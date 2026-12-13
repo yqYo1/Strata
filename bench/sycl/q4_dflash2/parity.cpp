@@ -7,6 +7,7 @@
 #include "strata/core/dflash2_attention_mode.hpp"
 #include "strata/core/geometry.hpp"
 #include "strata/core/native_head.hpp"
+#include "strata/core/qwen4_mtp_prefill_upload.hpp"
 #include "strata/kernels/dflash2.hpp"
 #include "strata/kernels/dflash2_prefill.hpp"
 #include "b60_mtp_q8_cache.hpp"
@@ -678,6 +679,36 @@ struct Dflash2DecodeParity {
                 prefill_projection(*d.cs_, false);
                 prompt_checks(d, context.get(), taps.get());
                 ring(d, 127);
+                // Local input records may disappear as soon as the copy path
+                // returns. The failure path must also drain dependent work.
+                for (int path = 0; path < 4; ++path) {
+                    std::array<int32_t, 21> records;
+                    for (int i = 0; i < 21; ++i) records[i] = 113 * path + i;
+                    const auto expected = records;
+                    std::array<int32_t, 21> result{};
+                    sycl::event readback;
+                    bool threw = false;
+                    try {
+                        Qwen4MtpPrefillUpload upload(*d.cs_);
+                        upload.submit(d.rb_pos_, records.data(), sizeof(records));
+                        if (path == 0) upload.wait_copy();
+                        else {
+                            readback = d.cs_->memcpy(result.data(), d.rb_pos_, sizeof(result));
+                            if (path == 1) upload.wait_all();
+                            if (path == 3) throw std::logic_error("simulated staging failure");
+                        }
+                    } catch (const std::logic_error& e) {
+                        check(path == 3 && std::string(e.what()) == "simulated staging failure", e.what());
+                        threw = true;
+                    }
+                    records.fill(-1);
+                    if (path == 0) d.cs_->memcpy(result.data(), d.rb_pos_, sizeof(result)).wait_and_throw();
+                    else check(readback.get_info<sycl::info::event::command_execution_status>() ==
+                               sycl::info::event_command_status::complete, "MTP prefill drain");
+                    check(result == expected && threw == (path == 3) && d.prefill_queue_.ready(),
+                          "MTP prefill record lifetime");
+                }
+                std::puts("MTP prefill upload PASS copy, full, early, exception");
                 // Exercise the terminal update guard on its own error slot.
                 // No new queue or runtime failure. Unsuccessful returns and
                 // exceptions both have to wait for an actual outstanding copy.

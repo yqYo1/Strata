@@ -1,0 +1,102 @@
+--- /dev/null
++++ b/engine/sycl/include/strata/core/qwen4_mtp_prefill_upload.hpp
+@@ -0,0 +1,39 @@
++#pragma once
++
++#include "strata/core/qwen4_draft_queue.hpp"
++
++#include <cstddef>
++#include <optional>
++
++namespace strata::core {
++
++// Keep this guard inside the lifetime of the host records. The nonblocking
++// caller orders device work on the stream, but cannot extend a local vector's
++// lifetime. Early exits must also fence any already queued reads of R_rows.
++class Qwen4MtpPrefillUpload {
++    sycl::queue& queue_;
++    std::optional<sycl::event> copy_;
++    bool pending_ = false;
++public:
++    explicit Qwen4MtpPrefillUpload(sycl::queue& queue) : queue_(queue) {}
++    Qwen4MtpPrefillUpload(const Qwen4MtpPrefillUpload&) = delete;
++    Qwen4MtpPrefillUpload& operator=(const Qwen4MtpPrefillUpload&) = delete;
++    ~Qwen4MtpPrefillUpload() noexcept {
++        if (pending_) Qwen4DraftQueue::drain(&queue_);
++    }
++    void submit(void* dst, const void* src, std::size_t bytes) {
++        if (pending_) throw std::logic_error("MTP prefill upload already pending");
++        pending_ = true;
++        copy_.emplace(queue_.memcpy(dst, src, bytes));
++    }
++    void wait_copy() {
++        copy_.value().wait_and_throw();
++        pending_ = false;
++    }
++    void wait_all() {
++        queue_.wait_and_throw();
++        pending_ = false;
++    }
++};
++
++}  // namespace strata::core
+--- a/engine/sycl/src/core/mtp.cpp
++++ b/engine/sycl/src/core/mtp.cpp
+@@ -10,4 +10,5 @@
+ #include "strata/sycl_queue.hpp"
+ #include "strata/core/mtp.hpp"
++#include "strata/core/qwen4_mtp_prefill_upload.hpp"
+ #include "strata/core/coupled_draft.hpp"
+ #include "strata/core/on_device.hpp"
+@@ -1585,5 +1586,8 @@
+     const int64_t per_row = 1 + 4 + g_->n_head;
+     if (pf_cap_ < (int64_t) max_t_ * per_row) {
+-        if (pf_dev_) sycl::free(pf_dev_, dpct::get_in_order_queue());
++        if (pf_dev_) {
++            Qwen4DraftQueue::drain(cs_);
++            sycl::free(pf_dev_, dpct::get_in_order_queue());
++        }
+         pf_dev_ = nullptr;
+         pf_cap_ = 0;
+@@ -1634,5 +1638,8 @@
+     if (!per_group_sync && n > 0) {
+         if (pf_cap_ < n * per_row) {
+-            if (pf_dev_) sycl::free(pf_dev_, dpct::get_in_order_queue());
++            if (pf_dev_) {
++                Qwen4DraftQueue::drain(cs_);
++                sycl::free(pf_dev_, dpct::get_in_order_queue());
++            }
+             pf_dev_ = nullptr;
+             pf_cap_ = 0;
+@@ -1658,12 +1665,6 @@
+             for (int64_t h = 0; h < NHp; ++h) ps[i * NHp + h] = (int32_t) cell;
+         }
+-        /*
+-        DPCT1124: cudaMemcpyAsync is migrated to asynchronous memcpy API.
+-        While the origin API might be synchronous, it depends on the type of
+-        operand memory, so you may need to call wait() on event return by memcpy
+-        API to ensure synchronization behavior.
+-        */
+-        if (DPCT_CHECK_ERROR(cs_->memcpy(pf_dev_, rec.data(),
+-                                         rec.size() * sizeof(int32_t))) != 0) {
++        Qwen4MtpPrefillUpload upload(*cs_);
++        if (DPCT_CHECK_ERROR(upload.submit(pf_dev_, rec.data(), rec.size() * sizeof(int32_t))) != 0) {
+             err = "mtp prefill: the input records upload failed";
+             return false;
+@@ -1727,10 +1728,13 @@
+             }
+         }
+-        if (!sync) {   // the caller orders on stream(); the records are staged (a pageable copy returns once taken)
+-            (void)DPCT_CHECK_ERROR(((cs_)->ext_oneapi_empty()));
++        if (!sync) {
++            if (DPCT_CHECK_ERROR(upload.wait_copy()) != 0) {
++                err = "mtp prefill: the input records did not complete";
++                return false;
++            }
+             ms_prefill += ms_since(t0);
+             return true;
+         }
+-        if (DPCT_CHECK_ERROR(cs_->wait()) != 0) {
++        if (DPCT_CHECK_ERROR(upload.wait_all()) != 0) {
+             /*
+             DPCT1009: SYCL reports errors using exceptions and does not use

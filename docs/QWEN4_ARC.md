@@ -5026,6 +5026,27 @@ with a separate status slot. Only the first may leave the
 queue reusable. A synthetic host failure exercises cleanup.
 Hardware fault recovery and model qualification remain open.
 
+##### MTP prefill host records
+
+In the pinned Niko SYCL MTP prefill implementation the local
+records vector feeds an asynchronous copy. The pipeline caller
+can return before completion and the synchronous reference
+can leave on a partial submission. An outer guard cannot keep
+this inner local alive. Patch 14 fences the copy before the
+nonblocking return and retains the existing full wait on a
+normal synchronous return. An unfinished submission drains
+before local destruction. Fence an earlier reader before
+growing the device array. Keep the mapped per-group path
+and the dedicated resident decode front independent.
+
+This is a lifetime fix. No speed claim. The panel check
+requires exact round trips of 21 signed 32-bit fields on
+the copy, full wait, early and exception exits. The pending
+readback must already be complete after a full wait or
+drain. No intentional invalid device access. Check the real
+synchronous MTP reference with the budget cases. The
+multi-stage caller is outside single-card validation.
+
 #### Layer-major prefill intervals
 
 At 262127 and 1048559 actual rows the fixed-placement tail

@@ -92,7 +92,8 @@ def main():
     trace(fixture(root, revision, "trace"))
     for selector in ("q4", "bf16"):
         log = fixture(root, revision, "check", selector)
-        require("terminal update PASS success, false, exception" in log and
+        require("MTP prefill upload PASS copy, full, early, exception" in log and
+                "terminal update PASS success, false, exception" in log and
                 "prefill queue PASS sticky error" in log and
                 "prefill quantization PASS ties and maxima" in log and
                 "prefill RMS PASS signed rows and zero blocks" in log and
