@@ -9011,3 +9011,51 @@ s 2048+64 0 49210566 49244140 49206248 49169098 49232037 49167876 49176372 49155
 s 2048+64 1 29133486 28538726 28466550 28582038 28522475 28501646 28505202 28491587 28490565 28515191 28516845 28536401
 s 2048+64 2 24412364 24366148 24381206 24382840 24371017 24349597 24378731 24438364 24383510 24379964 24413056 24368552
 ```
+
+##### Bounded prefill service and RESTORE checks
+
+screen.py qualify at `2cd4cf2578a04159d1195d0275340e18aab45e8e`. All
+145 traced launches succeeded. Mask 28, balanced chunks
+9 and tap rows 1/7/8/2047/2048 passed. Both 248320-row
+heads repacked 540344320 B with relative L2 1.08043691e-7
+and maximum absolute error 1.90734863e-6. Both passed
+eight graph payloads, seven widths, rewind 59, swapped
+and cold 2035. Between formats 61/77 IDs agreed with
+maximum confidence drift 0.532179684.
+
+Six processes, eight complete thinking streams.
+Same request hashes in first-use order as the input
+lifetime service checks. Context 65536, outer chunk
+4096, auto cache, RAM Engram, NVFP4 LV2 DPAS, DFlash2
+8/8/8, confidence 0.6, control mode, timing, stats
+and ring log. Single diagnostics.
+
+|Request|Read|Reused|Output|Accepted/offered|Prompt ms|pp|Client TTFT s|
+|---|---|---|---|---|---|---|---|
+|bf16-ordinary|4889|0|6|6/6|9520.8|513.5|9.664|
+|bf16-layer|4889|0|6|6/6|7402.8|660.4|7.477|
+|q4-ordinary|4889|0|6|6/6|8485.2|576.2|8.566|
+|q4-layer|4889|0|6|6/6|7165.6|682.3|7.243|
+|q4-save|5117|0|18|14/16|7456.1|686.3|7.530|
+|same, replacement|38|0|6|6/6|638.0|59.6|0.671|
+|same, restored|4|5113|18|14/15|332.0|12.0|0.362|
+|q4-restore|4|5113|18|13/14|242.0|16.5|0.312|
+
+Ordinary then layer. BF16 held 2318 slots, refilled 609
+and 372 in 467.4 and 254.8 ms. Draft updates took
+267.3+128.6 and 299.0 ms. Q4 held 2387 slots, refilled
+615 and 377 in 439.9 and 249.7 ms. Draft updates took
+147.6+94.3 and 267.6 ms. These are inside prompt time.
+
+Saved 5136 tokens in 168563132 B in 243.9 ms. Same
+process restored in 190.2 ms and rebuilt all 2043
+draft rows in 157.19 ms. Fresh process restored in
+180.6 ms but missed 2043 draft rows. Target reuse
+5113 in both cases. Keep cross-process draft recovery
+open. No detected faults or surviving workers. Proceed
+to the two input checks. No long decode, speed or
+physical-context qualification. Retire logs and session
+after push.
+
+- /tmp/strata-q4-dflash2-qualify-zqvlyq7z 18 169351499
+  `178f630493fe3aa7103393554e35a6eabe7968b09f9ef4fe8c7977a870094641`
