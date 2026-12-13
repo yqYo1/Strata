@@ -9496,3 +9496,64 @@ Retire raw files after push.
 
 - /tmp/strata-q4-phases-ay33i0ja 8 336202
   `943a047d519bab72c87d971101107c5d10bb39e14aad2c73a11430c4aacf4438`
+
+##### Unbound 8192 state divergence
+
+Stop the 8k repeat and all dependent comparisons.
+Controller `e9f336a22faf198f9d34f9ce358afd6453790514`.
+Same G5 generation `efcd552bc05c164e3049bf95ec05c7879cd829c4`
+and 8193 fresh tokens as the earlier input check.
+No use of the proposed register GDN, LD4096, alternate
+fence or alternative unpack. No further worker in this
+sequence. Do not run the second repeat, service trials
+or dependent long contexts until the correctness hold
+has been addressed. This is independent of the timing
+drift failure. The Qwen4 input ownership patch alone
+does not establish numerical stability.
+
+All three processes exited cleanly, no reported driver
+event. Prompt SHA-256
+`492cfd55e4eb547d34ff0a2dbc69b390e787cc7d76823b2ad6930213ee5d8db7`.
+2387 slots and 891 MiB free, 446 borrowed and refilled.
+Output ID 13 and extent 8193 throughout. In order 0 1 2
+the prompt ms were 9537.5 9549.9 10156.0. Diagnostic only.
+Modes 0 and 1 match the verified input control. Mode 2
+failed the state check. State digests including ring,
+placement and output, for control and failed process
+
+- `200ceba67cb8ad6bf34870d215c5809081a933424512138a401031e1a5acf6c6`
+- `8389facb708123a690109912f3a675518c97c5d1bfce42c5aa3331a9b3def5bc`
+
+Work hashes of counters 1 and detailed 2
+
+- `8c59fa7cc7669d12108d6792acfb643efe17baef74a5b3974a08b54f1719974a`
+- `41c9d3083076894b360cee85aa77d5a141a055bea8ac8f0b8df5723fca1c8715`
+
+Zero-based expert count and group records equal on
+layers 0–7 only. L7 8/14, S 237 slices with 14 waits
+and 197 staged copies requesting 608411648 B in both.
+8192 LV2 and reg33 rows, 32 score batches and a single
+4259-column GEMM, no exceptions or fallback. At L8
+8/12, 75 experts differ with L1 count difference 116
+across 65536 assignments. S slices 233 vs 232, requested
+copies 187 vs 186. This is the first count divergence.
+Histograms do not certify ordered routes, inputs or
+values before that point.
+
+GDN suffixes match on indices 0–5 and first differ at
+6 (L8), both on prefill exit be6e vs 2a9f and after one
+token 00cc vs ee4b. At handoff, final GDN
+4f75f42868486d47 vs 0c5b37c49b7bb8db, PLE 46f338dc07fe09b8
+in both, tail f0de102f96f81df5 vs 645581bc07558872,
+pooled 4620f0ab4f36d9c8 vs e9aec0b3c2c4f25b, active KV
+a0f01c5e3985364f vs a2080e930e3c6783. Live IDs
+53e6cb51d1382fe6 both. Ring dfe676411c064ac8 vs
+aad4a18d2005a1ce, both with 2047 valid rows. The
+observer is correlated with this change. It does not
+establish the cause. Require earlier boundary checks
+and explicit lifetime and ordering evidence before
+restoring speed comparisons. Keep the original failures.
+Retire raw logs after push.
+
+- /tmp/strata-q4-phases-b8vaxban 6 276948
+  `3cd605fa5ae96a5aed890b03fc6a6090d67e1ee7ed969c6235f5db4566d43d01`
