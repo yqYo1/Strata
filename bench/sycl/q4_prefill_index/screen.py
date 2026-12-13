@@ -11,13 +11,13 @@ import subprocess
 import sys
 
 ROOT = Path(__file__).resolve().parents[3]
-STATE = Path.home() / ".local/state/strata-sycl/qwen4-arc-0178-opt"
+BASE = "b03f33e9fb0d5768a56073988c54b6c22a372cf9"
 SOURCE = Path.home() / "ghq/github.com/Niko1221/Strata/.worktree/qwen4-arc-0178-opt"
 SYCL = SOURCE / "engine/sycl"
 KERNEL = SYCL / "src/kernels/cuda/qsa_select.dp.cpp"
 FIXTURE = Path(__file__).with_name("screen.cpp")
 ADMISSION = FIXTURE.parent.parent / "q4_prefill_admission.hpp"
-GEOMETRY = STATE / "build/strata_geometry"
+SHAPE = "4d6a3045554541973c167945854e4ad8353bfcf47b43079ad02eacb2a4c81018"
 COMPILER = "/opt/intel/oneapi/compiler/2026.2/bin/icpx"
 
 
@@ -25,11 +25,22 @@ def digest(data):
     return hashlib.sha256(data).hexdigest()
 
 
+def selected_geometry():
+    # Use the original CMake writer on the retained source with its
+    # existing absolute path. No reference engine or build directory.
+    recipe = (SOURCE / "engine/cmake/strata_geometry.cmake").read_text()
+    header = SOURCE / "engine/include/strata/core/geometries/q4_lite.hpp"
+    token = "${_strata_geo_header}"
+    body = recipe.split('/geometry_selected.hpp.tmp"\n', 1)[1].splitlines()[0].strip()
+    require(body.endswith('")') and token in body and header.is_file(), "geometry renderer")
+    data = json.loads(body[:-1]).replace(token, str(header)).encode()
+    require(digest(data) == SHAPE, "generated geometry")
+    return data
+
+
 def baseline():
     if digest(Path(COMPILER).read_bytes()) != "91ec5016b4a4fef52406e9286f3d932f8bea2da98b3a22228909f908df27832c":
         raise ValueError("compiler changed")
-    if digest((GEOMETRY / "strata/core/geometry_selected.hpp").read_bytes()) != "4d6a3045554541973c167945854e4ad8353bfcf47b43079ad02eacb2a4c81018":
-        raise ValueError("geometry changed")
     if digest(KERNEL.read_bytes()) != "d4c9f3d5b40e1bb93616c6680510c04c0e18a5d5917970eb97e92d79d7e3c8ef":
         raise ValueError("different B selection kernel")
     return FIXTURE.read_text()
@@ -55,17 +66,22 @@ def check_inputs():
                FIXTURE.with_name("index_xmx.hpp"), FIXTURE.with_name("reference.inc")):
         name = str(fi.relative_to(ROOT))
         require(git("hash-object", name) == git("rev-parse", rev + ":" + name), name)
-    for name, sha in [
-        ("build-inputs.sha256", "1c7f8dd425d63e8f6a4c3af654ca64b53e7a43036bd566175454e50c4cf08193"),
-        ("patches.sha256", "6255865c810b800d644dc72cf5652528674327bf4cdcc093ec44b9345960b003"),
-        ("strata.sha256", "d629001855941c4b5755f2b2ca754ff0b09d9b271f91c95c2ceae9a25fd608bd"),
-    ]:
-        require(digest((STATE / name).read_bytes()) == sha, name)
-    require((STATE / "build/strata").stat().st_size == 163011080, "reference size")
-    require((STATE / "build-recipe").read_text().strip() == "55f7979173382f4b4f92d97fd8df73225d664392",
-            "B recipe")
-    for name in ("build-inputs.sha256", "strata.sha256", "patches.sha256"):
-        subprocess.run(["sha256sum", "--check", "--status", STATE / name], cwd=ROOT, check=True)
+    git("merge-base", "--is-ancestor", BASE, rev)
+    git("diff", "--exit-code", BASE, rev, "--", "tools/sycl/patches")
+    require(git("rev-parse", BASE + ":tools/sycl/qwen4_arc.sh") ==
+            "55f7979173382f4b4f92d97fd8df73225d664392", "B recipe")
+    patches = sorted(p.relative_to(ROOT) for p in (ROOT / "tools/sycl/patches").glob("*.patch"))
+    tools = ["/opt/intel/oneapi/2026.2/oneapi-vars.sh", "/opt/intel/oneapi/compiler/2026.2/bin/icx",
+             COMPILER, "/opt/intel/oneapi/compiler/2026.2/bin/compiler/clang-23",
+             "/usr/bin/cmake", "/usr/bin/ninja", "/usr/bin/ocloc",
+             "/opt/intel/oneapi/compiler/2026.2/lib/libur_adapter_level_zero_v2.so.0",
+             "/opt/intel/oneapi/compiler/2026.2/lib/libsycl.so",
+             "/opt/intel/oneapi/compiler/2026.2/lib/libur_loader.so",
+             "/opt/intel/oneapi/mkl/2026.2/lib/libmkl_sycl_blas.so"]
+    for files, sha in (
+            (tools, "1c7f8dd425d63e8f6a4c3af654ca64b53e7a43036bd566175454e50c4cf08193"),
+            (patches, "6255865c810b800d644dc72cf5652528674327bf4cdcc093ec44b9345960b003")):
+        require(digest(subprocess.check_output(["sha256sum", *files], cwd=ROOT)) == sha, "manifest")
     if subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=SOURCE).decode().strip() != "3c18849d1ec6a9d737c05a691b0f339f502da6e5":
         raise ValueError("wrong source")
     diff = subprocess.check_output(["git", "diff", "--no-ext-diff", "--binary", "HEAD"], cwd=SOURCE)
@@ -76,14 +92,14 @@ def check_inputs():
     return rev
 
 
-def inputs(rev, source):
+def inputs(rev, source, geometry):
     flags = ["-std=c++20", "-O3", "-fsycl-max-parallel-link-jobs=5", "-DNDEBUG", "-fsycl", "-fsycl-targets=spir64_gen",
              "-fsycl-default-sub-group-size=32", "-fsycl-device-code-split=per_kernel",
              "-fp-model=precise", "-qmkl=sequential", "-march=znver3", "-DSTRATA_XMX_SG16=1", "-DSTRATA_KV_NVFP4=1", "-DSTRATA_KV_FP8=1",
              "-Xsycl-target-backend=spir64_gen", "-device bmg-g21 -options -cl-fp32-correctly-rounded-divide-sqrt"]
-    for path in (ADMISSION.parent, GEOMETRY, KERNEL.parent, FIXTURE.parent, SYCL / "include", SOURCE / "engine/include", SOURCE / "engine/third_party/ggml"):
+    for path in (ADMISSION.parent, geometry, KERNEL.parent, FIXTURE.parent, SYCL / "include", SOURCE / "engine/include", SOURCE / "engine/third_party/ggml"):
         flags.extend(["-I", str(path)])
-    return dict(revision=rev, generated=digest(source), flags=flags,
+    return dict(revision=rev, generated=digest(source), flags=flags, shape=SHAPE, base=BASE,
                 admission=digest(ADMISSION.read_bytes()),
                 fixture=git("rev-parse", rev + ":" + str(FIXTURE.parent.relative_to(ROOT))))
 
@@ -205,14 +221,25 @@ def main():
             pass
     rev = check_inputs()
     source = baseline().encode()
-    record = inputs(rev, source)
     require(out.parent.is_dir() and out.parent.stat().st_mode & 0o077 == 0, "private output root")
     exe, receipt = out / "prefill_index", out / "build.json"
     log = out / (action + ".log")
+    base = out / "strata_geometry"
+    header = base / "strata/core/geometry_selected.hpp"
+    record = inputs(rev, source, base)
+    data = selected_geometry()
     if action == "build":
         out.mkdir(mode=0o700)
+        header.parent.mkdir(parents=True)
+        with header.open("xb") as f:
+            f.write(data)
+    require(header.read_bytes() == data and
+            [x for x in base.rglob("*") if x.is_symlink() or not x.is_dir()] == [header],
+            "unexpected geometry")
+    if action == "build":
         run(log, [COMPILER, *record["flags"], FIXTURE, "-o", exe], 720)
-        require(check_inputs() == rev and FIXTURE.read_bytes() == source, "changed during build")
+        require(check_inputs() == rev and FIXTURE.read_bytes() == source and header.read_bytes() == data,
+                "changed during build")
         record["exe"] = identity(exe)
         require(record["exe"]["size"] <= 128 << 20, "binary budget")
         receipt.write_text(json.dumps(record, indent=2) + "\n")
@@ -229,12 +256,19 @@ def main():
         previous.append((path, stage))
     require(not log.exists() and not (out / (action + ".passed")).exists(), "stage exists")
     start = int(time.time())
-    result = run(log, [exe, "index-" + action], 900)
-    require(check_inputs() == rev and identity(exe) == record["exe"], "input changed during run")
-    kernel = subprocess.check_output(["journalctl", "-k", "--since", "@" + str(start), "--no-pager"],
-                                     text=True).lower()
-    for bad in ("gpu hang", "gpu reset", "devcoredump", "xe 0000:05:00.0: [drm] *error*"):
-        require(bad not in kernel, bad)
+    try:
+        result = run(log, [exe, "index-" + action], 900)
+    finally:
+        kernel = subprocess.check_output(["journalctl", "-k", "--since", "@" + str(start), "--no-pager"],
+                                         text=True, timeout=20).lower()
+        for bad in ("gpu hang", "gpu reset", "devcoredump", "xe 0000:05:00.0: [drm] *error*"):
+            require(bad not in kernel, bad)
+        for line in kernel.splitlines():
+            if "xe 0000:05:00.0:" in line:
+                require(not re.search(r"\b(?:engine|gt\d*|tile\d*|device|guc) reset\b|\bwedged\b|\*error\*", line),
+                        "Arc driver event")
+    require(check_inputs() == rev and identity(exe) == record["exe"] and header.read_bytes() == data,
+            "input changed during run")
     current, rejected = sample(result, action)
     if action == "second":
         earlier = {}

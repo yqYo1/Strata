@@ -5767,3 +5767,36 @@ binary16 rows. The pack output is 2 B per key per query for
 256 queries, separate from subsequent load requests. Neither
 the requested loads nor the 43.99 TB estimate measures bus
 traffic. Keep the published admission, stop and timing gates.
+
+### Independent indexer build inputs
+
+Use the corrected Unbound evidence in 6187ada48d60e291c7be96256e068c9d2efc5c73
+and ccfdf7c1e1356ba899a2642b80e52d6a65b7c858.
+Actual 33184-row index scoring was 559.220 ms across
+ten QSA layers. The original 1M physical speed in the
+motivation predates the layer-major upload correction.
+It cannot qualify the model. The corrected-component
+oneMKL comparison at 1048559 cells reduced 25.135 and
+25.141 ms to 16.218 and 15.566 ms with LD 4096.
+Recheck that contrast inside this component.
+
+Component source remains the same 01–05 Niko tree.
+The old engine executable never runs in this fixture.
+Remove the requirement to retain that executable and its
+build directory. Derive the exact geometry header from
+the Niko writer and the existing absolute shape path
+at build time. Compare against the same pinned digest and
+reject additional generated headers or changed inputs.
+Recompute the two original manifests with the committed
+patches and the same eleven tool and runtime paths at each
+admission. Check their identities against the original
+hashes. Tie the recipe and patches to
+`b03f33e9fb0d5768a56073988c54b6c22a372cf9`.
+Keep the actual 01–05 applied tree as a source input until
+this component closes. Recheck the admission path and
+rendered geometry against the live reference before
+retiring any old products. Check driver errors including
+engine resets even after timeouts. The comparison order,
+numerical, dispatch and time gates above remain in force.
+Use the published build-to-second sequence only after
+a generation slot is available.
