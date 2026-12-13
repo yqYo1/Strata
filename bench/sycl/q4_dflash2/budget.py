@@ -15,8 +15,12 @@ from extent import corpus
 from qwen4_tail_probe import EXE, verify_probe
 from qwen4_dflash2 import PACKS
 
-CONTEXT = 8192
-CUT = CONTEXT - 17
+# Freeze the original prompt independently of the server's GEN reserve.
+CORPUS = 8192
+CUT = CORPUS - 17
+RESERVE = 8
+# Initial next token, eight emitted tokens and up to four on replay.
+CONTEXT = CUT + 1 + 8 + 4 + RESERVE
 PROFILE = "0e0001755c0483faeab341816dbc47e98e0cfc465b4e1d64530f6e43b8b5a628"
 MODES = {"length": (0, 1, 3, 7), "stop": (0, 2, 3, 7), "lookup": (3, 7)}
 
@@ -110,7 +114,7 @@ def exercise(proc, native, root, draft, case, mode):
     seen = windows = 0
     endings = []
     is_df2 = draft == "q4"
-    prompt = list(map(int, corpus(CONTEXT)[:CUT]))
+    prompt = list(map(int, corpus(CORPUS)[:CUT]))
     if case == "lookup":
         prompt[-2048:] = [1000 + i % 11 for i in range(2048)]
 
@@ -138,6 +142,7 @@ def exercise(proc, native, root, draft, case, mode):
 
     def generate(ids, limit, reused, forced=False):
         nonlocal windows
+        require(0 < limit <= CONTEXT - RESERVE - len(ids), ("GEN admission", len(ids), limit))
         send(f"GEN {limit} logprobs=1 " + ",".join(map(str, ids)))
         reply, details = read("DONE")
         tokens = [int(v[0]) for v in details["T"]]

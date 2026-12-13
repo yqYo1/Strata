@@ -6429,3 +6429,58 @@ a new build. Retire the original trace after publication.
 
 - /tmp/strata-q4-df2-head-nxzvk4we 1 129880
   `382f75bb6705d3c8abf8d4469a9235d638c773a4eb4a7a6ebc97bbbb683a4ed9`
+
+##### Serial decode length and head trace controls
+
+At `3f9b900e0b49157b51503a9c9f51f4da7c8382c1`, head.py trace reproduced
+the Q8_0 logits failure in a second independent process
+after two successful launches each in 0 and 1. No timing
+or deployment. Registered baseline and candidate agree on
+the source addresses, eight-way strided blocks and reduction
+tree. Check the masked FP32 term and accumulation as one
+numerical unit in a new build. Keep the same bitwise gate.
+
+- /tmp/strata-q4-df2-head-qbstfgjt 1 129880
+  `2410802cf432ceb2291b7789abd014adcac1f83be9ace87dde6e696fdf59b8ae`
+
+At the same revision budget.py q4 length stopped at mode 1.
+8192 context, Q4 DFlash2, original 8175 saved rows, 1330
+slots, 2186 MiB free in both processes. Corpus SHA-256
+`398ca92153ff4d6dde6892c7ccc23093d65cda808c822395bfcdfd02af5f014c`.
+Both prefix snapshots were 123772140 bytes with SHA-256
+`03cefc1d6da73a0d5b06cfaffb0f833f55ecf3ebd53fb837c1cae836d6b5a307`.
+The first four limits consumed and committed one row at
+a time. The next four did the same on their first four
+windows. Mode 0 then verified and committed 7 rows with
+6/6 accepted each time. Mode 1 instead verified and
+committed 1, 2, 3, 4 with 0/0, 1/1, 2/2, 3/3 accepted.
+Thus excess state at limits 1 through 8 was 0 0 0 0 6 5 4 3
+for 0 and all zero for 1. All returned tokens and logprobs
+agreed. SHA-256 of Python json.dumps with sort_keys=True on
+the ordered [tokens, lp] pairs including the initial request
+`842fcba277d95349a72962731a3d34ecea95e50540234d522410598c09640ef5`.
+
+Mode 1 restored its 8183-row snapshot, 123828492 bytes,
+then the new GEN with 8184 prompt tokens and one output
+was rejected before execution. The normal serial server
+reserves eight rows in addition to max_new. This failed
+the controller's continuation gate. No modes 3 or 7.
+Keep this original receipt, retire both snapshot folders
+and logs after publication.
+
+- ~/.local/state/strata-sycl/q4-budget-q4-length-0-x49y41us 3 123807521
+  `74d527a7d5f0d917b4d32a676e88ee04c0ea6bd1b26c7110ec6489d47938580e`
+- ~/.local/state/strata-sycl/q4-budget-q4-length-1-0n37d3p9 4 247633211
+  `a1bd3e4cd82fe5b5aa3a57e654b351b3c803749491c148b37b090774ea282f07`
+
+For the new comparison hold corpus(8192), CUT=8175,
+all generation requests and the server admission rule
+fixed. Supply context 8196 to every worker, enough for
+8184 + 4 MTP continuation rows + 8 reserved. Check the
+admission inequality before every ordinary GEN. Repeat
+the entire serial decode plan above starting with Q4
+length. Recheck the effective 2049 target pages and exact
+placement per comparison. Keep prior limits, process
+order, stop rules and state equality criteria. Treat the
+new context as separate evidence. No physical-capacity
+claim from an admission decision.
