@@ -5398,3 +5398,95 @@ path separately on ordinary generation, sessions, repeated
 decode, handoff, RESTORE, long inputs and both model packs.
 Retire the raw logs after retaining per-request timings,
 work and decisions. Keep patch 17 only to this review point.
+
+##### Qwen4 prefill indexer scratch and full-tile reduction
+
+The 1M replay at 764.8 tok/s includes a growing QSA index
+scan. At a full 1,048,576 rows, 256-query batches, 2048-row
+chunks, 40960 windows and the B threshold of 2048 blocks,
+the oneMKL branch would issue 1,281,110 GEMMs over ten
+layers at leading dimension 4259, each followed by a
+reduction. There are 1.408 PFLOP of FP32 products, counting
+two operations per MAC. Each four-head score has 16 bytes
+of FP32 dot products. Writing then consuming all four would
+request about 43.99 TB over that triangle. This includes
+masked positions where the reduction skips the load.
+If all reached VRAM at the [rated B570 bandwidth](https://www.intel.com/content/www/us/en/products/sku/241676/intel-arc-b570-graphics/specifications.html)
+that would take 116 s. Cache reuse, attained rates,
+oneMKL service, launch overhead and effective dispatch remain
+unknown. At 32768 rows the same estimates give 1590 calls,
+1.302 TFLOP and 40.69 GB. Measure before assigning a cause.
+
+B has 32 × (33 × 16 × 258 + 64) floats of attention
+scratch, enough for 4259 columns across 4 × 256 head rows.
+The separate FP32 attention output in the layer-major carve
+is 2048 × 4096 floats. It is written only after scoring and
+selection of the subchunk on the ordered queue. Its full
+extent would cover 8192 columns and cut the 1M count to
+675850, with unchanged arithmetic and similar logical bytes.
+At the final 262145 active blocks that is 33 calls instead
+of 62. At 1048559 processed rows the final query sees
+262140 blocks and 32 calls would fit. A larger output may
+also cost more cache traffic. Verify the actual allocation,
+queue order and end of every reader before use in the engine.
+Restrict output reuse to a full subchunk initially.
+
+Private `score.py` component with `score.inc`, authored
+here against Niko MIT B's layer-major prefill.cpp and
+qsa_select.dp.cpp, our panel queue/test helpers and the
+[oneMKL 2026.2 GEMM interface](https://www.intel.com/content/www/us/en/docs/onemkl/developer-reference-dpcpp/2026-2/gemm.html).
+Call the actual FP32 oneMKL overload and B reduction with
+in-order device USM. Independently vary one scratch or
+leading-dimension choice at a time. No new target dispatch,
+weights, KV, decode math, rank policy or graph changes.
+
+|Mode|Destination|Stride at 256 queries|
+|---|---|---|
+|0|Attention scratch|4259|
+|1|Attention scratch|4224|
+|2|Attention scratch|4096|
+|3|Output-sized storage|4259|
+|4|Output-sized storage|8192|
+
+Modes 5–9 repeat each choice with an independent full-tile
+reduction. If the last key is strictly below the first
+query's completed block count, sum four positive parts in
+head order directly. Use the original handling of the
+dead key and the 1e9 tail bonus on every other tile.
+Time includes planning the loop, submissions of GEMMs and
+reductions and the final wait. Exclude host data generation,
+resets and readback. This isolates the scoring component,
+including its queue gaps. Selection, other model work and
+actual layer-major allocation are outside the comparison.
+
+Use the panel build and pinned venv with -B after the build
+record. Trace 33343 cells through every arm and require
+successful matching UR activity of at least two launches
+per tile. One library call may launch multiple kernels.
+Test 1, 255 and 256 queries, exact and nearly full 4K/4224/
+4259 tiles, 33184 and 262127 non-dyadic cases and the full
+1M boundary. Compare every score and untouched location
+to a double host dot-product reference using 257 repeated
+keys, including exact zeros, a separate dead key, all four
+residues and guards. Require exact dyadic results. For
+non-dyadic inputs require <=0.0001 absolute error and equal
+reduced scores across arms. The design requires further
+numerical and top-ID checks on actual model data.
+
+Time the last 256 queries at 32768, 131072, 262144 and
+1048559 cells in two independent processes. One warm-up
+and ten measured cycles per shape, rotating the first mode
+and reversing order in process two. Use ceil(524288/active)
+repetitions per batch, >=2 ms and mean clock read below
+1000 ns. Stop on any failed check, memory admission,
+driver fault, unexpected dispatch, 900 s per process or
+64 MiB logs overall. Keep individual timings and execution
+checks, then retire raw output. For each shape compare
+medians against 0, and 4 against 3 to isolate increasing
+the tile after placement. For split reductions require
+improvement over the same unsplit arm and for combined
+changes over split baseline 5 and the applicable split
+placement control too. Require wins in both processes.
+Keep earlier outcomes, including losses, and require a
+separately committed matched plan and real score attribution
+before attempting a model comparison.

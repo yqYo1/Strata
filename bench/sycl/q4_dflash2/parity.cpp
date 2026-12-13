@@ -2,6 +2,9 @@
 // Qwen4 SYCL checks for the decode drafter and its prefill handoff.
 // The reference here is independent of the device's tiling and partial reductions.
 #include <sycl/sycl.hpp>
+#include <oneapi/mkl.hpp>
+#include "strata/kernels/qsa.hpp"
+#include "strata/kernels/qsa_decode_attn.hpp"
 #include <dpct/dpct.hpp>
 #include "strata/core/dflash2.hpp"
 #include "strata/core/dflash2_attention_mode.hpp"
@@ -29,6 +32,12 @@
 #include <stdexcept>
 #include <string>
 #include <vector>
+
+namespace strata::kernels {
+// Existing production prefill interface, defined in qsa_select.dp.cpp.
+void qsa_block_scores_reduce(const float*, int64_t, int64_t, int64_t, const float*, const float*,
+                             const int32_t*, int64_t, int64_t, float*, void*);
+}
 
 namespace {
 using namespace strata;
@@ -76,7 +85,43 @@ public:
     }
 };
 
+struct PrefillTestQueue {
+    std::shared_ptr<std::atomic<bool>> failed = std::make_shared<std::atomic<bool>>(false);
+    sycl::queue* q = dpct::get_current_device().create_in_order_queue_with_handler(
+        [flag = failed](sycl::exception_list list) noexcept { if (list.size()) flag->store(true); });
+
+    PrefillTestQueue() = default;
+    PrefillTestQueue(const PrefillTestQueue&) = delete;
+    ~PrefillTestQueue() {
+        if (q) dpct::get_current_device().destroy_queue(q);
+    }
+    void drain() const {
+        q->wait_and_throw();
+        check(!failed->load(), "asynchronous prefill probe failure");
+    }
+};
+
+void check_prefill_test_environment(bool trace) {
+    auto setting = [](const char* name, const char* value) {
+        const char* p = std::getenv(name);
+        check(p && !std::strcmp(p, value), name);
+    };
+    setting("UR_ENABLE_LAYERS", trace ?
+            "UR_LAYER_TRACING,UR_LAYER_PARAMETER_VALIDATION" : "UR_LAYER_PARAMETER_VALIDATION");
+    setting("ONEAPI_DEVICE_SELECTOR", "level_zero:gpu");
+    setting("UR_L0_V2_FORCE_DISABLE_COPY_OFFLOAD", "1");
+    setting("NEOReadDebugKeys", "1");
+    setting("EnableDirectSubmission", "0");
+    setting("STRATA_SYCL_PREFILL_SAME_QUEUE", "1");
+    setting("STRATA_SYCL_VERIFY_NATIVE_CAPTURE", "0");
+    setting("STRATA_COPY_ENGINE", "0");
+    setting("STRATA_ESIMD_LV", "2");
+    setting("SYCL_CACHE_PERSISTENT", "0");
+    setting("ZES_ENABLE_SYSMAN", "0");
+}
+
 #include "scatter.inc"
+#include "score.inc"
 
 std::vector<float> values(size_t n, uint32_t seed) {
     std::vector<float> x(n);
@@ -860,13 +905,15 @@ int main(int argc, char** argv) try {
     std::printf("device=%s\n", device.c_str());
     if (argc == 2 && std::string(argv[1]).starts_with("scatter-")) {
         prefill_scatter_test::run(argv[1]);
+    } else if (argc == 2 && std::string(argv[1]).starts_with("score-")) {
+        prefill_score_test::run(argv[1]);
     } else if (argc == 2 && std::string(argv[1]) == "mask") {
         prefill_taps(q);
         decode_attention(q);
     } else if (argc == 4 && (std::string(argv[1]) == "q4" || std::string(argv[1]) == "bf16")) {
         strata::core::Dflash2DecodeParity::run(argv[2], argv[3], std::string(argv[1]) == "q4");
     } else {
-        throw std::runtime_error("expected mask, scatter-{trace|check|first|second} or {q4|bf16} PACK TRUNK");
+        throw std::runtime_error("expected mask, {scatter|score}-{trace|check|first|second} or {q4|bf16} PACK TRUNK");
     }
     q.wait_and_throw();
     return 0;

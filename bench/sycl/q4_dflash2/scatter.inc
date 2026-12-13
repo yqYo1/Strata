@@ -4,21 +4,7 @@ namespace prefill_scatter_test {
 namespace ord = strata::prefill::qwen4::ordered;
 using Clock = std::chrono::steady_clock;
 
-struct Worker {
-    std::shared_ptr<std::atomic<bool>> failed = std::make_shared<std::atomic<bool>>(false);
-    sycl::queue* q = dpct::get_current_device().create_in_order_queue_with_handler(
-        [flag = failed](sycl::exception_list list) noexcept { if (list.size()) flag->store(true); });
-
-    Worker() = default;
-    Worker(const Worker&) = delete;
-    ~Worker() {
-        if (q) dpct::get_current_device().destroy_queue(q);
-    }
-    void drain() const {
-        q->wait_and_throw();
-        check(!failed->load(), "asynchronous prefill scatter failure");
-    }
-};
+using Worker = PrefillTestQueue;
 
 struct Pinned {
     sycl::queue& q;
@@ -202,22 +188,7 @@ void run(const std::string& action) {
     const bool timed = action == "scatter-first" || action == "scatter-second";
     check(timed || action == "scatter-trace" || action == "scatter-check", "scatter action");
     const bool reverse = action == "scatter-second";
-    auto setting = [](const char* name, const char* value) {
-        const char* p = std::getenv(name);
-        check(p && !std::strcmp(p, value), name);
-    };
-    setting("UR_ENABLE_LAYERS", action == "scatter-trace" ?
-            "UR_LAYER_TRACING,UR_LAYER_PARAMETER_VALIDATION" : "UR_LAYER_PARAMETER_VALIDATION");
-    setting("ONEAPI_DEVICE_SELECTOR", "level_zero:gpu");
-    setting("UR_L0_V2_FORCE_DISABLE_COPY_OFFLOAD", "1");
-    setting("NEOReadDebugKeys", "1");
-    setting("EnableDirectSubmission", "0");
-    setting("STRATA_SYCL_PREFILL_SAME_QUEUE", "1");
-    setting("STRATA_SYCL_VERIFY_NATIVE_CAPTURE", "0");
-    setting("STRATA_COPY_ENGINE", "0");
-    setting("STRATA_ESIMD_LV", "2");
-    setting("SYCL_CACHE_PERSISTENT", "0");
-    setting("ZES_ENABLE_SYSMAN", "0");
+    check_prefill_test_environment(action == "scatter-trace");
     Worker worker;
     check(worker.q && worker.q->is_in_order() &&
           worker.q->get_device() == dpct::get_in_order_queue().get_device() &&
