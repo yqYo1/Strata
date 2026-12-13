@@ -10062,3 +10062,62 @@ Retire the raw compiler log after push.
 
 - /tmp/strata-q4-dflash2-build-pwflwz2f 1 5545640
   `583159080b10fe238642a63b3f3e2ea61f751889e28cf85e4fafc6195dffd2d0`
+
+##### Unbound L19 replay with prefill projection checks
+
+At `de4a14087d197f40754d1135d985a99a07ce8d2b` using
+the recorded G7 generation. Rechecked source and
+executable identities and runtime settings. Four
+serialized processes on the B570. All exited cleanly
+without a new driver error. No timing samples.
+
+- mx7t, expert.py trace. L7 8/14 with 578 rows.
+  Two unpacks and four projection chains. 259
+  successful UR launches (1 1 65 64 64 64).
+- rc7t, gdn.py trace. Seven rows, 64 pad. Output
+  and state checks passed. Six launches (2 2 2).
+- w19t, expert.py l19-trace. Real L19 12/12 weights,
+  eight one-row experts. 137 launches (33 32 32 40).
+  Exactly eight additional diagnostic kernels.
+  None of the three traces used the cooperative flag.
+- w19c, expert.py l19-check. 172 real weights, 32776
+  assignments in 11 groups. All four drain, lookahead
+  and observer combinations matched bitwise on FP32
+  gate/up, FP16 activation and FP32 down including
+  unused guards. No reported invalid value, gather,
+  routing or weight mismatch. Q4PROJ_OK 172 19663360 262208 0.
+  Device admission in bytes, excluding host USM and
+  the additional projection allocation.
+
+|Check|Buffers|Bytes|Largest|Max request|Free before|Free after|
+|---|---|---|---|---|---|---|
+|mx7t|7|254021888|98828544|10666115072|9891905536|9632755712|
+|rc7t|8|2624128|2098176|10666115072|9891905536|9865232384|
+|w19t|10|26889024|14156032|10666115072|9891905536|9841434624|
+|w19c|10|186395456|67109888|10666115072|9891905536|9683804160|
+
+Retain the L19 reference to compare actual and fixture
+expert ID, raw, expanded gate/up and expanded down hashes
+in ascending active order. SHA-256 over compact JSON
+of these four-element rows with integer IDs and hex
+strings `f9f6e1d280b31543a2fbdacd03c99a47a0be09a06d3f23142224db817bd51ac7`.
+Individual [ID, hash] arrays by column in the same order
+
+- `36b77001129f610383a6aac53b8ff288b0b30ace7c1e6b52c6faf676ead9a05a`
+- `3d963cf5e1dbe5b391f2792bf79e920366753d06e045705e0d36f1d93c52139d`
+- `a810ed079af735d449a6e1cdcac5633f33ef0312e5d38767f8e5aab0e5aa269a`
+
+Only synthetic expert inputs and host USM copies tested
+here. The model can use a different route and residency.
+Continue to the gated fresh 4098 comparison. Retire raw
+logs after push. Reproduce the reference from this
+fixture if more than these compact hashes are needed.
+
+- /tmp/strata-q4-expert-0152m2su 1 1142629
+  `a6e7062106afd412c74352052a30bef989321dd957b32972e4097e54ab45c104`
+- /tmp/strata-q4-gdn-1699ihk8 1 66976
+  `d1016be6dc69a9ee71e609bb4ad272868c06a864b0c2def3fa91611ee65093fe`
+- /tmp/strata-q4-expert-fcbcxoui 1 651792
+  `5bffbf3e27171b418944d7b9c05a242a4fe8676ecc9b30369200b299ece3c7b6`
+- /tmp/strata-q4-expert-3f1_05b5 1 25139
+  `ba23dbde61df52df6b72c500a32490cd80802b79605700b122cff80aa9a500b8`
