@@ -48944,5 +48944,120 @@
       "bytes": 14417224,
       "manifest_sha256": "52f245e601c3c3fbf7a5eed4b7afee36afba62d1763fd333cb01f8f1452c2508"
     }
+  },
+  "q4-split-expansion-owner-20261213": {
+    "classification": "decision_support",
+    "stage": "native_reviewed_corrected",
+    "source_revision": "bd9265ada94ace31cf2584aaa96b9de7378886e9",
+    "native_source_commit": "3c18849d1ec6a9d737c05a691b0f339f502da6e5",
+    "worker": "Orca gpt-6-luna medium",
+    "reviewer": "native Codex gpt-6-luna max",
+    "task": "task_eaee5706d2c1",
+    "dispatch": "ctx_a067958a21da",
+    "owners_closed": true,
+    "report": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research/q4-split-expansion-owner-20261213/report.md",
+    "report_sha256": "9c361662d7ec01e1ddbeed76fa387cc7bf45dc2c617d386014a00a6360b3d40a",
+    "review": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/review/q4-split-expansion-owner-20261213-review.md",
+    "review_sha256": "cc133f9b05c15cabd602bfdfc79600db1342f2e44d01c47bbc5c47804edb77a4",
+    "consumer": "Novel expansion lifetime. S stages at most 8 blobs. Source order excludes B between adjacent slices of A. Need corrected route and committed matched plan for reuse. No deviation.",
+    "schedulable_now": false,
+    "retire_after_review": {
+      "paths": "research-inputs/<tag>/, research/<tag>-control/, research/<tag>/worker-*.json under post-reboot-tuning-20261007/ (startup evidence and input copies, review complete)",
+      "files": 331,
+      "bytes": 14515689,
+      "manifest_sha256": "3dee347716ecc868e7537c3a0605b26c434be70e8f7077d73d3cd1c8e2aa8f4f"
+    }
+  },
+  "q4-recurrence-measurement-20261213": {
+    "classification": "decision_support",
+    "stage": "native_reviewed_corrected",
+    "source_revision": "bd9265ada94ace31cf2584aaa96b9de7378886e9",
+    "native_source_commit": "3c18849d1ec6a9d737c05a691b0f339f502da6e5",
+    "worker": "Orca gpt-6-luna medium",
+    "reviewer": "native Codex gpt-6-luna max",
+    "task": "task_a4e05a0b73f1",
+    "dispatch": "ctx_26f432e081fe",
+    "owners_closed": true,
+    "report": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research/q4-recurrence-measurement-20261213/report.md",
+    "report_sha256": "274c3110d1a2dbaf93656b78de052812089bcfcd2044906a5ee67afa32c65b16",
+    "review": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/review/q4-recurrence-measurement-20261213-review.md",
+    "review_sha256": "0fd11df241e0abfed3982ecfe81aa393c04dca46567be31fe52f6eb0c01a8e30",
+    "consumer": "Matched requests sound. Failed edges still exit normally. Need tested typed verdict with nonzero failure exit before using decisions. Reviewer broad listing/grep in pinned inputs exposed unrelated names/lines. No product changes.",
+    "schedulable_now": false,
+    "retire_after_review": {
+      "paths": "research-inputs/<tag>/, research/<tag>-control/, research/<tag>/worker-*.json under post-reboot-tuning-20261007/ (startup evidence and input copies, review complete)",
+      "files": 331,
+      "bytes": 14516331,
+      "manifest_sha256": "c391ba20ed747804ef3bb2a9e01b5f902afbdce5dfcfbb80aab5262cac100c4d"
+    }
+  },
+  "q4-prefill-async-coverage-20261213": {
+    "classification": "decision_support",
+    "stage": "native_reviewed_corrected",
+    "source_revision": "bd9265ada94ace31cf2584aaa96b9de7378886e9",
+    "native_source_commit": "3c18849d1ec6a9d737c05a691b0f339f502da6e5",
+    "worker": "Orca gpt-6-luna medium",
+    "reviewer": "native Codex gpt-6-luna max",
+    "task": "task_2e949e7edb3b",
+    "dispatch": "ctx_e495137c4422",
+    "owners_closed": true,
+    "report": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research/q4-prefill-async-coverage-20261213/report.md",
+    "report_sha256": "2cbb205ed2cdc6857400785e383f1dd251fa2240d561548f9303284ad64ce33d",
+    "review": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/review/q4-prefill-async-coverage-20261213-review.md",
+    "review_sha256": "bfa5966959f192ab0ab2701af755b1a035a86da649bd0be1be151e7b51814ceb",
+    "consumer": "Correct ordinary queue identity, KV default off. Restore attempts drains, suppresses throws. Need sticky visibility and committed host fault plan. After reset reviewer attempted history/notes, checked agent status, requested contract. No product changes.",
+    "schedulable_now": false,
+    "retire_after_review": {
+      "paths": "research-inputs/<tag>/, research/<tag>-control/, research/<tag>/worker-*.json under post-reboot-tuning-20261007/ (startup evidence and input copies, review complete)",
+      "files": 331,
+      "bytes": 14516419,
+      "manifest_sha256": "2bb6e0d4a8782cb6f91489f1cafc19befc8d40d040cd6a352583cac37afb6816"
+    }
+  },
+  "q4-engine-weight-reuse-20261213": {
+    "classification": "knowledge_collection",
+    "stage": "native_reviewed_corrected",
+    "source_revision": "bd9265ada94ace31cf2584aaa96b9de7378886e9",
+    "native_source_commit": "3c18849d1ec6a9d737c05a691b0f339f502da6e5",
+    "worker": "Orca gpt-6-luna medium",
+    "reviewer": "native Codex gpt-6-luna max",
+    "task": "task_b8479bad17ad",
+    "dispatch": "ctx_c563075fd3d0",
+    "owners_closed": true,
+    "report": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research/q4-engine-weight-reuse-20261213/report.md",
+    "report_sha256": "c718914e192ff2d407f644ae354af7ce464becfb8fb34d3fd69cbea7371a04f3",
+    "review": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/review/q4-engine-weight-reuse-20261213-review.md",
+    "review_sha256": "72e058da64adf13192614896ea2f42d499dcab9db8c8a309765f5506378706d2",
+    "consumer": "Local facts check. GU 4 MiB and down 2 MiB disjoint, C×6 or 3×6 MiB overcounts. Use per-projection rereads. 23 slots is upper bound with lookahead, 220 deficit for cap 8 alone. Need traffic/locality and matched plan. No deviation.",
+    "schedulable_now": false,
+    "retire_after_review": {
+      "paths": "research-inputs/<tag>/, research/<tag>-control/, research/<tag>/worker-*.json under post-reboot-tuning-20261007/ (startup evidence and input copies, review complete)",
+      "files": 331,
+      "bytes": 14514505,
+      "manifest_sha256": "1750b1995f65d72ade0954cab80752b2e07f99ca92d3829d149e14472e721ca9"
+    }
+  },
+  "q4-chunk-compute-overlap-20261213": {
+    "classification": "knowledge_collection",
+    "stage": "native_reviewed_corrected",
+    "source_revision": "bd9265ada94ace31cf2584aaa96b9de7378886e9",
+    "native_source_commit": "3c18849d1ec6a9d737c05a691b0f339f502da6e5",
+    "worker": "Orca gpt-6-luna medium",
+    "reviewer": "native Codex gpt-6-luna max",
+    "task": "task_4eaf01b8f574",
+    "dispatch": "ctx_05d5fa1ad95e",
+    "owners_closed": true,
+    "report": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research/q4-chunk-compute-overlap-20261213/report.md",
+    "report_sha256": "73d55c36192f5fea5d1cf791d348c778ba3823f33f2e45c9e5901e5ab01848b1",
+    "review": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/review/q4-chunk-compute-overlap-20261213-review.md",
+    "review_sha256": "2893b46d77a4b37eff99a02dcaade31b1d1f2b59343ac4b2c30fbf1113f2fafa",
+    "consumer": "1.579 s is a minimum x4 service time. USM scenario and min(X,C) bound need actual independent compute, service and route. Distinguish host-source copy completion from final device-slot reader. No deviation.",
+    "schedulable_now": false,
+    "retire_after_review": {
+      "paths": "research-inputs/<tag>/, research/<tag>-control/, research/<tag>/worker-*.json under post-reboot-tuning-20261007/ (startup evidence and input copies, review complete)",
+      "files": 331,
+      "bytes": 14515839,
+      "manifest_sha256": "d00e348483be22475b0d8643091608442996c4ad3c4b3aa47410573dc247d258"
+    }
   }
 }
