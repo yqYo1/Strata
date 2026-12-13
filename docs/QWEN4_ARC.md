@@ -9601,3 +9601,127 @@ capture or other current test relies on those products.
 Keep the sources, measurements, failures and recipe
 in reachable Git history. Remove the current build
 record before the diagnostic rebuild.
+
+##### Isolate Unbound prefill state divergence
+
+Close G5 products at `1f6ca64f1a8be5bf9c571e7e34ce4257059ade25`.
+Verified removal of the exact 174 files and 565100388 B
+and the panel-only generated worktree. The abandoned
+five-mode Q4_K unpack test and patch 24 remain in Git.
+No candidate qualified there. Patches 25 and 27 change
+context only to remove that dependency. Preserve the
+clean single-queue launch fixes. No grouped stress replay.
+
+Clean full panel rebuild G6 for this diagnostic and its
+conditional comparisons. Keep both independent references
+until closure, ordinary 0178-opt B for the Unbound route
+and unified for the Flash-Next / embedded fallback check.
+Retire G6 on failure or supersession after source replay
+and decision. No fourth generation. Niko MIT
+`3c18849d1ec6a9d737c05a691b0f339f502da6e5`, 27 patches.
+Recipe `f328b9f897c735c115f4656ad399a0e17716fba8`,
+same pinned 11 tools and oneAPI 2026.2 Release AOT
+BMG-G21 and znver3 settings. Main authored these edits
+from this fork and that Niko SYCL source. No third-party
+implementation or research code. Patch 28 uses the same
+queue ownership guard as the pending standalone source
+`d39b0d65e4430afebd145b9c783763da7c0faeec`. Check the host suite
+and applied tree prior to building. Freeze the build
+record before execution. No quantization or clock change.
+Use the same shared runtime safety settings, immutable
+native environment and serialized private output limits.
+Stop on timeout, driver incident, survivor, admission,
+guard, dispatch or numerical failure. Retire logs after
+preserving evidence and pushing it.
+
+**Component prechecks.** Trace expert.py then gdn.py,
+then expert.py check. Retain the G5 non-cooperative
+launch conditions and validated recurrence trace.
+Use mixed 8/14 from L7 at the last matching histogram,
+pinned trunk and metadata. Each 512 × 2048 expert has
+two 1114112-byte Q8_0 planes and one 860160-byte Q6_K
+plane. Use separate contiguous planes, no tail. Require
+both differently poisoned passes exact, finite within
+the active slot, other slot and guards intact. Trace
+ID 0 then check IDs 0–31. Use the three prior stress
+heights, sums 578, 4292 and 8132. They are independent
+of the measured L7 routing. Mode bits independently
+alternate prefill slots and defer the drain from every
+product to every 16 products. Same ordered queue, exact
+gate/up, activation and down matrices including untouched
+suffix, fresh poisoned outputs. First shape trace all
+four, at least 64 successful kernel calls per chain and
+no cooperative flag. Never run the grouped path. The
+fixture does not test host streaming or scatter.
+
+**Diagnostic checks.** Run intervals.py with edge
+4097 fresh tokens then small 8193, each with --ledger
+forward. Repeat small with --ledger reverse. In each
+run use four independent processes. First ID readback
+with counters, then counters, detailed and focused.
+Reverse swaps the last two. Keep GDN 0, fence 0,
+split reuse off, Q4 DFlash2, NVFP4, RAM Engram, 65536
+context, one sequential layer-major sweep, internal
+2048 chunks, immutable profile and one handoff token.
+Require complete input and work receipts, counts,
+ordered routing IDs and weights, live state, queue
+completion and all boundary signatures unchanged,
+including across repeated runs. Reject any change
+against the G5 four-way control on small and 32k,
+including the non-timed modes. No TTFT or speed claims
+from this observer. Preserve prior failed outcomes.
+
+For each of 40 layers, the signatures cover FP32 residual
+and injection, FP16 routed inputs, shared accumulator,
+every ordered down projection before scatter and final
+accumulator after scatter. Require eight distinct IDs
+with finite weights per row. Count resident, direct
+host-source and CPU-staged expert uploads separately
+and reconcile to actual requested copies. Direct host
+source still copies to device. The GPU ledger owns
+40 × 13 unsigned words per row, 16.25 MiB at 8192,
+plus a matching host copy. Check work-group and device
+limits, free bytes with 256 MiB headroom and successful
+allocation. One group of 128 lanes per row, all lanes
+in both collectives. Consume only preallocated FP32
+banks on this single in-order queue. Contiguous row
+coverage, reject nonfinite FP16/FP32 bits. Drain on
+unwind and before host inspection or free. Hash matches
+are diagnostics with collision risk. They cannot prove
+identity of every value or exclude timing dependence.
+
+**Independent validation.** Only after the preceding
+checks, run --verify-ids on small then 32k, followed
+by two independent --focus sequences at small, then
+two at 32k. Disable ledger throughout. Preserve the four
+input modes and the 0 1 timed 0 observer design. Focus
+uses mode 3 with 33 controls, 41 layer boundaries, 40
+expert endpoints and two cuts per recurrent subchunk.
+Count 354 or 1134 tags. Attribute recurrence including
+normalization, expert intervals and residual Other
+separately. No QSA timing attribution in mode 3. Retain
+5% control and 10% independent-process drift gates on
+both repetitions. Timing failure disqualifies speed,
+numerical failure stops dependent model work. Revisit
+the old detailed failure separately before production.
+No model adoption from these checks. The recurrence
+controller now reports a failing paired timing decision
+with exit 3. Preserve all earlier contrast gates.
+
+Patch 29 is a separately disabled prefill-only candidate.
+G4 saw 762 split continuations in the 33184-row sweep.
+Reusing both 16-bit scratch planes in slot zero could
+avoid 4572 MiB of requested unpack writes and 762 plain
+unpack calls. This is a work bound, not measured traffic
+or wall time. Every nonfinal slice fills one 8192-row
+group. The very next slice of the same expert starts
+the next group. Gather and scatter use disjoint buffers.
+Keep upload, final release, GEMMs, scatter and drain
+order intact. Limit to native sequential experts on
+one queue without Hadamard or direct L0. Reconcile
+expansions and continuations against per-expert counts.
+Do not enable it, the alternate fence, LD or the new
+recurrences for the preceding comparisons. Require
+separate matched 0/1, predecessor and combination plans
+before performance tests. Keep context, DFlash2 RESTORE,
+long generation, service/API and upstream holds open.

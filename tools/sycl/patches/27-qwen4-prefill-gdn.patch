@@ -120,10 +120,10 @@
                  qwen4::PrefillDispatch::record(qwen4::PrefillDispatch::gdn_paired, T);
 --- a/engine/sycl/src/prefill/prefill.cpp
 +++ b/engine/sycl/src/prefill/prefill.cpp
-@@ -15,6 +15,7 @@
+@@ -14,6 +14,7 @@
+ #include "strata/platform/aux_cpus.hpp"
  #include "strata/prefill/prefill.hpp"
  #include "strata/prefill/qwen4_window.hpp"
- #include "strata/prefill/qwen4_prefill_expert.hpp"
 +#include "strata/prefill/qwen4_prefill_gdn.hpp"
  #ifdef STRATA_Q4_SHORT_CPU
  #include "short_cpu_batch.hpp"
@@ -137,9 +137,9 @@
 +        if (!value) return 0;
 +        return value[0] >= '0' && value[0] <= '2' && !value[1] ? value[0] - '0' : -1;
 +    }();
-     static const int prefill_q4k_mode = [] {
-         const char* p = std::getenv("STRATA_QWEN4_PREFILL_DQ4K");
-         if (!p) return 0;
+     auto probe = Probe::open(*cs, int(L));
+     static const int prefill_fence = [] {
+         const char* value = std::getenv("STRATA_QWEN4_PREFILL_FENCE");
 @@ -7775,7 +7781,7 @@
                          if (probe) probe->mark(int(l), Probe::gd_conv);
                          const int64_t ld_y = pf_pad() && T >= std::max<int64_t>(pf_switch_min_t(), 64) ? ZV + ZV_PAD : 0;

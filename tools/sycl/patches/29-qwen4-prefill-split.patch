@@ -1,0 +1,69 @@
+--- a/engine/sycl/src/prefill/prefill.cpp
++++ b/engine/sycl/src/prefill/prefill.cpp
+@@ -6955,6 +6955,12 @@
+         err = "prefill (qwen4 layer-major): invalid projection window";
+         return false;
+     }
++    static const bool prefill_reuse = [] {
++        const char* value = std::getenv("STRATA_QWEN4_PREFILL_REUSE");
++        if (!value || (value[0] == '0' && !value[1])) return false;
++        if (value[0] != '1' || value[1]) throw std::runtime_error("invalid Qwen4 prefill split reuse");
++        return true;
++    }();
+     qwen4::QsaTrial qsa_trial(*m.cs, s, m.cap, m.max_blocks, m.sel_batch, T_c, bool(probe));
+     if (std::getenv("STRATA_QWEN4_PREFILL_PROBE") &&
+         (copy_events || kv_prefetch || cs != m.cs || cs != qwen4::PrefillDispatch::observed_queue))
+@@ -7295,6 +7301,13 @@
+             // Hold at most 16 sequential expert products in flight. The
+             // optional half-window waits for the preceding 8 products
+             // before admitting any more. No extra device or host buffer.
++            if (prefill_reuse && (grouped_stage || copy_events || l0_direct || !lay.native ||
++                                  had_gu || had_d || max_exp_rows != 8192 || dq_slots() < DQ)) {
++                err = "Qwen4 prefill split reuse requires sequential native experts on one queue";
++                return false;
++            }
++            int32_t reusable = -1;
++            std::size_t reused = 0;
+             std::size_t projected = 0, drains = 0, markers = 0;
+             std::optional<sycl::event> previous;
+             if (prefill_fence && grouped_stage) {
+@@ -7488,7 +7501,14 @@
+                         }
+                         const uint8_t* bd = blob_of_u(u, true);
+                         const int qd = i % DQ;
+-                        if (lay.native) {
++                        // A non-final slice fills an entire group. Its
++                        // successor starts the next group in the same slot
++                        // on cs, with no intervening write to either plane.
++                        if (prefill_reuse && reusable >= 0) {
++                            if (sl.u != reusable || i || qd)
++                                throw std::runtime_error("Qwen4 prefill split ownership");
++                            ++reused;
++                        } else if (lay.native) {
+                             const auto& f = lay.fmt[(size_t) l];
+                             const float* tail = f.tail_off ? reinterpret_cast<const float*>(bd + f.tail_off) : nullptr;
+                             strata::kernels::iq_dequant_expert_f16(f.gu_type, f.d_type, bd, bd + f.up_off,
+@@ -7497,6 +7517,11 @@
+                         } else {
+                             blob_dequant_f16(bd, m.dq_gu[qd], m.dq_d[qd], m.cs);
+                         }
++                        if (prefill_reuse) {
++                            if (!sl.is_last && (ngx != 1 || sl.nr != max_exp_rows || qd))
++                                throw std::runtime_error("Qwen4 prefill split geometry");
++                            reusable = sl.is_last ? -1 : sl.u;
++                        }
+                         if (sl.is_last && stage_of[u] >= 0) release_slot(stage_of[u]);
+                         m.gemm.f16(m.Xs + o * N, m.dq_gu[qd], m.GU + o * kFF2, sl.nr, kFF2, N);
+                         swiglu_interleaved(m.GU + o * kFF2, m.Hh + o * kFF, sl.nr, m.cs);
+@@ -7533,6 +7558,11 @@
+                 }
+                 core::progress_beat();
+             }
++            if (prefill_reuse) {
++                if (reusable >= 0 || reused + uniq.size() != projected)
++                    throw std::runtime_error("Qwen4 prefill split coverage");
++                if (probe) std::fprintf(stderr, "Q4REUSE l=%d expanded=%zu kept=%zu\n", int(l), uniq.size(), reused);
++            }
+             if (probe && !grouped_stage) {
+                 std::fprintf(stderr, "Q4WIN l=%d mode=%d slices=%zu drains=%zu markers=%zu\n",
+                              int(l), prefill_fence, projected, drains, markers);

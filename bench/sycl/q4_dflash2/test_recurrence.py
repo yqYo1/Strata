@@ -1,9 +1,10 @@
 """Negative controls for the counted Unbound recurrence comparison."""
 from contextlib import redirect_stdout
 import io
+import json
 import unittest
 
-from recurrence import CAP, MODES, ORDERS, TOKENS, Recurrence, compare
+from recurrence import CAP, MODES, ORDERS, TOKENS, Recurrence, compare, timing_verdict
 
 CASE = Recurrence(65536, TOKENS, 0, 2)
 SERVER = """Intel(R) Arc(TM) B570 Graphics
@@ -57,6 +58,32 @@ class TestRecurrence(unittest.TestCase):
     def groups():
         return [{arm: [dict(prompt_ms=100 - MODES[arm], ttft_s=10 - MODES[arm]) for _ in range(2)]
                  for arm in order} for order in ORDERS]
+
+    def test_verdict(self):
+        for ba in (False, True):
+            for cb in (False, True):
+                for ca in (False, True):
+                    gates = dict(BA=ba, CB=cb, CA=ca)
+                    with redirect_stdout(io.StringIO()) as out:
+                        status = timing_verdict(gates)
+                    self.assertEqual(status, 0 if ba and cb and ca else 3)
+                    label, result = out.getvalue().split(" ", 1)
+                    self.assertEqual(label, "timing_verdict")
+                    self.assertEqual(json.loads(result), dict(contrasts=gates, eligible=dict(B=ba, C=cb and ca)))
+        for invalid in ({"BA": True}, dict(BA=1, CB=True, CA=True), dict(BA=True, CB=True, CA=None)):
+            with self.assertRaises(RuntimeError):
+                timing_verdict(invalid)
+
+    def test_all_metrics_required(self):
+        for arm in ("B", "C"):
+            for pos in (0, 1):
+                for name in ("prompt_ms", "ttft_s"):
+                    groups = self.groups()
+                    for g in groups[:3]:
+                        g[arm][pos][name] = g["A"][pos][name]
+                    with redirect_stdout(io.StringIO()):
+                        gates = compare(groups)
+                    self.assertFalse(gates[arm + "A"])
 
     def test_contrasts(self):
         with redirect_stdout(io.StringIO()):

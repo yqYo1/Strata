@@ -82,7 +82,7 @@ def main(state, assets, action, terminal):
             print(selector, prepare(assets, terminal, selector), flush=True)
         return
     decode_head = action in ("head-trace", "head-check", "head-first", "head-second")
-    prefill_expert = action in ("expert-trace", "expert-check", "expert-first", "expert-second")
+    prefill_expert = action in ("expert-trace", "expert-check")
     require(decode_head or prefill_expert or action in ("bf16", "q4"), "unknown fixture")
     trunk = assets / "Unbound-Q4_K_M/strata-v0229/trunk40.gguf"
     require(trunk.stat().st_size == 24792358656 and digest(trunk) == TRUNK, "Unbound target head source")
@@ -90,8 +90,8 @@ def main(state, assets, action, terminal):
         metadata = trunk.parent / "pack/native_experts.txt"
         require(digest(metadata) == "db9b6fa613cc32d46824fa1718ecae83e87e47f8e76777d3f083179a68c3d7a8",
                 "expert locations")
-        require(metadata.read_text().splitlines()[11].split() ==
-                "10 12 12 7560232960 1769472 9354222848 9508437248 9202113792".split(), "expert layer")
+        require(metadata.read_text().splitlines()[8].split() ==
+                "7 8 14 5326766080 3088384 7044498176 7332930304 6823183104".split(), "expert layer")
     if decode_head or prefill_expert:
         os.execv(exe, [str(exe), action, str(trunk)])
     pack = draft_model(assets, action)

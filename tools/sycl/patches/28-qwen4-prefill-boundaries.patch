@@ -1,0 +1,445 @@
+--- /dev/null
++++ b/engine/sycl/include/strata/prefill/qwen4_prefill_queues.hpp
+@@ -0,0 +1,71 @@
++// Qwen4 layer-major prefill owns the host upload spans until every
++// participating queue has drained, including on an early return.
++#pragma once
++
++#include <atomic>
++#include <cstdio>
++#include <cstdlib>
++
++namespace strata::prefill::qwen4 {
++
++template<class Queue>
++class PrefillQueues {
++    Queue* compute_;
++    Queue* copy_;
++    Queue* kv_;
++    std::atomic<bool>& failed_;
++    bool drained_ = false;
++
++    void drain(Queue* q) noexcept {
++        if (!q) return;
++        try {
++            q->wait_and_throw();
++        } catch (...) {
++            // Submission or exception delivery may fail before completion.
++            // An error can invalidate this prompt even if retrying the wait
++            // subsequently establishes ownership of all host buffers.
++            failed_.store(true);
++            std::fputs("Qwen4 prefill queue wait failed\n", stderr);
++            try {
++                q->wait();
++            } catch (...) {
++                std::fputs("Qwen4 prefill cannot release pending transfers\n", stderr);
++                std::_Exit(87);
++            }
++        }
++    }
++
++public:
++    PrefillQueues(Queue* compute, Queue* copy, Queue* kv, std::atomic<bool>& failed) noexcept
++        : compute_(compute), copy_(copy), kv_(kv), failed_(failed) {}
++    PrefillQueues(const PrefillQueues&) = delete;
++    PrefillQueues& operator=(const PrefillQueues&) = delete;
++
++    // Routing and residual downloads already wait on compute. Deliver its
++    // errors before host readers run, leaving lookahead copies independent.
++    bool compute_ready() noexcept {
++        drain(compute_);
++        return !failed_.load();
++    }
++
++    // Each sweep can publish taps or call a checkpoint writer. Later
++    // callbacks and the next sweep can enqueue more work on these queues.
++    bool sweep_ready() noexcept {
++        drain(compute_);
++        if (copy_ != compute_) drain(copy_);
++        if (kv_ != compute_ && kv_ != copy_) drain(kv_);
++        return !failed_.load();
++    }
++
++    bool finish() noexcept {
++        if (!drained_) {
++            sweep_ready();
++            drained_ = true;
++        }
++        return !failed_.load();
++    }
++
++    ~PrefillQueues() { finish(); }
++};
++
++}  // namespace strata::prefill::qwen4
+--- /dev/null
++++ b/engine/sycl/src/prefill/qwen4_prefill_ledger.hpp
+@@ -0,0 +1,175 @@
++// Bounded device and routing checks for an isolated Qwen4 prefill sweep.
++#pragma once
++
++#include "strata/prefill/qwen4_prefill_queues.hpp"
++#include <dpct/dpct.hpp>
++#include <array>
++#include <bit>
++#include <cmath>
++#include <cstdint>
++#include <cstdio>
++#include <memory>
++#include <stdexcept>
++#include <vector>
++
++namespace strata::prefill::qwen4 {
++
++// Compare prefill producers while keeping their consumers on the same
++// in-order queue. Diagnostics are keyed by layer, matrix and row.
++class PrefillLedger {
++    using U = std::uint32_t;
++    using H = std::uint64_t;
++    static constexpr H seed = 14695981039346656037ull;
++    static constexpr int layers = 40, k = 8, n = 2048, hc = 4;
++    static constexpr int lanes = 128;
++    enum Matrix { residual, injection, inputs, shared, down, accumulated, count };
++    static constexpr int multiples[count] = {1, 1, 1, 1, k, 1};
++
++    struct Record {
++        H ids = seed, weights = seed;
++        int direct = 0, staged = 0, resident = 0, active = 0;
++        std::array<int, count> written{};
++    };
++    std::array<Record, layers> records_{};
++    sycl::queue& q_;
++    const int rows_;
++    std::vector<U> host_;
++    U* device_;
++    PrefillQueues<sycl::queue> owner_;
++
++    static H append(H h, U bits) { return (h ^ bits) * 1099511628211ull; }
++
++    int offset(int l, Matrix m) const {
++        int base = l * (k + 5);
++        for (int i = 0; i < m; ++i) base += multiples[i];
++        return base * rows_;
++    }
++
++    template<class T>
++    void capture(int l, Matrix m, const T* p, int first, int nr, int width) {
++        int& next = records_.at(l).written[m];
++        if (!p || first != next || nr <= 0 || nr > multiples[m] * rows_ - first || width <= 0)
++            throw std::runtime_error("Qwen4 invalid prefill checkpoint range");
++        next += nr;
++        U* out = device_ + offset(l, m) + first;
++        // Every lane contributes, including lanes beyond the short HC row.
++        // Unsigned integer wrap and sum make the result independent of the
++        // implementation's group reduction order.
++        q_.parallel_for(sycl::nd_range<1>(sycl::range<1>(std::size_t(nr) * lanes), sycl::range<1>(lanes)),
++            [=](sycl::nd_item<1> it) {
++                const int r = int(it.get_group(0));
++                const int lane = int(it.get_local_id(0));
++                bool bad = false;
++                U hash = 2166136261u ^ U(lane);
++                for (int j = lane; j < width; j += lanes) {
++                    const T v = p[std::size_t(r) * width + j];
++                    U bits;
++                    if constexpr (sizeof(T) == 4) bits = sycl::bit_cast<U>(v);
++                    else bits = U(v);
++                    constexpr U inf = sizeof(T) == 4 ? 0x7f800000u : 0x7c00u;
++                    bad |= (bits & inf) == inf;
++                    hash = (hash ^ bits) * 16777619u;
++                }
++                hash ^= hash >> 16;
++                const U result = sycl::reduce_over_group(it.get_group(), hash * 0x85ebca6bu, sycl::plus<U>());
++                const bool invalid = sycl::any_of_group(it.get_group(), bad);
++                if (lane == 0) out[r] = invalid ? 0u : (result ? result : 1u);
++            });
++    }
++
++public:
++    static std::unique_ptr<PrefillLedger> open(sycl::queue& q, int64_t rows, bool valid) {
++        const char* v = std::getenv("STRATA_QWEN4_PREFILL_LEDGER");
++        if (!v || (v[0] == '0' && !v[1])) return {};
++        if (v[0] != '1' || v[1] || !valid || !q.is_in_order() || rows <= 0 || rows > 8192)
++            throw std::runtime_error("unsupported Qwen4 prefill ledger request");
++        const auto device = q.get_device();
++        const H bytes = H(rows) * layers * (k + 5) * sizeof(U);
++        if (!device.has(sycl::aspect::ext_intel_free_memory) ||
++            !device.has(sycl::aspect::usm_device_allocations) ||
++            device.get_info<sycl::info::device::max_mem_alloc_size>() < bytes ||
++            device.get_info<sycl::info::device::max_work_group_size>() < lanes ||
++            device.get_info<sycl::ext::intel::info::device::free_memory>() < bytes + (256ull << 20))
++            throw std::runtime_error("Qwen4 prefill ledger memory or work-group limit");
++        return std::unique_ptr<PrefillLedger>(new PrefillLedger(q, int(rows)));
++    }
++
++private:
++    PrefillLedger(sycl::queue& q, int rows)
++        : q_(q), rows_(rows), host_(layers * (k + 5) * rows),
++          device_(sycl::malloc_device<U>(host_.size(), q_)),
++          owner_(&q_, nullptr, nullptr, dpct::strata_common_async_failed) {
++        if (!device_) throw std::runtime_error("Qwen4 prefill ledger allocation");
++    }
++
++public:
++    ~PrefillLedger() {
++        owner_.finish();
++        sycl::free(device_, q_);
++    }
++
++    void before(int l, const float* r, const float* inj, const uint16_t* x, const float* acc) {
++        capture(l, residual, r, 0, rows_, hc * n);
++        capture(l, injection, inj, 0, rows_, hc);
++        capture(l, inputs, x, 0, rows_, n);
++        capture(l, shared, acc, 0, rows_, n);
++    }
++
++    void routes(int l, const int32_t* ids, const float* weights, int experts) {
++        Record& a = records_.at(l);
++        if (experts != 256 || !ids || !weights) throw std::runtime_error("Qwen4 invalid prefill router");
++        std::array<int, 256> seen{};
++        for (int i = 0; i < rows_ * k; ++i) {
++            const int e = ids[i];
++            if (e < 0 || e >= experts || !std::isfinite(weights[i]) || seen[e] == 1 + i / k)
++                throw std::runtime_error("Qwen4 invalid or repeated prefill route");
++            a.active += seen[e] == 0;
++            seen[e] = 1 + i / k;
++            a.ids = append(a.ids, U(e));
++            a.weights = append(a.weights, std::bit_cast<U>(weights[i]));
++        }
++    }
++
++    void source(int l, bool resident, bool direct) {
++        Record& a = records_.at(l);
++        if (resident) ++a.resident;
++        else if (direct) ++a.direct;
++        else ++a.staged;
++    }
++
++    void projected(int l, const float* dm, int first, int nr) {
++        capture(l, down, dm, first, nr, n);
++    }
++    void after(int l, const float* acc) { capture(l, accumulated, acc, 0, rows_, n); }
++
++    void report() {
++        q_.memcpy(host_.data(), device_, host_.size() * sizeof(U));
++        if (!owner_.finish()) throw std::runtime_error("Qwen4 prefill ledger download");
++        static const char* const names[] = {"r", "inj", "x", "shared", "down", "acc"};
++        for (int l = 0; l < layers; ++l) {
++            const auto& a = records_[l];
++            if (a.active <= 0 || a.direct + a.staged + a.resident != a.active)
++                throw std::runtime_error("Qwen4 incomplete prefill staging");
++            std::fprintf(stderr, "Q4SUM l=%d rows=%d direct=%d staged=%d resident=%d ids=%016llx w=%016llx",
++                         l, rows_, a.direct, a.staged, a.resident,
++                         (unsigned long long)a.ids, (unsigned long long)a.weights);
++            for (int i = 0; i < count; ++i) {
++                if (a.written[i] != multiples[i] * rows_)
++                    throw std::runtime_error("Qwen4 incomplete prefill matrix");
++                const U* p = host_.data() + offset(l, Matrix(i));
++                H h = seed;
++                for (int r = 0; r < a.written[i]; ++r) {
++                    if (!p[r]) {
++                        std::fprintf(stderr, "Qwen4 nonfinite prefill output l=%d %s row=%d\n", l, names[i], r);
++                        throw std::runtime_error("nonfinite prefill output");
++                    }
++                    h = append(h, p[r]);
++                }
++                std::fprintf(stderr, " %s=%016llx", names[i], (unsigned long long)h);
++            }
++            std::fputc('\n', stderr);
++        }
++    }
++};
++
++}  // namespace strata::prefill::qwen4
+--- a/engine/sycl/src/prefill/qwen4_prefill_probe.hpp
++++ b/engine/sycl/src/prefill/qwen4_prefill_probe.hpp
+@@ -42,14 +42,14 @@
+
+     PrefillDispatch dispatch;
+     sycl::queue& queue;
+-    const bool timed;
++    const bool timed, focused;
+     std::vector<Layer> layers;
+     std::vector<Boundary> events;
+     static constexpr int controls = 32;
+     static constexpr std::size_t max_events = 16384;
+
+-    PrefillProbe(sycl::queue& q, int count, bool tags)
+-        : queue(q), timed(tags), layers(count + 1) {
++    PrefillProbe(sycl::queue& q, int count, char mode)
++        : queue(q), timed(mode != '1'), focused(mode == '3'), layers(count + 1) {
+         if (!q.is_in_order() || count != 40 ||
+             q.ext_oneapi_get_state() != sycl::ext::oneapi::experimental::queue_state::executing)
+             throw std::runtime_error("Qwen4 prefill attribution requires the serial compute queue");
+@@ -64,9 +64,9 @@
+     static std::unique_ptr<PrefillProbe> open(sycl::queue& q, int count) {
+         const char* v = std::getenv("STRATA_QWEN4_PREFILL_PROBE");
+         if (!v || !*v || (v[0] == '0' && !v[1])) return {};
+-        if (v[1] || (*v != '1' && *v != '2'))
++        if (v[1] || *v < '1' || *v > '3')
+             throw std::runtime_error("bad Qwen4 prefill probe mode");
+-        return std::unique_ptr<PrefillProbe>(new PrefillProbe(q, count, *v == '2'));
++        return std::unique_ptr<PrefillProbe>(new PrefillProbe(q, count, *v));
+     }
+
+     ~PrefillProbe() {
+@@ -105,8 +105,14 @@
+     }
+
+     // Each interval ends at the specified mark. One queue, no extra drains.
+-    void mark(int l, Span span) {
+-        if (!timed) return;
++    void mark(int l, Span span, bool edge = false) {
++        if (!timed) return;
++        // Keep the layer cuts and the beginning and end of recurrence.
++        // Unmeasured work remains in Other. No scoring or selection split.
++        if (focused && !edge) {
++            if (span == gd_conv) span = other;
++            else if (span != gd_rec && span != experts) return;
++        }
+         if (events.size() >= max_events || l < 0 || std::size_t(l) >= layers.size())
+             throw std::runtime_error("Qwen4 prefill attribution bounds");
+         events.push_back({sycl::ext::oneapi::experimental::submit_profiling_tag(queue), l, span});
+@@ -115,7 +121,7 @@
+     void begin() {
+         if (!events.empty()) throw std::runtime_error("Qwen4 prefill incomplete sweep");
+         std::fill(layers.begin(), layers.end(), Layer{});
+-        for (int i = 0; i <= controls; ++i) mark(0, other);
++        for (int i = 0; i <= controls; ++i) mark(0, other, true);
+     }
+
+     void scored(int l, U nb, U active, U tile, bool used_gemm, bool scalar, bool failed) {
+--- a/engine/sycl/src/prefill/prefill.cpp
++++ b/engine/sycl/src/prefill/prefill.cpp
+@@ -52,6 +52,7 @@
+ #include "strata/kernels/qsa_decode_attn.hpp"
+ #include "strata/kernels/qsa_prompt_attn.hpp"
+ #include "qsa_prefill_batch.hpp"
++#include "qwen4_prefill_ledger.hpp"
+ #include "qwen4_prefill_probe.hpp"
+ #include "qwen4_qsa_trial.hpp"
+ #include "strata/prefill/qwen4_prefill_transfer.hpp"
+@@ -6838,7 +6839,8 @@
+         if (!v) return 0;
+         return v[0] >= '0' && v[0] <= '3' && !v[1] ? int(v[0] - '0') : -1;
+     }();
+-    if (prefill_id_mode < 0 || !cs->is_in_order() || W_cap <= 0 || T_c <= 0 ||
++    if (!tokens || !m.cs || dpct::strata_common_async_failed.load() ||
++        prefill_id_mode < 0 || !cs->is_in_order() || W_cap <= 0 || T_c <= 0 ||
+         (size_t) W_cap > m.lm.prefill_token_ids.size() || (size_t) T_c > m.tok_host.size()) {
+         err = "prefill (qwen4 layer-major): invalid input transfer settings";
+         return false;
+@@ -6873,17 +6875,16 @@
+         float* r;
+         float* inj;
+         uint16_t* mixed_h;
+-        dpct::queue_ptr kv_stream;
++        qwen4::PrefillQueues<sycl::queue> queues;
+         ~Restore() {
+-            try { if (m.cs) m.cs->wait(); } catch (const sycl::exception&) {}
+-            try { if (m.copy && m.copy != m.cs) m.copy->wait(); } catch (const sycl::exception&) {}
+-            try { if (kv_stream) kv_stream->wait(); } catch (const sycl::exception&) {}
++            queues.finish();
+             m.R = r;
+             m.inj = inj;
+             m.mixed_h = mixed_h;
+             p.lm_mid_ = false;
+         }
+-    } restore{*this, m, m.R, m.inj, carve_mixed_h, kv_prefetch ? m.kv_copy : nullptr};
++    } restore{*this, m, m.R, m.inj, carve_mixed_h,
++              {m.cs, m.copy, kv_prefetch ? m.kv_copy : nullptr, dpct::strata_common_async_failed}};
+
+     if (std::getenv("STRATA_TRACE")) {
+         const int64_t sweeps = (n + W_cap - 1) / W_cap;
+@@ -6968,6 +6969,8 @@
+     if (std::getenv("STRATA_QWEN4_PREFILL_PROBE") &&
+         (copy_events || kv_prefetch || cs != m.cs || cs != qwen4::PrefillDispatch::observed_queue))
+         throw std::runtime_error("Qwen4 prefill observer requires the shared in-order compute queue");
++    auto ledger = qwen4::PrefillLedger::open(*cs, n, probe && !r_bf16 && !l0_direct && n <= W_cap &&
++        L == 40 && NEr == 256 && N == 2048 && K == 8 && HC == 4 && T_c == 2048);
+     for (int64_t mw_off = 0; mw_off < n;) {
+         if (should_stop && should_stop()) { err = "cancelled"; return false; }
+         const int64_t mw_pos0 = pos0 + mw_off;
+@@ -7058,7 +7061,7 @@
+             const int64_t rows = W_mw * K;
+             if (DPCT_CHECK_ERROR(m.cs->memcpy(m.lm.ids_host, m.lm.ids_bank, (size_t) rows * sizeof(int32_t))) != 0 ||
+                 DPCT_CHECK_ERROR(m.cs->memcpy(m.lm.w_host, m.lm.w_bank, (size_t) rows * sizeof(float))) != 0 ||
+-                DPCT_CHECK_ERROR(m.cs->wait()) != 0) {
++                !restore.queues.compute_ready()) {
+                 err = "prefill (qwen4 layer-major): routing download failed";
+                 return false;
+             }
+@@ -7072,6 +7075,7 @@
+                 std::fprintf(stderr, "Q4 prefill ids mode=%d first=%lld rows=%lld chunks=%lld verified\n",
+                              prefill_id_mode, (long long) mw_off, (long long) W_mw, (long long) nc);
+             }
++            if (ledger) ledger->routes(int(l), m.lm.ids_host, m.lm.w_host, NEr);
+             if (on_routes) on_routes(l, m.lm.ids_host, rows);
+
+             std::vector<int32_t> cnt((size_t) NEr, 0), off((size_t) NEr + 1, 0);
+@@ -7228,6 +7232,7 @@
+                 if (stage_started[u]) return true;
+                 const int32_t e = uniq[u];
+                 if (resident(e)) {
++                    if (ledger) ledger->source(int(l), true, false);
+                     stage_started[u] = true;
+                     ++stats_.experts_resident;
+                     return true;
+@@ -7269,6 +7274,7 @@
+                     else m.stager->issued_one(job_of[u], m.copy);
+                     if (copy_events && !bmg_prefetch) dpct::sync_barrier(m.copied[sl], m.copy);
+                 }
++                if (ledger) ledger->source(int(l), false, pinned);
+                 if (probe) probe->copied(int(l), bytes);
+                 m.stage_live[sl] = true;
+                 stage_of[u] = sl;
+@@ -7534,6 +7540,7 @@
+                     }
+                 }
+
++                if (ledger) ledger->projected(int(l), m.Dm, gp.r0, gp.nr);
+                 if (probe) probe->dispatched(int(l), expert_route, ngx, gp.nr);
+                 // Zero-atomics sequential scatter-add per expert slice on the in-order queue m.cs.
+                 int64_t o = 0;
+@@ -8082,16 +8089,19 @@
+                 }
+                 if (r_bf16) f32_to_bf16(m.R, m.lm.R_bank_bf16 + t0 * D, T * D, m.cs);
+             }
+-            if (probe) probe->mark(int(l), Probe::other);
++            if (probe) probe->mark(int(l), Probe::other, true);
+             if (l == L) break;
+-            if (!lm_experts(l)) return false;
++            if (ledger) ledger->before(int(l), m.lm.R_bank, m.lm.inj_bank, m.lm.x_ffn_h, m.lm.moe_acc);
++            if (!lm_experts(l)) return false;
++            if (ledger) ledger->after(int(l), m.lm.moe_acc);
+             if (probe) probe->mark(int(l), Probe::experts);
+         }
+
+-        if (DPCT_CHECK_ERROR(qwen4::wait_prompt(m.cs)) != 0) {
++        if (!restore.queues.sweep_ready()) {
+             err = "prefill (qwen4 layer-major): compute queue wait failed";
+             return false;
+         }
++        if (ledger) ledger->report();
+         if (probe) probe->report(mw_pos0, W_mw);
+         qsa_trial.finish(W_mw);
+         if (ple_next.valid()) ple_next.wait();
+@@ -8108,7 +8118,7 @@
+             float* const R_sub = r_bf16 ? m.lm.R_sub : (m.lm.R_bank + t0 * D);
+             if (r_bf16) {
+                 bf16_to_f32(m.lm.R_bank_bf16 + t0 * D, R_sub, T * D, m.cs);
+-                if (DPCT_CHECK_ERROR(qwen4::wait_prompt(m.cs)) != 0) {
++                if (!restore.queues.compute_ready()) {
+                     err = "prefill (qwen4 layer-major): BF16 residual unpack wait failed";
+                     return false;
+                 }
+@@ -8133,9 +8143,7 @@
+         mw_off += W_mw;
+     }
+
+-    if (DPCT_CHECK_ERROR(qwen4::wait_prompt(m.cs)) != 0 ||
+-        (m.copy && m.copy != m.cs && DPCT_CHECK_ERROR(m.copy->wait()) != 0) ||
+-        (kv_prefetch && DPCT_CHECK_ERROR(m.kv_copy->wait()) != 0)) {
++    if (!restore.queues.finish()) {
+         err = "prefill (qwen4 layer-major): queue drain failed";
+         return false;
+     }

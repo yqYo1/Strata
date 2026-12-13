@@ -1,7 +1,9 @@
 """Check exact input coverage independently of the GPU timing parser."""
+from types import SimpleNamespace
 import unittest
 
-from intervals import DETAIL, GDN, detail_receipt, input_receipt, projection_window
+from intervals import (BOUNDARIES, DETAIL, GDN, check_expansions, detail_receipt, input_receipt,
+                       ledger_receipt, match_ledger, projection_window, schedule)
 
 
 SUFFIXES = [f"{x:04x}" for x in range(30)]
@@ -67,6 +69,63 @@ class DetailTests(unittest.TestCase):
                     projection_window(line, 3, fence, dict(shape, counts=[8193] + shape["counts"][1:]))
                 with self.assertRaises(RuntimeError):
                     projection_window(line, 3, fence, dict(shape, routes=["M1/1"]))
+
+
+class LedgerTests(unittest.TestCase):
+    def setUp(self):
+        self.trace = [dict(sweep=dict(rows=8192), layers=[dict(copies=2)] * 40,
+                           experts=[dict(counts=[1, 1, 2, 0])] * 40)]
+        self.lines = "".join(f"Q4SUM l={i} rows=8192 direct=1 staged=1 resident=1 " +
+                             " ".join(f"{key}={i:016x}" for key in BOUNDARIES) + "\n" for i in range(40))
+
+    def test_ledger(self):
+        values = ledger_receipt(self.lines, self.trace, 8192, True)
+        match_ledger(values, values)
+        self.assertEqual(ledger_receipt("", [], 0, False), [])
+        for change in (self.lines * 2, self.lines[1:], self.lines.replace("l=7 ", "l=8 "),
+                       self.lines.replace(" w=", " ids="), self.lines.replace(" x=", " x=0"),
+                       self.lines.replace("direct=1", "direct=0"), self.lines.replace("resident=1", "resident=0")):
+            with self.assertRaises(RuntimeError):
+                ledger_receipt(change, self.trace, 8192, True)
+        with self.assertRaises(RuntimeError):
+            ledger_receipt(self.lines, self.trace, 8192, False)
+        for name in BOUNDARIES:
+            altered = values.copy()
+            altered[7] = dict(altered[7], **{name: "1" * 16})
+            with self.assertRaisesRegex(RuntimeError, "layer.*7.*" + name):
+                match_ledger(values, altered)
+
+    def test_schedule(self):
+        a = SimpleNamespace(verify_ids=False, focus=False, ledger="reverse", case="small", fence=0, gdn=0)
+        self.assertEqual(schedule(a), ((1, 2), (1, 0), (3, 0), (2, 0)))
+        a.case = "32k"
+        with self.assertRaises(RuntimeError):
+            schedule(a)
+        a.ledger = None
+        a.focus = True
+        self.assertEqual(schedule(a), ((0, 0), (1, 0), (3, 0), (0, 0)))
+        a.verify_ids = True
+        with self.assertRaises(RuntimeError):
+            schedule(a)
+
+    def test_focus(self):
+        tokens = dict.fromkeys((*DETAIL, *GDN), 0)
+        tokens.update(gd_rec=4, pipe=8192)
+        line = "Q4SUB l=8 " + " ".join(f"{k}={v}" for k, v in tokens.items())
+        detail_receipt(line, 8, 8192, 5, True, 0, True)
+        for change in (line.replace("gd_rec=4", "gd_rec=0"), line.replace("input=0", "input=1")):
+            with self.assertRaises(RuntimeError):
+                detail_receipt(change, 8, 8192, 5, True, 0, True)
+
+    def test_split_reuse(self):
+        shapes = [dict(counts=[0, 8192, 8193, 16384, 16385, 1])]
+        lines = ["Q4REUSE l=0 expanded=5 kept=4"]
+        check_expansions(lines, shapes, True)
+        check_expansions([], shapes, False)
+        for data, mode in ((lines, False), ([], True), (lines * 2, True),
+                           ([lines[0].replace("kept=4", "kept=3")], True)):
+            with self.assertRaises(RuntimeError):
+                check_expansions(data, shapes, mode)
 
 
 if __name__ == "__main__":

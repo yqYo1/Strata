@@ -75,8 +75,8 @@
 --- a/engine/sycl/src/prefill/prefill.cpp
 +++ b/engine/sycl/src/prefill/prefill.cpp
 @@ -6949,6 +6949,15 @@
-         return false;
-     }
+
+     using Probe = qwen4::PrefillProbe;
      auto probe = Probe::open(*cs, int(L));
 +    static const int prefill_fence = [] {
 +        const char* value = std::getenv("STRATA_QWEN4_PREFILL_FENCE");
@@ -91,7 +91,7 @@
      if (std::getenv("STRATA_QWEN4_PREFILL_PROBE") &&
          (copy_events || kv_prefetch || cs != m.cs || cs != qwen4::PrefillDispatch::observed_queue))
 @@ -7281,6 +7290,16 @@
-             size_t prefill_expansions = 0;
+             size_t staged_u = 0;
              const size_t lookahead = STAGE - 1;
              const bool grouped_stage = xmx2 || (strata::prefill::xmx::mode() == 1 && dq_slots() >= strata::kernels::kXmxGroupMax);
 +            // Each layer starts with a completed routing download on cs.
@@ -139,5 +139,5 @@
 +                std::fprintf(stderr, "Q4WIN l=%d mode=%d slices=%zu drains=%zu markers=%zu\n",
 +                             int(l), prefill_fence, projected, drains, markers);
              }
-             if (probe && prefill_q4k_mode) {
-                 std::fprintf(stderr, "Q4 prefill dq mode=%d layer=%d used=%zu slices=%zu\n",
+             return true;
+         };

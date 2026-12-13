@@ -1,6 +1,7 @@
 """Counted Unbound requests for the separately qualified prefill GDN paths."""
 from dataclasses import dataclass
 from pathlib import Path
+import json
 import math
 import re
 import statistics
@@ -75,6 +76,15 @@ def compare(groups):
     return results
 
 
+def timing_verdict(gates):
+    require(set(gates) == set(PAIRS) and all(type(value) is bool for value in gates.values()), "gates")
+    # Exit 3 distinguishes an unfavorable contrast from a failed worker.
+    # Preserve each candidate's predeclared eligibility independently.
+    verdict = {"contrasts": gates, "eligible": {"B": gates["BA"], "C": gates["CB"] and gates["CA"]}}
+    print("timing_verdict", json.dumps(verdict, sort_keys=True), flush=True)
+    return 0 if all(gates.values()) else 3
+
+
 def main():
     args = sys.argv[1:]
     audit = args == ["audit"]
@@ -107,7 +117,7 @@ def main():
         print("audit passed", samples[0])
     else:
         gates = compare(groups)
-        print("gates", gates, "B", gates["BA"], "C", gates["CA"] and gates["CB"])
+        raise SystemExit(timing_verdict(gates))
 
 
 if __name__ == "__main__":

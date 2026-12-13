@@ -1,6 +1,7 @@
 """Measure the actual layer-major Qwen4 prefill dependency intervals."""
 from pathlib import Path
 import argparse
+import hashlib
 import json
 import os
 import re
@@ -14,7 +15,7 @@ from qwen4_tail_probe import verify_probe
 from screen import PYTHON, SHELL, STATE, admit, digest, git, require, run
 
 # Configured context, actual fresh tokens, per-process deadline.
-CASES = {"small": (65536, 8193, 600), "32k": (65536, 33185, 900),
+CASES = {"edge": (65536, 4097, 600), "small": (65536, 8193, 600), "32k": (65536, 33185, 900),
          "resident": (262144, 262127, 2400), "streamed": (1048576, 262127, 3000)}
 TIMES = ("other_ns", "score_ns", "select_ns", "attn_ns", "moe_ns")
 
@@ -97,7 +98,7 @@ DETAIL = ("input", "ple", "mix", "gd_in", "gd_conv", "gd_rec", "gd_out", "residu
 GDN = ("pipe", "paired", "reg", "cols", "kh", "xe", "serial")
 
 
-def detail_receipt(line, idx, rows, other, timed, gdn):
+def detail_receipt(line, idx, rows, other, timed, gdn, focused=False):
     fields = [s.split("=") for s in line.split()[1:]]
     require([p[0] for p in fields] == ["l", *DETAIL, *GDN] and all(len(p) == 2 for p in fields), line)
     record = {k: int(v) for k, v in fields}
@@ -109,6 +110,8 @@ def detail_receipt(line, idx, rows, other, timed, gdn):
     for name in DETAIL:
         active = (name == "input" or (idx == 1 if name == "ple" else
                   recurrent if name.startswith("gd_") else idx < 40))
+        if focused:
+            active = active and name == "gd_rec"
         require((record[name] > 0) == (timed and active), ("prefill detail", name, idx, record))
     # All markers are nested within the old Other span.
     require(sum(record[k] for k in DETAIL) <= other, "detail accounting")
@@ -125,7 +128,17 @@ def projection_window(line, idx, fence, shape):
     return (slices, drains, markers)
 
 
-def parse_probe(log, mode, n, plan, context, fence=0, gdn=0):
+def check_expansions(lines, shapes, enabled):
+    require(len(lines) == (len(shapes) if enabled else 0), "split records")
+    if enabled:
+        for idx, (line, shape) in enumerate(zip(lines, shapes, strict=True)):
+            active = [n for n in shape["counts"] if n]
+            kept = sum((n - 1) // 8192 for n in active)
+            require(line == f"Q4REUSE l={idx} expanded={len(active)} kept={kept}",
+                    ("split ownership", idx, line, kept))
+
+
+def parse_probe(log, mode, n, plan, context, fence=0, gdn=0, reuse=0):
     _, _, length, route, width, chunk, slots, capacity, refilled = plan
     width, chunk = int(width), int(chunk)
     require(route == "layer" and int(length) == n and 0 < width <= 40960 and chunk == 2048 and
@@ -137,6 +150,8 @@ def parse_probe(log, mode, n, plan, context, fence=0, gdn=0):
     details = [line for line in log.splitlines() if line.startswith("Q4SUB ")]
     windows = [line for line in log.splitlines() if line.startswith("Q4WIN ")]
     require(len(details) == 41 * (len(lines) // 42) and len(windows) == len(experts), "detail counts")
+    reused = [line for line in log.splitlines() if line.startswith("Q4REUSE ")]
+    require(len(reused) == len(experts) * reuse, "split layer count")
     formats = expert_pack()
     results = []
     for i in range(0, len(lines), 42):
@@ -158,10 +173,11 @@ def parse_probe(log, mode, n, plan, context, fence=0, gdn=0):
             require((layer["copies"] > 0) == (layer["h2d"] > 0) == (idx < 40), "expert streaming")
             for key in TIMES:
                 active = key == "other_ns" or (idx < 40 if key == "moe_ns" else qsa)
-                require((layer[key] > 0) == (mode == 2 and active), ("interval", layer, key))
+                observed = mode == 2 or (mode == 3 and key in ("other_ns", "moe_ns"))
+                require((layer[key] > 0) == (observed and active), ("interval", layer, key))
         total = sum(layer[k] for layer in layers for k in TIMES)
         require(total == sweep["span_ns"], "disjoint interval accounting")
-        if mode == 2:
+        if mode in (2, 3):
             # 33 empty tags, one other per layer plus tail, one per
             # expert layer, and (start + score/select pairs + attention)
             # for each layer-major QSA subchunk.
@@ -170,20 +186,85 @@ def parse_probe(log, mode, n, plan, context, fence=0, gdn=0):
             # step/mix x2/residual/router/shared on 40, four GDN
             # boundaries on 30 and the post-attention cut on 10.
             tags += (41 * 2 + 1 + 40 * 6 + 30 * 4 + 10) * expected["attn"]
+            if mode == 3:
+                # Two cuts per recurrent layer per subchunk plus the
+                # same layer, expert, and empty control tags.
+                tags = 33 + 41 + 40 + 60 * expected["attn"]
             require(sweep["tags"] == tags and 0 < sweep["control_ns"] * tags / 32 <= total * 0.05,
                     ("tag overhead", sweep, tags))
         else:
             require(not sweep["control_ns"] and not sweep["tags"], "unexpected observer")
         offset = 40 * (i // 42)
         shapes = [expert_shape(experts[offset + j], j, sweep["rows"], formats[j], layers[j]) for j in range(40)]
+        check_expansions(reused[offset:offset + 40], shapes, reuse)
         if results:
             require([s["meta"] for s in shapes] == [s["meta"] for s in results[0]["experts"]], "format drift")
         cut = 41 * (i // 42)
-        detail = [detail_receipt(details[cut + j], j, sweep["rows"], layer["other_ns"], mode == 2, gdn)
+        detail = [detail_receipt(details[cut + j], j, sweep["rows"], layer["other_ns"], mode in (2, 3), gdn, mode == 3)
                   for j, layer in enumerate(layers)]
         window = [projection_window(windows[offset + j], j, fence, shapes[j]) for j in range(40)]
         results.append(dict(sweep=sweep, layers=layers, experts=shapes, detail=detail, window=window))
     return results
+
+
+BOUNDARIES = ("ids", "w", "r", "inj", "x", "shared", "down", "acc")
+STORAGE = ("direct", "staged", "resident")
+
+
+def ledger_receipt(log, trace, rows, enabled):
+    lines = [s for s in log.splitlines() if s.startswith("Q4SUM ")]
+    if not enabled:
+        require(not lines, "unexpected prefill ledger")
+        return []
+    require(len(lines) == 40 and 0 < rows <= 8192 and len(trace) == 1 and
+            trace[0]["sweep"]["rows"] == rows, "ledger coverage")
+    entries = []
+    for i, line in enumerate(lines):
+        fields = [p.split("=") for p in line.split()[1:]]
+        require(all(len(p) == 2 for p in fields) and
+                [p[0] for p in fields] == ["l", "rows", *STORAGE, *BOUNDARIES], line)
+        values = dict(fields)
+        require(values["l"] == str(i) and values["rows"] == str(rows) and
+                all(re.fullmatch("[0-9a-f]{16}", values[k]) for k in BOUNDARIES), line)
+        active = sum(n > 0 for n in trace[0]["experts"][i]["counts"])
+        copied = trace[0]["layers"][i]["copies"]
+        direct, staged, resident = (int(values[k]) for k in STORAGE)
+        require(min(direct, staged, resident) >= 0 and direct + staged == copied and
+                resident + copied == active, ("ledger expert coverage", i))
+        entries.append(values)
+    return entries
+
+
+def match_ledger(a, b):
+    for idx, (ref, actual) in enumerate(zip(a, b, strict=True)):
+        changed = [k for k in (*STORAGE, *BOUNDARIES) if ref[k] != actual[k]]
+        require(not changed, ("first differing prefill layer", idx, changed))
+
+
+def schedule(opt):
+    require(sum(bool(s) for s in (opt.verify_ids, opt.focus, opt.ledger)) <= 1, "choose one observer")
+    if opt.ledger:
+        require(opt.case in ("edge", "small") and not opt.fence and not opt.gdn, "ledger scope")
+        order = (2, 3) if opt.ledger == "forward" else (3, 2)
+        return ((1, 2), (1, 0), (order[0], 0), (order[1], 0))
+    if opt.verify_ids:
+        return ((1, 3), (1, 2), (1, 1), (1, 0))
+    return ((0, 0), (1, 0), (3 if opt.focus else 2, 0), (0, 0))
+
+
+# Independent G5 checks with all four ownership settings, before
+# the separate failed detailed observer trial. Never refresh on drift.
+CONTROLS = {
+    "small": "200ceba67cb8ad6bf34870d215c5809081a933424512138a401031e1a5acf6c6",
+    "32k": "70a2e0a20cf67f32a010501ea27ddc531990c451b8c85411afc8198ea2ebea1e",
+}
+
+
+def check_control(case, result):
+    if case in CONTROLS:
+        data = [result[k] for k in ("token", "state", "live", "slots", "plan")]
+        value = hashlib.sha256(json.dumps(data, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
+        require(value == CONTROLS[case], ("changed handoff", case, value))
 
 
 def input_receipt(log, ids, rows, width, inner):
@@ -216,7 +297,8 @@ def inspect(proc, size, streamed, mode, profile, ids):
     require(f"STRATA_QWEN4_PREFILL_ID_CHECK={ids}".encode() in env and
             f"STRATA_QWEN4_PREFILL_PROBE={mode}".encode() in env and
             all(f"{k}={os.environ[k]}".encode() in env for k in
-                ("STRATA_QWEN4_PREFILL_FENCE", "STRATA_QWEN4_PREFILL_GDN")) and
+                ("STRATA_QWEN4_PREFILL_FENCE", "STRATA_QWEN4_PREFILL_GDN",
+                 "STRATA_QWEN4_PREFILL_LEDGER", "STRATA_QWEN4_PREFILL_REUSE")) and
             b"STRATA_QWEN4_LM_MAX_W=40960" in env and b"STRATA_QWEN4_PREFILL_REPORT=1" in env,
             "probe settings")
     for name in ("STRATA_KPROF", "STRATA_TRACE", "STRATA_QWEN4_LM_R_BF16", "STRATA_ATTN_BATCH",
@@ -289,11 +371,13 @@ def exercise(proc, native, size, count, streamed, mode, profile, ids):
     logical.extend(input_receipt(log, ids, count - 1, *map(int, plan[4:6])))
     fence = int(os.environ["STRATA_QWEN4_PREFILL_FENCE"])
     gdn = int(os.environ["STRATA_QWEN4_PREFILL_GDN"])
-    trace = parse_probe(log, mode, count - 1, plan, size, fence, gdn)
+    reuse = int(os.environ["STRATA_QWEN4_PREFILL_REUSE"])
+    trace = parse_probe(log, mode, count - 1, plan, size, fence, gdn, reuse)
+    ledger = ledger_receipt(log, trace, count - 1, os.environ["STRATA_QWEN4_PREFILL_LEDGER"] == "1")
     span_ms = sum(t["sweep"]["span_ns"] for t in trace) * 1e-6
     require(span_ms <= float(done[3]) + 0.1, ("span exceeds engine prompt time", span_ms, done[3]))
     print("result", json.dumps(dict(ids=ids, mode=mode, fence=fence, gdn_mode=gdn, token=token[0], pp_ms=float(done[3]),
-                                    state=logical, live=info,
+                                    state=logical, live=info, ledger=ledger, reuse=reuse,
                                     free=int(free), slots=int(slots[0]), plan=plan, trace=trace)), flush=True)
 
 
@@ -331,10 +415,13 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("case", choices=tuple(CASES))
     parser.add_argument("--worker", type=Path, help=argparse.SUPPRESS)
-    parser.add_argument("--mode", type=int, choices=(0, 1, 2), help=argparse.SUPPRESS)
+    parser.add_argument("--mode", type=int, choices=(0, 1, 2, 3), help=argparse.SUPPRESS)
+    parser.add_argument("--ledger", choices=("forward", "reverse"), help="diagnose a single prefill sweep")
+    parser.add_argument("--focus", action="store_true", help="keep only layer, expert and GDN cuts")
     parser.add_argument("--verify-ids", action="store_true", help="compare waited and windowed uploads")
     parser.add_argument("--ids", type=int, choices=range(4), help=argparse.SUPPRESS)
     parser.add_argument("--fence", type=int, choices=(0, 1), default=0)
+    parser.add_argument("--reuse", type=int, choices=(0, 1), default=0)
     parser.add_argument("--gdn", type=int, choices=(0, 1, 2), default=0)
     opt = parser.parse_args()
     require(digest(Path(sys.executable)) == PYTHON, "Python")
@@ -342,33 +429,40 @@ def main():
         require(opt.ids is not None and opt.mode is not None, "worker settings")
         worker(opt.case, opt.worker, opt.mode, opt.ids)
         return
+    jobs = schedule(opt)
+    require(not opt.ledger or not opt.reuse, "ledger requires default split ownership")
     from compare import benchmark_path
     revision = git("rev-parse", "HEAD")
     admit(STATE)
     root = Path(tempfile.mkdtemp(prefix="strata-q4-phases-"))
     print(root, flush=True)
     results = []
-    jobs = ((1, 3), (1, 2), (1, 1), (1, 0)) if opt.verify_ids else ((0, 0), (1, 0), (2, 0), (0, 0))
     for i, (mode, ids) in enumerate(jobs):
         folder = root / str(i)
         folder.mkdir(mode=0o700)
         log = run(root, revision, f"interval-{i}", [sys.executable, "-B", __file__, opt.case, "--worker",
                   folder, "--mode", str(mode), "--ids", str(ids)], CASES[opt.case][2], PATH=benchmark_path(),
-                  STRATA_QWEN4_PREFILL_ID_CHECK=str(ids),
+                  STRATA_QWEN4_PREFILL_ID_CHECK=str(ids), STRATA_QWEN4_PREFILL_LEDGER="1" if opt.ledger else "0",
+                  STRATA_QWEN4_PREFILL_REUSE=str(opt.reuse),
                   STRATA_QWEN4_PREFILL_FENCE=str(opt.fence), STRATA_QWEN4_PREFILL_GDN=str(opt.gdn),
                   STRATA_QWEN4_PREFILL_PROBE=str(mode), STRATA_QWEN4_PREFILL_REPORT="1",
                   STRATA_QWEN4_LM_MAX_W="40960", STRATA_ESIMD_LV="2", STRATA_COPY_ENGINE="0")
         result, = [json.loads(s[7:]) for s in log.splitlines() if s.startswith("result ")]
         require((result["mode"], result["ids"]) == (mode, ids), "observer mode")
         require((result["fence"], result["gdn_mode"]) == (opt.fence, opt.gdn), "prefill settings")
+        require(result["reuse"] == opt.reuse, "split reuse")
         results.append(result)
         ref = results[0]
+        require(len(result["ledger"]) == (40 if opt.ledger else 0), "ledger selection")
+        if opt.ledger:
+            match_ledger(ref["ledger"], result["ledger"])
+        check_control(opt.case, result)
         for field in ("token", "state", "live", "slots", "plan"):
             require(result[field] == ref[field], ("observer perturbation", field))
-        if opt.verify_ids:
+        if opt.verify_ids or (opt.ledger and mode == 1):
             require(result["trace"] == ref["trace"], "input transfer changed routing or work")
         print(i, mode, ids, result["pp_ms"], result["slots"], result["free"], result["plan"], flush=True)
-        if mode == 2:
+        if mode in (2, 3):
             for a, b in zip(results[1]["trace"], result["trace"], strict=True):
                 require(a["experts"] == b["experts"] and a["window"] == b["window"], "expert membership or route changed")
                 for x, y in zip(a["detail"], b["detail"], strict=True):
@@ -377,6 +471,9 @@ def main():
                     require(all(x[k] == y[k] for k in x if k not in TIMES), "observer changed work")
                 print("sweep", b["sweep"], {k: sum(l[k] for l in b["layers"]) for k in
                       (*TIMES, "h2d", "copies", "calls", "gpairs", "ref", "reg33", "wide", "lv2")}, flush=True)
+    if opt.ledger:
+        print("prefill ledger PASS", opt.ledger, flush=True)
+        return
     if opt.verify_ids:
         print("input verification PASS", flush=True)
         return
