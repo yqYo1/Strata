@@ -6766,3 +6766,32 @@ the sequential Unsloth and preparation paths. Remove the
 timing controller, retaining original inputs in Git.
 This is a startup wall-time gain outside prompt and
 generation metrics. No inference CSV entry.
+
+##### Replace the first panel generation
+
+The upload hold ends use of the 22-patch generation,
+including its parity and context executables. Select the
+original B for unaffected comparisons only and the separate
+unified dispatch fallback. The two independent references
+remain pinned. The next third build will replace these trial
+paths for the corrected input comparison and the unclosed
+component checks. No fourth generation.
+
+Main matched the checked-out recipe, observer inputs, full
+patch set and generated source against reachable build
+`5ec2ef8e58876e38c1206b9b7fcbd6f154ec8b69`,
+Niko 3c18849d1e with diff 45c0425ad0d41d32fab878c2febb08cea0878321a5534413837510f3aeea7d56.
+All three sizes and hashes matched the record at
+`f4c117d0f6afcba9340876cd4c65d8fd276ea956`.
+The pushed permanent merge ca1deb13bf preserves these
+sources. Main, ghq and the active B launcher have no
+dependency on the panel artifacts. Trial admission,
+screen, launcher and generator will require a new
+complete identity at these paths. Keep earlier results
+and retire the spent record with the source change.
+Recheck the original inputs before removing these paths.
+
+- ~/.local/state/strata-sycl/qwen4-arc-0178-opt-panel 174 562675246
+  `368b3b4e06121cf481464537cd18bc5f6ee47d62d55d6c5739c83d8448727ed2`
+- ~/ghq/github.com/Niko1221/Strata/.worktree/qwen4-arc-0178-opt-panel 9356 173996420
+  `1a3927605e40c107cff94db9e28505aa36b6e96e8826ee307dcb94c80f850a52`
