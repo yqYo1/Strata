@@ -26,8 +26,21 @@ CODE = "99ceca676fbc02b8d8ba5ba58310339f19d54d2898d5c3ed477eda65220515bf"
 PROFILE = "0e0001755c0483faeab341816dbc47e98e0cfc465b4e1d64530f6e43b8b5a628"
 
 
+GHQ = Path.home() / ".nix-profile/bin/ghq"
+GHQ_SHA256 = "c4c22fbffbe2ef37a520e777bd7acfd2ba6ca71f4b401b5b170a047354d627a6"
+
+
+def benchmark_path():
+    # The launcher resolves its Niko checkout with ghq before oneAPI
+    # resets PATH. Keep bench.sh on the exact interpreter of this driver.
+    exe = GHQ.resolve(strict=True)
+    require(exe.stat().st_size == 11537080 and digest(exe) == GHQ_SHA256, "ghq")
+    return f"{Path(sys.executable).parent}:/usr/bin:/bin:{exe.parent}"
+
+
 def placement_profile():
-    upstream = subprocess.check_output(["ghq", "list", "-p", "--exact", "github.com/Niko1221/Strata"],
+    benchmark_path()
+    upstream = subprocess.check_output([GHQ.resolve(), "list", "-p", "--exact", "github.com/Niko1221/Strata"],
                                        text=True).splitlines()
     require(len(upstream) == 1, upstream)
     profile = Path(upstream[0]) / ".worktree" / STATE.name / "terminal/data/qwen4_strp_ranks.bin"
@@ -154,7 +167,7 @@ def process(root, revision, label, arm, case, window=40960, trace=False):
         cmd.append("--trace-layer-major")
     run(root, revision, label, cmd, 1500 if case == "prose" else 1200,
         lambda pid: inspect(pid, arm, window, trace, profile),
-        PATH=f"{Path(sys.executable).parent}:/usr/bin:/bin", PYTHONDONTWRITEBYTECODE="1",
+        PATH=benchmark_path(), PYTHONDONTWRITEBYTECODE="1",
         STRATA_ESIMD_LV="2", STRATA_COPY_ENGINE="0", STRATA_DF2_RING_LOG="1", STRATA_QWEN4_LM_MAX_W=str(window))
     server = (folder / "server.log").read_text(errors="replace")
     require("expert cache 2244 slots" in server and "prompt attention on the nvfp4 DPAS" in server,

@@ -8,7 +8,7 @@ import tempfile
 from pathlib import Path
 
 from screen import PYTHON, SYCL, STATE, admit, digest, git, require, run
-from compare import PROFILE, check_inputs, inspect, placement_profile
+from compare import PROFILE, benchmark_path, check_inputs, inspect, placement_profile
 
 # Both switches matter. The layer scheduler cannot lend an owned buffer.
 SETTINGS = {"O": ("auto", True), "A": ("own", False), "B": ("borrow", False),
@@ -65,7 +65,7 @@ def sample(root, revision, label, arm, trace):
         cmd.append("--trace-layout")
     log = run(root, revision, label, cmd, 1100,
               lambda pid: inspect(pid, "Q", 40960, trace, profile, layout=layout, layer=layer),
-              PATH=f"{Path(sys.executable).parent}:/usr/bin:/bin", PYTHONDONTWRITEBYTECODE="1",
+              PATH=benchmark_path(), PYTHONDONTWRITEBYTECODE="1",
               STRATA_ESIMD_LV="2", STRATA_COPY_ENGINE="0", STRATA_DF2_RING_LOG="1",
               STRATA_QWEN4_LM_MAX_W="40960", STRATA_QWEN4_PREFILL_REPORT="1")
     rows = [json.loads(s) for s in log.splitlines() if s.startswith('{"ok":')]
