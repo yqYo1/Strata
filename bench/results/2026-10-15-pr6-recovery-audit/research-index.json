@@ -49174,5 +49174,120 @@
       "bytes": 14789281,
       "manifest_sha256": "aeb130bdeb7ecb4422d062d9990a9c7e1abfe15c40af45ae326ce07a509ceed5"
     }
+  },
+  "q4-checked-prefill-api-20261213": {
+    "classification": "decision_support",
+    "stage": "native_reviewed_corrected",
+    "source_revision": "e08db18e272b3481ef80e045556705c6773d1123",
+    "native_source_commit": "3c18849d1ec6a9d737c05a691b0f339f502da6e5",
+    "worker": "Orca gpt-6-luna medium",
+    "reviewer": "native Codex gpt-6-luna max",
+    "task": "task_c318d25714f7",
+    "dispatch": "ctx_c03f3c1630cd",
+    "owners_closed": true,
+    "report": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research/q4-checked-prefill-api-20261213/report.md",
+    "report_sha256": "af20622053b2dc688a2c714d3887ba0c5de5fb48b1bc172cfd0789a49df419fb",
+    "review": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/review/q4-checked-prefill-api-20261213-review.md",
+    "review_sha256": "cf5aebbe79480cc556e39a21196976f4bd17a98f88be4417ec7cc5b1580747c9",
+    "consumer": "Decision. Shared validation and forced tool counting confirmed. Ling normalization conditional on missing helper. Need candidate, route checks and service/history parity. Reviewer ran read-only git status and rev-parse after compaction before contract restored.",
+    "schedulable_now": false,
+    "retire_after_review": {
+      "paths": "research-inputs/<tag>/, research/<tag>-control/, research/<tag>/worker-*.json under post-reboot-tuning-20261007/ (startup evidence and input copies, review complete)",
+      "files": 361,
+      "bytes": 15232737,
+      "manifest_sha256": "59c7238d64197beb5bb13222fbe73a726aab90c19c89a5643a75931cdb9968ca"
+    }
+  },
+  "q4-checked-source-build-20261213": {
+    "classification": "decision_support",
+    "stage": "native_reviewed_corrected",
+    "source_revision": "e08db18e272b3481ef80e045556705c6773d1123",
+    "native_source_commit": "3c18849d1ec6a9d737c05a691b0f339f502da6e5",
+    "worker": "Orca gpt-6-luna medium",
+    "reviewer": "native Codex gpt-6-luna max",
+    "task": "task_49b90e3db88b",
+    "dispatch": "ctx_1876d79eeb58",
+    "owners_closed": true,
+    "report": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research/q4-checked-source-build-20261213/report.md",
+    "report_sha256": "7d3712db5cf873239e4c94c682bb8403a480a15901603627720fa51cba1fc548",
+    "review": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/review/q4-checked-source-build-20261213-review.md",
+    "review_sha256": "176d216ed3b46e52011939fa5d7f2d2acf08ffe9b81679ee8691087eb7a45326",
+    "consumer": "Decision. Validate duplicate and extra patch-list inputs and pin queue-fault fixture cases. Source bundle incomplete and rollout still held. Reviewer listed/searched inputs and hashed full spec (displayed two lines).",
+    "schedulable_now": false,
+    "retire_after_review": {
+      "paths": "research-inputs/<tag>/, research/<tag>-control/, research/<tag>/worker-*.json under post-reboot-tuning-20261007/ (startup evidence and input copies, review complete)",
+      "files": 361,
+      "bytes": 15233515,
+      "manifest_sha256": "c1fd65d7c674841307d7fa7a31788add22003bd0aaa18356bf6f20005abc194d"
+    }
+  },
+  "q4-ledger-boundaries-20261213": {
+    "classification": "decision_support",
+    "stage": "native_reviewed_corrected",
+    "source_revision": "e08db18e272b3481ef80e045556705c6773d1123",
+    "native_source_commit": "3c18849d1ec6a9d737c05a691b0f339f502da6e5",
+    "worker": "Orca gpt-6-luna medium",
+    "reviewer": "native Codex gpt-6-luna max",
+    "task": "task_5a32dfff888b",
+    "dispatch": "ctx_f16dd0ca4ec9",
+    "owners_closed": true,
+    "report": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research/q4-ledger-boundaries-20261213/report.md",
+    "report_sha256": "e6ad8edc3154e486a0038cc24df91086f315297bd663f8b6cb87bf01b984179e",
+    "review": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/review/q4-ledger-boundaries-20261213-review.md",
+    "review_sha256": "65120a5a92d4779b3dcfa5f578be60b6e40bdba1e99e11302b8485c6885b02ac",
+    "consumer": "Decision. Correct 33k span to 27.528 s. Guarded single queue, capture per group. Need identity and ledger-off mode 2 discrimination. Review included full pinned index (truncated), ENOENT helper. Original slice interpretation corrected.",
+    "schedulable_now": false,
+    "retire_after_review": {
+      "paths": "research-inputs/<tag>/, research/<tag>-control/, research/<tag>/worker-*.json under post-reboot-tuning-20261007/ (startup evidence and input copies, review complete)",
+      "files": 361,
+      "bytes": 15231486,
+      "manifest_sha256": "bab3634ca65d086695537a779bc06b88f2f2d0a97bd766b4d21d1f421d0a01ef"
+    }
+  },
+  "q4-streaming-recurrent-state-20261213": {
+    "classification": "knowledge_collection",
+    "stage": "native_reviewed_corrected",
+    "source_revision": "e08db18e272b3481ef80e045556705c6773d1123",
+    "native_source_commit": "3c18849d1ec6a9d737c05a691b0f339f502da6e5",
+    "worker": "Orca gpt-6-luna medium",
+    "reviewer": "native Codex gpt-6-luna max",
+    "task": "task_39e244c88dad",
+    "dispatch": "ctx_1b5a45cebd85",
+    "owners_closed": true,
+    "report": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research/q4-streaming-recurrent-state-20261213/report.md",
+    "report_sha256": "4fd0526e08cb3186afa7b144150b80630df865f4409cabec6dbedf0066564ffa",
+    "review": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/review/q4-streaming-recurrent-state-20261213-review.md",
+    "review_sha256": "7fcfabef5c797745ee1cb4357d0533fadcdfefa3706526873cf3dfdbabed722e",
+    "consumer": "Knowledge. Account for decay-scaled error, separate 24.05% control and five-barrier default. 23 grouped stage slots is an upper bound. Thin external evidence and prior overlap. Need recurrence route, cost and state/output baseline.",
+    "schedulable_now": false,
+    "retire_after_review": {
+      "paths": "research-inputs/<tag>/, research/<tag>-control/, research/<tag>/worker-*.json under post-reboot-tuning-20261007/ (startup evidence and input copies, review complete)",
+      "files": 361,
+      "bytes": 15237297,
+      "manifest_sha256": "1650ef9f3dc5960466a3658f5c03aae8be7b62ac83419bd305a302a8b6e3333b"
+    }
+  },
+  "q4-sparse-row-forwarding-20261213": {
+    "classification": "knowledge_collection",
+    "stage": "native_reviewed_corrected",
+    "source_revision": "e08db18e272b3481ef80e045556705c6773d1123",
+    "native_source_commit": "3c18849d1ec6a9d737c05a691b0f339f502da6e5",
+    "worker": "Orca gpt-6-luna medium",
+    "reviewer": "native Codex gpt-6-luna max",
+    "task": "task_faea7e75d856",
+    "dispatch": "ctx_5e1b7eea699e",
+    "owners_closed": true,
+    "report": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research/q4-sparse-row-forwarding-20261213/report.md",
+    "report_sha256": "05911e661e13766429bdba967e81c75d8d871f9209992dccfb44454167062095",
+    "review": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/review/q4-sparse-row-forwarding-20261213-review.md",
+    "review_sha256": "003da1fb4f0aeebfa4167d8e6ab16208039f42dc82887160b1dd793da1eb28b9",
+    "consumer": "Knowledge. Expansion totals and external results are only bounds. Uncited-in-body SC20 item and dispatch limit left unspecified. Need local matched plan and per-expert reuse trace. Reviewer had ENOENT on wrong state-root measurement path.",
+    "schedulable_now": false,
+    "retire_after_review": {
+      "paths": "research-inputs/<tag>/, research/<tag>-control/, research/<tag>/worker-*.json under post-reboot-tuning-20261007/ (startup evidence and input copies, review complete)",
+      "files": 361,
+      "bytes": 15234484,
+      "manifest_sha256": "e14e3d1b9ca90da90f7fd001a6eedd6b5c9ce3bcfb629864a80fd94f1ed2a99b"
+    }
   }
 }
