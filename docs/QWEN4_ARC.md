@@ -10186,3 +10186,39 @@ after build verification. Reclaim the superseded slot
 before the next build. The embedded build and new default
 release wait for this handoff, matching Unsloth tests,
 independent decode and physical-context evidence.
+
+##### Checked source host results and rollout hold
+
+Revision `d39b0d65e4430afebd145b9c783763da7c0faeec`.
+Bash syntax, five launcher and patch replay tests and
+16 MaxTokens cases passed with Python SHA-256
+`6aadb2fdb67d93edade833a074619e6be6b060d25ef47b0cebb6f0aa952bd410`.
+The first test invocation stopped at a host helper that
+did not accept checkout-index stdin. No engine action.
+The repeated host checks used the same source and passed
+the file list as input. Standalone and embedded replay
+
+|Applied|Tree|SHA-256 of binary Git diff|
+|---|---|---|
+|01–08|456f2d9707b36fc8dff5615c005930a719ec59ca|738df86cdb4a64e133ea4e78ae8e8a3d241832ccb1cf45ad8e31a4a4116d53ad|
+|With embedded entry|53699eeb8cf3f72135aef388d5c0a68389d66df5|ba4048ebc03e813cbd52704f3490afbcb91fa93211bde1e0efdc7af5992f5e80|
+
+Mock queue test and header matched the pinned source
+and replay. The planned icpx invocation produced 21608 B,
+SHA-256 `5d2cb21d775ba8b4a39c91d9b97672c9433775c7ed21f2ff5f559636e97788e7`.
+Size and hash matched before both passes and removal.
+Exit 0 for the lifetime and injected errors and exit
+87 for the unrecoverable wait with its expected message.
+Removed both private test directories after closure.
+
+Hold the standalone build and retirement of the existing
+ordinary launcher. The panel's independent 8192 repeat
+at `f8b2d894232bfafd96a6ad403bf2673963ed833a`
+failed on internal state and expert counts with the
+same output ID. Host checks cannot clear that hold.
+Keep the validated ordinary 01–05 route on the default
+mirror and its embedded fallback until a new panel with
+ordered routing and ownership checks passes numerical
+and handoff gates. Keep the release, DFlash2 and
+physical-context obligations open. Do not deploy
+01–08 from host-only results.
