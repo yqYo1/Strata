@@ -1,10 +1,39 @@
 """Chat history normalization before rendering the model's prompt."""
 import copy
 from pathlib import Path
+import tempfile
 import unittest
+
+import jinja2
 
 from serve.frontend import ChatTemplate, anthropic_to_messages, openai_to_messages, require_messages
 from serve.server import ByteTokenizer, MockEngine, Service
+
+
+class GenerationRegions(unittest.TestCase):
+    def template(self, source):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "chat.jinja"
+            path.write_text(source, encoding="utf-8")
+            return ChatTemplate(path)
+
+    def test_assistant_regions_preserve_exact_text_including_whitespace_control(self):
+        template = self.template(
+            "{% for m in messages %}{% if m.role == 'assistant' %}"
+            "<a>  {%- generation -%}  {{ m.content }}  {%- endgeneration -%}  </a>"
+            "{% else %}{{ m.content }}{% endif %}{% endfor %}"
+            "{% if add_generation_prompt %}<a>{% endif %}")
+        messages = [{"role": "user", "content": "A"},
+                    {"role": "assistant", "content": " テスト "},
+                    {"role": "user", "content": "B"},
+                    {"role": "assistant", "content": "{% generation %}"}]
+        history = "A<a> テスト </a>B<a>{% generation %}</a>"
+        self.assertEqual(template.render(messages), history + "<a>")
+        self.assertEqual(template.render(messages, add_generation_prompt=False), history)
+
+    def test_unclosed_region_is_rejected(self):
+        with self.assertRaises(jinja2.TemplateSyntaxError):
+            self.template("{% generation %}truncated")
 
 
 class EmptyAssistantHistory(unittest.TestCase):
