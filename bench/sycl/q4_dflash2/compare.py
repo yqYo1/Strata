@@ -48,7 +48,7 @@ def placement_profile():
     return profile
 
 
-def inspect(parent, arm, window, trace, profile, *, layout=None, layer=True, short=None, dossier=False):
+def inspect(parent, arm, window, trace, profile, *, layout=None, layer=True, short=None, dossier=False, sweep=None):
     for p in processes():
         try:
             if (p / "exe").readlink() != STATE / "build/strata":
@@ -87,6 +87,17 @@ def inspect(parent, arm, window, trace, profile, *, layout=None, layer=True, sho
                         "--expert-cache": "1420", "--expert-profile": str(profile),
                         "--ple-io": "ram", "--prefill": "4096",
                         "--max-context": "65536", "--vram-reserve-mib": "1024"}
+            if sweep is not None:
+                require(b"STRATA_QWEN4_BENCH_FIXED=1" in env, "fixed placement")
+                expected.update({"--max-context": str(sweep.context), "--adapt-every": "0",
+                                 "--prompt-cache": "0", "--conversation-cache-mib": "0"})
+                require(f"STRATA_QWEN4_LM_BALANCE={sweep.balance}".encode() in env and
+                        b"STRATA_QWEN4_PREFILL_REPORT=1" in env and b"STRATA_QWEN4_LM_SUBCHUNK=2048" in env and
+                        "--kv-resident" not in args and "--no-prefill-borrow" not in args, "sweep settings")
+                for name in (b"STRATA_QWEN4_PREFILL_PROBE=", b"STRATA_QWEN4_DF2_PREFILL=",
+                             b"STRATA_Q4_PREFILL_CPU=", b"STRATA_QWEN4_DECODE_WINDOWS=",
+                             b"STRATA_QWEN4_DECODE_BUDGET=", b"STRATA_QWEN4_DF2_HEAD="):
+                    require(not any(x.startswith(name) for x in env), name)
             if dossier:
                 expected.update({"--prompt-cache": "0", "--conversation-cache-mib": "0"})
                 require("--adapt-every" not in args or args[args.index("--adapt-every") + 1] != "0", "adaptation")
@@ -162,7 +173,7 @@ def measured(folder, case, count, *, pinned=None):
     return rows
 
 
-def process(root, revision, label, arm, case, window=40960, trace=False):
+def process(root, revision, label, arm, case, window=40960, trace=False, *, sweep=None):
     check_inputs(case)
     profile = placement_profile()
     local = REPO / ".venv/bin/python"
@@ -171,8 +182,17 @@ def process(root, revision, label, arm, case, window=40960, trace=False):
     runs = 2 if case == "prefill" and not trace else 1
     cmd = [sys.executable, "-B", SYCL / "qwen4_arc_bench.py", case, folder,
            "--model", "unbound", "--kv", "nvfp4", "--engram", "ram", "--profile", "calibrated",
-           "--fast-prefill", "--layer-major",
+           "--layer-major",
            "--spec", "8", "--expert-cache", "1420", "--suffix-draft", "0", "--runs", str(runs)]
+    extra = {}
+    if sweep is None:
+        cmd.append("--fast-prefill")
+    else:
+        require(arm == "Q" and case == "prefill", "sweep scope")
+        cmd.extend(["--context", str(sweep.context), "--prefill-chunk", "4096"])
+        extra = {"STRATA_QWEN4_BENCH_FIXED": "1",
+                 "STRATA_QWEN4_LM_BALANCE": str(sweep.balance), "STRATA_QWEN4_PREFILL_REPORT": "1",
+                 "STRATA_QWEN4_LM_SUBCHUNK": "2048"}
     if arm == "M":
         cmd.extend(["--mtp", "--spec-min-p", "0.8"])
     else:
@@ -180,13 +200,13 @@ def process(root, revision, label, arm, case, window=40960, trace=False):
     if case == "prose":
         cmd.extend(["--long-generation-max-tokens", "24576"])
     if case == "prefill":
-        cmd.extend(["--prefill-tokens", "40960"])
+        cmd.extend(["--prefill-tokens", str(sweep.minimum if sweep is not None else 40960)])
     if trace:
         cmd.append("--trace-layer-major")
     run(root, revision, label, cmd, 1500 if case == "prose" else 1200,
-        lambda pid: inspect(pid, arm, window, trace, profile),
+        lambda pid: inspect(pid, arm, window, trace, profile, sweep=sweep),
         PATH=benchmark_path(), PYTHONDONTWRITEBYTECODE="1",
-        STRATA_ESIMD_LV="2", STRATA_COPY_ENGINE="0", STRATA_DF2_RING_LOG="1", STRATA_QWEN4_LM_MAX_W=str(window))
+        STRATA_ESIMD_LV="2", STRATA_COPY_ENGINE="0", STRATA_DF2_RING_LOG="1", STRATA_QWEN4_LM_MAX_W=str(window), **extra)
     server = (folder / "server.log").read_text(errors="replace")
     require("expert cache 2244 slots" in server and "prompt attention on the nvfp4 DPAS" in server,
             "placement or attention")
@@ -200,7 +220,9 @@ def process(root, revision, label, arm, case, window=40960, trace=False):
                    "prompt chunk 4096 ->"):
         require(marker not in server, marker)
     rows = measured(folder, case, 6 if case == "agent" else runs)
-    if case == "prefill":
+    if sweep is not None:
+        sweep.validate(server, rows, window, trace)
+    elif case == "prefill":
         require(all(40960 < row["read_tokens"] - 1 <= 53248 for row in rows), "window transition")
         plans = re.findall(r"qwen4 layer-major: n=(\d+) W=(\d+) sweeps=(\d+) T_c=(\d+) r=(\w+) borrowed=(\d+) MiB",
                            server)

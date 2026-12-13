@@ -125,6 +125,7 @@ def components(root, revision):
         return run(root, revision, name, [SHELL, "check-draft", name], timeout)
 
     mask = test("mask", 180)
+    require(mask.count("balanced prefill PASS 9 chunks") == 1, "prefill window boundaries")
     require("prefill taps PASS" in mask and "decode attention PASS masks=28" in mask and
             mask.count("mask pos=") == 28, "mask trace")
     # 25 tap copies, 56 causal attention calls plus four controls, two kernels per call.

@@ -17,6 +17,7 @@
 #include "strata/kernels/dflash2_prefill.hpp"
 #include "b60_mtp_q8_cache.hpp"
 #include "strata/prefill/kernels.hpp"
+#include "strata/prefill/qwen4_window.hpp"
 #include "strata/prefill/qwen4_ordered_scatter.hpp"
 #include "strata/prefill/qwen4_prefill_transfer.hpp"
 #include "../q4_prefill_admission.hpp"
@@ -103,6 +104,30 @@ struct ComponentTestQueue {
         check(!failed->load(), "asynchronous component probe failure");
     }
 };
+
+void test_balanced_prefill_window() {
+    using strata::prefill::qwen4::balanced_prefill_window;
+    for (const int64_t chunk : {256, 320, 384, 512, 768, 1024, 2048, 4096, 8192}) {
+        for (int64_t upper = 2 * chunk; upper <= 65536; upper += chunk) {
+            for (int64_t mark = upper; mark <= (1 << 20); mark += upper) {
+                for (const int64_t n : {mark - 1, mark, mark + 1, mark + chunk}) {
+                    const int64_t cap = std::min(n, upper);
+                    const int64_t w = balanced_prefill_window(n, cap, chunk);
+                    check(w > chunk && w <= cap, "invalid prefill loan");
+                    if (n == cap) {
+                        check(w == n, "split a one-pass request");
+                        continue;
+                    }
+                    const int64_t count = (n + cap - 1) / cap;
+                    check(w % chunk == 0 && count * w >= n && (count - 1) * w < n,
+                          "sweep count changed");
+                    check(w == 2 * chunk || (w - chunk) * count < n, "oversized prefill loan");
+                }
+            }
+        }
+    }
+    std::puts("balanced prefill PASS 9 chunks");
+}
 
 void check_component_test_environment(bool trace) {
     auto setting = [](const char* name, const char* value) {
@@ -1021,6 +1046,7 @@ int main(int argc, char** argv) try {
     } else if (argc == 2 && std::string(argv[1]).starts_with("score-")) {
         prefill_score_test::run(argv[1]);
     } else if (argc == 2 && std::string(argv[1]) == "mask") {
+        test_balanced_prefill_window();
         prefill_taps(q);
         decode_attention(q);
     } else if (argc == 4 && (std::string(argv[1]) == "q4" || std::string(argv[1]) == "bf16")) {

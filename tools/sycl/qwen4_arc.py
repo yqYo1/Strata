@@ -384,7 +384,8 @@ def main(opt) -> None:
         if opt.check_layout != "auto":
             args.append("--prefill-borrow" if opt.check_layout == "borrow" else "--no-prefill-borrow")
     if os.getenv("STRATA_QWEN4_BENCH_FRESH") == "1":
-        if "STRATA_Q4_PREFILL_CPU" in os.environ and "STRATA_FOLLOW" in os.environ:
+        if (("STRATA_Q4_PREFILL_CPU" in os.environ and "STRATA_FOLLOW" in os.environ)
+                or os.getenv("STRATA_QWEN4_BENCH_FIXED") == "1"):
             set_or_append_flag(args, "--adapt-every", "0")
         args += ["--prompt-cache", "0", "--conversation-cache-mib", "0"]
     args[args.index("--prefill") + 1] = str(d.prefill_chunk)

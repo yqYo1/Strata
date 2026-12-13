@@ -5745,3 +5745,73 @@ and failed before exercising one vocabulary limit because
 the mock required a named property. The serial setting in
 `3eb66ced7d` supplies it. Repeat the unchanged mock gates
 before the panel build.
+
+##### FP32 prefill windows with the same number of passes
+
+The Unbound 49018-row trace on the earlier generation showed
+1131 slots for W=40960. Its last pass uses only 8058 rows.
+Borrowing W=24576 should save 705.25 MiB of banks and leave
+24442 rows in the last pass. With 45136 bytes per row,
+splitting the work evenly can reduce refill bytes at fixed
+sweep count. More experts can be resident while the prompt
+runs. Different group sizes and copy overlap may offset this.
+At fixed width, making another full sweep can cost another
+traversal of streamed weights. Neither effect establishes
+actual PCIe bandwidth.
+
+Patch 21 uses the existing FP32 plan on Niko SYCL 3c18849d1e
+and the B patches. Original change in the Qwen4 layer-major
+prefill planner only. The opt-in `STRATA_QWEN4_LM_BALANCE=1`
+divides the input subchunk count by the original pass count
+with both divisions rounded up, at least two subchunks per
+full pass. Since the original aligned width already fits,
+this cannot increase it or change the number of passes.
+For one pass keep the exact input extent. Retain the same
+carve, final capacity check, placement, precision, router
+and decode. Recheck actual admission and handoff. Compare the
+maximum independently using `STRATA_QWEN4_LM_MAX_W`.
+No change to the default 40960-row cap or short path.
+
+Require the boundary, dispatch receipt and paired decision
+tests in test_sweeps.py. The mask fixture checks aligned
+limits, direct inputs, short tails and minimality across nine
+chunk sizes. After those and the existing panel worker gates,
+use the pinned venv and -B on `sweeps.py`. Same profile,
+hardware, build identity checks and bench.sh as compare.py.
+Unbound Q4 DFlash2 confidence 0.6, spec 8, no suffix, 1420
+requested, 2244 actual, 1024 MiB reserve, >=512 MiB free,
+resident NVFP4, RAM Engram. Explicit private benchmark
+control disables adaptation for all arms. No cache reuse.
+Chunk 4096, inner 2048, DPAS level 2. Recheck actual process
+settings and the receipt emitted after each request.
+
+First trace the known 49019-token input at context 65536
+with B. Then at context 131072 use the 81920-token minimum,
+45-token chat warm-up, thinking and 24 output tokens for
+prefill only. Require >81920 through 106496 batched rows
+so both budgets remain multi-pass. Check ABCD with trace,
+one request each. Require three passes at 40960 and two
+at 57344. The independent oracle searches aligned widths.
+Reject wrong plan, unrecovered slots, unpaired bodies,
+mismatched admission for the same arm or ineffective loan
+reduction. Require matching width, slots and capacity across
+the first long requests and across all subsequent requests.
+Stop on mismatch, fault, 1200 s per process or 64 MiB logs.
+Retire captures after the decision and individual evidence.
+
+|Arm|Upper bound|Balance|
+|---|---|---|
+|A|40960|off|
+|B|40960|on|
+|C|57344|off|
+|D|57344|on|
+
+Compare clean ABDC, BCAD, CDBA and DACB. Separate processes,
+two fresh requests per process. Compare B/A, C/A, D/B,
+D/C and D/A separately. For each comparison require lower
+median and at least three paired wins of four for both
+prompt time and client TTFT, first and subsequent separately.
+D must beat A, B and C. This prefill screen does not establish
+adoption. Require independent long generation and agent gates,
+state, replay, physical limits, other lengths, Unsloth and
+unified dispatch before selecting any policy.

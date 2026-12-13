@@ -1,0 +1,51 @@
+--- /dev/null
++++ b/engine/sycl/include/strata/prefill/qwen4_window.hpp
+@@ -0,0 +1,23 @@
++#pragma once
++#include <cstdint>
++
++namespace strata::prefill::qwen4 {
++
++// The planner supplies a feasible, subchunk-aligned upper bound for
++// multi-sweep input. Keep that traversal count while borrowing the
++// smallest uniform aligned width. Preserve a one-pass unaligned tail.
++constexpr int64_t balanced_prefill_window(int64_t tokens, int64_t upper, int64_t chunk) {
++    if (chunk <= 0 || upper <= chunk || tokens <= upper || upper % chunk != 0) return upper;
++    const int64_t sweeps = 1 + (tokens - 1) / upper;
++    const int64_t chunks = 1 + (tokens - 1) / chunk;
++    const int64_t share = 1 + (chunks - 1) / sweeps;
++    return (share < 2 ? 2 : share) * chunk;
++}
++
++static_assert(balanced_prefill_window(49018, 49018, 2048) == 49018);
++static_assert(balanced_prefill_window(49018, 40960, 2048) == 24576);
++static_assert(balanced_prefill_window(81920, 40960, 2048) == 40960);
++static_assert(balanced_prefill_window(81921, 40960, 2048) == 28672);
++static_assert(balanced_prefill_window(98037, 57344, 2048) == 49152);
++static_assert(balanced_prefill_window(1 << 20, 57344, 2048) == 55296);
++} // namespace strata::prefill::qwen4
+--- a/engine/sycl/src/prefill/prefill.cpp
++++ b/engine/sycl/src/prefill/prefill.cpp
+@@ -14,4 +14,5 @@
+ #include "strata/platform/aux_cpus.hpp"
+ #include "strata/prefill/prefill.hpp"
++#include "strata/prefill/qwen4_window.hpp"
+ #ifdef STRATA_Q4_SHORT_CPU
+ #include "short_cpu_batch.hpp"
+@@ -3088,4 +3089,8 @@
+     const int64_t tc_cfg = lm_subchunk_target_env();
+     const int64_t w_max = lm_max_w_env();
++    static const bool balanced_prefill = [] {
++        const char* value = std::getenv("STRATA_QWEN4_LM_BALANCE");
++        return value && value[0] == '1' && !value[1];
++    }();
+     const uint64_t tok_bytes = lm_r_bf16_env() ? kLmBankBytesPerTokBf16 : kLmBankBytesPerTok;
+     for (int64_t tc = tc_cfg; tc >= 256; tc /= 2) {
+@@ -3095,5 +3100,6 @@
+         const int64_t w_fit = std::min<int64_t>(w_max, (int64_t) (avail / tok_bytes));
+         if (w_fit <= tc) continue;
+-        const int64_t w_use = n_tokens <= w_fit ? n_tokens : (w_fit / tc) * tc;
++        const int64_t upper = n_tokens <= w_fit ? n_tokens : (w_fit / tc) * tc;
++        const int64_t w_use = balanced_prefill ? qwen4::balanced_prefill_window(n_tokens, upper, tc) : upper;
+         if (w_use <= tc) continue;
+         const uint64_t need = qwen4_layer_major_bytes_needed(g, ss, tc, w_use, src);
