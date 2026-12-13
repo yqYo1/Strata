@@ -9557,3 +9557,47 @@ Retire raw logs after push.
 
 - /tmp/strata-q4-phases-b8vaxban 6 276948
   `3cd605fa5ae96a5aed890b03fc6a6090d67e1ee7ed969c6235f5db4566d43d01`
+
+##### Close the failed panel generation
+
+End the temporary comparison at
+`f8b2d894232bfafd96a6ad403bf2673963ed833a`.
+This generation failed the state gate. No selection for
+release or further speed or service qualification from it.
+Keep ordinary 01–05 and the independent embedded reference
+as the two fallbacks for their existing consumers, with
+their multi-chunk holds. No downstream script outside the
+panel consumes this generation. Its own screen, renderer
+and launcher must use a fresh build and a newly committed
+receipt for the next diagnostic. Hold remaining 8k, 32k,
+indexer, GDN, DFlash2 and physical-context trials.
+
+Recovered the full build from
+`efcd552bc05c164e3049bf95ec05c7879cd829c4` and
+the receipt at `1fa02d24949134049caee6b10626b261dd8c2fce`
+on the pushed panel branch. Before retirement, repeat
+the same ownership, generation and byte comparisons.
+The 26 actual patches and the replay on Niko 3c18849d
+match applied tree `eb57fcfaf516eca3aa1097528a0da548dbd0ee69`,
+diff SHA-256
+`7bb00023165b931f69273c3fd0f73088b1f39d4c8507fb969351362c4e4d917b`
+and recipe blob `f328b9f897c735c115f4656ad399a0e17716fba8`.
+Reconciled 8 committed build files, regenerated the
+context fixture, checked 11 tool hashes and the exact
+configuration. All three products match the committed
+sizes and SHA-256 entries including strata
+`f41d3933c1888762bdf47ec7b926f0d9d24fba4623fa87a73a29fb9ff7e97881`.
+The inventories include project outputs and serve.json.
+
+Retire /home/yayoi/.local/state/strata-sycl/qwen4-arc-0178-opt-panel
+(174 files, 565100388 B, sorted content SHA-256 and
+relative path inventory
+`3b7af4531b49f5af872b4cc4821fa3aa8a6e8d045d2eb49a9c12ec5bac29af56`)
+and only its generated Niko worktree
+/home/yayoi/ghq/github.com/Niko1221/Strata/.worktree/qwen4-arc-0178-opt-panel.
+Reverse the verified staged diff after checking the
+unmodified worktree. No outstanding process, live raw
+capture or other current test relies on those products.
+Keep the sources, measurements, failures and recipe
+in reachable Git history. Remove the current build
+record before the diagnostic rebuild.
