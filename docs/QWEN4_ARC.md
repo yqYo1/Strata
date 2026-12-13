@@ -4395,3 +4395,64 @@ the linked probe and parity process to the ownership check.
 Only this fixed-placement question can advance on a pass.
 Keep adaptive placement open for separate validation of the
 restored prefix and live state under matched placement history.
+
+#### Fixed placement, resident and streamed tail replay
+
+Controller 367206ee00 with 0d71136ccd identities, checked
+6e812a9261 engine, probe and assets before launch. Both
+Unbound trials passed at the actual physical extents in the
+private protocol. For each size, 22 observations in process 1,
+10 in process 2. Full-length GEN refused in both. All live
+target fields, logical IDs, 30 layer fingerprints and the new
+draft suffix matched at each of the nine lengths. Immediate
+post-restore target matched at N−17 before replay in both
+processes. Exact warm ring on all 2047 rows, fresh ring with
+9 through 17 valid rows, 2038 through 2030 missing, in order.
+Per-window hits out of 320 matched across all three passes.
+No driver fault, overflow or leftover process.
+
+|Physical N|Expert slots|Free MiB|GPU hits at N−8 through N|Final KV|Draft suffix at N|
+|---|---|---|---|---|---|
+|8192|1330|2186|39/44/53/47/39/49/56/38/49|09af1736b273c118|5c1f5b60722a7381|
+|32768|1545|2192|60/57/52/58/45/58/58/41/52|d019673f8cd496ef|b677c62d629efa35|
+
+8192 had the same corpus and snapshot SHA-256 as the failed
+adaptive run, all 2048 KV pages resident, no map activity.
+At 32768 the corpus was
+`1313da37466346a2ab0035670bded891fdb99e0212f3bb8edee6321a1f5851af`.
+Snapshot 363130196 bytes with one checkpoint,
+`b7e16faee7293472079f55e37ab43e4e41b72835f9d96b0e142e22f1329e7904`.
+Each QSA layer used 5120 slots for 8192 pages. Counters
+returned to zero at every RESTORE.
+
+|32768 observation|Calls|Lookups|Misses|Requested miss bytes|
+|---|---|---|---|---|
+|32751|10|5130|5130|11819520|
+|First fill to N|110|92420|31243|71983872|
+|Warm replay to N|100|87290|30802|70967808|
+|Fresh replay to N|100|87290|30802|70967808|
+|Final GEN after reset|80|46210|15979|36815616|
+
+Eight delivered tokens at 8176, verifier widths 1/1/1/1/7
+and six accepted of six offered. At 32752, seven singleton
+windows then width two, zero accepted of one. The first
+GEN committed 11 input rows and the second committed eight.
+Both were in bounds. Limit future verification and commits
+to the actual remaining output and EOS in a separate decode
+test. Preserve the distinct acceptance and delivery counts.
+
+The startup diagnostic says too few slots, but generate.cpp
+at 2574 disables loans by default through 32768 on this GPU.
+The path used owned buffers and ordinary prefill despite the
+layer-major preference (plan requires a loan, then an active
+layout at 12053). Instrumented prefix times were 11871.2 ms
+for 8175 and 64824.2 ms for 32751. No speed or adaptive
+qualification. Compare explicit borrowing independently.
+Correct the 4224-byte diagnostic at 13887 in the next
+native build. Keep all four executable identities for the
+262144 and 1M checks. Retire these spent raw runs.
+
+- ~/.local/state/strata-sycl/q4-context-8192-5vx1atuz 4 123837158
+  `ec222410ee43b0b1d0e001804f84071b956db0c92d9602f4a342f94c10ca11b8`
+- ~/.local/state/strata-sycl/q4-context-32768-v2mzytu3 4 363199752
+  `8fd82f0d8b4f75dd7263a708e6fa394504db321a5d9716af507ef783d10cb5f1`
