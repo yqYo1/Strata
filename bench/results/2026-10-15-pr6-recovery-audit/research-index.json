@@ -48844,5 +48844,105 @@
       "bytes": 14389660,
       "manifest_sha256": "25f425450574e37ee8d190fc4d73fb26830181f037eadb8c074cb15e2a52674c"
     }
+  },
+  "q4-gdn-pair-contract-20261213": {
+    "classification": "decision_support",
+    "stage": "failed_no_report",
+    "source_revision": "681623c3a2a34149a4f47e0b4cbe7146e1f8521b",
+    "native_source_commit": "3c18849d1ec6a9d737c05a691b0f339f502da6e5",
+    "worker": "Orca gpt-6-luna medium",
+    "task": "task_8c5d9f8511f1",
+    "dispatch": "ctx_25107db1ae19",
+    "owners_closed": true,
+    "consumer": "The contract audit failed before a report. No result. Reopen only for a new implementation decision.",
+    "schedulable_now": false,
+    "retire_after_review": {
+      "paths": "research-inputs/<tag>/, research/<tag>-control/, research/<tag>/worker-*.json under post-reboot-tuning-20261007/ (startup evidence and input copies, review complete)",
+      "files": 327,
+      "bytes": 14415313,
+      "manifest_sha256": "948fa4eff20e143961d08fe26d4b937d6fc757f3d5fe9bb591a659d36e924bb3"
+    }
+  },
+  "q4-sweep-queue-lifetime-20261213": {
+    "classification": "decision_support",
+    "stage": "abandoned_no_report",
+    "source_revision": "681623c3a2a34149a4f47e0b4cbe7146e1f8521b",
+    "native_source_commit": "3c18849d1ec6a9d737c05a691b0f339f502da6e5",
+    "worker": "Orca gpt-6-luna medium",
+    "task": "task_bc9a956ba0bb",
+    "dispatch": "ctx_2758b1c2a5ce",
+    "owners_closed": true,
+    "consumer": "Incomplete collector stopped at an idle prompt. Dispatch abandoned after matching the terminal. No queue-lifetime conclusion.",
+    "schedulable_now": false,
+    "retire_after_review": {
+      "paths": "research-inputs/<tag>/, research/<tag>-control/, research/<tag>/worker-*.json under post-reboot-tuning-20261007/ (startup evidence and input copies, review complete)",
+      "files": 327,
+      "bytes": 14417389,
+      "manifest_sha256": "dee6b5f45e8ebaed4840079819a57c1df7b988f3508252c5d79698c9d5991258"
+    }
+  },
+  "q4-prefill-import-ledger-20261213": {
+    "classification": "decision_support",
+    "stage": "native_reviewed_corrected",
+    "source_revision": "681623c3a2a34149a4f47e0b4cbe7146e1f8521b",
+    "native_source_commit": "3c18849d1ec6a9d737c05a691b0f339f502da6e5",
+    "worker": "Orca gpt-6-luna medium",
+    "reviewer": "native Codex gpt-6-luna max",
+    "task": "task_78a7436b71e4",
+    "dispatch": "ctx_15741a43647d",
+    "owners_closed": true,
+    "report": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research/q4-prefill-import-ledger-20261213/report.md",
+    "report_sha256": "488aeb983d4e5069c2ff2bef1082a634895cebb30318c7adda873ddf4099268c",
+    "review": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/review/q4-prefill-import-ledger-20261213-review.md",
+    "review_sha256": "1c32fbcc3ba663a5d3d3fa086a7a2e24f0ebc046f301026b96ee38380f91395b",
+    "consumer": "Controller and prefill import obligations. Count endpoint scope is narrower than the full API. Include speculative commit and physical fill gates. Limit q4_lite claims to the pinned route. Revisit only with terminal sources and a bounded release plan.",
+    "schedulable_now": false,
+    "retire_after_review": {
+      "paths": "research-inputs/<tag>/, research/<tag>-control/, research/<tag>/worker-*.json under post-reboot-tuning-20261007/ (startup evidence and input copies, review complete)",
+      "files": 327,
+      "bytes": 14418107,
+      "manifest_sha256": "2cf38ba48682d5418e7c1a55b2e62db95339ed4c9b70ea34165454b751f51a7f"
+    }
+  },
+  "q4-gdn-register-roofs-20261213": {
+    "classification": "knowledge_collection",
+    "stage": "native_reviewed_corrected",
+    "source_revision": "681623c3a2a34149a4f47e0b4cbe7146e1f8521b",
+    "native_source_commit": "3c18849d1ec6a9d737c05a691b0f339f502da6e5",
+    "worker": "Orca gpt-6-luna medium",
+    "reviewer": "native Codex gpt-6-luna max",
+    "task": "task_93651dd30ad4",
+    "dispatch": "ctx_2de5e0e2074c",
+    "owners_closed": true,
+    "report": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research/q4-gdn-register-roofs-20261213/report.md",
+    "report_sha256": "b5bb1c1702f7d11858896459a3232184bd056906c91300dbf3e49e1e95086d8c",
+    "review": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/review/q4-gdn-register-roofs-20261213-review.md",
+    "review_sha256": "ca774b51118308aef0b819881f5caadbfc8a0bff2fec796abb97093c04b226e9",
+    "consumer": "GDN V32 resource model. Per-item GRF mapping, T-scaled global state and reduction counts need correction. Two barriers per step in patch 27. Limited novelty. Revisit only after a pinned route, compiler resource evidence and recurrence timing.",
+    "schedulable_now": false,
+    "retire_after_review": {
+      "paths": "research-inputs/<tag>/, research/<tag>-control/, research/<tag>/worker-*.json under post-reboot-tuning-20261007/ (startup evidence and input copies, review complete)",
+      "files": 327,
+      "bytes": 14416058,
+      "manifest_sha256": "4931e1d9b9e1b026a3958f25e24bb9bcda40ec859ad6e733e5ad4e993b7c98bc"
+    }
+  },
+  "q4-ragged-packing-cost-20261213": {
+    "classification": "knowledge_collection",
+    "stage": "abandoned_no_report",
+    "source_revision": "681623c3a2a34149a4f47e0b4cbe7146e1f8521b",
+    "native_source_commit": "3c18849d1ec6a9d737c05a691b0f339f502da6e5",
+    "worker": "Orca gpt-6-luna medium",
+    "task": "task_af1fd4ce0295",
+    "dispatch": "ctx_161069915e1c",
+    "owners_closed": true,
+    "consumer": "Collector exceeded 900 s. Empty cgroup and timed-out scope verified before abandoning the retained dispatch. No packing conclusion.",
+    "schedulable_now": false,
+    "retire_after_review": {
+      "paths": "research-inputs/<tag>/, research/<tag>-control/, research/<tag>/worker-*.json under post-reboot-tuning-20261007/ (startup evidence and input copies, review complete)",
+      "files": 327,
+      "bytes": 14417224,
+      "manifest_sha256": "52f245e601c3c3fbf7a5eed4b7afee36afba62d1763fd333cb01f8f1452c2508"
+    }
   }
 }
