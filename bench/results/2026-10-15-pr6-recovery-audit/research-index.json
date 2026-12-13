@@ -48499,5 +48499,120 @@
       "bytes": 13701607,
       "manifest_sha256": "da3399ba4a35f07583d5e400b60392514578e79ba68d1c7d6e3a86a3d42ebdda"
     }
+  },
+  "q4-group-slot-proof-20261213": {
+    "classification": "decision_support",
+    "stage": "native_reviewed_corrected",
+    "source_revision": "71181a2cafc352f1686983c4fcb2980a469fe890",
+    "native_source_commit": "3c18849d1ec6a9d737c05a691b0f339f502da6e5",
+    "worker": "Orca gpt-6-luna medium",
+    "reviewer": "native Codex gpt-6-luna max",
+    "task": "task_270df7cafff0",
+    "dispatch": "ctx_983d1f402213",
+    "owners_closed": true,
+    "report": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research/q4-group-slot-proof-20261213/report.md",
+    "report_sha256": "8f0eb3daa64c76b2f8c618776f5e60dae20eca96b40db0dc58492c7a2733efbf",
+    "review": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/review/q4-group-slot-proof-20261213-review.md",
+    "review_sha256": "0a8f556a62d2abc3bc5ab365d707d650cfb2b7a750ab972156919fdc77f61b61",
+    "consumer": "Counterexample invalid. Four new nonfinal members followed immediately by releases leave four live, not 24. Actual sorted slices constrain mode 2 to 16+7 in the measured layout. Check allocator and dependency ordering before a real trial. Mode 1 can exhaust. schedulable_now=false. Early broad search within pinned files.",
+    "schedulable_now": false,
+    "retire_after_review": {
+      "paths": "research-inputs/<tag>/, research/<tag>-control/, research/<tag>/worker-*.json under post-reboot-tuning-20261007/ (startup evidence and input copies, review complete)",
+      "files": 299,
+      "bytes": 13947694,
+      "manifest_sha256": "7abaaaa4af6091c5c70c53c3ed230778195208953325cb64b5e5b8d681b9b3f7"
+    }
+  },
+  "q4-group-chain-check-20261213": {
+    "classification": "decision_support",
+    "stage": "native_reviewed_corrected",
+    "source_revision": "71181a2cafc352f1686983c4fcb2980a469fe890",
+    "native_source_commit": "3c18849d1ec6a9d737c05a691b0f339f502da6e5",
+    "worker": "Orca gpt-6-luna medium",
+    "reviewer": "native Codex gpt-6-luna max",
+    "task": "task_4fdf57cb7e1e",
+    "dispatch": "ctx_e7bca7b5e416",
+    "owners_closed": true,
+    "report": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research/q4-group-chain-check-20261213/report.md",
+    "report_sha256": "f710f3641a0c97ff5b32f0fc2272e9c7b0fe93440adbcf1af720a777e74f9be7",
+    "review": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/review/q4-group-chain-check-20261213-review.md",
+    "review_sha256": "03880ce1397ae447aedff298f4d425d0c956fac636b6b039a9a07b0b7cd05cb0",
+    "consumer": "Stress fixture geometry, offsets, grouped execution and all edges checked. Treat sizes as stress only. groups.py prints tests, Main must aggregate all edge and process gates separately. No deviations. schedulable_now=false.",
+    "schedulable_now": false,
+    "retire_after_review": {
+      "paths": "research-inputs/<tag>/, research/<tag>-control/, research/<tag>/worker-*.json under post-reboot-tuning-20261007/ (startup evidence and input copies, review complete)",
+      "files": 299,
+      "bytes": 13948194,
+      "manifest_sha256": "41d2153a95dd8f40260fe7962bd9eb8de456095015225be918bcc6214f7a81b2"
+    }
+  },
+  "q4-dpct-pair-account-20261213": {
+    "classification": "decision_support",
+    "stage": "native_reviewed_corrected",
+    "source_revision": "71181a2cafc352f1686983c4fcb2980a469fe890",
+    "native_source_commit": "3c18849d1ec6a9d737c05a691b0f339f502da6e5",
+    "worker": "Orca gpt-6-luna medium",
+    "reviewer": "native Codex gpt-6-luna max",
+    "task": "task_02f957f8ee56",
+    "dispatch": "ctx_fa3725c26348",
+    "owners_closed": true,
+    "report": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research/q4-dpct-pair-account-20261213/report.md",
+    "report_sha256": "1194ab6a888de55f649356f83f377a54695a318210a9b8186680ea05ab4d4743",
+    "review": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/review/q4-dpct-pair-account-20261213-review.md",
+    "review_sha256": "b31f96f8b26121c389dd7f9aa444c5c73e3f1bc094c208195a2344ce419bc763",
+    "consumer": "32 Gemm::f16 and 64 allocation locks per unfused chain. 23eaacd fixture SHA256 5a3c8382 verified. Old heights are intentional stress shapes. Compare the pinned midpoint median against the reference and independently check all 24 edges. Pin compiled oneMKL and route before a bypass. schedulable_now=false. No scope deviation.",
+    "schedulable_now": false,
+    "retire_after_review": {
+      "paths": "research-inputs/<tag>/, research/<tag>-control/, research/<tag>/worker-*.json under post-reboot-tuning-20261007/ (startup evidence and input copies, review complete)",
+      "files": 299,
+      "bytes": 13948227,
+      "manifest_sha256": "3af93804f0921f361c7bd4a0de813a21af727d9eb9c384b256859ecc96d565b1"
+    }
+  },
+  "q4-gemm-direct-contract-20261213": {
+    "classification": "decision_support",
+    "stage": "native_reviewed_corrected",
+    "source_revision": "71181a2cafc352f1686983c4fcb2980a469fe890",
+    "native_source_commit": "3c18849d1ec6a9d737c05a691b0f339f502da6e5",
+    "worker": "Orca gpt-6-luna medium",
+    "reviewer": "native Codex gpt-6-luna max",
+    "task": "task_ea29772cb633",
+    "dispatch": "ctx_d29a50cb2798",
+    "owners_closed": true,
+    "report": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research/q4-gemm-direct-contract-20261213/report.md",
+    "report_sha256": "ada2e1e38875054cd83c75600c3e3c2d4323278f25c5823cd17eaeccfc1e65b9",
+    "review": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/review/q4-gemm-direct-contract-20261213-review.md",
+    "review_sha256": "28e0b02b0262ac35855fc9f6326f44b6136eaf1730bb05a68885ad28d12f7d32",
+    "consumer": "Gemm::f16 column-major half/half/float mapping checked. DPCT f32 selects float scaling and default compute_mode::unset, not standard. Pin installed oneMKL and compiled route before direct-call gates. schedulable_now=false. Two ENOENT guesses and extra pinned GEMM search matches.",
+    "schedulable_now": false,
+    "retire_after_review": {
+      "paths": "research-inputs/<tag>/, research/<tag>-control/, research/<tag>/worker-*.json under post-reboot-tuning-20261007/ (startup evidence and input copies, review complete)",
+      "files": 299,
+      "bytes": 13950261,
+      "manifest_sha256": "04b2b6d3bdbb61ad858896501b5673e4dff92437be8f9eaeb86bfc7ca5bf4ef5"
+    }
+  },
+  "q4-dpas-ragged-fill-20261213": {
+    "classification": "decision_support",
+    "stage": "native_reviewed_corrected",
+    "source_revision": "71181a2cafc352f1686983c4fcb2980a469fe890",
+    "native_source_commit": "3c18849d1ec6a9d737c05a691b0f339f502da6e5",
+    "worker": "Orca gpt-6-luna medium",
+    "reviewer": "native Codex gpt-6-luna max",
+    "task": "task_80aee1834f0f",
+    "dispatch": "ctx_833fcd1140da",
+    "owners_closed": true,
+    "report": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research/q4-dpas-ragged-fill-20261213/report.md",
+    "report_sha256": "792c62a613f71da43f853c4315496be0ff62a405ea4cf4fc2a538bce4c0283cc",
+    "review": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/review/q4-dpas-ragged-fill-20261213-review.md",
+    "review_sha256": "b4f11dfb40a66d9194141d76c6e57e21e76fe259c4786607a1b653671cd09b99",
+    "consumer": "16x16 subtiling does not count workgroups. In mode 10, 578 and 8132 rows launch 504 and 1848 groups on the pinned SG16 paths. No split-K without a named path, workspace, tile and numerical gates. schedulable_now=false. Early combined pinned input read truncated, one ENOENT.",
+    "schedulable_now": false,
+    "retire_after_review": {
+      "paths": "research-inputs/<tag>/, research/<tag>-control/, research/<tag>/worker-*.json under post-reboot-tuning-20261007/ (startup evidence and input copies, review complete)",
+      "files": 299,
+      "bytes": 13947854,
+      "manifest_sha256": "200b10b5b52bbde22eb84776de3fc60ed5d8816ca16c5f92d2dca222c9956080"
+    }
   }
 }
