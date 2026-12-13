@@ -4654,3 +4654,109 @@ check and retire the spent resident fixture.
 
 - ~/.local/state/strata-sycl/q4-context-262144-lan9od79 4 1979838316
   `e417c205397ffc9145ee57c9898f28e453ffcd72291e49c9a7339447512b7b33`
+
+#### Isolated DFlash2 prompt panels
+
+Start from b9818b95d6, Niko MIT SYCL 3c18849d1 and the
+fork's patches 01–07. These new kernels, lifecycle checks,
+fixtures and controller are local. Use only the existing Niko
+SYCL weight layout, signed dot operations and ordered FP32
+reduction. No XeStrata or other backend implementation.
+This experiment is disjoint from the running physical baseline.
+
+At the service gate a 2046-row update took 253.0–439.5 ms.
+FC has 42907729920 MAC, five K/V pairs add 10726932480.
+The old prompt submits 256 groups of 13 kernels and waits
+after each group. With the log enabled, 256 metadata copies
+of 8320 bytes plus 4713984 bytes of return data imply only
+0.87 ms on a hypothetical fully utilized PCIe 4.0 x4 link.
+This is a payload floor. It excludes latency, all device-local
+traffic and host work. Neither attainable Q4 dot throughput
+nor device occupancy has been measured. Test submission and
+utilization separately, with the entire caller timed. Even
+saving all 439.5 ms cannot explain multi-second prompt stalls.
+
+Only the two prompt tap callbacks read STRATA_QWEN4_DF2_PREFILL
+(fixed at startup, default 0). Keep the captured verifier tap
+address, decode graph, rewind and decode selectors unchanged.
+Test the following units, first against the staging prerequisite
+and then by removing each unit from the full combination.
+
+|Mode bit|Scope|Matched control|
+|---|---|---|
+|1|Stage 128 prompt rows in mutually exclusive rebuild scratch, immutable metadata, row-log copies and publication at completion|0 original prompt|
+|2|One input quantization per panel|3 vs 1, 127 vs 125|
+|4|One hidden RMS and quantization per panel|5 vs 1, 127 vs 123|
+|8|One ring write per layer and panel|9 vs 1, 127 vs 119|
+|16|Wide FC launch|17 vs 1, 127 vs 111|
+|32|Wide K/V launch|33 vs 1, 127 vs 95|
+|64|One final wait for the whole callback|65 vs 1, 127 vs 63|
+
+Mode 1 supplies stable metadata and a device layout to support
+later kernels. The prior eight-row staging areas cannot outlive
+one pending use. Code and scale storage is reused in queue
+order after FC. Allocate no new persistent USM. Invalidate ring
+tags and drain partial submissions before returning an error.
+The eight-row microtile spans two SIMD16 groups. Keep each
+16-byte dot, weight scale, FMA and final xor reduction unchanged.
+Full tiles launch together on a second dimension. Residues
+use the legacy prefill arithmetic and include its dispatch cost.
+This is containment of a shared legacy path. It does not qualify
+sharing kernels with decode.
+
+Build only after closing the prior three-generation comparison
+and retiring a superseded generation. Retain the unified
+fallback and independent references through their validation.
+Use a fresh qwen4-arc-0178-opt-panel state and Niko worktree
+with the pinned venv, -B, screen.py build, 3900 s, 64 MiB
+log budget, oneAPI 2026.2, bmg-g21, znver3. Recompile every
+affected unit, including both program entrypoints. Check
+a reconstructed Git patch chain before admitting the build.
+Compile the existing test-only physical observer in CMake in
+place of separately relinking the same program. Pin the
+generator, inserted code, rendered source, controller, recipe,
+dependencies, all patches and the three binaries. Retire old
+identity files and the separate probe recipe on this branch
+only. Original inputs stay reachable at b9818b95d6 for the
+ongoing comparison. Patch 08 changes diagnostics only. Check
+requested miss bytes against the ten layer counters including
+a reset, and distinguish a disabled loan from an unavailable
+one. No new performance conclusion from either diagnostic.
+
+With new committed identities run panel.py in the same venv
+and -B, 600 s per worker, total 64 MiB logs. Stop on any
+identity, queue, environment, bounds, numerical, count, clock,
+exit or driver error. First trace 129 rows with UR validation.
+Require successful launches of 221, 221 and 26 kernels for
+0, 1 and 127. Then both Q4 and BF16 selectors, all 15 modes
+on 129 and 2046 rows, 0/1/127 on 18 more shapes including
+1–8, exact panels and the 2048-row limit. Require 64 matched
+comparisons per selector, exact live tags, byte-identical
+K/V, codes, scales and log masks, next captured draft hidden
+states, logits, IDs and probabilities, stable tap addresses
+and input guards. Test log-off separately. Include partial
+submission unwind with pending copies, recovery of 257 rows,
+copy on write, invalid inputs, final physical row, rewind,
+lineage swap and fresh lineage. This does not inject device loss.
+
+Only after these pass, measure Q4 on 2046, 1254 and 792 rows
+in two independent processes. No tracing or timing observer.
+For each length discard one warm circuit of all modes. Four
+timed rounds in panel.py order forward, reverse, rotate by
+seven then forward and reverse. Invert in process two.
+Reset outside the measured synchronous prefill_context call.
+Include staging, waits and logging. Each sample at least
+2000 us and 1000 times the largest of 256 consecutive clock
+pair costs. Keep every timed sample with its order.
+
+Require lower median and at least three of four paired wins
+in each process for the 2046-row comparison, no higher median
+on the two split sizes per process. Assess each individual
+unit and ablation. Check 127 against 0 and 1. A slower
+prerequisite is eligible only with a winning dependent
+combination. For mixed results require a newly pinned subset
+comparison before advancing. Require the normal service
+tests, physical replay, repeated clean long-generation and
+agent benchmarks, unchanged decode and shared-state gates
+before any adoption. Keep ring and timing checks through the
+decision and retire rejected implementations to Git.

@@ -41,8 +41,8 @@ case $engine in
         ;;
     0178-opt)
         rev=3c18849d1ec6a9d737c05a691b0f339f502da6e5
-        src=$upstream/.worktree/qwen4-arc-0178-opt-dflash2
-        state=$HOME/.local/state/strata-sycl/qwen4-arc-0178-opt-dflash2
+        src=$upstream/.worktree/qwen4-arc-0178-opt-panel
+        state=$HOME/.local/state/strata-sycl/qwen4-arc-0178-opt-panel
         patch=""
         ;;
     *) usage ;;
@@ -51,12 +51,18 @@ build=$state/build
 check_repo_file tools/sycl/qwen4_arc.sh
 patches=()
 fixture=bench/sycl/q4_dflash2/parity.cpp
+observer=bench/sycl/q4_dflash2/observe.inc
+renderer=tools/sycl/qwen4_tail_probe.py
 if [[ $engine == 0178-opt ]]; then
     check_repo_file "$fixture"
+    check_repo_file "$observer"
+    check_repo_file "$renderer"
+    check_repo_file tools/sycl/qwen4_dflash2_check.py
+    check_repo_file tools/sycl/qwen4_dflash2.py
     shopt -s nullglob
-    _patch_paths=("$repo"/tools/sycl/patches/0[1-9]-*.patch)
+    _patch_paths=("$repo"/tools/sycl/patches/[0-9][0-9]-*.patch)
     shopt -u nullglob
-    (( ${#_patch_paths[@]} > 0 )) || fail 'no patches found under tools/sycl/patches/0[1-9]-*.patch'
+    (( ${#_patch_paths[@]} > 0 )) || fail 'no patches found under tools/sycl/patches/[0-9][0-9]-*.patch'
     while IFS= read -r p; do
         patches+=("${p#"$repo/"}")
     done < <(LC_ALL=C printf '%s\n' "${_patch_paths[@]}" | LC_ALL=C sort)
@@ -69,20 +75,19 @@ done
 patch_manifest() {
     (cd "$repo" && sha256sum "${patches[@]}")
 }
-expected_combined_diff_hash() {
-    local tmp
+expected_combined_diff_hash() (
+    # Reconstruct the patch chain in a private index without touching any
+    # working files or turning an arbitrary local diff into a receipt.
+    local tmp p
     tmp=$(mktemp -d)
-    trap 'rm -rf -- "$tmp"' RETURN
-    git -C "$upstream" archive "$rev" | tar -x -C "$tmp"
-    git -C "$tmp" init -q
-    git -C "$tmp" add -A
-    git -C "$tmp" -c user.name=strata -c user.email=strata@local commit -qm base
-    local p
+    trap 'rm -f -- "$tmp/index" "$tmp/index.lock"; rmdir -- "$tmp"' EXIT
+    export GIT_INDEX_FILE="$tmp/index"
+    git -C "$src" read-tree "$rev"
     for p in "${patches[@]}"; do
-        git -C "$tmp" apply --index "$repo/$p" || fail "patch does not apply cleanly: $p"
+        git -C "$src" apply --cached "$repo/$p" || fail "cannot resolve: $p"
     done
-    git -C "$tmp" diff --no-ext-diff --binary HEAD | sha256sum | awk '{print $1}'
-}
+    git -C "$src" diff --cached --no-ext-diff --binary "$rev" | sha256sum | awk '{print $1}'
+)
 check_source() {
     [[ $(git -C "$src" rev-parse HEAD) == "$rev" ]] || fail 'wrong upstream source revision'
     [[ -z $(git -C "$src" ls-files --others) ]] || fail 'unexpected files in upstream source directory'
@@ -103,7 +108,9 @@ check_source() {
     fi
 }
 build_inputs() {
-    if [[ $engine == 0178-opt ]]; then sha256sum "$repo/$fixture"; fi
+    if [[ $engine == 0178-opt ]]; then
+        sha256sum "$repo/$fixture" "$repo/$observer" "$repo/$renderer" "$state/q4_context_gate.cpp"
+    fi
     sha256sum "$oneapi" "$compiler/bin/icx" "$compiler/bin/icpx" "$compiler/bin/compiler/clang-23" \
         "$cmake" "$ninja" /usr/bin/ocloc "$adapter" "$compiler/lib/libsycl.so" \
         "$compiler/lib/libur_loader.so" /opt/intel/oneapi/mkl/2026.2/lib/libmkl_sycl_blas.so
@@ -141,7 +148,7 @@ check_build() {
     elif [[ $engine == 0178 ]]; then
         [[ $recorded == "$current" || $recorded == 5485684538cb392780409229e46ebbded6a21929 ]] || fail 'build recipe has changed'
     else
-        [[ $recorded == "$current" || $recorded == 0f089c7bfaaf6af5fb5d8a59c68cf9b0efb8bfe7 ]] || fail 'build recipe has changed'
+        [[ $recorded == "$current" ]] || fail 'build recipe has changed'
     fi
 }
 [[ $# -ge 1 ]] || usage
@@ -153,7 +160,12 @@ flock -n 9 || fail 'another Strata measurement or server owns the lock'
 case $action in
     build)
         [[ $# == 0 ]] || usage
-        [[ ! -e $state/strata.sha256 ]] || { check_build; exit 0; }
+        [[ ! -e $state/strata.sha256 ]] || { check_source; check_build; exit 0; }
+        if [[ $engine == 0178-opt ]]; then
+            git -C "$repo" diff --quiet HEAD -- bench/sycl/q4_dflash2 tools/sycl || fail 'commit trial inputs first'
+            [[ -z $(git -C "$repo" ls-files --others --exclude-standard -- bench/sycl/q4_dflash2 tools/sycl) ]] ||
+                fail 'untracked controller or patch'
+        fi
         git -C "$upstream" cat-file -e "$rev:engine/sycl/CMakeLists.txt" || fail "fetch upstream $rev first"
         if [[ ! -d $src ]]; then git -C "$upstream" worktree add --detach "$src" "$rev"; fi
         if [[ $engine == 0178-opt ]]; then
@@ -162,18 +174,27 @@ case $action in
                     git -C "$src" apply --index "$repo/$p" || fail "patch failed to apply: $p"
                 done
             fi
+            [[ ! -e $state/patches.sha256 && ! -e $state/src-diff.sha256 ]] || fail 'incomplete build already present'
+            check_source
             patch_manifest > "$state/patches.sha256"
             git -C "$src" diff --no-ext-diff --binary HEAD | sha256sum | awk '{print $1}' > "$state/src-diff.sha256"
+            git -C "$repo" rev-parse HEAD > "$state/build-revision"
+            "$py" -B "$repo/$renderer" generate
         elif [[ -n $patch ]] && git -C "$src" diff --quiet HEAD; then
             git -C "$src" apply --unidiff-zero "$repo/$patch"
         fi
         check_source
-        load_oneapi
         build_inputs > "$state/build-inputs.sha256"
+        if [[ $engine == 0178-opt ]]; then
+            [[ $(tail -n +5 "$state/build-inputs.sha256" | sha256sum | cut -d' ' -f1) == \
+               1c7f8dd425d63e8f6a4c3af654ca64b53e7a43036bd566175454e50c4cf08193 ]] || fail 'different Arc toolchain'
+        fi
+        load_oneapi
         cmake_extra=()
         targets=(strata)
         if [[ $engine == 0178-opt ]]; then
-            cmake_extra+=(-DSTRATA_CPU_ARCH=znver3 "-DSTRATA_Q4_DF2_FIXTURE=$repo/$fixture"
+            cmake_extra+=("-DSTRATA_Q4_TAIL_SOURCE=$state/q4_context_gate.cpp"
+                          -DSTRATA_CPU_ARCH=znver3 "-DSTRATA_Q4_DF2_FIXTURE=$repo/$fixture"
                           -DCMAKE_EXE_LINKER_FLAGS=-fsycl-max-parallel-link-jobs=5
                           -DCMAKE_JOB_POOLS=sycl_link=1 -DCMAKE_JOB_POOL_LINK=sycl_link)
             targets+=(q4_dflash2_parity q4_context_gate)
@@ -205,7 +226,7 @@ case $action in
         export STRATA_COPY_ENGINE=0 STRATA_ESIMD_LV=2 STRATA_DF2_RING_LOG=1 STRATA_PREFILL_MMQ=0
         export UR_ENABLE_LAYERS=UR_LAYER_PARAMETER_VALIDATION
         export UR_LOG_VALIDATION='level:warning;flush:warning;output:stderr'
-        if [[ $1 == mask ]]; then
+        if [[ $1 == mask || ${STRATA_Q4_PANEL_FIXTURE:-} == trace ]]; then
             export UR_ENABLE_LAYERS=UR_LAYER_TRACING,UR_LAYER_PARAMETER_VALIDATION
             export UR_LOG_TRACING='level:info;flush:info;output:stderr'
         fi

@@ -12,7 +12,7 @@ import time
 
 REPO = Path(__file__).resolve().parents[3]
 SYCL = REPO / "tools/sycl"
-STATE = Path.home() / ".local/state/strata-sycl/qwen4-arc-0178-opt-dflash2"
+STATE = Path.home() / ".local/state/strata-sycl/qwen4-arc-0178-opt-panel"
 SHELL = SYCL / "qwen4_arc.sh"
 sys.path.insert(0, str(SYCL))
 from qwen4_dflash2_check import PYTHON, admit, digest, git, require  # noqa: E402

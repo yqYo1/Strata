@@ -1,0 +1,36 @@
+--- a/engine/sycl/src/program/generate.cpp
++++ b/engine/sycl/src/program/generate.cpp
+@@ -7930,5 +7930,6 @@
+                              (double) part_bytes(pf_parts[i], pf_parts[i].first) / 1073741824.0);
+         } else {
+-            std::fprintf(stderr, "strata serve: the prompt path allocates its own buffers (too few cache slots to borrow)\n");
++            std::fprintf(stderr, "strata serve: the prompt path allocates its own buffers (%s)\n",
++                         o.no_prefill_borrow ? "borrowing disabled" : "loan unavailable");
+         }
+         rss_probe("the prompt path set up");
+@@ -13874,16 +13875,19 @@
+                 }
+             if (g.n_qsa_layers() > 0 && ss.qsa_states[ss.qsa_primary()].kv_mode == 1) {
+-                // KV streaming, cumulative over the process: blocks the selections named vs blocks read from RAM
++                // Selections and requested miss payload since the last map reset (including RESTORE).
++                // Staging, writeback and transport overhead are outside this count.
+                 // (this device's owned ordinals; a split's other stages hold theirs)
+-                uint64_t miss = 0, look = 0;
++                const auto shape = strata::core::qsa_shapes(g);
++                uint64_t miss = 0, look = 0, requested = 0;
+                 bool over = false;
+                 for (int64_t j = 0; j < ss.qsa_alloc; ++j) {
+-                    const strata::kernels::KvStreamCounters c =
+-                        strata::kernels::kv_stream_counters(ss.qsa_states[ss.qsa_ord0 + j].map);
++                    const auto& state = ss.qsa_states[ss.qsa_ord0 + j];
++                    const auto c = strata::kernels::kv_stream_counters(state.map);
++                    requested += c.misses * strata::kernels::kv_block_bytes(shape, strata::core::qsa_kv_format(state));
+                     miss += c.misses; look += c.lookups; over = over || c.overflow;
+                 }
+-                std::fprintf(stderr, "strata serve: KV streaming: %.2f%% of %llu block reads hit VRAM, %.1f MiB read "
++                std::fprintf(stderr, "strata serve: KV streaming: %.2f%% of %llu block reads hit VRAM, %.1f MiB requested "
+                                      "from RAM%s\n", look ? 100.0 * (double) (look - miss) / (double) look : 100.0,
+-                             (unsigned long long) look, (double) miss * 4224.0 / 1048576.0,
++                             (unsigned long long) look, (double) requested / 1048576.0,
+                              over ? " - OVERFLOW (too few resident cells)" : "");
+             }

@@ -12,7 +12,11 @@
 
 #include <algorithm>
 #include <array>
+#include <chrono>
 #include <cmath>
+#include <cstdlib>
+#include <iterator>
+#include <memory>
 #include <cstdint>
 #include <cstdio>
 #include <cstring>
@@ -262,7 +266,163 @@ struct Dflash2DecodeParity {
         std::puts("");
     }
 
-    static void ring(Dflash2Drafter& d) {
+    using Drafter = Dflash2Drafter;
+    using Clock = std::chrono::steady_clock;
+
+    static constexpr std::array<unsigned, 15> modes = {
+        0, 1, 3, 5, 9, 17, 33, 65, 125, 123, 119, 111, 95, 63, 127
+    };
+
+    static void clear_prompt(Drafter& d) {
+        d.reset();
+        for (int l = 0; l < d.L_; ++l) {
+            d.cs_->memset(d.kring_[l], 0xa5, size_t(R) * KV * D * sizeof(float));
+            d.cs_->memset(d.vring_[l], 0x5a, size_t(R) * KV * D * sizeof(float));
+        }
+        d.cs_->memset(d.tag_, 0xff, R * sizeof(int64_t)).wait_and_throw();
+    }
+
+    struct Snapshot {
+        std::vector<float> kv;
+        std::vector<int64_t> tags;
+        std::vector<std::shared_ptr<Drafter::LogChunk>> chunks;
+        Output next;
+    };
+
+    static Snapshot run_prompt(Drafter& d, const float* input, const float* graph, int rows,
+                               int start, unsigned mode) {
+        clear_prompt(d);
+        std::string err;
+        std::fprintf(stderr, "checked context begin %u rows %d\n", mode, rows);
+        check(d.prefill_context(input, rows, start, mode, err), err);
+        std::fprintf(stderr, "checked context end %u rows %d\n", mode, rows);
+        const int end = start + rows;
+        check(d.have_ctx_ == end && d.ring_hi_ == end && d.pend_pos0_ == -1 &&
+              d.graph_taps_ == graph, "published range or graph");
+        Snapshot s;
+        check(d.debug_ring(s.kv, s.tags, err), err);
+        check(s.tags.size() == R && s.kv.size() == 10 * R * KV * D, "prompt ring extent");
+        for (int j = 0; j < R; ++j) {
+            const int p = start + (j + R - start % R) % R;
+            const int64_t stamp = p < end ? (int64_t(d.epoch_) << 32) | p : -1;
+            check(s.tags[j] == stamp && d.slot_pos_[j] == (d.log_on_ ? stamp : -1), "prompt tag");
+            s.tags[j] = p < end ? p : -1;
+        }
+        check(d.log_on_ || d.cur_.chunks.empty(), "unexpected prompt log");
+        s.chunks = d.cur_.chunks;
+        if (d.log_on_) {
+            for (int i = start; i < end; ++i) check(d.cur_.logged(i), "missing prompt activation");
+        }
+        s.next = block(d, graph, 1, end, true);
+        check(d.graph_taps_ == graph && d.ring_hi_ == end + 1, "graph after prompt");
+        return s;
+    }
+
+    static void same_prompt(const Snapshot& ref, const Snapshot& candidate) {
+        check(ref.tags == candidate.tags && ref.kv.size() == candidate.kv.size() &&
+              !std::memcmp(ref.kv.data(), candidate.kv.data(), ref.kv.size() * sizeof(float)), "prompt K/V");
+        check(ref.chunks.size() == candidate.chunks.size(), "prompt log shape");
+        for (size_t j = 0; j < ref.chunks.size(); ++j) {
+            auto& a = ref.chunks[j];
+            auto& b = candidate.chunks[j];
+            check(bool(a) == bool(b), "prompt sparse log");
+            if (!a) continue;
+            check(a->q == b->q && a->ok == b->ok && a->d.size() == b->d.size() &&
+                  !std::memcmp(a->d.data(), b->d.data(), a->d.size() * sizeof(float)), "prompt log content");
+        }
+        check(ref.next.hidden == candidate.next.hidden && ref.next.logits == candidate.next.logits &&
+              ref.next.tokens == candidate.next.tokens && ref.next.probs == candidate.next.probs,
+              "prompt changed next captured draft");
+    }
+
+    static void prompt_edges(Drafter& d, const float* input) {
+        clear_prompt(d);
+        std::string err;
+        for (unsigned m : {2u, 8u, 128u, 255u})
+            check(!d.prefill_context(input, 1, 0, m, err), "invalid panel policy");
+        check(!d.prefill_context(nullptr, 1, 0, 1, err) &&
+              !d.prefill_context(input, 0, 0, 1, err) &&
+              !d.prefill_context(input, W + 1, 0, 1, err) &&
+              !d.prefill_context(input, 1, -1, 1, err) &&
+              !d.prefill_context(input, 2, 1048575, 1, err) && d.have_ctx_ == 0 &&
+              d.cur_.chunks.empty(), "invalid panel range");
+        check(d.prefill_context(input, 257, 249, 127, err), err);
+        auto parked = d.cur_.chunks;
+        auto original = *parked[1];
+        check(d.prefill_context(input + 4 * T, 138, 257, 127, err), err);
+        check(parked[0] == d.cur_.chunks[0] && parked[1] != d.cur_.chunks[1] &&
+              parked[1]->q == original.q && parked[1]->d == original.d && parked[1]->ok == original.ok &&
+              d.cur_.chunks[1]->q != original.q && d.have_ctx_ == 506, "shared chunk mutation");
+        const auto current = d.cur_.chunks;
+        const int old_epoch = d.epoch_;
+        // Throw after a real asynchronous staging submission. The same
+        // scope guard as prefill_context must drain before storage dies.
+        std::vector<int32_t> source(129, 1234567), result(129, -1);
+        struct Rejected {};
+        try {
+            Drafter::PrefillDrain guard{d};
+            d.cs_->memcpy(d.rb_pos_, source.data(), source.size() * sizeof(int32_t));
+            d.cs_->memcpy(result.data(), d.rb_pos_, result.size() * sizeof(int32_t));
+            throw Rejected{};
+        } catch (const Rejected&) {}
+        check(result == source && d.epoch_ == old_epoch + 1 && d.ring_hi_ == 0 &&
+              current == d.cur_.chunks && std::all_of(std::begin(d.slot_pos_), std::end(d.slot_pos_),
+              [](int64_t x) { return x == -1; }), "unsafe error exit");
+        int64_t rebuilt = 0, missing = 0;
+        check(d.rebuild(249, 506, &rebuilt, &missing, err) && rebuilt == 257 && !missing, "log recovery");
+        check(d.prefill_context(input, 1, 1048575, 127, err), err);
+        check(d.have_ctx_ == 1048576 && d.cur_.logged(1048575), "last physical activation");
+    }
+
+    static void prompt_checks(Drafter& d, const float* input, const float* graph) {
+        prompt_edges(d, input);
+        int checked = 0;
+        for (int n : {1, 2, 3, 4, 5, 6, 7, 8, 9, 127, 128, 129, 255, 256, 257, 792, 1254, 2046, 2047, 2048}) {
+            const int start = n == 2046 ? 1048576 - n - 9 : R - 125;
+            auto ref = run_prompt(d, input, graph, n, start, 0);
+            for (unsigned mode : modes) {
+                if (!mode || (mode != 127 && mode != 1 && n != 129 && n != 2046)) continue;
+                same_prompt(ref, run_prompt(d, input, graph, n, start, mode));
+                ++checked;
+            }
+        }
+        d.log_on_ = false;
+        auto ref = run_prompt(d, input, graph, 257, 239, 0);
+        same_prompt(ref, run_prompt(d, input, graph, 257, 239, 127));
+        d.log_on_ = true;
+        check(checked == 64, "comparison count");
+        std::printf("prefill panel PASS comparisons=%d no-log=1 recovery=257\n", checked);
+    }
+
+    static void prompt_benchmark(Drafter& d, const float* input, bool reverse) {
+        std::string err;
+        double worst = 0;
+        for (int i = 0; i < 256; ++i) {
+            auto t = Clock::now();
+            worst = std::max(worst, std::chrono::duration<double, std::micro>(Clock::now() - t).count());
+        }
+        std::printf("clock_us=%.6f reverse=%d\n", worst, int(reverse));
+        for (int n : {2046, 1254, 792}) {
+            for (int round = -1; round < 4; ++round) {
+                for (size_t j = 0; j < modes.size(); ++j) {
+                    const bool backwards = reverse != (round == 1 || round == 3);
+                    const size_t k = backwards ? modes.size() - j - 1 : j;
+                    const unsigned mode = modes[(k + (round < 2 ? 0 : 7)) % modes.size()];
+                    clear_prompt(d);
+                    const auto begin = Clock::now();
+                    const bool ok = d.prefill_context(input, n, 33184 - 2047, mode, err);
+                    const double us = std::chrono::duration<double, std::micro>(Clock::now() - begin).count();
+                    check(ok, err);
+                    check(d.pend_pos0_ == -1 && d.ring_hi_ == 33184 - 2047 + n &&
+                          d.cur_.logged(d.ring_hi_ - 1), "timed dispatch");
+                    check(us >= 2000 && us >= worst * 1000, "ineligible clock or short batch");
+                    std::printf("panel n=%d round=%d mode=%u us=%.3f\n", n, round, mode, us);
+                }
+            }
+        }
+    }
+
+    static void ring(Dflash2Drafter& d, unsigned mode = 0) {
         // Use real draft weights, deterministic taps, and distinct logical histories.
         constexpr int resume = 2048, end = 2136, next = 2060, lo = next - (W - 1);
         Buffer<float> context(*d.cs_, end * T);
@@ -273,7 +433,7 @@ struct Dflash2DecodeParity {
         bool cold = false;
         d.reset();
         check(d.begin_request(big.data(), end, 0, &cold) && !cold, "fresh lineage");
-        check(d.context(context.get(), resume, 0, err), err);
+        check(d.prefill_context(context.get(), resume, 0, mode, err), err);
         d.note_rows(big.data(), resume, 0);
         std::vector<float> before;
         std::vector<int64_t> tags;
@@ -294,13 +454,13 @@ struct Dflash2DecodeParity {
                 }
             }
         };
-        check(d.context(context.get() + resume * T, end - resume, resume, err), err);
+        check(d.prefill_context(context.get() + resume * T, end - resume, resume, mode, err), err);
         d.note_rows(big.data() + resume, end - resume, resume);
         check(d.begin_request(big.data(), next, resume, &cold) && !cold && !d.last_missing &&
               d.last_rebuilt == end - R - lo, "rewind");
         verify_ring();
         check(d.begin_request(other.data(), other.size(), 0, &cold), "new lineage");
-        check(d.context(context.get() + 3 * T, other.size(), 0, err), err);
+        check(d.prefill_context(context.get() + 3 * T, other.size(), 0, mode, err), err);
         d.note_rows(other.data(), other.size(), 0);
         check(d.begin_request(big.data(), next, resume, &cold) && !cold && d.last_swapped &&
               d.last_rebuilt == resume - lo && !d.last_missing, "parked lineage");
@@ -348,6 +508,28 @@ struct Dflash2DecodeParity {
               raw.tokens == prepared.tokens, "head parity");
         d.reset();
         check(d.prepare(taps.get(), err), err);
+        if (const char* key = std::getenv("STRATA_Q4_PANEL_FIXTURE")) {
+            const std::string action(key);
+            Buffer<float> context(*d.cs_, W * T);
+            auto baseline = values(W * T, 314);
+            context.set(baseline);
+            if (action == "check") {
+                prompt_checks(d, context.get(), taps.get());
+                ring(d, 127);
+            } else if (action == "trace") {
+                auto ref = run_prompt(d, context.get(), taps.get(), 129, 251, 0);
+                same_prompt(ref, run_prompt(d, context.get(), taps.get(), 129, 251, 1));
+                same_prompt(ref, run_prompt(d, context.get(), taps.get(), 129, 251, 127));
+                std::printf("prefill panel TRACE PASS rows=129\n");
+            } else {
+                check(action == "first" || action == "second", "panel action");
+                prompt_benchmark(d, context.get(), action == "second");
+            }
+            check(context.read() == baseline, "prompt taps changed");
+            check(taps.read() == values(B * T, 245), "decode taps changed");
+            std::printf("prefill panel COMPLETE %s\n", key);
+            return;
+        }
         int pos = 0;
         for (int n = 1; n <= 8; ++n) {
             taps.set(values(B * T, 78 + n));

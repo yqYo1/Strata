@@ -1,11 +1,12 @@
 --- a/engine/sycl/CMakeLists.txt
 +++ b/engine/sycl/CMakeLists.txt
-@@ -459,4 +459,10 @@
+@@ -459,4 +459,11 @@
 
  strata_resolve(_main src/program/generate.cpp)
 +if(STRATA_Q4_DF2_FIXTURE)
 +  # Same libraries and verifier. Only this fixture may exhaust the last eight cells.
-+  add_executable(q4_context_gate EXCLUDE_FROM_ALL ${_main})
++  add_executable(q4_context_gate EXCLUDE_FROM_ALL "${STRATA_Q4_TAIL_SOURCE}")
++  target_compile_options(q4_context_gate PRIVATE -iquote "${CMAKE_CURRENT_SOURCE_DIR}/src/program")
 +  target_compile_definitions(q4_context_gate PRIVATE STRATA_Q4_CONTEXT_GATE=1)
 +  target_link_libraries(q4_context_gate PRIVATE strata_engine strata_prefill strata_spec)
 +endif()

@@ -1,0 +1,368 @@
+--- /dev/null
++++ b/engine/sycl/include/strata/kernels/dflash2_prefill.hpp
+@@ -0,0 +1,11 @@
++#pragma once
++
++#include "strata/kernels/dflash2.hpp"
++
++namespace strata::kernels {
++
++// Qwen4 prompt only. One 2048 x 10240 FC or two 256 x 2048 K/V projections.
++void df2_prefill_gemm(const Df2Mat* mats, int n, const void* xq, const float* xd,
++                      int n_in, int ncols, void* stream);
++
++}  // namespace strata::kernels
+--- a/engine/sycl/include/strata/core/dflash2.hpp
++++ b/engine/sycl/include/strata/core/dflash2.hpp
+@@ -29,4 +29,15 @@
+     static constexpr int kDrafts = kRows - 1;
+     static constexpr int kRing = 2064;        ///< K/V slots per layer: the 2048 window + slack for rows written ahead of a rejection
++
++    // Internal prompt experiments. Decode's context(), graph and metadata
++    // are left intact. Every optional unit requires the panel staging path.
++    enum : unsigned {
++        PrefillBatch = 1, PrefillQuant = 2, PrefillNorm = 4, PrefillRing = 8,
++        PrefillFC = 16, PrefillKV = 32, PrefillSingleWait = 64, PrefillAll = 127
++    };
++    static constexpr bool valid_prefill_mode(unsigned mode) {
++        return mode == 0 || ((mode & PrefillBatch) && !(mode & ~PrefillAll));
++    }
++    bool prefill_context(const float* taps, int64_t n, int64_t pos0, unsigned mode, std::string& err);
+
+     Dflash2Drafter() = default;
+@@ -100,4 +111,11 @@
+
+ private:
++    // Declare after every host allocation referenced by pending copies.
++    struct PrefillDrain {
++        Dflash2Drafter& owner;
++        bool complete = false;
++        ~PrefillDrain() noexcept;
++    };
++
+     friend struct Dflash2DecodeParity;
+     struct Tensor { std::string name, dtype; int64_t rows = 0, cols = 0; uint64_t off = 0, bytes = 0; };
+--- a/engine/sycl/src/kernels/cuda/dflash2.dp.cpp
++++ b/engine/sycl/src/kernels/cuda/dflash2.dp.cpp
+@@ -16,4 +16,5 @@
+ #include "strata/sycl_queue.hpp"
+ #include "strata/kernels/dflash2.hpp"
++#include "strata/kernels/dflash2_prefill.hpp"
+ #include "strata/kernels/dp4a.hpp"
+
+@@ -796,4 +797,127 @@
+ void df2_attention_chunk(int ck) { g_attn_chunk = ck; }
+
++namespace {
++
++// The Q4_0 pack tiles eight output rows and sixteen blocks of 32 weights.
++// Each pair of SIMD16 subgroups follows the reference's 32 partial sums.
++// Assign one additional group dimension to groups of eight prompt tokens.
++// Only the prompt has enough independent work to fill that dimension.
++template<int R, int K, int Rows>
++void df2_prefill_project(sycl::queue& q, Df2Segs segments, const int8_t* codes,
++                         const float* scales, int tiles) {
++    constexpr int cols = 8, blocks = K / 32, pairs = 2;
++    constexpr int slices = 8 / R;
++    constexpr size_t threads = size_t(Rows / R) * 32;
++    static_assert(Rows % (8 * pairs) == 0 && K % 512 == 0 && 8 % R == 0);
++    q.submit([&](sycl::handler& h) {
++        sycl::local_accessor<float, 1> peer(pairs * R * cols * 16, h);
++        h.parallel_for(sycl::nd_range<2>({threads / 64, size_t(tiles) * 64}, {1, 64}),
++            [=](nd_item<2> item) DF2_SG16 {
++            const auto sg = item.get_sub_group();
++            const int l = int(sg.get_local_linear_id());
++            const int pair = int(item.get_local_id(1)) / 32;
++            const int high = (int(item.get_local_id(1)) / 16) & 1;
++            const int lane = high * 16 + l;
++            const int index = int(item.get_group(0)) * pairs + pair;
++            const int row_tile = (index / slices) * 8;
++            const int sub = (index % slices) * R;
++            const int begin = int(item.get_group(1)) * cols;
++            const Df2Seg matrix = df2_pick(segments, row_tile);
++            const int first = row_tile - matrix.row0;
++            const auto* w = reinterpret_cast<const sycl::uint2*>(matrix.q + first * (K / 2))
++                            + sub * 32 + lane;
++            const auto* d = matrix.d + first * blocks + sub * 16 + (lane >> 1);
++            const auto* x = reinterpret_cast<const sycl::int4*>(codes + begin * K) + lane;
++            const auto* s = scales + begin * blocks + (lane >> 1);
++            float acc[R][cols] = {};
++#pragma unroll 2
++            for (int step = 0; step < blocks / 16; ++step) {
++                int bytes[R][4];
++                float weight[R];
++#pragma unroll
++                for (int r = 0; r < R; ++r) {
++                    const auto raw = w[step * 256 + r * 32];
++                    auto unpack = [](uint32_t a) {
++                        return int((((a & 0x0f0f0f0fu) | 0x80808080u) - 0x08080808u) ^ 0x80808080u);
++                    };
++                    bytes[r][0] = unpack(raw.x());
++                    bytes[r][1] = unpack(raw.x() >> 4);
++                    bytes[r][2] = unpack(raw.y());
++                    bytes[r][3] = unpack(raw.y() >> 4);
++                    weight[r] = float(d[step * 128 + r * 16]);
++                }
++#pragma unroll
++                for (int c = 0; c < cols; ++c) {
++                    const float scale = s[c * blocks + step * 16];
++                    const auto act = x[c * (K / 16) + step * 32];
++#pragma unroll
++                    for (int r = 0; r < R; ++r) {
++                        int dot = STRATA_DP4A(bytes[r][0], act.x(), 0);
++                        dot = STRATA_DP4A(bytes[r][1], act.y(), dot);
++                        dot = STRATA_DP4A(bytes[r][2], act.z(), dot);
++                        dot = STRATA_DP4A(bytes[r][3], act.w(), dot);
++                        acc[r][c] = sycl::fma(weight[r] * scale, float(dot), acc[r][c]);
++                    }
++                }
++            }
++            const int offset = pair * R * cols * 16 + l;
++            if (high) {
++#pragma unroll
++                for (int j = 0; j < R * cols; ++j)
++                    peer[offset + j * 16] = acc[j / cols][j % cols];
++            }
++            sycl::group_barrier(item.get_group());
++            if (!high) {
++#pragma unroll
++                for (int j = 0; j < R * cols; ++j) {
++                    float sum = acc[j / cols][j % cols] + peer[offset + j * 16];
++#pragma unroll
++                    for (int distance = 8; distance; distance >>= 1)
++                        sum += xorf(sg, sum, distance);
++                    if (l == 0)
++                        matrix.y[(begin + j % cols) * matrix.n_out + first + sub + j / cols] = sum;
++                }
++            }
++        });
++    });
++}
++
++}  // namespace
++
++void df2_prefill_gemm(const Df2Mat* mats, int n, const void* xq, const float* xd,
++                      int n_in, int ncols, void* stream) {
++    const bool fc = n == 1 && n_in == 10240;
++    if (!mats || !xq || !xd || !stream || ncols < 1 || ncols > 128 ||
++        (!fc && !(n == 2 && n_in == 2048)))
++        throw std::invalid_argument("df2_prefill_gemm: invalid panel");
++    Df2Segs segments{};
++    segments.n = n;
++    const int rows = fc ? 2048 : 256;
++    for (int i = 0; i < n; ++i) {
++        const auto& mat = mats[i];
++        if (!mat.w || !mat.y || !mat.q4 || mat.n_out != rows)
++            throw std::invalid_argument("df2_prefill_gemm: invalid weight or output");
++        auto* w = static_cast<const int8_t*>(mat.w);
++        segments.s[i] = {w, reinterpret_cast<const sycl::half*>(w + rows * (n_in / 2)),
++                         mat.y, rows, i * rows};
++    }
++    const auto* codes = static_cast<const int8_t*>(xq);
++    const int full = ncols / 8 * 8;
++    auto& q = *strata::q_of(stream);
++    if (full) {
++        if (fc) df2_prefill_project<2, 10240, 2048>(q, segments, codes, xd, full / 8);
++        else df2_prefill_project<1, 2048, 512>(q, segments, codes, xd, full / 8);
++    }
++    if (full != ncols) {
++        // The existing prompt path already instantiates all seven partial tiles.
++        Df2Mat tail[2];
++        for (int i = 0; i < n; ++i) {
++            tail[i] = mats[i];
++            tail[i].y += full * rows;
++        }
++        df2_gemm(tail, n, codes + full * n_in, xd + full * (n_in / 32), n_in, ncols - full, stream);
++    }
++}
++
+ void df2_quant_rows(const float* x, int K, int ncols, void* xq, float* xd, void* stream) {
+     quant_rows_launch(strata::q_of(stream), x, K, ncols, static_cast<int8_t*>(xq), xd);
+--- a/engine/sycl/src/core/dflash2.cpp
++++ b/engine/sycl/src/core/dflash2.cpp
+@@ -12,4 +12,5 @@
+ #include "strata/core/weights.hpp"
+ #include "strata/kernels/dflash2.hpp"
++#include "strata/kernels/dflash2_prefill.hpp"
+ #include "strata/kernels/native_mmvq.hpp"
+ #include "strata/kernels/verify_kernels.hpp"
+@@ -780,4 +781,136 @@
+ }
+
++Dflash2Drafter::PrefillDrain::~PrefillDrain() noexcept {
++    if (complete) return;
++    // On partial submission, invalidate all tags and drain before releasing
++    // taps or staging. If even wait() fails the owner's USM cannot be freed
++    // safely and this process must not accept another request.
++    owner.invalidate_ring();
++    owner.cs_->wait();
++}
++
++// Dedicated Qwen4 prompt path. The verifier's captured input and its eight-row
++// metadata remain owned by decode. Prompt updates and lineage rebuilds are
++// mutually exclusive on this drafter and both complete before returning.
++bool Dflash2Drafter::prefill_context(const float* taps, int64_t n, int64_t pos0,
++                                      unsigned mode, std::string& err) try {
++    using namespace kernels;
++    if (mode == 0) return context(taps, n, pos0, err);
++    if (!kQwen4Draft || !valid_prefill_mode(mode) ||
++        N_ != 2048 || NKV_ != 2 || L_ != 5 || HD_ != 128 || taps_.size() != 5 ||
++        n < 1 || n > window_ || window_ != 2048 || pos0 < 0 || pos0 > 1048576 - n || !taps || !cs_ ||
++        !cs_->is_in_order() || pend_pos0_ >= 0 || !rb_q_ || !rb_d_ || !rb_pos_) {
++        err = "dflash2: invalid prefill geometry, queue or pending work";
++        return false;
++    }
++    const OnDevice on_device(device_);
++    constexpr int panel = 128, width = 2048, in = 5 * width, kv = 2 * 128;
++    constexpr int capacity = kRing + kRows;
++    constexpr size_t packed = panel * in;
++    constexpr size_t workspace = packed + panel * (width + 2 * kv + 128) * sizeof(float);
++    static_assert(workspace <= size_t(capacity) * width);
++    static_assert(panel * (in / 32) <= capacity * (width / 32));
++    static_assert(panel + 1 <= capacity && panel % kRows == 0 && packed % 256 == 0);
++    // The first projection consumes the wide codes before the norm writes
++    // the compact rows into their prefix. No layer reads a log staging row
++    // or modifies the input to a captured decode graph.
++    uint8_t* xq = rb_q_;
++    float* xd = rb_d_;
++    float* fc = reinterpret_cast<float*>(rb_q_ + packed);
++    float* key = fc + panel * width;
++    float* value = key + panel * kv;
++    float* angles = value + panel * kv;
++    auto matrix = [&](const std::string& name, int rows, int cols, float* out) {
++        const auto& t = find(name);
++        if (t.dtype != "q4_0" || t.rows != rows || t.cols != cols)
++            throw std::invalid_argument("dflash2: unexpected prefill matrix " + name);
++        return Df2Mat{blob_ + t.off, out, rows, true};
++    };
++    const Df2Mat hidden = matrix("fc.weight", width, in, fc);
++    const float* norm = f32("hidden_norm.weight");
++    Df2Mat proj[5][2];
++    const float* knorm[5];
++    for (int l = 0; l < L_; ++l) {
++        const auto base = "layers." + std::to_string(l) + ".self_attn.";
++        proj[l][0] = matrix(base + "k_proj.weight", kv, width, key);
++        proj[l][1] = matrix(base + "v_proj.weight", kv, width, value);
++        knorm[l] = f32(base + "k_norm.weight");
++    }
++
++    // Keep an unpublished copy-on-write chunk list for the duration of
++    // the request. Never expose a partially copied activation in cur_.
++    Lineage pending;
++    if (log_on_) {
++        pending.chunks = cur_.chunks;
++        for (int64_t c = pos0 / kLogChunk; c <= (pos0 + n - 1) / kLogChunk; ++c)
++            pending.writable(size_t(c), width);
++    }
++    // Keep a distinct host source for every submitted transfer. The GPU
++    // queue is in order, so only one panel of device space is needed.
++    constexpr int stride = panel + 1;
++    const int panels = int((n + panel - 1) / panel);
++    std::vector<int32_t> pos(panels * stride);
++    std::vector<float> rope(n * 128);
++    PrefillDrain pending_io{*this};
++    for (int64_t base = 0; base < n; base += panel) {
++        const int count = int(std::min<int64_t>(n - base, panel));
++        const int64_t start = pos0 + base;
++        auto* ids = pos.data() + (base / panel) * stride;
++        auto* table = rope.data() + base * 128;
++        ids[panel] = epoch_;
++        for (int i = 0; i < count; ++i) ids[i] = int32_t(start + i);
++        df2_rope_table_cpu(ids, count, theta_, table);
++        cs_->memcpy(rb_pos_, ids, stride * sizeof(int32_t));
++        cs_->memcpy(angles, table, size_t(count) * 128 * sizeof(float));
++        auto slices = [&](unsigned unit, const auto& fn) {
++            const int step = (mode & unit) ? count : kRows;
++            for (int i = 0; i < count; i += step) fn(i, std::min(count - i, step));
++        };
++        slices(PrefillQuant, [&](int i, int m) {
++            df2_quant_rows(taps + (base + i) * in, in, m, xq + i * in, xd + i * (in / 32), cs_);
++        });
++        if (mode & PrefillFC) df2_prefill_gemm(&hidden, 1, xq, xd, in, count, cs_);
++        else df2_gemm(&hidden, 1, xq, xd, in, count, cs_);
++        slices(PrefillNorm, [&](int i, int m) {
++            df2_rms_quant(fc + i * width, norm, nullptr, m, width, eps_,
++                          xq + i * width, xd + i * (width / 32), cs_);
++        });
++        for (int l = 0; l < L_; ++l) {
++            if (mode & PrefillKV) df2_prefill_gemm(proj[l], 2, xq, xd, width, count, cs_);
++            else df2_gemm(proj[l], 2, xq, xd, width, count, cs_);
++            slices(PrefillRing, [&](int i, int m) {
++                df2_kv_ring(key + i * kv, value + i * kv, knorm[l], rb_pos_ + i,
++                             angles + i * 128, kring_[l], vring_[l], kRing, m, NKV_,
++                             eps_, cs_, tag_, rb_pos_ + panel);
++            });
++        }
++        if (log_on_) {
++            for (int i = 0; i < count;) {
++                const int r = int((start + i) % kLogChunk);
++                const int m = std::min(count - i, kLogChunk - r);
++                auto& chunk = *pending.chunks[size_t((start + i) / kLogChunk)];
++                cs_->memcpy(chunk.q.data() + r * width, xq + i * width, m * width);
++                cs_->memcpy(chunk.d.data() + r * (width / 32), xd + i * (width / 32),
++                             size_t(m) * (width / 32) * sizeof(float));
++                std::fill_n(chunk.ok.begin() + r, m, uint8_t(1));
++                i += m;
++            }
++        }
++        if (!(mode & PrefillSingleWait) || base + count == n) cs_->wait_and_throw();
++    }
++    pending_io.complete = true;
++    if (log_on_) {
++        cur_.chunks.swap(pending.chunks);
++        for (int64_t i = pos0; i < pos0 + n; ++i)
++            slot_pos_[i % kRing] = (int64_t(epoch_) << 32) | i;
++    }
++    have_ctx_ = std::max(have_ctx_, pos0 + n);
++    ring_hi_ = std::max(ring_hi_, pos0 + n);
++    return true;
++} catch (const std::exception& e) {
++    err = std::string("dflash2 prefill: ") + e.what();
++    return false;
++}
++
+ bool Dflash2Drafter::context(const float* taps, int64_t n, int64_t pos0, std::string& err) try {
+     const OnDevice on_device(device_);
+--- a/engine/sycl/src/program/generate.cpp
++++ b/engine/sycl/src/program/generate.cpp
+@@ -4664,4 +4664,5 @@
+     // --draft dflash2: the MTP layer is NOT loaded and every "is there an MTP" test below sees --mtp as absent; DFlash2 drafts alone.  The draft vocabulary file
+     // is taken from the --mtp directory.  Anything DFlash2 cannot do here is an error at start, never a silent MTP.
++    unsigned df2_prefill = 0;   // Fixed at startup, read only by the two prompt callbacks.
+     strata::core::Dflash2Drafter df2;
+     constexpr bool qwen4_draft = std::string_view(strata::core::kGeometryName) == "q4_lite";
+@@ -4734,4 +4735,20 @@
+             std::fprintf(stderr, "strata generate: --draft dflash2 is for one card and one request at a time (not --batch, --pipeline-windows, --expert-parallel-device or a layer split) in this build\n");
+             return 2;
++        }
++        if (const char* value = std::getenv("STRATA_QWEN4_DF2_PREFILL")) {
++            using D = strata::core::Dflash2Drafter;
++            for (const char* p = value; *p; ++p) {
++                if (*p < '0' || *p > '9' || (df2_prefill = df2_prefill * 10 + unsigned(*p - '0')) > D::PrefillAll) {
++                    std::fprintf(stderr, "strata generate: invalid STRATA_QWEN4_DF2_PREFILL\n");
++                    return 2;
++                }
++            }
++            if (!*value || !D::valid_prefill_mode(df2_prefill) ||
++                (df2_prefill && (!qwen4_draft ||
++                                 std::getenv("STRATA_DF2_GEMM4") || std::getenv("STRATA_DF2_NO_PROMPT_CTX")))) {
++                std::fprintf(stderr, "strata generate: incompatible DFlash2 prompt settings\n");
++                return 2;
++            }
++            std::fprintf(stderr, "strata generate: Qwen4 DFlash2 prompt mode %u\n", df2_prefill);
+         }
+         if (!df2.load(o.draft_model, 0, err)) {
+@@ -8384,5 +8401,5 @@
+                 if (skip) return true;
+                 const Clock::time_point t = Clock::now();
+-                const bool ok = df2.context(taps, rows, pos0, e);
++                const bool ok = df2.prefill_context(taps, rows, pos0, df2_prefill, e);
+                 if (timing) std::fprintf(stderr, "strata serve: DFlash2: prompt context update, %lld rows at %lld, %.1f ms\n", (long long) rows, (long long) pos0, std::chrono::duration<double, std::milli>(Clock::now() - t).count());
+                 return ok;
+@@ -14012,5 +14029,5 @@
+             df2.reset();
+             prefill.set_taps(df2.tap_layers(), std::max<int64_t>(0, n_prompt - 2047), 2048, o.draft_tap_block);
+-            prefill.on_taps = [&](const float* taps, int64_t rows, int64_t pos0, std::string& e) -> bool { return df2.context(taps, rows, pos0, e); };
++            prefill.on_taps = [&](const float* taps, int64_t rows, int64_t pos0, std::string& e) -> bool { return df2.prefill_context(taps, rows, pos0, df2_prefill, e); };
+         }
+         if (!kvg_started) {   // the elastic K/V: every cell this run can reach (no loan)
