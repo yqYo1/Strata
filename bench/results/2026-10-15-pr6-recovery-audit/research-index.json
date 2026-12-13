@@ -47128,5 +47128,120 @@
       "bytes": 9562762,
       "manifest_sha256": "aaece87dedf719c2beb0621927ccad54e52a5431eb83dda39c0cfb53e2f36a45"
     }
+  },
+  "q4-layout-callers-20261213": {
+    "classification": "decision_support",
+    "stage": "native_reviewed_corrected",
+    "source_revision": "60f8d7627417c1547b4028c8fada2b5f45773bc7",
+    "native_source_commit": "3c18849d1ec6a9d737c05a691b0f339f502da6e5",
+    "worker": "Orca gpt-6-luna medium",
+    "reviewer": "native Codex gpt-6-luna max",
+    "task": "task_d91d28732970",
+    "dispatch": "ctx_d31109cef767",
+    "owners_closed": true,
+    "report": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research/q4-layout-callers-20261213/report.md",
+    "report_sha256": "b6a9d2e95aa637593370cf9d281e914caf9045acf51316357f49a616a474b6fd",
+    "review": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/review/q4-layout-callers-20261213-review.md",
+    "review_sha256": "fc7c15635b76886708cd491e3d34faa8c927117c7235f6c5adead3e0ab49bb5e",
+    "consumer": "Pin the ordinary fallback separately from expert window dispatch. Host-streamed NVFP4 does not imply elastic grow. Retain the four-arm policy comparison with actual receipts, first/repeated requests and an explicit below-32K diagnostic limit.",
+    "schedulable_now": false,
+    "retire_after_review": {
+      "paths": "research-inputs/<tag>/, research/<tag>-control/, research/<tag>/worker-*.json under post-reboot-tuning-20261007/ (startup evidence and input copies, review complete)",
+      "files": 150,
+      "bytes": 9661147,
+      "manifest_sha256": "92d1f7a53b1828092371dc2322f6bf7b496cf3c60fd47cac478db2e56c3a9eb8"
+    }
+  },
+  "q4-mtp-branch-point-20261213": {
+    "classification": "decision_support",
+    "stage": "native_reviewed_corrected",
+    "source_revision": "60f8d7627417c1547b4028c8fada2b5f45773bc7",
+    "native_source_commit": "3c18849d1ec6a9d737c05a691b0f339f502da6e5",
+    "worker": "Orca gpt-6-luna medium",
+    "reviewer": "native Codex gpt-6-luna max",
+    "task": "task_d22bc8a2d301",
+    "dispatch": "ctx_0f9008e22ae5",
+    "owners_closed": true,
+    "report": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research/q4-mtp-branch-point-20261213/report.md",
+    "report_sha256": "8cd6acee34f80b393269fb8133b29acff7f1270abc936a2878d02bf2ebc2e08d",
+    "review": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/review/q4-mtp-branch-point-20261213-review.md",
+    "review_sha256": "6c157bb76b379d9a13de09cddc1b39d2376bd2c891d2df1892f62f0aee300425",
+    "consumer": "Distinguish ConvCheckpoint target-only restore from conversation snapshot MTP KV and batch slots. Establish matching next-ID validity per boundary cell and new, changed and missing continuation cases before any general use.",
+    "schedulable_now": false,
+    "retire_after_review": {
+      "paths": "research-inputs/<tag>/, research/<tag>-control/, research/<tag>/worker-*.json under post-reboot-tuning-20261007/ (startup evidence and input copies, review complete)",
+      "files": 150,
+      "bytes": 9661848,
+      "manifest_sha256": "478a4d20be27954694ce359a37ee47f6abd7d7fbe3e77a975bb36e4e142bc3db"
+    }
+  },
+  "q4-1m-score-volume-20261213": {
+    "classification": "decision_support",
+    "stage": "native_reviewed_corrected",
+    "source_revision": "60f8d7627417c1547b4028c8fada2b5f45773bc7",
+    "native_source_commit": "3c18849d1ec6a9d737c05a691b0f339f502da6e5",
+    "worker": "Orca gpt-6-luna medium",
+    "reviewer": "native Codex gpt-6-luna max",
+    "task": "task_52d1da59d221",
+    "dispatch": "ctx_34777ae342df",
+    "owners_closed": true,
+    "report": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research/q4-1m-score-volume-20261213/report.md",
+    "report_sha256": "8a0fb38319264702476a3ebc5b2a8e98dccadadd84cff52931e41f8df25e6635",
+    "review": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/review/q4-1m-score-volume-20261213-review.md",
+    "review_sha256": "237920d4bde18bd95b19aebfa56f6d0af32d3f3599605ef9e7fa1099b6583449",
+    "consumer": "Link q4-1m-select. The four 128-wide FP32 score heads reuse one pooled row per block. Divide the report's distinct-address bound by four. Confirm actual oneMKL tile, fallback and service separately from selection. QSA_WARP alone cannot disable a selected GEMM.",
+    "schedulable_now": false,
+    "retire_after_review": {
+      "paths": "research-inputs/<tag>/, research/<tag>-control/, research/<tag>/worker-*.json under post-reboot-tuning-20261007/ (startup evidence and input copies, review complete)",
+      "files": 150,
+      "bytes": 9661781,
+      "manifest_sha256": "da0306737d83468a7e433d155db27375e2163e2039e3624ee564904daf3edbed"
+    }
+  },
+  "q4-1m-loan-traffic-20261213": {
+    "classification": "decision_support",
+    "stage": "native_reviewed_corrected",
+    "source_revision": "60f8d7627417c1547b4028c8fada2b5f45773bc7",
+    "native_source_commit": "3c18849d1ec6a9d737c05a691b0f339f502da6e5",
+    "worker": "Orca gpt-6-luna medium",
+    "reviewer": "native Codex gpt-6-luna max",
+    "task": "task_4ee679708d45",
+    "dispatch": "ctx_c08088a702e7",
+    "owners_closed": true,
+    "report": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research/q4-1m-loan-traffic-20261213/report.md",
+    "report_sha256": "2ee2994944acf5a77b24878028d7f55921ddb1e594f8e2fe61b37dbd870ed7d1",
+    "review": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/review/q4-1m-loan-traffic-20261213-review.md",
+    "review_sha256": "e06f0c84b489b6805c9ebb829a3276c3c1417471328db4aae1e928867992b6ca",
+    "consumer": "Direct source still requests H2D into stage_dev. Split allocation, lending and refill from traffic and require bounded prompt tracing. Reviewer disclosed read-only git status/log/rev-parse outside report scope after context loss, no changes. Use only pinned source claims confirmed by Main.",
+    "schedulable_now": false,
+    "retire_after_review": {
+      "paths": "research-inputs/<tag>/, research/<tag>-control/, research/<tag>/worker-*.json under post-reboot-tuning-20261007/ (startup evidence and input copies, review complete)",
+      "files": 150,
+      "bytes": 9661673,
+      "manifest_sha256": "22a51b621aed73f16b5430649742ef88d81070d7a44d5d6e08aff2da27a461e6"
+    }
+  },
+  "q4-xe2-kv-unpack-20261213": {
+    "classification": "decision_support",
+    "stage": "native_reviewed_corrected",
+    "source_revision": "60f8d7627417c1547b4028c8fada2b5f45773bc7",
+    "native_source_commit": "3c18849d1ec6a9d737c05a691b0f339f502da6e5",
+    "worker": "Orca gpt-6-luna medium",
+    "reviewer": "native Codex gpt-6-luna max",
+    "task": "task_97c6783e12e5",
+    "dispatch": "ctx_d199a0206ad6",
+    "owners_closed": true,
+    "report": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research/q4-xe2-kv-unpack-20261213/report.md",
+    "report_sha256": "b0568f8a88b26fc0990af6753ce4643b345aa8a1ecb7c4f949155d34c81b9732",
+    "review": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/review/q4-xe2-kv-unpack-20261213-review.md",
+    "review_sha256": "6a6d3505cb5bdb729308c499f46863be36d1f3a88f6190ff019ace83d6ab3f4e",
+    "consumer": "Link q4-xmx-f16-parity. E2M1 doubled fits signed INT8 for arithmetic, losing negative-zero sign. Preserve the 16-coordinate scale boundary. Intel type tables alone do not qualify operand selection on this Xe2.",
+    "schedulable_now": false,
+    "retire_after_review": {
+      "paths": "research-inputs/<tag>/, research/<tag>-control/, research/<tag>/worker-*.json under post-reboot-tuning-20261007/ (startup evidence and input copies, review complete)",
+      "files": 150,
+      "bytes": 9661237,
+      "manifest_sha256": "00f190b651b728a7aa499d99712d00f145738c13f02002b05ceafb9042f8c0c2"
+    }
   }
 }
