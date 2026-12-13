@@ -48279,5 +48279,110 @@
       "bytes": 13338780,
       "manifest_sha256": "ca9514396ef362a63d21acfa0a0ec7e69d639c8e33b469f3d65dd7e2a34f74c6"
     }
+  },
+  "q4-layer0-ids-host-20261213": {
+    "classification": "decision_support",
+    "stage": "native_reviewed_corrected",
+    "source_revision": "1881c0a59951e2ea5f57bf5a62df1c06c7255056",
+    "native_source_commit": "3c18849d1ec6a9d737c05a691b0f339f502da6e5",
+    "worker": "Orca gpt-6-luna medium",
+    "reviewer": "native Codex gpt-6-luna max",
+    "task": "task_673a41e4b8c7",
+    "dispatch": "ctx_e66bc9b4ca86",
+    "owners_closed": true,
+    "report": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research/q4-layer0-ids-host-20261213/report.md",
+    "report_sha256": "869a89f93a0aa2dc071faaf647b917ff3a0b81dca24a834e534a0b6166071b7d",
+    "review": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/review/q4-layer0-ids-host-20261213-review.md",
+    "review_sha256": "25e05eec8dd551b387aa5c30c53246b6f6be803d3e7bd91e9de9b0c255d44d16",
+    "consumer": "The possible repeated-prefix host ID overwrite hazard is supported. Attribution for the 33184 divergence remains open. schedulable_now=false pending correctness and exact parity. Reviewer read the complete pinned policies and saw other wait sites via broad context search within the immutable inputs only.",
+    "schedulable_now": false,
+    "retire_after_review": {
+      "paths": "research-inputs/<tag>/, research/<tag>-control/, research/<tag>/worker-*.json under post-reboot-tuning-20261007/ (startup evidence and input copies, review complete)",
+      "files": 282,
+      "bytes": 13491545,
+      "manifest_sha256": "49f50abb237ed628d098477de12550c05f5ae4a2863b5f4cf5a9f1d01cd14665"
+    }
+  },
+  "q4-slice-tiles-20261213": {
+    "classification": "decision_support",
+    "stage": "partial_reviewed_unconfirmed_timeout",
+    "source_revision": "1881c0a59951e2ea5f57bf5a62df1c06c7255056",
+    "native_source_commit": "3c18849d1ec6a9d737c05a691b0f339f502da6e5",
+    "worker": "Orca gpt-6-luna medium",
+    "reviewer": "native Codex gpt-6-luna max",
+    "task": "task_0cf15543eb1c",
+    "dispatch": "ctx_032eef3b995e",
+    "owners_closed": true,
+    "report": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research/q4-slice-tiles-20261213/report.md",
+    "report_sha256": "e9c11f603468e68ae68ae28dce9262f6ad77f33056a44cf98ad43af686adb274",
+    "review": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/review/q4-slice-tiles-20261213-review.md",
+    "review_sha256": "b27a73bf7da117aa3efac485b71465c36815e48ed4834d3a4662ad9b8a3691a0",
+    "consumer": "Partial only. 900 s timeout, confirmed closure and abandoned dispatch. Reviewer verified report hash and corrected seven groups to 28275 useful, 28760 pad8 and 37568 grouped-M rows (1.72% and 32.9% overhead). schedulable_now=false pending 96bfa receipt, exact source and model route/type counts. Broad prior and index output within pinned inputs.",
+    "schedulable_now": false,
+    "retire_after_review": {
+      "paths": "research-inputs/<tag>/, research/<tag>-control/, research/<tag>/worker-*.json under post-reboot-tuning-20261007/ (startup evidence and input copies, review complete)",
+      "files": 282,
+      "bytes": 13489285,
+      "manifest_sha256": "1e8f34e11dadb8d7c70e60199fee0152b5c873de2cb8446c2bd83b9ab954bcb4"
+    }
+  },
+  "q4-unpack-pipeline-methods-20261213": {
+    "classification": "decision_support",
+    "stage": "native_reviewed_corrected",
+    "source_revision": "1881c0a59951e2ea5f57bf5a62df1c06c7255056",
+    "native_source_commit": "3c18849d1ec6a9d737c05a691b0f339f502da6e5",
+    "worker": "Orca gpt-6-luna medium",
+    "reviewer": "native Codex gpt-6-luna max",
+    "task": "task_f675c89a8d98",
+    "dispatch": "ctx_cefc4079b96a",
+    "owners_closed": true,
+    "report": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research/q4-unpack-pipeline-methods-20261213/report.md",
+    "report_sha256": "9b735835971c0dc1e0ee8c981c598a85d8d0e295e6ff2366d90e3413a38f9dba",
+    "review": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/review/q4-unpack-pipeline-methods-20261213-review.md",
+    "review_sha256": "77854b7be3a77770218d421f6802279058f51b9fe7682bf6405dba63d6c49a5e",
+    "consumer": "The 96bfa panel snapshot contains requested sections despite differing run revisions. Weight volume is 3.146M values, and the cited 256 MiB/s conflicts with byte/time figures. schedulable_now=false pending arithmetic and pack/geometry. No scope deviations. Cited SYCL_NATIVE16_PREFILL absent from bundle.",
+    "schedulable_now": false,
+    "retire_after_review": {
+      "paths": "research-inputs/<tag>/, research/<tag>-control/, research/<tag>/worker-*.json under post-reboot-tuning-20261007/ (startup evidence and input copies, review complete)",
+      "files": 282,
+      "bytes": 13496195,
+      "manifest_sha256": "086cc8218655e462bf2767840e9c0276d1e00f73f1f397d6810e94d5e9770457"
+    }
+  },
+  "q4-ragged-gemm-methods-20261213": {
+    "classification": "decision_support",
+    "stage": "collection_failed_no_report",
+    "source_revision": "1881c0a59951e2ea5f57bf5a62df1c06c7255056",
+    "native_source_commit": "3c18849d1ec6a9d737c05a691b0f339f502da6e5",
+    "worker": "Orca gpt-6-luna medium",
+    "task": "task_e67a8e6cdc7a",
+    "dispatch": "ctx_a7e113d54097",
+    "owners_closed": true,
+    "consumer": "No report. Collection stopped on a missing-input claim. Main verified panel/QWEN4_ARC.md at 96bfa156d5 lines 6589 and 6653 against the immutable view SHA256 2a8954fca80ed5757bce5a2b326967a6e9f924ffd3d13876a6ecd881fda319c8. Supply a single dedicated excerpt on any new investigation.",
+    "schedulable_now": false,
+    "retire_after_review": {
+      "paths": "research-inputs/<tag>/, research/<tag>-control/, research/<tag>/worker-*.json under post-reboot-tuning-20261007/ (startup evidence and input copies, review complete)",
+      "files": 282,
+      "bytes": 13493911,
+      "manifest_sha256": "38222f2a3f20cdd4803e3a9a877f31843514f27514a4c9c7ffec4edf039369a4"
+    }
+  },
+  "q4-layer0-gdn-alternatives-20261213": {
+    "classification": "decision_support",
+    "stage": "collection_timeout_no_report",
+    "source_revision": "1881c0a59951e2ea5f57bf5a62df1c06c7255056",
+    "native_source_commit": "3c18849d1ec6a9d737c05a691b0f339f502da6e5",
+    "worker": "Orca gpt-6-luna medium",
+    "task": "task_023503ad24f1",
+    "dispatch": "ctx_c9873a3c74e7",
+    "owners_closed": true,
+    "consumer": "Timeout at the 900 s collector limit. No report. Process and cgroup closed. Worker stop reported unknown terminal state. Verified terminal closure and blocked task with abandoned dispatch separately. Supply one excerpt and a smaller question before any fresh investigation.",
+    "schedulable_now": false,
+    "retire_after_review": {
+      "paths": "research-inputs/<tag>/, research/<tag>-control/, research/<tag>/worker-*.json under post-reboot-tuning-20261007/ (startup evidence and input copies, review complete)",
+      "files": 282,
+      "bytes": 13496016,
+      "manifest_sha256": "72d53c52ce6ee0dce4c09a38635948e62fb947faba0ada8b2bacc10d62f2a58a"
+    }
   }
 }
