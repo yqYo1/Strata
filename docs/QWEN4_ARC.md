@@ -5613,3 +5613,116 @@ inputs again before retiring the complete fixture.
 
 - /tmp/q4-prefill-select-zAtDxHtV 10 2605123
   `a97ab8831e806c898d851fb1dd4dbaca4b365ac2ccef6796636f4ee07824b3dd`
+
+### Independent prefill indexer dot products and four-head reduction
+
+The earlier Q4 DFlash2 physical-context diagnostic reached
+1160.4 tok/s at 262127 rows and 764.8 at 1048559. That difference
+includes placement and other layers. One cost grows with the
+full prefix even when sparse attention has stopped growing.
+At 1M, the 256-query oneMKL route in B can write and reread about
+43.99 TB of logical dot products at 16 B in each direction per
+query and key block. If those requests all went to VRAM, 380 GB/s
+would imply about 116 seconds. Actual DRAM traffic, arithmetic
+throughput, matrix dispatch and the share exposed on the critical
+path are unknown. See the [panel source and estimate](https://github.com/yqYo1/Strata/blob/5ec2ef8e58876e38c1206b9b7fcbd6f154ec8b69/docs/QWEN4_ARC.md#qwen4-prefill-indexer-scratch-and-full-tile-reduction).
+Review score.py and actual route/interval evidence before
+scheduling. This component experiment is independent of the
+ongoing model, selector and DFlash2 comparisons.
+
+Use the unmodified B SYCL scoring reduction and selection dispatcher
+at MIT Niko 3c18849d1e with fork patches 01–05.
+The direct oneMKL call, score oracle, queue and memory guards
+derive from the fork's own 5ec2ef8e58 score.inc and parity.cpp.
+The isolated comparison and admission follow our earlier selector
+fixture at 743447382b66bc5959a077d28ac87e58ffb20e3a.
+No outside engine code. Main wrote the pack and ESIMD computation
+against the installed Intel oneAPI 2026.2 interface. The arithmetic
+idea follows [Ootomo and Yokota, Eqs. 8 and 18](https://arxiv.org/pdf/2203.03341).
+Their device results do not predict Xe2 performance or rounding.
+No persistent precision, model, cache, production dispatch or
+decode changes.
+
+The controlled prefix covers multiples of 128 keys strictly
+below the first query's completed-block count. Keep the
+remaining 1–192 positions, including the dead key, causal
+mask and tail bias, on oneMKL and the existing reduction.
+The split operands are transient arrays of binary16 heads
+and 2048 times the FP32 remainder rounded once to binary16.
+Every matrix tile always packs both halves for the high-only
+controls as well. Corrected modes accumulate high times high
+and the two different cross products in separate FP32 sums,
+then rescale the combined cross term. They omit low times low.
+This is a finite-range approximation. A deployed path would
+also need out-of-range handling. Pack once for all 1024
+query-head rows and once per key tile. The largest staging
+area is 16.5 MiB. Separate FP32 scratch can still hold a
+4096-column unfused dot tensor. Each ESIMD thread handles
+four queries by 32 complete keys. Read adjacent K pairs
+transposed as words, add the four positive parts in original
+head order, and store scores directly on fused arms.
+
+|Mode|Prefix keys per tile|Arithmetic|Head reduction|
+|---|---|---|---|
+|0|4259, original unsplit span|oneMKL|B|
+|1|4096 plus separate edge|oneMKL|B|
+|2|4096|high only|B|
+|3|4096|corrected|B|
+|4|4096|high only|fused|
+|5|4096|corrected|fused|
+|6|16384|corrected|fused|
+|7|32768|corrected|fused|
+|8|4096, original unsplit span|oneMKL|B|
+
+No fourth generation. Use a private fixture only after
+closing the previous temporary comparison, with B and the
+unified fallback retained. Retire this extra generation on
+the component decision after rechecking source, recipe and
+executable and publishing the useful individual results.
+From this tree use bench/sycl/q4_prefill_index/screen.sh
+with build, trace, check, first, second in order, each with
+the same fixture subdirectory of a private mktemp directory
+/tmp/q4-prefill-index-XXXXXXXX. Release flags in screen.py
+pin oneAPI 2026.2, bmg-g21, znver3 and sequential oneMKL.
+Use the existing measurement environment with copy offload
+and direct submission disabled. Abort on build failure,
+source or receipt mismatch, driver fault, queue error,
+incomplete coverage or budget violation. Build 720 s,
+each worker 900 s, logs below 16 MiB each, binary <=128 MiB.
+Capture only the diagnostic trace with UR logging. Retain
+parameter validation in the component comparison.
+
+Check full geometry and allocation including guards, free
+reserve and maximum allocation. Require successful trace
+activity on 33343 cells, at least one pack for the queries
+and one pack and one product per XMX tile, two operations
+per oneMKL tile and a separate reduction per unfused tile.
+Validate 8191, 16384, 16639, 16640, 33184, 262127 and 1048576
+cells. Include all four residues. Compare against a double
+reference. Require exact dyadic scores and IDs, exact guards,
+ordered live IDs and exact equality between each fused arm
+and its matching unfused XMX result. At the two non-dyadic
+lengths check absolute error <=0.0001 on corrected and oneMKL
+arms, <=0.04 on high-only diagnostic controls. Count changes in
+actual selected IDs. Keep divergent arms for attribution only.
+No high-only promotion. New numerical or scheduling rules
+require a new committed comparison.
+
+Measure the last 256 queries at 32768, 131072, 262144 and
+1048559 cells. In each process run one warm cycle per shape,
+then nine cycles rotating the first arm, reversing the
+order in the second process. Batch ceil(524288/active) calls,
+at least 2 ms each batch and mean clock cost below 1 us.
+Include packing, both kinds of tiles, dispatch and completion.
+Leave input upload and correctness readback outside timing.
+Compare 8/0 for tile width, 1/8 for the edge split, 1/0
+for their combination, 2/1 for
+transient packing and XMX, 3/2 and 5/4 for correction,
+4/2 and 5/3 for fusion, 6/5, 7/5 and 7/6 for tile growth.
+Compare the corrected routes to 0, 8 and 1. For each length
+require preserved IDs and lower medians in both processes
+against 0, 8 and 1, also 5 over 3 and 6 or 7 over 5 as applicable.
+Choose among eligible arms by measured shape. A model trial
+still needs real operand ranges, complete selected-ID and
+task checks, physical-context admission, fresh matched
+prefill, sustained generation and session tests.
