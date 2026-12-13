@@ -48729,5 +48729,120 @@
       "bytes": 14196183,
       "manifest_sha256": "b5111f2d8817026b1e222db97a817726cf22c19f34d7b1354cc7247576a02b17"
     }
+  },
+  "q4-dq-index-proof-20261213": {
+    "classification": "decision_support",
+    "stage": "native_reviewed_corrected",
+    "source_revision": "9a1f27ac1f46bd6d6dba9a548d29e052dd62c7bf",
+    "native_source_commit": "3c18849d1ec6a9d737c05a691b0f339f502da6e5",
+    "worker": "Orca gpt-6-luna medium",
+    "reviewer": "native Codex gpt-6-luna max",
+    "task": "task_90310a2ba34f",
+    "dispatch": "ctx_0124abb85aed",
+    "owners_closed": true,
+    "report": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research/q4-dq-index-proof-20261213/report.md",
+    "report_sha256": "4d090f2d544e772d135cfcb0fb0f18824ddbcc5edbebc3f057c3310abb2de53c",
+    "review": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/review/q4-dq-index-proof-20261213-review.md",
+    "review_sha256": "c6eabca6b3eecd09a20d4d45965f999849fc4114477db66cd70de494401819a4",
+    "consumer": "Static bounds, no root collective. Corrected table at 93b252c724 docs/QWEN4_ARC.md lines 7456–7482 confirms 7326 total S slices and 4457 on 12/12. Mistaken historical matches excluded. schedulable_now=false for further work pending pinned mixed pack/source and dispatch plan.",
+    "schedulable_now": false,
+    "retire_after_review": {
+      "paths": "research-inputs/<tag>/, research/<tag>-control/, research/<tag>/worker-*.json under post-reboot-tuning-20261007/ (startup evidence and input copies, review complete)",
+      "files": 319,
+      "bytes": 14387009,
+      "manifest_sha256": "0571182aae51753eee600f8be0bfdc2be0abf53bea7098c7aa4e0385df1734c1"
+    }
+  },
+  "q4-ple-host-reuse-20261213": {
+    "classification": "decision_support",
+    "stage": "native_reviewed_corrected",
+    "source_revision": "9a1f27ac1f46bd6d6dba9a548d29e052dd62c7bf",
+    "native_source_commit": "3c18849d1ec6a9d737c05a691b0f339f502da6e5",
+    "worker": "Orca gpt-6-luna medium",
+    "reviewer": "native Codex gpt-6-luna max",
+    "task": "task_11acdb2e79aa",
+    "dispatch": "ctx_7067351ee364",
+    "owners_closed": true,
+    "report": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research/q4-ple-host-reuse-20261213/report.md",
+    "report_sha256": "735e55f2d03747e7ee8e50905386efb83f14f9a0650bceb758a5f69961db6ae7",
+    "review": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/review/q4-ple-host-reuse-20261213-review.md",
+    "review_sha256": "cf77edc542b46138026cf1172cba01dde0b2566fdd7ac9d054e1b5bec78dcd6e",
+    "consumer": "Slot handoff needs cancellation and async checks. Use selected q4_lite dimensions verified with Unbound metadata. Other includes non-PLE operations. Minor read-only status/filename deviations and two missing inputs. schedulable_now=false until bounded gather/DMA/wait trace and candidate plan.",
+    "schedulable_now": false,
+    "retire_after_review": {
+      "paths": "research-inputs/<tag>/, research/<tag>-control/, research/<tag>/worker-*.json under post-reboot-tuning-20261007/ (startup evidence and input copies, review complete)",
+      "files": 319,
+      "bytes": 14386912,
+      "manifest_sha256": "2c67661502ede124aa9a3239caba5f406d3785a569e0655ddc13db8eb68847d1"
+    }
+  },
+  "q4-slice-drain-bound-20261213": {
+    "classification": "decision_support",
+    "stage": "native_reviewed_corrected",
+    "source_revision": "9a1f27ac1f46bd6d6dba9a548d29e052dd62c7bf",
+    "native_source_commit": "3c18849d1ec6a9d737c05a691b0f339f502da6e5",
+    "worker": "Orca gpt-6-luna medium",
+    "reviewer": "native Codex gpt-6-luna max",
+    "task": "task_470fdf3dfbd6",
+    "dispatch": "ctx_2777da4061ca",
+    "owners_closed": true,
+    "report": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research/q4-slice-drain-bound-20261213/report.md",
+    "report_sha256": "27e23b1937131f6ac83fc84ffec6091612a88a961acea20a08b38d8779d701dd",
+    "review": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/review/q4-slice-drain-bound-20261213-review.md",
+    "review_sha256": "ba36d735b7dc291b2a97f64c0a5c149910d1e1c9fdc7041bae586c9f09be54f9",
+    "consumer": "Material correction confirmed against S u+1+lookahead. Sequential stage bound 8 (1+7), 23 only grouped. Separate capacity/live payload, slice/launch counts. Broad filename search. schedulable_now=false until corrected window plan and trace.",
+    "schedulable_now": false,
+    "retire_after_review": {
+      "paths": "research-inputs/<tag>/, research/<tag>-control/, research/<tag>/worker-*.json under post-reboot-tuning-20261007/ (startup evidence and input copies, review complete)",
+      "files": 319,
+      "bytes": 14388929,
+      "manifest_sha256": "de06cf3141915dfe572436d6cc0c099c2a4e91c8b4b4dddefdea4924f1f74c28"
+    }
+  },
+  "q4-submit-fence-model-20261213": {
+    "classification": "knowledge_collection",
+    "stage": "native_reviewed_corrected",
+    "source_revision": "9a1f27ac1f46bd6d6dba9a548d29e052dd62c7bf",
+    "native_source_commit": "3c18849d1ec6a9d737c05a691b0f339f502da6e5",
+    "worker": "Orca gpt-6-luna medium",
+    "reviewer": "native Codex gpt-6-luna max",
+    "task": "task_fbd0beac8ff2",
+    "dispatch": "ctx_67197ecb3a22",
+    "owners_closed": true,
+    "report": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research/q4-submit-fence-model-20261213/report.md",
+    "report_sha256": "bd7439d26970d6d4738a4a715023f59313ebac6e0125de7fed5aca00ab19b8c0",
+    "review": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/review/q4-submit-fence-model-20261213-review.md",
+    "review_sha256": "2b55dbc6aac88d39a565e1ef122ed0ed4c14179576b849a8ba0de5330f963c8a",
+    "consumer": "Event frontier vs drain vs producer pacing. Correct interval range to 24.045–25.335 s and use binary KiB conversions in review. Geometry is synthetic, 64 locks estimated. schedulable_now=false until pinned topology, residence, actual outstanding bytes, final readers and plan.",
+    "schedulable_now": false,
+    "retire_after_review": {
+      "paths": "research-inputs/<tag>/, research/<tag>-control/, research/<tag>/worker-*.json under post-reboot-tuning-20261007/ (startup evidence and input copies, review complete)",
+      "files": 319,
+      "bytes": 14389636,
+      "manifest_sha256": "ace918d73528db4cdae353edc0ba19fd630081841be7faf98944d8cfab4e9342"
+    }
+  },
+  "q4-ragged-gemm-breaks-20261213": {
+    "classification": "knowledge_collection",
+    "stage": "native_reviewed_corrected",
+    "source_revision": "9a1f27ac1f46bd6d6dba9a548d29e052dd62c7bf",
+    "native_source_commit": "3c18849d1ec6a9d737c05a691b0f339f502da6e5",
+    "worker": "Orca gpt-6-luna medium",
+    "reviewer": "native Codex gpt-6-luna max",
+    "task": "task_80ef07f77e24",
+    "dispatch": "ctx_2481b5ccebbe",
+    "owners_closed": true,
+    "report": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research/q4-ragged-gemm-breaks-20261213/report.md",
+    "report_sha256": "c49ffff54b54660f648c3786542283870b49035ff9bf61e5e9efd33a6fe51f01",
+    "review": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/review/q4-ragged-gemm-breaks-20261213-review.md",
+    "review_sha256": "11cd1681cc6b86c3e8686bd70a17742d4d66c419db85dd339d66837e0b1aae25",
+    "consumer": "Generic batching model. Fusion was not tested, plain path is a fixture control. Stress M_i are available separately. Broad pinned policy and truncated index read, prior filenames. schedulable_now=false until concrete route, actual M_i, bottleneck and plan.",
+    "schedulable_now": false,
+    "retire_after_review": {
+      "paths": "research-inputs/<tag>/, research/<tag>-control/, research/<tag>/worker-*.json under post-reboot-tuning-20261007/ (startup evidence and input copies, review complete)",
+      "files": 319,
+      "bytes": 14389660,
+      "manifest_sha256": "25f425450574e37ee8d190fc4d73fb26830181f037eadb8c074cb15e2a52674c"
+    }
   }
 }
