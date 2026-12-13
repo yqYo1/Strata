@@ -136,8 +136,8 @@
                          } else {
                              blob_dequant_f16(bd, m.dq_gu[qd], m.dq_d[qd], m.cs);
                          }
-@@ -7487,6 +7505,10 @@
-                     }
+@@ -7484,6 +7502,10 @@
+                     o += nr;
                  }
                  core::progress_beat();
 +            }
