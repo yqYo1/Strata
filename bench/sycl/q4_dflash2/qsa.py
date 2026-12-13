@@ -1,0 +1,106 @@
+"""Unbound long prefill. Check real score distributions before measuring QSA."""
+from dataclasses import dataclass
+from pathlib import Path
+import math
+import re
+import statistics
+import sys
+import tempfile
+
+from compare import process
+from screen import PYTHON, digest, git, require
+from sweeps import Sweep
+
+# Pair QK and PV independently. Keep banding without compaction as
+# the prerequisite of the short-list comparison.
+ARMS = {"A": 0, "B": 1, "C": 2, "D": 3, "E": 4, "F": 12, "G": 15}
+ORDERS = ("ABCDEFG", "GFEDCBA", "DGBEAFC", "CFAEBGD")
+PAIRS = ("AB", "AC", "AD", "BD", "CD", "AE", "AF", "EF", "AG", "DG", "FG")
+
+
+def receipt(server, mask, trace):
+    lines = [line for line in server.splitlines() if line.startswith("Q4QSA ")]
+    if not trace:
+        require(not lines, "QSA audit on timing run")
+        return
+    require(len(lines) == 1, ("QSA receipt count", len(lines)))
+    found = re.fullmatch(
+        r"Q4QSA mask=(\d+) check=(\d+) rows=(\d+) select=(\d+) attn=(\d+) direct=(\d+) "
+        r"packed=(\d+) full=(\d+) retained=(\d+) rel=(\S+) peak=(\S+)", lines[0])
+    require(found, lines[0])
+    m, check, rows, select, attn, direct, packed, full, retained = map(int, found.groups()[:9])
+    rel, peak = map(float, found.groups()[9:])
+    require(m == mask and check == int(mask != 0) and rows == 49018 and
+            select == (10 * rows if mask & 4 else 0) and attn == (10 * rows if mask & 3 else 0) and
+            direct + packed + full == select and 512 * packed <= retained <= 1536 * packed and
+            (mask & 8 or packed == 0), "QSA coverage")
+    require(math.isfinite(rel) and 0 <= rel <= .003 and math.isfinite(peak) and 0 <= peak <= .006 and
+            (mask & 2 or rel == peak == 0), "QSA arithmetic")
+    print(lines[0], flush=True)
+
+
+@dataclass(frozen=True)
+class QSA(Sweep):
+    mask: int
+
+    def settings(self, trace):
+        require(self.mask in ARMS.values(), "QSA mask")
+        result = {"STRATA_QWEN4_PREFILL_QSA": str(self.mask)}
+        if trace:
+            result["STRATA_QWEN4_QSA_REPORT"] = "1"
+            result["STRATA_QWEN4_QSA_CHECK"] = str(int(self.mask != 0))
+        return result
+
+    def validate(self, server, rows, cap, trace):
+        super().validate(server, rows, cap, trace)
+        receipt(server, self.mask, trace)
+
+
+def gates(groups):
+    require(len(groups) == len(ORDERS), "incomplete repetitions")
+    outcome = {}
+    for pair in PAIRS:
+        passed = []
+        for pos in (0, 1):
+            for field in ("prompt_ms", "ttft_s"):
+                a, b = ([g[k][pos][field] for g in groups] for k in pair)
+                require(all(x > 0 and math.isfinite(x) for x in a + b), field)
+                wins = sum(x < y for x, y in zip(b, a, strict=True))
+                ratio = statistics.median(b) / statistics.median(a)
+                print(pair, pos, field, "ratio", ratio, "wins", wins)
+                passed.append(wins >= 3 and ratio < 1)
+        outcome[pair] = all(passed)
+    return outcome
+
+
+def main():
+    require(len(sys.argv) == 2 and sys.argv[1] in ("audit", "timing"), "choose audit or timing")
+    require(digest(Path(sys.executable)) == PYTHON, "pinned Python")
+    revision = git("rev-parse", "HEAD")
+    audit = sys.argv[1] == "audit"
+    root = Path(tempfile.mkdtemp(prefix="strata-q4-qsa-" + sys.argv[1] + "-"))
+    print(root, flush=True)
+    receipts, groups = {}, []
+    for index, order in enumerate(("ABCDEFG",) if audit else ORDERS):
+        group = {}
+        for arm in order:
+            label = f"{index}-{arm}"
+            config = QSA(65536, 40960, 0, ARMS[arm])
+            rows = process(root, revision, label, "Q", "prefill", 53248, audit, sweep=config)
+            require(len(rows) == (1 if audit else 2), "QSA matched request count")
+            for pos, row in enumerate(rows):
+                entry = row["request_sha256"], row["read_tokens"], row["sweep"]
+                require(receipts.setdefault(pos, entry) == entry, "changed request or placement")
+                print(label, pos, entry, row["prompt_ms"], row["ttft_s"], flush=True)
+            group[arm] = rows
+        groups.append(group)
+    if not audit:
+        result = gates(groups)
+        print("QSA comparisons", result,
+              "both attention stages", all(result[p] for p in ("AB", "AC", "AD", "BD", "CD")),
+              "selection", all(result[p] for p in ("AE", "AF", "EF")),
+              "combination", all(result.values()))
+
+
+if __name__ == "__main__":
+    main()

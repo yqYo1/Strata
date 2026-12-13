@@ -5815,3 +5815,90 @@ D must beat A, B and C. This prefill screen does not establish
 adoption. Require independent long generation and agent gates,
 state, replay, physical limits, other lengths, Unsloth and
 unified dispatch before selecting any policy.
+
+##### Unbound model check for paired QK, half PV and exact QSA selection
+
+Use 0178-opt-panel after its smoke, ordinary/long handoff,
+fixed placement and RESTORE checks. Keep validated B and the
+unified reference. Rebuild all translation units after the
+new declarations. One temporary panel generation for the
+named component, placement, replay and model comparisons.
+Do not change target or KV storage, clocks, the draft,
+decode selection, the short route or production defaults.
+
+Patch 22 is local SYCL work against MIT Niko 3c18849d1e
+and patches 01–21. Use the successful prefill QK and PV
+units from `743447382b66bc5959a077d28ac87e58ffb20e3a`
+and the ordered selector at
+`f9cafac7c8723d318f148d503f54d65aa6c0e960`.
+Controls and reports are local. The selectors share only
+the prefill candidate template. The existing selection
+entrypoints remain available to decode and verification.
+The ESIMD prompt kernel is called from the prompt batch
+path. Its new nonzero argument is supplied only at the
+layer-major prefill site, with distinct kernels for each
+combination. The default, ordinary and verification
+callers request no change. No FP16 QK model trial.
+
+On the B570 the isolated combination cut 2048-query time
+from 31.10 to 22.68 ms at width 2048. A 49018-row run has
+240 attention batches at 2048 rows over ten layers.
+Similar service savings could recover about 2 s. For
+256-row selection at 32K, 0.653 to 0.123 ms would save
+roughly 1 s if all 1920 selection calls cost as much.
+Early rows, actual score bands, launch and memory overlap
+can change both estimates. Validate the real distribution
+and choose the components independently.
+
+Use the pinned venv with `-B bench/sycl/q4_dflash2/qsa.py`,
+first `audit`, then `timing` after Main checks every audit.
+Before GPU work require the matching engine, benchmark,
+preflight, receipt and controller identities, nine patch
+targets, the prior host gates and test_qsa.py. Hold
+65536 context, 4096/2048 layer-major FP32, cap 53248,
+balance off, 49019 actual fresh tokens, Unbound Q4_K_M
+NVFP4, resident KV, Engram RAM, calibrated 2244 initial
+slots, adaptation off, DFlash2 Q4 selector at 0.6,
+spec 8, no suffix. Retain the normal DFlash2 history for
+resume and leave ring statistics off. Same 45-token
+warm-up, minimum 40960 prefill-only, thinking enabled,
+24 output tokens. Check the actual loan, refill and
+initial margin >=512 MiB. Require the two known body
+hashes in position order, the first alone in audit.
+
+|Arm|STRATA_QWEN4_PREFILL_QSA|QK|PV|Selection|
+|---|---|---|---|---|
+|A|0|B|B|B|
+|B|1|paired|B|B|
+|C|2|B|half|B|
+|D|3|paired|half|B|
+|E|4|B|B|narrow histogram|
+|F|12|B|B|narrow plus compact|
+|G|15|paired|half|narrow plus compact|
+
+Audit ABCDEFG with layer trace, dispatch report and candidate
+checks. Reuse the score GEMM scratch only after reduction on
+the same in-order queue. Require all selected ID sequences
+to match the production dispatcher on the same scores.
+Count direct, compacted, fully scanned and retained blocks
+separately. The comparison reads only the active ID prefix.
+With the same Q, IDs and KV, require finite output, paired
+equality, and for PV relative L2 <=0.003 and peak-normalized
+error <=0.006 on every tile versus current LV2. This local
+gate does not establish unchanged routing on later inputs.
+No audit times enter the clean comparison.
+
+Clean timing orders ABCDEFG, GFEDCBA, DGBEAFC, CFAEBGD.
+Use two fresh requests per independent process. Check client TTFT
+and engine prompt time independently at
+each request position. Require lower median and at least
+3/4 paired wins per metric and position. Test B/A, C/A,
+D/A, D/B, D/C, E/A, F/A, F/E, G/A, G/D and G/F. Each
+constituent needs its own relevant gates and the combined
+route needs all eleven. Keep individual outcomes. Stop on
+fault, incomplete coverage, receipt mismatch, >1200 s per
+process or 64 MiB logs. Retire captures after publishing
+the decisions and original samples. Promotion still needs
+sustained generation at the benefiting extent, agent and
+weak/strong acceptance, state/replay, physical contexts,
+Unsloth and unified qualification.

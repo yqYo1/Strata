@@ -34,6 +34,9 @@ class Sweep:
     minimum: int
     balance: int
 
+    def settings(self, trace):
+        return {}
+
     def validate(self, server, rows, cap, trace):
         plans = re.findall(r"Q4 prefill calls=(\d+) begin=(\d+) count=(\d+) route=(\w+) width=(\d+) "
                            r"chunk=(\d+) slots=(\d+) capacity=(\d+) refilled=(\d+)", server)
@@ -46,13 +49,14 @@ class Sweep:
         require("KV streaming:" not in server and server.count("DFlash2 drafter on") == 1 and
                 "PLE table locked in RAM" in server and "selector codebooks: Q4_0 rows" in server,
                 "worker or placement")
-        for row, data in zip(rows, plans[1:], strict=True):
+        for index, (row, data) in enumerate(zip(rows, plans[1:], strict=True)):
             calls, begin, count, route, w, tc, slots, capacity, refilled = data
             n = row["read_tokens"] - 1
             require(row["read_tokens"] >= self.minimum and n + 25 <= self.context, "input length")
             if self.context == 65536:
-                require(n == 49018 and row["request_sha256"] ==
-                        "9de6f20fc632afc1d928695a32c9abffba2e2bb5971c6acf7c9c00584d44cc61", "small case")
+                expected = ("9de6f20fc632afc1d928695a32c9abffba2e2bb5971c6acf7c9c00584d44cc61",
+                            "7a50cc499ffa554fb69176017949d37fcf06dcdd8b621d4166cd6a72b0f2c1bb")
+                require(n == 49018 and index < 2 and row["request_sha256"] == expected[index], "small case")
             else:
                 require(81920 < n <= 106496, "expected three then two sweeps")
             width = expected_window(n, cap, self.balance)

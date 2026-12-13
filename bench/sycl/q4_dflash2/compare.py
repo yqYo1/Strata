@@ -67,6 +67,10 @@ def inspect(parent, arm, window, trace, profile, *, layout=None, layer=True, sho
                          f"STRATA_QWEN4_LM_MAX_W={window}".encode()):
                 require(item in env, item)
             require((b"STRATA_TRACE=1" in env) == trace, "observer")
+            requested = sweep.settings(trace) if sweep is not None else {}
+            for name in ("STRATA_QWEN4_PREFILL_QSA", "STRATA_QWEN4_QSA_CHECK", "STRATA_QWEN4_QSA_REPORT"):
+                actual = [x for x in env if x.startswith((name + "=").encode())]
+                require(actual == ([f"{name}={requested[name]}".encode()] if name in requested else []), name)
             if arm != "M":
                 require(b"STRATA_DF2_RING_LOG=1" in env, "draft log")
             for name in (b"STRATA_DF2_RING_STATS=", b"STRATA_DF2_TIMING=", b"STRATA_DECODE_TIMING=",
@@ -192,7 +196,7 @@ def process(root, revision, label, arm, case, window=40960, trace=False, *, swee
         cmd.extend(["--context", str(sweep.context), "--prefill-chunk", "4096"])
         extra = {"STRATA_QWEN4_BENCH_FIXED": "1",
                  "STRATA_QWEN4_LM_BALANCE": str(sweep.balance), "STRATA_QWEN4_PREFILL_REPORT": "1",
-                 "STRATA_QWEN4_LM_SUBCHUNK": "2048"}
+                 "STRATA_QWEN4_LM_SUBCHUNK": "2048", **sweep.settings(trace)}
     if arm == "M":
         cmd.extend(["--mtp", "--spec-min-p", "0.8"])
     else:

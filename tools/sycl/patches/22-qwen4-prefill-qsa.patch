@@ -1,0 +1,847 @@
+--- a/engine/sycl/CMakeLists.txt
++++ b/engine/sycl/CMakeLists.txt
+@@ -314,6 +314,7 @@
+ strata_resolve(_kernels ${_kernel_files} src/kernels/ngram.cpp src/ngram/ple_reader.cpp src/platform/direct_file.cpp)
+ list(APPEND _kernels ${CMAKE_CURRENT_SOURCE_DIR}/src/kernels/cuda/qsa_prompt_attn_xmx.dp.cpp)   # port-only: the XMX prompt attention
+ list(APPEND _kernels ${CMAKE_CURRENT_SOURCE_DIR}/src/kernels/cuda/qsa_prompt_attn_union.dp.cpp) # port-only: the same over 8-query selection unions
++list(APPEND _kernels ${CMAKE_CURRENT_SOURCE_DIR}/src/kernels/qwen4_prefill_select.cpp)
+ list(APPEND _kernels ${CMAKE_CURRENT_SOURCE_DIR}/src/kernels/cuda/qsa_prompt_attn_esimd.dp.cpp) # port-only: the int8 DPAS (ESIMD) prompt attention
+ list(APPEND _kernels ${CMAKE_CURRENT_SOURCE_DIR}/src/kernels/cuda/weight_permute.dp.cpp)
+ list(APPEND _kernels ${CMAKE_CURRENT_SOURCE_DIR}/src/kernels/cuda/ep_kernels.dp.cpp)            # port-only: expert parallelism over two cards (#3273)
+--- a/engine/sycl/src/kernels/cuda/qsa_prompt_attn_esimd.dp.cpp
++++ b/engine/sycl/src/kernels/cuda/qsa_prompt_attn_esimd.dp.cpp
+@@ -142,7 +142,7 @@
+
+ // ---- Q.K for one tile of 8 cells: S[cell][head] -> local memory (rows = cells, lanes = heads)
+ //      FAST: the 8 cells are two runs of four consecutive pool rows (the indexer selects blocks of four cells): 2D block loads
+-template <bool FAST, int QL, bool NVFP4>
++template <bool FAST, int QL, bool NVFP4, bool Paired>
+ SYCL_ESIMD_FUNCTION inline void qk_tile(const Args& a, const simd<int, 8>& rows, int pos0, int n, const simd<float, 16>& cscale,
+                                         uint32_t s_dst) {
+     simd<float, 128> sacc = 0.0f;
+@@ -201,43 +201,63 @@
+ #pragma unroll
+                     for (int j = 0; j < 8; ++j) pk_u32.template select<4, 1>(4 * j) = khalf.template select<4, 1>(16 * j + 4 * ss);
+                 }
++                if constexpr (Paired) {
++                    // Keep both 16-wide subproducts distinct through scaling.
++                    simd<int8_t, 256> dec = unpack_nvfp4_pairs<128>(pk);
++                    const simd<int, 64> A = dec.template bit_cast_view<int>();
++                    const simd<int, 128> z = 0;
++                    const uint32_t addr = QT_OFF + uint32_t(s * QL) * 512u;
++                    const simd<int, 128> hi = dpas8(z, slm_block_load<int, 128>(addr), A);
++                    const simd<int, 128> lo = dpas8(z, slm_block_load<int, 128>(addr + 512u), A);
++                    simd<float, 128> dots = hi * 254 + lo;
++#pragma unroll
++                    for (int j = 0; j < 8; ++j) {
++#pragma unroll
++                        for (int h = 0; h < 2; ++h) {
++                            const simd<float, 8> part = dots.template select<8, 1>(16 * j + 8 * h);
++                            const float scale = ksf[8 * j + 2 * ss + h];
++                            sacc.template select<8, 1>(16 * j) += part * scale;
++                        }
++                    }
++                } else {
+ #pragma unroll 1
+-                for (int h16 = 0; h16 < 2; ++h16) {
+-                    simd<uint8_t, 64> pk_h;
+-                    auto pk_u64 = pk.template bit_cast_view<uint64_t>();
+-                    auto pkh_u64 = pk_h.template bit_cast_view<uint64_t>();
+-#pragma unroll
+-                    for (int r = 0; r < 8; ++r) pkh_u64[r] = pk_u64[2 * r + h16];
+-                    simd<int8_t, 128> dec = unpack_nvfp4_pairs<64>(pk_h);
+-                    auto dec_u32 = dec.template bit_cast_view<int>();
+-                    simd<int, 64> A = 0;
+-#pragma unroll
+-                    for (int r = 0; r < 8; ++r) A.template select<4, 1>(8 * r + 4 * h16) = dec_u32.template select<4, 1>(4 * r);
+-                    simd<int, 128> acc[QL];
+-                    const simd<int, 128> z = 0;
+-#pragma unroll
+-                    for (int l = 0; l < QL; ++l) {
+-                        const simd<int, 128> bq = slm_block_load<int, 128>(QT_OFF + (uint32_t) (s * QL + l) * 512u);
+-                        acc[l] = dpas8(z, bq, A);
+-                    }
+-                    constexpr int GH = G <= 8 ? 8 : 16;
+-#pragma unroll
+-                    for (int j = 0; j < 8; ++j) {
+-                        simd<float, GH> row;
+-                        if constexpr (QL == 2) {
+-                            simd<int, GH> ti = acc[0].template select<GH, 1>(16 * j) * 254
+-                                             + acc[1].template select<GH, 1>(16 * j);
+-                            row = ti;
+-                        } else {
+-                            row = 0.0f;
+-#pragma unroll
+-                            for (int l = 0; l < QL; ++l) {
+-                                simd<float, GH> fl = acc[l].template select<GH, 1>(16 * j);
+-                                row += fl * level_coef<QL>(l);
++                    for (int h16 = 0; h16 < 2; ++h16) {
++                        simd<uint8_t, 64> pk_h;
++                        auto pk_u64 = pk.template bit_cast_view<uint64_t>();
++                        auto pkh_u64 = pk_h.template bit_cast_view<uint64_t>();
++#pragma unroll
++                        for (int r = 0; r < 8; ++r) pkh_u64[r] = pk_u64[2 * r + h16];
++                        simd<int8_t, 128> dec = unpack_nvfp4_pairs<64>(pk_h);
++                        auto dec_u32 = dec.template bit_cast_view<int>();
++                        simd<int, 64> A = 0;
++#pragma unroll
++                        for (int r = 0; r < 8; ++r) A.template select<4, 1>(8 * r + 4 * h16) = dec_u32.template select<4, 1>(4 * r);
++                        simd<int, 128> acc[QL];
++                        const simd<int, 128> z = 0;
++#pragma unroll
++                        for (int l = 0; l < QL; ++l) {
++                            const simd<int, 128> bq = slm_block_load<int, 128>(QT_OFF + (uint32_t) (s * QL + l) * 512u);
++                            acc[l] = dpas8(z, bq, A);
++                        }
++                        constexpr int GH = G <= 8 ? 8 : 16;
++#pragma unroll
++                        for (int j = 0; j < 8; ++j) {
++                            simd<float, GH> row;
++                            if constexpr (QL == 2) {
++                                simd<int, GH> ti = acc[0].template select<GH, 1>(16 * j) * 254
++                                                 + acc[1].template select<GH, 1>(16 * j);
++                                row = ti;
++                            } else {
++                                row = 0.0f;
++#pragma unroll
++                                for (int l = 0; l < QL; ++l) {
++                                    simd<float, GH> fl = acc[l].template select<GH, 1>(16 * j);
++                                    row += fl * level_coef<QL>(l);
++                                }
+                             }
++                            const float ksc = ksf[8 * j + 2 * ss + h16];
++                            sacc.template select<GH, 1>(16 * j) += row * ksc;
+                         }
+-                        const float ksc = ksf[8 * j + 2 * ss + h16];
+-                        sacc.template select<GH, 1>(16 * j) += row * ksc;
+                     }
+                 }
+             }
+@@ -497,16 +517,84 @@
+     }
+ }
+
+-template <int QL, int PL, bool NVFP4> struct TagEsimdAttn;
+-
+-template <int QL, int PL, bool NVFP4>
++// P.V keeps the online FP32 probability sum. Only the temporary matrix
++// operands are half. Inputs are the original E2M1 pairs and E4M3 scales.
++template<bool Fast>
++SYCL_ESIMD_FUNCTION inline void prefill_pv_fp16(
++        const Args& a, simd<float, 512>& out, simd<float, 16>& sum,
++        simd<float, 16> maxval, uint32_t offset, simd<uint32_t, 32> scales,
++        simd_mask<32> valid, const simd<int, 32>& rows, int t) {
++    simd<float, 8> p[32];
++    const simd<float, 8> peak = maxval.template select<8, 1>(0);
++    simd<float, 8> part = sum.template select<8, 1>(0);
++#pragma unroll
++    for (int c = 0; c < 32; ++c) {
++        const simd<float, 8> scores = slm_block_load<float, 8>(offset + uint32_t(64 * c));
++        p[c] = exp2(scores - peak);
++        part += p[c];
++    }
++    sum.template select<8, 1>(0) = part;
++#pragma unroll 1
++    for (int nt = 0; nt < 4; ++nt) {
++        const simd<uint8_t, 32> sb = (scales >> uint32_t(8 * nt)) & 255u;
++        // P <= 1, scale/2 <= 224. 256x reduces loss of small products and
++        // 57344 fits in half. Undo it before the next FP32 online rescale.
++        simd<float, 32> scale = ue4m3_to_f32_half_simd<32>(sb) * 256.f;
++        scale.merge(simd<float, 32>(0.f), !valid);
++        simd<float, 128> acc = 0.f;
++#pragma unroll
++        for (int step = 0; step < 2; ++step) {
++            simd<sycl::half, 128> weights;
++#pragma unroll
++            for (int j = 0; j < 16; ++j) {
++                const int c = 16 * step + j;
++                const float factor = scale[c];
++                const simd<sycl::half, 8> w = p[c] * factor;
++                weights.template select<8, 16>(j) = w;
++            }
++            simd<sycl::half, 256> values;
++#pragma unroll
++            for (int group = 0; group < 4; ++group) {
++                const int c0 = 16 * step + 4 * group;
++                simd<uint32_t, 8> raw;
++                const uint32_t* pool = reinterpret_cast<const uint32_t*>(a.vq);
++                if constexpr (Fast) {
++                    raw = sycl::ext::intel::experimental::esimd::lsc_load_2d<uint32_t, 2, 4, 1, false, false>(
++                        pool, 127u, SURF_H, 127u, 8 * t + 2 * nt, int(rows[c0]));
++                } else {
++#pragma unroll
++                    for (int j = 0; j < 4; ++j) {
++                        const size_t row = size_t(rows[c0 + j]);
++                        raw.template select<2, 1>(2 * j) = block_load<uint32_t, 2>(pool + row * 32 + 8 * t + 2 * nt);
++                    }
++                }
++                simd<sycl::half, 64> unpacked = unpack_nvfp4_pairs<32>(raw.template bit_cast_view<uint8_t>());
++#pragma unroll
++                for (int j = 0; j < 4; ++j)
++                    values.template select<16, 2>(64 * group + 32 * (j / 2) + j % 2) =
++                        unpacked.template select<16, 1>(16 * j);
++            }
++            acc = xmx::dpas<8, 8, float, float, sycl::half, sycl::half>(acc, values, weights);
++        }
++        out.template select<128, 1>(128 * nt) += acc * (1.f / 256.f);
++    }
++}
++
++// The two bits apply only to NVFP4 LV2 prefill. Keep separate kernel
++// types for each QK layout and each probability representation.
++template <int QL, int PL, bool NVFP4, unsigned Variant> struct TagEsimdAttn;
++
++template <int QL, int PL, bool NVFP4, unsigned Variant = 0>
+ void launch(sycl::queue& q, const Args a, int64_t n_q) {
++    static_assert(!Variant || (Variant <= 3 && NVFP4 && QL == 2 && PL == 2));
++    constexpr bool paired_qk = (Variant & 1) != 0;
++    constexpr bool half_pv = (Variant & 2) != 0;
+     constexpr uint32_t S_OFF = 8u * QL * 512u;        // the scores of one super-step: [128 cells][16 heads] floats
+     constexpr uint32_t SLM_BYTES = S_OFF + 8192u;
+     constexpr float COEF0Q = QL == 2 ? 254.0f : 64516.0f;
+     auto props = sycl::ext::oneapi::experimental::properties{sycl::ext::intel::experimental::grf_size<256>};
+     strata::kprof::kp(&q, __FILE__, __func__, __LINE__)->submit([&](sycl::handler& h) {
+-        h.parallel_for<TagEsimdAttn<QL, PL, NVFP4>>(sycl::nd_range<3>(sycl::range<3>((size_t) n_q, (size_t) a.nkv, (size_t) NTH), sycl::range<3>(1, 1, NTH)), props,
++        h.parallel_for<TagEsimdAttn<QL, PL, NVFP4, Variant>>(sycl::nd_range<3>(sycl::range<3>((size_t) n_q, (size_t) a.nkv, (size_t) NTH), sycl::range<3>(1, 1, NTH)), props,
+                                      [=](sycl::nd_item<3> ndi) SYCL_ESIMD_KERNEL {
+             slm_init<SLM_BYTES>();
+             const int qi = (int) ndi.get_group(0), kvh = (int) ndi.get_group(1), t = (int) ndi.get_local_id(2);
+@@ -538,8 +626,17 @@
+ #pragma unroll
+                     for (int l = 0; l < QL; ++l) {
+                         simd<int, 16> qd = qb[l].template bit_cast_view<int>();
+-                        bq[l][0].template select<8, 16>(hh) = qd.template select<8, 1>(0);
+-                        bq[l][1].template select<8, 16>(hh) = qd.template select<8, 1>(8);
++                        if constexpr (paired_qk) {
++                            // One output column per (half-block, head). Opposite K lanes stay zero.
++                            static_assert(G == 8 && QL == 2 && NVFP4);
++                            bq[l][0].template select<4, 16>(hh) = qd.template select<4, 1>(0);
++                            bq[l][0].template select<4, 16>(72 + hh) = qd.template select<4, 1>(4);
++                            bq[l][1].template select<4, 16>(hh) = qd.template select<4, 1>(8);
++                            bq[l][1].template select<4, 16>(72 + hh) = qd.template select<4, 1>(12);
++                        } else {
++                            bq[l][0].template select<8, 16>(hh) = qd.template select<8, 1>(0);
++                            bq[l][1].template select<8, 16>(hh) = qd.template select<8, 1>(8);
++                        }
+                     }
+                 }
+                 const uint32_t s0 = QT_OFF + (uint32_t) (2 * t) * (uint32_t) QL * 512u;
+@@ -573,8 +670,8 @@
+                     const bool fast = !(a.dbg & 16) && contig4(rowsK, 8 * tl) && contig4(rowsK, 8 * tl + 4);
+                     const uint32_t dst = S_OFF + (uint32_t) (32 * t + 8 * tl) * 64u;
+                     if (a.dbg & 2) continue;
+-                    if (fast) qk_tile<true, QL, NVFP4>(a, r8, c0 + 32 * t + 8 * tl, n, cscale, dst);
+-                    else qk_tile<false, QL, NVFP4>(a, r8, c0 + 32 * t + 8 * tl, n, cscale, dst);
++                    if (fast) qk_tile<true, QL, NVFP4, paired_qk>(a, r8, c0 + 32 * t + 8 * tl, n, cscale, dst);
++                    else qk_tile<false, QL, NVFP4, paired_qk>(a, r8, c0 + 32 * t + 8 * tl, n, cscale, dst);
+                 }
+                 barrier();
+                 // ---- softmax over the 128 cells
+@@ -609,9 +706,15 @@
+                     if constexpr (NVFP4) {
+                         const simd<uint32_t, 32> vo = simd<uint32_t, 32>(rowsV) * 16u + (uint32_t) (4 * t);
+                         const simd<uint32_t, 32> vd = gather<uint32_t, 32>(reinterpret_cast<const uint32_t*>(a.vs), vo);
+-                        const simd<float, 32> dummy = 0.0f;
+-                        if (fastv) pv_step<true, PL, true>(a, O, lsum, m_new, S_OFF + (uint32_t) (32 * st) * 64u, vd, ok, dummy, rowsV, t);
+-                        else pv_step<false, PL, true>(a, O, lsum, m_new, S_OFF + (uint32_t) (32 * st) * 64u, vd, ok, dummy, rowsV, t);
++                        if constexpr (half_pv) {
++                            const uint32_t off = S_OFF + uint32_t(32 * st) * 64u;
++                            if (fastv) prefill_pv_fp16<true>(a, O, lsum, m_new, off, vd, ok, rowsV, t);
++                            else prefill_pv_fp16<false>(a, O, lsum, m_new, off, vd, ok, rowsV, t);
++                        } else {
++                            const simd<float, 32> dummy = 0.0f;
++                            if (fastv) pv_step<true, PL, true>(a, O, lsum, m_new, S_OFF + (uint32_t) (32 * st) * 64u, vd, ok, dummy, rowsV, t);
++                            else pv_step<false, PL, true>(a, O, lsum, m_new, S_OFF + (uint32_t) (32 * st) * 64u, vd, ok, dummy, rowsV, t);
++                        }
+                     } else {
+                         simd<uint32_t, 32> vo = simd<uint32_t, 32>(rowsV) * 8u + (uint32_t) ((t >> 1) * 4);
+                         simd<uint32_t, 32> vd = gather<uint32_t, 32>(reinterpret_cast<const uint32_t*>(a.vs), vo);
+@@ -653,7 +756,7 @@
+ }  // namespace
+
+ bool qsa_prompt_attn_esimd(const float* q, const QsaAttnPools& pools, const int32_t* ids, const int32_t* steps, int64_t cap,
+-                           const QsaShapes& s, float* attn, int64_t n_q, void* stream) {
++                           const QsaShapes& s, float* attn, int64_t n_q, void* stream, unsigned qwen4_prefill) {
+     static const int mode = [] { const char* v = std::getenv("STRATA_PROMPT_ATTN_ESIMD"); return v ? std::atoi(v) : 1; }();   // default on (Battlemage); =0 off
+     if (mode == 0 || n_q <= 0) return false;
+     const bool nvfp4 = qsa_pools_nvfp4(pools);
+@@ -668,6 +771,9 @@
+     static bool told = false;
+     if (!told) { told = true; std::fprintf(stderr, "strata: prompt attention on the %s DPAS (ESIMD)\n", nvfp4 ? "nvfp4" : "int8"); }
+     static const int lv = [] { const char* v = std::getenv("STRATA_ESIMD_LV"); return v ? std::atoi(v) : 2; }();
++    if (qwen4_prefill && (qwen4_prefill > 3 || !nvfp4 || lv != 2 || cap != 2051 ||
++                           s.n_head != 16 || s.n_head_kv != 2 || s.idx_block != 4 ||
++                           s.idx_top_k != 2048 || ps != 4 || !q || !attn)) return false;
+     int sh = 0;
+     while ((1 << sh) < ps) ++sh;
+     Args a{q, pools.k_q, pools.k_scale, pools.v_q, pools.v_scale, pools.page_table, ids, steps, attn,
+@@ -680,7 +786,10 @@
+         b.ids = ids + q0 * cap;
+         b.steps = steps + q0 * kStepCount;
+         b.attn = attn + q0 * s.n_head * HD;
+-        if (nvfp4) launch_lv<true>(lv, *st, b, nb);
++        if (qwen4_prefill == 1) launch<2, 2, true, 1>(*st, b, nb);
++        else if (qwen4_prefill == 2) launch<2, 2, true, 2>(*st, b, nb);
++        else if (qwen4_prefill == 3) launch<2, 2, true, 3>(*st, b, nb);
++        else if (nvfp4) launch_lv<true>(lv, *st, b, nb);
+         else launch_lv<false>(lv, *st, b, nb);
+         if (nvfp4 && lv == 2) strata::prefill::qwen4::PrefillDispatch::record(strata::prefill::qwen4::PrefillDispatch::nvfp4_lv2, nb);
+     }
+@@ -689,6 +798,6 @@
+ }  // namespace strata::kernels
+ #else
+ namespace strata::kernels {
+-bool qsa_prompt_attn_esimd(const float*, const QsaAttnPools&, const int32_t*, const int32_t*, int64_t, const QsaShapes&, float*, int64_t, void*) { return false; }
++bool qsa_prompt_attn_esimd(const float*, const QsaAttnPools&, const int32_t*, const int32_t*, int64_t, const QsaShapes&, float*, int64_t, void*, unsigned) { return false; }
+ }
+ #endif
+--- a/engine/sycl/include/strata/kernels/qsa_prompt_attn_esimd.hpp
++++ b/engine/sycl/include/strata/kernels/qsa_prompt_attn_esimd.hpp
+@@ -4,9 +4,11 @@
+ #include "strata/kernels/qsa_decode_attn.hpp"
+ #include <cstdint>
+ namespace strata::kernels {
++/// qwen4_prefill is zero for legacy callers. The long-input prefill
++/// planner may request paired integer QK (1), half PV (2), or both.
+ /// The contract of qsa_prompt_attn_batch (q [n_q, n_head, 256], ids [n_q, cap], steps, attn [n_q, n_head, 256]) for int8 KV.
+ /// Returns false (nothing launched) when the device, shape or pools are not handled, so the caller keeps its fallback.
+ /// On by default on Battlemage; STRATA_PROMPT_ATTN_ESIMD=0 turns it off.
+ bool qsa_prompt_attn_esimd(const float* q, const QsaAttnPools& pools, const int32_t* ids, const int32_t* steps, int64_t cap,
+-                           const QsaShapes& s, float* attn, int64_t n_q, void* stream);
++                           const QsaShapes& s, float* attn, int64_t n_q, void* stream, unsigned qwen4_prefill = 0);
+ }  // namespace strata::kernels
+--- /dev/null
++++ b/engine/sycl/src/kernels/qwen4_prefill_select.cpp
+@@ -0,0 +1,225 @@
++#include "strata/kernels/qwen4_prefill_select.hpp"
++#include "strata/kernels/qsa_select.hpp"
++#include "strata/core/layout.hpp"
++
++#include <sycl/sycl.hpp>
++#include <cstdint>
++#include <stdexcept>
++
++// Qwen4 prompt selection only. The score producer and the decode selector
++// retain the original paths. Each work-group owns one complete query.
++namespace strata::kernels::prefill_select {
++namespace {
++
++constexpr int group = 256;
++constexpr int lanes = 16;
++constexpr int teams = group / lanes;
++constexpr int limit = 1536;
++
++inline uint32_t rank_key(float x) {
++    const float normalized = x + 0.0f;
++    if (sycl::isnan(normalized)) return 0;
++    const auto raw = sycl::bit_cast<uint32_t>(normalized);
++    return raw >> 31 ? ~raw : raw ^ 0x80000000u;
++}
++
++// A monotone coarse bucket only. Clamping can change which rows fit the
++// short list, never the order used to decide the winning cells.
++constexpr int lower = 0xbd000000u >> 19;
++inline int band(uint32_t key) {
++    return sycl::clamp(int(key >> 19) - lower, 0, 255);
++}
++
++struct Cut {
++    int digit;
++    int above;
++    int through;
++};
++
++template<bool can_pack>
++void submit(sycl::queue& q, const float* scores, const int32_t* steps, int queries,
++            int stride, int capacity, int32_t* ids, float* packed_counts) {
++    static_assert(group == 256 && lanes == 16 && limit * 4 > 2051);
++    if (!scores || !steps || !ids || stride < 1 || stride > 262146 ||
++        queries < 1 || queries > 256 || capacity != 2051)
++        throw std::invalid_argument("invalid Qwen4 prefill selection geometry");
++    q.submit([&](sycl::handler& h) {
++        constexpr int hist_size = teams * 256;
++        constexpr int counts = hist_size;
++        constexpr int cut = counts + teams * 2;
++        constexpr int list = cut + 3;
++        constexpr int words = list + (can_pack ? limit * 2 : 0);
++        static_assert(words * sizeof(uint32_t) <= 32 * 1024);
++        sycl::local_accessor<uint32_t, 1> scratch(words, h);
++        h.parallel_for(sycl::nd_range<1>(size_t(queries) * group, group),
++            [=](sycl::nd_item<1> it) [[sycl::reqd_sub_group_size(16)]] {
++            const auto wg = it.get_group();
++            const auto sg = it.get_sub_group();
++            const int t = int(it.get_local_linear_id());
++            const int lane = int(sg.get_local_linear_id());
++            const int team = int(sg.get_group_linear_id());
++            const int row = int(it.get_group(0));
++            const int32_t* step = steps + row * kStepCount;
++            const int cells = step[kStepNKv], width = step[kStepWidth];
++            const float* src = scores + size_t(row) * stride;
++            int32_t* dst = ids + size_t(row) * capacity;
++            if (cells <= width) {
++                for (int i = t; i < cells; i += group) dst[i] = i;
++                if (!t && packed_counts) packed_counts[row] = -1;
++                return;
++            }
++            // The spare pooled row has weight zero at exact multiples of
++            // four. Only the last actual block can have a partial weight.
++            const int blocks = (cells + 3) / 4;
++            auto weight = [=](int b) { return sycl::min(4, cells - 4 * b); };
++            int length = blocks;
++            bool local = false;
++            auto index = [&](int i) {
++                if constexpr (can_pack) {
++                    if (local) return int(scratch[list + limit + i]);
++                }
++                return i;
++            };
++            auto key = [&](int i) {
++                if constexpr (can_pack) {
++                    if (local) return scratch[list + i];
++                }
++                return rank_key(src[i]);
++            };
++            // Cell ranks, including a possible last block of 1, 2 or 3
++            // cells. The threshold digit is unique because need is positive.
++            auto select_digit = [&](uint32_t prefix, uint32_t mask, int shift, int need) {
++                for (int i = t; i < hist_size; i += group) scratch[i] = 0;
++                sycl::group_barrier(wg);
++                using Counter = sycl::atomic_ref<uint32_t, sycl::memory_order::relaxed,
++                    sycl::memory_scope::work_group, sycl::access::address_space::local_space>;
++                const int span = (length + group - 1) / group * lanes;
++                for (int i = team * span + lane; i < sycl::min(length, (team + 1) * span); i += lanes) {
++                    const auto k = key(i);
++                    if ((k & mask) != prefix) continue;
++                    const int d = shift == 32 ? band(k) : int((k >> shift) & 255u);
++                    Counter(scratch[team * 256 + d]).fetch_add(uint32_t(weight(index(i))));
++                }
++                sycl::group_barrier(wg);
++                const int d = 255 - t;
++                int sum = 0;
++                for (int j = 0; j < teams; ++j) sum += int(scratch[j * 256 + d]);
++                const int end = sycl::inclusive_scan_over_group(wg, sum, sycl::plus<int>());
++                if (end - sum < need && need <= end) {
++                    scratch[cut] = d;
++                    scratch[cut + 1] = end - sum;
++                    scratch[cut + 2] = end;
++                }
++                sycl::group_barrier(wg);
++                return Cut{int(scratch[cut]), int(scratch[cut + 1]), int(scratch[cut + 2])};
++            };
++
++            int above = 0, shift = 24;
++            uint32_t prefix = 0, mask = 0;
++            {
++                const Cut coarse = select_digit(0, 0, 32, width);
++                const int count = (coarse.through + 3) / 4;
++                if (can_pack && count <= limit) {
++                    // Team ranges and the ballot inside each range are
++                    // ordered by original block ID, including tied scores.
++                    int qualifying = 0;
++                    for (int b = coarse.digit + lane; b < 256; b += lanes)
++                        qualifying += int(scratch[team * 256 + b]);
++                    const int total = sycl::reduce_over_group(sg, qualifying, sycl::plus<int>());
++                    if (!lane) scratch[counts + team] = (total + 3) / 4;
++                    sycl::group_barrier(wg);
++                    int offset = 0;
++                    for (int j = 0; j < team; ++j) offset += int(scratch[counts + j]);
++                    const int span = (blocks + group - 1) / group * lanes;
++                    const int last = sycl::min(blocks, (team + 1) * span);
++                    for (int base = team * span; base < last; base += lanes) {
++                        const int b = base + lane;
++                        const auto k = b < last ? rank_key(src[b]) : 0u;
++                        const bool take = b < last && band(k) >= coarse.digit;
++                        const uint32_t bit = 1u << lane;
++                        const auto chosen = sycl::reduce_over_group(sg, take ? bit : 0u, sycl::plus<uint32_t>());
++                        if (take) {
++                            const int pos = offset + int(sycl::popcount(chosen & (bit - 1)));
++                            scratch[list + pos] = k;
++                            scratch[list + limit + pos] = b;
++                        }
++                        offset += int(sycl::popcount(chosen));
++                    }
++                    sycl::group_barrier(wg);
++                    length = count;
++                    local = true;
++                }
++                if (coarse.digit != 0 && coarse.digit != 255) {
++                    prefix = uint32_t(coarse.digit + lower) << 19;
++                    mask = 0xfff80000u;
++                    above = coarse.above;
++                    shift = 11;
++                }
++                // Clamped buckets may contain unrelated high bits, so
++                // they use all four exact radix passes on the safe view.
++            }
++            if (!t && packed_counts) packed_counts[row] = local ? length : 0;
++            for (;;) {
++                const Cut next = select_digit(prefix, mask, shift, width - above);
++                prefix |= uint32_t(next.digit) << shift;
++                mask |= 255u << shift;
++                above += next.above;
++                if (!shift) break;
++                // For a 19-bit suffix the last digit overlaps five bits
++                // fixed by the preceding pass. They are identical in this bin.
++                shift = sycl::max(0, shift - 8);
++            }
++            const int ties = width - above;
++            const int span = (length + group - 1) / group * lanes;
++            const int first = team * span, last = sycl::min(length, first + span);
++            int gt = 0, eq = 0;
++            for (int i = first + lane; i < last; i += lanes) {
++                const int w = weight(index(i));
++                const uint32_t k = key(i);
++                if (k > prefix) gt += w;
++                if (k == prefix) eq += w;
++            }
++            gt = sycl::reduce_over_group(sg, gt, sycl::plus<int>());
++            eq = sycl::reduce_over_group(sg, eq, sycl::plus<int>());
++            if (!lane) {
++                scratch[counts + team] = gt;
++                scratch[counts + teams + team] = eq;
++            }
++            sycl::group_barrier(wg);
++            int larger = 0, equal = 0;
++            for (int j = 0; j < team; ++j) {
++                larger += int(scratch[counts + j]);
++                equal += int(scratch[counts + teams + j]);
++            }
++            for (int base = first; base < last; base += lanes) {
++                const int i = base + lane;
++                const int b = i < last ? index(i) : 0;
++                const int w = i < last ? weight(b) : 0;
++                const auto k = w ? key(i) : 0u;
++                // At most 64 cells in a subgroup. Pack two independent
++                // exclusive offsets into one scan, with no carry.
++                const int value = k > prefix ? w : (k == prefix ? w << 8 : 0);
++                if (!sycl::any_of_group(sg, value != 0)) continue;
++                const int end = sycl::inclusive_scan_over_group(sg, value, sycl::plus<int>());
++                const int before = end - value;
++                const int prior = equal + (before >> 8);
++                const int pos = larger + (before & 255) + sycl::min(prior, ties);
++                const int take = (value & 255) + sycl::clamp(ties - prior, 0, value >> 8);
++                for (int j = 0; j < take; ++j) dst[pos + j] = 4 * b + j;
++                const int sum = sycl::group_broadcast(sg, end, uint32_t(lanes - 1));
++                larger += sum & 255;
++                equal += sum >> 8;
++            }
++        });
++    });
++}
++
++}  // namespace
++
++void weighted(sycl::queue& q, const float* scores, const int32_t* steps, int queries,
++              int stride, int capacity, int32_t* ids, bool compact, float* packed_counts) {
++    if (compact) submit<true>(q, scores, steps, queries, stride, capacity, ids, packed_counts);
++    else submit<false>(q, scores, steps, queries, stride, capacity, ids, packed_counts);
++}
++
++}  // namespace strata::kernels::prefill_select
+--- /dev/null
++++ b/engine/sycl/include/strata/kernels/qwen4_prefill_select.hpp
+@@ -0,0 +1,10 @@
++#pragma once
++#include <cstdint>
++#include <sycl/sycl.hpp>
++
++namespace strata::kernels::prefill_select {
++// Long Qwen4 prompts only. Optional checked runs collect one signed count
++// per row. Direct emits -1, full scan 0 and compaction the actual list size.
++void weighted(sycl::queue& q, const float* scores, const int32_t* steps, int queries,
++              int stride, int capacity, int32_t* ids, bool compact, float* packed_counts);
++}  // namespace strata::kernels::prefill_select
+--- /dev/null
++++ b/engine/sycl/src/prefill/qwen4_qsa_trial.hpp
+@@ -0,0 +1,185 @@
++#pragma once
++
++#include "strata/kernels/qsa_prompt_attn_esimd.hpp"
++#include "strata/kernels/qsa_select.hpp"
++#include "strata/kernels/gfx_arch.hpp"
++#include "strata/sycl_queue.hpp"
++#include <dpct/dpct.hpp>
++#include "strata/kernels/qwen4_prefill_dispatch.hpp"
++#include "strata/kernels/qwen4_prefill_select.hpp"
++
++#include <algorithm>
++#include <cmath>
++#include <cstdint>
++#include <cstdio>
++#include <cstdlib>
++#include <limits>
++#include <stdexcept>
++#include <vector>
++
++namespace strata::prefill::qwen4 {
++
++// Scoped to a layer-major prompt. Never installed on a queue or a session.
++// Bits 0/1 choose QK/PV independently. Bit 2 selects the narrow histogram,
++// and bit 3 may add its ordered short list.
++class QsaTrial {
++    using I = std::int64_t;
++    using Shapes = strata::kernels::QsaShapes;
++    struct Options {
++        unsigned mask{};
++        bool check{}, report{};
++    };
++    static Options options() {
++        Options opt;
++        if (const char* p = std::getenv("STRATA_QWEN4_PREFILL_QSA")) {
++            if (!*p || (p[1] && (*p != '1' || p[2])))
++                throw std::invalid_argument("Qwen4 prefill QSA mask");
++            for (; *p; ++p) {
++                if (*p < '0' || *p > '9') throw std::invalid_argument("Qwen4 prefill QSA digit");
++                opt.mask = 10 * opt.mask + unsigned(*p - '0');
++            }
++            if (opt.mask > 15 || (opt.mask & 12) == 8)
++                throw std::invalid_argument("Qwen4 prefill QSA compaction requires narrow selection");
++        }
++        if (const char* p = std::getenv("STRATA_QWEN4_QSA_CHECK")) {
++            if ((*p != '0' && *p != '1') || p[1]) throw std::invalid_argument("Qwen4 QSA check");
++            opt.check = *p == '1';
++        }
++        opt.report = opt.check || std::getenv("STRATA_QWEN4_QSA_REPORT");
++        return opt;
++    }
++
++    sycl::queue& queue_;
++    const Options opt_;
++    I selected_{}, attended_{}, direct_{}, packed_{}, full_{}, retained_{};
++    double worst_rel_{}, worst_peak_{};
++    std::vector<int32_t> old_ids_, new_ids_;
++    std::vector<float> status_, old_out_, new_out_;
++
++    // Diagnostic only. Drain before resizing any host vector used for readback.
++    template<typename T>
++    void read(std::vector<T>& host, const T* p, size_t n) {
++        host.resize(n);
++        queue_.memcpy(host.data(), p, n * sizeof(T)).wait_and_throw();
++        if (dpct::strata_common_async_failed.load())
++            throw std::runtime_error("Qwen4 prefill QSA readback failed");
++    }
++
++public:
++    QsaTrial(sycl::queue& q, const Shapes& s, I cap, I stride, I batch, I chunk, bool probe)
++        : queue_(q), opt_(options()) {
++        if (!opt_.mask && !opt_.check && !opt_.report) return;
++        if (!q.is_in_order() || s.n_head != 16 || s.n_head_kv != 2 || s.head_dim != 256 ||
++            s.idx_top_k != 2048 || s.idx_block != 4 || s.page_size != 4 || cap != 2051 ||
++            stride < 1 || stride > 262146 || batch != 256 || chunk < 1 || chunk > 4096 ||
++            (opt_.check && (probe || !opt_.mask)) || std::getenv("STRATA_PROMPT_ATTN_OLD") ||
++            std::getenv("STRATA_SELECT_OLD") || std::getenv("STRATA_ESIMD_DBG") ||
++            strata::intel_gpu_gen(q.get_device()) != strata::IntelGpuGen::Battlemage)
++            throw std::invalid_argument("incompatible Qwen4 QSA prefill plan");
++    }
++    bool weighted() const { return opt_.mask & 4; }
++    unsigned attention() const { return opt_.mask & 3; }
++
++    void select(const float* scores, const int32_t* steps, const int32_t* host_steps, I rows,
++                I stride, I cap, const Shapes& s, int32_t* ids, I active, float* scratch, size_t available) {
++        namespace k = strata::kernels;
++        if (rows <= 0 || rows > 256 || active < 1 || active > stride)
++            throw std::invalid_argument("invalid Qwen4 prefill score range");
++        if (opt_.check) {
++            for (I row = 0; row < rows; ++row) {
++                const auto* step = host_steps + row * k::kStepCount;
++                const int cells = step[k::kStepNKv], width = step[k::kStepWidth];
++                if (cells < 1 || cells > 1048576 || width < 1 || width > cap || width > cells ||
++                    (cells + 3) / 4 > active)
++                    throw std::runtime_error("invalid Qwen4 prefill step bounds");
++            }
++        }
++        const size_t elements = size_t(rows) * cap;
++        if (opt_.check) {
++            if (!scratch || available < size_t(rows))
++                throw std::runtime_error("no Qwen4 prefill selection diagnostic scratch");
++            k::qsa_block_topk(scores, steps, rows, stride, cap, s, ids, &queue_, active);
++            read(old_ids_, ids, elements);
++            queue_.fill(ids, int32_t(-1), elements);
++            queue_.fill(scratch, -2.f, size_t(rows));
++        }
++        // The score reduction has finished reading its GEMM tile on this
++        // in-order queue. Reuse its first 256 floats only in the audit.
++        k::prefill_select::weighted(queue_, scores, steps, int(rows), int(stride), int(cap),
++                                    ids, opt_.mask & 8, opt_.check ? scratch : nullptr);
++        PrefillDispatch::record(PrefillDispatch::weighted, rows);
++        selected_ += rows;
++        if (!opt_.check) return;
++        read(status_, scratch, size_t(rows));
++        read(new_ids_, ids, elements);
++        for (I row = 0; row < rows; ++row) {
++            const auto* step = host_steps + row * k::kStepCount;
++            const int cells = step[k::kStepNKv], width = step[k::kStepWidth];
++            const float n = status_[row];
++            if (cells < 1 || cells > 1048576 || width < 1 || width > cap || width > cells ||
++                !(n >= -1 && n <= 1536) || std::floor(n) != n || (n < 0) != (cells == width) ||
++                (n > 0 && (!(opt_.mask & 8) || n * 4 < width)))
++                throw std::runtime_error("invalid Qwen4 prefill selection receipt");
++            if (n < 0) ++direct_;
++            else if (n == 0) ++full_;
++            else { ++packed_; retained_ += I(n); }
++            for (int j = 0; j < width; ++j) {
++                const I i = row * cap + j;
++                if (new_ids_[i] != old_ids_[i] || new_ids_[i] < 0 || new_ids_[i] >= cells ||
++                    (j && new_ids_[i] <= new_ids_[i - 1]))
++                    throw std::runtime_error("Qwen4 prefill ordered selection differs");
++            }
++        }
++    }
++
++    void attend(const float* query, const strata::kernels::QsaAttnPools& pools,
++                const int32_t* ids, const int32_t* steps, I cap, const Shapes& s, float* output, I rows) {
++        auto submit = [&](unsigned variant) {
++            if (!strata::kernels::qsa_prompt_attn_esimd(query, pools, ids, steps, cap, s, output,
++                                                        rows, &queue_, variant))
++                throw std::runtime_error("Qwen4 prefill NVFP4 LV2 declined");
++        };
++        if (!output || rows < 1 || rows > 4096)
++            throw std::invalid_argument("invalid Qwen4 prefill attention rows");
++        const size_t n = size_t(rows) * 16 * 256;
++        if (opt_.check) {
++            submit(0);
++            read(old_out_, output, n);
++            queue_.fill(output, std::numeric_limits<float>::quiet_NaN(), n);
++        }
++        submit(attention());
++        attended_ += rows;
++        if (!opt_.check) return;
++        read(new_out_, output, n);
++        double norm = 0., err = 0., peak = 0., high = 0.;
++        for (size_t i = 0; i < n; ++i) {
++            const double x = old_out_[i], y = new_out_[i], d = std::abs(x - y);
++            if (!std::isfinite(x) || !std::isfinite(y) || (attention() == 1 && d != 0))
++                throw std::runtime_error("nonfinite or unequal paired Qwen4 prefill result");
++            err += d * d;
++            norm += x * x;
++            high = std::max(high, d);
++            peak = std::max(peak, std::abs(x));
++        }
++        if (err > .003 * .003 * norm || high > .006 * peak)
++            throw std::runtime_error("Qwen4 prefill attention rounding bound");
++        if (norm) worst_rel_ = std::max(worst_rel_, std::sqrt(err / norm));
++        if (peak) worst_peak_ = std::max(worst_peak_, high / peak);
++    }
++
++    void finish(I rows) {
++        if (!opt_.mask && !opt_.report) return;
++        if (selected_ != (weighted() ? 10 * rows : 0) || attended_ != (attention() ? 10 * rows : 0) ||
++            (opt_.check && direct_ + full_ + packed_ != selected_))
++            throw std::runtime_error("incomplete Qwen4 QSA prefill coverage");
++        if (opt_.report) std::fprintf(stderr, "Q4QSA mask=%u check=%d rows=%lld select=%lld attn=%lld direct=%lld "
++                     "packed=%lld full=%lld retained=%lld rel=%.9g peak=%.9g\n",
++                     opt_.mask, int(opt_.check), (long long) rows, (long long) selected_, (long long) attended_,
++                     (long long) direct_, (long long) packed_, (long long) full_, (long long) retained_,
++                     worst_rel_, worst_peak_);
++        selected_ = attended_ = direct_ = packed_ = full_ = retained_ = 0;
++        worst_rel_ = worst_peak_ = 0.;
++    }
++};
++
++}  // namespace strata::prefill::qwen4
+--- a/engine/sycl/include/strata/kernels/qwen4_prefill_dispatch.hpp
++++ b/engine/sycl/include/strata/kernels/qwen4_prefill_dispatch.hpp
+@@ -8,7 +8,7 @@
+ struct PrefillDispatch {
+     // Only the private fixture installs the monitored queue at startup.
+     static inline const void* observed_queue = nullptr;
+-    enum Kind { none, reference, reg33, wide, nvfp4_lv2 } kind = none;
++    enum Kind { none, reference, reg33, wide, weighted, nvfp4_lv2 } kind = none;
+     std::int64_t rows = 0;
+     unsigned calls = 0;
+     static inline thread_local PrefillDispatch* active = nullptr;
+--- a/engine/sycl/src/prefill/qwen4_prefill_probe.hpp
++++ b/engine/sycl/src/prefill/qwen4_prefill_probe.hpp
+@@ -30,7 +30,7 @@
+         U batches{}, queries{}, pairs{}, max_reach{}, gemm{}, gemm_pairs{}, calls{}, full_tile{};
+         U simd{}, basic{}, faults{}, attn_batches{}, attn_fallbacks{};
+         U transfers{}, requested{};
+-        U ref{}, reg33{}, wide{}, lv2{};
++        U ref{}, reg33{}, wide{}, weighted{}, lv2{};
+     };
+     struct Boundary {
+         sycl::event event;
+@@ -90,6 +90,7 @@
+             case PrefillDispatch::reference: x.ref += rows; break;
+             case PrefillDispatch::reg33: x.reg33 += rows; break;
+             case PrefillDispatch::wide: x.wide += rows; break;
++            case PrefillDispatch::weighted: x.weighted += rows; break;
+             default: throw std::runtime_error("unknown Qwen4 prefill top-k");
+         }
+     }
+@@ -186,6 +187,8 @@
+                      " span_ns=%" PRIu64 "\n", first, count, events.size(), control_ns, prev - start);
+         for (std::size_t l = 0; l < layers.size(); ++l) {
+             const auto& x = layers[l];
++            if (x.weighted)
++                std::fprintf(stderr, "Q4SEL l=%zu rows=%" PRIu64 "\n", l, x.weighted);
+             std::fprintf(stderr,
+                 "Q4PF l=%zu batches=%" PRIu64 " q=%" PRIu64 " pairs=%" PRIu64 " reach=%" PRIu64
+                 " gemm=%" PRIu64 " gpairs=%" PRIu64 " calls=%" PRIu64 " tile=%" PRIu64 " tc=%" PRIu64 " base=%" PRIu64
+--- a/engine/sycl/src/prefill/prefill.cpp
++++ b/engine/sycl/src/prefill/prefill.cpp
+@@ -51,6 +51,7 @@
+ #include "strata/kernels/qsa_prompt_attn.hpp"
+ #include "qsa_prefill_batch.hpp"
+ #include "qwen4_prefill_probe.hpp"
++#include "qwen4_qsa_trial.hpp"
+ #include "strata/prefill/qwen4_prefill_transfer.hpp"
+ #include "strata/prefill/qwen4_ordered_scatter.hpp"
+ #include "strata/kernels/qsa_select.hpp"
+@@ -6930,6 +6931,7 @@
+     }
+     using Probe = qwen4::PrefillProbe;
+     auto probe = Probe::open(*cs, int(L));
++    qwen4::QsaTrial qsa_trial(*m.cs, s, m.cap, m.max_blocks, m.sel_batch, T_c, bool(probe));
+     if (std::getenv("STRATA_QWEN4_PREFILL_PROBE") &&
+         (copy_events || kv_prefetch || cs != m.cs || cs != qwen4::PrefillDispatch::observed_queue))
+         throw std::runtime_error("Qwen4 prefill observer requires the shared in-order compute queue");
+@@ -7843,8 +7845,15 @@
+                                 probe->scored(int(l), nb, active, sel_tile, sel_done, scalar, gemm_error);
+                                 probe->expect();
+                             }
+-                            strata::kernels::qsa_block_topk(m.sel_scores, steps0, nb, m.max_blocks, m.cap, s,
+-                                                            m.sel_ids + q0 * m.cap, m.cs, active);
++                            if (qsa_trial.weighted()) {
++                                const auto floats = size_t(m.attn_batch) * strata::kernels::qsa_decode_attn_scratch_floats(m.cap, s);
++                                qsa_trial.select(m.sel_scores, steps0, steps_c + q0 * strata::kernels::kStepCount, nb,
++                                                 m.max_blocks, m.cap, s, m.sel_ids + q0 * m.cap, active,
++                                                 m.attn_scratch, floats);
++                            } else {
++                                strata::kernels::qsa_block_topk(m.sel_scores, steps0, nb, m.max_blocks, m.cap, s,
++                                                                m.sel_ids + q0 * m.cap, m.cs, active);
++                            }
+                             if (probe) {
+                                 probe->mark(int(l), Probe::select);
+                                 probe->selected(int(l), nb);
+@@ -7870,10 +7879,18 @@
+ #endif
+                         using Route = strata::kernels::QsaPrefillBatch;
+                         if (probe) probe->expect();
+-                        const auto route = gated_tla ? Route::tla : old_attn ? Route::declined :
+-                            strata::kernels::qsa_prefill_batch(
+-                                m.q, pools, m.sel_ids, m.steps_dev, m.cap, s, m.attn_scratch,
+-                                m.attn, T, m.attn_batch, m.cs);
++                        Route route;
++                        if (qsa_trial.attention()) {
++                            if (old_attn || prepared_tla || gated_tla)
++                                throw std::runtime_error("Qwen4 prefill trial conflicts with attention override");
++                            qsa_trial.attend(m.q, pools, m.sel_ids, m.steps_dev, m.cap, s, m.attn, T);
++                            route = Route::batch;
++                        } else {
++                            route = gated_tla ? Route::tla : old_attn ? Route::declined :
++                                strata::kernels::qsa_prefill_batch(
++                                    m.q, pools, m.sel_ids, m.steps_dev, m.cap, s, m.attn_scratch,
++                                    m.attn, T, m.attn_batch, m.cs);
++                        }
+                         if (probe) probe->attended(int(l), route != Route::batch, T);
+                         if (route == Route::declined) {
+                             for (int64_t t0_a = 0; t0_a < T; t0_a += m.attn_batch) {
+@@ -7954,6 +7971,7 @@
+             return false;
+         }
+         if (probe) probe->report(mw_pos0, W_mw);
++        qsa_trial.finish(W_mw);
+         if (ple_next.valid()) ple_next.wait();
+         for (int64_t t = 0; t < W_mw; ++t) {
+             ss.ple_prev[0] = ss.ple_prev[1];
