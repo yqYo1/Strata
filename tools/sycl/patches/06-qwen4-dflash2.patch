@@ -1,0 +1,143 @@
+--- a/engine/sycl/CMakeLists.txt
++++ b/engine/sycl/CMakeLists.txt
+@@ -461,4 +461,9 @@
+ add_executable(strata ${_main})
+ target_link_libraries(strata PRIVATE strata_engine strata_prefill strata_spec)
++if(STRATA_Q4_DF2_FIXTURE)
++  add_executable(q4_dflash2_parity "${STRATA_Q4_DF2_FIXTURE}")
++  target_link_libraries(q4_dflash2_parity PRIVATE strata_engine strata_prefill strata_spec)
++  target_compile_options(q4_dflash2_parity PRIVATE -fno-fast-math)
++endif()
+ if(MSVC)
+   target_link_options(strata PRIVATE "LINKER:/STACK:8388608")
+--- a/engine/sycl/include/strata/core/dflash2.hpp
++++ b/engine/sycl/include/strata/core/dflash2.hpp
+@@ -81,4 +81,6 @@
+     /// Captures the eight round graphs (n_new = 1..8) on `taps` now, so no round pays for a capture.
+     bool prepare(const float* taps_dev, std::string& err);
++    bool bind_prepare_decode(const WeightTable& wt, NativeHead& head, const std::string& vocab_file,
++                             const float* taps_dev, std::string& err);
+
+     /// The most drafts a window will use (the engine's widest window - 1, 1..kDrafts; default kDrafts).  The head, the top-k and the selector's walk run for
+@@ -98,4 +100,5 @@
+
+ private:
++    friend struct Dflash2DecodeParity;
+     struct Tensor { std::string name, dtype; int64_t rows = 0, cols = 0; uint64_t off = 0, bytes = 0; };
+     int conv_stride() const { return 4 * (N_ / group_); }
+--- a/engine/sycl/src/core/dflash2.cpp
++++ b/engine/sycl/src/core/dflash2.cpp
+@@ -5,4 +5,6 @@
+ #include "strata/sycl_queue.hpp"
+ #include "strata/core/dflash2.hpp"
++#include "strata/core/dflash2_attention_mode.hpp"
++#include "strata/core/geometry.hpp"
+
+ #include "strata/core/native_head.hpp"
+@@ -28,4 +30,6 @@
+ double ms_since(Clock::time_point t) { return std::chrono::duration<double, std::milli>(Clock::now() - t).count(); }
+
++constexpr bool kQwen4Draft = std::string_view(kGeometryName) == "q4_lite";
++constexpr bool kCausalDecodeDraft = dflash2_causal_attention("", kGeometryName);
+ constexpr int kMetaInts = 32;
+ constexpr int kTableFloats = 16 * 128;   // 16 rows x [cos 64, sin 64]
+@@ -119,4 +123,10 @@
+             total = std::max(total, t.off + t.bytes);
+         }
++    }
++    if (kQwen4Draft && (N_ != 2048 || I_ != 6144 || L_ != 5 || NH_ != 16 || NKV_ != 2 ||
++                       HD_ != 128 || window_ != 2048 || group_ != 16 || mask_token_ != 248077 ||
++                       vocab_ != 248320 || taps_ != std::vector<int>{19, 23, 27, 31, 35})) {
++        err = "dflash2: expected the Qwen4-35B-A3B block-input pack";
++        return false;
+     }
+     if (tensors_.empty() || taps_.empty() || L_ < 1 || L_ > 8 ||
+@@ -330,4 +340,10 @@
+     const int64_t row_bytes = (int64_t) head->row_bytes();
+     int64_t head_rows = row_bytes > 0 ? (int64_t) (head->weight_bytes() / (uint64_t) row_bytes) : 0;
++    if (kQwen4Draft && (row_bytes <= 0 || head_rows != vocab_ || head->weight_bytes() % row_bytes ||
++                       (!vocab_file.empty() && vocab.empty()) ||
++                       std::any_of(vocab.begin(), vocab.end(), [&](int32_t id) { return id < 0 || id >= vocab_; }))) {
++        err = "dflash2: incompatible Qwen4 output head or draft vocabulary";
++        return false;
++    }
+     if (!vocab.empty()) {
+         int32_t* dv = sycl::malloc_device<int32_t>(vocab.size(), *cs_);
+@@ -435,5 +451,6 @@
+             gemm({qp.c_str(), kp.c_str(), vp.c_str()}, {q_, k_, v_}, B, xqp_, xdp_);
+             df2_norm_rope_qk(q_, k_, f32(p + "self_attn.q_norm.weight"), f32(p + "self_attn.k_norm.weight"), rt_blk_, qn_, kblk_, B, NH_, NKV_, eps_, cs_);
+-            df2_attention(qn_, kring_[l], vring_[l], kblk_, v_, d_meta_ + 17, kRing, window_, NH_, NKV_, part_, xqp_, xdp_, cs_, tag_, d_meta_ + 18);
++            df2_attention(qn_, kring_[l], vring_[l], kblk_, v_, d_meta_ + 17, kRing, window_, NH_, NKV_, part_, xqp_, xdp_, cs_, tag_, d_meta_ + 18,
++                          kCausalDecodeDraft);
+             gemm({op.c_str()}, {o_}, B, xqp_, xdp_);
+             df2_conv_rms_quant(o_, dyn_ + chalf, cstride, base_a + 2 * N_, h_, f32(p + "post_attention_layernorm.weight"), xn_, B, N_, group_, eps_, xqp_, xdp_, cs_);
+@@ -480,4 +497,13 @@
+     graph_taps_ = nullptr;
+     ndraft_ = n;
++}
++
++bool Dflash2Drafter::bind_prepare_decode(const WeightTable& wt, NativeHead& head, const std::string& vocab_file,
++                                        const float* taps, std::string& err) {
++    if (!bind(wt, &head, vocab_file, err)) return false;
++    // Subset heads gather GGUF rows in bind(). Full heads must capture the final
++    // native_mmvq layout, including the raw fallback if the in-place repack fails.
++    if (kQwen4Draft) head.build_q8_soa_cache();
++    return prepare(taps, err);
+ }
+
+--- a/engine/sycl/src/kernels/cuda/weight_permute.dp.cpp
++++ b/engine/sycl/src/kernels/cuda/weight_permute.dp.cpp
+@@ -334,5 +334,7 @@
+   try{q.wait();}catch(...){}
+   sycl::free(tmp,q);
+-  return;
++  // At least one band may have overwritten raw weights. Only the earlier
++  // allocation failure can safely continue with the original GGUF layout.
++  throw;
+  }
+  sycl::free(tmp,q);
+--- a/engine/sycl/src/program/generate.cpp
++++ b/engine/sycl/src/program/generate.cpp
+@@ -4665,4 +4665,5 @@
+     // is taken from the --mtp directory.  Anything DFlash2 cannot do here is an error at start, never a silent MTP.
+     strata::core::Dflash2Drafter df2;
++    constexpr bool qwen4_draft = std::string_view(strata::core::kGeometryName) == "q4_lite";
+     bool use_df2 = false;
+     std::string df2_vocab_file;
+@@ -4678,4 +4679,8 @@
+             std::fprintf(stderr, "strata generate: --draft dflash2: windows capped at %d tokens (--draft-cap)\n", o.draft_cap);
+             o.spec = o.draft_cap;
++        }
++        if (qwen4_draft && (!o.draft_tap_block || o.spec < 2 || o.spec > strata::core::Dflash2Drafter::kRows)) {
++            std::fprintf(stderr, "strata generate: Qwen4 DFlash2 requires --draft-tap block-input and a 2..8 verify window\n");
++            return 2;
+         }
+     } else if (!o.draft.empty() && o.draft != "mtp") {
+@@ -8362,5 +8367,5 @@
+             df2.set_max_drafts((o.mtp_max_t > 0 ? std::min(o.mtp_max_t, o.spec) : o.spec) - 1);   // the widest window - 1: the head and the walk run for that many rows
+             if (!ver.tapping()) why_not = "the verifier keeps no taps here";
+-            else if (!df2.bind(wt, &native_head, df2_vocab_file, why_not) || !df2.prepare(ver.tap_dev(), why_not) ||
++            else if (!df2.bind_prepare_decode(wt, native_head, df2_vocab_file, ver.tap_dev(), why_not) ||
+                      !sp.reserve_taps(df2.tap_layers(), 2048, g.n_embd, why_not, o.draft_tap_block)) {
+                 if (why_not.empty()) why_not = "the drafter could not be set up";
+@@ -8423,5 +8428,5 @@
+             const strata::core::OnDevice on_last(last_st->dev);
+             last_st->head.build_q8_soa_cache(last_st->dev);
+-        } else if (native_head.loaded()) {
++        } else if (!(qwen4_draft && use_df2) && native_head.loaded()) {
+             native_head.build_q8_soa_cache();
+         }
+@@ -14354,5 +14359,5 @@
+             }
+             df2.set_max_drafts((o.mtp_max_t > 0 ? std::min(o.mtp_max_t, o.spec) : o.spec) - 1);   // the widest window - 1: the head and the walk run for that many rows
+-            if (!df2.bind(wt, &native_head, df2_vocab_file, err) || !df2.prepare(ver.tap_dev(), err)) {
++            if (!df2.bind_prepare_decode(wt, native_head, df2_vocab_file, ver.tap_dev(), err)) {
+                 std::fprintf(stderr, "strata generate: --draft dflash2: %s. It needs about 1.2 GiB of VRAM in all (--vram-reserve-mib keeps it); there is no MTP to draft instead, so the run ends here\n", err.c_str());
+                 return 1;
+@@ -14361,5 +14366,5 @@
+         }
+         // Post-bind LM-head Q8_0 SoA repack (after mtp.bind/df2.bind read raw GGUF head rows, also on no-drafter paths).
+-        if (native_head.loaded()) native_head.build_q8_soa_cache();
++        if (!(qwen4_draft && use_df2) && native_head.loaded()) native_head.build_q8_soa_cache();
+         const bool draft_on = use_mtp || use_df2;   // some drafter proposes
+         mem_mark("the verifier and the drafter's binding");

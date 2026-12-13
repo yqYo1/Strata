@@ -1,0 +1,98 @@
+--- a/engine/sycl/CMakeLists.txt
++++ b/engine/sycl/CMakeLists.txt
+@@ -459,4 +459,10 @@
+
+ strata_resolve(_main src/program/generate.cpp)
++if(STRATA_Q4_DF2_FIXTURE)
++  # Same libraries and verifier. Only this fixture may exhaust the last eight cells.
++  add_executable(q4_context_gate EXCLUDE_FROM_ALL ${_main})
++  target_compile_definitions(q4_context_gate PRIVATE STRATA_Q4_CONTEXT_GATE=1)
++  target_link_libraries(q4_context_gate PRIVATE strata_engine strata_prefill strata_spec)
++endif()
+ add_executable(strata ${_main})
+ target_link_libraries(strata PRIVATE strata_engine strata_prefill strata_spec)
+--- a/engine/sycl/src/program/generate.cpp
++++ b/engine/sycl/src/program/generate.cpp
+@@ -11014,4 +11014,18 @@
+                 continue;
+             }
++#if defined(STRATA_Q4_CONTEXT_GATE)
++            // Physical fill only. The final single-row verifier consumes the last input ID.
++            // Do not emit or commit the resulting prediction beyond the context.
++            const bool fill_context = line.rfind("FILL ", 0) == 0;
++            if (fill_context) {
++                if (!qwen4_draft || !use_df2 || multi_gpu || o.batch > 0 || o.ep_device >= 0 ||
++                    o.prompt_cache <= 0 || o.suffix_draft || o.lookup_chain || kvg.on ||
++                    line.find_first_not_of("0123456789,", 5) != std::string::npos) {
++                    std::printf("ERR invalid physical fill mode\n");
++                    continue;
++                }
++                line.replace(0, 5, "GEN 1 ");
++            }
++#endif
+             const bool geni = line.rfind("GENI ", 0) == 0;
+             if (!geni && line.rfind("GEN ", 0) != 0) {
+@@ -11119,4 +11133,13 @@
+             req_imgs.clear();
+             if (geni && !o.vision) { std::printf("ERR this engine was started without --vision\n"); continue; }
++#if defined(STRATA_Q4_CONTEXT_GATE)
++            if (fill_context) {
++                if (o.max_context < 256 || n < o.max_context - 8 || n > o.max_context || max_new != 1 ||
++                    std::any_of(ids.begin(), ids.end(), [&](int64_t id) { return id < 0 || id >= ver.vocab(); })) {
++                    std::printf("ERR invalid physical fill extent\n");
++                    continue;
++                }
++            } else
++#endif
+             if (o.max_context < 8 || n < 0 || max_new < 0 || n > o.max_context - 8 || max_new > o.max_context - 8 - n) {
+                 std::printf("ERR prompt (%lld tokens) + max_new (%lld) exceeds the context (%lld)\n", (long long) n,
+@@ -13326,4 +13349,10 @@
+                     return 1;
+                 }
++#if defined(STRATA_Q4_CONTEXT_GATE)
++                if (fill_context && (p != n - 1 || T != 1 || produced_n != 0)) {
++                    std::printf("ERR unexpected physical fill window\n");
++                    return 1;
++                }
++#endif
+                 tr("window", p, T);
+                 strata::workload_trace::set_context(p, T, -1);
+@@ -13421,5 +13450,8 @@
+                 bool eos = false;
+                 for (int i = 0; i <= a && produced_n < max_new && !eos; ++i) {
+-                    std::printf("T %d\n", (int) outv[(size_t) i]);
++#if defined(STRATA_Q4_CONTEXT_GATE)
++                    if (!fill_context)
++#endif
++                        std::printf("T %d\n", (int) outv[(size_t) i]);
+                     if (req_logprobs >= 0) {   // row i of this window's head logits is the distribution token i came from
+                         static std::vector<float> lrow;
+@@ -13583,4 +13615,12 @@
+                 auto hash_cells = [&](const void* pool, int64_t per_cell, int64_t c0, int64_t c1, uint64_t h) {
+                     const int64_t ps = qs.page_size;
++#if defined(STRATA_Q4_CONTEXT_GATE)
++                    // Whole pages cover the same contiguous byte sequence in [page][head]
++                    // order, for both the dense VRAM pool and the identity host copy.
++                    if (c0 == 0 && c1 >= ps) {
++                        c0 = c1 - c1 % ps;
++                        h = hash_dev(pool, size_t(c0) * qs.n_head_kv * per_cell, h);
++                    }
++#endif
+                     for (int64_t pg = c0 / ps; pg * ps < c1; ++pg)
+                         for (int64_t hd = 0; hd < qs.n_head_kv; ++hd) {
+@@ -13689,4 +13729,15 @@
+                               (long long) chain_drafts, (long long) sfx_ok, (long long) sfx_drafts, (long long) dec_windows);
+             if (yielded_at >= 0) std::printf("YIELDED %d %lld\n", yielded_slot, (long long) yielded_at);
++#if defined(STRATA_Q4_CONTEXT_GATE)
++            if (fill_context) {
++                if (produced_n != 1 || !live_ok || int64_t(live.size()) != n ||
++                    (p != n && !(p == n - 1 && std::strcmp(finish, "stop") == 0)) ||
++                    !std::equal(live.begin(), live.end(), ids.begin())) {
++                    std::printf("ERR physical fill was not committed\n");
++                    return 1;
++                }
++                std::printf("FILLED %lld %lld %lld\n", (long long) live.size(), (long long) resume, (long long) read_n);
++            } else
++#endif
+             std::printf("DONE %lld %lld %.1f %.1f %s %lld %lld %lld %lld %lld %lld %lld %.1f %lld %lld%s\n",
+                         (long long) produced_n,
