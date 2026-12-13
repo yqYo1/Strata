@@ -47934,5 +47934,120 @@
       "bytes": 12844134,
       "manifest_sha256": "8fbfcc1cb0636c8718399d5060b3cb6dab6bdcabcb5ac0b87ef0da1accd0aaa9"
     }
+  },
+  "q4-index-xmx-address-20261213": {
+    "classification": "decision_support",
+    "stage": "native_reviewed_corrected",
+    "source_revision": "e07b254c40ae9374d3cfd79f75a666c582269fdf",
+    "native_source_commit": "3c18849d1ec6a9d737c05a691b0f339f502da6e5",
+    "worker": "Orca gpt-6-luna medium",
+    "reviewer": "native Codex gpt-6-luna max",
+    "task": "task_4edb872f809b",
+    "dispatch": "ctx_34739b90b475",
+    "owners_closed": true,
+    "report": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research/q4-index-xmx-address-20261213/report.md",
+    "report_sha256": "77eff16c3844ecc84ab863511131f7d2a917e87860a97655b2adace174206025",
+    "review": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/review/q4-index-xmx-address-20261213-review.md",
+    "review_sha256": "4ffe1368681fb98dff9ae9973141ce2995ae0fab16b6f8162e73d11e448a492c",
+    "consumer": "Grid and pack addresses broadly consistent. Correct key payload by 512 bytes. Admission, device allocation, guards and alignment are checked. Verify 2D-load transpose and DPAS lane mapping, end output tile and final residues 1 and 2 independently in the committed fixture.",
+    "schedulable_now": false,
+    "retire_after_review": {
+      "paths": "research-inputs/<tag>/, research/<tag>-control/, research/<tag>/worker-*.json under post-reboot-tuning-20261007/ (startup evidence and input copies, review complete)",
+      "files": 259,
+      "bytes": 13260889,
+      "manifest_sha256": "d46282db9a9d7579debde4fa2e8e8793af7c169f1c5062416eefbef802973286"
+    }
+  },
+  "q4-index-causal-suffix-20261213": {
+    "classification": "decision_support",
+    "stage": "native_reviewed_corrected",
+    "source_revision": "e07b254c40ae9374d3cfd79f75a666c582269fdf",
+    "native_source_commit": "3c18849d1ec6a9d737c05a691b0f339f502da6e5",
+    "worker": "Orca gpt-6-luna medium",
+    "reviewer": "native Codex gpt-6-luna max",
+    "task": "task_8aa275d1c80c",
+    "dispatch": "ctx_30f4600c9d6c",
+    "owners_closed": true,
+    "report": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research/q4-index-causal-suffix-20261213/report.md",
+    "report_sha256": "59f65348dea6bd7d3d912ad1548f30ff29835216ee91d78f49abedc6f18a3b38",
+    "review": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/review/q4-index-causal-suffix-20261213-review.md",
+    "review_sha256": "3308d52c8d4c51ad5f2039cfdb4623c35fd393dccb65cda2552f49bcf7937314",
+    "consumer": "Prefix and suffix insert before layer-major selection. The full 1048576 case passes guards, 262127 starts at min_bid=65468. Still need real buffer ownership, scratch coexistence, peak memory and matched consumer checks.",
+    "schedulable_now": false,
+    "retire_after_review": {
+      "paths": "research-inputs/<tag>/, research/<tag>-control/, research/<tag>/worker-*.json under post-reboot-tuning-20261007/ (startup evidence and input copies, review complete)",
+      "files": 259,
+      "bytes": 13261930,
+      "manifest_sha256": "153cab5155078515ee227e4ff3c10d4c7f46d0952d69437fa2bf3b35621b0fb1"
+    }
+  },
+  "q4-index-oracle-20261213": {
+    "classification": "decision_support",
+    "stage": "native_reviewed_corrected",
+    "source_revision": "e07b254c40ae9374d3cfd79f75a666c582269fdf",
+    "native_source_commit": "3c18849d1ec6a9d737c05a691b0f339f502da6e5",
+    "worker": "Orca gpt-6-luna medium",
+    "reviewer": "native Codex gpt-6-luna max",
+    "task": "task_bc0aefc435c3",
+    "dispatch": "ctx_c8c15cd3647f",
+    "owners_closed": true,
+    "report": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research/q4-index-oracle-20261213/report.md",
+    "report_sha256": "0baddf9ee2d5f6a9ae191785ec6ba4d487f2101e63a5758201329ad81cf0dc2e",
+    "review": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/review/q4-index-oracle-20261213-review.md",
+    "review_sha256": "313fd66ec9d5275d94777bb8402924fbe89b8576564374bd3e0af7c02d2ccdaf",
+    "consumer": "Period-257 keys can hide ordinal errors within a period class. Rotation by 257 modulo active does not preserve that period at three extents. Rounded ID divergence holds each changed arm, whereas trace shortfalls or excessive high-only errors stop timing. Add directed cross-period and exact rank cases.",
+    "schedulable_now": false,
+    "retire_after_review": {
+      "paths": "research-inputs/<tag>/, research/<tag>-control/, research/<tag>/worker-*.json under post-reboot-tuning-20261007/ (startup evidence and input copies, review complete)",
+      "files": 259,
+      "bytes": 13258213,
+      "manifest_sha256": "5cabddbda126598c3d4956314a5c70aa02bec19f410a6c16a2fc38f635cd438d"
+    }
+  },
+  "q4-index-precision-recovery-20261213": {
+    "classification": "decision_support",
+    "stage": "native_reviewed_corrected",
+    "source_revision": "e07b254c40ae9374d3cfd79f75a666c582269fdf",
+    "native_source_commit": "3c18849d1ec6a9d737c05a691b0f339f502da6e5",
+    "worker": "Orca gpt-6-luna medium",
+    "reviewer": "native Codex gpt-6-luna max",
+    "task": "task_672aca9c1b02",
+    "dispatch": "ctx_0e123cf28c5a",
+    "owners_closed": true,
+    "report": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research/q4-index-precision-recovery-20261213/report.md",
+    "report_sha256": "d58f602c0a968f636be75f89b988e5e407b97f11affbefe3782d2c8297a97078",
+    "review": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/review/q4-index-precision-recovery-20261213-review.md",
+    "review_sha256": "a6141ff25636cc4d42ce7a712a646cb5fd547a24f986b3597996db3756c4fcbe",
+    "consumer": "Confirm conversion rounding. Under round-to-nearest-even with a finite high part, the scaled residual is bounded by 32768. Relative residual near 2^-11 makes the omitted cross error about 2^-22 for comparable normal operands. Screen cancellation, underflow and near ties. Require real ranges and exact ID gates.",
+    "schedulable_now": false,
+    "retire_after_review": {
+      "paths": "research-inputs/<tag>/, research/<tag>-control/, research/<tag>/worker-*.json under post-reboot-tuning-20261007/ (startup evidence and input copies, review complete)",
+      "files": 259,
+      "bytes": 13264632,
+      "manifest_sha256": "cdcf9c999bbbb7bca45726d71828062e57bca4c83811c1c2cc12861a96210375"
+    }
+  },
+  "q4-index-cache-tiles-20261213": {
+    "classification": "decision_support",
+    "stage": "native_reviewed_corrected",
+    "source_revision": "e07b254c40ae9374d3cfd79f75a666c582269fdf",
+    "native_source_commit": "3c18849d1ec6a9d737c05a691b0f339f502da6e5",
+    "worker": "Orca gpt-6-luna medium",
+    "reviewer": "native Codex gpt-6-luna max",
+    "task": "task_88a4bd724864",
+    "dispatch": "ctx_96577ce40f9f",
+    "owners_closed": true,
+    "report": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research/q4-index-cache-tiles-20261213/report.md",
+    "report_sha256": "d21d672bb80c56e45f046b599f2f0d35c54ae6ebd38f482b2cd0c54cc5a98d87",
+    "review": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/review/q4-index-cache-tiles-20261213-review.md",
+    "review_sha256": "d7758bcae08afa4959278fd0e8d4e7a39fa6790147c8c77f4d16ae67d168d49c",
+    "consumer": "Distinguish prefix from original edge and repeated load requests from physical bytes. Key pack writes amortize to 2 B per query and block. Correct the accumulator count and GEMM call geometry. Await score and selection intervals plus a bounded corrected plan.",
+    "schedulable_now": false,
+    "retire_after_review": {
+      "paths": "research-inputs/<tag>/, research/<tag>-control/, research/<tag>/worker-*.json under post-reboot-tuning-20261007/ (startup evidence and input copies, review complete)",
+      "files": 259,
+      "bytes": 13260943,
+      "manifest_sha256": "1a6c8edecced23d404f5ee08c64114eced9092b20f5688c485294daea57a98f3"
+    }
   }
 }
