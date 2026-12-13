@@ -26,6 +26,9 @@ def baseline():
         raise ValueError("compiler changed")
     if digest((GEOMETRY / "strata/core/geometry_selected.hpp").read_bytes()) != "4d6a3045554541973c167945854e4ad8353bfcf47b43079ad02eacb2a4c81018":
         raise ValueError("geometry changed")
+    memory = Path("/opt/intel/oneapi/compiler/2026.2/include/sycl/ext/intel/esimd/memory.hpp")
+    if digest(memory.read_bytes()) != "f88218c06286c829261dd6ff7ee31a401c41d806ba35d9345727d50611f7da73":
+        raise ValueError("ESIMD byte-offset interface changed")
     original = KERNEL.read_text()
     # Instantiate only the measured LV=2 NVFP4 specialization in each namespace.
     start = original.index("    if (lv == 3)")
@@ -202,7 +205,7 @@ def main():
             and out.name == "fixture", "private output path")
     for comm in Path("/proc").glob("[0-9]*/comm"):
         try:
-            require(comm.read_text().strip() not in ("strata", "q4_context_gate", "q4_dflash2_pari", "ninja",
+            require(comm.read_text().strip() not in ("strata", "q4_context_gate", "q4_dflash2_pari", "q4_tail_probe", "ninja",
                                                       "prefill_dp_test"), "busy")
         except (FileNotFoundError, ProcessLookupError):
             pass
@@ -238,8 +241,11 @@ def main():
     require(result.count("prompt attention on the nvfp4 DPAS") == 6, "dispatch")
     if action == "check":
         launches = [l for l in result.splitlines() if "<--- urEnqueueKernelLaunch" in l]
-        require(len(launches) == 36 and all("UR_RESULT_SUCCESS" in l for l in launches), "trace")
-        require(result.count("parity width=") == 36, "numerical checks")
+        require(len(launches) == 52 and all("UR_RESULT_SUCCESS" in l for l in launches), "trace")
+        require(result.count("parity width=") == 52, "numerical checks")
+        require(result.count("off-grid Q width=") == 2, "Q rounding cases")
+        require(result.count("QK layout max_log_ratio_error=") == 1 and result.count("PV layout exact") == 3,
+                "QK and PV coordinates")
     else:
         require(result.count("sample width=") == 144, "missing times")
     require("prefill screen PASS" in result, "unfinished")

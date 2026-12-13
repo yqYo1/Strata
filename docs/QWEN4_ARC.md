@@ -4209,3 +4209,28 @@ a development lead. Never mix the later model gates into a
 component decision. Require matched prefill, state handoff,
 decode, long generation, agent, physical extent and route
 gates on a separate plan before integration.
+
+#### Extra prefill layout and rounding checks before compilation
+
+The review of 0f9b0f0a4d raised a possible factor-of-four K
+addressing error. The installed oneAPI 2026.2 ESIMD memory.hpp
+at lines 276–322 specifies byte offsets for gather, including
+a uint32_t pointer. Keep 128 and 16 bytes per K and scale row
+and 8 bytes per 16 coordinates. Pin this dependency. No
+change to the math or dispatch from this review.
+
+The original integer / power-of-two queries all fit in half.
+Add two off-grid FP32 query cases at 129 and 2051 selected
+cells, over 90% changed on conversion before zeroing the
+first head. Keep the same error bounds and check all six arms.
+These are synthetic stress inputs. For arm 4, use sparse Q
+to probe all 256 dimensions of each KV head. Identity V
+makes log probability ratios expose score differences. Require
+positive probabilities and absolute log ratio error <=0.0012
+for 32 cells, allowing two half roundings of probabilities.
+For 3, 4 and 5 check exact binary fractions with Q=0, one
+nonzero V contributor per coordinate at most and all scale
+bytes. Exercise remapped contiguous and scattered IDs up
+to the last physical row. No extra code inside a timed kernel.
+Require the original 36 traced launches plus 12 and 4, total
+52, before collecting any timings. Same budgets and timing plan.

@@ -24,6 +24,8 @@ SYCL_ESIMD_FUNCTION inline void prefill_qk_fp16(const Args& a, simd<int, 16> row
     // A = 8 query heads, B = 16 selected cells. Each 16-wide product has its
     // own scale. In B each uint32 is two adjacent dimensions from one cell.
     const simd<uint32_t, 16> base = rows;
+    // ESIMD gather takes byte offsets even for a uint32_t base pointer.
+    // Each K row has 128 payload bytes and a separate 16 scale bytes.
     simd<uint32_t, 32> offsets;
     offsets.template select<16, 1>(0) = base * 128u;
     offsets.template select<16, 1>(16) = base * 128u + 4u;
