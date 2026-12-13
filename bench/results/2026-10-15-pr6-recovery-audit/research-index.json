@@ -47243,5 +47243,120 @@
       "bytes": 9661237,
       "manifest_sha256": "00f190b651b728a7aa499d99712d00f145738c13f02002b05ceafb9042f8c0c2"
     }
+  },
+  "q4-sycl-tag-bounds-20261213": {
+    "classification": "decision_support",
+    "stage": "native_reviewed_corrected",
+    "source_revision": "2c2ae63cd6bdf0c84b364a026faa0ff8ce880b04",
+    "native_source_commit": "3c18849d1ec6a9d737c05a691b0f339f502da6e5",
+    "worker": "Orca gpt-6-luna medium",
+    "reviewer": "native Codex gpt-6-luna max",
+    "task": "task_72bc5d49165a",
+    "dispatch": "ctx_2c8d318b8f9a",
+    "owners_closed": true,
+    "report": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research/q4-sycl-tag-bounds-20261213/report.md",
+    "report_sha256": "d4922a4b41f736de41a8b75a67655974fbb066727f74a7b76f92471c8a6453f3",
+    "review": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/review/q4-sycl-tag-bounds-20261213-review.md",
+    "review_sha256": "066370f1d685cf790a7a64fa51aa7221576462215cdba403b5d3e4a10b3399d8",
+    "consumer": "Verify natural-wait profiling tags on the real main queue, including async errors and effective score/top-k/attention dispatch. Exposed gaps are not device service. The reviewer also read Git status, HEAD and log during lost-context recovery before the contract was restored. No edits.",
+    "schedulable_now": false,
+    "retire_after_review": {
+      "paths": "research-inputs/<tag>/, research/<tag>-control/, research/<tag>/worker-*.json under post-reboot-tuning-20261007/ (startup evidence and input copies, review complete)",
+      "files": 170,
+      "bytes": 10461315,
+      "manifest_sha256": "49ae6c0addadd06a4c5f814ebd9ea7ba5d27604c1c5651357ce18225b6ff1215"
+    }
+  },
+  "q4-async-queue-check-20261213": {
+    "classification": "decision_support",
+    "stage": "native_reviewed_corrected",
+    "source_revision": "2c2ae63cd6bdf0c84b364a026faa0ff8ce880b04",
+    "native_source_commit": "3c18849d1ec6a9d737c05a691b0f339f502da6e5",
+    "worker": "Orca gpt-6-luna medium",
+    "reviewer": "native Codex gpt-6-luna max",
+    "task": "task_a84dd603eec6",
+    "dispatch": "ctx_a716826b8a8d",
+    "owners_closed": true,
+    "report": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research/q4-async-queue-check-20261213/report.md",
+    "report_sha256": "aac367cfa6eb334bde42957069d9163eeb152173f71dba20946bb43739bc43d8",
+    "review": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/review/q4-async-queue-check-20261213-review.md",
+    "review_sha256": "c97f3b3ba3886ea17656f6b87e8824db5fbe4c5dd69174ad47b7b96c42ed90c4",
+    "consumer": "Account for nonthrowing handlers and both returned and thrown failures across shared queue consumers. A failed legacy DFlash2 destructor wait can skip frees. A terminal MTP failure ends main. Validate blocked publication and recoverable cancellation separately. Reviewer read Git status and HEAD on reset before recovering the contract. No edits.",
+    "schedulable_now": false,
+    "retire_after_review": {
+      "paths": "research-inputs/<tag>/, research/<tag>-control/, research/<tag>/worker-*.json under post-reboot-tuning-20261007/ (startup evidence and input copies, review complete)",
+      "files": 169,
+      "bytes": 10461666,
+      "manifest_sha256": "43b71716e0970e977253a2b1cdcab7abaa7da083a03e25355d6dd4881913ab7a"
+    }
+  },
+  "q4-weak-dispatch-20261213": {
+    "classification": "decision_support",
+    "stage": "native_reviewed_corrected",
+    "source_revision": "2c2ae63cd6bdf0c84b364a026faa0ff8ce880b04",
+    "native_source_commit": "3c18849d1ec6a9d737c05a691b0f339f502da6e5",
+    "worker": "Orca gpt-6-luna medium",
+    "reviewer": "native Codex gpt-6-luna max",
+    "task": "task_70d103f9e82a",
+    "dispatch": "ctx_849a42ebf16e",
+    "owners_closed": true,
+    "report": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research/q4-weak-dispatch-20261213/report.md",
+    "report_sha256": "d472c2e93c5fe2973805cdb388a993b33e25c8974935883c10d9b8b64996668b",
+    "review": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/review/q4-weak-dispatch-20261213-review.md",
+    "review_sha256": "ed123b882f13995a420245ed3ad51572d65e9c529099c08f6d5b6a7568b1ab41",
+    "consumer": "Retain the official varied-prose baseline independently. A separate hard suite needs deterministic payload identities, matched settings, actual offer counts, per-input classification and terminal-response gates excluding cap hits.",
+    "schedulable_now": false,
+    "retire_after_review": {
+      "paths": "research-inputs/<tag>/, research/<tag>-control/, research/<tag>/worker-*.json under post-reboot-tuning-20261007/ (startup evidence and input copies, review complete)",
+      "files": 169,
+      "bytes": 10460380,
+      "manifest_sha256": "79c82d86ee105a8fc2745d05910c46bb17ac095edcb02cba8651a462d87d3e53"
+    }
+  },
+  "q4-cache-warm-boundary-20261213": {
+    "classification": "decision_support",
+    "stage": "native_reviewed_corrected",
+    "source_revision": "2c2ae63cd6bdf0c84b364a026faa0ff8ce880b04",
+    "native_source_commit": "3c18849d1ec6a9d737c05a691b0f339f502da6e5",
+    "worker": "Orca gpt-6-luna medium",
+    "reviewer": "native Codex gpt-6-luna max",
+    "task": "task_b0174a5ca543",
+    "dispatch": "ctx_0c28b18bedcb",
+    "owners_closed": true,
+    "report": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research/q4-cache-warm-boundary-20261213/report.md",
+    "report_sha256": "0c1403031b29275e43453efea514362f979bd7d97e90dbc6dd32aa9499a442a1",
+    "review": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/review/q4-cache-warm-boundary-20261213-review.md",
+    "review_sha256": "af2c3f7af2ec41210c0ef16ec82fc3f42ffadbbd40276c5a0601fbd96da3a0e5",
+    "consumer": "The calibrated profile has 81944 bytes. Initial map equality does not freeze subsequent admission. DFlash2 ring log stores actual rows for replay even with stats off. Pin that setting and treat disabled logging as a separate functional arm. Reviewer read a prior short-layout report and review during reset. No edits.",
+    "schedulable_now": false,
+    "retire_after_review": {
+      "paths": "research-inputs/<tag>/, research/<tag>-control/, research/<tag>/worker-*.json under post-reboot-tuning-20261007/ (startup evidence and input copies, review complete)",
+      "files": 169,
+      "bytes": 10462429,
+      "manifest_sha256": "4473784d3e153c60dac7c5f8a0218100b82eb0706247ec32e3b897ed6976c8cf"
+    }
+  },
+  "q4-prefill-expert-shape-20261213": {
+    "classification": "decision_support",
+    "stage": "native_reviewed_corrected",
+    "source_revision": "2c2ae63cd6bdf0c84b364a026faa0ff8ce880b04",
+    "native_source_commit": "3c18849d1ec6a9d737c05a691b0f339f502da6e5",
+    "worker": "Orca gpt-6-luna medium",
+    "reviewer": "native Codex gpt-6-luna max",
+    "task": "task_10a5e9b7a618",
+    "dispatch": "ctx_c74942aba3a7",
+    "owners_closed": true,
+    "report": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research/q4-prefill-expert-shape-20261213/report.md",
+    "report_sha256": "a0cb1829933b14dc1318fb2d80f438d9af05b4affc0b0f8ccb191508d728dba3",
+    "review": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/review/q4-prefill-expert-shape-20261213-review.md",
+    "review_sha256": "ac4a90d6136a22548ddfc46bbfabf4d018dd996a81c0b52b2bd8c8f5aa86abf9",
+    "consumer": "Link exact Unbound pack and geometry before using synthetic counts. Histogram cnt[e] over the actual window W, distinguish member sl.nr or xg_c[i] and aggregate gp.nr. Conserve routed rows and check selected dispatch before GEMM specialization.",
+    "schedulable_now": false,
+    "retire_after_review": {
+      "paths": "research-inputs/<tag>/, research/<tag>-control/, research/<tag>/worker-*.json under post-reboot-tuning-20261007/ (startup evidence and input copies, review complete)",
+      "files": 169,
+      "bytes": 10462767,
+      "manifest_sha256": "657028315756f00f259c17bdd2660e3ee29b5830442f08978f4bbea5341f3219"
+    }
   }
 }
