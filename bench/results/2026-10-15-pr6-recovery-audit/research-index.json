@@ -47704,5 +47704,120 @@
       "bytes": 12602867,
       "manifest_sha256": "e019043d9b8411059991466162cb97c8eb6d22da6f058f7f2f88b012ae3b1f49"
     }
+  },
+  "q4-balance-admission-20261213": {
+    "classification": "decision_support",
+    "stage": "native_reviewed_corrected",
+    "source_revision": "19ff1fe476a200eaf132bb0958aac30d3d0e3f47",
+    "native_source_commit": "3c18849d1ec6a9d737c05a691b0f339f502da6e5",
+    "worker": "Orca gpt-6-luna medium",
+    "reviewer": "native Codex gpt-6-luna max",
+    "task": "task_f9b00089ae5c",
+    "dispatch": "ctx_75e0737be7fa",
+    "owners_closed": true,
+    "report": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research/q4-balance-admission-20261213/report.md",
+    "report_sha256": "90dc460fe330c877d496326686236af55715ccec0ffac62e0fcfed0b7b7e392b",
+    "review": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/review/q4-balance-admission-20261213-review.md",
+    "review_sha256": "c564402899b39f90d910d25ae0d1a25b4b3fd9c03f50033fc88ef6eaf81ea3a5",
+    "consumer": "Balanced prefill 21 admission. Check 49019 tokens vs 49018 rows and >81920 four arms separately. Review logger objection corrected by Main from DFlash2 normal history at dflash2.cpp:241. RING_STATS stays off. Await admission trace.",
+    "schedulable_now": false,
+    "retire_after_review": {
+      "paths": "research-inputs/<tag>/, research/<tag>-control/, research/<tag>/worker-*.json under post-reboot-tuning-20261007/ (startup evidence and input copies, review complete)",
+      "files": 243,
+      "bytes": 12713435,
+      "manifest_sha256": "409720443c27e76015fe26996431bc3754ae67ccdea5f784168c37902138c20c"
+    }
+  },
+  "q4-sweep-boundary-state-20261213": {
+    "classification": "decision_support",
+    "stage": "native_reviewed_corrected",
+    "source_revision": "19ff1fe476a200eaf132bb0958aac30d3d0e3f47",
+    "native_source_commit": "3c18849d1ec6a9d737c05a691b0f339f502da6e5",
+    "worker": "Orca gpt-6-luna medium",
+    "reviewer": "native Codex gpt-6-luna max",
+    "task": "task_0e5e9fc5deb0",
+    "dispatch": "ctx_b61aca3128d8",
+    "owners_closed": true,
+    "report": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research/q4-sweep-boundary-state-20261213/report.md",
+    "report_sha256": "e9884c46a5a3cdf5a4b805f2bcb529a7b7134017319d2dc271caf35d73216bf6",
+    "review": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/review/q4-sweep-boundary-state-20261213-review.md",
+    "review_sha256": "f99f9b4bf4b78ecd7d9ca698279b51f53e804b4a7e27199cc4c3c354edfc4b7d",
+    "consumer": "Balance seam replay. Correct tap index, suffix does not cross the seam, checkpoint flags ignored on this route. Needs a pinned physical boundary matrix and separate checkpoint harness. Native reviewer ran read-only pwd and git status before contract restoration, no product edit.",
+    "schedulable_now": false,
+    "retire_after_review": {
+      "paths": "research-inputs/<tag>/, research/<tag>-control/, research/<tag>/worker-*.json under post-reboot-tuning-20261007/ (startup evidence and input copies, review complete)",
+      "files": 242,
+      "bytes": 12714923,
+      "manifest_sha256": "374fe31ce0e1a504ba66b0dae6a27f741d9c3af20581d695b4c4bae9d3bcbf0f"
+    }
+  },
+  "q4-refill-copy-chain-20261213": {
+    "classification": "decision_support",
+    "stage": "native_reviewed_corrected",
+    "source_revision": "19ff1fe476a200eaf132bb0958aac30d3d0e3f47",
+    "native_source_commit": "3c18849d1ec6a9d737c05a691b0f339f502da6e5",
+    "worker": "Orca gpt-6-luna medium",
+    "reviewer": "native Codex gpt-6-luna max",
+    "task": "task_b1cecd8a298a",
+    "dispatch": "ctx_566783510219",
+    "owners_closed": true,
+    "report": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research/q4-refill-copy-chain-20261213/report.md",
+    "report_sha256": "d73c3e3c030c6ee1d1007cb42af8b3a2da5e043448eccbd4b152b6fca14004d3",
+    "review": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/review/q4-refill-copy-chain-20261213-review.md",
+    "review_sha256": "7964e74143e0f4133ffdef78c3958ec7dbf74c7ffef655ea0e8909f3767125c1",
+    "consumer": "Keep bulk refill pending plan. Correct bank floor and rates. Queued copies synchronously wait and residency-map upload also blocks. See prior refill phase publication. Measure the full chain before changing transfer or publication.",
+    "schedulable_now": false,
+    "retire_after_review": {
+      "paths": "research-inputs/<tag>/, research/<tag>-control/, research/<tag>/worker-*.json under post-reboot-tuning-20261007/ (startup evidence and input copies, review complete)",
+      "files": 242,
+      "bytes": 12713547,
+      "manifest_sha256": "ba1600e503d0c9e040959166dbc49bbdd6d643341c36f4cd042d2644d850d1cc"
+    }
+  },
+  "q4-window-capacity-methods-20261213": {
+    "classification": "decision_support",
+    "stage": "native_reviewed_corrected",
+    "source_revision": "19ff1fe476a200eaf132bb0958aac30d3d0e3f47",
+    "native_source_commit": "3c18849d1ec6a9d737c05a691b0f339f502da6e5",
+    "worker": "Orca gpt-6-luna medium",
+    "reviewer": "native Codex gpt-6-luna max",
+    "task": "task_b9fe10e1e0cf",
+    "dispatch": "ctx_ce5b33f04a97",
+    "owners_closed": true,
+    "report": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research/q4-window-capacity-methods-20261213/report.md",
+    "report_sha256": "537a2750ba43909b624d01069b99f942a099f41aa09e708c7a288336e7a59465",
+    "review": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/review/q4-window-capacity-methods-20261213-review.md",
+    "review_sha256": "2240076007e2eab152ea7b0b9a8d0f33deb5959d370904e919feb46a574c643e",
+    "consumer": "Two cost terms need more than a single pair. Check cap and balance interaction above 81920 rows separately from 49K. Paper sections unverified in review. Pending actual memory admission.",
+    "schedulable_now": false,
+    "retire_after_review": {
+      "paths": "research-inputs/<tag>/, research/<tag>-control/, research/<tag>/worker-*.json under post-reboot-tuning-20261007/ (startup evidence and input copies, review complete)",
+      "files": 242,
+      "bytes": 12716505,
+      "manifest_sha256": "e375ff9b5d70a7e141d2e312e502d0ca670a80bd004187ebe8f56e22f1ff72dc"
+    }
+  },
+  "q4-large-usm-indexing-20261213": {
+    "classification": "decision_support",
+    "stage": "native_reviewed_corrected",
+    "source_revision": "19ff1fe476a200eaf132bb0958aac30d3d0e3f47",
+    "native_source_commit": "3c18849d1ec6a9d737c05a691b0f339f502da6e5",
+    "worker": "Orca gpt-6-luna medium",
+    "reviewer": "native Codex gpt-6-luna max",
+    "task": "task_4a71711dde73",
+    "dispatch": "ctx_19fe61650809",
+    "owners_closed": true,
+    "report": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research/q4-large-usm-indexing-20261213/report.md",
+    "report_sha256": "380148bb77f77e5fd018920e15469767a92ee6627759d9745133053475ac3a9e",
+    "review": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/review/q4-large-usm-indexing-20261213-review.md",
+    "review_sha256": "a3bf18362b200a295aace1adf2fb3044811d9541aa94c19305938f54d1b7b653",
+    "consumer": "USM indices. Include Alloc::take 256-byte overhead at 2 GiB. Borrowed offsets differ from separate allocations. Test known backing offsets and physical seams. 19 windows at 55296 vs 26 at 40960 for 1M. Await concrete allocation evidence.",
+    "schedulable_now": false,
+    "retire_after_review": {
+      "paths": "research-inputs/<tag>/, research/<tag>-control/, research/<tag>/worker-*.json under post-reboot-tuning-20261007/ (startup evidence and input copies, review complete)",
+      "files": 242,
+      "bytes": 12714064,
+      "manifest_sha256": "b4a6c373868ba9203798e061a4e0d0e0543170f7ff4ebb410fe47d3014f8e045"
+    }
   }
 }
