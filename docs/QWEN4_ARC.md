@@ -12203,3 +12203,66 @@ GPU service varies considerably. Compare the cost of deriving group
 offsets at runtime with a precomputed metadata byte and independently
 test packed unsigned multiply-add. No service, fused job or token rate
 claim. CPU and GPU use different M and expert counts.
+
+#### Xe2 bias variants
+
+f39c2ea7c06e89e9ebb927ed6a123b13b5d14c73, same packet. Executable
+958696 bytes `13f7b750d4ae47205e293f8869e73ccf9146ed50ca5972287f4361c5656835ec`.
+All nine passed smoke and both process checks, no new kernel fault
+observed, temporary build retired. Microseconds, forward then reverse.
+
+```
+gpu32-0 46.5687 36.6498 50.0175 23.4876 mean 39.1809
+gpu32-1 63.5203 50.9123 36.0313 62.9813 mean 53.3613
+gpu32-2 42.139 37.6516 61.3236 37.5342 mean 44.6621
+gpu32-3 29.5663 63.1906 57.8484 46.7017 mean 49.3268
+gpu32-4 63.2447 59.8263 61.0893 57.5 mean 60.4151
+gpu32-5 46.408 46.3001 52.8334 60.7 mean 51.5604
+gpu32-6 62.4015 29.53 47.4154 50.5063 mean 47.4633
+gpu32-7 62.6576 50.2713 64.6538 62.6337 mean 60.0541
+gpu32-8 55.0943 37.9052 51.3176 24.3975 mean 42.1786
+gpu32-8 60.9968 61.5474 60.9476 47.3176 mean 57.7024
+gpu32-7 70.0581 70.3886 70.1183 64.9589 mean 68.8810
+gpu32-6 59.6979 65.3467 47.3416 60.3165 mean 58.1757
+gpu32-5 58.0247 67.5479 43.3796 59.7578 mean 57.1775
+gpu32-4 60.8235 65.3419 33.2461 44.2044 mean 50.9040
+gpu32-3 60.1346 68.712 62.8702 33.1107 mean 56.2069
+gpu32-2 32.7236 62.0928 55.8146 40.4494 mean 47.7701
+gpu32-1 72.402 74.6181 73.1718 64.659 mean 71.2127
+gpu32-0 40.955 41.1342 40.5598 39.3488 mean 40.4994
+```
+
+Only 3 over 1 wins both orders among single changes. Neither combined
+arm beats both prerequisites in both orders. No variant beats plain
+in both. Do not spend extra VRAM on these layouts. Keep compact offset
+as the simplest passing all-scope comparator. The measured sensitivity
+to unpack work motivates testing native mixed-width products.
+
+#### X2A evaluation
+
+Track the [user's shared Gemini design](https://share.gemini.google/G2vgLbusoICz)
+as a hypothesis. Independently implement from the mathematical description.
+Do not import sample code. Compare Q4_X2A, down L10–39 Q5_X2A, and
+additional gate L20–29 Q5_X2A. Recount all 120 tensors and trunk bytes
+from actual geometry, excluding Engram. Keep other tensors fixed to
+isolate the change. Check optional dense and Engram changes separately.
+First isolate rotation and bit allocation using scale fitting, then
+test calibration and Hessian error feedback. Require model quality
+before advancing a format. Check mixed s4 by s8 compilation, actual
+lane layout, high-plane correction, AVX2 sums, FP32 order, parity and
+performance including rotation, packing and placement. Keep final job
+bit equality even where the proposal permits tolerance. Evaluate
+decode and prefill separately before any service change.
+
+First X2A screen. Run unit discovery, then one verified offline run
+with the previous 38 inputs, identical 12 windows and controls. Stop
+on any check failure or after 8 hours. No fitting on evaluation data.
+Use unweighted group least squares, three scale iterations and actual
+plane round trips. Use A8 per 128 and ordered FP32 accumulation.
+Compare unrotated Q4 against GGUF, compact Had128 Q4 against both,
+down promotion against compact and hybrid against down. Apply the same
+six development gates against GGUF to every arm. Also report the
+proposal's stricter mean KL and top1 direction against this control.
+Keep the 4096-token test and full Hessian calibration separate. No
+external numeric threshold from a different corpus or qualification
+from the development set.
