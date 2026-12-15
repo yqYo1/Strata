@@ -11611,3 +11611,112 @@ of closed files with receipt of later shards. Timeout two hours
 for pending files and four hours for the whole process. Check all
 38 input hashes before inference, including both original GGUF
 shards, and check file identities at closure. Same corpus and gates.
+
+#### Full-model decision on the fixed-size Unbound candidate
+
+**Do not adopt either variant.** Source and measurement plan
+`654d7054b03ea4fc18c227e9cfa11ed72d25e3e7`, command above
+with --wait-shards, 2026-12-15 UTC. All 38 files verified,
+40 layers and the final mixer and LM head completed. All 882
+non-MTP GGUF tensors were accounted for, using accessed embedding
+rows only. Process exit 0 and final input checks passed. The
+initial root tokenizer lookup failure was resolved before this run.
+All BF16 assets reside in /data/llm_models/nokeepai under the pinned
+model and revision. Keep these source weights for further format
+and activation calibration tests. No raw logits or duplicate models
+written. Nine unit tests passed.
+
+The 35037607040 trunk weights occupy 22724039168 bytes
+(5.188491 bpw), plus 20480458752 PLE weights in 14080315392
+bytes (5.5 bpw). Combined text payload 5.303406 bpw.
+The two GGUF files occupy 37302154144 bytes including 486792192
+bytes of MTP tensors. Counting all headers and padding and excluding
+MTP payload gives 5.304992 bpw. The candidate has equal logical
+payload by construction. No candidate file was exported. Runtime
+layout, scales in temporary buffers and peak memory are separate.
+
+Teacher uses original BF16 weights evaluated in FP32. GGUF decodes
+original Q4_K_M and Q5_0 Engram in FP32. Weight substitutes only
+the 100 Q4_K routed matrices from the original teacher. A8 also
+rounds their activation inputs, including the applicable down
+projections. All arms independently select experts. No native KV
+quantization or draft tokens. Temperature 1, full vocabulary.
+The counts below are teacher argmax matches at rank one and within
+the first five. Perplexity uses the actual next token. KL and JS
+are in nats. Window order follows windows.txt, zero-based.
+
+```
+window arm positions mean_KL p95_KL mean_JS NLL PPL top1 top5
+all teacher 1332 0.00000000 0.00000000 0.00000000 2.08380580 8.03499037 1332 1332
+all gguf 1332 0.06590166 0.25230049 0.01448865 2.16524900 8.71677215 1198 1328
+all weight 1332 0.07121181 0.27931942 0.01552099 2.17675255 8.81762490 1196 1329
+all a8 1332 0.06963941 0.25372647 0.01535635 2.17245442 8.77980699 1184 1330
+0 teacher 111 0.00000000 0.00000000 0.00000000 3.16510731 23.69128613 111 111
+0 gguf 111 0.10895386 0.42915501 0.02324486 3.28833195 26.79812574 95 110
+0 weight 111 0.09774398 0.35370182 0.02133256 3.39219656 29.73118680 96 111
+0 a8 111 0.10005240 0.44106718 0.02171916 3.33232368 28.00333707 97 111
+1 teacher 111 0.00000000 0.00000000 0.00000000 2.28149814 9.79133823 111 111
+1 gguf 111 0.06426326 0.20198950 0.01478425 2.41021179 11.13631945 103 111
+1 weight 111 0.07329271 0.28280791 0.01648398 2.36472445 10.64110629 100 111
+1 a8 111 0.07509580 0.30485773 0.01749146 2.36128949 10.60461715 98 111
+2 teacher 111 0.00000000 0.00000000 0.00000000 2.53008836 12.55461536 111 111
+2 gguf 111 0.08980057 0.28909684 0.01891253 2.72774842 15.29840271 96 111
+2 weight 111 0.08585163 0.39660899 0.01856874 2.72573588 15.26764497 102 111
+2 a8 111 0.07616839 0.29742565 0.01680069 2.71375103 15.08575668 104 111
+3 teacher 111 0.00000000 0.00000000 0.00000000 2.10055054 8.17066691 111 111
+3 gguf 111 0.08408900 0.33755224 0.01843956 2.27219240 9.70064519 104 110
+3 weight 111 0.06806251 0.27467930 0.01562159 2.25059534 9.49338591 101 111
+3 a8 111 0.07990474 0.25424756 0.01845533 2.31854188 10.16084778 98 111
+4 teacher 111 0.00000000 0.00000000 0.00000000 2.46357127 11.74668731 111 111
+4 gguf 111 0.08105640 0.27052154 0.01862743 2.53537987 12.62122439 91 111
+4 weight 111 0.08985903 0.28153241 0.01983996 2.59915701 13.45239303 92 111
+4 a8 111 0.08139978 0.32149420 0.01843538 2.52715472 12.51783863 93 111
+5 teacher 111 0.00000000 0.00000000 -0.00000000 1.74776891 5.74177793 111 111
+5 gguf 111 0.03323959 0.13136873 0.00765968 1.78586740 5.96475153 99 111
+5 weight 111 0.03279561 0.11492504 0.00762600 1.77030993 5.87267322 100 111
+5 a8 111 0.02945934 0.10302667 0.00689026 1.77436612 5.89654225 99 111
+6 teacher 111 0.00000000 0.00000000 0.00000000 2.41276172 11.16475251 111 111
+6 gguf 111 0.06038969 0.19007164 0.01376909 2.53674841 12.63850885 96 111
+6 weight 111 0.07843288 0.19519978 0.01736232 2.54033051 12.68386241 96 111
+6 a8 111 0.08773820 0.24499261 0.01910651 2.53019813 12.55599359 96 111
+7 teacher 111 0.00000000 0.00000000 0.00000000 2.02662916 7.58846368 111 111
+7 gguf 111 0.03224986 0.09225811 0.00761816 2.04553581 7.73330102 102 110
+7 weight 111 0.04520634 0.13595803 0.01086414 2.06652608 7.89734070 97 110
+7 a8 111 0.04273580 0.14500658 0.01031007 2.06933126 7.91952525 99 110
+8 teacher 111 0.00000000 0.00000000 -0.00000000 0.75866680 2.13542737 111 111
+8 gguf 111 0.00997810 0.05065158 0.00231190 0.76718671 2.15369874 108 111
+8 weight 111 0.00978831 0.05428376 0.00229937 0.76381028 2.14643920 107 111
+8 a8 111 0.00951361 0.04448957 0.00227372 0.75240621 2.12210009 108 111
+9 teacher 111 0.00000000 0.00000000 0.00000000 0.58358819 1.79245859 111 111
+9 gguf 111 0.01471587 0.06723685 0.00359495 0.60725193 1.83538070 110 111
+9 weight 111 0.01089082 0.05552479 0.00266642 0.59034658 1.80461376 110 111
+9 a8 111 0.01246624 0.05017422 0.00307194 0.59517804 1.81335376 108 111
+10 teacher 111 0.00000000 0.00000000 0.00000000 2.80872552 16.58876264 111 111
+10 gguf 111 0.12386734 0.38964065 0.02520855 2.74684351 15.59333394 98 110
+10 weight 111 0.15813436 0.54830705 0.03057857 2.77209576 15.99211454 99 110
+10 a8 111 0.13795387 0.33450538 0.02758766 2.80540898 16.53383659 92 110
+11 teacher 111 0.00000000 0.00000000 0.00000000 2.12671371 8.38725853 111 111
+11 gguf 111 0.08821643 0.33409106 0.01969285 2.25968984 9.58011731 96 111
+11 weight 111 0.10448354 0.40375429 0.02300818 2.28520220 9.82767313 96 110
+11 a8 111 0.10318472 0.37937238 0.02213401 2.28950355 9.87003653 92 111
+```
+
+Recomputed the aggregate mean KL, JS, NLL and both agreement rates
+from all 12 windows and checked all predicates. Each candidate
+reduced mean KL in six windows and raised it in six. For A8 the
+largest absolute mean KL increase was window 6 (English transit).
+Weight alone fails KL (+8.06%), p95 KL, JS (+7.13%) and PPL
+(+1.16%). A8 fails mean KL (+5.67%), JS (+5.99%) and top-1
+(14 fewer matches, −1.051 percentage points). It passes p95 KL,
+PPL (+0.72%) and top-5. The improved local Frobenius error did
+not predict the complete model result. No token-speed qualification
+or claim of statistical significance. These short windows do not
+exercise the long-context sparse budget, cache or RESTORE behavior.
+
+Keep the fixed grid as the negative control for the next decision
+on the same inexpensive integer dot. Test activation-aware scaling
+and expert-balanced calibration on separate data, without adding
+per-group floating operations to the hot loop. Use new held-out
+windows before any adoption decision. Native B570 and AVX2 throughput
+and matched service speed remain the selection criteria for eligible
+formats. Do not promote a numerical improvement alone.
