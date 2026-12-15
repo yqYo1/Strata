@@ -21,7 +21,7 @@ using I = int32_t;
 using F = e::simd<float,128>;
 using D = e::simd<I,128>;
 using W = e::simd<U,128>;
-enum Mode { Affine, Group, Byte, Half };
+enum Mode { Affine, Group, Byte, Half, Path, Offset };
 
 struct Tiles {
     U *codes, *bytes;
@@ -68,12 +68,22 @@ void prefill(sycl::queue &q,Tiles p,int n,int k,int experts,int tiles) {
 #pragma unroll
                         for(int r=0;r<2;++r) {
                             e::simd<U,16> v=(z>>(4*r))&0x0f0f0f0fu;
-                            if constexpr(mode==Group) {
+                            if constexpr(mode==Group || mode==Path || mode==Offset) {
                                 // Each product fits one byte. Bias removal by
                                 // adding the modular inverse cannot carry if
                                 // performed on byte lanes.
                                 v*=g;
-                                e::simd<U,16> bias=g*0x08080808u;
+                                e::simd<U,16> delta=0;
+                                if constexpr(mode==Offset) delta=g>>1;
+                                if constexpr(mode==Path) {
+                                    // Last two packets use pairs of groups of eight.
+                                    int previous=j>=k/32-2 ? (u<2 ? -1 : 1) : u-1;
+                                    if(previous>=0) {
+                                        auto state=e::convert<U>((gain>>(4*previous))&1);
+                                        delta=state*(g>>1);
+                                    }
+                                }
+                                e::simd<U,16> bias=(g*8u-delta)*0x01010101u;
                                 auto a8=v.template bit_cast_view<uint8_t>();
                                 a8-=bias.template bit_cast_view<uint8_t>();
                             }
@@ -102,7 +112,7 @@ void prefill(sycl::queue &q,Tiles p,int n,int k,int experts,int tiles) {
         }
 #pragma unroll
         for(int u=0;u<reuse;++u) {
-            if constexpr(mode==Group || mode==Byte) {
+            if constexpr(mode==Group || mode==Byte || mode==Path || mode==Offset) {
                 if constexpr(trace) e::block_store<I,128>(p.raw+(id+u*(n/16))*128,dots[u]);
                 auto s=e::block_load<float,16>(p.scale+wt*16);
                 auto step=e::block_load<float,8>(p.step+(token+u)*8);
@@ -263,9 +273,7 @@ int main(int argc,char **argv) {
     std::printf("%s\n", name.c_str());
     if(name.find("B570")==std::string::npos || q.get_backend()!=sycl::backend::ext_oneapi_level_zero)
         return 4;
-    for(int tiles:{1,4}) test(q,2048,smoke?1:16,tiles,reverse,smoke);
-    if(smoke) test(q,2048,1,4,false,true,true);
-    if(smoke) common_packet_parity(q);
+    common_packet_parity(q,smoke,reverse);
     q.wait_and_throw();
     std::puts("verified");
 }

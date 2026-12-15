@@ -106,3 +106,22 @@ to match NumPy with separate host and device packet preparation and AVX2
 widths 1 and 4 and mode 5. Cover zeros, ties, tiny values and an outlier.
 No speed claim for this diagnostic. The controller at c96a752b96 remains
 the reproducible timing command. Retire this build after verification.
+
+## Three integer decoders
+
+Use the pooled up rows above with encode_path modes 0 (plain), 1
+(two-state) and 2 (fixed half offset). Verify the same exact parity
+conditions for all modes including shared tails. Require clean UR smoke,
+then two fresh processes. Order 012210 twice and 210012 twice, no UR
+observer. Verify all outputs before and after timed batches. Stop on
+error or under 1 ms per batch. Keep individual times. Compare to plain
+by process mean, requiring both orders faster for a speed win. A slower
+decoder can still inform the cost of meeting the quality gate.
+
+AVX2 single-thread hot M1 and M4 include A8 rearrangement and sum
+preparation, 256 repeats each. CPU runtime metadata uses one byte per
+eight weights, including any correction. Arc M32 uses four M8 DPAS tiles
+per unpack, 16 copies at separate addresses, 512 submissions including
+completion of the batch. K2048 N512. Exclude activation quantization,
+static weight packing, GPU input tiling and uploads. No inference
+adoption or dispatch conclusions. Retire the build after verification.

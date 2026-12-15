@@ -35,13 +35,13 @@ with NVFP4 KV, then verify shared changes on Unsloth before adoption.
 Prioritize fundamental inference engine improvements over parameter sweeps.
 Trace measured costs to the implementation and preserve numerical correctness,
 state handoff, error handling and maintainability when improving throughput.
-Keep Q4_K_M and NVFP4 fixed for standard Unbound comparisons. Also investigate
-isolated, hardware-specific quantization for Qwen4 Unbound. Consider
-existing formats including less widely used methods and reductions in
-Q4_K_M unpacking, staging and XMX preparation. Continue actionable
-experiments through verification rather than ending on a task list.
-Maximize measured
-inference speed at approximately Q4_K_M trunk bits per weight.
+Use Q4_K_M as a size, quality and speed reference. Its encoding need
+not be retained. Select existing or new representations by measured
+end-to-end performance at similar or lower trunk bpw and equivalent
+or better whole-model quality. Include less widely used formats and
+compare unpack, staging and XMX preparation costs. Keep KV matched
+within weight experiments and evaluate KV choices separately. Continue
+actionable experiments through verification rather than ending on a task list.
 Exclude the Engram lookup table from both bytes and weights. Account for
 host storage and lookup cost separately. Screen Q8_0 Engram independently,
 keeping Engram matched across trunk comparisons and active in quality tests.

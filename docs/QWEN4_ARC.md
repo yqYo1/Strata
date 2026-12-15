@@ -17,11 +17,12 @@ isolate costs, then improve kernels, scheduling and state management with
 explicit correctness, failure handling and performance checks.
 Compare the limiting resource with theoretical and sustained rates for
 this PC. Estimate recoverable wall time before optimizing a stage.
-Target over 2000 tok/s on repeated long Unbound prefill. Keep Q4_K_M and
-NVFP4 as the fixed service baseline. Preserve other routes and stock clocks.
-Test independent formats offline first. Optimize measured speed within
-approximately the original Q4_K_M whole-model bits per weight including
-metadata. Require equivalent or better model quality as an adoption gate.
+Target over 2000 tok/s on repeated long Unbound prefill. Compare
+existing and new encodings against Q4_K_M for size, quality and speed.
+Select by end-to-end speed at comparable or lower trunk bits per weight
+including metadata and excluding Engram. Hold KV fixed within weight
+comparisons. Preserve other routes and stock clocks. Test offline first.
+Require equivalent or better model quality as an adoption gate.
 Use the same high-precision reference and held-out prompts, with full-vocabulary
 KL and multiple complementary metrics across the complete network.
 Local matrix errors only diagnose individual operations. Include task scores,
@@ -31,6 +32,8 @@ for prefill and decode independently, including packing, transfers, handoff
 and process memory. Limit CPU optimization to CPU-eligible operations
 such as nonresident experts. Require the same quantized values to run
 efficiently on B570, with device-specific packing and kernels where useful.
+Require bit-identical activation rounding, accumulators and final job
+outputs across placements, including fused operations and handoff.
 Do not require AVX-512 or VNNI. Check saturation of
 pairwise integer products. Avoid BF16 in CPU-eligible inference including
 activation inputs. On B570 treat lower-bit floats as storage savings and
@@ -12107,3 +12110,57 @@ through a different scope. No selection based on partial metrics.
 Prioritize passing wider coverage with a cheap decoder for separate
 kernel checks. These development data cannot establish adoption.
 Allow up to 8 hours for the single serialized offline run.
+
+#### Complete integer decoder screen
+
+Source 6612c2cc24b451f5bdd9f4904a08b2909c27bf8a. Verified the
+source before and after, all model inputs, 40 layers and 12 windows
+of 111 positions each. Reference PyTorch convolution and DeltaNet.
+Calibration touched 147 to 230 experts per layer. GGUF metrics exactly
+repeated the prior control. All trunk payloads including metadata
+are 5.188491 bpw. Replacements use 4.5 bpw on the selected tensors.
+The all scope replaces 100 routed tensors and leaves the other 20
+unchanged. Engram stays separate. This is offline development evidence
+without KV quantization or speculative decoding.
+
+```
+arm KL KL95 JS top1 top5 nll ppl failed
+teacher 0.00000000 0.00000000 0.00000000 1.00000000 1.00000000 2.08380580 8.03499037 control
+gguf 0.06590166 0.25230049 0.01448865 0.89939940 0.99699700 2.16524900 8.71677215 control
+plain_gate 0.06691220 0.25789386 0.01435107 0.89639640 0.99699700 2.17471642 8.79968931 pass
+plain_up 0.06608767 0.25226828 0.01452155 0.90165165 0.99699700 2.16775823 8.73867193 pass
+plain_down 0.06834672 0.25936425 0.01512790 0.89039039 0.99774775 2.17369145 8.79067451 pass
+plain_pair 0.06990364 0.27389539 0.01526015 0.89489489 0.99774775 2.17676898 8.81776977 kl,kl95,js,ppl
+plain_all 0.07141170 0.28272413 0.01533997 0.89414414 0.99624625 2.16915942 8.75092511 kl,kl95,js
+path_gate 0.06543114 0.23325546 0.01430830 0.90165165 0.99774775 2.15460765 8.62450567 pass
+path_up 0.06507941 0.25528927 0.01452041 0.90090090 0.99774775 2.16584564 8.72197442 pass
+path_down 0.06616014 0.24471897 0.01428532 0.89339339 0.99549550 2.17231942 8.77862179 pass
+path_pair 0.06625440 0.26982147 0.01444975 0.88963964 0.99774775 2.15789339 8.65289022 kl95
+path_all 0.06450200 0.23896800 0.01431791 0.89864865 0.99924925 2.17297235 8.78435548 pass
+offset_gate 0.06987488 0.26033626 0.01497297 0.89864865 0.99624625 2.16550801 8.71903014 kl
+offset_up 0.06307110 0.23640234 0.01423424 0.89789790 0.99924925 2.16976626 8.75623710 pass
+offset_down 0.06468210 0.25171440 0.01412551 0.90915916 0.99774775 2.17029909 8.76090397 pass
+offset_pair 0.06990277 0.25490276 0.01483454 0.89564565 0.99624625 2.17266371 8.78164463 kl
+offset_all 0.06491942 0.23452715 0.01424425 0.89564565 0.99849850 2.16595177 8.72290013 pass
+
+window GGUF_KL delta_plain_all delta_path_all delta_offset_all
+0 0.1089539 0.0119250 -0.0184861 -0.0177161
+1 0.0642633 0.0192728 0.0215732 0.0087936
+2 0.0898006 0.0108307 -0.0225151 -0.0056927
+3 0.0840890 -0.0153537 0.0110621 0.0194238
+4 0.0810564 -0.0089272 -0.0113448 -0.0222975
+5 0.0332396 -0.0018904 -0.0014472 -0.0004063
+6 0.0603897 0.0151367 0.0126926 -0.0002405
+7 0.0322499 -0.0001781 0.0031257 0.0087628
+8 0.0099781 -0.0001370 0.0003163 -0.0010408
+9 0.0147159 -0.0035611 -0.0016626 0.0016644
+10 0.1238673 0.0270545 -0.0004362 0.0152188
+11 0.0882164 0.0119482 -0.0096738 -0.0182565
+```
+
+Both path and offset pass all six development gates at full eligible
+coverage. Neither passes every narrower scope. Preserve the failures
+above. The two all arms have slightly higher PPL than GGUF. No quality
+superiority claim. Screen both decoders against plain at equal XMX reuse
+and on Zen 3 as specified in bench/sycl/expert_int8/README.md. Check
+whether the extra bias arithmetic consumes the available speed margin.

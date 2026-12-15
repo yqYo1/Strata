@@ -41,7 +41,7 @@ def guard():
     rev = sys.argv[1]
     files = git("ls-files", str(HERE.relative_to(ROOT))).decode().splitlines()
     check(set(files) == {str(p.relative_to(ROOT)) for p in HERE.iterdir()}, "input list")
-    for name in files+SOURCES+["bench/sycl/unbound_quant/calibrated.py"]:
+    for name in files+SOURCES+["bench/sycl/unbound_quant/gain_path.py", "bench/sycl/unbound_quant/integer_groups.py"]:
         check(git("show", rev+":"+name) == (ROOT/name).read_bytes(), name)
     for line in (HERE/"tools.sha256").read_text().splitlines():
         expected, path = line.split()
@@ -57,10 +57,10 @@ def guard():
 def run():
     guard()
     python = Path.home()/".local/share/strata-sycl/quality-venv/bin/python"
-    check(python.samefile(sys.executable), "encoder Python")
+    check(python.is_file(), "encoder Python")
     packet = subprocess.check_output([python, "-IB", HERE/"packet.py"],
         env=dict(ENV,NUMBA_NUM_THREADS="6",OPENBLAS_NUM_THREADS="1"), timeout=120)
-    check(len(packet)==589824+2048+262144+128+65536+131072, "packet size")
+    check(len(packet)==3*(589824+2048+262144+128+65536+131072), "packet size")
     print("packet",len(packet),hashlib.sha256(packet).hexdigest(),flush=True)
     guard()
     # No retained project build. Verify the original recipe before retiring
@@ -84,7 +84,7 @@ def run():
     def verify():
         guard()
         check(all((p.stat().st_size,sha(p)) == v for p,v in record.items()), "identity")
-    for arg in ("smoke",):
+    for arg in ("smoke","forward","reverse"):
         verify()
         env = ENV.copy()
         if arg=="smoke":
@@ -94,6 +94,17 @@ def run():
         result = subprocess.run([exe,arg], env=env, cwd=temp, timeout=180,
                                 capture_output=True, input=packet)
         print(result.stdout[:12000].decode(),result.stderr[:1500].decode(),flush=True)
+        rows = result.stdout.splitlines()
+        modes = [] if arg=="smoke" else [0,1,2,2,1,0]*2
+        if arg=="reverse":
+            modes = [2-v for v in modes]
+        expected = [f"up packet {v} codes 65536 scales 32 outputs 16384 exact".encode()
+                    for v in range(3)]
+        check(rows[1:4]==expected and len(rows)==5+3*len(modes), "packet checks")
+        for i, v in enumerate(modes):
+            for j, label in enumerate(("cpu packet 1", "cpu packet 4", "gpu packet 32")):
+                prefix, us = rows[4+i*3+j].rsplit(b" ", 1)
+                check(prefix==f"{label} {v}".encode() and 0<float(us)<1e6, "timing")
         check(result.returncode==0 and result.stdout.endswith(b"verified\n") and not result.stderr,
               (arg,result.returncode))
     verify()
