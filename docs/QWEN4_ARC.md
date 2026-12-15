@@ -10404,3 +10404,101 @@ Retired verified diagnostic logs after recording digests:
 - `/tmp/strata-q4-phases-fkrybsj7` 4 264670 `ca27aa404e18157f7610a7e77505dab11936a9367f8d7a9be04a0a2795ce92a8`
 - `/tmp/strata-q4-recurrence-audit-w2jnyvtn` 18 98202 `75f516605114a0057d88a8fb622819fa2b13220e90b811dd1989f3536064e2bb`
 - `/tmp/strata-q4-phases-jevo57vc` 8 336620 `ec801f5f6d38ca0ee90fa5357f146a3c7a352d68d60602e2d33d6ecf5ce2af9e`
+
+##### G8 Unbound 33185 GDN service timing
+
+Ran recurrence.py timing at `0c37b3bbf7c20681e389514c0a671c9d9af1c8f1`.
+G8 strata SHA-256 `870e2b3cdff58a2bec4d870fdbebb016a1d9867b7eefde545e66d45789559012`.
+Niko 0178 `3c18849d1ec6a9d737c05a691b0f339f502da6e5` with the G8 patches.
+B570, Unbound Q4_K_M, DFlash2 Q4 spec 8 confidence 0.6, RAM Engram,
+NVFP4, LV2, 65536 context, layer-major 40960 cap, 4096 chunk,
+2048 inner, fence off. A column pipeline, B register QK, C two steps.
+All 18 processes had 2244 slots, 1171 MiB free and the same profile.
+After a 45-token warmup each served two distinct requests with thinking
+and 24 output tokens each. Zero reuse, 33184 sweep rows, 967 borrowed
+slots (2054356992 bytes). Request SHA-256 in position order
+
+- `d2bff7c04a557797dbe00c71e3316e5c510b00abd8cd02c3e55e875efeee6531`
+- `e1c934439de3c9c144612f7fb4296615789b6ce6952986f6fad6445b2e8f8911`
+
+All 36 samples checked against the request journals. Clean exit,
+post-run hashes verified and no Xe fault in the kernel log.
+Each triple below gives native ms, tok/s and client TTFT seconds.
+
+```
+process first second
+0-A 23798.4 1394.4 23.845 23218.2 1429.3 23.265
+0-B 22675.9 1463.4 22.724 22723.7 1460.4 22.773
+0-C 22561.2 1470.9 22.612 22647.3 1465.3 22.694
+1-C 22894 1449.5 22.949 22586.7 1469.2 22.661
+1-B 23078.1 1437.9 23.127 22508.6 1474.3 22.554
+1-A 23757.2 1396.8 23.808 23713.2 1399.4 23.759
+2-B 22779.2 1456.8 22.828 23124.1 1435.1 23.172
+2-C 22710.8 1461.2 22.765 22804.5 1455.2 22.853
+2-A 23539.6 1409.8 23.593 23480.8 1413.3 23.534
+3-A 23729.5 1398.5 23.778 23400.8 1418.1 23.45
+3-C 25233.5 1315.1 25.287 24956.7 1329.7 25.009
+3-B 25734.4 1289.5 25.788 25098.8 1322.2 25.15
+4-C 24670.6 1345.1 24.72 24417.7 1359.1 24.472
+4-A 26035.8 1274.6 26.123 25936.3 1279.5 25.993
+4-B 25369 1308.1 25.419 24174.9 1372.7 24.225
+5-B 23621.7 1404.9 23.678 23240.7 1427.9 23.291
+5-A 23658.4 1402.7 23.725 23201.3 1430.3 23.25
+5-C 22639.5 1465.8 22.741 22415 1480.5 22.467
+
+key n median_pp min_pp max_pp median_ms median_ttft_s
+G8-33185-A0 6 1397.65 1274.6 1409.8 23743.35 23.793
+G8-33185-B0 6 1421.4 1289.5 1463.4 23349.9 23.4025
+G8-33185-C0 6 1455.35 1315.1 1470.9 22802.4 22.857
+G8-33185-A1 6 1415.7 1279.5 1430.3 23440.8 23.492
+G8-33185-B1 6 1431.5 1322.2 1474.3 23182.4 23.2315
+G8-33185-C1 6 1460.25 1329.7 1480.5 22725.9 22.7735
+
+contrast position metric wins/6 median_ratio
+BA 0 ms 5 0.983429
+BA 0 TTFT 5 0.983588
+CB 0 ms 6 0.976552
+CB 0 TTFT 6 0.976691
+CA 0 ms 5 0.960370
+CA 0 TTFT 5 0.960661
+BA 1 ms 4 0.988976
+BA 1 TTFT 4 0.988911
+CB 1 ms 4 0.980308
+CB 1 TTFT 4 0.980285
+CA 1 ms 5 0.969502
+CA 1 TTFT 5 0.969415
+```
+
+All contrasts passed the lower median and at least four wins
+rule on both metrics at both positions. Preserve round 3 losses
+and round 4 slowdown. Cause unknown. Prioritize C in the next
+handoff check. This is evidence for reducing prefill recurrence
+time in this service workload. No hardware saturation claim,
+sustained decode, physical context, RESTORE or release qualification.
+Keep ordinary deployment. Check split scratch reuse independently
+before combining it with the fence and GDN.
+
+##### Additional G7 edge pairs before the generation change
+
+Separate from the reset series above, at `7a2ad0027cccff226cbb0033dd25d8415293e610`
+the 4098 count pairs (mode 1, IDs 2 then 0) gave 7154.9 / 6669.1
+and 6607.4 / 6273.5 ms with forward ledger, 6536.6 / 6842.2 ms
+without it. All six logs match the G8 edge handoff above and trace
+`30909c7d00c0aefb689d1d8876b489bd081701c9a1108614a03436c87f9c89fc`.
+The four ledger hashes match
+`52be77217d89e3e4c4bd01817284392dc5dcf5797228def9d2dc05666442a1e8`.
+The last pair exited successfully but G7 was already replaced when
+its handle was collected. No generation closure for that pair.
+Historical only. The G7 reset failure stands.
+
+Retire the closed raw directories after push and digest verification.
+Counts, bytes and inventory SHA-256 in G8 then G7 order follow.
+
+- /tmp/strata-q4-recurrence-timing-tio7y46l 108 729292
+  `080091e9cf0316178b39d080b3820fd25a79bd18d9a3ae457ee45fe41ea90e1e`
+- /tmp/strata-q4-phases-r5hw1a43 4 295800
+  `acaf7fd2868241329f044616a2bc64bf79e428fc2df071a2f6c67bdcf0374b11`
+- /tmp/strata-q4-phases-a8rf1yox 4 295800
+  `1538770eb6fdfc7741478f02adff3473996e5572feb5fb76ee9e697bf68a3eff`
+- /tmp/strata-q4-phases-4rzym4xc 4 254928
+  `cafb9f0347c022c12e06d87f9d45547b4019a2608b43887a68537f23025fcffa`
