@@ -11417,9 +11417,10 @@ No extra engine generation, production rollout or KV change in this trial.
 Speed is the objective. Use the fixed-size mixed candidate from
 f6be106c06 on the 100 Q4_K routed tensors, preserving the 20
 higher-precision routed tensors. Include every text layer, Engram
-and output head. Measure the complete text model payload and report
-the trunk, PLE and combined bpw separately. Count common metadata
-and alignment for both, excluding unused MTP and vision tensors.
+and output head. Use only trunk tensor bytes and trunk weights for bpw.
+Exclude the per_layer_token_embd lookup table, unused MTP and vision.
+Keep PLE projections in the trunk. Report lookup storage, file overhead
+and runtime costs separately. Test Q8_0 lookup with matched controls.
 
 Use nokeepai BF16 51d1db697eb4613ba5aa478d485f0df0feb06190
 as the common teacher. Compare the original cba214e66a GGUF Q4_K_M
@@ -11508,10 +11509,9 @@ written. Nine unit tests passed.
 
 The 35037607040 trunk weights occupy 22724039168 bytes
 (5.188491 bpw), plus 20480458752 PLE weights in 14080315392
-bytes (5.5 bpw). Combined text payload 5.303406 bpw.
+bytes charged separately to Engram.
 The two GGUF files occupy 37302154144 bytes including 486792192
-bytes of MTP tensors. Counting all headers and padding and excluding
-MTP payload gives 5.304992 bpw. The candidate has equal logical
+bytes of MTP tensors. Headers and padding remain outside the payload metric. The candidate has equal logical
 payload by construction. No candidate file was exported. Runtime
 layout, scales in temporary buffers and peak memory are separate.
 
@@ -11600,3 +11600,226 @@ per-group floating operations to the hot loop. Use new held-out
 windows before any adoption decision. Native B570 and AVX2 throughput
 and matched service speed remain the selection criteria for eligible
 formats. Do not promote a numerical improvement alone.
+
+#### Activation-weighted integer groups and independent Engram screen
+
+Use the same verified full command and original 12 windows for development
+only. Run once in lockstep, stopping on any verification, routing, finite,
+shape or mapping failure. Four separate calibration sequences of 64 tokens
+pass through each teacher layer before scoring. Estimate a diagonal input
+second moment per expert, shrink toward the layer with 64 pseudo-observations,
+clip relative importance to [0.125,8], minimize weighted reconstruction error
+and refit the final half scale by scalar weighted least squares. Gather the
+down inputs after SiLU multiplication. Preserve all packed fields, including
+the shared tail. This original design tests a cheap diagonal approximation
+motivated by the calibration papers above. No trellis decoder or online
+smoothing. Isolate the encoder from the earlier fixed grid via the same
+controls and windows. Treat the joint fit as one candidate for screening,
+with separate moment and refit ablations required before adoption.
+
+Keep Q5_0 Engram for the baseline, gate-only, up-only, down-only, gate+up,
+all changed weights with float inputs, and all with A8. Test a separate
+Q8_0 Engram control and all-A8 arm using gguf 0.19.0 on accessed teacher
+rows. Require the previous six quality screens against the same Engram
+to advance any trunk variant to a native component trial. Use the Q5_0
+baseline to judge the Engram-only change. No selection from Q8_0 masking
+a failed Q5_0 comparison. Count only 35037607040 trunk weights and their
+payload for bpw. Charge lookup storage on the host and later measure its
+latency separately. No format deployment from this development set.
+
+#### Calibrated development outcome
+
+Measured source c2581b39b6345029d70d3f15c5b1879ff8869f01,
+ten unit tests passed. All 38 inputs verified before scoring and
+identities checked after. Same 1332 positions, controls identical to
+654d7054b0. Of 256 experts, 147 to 230 observed per calibration layer
+(2048 assignments each). Host table bytes 14080315392 or 21760487424
+for Q8_0. No lookup latency result. All trunk payloads 5.188491 bpw.
+Only Q4_K projections change. Gate, up, down and pair use A8 on the
+changed projections. Q8 and a8q8 alone change the lookup table.
+
+```
+arm KL KL95 JS NLL PPL teacher_argmax_hits top5_hits failed_screens
+teacher 0.00000000 0.00000000 0.00000000 2.08380580 8.03499037 1332 1332 -
+gguf 0.06590166 0.25230049 0.01448865 2.16524900 8.71677215 1198 1328 -
+q8 0.06641514 0.24604026 0.01454095 2.16471385 8.71210859 1188 1327 -
+gate 0.06867961 0.25906934 0.01466424 2.16479294 8.71279762 1198 1328 -
+up 0.06577256 0.24561708 0.01455420 2.17015505 8.75964210 1198 1330 -
+down 0.06983641 0.25176686 0.01526016 2.18081386 8.85350888 1189 1327 kl,js,ppl
+pair 0.06862160 0.27404138 0.01514708 2.17153007 8.77169508 1203 1330 kl95
+weight 0.06796594 0.25632777 0.01481556 2.17121235 8.76890857 1176 1330 top1
+a8 0.07130875 0.27367096 0.01529178 2.17271382 8.78208471 1191 1328 kl,kl95,js
+a8q8 0.06849802 0.25680196 0.01480797 2.17880150 8.83571030 1191 1330 ppl
+```
+
+Per-window mean KL in input order for the interaction comparison.
+Full scores can be regenerated using the pinned command and inputs.
+
+```
+gguf 0.1089539 0.0642633 0.0898006 0.0840890 0.0810564 0.0332396 0.0603897 0.0322499 0.0099781 0.0147159 0.1238673 0.0882164
+q8 0.1035276 0.0773693 0.0857519 0.0707232 0.0748763 0.0316942 0.0681449 0.0305667 0.0088182 0.0155133 0.1465626 0.0834335
+gate 0.1169291 0.0693378 0.0917929 0.0734235 0.0680271 0.0303142 0.0671289 0.0289270 0.0100009 0.0137855 0.1589243 0.0955640
+up 0.0943947 0.0652489 0.0873696 0.0924668 0.0730368 0.0354891 0.0721751 0.0363103 0.0094928 0.0128605 0.1210962 0.0893301
+down 0.1117351 0.0834284 0.0770287 0.0884576 0.0774238 0.0345002 0.0828736 0.0354947 0.0092808 0.0163987 0.1462102 0.0752051
+pair 0.0937570 0.0763550 0.1025908 0.0987186 0.0721486 0.0293255 0.0681280 0.0336927 0.0092664 0.0119193 0.1278840 0.0996732
+weight 0.1121530 0.0773982 0.0904743 0.0656598 0.0777577 0.0349529 0.0785152 0.0376617 0.0096910 0.0110085 0.1378696 0.0824494
+a8 0.1216236 0.0789043 0.0998718 0.0741398 0.0684497 0.0303036 0.0761021 0.0300835 0.0096953 0.0109157 0.1619098 0.0937055
+a8q8 0.1040685 0.0862775 0.0884493 0.0716235 0.0813363 0.0336035 0.0751889 0.0345160 0.0090226 0.0102847 0.1366182 0.0909872
+```
+
+Advance only individual gate and up dots at K2048 to component
+screening. Up has lower mean and p95 KL, unchanged top-1 and slightly
+higher JS and PPL. Combined gate+up fails p95. Keep Q5_0 Engram for
+matched tests. The Q8_0 lookup alone passed but gave mixed changes.
+No equivalence or adoption claim. K512 remains an arithmetic check.
+
+Every nonresident job eligible for CPU dispatch can run on B570 too.
+Require identical inputs, activation rounding, dot sums, scales, fused
+operations, final bits and handoff across placements. CPU executes
+only nonresident work explicitly left off GPU by the scheduler.
+See [the isolated comparison](../bench/sycl/expert_int8/README.md)
+for the narrower shared A8 dot check and its limits.
+
+#### Native integer dot comparison
+
+Measured 3b8852e529c9f54159ca0d1bb6de45d95068b856 using the committed
+[fixture and plan](../bench/sycl/expert_int8/README.md), B570 Level Zero,
+oneAPI 2026.2 and Zen 3. Component 306288 bytes SHA-256
+`8b32d0a8a36aea6753046e15dfe2e545935e20da0e6f65be728f560d681f3669`.
+Smoke and both processes completed, no fresh kernel fault observed,
+temporary build retired by the verified recipe. Bitwise agreement of
+AVX2 M1 and M4 with XMX M8 on the same A8 packet, raw dot and FP32
+scaled result for 4096 K2048 and 16384 K512 outputs. No assertion
+about whole experts, activation preparation or service performance.
+
+Microseconds per sweep, two forward then two reverse observations.
+0 control, 1 grouped, 2 expanded INT8, 3 expanded FP16.
+
+```
+device K M matrices mode forward1 forward2 reverse1 reverse2
+cpu 2048 1 1 0 49.534 42.815 37.624 35.095
+cpu 2048 1 1 1 21.711 22.687 21.861 24.472
+cpu 2048 4 1 0 83.258 75.681 80.750 78.980
+cpu 2048 4 1 1 53.225 49.290 50.461 49.696
+cpu 2048 1 128 0 5665.615 6117.040 6616.757 5831.838
+cpu 2048 1 128 1 4626.488 3917.448 4428.410 4046.601
+cpu 2048 4 128 0 10423.395 10757.279 10804.112 10694.721
+cpu 2048 4 128 1 6975.006 6875.639 7020.572 7515.699
+cpu 512 1 1 0 58.827 55.512 51.755 51.111
+cpu 512 1 1 1 31.519 26.330 26.232 27.653
+cpu 512 4 1 0 94.617 94.250 105.757 97.790
+cpu 512 4 1 1 56.883 56.722 57.376 56.453
+cpu 512 1 128 0 9369.220 9843.563 6986.628 7059.255
+cpu 512 1 128 1 5906.774 6016.466 4710.742 4733.239
+cpu 512 4 128 0 12169.569 12635.421 13805.139 13665.637
+cpu 512 4 128 1 7811.497 8051.753 8308.237 8389.485
+gpu 2048 8 16 0 270.439 25.835 55.830 25.663
+gpu 2048 8 16 1 21.716 69.465 36.092 25.041
+gpu 2048 8 16 2 32.106 29.137 29.271 72.216
+gpu 2048 8 16 3 97.741 139.701 109.081 112.658
+gpu 2048 32 16 0 78.433 44.124 84.421 44.077
+gpu 2048 32 16 1 112.904 90.307 46.190 84.013
+gpu 2048 32 16 2 121.543 77.539 97.982 63.007
+gpu 2048 32 16 3 144.459 159.484 129.219 144.792
+gpu 512 8 16 0 17.095 16.906 16.896 60.366
+gpu 512 8 16 1 14.892 14.903 14.879 21.571
+gpu 512 8 16 2 90.482 50.200 47.747 86.386
+gpu 512 8 16 3 109.169 101.096 100.792 101.002
+gpu 512 32 16 0 100.782 87.879 74.753 53.571
+gpu 512 32 16 1 91.303 77.552 46.930 73.049
+gpu 512 32 16 2 100.654 62.216 90.917 91.415
+gpu 512 32 16 3 123.602 118.369 122.471 118.222
+```
+
+For K2048 CPU ratios are 1.38 to 2.08 across process means. Each
+staged row uses 1284 bytes including gains and FP32 unit versus 1152
+control bytes. L3-exceeding M1 processes gave 1.38 and 1.47. K2048
+GPU M8 passed by means but with severe spread including a 270.439 us
+control sample. M32 failed in both orders. No GPU service speed claim.
+The K512 checks are diagnostic only. Proceed to the M32 reuse test.
+
+#### M32 reuse screen
+
+1a840a0a506c97447a53b1e2ab666d97e615bb78, 432032 bytes
+`9a34e45e534cb57dd11a7490c829b2d99d9e28080ce6a4903ebf0b893be929c9`.
+Both orders completed. No fresh kernel fault observed. Temporary
+build retired as planned. Each variant matched AVX2 dots and FP32
+bits for 16384 outputs. Microseconds for 16 matrices, K2048 M32.
+
+```
+process mode six_samples mean
+0 0 71.63 52.054 52.878 46.212 52.984 46.309 53.6778
+0 1 51.572 44.807 51.565 51.618 44.764 63.919 51.3742
+0 4 26.197 34.002 26.149 34.276 33.147 33.393 31.194
+0 5 33.418 25.403 33.714 25.934 20.231 27.739 27.7398
+1 0 74.642 89.513 46.294 46.275 53.04 52.9 60.444
+1 1 59.275 73.632 78.998 55.994 44.733 49.969 60.4335
+1 4 79.572 57.915 78.187 26.126 34.095 26.24 50.3558
+1 5 44.275 20.227 56.147 20.176 33.408 33.597 34.6383
+```
+
+Both reuse variants beat modes 0 and 1 by process means. Mode 5
+(four tiles) is faster than mode 1 by 1.85x and 1.74x. Attribute
+this to reusing the unpack, not to the quantizer. Measure the
+affine control with the same reuse before comparing formats.
+
+#### Equal reuse screen
+
+c96a752b965356b876d9c47ce47df27099e9815f, 471408 bytes
+`a22790d8455307edec5a529736a969b0ffc7fd004cb20002d71cea9aaf643774`.
+Same checks, zero mismatches on each 16384-output smoke, two clean
+exits, no new kernel fault observed, temporary build retired. Modes
+6 and 7 reuse affine across two and four tiles. Units as above.
+
+```
+process M-mode six_samples mean
+0 8-0 43.974 31.181 22.34 22.331 22.236 27.584 28.2743
+0 8-1 24.51 24.7 17.551 17.501 17.658 17.619 19.9232
+0 32-0 55.144 50.576 43.878 60.791 60.342 111.787 63.753
+0 32-1 44.839 51.593 51.739 44.803 111.986 44.851 58.3018
+0 32-6 35.667 30.281 37.006 37.226 66.267 72.715 46.527
+0 32-4 34.052 34.013 26.106 26.118 62.422 55.657 39.728
+0 32-7 48.027 54.505 52.751 52.831 48.062 97.29 58.911
+0 32-5 33.955 25.587 20.949 28.434 69.391 46.875 37.5318
+1 8-1 37.498 17.462 17.489 35.745 29.733 17.652 25.9298
+1 8-0 26.16 29.827 29.815 22.355 23.185 29.721 26.8438
+1 32-5 43.414 33.825 25.605 20.927 28.321 20.916 28.8347
+1 32-7 48.219 54.623 54.637 52.759 48.144 87.364 57.6243
+1 32-4 42.659 33.24 26.14 34.39 33.885 46.339 36.1088
+1 32-6 46.248 30.392 37.964 30.296 30.418 63.673 39.8318
+1 32-1 107.732 50.288 51.58 51.527 49.92 57.974 61.5035
+1 32-0 57.539 43.861 43.769 50.719 48.838 48.563 48.8815
+```
+
+M8 ratios 1.42 and 1.04, sensitive to order. M32 mode 1 loses
+to mode 0 in reverse. Both reuse variants pass against matching
+affine, mode 5 vs best affine mode 6 gives 1.24 and 1.38.
+Affine uses prearranged FP32 scale and offset arrays. This
+does not measure a production Q4_K kernel. Advance mode 5 only
+as an M32 arithmetic candidate pending real packet parity,
+staging, actual Q4_K comparison and end-to-end evidence.
+
+#### Shared projection packet check
+
+At 84acbd86711255b63f7699238c63015779aea03c the standalone diagnostic
+used 499584-byte executable SHA-256
+`7d05ca35dea3485751cf1ea2601c82fbc51a176ee98d664f8b1897d4943b6d44`
+and the 1050752-byte in-memory fixture
+`1774684aae364eda06d50235edaafb7b73d6f9944f0afb2db152bd4b82d060e1`.
+Verified smoke exit, no fresh fault observed, temporary executable and
+objects retired. Separate CPU and GPU packet preparation matched all
+65536 A8 codes and 32 FP32 scales. The raw sums and FP32 outputs
+matched bit for bit across NumPy, AVX2 M1 and M4, and XMX M32 for
+all 16384 outputs on pooled real up rows and synthetic inputs. This
+uses uniform importance to isolate the arithmetic, with correctly
+rounded device division. No timing inferred for this build.
+
+Retain the two teacher row samples under the model directory for
+the next production comparison. Prioritize up alone against the
+actual dispatched Q4_K kernel. Include activation packing, row
+conversion, placement, fused gate interaction, final routing and
+synchronization. Check identical completed job outputs under forced
+CPU and GPU placement before switching dynamically. Evaluate on
+new held-out sequences before adoption. Keep ordinary Unbound and
+the unified fallback intact, with G8 pending the separate handoff
+and service qualification. No runtime format or scheduler change.

@@ -37,11 +37,21 @@ Trace measured costs to the implementation and preserve numerical correctness,
 state handoff, error handling and maintainability when improving throughput.
 Keep Q4_K_M and NVFP4 fixed for standard Unbound comparisons. Also investigate
 isolated, hardware-specific quantization for Qwen4 Unbound. Maximize measured
-inference speed at approximately Q4_K_M whole-model bits per weight. Require
+inference speed at approximately Q4_K_M trunk bits per weight.
+Exclude the Engram lookup table from both bytes and weights. Account for
+host storage and lookup cost separately. Screen Q8_0 Engram independently,
+keeping Engram matched across trunk comparisons and active in quality tests.
+Continue exploring error compensation after failed screens and prototype
+eligible kernels on both processors to verify actual speed. Require
 equivalent or better whole-model quality as an adoption gate, using multiple
 metrics including logit KL against a common reference. Evaluate Ryzen
 5000 AVX2 only for work Strata can dispatch to CPU, such as nonresident
-experts. Require efficient Battlemage execution of the same representation.
+experts. CPU eligibility requires a nonresident job that the scheduler
+does not assign to the GPU. Every CPU-eligible operation also runs on
+Battlemage. Require efficient implementations on both and bit-identical
+results for identical inputs across placements. Check activation rounding,
+integer reductions, scale application and complete job outputs including
+fused operations and handoff before enabling dynamic dispatch.
 Avoid BF16 weights and activations on Ryzen 5000 execution paths. Do not
 budget faster GEMM than FP16 for FP8 or narrower floats on Battlemage.
 No CPU-only prefill requirement. Start KV research near 8 bits and defer
