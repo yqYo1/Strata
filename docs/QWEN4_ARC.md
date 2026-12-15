@@ -19,9 +19,12 @@ Compare the limiting resource with theoretical and sustained rates for
 this PC. Estimate recoverable wall time before optimizing a stage.
 Target over 2000 tok/s on repeated long Unbound prefill. Keep Q4_K_M and
 NVFP4 as the fixed service baseline. Preserve other routes and stock clocks.
-Test independent formats offline first. Budget roughly the original Q4_K_M
-bits per weight or less including metadata, and require lower quality loss
-against the same unquantized weights on held-out prompts. Include task scores,
+Test independent formats offline first. Optimize measured speed within
+approximately the original Q4_K_M whole-model bits per weight including
+metadata. Require equivalent or better model quality as an adoption gate.
+Use the same high-precision reference and held-out prompts, with full-vocabulary
+KL and multiple complementary metrics across the complete network.
+Local matrix errors only diagnose individual operations. Include task scores,
 logit KL, long-context retrieval and drafter acceptance. Separate storage
 from compute precision. Compare GPU alone with GPU plus Ryzen 5000 AVX2
 for prefill and decode independently, including packing, transfers, handoff
