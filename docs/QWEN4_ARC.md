@@ -11799,3 +11799,61 @@ operations, final bits and handoff across placements. CPU executes
 only nonresident work explicitly left off GPU by the scheduler.
 See [the isolated comparison](../bench/sycl/expert_int8/README.md)
 for the narrower shared A8 dot check and its limits.
+
+#### Native integer dot comparison
+
+Measured 3b8852e529c9f54159ca0d1bb6de45d95068b856 using the committed
+[fixture and plan](../bench/sycl/expert_int8/README.md), B570 Level Zero,
+oneAPI 2026.2 and Zen 3. Component 306288 bytes SHA-256
+`8b32d0a8a36aea6753046e15dfe2e545935e20da0e6f65be728f560d681f3669`.
+Smoke and both processes completed, no fresh kernel fault observed,
+temporary build retired by the verified recipe. Bitwise agreement of
+AVX2 M1 and M4 with XMX M8 on the same A8 packet, raw dot and FP32
+scaled result for 4096 K2048 and 16384 K512 outputs. No assertion
+about whole experts, activation preparation or service performance.
+
+Microseconds per sweep, two forward then two reverse observations.
+0 control, 1 grouped, 2 expanded INT8, 3 expanded FP16.
+
+```
+device K M matrices mode forward1 forward2 reverse1 reverse2
+cpu 2048 1 1 0 49.534 42.815 37.624 35.095
+cpu 2048 1 1 1 21.711 22.687 21.861 24.472
+cpu 2048 4 1 0 83.258 75.681 80.750 78.980
+cpu 2048 4 1 1 53.225 49.290 50.461 49.696
+cpu 2048 1 128 0 5665.615 6117.040 6616.757 5831.838
+cpu 2048 1 128 1 4626.488 3917.448 4428.410 4046.601
+cpu 2048 4 128 0 10423.395 10757.279 10804.112 10694.721
+cpu 2048 4 128 1 6975.006 6875.639 7020.572 7515.699
+cpu 512 1 1 0 58.827 55.512 51.755 51.111
+cpu 512 1 1 1 31.519 26.330 26.232 27.653
+cpu 512 4 1 0 94.617 94.250 105.757 97.790
+cpu 512 4 1 1 56.883 56.722 57.376 56.453
+cpu 512 1 128 0 9369.220 9843.563 6986.628 7059.255
+cpu 512 1 128 1 5906.774 6016.466 4710.742 4733.239
+cpu 512 4 128 0 12169.569 12635.421 13805.139 13665.637
+cpu 512 4 128 1 7811.497 8051.753 8308.237 8389.485
+gpu 2048 8 16 0 270.439 25.835 55.830 25.663
+gpu 2048 8 16 1 21.716 69.465 36.092 25.041
+gpu 2048 8 16 2 32.106 29.137 29.271 72.216
+gpu 2048 8 16 3 97.741 139.701 109.081 112.658
+gpu 2048 32 16 0 78.433 44.124 84.421 44.077
+gpu 2048 32 16 1 112.904 90.307 46.190 84.013
+gpu 2048 32 16 2 121.543 77.539 97.982 63.007
+gpu 2048 32 16 3 144.459 159.484 129.219 144.792
+gpu 512 8 16 0 17.095 16.906 16.896 60.366
+gpu 512 8 16 1 14.892 14.903 14.879 21.571
+gpu 512 8 16 2 90.482 50.200 47.747 86.386
+gpu 512 8 16 3 109.169 101.096 100.792 101.002
+gpu 512 32 16 0 100.782 87.879 74.753 53.571
+gpu 512 32 16 1 91.303 77.552 46.930 73.049
+gpu 512 32 16 2 100.654 62.216 90.917 91.415
+gpu 512 32 16 3 123.602 118.369 122.471 118.222
+```
+
+For K2048 CPU ratios are 1.38 to 2.08 across process means. Each
+staged row uses 1284 bytes including gains and FP32 unit versus 1152
+control bytes. L3-exceeding M1 processes gave 1.38 and 1.47. K2048
+GPU M8 passed by means but with severe spread including a 270.439 us
+control sample. M32 failed in both orders. No GPU service speed claim.
+The K512 checks are diagnostic only. Proceed to the M32 reuse test.

@@ -68,3 +68,16 @@ fault. Retired 306288-byte component 8b32d0a8a36aea67 and two objects
 after comparing the original recipe, sources, hashes and ownership.
 Repeat the entire plan with oneAPI UMF 1.2 in the library path as in
 build_native16_control.py. Keep all arithmetic and gates unchanged.
+
+## M32 reuse follow-up
+
+The first command at 3b8852e529 failed K2048 M32. Repeat only this
+GPU shape and the corresponding CPU parity smoke. Same controller and
+retirement rule, same 16 matrices, warmups and limits. Compare 0 and 1
+with 4 (two M8 tiles per expansion) and 5 (four tiles per expansion).
+Require exact AVX2 raw and scaled outputs on 32 tokens for all three
+group variants before timing. Each fresh process measures three mirrored
+cycles of 0 1 4 5 5 4 1 0, rotating by four places in process two.
+Use 512 submissions per batch. Require lower means versus both 0 and
+1 in both processes to advance a reuse variant. Preserve the earlier
+outcome. This isolates a prefill change only.

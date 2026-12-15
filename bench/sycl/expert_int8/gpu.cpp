@@ -34,15 +34,18 @@ struct Tiles {
     I *raw;
 };
 
-template<Mode mode, bool trace=false>
+template<Mode mode, bool trace=false, int reuse=1>
 void prefill(sycl::queue &q,Tiles p,int n,int k,int experts,int tiles) {
-    q.parallel_for(sycl::nd_range<1>(sycl::range<1>(experts*tiles*n/16),sycl::range<1>(8)),
+    q.parallel_for(sycl::nd_range<1>(sycl::range<1>(experts*tiles*n/16/reuse),sycl::range<1>(8)),
         [=](sycl::nd_item<1> item) SYCL_ESIMD_KERNEL {
         int id=item.get_global_linear_id();
-        int row=id%(n/16), token=id/(n/16), expert=token/tiles;
+        int row=id%(n/16), token=id/(n/16)*reuse, expert=token/tiles;
+        id=token*(n/16)+row;
         int wt=expert*(n/16)+row;
-        F f=0;
-        D acc=0;
+        F result[reuse];
+        D dots[reuse];
+#pragma unroll
+        for(int u=0;u<reuse;++u) { result[u]=0; dots[u]=0; }
         for(int j=0;j<k/32;++j) {
             int b=wt*(k/32)+j, a=token*(k/32)+j;
             if constexpr(mode==Half) {
@@ -50,7 +53,7 @@ void prefill(sycl::queue &q,Tiles p,int n,int k,int experts,int tiles) {
                 for(int u=0;u<2;++u) {
                     auto wh=e::block_load<H,256>(p.w16+b*512+u*256);
                     auto ah=e::block_load<H,128>(p.x16+a*256+u*128);
-                    f=e::xmx::dpas<8,8,float,float,H,H>(f,wh,ah);
+                    result[0]=e::xmx::dpas<8,8,float,float,H,H>(result[0],wh,ah);
                 }
             } else {
                 W w;
@@ -78,33 +81,39 @@ void prefill(sycl::queue &q,Tiles p,int n,int k,int experts,int tiles) {
                         }
                     }
                 }
-                auto x=e::block_load<I,64>(p.x+a*64);
-                D start=mode==Affine?D(0):acc;
-                D z=e::xmx::dpas<8,8,I,I,U,I,e::xmx::dpas_argument_type::s8,
-                    e::xmx::dpas_argument_type::s8>(start,w,x);
-                if constexpr(mode==Affine) {
-                    auto s=e::block_load<float,16>(p.scale+b*16);
-                    auto o=e::block_load<float,16>(p.offset+b*16);
-                    auto sums=e::block_load<float,8>(p.sum+a*8);
 #pragma unroll
-                    for(int m=0;m<8;++m) {
-                        e::simd<I,16> part=z.template select<16,1>(m*16);
-                        f.template select<16,1>(m*16)+=e::convert<float>(part)*s-o*float(sums[m]);
-                    }
-                } else acc=z;
+                for(int u=0;u<reuse;++u) {
+                    auto x=e::block_load<I,64>(p.x+(a+u*(k/32))*64);
+                    D start=mode==Affine?D(0):dots[u];
+                    D z=e::xmx::dpas<8,8,I,I,U,I,e::xmx::dpas_argument_type::s8,
+                        e::xmx::dpas_argument_type::s8>(start,w,x);
+                    if constexpr(mode==Affine) {
+                        auto s=e::block_load<float,16>(p.scale+b*16);
+                        auto o=e::block_load<float,16>(p.offset+b*16);
+                        auto sums=e::block_load<float,8>(p.sum+a*8);
+#pragma unroll
+                        for(int m=0;m<8;++m) {
+                            e::simd<I,16> part=z.template select<16,1>(m*16);
+                            result[u].template select<16,1>(m*16)+=e::convert<float>(part)*s-o*float(sums[m]);
+                        }
+                    } else dots[u]=z;
+                }
             }
         }
-        if constexpr(mode==Group || mode==Byte) {
-            if constexpr(trace) e::block_store<I,128>(p.raw+id*128,acc);
-            auto s=e::block_load<float,16>(p.scale+wt*16);
-            auto step=e::block_load<float,8>(p.step+token*8);
 #pragma unroll
-            for(int m=0;m<8;++m) {
-                e::simd<I,16> part=acc.template select<16,1>(m*16);
-                f.template select<16,1>(m*16)=e::convert<float>(part)*s*float(step[m]);
+        for(int u=0;u<reuse;++u) {
+            if constexpr(mode==Group || mode==Byte) {
+                if constexpr(trace) e::block_store<I,128>(p.raw+(id+u*(n/16))*128,dots[u]);
+                auto s=e::block_load<float,16>(p.scale+wt*16);
+                auto step=e::block_load<float,8>(p.step+(token+u)*8);
+#pragma unroll
+                for(int m=0;m<8;++m) {
+                    e::simd<I,16> part=dots[u].template select<16,1>(m*16);
+                    result[u].template select<16,1>(m*16)=e::convert<float>(part)*s*float(step[m]);
+                }
             }
+            e::block_store<float,128>(p.out+(id+u*(n/16))*128,result[u]);
         }
-        e::block_store<float,128>(p.out+id*128,f);
     });
 }
 
@@ -168,7 +177,9 @@ void test(sycl::queue &q,int k,int experts,int tiles,bool reverse,bool smoke,boo
             upload(q,sums),upload(q,x),upload(q,wh),upload(q,xh),upload(q,out),upload(q,step),upload(q,raw)};
     auto call=[&](int mode){
         Tiles v=p;
-        if(mode==Group||mode==Byte) v.scale=scalar;
+        if(mode==Group||mode==Byte||mode>=4) v.scale=scalar;
+        if(mode==4) prefill<Group,false,2>(q,v,n,k,experts,tiles);
+        if(mode==5) prefill<Group,false,4>(q,v,n,k,experts,tiles);
         if(mode==Affine) prefill<Affine>(q,v,n,k,experts,tiles);
         if(mode==Group) prefill<Group>(q,v,n,k,experts,tiles);
         if(mode==Byte) prefill<Byte>(q,v,n,k,experts,tiles);
@@ -182,40 +193,47 @@ void test(sycl::queue &q,int k,int experts,int tiles,bool reverse,bool smoke,boo
                 throw std::runtime_error("gpu dot");
             }
     };
-    for(int m=stress?1:0;m<4;++m) {
+    for(int m=stress?1:0;m<(tiles==4?6:4);++m) {
         q.fill(p.out,std::numeric_limits<float>::quiet_NaN(),out.size()).wait_and_throw();
         call(m);verify(m);
     }
-    if(!smoke) for(int j=0;j<8;++j) {
-        int m=j<4?j:7-j;
-        if(reverse) m=3-m;
+    constexpr int order[]={0,1,4,5,5,4,1,0};
+    if(!smoke) for(int j=0;j<24;++j) {
+        int m=order[reverse?((j+4)%8):j%8];
         auto t=Clock::now();
-        for(int i=0;i<128;++i) call(m);
+        for(int i=0;i<512;++i) call(m);
         q.wait_and_throw();
         double us=std::chrono::duration<double,std::micro>(Clock::now()-t).count();
         verify(m);
         if(us<1000) throw std::runtime_error("short sample");
-        std::printf("gpu %d %d %d %d %.3f\n",k,tiles*8,experts,m,us/128);
+        std::printf("gpu %d %d %d %d %.3f\n",k,tiles*8,experts,m,us/512);
     }
     if(stress) {
-        if(tiles!=1 || experts!=1) throw std::runtime_error("parity geometry");
+        if(tiles!=4 || experts!=1) throw std::runtime_error("parity geometry");
         for(auto &s:one) s=float(H((1+gen()%1000)*0.000013f));
         for(auto &s:step) s=(1+gen()%1024)*0.000031f;
-        common_compare_cpu(n,k,packed.data(),gain.data(),x.data(),one.data(),step.data(),
-                           ref.data(),expected.data());
+        for(int t=0;t<tiles;++t)
+            common_compare_cpu(n,k,packed.data(),gain.data(),x.data()+t*2*k,one.data(),step.data()+t*8,
+                               ref.data()+t*8*n,expected.data()+t*8*n);
         q.memcpy(scalar,one.data(),n*4).wait_and_throw();
-        q.memcpy(p.step,step.data(),8*4).wait_and_throw();
+        q.memcpy(p.step,step.data(),tiles*8*4).wait_and_throw();
         Tiles v=p;
         v.scale=scalar;
-        prefill<Group,true>(q,v,n,k,experts,tiles);
-        q.memcpy(out.data(),p.out,out.size()*4).wait_and_throw();
-        q.memcpy(raw.data(),p.raw,raw.size()*4).wait_and_throw();
-        for(int m=0;m<8;++m) for(int i=0;i<n;++i) {
-            int a=m*n+i, b=i/16*128+m*16+i%16;
-            if(raw[b]!=expected[a] || std::memcmp(&out[b],&ref[a],4))
-                throw std::runtime_error("CPU/GPU integer or FP32 mismatch");
+        for(int reuse:{1,2,4}) {
+            q.fill(p.out,std::numeric_limits<float>::quiet_NaN(),out.size()).wait_and_throw();
+            q.fill(p.raw,std::numeric_limits<I>::min(),raw.size()).wait_and_throw();
+            if(reuse==1) prefill<Group,true,1>(q,v,n,k,experts,tiles);
+            if(reuse==2) prefill<Group,true,2>(q,v,n,k,experts,tiles);
+            if(reuse==4) prefill<Group,true,4>(q,v,n,k,experts,tiles);
+            q.memcpy(out.data(),p.out,out.size()*4).wait_and_throw();
+            q.memcpy(raw.data(),p.raw,raw.size()*4).wait_and_throw();
+            for(int m=0;m<tiles*8;++m) for(int i=0;i<n;++i) {
+                int a=m*n+i, b=(m/8*n/16+i/16)*128+m%8*16+i%16;
+                if(raw[b]!=expected[a] || std::memcmp(&out[b],&ref[a],4))
+                    throw std::runtime_error("CPU/GPU integer or FP32 mismatch");
+            }
+            std::printf("parity %d %d reuse%d exact\n",k,tiles*8*n,reuse);
         }
-        std::printf("parity %d %d exact\n",k,8*n);
     }
     for(void *v:std::array<void*,13>{scalar,p.codes,p.bytes,p.gain,p.scale,p.offset,p.sum,
                                       p.x,p.w16,p.x16,p.out,p.step,p.raw}) sycl::free(v,q);
@@ -230,7 +248,7 @@ int main(int argc,char **argv) {
     auto t=Clock::now();
     for(int i=0;i<1000;++i) (void)Clock::now();
     if(Clock::now()-t>std::chrono::milliseconds(1)) return 3;
-    if(!smoke) cpu(reverse);
+
     sycl::queue q(sycl::gpu_selector_v,[](sycl::exception_list es){
         for(auto &ex:es) std::rethrow_exception(ex);
     },sycl::property::queue::in_order{});
@@ -238,8 +256,8 @@ int main(int argc,char **argv) {
     std::printf("%s\n", name.c_str());
     if(name.find("B570")==std::string::npos || q.get_backend()!=sycl::backend::ext_oneapi_level_zero)
         return 4;
-    for(int k:{2048,512}) for(int tiles:{1,4}) test(q,k,smoke?1:16,tiles,reverse,smoke);
-    if(smoke) for(int k:{2048,512}) test(q,k,1,1,false,true,true);
+    test(q,2048,smoke?1:16,4,reverse,smoke);
+    if(smoke) test(q,2048,1,4,false,true,true);
     q.wait_and_throw();
     std::puts("verified");
 }
