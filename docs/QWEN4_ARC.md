@@ -11600,3 +11600,14 @@ mapping, geometry or coverage failure. Only complete trials with all
 40 layers, final mixer and 248320 logits per position can be scored.
 Log scalars only. Keep metric distributions per input. No engine
 speed or user-facing quality decision from the prefix.
+
+The layer-zero prefix at 77460c72be4125785c53b566669c75162aef6736
+passed the ten input hashes, strict parameter load and finite-state
+checks. All three variants had 0.9921171 mean top-8 router overlap
+with the teacher at the first layer. This layer routes before its
+changed projections. No model quality conclusion from this check.
+For the complete run use --wait-shards to overlap checksumming
+of closed files with receipt of later shards. Timeout two hours
+for pending files and four hours for the whole process. Check all
+38 input hashes before inference, including both original GGUF
+shards, and check file identities at closure. Same corpus and gates.

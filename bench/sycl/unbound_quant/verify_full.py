@@ -5,6 +5,7 @@ import os
 from pathlib import Path
 import subprocess
 import sys
+import time
 
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parents[2]
@@ -24,7 +25,8 @@ def guard():
     def git(*args):
         return subprocess.check_output(["git", *args], cwd=REPO)
     rev = git("rev-parse", "HEAD").decode().strip()
-    verify(sys.argv[1:] in ([rev], [rev, "--prefix"]), "expected full source revision and optional --prefix")
+    verify(sys.argv[1:] in ([rev], [rev, "--prefix"], [rev, "--wait-shards"]),
+           "expected full source revision and optional --prefix or --wait-shards")
     verify(sys.flags.isolated and sys.dont_write_bytecode, "use -IB")
     paths = git("ls-files", "--", str(HERE.relative_to(REPO)), "tools/gguf_reader.py",
                 "docs/QWEN4_ARC.md").decode().splitlines()
@@ -61,7 +63,19 @@ if __name__ == "__main__":
         checks[ROOT/path] = sha
     verify(len(checks) == (10 if prefix else 38), "file count")
     stamps = {}
-    for path, sha in checks.items():
+    deadline = time.monotonic() + 7200
+    # Verify already downloaded weights first. Never access a partial shard.
+    def order(path):
+        if path.suffix != ".safetensors":
+            return 0
+        return 1 + (int(path.name[6:11]) - 11) % 33
+
+    for path in sorted(checks, key=order):
+        sha = checks[path]
+        if sys.argv[-1] == "--wait-shards" and path.suffix == ".safetensors":
+            while not path.exists() or Path(str(path)+".aria2").exists() or path.stat().st_size == 0:
+                verify(time.monotonic() < deadline, ("download timeout", path))
+                time.sleep(10)
         stat = path.stat()
         verify(not Path(str(path)+".aria2").exists() and digest(path) == sha, path)
         stamps[path] = (stat.st_ino, stat.st_size, stat.st_mtime_ns)
