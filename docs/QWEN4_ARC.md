@@ -11416,3 +11416,40 @@ a quality lead on this sample. Keep the existing precision on
 sensitive tensors as a separate mixed candidate, changing only
 Q4_K tensors to group 8. Retain the BF16 sample for the next
 calibration check. No QAT, task or service claim.
+
+#### BF16 sample result and fixed-budget tail plan
+
+Source d2132cf415b1ed240076417c637b88baa29c902f, same recipe plus
+`--bf16`. Six tests passed. The 5308416-byte sample collected by
+801a17de64 has SHA-256
+`9309201233afffbfad4873c9a52212e9f935a130fc75f63a6472c5d2f2a7339b`.
+All 54 row ranges passed the correspondence guard. Errors over
+2654208 weights and deterministic products, in that order per pair
+
+```
+weights 2654208 pairs of weight/product relative errors: GGUF G8 G16 mixed
+all 0.06021909 0.06063009 0.06817020 0.06815581 0.08092740 0.08118789 0.05568114 0.05530560
+gate 0.06763485 0.06791784 0.06854078 0.06870401 0.08138270 0.08230653 0.06248605 0.06219871
+Q4_K 0.07370406 0.07425456 0.06800840 0.06756686 0.08071503 0.08073060 0.06800840 0.06756686
+up 0.05235974 0.05276044 0.06818363 0.06796266 0.08090456 0.08046297 0.04863135 0.04799985
+Q6_K 0.01849634 0.01859898 0.06856474 0.06935109 0.08148455 0.08278714 0.01849634 0.01859898
+down 0.05814931 0.05869326 0.06656816 0.06659307 0.07912432 0.07939709 0.05320336 0.05279680
+Q8_0 0.00555698 0.00552676 0.06825532 0.06898459 0.08094665 0.08027228 0.00555698 0.00552676
+```
+
+Reject uniform replacement. Retaining original Q6_K and Q8_0
+and replacing only Q4_K improves both sample errors but increases
+expert storage from 4.876042 to 4.888802 bpw. This comparison
+includes 68 gate/up and 32 down Q4_K tensors. Extra scales cost
+51380224 bytes across the full routed weights. No claim of reduced
+KL or model-level accuracy from matrix error.
+
+Next keep the same test, including all previous arms. On original
+Q4_K matrices compare changing only the last 64 input channels
+to group 16 during the common row-scale search, with group 8
+elsewhere. This saves four gain nibbles for the FP16 row scale.
+Use exactly 144 bytes per 256 values on average for both widths.
+Check the physical payload including scale, exact round trip,
+Xe2 and AVX2 dot agreement. Require both overall errors below
+GGUF with no size increase. Preserve the mixed G8 result even
+if compression loses some of its gain. No change to installed weights.
