@@ -11484,3 +11484,44 @@ worst relative ratio and aggregate errors for both metrics.
 No retuning on this set. Use separate pinned BF16 rows under
 the same model root. Review both samples for the next native
 component verification after scoring.
+
+#### Disjoint BF16 validation
+
+At 3f881623373b21909bd645d08b7234658967764d with unchanged
+encoder f6be106c06, run the previous command with `--held-out`
+instead of `--bf16`. Seven tests passed. The second 5308416-byte
+sample has SHA-256
+`581f21cdc68734593564dc03267a4e4b1e80f348702ec66ee98b76dbeda400c0`.
+To obtain missing source samples run the colocated bf16_slices.py
+once without options and once with `--held-out`. Existing samples
+are never overwritten. Keep both as original model assets for the
+first native integer-kernel comparison. Do not stage model bytes.
+
+```
+weights 2654208 pairs of weight/product relative errors: GGUF G8 G16 mixed fixed
+all 0.06772758 0.06774254 0.06846575 0.06887737 0.08132500 0.08159258 0.06282901 0.06308104 0.06331943 0.06335688
+gate 0.07423289 0.07414043 0.06896558 0.06956967 0.08193466 0.08227564 0.06896558 0.06956967 0.06939143 0.06988268
+Q4_K 0.07395009 0.07401363 0.06853192 0.06885656 0.08140752 0.08158306 0.06853192 0.06885656 0.06907462 0.06916186
+up 0.06214572 0.06231949 0.06831589 0.06857410 0.08106710 0.08134664 0.05788682 0.05776180 0.05824059 0.05772512
+Q6_K 0.01817306 0.01786033 0.06814530 0.06897723 0.08092538 0.08163828 0.01817306 0.01786033 0.01817306 0.01786033
+down 0.06230307 0.06232325 0.06704171 0.06732513 0.07990839 0.07984044 0.05629292 0.05658853 0.05770692 0.05801074
+changed 42 wins [42 37] worst [0.94766108 1.03677874]
+```
+
+The fixed candidate improves aggregate relative errors at equal
+serialized expert bytes. Of the 42 changed slices, weight error
+improved in 42 and product error improved in 37. The worst product
+error increased by 3.68% relative. The remaining 12 Q6_K slices
+were retained. No independent tests of Q8_0 on this second set.
+Generated inputs do not test activation quantization, routing,
+logits, task accuracy or runtime. Never treat the matrix result
+as model qualification. Recheck per-expert activation statistics
+and routing on separate calibration and evaluation data.
+
+Next compare AVX2 nonresident expert kernels and B570 DPAS on
+the same values. Include unpack and scales, layout conversion,
+row tails, fused gate/up, activation rounding and down projection.
+Measure the native GGUF control and the candidate on each device
+before selecting eligible CPU jobs. Keep the ordinary B and
+unified builds and G8 until its independent service checks close.
+No extra engine generation, production rollout or KV change in this trial.
