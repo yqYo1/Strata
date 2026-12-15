@@ -81,3 +81,13 @@ cycles of 0 1 4 5 5 4 1 0, rotating by four places in process two.
 Use 512 submissions per batch. Require lower means versus both 0 and
 1 in both processes to advance a reuse variant. Preserve the earlier
 outcome. This isolates a prefill change only.
+
+## Equal reuse comparison
+
+Repeat the preceding plan with K2048 M32 modes 6 and 7, affine
+reusing 2 and 4 tiles. Use 0 1 6 4 7 5 then mirror these six,
+three cycles, rotate by six in reverse. Repeat M8 with 0 1 1 0
+and rotation by two. Same 512 launches, parity smoke, safety and
+retirement. Compare each matched pair in both processes and compare
+the fastest mean per format in each. Require lower means in both
+processes for a win. No service or production kernel claim.

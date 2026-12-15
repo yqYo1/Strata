@@ -90,7 +90,7 @@ void prefill(sycl::queue &q,Tiles p,int n,int k,int experts,int tiles) {
                     if constexpr(mode==Affine) {
                         auto s=e::block_load<float,16>(p.scale+b*16);
                         auto o=e::block_load<float,16>(p.offset+b*16);
-                        auto sums=e::block_load<float,8>(p.sum+a*8);
+                        auto sums=e::block_load<float,8>(p.sum+(a+u*(k/32))*8);
 #pragma unroll
                         for(int m=0;m<8;++m) {
                             e::simd<I,16> part=z.template select<16,1>(m*16);
@@ -177,7 +177,9 @@ void test(sycl::queue &q,int k,int experts,int tiles,bool reverse,bool smoke,boo
             upload(q,sums),upload(q,x),upload(q,wh),upload(q,xh),upload(q,out),upload(q,step),upload(q,raw)};
     auto call=[&](int mode){
         Tiles v=p;
-        if(mode==Group||mode==Byte||mode>=4) v.scale=scalar;
+        if(mode==Group||mode==Byte||mode==4||mode==5) v.scale=scalar;
+        if(mode==6) prefill<Affine,false,2>(q,v,n,k,experts,tiles);
+        if(mode==7) prefill<Affine,false,4>(q,v,n,k,experts,tiles);
         if(mode==4) prefill<Group,false,2>(q,v,n,k,experts,tiles);
         if(mode==5) prefill<Group,false,4>(q,v,n,k,experts,tiles);
         if(mode==Affine) prefill<Affine>(q,v,n,k,experts,tiles);
@@ -193,13 +195,16 @@ void test(sycl::queue &q,int k,int experts,int tiles,bool reverse,bool smoke,boo
                 throw std::runtime_error("gpu dot");
             }
     };
-    for(int m=stress?1:0;m<(tiles==4?6:4);++m) {
+    for(int m=stress?1:0;m<(tiles==4?(stress?6:8):4);++m) {
         q.fill(p.out,std::numeric_limits<float>::quiet_NaN(),out.size()).wait_and_throw();
         call(m);verify(m);
     }
-    constexpr int order[]={0,1,4,5,5,4,1,0};
-    if(!smoke) for(int j=0;j<24;++j) {
-        int m=order[reverse?((j+4)%8):j%8];
+    constexpr int order32[]={0,1,6,4,7,5,5,7,4,6,1,0};
+    constexpr int order8[]={0,1,1,0};
+    int size=tiles==4?12:4;
+    auto order=tiles==4?order32:order8;
+    if(!smoke) for(int j=0;j<3*size;++j) {
+        int m=order[reverse?((j+size/2)%size):j%size];
         auto t=Clock::now();
         for(int i=0;i<512;++i) call(m);
         q.wait_and_throw();
@@ -256,7 +261,7 @@ int main(int argc,char **argv) {
     std::printf("%s\n", name.c_str());
     if(name.find("B570")==std::string::npos || q.get_backend()!=sycl::backend::ext_oneapi_level_zero)
         return 4;
-    test(q,2048,smoke?1:16,4,reverse,smoke);
+    for(int tiles:{1,4}) test(q,2048,smoke?1:16,tiles,reverse,smoke);
     if(smoke) test(q,2048,1,4,false,true,true);
     q.wait_and_throw();
     std::puts("verified");

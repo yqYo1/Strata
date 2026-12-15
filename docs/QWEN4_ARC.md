@@ -11857,3 +11857,28 @@ control bytes. L3-exceeding M1 processes gave 1.38 and 1.47. K2048
 GPU M8 passed by means but with severe spread including a 270.439 us
 control sample. M32 failed in both orders. No GPU service speed claim.
 The K512 checks are diagnostic only. Proceed to the M32 reuse test.
+
+#### M32 reuse screen
+
+1a840a0a506c97447a53b1e2ab666d97e615bb78, 432032 bytes
+`9a34e45e534cb57dd11a7490c829b2d99d9e28080ce6a4903ebf0b893be929c9`.
+Both orders completed. No fresh kernel fault observed. Temporary
+build retired as planned. Each variant matched AVX2 dots and FP32
+bits for 16384 outputs. Microseconds for 16 matrices, K2048 M32.
+
+```
+process mode six_samples mean
+0 0 71.63 52.054 52.878 46.212 52.984 46.309 53.6778
+0 1 51.572 44.807 51.565 51.618 44.764 63.919 51.3742
+0 4 26.197 34.002 26.149 34.276 33.147 33.393 31.194
+0 5 33.418 25.403 33.714 25.934 20.231 27.739 27.7398
+1 0 74.642 89.513 46.294 46.275 53.04 52.9 60.444
+1 1 59.275 73.632 78.998 55.994 44.733 49.969 60.4335
+1 4 79.572 57.915 78.187 26.126 34.095 26.24 50.3558
+1 5 44.275 20.227 56.147 20.176 33.408 33.597 34.6383
+```
+
+Both reuse variants beat modes 0 and 1 by process means. Mode 5
+(four tiles) is faster than mode 1 by 1.85x and 1.74x. Attribute
+this to reusing the unpack, not to the quantizer. Measure the
+affine control with the same reuse before comparing formats.
