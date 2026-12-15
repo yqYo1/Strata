@@ -4,7 +4,7 @@ import unittest
 
 from intervals import (BOUNDARIES, CASES, DETAIL, GDN, check_cnr, check_expansions, detail_receipt, input_receipt,
                        ledger_receipt, match_ledger, match_projections, projection_receipt,
-                       projection_window, schedule)
+                       handoff_work, projection_window, schedule)
 
 
 SUFFIXES = [f"{x:04x}" for x in range(30)]
@@ -14,6 +14,22 @@ LAST = "Q4 prefill ids mode=3 first=40960 rows=33184 chunks=17 verified\n"
 
 
 class InputReceipt(unittest.TestCase):
+    def test_handoff_scope(self):
+        cfg = dict(gdn_handoff=True, case="32k", cnr=False, focus=False, verify_ids=False,
+                   ledger=None, project=0, reuse=0, fence=0, gdn=0, count_pair=False)
+        self.assertEqual(schedule(SimpleNamespace(**cfg)), ((1, 0),) * 3)
+        for field in cfg.keys() - {"gdn_handoff"}:
+            self.assertRaises(RuntimeError, schedule, SimpleNamespace(**(cfg | {field: 1})))
+
+    def test_handoff_work(self):
+        def trace(route, rows=10, expert=1):
+            return [dict(detail=[{"l": 0, route: rows, "input": 0}], experts=[expert], rows=rows)]
+        ref = trace("pipe")
+        self.assertEqual(handoff_work(ref), handoff_work(trace("paired")))
+        self.assertEqual(ref, trace("pipe"))
+        self.assertNotEqual(handoff_work(ref), handoff_work(trace("reg", expert=2)))
+        self.assertNotEqual(handoff_work(ref), handoff_work(trace("pipe", rows=11)))
+
     def read(self, log, mode=3):
         return input_receipt(log, mode, 74144, 40960, 2048)
 

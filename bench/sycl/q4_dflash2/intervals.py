@@ -301,8 +301,19 @@ def check_cnr(env, enabled):
     require(actual == ({b"MKL_CBWR=AUTO"} if enabled else set()), "unexpected native CNR setting")
 
 
+def handoff_work(trace):
+    # detail_receipt already checks each route and layer's exact row count.
+    return [dict(sweep, detail=[{k: v for k, v in row.items() if k not in GDN}
+                                for row in sweep["detail"]]) for sweep in trace]
+
+
 def schedule(opt):
     pair = getattr(opt, "count_pair", False)
+    if getattr(opt, "gdn_handoff", False):
+        require(opt.case == "32k" and not any((pair, opt.cnr, opt.focus, opt.verify_ids, opt.ledger,
+                                              opt.project, opt.reuse, opt.fence, opt.gdn)),
+                "isolated GDN handoff")
+        return ((1, 0),) * 3
     require(not getattr(opt, "cnr", False) or pair, "CNR is a count-pair diagnostic")
     require(sum(bool(s) for s in (opt.verify_ids, opt.focus, opt.ledger)) <= 1, "choose one observer")
     if pair:
@@ -504,6 +515,7 @@ def main():
     parser.add_argument("--fence", type=int, choices=(0, 1), default=0)
     parser.add_argument("--reuse", type=int, choices=(0, 1), default=0)
     parser.add_argument("--gdn", type=int, choices=(0, 1, 2), default=0)
+    parser.add_argument("--gdn-handoff", action="store_true", help="check all 32k GDN routes with counters only")
     opt = parser.parse_args()
     require(digest(Path(sys.executable)) == PYTHON, "Python")
     if opt.worker:
@@ -523,19 +535,20 @@ def main():
     print(root, flush=True)
     results = []
     for i, (mode, ids) in enumerate(jobs):
+        gdn = i if opt.gdn_handoff else opt.gdn
         folder = root / str(i)
         folder.mkdir(mode=0o700)
         log = run(root, revision, f"interval-{i}", [sys.executable, "-B", __file__, opt.case, "--worker",
                   folder, "--mode", str(mode), "--ids", str(ids), *extra], CASES[opt.case][2], PATH=benchmark_path(),
                   STRATA_QWEN4_PREFILL_ID_CHECK=str(ids), STRATA_QWEN4_PREFILL_LEDGER="1" if opt.ledger else "0",
                   STRATA_QWEN4_PREFILL_REUSE=str(opt.reuse), STRATA_QWEN4_PREFILL_PROJECT=str(opt.project),
-                  STRATA_QWEN4_PREFILL_FENCE=str(opt.fence), STRATA_QWEN4_PREFILL_GDN=str(opt.gdn),
+                  STRATA_QWEN4_PREFILL_FENCE=str(opt.fence), STRATA_QWEN4_PREFILL_GDN=str(gdn),
                   STRATA_QWEN4_PREFILL_PROBE=str(mode), STRATA_QWEN4_PREFILL_REPORT="1",
                   STRATA_QWEN4_LM_MAX_W="40960", STRATA_ESIMD_LV="2", STRATA_COPY_ENGINE="0", **settings)
         result, = [json.loads(s[7:]) for s in log.splitlines() if s.startswith("result ")]
         require(result["cbwr"] == settings.get("MKL_CBWR"), "CNR receipt")
         require((result["mode"], result["ids"]) == (mode, ids), "observer mode")
-        require((result["fence"], result["gdn_mode"]) == (opt.fence, opt.gdn), "prefill settings")
+        require((result["fence"], result["gdn_mode"]) == (opt.fence, gdn), "prefill settings")
         require(result["reuse"] == opt.reuse, "split reuse")
         require(result["project"] == opt.project and bool(result["projections"]) == bool(opt.project),
                 "projection selection")
@@ -548,6 +561,9 @@ def main():
         if opt.project and opt.case == "edge":
             check_edge_projection(result["ledger"])
         check_control(opt.case, result)
+        if opt.gdn_handoff:
+            require(result["trace"] and handoff_work(result["trace"]) == handoff_work(ref["trace"]),
+                    "GDN handoff work changed")
         for field in ("token", "state", "live", "slots", "plan"):
             require(result[field] == ref[field], ("observer perturbation", field))
         if opt.count_pair or opt.verify_ids or (opt.ledger and mode == 1):
@@ -562,6 +578,9 @@ def main():
                     require(all(x[k] == y[k] for k in x if k not in TIMES), "observer changed work")
                 print("sweep", b["sweep"], {k: sum(l[k] for l in b["layers"]) for k in
                       (*TIMES, "h2d", "copies", "calls", "gpairs", "ref", "reg33", "wide", "lv2")}, flush=True)
+    if opt.gdn_handoff:
+        print("GDN handoff PASS", flush=True)
+        return
     if opt.count_pair:
         print("prefill count pair PASS", opt.ledger, results[0]["cbwr"], flush=True)
         return
