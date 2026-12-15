@@ -131,7 +131,12 @@ void prefill(sycl::queue &q,Device d,int experts) {
 #pragma unroll
             for(int m=0;m<8;++m) {
                 e::simd<I,16> sub=acc.template select<16,1>(16*m);
-                y.template select<16,1>(16*m)+=e::convert<float>(sub)*(scale*float(step[m]));
+                // Materialize the FP32 product before addition. A negative
+                // zero contributes the same as +0 to a sum starting at +0.
+                e::simd<float,16> term=e::convert<float>(sub)*(scale*float(step[m]));
+                auto bits=term.template bit_cast_view<U>();
+                bits.merge(0u,bits.read()==0x80000000u);
+                y.template select<16,1>(16*m)+=term;
             }
         }
         e::block_store<float,128>(d.out+id*128,y);

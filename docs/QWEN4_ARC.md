@@ -12323,3 +12323,10 @@ rearrangement and group sums. Retire verified temporary files.
 No comparison to service speed.
 
 ec068a92f7 stopped before link on missing NAN declaration. No launch. Retired the two verified objects. Include cmath and use group_barrier. Repeat the same plan.
+
+27b82ce5f5, 316096 bytes
+`42bdf629106e5b8c14014805475dd8371698e60a9d898c92042bb495cdd4f7da`.
+Smoke passed the first s4 by s8 integer check but output 0 was
+-0.973865211 vs -0.9738651514. No timing. No new kernel fault.
+Verified and retired. Materialize FP32 terms by canonicalizing
+negative zero before addition. Keep all gates and repeat.
