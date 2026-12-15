@@ -2,7 +2,6 @@
 import hashlib
 import os
 from pathlib import Path
-import re
 import subprocess
 import sys
 
@@ -60,9 +59,11 @@ def uniform(w, size):
 
 def main():
     model = GGUFFile(MODEL)
-    tensors = [t for t in model.tensors if re.fullmatch(r"blk\.\d+\.ffn_(gate|up|down)_exps\.weight", t.name)]
-    require(len(tensors) == 120 and all(t.shape in ([2048, 512, 256], [512, 2048, 256])
-                                        for t in tensors), "expert inventory")
+    expected = {f"blk.{layer}.ffn_{part}_exps.weight":
+                ([512, 2048, 256] if part == "down" else [2048, 512, 256])
+                for layer in range(40) for part in ("gate", "up", "down")}
+    tensors = [t for t in model.tensors if t.name in expected]
+    require(len(tensors) == 120 and {t.name: t.shape for t in tensors} == expected, "expert inventory")
     print("expert payload bytes", sum(t.expected_bytes() for t in tensors), "weights",
           sum(t.elements for t in tensors))
     rng = np.random.default_rng(5600)

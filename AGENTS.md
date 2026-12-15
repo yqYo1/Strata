@@ -38,9 +38,10 @@ state handoff, error handling and maintainability when improving throughput.
 Keep Q4_K_M and NVFP4 fixed for standard Unbound comparisons. Also investigate
 isolated, hardware-specific quantization for Qwen4 Unbound. Target no more
 than roughly Q4_K_M bits per weight and lower quality loss. Evaluate Ryzen
-5000 AVX2 participation in both prefill and decode without requiring AVX-512.
-Start KV research
-near 8 bits and defer new 4-bit KV. Plan for QAT after the engine matures.
+5000 AVX2 only for work Strata can dispatch to CPU, such as nonresident
+experts. Require efficient Battlemage execution of the same representation.
+No CPU-only prefill requirement. Start KV research near 8 bits and defer
+new 4-bit KV. Plan for QAT after the engine matures.
 See docs/QWEN4_ARC.md for the independent precision and throughput gates.
 Preserve the other routes' model and cache formats.
 Do not overclock. Drafter settings, algorithms and models may change,

@@ -25,7 +25,10 @@ against the same unquantized weights on held-out prompts. Include task scores,
 logit KL, long-context retrieval and drafter acceptance. Separate storage
 from compute precision. Compare GPU alone with GPU plus Ryzen 5000 AVX2
 for prefill and decode independently, including packing, transfers, handoff
-and process memory. Do not require AVX-512 or VNNI. Check saturation of
+and process memory. Limit CPU optimization to CPU-eligible operations
+such as nonresident experts. Require the same quantized values to run
+efficiently on B570, with device-specific packing and kernels where useful.
+Do not require AVX-512 or VNNI. Check saturation of
 pairwise integer products. Start KV experiments near 8 bits with unchanged weights and
 check placement through physical 1M. Defer new 4-bit KV. Plan quantization-aware
 training after kernel and numerical contracts stabilize. Keep experimental
@@ -11338,3 +11341,8 @@ by [KIVI](https://arxiv.org/abs/2402.02750), against token scaling for
 both at eight bits. Account for incomplete groups, streaming and rollback.
 Test [LLM-QAT](https://arxiv.org/abs/2305.17888) teacher distillation
 with the actual packing grid and activation rounding after PTQ screening.
+
+The first inventory guard at e1c6567c14 stopped before sampling.
+The shard contains three additional MTP tensors in block 40.
+Enumerate the intended 120 trunk names and dimensions exactly
+before rerunning the unchanged screen. Leave the drafter out.
