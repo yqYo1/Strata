@@ -11453,3 +11453,34 @@ Check the physical payload including scale, exact round trip,
 Xe2 and AVX2 dot agreement. Require both overall errors below
 GGUF with no size increase. Preserve the mixed G8 result even
 if compression loses some of its gain. No change to installed weights.
+
+#### Fixed-budget tail result and unseen rows
+
+At f6be106c06e9212a0bc8c36900d03176b470e772 the seven tests,
+previous arms and all exact packing and numerical checks passed.
+The four earlier columns repeated exactly. Fixed column only
+
+```
+all 0.05612874 0.05576985
+gate 0.06287221 0.06269896
+Q4_K 0.06857073 0.06815065
+up 0.04891036 0.04821267
+Q6_K 0.01849634 0.01859898
+down 0.05460441 0.05407755
+Q8_0 0.00555698 0.00552676
+```
+
+Both errors improved over the GGUF on this sample. Full expert
+payload remains 19633537024 bytes if packed without additional
+padding. The comparison covers stored rows. The arithmetic
+oracles expand the shared tail during staging. Native paths
+must account for staging or consume the tail directly.
+
+Freeze the fixed candidate and existing controls. Check layers
+3, 6, 14, 23, 31, 36, experts 13, 84, 203, starting row 224
+in each projection. Use new deterministic vectors (seed 570).
+Use the same guards and thresholds. Report individual win counts,
+worst relative ratio and aggregate errors for both metrics.
+No retuning on this set. Use separate pinned BF16 rows under
+the same model root. Review both samples for the next native
+component verification after scoring.
