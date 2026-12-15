@@ -17,10 +17,24 @@ isolate costs, then improve kernels, scheduling and state management with
 explicit correctness, failure handling and performance checks.
 Compare the limiting resource with theoretical and sustained rates for
 this PC. Estimate recoverable wall time before optimizing a stage.
-Keep Unbound weights at Q4_K_M and the current NVFP4 KV format fixed.
-Preserve each other route's existing weight and KV quantization and run at
-stock clocks. Historical format comparisons below do not authorize new
-quantization changes. Tune or replace the drafter independently, recording
+Target over 2000 tok/s on repeated long Unbound prefill. Keep Q4_K_M and
+NVFP4 as the fixed service baseline. Preserve other routes and stock clocks.
+Test independent formats offline first. Budget roughly the original Q4_K_M
+bits per weight or less including metadata, and require lower quality loss
+against the same unquantized weights on held-out prompts. Include task scores,
+logit KL, long-context retrieval and drafter acceptance. Separate storage
+from compute precision. Compare GPU alone with GPU plus Ryzen 5000 AVX2
+for prefill and decode independently, including packing, transfers, handoff
+and process memory. Limit CPU optimization to CPU-eligible operations
+such as nonresident experts. Require the same quantized values to run
+efficiently on B570, with device-specific packing and kernels where useful.
+Do not require AVX-512 or VNNI. Check saturation of
+pairwise integer products. Start KV experiments near 8 bits with unchanged weights and
+check placement through physical 1M. Defer new 4-bit KV. Plan quantization-aware
+training after kernel and numerical contracts stabilize. Keep experimental
+weights separate from installed files. Use /data/llm_models for source
+downloads. Converted models intended for inference may use the usual
+Strata directory. Tune or replace the drafter independently, recording
 its model and settings. Engine rewrites must preserve API, CLI and server
 behavior as well as inference correctness.
 
@@ -11158,3 +11172,236 @@ Counts, bytes and inventory SHA-256 in G8 then G7 order follow.
 
 G8 publication covers measurements only. The panel stays separate.
 Keep the ordinary deployment and the layer-major hold above.
+
+### Unbound integer group experiment for Xe2 and Zen 3
+
+At 33185 tokens G8 C0 needs to move from 22.8024 s to below
+16.5925 s (6.2099 s saved) to exceed 2000 tok/s. The earlier
+4097-row diagnostic found 1596 small Q4_K slices with 10.04 GB
+of FP16 stores. This is a reason to test register expansion,
+not a measured bandwidth limit. The earlier CPU small-miss
+trial improved short prompts but regressed decode by 1.303%.
+Keep separate scheduling, caches and handoff for each phase.
+Benchmark both processors on real expert row histograms before
+assigning small cold misses to the CPU. Charge gathers, input
+and result copies, host contention and delayed GPU submissions.
+
+Main's independent offline reference uses the existing local GGUF
+reader and Q6_K block layout. No external engine code. [Shelf's
+RDNA4 results](https://github.com/kusuriya-labs/shelf/blob/943135bdb2ca649ff0fc6e66d88f241eb72c2719/docs/perf/exl3-int8-prefill-quality.md)
+(MIT) motivate separating storage and compute precision only.
+Store signed W4 codes, a positive four-bit multiplier per G weights,
+and one FP16 scale per output row. The expanded signed byte is in
+[-120,105]. Quantize activations symmetrically per token to [-127,127].
+Use FP32 row and token rescaling after the full int32 dot. Target
+K32 signed byte XMX tiles for GPU and AVX2 abs(weight) times
+sign-adjusted activation for CPU. Pairwise maddubs magnitude is at
+most 30480 and the K2048 sum at most 31211520. No AVX-512 or VNNI.
+The reference models arithmetic, without claiming native performance.
+
+Run `OPENBLAS_NUM_THREADS=1 python3 -IB bench/sycl/unbound_quant/probe.py $(git rev-parse HEAD)`
+with the pinned Strata venv. Verify source, Python 3.12.3, NumPy 2.5.3
+and original shard first. For every Q6_K expert tensor use the first
+16 output rows of experts 0, 127 and 255. Use 16 deterministic signed
+byte inputs per width (seed 5600). Compare relative Frobenius errors
+for weights and products against decoded Q6_K. Compare uniform
+per-row and FP16 group-32 absmax with integer gains at G32/16/8.
+Require exact emulated integer dots and lower errors on both widths
+than row-only for further exploration. Compare size with the original
+120 routed tensors including scale bytes, before padding. No timing,
+model quality or Q4_K_M superiority claim from this proxy.
+
+Use [QQQ](https://arxiv.org/abs/2406.09904) to guide activation
+smoothing and Hessian compensation, and [MoEQuant](https://arxiv.org/abs/2505.03804)
+to check calibration coverage of rarely routed experts. Compare
+[AWQ](https://arxiv.org/abs/2306.00978) and [GPTQ](https://arxiv.org/abs/2210.17323)
+on original weights. Evaluate foldable transformations first.
+[SpinQuant](https://arxiv.org/abs/2405.16406) suggests learned rotations
+where model equivalence and execution cost can be established.
+For KV compare key channel scaling and value token scaling as motivated
+by [KIVI](https://arxiv.org/abs/2402.02750), against token scaling for
+both at eight bits. Account for incomplete groups, streaming and rollback.
+Test [LLM-QAT](https://arxiv.org/abs/2305.17888) teacher distillation
+with the actual packing grid and activation rounding after PTQ screening.
+
+The first inventory guard at e1c6567c14 stopped before sampling.
+The shard contains three additional MTP tensors in block 40.
+Enumerate the intended 120 trunk names and dimensions exactly
+before rerunning the unchanged screen. Leave the drafter out.
+
+#### Unbound expert proxy and packing check
+
+Source `1333325e9f4f6f1a03c31dfa3865303210e2b1a7`, recipe above.
+Verified original shard, Python and NumPy, four unit tests passed.
+All integer results matched. K2048 sampled 528 rows from 11 tensors,
+K512 sampled 336 from seven. Relative errors below use decoded Q6_K
+and generated signed byte inputs. FP16g32 uses 4-bit weights with
+a floating scale per 32, without the gain search. It is not Q4_K_M.
+
+|K|Variant|bpw|Weight error|Product error|
+|---|---|---|---|---|
+|2048|row|4.0078125|0.17896098|0.17689364|
+|2048|fp16g32|4.5|0.09720856|0.09850901|
+|2048|i4g32|4.1328125|0.09369157|0.09481144|
+|2048|i4g16|4.2578125|0.08231116|0.08419793|
+|2048|i4g8|4.5078125|0.06913853|0.06965080|
+|512|row|4.03125|0.13881795|0.13682170|
+|512|fp16g32|4.5|0.09511761|0.09309141|
+|512|i4g32|4.15625|0.09074748|0.08862309|
+|512|i4g16|4.28125|0.07986445|0.07857527|
+|512|i4g8|4.53125|0.06691447|0.06559882|
+
+The 120 original expert tensors total 19633537024 bytes for
+32212254720 weights (4.87604 bpw). G8 in this table means eight
+weights per gain, unrelated to the G8 engine generation. At that
+group size, 18182307840 bytes (4.515625 bpw) cover the same shapes,
+including one FP16 scale per output row. G16 needs 17175674880
+bytes (4.265625 bpw). Both pass the row-only comparison. Carry
+group 8 first for accuracy. No model or KV file changed.
+
+Next run the same pinned screen with two independent layout checks
+for group 8. On AVX2 move the gain to madd_epi16 after maddubs.
+On Xe2 pack 16 output columns and 32 input channels into 64
+dwords of paired nibbles and 32 bytes of gains. Unpack to 128
+VNNI dwords without inter-byte carries. Require all recovered
+weights and K32 tiled dots to match exactly for the original sample
+and boundary tests. Reject any saturation. Keep timing separate.
+
+#### Group 8 packed result and direct BF16 comparison plan
+
+At f6e0c165abd313a644df4dd324eb32657dbbf5a6 the five tests and
+the same numerical screen passed. All 13824 group-8 output dots
+matched for the deferred Zen 3 and tiled Xe2 arithmetic references.
+All reconstructed bytes matched. The Xe2 step pairs the low and
+high four-channel halves of each group. For each dword, offset
+the nibbles by eight, multiply by the common gain, add a repeated
+byte of 128 minus eight times the gain and flip each sign bit.
+Before the flip each byte lies in [8,233]. This avoids inter-byte
+carry. On CPU apply each gain in the 16-bit multiply-add after
+the unsigned-signed pair sum (absolute bound 2032). No native
+kernel performance claim.
+
+Use original [BF16](https://huggingface.co/nokeepai/Qwen4-35B-A3B-Unbound/tree/51d1db697eb4613ba5aa478d485f0df0feb06190)
+from the base named by the [GGUF publisher](https://huggingface.co/nokeepai/Qwen4-35B-A3B-Unbound-GGUF/tree/cba214e66a68eb0388dd6573ff7f88d23b64d479).
+Fetch bounded BF16 slices into /data/llm_models/nokeepai. Verify
+the pinned revision, byte ranges, tensor geometry and file digest.
+For layers 0, 9, 10, 19, 28, 39 use 32 rows from experts 0, 127,
+255 in gate, up and down. Compare the original mixed GGUF against
+group 8 and 16 encoded from BF16. Report aggregate relative
+Frobenius errors for weights and products by source type, projection
+and overall. Use 16 signed byte vectors per width as above. Reject
+mismapped tensors (relative GGUF error over 0.3 per slice).
+Require lower overall errors on both metrics than original for
+a quality lead on this sample. Keep the existing precision on
+sensitive tensors as a separate mixed candidate, changing only
+Q4_K tensors to group 8. Retain the BF16 sample for the next
+calibration check. No QAT, task or service claim.
+
+#### BF16 sample result and fixed-budget tail plan
+
+Source d2132cf415b1ed240076417c637b88baa29c902f, same recipe plus
+`--bf16`. Six tests passed. The 5308416-byte sample collected by
+801a17de64 has SHA-256
+`9309201233afffbfad4873c9a52212e9f935a130fc75f63a6472c5d2f2a7339b`.
+All 54 row ranges passed the correspondence guard. Errors over
+2654208 weights and deterministic products, in that order per pair
+
+```
+weights 2654208 pairs of weight/product relative errors: GGUF G8 G16 mixed
+all 0.06021909 0.06063009 0.06817020 0.06815581 0.08092740 0.08118789 0.05568114 0.05530560
+gate 0.06763485 0.06791784 0.06854078 0.06870401 0.08138270 0.08230653 0.06248605 0.06219871
+Q4_K 0.07370406 0.07425456 0.06800840 0.06756686 0.08071503 0.08073060 0.06800840 0.06756686
+up 0.05235974 0.05276044 0.06818363 0.06796266 0.08090456 0.08046297 0.04863135 0.04799985
+Q6_K 0.01849634 0.01859898 0.06856474 0.06935109 0.08148455 0.08278714 0.01849634 0.01859898
+down 0.05814931 0.05869326 0.06656816 0.06659307 0.07912432 0.07939709 0.05320336 0.05279680
+Q8_0 0.00555698 0.00552676 0.06825532 0.06898459 0.08094665 0.08027228 0.00555698 0.00552676
+```
+
+Reject uniform replacement. Retaining original Q6_K and Q8_0
+and replacing only Q4_K improves both sample errors but increases
+expert storage from 4.876042 to 4.888802 bpw. This comparison
+includes 68 gate/up and 32 down Q4_K tensors. Extra scales cost
+51380224 bytes across the full routed weights. No claim of reduced
+KL or model-level accuracy from matrix error.
+
+Next keep the same test, including all previous arms. On original
+Q4_K matrices compare changing only the last 64 input channels
+to group 16 during the common row-scale search, with group 8
+elsewhere. This saves four gain nibbles for the FP16 row scale.
+Use exactly 144 bytes per 256 values on average for both widths.
+Check the physical payload including scale, exact round trip,
+Xe2 and AVX2 dot agreement. Require both overall errors below
+GGUF with no size increase. Preserve the mixed G8 result even
+if compression loses some of its gain. No change to installed weights.
+
+#### Fixed-budget tail result and unseen rows
+
+At f6be106c06e9212a0bc8c36900d03176b470e772 the seven tests,
+previous arms and all exact packing and numerical checks passed.
+The four earlier columns repeated exactly. Fixed column only
+
+```
+all 0.05612874 0.05576985
+gate 0.06287221 0.06269896
+Q4_K 0.06857073 0.06815065
+up 0.04891036 0.04821267
+Q6_K 0.01849634 0.01859898
+down 0.05460441 0.05407755
+Q8_0 0.00555698 0.00552676
+```
+
+Both errors improved over the GGUF on this sample. Full expert
+payload remains 19633537024 bytes if packed without additional
+padding. The comparison covers stored rows. The arithmetic
+oracles expand the shared tail during staging. Native paths
+must account for staging or consume the tail directly.
+
+Freeze the fixed candidate and existing controls. Check layers
+3, 6, 14, 23, 31, 36, experts 13, 84, 203, starting row 224
+in each projection. Use new deterministic vectors (seed 570).
+Use the same guards and thresholds. Report individual win counts,
+worst relative ratio and aggregate errors for both metrics.
+No retuning on this set. Use separate pinned BF16 rows under
+the same model root. Review both samples for the next native
+component verification after scoring.
+
+#### Disjoint BF16 validation
+
+At 3f881623373b21909bd645d08b7234658967764d with unchanged
+encoder f6be106c06, run the previous command with `--held-out`
+instead of `--bf16`. Seven tests passed. The second 5308416-byte
+sample has SHA-256
+`581f21cdc68734593564dc03267a4e4b1e80f348702ec66ee98b76dbeda400c0`.
+To obtain missing source samples run the colocated bf16_slices.py
+once without options and once with `--held-out`. Existing samples
+are never overwritten. Keep both as original model assets for the
+first native integer-kernel comparison. Do not stage model bytes.
+
+```
+weights 2654208 pairs of weight/product relative errors: GGUF G8 G16 mixed fixed
+all 0.06772758 0.06774254 0.06846575 0.06887737 0.08132500 0.08159258 0.06282901 0.06308104 0.06331943 0.06335688
+gate 0.07423289 0.07414043 0.06896558 0.06956967 0.08193466 0.08227564 0.06896558 0.06956967 0.06939143 0.06988268
+Q4_K 0.07395009 0.07401363 0.06853192 0.06885656 0.08140752 0.08158306 0.06853192 0.06885656 0.06907462 0.06916186
+up 0.06214572 0.06231949 0.06831589 0.06857410 0.08106710 0.08134664 0.05788682 0.05776180 0.05824059 0.05772512
+Q6_K 0.01817306 0.01786033 0.06814530 0.06897723 0.08092538 0.08163828 0.01817306 0.01786033 0.01817306 0.01786033
+down 0.06230307 0.06232325 0.06704171 0.06732513 0.07990839 0.07984044 0.05629292 0.05658853 0.05770692 0.05801074
+changed 42 wins [42 37] worst [0.94766108 1.03677874]
+```
+
+The fixed candidate improves aggregate relative errors at equal
+serialized expert bytes. Of the 42 changed slices, weight error
+improved in 42 and product error improved in 37. The worst product
+error increased by 3.68% relative. The remaining 12 Q6_K slices
+were retained. No independent tests of Q8_0 on this second set.
+Generated inputs do not test activation quantization, routing,
+logits, task accuracy or runtime. Never treat the matrix result
+as model qualification. Recheck per-expert activation statistics
+and routing on separate calibration and evaluation data.
+
+Next compare AVX2 nonresident expert kernels and B570 DPAS on
+the same values. Include unpack and scales, layout conversion,
+row tails, fused gate/up, activation rounding and down projection.
+Measure the native GGUF control and the candidate on each device
+before selecting eligible CPU jobs. Keep the ordinary B and
+unified builds and G8 until its independent service checks close.
+No extra engine generation, production rollout or KV change in this trial.
