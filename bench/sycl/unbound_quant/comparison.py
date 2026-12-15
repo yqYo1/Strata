@@ -4,7 +4,7 @@ import hashlib
 
 import numpy as np
 
-from bf16_slices import ROWS, TARGET, selections
+from bf16_slices import ROWS, first_row, selections, target
 from integer_groups import avx2_deferred, encode, pack_fixed, unpack_fixed, xe2_dot, xe2_pack, xe2_vnni
 
 
@@ -52,25 +52,29 @@ def original(f, offset, kind, k, read_q6):
     raise ValueError(kind)
 
 
-def compare(model, read_q6):
-    raw = TARGET.read_bytes()
-    if hashlib.sha256(raw).hexdigest() != "9309201233afffbfad4873c9a52212e9f935a130fc75f63a6472c5d2f2a7339b":
+def compare(model, read_q6, *, held_out):
+    raw = target(held_out).read_bytes()
+    digest = ("581f21cdc68734593564dc03267a4e4b1e80f348702ec66ee98b76dbeda400c0" if held_out else
+              "9309201233afffbfad4873c9a52212e9f935a130fc75f63a6472c5d2f2a7339b")
+    if hashlib.sha256(raw).hexdigest() != digest:
         raise ValueError("BF16 sample")
     bf = (np.frombuffer(raw, dtype="<u2").astype("<u4") << 16).view("<f4")
-    rng = np.random.default_rng(5600)
+    rng = np.random.default_rng(570 if held_out else 5600)
     x = {k: rng.integers(-127, 128, (16, k), dtype=np.int16).astype('d').T for k in (2048, 512)}
     table = {t.name: t for t in model.tensors}
     errors = defaultdict(lambda: np.zeros((6, 2), dtype='d'))
     count = 0
+    ratios_per_slice = []
     with model.path.open("rb") as f:
-        for layer, part, expert, k in selections():
+        for layer, part, expert, k in selections(held_out):
             name = f"blk.{layer}.ffn_{part}_exps.weight"
             t = table[name]
             if t.shape != [k, 1048576//k, 256]:
                 raise ValueError(name)
             w = bf[count:count+ROWS*k].reshape(ROWS, k)
             count += w.size
-            offset = model.data_start + t.offset + expert * (t.expected_bytes()//256)
+            offset = model.data_start + t.offset
+            offset += (expert*t.shape[1] + first_row(held_out)) * (t.expected_bytes()//(256*t.shape[1]))
             ref = original(f, offset, t.type_name, k, read_q6)
             if not 0 < np.linalg.norm(w-ref) < 0.30*np.linalg.norm(w):
                 raise ValueError(("BF16 mismatch", name, expert))
@@ -83,6 +87,10 @@ def compare(model, read_q6):
             for i, delta in enumerate([w] + [w-v for v in versions]):
                 diff = delta.astype('d')
                 values = np.sum(diff**2), np.sum((diff @ x[k])**2)
+                if i == 1:
+                    baseline = np.array(values)
+                if i == 5 and t.type_name == "Q4_K":
+                    ratios_per_slice.append(np.sqrt(values / baseline))
                 for key in ("all", part, t.type_name):
                     errors[key][i] += values
     if count != len(bf):
@@ -93,3 +101,7 @@ def compare(model, read_q6):
         if not np.isfinite(ratios).all():
             raise ValueError(key)
         print(key, *(f"{x:.8f}" for x in ratios.flat))
+    changed = np.array(ratios_per_slice)
+    if not np.isfinite(changed).all():
+        raise ValueError("undefined slice ratio")
+    print("changed", len(changed), "wins", (changed < 1).sum(0), "worst", changed.max(0))

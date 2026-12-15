@@ -21,7 +21,7 @@ def verify():
         return subprocess.check_output(["git", *args], cwd=ROOT)
 
     rev = git("rev-parse", "HEAD").decode().strip()
-    require(sys.argv[1:] in ([rev], [rev, "--bf16"]) and sys.flags.isolated
+    require(sys.argv[1:] in ([rev], [rev, "--bf16"], [rev, "--held-out"]) and sys.flags.isolated
             and sys.dont_write_bytecode, "use -IB and full HEAD")
     for p in (HERE / "probe.py", HERE / "integer_groups.py", HERE / "comparison.py",
               HERE / "bf16_slices.py", ROOT / "tools/gguf_reader.py",
@@ -110,8 +110,8 @@ if __name__ == "__main__":
     import numpy as np
     from gguf_reader import GGUFFile
     from integer_groups import avx2_deferred, avx2_reference, encode, xe2_dot, xe2_pack, xe2_vnni
-    if sys.argv[-1] == "--bf16":
+    if sys.argv[-1] in ("--bf16", "--held-out"):
         from comparison import compare
-        compare(GGUFFile(MODEL), read_q6)
+        compare(GGUFFile(MODEL), read_q6, held_out=sys.argv[-1] == "--held-out")
     else:
         main()
