@@ -11982,3 +11982,94 @@ pass per arm after the reference. Time M1,4,7 in two independent processes,
 Keep UR validation for both arms. Compare process means in both orders.
 Only advance a faster full chain per shape, then test actual row frequencies,
 transfers, numerical equivalence, dispatch and service before adoption.
+
+#### Q4_K small resident products
+
+At e6f77777e9d8526c696a42fa36a33ce48aaccd00, component 59589512 bytes
+`232940833d07119937ada2ce3eff737853ac1f31e5c16cd39741ac669f31efe0`,
+Unbound B570 L19. Both orders and smoke passed verification, no
+driver event, temporary tree retired. Maximum relative L2 per expert
+1.8381e-7 gate/up, 3.5988e-5 SwiGLU and 3.2136e-5 down. Not bitwise.
+Microseconds per expert, samples then process means.
+
+```
+M mode forward1 forward2 reverse1 reverse2 meanF meanR
+1 0 74.9901 83.3504 86.9822 78.2776 79.1702 82.6299
+1 1 62.566 69.2308 83.331 59.4885 65.8984 71.4098
+1 2 76.7017 82.2755 75.3651 63.0495 79.4886 69.2073
+1 3 61.9702 62.217 95.393 54.5581 62.0936 74.9755
+1 4 43.4675 35.1972 66.5281 39.4764 39.3324 53.0022
+4 0 81.2995 130.1358 90.6815 71.0429 105.7176 80.8622
+4 1 105.3435 220.5856 89.8465 87.16 162.9646 88.5033
+4 2 63.8166 131.823 94.3731 63.6793 97.8198 79.0262
+4 3 97.3863 191.6922 101.1568 105.1077 144.5393 103.1322
+4 4 68.772 134.0466 67.7519 65.2485 101.4093 66.5002
+7 0 131.7463 65.2997 183.5224 160.6652 98.523 172.0938
+7 1 112.5355 114.2237 171.3636 219.2515 113.3796 195.3075
+7 2 98.0844 71.0763 70.9434 155.0862 84.5804 113.0148
+7 3 126.6028 142.3525 130.2913 180.4034 134.4776 155.3474
+7 4 93.188 97.3968 96.9096 90.0582 95.2924 93.4839
+```
+
+1 vs 0 only wins at M1. 2 vs 0 wins M4 and M7. 3 does not
+consistently beat both individual changes. 4 vs 3 and 0 wins by
+process means for each M. Ratios 2.01/1.56 at M1, 1.04/1.22 at
+M4 and 1.03/1.84 at M7. Large dispersion limits inference. The
+omitted DQ in 4 also removes a submission. Avoid attributing all
+of the gain to memory traffic. Keep the direct chain for comparisons
+only. Do not route dynamically. Compare a preparation change retaining
+the original oneMKL accumulation order before integrating anything.
+
+#### Alternative formats and an integer trellis
+
+Compare existing formats as well as Q4_K_M execution improvements.
+Sources below are design and measurement references only. No external
+code, codebook, artifact or training sample imported.
+
+- [Shelf EXL3-INT8](https://raw.githubusercontent.com/kusuriya-labs/shelf/943135bdb2ca649ff0fc6e66d88f241eb72c2719/docs/perf/exl3-int8-prefill-quality.md)
+  reports a path-dependent quality difference on R9700 and Qwen3.8-27B.
+  Neither its ROCm performance nor its KV/control comparison establishes
+  Arc throughput or Qwen4 equivalence. Retain per-window KLD checks.
+- [QTIP](https://arxiv.org/abs/2406.11235) separates a trellis decoder
+  from the large effective codebook. Test a two-state path below that
+  decodes independently at K32 boundaries. Compare with independent
+  rounding and a fixed offset to isolate state benefits.
+- [QServe QoQ](https://arxiv.org/abs/2405.04532), [QQQ](https://arxiv.org/abs/2406.09904)
+  and [Shifter Quantization](https://arxiv.org/abs/2611.33080)
+  prioritize cheap reconstruction for integer matrix operations. Our
+  group gains already allow one full integer reduction. Test replacing
+  the multiplier with a shift only if its grid passes model quality.
+  Do not assume uniform shift cost for byte lanes on AVX2.
+- [T-MAC](https://arxiv.org/abs/2407.00088) suggests lookup products
+  for CPU misses. The lookup construction cost per token and a second
+  compatible GPU path need measuring. [QUIK](https://arxiv.org/abs/2310.09259)
+  preserves high precision on outliers, adding a side matrix and another
+  reduction that must have identical ordering across devices.
+- [QuIP#](https://arxiv.org/abs/2402.04396), [HIGGS](https://arxiv.org/abs/2411.17525),
+  [Leech lattice VQ](https://arxiv.org/abs/2603.11021) and
+  [AQLM](https://arxiv.org/abs/2401.06118) motivate transformed or
+  multi-codebook vectors. Charge transform, gathers, auxiliary memory
+  and conversion to DPAS lanes. None of these published results establishes
+  an advantage over this machine's current native path.
+
+Original experiment, not an implementation of the papers. Keep the
+same fixed 4.5 bpw Q4_K projection payload and shared 64-element tail.
+Use a W4 signed code and 4-bit gain 1..15. At each K32 packet reset
+the entering state to 0. The low bit of the previous gain selects
+whether to add floor(gain/2) to the current signed byte product.
+The tail uses two 16-element groups per packet. Find the minimum
+error path with two states and refit one half scale per row. Compare
+0 no offsets, 1 trellis, 2 always offset, with identical row-scale
+search and refit. Arithmetic stays in [-120,112]. Require exhaustive
+agreement for sample packets and exact AVX2 and Xe2 emulation.
+
+Use the same quality venv, isolated Python and environment as verify_full,
+running path_screen.py with the full revision after unit tests. Use the
+two previously verified BF16 row samples, 16 symmetric A8 vectors
+per width from seeds 5600 and 570 respectively. Include all projections
+as sensitivity checks, even those normally preserved at higher precision.
+Compare aggregate relative Frobenius and product error per sample,
+report per projection. Advance the trellis only if both aggregate metrics
+improve over mode 0 in both samples. Same rule for mode 2. Stop on
+invalid bytes, range, numerical or coverage failure. Require separate
+whole-model evaluation and timed native evidence before adoption.
