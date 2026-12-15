@@ -12376,3 +12376,22 @@ They motivate removing horizontal reductions from each block.
 These are compute fixtures without rotation time or staging, with
 pooled up rows, no native Q4_K_M throughput comparison and no
 quality advancement. Keep the experiments isolated from service.
+
+#### X2A full covariance development screen
+
+Address the first screen's KL gap without increasing runtime work.
+Compare Had128 compact to hybrid and to preserving the 20 original
+higher precision experts (protected). For each latter allocation,
+compare unchanged rounding to damped GPTQ, then one reverse coordinate
+sweep to GPTQ and unchanged rounding. Keep scales and runtime math
+fixed within allocation. Use the same four disjoint calibration
+sequences. On each expert with observations use all routed teacher
+inputs for that projection, rotated and regularized with 2% of mean
+Hessian diagonal (floor 1e-20). Use the complete K by K covariance
+implicitly via rank-one inverse updates in sample space. Absent
+experts retain the original fit. Independent dense solve test before
+the run. This tests the method on sparse calibration data, far less
+than the suggested calibration corpus. Same 38 inputs, 12 evaluation
+windows, FP32 teacher, GGUF control, six development gates and two
+additional directions as the initial screen. Repeat compact and
+hybrid as controls. Stop on check failure or at eight hours.

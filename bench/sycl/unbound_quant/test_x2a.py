@@ -40,3 +40,33 @@ class TestX2A(unittest.TestCase):
         for bits in (4, 5):
             q = (np.arange(128)%(1<<bits)-(1<<(bits-1))).astype('i1').reshape(1, 4, 32)
             np.testing.assert_array_equal(x2a.restore(x2a.planes(q, None, None, bits))[0], q)
+
+class FeedbackTest(unittest.TestCase):
+    def test_dense_solution(self):
+        import feedback
+        rng = np.random.default_rng(42)
+        k = 256
+        x = rng.standard_normal((k, 7)).astype('f')
+        x[:, -1] = x[:, 1]
+        ridge = .1
+        direction = feedback.directions(x, ridge)
+        for j in [0, 12, 127, 128, 255]:
+            suffix = x[j:].astype('d')
+            truth = np.linalg.solve(suffix.T@suffix+ridge*np.eye(7), suffix[0])
+            np.testing.assert_allclose(direction[j], truth, atol=1e-6)
+        w = rng.standard_normal((5,k)).astype('f')
+        u = np.full((5,8), 10, 'u1')
+        d = np.full((5,2), .03, 'f')
+        first, second = feedback.optimize(w,x,u,d,8,ridge,direction)
+        # Independently minimize the dense Hessian quadratic after each
+        # fixed column and round the next coefficient on the same grid.
+        h = x.astype('d')@x.astype('d').T + ridge*np.eye(k)
+        oracle = np.zeros_like(w, dtype='d')
+        for j in range(k):
+            corr = np.linalg.solve(h[j:,j:], h[j:,:j]@(w[:,:j]-oracle[:,:j]).T)[0]
+            oracle[:,j] = np.rint((w[:,j]+corr)/.3).clip(-8,7)*.3
+        np.testing.assert_array_equal(first, np.rint(oracle/.3))
+        def cost(q):
+            err = w-.3*q
+            return np.square(err@x).sum(1)+ridge*np.square(err).sum(1)
+        self.assertTrue((cost(second)<=cost(first)+1e-6).all())
