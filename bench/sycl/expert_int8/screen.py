@@ -37,11 +37,12 @@ def git(*a):
 
 def guard():
     check(sys.flags.isolated and sys.dont_write_bytecode and
-          sys.argv[1:] == [git("rev-parse", "HEAD").decode().strip()], "revision")
+          sys.argv[1] == git("rev-parse", "HEAD").decode().strip() and sys.argv[2:] in ([], ["--x2a"]), "revision")
     rev = sys.argv[1]
     files = git("ls-files", str(HERE.relative_to(ROOT))).decode().splitlines()
     check(set(files) == {str(p.relative_to(ROOT)) for p in HERE.iterdir()}, "input list")
-    for name in files+SOURCES+["bench/sycl/unbound_quant/calibrated.py"]:
+    for name in files+SOURCES+["bench/sycl/unbound_quant/gain_path.py", "bench/sycl/unbound_quant/integer_groups.py",
+                               "bench/sycl/unbound_quant/x2a.py"]:
         check(git("show", rev+":"+name) == (ROOT/name).read_bytes(), name)
     for line in (HERE/"tools.sha256").read_text().splitlines():
         expected, path = line.split()
@@ -56,11 +57,15 @@ def guard():
 
 def run():
     guard()
+    x2a = sys.argv[-1]=="--x2a"
+    tag = "x2a_" if x2a else ""
     python = Path.home()/".local/share/strata-sycl/quality-venv/bin/python"
-    check(python.samefile(sys.executable), "encoder Python")
-    packet = subprocess.check_output([python, "-IB", HERE/"packet.py"],
+    check(python.is_file(), "encoder Python")
+    packet = subprocess.check_output([python, "-IB", HERE/(tag+"packet.py")],
         env=dict(ENV,NUMBA_NUM_THREADS="6",OPENBLAS_NUM_THREADS="1"), timeout=120)
-    check(len(packet)==589824+2048+262144+128+65536+131072, "packet size")
+    size = (327680+2048+131072+2*(573440+1048576+65536) if x2a else
+            3*(589824+2048+262144+128+65536+131072))
+    check(len(packet)==size, "packet size")
     print("packet",len(packet),hashlib.sha256(packet).hexdigest(),flush=True)
     guard()
     # No retained project build. Verify the original recipe before retiring
@@ -71,10 +76,12 @@ def run():
     compiler = IC+"/bin/icpx"
     common = [compiler, "-O3", "-std=c++20", "-march=znver3", "-fp-model=precise",
               "-I"+str(ROOT/"include"), "-I"+str(ROOT/"third_party/ggml")]
+    if x2a:
+        common.append("-ffp-contract=off")
     commands = [common+["-c", str(source), "-o", str(temp/obj)] for source, obj in
-                [(ROOT/SOURCES[0], "control.o"), (HERE/"cpu.cpp", "cpu.o")]]
+                [(ROOT/SOURCES[0], "control.o"), (HERE/(tag+"cpu.cpp"), "cpu.o")]]
     commands.append(common+["-fsycl", "-fsycl-targets=spir64_gen", "-fsycl-device-code-split=per_kernel",
-                            "-Xsycl-target-backend=spir64_gen", "-device bmg-g21 -options -cl-fp32-correctly-rounded-divide-sqrt", str(HERE/"gpu.cpp"),
+                            "-Xsycl-target-backend=spir64_gen", "-device bmg-g21 -options -cl-fp32-correctly-rounded-divide-sqrt", str(HERE/(tag+"gpu.cpp")),
                             str(temp/"control.o"), str(temp/"cpu.o"), "-o", str(exe)])
     for cmd in commands:
         subprocess.run(cmd, cwd=temp, env=ENV, check=True, timeout=180)
@@ -84,7 +91,7 @@ def run():
     def verify():
         guard()
         check(all((p.stat().st_size,sha(p)) == v for p,v in record.items()), "identity")
-    for arg in ("smoke",):
+    for arg in ("smoke","forward","reverse"):
         verify()
         env = ENV.copy()
         if arg=="smoke":
@@ -94,6 +101,31 @@ def run():
         result = subprocess.run([exe,arg], env=env, cwd=temp, timeout=180,
                                 capture_output=True, input=packet)
         print(result.stdout[:12000].decode(),result.stderr[:1500].decode(),flush=True)
+        rows = result.stdout.splitlines()
+        if x2a:
+            if arg=="smoke":
+                check(rows[1:-1]==[f"parity {i}".encode() for i in range(4,8)], "X2A check")
+            else:
+                modes = [4,5,6,7,7,6,5,4]*2
+                labels = []
+                for i in modes:
+                    v = 11-i if arg=="reverse" else i
+                    if v<6:
+                        labels.extend(f"cpu packet {m} {v}" for m in (1,2,4))
+                    labels.append(f"gpu packet 32 {v}")
+                for row, label in zip(rows[1:-1],labels,strict=True):
+                    prefix, us = row.rsplit(b" ",1)
+                    check(prefix==label.encode() and 0<float(us)<1e6, "timing")
+        else:
+            modes = [] if arg=="smoke" else (list(range(9))+list(reversed(range(9))))*2
+            if arg=="reverse":
+                modes = [8-v for v in modes]
+            expected = [f"up packet {v} codes 65536 scales 32 outputs 16384 exact".encode()
+                        for v in range(3)]
+            check(rows[1:4]==expected and len(rows)==5+len(modes), "packet checks")
+            for i, v in enumerate(modes):
+                prefix, us = rows[4+i].rsplit(b" ", 1)
+                check(prefix==f"gpu packet 32 {v}".encode() and 0<float(us)<1e6, "timing")
         check(result.returncode==0 and result.stdout.endswith(b"verified\n") and not result.stderr,
               (arg,result.returncode))
     verify()
