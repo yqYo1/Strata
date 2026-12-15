@@ -9,38 +9,44 @@ from tokenizers import Tokenizer
 from transformers.models.qwen4_moe import modeling_qwen4_moe as hf
 
 import x2a
-import feedback
 from distributions import gates, measures, summarize
 from full_weights import LANG, PARTS, ROOT, Weights, check
 
-ARMS = ("teacher", "gguf", "compact", "hybrid", "hybrid_gptq", "hybrid_cd",
-        "protected", "protected_gptq", "protected_cd")
+ARMS = ("teacher", "gguf", "compact", "hybrid", "down", "early", "late",
+        "middle", "edges", "last", "first", "up", "gate")
 
 
-def config(arm, layer, part, changed):
-    base, _, variant = arm.partition("_")
-    if base=="protected" and not changed:
-        return None
-    five = base=="hybrid" and (part=="down" and layer>=10 or part=="gate" and 20<=layer<30)
-    return 5 if five else 4, {"":0, "gptq":1, "cd":2}[variant]
+def config(arm, layer, part):
+    # All mixed arms use exactly forty Q5 tensors, carrying identical
+    # byte cost. Paired arms also preserve per-projection counts.
+    if arm=="hybrid":
+        five = part=="down" and layer>=10 or part=="gate" and 20<=layer<30
+    elif arm in ("early", "late", "middle", "edges"):
+        band = {"early":layer<10, "late":layer>=30, "middle":20<=layer<30,
+                "edges":layer<5 or layer>=35}[arm]
+        five = part=="down" and layer>=10 or part=="up" and band
+    elif arm in ("last", "first"):
+        band = layer>=30 if arm=="last" else layer<10
+        five = part=="down" and layer>=10 or part=="gate" and band
+    else:
+        five = part==arm
+    return 5 if five else 4
 
 
 def sizes(weights):
     report = weights.size_report()
     for arm in ARMS[2:]:
         size = report["trunk_bytes"]
-        hist = [0, 0, 0]
+        five = 0
         for i in range(40):
             for p in PARTS:
                 t = weights.tensors[f"blk.{i}.ffn_{p}_exps.weight"][0]
                 check(t.elements==256*512*2048, "routed shape")
-                key = config(arm,i,p,t.type_name=="Q4_K")
-                if key is None:
-                    hist[0] += 1
-                else:
-                    hist[key[0]-3] += 1
-                    size += t.elements//128*(70 if key[0]==4 else 86)-t.expected_bytes()
-        print("payload", arm, *hist, size, size*8/report["trunk_weights"], flush=True)
+                bits = config(arm,i,p)
+                five += bits==5
+                size += t.elements//128*(70 if bits==4 else 86)-t.expected_bytes()
+        check(five==(0 if arm=="compact" else 40), "budget")
+        print("payload", arm, five, size, size*8/report["trunk_weights"], flush=True)
 
 
 class Routed(nn.Module):
@@ -51,48 +57,38 @@ class Routed(nn.Module):
         self.index = index
         self.weights = weights
         self.count = torch.zeros(256)
-        self.samples = {"gate":{}, "down":{}}
         self.source = {p: (w, q, changed) for p, w, q, changed in weights.experts(index)}
 
     def prepare(self):
         print("coverage", self.index, int((self.count>0).sum()), int(self.count.sum()), flush=True)
-        for part, (w, _, changed) in self.source.items():
-            keys = {config(a, self.index, part, changed) for a in ARMS[2:]} - {None}
-            self.parts[part] = {key: (np.empty(w.shape, 'i2'),
-                np.empty((*w.shape[:2], w.shape[-1]//128), 'f')) for key in sorted(keys)}
-            samples = self.samples["down" if part=="down" else "gate"]
-            for bits in sorted({key[0] for key in keys}):
+        for part, (w, _, _) in self.source.items():
+            self.parts[part] = {}
+            for bits in (4,5):
+                codes = np.empty(w.shape, 'i2')
+                scales = np.empty((*w.shape[:2], w.shape[-1]//128), 'f')
                 for e in range(256):
                     batch = w[e].numpy()
-                    base = x2a.encode(batch, bits, True)
-                    q, u, d = base
-                    levels = (q,)
-                    if (bits, 1) in keys:
-                        levels += feedback.refine(batch, samples.get(e), bits, base)
-                    for level, plane in enumerate(levels):
-                        codes, scales = self.parts[part][bits, level]
-                        v, gain, unit = x2a.restore(x2a.planes(plane,u,d,bits))
-                        codes[e] = (v.astype('i2')*gain[..., None]).reshape(batch.shape)
-                        scales[e] = unit.reshape(scales[e].shape)
-                        if e == 0:
-                            ref = x2a.transform(batch.reshape(-1, 128))
-                            trial = codes[e].reshape(-1, 128)*unit[:, None].astype('f')
-                            self.weights.audit(f"{bits}.{level}.{self.index}.{part}",
-                                               torch.from_numpy(ref), torch.from_numpy(trial))
+                    packet = x2a.planes(*x2a.encode(batch, bits, True), bits)
+                    q, u, d = x2a.restore(packet)
+                    codes[e] = (q.astype('i2')*u[..., None]).reshape(batch.shape)
+                    scales[e] = d.reshape(scales[e].shape)
+                    if e == 0:
+                        ref = x2a.transform(batch.reshape(-1, 128))
+                        trial = codes[e].reshape(-1, 128)*d[:, None].astype('f')
+                        self.weights.audit(f"{bits}.{self.index}.{part}",
+                                           torch.from_numpy(ref), torch.from_numpy(trial))
+                self.parts[part][bits] = (codes, scales)
 
     def linear(self, part, e, x):
-        if self.arm == "cal" and part in self.samples:
-            self.samples[part][int(e)] = x.contiguous().numpy()
-            if part == "gate":
-                self.count[e] += len(x)
-        w, q, changed = self.source[part]
+        if self.arm == "cal" and part == "gate":
+            self.count[e] += len(x)
+        w, q, _ = self.source[part]
         if self.arm in ARMS[2:]:
-            key = config(self.arm, self.index, part, changed)
-            if key is not None:
-                codes, scale = self.parts[part][key]
-                a, step = x2a.activation(x.contiguous().numpy(), True)
-                return torch.from_numpy(x2a.product(a, step, codes[e], scale[e]))
-        return F.linear(x, (w if self.arm in ("teacher","cal") else q)[e])
+            bits = config(self.arm, self.index, part)
+            codes, scale = self.parts[part][bits]
+            a, step = x2a.activation(x.contiguous().numpy(), True)
+            return torch.from_numpy(x2a.product(a, step, codes[e], scale[e]))
+        return F.linear(x, (q if self.arm == "gguf" else w)[e])
 
     def forward(self, x, indices, routing):
         out = torch.zeros_like(x)

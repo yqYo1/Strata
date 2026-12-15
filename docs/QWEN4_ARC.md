@@ -12509,3 +12509,57 @@ and CPU 1, 2 and 4 to the original oracle after remapping. Preserve
 ordered 128-element reductions. The split test changes actual
 launch geometry and DPAS width, keeping the physical input tile.
 No engine-wide invariance claim. Stop on any discrepancy.
+
+#### Batch invariance result
+
+c42f16f413c2f6976ee1970914f135afb904607d, same packet, executable
+573000 bytes `348788bf4b287da714d0f34e61892d49e3e8567fe8a7e599e807c5cffb9f5a2c`.
+UR smoke passed original and permuted samples at all planned widths
+for both formats including trace and clean FP32 outputs. Both timing
+workers passed verification, no new kernel fault observed, retired
+temporary build. Microseconds, forward then reverse.
+
+```
+cpu1-4 37.4762 41.8737 42.5096 39.5497 mean 40.3523
+cpu2-4 59.9826 58.6075 58.7497 59.3953 mean 59.1838
+cpu4-4 102.6627 103.8319 105.8512 103.3749 mean 103.9302
+gpu32-4 56.6673 33.1006 33.1429 47.6721 mean 42.6457
+cpu1-5 52.7562 52.1565 55.6168 57.424 mean 54.4884
+cpu2-5 68.0698 77.522 69.721 70.5563 mean 71.4673
+cpu4-5 122.7037 118.1272 124.1126 118.209 mean 120.7881
+gpu32-5 59.7531 55.6241 64.4338 68.5656 mean 62.0941
+gpu32-6 58.0151 66.6144 76.4033 92.4845 mean 73.3793
+gpu32-7 48.3647 66.0934 78.8595 48.2676 mean 60.3963
+gpu32-7 108.2278 65.5659 69.6362 57.7303 mean 75.2901
+gpu32-6 99.9318 46.4794 68.3595 68.3281 mean 70.7747
+cpu1-5 57.5222 54.2194 52.0475 52.878 mean 54.1668
+cpu2-5 70.8029 69.9908 69.7874 69.5499 mean 70.0327
+cpu4-5 113.8969 116.7523 115.3709 115.6526 mean 115.4182
+gpu32-5 36.3702 36.5353 56.0036 36.4678 mean 41.3442
+cpu1-4 38.155 37.3854 42.3971 38.6909 mean 39.1571
+cpu2-4 59.8555 58.9694 64.7817 59.4543 mean 60.7652
+cpu4-4 102.6417 103.6632 110.0421 106.0676 mean 105.6036
+gpu32-4 21.6101 34.9425 33.4178 33.9321 mean 30.9756
+```
+
+Q4 still wins both orders. Q5 loses forward and wins reverse.
+The previous Q5 speed advantage over expanded bytes does not repeat.
+Results apply only to this up projection. Dynamic placement remains
+unqualified until fused job, scheduling and handoff checks pass.
+
+#### Fixed-budget placement plan
+
+Repeat the initial whole-network X2A development plan using Had128,
+original scale search and no feedback. Reproduce GGUF, compact and
+hybrid. Use exactly 40 Q5 planes per mixed arm (5.034306 trunk bpw).
+Compare promoting only down, up or gate for all layers. With down
+10–39 promoted, vary the remaining ten up layers across 0–9 (early),
+30–39 (late), 20–29 (middle) and 0–4 plus 35–39 (edges). Use the
+same down prerequisite and vary gate 0–9 (first), 30–39 (last)
+and 20–29 (hybrid). Compare like band pairs to separate projection
+and position. Compare all arms with compact and GGUF, applying all
+six gates and checking the additional KL and top1 directions.
+Use the same controller, hashes, 12 windows, 16 unit tests and
+8-hour stop. Interpret these as whole-model distribution results
+under a fixed byte budget. They cannot establish layer causality
+outside the tested combination or service performance.
