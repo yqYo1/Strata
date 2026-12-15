@@ -4,6 +4,7 @@
 #include <sycl/ext/intel/esimd.hpp>
 #include <sycl/ext/intel/experimental/esimd/math.hpp>
 #include <chrono>
+#include <cmath>
 #include <cstdint>
 #include <cstdio>
 #include <cstring>
@@ -63,9 +64,9 @@ void common_check_input(Storage &mem,const std::vector<float>& input,
             float x=src[i];
             for(int r=1;r<128;r*=2) {
                 v[j]=x;
-                it.barrier(sycl::access::fence_space::local_space);
+                sycl::group_barrier(it.get_group());
                 float other=v[j^r];
-                it.barrier(sycl::access::fence_space::local_space);
+                sycl::group_barrier(it.get_group());
                 x=(j&r)?other-x:x+other;
             }
             x*=0.08838834764831845f;

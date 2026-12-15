@@ -12321,3 +12321,5 @@ for a win over expanded. Same timing rules, GPU count and exclusions
 as the three-decoder screen except 128 hot CPU repeats with A8
 rearrangement and group sums. Retire verified temporary files.
 No comparison to service speed.
+
+ec068a92f7 stopped before link on missing NAN declaration. No launch. Retired the two verified objects. Include cmath and use group_barrier. Repeat the same plan.
