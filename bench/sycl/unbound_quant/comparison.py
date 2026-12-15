@@ -5,7 +5,28 @@ import hashlib
 import numpy as np
 
 from bf16_slices import ROWS, TARGET, selections
-from integer_groups import encode
+from integer_groups import avx2_deferred, encode, pack_fixed, unpack_fixed, xe2_dot, xe2_pack, xe2_vnni
+
+
+def fixed(w, vectors):
+    p = encode(w, 8, share_tail=True)
+    payload = pack_fixed(p)
+    restored = unpack_fixed(payload)
+    if payload.nbytes * 256 != w.size * 144 or any(
+            not np.array_equal(getattr(p, field), getattr(restored, field))
+            for field in ("codes", "gains", "scale")):
+        raise ValueError("fixed payload mismatch")
+    weight = restored.expand()
+    b = xe2_vnni(*xe2_pack(restored))
+    a = vectors.T.astype(np.int8)
+    expected = weight.astype(np.int32) @ a.astype(np.int32).T
+    for i in (0, 8):
+        if not np.array_equal(xe2_dot(b, a[i:i+8]), expected[:, i:i+8]):
+            raise ValueError("fixed Xe2 product")
+    for i, row in enumerate(a):
+        if not np.array_equal(avx2_deferred(restored, row), expected[:, i]):
+            raise ValueError("fixed AVX2 product")
+    return weight * restored.scale[:, None].astype('f')
 
 
 def q4_k(data):
@@ -39,7 +60,7 @@ def compare(model, read_q6):
     rng = np.random.default_rng(5600)
     x = {k: rng.integers(-127, 128, (16, k), dtype=np.int16).astype('d').T for k in (2048, 512)}
     table = {t.name: t for t in model.tensors}
-    errors = defaultdict(lambda: np.zeros((5, 2), dtype='d'))
+    errors = defaultdict(lambda: np.zeros((6, 2), dtype='d'))
     count = 0
     with model.path.open("rb") as f:
         for layer, part, expert, k in selections():
@@ -58,6 +79,7 @@ def compare(model, read_q6):
                 p = encode(w, group)
                 versions.append(p.expand() * p.scale[:, None].astype('f'))
             versions.append(versions[1] if t.type_name == "Q4_K" else ref)
+            versions.append(fixed(w, x[k]) if t.type_name == "Q4_K" else ref)
             for i, delta in enumerate([w] + [w-v for v in versions]):
                 diff = delta.astype('d')
                 values = np.sum(diff**2), np.sum((diff @ x[k])**2)
@@ -65,7 +87,7 @@ def compare(model, read_q6):
                     errors[key][i] += values
     if count != len(bf):
         raise ValueError("sample length")
-    print("weights", count, "pairs of weight/product relative errors: GGUF G8 G16 mixed")
+    print("weights", count, "pairs of weight/product relative errors: GGUF G8 G16 mixed fixed")
     for key, value in errors.items():
         ratios = np.sqrt(value[1:] / value[0])
         if not np.isfinite(ratios).all():

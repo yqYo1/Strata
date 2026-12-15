@@ -36,6 +36,20 @@ class IntegerGroups(unittest.TestCase):
 
 
 class DeviceLayouts(unittest.TestCase):
+    def test_fixed_payload(self):
+        from integer_groups import pack_fixed, unpack_fixed
+
+        for k in (512, 2048):
+            w = np.random.default_rng(k).normal(size=(16, k))
+            p = encode(w, 8, share_tail=True)
+            payload = pack_fixed(p)
+            self.assertEqual(payload.shape, (16, k*144//256))
+            self.assertEqual(unpack_fixed(payload).scale.tobytes(), p.scale.tobytes())
+            np.testing.assert_array_equal(unpack_fixed(payload).expand(), p.expand())
+            p.gains[0, -1] = 0x12
+            with self.assertRaises(ValueError):
+                pack_fixed(p)
+
     def test_all_gains_and_codes(self):
         from integer_groups import avx2_deferred, xe2_dot, xe2_pack, xe2_vnni
 

@@ -30,11 +30,13 @@ class Packed:
         return 8 * (self.codes.nbytes + self.gains.nbytes + self.scale.nbytes) / (2 * self.codes.size)
 
 
-def encode(w, group):
+def encode(w, group, *, share_tail=False):
     """Search row scales and all 15 positive group gains for nearest reconstruction."""
     if (w.ndim != 2 or not w.size or group not in (8, 16, 32) or w.shape[1] % (2 * group)
             or not np.isfinite(w).all()):
         raise ValueError("expected finite rows with an even number of groups")
+    if share_tail and (group != 8 or w.shape[1] not in (512, 2048)):
+        raise ValueError("shared tail requires group 8 expert rows")
     w = w.astype(np.float32).reshape(len(w), -1, group)
     peak = np.maximum(w.max((1, 2)) / 7, -w.min((1, 2)) / 8)
     loss = np.full(len(w), np.inf)
@@ -51,6 +53,11 @@ def encode(w, group):
             step = unit * gain
             diff = w - np.clip(np.rint(w / step), -8, 7) * step
             err = np.sum(diff * diff, axis=2)
+            if share_tail:
+                # Equal cost for each half enforces a common argmin. Halving
+                # preserves the contribution of the pair to the row search.
+                tail = err[:, -8:].reshape(len(w), 4, 2)
+                tail[:] = tail.mean(axis=2, keepdims=True)
             chosen[err < best] = gain
             best = np.minimum(err, best)
         cost = best.sum(1)
@@ -59,6 +66,26 @@ def encode(w, group):
     step = scale.astype(np.float32)[:, None] * gains
     q = np.clip(np.rint(w / step[..., None]), -8, 7).astype(np.int8)
     return Packed(nibbles((q.reshape(len(w), -1) & 15).astype(np.uint8)), nibbles(gains), scale)
+
+
+def pack_fixed(p):
+    """Disk rows: K/2 code bytes, K/16-2 gain bytes, two FP16 scale bytes."""
+    words = group8_words(p)
+    tail = split(p.gains[:, -4:])
+    if not np.array_equal(tail[:, ::2], tail[:, 1::2]):
+        raise ValueError("tail gains must be shared")
+    return np.hstack((words.view('u1'), p.gains[:, :-4], nibbles(tail[:, ::2]),
+                      p.scale.reshape(-1, 1).view('u1')))
+
+
+def unpack_fixed(data):
+    if data.ndim != 2 or data.dtype != np.uint8 or data.shape[1] not in (288, 1152):
+        raise ValueError("invalid expert payload")
+    mid = data.shape[1] * 8 // 9
+    raw = data[:, :mid].reshape(len(data), -1, 4)
+    codes = np.concatenate((raw & 15, raw >> 4), axis=-1).reshape(len(data), -1)
+    gains = np.hstack((data[:, mid:-4], split(data[:, -4:-2]) * 17))
+    return Packed(nibbles(codes), gains, data[:, -2:].copy().view('<f2').ravel())
 
 
 def avx2_reference(weights, activation):
