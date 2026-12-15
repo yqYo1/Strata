@@ -1,0 +1,59 @@
+春の終わりに、私たちは昔の水路をたどって町を歩いた。古い地図には、駅の東から川沿いの工場まで細い青い線が引いてある。今では大半が道路の下に隠れてしまったが、小さな橋の欄干だけが交差点の端に残っていた。そこで立ち止まって耳を澄ますと、足の下で確かに水が流れていた。祖母によれば、この辺りにはかつて野菜を洗う場所もあったという。町の図書館で調べたところ、橋の名前は昭和初期の新聞にも載っていた。
+---
+ある工場には三台の機械があり、それぞれ一時間に十二個、十五個、十八個の部品を製造する。午前九時にすべての機械を動かし、正午から一時間は昼休みのため作業を止める。午後二時に一番速い機械が故障し、修理が終わったのは午後四時だった。この日の午後五時までに作ることのできた部品の総数を計算せよ。まず三台が同時に稼働した時間を求める。午前中に三時間、午後は一時から二時までと四時から五時までの二時間なので合計五時間となる。
+---
+議事録には決定事項と未決事項を分けて記載してください。次の会議は来週の水曜日に開催します。参加を希望する方は月曜日までに事務局へ連絡してください。当日の議題は、予算の見直し、新しい予約システムの試験運用、来月の公開講座の準備状況です。前回の会議で配布した資料のうち、三ページ目の表に誤りが見つかりました。修正版を添付しますので、お手数ですが差し替えをお願いします。なお、会場の都合により開始時刻を三十分繰り上げます。
+---
+海面に浮かぶ氷が溶けたときと、陸上の氷河が溶けて海に流れ込んだときとでは、海水面に及ぼす影響が異なる。水に浮かぶ物体には浮力が働き、その大きさは物体が押しのけた水の重さに等しい。したがって、淡水に浮かぶ氷がそのまま溶けた場合、水面の高さはほとんど変化しない。一方、陸上にあった氷が海へ移動すれば、海に含まれる水の総量が増加する。また、海水は温度が上がると膨張するため、海面の変化を理解するには水温も考慮する必要がある。
+---
+The first sign that something was wrong with the clock was the silence at noon. For as long as Mara could remember, the bell had sounded twelve times before the ferry left the harbor. Today the boat pulled away from the dock without a sound from the tower. She looked at her watch, then at the shadow of the flagpole on the pavement. Both suggested it was already a few minutes past twelve. Across the square a man in a blue coat was unlocking the narrow door beside the bakery. He carried a wooden box in one hand and a folded ladder under his other arm. Mara recognized the old clockmaker and hurried after him. She wanted to know why the clock had stopped for the first time in nearly thirty years.
+---
+A useful way to check a numerical method is to start with a problem whose solution is already known. Take the function f(x) = x squared and estimate its derivative at x = 3. The exact derivative is twice x, so the answer should be six. A forward difference uses the change in the function between x and x plus a small step h, divided by h. Substituting the function and expanding the square gives six plus h. Reducing the step initially improves the estimate, but eventually rounding error becomes important. A central difference uses a point on either side of the target. In exact arithmetic the quadratic terms cancel, leaving exactly six for any nonzero step. On a computer the result still depends on how each operation is rounded.
+---
+When a commuter train arrives late, the delay can spread to other lines even if they do not share any track. Passengers who miss a connection have to wait for the following service, increasing the number of people on the platform. If that service is already full, boarding takes longer than usual. The extra time spent at the station reduces the margin available at the next stop. To study this effect, the planning team recorded arrival times and passenger counts at six stations for four weeks. They excluded public holidays and days when maintenance work had been scheduled. The remaining observations were grouped by time of day, direction of travel and whether the weather was dry or wet. The largest variation occurred during the evening peak, when most passengers were heading out of the city.
+---
+In a small experiment, each participant was shown a series of photographs and asked to remember the location of a red dot in each image. Half of the participants saw the images in a fixed order, while the others saw a different random order on every trial. After a break of ten minutes, everyone completed the same memory test. The researchers recorded both the distance between the reported and actual locations and the time required to respond. They chose the median distance as the primary outcome because a few unusually large errors could distort the mean. Before looking at the data, they agreed to report all trials and to mark any missing responses separately. The study was intended to estimate the size of the effect before a larger experiment was designed.
+---
+def merge_intervals(intervals):
+    """Return the union of a sequence of closed intervals in increasing order."""
+    result = []
+    for left, right in sorted(intervals):
+        if left > right:
+            raise ValueError("invalid interval")
+        if result and left <= result[-1][1]:
+            start, end = result[-1]
+            result[-1] = (start, max(end, right))
+        else:
+            result.append((left, right))
+    return result
+
+def test_merge_intervals():
+    assert merge_intervals([]) == []
+    assert merge_intervals([(3, 5), (1, 2), (2, 4)]) == [(1, 5)]
+    assert merge_intervals([(2, 3), (7, 9)]) == [(2, 3), (7, 9)]
+---
+SELECT customer_id, COUNT(*) AS order_count, SUM(amount) AS total_amount
+FROM orders
+WHERE status = 'completed'
+  AND created_at >= '2025-01-01'
+  AND created_at < '2026-01-01'
+GROUP BY customer_id
+HAVING COUNT(*) >= 3
+ORDER BY total_amount DESC, customer_id ASC
+LIMIT 100;
+
+WITH daily AS (
+    SELECT CAST(created_at AS DATE) AS day, SUM(amount) AS revenue
+    FROM orders
+    WHERE status = 'completed'
+    GROUP BY CAST(created_at AS DATE)
+)
+SELECT day, revenue, AVG(revenue) OVER (
+    ORDER BY day ROWS BETWEEN 6 PRECEDING AND CURRENT ROW
+) AS rolling_average
+FROM daily
+ORDER BY day;
+---
+在整理旧照片的时候，我发现了一张没有注明日期的车站照片。站台上只有几个人，远处的山坡上还可以看到一排低矮的房子。为了确定照片拍摄的时间，我先查了这条铁路的历史资料，然后又找到了当年的列车时刻表。照片右边有一块广告牌，上面写着一家书店的名字。这家书店在一九六八年开业，五年后搬到了另一条街上。根据这些线索，我们可以把拍摄时间缩小到大约五年的范围。后来，一位曾经在车站工作过的老人认出了站台上的售票员，并告诉我那是他退休前的最后一个冬天。
+---
+La biblioteca del barrio abrió sus puertas un sábado por la mañana. Durante los primeros meses, los vecinos donaron libros, mesas y varias lámparas para la sala de lectura. Una profesora jubilada se ofreció a organizar los talleres de escritura, mientras que dos estudiantes de la universidad prepararon un catálogo digital. Al principio solo se podía consultar el catálogo en un ordenador junto a la entrada. Con el tiempo, el equipo consiguió que cualquier persona pudiera buscar un título desde su casa y reservarlo para el día siguiente. El servicio resultó especialmente útil para las familias que vivían lejos del centro y no podían desplazarse cada semana. Los viernes por la tarde se celebraban reuniones para comentar las nuevas adquisiciones.
