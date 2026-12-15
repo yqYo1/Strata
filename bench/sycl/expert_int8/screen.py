@@ -104,7 +104,8 @@ def run():
         rows = result.stdout.splitlines()
         if x2a:
             if arg=="smoke":
-                check(rows[1:-1]==[f"parity {i}".encode() for i in range(4,8)], "X2A check")
+                check(rows[1:-1]==[f"parity {i}".encode() for i in range(4,8)]+
+                      [b"permutation 4", b"permutation 5"], "X2A check")
             else:
                 modes = [4,5,6,7,7,6,5,4]*2
                 labels = []

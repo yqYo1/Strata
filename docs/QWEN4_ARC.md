@@ -34,6 +34,10 @@ such as nonresident experts. Require the same quantized values to run
 efficiently on B570, with device-specific packing and kernels where useful.
 Require bit-identical activation rounding, accumulators and final job
 outputs across placements, including fused operations and handoff.
+Investigate device mismatches as implementation problems. Check for
+changes in reduction order, contraction and batching. Treat speed and
+quality metrics depending on suspect code as unreliable until verified
+and rerun. Evaluate the encoding separately with fixed arithmetic.
 Do not require AVX-512 or VNNI. Check saturation of
 pairwise integer products. Avoid BF16 in CPU-eligible inference including
 activation inputs. On B570 treat lower-bit floats as storage savings and
@@ -12395,3 +12399,113 @@ than the suggested calibration corpus. Same 38 inputs, 12 evaluation
 windows, FP32 teacher, GGUF control, six development gates and two
 additional directions as the initial screen. Repeat compact and
 hybrid as controls. Stop on check failure or at eight hours.
+
+#### Full covariance results
+
+2f5f51485a90ad5b0ea3043eba699d87ca51ea12. All 16 tests passed.
+Source verified twice, 38 inputs, 40 layers, 1332 positions. GGUF,
+compact and hybrid repeated the initial metrics exactly. The offline
+calculation uses x2a.product with ordered accumulation and no SYCL
+fixture dependency. The earlier failed FP32 device smoke did not
+supply any logits or timing evidence here. Protected is 22304608768
+bytes, 5.092724 trunk bpw.
+
+```
+arm KL KL95 JS top1 top5 nll ppl failed
+teacher 0.00000000 0.00000000 0.00000000 1.00000000 1.00000000 2.08380580 8.03499037 control
+gguf 0.06590166 0.25230049 0.01448865 0.89939940 0.99699700 2.16524900 8.71677215 control
+compact 0.07696855 0.26512177 0.01693352 0.88588589 0.99849850 2.19752373 9.00269280 kl,kl95,js,ppl,top1
+hybrid 0.07390936 0.27114707 0.01639915 0.89789790 0.99849850 2.19536710 8.98329824 kl,kl95,js,ppl
+hybrid_gptq 0.07611176 0.27350891 0.01621179 0.89639640 0.99699700 2.19146975 8.94835530 kl,kl95,js,ppl
+hybrid_cd 0.07738594 0.27680720 0.01641650 0.89939940 0.99549550 2.19752947 9.00274448 kl,kl95,js,ppl
+protected 0.07443148 0.27463546 0.01613169 0.89264264 0.99549550 2.17753755 8.82454948 kl,kl95,js,ppl
+protected_gptq 0.07811193 0.29295943 0.01684648 0.89189189 0.99774775 2.18195056 8.86357837 kl,kl95,js,ppl
+protected_cd 0.07830561 0.27533437 0.01684770 0.89714715 0.99849850 2.19396096 8.97067530 kl,kl95,js,ppl
+
+window KL compact hybrid hybrid_gptq hybrid_cd protected protected_gptq protected_cd
+0 0.1191272 0.1209441 0.1186466 0.1267569 0.1051789 0.1188832 0.1200575
+1 0.0804060 0.0797791 0.0684234 0.0708900 0.0883632 0.0930814 0.0912659
+2 0.1254103 0.1125638 0.1079104 0.0996593 0.1036087 0.1044516 0.0951329
+3 0.1026240 0.1073019 0.1251229 0.1374210 0.0981160 0.1012224 0.1288101
+4 0.0764344 0.0746585 0.0876915 0.0796885 0.0701482 0.0722893 0.0698454
+5 0.0398389 0.0373783 0.0388565 0.0348244 0.0407710 0.0443798 0.0399716
+6 0.0642332 0.0578631 0.0615434 0.0682765 0.0775553 0.0738251 0.0752415
+7 0.0423148 0.0327250 0.0432061 0.0343660 0.0382690 0.0453264 0.0442132
+8 0.0099505 0.0092094 0.0078678 0.0096562 0.0086937 0.0112830 0.0107181
+9 0.0119213 0.0119165 0.0107571 0.0118288 0.0136440 0.0109974 0.0118032
+10 0.1549657 0.1416305 0.1525255 0.1564117 0.1707672 0.1473130 0.1411786
+11 0.0963962 0.1009422 0.0907898 0.0988519 0.0780625 0.1142906 0.1114294
+```
+
+Neither feedback pass passed on either allocation. GPTQ worsened KL
+in both cases. Coordinate descent made the hybrid top1 tie GGUF but
+missed KL. Retain these as sparse calibration results. The calibration
+sample is too small to generalize to larger corpora.
+
+#### Layer allocation evidence
+
+Read metadata only from 11 public repositories, 12 configurations.
+The following table gives all 120 routed tensor types per model with
+inclusive layer numbers. An unqualified type spans 0–39. Exclude
+MTP, vision and Engram. Output, input embedding and the first QSA
+indexer key projection are controls outside the expert bank.
+
+```
+name gate up down output token_embd indexer_k_L3
+UD Q4_K:0-23,Q5_K:24-39 Q4_K:0-23,Q5_K:24-39 Q5_K:0-15,Q6_K:16-39 Q6_K IQ4_NL BF16
+GSQ IQ2_XXS:0,IQ1_M:1,IQ2_XXS:2,IQ2_XS:3,IQ2_S:4,IQ3_S:5-7,IQ3_XXS:8-9,IQ3_S:10,IQ3_XXS:11-13,IQ3_S:14-17,IQ3_XXS:18,IQ3_S:19-21,IQ2_S:22,IQ3_S:23-36,IQ3_XXS:37,IQ3_S:38-39 IQ2_XXS:0,IQ1_M:1,IQ2_XXS:2,IQ2_XS:3,IQ2_S:4,IQ3_S:5-7,IQ3_XXS:8-9,IQ3_S:10,IQ3_XXS:11-13,IQ3_S:14-17,IQ3_XXS:18,IQ3_S:19-21,IQ2_S:22,IQ3_S:23-36,IQ3_XXS:37,IQ3_S:38-39 IQ3_S:0-1,IQ2_S:2,IQ3_S:3-14,IQ3_XXS:15,IQ3_S:16-34,IQ3_XXS:35,IQ3_S:36-39 Q6_K BF16 BF16
+MIX Q4_K Q4_K Q6_K:0-4,Q4_K:5-6,Q6_K:7,Q4_K:8-9,Q6_K:10,Q4_K:11-12,Q6_K:13,Q4_K:14-15,Q6_K:16,Q4_K:17-18,Q6_K:19,Q4_K:20-21,Q6_K:22,Q4_K:23-24,Q6_K:25,Q4_K:26-27,Q6_K:28,Q4_K:29-30,Q6_K:31,Q4_K:32-33,Q6_K:34-39 Q6_K BF16 BF16
+Unbound Q4_K:0-38,Q6_K:39 Q6_K:0-9,Q4_K:10-38,Q8_0:39 Q6_K:0-3,Q4_K:4-6,Q6_K:7,Q4_K:8-30,Q6_K:31,Q4_K:32-34,Q6_K:35,Q4_K:36-38,Q8_0:39 Q8_0 Q8_0 BF16
+Balanced Q6_K:0-4,Q5_K:5-34,Q6_K:35-39 Q6_K:0-4,Q5_K:5-34,Q6_K:35-39 Q6_K:0-4,Q5_K:5-34,Q6_K:35-39 Q8_0 Q6_K BF16
+Compact IQ4_XS Q4_K Q5_K:0-2,Q4_K:3,Q5_K:4,Q4_K:5-8,Q5_K:9,Q4_K:10-13,Q5_K:14,Q4_K:15-18,Q5_K:19,Q4_K:20-23,Q5_K:24,Q4_K:25-28,Q5_K:29,Q4_K:30-33,Q5_K:34,Q4_K:35-36,Q5_K:37-39 Q8_0 Q6_K BF16
+Variable Q4_K Q4_K Q4_K Q8_0 Q8_0 BF16
+SG Q4_K:0-14,Q5_K:15-28,Q4_K:29-39 Q4_K Q4_K:0-7,Q5_K:8-15,Q6_K:16-30,Q5_K:31-39 Q8_0 Q5_K BF16
+Forge IQ4_XS IQ4_XS Q4_K Q6_K Q8_0 BF16
+Openference Q4_K Q4_K Q6_K:0-4,Q4_K:5-6,Q6_K:7,Q4_K:8-9,Q6_K:10,Q4_K:11-12,Q6_K:13,Q4_K:14-15,Q6_K:16,Q4_K:17-18,Q6_K:19,Q4_K:20-21,Q6_K:22,Q4_K:23-24,Q6_K:25,Q4_K:26-27,Q6_K:28,Q4_K:29-30,Q6_K:31,Q4_K:32-33,Q6_K:34-39 Q6_K Q4_K BF16
+Q4X IQ3_S:0-14,IQ4_XS:15-39 IQ3_S:0-14,IQ4_XS:15-39 IQ4_XS Q5_K Q5_K BF16
+ggml Q4_K Q4_K Q4_K Q8_0 Q8_0 BF16
+```
+
+Reproduce with the repository GGUF reader on the first 16 MiB of
+each shard (HTTP 206, in memory). Hash the prefix through the
+aligned data start, including padding. These are metadata hashes
+only, no full weights downloaded. Shard order follows filename.
+
+- [UD](https://huggingface.co/unsloth/Qwen4-35B-A3B-GGUF/blob/3260a77d6f04ad2a5b227b1915b6a1d148140fad/UD-Q4_K_XL/Qwen4-35B-A3B-UD-Q4_K_XL-00001-of-00002.gguf) 11006560 `db8a39671d084224d8d1e4228f4d8a6e7854e4ace016ca15304a86b9f7ff20be`, 192 `32f2c96b5a92756a497112459f901baf16d8f3d27729c412b6cbd9b8dfd114ad`
+- [GSQ](https://huggingface.co/tanarchy/Qwen4-35B-A3B-Uncensored-GSQ-RCO-GGUF/blob/bad7184ee8bd64398632e0669824f06c1ce0853d/Qwen4-35B-A3B-Uncensored-GSQ-RCO-IQ3_S-00001-of-00002.gguf) 11006752 `548238b8c2f3ada8f4748c4259574ad4afcc35b001d1cea90380a4695186cb1d`
+- [MIX](https://huggingface.co/qnixsynapse/Qwen4-35B-A3B-GGUF-MIX/blob/5cdde00fce8ad30ddc1282c333e6bf46f9072618/base_Q4_K_M.gguf) 11006496 `eea864b38780635ce1fd03c16fe5a47e0ee166d04a57d7b2e2d975f90836f188`
+- [Unbound](https://huggingface.co/nokeepai/Qwen4-35B-A3B-Unbound-GGUF/blob/5602bf05badf05ff423cefbda65ce652deeab713/Q4_K_M/Qwen4-35B-A3B-Unbound-Q4_K_M-00001-of-00002.gguf) 11006592 `88df663c8d07446bcac8e4c5f2e549e033570447640f39769221de7efaab097e`, 192 `f2514277fe44a1788a3ece21a3466077ddca0bc1d49998c7069e8ca004c201c9`
+- [Balanced](https://huggingface.co/alphaZimuth/Qwen4-35B-A3B-Uncensored-APEX-GGUF/blob/964f64cae90bae020145f32bed86bf709e8ea8b5/Qwen4-35B-A3B-Uncensored-APEX-I-Balanced.gguf) 11005216 `a64b4751852678b36ed7dbef72bf694fb5615dd55bbc88a6d65c07230c037019`
+- [Compact](https://huggingface.co/alphaZimuth/Qwen4-35B-A3B-Uncensored-APEX-GGUF/blob/964f64cae90bae020145f32bed86bf709e8ea8b5/Qwen4-35B-A3B-Uncensored-APEX-I-Compact.gguf) 11005216 `12ced3de48f16757dee6c97279fb75ecb7bd5be41f3f7438e5ce573b3d117421`
+- [Variable](https://huggingface.co/ShoggothAnalytics/Qwen4-35B-A3B-variable-GGUF/blob/814bb697ede4b6a3e28d9c6780bf4c88b86b9e21/Qwen4-35B-A3B-backbone-Q8skel-Q4experts.gguf) 11006464 `c941f63b72cbcb8aa0582879c71caab037fba7ccec1676af317c2f575c13cad5`
+- [SG](https://huggingface.co/dymoo/Qwen4-35B-A3B-GGUF/blob/776ce052840e50db6805fa48881d498d51793936/Qwen4-35B-A3B-SG-Q4_K.gguf) 11006528 `104cad243279c2235c01e59c18d8d3bb892cfc6fa65e09c43452b13191c95dd1`
+- [Forge](https://huggingface.co/Tensward/Qwen4-35B-A3B-Forge-GGUF/blob/7784a57779eb93eca0da2d05dd815b8621954e9e/Forge-Balanced-4.33bpw/Qwen4-35B-A3B-Forge-FullGPU-4.33bpw-00001-of-00002.gguf) 11006528 `fe3da04a866287142a7bdfa088f2f8993d59149eddd7748b35adf83fa76f4452`, 192 `32f2c96b5a92756a497112459f901baf16d8f3d27729c412b6cbd9b8dfd114ad`
+- [Openference](https://huggingface.co/OpenferenceLabs/Qwen4-35B-A3B-GGUF/blob/e197df45894e3c6a0f6bdb76647ea2afbbec8f44/Qwen4-35B-A3B-Q4_K_M.gguf) 11004704 `1a3718473a418167b117ef3e5aafe1589698104bb7db235d0d0210e40beab4da`
+- [Q4X](https://huggingface.co/matheusbgodoi/Qwen4-35B-A3B-Q4X-GGUF/blob/839234ab6e7608222c07c3d0ee86f0b2ca2f21ca/Qwen4-35B-A3B-Q4X-r4.gguf) 11006752 `eba47058e637f1f13810549c0660c20caeb911fa0b555967b099d5dd6aa0c8fd`
+- [ggml](https://huggingface.co/ggml-org/Qwen4-35B-A3B-GGUF/blob/3491e7cd686ae33d406931faf76db98fc6cb9c06/Qwen4-35B-A3B-Q4_K_M-00001-of-00003.gguf) 10948032 `3541f3a49fa532033534566924d059f408365636fb0bb7e43743e3a1868e972c`, 8768 `8997b125ab7eebbbb664f99274176314c90dca06279f2e851c4c6a39edb38eb4`, 48032 `728d32bd36b902bee3faf72e39c0a6eedaa6566372dd6336dde6015ed840395b`
+
+Compare designs, not votes. MIX and Openference repeat the same
+expert allocation. The GSQ file is a different derivative and
+bit budget. SG and the [sensitivity study](https://huggingface.co/dymoo/Qwen4-35B-A3B-Sensitivity/blob/88cc6471e7d510e4182a13cf70eb209646bc1f36/README.md)
+are one family. Its simultaneous band tests motivate middle
+protection even though isolated probes can favor early layers.
+[Strata's card](https://huggingface.co/strata-engine/Qwen4-35B-A3B-Strata/blob/7075570aadec5c33168c9295521d032bc2b83c48/README.md)
+describes endpoints and frequent experts with QAT. This is card
+evidence, not a decoded strata manifest. Unbound's early up
+precision, UD's later layers, APEX endpoints, SG middle and
+the uniformly thin Variable backbone suggest competing hypotheses.
+The tensor choices establish neither sensitivity nor speed in this
+engine. Test independently using one source and equal trunk bytes.
+
+#### Batch invariance diagnostic
+
+Following [Thinking Machines](https://thinkingmachines.ai/blog/defeating-nondeterminism-in-llm-inference/),
+compare a fixed row in different request groupings. Repeat the
+mixed-width feasibility plan with the same packet, controller and
+timing gates. Add smoke checks of original and permuted rows at
+GPU DPAS repeat 1, 2, 4 and 8, in descending batches with raw
+dots and ascending batches with only FP32 outputs. Compare M32
+and CPU 1, 2 and 4 to the original oracle after remapping. Preserve
+ordered 128-element reductions. The split test changes actual
+launch geometry and DPAS width, keeping the physical input tile.
+No engine-wide invariance claim. Stop on any discrepancy.

@@ -3,6 +3,7 @@
 #include <sycl/sycl.hpp>
 #include <sycl/ext/intel/esimd.hpp>
 #include <sycl/ext/intel/experimental/esimd/math.hpp>
+#include <algorithm>
 #include <chrono>
 #include <cmath>
 #include <cstdint>
@@ -16,8 +17,7 @@ namespace e=sycl::ext::intel::esimd;
 using P=e::xmx::dpas_argument_type;
 using U=uint32_t;
 using I=int32_t;
-using V=e::simd<I,128>;
-using F=e::simd<float,128>;
+
 using Clock=std::chrono::steady_clock;
 void common_check_cpu(const float*,const int8_t*,const float*);
 void common_cpu(int,const uint8_t*,const uint8_t*,const uint8_t*,const uint16_t*,
@@ -90,10 +90,16 @@ struct Device {
     float *out;
 };
 
-template<int kind,bool trace>
-void prefill(sycl::queue &q,Device d,int experts) {
-    q.parallel_for(sycl::nd_range<1>(experts*4*32,8),[=](sycl::nd_item<1> it) SYCL_ESIMD_KERNEL {
-        int id=it.get_global_linear_id(), tile=id/32, row=id%32;
+// first >= 0 runs exactly R consecutive rows from one eight-row tile.
+template<int kind,bool trace,int R=8>
+void prefill(sycl::queue &q,Device d,int experts,int first=-1) {
+    using V=e::simd<I,16*R>;
+    using F=e::simd<float,16*R>;
+    if(first<0 ? R!=8 : first+R>32 || first%R) throw std::runtime_error("batch");
+    int within=first<0?0:first%8;
+    int tiles=first<0?4*experts:1;
+    q.parallel_for(sycl::nd_range<1>(tiles*32,8),[=](sycl::nd_item<1> it) SYCL_ESIMD_KERNEL {
+        int id=it.get_global_linear_id()+(first<0?0:first/8*32), tile=id/32, row=id%32;
         int matrix=tile/4*32+row;
         F y=0;
         for(int b=0;b<16;++b) {
@@ -102,44 +108,44 @@ void prefill(sycl::queue &q,Device d,int experts) {
 #pragma unroll
             for(int g=0;g<4;++g) {
                 int w=4*block+g, t=tile*64+4*b+g;
-                auto a=e::block_load<I,64>(d.a+t*64);
+                auto a=e::block_load<I,8*R>(d.a+t*64+within*8);
                 V dot;
                 if constexpr(kind==8) {
                     auto codes=e::block_load<U,128>(d.words+w*128);
-                    dot=e::xmx::dpas<8,8,I,I,U,I,P::s8,P::s8>(V(0),codes,a);
+                    dot=e::xmx::dpas<8,R,I,I,U,I,P::s8,P::s8>(V(0),codes,a);
                 } else {
                     auto codes=e::block_load<U,64>(d.words+w*64);
                     if constexpr(kind==4)
-                        dot=e::xmx::dpas<8,8,I,I,U,I,P::s4,P::s8>(V(0),codes,a);
+                        dot=e::xmx::dpas<8,R,I,I,U,I,P::s4,P::s8>(V(0),codes,a);
                     else {
                         auto hi=e::block_load<U,32>(d.high+w*32);
-                        auto corr=e::xmx::dpas<8,8,I,I,U,I,P::s2,P::s8>(V(0),hi,a);
-                        dot=e::xmx::dpas<8,8,I,I,U,I,P::u4,P::s8>(V(0),codes,a)+corr*16;
+                        auto corr=e::xmx::dpas<8,R,I,I,U,I,P::s2,P::s8>(V(0),hi,a);
+                        dot=e::xmx::dpas<8,R,I,I,U,I,P::u4,P::s8>(V(0),codes,a)+corr*16;
                     }
                 }
                 e::simd<I,16> u=e::convert<I>(e::block_load<uint8_t,16>(d.gain+16*w));
 #pragma unroll
-                for(int m=0;m<8;++m) {
+                for(int m=0;m<R;++m) {
                     e::simd<I,16> v=dot.template select<16,1>(16*m);
                     acc.template select<16,1>(16*m)+=v*u;
                 }
             }
-            if constexpr(trace) e::block_store<I,128>(d.raw+(id*16+b)*128,acc);
+            if constexpr(trace) e::block_store<I,R*16>(d.raw+(id*16+b)*128+within*16,acc);
             auto halfs=e::block_load<uint16_t,16>(d.scale+block*16);
             auto scale=e::convert<float>(halfs.template bit_cast_view<sycl::half>().read());
             auto step=e::block_load<float,8>(d.step+(tile*16+b)*8);
 #pragma unroll
-            for(int m=0;m<8;++m) {
+            for(int m=0;m<R;++m) {
                 e::simd<I,16> sub=acc.template select<16,1>(16*m);
                 // Materialize the FP32 product before addition. A negative
                 // zero contributes the same as +0 to a sum starting at +0.
-                e::simd<float,16> term=e::convert<float>(sub)*(scale*float(step[m]));
+                e::simd<float,16> term=e::convert<float>(sub)*(scale*float(step[within+m]));
                 auto bits=term.template bit_cast_view<U>();
                 bits.merge(0u,bits.read()==0x80000000u);
                 y.template select<16,1>(16*m)+=term;
             }
         }
-        e::block_store<float,128>(d.out+id*128,y);
+        e::block_store<float,R*16>(d.out+id*128+within*16,y);
     });
 }
 
@@ -193,7 +199,27 @@ void test(sycl::queue &q,const Packet &f,const std::vector<int8_t>& a,
         mem.verify(d.raw,raw,"SB dot");
         prefill<kind,false>(q,d,count);
         mem.verify(d.out,y,"FP32");
-        if(!time) return;
+        if(!time) {
+            if constexpr(kind!=8) {
+                auto split=[&]<int R>() {
+                    q.memset(d.raw,0x80,raw.size()*4);
+                    q.memset(d.out,0xff,y.size()*4);
+                    for(int first=32-R;first>=0;first-=R)
+                        prefill<kind,true,R>(q,d,1,first);
+                    mem.verify(d.raw,raw,"split dot");
+                    mem.verify(d.out,y,"split FP32");
+                    q.memset(d.out,0xff,y.size()*4);
+                    for(int first=0;first<32;first+=R)
+                        prefill<kind,false,R>(q,d,1,first);
+                    mem.verify(d.out,y,"split clean FP32");
+                };
+                split.template operator()<1>();
+                split.template operator()<2>();
+                split.template operator()<4>();
+                split.template operator()<8>();
+            }
+            return;
+        }
         auto start=Clock::now();
         for(int i=0;i<512;++i) prefill<kind,false>(q,d,count);
         q.wait_and_throw();
@@ -236,6 +262,27 @@ int main(int argc,char** argv) try {
                            v.raw.data(),v.out.data(),time);
         test(q,v,a,step,i>=2,time);
         if(!time) std::printf("parity %d\n",i+4);
+    }
+    if(!time) {
+        // Move the same samples into different rows and change their
+        // neighbours. Expected values come from the original stream.
+        auto reorder=[](auto &v,int width) {
+            auto old=v;
+            for(int i=0;i<32;++i)
+                std::copy_n(old.data()+((13*i+7)%32)*width,width,v.data()+i*width);
+        };
+        reorder(x,2048);
+        reorder(a,2048);
+        reorder(step,16);
+        common_check_input(mem,x,a,step);
+        for(auto &v:f) {
+            reorder(v.raw,8192);
+            reorder(v.out,512);
+            common_cpu(v.bits,v.low.data(),v.high.data(),v.u.data(),v.unit.data(),a.data(),step.data(),
+                       v.raw.data(),v.out.data(),false);
+            test(q,v,a,step,false,false);
+            std::printf("permutation %d\n",v.bits);
+        }
     }
     std::puts("verified");
 } catch(const std::exception& e) {
