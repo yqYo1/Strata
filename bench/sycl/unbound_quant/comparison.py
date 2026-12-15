@@ -1,0 +1,73 @@
+"""Matched BF16 and mixed trunk rows. Called by the verified probe."""
+from collections import defaultdict
+import hashlib
+
+import numpy as np
+
+from bf16_slices import ROWS, TARGET, selections
+from integer_groups import encode
+
+
+def q4_k(data):
+    blocks = np.frombuffer(data, dtype='u1').reshape(-1, 144)
+    factors = blocks[:, :4].copy().view('<f2').astype('f')
+    a, b, c = np.split(blocks[:, 4:16], 3, axis=1)
+    scales = np.hstack((a & 63, (c & 15) | ((a >> 6) << 4)))
+    mins = np.hstack((b & 63, (c >> 4) | ((b >> 6) << 4)))
+    packed = blocks[:, 16:].reshape(len(blocks), 4, 32)
+    q = np.stack((packed & 15, packed >> 4), axis=2).reshape(len(blocks), 8, 32)
+    return (factors[:, 0:1] * scales)[..., None] * q - (factors[:, 1:] * mins)[..., None]
+
+
+def original(f, offset, kind, k, read_q6):
+    f.seek(offset)
+    if kind == "Q4_K":
+        return q4_k(f.read(ROWS*k//256*144)).reshape(ROWS, k)
+    if kind == "Q6_K":
+        return read_q6(f, offset, ROWS, k)
+    if kind == "Q8_0":
+        b = np.frombuffer(f.read(ROWS*k//32*34), dtype="u1").reshape(-1, 34)
+        return (b[:, :2].copy().view('<f2').astype('f') * b[:, 2:].view('i1')).reshape(ROWS, k)
+    raise ValueError(kind)
+
+
+def compare(model, read_q6):
+    raw = TARGET.read_bytes()
+    if hashlib.sha256(raw).hexdigest() != "9309201233afffbfad4873c9a52212e9f935a130fc75f63a6472c5d2f2a7339b":
+        raise ValueError("BF16 sample")
+    bf = (np.frombuffer(raw, dtype="<u2").astype("<u4") << 16).view("<f4")
+    rng = np.random.default_rng(5600)
+    x = {k: rng.integers(-127, 128, (16, k), dtype=np.int16).astype('d').T for k in (2048, 512)}
+    table = {t.name: t for t in model.tensors}
+    errors = defaultdict(lambda: np.zeros((5, 2), dtype='d'))
+    count = 0
+    with model.path.open("rb") as f:
+        for layer, part, expert, k in selections():
+            name = f"blk.{layer}.ffn_{part}_exps.weight"
+            t = table[name]
+            if t.shape != [k, 1048576//k, 256]:
+                raise ValueError(name)
+            w = bf[count:count+ROWS*k].reshape(ROWS, k)
+            count += w.size
+            offset = model.data_start + t.offset + expert * (t.expected_bytes()//256)
+            ref = original(f, offset, t.type_name, k, read_q6)
+            if not 0 < np.linalg.norm(w-ref) < 0.30*np.linalg.norm(w):
+                raise ValueError(("BF16 mismatch", name, expert))
+            versions = [ref]
+            for group in (8, 16):
+                p = encode(w, group)
+                versions.append(p.expand() * p.scale[:, None].astype('f'))
+            versions.append(versions[1] if t.type_name == "Q4_K" else ref)
+            for i, delta in enumerate([w] + [w-v for v in versions]):
+                diff = delta.astype('d')
+                values = np.sum(diff**2), np.sum((diff @ x[k])**2)
+                for key in ("all", part, t.type_name):
+                    errors[key][i] += values
+    if count != len(bf):
+        raise ValueError("sample length")
+    print("weights", count, "pairs of weight/product relative errors: GGUF G8 G16 mixed")
+    for key, value in errors.items():
+        ratios = np.sqrt(value[1:] / value[0])
+        if not np.isfinite(ratios).all():
+            raise ValueError(key)
+        print(key, *(f"{x:.8f}" for x in ratios.flat))

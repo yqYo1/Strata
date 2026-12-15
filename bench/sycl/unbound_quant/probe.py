@@ -21,8 +21,10 @@ def verify():
         return subprocess.check_output(["git", *args], cwd=ROOT)
 
     rev = git("rev-parse", "HEAD").decode().strip()
-    require(sys.argv[1:] == [rev] and sys.flags.isolated and sys.dont_write_bytecode, "use -IB and full HEAD")
-    for p in (HERE / "probe.py", HERE / "integer_groups.py", ROOT / "tools/gguf_reader.py",
+    require(sys.argv[1:] in ([rev], [rev, "--bf16"]) and sys.flags.isolated
+            and sys.dont_write_bytecode, "use -IB and full HEAD")
+    for p in (HERE / "probe.py", HERE / "integer_groups.py", HERE / "comparison.py",
+              HERE / "bf16_slices.py", ROOT / "tools/gguf_reader.py",
               ROOT / "docs/QWEN4_ARC.md"):
         require(p.read_bytes() == git("show", f"{rev}:{p.relative_to(ROOT)}"), p)
     require(os.getenv("OPENBLAS_NUM_THREADS") == "1", "one BLAS thread")
@@ -108,4 +110,8 @@ if __name__ == "__main__":
     import numpy as np
     from gguf_reader import GGUFFile
     from integer_groups import avx2_deferred, avx2_reference, encode, xe2_dot, xe2_pack, xe2_vnni
-    main()
+    if sys.argv[-1] == "--bf16":
+        from comparison import compare
+        compare(GGUFFile(MODEL), read_q6)
+    else:
+        main()

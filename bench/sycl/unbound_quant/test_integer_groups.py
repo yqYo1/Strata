@@ -56,3 +56,18 @@ class DeviceLayouts(unittest.TestCase):
             np.testing.assert_array_equal(xe2_dot(vnni, a), ref)
             for idx, x in enumerate(a):
                 np.testing.assert_array_equal(avx2_deferred(p, x), ref[:, idx])
+
+
+class GgufSource(unittest.TestCase):
+    def test_q4k_scale_and_minimum(self):
+        from comparison import q4_k
+
+        block = bytearray(144)
+        block[:4] = np.array([0.5, 0.25], dtype='<f2').tobytes()
+        block[4:16] = bytes([0xc1, 0, 0, 0, 0x82, 0, 0, 0, 0x43, 0, 0, 0])
+        block[16:48] = bytes([0x56]*32)
+        block[80:112] = bytes([0xe2]*32)
+        expected = np.zeros((1, 8, 32))
+        expected[0, 0] = 0.5*1*6 - 0.25*2
+        expected[0, 4] = 0.5*51*2 - 0.25*36
+        np.testing.assert_array_equal(q4_k(block), expected)
