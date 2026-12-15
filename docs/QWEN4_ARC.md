@@ -10533,3 +10533,40 @@ unclosed worker. Same per-worker bounds and 64 MiB log cap.
 Main extends the local intervals controller. No engine change.
 This isolates dispatch and handoff independently of the failed
 detailed observer gates. No timing or release decision here.
+
+##### G8 counter-only 33185 GDN handoff result
+
+Controller `9cfeea1b9260528c0b80f5323c6183c7b252070c`, G8 as above.
+23 host tests passed (test_intervals and test_recurrence).
+The first preflight shell exceeded the caller's 10 s wait.
+It returned all three hashes and exit 0 before a fresh preflight
+with a longer wait. No input or recorded hash changed. One
+intervals.py 32k --gdn-handoff completed (exit 0), with clean
+post-checks, no Xe fault and 475017 bytes of logs.
+
+|Mode|ms with counters|Pipeline rows|Register rows|Paired rows|
+|---|---:|---:|---:|---:|
+|A|23286.9|995520|0|0|
+|B|22934.2|0|995520|0|
+|C|23076.8|0|0|995520|
+
+All three returned 481 with the pinned 32k handoff
+`70a2e0a20cf67f32a010501ea27ddc531990c451b8c85411afc8198ea2ebea1e`.
+The 30 recurrent fingerprints, work and windows matched.
+Expert selection SHA-256 over sorted compact JSON was
+`1f06d355cfcdb7b6215393eacb94fac663ebaedea33501c2074ac1922905221d`.
+Each arm used 2387 slots, 891 MiB free and 970 borrowed
+(2054930432 bytes). This is a one-token diagnostic with a
+different placement from the 2244-slot service. Preserve the
+service ordering decision separately from these observed times.
+
+Next compare C and A with matched service placement on the
+long thinking and agent cases, including strong and weak
+DFlash2 acceptance. Pin workloads, repeated order, state checks
+and stopping gates before collection. Keep RESTORE and physical
+context qualification open. Retain G8 for this comparison.
+Detailed attribution remains blocked by observer overhead.
+No inference default change. Retire verified raw after push.
+
+- /tmp/strata-q4-phases-0h3_aa1p 6 475017
+  `870184fc717f7a9909cc39de4243cca163fbe3326c2657ab6322ff3ab6f07211`
