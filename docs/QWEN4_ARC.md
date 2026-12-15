@@ -11346,3 +11346,41 @@ The first inventory guard at e1c6567c14 stopped before sampling.
 The shard contains three additional MTP tensors in block 40.
 Enumerate the intended 120 trunk names and dimensions exactly
 before rerunning the unchanged screen. Leave the drafter out.
+
+#### Unbound expert proxy and packing check
+
+Source `1333325e9f4f6f1a03c31dfa3865303210e2b1a7`, recipe above.
+Verified original shard, Python and NumPy, four unit tests passed.
+All integer results matched. K2048 sampled 528 rows from 11 tensors,
+K512 sampled 336 from seven. Relative errors below use decoded Q6_K
+and generated signed byte inputs. FP16g32 uses 4-bit weights with
+a floating scale per 32, without the gain search. It is not Q4_K_M.
+
+|K|Variant|bpw|Weight error|Product error|
+|---|---|---|---|---|
+|2048|row|4.0078125|0.17896098|0.17689364|
+|2048|fp16g32|4.5|0.09720856|0.09850901|
+|2048|i4g32|4.1328125|0.09369157|0.09481144|
+|2048|i4g16|4.2578125|0.08231116|0.08419793|
+|2048|i4g8|4.5078125|0.06913853|0.06965080|
+|512|row|4.03125|0.13881795|0.13682170|
+|512|fp16g32|4.5|0.09511761|0.09309141|
+|512|i4g32|4.15625|0.09074748|0.08862309|
+|512|i4g16|4.28125|0.07986445|0.07857527|
+|512|i4g8|4.53125|0.06691447|0.06559882|
+
+The 120 original expert tensors total 19633537024 bytes for
+32212254720 weights (4.87604 bpw). G8 in this table means eight
+weights per gain, unrelated to the G8 engine generation. At that
+group size, 18182307840 bytes (4.515625 bpw) cover the same shapes,
+including one FP16 scale per output row. G16 needs 17175674880
+bytes (4.265625 bpw). Both pass the row-only comparison. Carry
+group 8 first for accuracy. No model or KV file changed.
+
+Next run the same pinned screen with two independent layout checks
+for group 8. On AVX2 move the gain to madd_epi16 after maddubs.
+On Xe2 pack 16 output columns and 32 input channels into 64
+dwords of paired nibbles and 32 bytes of gains. Unpack to 128
+VNNI dwords without inter-byte carries. Require all recovered
+weights and K32 tiled dots to match exactly for the original sample
+and boundary tests. Reject any saturation. Keep timing separate.
