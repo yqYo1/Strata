@@ -12266,3 +12266,58 @@ proposal's stricter mean KL and top1 direction against this control.
 Keep the 4096-token test and full Hessian calibration separate. No
 external numeric threshold from a different corpus or qualification
 from the development set.
+
+#### X2A initial results and mixed DPAS feasibility
+
+abae27096abf9f129f8419cd6e8a9231452360ed. 15 unit tests passed.
+Verified source twice, all 38 inputs, 40 layers and 1332 positions.
+GGUF control reproduced exactly. Trunk payload with other tensors
+held at their original GGUF formats, then full-network scores.
+
+```
+payload unrotated 0 20706578944 4.7278523148822895
+payload compact 0 20706578944 4.7278523148822895
+payload down 30 21713211904 4.957692887921606
+payload hybrid 40 22048756224 5.034306412268045
+arm KL KL95 JS top1 top5 nll ppl failed
+teacher 0.00000000 0.00000000 0.00000000 1.00000000 1.00000000 2.08380580 8.03499037 control
+gguf 0.06590166 0.25230049 0.01448865 0.89939940 0.99699700 2.16524900 8.71677215 control
+unrotated 0.08651098 0.33061541 0.01877630 0.88813814 0.99774775 2.18633795 8.90255178 kl,kl95,js,ppl,top1
+compact 0.07696855 0.26512177 0.01693352 0.88588589 0.99849850 2.19752373 9.00269280 kl,kl95,js,ppl,top1
+down 0.07524369 0.27847070 0.01661546 0.89789790 0.99774775 2.19129755 8.94681452 kl,kl95,js,ppl
+hybrid 0.07390936 0.27114707 0.01639915 0.89789790 0.99849850 2.19536710 8.98329824 kl,kl95,js,ppl
+
+window KL unrotated compact down hybrid
+0 0.1229551 0.1191272 0.1215690 0.1209441
+1 0.1072660 0.0804060 0.0787495 0.0797791
+2 0.1079215 0.1254103 0.1096350 0.1125638
+3 0.1230877 0.1026240 0.1122178 0.1073019
+4 0.0888459 0.0764344 0.0786065 0.0746585
+5 0.0401354 0.0398389 0.0417606 0.0373783
+6 0.0877882 0.0642332 0.0633897 0.0578631
+7 0.0508642 0.0423148 0.0322443 0.0327250
+8 0.0113037 0.0099505 0.0084255 0.0092094
+9 0.0140182 0.0119213 0.0121693 0.0119165
+10 0.1806900 0.1549657 0.1445008 0.1416305
+11 0.1032560 0.0963962 0.0996565 0.1009422
+```
+
+Had128 lowers mean KL but worsens top1 and PPL. Down promotion helps
+all three. Gate promotion lowers mean KL again but increases PPL.
+None passes either quality rule. Keep all out of service. Test
+calibration and precision allocation before reconsideration.
+
+Independent hardware feasibility question for these and other formats.
+Use expert_int8/screen.py REV --x2a. Same toolchain with FP contraction
+off. Do not advance these weights. Independently check Had128 and A8
+on 32 input rows, AVX2 M1/2/4 and ESIMD M32 on the same pooled up
+rows as the previous experiment. Check each integer SB and final
+FP32 bits against the oracle. Compare native s4 (4) and u4 plus
+signed 2-bit correction (5) to preexpanded signed bytes (6 and 7).
+Q5 correction is 16 times (high bit minus one) on unsigned low codes.
+Abort on mismatch or driver error. Smoke UR then clean two processes
+45677654 twice then 76544567 twice. Require both process means lower
+for a win over expanded. Same timing rules, GPU count and exclusions
+as the three-decoder screen except 128 hot CPU repeats with A8
+rearrangement and group sums. Retire verified temporary files.
+No comparison to service speed.
