@@ -11287,3 +11287,54 @@ Counts, bytes and inventory SHA-256 in G8 then G7 order follow.
 
 G8 publication covers measurements only. The panel stays separate.
 Keep the ordinary deployment and the layer-major hold above.
+
+### Unbound integer group experiment for Xe2 and Zen 3
+
+At 33185 tokens G8 C0 needs to move from 22.8024 s to below
+16.5925 s (6.2099 s saved) to exceed 2000 tok/s. The earlier
+4097-row diagnostic found 1596 small Q4_K slices with 10.04 GB
+of FP16 stores. This is a reason to test register expansion,
+not a measured bandwidth limit. The earlier CPU small-miss
+trial improved short prompts but regressed decode by 1.303%.
+Keep separate scheduling, caches and handoff for each phase.
+Benchmark both processors on real expert row histograms before
+assigning small cold misses to the CPU. Charge gathers, input
+and result copies, host contention and delayed GPU submissions.
+
+Main's independent offline reference uses the existing local GGUF
+reader and Q6_K block layout. No external engine code. [Shelf's
+RDNA4 results](https://github.com/kusuriya-labs/shelf/blob/943135bdb2ca649ff0fc6e66d88f241eb72c2719/docs/perf/exl3-int8-prefill-quality.md)
+(MIT) motivate separating storage and compute precision only.
+Store signed W4 codes, a positive four-bit multiplier per G weights,
+and one FP16 scale per output row. The expanded signed byte is in
+[-120,105]. Quantize activations symmetrically per token to [-127,127].
+Use FP32 row and token rescaling after the full int32 dot. Target
+K32 signed byte XMX tiles for GPU and AVX2 abs(weight) times
+sign-adjusted activation for CPU. Pairwise maddubs magnitude is at
+most 30480 and the K2048 sum at most 31211520. No AVX-512 or VNNI.
+The reference models arithmetic, without claiming native performance.
+
+Run `OPENBLAS_NUM_THREADS=1 python3 -IB bench/sycl/unbound_quant/probe.py $(git rev-parse HEAD)`
+with the pinned Strata venv. Verify source, Python 3.12.3, NumPy 2.5.3
+and original shard first. For every Q6_K expert tensor use the first
+16 output rows of experts 0, 127 and 255. Use 16 deterministic signed
+byte inputs per width (seed 5600). Compare relative Frobenius errors
+for weights and products against decoded Q6_K. Compare uniform
+per-row and FP16 group-32 absmax with integer gains at G32/16/8.
+Require exact emulated integer dots and lower errors on both widths
+than row-only for further exploration. Compare size with the original
+120 routed tensors including scale bytes, before padding. No timing,
+model quality or Q4_K_M superiority claim from this proxy.
+
+Use [QQQ](https://arxiv.org/abs/2406.09904) to guide activation
+smoothing and Hessian compensation, and [MoEQuant](https://arxiv.org/abs/2505.03804)
+to check calibration coverage of rarely routed experts. Compare
+[AWQ](https://arxiv.org/abs/2306.00978) and [GPTQ](https://arxiv.org/abs/2210.17323)
+on original weights. Evaluate foldable transformations first.
+[SpinQuant](https://arxiv.org/abs/2405.16406) suggests learned rotations
+where model equivalence and execution cost can be established.
+For KV compare key channel scaling and value token scaling as motivated
+by [KIVI](https://arxiv.org/abs/2402.02750), against token scaling for
+both at eight bits. Account for incomplete groups, streaming and rollback.
+Test [LLM-QAT](https://arxiv.org/abs/2305.17888) teacher distillation
+with the actual packing grid and activation rounding after PTQ screening.
