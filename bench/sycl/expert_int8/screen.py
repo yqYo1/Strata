@@ -13,7 +13,7 @@ IC = "/opt/intel/oneapi/compiler/2026.2"
 SOURCES = ["src/kernels/cpu/kq_avx2.cpp", "include/strata/kernels/cpu/kq_avx2.hpp",
            "third_party/ggml/ggml-common.h", "tools/sycl/measurement_environment.json"]
 ENV = {"LANG": "C.UTF-8", "LC_ALL": "C.UTF-8", "PATH": IC+"/bin:/usr/bin:/bin",
-       "LD_LIBRARY_PATH": IC+"/lib", "HOME": str(Path.home()),
+       "LD_LIBRARY_PATH": IC+"/lib:/opt/intel/oneapi/umf/1.2/lib", "HOME": str(Path.home()),
        "ONEAPI_DEVICE_SELECTOR": "level_zero:gpu", "UR_L0_V2_FORCE_DISABLE_COPY_OFFLOAD": "1",
        "UR_ADAPTERS_FORCE_LOAD": IC+"/lib/libur_adapter_level_zero_v2.so.0",
        "NEOReadDebugKeys": "1", "EnableDirectSubmission": "0", "ZES_ENABLE_SYSMAN": "0",

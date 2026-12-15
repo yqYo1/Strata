@@ -61,3 +61,10 @@ for every signed 32-bit dot and the bits of (float(dot)*row)*token.
 Require zero mismatches on both widths. The activation packet is an input.
 Testing FP32 to A8 conversion, SiLU, router weighting and the complete
 expert handoff across placements is still required before adoption.
+
+At 5200196025 the verification process could not select a GPU and
+exited by SIGABRT before dispatch, with no timing. No fresh kernel
+fault. Retired 306288-byte component 8b32d0a8a36aea67 and two objects
+after comparing the original recipe, sources, hashes and ownership.
+Repeat the entire plan with oneAPI UMF 1.2 in the library path as in
+build_native16_control.py. Keep all arithmetic and gates unchanged.
