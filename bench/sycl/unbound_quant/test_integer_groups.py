@@ -33,3 +33,26 @@ class IntegerGroups(unittest.TestCase):
         for x in (np.zeros((2, 17)), np.full((2, 512), np.inf)):
             with self.assertRaises(ValueError):
                 encode(x, 16)
+
+
+class DeviceLayouts(unittest.TestCase):
+    def test_all_gains_and_codes(self):
+        from integer_groups import avx2_deferred, xe2_dot, xe2_pack, xe2_vnni
+
+        # All 256 combinations with neighbors that expose byte carries.
+        for k in (512, 2048):
+            codes = np.tile(np.arange(16, dtype=np.uint8), (16, k//16))
+            gains = np.broadcast_to(np.arange(16, dtype=np.uint8)[:, None], (16, k//8))
+            p = Packed(nibbles(codes), nibbles(gains), np.ones(16, dtype='<f2'))
+            words, factors = xe2_pack(p)
+            self.assertEqual(words.nbytes + factors.nbytes, 288*k//32)
+            vnni = xe2_vnni(words, factors)
+            expected = p.expand()
+            recovered = vnni.view('i1').reshape(-1, 8, 16, 4).transpose(2, 0, 1, 3).reshape(16, k)
+            np.testing.assert_array_equal(recovered, expected)
+            a = np.random.default_rng(k).integers(-127, 128, (8, k), dtype='i1')
+            a[0], a[1] = 127, -127
+            ref = expected.astype('i') @ a.astype('i').T
+            np.testing.assert_array_equal(xe2_dot(vnni, a), ref)
+            for idx, x in enumerate(a):
+                np.testing.assert_array_equal(avx2_deferred(p, x), ref[:, idx])

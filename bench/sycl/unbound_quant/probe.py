@@ -89,6 +89,16 @@ def main():
                 dot = weight.astype(np.int32) @ x.astype(np.int32).T
                 for col, a in enumerate(x):
                     require(np.array_equal(avx2_reference(weight, a), dot[:, col]), "integer mismatch")
+                if group == 8:
+                    vnni = xe2_vnni(*xe2_pack(packed))
+                    decoded = vnni.view('i1').reshape(len(w)//16, -1, 8, 16, 4)
+                    restored = decoded.transpose(0, 3, 1, 2, 4).reshape(w.shape)
+                    require(np.array_equal(restored, weight), "Xe2 weight order")
+                    for start in (0, 8):
+                        tile = xe2_dot(vnni, x[start:start+8])
+                        require(np.array_equal(tile, dot[:, start:start+8]), "Xe2 tiled product")
+                    for col, a in enumerate(x):
+                        require(np.array_equal(avx2_deferred(packed, a), dot[:, col]), "AVX2 gain")
                 report(f"i4g{group}", packed.bpw(), weight * packed.scale[:, None].astype('f'))
 
 
@@ -97,5 +107,5 @@ if __name__ == "__main__":
     sys.path[:0] = [str(HERE), str(ROOT / "tools")]
     import numpy as np
     from gguf_reader import GGUFFile
-    from integer_groups import avx2_reference, encode
+    from integer_groups import avx2_deferred, avx2_reference, encode, xe2_dot, xe2_pack, xe2_vnni
     main()

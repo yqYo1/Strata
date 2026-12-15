@@ -73,3 +73,70 @@ def avx2_reference(weights, activation):
     if np.any((pairs < -32768) | (pairs > 32767)):
         raise ArithmeticError("VPMADDUBSW saturation")
     return pairs.sum(1, dtype=np.int32)
+
+
+def group8_words(p):
+    """Pair positions j and j+4 so a 32-bit load supplies two four-byte dots."""
+    n, half_k = p.codes.shape
+    if half_k not in (256, 1024) or p.gains.shape != (n, half_k // 8):
+        raise ValueError("expected group 8 expert matrix")
+    q = split(p.codes).reshape(n, -1, 8)
+    return (q[:, :, :4] | (q[:, :, 4:] << 4)).copy().view('<u4')[:, :, 0]
+
+
+def avx2_deferred(p, a):
+    """One CPU expert row layout. Model signed pair products before scaling."""
+    words = group8_words(p)
+    if a.dtype != np.int8 or a.shape != (words.shape[1]*8,) or np.any(a == -128):
+        raise ValueError("expected symmetric A8")
+    magnitudes = split(p.gains).astype(np.int16)
+    total = np.zeros(len(words), dtype=np.int32)
+    for half in (0, 1):
+        code = (words.view(np.uint8).reshape(*words.shape, 4) >> (4*half)) & 15
+        weight = (code ^ 8).astype(np.int16) - 8
+        x = a.reshape(-1, 8)[:, half*4:half*4+4]
+        products = np.abs(weight) * (np.sign(weight) * x)
+        pairs = products.reshape(*words.shape, 2, 2).sum(-1, dtype=np.int32)
+        if np.any(np.abs(pairs) > 2032):
+            raise ArithmeticError("unscaled pair overflow")
+        # Two identical signed 16-bit gains for each 4-byte group in VPMADDWD.
+        partial = (pairs * magnitudes[..., None]).sum(-1, dtype=np.int32)
+        total += partial.sum(1, dtype=np.int32)
+    return total
+
+
+def xe2_pack(p):
+    """SoA planes. A K32 by N16 tile uses 256 bytes plus 32 bytes."""
+    words = group8_words(p)
+    n = len(words)
+    if n % 16:
+        raise ValueError("full N16 tiles required")
+    codes = words.reshape(n//16, 16, -1, 4).transpose(0, 2, 3, 1).copy()
+    gains = p.gains.reshape(n//16, 16, -1, 2).transpose(0, 2, 3, 1).copy()
+    return codes, gains
+
+
+def xe2_vnni(codes, gains):
+    """Dword arithmetic, one lane per output column. No cross-byte carries."""
+    if (codes.dtype != np.dtype('<u4') or codes.ndim != 4 or codes.shape[-2:] != (4, 16)
+            or gains.dtype != np.uint8 or gains.shape != codes.shape[:2] + (2, 16)):
+        raise ValueError("unexpected K32 N16 tile")
+    g = np.stack((gains & 15, gains >> 4), axis=-2).reshape(codes.shape).astype('<u4')
+    # Each byte starts in [0,15]. Center it at 128 after scaling, then flip
+    # its sign bit. Before XOR every byte lies in [8,233], even for g=15.
+    bias = (128 - 8*g) * 0x01010101
+    out = np.empty((*codes.shape[:3], 2, 16), dtype='<u4')
+    for half in (0, 1):
+        u = ((codes >> (4*half)) & 0x0f0f0f0f) ^ 0x08080808
+        out[..., half, :] = (u*g + bias) ^ 0x80808080
+    return out.reshape(*codes.shape[:2], 8, 16)
+
+
+def xe2_dot(vnni, a):
+    """Integer oracle for independent M8 x N16 x K32 tiles."""
+    n, k = vnni.shape[:2]
+    if a.dtype != np.int8 or a.shape != (8, k*32) or np.any(a == -128):
+        raise ValueError("expected M8 tile of symmetric A8")
+    b = vnni.view(np.int8).reshape(n, k, 8, 16, 4)
+    return np.einsum("mkij,nkioj->nom", a.reshape(8, k, 8, 4), b,
+                     dtype=np.int32).reshape(n*16, 8)
