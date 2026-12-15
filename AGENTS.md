@@ -36,7 +36,11 @@ Prioritize fundamental inference engine improvements over parameter sweeps.
 Trace measured costs to the implementation and preserve numerical correctness,
 state handoff, error handling and maintainability when improving throughput.
 Keep Q4_K_M and NVFP4 fixed for standard Unbound comparisons. Also investigate
-isolated, hardware-specific quantization for Qwen4 Unbound. Maximize measured
+isolated, hardware-specific quantization for Qwen4 Unbound. Consider
+existing formats including less widely used methods and reductions in
+Q4_K_M unpacking, staging and XMX preparation. Continue actionable
+experiments through verification rather than ending on a task list.
+Maximize measured
 inference speed at approximately Q4_K_M trunk bits per weight.
 Exclude the Engram lookup table from both bytes and weights. Account for
 host storage and lookup cost separately. Screen Q8_0 Engram independently,

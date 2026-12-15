@@ -11943,3 +11943,42 @@ CPU and GPU placement before switching dynamically. Evaluate on
 new held-out sequences before adoption. Keep ordinary Unbound and
 the unified fallback intact, with G8 pending the separate handoff
 and service qualification. No runtime format or scheduler change.
+
+#### Native Q4_K prefill preparation cost
+
+Keep existing quantizers eligible and compare preparation costs before
+replacing a format. Follow this experiment through each applicable gate.
+At 4097 rows the 1596 small 12/12 slices requested 10.04 GB of FP16
+stores. G8's sequential path invokes iq_dequant_expert_f16 on all three
+planes, then Gemm::f16, swiglu_interleaved and Gemm::f16. The default
+gemm_run calls oneMKL with FP16 operands and FP32 output. BMG normally
+disables the separate staging copy. Neither oneMKL's exact instruction
+mix nor DRAM saturation is established by this source path.
+
+Run `/usr/bin/python3 -IB bench/sycl/q4_small/run.py $(git rev-parse HEAD)`.
+Isolated component, no server or engine selection changes. Use the verified
+Niko 3c18849d1e MIT checkout with the 47209e2402 G8 patch set, same
+oneAPI 2026.2 AOT and Zen 3. Build only the component target in a private
+temporary tree. Recheck recipe, source and final executable, remove that
+tree when closed. Existing ordinary, unified and G8 consumers unchanged.
+Main wrote the subgroup product from the GGUF Q4_K layout and the local
+G8 arithmetic contract. No additional engine source. Process a complete
+expert on one in-order GPU queue, device-resident, no extra weight layout.
+Use actual G8 production calls for control. This GPU-only prefill fixture
+does not qualify any dynamically CPU-eligible work. No decode selection.
+
+Select layer 19 experts 0–1 in smoke and 0–15 for clean samples,
+deterministic FP16 inputs, M1 through M7. Test native chain 0,
+direct gate/up 1, direct down 2, both 3 and both without the now unused
+dequantization 4. Compare 1 and 2 against 0, 3 against both and 0,
+4 against 3 and 0. Preserve half rounding in the direct dot but change
+accumulation order. Require all guards, finite values, unmodified inputs,
+untouched row padding and worst per-expert relative L2 at most 0.0001
+gate/up, 0.001 after SwiGLU and 0.002 down. This is a diagnostic screen,
+not a replacement for exact job parity. Abort on any failure. One warm
+pass per arm after the reference. Time M1,4,7 in two independent processes,
+0 through 4 then mirrored and the reverse order in process two. Require
+1000 clock calls under 1 ms and 32 sweeps with one drain at least 1 ms.
+Keep UR validation for both arms. Compare process means in both orders.
+Only advance a faster full chain per shape, then test actual row frequencies,
+transfers, numerical equivalence, dispatch and service before adoption.
