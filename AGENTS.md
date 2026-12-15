@@ -35,7 +35,12 @@ with NVFP4 KV, then verify shared changes on Unsloth before adoption.
 Prioritize fundamental inference engine improvements over parameter sweeps.
 Trace measured costs to the implementation and preserve numerical correctness,
 state handoff, error handling and maintainability when improving throughput.
-Keep target-model and KV-cache quantization unchanged throughout tuning.
+Keep Q4_K_M and NVFP4 fixed for standard Unbound comparisons. Also investigate
+isolated, hardware-specific quantization for Qwen4 Unbound. Target no more
+than roughly Q4_K_M bits per weight and lower quality loss. Start KV research
+near 8 bits and defer new 4-bit KV. Plan for QAT after the engine matures.
+See docs/QWEN4_ARC.md for the independent precision and throughput gates.
+Preserve the other routes' model and cache formats.
 Do not overclock. Drafter settings, algorithms and models may change,
 including replacement of MTP or DFlash. The inference core may be rewritten
 as needed. Preserve API, CLI, server and other functionality and verify
@@ -189,7 +194,8 @@ integration and testing.
   and named reference comparisons. Prioritize DFlash2 baselines, physical
   context and RESTORE qualification before optional MTP performance work.
   Pin the drafter and effective native settings for each comparison.
-- Concentrate current tuning on the dedicated long-input prefill path toward
+- Target **over 2000 tok/s** for Qwen4-35B-A3B long-input prefill on Unbound.
+  For Flash-Next keep the dedicated long-input prefill target of
   **1000 tok/s**, with repeated long-input results above **600 tok/s** as the
   first milestone. Record milestone evidence in results, not as changing state
   in this policy. The longer-term decode target is **70 tok/s**;

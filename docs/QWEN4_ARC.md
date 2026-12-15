@@ -17,10 +17,18 @@ isolate costs, then improve kernels, scheduling and state management with
 explicit correctness, failure handling and performance checks.
 Compare the limiting resource with theoretical and sustained rates for
 this PC. Estimate recoverable wall time before optimizing a stage.
-Keep Unbound weights at Q4_K_M and the current NVFP4 KV format fixed.
-Preserve each other route's existing weight and KV quantization and run at
-stock clocks. Historical format comparisons below do not authorize new
-quantization changes. Tune or replace the drafter independently, recording
+Target over 2000 tok/s on repeated long Unbound prefill. Keep Q4_K_M and
+NVFP4 as the fixed service baseline. Preserve other routes and stock clocks.
+Test independent formats offline first. Budget roughly the original Q4_K_M
+bits per weight or less including metadata, and require lower quality loss
+against the same unquantized weights on held-out prompts. Include task scores,
+logit KL, long-context retrieval and drafter acceptance. Separate storage
+from compute precision. Compare GPU prefill and CPU plus GPU decode independently,
+including packing, transfers, handoff and process memory. Keep GPU-only decode
+as a control. Start KV experiments near 8 bits with unchanged weights and
+check placement through physical 1M. Defer new 4-bit KV. Plan quantization-aware
+training after kernel and numerical contracts stabilize. Keep experimental
+weights separate from installed files. Tune or replace the drafter independently, recording
 its model and settings. Engine rewrites must preserve API, CLI and server
 behavior as well as inference correctness.
 
