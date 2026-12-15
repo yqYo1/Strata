@@ -1,0 +1,75 @@
+"""Run offline quality checks from this exact revision with -IB and one BLAS thread."""
+import hashlib
+from importlib.metadata import version
+import os
+from pathlib import Path
+import subprocess
+import sys
+
+HERE = Path(__file__).resolve().parent
+REPO = HERE.parents[2]
+
+
+def verify(condition, detail):
+    if not condition:
+        raise RuntimeError(detail)
+
+
+def digest(path):
+    with path.open("rb") as f:
+        return hashlib.file_digest(f, "sha256").hexdigest()
+
+
+def guard():
+    def git(*args):
+        return subprocess.check_output(["git", *args], cwd=REPO)
+    rev = git("rev-parse", "HEAD").decode().strip()
+    verify(sys.argv[1:] in ([rev], [rev, "--prefix"]), "expected full source revision and optional --prefix")
+    verify(sys.flags.isolated and sys.dont_write_bytecode, "use -IB")
+    paths = git("ls-files", "--", str(HERE.relative_to(REPO)), "tools/gguf_reader.py",
+                "docs/QWEN4_ARC.md").decode().splitlines()
+    verify({p.name for p in HERE.glob("*.py")} == {Path(s).name for s in paths if (REPO/s).parent == HERE
+                                                  and s.endswith(".py")}, "untracked Python input")
+    for s in paths:
+        verify((REPO/s).read_bytes() == git("show", f"{rev}:{s}"), s)
+    verify(digest(Path(sys.executable)) == "6aadb2fdb67d93edade833a074619e6be6b060d25ef47b0cebb6f0aa952bd410",
+           "python")
+    for name, expected in {"torch": "2.15.0+cpu", "transformers": "5.27.1", "numpy": "2.5.5",
+                           "llvmlite": "0.50.0", "numba": "0.68.1", "safetensors": "0.8.0",
+                           "tokenizers": "0.23.3", "gguf": "0.19.0"}.items():
+        verify(version(name) == expected, name)
+    for name, expected in {"HF_HUB_OFFLINE": "1", "OPENBLAS_NUM_THREADS": "1",
+                           "NUMBA_NUM_THREADS": "6", "OMP_NUM_THREADS": "6"}.items():
+        verify(os.environ.get(name) == expected, name)
+    print("verified source", rev, flush=True)
+
+
+if __name__ == "__main__":
+    guard()
+    sys.path[:0] = [str(HERE), str(REPO/"tools")]
+    from full_model import evaluate, hf
+    from full_weights import ROOT, SHARDS
+    verify(digest(Path(hf.__file__)) == "6e0bac4c340c90ece8ecfceb5e7ce461266c76c5ea762546377bbf83dee0d9ce",
+           "decoder")
+    prefix = sys.argv[-1] == "--prefix"
+    checks = dict(zip(SHARDS, ("fe484b6fa33a1e400ad4fc07b7c997a666137cb023dbd02de165f931754f625d",
+                               "4efe6316660dd33f098820555c7f94b5c4d8c895421185b228314be08c8fd651")))
+    for line in (HERE/"bf16.sha256").read_text().splitlines():
+        sha, path = line.split()
+        if prefix and path.endswith(".safetensors") and int(path[6:11]) not in (11, 12, 31, 32, 33):
+            continue
+        checks[ROOT/path] = sha
+    verify(len(checks) == (10 if prefix else 38), "file count")
+    stamps = {}
+    for path, sha in checks.items():
+        stat = path.stat()
+        verify(not Path(str(path)+".aria2").exists() and digest(path) == sha, path)
+        stamps[path] = (stat.st_ino, stat.st_size, stat.st_mtime_ns)
+        print("verified", path.name, flush=True)
+    guard()
+    evaluate(prefix)
+    for path, stamp in stamps.items():
+        s = path.stat()
+        verify((s.st_ino, s.st_size, s.st_mtime_ns) == stamp, path)
+    guard()
+    print("prefix complete" if prefix else "quality complete")

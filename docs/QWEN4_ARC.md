@@ -11586,3 +11586,17 @@ source mismatch or relative error at least 0.30. Verify each
 layer before use in the full run. Unit-check the streaming encoder
 against the packed reference. Keep float inputs for comparisons
 without A8. No training on these prompts.
+
+The dense mapping screen d2b8345359 passed layers 1–3 with
+maximum relative error 0.00874. The full harness command is
+`HF_HUB_OFFLINE=1 OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=6 NUMBA_NUM_THREADS=6 python -IB bench/sycl/unbound_quant/verify_full.py $(git rev-parse HEAD)`
+in the quality venv. First append --prefix for a layer zero
+integration check. Check all loaded files, tensor assignments,
+ranges and exact code recovery. A8 simulation uses integer-valued
+FP32 products only when the absolute sum bound guarantees exact
+INT32 agreement. Otherwise use INT32 directly. Verify hashes again
+when starting the complete trial. Stop on any integrity, nonfinite,
+mapping, geometry or coverage failure. Only complete trials with all
+40 layers, final mixer and 248320 logits per position can be scored.
+Log scalars only. Keep metric distributions per input. No engine
+speed or user-facing quality decision from the prefix.

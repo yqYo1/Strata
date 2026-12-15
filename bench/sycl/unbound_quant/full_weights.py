@@ -117,3 +117,51 @@ class Weights:
             if truth[key].is_floating_point():
                 self.audit(key, truth[key], q[key])
         return truth, q
+
+    def experts(self, layer):
+        """Produce one layer of corresponding weights in HF [expert, output, input] order."""
+        name = LANG + f"layers.{layer}.mlp.experts."
+        a, b = self.bf(name+"gate_up_proj").chunk(2, dim=1)
+        refs = dict(zip(PARTS, (a, b, self.bf(name+"down_proj"))))
+        for part in PARTS:
+            key = f"blk.{layer}.ffn_{part}_exps.weight"
+            t, _ = self.tensors[key]
+            w = refs[part].float().contiguous()
+            q = torch.empty_like(w)
+            for start in range(0, 256, 8):
+                rows = slice(start*w.size(1), (start+8)*w.size(1))
+                q[start:start+8] = self.read(key, rows).view_as(q[start:start+8])
+            self.audit(key, w, q)
+            yield part, w, q, t.type_name == "Q4_K"
+
+    def lookup(self, ids):
+        # Materialize only accessed rows of the contiguous logical Engram table.
+        result = torch.empty(ids.numel(), 128)
+        rows = ids.flatten()
+        base = 0
+        for i in range(128):
+            name = LANG + f"layers.1.ple.ple_embedding.ngram_embedding.shard_{i}.weight"
+            table = self.bf(name)
+            stop = base + len(table)
+            which = torch.where((rows >= base) & (rows < stop))[0]
+            if len(which):
+                result[which] = table[rows[which]-base].float()
+            base = stop
+        key = "per_layer_token_embd.weight"
+        check(0 <= rows.min() and rows.max() < base == self.tensors[key][0].shape[1], "PLE coverage")
+        quant = self.read(key, rows.numpy())
+        self.audit(key, result, quant)
+        return [r.view(*ids.shape, 128) for r in (result, quant)]
+
+    def size_report(self):
+        sizes = {}
+        for key, (t, _) in self.tensors.items():
+            name = "ple" if key == "per_layer_token_embd.weight" else "trunk"
+            n, b = sizes.get(name, (0, 0))
+            sizes[name] = n+t.elements, b+t.expected_bytes()
+        sizes["text"] = tuple(map(sum, zip(*sizes.values())))
+        total = sum(len(m) for m in self.maps)
+        mtp = sum(t.expected_bytes() for t in GGUFFile(SHARDS[0]).tensors if t.name.startswith("blk.40."))
+        return {key: (n, b, 8*b/n) for key, (n, b) in sizes.items()} | {
+            "file_bytes": total, "mtp_payload": mtp, "text_bpw_with_all_headers_and_padding":
+            8*(total-mtp)/sizes["text"][0]}
