@@ -11746,3 +11746,56 @@ baseline to judge the Engram-only change. No selection from Q8_0 masking
 a failed Q5_0 comparison. Count only 35037607040 trunk weights and their
 payload for bpw. Charge lookup storage on the host and later measure its
 latency separately. No format deployment from this development set.
+
+#### Calibrated development outcome
+
+Measured source c2581b39b6345029d70d3f15c5b1879ff8869f01,
+ten unit tests passed. All 38 inputs verified before scoring and
+identities checked after. Same 1332 positions, controls identical to
+654d7054b0. Of 256 experts, 147 to 230 observed per calibration layer
+(2048 assignments each). Host table bytes 14080315392 or 21760487424
+for Q8_0. No lookup latency result. All trunk payloads 5.188491 bpw.
+Only Q4_K projections change. Gate, up, down and pair use A8 on the
+changed projections. Q8 and a8q8 alone change the lookup table.
+
+```
+arm KL KL95 JS NLL PPL teacher_argmax_hits top5_hits failed_screens
+teacher 0.00000000 0.00000000 0.00000000 2.08380580 8.03499037 1332 1332 -
+gguf 0.06590166 0.25230049 0.01448865 2.16524900 8.71677215 1198 1328 -
+q8 0.06641514 0.24604026 0.01454095 2.16471385 8.71210859 1188 1327 -
+gate 0.06867961 0.25906934 0.01466424 2.16479294 8.71279762 1198 1328 -
+up 0.06577256 0.24561708 0.01455420 2.17015505 8.75964210 1198 1330 -
+down 0.06983641 0.25176686 0.01526016 2.18081386 8.85350888 1189 1327 kl,js,ppl
+pair 0.06862160 0.27404138 0.01514708 2.17153007 8.77169508 1203 1330 kl95
+weight 0.06796594 0.25632777 0.01481556 2.17121235 8.76890857 1176 1330 top1
+a8 0.07130875 0.27367096 0.01529178 2.17271382 8.78208471 1191 1328 kl,kl95,js
+a8q8 0.06849802 0.25680196 0.01480797 2.17880150 8.83571030 1191 1330 ppl
+```
+
+Per-window mean KL in input order for the interaction comparison.
+Full scores can be regenerated using the pinned command and inputs.
+
+```
+gguf 0.1089539 0.0642633 0.0898006 0.0840890 0.0810564 0.0332396 0.0603897 0.0322499 0.0099781 0.0147159 0.1238673 0.0882164
+q8 0.1035276 0.0773693 0.0857519 0.0707232 0.0748763 0.0316942 0.0681449 0.0305667 0.0088182 0.0155133 0.1465626 0.0834335
+gate 0.1169291 0.0693378 0.0917929 0.0734235 0.0680271 0.0303142 0.0671289 0.0289270 0.0100009 0.0137855 0.1589243 0.0955640
+up 0.0943947 0.0652489 0.0873696 0.0924668 0.0730368 0.0354891 0.0721751 0.0363103 0.0094928 0.0128605 0.1210962 0.0893301
+down 0.1117351 0.0834284 0.0770287 0.0884576 0.0774238 0.0345002 0.0828736 0.0354947 0.0092808 0.0163987 0.1462102 0.0752051
+pair 0.0937570 0.0763550 0.1025908 0.0987186 0.0721486 0.0293255 0.0681280 0.0336927 0.0092664 0.0119193 0.1278840 0.0996732
+weight 0.1121530 0.0773982 0.0904743 0.0656598 0.0777577 0.0349529 0.0785152 0.0376617 0.0096910 0.0110085 0.1378696 0.0824494
+a8 0.1216236 0.0789043 0.0998718 0.0741398 0.0684497 0.0303036 0.0761021 0.0300835 0.0096953 0.0109157 0.1619098 0.0937055
+a8q8 0.1040685 0.0862775 0.0884493 0.0716235 0.0813363 0.0336035 0.0751889 0.0345160 0.0090226 0.0102847 0.1366182 0.0909872
+```
+
+Advance only individual gate and up dots at K2048 to component
+screening. Up has lower mean and p95 KL, unchanged top-1 and slightly
+higher JS and PPL. Combined gate+up fails p95. Keep Q5_0 Engram for
+matched tests. The Q8_0 lookup alone passed but gave mixed changes.
+No equivalence or adoption claim. K512 remains an arithmetic check.
+
+Every nonresident job eligible for CPU dispatch can run on B570 too.
+Require identical inputs, activation rounding, dot sums, scales, fused
+operations, final bits and handoff across placements. CPU executes
+only nonresident work explicitly left off GPU by the scheduler.
+See [the isolated comparison](../bench/sycl/expert_int8/README.md)
+for the narrower shared A8 dot check and its limits.
