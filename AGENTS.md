@@ -37,7 +37,12 @@ Trace measured costs to the implementation and preserve numerical correctness,
 state handoff, error handling and maintainability when improving throughput.
 Keep Q4_K_M and NVFP4 fixed for standard Unbound comparisons. Also investigate
 isolated, hardware-specific quantization for Qwen4 Unbound. Maximize measured
-inference speed at approximately Q4_K_M whole-model bits per weight. Require
+inference speed at approximately Q4_K_M trunk bits per weight.
+Exclude the Engram lookup table from both bytes and weights. Account for
+host storage and lookup cost separately. Screen Q8_0 Engram independently,
+keeping Engram matched across trunk comparisons and active in quality tests.
+Continue exploring error compensation after failed screens and prototype
+eligible kernels on both processors to verify actual speed. Require
 equivalent or better whole-model quality as an adoption gate, using multiple
 metrics including logit KL against a common reference. Evaluate Ryzen
 5000 AVX2 only for work Strata can dispatch to CPU, such as nonresident

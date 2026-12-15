@@ -11537,9 +11537,10 @@ No extra engine generation, production rollout or KV change in this trial.
 Speed is the objective. Use the fixed-size mixed candidate from
 f6be106c06 on the 100 Q4_K routed tensors, preserving the 20
 higher-precision routed tensors. Include every text layer, Engram
-and output head. Measure the complete text model payload and report
-the trunk, PLE and combined bpw separately. Count common metadata
-and alignment for both, excluding unused MTP and vision tensors.
+and output head. Use only trunk tensor bytes and trunk weights for bpw.
+Exclude the per_layer_token_embd lookup table, unused MTP and vision.
+Keep PLE projections in the trunk. Report lookup storage, file overhead
+and runtime costs separately. Test Q8_0 lookup with matched controls.
 
 Use nokeepai BF16 51d1db697eb4613ba5aa478d485f0df0feb06190
 as the common teacher. Compare the original cba214e66a GGUF Q4_K_M
@@ -11628,10 +11629,9 @@ written. Nine unit tests passed.
 
 The 35037607040 trunk weights occupy 22724039168 bytes
 (5.188491 bpw), plus 20480458752 PLE weights in 14080315392
-bytes (5.5 bpw). Combined text payload 5.303406 bpw.
+bytes charged separately to Engram.
 The two GGUF files occupy 37302154144 bytes including 486792192
-bytes of MTP tensors. Counting all headers and padding and excluding
-MTP payload gives 5.304992 bpw. The candidate has equal logical
+bytes of MTP tensors. Headers and padding remain outside the payload metric. The candidate has equal logical
 payload by construction. No candidate file was exported. Runtime
 layout, scales in temporary buffers and peak memory are separate.
 
@@ -11720,3 +11720,29 @@ per-group floating operations to the hot loop. Use new held-out
 windows before any adoption decision. Native B570 and AVX2 throughput
 and matched service speed remain the selection criteria for eligible
 formats. Do not promote a numerical improvement alone.
+
+#### Activation-weighted integer groups and independent Engram screen
+
+Use the same verified full command and original 12 windows for development
+only. Run once in lockstep, stopping on any verification, routing, finite,
+shape or mapping failure. Four separate calibration sequences of 64 tokens
+pass through each teacher layer before scoring. Estimate a diagonal input
+second moment per expert, shrink toward the layer with 64 pseudo-observations,
+clip relative importance to [0.125,8], minimize weighted reconstruction error
+and refit the final half scale by scalar weighted least squares. Gather the
+down inputs after SiLU multiplication. Preserve all packed fields, including
+the shared tail. This original design tests a cheap diagonal approximation
+motivated by the calibration papers above. No trellis decoder or online
+smoothing. Isolate the encoder from the earlier fixed grid via the same
+controls and windows. Treat the joint fit as one candidate for screening,
+with separate moment and refit ablations required before adoption.
+
+Keep Q5_0 Engram for the baseline, gate-only, up-only, down-only, gate+up,
+all changed weights with float inputs, and all with A8. Test a separate
+Q8_0 Engram control and all-A8 arm using gguf 0.19.0 on accessed teacher
+rows. Require the previous six quality screens against the same Engram
+to advance any trunk variant to a native component trial. Use the Q5_0
+baseline to judge the Engram-only change. No selection from Q8_0 masking
+a failed Q5_0 comparison. Count only 35037607040 trunk weights and their
+payload for bpw. Charge lookup storage on the host and later measure its
+latency separately. No format deployment from this development set.

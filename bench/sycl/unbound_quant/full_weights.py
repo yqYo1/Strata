@@ -159,9 +159,10 @@ class Weights:
             name = "ple" if key == "per_layer_token_embd.weight" else "trunk"
             n, b = sizes.get(name, (0, 0))
             sizes[name] = n+t.elements, b+t.expected_bytes()
-        sizes["text"] = tuple(map(sum, zip(*sizes.values())))
+        n, b = sizes["trunk"]
+        en, eb = sizes["ple"]
         total = sum(len(m) for m in self.maps)
         mtp = sum(t.expected_bytes() for t in GGUFFile(SHARDS[0]).tensors if t.name.startswith("blk.40."))
-        return {key: (n, b, 8*b/n) for key, (n, b) in sizes.items()} | {
-            "file_bytes": total, "mtp_payload": mtp, "text_bpw_with_all_headers_and_padding":
-            8*(total-mtp)/sizes["text"][0]}
+        return {"trunk_weights": n, "trunk_bytes": b, "trunk_bpw": 8*b/n,
+                "engram_bytes": eb, "engram_q8_0_bytes": en//32 * 34,
+                "file_bytes": total, "mtp_payload": mtp, "other_bytes": total-b-eb-mtp}
