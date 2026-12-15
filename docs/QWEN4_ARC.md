@@ -12330,3 +12330,49 @@ Smoke passed the first s4 by s8 integer check but output 0 was
 -0.973865211 vs -0.9738651514. No timing. No new kernel fault.
 Verified and retired. Materialize FP32 terms by canonicalizing
 negative zero before addition. Keep all gates and repeat.
+
+#### Mixed-width DPAS feasibility result
+
+b012bd3e2478204cba961573f917d057cb63d1a3. Packet 3835904 bytes
+`b4903265c464ed764f3b23242b396de0b9f5b980de8e0368def846f292c13f60`.
+Executable 320192 bytes
+`54f0d8112ee7872e5fb4e2f7f646d8960cd18731f701fc9f3b5ab6bd4b5960d2`.
+Compiler warned about the explicit contraction override. Passed UR
+smoke and both clean processes, no new kernel fault. Each weight
+width matched 65536 activation codes, 512 steps, 262144 integer
+block dots and 16384 FP32 outputs on both processors. Temporary
+build retired. Individual microseconds in process order.
+
+```
+cpu1-4 37.8276 38.646 38.6011 39.951 mean 38.7564
+cpu2-4 59.736 58.4143 58.0633 65.7297 mean 60.4858
+cpu4-4 102.0881 103.3795 100.4014 106.8983 mean 103.1918
+gpu32-4 49.5131 23.5707 24.6879 21.3628 mean 29.7836
+cpu1-5 59.7831 53.1414 55.4425 51.9846 mean 55.0879
+cpu2-5 67.1061 68.2998 70.8059 75.1666 mean 70.3446
+cpu4-5 117.7929 114.2048 124.9261 122.4658 mean 119.8474
+gpu32-5 36.0203 35.5354 35.7845 35.4505 mean 35.6977
+gpu32-6 51.1111 51.152 53.0133 53.3243 mean 52.1502
+gpu32-7 53.6025 53.3016 54.7827 48.1487 mean 52.4589
+gpu32-7 56.9833 53.5024 48.191 54.6563 mean 53.3333
+gpu32-6 51.4419 51.2483 53.0767 51.9212 mean 51.9220
+cpu1-5 52.6707 55.4744 54.4421 51.2594 mean 53.4616
+cpu2-5 67.3266 76.1706 70.3442 68.1595 mean 70.5002
+cpu4-5 112.5575 135.9632 120.7196 126.2433 mean 123.8709
+gpu32-5 42.2737 35.956 42.2177 42.5751 mean 40.7556
+cpu1-4 38.8835 48.5264 43.4276 38.6128 mean 42.3626
+cpu2-4 58.1984 59.3036 70.1947 61.4891 mean 62.2965
+cpu4-4 106.9476 101.9934 108.7704 118.5836 mean 109.0737
+gpu32-4 21.5672 21.5676 32.6448 21.64 mean 24.3549
+```
+
+B570 at M32 uses 16 distinct copies. Mixed s4 by s8 is 1.75 and
+2.13 times as fast as expanded INT8 on the same values. Two-DPAS
+Q5 is 1.47 and 1.31 times as fast as its expanded control. The
+two-bit correction consumes a quarter byte per weight at runtime
+in place of the one-bit disk plane. CPU numbers cover one hot
+matrix only and include activation rearrangement and group sums.
+They motivate removing horizontal reductions from each block.
+These are compute fixtures without rotation time or staging, with
+pooled up rows, no native Q4_K_M throughput comparison and no
+quality advancement. Keep the experiments isolated from service.
