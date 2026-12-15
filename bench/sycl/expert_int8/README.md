@@ -125,3 +125,16 @@ per unpack, 16 copies at separate addresses, 512 submissions including
 completion of the batch. K2048 N512. Exclude activation quantization,
 static weight packing, GPU input tiling and uploads. No inference
 adoption or dispatch conclusions. Retire the build after verification.
+
+## GPU offset cost
+
+Repeat the preceding smoke and GPU timing with 012345678 then its
+mirror, twice. Rotate by nine for the second process. CPU parity only.
+Same packet and gates. Odd arms use path, even nonzero arms offset.
+Compare 3/4 against 1/2 for precomputed metadata, 7/8 against 1/2
+for unsigned MAD then XOR and 5/6 against both constituent variants
+and 1/2 for their combination. Compare each with plain 0 separately.
+Preserve the original mode definitions for 0 to 2. Runtime expansion
+costs 0.5 extra bits per weight in the GPU copy only and must justify
+its placement cost separately. Time active allocations only, excluding
+all static setup. Keep the same 512-launch duration and verification.

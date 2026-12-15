@@ -23,6 +23,39 @@ struct Packet {
     std::vector<float> target=read_values<float>(m*n);
 };
 
+std::vector<U> prefill_metadata(const Packet &f,int mode) {
+    std::vector<U> meta(f.gains.size());
+    for(size_t b=0;b<meta.size();++b) {
+        unsigned state=0;
+        for(int u=0;u<4;++u) {
+            unsigned g=(f.gains[b]>>(4*u))&15u;
+            unsigned add=(mode==1?state:1)*(g/2);
+            meta[b]|=(g+16*add)<<(8*u);
+            if(b/16%64<62 || u%2) state=g&1;
+        }
+    }
+    return meta;
+}
+
+template<bool trace>
+void prefill_variant(sycl::queue &q,Tiles p,int arm,int count) {
+    auto run=[&]<Mode mode,bool expanded,bool biased>(){
+        prefill<mode,trace,4,expanded,biased>(q,p,512,2048,count,4);
+    };
+    switch(arm) {
+        case 0: return run.template operator()<Group,false,false>();
+        case 1: return run.template operator()<Path,false,false>();
+        case 2: return run.template operator()<Offset,false,false>();
+        case 3: return run.template operator()<Path,true,false>();
+        case 4: return run.template operator()<Offset,true,false>();
+        case 5: return run.template operator()<Path,true,true>();
+        case 6: return run.template operator()<Offset,true,true>();
+        case 7: return run.template operator()<Path,false,true>();
+        case 8: return run.template operator()<Offset,false,true>();
+        default: throw std::runtime_error("variant");
+    }
+}
+
 void common_packet_check(sycl::queue &q, const Packet &b, int mode) {
     constexpr int n=512,k=2048,m=32;
     const auto& [packed,gains,unit,input,step,a,expected,target]=b;
@@ -68,16 +101,20 @@ void common_packet_check(sycl::queue &q, const Packet &b, int mode) {
     q.memcpy(scales.data(),p.step,m*4).wait_and_throw();
     q.memcpy(bytes.data(),p.x,m*k).wait_and_throw();
     if(scales!=step || bytes!=x) throw std::runtime_error("device rounding or scale");
-    if(mode==0) prefill<Group,true,4>(q,p,n,k,1,4);
-    if(mode==1) prefill<Path,true,4>(q,p,n,k,1,4);
-    if(mode==2) prefill<Offset,true,4>(q,p,n,k,1,4);
-    q.memcpy(out.data(),p.out,out.size()*4).wait_and_throw();
-    q.memcpy(raw.data(),p.raw,raw.size()*4).wait_and_throw();
-    for(int i=0;i<m;++i) for(int j=0;j<n;++j) {
-        int t=i*n+j, b=(i/8*n/16+j/16)*128+i%8*16+j%16;
-        if(raw[b]!=expected[t] || std::memcmp(&out[b],&target[t],4))
-            throw std::runtime_error("device packet dot");
+    p.bytes=upload(q,prefill_metadata(b,mode));
+    for(int arm=mode;arm<9;arm+=mode?2:9) {
+        q.memset(p.raw,0x80,raw.size()*4);
+        q.memset(p.out,0xff,out.size()*4);
+        prefill_variant<true>(q,p,arm,1);
+        q.memcpy(out.data(),p.out,out.size()*4).wait_and_throw();
+        q.memcpy(raw.data(),p.raw,raw.size()*4).wait_and_throw();
+        for(int i=0;i<m;++i) for(int j=0;j<n;++j) {
+            int t=i*n+j, b=(i/8*n/16+j/16)*128+i%8*16+j%16;
+            if(raw[b]!=expected[t] || std::memcmp(&out[b],&target[t],4))
+                throw std::runtime_error("device packet dot");
+        }
     }
+    sycl::free(p.bytes,q);
     for(void *v:std::array<void*,8>{p.codes,p.gain,p.scale,p.x,p.step,p.out,p.raw,src}) sycl::free(v,q);
     std::printf("up packet %d codes 65536 scales 32 outputs 16384 exact\n",mode);
 }
@@ -88,13 +125,12 @@ void common_packet_parity(sycl::queue &q,bool smoke,bool reverse) {
     for(int mode=0;mode<3;++mode) common_packet_check(q,fixture[mode],mode);
     if(smoke) return;
     constexpr int n=512,k=2048,count=16;
-    for(int j=0;j<12;++j) {
-        int mode=j%6;
-        if(mode>=3) mode=5-mode;
-        if(reverse) mode=2-mode;
+    for(int j=0;j<36;++j) {
+        int arm=j%18;
+        if(arm>=9) arm=17-arm;
+        if(reverse) arm=8-arm;
+        int mode=arm==0?0:2-arm%2;
         const auto& f=fixture[mode];
-        common_packet_cpu(mode,f.packed.data(),f.gains.data(),f.unit.data(),f.a.data()+4*k,
-                          f.step.data()+4,f.expected.data()+4*n,f.target.data()+4*n,256);
         Tiles p{};
         auto repeat=[&](const auto& data) {
             auto all=data;
@@ -110,11 +146,8 @@ void common_packet_parity(sycl::queue &q,bool smoke,bool reverse) {
         p.x=repeat(tiled);
         p.step=repeat(f.step);
         p.out=upload(q,std::vector<float>(32*n*count,NAN));
-        auto launch=[&]{
-            if(mode==0) prefill<Group,false,4>(q,p,n,k,count,4);
-            if(mode==1) prefill<Path,false,4>(q,p,n,k,count,4);
-            if(mode==2) prefill<Offset,false,4>(q,p,n,k,count,4);
-        };
+        p.bytes=repeat(prefill_metadata(f,mode));
+        auto launch=[&]{ prefill_variant<false>(q,p,arm,count); };
         auto verify=[&] {
             std::vector<float> y(32*n*count);
             q.memcpy(y.data(),p.out,y.size()*4).wait_and_throw();
@@ -132,7 +165,8 @@ void common_packet_parity(sycl::queue &q,bool smoke,bool reverse) {
         double us=std::chrono::duration<double,std::micro>(Clock::now()-start).count();
         if(us<1000) throw std::runtime_error("short GPU packet");
         verify();
-        std::printf("gpu packet 32 %d %.4f\n",mode,us/512);
+        std::printf("gpu packet 32 %d %.4f\n",arm,us/512);
+        sycl::free(p.bytes,q);
         for(void *v:std::array<void*,6>{p.codes,p.gain,p.scale,p.x,p.step,p.out}) sycl::free(v,q);
     }
 }

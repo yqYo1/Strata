@@ -12164,3 +12164,42 @@ above. The two all arms have slightly higher PPL than GGUF. No quality
 superiority claim. Screen both decoders against plain at equal XMX reuse
 and on Zen 3 as specified in bench/sycl/expert_int8/README.md. Check
 whether the extra bias arithmetic consumes the available speed margin.
+
+#### AVX2 and XMX decoder costs
+
+fa2ee5d380fc97341d17a43c40f336b7a4899aff. Packet 3152256 bytes
+`8ec3976c05a9451090f78dbc26b06e8e6891a5f4a82c8379ca88a5c7576e58fb`.
+Executable 632912 bytes
+`d272ed6f7813fc6f287638e886a665f55975b692332c5b4916d05ebaa1df9623`.
+UR smoke and both clean workers passed. Per mode all 65536 A8 codes,
+32 scales, 16384 dots and outputs matched exactly. No new kernel
+fault observed. Retired temporary files after verification. Individual
+microseconds per call by process in forward then reverse order.
+
+```
+cpu1-0 23.84 23.6845 28.6354 22.0567 mean 24.5541
+cpu4-0 51.8168 56.963 60.6619 51.6286 mean 55.2676
+gpu32-0 40.6137 20.2416 38.2599 20.2108 mean 29.8315
+cpu1-1 21.5381 29.5259 20.003 23.0383 mean 23.5263
+cpu4-1 45.064 50.9388 52.2927 45.3093 mean 48.4012
+gpu32-1 36.5834 36.7438 52.5365 43.2441 mean 42.2769
+cpu1-2 19.0504 23.3629 20.9808 19.422 mean 20.7040
+cpu4-2 47.3565 52.0514 44.311 48.1512 mean 47.9675
+gpu32-2 59.0714 58.6018 30.8603 31.0226 mean 44.8890
+cpu1-2 22.4552 19.6907 19.9417 20.1619 mean 20.5624
+cpu4-2 42.2598 43.8159 43.6465 47.6252 mean 44.3368
+gpu32-2 45.9036 22.9649 23.0515 22.2279 mean 28.5370
+cpu1-1 20.8502 18.7683 19.8556 29.3942 mean 22.2171
+cpu4-1 42.1644 42.2035 41.8836 52.0829 mean 44.5836
+gpu32-1 48.5384 37.384 36.5335 36.7313 mean 39.7968
+cpu1-0 21.6039 24.9428 21.2134 21.4181 mean 22.2945
+cpu4-0 51.4155 58.1129 53.909 50.7918 mean 53.5573
+gpu32-0 31.8473 23.4164 21.9682 31.0459 mean 27.0694
+```
+
+Both CPU variants beat plain in both orders but the small M1 path
+difference in reverse needs caution. Neither GPU variant beats plain.
+GPU service varies considerably. Compare the cost of deriving group
+offsets at runtime with a precomputed metadata byte and independently
+test packed unsigned multiply-add. No service, fused job or token rate
+claim. CPU and GPU use different M and expert counts.

@@ -95,16 +95,15 @@ def run():
                                 capture_output=True, input=packet)
         print(result.stdout[:12000].decode(),result.stderr[:1500].decode(),flush=True)
         rows = result.stdout.splitlines()
-        modes = [] if arg=="smoke" else [0,1,2,2,1,0]*2
+        modes = [] if arg=="smoke" else (list(range(9))+list(reversed(range(9))))*2
         if arg=="reverse":
-            modes = [2-v for v in modes]
+            modes = [8-v for v in modes]
         expected = [f"up packet {v} codes 65536 scales 32 outputs 16384 exact".encode()
                     for v in range(3)]
-        check(rows[1:4]==expected and len(rows)==5+3*len(modes), "packet checks")
+        check(rows[1:4]==expected and len(rows)==5+len(modes), "packet checks")
         for i, v in enumerate(modes):
-            for j, label in enumerate(("cpu packet 1", "cpu packet 4", "gpu packet 32")):
-                prefix, us = rows[4+i*3+j].rsplit(b" ", 1)
-                check(prefix==f"{label} {v}".encode() and 0<float(us)<1e6, "timing")
+            prefix, us = rows[4+i].rsplit(b" ", 1)
+            check(prefix==f"gpu packet 32 {v}".encode() and 0<float(us)<1e6, "timing")
         check(result.returncode==0 and result.stdout.endswith(b"verified\n") and not result.stderr,
               (arg,result.returncode))
     verify()
