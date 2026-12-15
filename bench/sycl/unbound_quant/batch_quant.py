@@ -25,7 +25,8 @@ def _error8(row, offset, step):
 @njit(parallel=True)
 def _expand(rows, scales):
     n, k = rows.shape
-    output = np.empty_like(rows)
+    output = np.empty(rows.shape, np.int8)
+    units = np.empty(n, np.float32)
     for r in prange(n):
         best = np.inf
         gains = np.empty(k // 8, np.int32)
@@ -51,13 +52,14 @@ def _expand(rows, scales):
                     gains[pos//8+1] = chosen
             if cost < best:
                 best = cost
+                units[r] = unit
                 for j in range(k):
                     gain = np.float32(gains[j//8])
-                    output[r, j] = (_code(rows[r, j], unit * gain) * gain) * unit
-    return output
+                    output[r, j] = _code(rows[r, j], unit * gain) * gain
+    return output, units
 
 
-def fixed_rows(w):
+def fixed_codes(w):
     if w.dtype != np.float32 or w.ndim != 2 or w.shape[1] not in (2048, 512) or not np.isfinite(w).all():
         raise ValueError("invalid expert input")
     peak = np.maximum(w.max(1)/7, -w.min(1)/8)
@@ -66,3 +68,8 @@ def fixed_rows(w):
     if not np.isfinite(scales).all():
         raise ValueError("scale overflow")
     return _expand(np.ascontiguousarray(w), scales)
+
+
+def fixed_rows(w):
+    codes, unit = fixed_codes(w)
+    return codes * unit[:, None]

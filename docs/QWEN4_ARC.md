@@ -11576,3 +11576,13 @@ The initial root tokenizer request failed because the publisher uses
 tokenizer-compat/tokenizer.json. Use the verified compatibility file.
 Keep the full source model under /data/llm_models for conversion and
 subsequent quality checks.
+
+Use 12 original windows in bench/sycl/unbound_quant/windows.txt,
+first 112 tokenizer IDs each without special tokens, 111 scored
+predictions per window. No prompt joining. Keep the same corpus
+for all arms. First verify the dense transforms on layers 1, 2, 3
+against already verified BF16 shards 31–33. Stop on a shape or
+source mismatch or relative error at least 0.30. Verify each
+layer before use in the full run. Unit-check the streaming encoder
+against the packed reference. Keep float inputs for comparisons
+without A8. No training on these prompts.
