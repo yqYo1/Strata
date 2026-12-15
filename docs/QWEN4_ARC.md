@@ -10502,3 +10502,34 @@ Counts, bytes and inventory SHA-256 in G8 then G7 order follow.
   `1538770eb6fdfc7741478f02adff3473996e5572feb5fb76ee9e697bf68a3eff`
 - /tmp/strata-q4-phases-4rzym4xc 4 254928
   `cafb9f0347c022c12e06d87f9d45547b4019a2608b43887a68537f23025fcffa`
+
+##### G8 split scratch check and independent GDN handoff plan
+
+At `d61dc4e4c9dba41ae4fa89c6c284ab0dc92d74bf`, intervals.py 32k --reuse 1
+with G8, default GDN and no fence, all four fresh Unbound
+33185-token runs matched control handoff
+`70a2e0a20cf67f32a010501ea27ddc531990c451b8c85411afc8198ea2ebea1e`.
+Token 481, 2387 slots, 891 MiB free, 970 borrowed, 2054930432 bytes.
+No Xe faults. Hash checks closed. Modes 0/1/2/0 took 23760.4,
+23461.4, 27122.4 and 23450.1 ms. Mean outer 23605.25 ms.
+Exit 1 at the observer gate. Detailed observation added 14.90%
+against a 10% limit. Retain 12437389312 requested H2D bytes in
+5571 copies as work counts only. No attribution, combination,
+reuse speed trial or adoption from these results. Retire raw after push.
+
+- /tmp/strata-q4-phases-00vb_e6t 8 339122
+  `5847054c9d6aa9657421d918f661e9b0b246a29ea18594353cbefefb17d2cdc2`
+
+The next check isolates state correctness for the service timing
+winners. Use intervals.py 32k --gdn-handoff on G8 with no fence
+or reuse, IDs 0, counters only (mode 1), independent processes
+A then B then C. Use the same 65536 context, NVFP4, Unbound,
+RAM Engram and DFlash2 Q4. Check the existing 32k digest in
+each arm, including the 30 recurrent fingerprints. Require
+the same work, experts, windows and shape with only the validated
+GDN route counters changing (30 times 33184 rows). Stop on
+the first mismatch, driver event, failed guard, timeout or
+unclosed worker. Same per-worker bounds and 64 MiB log cap.
+Main extends the local intervals controller. No engine change.
+This isolates dispatch and handoff independently of the failed
+detailed observer gates. No timing or release decision here.
