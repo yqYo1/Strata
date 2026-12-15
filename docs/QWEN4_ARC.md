@@ -10222,3 +10222,1059 @@ ordered routing and ownership checks passes numerical
 and handoff gates. Keep the release, DFlash2 and
 physical-context obligations open. Do not deploy
 01–08 from host-only results.
+
+##### Observer drift at 33184 rows
+
+Controller `b34fa44d3d16ab34639bf98d7e25c4f7d65dcdb3` and
+the same bounded build `efcd552bc05c164e3049bf95ec05c7879cd829c4`.
+Independent mode order 0 1 2 0. Prompt ms
+24935.0 24615.5 28780.4 24930.8, control mean 24932.9.
+Relative changes in percent
+0.008 -1.273 15.431 -0.008.
+Failed the 10% drift gate. Workers closed, no reported
+driver fault. 33185 fresh, output ID 481, 2387
+slots, 891 MiB free, 970 slots borrowed and refilled.
+Prompt, state, route and work match the input check
+`3c66c51350d4d0dcbe4a9f8bc6fb0f8780895e15`.
+
+Rejected mode 2. Span 27528333385 ns, 10755 tags,
+2739635 ns for 32 controls, estimate 3.345%.
+5571 requested copies, 12437389312 B, 1627 S groups.
+7326 slices with 762 splits, 442 periodic waits,
+0 markers. MoE, Other, score, selection, attention in ns
+
+12386620052 7601934736 570611180 751952308 6217215109
+
+Nested Other in ns
+
+- input 662923277
+- ple 186587186
+- mix 1660810457
+- gd_in 1405400780
+- gd_conv 207877816
+- gd_rec 1493083125
+- gd_out 492031453
+- residual 361391206
+- router 54294426
+- shared 357481032
+- unattributed 720053978
+
+The block of empty tags underestimates the measured
+drift. Stop this long attribution arm. Keep both 8k
+repetitions under the recorded plan. No GDN interval
+or fence comparison against this failed control.
+Require a new committed observation design and checks
+before advancing long attribution.
+Retire raw files after push.
+
+- /tmp/strata-q4-phases-ay33i0ja 8 336202
+  `943a047d519bab72c87d971101107c5d10bb39e14aad2c73a11430c4aacf4438`
+
+##### Unbound 8192 state divergence
+
+Stop the 8k repeat and all dependent comparisons.
+Controller `e9f336a22faf198f9d34f9ce358afd6453790514`.
+Same G5 generation `efcd552bc05c164e3049bf95ec05c7879cd829c4`
+and 8193 fresh tokens as the earlier input check.
+No use of the proposed register GDN, LD4096, alternate
+fence or alternative unpack. No further worker in this
+sequence. Do not run the second repeat, service trials
+or dependent long contexts until the correctness hold
+has been addressed. This is independent of the timing
+drift failure. The Qwen4 input ownership patch alone
+does not establish numerical stability.
+
+All three processes exited cleanly, no reported driver
+event. Prompt SHA-256
+`492cfd55e4eb547d34ff0a2dbc69b390e787cc7d76823b2ad6930213ee5d8db7`.
+2387 slots and 891 MiB free, 446 borrowed and refilled.
+Output ID 13 and extent 8193 throughout. In order 0 1 2
+the prompt ms were 9537.5 9549.9 10156.0. Diagnostic only.
+Modes 0 and 1 match the verified input control. Mode 2
+failed the state check. State digests including ring,
+placement and output, for control and failed process
+
+- `200ceba67cb8ad6bf34870d215c5809081a933424512138a401031e1a5acf6c6`
+- `8389facb708123a690109912f3a675518c97c5d1bfce42c5aa3331a9b3def5bc`
+
+Work hashes of counters 1 and detailed 2
+
+- `8c59fa7cc7669d12108d6792acfb643efe17baef74a5b3974a08b54f1719974a`
+- `41c9d3083076894b360cee85aa77d5a141a055bea8ac8f0b8df5723fca1c8715`
+
+Zero-based expert count and group records equal on
+layers 0–7 only. L7 8/14, S 237 slices with 14 waits
+and 197 staged copies requesting 608411648 B in both.
+8192 LV2 and reg33 rows, 32 score batches and a single
+4259-column GEMM, no exceptions or fallback. At L8
+8/12, 75 experts differ with L1 count difference 116
+across 65536 assignments. S slices 233 vs 232, requested
+copies 187 vs 186. This is the first count divergence.
+Histograms do not certify ordered routes, inputs or
+values before that point.
+
+GDN suffixes match on indices 0–5 and first differ at
+6 (L8), both on prefill exit be6e vs 2a9f and after one
+token 00cc vs ee4b. At handoff, final GDN
+4f75f42868486d47 vs 0c5b37c49b7bb8db, PLE 46f338dc07fe09b8
+in both, tail f0de102f96f81df5 vs 645581bc07558872,
+pooled 4620f0ab4f36d9c8 vs e9aec0b3c2c4f25b, active KV
+a0f01c5e3985364f vs a2080e930e3c6783. Live IDs
+53e6cb51d1382fe6 both. Ring dfe676411c064ac8 vs
+aad4a18d2005a1ce, both with 2047 valid rows. The
+observer is correlated with this change. It does not
+establish the cause. Require earlier boundary checks
+and explicit lifetime and ordering evidence before
+restoring speed comparisons. Keep the original failures.
+Retire raw logs after push.
+
+- /tmp/strata-q4-phases-b8vaxban 6 276948
+  `3cd605fa5ae96a5aed890b03fc6a6090d67e1ee7ed969c6235f5db4566d43d01`
+
+##### Close the failed panel generation
+
+End the temporary comparison at
+`f8b2d894232bfafd96a6ad403bf2673963ed833a`.
+This generation failed the state gate. No selection for
+release or further speed or service qualification from it.
+Keep ordinary 01–05 and the independent embedded reference
+as the two fallbacks for their existing consumers, with
+their multi-chunk holds. No downstream script outside the
+panel consumes this generation. Its own screen, renderer
+and launcher must use a fresh build and a newly committed
+receipt for the next diagnostic. Hold remaining 8k, 32k,
+indexer, GDN, DFlash2 and physical-context trials.
+
+Recovered the full build from
+`efcd552bc05c164e3049bf95ec05c7879cd829c4` and
+the receipt at `1fa02d24949134049caee6b10626b261dd8c2fce`
+on the pushed panel branch. Before retirement, repeat
+the same ownership, generation and byte comparisons.
+The 26 actual patches and the replay on Niko 3c18849d
+match applied tree `eb57fcfaf516eca3aa1097528a0da548dbd0ee69`,
+diff SHA-256
+`7bb00023165b931f69273c3fd0f73088b1f39d4c8507fb969351362c4e4d917b`
+and recipe blob `f328b9f897c735c115f4656ad399a0e17716fba8`.
+Reconciled 8 committed build files, regenerated the
+context fixture, checked 11 tool hashes and the exact
+configuration. All three products match the committed
+sizes and SHA-256 entries including strata
+`f41d3933c1888762bdf47ec7b926f0d9d24fba4623fa87a73a29fb9ff7e97881`.
+The inventories include project outputs and serve.json.
+
+Retire /home/yayoi/.local/state/strata-sycl/qwen4-arc-0178-opt-panel
+(174 files, 565100388 B, sorted content SHA-256 and
+relative path inventory
+`3b7af4531b49f5af872b4cc4821fa3aa8a6e8d045d2eb49a9c12ec5bac29af56`)
+and only its generated Niko worktree
+/home/yayoi/ghq/github.com/Niko1221/Strata/.worktree/qwen4-arc-0178-opt-panel.
+Reverse the verified staged diff after checking the
+unmodified worktree. No outstanding process, live raw
+capture or other current test relies on those products.
+Keep the sources, measurements, failures and recipe
+in reachable Git history. Remove the current build
+record before the diagnostic rebuild.
+
+##### Isolate Unbound prefill state divergence
+
+Close G5 products at `1f6ca64f1a8be5bf9c571e7e34ce4257059ade25`.
+Verified removal of the exact 174 files and 565100388 B
+and the panel-only generated worktree. The abandoned
+five-mode Q4_K unpack test and patch 24 remain in Git.
+No candidate qualified there. Patches 25 and 27 change
+context only to remove that dependency. Preserve the
+clean single-queue launch fixes. No grouped stress replay.
+
+Clean full panel rebuild G6 for this diagnostic and its
+conditional comparisons. Keep both independent references
+until closure, ordinary 0178-opt B for the Unbound route
+and unified for the Flash-Next / embedded fallback check.
+Retire G6 on failure or supersession after source replay
+and decision. No fourth generation. Niko MIT
+`3c18849d1ec6a9d737c05a691b0f339f502da6e5`, 27 patches.
+Recipe `f328b9f897c735c115f4656ad399a0e17716fba8`,
+same pinned 11 tools and oneAPI 2026.2 Release AOT
+BMG-G21 and znver3 settings. Main authored these edits
+from this fork and that Niko SYCL source. No third-party
+implementation or research code. Patch 28 uses the same
+queue ownership guard as the pending standalone source
+`d39b0d65e4430afebd145b9c783763da7c0faeec`. Check the host suite
+and applied tree prior to building. Freeze the build
+record before execution. No quantization or clock change.
+Use the same shared runtime safety settings, immutable
+native environment and serialized private output limits.
+Stop on timeout, driver incident, survivor, admission,
+guard, dispatch or numerical failure. Retire logs after
+preserving evidence and pushing it.
+
+**Component prechecks.** Trace expert.py then gdn.py,
+then expert.py check. Retain the G5 non-cooperative
+launch conditions and validated recurrence trace.
+Use mixed 8/14 from L7 at the last matching histogram,
+pinned trunk and metadata. Each 512 × 2048 expert has
+two 1114112-byte Q8_0 planes and one 860160-byte Q6_K
+plane. Use separate contiguous planes, no tail. Require
+both differently poisoned passes exact, finite within
+the active slot, other slot and guards intact. Trace
+ID 0 then check IDs 0–31. Use the three prior stress
+heights, sums 578, 4292 and 8132. They are independent
+of the measured L7 routing. Mode bits independently
+alternate prefill slots and defer the drain from every
+product to every 16 products. Same ordered queue, exact
+gate/up, activation and down matrices including untouched
+suffix, fresh poisoned outputs. First shape trace all
+four, at least 64 successful kernel calls per chain and
+no cooperative flag. Never run the grouped path. The
+fixture does not test host streaming or scatter.
+
+**Diagnostic checks.** Run intervals.py with edge
+4097 fresh tokens then small 8193, each with --ledger
+forward. Repeat small with --ledger reverse. In each
+run use four independent processes. First ID readback
+with counters, then counters, detailed and focused.
+Reverse swaps the last two. Keep GDN 0, fence 0,
+split reuse off, Q4 DFlash2, NVFP4, RAM Engram, 65536
+context, one sequential layer-major sweep, internal
+2048 chunks, immutable profile and one handoff token.
+Require complete input and work receipts, counts,
+ordered routing IDs and weights, live state, queue
+completion and all boundary signatures unchanged,
+including across repeated runs. Reject any change
+against the G5 four-way control on small and 32k,
+including the non-timed modes. No TTFT or speed claims
+from this observer. Preserve prior failed outcomes.
+
+For each of 40 layers, the signatures cover FP32 residual
+and injection, FP16 routed inputs, shared accumulator,
+every ordered down projection before scatter and final
+accumulator after scatter. Require eight distinct IDs
+with finite weights per row. Count resident, direct
+host-source and CPU-staged expert uploads separately
+and reconcile to actual requested copies. Direct host
+source still copies to device. The GPU ledger owns
+40 × 13 unsigned words per row, 16.25 MiB at 8192,
+plus a matching host copy. Check work-group and device
+limits, free bytes with 256 MiB headroom and successful
+allocation. One group of 128 lanes per row, all lanes
+in both collectives. Consume only preallocated FP32
+banks on this single in-order queue. Contiguous row
+coverage, reject nonfinite FP16/FP32 bits. Drain on
+unwind and before host inspection or free. Hash matches
+are diagnostics with collision risk. They cannot prove
+identity of every value or exclude timing dependence.
+
+**Independent validation.** Only after the preceding
+checks, run --verify-ids on small then 32k, followed
+by two independent --focus sequences at small, then
+two at 32k. Disable ledger throughout. Preserve the four
+input modes and the 0 1 timed 0 observer design. Focus
+uses mode 3 with 33 controls, 41 layer boundaries, 40
+expert endpoints and two cuts per recurrent subchunk.
+Count 354 or 1134 tags. Attribute recurrence including
+normalization, expert intervals and residual Other
+separately. No QSA timing attribution in mode 3. Retain
+5% control and 10% independent-process drift gates on
+both repetitions. Timing failure disqualifies speed,
+numerical failure stops dependent model work. Revisit
+the old detailed failure separately before production.
+No model adoption from these checks. The recurrence
+controller now reports a failing paired timing decision
+with exit 3. Preserve all earlier contrast gates.
+
+Patch 29 is a separately disabled prefill-only candidate.
+G4 saw 762 split continuations in the 33184-row sweep.
+Reusing both 16-bit scratch planes in slot zero could
+avoid 4572 MiB of requested unpack writes and 762 plain
+unpack calls. This is a work bound, not measured traffic
+or wall time. Every nonfinal slice fills one 8192-row
+group. The very next slice of the same expert starts
+the next group. Gather and scatter use disjoint buffers.
+Keep upload, final release, GEMMs, scatter and drain
+order intact. Limit to native sequential experts on
+one queue without Hadamard or direct L0. Reconcile
+expansions and continuations against per-expert counts.
+Do not enable it, the alternate fence, LD or the new
+recurrences for the preceding comparisons. Require
+separate matched 0/1, predecessor and combination plans
+before performance tests. Keep context, DFlash2 RESTORE,
+long generation, service/API and upstream holds open.
+
+##### Unbound layer and split diagnostic build
+
+Source and frozen plan `5ba9ace97d32d9b817c8cbf4e9d07614ac363f5e`.
+43 controller checks and 16 terminal MaxTokens tests passed.
+Built all three products from scratch in 144 steps with
+screen.py build on oneAPI 2026.2. The wrapper blob is
+`f328b9f897c735c115f4656ad399a0e17716fba8`. The independently replayed
+27 patches on 3c18849d1ec6a9d737c05a691b0f339f502da6e5
+matched both the fixture preflight and the actual tree
+`c0ad5b2a454731feb03afffa7efbb278229f4115`.
+Rechecked eight committed inputs plus the rendered probe,
+eleven compiler and runtime files, build environment,
+receipts and actual executable hashes and sizes. See
+tools/sycl/qwen4_dflash2_build.json for the identifiers.
+No live build or new driver fault. Keep this temporary
+third generation for the short trace, numerical and
+component checks, layer signatures and conditional
+GDN, split, fence and indexer comparisons. Keep the ordinary
+0178-opt and unified references for their existing
+consumers. Revisit retirement before a new generation.
+No performance or model decision from a build.
+
+Retire the completed compiler log after push, with
+the source and build record retained.
+
+- /tmp/strata-q4-dflash2-build-kjzow8c4 1 5545451
+  `fe7be781dfc908b422172c34948e9219bfc1b44e27e3eed643a10647aab2d801`
+
+##### First eligible diagnostic length
+
+Correct the edge workload prospectively, before the
+first diagnostic. The G6 plan at `5ba9ace97d32d9b817c8cbf4e9d07614ac363f5e`
+specified 4097 prompt tokens. The pinned generate.cpp
+lm_plan_for rejects tokens at or below o.prefill_chunk
+and the active read requires b0 minus a0 strictly above
+it. GEN keeps one token for handoff. With --prefill 4096
+use 4098 fresh tokens, 4097 processed rows and chunks
+2048, 2048, 1. Require layer dispatch and all prior
+checks including all 4097 LV2 rows on each attention
+layer. Use this in place of the unissued edge test.
+Leave both larger controls, checks, order and stopping
+rules intact. The change affects only the committed
+Python controller and host tests.
+
+##### Mixed expert and GDN launch checks
+
+Controller `b31e33ef2e235ea9bc44e9c5f4085a75b30d308f` with G6.
+44 host controller tests passed. Benchmark runner
+57 passed, one skip. CLI conflicting flags refused.
+Verified the installed Python, source replay,
+rendered context fixture and binary identities.
+Three separate workers on the B570. Each acquired
+the shared lock. All exited successfully with
+no new driver fault. No timed samples.
+
+Unbound layer 7 Q8_0 gate/up and Q6_K down,
+no tail. Actual 578-row trace, two independent
+unpacks and four complete projection chains.
+259 successful UR kernel launches. Per chain
+65, 64, 64, 64. No cooperative flag or failed
+launch. GDN 7 rows with 64 extra output columns,
+all three modes matched the state and output
+reference. Six successful launches. The second
+expert process checked every ID 0–31 with two
+initial patterns over 3145728 values per expert.
+All four slot and drain combinations matched on
+578, 4292 and 8132 rows including activation,
+gate/up, down and unused guards. No placement or
+whole-model conclusion follows.
+
+Each expert process admitted seven buffers,
+254021888 B total, largest 98828544. GDN admitted
+eight, 2624128 B total, largest 2098176. Max single
+allocation 10666115072. Reported free bytes after
+allocation in execution order 9632755712, 9865232384, 9632755712.
+Continue to the 4098-token diagnostic. Retire these
+three raw logs after push.
+
+- /tmp/strata-q4-expert-2msk3uvc 1 1142629
+  `7aa46b9c75eda2c712d0a835ea23256ed1417962143a29687b61df0774095f1f`
+- /tmp/strata-q4-gdn-lj66j596 1 66976
+  `10e33c28213bbe6d8fb963e58ae2691bace6e80e1e2e6ef59101ae5cd8edaf62`
+- /tmp/strata-q4-expert-ak_vu5x9 1 1696
+  `0cb345311f3fff8b15a815a7216faec445fb90cc0e6f4d4a577714a3e15f1205`
+
+##### Unbound 4098 divergence in prefill expert output
+
+**Stop.** The first two G6 workers both exited normally,
+but the forward ledger failed and stopped before modes 2
+and 3. Controller `6cec1cecfdfd237267a586f9f7398896c4bd606b`,
+G6 `5ba9ace97d32d9b817c8cbf4e9d07614ac363f5e` as recorded above.
+Keep the ordinary B and unified fallback. Cancel all
+dependent G6 runs including timing, promotion, service
+and context tests. No candidate admission. Source replay
+and G6 retirement pending before the next panel.
+
+DFlash2 Q4, RAM Engram, NVFP4, 65536 context, first
+request in independent processes. Prompt 4098 fresh
+`39735d21fc6abbf39bfe47be1fa98034bbc76289e36322d3ff55abfe7965cd0a`.
+One 4097-row layer sweep (2048, 2048, 1). LV2 40970
+total without fallback. Ledger 8521760 bytes on each
+side. Both workers mode 1, GDN 0, reuse and fence 0.
+A used ID check 2, verified three chunks. B used 0.
+Same input ID signature 85596b0a5eb6f2cd, 2387 slots,
+891 MiB free, 2047 live draft rows, no map. No timed
+tags. No new driver error or survivor.
+
+| Worker | pp ms diagnostic | token | draft ring | direct | staged | resident | requested H2D bytes | slices | drains |
+|---|---:|---:|---|---:|---:|---:|---:|---:|---:|
+| A | 7609.6 | 62 | 49fd1ea4853645af | 4800 | 0 | 1348 | 10668580864 | 6148 | 368 |
+| B | 7602.5 | 481 | 10bd05dbfba59f15 | 4801 | 0 | 1350 | 10671161344 | 6151 | 367 |
+
+Zero-based layers 0–18 all signatures matched. Through
+L19 both runs had identical per-expert counts, groups,
+work, ordered IDs and weights. 2813 direct transfers
+from the host USM arena, zero CPU-staged and 777 resident.
+The first differing L19 signatures were the expert down
+outputs **before scatter** and the final accumulation.
+Both on the same sequential path, 12/12 Q4_K, no tail or
+Hadamard, 130 uploads of 1769472 B, 42 resident,
+172 active, 32776 assignments, 10 drains. 10 groups
+of 16 and one of 12. This rules out a scatter-only
+explanation for the first observed difference. Hash
+collisions and timing perturbations remain possible.
+No attribution yet to the input setting, DMA, unpack
+or matrix operations. L20 histogram L1 distance 100.
+All remaining layers have different histograms. Both
+early and final GDN fingerprints differ from ordinal 15.
+
+| L19 | A | B |
+|---|---|---|
+| routes | d2096824d21b4013 | same |
+| weights | 6996600f77a7079a | same |
+| residual | 672dad0b503ece75 | same |
+| injection | 9125af10373ea9f2 | same |
+| routed input | c664917eea10a79a | same |
+| shared | 7fe0ea4e291153d1 | same |
+| down | b962dc137afcca68 | 8c282266497465a6 |
+| accumulator | 3d2cebdd56826e4a | 625e945c84cf1d8a |
+
+Compact sorted JSON SHA256. Each pair is ordered A, B.
+
+- All 40 Q4SUM records
+  `52be77217d89e3e4c4bd01817284392dc5dcf5797228def9d2dc05666442a1e8`
+  `755a5f90ceece23acec38beb3aecc70bd100fd28bc0a72373d49215f3e001e27`
+- Handoff token, state, live, slots and plan
+  `35e679c8303ef2ffc19d3f2b2d65341d44916ecd5ddc074b595069472a9bda7d`
+  `b8b8714074ee7635ef0ecd032c4d29cd38a3c61d3c9a0a7feb46586aede23d3f`
+- Layer counters and ordered groups without timings
+  `e9984780fd022ca531ed83c97f197cbeb4f60f97000b516d7f79aa91f43578de`
+  `f9cc9dd9ab7d16ec37b7773a3e1b999da5e2a206e5eaabaa7395a68f3331273d`
+
+Keep the L19 histogram as the next projection replay
+fixture. Entries are in expert ID order, including zeros.
+
+```text
+3,2,4062,1,3,1,0,0,489,0,1286,38,4,0,0,18,1,1,19,0,0,0,0,0,765,187,181,0,277,1,1101,2
+1,0,880,4,1,1,0,30,3,1,323,2,284,39,2,31,2,0,0,38,0,1602,1,80,0,1,9,0,10,0,111,0
+6,0,4,82,32,10,2,0,0,1,0,2,34,0,0,1155,4006,0,8,0,126,35,24,6,2,0,1098,1,9,3,0,6
+0,0,5,0,30,12,10,108,2,9,5,1837,1,0,50,110,61,0,0,98,2,0,1,308,0,9,0,388,1,0,4,876
+0,36,84,129,19,22,4,31,30,7,51,0,187,1,526,0,1,0,0,0,0,189,3,0,1,144,7,36,34,64,4,0
+19,1,1,5,0,8,0,81,0,0,22,0,0,0,0,0,0,1,22,20,50,1913,3,101,4,3,5,0,0,32,1,0
+311,0,230,253,3,31,3,1,2,29,121,0,96,28,5,17,45,22,1,548,82,0,0,0,0,3885,0,0,32,1,11,0
+37,12,0,1,86,2,0,67,0,0,31,0,0,1,0,20,30,0,0,0,2,17,38,0,5,43,48,0,76,1,0,123
+```
+
+Check the submitted token indices and gathered rows,
+raw device expert blobs and dequantized weights through
+the two projections and activation. Use the actual layer
+work alongside bounded small traces. Keep the failed
+edge and 8193 gates independent. Retire raw logs after
+push.
+
+- /tmp/strata-q4-phases-xm1nh668 4 295697
+  `4e8140b8e9fa022425b532d5fb3561385c7efc84e693a538cec754d62f5385dd`
+
+##### Retire the failed G6 comparison
+
+The preceding numerical failure ends this generation.
+Keep ordinary B 01–05 and unified for their own fallback
+checks with multi-chunk holds. The panel launcher, screen,
+checker and renderer need a fresh recipe verification and
+record. No other current script consumes this build.
+Retain the diagnostic source and histogram for replay
+from Git. Remove the live build record before rebuilding.
+
+Verified the source at `5ba9ace97d32d9b817c8cbf4e9d07614ac363f5e`,
+receipt at `b44e6ced2a006a61ee70054634213cd2862a563d` and
+their remote ancestry. Applied all 27 committed patches
+to Niko 3c18849d. Exact applied tree
+`c0ad5b2a454731feb03afffa7efbb278229f4115` and diff
+`c91065e23b70909fb9dd815fe616830b27114853dc7ae7cdce95ad97252fc511`.
+Recipe blob `f328b9f897c735c115f4656ad399a0e17716fba8`,
+8 committed sources, 11 tools, rendered context probe,
+configuration and all three final executable sizes and
+SHA-256 digests matched. Strata 164584680 bytes
+`a004fff83244a3f51d5c84f0b59bb33f64d1e4ecd0e00ce13de68f4ba500faa9`.
+The initial inventory check expected the prior service's
+serve.json. No service ran in this generation. Checked
+the exact ten top-level entries without that file on
+the complete replay. No changed build inputs.
+
+Retire /home/yayoi/.local/state/strata-sycl/qwen4-arc-0178-opt-panel
+with 173 files, 564860890 bytes, sorted SHA-256 and
+relative path inventory
+`cbb842261ab52b9a3f68b884bf49965ce7650b791d0e18423dd9d0fabb5e24fa` and
+its generated Niko worktree only
+/home/yayoi/ghq/github.com/Niko1221/Strata/.worktree/qwen4-arc-0178-opt-panel.
+Require the identical replay, no active owner and an
+unchanged worktree again before reversing the staged
+diff and removing the two paths.
+
+##### Distinguish expert inputs and matrix outputs
+
+The preceding G6 retirement completed for all 173 files,
+564860890 bytes, and the generated Niko worktree. Keep
+ordinary B and unified for their respective ordinary and
+embedded regression gates. Build a temporary third
+generation G7 for the failed 4098 reproduction and the
+conditional 8193 check. End this build at a numerical
+or safety rejection or after the bounded investigation,
+after proof of exact recovery and before a replacement.
+No change to quantization, clocks, installed defaults
+or the separate decode engine.
+
+Main authored patch 30, tests and controls using the
+fork's own G6 source and Niko MIT
+`3c18849d1ec6a9d737c05a691b0f339f502da6e5`.
+No other implementation source or collector code.
+Apply 28 patches and build all translation units.
+Same recipe blob `f328b9f897c735c115f4656ad399a0e17716fba8`,
+11 pinned external inputs, Release icpx oneAPI 2026.2,
+BMG-G21 AOT, znver3. No stale fixture. Recheck the
+applied tree, host suite, generated source, all inputs,
+toolchain, configuration, binary sizes and hashes.
+Commit the build record before launching. Use the same
+qualified immutable environment, one shared in-order
+compute queue, serialized execution, no copy offload or
+direct submission. Stop on driver, queue, lifetime,
+admission, bound, dispatch or numerical failure. No
+grouped path or grouped stress. Use private 64 MiB
+log budgets and current controller deadlines. Retire
+raw diagnostics after preserving evidence and pushing.
+
+**L19 reproduction.** Expert trace and GDN trace as in
+G6. Then expert.py l19-trace and l19-check. The launch
+checks concern only the sequential route, no timing.
+Use the exact 12/12 plane metadata, real layer 19
+weights and the 172 slice heights recorded at
+`65e9b1f2dc7015a08ad3d6867567db61a8feb638`.
+Trace eight distinct experts with one row each. Check
+32 or more successful launches per pass and exactly
+eight extra for the diagnostic versus the same lookahead.
+No cooperative flag. Check full 32776 assignments and
+the 11 original group shapes independently. Synthetic
+token indices, ordered probabilities and FP16 inputs.
+Host-filled gather and all weights streamed from host
+USM. This excludes production scatter and residency.
+
+Compare a single stage slot drained after each expert
+to the same slot drained after each group. Then use
+eight stage slots with seven-expert lookahead within
+each group. Last add the same projection checks as
+the model. Preserve alternating dequant buffers, both
+production FP16 GEMMs, FP32 outputs and SwiGLU. Require
+bitwise agreement, finite outputs, unused suffixes and
+guards intact, unchanged inputs and complete receipts.
+
+**Production attribution.** Use intervals.py edge
+--ledger forward --project 1. Independent processes
+with IDs 2 then 0. Match G6 counter mode 1, Unbound
+DFlash2 Q4, fixed profile, RAM Engram, NVFP4, 65536,
+fresh 4098 and 4097 processed rows, one handoff token.
+Require earlier dispatch and G6 ledger checks, including
+all L19 routing and pre-projection signatures from the
+failed pair. Neither failed token is a reference.
+Stop the pair at the first discrepancy. If the pair
+has a numerical difference with complete safety and
+work records, record the first changed operand. A
+separate diagnostic control with --project 2 is
+permitted only after that review and a separate
+committed decision. That control waits for each second
+GEMM before reading the same buffers. No retries to
+manufacture a pass. With identical signatures run
+the same pair once more then small with --project 1
+once, preserving the G5 handoff gate. If the extra
+observer hides the failure, require a new committed
+plan for its removal. No dependent performance trial.
+
+The device inspects one completed sequence per slice
+before any staged blob or scratch reuse. Ordered IDs
+and weights read back in full against the host copy.
+Gather checked elementwise against the indexed bank.
+Every packed word checked by comparing lane and tile
+hashes with the immutable arena after completion. Seven
+ordered signatures per expert include both expanded
+planes, gather, gate/up, activation and down. Validate
+all FP16 and FP32 values, group participation, bounds
+and all 40 layers. In addition to the G6 ledger, reserve
+40 × 256 × 7 × 32 unsigned words and two per assignment
+for readback on each side, plus a host route reference.
+Check single allocation, 256 MiB margin and allocation
+success. The upper bound at 8192 is 30146560 bytes
+per side before the separate host reference. Hashes
+can collide. The new reads and waits can affect timing.
+No speed claim or model qualification from these runs.
+
+##### Unbound expert operand diagnostic build
+
+Source and prospective checks `49e4f445e02fbc6122b2b27d2b82e614e62233dc`.
+47 controller tests passed. The first isolated API test
+copy omitted terminal/tools/strata_tokenizer.py and
+could not initialize the service. Replayed the same
+commit with terminal/tools, 16 MaxTokens tests passed.
+57 benchmark harness tests passed with one optional skip.
+Independent application of the 28 committed patches on
+3c18849d1ec6a9d737c05a691b0f339f502da6e5 matched the
+actual applied tree `c3a7a1c4c30f1c6661b2c0eb83e271769bcb6b5a`
+and diff `e9bc1bd6a69c399d623b6e21f63fbaf82916c7c53958c8f7dcd3d1ed9f06c7de`.
+Rechecked 8 committed sources, the generated observer
+and 11 compiler/runtime files. Full 144-step build
+using screen.py build, recipe
+`f328b9f897c735c115f4656ad399a0e17716fba8`,
+oneAPI 2026.2, AOT bmg-g21 and znver3. All three
+binary sizes and SHA-256 digests verified and recorded
+in tools/sycl/qwen4_dflash2_build.json. No new driver
+fault or surviving build process. Keep ordinary B and
+unified for their existing independent checks. Limit
+the extra generation to the traces, replay and failed
+layer investigation, subject to the preceding gates.
+No model qualification from compilation.
+
+Retire the raw compiler log after push.
+
+- /tmp/strata-q4-dflash2-build-pwflwz2f 1 5545640
+  `583159080b10fe238642a63b3f3e2ea61f751889e28cf85e4fafc6195dffd2d0`
+
+##### Unbound L19 replay with prefill projection checks
+
+At `de4a14087d197f40754d1135d985a99a07ce8d2b` using
+the recorded G7 generation. Rechecked source and
+executable identities and runtime settings. Four
+serialized processes on the B570. All exited cleanly
+without a new driver error. No timing samples.
+
+- mx7t, expert.py trace. L7 8/14 with 578 rows.
+  Two unpacks and four projection chains. 259
+  successful UR launches (1 1 65 64 64 64).
+- rc7t, gdn.py trace. Seven rows, 64 pad. Output
+  and state checks passed. Six launches (2 2 2).
+- w19t, expert.py l19-trace. Real L19 12/12 weights,
+  eight one-row experts. 137 launches (33 32 32 40).
+  Exactly eight additional diagnostic kernels.
+  None of the three traces used the cooperative flag.
+- w19c, expert.py l19-check. 172 real weights, 32776
+  assignments in 11 groups. All four drain, lookahead
+  and observer combinations matched bitwise on FP32
+  gate/up, FP16 activation and FP32 down including
+  unused guards. No reported invalid value, gather,
+  routing or weight mismatch. Q4PROJ_OK 172 19663360 262208 0.
+  Device admission in bytes, excluding host USM and
+  the additional projection allocation.
+
+|Check|Buffers|Bytes|Largest|Max request|Free before|Free after|
+|---|---|---|---|---|---|---|
+|mx7t|7|254021888|98828544|10666115072|9891905536|9632755712|
+|rc7t|8|2624128|2098176|10666115072|9891905536|9865232384|
+|w19t|10|26889024|14156032|10666115072|9891905536|9841434624|
+|w19c|10|186395456|67109888|10666115072|9891905536|9683804160|
+
+Retain the L19 reference to compare actual and fixture
+expert ID, raw, expanded gate/up and expanded down hashes
+in ascending active order. SHA-256 over compact JSON
+of these four-element rows with integer IDs and hex
+strings `f9f6e1d280b31543a2fbdacd03c99a47a0be09a06d3f23142224db817bd51ac7`.
+Individual [ID, hash] arrays by column in the same order
+
+- `36b77001129f610383a6aac53b8ff288b0b30ace7c1e6b52c6faf676ead9a05a`
+- `3d963cf5e1dbe5b391f2792bf79e920366753d06e045705e0d36f1d93c52139d`
+- `a810ed079af735d449a6e1cdcac5633f33ef0312e5d38767f8e5aab0e5aa269a`
+
+Only synthetic expert inputs and host USM copies tested
+here. The model can use a different route and residency.
+Continue to the gated fresh 4098 comparison. Retire raw
+logs after push. Reproduce the reference from this
+fixture if more than these compact hashes are needed.
+
+- /tmp/strata-q4-expert-0152m2su 1 1142629
+  `a6e7062106afd412c74352052a30bef989321dd957b32972e4097e54ab45c104`
+- /tmp/strata-q4-gdn-1699ihk8 1 66976
+  `d1016be6dc69a9ee71e609bb4ad272868c06a864b0c2def3fa91611ee65093fe`
+- /tmp/strata-q4-expert-fcbcxoui 1 651792
+  `5bffbf3e27171b418944d7b9c05a242a4fe8676ecc9b30369200b299ece3c7b6`
+- /tmp/strata-q4-expert-3f1_05b5 1 25139
+  `ba23dbde61df52df6b72c500a32490cd80802b79605700b122cff80aa9a500b8`
+
+##### Unbound operand checks on fresh 4098 and 8193
+
+Controller `6cc8b6bacc696d41548e180e65c864dcea968e8e` and G7.
+Six independent processes, serialized, ordered
+as edge, edge, small. Each pair used counters,
+ledger forward and project 1, ID checks 2 then 0.
+Same Unbound profile and environment as the plan.
+Each passed model, build, allocation, route and
+queue checks. No reported driver fault or surviving
+worker. First requests, no reused tokens. DFlash2
+Q4 with RAM Engram, NVFP4, context 65536, 2387
+expert slots, 891 MiB reported free after startup.
+One sweep of fresh length minus one, 2048 inner.
+No grouped route, CPU staging or timed tags.
+2047 valid draft rows. Prompt SHA-256 in order
+
+- `39735d21fc6abbf39bfe47be1fa98034bbc76289e36322d3ff55abfe7965cd0a`
+- `492cfd55e4eb547d34ff0a2dbc69b390e787cc7d76823b2ad6930213ee5d8db7`
+
+Native prompt ms include diagnostic costs.
+One handoff token only. No speed qualification.
+
+|Pair|Fresh|ms 2 / 0|ID|Ring|Refills|Capacity B|Slices|Direct copies|Resident|H2D B requested|Drains|
+|---|---|---|---|---|---|---|---|---|---|---|---|
+|1|4098|9222.1 / 9277.4|62|49fd1ea4853645af|358|740392960|6148|4800|1348|10668580864|368|
+|2|4098|9339.4 / 8903.9|62|49fd1ea4853645af|358|740392960|6148|4800|1348|10668580864|368|
+|3|8193|12346.4 / 12300.4|13|dfe676411c064ac8|446|926949376|6301|5001|1300|11144241152|373|
+
+All seven signatures per slice matched across the four
+4098 runs and within the 8193 pair. All 40 layer
+signatures, work and handoff matched within length.
+On 4098, 172 L19 weight tuples matched the independent
+fixture including both FP16 planes and payload hashes.
+The four runs reproduce G6 A, including L19 down
+b962dc137afcca68, accumulator 3d2cebdd56826e4a and the
+whole ledger. G6 A remains an observation. 8193
+matched the earlier four-setting G5 handoff. Its L19
+set had 178 entries. All 167 shared IDs with the
+4098 replay matched on raw and both expanded hashes
+in each worker. Never compare these sets by ordinal.
+Raw weight checks compared each payload to the
+host arena, row mirrors were checked against host
+routing and the gather against the device bank.
+Projection receipts in order (slices, bytes per
+side, mirrored bytes, per-slice waits)
+
+- `Q4PROJ_OK 6148 19663360 10488320 0`
+- `Q4PROJ_OK 6301 30146560 20971520 0`
+
+SHA-256 over sorted compact JSON, same handoff, work
+and ledger definitions as G6. Projection input is
+the ordered array of split Q4PROJ string fields
+after the record name. Each pair of rows below
+is 4098 then 8193.
+
+- Handoff `35e679c8303ef2ffc19d3f2b2d65341d44916ecd5ddc074b595069472a9bda7d`
+  `200ceba67cb8ad6bf34870d215c5809081a933424512138a401031e1a5acf6c6`
+- Work `e9984780fd022ca531ed83c97f197cbeb4f60f97000b516d7f79aa91f43578de`
+  `8c59fa7cc7669d12108d6792acfb643efe17baef74a5b3974a08b54f1719974a`
+- Ledger `52be77217d89e3e4c4bd01817284392dc5dcf5797228def9d2dc05666442a1e8`
+  `1ee6714388a15f1d8f2430b31842e0ae862aa8b0d73c6e8aeb08093d491e608f`
+- Projection `32ebe7e7b717cba0b693775c22fd45cd4992591bf184bf677f4277fe90b2cfc2`
+  `752f5afe189c0c9e00756566b23b5beeebe88492da8c79996a1398ae0eb46bae`
+
+Small means one through seven rows. 12/12 means
+Q4_K for both matrices. Store volume counts one
+complete FP16 expansion per small 12/12 slice.
+The final column is the requested upload of those
+nonresident blobs. No measured bus-traffic or
+performance claim. In-register expansion might save
+the stores and a following read, while retaining
+the transfers and paying for unpack and limited
+parallelism.
+
+|Rows|Groups|Small slices|Small assignments|12/12 slices|12/12 small|Their assignments|Resident|FP16 stores B|Requested B|
+|---|---|---|---|---|---|---|---|---|---|
+|4097|413|2347|6532|3646|1596|4210|351|10041163776|2202992640|
+|8192|539|2119|6072|3715|1478|4107|315|9298771968|2057895936|
+
+No earlier numerical failure is cleared. The extra
+reads and dispatches can mask a timing dependence.
+The comparisons use hashes and the same production
+arithmetic, with no independent high-precision oracle.
+Do not run the serial observer here. Require a new
+plan for removing observers, including G5 mode 2.
+Hold the standalone build, adoption, speed trials
+and physical context checks. Retire the diagnostic
+logs after push.
+
+- /tmp/strata-q4-phases-v60698l6 4 4186334
+  `7b676b09785372a044ff5d9e6f554f25841ea04816e4c3146f493a95cd99c0ae`
+- /tmp/strata-q4-phases-jpvrwpv7 4 4186334
+  `57515a5a7b44f8659d9f4aa15ad2f95e50f463f4f1f659d97280f36a0fa8e697`
+- /tmp/strata-q4-phases-n1quqqof 4 4300964
+  `53fdcd7ebd47eebef27ad848461ee1a853d4b6ffc026df405028417c65b8559c`
+
+##### Remove the slice observer before further speed work
+
+The preceding six independent samples agree with extra
+dispatches. Keep the same G7 binary and controller's
+existing source, build, environment, driver, admissions
+and handoff checks. Only intervals.py and its unit tests
+change, both are committed controller inputs, outside
+the compiled generation. Main authored from this fork.
+The count pair uses the same two workers as project 1.
+No change to production math or launch defaults.
+
+After the host suite, use intervals.py with --count-pair.
+Independent first uses, default GEMM
+settings and counters mode 1. Order within each pair
+is ID check 2 then 0. The original G5 and G6 failures
+stand. Use these prospective comparisons, holding the
+profile, DFlash2 Q4, RAM Engram, NVFP4 and other settings
+at the preceding values.
+
+1. Edge 4098 with --ledger forward, projection off,
+   two pairs. Compare against both observed pairs,
+   removing only the projection observer.
+2. Edge 4098 without ledger, one pair. Compare against
+   the ledger-only control.
+3. Small 8193 with --ledger forward then without,
+   one pair each. Compare to the 8193 projection pair
+   and between adjacent steps.
+4. If all agree, close count comparisons. Keep the
+   original 8193 detailed drift failure. Decide the
+   mode 2 test separately using the same counter
+   reference, without enabling other tuning.
+
+Require the same full work and handoff digests per
+length as above, matching layer records when present
+and clean completion. These are observed controls.
+Stop at the first failed pair or difference across
+pairs. Do not continue automatically. No speed gate
+or clean claims. Keep the same finite deadlines,
+64 MiB limit, single queue and process ownership
+checks. Record samples, dispatch, first changed layer
+if known and review G7 retention at closure. No speed
+trial or adoption.
+
+A separate --cnr switch is provided for a diagnostic
+only after a recorded difference and a newly committed
+plan for that specific comparison. Reject inheritance,
+set MKL_CBWR=AUTO in each owned worker before startup,
+and check the native environment. It is process wide
+and could affect multiple calls and phases. It does
+not prove the active kernel, explain earlier results
+or qualify deployment. Intel documents the
+[oneMKL SYCL scope](https://www.intel.com/content/www/us/en/docs/onemkl/developer-reference-dpcpp/2026-2/numerical-reproducibility.html),
+[GPU conditions](https://www.intel.com/content/www/us/en/docs/onemkl/developer-reference-c/2026-2/conditional-numerical-reproducibility-control.html)
+and [environment setting](https://www.intel.com/content/www/us/en/docs/onemkl/developer-reference-c/2026-2/setting-the-environment-variable-for-conditional.html).
+Local source selects oneMKL via the default Gemm::f16
+path in gemm.dp.cpp, with the dense XMX and staging
+overrides absent. Keep the exact device implementation
+unknown.
+
+##### Count-pair observer removal and Layer 1 CCS reset audit
+
+Executed the committed `7a2ad0027c` count-pair plan on G7
+(`49e4f445e02fbc6122b2b27d2b82e614e62233dc`, `strata`
+`bfef58e2f0e41abb8ae337b70df5b5aac58e49d4f8e35e9286ca81764a127764`)
+in exact planned order (`ids=2` then `ids=0`, mode 1, DFlash2 Q4,
+RAM Engram, NVFP4, 65536 ctx, 2387 slots, 891 MiB free, single queue,
+qualified safety settings). Stopped immediately on Step 3B failure.
+
+|Step|Case|Ledger|ms 2 / 0|ID|Ring|Handoff SHA-256|Ledger SHA-256|Outcome|
+|---|---|---|---|---|---|---|---|---|
+|1A|edge 4098|forward|5352.0 / 5239.2|62|49fd1ea4853645af|`35e679c8303e...`|`52be77217d89...`|PASS (exact match to `b7ab29cf43`)|
+|1B|edge 4098|forward|5208.8 / 5250.0|62|49fd1ea4853645af|`35e679c8303e...`|`52be77217d89...`|PASS (exact match to `b7ab29cf43`)|
+|2|edge 4098|off|5252.6 / 5102.5|62|49fd1ea4853645af|`35e679c8303e...`|off|PASS (exact match to 1A/1B/`b7ab29cf43`)|
+|3A|small 8193|forward|7475.5 / 7628.9|13|dfe676411c064ac8|`200ceba67cb8...`|`1ee6714388a1...`|PASS (exact match to `b7ab29cf43`)|
+|3B|small 8193|off|hang (60s)|—|—|—|off|**FAIL** (`Arc driver event: engine reset`)|
+
+All eight completed processes in Steps 1A, 1B, 2 and 3A matched
+`b7ab29cf43` bitwise on handoff (`[token, state, live, slots, plan]`),
+`trace`, and (when enabled) all 40 layer ledger records. On Step 2
+(`edge 4098` without ledger or projection observer), both independent
+processes agreed bitwise with the observed reference.
+
+On Step 3B (`small 8193` without ledger or projection observer),
+`interval-0` (`ids=2`) completed Layer 0 (`Q4WIN l=0 mode=0 slices=238 drains=14 markers=0`)
+and then stalled for 60 s in
+`reading the prompt (qwen4 layer-major): layer 1 of the prompt chunk from token 6144`
+with `q4_context_gate` spinning on CPU 0 (`state R`) and zero surviving
+workers after abort; at teardown (06:21:52 JST) the kernel logged
+`xe 0000:05:00.0: [drm] Tile0: GT0: Engine reset: engine_class=ccs, logical_mask: 0x1, guc_id=6, state=0x289`
+— the identical `ccs` engine-reset signature observed in the Dec 13
+grouped-prefill hang (`7683`).
+
+Source audit of Layer 1 (`l == 1 && ple_on`) and `engine/sycl/` before
+any rerun established:
+- Zero kernels in `engine/sycl/` call `root_group`, `cooperative_groups`,
+  or `grid_group`.
+- Patch `25` removed DPCT's spurious `sycl::ext::oneapi::experimental::use_root_sync`
+  (`ZE_KERNEL_FLAG_COOPERATIVE`) from only 4 prefill kernels, leaving
+  **60 illegal cooperative launches** on strictly prefill-only paths:
+  `engine/sycl/src/kernels/cuda/native_ple_postops.dp.cpp`
+  (`native_ple_postops_batch`, Layer 1 ONLY: 7 launches up to `65536`
+  workgroups × 256 threads and `8192` workgroups × 1024 threads),
+  `engine/sycl/src/prefill/kernels.dp.cpp` (45 launches up to `8192` WGs),
+  `engine/sycl/src/prefill/gemm.dp.cpp` (1 launch),
+  `engine/sycl/src/kernels/cuda/qsa_prompt_attn.dp.cpp` (2 launches), and
+  `engine/sycl/src/kernels/cuda/native_qsa_indexer.dp.cpp`
+  (`native_qsa_indexer_append_batch`: 5 launches).
+- With `--ledger forward` (Step 3A), `ledger->after(0)` and `ledger->before(1)`
+  drained `m.cs` around Layer 1; without `--ledger` (Step 3B), Layer 0's
+  14 trailing slices plus all 4 Layer 1 subchunks (28 illegal cooperative
+  PLE launches + ~48 illegal cooperative prefill launches) chained on the
+  single in-order queue without an intervening drain, violating Intel's
+  root-group cooperative workgroup limit on the 18-Xe-core Arc B570.
+
+Retired passing diagnostic logs after recording digests:
+- `/tmp/strata-q4-phases-ftaiwk5y` 4 295800 `152bb3080c2a8a08505d9b4723e8a7d23eee97f937c563964cf6d7139161b361`
+- `/tmp/strata-q4-phases-0iyrepxw` 4 295800 `777a2c88803036baaa1ddf3e2bbd28a7b3d29b1faed63a866cad390fad7c11f7`
+- `/tmp/strata-q4-phases-yfmvigz5` 4 254928 `6a2f28c18a5641bbb81a1ed17fd5067f476f696ae3ca8b71a753dc7f2aaed334`
+- `/tmp/strata-q4-phases-ch0fgi9n` 4 305546 `66525385e5284f8641dd404b6ef8734dd96ab86ecb14204b9cceb87d5b2b7dab`
+
+Retained compact failure excerpt (8249 B, <= 256 KiB budget) until G8
+verification closes the Layer 1 CCS reset:
+- `/tmp/strata-q4-phases-o6helmt9` 2 8249 `f9c9206634e3ae3a7bb4d86d9abb5d0d08887960bdab8fad144c0b345eb96cd0`
+
+##### Remove remaining prefill `use_root_sync` launches and rebuild G8
+
+Authored `tools/sycl/patches/31-qwen4-prefill-no-root-sync.patch`
+(Main authored from this fork, MIT, zero XeStrata provenance) stripping
+those 60 unused `use_root_sync` properties strictly from prefill-only
+functions, leaving all decode kernels untouched. Verified all 29 patches
+(`01..31`) apply cleanly onto `3c18849d1ec6a9d737c05a691b0f339f502da6e5`
+(combined diff SHA-256 `587a88bea891b8c7be154c7d43df4339d6fe525f7be084171f387de290660a6a`).
+
+G7 (`49e4f445e02fbc6122b2b27d2b82e614e62233dc`) is not a validated
+production build (failed Step 3B); its exact source, recipe, and
+`qwen4_dflash2_build.json` are preserved on pushed
+`origin/perf/q4-df2-panel` (`7a2ad0027c`). Retire G7 in place when
+building G8 (`qwen4-arc-0178-opt-panel`, preserving the 3-directory
+state layout: `qwen4-arc-0178-opt`, `unified-arc`, `qwen4-arc-0178-opt-panel`).
+
+Prospective G8 verification and Unbound NVFP4 prefill plan:
+1. Build G8 cleanly from committed `01..31` and pin hashes in
+   `tools/sycl/qwen4_dflash2_build.json`.
+2. Bounded verification with `UR_LAYER_PARAMETER_VALIDATION`: run
+   `intervals.py edge --count-pair` and `intervals.py small --count-pair`
+   (the exact Step 3B case that hung G7) and verify zero Xe faults and
+   exact handoff agreement (`35e679c8303e...` / `200ceba67cb8...`).
+3. If Step 2 passes cleanly, retire `/tmp/strata-q4-phases-o6helmt9` and
+   unlock matched 32K Unbound NVFP4 prefill trials on G8:
+   - GDN recurrence modes 0 vs 1 vs 2 (`recurrence.py audit` then `timing`),
+   - 8-slice projection fence (`intervals.py 32k --fence 1`),
+   - Split expert scratch reuse (`intervals.py 32k --reuse 1`),
+   - Combined (`--fence 1 --reuse 1 --gdn 2`) vs baseline control.
+
+##### G8 build verification, 32K GDN recurrence audit and `--fence 1` observation
+
+Built G8 (`47209e2402bac6bcaf00214537781fbb4960b928`, pinned at
+`e4e51e4bc4`) with `31-qwen4-prefill-no-root-sync.patch` (60 prefill-only
+`use_root_sync` launches removed; decode kernels untouched):
+- `strata` 164622024 B `870e2b3cdff58a2bec4d870fdbebb016a1d9867b7eefde545e66d45789559012`
+- `q4_dflash2_parity` 116911888 B `7acd94a5b2a033d1344c965707cffc15f46fd606fdf97139ad4155708ab01067`
+- `q4_context_gate` 164631496 B `6435d03c900e735484fbc35edcdffbbf248796f7e57101b033f08ba34875c451`
+
+1. **Bounded observer-free determinism & Layer 1 CCS reset closure** (`intervals.py --count-pair`, no ledger, no projection observer, `UR_LAYER_PARAMETER_VALIDATION`, zero Xe kernel events):
+   - `edge 4098`: `5306.3 / 5142.9 ms`, token `62`, both processes matched `b7ab29cf43` handoff `35e679c8303ef2ffc19d3f2b2d65341d44916ecd5ddc074b595069472a9bda7d` bitwise.
+   - `small 8193` (the exact Step 3B case that triggered Layer 1 `Engine reset: engine_class=ccs` on G7): `7285.3 / 7453.8 ms`, token `13`, both processes completed cleanly with zero driver faults and matched `b7ab29cf43` handoff `200ceba67cb8ad6bf34870d215c5809081a933424512138a401031e1a5acf6c6` bitwise.
+   - Retired the resolved G7 hang capture `/tmp/strata-q4-phases-o6helmt9` (`2` files, `8249` B, `f9c9206634e3ae3a7bb4d86d9abb5d0d08887960bdab8fad144c0b345eb96cd0`) and G8 count-pair logs.
+
+2. **32K Unbound NVFP4 GDN recurrence audit** (`recurrence.py audit`, `33185` fresh tokens, `65536` ctx, DFlash2 Q4, RAM Engram, NVFP4, `2244` initial slots, `1171` MiB free, `967` borrowed slots, `2054356992` B, zero Xe faults):
+   - Arm A (`STRATA_QWEN4_PREFILL_GDN=0`, baseline column pipeline): `21973.5 ms`, `1510.2 tok/s`, TTFT `22.016 s`
+   - Arm B (`STRATA_QWEN4_PREFILL_GDN=1`, 1-step register QK): `20986.5 ms`, `1581.3 tok/s`, TTFT `21.031 s` (`-987.0 ms` / `+4.7%` audit lead)
+   - Arm C (`STRATA_QWEN4_PREFILL_GDN=2`, 2-step register QK): `20944.7 ms`, `1584.4 tok/s`, TTFT `20.988 s` (`-1028.8 ms` / `+4.9%` audit lead)
+   - Audit passed; ready for balanced 6-order `recurrence.py timing` qualification (audit observations alone do not qualify speed adoption).
+
+Verified first counted GDN request d2bff7c04a557797dbe00c71e3316e5c510b00abd8cd02c3e55e875efeee6531
+
+3. **32K Unbound NVFP4 `--fence 1` observation** (`intervals.py 32k --fence 1`, `33185` fresh tokens, `65536` ctx, `2387` slots, `891` MiB free, `970` borrowed slots, zero Xe faults):
+   - All four independent intervals (`mode 0, 1, 2, 0`) matched `CONTROLS["32k"]` handoff `70a2e0a20cf67f32a010501ea27ddc531990c451b8c85411afc8198ea2ebea1e` bitwise.
+   - `interval-0` (`mode 0` clean): `21814.8 ms` (`1521.2 tok/s`); `interval-1` (`mode 1` counters): `21915.3 ms` (`1514.2 tok/s`); `interval-2` (`mode 2` observer): `24345.7 ms`; `interval-3` (`mode 0` clean): `21400.7 ms` (`1550.6 tok/s`).
+   - Observer gate failed on `interval-2` (`+12.67%` > `10%` observer-overhead gate against clean mean `21607.8 ms`). Breakdown in `interval-2` (`23.62 s` span): MoE `8.71 s` (`36.9%`, `12.44 GB` H2D across `5571` copies), Other `7.39 s` (`31.3%`), Attention `6.22 s` (`26.3%`), Select `0.75 s` (`3.2%`), Score `0.56 s` (`2.4%`). No speed adoption from this observer run; run clean matched `fence=0` vs `fence=1` and `reuse=0` vs `reuse=1` service timing after `recurrence.py timing`.
+
+Retired verified diagnostic logs after recording digests:
+- `/tmp/strata-q4-phases-y_pjo5np` 4 254928 `75410b6f81fb26233d2dd279a691c37076f6aff559300152a186a0691f83cf42`
+- `/tmp/strata-q4-phases-fkrybsj7` 4 264670 `ca27aa404e18157f7610a7e77505dab11936a9367f8d7a9be04a0a2795ce92a8`
+- `/tmp/strata-q4-recurrence-audit-w2jnyvtn` 18 98202 `75f516605114a0057d88a8fb622819fa2b13220e90b811dd1989f3536064e2bb`
+- `/tmp/strata-q4-phases-jevo57vc` 8 336620 `ec801f5f6d38ca0ee90fa5357f146a3c7a352d68d60602e2d33d6ecf5ce2af9e`
+
+##### G8 Unbound 33185 GDN service timing
+
+Ran recurrence.py timing at `0c37b3bbf7c20681e389514c0a671c9d9af1c8f1`.
+G8 strata SHA-256 `870e2b3cdff58a2bec4d870fdbebb016a1d9867b7eefde545e66d45789559012`.
+Niko 0178 `3c18849d1ec6a9d737c05a691b0f339f502da6e5` with the G8 patches.
+B570, Unbound Q4_K_M, DFlash2 Q4 spec 8 confidence 0.6, RAM Engram,
+NVFP4, LV2, 65536 context, layer-major 40960 cap, 4096 chunk,
+2048 inner, fence off. A column pipeline, B register QK, C two steps.
+All 18 processes had 2244 slots, 1171 MiB free and the same profile.
+After a 45-token warmup each served two distinct requests with thinking
+and 24 output tokens each. Zero reuse, 33184 sweep rows, 967 borrowed
+slots (2054356992 bytes). Request SHA-256 in position order
+
+- `d2bff7c04a557797dbe00c71e3316e5c510b00abd8cd02c3e55e875efeee6531`
+- `e1c934439de3c9c144612f7fb4296615789b6ce6952986f6fad6445b2e8f8911`
+
+All 36 samples checked against the request journals. Clean exit,
+post-run hashes verified and no Xe fault in the kernel log.
+Each triple below gives native ms, tok/s and client TTFT seconds.
+
+```
+process first second
+0-A 23798.4 1394.4 23.845 23218.2 1429.3 23.265
+0-B 22675.9 1463.4 22.724 22723.7 1460.4 22.773
+0-C 22561.2 1470.9 22.612 22647.3 1465.3 22.694
+1-C 22894 1449.5 22.949 22586.7 1469.2 22.661
+1-B 23078.1 1437.9 23.127 22508.6 1474.3 22.554
+1-A 23757.2 1396.8 23.808 23713.2 1399.4 23.759
+2-B 22779.2 1456.8 22.828 23124.1 1435.1 23.172
+2-C 22710.8 1461.2 22.765 22804.5 1455.2 22.853
+2-A 23539.6 1409.8 23.593 23480.8 1413.3 23.534
+3-A 23729.5 1398.5 23.778 23400.8 1418.1 23.45
+3-C 25233.5 1315.1 25.287 24956.7 1329.7 25.009
+3-B 25734.4 1289.5 25.788 25098.8 1322.2 25.15
+4-C 24670.6 1345.1 24.72 24417.7 1359.1 24.472
+4-A 26035.8 1274.6 26.123 25936.3 1279.5 25.993
+4-B 25369 1308.1 25.419 24174.9 1372.7 24.225
+5-B 23621.7 1404.9 23.678 23240.7 1427.9 23.291
+5-A 23658.4 1402.7 23.725 23201.3 1430.3 23.25
+5-C 22639.5 1465.8 22.741 22415 1480.5 22.467
+
+key n median_pp min_pp max_pp median_ms median_ttft_s
+G8-33185-A0 6 1397.65 1274.6 1409.8 23743.35 23.793
+G8-33185-B0 6 1421.4 1289.5 1463.4 23349.9 23.4025
+G8-33185-C0 6 1455.35 1315.1 1470.9 22802.4 22.857
+G8-33185-A1 6 1415.7 1279.5 1430.3 23440.8 23.492
+G8-33185-B1 6 1431.5 1322.2 1474.3 23182.4 23.2315
+G8-33185-C1 6 1460.25 1329.7 1480.5 22725.9 22.7735
+
+contrast position metric wins/6 median_ratio
+BA 0 ms 5 0.983429
+BA 0 TTFT 5 0.983588
+CB 0 ms 6 0.976552
+CB 0 TTFT 6 0.976691
+CA 0 ms 5 0.960370
+CA 0 TTFT 5 0.960661
+BA 1 ms 4 0.988976
+BA 1 TTFT 4 0.988911
+CB 1 ms 4 0.980308
+CB 1 TTFT 4 0.980285
+CA 1 ms 5 0.969502
+CA 1 TTFT 5 0.969415
+```
+
+All contrasts passed the lower median and at least four wins
+rule on both metrics at both positions. Preserve round 3 losses
+and round 4 slowdown. Cause unknown. Prioritize C in the next
+handoff check. This is evidence for reducing prefill recurrence
+time in this service workload. No hardware saturation claim,
+sustained decode, physical context, RESTORE or release qualification.
+Keep ordinary deployment. Check split scratch reuse independently
+before combining it with the fence and GDN.
+
+##### Additional G7 edge pairs before the generation change
+
+Separate from the reset series above, at `7a2ad0027cccff226cbb0033dd25d8415293e610`
+the 4098 count pairs (mode 1, IDs 2 then 0) gave 7154.9 / 6669.1
+and 6607.4 / 6273.5 ms with forward ledger, 6536.6 / 6842.2 ms
+without it. All six logs match the G8 edge handoff above and trace
+`30909c7d00c0aefb689d1d8876b489bd081701c9a1108614a03436c87f9c89fc`.
+The four ledger hashes match
+`52be77217d89e3e4c4bd01817284392dc5dcf5797228def9d2dc05666442a1e8`.
+The last pair exited successfully but G7 was already replaced when
+its handle was collected. No generation closure for that pair.
+Historical only. The G7 reset failure stands.
+
+Retire the closed raw directories after push and digest verification.
+Counts, bytes and inventory SHA-256 in G8 then G7 order follow.
+
+- /tmp/strata-q4-recurrence-timing-tio7y46l 108 729292
+  `080091e9cf0316178b39d080b3820fd25a79bd18d9a3ae457ee45fe41ea90e1e`
+- /tmp/strata-q4-phases-r5hw1a43 4 295800
+  `acaf7fd2868241329f044616a2bc64bf79e428fc2df071a2f6c67bdcf0374b11`
+- /tmp/strata-q4-phases-a8rf1yox 4 295800
+  `1538770eb6fdfc7741478f02adff3473996e5572feb5fb76ee9e697bf68a3eff`
+- /tmp/strata-q4-phases-4rzym4xc 4 254928
+  `cafb9f0347c022c12e06d87f9d45547b4019a2608b43887a68537f23025fcffa`
+
+G8 publication covers measurements only. The panel stays separate.
+Keep the ordinary deployment and the layer-major hold above.
