@@ -1,0 +1,18 @@
+When a stream crosses a meadow the sediment carried by the current settles along the inside bend. A survey team marks the banks, measures depth at regular intervals, and records changes in water temperature. After a storm the stream may shift several metres. To compare two maps, first align the reference marks and estimate the uncertainty from the remaining distances. A single photograph cannot distinguish a permanent shift from a temporary rise in water.
+---
+冬の山小屋では出発前に全員で荷物を点検する。地形図と方位磁石は取り出しやすい場所に入れる。日が短いので帰りの予定から逆算して時刻を決める。雪の上に残った足跡は風で消えることがあり、途中の目印と現在地を何度も確認する。小屋に戻ってから濡れた手袋を乾かし、今日の行動記録を帳面に記入した。
+---
+def histogram(records, key):
+    counts = {}
+    for row in records:
+        value = row.get(key)
+        if value is None:
+            continue
+        counts[value] = counts.get(value, 0) + 1
+    return sorted(counts.items(), key=lambda pair: (-pair[1], pair[0]))
+
+def test_empty():
+    assert histogram([], "state") == []
+    assert histogram([{}, {"state": None}], "state") == []
+---
+A shop orders 48 blue notebooks and 36 red ones. Each shelf holds seven books. Dividing the total of 84 by 7 gives 12 shelves. If the books must be separated by colour then the blue group needs seven shelves and the red group needs six, giving thirteen shelves. The difference is the unused space on the last shelf in each group. Show how this calculation changes for a shelf capacity of nine.

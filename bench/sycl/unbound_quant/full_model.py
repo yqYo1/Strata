@@ -1,4 +1,4 @@
-"""Teacher-forced, layer-streamed evaluation of four independently routed text models."""
+"""Teacher-forced, layer-streamed evaluation of independently routed text models."""
 import json
 from pathlib import Path
 import numpy as np
@@ -8,11 +8,14 @@ from torch.nn import functional as F
 from tokenizers import Tokenizer
 from transformers.models.qwen4_moe import modeling_qwen4_moe as hf
 
-from batch_quant import fixed_codes
+from calibrated import calibrated_codes, importance
+from gguf import GGMLQuantizationType, quantize, dequantize
 from distributions import gates, measures, summarize
 from full_weights import LANG, PARTS, ROOT, Weights, check
 
-ARMS = ("teacher", "gguf", "weight", "a8")
+ARMS = ("teacher", "gguf", "q8", "gate", "up", "down", "pair", "weight", "a8", "a8q8")
+CHANGED = {"gate": ("gate",), "up": ("up",), "down": ("down",),
+           "pair": ("gate", "up"), "a8": PARTS, "a8q8": PARTS}
 
 
 def integer_linear(x, codes, scale):
@@ -32,7 +35,16 @@ class Routed(nn.Module):
         super().__init__()
         self.parts = {}
         self.arm = "teacher"
-        for part, w, q, changed in weights.experts(index):
+        self.index = index
+        self.weights = weights
+        self.count = torch.zeros(256)
+        self.second = {"gate": torch.zeros(256, 2048), "down": torch.zeros(256, 512)}
+        self.source = {p: (w, q, changed) for p, w, q, changed in weights.experts(index)}
+
+    def prepare(self):
+        print("coverage", self.index, int((self.count>0).sum()), int(self.count.sum()), flush=True)
+        for part, (w, q, changed) in self.source.items():
+            h = importance(self.second["down" if part == "down" else "gate"].numpy(), self.count.numpy())
             codes = unit = None
             restored = q
             if changed:
@@ -40,19 +52,25 @@ class Routed(nn.Module):
                 unit = torch.empty(w.shape[:2])
                 for start in range(0, 256, 8):
                     batch = w[start:start+8]
-                    v, s = fixed_codes(batch.flatten(0, 1).numpy())
+                    v, s = calibrated_codes(batch.flatten(0, 1).numpy(), h[start:start+8])
                     codes[start:start+8] = torch.from_numpy(v).view_as(batch)
                     unit[start:start+8] = torch.from_numpy(s).reshape(batch.shape[:2])
                 check(codes.min() >= -120 and codes.max() <= 105, "out-of-range code")
                 restored = codes * unit[..., None]
-                weights.audit(f"fixed.{index}.{part}", w, restored)
+                self.weights.audit(f"calibrated.{self.index}.{part}", w, restored)
             self.parts[part] = (w, q, restored, codes, unit)
 
     def linear(self, part, e, x):
+        if self.arm == "cal":
+            if part == "gate":
+                self.count[e] += len(x)
+            if part in self.second:
+                self.second[part][e] += x.square().sum(0)
+            return F.linear(x, self.source[part][0][e])
         w, q, grid, codes, scale = self.parts[part]
-        if self.arm == "a8" and codes is not None:
+        if part in CHANGED.get(self.arm, ()) and codes is not None:
             return integer_linear(x, codes[e], scale[e])
-        m = w if self.arm == "teacher" else q if self.arm == "gguf" else grid
+        m = w if self.arm == "teacher" else grid if self.arm == "weight" else q
         return F.linear(x, m[e])
 
     def forward(self, x, indices, routing):
@@ -72,14 +90,20 @@ class Lookup(nn.Module):
         super().__init__()
         self.weight = torch.empty(0)
         self.weights, self.ids = weights, None
-        self.teacher = True
+        self.arm = "teacher"
 
     def forward(self, ids):
         if self.ids is None:
             self.ids = ids.clone()
-            self.values = self.weights.lookup(ids)
+            bf, gguf = self.weights.lookup(ids)
+            fmt = GGMLQuantizationType.Q8_0
+            packed = quantize(bf.contiguous().numpy().reshape(-1, 128), fmt)
+            check(packed.nbytes == bf.numel()//32*34, "Q8_0 row size")
+            q8 = torch.from_numpy(dequantize(packed, fmt)).view_as(bf)
+            self.weights.audit("Q8_0", bf, q8)
+            self.values = bf, gguf, q8
         check(torch.equal(ids, self.ids), "different Engram ids")
-        return self.values[0 if self.teacher else 1]
+        return self.values[0 if self.arm == "teacher" else 2 if self.arm in ("q8", "a8q8") else 1]
 
 
 def inputs(weights):
@@ -91,10 +115,14 @@ def inputs(weights):
     ref = weights.bf(LANG+"embed_tokens.weight")[ids].float()
     q = weights.read("token_embd.weight", ids.flatten().numpy()).view_as(ref)
     weights.audit("token_embd", ref, q)
-    return ids, tokens[:, 1:], [(ref if arm == "teacher" else q).repeat(1, 1, 4) for arm in ARMS]
+    cal = Path(__file__).with_name("calibration.txt").read_text().strip().split("\n---\n")
+    cal_ids = torch.tensor([tokenizer.encode(w, add_special_tokens=False).ids[:64] for w in cal])
+    check(cal_ids.shape == (4, 64) and not set(cal).intersection(windows), "calibration")
+    cal_state = weights.bf(LANG+"embed_tokens.weight")[cal_ids].float().repeat(1, 1, 4)
+    return cal_ids, cal_state, ids, tokens[:, 1:], [(ref if arm == "teacher" else q).repeat(1, 1, 4) for arm in ARMS]
 
 
-def decoder(weights, cfg, idx, states, kwargs):
+def decoder(weights, cfg, idx, states, kwargs, cal_state, cal_kwargs):
     with torch.device("meta"):
         layer = hf.Qwen4MoeTextDecoderLayer(cfg, idx)
     layer.mlp.experts = experts = Routed(weights, idx)
@@ -102,18 +130,26 @@ def decoder(weights, cfg, idx, states, kwargs):
         layer.ple.ple_embedding.ngram_embedding = Lookup(weights)
     layer.eval()
     bf, q = weights.dense(idx)
+    layer.load_state_dict(bf, strict=True, assign=True)
+    experts.arm = "cal"
+    cal_state = layer(cal_state, **cal_kwargs)
+    check(torch.isfinite(cal_state).all() and experts.count.sum()==cal_state.shape[0]*cal_state.shape[1]*8,
+          "calibration routing")
+    experts.prepare()
+    if layer.ple is not None:
+        layer.ple.ple_embedding.ngram_embedding = Lookup(weights)
     result, routes = [], []
     for arm, x in zip(ARMS, states, strict=True):
         experts.arm = arm
         if arm in ("teacher", "gguf"):
             layer.load_state_dict(bf if arm == "teacher" else q, strict=True, assign=True)
-            if layer.ple is not None:
-                layer.ple.ple_embedding.ngram_embedding.teacher = arm == "teacher"
+        if layer.ple is not None:
+            layer.ple.ple_embedding.ngram_embedding.arm = arm
         h = layer(x, **kwargs)
         check(torch.isfinite(h).all(), (idx, arm, "nonfinite hidden state"))
         result.append(h)
         routes.append(experts.routes)
-    return result, routes
+    return result, routes, cal_state
 
 
 def finish(weights, cfg, states, labels):
@@ -151,7 +187,7 @@ def finish(weights, cfg, states, labels):
         print("window", seq, json.dumps({arm: summarize(v[-1]) for arm, v in scores.items()}), flush=True)
     total = {a: summarize(torch.stack(v)) for a, v in scores.items()}
     print("total", json.dumps(total))
-    print("gates", json.dumps({a: gates(total["gguf"], total[a]) for a in ("weight", "a8")}))
+    print("gates", json.dumps({a: gates(total["q8" if a == "a8q8" else "gguf"], total[a]) for a in ARMS[2:]}))
 
 
 @torch.inference_mode()
@@ -163,15 +199,17 @@ def evaluate(prefix=False):
     check(cfg.num_hidden_layers == 40 and cfg.hidden_act == "silu", "geometry")
     w = Weights()
     print("size", w.size_report(), flush=True)
-    ids, labels, states = inputs(w)
-    positions = torch.arange(ids.size(1)).view(1, 1, -1).expand(3, len(ids), -1)
-    emb = states[0][:, :, :cfg.hidden_size]
-    kwargs = dict(position_embeddings=hf.Qwen4MoeTextRotaryEmbedding(cfg)(emb, positions),
-                  attention_mask=hf.create_compression_mask(config=cfg, inputs_embeds=emb,
-                                                           attention_mask=None, cache=None),
-                  ple_input_ids=ids, cache=None)
+    cal_ids, cal_state, ids, labels, states = inputs(w)
+    def arguments(ids, emb):
+        positions = torch.arange(ids.size(1)).view(1, 1, -1).expand(3, len(ids), -1)
+        return dict(position_embeddings=hf.Qwen4MoeTextRotaryEmbedding(cfg)(emb, positions),
+                      attention_mask=hf.create_compression_mask(config=cfg, inputs_embeds=emb,
+                                                               attention_mask=None, cache=None),
+                      ple_input_ids=ids, cache=None)
+    kwargs = arguments(ids, states[0][:, :, :cfg.hidden_size])
+    cal_kwargs = arguments(cal_ids, cal_state[:, :, :cfg.hidden_size])
     for idx in range(1 if prefix else 40):
-        states, routes = decoder(w, cfg, idx, states, kwargs)
+        states, routes, cal_state = decoder(w, cfg, idx, states, kwargs, cal_state, cal_kwargs)
         overlap = [float((routes[0][..., None] == r[..., None, :]).any(-1).float().mean()) for r in routes[1:]]
         print("layer", idx, "top8 overlap", *overlap, flush=True)
     if not prefix:
