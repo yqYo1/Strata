@@ -8,26 +8,28 @@ from torch.nn import functional as F
 from tokenizers import Tokenizer
 from transformers.models.qwen4_moe import modeling_qwen4_moe as hf
 
-from calibrated import calibrated_codes, importance
-from gguf import GGMLQuantizationType, quantize, dequantize
+import x2a
 from distributions import gates, measures, summarize
 from full_weights import LANG, PARTS, ROOT, Weights, check
 
-ARMS = ("teacher", "gguf", "q8", "gate", "up", "down", "pair", "weight", "a8", "a8q8")
-CHANGED = {"gate": ("gate",), "up": ("up",), "down": ("down",),
-           "pair": ("gate", "up"), "a8": PARTS, "a8q8": PARTS}
+ARMS = ("teacher", "gguf", "unrotated", "compact", "down", "hybrid")
 
 
-def integer_linear(x, codes, scale):
-    step = (x.abs().amax(1, keepdim=True)/127).clamp_min(1e-30)
-    a = (x/step).round().clamp(-127, 127)
-    # FP32 represents all integers through 2**24 exactly. Bound the sum of
-    # absolute products, so every reduction order gives the INT32 result.
-    if a.abs().sum(1).max()*120 <= 2**24:
-        dot = F.linear(a, codes.float())
-    else:
-        dot = (a.int() @ codes.int().T).float()
-    return dot * scale * step
+def config(arm, layer, part):
+    five = (arm in ("down", "hybrid") and part == "down" and layer >= 10 or
+            arm == "hybrid" and part == "gate" and 20 <= layer < 30)
+    return 5 if five else 4, arm != "unrotated"
+
+
+def sizes(weights):
+    report = weights.size_report()
+    tensors = [weights.tensors[f"blk.{i}.ffn_{p}_exps.weight"][0] for i in range(40) for p in PARTS]
+    check(len(tensors)==120 and all(t.elements==256*512*2048 for t in tensors), "routed shape")
+    other = report["trunk_bytes"]-sum(t.expected_bytes() for t in tensors)
+    for arm in ARMS[2:]:
+        five = sum(config(arm, i, p)[0]==5 for i in range(40) for p in PARTS)
+        size = other + (120*70+five*16)*(256*512*2048//128)
+        print("payload", arm, five, size, size*8/report["trunk_weights"], flush=True)
 
 
 class Routed(nn.Module):
@@ -38,40 +40,40 @@ class Routed(nn.Module):
         self.index = index
         self.weights = weights
         self.count = torch.zeros(256)
-        self.second = {"gate": torch.zeros(256, 2048), "down": torch.zeros(256, 512)}
         self.source = {p: (w, q, changed) for p, w, q, changed in weights.experts(index)}
 
     def prepare(self):
         print("coverage", self.index, int((self.count>0).sum()), int(self.count.sum()), flush=True)
-        for part, (w, q, changed) in self.source.items():
-            h = importance(self.second["down" if part == "down" else "gate"].numpy(), self.count.numpy())
-            codes = unit = None
-            restored = q
-            if changed:
-                codes = torch.empty_like(w, dtype=torch.int8)
-                unit = torch.empty(w.shape[:2])
-                for start in range(0, 256, 8):
-                    batch = w[start:start+8]
-                    v, s = calibrated_codes(batch.flatten(0, 1).numpy(), h[start:start+8])
-                    codes[start:start+8] = torch.from_numpy(v).view_as(batch)
-                    unit[start:start+8] = torch.from_numpy(s).reshape(batch.shape[:2])
-                check(codes.min() >= -120 and codes.max() <= 105, "out-of-range code")
-                restored = codes * unit[..., None]
-                self.weights.audit(f"calibrated.{self.index}.{part}", w, restored)
-            self.parts[part] = (w, q, restored, codes, unit)
+        for part, (w, _, _) in self.source.items():
+            self.parts[part] = {}
+            for bits, rotate in sorted({config(a, self.index, part) for a in ARMS[2:]}):
+                codes = np.empty(w.shape, 'i2')
+                scales = np.empty((*w.shape[:2], w.shape[-1]//128), 'f')
+                for start in range(256):
+                    batch = w[start].numpy()
+                    packet = x2a.planes(*x2a.encode(batch, bits, rotate), bits)
+                    q, u, d = x2a.restore(packet)
+                    codes[start] = (q.astype('i2')*u[..., None]).reshape(batch.shape)
+                    scales[start] = d.reshape(scales[start].shape)
+                    if start == 0:
+                        ref = batch.reshape(-1, 128)
+                        if rotate:
+                            ref = x2a.transform(ref)
+                        trial = codes[start].reshape(-1, 128)*d[:, None].astype('f')
+                        self.weights.audit(f"{bits}.{rotate}.{self.index}.{part}",
+                                           torch.from_numpy(ref), torch.from_numpy(trial))
+                self.parts[part][bits, rotate] = (codes, scales)
 
     def linear(self, part, e, x):
-        if self.arm == "cal":
-            if part == "gate":
-                self.count[e] += len(x)
-            if part in self.second:
-                self.second[part][e] += x.square().sum(0)
-            return F.linear(x, self.source[part][0][e])
-        w, q, grid, codes, scale = self.parts[part]
-        if part in CHANGED.get(self.arm, ()) and codes is not None:
-            return integer_linear(x, codes[e], scale[e])
-        m = w if self.arm == "teacher" else grid if self.arm == "weight" else q
-        return F.linear(x, m[e])
+        if self.arm == "cal" and part == "gate":
+            self.count[e] += len(x)
+        w, q, _ = self.source[part]
+        if self.arm in ARMS[2:]:
+            key = config(self.arm, self.index, part)
+            codes, scale = self.parts[part][key]
+            a, step = x2a.activation(x.contiguous().numpy(), key[1])
+            return torch.from_numpy(x2a.product(a, step, codes[e], scale[e]))
+        return F.linear(x, (q if self.arm == "gguf" else w)[e])
 
     def forward(self, x, indices, routing):
         out = torch.zeros_like(x)
@@ -95,15 +97,9 @@ class Lookup(nn.Module):
     def forward(self, ids):
         if self.ids is None:
             self.ids = ids.clone()
-            bf, gguf = self.weights.lookup(ids)
-            fmt = GGMLQuantizationType.Q8_0
-            packed = quantize(bf.contiguous().numpy().reshape(-1, 128), fmt)
-            check(packed.nbytes == bf.numel()//32*34, "Q8_0 row size")
-            q8 = torch.from_numpy(dequantize(packed, fmt)).view_as(bf)
-            self.weights.audit("Q8_0", bf, q8)
-            self.values = bf, gguf, q8
+            self.values = self.weights.lookup(ids)
         check(torch.equal(ids, self.ids), "different Engram ids")
-        return self.values[0 if self.arm == "teacher" else 2 if self.arm in ("q8", "a8q8") else 1]
+        return self.values[0 if self.arm == "teacher" else 1]
 
 
 def inputs(weights):
@@ -187,7 +183,7 @@ def finish(weights, cfg, states, labels):
         print("window", seq, json.dumps({arm: summarize(v[-1]) for arm, v in scores.items()}), flush=True)
     total = {a: summarize(torch.stack(v)) for a, v in scores.items()}
     print("total", json.dumps(total))
-    print("gates", json.dumps({a: gates(total["q8" if a == "a8q8" else "gguf"], total[a]) for a in ARMS[2:]}))
+    print("gates", json.dumps({a: gates(total["gguf"], total[a]) for a in ARMS[2:]}))
 
 
 @torch.inference_mode()
@@ -199,6 +195,7 @@ def evaluate(prefix=False):
     check(cfg.num_hidden_layers == 40 and cfg.hidden_act == "silu", "geometry")
     w = Weights()
     print("size", w.size_report(), flush=True)
+    sizes(w)
     cal_ids, cal_state, ids, labels, states = inputs(w)
     def arguments(ids, emb):
         positions = torch.arange(ids.size(1)).view(1, 1, -1).expand(3, len(ids), -1)

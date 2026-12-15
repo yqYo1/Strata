@@ -166,3 +166,114 @@ void common_compare_cpu(int n, int k, const uint32_t *packed, const uint16_t *ga
             throw std::runtime_error("AVX2 widths disagree");
     }
 }
+
+// Runtime group metadata packs gain in the low nibble and the additive
+// correction in the high nibble. Reuse the A8 sums across all output rows.
+template<int M, bool trace>
+void common_offset_rows(const Byte *w, const Byte *meta, const float *unit,
+                        const int8_t *x, const int16_t *sums, const float *step,
+                        float *out, int n, int k, int32_t *raw) {
+    const auto mask = _mm256_set1_epi8(15);
+    const auto shuffle = _mm256_setr_epi8(
+        0,-1,0,-1,1,-1,1,-1,2,-1,2,-1,3,-1,3,-1,
+        4,-1,4,-1,5,-1,5,-1,6,-1,6,-1,7,-1,7,-1);
+    for(int i=0;i<n;++i) {
+        __m256i sum[M];
+        for(auto &v:sum) v=_mm256_setzero_si256();
+        for(int j=0;j<k;j+=128) {
+            auto mg=_mm256_cvtepu8_epi16(_mm_loadu_si128((const __m128i*)(meta+(i*k+j)/8)));
+            auto coeff=_mm256_sub_epi16(_mm256_srli_epi16(mg,4),
+                _mm256_slli_epi16(_mm256_and_si256(mg,_mm256_set1_epi16(15)),3));
+            for(int m=0;m<M;++m) {
+                auto sx=_mm256_loadu_si256((const __m256i*)(sums+(m*k+j)/8));
+                sum[m]=_mm256_add_epi32(sum[m],_mm256_madd_epi16(sx,coeff));
+            }
+            for(int off : {0,64}) {
+                auto bits=_mm256_loadu_si256((const __m256i*)(w+(i*k+j+off)/2));
+                auto lo=_mm256_and_si256(bits,mask);
+                auto hi=_mm256_and_si256(_mm256_srli_epi16(bits,4),mask);
+                auto g=_mm256_and_si256(mask,_mm256_shuffle_epi8(_mm256_broadcastq_epi64(
+                    _mm_loadl_epi64((const __m128i*)(meta+(i*k+j+off)/8))),shuffle));
+                for(int m=0;m<M;++m) {
+                    auto *a=(const __m256i*)(x+m*k+j+off);
+                    auto pair=_mm256_add_epi16(_mm256_maddubs_epi16(lo,_mm256_loadu_si256(a)),
+                                               _mm256_maddubs_epi16(hi,_mm256_loadu_si256(a+1)));
+                    sum[m]=_mm256_add_epi32(sum[m],_mm256_madd_epi16(g,pair));
+                }
+            }
+        }
+        for(int m=0;m<M;++m) {
+            auto v=_mm_add_epi32(_mm256_castsi256_si128(sum[m]),_mm256_extracti128_si256(sum[m],1));
+            v=_mm_hadd_epi32(v,v);
+            int dot=_mm_cvtsi128_si32(_mm_hadd_epi32(v,v));
+            if constexpr(trace) raw[m*n+i]=dot;
+            out[m*n+i]=float(dot)*unit[i]*step[m];
+        }
+    }
+}
+
+void common_packet_cpu(int mode,const uint32_t* bits,const uint16_t* fields,const float* unit,
+                       const int8_t* a,const float* step,const int32_t* ref,const float* expected,
+                       int batch) {
+    constexpr int k=2048,n=512;
+    std::vector<Byte> w(n*k/2),meta(n*k/8);
+    std::vector<int8_t> x(32*k);
+    std::vector<int16_t> sums(32*k/8);
+    std::vector<float> y(32*n);
+    std::vector<int32_t> raw(32*n);
+    for(int i=0;i<n;++i) for(int j=0;j<k;j+=32) {
+        int b=i/16*(k/32)+j/32;
+        auto field=fields[b*16+i%16];
+        int state=0;
+        for(int u=0;u<4;++u) {
+            int g=(field>>(4*u))&15;
+            int add=mode==1?state*(g/2):mode==2?g/2:0;
+            if(j<k-64 || u%2) state=g&1;
+            meta[(i*k+j)/8+u]=g+16*add;
+            std::memcpy(w.data()+(i*k+j)/2+4*u,bits+b*64+16*u+i%16,4);
+        }
+    }
+    auto call=[&]<int M,bool trace>(int t) {
+        for(int i=t;i<t+M;++i) for(int j=0;j<k;j+=8) {
+            int s=0;
+            for(int v=0;v<8;++v) {
+                int val=a[i*k+j+v];
+                x[i*k+j/64*64+v/4*32+j%64/2+v%4]=val;
+                s+=val;
+            }
+            sums[(i*k+j)/8]=int16_t(s);
+        }
+        if(mode==0)
+            common_group_rows<M,trace>(w.data(),meta.data(),unit,x.data()+t*k,step+t,
+                                       y.data()+t*n,n,k,raw.data()+t*n);
+        else
+            common_offset_rows<M,trace>(w.data(),meta.data(),unit,x.data()+t*k,sums.data()+t*k/8,
+                                        step+t,y.data()+t*n,n,k,raw.data()+t*n);
+        asm volatile("" ::: "memory");
+    };
+    auto check=[&](int rows) {
+        if(std::memcmp(y.data(),expected,rows*n*4) || std::memcmp(raw.data(),ref,rows*n*4))
+            throw std::runtime_error("AVX2 packet mismatch");
+    };
+    if(!batch) {
+        for(int i=0;i<32;++i) call.template operator()<1,true>(i);
+        check(32);
+        std::fill(y.begin(),y.end(),NAN);
+        std::fill(raw.begin(),raw.end(),INT32_MIN);
+        for(int i=0;i<32;i+=4) call.template operator()<4,true>(i);
+        check(32);
+    } else {
+        auto measure=[&]<int M>() {
+            call.template operator()<M,true>(0);
+            check(M);
+            auto t=Clock::now();
+            for(int i=0;i<batch;++i) call.template operator()<M,false>(0);
+            auto us=std::chrono::duration<double,std::micro>(Clock::now()-t).count();
+            check(M);
+            if(us<1000) throw std::runtime_error("short CPU packet");
+            std::printf("cpu packet %d %d %.4f\n",M,mode,us/batch);
+        };
+        measure.template operator()<1>();
+        measure.template operator()<4>();
+    }
+}

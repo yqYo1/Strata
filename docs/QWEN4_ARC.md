@@ -17,11 +17,12 @@ isolate costs, then improve kernels, scheduling and state management with
 explicit correctness, failure handling and performance checks.
 Compare the limiting resource with theoretical and sustained rates for
 this PC. Estimate recoverable wall time before optimizing a stage.
-Target over 2000 tok/s on repeated long Unbound prefill. Keep Q4_K_M and
-NVFP4 as the fixed service baseline. Preserve other routes and stock clocks.
-Test independent formats offline first. Optimize measured speed within
-approximately the original Q4_K_M whole-model bits per weight including
-metadata. Require equivalent or better model quality as an adoption gate.
+Target over 2000 tok/s on repeated long Unbound prefill. Compare
+existing and new encodings against Q4_K_M for size, quality and speed.
+Select by end-to-end speed at comparable or lower trunk bits per weight
+including metadata and excluding Engram. Hold KV fixed within weight
+comparisons. Preserve other routes and stock clocks. Test offline first.
+Require equivalent or better model quality as an adoption gate.
 Use the same high-precision reference and held-out prompts, with full-vocabulary
 KL and multiple complementary metrics across the complete network.
 Local matrix errors only diagnose individual operations. Include task scores,
@@ -31,6 +32,8 @@ for prefill and decode independently, including packing, transfers, handoff
 and process memory. Limit CPU optimization to CPU-eligible operations
 such as nonresident experts. Require the same quantized values to run
 efficiently on B570, with device-specific packing and kernels where useful.
+Require bit-identical activation rounding, accumulators and final job
+outputs across placements, including fused operations and handoff.
 Do not require AVX-512 or VNNI. Check saturation of
 pairwise integer products. Avoid BF16 in CPU-eligible inference including
 activation inputs. On B570 treat lower-bit floats as storage savings and
@@ -11823,3 +11826,433 @@ CPU and GPU placement before switching dynamically. Evaluate on
 new held-out sequences before adoption. Keep ordinary Unbound and
 the unified fallback intact, with G8 pending the separate handoff
 and service qualification. No runtime format or scheduler change.
+
+#### Native Q4_K prefill preparation cost
+
+Keep existing quantizers eligible and compare preparation costs before
+replacing a format. Follow this experiment through each applicable gate.
+At 4097 rows the 1596 small 12/12 slices requested 10.04 GB of FP16
+stores. G8's sequential path invokes iq_dequant_expert_f16 on all three
+planes, then Gemm::f16, swiglu_interleaved and Gemm::f16. The default
+gemm_run calls oneMKL with FP16 operands and FP32 output. BMG normally
+disables the separate staging copy. Neither oneMKL's exact instruction
+mix nor DRAM saturation is established by this source path.
+
+Run `/usr/bin/python3 -IB bench/sycl/q4_small/run.py $(git rev-parse HEAD)`.
+Isolated component, no server or engine selection changes. Use the verified
+Niko 3c18849d1e MIT checkout with the 47209e2402 G8 patch set, same
+oneAPI 2026.2 AOT and Zen 3. Build only the component target in a private
+temporary tree. Recheck recipe, source and final executable, remove that
+tree when closed. Existing ordinary, unified and G8 consumers unchanged.
+Main wrote the subgroup product from the GGUF Q4_K layout and the local
+G8 arithmetic contract. No additional engine source. Process a complete
+expert on one in-order GPU queue, device-resident, no extra weight layout.
+Use actual G8 production calls for control. This GPU-only prefill fixture
+does not qualify any dynamically CPU-eligible work. No decode selection.
+
+Select layer 19 experts 0–1 in smoke and 0–15 for clean samples,
+deterministic FP16 inputs, M1 through M7. Test native chain 0,
+direct gate/up 1, direct down 2, both 3 and both without the now unused
+dequantization 4. Compare 1 and 2 against 0, 3 against both and 0,
+4 against 3 and 0. Preserve half rounding in the direct dot but change
+accumulation order. Require all guards, finite values, unmodified inputs,
+untouched row padding and worst per-expert relative L2 at most 0.0001
+gate/up, 0.001 after SwiGLU and 0.002 down. This is a diagnostic screen,
+not a replacement for exact job parity. Abort on any failure. One warm
+pass per arm after the reference. Time M1,4,7 in two independent processes,
+0 through 4 then mirrored and the reverse order in process two. Require
+1000 clock calls under 1 ms and 32 sweeps with one drain at least 1 ms.
+Keep UR validation for both arms. Compare process means in both orders.
+Only advance a faster full chain per shape, then test actual row frequencies,
+transfers, numerical equivalence, dispatch and service before adoption.
+
+#### Q4_K small resident products
+
+At e6f77777e9d8526c696a42fa36a33ce48aaccd00, component 59589512 bytes
+`232940833d07119937ada2ce3eff737853ac1f31e5c16cd39741ac669f31efe0`,
+Unbound B570 L19. Both orders and smoke passed verification, no
+driver event, temporary tree retired. Maximum relative L2 per expert
+1.8381e-7 gate/up, 3.5988e-5 SwiGLU and 3.2136e-5 down. Not bitwise.
+Microseconds per expert, samples then process means.
+
+```
+M mode forward1 forward2 reverse1 reverse2 meanF meanR
+1 0 74.9901 83.3504 86.9822 78.2776 79.1702 82.6299
+1 1 62.566 69.2308 83.331 59.4885 65.8984 71.4098
+1 2 76.7017 82.2755 75.3651 63.0495 79.4886 69.2073
+1 3 61.9702 62.217 95.393 54.5581 62.0936 74.9755
+1 4 43.4675 35.1972 66.5281 39.4764 39.3324 53.0022
+4 0 81.2995 130.1358 90.6815 71.0429 105.7176 80.8622
+4 1 105.3435 220.5856 89.8465 87.16 162.9646 88.5033
+4 2 63.8166 131.823 94.3731 63.6793 97.8198 79.0262
+4 3 97.3863 191.6922 101.1568 105.1077 144.5393 103.1322
+4 4 68.772 134.0466 67.7519 65.2485 101.4093 66.5002
+7 0 131.7463 65.2997 183.5224 160.6652 98.523 172.0938
+7 1 112.5355 114.2237 171.3636 219.2515 113.3796 195.3075
+7 2 98.0844 71.0763 70.9434 155.0862 84.5804 113.0148
+7 3 126.6028 142.3525 130.2913 180.4034 134.4776 155.3474
+7 4 93.188 97.3968 96.9096 90.0582 95.2924 93.4839
+```
+
+1 vs 0 only wins at M1. 2 vs 0 wins M4 and M7. 3 does not
+consistently beat both individual changes. 4 vs 3 and 0 wins by
+process means for each M. Ratios 2.01/1.56 at M1, 1.04/1.22 at
+M4 and 1.03/1.84 at M7. Large dispersion limits inference. The
+omitted DQ in 4 also removes a submission. Avoid attributing all
+of the gain to memory traffic. Keep the direct chain for comparisons
+only. Do not route dynamically. Compare a preparation change retaining
+the original oneMKL accumulation order before integrating anything.
+
+#### Alternative formats and an integer trellis
+
+Compare existing formats as well as Q4_K_M execution improvements.
+Sources below are design and measurement references only. No external
+code, codebook, artifact or training sample imported.
+
+- [Shelf EXL3-INT8](https://raw.githubusercontent.com/kusuriya-labs/shelf/943135bdb2ca649ff0fc6e66d88f241eb72c2719/docs/perf/exl3-int8-prefill-quality.md)
+  reports a path-dependent quality difference on R9700 and Qwen3.8-27B.
+  Neither its ROCm performance nor its KV/control comparison establishes
+  Arc throughput or Qwen4 equivalence. Retain per-window KLD checks.
+- [QTIP](https://arxiv.org/abs/2406.11235) separates a trellis decoder
+  from the large effective codebook. Test a two-state path below that
+  decodes independently at K32 boundaries. Compare with independent
+  rounding and a fixed offset to isolate state benefits.
+- [QServe QoQ](https://arxiv.org/abs/2405.04532), [QQQ](https://arxiv.org/abs/2406.09904)
+  and [Shifter Quantization](https://arxiv.org/abs/2611.33080)
+  prioritize cheap reconstruction for integer matrix operations. Our
+  group gains already allow one full integer reduction. Test replacing
+  the multiplier with a shift only if its grid passes model quality.
+  Do not assume uniform shift cost for byte lanes on AVX2.
+- [T-MAC](https://arxiv.org/abs/2407.00088) suggests lookup products
+  for CPU misses. The lookup construction cost per token and a second
+  compatible GPU path need measuring. [QUIK](https://arxiv.org/abs/2310.09259)
+  preserves high precision on outliers, adding a side matrix and another
+  reduction that must have identical ordering across devices.
+- [QuIP#](https://arxiv.org/abs/2402.04396), [HIGGS](https://arxiv.org/abs/2411.17525),
+  [Leech lattice VQ](https://arxiv.org/abs/2603.11021) and
+  [AQLM](https://arxiv.org/abs/2401.06118) motivate transformed or
+  multi-codebook vectors. Charge transform, gathers, auxiliary memory
+  and conversion to DPAS lanes. None of these published results establishes
+  an advantage over this machine's current native path.
+
+Original experiment, not an implementation of the papers. Keep the
+same fixed 4.5 bpw Q4_K projection payload and shared 64-element tail.
+Use a W4 signed code and 4-bit gain 1..15. At each K32 packet reset
+the entering state to 0. The low bit of the previous gain selects
+whether to add floor(gain/2) to the current signed byte product.
+The tail uses two 16-element groups per packet. Find the minimum
+error path with two states and refit one half scale per row. Compare
+0 no offsets, 1 trellis, 2 always offset, with identical row-scale
+search and refit. Arithmetic stays in [-120,112]. Require exhaustive
+agreement for sample packets and exact AVX2 and Xe2 emulation.
+
+Use the same quality venv, isolated Python and environment as verify_full,
+running path_screen.py with the full revision after unit tests. Use the
+two previously verified BF16 row samples, 16 symmetric A8 vectors
+per width from seeds 5600 and 570 respectively. Include all projections
+as sensitivity checks, even those normally preserved at higher precision.
+Compare aggregate relative Frobenius and product error per sample,
+report per projection. Advance the trellis only if both aggregate metrics
+improve over mode 0 in both samples. Same rule for mode 2. Stop on
+invalid bytes, range, numerical or coverage failure. Require separate
+whole-model evaluation and timed native evidence before adoption.
+
+#### Packet selection results and whole-model screen
+
+16b379be1504298d0cdaed3894a5dbd772f29f60, 12 tests passed. First and
+second samples, each 2654208 weights. Pairs are weight and product
+relative errors in order 0,1,2. Both alternatives pass the aggregate
+proxy, although offset increases second-sample up product error.
+
+```
+0 all 0.06871845 0.06874465 0.06569982 0.06596473 0.06797991 0.06757908
+0 gate 0.06896030 0.06931115 0.06589244 0.06547755 0.06821721 0.06739739
+0 up 0.06857969 0.06834573 0.06558246 0.06640591 0.06791156 0.06770109
+0 down 0.06829332 0.06798761 0.06539016 0.06616785 0.06728097 0.06783894
+1 all 0.06901145 0.06915494 0.06597547 0.06587064 0.06831744 0.06869658
+1 gate 0.06937430 0.06987961 0.06633814 0.06674453 0.06867850 0.06913185
+1 up 0.06872804 0.06859288 0.06567655 0.06486688 0.06806297 0.06885940
+1 down 0.06872140 0.06856058 0.06575103 0.06649065 0.06791283 0.06621408
+```
+
+Require the streaming implementation to agree exactly with the packed
+implementation on the two samples and random weighted rows before the
+next run. Resolve exact half-scale fit ties by retaining the original
+scale. Repeat path_screen.py and tests first. Repeat verify_full.py once
+with the same 38 hashes, 12 development sequences, 4 disjoint calibration
+sequences, Q5_0 Engram, six predeclared quality criteria and controller.
+Keep the same FP32 teacher and GGUF controls. Run 0 plain, 1 path and 2
+offset with actual activation weighting, each on gate, up, down, gate+up
+and all eligible projections. Quantize the corresponding inputs to A8.
+Preserve all higher precision projections. Compare each to GGUF and
+to its matching plain scope. A failed single scope does not qualify
+through a different scope. No selection based on partial metrics.
+Prioritize passing wider coverage with a cheap decoder for separate
+kernel checks. These development data cannot establish adoption.
+Allow up to 8 hours for the single serialized offline run.
+
+#### Complete integer decoder screen
+
+Source 6612c2cc24b451f5bdd9f4904a08b2909c27bf8a. Verified the
+source before and after, all model inputs, 40 layers and 12 windows
+of 111 positions each. Reference PyTorch convolution and DeltaNet.
+Calibration touched 147 to 230 experts per layer. GGUF metrics exactly
+repeated the prior control. All trunk payloads including metadata
+are 5.188491 bpw. Replacements use 4.5 bpw on the selected tensors.
+The all scope replaces 100 routed tensors and leaves the other 20
+unchanged. Engram stays separate. This is offline development evidence
+without KV quantization or speculative decoding.
+
+```
+arm KL KL95 JS top1 top5 nll ppl failed
+teacher 0.00000000 0.00000000 0.00000000 1.00000000 1.00000000 2.08380580 8.03499037 control
+gguf 0.06590166 0.25230049 0.01448865 0.89939940 0.99699700 2.16524900 8.71677215 control
+plain_gate 0.06691220 0.25789386 0.01435107 0.89639640 0.99699700 2.17471642 8.79968931 pass
+plain_up 0.06608767 0.25226828 0.01452155 0.90165165 0.99699700 2.16775823 8.73867193 pass
+plain_down 0.06834672 0.25936425 0.01512790 0.89039039 0.99774775 2.17369145 8.79067451 pass
+plain_pair 0.06990364 0.27389539 0.01526015 0.89489489 0.99774775 2.17676898 8.81776977 kl,kl95,js,ppl
+plain_all 0.07141170 0.28272413 0.01533997 0.89414414 0.99624625 2.16915942 8.75092511 kl,kl95,js
+path_gate 0.06543114 0.23325546 0.01430830 0.90165165 0.99774775 2.15460765 8.62450567 pass
+path_up 0.06507941 0.25528927 0.01452041 0.90090090 0.99774775 2.16584564 8.72197442 pass
+path_down 0.06616014 0.24471897 0.01428532 0.89339339 0.99549550 2.17231942 8.77862179 pass
+path_pair 0.06625440 0.26982147 0.01444975 0.88963964 0.99774775 2.15789339 8.65289022 kl95
+path_all 0.06450200 0.23896800 0.01431791 0.89864865 0.99924925 2.17297235 8.78435548 pass
+offset_gate 0.06987488 0.26033626 0.01497297 0.89864865 0.99624625 2.16550801 8.71903014 kl
+offset_up 0.06307110 0.23640234 0.01423424 0.89789790 0.99924925 2.16976626 8.75623710 pass
+offset_down 0.06468210 0.25171440 0.01412551 0.90915916 0.99774775 2.17029909 8.76090397 pass
+offset_pair 0.06990277 0.25490276 0.01483454 0.89564565 0.99624625 2.17266371 8.78164463 kl
+offset_all 0.06491942 0.23452715 0.01424425 0.89564565 0.99849850 2.16595177 8.72290013 pass
+
+window GGUF_KL delta_plain_all delta_path_all delta_offset_all
+0 0.1089539 0.0119250 -0.0184861 -0.0177161
+1 0.0642633 0.0192728 0.0215732 0.0087936
+2 0.0898006 0.0108307 -0.0225151 -0.0056927
+3 0.0840890 -0.0153537 0.0110621 0.0194238
+4 0.0810564 -0.0089272 -0.0113448 -0.0222975
+5 0.0332396 -0.0018904 -0.0014472 -0.0004063
+6 0.0603897 0.0151367 0.0126926 -0.0002405
+7 0.0322499 -0.0001781 0.0031257 0.0087628
+8 0.0099781 -0.0001370 0.0003163 -0.0010408
+9 0.0147159 -0.0035611 -0.0016626 0.0016644
+10 0.1238673 0.0270545 -0.0004362 0.0152188
+11 0.0882164 0.0119482 -0.0096738 -0.0182565
+```
+
+Both path and offset pass all six development gates at full eligible
+coverage. Neither passes every narrower scope. Preserve the failures
+above. The two all arms have slightly higher PPL than GGUF. No quality
+superiority claim. Screen both decoders against plain at equal XMX reuse
+and on Zen 3 as specified in bench/sycl/expert_int8/README.md. Check
+whether the extra bias arithmetic consumes the available speed margin.
+
+#### AVX2 and XMX decoder costs
+
+fa2ee5d380fc97341d17a43c40f336b7a4899aff. Packet 3152256 bytes
+`8ec3976c05a9451090f78dbc26b06e8e6891a5f4a82c8379ca88a5c7576e58fb`.
+Executable 632912 bytes
+`d272ed6f7813fc6f287638e886a665f55975b692332c5b4916d05ebaa1df9623`.
+UR smoke and both clean workers passed. Per mode all 65536 A8 codes,
+32 scales, 16384 dots and outputs matched exactly. No new kernel
+fault observed. Retired temporary files after verification. Individual
+microseconds per call by process in forward then reverse order.
+
+```
+cpu1-0 23.84 23.6845 28.6354 22.0567 mean 24.5541
+cpu4-0 51.8168 56.963 60.6619 51.6286 mean 55.2676
+gpu32-0 40.6137 20.2416 38.2599 20.2108 mean 29.8315
+cpu1-1 21.5381 29.5259 20.003 23.0383 mean 23.5263
+cpu4-1 45.064 50.9388 52.2927 45.3093 mean 48.4012
+gpu32-1 36.5834 36.7438 52.5365 43.2441 mean 42.2769
+cpu1-2 19.0504 23.3629 20.9808 19.422 mean 20.7040
+cpu4-2 47.3565 52.0514 44.311 48.1512 mean 47.9675
+gpu32-2 59.0714 58.6018 30.8603 31.0226 mean 44.8890
+cpu1-2 22.4552 19.6907 19.9417 20.1619 mean 20.5624
+cpu4-2 42.2598 43.8159 43.6465 47.6252 mean 44.3368
+gpu32-2 45.9036 22.9649 23.0515 22.2279 mean 28.5370
+cpu1-1 20.8502 18.7683 19.8556 29.3942 mean 22.2171
+cpu4-1 42.1644 42.2035 41.8836 52.0829 mean 44.5836
+gpu32-1 48.5384 37.384 36.5335 36.7313 mean 39.7968
+cpu1-0 21.6039 24.9428 21.2134 21.4181 mean 22.2945
+cpu4-0 51.4155 58.1129 53.909 50.7918 mean 53.5573
+gpu32-0 31.8473 23.4164 21.9682 31.0459 mean 27.0694
+```
+
+Both CPU variants beat plain in both orders but the small M1 path
+difference in reverse needs caution. Neither GPU variant beats plain.
+GPU service varies considerably. Compare the cost of deriving group
+offsets at runtime with a precomputed metadata byte and independently
+test packed unsigned multiply-add. No service, fused job or token rate
+claim. CPU and GPU use different M and expert counts.
+
+#### Xe2 bias variants
+
+f39c2ea7c06e89e9ebb927ed6a123b13b5d14c73, same packet. Executable
+958696 bytes `13f7b750d4ae47205e293f8869e73ccf9146ed50ca5972287f4361c5656835ec`.
+All nine passed smoke and both process checks, no new kernel fault
+observed, temporary build retired. Microseconds, forward then reverse.
+
+```
+gpu32-0 46.5687 36.6498 50.0175 23.4876 mean 39.1809
+gpu32-1 63.5203 50.9123 36.0313 62.9813 mean 53.3613
+gpu32-2 42.139 37.6516 61.3236 37.5342 mean 44.6621
+gpu32-3 29.5663 63.1906 57.8484 46.7017 mean 49.3268
+gpu32-4 63.2447 59.8263 61.0893 57.5 mean 60.4151
+gpu32-5 46.408 46.3001 52.8334 60.7 mean 51.5604
+gpu32-6 62.4015 29.53 47.4154 50.5063 mean 47.4633
+gpu32-7 62.6576 50.2713 64.6538 62.6337 mean 60.0541
+gpu32-8 55.0943 37.9052 51.3176 24.3975 mean 42.1786
+gpu32-8 60.9968 61.5474 60.9476 47.3176 mean 57.7024
+gpu32-7 70.0581 70.3886 70.1183 64.9589 mean 68.8810
+gpu32-6 59.6979 65.3467 47.3416 60.3165 mean 58.1757
+gpu32-5 58.0247 67.5479 43.3796 59.7578 mean 57.1775
+gpu32-4 60.8235 65.3419 33.2461 44.2044 mean 50.9040
+gpu32-3 60.1346 68.712 62.8702 33.1107 mean 56.2069
+gpu32-2 32.7236 62.0928 55.8146 40.4494 mean 47.7701
+gpu32-1 72.402 74.6181 73.1718 64.659 mean 71.2127
+gpu32-0 40.955 41.1342 40.5598 39.3488 mean 40.4994
+```
+
+Only 3 over 1 wins both orders among single changes. Neither combined
+arm beats both prerequisites in both orders. No variant beats plain
+in both. Do not spend extra VRAM on these layouts. Keep compact offset
+as the simplest passing all-scope comparator. The measured sensitivity
+to unpack work motivates testing native mixed-width products.
+
+#### X2A evaluation
+
+Track the [user's shared Gemini design](https://share.gemini.google/G2vgLbusoICz)
+as a hypothesis. Independently implement from the mathematical description.
+Do not import sample code. Compare Q4_X2A, down L10–39 Q5_X2A, and
+additional gate L20–29 Q5_X2A. Recount all 120 tensors and trunk bytes
+from actual geometry, excluding Engram. Keep other tensors fixed to
+isolate the change. Check optional dense and Engram changes separately.
+First isolate rotation and bit allocation using scale fitting, then
+test calibration and Hessian error feedback. Require model quality
+before advancing a format. Check mixed s4 by s8 compilation, actual
+lane layout, high-plane correction, AVX2 sums, FP32 order, parity and
+performance including rotation, packing and placement. Keep final job
+bit equality even where the proposal permits tolerance. Evaluate
+decode and prefill separately before any service change.
+
+First X2A screen. Run unit discovery, then one verified offline run
+with the previous 38 inputs, identical 12 windows and controls. Stop
+on any check failure or after 8 hours. No fitting on evaluation data.
+Use unweighted group least squares, three scale iterations and actual
+plane round trips. Use A8 per 128 and ordered FP32 accumulation.
+Compare unrotated Q4 against GGUF, compact Had128 Q4 against both,
+down promotion against compact and hybrid against down. Apply the same
+six development gates against GGUF to every arm. Also report the
+proposal's stricter mean KL and top1 direction against this control.
+Keep the 4096-token test and full Hessian calibration separate. No
+external numeric threshold from a different corpus or qualification
+from the development set.
+
+#### X2A initial results and mixed DPAS feasibility
+
+abae27096abf9f129f8419cd6e8a9231452360ed. 15 unit tests passed.
+Verified source twice, all 38 inputs, 40 layers and 1332 positions.
+GGUF control reproduced exactly. Trunk payload with other tensors
+held at their original GGUF formats, then full-network scores.
+
+```
+payload unrotated 0 20706578944 4.7278523148822895
+payload compact 0 20706578944 4.7278523148822895
+payload down 30 21713211904 4.957692887921606
+payload hybrid 40 22048756224 5.034306412268045
+arm KL KL95 JS top1 top5 nll ppl failed
+teacher 0.00000000 0.00000000 0.00000000 1.00000000 1.00000000 2.08380580 8.03499037 control
+gguf 0.06590166 0.25230049 0.01448865 0.89939940 0.99699700 2.16524900 8.71677215 control
+unrotated 0.08651098 0.33061541 0.01877630 0.88813814 0.99774775 2.18633795 8.90255178 kl,kl95,js,ppl,top1
+compact 0.07696855 0.26512177 0.01693352 0.88588589 0.99849850 2.19752373 9.00269280 kl,kl95,js,ppl,top1
+down 0.07524369 0.27847070 0.01661546 0.89789790 0.99774775 2.19129755 8.94681452 kl,kl95,js,ppl
+hybrid 0.07390936 0.27114707 0.01639915 0.89789790 0.99849850 2.19536710 8.98329824 kl,kl95,js,ppl
+
+window KL unrotated compact down hybrid
+0 0.1229551 0.1191272 0.1215690 0.1209441
+1 0.1072660 0.0804060 0.0787495 0.0797791
+2 0.1079215 0.1254103 0.1096350 0.1125638
+3 0.1230877 0.1026240 0.1122178 0.1073019
+4 0.0888459 0.0764344 0.0786065 0.0746585
+5 0.0401354 0.0398389 0.0417606 0.0373783
+6 0.0877882 0.0642332 0.0633897 0.0578631
+7 0.0508642 0.0423148 0.0322443 0.0327250
+8 0.0113037 0.0099505 0.0084255 0.0092094
+9 0.0140182 0.0119213 0.0121693 0.0119165
+10 0.1806900 0.1549657 0.1445008 0.1416305
+11 0.1032560 0.0963962 0.0996565 0.1009422
+```
+
+Had128 lowers mean KL but worsens top1 and PPL. Down promotion helps
+all three. Gate promotion lowers mean KL again but increases PPL.
+None passes either quality rule. Keep all out of service. Test
+calibration and precision allocation before reconsideration.
+
+Independent hardware feasibility question for these and other formats.
+Use expert_int8/screen.py REV --x2a. Same toolchain with FP contraction
+off. Do not advance these weights. Independently check Had128 and A8
+on 32 input rows, AVX2 M1/2/4 and ESIMD M32 on the same pooled up
+rows as the previous experiment. Check each integer SB and final
+FP32 bits against the oracle. Compare native s4 (4) and u4 plus
+signed 2-bit correction (5) to preexpanded signed bytes (6 and 7).
+Q5 correction is 16 times (high bit minus one) on unsigned low codes.
+Abort on mismatch or driver error. Smoke UR then clean two processes
+45677654 twice then 76544567 twice. Require both process means lower
+for a win over expanded. Same timing rules, GPU count and exclusions
+as the three-decoder screen except 128 hot CPU repeats with A8
+rearrangement and group sums. Retire verified temporary files.
+No comparison to service speed.
+
+ec068a92f7 stopped before link on missing NAN declaration. No launch. Retired the two verified objects. Include cmath and use group_barrier. Repeat the same plan.
+
+27b82ce5f5, 316096 bytes
+`42bdf629106e5b8c14014805475dd8371698e60a9d898c92042bb495cdd4f7da`.
+Smoke passed the first s4 by s8 integer check but output 0 was
+-0.973865211 vs -0.9738651514. No timing. No new kernel fault.
+Verified and retired. Materialize FP32 terms by canonicalizing
+negative zero before addition. Keep all gates and repeat.
+
+#### Mixed-width DPAS feasibility result
+
+b012bd3e2478204cba961573f917d057cb63d1a3. Packet 3835904 bytes
+`b4903265c464ed764f3b23242b396de0b9f5b980de8e0368def846f292c13f60`.
+Executable 320192 bytes
+`54f0d8112ee7872e5fb4e2f7f646d8960cd18731f701fc9f3b5ab6bd4b5960d2`.
+Compiler warned about the explicit contraction override. Passed UR
+smoke and both clean processes, no new kernel fault. Each weight
+width matched 65536 activation codes, 512 steps, 262144 integer
+block dots and 16384 FP32 outputs on both processors. Temporary
+build retired. Individual microseconds in process order.
+
+```
+cpu1-4 37.8276 38.646 38.6011 39.951 mean 38.7564
+cpu2-4 59.736 58.4143 58.0633 65.7297 mean 60.4858
+cpu4-4 102.0881 103.3795 100.4014 106.8983 mean 103.1918
+gpu32-4 49.5131 23.5707 24.6879 21.3628 mean 29.7836
+cpu1-5 59.7831 53.1414 55.4425 51.9846 mean 55.0879
+cpu2-5 67.1061 68.2998 70.8059 75.1666 mean 70.3446
+cpu4-5 117.7929 114.2048 124.9261 122.4658 mean 119.8474
+gpu32-5 36.0203 35.5354 35.7845 35.4505 mean 35.6977
+gpu32-6 51.1111 51.152 53.0133 53.3243 mean 52.1502
+gpu32-7 53.6025 53.3016 54.7827 48.1487 mean 52.4589
+gpu32-7 56.9833 53.5024 48.191 54.6563 mean 53.3333
+gpu32-6 51.4419 51.2483 53.0767 51.9212 mean 51.9220
+cpu1-5 52.6707 55.4744 54.4421 51.2594 mean 53.4616
+cpu2-5 67.3266 76.1706 70.3442 68.1595 mean 70.5002
+cpu4-5 112.5575 135.9632 120.7196 126.2433 mean 123.8709
+gpu32-5 42.2737 35.956 42.2177 42.5751 mean 40.7556
+cpu1-4 38.8835 48.5264 43.4276 38.6128 mean 42.3626
+cpu2-4 58.1984 59.3036 70.1947 61.4891 mean 62.2965
+cpu4-4 106.9476 101.9934 108.7704 118.5836 mean 109.0737
+gpu32-4 21.5672 21.5676 32.6448 21.64 mean 24.3549
+```
+
+B570 at M32 uses 16 distinct copies. Mixed s4 by s8 is 1.75 and
+2.13 times as fast as expanded INT8 on the same values. Two-DPAS
+Q5 is 1.47 and 1.31 times as fast as its expanded control. The
+two-bit correction consumes a quarter byte per weight at runtime
+in place of the one-bit disk plane. CPU numbers cover one hot
+matrix only and include activation rearrangement and group sums.
+They motivate removing horizontal reductions from each block.
+These are compute fixtures without rotation time or staging, with
+pooled up rows, no native Q4_K_M throughput comparison and no
+quality advancement. Keep the experiments isolated from service.
