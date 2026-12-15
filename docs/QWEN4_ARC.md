@@ -32,7 +32,10 @@ and process memory. Limit CPU optimization to CPU-eligible operations
 such as nonresident experts. Require the same quantized values to run
 efficiently on B570, with device-specific packing and kernels where useful.
 Do not require AVX-512 or VNNI. Check saturation of
-pairwise integer products. Start KV experiments near 8 bits with unchanged weights and
+pairwise integer products. Avoid BF16 in CPU-eligible inference including
+activation inputs. On B570 treat lower-bit floats as storage savings and
+charge conversion costs without assuming faster GEMM than FP16.
+Start KV experiments near 8 bits with unchanged weights and
 check placement through physical 1M. Defer new 4-bit KV. Plan quantization-aware
 training after kernel and numerical contracts stabilize. Keep experimental
 weights separate from installed files. Use /data/llm_models for source
@@ -11528,3 +11531,48 @@ Measure the native GGUF control and the candidate on each device
 before selecting eligible CPU jobs. Keep the ordinary B and
 unified builds and G8 until its independent service checks close.
 No extra engine generation, production rollout or KV change in this trial.
+
+### Whole Unbound distribution gate
+
+Speed is the objective. Use the fixed-size mixed candidate from
+f6be106c06 on the 100 Q4_K routed tensors, preserving the 20
+higher-precision routed tensors. Include every text layer, Engram
+and output head. Measure the complete text model payload and report
+the trunk, PLE and combined bpw separately. Count common metadata
+and alignment for both, excluding unused MTP and vision tensors.
+
+Use nokeepai BF16 51d1db697eb4613ba5aa478d485f0df0feb06190
+as the common teacher. Compare the original cba214e66a GGUF Q4_K_M
+with the fixed candidate in weight-only and W4A8 variants. Apply
+symmetric per-token A8 at the changed projections, including the
+down input after SwiGLU. Preserve the original arithmetic elsewhere.
+Use CPU FP32 evaluation from decoded parameters with identical
+causal masks, independently selected experts, full vocabulary and
+no cache or drafter. This isolates quantization effects from native
+engine optimizations. Do not time the evaluator as inference speed.
+
+Use fixed independent text windows, teacher forcing and every next-token
+position except the last. Report mean and p95 forward KL in nats,
+Jensen-Shannon divergence, top-1 agreement with the teacher, teacher
+argmax inclusion in top five, target NLL and perplexity. Report
+per-window results to expose regressions. Screen for non-inferiority
+with mean and p95 KL and JS at most 1.05 times control, perplexity
+at most 1.01 times control and both agreement rates no more than
+one percentage point below control. These are provisional screening
+margins, not proof of equivalence. No adoption from this small test.
+Require larger held-out tasks, actual native throughput on this PC,
+long-context, service and handoff checks before rollout.
+
+Use the standalone quality venv, Python 3.12.3, torch 2.15.0+cpu,
+Transformers 5.27.1 (Apache-2.0 Qwen4Moe decoder), gguf 0.19.0
+(MIT block decoder), NumPy 2.5.5, numba 0.68.1, llvmlite 0.50.0,
+safetensors 0.8.0 and tokenizers 0.23.3. Check the tensor transforms
+against corresponding BF16 values before scoring. Layout references
+include the GGUF metadata and ggml-org/llama.cpp conversion notes
+at abeada335e2e78bd3fe63febafab7e900ce75810 (MIT). Original adapter
+and metrics. No native engine build or new production format.
+Verify the 33 source shards against the publisher LFS SHA-256 list.
+The initial root tokenizer request failed because the publisher uses
+tokenizer-compat/tokenizer.json. Use the verified compatibility file.
+Keep the full source model under /data/llm_models for conversion and
+subsequent quality checks.

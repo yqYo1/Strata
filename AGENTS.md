@@ -42,6 +42,8 @@ equivalent or better whole-model quality as an adoption gate, using multiple
 metrics including logit KL against a common reference. Evaluate Ryzen
 5000 AVX2 only for work Strata can dispatch to CPU, such as nonresident
 experts. Require efficient Battlemage execution of the same representation.
+Avoid BF16 weights and activations on Ryzen 5000 execution paths. Do not
+budget faster GEMM than FP16 for FP8 or narrower floats on Battlemage.
 No CPU-only prefill requirement. Start KV research near 8 bits and defer
 new 4-bit KV. Plan for QAT after the engine matures.
 See docs/QWEN4_ARC.md for the independent precision and throughput gates.
