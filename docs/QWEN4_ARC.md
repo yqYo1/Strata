@@ -11918,3 +11918,28 @@ Affine uses prearranged FP32 scale and offset arrays. This
 does not measure a production Q4_K kernel. Advance mode 5 only
 as an M32 arithmetic candidate pending real packet parity,
 staging, actual Q4_K comparison and end-to-end evidence.
+
+#### Shared projection packet check
+
+At 84acbd86711255b63f7699238c63015779aea03c the standalone diagnostic
+used 499584-byte executable SHA-256
+`7d05ca35dea3485751cf1ea2601c82fbc51a176ee98d664f8b1897d4943b6d44`
+and the 1050752-byte in-memory fixture
+`1774684aae364eda06d50235edaafb7b73d6f9944f0afb2db152bd4b82d060e1`.
+Verified smoke exit, no fresh fault observed, temporary executable and
+objects retired. Separate CPU and GPU packet preparation matched all
+65536 A8 codes and 32 FP32 scales. The raw sums and FP32 outputs
+matched bit for bit across NumPy, AVX2 M1 and M4, and XMX M32 for
+all 16384 outputs on pooled real up rows and synthetic inputs. This
+uses uniform importance to isolate the arithmetic, with correctly
+rounded device division. No timing inferred for this build.
+
+Retain the two teacher row samples under the model directory for
+the next production comparison. Prioritize up alone against the
+actual dispatched Q4_K kernel. Include activation packing, row
+conversion, placement, fused gate interaction, final routing and
+synchronization. Check identical completed job outputs under forced
+CPU and GPU placement before switching dynamically. Evaluate on
+new held-out sequences before adoption. Keep ordinary Unbound and
+the unified fallback intact, with G8 pending the separate handoff
+and service qualification. No runtime format or scheduler change.
