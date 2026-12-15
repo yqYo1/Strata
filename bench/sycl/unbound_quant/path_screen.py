@@ -12,7 +12,7 @@ from verify_full import guard, verify
 def compare(held):
     import numpy as np
     from bf16_slices import ROWS, selections, target
-    from gain_path import encode_path, expand
+    from gain_path import encode_path, expand, path_codes
     from integer_groups import unpack_fixed, avx2_reference, xe2_dot, xe2_pack, xe2_vnni
 
     sha=("9309201233afffbfad4873c9a52212e9f935a130fc75f63a6472c5d2f2a7339b",
@@ -33,6 +33,8 @@ def compare(held):
             packed=encode_path(w,np.ones((1,k),'f'),mode)
             p=unpack_fixed(packed)
             v=expand(p,mode)
+            codes,unit=path_codes(w,np.ones((1,k),'f'),mode)
+            verify(np.array_equal(v,codes) and np.array_equal(unit,p.scale),"streaming")
             verify(v.min()>=-120 and v.max()<=112,"range")
             dot=v.astype('i')@act.astype('i').T
             for i,a in enumerate(act):

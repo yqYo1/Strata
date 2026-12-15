@@ -12073,3 +12073,37 @@ report per projection. Advance the trellis only if both aggregate metrics
 improve over mode 0 in both samples. Same rule for mode 2. Stop on
 invalid bytes, range, numerical or coverage failure. Require separate
 whole-model evaluation and timed native evidence before adoption.
+
+#### Packet selection results and whole-model screen
+
+16b379be1504298d0cdaed3894a5dbd772f29f60, 12 tests passed. First and
+second samples, each 2654208 weights. Pairs are weight and product
+relative errors in order 0,1,2. Both alternatives pass the aggregate
+proxy, although offset increases second-sample up product error.
+
+```
+0 all 0.06871845 0.06874465 0.06569982 0.06596473 0.06797991 0.06757908
+0 gate 0.06896030 0.06931115 0.06589244 0.06547755 0.06821721 0.06739739
+0 up 0.06857969 0.06834573 0.06558246 0.06640591 0.06791156 0.06770109
+0 down 0.06829332 0.06798761 0.06539016 0.06616785 0.06728097 0.06783894
+1 all 0.06901145 0.06915494 0.06597547 0.06587064 0.06831744 0.06869658
+1 gate 0.06937430 0.06987961 0.06633814 0.06674453 0.06867850 0.06913185
+1 up 0.06872804 0.06859288 0.06567655 0.06486688 0.06806297 0.06885940
+1 down 0.06872140 0.06856058 0.06575103 0.06649065 0.06791283 0.06621408
+```
+
+Require the streaming implementation to agree exactly with the packed
+implementation on the two samples and random weighted rows before the
+next run. Resolve exact half-scale fit ties by retaining the original
+scale. Repeat path_screen.py and tests first. Repeat verify_full.py once
+with the same 38 hashes, 12 development sequences, 4 disjoint calibration
+sequences, Q5_0 Engram, six predeclared quality criteria and controller.
+Keep the same FP32 teacher and GGUF controls. Run 0 plain, 1 path and 2
+offset with actual activation weighting, each on gate, up, down, gate+up
+and all eligible projections. Quantize the corresponding inputs to A8.
+Preserve all higher precision projections. Compare each to GGUF and
+to its matching plain scope. A failed single scope does not qualify
+through a different scope. No selection based on partial metrics.
+Prioritize passing wider coverage with a cheap decoder for separate
+kernel checks. These development data cannot establish adoption.
+Allow up to 8 hours for the single serialized offline run.

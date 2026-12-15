@@ -8,14 +8,15 @@ from torch.nn import functional as F
 from tokenizers import Tokenizer
 from transformers.models.qwen4_moe import modeling_qwen4_moe as hf
 
-from calibrated import calibrated_codes, importance
-from gguf import GGMLQuantizationType, quantize, dequantize
+from calibrated import importance
+from gain_path import path_codes
 from distributions import gates, measures, summarize
 from full_weights import LANG, PARTS, ROOT, Weights, check
 
-ARMS = ("teacher", "gguf", "q8", "gate", "up", "down", "pair", "weight", "a8", "a8q8")
-CHANGED = {"gate": ("gate",), "up": ("up",), "down": ("down",),
-           "pair": ("gate", "up"), "a8": PARTS, "a8q8": PARTS}
+SCOPES = {"gate": ("gate",), "up": ("up",), "down": ("down",),
+          "pair": ("gate", "up"), "all": PARTS}
+FORMAT = {"plain": 0, "path": 1, "offset": 2}
+ARMS = ("teacher", "gguf") + tuple(f"{fmt}_{scope}" for fmt in FORMAT for scope in SCOPES)
 
 
 def integer_linear(x, codes, scale):
@@ -45,20 +46,20 @@ class Routed(nn.Module):
         print("coverage", self.index, int((self.count>0).sum()), int(self.count.sum()), flush=True)
         for part, (w, q, changed) in self.source.items():
             h = importance(self.second["down" if part == "down" else "gate"].numpy(), self.count.numpy())
-            codes = unit = None
-            restored = q
-            if changed:
+            self.parts[part] = {}
+            if not changed:
+                continue
+            for fmt, mode in FORMAT.items():
                 codes = torch.empty_like(w, dtype=torch.int8)
                 unit = torch.empty(w.shape[:2])
                 for start in range(0, 256, 8):
                     batch = w[start:start+8]
-                    v, s = calibrated_codes(batch.flatten(0, 1).numpy(), h[start:start+8])
+                    v, s = path_codes(batch.flatten(0, 1).numpy(), h[start:start+8], mode)
                     codes[start:start+8] = torch.from_numpy(v).view_as(batch)
                     unit[start:start+8] = torch.from_numpy(s).reshape(batch.shape[:2])
-                check(codes.min() >= -120 and codes.max() <= 105, "out-of-range code")
-                restored = codes * unit[..., None]
-                self.weights.audit(f"calibrated.{self.index}.{part}", w, restored)
-            self.parts[part] = (w, q, restored, codes, unit)
+                check(codes.min() >= -120 and codes.max() <= 112, "out-of-range code")
+                self.weights.audit(f"{fmt}.{self.index}.{part}", w, codes * unit[..., None])
+                self.parts[part][fmt] = (codes, unit)
 
     def linear(self, part, e, x):
         if self.arm == "cal":
@@ -67,11 +68,13 @@ class Routed(nn.Module):
             if part in self.second:
                 self.second[part][e] += x.square().sum(0)
             return F.linear(x, self.source[part][0][e])
-        w, q, grid, codes, scale = self.parts[part]
-        if part in CHANGED.get(self.arm, ()) and codes is not None:
-            return integer_linear(x, codes[e], scale[e])
-        m = w if self.arm == "teacher" else grid if self.arm == "weight" else q
-        return F.linear(x, m[e])
+        w, q, changed = self.source[part]
+        if changed and self.arm not in ("teacher", "gguf"):
+            fmt, scope = self.arm.split("_")
+            if part in SCOPES[scope]:
+                codes, scale = self.parts[part][fmt]
+                return integer_linear(x, codes[e], scale[e])
+        return F.linear(x, (w if self.arm == "teacher" else q)[e])
 
     def forward(self, x, indices, routing):
         out = torch.zeros_like(x)
@@ -95,15 +98,9 @@ class Lookup(nn.Module):
     def forward(self, ids):
         if self.ids is None:
             self.ids = ids.clone()
-            bf, gguf = self.weights.lookup(ids)
-            fmt = GGMLQuantizationType.Q8_0
-            packed = quantize(bf.contiguous().numpy().reshape(-1, 128), fmt)
-            check(packed.nbytes == bf.numel()//32*34, "Q8_0 row size")
-            q8 = torch.from_numpy(dequantize(packed, fmt)).view_as(bf)
-            self.weights.audit("Q8_0", bf, q8)
-            self.values = bf, gguf, q8
+            self.values = self.weights.lookup(ids)
         check(torch.equal(ids, self.ids), "different Engram ids")
-        return self.values[0 if self.arm == "teacher" else 2 if self.arm in ("q8", "a8q8") else 1]
+        return self.values[0 if self.arm == "teacher" else 1]
 
 
 def inputs(weights):
@@ -187,7 +184,7 @@ def finish(weights, cfg, states, labels):
         print("window", seq, json.dumps({arm: summarize(v[-1]) for arm, v in scores.items()}), flush=True)
     total = {a: summarize(torch.stack(v)) for a, v in scores.items()}
     print("total", json.dumps(total))
-    print("gates", json.dumps({a: gates(total["q8" if a == "a8q8" else "gguf"], total[a]) for a in ARMS[2:]}))
+    print("gates", json.dumps({a: gates(total["gguf"], total[a]) for a in ARMS[2:]}))
 
 
 @torch.inference_mode()

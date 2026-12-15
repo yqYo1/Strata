@@ -40,3 +40,16 @@ class Paths(unittest.TestCase):
             self.assertEqual(data.nbytes*8,4.5*w.size)
             self.assertEqual(float(np.abs(expand(p,1)[0]).max()),0.)
             self.assertTrue(np.isfinite(p.scale).all())
+
+    def test_streaming(self):
+        from gain_path import path_codes
+        for k in (512,2048):
+            rng=np.random.default_rng(k)
+            w=rng.normal(size=(20,k)).astype("f")
+            w[0]=0
+            h=rng.uniform(.125,8,(4,k)).astype("f")
+            for mode in (0,1,2):
+                p=unpack_fixed(encode_path(w,h,mode))
+                codes,scale=path_codes(w,h,mode)
+                np.testing.assert_array_equal(codes,expand(p,mode))
+                np.testing.assert_array_equal(scale,p.scale)
