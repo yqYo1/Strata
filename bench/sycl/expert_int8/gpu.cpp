@@ -244,6 +244,8 @@ void test(sycl::queue &q,int k,int experts,int tiles,bool reverse,bool smoke,boo
                                       p.x,p.w16,p.x16,p.out,p.step,p.raw}) sycl::free(v,q);
 }
 
+#include "packet.hpp"
+
 int main(int argc,char **argv) {
     if(argc!=2) return 2;
     std::string arg(argv[1]);
@@ -263,6 +265,7 @@ int main(int argc,char **argv) {
         return 4;
     for(int tiles:{1,4}) test(q,2048,smoke?1:16,tiles,reverse,smoke);
     if(smoke) test(q,2048,1,4,false,true,true);
+    if(smoke) common_packet_parity(q);
     q.wait_and_throw();
     std::puts("verified");
 }

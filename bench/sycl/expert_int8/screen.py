@@ -41,7 +41,7 @@ def guard():
     rev = sys.argv[1]
     files = git("ls-files", str(HERE.relative_to(ROOT))).decode().splitlines()
     check(set(files) == {str(p.relative_to(ROOT)) for p in HERE.iterdir()}, "input list")
-    for name in files+SOURCES:
+    for name in files+SOURCES+["bench/sycl/unbound_quant/calibrated.py"]:
         check(git("show", rev+":"+name) == (ROOT/name).read_bytes(), name)
     for line in (HERE/"tools.sha256").read_text().splitlines():
         expected, path = line.split()
@@ -56,6 +56,13 @@ def guard():
 
 def run():
     guard()
+    python = Path.home()/".local/share/strata-sycl/quality-venv/bin/python"
+    check(python.samefile(sys.executable), "encoder Python")
+    packet = subprocess.check_output([python, "-IB", HERE/"packet.py"],
+        env=dict(ENV,NUMBA_NUM_THREADS="6",OPENBLAS_NUM_THREADS="1"), timeout=120)
+    check(len(packet)==589824+2048+262144+128+65536+131072, "packet size")
+    print("packet",len(packet),hashlib.sha256(packet).hexdigest(),flush=True)
+    guard()
     # No retained project build. Verify the original recipe before retiring
     # this one temporary component binary at the end of the measurement.
     temp = Path(tempfile.mkdtemp(prefix="strata-group-"))
@@ -67,7 +74,7 @@ def run():
     commands = [common+["-c", str(source), "-o", str(temp/obj)] for source, obj in
                 [(ROOT/SOURCES[0], "control.o"), (HERE/"cpu.cpp", "cpu.o")]]
     commands.append(common+["-fsycl", "-fsycl-targets=spir64_gen", "-fsycl-device-code-split=per_kernel",
-                            "-Xsycl-target-backend=spir64_gen", "-device bmg-g21", str(HERE/"gpu.cpp"),
+                            "-Xsycl-target-backend=spir64_gen", "-device bmg-g21 -options -cl-fp32-correctly-rounded-divide-sqrt", str(HERE/"gpu.cpp"),
                             str(temp/"control.o"), str(temp/"cpu.o"), "-o", str(exe)])
     for cmd in commands:
         subprocess.run(cmd, cwd=temp, env=ENV, check=True, timeout=180)
@@ -77,7 +84,7 @@ def run():
     def verify():
         guard()
         check(all((p.stat().st_size,sha(p)) == v for p,v in record.items()), "identity")
-    for arg in ("smoke", "forward", "reverse"):
+    for arg in ("smoke",):
         verify()
         env = ENV.copy()
         if arg=="smoke":
@@ -85,9 +92,9 @@ def run():
             env["UR_LOG_VALIDATION"]="level:warning;flush:warning;output:stderr"
         print("launch", arg, flush=True)
         result = subprocess.run([exe,arg], env=env, cwd=temp, timeout=180,
-                                capture_output=True, text=True)
-        print(result.stdout[:12000],result.stderr[:1500],flush=True)
-        check(result.returncode==0 and result.stdout.endswith("verified\n") and not result.stderr,
+                                capture_output=True, input=packet)
+        print(result.stdout[:12000].decode(),result.stderr[:1500].decode(),flush=True)
+        check(result.returncode==0 and result.stdout.endswith(b"verified\n") and not result.stderr,
               (arg,result.returncode))
     verify()
     for p in record:

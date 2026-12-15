@@ -11882,3 +11882,39 @@ Both reuse variants beat modes 0 and 1 by process means. Mode 5
 (four tiles) is faster than mode 1 by 1.85x and 1.74x. Attribute
 this to reusing the unpack, not to the quantizer. Measure the
 affine control with the same reuse before comparing formats.
+
+#### Equal reuse screen
+
+c96a752b965356b876d9c47ce47df27099e9815f, 471408 bytes
+`a22790d8455307edec5a529736a969b0ffc7fd004cb20002d71cea9aaf643774`.
+Same checks, zero mismatches on each 16384-output smoke, two clean
+exits, no new kernel fault observed, temporary build retired. Modes
+6 and 7 reuse affine across two and four tiles. Units as above.
+
+```
+process M-mode six_samples mean
+0 8-0 43.974 31.181 22.34 22.331 22.236 27.584 28.2743
+0 8-1 24.51 24.7 17.551 17.501 17.658 17.619 19.9232
+0 32-0 55.144 50.576 43.878 60.791 60.342 111.787 63.753
+0 32-1 44.839 51.593 51.739 44.803 111.986 44.851 58.3018
+0 32-6 35.667 30.281 37.006 37.226 66.267 72.715 46.527
+0 32-4 34.052 34.013 26.106 26.118 62.422 55.657 39.728
+0 32-7 48.027 54.505 52.751 52.831 48.062 97.29 58.911
+0 32-5 33.955 25.587 20.949 28.434 69.391 46.875 37.5318
+1 8-1 37.498 17.462 17.489 35.745 29.733 17.652 25.9298
+1 8-0 26.16 29.827 29.815 22.355 23.185 29.721 26.8438
+1 32-5 43.414 33.825 25.605 20.927 28.321 20.916 28.8347
+1 32-7 48.219 54.623 54.637 52.759 48.144 87.364 57.6243
+1 32-4 42.659 33.24 26.14 34.39 33.885 46.339 36.1088
+1 32-6 46.248 30.392 37.964 30.296 30.418 63.673 39.8318
+1 32-1 107.732 50.288 51.58 51.527 49.92 57.974 61.5035
+1 32-0 57.539 43.861 43.769 50.719 48.838 48.563 48.8815
+```
+
+M8 ratios 1.42 and 1.04, sensitive to order. M32 mode 1 loses
+to mode 0 in reverse. Both reuse variants pass against matching
+affine, mode 5 vs best affine mode 6 gives 1.24 and 1.38.
+Affine uses prearranged FP32 scale and offset arrays. This
+does not measure a production Q4_K kernel. Advance mode 5 only
+as an M32 arithmetic candidate pending real packet parity,
+staging, actual Q4_K comparison and end-to-end evidence.

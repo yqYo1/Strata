@@ -91,3 +91,18 @@ and rotation by two. Same 512 launches, parity smoke, safety and
 retirement. Compare each matched pair in both processes and compare
 the fastest mean per format in each. Require lower means in both
 processes for a win. No service or production kernel claim.
+
+## Real row parity
+
+After the timing screen run only smoke with the same controller, adding
+correct FP32 division on BMG. Use the verified 581f21cd held-out teacher
+sample from bf16_slices.py and the first 512 up rows in selection order
+across experts. These are pooled rows, not a complete expert. Exercise the
+same row encoder with uniform importance, then recover legal gains including
+the shared tail and verify exact code reconstruction. The diagnostic stream
+stays in memory. Pin the calibration quality venv, generator, source digest
+and seed 570. Require every A8 code, FP32 scale, signed dot and FP32 result
+to match NumPy with separate host and device packet preparation and AVX2
+widths 1 and 4 and mode 5. Cover zeros, ties, tiny values and an outlier.
+No speed claim for this diagnostic. The controller at c96a752b96 remains
+the reproducible timing command. Retire this build after verification.
