@@ -23,9 +23,10 @@ Test independent formats offline first. Budget roughly the original Q4_K_M
 bits per weight or less including metadata, and require lower quality loss
 against the same unquantized weights on held-out prompts. Include task scores,
 logit KL, long-context retrieval and drafter acceptance. Separate storage
-from compute precision. Compare GPU prefill and CPU plus GPU decode independently,
-including packing, transfers, handoff and process memory. Keep GPU-only decode
-as a control. Start KV experiments near 8 bits with unchanged weights and
+from compute precision. Compare GPU alone with GPU plus Ryzen 5000 AVX2
+for prefill and decode independently, including packing, transfers, handoff
+and process memory. Do not require AVX-512 or VNNI. Check saturation of
+pairwise integer products. Start KV experiments near 8 bits with unchanged weights and
 check placement through physical 1M. Defer new 4-bit KV. Plan quantization-aware
 training after kernel and numerical contracts stabilize. Keep experimental
 weights separate from installed files. Tune or replace the drafter independently, recording

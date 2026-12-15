@@ -37,7 +37,9 @@ Trace measured costs to the implementation and preserve numerical correctness,
 state handoff, error handling and maintainability when improving throughput.
 Keep Q4_K_M and NVFP4 fixed for standard Unbound comparisons. Also investigate
 isolated, hardware-specific quantization for Qwen4 Unbound. Target no more
-than roughly Q4_K_M bits per weight and lower quality loss. Start KV research
+than roughly Q4_K_M bits per weight and lower quality loss. Evaluate Ryzen
+5000 AVX2 participation in both prefill and decode without requiring AVX-512.
+Start KV research
 near 8 bits and defer new 4-bit KV. Plan for QAT after the engine matures.
 See docs/QWEN4_ARC.md for the independent precision and throughput gates.
 Preserve the other routes' model and cache formats.
@@ -261,8 +263,9 @@ integration and testing.
   as the adoption standard. Source flags alone do not prove the implemented
   contract. Record revised criteria prospectively and preserve original failed
   receipts; retain bounds, lifetime, fault and physical-context correctness gates.
-- Keep long-prefill inference math on the GPU and minimize CPU work beyond
-  transfer preparation, launch control and validation. Audit existing CPU
+- Keep GPU-only long prefill as the reference. For Qwen4 also evaluate
+  concurrent AVX2 CPU and GPU inference, including transfer, shared RAM
+  bandwidth, critical-path imbalance and synchronization. Audit existing CPU
   grouping/index operations and library fallback or emulation paths explicitly;
   a GPU queue alone does not prove a library performs all arithmetic there.
   Attribute thread CPU time inside GPU waits separately from host computation
