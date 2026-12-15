@@ -44,6 +44,9 @@ No CPU-only prefill requirement. Start KV research near 8 bits and defer
 new 4-bit KV. Plan for QAT after the engine matures.
 See docs/QWEN4_ARC.md for the independent precision and throughput gates.
 Preserve the other routes' model and cache formats.
+Download source model weights for conversion under /data/llm_models,
+including partial BF16 samples. Keep directly served converted models
+in the normal Strata model directory.
 Do not overclock. Drafter settings, algorithms and models may change,
 including replacement of MTP or DFlash. The inference core may be rewritten
 as needed. Preserve API, CLI, server and other functionality and verify

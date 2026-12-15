@@ -32,7 +32,9 @@ Do not require AVX-512 or VNNI. Check saturation of
 pairwise integer products. Start KV experiments near 8 bits with unchanged weights and
 check placement through physical 1M. Defer new 4-bit KV. Plan quantization-aware
 training after kernel and numerical contracts stabilize. Keep experimental
-weights separate from installed files. Tune or replace the drafter independently, recording
+weights separate from installed files. Use /data/llm_models for source
+downloads. Converted models intended for inference may use the usual
+Strata directory. Tune or replace the drafter independently, recording
 its model and settings. Engine rewrites must preserve API, CLI and server
 behavior as well as inference correctness.
 
@@ -11384,3 +11386,33 @@ dwords of paired nibbles and 32 bytes of gains. Unpack to 128
 VNNI dwords without inter-byte carries. Require all recovered
 weights and K32 tiled dots to match exactly for the original sample
 and boundary tests. Reject any saturation. Keep timing separate.
+
+#### Group 8 packed result and direct BF16 comparison plan
+
+At f6e0c165abd313a644df4dd324eb32657dbbf5a6 the five tests and
+the same numerical screen passed. All 13824 group-8 output dots
+matched for the deferred Zen 3 and tiled Xe2 arithmetic references.
+All reconstructed bytes matched. The Xe2 step pairs the low and
+high four-channel halves of each group. For each dword, offset
+the nibbles by eight, multiply by the common gain, add a repeated
+byte of 128 minus eight times the gain and flip each sign bit.
+Before the flip each byte lies in [8,233]. This avoids inter-byte
+carry. On CPU apply each gain in the 16-bit multiply-add after
+the unsigned-signed pair sum (absolute bound 2032). No native
+kernel performance claim.
+
+Use original [BF16](https://huggingface.co/nokeepai/Qwen4-35B-A3B-Unbound/tree/51d1db697eb4613ba5aa478d485f0df0feb06190)
+from the base named by the [GGUF publisher](https://huggingface.co/nokeepai/Qwen4-35B-A3B-Unbound-GGUF/tree/cba214e66a68eb0388dd6573ff7f88d23b64d479).
+Fetch bounded BF16 slices into /data/llm_models/nokeepai. Verify
+the pinned revision, byte ranges, tensor geometry and file digest.
+For layers 0, 9, 10, 19, 28, 39 use 32 rows from experts 0, 127,
+255 in gate, up and down. Compare the original mixed GGUF against
+group 8 and 16 encoded from BF16. Report aggregate relative
+Frobenius errors for weights and products by source type, projection
+and overall. Use 16 signed byte vectors per width as above. Reject
+mismapped tensors (relative GGUF error over 0.3 per slice).
+Require lower overall errors on both metrics than original for
+a quality lead on this sample. Keep the existing precision on
+sensitive tensors as a separate mixed candidate, changing only
+Q4_K tensors to group 8. Retain the BF16 sample for the next
+calibration check. No QAT, task or service claim.
