@@ -299,6 +299,14 @@ integration and testing.
   as the adoption standard. Source flags alone do not prove the implemented
   contract. Record revised criteria prospectively and preserve original failed
   receipts; retain bounds, lifetime, fault and physical-context correctness gates.
+- Investigate numerical differences wherever they occur, including repeat runs
+  on one device. Replay identical inputs, locate the first divergent operation
+  and check both paths against an independent reference. If floating-point
+  evaluation is implicated, test changes to statement and reduction order,
+  contraction and rounding boundaries separately. Algebraic equivalence does
+  not ensure identical execution. Preserve unresolved discrepancies and hold
+  dependent claims. See the numerical checks in
+  [qualification](docs/SYCL_NATIVE16_PREFILL.md#qualification-and-operating-constraints).
 - Keep GPU-only long prefill as the reference. For Qwen4 also evaluate
   concurrent AVX2 CPU and GPU inference, including transfer, shared RAM
   bandwidth, critical-path imbalance and synchronization. Audit existing CPU

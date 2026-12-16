@@ -12546,6 +12546,18 @@ ordinary inference logs and measured results. This applies to Main, collection
 and review. Exclude executable analysis, disassembly, reverse engineering and
 cybersecurity research from this project work.
 
+When results differ, pin the inputs and execution settings, repeat each
+implementation and compare intermediate values to find the earliest divergence.
+Check indexing, dependencies and state lifetime before attributing it to
+rounding. Check both the old and new paths against the intended numerical
+contract and an independent high-precision or exact calculation where feasible.
+For floating-point differences, replay with matched expression order, reduction
+tree, FMA contraction and cast points. Vary each separately, including batch
+or tile shape when it changes the evaluation order. Record what restores
+agreement and whether it also improves accuracy. Preserve failed cases and
+rerun affected checks after a fix. See Thinking Machines Lab on
+[batch invariance](https://thinkingmachines.ai/blog/defeating-nondeterminism-in-llm-inference/).
+
 Before adoption, retain the model prompt-verify, task/agent quality and numerical
 checks, failure ownership and graph/allocation retirement, sustained decode,
 and **physical 262144-token full fill**, final tails/boundaries,

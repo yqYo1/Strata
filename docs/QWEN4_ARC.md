@@ -46,8 +46,11 @@ such as nonresident experts. Require the same quantized values to run
 efficiently on B570, with device-specific packing and kernels where useful.
 Require bit-identical activation rounding, accumulators and final job
 outputs across placements, including fused operations and handoff.
-Investigate device mismatches as implementation problems. Check for
-changes in reduction order, contraction and batching. Treat speed and
+Investigate discrepancies within and across devices using the
+[numerical checks](SYCL_NATIVE16_PREFILL.md#qualification-and-operating-constraints).
+For sparse routing, compare both score arrays and selections with an
+independent calculation, including ties and causal boundaries. Distinguish
+changed positions from changed membership. Treat speed and
 quality metrics depending on suspect code as unreliable until verified
 and rerun. Evaluate the encoding separately with fixed arithmetic.
 Do not require AVX-512 or VNNI. Check saturation of
