@@ -11376,3 +11376,8 @@ and /tmp/q4-g12-build-mAdahdp 35 bytes SHA256
 Use a new committed full toolchain manifest and direct file
 comparison before building G12 again from an empty state.
 Keep all G12 preflight and requalification requirements.
+
+G12 fresh build plan. Compare all 16 tool and driver paths
+to qwen4_arc_gpu.sha256 including their order and actual hashes.
+The first nine generated and project inputs keep separate checks.
+All other G12 gates and source patches remain unchanged.

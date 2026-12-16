@@ -124,9 +124,8 @@ build_inputs() {
         sha256sum "$repo/$fixture" "$repo/$score" "$repo/$decode_head" "$repo/$expert" "$repo/$gdn" "$repo/$allocation" "$repo/$observer" "$repo/$renderer" "$state/q4_context_gate.cpp"
         # Pin both the offline compiler and Level Zero dependencies.
         check_repo_file tools/sycl/qwen4_arc_gpu.sha256
-        match 5e12b569a2d875c8fc9d9dee262b7a7c49abb4f6a2662ca8e89b8445cc5fe945 /usr/bin/ocloc
         sha256sum --check --status "$repo/tools/sycl/qwen4_arc_gpu.sha256" || fail 'GPU toolchain changed'
-        cat "$repo/tools/sycl/qwen4_arc_gpu.sha256"
+        sha256sum /usr/lib/x86_64-linux-gnu/{libocloc.so,libze_intel_gpu.so.1,libigc.so.2,libigdfcl.so.2,libze_loader.so.1}
     fi
     sha256sum "$oneapi" "$compiler/bin/icx" "$compiler/bin/icpx" "$compiler/bin/compiler/clang-23" \
         "$cmake" "$ninja" /usr/bin/ocloc "$adapter" "$compiler/lib/libsycl.so" \
@@ -203,8 +202,8 @@ case $action in
         check_source
         build_inputs > "$state/build-inputs.sha256"
         if [[ $engine == 0178-opt ]]; then
-            [[ $(tail -n +10 "$state/build-inputs.sha256" | sha256sum | cut -d' ' -f1) == \
-               1c7f8dd425d63e8f6a4c3af654ca64b53e7a43036bd566175454e50c4cf08193 ]] || fail 'different Arc toolchain'
+            tail -n +10 "$state/build-inputs.sha256" | cmp - "$repo/tools/sycl/qwen4_arc_gpu.sha256" ||
+                fail 'different Arc toolchain'
         fi
         load_oneapi
         cmake_extra=()
