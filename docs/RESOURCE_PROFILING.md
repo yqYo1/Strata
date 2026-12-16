@@ -20,6 +20,17 @@ with known request boundaries and exclude transitions. Device-wide
 samples include other clients. They cannot attribute a single kernel
 or establish XMX saturation from GPU busy time alone.
 
+On this B570, check that the invoking user can read the device's
+`/sys/class/intel_pmt/telem*/telem` files. Match the resolved paths to
+the BDF. Repeat the capability check after permission changes. In the
+[G12 comparison](QWEN4_ARC.md#qwen4-g12-b570-telemetry), PMT access
+enabled VRAM read/write rates and utilization, PCIe RX/TX, GPU temperature
+and power. EU fields remained unavailable. A zero copy-engine reading
+coexisted with measurable PCIe traffic. For the exact external sampler
+and its tests, use `bench/sycl/q4_dflash2/gpu_probe.py` and
+`test_gpu_probe.py` with the matching trial tree at
+`5a0f8a65e03a07939cacf5455877798f9ce414fd` on `feature/sycl`.
+
 Check startup values observed inside the executable as well as the initial
 environment supplied before exec. `/proc/PID/environ` records the initial exec
 region and does not generally reflect later environment changes; matching it
