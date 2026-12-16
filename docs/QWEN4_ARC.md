@@ -10763,3 +10763,14 @@ state path, ordinary and unified fallbacks preserved. Validate
 with mask then q4 through check-draft, 600 s per process and
 64 MiB each. Require normal exit, no queue or kernel errors
 or fresh GPU faults, no unexpected untested width.
+
+G9 build 1d531135c9ca92bd8f137106e427e9822d1739e5 passed, all
+three identities recorded in tools/sycl/qwen4_dflash2_build.json.
+The outer file-size limit also applied to compiler outputs. Raised
+only the owned Ninja subtree limit to 512 MiB before linking.
+No source, flags or environment changes. Q4_K wide SIMD32 spill
+warnings require actual dispatch confirmation. Retire successful
+/tmp/q4-width-build-b629UZS (5534217 bytes,
+f6fcc1debcaa8a106f8f608dade0334072f8e426c67819ebedc36037611d4c9c).
+Run screen.py width, mask bound 180 s and Q4 bound 600 s,
+shared 64 MiB log cap. Require all markers and re-admission.
