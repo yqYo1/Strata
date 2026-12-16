@@ -10896,3 +10896,12 @@ state, live extent, plan, work and existing 32k control. No speed
 claim. Stop on first mismatch, timeout, queue or driver fault.
 Retain the candidate through this comparison, review before any
 clean service timing. G9 source remains recoverable in Git.
+
+Build 021babbd84b9467d8811d9446c583fa013b428e3 passed.
+Checked patch and input manifests, rendered observer, native
+diff and all three executable identities. Retire build log
+/tmp/q4-rows-build-aEcnm1F (5517802 bytes SHA256
+3ffbc73f003ccbc317375e2901d8260782aac299858bae96bff4e6f0b957bb1c).
+Wide kernel warnings persist. Execute screen.py rows mask 180 s
+then q4 600 s with unchanged G8 graph, ring and mask gates.
+Only on success run edge then 32k audits as above.
