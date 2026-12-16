@@ -13057,3 +13057,146 @@ twice for M1 and M7 but loses twice for M4. Prioritize production
 grouping and measure the full path before changing backends.
 This experiment uses an isolated queue drain after each group and
 an interop kernel. No qualified model speedup or adoption.
+
+#### GPU-resident control of resident prefill work
+
+[Group scheduling in Shelf](https://github.com/kusuriya-labs/shelf/blob/a542c4f13ce4bf381817a2bbe975d1cbb604cf95/docs/mcu/architecture.md)
+and its [dispatch entry](https://github.com/kusuriya-labs/shelf/blob/a542c4f13ce4bf381817a2bbe975d1cbb604cf95/src/shelf/inference/execution/mcu_moe_dispatch.hip)
+(MIT, kusuriya-labs) motivate moving dynamic decisions onto the GPU.
+Independent B570 experiment using our own activation screen and
+[Level Zero indirect launch](https://oneapi-src.github.io/level-zero-spec/level-zero/latest/core/api/apis/command_list.html).
+No Shelf code or AMD queue implementation imported. No persistent
+polling. Single compute list, unchanged driver settings. Distinct
+from CPU placement decisions, which still require host visibility.
+The earlier grouped activation trial included a host wait every
+group. Test removing an additional intermediate host decision.
+
+Use /usr/bin/python3 -IB bench/sycl/q4_l0/run.py HEAD_SHA route.
+Synthetic mask for 16 resident experts with one packed row each.
+A GPU plan, copy grid to host, synchronize, exact launch. B same
+plan with device grid, indirect launch. C same plan, bounded launch
+with inactive groups returning early. Empty mask uses one guarded
+group on A/B. All arms drain each step. No race with other queues.
+128 steps, independent output regions, six of eight steps with
+1/4/16 active respectively, plus one empty and one full. Require
+exact output bits across arms, host reference within 0.003,
+unchanged inactive lanes and tails, correct step state and no
+faults. Same toolchain, guards, warmup, clock floor and retirement
+as the activation screen. Validated smoke then two independent
+clean processes 012210 twice and mirror. For B/A, C/A and B/C
+require lower mean wall in both orders per shape. Record explicit
+middle and final waits. No component speed inference about the
+production scheduler, router, transfer path or drafter.
+
+#### Resident dispatch decision result
+
+aa4a681f5d3fd538e2aea29299f18e1fe8c7bb8c. Validated smoke and
+both orders passed reference, inactive slots, input schedule,
+guard, bitwise and driver checks. Temporary build retired.
+Order, typical active count, arm, four samples of intermediate
+wait/final wait/total us per step, then three means.
+
+```text
+build [('q4_submit', 143016, 'b9d58052d81a9fc91154494c97e306c52cc9e78876945030306f01985f033a1e'), ('activation.bc', 6444, 'c6171cc0becbbb06ec2f246e152ac82cb3c77acfff0b151e4b8ab78256c3a157'), ('activation.spv', 5736, '2676f55e31a12651b9089e8211d3d0c4eb29446195946d0078a2e00147e47c68')]
+0 1 0 96.7183/79.56357/209.52281 90.26983/79.76508/208.6262 93.24743/83.69585/215.7857 100.76801/92.53273/224.97788 95.2509 83.8893 214.7281
+0 1 1 0/90.75571/114.03932 0/82.29063/105.84599 0/94.67463/114.33598 0/97.96105/118.30933 0 91.4205 113.1327
+0 1 2 0/101.16737/119.42878 0/94.16592/115.48369 0/102.21091/119.41289 0/95.12412/115.5996 0 98.1671 117.4812
+0 4 0 86.32459/84.63641/200.91808 83.24525/80.08384/195.41059 97.35176/94.76082/226.29927 86.49948/93.02222/209.28361 88.3553 88.1258 207.9779
+0 4 1 0/97.2563/117.38398 0/76.22259/94.62421 0/100.65107/119.12602 0/83.25975/102.76276 0 89.3474 108.4742
+0 4 2 0/89.08337/107.42444 0/80.23699/97.20752 0/96.18684/115.44916 0/77.37652/97.2321 0 85.7209 104.3283
+0 16 0 70.55075/72.50048/175.71565 89.93326/78.73857/201.58676 77.5758/75.09532/180.46907 86.26496/67.84875/181.36536 81.0812 73.5458 184.7842
+0 16 1 0/59.24029/76.01101 0/88.4081/113.07376 0/77.02891/93.17288 0/52.36018/69.02033 0 69.2594 87.8195
+0 16 2 0/57.61282/73.31577 0/88.24633/106.29488 0/64.90818/80.20336 0/55.61388/71.58563 0 66.5953 82.8499
+1 1 0 83.25007/89.54577/205.2957 71.34063/64.00838/161.99275 96.14403/93.27419/222.62062 98.0889/91.71927/223.63895 87.2059 84.6369 203.387
+1 1 1 0/71.69591/92.62262 0/69.94489/86.81786 0/75.84724/91.49057 0/96.02307/116.64321 0 78.3778 96.8936
+1 1 2 0/86.20784/112.87478 0/84.51869/102.02848 0/100.28018/118.32772 0/122.75444/141.97838 0 98.4403 118.8023
+1 4 0 90.53202/87.0622/208.57406 100.65785/91.83103/225.28916 89.91524/81.24241/200.59262 97.76768/84.68838/214.04774 94.7182 86.206 212.1259
+1 4 1 0/75.06506/90.63044 0/97.34147/117.39768 0/88.02199/107.42701 0/97.81364/117.59055 0 89.5605 108.2614
+1 4 2 0/79.11499/97.16166 0/76.82246/92.22093 0/97.40906/117.09352 0/99.77034/117.64298 0 88.2792 106.0298
+1 16 0 75.97681/73.98946/178.53589 84.19088/74.14175/187.64555 93.67923/88.29481/218.57871 85.78695/83.1687/201.84733 84.9085 79.8987 196.6519
+1 16 1 0/52.00681/67.42387 0/70.93701/88.36624 0/87.97489/118.61529 0/69.61691/89.29957 0 70.1339 90.9262
+1 16 2 0/56.26042/72.45782 0/53.13748/69.0752 0/48.37371/68.84366 0/54.43825/70.6963 0 53.0525 70.2682
+```
+
+Both GPU paths beat A across all six cells. B removes 47–54%
+of A wall. B wins against C at one active slot in both orders.
+C wins at four and sixteen in both orders. Host visibility costs
+include the extra copy launch and synchronization. This test
+models one mid-step round trip. The regular SYCL graph may
+already avoid it. No direct conversion to model throughput.
+Check the actual GPU/CPU dispatch split before integrating.
+
+#### Stable GPU routing for layer-major prefill
+
+G9 lm_experts in Niko 3c18849d1e plus our patches through 32
+downloads IDs and weights and builds stable expert rows on host.
+It uploads tokens and weights per group. 33183 rows x 8 x 40 x
+16 bytes requests 169896960 bytes across both directions. With
+1627 groups in the older 32K diagnostic, that is 3254 row uploads
+vs 80 with full banks. Neither is measured bus traffic. Dispatch
+overlap and actual attainable savings are unknown.
+
+Run q4_l0/run.py with committed HEAD and group. Independent
+SYCL B570 AOT fixture, synthetic hot/mixed 256-expert router
+tables, eight distinct experts per token, 4097/33183/65535 tokens.
+Same queue. A CPU counting sort and per-group uploads with G9
+16-slice/8192-row packing, B same with two bulk uploads,
+C stable device grouping and host count readback. All use full
+destination tables to compare bytes. Production A reuses a smaller
+scratch pair. C requires extra device scratch and cannot replace
+an active full-ID observer. Keep CPU slice planning and validate
+bounds. Exact counts, row order, finite positive weights and guard
+checks against CPU output before accepting times. Smoke then
+two processes 012210 twice and mirror per shape. 16 sweeps per
+batch, at least 1 ms and clock checks as above. Require lower
+mean both orders per B/A, C/B and C/A. Same safety, stop and
+retirement rules. Timing excludes expert staging and projection.
+No full-model inference from the component.
+
+#### Stable expert grouping component outcome
+
+d18097fb67080fd9e4bd35d075be282668740bd7. Single B570, temporary
+167880 byte fixture
+89ac7cf2a168a9004c53b80d537317e1e88973216099447d4875a9d267b64483
+retired after checks. Smoke, both orders, counts, order and
+weight equality, tails and driver checks passed. 16/35/69 groups
+for increasing synthetic lengths. Order, tokens, arm, four samples
+of us per layer and mean.
+
+```text
+0 4097 0 1044.67069 1001.19819 998.71037 1011.37363 1013.9882
+0 4097 1 691.08494 649.33569 275.05981 866.74006 620.5551
+0 4097 2 116.64463 118.12494 99.08969 106.2995 110.0397
+0 33183 0 3249.9365 4015.43025 3501.73181 3200.80838 3491.9767
+0 33183 1 2472.80706 2489.06019 2481.66119 2651.141 2523.6674
+0 33183 2 132.33669 132.11756 122.90331 105.87438 123.308
+0 65535 0 8298.63281 8008.69819 7342.66856 11000.60006 8662.6499
+0 65535 1 4749.31144 4819.61312 5438.04569 8441.51744 5862.1219
+0 65535 2 455.105 170.5605 313.31244 150.246 272.306
+1 4097 0 1189.95419 1041.02694 594.56694 958.31994 945.967
+1 4097 1 301.89969 656.16287 664.10288 627.60163 562.4418
+1 4097 2 472.82019 112.14737 111.13675 104.14544 200.0624
+1 33183 0 3306.51619 3122.93487 3172.1995 3107.12631 3177.1942
+1 33183 1 2431.12169 2637.67125 2507.60138 3091.84819 2667.0606
+1 33183 2 117.22694 109.24631 111.71344 515.73537 213.4805
+1 65535 0 9102.39994 8533.90394 7960.098 6428.92125 8006.3308
+1 65535 1 8294.66913 5118.55656 5303.00888 5172.37544 5972.1525
+1 65535 2 533.68544 224.07313 161.62931 155.96744 268.8388
+```
+
+All three comparisons won in both orders at each shape.
+At 33183 tokens, A/B/C per layer 3492/2524/123 and
+3177/2667/213 us. A to C savings times 40 give 119–135 ms
+without overlap. Only about half a percent of the measured
+service prompt time even at that extrapolation. The host
+needs counts for planning transfers. Preserve full diagnostics
+and host routing callbacks when required. Test reuse of
+projection scratch and consume sorted rows in the router banks
+before considering any service qualification.
+
+For the separate G9 draft trial, see perf/q4-df2-panel
+def3f33458 and 98c5a5ac37. Widths passed the graph prefix
+check. With free generation, adaptive TG 38.73/37.55 lost
+to 38.79/38.20 fixed wide on the 33254-token prose input.
+Different generated lengths prevent attributing the difference
+to dispatch. Production settings remain unchanged.
