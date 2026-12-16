@@ -13177,3 +13177,33 @@ twice for M1 and M7 but loses twice for M4. Prioritize production
 grouping and measure the full path before changing backends.
 This experiment uses an isolated queue drain after each group and
 an interop kernel. No qualified model speedup or adoption.
+
+#### GPU-resident control of resident prefill work
+
+[Group scheduling in Shelf](https://github.com/kusuriya-labs/shelf/blob/a542c4f13ce4bf381817a2bbe975d1cbb604cf95/docs/mcu/architecture.md)
+and its [dispatch entry](https://github.com/kusuriya-labs/shelf/blob/a542c4f13ce4bf381817a2bbe975d1cbb604cf95/src/shelf/inference/execution/mcu_moe_dispatch.hip)
+(MIT, kusuriya-labs) motivate moving dynamic decisions onto the GPU.
+Independent B570 experiment using our own activation screen and
+[Level Zero indirect launch](https://oneapi-src.github.io/level-zero-spec/level-zero/latest/core/api/apis/command_list.html).
+No Shelf code or AMD queue implementation imported. No persistent
+polling. Single compute list, unchanged driver settings. Distinct
+from CPU placement decisions, which still require host visibility.
+The earlier grouped activation trial included a host wait every
+group. Test removing an additional intermediate host decision.
+
+Use /usr/bin/python3 -IB bench/sycl/q4_l0/run.py HEAD_SHA route.
+Synthetic mask for 16 resident experts with one packed row each.
+A GPU plan, copy grid to host, synchronize, exact launch. B same
+plan with device grid, indirect launch. C same plan, bounded launch
+with inactive groups returning early. Empty mask uses one guarded
+group on A/B. All arms drain each step. No race with other queues.
+128 steps, independent output regions, six of eight steps with
+1/4/16 active respectively, plus one empty and one full. Require
+exact output bits across arms, host reference within 0.003,
+unchanged inactive lanes and tails, correct step state and no
+faults. Same toolchain, guards, warmup, clock floor and retirement
+as the activation screen. Validated smoke then two independent
+clean processes 012210 twice and mirror. For B/A, C/A and B/C
+require lower mean wall in both orders per shape. Record explicit
+middle and final waits. No component speed inference about the
+production scheduler, router, transfer path or drafter.

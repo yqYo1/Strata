@@ -33,7 +33,7 @@ def digest(path):
 
 def guard():
     rev = git(ROOT, "rev-parse", "HEAD").decode().strip()
-    check(sys.flags.isolated and sys.dont_write_bytecode and sys.argv[1:]==[rev], "revision")
+    check(sys.flags.isolated and sys.dont_write_bytecode and sys.argv[1:] in ([rev],[rev,"route"]), "revision")
     paths = git(ROOT,"ls-files",str(HERE.relative_to(ROOT))).decode().splitlines()
     check({ROOT/p for p in paths}==set(HERE.iterdir()),"unexpected input")
     for path in paths:
@@ -80,12 +80,13 @@ def main():
     print(sys.argv[1],tmp,flush=True)
     environment=env()
     target=tmp/"q4_submit"
+    route=sys.argv[2:]==["route"]
     bc=tmp/"activation.bc"
     module=tmp/"activation.spv"
     command([IC+"/bin/compiler/clang-23","-target","spir64","-x","cl","-cl-std=CL2.0",
-             "-O2","-emit-llvm","-c",HERE/"activation.cl","-o",bc],tmp,environment,60)
+             "-O2","-emit-llvm","-c",HERE/("route.cl" if route else "activation.cl"),"-o",bc],tmp,environment,60)
     command([IC+"/bin/compiler/llvm-spirv",bc,"-o",module],tmp,environment,60)
-    command([IC+"/bin/icpx","-O3","-std=c++20","-fsycl","-march=znver3",HERE/"submit.cpp",
+    command([IC+"/bin/icpx","-O3","-std=c++20","-fsycl","-march=znver3",HERE/("route.cpp" if route else "submit.cpp"),
              "-lze_loader","-o",target],tmp,environment,180)
     def identity():
         return [(p.name,p.stat().st_size,digest(p)) for p in (target,bc,module)]
@@ -108,8 +109,11 @@ def main():
         check(not re.search(r"gpu hang|gpu reset|devcoredump|xe 0000:05:00.0:.*(reset|wedged|\*error\*)",journal,re.I),"driver")
         print(log[:20000],flush=True)
         check("B570" in log and log.endswith("PASS\n") and not re.search("UR_RESULT_ERROR|exception|device lost",log,re.I),order)
-        check(log.count("\ntime ")==(0 if order<0 else 48) and
-              log.count("\ndevice_ns ")==(15 if order<0 else 0),"counts")
+        check(log.count("\ntime ")==(0 if order<0 else (36 if route else 48)), "batch count")
+        if route:
+            check(log.count("\nroute PASS ")==3,"route checks")
+        else:
+            check(log.count("\ndevice_ns ")==(15 if order<0 else 0),"device samples")
         check(not re.search("error|invalid|warning",log,re.I),"runtime diagnostics")
     verify()
     shutil.rmtree(tmp)
