@@ -12,7 +12,7 @@ REPO = Path(__file__).resolve().parents[2]
 RECORD = "tools/sycl/qwen4_dflash2_build.json"
 # Observer generator and include are engine inputs. Only the committed
 # controllers can evolve once the generation has been recorded.
-CHECKS = ("bench/sycl/q4_dflash2/width.py", "bench/sycl/q4_dflash2/service.py", "tools/sycl/qwen4_arc_bench.py", "tools/sycl/qwen4_dflash2_check.py",
+CHECKS = ("bench/sycl/q4_dflash2/service.py", "tools/sycl/qwen4_arc_bench.py", "tools/sycl/qwen4_dflash2_check.py",
           "bench/sycl/q4_dflash2/test_startup.py", "bench/sycl/q4_dflash2/extent.py",
           "bench/sycl/q4_dflash2/screen.py", "bench/sycl/q4_dflash2/compare.py",
           "bench/sycl/q4_dflash2/panel.py", "bench/sycl/q4_dflash2/budget.py",

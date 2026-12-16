@@ -1,0 +1,288 @@
+--- a/engine/sycl/src/prefill/prefill.cpp
++++ b/engine/sycl/src/prefill/prefill.cpp
+@@ -3,6 +3,7 @@
+ #include <sycl/sycl.hpp>
+ #include <dpct/dpct.hpp>
+ #include "strata/sycl_queue.hpp"
++#include "qwen4_prefill_rows.hpp"
+ #include "strata/kprof.hpp"
+ #include "strata/copy_queue.hpp"
+ #include "strata/prefill/xmx_moe.hpp"
+@@ -6834,6 +6835,15 @@
+     // The normal path keeps every host subspan live through the sweep
+     // drain. Bit 0 is an independent blocking reference, bit 1 validates
+     // the IDs reaching the device on the same queue before embedding.
++    static const int prefill_rows_mode = [] {
++        const char* v = std::getenv("STRATA_QWEN4_PREFILL_ROWS");
++        if (!v) return 0;
++        return v[0] >= '0' && v[0] <= '2' && !v[1] ? int(v[0] - '0') : -1;
++    }();
++    if (prefill_rows_mode < 0) {
++        err = "prefill (qwen4 layer-major): invalid row mode";
++        return false;
++    }
+     static const int prefill_id_mode = [] {
+         const char* v = std::getenv("STRATA_QWEN4_PREFILL_ID_CHECK");
+         if (!v) return 0;
+@@ -7061,11 +7071,36 @@
+
+         auto lm_experts = [&](int64_t l) -> bool {
+             const int64_t rows = W_mw * K;
+-            if (DPCT_CHECK_ERROR(m.cs->memcpy(m.lm.ids_host, m.lm.ids_bank, (size_t) rows * sizeof(int32_t))) != 0 ||
+-                DPCT_CHECK_ERROR(m.cs->memcpy(m.lm.w_host, m.lm.w_bank, (size_t) rows * sizeof(float))) != 0 ||
+-                !restore.queues.compute_ready()) {
+-                err = "prefill (qwen4 layer-major): routing download failed";
+-                return false;
++            std::vector<int32_t> cnt((size_t) NEr, 0), off((size_t) NEr + 1, 0);
++            const bool gpu_rows = prefill_rows_mode == 2 && NEr == 256 && K == 8 &&
++                W_mw >= 32 && W_mw <= 65536 && !ledger && !projections && !on_routes;
++            const bool bank_rows = gpu_rows || prefill_rows_mode == 1;
++            if (gpu_rows) {
++                // The first gather overwrites Xs only after the in-order copies finish.
++                try {
++                    if (audit_prefill_ids) {
++                        m.cs->memcpy(m.lm.row_tok_host, m.lm.ids_bank, size_t(rows) * sizeof(int32_t));
++                        m.cs->memcpy(m.lm.row_w_host, m.lm.w_bank, size_t(rows) * sizeof(float));
++                    }
++                    strata::qwen4_prefill_rows::prefill_reuse_bank(*m.cs, int(rows),
++                        m.lm.ids_bank, m.lm.w_bank, m.Xs, size_t(max_exp_rows) * N * sizeof(uint16_t),
++                        m.lm.ids_host);
++                } catch (const std::exception& ex) {
++                    err = std::string("prefill (qwen4 layer-major): routing: ") + ex.what();
++                    return false;
++                }
++                if (!restore.queues.compute_ready()) {
++                    err = "prefill (qwen4 layer-major): asynchronous routing failure";
++                    return false;
++                }
++                std::copy_n(m.lm.ids_host, NEr, cnt.begin());
++            } else {
++                if (DPCT_CHECK_ERROR(m.cs->memcpy(m.lm.ids_host, m.lm.ids_bank, (size_t) rows * sizeof(int32_t))) != 0 ||
++                    DPCT_CHECK_ERROR(m.cs->memcpy(m.lm.w_host, m.lm.w_bank, (size_t) rows * sizeof(float))) != 0 ||
++                    !restore.queues.compute_ready()) {
++                    err = "prefill (qwen4 layer-major): routing download failed";
++                    return false;
++                }
+             }
+             // The routing wait also completed all input copies on cs.
+             if (audit_prefill_ids && l == 0) {
+@@ -7077,26 +7112,59 @@
+                 std::fprintf(stderr, "Q4 prefill ids mode=%d first=%lld rows=%lld chunks=%lld verified\n",
+                              prefill_id_mode, (long long) mw_off, (long long) W_mw, (long long) nc);
+             }
+-            if (ledger) ledger->routes(int(l), m.lm.ids_host, m.lm.w_host, NEr);
+-            if (on_routes) on_routes(l, m.lm.ids_host, rows);
+-
+-            std::vector<int32_t> cnt((size_t) NEr, 0), off((size_t) NEr + 1, 0);
+-            for (int64_t i = 0; i < rows; ++i) {
+-                const int32_t e = m.lm.ids_host[(size_t) i];
+-                if (e < 0 || e >= NEr) {
+-                    err = "prefill (qwen4 layer-major): routed expert id out of range";
++            if (!gpu_rows) {
++                if (ledger) ledger->routes(int(l), m.lm.ids_host, m.lm.w_host, NEr);
++                if (on_routes) on_routes(l, m.lm.ids_host, rows);
++
++                for (int64_t i = 0; i < rows; ++i) {
++                    const int32_t e = m.lm.ids_host[(size_t) i];
++                    if (e < 0 || e >= NEr) {
++                        err = "prefill (qwen4 layer-major): routed expert id out of range";
++                        return false;
++                    }
++                    ++cnt[(size_t) e];
++                }
++            }
++            for (int32_t e = 0; e < NEr; ++e) off[(size_t) e + 1] = off[(size_t) e] + cnt[(size_t) e];
++
++            if (gpu_rows && audit_prefill_ids) {
++                m.cs->memcpy(m.lm.ids_host, m.lm.ids_bank, size_t(rows) * sizeof(int32_t));
++                m.cs->memcpy(m.lm.w_host, m.lm.w_bank, size_t(rows) * sizeof(float));
++                if (!restore.queues.compute_ready()) {
++                    err = "prefill (qwen4 layer-major): row audit download failed";
+                     return false;
+                 }
+-                ++cnt[(size_t) e];
++                auto next = off;
++                for (int64_t i = 0; i < rows; ++i) {
++                    const int32_t e = m.lm.row_tok_host[i];
++                    if (e < 0 || e >= NEr || next[e] >= off[e+1]) {
++                        err = "prefill (qwen4 layer-major): row audit count mismatch";
++                        return false;
++                    }
++                    const int32_t p = next[e]++;
++                    if (m.lm.ids_host[p] != i / K ||
++                        std::memcmp(m.lm.w_host + p, m.lm.row_w_host + i, sizeof(float))) {
++                        err = "prefill (qwen4 layer-major): row audit token or weight mismatch";
++                        return false;
++                    }
++                }
+             }
+-            for (int32_t e = 0; e < NEr; ++e) off[(size_t) e + 1] = off[(size_t) e] + cnt[(size_t) e];
+-
+-            std::vector<int32_t> fill(off.begin(), off.end() - 1);
+-            for (int64_t i = 0; i < rows; ++i) {
+-                const int32_t e = m.lm.ids_host[(size_t) i];
+-                const int32_t p = fill[(size_t) e]++;
+-                m.lm.row_tok_host[(size_t) p] = (int32_t) (i / K);
+-                m.lm.row_w_host[(size_t) p] = m.lm.w_host[(size_t) i];
++            if (prefill_rows_mode && (l == 0 || audit_prefill_ids))
++                std::fprintf(stderr, "Q4 prefill rows mode=%d selected=%d layer=%lld rows=%lld audited=%d\n",
++                    prefill_rows_mode, gpu_rows ? 2 : int(bank_rows), (long long) l,
++                    (long long) rows, int(gpu_rows && audit_prefill_ids));
++            if (!gpu_rows) {
++                std::vector<int32_t> fill(off.begin(), off.end() - 1);
++                for (int64_t i = 0; i < rows; ++i) {
++                    const int32_t e = m.lm.ids_host[(size_t) i];
++                    const int32_t p = fill[(size_t) e]++;
++                    m.lm.row_tok_host[(size_t) p] = (int32_t) (i / K);
++                    m.lm.row_w_host[(size_t) p] = m.lm.w_host[(size_t) i];
++                }
++                if (bank_rows) {
++                    m.cs->memcpy(m.lm.ids_bank, m.lm.row_tok_host, size_t(rows) * sizeof(int32_t));
++                    m.cs->memcpy(m.lm.w_bank, m.lm.row_w_host, size_t(rows) * sizeof(float));
++                }
+             }
+
+             std::vector<int32_t> uniq;
+@@ -7328,14 +7396,16 @@
+                 projections->rows(int(l), m.lm.row_tok_host, m.lm.row_w_host);
+             }
+             for (const Grp& gp : grps) {
+-                if (DPCT_CHECK_ERROR(m.cs->memcpy(m.lm.dev_tok, m.lm.row_tok_host + gp.r0,
++                if (!bank_rows && (DPCT_CHECK_ERROR(m.cs->memcpy(m.lm.dev_tok, m.lm.row_tok_host + gp.r0,
+                                                   (size_t) gp.nr * sizeof(int32_t))) != 0 ||
+                     DPCT_CHECK_ERROR(m.cs->memcpy(m.lm.dev_w, m.lm.row_w_host + gp.r0,
+-                                                  (size_t) gp.nr * sizeof(float))) != 0) {
++                                                  (size_t) gp.nr * sizeof(float))) != 0)) {
+                     err = "prefill (qwen4 layer-major): expert row table upload failed";
+                     return false;
+                 }
+-                gather_rows16(m.lm.x_ffn_h, m.lm.dev_tok, m.Xs, gp.nr, N, m.cs);
++                auto* row_ids = bank_rows ? m.lm.ids_bank + gp.r0 : m.lm.dev_tok;
++                auto* row_weights = bank_rows ? m.lm.w_bank + gp.r0 : m.lm.dev_w;
++                gather_rows16(m.lm.x_ffn_h, row_ids, m.Xs, gp.nr, N, m.cs);
+                 if (had_gu) strata::kernels::hadamard_rows_f16(m.Xs, gp.nr, N, had_block, had_sx, m.cs);
+
+                 const int ngx = (int) (gp.j1 - gp.j0);
+@@ -7544,7 +7614,7 @@
+                                 throw std::runtime_error("Qwen4 noncontiguous projection source");
+                             projections->inspect(int(l), sl.e, sl.r0, sl.nr, resident(sl.e), lay.blob_bytes(l),
+                                 arena->blob(l, sl.e), bd, m.dq_gu[qd], m.dq_d[qd],
+-                                m.lm.dev_tok + o, m.lm.dev_w + o, m.lm.x_ffn_h, m.Xs + o * N,
++                                row_ids + o, row_weights + o, m.lm.x_ffn_h, m.Xs + o * N,
+                                 m.GU + o * kFF2, m.Hh + o * kFF, m.Dm + o * N);
+                         }
+                         ++projected;
+@@ -7573,7 +7643,7 @@
+                 int64_t o = 0;
+                 for (int i = 0; i < ngx; ++i) {
+                     const int32_t nr = slices[gp.j0 + (size_t) i].nr;
+-                    moe_scatter_add(m.Dm + o * N, m.lm.dev_tok + o, m.lm.dev_w + o, m.lm.moe_acc, nr, (int) N, m.cs);
++                    moe_scatter_add(m.Dm + o * N, row_ids + o, row_weights + o, m.lm.moe_acc, nr, (int) N, m.cs);
+                     o += nr;
+                 }
+                 core::progress_beat();
+--- /dev/null
++++ b/engine/sycl/src/prefill/qwen4_prefill_rows.hpp
+@@ -0,0 +1,102 @@
++#pragma once
++#include <sycl/sycl.hpp>
++#include <cstdint>
++#include <stdexcept>
++
++// Qwen4 prefill only. All allocations must be in the compute context.
++namespace strata::qwen4_prefill_rows {
++constexpr int E=256, K=8, block=256;
++static_assert(sizeof(int)==4 && sizeof(float)==4);
++// Per-tile counts, then exclusive tile offsets for every expert. Input
++// indices are unique within a tile. The scatter uses one bit per lane.
++inline void prefill_group(sycl::queue& q,int n,const int* ids,const float* weights,
++                   int* hist,int* counts,int* tokens,float* scales) {
++    int tiles=(n+block-1)/block;
++    sycl::nd_range<1> grid{sycl::range<1>(tiles*block),sycl::range<1>(block)};
++    q.submit([&](sycl::handler& h){
++        sycl::local_accessor<int,1> bins(E,h);
++        h.parallel_for(grid,[=](sycl::nd_item<1> it){
++            int i=it.get_global_linear_id(),lane=it.get_local_linear_id();
++            bins[lane]=0;
++            it.barrier(sycl::access::fence_space::local_space);
++            if(i<n) {
++                int e=ids[i];
++                if(unsigned(e)<E)
++                    sycl::atomic_ref<int,sycl::memory_order::relaxed,sycl::memory_scope::work_group,
++                        sycl::access::address_space::local_space>(bins[e]).fetch_add(1);
++            }
++            it.barrier(sycl::access::fence_space::local_space);
++            hist[it.get_group_linear_id()*E+lane]=bins[lane];
++        });
++    });
++    q.parallel_for(sycl::nd_range<1>(E*block,block),[=](sycl::nd_item<1> it){
++        int e=it.get_group_linear_id(), lane=it.get_local_linear_id();
++        int stride=(tiles+block-1)/block;
++        int begin=lane*stride,end=sycl::min(tiles,begin+stride);
++        int sum=0;
++        for(int j=begin;j<end;++j) sum+=hist[j*E+e];
++        int off=sycl::exclusive_scan_over_group(it.get_group(),sum,sycl::plus<int>());
++        for(int j=begin;j<end;++j) {
++            int t=hist[j*E+e];
++            hist[j*E+e]=off;
++            off+=t;
++        }
++        if(lane==block-1) counts[e]=off;
++    });
++    q.parallel_for(sycl::nd_range<1>(E,E),[=](sycl::nd_item<1> it){
++        int e=it.get_local_linear_id();
++        counts[E+e]=sycl::exclusive_scan_over_group(it.get_group(),counts[e],sycl::plus<int>());
++    });
++    q.submit([&](sycl::handler& h){
++        sycl::local_accessor<unsigned,1> mask(8*E,h);
++        h.parallel_for(grid,[=](sycl::nd_item<1> it){
++            int i=it.get_global_linear_id(),lane=it.get_local_linear_id();
++            for(int w=0;w<8;++w) mask[w*E+lane]=0;
++            it.barrier(sycl::access::fence_space::local_space);
++            int e=i<n?ids[i]:-1;
++            unsigned bit=1u<<(lane%32);
++            if(unsigned(e)<E)
++                sycl::atomic_ref<unsigned,sycl::memory_order::relaxed,sycl::memory_scope::work_group,
++                    sycl::access::address_space::local_space>(mask[(lane/32)*E+e]).fetch_or(bit);
++            it.barrier(sycl::access::fence_space::local_space);
++            if(unsigned(e)>=E) return;
++            int dest=counts[E+e]+hist[it.get_group_linear_id()*E+e];
++            for(int w=0;w<lane/32;++w) dest+=sycl::popcount(mask[w*E+e]);
++            dest+=sycl::popcount(mask[(lane/32)*E+e]&(bit-1));
++            if(unsigned(dest)<unsigned(n)) {
++                tokens[dest]=i/K;
++                scales[dest]=weights[i];
++            }
++        });
++    });
++}
++
++inline size_t scratch_bytes(int n) {
++    if(n<=0 || n>65536*K || n%K) throw std::invalid_argument("Qwen4 prefill rows");
++    return size_t((n+block-1)/block*E+2*E+2*n)*sizeof(int);
++}
++
++// A single disjoint scratch region holds the histogram, offsets and
++// sorted rows until the two final device copies have consumed them.
++inline void prefill_reuse_bank(sycl::queue& q,int n,int* ids,float* weights,
++                               void* storage,size_t bytes,int* host_counts) {
++    if(!q.is_in_order() || !ids || !weights || !storage || !host_counts ||
++       reinterpret_cast<uintptr_t>(storage)%alignof(int) || bytes<scratch_bytes(n))
++        throw std::invalid_argument("Qwen4 prefill row workspace");
++    auto* hist=static_cast<int*>(storage);
++    auto* counts=hist+(n+block-1)/block*E;
++    auto* tokens=counts+2*E;
++    auto* scales=reinterpret_cast<float*>(tokens+n);
++    prefill_group(q,n,ids,weights,hist,counts,tokens,scales);
++    q.memcpy(ids,tokens,n*sizeof(int));
++    q.memcpy(weights,scales,n*sizeof(float));
++    q.memcpy(host_counts,counts,E*sizeof(int)).wait_and_throw();
++    int total=0;
++    for(int e=0;e<E;++e) {
++        if(unsigned(host_counts[e])>unsigned(n-total))
++            throw std::runtime_error("Qwen4 prefill count overflow");
++        total+=host_counts[e];
++    }
++    if(total!=n) throw std::runtime_error("Qwen4 prefill invalid route");
++}
++} // namespace strata::qwen4_prefill_rows

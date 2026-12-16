@@ -525,31 +525,22 @@ struct Dflash2DecodeParity {
         q.memset(d.logits_, 0xff, d.ndraft_ * V * sizeof(float));
         q.memset(d.fn_, 0xff, B * H * sizeof(float));
         q.memset(d.d_out_, 0xff, 64 * sizeof(int32_t));
-        const int rows = d.short_head_ ? 3 : d.ndraft_;
         if (graph) {
             check(d.draft(taps, n, pos, anchor, out.tokens.data(), out.probs.data(), err), err);
         } else {
             d.stage(n, pos, B, pos + n, anchor);
             check(d.record_context(taps, n, err), err);
             check(d.record_block(err), err);
-            q.memcpy(out.tokens.data(), d.d_out_, rows * sizeof(int32_t));
-            q.memcpy(out.probs.data(), d.d_out_ + 16, rows * sizeof(float));
+            q.memcpy(out.tokens.data(), d.d_out_, d.ndraft_ * sizeof(int32_t));
+            q.memcpy(out.probs.data(), d.d_out_ + 16, d.ndraft_ * sizeof(float));
         }
         q.wait_and_throw();
         out.hidden = readback(q, d.fn_, B * H);
-        out.logits = readback(q, d.logits_, rows * V);
-        if (d.short_head_) {
-            auto untouched = readback(q, d.logits_ + rows * V, (d.ndraft_ - rows) * V);
-            for (float value : untouched) {
-                uint32_t bits;
-                std::memcpy(&bits, &value, sizeof(bits));
-                check(bits == 0xffffffffu, "overrun of inactive head rows");
-            }
-        }
+        out.logits = readback(q, d.logits_, d.ndraft_ * V);
         for (const auto& v : {&out.hidden, &out.logits})
             check(std::all_of(v->begin(), v->end(), [](float x){ return std::isfinite(x); }), "nonfinite block");
         for (int i = 0; i < 7; ++i) {
-            if (i < rows)
+            if (i < d.ndraft_)
                 check(out.tokens[i] >= 0 && out.tokens[i] < V && out.probs[i] > 0 && out.probs[i] <= 1,
                       "invalid draft");
             else check(!out.tokens[i] && !out.probs[i], "inactive draft");
@@ -864,8 +855,6 @@ struct Dflash2DecodeParity {
         check(norm > 0 && std::sqrt(err2 / norm) <= 0.00001 && peak <= 0.0001 &&
               raw.tokens == prepared.tokens, "head parity");
         d.reset();
-        const bool width_trial = !panel && !requested && q4;
-        if (width_trial) d.enable_decode_widths();
         check(d.prepare(taps.get(), err), err);
         if (const char* key = std::getenv("STRATA_Q4_PANEL_FIXTURE")) {
             const std::string action(key);
@@ -1029,21 +1018,6 @@ struct Dflash2DecodeParity {
             if (requested) compare_decode_head(d, graph, n);
             auto direct = block(d, taps.get(), n, pos, false);
             compare(direct, graph);
-            if (width_trial) {
-                check(d.decode_short_head(true), "short head refused");
-                check(d.exec_[n+B] && d.exec_[n] && d.exec_[n] != d.exec_[n+B], "missing width bank");
-                auto short_graph = block(d, taps.get(), n, pos, true);
-                auto short_direct = block(d, taps.get(), n, pos, false);
-                compare(short_direct, short_graph);
-                check(short_graph.hidden == graph.hidden &&
-                      !std::memcmp(short_graph.logits.data(), graph.logits.data(), 3 * V * sizeof(float)) &&
-                      !std::memcmp(short_graph.tokens.data(), graph.tokens.data(), 3 * sizeof(int32_t)) &&
-                      !std::memcmp(short_graph.probs.data(), graph.probs.data(), 3 * sizeof(float)),
-                      "short draft prefix changed");
-                check(d.decode_short_head(false), "wide head refused");
-                compare(graph, block(d, taps.get(), n, pos, true));
-                std::printf("width prefix PASS taps=%d rows=3/7\n", n);
-            }
             pos += n;
         }
         for (int width = 6; width >= 1; --width) {

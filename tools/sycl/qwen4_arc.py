@@ -62,7 +62,7 @@ def infer_engine(state: Path, explicit: str | None) -> str:
     if explicit is not None:
         return explicit
     name = state.name
-    if name.endswith(("-0178-opt", "-0178-opt-dflash2", "-0178-opt-panel", "-0178-opt-width")):
+    if name.endswith(("-0178-opt", "-0178-opt-dflash2", "-0178-opt-panel", "-0178-opt-rows")):
         return "0178-opt"
     if name.endswith("-0178"):
         return "0178"

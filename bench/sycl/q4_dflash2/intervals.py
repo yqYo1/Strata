@@ -309,6 +309,11 @@ def handoff_work(trace):
 
 def schedule(opt):
     pair = getattr(opt, "count_pair", False)
+    if getattr(opt, "rows_handoff", False):
+        require(opt.case in ("edge", "32k") and not any((pair, opt.cnr, opt.focus, opt.verify_ids,
+                opt.ledger, opt.project, opt.reuse, opt.fence, opt.gdn, opt.gdn_handoff)),
+                "isolated prefill row audit")
+        return ((1, 2),) * 3
     if getattr(opt, "gdn_handoff", False):
         require(opt.case == "32k" and not any((pair, opt.cnr, opt.focus, opt.verify_ids, opt.ledger,
                                               opt.project, opt.reuse, opt.fence, opt.gdn)),
@@ -380,7 +385,7 @@ def inspect(proc, size, streamed, mode, profile, ids):
     require(f"STRATA_QWEN4_PREFILL_ID_CHECK={ids}".encode() in env and
             f"STRATA_QWEN4_PREFILL_PROBE={mode}".encode() in env and
             all(f"{k}={os.environ[k]}".encode() in env for k in
-                ("STRATA_QWEN4_PREFILL_FENCE", "STRATA_QWEN4_PREFILL_GDN",
+                ("STRATA_QWEN4_PREFILL_ROWS", "STRATA_QWEN4_PREFILL_FENCE", "STRATA_QWEN4_PREFILL_GDN",
                  "STRATA_QWEN4_PREFILL_LEDGER", "STRATA_QWEN4_PREFILL_REUSE", "STRATA_QWEN4_PREFILL_PROJECT")) and
             b"STRATA_QWEN4_LM_MAX_W=40960" in env and b"STRATA_QWEN4_PREFILL_REPORT=1" in env,
             "probe settings")
@@ -456,13 +461,18 @@ def exercise(proc, native, size, count, streamed, mode, profile, ids):
     fence = int(os.environ["STRATA_QWEN4_PREFILL_FENCE"])
     gdn = int(os.environ["STRATA_QWEN4_PREFILL_GDN"])
     reuse = int(os.environ["STRATA_QWEN4_PREFILL_REUSE"])
+    row_mode = int(os.environ["STRATA_QWEN4_PREFILL_ROWS"])
+    markers = [line for line in log.splitlines() if line.startswith("Q4 prefill rows ")]
+    expected = [f"Q4 prefill rows mode={row_mode} selected={row_mode} layer={layer} "
+                f"rows={(count-1)*8} audited={int(row_mode==2)}" for layer in range(40)] if row_mode else []
+    require(markers == expected, ("row dispatch", markers[:2], len(markers)))
     trace = parse_probe(log, mode, count - 1, plan, size, fence, gdn, reuse)
     ledger = ledger_receipt(log, trace, count - 1, os.environ["STRATA_QWEN4_PREFILL_LEDGER"] == "1")
     project = int(os.environ["STRATA_QWEN4_PREFILL_PROJECT"])
     projections = projection_receipt(log, trace[0]["experts"] if trace else [], ledger, count - 1, project)
     span_ms = sum(t["sweep"]["span_ns"] for t in trace) * 1e-6
     require(span_ms <= float(done[3]) + 0.1, ("span exceeds engine prompt time", span_ms, done[3]))
-    print("result", json.dumps(dict(project=project, projections=projections, cbwr=os.environ.get("MKL_CBWR"),
+    print("result", json.dumps(dict(row_mode=row_mode, project=project, projections=projections, cbwr=os.environ.get("MKL_CBWR"),
                                     ids=ids, mode=mode, fence=fence, gdn_mode=gdn, token=token[0], pp_ms=float(done[3]),
                                     state=logical, live=info, ledger=ledger, reuse=reuse,
                                     free=int(free), slots=int(slots[0]), plan=plan, trace=trace)), flush=True)
@@ -515,6 +525,7 @@ def main():
     parser.add_argument("--fence", type=int, choices=(0, 1), default=0)
     parser.add_argument("--reuse", type=int, choices=(0, 1), default=0)
     parser.add_argument("--gdn", type=int, choices=(0, 1, 2), default=0)
+    parser.add_argument("--rows-handoff", action="store_true", help="audit prefill expert grouping")
     parser.add_argument("--gdn-handoff", action="store_true", help="check all 32k GDN routes with counters only")
     opt = parser.parse_args()
     require(digest(Path(sys.executable)) == PYTHON, "Python")
@@ -536,10 +547,12 @@ def main():
     results = []
     for i, (mode, ids) in enumerate(jobs):
         gdn = i if opt.gdn_handoff else opt.gdn
+        row_mode = i if opt.rows_handoff else 0
         folder = root / str(i)
         folder.mkdir(mode=0o700)
         log = run(root, revision, f"interval-{i}", [sys.executable, "-B", __file__, opt.case, "--worker",
                   folder, "--mode", str(mode), "--ids", str(ids), *extra], CASES[opt.case][2], PATH=benchmark_path(),
+                  STRATA_QWEN4_PREFILL_ROWS=str(row_mode),
                   STRATA_QWEN4_PREFILL_ID_CHECK=str(ids), STRATA_QWEN4_PREFILL_LEDGER="1" if opt.ledger else "0",
                   STRATA_QWEN4_PREFILL_REUSE=str(opt.reuse), STRATA_QWEN4_PREFILL_PROJECT=str(opt.project),
                   STRATA_QWEN4_PREFILL_FENCE=str(opt.fence), STRATA_QWEN4_PREFILL_GDN=str(gdn),
@@ -549,6 +562,7 @@ def main():
         require(result["cbwr"] == settings.get("MKL_CBWR"), "CNR receipt")
         require((result["mode"], result["ids"]) == (mode, ids), "observer mode")
         require((result["fence"], result["gdn_mode"]) == (opt.fence, gdn), "prefill settings")
+        require(result["row_mode"] == row_mode, "prefill rows mode")
         require(result["reuse"] == opt.reuse, "split reuse")
         require(result["project"] == opt.project and bool(result["projections"]) == bool(opt.project),
                 "projection selection")
@@ -566,7 +580,7 @@ def main():
                     "GDN handoff work changed")
         for field in ("token", "state", "live", "slots", "plan"):
             require(result[field] == ref[field], ("observer perturbation", field))
-        if opt.count_pair or opt.verify_ids or (opt.ledger and mode == 1):
+        if opt.rows_handoff or opt.count_pair or opt.verify_ids or (opt.ledger and mode == 1):
             require(result["trace"] == ref["trace"], "input transfer changed routing or work")
         print(i, mode, ids, result["pp_ms"], result["slots"], result["free"], result["plan"], flush=True)
         if mode in (2, 3):
@@ -578,6 +592,9 @@ def main():
                     require(all(x[k] == y[k] for k in x if k not in TIMES), "observer changed work")
                 print("sweep", b["sweep"], {k: sum(l[k] for l in b["layers"]) for k in
                       (*TIMES, "h2d", "copies", "calls", "gpairs", "ref", "reg33", "wide", "lv2")}, flush=True)
+    if opt.rows_handoff:
+        print("prefill row handoff PASS", flush=True)
+        return
     if opt.gdn_handoff:
         print("GDN handoff PASS", flush=True)
         return

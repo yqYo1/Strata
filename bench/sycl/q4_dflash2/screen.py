@@ -229,7 +229,7 @@ def service(root, revision, case, kind, mode=None):
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("action", choices=("width", "build", "qualify", "handoff", "mask"))
+    parser.add_argument("action", choices=("build", "qualify", "handoff", "mask"))
     action = parser.parse_args().action
     revision = git("rev-parse", "HEAD")
     require(digest(Path(sys.executable)) == PYTHON, "Python")
@@ -239,20 +239,6 @@ def main():
     if action == "build":
         require(not STATE.exists(), "generation exists")
         run(root, revision, "build", [SHELL, "build"], 3900)
-        return
-    if action == "width":
-        mask_trace(root, revision)
-        log = run(root, revision, "q4", [SHELL, "check-draft", "q4"], 600)
-        for n in range(1, 9):
-            require(log.count(f"width prefix PASS taps={n} rows=3/7") == 1, ("width", n))
-        for marker in ("head type=8 soa=1 rows=248320", "repacked_bytes=540344320",
-                       "decode graph PASS selector=q4 payloads=8 widths=7 vocab=248320",
-                       "ring PASS rewind=59 swapped=2035 cold=2035"):
-            require(marker in log, marker)
-        for bad in ("UR_RESULT_ERROR", "parity failed", "SYCL exception", "asynchronous exception"):
-            require(bad not in log, bad)
-        admit(STATE)
-        print("width graphs PASS", flush=True)
         return
     if action == "mask":
         mask_trace(root, revision)

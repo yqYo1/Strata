@@ -10876,3 +10876,23 @@ and /tmp/strata-width-code-mcfsgwsf (18 files 126607 bytes,
 278cc28af3478150887dc692f4094738679eb0dfafee2c917e2d17a6417e33f8).
 Keep ordinary and unified fallbacks. Next temporary third generation
 is G10 for prefill bank audit against CPU controls. Review at audit.
+
+#### G10 Unbound prefill bank audit
+
+Verified and retired the recorded G9 build and code logs. Use
+G8 patches 01–31 and G8 parity, new native opt-rows worktree,
+same panel state, replace the failed G9 width trial with prefill
+patch 32 generated from feature/sycl fa5d281cab (original code,
+SHA256 9ed2719a8516d3099754754e332db46b436ae57120e2ced89503cac3318644b7).
+Synthetic 33183 savings 143–152 ms extrapolated over 40 layers
+motivate a full-path evaluation, no inferred throughput gain.
+Use qwen4_arc.sh --engine 0178-opt build, 3600 s, 64 MiB log.
+Recheck G8 parity mask and q4. Run intervals.py edge then 32k
+--rows-handoff, same pinned cases and retained controls, counters
+only plus input audit 2. Independent mode 0 original host, 1 bulk
+host, 2 device rows, each case. Require all dispatch markers,
+all 40 GPU row audits bitwise against the input, identical tokens,
+state, live extent, plan, work and existing 32k control. No speed
+claim. Stop on first mismatch, timeout, queue or driver fault.
+Retain the candidate through this comparison, review before any
+clean service timing. G9 source remains recoverable in Git.
