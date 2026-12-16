@@ -1,0 +1,14 @@
+--- a/engine/sycl/src/kernels/cuda/qsa_prompt_attn_esimd.dp.cpp
++++ b/engine/sycl/src/kernels/cuda/qsa_prompt_attn_esimd.dp.cpp
+@@ -62 +62,4 @@
+-    simd<int, 32> cell = gather<int, 32>(idsb, lane * 4u, ok, simd<int, 32>(0));
++    // Keep the base inside the ID row even for an entirely masked tail tile.
++    simd<uint32_t, 32> offsets = simd<uint32_t, 32>(pos) * 4u;
++    offsets.merge(0u, !ok);
++    simd<int, 32> cell = gather<int, 32>(idsb, offsets, ok, simd<int, 32>(0));
+@@ -666 +669 @@
+-                simd<int, 32> rowsK = cell_rows(idsb + c0 + 32 * t, a.pt, c0 + 32 * t, n, kvh, a.nkv, a.pshift, a.pmask, fallback);
++                simd<int, 32> rowsK = cell_rows(idsb, a.pt, c0 + 32 * t, n, kvh, a.nkv, a.pshift, a.pmask, fallback);
+@@ -700 +703 @@
+-                    const simd<int, 32> rowsV = cell_rows(idsb + c0 + 32 * st, a.pt, c0 + 32 * st, n, kvh, a.nkv, a.pshift, a.pmask, fallback);
++                    const simd<int, 32> rowsV = cell_rows(idsb, a.pt, c0 + 32 * st, n, kvh, a.nkv, a.pshift, a.pmask, fallback);

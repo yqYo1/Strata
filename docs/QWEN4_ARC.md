@@ -11616,3 +11616,25 @@ No model retry. Hold long runs until the ID tail fix, asynchronous
 dependency audit and bounded QSA validation with progress markers.
 Retire /tmp/strata-q4-dflash2-mask-tl79mn_b after push, one file
 725340 bytes list ed60a02715fd1f7ca69f44b66cf065c2640d96a8a36810f81b85a6779a1aa3cb.
+
+#### G12 isolated ID gather
+
+Use bench/sycl/q4_tail_safe/check.py with pinned G12 inputs.
+Original local edit to the Niko 3c18849d1e kernel with G12 patches.
+Apply to a temporary copy. Hold the engine unchanged. Both K and V
+pass the start of the row, offset only active lanes, redirect inactive
+offsets to zero, preserve existing gather masks and fallback. Build
+the exact patched cell_rows in an independent B570 AOT fixture.
+Check one traced submission for widths 1..2051, both heads, all 2176
+positions per width including completely masked lanes, permuted IDs
+and reversed resident pages against scalar host indexing. Require
+exact integer equality, successful trace and no new faults. Compile
+240 s, trace 60 s, 64 MiB combined. Stop on mismatch. Review and
+retire temporary executable and logs after recording evidence.
+No speed inference, model run or reset attribution.
+
+In G12 layer-major prefill the step upload uses a per-chunk slice of
+the sweep steps vector. The in-order compute queue consumes it before
+the sweep_ready wait and before the next sweep can reuse the vector.
+The candidate validates pages before attention. The preceding progress
+marker still cannot identify the individual operation that stalled.
