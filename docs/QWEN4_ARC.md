@@ -10905,3 +10905,31 @@ diff and all three executable identities. Retire build log
 Wide kernel warnings persist. Execute screen.py rows mask 180 s
 then q4 600 s with unchanged G8 graph, ring and mask gates.
 Only on success run edge then 32k audits as above.
+
+G10 audit at 80a02e9079dede69d10f3bbef380817cd9204fef passed.
+Mask 145, q4 eight payloads seven widths and ring 59/2035/2035.
+All GPU layers verified in both cases. Three arms in order
+0,1,2 match input and expert work, token and state including
+the retained 32k control. 2387 slots, 891 MiB free. Diagnostic
+times only. Token, prompt ms and handoff SHA256 follow.
+
+    4098 borrowed 358 capacity 740392960
+    62 6230.5 5557.9 5829.0 35e679c8303ef2ffc19d3f2b2d65341d44916ecd5ddc074b595069472a9bda7d
+    33185 borrowed 970 capacity 2054930432
+    481 22918.3 23020.0 25334.6 70a2e0a20cf67f32a010501ea27ddc531990c451b8c85411afc8198ea2ebea1e
+
+Retire verified logs under /tmp after push.
+- strata-q4-dflash2-rows-po75290s mask.log 725340 92b13c08883a9cf7f9dc9ef288a1c3500cf9089c0b4f0992459441fcdf259911
+- same q4.log 2188 e86622ba02cff67ad9cdcebd535f2e42f49690c2673fb012f80d378e0999d1b4
+- strata-q4-phases-a1qyuh56 6 387267 63b14f4cf0086051c5df509277fc3d5e39ca4a2b0b4d3e084d3dd9764c7eaa0e
+- strata-q4-phases-rk3_1r0a 6 480065 c4bf5102d39b5b13a4993d7dd2629df54769b1fd6b06bee9d84fb1a0e359e305
+
+Retain G10 for recurrence.py rows clean comparison 012210.
+Use the same G8 service GDN A and two 33185 fresh requests
+after the 45-token warmup. Freeze both request hashes and
+placement. Stop on guard failure. Compare 01,12,02 separately.
+Require lower prompt ms in both mirrored comparisons and no
+higher mean TTFT separately at each request position for a
+lead. Require 02 and 12 for GPU advancement, 01 for CPU bulk.
+This is a screen only. No generation or adoption claim.
+Review generation after this trial.

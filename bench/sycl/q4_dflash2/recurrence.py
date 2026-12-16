@@ -85,8 +85,55 @@ def timing_verdict(gates):
     return 0 if all(gates.values()) else 3
 
 
+@dataclass(frozen=True)
+class RowTrial(Recurrence):
+    grouping: int
+
+    def settings(self, trace):
+        require(not trace and self.grouping in range(3) and self.mode == 0, "row trial")
+        return {**super().settings(trace), "STRATA_QWEN4_PREFILL_ROWS": str(self.grouping)}
+
+    def validate(self, server, rows, cap, trace):
+        super().validate(server, rows, cap, trace)
+        markers = [s for s in server.splitlines() if s.startswith("Q4 prefill rows ")]
+        expected = [f"Q4 prefill rows mode={self.grouping} selected={self.grouping} layer=0 "
+                    f"rows={(TOKENS-1)*8} audited=0"] * len(rows) if self.grouping else []
+        require(markers == expected, ("prefill row dispatch", markers))
+
+
+def time_rows(rev):
+    from screen import STATE, admit
+    admit(STATE)
+    hashes = ("d2bff7c04a557797dbe00c71e3316e5c510b00abd8cd02c3e55e875efeee6531",
+              "e1c934439de3c9c144612f7fb4296615789b6ce6952986f6fad6445b2e8f8911")
+    root = Path(tempfile.mkdtemp(prefix="strata-q4-row-speed-"))
+    print(root, rev, flush=True)
+    samples = []
+    for i, arm in enumerate((0, 1, 2, 2, 1, 0)):
+        label = f"{i}-{arm}"
+        rows = process(root, rev, label, "Q", "prefill", CAP, False,
+                       sweep=RowTrial(65536, TOKENS, 0, 0, arm))
+        for row, expected in zip(rows, hashes, strict=True):
+            require(row["request_sha256"] == expected and row["generated_tokens"] == 24 and
+                    row["sweep"] == (33184, 967, 2054356992), "workload or placement")
+            print("row-time", label, expected[:12], row["prompt_ms"], row["prompt_tps"],
+                  row["ttft_s"], row.get("output_sha256"), row.get("reasoning_sha256"), flush=True)
+        samples.append(rows)
+    admit(STATE)
+    for a, b in ((0, 1), (1, 2), (0, 2)):
+        for pos in (0, 1):
+            wins = all(samples[k(b)][pos]["prompt_ms"] < samples[k(a)][pos]["prompt_ms"]
+                       for k in (lambda x: x, lambda x: 5-x))
+            def ttft(x):
+                return samples[x][pos]["ttft_s"] + samples[5-x][pos]["ttft_s"]
+            print("row-gate", a, b, pos, wins, ttft(b) <= ttft(a), flush=True)
+
+
 def main():
     args = sys.argv[1:]
+    if args == ["rows"]:
+        require(digest(Path(sys.executable)) == PYTHON, "Python")
+        return time_rows(git("rev-parse", "HEAD"))
     audit = args == ["audit"]
     require(audit or (len(args) == 2 and args[0] == "timing" and
                       re.fullmatch("[0-9a-f]{64}", args[1])), "audit or timing with audit hash")
