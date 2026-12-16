@@ -14550,3 +14550,17 @@ exe {'sha256': 'fc535be6e22ba7c694699263b765c58a6891c103b05013c8e16637a343da5dab
 Retire /tmp/q4-prefill-index-pkvvowct after push. Verified against
 Git and recipe, 12 3081711 files/bytes, fixture list SHA256
 8fd228ba47022493dd70fb22ad225b8126967846f393a38312e25de4b07f52b2.
+
+Arm reverse at 81f51208138f77b7587d8d01ccf9342ec5738d65 passed trace and check.
+Mode 11 reduces short-case inversions and changes but raises peak error. Retirement verification first requested four in error. Verified the actual reverse variant with original hashes unchanged.
+    audit cells=33184 mode=6 affected=26 added=233 first=31 nonuniform=13879 edge=13879 peak=2.21268512046e-06 gap=2.83892787195e-08
+    audit cells=33184 mode=11 affected=3 added=146 first=91 nonuniform=0 edge=0 peak=1.46062386808e-06 gap=2.83892787195e-08
+    audit cells=262127 mode=6 affected=26 added=104 first=26 nonuniform=17871 edge=17871 peak=1.73447035579e-06 gap=0
+    audit cells=262127 mode=11 affected=0 added=0 first=-1 nonuniform=0 edge=0 peak=1.46062386808e-06 gap=0
+
+Kernel bdc4f46d33dadbd34bdae27f8e4dd60fbd757f1a75ceae5762f2807e28b2555c
+source 0e155ab6c5a3346b0eff217123d796ea2d3953c9b3c67e3132730d1f2bdf293d
+exe {'sha256': 'da8bf387e48784c9574e449bd02b6f429db67a1b37692155b9cbd5f89f32cbdd', 'size': 1858904}
+Retire /tmp/q4-prefill-index-ymnYsW3g after push. Verified against
+Git and recipe, 12 3076629 files/bytes, fixture list SHA256
+891927d9b250fe3a5502e22c9989abf902f03b034edf6145f6569ba5cb0523f2.
