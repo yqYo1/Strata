@@ -14429,3 +14429,43 @@ inside and outside the last partial span. Keep first witnesses.
 Do not time or promote. Retire private output after verification
 against committed inputs and compact evidence. Use anomalies to
 select the next arithmetic or layout test.
+
+At e829fee5f37d56dd9abfef81eb3ed47f61e5c774 both replays passed.
+Prior host results repeated. Exact accumulation of packed operands
+with four vs three products changed 2/152 vs 2/152 at 33184, zero
+at 262127. Peak errors 5.72924e-7 vs 6.28826e-7. After FP32 final
+rounding 4/197 vs 4/273 and 1/500 vs 1/500, peaks 7.02335e-7 vs
+8.11591e-7. Pairwise four vs three differed only after rounding
+at 33184 (2/76). Original vs packed four rounded scores changed
+3/75 there. First swaps q91 52/245 and q223 255/99 as above.
+
+Device trace launch counts 5 6 9 9 7 7 5 5 6 10 8 6.
+All nine check shapes passed. Every device selection agreed
+with host ranking of that device's scores. Below are differences
+against exact arithmetic (queries/new tokens, unequal scores
+among repeated keys, peak score error and worst inversion gap).
+
+    cells  modes       changed  unequal   peak         gap
+    33184  0,1,8       4/333        0     2.212685e-6  1.872922e-7
+           2,4        74/884    17029     2.956148e-3  1.188963e-3
+           3,5,6,7    25/327    13859     2.212685e-6  1.872922e-7
+           9,10,11     5/255        0     1.234205e-6  1.872922e-7
+    262127 0,1,8       1/1004       0     2.212685e-6  6.345839e-8
+           2,4        93/372    21950     2.956148e-3  0
+           3,5,6,7    22/88     17857     1.734470e-6  0
+           9,10,11     0/0          0     1.234205e-6  0
+
+All nonuniform repeated scores were in the mixed oneMKL edge.
+At 33184 q6 mode 0 ranks blocks 22/34 by 3.88347125/3.8834722,
+reversing their exact order. Mode 11 ties repeats of those keys
+at 3.88347197. At 262127 q223 mode 0 reverses 1026/1127
+(5.5695591/5.56956053). All 1004 membership differences there
+favor mode 11. This reopens the consistent edge candidate for
+quality tests. The shorter case remains mixed. No model claim.
+
+Private /tmp/q4-prefill-index-OCltwvrb generated source SHA256
+5984a5ef8078aa82c80403a126cc3a9515e6d787cafe6ec921df3b28faa2eccb,
+1858800 byte executable 3fadbfd357eaa981a9474c3f211536db6d175776f654442914b2782d6b826dca.
+Reconstructed source, build recipe, dependencies, geometry, executable
+and stage hashes verified. Retire after push, 12 files 3075336 bytes
+relative fixture list 45f5d7d159923e9d801788793ff5c8f7cb103f36c9a9a9b644b767118712cb9d.
