@@ -11654,3 +11654,12 @@ Retain the one-launch requirement and all original conditions.
 
 Host sentinel only. Use the same G12 kernel and recipe with the
 same output and launch checks as the first tail trial.
+
+##### Isolated gather passed at 79d7de77aeecd2fbe08b5ab144a83cc039fdc05b
+
+Same patched kernel and rows digests. Binary 140112 bytes
+dd06a59659dd235c3467df9fbe5e4174203d920d7e64ec19efa3747133e3e530.
+One traced submission. All 8925952 GPU positions equal the integer
+oracle, no driver event. This covers row mapping only. Retire
+/tmp/strata-q4-rows-7tnsf06h after push, 5 files 203573 bytes
+list f366a76981225765eb7ddca8941c0c6732607bf9ad5ad522d584be22eaedb2e9.
