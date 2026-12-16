@@ -49,7 +49,7 @@ def placement_profile():
     return profile
 
 
-def inspect(parent, arm, window, trace, profile, *, layout=None, layer=True, short=None, dossier=False, sweep=None, recurrence=None):
+def inspect(parent, arm, window, trace, profile, *, layout=None, layer=True, short=None, dossier=False, sweep=None, recurrence=None, service_mask=None):
     for p in processes():
         try:
             if (p / "exe").readlink() != STATE / "build/strata":
@@ -69,6 +69,8 @@ def inspect(parent, arm, window, trace, profile, *, layout=None, layer=True, sho
                 require(item in env, item)
             require((b"STRATA_TRACE=1" in env) == trace, "observer")
             requested = sweep.settings(trace) if sweep is not None else {}
+            if service_mask is not None:
+                requested = {"STRATA_QWEN4_PREFILL_QSA": str(service_mask)}
             for name in ("STRATA_QWEN4_PREFILL_QSA", "STRATA_QWEN4_QSA_CHECK", "STRATA_QWEN4_QSA_REPORT",
                          "STRATA_QWEN4_PREFILL_INDEX_LD"):
                 actual = [x for x in env if x.startswith((name + "=").encode())]
@@ -106,8 +108,13 @@ def inspect(parent, arm, window, trace, profile, *, layout=None, layer=True, sho
                              b"STRATA_Q4_PREFILL_CPU=", b"STRATA_QWEN4_DECODE_WINDOWS=",
                              b"STRATA_QWEN4_DECODE_BUDGET=", b"STRATA_QWEN4_DF2_HEAD="):
                     require(not any(x.startswith(name) for x in env), name)
-            if recurrence is not None:
-                recurrence.inspect_native(env, False)
+            if recurrence is not None or service_mask is not None:
+                if recurrence is not None:
+                    recurrence.inspect_native(env, False)
+                else:
+                    for key in (b"STRATA_QWEN4_PREFILL_GDN=", b"STRATA_QWEN4_DF2_HEAD=",
+                                b"STRATA_QWEN4_DECODE_BUDGET=", b"STRATA_QWEN4_PREFILL_PROBE="):
+                        require(not any(x.startswith(key) for x in env), key)
                 for key in (b"STRATA_QWEN4_PREFILL_REPORT=1", b"STRATA_QWEN4_LM_SUBCHUNK=2048",
                             b"STRATA_QWEN4_LM_BALANCE=0"):
                     require(key in env, key)
@@ -195,7 +202,7 @@ def check_slots(server, slots):
             and "slot 0 verified" in server, ("initial slots", slots, allocated, filled))
 
 
-def process(root, revision, label, arm, case, window=40960, trace=False, *, sweep=None, recurrence=None):
+def process(root, revision, label, arm, case, window=40960, trace=False, *, sweep=None, recurrence=None, service_mask=None):
     check_inputs(case)
     profile = placement_profile()
     local = REPO / ".venv/bin/python"
@@ -227,15 +234,20 @@ def process(root, revision, label, arm, case, window=40960, trace=False, *, swee
                     str(sweep.minimum if sweep is not None else 40960)])
     if trace:
         cmd.append("--trace-layer-major")
-    if recurrence is not None:
+    if recurrence is not None or service_mask is not None:
         require(not trace and sweep is None and arm=="Q" and case in ("agent","prose","code"),
-                "recurrence service")
-        extra.update(recurrence.settings(False))
+                "prefill service")
+        if service_mask is not None:
+            require(recurrence is None and service_mask in range(4), "isolated QSA service")
+            extra["STRATA_QWEN4_PREFILL_QSA"] = str(service_mask)
+        else:
+            extra.update(recurrence.settings(False))
         extra.update(STRATA_QWEN4_PREFILL_REPORT="1", STRATA_QWEN4_LM_SUBCHUNK="2048",
                      STRATA_QWEN4_LM_BALANCE="0")
     extra["STRATA_DF2_RING_LOG"] = "1"
     run(root, revision, label, cmd, 1500 if case == "prose" else 1200,
-        lambda pid: inspect(pid, arm, window, trace, profile, sweep=sweep, recurrence=recurrence),
+        lambda pid: inspect(pid, arm, window, trace, profile, sweep=sweep, recurrence=recurrence,
+                            service_mask=service_mask),
         PATH=benchmark_path(), PYTHONDONTWRITEBYTECODE="1",
         STRATA_ESIMD_LV="2", STRATA_COPY_ENGINE="0", STRATA_QWEN4_LM_MAX_W=str(window), **extra)
     server = (folder / "server.log").read_text(errors="replace")

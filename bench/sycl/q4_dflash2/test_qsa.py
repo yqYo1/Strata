@@ -11,6 +11,19 @@ class QSAChecks(unittest.TestCase):
         stream.__enter__()
         self.addCleanup(stream.__exit__, None, None, None)
 
+    def test_generation_crossover(self):
+        from service import QSA_ORDERS, qsa_decisions
+        for order in (*QSA_ORDERS, *zip(*QSA_ORDERS)):
+            self.assertEqual(sorted(order), list("ABCD"))
+        groups = [{k: dict(prompt=10-i, ttft=11-i, tg=20+i, wall=12-i)
+                   for i, k in enumerate("ABCD")} for _ in QSA_ORDERS]
+        groups[0]["D"]["tg"] = 11
+        results = qsa_decisions(groups)
+        self.assertEqual(results["AD"]["tg"], (23/20, 3))
+        self.assertEqual(results["AD"]["prompt"], (.7, 4))
+        with self.assertRaises(RuntimeError):
+            qsa_decisions(groups[:-1])
+
     def test_progress_requires_ordered_completions(self):
         lines = []
         for layer in range(3, 40, 4):

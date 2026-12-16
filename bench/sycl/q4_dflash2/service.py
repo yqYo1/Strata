@@ -81,5 +81,54 @@ def main():
     print("closed suite", case, flush=True)
 
 
-if __name__=="__main__":
+# Latin square with reverse pairs. Keep the two generation workloads separate.
+QSA_ORDERS = ("ABDC", "CDBA", "BCAD", "DACB")
+QSA_PAIRS = ("AB", "AC", "AD", "BD", "CD")
+
+
+def qsa_decisions(groups):
+    require(len(groups) == 4 and all(set(g) == set("ABCD") for g in groups), "coverage")
+    decisions = {}
+    for pair in QSA_PAIRS:
+        outcome = {}
+        for metric in ("prompt", "ttft", "tg", "wall"):
+            a, b = ([g[k][metric] for g in groups] for k in pair)
+            ratio = statistics.median(b) / statistics.median(a)
+            wins = sum((y >= x if metric == "tg" else y < x) for x, y in zip(a, b, strict=True))
+            outcome[metric] = (ratio, wins)
+        decisions[pair] = outcome
+    return decisions
+
+
+def qsa_generation(case, rev):
+    require(case in ("code", "prose") and git("rev-parse", "@{u}") == rev, "generation scope")
+    admit(STATE)
+    root = Path(tempfile.mkdtemp(prefix="strata-q4-qsa-" + case + "-"))
+    print(root, flush=True)
+    groups = []
+    reference = None
+    for i, order in enumerate(QSA_ORDERS):
+        group = {}
+        for arm in order:
+            label = f"{i}-{arm}"
+            rows = process(root, rev, label, "Q", case, CAP, service_mask="ABCD".index(arm))
+            row, = rows
+            group[arm] = describe(rows)
+            server = (root / label / "server.log").read_text(errors="replace")
+            require("Q4Stage " not in server and "Q4QSA " not in server, "audit on clean generation")
+            plan = check_routes(server, rows, case)
+            key = row["request_sha256"], plan
+            if reference is None:
+                reference = key
+            require(key == reference and row["output_sha256"] and row["reasoning_sha256"],
+                    "request, placement or output evidence")
+            if case == "code":
+                require(row["output_sha256"] == CODE and group[arm]["accept"] >= .60, "code or acceptance")
+        groups.append(group)
+    admit(STATE)
+    for pair, result in qsa_decisions(groups).items():
+        print("generation comparison", pair, result, flush=True)
+
+
+if __name__ == "__main__":
     main()

@@ -12065,3 +12065,27 @@ Retire after push (files, bytes, relative list).
 
     /tmp/strata-q4-qsa-audit-mj3c3l_u 60 840832 1b1f46a2e0da1ce36e76dcf17ceaf812826c72875c904db5e05104d8eb125280
     /tmp/strata-q4-qsa-timing-py7hupm_ 240 1469965 7e1bf0ad4eb4628623a715fae1b82a9620d3e9b4963e1449d9a52d3f78e8c4b6.
+
+##### G13 sustained generation crossover
+
+Run host tests, then qsa.py code and separately qsa.py prose.
+G13 standard adaptive service, calibrated 2244 initial slots,
+DFlash2 Q4 spec 8 threshold 0.6, NVFP4, Engram RAM, 65536 context,
+layer major 4096/2048 cap 40960. Fix balance off. Opening code
+33184 and prose 33254 fresh tokens. Require router plan and loan
+match, complete thinking and answer with >=1024 generated,
+unchanged code answer with >=60% acceptance. Report prose acceptance
+as observed (weak below 40%). Stop a workload on any guard failure,
+new fault, timeout 1200 s code or 1500 s prose per process, 64 MiB
+text. No sampler. Record hashes and hold unequal generated sequences
+for fixed-prefix comparison. Different output or acceptance prevents
+attributing speed differences to decode implementation alone.
+
+Each case uses four independent process groups ABDC CDBA BCAD DACB.
+A mask 0 reference, B 1 paired, C 2 half PV, D 3 both. For AB AC
+AD BD CD separately require lower median prompt and TTFT with 3/4
+wins, and no lower median tg or higher median client wall than the
+first arm. D needs all five. Preserve paired wins on all metrics.
+Do not advance a failing arm for deployment. Distinguish variable
+generation from fixed-work tests and require quality, agent,
+state and full-context checks separately.

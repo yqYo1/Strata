@@ -120,9 +120,12 @@ def gates(groups):
 
 
 def main():
-    require(len(sys.argv) == 2 and sys.argv[1] in ("short", "audit", "timing"), "choose audit or timing")
+    require(len(sys.argv) == 2 and sys.argv[1] in ("short", "audit", "timing", "code", "prose"), "choose audit or timing")
     require(digest(Path(sys.executable)) == PYTHON, "pinned Python")
     revision = git("rev-parse", "HEAD")
+    if sys.argv[1] in ("code", "prose"):
+        from service import qsa_generation
+        return qsa_generation(sys.argv[1], revision)
     audit = sys.argv[1] == "audit"
     root = Path(tempfile.mkdtemp(prefix="strata-q4-qsa-" + sys.argv[1] + "-"))
     print(root, flush=True)
