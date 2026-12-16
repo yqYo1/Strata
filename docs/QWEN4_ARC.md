@@ -14536,3 +14536,17 @@ build, trace, check, unchanged gates. Stop on failure. On a pass
 retain the intermittent failure and withhold four from timing.
 Then run the independent reverse case with the same reporting,
 and only if both complete, the combination for attribution.
+
+Arm four at 92c37d48f728ccc5d4ec61e7b8a529a30c4e71d7 passed trace and check.
+Failure-only logging build. First failure did not reproduce and remains unresolved. Modes 9–11 agree but regress both lengths. No timing.
+    audit cells=33184 mode=6 affected=28 added=405 first=6 nonuniform=13763 edge=13763 peak=2.21268512046e-06 gap=2.05147880433e-07
+    audit cells=33184 mode=11 affected=5 added=321 first=6 nonuniform=0 edge=0 peak=1.26637722087e-06 gap=2.05147880433e-07
+    audit cells=262127 mode=6 affected=19 added=572 first=26 nonuniform=17785 edge=17785 peak=1.73447035579e-06 gap=6.34583905146e-08
+    audit cells=262127 mode=11 affected=1 added=500 first=223 nonuniform=0 edge=0 peak=1.26637722087e-06 gap=6.34583905146e-08
+
+Kernel 725404848a35c86c099fec6c53677557e242d83b27e5fdff8694dceba1d52802
+source c2d6fd74bd5d84c14b1e67a8c743acc81e33137023fdfeafb7fbe0e48530f9cb
+exe {'sha256': 'fc535be6e22ba7c694699263b765c58a6891c103b05013c8e16637a343da5dab', 'size': 1863000}
+Retire /tmp/q4-prefill-index-pkvvowct after push. Verified against
+Git and recipe, 12 3081711 files/bytes, fixture list SHA256
+8fd228ba47022493dd70fb22ad225b8126967846f393a38312e25de4b07f52b2.
