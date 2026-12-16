@@ -33,7 +33,7 @@ def digest(path):
 
 def guard():
     rev = git(ROOT, "rev-parse", "HEAD").decode().strip()
-    check(sys.flags.isolated and sys.dont_write_bytecode and sys.argv[1:] in ([rev],[rev,"route"]), "revision")
+    check(sys.flags.isolated and sys.dont_write_bytecode and sys.argv[1:] in ([rev],[rev,"route"],[rev,"group"]), "revision")
     paths = git(ROOT,"ls-files",str(HERE.relative_to(ROOT))).decode().splitlines()
     check({ROOT/p for p in paths}==set(HERE.iterdir()),"unexpected input")
     for path in paths:
@@ -81,15 +81,23 @@ def main():
     environment=env()
     target=tmp/"q4_submit"
     route=sys.argv[2:]==["route"]
-    bc=tmp/"activation.bc"
-    module=tmp/"activation.spv"
-    command([IC+"/bin/compiler/clang-23","-target","spir64","-x","cl","-cl-std=CL2.0",
-             "-O2","-emit-llvm","-c",HERE/("route.cl" if route else "activation.cl"),"-o",bc],tmp,environment,60)
-    command([IC+"/bin/compiler/llvm-spirv",bc,"-o",module],tmp,environment,60)
-    command([IC+"/bin/icpx","-O3","-std=c++20","-fsycl","-march=znver3",HERE/("route.cpp" if route else "submit.cpp"),
-             "-lze_loader","-o",target],tmp,environment,180)
+    group=sys.argv[2:]==["group"]
+    if group:
+        command([IC+"/bin/icpx","-O3","-std=c++20","-fsycl","-fsycl-targets=spir64_gen",
+                 "-Xsycl-target-backend=spir64_gen","-device bmg-g21","-march=znver3",
+                 HERE/"group.cpp","-o",target],tmp,environment,240)
+        products=(target,)
+    else:
+        bc=tmp/"activation.bc"
+        module=tmp/"activation.spv"
+        command([IC+"/bin/compiler/clang-23","-target","spir64","-x","cl","-cl-std=CL2.0",
+                 "-O2","-emit-llvm","-c",HERE/("route.cl" if route else "activation.cl"),"-o",bc],tmp,environment,60)
+        command([IC+"/bin/compiler/llvm-spirv",bc,"-o",module],tmp,environment,60)
+        command([IC+"/bin/icpx","-O3","-std=c++20","-fsycl","-march=znver3",HERE/("route.cpp" if route else "submit.cpp"),
+                 "-lze_loader","-o",target],tmp,environment,180)
+        products=(target,bc,module)
     def identity():
-        return [(p.name,p.stat().st_size,digest(p)) for p in (target,bc,module)]
+        return [(p.name,p.stat().st_size,digest(p)) for p in products]
     stamp=identity()
     print("build",stamp,flush=True)
     def verify():
@@ -104,13 +112,15 @@ def main():
             del child["UR_ENABLE_LAYERS"]
         start=int(time.time())
         print("start",order,start,flush=True)
-        log=command([target,module,str(order)],tmp,child,90)
+        log=command([target,str(order)] if group else [target,module,str(order)],tmp,child,90)
         journal=subprocess.check_output(["journalctl","-k","--since","@"+str(start),"--no-pager"],text=True)
         check(not re.search(r"gpu hang|gpu reset|devcoredump|xe 0000:05:00.0:.*(reset|wedged|\*error\*)",journal,re.I),"driver")
         print(log[:20000],flush=True)
         check("B570" in log and log.endswith("PASS\n") and not re.search("UR_RESULT_ERROR|exception|device lost",log,re.I),order)
-        check(log.count("\ntime ")==(0 if order<0 else (36 if route else 48)), "batch count")
-        if route:
+        check(log.count("\ntime ")==(0 if order<0 else (36 if route or group else 48)), "batch count")
+        if group:
+            check(log.count("\ngroup PASS ")==9,"group checks")
+        elif route:
             check(log.count("\nroute PASS ")==3,"route checks")
         else:
             check(log.count("\ndevice_ns ")==(15 if order<0 else 0),"device samples")

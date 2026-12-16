@@ -13245,3 +13245,30 @@ include the extra copy launch and synchronization. This test
 models one mid-step round trip. The regular SYCL graph may
 already avoid it. No direct conversion to model throughput.
 Check the actual GPU/CPU dispatch split before integrating.
+
+#### Stable GPU routing for layer-major prefill
+
+G9 lm_experts in Niko 3c18849d1e plus our patches through 32
+downloads IDs and weights and builds stable expert rows on host.
+It uploads tokens and weights per group. 33183 rows x 8 x 40 x
+16 bytes requests 169896960 bytes across both directions. With
+1627 groups in the older 32K diagnostic, that is 3254 row uploads
+vs 80 with full banks. Neither is measured bus traffic. Dispatch
+overlap and actual attainable savings are unknown.
+
+Run q4_l0/run.py with committed HEAD and group. Independent
+SYCL B570 AOT fixture, synthetic hot/mixed 256-expert router
+tables, eight distinct experts per token, 4097/33183/65535 tokens.
+Same queue. A CPU counting sort and per-group uploads with G9
+16-slice/8192-row packing, B same with two bulk uploads,
+C stable device grouping and host count readback. All use full
+destination tables to compare bytes. Production A reuses a smaller
+scratch pair. C requires extra device scratch and cannot replace
+an active full-ID observer. Keep CPU slice planning and validate
+bounds. Exact counts, row order, finite positive weights and guard
+checks against CPU output before accepting times. Smoke then
+two processes 012210 twice and mirror per shape. 16 sweeps per
+batch, at least 1 ms and clock checks as above. Require lower
+mean both orders per B/A, C/B and C/A. Same safety, stop and
+retirement rules. Timing excludes expert staging and projection.
+No full-model inference from the component.
