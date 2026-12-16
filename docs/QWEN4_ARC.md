@@ -10800,3 +10800,13 @@ code answer and strong acceptance required on code. No claim on
 weak workloads or adoption without longer repeated qualification.
 Keep existing admission, safety, deadline, budget and stop gates.
 If the first trial fails, isolate the failure before more work.
+
+3285229408 stopped at native argv inspection on the first wide
+process. No valid samples. Placement guards inferred source from
+the reused state directory. The new width worktree has the same
+81944-byte profile 0e0001755c0483faeab341816dbc47e98e0cfc465b4e1d64530f6e43b8b5a628.
+Use the committed renderer's native directory in both guards.
+Require the same exact path, size and digest checks there.
+Repeat prose 1551 unchanged. Retire /tmp/strata-width-prose-5q92_toe
+after review, empty 0-1.log and 3601-byte 0-1/server.log
+f0cdaf14906b31c4343e706f468212edc83b863a9a3462ebb5717534277ffd83.

@@ -12,6 +12,7 @@ import tempfile
 from screen import PYTHON, STATE, SYCL, REPO, digest, git, processes, require, run
 
 sys.path.insert(0, str(REPO / "tools"))
+from qwen4_tail_probe import PROGRAM
 from qwen4_dflash2 import PACKS  # noqa: E402
 from qwen4_arc_bench import check_inputs  # noqa: E402
 from strata_bench import verify_request_journal  # noqa: E402
@@ -43,7 +44,7 @@ def placement_profile():
     upstream = subprocess.check_output([GHQ.resolve(), "list", "-p", "--exact", "github.com/Niko1221/Strata"],
                                        text=True).splitlines()
     require(len(upstream) == 1, upstream)
-    profile = Path(upstream[0]) / ".worktree" / STATE.name / "terminal/data/qwen4_strp_ranks.bin"
+    profile = Path(upstream[0]) / ".worktree" / PROGRAM.parents[3].name / "terminal/data/qwen4_strp_ranks.bin"
     require(profile.stat().st_size == 81944 and digest(profile) == PROFILE, profile)
     return profile
 

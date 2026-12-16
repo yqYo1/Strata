@@ -12,7 +12,7 @@ import tempfile
 
 from screen import PYTHON, STATE, SHELL, admit, digest, git, require, run
 from extent import corpus
-from qwen4_tail_probe import EXE, verify_probe
+from qwen4_tail_probe import EXE, PROGRAM, verify_probe
 from qwen4_dflash2 import PACKS
 
 # Freeze the original prompt independently of the server's GEN reserve.
@@ -45,7 +45,7 @@ def inspect(proc, boot, draft, case, mode):
     p = Path("/proc") / str(proc.pid)
     require((p / "exe").readlink() == EXE, "wrong observer")
     args = (p / "cmdline").read_bytes().decode().strip("\0").split("\0")
-    profile = Path.home() / "ghq/github.com/Niko1221/Strata/.worktree" / STATE.name / "terminal/data/qwen4_strp_ranks.bin"
+    profile = Path.home() / "ghq/github.com/Niko1221/Strata/.worktree" / PROGRAM.parents[3].name / "terminal/data/qwen4_strp_ranks.bin"
     require(profile.stat().st_size == 81944 and digest(profile) == PROFILE, "expert profile")
     expected = {"--spec": "8", "--adapt-every": "0", "--kv": "nvfp4", "--ple-io": "ram",
                 "--max-context": str(CONTEXT), "--suffix-draft": str(int(case == "lookup")),
