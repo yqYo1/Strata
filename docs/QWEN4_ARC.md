@@ -11099,3 +11099,30 @@ launches each. Proceed with the full head.py plan. Trace directory
 /tmp/strata-q4-df2-head-bxu3xb6w (1 file 162646 bytes, list digest
 906b46c96f586c018268f10a3c3b21bffe5df1685a306aff2e1541f6005a6e00)
 can retire after push.
+
+##### G11 seven-row head result at 635d362f218be36f540576609b28c0efed1e270f
+
+The independent trace reproduced the split/fused counts and peak
+above. All 5 sets x 3 routes x 1738240 logits passed. Refused
+raw mode 2 and passed raw 0 plus Q4 and BF16 SoA 0/1/2, each
+with 14 graph replays. Times below are ms per eight projections,
+first order then second, timers 20.066 and 20.067 ns.
+
+    0  12.271526 12.237722 12.270543 12.258330 12.325528 12.606386 12.348350 12.385159 12.327681 12.294619 12.343471 12.850224
+    1  12.134959 12.136221 12.130500 12.810610 12.153383 12.211914 12.670467 12.149817 12.218296 12.166147 12.212614 12.154806
+    2  12.103209 12.105283 12.108649 12.105183 12.121503 12.107547 12.126342 12.788348 12.105102 12.137404 12.451114 12.158263
+    0  12.255827 12.281445 12.390231 12.284912 12.343672 12.323434 12.338933 12.333564 12.719741 12.694943 12.453499 12.380702
+    1  12.793258 12.158685 12.130061 12.141332 12.181347 12.148886 12.184442 12.694462 12.199952 12.222034 12.237202 12.667552
+    2  12.104422 12.105144 12.145349 12.155247 12.141442 12.103902 12.104753 12.109482 12.240338 12.645441 12.845016 12.693351
+
+Per projection medians 1.540826/1.520060/1.514385 ms and
+1.542663/1.524025/1.517924. Route 1 won 10 and 9 of 12
+against 0, passing both orders (ratios .98652/.98792).
+Route 2 won 10/10 vs 0 but 9/6 vs 1 fails the packing gate.
+Retain only route 1 for matched model comparison with 0
+using full vocabulary at width seven. Its logical weight rate
+is 355.5/354.6 GB/s, close to nominal 380, actual bus traffic
+unknown. Saving about 19–21 us per draft call alone cannot close
+the decode gap. No service promotion. Retire after push
+/tmp/strata-q4-df2-head-yh45iiw8 12 files 187348 bytes list
+4327d79641ccce0810f136b1e0552da6d8a8c4f75bee6983fc58c6dee1591713.
