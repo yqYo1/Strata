@@ -11362,3 +11362,17 @@ first. Stop on guard failure or driver event. Then repeat
 QSA audit from scratch before clean timing. Keep prior
 thresholds. Predeclare the additional narrow histogram
 without compaction combinations before running the audit.
+
+G12 build attempt 64c356851c7291370153b4b74f258e64e79ba1d3
+stopped at the original aggregate toolchain check before CMake.
+No executable. The old recipe starts its comparison at line 10.
+Adding five new libraries and the new ocloc invalidated that
+aggregate. A read-only comparison of the eleven original paths
+confirmed only ocloc differs against G11. Close this attempt.
+Retire five staging files at qwen4-arc-0178-opt-panel, list
+739e68d7c0c566ca0045c3e70f5c21359057a286c6e7d8b195da656f8fe3b48b,
+and /tmp/q4-g12-build-mAdahdp 35 bytes SHA256
+115f7506ba5b75305096eaea57a25a434319d5796fe64762595a9a6f98b5733e.
+Use a new committed full toolchain manifest and direct file
+comparison before building G12 again from an empty state.
+Keep all G12 preflight and requalification requirements.
