@@ -45,7 +45,9 @@ and process memory. Limit CPU optimization to CPU-eligible operations
 such as nonresident experts. Require the same quantized values to run
 efficiently on B570, with device-specific packing and kernels where useful.
 Require bit-identical activation rounding, accumulators and final job
-outputs across placements, including fused operations and handoff.
+outputs across placements by default, including fused operations and handoff.
+Only verified floating-point residuals can qualify for the exception in the
+linked checks. Retest promising prior failures under new plans.
 Investigate discrepancies within and across devices using the
 [numerical checks](SYCL_NATIVE16_PREFILL.md#qualification-and-operating-constraints).
 For sparse routing, compare both score arrays and selections with an

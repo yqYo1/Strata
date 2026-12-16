@@ -53,7 +53,8 @@ metrics including logit KL against a common reference. Evaluate Ryzen
 experts. CPU eligibility requires a nonresident job that the scheduler
 does not assign to the GPU. Every CPU-eligible operation also runs on
 Battlemage. Require efficient implementations on both and bit-identical
-results for identical inputs across placements. Check activation rounding,
+results for identical inputs across placements by default. Only the numerical
+exception below can qualify a floating-point difference. Check activation rounding,
 integer reductions, scale application and complete job outputs including
 fused operations and handoff before enabling dynamic dispatch.
 Classify placement mismatches as implementation evidence. Check rounding,
@@ -304,8 +305,11 @@ integration and testing.
   and check both paths against an independent reference. If floating-point
   evaluation is implicated, test changes to statement and reduction order,
   contraction and rounding boundaries separately. Algebraic equivalence does
-  not ensure identical execution. Preserve unresolved discrepancies and hold
-  dependent claims. See the numerical checks in
+  not ensure identical execution. Hold claims affected by unexplained differences.
+  Revisit promising earlier numerical rejections under fresh plans. A tiny
+  floating-point difference may qualify if real-arithmetic equivalence is
+  established, the cause is verified, eliminating it is impractical, repeated
+  measurements show a useful speed benefit and quality checks pass. See
   [qualification](docs/SYCL_NATIVE16_PREFILL.md#qualification-and-operating-constraints).
 - Keep GPU-only long prefill as the reference. For Qwen4 also evaluate
   concurrent AVX2 CPU and GPU inference, including transfer, shared RAM
