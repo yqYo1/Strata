@@ -13200,3 +13200,73 @@ check. With free generation, adaptive TG 38.73/37.55 lost
 to 38.79/38.20 fixed wide on the 33254-token prose input.
 Different generated lengths prevent attributing the difference
 to dispatch. Production settings remain unchanged.
+
+### Prefill grouping with router bank reuse
+
+Repeat the isolated B570 grouping comparison with D copying sorted
+rows back to the input banks from disjoint scratch (6293504 bytes
+at 65536 tokens). A per-group host uploads, B bulk host uploads,
+C separate GPU outputs. Refresh banks outside each timed interval
+in every arm. Validation first including 1/31/32/33/65536 tokens,
+bad ids, invalid lengths and short workspace. Require exact counts,
+stable rows, weights, guards, full coverage, no driver or validation
+errors. Stop on any failure. Clean independent orders 01233210 twice
+and its reverse-arm mapping, 32 passes per batch, minimum 1 ms,
+4097/33183/65535 tokens. Advance D for production-path investigation
+only if it beats both host means at each length in both orders.
+Compare C separately to quantify reuse cost. No model inference claim.
+
+B570 b6dbcce772073c16e23c6374a54446fb3c1d650f
+build [('q4_submit', 178400, 'c39b9b18ddc9f1131407bbdd242a8b030cf9f2b17b5032bf58c6b145e007bd04')]
+Validation passed all 32 cases and negative controls. Clean order,
+tokens, arm (0=A through 3=D), four batch means and mean in us.
+
+```
+0 4097 0 1101.77116 824.73609 1140.16213 1038.69519 1026.3411
+0 4097 1 741.28459 517.55131 769.98734 512.19981 635.2558
+0 4097 2 86.34728 295.37625 88.74847 269.41384 184.9715
+0 4097 3 311.07434 116.00409 317.63156 119.71088 216.1052
+0 33183 0 4767.41297 4567.65841 3722.07038 3276.59941 4083.4353
+0 33183 1 3562.08184 3477.17803 2698.03575 2904.30831 3160.401
+0 33183 2 317.04863 328.41372 302.40534 346.71347 323.6453
+0 33183 3 367.43997 297.80888 331.02609 115.59953 277.9686
+0 65535 0 7784.25987 8055.34184 7116.23753 10632.65234 8397.1229
+0 65535 1 6246.00209 5939.79738 4031.7275 8581.73822 6199.8163
+0 65535 2 339.79384 251.13228 152.99287 369.20497 278.281
+0 65535 3 169.37537 168.21116 168.583 374.49734 220.1667
+1 4097 0 1289.83797 1354.23119 1456.37603 1409.93728 1377.5956
+1 4097 1 528.99288 623.19847 844.60134 550.85978 636.9131
+1 4097 2 285.49575 324.76591 342.13981 336.24266 322.161
+1 4097 3 379.38053 117.26744 378.64372 119.2255 248.6293
+1 33183 0 4225.04116 3977.93209 3475.37728 3693.94134 3843.073
+1 33183 1 3855.20297 2987.1155 3100.62106 2730.11659 3168.264
+1 33183 2 295.01466 144.44791 330.88766 301.56353 267.9784
+1 33183 3 386.95666 117.61491 279.53113 332.685 279.1969
+1 65535 0 10807.46634 9757.6335 8979.95844 8194.71928 9434.9444
+1 65535 1 6519.49453 6084.41241 8049.95388 5362.63472 6504.1239
+1 65535 2 356.35481 350.05381 316.79659 340.75063 340.989
+1 65535 3 358.80494 551.54444 411.95825 289.57641 402.971
+```
+
+D beats both host controls in all six cells. C vs D mixed.
+Proceed to production-path integration study. The synthetic
+33183 savings over A extrapolate to 143–152 ms across 40 layers
+before overlap. This alone cannot close the PP gap. Temporary
+fixture verified and retired after both orders.
+
+G8 prefill trial renderer in bench/sycl/q4_l0/render.py.
+Generated patch SHA256
+9ed2719a8516d3099754754e332db46b436ae57120e2ced89503cac3318644b7.
+Original implementation from this fork's synthetic component.
+STRATA_QWEN4_PREFILL_ROWS 0 unchanged selection, 1 CPU bulk,
+2 GPU for 32–65536 tokens with the tested geometry and no
+ledger, projections or route callback. Smaller tails and unsupported
+cases retain per-group CPU uploads. ID check bit 1 additionally
+audits every GPU token and weight bit against the actual router
+inputs, preserving original order. Require all 40 markers per
+eligible window before speed tests, then compare separate 0/1
+and 1/2 arms plus 0/2 with identical GDN and decode settings.
+No extra device allocations. The source applies to G8, pending
+a coherent build after G9 retirement and full model checks.
+The first 32K audit must verify actual dispatch, handoff and
+output before any clean runs. No default change.

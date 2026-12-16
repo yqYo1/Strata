@@ -117,9 +117,10 @@ def main():
         check(not re.search(r"gpu hang|gpu reset|devcoredump|xe 0000:05:00.0:.*(reset|wedged|\*error\*)",journal,re.I),"driver")
         print(log[:20000],flush=True)
         check("B570" in log and log.endswith("PASS\n") and not re.search("UR_RESULT_ERROR|exception|device lost",log,re.I),order)
-        check(log.count("\ntime ")==(0 if order<0 else (36 if route or group else 48)), "batch count")
+        check(log.count("\ntime ")==(0 if order<0 else (36 if route else 48)), "batch count")
         if group:
-            check(log.count("\ngroup PASS ")==9,"group checks")
+            check(log.count("bounds PASS")==int(order<0),"bounds checks")
+            check(log.count("\ngroup PASS ")==(32 if order<0 else 12),"group checks")
         elif route:
             check(log.count("\nroute PASS ")==3,"route checks")
         else:
