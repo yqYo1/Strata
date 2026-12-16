@@ -14507,3 +14507,18 @@ exe {'sha256': '3fadbfd357eaa981a9474c3f211536db6d175776f654442914b2782d6b826dca
 Retire /tmp/q4-prefill-index-ZNQYBs62 after push. Verified against
 Git and recipe, 12 3073313 files/bytes, fixture list SHA256
 6635f506327ce3ad84cd330f1f2f46ede7075071496ec7a1a4aa22f0a471ee7d.
+
+Arm four at 84647a4bba626d9b547fd130e4e3f1bd4c1ab80b passed trace but failed check.
+At 16642 mode 10 index guard or range 0, after mode 9 passed.
+The USM border check passed. Live expected score zero, actual
+value not retained by original exception. No driver event reported.
+Stop before reverse trials. Keep the failure and diagnose before
+any speed claim.
+
+
+Kernel 725404848a35c86c099fec6c53677557e242d83b27e5fdff8694dceba1d52802
+source 6aa82c0729f06f5130e2ce33b6062d5765b1295eee43396cf5f97f9e47352445
+exe {'sha256': '331dc85356e3b3b76cae6fef4bbe82bcd23d78702ad173ec433db8b681654428', 'size': 1862896}
+Retire /tmp/q4-prefill-index-B6wXLHIZ after push. Verified against
+Git and recipe, 11 3065912 files/bytes, fixture list SHA256
+461e5d573c4207dcb0037dede0e42f232246780b88b1b38582bfd92fc9301408.
