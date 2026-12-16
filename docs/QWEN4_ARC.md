@@ -10837,3 +10837,19 @@ at that screen. Retire /tmp/strata-width-prose-5utodclz 24 files
 266435 bytes, sorted relative sha256sum digest
 4090492394eaa0f02f2120505c7394e3e543042322724fe97bc6df787208b702.
 Earlier profile failure logs retired.
+
+#### Isolate G9 head cost after the adaptive divergence
+
+The service width branch clamps the verify cap to four for both
+2 and 4. Only 4 reduces the head from seven to three. No timing
+policy is used in either arm. Run width.py code 24 in order 2442
+under the G9 service conditions above. Require the known answer
+and identical reasoning digest, length, accepted and offered counts
+and eligible rounds. Stop on divergence. This matches observed work,
+not forced replay or a guarantee of identical internal states.
+Preserve the predeclared two TG wins, lower mean wall, no PP loss,
+clean dispatch, budget, provenance and safety gates. Even a pass
+only isolates the head at fixed verifier width. Defer any adaptive
+policy adoption until forced replay and weak coverage. Review G9
+for retirement after this comparison, retaining source for future
+replay instrumentation in a new build.

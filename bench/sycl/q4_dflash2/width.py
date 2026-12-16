@@ -43,6 +43,13 @@ def main():
         require(key==reference,"opening or placement")
         if case=="code":
             require(row["output_sha256"]==CODE and item["accept"]>=0.60,"code")
+        if case=="code" and pair=="24":
+            require(row["reasoning_sha256"] and row["generated_tokens"]>=1024,"continuation")
+            work = tuple(row[k] for k in ("output_sha256","reasoning_sha256","generated_tokens",
+                                          "drafts_accepted","drafts_offered"))
+            if i==0:
+                continuation = work
+            require(work==continuation,"generation or verify work diverged")
         counts = re.findall(r"Qwen4 decode widths short=(\d+) wide=(\d+)",server)
         markers = re.findall(r"Qwen4 DFlash2 width mode (\d+)",server)
         if mode=="0":
@@ -53,6 +60,10 @@ def main():
         require(short+wide>0 and (mode!="1" or not short) and
                 (mode not in ("2","4") or not wide),"dispatch")
         print("width",label,short,wide,flush=True)
+        if case=="code" and pair=="24":
+            if i==0:
+                rounds = short
+            require(short==rounds,"different eligible round counts")
     admit(STATE)
     print("closed width",case,pair,flush=True)
 
