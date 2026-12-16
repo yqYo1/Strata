@@ -13272,3 +13272,51 @@ batch, at least 1 ms and clock checks as above. Require lower
 mean both orders per B/A, C/B and C/A. Same safety, stop and
 retirement rules. Timing excludes expert staging and projection.
 No full-model inference from the component.
+
+#### Stable expert grouping component outcome
+
+d18097fb67080fd9e4bd35d075be282668740bd7. Single B570, temporary
+167880 byte fixture
+89ac7cf2a168a9004c53b80d537317e1e88973216099447d4875a9d267b64483
+retired after checks. Smoke, both orders, counts, order and
+weight equality, tails and driver checks passed. 16/35/69 groups
+for increasing synthetic lengths. Order, tokens, arm, four samples
+of us per layer and mean.
+
+```text
+0 4097 0 1044.67069 1001.19819 998.71037 1011.37363 1013.9882
+0 4097 1 691.08494 649.33569 275.05981 866.74006 620.5551
+0 4097 2 116.64463 118.12494 99.08969 106.2995 110.0397
+0 33183 0 3249.9365 4015.43025 3501.73181 3200.80838 3491.9767
+0 33183 1 2472.80706 2489.06019 2481.66119 2651.141 2523.6674
+0 33183 2 132.33669 132.11756 122.90331 105.87438 123.308
+0 65535 0 8298.63281 8008.69819 7342.66856 11000.60006 8662.6499
+0 65535 1 4749.31144 4819.61312 5438.04569 8441.51744 5862.1219
+0 65535 2 455.105 170.5605 313.31244 150.246 272.306
+1 4097 0 1189.95419 1041.02694 594.56694 958.31994 945.967
+1 4097 1 301.89969 656.16287 664.10288 627.60163 562.4418
+1 4097 2 472.82019 112.14737 111.13675 104.14544 200.0624
+1 33183 0 3306.51619 3122.93487 3172.1995 3107.12631 3177.1942
+1 33183 1 2431.12169 2637.67125 2507.60138 3091.84819 2667.0606
+1 33183 2 117.22694 109.24631 111.71344 515.73537 213.4805
+1 65535 0 9102.39994 8533.90394 7960.098 6428.92125 8006.3308
+1 65535 1 8294.66913 5118.55656 5303.00888 5172.37544 5972.1525
+1 65535 2 533.68544 224.07313 161.62931 155.96744 268.8388
+```
+
+All three comparisons won in both orders at each shape.
+At 33183 tokens, A/B/C per layer 3492/2524/123 and
+3177/2667/213 us. A to C savings times 40 give 119–135 ms
+without overlap. Only about half a percent of the measured
+service prompt time even at that extrapolation. The host
+needs counts for planning transfers. Preserve full diagnostics
+and host routing callbacks when required. Test reuse of
+projection scratch and consume sorted rows in the router banks
+before considering any service qualification.
+
+For the separate G9 draft trial, see perf/q4-df2-panel
+def3f33458 and 98c5a5ac37. Widths passed the graph prefix
+check. With free generation, adaptive TG 38.73/37.55 lost
+to 38.79/38.20 fixed wide on the 33254-token prose input.
+Different generated lengths prevent attributing the difference
+to dispatch. Production settings remain unchanged.
