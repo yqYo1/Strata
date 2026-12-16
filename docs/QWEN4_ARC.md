@@ -13390,3 +13390,526 @@ No extra device allocations. The source applies to G8, pending
 a coherent build after G9 retirement and full model checks.
 The first 32K audit must verify actual dispatch, handoff and
 output before any clean runs. No default change.
+
+### Unbound recurrence, draft width and row dispatch evidence
+
+The following trial records preserve the scope and gates of the original comparisons. G9 and G10 did not qualify. Both temporary builds and checked logs are retired. Keep G8 safety fixes and prefill controls on the experimental branch for phase isolation and the projection fence comparison. The release engine stays unchanged.
+
+##### G8 split scratch check and independent GDN handoff plan
+
+At `d61dc4e4c9dba41ae4fa89c6c284ab0dc92d74bf`, intervals.py 32k --reuse 1
+with G8, default GDN and no fence, all four fresh Unbound
+33185-token runs matched control handoff
+`70a2e0a20cf67f32a010501ea27ddc531990c451b8c85411afc8198ea2ebea1e`.
+Token 481, 2387 slots, 891 MiB free, 970 borrowed, 2054930432 bytes.
+No Xe faults. Hash checks closed. Modes 0/1/2/0 took 23760.4,
+23461.4, 27122.4 and 23450.1 ms. Mean outer 23605.25 ms.
+Exit 1 at the observer gate. Detailed observation added 14.90%
+against a 10% limit. Retain 12437389312 requested H2D bytes in
+5571 copies as work counts only. No attribution, combination,
+reuse speed trial or adoption from these results. Retire raw after push.
+
+- /tmp/strata-q4-phases-00vb_e6t 8 339122
+  `5847054c9d6aa9657421d918f661e9b0b246a29ea18594353cbefefb17d2cdc2`
+
+The next check isolates state correctness for the service timing
+winners. Use intervals.py 32k --gdn-handoff on G8 with no fence
+or reuse, IDs 0, counters only (mode 1), independent processes
+A then B then C. Use the same 65536 context, NVFP4, Unbound,
+RAM Engram and DFlash2 Q4. Check the existing 32k digest in
+each arm, including the 30 recurrent fingerprints. Require
+the same work, experts, windows and shape with only the validated
+GDN route counters changing (30 times 33184 rows). Stop on
+the first mismatch, driver event, failed guard, timeout or
+unclosed worker. Same per-worker bounds and 64 MiB log cap.
+Main extends the local intervals controller. No engine change.
+This isolates dispatch and handoff independently of the failed
+detailed observer gates. No timing or release decision here.
+
+##### G8 counter-only 33185 GDN handoff result
+
+Controller `9cfeea1b9260528c0b80f5323c6183c7b252070c`, G8 as above.
+23 host tests passed (test_intervals and test_recurrence).
+The first preflight shell exceeded the caller's 10 s wait.
+It returned all three hashes and exit 0 before a fresh preflight
+with a longer wait. No input or recorded hash changed. One
+intervals.py 32k --gdn-handoff completed (exit 0), with clean
+post-checks, no Xe fault and 475017 bytes of logs.
+
+|Mode|ms with counters|Pipeline rows|Register rows|Paired rows|
+|---|---:|---:|---:|---:|
+|A|23286.9|995520|0|0|
+|B|22934.2|0|995520|0|
+|C|23076.8|0|0|995520|
+
+All three returned 481 with the pinned 32k handoff
+`70a2e0a20cf67f32a010501ea27ddc531990c451b8c85411afc8198ea2ebea1e`.
+The 30 recurrent fingerprints, work and windows matched.
+Expert selection SHA-256 over sorted compact JSON was
+`1f06d355cfcdb7b6215393eacb94fac663ebaedea33501c2074ac1922905221d`.
+Each arm used 2387 slots, 891 MiB free and 970 borrowed
+(2054930432 bytes). This is a one-token diagnostic with a
+different placement from the 2244-slot service. Preserve the
+service ordering decision separately from these observed times.
+
+Next compare C and A with matched service placement on the
+long thinking and agent cases, including strong and weak
+DFlash2 acceptance. Pin workloads, repeated order, state checks
+and stopping gates before collection. Keep RESTORE and physical
+context qualification open. Retain G8 for this comparison.
+Detailed attribution remains blocked by observer overhead.
+No inference default change. Retire verified raw after push.
+
+- /tmp/strata-q4-phases-0h3_aa1p 6 475017
+  `870184fc717f7a9909cc39de4243cca163fbe3326c2657ab6322ff3ab6f07211`
+
+##### G8 paired recurrence service preservation
+
+Use service.py REV code, agent and prose in sequence. Retain the
+existing G8 build and code and agent fixtures. Preserve UR validation,
+matched 2244 initial slots, DFlash2 Q4 block input, confidence 0.6,
+width 8, 40960 cap, 2048 subchunk, 4096 prefill, unbalanced, fence
+off, 65536 context, RAM Engram, NVFP4 LV2. Service adaptation and
+agent prefix reuse remain enabled. Check native flags, initial
+profile, loan and refill, prompt and draft counts, visible output,
+shutdown, journal and driver state. Same full inputs, answer checks
+and thinking requirements as the original MBQ comparison, except
+recurrence A vs C only. Apply the code answer and 60% strong gate.
+Classify at most 40% as weak, report missing coverage if necessary.
+
+Start four independent pairs per suite AC CA CA AC. Require both
+lower mean prompt and TTFT on fixed long cases. Require no loss of
+mean TG in each suite, no increase in mean code and agent wall, and
+at least two of four nonlosing paired TG trials. Separate unmatched
+tokens and draft counts from timing attribution. No admission on a
+performance miss. Stop on any worker, identity, answer or safety
+failure. Retain individual compact samples, close raw at review.
+Limit each root to 64 MiB and each worker to 1200 s or 1500 s for
+prose. No deployment until independent correctness gates pass.
+
+b9af1a881f stopped before the first native launch. Main's outer
+flock conflicted with the launcher's own lock. No GPU run or
+samples. Retire the two logs (94 bytes) after push. Repeat the
+same plan with only the native launcher's lock.
+
+#### G8-code-33184 recurrence outcome
+
+a17f965424bd8fe7e8f27b6fce53913ef0f96cd3 service.py code,
+eight independent processes after calibration. Strong acceptance.
+All admission, shutdown, driver and answer checks passed. Same
+request 89d5b557bde32636ffd92ee7717d4f3a9ba7b9188b5044b14dd7866dd6dd7c32,
+answer 99ceca676fbc02b8d8ba5ba58310339f19d54d2898d5c3ed477eda65220515bf,
+thinking 7dfe4aa0ba27ab24a55e3e7a6a5d0782d224cdfc6257ad7707e994d31b3c85ff.
+33184 fresh, zero reuse, 1949 generated, 1680/1737 drafts each.
+2244 slots, 967 borrowed and refilled on the layer route at 33183
+with 2048 inner chunk. Profile 0e0001755c04. Free MiB in order
+1174 1159 then six times 1171.
+
+```text
+arm prompt_ms PP TTFT_s decode_ms TG wall_s
+0-A 26043.1 1274.2 26.095 24424.9 79.7956 50.491251
+0-C 25078.6 1323.2 25.131 22774.1 85.5797 47.875685
+1-C 24421.3 1358.8 24.47 24921.8 78.2046 49.366238
+1-A 25390.8 1306.9 25.442 23639.9 82.4454 49.051489
+2-C 24376.1 1361.3 24.428 24275.8 80.2857 48.673169
+2-A 25268.7 1313.2 25.317 23395.7 83.3059 48.686246
+3-A 25199.8 1316.8 25.248 23792.6 81.9162 49.015421
+3-C 24874 1334.1 24.927 24330.5 80.1052 49.227125
+```
+
+C improves mean prompt 25.4756 to 24.6875 s and TTFT 25.5255 to
+24.7390 s with four wins each. Mean wall 49.3111 to 48.7856 s,
+two wins. Reject service adoption. Mean TG falls 81.8658 to 81.0438,
+one win against two required. Same outputs do not resolve the
+handoff performance miss. Neither arm meets the updated 2500/150
+targets. Preserve the separate agent and prose comparisons as
+diagnostics. No RESTORE or full context qualification here.
+Retire /tmp/strata-g8-code-p7uttq08 after push and ownership review.
+48 files, 332784 bytes, sorted relative sha256sum inventory digest
+57b696526c2acf07e119da3bc70b678eeadda8f72e25667e8262115e93af698e.
+
+#### G8-agent six-turn result
+
+5c635c5fe77372872a8494251689497dec861fc5 service.py agent.
+All 48 turns passed streaming, thought, answer, driver and
+placement checks. Separate 32K requests excluded. Six ordinary
+calls, chunks 768/3072/1536/3584/2816/2560 with slots borrowed
+and refilled 178/477/277/541/442/408. No layer-major call during
+the six turns. Report service carryover only.
+
+```text
+case turn request/output/reasoning hash prefixes fresh reused generated accepted offered
+others 1 68481bc3ca4f1b8b d5554badbd74ea19 2f4bec5c4b547fa3 540 0 95 73 75
+others 2 0b352dcd2d204454 4a1950737fc02ece 4765ccbaa93cd216 2946 636 191 106 139
+others 3 105ccc1efa149d9d 9ae0f754d7e834b6 e72ecb617c286d29 1464 3774 208 130 157
+others 4 64f87be46a373378 fa0a4cc55633e920 9f745aeea1b5247a 3373 5447 246 129 161
+others 5 b211e16a7a7525da 16600104def04d4e 788e1ab5bd6a0973 2795 9066 189 108 121
+others 6 d25249882cd04ad3 822882d8e1185219 171c1d6b1508960d 2549 12051 195 122 133
+2-A 1 68481bc3ca4f1b8b 36be9e0a47817fa6 32ade2f97ed820e7 540 0 92 66 72
+2-A 2 f4c51aa3c321ced3 8ddedbe05737703d 0c63f7d6605fcaa2 2946 633 148 74 93
+2-A 3 5fefe244304031dc fe8b981f04eaaef8 e72ecb617c286d29 1464 3728 177 106 134
+2-A 4 524d5f91b5794dc8 95268671ea326b5e 9f745aeea1b5247a 3373 5370 193 102 126
+2-A 5 461e8f91231c8ecb 28f33db99da200fa 788e1ab5bd6a0973 2794 8937 144 80 92
+2-A 6 2cbe3d51a8bca31f 32fcd0932b047207 171c1d6b1508960d 2549 11876 160 98 117
+process prompt_ms TTFT_sum_s TG wall_s
+  turn_prompt_ms turn_TTFT_s turn_decode_ms
+0-A 43060.4 43.338 41.9751 69.8972
+  5731.6/8449.1/6208.6/8205.5/7388.1/7077.5 5.764/8.497/6.251/8.252/7.437/7.137 1560.7/4913.3/4782.5/6728.3/4495.6/4297.4
+0-C 46644.1 46.924 39.0778 75.4691
+  5441.8/8330.6/7028.4/8784.3/8330.9/8728.1 5.474/8.367/7.083/8.836/8.385/8.779 1464.1/5434.6/5334.8/7265.4/4428.2/4836
+1-C 40176.5 40.422 42.9070 66.4206
+  4649.9/7639.7/6199.3/7497.2/7615.1/6575.3 4.682/7.673/6.24/7.539/7.663/6.625 1483.6/4406.9/4921.2/6514.9/4732.1/4137.5
+1-A 41773.1 42.025 43.1145 67.8900
+  4808.8/7072.7/6215/8093.6/8171.4/7411.6 4.84/7.107/6.259/8.143/8.216/7.46 1333.8/5096.6/4251.3/6989.3/4117.3/4281.8
+2-C 39114.9 39.36 43.7434 64.8554
+  4822.2/7233.3/6106.1/7337.7/7557.8/6057.8 4.854/7.267/6.154/7.384/7.605/6.096 1300.2/4910.3/4727.4/6570.4/4002.7/4184.3
+2-A 38813.3 39.039 42.7271 60.2489
+  4708.2/6484.2/6445.6/7174.4/7355.1/6645.8 4.735/6.514/6.485/7.219/7.401/6.685 1197.7/3855.1/4305.9/5154.7/3260.7/3617.5
+3-A 39229.6 39.48 43.8521 64.9036
+  4443.6/7434.9/5165.6/8260/6483.6/7441.9 4.475/7.466/5.202/8.311/6.54/7.486 1317.5/4848.2/4818/5991.1/4309.6/4347.2
+3-C 39515.7 39.764 42.9398 65.7412
+  4838.7/7112.2/6315.1/7509.3/7497.3/6243.1 4.867/7.139/6.364/7.557/7.545/6.292 1320.8/4710.9/4879.6/6535.4/4401.1/4328.4
+```
+
+Mean A/C TG 42.9172/42.1670, wall 65.7349/68.1216 s, prompt
+40719.1/41362.8 ms and TTFT sum 40.9705/41.6175 s. C won one
+pair per metric. Fails TG and wall gates. Strong acceptance,
+668/786 for 1124 tokens except 2-A with 526/634 for 914. That
+trial diverges at the first turn. Do not infer causal kernel cost
+from its shorter wall. No weak case or long-generation credit.
+Retire /tmp/strata-g8-agent-i05ttdod after push and review.
+48 files 745199 bytes, sorted sha256sum inventory digest
+01e266905628e752af711dfd1126910101ff3bbcabd7044667adc39942eb7085.
+
+#### G8-prose-33254 recurrence outcome
+
+fa2a744786a49f9c32bf4a102bb9789cd5e26aea service.py prose.
+All eight runs passed admission, shutdown, stream, thinking and
+driver checks. Same request 8bb90f4d867345d027c2064c87d1cb7c8e31b8164f085843d41eaeb57707ab8d,
+answer f0d7357f960f7c97c9d2d20d76663f3a358589d72ff7119ef8739468dea8c492,
+reasoning 09fe116c27fd6cb8b98c6e864781dfa923847e0f460d225c3ac3e652bf083c10.
+33254 fresh, zero reuse, 11700 generated. 4060/5903 drafts,
+68.78% strong. Four independent pairs after calibration.
+
+```text
+arm prompt_ms PP TTFT_s decode_ms TG wall_s
+0-A 24671.1 1347.9 24.733 300722.2 38.9063 325.429179
+0-C 23890.9 1391.9 24.001 300530.2 38.9312 324.491677
+1-C 24678.6 1347.5 24.736 322626.3 36.2649 347.330863
+1-A 24969.9 1331.8 25.025 310029.9 37.7383 335.025734
+2-C 23814 1396.4 23.872 299176.6 39.1073 323.019126
+2-A 24743.2 1344 24.799 299595.5 39.0527 324.364476
+3-A 24574.7 1353.2 24.676 298093.1 39.2495 322.739216
+3-C 23868.8 1393.2 23.928 302684.6 38.6541 326.578383
+```
+
+C wins mean prompt 24.739725 to 24.063075 s and TTFT 24.80825
+to 24.13425 in all four pairs. TG wins two pairs but fails the
+mean gate at 38.7367 vs 38.2394. Mean wall 326.8897 to 330.3550.
+Reject C for deployment. Preserve the separate PP evidence. No
+weak classification. Generated/(generated - accepted) estimates
+1.53 tokens/window vs 7.25 for code, subject to terminal handling.
+At unchanged yield, >150 tok/s needs <10.21 ms/window on prose.
+Review actual window counts before attributing cost to the drafter.
+
+Retire /tmp/strata-g8-prose-av_sfr87 after push and review, 48
+files 496107 bytes sorted sha256sum inventory digest
+5fafcfaefe6ef072dab166c94963e49ed930a9fce153e73c0bde0118408a80c4.
+Code and agent raw roots retired after verification. Keep G8
+through replacement input verification. Ordinary and unified
+fallbacks remain unchanged. Carry weak, RESTORE, state, full
+context and phase separation checks to the next trial.
+
+#### G9 draft width build decision
+
+Close the G8 trial slot following 65d75686e4. Keep ordinary
+0178-opt for ordinary Unbound and unified as the runtime fallback.
+G8 service gates failed. No live jobs. Checked the complete
+build record, all 31 original patches and recipe against reachable
+47209e2402, native revision plus actual patched tree and the final
+engine and two fixture sizes/hashes with admit. Retire only the
+generated ~/.local/state/strata-sycl/qwen4-arc-0178-opt-panel
+generation, including its trial launcher config, 174 files
+565106877 bytes, relative sorted sha256sum inventory digest
+e464319b425d26188c25bd777dbf85acde76387408c76dc0a4f91b6d0bf5918a.
+Keep native G8 source for the frozen q4_small and q4_auto
+reproducers. Use a clean native width worktree for fresh G9
+and reuse the vacant panel state path for its matching fixtures.
+
+Temporary third generation until the width comparison ends.
+Use the exact shell recipe on this branch, fresh all targets.
+No rerun of the unsafe cooperative path. Width trial based on
+independent feature/sycl 38356ae48e render against Niko MIT G8.
+Only accept an exact generated patch. Recheck the published host
+plan first. Before any service timing require validation smoke,
+unchanged full head and graph checks, all eight short graph
+prefixes (full logit bits, IDs and probabilities), poisoned tail
+and wide replay after each switch. Stop on any fault or mismatch.
+Allow 3600 s build, 64 MiB logs. No default changes.
+
+G8 verified and retired at 05:50 UTC. Host recheck
+33eca0e9bf453d4e65c3c6b0c4f09cb8d0cc2b17 passed, same generated
+patch 45b37f4ad4f04e37618c571ae82bea229eab6f0fbff5b6075753b9bee2d0ed7f.
+G9 uses the fresh qwen4-arc-0178-opt-width native source, same
+state path, ordinary and unified fallbacks preserved. Validate
+with mask then q4 through check-draft, 600 s per process and
+64 MiB each. Require normal exit, no queue or kernel errors
+or fresh GPU faults, no unexpected untested width.
+
+G9 build 1d531135c9ca92bd8f137106e427e9822d1739e5 passed, all
+three identities recorded in tools/sycl/qwen4_dflash2_build.json.
+The outer file-size limit also applied to compiler outputs. Raised
+only the owned Ninja subtree limit to 512 MiB before linking.
+No source, flags or environment changes. Q4_K wide SIMD32 spill
+warnings require actual dispatch confirmation. Retire successful
+/tmp/q4-width-build-b629UZS (5534217 bytes,
+f6fcc1debcaa8a106f8f608dade0334072f8e426c67819ebedc36037611d4c9c).
+Run screen.py width, mask bound 180 s and Q4 bound 600 s,
+shared 64 MiB log cap. Require all markers and re-admission.
+
+#### G9 width prefix and live comparison
+
+def3f33458dcb79739f4c9c57111eb0542263a94 mask and q4 passed.
+145 successful traced submissions, 28 masks, eight 7/3/7
+switches with exact first three logits rows, IDs and probabilities,
+no writes to inactive logits, all seven legacy widths and ring
+rewind=59 swapped=2035 cold=2035. Retire verified
+/tmp/strata-q4-dflash2-width-fub1ja80 after push, mask.log
+725340 bytes 87fde17ac7cb59c134325fa52d67e92895392413fcadef447cbaee5079470e27
+and q4.log 4495 bytes c6b92f330c204ee937cfbe7c4c05c3a00121339c11c749219c41acfece64eef7.
+
+Use service.py settings with GDN A, G9 and confidence 0.6.
+First run width.py with committed revision, prose 15, order
+1551, to see whether any actual short work and TG benefit survive.
+1 wide, 5 adaptive selector and verification. Compare 01 for
+graph overhead, 12 and 13 for fixed and adaptive verification,
+24 and 35 for the extra head changes, using mirrored pairs
+independently before attribution. Preserve strong code separately.
+Two fresh processes per arm. Require lower mean wall and higher
+TG in both pairings with no PP loss for advancement. Record
+output, acceptance, selected widths and unmatched work. Identical
+code answer and strong acceptance required on code. No claim on
+weak workloads or adoption without longer repeated qualification.
+Keep existing admission, safety, deadline, budget and stop gates.
+If the first trial fails, isolate the failure before more work.
+
+3285229408 stopped at native argv inspection on the first wide
+process. No valid samples. Placement guards inferred source from
+the reused state directory. The new width worktree has the same
+81944-byte profile 0e0001755c0483faeab341816dbc47e98e0cfc465b4e1d64530f6e43b8b5a628.
+Use the committed renderer's native directory in both guards.
+Require the same exact path, size and digest checks there.
+Repeat prose 1551 unchanged. Retire /tmp/strata-width-prose-5q92_toe
+after review, empty 0-1.log and 3601-byte 0-1/server.log
+f0cdaf14906b31c4343e706f468212edc83b863a9a3462ebb5717534277ffd83.
+
+#### G9-prose-15
+
+90ec59c4eb5482e4ee667ddf8ef7a0e0c1f40d65. Four independent
+calibrated processes, GDN A, DFlash2 Q4 selector, 33254 fresh,
+no reuse, request 8bb90f4d867345d027c2064c87d1cb7c8e31b8164f085843d41eaeb57707ab8d.
+All placement, count, stream, answer presence and driver checks
+passed. Only eligible nonterminal rounds counted below.
+
+```text
+trial-mode short wide pp_ms PP TTFT_s generated accepted offered decode_ms TG wall_s answer reasoning
+0-1 0 7638 24484.1 1358.2 24.535 11700 4060 5903 301621.3 38.79036 326.1306 f0d7357f960f7c97 09fe116c27fd6cb8
+1-5 6624 5700 24935.3 1333.6 24.993 18518 6192 8804 478135.2 38.72963 503.0981 e576081fc604194a 9f6ce8b01fc6ce18
+2-5 5192 4139 24729.5 1344.7 24.782 13855 4522 6618 368980.3 37.54943 393.7353 4f03ad9b7ba89992 359c5f3f08f81e33
+3-1 0 7638 24742.1 1344 24.798 11700 4060 5903 306275.4 38.20091 331.0449 f0d7357f960f7c97 09fe116c27fd6cb8
+```
+
+Reject this adaptive policy for deployment. Lost both TG pairs
+and mean wall. Inputs match, generated work diverged, so no
+attribution to head cost. A counted prefix test does not prove
+numerical equivalence of differently shaped verifier windows.
+No weak coverage. Keep prior head and verifier separation
+requirements pending a matched fixed continuation. Review G9
+at that screen. Retire /tmp/strata-width-prose-5utodclz 24 files
+266435 bytes, sorted relative sha256sum digest
+4090492394eaa0f02f2120505c7394e3e543042322724fe97bc6df787208b702.
+Earlier profile failure logs retired.
+
+#### Isolate G9 head cost after the adaptive divergence
+
+The service width branch clamps the verify cap to four for both
+2 and 4. Only 4 reduces the head from seven to three. No timing
+policy is used in either arm. Run width.py code 24 in order 2442
+under the G9 service conditions above. Require the known answer
+and identical reasoning digest, length, accepted and offered counts
+and eligible rounds. Stop on divergence. This matches observed work,
+not forced replay or a guarantee of identical internal states.
+Preserve the predeclared two TG wins, lower mean wall, no PP loss,
+clean dispatch, budget, provenance and safety gates. Even a pass
+only isolates the head at fixed verifier width. Defer any adaptive
+policy adoption until forced replay and weak coverage. Review G9
+for retirement after this comparison, retaining source for future
+replay instrumentation in a new build.
+
+271194ed1e491bd5cb04b3664b854727b7aae144 stopped at 2-4 by the
+continuation gate. All 33184 fresh, request
+89d5b557bde32636ffd92ee7717d4f3a9ba7b9188b5044b14dd7866dd6dd7c32,
+known CODE answer, 967 refills, 2054356992 B. Samples by
+trial-mode, prompt ms, PP, TTFT seconds, generated, accepted/offered,
+decode ms, TG, wall seconds, short rounds, reasoning SHA prefix.
+
+    0-2 25509.9 1300.8 25.561 2050 1518/1545 32416.6 63.239 57.949 531 a83a7289a9850d94
+    1-4 25124.5 1320.8 25.183 2050 1518/1545 32797.9 62.504 57.948 531 a83a7289a9850d94
+    2-4 24959.1 1329.5 25.008 2094 1547/1578 32776.5 63.887 57.757 546 ad756f7f07eeafac
+
+First TG pair lost, then same-arm reasoning diverged. No second
+pair, no attribution, no width adoption. G9 cannot force the
+served continuation. Return to G8 decode for G10. Recover G9
+from Git if adding replay. No remaining G9 executable consumer.
+After rechecking source, recipe, fixtures, identities and ownership,
+retire qwen4-arc-0178-opt-panel G9 (174 files 565132362 bytes,
+38b9216bb14d97a1e93def0d805670abe7d3f48a1b109d98e3b0f381d04089e3)
+and /tmp/strata-width-code-mcfsgwsf (18 files 126607 bytes,
+278cc28af3478150887dc692f4094738679eb0dfafee2c917e2d17a6417e33f8).
+Keep ordinary and unified fallbacks. Next temporary third generation
+is G10 for prefill bank audit against CPU controls. Review at audit.
+
+#### G10 Unbound prefill bank audit
+
+Verified and retired the recorded G9 build and code logs. Use
+G8 patches 01–31 and G8 parity, new native opt-rows worktree,
+same panel state, replace the failed G9 width trial with prefill
+patch 32 generated from feature/sycl fa5d281cab (original code,
+SHA256 9ed2719a8516d3099754754e332db46b436ae57120e2ced89503cac3318644b7).
+Synthetic 33183 savings 143–152 ms extrapolated over 40 layers
+motivate a full-path evaluation, no inferred throughput gain.
+Use qwen4_arc.sh --engine 0178-opt build, 3600 s, 64 MiB log.
+Recheck G8 parity mask and q4. Run intervals.py edge then 32k
+--rows-handoff, same pinned cases and retained controls, counters
+only plus input audit 2. Independent mode 0 original host, 1 bulk
+host, 2 device rows, each case. Require all dispatch markers,
+all 40 GPU row audits bitwise against the input, identical tokens,
+state, live extent, plan, work and existing 32k control. No speed
+claim. Stop on first mismatch, timeout, queue or driver fault.
+Retain the candidate through this comparison, review before any
+clean service timing. G9 source remains recoverable in Git.
+
+Build 021babbd84b9467d8811d9446c583fa013b428e3 passed.
+Checked patch and input manifests, rendered observer, native
+diff and all three executable identities. Retire build log
+/tmp/q4-rows-build-aEcnm1F (5517802 bytes SHA256
+3ffbc73f003ccbc317375e2901d8260782aac299858bae96bff4e6f0b957bb1c).
+Wide kernel warnings persist. Execute screen.py rows mask 180 s
+then q4 600 s with unchanged G8 graph, ring and mask gates.
+Only on success run edge then 32k audits as above.
+
+G10 audit at 80a02e9079dede69d10f3bbef380817cd9204fef passed.
+Mask 145, q4 eight payloads seven widths and ring 59/2035/2035.
+All GPU layers verified in both cases. Three arms in order
+0,1,2 match input and expert work, token and state including
+the retained 32k control. 2387 slots, 891 MiB free. Diagnostic
+times only. Token, prompt ms and handoff SHA256 follow.
+
+    4098 borrowed 358 capacity 740392960
+    62 6230.5 5557.9 5829.0 35e679c8303ef2ffc19d3f2b2d65341d44916ecd5ddc074b595069472a9bda7d
+    33185 borrowed 970 capacity 2054930432
+    481 22918.3 23020.0 25334.6 70a2e0a20cf67f32a010501ea27ddc531990c451b8c85411afc8198ea2ebea1e
+
+Retire verified logs under /tmp after push.
+- strata-q4-dflash2-rows-po75290s mask.log 725340 92b13c08883a9cf7f9dc9ef288a1c3500cf9089c0b4f0992459441fcdf259911
+- same q4.log 2188 e86622ba02cff67ad9cdcebd535f2e42f49690c2673fb012f80d378e0999d1b4
+- strata-q4-phases-a1qyuh56 6 387267 63b14f4cf0086051c5df509277fc3d5e39ca4a2b0b4d3e084d3dd9764c7eaa0e
+- strata-q4-phases-rk3_1r0a 6 480065 c4bf5102d39b5b13a4993d7dd2629df54769b1fd6b06bee9d84fb1a0e359e305
+
+Retain G10 for recurrence.py rows clean comparison 012210.
+Use the same G8 service GDN A and two 33185 fresh requests
+after the 45-token warmup. Freeze both request hashes and
+placement. Stop on guard failure. Compare 01,12,02 separately.
+Require lower prompt ms in both mirrored comparisons and no
+higher mean TTFT separately at each request position for a
+lead. Require 02 and 12 for GPU advancement, 01 for CPU bulk.
+This is a screen only. No generation or adoption claim.
+Review generation after this trial.
+
+G10 clean service 2f7616c025b97458ad1f9c5cc94185f747650f0d.
+2244 slots, 1171 MiB free, 967 loan/refill, 2054356992 bytes.
+All 12 requests fresh, 33185, order and digests as G8 above,
+24 generated, identical reasoning 7bf3b2b8ecc3 and empty content.
+Process-mode, request prefix, prompt ms, PP, client TTFT seconds.
+
+```
+0-0 d2bff7c04a55 24370.3 1361.7 24.422
+0-0 e1c934439de3 25703.9 1291.0 25.757
+1-1 d2bff7c04a55 23341.0 1421.7 23.392
+1-1 e1c934439de3 24084.8 1377.8 24.138
+2-2 d2bff7c04a55 22901.5 1449.0 22.948
+2-2 e1c934439de3 22469.2 1476.9 22.513
+3-2 d2bff7c04a55 22614.0 1467.5 22.658
+3-2 e1c934439de3 23225.6 1428.8 23.269
+4-1 d2bff7c04a55 23052.5 1439.5 23.105
+4-1 e1c934439de3 22849.8 1452.3 22.898
+5-0 d2bff7c04a55 22819.6 1454.2 22.863
+5-0 e1c934439de3 23936.6 1386.4 23.983
+```
+
+GPU beat original in all four pairs. Mean PP at first and second
+positions 1458.25/1452.85 vs 1407.95/1338.70. CPU bulk lost the
+reverse first comparison against original. GPU lost reverse second
+against bulk. Mean TTFT lower in all contrasts. Neither candidate
+passes all gates. No adoption. The 837/1973 ms mean GPU savings
+vs original exceed the synthetic copy estimate. Attribution unknown.
+Retire /tmp/strata-q4-row-speed-wtmmbw52 36 files 242715 bytes
+5c480ae244cf075e67be6c5a978d7af01134185c43776a2fe76dce988fb7514e.
+
+Retain G10 for fresh recurrence.py rows-balanced. The first screen
+places GPU only in the middle and original only at the edges.
+Resolve order sensitivity by running all six G8 permutations fresh,
+no pooling with the failed screen. A original, B CPU bulk, C GPU.
+Same workload, two positions, hashes, placements, flags, stop and
+safety checks. Use G8 compare and timing_verdict as written. Each
+contrast needs four of six paired wins and lower median separately
+for ms and TTFT at each position. B needs BA, C needs CA and CB.
+Exit 3 reports any failed contrast. Require independent long decode
+and further qualification before adoption. Review G10 after this run.
+
+G10 rows-balanced at b8f36028451aca474328809d6b90a49d8e6d05de,
+same 33185 inputs, 24 generated, identical output and reasoning
+digests as the prior screen. 18 fresh processes. Process-mode,
+first then second ms, PP and TTFT seconds.
+
+```
+0-0 23229.8 1428.6 23.279 22677.1 1463.4 22.721
+1-1 22761.0 1458.0 22.811 22655.7 1464.8 22.704
+2-2 22991.5 1443.4 23.038 22332.1 1486.0 22.378
+3-2 22577.6 1469.8 22.623 22994.8 1443.2 23.055
+4-1 22817.1 1454.4 22.871 22544.1 1472.0 22.589
+5-0 22810.7 1454.8 22.858 22444.0 1478.6 22.495
+6-1 22945.1 1446.3 22.988 22398.0 1481.6 22.445
+7-2 22991.5 1443.4 23.046 22628.7 1466.5 22.674
+8-0 23231.8 1428.4 23.289 22660.8 1464.4 22.707
+9-0 24778.0 1339.3 24.825 23816.4 1393.4 23.871
+10-2 22615.9 1467.3 22.668 22911.7 1448.4 22.957
+11-1 23167.0 1432.4 23.21 22559.5 1471.0 22.603
+12-2 22902.6 1449.0 22.949 22874.7 1450.7 22.924
+13-0 22813.1 1454.6 22.859 23060.0 1439.1 23.111
+14-1 23246.6 1427.5 23.293 23096.6 1436.8 23.143
+15-1 22882.5 1450.2 22.936 22580.7 1469.6 22.625
+16-0 23586.5 1406.9 23.634 22453.3 1478.0 22.496
+17-2 22635.3 1466.1 22.679 22621.3 1467.0 22.667
+```
+
+Median PP first/second A 1428.5/1463.9, B 1448.25/1470.3,
+C 1457.55/1458.6. Wins of six and prompt ms median ratios,
+then TTFT ratios (same win counts).
+
+    BA first 4 0.986354 0.986171 second 3 0.995639 0.995597
+    CB first 4 0.993678 0.993555 second 2 1.008046 1.008181
+    CA first 5 0.980119 0.979814 second 4 1.003650 1.003742
+
+Exit 3, no contrast qualified across positions. Retain baseline.
+No TG inference. No further G10 consumer. Retire after identity
+and ownership rechecks. Temporary speed directory
+/tmp/strata-q4-row-speed-uipajpns 108 files 727753 bytes
+3209b82a4eb14b3d3f6bfdb575cd2bf6f81dc1b918afa9736e96561362fadb27.
+G10 panel state 174 files 565353200 bytes
+16d8e7be7031c0670f87f68dd2f0d117cda1d3ccd33764b79060a3b5f117d869.
+Keep ordinary and unified fallbacks. Recover G10 from 021babbd84
+and this controller if needed. Return to G8 sources for later
+independent engine tests, including outstanding projection fence
+and GDN phase isolation. Next generation slot goes to the pinned
+independent index XMX component.
