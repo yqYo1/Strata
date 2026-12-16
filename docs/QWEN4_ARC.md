@@ -12780,3 +12780,8 @@ in both processes per shape before advancing. Report submission
 and completion wait separately. Stop on any fault, timeout, mismatch
 or diagnostics. Temporary build and generated module consumed
 immediately and retired after verification.
+
+463c3d0fe3 host width guard stopped before compilation. Its scan
+ran beyond record_block into other methods in search of an indented
+return. Bound the scan to the local catch with the original seven
+head sites required. Repeat the unchanged applicability and host plan.

@@ -49,7 +49,7 @@ def generate(root):
     path = "src/core/dflash2.cpp"
     source = (root/"engine/sycl"/path).read_text()
     start = source.index("        const auto route = qwen4_decode_head::select")
-    block = source[start:source.index("        return true;",start)]
+    block = source[start:source.index("    } catch (const std::exception& e) {",start)]
     if block.count("ndraft_")!=7:
         raise ValueError("head call sites")
     change(path, [
