@@ -14493,3 +14493,17 @@ least one of those metrics for subsequent timing. Otherwise keep
 the original for further investigation. No whole-model acceptance
 on synthetic data. The phase references and G11 consumers remain
 unchanged.
+
+Arm original at 856efb51e5b762b0f2609368ccb3a3108bba3efc passed trace and check.
+All groups reproduced the prior table, including 9–11.
+    audit cells=33184 mode=6 affected=25 added=327 first=6 nonuniform=13859 edge=13859 peak=2.21268512046e-06 gap=1.87292181306e-07
+    audit cells=33184 mode=11 affected=5 added=255 first=6 nonuniform=0 edge=0 peak=1.23420506259e-06 gap=1.87292181306e-07
+    audit cells=262127 mode=6 affected=22 added=88 first=23 nonuniform=17857 edge=17857 peak=1.73447035579e-06 gap=0
+    audit cells=262127 mode=11 affected=0 added=0 first=-1 nonuniform=0 edge=0 peak=1.23420506259e-06 gap=0
+
+Kernel 0294738a276dd65b8b8776a78c562ec3885cc85a751e2e6be0fe297f5f88bac6
+source 5984a5ef8078aa82c80403a126cc3a9515e6d787cafe6ec921df3b28faa2eccb
+exe {'sha256': '3fadbfd357eaa981a9474c3f211536db6d175776f654442914b2782d6b826dca', 'size': 1858800}
+Retire /tmp/q4-prefill-index-ZNQYBs62 after push. Verified against
+Git and recipe, 12 3073313 files/bytes, fixture list SHA256
+6635f506327ce3ad84cd330f1f2f46ede7075071496ec7a1a4aa22f0a471ee7d.
