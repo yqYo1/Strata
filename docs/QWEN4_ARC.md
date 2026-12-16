@@ -10727,3 +10727,30 @@ Code and agent raw roots retired after verification. Keep G8
 through replacement input verification. Ordinary and unified
 fallbacks remain unchanged. Carry weak, RESTORE, state, full
 context and phase separation checks to the next trial.
+
+#### G9 draft width build decision
+
+Close the G8 trial slot following 65d75686e4. Keep ordinary
+0178-opt for ordinary Unbound and unified as the runtime fallback.
+G8 service gates failed. No live jobs. Checked the complete
+build record, all 31 original patches and recipe against reachable
+47209e2402, native revision plus actual patched tree and the final
+engine and two fixture sizes/hashes with admit. Retire only the
+generated ~/.local/state/strata-sycl/qwen4-arc-0178-opt-panel
+generation, including its trial launcher config, 174 files
+565106877 bytes, relative sorted sha256sum inventory digest
+e464319b425d26188c25bd777dbf85acde76387408c76dc0a4f91b6d0bf5918a.
+Keep native G8 source for the frozen q4_small and q4_auto
+reproducers. Use a clean native width worktree for fresh G9
+and reuse the vacant panel state path for its matching fixtures.
+
+Temporary third generation until the width comparison ends.
+Use the exact shell recipe on this branch, fresh all targets.
+No rerun of the unsafe cooperative path. Width trial based on
+independent feature/sycl 38356ae48e render against Niko MIT G8.
+Only accept an exact generated patch. Recheck the published host
+plan first. Before any service timing require validation smoke,
+unchanged full head and graph checks, all eight short graph
+prefixes (full logit bits, IDs and probabilities), poisoned tail
+and wide replay after each switch. Stop on any fault or mismatch.
+Allow 3600 s build, 64 MiB logs. No default changes.
