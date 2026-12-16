@@ -13,9 +13,20 @@ from sweeps import Sweep
 
 # Pair QK and PV independently. Keep banding without compaction as
 # the prerequisite of the short-list comparison.
-ARMS = {"A": 0, "B": 1, "C": 2, "D": 3, "E": 4, "F": 12, "G": 15}
-ORDERS = ("ABCDEFG", "GFEDCBA", "DGBEAFC", "CFAEBGD")
-PAIRS = ("AB", "AC", "AD", "BD", "CD", "AE", "AF", "EF", "AG", "DG", "FG")
+ARMS = {"A": 0, "B": 1, "C": 2, "D": 3, "E": 4, "F": 12, "G": 15,
+        "H": 7, "I": 5, "J": 6}
+ORDERS = ("ABCDEFGHIJ", "JIHGFEDCBA", "DGBJEIAFCH", "HCFAIEJBGD")
+# Every candidate needs both its direct comparisons and each prerequisite.
+PARENTS = {"B": "A", "C": "A", "D": "ABC", "E": "A", "F": "AE",
+           "I": "ABE", "J": "ACE", "H": "ADEIJ", "G": "ADFH"}
+PAIRS = tuple(parent + arm for arm, parents in PARENTS.items() for parent in parents)
+
+
+def eligible(result):
+    passed = {"A": True}
+    for arm, parents in PARENTS.items():
+        passed[arm] = all(passed[p] and result[p + arm] for p in parents)
+    return {arm: passed[arm] for arm in PARENTS}
 
 
 def receipt(server, mask, trace):
@@ -98,7 +109,7 @@ def main():
     root = Path(tempfile.mkdtemp(prefix="strata-q4-qsa-" + sys.argv[1] + "-"))
     print(root, flush=True)
     receipts, groups = {}, []
-    for index, order in enumerate(("ABCDEFG",) if audit else ORDERS):
+    for index, order in enumerate(("".join(ARMS),) if audit else ORDERS):
         group = {}
         for arm in order:
             label = f"{index}-{arm}"
@@ -114,9 +125,7 @@ def main():
     if not audit:
         result = gates(groups)
         print("QSA comparisons", result,
-              "both attention stages", all(result[p] for p in ("AB", "AC", "AD", "BD", "CD")),
-              "selection", all(result[p] for p in ("AE", "AF", "EF")),
-              "combination", all(result.values()))
+              "eligible for follow-up", eligible(result))
 
 
 if __name__ == "__main__":

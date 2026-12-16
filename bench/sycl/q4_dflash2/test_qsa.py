@@ -2,7 +2,7 @@
 import contextlib
 import io
 import unittest
-from qsa import ARMS, ORDERS, QSA, gates, receipt
+from qsa import ARMS, ORDERS, PAIRS, QSA, eligible, gates, receipt
 
 
 class QSAChecks(unittest.TestCase):
@@ -62,6 +62,16 @@ class QSAChecks(unittest.TestCase):
             self.assertEqual(cfg.settings(True)["STRATA_QWEN4_QSA_CHECK"], str(int(mask != 0)))
         with self.assertRaises(RuntimeError):
             QSA(65536, 40960, 0, 8).settings(True)
+
+    def test_separate_compaction_and_attention_decisions(self):
+        result = dict.fromkeys(PAIRS, True)
+        self.assertEqual(set(eligible(result)), set(ARMS) - {"A"})
+        for pair in ("EF", "HG", "BD", "EJ", "IH"):
+            outcomes = eligible({**result, pair: False})
+            self.assertFalse(outcomes["G"])
+            self.assertEqual(outcomes["H"], pair in ("EF", "HG"))
+            self.assertTrue(outcomes["B"])
+            self.assertTrue(outcomes["I"])
 
     def test_metrics_and_repeats_are_independent(self):
         groups = [{k: [dict(prompt_ms=100 - v, ttft_s=100 - v) for _ in range(2)]

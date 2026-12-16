@@ -11546,3 +11546,25 @@ instruction issue and per-kernel utilization remain unresolved. Follow
 the earlier measured QSA service cost with isolated QK, PV and selection
 comparisons. Retire /tmp/strata-q4-xpu-zl26mrco after push, 18 files
 123029 bytes list e636dfda0aea84aba8675cb50355fc5dc1c1049873380d42c31ded3eccb066f6.
+
+#### G12 QSA prefill isolation
+
+G11 showed promising combined times but F failed to consistently
+improve E before the driver change. Keep that incomplete comparison
+separate. Recheck the measured sparse attention service cost under
+G12. No new kernel or shared decode changes. Retain A through G,
+add H=7 (paired QK, half PV and narrow histogram), I=5 (paired and
+narrow), J=6 (half and narrow). Each omits compact lists.
+
+After host tests run qsa.py audit ABCDEFGHIJ once, then only on
+complete success run qsa.py timing ABCDEFGHIJ, JIHGFEDCBA,
+DGBJEIAFCH, HCFAIEJBGD. Keep G11 workload, controller safeguards,
+numerical bounds, stop conditions and admission checks. No sampler.
+49019 fresh, two positions in timing only. Hold timing on any
+incomplete or inconsistent audit. Use no G11 samples for decisions.
+Require lower median and 3/4 paired wins for both prompt time and
+client TTFT at both positions. Each candidate requires all listed
+comparisons and recursively every prerequisite. B vs A, C vs A,
+D vs ABC, E vs A, F vs AE, I vs ABE, J vs ACE, H vs ADEIJ and
+G vs ADFH. Keep local results separate from full-model numerical,
+quality, handoff, decode and physical-context qualification.
