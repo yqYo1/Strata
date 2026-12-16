@@ -11638,3 +11638,16 @@ the sweep steps vector. The in-order compute queue consumes it before
 the sweep_ready wait and before the next sweep can reuse the vector.
 The candidate validates pages before attention. The preceding progress
 marker still cannot identify the individual operation that stalled.
+
+##### First tail check at 157172c8b8c70ae8d79814a8ddbc96e357a69bbb
+
+Patched kernel 85d0ad5c9c3ad90a52f1a6d0f2295be47dd3822a03755a5189b05a9469b71661
+rows 226f9a2763f777f06855da0143a476e2cc8836d700447dffb90d50e4ba5ddea9.
+Binary 163840 bytes e3eb98da6a62483732589ffe8e494b68ab48e80d3928ef2eeac0112eb6856fe7.
+All 8925952 values matched. Controller failed on two launches.
+UR recorded handler fill for 8925952 items before the marker and
+278944 work-items after it. No new device fault. Retire
+/tmp/strata-q4-rows-ef8j1xfj after push, 5 files 231413 bytes
+list 50a5e285f688f162ea154206bd857660241280471cbbd779fb4a351c06708e8f.
+Repeat once with the initial sentinel copied from the host vector.
+Retain the one-launch requirement and all original conditions.
