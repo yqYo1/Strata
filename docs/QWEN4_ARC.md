@@ -13270,3 +13270,955 @@ No extra device allocations. The source applies to G8, pending
 a coherent build after G9 retirement and full model checks.
 The first 32K audit must verify actual dispatch, handoff and
 output before any clean runs. No default change.
+
+### Unbound recurrence, draft width and row dispatch evidence
+
+The following trial records preserve the scope and gates of the original comparisons. G9 and G10 did not qualify. Both temporary builds and checked logs are retired. Keep G8 safety fixes and prefill controls on the experimental branch for phase isolation and the projection fence comparison. The release engine stays unchanged.
+
+##### G8 split scratch check and independent GDN handoff plan
+
+At `d61dc4e4c9dba41ae4fa89c6c284ab0dc92d74bf`, intervals.py 32k --reuse 1
+with G8, default GDN and no fence, all four fresh Unbound
+33185-token runs matched control handoff
+`70a2e0a20cf67f32a010501ea27ddc531990c451b8c85411afc8198ea2ebea1e`.
+Token 481, 2387 slots, 891 MiB free, 970 borrowed, 2054930432 bytes.
+No Xe faults. Hash checks closed. Modes 0/1/2/0 took 23760.4,
+23461.4, 27122.4 and 23450.1 ms. Mean outer 23605.25 ms.
+Exit 1 at the observer gate. Detailed observation added 14.90%
+against a 10% limit. Retain 12437389312 requested H2D bytes in
+5571 copies as work counts only. No attribution, combination,
+reuse speed trial or adoption from these results. Retire raw after push.
+
+- /tmp/strata-q4-phases-00vb_e6t 8 339122
+  `5847054c9d6aa9657421d918f661e9b0b246a29ea18594353cbefefb17d2cdc2`
+
+The next check isolates state correctness for the service timing
+winners. Use intervals.py 32k --gdn-handoff on G8 with no fence
+or reuse, IDs 0, counters only (mode 1), independent processes
+A then B then C. Use the same 65536 context, NVFP4, Unbound,
+RAM Engram and DFlash2 Q4. Check the existing 32k digest in
+each arm, including the 30 recurrent fingerprints. Require
+the same work, experts, windows and shape with only the validated
+GDN route counters changing (30 times 33184 rows). Stop on
+the first mismatch, driver event, failed guard, timeout or
+unclosed worker. Same per-worker bounds and 64 MiB log cap.
+Main extends the local intervals controller. No engine change.
+This isolates dispatch and handoff independently of the failed
+detailed observer gates. No timing or release decision here.
+
+##### G8 counter-only 33185 GDN handoff result
+
+Controller `9cfeea1b9260528c0b80f5323c6183c7b252070c`, G8 as above.
+23 host tests passed (test_intervals and test_recurrence).
+The first preflight shell exceeded the caller's 10 s wait.
+It returned all three hashes and exit 0 before a fresh preflight
+with a longer wait. No input or recorded hash changed. One
+intervals.py 32k --gdn-handoff completed (exit 0), with clean
+post-checks, no Xe fault and 475017 bytes of logs.
+
+|Mode|ms with counters|Pipeline rows|Register rows|Paired rows|
+|---|---:|---:|---:|---:|
+|A|23286.9|995520|0|0|
+|B|22934.2|0|995520|0|
+|C|23076.8|0|0|995520|
+
+All three returned 481 with the pinned 32k handoff
+`70a2e0a20cf67f32a010501ea27ddc531990c451b8c85411afc8198ea2ebea1e`.
+The 30 recurrent fingerprints, work and windows matched.
+Expert selection SHA-256 over sorted compact JSON was
+`1f06d355cfcdb7b6215393eacb94fac663ebaedea33501c2074ac1922905221d`.
+Each arm used 2387 slots, 891 MiB free and 970 borrowed
+(2054930432 bytes). This is a one-token diagnostic with a
+different placement from the 2244-slot service. Preserve the
+service ordering decision separately from these observed times.
+
+Next compare C and A with matched service placement on the
+long thinking and agent cases, including strong and weak
+DFlash2 acceptance. Pin workloads, repeated order, state checks
+and stopping gates before collection. Keep RESTORE and physical
+context qualification open. Retain G8 for this comparison.
+Detailed attribution remains blocked by observer overhead.
+No inference default change. Retire verified raw after push.
+
+- /tmp/strata-q4-phases-0h3_aa1p 6 475017
+  `870184fc717f7a9909cc39de4243cca163fbe3326c2657ab6322ff3ab6f07211`
+
+##### G8 paired recurrence service preservation
+
+Use service.py REV code, agent and prose in sequence. Retain the
+existing G8 build and code and agent fixtures. Preserve UR validation,
+matched 2244 initial slots, DFlash2 Q4 block input, confidence 0.6,
+width 8, 40960 cap, 2048 subchunk, 4096 prefill, unbalanced, fence
+off, 65536 context, RAM Engram, NVFP4 LV2. Service adaptation and
+agent prefix reuse remain enabled. Check native flags, initial
+profile, loan and refill, prompt and draft counts, visible output,
+shutdown, journal and driver state. Same full inputs, answer checks
+and thinking requirements as the original MBQ comparison, except
+recurrence A vs C only. Apply the code answer and 60% strong gate.
+Classify at most 40% as weak, report missing coverage if necessary.
+
+Start four independent pairs per suite AC CA CA AC. Require both
+lower mean prompt and TTFT on fixed long cases. Require no loss of
+mean TG in each suite, no increase in mean code and agent wall, and
+at least two of four nonlosing paired TG trials. Separate unmatched
+tokens and draft counts from timing attribution. No admission on a
+performance miss. Stop on any worker, identity, answer or safety
+failure. Retain individual compact samples, close raw at review.
+Limit each root to 64 MiB and each worker to 1200 s or 1500 s for
+prose. No deployment until independent correctness gates pass.
+
+b9af1a881f stopped before the first native launch. Main's outer
+flock conflicted with the launcher's own lock. No GPU run or
+samples. Retire the two logs (94 bytes) after push. Repeat the
+same plan with only the native launcher's lock.
+
+#### G8-code-33184 recurrence outcome
+
+a17f965424bd8fe7e8f27b6fce53913ef0f96cd3 service.py code,
+eight independent processes after calibration. Strong acceptance.
+All admission, shutdown, driver and answer checks passed. Same
+request 89d5b557bde32636ffd92ee7717d4f3a9ba7b9188b5044b14dd7866dd6dd7c32,
+answer 99ceca676fbc02b8d8ba5ba58310339f19d54d2898d5c3ed477eda65220515bf,
+thinking 7dfe4aa0ba27ab24a55e3e7a6a5d0782d224cdfc6257ad7707e994d31b3c85ff.
+33184 fresh, zero reuse, 1949 generated, 1680/1737 drafts each.
+2244 slots, 967 borrowed and refilled on the layer route at 33183
+with 2048 inner chunk. Profile 0e0001755c04. Free MiB in order
+1174 1159 then six times 1171.
+
+```text
+arm prompt_ms PP TTFT_s decode_ms TG wall_s
+0-A 26043.1 1274.2 26.095 24424.9 79.7956 50.491251
+0-C 25078.6 1323.2 25.131 22774.1 85.5797 47.875685
+1-C 24421.3 1358.8 24.47 24921.8 78.2046 49.366238
+1-A 25390.8 1306.9 25.442 23639.9 82.4454 49.051489
+2-C 24376.1 1361.3 24.428 24275.8 80.2857 48.673169
+2-A 25268.7 1313.2 25.317 23395.7 83.3059 48.686246
+3-A 25199.8 1316.8 25.248 23792.6 81.9162 49.015421
+3-C 24874 1334.1 24.927 24330.5 80.1052 49.227125
+```
+
+C improves mean prompt 25.4756 to 24.6875 s and TTFT 25.5255 to
+24.7390 s with four wins each. Mean wall 49.3111 to 48.7856 s,
+two wins. Reject service adoption. Mean TG falls 81.8658 to 81.0438,
+one win against two required. Same outputs do not resolve the
+handoff performance miss. Neither arm meets the updated 2500/150
+targets. Preserve the separate agent and prose comparisons as
+diagnostics. No RESTORE or full context qualification here.
+Retire /tmp/strata-g8-code-p7uttq08 after push and ownership review.
+48 files, 332784 bytes, sorted relative sha256sum inventory digest
+57b696526c2acf07e119da3bc70b678eeadda8f72e25667e8262115e93af698e.
+
+#### G8-agent six-turn result
+
+5c635c5fe77372872a8494251689497dec861fc5 service.py agent.
+All 48 turns passed streaming, thought, answer, driver and
+placement checks. Separate 32K requests excluded. Six ordinary
+calls, chunks 768/3072/1536/3584/2816/2560 with slots borrowed
+and refilled 178/477/277/541/442/408. No layer-major call during
+the six turns. Report service carryover only.
+
+```text
+case turn request/output/reasoning hash prefixes fresh reused generated accepted offered
+others 1 68481bc3ca4f1b8b d5554badbd74ea19 2f4bec5c4b547fa3 540 0 95 73 75
+others 2 0b352dcd2d204454 4a1950737fc02ece 4765ccbaa93cd216 2946 636 191 106 139
+others 3 105ccc1efa149d9d 9ae0f754d7e834b6 e72ecb617c286d29 1464 3774 208 130 157
+others 4 64f87be46a373378 fa0a4cc55633e920 9f745aeea1b5247a 3373 5447 246 129 161
+others 5 b211e16a7a7525da 16600104def04d4e 788e1ab5bd6a0973 2795 9066 189 108 121
+others 6 d25249882cd04ad3 822882d8e1185219 171c1d6b1508960d 2549 12051 195 122 133
+2-A 1 68481bc3ca4f1b8b 36be9e0a47817fa6 32ade2f97ed820e7 540 0 92 66 72
+2-A 2 f4c51aa3c321ced3 8ddedbe05737703d 0c63f7d6605fcaa2 2946 633 148 74 93
+2-A 3 5fefe244304031dc fe8b981f04eaaef8 e72ecb617c286d29 1464 3728 177 106 134
+2-A 4 524d5f91b5794dc8 95268671ea326b5e 9f745aeea1b5247a 3373 5370 193 102 126
+2-A 5 461e8f91231c8ecb 28f33db99da200fa 788e1ab5bd6a0973 2794 8937 144 80 92
+2-A 6 2cbe3d51a8bca31f 32fcd0932b047207 171c1d6b1508960d 2549 11876 160 98 117
+process prompt_ms TTFT_sum_s TG wall_s
+  turn_prompt_ms turn_TTFT_s turn_decode_ms
+0-A 43060.4 43.338 41.9751 69.8972
+  5731.6/8449.1/6208.6/8205.5/7388.1/7077.5 5.764/8.497/6.251/8.252/7.437/7.137 1560.7/4913.3/4782.5/6728.3/4495.6/4297.4
+0-C 46644.1 46.924 39.0778 75.4691
+  5441.8/8330.6/7028.4/8784.3/8330.9/8728.1 5.474/8.367/7.083/8.836/8.385/8.779 1464.1/5434.6/5334.8/7265.4/4428.2/4836
+1-C 40176.5 40.422 42.9070 66.4206
+  4649.9/7639.7/6199.3/7497.2/7615.1/6575.3 4.682/7.673/6.24/7.539/7.663/6.625 1483.6/4406.9/4921.2/6514.9/4732.1/4137.5
+1-A 41773.1 42.025 43.1145 67.8900
+  4808.8/7072.7/6215/8093.6/8171.4/7411.6 4.84/7.107/6.259/8.143/8.216/7.46 1333.8/5096.6/4251.3/6989.3/4117.3/4281.8
+2-C 39114.9 39.36 43.7434 64.8554
+  4822.2/7233.3/6106.1/7337.7/7557.8/6057.8 4.854/7.267/6.154/7.384/7.605/6.096 1300.2/4910.3/4727.4/6570.4/4002.7/4184.3
+2-A 38813.3 39.039 42.7271 60.2489
+  4708.2/6484.2/6445.6/7174.4/7355.1/6645.8 4.735/6.514/6.485/7.219/7.401/6.685 1197.7/3855.1/4305.9/5154.7/3260.7/3617.5
+3-A 39229.6 39.48 43.8521 64.9036
+  4443.6/7434.9/5165.6/8260/6483.6/7441.9 4.475/7.466/5.202/8.311/6.54/7.486 1317.5/4848.2/4818/5991.1/4309.6/4347.2
+3-C 39515.7 39.764 42.9398 65.7412
+  4838.7/7112.2/6315.1/7509.3/7497.3/6243.1 4.867/7.139/6.364/7.557/7.545/6.292 1320.8/4710.9/4879.6/6535.4/4401.1/4328.4
+```
+
+Mean A/C TG 42.9172/42.1670, wall 65.7349/68.1216 s, prompt
+40719.1/41362.8 ms and TTFT sum 40.9705/41.6175 s. C won one
+pair per metric. Fails TG and wall gates. Strong acceptance,
+668/786 for 1124 tokens except 2-A with 526/634 for 914. That
+trial diverges at the first turn. Do not infer causal kernel cost
+from its shorter wall. No weak case or long-generation credit.
+Retire /tmp/strata-g8-agent-i05ttdod after push and review.
+48 files 745199 bytes, sorted sha256sum inventory digest
+01e266905628e752af711dfd1126910101ff3bbcabd7044667adc39942eb7085.
+
+#### G8-prose-33254 recurrence outcome
+
+fa2a744786a49f9c32bf4a102bb9789cd5e26aea service.py prose.
+All eight runs passed admission, shutdown, stream, thinking and
+driver checks. Same request 8bb90f4d867345d027c2064c87d1cb7c8e31b8164f085843d41eaeb57707ab8d,
+answer f0d7357f960f7c97c9d2d20d76663f3a358589d72ff7119ef8739468dea8c492,
+reasoning 09fe116c27fd6cb8b98c6e864781dfa923847e0f460d225c3ac3e652bf083c10.
+33254 fresh, zero reuse, 11700 generated. 4060/5903 drafts,
+68.78% strong. Four independent pairs after calibration.
+
+```text
+arm prompt_ms PP TTFT_s decode_ms TG wall_s
+0-A 24671.1 1347.9 24.733 300722.2 38.9063 325.429179
+0-C 23890.9 1391.9 24.001 300530.2 38.9312 324.491677
+1-C 24678.6 1347.5 24.736 322626.3 36.2649 347.330863
+1-A 24969.9 1331.8 25.025 310029.9 37.7383 335.025734
+2-C 23814 1396.4 23.872 299176.6 39.1073 323.019126
+2-A 24743.2 1344 24.799 299595.5 39.0527 324.364476
+3-A 24574.7 1353.2 24.676 298093.1 39.2495 322.739216
+3-C 23868.8 1393.2 23.928 302684.6 38.6541 326.578383
+```
+
+C wins mean prompt 24.739725 to 24.063075 s and TTFT 24.80825
+to 24.13425 in all four pairs. TG wins two pairs but fails the
+mean gate at 38.7367 vs 38.2394. Mean wall 326.8897 to 330.3550.
+Reject C for deployment. Preserve the separate PP evidence. No
+weak classification. Generated/(generated - accepted) estimates
+1.53 tokens/window vs 7.25 for code, subject to terminal handling.
+At unchanged yield, >150 tok/s needs <10.21 ms/window on prose.
+Review actual window counts before attributing cost to the drafter.
+
+Retire /tmp/strata-g8-prose-av_sfr87 after push and review, 48
+files 496107 bytes sorted sha256sum inventory digest
+5fafcfaefe6ef072dab166c94963e49ed930a9fce153e73c0bde0118408a80c4.
+Code and agent raw roots retired after verification. Keep G8
+through replacement input verification. Ordinary and unified
+fallbacks remain unchanged. Carry weak, RESTORE, state, full
+context and phase separation checks to the next trial.
+
+#### G9 draft width build decision
+
+Close the G8 trial slot following 65d75686e4. Keep ordinary
+0178-opt for ordinary Unbound and unified as the runtime fallback.
+G8 service gates failed. No live jobs. Checked the complete
+build record, all 31 original patches and recipe against reachable
+47209e2402, native revision plus actual patched tree and the final
+engine and two fixture sizes/hashes with admit. Retire only the
+generated ~/.local/state/strata-sycl/qwen4-arc-0178-opt-panel
+generation, including its trial launcher config, 174 files
+565106877 bytes, relative sorted sha256sum inventory digest
+e464319b425d26188c25bd777dbf85acde76387408c76dc0a4f91b6d0bf5918a.
+Keep native G8 source for the frozen q4_small and q4_auto
+reproducers. Use a clean native width worktree for fresh G9
+and reuse the vacant panel state path for its matching fixtures.
+
+Temporary third generation until the width comparison ends.
+Use the exact shell recipe on this branch, fresh all targets.
+No rerun of the unsafe cooperative path. Width trial based on
+independent feature/sycl 38356ae48e render against Niko MIT G8.
+Only accept an exact generated patch. Recheck the published host
+plan first. Before any service timing require validation smoke,
+unchanged full head and graph checks, all eight short graph
+prefixes (full logit bits, IDs and probabilities), poisoned tail
+and wide replay after each switch. Stop on any fault or mismatch.
+Allow 3600 s build, 64 MiB logs. No default changes.
+
+G8 verified and retired at 05:50 UTC. Host recheck
+33eca0e9bf453d4e65c3c6b0c4f09cb8d0cc2b17 passed, same generated
+patch 45b37f4ad4f04e37618c571ae82bea229eab6f0fbff5b6075753b9bee2d0ed7f.
+G9 uses the fresh qwen4-arc-0178-opt-width native source, same
+state path, ordinary and unified fallbacks preserved. Validate
+with mask then q4 through check-draft, 600 s per process and
+64 MiB each. Require normal exit, no queue or kernel errors
+or fresh GPU faults, no unexpected untested width.
+
+G9 build 1d531135c9ca92bd8f137106e427e9822d1739e5 passed, all
+three identities recorded in tools/sycl/qwen4_dflash2_build.json.
+The outer file-size limit also applied to compiler outputs. Raised
+only the owned Ninja subtree limit to 512 MiB before linking.
+No source, flags or environment changes. Q4_K wide SIMD32 spill
+warnings require actual dispatch confirmation. Retire successful
+/tmp/q4-width-build-b629UZS (5534217 bytes,
+f6fcc1debcaa8a106f8f608dade0334072f8e426c67819ebedc36037611d4c9c).
+Run screen.py width, mask bound 180 s and Q4 bound 600 s,
+shared 64 MiB log cap. Require all markers and re-admission.
+
+#### G9 width prefix and live comparison
+
+def3f33458dcb79739f4c9c57111eb0542263a94 mask and q4 passed.
+145 successful traced submissions, 28 masks, eight 7/3/7
+switches with exact first three logits rows, IDs and probabilities,
+no writes to inactive logits, all seven legacy widths and ring
+rewind=59 swapped=2035 cold=2035. Retire verified
+/tmp/strata-q4-dflash2-width-fub1ja80 after push, mask.log
+725340 bytes 87fde17ac7cb59c134325fa52d67e92895392413fcadef447cbaee5079470e27
+and q4.log 4495 bytes c6b92f330c204ee937cfbe7c4c05c3a00121339c11c749219c41acfece64eef7.
+
+Use service.py settings with GDN A, G9 and confidence 0.6.
+First run width.py with committed revision, prose 15, order
+1551, to see whether any actual short work and TG benefit survive.
+1 wide, 5 adaptive selector and verification. Compare 01 for
+graph overhead, 12 and 13 for fixed and adaptive verification,
+24 and 35 for the extra head changes, using mirrored pairs
+independently before attribution. Preserve strong code separately.
+Two fresh processes per arm. Require lower mean wall and higher
+TG in both pairings with no PP loss for advancement. Record
+output, acceptance, selected widths and unmatched work. Identical
+code answer and strong acceptance required on code. No claim on
+weak workloads or adoption without longer repeated qualification.
+Keep existing admission, safety, deadline, budget and stop gates.
+If the first trial fails, isolate the failure before more work.
+
+3285229408 stopped at native argv inspection on the first wide
+process. No valid samples. Placement guards inferred source from
+the reused state directory. The new width worktree has the same
+81944-byte profile 0e0001755c0483faeab341816dbc47e98e0cfc465b4e1d64530f6e43b8b5a628.
+Use the committed renderer's native directory in both guards.
+Require the same exact path, size and digest checks there.
+Repeat prose 1551 unchanged. Retire /tmp/strata-width-prose-5q92_toe
+after review, empty 0-1.log and 3601-byte 0-1/server.log
+f0cdaf14906b31c4343e706f468212edc83b863a9a3462ebb5717534277ffd83.
+
+#### G9-prose-15
+
+90ec59c4eb5482e4ee667ddf8ef7a0e0c1f40d65. Four independent
+calibrated processes, GDN A, DFlash2 Q4 selector, 33254 fresh,
+no reuse, request 8bb90f4d867345d027c2064c87d1cb7c8e31b8164f085843d41eaeb57707ab8d.
+All placement, count, stream, answer presence and driver checks
+passed. Only eligible nonterminal rounds counted below.
+
+```text
+trial-mode short wide pp_ms PP TTFT_s generated accepted offered decode_ms TG wall_s answer reasoning
+0-1 0 7638 24484.1 1358.2 24.535 11700 4060 5903 301621.3 38.79036 326.1306 f0d7357f960f7c97 09fe116c27fd6cb8
+1-5 6624 5700 24935.3 1333.6 24.993 18518 6192 8804 478135.2 38.72963 503.0981 e576081fc604194a 9f6ce8b01fc6ce18
+2-5 5192 4139 24729.5 1344.7 24.782 13855 4522 6618 368980.3 37.54943 393.7353 4f03ad9b7ba89992 359c5f3f08f81e33
+3-1 0 7638 24742.1 1344 24.798 11700 4060 5903 306275.4 38.20091 331.0449 f0d7357f960f7c97 09fe116c27fd6cb8
+```
+
+Reject this adaptive policy for deployment. Lost both TG pairs
+and mean wall. Inputs match, generated work diverged, so no
+attribution to head cost. A counted prefix test does not prove
+numerical equivalence of differently shaped verifier windows.
+No weak coverage. Keep prior head and verifier separation
+requirements pending a matched fixed continuation. Review G9
+at that screen. Retire /tmp/strata-width-prose-5utodclz 24 files
+266435 bytes, sorted relative sha256sum digest
+4090492394eaa0f02f2120505c7394e3e543042322724fe97bc6df787208b702.
+Earlier profile failure logs retired.
+
+#### Isolate G9 head cost after the adaptive divergence
+
+The service width branch clamps the verify cap to four for both
+2 and 4. Only 4 reduces the head from seven to three. No timing
+policy is used in either arm. Run width.py code 24 in order 2442
+under the G9 service conditions above. Require the known answer
+and identical reasoning digest, length, accepted and offered counts
+and eligible rounds. Stop on divergence. This matches observed work,
+not forced replay or a guarantee of identical internal states.
+Preserve the predeclared two TG wins, lower mean wall, no PP loss,
+clean dispatch, budget, provenance and safety gates. Even a pass
+only isolates the head at fixed verifier width. Defer any adaptive
+policy adoption until forced replay and weak coverage. Review G9
+for retirement after this comparison, retaining source for future
+replay instrumentation in a new build.
+
+271194ed1e491bd5cb04b3664b854727b7aae144 stopped at 2-4 by the
+continuation gate. All 33184 fresh, request
+89d5b557bde32636ffd92ee7717d4f3a9ba7b9188b5044b14dd7866dd6dd7c32,
+known CODE answer, 967 refills, 2054356992 B. Samples by
+trial-mode, prompt ms, PP, TTFT seconds, generated, accepted/offered,
+decode ms, TG, wall seconds, short rounds, reasoning SHA prefix.
+
+    0-2 25509.9 1300.8 25.561 2050 1518/1545 32416.6 63.239 57.949 531 a83a7289a9850d94
+    1-4 25124.5 1320.8 25.183 2050 1518/1545 32797.9 62.504 57.948 531 a83a7289a9850d94
+    2-4 24959.1 1329.5 25.008 2094 1547/1578 32776.5 63.887 57.757 546 ad756f7f07eeafac
+
+First TG pair lost, then same-arm reasoning diverged. No second
+pair, no attribution, no width adoption. G9 cannot force the
+served continuation. Return to G8 decode for G10. Recover G9
+from Git if adding replay. No remaining G9 executable consumer.
+After rechecking source, recipe, fixtures, identities and ownership,
+retire qwen4-arc-0178-opt-panel G9 (174 files 565132362 bytes,
+38b9216bb14d97a1e93def0d805670abe7d3f48a1b109d98e3b0f381d04089e3)
+and /tmp/strata-width-code-mcfsgwsf (18 files 126607 bytes,
+278cc28af3478150887dc692f4094738679eb0dfafee2c917e2d17a6417e33f8).
+Keep ordinary and unified fallbacks. Next temporary third generation
+is G10 for prefill bank audit against CPU controls. Review at audit.
+
+#### G10 Unbound prefill bank audit
+
+Verified and retired the recorded G9 build and code logs. Use
+G8 patches 01–31 and G8 parity, new native opt-rows worktree,
+same panel state, replace the failed G9 width trial with prefill
+patch 32 generated from feature/sycl fa5d281cab (original code,
+SHA256 9ed2719a8516d3099754754e332db46b436ae57120e2ced89503cac3318644b7).
+Synthetic 33183 savings 143–152 ms extrapolated over 40 layers
+motivate a full-path evaluation, no inferred throughput gain.
+Use qwen4_arc.sh --engine 0178-opt build, 3600 s, 64 MiB log.
+Recheck G8 parity mask and q4. Run intervals.py edge then 32k
+--rows-handoff, same pinned cases and retained controls, counters
+only plus input audit 2. Independent mode 0 original host, 1 bulk
+host, 2 device rows, each case. Require all dispatch markers,
+all 40 GPU row audits bitwise against the input, identical tokens,
+state, live extent, plan, work and existing 32k control. No speed
+claim. Stop on first mismatch, timeout, queue or driver fault.
+Retain the candidate through this comparison, review before any
+clean service timing. G9 source remains recoverable in Git.
+
+Build 021babbd84b9467d8811d9446c583fa013b428e3 passed.
+Checked patch and input manifests, rendered observer, native
+diff and all three executable identities. Retire build log
+/tmp/q4-rows-build-aEcnm1F (5517802 bytes SHA256
+3ffbc73f003ccbc317375e2901d8260782aac299858bae96bff4e6f0b957bb1c).
+Wide kernel warnings persist. Execute screen.py rows mask 180 s
+then q4 600 s with unchanged G8 graph, ring and mask gates.
+Only on success run edge then 32k audits as above.
+
+G10 audit at 80a02e9079dede69d10f3bbef380817cd9204fef passed.
+Mask 145, q4 eight payloads seven widths and ring 59/2035/2035.
+All GPU layers verified in both cases. Three arms in order
+0,1,2 match input and expert work, token and state including
+the retained 32k control. 2387 slots, 891 MiB free. Diagnostic
+times only. Token, prompt ms and handoff SHA256 follow.
+
+    4098 borrowed 358 capacity 740392960
+    62 6230.5 5557.9 5829.0 35e679c8303ef2ffc19d3f2b2d65341d44916ecd5ddc074b595069472a9bda7d
+    33185 borrowed 970 capacity 2054930432
+    481 22918.3 23020.0 25334.6 70a2e0a20cf67f32a010501ea27ddc531990c451b8c85411afc8198ea2ebea1e
+
+Retire verified logs under /tmp after push.
+- strata-q4-dflash2-rows-po75290s mask.log 725340 92b13c08883a9cf7f9dc9ef288a1c3500cf9089c0b4f0992459441fcdf259911
+- same q4.log 2188 e86622ba02cff67ad9cdcebd535f2e42f49690c2673fb012f80d378e0999d1b4
+- strata-q4-phases-a1qyuh56 6 387267 63b14f4cf0086051c5df509277fc3d5e39ca4a2b0b4d3e084d3dd9764c7eaa0e
+- strata-q4-phases-rk3_1r0a 6 480065 c4bf5102d39b5b13a4993d7dd2629df54769b1fd6b06bee9d84fb1a0e359e305
+
+Retain G10 for recurrence.py rows clean comparison 012210.
+Use the same G8 service GDN A and two 33185 fresh requests
+after the 45-token warmup. Freeze both request hashes and
+placement. Stop on guard failure. Compare 01,12,02 separately.
+Require lower prompt ms in both mirrored comparisons and no
+higher mean TTFT separately at each request position for a
+lead. Require 02 and 12 for GPU advancement, 01 for CPU bulk.
+This is a screen only. No generation or adoption claim.
+Review generation after this trial.
+
+G10 clean service 2f7616c025b97458ad1f9c5cc94185f747650f0d.
+2244 slots, 1171 MiB free, 967 loan/refill, 2054356992 bytes.
+All 12 requests fresh, 33185, order and digests as G8 above,
+24 generated, identical reasoning 7bf3b2b8ecc3 and empty content.
+Process-mode, request prefix, prompt ms, PP, client TTFT seconds.
+
+```
+0-0 d2bff7c04a55 24370.3 1361.7 24.422
+0-0 e1c934439de3 25703.9 1291.0 25.757
+1-1 d2bff7c04a55 23341.0 1421.7 23.392
+1-1 e1c934439de3 24084.8 1377.8 24.138
+2-2 d2bff7c04a55 22901.5 1449.0 22.948
+2-2 e1c934439de3 22469.2 1476.9 22.513
+3-2 d2bff7c04a55 22614.0 1467.5 22.658
+3-2 e1c934439de3 23225.6 1428.8 23.269
+4-1 d2bff7c04a55 23052.5 1439.5 23.105
+4-1 e1c934439de3 22849.8 1452.3 22.898
+5-0 d2bff7c04a55 22819.6 1454.2 22.863
+5-0 e1c934439de3 23936.6 1386.4 23.983
+```
+
+GPU beat original in all four pairs. Mean PP at first and second
+positions 1458.25/1452.85 vs 1407.95/1338.70. CPU bulk lost the
+reverse first comparison against original. GPU lost reverse second
+against bulk. Mean TTFT lower in all contrasts. Neither candidate
+passes all gates. No adoption. The 837/1973 ms mean GPU savings
+vs original exceed the synthetic copy estimate. Attribution unknown.
+Retire /tmp/strata-q4-row-speed-wtmmbw52 36 files 242715 bytes
+5c480ae244cf075e67be6c5a978d7af01134185c43776a2fe76dce988fb7514e.
+
+Retain G10 for fresh recurrence.py rows-balanced. The first screen
+places GPU only in the middle and original only at the edges.
+Resolve order sensitivity by running all six G8 permutations fresh,
+no pooling with the failed screen. A original, B CPU bulk, C GPU.
+Same workload, two positions, hashes, placements, flags, stop and
+safety checks. Use G8 compare and timing_verdict as written. Each
+contrast needs four of six paired wins and lower median separately
+for ms and TTFT at each position. B needs BA, C needs CA and CB.
+Exit 3 reports any failed contrast. Require independent long decode
+and further qualification before adoption. Review G10 after this run.
+
+G10 rows-balanced at b8f36028451aca474328809d6b90a49d8e6d05de,
+same 33185 inputs, 24 generated, identical output and reasoning
+digests as the prior screen. 18 fresh processes. Process-mode,
+first then second ms, PP and TTFT seconds.
+
+```
+0-0 23229.8 1428.6 23.279 22677.1 1463.4 22.721
+1-1 22761.0 1458.0 22.811 22655.7 1464.8 22.704
+2-2 22991.5 1443.4 23.038 22332.1 1486.0 22.378
+3-2 22577.6 1469.8 22.623 22994.8 1443.2 23.055
+4-1 22817.1 1454.4 22.871 22544.1 1472.0 22.589
+5-0 22810.7 1454.8 22.858 22444.0 1478.6 22.495
+6-1 22945.1 1446.3 22.988 22398.0 1481.6 22.445
+7-2 22991.5 1443.4 23.046 22628.7 1466.5 22.674
+8-0 23231.8 1428.4 23.289 22660.8 1464.4 22.707
+9-0 24778.0 1339.3 24.825 23816.4 1393.4 23.871
+10-2 22615.9 1467.3 22.668 22911.7 1448.4 22.957
+11-1 23167.0 1432.4 23.21 22559.5 1471.0 22.603
+12-2 22902.6 1449.0 22.949 22874.7 1450.7 22.924
+13-0 22813.1 1454.6 22.859 23060.0 1439.1 23.111
+14-1 23246.6 1427.5 23.293 23096.6 1436.8 23.143
+15-1 22882.5 1450.2 22.936 22580.7 1469.6 22.625
+16-0 23586.5 1406.9 23.634 22453.3 1478.0 22.496
+17-2 22635.3 1466.1 22.679 22621.3 1467.0 22.667
+```
+
+Median PP first/second A 1428.5/1463.9, B 1448.25/1470.3,
+C 1457.55/1458.6. Wins of six and prompt ms median ratios,
+then TTFT ratios (same win counts).
+
+    BA first 4 0.986354 0.986171 second 3 0.995639 0.995597
+    CB first 4 0.993678 0.993555 second 2 1.008046 1.008181
+    CA first 5 0.980119 0.979814 second 4 1.003650 1.003742
+
+Exit 3, no contrast qualified across positions. Retain baseline.
+No TG inference. No further G10 consumer. Retire after identity
+and ownership rechecks. Temporary speed directory
+/tmp/strata-q4-row-speed-uipajpns 108 files 727753 bytes
+3209b82a4eb14b3d3f6bfdb575cd2bf6f81dc1b918afa9736e96561362fadb27.
+G10 panel state 174 files 565353200 bytes
+16d8e7be7031c0670f87f68dd2f0d117cda1d3ccd33764b79060a3b5f117d869.
+Keep ordinary and unified fallbacks. Recover G10 from 021babbd84
+and this controller if needed. Return to G8 sources for later
+independent engine tests, including outstanding projection fence
+and GDN phase isolation. Next generation slot goes to the pinned
+independent index XMX component.
+
+### B570 prefill index scoring evidence
+
+All disposable index fixtures below were verified and retired. Preserve the FP32 width and causal split measurements for real-model dispatch tests. No XMX selection is eligible. These original Niko-based component trials have no production dependency on the earlier model engine.
+
+### Independent prefill indexer dot products and four-head reduction
+
+The earlier Q4 DFlash2 physical-context diagnostic reached
+1160.4 tok/s at 262127 rows and 764.8 at 1048559. That difference
+includes placement and other layers. One cost grows with the
+full prefix even when sparse attention has stopped growing.
+At 1M, the 256-query oneMKL route in B can write and reread about
+43.99 TB of logical dot products at 16 B in each direction per
+query and key block. If those requests all went to VRAM, 380 GB/s
+would imply about 116 seconds. Actual DRAM traffic, arithmetic
+throughput, matrix dispatch and the share exposed on the critical
+path are unknown. See the [panel source and estimate](https://github.com/yqYo1/Strata/blob/5ec2ef8e58876e38c1206b9b7fcbd6f154ec8b69/docs/QWEN4_ARC.md#qwen4-prefill-indexer-scratch-and-full-tile-reduction).
+Review score.py and actual route/interval evidence before
+scheduling. This component experiment is independent of the
+ongoing model, selector and DFlash2 comparisons.
+
+Use the unmodified B SYCL scoring reduction and selection dispatcher
+at MIT Niko 3c18849d1e with fork patches 01–05.
+The direct oneMKL call, score oracle, queue and memory guards
+derive from the fork's own 5ec2ef8e58 score.inc and parity.cpp.
+The isolated comparison and admission follow our earlier selector
+fixture at 743447382b66bc5959a077d28ac87e58ffb20e3a.
+No outside engine code. Main wrote the pack and ESIMD computation
+against the installed Intel oneAPI 2026.2 interface. The arithmetic
+idea follows [Ootomo and Yokota, Eqs. 8 and 18](https://arxiv.org/pdf/2203.03341).
+Their device results do not predict Xe2 performance or rounding.
+No persistent precision, model, cache, production dispatch or
+decode changes.
+
+The controlled prefix covers multiples of 128 keys strictly
+below the first query's completed-block count. Keep the
+remaining 1–192 positions, including the dead key, causal
+mask and tail bias, on oneMKL and the existing reduction.
+The split operands are transient arrays of binary16 heads
+and 2048 times the FP32 remainder rounded once to binary16.
+Every matrix tile always packs both halves for the high-only
+controls as well. Corrected modes accumulate high times high
+and the two different cross products in separate FP32 sums,
+then rescale the combined cross term. They omit low times low.
+This is a finite-range approximation. A deployed path would
+also need out-of-range handling. Pack once for all 1024
+query-head rows and once per key tile. The largest staging
+area is 16.5 MiB. Separate FP32 scratch can still hold a
+4096-column unfused dot tensor. Each ESIMD thread handles
+four queries by 32 complete keys. Read adjacent K pairs
+transposed as words, add the four positive parts in original
+head order, and store scores directly on fused arms.
+
+|Mode|Prefix keys per tile|Arithmetic|Head reduction|
+|---|---|---|---|
+|0|4259, original unsplit span|oneMKL|B|
+|1|4096 plus separate edge|oneMKL|B|
+|2|4096|high only|B|
+|3|4096|corrected|B|
+|4|4096|high only|fused|
+|5|4096|corrected|fused|
+|6|16384|corrected|fused|
+|7|32768|corrected|fused|
+|8|4096, original unsplit span|oneMKL|B|
+
+No fourth generation. Use a private fixture only after
+closing the previous temporary comparison, with B and the
+unified fallback retained. Retire this extra generation on
+the component decision after rechecking source, recipe and
+executable and publishing the useful individual results.
+From this tree use bench/sycl/q4_prefill_index/screen.sh
+with build, trace, check, first, second in order, each with
+the same fixture subdirectory of a private mktemp directory
+/tmp/q4-prefill-index-XXXXXXXX. Release flags in screen.py
+pin oneAPI 2026.2, bmg-g21, znver3 and sequential oneMKL.
+Use the existing measurement environment with copy offload
+and direct submission disabled. Abort on build failure,
+source or receipt mismatch, driver fault, queue error,
+incomplete coverage or budget violation. Build 720 s,
+each worker 900 s, logs below 16 MiB each, binary <=128 MiB.
+Capture only the diagnostic trace with UR logging. Retain
+parameter validation in the component comparison.
+
+Check full geometry and allocation including guards, free
+reserve and maximum allocation. Require successful trace
+activity on 33343 cells, at least one pack for the queries
+and one pack and one product per XMX tile, two operations
+per oneMKL tile and a separate reduction per unfused tile.
+Validate 8191, 16384, 16639, 16640, 33184, 262127 and 1048576
+cells. Include all four residues. Compare against a double
+reference. Require exact dyadic scores and IDs, exact guards,
+ordered live IDs and exact equality between each fused arm
+and its matching unfused XMX result. At the two non-dyadic
+lengths check absolute error <=0.0001 on corrected and oneMKL
+arms, <=0.04 on high-only diagnostic controls. Count changes in
+actual selected IDs. Keep divergent arms for attribution only.
+No high-only promotion. New numerical or scheduling rules
+require a new committed comparison.
+
+Measure the last 256 queries at 32768, 131072, 262144 and
+1048559 cells. In each process run one warm cycle per shape,
+then nine cycles rotating the first arm, reversing the
+order in the second process. Batch ceil(524288/active) calls,
+at least 2 ms each batch and mean clock cost below 1 us.
+Include packing, both kinds of tiles, dispatch and completion.
+Leave input upload and correctness readback outside timing.
+Compare 8/0 for tile width, 1/8 for the edge split, 1/0
+for their combination, 2/1 for
+transient packing and XMX, 3/2 and 5/4 for correction,
+4/2 and 5/3 for fusion, 6/5, 7/5 and 7/6 for tile growth.
+Compare the corrected routes to 0, 8 and 1. For each length
+require preserved IDs and lower medians in both processes
+against 0, 8 and 1, also 5 over 3 and 6 or 7 over 5 as applicable.
+Choose among eligible arms by measured shape. A model trial
+still needs real operand ranges, complete selected-ID and
+task checks, physical-context admission, fresh matched
+prefill, sustained generation and session tests.
+
+#### Independent indexer coordinate and residual checks
+
+Before any fixture run, strengthen the plan from
+`469287e594fd284e5bbba581928ca8dae0eb2e43`. The 257-entry basis can
+hide a wrong key address separated by a whole period.
+Original code and fixtures here are local. The native reviews
+of address mapping, coverage and the residual bound informed
+these new controls. They supplied no implementation.
+
+Add 16385 and 16642 cells to the correctness set. Use exact
+dyadic ordinal keys at both, 16639 and 1048576. Their first
+queries cover all four tail sizes. Reserve two coordinates for
+the exact key ordinal divided by 1024 in head zero. Keep three
+dense signed heads beyond the first query. Check its strictly
+increasing completed scores and the exact 2051 ordered tokens
+independently, including the partial block and the first cells of
+a block at the threshold. Keep the original non-dyadic and
+timed datasets.
+
+In the 16385 check reuse the admitted buffers before loading
+the full shape. Require the expected binary16 bits on 131072
+high and scaled residual pairs including both halfway directions,
+signs, subnormal and finite upper boundaries. A high part rounded
+to finite binary16 has absolute rounding error at most 16 in
+the tested range, so the scaled residual magnitude is at most
+32768. For a one-coordinate query basis over 128 dimensions
+and 256 keys compare 524288 signed, unreduced products with
+the host mapping across both XMX variants. Also compare ten
+values probing both cross terms, cancellation and omission of
+the low-low term. All comparisons exact. Do not infer arbitrary
+range or cancellation safety from these probes.
+
+The prefix grid uses four 128-float high accumulators per
+thread and four additional cross accumulators for corrected
+paths. This is source-level storage. Each completed key is
+512 B before packing and another 512 B as two transient
+binary16 rows. The pack output is 2 B per key per query for
+256 queries, separate from subsequent load requests. Neither
+the requested loads nor the 43.99 TB estimate measures bus
+traffic. Keep the published admission, stop and timing gates.
+
+### Independent indexer build inputs
+
+Use the corrected Unbound evidence in 6187ada48d60e291c7be96256e068c9d2efc5c73
+and ccfdf7c1e1356ba899a2642b80e52d6a65b7c858.
+Actual 33184-row index scoring was 559.220 ms across
+ten QSA layers. The original 1M physical speed in the
+motivation predates the layer-major upload correction.
+It cannot qualify the model. The corrected-component
+oneMKL comparison at 1048559 cells reduced 25.135 and
+25.141 ms to 16.218 and 15.566 ms with LD 4096.
+Recheck that contrast inside this component.
+
+Component source remains the same 01–05 Niko tree.
+The old engine executable never runs in this fixture.
+Remove the requirement to retain that executable and its
+build directory. Derive the exact geometry header from
+the Niko writer and the existing absolute shape path
+at build time. Compare against the same pinned digest and
+reject additional generated headers or changed inputs.
+Recompute the two original manifests with the committed
+patches and the same eleven tool and runtime paths at each
+admission. Check their identities against the original
+hashes. Tie the recipe and patches to
+`b03f33e9fb0d5768a56073988c54b6c22a372cf9`.
+Keep the actual 01–05 applied tree as a source input until
+this component closes. Recheck the admission path and
+rendered geometry against the live reference before
+retiring any old products. Check driver errors including
+engine resets even after timeouts. The comparison order,
+numerical, dispatch and time gates above remain in force.
+Use the published build-to-second sequence only after
+a generation slot is available.
+
+### Index scoring on B570 at b3d2339ebd43bb897b0d44a887a71302a85f3d72
+
+Fixture 1827232 bytes SHA256
+8bf371376c15d5b616fd3e2f8c0641af50765e9f89b24de696ed1c8fed087df9.
+Trace launches 5 6 9 9 7 7 5 5 6. Exact checks passed.
+On 33184/262127 rounded stress inputs, high-only changed
+31518/189384 ordered ID positions with peak 0.00295591354,
+corrected changed 13914/45556 with peak 2.38418579e-6 /
+1.90734863e-6. These count differing positions, not set
+differences. Modes 1 and 8 preserved IDs. All XMX arms
+ineligible even though mode 6 at 1048559 took 3682/3678 us
+vs 25110/25100 original. Mode 1 at 15233/15267 beat 0 and
+8 there, but not 8 at every length. No model claim.
+
+Process (0 first, 1 second), cells, mode, nine measured
+batch us in round order. Divide by ceil(524288 / active).
+Retire /tmp/q4-prefill-index-0bKvXzHy after rechecking inputs.
+Fixture tree 12 files 3030304 bytes digest
+033eb98bd96c18f2fd41a64467bcf04f0f9ad0d3ff98940af78d6d413d27e593.
+
+```
+0 32768 0 46787.676 46742.671 46762.268 46736.489 46812.814 46766.065 46829.755 46754.193 46660.486
+0 32768 1 32196.781 32148.069 32313.550 39035.423 32579.521 32163.358 32258.998 32198.032 39792.799
+0 32768 2 19577.679 23462.878 23118.940 36064.275 19641.359 19620.199 19580.565 23390.532 36283.649
+0 32768 3 26370.474 23164.486 26324.328 27076.005 26476.335 26143.748 26068.787 23178.161 41938.490
+0 32768 4 8824.012 13000.620 10403.126 8318.390 27900.978 22767.638 6382.694 10272.802 16116.319
+0 32768 5 9923.894 13873.774 9938.251 9984.418 18985.475 10024.213 9989.888 9947.648 18949.226
+0 32768 6 8938.117 8918.850 8943.187 8951.301 8959.107 8970.808 8930.051 8987.240 17652.362
+0 32768 7 9004.192 9031.273 8996.045 13416.162 12594.064 8958.686 8959.838 12700.645 17529.651
+0 32768 8 32025.067 31928.835 32063.439 31938.363 33005.113 32033.273 32221.376 33704.390 35304.113
+0 131072 0 52811.903 51469.184 54157.678 51684.089 50660.070 51150.945 51995.365 53361.378 50923.084
+0 131072 1 32697.583 32114.925 33548.386 35512.136 32700.159 32136.737 41006.605 32580.393 35293.693
+0 131072 2 19243.810 22736.309 21880.617 22072.428 21778.735 22487.059 19096.613 22563.985 19280.058
+0 131072 3 26465.324 25712.887 26867.742 37497.825 25624.911 26386.174 29027.199 26527.451 26512.061
+0 131072 4 7007.610 6002.166 6080.143 8273.876 6553.094 6882.294 12559.048 10408.818 5965.127
+0 131072 5 13398.078 11002.105 10302.708 12032.286 10048.499 13763.457 15931.370 14960.001 10050.783
+0 131072 6 8838.890 9433.541 8515.671 10065.641 9229.446 9321.830 9334.354 10428.474 8703.064
+0 131072 7 10346.029 10319.859 10454.793 10823.850 9994.627 10818.580 10875.146 11270.050 10701.779
+0 131072 8 35334.661 35850.863 42803.901 40690.341 33673.993 38318.492 42394.330 38844.022 37553.881
+0 262144 0 51331.615 52292.895 51888.122 53484.970 52270.051 51541.940 51321.545 52452.876 51027.952
+0 262144 1 38018.286 32425.010 30753.791 33723.164 30805.989 35894.775 33496.487 32256.892 33261.836
+0 262144 2 21387.458 19028.414 18576.653 42940.147 21795.857 34613.942 22632.654 35286.990 22345.422
+0 262144 3 23257.380 23032.166 23045.641 24621.009 26522.721 46154.261 22413.500 44928.824 26324.588
+0 262144 4 6760.885 6354.149 6635.880 7471.915 5593.757 6424.281 6125.920 16667.627 6123.074
+0 262144 5 10226.112 10149.418 9757.210 9154.694 9354.481 13896.016 10447.861 10295.633 10561.474
+0 262144 6 9090.013 8980.466 8770.882 8183.225 7788.732 9094.111 8623.955 9099.471 8996.657
+0 262144 7 9929.695 9903.445 9757.701 8954.518 8763.888 10605.037 9744.345 9645.520 9590.024
+0 262144 8 36234.727 36580.818 34927.454 33354.090 34019.233 37412.514 35978.733 35701.381 35366.810
+0 1048559 0 75330.881 75273.471 75352.881 75938.173 75328.644 75210.662 75388.036 75307.153 75320.257
+0 1048559 1 45831.874 46144.332 45614.262 45697.700 45389.789 45413.754 45787.328 50776.005 45419.053
+0 1048559 2 33684.071 42713.720 30369.457 30609.117 50158.893 30161.554 30474.784 30940.662 50622.956
+0 1048559 3 39623.399 36048.564 33147.108 36303.554 36154.232 40016.728 33055.025 35136.324 36081.455
+0 1048559 4 8070.092 8093.827 8076.975 8050.494 8089.218 8080.711 8075.291 8054.161 8101.700
+0 1048559 5 22208.905 17253.310 16909.352 17626.132 16788.033 13425.469 13405.612 16935.140 13420.089
+0 1048559 6 11013.046 11031.600 11001.383 11014.488 11057.218 11067.618 11089.148 11045.977 12824.447
+0 1048559 7 11809.776 11843.249 11839.602 11810.478 11794.828 11826.928 11910.435 11805.207 11889.215
+0 1048559 8 46108.835 45841.912 47435.343 45765.767 48138.256 45877.318 56535.043 45866.547 46706.058
+1 32768 0 46751.663 46692.632 47197.904 50664.874 46773.764 46755.260 46771.850 46662.616 46782.010
+1 32768 1 32160.068 48583.634 34833.614 48305.860 32332.293 32119.312 32091.529 32222.735 32161.401
+1 32768 2 19598.116 19633.463 19660.202 35773.595 22899.714 23159.294 22966.781 41071.974 23224.807
+1 32768 3 26105.383 26203.137 26705.754 49012.021 25530.009 23206.051 26003.041 47012.014 23163.412
+1 32768 4 8871.430 6235.596 15796.826 18656.533 7085.246 6251.024 8806.358 16095.317 10729.040
+1 32768 5 9912.101 9907.111 19328.658 27876.259 13787.410 9941.446 9931.938 19898.310 9944.271
+1 32768 6 8927.457 8959.487 18589.766 12816.743 9022.445 8964.176 12769.914 17687.027 8982.460
+1 32768 7 8999.842 8936.523 17434.290 17626.972 8928.658 8925.062 8991.737 8939.949 8972.201
+1 32768 8 31969.860 47330.624 41753.318 37558.045 32150.189 32074.146 36495.364 32432.321 39211.219
+1 131072 0 50181.594 51626.125 52366.609 51956.176 50784.809 51722.476 52819.773 51178.110 51312.333
+1 131072 1 33732.009 32238.946 31068.051 33272.082 31150.736 31841.548 32632.127 31404.003 33177.795
+1 131072 2 26416.279 23971.484 22219.514 25644.394 21296.435 19099.967 22383.412 19065.793 22890.146
+1 131072 3 30021.008 29711.285 25089.710 29080.778 47627.622 34862.789 26790.944 47184.217 29205.482
+1 131072 4 15404.316 6966.372 6100.732 11362.091 15406.481 15012.228 7353.903 16868.424 7999.989
+1 131072 5 19792.181 14425.462 19550.877 14922.358 11910.095 19797.050 12170.224 19303.030 13060.150
+1 131072 6 13905.773 8729.384 8089.938 11807.671 9289.017 8990.384 9405.877 9397.601 9690.133
+1 131072 7 11458.664 8640.476 9078.201 8953.415 9100.322 9252.939 9189.740 8981.527 11006.472
+1 131072 8 32361.226 32184.674 32625.474 32726.053 30894.884 32060.911 31723.065 30898.902 33330.763
+1 262144 0 53691.555 53273.307 52606.420 53449.368 54096.917 53439.299 53634.817 53891.431 54807.025
+1 262144 1 33144.682 31107.394 33372.551 31458.496 31298.665 34081.766 32009.433 36658.330 30662.866
+1 262144 2 22198.203 25282.783 22809.014 26451.053 18865.295 35531.197 21840.649 19216.707 34476.239
+1 262144 3 29745.489 43085.948 26390.048 44531.431 32921.192 22878.545 47731.628 25845.122 24409.198
+1 262144 4 7307.805 15944.603 7234.497 16720.124 11045.796 6507.898 7386.173 6700.591 6493.751
+1 262144 5 13070.550 14050.024 11437.323 11866.592 17928.190 9432.427 15884.331 11742.128 10988.157
+1 262144 6 9785.102 9235.145 8436.331 9018.877 9448.919 7764.566 9245.706 8985.184 8297.419
+1 262144 7 9277.015 8883.473 9297.272 9021.262 8808.783 9222.232 8990.665 8208.291 8639.433
+1 262144 8 31871.374 32595.527 31048.924 32844.657 31791.613 32470.041 31991.579 30716.248 32552.376
+1 1048559 0 75263.106 75312.218 75299.805 75262.433 75383.782 75266.620 75346.190 75319.910 75297.929
+1 1048559 1 45237.159 45799.568 45706.152 49206.615 45808.003 45976.020 45710.730 45720.277 46566.421
+1 1048559 2 33135.464 30236.112 43434.172 30476.676 30892.228 30654.069 36146.274 31011.292 30467.959
+1 1048559 3 33102.332 53174.941 36330.923 36374.224 35858.563 55967.700 39403.239 37379.377 35174.944
+1 1048559 4 12214.437 8051.155 8080.410 8057.788 20242.348 9457.093 15321.188 10414.376 11799.255
+1 1048559 5 16858.224 13396.313 17159.773 22021.500 13434.706 13394.991 17176.623 31729.415 17230.093
+1 1048559 6 11037.390 11028.714 11033.182 10983.248 11034.083 11151.314 11082.986 11023.634 11005.890
+1 1048559 7 11808.382 11816.257 11812.329 11897.099 11832.126 12590.846 11843.929 11817.199 11831.665
+1 1048559 8 46044.239 46730.822 45994.755 45831.227 45984.946 45931.134 45891.581 45896.369 47560.413
+```
+
+#### Consistent index scoring through the causal edge
+
+The repeated period-257 input places identical keys in both the
+XMX prefix and oneMKL edge. A tiny mismatch can break ties.
+Retired the preceding fixture after source and receipt checks.
+Use the same build through second sequence and bounds with
+12 arms and 12 rotating rounds after warmup. No old samples
+included. Modes 9/10/11 change only the edge of 3/5/6 respectively.
+Pack the complete keys only and zero-pad the remaining rows to
+128 or 256. Reuse the unfused corrected product and existing
+causal reducer for the last tile, retaining dead-key semantics.
+Require three edge launches and the existing query and prefix
+counts. Check 10 and 11 against 9 before selection. Also count
+queries with set differences and actual added token IDs on both
+rounded datasets. Keep exact ID requirement and all original
+safety, error and speed gates. Compare 9/3, 10/5, 11/6 as edge
+costs. Require 9, 10 or 11 to beat 0, 8 and 1 in both processes,
+10 also over 9, 11 over 10. No adoption without real inputs.
+Retire after checked component result.
+
+#### Consistent edge results at aff6de7d22ac7a74560e3f536daba53206b01cb9
+
+B570 fixture 1842232 bytes SHA256
+1ede0743147f6d5b63c50c2ec35a424677b32a857464b3aad2f696c7ec1ce96f.
+Trace launches 5 6 9 9 7 7 5 5 6 10 8 6. Exact dyadic, pack,
+coordinate, correction and fused equality checks passed.
+Rounded 33184/262127, affected queries out of 256 then added
+token IDs (not ordered-position mismatches) per input.
+
+    0,1,8      0/0    0/0
+    2,4       74/803  94/1376
+    3,5,6,7   26/388  23/1092
+    9,10,11    6/316   1/1004
+
+Modes 9–11 reduced differing positions to 6746 and 1004,
+peak 1.43051147e-6. Mixed arithmetic explains part of the
+divergence on repeated keys. No XMX promotion. Mode 11
+1048559 medians 3674.6/3675.6 us vs 25096.3/25099.2 original.
+Mode 1 15326.5/15279.7. Do not extrapolate to model speed.
+No cache format changes. Retire /tmp/q4-prefill-index-GmlAT4Jb after recheck.
+Fixture tree 12 files 3181503 bytes digest
+b2a77940da60b193a9ea6f932e1c60e3c322163fd695eee414d55e3de223f9b1.
+Same batch us format, 12 measured rounds.
+
+```
+0 32768 0 46728.499 46803.350 47051.217 46701.538 46688.704 46797.479 46778.203 46668.637 46849.386 46682.202 46771.200 46795.505
+0 32768 1 32075.712 35369.195 33551.602 31947.931 31914.207 32204.384 31939.475 32121.317 34576.441 31944.384 31936.549 32108.594
+0 32768 2 23014.937 22786.115 36161.166 23197.380 23345.900 36418.821 19608.450 22999.268 23265.829 19665.709 23544.614 23566.635
+0 32768 3 23200.245 26437.834 48934.184 26825.974 23174.237 48806.393 23196.038 23188.935 27030.489 31830.581 23176.260 23186.380
+0 32768 4 12649.204 6298.362 6219.043 8233.037 6374.386 10353.771 6387.290 13022.767 8679.798 15824.804 12911.217 13064.586
+0 32768 5 9974.206 9935.673 18937.016 14001.210 9997.750 9937.296 14318.358 9956.311 9968.194 9964.047 10000.645 9931.345
+0 32768 6 8946.319 9015.641 26791.860 8950.738 9012.684 13107.808 17627.009 8959.274 8969.282 8993.579 8954.034 8951.790
+0 32768 7 9010.801 12718.575 17653.489 8996.103 12945.622 8927.204 22995.500 8951.259 8990.253 18491.958 9008.496 9032.202
+0 32768 8 32018.454 32710.307 48562.283 34937.381 32428.847 31815.331 35778.425 31833.917 35887.561 45538.257 31863.551 31827.324
+0 32768 9 26554.433 24598.209 26567.999 26761.684 23252.754 23248.637 43435.106 23248.817 27060.095 26523.674 26896.016 26898.762
+0 32768 10 10154.335 14030.295 9980.798 10161.669 13899.910 13885.172 10030.622 10030.792 10000.155 9966.732 19650.149 10080.977
+0 32768 11 12876.703 9022.013 9014.147 9036.910 9004.810 9070.344 17828.508 9025.439 9081.794 12902.571 18204.777 9003.036
+0 131072 0 54941.367 55496.422 55378.460 56574.192 52995.101 54801.153 55869.194 55545.414 50871.090 57459.709 56014.207 58829.599
+0 131072 1 32602.584 36707.576 31886.926 33828.984 32633.001 31989.770 32255.370 31830.970 33077.659 33901.289 32519.147 31259.273
+0 131072 2 19254.885 34316.813 22559.569 35985.346 22339.975 22378.257 27377.874 22275.203 21967.784 35333.917 22549.830 18677.578
+0 131072 3 25804.881 23798.632 26202.801 25568.446 26008.625 26172.664 33466.321 26354.145 25968.249 30603.048 26573.228 26080.840
+0 131072 4 6175.000 10203.057 5900.362 7084.733 6289.636 5925.219 15375.818 6278.726 6495.764 10028.317 11494.359 16234.847
+0 131072 5 10404.396 11848.986 14585.431 10367.757 10609.532 9552.631 14830.893 15517.826 15913.732 9814.405 15670.063 10104.982
+0 131072 6 9276.281 10588.542 8944.906 9306.227 9097.314 8594.016 9060.645 10058.574 10161.197 8887.609 10350.484 13672.932
+0 131072 7 10126.152 11562.978 9435.671 8918.236 10249.714 10122.826 9959.457 10295.510 11458.871 10244.825 11281.317 8493.126
+0 131072 8 36825.879 37921.702 46026.746 38539.776 37230.621 39352.036 34794.582 36693.308 36173.438 37410.950 36603.719 32891.337
+0 131072 9 25409.116 25607.780 27040.429 41224.322 22890.282 42985.228 25177.198 27587.027 47762.967 31092.650 40172.691 26909.311
+0 131072 10 13697.307 9296.009 13944.683 10372.676 9609.529 18241.516 9486.998 13984.949 18050.537 14204.843 9901.248 13569.216
+0 131072 11 8721.406 10049.337 8943.925 9701.322 7684.833 8342.672 9357.063 9226.497 7701.505 10171.687 8833.928 14508.335
+0 262144 0 54595.204 56507.075 58218.979 54390.198 55988.258 58272.650 52897.647 55333.194 57052.452 53141.747 56867.103 53218.932
+0 262144 1 31025.193 35360.779 31227.103 33021.092 31066.760 30837.389 32287.169 32382.208 31641.353 35909.471 30982.241 31909.979
+0 262144 2 21465.207 18759.051 34481.663 18994.244 34278.099 22129.408 19154.635 18658.531 19025.793 18963.665 22740.579 21427.416
+0 262144 3 22543.889 26018.122 23172.513 23229.911 40481.202 24446.763 25954.232 36744.805 24882.644 25379.800 25993.756 24628.044
+0 262144 4 5904.460 6395.265 6408.480 5812.357 5924.128 5692.462 6049.373 14947.612 6196.601 5867.922 16110.963 6196.400
+0 262144 5 9261.313 9288.123 10102.727 9169.319 11067.986 19127.945 10625.532 9656.928 10677.039 9938.218 18381.880 15287.793
+0 262144 6 13581.770 7796.504 8654.320 8467.668 9605.070 8427.773 9028.575 8111.347 9124.174 8570.852 7566.480 10012.528
+0 262144 7 10804.048 8594.457 9925.523 9898.863 11033.180 10051.420 10076.548 10152.060 10112.095 9534.507 8357.491 10942.709
+0 262144 8 33728.043 32036.988 36876.933 34701.276 39095.041 37138.536 35802.981 34849.916 31499.166 35621.879 32303.680 37226.962
+0 262144 9 23237.986 24579.653 25138.617 47972.291 22449.531 25325.078 46122.706 22306.803 26177.803 27263.027 26588.015 29412.575
+0 262144 10 9660.795 10770.736 13565.028 17699.185 10681.417 13341.647 17895.124 9127.570 10146.690 18615.650 10050.449 18180.872
+0 262144 11 8581.602 9545.157 8921.874 8751.873 9098.366 8949.425 7620.602 8221.104 8774.595 13300.911 9362.623 8943.634
+0 1048559 0 75290.721 75291.272 75249.422 75345.113 75281.332 75344.401 75294.136 75273.668 74127.749 75138.802 75287.092 75344.359
+0 1048559 1 48119.257 46005.166 48682.447 45862.245 45954.098 54307.841 45692.265 45913.251 62703.123 45855.833 45945.833 46221.090
+0 1048559 2 30495.945 30094.649 30198.324 33958.437 46372.276 30395.836 31211.733 30156.375 33708.775 30570.465 31044.658 30353.867
+0 1048559 3 36600.032 35820.744 66156.227 36295.257 36360.419 36864.680 35192.119 39341.855 41437.422 35945.698 43238.202 35959.805
+0 1048559 4 16016.915 14495.981 8068.726 10482.673 9373.874 10482.954 20163.716 9379.535 8073.204 18701.582 13373.246 8068.045
+0 1048559 5 13542.506 13456.804 13469.297 13418.411 22115.662 25836.189 13506.638 17315.821 32393.608 13437.307 13425.655 17722.518
+0 1048559 6 15128.122 11016.128 11036.145 11050.712 11004.014 11044.270 10997.041 11107.018 11043.930 12937.876 11050.722 11062.014
+0 1048559 7 11806.827 11863.123 11800.926 11836.653 11820.683 12417.416 11912.686 11825.232 11840.660 11831.753 11806.395 11844.498
+0 1048559 8 45715.520 47995.093 48191.864 45661.577 45884.908 60501.126 45899.866 46064.967 54671.245 46014.111 46068.012 45719.165
+0 1048559 9 36359.559 36659.674 36470.438 37482.763 36524.138 35331.942 36396.899 35010.858 42364.418 35109.885 35062.805 34839.665
+0 1048559 10 13427.389 17174.906 16954.151 17616.839 21891.380 13438.960 17175.608 13465.591 17234.418 13407.892 21662.839 13410.136
+0 1048559 11 15338.047 11001.821 11000.588 11058.247 11011.649 10996.560 11065.961 11006.069 11027.739 16132.964 11038.910 11019.644
+1 32768 0 46718.507 46666.690 46716.713 46714.028 46671.588 46759.734 46715.611 46789.941 46756.858 46788.479 47129.651 46688.972
+1 32768 1 32217.406 32259.235 49463.065 32231.092 32150.771 32283.651 32111.717 32183.592 32556.445 32308.127 32885.675 32297.978
+1 32768 2 26078.014 26278.321 19704.060 19618.669 19621.814 19604.682 19671.919 19648.585 23482.646 23291.846 27784.357 19655.057
+1 32768 3 26686.841 26205.404 26665.470 26196.527 26119.602 26097.971 26587.543 49180.403 26280.435 27035.617 46173.009 26196.456
+1 32768 4 13201.874 7274.921 6247.927 6278.745 8845.960 8870.136 8745.030 18353.185 7868.279 6375.948 16473.505 8853.243
+1 32768 5 13876.895 16031.843 9975.066 19190.463 9927.436 9973.824 9971.550 10026.163 9971.851 9969.346 19031.543 15602.355
+1 32768 6 9021.170 8990.401 8972.699 17474.120 9026.380 8953.533 17536.979 9030.598 9035.638 12751.866 18548.413 10720.019
+1 32768 7 8961.077 12818.933 8990.192 17521.159 8980.694 8969.092 18099.948 8992.296 9038.132 8961.487 17846.170 14357.610
+1 32768 8 31946.807 32947.190 32862.651 42169.449 32057.095 32166.480 47533.722 32004.055 31993.885 32533.933 40095.904 31998.023
+1 32768 9 26379.131 30236.265 26578.125 26677.663 23255.478 26455.445 39656.126 26356.158 26524.495 23305.242 26388.328 26883.510
+1 32768 10 13916.370 14143.928 28537.205 10069.133 10030.550 10006.055 19231.249 10538.257 10014.771 14144.529 10019.831 10035.771
+1 32768 11 8996.133 9026.731 18280.619 12909.833 9022.001 13033.386 17864.886 9021.360 9010.700 9046.327 9015.740 12714.506
+1 131072 0 50467.297 53101.157 50456.647 51804.465 51245.993 51500.953 52429.983 52573.954 51418.367 50382.708 51943.798 53471.084
+1 131072 1 33795.198 33396.005 34928.151 34042.213 31120.921 38023.331 34646.020 31209.088 34434.161 36182.072 31718.196 33452.181
+1 131072 2 22755.727 22511.747 33495.182 23396.694 18911.237 19573.323 22611.495 18731.798 23339.616 21019.697 22791.634 26738.617
+1 131072 3 28623.628 26690.347 27594.229 27729.864 25823.945 24496.224 27086.302 24629.876 27274.948 30185.970 27799.205 26975.714
+1 131072 4 6629.125 7611.896 10006.876 10657.151 9688.426 7305.438 7386.081 16756.648 7273.408 6114.876 11455.805 7623.808
+1 131072 5 11369.863 11151.131 13653.655 11228.126 9322.578 14253.494 10967.566 14752.354 12720.898 19026.623 14380.783 11658.647
+1 131072 6 9136.808 8695.837 7983.806 8698.171 15148.770 8378.389 10545.170 8952.070 9620.990 7934.132 8399.519 8940.778
+1 131072 7 9079.290 16376.903 8439.975 8834.579 9408.169 9097.103 9010.980 9034.716 10148.863 9016.572 8600.568 9023.154
+1 131072 8 33784.849 36797.783 33610.901 36074.520 34055.758 33690.120 31414.634 33561.037 33985.605 34408.102 32733.708 33356.100
+1 131072 9 28508.431 27857.064 27423.738 27829.833 23472.356 27609.508 23246.992 27864.999 26228.798 23913.857 26314.759 37401.800
+1 131072 10 12489.873 14124.761 15260.331 11843.556 9434.448 10065.857 9669.881 12077.245 19480.438 10280.281 13877.356 18861.622
+1 131072 11 14709.403 8635.624 8097.410 8645.953 7805.280 13593.591 7956.385 8973.982 14645.352 7820.659 11207.338 14480.481
+1 262144 0 51365.798 53838.866 52538.517 52900.399 52495.235 52778.598 52767.488 53015.886 52902.923 52466.181 52435.112 51311.546
+1 262144 1 34819.717 33952.864 31931.016 33518.256 32711.757 33043.412 33047.329 35988.508 38597.021 35877.839 33721.168 34603.309
+1 262144 2 19719.479 20594.495 19187.977 22294.308 19191.654 33916.706 19299.056 21880.608 33773.927 20178.472 35958.762 23246.000
+1 262144 3 27568.300 24143.019 26292.106 25377.605 29141.863 37078.992 26306.534 26251.880 38583.325 27236.195 26410.570 27379.264
+1 262144 4 6498.138 7291.732 5774.996 6968.584 6716.019 6443.676 10968.237 6284.155 7209.758 6109.586 6988.852 10899.798
+1 262144 5 11832.365 12072.727 28781.886 11853.474 11413.526 14819.260 14257.161 12388.341 11668.165 10372.695 12479.001 10982.273
+1 262144 6 8585.940 8879.803 8507.503 9017.783 8731.505 8336.009 8371.186 9272.073 8949.796 7869.521 9441.933 8674.386
+1 262144 7 8549.492 8924.608 8755.169 8590.639 8901.855 8845.248 8652.596 8956.618 8837.514 8324.468 9025.778 8797.759
+1 262144 8 33395.235 31118.696 34381.541 37299.297 33396.145 33781.742 37734.446 33429.278 35621.296 35004.685 33828.390 30742.608
+1 262144 9 26812.347 25360.022 24702.683 22269.460 26839.368 27824.422 36432.454 27084.259 27620.167 29392.575 24930.793 25415.395
+1 262144 10 14506.751 17850.789 11830.661 18355.720 11166.179 13891.021 10251.126 10377.324 11643.879 13402.261 11500.679 12950.420
+1 262144 11 8335.208 8399.729 8722.087 13799.479 8422.222 8168.594 8592.543 10419.453 8651.393 7520.273 8599.396 12411.745
+1 1048559 0 75389.352 75396.094 75394.511 75330.159 75428.274 74403.955 75217.908 75258.945 75280.546 75273.532 75314.408 75273.171
+1 1048559 1 45795.417 46043.674 54745.272 45793.854 45649.221 50474.298 45542.581 45882.621 46083.179 46072.378 45501.072 45675.560
+1 1048559 2 30336.904 27499.140 30724.644 30417.245 34089.661 30145.302 50230.920 30858.867 27506.774 27524.888 30949.347 52640.417
+1 1048559 3 34993.013 36197.832 35568.828 62608.020 37837.770 36198.602 36722.039 33138.360 36757.576 35764.225 33081.543 35948.051
+1 1048559 4 8084.615 8078.604 8064.989 10420.405 17507.101 8070.630 8079.977 19547.174 12018.604 19435.683 8079.206 10357.386
+1 1048559 5 16956.694 16994.465 13369.008 17270.205 13477.352 13402.330 17278.811 17630.454 17310.681 13426.627 13592.228 17283.309
+1 1048559 6 10995.678 11001.710 15541.289 11007.480 11072.423 15219.173 12284.516 12741.756 11031.175 11050.180 11054.399 11081.349
+1 1048559 7 11818.098 11828.767 11859.275 11969.712 11819.630 11853.403 11831.933 11845.188 11889.552 11882.328 11824.890 11862.941
+1 1048559 8 45613.324 45939.769 45571.254 57157.085 45912.918 48014.946 45872.422 46010.180 45768.696 45910.904 46057.880 46129.375
+1 1048559 9 36363.554 35575.740 36433.436 36334.549 39493.428 35493.384 36687.974 39395.353 36611.460 65655.619 36713.222 35014.642
+1 1048559 10 17456.526 31970.611 17182.299 22195.451 17631.836 13416.988 13438.809 17103.852 17180.756 17227.564 13450.981 13426.667
+1 1048559 11 11025.765 11064.578 11012.620 11043.338 11013.923 11023.841 11068.084 15360.729 11028.119 11031.325 10995.698 11000.688
+```
