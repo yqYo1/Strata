@@ -12754,3 +12754,28 @@ lower mean in both orders per M for each claimed gain. Use two
 experts for smoke, clamping group size. Require 84 smoke errors
 (all checks printed), 228 checks and 144 times per full worker.
 No service promotion. Stop on first failed guard.
+
+#### Direct Level Zero prefill launch screen
+
+Mode 9 beat 8 for all three small expert shapes when grouping
+activations. Probe the recoverable submission cost with an independent
+bounded SwiGLU using the same interleaved shape, based on Niko
+3c18849d1e G8 prefill swiglu_il_kernel and the
+[command list API](https://oneapi-src.github.io/level-zero-spec/level-zero/latest/core/api/apis/command_list.html).
+Use one OpenCL C module for both paths. Compare a SYCL interop
+kernel (A) with direct argument binding and immediate in-order
+Level Zero compute launches (B), no copy queue or driver setting
+change. Same context and allocations. Drain before crossing owners.
+This tests dispatch only. A wrapped SYCL kernel need not represent
+compiled production SYCL. No model adoption from this result.
+
+Run /usr/bin/python3 -IB bench/sycl/q4_l0/run.py with committed HEAD.
+First require device and validation smoke, five separate device
+timestamp pairs per M, exact FP16 output equality, intact tails and
+absolute error below 0.003 for bounded inputs. Then two independent
+clean processes ABBA twice and BAAB twice per M=1,4,7. Each batch
+128 repeats over 16 experts. Require lower mean wall per launch
+in both processes per shape before advancing. Report submission
+and completion wait separately. Stop on any fault, timeout, mismatch
+or diagnostics. Temporary build and generated module consumed
+immediately and retired after verification.
