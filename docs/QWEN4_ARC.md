@@ -10974,3 +10974,50 @@ contrast needs four of six paired wins and lower median separately
 for ms and TTFT at each position. B needs BA, C needs CA and CB.
 Exit 3 reports any failed contrast. Require independent long decode
 and further qualification before adoption. Review G10 after this run.
+
+G10 rows-balanced at b8f36028451aca474328809d6b90a49d8e6d05de,
+same 33185 inputs, 24 generated, identical output and reasoning
+digests as the prior screen. 18 fresh processes. Process-mode,
+first then second ms, PP and TTFT seconds.
+
+```
+0-0 23229.8 1428.6 23.279 22677.1 1463.4 22.721
+1-1 22761.0 1458.0 22.811 22655.7 1464.8 22.704
+2-2 22991.5 1443.4 23.038 22332.1 1486.0 22.378
+3-2 22577.6 1469.8 22.623 22994.8 1443.2 23.055
+4-1 22817.1 1454.4 22.871 22544.1 1472.0 22.589
+5-0 22810.7 1454.8 22.858 22444.0 1478.6 22.495
+6-1 22945.1 1446.3 22.988 22398.0 1481.6 22.445
+7-2 22991.5 1443.4 23.046 22628.7 1466.5 22.674
+8-0 23231.8 1428.4 23.289 22660.8 1464.4 22.707
+9-0 24778.0 1339.3 24.825 23816.4 1393.4 23.871
+10-2 22615.9 1467.3 22.668 22911.7 1448.4 22.957
+11-1 23167.0 1432.4 23.21 22559.5 1471.0 22.603
+12-2 22902.6 1449.0 22.949 22874.7 1450.7 22.924
+13-0 22813.1 1454.6 22.859 23060.0 1439.1 23.111
+14-1 23246.6 1427.5 23.293 23096.6 1436.8 23.143
+15-1 22882.5 1450.2 22.936 22580.7 1469.6 22.625
+16-0 23586.5 1406.9 23.634 22453.3 1478.0 22.496
+17-2 22635.3 1466.1 22.679 22621.3 1467.0 22.667
+```
+
+Median PP first/second A 1428.5/1463.9, B 1448.25/1470.3,
+C 1457.55/1458.6. Wins of six and prompt ms median ratios,
+then TTFT ratios (same win counts).
+
+    BA first 4 0.986354 0.986171 second 3 0.995639 0.995597
+    CB first 4 0.993678 0.993555 second 2 1.008046 1.008181
+    CA first 5 0.980119 0.979814 second 4 1.003650 1.003742
+
+Exit 3, no contrast qualified across positions. Retain baseline.
+No TG inference. No further G10 consumer. Retire after identity
+and ownership rechecks. Temporary speed directory
+/tmp/strata-q4-row-speed-uipajpns 108 files 727753 bytes
+3209b82a4eb14b3d3f6bfdb575cd2bf6f81dc1b918afa9736e96561362fadb27.
+G10 panel state 174 files 565353200 bytes
+16d8e7be7031c0670f87f68dd2f0d117cda1d3ccd33764b79060a3b5f117d869.
+Keep ordinary and unified fallbacks. Recover G10 from 021babbd84
+and this controller if needed. Return to G8 sources for later
+independent engine tests, including outstanding projection fence
+and GDN phase isolation. Next generation slot goes to the pinned
+independent index XMX component.
