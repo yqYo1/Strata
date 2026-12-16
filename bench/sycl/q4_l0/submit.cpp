@@ -20,6 +20,9 @@ static void check(bool ok, const char *msg) {
 
 int main(int argc, char **argv) {
     check(argc==3,"args");
+    const auto clock_begin=Clock::now();
+    for(int i=0;i<1000;++i) (void)Clock::now();
+    check(Clock::now()-clock_begin<std::chrono::milliseconds(1),"timer overhead");
     const int order=std::stoi(argv[2]);
     std::ifstream stream(argv[1],std::ios::binary);
     std::vector<uint8_t> image((std::istreambuf_iterator<char>(stream)),{});
@@ -108,6 +111,7 @@ int main(int argc, char **argv) {
                 if(!direct && !timed) ref=got;
                 check(std::memcmp(got.data(),ref.data(),padded*2)==0,"output bits");
                 if(timed) {
+                    check(end-begin>=std::chrono::milliseconds(1),"short batch");
                     double scale=1e6/(experts*repeat);
                     std::printf("time %d %d %.5f %.5f %.5f\n",rows,int(direct),
                         std::chrono::duration<double>(submitted-begin).count()*scale,
