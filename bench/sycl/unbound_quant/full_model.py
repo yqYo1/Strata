@@ -12,23 +12,40 @@ import x2a
 from distributions import gates, measures, summarize
 from full_weights import LANG, PARTS, ROOT, Weights, check
 
-ARMS = ("teacher", "gguf", "unrotated", "compact", "down", "hybrid")
+ARMS = ("teacher", "gguf", "compact", "hybrid", "down", "early", "late",
+        "middle", "edges", "last", "first", "up", "gate")
 
 
 def config(arm, layer, part):
-    five = (arm in ("down", "hybrid") and part == "down" and layer >= 10 or
-            arm == "hybrid" and part == "gate" and 20 <= layer < 30)
-    return 5 if five else 4, arm != "unrotated"
+    # All mixed arms use exactly forty Q5 tensors, carrying identical
+    # byte cost. Paired arms also preserve per-projection counts.
+    if arm=="hybrid":
+        five = part=="down" and layer>=10 or part=="gate" and 20<=layer<30
+    elif arm in ("early", "late", "middle", "edges"):
+        band = {"early":layer<10, "late":layer>=30, "middle":20<=layer<30,
+                "edges":layer<5 or layer>=35}[arm]
+        five = part=="down" and layer>=10 or part=="up" and band
+    elif arm in ("last", "first"):
+        band = layer>=30 if arm=="last" else layer<10
+        five = part=="down" and layer>=10 or part=="gate" and band
+    else:
+        five = part==arm
+    return 5 if five else 4
 
 
 def sizes(weights):
     report = weights.size_report()
-    tensors = [weights.tensors[f"blk.{i}.ffn_{p}_exps.weight"][0] for i in range(40) for p in PARTS]
-    check(len(tensors)==120 and all(t.elements==256*512*2048 for t in tensors), "routed shape")
-    other = report["trunk_bytes"]-sum(t.expected_bytes() for t in tensors)
     for arm in ARMS[2:]:
-        five = sum(config(arm, i, p)[0]==5 for i in range(40) for p in PARTS)
-        size = other + (120*70+five*16)*(256*512*2048//128)
+        size = report["trunk_bytes"]
+        five = 0
+        for i in range(40):
+            for p in PARTS:
+                t = weights.tensors[f"blk.{i}.ffn_{p}_exps.weight"][0]
+                check(t.elements==256*512*2048, "routed shape")
+                bits = config(arm,i,p)
+                five += bits==5
+                size += t.elements//128*(70 if bits==4 else 86)-t.expected_bytes()
+        check(five==(0 if arm=="compact" else 40), "budget")
         print("payload", arm, five, size, size*8/report["trunk_weights"], flush=True)
 
 
@@ -46,32 +63,30 @@ class Routed(nn.Module):
         print("coverage", self.index, int((self.count>0).sum()), int(self.count.sum()), flush=True)
         for part, (w, _, _) in self.source.items():
             self.parts[part] = {}
-            for bits, rotate in sorted({config(a, self.index, part) for a in ARMS[2:]}):
+            for bits in (4,5):
                 codes = np.empty(w.shape, 'i2')
                 scales = np.empty((*w.shape[:2], w.shape[-1]//128), 'f')
-                for start in range(256):
-                    batch = w[start].numpy()
-                    packet = x2a.planes(*x2a.encode(batch, bits, rotate), bits)
+                for e in range(256):
+                    batch = w[e].numpy()
+                    packet = x2a.planes(*x2a.encode(batch, bits, True), bits)
                     q, u, d = x2a.restore(packet)
-                    codes[start] = (q.astype('i2')*u[..., None]).reshape(batch.shape)
-                    scales[start] = d.reshape(scales[start].shape)
-                    if start == 0:
-                        ref = batch.reshape(-1, 128)
-                        if rotate:
-                            ref = x2a.transform(ref)
-                        trial = codes[start].reshape(-1, 128)*d[:, None].astype('f')
-                        self.weights.audit(f"{bits}.{rotate}.{self.index}.{part}",
+                    codes[e] = (q.astype('i2')*u[..., None]).reshape(batch.shape)
+                    scales[e] = d.reshape(scales[e].shape)
+                    if e == 0:
+                        ref = x2a.transform(batch.reshape(-1, 128))
+                        trial = codes[e].reshape(-1, 128)*d[:, None].astype('f')
+                        self.weights.audit(f"{bits}.{self.index}.{part}",
                                            torch.from_numpy(ref), torch.from_numpy(trial))
-                self.parts[part][bits, rotate] = (codes, scales)
+                self.parts[part][bits] = (codes, scales)
 
     def linear(self, part, e, x):
         if self.arm == "cal" and part == "gate":
             self.count[e] += len(x)
         w, q, _ = self.source[part]
         if self.arm in ARMS[2:]:
-            key = config(self.arm, self.index, part)
-            codes, scale = self.parts[part][key]
-            a, step = x2a.activation(x.contiguous().numpy(), key[1])
+            bits = config(self.arm, self.index, part)
+            codes, scale = self.parts[part][bits]
+            a, step = x2a.activation(x.contiguous().numpy(), True)
             return torch.from_numpy(x2a.product(a, step, codes[e], scale[e]))
         return F.linear(x, (q if self.arm == "gguf" else w)[e])
 

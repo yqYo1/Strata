@@ -34,6 +34,10 @@ such as nonresident experts. Require the same quantized values to run
 efficiently on B570, with device-specific packing and kernels where useful.
 Require bit-identical activation rounding, accumulators and final job
 outputs across placements, including fused operations and handoff.
+Investigate device mismatches as implementation problems. Check for
+changes in reduction order, contraction and batching. Treat speed and
+quality metrics depending on suspect code as unreliable until verified
+and rerun. Evaluate the encoding separately with fixed arithmetic.
 Do not require AVX-512 or VNNI. Check saturation of
 pairwise integer products. Avoid BF16 in CPU-eligible inference including
 activation inputs. On B570 treat lower-bit floats as storage savings and
@@ -12256,3 +12260,317 @@ They motivate removing horizontal reductions from each block.
 These are compute fixtures without rotation time or staging, with
 pooled up rows, no native Q4_K_M throughput comparison and no
 quality advancement. Keep the experiments isolated from service.
+
+#### X2A full covariance development screen
+
+Address the first screen's KL gap without increasing runtime work.
+Compare Had128 compact to hybrid and to preserving the 20 original
+higher precision experts (protected). For each latter allocation,
+compare unchanged rounding to damped GPTQ, then one reverse coordinate
+sweep to GPTQ and unchanged rounding. Keep scales and runtime math
+fixed within allocation. Use the same four disjoint calibration
+sequences. On each expert with observations use all routed teacher
+inputs for that projection, rotated and regularized with 2% of mean
+Hessian diagonal (floor 1e-20). Use the complete K by K covariance
+implicitly via rank-one inverse updates in sample space. Absent
+experts retain the original fit. Independent dense solve test before
+the run. This tests the method on sparse calibration data, far less
+than the suggested calibration corpus. Same 38 inputs, 12 evaluation
+windows, FP32 teacher, GGUF control, six development gates and two
+additional directions as the initial screen. Repeat compact and
+hybrid as controls. Stop on check failure or at eight hours.
+
+#### Full covariance results
+
+2f5f51485a90ad5b0ea3043eba699d87ca51ea12. All 16 tests passed.
+Source verified twice, 38 inputs, 40 layers, 1332 positions. GGUF,
+compact and hybrid repeated the initial metrics exactly. The offline
+calculation uses x2a.product with ordered accumulation and no SYCL
+fixture dependency. The earlier failed FP32 device smoke did not
+supply any logits or timing evidence here. Protected is 22304608768
+bytes, 5.092724 trunk bpw.
+
+```
+arm KL KL95 JS top1 top5 nll ppl failed
+teacher 0.00000000 0.00000000 0.00000000 1.00000000 1.00000000 2.08380580 8.03499037 control
+gguf 0.06590166 0.25230049 0.01448865 0.89939940 0.99699700 2.16524900 8.71677215 control
+compact 0.07696855 0.26512177 0.01693352 0.88588589 0.99849850 2.19752373 9.00269280 kl,kl95,js,ppl,top1
+hybrid 0.07390936 0.27114707 0.01639915 0.89789790 0.99849850 2.19536710 8.98329824 kl,kl95,js,ppl
+hybrid_gptq 0.07611176 0.27350891 0.01621179 0.89639640 0.99699700 2.19146975 8.94835530 kl,kl95,js,ppl
+hybrid_cd 0.07738594 0.27680720 0.01641650 0.89939940 0.99549550 2.19752947 9.00274448 kl,kl95,js,ppl
+protected 0.07443148 0.27463546 0.01613169 0.89264264 0.99549550 2.17753755 8.82454948 kl,kl95,js,ppl
+protected_gptq 0.07811193 0.29295943 0.01684648 0.89189189 0.99774775 2.18195056 8.86357837 kl,kl95,js,ppl
+protected_cd 0.07830561 0.27533437 0.01684770 0.89714715 0.99849850 2.19396096 8.97067530 kl,kl95,js,ppl
+
+window KL compact hybrid hybrid_gptq hybrid_cd protected protected_gptq protected_cd
+0 0.1191272 0.1209441 0.1186466 0.1267569 0.1051789 0.1188832 0.1200575
+1 0.0804060 0.0797791 0.0684234 0.0708900 0.0883632 0.0930814 0.0912659
+2 0.1254103 0.1125638 0.1079104 0.0996593 0.1036087 0.1044516 0.0951329
+3 0.1026240 0.1073019 0.1251229 0.1374210 0.0981160 0.1012224 0.1288101
+4 0.0764344 0.0746585 0.0876915 0.0796885 0.0701482 0.0722893 0.0698454
+5 0.0398389 0.0373783 0.0388565 0.0348244 0.0407710 0.0443798 0.0399716
+6 0.0642332 0.0578631 0.0615434 0.0682765 0.0775553 0.0738251 0.0752415
+7 0.0423148 0.0327250 0.0432061 0.0343660 0.0382690 0.0453264 0.0442132
+8 0.0099505 0.0092094 0.0078678 0.0096562 0.0086937 0.0112830 0.0107181
+9 0.0119213 0.0119165 0.0107571 0.0118288 0.0136440 0.0109974 0.0118032
+10 0.1549657 0.1416305 0.1525255 0.1564117 0.1707672 0.1473130 0.1411786
+11 0.0963962 0.1009422 0.0907898 0.0988519 0.0780625 0.1142906 0.1114294
+```
+
+Neither feedback pass passed on either allocation. GPTQ worsened KL
+in both cases. Coordinate descent made the hybrid top1 tie GGUF but
+missed KL. Retain these as sparse calibration results. The calibration
+sample is too small to generalize to larger corpora.
+
+#### Layer allocation evidence
+
+Read metadata only from 11 public repositories, 12 configurations.
+The following table gives all 120 routed tensor types per model with
+inclusive layer numbers. An unqualified type spans 0–39. Exclude
+MTP, vision and Engram. Output, input embedding and the first QSA
+indexer key projection are controls outside the expert bank.
+
+```
+name gate up down output token_embd indexer_k_L3
+UD Q4_K:0-23,Q5_K:24-39 Q4_K:0-23,Q5_K:24-39 Q5_K:0-15,Q6_K:16-39 Q6_K IQ4_NL BF16
+GSQ IQ2_XXS:0,IQ1_M:1,IQ2_XXS:2,IQ2_XS:3,IQ2_S:4,IQ3_S:5-7,IQ3_XXS:8-9,IQ3_S:10,IQ3_XXS:11-13,IQ3_S:14-17,IQ3_XXS:18,IQ3_S:19-21,IQ2_S:22,IQ3_S:23-36,IQ3_XXS:37,IQ3_S:38-39 IQ2_XXS:0,IQ1_M:1,IQ2_XXS:2,IQ2_XS:3,IQ2_S:4,IQ3_S:5-7,IQ3_XXS:8-9,IQ3_S:10,IQ3_XXS:11-13,IQ3_S:14-17,IQ3_XXS:18,IQ3_S:19-21,IQ2_S:22,IQ3_S:23-36,IQ3_XXS:37,IQ3_S:38-39 IQ3_S:0-1,IQ2_S:2,IQ3_S:3-14,IQ3_XXS:15,IQ3_S:16-34,IQ3_XXS:35,IQ3_S:36-39 Q6_K BF16 BF16
+MIX Q4_K Q4_K Q6_K:0-4,Q4_K:5-6,Q6_K:7,Q4_K:8-9,Q6_K:10,Q4_K:11-12,Q6_K:13,Q4_K:14-15,Q6_K:16,Q4_K:17-18,Q6_K:19,Q4_K:20-21,Q6_K:22,Q4_K:23-24,Q6_K:25,Q4_K:26-27,Q6_K:28,Q4_K:29-30,Q6_K:31,Q4_K:32-33,Q6_K:34-39 Q6_K BF16 BF16
+Unbound Q4_K:0-38,Q6_K:39 Q6_K:0-9,Q4_K:10-38,Q8_0:39 Q6_K:0-3,Q4_K:4-6,Q6_K:7,Q4_K:8-30,Q6_K:31,Q4_K:32-34,Q6_K:35,Q4_K:36-38,Q8_0:39 Q8_0 Q8_0 BF16
+Balanced Q6_K:0-4,Q5_K:5-34,Q6_K:35-39 Q6_K:0-4,Q5_K:5-34,Q6_K:35-39 Q6_K:0-4,Q5_K:5-34,Q6_K:35-39 Q8_0 Q6_K BF16
+Compact IQ4_XS Q4_K Q5_K:0-2,Q4_K:3,Q5_K:4,Q4_K:5-8,Q5_K:9,Q4_K:10-13,Q5_K:14,Q4_K:15-18,Q5_K:19,Q4_K:20-23,Q5_K:24,Q4_K:25-28,Q5_K:29,Q4_K:30-33,Q5_K:34,Q4_K:35-36,Q5_K:37-39 Q8_0 Q6_K BF16
+Variable Q4_K Q4_K Q4_K Q8_0 Q8_0 BF16
+SG Q4_K:0-14,Q5_K:15-28,Q4_K:29-39 Q4_K Q4_K:0-7,Q5_K:8-15,Q6_K:16-30,Q5_K:31-39 Q8_0 Q5_K BF16
+Forge IQ4_XS IQ4_XS Q4_K Q6_K Q8_0 BF16
+Openference Q4_K Q4_K Q6_K:0-4,Q4_K:5-6,Q6_K:7,Q4_K:8-9,Q6_K:10,Q4_K:11-12,Q6_K:13,Q4_K:14-15,Q6_K:16,Q4_K:17-18,Q6_K:19,Q4_K:20-21,Q6_K:22,Q4_K:23-24,Q6_K:25,Q4_K:26-27,Q6_K:28,Q4_K:29-30,Q6_K:31,Q4_K:32-33,Q6_K:34-39 Q6_K Q4_K BF16
+Q4X IQ3_S:0-14,IQ4_XS:15-39 IQ3_S:0-14,IQ4_XS:15-39 IQ4_XS Q5_K Q5_K BF16
+ggml Q4_K Q4_K Q4_K Q8_0 Q8_0 BF16
+```
+
+Reproduce with the repository GGUF reader on the first 16 MiB of
+each shard (HTTP 206, in memory). Hash the prefix through the
+aligned data start, including padding. These are metadata hashes
+only, no full weights downloaded. Shard order follows filename.
+
+- [UD](https://huggingface.co/unsloth/Qwen4-35B-A3B-GGUF/blob/3260a77d6f04ad2a5b227b1915b6a1d148140fad/UD-Q4_K_XL/Qwen4-35B-A3B-UD-Q4_K_XL-00001-of-00002.gguf) 11006560 `db8a39671d084224d8d1e4228f4d8a6e7854e4ace016ca15304a86b9f7ff20be`, 192 `32f2c96b5a92756a497112459f901baf16d8f3d27729c412b6cbd9b8dfd114ad`
+- [GSQ](https://huggingface.co/tanarchy/Qwen4-35B-A3B-Uncensored-GSQ-RCO-GGUF/blob/bad7184ee8bd64398632e0669824f06c1ce0853d/Qwen4-35B-A3B-Uncensored-GSQ-RCO-IQ3_S-00001-of-00002.gguf) 11006752 `548238b8c2f3ada8f4748c4259574ad4afcc35b001d1cea90380a4695186cb1d`
+- [MIX](https://huggingface.co/qnixsynapse/Qwen4-35B-A3B-GGUF-MIX/blob/5cdde00fce8ad30ddc1282c333e6bf46f9072618/base_Q4_K_M.gguf) 11006496 `eea864b38780635ce1fd03c16fe5a47e0ee166d04a57d7b2e2d975f90836f188`
+- [Unbound](https://huggingface.co/nokeepai/Qwen4-35B-A3B-Unbound-GGUF/blob/5602bf05badf05ff423cefbda65ce652deeab713/Q4_K_M/Qwen4-35B-A3B-Unbound-Q4_K_M-00001-of-00002.gguf) 11006592 `88df663c8d07446bcac8e4c5f2e549e033570447640f39769221de7efaab097e`, 192 `f2514277fe44a1788a3ece21a3466077ddca0bc1d49998c7069e8ca004c201c9`
+- [Balanced](https://huggingface.co/alphaZimuth/Qwen4-35B-A3B-Uncensored-APEX-GGUF/blob/964f64cae90bae020145f32bed86bf709e8ea8b5/Qwen4-35B-A3B-Uncensored-APEX-I-Balanced.gguf) 11005216 `a64b4751852678b36ed7dbef72bf694fb5615dd55bbc88a6d65c07230c037019`
+- [Compact](https://huggingface.co/alphaZimuth/Qwen4-35B-A3B-Uncensored-APEX-GGUF/blob/964f64cae90bae020145f32bed86bf709e8ea8b5/Qwen4-35B-A3B-Uncensored-APEX-I-Compact.gguf) 11005216 `12ced3de48f16757dee6c97279fb75ecb7bd5be41f3f7438e5ce573b3d117421`
+- [Variable](https://huggingface.co/ShoggothAnalytics/Qwen4-35B-A3B-variable-GGUF/blob/814bb697ede4b6a3e28d9c6780bf4c88b86b9e21/Qwen4-35B-A3B-backbone-Q8skel-Q4experts.gguf) 11006464 `c941f63b72cbcb8aa0582879c71caab037fba7ccec1676af317c2f575c13cad5`
+- [SG](https://huggingface.co/dymoo/Qwen4-35B-A3B-GGUF/blob/776ce052840e50db6805fa48881d498d51793936/Qwen4-35B-A3B-SG-Q4_K.gguf) 11006528 `104cad243279c2235c01e59c18d8d3bb892cfc6fa65e09c43452b13191c95dd1`
+- [Forge](https://huggingface.co/Tensward/Qwen4-35B-A3B-Forge-GGUF/blob/7784a57779eb93eca0da2d05dd815b8621954e9e/Forge-Balanced-4.33bpw/Qwen4-35B-A3B-Forge-FullGPU-4.33bpw-00001-of-00002.gguf) 11006528 `fe3da04a866287142a7bdfa088f2f8993d59149eddd7748b35adf83fa76f4452`, 192 `32f2c96b5a92756a497112459f901baf16d8f3d27729c412b6cbd9b8dfd114ad`
+- [Openference](https://huggingface.co/OpenferenceLabs/Qwen4-35B-A3B-GGUF/blob/e197df45894e3c6a0f6bdb76647ea2afbbec8f44/Qwen4-35B-A3B-Q4_K_M.gguf) 11004704 `1a3718473a418167b117ef3e5aafe1589698104bb7db235d0d0210e40beab4da`
+- [Q4X](https://huggingface.co/matheusbgodoi/Qwen4-35B-A3B-Q4X-GGUF/blob/839234ab6e7608222c07c3d0ee86f0b2ca2f21ca/Qwen4-35B-A3B-Q4X-r4.gguf) 11006752 `eba47058e637f1f13810549c0660c20caeb911fa0b555967b099d5dd6aa0c8fd`
+- [ggml](https://huggingface.co/ggml-org/Qwen4-35B-A3B-GGUF/blob/3491e7cd686ae33d406931faf76db98fc6cb9c06/Qwen4-35B-A3B-Q4_K_M-00001-of-00003.gguf) 10948032 `3541f3a49fa532033534566924d059f408365636fb0bb7e43743e3a1868e972c`, 8768 `8997b125ab7eebbbb664f99274176314c90dca06279f2e851c4c6a39edb38eb4`, 48032 `728d32bd36b902bee3faf72e39c0a6eedaa6566372dd6336dde6015ed840395b`
+
+Compare designs, not votes. MIX and Openference repeat the same
+expert allocation. The GSQ file is a different derivative and
+bit budget. SG and the [sensitivity study](https://huggingface.co/dymoo/Qwen4-35B-A3B-Sensitivity/blob/88cc6471e7d510e4182a13cf70eb209646bc1f36/README.md)
+are one family. Its simultaneous band tests motivate middle
+protection even though isolated probes can favor early layers.
+[Strata's card](https://huggingface.co/strata-engine/Qwen4-35B-A3B-Strata/blob/7075570aadec5c33168c9295521d032bc2b83c48/README.md)
+describes endpoints and frequent experts with QAT. This is card
+evidence, not a decoded strata manifest. Unbound's early up
+precision, UD's later layers, APEX endpoints, SG middle and
+the uniformly thin Variable backbone suggest competing hypotheses.
+The tensor choices establish neither sensitivity nor speed in this
+engine. Test independently using one source and equal trunk bytes.
+
+#### Batch invariance diagnostic
+
+Following [Thinking Machines](https://thinkingmachines.ai/blog/defeating-nondeterminism-in-llm-inference/),
+compare a fixed row in different request groupings. Repeat the
+mixed-width feasibility plan with the same packet, controller and
+timing gates. Add smoke checks of original and permuted rows at
+GPU DPAS repeat 1, 2, 4 and 8, in descending batches with raw
+dots and ascending batches with only FP32 outputs. Compare M32
+and CPU 1, 2 and 4 to the original oracle after remapping. Preserve
+ordered 128-element reductions. The split test changes actual
+launch geometry and DPAS width, keeping the physical input tile.
+No engine-wide invariance claim. Stop on any discrepancy.
+
+#### Batch invariance result
+
+c42f16f413c2f6976ee1970914f135afb904607d, same packet, executable
+573000 bytes `348788bf4b287da714d0f34e61892d49e3e8567fe8a7e599e807c5cffb9f5a2c`.
+UR smoke passed original and permuted samples at all planned widths
+for both formats including trace and clean FP32 outputs. Both timing
+workers passed verification, no new kernel fault observed, retired
+temporary build. Microseconds, forward then reverse.
+
+```
+cpu1-4 37.4762 41.8737 42.5096 39.5497 mean 40.3523
+cpu2-4 59.9826 58.6075 58.7497 59.3953 mean 59.1838
+cpu4-4 102.6627 103.8319 105.8512 103.3749 mean 103.9302
+gpu32-4 56.6673 33.1006 33.1429 47.6721 mean 42.6457
+cpu1-5 52.7562 52.1565 55.6168 57.424 mean 54.4884
+cpu2-5 68.0698 77.522 69.721 70.5563 mean 71.4673
+cpu4-5 122.7037 118.1272 124.1126 118.209 mean 120.7881
+gpu32-5 59.7531 55.6241 64.4338 68.5656 mean 62.0941
+gpu32-6 58.0151 66.6144 76.4033 92.4845 mean 73.3793
+gpu32-7 48.3647 66.0934 78.8595 48.2676 mean 60.3963
+gpu32-7 108.2278 65.5659 69.6362 57.7303 mean 75.2901
+gpu32-6 99.9318 46.4794 68.3595 68.3281 mean 70.7747
+cpu1-5 57.5222 54.2194 52.0475 52.878 mean 54.1668
+cpu2-5 70.8029 69.9908 69.7874 69.5499 mean 70.0327
+cpu4-5 113.8969 116.7523 115.3709 115.6526 mean 115.4182
+gpu32-5 36.3702 36.5353 56.0036 36.4678 mean 41.3442
+cpu1-4 38.155 37.3854 42.3971 38.6909 mean 39.1571
+cpu2-4 59.8555 58.9694 64.7817 59.4543 mean 60.7652
+cpu4-4 102.6417 103.6632 110.0421 106.0676 mean 105.6036
+gpu32-4 21.6101 34.9425 33.4178 33.9321 mean 30.9756
+```
+
+Q4 still wins both orders. Q5 loses forward and wins reverse.
+The previous Q5 speed advantage over expanded bytes does not repeat.
+Results apply only to this up projection. Dynamic placement remains
+unqualified until fused job, scheduling and handoff checks pass.
+
+#### Fixed-budget placement plan
+
+Repeat the initial whole-network X2A development plan using Had128,
+original scale search and no feedback. Reproduce GGUF, compact and
+hybrid. Use exactly 40 Q5 planes per mixed arm (5.034306 trunk bpw).
+Compare promoting only down, up or gate for all layers. With down
+10–39 promoted, vary the remaining ten up layers across 0–9 (early),
+30–39 (late), 20–29 (middle) and 0–4 plus 35–39 (edges). Use the
+same down prerequisite and vary gate 0–9 (first), 30–39 (last)
+and 20–29 (hybrid). Compare like band pairs to separate projection
+and position. Compare all arms with compact and GGUF, applying all
+six gates and checking the additional KL and top1 directions.
+Use the same controller, hashes, 12 windows, 16 unit tests and
+8-hour stop. Interpret these as whole-model distribution results
+under a fixed byte budget. They cannot establish layer causality
+outside the tested combination or service performance.
+
+#### Fixed-budget results
+
+781fbf05ec022f8b2c5e38f441fa20161d279560, 16 tests passed.
+Verified source twice, 38 inputs, 40 layers and all 1332 positions.
+Compact, hybrid and GGUF repeated exactly. Each mixed arm uses
+22048756224 trunk bytes excluding Engram.
+
+```
+arm KL KL95 JS top1 top5 nll ppl failed
+teacher 0.00000000 0.00000000 0.00000000 1.00000000 1.00000000 2.08380580 8.03499037 control
+gguf 0.06590166 0.25230049 0.01448865 0.89939940 0.99699700 2.16524900 8.71677215 control
+compact 0.07696855 0.26512177 0.01693352 0.88588589 0.99849850 2.19752373 9.00269280 kl,kl95,js,ppl,top1
+hybrid 0.07390936 0.27114707 0.01639915 0.89789790 0.99849850 2.19536710 8.98329824 kl,kl95,js,ppl
+down 0.06871185 0.25059019 0.01522451 0.89414414 0.99699700 2.19744148 9.00195230 js,ppl
+early 0.07363546 0.26781858 0.01605726 0.89414414 0.99774775 2.18048207 8.85057180 kl,kl95,js,ppl
+late 0.07385983 0.28175167 0.01624014 0.89264264 0.99699700 2.18891420 8.92551657 kl,kl95,js,ppl
+middle 0.07495663 0.27391702 0.01656081 0.90015015 0.99849850 2.18592231 8.89885224 kl,kl95,js,ppl
+edges 0.07464194 0.26599817 0.01599752 0.89414414 0.99699700 2.20139665 9.03762707 kl,kl95,js,ppl
+last 0.07488259 0.27241879 0.01655204 0.90090090 0.99774775 2.19509360 8.98084163 kl,kl95,js,ppl
+first 0.07320968 0.29898645 0.01629115 0.89414414 0.99849850 2.19129225 8.94676710 kl,kl95,js,ppl
+up 0.07204343 0.27159684 0.01584526 0.89264264 1.00000000 2.17939323 8.84094024 kl,kl95,js,ppl
+gate 0.07511873 0.27564404 0.01652678 0.89564565 0.99624625 2.17714126 8.82105312 kl,kl95,js,ppl
+
+window KL compact hybrid down early late middle edges last first up gate
+0 0.1191272 0.1209441 0.1232186 0.1133835 0.1250035 0.1275116 0.1382399 0.1311513 0.1201722 0.1191855 0.1180454
+1 0.0804060 0.0797791 0.0827494 0.0714116 0.0716037 0.0794262 0.0671362 0.0758404 0.0820646 0.0778411 0.0912164
+2 0.1254103 0.1125638 0.1053005 0.0960493 0.1075977 0.1140936 0.0919506 0.1116202 0.1021751 0.1078777 0.0988696
+3 0.1026240 0.1073019 0.0855621 0.1154754 0.1041828 0.1095724 0.1361519 0.1100546 0.1066817 0.1066663 0.1209458
+4 0.0764344 0.0746585 0.0652050 0.0760260 0.0797691 0.0786784 0.0614132 0.0770445 0.0843365 0.0635019 0.0826142
+5 0.0398389 0.0373783 0.0331168 0.0388273 0.0413623 0.0373551 0.0389441 0.0402759 0.0387578 0.0370342 0.0397653
+6 0.0642332 0.0578631 0.0656078 0.0758116 0.0594034 0.0617553 0.0712255 0.0626022 0.0682727 0.0663095 0.0670878
+7 0.0423148 0.0327250 0.0337880 0.0385721 0.0324029 0.0326230 0.0407225 0.0318612 0.0399043 0.0383049 0.0390181
+8 0.0099505 0.0092094 0.0092658 0.0075704 0.0085760 0.0096001 0.0082696 0.0085256 0.0077680 0.0106052 0.0106192
+9 0.0119213 0.0119165 0.0136435 0.0121080 0.0127481 0.0118889 0.0150067 0.0116092 0.0128264 0.0154262 0.0129285
+10 0.1549657 0.1416305 0.1023519 0.1540547 0.1462311 0.1383426 0.1419905 0.1413766 0.1211245 0.1413781 0.1329884
+11 0.0963962 0.1009422 0.1047329 0.0843357 0.0974372 0.0986325 0.0846527 0.0966294 0.0944323 0.0803907 0.0873263
+```
+
+All-down minimizes mean KL, KL95 and JS among the ten mixed
+allocations. It misses JS and PPL. For single projections mean KL
+orders down, up, gate, but gate has the lowest PPL. Moving the
+remaining promotions to early layers gives better mean KL than
+middle and late for both gate and up. Top1 favors late gate.
+No mixed arm passes all gates or the two strict directions together.
+Do not infer a universal ranking. Preserve the passing integer
+alternatives as development candidates.
+
+#### Native small expert prefill comparison
+
+Revisit the resident G8 comparison with tightly packed M rows, same
+build, model, toolchain, observer and guards as e6f77777e9. Recover
+the measured direct kernel gain without changing the arithmetic.
+Use mode 0 native, 4 diagnostic direct, 5 SG32 vector FP16 expansion
+with two slots, 6 one slot per expert, 7 one expansion submission for
+the bank, 8 all gate/up then all activations then all down, 9 grouped
+activation. Require expansion bits identical before timing. At M1–7
+require exact FP32 and half bits at all three stages except mode 4
+retains the original relative bounds. Stop at any mismatch or fault.
+Two-expert smoke then two independent 16-expert workers. At M1,4,7
+use 0456789 then mirror, twice and rotate by seven for the second
+worker. Time 32 sweeps per batch, 1 ms floor, clock guard as before.
+Require a lower mean in both orders against 0 and compare each change
+to its immediate prerequisite (5 against 0). No change to decode.
+This measures the component with UR checks, not clean service speed.
+
+#### Native small expert results
+
+8ca9d22a2b22b33e3faf7fbd1b0e12dda2ade096, 59613440 bytes
+`b3848cb37f5002620cd1d0dcd49aaa68e9dba70f4c156055209f2167d40d7ae8`.
+All three processes passed the guards, driver checks and planned
+numerics, with 315 error records and 168 timed batches. Verified
+and retired the temporary build. UR validation enabled throughout.
+Microseconds per expert.
+
+```
+process M-mode samples mean
+0 1-0 96.1821 80.4207 92.8764 111.1043 95.1459
+0 1-4 59.3336 78.9826 57.6559 93.0097 72.2455
+0 1-5 96.2095 110.9119 92.457 124.7405 106.0797
+0 1-6 122.8382 98.7224 101.131 112.9641 108.9139
+0 1-7 102.509 105.9461 111.0027 107.7912 106.8123
+0 1-8 110.0022 104.3555 100.019 116.6028 107.7449
+0 1-9 89.6137 86.1741 96.7184 97.8063 92.5781
+0 4-0 108.0064 85.1793 78.2599 117.7706 97.3041
+0 4-4 86.6598 64.4743 65.7513 125.1091 85.4986
+0 4-5 216.1058 116.3531 120.6874 157.4761 152.6556
+0 4-6 290.7719 177.2518 132.4957 162.791 190.8276
+0 4-7 200.3732 178.2104 100.9544 137.2284 154.1916
+0 4-8 253.5763 178.2341 77.8868 121.3868 157.7710
+0 4-9 210.029 193.4443 76.7632 87.7455 141.9955
+0 7-0 67.948 134.0344 111.215 92.3861 101.3959
+0 7-4 106.3334 83.055 166.0269 106.2817 115.4243
+0 7-5 77.0594 96.5289 125.1347 89.8157 97.1347
+0 7-6 83.2094 91.2518 139.8989 102.7627 104.2807
+0 7-7 81.8669 88.3434 170.6699 90.0576 107.7345
+0 7-8 85.6045 88.4372 117.3561 90.6142 95.5030
+0 7-9 82.2645 74.9379 79.5795 82.5472 79.8323
+1 1-0 87.9333 75.7339 91.9955 83.4286 84.7728
+1 1-4 50.1772 65.9987 38.9244 48.4398 50.8850
+1 1-5 95.4892 94.9069 71.4042 61.0482 80.7121
+1 1-6 98.3036 118.8404 85.5958 67.6144 92.5885
+1 1-7 89.9279 229.7525 81.6539 80.4835 120.4544
+1 1-8 88.5722 143.4616 79.1985 75.6478 96.7200
+1 1-9 127.0909 72.3866 72.5987 71.7277 85.9510
+1 4-0 65.2204 66.4979 126.9158 114.1846 93.2047
+1 4-4 64.7682 62.3357 107.7626 74.2357 77.2755
+1 4-5 76.8503 64.6671 118.8586 120.402 95.1945
+1 4-6 68.5191 68.1469 97.3475 166.87 100.2209
+1 4-7 76.9615 82.1685 92.4894 122.7664 93.5965
+1 4-8 80.7233 75.1748 75.8861 76.3025 77.0217
+1 4-9 72.4228 71.0016 71.0583 71.0187 71.3753
+1 7-0 90.8477 72.8607 86.6862 89.0764 84.8678
+1 7-4 87.833 92.729 88.3499 87.8644 89.1941
+1 7-5 76.4468 64.4184 106.5446 80.0914 81.8753
+1 7-6 84.8654 72.8714 117.7262 90.9251 91.5970
+1 7-7 76.7306 81.1124 95.7701 78.1048 82.9295
+1 7-8 75.7894 75.8486 75.8157 76.7607 76.0536
+1 7-9 71.0744 71.8027 71.7494 71.8263 71.6132
+```
+
+Mode 4 wins at M1 and M4 only, with different arithmetic. Hold
+it out of placement parity. At M7 mode 5 beats 0, mode 6 loses
+to 5 and mode 7 splits against 6. Mode 8 beats 7 and 0 at M7
+only in both orders. Mode 9 beats 8 for every tested M in both
+orders but only beats 0 in both at M7 (21.3% and 15.6% less time).
+M1 and M4 against 0 split. No general adoption. Mode 9 also needs
+sixteen expanded expert slots instead of two. Isolate grouped
+activation with native expansion before crediting the extra
+workspace. Preserve ordinary and unified fallbacks and G8 for
+its independent handoff check. No throughput qualification.

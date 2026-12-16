@@ -56,6 +56,15 @@ Battlemage. Require efficient implementations on both and bit-identical
 results for identical inputs across placements. Check activation rounding,
 integer reductions, scale application and complete job outputs including
 fused operations and handoff before enabling dynamic dispatch.
+Classify placement mismatches as implementation evidence. Check rounding,
+contraction, reduction order, batch shape and row order with identical
+quantized inputs. Hold the affected implementation and continue evaluating
+the format against a fixed arithmetic reference. A placement mismatch
+alone does not reject a quantization method or measure its quality loss.
+Treat metrics from a suspect implementation as low confidence. Trace
+shared dependencies, hold affected speed and quality claims, and remeasure
+after a verified fix. Keep failed evidence and identify independent
+reference checks explicitly.
 Avoid BF16 weights and activations on Ryzen 5000 execution paths. Do not
 budget faster GEMM than FP16 for FP8 or narrower floats on Battlemage.
 No CPU-only prefill requirement. Start KV research near 8 bits and defer
