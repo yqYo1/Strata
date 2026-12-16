@@ -14809,3 +14809,306 @@ Keep 4259. Retire B after the shared QSA trial consumers close.
 No sustained decode claim. Retire after push
 /tmp/strata-q4-index-multi-timing-d4ln9xkz 48 files 305790 bytes
 relative list afa35b696e12194d2bec78e52011f4ede7f9dc886d03758aa76c21ad6d71aaf4.
+
+### Qwen4 G12 B570 telemetry
+
+Diagnostic controller and build inputs remain together on the isolated trial
+at 1b92468930285571bea06b6a6a532009b6298667. No production route change.
+
+##### G11 QSA audit at 35adc98bf255af12c2ee1c324ab6d4e2ac9176a7
+
+qsa.py audit passed all seven independent ABCDEFG processes.
+First post-warmup request hash as in one-window Indexer audit,
+49019 read each, zero reused, 24 generated, 17/17. 2244 slots,
+1171 MiB free, 1306 lent and refilled, FP32 capacity 2770026496.
+Observer timings are diagnostic only. Arm, prompt ms, pp, TTFT s, tg.
+
+    A 32387.0 1513.5 32.441 67.3
+    B 48268.3 1015.6 48.322 67.6
+    C 47789.9 1025.7 47.850 60.3
+    D 71161.7 688.8 71.215 51.5
+    E 42115.3 1163.9 42.208 49.8
+    F 41472.1 1182.0 41.595 54.0
+    G 77712.0 630.8 77.772 54.2
+
+B–G mapped 490180 each. B/D/G exact paired tile counts
+980360/1960720/1960720. C/D/G 980360 PV groups each,
+maximum relative L2 .000172601624 and normalized peak .000386191171.
+E/F/G matched ordered IDs on their respective inputs. 20510
+direct rows, E fully scanned 469670, F/G compacted all 469670.
+F retained 296052759, removed 2702379231 on 469627 rows.
+G retained 296129991, removed 2702301999 on 469620 rows.
+PV rounding can change later inputs. Count deltas require
+same-prefix replay before attributing downstream effects.
+Keep whole-model checks open. Run the four committed clean
+timing orders without audit. Retire after push
+/tmp/strata-q4-qsa-audit-kb8l3l30 42 files 213819 bytes
+relative list 1f65e476921d7dd67ca11ab7df2756565cb195776152feba0536467f1fbd92a9.
+
+##### G11 QSA clean comparison stopped at toolchain change
+
+At 1223a4814dcedf221fe234be202f68afc6e51f42 the controller
+stopped before 2-A at build admission. 0 ABCDEFG, 1 GFEDCBA
+and 2 DGBE only. No fourth repetition. Same inputs and placement
+as one-window timing. Arm, position, prompt ms, pp, TTFT seconds,
+decode ms, tg, accepted and offered. Preserve 2-E as exposed
+to system package activity. No performance gate passed by this run.
+
+    0-A 0 32052.4 1529.3 32.106 379.1 63.3 17 17
+    0-A 1 32198.6 1522.4 32.253 391.8 61.3 17 17
+    0-B 0 31449.6 1558.7 31.509 357.9 67.1 17 17
+    0-B 1 30929.5 1584.9 30.982 407.0 59.0 17 17
+    0-C 0 30460.2 1609.3 30.514 388.9 61.7 17 17
+    0-C 1 30220.6 1622.0 30.274 339.0 70.8 17 17
+    0-D 0 29253.6 1675.7 29.316 398.7 60.2 17 17
+    0-D 1 29350.7 1670.1 29.404 352.5 68.1 17 17
+    0-E 0 31070.0 1577.7 31.185 509.6 47.1 17 17
+    0-E 1 31139.5 1574.2 31.199 355.0 67.6 17 17
+    0-F 0 31661.2 1548.2 31.717 373.3 64.3 17 17
+    0-F 1 31447.3 1558.8 31.501 341.2 70.3 17 17
+    0-G 0 28688.6 1708.7 28.747 392.9 61.1 17 17
+    0-G 1 27538.2 1780.0 27.591 360.3 66.6 17 17
+    1-A 0 32547.7 1506.1 32.655 362.1 66.3 17 17
+    1-A 1 32593.2 1504.0 32.668 375.2 64.0 17 17
+    1-B 0 33655.7 1456.5 33.718 482.8 49.7 17 17
+    1-B 1 34473.7 1421.9 34.533 419.5 57.2 17 17
+    1-C 0 32870.5 1491.3 32.94 565.8 42.4 17 17
+    1-C 1 32498.9 1508.3 32.566 448.2 53.5 17 17
+    1-D 0 29471.8 1663.3 29.534 507.3 47.3 17 17
+    1-D 1 29568.2 1657.8 29.629 407.9 58.8 17 17
+    1-E 0 31344.7 1563.9 31.41 491.8 48.8 17 17
+    1-E 1 31182.3 1572.0 31.242 404.5 59.3 17 17
+    1-F 0 31643.8 1549.1 31.707 503.4 47.7 17 17
+    1-F 1 31475.0 1557.4 31.534 345.5 69.5 17 17
+    1-G 0 28804.9 1701.8 28.861 401.7 59.7 17 17
+    1-G 1 28262.5 1734.4 28.316 378.5 63.4 17 17
+    2-B 0 33824.0 1449.2 33.887 548.9 43.7 17 17
+    2-B 1 33136.5 1479.3 33.201 437.2 54.9 17 17
+    2-D 0 30438.5 1610.4 30.497 389.3 61.6 17 17
+    2-D 1 29474.2 1663.1 29.528 345.9 69.4 17 17
+    2-E 0 32110.7 1526.6 32.169 467.2 51.4 17 17
+    2-E 1 32867.6 1491.4 32.932 475.2 50.5 17 17
+    2-G 0 29459.1 1664.0 29.514 399.0 60.2 17 17
+    2-G 1 28914.2 1695.3 28.972 420.9 57.0 17 17
+
+At 14:23 UTC the system upgraded intel-ocloc, intel-opencl-icd
+and libze-intel-gpu1 from 26.40.40196.15 to 26.44.40734.11 and
+libigc2 from 2.42.14 to 2.43.10. /usr/bin/ocloc disappeared
+during replacement. Old SHA256
+de8119567f856b87b5d595eb04bd9c1ee5a84eb3fc57153a2cfdbe9c22fb1f1e.
+New 5e12b569a2d875c8fc9d9dee262b7a7c49abb4f6a2662ca8e89b8445cc5fe945.
+Close all G11 comparisons. No mixing across the change.
+Retire /tmp/strata-q4-qsa-timing-fp0cvvoa 108 files 661538 bytes
+relative list 3dc620507778fd7001f4500c00470ffd72dc84234412d1ca08373de1d7089efe.
+
+Retire private G11 state qwen4-arc-0178-opt-panel after push.
+At 032273770993ed77cdf4c2848d7579bfec8f5088 retrieved recipe,
+fixtures, patches and source diff match all three exact executable
+records and original manifests. Only installed ocloc changed.
+174 files 565112217 bytes relative list
+22e99f55a8ef26c5c3db2a2f74f74fcb1eff3631099c270d9c8858eb0ba570a7.
+No binary dependencies remaining. Keep source staging for G12.
+Both phase references remain held and require fresh toolchain
+qualification before any reuse. G12 replaces G11 as the sole
+trial for QSA and the seven-row head. Rebuild from scratch.
+
+##### G12 toolchain requalification
+
+Same G11 source and recipe with an additional committed
+GPU compiler and driver library manifest checked at build
+and in build-inputs on each launch. Pin 26.44.40734.11 and
+IGC 2.43.10 as above. No previous result may qualify G12.
+Use qwen4_arc.sh --engine 0178-opt build with 3600 s and
+64 MiB build log budget. Preserve ordinary and unified
+fallbacks. Sole temporary third generation through QSA and
+seven-row trials. Check actual three executable sizes/hashes,
+patches, generated source and full manifests. Run 52 host
+tests, screen.py qualify with small UR trace and graph checks
+first. Stop on guard failure or driver event. Then repeat
+QSA audit from scratch before clean timing. Keep prior
+thresholds. Predeclare the additional narrow histogram
+without compaction combinations before running the audit.
+
+G12 build attempt 64c356851c7291370153b4b74f258e64e79ba1d3
+stopped at the original aggregate toolchain check before CMake.
+No executable. The old recipe starts its comparison at line 10.
+Adding five new libraries and the new ocloc invalidated that
+aggregate. A read-only comparison of the eleven original paths
+confirmed only ocloc differs against G11. Close this attempt.
+Retire five staging files at qwen4-arc-0178-opt-panel, list
+739e68d7c0c566ca0045c3e70f5c21359057a286c6e7d8b195da656f8fe3b48b,
+and /tmp/q4-g12-build-mAdahdp 35 bytes SHA256
+115f7506ba5b75305096eaea57a25a434319d5796fe64762595a9a6f98b5733e.
+Use a new committed full toolchain manifest and direct file
+comparison before building G12 again from an empty state.
+Keep all G12 preflight and requalification requirements.
+
+G12 fresh build plan. Compare all 16 tool and driver paths
+to qwen4_arc_gpu.sha256 including their order and actual hashes.
+The first nine generated and project inputs keep separate checks.
+All other G12 gates and source patches remain unchanged.
+
+At fc147784b65b346e2fa9ef0caa385d7be5f76682 G12 passed
+toolchain checks but the shell file-size limit also applied
+to ar (file size limit exceeded at libstrata_kernels.a).
+No linked fixture or engine. Retire partial panel build,
+158 files 92622736 bytes list
+ea7a7bee0d21e1caf83b6d3ee7b81fed4c88b22a06c50de65ea46f62769b8db1
+and /tmp/q4-g12-build-jyuvHci 4398710 bytes SHA256
+dff5ff89d87b77bb03e86cc467187b6d8fcdc79ca95a2ab8d9b12c6b8c65cabd.
+New G12 build, identical source and checks. Use bash pipefail,
+disable core dumps, 3600 s timeout with 10 s kill grace, capture
+combined build log through head -c 67108864 and reject a full
+log. No global file-size limit.
+
+G12 built at 6b923875e62d7be016a0a6899f02291c3ccbd4ee.
+All three executable sizes are unchanged but all three hashes
+differ. Verified each against fresh outputs and manifests. Same
+generated source, native diff and patch hashes as G11. Build
+log /tmp/q4-g12-build-wn6bx1z 5532290 bytes SHA256
+95abcbaabd62db040421f7c5747a42750fad85840864efd148f0611630311646
+can retire after push. Compiler reported SIMD32 register spills
+in WideQ4K 3 and 2. Check dispatch before attribution.
+
+G12 at f0413e478be9890cc97cc1e07c0240d2f71da2c7 passed
+52 host tests, mask trace (145), preparation, graph and service
+checks. Selector agreement 61/77 max gap .532179684 between
+different weights. Service read/reuse/generated, pp/tg, TTFT s,
+accepted/offered. Only save, switch and warm share a process.
+
+    BF16 ordinary 4889 0 6 547.7 21.9 9.053 6/6
+    BF16 layer    4889 0 6 751.5 31.4 6.576 6/6
+    Q4 ordinary   4889 0 6 702.2 37.4 7.031 6/6
+    Q4 layer      4889 0 6 700.8 24.7 7.071 6/6
+    Q4 save       5117 0 18 867.3 36.9 5.959 14/16
+    Q4 switch     38 0 6 60.4 37.1 .662 6/6
+    Q4 warm       4 5113 18 13.8 60.6 .321 14/16
+    Q4 cold       4 5113 18 19.5 36.9 .264 13/13
+
+Warm recovered 2043 draft rows, cold lacked those 2043 rows.
+No exact RESTORE or speed claim. Retire after push
+/tmp/strata-q4-dflash2-qualify-2bs6xjrc 18 files 169351310 bytes
+list 68bbe085a90bb5dda24a1bccdbbd98a8377b70332e4f61021c1ed820c3812964.
+
+##### G12 unprivileged GPU diagnostic
+
+Use the new gpu_probe.py after the full host suite. Pinned
+xpu-smi 2.4.0, B570 0000:05:00.0. Standard DFlash2 Q4 code
+workload cap 40960 in three independent processes. Only the
+middle process has a sampler, external one-second dump 120
+samples after loading, timeout 200 s. Keep all prior engine
+checks. Reject drift above 50 ms, incomplete intervals and
+insufficient phase samples. Report min/median/max only on
+interior samples by client request and first output. Omit
+unavailable readings including GPU temperature zero. No
+kernel utilization claims. Flag observer time outside ±5%
+of the control mean or a control spread above 5% as inconclusive
+for overhead. Require matched generations and acceptance for
+decode overhead. No throughput adoption. Stop on guard failure.
+
+##### G12 code workload and GPU counters
+
+At fcf88e206261105a608dcdb76750f5b89f7bd82f all 55 host
+tests passed and all three code requests matched
+89d5b557bde32636ffd92ee7717d4f3a9ba7b9188b5044b14dd7866dd6dd7c32.
+Output 99ceca676fbc02b8d8ba5ba58310339f19d54d2898d5c3ed477eda65220515bf,
+33184 read, no reuse, 1949 generated, 1680/1737 accepted.
+All 2244 slots and 1599 MiB free after binding. Prompt ms, pp,
+TTFT s, decode ms, tg follow in independent process order.
+
+    before    24037.8 1380.5 24.125 20876.2 93.4
+    observed  24084.6 1377.8 24.132 23124.1 84.3
+    after     23378.6 1419.4 23.460 21353.2 91.3
+
+One-second dump, 21/20 interior samples pp/tg. GPU and compute
+min/median/max 97.39/98.89/99.77 and 98.41/98.92/99.47 percent.
+Copy 0 in both, clock 2750 MHz throughout. Memory MiB
+8483.285/8483.348/8483.348 and 8495.496 throughout. Memory
+Celsius 62/64/66 and 60/62/62. No usable GPU temperature,
+memory bandwidth, PCIe traffic, EU or power readings. Device-wide
+engine activity does not distinguish instruction throughput from
+memory or queue stalls. Copy counter zero cannot rule out transfers.
+Time ratios vs control mean 1.01588/1.09517 with control spreads
+1.02820/1.02285. Decode exceeds observer tolerance. No timing
+claim for sampled row or causal overhead estimate from one triple.
+Retire /tmp/strata-q4-xpu-dsx2l7b4 18 files 123143 bytes after push
+relative list dc9072da5be12361a316c6fa400043fedd71b266c41de4f012b143859d24684b.
+
+#### G12 reduced observer comparison
+
+Run gpu_probe.py lean once after the host suite. Repeat the preceding
+three independent code requests in the same order with only GPU, compute,
+copy, VRAM usage, graphics clock and memory temperature selected. Keep
+the 120 one-second samples, alignment, output and acceptance checks,
+5% time and spread limits and stop conditions unchanged. Assess each
+phase independently. This diagnostic cannot qualify a speed change.
+Keep full mode and its failed decode screen intact.
+
+##### G12 six-field diagnostic at cfe78e6f1692f0a628a6c9800b6b349f46d647e7
+
+56 host checks passed. Same code request, output digest, tokens,
+acceptance, slots and margin as the preceding full probe. Independent
+processes in order, prompt ms, pp, TTFT s, decode ms and tg.
+
+    before    23381.2 1419.3 23.431 21871.1 89.1
+    observed  23645.5 1403.4 23.694 21740.0 89.7
+    after     24019.2 1381.6 24.105 22593.8 86.3
+
+Time ratios 0.997692/0.977850 and spreads 1.027287/1.033044
+within limits. External Intel PMT access changed during the first
+process so hold overhead conclusions. Interior pp/tg samples 20/19.
+GPU and compute percent 97.81/98.865/99.71 and 98.45/99.10/99.61,
+copy zero, 2750 MHz, memory MiB 8483.285/8483.348/8483.348 and
+8495.496 throughout, memory Celsius 56/58/62 and 58/60/62.
+Retire /tmp/strata-q4-xpu-8hjbdq84 after push, 18 files 123079 bytes
+list 2eb74c516c57e2ca8696e19d1b43c3d91ffe95b08af04e72e9d3261b6f6b281a.
+
+##### G12 full observer with readable PMT
+
+Both Intel PMT telem files on 0000:05:00.0 now readable by render.
+Three idle samples returned 13/16 fields including memory bandwidth,
+PCIe RX/TX, GPU temperature and power. EU fields still unavailable.
+Repeat gpu_probe.py default full diagnostic once under this access,
+after the same host checks. Preserve original order, workload, output
+checks, thresholds and stop rules. Check PMT readability before and
+after. Record the reported units and compare phases, keeping device
+counters separate from algorithm bytes and clean timing.
+
+##### G12 PMT result at 5a0f8a65e03a07939cacf5455877798f9ce414fd
+
+56 host checks passed. Both PMT nodes readable before and after.
+All three independent processes matched the original code request
+and output hashes, 33184 fresh input, 1949 generated, 1680/1737
+accepted, 2244 slots and 1599 MiB free. Prompt ms, pp, TTFT s,
+decode ms and tg in order.
+
+    before    24338.6 1363.4 24.385 20817.8 93.6
+    observed  23758.4 1396.7 23.807 21987.1 88.6
+    after     23685.5 1401.0 23.733 21733.2 89.7
+
+Observer ratios 0.989437/1.033447 and control spreads 1.027574/1.043972
+within limits. Keep clean speed separate. One triple on strong acceptance
+cannot qualify throughput or demonstrate negligible overhead.
+Device counters from the interior of 20 pp and 19 tg intervals,
+min/median/max in reported units, rounded. All EU fields unavailable.
+
+    metric                   pp                           tg
+    GPU and compute %        97.46/99.075/99.76           98.14/98.87/99.48
+    copy %                   0/0/0                        0/0/0
+    VRAM MiB                 8483.285/8483.348/8483.348   8495.434/8495.496/8495.496
+    read kB/s                31702974/55498503/88238962   42942502/78083423/98721194
+    write kB/s               29725461/43739207/59004601   3503417/5616278/6659313
+    memory bandwidth %       16.55/26.74/39.68            12.52/22.51/28.40
+    PCIe RX kB/s             219945/729214.5/1237535      465653/592207/916040
+    PCIe TX kB/s             34906/66431/98839            60907/81702/103697
+    graphics MHz             2750/2750/2750               2750/2750/2750
+    memory Celsius           54/58/62                     58/60/62
+    GPU Celsius              53/58/61                     55/57/58
+    power W                  102.43/114.365/120.31        73.73/87.86/96.70
+
+The one-second samples show no sustained VRAM bandwidth saturation.
+PCIe traffic coexists with zero copy activity. Short bursts, latency,
+instruction issue and per-kernel utilization remain unresolved. Follow
+the earlier measured QSA service cost with isolated QK, PV and selection
+comparisons. Retire /tmp/strata-q4-xpu-zl26mrco after push, 18 files
+123029 bytes list e636dfda0aea84aba8675cb50355fc5dc1c1049873380d42c31ded3eccb066f6.
