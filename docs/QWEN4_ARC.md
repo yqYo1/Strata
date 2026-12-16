@@ -11607,3 +11607,12 @@ Isolate the entire prompt path. Run only screen.py mask once, 180 s
 under existing UR tracing and parameter validation with the existing
 bounded log and journal guards. Require all 145 expected submissions
 and mask checks, stop on any fresh fault. This cannot clear QSA.
+
+##### G12 isolated fixture at fae58ca97909761df88e1189c86a6c021dc7f924
+
+screen.py mask passed. All 145 traced submissions succeeded,
+28 masks plus tap and balanced prefill checks, no fresh driver event.
+No model retry. Hold long runs until the ID tail fix, asynchronous
+dependency audit and bounded QSA validation with progress markers.
+Retire /tmp/strata-q4-dflash2-mask-tl79mn_b after push, one file
+725340 bytes list ed60a02715fd1f7ca69f44b66cf065c2640d96a8a36810f81b85a6779a1aa3cb.
