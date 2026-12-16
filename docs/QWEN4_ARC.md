@@ -10933,3 +10933,44 @@ higher mean TTFT separately at each request position for a
 lead. Require 02 and 12 for GPU advancement, 01 for CPU bulk.
 This is a screen only. No generation or adoption claim.
 Review generation after this trial.
+
+G10 clean service 2f7616c025b97458ad1f9c5cc94185f747650f0d.
+2244 slots, 1171 MiB free, 967 loan/refill, 2054356992 bytes.
+All 12 requests fresh, 33185, order and digests as G8 above,
+24 generated, identical reasoning 7bf3b2b8ecc3 and empty content.
+Process-mode, request prefix, prompt ms, PP, client TTFT seconds.
+
+```
+0-0 d2bff7c04a55 24370.3 1361.7 24.422
+0-0 e1c934439de3 25703.9 1291.0 25.757
+1-1 d2bff7c04a55 23341.0 1421.7 23.392
+1-1 e1c934439de3 24084.8 1377.8 24.138
+2-2 d2bff7c04a55 22901.5 1449.0 22.948
+2-2 e1c934439de3 22469.2 1476.9 22.513
+3-2 d2bff7c04a55 22614.0 1467.5 22.658
+3-2 e1c934439de3 23225.6 1428.8 23.269
+4-1 d2bff7c04a55 23052.5 1439.5 23.105
+4-1 e1c934439de3 22849.8 1452.3 22.898
+5-0 d2bff7c04a55 22819.6 1454.2 22.863
+5-0 e1c934439de3 23936.6 1386.4 23.983
+```
+
+GPU beat original in all four pairs. Mean PP at first and second
+positions 1458.25/1452.85 vs 1407.95/1338.70. CPU bulk lost the
+reverse first comparison against original. GPU lost reverse second
+against bulk. Mean TTFT lower in all contrasts. Neither candidate
+passes all gates. No adoption. The 837/1973 ms mean GPU savings
+vs original exceed the synthetic copy estimate. Attribution unknown.
+Retire /tmp/strata-q4-row-speed-wtmmbw52 36 files 242715 bytes
+5c480ae244cf075e67be6c5a978d7af01134185c43776a2fe76dce988fb7514e.
+
+Retain G10 for fresh recurrence.py rows-balanced. The first screen
+places GPU only in the middle and original only at the edges.
+Resolve order sensitivity by running all six G8 permutations fresh,
+no pooling with the failed screen. A original, B CPU bulk, C GPU.
+Same workload, two positions, hashes, placements, flags, stop and
+safety checks. Use G8 compare and timing_verdict as written. Each
+contrast needs four of six paired wins and lower median separately
+for ms and TTFT at each position. B needs BA, C needs CA and CB.
+Exit 3 reports any failed contrast. Require independent long decode
+and further qualification before adoption. Review G10 after this run.

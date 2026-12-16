@@ -101,7 +101,7 @@ class RowTrial(Recurrence):
         require(markers == expected, ("prefill row dispatch", markers))
 
 
-def time_rows(rev):
+def time_rows(rev, balanced=False):
     from screen import STATE, admit
     admit(STATE)
     hashes = ("d2bff7c04a557797dbe00c71e3316e5c510b00abd8cd02c3e55e875efeee6531",
@@ -109,7 +109,8 @@ def time_rows(rev):
     root = Path(tempfile.mkdtemp(prefix="strata-q4-row-speed-"))
     print(root, rev, flush=True)
     samples = []
-    for i, arm in enumerate((0, 1, 2, 2, 1, 0)):
+    order = ORDERS if balanced else ORDERS[:2]
+    for i, arm in enumerate(MODES[k] for group in order for k in group):
         label = f"{i}-{arm}"
         rows = process(root, rev, label, "Q", "prefill", CAP, False,
                        sweep=RowTrial(65536, TOKENS, 0, 0, arm))
@@ -120,6 +121,9 @@ def time_rows(rev):
                   row["ttft_s"], row.get("output_sha256"), row.get("reasoning_sha256"), flush=True)
         samples.append(rows)
     admit(STATE)
+    if balanced:
+        groups = [dict(zip(seq, samples[i*3:i*3+3], strict=True)) for i, seq in enumerate(order)]
+        raise SystemExit(timing_verdict(compare(groups)))
     for a, b in ((0, 1), (1, 2), (0, 2)):
         for pos in (0, 1):
             wins = all(samples[k(b)][pos]["prompt_ms"] < samples[k(a)][pos]["prompt_ms"]
@@ -131,9 +135,9 @@ def time_rows(rev):
 
 def main():
     args = sys.argv[1:]
-    if args == ["rows"]:
+    if args in (["rows"], ["rows-balanced"]):
         require(digest(Path(sys.executable)) == PYTHON, "Python")
-        return time_rows(git("rev-parse", "HEAD"))
+        return time_rows(git("rev-parse", "HEAD"), args == ["rows-balanced"])
     audit = args == ["audit"]
     require(audit or (len(args) == 2 and args[0] == "timing" and
                       re.fullmatch("[0-9a-f]{64}", args[1])), "audit or timing with audit hash")
