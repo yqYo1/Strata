@@ -15237,3 +15237,291 @@ and verify staging lifetimes before short validated model checks.
 Keep the trial controller for the next engine comparison.
 Retire /tmp/strata-q4-rows-ih255tk0 after push, 7 files 1548957 bytes
 list eab43648bb77336334d04b3961bb693d50aa9ed22a9bd79eda472add6187637f.
+
+### Qwen4 G13 repaired prefill measurements
+
+Patch 32 and trial controllers stay isolated at 46878e3ff20a4afcf631f08f01eb1857cccd4669.
+No production adoption. G12 fault remains unresolved.
+
+#### G13 bounded prefill attention recovery
+
+G12 long QSA is unsafe to retry unchanged. Close its trial build
+and transfer both QSA and seven-row consumers to G13. Source
+6b923875e62d7be016a0a6899f02291c3ccbd4ee and all 31 patches,
+generator and original recipe recovered from pushed Git. Matched
+staged Niko source, generated fixture, toolchain manifests and
+all three binary hashes and sizes against the G12 record retained
+at 6b10ed09986a1e60f76c06eaa89c973f9283c7ac. No locks, open
+files or active consumer. Retire only the private G12 state
+qwen4-arc-0178-opt-panel after recheck, 174 files 565112749 bytes
+list 164645bbc3be77471919b5a63b9993b01a9a32c44f3e5e8618c5f660efc954b2.
+Retain the exact staged native tree for the next patch and preserve
+ordinary and unified fallback builds.
+
+The G12 prefill producer writes the token vector into distinct t0
+slices, or explicitly waits for the single-buffer diagnostic upload.
+Router readback calls compute_ready before repopulating row buffers.
+PLE alternates two host buffers and polls a sequence written after
+the upload. The volatile polling contract deserves separate review.
+It runs at the embedding layer, well before the reported layer 31.
+Resident KV avoids the previous-window KV prefetch at position zero.
+No graph replay in the checked attention queue. Retain the safety
+hold on G12 and keep G13 under validation until staged checks pass.
+
+##### G13 build and admission
+
+G12 directory retired after confirming the recorded file list.
+Build G13 from Niko 3c18849d1ec6a9d737c05a691b0f339f502da6e5
+with patches 01..32. Local patch 32 contains the exact tested
+85d0ad5c9c3ad90a52f1a6d0f2295be47dd3822a03755a5189b05a9469b71661
+kernel and host progress markers only inside QSA audit (page
+validation, variant begin and completed readback). Hold decode
+and configuration fixed. Rebuild all TUs via qwen4_arc.sh
+--engine 0178-opt build, G12 pinned tools, private state, 3600 s,
+64 MiB log. Require clean committed inputs, toolchain checks,
+full patch replay, executable and generated-source identities
+and host tests. Keep the same two fallbacks and one trial for
+the pending QSA and head checks. Require screen.py mask first,
+then screen.py qualify for small service and handoff admission.
+Stop on any fault, mismatch or incomplete checks. No long input
+until explicit short QSA variant validation with progress markers.
+Recover the standalone G12 fixture with its G12 source from
+6b10ed09986a1e60f76c06eaa89c973f9283c7ac.
+
+##### G13 receipt and short QSA admission
+
+Full build 7ec6f56b4b632fe2262424430825811e3b5702e3 passed 144 steps.
+Source diff f40f8d307a84f2ee98b5d8eae76927b117521dcc209b88cb695818335df8cf8e.
+All manifest and executable digests and sizes checked against build
+outputs. See tools/sycl/qwen4_dflash2_build.json in this commit.
+Retire /tmp/q4-g13-build-RsmChk4 5529548 bytes after push, SHA256
+8a4cf60823118f139a189d3c1191d7bc89c2fc4d1848b2bad93214ed6709bb6c.
+
+After host tests, mask and qualify succeed, run qsa.py short once.
+Separate Q4 DFlash2 layer processes B then C then D, same 4889 fresh
+chunk request, 4888 layer-major rows at 2048. Require every stage
+marker in order, ten layers, all three chunks, matching completion
+for every submitted variant, same request hash, normal service, tap
+and draft checks, exact paired results and PV per-tile relative L2
+<=0.003 and normalized peak <=0.006. Keep inherited 1200 s, 64 MiB,
+parameter validation and journal limits. Stop on any failure.
+No timing or long-input qualification from these checks.
+
+##### G13 service and attention admission at 7f3bb0e0417a8ed30eaaba70a02b3490198dc48b
+
+58 host tests passed. Separate mask and qualify mask both checked
+145 submissions. Selector agreement 61/77 with max confidence
+difference 0.532179684. Read, reused, generated, pp, tg, TTFT s
+and draft acceptance in service process order. Diagnostic only.
+
+    BF16 ordinary 4889 0 6 590.4 22.4 8.420 6/6
+    BF16 layer    4889 0 6 803.9 29.6 6.149 6/6
+    Q4 ordinary   4889 0 6 608.9 30.7 8.084 6/6
+    Q4 layer      4889 0 6 836.2 23.7 5.943 6/6
+    Q4 save       5117 0 18 734.0 22.1 7.057 14/16
+    Q4 switch     38 0 6 58.5 50.4 .680 6/6
+    Q4 warm       4 5113 18 8.2 45.9 .529 14/16
+    Q4 cold       4 5113 18 18.6 30.8 .275 13/13
+
+Warm recovered 2043 draft rows. Cold lacked 2043. No exact
+RESTORE qualification. Short audit B/C/D each 4889 fresh input
+b08d3665cd263c11e301a781af0332dd6aa57f7f7d13c55ea2bfd422be3a8354,
+6 generated, 6/6 accepted. No output hashes in this workload.
+Each covered 48880 mapped attention rows. Ordered markers 180,
+180, 300. Exact paired tiles 97760/0/195520, PV tiles 0/97760/97760.
+C and D worst relative L2 0.000182460044 and peak 0.00033101863.
+Audit prompt ms, pp, tg, TTFT s (multiple kernels and readback).
+
+    B 6952.1 703.2 40.6 7.009
+    C 8666.3 564.1 31.8 8.738
+    D 9800.8 498.8 36.1 9.870
+
+No driver events. Retire after push (files, bytes, list hash).
+
+    /tmp/strata-q4-dflash2-mask-e1ql516g 1 725340 adab77dd2f0d920b9d8fe02f505cefbd6cafdbdd144a86d999afacbce87190da
+    /tmp/strata-q4-dflash2-qualify-mwenbjfg 18 169351378 59bfe5ce92c47eff4373652707635807041d2908ebcfa5ccfcdb590b38a359f8
+    /tmp/strata-q4-qsa-short-nxlyxqrd 6 51720 70f3315501a33e2275156cef74f2615c2c8cc09acefa7055429f26e9cf6c53fb
+
+##### G13 long audit and timing plan
+
+Use qsa.py audit once in ABCDEFGHIJ order. Repeat the G12
+QSA prefill isolation plan on G13 only. All 49019 fresh inputs,
+ten layers and ordered chunk and variant progress required,
+same numerical and safety gates. Review the previous stall
+location in D. No timing for failed or incomplete audit.
+If all pass run qsa.py timing with G12 orders, per-position
+3/4 gates and prerequisite comparisons unchanged. Require
+zero stage markers in timing. Separate independent processes
+and requests. No model adoption on these local checks alone.
+
+##### G13 49019-token Unbound comparison at dc38944cd60bc8c7d0389d8f721933b65024da48
+
+Unbound Q4_K_M, DFlash2 Q4 confidence 0.6 spec 8, resident NVFP4,
+RAM Engram, 65536 context, cap 53248, 4096 prefill, 2048 inner,
+FP32 sweep 49018, 1306 slots lent, 2770026496 bytes. All 50 launches started with 2244 slots and 1599 MiB free.
+Each fresh
+request read 49019, no reuse, thinking enabled, generated 24 with
+17/17 accepted. Payload hashes for first and second position
+
+    9de6f20fc632afc1d928695a32c9abffba2e2bb5971c6acf7c9c00584d44cc61
+    7a50cc499ffa554fb69176017949d37fcf06dcdd8b621d4166cd6a72b0f2c1bb
+
+No new driver event. D completed pages, mapping and variants 0..3
+at layer 31 start 12288 and continued to the end. This cannot
+establish why G12 stopped. Audit A..J marker counts 0,1440,1440,
+2400,480,480,2400,2400,1440,1440. All active candidates checked
+490180 page mappings. B/I exact 980360. D/G/H exact 1960720.
+C/D/G/H/J each compared 980360 PV tiles with worst relative L2
+0.000172601624 and normalized peak 0.000386191171. E..J checked
+490180 ordered selections on identical scores including 20510
+direct. F/G compacted 469670 each, retained 296052759/296129991
+entries and pruned 2702379231/2702301999 entries across
+469627/469620 rows. Other selection arms scanned 469670 fully.
+
+Samples in process order. Group-arm, request position, prompt ms,
+pp, TTFT s, decode ms, tg. First the audit, excluded from timing.
+
+    0-A 0 32578.6 1504.6 32.636 361 66.5
+    0-B 0 49038.3 999.6 49.096 365 65.7
+    0-C 0 48178.8 1017.4 48.295 410 58.6
+    0-D 0 72105.4 679.8 72.165 395 60.7
+    0-E 0 38863.8 1261.3 38.92 360 66.7
+    0-F 0 38350.6 1278.2 38.409 374 64.2
+    0-G 0 75885.5 646 75.946 411 58.4
+    0-H 0 76864.3 637.7 76.921 397 60.4
+    0-I 0 53385.6 918.2 53.443 391 61.4
+    0-J 0 53986.6 908 54.054 484 49.6
+
+Clean processes, no audit markers. The short output cannot qualify tg.
+
+    0-A 0 34935.7 1403.1 34.992 466 51.5
+    0-A 1 33887.5 1446.5 33.95 481 49.8
+    0-B 0 31894.1 1536.9 31.983 441 54.4
+    0-B 1 31443.6 1559 31.494 374 64.1
+    0-C 0 31068.3 1577.8 31.131 459 52.3
+    0-C 1 31224.9 1569.9 31.282 391 61.4
+    0-D 0 29454.6 1664.2 29.519 464 51.7
+    0-D 1 29278 1674.3 29.341 486 49.4
+    0-E 0 31368.6 1562.7 31.426 372 64.5
+    0-E 1 31145.6 1573.9 31.202 506 47.4
+    0-F 0 31736.4 1544.6 31.8 651 36.8
+    0-F 1 32105.6 1526.8 32.158 339 70.9
+    0-G 0 28109.5 1743.9 28.236 487 49.3
+    0-G 1 28433.7 1724 28.489 401 59.9
+    0-H 0 29265 1675 29.32 413 58.1
+    0-H 1 28548.1 1717.1 28.605 361 66.4
+    0-I 0 30129.8 1626.9 30.185 541 44.4
+    0-I 1 30488.3 1607.8 30.544 344 69.8
+    0-J 0 29946.1 1636.9 30.005 406 59.2
+    0-J 1 30204 1622.9 30.258 364 65.9
+    1-J 0 30052.2 1631.1 30.107 396 60.6
+    1-J 1 29723.1 1649.2 29.777 377 63.7
+    1-I 0 30430.8 1610.8 30.485 530 45.3
+    1-I 1 30279.2 1618.9 30.334 339 70.8
+    1-H 0 27798.3 1763.4 27.895 428 56.1
+    1-H 1 28437.9 1723.7 28.5 349 68.7
+    1-G 0 28303.5 1731.9 28.361 539 44.5
+    1-G 1 28448.5 1723.1 28.507 348 69
+    1-F 0 31684.2 1547.1 31.741 388 61.8
+    1-F 1 31475.5 1557.4 31.549 378 63.5
+    1-E 0 31082.7 1577.1 31.138 439 54.7
+    1-E 1 31107.8 1575.8 31.171 351 68.3
+    1-D 0 30631.9 1600.3 30.69 550 43.6
+    1-D 1 29612.7 1655.3 29.725 547 43.9
+    1-C 0 30752.3 1594 30.808 426 56.3
+    1-C 1 30486.5 1607.9 30.541 338 71
+    1-B 0 31816.3 1540.7 31.872 389 61.7
+    1-B 1 31601.4 1551.2 31.654 338 71
+    1-A 0 32373.2 1514.2 32.43 371 64.8
+    1-A 1 32287.7 1518.2 32.342 342 70.1
+    2-D 0 29415.2 1666.5 29.475 400 60
+    2-D 1 29561.6 1658.2 29.617 455 52.7
+    2-G 0 28544.8 1717.3 28.611 576 41.7
+    2-G 1 28374.5 1727.6 28.426 335 71.7
+    2-B 0 31833.7 1539.8 31.89 421 57
+    2-B 1 31817 1540.7 31.88 411 58.3
+    2-J 0 30795.1 1591.8 30.87 548 43.8
+    2-J 1 29973 1635.4 30.029 412 58.2
+    2-E 0 32358.4 1514.9 32.419 372 64.4
+    2-E 1 32020.9 1530.8 32.074 358 67.1
+    2-I 0 30596.3 1602.1 30.65 422 56.8
+    2-I 1 30941.3 1584.3 31.006 377 63.6
+    2-A 0 32507.5 1507.9 32.564 423 56.7
+    2-A 1 33054.7 1483 33.107 479 50.1
+    2-F 0 31478.2 1557.2 31.532 383 62.7
+    2-F 1 31385 1561.9 31.446 390 61.5
+    2-C 0 31348.6 1563.7 31.41 460 52.2
+    2-C 1 31340.9 1564.1 31.399 500 48
+    2-H 0 30543.7 1604.9 30.602 466 51.5
+    2-H 1 29788.8 1645.6 29.843 383 62.6
+    3-H 0 31233.5 1569.4 31.323 574 41.8
+    3-H 1 30333.8 1616 30.389 357 67.3
+    3-C 0 31541 1554.1 31.609 518 46.4
+    3-C 1 30841.6 1589.4 30.894 361 66.5
+    3-F 0 31440.4 1559.1 31.496 363 66
+    3-F 1 31463.6 1558 31.526 357 67.3
+    3-A 0 32820.7 1493.5 32.882 555 43.3
+    3-A 1 33660.4 1456.3 33.718 419 57.3
+    3-I 0 32306.3 1517.3 32.366 433 55.4
+    3-I 1 32089.2 1527.6 32.15 438 54.8
+    3-E 0 31536.3 1554.4 31.649 363 66.2
+    3-E 1 31124.9 1574.9 31.176 469 51.2
+    3-J 0 29459.2 1664 29.513 432 55.5
+    3-J 1 29538.9 1659.5 29.596 351 68.5
+    3-B 0 31451.5 1558.6 31.514 523 45.9
+    3-B 1 31332 1564.5 31.389 379 63.3
+    3-G 0 28519.7 1718.8 28.577 538 44.6
+    3-G 1 28938 1693.9 29.006 466 51.6
+    3-D 0 29614.2 1655.3 29.672 508 47.3
+    3-D 1 29395.2 1667.6 29.453 356 67.5
+
+Second arm divided by first, median time ratio / paired wins.
+Columns are first prompt, first TTFT, second prompt, second TTFT.
+
+    AB 0.974311/4 0.974269/4 0.944988/4 0.944976/4
+    AC 0.955436/4 0.955612/4 0.930322/4 0.930430/4
+    AD 0.904185/4 0.904425/4 0.883710/4 0.883951/4
+    BD 0.928025/4 0.928312/4 0.935154/4 0.935422/4
+    CD 0.946359/4 0.946435/4 0.949897/4 0.950045/4
+    AE 0.962906/4 0.963772/4 0.933379/4 0.933453/4
+    AF 0.966847/4 0.966797/4 0.943401/4 0.943883/4
+    EF 1.004093/2 1.003139/2 1.010737/1 1.011174/1
+    AI 0.934162/4 0.934129/4 0.920775/4 0.921062/4
+    BI 0.958792/3 0.958800/3 0.974377/3 0.974694/3
+    EI 0.970149/3 0.969243/3 0.986496/3 0.986726/3
+    AJ 0.918413/4 0.918498/4 0.894791/4 0.894964/4
+    CJ 0.961251/4 0.961161/4 0.961809/4 0.961882/4
+    EJ 0.953794/4 0.953024/4 0.958658/4 0.958768/4
+    AH 0.915511/4 0.915595/4 0.874418/4 0.874643/4
+    DH 1.012526/2 1.012350/2 0.989486/2 0.989470/2
+    EH 0.950780/4 0.950012/4 0.936830/4 0.936997/4
+    IH 0.980035/4 0.980159/4 0.949655/4 0.949602/4
+    JH 0.996840/3 0.996839/3 0.977231/3 0.977293/3
+    AG 0.869811/4 0.870000/4 0.852614/4 0.852914/4
+    DG 0.961983/4 0.961937/4 0.964812/4 0.964889/4
+    FG 0.899636/4 0.899878/4 0.903766/4 0.903623/4
+    HG 0.950083/3 0.950202/3 0.975064/3 0.975157/3
+
+Median pp first/second and observed ranges by arm.
+
+    A 1500.7 [1403.1,1514.2] 1469.65 [1446.5,1518.2]
+    B 1540.25 [1536.9,1558.6] 1555.1 [1540.7,1564.5]
+    C 1570.75 [1554.1,1594] 1579.65 [1564.1,1607.9]
+    D 1659.75 [1600.3,1666.5] 1662.9 [1655.3,1674.3]
+    E 1558.55 [1514.9,1577.1] 1574.4 [1530.8,1575.8]
+    F 1552.15 [1544.6,1559.1] 1557.7 [1526.8,1561.9]
+    G 1725.35 [1717.3,1743.9] 1723.55 [1693.9,1727.6]
+    H 1639.95 [1569.4,1763.4] 1681.35 [1616,1723.7]
+    I 1606.45 [1517.3,1626.9] 1596.05 [1527.6,1618.9]
+    J 1634 [1591.8,1664] 1642.3 [1622.9,1659.5]
+
+B C D E I J pass for follow-up. F fails EF. H fails DH. G
+passes its direct comparisons but fails the prerequisite rule
+via F and H. Retain all original decisions. Prioritize D for
+sustained decode and whole-model quality against A. Keep G as
+an interaction to investigate under a separate plan. No production
+change, model qualification or throughput target claim.
+Retire after push (files, bytes, relative list).
+
+    /tmp/strata-q4-qsa-audit-mj3c3l_u 60 840832 1b1f46a2e0da1ce36e76dcf17ceaf812826c72875c904db5e05104d8eb125280
+    /tmp/strata-q4-qsa-timing-py7hupm_ 240 1469965 7e1bf0ad4eb4628623a715fae1b82a9620d3e9b4963e1449d9a52d3f78e8c4b6.
