@@ -12730,3 +12730,24 @@ invalid observation rejection, high yield protection, low yield
 switch, periodic recovery and aggregate cost weighting. Stop on
 first failure. Remove the verified temporary host executable after
 checks. Defer SYCL build and model timings until a trial slot opens.
+
+#### Native expansion and grouped activation screen
+
+Use the same resident L19 G8 fixture, guards, pinned toolchain,
+timing, mirrored orders and temporary build retention as 8ca9d22a2b.
+Small expert launches were sensitive to grouping at M7. Check
+whether shorter groups can avoid paying for 16 expanded slots
+(6 MiB per expert). All slots remain allocated for the comparison,
+so no claim of actual model admission. Measure 0,10,11,12,13,14,
+15,16,17,8,9,4 then reverse, twice, reverse initial order in the
+second worker. Modes 10/12/14/16 use native expansion then gate/up,
+activation and down in groups of 2/4/8/16. Each adjacent odd mode
+groups activation. Compare 10 to 0 for scheduling, each odd to
+preceding even, adjacent group sizes holding activation fixed,
+8/9 to 16/17 for bank expansion, all against native 0. Retain 4
+only as the different-arithmetic speed reference. Require exact
+bits except 4 under previous bounds, no guard or device failures,
+lower mean in both orders per M for each claimed gain. Use two
+experts for smoke, clamping group size. Require 84 smoke errors
+(all checks printed), 228 checks and 144 times per full worker.
+No service promotion. Stop on first failed guard.
