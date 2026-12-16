@@ -14522,3 +14522,17 @@ exe {'sha256': '331dc85356e3b3b76cae6fef4bbe82bcd23d78702ad173ec433db8b681654428
 Retire /tmp/q4-prefill-index-B6wXLHIZ after push. Verified against
 Git and recipe, 11 3065912 files/bytes, fixture list SHA256
 461e5d573c4207dcb0037dede0e42f232246780b88b1b38582bfd92fc9301408.
+
+#### Diagnose the four-product range failure
+
+In-order queue, waited host inputs/readbacks and buffer borders,
+prefix of 4096 full keys and a separately allocated padded scratch
+span fit the recorded extents. Mode 10 stores all complete prefix
+scores with the fused kernel. A nonnegative sum on zero data cannot
+explain a range failure. Use a failure-only readback and report the
+two hex floats, untouched live cells, padding corruption, negatives,
+nonfinites and bit changes. Keep the exception. One fresh four
+build, trace, check, unchanged gates. Stop on failure. On a pass
+retain the intermittent failure and withhold four from timing.
+Then run the independent reverse case with the same reporting,
+and only if both complete, the combination for attribution.

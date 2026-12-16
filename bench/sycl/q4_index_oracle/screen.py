@@ -77,6 +77,25 @@ def baseline():
     files = {name: read(OLD + name) for name in ("index_xmx.hpp", "reference.inc", "screen.cpp")}
     files[ADMISSION.name] = read("bench/sycl/" + ADMISSION.name)
     files["index_xmx.hpp"], source = arithmetic(files["index_xmx.hpp"], files["screen.cpp"])
+    failed = b'throw std::runtime_error("index guard or range " + std::to_string(pos));'
+    require(source.count(failed) == 1, "range diagnostic site")
+    source = source.replace(failed, b"""{
+                    const auto again = scores.read();
+                    size_t unwritten = 0, negative = 0, nonfinite = 0, modified = 0, unstable = 0;
+                    for (size_t j = 0; j < nr; ++j) {
+                        const bool live = data.reference[j] != Data::untouched;
+                        unwritten += live && got[j] == Data::untouched;
+                        modified += !live && got[j] != Data::untouched;
+                        negative += live && got[j] < 0 && got[j] != Data::untouched;
+                        nonfinite += !std::isfinite(got[j]);
+                        unstable += std::memcmp(&got[j], &again[j], sizeof(float)) != 0;
+                    }
+                    std::fprintf(stderr, "range cells=%d mode=%d pos=%zu truth=%a got=%a again=%a "
+                                 "unwritten=%zu modified=%zu negative=%zu nonfinite=%zu unstable=%zu\\n",
+                                 s.cells, mode, pos, truth, result, double(again[pos]),
+                                 unwritten, modified, negative, nonfinite, unstable);
+                    throw std::runtime_error("index guard or range " + std::to_string(pos));
+                }""")
     for before, after in (
         (b"using prefill_score_test::Clock;", (HERE / "device.inc").read_bytes()),
         (b"auto list = ids.read();", b"if (s.rounded) index_audit::audit(data, s.cells, stride, mode, got, list);"),
