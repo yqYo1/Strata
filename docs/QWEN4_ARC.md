@@ -11048,3 +11048,12 @@ separately before clean comparisons. Existing QSA and index
 orders, correctness and timing criteria apply unchanged.
 Initial runs are independent of any GDN or row changes. No
 promotion without later decode, context and state checks.
+
+G11 build 032273770993ed77cdf4c2848d7579bfec8f5088 passed.
+Applied source, patches, toolchain/input manifests, rendered
+observer and all three executable sizes and SHA256 match G8 at
+22e1be49d7 exactly. Build log /tmp/q4-qsa-build-YHOIwro
+5532290 bytes cfc4edbe62fdb7de9eaa2c073c17f9d350fac3afc6a66836555c289a51303b9a
+can retire after push. Run pinned Python -B unittest discover
+in bench/sycl/q4_dflash2 and screen.py qualify before audits.
+Keep skip and failure evidence.
