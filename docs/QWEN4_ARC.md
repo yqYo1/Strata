@@ -10810,3 +10810,30 @@ Require the same exact path, size and digest checks there.
 Repeat prose 1551 unchanged. Retire /tmp/strata-width-prose-5q92_toe
 after review, empty 0-1.log and 3601-byte 0-1/server.log
 f0cdaf14906b31c4343e706f468212edc83b863a9a3462ebb5717534277ffd83.
+
+#### G9-prose-15
+
+90ec59c4eb5482e4ee667ddf8ef7a0e0c1f40d65. Four independent
+calibrated processes, GDN A, DFlash2 Q4 selector, 33254 fresh,
+no reuse, request 8bb90f4d867345d027c2064c87d1cb7c8e31b8164f085843d41eaeb57707ab8d.
+All placement, count, stream, answer presence and driver checks
+passed. Only eligible nonterminal rounds counted below.
+
+```text
+trial-mode short wide pp_ms PP TTFT_s generated accepted offered decode_ms TG wall_s answer reasoning
+0-1 0 7638 24484.1 1358.2 24.535 11700 4060 5903 301621.3 38.79036 326.1306 f0d7357f960f7c97 09fe116c27fd6cb8
+1-5 6624 5700 24935.3 1333.6 24.993 18518 6192 8804 478135.2 38.72963 503.0981 e576081fc604194a 9f6ce8b01fc6ce18
+2-5 5192 4139 24729.5 1344.7 24.782 13855 4522 6618 368980.3 37.54943 393.7353 4f03ad9b7ba89992 359c5f3f08f81e33
+3-1 0 7638 24742.1 1344 24.798 11700 4060 5903 306275.4 38.20091 331.0449 f0d7357f960f7c97 09fe116c27fd6cb8
+```
+
+Reject this adaptive policy for deployment. Lost both TG pairs
+and mean wall. Inputs match, generated work diverged, so no
+attribution to head cost. A counted prefix test does not prove
+numerical equivalence of differently shaped verifier windows.
+No weak coverage. Keep prior head and verifier separation
+requirements pending a matched fixed continuation. Review G9
+at that screen. Retire /tmp/strata-width-prose-5utodclz 24 files
+266435 bytes, sorted relative sha256sum digest
+4090492394eaa0f02f2120505c7394e3e543042322724fe97bc6df787208b702.
+Earlier profile failure logs retired.
