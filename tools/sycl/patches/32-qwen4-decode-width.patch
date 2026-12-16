@@ -1,0 +1,315 @@
+--- /dev/null
++++ b/engine/sycl/include/strata/spec/qwen4_decode_width.hpp
+@@ -0,0 +1,66 @@
++#pragma once
++
++#include <array>
++#include <cmath>
++#include <cstdint>
++
++namespace strata::qwen4_decode {
++
++// Per request. Costs include the head which produced these candidates
++// and verification of the prefix retained by the confidence rule.
++class CandidateCount {
++    struct Sample {
++        double ms = 0;
++        int tokens = 0;
++    };
++    struct History {
++        std::array<Sample, 16> ring{};
++        int used = 0;
++        int cursor = 0;
++        double ms = 0;
++        int tokens = 0;
++        void add(Sample next) {
++            const auto old = ring[cursor];
++            ring[cursor] = next;
++            cursor = (cursor + 1) % int(ring.size());
++            if (used < int(ring.size())) ++used;
++            ms += next.ms - old.ms;
++            tokens += next.tokens - old.tokens;
++        }
++    };
++    History costs_[2];
++    int arm_ = 1;
++    int batch_ = 0;
++    unsigned age_[2]{};
++    int warmup_ = 4;
++    int wide_hits_ = 0;
++
++public:
++    static constexpr int narrow = 3;
++    static constexpr int wide = 7;
++
++    int next() const { return arm_ ? wide : narrow; }
++
++    // Ignore censored tails, terminal steps, and cancelled work at the caller.
++    void observe(int proposed, int verified, int committed, double ms) {
++        if (proposed != next() || verified < 1 || verified > proposed+1 ||
++            committed < 1 || committed > verified || !(ms>0) || !std::isfinite(ms)) return;
++        if (warmup_ > 0) { --warmup_; return; }
++        costs_[arm_].add({ms,committed});
++        age_[arm_] = 0;
++        ++age_[1-arm_];
++        if (arm_) wide_hits_ += committed > narrow+1;
++        if (++batch_ < 8) return;
++        batch_ = 0;
++
++        // Avoid a short-window probe on sustained high-yield continuations.
++        const bool productive = arm_ && wide_hits_ >= 6;
++        wide_hits_ = 0;
++        if (productive) return;
++        const auto &active = costs_[arm_], &other = costs_[1-arm_];
++        if (other.used < 8 || age_[1-arm_] >= 64 ||
++            other.ms * active.tokens < active.ms * other.tokens) arm_ = 1-arm_;
++    }
++};
++
++} // namespace strata::qwen4_decode
+--- a/engine/sycl/include/strata/core/dflash2.hpp
++++ b/engine/sycl/include/strata/core/dflash2.hpp
+@@ -99,6 +99,12 @@
+     /// that many rows only (DF-04): the first `n` drafts and probabilities are bitwise the ones a full block makes; draft() returns token 0 with
+     /// probability 0 for the rest.  Before prepare() / the first draft(); a later change drops the captured graphs.
+     void set_max_drafts(int n);
++    void enable_decode_widths() { decode_widths_ = true; }
++    bool decode_short_head(bool use_short) {
++        if (!decode_widths_ || ndraft_ != 7) return false;
++        short_head_ = use_short;
++        return true;
++    }
+ 
+     uint64_t vram_bytes() const { return vram_; }
+     int64_t n_draft_vocab() const { return n_dvocab_; }
+@@ -137,7 +143,10 @@
+     bool record_kv(int n, const uint8_t* xq, const float* xd, const int32_t* pos, std::string& err);
+     bool prepare_decode_head(NativeHead& head, std::string& err);
+     int decode_head_mode_ = 0;
+-    int captured_decode_head_[kRows + 1] = {};
++    bool decode_widths_ = false;
++    bool short_head_ = false;
++    int decode_slot(int n) const { return short_head_ ? kRows+n : n; }
++    int captured_decode_head_[2*kRows + 1] = {};
+     bool record_block(std::string& err, int* captured_head = nullptr);
+     bool capture(int n, const float* taps, std::string& err);
+     bool alloc(std::string& err);
+@@ -185,7 +194,7 @@
+     float *logits_ = nullptr, *topval_ = nullptr, *hsel_ = nullptr;
+     int32_t* toptok_ = nullptr;
+     uint32_t* topscratch_ = nullptr;
+-    dpct::experimental::command_graph_exec_ptr exec_[kRows + 1] = {};
++    dpct::experimental::command_graph_exec_ptr exec_[2*kRows + 1] = {};
+     const float* graph_taps_ = nullptr;
+     int ndraft_ = kDrafts;          ///< drafts a window can use (set_max_drafts)
+     int64_t have_ctx_ = 0;
+--- a/engine/sycl/src/core/dflash2.cpp
++++ b/engine/sycl/src/core/dflash2.cpp
+@@ -471,18 +471,19 @@
+             const std::string next_gamma = l + 1 < L_ ? "layers." + std::to_string(l + 1) + ".input_layernorm.weight" : std::string("norm.weight");
+             df2_conv_rms_quant(mlp_, dyn_ + chalf, cstride, base_m + 2 * N_, h_, f32(next_gamma), l + 1 < L_ ? xn_ : fn_, B, N_, group_, eps_, xqp_, xdp_, cs_);
+         }
++        const int head_rows = short_head_ ? 3 : ndraft_;
+         const auto route = qwen4_decode_head::select(decode_head_mode_, head_type_, head_w_,
+-                                                      N_, int(n_dvocab_), ndraft_, xq_, device_, cs_);
+-        qwen4_decode_head::prepare(route, fn_ + N_, xq_, N_, ndraft_, cs_);
+-        df2_quant_rows(fn_ + N_, N_, ndraft_, xqp_, xdp_, cs_);   // and the selector projection's
+-        gemm({"candidate_selector.hidden_projection.weight"}, {hsel_}, ndraft_, xqp_, xdp_);
+-        qwen4_decode_head::project(route, head_type_, head_w_, xq_, logits_, N_, int(n_dvocab_), ndraft_, cs_);
++                                                      N_, int(n_dvocab_), head_rows, xq_, device_, cs_);
++        qwen4_decode_head::prepare(route, fn_ + N_, xq_, N_, head_rows, cs_);
++        df2_quant_rows(fn_ + N_, N_, head_rows, xqp_, xdp_, cs_);   // and the selector projection's
++        gemm({"candidate_selector.hidden_projection.weight"}, {hsel_}, head_rows, xqp_, xdp_);
++        qwen4_decode_head::project(route, head_type_, head_w_, xq_, logits_, N_, int(n_dvocab_), head_rows, cs_);
+         if (captured_head) *captured_head = 1 + static_cast<int>(route);
+-        df2_topk(logits_, (int) n_dvocab_, dvocab_, ndraft_, topscratch_, topval_, toptok_, cs_);
++        df2_topk(logits_, (int) n_dvocab_, dvocab_, head_rows, topscratch_, topval_, toptok_, cs_);
+         df2_select(hsel_, topval_, toptok_,
+                    reinterpret_cast<const uint16_t*>(blob_ + find("candidate_selector.predecessor_codebook").off),
+                    reinterpret_cast<const uint16_t*>(blob_ + find("candidate_selector.successor_codebook").off),
+-                   rank_, ndraft_, d_meta_ + 16, d_out_, reinterpret_cast<float*>(d_out_) + 16, cs_, cb_q4_);
++                   rank_, head_rows, d_meta_ + 16, d_out_, reinterpret_cast<float*>(d_out_) + 16, cs_, cb_q4_);
+     } catch (const std::exception& e) {
+         err = e.what();
+         return false;
+@@ -491,11 +492,12 @@
+ }
+ 
+ bool Dflash2Drafter::capture(int n, const float* taps, std::string& err) {
+-    if (exec_[n]) return true;
++    const int slot = decode_slot(n);
++    if (exec_[slot]) return true;
+     if (DPCT_CHECK_ERROR(dpct::experimental::begin_recording(cs_)) != 0) { err = "dflash2: begin capture"; return false; }
+     bool ok = record_context(taps, n, err);
+-    if (ok) ok = record_block(err, &captured_decode_head_[n]);
+-    return finish_capture(cs_, ok, exec_[n], err);
++    if (ok) ok = record_block(err, &captured_decode_head_[slot]);
++    return finish_capture(cs_, ok, exec_[slot], err);
+ }
+ 
+ void Dflash2Drafter::set_max_drafts(int n) {
+@@ -506,6 +508,8 @@
+     for (auto& e : exec_)
+         if (e) { delete e; e = nullptr; }
+     graph_taps_ = nullptr;
++    short_head_ = false;
++    decode_widths_ = false;
+     ndraft_ = n;
+ }
+ 
+@@ -552,8 +556,13 @@
+     if (!bound_) { err = "dflash2: not bound"; return false; }
+     const OnDevice on_device(device_);
+     const Clock::time_point t0 = Clock::now();
+-    for (int n = 1; n <= kRows; ++n)
+-        if (!capture(n, taps, err)) return false;
++    if (decode_widths_ && ndraft_ != 7) { err = "unexpected DFlash2 maximum"; return false; }
++    for (int bank = 0; bank <= int(decode_widths_); ++bank) {
++        short_head_ = bank != 0;
++        for (int n = 1; n <= kRows; ++n)
++            if (!capture(n, taps, err)) return false;
++    }
++    short_head_ = false;
+     common_queue_.common_wait(cs_);
+     graph_taps_ = taps;
+     ms_capture = ms_since(t0);
+@@ -998,7 +1007,8 @@
+     const OnDevice on_device(device_);
+     const Clock::time_point t0 = Clock::now();
+     if (graph_taps_ != nullptr && graph_taps_ != taps) { err = "dflash2: the taps buffer moved after capture"; return false; }
+-    if (!exec_[n_new]) {
++    const int slot = decode_slot(n_new);
++    if (!exec_[slot]) {
+         if (!capture(n_new, taps, err)) return false;
+         graph_taps_ = taps;
+     }
+@@ -1006,14 +1016,14 @@
+     CommonTransfer transfer(*this);
+     stage(n_new, pos0, kRows, s, anchor);
+     log_stage(pos0, n_new);
+-    cs_->ext_oneapi_graph(*exec_[n_new]);
++    cs_->ext_oneapi_graph(*exec_[slot]);
+     cs_->memcpy(h_out_, d_out_, 64 * 4);
+     log_fetch(n_new);
+     common_queue_.common_wait(cs_);
+     log_flush();
+     transfer.complete = true;
+     for (int i = 0; i < kDrafts; ++i) {
+-        const bool made = i < ndraft_;
++        const bool made = i < (short_head_ ? 3 : ndraft_);
+         drafts[i] = made ? h_out_[i] : 0;
+         if (probs) probs[i] = made ? reinterpret_cast<const float*>(h_out_)[16 + i] : 0.0f;
+     }
+--- a/engine/sycl/src/program/generate.cpp
++++ b/engine/sycl/src/program/generate.cpp
+@@ -89,6 +89,7 @@
+ #include "strata/core/dflash2.hpp"
+ #include "strata/spec/window_rule.hpp"
+ #include "strata/spec/qwen4_decode_budget.hpp"
++#include "strata/spec/qwen4_decode_width.hpp"
+ #include "strata/prefill/prefill.hpp"
+ namespace strata::prefill { bool set_ep_peer(Prefill& pf, int device, core::ExpertCache* cache, std::string& err); }   // SYCL port: prefill.cpp
+ #include "strata/platform/aux_cpus.hpp"
+@@ -4667,6 +4668,21 @@
+     unsigned df2_prefill = 0;   // Fixed at startup, read only by the two prompt callbacks.
+     strata::core::Dflash2Drafter df2;
+     constexpr bool qwen4_draft = std::string_view(strata::core::kGeometryName) == "q4_lite";
++    // 1 wide, 2 fixed short verification, 3 adaptive verification,
++    // 4 fixed short generation, 5 adaptive generation and verification.
++    // Every trial captures the same two sets of graphs at startup.
++    const int width_mode = [] {
++        const char* v = std::getenv("STRATA_QWEN4_DF2_WIDTH");
++        if (!v) return 0;
++        return *v >= '0' && *v <= '5' && !v[1] ? *v-'0' : -1;
++    }();
++    if (width_mode && (width_mode < 0 || !qwen4_draft || !o.serve || o.draft != "dflash2" ||
++                       o.spec != 8 || (o.draft_cap && o.draft_cap != 8) || o.mtp_max_t > 0 ||
++                       o.pipeline_windows > 0 || o.batch > 0 || multi_gpu ||
++                       o.suffix_draft > 0 || o.lookup_chain > 0 || !(o.draft_conf > 0))) {
++        std::fprintf(stderr,"strata: unsupported Qwen4 DFlash2 width mode or configuration\n");
++        return 2;
++    }
+     strata::qwen4_decode::Budget decode_budget;
+     if (!decode_budget.configure(std::getenv("STRATA_QWEN4_DECODE_BUDGET")) ||
+         (decode_budget.flags() && (!qwen4_draft || multi_gpu || o.pipeline_windows > 0 || o.batch > 0)) ||
+@@ -4777,6 +4793,10 @@
+             return 1;
+         }
+         use_df2 = true;
++    }
++    if (width_mode && !use_df2) {
++        std::fprintf(stderr,"strata: width selection requires active DFlash2\n");
++        return 2;
+     }
+     // THE HEAD BEFORE THE CACHE, AND BEFORE THE ARENA.  The expert cache takes what is free minus the reserve, so
+     // everything allocated after it comes out of the reserve.  The native head (~0.5 GB with IQ3_S) was loaded after
+@@ -8402,6 +8422,10 @@
+         if (use_df2) {   // DFlash2 in the serve loop: one card, one request at a time; no MTP to draft instead, so anything it cannot do ends the start
+             std::string why_not;
+             df2.set_max_drafts((o.mtp_max_t > 0 ? std::min(o.mtp_max_t, o.spec) : o.spec) - 1);   // the widest window - 1: the head and the walk run for that many rows
++            if (width_mode) {
++                df2.enable_decode_widths();
++                std::fprintf(stderr,"strata: Qwen4 DFlash2 width mode %d\n",width_mode);
++            }
+             if (!ver.tapping()) why_not = "the verifier keeps no taps here";
+             else if (!df2.bind_prepare_decode(wt, native_head, df2_vocab_file, ver.tap_dev(), why_not) ||
+                      !sp.reserve_taps(df2.tap_layers(), 2048, g.n_embd, why_not, o.draft_tap_block)) {
+@@ -12366,6 +12390,10 @@
+                 extra_sources_reset();
+                 for (int64_t t : ids) { const int32_t t32 = (int32_t) t; extra_sources_append(&t32, 1); }
+             }
++            strata::qwen4_decode::CandidateCount width_policy;
++            int proposed = 7;
++            double proposal_ms = 0;
++            int short_rounds = 0, wide_rounds = 0;
+             bool first_window = true;
+             int64_t produced_n = 0, sfx_windows = 0, sfx_drafts = 0, sfx_ok = 0;
+             int64_t chain_windows = 0, chain_drafts = 0, chain_ok = 0;   // --lookup-chain's own counts
+@@ -13316,7 +13344,17 @@
+             auto draft_df2 = [&](int a_) -> bool {
+                 int32_t dd[strata::core::Dflash2Drafter::kDrafts];
+                 float pp[strata::core::Dflash2Drafter::kDrafts];
++                Clock::time_point begin_head;
++                if (width_mode) {
++                    proposed = width_mode == 1 ? 7 : (width_mode == 2 || width_mode == 4 ? 3 : width_policy.next());
++                    if (!df2.decode_short_head(width_mode >= 4 && proposed == 3)) {
++                        err = "DFlash2 width selection failed";
++                        return false;
++                    }
++                    begin_head = Clock::now();
++                }
+                 if (!df2.draft(ver.tap_dev(), a_ + 1, p, outv[(size_t) a_], dd, pp, err)) return false;
++                if (width_mode) proposal_ms = std::chrono::duration<double,std::milli>(Clock::now()-begin_head).count();
+                 for (size_t i = 0; i < drafts.size() && i < (size_t) strata::core::Dflash2Drafter::kDrafts; ++i) { drafts[i] = dd[i]; dprob[i] = pp[i]; }
+                 return true;
+             };
+@@ -13346,6 +13384,7 @@
+                     wr.use_mtp = draft_on; wr.draft_on = draft_on; wr.df2_active = use_df2; wr.spec_cost = false; wr.first_window = first_window || head_only;
+                     wr.chain_rows = 1; wr.cap = S_mtp; wr.start = T; wr.spec_min_p = req_spec_min_p;
+                     wr.draft_conf = o.draft_conf; wr.dprob = dprob.data();
++                    if (width_mode) wr.start = wr.cap = std::min(wr.cap, proposed+1);
+                     T = head_only ? 1 : strata::spec::choose_window(wr);
+                 }
+                 if (first_window || head_only) T = 1;
+@@ -13578,6 +13617,13 @@
+                 strata::workload_trace::Scope draft_trace("decode.draft", nullptr, T);
+                 // coupled drafts with penalties: the next window's row-0 history (`consumed` holds this window's
+                 // commit, outv[a] is its row 0) - the drafts extend it on the device as the verify rows will
++                if (width_mode && timed_round && !eos && !head_only && remaining >= 8 && !stop_req.load()) {
++                    const double verify_ms = std::chrono::duration<double,std::milli>(Clock::now()-round0).count();
++                    if (proposed == 3) ++short_rounds;
++                    else ++wide_rounds;
++                    if (width_mode == 3 || width_mode == 5)
++                        width_policy.observe(proposed, T, a+1, proposal_ms+verify_ms);
++                }
+                 const bool skip_next_draft = decode_budget.head_only(max_new - produced_n);
+                 if (!skip_next_draft && use_mtp && hist_n > 0 && mtp.coupled() && !eos && produced_n < max_new)
+                     mtp.set_draft_history(consumed.data() + pen_gen0, (int64_t) (consumed.size() - pen_gen0), outv[(size_t) a]);
+@@ -13627,6 +13673,7 @@
+             }
+             const double decode_ms = std::chrono::duration<double, std::milli>(Clock::now() - d0).count();
+             decode_trace.finish();
++            if (width_mode) std::fprintf(stderr,"Qwen4 decode widths short=%d wide=%d\n",short_rounds,wide_rounds);
+             // the last commit (set_commit_async): the session is complete before anything reads or copies it
+             if (!ver.wait_commit(err)) {
+                 std::printf("ERR %s\n", err.c_str());

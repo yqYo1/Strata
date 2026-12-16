@@ -10754,3 +10754,12 @@ unchanged full head and graph checks, all eight short graph
 prefixes (full logit bits, IDs and probabilities), poisoned tail
 and wide replay after each switch. Stop on any fault or mismatch.
 Allow 3600 s build, 64 MiB logs. No default changes.
+
+G8 verified and retired at 05:50 UTC. Host recheck
+33eca0e9bf453d4e65c3c6b0c4f09cb8d0cc2b17 passed, same generated
+patch 45b37f4ad4f04e37618c571ae82bea229eab6f0fbff5b6075753b9bee2d0ed7f.
+G9 uses the fresh qwen4-arc-0178-opt-width native source, same
+state path, ordinary and unified fallbacks preserved. Validate
+with mask then q4 through check-draft, 600 s per process and
+64 MiB each. Require normal exit, no queue or kernel errors
+or fresh GPU faults, no unexpected untested width.
