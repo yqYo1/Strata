@@ -10594,3 +10594,8 @@ performance miss. Stop on any worker, identity, answer or safety
 failure. Retain individual compact samples, close raw at review.
 Limit each root to 64 MiB and each worker to 1200 s or 1500 s for
 prose. No deployment until independent correctness gates pass.
+
+b9af1a881f stopped before the first native launch. Main's outer
+flock conflicted with the launcher's own lock. No GPU run or
+samples. Retire the two logs (94 bytes) after push. Repeat the
+same plan with only the native launcher's lock.
