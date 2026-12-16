@@ -11086,3 +11086,16 @@ after push (18 files 169351409 bytes, sorted relative sha256sum list
 Revisit both Q8_0 failures using the seven-row parity discriminator
 above on G11 before the Indexer audit. Run head.py trace first and
 only on success run head.py in a fresh process. Keep exact gates.
+
+G11 head.py trace passed at 56b72ac6dc9112fc698ea70141a3a87b57b4af8c.
+The unmasked control differed at 1108384/1738240 logits starting
+at zero, peak 3.57627869e-7. Of 448 sampled outputs 267 distinguish
+split and fused host arithmetic. Native matched split 267 and fused
+zero. Unmasked matched split zero and fused 267. This isolates
+contraction behavior on the witnesses without identifying generated
+instructions. Both layouts passed 28672 integer dot and 28672 scale
+checks each. Mask-preserving modes 0/1/2 passed all logits and two
+launches each. Proceed with the full head.py plan. Trace directory
+/tmp/strata-q4-df2-head-bxu3xb6w (1 file 162646 bytes, list digest
+906b46c96f586c018268f10a3c3b21bffe5df1685a306aff2e1541f6005a6e00)
+can retire after push.
