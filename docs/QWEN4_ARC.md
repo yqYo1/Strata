@@ -12563,3 +12563,68 @@ Use the same controller, hashes, 12 windows, 16 unit tests and
 8-hour stop. Interpret these as whole-model distribution results
 under a fixed byte budget. They cannot establish layer causality
 outside the tested combination or service performance.
+
+#### Fixed-budget results
+
+781fbf05ec022f8b2c5e38f441fa20161d279560, 16 tests passed.
+Verified source twice, 38 inputs, 40 layers and all 1332 positions.
+Compact, hybrid and GGUF repeated exactly. Each mixed arm uses
+22048756224 trunk bytes excluding Engram.
+
+```
+arm KL KL95 JS top1 top5 nll ppl failed
+teacher 0.00000000 0.00000000 0.00000000 1.00000000 1.00000000 2.08380580 8.03499037 control
+gguf 0.06590166 0.25230049 0.01448865 0.89939940 0.99699700 2.16524900 8.71677215 control
+compact 0.07696855 0.26512177 0.01693352 0.88588589 0.99849850 2.19752373 9.00269280 kl,kl95,js,ppl,top1
+hybrid 0.07390936 0.27114707 0.01639915 0.89789790 0.99849850 2.19536710 8.98329824 kl,kl95,js,ppl
+down 0.06871185 0.25059019 0.01522451 0.89414414 0.99699700 2.19744148 9.00195230 js,ppl
+early 0.07363546 0.26781858 0.01605726 0.89414414 0.99774775 2.18048207 8.85057180 kl,kl95,js,ppl
+late 0.07385983 0.28175167 0.01624014 0.89264264 0.99699700 2.18891420 8.92551657 kl,kl95,js,ppl
+middle 0.07495663 0.27391702 0.01656081 0.90015015 0.99849850 2.18592231 8.89885224 kl,kl95,js,ppl
+edges 0.07464194 0.26599817 0.01599752 0.89414414 0.99699700 2.20139665 9.03762707 kl,kl95,js,ppl
+last 0.07488259 0.27241879 0.01655204 0.90090090 0.99774775 2.19509360 8.98084163 kl,kl95,js,ppl
+first 0.07320968 0.29898645 0.01629115 0.89414414 0.99849850 2.19129225 8.94676710 kl,kl95,js,ppl
+up 0.07204343 0.27159684 0.01584526 0.89264264 1.00000000 2.17939323 8.84094024 kl,kl95,js,ppl
+gate 0.07511873 0.27564404 0.01652678 0.89564565 0.99624625 2.17714126 8.82105312 kl,kl95,js,ppl
+
+window KL compact hybrid down early late middle edges last first up gate
+0 0.1191272 0.1209441 0.1232186 0.1133835 0.1250035 0.1275116 0.1382399 0.1311513 0.1201722 0.1191855 0.1180454
+1 0.0804060 0.0797791 0.0827494 0.0714116 0.0716037 0.0794262 0.0671362 0.0758404 0.0820646 0.0778411 0.0912164
+2 0.1254103 0.1125638 0.1053005 0.0960493 0.1075977 0.1140936 0.0919506 0.1116202 0.1021751 0.1078777 0.0988696
+3 0.1026240 0.1073019 0.0855621 0.1154754 0.1041828 0.1095724 0.1361519 0.1100546 0.1066817 0.1066663 0.1209458
+4 0.0764344 0.0746585 0.0652050 0.0760260 0.0797691 0.0786784 0.0614132 0.0770445 0.0843365 0.0635019 0.0826142
+5 0.0398389 0.0373783 0.0331168 0.0388273 0.0413623 0.0373551 0.0389441 0.0402759 0.0387578 0.0370342 0.0397653
+6 0.0642332 0.0578631 0.0656078 0.0758116 0.0594034 0.0617553 0.0712255 0.0626022 0.0682727 0.0663095 0.0670878
+7 0.0423148 0.0327250 0.0337880 0.0385721 0.0324029 0.0326230 0.0407225 0.0318612 0.0399043 0.0383049 0.0390181
+8 0.0099505 0.0092094 0.0092658 0.0075704 0.0085760 0.0096001 0.0082696 0.0085256 0.0077680 0.0106052 0.0106192
+9 0.0119213 0.0119165 0.0136435 0.0121080 0.0127481 0.0118889 0.0150067 0.0116092 0.0128264 0.0154262 0.0129285
+10 0.1549657 0.1416305 0.1023519 0.1540547 0.1462311 0.1383426 0.1419905 0.1413766 0.1211245 0.1413781 0.1329884
+11 0.0963962 0.1009422 0.1047329 0.0843357 0.0974372 0.0986325 0.0846527 0.0966294 0.0944323 0.0803907 0.0873263
+```
+
+All-down minimizes mean KL, KL95 and JS among the ten mixed
+allocations. It misses JS and PPL. For single projections mean KL
+orders down, up, gate, but gate has the lowest PPL. Moving the
+remaining promotions to early layers gives better mean KL than
+middle and late for both gate and up. Top1 favors late gate.
+No mixed arm passes all gates or the two strict directions together.
+Do not infer a universal ranking. Preserve the passing integer
+alternatives as development candidates.
+
+#### Native small expert prefill comparison
+
+Revisit the resident G8 comparison with tightly packed M rows, same
+build, model, toolchain, observer and guards as e6f77777e9. Recover
+the measured direct kernel gain without changing the arithmetic.
+Use mode 0 native, 4 diagnostic direct, 5 SG32 vector FP16 expansion
+with two slots, 6 one slot per expert, 7 one expansion submission for
+the bank, 8 all gate/up then all activations then all down, 9 grouped
+activation. Require expansion bits identical before timing. At M1–7
+require exact FP32 and half bits at all three stages except mode 4
+retains the original relative bounds. Stop at any mismatch or fault.
+Two-expert smoke then two independent 16-expert workers. At M1,4,7
+use 0456789 then mirror, twice and rotate by seven for the second
+worker. Time 32 sweeps per batch, 1 ms floor, clock guard as before.
+Require a lower mean in both orders against 0 and compare each change
+to its immediate prerequisite (5 against 0). No change to decode.
+This measures the component with UR checks, not clean service speed.
