@@ -6,7 +6,7 @@ from qwen4_dflash2_check import PYTHON, REPO, admit, digest, git, require
 
 STATE = Path.home() / ".local/state/strata-sycl/qwen4-arc-0178-opt-panel"
 EXE = STATE / "build/q4_context_gate"
-PROGRAM = Path.home() / "ghq/github.com/Niko1221/Strata/.worktree/qwen4-arc-0178-opt-rows/engine/sycl/src/program"
+PROGRAM = Path.home() / "ghq/github.com/Niko1221/Strata/.worktree/qwen4-arc-0178-opt-panel/engine/sycl/src/program"
 FIXTURE = "bench/sycl/q4_dflash2/observe.inc"
 RECIPE = "tools/sycl/qwen4_tail_probe.py"
 OUTPUT = STATE / "q4_context_gate.cpp"

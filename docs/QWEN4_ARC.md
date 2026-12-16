@@ -11021,3 +11021,30 @@ and this controller if needed. Return to G8 sources for later
 independent engine tests, including outstanding projection fence
 and GDN phase isolation. Next generation slot goes to the pinned
 independent index XMX component.
+
+#### G11 Unbound prefill QSA and index dimensions
+
+G10 verified and retired, independent index screens closed at
+dcd02d72ae. The 1048559-cell FP32 tile change preserved synthetic
+IDs and cut scoring for the last 256 queries from about 25 ms to
+15 ms. Do not promote any XMX index modes after their ID failures.
+In the earlier 33184-row observer the 6208 ms attention span
+exceeded 559 ms score. Prioritize the paired QK and PV component
+leads and independent selection alongside the LD comparison.
+These are hypotheses, no extrapolated model throughput.
+
+Restore the committed Niko 3c18849d1e plus G8 patches 01–31
+and original build recipe. Keep the corrected profile paths.
+Use qwen4_arc.sh --engine 0178-opt build, pinned bmg-g21 AOT,
+3600 s and 64 MiB log. Preserve ordinary and unified fallbacks.
+This third generation is for screen.py qualify, qsa.py audit
+and indexer.py one audit. Recheck the build manifests against
+G8 47209e2402, generated fixture, exact applied source, binaries
+and host gates before GPU use. Verify test_qsa and test_indexer
+and the controller test suite. Keep mask, both heads, normal and
+layer routes, save/restore smoke and all existing guards. Stop
+on failed admission or any device fault. Review each audit
+separately before clean comparisons. Existing QSA and index
+orders, correctness and timing criteria apply unchanged.
+Initial runs are independent of any GDN or row changes. No
+promotion without later decode, context and state checks.
