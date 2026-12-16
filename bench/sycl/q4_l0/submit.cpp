@@ -107,7 +107,12 @@ int main(int argc, char **argv) {
                 auto begin=Clock::now();
                 for(int r=0;r<repeat;++r) {
                     auto start=Clock::now();
-                    if(arm==4) {
+                    if(arm==5) {
+                        const ze_group_count_t all{experts*grid.groupCountX,1,1};
+                        ZE(zeKernelSetArgumentValue(native,0,sizeof(gu),&gu));
+                        ZE(zeKernelSetArgumentValue(native,1,sizeof(out),&out));
+                        ZE(zeCommandListAppendLaunchKernel(list,native,&all,nullptr,0,nullptr));
+                    } else if(arm==4) {
                         q.submit([&](sycl::handler &h) {
                             h.set_args(gu,out);
                             h.parallel_for(sycl::nd_range<1>{sycl::range<1>(experts*count),
@@ -134,7 +139,7 @@ int main(int argc, char **argv) {
                     }
                     auto submitted=Clock::now();
                     if(arm==0 || arm==4) q.wait_and_throw();
-                    else if(arm==1) ZE(zeCommandListHostSynchronize(list,10'000'000'000ull));
+                    else if(arm==1 || arm==5) ZE(zeCommandListHostSynchronize(list,10'000'000'000ull));
                     else ZE(zeCommandQueueSynchronize(queue,10'000'000'000ull));
                     submit+=submitted-start;
                     wait+=Clock::now()-submitted;
@@ -164,7 +169,7 @@ int main(int argc, char **argv) {
             for(int sign:{1,-1}) {
                 for(auto &v:input) v*=sign;
                 q.memcpy(gu,input.data(),input.size()*sizeof(float)).wait_and_throw();
-                for(int arm:{0,1,2,3,4}) batch(arm,2,false);
+                for(int arm:{0,1,2,3,4,5}) batch(arm,2,false);
             }
             if(order<0) {
                 // Profile separately from all clean batches.
@@ -208,8 +213,8 @@ int main(int argc, char **argv) {
                 ZE(zeEventDestroy(event));
                 ZE(zeEventPoolDestroy(pool));
             }
-            if(order>=0) for(int arm:{0,2,3,4,4,3,2,0,0,2,3,4,4,3,2,0}) {
-                const int mirror=arm==0 ? 4 : arm==4 ? 0 : 5-arm;
+            if(order>=0) for(int arm:{0,1,4,5,5,4,1,0,0,1,4,5,5,4,1,0}) {
+                const int mirror=5-arm;
                 batch(order ? mirror : arm,128,true);
             }
             ZE(zeCommandListDestroy(recorded));
