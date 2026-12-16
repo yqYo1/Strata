@@ -11705,3 +11705,23 @@ to FP32 at output. Allow peak absolute 0.001 and global relative L2
 0.0005 for intermediate probability rounding, keep exact paired
 byte equality, finite outputs and stop on any fault or mismatch.
 These are local diagnostics only. Retire executable after review.
+
+##### Signed attention passed at c194f025730fa7ff01ddad3fc556c09a2ffd45a7
+
+Same patched and rendered digests as uniform. Binary 1395248 bytes
+0cba7d574f3e7be8699fcf4c549c03649d9eff5083dbbdb7f072a0774068e6c9.
+All four launches completed. 0 and 1 peak 2.92062759e-6 and
+relative L2 1.48837763e-6, 2 and 3 peak 7.00950623e-5 and
+relative L2 2.90863663e-5. Each pair byte identical. No new
+driver fault. No array warning. Legacy parallel_for deprecation
+and IGC spir64/genx64 layout and target warnings remain.
+
+PV converts the same nonmaximal exp(-1) weight differently.
+At scale one, half conversion after exact power-of-two scaling
+gives 0.367919921875 while two signed levels with residual base
+254 and maximum 127 give 0.367877735755 against 0.367879441171.
+That rounding is inherent in the chosen intermediate representation.
+This explains the direction of the error difference without proving
+all downstream errors acceptable. No model adoption or fault cause
+inferred. Retire /tmp/strata-q4-rows-lu0itsyj after push, 5 files
+1542723 bytes list 8b96ac5b713ce15257f8f6bfd6ce03ca1b6452da8d8df6509aa249306cdc7234.
