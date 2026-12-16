@@ -11328,6 +11328,36 @@ ordinary inference logs and measured results. This applies to Main, collection
 and review. Exclude executable analysis, disassembly, reverse engineering and
 cybersecurity research from this project work.
 
+When results differ, pin the inputs and execution settings, repeat each
+implementation and compare intermediate values to find the earliest divergence.
+Check indexing, dependencies and state lifetime before attributing it to
+rounding. Check both the old and new paths against the intended numerical
+contract and an independent high-precision or exact calculation where feasible.
+For floating-point differences, replay with matched expression order, reduction
+tree, FMA contraction and cast points. Vary each separately, including batch
+or tile shape when it changes the evaluation order. Record what restores
+agreement and whether it also improves accuracy. Preserve failed cases and
+rerun affected checks after a fix. See Thinking Machines Lab on
+[batch invariance](https://thinkingmachines.ai/blog/defeating-nondeterminism-in-llm-inference/).
+
+Distinguish repeatability at fixed shape from invariance to batch size,
+row position, chunk boundaries and cached prefix length. Try a fixed reduction
+tree or fixed KV split size where applicable. Measure the cost of matching
+orders. Revisit promising numerical rejections under new committed plans
+while keeping original verdicts intact.
+
+Allow a small floating-point residual, including across CPU/GPU placements,
+only after showing that both expressions compute the same real function on
+the supported domain, isolating the rounding mechanism and documenting why
+eliminating it is impractical. Require a repeatable speed benefit. Set
+operation-specific error limits before testing and report tails and worst
+cases against an independent reference. Check downstream decisions and
+whole-model quality including logit KL and task metrics with fixed inputs.
+A small score delta alone cannot qualify changed routing or generated output.
+Keep exact checks for integer arithmetic, data movement and state restoration.
+This exception cannot cover races, missing terms, changed quantization,
+nonfinite failures or unexplained drift.
+
 Before adoption, retain the model prompt-verify, task/agent quality and numerical
 checks, failure ownership and graph/allocation retirement, sustained decode,
 and **physical 262144-token full fill**, final tails/boundaries,

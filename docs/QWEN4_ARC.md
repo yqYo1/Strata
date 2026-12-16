@@ -45,9 +45,14 @@ and process memory. Limit CPU optimization to CPU-eligible operations
 such as nonresident experts. Require the same quantized values to run
 efficiently on B570, with device-specific packing and kernels where useful.
 Require bit-identical activation rounding, accumulators and final job
-outputs across placements, including fused operations and handoff.
-Investigate device mismatches as implementation problems. Check for
-changes in reduction order, contraction and batching. Treat speed and
+outputs across placements by default, including fused operations and handoff.
+Only verified floating-point residuals can qualify for the exception in the
+linked checks. Retest promising prior failures under new plans.
+Investigate discrepancies within and across devices using the
+[numerical checks](SYCL_NATIVE16_PREFILL.md#qualification-and-operating-constraints).
+For sparse routing, compare both score arrays and selections with an
+independent calculation, including ties and causal boundaries. Distinguish
+changed positions from changed membership. Treat speed and
 quality metrics depending on suspect code as unreliable until verified
 and rerun. Evaluate the encoding separately with fixed arithmetic.
 Do not require AVX-512 or VNNI. Check saturation of
@@ -14222,3 +14227,234 @@ Same batch us format, 12 measured rounds.
 1 1048559 10 17456.526 31970.611 17182.299 22195.451 17631.836 13416.988 13438.809 17103.852 17180.756 17227.564 13450.981 13426.667
 1 1048559 11 11025.765 11064.578 11012.620 11043.338 11013.923 11023.841 11068.084 15360.729 11028.119 11031.325 10995.698 11000.688
 ```
+
+### Independent arithmetic replay for rounded index cases
+
+Reopen the aff6de7d22 scoring discrepancy because the corrected
+kernel took 3.68 ms against 25.10 ms for the final 256 queries
+at 1048559. Also revisit the earlier two Q8_0 seven-row logit
+failures with the registered-weight discriminator in G11. Preserve
+the failed adoption gates. Separate the inconsistent free G9
+continuations from arithmetic comparisons until their first
+different state can be isolated.
+
+Run /usr/bin/python3 -IB bench/sycl/q4_index_oracle/replay.py
+with committed HEAD, 300 s and 64 KiB stdout cap. Reconstruct
+the two stress inputs exactly as stored in binary32. Integer
+multiples of 2^-28 give exact products and sums in 2^-56 units.
+Check the periodic rank shortcut against a full independent stable
+sort. Compare final rounding alone, separate product and sum,
+fused dot accumulation, reverse K, pairwise sum, reverse head
+addition. Count changed queries and selected token memberships
+against exact arithmetic and between isolated changes. The dead
+row when live has a 1e9 bonus. No full key can exceed 512 in
+this dataset. Preserve the first swapped keys and exact score
+gap. Stop on any invariant failure. Host models alone cannot
+identify the device reduction tree. Compare actual GPU scores
+and IDs before attributing either device path or adopting a fix.
+
+At 601759bda4eab4847415c39bf0364fefedd3fe9f replay.py passed the
+rounding and stable sort checks. Each cell gives queries changed
+out of 256 and total new members relative to exact scores. Last
+column gives the first changed query, removed and added basis
+and exact gap in units of 2^-56 for the shorter length.
+
+    mode          peak abs     33184  262127  first
+    round-final   4.738472e-7  5/246  1/500   65 204 125 6072195281
+    split         2.408340e-6  5/393  1/1004  6 22 34 13495823967
+    fma           2.212685e-6  4/333  1/1004  6 22 34 13495823967
+    reverse K     2.444264e-6  2/242  1/500   123 174 3 962665174
+    tree          9.358585e-7  5/271  0/0     91 52 245 2045663121
+    reverse heads 2.576523e-6  5/333  1/1004  6 22 34 13495823967
+    split vs fma               3/180  0/0
+    split vs tree              6/494  1/1004
+    fma vs reverse K           5/449  1/504
+    fma vs reverse heads       2/120  0/0
+
+All longer differences start at query 223, basis 255 vs 99,
+gap 4572658942 units. Final rounding alone changes membership.
+The repeated basis amplifies cutoff effects. No device attribution.
+
+Next repeat unchanged cases, also forming the stored FP16 high
+and scaled residual (2048) as in the pinned index_xmx.hpp. Sum
+their exact products with and without low times low, apply positive
+part per head and compare before and after final FP32 rounding.
+Use the same guards and record discrepancies even if they shrink.
+Omitting the low product is an approximation outside the order
+exception. No timings or model extrapolation.
+
+#### Device audit of the earlier Indexer failures
+
+Run the extended host replay first. For the immediate comparison
+with actual B570 scores, use a disposable standalone fixture only.
+The script and controller derive from our MIT screen at
+aff6de7d22ac7a74560e3f536daba53206b01cb9. Recover its exact test,
+admission, reference and XMX source from Git, inserting only the new
+host audit after ID readback. Use the original Niko SYCL 3c18849d
+01–05 source, patches and safety configuration. No engine rebuild
+or user traffic. G11 remains for the model index and QSA audits.
+Ordinary and unified references retain the existing hold.
+
+Run bash bench/sycl/q4_index_oracle/screen.sh with build, trace,
+check in order against one private /tmp/q4-prefill-index-*/fixture.
+One invocation each. Stop on any guard failure including toolchain,
+input, forced tail, dispatch, driver and ordered ID checks. Keep
+all previous check shapes, 12 modes and split/fused parity limits.
+For both rounded cases require the device IDs to match an independent
+host partial sort of the actual device scores on every query. Compare
+each mode to integer 2^-56 exact scores, bound rank inversions by twice
+the peak absolute error plus 1e-14 for double reporting, count changed
+queries and new tokens, and count unequal scores for repeated keys
+inside and outside the last partial span. Keep first witnesses.
+Do not time or promote. Retire private output after verification
+against committed inputs and compact evidence. Use anomalies to
+select the next arithmetic or layout test.
+
+At e829fee5f37d56dd9abfef81eb3ed47f61e5c774 both replays passed.
+Prior host results repeated. Exact accumulation of packed operands
+with four vs three products changed 2/152 vs 2/152 at 33184, zero
+at 262127. Peak errors 5.72924e-7 vs 6.28826e-7. After FP32 final
+rounding 4/197 vs 4/273 and 1/500 vs 1/500, peaks 7.02335e-7 vs
+8.11591e-7. Pairwise four vs three differed only after rounding
+at 33184 (2/76). Original vs packed four rounded scores changed
+3/75 there. First swaps q91 52/245 and q223 255/99 as above.
+
+Device trace launch counts 5 6 9 9 7 7 5 5 6 10 8 6.
+All nine check shapes passed. Every device selection agreed
+with host ranking of that device's scores. Below are differences
+against exact arithmetic (queries/new tokens, unequal scores
+among repeated keys, peak score error and worst inversion gap).
+
+    cells  modes       changed  unequal   peak         gap
+    33184  0,1,8       4/333        0     2.212685e-6  1.872922e-7
+           2,4        74/884    17029     2.956148e-3  1.188963e-3
+           3,5,6,7    25/327    13859     2.212685e-6  1.872922e-7
+           9,10,11     5/255        0     1.234205e-6  1.872922e-7
+    262127 0,1,8       1/1004       0     2.212685e-6  6.345839e-8
+           2,4        93/372    21950     2.956148e-3  0
+           3,5,6,7    22/88     17857     1.734470e-6  0
+           9,10,11     0/0          0     1.234205e-6  0
+
+All nonuniform repeated scores were in the mixed oneMKL edge.
+At 33184 q6 mode 0 ranks blocks 22/34 by 3.88347125/3.8834722,
+reversing their exact order. Mode 11 ties repeats of those keys
+at 3.88347197. At 262127 q223 mode 0 reverses 1026/1127
+(5.5695591/5.56956053). All 1004 membership differences there
+favor mode 11. This reopens the consistent edge candidate for
+quality tests. The shorter case remains mixed. No model claim.
+
+Private /tmp/q4-prefill-index-OCltwvrb generated source SHA256
+5984a5ef8078aa82c80403a126cc3a9515e6d787cafe6ec921df3b28faa2eccb,
+1858800 byte executable 3fadbfd357eaa981a9474c3f211536db6d175776f654442914b2782d6b826dca.
+Reconstructed source, build recipe, dependencies, geometry, executable
+and stage hashes verified. Retire after push, 12 files 3075336 bytes
+relative fixture list 45f5d7d159923e9d801788793ff5c8f7cb103f36c9a9a9b644b767118712cb9d.
+
+#### Factorial replay of the corrected Indexer dot
+
+Use the device audit recipe above with a third script argument.
+Run original, four, reverse, four-reverse in that order, each
+with a new temporary build, trace and check. Verify the original
+matches the earlier audit. Close and retire each before the next
+build. Stop on any existing safety, finite, dispatch, or numerical
+guard failure. Preserve incomplete cases. Keep both independent
+changes isolated and test their interaction.
+
+Four adds the product of both stored low parts to the two cross
+terms, with exact power-of-two factors, before adding to high
+times high. Update the analytical cancellation witness to include
+the square of its low part. Reverse traverses the same eight
+K tiles in reverse while keeping the lane mapping and products.
+These are diagnostics. Compare peak absolute error, changed
+queries and memberships, worst rank inversion and edge consistency
+in modes 9–11 against the exact host oracle. Prefer a candidate
+with no increase on either shape and a strict improvement on at
+least one of those metrics for subsequent timing. Otherwise keep
+the original for further investigation. No whole-model acceptance
+on synthetic data. The phase references and G11 consumers remain
+unchanged.
+
+Arm original at 856efb51e5b762b0f2609368ccb3a3108bba3efc passed trace and check.
+All groups reproduced the prior table, including 9–11.
+    audit cells=33184 mode=6 affected=25 added=327 first=6 nonuniform=13859 edge=13859 peak=2.21268512046e-06 gap=1.87292181306e-07
+    audit cells=33184 mode=11 affected=5 added=255 first=6 nonuniform=0 edge=0 peak=1.23420506259e-06 gap=1.87292181306e-07
+    audit cells=262127 mode=6 affected=22 added=88 first=23 nonuniform=17857 edge=17857 peak=1.73447035579e-06 gap=0
+    audit cells=262127 mode=11 affected=0 added=0 first=-1 nonuniform=0 edge=0 peak=1.23420506259e-06 gap=0
+
+Kernel 0294738a276dd65b8b8776a78c562ec3885cc85a751e2e6be0fe297f5f88bac6
+source 5984a5ef8078aa82c80403a126cc3a9515e6d787cafe6ec921df3b28faa2eccb
+exe {'sha256': '3fadbfd357eaa981a9474c3f211536db6d175776f654442914b2782d6b826dca', 'size': 1858800}
+Retire /tmp/q4-prefill-index-ZNQYBs62 after push. Verified against
+Git and recipe, 12 3073313 files/bytes, fixture list SHA256
+6635f506327ce3ad84cd330f1f2f46ede7075071496ec7a1a4aa22f0a471ee7d.
+
+Arm four at 84647a4bba626d9b547fd130e4e3f1bd4c1ab80b passed trace but failed check.
+At 16642 mode 10 index guard or range 0, after mode 9 passed.
+The USM border check passed. Live expected score zero, actual
+value not retained by original exception. No driver event reported.
+Stop before reverse trials. Keep the failure and diagnose before
+any speed claim.
+
+
+Kernel 725404848a35c86c099fec6c53677557e242d83b27e5fdff8694dceba1d52802
+source 6aa82c0729f06f5130e2ce33b6062d5765b1295eee43396cf5f97f9e47352445
+exe {'sha256': '331dc85356e3b3b76cae6fef4bbe82bcd23d78702ad173ec433db8b681654428', 'size': 1862896}
+Retire /tmp/q4-prefill-index-B6wXLHIZ after push. Verified against
+Git and recipe, 11 3065912 files/bytes, fixture list SHA256
+461e5d573c4207dcb0037dede0e42f232246780b88b1b38582bfd92fc9301408.
+
+#### Diagnose the four-product range failure
+
+In-order queue, waited host inputs/readbacks and buffer borders,
+prefix of 4096 full keys and a separately allocated padded scratch
+span fit the recorded extents. Mode 10 stores all complete prefix
+scores with the fused kernel. A nonnegative sum on zero data cannot
+explain a range failure. Use a failure-only readback and report the
+two hex floats, untouched live cells, padding corruption, negatives,
+nonfinites and bit changes. Keep the exception. One fresh four
+build, trace, check, unchanged gates. Stop on failure. On a pass
+retain the intermittent failure and withhold four from timing.
+Then run the independent reverse case with the same reporting,
+and only if both complete, the combination for attribution.
+
+Arm four at 92c37d48f728ccc5d4ec61e7b8a529a30c4e71d7 passed trace and check.
+Failure-only logging build. First failure did not reproduce and remains unresolved. Modes 9–11 agree but regress both lengths. No timing.
+    audit cells=33184 mode=6 affected=28 added=405 first=6 nonuniform=13763 edge=13763 peak=2.21268512046e-06 gap=2.05147880433e-07
+    audit cells=33184 mode=11 affected=5 added=321 first=6 nonuniform=0 edge=0 peak=1.26637722087e-06 gap=2.05147880433e-07
+    audit cells=262127 mode=6 affected=19 added=572 first=26 nonuniform=17785 edge=17785 peak=1.73447035579e-06 gap=6.34583905146e-08
+    audit cells=262127 mode=11 affected=1 added=500 first=223 nonuniform=0 edge=0 peak=1.26637722087e-06 gap=6.34583905146e-08
+
+Kernel 725404848a35c86c099fec6c53677557e242d83b27e5fdff8694dceba1d52802
+source c2d6fd74bd5d84c14b1e67a8c743acc81e33137023fdfeafb7fbe0e48530f9cb
+exe {'sha256': 'fc535be6e22ba7c694699263b765c58a6891c103b05013c8e16637a343da5dab', 'size': 1863000}
+Retire /tmp/q4-prefill-index-pkvvowct after push. Verified against
+Git and recipe, 12 3081711 files/bytes, fixture list SHA256
+8fd228ba47022493dd70fb22ad225b8126967846f393a38312e25de4b07f52b2.
+
+Arm reverse at 81f51208138f77b7587d8d01ccf9342ec5738d65 passed trace and check.
+Mode 11 reduces short-case inversions and changes but raises peak error. Retirement verification first requested four in error. Verified the actual reverse variant with original hashes unchanged.
+    audit cells=33184 mode=6 affected=26 added=233 first=31 nonuniform=13879 edge=13879 peak=2.21268512046e-06 gap=2.83892787195e-08
+    audit cells=33184 mode=11 affected=3 added=146 first=91 nonuniform=0 edge=0 peak=1.46062386808e-06 gap=2.83892787195e-08
+    audit cells=262127 mode=6 affected=26 added=104 first=26 nonuniform=17871 edge=17871 peak=1.73447035579e-06 gap=0
+    audit cells=262127 mode=11 affected=0 added=0 first=-1 nonuniform=0 edge=0 peak=1.46062386808e-06 gap=0
+
+Kernel bdc4f46d33dadbd34bdae27f8e4dd60fbd757f1a75ceae5762f2807e28b2555c
+source 0e155ab6c5a3346b0eff217123d796ea2d3953c9b3c67e3132730d1f2bdf293d
+exe {'sha256': 'da8bf387e48784c9574e449bd02b6f429db67a1b37692155b9cbd5f89f32cbdd', 'size': 1858904}
+Retire /tmp/q4-prefill-index-ymnYsW3g after push. Verified against
+Git and recipe, 12 3076629 files/bytes, fixture list SHA256
+891927d9b250fe3a5502e22c9989abf902f03b034edf6145f6569ba5cb0523f2.
+
+Arm four-reverse at 6cb83541372790b8c2d46908179681ea639e3f3d passed trace and check.
+Mode 11 still has greater peak error and short-case membership loss than original. No variant meets all criteria. Keep the original consistent edge for real-model score and quality checks only. No timing for these variants.
+    audit cells=33184 mode=6 affected=28 added=356 first=31 nonuniform=13770 edge=13770 peak=2.21268512046e-06 gap=8.42686376373e-08
+    audit cells=33184 mode=11 affected=5 added=272 first=65 nonuniform=0 edge=0 peak=1.31846926976e-06 gap=8.42686376373e-08
+    audit cells=262127 mode=6 affected=23 added=92 first=26 nonuniform=17847 edge=17847 peak=1.73447035579e-06 gap=0
+    audit cells=262127 mode=11 affected=0 added=0 first=-1 nonuniform=0 edge=0 peak=1.31846926976e-06 gap=0
+
+Kernel ddd24bb9a86e0acf9a23526524d4fd91744bb70c898cd6cc27ed8bbffff235e9
+source c2d6fd74bd5d84c14b1e67a8c743acc81e33137023fdfeafb7fbe0e48530f9cb
+exe {'sha256': '5649175a07d656e585775358a8d132e0c5380e9016bdac50c2976dd88ffe2917', 'size': 1863000}
+Retire /tmp/q4-prefill-index-vRifEPyt after push. Verified against
+Git and recipe, 12 3081275 files/bytes, fixture list SHA256
+0acd420b05254dbda141dd2874345f8a1064aacf2e4dfda130f16947876c8cab.
