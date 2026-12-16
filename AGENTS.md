@@ -515,6 +515,10 @@ integration and testing.
   actual qualification evidence must still fail admission.
   If an input must change, close the existing run honestly and commit
   a new plan before using it. Never update hashes to disguise a changed arm.
+- Evaluate direct Level Zero command submission alongside SYCL for measured
+  launch bottlenecks. Keep driver safety settings intact, including disabled
+  direct submission in the driver. Verify results and phase-specific costs
+  before changing the production path.
 - Set SYCL, Level Zero, driver, profiler and experiment environment variables in
   the native child's environment before `exec`. Keep the process environment
   immutable after runtime/provider initialization. For comparisons, use separate

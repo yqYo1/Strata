@@ -22,6 +22,9 @@ isolate costs, then improve kernels, scheduling and state management with
 explicit correctness, failure handling and performance checks.
 Compare the limiting resource with theoretical and sustained rates for
 this PC. Estimate recoverable wall time before optimizing a stage.
+Compare direct Level Zero and SYCL submission on identical kernel
+work. Separate submission, waits and device time, then verify the
+benefiting phase in the model. Preserve the safe driver settings.
 Target over 2500 tok/s on repeated long Unbound prefill and over
 150 tok/s sustained decode. At 33184 input and 1949 generated
 tokens this means under 13.2736 s and 12.994 s respectively
