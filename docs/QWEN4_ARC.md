@@ -11477,3 +11477,33 @@ the 120 one-second samples, alignment, output and acceptance checks,
 5% time and spread limits and stop conditions unchanged. Assess each
 phase independently. This diagnostic cannot qualify a speed change.
 Keep full mode and its failed decode screen intact.
+
+##### G12 six-field diagnostic at cfe78e6f1692f0a628a6c9800b6b349f46d647e7
+
+56 host checks passed. Same code request, output digest, tokens,
+acceptance, slots and margin as the preceding full probe. Independent
+processes in order, prompt ms, pp, TTFT s, decode ms and tg.
+
+    before    23381.2 1419.3 23.431 21871.1 89.1
+    observed  23645.5 1403.4 23.694 21740.0 89.7
+    after     24019.2 1381.6 24.105 22593.8 86.3
+
+Time ratios 0.997692/0.977850 and spreads 1.027287/1.033044
+within limits. External Intel PMT access changed during the first
+process so hold overhead conclusions. Interior pp/tg samples 20/19.
+GPU and compute percent 97.81/98.865/99.71 and 98.45/99.10/99.61,
+copy zero, 2750 MHz, memory MiB 8483.285/8483.348/8483.348 and
+8495.496 throughout, memory Celsius 56/58/62 and 58/60/62.
+Retire /tmp/strata-q4-xpu-8hjbdq84 after push, 18 files 123079 bytes
+list 2eb74c516c57e2ca8696e19d1b43c3d91ffe95b08af04e72e9d3261b6f6b281a.
+
+##### G12 full observer with readable PMT
+
+Both Intel PMT telem files on 0000:05:00.0 now readable by render.
+Three idle samples returned 13/16 fields including memory bandwidth,
+PCIe RX/TX, GPU temperature and power. EU fields still unavailable.
+Repeat gpu_probe.py default full diagnostic once under this access,
+after the same host checks. Preserve original order, workload, output
+checks, thresholds and stop rules. Check PMT readability before and
+after. Record the reported units and compare phases, keeping device
+counters separate from algorithm bytes and clean timing.
