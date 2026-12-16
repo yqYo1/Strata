@@ -3,10 +3,24 @@ import contextlib
 import io
 import unittest
 
+from compare import check_slots
 from sweeps import ARMS, Sweep, compare, expected_window
 
 
 class Window(unittest.TestCase):
+    def test_context_placement(self):
+        for ctx, slots in ((65536, 2244), (131072, 2181)):
+            expected = Sweep(ctx, 40960, 0).initial_slots
+            self.assertEqual(expected, slots)
+            log = (f"expert cache {slots} slots\n"
+                   f"pre-filled {slots} of {slots} slots from the profile, slot 0 verified")
+            check_slots(log, expected)
+            for bad in (log + log, log.replace(str(slots), "1", 1),
+                        log.replace(f"pre-filled {slots}", "pre-filled 1"),
+                        log.replace(f"of {slots}", "of 1"), log.replace("verified", "lost")):
+                with self.assertRaises(RuntimeError):
+                    check_slots(bad, expected)
+
     def test_shapes(self):
         cases = ((49018, [40960, 24576, 49018, 49018]),
                  (81920, [40960, 40960, 57344, 40960]),

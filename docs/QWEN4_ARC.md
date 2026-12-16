@@ -11178,3 +11178,22 @@ then 3/4, median time ratios 1.019703/1.013622 and TTFT ratios
 claim. Multi audit remains independent. Retire after push
 /tmp/strata-q4-index-one-timing-yn_bf9az 48 files 296784 bytes
 relative list e3a72b6382a4c58a08fb78819bb3855095a6af40d71184135a32abf67655a9b8.
+
+G11 multi audit at afbff70cf5627a03dcb5d9081fd2d2c55d05ea54
+failed after A. The controller required 2244 slots for all
+contexts. At 131072 the engine reported 5431 MiB free before
+expert allocation, 1025 after allocation with reserve 1024,
+2181/2181 slots filled and 833 MiB after binding. NVFP4 DPAS
+was present. Read 97905, reused zero, generated 24 with 17/17,
+pp 1310.7 in 74695 ms, TTFT 74.78 s, tg 53.9. FP32 sweeps
+40960/40960/15984 lent and refilled 1135, capacity 2419253248.
+No B or timing. Retire /tmp/strata-q4-index-multi-audit-qhsz8rdt
+after push, 6 files 31474 bytes, relative list SHA256
+57718ec6b0e65689878bfae0571c82b6d6354467120f4a47d92c5b5947e0f1b9.
+
+New controller-only plan. Pin allocation, profile fill, loan
+limit and refill to the sweep context. Require 2181 for 131072
+and retain 2244 for 65536. Reject duplicate or partial receipts.
+Run the full host suite then restart multi audit from fresh A,
+all other settings and gates unchanged. Keep the original failure.
+Only on success run the committed multi timing plan.

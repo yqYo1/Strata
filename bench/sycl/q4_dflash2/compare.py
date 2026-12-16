@@ -188,6 +188,13 @@ def measured(folder, case, count, *, pinned=None, exact=None):
     return rows
 
 
+def check_slots(server, slots):
+    allocated = re.findall(r"expert cache (\d+) slots", server)
+    filled = re.findall(r"pre-filled (\d+) of (\d+) slots from the profile", server)
+    require(allocated == [str(slots)] and filled == [(str(slots), str(slots))]
+            and "slot 0 verified" in server, ("initial slots", slots, allocated, filled))
+
+
 def process(root, revision, label, arm, case, window=40960, trace=False, *, sweep=None, recurrence=None):
     check_inputs(case)
     profile = placement_profile()
@@ -232,14 +239,14 @@ def process(root, revision, label, arm, case, window=40960, trace=False, *, swee
         PATH=benchmark_path(), PYTHONDONTWRITEBYTECODE="1",
         STRATA_ESIMD_LV="2", STRATA_COPY_ENGINE="0", STRATA_QWEN4_LM_MAX_W=str(window), **extra)
     server = (folder / "server.log").read_text(errors="replace")
-    require("expert cache 2244 slots" in server and "prompt attention on the nvfp4 DPAS" in server,
-            "placement or attention")
-    require(digest(profile) == PROFILE and f"profile {profile}: 10240 ranked pairs" in server and
-            "pre-filled 2244 of 2244 slots from the profile" in server and "slot 0 verified" in server,
+    slots = sweep.initial_slots if sweep is not None else 2244
+    check_slots(server, slots)
+    require("prompt attention on the nvfp4 DPAS" in server, "attention")
+    require(digest(profile) == PROFILE and f"profile {profile}: 10240 ranked pairs" in server,
             "initial calibrated placement")
     free = re.findall(r"(\d+) MiB of VRAM free with everything loaded", server)
     require(len(free) == 1 and int(free[0]) >= 512, ("VRAM admission", free))
-    print(label, "initial slots 2244 free MiB", free[0], "profile", PROFILE, flush=True)
+    print(label, "initial slots", slots, "free MiB", free[0], "profile", PROFILE, flush=True)
     for marker in ("FATAL ", "backend failed", "SYCL exception", "the ring starts over", "OVERFLOW",
                    "prompt chunk 4096 ->"):
         require(marker not in server, marker)

@@ -36,6 +36,10 @@ class Sweep:
     minimum: int
     balance: int
 
+    @property
+    def initial_slots(self):
+        return {65536: 2244, 131072: 2181}[self.context]
+
     def settings(self, trace):
         return {}
 
@@ -66,7 +70,7 @@ class Sweep:
             width = expected_window(n, cap, self.balance)
             require((int(calls), int(begin), int(count), route, int(w), int(tc)) ==
                     (1, 0, n, "layer", width, CHUNK), ("unexpected prefill dispatch", data, width))
-            require(0 < int(slots) == int(refilled) < 2244 and int(capacity) >= width * 45136,
+            require(0 < int(slots) == int(refilled) < self.initial_slots and int(capacity) >= width * 45136,
                     ("loan", data))
             ti = row["client_interval"]
             require(ti["request_begin_monotonic_ns"] < ti["first_output_monotonic_ns"]
