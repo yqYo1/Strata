@@ -11248,3 +11248,33 @@ Keep 4259. Retire B after the shared QSA trial consumers close.
 No sustained decode claim. Retire after push
 /tmp/strata-q4-index-multi-timing-d4ln9xkz 48 files 305790 bytes
 relative list afa35b696e12194d2bec78e52011f4ede7f9dc886d03758aa76c21ad6d71aaf4.
+
+##### G11 QSA audit at 35adc98bf255af12c2ee1c324ab6d4e2ac9176a7
+
+qsa.py audit passed all seven independent ABCDEFG processes.
+First post-warmup request hash as in one-window Indexer audit,
+49019 read each, zero reused, 24 generated, 17/17. 2244 slots,
+1171 MiB free, 1306 lent and refilled, FP32 capacity 2770026496.
+Observer timings are diagnostic only. Arm, prompt ms, pp, TTFT s, tg.
+
+    A 32387.0 1513.5 32.441 67.3
+    B 48268.3 1015.6 48.322 67.6
+    C 47789.9 1025.7 47.850 60.3
+    D 71161.7 688.8 71.215 51.5
+    E 42115.3 1163.9 42.208 49.8
+    F 41472.1 1182.0 41.595 54.0
+    G 77712.0 630.8 77.772 54.2
+
+B–G mapped 490180 each. B/D/G exact paired tile counts
+980360/1960720/1960720. C/D/G 980360 PV groups each,
+maximum relative L2 .000172601624 and normalized peak .000386191171.
+E/F/G matched ordered IDs on their respective inputs. 20510
+direct rows, E fully scanned 469670, F/G compacted all 469670.
+F retained 296052759, removed 2702379231 on 469627 rows.
+G retained 296129991, removed 2702301999 on 469620 rows.
+PV rounding can change later inputs. Count deltas require
+same-prefix replay before attributing downstream effects.
+Keep whole-model checks open. Run the four committed clean
+timing orders without audit. Retire after push
+/tmp/strata-q4-qsa-audit-kb8l3l30 42 files 213819 bytes
+relative list 1f65e476921d7dd67ca11ab7df2756565cb195776152feba0536467f1fbd92a9.
