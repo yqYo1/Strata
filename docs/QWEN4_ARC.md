@@ -11439,3 +11439,31 @@ kernel utilization claims. Flag observer time outside ±5%
 of the control mean or a control spread above 5% as inconclusive
 for overhead. Require matched generations and acceptance for
 decode overhead. No throughput adoption. Stop on guard failure.
+
+##### G12 code workload and GPU counters
+
+At fcf88e206261105a608dcdb76750f5b89f7bd82f all 55 host
+tests passed and all three code requests matched
+89d5b557bde32636ffd92ee7717d4f3a9ba7b9188b5044b14dd7866dd6dd7c32.
+Output 99ceca676fbc02b8d8ba5ba58310339f19d54d2898d5c3ed477eda65220515bf,
+33184 read, no reuse, 1949 generated, 1680/1737 accepted.
+All 2244 slots and 1599 MiB free after binding. Prompt ms, pp,
+TTFT s, decode ms, tg follow in independent process order.
+
+    before    24037.8 1380.5 24.125 20876.2 93.4
+    observed  24084.6 1377.8 24.132 23124.1 84.3
+    after     23378.6 1419.4 23.460 21353.2 91.3
+
+One-second dump, 21/20 interior samples pp/tg. GPU and compute
+min/median/max 97.39/98.89/99.77 and 98.41/98.92/99.47 percent.
+Copy 0 in both, clock 2750 MHz throughout. Memory MiB
+8483.285/8483.348/8483.348 and 8495.496 throughout. Memory
+Celsius 62/64/66 and 60/62/62. No usable GPU temperature,
+memory bandwidth, PCIe traffic, EU or power readings. Device-wide
+engine activity does not distinguish instruction throughput from
+memory or queue stalls. Copy counter zero cannot rule out transfers.
+Time ratios vs control mean 1.01588/1.09517 with control spreads
+1.02820/1.02285. Decode exceeds observer tolerance. No timing
+claim for sampled row or causal overhead estimate from one triple.
+Retire /tmp/strata-q4-xpu-dsx2l7b4 18 files 123143 bytes after push
+relative list dc9072da5be12361a316c6fa400043fedd71b266c41de4f012b143859d24684b.
