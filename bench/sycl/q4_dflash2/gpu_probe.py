@@ -20,6 +20,7 @@ SMI = Path("/usr/bin/xpu-smi")
 SHA = "69f232bdabc7c786464103f5217d30ceea5b24a8a3cd11bdc116095b90cf0cc5"
 BDF = "0000:05:00.0"
 FIELDS = "utilization.gpu,utilization.compute,utilization.copy,memory.used,memory.read.bandwidth,memory.write.bandwidth,memory.bandwidth.utilization,pcie.rx.throughput.kbs,pcie.tx.throughput.kbs,clocks.current.graphics,temperature.memory,temperature.gpu,eu.active,eu.stall,eu.idle,power.draw".split(",")
+LEAN = "utilization.gpu,utilization.compute,utilization.copy,memory.used,clocks.current.graphics,temperature.memory".split(",")
 COUNT = 120
 NS = 1_000_000_000
 
@@ -37,11 +38,11 @@ def offset():
     return epoch - (a + b) // 2
 
 
-def parse(text, start, end, delta, count):
+def parse(text, start, end, delta, count, fields=FIELDS):
     rows = list(csv.reader(text.splitlines(), skipinitialspace=True))
     require(len(rows) == count + 1 and rows[0][:2] == ["Timestamp", "DeviceId"], "sampling count")
     labels = rows[0][2:]
-    require([field.split()[0] for field in labels] == FIELDS, "metric order")
+    require([field.split()[0] for field in labels] == fields, "metric order")
     values = []
     # xpu-smi 2.4 reports UTC time of day. Resolve the day relative to
     # launch and validate every point against the sampler lifetime.
@@ -84,7 +85,7 @@ def summarize(labels, samples, begin, end):
     return len(interior), result
 
 
-def sample(log, done):
+def sample(log, done, fields):
     deadline = time.monotonic() + 1200
     while not done.wait(.25):
         require(time.monotonic() < deadline, "server startup deadline")
@@ -94,7 +95,7 @@ def sample(log, done):
     identity()
     before = offset()
     start = time.monotonic_ns()
-    result = subprocess.run([SMI, "dump", "--device", "0", "--metrics", ",".join(FIELDS),
+    result = subprocess.run([SMI, "dump", "--device", "0", "--metrics", ",".join(fields),
                              "--interval", "1", "--number", str(COUNT)],
                             env={"PATH": "/usr/bin:/bin", "LANG": "C", "TZ": "UTC"},
                             text=True, capture_output=True, timeout=200, check=True)
@@ -103,11 +104,12 @@ def sample(log, done):
             ("sampler warnings or excess output", result.stderr[:320]))
     require(abs(offset() - before) <= 50_000_000, "clock drift")
     identity()
-    return parse(result.stdout, start, end, before, COUNT)
+    return parse(result.stdout, start, end, before, COUNT, fields)
 
 
 def main():
-    require(len(sys.argv) == 1 and digest(Path(sys.executable)) == PYTHON, "pinned interpreter")
+    require(sys.argv[1:] in ([], ["lean"]) and digest(Path(sys.executable)) == PYTHON, "pinned interpreter")
+    fields = LEAN if sys.argv[1:] else FIELDS
     rev = git("rev-parse", "HEAD")
     require(rev == git("rev-parse", "@{u}") and not list(processes()), "busy or unpublished")
     admit(STATE)
@@ -123,7 +125,7 @@ def main():
     for label in ("before", "observed", "after"):
         done = threading.Event()
         with ThreadPoolExecutor(max_workers=1) as pool:
-            probe = pool.submit(sample, root / label / "server.log", done) if label == "observed" else None
+            probe = pool.submit(sample, root / label / "server.log", done, fields) if label == "observed" else None
             try:
                 row, = process(root, rev, label, "Q", "code", 40960)
             finally:

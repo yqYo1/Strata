@@ -11467,3 +11467,13 @@ Time ratios vs control mean 1.01588/1.09517 with control spreads
 claim for sampled row or causal overhead estimate from one triple.
 Retire /tmp/strata-q4-xpu-dsx2l7b4 18 files 123143 bytes after push
 relative list dc9072da5be12361a316c6fa400043fedd71b266c41de4f012b143859d24684b.
+
+#### G12 reduced observer comparison
+
+Run gpu_probe.py lean once after the host suite. Repeat the preceding
+three independent code requests in the same order with only GPU, compute,
+copy, VRAM usage, graphics clock and memory temperature selected. Keep
+the 120 one-second samples, alignment, output and acceptance checks,
+5% time and spread limits and stop conditions unchanged. Assess each
+phase independently. This diagnostic cannot qualify a speed change.
+Keep full mode and its failed decode screen intact.

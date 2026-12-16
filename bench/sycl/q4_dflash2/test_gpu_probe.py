@@ -1,6 +1,6 @@
 import unittest
 
-from gpu_probe import FIELDS, NS, parse, summarize
+from gpu_probe import FIELDS, LEAN, NS, parse, summarize
 
 
 class Telemetry(unittest.TestCase):
@@ -34,3 +34,12 @@ class Telemetry(unittest.TestCase):
         labels, values = self.parsed(self.lines)
         with self.assertRaises(RuntimeError):
             summarize(labels, values, 0, 8*NS)
+
+    def test_lean(self):
+        cols = [0, 1] + [2 + FIELDS.index(name) for name in LEAN]
+        lines = [",".join(line.split(",")[i] for i in cols) for line in self.lines]
+        labels, values = parse("\n".join(lines), 0, 20*NS, 86390*NS, 20, LEAN)
+        self.assertEqual(len(labels), 6)
+        self.assertEqual(len(values[0][1]), 6)
+        with self.assertRaises(RuntimeError):
+            self.parsed(lines)
