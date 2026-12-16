@@ -10599,3 +10599,39 @@ b9af1a881f stopped before the first native launch. Main's outer
 flock conflicted with the launcher's own lock. No GPU run or
 samples. Retire the two logs (94 bytes) after push. Repeat the
 same plan with only the native launcher's lock.
+
+#### G8-code-33184 recurrence outcome
+
+a17f965424bd8fe7e8f27b6fce53913ef0f96cd3 service.py code,
+eight independent processes after calibration. Strong acceptance.
+All admission, shutdown, driver and answer checks passed. Same
+request 89d5b557bde32636ffd92ee7717d4f3a9ba7b9188b5044b14dd7866dd6dd7c32,
+answer 99ceca676fbc02b8d8ba5ba58310339f19d54d2898d5c3ed477eda65220515bf,
+thinking 7dfe4aa0ba27ab24a55e3e7a6a5d0782d224cdfc6257ad7707e994d31b3c85ff.
+33184 fresh, zero reuse, 1949 generated, 1680/1737 drafts each.
+2244 slots, 967 borrowed and refilled on the layer route at 33183
+with 2048 inner chunk. Profile 0e0001755c04. Free MiB in order
+1174 1159 then six times 1171.
+
+```text
+arm prompt_ms PP TTFT_s decode_ms TG wall_s
+0-A 26043.1 1274.2 26.095 24424.9 79.7956 50.491251
+0-C 25078.6 1323.2 25.131 22774.1 85.5797 47.875685
+1-C 24421.3 1358.8 24.47 24921.8 78.2046 49.366238
+1-A 25390.8 1306.9 25.442 23639.9 82.4454 49.051489
+2-C 24376.1 1361.3 24.428 24275.8 80.2857 48.673169
+2-A 25268.7 1313.2 25.317 23395.7 83.3059 48.686246
+3-A 25199.8 1316.8 25.248 23792.6 81.9162 49.015421
+3-C 24874 1334.1 24.927 24330.5 80.1052 49.227125
+```
+
+C improves mean prompt 25.4756 to 24.6875 s and TTFT 25.5255 to
+24.7390 s with four wins each. Mean wall 49.3111 to 48.7856 s,
+two wins. Reject service adoption. Mean TG falls 81.8658 to 81.0438,
+one win against two required. Same outputs do not resolve the
+handoff performance miss. Neither arm meets the updated 2500/150
+targets. Preserve the separate agent and prose comparisons as
+diagnostics. No RESTORE or full context qualification here.
+Retire /tmp/strata-g8-code-p7uttq08 after push and ownership review.
+48 files, 332784 bytes, sorted relative sha256sum inventory digest
+57b696526c2acf07e119da3bc70b678eeadda8f72e25667e8262115e93af698e.
