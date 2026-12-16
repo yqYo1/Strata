@@ -10688,3 +10688,42 @@ from its shorter wall. No weak case or long-generation credit.
 Retire /tmp/strata-g8-agent-i05ttdod after push and review.
 48 files 745199 bytes, sorted sha256sum inventory digest
 01e266905628e752af711dfd1126910101ff3bbcabd7044667adc39942eb7085.
+
+#### G8-prose-33254 recurrence outcome
+
+fa2a744786a49f9c32bf4a102bb9789cd5e26aea service.py prose.
+All eight runs passed admission, shutdown, stream, thinking and
+driver checks. Same request 8bb90f4d867345d027c2064c87d1cb7c8e31b8164f085843d41eaeb57707ab8d,
+answer f0d7357f960f7c97c9d2d20d76663f3a358589d72ff7119ef8739468dea8c492,
+reasoning 09fe116c27fd6cb8b98c6e864781dfa923847e0f460d225c3ac3e652bf083c10.
+33254 fresh, zero reuse, 11700 generated. 4060/5903 drafts,
+68.78% strong. Four independent pairs after calibration.
+
+```text
+arm prompt_ms PP TTFT_s decode_ms TG wall_s
+0-A 24671.1 1347.9 24.733 300722.2 38.9063 325.429179
+0-C 23890.9 1391.9 24.001 300530.2 38.9312 324.491677
+1-C 24678.6 1347.5 24.736 322626.3 36.2649 347.330863
+1-A 24969.9 1331.8 25.025 310029.9 37.7383 335.025734
+2-C 23814 1396.4 23.872 299176.6 39.1073 323.019126
+2-A 24743.2 1344 24.799 299595.5 39.0527 324.364476
+3-A 24574.7 1353.2 24.676 298093.1 39.2495 322.739216
+3-C 23868.8 1393.2 23.928 302684.6 38.6541 326.578383
+```
+
+C wins mean prompt 24.739725 to 24.063075 s and TTFT 24.80825
+to 24.13425 in all four pairs. TG wins two pairs but fails the
+mean gate at 38.7367 vs 38.2394. Mean wall 326.8897 to 330.3550.
+Reject C for deployment. Preserve the separate PP evidence. No
+weak classification. Generated/(generated - accepted) estimates
+1.53 tokens/window vs 7.25 for code, subject to terminal handling.
+At unchanged yield, >150 tok/s needs <10.21 ms/window on prose.
+Review actual window counts before attributing cost to the drafter.
+
+Retire /tmp/strata-g8-prose-av_sfr87 after push and review, 48
+files 496107 bytes sorted sha256sum inventory digest
+5fafcfaefe6ef072dab166c94963e49ed930a9fce153e73c0bde0118408a80c4.
+Code and agent raw roots retired after verification. Keep G8
+through replacement input verification. Ordinary and unified
+fallbacks remain unchanged. Carry weak, RESTORE, state, full
+context and phase separation checks to the next trial.
