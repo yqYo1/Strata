@@ -11394,3 +11394,12 @@ New G12 build, identical source and checks. Use bash pipefail,
 disable core dumps, 3600 s timeout with 10 s kill grace, capture
 combined build log through head -c 67108864 and reject a full
 log. No global file-size limit.
+
+G12 built at 6b923875e62d7be016a0a6899f02291c3ccbd4ee.
+All three executable sizes are unchanged but all three hashes
+differ. Verified each against fresh outputs and manifests. Same
+generated source, native diff and patch hashes as G11. Build
+log /tmp/q4-g12-build-wn6bx1z 5532290 bytes SHA256
+95abcbaabd62db040421f7c5747a42750fad85840864efd148f0611630311646
+can retire after push. Compiler reported SIMD32 register spills
+in WideQ4K 3 and 2. Check dispatch before attribution.
