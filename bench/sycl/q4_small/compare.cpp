@@ -126,33 +126,39 @@ int main(int argc,char** argv) try {
         require(ref_a==a.get() && ref_b==b.get(),"expansion bits");
     }
     auto chain=[&](int mode,int rows) {
-        if(mode>=7) bank(count);
-        if(mode>=8) {
-            for(int i=0;i<count;++i)
-                gemm.f16(x.data+i*rows*2048,a.data+i*2*matrix,gu.data+i*rows*1024,rows,1024,2048);
-            if(mode==9) prefill::swiglu_interleaved(gu.data,h.data,count*rows,&q);
-            else for(int i=0;i<count;++i)
-                prefill::swiglu_interleaved(gu.data+i*rows*1024,h.data+i*rows*512,rows,&q);
-            for(int i=0;i<count;++i)
-                gemm.f16(h.data+i*rows*512,b.data+i*matrix,y.data+i*rows*2048,rows,2048,512);
+        if(mode==0 || mode==4) {
+            for(int i=0;i<count;++i) {
+                auto p=weights.data+i*blob;
+                auto in=x.data+i*rows*2048;
+                auto gate=gu.data+i*rows*1024;
+                auto act=h.data+i*rows*512;
+                auto out=y.data+i*rows*2048;
+                if(mode==0) {
+                    native_dq(i,i%2);
+                    gemm.f16(in,a.data+(i%2)*2*matrix,gate,rows,1024,2048);
+                } else dispatch<true>(q,p,in,gate,rows);
+                prefill::swiglu_interleaved(gate,act,rows,&q);
+                if(mode==0) gemm.f16(act,b.data+(i%2)*matrix,out,rows,2048,512);
+                else dispatch<false>(q,p,act,out,rows);
+            }
             return;
         }
-        for(int i=0;i<count;++i) {
-            auto p=weights.data+i*blob;
-            int slot=mode>=6?i:i%2;
-            auto u=a.data+slot*2*matrix;
-            auto d=b.data+slot*matrix;
-            auto in=x.data+i*rows*2048;
-            auto gate=gu.data+i*rows*1024;
-            auto act=h.data+i*rows*512;
-            auto out=y.data+i*rows*2048;
-            if(mode==5 || mode==6) bank_prefill::expand(q,p,u,d,1);
-            else if(mode<4) native_dq(i,slot);
-            if(mode==1 || mode==3 || mode==4) dispatch<true>(q,p,in,gate,rows);
-            else gemm.f16(in,u,gate,rows,1024,2048);
-            prefill::swiglu_interleaved(gate,act,rows,&q);
-            if(mode>=2 && mode<=4) dispatch<false>(q,p,act,out,rows);
-            else gemm.f16(act,d,out,rows,2048,512);
+        // Pairs share a schedule and differ only in the activation launch.
+        const int slots=mode<10 ? count : std::min(count,2<<((mode-10)/2));
+        for(int first=0;first<count;first+=slots) {
+            const int n=std::min(count-first,slots);
+            if(mode<10) bank(n);
+            else for(int j=0;j<n;++j) native_dq(first+j,j);
+            for(int j=0;j<n;++j)
+                gemm.f16(x.data+(first+j)*rows*2048,a.data+j*2*matrix,
+                         gu.data+(first+j)*rows*1024,rows,1024,2048);
+            const int step=mode%2 ? n : 1;
+            for(int j=0;j<n;j+=step)
+                prefill::swiglu_interleaved(gu.data+(first+j)*rows*1024,
+                                            h.data+(first+j)*rows*512,step*rows,&q);
+            for(int j=0;j<n;++j)
+                gemm.f16(h.data+(first+j)*rows*512,b.data+j*matrix,
+                         y.data+(first+j)*rows*2048,rows,2048,512);
         }
     };
     auto poison=[&]{
@@ -179,13 +185,14 @@ int main(int argc,char** argv) try {
             }
             require(u<=0.0001 && v<=0.001 && w<=0.002,"precision");
         };
-        for(int mode : {0,4,5,6,7,8,9}) {poison();chain(mode,rows);drain();verify(mode);}
+        constexpr std::array modes{0,10,11,12,13,14,15,16,17,8,9,4};
+        constexpr int width=int(modes.size());
+        for(int mode : modes) {poison();chain(mode,rows);drain();verify(mode);}
         if(order<0 || !(rows==1 || rows==4 || rows==7)) continue;
-        constexpr int modes[]={0,4,5,6,7,8,9};
-        for(int j=0;j<28;++j) {
-            int index=j%14;
-            if(index>=7) index=13-index;
-            int mode=modes[order?6-index:index];
+        for(int j=0;j<4*width;++j) {
+            int index=j%(2*width);
+            if(index>=width) index=2*width-1-index;
+            int mode=modes[order?width-1-index:index];
             auto start=Clock::now();
             for(int i=0;i<32;++i) chain(mode,rows);
             drain();

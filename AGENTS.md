@@ -200,7 +200,10 @@ unfinished upstream ports and provenance holds forward in their existing
 maintained results with a concrete next action. A status request, policy edit or
 context compaction does not complete or abandon the ongoing tuning experiment.
 Answer an intervening question or apply its correction, then continue the
-authorized work. An explicit stop or restart request takes precedence: stop
+authorized work. Keep end-to-end inference speed as the objective across
+steering messages. During extended tuning report progress and current
+performance periodically, with workload, provisional status and limitations.
+An explicit stop or restart request takes precedence: stop
 launching work, close or terminate owned jobs as appropriate and preserve the
 useful evidence. Do not treat a stop as permission to reset the GPU or disturb
 another application's processes.
@@ -227,12 +230,14 @@ integration and testing.
   and named reference comparisons. Prioritize DFlash2 baselines, physical
   context and RESTORE qualification before optional MTP performance work.
   Pin the drafter and effective native settings for each comparison.
-- Target **over 2000 tok/s** for Qwen4-35B-A3B long-input prefill on Unbound.
+- Target **over 2500 tok/s prefill** and **over 150 tok/s decode** on
+  Qwen4-35B-A3B Unbound. Investigate engine, model structure and
+  quantization changes under the same quality and compatibility gates.
   For Flash-Next keep the dedicated long-input prefill target of
   **1000 tok/s**, with repeated long-input results above **600 tok/s** as the
   first milestone. Record milestone evidence in results, not as changing state
-  in this policy. The longer-term decode target is **70 tok/s**;
-  neither target is achieved by a component microbenchmark. Continue measured
+  in this policy. Flash-Next retains its **70 tok/s** decode target.
+  No throughput target is achieved by a component microbenchmark. Continue measured
   optimization after the first milestone and when individual gains become small.
   A rejected candidate is a result, not completion of the optimization goal.
   When progress stalls, identify the next evidence gap and investigate applicable
@@ -510,6 +515,10 @@ integration and testing.
   actual qualification evidence must still fail admission.
   If an input must change, close the existing run honestly and commit
   a new plan before using it. Never update hashes to disguise a changed arm.
+- Evaluate direct Level Zero command submission alongside SYCL for measured
+  launch bottlenecks. Keep driver safety settings intact, including disabled
+  direct submission in the driver. Verify results and phase-specific costs
+  before changing the production path.
 - Set SYCL, Level Zero, driver, profiler and experiment environment variables in
   the native child's environment before `exec`. Keep the process environment
   immutable after runtime/provider initialization. For comparisons, use separate

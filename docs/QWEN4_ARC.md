@@ -1,5 +1,10 @@
 # Qwen4-35B-A3B on this Arc B570
 
+During extended Unbound tuning, report measured prefill and decode
+periodically. Include workload, sample count and remaining gates.
+Keep component timings and single high-acceptance results separate
+from end-to-end qualification.
+
 **Layer-major correctness hold.** The 0178-opt and unified
 Qwen4 engines through patches 01–05 can reuse the host ID
 buffer while a queued embedding upload is still reading it.
@@ -17,7 +22,14 @@ isolate costs, then improve kernels, scheduling and state management with
 explicit correctness, failure handling and performance checks.
 Compare the limiting resource with theoretical and sustained rates for
 this PC. Estimate recoverable wall time before optimizing a stage.
-Target over 2000 tok/s on repeated long Unbound prefill. Compare
+Compare direct Level Zero and SYCL submission on identical kernel
+work. Separate submission, waits and device time, then verify the
+benefiting phase in the model. Preserve the safe driver settings.
+Target over 2500 tok/s on repeated long Unbound prefill and over
+150 tok/s sustained decode. At 33184 input and 1949 generated
+tokens this means under 13.2736 s and 12.994 s respectively
+(strictly below 1949/150 s for decode). Check model structure
+changes under the same quality and compatibility gates. Compare
 existing and new encodings against Q4_K_M for size, quality and speed.
 Select by end-to-end speed at comparable or lower trunk bits per weight
 including metadata and excluding Engram. Hold KV fixed within weight
@@ -12574,3 +12586,474 @@ sixteen expanded expert slots instead of two. Isolate grouped
 activation with native expansion before crediting the extra
 workspace. Preserve ordinary and unified fallbacks and G8 for
 its independent handoff check. No throughput qualification.
+
+#### Unbound DFlash2 candidate count, host screen
+
+G8 already trims verification after scoring seven rows at confidence
+0.6. Paying for rows later discarded could limit low-acceptance TG.
+The GPU time saved is unknown. Repeated set_max_drafts would discard
+graphs. As background, [InferZero's draft guard](https://github.com/rizagp/inferzero/blob/d5b10579f287f3871684b4245da37d5c228a28a3/src/draft_guard.h)
+(Apache-2.0) measures commitment cost including plain probes.
+No source imported or adapted. Independent trial on the local
+Niko-based G8 patch stack. No change to production or prefill.
+
+Prepare both graph banks, retaining all tap sizes. Arm 0 is the
+original route. Arm 1 always scores seven. Arms 2/3 cap verification
+at three proposals plus anchor, fixed/adaptive respectively. Arms
+4/5 also narrow the selector and head on short rounds. Keep the
+draft body intact. Compare 1 vs 0 for setup, 2 vs 1 and 3 vs 1 for
+verification, 4 vs 2 and 5 vs 3 for head work and 5 vs 1 overall.
+Require matched placement, account for different accepted prefixes,
+and check draft prefix equality before timing. Keep strong and weak
+workloads separate. No change of defaults on host evidence.
+
+First run only /usr/bin/python3 -IB bench/sycl/q4_auto/check.py
+with the full committed HEAD. Require G8 patch applicability,
+invalid observation rejection, high yield protection, low yield
+switch, periodic recovery and aggregate cost weighting. Stop on
+first failure. Remove the verified temporary host executable after
+checks. Defer SYCL build and model timings until a trial slot opens.
+
+#### Native expansion and grouped activation screen
+
+Use the same resident L19 G8 fixture, guards, pinned toolchain,
+timing, mirrored orders and temporary build retention as 8ca9d22a2b.
+Small expert launches were sensitive to grouping at M7. Check
+whether shorter groups can avoid paying for 16 expanded slots
+(6 MiB per expert). All slots remain allocated for the comparison,
+so no claim of actual model admission. Measure 0,10,11,12,13,14,
+15,16,17,8,9,4 then reverse, twice, reverse initial order in the
+second worker. Modes 10/12/14/16 use native expansion then gate/up,
+activation and down in groups of 2/4/8/16. Each adjacent odd mode
+groups activation. Compare 10 to 0 for scheduling, each odd to
+preceding even, adjacent group sizes holding activation fixed,
+8/9 to 16/17 for bank expansion, all against native 0. Retain 4
+only as the different-arithmetic speed reference. Require exact
+bits except 4 under previous bounds, no guard or device failures,
+lower mean in both orders per M for each claimed gain. Use two
+experts for smoke, clamping group size. Require 84 smoke errors
+(all checks printed), 228 checks and 144 times per full worker.
+No service promotion. Stop on first failed guard.
+
+#### Direct Level Zero prefill launch screen
+
+Mode 9 beat 8 for all three small expert shapes when grouping
+activations. Probe the recoverable submission cost with an independent
+bounded SwiGLU using the same interleaved shape, based on Niko
+3c18849d1e G8 prefill swiglu_il_kernel and the
+[command list API](https://oneapi-src.github.io/level-zero-spec/level-zero/latest/core/api/apis/command_list.html).
+Use one OpenCL C module for both paths. Compare a SYCL interop
+kernel (A) with direct argument binding and immediate in-order
+Level Zero compute launches (B), no copy queue or driver setting
+change. Same context and allocations. Drain before crossing owners.
+This tests dispatch only. A wrapped SYCL kernel need not represent
+compiled production SYCL. No model adoption from this result.
+
+Run /usr/bin/python3 -IB bench/sycl/q4_l0/run.py with committed HEAD.
+First require device and validation smoke, five separate device
+timestamp pairs per M, exact FP16 output equality, intact tails and
+absolute error below 0.003 for bounded inputs. Then two independent
+clean processes ABBA twice and BAAB twice per M=1,4,7. Each batch
+128 repeats over 16 experts. Require at least 1 ms per batch,
+1000 clock reads below 1 ms, and lower mean wall per launch
+in both processes per shape before advancing. Report submission
+and completion wait separately. Stop on any fault, timeout, mismatch
+or diagnostics. Temporary build and generated module consumed
+immediately and retired after verification.
+
+463c3d0fe3 host width guard stopped before compilation. Its scan
+ran beyond record_block into other methods in search of an indented
+return. Bound the scan to the local catch with the original seven
+head sites required. Repeat the unchanged applicability and host plan.
+
+#### Direct prefill submission result
+
+Width host test 38356ae48ed23540f326b2f106e435ea62824185 passed
+including G8 patch check. Patch SHA-256
+45b37f4ad4f04e37618c571ae82bea229eab6f0fbff5b6075753b9bee2d0ed7f,
+host 16128 e9e463626eda42a7d9769f3421c12b10c7ca8e41bf998a466d4c08a5da836803.
+Temporary host executable retired. No GPU width measurement yet.
+
+Level Zero 463c3d0fe330a94d920c6b82bc0320e6b93fe9c7. All three
+processes passed guards, output and driver checks. Build retired.
+The following are SYCL/direct device ns pairs for smoke, then
+clean batch microseconds per launch (M, direct flag, host submit,
+remaining wait and wall). Independent process order 0 then 1.
+
+```text
+build [('q4_submit', 145744, 'ffddd305359f908a036d47bb731b6d176897f1e8213926869784d8b26bd39b24'), ('activation.bc', 4644, '464ac16033a8f9e5afaea72367b0a948c648a0c127d4481ab89ab7c6d1be8a90'), ('activation.spv', 1612, 'b5d8d049af1d11191d8144346e7e560e3e7ff91ed12a37564a26f9c2954eb041')]
+Intel(R) Arc(TM) B570 Graphics order -1
+device_ns 1 3125.0 3125.0
+device_ns 1 3125.0 3125.0
+device_ns 1 3125.0 3125.0
+device_ns 1 3125.0 3125.0
+device_ns 1 3125.0 4062.5
+device_ns 4 4167.0 4062.5
+device_ns 4 4063.0 4062.5
+device_ns 4 4166.0 4166.7
+device_ns 4 4166.0 4166.7
+device_ns 4 4063.0 4062.5
+device_ns 7 4167.0 4166.7
+device_ns 7 4271.0 4166.7
+device_ns 7 4167.0 4166.7
+device_ns 7 4167.0 4166.7
+device_ns 7 4271.0 4166.7
+Intel(R) Arc(TM) B570 Graphics order 0
+time 1 0 13.71047 8.18894 21.89941
+time 1 1 11.15626 7.85006 19.00632
+time 1 1 12.41420 10.70598 23.12019
+time 1 0 11.87357 10.04827 21.92184
+time 1 0 11.63030 7.23650 18.86679
+time 1 1 9.66670 11.78784 21.45454
+time 1 1 9.31870 9.01224 18.33094
+time 1 0 13.58720 4.73800 18.32520
+time 4 0 9.95244 10.11892 20.07137
+time 4 1 16.23308 15.03293 31.26602
+time 4 1 16.12933 10.43666 26.56599
+time 4 0 21.69624 9.40211 31.09835
+time 4 0 22.19211 9.10489 31.29700
+time 4 1 16.00369 15.39114 31.39483
+time 4 1 16.43163 10.22037 26.65200
+time 4 0 22.75935 8.54843 31.30778
+time 7 0 22.29095 8.75185 31.04280
+time 7 1 21.13972 1.86773 23.00745
+time 7 1 12.79644 8.48942 21.28586
+time 7 0 15.68957 2.54224 18.23181
+time 7 0 15.41948 2.87690 18.29637
+time 7 1 14.79457 14.15586 28.95043
+time 7 1 10.05707 8.83926 18.89633
+time 7 0 13.55013 7.52205 21.07218
+Intel(R) Arc(TM) B570 Graphics order 1
+time 1 1 21.50033 1.55399 23.05432
+time 1 0 15.88011 2.56522 18.44533
+time 1 0 18.83416 7.02889 25.86305
+time 1 1 14.77908 15.48368 30.26275
+time 1 1 15.82599 15.55804 31.38403
+time 1 0 20.93557 10.72468 31.66025
+time 1 0 19.16967 7.58919 26.75886
+time 1 1 16.99743 14.42557 31.42300
+time 4 1 16.04763 15.31451 31.36214
+time 4 0 22.46557 9.13983 31.60540
+time 4 0 21.90166 3.44881 25.35047
+time 4 1 13.20168 7.87346 21.07513
+time 4 1 19.24615 4.31347 23.55962
+time 4 0 35.71388 0.03357 35.74746
+time 4 0 26.10557 6.24898 32.35455
+time 4 1 15.56106 14.86538 30.42644
+time 7 1 24.23903 6.00091 30.23994
+time 7 0 30.15552 3.00026 33.15578
+time 7 0 28.01442 3.37882 31.39324
+time 7 1 18.43005 4.64218 23.07223
+time 7 1 16.84540 1.42446 18.26986
+time 7 0 29.58168 0.31720 29.89888
+time 7 0 27.26700 0.02524 27.29223
+time 7 1 14.75633 6.55945 21.31578
+```
+
+Mean SYCL/direct wall per M in order 0 was 20.253/20.478,
+28.444/28.970 and 22.161/23.035 us. Order 1 gave 25.682/29.031,
+31.265/26.606 and 30.435/23.225. Host submission fell for all six
+but the rest of the wait grew. No shape wins twice. Separate
+timestamps do not establish the cause of the extra wait. Reject
+simple substitution. Test fewer submissions with recorded lists.
+
+#### Level Zero regular command list follow-up
+
+New synchronization unit, no cross-run comparisons. Retain the
+same module, validation, timer and bounds gates. Drain every
+16-expert group for each arm to protect replay, 128 groups per
+batch. A SYCL, B immediate, C regular in-order list reset,
+recorded and closed per group, D replay of a prerecorded group
+with stable addresses. Keep only one queue active at a time.
+Check two different inputs after recording, full-bit parity and
+unchanged tails for each. Report initial record time separately.
+Order ABCDDCBA twice and mirror in another process. Compare B/A,
+C/B, D/C, C/A and D/A per M on wall with both orders required.
+D is eligible only for fixed topology and addresses. No inference
+adoption, no driver direct submission. Same failure and retirement
+rules as the first screen.
+
+#### G8 native grouped expansion and Level Zero follow-up results
+
+38356ae48ed23540f326b2f106e435ea62824185, q4_small 59617504 bytes
+68c92edde7e02a882cac80bfc1c59d9508c6931d050201b3e9b5e0612a4b32e8.
+540 checks and 288 batches. All guards and driver checks passed.
+Exact results except diagnostic 4 within its bounds. Build retired.
+Order M mode, four us/expert samples and mean.
+
+```text
+0 1 0 164.1238 118.4591 78.3567 102.6969 115.9091
+0 1 4 56.8532 45.0781 126.0284 90.8063 79.6915
+0 1 8 101.9756 122.771 145.9413 138.1463 127.2086
+0 1 9 87.219 96.8656 127.7771 110.2158 105.5194
+0 1 10 131.089 102.6612 81.9243 82.954 99.6571
+0 1 11 99.8927 85.3296 92.8169 78.287 89.0816
+0 1 12 153.5198 112.7896 113.4834 105.5336 121.3316
+0 1 13 147.7597 114.412 91.8104 82.3703 109.0881
+0 1 14 130.8555 199.1584 151.3799 103.7337 146.2819
+0 1 15 122.1753 146.7159 113.679 98.1478 120.1795
+0 1 16 127.9019 139.5176 136.9822 169.8525 143.5635
+0 1 17 133.0631 135.1775 144.0654 155.1194 141.8563
+0 4 0 100.2301 79.4575 107.947 76.5807 91.0538
+0 4 4 81.9335 73.6418 94.2236 86.0615 83.9651
+0 4 8 85.7167 92.2446 86.1416 100.4988 91.1504
+0 4 9 80.4765 85.1385 81.0949 80.296 81.7515
+0 4 10 94.2047 88.6947 112.5356 86.9313 95.5916
+0 4 11 95.0876 147.2439 156.1569 97.9268 124.1038
+0 4 12 150.015 125.5102 199.1635 128.2076 150.7241
+0 4 13 122.3293 111.2172 183.929 98.8054 129.0702
+0 4 14 103.6571 126.3778 221.0536 106.2655 139.3385
+0 4 15 98.6107 115.2452 187.9582 98.1069 124.9802
+0 4 16 147.1618 138.076 106.0223 106.3973 124.4143
+0 4 17 123.0905 98.4911 104.9013 97.6778 106.0402
+0 7 0 85.2221 146.829 124.4973 74.958 107.8766
+0 7 4 107.6051 114.1338 105.1656 108.7635 108.917
+0 7 8 96.2009 88.1559 87.2024 102.5703 93.5324
+0 7 9 87.3521 80.1263 87.4013 80.3035 83.7958
+0 7 10 99.1501 105.7498 102.588 77.4657 96.2384
+0 7 11 94.1957 108.5234 76.1691 120.3581 99.8116
+0 7 12 139.1422 154.4238 101.827 128.5869 130.995
+0 7 13 119.6447 126.8316 98.8093 98.8939 111.0449
+0 7 14 135.1649 184.4719 112.5393 102.4927 133.6672
+0 7 15 109.6257 87.4824 98.7469 98.2285 98.5209
+0 7 16 138.5581 100.7594 107.3192 126.4895 118.2816
+0 7 17 120.4379 92.8424 96.7211 122.8556 108.2142
+1 1 0 65.533 69.3106 110.9043 101.1597 86.7269
+1 1 4 71.8671 59.9352 61.2457 72.1224 66.2926
+1 1 8 88.3618 148.3884 75.9161 150.8168 115.8708
+1 1 9 75.4483 116.3025 72.013 126.7491 97.6282
+1 1 10 66.5466 66.4981 91.2437 104.7618 82.2625
+1 1 11 62.3598 58.4687 55.6393 80.8584 64.3315
+1 1 12 82.1371 93.0973 81.5888 114.0296 92.7132
+1 1 13 95.0854 91.0478 79.1312 104.9322 92.5491
+1 1 14 110.2413 158.2698 94.2902 111.3171 118.5296
+1 1 15 79.1116 177.1115 79.1076 116.5281 112.9647
+1 1 16 86.9829 225.0815 92.3777 201.9673 151.6024
+1 1 17 83.5015 146.1294 78.0867 196.4691 126.0467
+1 4 0 117.3218 102.601 72.4332 68.3002 90.1641
+1 4 4 66.8801 66.4674 63.988 62.2309 64.8916
+1 4 8 96.2379 75.7693 75.6257 76.8872 81.13
+1 4 9 88.4648 71.148 72.3995 71.4521 75.8661
+1 4 10 165.0069 117.973 63.8101 82.0131 107.2008
+1 4 11 128.8996 101.2922 59.8482 73.5456 90.8964
+1 4 12 123.1755 113.2557 103.3583 106.5395 111.5822
+1 4 13 285.5108 80.8709 98.4069 80.9651 136.4384
+1 4 14 121.867 87.7187 82.8932 83.6986 94.0444
+1 4 15 92.3732 79.8212 79.7852 80.8451 83.2062
+1 4 16 128.4366 87.8013 92.5847 125.5188 108.5853
+1 4 17 101.7226 99.4189 84.0511 79.1331 91.0814
+1 7 0 102.7258 121.8118 88.1643 102.7425 103.8611
+1 7 4 87.9013 91.6295 87.1333 107.4729 93.5343
+1 7 8 76.2301 77.4428 76.0689 92.5362 80.5695
+1 7 9 73.9371 71.6854 72.5702 86.773 76.2414
+1 7 10 176.6026 86.0233 84.6045 114.7781 115.5021
+1 7 11 73.7392 102.4979 76.0545 67.8407 80.0331
+1 7 12 101.3641 158.2788 114.1995 107.2882 120.2827
+1 7 13 92.9561 151.561 110.9244 117.1085 118.1375
+1 7 14 84.0995 143.3949 126.2184 135.1728 122.2214
+1 7 15 84.4178 100.8677 106.2161 96.0827 96.8961
+1 7 16 88.6947 88.4533 150.8949 107.5082 108.8878
+1 7 17 79.0936 99.6267 85.7426 98.5583 90.7553
+```
+
+At M1, two native slots (11) beat 0 and 10 in both orders, cutting
+time vs 0 by 23.1% and 25.8%. At M4 and M7 mode 9 beats 0 and 8
+both times, but not at M1 vs 0. 9 beats 17 on all shapes. Native
+grouping alone misses the M4 gate. Keep 11 at M1 and 9 at M4/7 for
+follow-up. The fixture does not measure the cost of extra residency.
+
+c4e5139199d5f7bea28333dd5bf493151758651e q4_l0. Guarded smoke and
+two independent orders passed. Temporary build retired. Record times
+in smoke then clean process order, GPU ns for profiled smoke only.
+Table order M arm, four submit/wait/wall triplets then their means,
+us per activation. Arm 0/1/2/3 = A/B/C/D.
+
+```text
+build [('q4_submit', 154272, '62a8fc907f3c404a86d1045acc33ce17f55515e65560b1d49d85cd28d4b296ca'), ('activation.bc', 4644, '464ac16033a8f9e5afaea72367b0a948c648a0c127d4481ab89ab7c6d1be8a90'), ('activation.spv', 1612, 'b5d8d049af1d11191d8144346e7e560e3e7ff91ed12a37564a26f9c2954eb041')]
+record_us 1 27.4820
+device_ns 1 3021.0 3020.8
+device_ns 1 2917.0 3020.8
+device_ns 1 2916.0 3020.8
+device_ns 1 3021.0 3020.8
+device_ns 1 3020.0 3020.8
+record_us 4 28.9240
+device_ns 4 2917.0 2916.7
+device_ns 4 2917.0 2916.7
+device_ns 4 2916.0 3020.8
+device_ns 4 2917.0 2916.7
+device_ns 4 2916.0 2916.7
+record_us 7 174.1780
+device_ns 7 3542.0 3541.7
+device_ns 7 3541.0 3541.7
+device_ns 7 3646.0 3541.7
+device_ns 7 3542.0 3541.7
+device_ns 7 3542.0 3541.7
+record_us 1 32.1300
+record_us 4 15.0880
+record_us 7 13.8960
+record_us 1 29.0240
+record_us 4 41.4280
+record_us 7 19.7070
+0 1 0 16.6453/13.85387/30.50051 22.46138/28.26338/50.72642 15.62536/27.65243/43.27915 16.00011/11.3682/27.36963 17.683 20.2845 37.9689
+0 1 1 12.23979/34.22453/46.46572 13.68185/28.07395/41.75731 11.8598/19.87349/31.73463 11.08531/14.10301/25.18968 12.2167 24.0687 36.2868
+0 1 2 5.08313/11.01848/16.10933 5.43979/10.64967/16.12422 2.97243/7.01232/9.99886 4.42606/7.27292/11.70053 4.4804 8.9883 13.4832
+0 1 3 1.89922/9.56336/11.80574 3.18503/9.682/13.03433 1.18043/7.5285/8.73584 0.97736/7.2923/8.27118 1.8105 8.5165 10.4618
+0 4 0 12.78753/17.86118/30.65014 10.83111/16.5328/27.36522 12.0617/12.90711/24.97022 11.49336/17.10523/28.59999 11.7934 16.1016 27.8964
+0 4 1 7.78235/18.57795/26.36169 8.40511/18.36635/26.77301 9.51157/16.52596/26.03896 8.58725/12.03154/20.62013 8.5716 16.3755 24.9484
+0 4 2 1.75111/5.44475/7.19724 2.54195/5.7889/8.3322 3.07359/5.54278/8.61773 2.532/5.22709/7.76041 2.4747 5.5009 7.9769
+0 4 3 0.65624/6.54883/7.20639 0.71919/6.29694/7.01748 0.83522/6.4233/7.25998 0.73097/6.369/7.10141 0.7354 6.4095 7.1463
+0 7 0 10.42207/10.18434/20.60773 10.15011/16.8532/27.00461 12.55222/11.43969/23.9933 11.0209/17.62231/28.6446 11.0363 14.0249 25.0626
+0 7 1 9.32281/13.67763/23.00181 8.88931/21.16478/30.05554 9.77273/13.31038/23.08452 8.15906/11.29692/19.45747 9.036 14.8624 23.8998
+0 7 2 3.44626/5.17947/8.62715 3.29306/5.27967/8.57415 2.5548/5.37923/7.93545 1.80589/4.46592/6.2732 2.775 5.0761 7.8525
+0 7 3 0.70957/7.02546/7.7365 0.69578/7.00698/7.7045 0.67959/6.04244/6.72337 0.81107/7.54751/8.35988 0.724 6.9056 7.6311
+1 1 0 11.60597/9.43292/21.04026 11.11545/18.24941/29.36628 10.18296/14.10717/24.29144 10.00157/16.51714/26.52002 10.7265 14.5767 25.3045
+1 1 1 9.6536/13.71981/23.37482 8.02141/18.26082/26.28356 8.14275/15.79619/23.94025 9.10147/20.59553/29.69833 8.7298 17.0931 25.8242
+1 1 2 3.14011/5.57102/8.71269 2.76324/5.22476/7.98935 2.57168/5.57133/8.14438 2.7376/5.79744/8.53638 2.8032 5.5411 8.3457
+1 1 3 0.82236/6.63099/7.45471 0.93865/7.11118/8.05119 0.75546/5.81283/6.56959 0.76122/7.23817/8.00081 0.8194 6.6983 7.5191
+1 4 0 11.11459/13.06542/24.18134 10.16282/13.06991/23.23405 12.35343/10.91806/23.27285 10.9474/14.73826/25.68698 11.1446 12.9479 24.0938
+1 4 1 8.24864/21.3776/29.62757 7.69394/18.46187/26.15716 8.6185/13.88059/22.50047 7.99745/9.49032/17.4892 8.1396 15.8026 23.9436
+1 4 2 2.19185/4.74838/6.94155 2.34059/5.42231/7.7642 1.4236/4.06297/5.4879 1.23836/3.25155/4.49126 1.7986 4.3713 6.1712
+1 4 3 0.56902/4.02477/4.59511 0.66302/5.61567/6.28003 0.51723/4.74831/5.26692 0.61664/3.07905/3.69714 0.5915 4.367 4.9598
+1 7 0 10.04553/8.93567/18.98257 9.99234/9.28103/19.27466 9.06957/10.09063/19.16152 9.1454/6.61669/15.7634 9.5632 8.731 18.2955
+1 7 1 7.85767/10.21473/18.07379 7.27342/6.10168/13.37647 7.07018/10.83578/17.9073 7.0211/7.92097/14.94336 7.3056 8.7683 16.0752
+1 7 2 1.44351/2.92638/4.37145 1.94904/4.0982/6.04856 1.28504/2.96574/4.25211 1.12369/3.23006/4.35505 1.4503 3.3051 4.7568
+1 7 3 0.78485/4.2369/5.02316 0.58161/4.09106/4.67398 0.79319/7.41428/8.20877 0.39316/3.99554/4.38999 0.6382 4.9344 5.574
+```
+
+C beats both A and B in all six comparisons. D beats A in all six
+but wins against C in both orders only at M1/4. B beats A in both
+orders only for M4/7. No model speed claim. Check if a single
+larger dispatch achieves the same benefit first.
+
+#### Grouped SYCL control
+
+Retain the c4e5139199 safety, timing, retirement and admission
+plan unchanged, substituting 02344320 twice and its mirror.
+Arm 4 runs one SYCL launch over the same contiguous 16 experts.
+Compare 4 with 0,2,3 per shape. Require lower wall in both orders
+for a win. No assumption that the full model has contiguous rows.
+
+bf012273c9f66260c174f0a6bbc08c70b0ae0472 q4_l0. Smoke and both clean processes passed all checks.
+Build retired. Same units and columns as the regular list result.
+
+```text
+build [('q4_submit', 154440, '3b5815a370950e8c119a9f740d86dadb0717704300959793892a4496345d085f'), ('activation.bc', 4644, '464ac16033a8f9e5afaea72367b0a948c648a0c127d4481ab89ab7c6d1be8a90'), ('activation.spv', 1612, 'b5d8d049af1d11191d8144346e7e560e3e7ff91ed12a37564a26f9c2954eb041')]
+record_us 1 30.3880
+device_ns 1 2813.0 2916.7
+device_ns 1 2812.0 2812.5
+device_ns 1 2812.0 2812.5
+device_ns 1 2812.0 2916.7
+device_ns 1 2813.0 2812.5
+record_us 4 23.4840
+device_ns 4 2813.0 2812.5
+device_ns 4 2812.0 2812.5
+device_ns 4 2813.0 2812.5
+device_ns 4 2813.0 2916.7
+device_ns 4 2813.0 2812.5
+record_us 7 158.8190
+device_ns 7 2917.0 2916.7
+device_ns 7 2917.0 2812.5
+device_ns 7 2812.0 2812.5
+device_ns 7 2917.0 2812.5
+device_ns 7 2917.0 2916.7
+record_us 1 29.6660
+record_us 4 16.6310
+record_us 7 27.5020
+record_us 1 33.0230
+record_us 4 19.0560
+record_us 7 18.3740
+0 1 0 13.81166/21.54065/35.35366 10.73755/11.43409/22.173 10.15032/9.43922/19.59087 10.37123/8.72242/19.09498 11.2677 12.7841 24.0531
+0 1 2 5.36025/6.28876/11.65043 2.57421/4.56449/7.14002 2.42423/4.80854/7.23406 1.56707/4.11854/5.68692 2.9814 4.9451 7.9279
+0 1 3 0.90188/6.80636/7.70995 0.85314/6.72168/7.5762 0.65246/5.20789/5.86167 0.56325/2.72421/3.28875 0.7427 5.365 6.1091
+0 1 4 1.05856/2.7594/3.81936 1.14897/4.02078/5.17124 0.77876/1.73152/2.51159 0.96379/4.11655/5.08164 0.9875 3.1571 4.146
+0 4 0 10.69613/12.87004/23.56754 11.42213/8.24803/19.67151 12.388/9.82285/22.21222 13.54725/10.40438/23.95305 12.0134 10.3363 22.3511
+0 4 2 2.70444/4.27677/6.98254 2.98641/4.16081/7.14858 2.76897/4.29595/7.06631 3.20089/4.278/7.48032 2.9152 4.2529 7.1694
+0 4 3 0.48815/3.21104/3.70054 0.79367/5.13616/5.93128 0.72479/5.2143/5.94047 0.62048/2.86331/3.48565 0.6568 4.1062 4.7645
+0 4 4 1.06894/4.19589/5.26621 0.6656/2.02633/2.69325 0.8737/1.63662/2.51171 1.18605/3.78602/4.9735 0.9486 2.9112 3.8612
+0 7 0 16.36546/10.15545/26.52228 15.03982/35.27421/50.31543 11.78626/24.81034/36.59795 12.8573/27.08953/39.94831 14.0122 24.3324 38.346
+0 7 2 6.05149/8.67744/14.74965 6.3174/7.60703/13.92591 4.75813/6.94036/11.69983 2.57012/5.08592/7.65733 4.9243 7.0777 12.0082
+0 7 3 1.35665/7.41998/8.81079 1.53251/6.49549/8.02969 0.85036/7.41483/8.26657 0.91669/7.29826/8.21631 1.1641 7.1571 8.3308
+0 7 4 1.32145/6.96934/8.30477 1.24169/7.11843/8.36783 1.1937/6.43142/7.62647 1.11854/6.25533/7.3752 1.2188 6.6936 7.9186
+1 1 0 12.07618/12.23434/24.31188 11.34441/14.74765/26.09336 11.40729/15.10796/26.51658 11.33437/18.9117/30.24739 11.5406 15.2504 26.7923
+1 1 2 4.71953/7.90934/12.63031 2.39923/5.51791/7.91852 2.85365/5.26328/8.11836 2.76745/4.92136/7.69018 3.185 5.903 9.0893
+1 1 3 0.57138/7.04756/7.62022 0.67336/6.76527/7.44024 0.6996/5.7405/6.44142 0.75406/6.27382/7.02928 0.6746 6.4568 7.1328
+1 1 4 0.69796/2.55449/3.25377 0.84976/3.63347/4.4847 0.7454/3.47228/4.21896 0.695/2.16829/2.86461 0.747 2.9571 3.7055
+1 4 0 10.28875/14.91458/25.20465 10.27792/13.39444/23.67368 10.53259/9.50693/20.04082 11.0378/18.29841/29.33755 10.5343 14.0286 24.5642
+1 4 2 2.52575/4.89851/7.4256 3.15203/5.16187/8.31522 2.51438/4.94268/7.45835 2.41446/5.0829/7.4987 2.6517 5.0215 7.6745
+1 4 3 0.75786/5.8408/6.60009 0.73424/5.6989/6.4345 0.68523/5.69121/6.37777 0.63624/6.67832/7.31587 0.7034 5.9773 6.6821
+1 4 4 0.772/2.25728/3.0306 0.62501/2.40185/3.02816 0.82246/4.391/5.21476 0.63492/2.72996/3.36616 0.7136 2.945 3.6599
+1 7 0 12.88576/28.54082/41.42803 12.75763/27.36833/40.12734 12.18847/21.87561/34.06547 12.22145/27.14942/39.37221 12.5133 26.2335 38.7483
+1 7 2 4.14431/6.60436/10.75005 5.06852/7.44736/12.51749 6.735/7.04327/13.7796 6.86325/7.3756/14.2402 5.7028 7.1176 12.8218
+1 7 3 1.01183/9.07722/10.0905 0.77616/6.64658/7.42408 0.83423/7.71126/8.54687 0.88543/6.14876/7.03566 0.8769 7.396 8.2743
+1 7 4 0.67753/2.48776/3.16662 0.84777/3.53468/4.38379 1.14133/6.03907/7.18176 0.66436/2.63961/3.30528 0.8327 3.6753 4.5094
+```
+
+4 beats 0,2,3 on all six comparisons for contiguous inputs.
+A single dispatch wins even against replaying sixteen commands.
+Check both backends with this same grouped topology. Keep all
+guards and timing settings. Add 5 direct grouped immediate,
+order 01455410 twice then mirror in a separate process. Compare
+5/4 and 1/0 for backend, 5/1 and 4/0 for grouping. Require lower
+mean wall in both processes per shape. No adoption on this alone.
+
+00dc9f5c51d493058fcaf4f292c6d07616c16869 q4_l0. Smoke and both clean processes passed all checks.
+Build retired. Same units and columns as the regular list result.
+
+```text
+build [('q4_submit', 154440, '52ccafe9e258eb0894d3abe0b69bcc08bc038d0d24b2ffec360bf1e15e524c3c'), ('activation.bc', 4644, '464ac16033a8f9e5afaea72367b0a948c648a0c127d4481ab89ab7c6d1be8a90'), ('activation.spv', 1612, 'b5d8d049af1d11191d8144346e7e560e3e7ff91ed12a37564a26f9c2954eb041')]
+record_us 1 36.3690
+device_ns 1 4166.0 4166.7
+device_ns 1 4166.0 4062.5
+device_ns 1 4166.0 4166.7
+device_ns 1 4062.0 4166.7
+device_ns 1 4166.0 4166.7
+record_us 4 27.3220
+device_ns 4 4167.0 4166.7
+device_ns 4 4166.0 4062.5
+device_ns 4 4167.0 4062.5
+device_ns 4 4167.0 4062.5
+device_ns 4 4167.0 4166.7
+record_us 7 15.9200
+device_ns 7 4375.0 4375.0
+device_ns 7 4375.0 4270.8
+device_ns 7 4271.0 4375.0
+device_ns 7 4375.0 4270.8
+device_ns 7 4271.0 4375.0
+record_us 1 28.5230
+record_us 4 14.7980
+record_us 7 23.8950
+record_us 1 26.0790
+record_us 4 13.8360
+record_us 7 14.0260
+0 1 0 21.32764/13.06087/34.38981 14.80089/11.11457/25.91704 11.55618/12.59776/24.15535 11.83085/12.55745/24.38964 14.8789 12.3327 27.213
+0 1 1 10.91626/18.46277/29.38043 11.94584/14.36026/26.30758 9.75573/14.48821/24.24536 8.29552/15.54697/23.84385 10.2283 15.7146 25.9443
+0 1 4 1.22357/6.05453/7.27942 1.14201/5.3272/6.4707 0.75926/5.54597/6.30656 0.91833/4.3404/5.26003 1.0108 5.317 6.3292
+0 1 5 0.8211/3.22904/4.05145 1.01804/5.41604/6.43562 0.80497/5.32933/6.13563 0.65228/3.4356/4.08919 0.8241 4.3525 5.178
+0 4 0 11.75255/16.4659/28.21979 12.51594/27.20752/39.72482 11.57567/25.75231/37.32927 11.87159/12.1275/24.00049 11.9289 20.3883 32.3186
+0 4 1 11.14277/26.68609/37.83029 9.77266/24.0698/33.84383 8.17348/25.96315/34.13795 8.61044/14.5378/23.14963 9.4248 22.8142 32.2404
+0 4 4 1.09621/7.28333/8.38092 1.19944/6.96085/8.16167 1.00466/6.83728/7.84324 0.69168/3.13084/3.82382 0.998 6.0531 7.0524
+0 4 5 1.15291/6.80421/7.96069 0.76309/7.21361/7.97814 1.12988/6.70698/7.83848 0.75593/5.37258/6.12991 0.9505 6.5243 7.4768
+0 7 0 12.26253/12.72131/24.98517 11.17852/12.5859/23.76576 11.09345/14.43742/25.5322 11.10818/13.11881/24.2284 11.4107 13.2159 24.6279
+0 7 1 8.23297/16.05686/24.29121 8.79013/14.92817/23.71966 7.96995/18.85157/26.82289 9.8862/15.14992/25.03756 8.7198 16.2466 24.9678
+0 7 4 0.90471/4.98762/5.89368 0.95996/5.17235/6.13366 0.75096/5.00772/5.75999 1.15612/4.73292/5.89052 0.9429 4.9752 5.9195
+0 7 5 0.77469/5.08182/5.85787 0.48549/2.73906/3.22589 0.7732/4.99105/5.76582 0.49453/2.72168/3.21751 0.632 3.8834 4.5168
+1 1 0 13.30813/27.04982/40.35941 15.05193/23.27792/38.33124 13.59701/11.54921/25.14769 19.29802/17.09757/36.39693 15.3138 19.7436 35.0588
+1 1 1 11.17694/23.96399/35.1425 8.91983/17.8113/26.73246 10.05383/14.10969/24.16499 12.85804/13.00554/25.86496 10.7522 17.2226 27.9762
+1 1 4 1.53878/7.27883/8.81902 1.18845/5.27292/6.46283 0.95223/3.4786/4.43219 1.56038/4.88505/6.44682 1.31 5.2288 6.5402
+1 1 5 1.19119/7.31731/8.50988 0.98177/5.52061/6.50377 0.88154/4.68782/5.57071 0.67794/2.84262/3.5219 0.9331 5.0921 6.0266
+1 4 0 15.3401/13.11398/28.45556 12.45929/15.58929/28.04999 10.3934/14.14271/24.53745 10.91343/13.02576/23.94051 12.2766 13.9679 26.2459
+1 4 1 10.10049/15.20747/25.30928 8.49578/18.91679/27.41391 7.85924/15.6565/23.51705 8.24921/16.80285/25.05344 8.6762 16.6459 25.3234
+1 4 4 0.88355/2.63642/3.5215 0.642/2.87747/3.52075 0.68468/3.01911/3.70511 0.85562/5.01338/5.8703 0.7665 3.3866 4.1544
+1 4 5 0.9166/4.77195/5.68991 0.7583/5.62555/6.38545 0.61821/5.78815/6.40769 0.70737/5.38844/6.09713 0.7501 5.3935 6.145
+1 7 0 12.09871/15.0203/27.12042 11.5375/14.12264/25.66154 11.36476/16.33197/27.69806 10.68132/10.05219/20.73482 11.4206 13.8818 25.3037
+1 7 1 8.35012/18.06705/26.41856 9.0509/15.27753/24.32984 10.56065/10.39094/20.95308 7.97036/14.64652/22.61818 8.983 14.5955 23.5799
+1 7 4 1.02585/4.98552/6.0127 0.99169/5.00263/5.99572 0.92419/4.98666/5.91217 0.84148/4.8561/5.6989 0.9458 4.9577 5.9049
+1 7 5 0.54799/2.96187/3.5112 0.52088/2.69986/3.22207 0.75572/5.17179/5.92888 0.50778/2.89986/3.40898 0.5831 3.4333 4.0178
+```
+
+Grouped 5/1 and 4/0 win for all M and orders. 1/0 wins twice
+at M1 and M4 only. With grouping held fixed, direct 5/4 wins
+twice for M1 and M7 but loses twice for M4. Prioritize production
+grouping and measure the full path before changing backends.
+This experiment uses an isolated queue drain after each group and
+an interop kernel. No qualified model speedup or adoption.
