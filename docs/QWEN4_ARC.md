@@ -11146,3 +11146,35 @@ comparison. One timing is now eligible. Multi still needs audit.
 Retire /tmp/strata-q4-index-one-audit-dt39fqxm after push,
 12 files 61143 bytes relative list SHA256
 68c0d0348b118046f85d23b7d6db58b240bcbe838ea27571275fc50995947851.
+
+G11 one timing at 656fed0df39b7bd509b14259de1ec103709e1e7c
+completed. Same setup and placement as audit, no replay or
+observer, orders AB BA BA AB. Requests at positions 0/1 after
+warmup read 49019 each, no reuse, same first hash as audit and
+second 7a50cc499ffa554fb69176017949d37fcf06dcdd8b621d4166cd6a72b0f2c1bb.
+24 generated each. Process, position, prompt ms, pp, TTFT s,
+decode ms, tg, accepted and offered follow.
+
+    0-A 0 35872.2 1366.5 35.938 615.8 39.0 17 17
+    0-A 1 34906.8 1404.3 34.964 452.1 53.1 17 17
+    0-B 0 33696.9 1454.7 33.759 611.8 39.2 17 17
+    0-B 1 33537.5 1461.6 33.6 435.0 55.2 17 17
+    1-A 0 32067.9 1528.6 32.126 363.6 66.0 17 17
+    1-A 1 32112.7 1526.5 32.163 343.5 69.9 17 17
+    1-B 0 33927.5 1444.8 33.99 445.8 53.8 17 17
+    1-B 1 33548.3 1461.1 33.611 460.8 52.1 17 17
+    2-A 0 32506.4 1508.0 32.57 526.9 45.5 17 17
+    2-A 1 32267.1 1519.2 32.325 402.9 59.6 17 17
+    2-B 0 32221.4 1521.3 32.277 357.4 67.2 17 17
+    2-B 1 31889.0 1537.2 31.941 348.0 69.0 17 17
+    3-A 0 32890.3 1490.4 32.949 558.8 42.9 17 17
+    3-A 1 33230.9 1475.1 33.288 408.6 58.7 17 17
+    3-B 0 32988.3 1486.0 33.049 404.6 59.3 17 17
+    3-B 1 32852.7 1492.1 32.907 372.2 64.5 17 17
+
+PP medians A 1499.2/1497.15 vs B 1470.35/1476.85. B won 2/4
+then 3/4, median time ratios 1.019703/1.013622 and TTFT ratios
+1.019674/1.013625. Fails one window. Keep A. No long decode
+claim. Multi audit remains independent. Retire after push
+/tmp/strata-q4-index-one-timing-yn_bf9az 48 files 296784 bytes
+relative list e3a72b6382a4c58a08fb78819bb3855095a6af40d71184135a32abf67655a9b8.
