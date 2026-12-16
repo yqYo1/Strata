@@ -11807,3 +11807,23 @@ It runs at the embedding layer, well before the reported layer 31.
 Resident KV avoids the previous-window KV prefetch at position zero.
 No graph replay in the checked attention queue. Retain the safety
 hold on G12 and keep G13 under validation until staged checks pass.
+
+##### G13 build and admission
+
+G12 directory retired after confirming the recorded file list.
+Build G13 from Niko 3c18849d1ec6a9d737c05a691b0f339f502da6e5
+with patches 01..32. Local patch 32 contains the exact tested
+85d0ad5c9c3ad90a52f1a6d0f2295be47dd3822a03755a5189b05a9469b71661
+kernel and host progress markers only inside QSA audit (page
+validation, variant begin and completed readback). Hold decode
+and configuration fixed. Rebuild all TUs via qwen4_arc.sh
+--engine 0178-opt build, G12 pinned tools, private state, 3600 s,
+64 MiB log. Require clean committed inputs, toolchain checks,
+full patch replay, executable and generated-source identities
+and host tests. Keep the same two fallbacks and one trial for
+the pending QSA and head checks. Require screen.py mask first,
+then screen.py qualify for small service and handoff admission.
+Stop on any fault, mismatch or incomplete checks. No long input
+until explicit short QSA variant validation with progress markers.
+Recover the standalone G12 fixture with its G12 source from
+6b10ed09986a1e60f76c06eaa89c973f9283c7ac.

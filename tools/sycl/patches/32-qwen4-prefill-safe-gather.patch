@@ -1,0 +1,44 @@
+--- a/engine/sycl/src/kernels/cuda/qsa_prompt_attn_esimd.dp.cpp
++++ b/engine/sycl/src/kernels/cuda/qsa_prompt_attn_esimd.dp.cpp
+@@ -61,3 +61,6 @@
+     simd_mask<32> ok = pos < n;
+-    simd<int, 32> cell = gather<int, 32>(idsb, lane * 4u, ok, simd<int, 32>(0));
++    // Keep the base inside the ID row even for an entirely masked tail tile.
++    simd<uint32_t, 32> offsets = simd<uint32_t, 32>(pos) * 4u;
++    offsets.merge(0u, !ok);
++    simd<int, 32> cell = gather<int, 32>(idsb, offsets, ok, simd<int, 32>(0));
+     simd<uint32_t, 32> poff = simd<uint32_t, 32>(cell >> pshift) * 4u;
+@@ -665,3 +668,3 @@
+                 // ---- Q.K for this thread's 32 cells
+-                simd<int, 32> rowsK = cell_rows(idsb + c0 + 32 * t, a.pt, c0 + 32 * t, n, kvh, a.nkv, a.pshift, a.pmask, fallback);
++                simd<int, 32> rowsK = cell_rows(idsb, a.pt, c0 + 32 * t, n, kvh, a.nkv, a.pshift, a.pmask, fallback);
+ #pragma unroll
+@@ -699,3 +702,3 @@
+                 for (int st = 0; st < 4; ++st) {
+-                    const simd<int, 32> rowsV = cell_rows(idsb + c0 + 32 * st, a.pt, c0 + 32 * st, n, kvh, a.nkv, a.pshift, a.pmask, fallback);
++                    const simd<int, 32> rowsV = cell_rows(idsb, a.pt, c0 + 32 * st, n, kvh, a.nkv, a.pshift, a.pmask, fallback);
+                     const simd<uint32_t, 32> lane(0, 1);
+--- a/engine/sycl/src/prefill/qwen4_qsa_trial.hpp
++++ b/engine/sycl/src/prefill/qwen4_qsa_trial.hpp
+@@ -282,2 +282,3 @@
+         auto checked = [&](unsigned variant, std::vector<float>& result) {
++            std::fprintf(stderr, "Q4Stage enter variant=%u rows=%lld\n", variant, (long long) rows);
+             queue_.fill(output, std::numeric_limits<float>::quiet_NaN(), n);
+@@ -285,2 +286,3 @@
+             read(result, output, n);
++            std::fprintf(stderr, "Q4Stage complete variant=%u rows=%lld\n", variant, (long long) rows);
+         };
+--- a/engine/sycl/src/prefill/prefill.cpp
++++ b/engine/sycl/src/prefill/prefill.cpp
+@@ -8032,5 +8032,10 @@
+                         Route route;
+-                        if (qsa_trial.checking())
++                        if (qsa_trial.checking()) {
++                            std::fprintf(stderr, "Q4Stage pages layer=%lld start=%lld rows=%lld\n",
++                                         (long long) l, (long long) p0, (long long) T);
+                             qsa_trial.check_pages(pools, m.sel_ids, m.steps_dev, steps_c, m.cap, p0, T,
+                                                   st.kv_mode, st.n_pages, st.n_slots, st.max_cells);
++                            std::fprintf(stderr, "Q4Stage mapped layer=%lld start=%lld rows=%lld\n",
++                                         (long long) l, (long long) p0, (long long) T);
++                        }
+                         if (qsa_trial.attention()) {
