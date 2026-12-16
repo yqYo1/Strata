@@ -11403,3 +11403,39 @@ log /tmp/q4-g12-build-wn6bx1z 5532290 bytes SHA256
 95abcbaabd62db040421f7c5747a42750fad85840864efd148f0611630311646
 can retire after push. Compiler reported SIMD32 register spills
 in WideQ4K 3 and 2. Check dispatch before attribution.
+
+G12 at f0413e478be9890cc97cc1e07c0240d2f71da2c7 passed
+52 host tests, mask trace (145), preparation, graph and service
+checks. Selector agreement 61/77 max gap .532179684 between
+different weights. Service read/reuse/generated, pp/tg, TTFT s,
+accepted/offered. Only save, switch and warm share a process.
+
+    BF16 ordinary 4889 0 6 547.7 21.9 9.053 6/6
+    BF16 layer    4889 0 6 751.5 31.4 6.576 6/6
+    Q4 ordinary   4889 0 6 702.2 37.4 7.031 6/6
+    Q4 layer      4889 0 6 700.8 24.7 7.071 6/6
+    Q4 save       5117 0 18 867.3 36.9 5.959 14/16
+    Q4 switch     38 0 6 60.4 37.1 .662 6/6
+    Q4 warm       4 5113 18 13.8 60.6 .321 14/16
+    Q4 cold       4 5113 18 19.5 36.9 .264 13/13
+
+Warm recovered 2043 draft rows, cold lacked those 2043 rows.
+No exact RESTORE or speed claim. Retire after push
+/tmp/strata-q4-dflash2-qualify-2bs6xjrc 18 files 169351310 bytes
+list 68bbe085a90bb5dda24a1bccdbbd98a8377b70332e4f61021c1ed820c3812964.
+
+##### G12 unprivileged GPU diagnostic
+
+Use the new gpu_probe.py after the full host suite. Pinned
+xpu-smi 2.4.0, B570 0000:05:00.0. Standard DFlash2 Q4 code
+workload cap 40960 in three independent processes. Only the
+middle process has a sampler, external one-second dump 120
+samples after loading, timeout 200 s. Keep all prior engine
+checks. Reject drift above 50 ms, incomplete intervals and
+insufficient phase samples. Report min/median/max only on
+interior samples by client request and first output. Omit
+unavailable readings including GPU temperature zero. No
+kernel utilization claims. Flag observer time outside ±5%
+of the control mean or a control spread above 5% as inconclusive
+for overhead. Require matched generations and acceptance for
+decode overhead. No throughput adoption. Stop on guard failure.
