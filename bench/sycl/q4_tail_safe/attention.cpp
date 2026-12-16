@@ -36,7 +36,7 @@ int main() {
     for (int p = 0; p < pages; ++p) table[p] = pages - p - 1;
     for (int i = 0; i < pool; ++i) {
         for (int j = 0; j < 128; ++j) {
-            k[i * 128 + j] = int8_t((j * 37 + 11) % 256);
+            k[i * 128 + j] = int8_t(i % 2 ? -103 : 0x11);
             v[i * 128 + j] = int8_t(0x11 * (1 + (i + j) % 4));
         }
     }
@@ -44,16 +44,18 @@ int main() {
         int n = steps[4 * r + kStepWidth] = widths[r % count];
         for (int i = 0; i < n; ++i) ids[r * cap + i] = r < count ? i : (i * 53 + 17) % cap;
         for (int j = 0; j < 4096; ++j) {
-            query[r * 4096 + j] = float((j * 31 + r) % 53 - 26) / 128;
-            int sum = 0;
+            query[r * 4096 + j] = (j / 256 % 2 ? -1.f : 1.f) / 16;
+            // Q = +/-1/16 and K = +/-1/2 give logits +/-1/2 after scaling.
+            const double positive = std::exp(j / 256 % 2 ? -0.5 : 0.5);
+            double sum = 0, denominator = 0;
             for (int i = 0; i < n; ++i) {
                 const int cell = ids[r * cap + i];
                 const int slot = table[cell / 4] * 8 + (j / 2048) * 4 + cell % 4;
-                sum += 1 + (slot + j % 256 / 2) % 4;
+                const double w = slot % 2 ? 1 / positive : positive;
+                denominator += w;
+                sum += w * (1 + (slot + j % 256 / 2) % 4);
             }
-            // Identical K vectors imply uniform softmax. E2M1 codes 1..4
-            // represent 0.5..2 in half steps with E4M3 scale 1.
-            expected[r * 4096 + j] = float(double(sum) / (2 * n));
+            expected[r * 4096 + j] = float(sum / (2 * denominator));
         }
     }
     auto scales = upload(q, scale);
@@ -68,14 +70,18 @@ int main() {
         out.resize(expected.size());
         q.memcpy(out.data(), a.attn, out.size() * sizeof(float)).wait_and_throw();
         float peak = 0;
+        double error = 0, norm = 0;
         for (size_t i = 0; i < out.size(); ++i) {
             if (!std::isfinite(out[i])) return false;
+            const double delta = double(out[i]) - expected[i];
+            error += delta * delta;
+            norm += double(expected[i]) * expected[i];
             peak = std::max(peak, std::abs(out[i] - expected[i]));
         }
-        std::fprintf(stderr, "done attention %u peak %.9g\n", variant, peak);
-        if (variant & 1)
+        std::fprintf(stderr, "done attention %u peak %.9g rel %.9g\n", variant, peak, std::sqrt(error / norm));
+        if constexpr (variant & 1)
             if (std::memcmp(out.data(), result[variant-1].data(), out.size() * sizeof(float))) return false;
-        return peak <= 0.00001f;
+        return peak <= 0.001f && std::sqrt(error / norm) <= 0.0005;
     };
     if (!check.template operator()<0>() || !check.template operator()<1>() ||
         !check.template operator()<2>() || !check.template operator()<3>()) return 1;

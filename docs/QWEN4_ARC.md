@@ -11694,3 +11694,14 @@ Use if constexpr to discard that expression at instantiation. The
 upstream properties overload also gives a deprecation warning.
 Retire /tmp/strata-q4-rows-54g4nx3e after push, 5 files 1519440 bytes
 list f505a67156163de7a25b3a4adc3c27c3ddd799620e104ae59e62aa56eef1b36e.
+
+##### Nonuniform attention
+
+Run check.py attention once with the same patched source, widths,
+layouts, four variants and trace safeguards. Use alternating signs
+in K (0x99 and 0x11), opposite query signs across heads and distinct
+V rows. Compare to a scalar double softmax at logits +/-0.5 rounded
+to FP32 at output. Allow peak absolute 0.001 and global relative L2
+0.0005 for intermediate probability rounding, keep exact paired
+byte equality, finite outputs and stop on any fault or mismatch.
+These are local diagnostics only. Retire executable after review.
