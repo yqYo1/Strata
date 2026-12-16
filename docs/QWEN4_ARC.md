@@ -11651,3 +11651,6 @@ UR recorded handler fill for 8925952 items before the marker and
 list 50a5e285f688f162ea154206bd857660241280471cbbd779fb4a351c06708e8f.
 Repeat once with the initial sentinel copied from the host vector.
 Retain the one-launch requirement and all original conditions.
+
+Host sentinel only. Use the same G12 kernel and recipe with the
+same output and launch checks as the first tail trial.

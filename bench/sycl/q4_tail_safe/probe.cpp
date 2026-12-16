@@ -20,7 +20,7 @@ int main() {
     if (!idx || !pt || !out) return 3;
     q.memcpy(idx, ids.data(), cap * sizeof(int));
     q.memcpy(pt, table.data(), pages * sizeof(int));
-    q.fill(out, -1, got.size());
+    q.memcpy(out, got.data(), got.size() * sizeof(int));
     std::fprintf(stderr, "launch tail scan\n");
     q.parallel_for(sycl::range<1>(cap * 2 * stride / 32), [=](sycl::id<1> item) SYCL_ESIMD_KERNEL {
         const int offset = int(item[0]) * 32;
