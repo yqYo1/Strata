@@ -11345,3 +11345,20 @@ No binary dependencies remaining. Keep source staging for G12.
 Both phase references remain held and require fresh toolchain
 qualification before any reuse. G12 replaces G11 as the sole
 trial for QSA and the seven-row head. Rebuild from scratch.
+
+##### G12 toolchain requalification
+
+Same G11 source and recipe with an additional committed
+GPU compiler and driver library manifest checked at build
+and in build-inputs on each launch. Pin 26.44.40734.11 and
+IGC 2.43.10 as above. No previous result may qualify G12.
+Use qwen4_arc.sh --engine 0178-opt build with 3600 s and
+64 MiB build log budget. Preserve ordinary and unified
+fallbacks. Sole temporary third generation through QSA and
+seven-row trials. Check actual three executable sizes/hashes,
+patches, generated source and full manifests. Run 52 host
+tests, screen.py qualify with small UR trace and graph checks
+first. Stop on guard failure or driver event. Then repeat
+QSA audit from scratch before clean timing. Keep prior
+thresholds. Predeclare the additional narrow histogram
+without compaction combinations before running the audit.

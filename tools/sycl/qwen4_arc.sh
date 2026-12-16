@@ -122,6 +122,11 @@ check_source() {
 build_inputs() {
     if [[ $engine == 0178-opt ]]; then
         sha256sum "$repo/$fixture" "$repo/$score" "$repo/$decode_head" "$repo/$expert" "$repo/$gdn" "$repo/$allocation" "$repo/$observer" "$repo/$renderer" "$state/q4_context_gate.cpp"
+        # Pin both the offline compiler and Level Zero dependencies.
+        check_repo_file tools/sycl/qwen4_arc_gpu.sha256
+        match 5e12b569a2d875c8fc9d9dee262b7a7c49abb4f6a2662ca8e89b8445cc5fe945 /usr/bin/ocloc
+        sha256sum --check --status "$repo/tools/sycl/qwen4_arc_gpu.sha256" || fail 'GPU toolchain changed'
+        cat "$repo/tools/sycl/qwen4_arc_gpu.sha256"
     fi
     sha256sum "$oneapi" "$compiler/bin/icx" "$compiler/bin/icpx" "$compiler/bin/compiler/clang-23" \
         "$cmake" "$ninja" /usr/bin/ocloc "$adapter" "$compiler/lib/libsycl.so" \
