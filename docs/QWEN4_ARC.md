@@ -14402,3 +14402,30 @@ part per head and compare before and after final FP32 rounding.
 Use the same guards and record discrepancies even if they shrink.
 Omitting the low product is an approximation outside the order
 exception. No timings or model extrapolation.
+
+#### Device audit of the earlier Indexer failures
+
+Run the extended host replay first. For the immediate comparison
+with actual B570 scores, use a disposable standalone fixture only.
+The script and controller derive from our MIT screen at
+aff6de7d22ac7a74560e3f536daba53206b01cb9. Recover its exact test,
+admission, reference and XMX source from Git, inserting only the new
+host audit after ID readback. Use the original Niko SYCL 3c18849d
+01–05 source, patches and safety configuration. No engine rebuild
+or user traffic. G11 remains for the model index and QSA audits.
+Ordinary and unified references retain the existing hold.
+
+Run bash bench/sycl/q4_index_oracle/screen.sh with build, trace,
+check in order against one private /tmp/q4-prefill-index-*/fixture.
+One invocation each. Stop on any guard failure including toolchain,
+input, forced tail, dispatch, driver and ordered ID checks. Keep
+all previous check shapes, 12 modes and split/fused parity limits.
+For both rounded cases require the device IDs to match an independent
+host partial sort of the actual device scores on every query. Compare
+each mode to integer 2^-56 exact scores, bound rank inversions by twice
+the peak absolute error plus 1e-14 for double reporting, count changed
+queries and new tokens, and count unequal scores for repeated keys
+inside and outside the last partial span. Keep first witnesses.
+Do not time or promote. Retire private output after verification
+against committed inputs and compact evidence. Use anomalies to
+select the next arithmetic or layout test.
