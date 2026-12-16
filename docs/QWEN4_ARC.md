@@ -11057,3 +11057,32 @@ observer and all three executable sizes and SHA256 match G8 at
 can retire after push. Run pinned Python -B unittest discover
 in bench/sycl/q4_dflash2 and screen.py qualify before audits.
 Keep skip and failure evidence.
+
+##### G11 admission and earlier decode head failures
+
+At c92da3a44d2963bd3dc6668f0474e9bcb3f0355a the 51 host checks
+and screen.py qualify passed. Mask 145, preparation and both graph
+checks passed. Different drafter weights agreed on 61/77 selections
+(max confidence gap 0.532179684). Independent process rows below
+give read/reuse/generated, pp/tg, client TTFT seconds and acceptance.
+Only the three save rows share one process.
+
+    BF16 ordinary 4889 0 6 643.5 24.8 7.701 6/6
+    BF16 layer    4889 0 6 810.4 28.0 6.109 6/6
+    Q4 ordinary   4889 0 6 696.2 35.4 7.095 6/6
+    Q4 layer      4889 0 6 831.8 32.5 5.945 6/6
+    Q4 save       5117 0 18 831.8 32.8 6.209 14/16
+    Q4 switch     38 0 6 60.6 54.2 0.650 6/6
+    Q4 warm       4 5113 18 13.8 59.8 0.319 14/15
+    Q4 cold       4 5113 18 12.6 26.9 0.394 13/14
+
+Same request and target reuse. Warm restored 5136 positions in
+164.0 ms and rebuilt 2043 draft rows from parked data in 135.47 ms.
+Cold restored in 220.9 ms but lacked all 2043 draft rows. Different
+draft inputs preclude attributing acceptance to rounding. No exact
+RESTORE or speed claim. Retire /tmp/strata-q4-dflash2-qualify-ij9x42j8
+after push (18 files 169351409 bytes, sorted relative sha256sum list
+2698657f4dabc9c3881f2b964807bc13af4d69a2c91acf70ea10821b12342c62).
+Revisit both Q8_0 failures using the seven-row parity discriminator
+above on G11 before the Indexer audit. Run head.py trace first and
+only on success run head.py in a fresh process. Keep exact gates.
