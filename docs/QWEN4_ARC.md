@@ -11507,3 +11507,42 @@ after the same host checks. Preserve original order, workload, output
 checks, thresholds and stop rules. Check PMT readability before and
 after. Record the reported units and compare phases, keeping device
 counters separate from algorithm bytes and clean timing.
+
+##### G12 PMT result at 5a0f8a65e03a07939cacf5455877798f9ce414fd
+
+56 host checks passed. Both PMT nodes readable before and after.
+All three independent processes matched the original code request
+and output hashes, 33184 fresh input, 1949 generated, 1680/1737
+accepted, 2244 slots and 1599 MiB free. Prompt ms, pp, TTFT s,
+decode ms and tg in order.
+
+    before    24338.6 1363.4 24.385 20817.8 93.6
+    observed  23758.4 1396.7 23.807 21987.1 88.6
+    after     23685.5 1401.0 23.733 21733.2 89.7
+
+Observer ratios 0.989437/1.033447 and control spreads 1.027574/1.043972
+within limits. Keep clean speed separate. One triple on strong acceptance
+cannot qualify throughput or demonstrate negligible overhead.
+Device counters from the interior of 20 pp and 19 tg intervals,
+min/median/max in reported units, rounded. All EU fields unavailable.
+
+    metric                   pp                           tg
+    GPU and compute %        97.46/99.075/99.76           98.14/98.87/99.48
+    copy %                   0/0/0                        0/0/0
+    VRAM MiB                 8483.285/8483.348/8483.348   8495.434/8495.496/8495.496
+    read kB/s                31702974/55498503/88238962   42942502/78083423/98721194
+    write kB/s               29725461/43739207/59004601   3503417/5616278/6659313
+    memory bandwidth %       16.55/26.74/39.68            12.52/22.51/28.40
+    PCIe RX kB/s             219945/729214.5/1237535      465653/592207/916040
+    PCIe TX kB/s             34906/66431/98839            60907/81702/103697
+    graphics MHz             2750/2750/2750               2750/2750/2750
+    memory Celsius           54/58/62                     58/60/62
+    GPU Celsius              53/58/61                     55/57/58
+    power W                  102.43/114.365/120.31        73.73/87.86/96.70
+
+The one-second samples show no sustained VRAM bandwidth saturation.
+PCIe traffic coexists with zero copy activity. Short bursts, latency,
+instruction issue and per-kernel utilization remain unresolved. Follow
+the earlier measured QSA service cost with isolated QK, PV and selection
+comparisons. Retire /tmp/strata-q4-xpu-zl26mrco after push, 18 files
+123029 bytes list e636dfda0aea84aba8675cb50355fc5dc1c1049873380d42c31ded3eccb066f6.
