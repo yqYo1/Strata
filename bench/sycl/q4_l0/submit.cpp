@@ -77,26 +77,62 @@ int main(int argc, char **argv) {
             const ze_group_count_t grid{uint32_t(count/256),1,1};
             const sycl::nd_range<1> range{sycl::range<1>(count),sycl::range<1>(256)};
             std::vector<sycl::half> ref(padded),got(padded);
-            auto batch=[&](bool direct,int repeat,bool timed) {
-                q.memset(out,255,padded*2).wait_and_throw();
-                auto begin=Clock::now();
-                for(int r=0;r<repeat;++r) for(int i=0;i<experts;++i) {
+            auto queue_desc=desc;
+            queue_desc.flags=0;
+            ze_command_queue_handle_t queue{};
+            ZE(zeCommandQueueCreate(ctx,device,&queue_desc,&queue));
+            ze_command_list_desc_t ld{};
+            ld.stype=ZE_STRUCTURE_TYPE_COMMAND_LIST_DESC;
+            ld.flags=ZE_COMMAND_LIST_FLAG_IN_ORDER;
+            ze_command_list_handle_t recorded{},fresh{};
+            ZE(zeCommandListCreate(ctx,device,&ld,&recorded));
+            ZE(zeCommandListCreate(ctx,device,&ld,&fresh));
+            auto append=[&](ze_command_list_handle_t target) {
+                for(int i=0;i<experts;++i) {
                     auto *x=gu+2*i*count;
                     auto *y=out+i*count;
-                    if(direct) {
-                        ZE(zeKernelSetArgumentValue(native,0,sizeof(x),&x));
-                        ZE(zeKernelSetArgumentValue(native,1,sizeof(y),&y));
-                        ZE(zeCommandListAppendLaunchKernel(list,native,&grid,nullptr,0,nullptr));
-                    } else {
-                        q.submit([&](sycl::handler &h) {
-                            h.set_args(x,y);
-                            h.parallel_for(range,kernel);
-                        });
-                    }
+                    ZE(zeKernelSetArgumentValue(native,0,sizeof(x),&x));
+                    ZE(zeKernelSetArgumentValue(native,1,sizeof(y),&y));
+                    ZE(zeCommandListAppendLaunchKernel(target,native,&grid,nullptr,0,nullptr));
                 }
-                auto submitted=Clock::now();
-                if(direct) ZE(zeCommandListHostSynchronize(list,10'000'000'000ull));
-                else q.wait_and_throw();
+            };
+            const auto capture=Clock::now();
+            append(recorded);
+            ZE(zeCommandListClose(recorded));
+            std::printf("record_us %d %.4f\n",rows,
+                        std::chrono::duration<double,std::micro>(Clock::now()-capture).count());
+            auto batch=[&](int arm,int repeat,bool timed) {
+                q.memset(out,255,padded*2).wait_and_throw();
+                Clock::duration submit{},wait{};
+                auto begin=Clock::now();
+                for(int r=0;r<repeat;++r) {
+                    auto start=Clock::now();
+                    if(arm==0) {
+                        for(int i=0;i<experts;++i) {
+                            auto *x=gu+2*i*count;
+                            auto *y=out+i*count;
+                            q.submit([&](sycl::handler &h) {
+                                h.set_args(x,y);
+                                h.parallel_for(range,kernel);
+                            });
+                        }
+                    } else if(arm==1) append(list);
+                    else {
+                        if(arm==2) {
+                            ZE(zeCommandListReset(fresh));
+                            append(fresh);
+                            ZE(zeCommandListClose(fresh));
+                        }
+                        auto selected=arm==2 ? fresh : recorded;
+                        ZE(zeCommandQueueExecuteCommandLists(queue,1,&selected,nullptr));
+                    }
+                    auto submitted=Clock::now();
+                    if(arm==0) q.wait_and_throw();
+                    else if(arm==1) ZE(zeCommandListHostSynchronize(list,10'000'000'000ull));
+                    else ZE(zeCommandQueueSynchronize(queue,10'000'000'000ull));
+                    submit+=submitted-start;
+                    wait+=Clock::now()-submitted;
+                }
                 auto end=Clock::now();
                 q.memcpy(got.data(),out,padded*2).wait_and_throw();
                 for(int i=0;i<experts*count;++i) {
@@ -108,19 +144,22 @@ int main(int argc, char **argv) {
                     std::memcpy(&bits,&got[i],2);
                     check(bits==0xffff,"overrun");
                 }
-                if(!direct && !timed) ref=got;
+                if(arm==0 && !timed) ref=got;
                 check(std::memcmp(got.data(),ref.data(),padded*2)==0,"output bits");
                 if(timed) {
                     check(end-begin>=std::chrono::milliseconds(1),"short batch");
                     double scale=1e6/(experts*repeat);
-                    std::printf("time %d %d %.5f %.5f %.5f\n",rows,int(direct),
-                        std::chrono::duration<double>(submitted-begin).count()*scale,
-                        std::chrono::duration<double>(end-submitted).count()*scale,
+                    std::printf("time %d %d %.5f %.5f %.5f\n",rows,arm,
+                        std::chrono::duration<double>(submit).count()*scale,
+                        std::chrono::duration<double>(wait).count()*scale,
                         std::chrono::duration<double>(end-begin).count()*scale);
                 }
             };
-            batch(false,1,false);
-            batch(true,1,false);
+            for(int sign:{1,-1}) {
+                for(auto &v:input) v*=sign;
+                q.memcpy(gu,input.data(),input.size()*sizeof(float)).wait_and_throw();
+                for(int arm:{0,1,2,3}) batch(arm,2,false);
+            }
             if(order<0) {
                 // Profile separately from all clean batches.
                 sycl::queue profile(context,q.get_device(),
@@ -163,7 +202,11 @@ int main(int argc, char **argv) {
                 ZE(zeEventDestroy(event));
                 ZE(zeEventPoolDestroy(pool));
             }
-            if(order>=0) for(int arm:{0,1,1,0,0,1,1,0}) batch(arm!=order,128,true);
+            if(order>=0) for(int arm:{0,1,2,3,3,2,1,0,0,1,2,3,3,2,1,0})
+                batch(order ? 3-arm : arm,128,true);
+            ZE(zeCommandListDestroy(recorded));
+            ZE(zeCommandListDestroy(fresh));
+            ZE(zeCommandQueueDestroy(queue));
         }
     }
     q.wait_and_throw();

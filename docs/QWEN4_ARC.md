@@ -12785,3 +12785,110 @@ immediately and retired after verification.
 ran beyond record_block into other methods in search of an indented
 return. Bound the scan to the local catch with the original seven
 head sites required. Repeat the unchanged applicability and host plan.
+
+#### Direct prefill submission result
+
+Width host test 38356ae48ed23540f326b2f106e435ea62824185 passed
+including G8 patch check. Patch SHA-256
+45b37f4ad4f04e37618c571ae82bea229eab6f0fbff5b6075753b9bee2d0ed7f,
+host 16128 e9e463626eda42a7d9769f3421c12b10c7ca8e41bf998a466d4c08a5da836803.
+Temporary host executable retired. No GPU width measurement yet.
+
+Level Zero 463c3d0fe330a94d920c6b82bc0320e6b93fe9c7. All three
+processes passed guards, output and driver checks. Build retired.
+The following are SYCL/direct device ns pairs for smoke, then
+clean batch microseconds per launch (M, direct flag, host submit,
+remaining wait and wall). Independent process order 0 then 1.
+
+```text
+build [('q4_submit', 145744, 'ffddd305359f908a036d47bb731b6d176897f1e8213926869784d8b26bd39b24'), ('activation.bc', 4644, '464ac16033a8f9e5afaea72367b0a948c648a0c127d4481ab89ab7c6d1be8a90'), ('activation.spv', 1612, 'b5d8d049af1d11191d8144346e7e560e3e7ff91ed12a37564a26f9c2954eb041')]
+Intel(R) Arc(TM) B570 Graphics order -1
+device_ns 1 3125.0 3125.0
+device_ns 1 3125.0 3125.0
+device_ns 1 3125.0 3125.0
+device_ns 1 3125.0 3125.0
+device_ns 1 3125.0 4062.5
+device_ns 4 4167.0 4062.5
+device_ns 4 4063.0 4062.5
+device_ns 4 4166.0 4166.7
+device_ns 4 4166.0 4166.7
+device_ns 4 4063.0 4062.5
+device_ns 7 4167.0 4166.7
+device_ns 7 4271.0 4166.7
+device_ns 7 4167.0 4166.7
+device_ns 7 4167.0 4166.7
+device_ns 7 4271.0 4166.7
+Intel(R) Arc(TM) B570 Graphics order 0
+time 1 0 13.71047 8.18894 21.89941
+time 1 1 11.15626 7.85006 19.00632
+time 1 1 12.41420 10.70598 23.12019
+time 1 0 11.87357 10.04827 21.92184
+time 1 0 11.63030 7.23650 18.86679
+time 1 1 9.66670 11.78784 21.45454
+time 1 1 9.31870 9.01224 18.33094
+time 1 0 13.58720 4.73800 18.32520
+time 4 0 9.95244 10.11892 20.07137
+time 4 1 16.23308 15.03293 31.26602
+time 4 1 16.12933 10.43666 26.56599
+time 4 0 21.69624 9.40211 31.09835
+time 4 0 22.19211 9.10489 31.29700
+time 4 1 16.00369 15.39114 31.39483
+time 4 1 16.43163 10.22037 26.65200
+time 4 0 22.75935 8.54843 31.30778
+time 7 0 22.29095 8.75185 31.04280
+time 7 1 21.13972 1.86773 23.00745
+time 7 1 12.79644 8.48942 21.28586
+time 7 0 15.68957 2.54224 18.23181
+time 7 0 15.41948 2.87690 18.29637
+time 7 1 14.79457 14.15586 28.95043
+time 7 1 10.05707 8.83926 18.89633
+time 7 0 13.55013 7.52205 21.07218
+Intel(R) Arc(TM) B570 Graphics order 1
+time 1 1 21.50033 1.55399 23.05432
+time 1 0 15.88011 2.56522 18.44533
+time 1 0 18.83416 7.02889 25.86305
+time 1 1 14.77908 15.48368 30.26275
+time 1 1 15.82599 15.55804 31.38403
+time 1 0 20.93557 10.72468 31.66025
+time 1 0 19.16967 7.58919 26.75886
+time 1 1 16.99743 14.42557 31.42300
+time 4 1 16.04763 15.31451 31.36214
+time 4 0 22.46557 9.13983 31.60540
+time 4 0 21.90166 3.44881 25.35047
+time 4 1 13.20168 7.87346 21.07513
+time 4 1 19.24615 4.31347 23.55962
+time 4 0 35.71388 0.03357 35.74746
+time 4 0 26.10557 6.24898 32.35455
+time 4 1 15.56106 14.86538 30.42644
+time 7 1 24.23903 6.00091 30.23994
+time 7 0 30.15552 3.00026 33.15578
+time 7 0 28.01442 3.37882 31.39324
+time 7 1 18.43005 4.64218 23.07223
+time 7 1 16.84540 1.42446 18.26986
+time 7 0 29.58168 0.31720 29.89888
+time 7 0 27.26700 0.02524 27.29223
+time 7 1 14.75633 6.55945 21.31578
+```
+
+Mean SYCL/direct wall per M in order 0 was 20.253/20.478,
+28.444/28.970 and 22.161/23.035 us. Order 1 gave 25.682/29.031,
+31.265/26.606 and 30.435/23.225. Host submission fell for all six
+but the rest of the wait grew. No shape wins twice. Separate
+timestamps do not establish the cause of the extra wait. Reject
+simple substitution. Test fewer submissions with recorded lists.
+
+#### Level Zero regular command list follow-up
+
+New synchronization unit, no cross-run comparisons. Retain the
+same module, validation, timer and bounds gates. Drain every
+16-expert group for each arm to protect replay, 128 groups per
+batch. A SYCL, B immediate, C regular in-order list reset,
+recorded and closed per group, D replay of a prerecorded group
+with stable addresses. Keep only one queue active at a time.
+Check two different inputs after recording, full-bit parity and
+unchanged tails for each. Report initial record time separately.
+Order ABCDDCBA twice and mirror in another process. Compare B/A,
+C/B, D/C, C/A and D/A per M on wall with both orders required.
+D is eligible only for fixed topology and addresses. No inference
+adoption, no driver direct submission. Same failure and retirement
+rules as the first screen.

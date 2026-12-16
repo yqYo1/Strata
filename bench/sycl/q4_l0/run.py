@@ -108,7 +108,7 @@ def main():
         check(not re.search(r"gpu hang|gpu reset|devcoredump|xe 0000:05:00.0:.*(reset|wedged|\*error\*)",journal,re.I),"driver")
         print(log[:20000],flush=True)
         check("B570" in log and log.endswith("PASS\n") and not re.search("UR_RESULT_ERROR|exception|device lost",log,re.I),order)
-        check(log.count("\ntime ")==(0 if order<0 else 24) and
+        check(log.count("\ntime ")==(0 if order<0 else 48) and
               log.count("\ndevice_ns ")==(15 if order<0 else 0),"counts")
         check(not re.search("error|invalid|warning",log,re.I),"runtime diagnostics")
     verify()
