@@ -13373,3 +13373,20 @@ Proceed to production-path integration study. The synthetic
 33183 savings over A extrapolate to 143–152 ms across 40 layers
 before overlap. This alone cannot close the PP gap. Temporary
 fixture verified and retired after both orders.
+
+G8 prefill trial renderer in bench/sycl/q4_l0/render.py.
+Generated patch SHA256
+9ed2719a8516d3099754754e332db46b436ae57120e2ced89503cac3318644b7.
+Original implementation from this fork's synthetic component.
+STRATA_QWEN4_PREFILL_ROWS 0 unchanged selection, 1 CPU bulk,
+2 GPU for 32–65536 tokens with the tested geometry and no
+ledger, projections or route callback. Smaller tails and unsupported
+cases retain per-group CPU uploads. ID check bit 1 additionally
+audits every GPU token and weight bit against the actual router
+inputs, preserving original order. Require all 40 markers per
+eligible window before speed tests, then compare separate 0/1
+and 1/2 arms plus 0/2 with identical GDN and decode settings.
+No extra device allocations. The source applies to G8, pending
+a coherent build after G9 retirement and full model checks.
+The first 32K audit must verify actual dispatch, handoff and
+output before any clean runs. No default change.
