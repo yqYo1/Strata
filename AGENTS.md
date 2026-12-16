@@ -421,7 +421,9 @@ integration and testing.
   the possible gain; record an unmeasured ceiling as unknown. Kernel service
   time, GPU utilization and critical-path wall time are different quantities.
   Use a profiler when attribution is unclear, then collect clean speed samples
-  separately. A stage percentage alone does not establish hardware saturation.
+  separately. Use unprivileged `xpu-smi` for supported GPU metrics following
+  the [profiling guidance](docs/RESOURCE_PROFILING.md). A stage percentage
+  alone does not establish hardware saturation.
   Distinguish requested transfer bytes from measured bus traffic, job counts
   from arithmetic volume, and overlapping queue intervals from additive wall
   time. Do not add a printed aggregate to its constituent samples. Dense-model
