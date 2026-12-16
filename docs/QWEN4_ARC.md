@@ -11745,3 +11745,40 @@ compile, 60 s trace, 90 s per process, 64 MiB total. Compare 1/0,
 per process per pair for follow-up. Combined path needs all five.
 This synthetic input isolates paired QK and half PV service only.
 Preserve samples and retire temporary files after review.
+
+##### Paired QK and half PV timing at d69caacb6e751c05ae87f5c6d782e9739a820d59
+
+Same patched and rendered digests as uniform. Binary 1400256 bytes
+b57c2a31b6fab560d031087e371e4bf525af6298af89b526ea9a026697cf4fee.
+Four traced launches and two clean processes. Both numerical warmups
+matched trace. 0/1 peak 2.86102295e-6 relative L2 1.87024696e-6,
+2/3 peak 4.42266464e-5 relative L2 2.9829462e-5. QK byte exact.
+No fresh driver faults. Each batch passed duration, timer and final
+output checks. Max timer overhead 30/40 ns. Process, variant, batch
+nanoseconds for each of the four orders (8 launches per batch).
+
+    0 0 72266694 75535984 73132094 72315135
+    0 1 64197778 64925770 62441128 64026986
+    0 2 62537319 61930375 63165643 63792835
+    0 3 52251816 52664143 51369533 53010576
+    1 0 72992790 73088581 72242125 72019736
+    1 1 63478601 63126096 63938067 63859108
+    1 2 63121869 61788977 64202205 63284245
+    1 3 52971772 54037010 52929102 51649820
+
+Median ms per launch by variant 0..3 in process order.
+
+    0 9.090452 8.014048 7.856435 6.557247
+    1 9.077182 7.958607 7.900382 6.618805
+
+All five pairs won 4/4 in both processes. Median ratios in order
+1/0, 2/0, 3/0, 3/1, 3/2 were 0.88159 0.86425 0.72133 0.81822
+0.83463 and 0.87677 0.87036 0.72917 0.83165 0.83778. Follow up
+both units with the repaired tail. This does not clear the G12
+model hold. The trial bypasses the production dispatcher, reuses a
+fixed pool and excludes index selection, live staging and decode.
+Next integrate the patch into the isolated engine with stage markers
+and verify staging lifetimes before short validated model checks.
+Keep the trial controller for the next engine comparison.
+Retire /tmp/strata-q4-rows-ih255tk0 after push, 7 files 1548957 bytes
+list eab43648bb77336334d04b3961bb693d50aa9ed22a9bd79eda472add6187637f.
