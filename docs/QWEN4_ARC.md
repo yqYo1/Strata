@@ -11782,3 +11782,28 @@ and verify staging lifetimes before short validated model checks.
 Keep the trial controller for the next engine comparison.
 Retire /tmp/strata-q4-rows-ih255tk0 after push, 7 files 1548957 bytes
 list eab43648bb77336334d04b3961bb693d50aa9ed22a9bd79eda472add6187637f.
+
+#### G13 bounded prefill attention recovery
+
+G12 long QSA is unsafe to retry unchanged. Close its trial build
+and transfer both QSA and seven-row consumers to G13. Source
+6b923875e62d7be016a0a6899f02291c3ccbd4ee and all 31 patches,
+generator and original recipe recovered from pushed Git. Matched
+staged Niko source, generated fixture, toolchain manifests and
+all three binary hashes and sizes against the G12 record retained
+at 6b10ed09986a1e60f76c06eaa89c973f9283c7ac. No locks, open
+files or active consumer. Retire only the private G12 state
+qwen4-arc-0178-opt-panel after recheck, 174 files 565112749 bytes
+list 164645bbc3be77471919b5a63b9993b01a9a32c44f3e5e8618c5f660efc954b2.
+Retain the exact staged native tree for the next patch and preserve
+ordinary and unified fallback builds.
+
+The G12 prefill producer writes the token vector into distinct t0
+slices, or explicitly waits for the single-buffer diagnostic upload.
+Router readback calls compute_ready before repopulating row buffers.
+PLE alternates two host buffers and polls a sequence written after
+the upload. The volatile polling contract deserves separate review.
+It runs at the embedding layer, well before the reported layer 31.
+Resident KV avoids the previous-window KV prefetch at position zero.
+No graph replay in the checked attention queue. Retain the safety
+hold on G12 and keep G13 under validation until staged checks pass.
