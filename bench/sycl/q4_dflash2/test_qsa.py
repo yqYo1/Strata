@@ -2,7 +2,7 @@
 import contextlib
 import io
 import unittest
-from qsa import ARMS, ORDERS, PAIRS, QSA, eligible, gates, receipt
+from qsa import ARMS, ORDERS, PAIRS, QSA, eligible, gates, receipt, stages
 
 
 class QSAChecks(unittest.TestCase):
@@ -10,6 +10,22 @@ class QSAChecks(unittest.TestCase):
         stream = contextlib.redirect_stdout(io.StringIO())
         stream.__enter__()
         self.addCleanup(stream.__exit__, None, None, None)
+
+    def test_progress_requires_ordered_completions(self):
+        lines = []
+        for layer in range(3, 40, 4):
+            for start, n in ((0, 2048), (2048, 1)):
+                for step in ("pages", "mapped"):
+                    lines.append(f"Q4Stage {step} layer={layer} start={start} rows={n}")
+                for v in (0, 2):
+                    lines.append(f"Q4Stage enter variant={v} rows={n}")
+                    lines.append(f"Q4Stage complete variant={v} rows={n}")
+        stages("\n".join(lines), 2, 2049, 2048)
+        for bad in (lines[:-1], lines[1:], lines[:2]+lines[3:4]+lines[2:3]+lines[4:], lines+lines):
+            with self.assertRaises(RuntimeError):
+                stages("\n".join(bad), 2, 2049, 2048)
+        with self.assertRaises(RuntimeError):
+            stages("\n".join(lines), 0, 2049, 2048)
 
     def test_candidate_coverage_and_bounds(self):
         line = ("Q4QSA mask=15 check=1 rows=49018 select=490180 attn=490180 direct=20510 "

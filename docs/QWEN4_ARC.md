@@ -11827,3 +11827,22 @@ Stop on any fault, mismatch or incomplete checks. No long input
 until explicit short QSA variant validation with progress markers.
 Recover the standalone G12 fixture with its G12 source from
 6b10ed09986a1e60f76c06eaa89c973f9283c7ac.
+
+##### G13 receipt and short QSA admission
+
+Full build 7ec6f56b4b632fe2262424430825811e3b5702e3 passed 144 steps.
+Source diff f40f8d307a84f2ee98b5d8eae76927b117521dcc209b88cb695818335df8cf8e.
+All manifest and executable digests and sizes checked against build
+outputs. See tools/sycl/qwen4_dflash2_build.json in this commit.
+Retire /tmp/q4-g13-build-RsmChk4 5529548 bytes after push, SHA256
+8a4cf60823118f139a189d3c1191d7bc89c2fc4d1848b2bad93214ed6709bb6c.
+
+After host tests, mask and qualify succeed, run qsa.py short once.
+Separate Q4 DFlash2 layer processes B then C then D, same 4889 fresh
+chunk request, 4888 layer-major rows at 2048. Require every stage
+marker in order, ten layers, all three chunks, matching completion
+for every submitted variant, same request hash, normal service, tap
+and draft checks, exact paired results and PV per-tile relative L2
+<=0.003 and normalized peak <=0.006. Keep inherited 1200 s, 64 MiB,
+parameter validation and journal limits. Stop on any failure.
+No timing or long-input qualification from these checks.

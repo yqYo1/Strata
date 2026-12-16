@@ -180,7 +180,7 @@ def components(root, revision):
     print("selector agreement", agreement, count, "max confidence delta", drift, flush=True)
 
 
-def service(root, revision, case, kind, mode=None):
+def service(root, revision, case, kind, mode=None, *, qsa_mask=None):
     from compare import benchmark_path
     label = f"{kind}-{case}"
     cmd = [sys.executable, "-B", SYCL / "qwen4_arc_bench.py",
@@ -189,6 +189,11 @@ def service(root, revision, case, kind, mode=None):
            "--draft-conf", "0.6", "--spec", "8", "--runs", "1"]
     cmd.append("--no-layer-major" if case == "ordinary" else "--layer-major")
     extra = {} if mode is None else {"STRATA_QWEN4_DF2_PREFILL": str(mode)}
+    if qsa_mask is not None:
+        require(case == "layer" and kind == "q4" and mode is None and qsa_mask in (1, 2, 3),
+                "short QSA audit scope")
+        extra.update(STRATA_QWEN4_PREFILL_QSA=str(qsa_mask), STRATA_QWEN4_QSA_REPORT="1",
+                     STRATA_QWEN4_QSA_CHECK="1")
     log = run(root, revision, label, cmd, 1200, lambda pid: live_native(pid, kind, mode),
               PATH=benchmark_path(), STRATA_ESIMD_LV="2", STRATA_COPY_ENGINE="0",
               STRATA_DF2_RING_LOG="1", STRATA_DF2_RING_STATS="1", STRATA_DF2_TIMING="1", **extra)

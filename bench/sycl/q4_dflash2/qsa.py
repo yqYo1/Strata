@@ -8,7 +8,7 @@ import sys
 import tempfile
 
 from compare import process
-from screen import PYTHON, digest, git, require
+from screen import PYTHON, digest, git, require, service
 from sweeps import Sweep
 
 # Pair QK and PV independently. Keep banding without compaction as
@@ -29,7 +29,24 @@ def eligible(result):
     return {arm: passed[arm] for arm in PARENTS}
 
 
-def receipt(server, mask, trace):
+def stages(server, mask, rows, chunk):
+    found = [line for line in server.splitlines() if line.startswith("Q4Stage ")]
+    expected = []
+    if mask:
+        variants = [v for v in range(4) if v & mask == v] if mask & 3 else []
+        for layer in range(3, 40, 4):
+            for start in range(0, rows, chunk):
+                n = min(chunk, rows - start)
+                for event in ("pages", "mapped"):
+                    expected.append(f"Q4Stage {event} layer={layer} start={start} rows={n}")
+                for variant in variants:
+                    for event in ("enter", "complete"):
+                        expected.append(f"Q4Stage {event} variant={variant} rows={n}")
+    require(found == expected, ("QSA stage order or coverage", len(found), len(expected)))
+    print("QSA stage markers", len(found), flush=True)
+
+
+def receipt(server, mask, trace, expected_rows=49018):
     lines = [line for line in server.splitlines() if line.startswith("Q4QSA ")]
     if not trace:
         require(not lines, "QSA audit on timing run")
@@ -49,7 +66,7 @@ def receipt(server, mask, trace):
     # narrower band can still fit. Each non-direct row needs 513+ blocks.
     direct_rows = 10 * 2051 if mask & 4 else 0
     guaranteed = 10 * (4 * 1536 - 2051)
-    require(m == mask and check == int(mask != 0) and rows == 49018 and
+    require(m == mask and check == int(mask != 0) and rows == expected_rows and
             select == (10 * rows if mask & 4 else 0) and attn == (10 * rows if mask & 3 else 0) and
             direct == direct_rows and direct + packed + full == select and
             513 * packed <= retained <= 1536 * packed and
@@ -82,6 +99,7 @@ class QSA(Sweep):
     def validate(self, server, rows, cap, trace):
         super().validate(server, rows, cap, trace)
         receipt(server, self.mask, trace)
+        stages(server, self.mask if trace else 0, 49018, 2048)
 
 
 def gates(groups):
@@ -102,12 +120,28 @@ def gates(groups):
 
 
 def main():
-    require(len(sys.argv) == 2 and sys.argv[1] in ("audit", "timing"), "choose audit or timing")
+    require(len(sys.argv) == 2 and sys.argv[1] in ("short", "audit", "timing"), "choose audit or timing")
     require(digest(Path(sys.executable)) == PYTHON, "pinned Python")
     revision = git("rev-parse", "HEAD")
     audit = sys.argv[1] == "audit"
     root = Path(tempfile.mkdtemp(prefix="strata-q4-qsa-" + sys.argv[1] + "-"))
     print(root, flush=True)
+    if sys.argv[1] == "short":
+        payloads = set()
+        for arm in "BCD":
+            folder = root / arm
+            folder.mkdir(mode=0o700)
+            mask = ARMS[arm]
+            row, = service(folder, revision, "layer", "q4", qsa_mask=mask)
+            require(row["read_tokens"] == row["prompt_tokens"] == 4889 and not row["reused_tokens"],
+                    "short QSA workload")
+            payloads.add(row["request_sha256"])
+            require(len(payloads) == 1 and None not in payloads, "short request changed")
+            server = (folder / "q4-layer/server.log").read_text(errors="replace")
+            receipt(server, mask, True, 4888)
+            stages(server, mask, 4888, 2048)
+            print("short QSA", arm, row["request_sha256"], flush=True)
+        return
     receipts, groups = {}, []
     for index, order in enumerate(("".join(ARMS),) if audit else ORDERS):
         group = {}
