@@ -11381,3 +11381,16 @@ G12 fresh build plan. Compare all 16 tool and driver paths
 to qwen4_arc_gpu.sha256 including their order and actual hashes.
 The first nine generated and project inputs keep separate checks.
 All other G12 gates and source patches remain unchanged.
+
+At fc147784b65b346e2fa9ef0caa385d7be5f76682 G12 passed
+toolchain checks but the shell file-size limit also applied
+to ar (file size limit exceeded at libstrata_kernels.a).
+No linked fixture or engine. Retire partial panel build,
+158 files 92622736 bytes list
+ea7a7bee0d21e1caf83b6d3ee7b81fed4c88b22a06c50de65ea46f62769b8db1
+and /tmp/q4-g12-build-jyuvHci 4398710 bytes SHA256
+dff5ff89d87b77bb03e86cc467187b6d8fcdc79ca95a2ab8d9b12c6b8c65cabd.
+New G12 build, identical source and checks. Use bash pipefail,
+disable core dumps, 3600 s timeout with 10 s kill grace, capture
+combined build log through head -c 67108864 and reject a full
+log. No global file-size limit.
