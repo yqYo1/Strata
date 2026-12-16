@@ -13320,3 +13320,18 @@ check. With free generation, adaptive TG 38.73/37.55 lost
 to 38.79/38.20 fixed wide on the 33254-token prose input.
 Different generated lengths prevent attributing the difference
 to dispatch. Production settings remain unchanged.
+
+### Prefill grouping with router bank reuse
+
+Repeat the isolated B570 grouping comparison with D copying sorted
+rows back to the input banks from disjoint scratch (6293504 bytes
+at 65536 tokens). A per-group host uploads, B bulk host uploads,
+C separate GPU outputs. Refresh banks outside each timed interval
+in every arm. Validation first including 1/31/32/33/65536 tokens,
+bad ids, invalid lengths and short workspace. Require exact counts,
+stable rows, weights, guards, full coverage, no driver or validation
+errors. Stop on any failure. Clean independent orders 01233210 twice
+and its reverse-arm mapping, 32 passes per batch, minimum 1 ms,
+4097/33183/65535 tokens. Advance D for production-path investigation
+only if it beats both host means at each length in both orders.
+Compare C separately to quantify reuse cost. No model inference claim.

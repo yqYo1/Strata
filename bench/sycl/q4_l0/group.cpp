@@ -1,5 +1,5 @@
 // Qwen4 layer-major prefill routing trial. Synthetic device-resident router output.
-#include <sycl/sycl.hpp>
+#include "group.hpp"
 #include <algorithm>
 #include <array>
 #include <chrono>
@@ -12,74 +12,10 @@
 #include <vector>
 
 using Clock=std::chrono::steady_clock;
-constexpr int E=256, K=8, block=256;
+using namespace strata::qwen4_prefill_rows;
 using Counts=std::array<int,E>;
 void check(bool ok,const char* what) {
     if(!ok) throw std::runtime_error(what);
-}
-
-// Per-tile counts, then exclusive tile offsets for every expert. Input
-// indices are unique within a tile. The scatter uses one bit per lane.
-void prefill_group(sycl::queue& q,int n,const int* ids,const float* weights,
-                   int* hist,int* counts,int* tokens,float* scales) {
-    int tiles=(n+block-1)/block;
-    sycl::nd_range<1> grid{sycl::range<1>(tiles*block),sycl::range<1>(block)};
-    q.submit([&](sycl::handler& h){
-        sycl::local_accessor<int,1> bins(E,h);
-        h.parallel_for(grid,[=](sycl::nd_item<1> it){
-            int i=it.get_global_linear_id(),lane=it.get_local_linear_id();
-            bins[lane]=0;
-            it.barrier(sycl::access::fence_space::local_space);
-            if(i<n) {
-                int e=ids[i];
-                if(unsigned(e)<E)
-                    sycl::atomic_ref<int,sycl::memory_order::relaxed,sycl::memory_scope::work_group,
-                        sycl::access::address_space::local_space>(bins[e]).fetch_add(1);
-            }
-            it.barrier(sycl::access::fence_space::local_space);
-            hist[it.get_group_linear_id()*E+lane]=bins[lane];
-        });
-    });
-    q.parallel_for(sycl::nd_range<1>(E*block,block),[=](sycl::nd_item<1> it){
-        int e=it.get_group_linear_id(), lane=it.get_local_linear_id();
-        int stride=(tiles+block-1)/block;
-        int begin=lane*stride,end=sycl::min(tiles,begin+stride);
-        int sum=0;
-        for(int j=begin;j<end;++j) sum+=hist[j*E+e];
-        int off=sycl::exclusive_scan_over_group(it.get_group(),sum,sycl::plus<int>());
-        for(int j=begin;j<end;++j) {
-            int t=hist[j*E+e];
-            hist[j*E+e]=off;
-            off+=t;
-        }
-        if(lane==block-1) counts[e]=off;
-    });
-    q.parallel_for(sycl::nd_range<1>(E,E),[=](sycl::nd_item<1> it){
-        int e=it.get_local_linear_id();
-        counts[E+e]=sycl::exclusive_scan_over_group(it.get_group(),counts[e],sycl::plus<int>());
-    });
-    q.submit([&](sycl::handler& h){
-        sycl::local_accessor<unsigned,1> mask(8*E,h);
-        h.parallel_for(grid,[=](sycl::nd_item<1> it){
-            int i=it.get_global_linear_id(),lane=it.get_local_linear_id();
-            for(int w=0;w<8;++w) mask[w*E+lane]=0;
-            it.barrier(sycl::access::fence_space::local_space);
-            int e=i<n?ids[i]:-1;
-            unsigned bit=1u<<(lane%32);
-            if(unsigned(e)<E)
-                sycl::atomic_ref<unsigned,sycl::memory_order::relaxed,sycl::memory_scope::work_group,
-                    sycl::access::address_space::local_space>(mask[(lane/32)*E+e]).fetch_or(bit);
-            it.barrier(sycl::access::fence_space::local_space);
-            if(unsigned(e)>=E) return;
-            int dest=counts[E+e]+hist[it.get_group_linear_id()*E+e];
-            for(int w=0;w<lane/32;++w) dest+=sycl::popcount(mask[w*E+e]);
-            dest+=sycl::popcount(mask[(lane/32)*E+e]&(bit-1));
-            if(unsigned(dest)<unsigned(n)) {
-                tokens[dest]=i/K;
-                scales[dest]=weights[i];
-            }
-        });
-    });
 }
 
 void run(sycl::queue& q,int length,int order) {
@@ -101,9 +37,33 @@ void run(sycl::queue& q,int length,int order) {
     auto *di=(int*)dev(n*4),*dt=(int*)dev((n+64)*4);
     auto *dw=(float*)dev(n*4),*ds=(float*)dev((n+64)*4);
     auto *hist=(int*)dev(((n+255)/256)*E*4),*dc=(int*)dev(2*E*4);
+    auto *scratch=(unsigned char*)dev(scratch_bytes(n)+256);
+    q.memset(scratch,0xff,scratch_bytes(n)+256);
     auto *hc=(int*)host(E*4);
     q.memcpy(di,ids.data(),n*4);
     q.memcpy(dw,weights.data(),n*4).wait_and_throw();
+    if(length==1) {
+        for(int rows:{0,K-1,65537*K,K}) {
+            bool rejected=false;
+            try {
+                prefill_reuse_bank(q,rows,dt,ds,scratch,rows==K?scratch_bytes(n)-1:SIZE_MAX,hc);
+            } catch(const std::invalid_argument&) { rejected=true; }
+            check(rejected,"accepted bad workspace");
+        }
+        for(int bad:{-1,E}) {
+            q.memcpy(dt,di,n*4);
+            q.memcpy(ds,dw,n*4);
+            q.memcpy(dt+n-1,&bad,sizeof(bad)).wait_and_throw();
+            bool rejected=false;
+            try {
+                prefill_reuse_bank(q,n,dt,ds,scratch,scratch_bytes(n),hc);
+            } catch(const std::runtime_error& ex) {
+                rejected=std::string(ex.what())=="Qwen4 prefill invalid route";
+            }
+            check(rejected && std::accumulate(hc,hc+E,0)==n-1,"bad route count");
+        }
+        std::puts("bounds PASS");
+    }
     auto cpu=[&](){
         std::fill_n(hc,E,0);
         for(int i=0;i<n;++i) {
@@ -121,11 +81,16 @@ void run(sycl::queue& q,int length,int order) {
     auto batch=[&](int arm,bool timed){
         q.memset(dt,255,(n+64)*4);
         q.memset(ds,255,(n+64)*4).wait_and_throw();
-        int reps=timed?16:1;
+        int reps=timed?32:1;
         int groups=0;
-        auto start=Clock::now();
+        Clock::duration elapsed{};
         for(int pass=0;pass<reps;++pass) {
-            if(arm==2) {
+            q.memcpy(dt,di,n*4);
+            q.memcpy(ds,dw,n*4).wait_and_throw();
+            auto start=Clock::now();
+            if(arm==3) {
+                prefill_reuse_bank(q,n,dt,ds,scratch,scratch_bytes(n),hc);
+            } else if(arm==2) {
                 prefill_group(q,n,di,dw,hist,dc,dt,ds);
                 q.memcpy(hc,dc,E*4).wait_and_throw();
             } else {
@@ -162,8 +127,11 @@ void run(sycl::queue& q,int length,int order) {
                 q.memcpy(ds,hs,n*4);
             }
             q.wait_and_throw();
+            elapsed+=Clock::now()-start;
         }
-        auto elapsed=Clock::now()-start;
+        std::array<unsigned char,256> guard;
+        q.memcpy(guard.data(),scratch+scratch_bytes(n),256).wait_and_throw();
+        check(std::all_of(guard.begin(),guard.end(),[](unsigned char v){return v==255;}),"scratch overrun");
         check(std::equal(expected.begin(),expected.end(),hc),"counts");
         std::vector<int> t(n+64);
         std::vector<float> w(n+64);
@@ -174,7 +142,7 @@ void run(sycl::queue& q,int length,int order) {
             check(t[i]==ht[i] && w[i]==hs[i],"order or weight");
             if(i && t[i]<t[i-1]) ++p;
         }
-        check(p>0,"degenerate");
+        check(length<=1 || p>0,"degenerate");
         for(int i=n;i<n+64;++i) check(t[i]==-1 && std::isnan(w[i]),"tail");
         if(timed) {
             check(elapsed>=std::chrono::milliseconds(1),"short batch");
@@ -182,8 +150,9 @@ void run(sycl::queue& q,int length,int order) {
                 std::chrono::duration<double,std::micro>(elapsed).count()/reps);
         } else std::printf("group PASS %d %d %d\n",length,arm,groups);
     };
-    for(int arm:{0,1,2}) batch(arm,false);
-    if(order>=0) for(int arm:{0,1,2,2,1,0,0,1,2,2,1,0}) batch(order?2-arm:arm,true);
+    for(int arm:{0,1,2,3}) batch(arm,false);
+    if(order>=0) for(int arm:{0,1,2,3,3,2,1,0,0,1,2,3,3,2,1,0}) batch(order?3-arm:arm,true);
+    sycl::free(scratch,q);
     for(auto ptr:{hi,ht,di,dt,hist,dc,hc}) sycl::free(ptr,q);
     for(auto ptr:{hw,hs,dw,ds}) sycl::free(ptr,q);
 }
@@ -199,6 +168,7 @@ int main(int argc,char** argv) {
     const auto t=Clock::now();
     for(int i=0;i<1000;++i) (void)Clock::now();
     check(Clock::now()-t<std::chrono::milliseconds(1),"clock");
+    if(order<0) for(int tokens:{1,31,32,33,65536}) run(q,tokens,order);
     for(int tokens:{4097,33183,65535}) run(q,tokens,order);
     std::puts("PASS");
 }
