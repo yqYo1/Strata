@@ -11126,3 +11126,23 @@ unknown. Saving about 19–21 us per draft call alone cannot close
 the decode gap. No service promotion. Retire after push
 /tmp/strata-q4-df2-head-yh45iiw8 12 files 187348 bytes list
 4327d79641ccce0810f136b1e0552da6d8a8c4f75bee6983fc58c6dee1591713.
+
+##### G11 one-window index audit
+
+At a8eee171ef487f61a544514a04425fba26f3f3d6 indexer.py one audit
+passed. A/B independent traced processes, one post-warmup request
+each 9de6f20fc632afc1d928695a32c9abffba2e2bb5971c6acf7c9c00584d44cc61,
+49019 read, zero reused, 24 generated, 17/17 accepted. Initial
+2244 slots and 1171 MiB free, 1306 slots in sweep, FP32 bank
+2770026496 bytes, one sweep of 49018 rows, subchunk 2048.
+A 4259 and B 4096 covered 1920 batches, 1600 full eligible,
+11419200 columns and 3430/3520 GEMMs. B replay verified
+2910105600 scores and ordered IDs on identical inputs across
+all 1600 eligible batches. Inspected 209715200 Q and 15646720 K
+components, maxima 9.67012405/9.33287048, 18900 tiny nonzeros.
+A/B prompt ms 33826.3/57046.1, pp 1449.1/859.3, TTFT
+33.897/57.102 s, tg 61.5/64.5. B includes replay, no speed
+comparison. One timing is now eligible. Multi still needs audit.
+Retire /tmp/strata-q4-index-one-audit-dt39fqxm after push,
+12 files 61143 bytes relative list SHA256
+68c0d0348b118046f85d23b7d6db58b240bcbe838ea27571275fc50995947851.
