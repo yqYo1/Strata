@@ -11725,3 +11725,23 @@ This explains the direction of the error difference without proving
 all downstream errors acceptable. No model adoption or fault cause
 inferred. Retire /tmp/strata-q4-rows-lu0itsyj after push, 5 files
 1542723 bytes list 8b96ac5b713ce15257f8f6bfd6ce03ca1b6452da8d8df6509aa249306cdc7234.
+
+##### Patched QSA component timing
+
+Run check.py timing once. Measure only direct template execution and
+queue submission through completion on B570, excluding production
+dispatch and all other stages. 512 queries, 49152 pool cells, 512
+sorted noncontiguous four-token blocks per query plus 0..3 tail
+tokens. Same signed distribution and numerical gates as before.
+Use the eight-dimension V and two-head Q periodicity for the oracle.
+Require four successful traced launches before either timing process.
+Two independent unobserved processes, each with four numerical warmups
+and orders 0123, 3210, 1302, 2031. Eight launches per timed batch
+including final wait. Every final output byte must match warmup after
+a fresh sentinel. Require >=1 ms per batch and >1000 times maximum
+of 1000 timer probes. Stop on failed gate or driver fault. 240 s
+compile, 60 s trace, 90 s per process, 64 MiB total. Compare 1/0,
+2/0, 3/0, 3/1 and 3/2. Require lower median and at least 3/4 wins
+per process per pair for follow-up. Combined path needs all five.
+This synthetic input isolates paired QK and half PV service only.
+Preserve samples and retire temporary files after review.

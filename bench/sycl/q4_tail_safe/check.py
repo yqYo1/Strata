@@ -26,7 +26,7 @@ def verify(rev):
 
 
 def main():
-    require(sys.argv[1:] in ([], ["attention"]), "mode")
+    require(sys.argv[1:] in ([], ["attention"], ["timing"]), "mode")
     full = len(sys.argv) == 2
     rev = git("rev-parse", "HEAD")
     verify(rev)
@@ -69,6 +69,16 @@ def main():
             print(line)
     require(record == (exe.stat().st_size, digest(exe)), "binary changed")
     print("verified", marker, flush=True)
+
+    if sys.argv[1:] == ["timing"]:
+        for repeat in range(2):
+            verify(rev)
+            require(inputs == (digest(kernel), digest(rows)), "rendered source")
+            require(record == (exe.stat().st_size, digest(exe)), "binary")
+            log = run(root, rev, f"timing{repeat}", [*recipe, "timing", root], 90)
+            require(log.count(marker) == 1 and log.count("batch ") == 16, "incomplete timing")
+            print(log, flush=True)
+            require(record == (exe.stat().st_size, digest(exe)), "binary changed")
 
 
 if __name__ == "__main__":

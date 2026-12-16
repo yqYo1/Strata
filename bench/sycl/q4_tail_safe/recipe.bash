@@ -16,6 +16,7 @@ build)
         -fsycl-default-sub-group-size=32 -fsycl-device-code-split=per_kernel -fp-model=precise \
         -Xsycl-target-backend=spir64_gen '-device bmg-g21' -I"$2" bench/sycl/q4_tail_safe/"$3".cpp -o "$2/q4_tail_probe"
     ;;
+timing) exec "$2/q4_tail_probe" timing ;;
 trace)
     export UR_ENABLE_LAYERS=UR_LAYER_TRACING,UR_LAYER_PARAMETER_VALIDATION
     export UR_LOG_TRACING='level:info;flush:info;output:stderr'
