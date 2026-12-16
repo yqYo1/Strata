@@ -11568,3 +11568,42 @@ comparisons and recursively every prerequisite. B vs A, C vs A,
 D vs ABC, E vs A, F vs AE, I vs ABE, J vs ACE, H vs ADEIJ and
 G vs ADFH. Keep local results separate from full-model numerical,
 quality, handoff, decode and physical-context qualification.
+
+##### G12 stop at 1fd3498c19a8f1761593457ccceb44c3ad77d361
+
+57 host tests passed. Audit A/B/C reached 49018 rows, same 49019
+fresh payload 9de6f20fc632afc1d928695a32c9abffba2e2bb5971c6acf7c9c00584d44cc61,
+1306 slots on loan, 2770026496 bytes. B and C each mapped and
+attended 490180 rows. B exact 980360, C compared 980360 with
+relative L2 0.000172601624 and peak 0.000386191171. Audit
+prompt ms / TTFT s A 32805.7/32.867 B 48247.3/48.306 C
+48198.3/48.307. No speed evidence.
+
+D stopped at the last progress marker layer 31 chunk 12288.
+Host watchdog reported no progress for 60 s, 62/62 expert jobs
+done and 5/5 workers parked. Zero generated, SIGABRT after 118 s.
+Kernel journal 2026-12-16 16:13:10 UTC xe 0000:05:00.0 GT0 CCS
+engine reset logical_mask 0x1 guc_id 6 state 0x289. Controller
+exited 1. No owned process or lock remains. No manual reset.
+Order of fault versus watchdog teardown and stalled operation
+unknown. D checks four variants in series, so this does not
+identify variant 3. E through J and all timing withheld.
+
+Source review of G12 qwen4_qsa_trial.hpp and qsa_prompt_attn_esimd.dp.cpp:
+in-order queue with output fill, submit and synchronous readback before
+host buffer reuse. Direct ESIMD launch outside decode replay. All four
+work-items share n and barrier trip count. LV2 SLM uses 8192 bytes
+for Q and 8192 for scores. The ID allocation requests T * 2051 ints.
+At c0=2048 the K and V calls can form row pointers at offsets 2080,
+2112 and 2144 even though every lane there is masked. Avoid forming
+these out-of-row pointers before requalification. No evidence yet
+that a masked load reached memory or caused this event. Page checks
+cover live IDs. Audit the remaining async staging and graph boundary
+before a new model run. Retire /tmp/strata-q4-qsa-audit-ez6e3bdb
+after push, 24 files 141197 bytes relative list
+58a364c4612043ccd269d9cbd03ac8f9a7ef9ceab46a76d46ff0521fca40e8fd.
+
+Isolate the entire prompt path. Run only screen.py mask once, 180 s
+under existing UR tracing and parameter validation with the existing
+bounded log and journal guards. Require all 145 expected submissions
+and mask checks, stop on any fresh fault. This cannot clear QSA.
