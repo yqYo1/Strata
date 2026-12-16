@@ -13,7 +13,8 @@ PERIOD = 257
 LENGTHS = (33184, 262127)
 UNIT = 1 << 28
 SCALE = UNIT * UNIT
-MODES = ("exact", "round-final", "split", "fma", "reverse", "tree", "reverse-heads")
+MODES = ("exact", "round-final", "split", "fma", "reverse", "tree", "reverse-heads",
+         "packed-full", "packed-three", "full-final", "three-final")
 
 
 def guard():
@@ -27,6 +28,8 @@ def guard():
     assert git("show", "HEAD:" + str(HERE.relative_to(ROOT))) == HERE.read_bytes()
     data = git("show", SOURCE + ":bench/sycl/q4_prefill_index/reference.inc")
     assert sha256(data).hexdigest() == "0c9af78f1d1df87da726b7f81bed92db59da01780f86a46dc29a8e30484d9c2a"
+    kernel = git("show", SOURCE + ":bench/sycl/q4_prefill_index/index_xmx.hpp")
+    assert sha256(kernel).hexdigest() == "0294738a276dd65b8b8776a78c562ec3885cc85a751e2e6be0fe297f5f88bac6"
 
 
 def rn(value):
@@ -66,9 +69,29 @@ def add(values):
     return total
 
 
-def score(query, key):
+def pack(x):
+    def half(v):
+        return struct.unpack("<e", struct.pack("<e", v))[0]
+    high = half(x / UNIT)
+    low = half((x / UNIT - high) * 2048) / 2048
+    assert int(low * UNIT) == low * UNIT
+    return int(high * UNIT) + int(low * UNIT), int(low * UNIT)
+
+
+def score(query, key, packed):
     dots = []
+    full = three = 0
     for head in query:
+        # Exact accumulation of the represented operands isolates the missing
+        # low-low product from packing and device accumulation order.
+        total = omitted = 0
+        for x, y in zip(head, key, strict=True):
+            a, al = packed[x]
+            b, bl = packed[y]
+            total += a * b
+            omitted += al * bl
+        full += max(0, total)
+        three += max(0, total - omitted)
         products = [x*y for x, y in zip(head, key, strict=True)]
         rounded = list(map(rn, products))
         exact, split, fused = sum(products), add(rounded), add(products)
@@ -78,7 +101,7 @@ def score(query, key):
         dots.append((exact, split, fused, reverse, rounded[0]))
     exact, split, fused, reverse, tree = [[max(x, 0) for x in v] for v in zip(*dots)]
     return (sum(exact), rn(sum(exact)), add(split), add(fused), add(reverse),
-            add(tree), add(reversed(fused)))
+            add(tree), add(reversed(fused)), full, three, rn(full), rn(three))
 
 
 def selected(scores, cells):
@@ -110,9 +133,10 @@ def main():
         for y in (x, -x):
             assert rn(y) == int(struct.unpack("<f", struct.pack("<f", y))[0])
     queries, keys = data()
+    packed = {x: pack(x) for q in queries + [keys] for head in q for x in head}
     changed, added, worst, first = Counter(), Counter(), Counter(), {}
     for i, query in enumerate(queries):
-        scores = list(zip(*(score(query, k) for k in keys)))
+        scores = list(zip(*(score(query, k, packed) for k in keys)))
         for mode, values in zip(MODES, scores):
             worst[mode] = max(worst[mode], max(abs(x-y) for x, y in zip(scores[0], values)))
         for length in LENGTHS:
@@ -136,7 +160,7 @@ def main():
                     a, b = min(exact - set(choice)) // 4 % PERIOD, min(extra) // 4 % PERIOD
                     assert scores[0][a] >= scores[0][b]
                     first.setdefault(key, (i, a, b, scores[0][a]-scores[0][b]))
-            for a, b in ((2, 3), (3, 4), (2, 5), (3, 6)):
+            for a, b in ((2, 3), (3, 4), (2, 5), (3, 6), (7, 8), (9, 10), (1, 9)):
                 key = (length, MODES[a], MODES[b])
                 extra = set(choices[b]) - set(choices[a])
                 changed[key] += bool(extra)

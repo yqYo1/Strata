@@ -14372,3 +14372,33 @@ this dataset. Preserve the first swapped keys and exact score
 gap. Stop on any invariant failure. Host models alone cannot
 identify the device reduction tree. Compare actual GPU scores
 and IDs before attributing either device path or adopting a fix.
+
+At 601759bda4eab4847415c39bf0364fefedd3fe9f replay.py passed the
+rounding and stable sort checks. Each cell gives queries changed
+out of 256 and total new members relative to exact scores. Last
+column gives the first changed query, removed and added basis
+and exact gap in units of 2^-56 for the shorter length.
+
+    mode          peak abs     33184  262127  first
+    round-final   4.738472e-7  5/246  1/500   65 204 125 6072195281
+    split         2.408340e-6  5/393  1/1004  6 22 34 13495823967
+    fma           2.212685e-6  4/333  1/1004  6 22 34 13495823967
+    reverse K     2.444264e-6  2/242  1/500   123 174 3 962665174
+    tree          9.358585e-7  5/271  0/0     91 52 245 2045663121
+    reverse heads 2.576523e-6  5/333  1/1004  6 22 34 13495823967
+    split vs fma               3/180  0/0
+    split vs tree              6/494  1/1004
+    fma vs reverse K           5/449  1/504
+    fma vs reverse heads       2/120  0/0
+
+All longer differences start at query 223, basis 255 vs 99,
+gap 4572658942 units. Final rounding alone changes membership.
+The repeated basis amplifies cutoff effects. No device attribution.
+
+Next repeat unchanged cases, also forming the stored FP16 high
+and scaled residual (2048) as in the pinned index_xmx.hpp. Sum
+their exact products with and without low times low, apply positive
+part per head and compare before and after final FP32 rounding.
+Use the same guards and record discrepancies even if they shrink.
+Omitting the low product is an approximation outside the order
+exception. No timings or model extrapolation.
