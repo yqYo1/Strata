@@ -10774,3 +10774,29 @@ warnings require actual dispatch confirmation. Retire successful
 f6fcc1debcaa8a106f8f608dade0334072f8e426c67819ebedc36037611d4c9c).
 Run screen.py width, mask bound 180 s and Q4 bound 600 s,
 shared 64 MiB log cap. Require all markers and re-admission.
+
+#### G9 width prefix and live comparison
+
+def3f33458dcb79739f4c9c57111eb0542263a94 mask and q4 passed.
+145 successful traced submissions, 28 masks, eight 7/3/7
+switches with exact first three logits rows, IDs and probabilities,
+no writes to inactive logits, all seven legacy widths and ring
+rewind=59 swapped=2035 cold=2035. Retire verified
+/tmp/strata-q4-dflash2-width-fub1ja80 after push, mask.log
+725340 bytes 87fde17ac7cb59c134325fa52d67e92895392413fcadef447cbaee5079470e27
+and q4.log 4495 bytes c6b92f330c204ee937cfbe7c4c05c3a00121339c11c749219c41acfece64eef7.
+
+Use service.py settings with GDN A, G9 and confidence 0.6.
+First run width.py with committed revision, prose 15, order
+1551, to see whether any actual short work and TG benefit survive.
+1 wide, 5 adaptive selector and verification. Compare 01 for
+graph overhead, 12 and 13 for fixed and adaptive verification,
+24 and 35 for the extra head changes, using mirrored pairs
+independently before attribution. Preserve strong code separately.
+Two fresh processes per arm. Require lower mean wall and higher
+TG in both pairings with no PP loss for advancement. Record
+output, acceptance, selected widths and unmatched work. Identical
+code answer and strong acceptance required on code. No claim on
+weak workloads or adoption without longer repeated qualification.
+Keep existing admission, safety, deadline, budget and stop gates.
+If the first trial fails, isolate the failure before more work.
