@@ -11681,3 +11681,16 @@ for each variant, paired QK byte equality with each PV path, four
 successful launches and no new faults. This tests full attention on
 controlled data only. Keep nonuniform scores and model qualification
 separate. Retire the fixture binary after verification.
+
+##### Uniform attention passed at d711d3d1e686f96fc5793365c00bdb0aff0ef3c2
+
+Same patched digest. Rendered source
+c10fe5f55599b3ccbdc62774e33565eeb0d1be56ff340b56cb6053c9dedea4ca.
+Binary 1371288 bytes 37f33268ea9ba0605572d2f2fca6305d132c27d942bf2d35e290191c2238ec2f.
+Four traced submissions succeeded in order. Each had peak 1.1920929e-7
+across 114688 floats. Paired variants matched bytewise. No new fault.
+Compiler warned about variant-1 in a never-taken branch for zero.
+Use if constexpr to discard that expression at instantiation. The
+upstream properties overload also gives a deprecation warning.
+Retire /tmp/strata-q4-rows-54g4nx3e after push, 5 files 1519440 bytes
+list f505a67156163de7a25b3a4adc3c27c3ddd799620e104ae59e62aa56eef1b36e.
