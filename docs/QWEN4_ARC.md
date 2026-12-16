@@ -11197,3 +11197,22 @@ and retain 2244 for 65536. Reject duplicate or partial receipts.
 Run the full host suite then restart multi audit from fresh A,
 all other settings and gates unchanged. Keep the original failure.
 Only on success run the committed multi timing plan.
+
+At 9f2080afd77c3712b446daf688b6db7361f0c954 all 52 host tests
+and the fresh G11 multi audit passed. Same settings as failed A.
+Both matched ab16f0a57eddad5d7b1266a5858fdb6b225ab95143dfa5f42fc3d7a6c2873afa,
+97905 read, zero reused, 2181 slots, 833 MiB free, 1135 lent
+and refilled, capacity 2419253248. A/B prompt ms 71834.8/157063.1,
+pp 1362.9/623.3, TTFT s 71.923/157.151, 24 generated, 17/17,
+tg 58.8/52.0. B includes legacy replay. No speed comparison.
+All 11876042880 scores and corresponding selections matched.
+Rows, batches, compared, columns, A/B GEMMs, scores, Q/K counts,
+tiny, Q/K maxima follow.
+
+    40960 1600 1290 7927050 2500/2590 2018674560 169082880/13107200 15262 9.57541275/9.33287239
+    40960 1600 1600 24628800 6550/6750 6291763200 209715200/13107200 18686 10.3755951/7.45410204
+    15984 630 620 13948140 3600/3720 3565605120 81264640/5079040 7258 9.82542419/7.34956646
+
+Proceed with multi timing. Retire after push
+/tmp/strata-q4-index-multi-audit-x5b7e17c 12 files 63494 bytes
+relative list 9a89643c82345ea2f8ade8b117cf38afa8b5470908d2065f602f5d499e60540e.
