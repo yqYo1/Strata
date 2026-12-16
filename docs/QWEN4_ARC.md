@@ -14345,3 +14345,28 @@ Same batch us format, 12 measured rounds.
 1 1048559 10 17456.526 31970.611 17182.299 22195.451 17631.836 13416.988 13438.809 17103.852 17180.756 17227.564 13450.981 13426.667
 1 1048559 11 11025.765 11064.578 11012.620 11043.338 11013.923 11023.841 11068.084 15360.729 11028.119 11031.325 10995.698 11000.688
 ```
+
+### Independent arithmetic replay for rounded index cases
+
+Reopen the aff6de7d22 scoring discrepancy because the corrected
+kernel took 3.68 ms against 25.10 ms for the final 256 queries
+at 1048559. Also revisit the earlier two Q8_0 seven-row logit
+failures with the registered-weight discriminator in G11. Preserve
+the failed adoption gates. Separate the inconsistent free G9
+continuations from arithmetic comparisons until their first
+different state can be isolated.
+
+Run /usr/bin/python3 -IB bench/sycl/q4_index_oracle/replay.py
+with committed HEAD, 300 s and 64 KiB stdout cap. Reconstruct
+the two stress inputs exactly as stored in binary32. Integer
+multiples of 2^-28 give exact products and sums in 2^-56 units.
+Check the periodic rank shortcut against a full independent stable
+sort. Compare final rounding alone, separate product and sum,
+fused dot accumulation, reverse K, pairwise sum, reverse head
+addition. Count changed queries and selected token memberships
+against exact arithmetic and between isolated changes. The dead
+row when live has a 1e9 bonus. No full key can exceed 512 in
+this dataset. Preserve the first swapped keys and exact score
+gap. Stop on any invariant failure. Host models alone cannot
+identify the device reduction tree. Compare actual GPU scores
+and IDs before attributing either device path or adopting a fix.
