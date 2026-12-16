@@ -11216,3 +11216,35 @@ tiny, Q/K maxima follow.
 Proceed with multi timing. Retire after push
 /tmp/strata-q4-index-multi-audit-x5b7e17c 12 files 63494 bytes
 relative list 9a89643c82345ea2f8ade8b117cf38afa8b5470908d2065f602f5d499e60540e.
+
+G11 multi timing at ef4f9a01b03b60b4e78420f625ea6822460be642
+completed AB BA BA AB. Same placement and settings as multi
+audit, no observer or replay. First request hash as audit,
+second 8d96c8cb0c7c783c1f9405e8e4faaeb84debdc91d66b7b6a7343ac4aff2c0e24,
+97905 read each with no reuse, 24 generated. Process, position,
+prompt ms, pp, TTFT s, decode ms, tg, accepted and offered.
+
+    0-A 0 75833.1 1291.1 75.952 577.2 41.6 17 17
+    0-A 1 74959.7 1306.1 75.055 487.1 49.3 18 18
+    0-B 0 76560.4 1278.8 76.666 559.3 42.9 17 17
+    0-B 1 75920.7 1289.6 76.011 535.4 44.8 18 18
+    1-A 0 68481.0 1429.7 68.569 408.5 58.8 17 17
+    1-A 1 68886.3 1421.3 68.969 374.0 64.2 18 18
+    1-B 0 74254.0 1318.5 74.362 524.1 45.8 17 17
+    1-B 1 71613.4 1367.1 71.703 483.2 49.7 18 18
+    2-A 0 68561.0 1428.0 68.65 407.7 58.9 17 17
+    2-A 1 68455.3 1430.2 68.545 425.2 56.4 18 18
+    2-B 0 69304.2 1412.7 69.404 442.6 54.2 17 17
+    2-B 1 67726.0 1445.6 67.811 371.6 64.6 18 18
+    3-A 0 69320.0 1412.4 69.406 405.1 59.2 17 17
+    3-A 1 69463.2 1409.5 69.548 429.6 55.9 18 18
+    3-B 0 68921.6 1420.5 69.028 561.2 42.8 17 17
+    3-B 1 67166.4 1457.6 67.261 398.7 60.2 18 18
+
+PP medians A 1420.2/1415.4 vs B 1365.6/1406.35. B wins
+1/4 then 2/4. Time ratios 1.041175/1.007155 and TTFT ratios
+1.041360/1.007198. Neither shape qualifies the 4096 change.
+Keep 4259. Retire B after the shared QSA trial consumers close.
+No sustained decode claim. Retire after push
+/tmp/strata-q4-index-multi-timing-d4ln9xkz 48 files 305790 bytes
+relative list afa35b696e12194d2bec78e52011f4ede7f9dc886d03758aa76c21ad6d71aaf4.
