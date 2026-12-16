@@ -1,5 +1,10 @@
 # Qwen4-35B-A3B on this Arc B570
 
+During extended Unbound tuning, report measured prefill and decode
+periodically. Include workload, sample count and remaining gates.
+Keep the 2,000+ tok/s long-input and 70 tok/s decode goals separate
+from component timings and from one high-acceptance workload.
+
 **Layer-major correctness hold.** The 0178-opt and unified
 Qwen4 engines through patches 01–05 can reuse the host ID
 buffer while a queued embedding upload is still reading it.
@@ -12694,3 +12699,30 @@ sixteen expanded expert slots instead of two. Isolate grouped
 activation with native expansion before crediting the extra
 workspace. Preserve ordinary and unified fallbacks and G8 for
 its independent handoff check. No throughput qualification.
+
+#### Unbound DFlash2 candidate count, host screen
+
+G8 already trims verification after scoring seven rows at confidence
+0.6. Paying for rows later discarded could limit low-acceptance TG.
+The GPU time saved is unknown. Repeated set_max_drafts would discard
+graphs. As background, [InferZero's draft guard](https://github.com/rizagp/inferzero/blob/d5b10579f287f3871684b4245da37d5c228a28a3/src/draft_guard.h)
+(Apache-2.0) measures commitment cost including plain probes.
+No source imported or adapted. Independent trial on the local
+Niko-based G8 patch stack. No change to production or prefill.
+
+Prepare both graph banks, retaining all tap sizes. Arm 0 is the
+original route. Arm 1 always scores seven. Arms 2/3 cap verification
+at three proposals plus anchor, fixed/adaptive respectively. Arms
+4/5 also narrow the selector and head on short rounds. Keep the
+draft body intact. Compare 1 vs 0 for setup, 2 vs 1 and 3 vs 1 for
+verification, 4 vs 2 and 5 vs 3 for head work and 5 vs 1 overall.
+Require matched placement, account for different accepted prefixes,
+and check draft prefix equality before timing. Keep strong and weak
+workloads separate. No change of defaults on host evidence.
+
+First run only /usr/bin/python3 -IB bench/sycl/q4_auto/check.py
+with the full committed HEAD. Require G8 patch applicability,
+invalid observation rejection, high yield protection, low yield
+switch, periodic recovery and aggregate cost weighting. Stop on
+first failure. Remove the verified temporary host executable after
+checks. Defer SYCL build and model timings until a trial slot opens.

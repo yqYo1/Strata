@@ -200,7 +200,10 @@ unfinished upstream ports and provenance holds forward in their existing
 maintained results with a concrete next action. A status request, policy edit or
 context compaction does not complete or abandon the ongoing tuning experiment.
 Answer an intervening question or apply its correction, then continue the
-authorized work. An explicit stop or restart request takes precedence: stop
+authorized work. Keep end-to-end inference speed as the objective across
+steering messages. During extended tuning report progress and current
+performance periodically, with workload, provisional status and limitations.
+An explicit stop or restart request takes precedence: stop
 launching work, close or terminate owned jobs as appropriate and preserve the
 useful evidence. Do not treat a stop as permission to reset the GPU or disturb
 another application's processes.
