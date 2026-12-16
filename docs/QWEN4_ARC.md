@@ -15186,3 +15186,174 @@ No model retry. Hold long runs until the ID tail fix, asynchronous
 dependency audit and bounded QSA validation with progress markers.
 Retire /tmp/strata-q4-dflash2-mask-tl79mn_b after push, one file
 725340 bytes list ed60a02715fd1f7ca69f44b66cf065c2640d96a8a36810f81b85a6779a1aa3cb.
+
+### Qwen4 B570 prefill attention checks
+
+Source and tests at 6b10ed09986a1e60f76c06eaa89c973f9283c7ac on feature/sycl.
+The isolated trial uses Niko source and local changes only. No production changes.
+
+#### G12 isolated ID gather
+
+Use bench/sycl/q4_tail_safe/check.py with pinned G12 inputs.
+Original local edit to the Niko 3c18849d1e kernel with G12 patches.
+Apply to a temporary copy. Hold the engine unchanged. Both K and V
+pass the start of the row, offset only active lanes, redirect inactive
+offsets to zero, preserve existing gather masks and fallback. Build
+the exact patched cell_rows in an independent B570 AOT fixture.
+Check one traced submission for widths 1..2051, both heads, all 2176
+positions per width including completely masked lanes, permuted IDs
+and reversed resident pages against scalar host indexing. Require
+exact integer equality, successful trace and no new faults. Compile
+240 s, trace 60 s, 64 MiB combined. Stop on mismatch. Review and
+retire temporary executable and logs after recording evidence.
+No speed inference, model run or reset attribution.
+
+In G12 layer-major prefill the step upload uses a per-chunk slice of
+the sweep steps vector. The in-order compute queue consumes it before
+the sweep_ready wait and before the next sweep can reuse the vector.
+The candidate validates pages before attention. The preceding progress
+marker still cannot identify the individual operation that stalled.
+
+##### First tail check at 157172c8b8c70ae8d79814a8ddbc96e357a69bbb
+
+Patched kernel 85d0ad5c9c3ad90a52f1a6d0f2295be47dd3822a03755a5189b05a9469b71661
+rows 226f9a2763f777f06855da0143a476e2cc8836d700447dffb90d50e4ba5ddea9.
+Binary 163840 bytes e3eb98da6a62483732589ffe8e494b68ab48e80d3928ef2eeac0112eb6856fe7.
+All 8925952 values matched. Controller failed on two launches.
+UR recorded handler fill for 8925952 items before the marker and
+278944 work-items after it. No new device fault. Retire
+/tmp/strata-q4-rows-ef8j1xfj after push, 5 files 231413 bytes
+list 50a5e285f688f162ea154206bd857660241280471cbbd779fb4a351c06708e8f.
+Repeat once with the initial sentinel copied from the host vector.
+Retain the one-launch requirement and all original conditions.
+
+Host sentinel only. Use the same G12 kernel and recipe with the
+same output and launch checks as the first tail trial.
+
+##### Isolated gather passed at 79d7de77aeecd2fbe08b5ab144a83cc039fdc05b
+
+Same patched kernel and rows digests. Binary 140112 bytes
+dd06a59659dd235c3467df9fbe5e4174203d920d7e64ec19efa3747133e3e530.
+One traced submission. All 8925952 GPU positions equal the integer
+oracle, no driver event. This covers row mapping only. Retire
+/tmp/strata-q4-rows-7tnsf06h after push, 5 files 203573 bytes
+list f366a76981225765eb7ddca8941c0c6732607bf9ad5ad522d584be22eaedb2e9.
+
+##### Bounded attention check
+
+Use check.py attention once on the same temporary patched G12 kernel.
+Compile its device helpers through launch with fixed 16/2/256 geometry
+and step width index 3 of 4. Direct in-order q.submit replaces the
+profiling adapter. All USM allocations survive synchronous readback.
+Four sequential launches 0/1/2/3 with progress markers, UR tracing,
+validation and identical budgets as above. No graph, model or reuse.
+One workgroup per KV head per row. Check widths 1,3,4,31,32,33,
+127,128,129,2047..2051 with direct and permuted IDs and reversed
+page mapping. Equal keys force uniform probabilities with nonzero
+queries. Use scale one, E2M1 codes 1..4 and an independent mean
+from integer half units. Require finite results, absolute peak <=1e-5
+for each variant, paired QK byte equality with each PV path, four
+successful launches and no new faults. This tests full attention on
+controlled data only. Keep nonuniform scores and model qualification
+separate. Retire the fixture binary after verification.
+
+##### Uniform attention passed at d711d3d1e686f96fc5793365c00bdb0aff0ef3c2
+
+Same patched digest. Rendered source
+c10fe5f55599b3ccbdc62774e33565eeb0d1be56ff340b56cb6053c9dedea4ca.
+Binary 1371288 bytes 37f33268ea9ba0605572d2f2fca6305d132c27d942bf2d35e290191c2238ec2f.
+Four traced submissions succeeded in order. Each had peak 1.1920929e-7
+across 114688 floats. Paired variants matched bytewise. No new fault.
+Compiler warned about variant-1 in a never-taken branch for zero.
+Use if constexpr to discard that expression at instantiation. The
+upstream properties overload also gives a deprecation warning.
+Retire /tmp/strata-q4-rows-54g4nx3e after push, 5 files 1519440 bytes
+list f505a67156163de7a25b3a4adc3c27c3ddd799620e104ae59e62aa56eef1b36e.
+
+##### Nonuniform attention
+
+Run check.py attention once with the same patched source, widths,
+layouts, four variants and trace safeguards. Use alternating signs
+in K (0x99 and 0x11), opposite query signs across heads and distinct
+V rows. Compare to a scalar double softmax at logits +/-0.5 rounded
+to FP32 at output. Allow peak absolute 0.001 and global relative L2
+0.0005 for intermediate probability rounding, keep exact paired
+byte equality, finite outputs and stop on any fault or mismatch.
+These are local diagnostics only. Retire executable after review.
+
+##### Signed attention passed at c194f025730fa7ff01ddad3fc556c09a2ffd45a7
+
+Same patched and rendered digests as uniform. Binary 1395248 bytes
+0cba7d574f3e7be8699fcf4c549c03649d9eff5083dbbdb7f072a0774068e6c9.
+All four launches completed. 0 and 1 peak 2.92062759e-6 and
+relative L2 1.48837763e-6, 2 and 3 peak 7.00950623e-5 and
+relative L2 2.90863663e-5. Each pair byte identical. No new
+driver fault. No array warning. Legacy parallel_for deprecation
+and IGC spir64/genx64 layout and target warnings remain.
+
+PV converts the same nonmaximal exp(-1) weight differently.
+At scale one, half conversion after exact power-of-two scaling
+gives 0.367919921875 while two signed levels with residual base
+254 and maximum 127 give 0.367877735755 against 0.367879441171.
+That rounding is inherent in the chosen intermediate representation.
+This explains the direction of the error difference without proving
+all downstream errors acceptable. No model adoption or fault cause
+inferred. Retire /tmp/strata-q4-rows-lu0itsyj after push, 5 files
+1542723 bytes list 8b96ac5b713ce15257f8f6bfd6ce03ca1b6452da8d8df6509aa249306cdc7234.
+
+##### Patched QSA component timing
+
+Run check.py timing once. Measure only direct template execution and
+queue submission through completion on B570, excluding production
+dispatch and all other stages. 512 queries, 49152 pool cells, 512
+sorted noncontiguous four-token blocks per query plus 0..3 tail
+tokens. Same signed distribution and numerical gates as before.
+Use the eight-dimension V and two-head Q periodicity for the oracle.
+Require four successful traced launches before either timing process.
+Two independent unobserved processes, each with four numerical warmups
+and orders 0123, 3210, 1302, 2031. Eight launches per timed batch
+including final wait. Every final output byte must match warmup after
+a fresh sentinel. Require >=1 ms per batch and >1000 times maximum
+of 1000 timer probes. Stop on failed gate or driver fault. 240 s
+compile, 60 s trace, 90 s per process, 64 MiB total. Compare 1/0,
+2/0, 3/0, 3/1 and 3/2. Require lower median and at least 3/4 wins
+per process per pair for follow-up. Combined path needs all five.
+This synthetic input isolates paired QK and half PV service only.
+Preserve samples and retire temporary files after review.
+
+##### Paired QK and half PV timing at d69caacb6e751c05ae87f5c6d782e9739a820d59
+
+Same patched and rendered digests as uniform. Binary 1400256 bytes
+b57c2a31b6fab560d031087e371e4bf525af6298af89b526ea9a026697cf4fee.
+Four traced launches and two clean processes. Both numerical warmups
+matched trace. 0/1 peak 2.86102295e-6 relative L2 1.87024696e-6,
+2/3 peak 4.42266464e-5 relative L2 2.9829462e-5. QK byte exact.
+No fresh driver faults. Each batch passed duration, timer and final
+output checks. Max timer overhead 30/40 ns. Process, variant, batch
+nanoseconds for each of the four orders (8 launches per batch).
+
+    0 0 72266694 75535984 73132094 72315135
+    0 1 64197778 64925770 62441128 64026986
+    0 2 62537319 61930375 63165643 63792835
+    0 3 52251816 52664143 51369533 53010576
+    1 0 72992790 73088581 72242125 72019736
+    1 1 63478601 63126096 63938067 63859108
+    1 2 63121869 61788977 64202205 63284245
+    1 3 52971772 54037010 52929102 51649820
+
+Median ms per launch by variant 0..3 in process order.
+
+    0 9.090452 8.014048 7.856435 6.557247
+    1 9.077182 7.958607 7.900382 6.618805
+
+All five pairs won 4/4 in both processes. Median ratios in order
+1/0, 2/0, 3/0, 3/1, 3/2 were 0.88159 0.86425 0.72133 0.81822
+0.83463 and 0.87677 0.87036 0.72917 0.83165 0.83778. Follow up
+both units with the repaired tail. This does not clear the G12
+model hold. The trial bypasses the production dispatcher, reuses a
+fixed pool and excludes index selection, live staging and decode.
+Next integrate the patch into the isolated engine with stage markers
+and verify staging lifetimes before short validated model checks.
+Keep the trial controller for the next engine comparison.
+Retire /tmp/strata-q4-rows-ih255tk0 after push, 7 files 1548957 bytes
+list eab43648bb77336334d04b3961bb693d50aa9ed22a9bd79eda472add6187637f.
