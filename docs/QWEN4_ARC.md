@@ -11278,3 +11278,70 @@ Keep whole-model checks open. Run the four committed clean
 timing orders without audit. Retire after push
 /tmp/strata-q4-qsa-audit-kb8l3l30 42 files 213819 bytes
 relative list 1f65e476921d7dd67ca11ab7df2756565cb195776152feba0536467f1fbd92a9.
+
+##### G11 QSA clean comparison stopped at toolchain change
+
+At 1223a4814dcedf221fe234be202f68afc6e51f42 the controller
+stopped before 2-A at build admission. 0 ABCDEFG, 1 GFEDCBA
+and 2 DGBE only. No fourth repetition. Same inputs and placement
+as one-window timing. Arm, position, prompt ms, pp, TTFT seconds,
+decode ms, tg, accepted and offered. Preserve 2-E as exposed
+to system package activity. No performance gate passed by this run.
+
+    0-A 0 32052.4 1529.3 32.106 379.1 63.3 17 17
+    0-A 1 32198.6 1522.4 32.253 391.8 61.3 17 17
+    0-B 0 31449.6 1558.7 31.509 357.9 67.1 17 17
+    0-B 1 30929.5 1584.9 30.982 407.0 59.0 17 17
+    0-C 0 30460.2 1609.3 30.514 388.9 61.7 17 17
+    0-C 1 30220.6 1622.0 30.274 339.0 70.8 17 17
+    0-D 0 29253.6 1675.7 29.316 398.7 60.2 17 17
+    0-D 1 29350.7 1670.1 29.404 352.5 68.1 17 17
+    0-E 0 31070.0 1577.7 31.185 509.6 47.1 17 17
+    0-E 1 31139.5 1574.2 31.199 355.0 67.6 17 17
+    0-F 0 31661.2 1548.2 31.717 373.3 64.3 17 17
+    0-F 1 31447.3 1558.8 31.501 341.2 70.3 17 17
+    0-G 0 28688.6 1708.7 28.747 392.9 61.1 17 17
+    0-G 1 27538.2 1780.0 27.591 360.3 66.6 17 17
+    1-A 0 32547.7 1506.1 32.655 362.1 66.3 17 17
+    1-A 1 32593.2 1504.0 32.668 375.2 64.0 17 17
+    1-B 0 33655.7 1456.5 33.718 482.8 49.7 17 17
+    1-B 1 34473.7 1421.9 34.533 419.5 57.2 17 17
+    1-C 0 32870.5 1491.3 32.94 565.8 42.4 17 17
+    1-C 1 32498.9 1508.3 32.566 448.2 53.5 17 17
+    1-D 0 29471.8 1663.3 29.534 507.3 47.3 17 17
+    1-D 1 29568.2 1657.8 29.629 407.9 58.8 17 17
+    1-E 0 31344.7 1563.9 31.41 491.8 48.8 17 17
+    1-E 1 31182.3 1572.0 31.242 404.5 59.3 17 17
+    1-F 0 31643.8 1549.1 31.707 503.4 47.7 17 17
+    1-F 1 31475.0 1557.4 31.534 345.5 69.5 17 17
+    1-G 0 28804.9 1701.8 28.861 401.7 59.7 17 17
+    1-G 1 28262.5 1734.4 28.316 378.5 63.4 17 17
+    2-B 0 33824.0 1449.2 33.887 548.9 43.7 17 17
+    2-B 1 33136.5 1479.3 33.201 437.2 54.9 17 17
+    2-D 0 30438.5 1610.4 30.497 389.3 61.6 17 17
+    2-D 1 29474.2 1663.1 29.528 345.9 69.4 17 17
+    2-E 0 32110.7 1526.6 32.169 467.2 51.4 17 17
+    2-E 1 32867.6 1491.4 32.932 475.2 50.5 17 17
+    2-G 0 29459.1 1664.0 29.514 399.0 60.2 17 17
+    2-G 1 28914.2 1695.3 28.972 420.9 57.0 17 17
+
+At 14:23 UTC the system upgraded intel-ocloc, intel-opencl-icd
+and libze-intel-gpu1 from 26.40.40196.15 to 26.44.40734.11 and
+libigc2 from 2.42.14 to 2.43.10. /usr/bin/ocloc disappeared
+during replacement. Old SHA256
+de8119567f856b87b5d595eb04bd9c1ee5a84eb3fc57153a2cfdbe9c22fb1f1e.
+New 5e12b569a2d875c8fc9d9dee262b7a7c49abb4f6a2662ca8e89b8445cc5fe945.
+Close all G11 comparisons. No mixing across the change.
+Retire /tmp/strata-q4-qsa-timing-fp0cvvoa 108 files 661538 bytes
+relative list 3dc620507778fd7001f4500c00470ffd72dc84234412d1ca08373de1d7089efe.
+
+Retire private G11 state qwen4-arc-0178-opt-panel after push.
+At 032273770993ed77cdf4c2848d7579bfec8f5088 retrieved recipe,
+fixtures, patches and source diff match all three exact executable
+records and original manifests. Only installed ocloc changed.
+174 files 565112217 bytes relative list
+22e99f55a8ef26c5c3db2a2f74f74fcb1eff3631099c270d9c8858eb0ba570a7.
+No binary dependencies remaining. Keep source staging for G12.
+Both phase references remain held and require fresh toolchain
+qualification before any reuse. G12 replaces G11 as the sole
+trial for QSA and the seven-row head. Rebuild from scratch.
