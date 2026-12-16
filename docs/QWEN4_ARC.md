@@ -14564,3 +14564,17 @@ exe {'sha256': 'da8bf387e48784c9574e449bd02b6f429db67a1b37692155b9cbd5f89f32cbdd
 Retire /tmp/q4-prefill-index-ymnYsW3g after push. Verified against
 Git and recipe, 12 3076629 files/bytes, fixture list SHA256
 891927d9b250fe3a5502e22c9989abf902f03b034edf6145f6569ba5cb0523f2.
+
+Arm four-reverse at 6cb83541372790b8c2d46908179681ea639e3f3d passed trace and check.
+Mode 11 still has greater peak error and short-case membership loss than original. No variant meets all criteria. Keep the original consistent edge for real-model score and quality checks only. No timing for these variants.
+    audit cells=33184 mode=6 affected=28 added=356 first=31 nonuniform=13770 edge=13770 peak=2.21268512046e-06 gap=8.42686376373e-08
+    audit cells=33184 mode=11 affected=5 added=272 first=65 nonuniform=0 edge=0 peak=1.31846926976e-06 gap=8.42686376373e-08
+    audit cells=262127 mode=6 affected=23 added=92 first=26 nonuniform=17847 edge=17847 peak=1.73447035579e-06 gap=0
+    audit cells=262127 mode=11 affected=0 added=0 first=-1 nonuniform=0 edge=0 peak=1.31846926976e-06 gap=0
+
+Kernel ddd24bb9a86e0acf9a23526524d4fd91744bb70c898cd6cc27ed8bbffff235e9
+source c2d6fd74bd5d84c14b1e67a8c743acc81e33137023fdfeafb7fbe0e48530f9cb
+exe {'sha256': '5649175a07d656e585775358a8d132e0c5380e9016bdac50c2976dd88ffe2917', 'size': 1863000}
+Retire /tmp/q4-prefill-index-vRifEPyt after push. Verified against
+Git and recipe, 12 3081275 files/bytes, fixture list SHA256
+0acd420b05254dbda141dd2874345f8a1064aacf2e4dfda130f16947876c8cab.
