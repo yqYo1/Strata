@@ -11663,3 +11663,21 @@ One traced submission. All 8925952 GPU positions equal the integer
 oracle, no driver event. This covers row mapping only. Retire
 /tmp/strata-q4-rows-7tnsf06h after push, 5 files 203573 bytes
 list f366a76981225765eb7ddca8941c0c6732607bf9ad5ad522d584be22eaedb2e9.
+
+##### Bounded attention check
+
+Use check.py attention once on the same temporary patched G12 kernel.
+Compile its device helpers through launch with fixed 16/2/256 geometry
+and step width index 3 of 4. Direct in-order q.submit replaces the
+profiling adapter. All USM allocations survive synchronous readback.
+Four sequential launches 0/1/2/3 with progress markers, UR tracing,
+validation and identical budgets as above. No graph, model or reuse.
+One workgroup per KV head per row. Check widths 1,3,4,31,32,33,
+127,128,129,2047..2051 with direct and permuted IDs and reversed
+page mapping. Equal keys force uniform probabilities with nonzero
+queries. Use scale one, E2M1 codes 1..4 and an independent mean
+from integer half units. Require finite results, absolute peak <=1e-5
+for each variant, paired QK byte equality with each PV path, four
+successful launches and no new faults. This tests full attention on
+controlled data only. Keep nonuniform scores and model qualification
+separate. Retire the fixture binary after verification.

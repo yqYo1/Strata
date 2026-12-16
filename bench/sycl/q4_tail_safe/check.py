@@ -16,7 +16,7 @@ LOCK = STATE.parent / "post-reboot-tuning-20261007/owned-v0141-measurement.lock"
 def verify(rev):
     require(git("rev-parse", "HEAD") == rev == git("rev-parse", "@{u}"), "revision")
     require(not git("status", "--porcelain"), "dirty trial")
-    for name in ("check.py", "recipe.bash", "probe.cpp", "tail.patch"):
+    for name in ("check.py", "recipe.bash", "probe.cpp", "attention.cpp", "tail.patch"):
         path = str((HERE / name).relative_to(REPO))
         require(git("hash-object", path) == git("rev-parse", rev + ":" + path), path)
     require(digest(SOURCE) == "5495544ed9d5704ae91a29f6f0ba23cd64ef78633fe9d01a094cf6d4dd740187", "G12 kernel")
@@ -26,6 +26,8 @@ def verify(rev):
 
 
 def main():
+    require(sys.argv[1:] in ([], ["attention"]), "mode")
+    full = len(sys.argv) == 2
     rev = git("rev-parse", "HEAD")
     verify(rev)
     root = Path(tempfile.mkdtemp(prefix="strata-q4-rows-"))
@@ -37,11 +39,20 @@ def main():
     require(text.count("cell_rows(idsb, a.pt,") == 2 and "cell_rows(idsb +" not in text, "callers")
     begin = text.index("SYCL_ESIMD_FUNCTION inline simd<int, 32> cell_rows(")
     rows = root / "rows.inc"
-    rows.write_text(text[begin:text.index("\n}", begin)+2] + "\n")
+    if full:
+        require(digest(kernel) == "85d0ad5c9c3ad90a52f1a6d0f2295be47dd3822a03755a5189b05a9469b71661", "patch")
+        body = text[text.index("using namespace sycl::ext::intel::esimd;"):text.index("constexpr int HD")]
+        end = text.index("template <int QL, int PL, bool NVFP4, unsigned Variant = 0>")
+        body += text[text.index("constexpr uint32_t QT_OFF"):text.index("\n}", end)+2]
+        wrapper = "strata::kprof::kp(&q, __FILE__, __func__, __LINE__)->submit"
+        require(body.count(wrapper) == 1, "profiling adapter")
+        rows.write_text(body.replace(wrapper, "q.submit") + "\n")
+    else:
+        rows.write_text(text[begin:text.index("\n}", begin)+2] + "\n")
     recipe = ["/usr/bin/bash", HERE / "recipe.bash"]
     inputs = (digest(kernel), digest(rows))
     print("source", rev, inputs, flush=True)
-    run(root, rev, "compile", [*recipe, "build", root], 240)
+    run(root, rev, "compile", [*recipe, "build", root, "attention" if full else "probe"], 240)
     exe = root / "q4_tail_probe"
     record = (exe.stat().st_size, digest(exe))
     print("binary", record, flush=True)
@@ -49,10 +60,15 @@ def main():
     require(inputs == (digest(kernel), digest(rows)), "rendered source")
     require(record == (exe.stat().st_size, digest(exe)), "binary")
     log = run(root, rev, "trace", [*recipe, "trace", root], 60)
-    require(log.count("<--- urEnqueueKernelLaunch") == 1 and "UR_RESULT_ERROR" not in log and
-            log.count("tail PASS " + str(2051 * 2 * 2176)) == 1, "device trace or row mismatch")
+    calls = [line for line in log.splitlines() if "<--- urEnqueueKernelLaunch" in line]
+    marker = "attention PASS" if full else "tail PASS " + str(2051 * 2 * 2176)
+    require(len(calls) == (4 if full else 1) and all("UR_RESULT_SUCCESS" in line for line in calls)
+            and "UR_RESULT_ERROR" not in log and log.count(marker) == 1, "device trace or mismatch")
+    for line in log.splitlines():
+        if line.startswith("done attention "):
+            print(line)
     require(record == (exe.stat().st_size, digest(exe)), "binary changed")
-    print("verified", 2051 * 2 * 2176, flush=True)
+    print("verified", marker, flush=True)
 
 
 if __name__ == "__main__":

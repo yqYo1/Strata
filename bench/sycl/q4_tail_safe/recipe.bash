@@ -14,7 +14,7 @@ case "$1" in
 build)
     exec "$compiler/bin/icpx" -O3 -DNDEBUG -std=c++20 -fsycl -fsycl-targets=spir64_gen \
         -fsycl-default-sub-group-size=32 -fsycl-device-code-split=per_kernel -fp-model=precise \
-        -Xsycl-target-backend=spir64_gen '-device bmg-g21' -I"$2" bench/sycl/q4_tail_safe/probe.cpp -o "$2/q4_tail_probe"
+        -Xsycl-target-backend=spir64_gen '-device bmg-g21' -I"$2" bench/sycl/q4_tail_safe/"$3".cpp -o "$2/q4_tail_probe"
     ;;
 trace)
     export UR_ENABLE_LAYERS=UR_LAYER_TRACING,UR_LAYER_PARAMETER_VALIDATION
