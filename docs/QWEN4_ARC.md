@@ -2,8 +2,8 @@
 
 During extended Unbound tuning, report measured prefill and decode
 periodically. Include workload, sample count and remaining gates.
-Keep the 2,000+ tok/s long-input and 70 tok/s decode goals separate
-from component timings and from one high-acceptance workload.
+Keep component timings and single high-acceptance results separate
+from end-to-end qualification.
 
 **Layer-major correctness hold.** The 0178-opt and unified
 Qwen4 engines through patches 01–05 can reuse the host ID
@@ -22,7 +22,11 @@ isolate costs, then improve kernels, scheduling and state management with
 explicit correctness, failure handling and performance checks.
 Compare the limiting resource with theoretical and sustained rates for
 this PC. Estimate recoverable wall time before optimizing a stage.
-Target over 2000 tok/s on repeated long Unbound prefill. Compare
+Target over 2500 tok/s on repeated long Unbound prefill and over
+150 tok/s sustained decode. At 33184 input and 1949 generated
+tokens this means under 13.2736 s and 12.994 s respectively
+(strictly below 1949/150 s for decode). Check model structure
+changes under the same quality and compatibility gates. Compare
 existing and new encodings against Q4_K_M for size, quality and speed.
 Select by end-to-end speed at comparable or lower trunk bits per weight
 including metadata and excluding Engram. Hold KV fixed within weight

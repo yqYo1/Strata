@@ -230,12 +230,14 @@ integration and testing.
   and named reference comparisons. Prioritize DFlash2 baselines, physical
   context and RESTORE qualification before optional MTP performance work.
   Pin the drafter and effective native settings for each comparison.
-- Target **over 2000 tok/s** for Qwen4-35B-A3B long-input prefill on Unbound.
+- Target **over 2500 tok/s prefill** and **over 150 tok/s decode** on
+  Qwen4-35B-A3B Unbound. Investigate engine, model structure and
+  quantization changes under the same quality and compatibility gates.
   For Flash-Next keep the dedicated long-input prefill target of
   **1000 tok/s**, with repeated long-input results above **600 tok/s** as the
   first milestone. Record milestone evidence in results, not as changing state
-  in this policy. The longer-term decode target is **70 tok/s**;
-  neither target is achieved by a component microbenchmark. Continue measured
+  in this policy. Flash-Next retains its **70 tok/s** decode target.
+  No throughput target is achieved by a component microbenchmark. Continue measured
   optimization after the first milestone and when individual gains become small.
   A rejected candidate is a result, not completion of the optimization goal.
   When progress stalls, identify the next evidence gap and investigate applicable
