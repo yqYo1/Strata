@@ -48,7 +48,7 @@ def placement_profile():
     return profile
 
 
-def inspect(parent, arm, window, trace, profile, *, layout=None, layer=True, short=None, dossier=False, sweep=None):
+def inspect(parent, arm, window, trace, profile, *, layout=None, layer=True, short=None, dossier=False, sweep=None, recurrence=None):
     for p in processes():
         try:
             if (p / "exe").readlink() != STATE / "build/strata":
@@ -105,6 +105,12 @@ def inspect(parent, arm, window, trace, profile, *, layout=None, layer=True, sho
                              b"STRATA_Q4_PREFILL_CPU=", b"STRATA_QWEN4_DECODE_WINDOWS=",
                              b"STRATA_QWEN4_DECODE_BUDGET=", b"STRATA_QWEN4_DF2_HEAD="):
                     require(not any(x.startswith(name) for x in env), name)
+            if recurrence is not None:
+                recurrence.inspect_native(env, False)
+                for key in (b"STRATA_QWEN4_PREFILL_REPORT=1", b"STRATA_QWEN4_LM_SUBCHUNK=2048",
+                            b"STRATA_QWEN4_LM_BALANCE=0"):
+                    require(key in env, key)
+                require("--kv-resident" not in args and "--no-prefill-borrow" not in args, "placement")
             if dossier:
                 expected.update({"--prompt-cache": "0", "--conversation-cache-mib": "0"})
                 require("--adapt-every" not in args or args[args.index("--adapt-every") + 1] != "0", "adaptation")
@@ -181,7 +187,7 @@ def measured(folder, case, count, *, pinned=None, exact=None):
     return rows
 
 
-def process(root, revision, label, arm, case, window=40960, trace=False, *, sweep=None):
+def process(root, revision, label, arm, case, window=40960, trace=False, *, sweep=None, recurrence=None):
     check_inputs(case)
     profile = placement_profile()
     local = REPO / ".venv/bin/python"
@@ -213,9 +219,15 @@ def process(root, revision, label, arm, case, window=40960, trace=False, *, swee
                     str(sweep.minimum if sweep is not None else 40960)])
     if trace:
         cmd.append("--trace-layer-major")
+    if recurrence is not None:
+        require(not trace and sweep is None and arm=="Q" and case in ("agent","prose","code"),
+                "recurrence service")
+        extra.update(recurrence.settings(False))
+        extra.update(STRATA_QWEN4_PREFILL_REPORT="1", STRATA_QWEN4_LM_SUBCHUNK="2048",
+                     STRATA_QWEN4_LM_BALANCE="0")
     extra["STRATA_DF2_RING_LOG"] = "1"
     run(root, revision, label, cmd, 1500 if case == "prose" else 1200,
-        lambda pid: inspect(pid, arm, window, trace, profile, sweep=sweep),
+        lambda pid: inspect(pid, arm, window, trace, profile, sweep=sweep, recurrence=recurrence),
         PATH=benchmark_path(), PYTHONDONTWRITEBYTECODE="1",
         STRATA_ESIMD_LV="2", STRATA_COPY_ENGINE="0", STRATA_QWEN4_LM_MAX_W=str(window), **extra)
     server = (folder / "server.log").read_text(errors="replace")

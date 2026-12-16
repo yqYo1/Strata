@@ -1,0 +1,85 @@
+"""Matched long-generation and multi-turn screens for the G8 prefill recurrence."""
+import json
+from pathlib import Path
+import re
+import statistics
+import sys
+import tempfile
+
+from compare import CODE, process
+from recurrence import CAP, MODES, Recurrence, TOKENS
+from screen import PYTHON, STATE, admit, digest, git, require
+
+ORDER = ("AC", "CA", "CA", "AC")
+FIELDS = ("request_sha256", "read_tokens", "reused_tokens", "generated_tokens",
+          "drafts_accepted", "drafts_offered", "prompt_ms", "prompt_tps", "ttft_s",
+          "decode_ms", "decode_tps", "total_s", "output_sha256", "reasoning_sha256")
+
+
+def check_routes(server, rows, case):
+    for bad in ("UR_RESULT_ERROR", "device lost", "draft queue failed", "the log is off",
+                "asynchronous exception", "KV streaming:", "strata trace:", "Q4PF ", "Q4SUB "):
+        require(bad not in server, bad)
+    for marker in ("PLE table locked in RAM", "selector codebooks: Q4_0 rows", "DFlash2 drafter on"):
+        require(marker in server, marker)
+    plans = re.findall(r"Q4 prefill calls=(\d+) begin=(\d+) count=(\d+) route=(\w+) width=(\d+) "
+                       r"chunk=(\d+) slots=(\d+) capacity=(\d+) refilled=(\d+)", server)
+    require(len(plans) >= len(rows), ("plans", plans))
+    print("routes", plans, flush=True)
+    if case != "agent":
+        n = rows[0]["read_tokens"]-1
+        plan, = [x for x in plans if x[2]==str(n)]
+        require(plan[:6]==("1","0",str(n),"layer",str(n),"2048") and
+                0<int(plan[6])==int(plan[8])<2244 and int(plan[7])>=45136*n, "long route")
+        return plan
+    return None
+
+
+def describe(rows):
+    for row in rows:
+        print("sample", json.dumps({k:row.get(k) for k in FIELDS}), flush=True)
+    wall = (rows[-1]["client_interval"]["request_end_monotonic_ns"]-
+            rows[0]["client_interval"]["request_begin_monotonic_ns"])/1e9
+    tg = 1000*sum(r["generated_tokens"] for r in rows)/sum(r["decode_ms"] for r in rows)
+    accept = sum(r["drafts_accepted"] for r in rows)/sum(r["drafts_offered"] for r in rows)
+    item = {"tg":tg, "wall":wall, "accept":accept,
+            "prompt":sum(r["prompt_ms"] for r in rows), "ttft":sum(r["ttft_s"] for r in rows)}
+    print("summary", json.dumps(item), flush=True)
+    return item
+
+
+def main():
+    rev = git("rev-parse", "HEAD")
+    require(len(sys.argv)==3 and sys.argv[1]==rev and digest(Path(sys.executable))==PYTHON, "inputs")
+    case = sys.argv[2]
+    require(case in ("agent","code","prose"), "case")
+    admit(STATE)
+    root = Path(tempfile.mkdtemp(prefix="strata-g8-"+case+"-"))
+    print("owned", rev, root, flush=True)
+    groups = []
+    reference = None
+    for i,order in enumerate(ORDER):
+        group = {}
+        for arm in order:
+            label = f"{i}-{arm}"
+            rec = Recurrence(65536, TOKENS, 0, MODES[arm])
+            rows = process(root, rev, label, "Q", case, CAP, recurrence=rec)
+            group[arm] = describe(rows)
+            plan = check_routes((root/label/"server.log").read_text(errors="replace"),rows,case)
+            key = (rows[0]["request_sha256"],plan)
+            if reference is None:
+                reference = key
+            require(key==reference, "changed opening or long placement")
+            if case=="code":
+                require(rows[0]["output_sha256"]==CODE and group[arm]["accept"]>=0.60, "code answer or drafts")
+        groups.append(group)
+    admit(STATE)
+    for metric in ("tg","wall","prompt","ttft"):
+        a,c = ([g[arm][metric] for g in groups] for arm in "AC")
+        print("contrast", metric, statistics.mean(a), statistics.mean(c),
+              sum((y>=x if metric=="tg" else y<=x) for x,y in zip(a,c,strict=True)),flush=True)
+    print("closed suite", case, flush=True)
+
+
+if __name__=="__main__":
+    main()

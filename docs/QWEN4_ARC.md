@@ -10570,3 +10570,27 @@ No inference default change. Retire verified raw after push.
 
 - /tmp/strata-q4-phases-0h3_aa1p 6 475017
   `870184fc717f7a9909cc39de4243cca163fbe3326c2657ab6322ff3ab6f07211`
+
+##### G8 paired recurrence service preservation
+
+Use service.py REV code, agent and prose in sequence. Retain the
+existing G8 build and code and agent fixtures. Preserve UR validation,
+matched 2244 initial slots, DFlash2 Q4 block input, confidence 0.6,
+width 8, 40960 cap, 2048 subchunk, 4096 prefill, unbalanced, fence
+off, 65536 context, RAM Engram, NVFP4 LV2. Service adaptation and
+agent prefix reuse remain enabled. Check native flags, initial
+profile, loan and refill, prompt and draft counts, visible output,
+shutdown, journal and driver state. Same full inputs, answer checks
+and thinking requirements as the original MBQ comparison, except
+recurrence A vs C only. Apply the code answer and 60% strong gate.
+Classify at most 40% as weak, report missing coverage if necessary.
+
+Start four independent pairs per suite AC CA CA AC. Require both
+lower mean prompt and TTFT on fixed long cases. Require no loss of
+mean TG in each suite, no increase in mean code and agent wall, and
+at least two of four nonlosing paired TG trials. Separate unmatched
+tokens and draft counts from timing attribution. No admission on a
+performance miss. Stop on any worker, identity, answer or safety
+failure. Retain individual compact samples, close raw at review.
+Limit each root to 64 MiB and each worker to 1200 s or 1500 s for
+prose. No deployment until independent correctness gates pass.
