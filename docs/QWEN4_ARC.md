@@ -14578,3 +14578,234 @@ exe {'sha256': '5649175a07d656e585775358a8d132e0c5380e9016bdac50c2976dd88ffe2917
 Retire /tmp/q4-prefill-index-vRifEPyt after push. Verified against
 Git and recipe, 12 3081275 files/bytes, fixture list SHA256
 0acd420b05254dbda141dd2874345f8a1064aacf2e4dfda130f16947876c8cab.
+
+### G11 Q8 head and FP32 Indexer results
+
+Retain the original trials through 35adc98bf2. The 4096 tile failed both prefill comparisons. The seven-row decode head passed component gates only. The controller changes apply to the isolated G11 fixture and remain there for QSA checks. No default inference change. The XMX hold below permits subsequent independent checks under the revised numerical policy.
+
+#### G11 Unbound prefill QSA and index dimensions
+
+G10 verified and retired, independent index screens closed at
+dcd02d72ae. The 1048559-cell FP32 tile change preserved synthetic
+IDs and cut scoring for the last 256 queries from about 25 ms to
+15 ms. Do not promote any XMX index modes after their ID failures.
+In the earlier 33184-row observer the 6208 ms attention span
+exceeded 559 ms score. Prioritize the paired QK and PV component
+leads and independent selection alongside the LD comparison.
+These are hypotheses, no extrapolated model throughput.
+
+Restore the committed Niko 3c18849d1e plus G8 patches 01–31
+and original build recipe. Keep the corrected profile paths.
+Use qwen4_arc.sh --engine 0178-opt build, pinned bmg-g21 AOT,
+3600 s and 64 MiB log. Preserve ordinary and unified fallbacks.
+This third generation is for screen.py qualify, qsa.py audit
+and indexer.py one audit. Recheck the build manifests against
+G8 47209e2402, generated fixture, exact applied source, binaries
+and host gates before GPU use. Verify test_qsa and test_indexer
+and the controller test suite. Keep mask, both heads, normal and
+layer routes, save/restore smoke and all existing guards. Stop
+on failed admission or any device fault. Review each audit
+separately before clean comparisons. Existing QSA and index
+orders, correctness and timing criteria apply unchanged.
+Initial runs are independent of any GDN or row changes. No
+promotion without later decode, context and state checks.
+
+G11 build 032273770993ed77cdf4c2848d7579bfec8f5088 passed.
+Applied source, patches, toolchain/input manifests, rendered
+observer and all three executable sizes and SHA256 match G8 at
+22e1be49d7 exactly. Build log /tmp/q4-qsa-build-YHOIwro
+5532290 bytes cfc4edbe62fdb7de9eaa2c073c17f9d350fac3afc6a66836555c289a51303b9a
+can retire after push. Run pinned Python -B unittest discover
+in bench/sycl/q4_dflash2 and screen.py qualify before audits.
+Keep skip and failure evidence.
+
+##### G11 admission and earlier decode head failures
+
+At c92da3a44d2963bd3dc6668f0474e9bcb3f0355a the 51 host checks
+and screen.py qualify passed. Mask 145, preparation and both graph
+checks passed. Different drafter weights agreed on 61/77 selections
+(max confidence gap 0.532179684). Independent process rows below
+give read/reuse/generated, pp/tg, client TTFT seconds and acceptance.
+Only the three save rows share one process.
+
+    BF16 ordinary 4889 0 6 643.5 24.8 7.701 6/6
+    BF16 layer    4889 0 6 810.4 28.0 6.109 6/6
+    Q4 ordinary   4889 0 6 696.2 35.4 7.095 6/6
+    Q4 layer      4889 0 6 831.8 32.5 5.945 6/6
+    Q4 save       5117 0 18 831.8 32.8 6.209 14/16
+    Q4 switch     38 0 6 60.6 54.2 0.650 6/6
+    Q4 warm       4 5113 18 13.8 59.8 0.319 14/15
+    Q4 cold       4 5113 18 12.6 26.9 0.394 13/14
+
+Same request and target reuse. Warm restored 5136 positions in
+164.0 ms and rebuilt 2043 draft rows from parked data in 135.47 ms.
+Cold restored in 220.9 ms but lacked all 2043 draft rows. Different
+draft inputs preclude attributing acceptance to rounding. No exact
+RESTORE or speed claim. Retire /tmp/strata-q4-dflash2-qualify-ij9x42j8
+after push (18 files 169351409 bytes, sorted relative sha256sum list
+2698657f4dabc9c3881f2b964807bc13af4d69a2c91acf70ea10821b12342c62).
+Revisit both Q8_0 failures using the seven-row parity discriminator
+above on G11 before the Indexer audit. Run head.py trace first and
+only on success run head.py in a fresh process. Keep exact gates.
+
+G11 head.py trace passed at 56b72ac6dc9112fc698ea70141a3a87b57b4af8c.
+The unmasked control differed at 1108384/1738240 logits starting
+at zero, peak 3.57627869e-7. Of 448 sampled outputs 267 distinguish
+split and fused host arithmetic. Native matched split 267 and fused
+zero. Unmasked matched split zero and fused 267. This isolates
+contraction behavior on the witnesses without identifying generated
+instructions. Both layouts passed 28672 integer dot and 28672 scale
+checks each. Mask-preserving modes 0/1/2 passed all logits and two
+launches each. Proceed with the full head.py plan. Trace directory
+/tmp/strata-q4-df2-head-bxu3xb6w (1 file 162646 bytes, list digest
+906b46c96f586c018268f10a3c3b21bffe5df1685a306aff2e1541f6005a6e00)
+can retire after push.
+
+##### G11 seven-row head result at 635d362f218be36f540576609b28c0efed1e270f
+
+The independent trace reproduced the split/fused counts and peak
+above. All 5 sets x 3 routes x 1738240 logits passed. Refused
+raw mode 2 and passed raw 0 plus Q4 and BF16 SoA 0/1/2, each
+with 14 graph replays. Times below are ms per eight projections,
+first order then second, timers 20.066 and 20.067 ns.
+
+    0  12.271526 12.237722 12.270543 12.258330 12.325528 12.606386 12.348350 12.385159 12.327681 12.294619 12.343471 12.850224
+    1  12.134959 12.136221 12.130500 12.810610 12.153383 12.211914 12.670467 12.149817 12.218296 12.166147 12.212614 12.154806
+    2  12.103209 12.105283 12.108649 12.105183 12.121503 12.107547 12.126342 12.788348 12.105102 12.137404 12.451114 12.158263
+    0  12.255827 12.281445 12.390231 12.284912 12.343672 12.323434 12.338933 12.333564 12.719741 12.694943 12.453499 12.380702
+    1  12.793258 12.158685 12.130061 12.141332 12.181347 12.148886 12.184442 12.694462 12.199952 12.222034 12.237202 12.667552
+    2  12.104422 12.105144 12.145349 12.155247 12.141442 12.103902 12.104753 12.109482 12.240338 12.645441 12.845016 12.693351
+
+Per projection medians 1.540826/1.520060/1.514385 ms and
+1.542663/1.524025/1.517924. Route 1 won 10 and 9 of 12
+against 0, passing both orders (ratios .98652/.98792).
+Route 2 won 10/10 vs 0 but 9/6 vs 1 fails the packing gate.
+Retain only route 1 for matched model comparison with 0
+using full vocabulary at width seven. Its logical weight rate
+is 355.5/354.6 GB/s, close to nominal 380, actual bus traffic
+unknown. Saving about 19–21 us per draft call alone cannot close
+the decode gap. No service promotion. Retire after push
+/tmp/strata-q4-df2-head-yh45iiw8 12 files 187348 bytes list
+4327d79641ccce0810f136b1e0552da6d8a8c4f75bee6983fc58c6dee1591713.
+
+##### G11 one-window index audit
+
+At a8eee171ef487f61a544514a04425fba26f3f3d6 indexer.py one audit
+passed. A/B independent traced processes, one post-warmup request
+each 9de6f20fc632afc1d928695a32c9abffba2e2bb5971c6acf7c9c00584d44cc61,
+49019 read, zero reused, 24 generated, 17/17 accepted. Initial
+2244 slots and 1171 MiB free, 1306 slots in sweep, FP32 bank
+2770026496 bytes, one sweep of 49018 rows, subchunk 2048.
+A 4259 and B 4096 covered 1920 batches, 1600 full eligible,
+11419200 columns and 3430/3520 GEMMs. B replay verified
+2910105600 scores and ordered IDs on identical inputs across
+all 1600 eligible batches. Inspected 209715200 Q and 15646720 K
+components, maxima 9.67012405/9.33287048, 18900 tiny nonzeros.
+A/B prompt ms 33826.3/57046.1, pp 1449.1/859.3, TTFT
+33.897/57.102 s, tg 61.5/64.5. B includes replay, no speed
+comparison. One timing is now eligible. Multi still needs audit.
+Retire /tmp/strata-q4-index-one-audit-dt39fqxm after push,
+12 files 61143 bytes relative list SHA256
+68c0d0348b118046f85d23b7d6db58b240bcbe838ea27571275fc50995947851.
+
+G11 one timing at 656fed0df39b7bd509b14259de1ec103709e1e7c
+completed. Same setup and placement as audit, no replay or
+observer, orders AB BA BA AB. Requests at positions 0/1 after
+warmup read 49019 each, no reuse, same first hash as audit and
+second 7a50cc499ffa554fb69176017949d37fcf06dcdd8b621d4166cd6a72b0f2c1bb.
+24 generated each. Process, position, prompt ms, pp, TTFT s,
+decode ms, tg, accepted and offered follow.
+
+    0-A 0 35872.2 1366.5 35.938 615.8 39.0 17 17
+    0-A 1 34906.8 1404.3 34.964 452.1 53.1 17 17
+    0-B 0 33696.9 1454.7 33.759 611.8 39.2 17 17
+    0-B 1 33537.5 1461.6 33.6 435.0 55.2 17 17
+    1-A 0 32067.9 1528.6 32.126 363.6 66.0 17 17
+    1-A 1 32112.7 1526.5 32.163 343.5 69.9 17 17
+    1-B 0 33927.5 1444.8 33.99 445.8 53.8 17 17
+    1-B 1 33548.3 1461.1 33.611 460.8 52.1 17 17
+    2-A 0 32506.4 1508.0 32.57 526.9 45.5 17 17
+    2-A 1 32267.1 1519.2 32.325 402.9 59.6 17 17
+    2-B 0 32221.4 1521.3 32.277 357.4 67.2 17 17
+    2-B 1 31889.0 1537.2 31.941 348.0 69.0 17 17
+    3-A 0 32890.3 1490.4 32.949 558.8 42.9 17 17
+    3-A 1 33230.9 1475.1 33.288 408.6 58.7 17 17
+    3-B 0 32988.3 1486.0 33.049 404.6 59.3 17 17
+    3-B 1 32852.7 1492.1 32.907 372.2 64.5 17 17
+
+PP medians A 1499.2/1497.15 vs B 1470.35/1476.85. B won 2/4
+then 3/4, median time ratios 1.019703/1.013622 and TTFT ratios
+1.019674/1.013625. Fails one window. Keep A. No long decode
+claim. Multi audit remains independent. Retire after push
+/tmp/strata-q4-index-one-timing-yn_bf9az 48 files 296784 bytes
+relative list e3a72b6382a4c58a08fb78819bb3855095a6af40d71184135a32abf67655a9b8.
+
+G11 multi audit at afbff70cf5627a03dcb5d9081fd2d2c55d05ea54
+failed after A. The controller required 2244 slots for all
+contexts. At 131072 the engine reported 5431 MiB free before
+expert allocation, 1025 after allocation with reserve 1024,
+2181/2181 slots filled and 833 MiB after binding. NVFP4 DPAS
+was present. Read 97905, reused zero, generated 24 with 17/17,
+pp 1310.7 in 74695 ms, TTFT 74.78 s, tg 53.9. FP32 sweeps
+40960/40960/15984 lent and refilled 1135, capacity 2419253248.
+No B or timing. Retire /tmp/strata-q4-index-multi-audit-qhsz8rdt
+after push, 6 files 31474 bytes, relative list SHA256
+57718ec6b0e65689878bfae0571c82b6d6354467120f4a47d92c5b5947e0f1b9.
+
+New controller-only plan. Pin allocation, profile fill, loan
+limit and refill to the sweep context. Require 2181 for 131072
+and retain 2244 for 65536. Reject duplicate or partial receipts.
+Run the full host suite then restart multi audit from fresh A,
+all other settings and gates unchanged. Keep the original failure.
+Only on success run the committed multi timing plan.
+
+At 9f2080afd77c3712b446daf688b6db7361f0c954 all 52 host tests
+and the fresh G11 multi audit passed. Same settings as failed A.
+Both matched ab16f0a57eddad5d7b1266a5858fdb6b225ab95143dfa5f42fc3d7a6c2873afa,
+97905 read, zero reused, 2181 slots, 833 MiB free, 1135 lent
+and refilled, capacity 2419253248. A/B prompt ms 71834.8/157063.1,
+pp 1362.9/623.3, TTFT s 71.923/157.151, 24 generated, 17/17,
+tg 58.8/52.0. B includes legacy replay. No speed comparison.
+All 11876042880 scores and corresponding selections matched.
+Rows, batches, compared, columns, A/B GEMMs, scores, Q/K counts,
+tiny, Q/K maxima follow.
+
+    40960 1600 1290 7927050 2500/2590 2018674560 169082880/13107200 15262 9.57541275/9.33287239
+    40960 1600 1600 24628800 6550/6750 6291763200 209715200/13107200 18686 10.3755951/7.45410204
+    15984 630 620 13948140 3600/3720 3565605120 81264640/5079040 7258 9.82542419/7.34956646
+
+Proceed with multi timing. Retire after push
+/tmp/strata-q4-index-multi-audit-x5b7e17c 12 files 63494 bytes
+relative list 9a89643c82345ea2f8ade8b117cf38afa8b5470908d2065f602f5d499e60540e.
+
+G11 multi timing at ef4f9a01b03b60b4e78420f625ea6822460be642
+completed AB BA BA AB. Same placement and settings as multi
+audit, no observer or replay. First request hash as audit,
+second 8d96c8cb0c7c783c1f9405e8e4faaeb84debdc91d66b7b6a7343ac4aff2c0e24,
+97905 read each with no reuse, 24 generated. Process, position,
+prompt ms, pp, TTFT s, decode ms, tg, accepted and offered.
+
+    0-A 0 75833.1 1291.1 75.952 577.2 41.6 17 17
+    0-A 1 74959.7 1306.1 75.055 487.1 49.3 18 18
+    0-B 0 76560.4 1278.8 76.666 559.3 42.9 17 17
+    0-B 1 75920.7 1289.6 76.011 535.4 44.8 18 18
+    1-A 0 68481.0 1429.7 68.569 408.5 58.8 17 17
+    1-A 1 68886.3 1421.3 68.969 374.0 64.2 18 18
+    1-B 0 74254.0 1318.5 74.362 524.1 45.8 17 17
+    1-B 1 71613.4 1367.1 71.703 483.2 49.7 18 18
+    2-A 0 68561.0 1428.0 68.65 407.7 58.9 17 17
+    2-A 1 68455.3 1430.2 68.545 425.2 56.4 18 18
+    2-B 0 69304.2 1412.7 69.404 442.6 54.2 17 17
+    2-B 1 67726.0 1445.6 67.811 371.6 64.6 18 18
+    3-A 0 69320.0 1412.4 69.406 405.1 59.2 17 17
+    3-A 1 69463.2 1409.5 69.548 429.6 55.9 18 18
+    3-B 0 68921.6 1420.5 69.028 561.2 42.8 17 17
+    3-B 1 67166.4 1457.6 67.261 398.7 60.2 18 18
+
+PP medians A 1420.2/1415.4 vs B 1365.6/1406.35. B wins
+1/4 then 2/4. Time ratios 1.041175/1.007155 and TTFT ratios
+1.041360/1.007198. Neither shape qualifies the 4096 change.
+Keep 4259. Retire B after the shared QSA trial consumers close.
+No sustained decode claim. Retire after push
+/tmp/strata-q4-index-multi-timing-d4ln9xkz 48 files 305790 bytes
+relative list afa35b696e12194d2bec78e52011f4ede7f9dc886d03758aa76c21ad6d71aaf4.
