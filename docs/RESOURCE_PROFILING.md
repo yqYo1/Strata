@@ -9,6 +9,17 @@ chunk/context, precision, KV format, placement and effective pre-exec environmen
 Use the official benchmark workload and keep instrumented profiles separate from
 repeated clean speed samples. Tiny runs are numerical/collector safety gates.
 
+Check `xpu-smi` as the invoking user after driver or permission changes.
+Match the GPU by PCI address and model. Record version, counter names,
+units, interval, duration and which counters returned usable values.
+Keep missing, unsupported and permission-denied metrics distinct from zero.
+Run the sampler as a bounded external process in an owned diagnostic
+session. Preserve the engine's Sysman and queue settings. Compare
+observer overhead against a matched unobserved workload. Align samples
+with known request boundaries and exclude transitions. Device-wide
+samples include other clients. They cannot attribute a single kernel
+or establish XMX saturation from GPU busy time alone.
+
 Check startup values observed inside the executable as well as the initial
 environment supplied before exec. `/proc/PID/environ` records the initial exec
 region and does not generally reflect later environment changes; matching it
