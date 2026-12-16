@@ -17,6 +17,7 @@ HERE = Path(__file__).resolve().parent
 ARCHIVE = "aff6de7d22ac7a74560e3f536daba53206b01cb9"
 OLD = "bench/sycl/q4_prefill_index/"
 OUT = Path(sys.argv[2]).resolve()
+VARIANT = sys.argv[3]
 FIXTURE = OUT / "src/screen.cpp"
 ADMISSION = FIXTURE.with_name("q4_prefill_admission.hpp")
 SHAPE = "4d6a3045554541973c167945854e4ad8353bfcf47b43079ad02eacb2a4c81018"
@@ -40,6 +41,32 @@ def selected_geometry():
     return data
 
 
+def arithmetic(kernel, source):
+    """Keep the same packed operands, tiling and selector in all four trials."""
+    def edit(buf, old, new):
+        require(buf.count(old) == 1, "unexpected arithmetic source")
+        return buf.replace(old, new)
+
+    if VARIANT in ("four", "four-reverse"):
+        # lo holds 2048 times the residual. Combine corrections before
+        # adding to high*high so low*low survives small cancellations.
+        kernel = edit(kernel, b"Dot sum[2][2], diff[2][2];",
+                      b"Dot sum[2][2], diff[2][2], tail[2][2];")
+        kernel = edit(kernel, b"if constexpr (Correct) diff[i][j] = 0.f;",
+                      b"if constexpr (Correct) { diff[i][j] = 0.f; tail[i][j] = 0.f; }")
+        cross = b"diff[i][j] = multiply(diff[i][j], bl, aq);"
+        kernel = edit(kernel, cross, cross + b"\n                                "
+                      b"tail[i][j] = multiply(tail[i][j], bl, low);")
+        kernel = edit(kernel, b"dots += diff[i][j] * (1.f / 2048.f);",
+                      b"dots += (diff[i][j] + tail[i][j] * 0x1p-11f) * 0x1p-11f;")
+        source = edit(source, b"dots[n + 1] == 1.f + 2.f * step",
+                      b"dots[n + 1] == 1.f + 2.f * step + step * step")
+    if VARIANT in ("reverse", "four-reverse"):
+        kernel = edit(kernel, b"for (int x = 0; x < 64; x += 8)",
+                      b"for (int x = 56; x >= 0; x -= 8)")
+    return kernel, source
+
+
 def baseline():
     if digest(Path(COMPILER).read_bytes()) != "91ec5016b4a4fef52406e9286f3d932f8bea2da98b3a22228909f908df27832c":
         raise ValueError("compiler changed")
@@ -49,7 +76,7 @@ def baseline():
         return subprocess.check_output(["git", "show", ARCHIVE + ":" + name], cwd=ROOT)
     files = {name: read(OLD + name) for name in ("index_xmx.hpp", "reference.inc", "screen.cpp")}
     files[ADMISSION.name] = read("bench/sycl/" + ADMISSION.name)
-    source = files["screen.cpp"]
+    files["index_xmx.hpp"], source = arithmetic(files["index_xmx.hpp"], files["screen.cpp"])
     for before, after in (
         (b"using prefill_score_test::Clock;", (HERE / "device.inc").read_bytes()),
         (b"auto list = ids.read();", b"if (s.rounded) index_audit::audit(data, s.cells, stride, mode, got, list);"),
@@ -122,6 +149,7 @@ def inputs(rev, source, geometry):
     for path in (FIXTURE.parent, geometry, KERNEL.parent, SYCL / "include", SOURCE / "engine/include", SOURCE / "engine/third_party/ggml"):
         flags.extend(["-I", str(path)])
     return dict(revision=rev, archive=ARCHIVE, generated=digest(source), flags=flags, shape=SHAPE, base=BASE,
+                variant=VARIANT, kernel=digest(FIXTURE.with_name("index_xmx.hpp").read_bytes()),
                 admission=digest(ADMISSION.read_bytes()),
                 fixture=git("rev-parse", rev + ":" + str(HERE.relative_to(ROOT))))
 
@@ -201,7 +229,8 @@ def sample(log, action):
 
 
 def main():
-    action, directory = sys.argv[1:]
+    action, _, variant = sys.argv[1:]
+    require(variant in ("original", "four", "reverse", "four-reverse"), variant)
     require(action in ("build", "trace", "check"), action)
     out = OUT
     require(out.parent.parent == Path("/tmp") and out.parent.name.startswith("q4-prefill-index-")

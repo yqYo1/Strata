@@ -14469,3 +14469,27 @@ Private /tmp/q4-prefill-index-OCltwvrb generated source SHA256
 Reconstructed source, build recipe, dependencies, geometry, executable
 and stage hashes verified. Retire after push, 12 files 3075336 bytes
 relative fixture list 45f5d7d159923e9d801788793ff5c8f7cb103f36c9a9a9b644b767118712cb9d.
+
+#### Factorial replay of the corrected Indexer dot
+
+Use the device audit recipe above with a third script argument.
+Run original, four, reverse, four-reverse in that order, each
+with a new temporary build, trace and check. Verify the original
+matches the earlier audit. Close and retire each before the next
+build. Stop on any existing safety, finite, dispatch, or numerical
+guard failure. Preserve incomplete cases. Keep both independent
+changes isolated and test their interaction.
+
+Four adds the product of both stored low parts to the two cross
+terms, with exact power-of-two factors, before adding to high
+times high. Update the analytical cancellation witness to include
+the square of its low part. Reverse traverses the same eight
+K tiles in reverse while keeping the lane mapping and products.
+These are diagnostics. Compare peak absolute error, changed
+queries and memberships, worst rank inversion and edge consistency
+in modes 9–11 against the exact host oracle. Prefer a candidate
+with no increase on either shape and a strict improvement on at
+least one of those metrics for subsequent timing. Otherwise keep
+the original for further investigation. No whole-model acceptance
+on synthetic data. The phase references and G11 consumers remain
+unchanged.
