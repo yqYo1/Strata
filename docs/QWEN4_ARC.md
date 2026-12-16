@@ -10853,3 +10853,26 @@ only isolates the head at fixed verifier width. Defer any adaptive
 policy adoption until forced replay and weak coverage. Review G9
 for retirement after this comparison, retaining source for future
 replay instrumentation in a new build.
+
+271194ed1e491bd5cb04b3664b854727b7aae144 stopped at 2-4 by the
+continuation gate. All 33184 fresh, request
+89d5b557bde32636ffd92ee7717d4f3a9ba7b9188b5044b14dd7866dd6dd7c32,
+known CODE answer, 967 refills, 2054356992 B. Samples by
+trial-mode, prompt ms, PP, TTFT seconds, generated, accepted/offered,
+decode ms, TG, wall seconds, short rounds, reasoning SHA prefix.
+
+    0-2 25509.9 1300.8 25.561 2050 1518/1545 32416.6 63.239 57.949 531 a83a7289a9850d94
+    1-4 25124.5 1320.8 25.183 2050 1518/1545 32797.9 62.504 57.948 531 a83a7289a9850d94
+    2-4 24959.1 1329.5 25.008 2094 1547/1578 32776.5 63.887 57.757 546 ad756f7f07eeafac
+
+First TG pair lost, then same-arm reasoning diverged. No second
+pair, no attribution, no width adoption. G9 cannot force the
+served continuation. Return to G8 decode for G10. Recover G9
+from Git if adding replay. No remaining G9 executable consumer.
+After rechecking source, recipe, fixtures, identities and ownership,
+retire qwen4-arc-0178-opt-panel G9 (174 files 565132362 bytes,
+38b9216bb14d97a1e93def0d805670abe7d3f48a1b109d98e3b0f381d04089e3)
+and /tmp/strata-width-code-mcfsgwsf (18 files 126607 bytes,
+278cc28af3478150887dc692f4094738679eb0dfafee2c917e2d17a6417e33f8).
+Keep ordinary and unified fallbacks. Next temporary third generation
+is G10 for prefill bank audit against CPU controls. Review at audit.
