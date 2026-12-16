@@ -129,7 +129,7 @@ CHECK = ((8191, 65536), (16384, 65536), (16385, 65536), (16639, 65536), (16640, 
          (33184, 65536), (262127, 262144), (1048576, 1048576))
 TRACE = ((33343, 65536),)
 SPEED = ((32768, 65536), (131072, 262144), (262144, 262144), (1048559, 1048576))
-TILES = (4259, 4096, 4096, 4096, 4096, 4096, 16384, 32768, 4096)
+TILES = (4259, 4096, 4096, 4096, 4096, 4096, 16384, 32768, 4096, 4096, 4096, 16384)
 ROW = re.compile(r"^index cells=(\d+) active=(\d+) stride=(\d+) ld=(\d+) calls=(\d+) count=(\d+) "
                  r"round=(-?\d+) mode=(\d+) peak=(\S+) changed=(\d+) us=([\d.]+)$", re.M)
 
@@ -164,7 +164,7 @@ def sample(log, action):
                 if action == "second":
                     m = len(TILES) - 1 - m
                 ld = TILES[m]
-                calls = math.ceil(prefix / ld) if 1 <= m <= 7 else 0
+                calls = math.ceil(prefix / ld) if m not in (0, 8) else 0
                 row = next(rows)
                 expected = (cells, active, context // 4 + 2, ld, passes * calls, passes, r, m)
                 require(tuple(map(int, row[:8])) == expected, ("index shape or order", expected, row))
@@ -181,6 +181,8 @@ def sample(log, action):
                     span = log.split(begin)[1].split(end)[0]
                     launches = [x for x in span.splitlines() if "<--- urEnqueueKernelLaunch" in x]
                     minimum = 2 * math.ceil(active / ld) if not calls else 2 + 2 * calls
+                    if m >= 9:
+                        minimum += 2 + (calls if m == 9 else 0)
                     if 2 <= m <= 7:
                         minimum += 1 + (calls if m < 4 else 0)
                     require(len(launches) >= minimum and all("UR_RESULT_SUCCESS" in x for x in launches),
@@ -199,10 +201,12 @@ def sample(log, action):
 
 def decisions(results, fail):
     for n, _ in SPEED:
-        for a, b in ((0, 8), (8, 1), (0, 1), (1, 2), (1, 3), (2, 3), (2, 4), (3, 5), (4, 5), (5, 6), (5, 7), (6, 7)):
+        for a, b in ((0, 8), (8, 1), (0, 1), (1, 2), (1, 3), (2, 3), (2, 4), (3, 5), (4, 5), (5, 6), (5, 7), (6, 7), (3, 9), (5, 10), (6, 11), (9, 10), (10, 11)):
             print(n, a, b, [x[n][b] / x[n][a] for x in results], flush=True)
-        for m in (3, 5, 6, 7):
+        for m in (3, 5, 6, 7, 9, 10, 11):
             refs = (0, 8, 1) if m == 3 else (0, 8, 1, 3) if m == 5 else (0, 8, 1, 5)
+            if m >= 9:
+                refs = (0, 8, 1) + ({9: (), 10: (9,), 11: (10,)}[m])
             eligible = m not in fail and all(x[n][m] < x[n][r] for x in results for r in refs)
             print(n, "mode", m, "component", "eligible" if eligible else "miss", flush=True)
 

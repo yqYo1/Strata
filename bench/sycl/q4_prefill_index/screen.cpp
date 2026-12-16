@@ -113,6 +113,7 @@ constexpr int boundary = 128;
 struct IndexPlan {
     int tile;
     bool xmx, correct, fused;
+    bool tail = false;
 };
 constexpr IndexPlan plans[] = {
     {4096, false, false, false},  // split prefix, oneMKL + current reduction
@@ -122,6 +123,10 @@ constexpr IndexPlan plans[] = {
     {4096, true, true, true},     // both
     {16384, true, true, true},
     {32768, true, true, true},
+    {4096, false, false, false}, // mode 8 is the unsplit reference
+    {4096, true, true, false, true},
+    {4096, true, true, true, true},
+    {16384, true, true, true, true},
 };
 
 int index_score(sycl::queue& q, IndexPlan p, int active, int min_bid, int stride,
@@ -167,8 +172,22 @@ int index_score(sycl::queue& q, IndexPlan p, int active, int min_bid, int stride
         if (!p.fused) reduce(a, n);
         ++calls;
     }
-    gemm(prefix, active - prefix);
-    reduce(prefix, active - prefix);
+    if (p.tail) {
+        // Full keys in the causal fringe use the same dot products as
+        // the prefix. The final block is always handled by the reducer.
+        const int count = active - prefix;
+        const int padded = (count + boundary - 1) / boundary * boundary;
+        check(p.correct && p.xmx && count > 1 && padded <= p.tile &&
+              size_t(padded) * ix::heads <= temp, "index tail workspace");
+        uint32_t* kb = workspace + ix::packed_query_words;
+        ix::pack<true>(q, pooled + size_t(prefix) * ix::dim, kb, padded, count - 1);
+        ix::product<true, false>(q, workspace, kb, padded, 0, scratch, padded);
+        qsa_block_scores_reduce(scratch, padded, prefix, count, dead, queries, steps,
+                                ix::queries, stride, scores, &q);
+    } else {
+        gemm(prefix, active - prefix);
+        reduce(prefix, active - prefix);
+    }
     return calls;
 }
 
@@ -321,13 +340,13 @@ void exercise(ComponentTestQueue& worker, Shape s, bool timed, bool reverse) {
     const auto blank = std::vector<float>(nr, Data::untouched);
     const int passes = timed ? (524288 + active - 1) / active : 1;
     std::vector<int32_t> ref_ids;
-    std::vector<float> split[2];
-    constexpr int modes = 2 + int(std::size(plans));
+    std::vector<float> split[3];
+    constexpr int modes = 1 + int(std::size(plans));
     for (int round = timed ? -1 : 0; round < (timed ? modes : 1); ++round) {
         for (int test = 0; test < modes; ++test) {
             const int i = (test + std::max(0, round)) % modes;
             const int mode = reverse ? modes - 1 - i : i;
-            const bool original = mode == 0 || mode == modes - 1;
+            const bool original = mode == 0 || mode == 8;
             const auto p = original ? IndexPlan{mode ? 4096 : baseline, false, false, false} : plans[mode - 1];
             scores.set(blank);
             worker.drain();
@@ -359,7 +378,8 @@ void exercise(ComponentTestQueue& worker, Shape s, bool timed, bool reverse) {
             size_t changed = 0;
             if (!timed) {
                 if (mode == 2 || mode == 3) split[p.correct] = got;
-                if (p.fused) check(got == split[p.correct], "fusion changed a score");
+                if (mode == 9) split[2] = got;
+                if (p.fused) check(got == split[p.tail ? 2 : int(p.correct)], "fusion changed a score");
                 q.memset(ids.get(), 0xff, ni * sizeof(int32_t));
                 qsa_block_topk(scores.get(), steps.get(), ix::queries, stride, cap, g, ids.get(), &q, active);
                 worker.drain();
@@ -373,6 +393,21 @@ void exercise(ComponentTestQueue& worker, Shape s, bool timed, bool reverse) {
                     changed += ref_ids[k] != list[k];
                 }
                 check(s.rounded || changed == 0, "exact input changed IDs");
+                if (s.rounded) {
+                    size_t missing = 0, affected = 0;
+                    for (size_t start = 0; start < ni; start += cap) {
+                        const size_t end = start + cap;
+                        size_t cursor = start, prev = missing;
+                        for (size_t j = start; j < end; ++j) {
+                            while (cursor < end && ref_ids[cursor] < list[j]) ++cursor;
+                            missing += cursor == end || ref_ids[cursor] != list[j];
+                        }
+                        affected += missing != prev;
+                    }
+                    check(missing <= changed && bool(missing) == bool(changed), "membership");
+                    std::printf("membership cells=%d mode=%d affected=%zu added=%zu\n",
+                                s.cells, mode, affected, missing);
+                }
                 check(keys.read() == data.keys && queries.read() == data.queries && dead.read() == data.dead &&
                       steps.read() == data.steps, "index input changed");
                 (void)packed.read();

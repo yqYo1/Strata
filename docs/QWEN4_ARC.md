@@ -5895,3 +5895,23 @@ Fixture tree 12 files 3030304 bytes digest
 1 1048559 7 11808.382 11816.257 11812.329 11897.099 11832.126 12590.846 11843.929 11817.199 11831.665
 1 1048559 8 46044.239 46730.822 45994.755 45831.227 45984.946 45931.134 45891.581 45896.369 47560.413
 ```
+
+#### Consistent index scoring through the causal edge
+
+The repeated period-257 input places identical keys in both the
+XMX prefix and oneMKL edge. A tiny mismatch can break ties.
+Retired the preceding fixture after source and receipt checks.
+Use the same build through second sequence and bounds with
+12 arms and 12 rotating rounds after warmup. No old samples
+included. Modes 9/10/11 change only the edge of 3/5/6 respectively.
+Pack the complete keys only and zero-pad the remaining rows to
+128 or 256. Reuse the unfused corrected product and existing
+causal reducer for the last tile, retaining dead-key semantics.
+Require three edge launches and the existing query and prefix
+counts. Check 10 and 11 against 9 before selection. Also count
+queries with set differences and actual added token IDs on both
+rounded datasets. Keep exact ID requirement and all original
+safety, error and speed gates. Compare 9/3, 10/5, 11/6 as edge
+costs. Require 9, 10 or 11 to beat 0, 8 and 1 in both processes,
+10 also over 9, 11 over 10. No adoption without real inputs.
+Retire after checked component result.

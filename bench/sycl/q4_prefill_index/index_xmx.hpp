@@ -22,22 +22,24 @@ constexpr int max_tile = 32768;
 constexpr int tile_heads = 16;
 constexpr int tile_keys = 32;
 
-class Pack;
+template<bool Tail> class Pack;
 template<bool Correct, bool Fused> class Product;
 
 // Store each row as 64 words of half pairs followed by 64 words
 // of scaled remainders. There are two 64-element jobs per row.
 // The geometry is used only on finite inputs in the screened range.
-inline void pack(sycl::queue& q, const float* src, uint32_t* out, int rows) {
+template<bool Tail = false>
+inline void pack(sycl::queue& q, const float* src, uint32_t* out, int rows, int live = 0) {
     if (!src || !out || uintptr_t(src) % 16 || uintptr_t(out) % 64 ||
-        rows < 16 || rows > max_tile || rows % 16)
+        rows < 16 || rows > max_tile || rows % 16 || (Tail && (live < 1 || live > rows)))
         throw std::invalid_argument("Qwen4 prefill index pack geometry");
     q.submit([&](sycl::handler& h) {
-        h.parallel_for<Pack>(sycl::nd_range<1>(size_t(rows) * 2, 16),
+        h.parallel_for<Pack<Tail>>(sycl::nd_range<1>(size_t(rows) * 2, 16),
                              [=](sycl::nd_item<1> it) SYCL_ESIMD_KERNEL {
             const int i = int(it.get_global_linear_id());
             const int offset = (i / 2) * dim + (i & 1) * 32;
-            const auto x = e::block_load<float, 64>(src + 64 * i);
+            simd<float, 64> x = 0.f;
+            if (!Tail || i < 2 * live) x = e::block_load<float, 64>(src + 64 * i);
             simd<Half, 64> hi = x;
             simd<float, 64> rounded = hi;
             simd<Half, 64> lo = (x - rounded) * 2048.f;
