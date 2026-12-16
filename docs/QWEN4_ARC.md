@@ -11846,3 +11846,50 @@ and draft checks, exact paired results and PV per-tile relative L2
 <=0.003 and normalized peak <=0.006. Keep inherited 1200 s, 64 MiB,
 parameter validation and journal limits. Stop on any failure.
 No timing or long-input qualification from these checks.
+
+##### G13 service and attention admission at 7f3bb0e0417a8ed30eaaba70a02b3490198dc48b
+
+58 host tests passed. Separate mask and qualify mask both checked
+145 submissions. Selector agreement 61/77 with max confidence
+difference 0.532179684. Read, reused, generated, pp, tg, TTFT s
+and draft acceptance in service process order. Diagnostic only.
+
+    BF16 ordinary 4889 0 6 590.4 22.4 8.420 6/6
+    BF16 layer    4889 0 6 803.9 29.6 6.149 6/6
+    Q4 ordinary   4889 0 6 608.9 30.7 8.084 6/6
+    Q4 layer      4889 0 6 836.2 23.7 5.943 6/6
+    Q4 save       5117 0 18 734.0 22.1 7.057 14/16
+    Q4 switch     38 0 6 58.5 50.4 .680 6/6
+    Q4 warm       4 5113 18 8.2 45.9 .529 14/16
+    Q4 cold       4 5113 18 18.6 30.8 .275 13/13
+
+Warm recovered 2043 draft rows. Cold lacked 2043. No exact
+RESTORE qualification. Short audit B/C/D each 4889 fresh input
+b08d3665cd263c11e301a781af0332dd6aa57f7f7d13c55ea2bfd422be3a8354,
+6 generated, 6/6 accepted. No output hashes in this workload.
+Each covered 48880 mapped attention rows. Ordered markers 180,
+180, 300. Exact paired tiles 97760/0/195520, PV tiles 0/97760/97760.
+C and D worst relative L2 0.000182460044 and peak 0.00033101863.
+Audit prompt ms, pp, tg, TTFT s (multiple kernels and readback).
+
+    B 6952.1 703.2 40.6 7.009
+    C 8666.3 564.1 31.8 8.738
+    D 9800.8 498.8 36.1 9.870
+
+No driver events. Retire after push (files, bytes, list hash).
+
+    /tmp/strata-q4-dflash2-mask-e1ql516g 1 725340 adab77dd2f0d920b9d8fe02f505cefbd6cafdbdd144a86d999afacbce87190da
+    /tmp/strata-q4-dflash2-qualify-mwenbjfg 18 169351378 59bfe5ce92c47eff4373652707635807041d2908ebcfa5ccfcdb590b38a359f8
+    /tmp/strata-q4-qsa-short-nxlyxqrd 6 51720 70f3315501a33e2275156cef74f2615c2c8cc09acefa7055429f26e9cf6c53fb
+
+##### G13 long audit and timing plan
+
+Use qsa.py audit once in ABCDEFGHIJ order. Repeat the G12
+QSA prefill isolation plan on G13 only. All 49019 fresh inputs,
+ten layers and ordered chunk and variant progress required,
+same numerical and safety gates. Review the previous stall
+location in D. No timing for failed or incomplete audit.
+If all pass run qsa.py timing with G12 orders, per-position
+3/4 gates and prerequisite comparisons unchanged. Require
+zero stage markers in timing. Separate independent processes
+and requests. No model adoption on these local checks alone.
