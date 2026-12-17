@@ -14,6 +14,7 @@ RECORD = "tools/sycl/qwen4_dflash2_build.json"
 # controllers can evolve once the generation has been recorded.
 CHECKS = ("bench/sycl/q4_dflash2/service.py", "tools/sycl/qwen4_arc_bench.py", "tools/sycl/qwen4_dflash2_check.py",
           "bench/sycl/q4_dflash2/quality.py", "bench/sycl/q4_dflash2/test_quality.py",
+          "bench/sycl/q4_dflash2/natural.py",
           "bench/sycl/q4_dflash2/gpu_probe.py", "bench/sycl/q4_dflash2/test_gpu_probe.py",
           "bench/sycl/q4_dflash2/test_startup.py", "bench/sycl/q4_dflash2/extent.py",
           "bench/sycl/q4_dflash2/screen.py", "bench/sycl/q4_dflash2/compare.py",

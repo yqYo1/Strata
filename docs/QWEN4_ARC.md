@@ -12507,3 +12507,21 @@ relative digest
     /tmp/strata-q4-qsa-exact-short-8gil2fjk 6 43265 401cddbc8e6b015035d45c49c198b693231551e513c811616b72e70b6bbcc3a0
     /tmp/strata-q4-qsa-code-ny7gvsen 18 124633 92a3dd4bd333402fdf517c1c5a0bf6363ecc9456cfe339efbe67beedda4bcd2a
     /tmp/strata-q4-qsa-prose-cz8dgav1 96 977919 78ec245ccc18908944f153bccfa8bad50d805b7c14e6e67b11f766c2379bb7d6.
+
+##### G14 natural code divergence diagnostic
+
+Use the unchanged G14 service build. After host tests run natural.py
+audit A B E I on the exact prior 33184-token code prompt. Require
+all QSA coverage, pages, ordered selection and exact attention
+checks, the original final answer and placement. Then on success
+run natural.py capture A I I A without QSA auditing. Both use the
+native verifier logits dump and no forcing, fresh servers, 1200 s
+per process, 64 MiB logs and 4 GiB dump per arm. No speed claims.
+Stop on guard failure, not on an observed reasoning difference.
+Require ordered complete records with matching window and draft
+counts, discard only preceding short calibration and uncommitted
+rows. Report committed FP32 digests and first shape, logit or
+argmax differences, including KL, TV, peak and gaps at the first
+logit and top changes. Do not treat argmax as emitted token proof
+or compare logits past a top change. Hold any unexplained mismatch.
+Preserve compact evidence then retire closed raw folders after push.

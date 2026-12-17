@@ -29,7 +29,7 @@ def forced():
         yield from (1192, 220, 15+i//100, 15+i//10%10, 15+i%10, 25, color, 198)
 
 
-def offsets(path, sample, vocab=VOCAB, count=COUNT):
+def offsets(path, sample, vocab=VOCAB, count=COUNT, *, natural=False):
     """Commit only through the start of the next window, including its bonus predecessor."""
     records = []
     cursor = 0
@@ -41,6 +41,11 @@ def offsets(path, sample, vocab=VOCAB, count=COUNT):
                     "invalid verifier record")
             records.append((pos - sample["read_tokens"] + 1, width, stream.tell()))
             cursor = stream.seek(width * 4 * vocab, 1)
+    if natural:
+        # The standard benchmark can run short calibration requests before code.
+        first = next((i for i, r in enumerate(records) if r[0] == 0), len(records))
+        require(all(pos + width <= 0 for pos, width, _ in records[:first]), "unrelated prefix")
+        records = records[first:]
     require(cursor == size and records and records[0][0] == 0, "partial or unrelated dump")
     valid = []
     for i, (start, width, offset) in enumerate(records):

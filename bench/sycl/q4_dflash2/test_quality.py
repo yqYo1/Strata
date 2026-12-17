@@ -33,3 +33,24 @@ class Quality(unittest.TestCase):
                 path.write_bytes(bad)
                 with self.assertRaises(RuntimeError):
                     offsets(path, row, 2, 3)
+
+    def test_natural_first_divergence(self):
+        from natural import inspect_rows, difference
+        import struct
+        with tempfile.TemporaryDirectory() as root:
+            captures = []
+            row = dict(read_tokens=13, drafts_accepted=1, drafts_offered=1)
+            for i in (0, 1):
+                p = Path(root) / str(i)
+                prefix = HEADER.pack(0x53474F4C, 1, 2, 0, 1) + bytes(8)
+                live = HEADER.pack(0x53474F4C, 2, 2, 1, 12)
+                p.write_bytes(prefix + live + struct.pack("<ffff", 2, i, 1, 2-2*i))
+                with self.assertRaises(RuntimeError):
+                    offsets(p, row, 2, 2)
+                pos = offsets(p, row, 2, 2, natural=True)
+                captures.append((p, inspect_rows(p, pos, 2)[0]))
+            diff = difference(*captures, 2)
+            self.assertEqual(diff["logits"][0], 0)
+            self.assertEqual(diff["argmax"][0], 1)
+            self.assertEqual(diff["argmax"][-2:], [1., 1.])
+            self.assertNotIn("logits", difference(captures[0], captures[0], 2))
