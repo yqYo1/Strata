@@ -14538,3 +14538,15 @@ G19 partial state and log retired after verification. Patch 37
 renames the local fence. Same plan and recipe. Manifest contains
 35 files through number 37 (previous count referred to numbering).
 SHA256 c3e72a23bbc0b5d84e1235a2e55a82db65cda935e34405597633a122ad0c6be8.
+
+##### G20 build receipt
+
+Clean panel build 9c83eb008692531308fefd1f44f216b5fb36e910 succeeded.
+Re-rendered fixture identical. Sizes and SHA256 pinned in
+tools/sycl/qwen4_dflash2_build.json. Unchanged parity executable.
+Compiler reports SIMD32 128 registers and spill estimate 264 for
+block_topk_reg_kernel_6ae5f0<33>, 155 for optional block_scores_xmx.
+Neither warning proves runtime traffic. Keep narrow prefill comparison
+open. Retire q4-g20-build-KVJL2Cd after verification, 5529548 bytes
+ae0e1d1741f0a89b546e93269d631894b16fb82f265472f11b0b0c1b107651a2.
+Run host tests, mask and admit in sequence. Stop at first failure.
