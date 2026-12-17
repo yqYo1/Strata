@@ -306,6 +306,9 @@ integration and testing.
   evaluation is implicated, test changes to statement and reduction order,
   contraction and rounding boundaries separately. Algebraic equivalence does
   not ensure identical execution. Hold claims affected by unexplained differences.
+  When a defect remains plausible, check the current path and shared code
+  even if the candidate loses on speed. Bound the investigation and record
+  what was tested, what remains uncertain and when to reopen it.
   Revisit promising earlier numerical rejections under fresh plans. A tiny
   floating-point difference may qualify if real-arithmetic equivalence is
   established, the cause is verified, eliminating it is impractical, repeated

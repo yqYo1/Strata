@@ -12564,6 +12564,14 @@ tree or fixed KV split size where applicable. Measure the cost of matching
 orders. Revisit promising numerical rejections under new committed plans
 while keeping original verdicts intact.
 
+If a mismatch could indicate a defect in the current path, investigate
+that risk independently of the candidate's speed decision. Include a
+control replay and check the relevant ownership, synchronization and
+state transitions on both paths. Document which invariants were observed
+directly and which were only inspected in source. A clean replay cannot
+rule out an intermittent fault. Retain a specific follow-up trigger when
+the original failing state cannot be recovered.
+
 Allow a small floating-point residual, including across CPU/GPU placements,
 only after showing that both expressions compute the same real function on
 the supported domain, isolating the rounding mechanism and documenting why
