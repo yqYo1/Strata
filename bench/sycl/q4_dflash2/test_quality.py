@@ -7,6 +7,41 @@ from quality import HEADER, COUNT, forced, offsets, compare_logits
 
 
 class Quality(unittest.TestCase):
+    def test_matched_hidden(self):
+        from rows import simulate_q81
+        h = [127., 0.5, -0.5, 1.5] + [0.]*60
+        self.assertEqual(simulate_q81(h), [127., 1., -1., 2.] + [0.]*60)
+        self.assertEqual(simulate_q81(h, True), [127., 0., 0., 2.] + [0.]*60)
+
+    def test_q8_layouts(self):
+        from rows import unpack
+        import struct
+        for kind, header in ((8, "<e"), (9, "<exx")):
+            blob = struct.pack(header, 0.5) + bytes([253, 1] * 16)
+            self.assertEqual(list(unpack(blob, kind)), [-1.5, 0.5]*16)
+        data = struct.pack("<f256b16h", -0.25, *([2, -1]*128), *([8]*16))
+        self.assertEqual(list(unpack(data, 15)), [-0.5, 0.25]*128)
+        with self.assertRaises(RuntimeError):
+            list(unpack(data[:-1]+b"X", 15))
+
+    def test_q4_superblock(self):
+        from rows import unpack
+        import struct
+        # First and fifth subblocks use the low and high six-bit metadata.
+        scales = bytes([0x81, 0, 0, 0, 0x43, 0, 0, 0, 0x54, 0, 0, 0])
+        block = struct.pack("<ee", 0.5, 1.0) + scales + bytes([0x32]*128)
+        values = list(unpack(block, 12))
+        self.assertEqual(values, [-2.0]*32 + [0.0]*96 + [15.0]*32 + [0.0]*96)
+
+    def test_q6_superblock(self):
+        from rows import unpack
+        import struct
+        block = bytes([0x32]*64 + [0x65]*64 + [0xe4]*64 + [254]*16) + struct.pack("<e", 0.25)
+        expected = [15, 7, -1.5, -9.5, 13.5, 5.5, -3, -11]
+        self.assertEqual(list(unpack(block, 14)), [v for v in expected for _ in range(32)])
+        with self.assertRaises(RuntimeError):
+            list(unpack(block[1:], 14))
+
     def test_eviction_replay(self):
         from natural import replay_cache
         swaps = [(0, 2, 1, 0, 100), (1, 2, 1, 1, 80), (0, 1, 2, 0, 100)]

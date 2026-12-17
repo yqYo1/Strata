@@ -13916,3 +13916,31 @@ hardware and preserve matched row comparison. Retire after push.
     /tmp/strata-q4-dflash2-mask-vsiz8007 1 725340 00318c909eb6faa866976c18f648203813cb674e25a211bce23ff233d401cba7
     /tmp/strata-q4-clocks-ctkp7jik 2 8887 539dc1ff968cdb01e64d823b81e019852716aadac49455fbf6e2a6a0648b1583
     /tmp/strata-q4-xpu-yxczbl3_ 18 122308 eb926a191b0f3746381257ff5d9e6514124576b174c77677b27e614c42f74fe5
+
+##### G18 matched decode row plan
+
+G18 native gates complete. Require 74 host tests then quality.py
+rows ABCCBA in independent processes. Same G16 forced allocation
+plan, checks and limits (1200s each server, 600s distribution
+alignment, 3 GiB session and 64 MiB logs per arm). Enable only the
+new width-one observer over that plan. Check matched 34805-token
+request, 1026 forced committed distributions against G16 SHA256,
+5520 layer records, rank, owner, input bytes and hashes at each
+first dispatch change. Compare repeat traces and raw logit digests
+within arm, A and B layer zero as repeated CPU control. Compare
+only A:B for layer 6 and A:C for layer 0. C layer 6 is downstream
+of earlier differences. Stop on mismatch, driver fault or errors.
+
+New local binary64 reference uses Niko block layouts and the pinned
+Unbound trunk, independent Python expansion and math.fsum. Measure
+changed elements, max absolute and relative L2 for each stage.
+Require CPU replay, pool and assembled values bitwise equal. Test
+whether a 32-element activation scale on the same CPU hidden input
+recovers GPU down input codes and scales as reconstructed values.
+Contrast nearest-even and ties-away rounding with FP32 quotient.
+Compare actual outputs with dots on their own captured down inputs
+and the difference residual. Log both errors against the same
+dequantized-weight reference without activation quantization.
+Do not attribute residuals to order without further replay, infer
+whole-model quality from two rows, or use observed time for speed.
+Retire captures after evidence verification.

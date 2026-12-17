@@ -80,7 +80,7 @@ def pressure_profile(source):
     return result
 
 
-def inspect(parent, arm, window, trace, profile, *, layout=None, layer=True, short=None, dossier=False, sweep=None, recurrence=None, service_mask=None, quality=None, capture=None, timing=False, static_code=False, exchange=False, swaps=None, pool_dep=None, allocation=None):
+def inspect(parent, arm, window, trace, profile, *, layout=None, layer=True, short=None, dossier=False, sweep=None, recurrence=None, service_mask=None, quality=None, capture=None, timing=False, static_code=False, exchange=False, swaps=None, pool_dep=None, allocation=None, observe_rows=False):
     for p in processes():
         try:
             if (p / "exe").readlink() != STATE / "build/strata":
@@ -104,6 +104,8 @@ def inspect(parent, arm, window, trace, profile, *, layout=None, layer=True, sho
                 require([x for x in env if x.startswith(b"STRATA_POOL_")] ==
                         [f"STRATA_POOL_DEP={pool_dep}".encode()], "pool dependency setting")
             require((b"STRATA_TRACE=1" in env) == trace, "observer")
+            require([x for x in env if x.startswith(b"STRATA_QWEN4_DECODE_ROWS=")] ==
+                    ([b"STRATA_QWEN4_DECODE_ROWS=1"] if observe_rows else []), "row observer")
             requested = sweep.settings(trace) if sweep is not None else {}
             if service_mask is not None:
                 requested = {"STRATA_QWEN4_PREFILL_QSA": str(service_mask)}

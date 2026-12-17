@@ -106,7 +106,7 @@ def measure(ref, test):
                 hits=[sum(hit), sum(other)])
 
 
-def worker(root, rev, label, arm, allocation=None):
+def worker(root, rev, label, arm, allocation=None, observe_rows=False):
     check_inputs("fixed")
     profile = placement_profile()
     session = root / "session"
@@ -120,6 +120,9 @@ def worker(root, rev, label, arm, allocation=None):
            "--fast-prefill", "--layer-major", "--spec", "8", "--expert-cache", "1420",
            "--suffix-draft", "0", "--runs", "1", "--dflash2", "--draft-selector", "q4", "--draft-conf", "0.6"]
     observer = {}
+    if observe_rows:
+        require(allocation in ("A", "B", "C") and arm == "A", "row audit scope")
+        observer["STRATA_QWEN4_DECODE_ROWS"] = "1"
     if allocation:
         observer.update(STRATA_QWEN4_DECODE_ROUTES="1", STRATA_DOORBELL_CHECK="1",
                         STRATA_LAYER_HASH_FILE=str(session / "layers"))
@@ -137,7 +140,8 @@ def worker(root, rev, label, arm, allocation=None):
             cmd[start:start+2] = ["--profile-path", str(profile)]
     output = run(root, rev, label, cmd, 1200,
                  lambda pid: inspect(pid, "Q", 40960, False, profile, service_mask=mask,
-                                     quality=(folder / "continuation.ids", path, token_log), allocation=allocation),
+                                     quality=(folder / "continuation.ids", path, token_log), allocation=allocation,
+                                     observe_rows=observe_rows),
                  session_limit=3 << 30, PATH=benchmark_path(), PYTHONDONTWRITEBYTECODE="1",
                  STRATA_COPY_ENGINE="0", STRATA_ESIMD_LV="2", STRATA_DF2_RING_LOG="1",
                  STRATA_QWEN4_LM_MAX_W="40960", STRATA_QWEN4_PREFILL_REPORT="1",
@@ -265,13 +269,53 @@ def loan_quality(root, rev):
     admit(STATE)
 
 
+def row_quality(root, rev):
+    from rows import snapshot, analyze
+    expected = {"A": "2532546f0159f1d0090043f4f31f272d8bf5095e367694d51b31d6c4377e5e7e",
+                "B": "ff13e67522ffc0064bb8e58db68c6ec31f67d37583f04eefbeac3eb84c3e96ec",
+                "C": "ced4e25b8fe12903c3e2f1c2a77d9c1c51f749e84ca5ab693f44dfc24bb513a1"}
+    baseline = {}
+    keys = set()
+    for i, arm in enumerate("ABCCBA"):
+        require(shutil.disk_usage(root).free > 9 << 30, "temporary space")
+        label = f"{i}{arm}"
+        folder = root / label
+        folder.mkdir(mode=0o700)
+        key, sample = worker(folder, rev, label, "A", allocation=arm, observe_rows=True)
+        keys.add(key)
+        require(len(keys) == 1 and key[0] == "0d49e9d769941383f85aac04a1de064555c6649445b72a7ca094705f8b6512a4",
+                "request or route changed")
+        layers, routes = assignments(folder, sample[1])
+        require(len(layers) == 5520, "layer count")
+        sha = hashlib.sha256()
+        with sample[0].open("rb") as f:
+            for ptr, _, _ in sample[1]:
+                f.seek(ptr)
+                sha.update(f.read(4*VOCAB))
+        require(sha.hexdigest() == expected[arm], "G16 distribution drift")
+        capture = snapshot(folder, arm, layers, routes)
+        record = capture, sample[1:], layers, routes
+        if arm in baseline:
+            require(baseline[arm] == record, "nondeterministic observation")
+        else:
+            baseline[arm] = record
+        # Hold all logs and captures until the compact receipt is reviewed.
+        print("verified", label, sample[2], flush=True)
+        if i == 2:
+            analyze({k: v[0] for k, v in baseline.items()})
+    require(git("rev-parse", "HEAD") == rev, "revision changed")
+    admit(STATE)
+
+
 def main():
     rev = git("rev-parse", "HEAD")
     require(git("rev-parse", "@{u}") == rev and sys.byteorder == "little" and
-            digest(Path(sys.executable)) == PYTHON and sys.argv[1:] in ([], ["allocation"], ["loan"]), "controller")
+            digest(Path(sys.executable)) == PYTHON and sys.argv[1:] in ([], ["allocation"], ["loan"], ["rows"]), "controller")
     admit(STATE)
     root = Path(tempfile.mkdtemp(prefix="strata-q4-quality-"))
     print(root, flush=True)
+    if sys.argv[1:] == ["rows"]:
+        return row_quality(root, rev)
     if sys.argv[1:] == ["loan"]:
         return loan_quality(root, rev)
     if sys.argv[1:]:
