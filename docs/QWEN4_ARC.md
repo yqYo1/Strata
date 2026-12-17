@@ -15504,3 +15504,7 @@ Retire the second and recover both screens from these revisions.
 
     /tmp/strata-gu-QSHHlk68/screen 358000 aa47e169dacdecd0d20d5ab42f0e337f326f2ccef59105f0ba31819616eb474a
     build.sha256 97 faca34ec5a91afe8875078946226179204b1ca46458f0c54fec19469c27a2b9d
+
+Both host-only directories removed (four files, 691394 bytes).
+Closed gu.cpp and gu.bash at 6ce255179a. G23 remains the
+reference for verifier diagnostics and CPU weight layout work.
