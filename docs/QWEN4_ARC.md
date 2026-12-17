@@ -15305,3 +15305,14 @@ hit accounting, controlled routes and successful processes. Stop
 on invalid evidence. Compare activation and ID hashes only, ignoring
 unpublished fields. Inspect first differing width, layer or swap
 before interpreting causality. No speed measurement or promotion.
+
+d3513bda94 stopped after diagnostic 0E. Complete process,
+11700 generated and 4060/5903, 306200 layer rows. The parser
+failed on incomplete exchange. Of 84686 swap markers matching
+the declared total, 13 followed a complete thinking or answering
+status on the same line. Retire this failed capture after checks.
+Split only the known status grammar immediately before a record.
+Keep all existing count, order and hash requirements. After 76 tests
+start a fresh EBBE from 0E with the same plan and separate receipt.
+
+    /tmp/strata-q4-prose-layers-ip8f_c17 7 52728872 57ecbe18db46fa7c77e21b3cab737e71c7eb8a3b430ac50788263eaeacf0184a

@@ -3,6 +3,17 @@ import unittest
 from gpu_probe import FIELDS, LEAN, NS, parse, summarize
 
 
+class Progress(unittest.TestCase):
+    def test_attached_records(self):
+        from natural import split_progress
+        for prefix in ("thinking: 409 of budget 18432 (max 24576)", "answering: 8329 of max 24576"):
+            status = "[strata] " + prefix + " tokens, 46.6 tok/s, 29 s"
+            for record in ("Q4 swap 10 115 34 627 1769472", "Q4 swaps 1", "Q4 routes 0 1 0032"):
+                self.assertEqual(split_progress(status + record), status + "\n" + record)
+                self.assertEqual(split_progress("unknown" + record), "unknown" + record)
+                self.assertEqual(split_progress(record), record)
+
+
 class Residency(unittest.TestCase):
     def test_publication_coverage(self):
         from gpu_probe import check_publications

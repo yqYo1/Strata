@@ -4,6 +4,7 @@ import hashlib
 import struct
 import json
 import math
+import re
 from pathlib import Path
 import shutil
 import sys
@@ -109,7 +110,17 @@ def replay_cache(swaps, size):
     return hits, saved, extra + saved
 
 
+def split_progress(server):
+    # The progress writer and the engine share stderr. Only accept the
+    # complete, known progress format immediately before a trace marker.
+    return re.sub(r"(?m)^(\[strata\] (?:thinking: \d+ of budget \d+ \(max \d+\)|"
+                  r"answering: \d+ of max \d+) tokens, \d+\.\d+ tok/s, \d+ s)"
+                  r"(?=Q4 (?:swaps?|routes) )", r"\1\n", server)
+
+
 def routed_experts(server, path, cap, widths, *, prose=False):
+    if prose:
+        server = split_progress(server)
     routes, batches = [], []
     left = 0
     for line in server.splitlines():
