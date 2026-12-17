@@ -80,7 +80,7 @@ def pressure_profile(source):
     return result
 
 
-def inspect(parent, arm, window, trace, profile, *, layout=None, layer=True, short=None, dossier=False, sweep=None, recurrence=None, service_mask=None, quality=None, capture=None, timing=False, static_code=False, exchange=False, swaps=None, pool_dep=None, allocation=None, observe_rows=False, combine=None, res_check=False, layers=None, conditional=False):
+def inspect(parent, arm, window, trace, profile, *, layout=None, layer=True, short=None, dossier=False, sweep=None, recurrence=None, service_mask=None, quality=None, capture=None, timing=False, static_code=False, exchange=False, swaps=None, pool_dep=None, allocation=None, observe_rows=False, combine=None, res_check=False, layers=None, conditional=False, agent_chunk=None):
     for p in processes():
         try:
             if (p / "exe").readlink() != STATE / "build/strata":
@@ -172,6 +172,8 @@ def inspect(parent, arm, window, trace, profile, *, layout=None, layer=True, sho
                         "--max-context": "65536", "--vram-reserve-mib": "1024"}
             require([x for x in env if x.startswith(b"STRATA_QWEN4_DECODE_EXCHANGE=")] ==
                     ([b"STRATA_QWEN4_DECODE_EXCHANGE=1"] if exchange else []), "exchange timing")
+            if agent_chunk is not None:
+                expected["--prefill"] = str(agent_chunk)
             if swaps is not None:
                 require(f"STRATA_QWEN4_BENCH_SWAPS={swaps}".encode() in env and
                         "--adapt-every" not in args and "--adapt-async" not in args, "exchange trial")
@@ -292,7 +294,7 @@ def check_slots(server, slots):
             and "slot 0 verified" in server, ("initial slots", slots, allocated, filled))
 
 
-def process(root, revision, label, arm, case, window=40960, trace=False, *, sweep=None, recurrence=None, service_mask=None, capture=None, timing=False, static_code=False, exchange=False, swaps=None, pool_dep=None, allocation=None, combine=None, res_check=False, layers=None, conditional=False):
+def process(root, revision, label, arm, case, window=40960, trace=False, *, sweep=None, recurrence=None, service_mask=None, capture=None, timing=False, static_code=False, exchange=False, swaps=None, pool_dep=None, allocation=None, combine=None, res_check=False, layers=None, conditional=False, agent_chunk=None):
     check_inputs(case)
     profile = placement_profile()
     local = REPO / ".venv/bin/python"
@@ -321,7 +323,11 @@ def process(root, revision, label, arm, case, window=40960, trace=False, *, swee
             cmd[start:start+2] = ["--profile-path", str(profile)]
     exact = sweep.minimum if sweep is not None and sweep.exact else None
     extra = {"STRATA_QWEN4_PREFILL_LOAN_END": "2244"} if allocation == "D" else {}
-    if sweep is None:
+    if agent_chunk is not None:
+        require(case == "agent" and arm == "Q" and service_mask == 4 and combine is False
+                and agent_chunk in (2048, 4096) and not timing, "agent route scope")
+        cmd.extend(["--context", "65536", "--prefill-chunk", str(agent_chunk)])
+    elif sweep is None:
         cmd.append("--fast-prefill")
     else:
         require(arm == "Q" and case == "prefill", "sweep scope")
@@ -402,7 +408,7 @@ def process(root, revision, label, arm, case, window=40960, trace=False, *, swee
     extra["STRATA_DF2_RING_LOG"] = "1"
     run(root, revision, label, cmd, 1500 if case == "prose" else 1200,
         lambda pid: inspect(pid, arm, window, trace, profile, sweep=sweep, recurrence=recurrence,
-                            service_mask=service_mask, capture=capture, timing=timing, static_code=static_code, exchange=exchange, swaps=swaps, pool_dep=pool_dep, allocation=allocation, combine=combine, res_check=res_check, layers=layers, conditional=conditional),
+                            service_mask=service_mask, capture=capture, timing=timing, static_code=static_code, exchange=exchange, swaps=swaps, pool_dep=pool_dep, allocation=allocation, combine=combine, res_check=res_check, layers=layers, conditional=conditional, agent_chunk=agent_chunk),
         session_limit=(4 if capture else 1) << 30,
         PATH=benchmark_path(), PYTHONDONTWRITEBYTECODE="1",
         STRATA_ESIMD_LV="2", STRATA_COPY_ENGINE="0", STRATA_QWEN4_LM_MAX_W=str(window), **extra)
@@ -418,7 +424,7 @@ def process(root, revision, label, arm, case, window=40960, trace=False, *, swee
     require(len(free) == 1 and int(free[0]) >= (1024 if allocation else 512), ("VRAM admission", free))
     print(label, "initial slots", slots, "free MiB", free[0], "profile", expected_profile, flush=True)
     for marker in ("(res_put)", "Exception caught", "UR_RESULT_ERROR", "FATAL ", "backend failed", "SYCL exception", "the ring starts over", "OVERFLOW",
-                   "prompt chunk 4096 ->"):
+                   f"prompt chunk {agent_chunk or 4096} ->"):
         require(marker not in server, marker)
     rows = measured(folder, case, 6 if case == "agent" else runs, exact=exact)
     if sweep is not None:

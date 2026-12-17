@@ -317,7 +317,7 @@ def check_publications(log, enabled):
     print("table checks", len(entries), "after calibration", code, flush=True)
 
 
-def mixed_service(case):
+def mixed_service(case, chunks=False):
     from service import check_routes, describe
     rev = git("rev-parse", "HEAD")
     require(git("rev-parse", "@{u}") == rev and digest(Path(sys.executable)) == PYTHON, "service inputs")
@@ -326,9 +326,10 @@ def mixed_service(case):
     root = Path(tempfile.mkdtemp(prefix="strata-q4-mixed-" + case + "-"))
     print(root, flush=True)
     reference = None
-    for i, arm in enumerate("EBBE"):
+    for i, arm in enumerate("HLLH" if chunks else "EBBE"):
         label = f"{i}{arm}"
-        rows = process(root, rev, label, "Q", case, service_mask=4, combine=arm == "B")
+        rows = process(root, rev, label, "Q", case, service_mask=4, combine=arm == "B",
+                       agent_chunk=(4096 if arm == "H" else 2048) if chunks else None)
         log = (root / label / "server.log").read_text(errors="replace")
         check_routes(log, rows, case)
         check_publications(log, False)
@@ -346,7 +347,20 @@ def mixed_service(case):
             reference = work, plans
         for j, (actual, expected) in enumerate(zip(work, reference[0], strict=True)):
             require(actual == expected, ("first differing turn", j, actual, expected))
-        require(plans == reference[1], "changed session placement")
+        if chunks:
+            measured = plans[-7:-1]
+            require(len(measured) == len(rows), "agent plan extent")
+            for row, plan in zip(rows, measured, strict=True):
+                parts = dict(v.split("=") for v in plan.split()[2:])
+                n = row["read_tokens"] - 4
+                layer = arm == "L" and n > 2048
+                require(int(parts["begin"]) == row["reused_tokens"] and int(parts["count"]) == n
+                        and parts["route"] == ("layer" if layer else "ordinary")
+                        and int(parts["width"]) == (n if layer else 0)
+                        and 0 < int(parts["slots"]) == int(parts["refilled"]) < 2244,
+                        ("agent plan", row["read_tokens"], plan))
+        else:
+            require(plans == reference[1], "changed session placement")
     admit(STATE)
 
 
@@ -500,6 +514,8 @@ def eu_check():
 
 
 def main():
+    if sys.argv[1:] == ["agent-chunk"]:
+        return mixed_service("agent", chunks=True)
     if sys.argv[1:] == ["prose-conditional"]:
         return prose_layers(True)
     if sys.argv[1:] == ["prose-layers"]:

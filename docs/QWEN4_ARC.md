@@ -15390,3 +15390,6 @@ digests. Stop the comparison on any mismatch. Require both
 paired wins on summed prompt, TTFT and wall without mean TG
 loss. Report first turn and subsequent turns separately. No
 generalization from agent timings to sustained long prompts.
+
+Pin the two pending driver changes before tests. The clean-tree
+check at da7b992271 stopped before launch. Same plan.
