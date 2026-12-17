@@ -153,6 +153,39 @@ def routed_experts(server, path, cap, widths):
     return routes, batches
 
 
+def down_cache(routes, layout):
+    """Trace one immutable down matrix per CPU job in first occurrence order."""
+    from collections import Counter, OrderedDict
+    keys = []
+    multi = 0
+    for i, row in enumerate(routes):
+        layer = i % 40
+        if layout[layer][1] != 12:
+            continue
+        counts = Counter(v for v in row if v < 256)
+        keys.extend((layer, v) for v in counts)
+        multi += sum(n > 1 for n in counts.values())
+    freq = Counter(keys)
+    print("down jobs/multi/distinct", len(keys), multi, len(freq))
+    for r in (1, 4, 8, 16, 32, 64):
+        eligible = [n for n in freq.values() if n >= r]
+        print("down uses", r, len(eligible), sum(eligible))
+    for size in (128, 256, 512, 1024, 2048, 4096, 6144, 8192):
+        cache = OrderedDict()
+        fills = 0
+        for key in keys:
+            if key in cache:
+                cache.move_to_end(key)
+            else:
+                if len(cache) == size:
+                    cache.popitem(last=False)
+                cache[key] = None
+                fills += 1
+        require(len(freq) <= fills <= len(keys) and (size < len(freq) or fills == len(freq)),
+                "invalid LRU count")
+        print("down LRU", size, fills, round(len(keys)/fills, 3), flush=True)
+
+
 def weight_budget(routes, batches, layout):
     # Count one blob per distinct expert per layer-window, independently
     # of how the device tiles a group and whether it hits hardware caches.
@@ -187,6 +220,7 @@ def weight_budget(routes, batches, layout):
             ("weight counts", sums))
     for l, row in enumerate(stats):
         print("layer", l, *layout[l], *row)
+    down_cache(current, layout)
     print("total", *sums)
     for name, group in (("evicted", closed), ("remaining", list(live.values()))):
         unused = [size for _, size, uses in group if not uses]

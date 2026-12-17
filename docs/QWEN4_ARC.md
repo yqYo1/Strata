@@ -14141,3 +14141,45 @@ Report us/call. A reuse point qualifies for follow-up if every
 cycle's pair mean beats X there and at all larger R, compare
 F vs P separately under the same criterion. No model adoption.
 Record samples and hashes then retire this standalone build.
+
+##### G18 AVX2 cache fill result and reuse plan
+
+8154a690440c48c0d40aabc434554d0cd63eae39 /tmp/strata-down32-3yJb8s07
+screen 43176 SHA256 207da18ff2dbf3069d00bdcc0526504e38539bd317837586c48ad20b5e18fc73
+130 checks and timed checksums passed. R then XDPFFPDX us.
+
+    1 32.961 28.461 68.779 50.381 52.021 69.455 28.354 32.402
+    1 32.562 28.381 71.223 53.997 50.268 69.633 28.201 31.949
+    1 32.03 28.596 71.176 50.747 50.142 70.512 29.073 33
+    4 33.381 28.678 40.646 35.922 35.901 41.736 30.212 33.944
+    4 33.681 29.891 41.274 36.008 36.186 41.852 29.434 33.685
+    4 32.695 30.66 41.578 34.217 33.202 39.374 28.356 32.035
+    8 32.154 28.214 34.784 31.313 31.698 33.342 28.449 32.195
+    8 32.342 28.742 33.727 31.561 31.684 34.38 28.47 31.846
+    8 32.151 28.238 33.407 31.084 31.211 34.12 29.182 32.812
+    16 32.107 28.342 30.962 29.965 30.164 30.961 28.43 32.139
+    16 32.563 28.961 30.609 30.274 30.85 30.844 28.591 31.848
+    16 32.085 29.225 31.761 30.38 29.515 31.436 28.768 32.099
+    32 32.075 28.679 29.522 29.216 30.02 30.342 28.668 32.091
+    32 32.47 28.51 30.004 28.937 29.089 29.901 28.838 33.803
+    32 33.144 28.774 29.645 28.847 29.34 29.636 28.263 32.04
+    64 32.33 29.139 28.86 28.568 28.899 28.893 28.28 31.815
+    64 32.221 29.242 29.633 30.018 29.521 29.193 28.329 31.8
+    64 32.278 28.284 29.111 28.694 28.926 32.781 34.34 37.055
+
+First tested R beating X in every pair here and above is 8
+for fused and 16 for separate. F beats P 17/18, misses R64
+cycle 2, no universal selection. At one use F costs 50.45 to
+52.13 us vs X 32.26 to 32.68. Retire screen after verification.
+
+Run G18 natural.py weights once on cap 96 with the existing
+G16 logical budget protocol and unchanged logits, route and
+placement gates. Require 74 tests. Controller-only change.
+Count cold-cache fills under fully associative LRU on Q4_K
+down CPU jobs only, first occurrence order per layer-window.
+Each job gets one use regardless of token count. Include no
+calibration or historical cache. Compare job/fill against
+8 and 16 descriptively. Report frequency tails and multi-token
+counts for interpretation. Never infer actual speed from
+these approximations. Close on failure and retire captures
+after committing counts.
