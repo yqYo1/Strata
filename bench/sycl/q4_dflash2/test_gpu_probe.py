@@ -88,6 +88,8 @@ class Telemetry(unittest.TestCase):
                          ("slots=500", "slots=9000"), ("4 windows", "3 windows")):
             with self.assertRaises(RuntimeError):
                 exchange_clocks(line.replace(old, bad), 2.5, 90)
+        with self.assertRaises(RuntimeError):
+            exchange_clocks(line.replace("slots=500", "slots=4289"), 2.5, 90, cap=64)
         for gap in (1, 12):
             with self.assertRaises(RuntimeError):
                 exchange_clocks(line, gap, 90)

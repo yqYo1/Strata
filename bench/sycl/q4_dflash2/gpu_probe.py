@@ -191,7 +191,7 @@ def exchange_check():
     admit(STATE)
 
 
-def exchange_clocks(text, gap, span):
+def exchange_clocks(text, gap, span, *, measured=271, cap=96):
     lines = [x for x in text.splitlines() if "Q4 decode exchange" in x]
     timings = [x for x in text.splitlines() if "strata decode timing:" in x]
     require(lines and len(lines) == len(timings), "missing exchange records")
@@ -206,17 +206,17 @@ def exchange_clocks(text, gap, span):
     # generate.cpp counts rounds across requests. The last window can
     # start an exchange whose result is consumed only after this request.
     windows = [int(x) for x in re.findall(r"strata decode timing: (\d+) windows,", text)]
-    require(windows == [4, 1, 1, 3, 271], "calibration windows")
+    require(windows == [4, 1, 1, 3, measured], "calibration windows")
     previous = sum(windows[:-1])
     jobs = sum(windows) // 4 - previous // 4
     completions = (sum(windows) - 1) // 4 - previous // 4
     require(apply[0] == windows[-1] and join[0] == worker[0] == jobs and
             wait[0] == publish[0] == upload[0] == completions and
-            wait[0] <= slots <= 96 * wait[0], "exchange counts")
+            wait[0] <= slots <= cap * wait[0], "exchange counts")
     for count, wall, cpu in data:
         require(wall > 0 and cpu <= wall + count * 10000, "thread clock")
     require(sum(x[1] for x in (wait, publish, upload)) <= apply[1], "nested clocks")
-    residual = gap - (apply[1] + join[1]) / 271e6
+    residual = gap - (apply[1] + join[1]) / (measured * 1e6)
     require(-.021 <= residual <= .05 * span, "unexplained interval")
     return slots, residual
 
@@ -253,7 +253,33 @@ def exchange_intervals():
     admit(STATE)
 
 
+def swap_trial():
+    require(digest(Path(sys.executable)) == PYTHON, "interpreter")
+    rev = git("rev-parse", "HEAD")
+    require(git("rev-parse", "@{u}") == rev, "revision")
+    admit(STATE)
+    root = Path(tempfile.mkdtemp(prefix="strata-q4-cap-"))
+    print(root, flush=True)
+    for i, cap in enumerate((96, 64, 64, 96)):
+        label = f"{i}-{cap}"
+        row, = process(root, rev, label, "Q", "code", timing=True, exchange=True, swaps=cap)
+        log = (root / label / "server.log").read_text(errors="replace")
+        print(label, *(row[k] for k in ("prompt_ms", "ttft_s", "decode_ms", "generated_tokens",
+              "drafts_accepted", "drafts_offered", "reasoning_sha256", "output_sha256")), flush=True)
+        gap, _, n, _, _ = timing_rows(log, row, sensitivity=True)
+        print("slots and residual", exchange_clocks(log, gap, row["decode_ms"] / n,
+                                                     measured=int(n), cap=cap), flush=True)
+        if cap == 96:
+            require(n == 271 and row["output_sha256"] == CODE and row["generated_tokens"] == 1949 and
+                    (row["drafts_accepted"], row["drafts_offered"]) == (1680, 1737) and
+                    row["reasoning_sha256"] == "7dfe4aa0ba27ab24a55e3e7a6a5d0782d224cdfc6257ad7707e994d31b3c85ff" and
+                    log.count("(493345 hits / 642560 lookups)") == 1, "changed control")
+    admit(STATE)
+
+
 def main():
+    if sys.argv[1:] == ["cap"]:
+        return swap_trial()
     if sys.argv[1:] in (["admit"], ["clocks"]):
         return exchange_intervals()
     if sys.argv[1:] == ["exchange"]:

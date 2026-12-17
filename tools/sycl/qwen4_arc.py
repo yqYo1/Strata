@@ -408,6 +408,11 @@ def main(opt) -> None:
         if opt.check_layout != "auto":
             args.append("--prefill-borrow" if opt.check_layout == "borrow" else "--no-prefill-borrow")
     if os.getenv("STRATA_QWEN4_BENCH_FRESH") == "1":
+        cap = os.getenv("STRATA_QWEN4_BENCH_SWAPS")
+        if cap is not None:
+            if cap not in ("64", "96") or not opt.dflash2 or opt.model != "unbound":
+                raise ValueError("invalid adaptive exchange trial")
+            set_or_append_flag(args, "--adapt-swaps", cap)
         if (("STRATA_Q4_PREFILL_CPU" in os.environ and "STRATA_FOLLOW" in os.environ)
                 or os.getenv("STRATA_QWEN4_BENCH_FIXED") == "1"):
             set_or_append_flag(args, "--adapt-every", "0")

@@ -12931,3 +12931,19 @@ fence, placement validation and all driver safety settings.
 No execution changes adopted. Retire after push
 
     /tmp/strata-q4-clocks-7sgckap5 24 169312 001209d002686a274b550ae16fc0a1685a85ff8504ae89760d1868f05c916aeb.
+
+##### G15 adaptive cap screen
+
+With 68 host tests passing, run gpu_probe.py cap once on the same
+admitted G15 image, Unbound code, independent timed 96 64 64 96.
+Only vary --adapt-swaps, verify native arguments. 5626/67 ~=84
+slots per completion suggests a cap of 64 should cut transfers.
+Retain synchronous publication and all driver settings. Stop for
+faults, count failures, altered controls or ineligible generation.
+Use actual measured windows for 64. Require both pairs to reduce
+event wait per window and decode ms per generated token, with
+unchanged final answer and stable repeats per cap, and mean prompt
+and TTFT within 5% for any further performance screen. Different
+reasoning, route or length requires first divergence investigation
+and matched fixed-work replay before adoption. Keep interval data
+diagnostic only. Retire logs after review.
