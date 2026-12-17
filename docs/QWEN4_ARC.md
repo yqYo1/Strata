@@ -15374,3 +15374,19 @@ and unified builds still need publication guard integration with
 their own queue error handling. No deployment or target claim.
 
     /tmp/strata-q4-prose-layers-6m5rv5mk 14 105457565 eed031f9d0ab2c53f0234a1784a9493997cb854529e2aca746e78db70084a52e
+
+##### G23 ordinary versus layer-major agent requests
+
+Agent E used about 26.7 s of 45.9 s in ordinary prefill. The
+four larger turns each used 4.7 to 5.4 seconds with 2545 to 3369
+prefill rows. Test only the supported explicit chunk argument
+4096 (H) vs 2048 (L). This moves those turns across the existing
+layer-major threshold. Keep G23 narrow QSA, original decode,
+65536 context, DFlash2, placement profile and all other agent
+settings. After 76 tests run gpu_probe.py agent-chunk HLLH in
+independent processes. Check actual branch, fresh and reused
+tokens, widths, placement restoration and work including full
+digests. Stop the comparison on any mismatch. Require both
+paired wins on summed prompt, TTFT and wall without mean TG
+loss. Report first turn and subsequent turns separately. No
+generalization from agent timings to sustained long prompts.
