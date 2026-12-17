@@ -14634,3 +14634,33 @@ the first width, logit and argmax difference, KL and TV.
 Stop on malformed capture, missing clocks or wrong answer.
 Reasoning changes are diagnostic observations. No timing
 eligibility. Keep mismatch open even if not reproduced.
+
+##### G20 serial 0330 clock replay
+
+4be4c0730a3d43d80acaa135de7dd54dde17a09f passed 76 tests.
+Four 33184-token code requests in separate processes with
+the additional logits dump. All 1949 generated, 1680/1737,
+271 windows, EOS 248046, 5626 applied swaps. All six
+contrasts have identical committed logits and window shapes.
+SHA256 793f7c781d44e2e33bbc32ca0c6658fa117c4a1b22f5e38bf34fe34705eee8ac.
+No first divergent row to diagnose. Diagnostic only. Wait,
+upload and tail ms in order
+
+    0 939.026 9.004 0
+    3 17.983 678.230 1.426
+    3 15.393 728.164 1.450
+    0 687.723 8.607 0
+
+4P3 remains unexplained. The dump changes timing. Do not
+promote or start prefix-clean. Recheck with lightweight
+window records on next generation and keep unobserved
+runs separate. Check matching layouts, slot and RAM source
+lifetimes before considering roundoff. Retire completed
+captures after verification
+
+    /tmp/strata-q4-natural-i2e33oyf 28 8296077494 520bc57c19e0e9208d020b2b9bab44656eaddfd6719adc78ae359bab9673b4c9
+
+Retain G20 through original build verification for the next
+residency upload test. Keep ordinary and unified fallbacks.
+Scope limited to this code request. No model qualification,
+clean speed claim or default change.
