@@ -16047,3 +16047,13 @@ repeat the original ab414cc3c3 source and comparison criteria
 with only -Xarch_host -fno-reciprocal-math added. Stop on the
 same mismatch. Compare the first output with the original in
 case of failure. Do not infer a specific instruction sequence.
+
+f43e7bf2ba exited 13, identical first row, inputs, output
+bits and error as ab414cc3c3. No speed samples. Disabling
+reciprocal optimization alone did not restore agreement.
+Retire failed standalone.
+
+    /tmp/strata-q4-gumix-tudAteRZ
+    build.sha256 103 17d86b349a1e0e0282a8280b2bdbc145387633d76ddc7426201992858b18ab3b
+    screen 459200 b5687754eafab853271155cf311e517337d882b94f98530a0559700b220d5e4a
+    trace 30193 b4debf9c0cf172fa773455f753e4c7f7ecb66b79be97478223d1e335a5a2c8e0
