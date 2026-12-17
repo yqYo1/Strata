@@ -15973,3 +15973,8 @@ Retire standalone and logs.
     clean 1673 03068df6565662cec39377e09bb418ffd24e0a9c2893b09a926624df3bf9e894
     screen 460880 e8b4a4f6f84352bd1cfe1f99e7e117a47fcd80786da04f749b9fb880fb170621
     trace 45604 7c92bf4f67dbdb8ea92da74e2cb46bd4b19a788d3114b59b073098543719cfd4
+
+Removed diagnostic standalone. Repeat ab414cc3c3 source and
+plan exactly, only host fp-model=precise added before contract
+off. Require identical correctness and timing gates, with the
+first failure retained regardless of outcome.
