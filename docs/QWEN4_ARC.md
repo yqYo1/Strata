@@ -15815,3 +15815,7 @@ No model qualification. Retire verified standalone and logs.
     clean 785 f910a1b9460a32ceeb81c35ad6ff5e5f272f73d4125f4cb1a03784fb1ca5b1eb
     screen 173648 a5fe2242082b143bb9d6090017672a1cb9cdd7a502466de1d8836f832b2fec92
     trace 40626 14917b4db051bd6a1d75842a851f1af3c9f85e15aada4a07f044655e82936891
+
+All eight temporary GPU directories removed. Close the isolated
+load tests at 24be10bbb9. Use c6701a890e for the shared activation
+and AVX2 follow-up. G23 retained for production comparison.
