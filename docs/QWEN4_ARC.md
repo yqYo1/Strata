@@ -15819,3 +15819,25 @@ No model qualification. Retire verified standalone and logs.
 All eight temporary GPU directories removed. Close the isolated
 load tests at 24be10bbb9. Use c6701a890e for the shared activation
 and AVX2 follow-up. G23 retained for production comparison.
+
+##### Shared activation and AVX2 decode gate/up
+
+c6701a890e GPU and f62d5f91d5 CPU results motivate Q4/8 on
+both devices. Local SYCL fixture from c6701a890e and new AVX2
+paired projection using G23 Niko MIT CPU quant library for Q8_0
+preparation and production dot controls. Same locked run.bash
+and hash checks. Require identical CPU/GPU codes, FP16-rounded
+scales and signed half sums from 32 synthetic FP32 vectors
+including zero and ties. Require 65536 outputs bitwise equal
+among B570, scalar ordered replay and new AVX2, scalar binary64
+bound as before and plain/x4 Q8_0 agreement. No assumption of
+old vs new reduction order equality. Three traced launches before
+separate clean timings. GPU 0110 three rounds, 64 warm launches
+each and four warm plus 64 timed per sample, Q8/8 vs Q4/8.
+Include input preparation in both. CPU 01233210 three rounds,
+core 3 then 0..5, 48 passes of 30 experts. 0/1 G23 plain/x4
+Q8_0, 2/3 new AVX2 Q8/8 and Q4/8. Require all GPU paired wins
+and all six-worker wins vs each CPU arm before wider component
+work. Report single-core latency and 2 vs both old controls.
+No SiLU, routing or full model claim. Stop on failure and retire
+standalone and logs after verification.
