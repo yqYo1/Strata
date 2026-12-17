@@ -1,0 +1,206 @@
+// T=1 decode, 512 -> 2048. Standalone host screen, finite activation fixtures.
+#include <immintrin.h>
+#include <algorithm>
+#include <chrono>
+#include <cmath>
+#include <cstdio>
+#include <cstring>
+#include <random>
+#include <vector>
+
+namespace strata::quant::avx2 {
+void quantize_q8_K_avx2(const float*, void*, int64_t);
+void dot_q4_K_q8_K_opt(int, float*, const void*, const void*);
+void dot_q4_K_q8_K_x4_avx2(int, float*, const void*, size_t, const void*);
+}
+using namespace strata::quant::avx2;
+using V = __m256i;
+using F = __m256;
+struct Block {
+    uint16_t d, m;
+    uint8_t s[12], w[128];
+};
+struct Row { Block b[2]; };
+static_assert(sizeof(Row)==288);
+struct Act {
+    alignas(32) int8_t q[256];
+    F scale, sum;
+};
+
+static int code(float x, float d) {
+    return d ? std::clamp(int(std::round(x/d)), -127, 127) : 0;
+}
+
+// Only d and q go into the dot. The minimum term uses reconstructed sums.
+template<bool tiled>
+static void prepare(const float* x, Act& a) {
+    alignas(32) float scales[8], sums[8];
+    for(int g=0;g<8;++g,x+=32) {
+        float mx=0;
+        for(int j=0;j<32;++j) mx=std::max(mx,std::abs(x[j]));
+        float d=std::min(mx/127.f,65504.f);
+        scales[g]=_cvtsh_ss(_cvtss_sh(d,0));
+        int sum=0;
+        for(int j=0;j<32;++j) {
+            int q=code(x[j],d);
+            a.q[tiled ? j/4*32+g*4+j%4 : g*32+j]=q;
+            sum+=q;
+        }
+        sums[g]=sum*scales[g];
+    }
+    a.scale=_mm256_load_ps(scales);
+    a.sum=_mm256_load_ps(sums);
+}
+
+static V load(const void* p) { return _mm256_loadu_si256((const V*)p); }
+static V dots(const Block& b,const Act& a) {
+    V h[4],mask=_mm256_set1_epi8(15);
+    // Within each half, 16 products fit signed 16 bits even at 15 * 127.
+    for(int i=0;i<4;++i) {
+        V w=load(b.w+32*i);
+        h[i]=_mm256_hadd_epi16(
+            _mm256_maddubs_epi16(w&mask,load(a.q+64*i)),
+            _mm256_maddubs_epi16(_mm256_srli_epi16(w,4)&mask,load(a.q+64*i+32)));
+    }
+    V t=_mm256_hadd_epi16(_mm256_hadd_epi16(h[0],h[1]),_mm256_hadd_epi16(h[2],h[3]));
+    return _mm256_add_epi32(_mm256_cvtepi16_epi32(_mm256_castsi256_si128(t)),
+                            _mm256_cvtepi16_epi32(_mm256_extracti128_si256(t,1)));
+}
+
+static V tiled_dots(const Block& b,const Act& a) {
+    V mask=_mm256_set1_epi8(15);
+    V lo=_mm256_setzero_si256(),hi=lo;
+    for(int i=0;i<4;++i) {
+        V w=load(b.w+32*i);
+        lo=_mm256_add_epi16(lo,_mm256_maddubs_epi16(w&mask,load(a.q+32*i)));
+        hi=_mm256_add_epi16(hi,_mm256_maddubs_epi16(_mm256_srli_epi16(w,4)&mask,load(a.q+32*i+128)));
+    }
+    return _mm256_madd_epi16(_mm256_add_epi16(lo,hi),_mm256_set1_epi16(1));
+}
+
+template<bool tiled>
+static inline float project(const Row& row,const Act* a) {
+    F total=_mm256_setzero_ps();
+    for(const Block& b:row.b) {
+        uint32_t u,v,z;
+        memcpy(&u,b.s,4); memcpy(&v,b.s+4,4); memcpy(&z,b.s+8,4);
+        auto unpack=[](uint32_t x,uint32_t y) {
+            auto s=_mm_set_epi32(0,0,((x>>2)&0x30303030)|(y&0x0f0f0f0f),x&0x3f3f3f3f);
+            return _mm256_cvtepi32_ps(_mm256_cvtepu8_epi32(s));
+        };
+        F p=_mm256_cvtepi32_ps(tiled?tiled_dots(b,*a):dots(b,*a));
+        F d=_mm256_set1_ps(_cvtsh_ss(b.d)),m=_mm256_set1_ps(_cvtsh_ss(b.m));
+        total=_mm256_fmadd_ps(p*unpack(u,z),d*a->scale,total);
+        total=_mm256_fnmadd_ps(unpack(v,z>>4)*a->sum,m,total);
+        ++a;
+    }
+    __m128 t=_mm_add_ps(_mm256_castps256_ps128(total),_mm256_extractf128_ps(total,1));
+    t=_mm_add_ps(t,_mm_movehl_ps(t,t));
+    return _mm_cvtss_f32(_mm_add_ss(t,_mm_movehdup_ps(t)));
+}
+
+constexpr int rows=2048;
+template<char mode>
+__attribute__((noinline)) static void run(const Row* w,const float* x,float* y) {
+    if constexpr(mode=='A'||mode=='X') {
+        alignas(32) uint8_t q[584];
+        quantize_q8_K_avx2(x,q,512);
+        if constexpr(mode=='A')
+            for(int r=0;r<rows;++r) dot_q4_K_q8_K_opt(512,y+r,w+r,q);
+        else
+            for(int r=0;r<rows;r+=4) dot_q4_K_q8_K_x4_avx2(512,y+r,w+r,sizeof(Row),q);
+    } else {
+        Act a[2];
+        for(int k=0;k<2;++k) prepare<mode=='C'>(x+256*k,a[k]);
+        for(int r=0;r<rows;++r) y[r]=project<mode=='C'>(w[r],a);
+    }
+}
+
+static int weight(const Block& b,int g,int j) {
+    return (b.w[32*(g/2)+j]>>(4*(g%2)))&15;
+}
+static Row tile(Row r) {
+    for(auto& b:r.b) {
+        Block orig=b;
+        for(int g=0;g<8;++g) for(int j=0;j<16;++j)
+            b.w[32*(j/4)+4*g+j%4]=weight(orig,g,j)+16*weight(orig,g,j+16);
+    }
+    return r;
+}
+
+static void verify(const Row* w,float* x) {
+    float a[rows],b[rows],c[rows];
+    run<'A'>(w,x,a); run<'X'>(w,x,b);
+    if(memcmp(a,b,sizeof(a))) std::abort();
+    std::vector<Row> t(rows);
+    std::transform(w,w+rows,t.begin(),tile);
+    run<'B'>(w,x,b); run<'C'>(t.data(),x,c);
+    if(memcmp(b,c,sizeof(b))) std::abort();
+    double err=0,ref=0,maxerr=0;
+    for(int r=0;r<rows;++r) {
+        double y=0,mag=0;
+        for(int k=0;k<2;++k) for(int g=0;g<8;++g) {
+            const Block& p=w[r].b[k];
+            int s=g<4?p.s[g]&63:(p.s[g+4]&15)+16*(p.s[g-4]>>6);
+            int m=g<4?p.s[g+4]&63:(p.s[g+4]>>4)+16*(p.s[g]>>6);
+            auto input=x+256*k+32*g;
+            float mx=0;
+            for(int j=0;j<32;++j) mx=std::max(mx,std::abs(input[j]));
+            float d=mx/127.f;
+            for(int j=0;j<32;++j) {
+                double v=double(_cvtsh_ss(p.d))*s*weight(p,g,j)-double(_cvtsh_ss(p.m))*m;
+                double term=v*_cvtsh_ss(_cvtss_sh(d,0))*(d?std::lround(input[j]/d):0L);
+                y+=term; mag+=std::abs(term);
+            }
+        }
+        if(!std::isfinite(b[r]) || std::abs(b[r]-y)>2e-6*mag) std::abort();
+        maxerr=std::max(maxerr,std::abs(b[r]-y));
+        err+=(b[r]-y)*(b[r]-y); ref+=y*y;
+    }
+    printf("max %.9g rel %.9g\n",maxerr,ref?std::sqrt(err/ref):0.);
+}
+
+int main() {
+    std::mt19937 rng(418);
+    constexpr int count=128;
+    std::vector<Row> w(count*rows),t(w.size());
+    float x[count][512],y[rows];
+    for(auto& r:w) for(auto& b:r.b) {
+        b.d=_cvtss_sh((1+rng()%100)*1e-5f,0);
+        b.m=_cvtss_sh((1+rng()%100)*8e-5f,0);
+        for(auto& v:b.s) v=rng();
+        for(auto& v:b.w) v=rng();
+    }
+    for(auto& a:x) for(float& v:a) v=(int(rng()%65536)-32768)/8192.f;
+    std::transform(w.begin(),w.end(),t.begin(),tile);
+    verify(w.data(),x[0]);
+    float edge[512]={};
+    verify(w.data(),edge);
+    for(int j=0;j<512;++j) edge[j]=j%32==0?127.f:(j%32-16)+0.5f;
+    verify(w.data(),edge);
+    for(int i=0;i<rows;++i) for(auto& b:w[i].b) memset(b.w,255,128);
+    std::fill(edge,edge+512,127.f); verify(w.data(),edge);
+    for(int i=0;i<rows;++i) w[i]=w[rows+i];
+    std::transform(w.begin(),w.begin()+rows,t.begin(),tile);
+    for(int n:{1,count}) for(int rep=0;rep<3;++rep) {
+        for(char m:"AXBCCBXA") {
+            if(!m) break;
+            auto f=m=='A'?run<'A'>:m=='X'?run<'X'>:m=='B'?run<'B'>:run<'C'>;
+            auto data=m=='C'?t.data():w.data();
+            auto sweep=[&](){
+                double sum=0;
+                for(int i=0;i<count;++i) {
+                    f(data+(i%n)*rows,x[i],y);
+                    sum+=y[i];
+                }
+                return sum;
+            };
+            auto warm=sweep();
+            auto start=std::chrono::steady_clock::now();
+            auto check=sweep();
+            auto end=std::chrono::steady_clock::now();
+            if(!std::isfinite(check)||check!=warm) std::abort();
+            printf("%d %c %.3f %.9g\n",n,m,std::chrono::duration<double,std::micro>(end-start).count()/count,check);
+        }
+    }
+}

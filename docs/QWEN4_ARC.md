@@ -14015,3 +14015,21 @@ Retain G18 for decode interval comparisons and QSA E. Retire
 these captures after push.
 
     /tmp/strata-q4-quality-n4gmrzzn 32 6204895566 0b83d87445723b8574ef9fda3e84d44054122e5d908325d8ff653812e6c7f42b
+
+##### G18 AVX2 decode down screen
+
+G16 CPU expert traffic and G18 layer 6 differences motivate an isolated
+T=1 512x2048 Q4_K down test on core 3. Original local AVX2 prototypes,
+linked against G18 patched Niko MIT quant sources under fe950d0d8d.
+No engine build or GPU work. Run down32.bash with pushed child HEAD.
+A single and X four-row production dots with Q8_K, B grouped horizontal
+Q8_1 dot, C same math with offline lane packing, unchanged 288 bytes/row.
+Include activation preparation in all. Exclude C offline packing, native
+dispatch, worker sync and shared token cases. Synthetic finite inputs,
+random, zero, ties and worst positive products. Stop on A/X or B/C bit
+differences, nonfinite values or absolute error >2e-6 times absolute
+term sum vs double for B/C. Three AXBCCBXA cycles each with one
+and 128 matrices after equal warm sweeps. Require lower paired median
+time each cycle in both regimes vs A and X for production follow-up.
+Compare C vs B separately. Component only. Keep the standalone binary
+through result verification then retire after recording its identity.
