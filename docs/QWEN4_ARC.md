@@ -19280,3 +19280,218 @@ Q6_K/Q8_0 pairing has different activation requirements.
 Both standalone directories removed (four files, 624460 bytes).
 The CPU-only harness is closed at f62d5f91d5. Keep G23 for
 the mixed format and verifier comparison.
+
+### G23 B570 mixed projection trials
+
+Component evidence for Unbound single-token decode. Production dispatch unchanged.
+
+##### B570 mixed decode projection screen
+
+CPU result f62d5f91d5 and 35% less gate/up weight traffic motivate
+a standalone single-token SYCL projection comparison. New local
+kernel, scalar decoder from that host fixture, no engine linkage.
+Run bench/sycl/q4_mixed/run.bash with pushed child HEAD, clean
+PATH HOME LC_ALL only. Hash all accessed L6 GGUF slices from
+experts 148..179 before build and each process. One input per
+expert, synthetic signed bytes and FP16-rounded scales per 32.
+One SIMD16 subgroup per row with the same lane order on CPU.
+Converted 8/8, gate restored 4/8, up restored 8/6, both 4/6.
+Check 32768 outputs per arm bitwise vs matched host, <=2e-6 of
+absolute term sum vs binary64, output sentinel, four successful
+traced launches before timing in a separate clean process.
+Time 01233210 three rounds, four warmups then 64 submissions and
+drain per sample. Compare each partial vs 0 and both vs all three
+on paired means. Require 3 faster than 0 every round to pursue
+this kernel, report each separate contribution. No production
+baseline, model gain or activation equivalence inferred. Stop on
+failed checks and retain build and logs only through verification.
+
+fc820bebfd built but trace exited 134 with zero UR adapters,
+no GPU found and no kernel submitted. Use the qualified oneAPI
+2026.2 library paths including UMF, same plan. Retire failed
+standalone after checks.
+
+    /tmp/strata-q4-gumix-CIEmPDNX
+    screen 166088 6c00d55f9551621de951c8f539108e6628bafbe1bf75d0a397c7cda1cffcc8b0
+    build.sha256 103 8642031cd480842d6b8901836908cd7dd3f08ad088c810c9e20b1ea007534a92
+    trace 576 4bea9139161636e25dc757dbb913cea367be46678c9b865ddda7ce18229585d6
+
+68059d4157 reached B570, first successful traced launch, then
+exit 5 on Q8_0 row zero. GPU -0x1.362c18p-1 CPU -0x1.362c1ap-1
+binary64 -0.605805061715 absolute term sum 30.4840810919.
+One ULP, no speed samples. First failed directory removed.
+Retire this attempt before testing explicit accumulation FMA.
+
+    /tmp/strata-q4-gumix-AJgrE14G
+    build.sha256 103 7105ff8a1b1989a1a9f365fb98bfe9bde4481213226c1b34d02d9ea4320661f4
+    screen 166088 6c00d55f9551621de951c8f539108e6628bafbe1bf75d0a397c7cda1cffcc8b0
+    trace 20882 002db703190422850688a99a047253b088bc8c265ef75c1c09ba7e2abb414b9c
+
+Repeat the same plan changing only block accumulation to explicit
+FMA on both devices. The first discrepancy directory was removed.
+
+7c1643fb7b passed four traced submissions and a separate clean
+process. Changing only accumulation to explicit FMA restored
+bit equality across all 131072 results per process. Compatible
+with a contraction difference, not proof of a compiler decision.
+Max absolute error divided by absolute term sum by arm
+2.23854569e-8, 2.23854569e-8, 1.60522186e-8, 1.65520263e-8.
+All output guards passed. Microseconds per 32-expert dispatch
+01233210. 3 beats 0 and 2 each round but loses to 1 each time.
+1 beats 0, 2 loses to 0 all rounds. Preserve the slow first
+0. Advance layout only. Investigate 3's ~60 GB/s logical rate
+vs 1 and the cost of repeated activation sums. Retire verified
+standalone and logs.
+
+    1134.8829 552.0191 1073.8276 772.9473 772.9780 1074.1147 553.2649 893.7259
+    893.8718 551.7445 1074.1724 773.2242 773.0250 1073.7100 551.4890 893.8327
+    893.7610 551.8740 1074.1665 773.4811 773.9589 1074.0704 552.1313 893.9498
+
+    /tmp/strata-q4-gumix-Rmsxd23x
+    build.sha256 103 31764ae9770d56802bc93982d40a867ce3f2612a24d7caed20ef4b70ed2baf72
+    clean 645 5e3d1df6982f2dc9992994dbbd25ac8dbe2fa9c07c270674f1719043c96158fc
+    screen 157960 b51c5a2759e0a04033d91fde707d2249c5740c37d7f495f861b53bb886daf4f7
+    trace 35792 740292963c6c5305b45f4c3b0c568436a4c329d1fafb63420747211a0db94635
+
+7c1643fb7b standalone removed. Same controller, trace and timing
+plan, now all four arms read the same 4/6 buffer. 0 original math,
+1 precomputed signed input sum per 16, 2 communicate guaranteed
+block alignments (4 for 144 byte Q4, 2 for 210 byte Q6), 3 both.
+Base USM and both role offsets are 4-byte aligned. Compare 1/0,
+2/0, 3/1, 3/2, 3/0. Require all paired means faster before further
+testing each respective change. Input prep excluded including the
+added 256 bytes per activation, same input stride for all kernels.
+Do not promote without subsequent preparation-inclusive evidence.
+
+da4bb17b0e passed both processes, four traced launches. All
+arms bitwise equal to matched host, worst 1.65520263e-8.
+All five pair comparisons won, but alignment alone is marginal
+(round 1 2 vs 0 differs by 0.00035 us) and the first 0 again
+runs slower. Preserve 01233210 us. Recheck alignment only if
+needed. Retire verified standalone and logs.
+
+    988.2810 721.4083 726.5506 721.0370 721.3751 726.2764 721.0777 726.8985
+    726.7974 721.4250 726.3789 721.1420 720.9315 727.2498 721.1207 726.8320
+    726.8893 721.1987 726.7005 721.3102 720.9997 726.6046 721.1888 726.7996
+
+    /tmp/strata-q4-gumix-0oFJVqEs
+    build.sha256 103 fe48ad69f002272c8952d33193bd014c1ff05952d8dbb92bc466f3432811e08f
+    clean 638 4ff30171439e1611fbb86608698d186402c9f232017be6d5f9c43753820c8c9b
+    screen 161536 3342ab19f024a3426e91b683a8a5ff4f472626a801c8f5e43bf0afc841b41519
+    trace 34412 03ff4d9d091073731020a0cf3ab880e43c509e4ddf41efbf8fdf5b2bca58125d
+
+Removed da4bb17b0e standalone. Same 4/6 plan and guards,
+64 additional untimed launches per arm before first timing.
+Hold sums and alignment enabled. Arm 0 original word loads,
+1 expresses four packed weight words per plane as a single
+16-byte memcpy, 2 the same for activations, 3 both. Same
+pairwise criteria. Q6 low and high vectors each stay within
+their own plane at the last lane. No additional alignment
+requirement. Do not infer generated instructions from source.
+
+b69cd648e5 passed four traced submissions and both checks
+on all outputs, worst 1.65520263e-8. Warm 01233210 us.
+1 and 2 beat 0 every round. 3 beats 0 and 2 but always
+loses to 1. Retain wide weights only for the next component
+trial. Retire the verified standalone and logs.
+
+    721.2231 696.4608 714.6696 705.1949 705.2423 714.6690 696.5351 721.3910
+    721.4659 696.8202 714.7880 705.1575 704.6559 714.7590 696.7515 721.1816
+    720.9591 696.1693 714.7958 705.3621 704.9751 714.6762 696.0935 721.0094
+
+    /tmp/strata-q4-gumix-uhqce7Gr
+    build.sha256 103 0eb0df7cfe1511d5b41c6f6591532d59b728ddb67ecc049a06199ac312aa03c0
+    clean 638 c196f235cf6a160d8d0a0b9fb2b5360f182dc6519866d85cac43163acbe57178
+    screen 165632 78bbb5cea5a20315dae8475547d2c6883cf483adaf666d3f2187c3cff99db73a
+    trace 34412 a0c76fc8706043c73cb36fa0254e9e7f2a29b481094a623ad6eaf90ce420b76e
+
+Removed b69cd648e5 standalone. Same warm 4/6 plan with wide
+weights only. Compare Q6 low plane realignment (1), high plane
+(2), both (3) vs neither. For odd blocks read from two bytes
+earlier and merge adjacent 32-bit words. Minimum offset 208 in
+row, maximum byte read 193 within a 210-byte block. All Q6 row
+bases are 4-byte aligned. Same paired criteria and safety gates.
+
+6a1aa97bde contained plan only. Clean checkout admission stopped before build. Pin the matching source for the same trial.
+
+448f9e9b7e passed four traced launches and both checks.
+Max normalized error 1.65520263e-8 and host bit equality.
+01233210 us per dispatch. 1 and 2 beat 0, 3 beats 0,1,2
+in every round. Both aligned planes cut roughly 746 to
+187 us, about 249 GB/s logical. No bus counter. Preserve
+the control shift vs b69cd648e5 and use within-process
+comparisons. Retire verified standalone and logs.
+
+    746.6276 497.5924 430.1009 186.0370 186.8833 430.9082 497.5015 746.4128
+    746.0844 497.5522 430.1291 186.1833 186.9698 430.3647 497.4382 746.7929
+    746.2124 497.2054 429.9226 186.1821 186.8651 431.0405 497.2701 746.5227
+
+    /tmp/strata-q4-gumix-F0Gn8Mt8
+    build.sha256 103 f1a2075ec8d7693a1f969e145bff37d2cf4b6233cb79ae57f58fd5bcd4c2d5cd
+    clean 638 5406d4c30892c6c53eb4e250e58a7bd99f1dd833e459a38aa21953d68d678644
+    screen 161608 badcdf50e6f1862d32d5f669bbbfa220bcc33f1821d973d72de33b839a5762bd
+    trace 34412 55b73f1bad7f5be949708e5b83de76295e33e0bac920e924eb0dd939f4f609f9
+
+Removed 448f9e9b7e standalone. Now apply corresponding aligned
+word loads to Q8_0. Even groups start two bytes past a word
+boundary, shift using the preceding scale and following two
+bytes (group 6 followed by 7), odd groups need no shift.
+Same warm plan and checks with five traced submissions,
+4012332104 three times. Arms 0..3 as 7c1643fb7b with precomputed
+sums, wide weights and aligned Q6 and Q8 reads. 4 uses plain Q8
+word reads on the same allocation as 0. Compare 0 vs 4, 1,2
+vs 0 and 3 vs all. Require every paired mean win vs 0 and both
+partial changes for 3 to advance to production comparison.
+Retain separate gains and failures.
+
+c6701a890e passed five traced submissions and separate clean
+checks. Same worst normalized errors as 7c1643fb7b with 4
+matching 0. 4012332104 us. 0 beats 4, 1 and 2 beat 0, and 3
+beats 4,0,2 but loses to 1 each round. Hold 3 for this kernel.
+The initial gap with 4 overstates the format benefit. Investigate
+Q6 block layout without changing precision. Retire standalone
+and logs after verification.
+
+    843.7879 197.5156 166.7480 187.8632 186.5768 187.1112 188.0464 168.3548
+    199.0102 843.9828 844.0052 197.4223 167.1854 187.8144 186.5987 187.0998
+    188.0879 167.9049 198.6074 844.2326 843.7001 197.5527 167.0714 187.8847
+
+    /tmp/strata-q4-gumix-itz9KvDu
+    build.sha256 103 59b4bfc9f67fa4c74565612bd868737dd2884af4434b5de8c323dc173bdc127d
+    clean 785 98d86e90190a1d44d1857c10c63781347e02cbf4aa34afa09956a7cf6ed7efbe
+    screen 169144 a04b50fea2b9826f41a26a02237700ccfd7a2f80ef84b6c7f1f8eef73cd36bd5
+    trace 40174 9d661d011ae96da830a210eb356ce14da59cd66f1d04c9540c1f54dab1893d32
+
+Removed c6701a890e standalone. Same five-arm warm plan, replace
+4 with gate Q4_K and up losslessly repacked per row. Eight 208
+byte block bodies followed by their eight FP16 scales, still 1680
+bytes. Check every plane and scale against original, all outputs
+against unchanged host and binary64. Require 4 beating 3,0,1,2
+every paired mean before further consideration. Compare 0..3 as
+before. Packing excluded, no duplicate model proposed.
+
+24be10bbb9 passed five traced submissions, byte reconstruction
+and both checks including 163840 outputs per process against
+matched CPU arithmetic. Same normalized maxima as 7c1643fb7b
+with 4 matching 3. 4012332104 us. 1 and 2 beat 0, 3 beats
+0 and 2 but loses to 1 each round. 4 beats 3,0,2 but loses
+to 1 each round. No advancement of relocated scales. Prioritize
+1 for GPU comparison including activation preparation. Its Q4/8
+pair needs a shared activation format on CPU, where the earlier
+mixed screen used different codes per projection. Do not treat
+the host arithmetic replay as parity with existing CPU kernels.
+No model qualification. Retire verified standalone and logs.
+
+    173.9716 198.5967 167.5665 188.5027 187.4298 187.2854 188.8294 167.6854
+    198.9840 174.1978 174.2687 198.3976 168.0855 188.8671 187.0808 187.2480
+    188.3197 168.2492 198.3979 173.7336 174.3136 198.6146 168.3383 188.4476
+
+    /tmp/strata-q4-gumix-K6p2Vi5c
+    build.sha256 103 3f054158d0d6aaeed27f2b6ba75834af945e10763c1491ecf6d82e6511f7a808
+    clean 785 f910a1b9460a32ceeb81c35ad6ff5e5f272f73d4125f4cb1a03784fb1ca5b1eb
+    screen 173648 a5fe2242082b143bb9d6090017672a1cb9cdd7a502466de1d8836f832b2fec92
+    trace 40626 14917b4db051bd6a1d75842a851f1af3c9f85e15aada4a07f044655e82936891
+
+All eight temporary GPU directories removed. Close the isolated
+load tests at 24be10bbb9. Use c6701a890e for the shared activation
+and AVX2 follow-up. G23 retained for production comparison.
