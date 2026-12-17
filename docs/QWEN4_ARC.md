@@ -15653,3 +15653,26 @@ Retire this attempt before testing explicit accumulation FMA.
 
 Repeat the same plan changing only block accumulation to explicit
 FMA on both devices. The first discrepancy directory was removed.
+
+7c1643fb7b passed four traced submissions and a separate clean
+process. Changing only accumulation to explicit FMA restored
+bit equality across all 131072 results per process. Compatible
+with a contraction difference, not proof of a compiler decision.
+Max absolute error divided by absolute term sum by arm
+2.23854569e-8, 2.23854569e-8, 1.60522186e-8, 1.65520263e-8.
+All output guards passed. Microseconds per 32-expert dispatch
+01233210. 3 beats 0 and 2 each round but loses to 1 each time.
+1 beats 0, 2 loses to 0 all rounds. Preserve the slow first
+0. Advance layout only. Investigate 3's ~60 GB/s logical rate
+vs 1 and the cost of repeated activation sums. Retire verified
+standalone and logs.
+
+    1134.8829 552.0191 1073.8276 772.9473 772.9780 1074.1147 553.2649 893.7259
+    893.8718 551.7445 1074.1724 773.2242 773.0250 1073.7100 551.4890 893.8327
+    893.7610 551.8740 1074.1665 773.4811 773.9589 1074.0704 552.1313 893.9498
+
+    /tmp/strata-q4-gumix-Rmsxd23x
+    build.sha256 103 31764ae9770d56802bc93982d40a867ce3f2612a24d7caed20ef4b70ed2baf72
+    clean 645 5e3d1df6982f2dc9992994dbbd25ac8dbe2fa9c07c270674f1719043c96158fc
+    screen 157960 b51c5a2759e0a04033d91fde707d2249c5740c37d7f495f861b53bb886daf4f7
+    trace 35792 740292963c6c5305b45f4c3b0c568436a4c329d1fafb63420747211a0db94635
