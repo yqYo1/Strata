@@ -14676,3 +14676,26 @@ After repeating checks retire just the panel state, 174 files,
 565134065 bytes, tree SHA256
 275f039d09d15f3eed0153815bb38cf35f8b1c99105bb16570542bf54c465725.
 Keep ordinary and unified builds.
+
+##### G21 early residency comparison build
+
+G20 retired after recheck. Original local patch 38 on MIT
+Niko 3c18849d1 plus G20 patches. Same clean panel recipe,
+compiler, limits and dependencies. Patch manifest SHA256
+2667cf44c7cbcfe10f1691f49062b0b97818026eb840bbe4a5023d36551c026b.
+Ordinary and unified fallbacks unchanged. Retain G21 for
+early publication tests and the separate narrow QSA repeat.
+
+In the serial decode worker after verifier completion, prepare
+the next table from the same selected slots. Send and wait for
+that table before expert copies. Keep the original host table
+updates and compare all 10240 entries on every application.
+No batch, device planning, peer or concurrent verification.
+Mode 4 adds early publication to 2. Mode 5 adds it to 3.
+Test 2 vs 4, 3 vs 5, 4 vs 5 and 0 vs 5. Include 0..3
+controls. Require full table agreement, slot safety, preserved
+routing, output and clocks before clean speed assessment.
+Diagnostic STRATA_QWEN4_WINDOW_HASH=1 records bounded host
+window fingerprints after verification and emits after generation.
+Use only for mismatch analysis. Check 76 host tests, 145 mask
+launches and 4889 short admission before code trials.
