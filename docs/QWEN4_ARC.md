@@ -14272,3 +14272,19 @@ even the entire trace with no eviction averages only 15.159.
 No dynamic selection. Test multithreaded memory pressure and
 intermediate R near actual job/fill before committing more
 RAM. Retire verified standalone binary.
+
+##### G18 down memory pressure plan
+
+Standalone G18 archive protocol and 130 checks. Compare A
+(default singleton), D prepacked and F fused fill on CPU 3
+then six physical cores 0..5, pin one thread per core. First
+120 matrices in same order distributed cyclically with no
+sharing, 60 sweeps, ADFFDA three cycles per R=12,15,30.
+First pass fills F. Check repeated per-worker sums and exact
+F vs D. Report maximum worker time per total matrix count.
+This estimates sustained demand, excludes barriers between
+jobs, production sync and activation sharing. Require D or F
+separately beat A in each cycle by paired mean at a given R
+on both core counts before considering that point. If the
+six-core gain disappears, investigate reducing traffic.
+No extrapolation to model speed. Retire binary after receipt.

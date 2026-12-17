@@ -7,6 +7,9 @@
 #include <cstring>
 #include <random>
 #include <vector>
+#include <thread>
+#include <pthread.h>
+#include <barrier>
 
 namespace strata::quant::avx2 {
 void quantize_q8_K_avx2(const float*, void*, int64_t);
@@ -254,7 +257,7 @@ int main(int argc,char** argv) {
     std::mt19937 rng(418);
     constexpr int count=128;
     std::vector<Row> w(count*rows),t(w.size());
-    float x[count][512],y[rows];
+    float x[count][512];
     for(auto& r:w) for(auto& b:r.b) {
         b.d=_cvtss_sh((1+rng()%100)*1e-5f,0);
         b.m=_cvtss_sh((1+rng()%100)*8e-5f,0);
@@ -284,38 +287,49 @@ int main(int argc,char** argv) {
     for(int j=0;j<512;++j) edge[j]=j%32==0?127.f:(j%32-16)+0.5f;
     verify(w.data(),edge);
     for(int i=1;i<count;++i) verify(w.data()+rows*i,x[i]);
-    // One-time allocated destination, each sweep starts with empty logical tags.
-    // One call per expert per pass. R is uses including the first miss.
-    for(int uses:{1,4,8,16,32,64}) for(int rep=0;rep<3;++rep) {
-        double ref=0,base=0;
-        for(char m:"AXDPFFPDXA") {
-            if(!m) break;
-            auto sweep=[&](){
-                double sum=0;
-                for(int pass=0;pass<64;++pass) for(int i=0;i<count;++i) {
-                    auto input=x[(i+pass)%count];
-                    auto src=w.data()+i*rows;
-                    auto dst=t.data()+i*rows;
-                    if(m=='A') run<'A'>(src,input,y);
-                    else if(m=='X') run<'X'>(src,input,y);
-                    else if(m=='F' && pass%uses==0) pack_dot(src,dst,input,y);
-                    else {
-                        if(m=='P' && pass%uses==0) pack_all(src,dst);
-                        run<'D'>(dst,input,y);
+    constexpr int jobs=120, passes=60;
+    for(int workers:{1,6}) {
+        std::barrier ready(workers);
+        double checks[3][6]={};
+        double seconds[6]={};
+        auto worker=[&](int id) {
+            cpu_set_t cpus;
+            CPU_ZERO(&cpus);
+            CPU_SET(workers==1?3:id,&cpus);
+            if(pthread_setaffinity_np(pthread_self(),sizeof(cpus),&cpus)) std::abort();
+            alignas(64) float y[rows]={};
+            for(int uses:{12,15,30}) for(int rep=0;rep<3;++rep) {
+                for(char mode:"ADFFDA") {
+                    if(!mode) break;
+                    ready.arrive_and_wait();
+                    auto start=std::chrono::steady_clock::now();
+                    double sum=0;
+                    for(int pass=0;pass<passes;++pass) for(int i=id;i<jobs;i+=workers) {
+                        auto input=x[(i+pass)%count];
+                        auto src=w.data()+i*rows;
+                        auto dst=t.data()+i*rows;
+                        if(mode=='A') run<'A'>(src,input,y);
+                        else if(mode=='F' && pass%uses==0) pack_dot(src,dst,input,y);
+                        else run<'D'>(dst,input,y);
+                        sum+=y[i];
                     }
-                    sum+=y[i];
+                    auto end=std::chrono::steady_clock::now();
+                    seconds[id]=std::chrono::duration<double>(end-start).count();
+                    int index=mode=='A'?0:mode=='D'?1:2;
+                    if(!std::isfinite(sum) || (mode=='F' && sum!=checks[1][id])) std::abort();
+                    if(checks[index][id] && checks[index][id]!=sum) std::abort();
+                    checks[index][id]=sum;
+                    ready.arrive_and_wait();
+                    if(!id) {
+                        auto elapsed=*std::max_element(seconds,seconds+workers);
+                        printf("pool %d %d %c %.4f\n",workers,uses,mode,1e6*elapsed/(jobs*passes));
+                        fflush(stdout);
+                    }
                 }
-                return sum;
-            };
-            auto start=std::chrono::steady_clock::now();
-            auto check=sweep();
-            auto end=std::chrono::steady_clock::now();
-            if(m=='A') base=check;
-            if(m=='X' && check!=base) std::abort();
-            if(m=='D') ref=check;
-            if(!std::isfinite(check)||((m=='P'||m=='F')&&check!=ref)) std::abort();
-            printf("%d %c %.3f %.9g\n",uses,m,std::chrono::duration<double,std::micro>(end-start).count()/(64*count),check);
-            fflush(stdout);
-        }
+            }
+        };
+        std::vector<std::thread> pool;
+        for(int id=0;id<workers;++id) pool.emplace_back(worker,id);
+        for(auto& thread:pool) thread.join();
     }
 }

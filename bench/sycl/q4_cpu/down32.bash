@@ -46,10 +46,10 @@ out=$(mktemp -d /tmp/strata-down32-XXXXXXXX)
 echo "$rev $out"
 env -i PATH=/usr/bin:/bin LC_ALL=C "$compiler/bin/icpx" -std=c++20 -O3 -DNDEBUG \
     -fp-model=precise -mavx2 -mfma -mf16c -ffp-contract=fast -march=znver3 -mtune=znver3 \
-    -no-pie "$dir/down32.cpp" "$state/build/libstrata_quant.a" -o "$out/screen"
+    -pthread -no-pie "$dir/down32.cpp" "$state/build/libstrata_quant.a" -o "$out/screen"
 sha256sum "$out/screen" | tee "$out/build.sha256"
 stat -c %s "$out/screen"
 check
 sha256sum -c "$out/build.sha256"
 ulimit -c 0
-env -i PATH=/usr/bin:/bin LC_ALL=C LD_LIBRARY_PATH="$compiler/lib" taskset -c 3 "$out/screen" "$model/trunk40.gguf"
+env -i PATH=/usr/bin:/bin LC_ALL=C LD_LIBRARY_PATH="$compiler/lib" taskset -c 0-5 "$out/screen" "$model/trunk40.gguf"
