@@ -15434,3 +15434,22 @@ the next verifier trace comparison and verify its inputs before
 replacement.
 
     /tmp/strata-q4-mixed-agent-hpy88py6 12 185719 79b8850444bdbda0ddae750c9bd6e05fabd425100ef347adf985aea6c7082240
+
+##### G23 host gate and up projection screen
+
+G16 CPU time and G18 down streaming motivate a T=1 decode test on
+native Q4_K gate and up, layer 10 experts 148..211 interleaved.
+Local derivative of our 3491aad1eb host screen, same pinned Niko
+MIT CPU library in G23. Run bash bench/sycl/q4_cpu/gu.bash with
+pushed child HEAD. No new engine generation. Keep the host binary
+only through result verification. Synthetic finite inputs, zero and
+ties. A and X production Q8_K dots single and four rows, B native
+layout group-32 activation with horizontal adds, C changes B scale
+unpacking to simultaneous SIMD. Include activation conversion per
+matrix. Abort on A/X or B/C bit differences, vector activation
+mismatch, nonfinite checksums or B/C error above 2e-6 times the
+absolute term sum vs binary64. Three AXBCCBXA rounds on pinned
+core 3 then cores 0..5, each sample 60 passes through 120 matrices.
+Require lower pair mean each round for both pools vs A and X
+for follow-up. Assess C vs B separately. No claim about GPU
+equivalence, complete expert costs, model quality or TG.
