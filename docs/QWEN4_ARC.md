@@ -15793,3 +15793,25 @@ bytes. Check every plane and scale against original, all outputs
 against unchanged host and binary64. Require 4 beating 3,0,1,2
 every paired mean before further consideration. Compare 0..3 as
 before. Packing excluded, no duplicate model proposed.
+
+24be10bbb9 passed five traced submissions, byte reconstruction
+and both checks including 163840 outputs per process against
+matched CPU arithmetic. Same normalized maxima as 7c1643fb7b
+with 4 matching 3. 4012332104 us. 1 and 2 beat 0, 3 beats
+0 and 2 but loses to 1 each round. 4 beats 3,0,2 but loses
+to 1 each round. No advancement of relocated scales. Prioritize
+1 for GPU comparison including activation preparation. Its Q4/8
+pair needs a shared activation format on CPU, where the earlier
+mixed screen used different codes per projection. Do not treat
+the host arithmetic replay as parity with existing CPU kernels.
+No model qualification. Retire verified standalone and logs.
+
+    173.9716 198.5967 167.5665 188.5027 187.4298 187.2854 188.8294 167.6854
+    198.9840 174.1978 174.2687 198.3976 168.0855 188.8671 187.0808 187.2480
+    188.3197 168.2492 198.3979 173.7336 174.3136 198.6146 168.3383 188.4476
+
+    /tmp/strata-q4-gumix-K6p2Vi5c
+    build.sha256 103 3f054158d0d6aaeed27f2b6ba75834af945e10763c1491ecf6d82e6511f7a808
+    clean 785 f910a1b9460a32ceeb81c35ad6ff5e5f272f73d4125f4cb1a03784fb1ca5b1eb
+    screen 173648 a5fe2242082b143bb9d6090017672a1cb9cdd7a502466de1d8836f832b2fec92
+    trace 40626 14917b4db051bd6a1d75842a851f1af3c9f85e15aada4a07f044655e82936891
