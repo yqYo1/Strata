@@ -52,6 +52,43 @@ static void prepare(const float* x, Act& a) {
     a.sum=_mm256_load_ps(sums);
 }
 
+// One vector per group. Transpose four-byte words for the tiled weight lanes.
+static void prepare_vector(const float* x, Act& a) {
+    alignas(32) int8_t q[256];
+    alignas(32) float scales[8], sums[8];
+    const F sign=_mm256_set1_ps(-0.f);
+    for(int g=0;g<8;++g,x+=32) {
+        F v[4],mx=_mm256_setzero_ps();
+        for(int i=0;i<4;++i) {
+            v[i]=_mm256_loadu_ps(x+8*i);
+            mx=_mm256_max_ps(mx,_mm256_andnot_ps(sign,v[i]));
+        }
+        __m128 m=_mm_max_ps(_mm256_castps256_ps128(mx),_mm256_extractf128_ps(mx,1));
+        m=_mm_max_ps(m,_mm_movehl_ps(m,m));
+        float d=std::min(_mm_cvtss_f32(_mm_max_ss(m,_mm_movehdup_ps(m)))/127.f,65504.f);
+        scales[g]=_cvtsh_ss(_cvtss_sh(d,0));
+        V r[4];
+        for(int i=0;i<4;++i) {
+            F z=_mm256_div_ps(v[i],_mm256_set1_ps(d?d:1.f));
+            F t=_mm256_round_ps(z,_MM_FROUND_TO_ZERO|_MM_FROUND_NO_EXC);
+            F inc=_mm256_or_ps(_mm256_and_ps(z,sign),_mm256_set1_ps(1.f));
+            F use=_mm256_cmp_ps(_mm256_andnot_ps(sign,z-t),_mm256_set1_ps(.5f),_CMP_GE_OQ);
+            r[i]=_mm256_cvttps_epi32(t+_mm256_and_ps(use,inc));
+        }
+        V pack=_mm256_packs_epi16(_mm256_packs_epi32(r[0],r[1]),_mm256_packs_epi32(r[2],r[3]));
+        V bytes=_mm256_permutevar8x32_epi32(pack,_mm256_setr_epi32(0,4,1,5,2,6,3,7));
+        _mm256_store_si256((V*)(q+32*g),bytes);
+        V pairs=_mm256_maddubs_epi16(_mm256_set1_epi8(1),bytes);
+        __m128i s=_mm_add_epi16(_mm256_castsi256_si128(pairs),_mm256_extracti128_si256(pairs,1));
+        s=_mm_hadd_epi16(s,s); s=_mm_hadd_epi16(s,s); s=_mm_hadd_epi16(s,s);
+        sums[g]=int16_t(_mm_extract_epi16(s,0))*scales[g];
+    }
+    for(int j=0;j<8;++j) for(int g=0;g<8;++g)
+        memcpy(a.q+32*j+4*g,q+32*g+4*j,4);
+    a.scale=_mm256_load_ps(scales);
+    a.sum=_mm256_load_ps(sums);
+}
+
 static V load(const void* p) { return _mm256_loadu_si256((const V*)p); }
 static V dots(const Block& b,const Act& a) {
     V h[4],mask=_mm256_set1_epi8(15);
@@ -111,8 +148,11 @@ __attribute__((noinline)) static void run(const Row* w,const float* x,float* y) 
             for(int r=0;r<rows;r+=4) dot_q4_K_q8_K_x4_avx2(512,y+r,w+r,sizeof(Row),q);
     } else {
         Act a[2];
-        for(int k=0;k<2;++k) prepare<mode=='C'>(x+256*k,a[k]);
-        for(int r=0;r<rows;++r) y[r]=project<mode=='C'>(w[r],a);
+        for(int k=0;k<2;++k) {
+            if constexpr(mode=='D') prepare_vector(x+256*k,a[k]);
+            else prepare<mode=='C'>(x+256*k,a[k]);
+        }
+        for(int r=0;r<rows;++r) y[r]=project<mode!='B'>(w[r],a);
     }
 }
 
@@ -135,6 +175,8 @@ static void verify(const Row* w,float* x) {
     std::vector<Row> t(rows);
     std::transform(w,w+rows,t.begin(),tile);
     run<'B'>(w,x,b); run<'C'>(t.data(),x,c);
+    if(memcmp(b,c,sizeof(b))) std::abort();
+    run<'D'>(t.data(),x,c);
     if(memcmp(b,c,sizeof(b))) std::abort();
     double err=0,ref=0,maxerr=0;
     for(int r=0;r<rows;++r) {
@@ -173,6 +215,12 @@ int main() {
     }
     for(auto& a:x) for(float& v:a) v=(int(rng()%65536)-32768)/8192.f;
     std::transform(w.begin(),w.end(),t.begin(),tile);
+    for(auto& input:x) for(int k:{0,256}) {
+        Act p,q;
+        prepare<true>(input+k,p);
+        prepare_vector(input+k,q);
+        if(memcmp(&p,&q,sizeof(p))) std::abort();
+    }
     verify(w.data(),x[0]);
     float edge[512]={};
     verify(w.data(),edge);
@@ -183,13 +231,13 @@ int main() {
     for(int i=0;i<rows;++i) w[i]=w[rows+i];
     std::transform(w.begin(),w.begin()+rows,t.begin(),tile);
     for(int n:{1,count}) for(int rep=0;rep<3;++rep) {
-        for(char m:"AXBCCBXA") {
+        for(char m:"AXBCDDCBXA") {
             if(!m) break;
-            auto f=m=='A'?run<'A'>:m=='X'?run<'X'>:m=='B'?run<'B'>:run<'C'>;
-            auto data=m=='C'?t.data():w.data();
+            auto f=m=='A'?run<'A'>:m=='X'?run<'X'>:m=='B'?run<'B'>:m=='C'?run<'C'>:run<'D'>;
+            auto data=(m=='C'||m=='D')?t.data():w.data();
             auto sweep=[&](){
                 double sum=0;
-                for(int i=0;i<count;++i) {
+                for(int pass=0;pass<16;++pass) for(int i=0;i<count;++i) {
                     f(data+(i%n)*rows,x[i],y);
                     sum+=y[i];
                 }
@@ -200,7 +248,7 @@ int main() {
             auto check=sweep();
             auto end=std::chrono::steady_clock::now();
             if(!std::isfinite(check)||check!=warm) std::abort();
-            printf("%d %c %.3f %.9g\n",n,m,std::chrono::duration<double,std::micro>(end-start).count()/count,check);
+            printf("%d %c %.3f %.9g\n",n,m,std::chrono::duration<double,std::micro>(end-start).count()/(16*count),check);
         }
     }
 }

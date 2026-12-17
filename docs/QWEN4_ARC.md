@@ -14033,3 +14033,32 @@ and 128 matrices after equal warm sweeps. Require lower paired median
 time each cycle in both regimes vs A and X for production follow-up.
 Compare C vs B separately. Component only. Keep the standalone binary
 through result verification then retire after recording its identity.
+
+##### G18 AVX2 down first result and longer vector screen
+
+Numerics passed. Times in us per matrix AXBCCBXA. B fails vs X.
+C beats B all cycles but misses X in streaming cycle 1 at
+32.195 vs 31.926 us. No advancement. High variability with
+only 128 calls. Retire this binary after receipt verification.
+
+    df12e9e67949c256a6bcf52b42258d2015dd25e6 /tmp/strata-down32-hLjqCGtH
+    5ecae1426bba6195bdbcda0971fe5c1e198f0ce8d7f92ba459785ae99657a067 34648
+    max 2.36290361e-06 rel 7.27140965e-08
+    max 0 rel 0
+    max 4.57763672e-05 rel 4.62909589e-08
+    max 0.00234985352 rel 4.34025453e-08
+    1 29.816 28.052 30.855 22.246 29.064 31.016 36.366 29.629
+    1 40.653 28.499 44.198 22.247 22.564 32.069 27.813 29.563
+    1 29.687 27.915 30.531 30.949 22.249 30.858 27.885 29.966
+    128 32.074 31.926 34.227 34.865 29.525 42.725 31.926 41.294
+    128 32.388 40.421 34.132 36.443 29.084 38.947 32.446 39.586
+    128 32.025 33.144 35.170 29.776 29.116 34.425 32.306 32.081
+
+Repeat independently with 2048 calls per timed sample, same
+inputs, CPU, three cycles and gates. AXBCDDCBXA adds D with
+vector division, ties away and packed activation transpose
+over C. Require matching C codes, scales and sums across all
+128 inputs and same B/C/D projection bits on verification cases.
+D additionally must beat C every cycle for separate selection.
+Exclude offline packing. A component pass permits investigation
+with real rows, never default selection.
