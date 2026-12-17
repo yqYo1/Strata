@@ -13672,3 +13672,50 @@ C must beat both to advance. Require >=1ms per primary batch.
 Stop on fault, mismatch, validator errors or timeout. 660s build,
 150s per run and 64 MiB output each. Retire the temporary build
 and traces after compact evidence. Keep G17 for numerical replay.
+
+##### G17 eager reduction outcome at a25c3f0080
+
+Rendered 857403faad7820a66d5f092900df7d373427904fc901281b05cfa9f9166162e6,
+320168 bytes executable c3ec822207c93afb3c7d554e5e15dd82856e5d72b00ad8376ef4e13173dac911.
+Exact CPU oracle across 28 traced layouts, 168 kernel submissions.
+Clean processes rechecked timed cases. No validator error or new
+GPU fault observed. Process, T, hits, ABCCBA us per submission
+sequence (including host enqueue, excluding graph replay).
+
+    1 2 8 78.81007 52.36274 30.58534 15.67667 42.71997 49.62893
+    1 2 13 51.14832 42.70914 16.54332 16.71084 32.8528 49.80139
+    1 2 16 50.34804 33.73868 17.04911 17.16775 46.62179 66.04632
+    1 5 20 59.73802 54.21941 30.86885 59.86746 52.42149 77.24154
+    1 5 31 62.43661 33.14965 16.26359 21.99441 38.42656 52.00304
+    1 5 40 56.42763 33.72143 17.02822 17.85737 34.61534 57.48549
+    1 7 28 69.58281 66.42896 40.30639 40.28619 106.68504 113.89205
+    1 7 44 98.65127 52.05505 58.16381 35.25532 35.12464 46.87751
+    1 7 56 39.08862 36.03787 20.29077 16.12446 35.91944 56.59552
+    1 8 32 59.65104 56.46676 49.28542 53.47772 61.99596 59.84345
+    1 8 50 38.21862 29.79396 26.63401 22.50756 29.95641 43.16135
+    1 8 64 36.79167 26.37051 11.3355 11.36175 26.45953 37.47088
+    2 2 8 52.50726 33.81114 21.4821 27.22818 33.41531 49.82336
+    2 2 13 49.08123 32.54973 16.7574 10.62596 33.00072 48.84549
+    2 2 16 50.51646 40.10598 17.12744 17.22273 34.42286 75.75226
+    2 5 20 71.06104 62.36063 42.44192 30.89386 56.36555 59.51894
+    2 5 31 50.71506 37.15182 16.25357 22.03578 45.03736 50.60261
+    2 5 40 50.45161 37.16715 17.15283 16.91142 33.94028 51.03863
+    2 7 28 75.72847 66.42881 40.3311 113.34419 91.08631 113.51687
+    2 7 44 81.88669 48.43319 44.94357 37.56713 38.02526 58.18769
+    2 7 56 50.63703 33.68613 17.04779 16.87671 33.65518 57.10977
+    2 8 32 80.51107 77.25928 62.65976 45.23729 86.90658 80.6129
+    2 8 50 52.89215 43.18068 34.11474 28.29633 43.26908 62.67355
+    2 8 64 75.38631 48.68422 27.52349 22.31976 48.64015 57.74876
+
+All primary batches exceed 1 ms. B:A and C:A win all primary pairs.
+C:B fails. T=7/44 mean ABC 72.764/43.590/46.710 then
+70.037/43.229/41.255, C:B wins 0/2 then 2/2. T=8/50
+40.690/29.875/24.571 then 57.783/43.225/31.206, C:B
+wins both in each. No C model promotion. B remains diagnostic,
+given prior MTP service loss. Variability and eager submission
+cost warrant an independent graph replay comparison of all three
+before choosing a decode implementation. Retain fixture inputs
+for that comparison only. Retire eager build, logs and trace after
+push. Original source and executable verified against Git.
+
+    /tmp/strata-q4-fusion-a25c3f0080 11 1267925 d2743b0012945bc42f0d36dfad45915a3c43651e5cd5ca826d683780e23ecb1b
