@@ -15881,3 +15881,34 @@ Q8_0 by replaying G23's 4-element dots, combined scale,
 65536 original values. Stop if replay differs from G23 or
 exceeds the same binary64 bound. Count changed outputs and
 report relative L2 separately for both orders.
+
+bee2efd86e passed trace and clean, same link warning. Same
+normalized errors. All 131072 mixed and converted outputs and
+activation bytes match new AVX2 and B570. Replaying the old
+eight-lane combined scale restored all 65536 G23 Q8 results.
+53709 differ under new grouping, max 6.67572021e-6. Relative
+L2 vs binary64 fell from 1.54434659e-7 to 7.9897083e-8 on
+identical quantized inputs. This measures grouping and rounding,
+not model accuracy. GPU us per 64 experts 0110, CPU us per pair
+01233210. Mixed wins every round on each pool. CPU 2 beats both
+old variants single, only first round six. 1 beats 0 only first
+round six, all single. Larger working set removes much of the
+earlier apparent six-worker gain, 57.311 to 40.477 us vs plain.
+Advance to full gate/up with SiLU. Retire standalone and logs.
+
+    408.2232 325.8620 325.8310 409.0055
+    408.1072 325.8495 326.3169 408.6305
+    408.1734 325.7956 326.2422 408.8913
+
+    1 0 188.1712 140.6111 90.6073 81.4351 81.0564 97.7907 136.9157 186.0008
+    1 1 186.9895 140.6221 90.7720 74.3282 76.8365 93.5779 139.0675 186.7318
+    1 2 185.9027 141.0126 94.1910 76.3561 74.4081 100.8622 140.2204 186.2106
+    6 0 54.9075 56.0080 54.8609 38.5837 38.6810 55.1292 55.7206 61.5560
+    6 1 57.8961 56.4675 60.7882 42.2768 42.0359 59.1264 58.2719 55.9371
+    6 2 56.1401 58.9781 56.8637 40.3551 40.9311 64.1346 59.6363 57.4274
+
+    /tmp/strata-q4-gumix-hpHlBlB4
+    build.sha256 103 b794142e5f681e8fd2a34f20e71017a20300b141dc43f094aa91a81e13f4d416
+    clean 1356 fbb28296bf60bc7afc24602dbce0e0ff725306bca8ec6a18cfe56e0d83da0f49
+    screen 396176 25b071b27b218b156930f840170f990281dbe9ead302926e663e613613ee3d5c
+    trace 29918 18112b373e00f379d2115622348377e1656edf976163425200f03129c347fbd6
