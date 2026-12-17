@@ -13422,3 +13422,45 @@ placement needs follow-up. No quality adoption or throughput
 timing here. Stop on fault or mismatch. Keep existing 1200 s
 process, 3 GiB capture and 900 s pair limits. Retire logs and
 captures after compact results.
+
+##### G16 allocation distributions at 389c04ef96
+
+70 tests. All three passed on the same 34805 fresh prompt, fixed
+1026, 138 windows, 248320 logits per committed position. No faults.
+DFlash2 draft counts and route receipts in order. Distributions
+list file bytes, committed SHA256, request SHA256, accepted and
+offered. KL and TV lists are mean, p99, max, zero-based max index.
+
+    routes [('1', '0', '34804', 'layer', '34804', '2048', '1000', '2126716928', '1000')]
+    distribution A 1031027952 2532546f0159f1d0090043f4f31f272d8bf5095e367694d51b31d6c4377e5e7e 0d49e9d769941383f85aac04a1de064555c6649445b72a7ca094705f8b6512a4 888 900
+    dispatch A 5520
+    routes [('1', '0', '34804', 'layer', '34804', '2048', '1003', '2127527936', '1003')]
+    distribution B 1033014512 ff13e67522ffc0064bb8e58db68c6ec31f67d37583f04eefbeac3eb84c3e96ec 0d49e9d769941383f85aac04a1de064555c6649445b72a7ca094705f8b6512a4 888 902
+    dispatch B 5520
+    routes [('1', '0', '34804', 'layer', '34804', '2048', '937', '2127462400', '937')]
+    distribution C 1031027952 ced4e25b8fe12903c3e2f1c2a77d9c1c51f749e84ca5ab693f44dfc24bb513a1 0d49e9d769941383f85aac04a1de064555c6649445b72a7ca094705f8b6512a4 888 900
+    dispatch C 5520
+    boundary A B {'activation': (0, 7), 'ids': (0, 20)}
+    placement A B (0, 6) (1, 12895187966561270685, 6272089722975089644) [(148, 0, 1)]
+    quality A B {"kl": [0.0011452023833711435, 0.01547227814647742, 0.26978625875984164, 1], "tv": [0.005394964177405848, 0.06943953318034711, 0.28532368046829704, 1], "changed": 1026, "first": [0, 1, 0, 1, 0], "shapes": 8, "flips": 18, "nll": [0.340183622251085, 0.3367678460396389], "hits": [906, 907]}
+    boundary B C {'activation': (0, 1), 'ids': (0, 4)}
+    placement B C (0, 0) (1, 6938909399816807767, 9986657144807484987) [(89, 0, 1)]
+    quality B C {"kl": [0.000820524229284897, 0.012552356613792698, 0.18631029907583513, 6], "tv": [0.0045442019267819085, 0.05933588612283721, 0.24510152597483528, 6], "changed": 1026, "first": [0, 1, 0, 1, 0], "shapes": 8, "flips": 20, "nll": [0.3367678460396389, 0.3371558716677651], "hits": [907, 906]}
+    boundary A C {'activation': (0, 1), 'ids': (0, 4)}
+    placement A C (0, 0) (1, 6938909399816807767, 9986657144807484987) [(89, 0, 1)]
+    quality A C {"kl": [0.0010124608854785073, 0.00878977189086061, 0.32495115180806, 6], "tv": [0.004650918894834961, 0.052760364979346115, 0.3291533068748725, 6], "changed": 1026, "first": [0, 1, 0, 1, 0], "shapes": 7, "flips": 20, "nll": [0.340183622251085, 0.3371558716677651], "hits": [906, 906]}
+
+Same input and ID hashes at the first dispatch change. A to B
+moves layer 6 expert 148 CPU to GPU. A and B to C move layer 0
+expert 89 CPU to GPU. Activation changes in the immediately
+following layer, before ID changes. CPU and GPU hidden quantization
+differ for Q4_K and Q6_K down. Replay these matched jobs before
+assigning the error to that contract or reduction order. At position
+6 the forced ID is 2438. Top IDs are 25659/25659/22561, log
+probability of target -5.069783595/-4.744508736/-4.231895398.
+A and C have identical total draft counts but seven different
+lane or width positions. This diagnostic uses A as a comparator,
+not a full-precision reference. No phase or accuracy adoption.
+Retire after push
+
+    /tmp/strata-q4-quality-4ssurhk9 16 3102051119 50d4d56a197156ee0a6138f1bbc93c54a3bc371a4ac95a69dc1194ef16897aaa.
