@@ -15975,3 +15975,133 @@ relative digest
     /tmp/strata-q4-qsa-exact-short-8gil2fjk 6 43265 401cddbc8e6b015035d45c49c198b693231551e513c811616b72e70b6bbcc3a0
     /tmp/strata-q4-qsa-code-ny7gvsen 18 124633 92a3dd4bd333402fdf517c1c5a0bf6363ecc9456cfe339efbe67beedda4bcd2a
     /tmp/strata-q4-qsa-prose-cz8dgav1 96 977919 78ec245ccc18908944f153bccfa8bad50d805b7c14e6e67b11f766c2379bb7d6.
+
+### G14 natural code diagnostics and clean crossover
+
+Trial d6dfc338126b4e5f697a313a725e0715ffa10e19. Preserve the instrumented controllers in trial history for reuse. Hold deployment. G14 remains the comparison build for resource checks and exact selection.
+
+##### G14 natural code divergence diagnostic
+
+Use the unchanged G14 service build. After host tests run natural.py
+audit A B E I on the exact prior 33184-token code prompt. Require
+all QSA coverage, pages, ordered selection and exact attention
+checks, the original final answer and placement. Then on success
+run natural.py capture A I I A without QSA auditing. Both use the
+native verifier logits dump and no forcing, fresh servers, 1200 s
+per process, 64 MiB logs and 4 GiB dump per arm. No speed claims.
+Stop on guard failure, not on an observed reasoning difference.
+Require ordered complete records with matching window and draft
+counts, discard only preceding short calibration and uncommitted
+rows. Report committed FP32 digests and first shape, logit or
+argmax differences, including KL, TV, peak and gaps at the first
+logit and top changes. Do not treat argmax as emitted token proof
+or compare logits past a top change. Hold any unexplained mismatch.
+Preserve compact evidence then retire closed raw folders after push.
+
+##### G14 natural terminal accounting
+
+At c2f5f095b26cce9bf100d04ded599d069bbdd652 63 host checks passed. Audit
+stopped on A before candidate, row counts. Same G14 code input,
+answer and reasoning, 1949 generated, 1680/1737 matches. 15 prior
+calibration windows. 271 live windows, 1737 proposed, 1678 emitted
+non-leading rows. Last width 4 starts at 1948 with top IDs 248046,
+198, 248044, 5435. generate.cpp adds prefix.accepted before breaking
+emission at EOS. Default Budget mode 0 counts matched drafts beyond
+that stop. No distribution result. Retire after push, files/bytes/hash
+
+    /tmp/strata-q4-natural-lzc6n3_p 7 2074017391 0c5b4ad6fca61e23b39a7ff03a594034f492f6b67f65a4d531ed060b694f6d38.
+
+Repeat the entire plan from A after host checks. Keep forced
+accounting strict. Natural code requires the first top ID 248046
+at the final emitted position, full draft offer coverage and excess
+matches limited by unused final slots. Record windows, excess and
+last width/lane. No comparison on unissued rows.
+
+##### Restore diagnostic test coverage
+
+At 9af608d81cb2c98753dd7c9156b89a4e7fa01e53 the test edit
+accidentally replaced the quality tests with controller text.
+Only 60 tests ran. Interrupted the initial process during startup,
+no sample. Retire /tmp/strata-q4-natural-e8_eu2ru after push,
+2 files 0 bytes relative digest
+745956194fe47d937c423419c5e20a4ff34882cbec60aef1eb8fc09cc4e6a9e0.
+Restore all three tests from c2f5f095b2 plus the fourth terminal
+case. Require 64 tests before the same full plan from A.
+
+##### G14 natural verifier results at 9cbf104da728f11a9aeaf43ad9167e2d6362d766
+
+64 host checks passed. Four independent audited A B E I then
+four A I I A with audit off. Same G14 code request, placement,
+33184 fresh tokens, all answer and reasoning digests match 0-A
+from the earlier code comparison. All 1949 generated, 1680/1737
+reported, 271 live verifier windows, final width 4 lane 0,
+248046 terminal, two excess matches. All eight committed FP32
+streams SHA256 793f7c781d44e2e33bbc32ca0c6658fa117c4a1b22f5e38bf34fe34705eee8ac.
+All six contrasts in each suite matched widths, lanes, argmax
+and every emitted-position logit. B/I 663660 exact tiles each.
+E/I 331830 ordered select rows, 20510 direct and 311320 full.
+Stage counts 0/1020/340/1020, then zero throughout. No evidence
+of systematic arithmetic drift. Dump synchronizes every verifier
+window, so the earlier unobserved difference is still unresolved.
+No timing. Retire after push, files, bytes, relative digest
+
+    /tmp/strata-q4-natural-fz9k3y5y 28 8296163875 44ae0b8884d1b975c19a1a5e9e936518112e7138c4958d8a7515febbd597c979
+    /tmp/strata-q4-natural-w8cur8ms 28 8296069376 1772d6f1701c47d7e35d610d17c4414b879ac56a06db9b2973ad2eb7a45c20b2.
+
+##### G14 clean code repeat
+
+Run qsa.py exact-code from the start after 64 host checks.
+Retain the original failed comparison and all earlier conditions,
+order, limits, output identity and gates. Same build, no audit or
+logit capture. Stop at first mismatch. Test whether the earlier
+difference is repeatable without extra synchronization. No adoption
+based on a successful retry alone.
+
+##### G14 clean code result at 2d8ddfbd8a3c929bec9da625b73f01629cb47e8c
+
+64 host checks. Original G14 code conditions, scope and placement.
+16 independent processes 33184 fresh, 1949 generated, 1680/1737
+reported matches each. Request, answer, reasoning for all samples
+
+    89d5b557bde32636ffd92ee7717d4f3a9ba7b9188b5044b14dd7866dd6dd7c32
+    99ceca676fbc02b8d8ba5ba58310339f19d54d2898d5c3ed477eda65220515bf
+    7dfe4aa0ba27ab24a55e3e7a6a5d0782d224cdfc6257ad7707e994d31b3c85ff
+
+Arm, prompt ms, pp, TTFT seconds, generated, decode ms, tg, wall
+seconds, reported accepted/offered.
+
+    0-A 24980.9 1328.4 25.033 1949 23493 82.960882 48.496604 1680/1737
+    0-B 24090.3 1377.5 24.142 1949 23556.5 82.737249 47.671068 1680/1737
+    0-I 23003.9 1442.5 23.051 1949 23826.7 81.798990 46.853947 1680/1737
+    0-E 24134.9 1374.9 24.184 1949 23171.4 84.112311 47.328870 1680/1737
+    1-E 24160.8 1373.5 24.21 1949 23409.1 83.258220 47.591291 1680/1737
+    1-I 23707.5 1399.7 23.757 1949 23076.4 84.458581 46.807354 1680/1737
+    1-B 24233.6 1369.3 24.284 1949 24338.1 80.080203 48.593883 1680/1737
+    1-A 24581.9 1349.9 24.629 1949 24124.8 80.788235 48.728755 1680/1737
+    2-B 24640.6 1346.7 24.689 1949 23368.4 83.403228 48.031086 1680/1737
+    2-E 23681.3 1401.3 23.728 1949 23038.4 84.597889 46.741903 1680/1737
+    2-A 25066.7 1323.8 25.124 1949 23707.4 82.210618 48.802886 1680/1737
+    2-I 23769.6 1396.1 23.818 1949 23163 84.142814 46.954817 1680/1737
+    3-I 24319.4 1364.5 24.368 1949 22606.7 86.213379 46.949957 1680/1737
+    3-A 24940.4 1330.5 24.991 1949 23722.5 82.158289 48.684544 1680/1737
+    3-E 24304.4 1365.3 24.355 1949 23376.5 83.374329 47.702693 1680/1737
+    3-B 24300.8 1365.6 24.35 1949 23551.6 82.754463 47.877228 1680/1737
+
+Median ratios and wins for prompt, TTFT, tg and wall respectively
+
+    AB 0.972218/4 0.972213/4 1.006831/2 0.984551/4
+    AE 0.967437/4 0.967416/4 1.018968/4 0.974407/4
+    AI 0.951039/4 0.951043/4 1.025750/3 0.962948/4
+    BI 0.978215/3 0.978225/3 1.018791/3 0.978058/4
+    EI 0.983050/2 0.983076/2 1.006656/2 0.988240/3
+
+A/B/E/I median pp 1329.45/1367.45/1374.2/1397.9 and tg
+82.184/82.746/83.743/84.301. AB AE AI BI pass this screen.
+EI fails prompt and TTFT wins (2/4 each), so hold I. The previous
+0-I mismatch did not recur but remains unexplained. No change
+to decode. Lower absolute throughput than earlier G13 code controls
+despite matching executable and work needs resource comparison.
+Prioritize E in isolation for follow-up on current hardware.
+Retain earlier losses. No production promotion. Retire after push
+
+    /tmp/strata-q4-qsa-code-u9jtl9k8 96 667250 25ddb52091c08afd0372d2af268703a93f802c15f9ac0d7057012ce96b5de0c2.
