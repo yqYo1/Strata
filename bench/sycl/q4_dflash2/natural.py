@@ -153,8 +153,48 @@ def routed_experts(server, path, cap, widths):
     return routes, batches
 
 
+def weight_budget(routes, batches, layout):
+    # Count one blob per distinct expert per layer-window, independently
+    # of how the device tiles a group and whether it hits hardware caches.
+    current = routes[15*40:]
+    require(len(current) == 271*40 and len(batches) == 70, "budget extent")
+    stats = [[0]*6 for _ in layout]
+    live, closed = {}, []
+    for i, row in enumerate(current):
+        layer, window = i % 40, i // 40
+        if layer == 0 and (window + 9) % 4 == 0:
+            for l, incoming, outgoing, slot, size in batches[(window + 9)//4 - 1]:
+                require(size == layout[l][2] and (l, incoming) not in live, "admission")
+                old = live.pop((l, outgoing), None)
+                if old is not None:
+                    require(old[0] == slot, "eviction slot")
+                    closed.append(old)
+                live[l, incoming] = [slot, size, 0]
+        require(len(set(x & 255 for x in row)) == len(set(row)), "split expert")
+        for v in row:
+            stats[layer][3*(v >> 8)] += 1
+        for v in set(row):
+            k = 3*(v >> 8)
+            stats[layer][k+1] += 1
+            stats[layer][k+2] += layout[layer][2]
+            active = live.get((layer, v & 255))
+            if active is not None:
+                require(k == 3, "admitted expert missed")
+                active[2] += 1
+    sums = list(map(sum, zip(*stats)))
+    require(sums[0] == 149215 and sums[3] == 493345 and
+            round(sums[1]/(271*40), 2) == 11.65 and len(closed)+len(live) == 5626,
+            ("weight counts", sums))
+    for l, row in enumerate(stats):
+        print("layer", l, *layout[l], *row)
+    print("total", *sums)
+    for name, group in (("evicted", closed), ("remaining", list(live.values()))):
+        unused = [size for _, size, uses in group if not uses]
+        print(name, len(group), sum(r[1] for r in group), len(unused), sum(unused), flush=True)
+
+
 def main():
-    require(sys.argv[1:] in (["audit"], ["capture"], ["placement"]) and sys.byteorder == "little"
+    require(sys.argv[1:] in (["audit"], ["capture"], ["placement"], ["weights"]) and sys.byteorder == "little"
             and digest(Path(sys.executable)) == PYTHON, "natural code diagnostic")
     audit = sys.argv[1] == "audit"
     rev = git("rev-parse", "HEAD")
@@ -163,9 +203,13 @@ def main():
     root = Path(tempfile.mkdtemp(prefix="strata-q4-natural-"))
     print(root, flush=True)
     records, requests = {}, set()
-    placement = sys.argv[1] == "placement"
+    weights = sys.argv[1] == "weights"
+    placement = weights or sys.argv[1] == "placement"
+    if weights:
+        from intervals import expert_pack
+        layout = expert_pack()
     layers, traces = {}, {}
-    for i, arm in enumerate("AAAA" if placement else "ABEI" if audit else "AIIA"):
+    for i, arm in enumerate("A" if weights else "AAAA" if placement else "ABEI" if audit else "AIIA"):
         cap = (96, 64, 64, 96)[i] if placement else None
         label = f"{i}-{arm}"
         folder = root / label
@@ -202,6 +246,10 @@ def main():
             widths = [width for _, width, lane in ids if lane == 0]
             layers[label] = layer_inputs(path.parent / "layers", widths)
             observed = routed_experts(server, path.parent / "layers", cap, widths)
+            if weights:
+                require(sha == "793f7c781d44e2e33bbc32ca0c6658fa117c4a1b22f5e38bf34fe34705eee8ac"
+                        and layout == expert_pack(), "baseline logits or layout")
+                weight_budget(*observed, layout)
             require(observed == traces.setdefault(cap, observed), "route repeatability")
             print("layer inputs", label, cap, len(layers[label]), flush=True)
             for prev in list(layers)[:-1]:

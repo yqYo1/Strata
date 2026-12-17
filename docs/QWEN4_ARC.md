@@ -13242,3 +13242,18 @@ trial. Keep dependent schedule. No speed adoption. Use the G16
 route observer for a logical weight budget. Retire logs after push
 
     /tmp/strata-q4-clocks-_qi2t4rl 24 174032 25cba2ad79ca481c0d14797b494a873a44fe954c92fb39946515677fe34a3f11.
+
+##### G16 logical weights and admission reuse plan
+
+Pool logs retired. G16 natural.py weights, one diagnostic cap 96
+replay under the placement plan. Require 70 tests and same G15
+committed code logits, route ID checks and pinned expert layout.
+Count rows, distinct expert jobs and one logical blob per job by
+layer and device. Compare to G16 D CPU time and six-core mixed
+scan references only as effective rates. Track newly admitted
+experts from the 67 applied code batches, after 9 counted
+calibration windows and each fourth global window, checking slot
+on re-eviction and residency at each use. Exclude last pending
+batch. Distinguish unused before eviction from still live at EOS.
+Stop on mismatch. No timing or adoption from capture. Retire raw
+logs and logits after recording compact counts.
