@@ -2,7 +2,6 @@
 from concurrent.futures import ThreadPoolExecutor
 from collections import Counter
 import csv
-import hashlib
 import datetime
 import json
 import math
@@ -236,62 +235,29 @@ def exchange_intervals():
         return
     pool = sys.argv[1:] in (["pool"], ["pool-clean"])
     narrow = sys.argv[1:] == ["narrow-clocks"]
-    fingerprint = sys.argv[1:] == ["early-windows"]
-    early = fingerprint or sys.argv[1:] in (["early-clocks"], ["early-clean"])
-    prefix = early or sys.argv[1:] in (["prefix-clocks"], ["prefix-clean"])
     labels = ("0D", "1B", "2B", "3D") if pool else ("0A", "1T", "2T", "3A")
-    if prefix:
-        labels = tuple(f"{i}P{mode}" for i, mode in enumerate("0440" if fingerprint else "052413314250" if early else "01233210"))
     reference = None
     for label in (("0E", "1A", "2A", "3E") if narrow else labels):
-        timed = narrow or label.endswith("T") or sys.argv[1:] in (["pool"], ["prefix-clocks"], ["early-clocks"])
-        mode = int(label[-1]) if prefix else None
+        timed = narrow or label.endswith("T") or sys.argv[1:] == ["pool"]
         dep = int(label.endswith("D")) if pool else None
         row, = process(root, rev, label, "Q", "code", timing=timed, exchange=timed, pool_dep=dep,
-                       service_mask=(4 if label.endswith("E") else 0) if narrow or prefix else None, prefix=mode,
-                       window_hash=fingerprint or (early and timed))
+                       service_mask=(4 if label.endswith("E") else 0) if narrow else None)
         log = (root / label / "server.log").read_text(errors="replace")
         print(label, *(row[k] for k in ("prompt_ms", "ttft_s", "decode_ms", "decode_tps",
               "generated_tokens", "drafts_accepted", "drafts_offered", "reasoning_sha256",
               "output_sha256")), flush=True)
-        if fingerprint:
-            records = [x for x in log.splitlines() if x.startswith("Q4 window ")]
-            if reference is None:
-                expected = records
-            for index, (a, b) in enumerate(zip(expected, records)):
-                require(a == b, ("first window difference", label, index, a, b))
-            sha = hashlib.sha256("".join(x + "\n" for x in records).encode()).hexdigest()
-            print("windows", label, len(records), sha, flush=True)
-            require(len(records) == 280 and sha ==
-                    "d5f8cbe82df39b0ef62f0fef59d6ed8233ce4ec40ad24f0162ece05f8432d9ec",
-                    "changed window count or G21 digest")
         require(row["output_sha256"] == CODE and row["generated_tokens"] == 1949 and
                 (row["drafts_accepted"], row["drafts_offered"]) == (1680, 1737) and
                 row["reasoning_sha256"] == "7dfe4aa0ba27ab24a55e3e7a6a5d0782d224cdfc6257ad7707e994d31b3c85ff" and
                 log.count("(493345 hits / 642560 lookups)") == 1, "changed code work")
-        if prefix:
-            if mode in (3, 5):
-                require(log.count(f"Q4 prefix mode={mode} split=67 waits=67 ns=") == 1, "split count")
-            if early and timed:
-                windows = [s for s in log.splitlines() if s.startswith("Q4 window ")]
-                require(len(windows) == 280 and all(re.fullmatch(
-                    r"Q4 window [0-9]+ [1-8] [0-7] [0-9a-f]{16} [0-9a-f]{16}", s) for s in windows),
-                    "window record coverage")
-                if reference is None:
-                    baseline = windows
-                for index, (a, b) in enumerate(zip(baseline, windows, strict=True)):
-                    require(a == b, ("first window difference", label, index, a, b))
-            elif not fingerprint:
-                require("Q4 window " not in log, "unexpected window observer")
-            print("prefix", label, row["read_tokens"], row["request_sha256"], flush=True)
-        if narrow or prefix:
+        if narrow:
             from service import check_routes
             key = (row["request_sha256"], check_routes(log, [row], "code"))
             if reference is None:
                 reference = key
             require(key == reference and row["read_tokens"] == 33184 and not row["reused_tokens"]
                     and "Q4Stage " not in log and "Q4QSA " not in log, "narrow clock workload")
-        if pool or narrow or prefix:
+        if pool or narrow:
             placement = [s for s in log.splitlines() if "pool workers on logical processors" in s]
             print("pool", dep, placement, flush=True)
             require(row["read_tokens"] == 33184 and len(placement) == 1 and
@@ -304,7 +270,7 @@ def exchange_intervals():
             require(n == 271, "window count")
             result = exchange_clocks(log, gap, row["decode_ms"] / n)
             print("slots and residual", result, flush=True)
-            if narrow or prefix:
+            if narrow:
                 require(result[0] == 5626, "changed adaptive placement")
     admit(STATE)
 
@@ -419,7 +385,7 @@ def main():
         return allocation_trial("ABCCBA", True)
     if sys.argv[1:] == ["cap"]:
         return swap_trial()
-    if sys.argv[1:] in (["admit"], ["early-windows"], ["early-clocks"], ["early-clean"], ["clocks"], ["narrow-clocks"], ["prefix-clocks"], ["prefix-clean"], ["pool"], ["pool-clean"]):
+    if sys.argv[1:] in (["admit"], ["clocks"], ["narrow-clocks"], ["pool"], ["pool-clean"]):
         return exchange_intervals()
     if sys.argv[1:] == ["exchange"]:
         return exchange_check()

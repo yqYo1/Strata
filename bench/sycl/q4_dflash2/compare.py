@@ -80,7 +80,7 @@ def pressure_profile(source):
     return result
 
 
-def inspect(parent, arm, window, trace, profile, *, layout=None, layer=True, short=None, dossier=False, sweep=None, recurrence=None, service_mask=None, quality=None, capture=None, timing=False, static_code=False, exchange=False, swaps=None, pool_dep=None, allocation=None, observe_rows=False, prefix=None, window_hash=False):
+def inspect(parent, arm, window, trace, profile, *, layout=None, layer=True, short=None, dossier=False, sweep=None, recurrence=None, service_mask=None, quality=None, capture=None, timing=False, static_code=False, exchange=False, swaps=None, pool_dep=None, allocation=None, observe_rows=False):
     for p in processes():
         try:
             if (p / "exe").readlink() != STATE / "build/strata":
@@ -100,11 +100,6 @@ def inspect(parent, arm, window, trace, profile, *, layout=None, layer=True, sho
                 require(item in env, item)
             require([x for x in env if x.startswith(b"STRATA_QWEN4_PREFILL_LOAN_END=")] ==
                     ([b"STRATA_QWEN4_PREFILL_LOAN_END=2244"] if allocation == "D" else []), "loan end")
-            require([x for x in env if x.startswith(b"STRATA_QWEN4_DECODE_PREFIX=")] ==
-                    ([] if prefix is None else [f"STRATA_QWEN4_DECODE_PREFIX={prefix}".encode()]),
-                    "decode prefix mode")
-            require([x for x in env if x.startswith(b"STRATA_QWEN4_WINDOW_HASH=")] ==
-                    ([b"STRATA_QWEN4_WINDOW_HASH=1"] if window_hash else []), "window hash setting")
             if pool_dep is not None:
                 require([x for x in env if x.startswith(b"STRATA_POOL_")] ==
                         [f"STRATA_POOL_DEP={pool_dep}".encode()], "pool dependency setting")
@@ -288,22 +283,7 @@ def check_slots(server, slots):
             and "slot 0 verified" in server, ("initial slots", slots, allocated, filled))
 
 
-def prefix_receipt(server, mode, timed):
-    lines = [x for x in server.splitlines() if x.startswith("Q4 prefix ")]
-    require(bool(lines) == bool(mode), "prefix receipts")
-    splits = 0
-    for line in lines:
-        match = re.fullmatch(r"Q4 prefix mode=(\d+) split=(\d+) waits=(\d+) ns=(\d+)", line)
-        require(match is not None, "malformed prefix receipt")
-        actual, count, waits, ns = map(int, match.groups())
-        require(actual == mode and waits == count and (mode in (3, 5) or count == 0)
-                and bool(ns) == bool(timed and count), "prefix fence accounting")
-        splits = count
-    require(mode not in (3, 5) or splits > 0, "no code overlap attempted")
-    return splits
-
-
-def process(root, revision, label, arm, case, window=40960, trace=False, *, sweep=None, recurrence=None, service_mask=None, capture=None, timing=False, static_code=False, exchange=False, swaps=None, pool_dep=None, allocation=None, prefix=None, window_hash=False):
+def process(root, revision, label, arm, case, window=40960, trace=False, *, sweep=None, recurrence=None, service_mask=None, capture=None, timing=False, static_code=False, exchange=False, swaps=None, pool_dep=None, allocation=None):
     check_inputs(case)
     profile = placement_profile()
     local = REPO / ".venv/bin/python"
@@ -381,16 +361,6 @@ def process(root, revision, label, arm, case, window=40960, trace=False, *, swee
                 and swaps is None and not trace and service_mask is None and recurrence is None
                 and sweep is None and capture is None, "pool comparison scope")
         extra["STRATA_POOL_DEP"] = str(pool_dep)
-    if prefix is not None:
-        require(prefix in range(6) and case == "code" and arm == "Q" and window == 40960
-                and not (static_code or trace or allocation) and timing == exchange
-                and pool_dep is None and recurrence is None and sweep is None
-                and ((capture is not None and swaps == 96 and service_mask == 0)
-                     or (swaps is None and service_mask == 0 and (capture is None or (timing and not audit)))), "prefix scope")
-        extra["STRATA_QWEN4_DECODE_PREFIX"] = str(prefix)
-    if window_hash:
-        require(prefix in range(6) and timing == exchange and capture is None, "window hash scope")
-        extra["STRATA_QWEN4_WINDOW_HASH"] = "1"
     if exchange:
         require(timing and not static_code, "adaptive timing only")
         extra["STRATA_QWEN4_DECODE_EXCHANGE"] = "1"
@@ -400,21 +370,16 @@ def process(root, revision, label, arm, case, window=40960, trace=False, *, swee
     if timing:
         mask_clock = service_mask in (0, 4) and exchange and not static_code and swaps is None
         require(case == "code" and (service_mask is None or mask_clock) and sweep is None and recurrence is None and
-                arm == "Q" and not trace and (capture is None or prefix in (0, 3)), "decode scope")
+                arm == "Q" and not trace and capture is None, "decode scope")
         extra["STRATA_DECODE_TIMING"] = "1"
     extra["STRATA_DF2_RING_LOG"] = "1"
     run(root, revision, label, cmd, 1500 if case == "prose" else 1200,
         lambda pid: inspect(pid, arm, window, trace, profile, sweep=sweep, recurrence=recurrence,
-                            service_mask=service_mask, capture=capture, timing=timing, static_code=static_code, exchange=exchange, swaps=swaps, pool_dep=pool_dep, allocation=allocation, prefix=prefix, window_hash=window_hash),
+                            service_mask=service_mask, capture=capture, timing=timing, static_code=static_code, exchange=exchange, swaps=swaps, pool_dep=pool_dep, allocation=allocation),
         session_limit=(4 if capture else 1) << 30,
         PATH=benchmark_path(), PYTHONDONTWRITEBYTECODE="1",
         STRATA_ESIMD_LV="2", STRATA_COPY_ENGINE="0", STRATA_QWEN4_LM_MAX_W=str(window), **extra)
     server = (folder / "server.log").read_text(errors="replace")
-    if prefix is not None:
-        prefix_receipt(server, prefix, exchange)
-        for line in server.splitlines():
-            if line.startswith("Q4 prefix "):
-                print(line, flush=True)
     slots = sweep.initial_slots if sweep is not None else 2244
     if allocation:
         slots = {"A": 2244, "B": 2447, "C": 2381, "D": 2447}[allocation]

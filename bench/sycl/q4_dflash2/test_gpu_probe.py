@@ -1,23 +1,6 @@
 import unittest
 
-from compare import prefix_receipt
 from gpu_probe import FIELDS, LEAN, NS, parse, summarize
-
-
-class Prefix(unittest.TestCase):
-    def test_code_after_calibration(self):
-        self.assertEqual(prefix_receipt("", 0, False), 0)
-        for mode in (1, 2, 4):
-            self.assertEqual(prefix_receipt(f"Q4 prefix mode={mode} split=0 waits=0 ns=0", mode, False), 0)
-        rows = "Q4 prefix mode=3 split=1 waits=1 ns=1\nQ4 prefix mode=3 split=66 waits=66 ns=42"
-        self.assertEqual(prefix_receipt(rows, 3, True), 66)
-        self.assertEqual(prefix_receipt(rows.replace("mode=3", "mode=5"), 5, True), 66)
-
-    def test_bad_fence(self):
-        for line in ("", "mode=2 split=1 waits=1 ns=0", "mode=3 split=1 waits=0 ns=0",
-                     "mode=3 split=0 waits=0 ns=0", "mode=3 split=1 waits=1 ns=10"):
-            with self.subTest(line=line), self.assertRaises(RuntimeError):
-                prefix_receipt("Q4 prefix " + line, 3, False)
 
 
 class Telemetry(unittest.TestCase):

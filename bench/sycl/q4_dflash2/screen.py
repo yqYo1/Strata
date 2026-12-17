@@ -149,9 +149,10 @@ def mask_trace(root, revision):
     require(mask.count("balanced prefill PASS 9 chunks") == 1, "prefill window boundaries")
     require("prefill taps PASS" in mask and "decode attention PASS masks=28" in mask and
             mask.count("mask pos=") == 28, "mask trace")
-    # 25 tap copies, 56 causal attention calls plus four controls, two kernels per call.
+    require(mask.count("decode mixed PASS runs=53 masks=256") == 1, "mixed decode trace")
+    # 53 mixed decode launches, 25 tap copies, 56 causal attention calls plus four controls, two kernels per call.
     launches = [line for line in mask.splitlines() if "<--- urEnqueueKernelLaunch" in line]
-    require(len(launches) >= 145 and all("UR_RESULT_SUCCESS" in line for line in launches),
+    require(len(launches) >= 198 and all("UR_RESULT_SUCCESS" in line for line in launches),
             ("kernel submission trace", len(launches)))
     for text in ("UR_RESULT_ERROR", "parity failed", "SYCL exception"):
         require(text not in mask, text)

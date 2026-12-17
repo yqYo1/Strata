@@ -10,7 +10,7 @@ import sys
 import tempfile
 import time
 
-from compare import CODE, process, prefix_receipt
+from compare import CODE, process
 from qsa import ARMS, receipt, stages
 from quality import VOCAB, compare_logits, offsets
 from screen import PYTHON, STATE, admit, digest, git, require
@@ -228,7 +228,7 @@ def weight_budget(routes, batches, layout):
 
 
 def main():
-    require(sys.argv[1:] in (["audit"], ["capture"], ["placement"], ["weights"], ["handoff"], ["prefix"], ["drift"], ["early"]) and sys.byteorder == "little"
+    require(sys.argv[1:] in (["audit"], ["capture"], ["placement"], ["weights"], ["handoff"]) and sys.byteorder == "little"
             and digest(Path(sys.executable)) == PYTHON, "natural code diagnostic")
     audit = sys.argv[1] == "audit"
     rev = git("rev-parse", "HEAD")
@@ -238,17 +238,13 @@ def main():
     print(root, flush=True)
     records, requests = {}, set()
     weights = sys.argv[1] == "weights"
-    drift = sys.argv[1] == "drift"
-    early = sys.argv[1] == "early"
-    prefix = early or sys.argv[1] == "prefix"
-    handoff = prefix or sys.argv[1] == "handoff"
+    handoff = sys.argv[1] == "handoff"
     placement = handoff or weights or sys.argv[1] == "placement"
     if weights:
         from intervals import expert_pack
         layout = expert_pack()
     layers, traces = {}, {}
-    order = (0, 5, 4, 2, 3, 1) if early else (0, 3, 3, 0) if drift else (0, 3, 1, 2)
-    for i, arm in enumerate("A"*len(order) if prefix or drift else "AE" if handoff else "A" if weights else "AAAA" if placement else "ABEI" if audit else "AIIA"):
+    for i, arm in enumerate("AE" if handoff else "A" if weights else "AAAA" if placement else "ABEI" if audit else "AIIA"):
         cap = 96 if handoff else (96, 64, 64, 96)[i] if placement else None
         label = f"{i}-{arm}"
         folder = root / label
@@ -256,9 +252,7 @@ def main():
         (folder / "session").mkdir(parents=True, mode=0o700)
         path = folder / "session/logits"
         mask = ARMS[arm]
-        mode = order[i] if prefix or drift else None
-        row, = process(folder, rev, label, "Q", "code", service_mask=mask, capture=(path, audit), swaps=cap,
-                       prefix=mode, timing=drift, exchange=drift)
+        row, = process(folder, rev, label, "Q", "code", service_mask=mask, capture=(path, audit), swaps=cap)
         server = (folder / label / "server.log").read_text(errors="replace")
         requests.add((row["request_sha256"], check_routes(server, [row], "code")))
         count = row["generated_tokens"]
@@ -277,10 +271,6 @@ def main():
         windows = sum(lane == 0 for _, _, lane in ids)
         print("rows", label, sha, entries[-1][1], windows,
               row["drafts_accepted"] - (count - windows), ids[-1][1:], flush=True)
-        if drift:
-            require(server.count("Q4 decode exchange slots=") == 5 and
-                    f"strata decode timing: {windows} windows," in server, "diagnostic clocks")
-            print("drift", label, mode, sha, flush=True)
         if placement:
             expected = {
                 96: (1949, 1680, 1737, 271, "7dfe4aa0ba27ab24a55e3e7a6a5d0782d224cdfc6257ad7707e994d31b3c85ff"),
@@ -291,13 +281,6 @@ def main():
             widths = [width for _, width, lane in ids if lane == 0]
             layers[label] = layer_inputs(path.parent / "layers", widths)
             observed = routed_experts(server, path.parent / "layers", cap, widths)
-            if prefix:
-                require(hashlib.sha256(json.dumps(layers[label]).encode()).hexdigest() ==
-                        "3a6ce433f39dd2aca6f99705d688d85aa8a42b2866d52bb24d1ee1227f9bf65e", "G18 layer inputs")
-                if mode in (3, 5):
-                    mixed = sum(any(x[0] < 8 for x in group) and any(x[0] >= 8 for x in group)
-                                for group in observed[1][2:-1])
-                    require(prefix_receipt(server, mode, False) == mixed, "mixed code transfers")
             if handoff:
                 print("handoff", label, hashlib.sha256(json.dumps(layers[label]).encode()).hexdigest(), sha, flush=True)
                 require(sha == "793f7c781d44e2e33bbc32ca0c6658fa117c4a1b22f5e38bf34fe34705eee8ac"

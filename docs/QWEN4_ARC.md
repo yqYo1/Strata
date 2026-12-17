@@ -14900,3 +14900,37 @@ checks passed, with no open users. Keep ordinary and unified fallbacks.
 The replacement consumer is the DFlash2 mixed expert combine screen.
 
     174 565145333 dbbd76f15ea06af2d4fb993e06237096befea10a14a736ec1f193a31adef4ba7
+
+##### G22 DFlash2 decode mixed expert reduction
+
+G21 panel removed after matching the digest under the ownership checks.
+Reversed 38 and 37 to d48ca1d9996d795a2c30bc7ffb349279ecca8458c7928988d287f20794a00ff2.
+Restore the four affected Python drivers to c8c86a79d5. The closed
+transfer modes and original evidence remain recoverable at 53dd70bf73.
+Build clean with the G18 recipe, same pinned 0178-opt environment,
+Niko MIT 3c18849d1ec6a9d737c05a691b0f339f502da6e5 plus panel patches
+(manifest 64ad41f1da57e90c968eb65d7204722f50a46088a26bb475c24e88a08eeafcdf).
+Only replace the build record after checking all three products.
+
+Independent local implementation from that staged verifier, elementwise,
+native_moe and s2_expert_grouped source. Advisor root-sync inventory
+63869e536dd23dd41663c25fa03cdf2e00be1470fc6ff034caabf447b3a3f605
+and review 5b2f2074a1816a83306210667da9735bd29d4cb0375c9b136d57477647d8aaf8
+provided prioritization only. No external implementation or old MTP patch.
+G21 exposed about 23 ms/window to GPU notification including waits.
+CPU service near 28 ms can hide GPU savings. No bandwidth saturation claim.
+Fuse mapped miss selection, hit insertion and weighted reduction as one
+direct consumer without a parts buffer. At n=8 and 40 qualifying layers,
+save up to 80 launches and two full passes over 64 rows plus two passes
+over the hit subset, 8192 bytes per row. These are logical bytes.
+No separate change to existing kernel properties or queue topology.
+Keep mapped reads after CPU publication, shared join and ordered FP32
+operations. Default off. Host plan only, DFlash2 taps, no batch, remote
+or device planner. Preserve single-row, gated and prefill routes.
+
+Require host tests and traced mask gate including 53 real device
+submissions for widths 2..8 and every eight-bit ownership mask at 8.
+Use poison in unused rows, reverse plan order, guard borders and require
+bit agreement with an independent scalar FP32 FMA oracle. Stop on failure.
+Only then consider model admission and clean paired timing under a
+separately pinned controller. No adoption based on fixture or recording.

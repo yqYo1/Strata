@@ -1132,6 +1132,63 @@ struct Dflash2DecodeParity {
 };
 }  // namespace strata::core
 
+namespace strata::kernels {
+void decode_combine_mixed8(const float*, const float*, const int32_t*, const int32_t*,
+                           const float*, const float*, float*, int, void*);
+}
+
+static void check_decode_mixed(sycl::queue& q) {
+    constexpr int width = 2048;
+    auto release = [&](float* p) { q.wait(); sycl::free(p, q); };
+    std::unique_ptr<float, decltype(release)> cpu(sycl::malloc_host<float>(64 * width, q), release);
+    check(cpu != nullptr, "mapped rows");
+    int runs = 0;
+    for (int n = 2; n <= 8; ++n) {
+        Buffer<float> gpu(q, n * 8 * width), weight(q, n * 8), shared(q, n * width), out(q, n * width);
+        Buffer<int32_t> rows(q, n * 8), count(q, 1);
+        for (int trial = 0; trial < (n == 8 ? 35 : 3); ++trial) {
+            std::vector<float> hit(n * 8 * width), w(n * 8), sh(n * width), ref(n * width);
+            std::vector<int32_t> plan(n * 8, -1);
+            int used = 0;
+            for (int r = n * 8 - 1; r >= 0; --r) {
+                const int mask = trial == 0 ? 0 : trial == 1 ? 255 : trial == 2 ?
+                    (r / 8 % 2 ? 85 : 170) : (trial - 3) * 8 + r / 8;
+                const bool on_gpu = mask & (1 << (r % 8));
+                if (on_gpu) plan[used++] = r;
+                w[r] = (r % 13 + 1) / 37.0f;
+                for (int j = r * width; j < (r + 1) * width; ++j) {
+                    const float value = ((j * 67 + trial) % 773 - 386) / 93.0f;
+                    hit[j] = on_gpu ? value : NAN;
+                    cpu.get()[j] = on_gpu ? NAN : value;
+                }
+            }
+            for (int i = 0; i < n * width; ++i) {
+                sh[i] = (i % 29 - 14) / 47.0f;
+                float sum = 0;
+                for (int k = 0; k < 8; ++k) {
+                    const int r = i / width * 8 + k;
+                    const int j = r * width + i % width;
+                    const float v = ((j * 67 + trial) % 773 - 386) / 93.0f;
+                    sum = std::fma(v, w[r], sum);
+                }
+                ref[i] = sum + sh[i];
+            }
+            gpu.set(hit);
+            rows.set(plan);
+            count.set({used});
+            weight.set(w);
+            shared.set(sh);
+            strata::kernels::decode_combine_mixed8(gpu.get(), cpu.get(), rows.get(), count.get(),
+                                                   weight.get(), shared.get(), out.get(), n, &q);
+            const auto actual = out.read();
+            check(std::memcmp(ref.data(), actual.data(), ref.size() * sizeof(float)) == 0, "mixed decode order");
+            ++runs;
+        }
+    }
+    check(!dpct::strata_common_async_failed.load(), "mixed decode async");
+    std::printf("decode mixed PASS runs=%d masks=256\n", runs);
+}
+
 int main(int argc, char** argv) try {
     std::setvbuf(stdout, nullptr, _IOLBF, 0);
     auto& q = dpct::get_in_order_queue();
@@ -1153,6 +1210,7 @@ int main(int argc, char** argv) try {
         test_balanced_prefill_window();
         prefill_taps(q);
         decode_attention(q);
+        check_decode_mixed(q);
     } else if (argc == 4 && (std::string(argv[1]) == "q4" || std::string(argv[1]) == "bf16")) {
         strata::core::Dflash2DecodeParity::run(argv[2], argv[3], std::string(argv[1]) == "q4");
     } else {

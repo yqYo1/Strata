@@ -1,0 +1,92 @@
+--- a/engine/sycl/src/kernels/cuda/elementwise.dp.cpp
++++ b/engine/sycl/src/kernels/cuda/elementwise.dp.cpp
+@@ -584,4 +584,37 @@
+ }
+
++void decode_combine_mixed8(const float* hits, const float* mapped, const int32_t* rows,
++                           const int32_t* count, const float* weights, const float* shared,
++                           float* out, int n, void* stream) {
++    using V = sycl::float4;
++    auto gpu = reinterpret_cast<const V*>(hits);
++    auto cpu = reinterpret_cast<const V*>(mapped);
++    auto sh = reinterpret_cast<const V*>(shared);
++    auto dst = reinterpret_cast<V*>(out);
++    strata::kprof::kp(strata::q_of(stream), __FILE__, __func__, __LINE__)
++        ->submit([&](sycl::handler& h) {
++            h.parallel_for(sycl::nd_range<1>(size_t(n) * 512, 128), [=](sycl::nd_item<1> it) {
++                const int i = int(it.get_global_id(0)), t = i / 512;
++                const int lane = int(it.get_local_id(0));
++                // The plan is an unordered list of unique local destinations.
++                const int row = lane < *count ? rows[lane] : -1;
++                const unsigned bit = row >= 0 && row / 8 == t ? 1u << (row & 7) : 0u;
++                const unsigned mask = sycl::reduce_over_group(it.get_group(), bit, sycl::bit_or<unsigned>());
++                V sum(0.0f);
++#pragma unroll
++                for (int k = 0; k < 8; ++k) {
++                    const int j = (8 * t + k) * 512 + i % 512;
++                    V v;
++                    if (mask & (1u << k)) v = V(0.0f) + gpu[j];
++                    else v = strata::load_mapped_float4(cpu + j);
++                    const float w = weights[8 * t + k];
++                    if (k == 0) sum = v * w;
++                    else sum = sycl::fma(v, V(w), sum);
++                }
++                dst[i] = sum + sh[i];
++            });
++        });
++}
++
+ void copy_rows_from_mapped(float* dst, const float* src, int64_t rows, int64_t width, const int32_t* hit_rows,
+                            const int32_t* count, void* stream) {
+--- a/engine/sycl/src/core/verify.cpp
++++ b/engine/sycl/src/core/verify.cpp
+@@ -77,4 +77,10 @@
+ #include <sched.h>
+ #endif
++
++namespace strata::kernels {
++void decode_combine_mixed8(const float* hits, const float* mapped, const int32_t* rows,
++                           const int32_t* count, const float* weights, const float* shared,
++                           float* out, int n, void* stream);
++}
+
+ namespace strata::core {
+@@ -1865,4 +1871,8 @@
+         float* hit_out = hit_out_ + (size_t) tb * K * N;
+         float* parts_out = parts_ + (size_t) tb * K * N;
++        static const bool join_enabled = env_on("STRATA_QWEN4_DECODE_COMBINE");
++        const bool join_rows = join_enabled && tap_on_ && !batch_rec_ && !ar_on() &&
++            !device_plan_ && !remote_opt_ && !sg_gated_[grp] && dec_batch &&
++            n > 1 && n <= 8 && K == 8 && N == 2048 && native_moe_combine_enabled();
+         const auto& lay = strata::kernels::cpu::expert_layout();
+         // plan v0.3 P6: the VRAM groups now; the PCIe groups once the copy engine has landed them in staging.
+@@ -1966,11 +1976,13 @@
+                 if (remote_opt_)   // #578: the helper's rows come back reduced; skip them as well
+                     remote_opt_->copy_rows(parts_out, m_ymiss_ + (size_t) tb * K * N, tb, n, p_dst, p_counts + 1, cs);
+-                else if (dec_batch)   // only the CPU rows cross PCIe (p_dst[0, counts[1]) = the GPU's own rows)
+-                    copy_rows_from_mapped(parts_out, m_ymiss_ + (size_t) tb * K * N, (int64_t) n * K, N,
+-                                          p_dst, p_counts + 1, cs);
++                else if (dec_batch) {
++                    if (!join_rows)
++                        copy_rows_from_mapped(parts_out, m_ymiss_ + (size_t) tb * K * N, (int64_t) n * K, N,
++                                              p_dst, p_counts + 1, cs);
++                }
+                 else
+                     copy_from_mapped(parts_out, m_ymiss_ + (size_t) tb * K * N, (int64_t) n * K * N, cs);
+             }
+-            moe_hit_add(parts_out, hit_out, p_dst, p_counts + 1, cap, N, cs);
++            if (!join_rows) moe_hit_add(parts_out, hit_out, p_dst, p_counts + 1, cap, N, cs);
+             if (decode_rows_ && T == 1 && (l == 0 || l == 6) && !device_plan_ &&
+                 lay.native && !remote_opt_ && dec_batch) {
+@@ -1991,4 +2003,11 @@
+                 native_moe_combine_multi_hits_gated(parts_out, w_ + tb * K, shared_ + tb * N, sh_g_ + tb, bo_ + tb * N, N, K, n, cs);
+             } catch (const std::exception& e) { err = "verify combine: " + std::string(e.what()); return false; }
++        } else
++        if (join_rows) {
++            if (l == 0) std::fprintf(stderr, "Q4 decode combine recorded n=%d\n", n);
++            try {
++                decode_combine_mixed8(hit_out, m_ymiss_ + (size_t) tb * K * N, p_dst,
++                    p_counts + 1, w_ + tb * K, shared_ + tb * N, bo_ + tb * N, n, cs);
++            } catch (const std::exception& e) { err = "decode mixed combine: " + std::string(e.what()); return false; }
+         } else
+         if (dec_batch && n > 1 && native_moe_combine_enabled()) {   // one launch for the window's rows
