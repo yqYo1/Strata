@@ -12647,3 +12647,52 @@ and device instantaneous W and clock reason counts. A missing
 reason differs from an explicit None. Compare code results and
 resource ranges to G12 for hypotheses only. No speed adoption,
 stop on guard failure and retire after preserving summaries.
+
+##### G14 extended telemetry at bdcc6abfddde58a56710b437a3497efb7bbb89ca
+
+65 host tests. Both B570 PMT nodes readable before and after.
+Same code workload, reasoning, answer, acceptance and count as
+the clean repeat throughout. Independent processes, prompt ms,
+pp, TTFT seconds, decode ms, tg.
+
+    before    24996.8 1327.5 25.092 24375.5 80.0
+    observed  24971.5 1328.9 25.020 23883.2 81.6
+    after     24698.6 1343.6 24.747 24155.6 80.7
+
+Observer ratios 1.004982/0.984243 and control spreads
+1.012074/1.009103 within the specified limits. One triple is
+insufficient to establish negligible overhead. 22 pp and 21 tg
+interior samples, min/median/max or reason counts.
+
+    utilization.gpu (%)               97.18/98.99/99.7                     98.17/98.72/99.37
+    utilization.compute (%)           97.18/98.99/99.7                     98.17/98.72/99.37
+    utilization.copy (%)              0/0/0                                0/0/0
+    memory.used (MiB)                 8483.289/8483.352/8483.352           8495.5/8495.5/8495.5
+    memory.read.bandwidth (kB/s)      36357049.215/53077095.888/80193298.01744978742.822/74691223.816/99023063.222
+    memory.write.bandwidth (kB/s)     31543171.805/40671681.7/56030068.438 3655923.622/5138411.115/6662387.184
+    memory.bandwidth.utilization (%)  18.88/25.115/36.04                   13.13/21.53/28.48
+    pcie.rx.throughput.kbs (kB/s)     216686/638442/1105190                382084/526028/835664
+    pcie.tx.throughput.kbs (kB/s)     29925/58310.5/88432                  61589/71447/100461
+    clocks.current.graphics (MHz)     2750/2750/2750                       2750/2750/2750
+    temperature.memory (C)            60/62/64                             60/60/62
+    temperature.gpu (C)               57/61/62                             54/55/56
+    eu.active (%)                     N/A                                  N/A
+    eu.stall (%)                      N/A                                  N/A
+    eu.idle (%)                       N/A                                  N/A
+    power.draw (W)                    103.04/112.79/120.1                  73.79/86.74/96.92
+    clocks.current.memory (MHz)       9500/9500/9500                       9500/9500/9500
+    clocks.requested.graphics (MHz)   2750/2750/2750                       2750/2750/2750
+    power.draw.memory.instant (W)     7.38/12.5/21.38                      7.75/12.75/19.88
+    power.draw.instant (W)            59/122.31/140.5                      54.12/81.62/106.62
+    clocks.throttle.reason            None x 22                            None x 21
+
+No observed clock limit. Graphics MHz matched G12. Memory
+utilization medians below G12 26.74/22.51 percent and PCIe RX
+below G12 729215/592207 kB/s. External 03:00.0 link still 16 GT/s
+x4. The internal endpoint reports 2.5 GT/s x1 and cannot describe
+the measured external link. High GPU busy alone cannot distinguish
+queue latency, instruction throughput or host dependency waits.
+Keep EU unknown. Compare phase intervals before selecting new
+overlap changes. No adoption. Retire after push
+
+    /tmp/strata-q4-xpu-s5so0aez 18 123609 1b454fa4d80a80499ded4ff6f6802307036838c641bd6b01157fe0e878ca204a.
