@@ -17845,3 +17845,51 @@ Closed down32 sources retired after cd07bc84dd. Original
 3491aad1eb456b95188fabf48da31628338e30a5 matches both files.
 All fill and pressure binaries and the cache replay capture
 were verified and removed. No remaining consumer of those files.
+
+### Qwen4 G18 isolated prefill selection
+
+Prefill improves on the code prompt. Keep the existing implementation selected pending decode preservation. Trial controller stays with the active child.
+
+##### G18 isolated QSA narrow histogram
+
+G14 AE passed code and prose. The G18 controls have shifted
+substantially. Hold decode, placement (2244 slots), draft,
+loan, prompt and continuation fixed and compare only the
+prefill selection histogram. G18 native gates and controller
+admission, 74 tests, qsa.py narrow-code, independent processes
+AE EA with mask 0 and 4. No trace. Require G18 EU code work
+and request, reasoning and answer digests, 33184 fresh, 1949
+generated, 1680/1737 accepted, unchanged placement, no faults.
+Stop on any mismatch. Require lower prompt and TTFT each pair,
+no lower mean TG and no higher mean wall for advancement.
+Keep discordant TG pairs pending further decode checks. No
+deployment from this screen. Preserve all samples then retire
+logs. Historical placement changes remain separate.
+
+##### G18 narrow QSA at bf525c49ef
+
+74 tests, all four independent runs and native checks passed.
+Same Unbound Q4_K_M DFlash2 Q4 spec 8 confidence .6 thinking,
+context 65536 NVFP4 RAM Engram, cap 40960 chunk 2048. G18
+telemetry control hashes for profile, request, reasoning and
+answer matched. 2244 slots, 1599 MiB initial free, same 967
+loaned and restored (2054356992 bytes), 33184 fresh, 1949
+generated and 1680/1737 accepted each. No trace or sampling.
+Prompt ms, pp, client TTFT s, decode ms, tg, client wall s.
+
+    0-A 21222.8 1563.6 21.266 17654.5 110.396783 38.898510
+    0-E 20571.0 1613.1 20.616 17720.2 109.987472 38.313216
+    1-E 20583.5 1612.2 20.663 17725.1 109.957067 38.365706
+    1-A 21235.8 1562.6 21.281 17741.8 109.853566 39.000248
+
+E:A mean ratios prompt .969285 and TTFT .970198 both 2/2,
+wall .984341 2/2 but tg .998612 1/2. Fails mean decode gate.
+No adoption. Source review finds STRATA_QWEN4_PREFILL_QSA
+read by the prefill trial alone. E changes weighted selection,
+leaves attention and index tiles unchanged. No direct decode
+switch observed. A spread 0.543 exceeds the 0.153 mean tg gap.
+Neither a causal slowdown nor preservation is established.
+Recheck timing with independent repeats and matched handoff.
+Retain G18. Retire verified logs after push.
+
+    /tmp/strata-q4-qsa-code-1ch0y53j 24 165487 f68847024b7695944fd31e0b5935f0548c2b239fcb7af11d282b6dc91f8b7ab7
