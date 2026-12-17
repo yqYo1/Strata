@@ -15871,3 +15871,13 @@ Retire standalone and logs. Repeat with larger working set.
     clean 1268 27aa5585579c96e68496cbd912351afd3d4b9ab6d514ed5f0297694b4bab7661
     screen 396400 1e0c8302e18b809afd5b77fc5f5151e5bc70382da100ecafb690e941f46ce15f
     trace 29815 de0f45192b13de71b18fc749b47a7918b9e53aaf457e364c09a3057d6c19b4df
+
+Removed 49c6431be2 standalone. Same procedure and guards
+with 64 L6 experts (148..211), CPU loops over 60, larger
+slice hashes pinned directly from the same GGUFs. No Q6 read.
+Require bit equality on 131072 outputs. Diagnose old vs new
+Q8_0 by replaying G23's 4-element dots, combined scale,
+64 FMAs per lane and 8-lane tree independently for each of
+65536 original values. Stop if replay differs from G23 or
+exceeds the same binary64 bound. Count changed outputs and
+report relative L2 separately for both orders.

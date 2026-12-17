@@ -10,7 +10,7 @@
 #include <random>
 #include <vector>
 using Byte=uint8_t;
-constexpr int rows=512, n=2048, jobs=32, passes=64;
+constexpr int rows=512, n=2048, jobs=64, passes=64;
 constexpr int q4=1152,q6=1680,q8=2176;
 struct Matrix {
     int stride;
@@ -198,6 +198,39 @@ static void validate(Pair m,const Activation* x,const float* y) {
     }
     printf("checked %d %d %d %.9g\n",m.g.stride,m.u.stride,count,worst);
 }
+// Replay G23's Q8_0 arithmetic independently, tracking error vs the
+// same exact input and weight codes as the new 16-lane grouping.
+struct Legacy {
+    int changed=0;
+    double worst=0,old_sse=0,new_sse=0,signal=0;
+    void check(const Byte* w,const Activation& a,float old,float current) {
+        float lane[8]={};
+        double exact=0,mag=0;
+        for(int g=0;g<n/32;++g,w+=34) {
+            float d=fp16(w)*a.scale[g];
+            for(int l=0;l<8;++l) {
+                int dot=0;
+                for(int j=4*l;j<4*l+4;++j) {
+                    int t=int8_t(w[2+j])*a.x[32*g+j];
+                    dot+=t;
+                    mag+=std::abs(double(d)*t);
+                }
+                exact+=double(d)*dot;
+                lane[l]=std::fma(d,float(dot),lane[l]);
+            }
+        }
+        for(int d=4;d;d/=2) for(int j=0;j<d;++j) lane[j]+=lane[j+d];
+        if(memcmp(&old,lane,4)||!std::isfinite(old)||std::abs(old-exact)>2e-6*mag) {
+            fprintf(stderr,"legacy mismatch %a %a %.12g\n",old,lane[0],exact);
+            std::exit(11);
+        }
+        changed+=memcmp(&old,&current,4)!=0;
+        worst=std::max(worst,std::abs(double(old)-current));
+        old_sse+=(old-exact)*(old-exact);
+        new_sse+=(current-exact)*(current-exact);
+        signal+=exact*exact;
+    }
+};
 int main(int argc,char** argv) {
     if(argc!=4) return 2;
     const bool trace=!strcmp(argv[3],"trace");
@@ -237,6 +270,7 @@ int main(int argc,char** argv) {
             return 8;
         }
     }
+    Legacy legacy;
     Byte* w[2];
     std::vector<float> y(count+32);
     for(int b=0;b<2;++b) {
@@ -264,6 +298,8 @@ int main(int argc,char** argv) {
                 pair_cpu<0>(m,id,src,orig);
                 pair_cpu<1>(m,id,src,four);
                 if(memcmp(orig,four,sizeof(orig))) return 9;
+                for(int j=0;j<2*rows;++j)
+                    legacy.check((j<rows?g:u).at(id,j%rows),inputs[id],orig[j],cpu[j]);
             }
             for(int j=0;j<2*rows;++j) if(memcmp(cpu+j,&y[id*2*rows+j],4)) {
                 fprintf(stderr,"AVX2 mismatch %d expert %d row %d cpu %a gpu %a\n",
@@ -272,6 +308,9 @@ int main(int argc,char** argv) {
             }
         }
     }
+    printf("legacy %d/%d changed max %.9g relative L2 %.9g %.9g\n",
+           legacy.changed,count,legacy.worst,std::sqrt(legacy.old_sse/legacy.signal),
+           std::sqrt(legacy.new_sse/legacy.signal));
     auto step=[&](int b) {
         prepare_gpu(q,raw,x);
         launch[b](q,w[b],x,out);

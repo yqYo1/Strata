@@ -11,7 +11,7 @@ t=$model/strata-v0229/trunk40.gguf
 s=$model/Qwen4-35B-A3B-Unbound-Q4_K_M-00001-of-00002.gguf
 slice() {
     local actual
-    actual=$(dd if="$1" bs=1M iflag=skip_bytes,count_bytes skip=$(($2+148*512*$3)) count=$((32*512*$3)) status=none | sha256sum)
+    actual=$(dd if="$1" bs=1M iflag=skip_bytes,count_bytes skip=$(($2+148*512*$3)) count=$((64*512*$3)) status=none | sha256sum)
     test "${actual%% *}" = "$4"
 }
 src=/home/yayoi/ghq/github.com/Niko1221/Strata/.worktree/qwen4-arc-0178-opt-panel
@@ -51,10 +51,9 @@ abfb194cb3711ee1dd86136271b8529ef8890003b3788e0bb401becf46854844  /opt/intel/one
 b276ed65d8e8a25f4e6a0cc5241ff370fcc446f77d4e33c607ea91e9549102b4  /opt/intel/oneapi/compiler/2026.2/lib/libur_adapter_level_zero_v2.so.0
 1749e35d6f21f1a15e732ab34e12aff9976380abbd64bbd840e21099b99a3582  /opt/intel/oneapi/compiler/2026.2/lib/libur_loader.so.0
 HASH
-    slice "$t" 6200838144 2176 1ba786707abe525b8cc0186a08de8819f37135ee4a516e30cd2b9ec05298daef
-    slice "$t" 6489270272 2176 aafd5fe34156720f6b551341902dea71bc945e8349e1e3c125719febb2961a23
-    slice "$s" 5005455328 1152 75e709bf0cf06d2b639829c440c6825598815e752b8ffffb079057c73b3a849c
-    slice "$s" 5159669728 1680 e5ff1e4c569c0f1a8958621bde9d8fd979c01e6bb84083f66cb4c41aca024634
+    slice "$t" 6200838144 2176 4cb65cbd20d123c85b244653a13bce279010b1e530648a5de17fbed140985494
+    slice "$t" 6489270272 2176 3ad1eb26203d5623e73b13ff022c7680c17d34aaa848b60f83d90db3b2145140
+    slice "$s" 5005455328 1152 aeda7b344271535d2ddac13b563ebc949be7ff8c31b787bf8c12150d09d27065
 }
 ulimit -c 0
 check
@@ -81,7 +80,7 @@ for mode in trace clean; do
         STRATA_COPY_ENGINE=0 STRATA_SYCL_PREFILL_SAME_QUEUE=1 STRATA_SYCL_VERIFY_NATIVE_CAPTURE=0 \
         SYCL_CACHE_PERSISTENT=0 ZES_ENABLE_SYSMAN=0 'UR_LOG_LEVEL_ZERO=level:warning;flush:warning;output:stderr' \
         "${extra[@]}" "$out/screen" "$t" "$s" "$mode") >"$out/$mode" 2>&1
-    grep -E '^(device |checked |pool |time |decode PASS)' "$out/$mode"
+    grep -E '^(device |checked |legacy |pool |time |decode PASS)' "$out/$mode"
     grep -q '^decode PASS$' "$out/$mode"
     test "$(grep -c '^checked ' "$out/$mode")" = 2
     if grep -E 'UR_RESULT_ERROR|SYCL exception|device lost|mismatch' "$out/$mode"; then exit 1; fi

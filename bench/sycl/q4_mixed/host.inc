@@ -123,7 +123,7 @@ static void host_trials(Pair plain,Pair mixed,const float* src) {
                 sync.arrive_and_wait();
                 auto start=std::chrono::steady_clock::now();
                 double sum=0;
-                for(int pass=0;pass<48;++pass) for(int i=id;i<30;i+=workers) {
+                for(int pass=0;pass<48;++pass) for(int i=id;i<60;i+=workers) {
                     fn(m,i,src+n*((i+pass)%jobs),y);
                     sum+=y[i]+y[i+rows];
                 }
@@ -133,7 +133,7 @@ static void host_trials(Pair plain,Pair mixed,const float* src) {
                 prev=sum;
                 sync.arrive_and_wait();
                 if(!id) printf("pool %d %d %d %.4f\n",workers,round,b,
-                    1e6*(*std::max_element(seconds,seconds+workers))/(30*48));
+                    1e6*(*std::max_element(seconds,seconds+workers))/(60*48));
             }
         };
         std::vector<std::thread> pool;
