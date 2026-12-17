@@ -317,6 +317,39 @@ def check_publications(log, enabled):
     print("table checks", len(entries), "after calibration", code, flush=True)
 
 
+def mixed_service(case):
+    from service import check_routes, describe
+    rev = git("rev-parse", "HEAD")
+    require(git("rev-parse", "@{u}") == rev and digest(Path(sys.executable)) == PYTHON, "service inputs")
+    require(case in ("agent", "prose"), "mixed service scope")
+    admit(STATE)
+    root = Path(tempfile.mkdtemp(prefix="strata-q4-mixed-" + case + "-"))
+    print(root, flush=True)
+    reference = None
+    for i, arm in enumerate("EBBE"):
+        label = f"{i}{arm}"
+        rows = process(root, rev, label, "Q", case, service_mask=4, combine=arm == "B")
+        log = (root / label / "server.log").read_text(errors="replace")
+        check_routes(log, rows, case)
+        check_publications(log, False)
+        recorded = [s for s in log.splitlines() if s.startswith("Q4 decode combine recorded")]
+        require(bool(recorded) == (arm == "B") and all(
+            re.fullmatch(r"Q4 decode combine recorded n=[2-8]", s) for s in recorded), "mixed recording")
+        require(all(x not in log for x in ("Q4 decode exchange", "strata decode timing:",
+                                            "Q4Stage ", "Q4QSA ")), "unexpected observers")
+        describe(rows)
+        fields = ("request_sha256", "read_tokens", "reused_tokens", "generated_tokens",
+                  "drafts_accepted", "drafts_offered", "reasoning_sha256", "output_sha256")
+        work = [tuple(row[f] for f in fields) for row in rows]
+        plans = [line for line in log.splitlines() if line.startswith("Q4 prefill calls=")]
+        if reference is None:
+            reference = work, plans
+        for j, (actual, expected) in enumerate(zip(work, reference[0], strict=True)):
+            require(actual == expected, ("first differing turn", j, actual, expected))
+        require(plans == reference[1], "changed session placement")
+    admit(STATE)
+
+
 def swap_trial():
     require(digest(Path(sys.executable)) == PYTHON, "interpreter")
     rev = git("rev-parse", "HEAD")
@@ -417,6 +450,8 @@ def eu_check():
 
 
 def main():
+    if sys.argv[1:] in (["mixed-agent"], ["mixed-prose"]):
+        return mixed_service(sys.argv[1][6:])
     if sys.argv[1:] == ["eu-check"]:
         return eu_check()
     if sys.argv[1:] == ["loan-clean"]:

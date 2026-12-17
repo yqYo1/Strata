@@ -15222,3 +15222,7 @@ no higher mean prompt or summed TTFT. Aggregate TG by total
 tokens divided by total decode seconds. Check first and reused
 turns separately. Earlier M and order holds stay in force.
 No qualification from an isolated service pass.
+
+The a7a955629a preflight rejected two outstanding driver edits
+before any test or process ran. Pin both drivers with this note
+and repeat the unchanged comparison from host tests.
