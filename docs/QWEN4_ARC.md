@@ -16672,3 +16672,147 @@ critical path over the small estimated copy gain.
 Retire the temporary fixture and its executable at the above
 identity after verifying pushed ancestry, recipe, files and no jobs.
 Retain G16 for expert replay and the E trial.
+
+### Qwen4 G16 CPU scheduling and weight demand
+
+Trial b80472cadec25425fc0c69f22c744f862c024575 preserves the diagnostic controllers. Both decode pairs favor existing scheduling. No prefill or decode implementation change.
+
+##### G16 CPU pool scheduling plan
+
+PR 371 retained G16. Copy fixture and executable retired after
+verification. G15 code took 31.89 to 32.95 ms per window in CPU
+work. Native SYCL expert_source.cpp:2807 dispatches mixed jobs
+through engine/src/kernels/cpu/pool.cpp:1646. Test whether rounding
+18 tasks up separately over about 12 experts and polling each
+expert's quantization flag costs more than two phase barriers.
+D is STRATA_POOL_DEP=1, B is 0. Other inputs, six physical cores
+and cap 96 as in G15. Locally authored controller changes only.
+Require 70 tests, gpu_probe.py pool DBBD fresh processes with
+exchange and decode timers. Require G15 exact work and both hashes,
+33184 fresh, 271 windows, placement counts and exchange accounting.
+Stop on failure or driver fault. Only if B wins both adjacent CPU
+and decode pairs with mean prompt and TTFT no more than 5% slower,
+run pool-clean DBBD with both timers off. Require both clean decode
+wins and same prompt guards before broader phase qualification.
+Keep timed runs diagnostic. No model adoption from this screen.
+Use screen.py per-process budgets. Retire logs after receipt.
+
+##### G16 CPU pool result at 3f0d0200f1
+
+70 tests, all timing checks, both G15 hashes and exact code work
+passed. No fault. All 33184 fresh, 1949 generated, 1680/1737,
+271 windows, 493345/642560 hits, 5626 completions in 67 batches,
+2244 slots and 1599 MiB free. Workers 1–5 and host 0 draining.
+Prompt ms, TTFT seconds, decode ms, tg followed by window and
+exchange records in order.
+
+    0D 25625.3 25.675 24011.4 81.170
+    1B 26122.7 26.175 24890.3 78.304
+    2B 24844.0 24.890 24194.1 80.557
+    3D 24942.3 24.994 23310.9 83.609
+
+    window strata decode timing: 271 windows, avg T 7.41, 7.19 tokens/window, 88.60 ms/window = verify 71.22 (GPU-reach wait 33.32 + per-layer host 33.86 [plan 0.21 actq 0.18 jobs 0.04 CPU 33.35] + stage 0.06) + commit/emit 1.03 + draft 8.76; per layer-window: CPU experts 11.65 (13.77 entries), VRAM hits 45.51, PCIe 0.00
+    Q4 decode exchange slots=5626 apply=271,2023276692,2012933847,0 wait=67,2009403597,2000167812,0 publish=67,172063,174648,0 upload=67,12270996,12027668,0 join=68,33733152,207604,0 worker=68,872699671,436194472,0
+    slots and residual (5626, -0.00044222878229316365)
+    window strata decode timing: 271 windows, avg T 7.41, 7.19 tokens/window, 91.85 ms/window = verify 73.97 (GPU-reach wait 34.31 + per-layer host 35.62 [plan 0.21 actq 0.19 jobs 0.04 CPU 35.10] + stage 0.06) + commit/emit 1.07 + draft 8.01; per layer-window: CPU experts 11.65 (13.77 entries), VRAM hits 45.51, PCIe 0.00
+    Q4 decode exchange slots=5626 apply=271,2339082365,2336743434,0 wait=67,2324162833,2323637049,0 publish=67,168160,170437,0 upload=67,12601955,12344362,0 join=68,46219708,218130,0 worker=68,929380568,460886743,0
+    slots and residual (5626, -0.0018526678966832577)
+    window strata decode timing: 271 windows, avg T 7.41, 7.19 tokens/window, 89.28 ms/window = verify 71.54 (GPU-reach wait 32.74 + per-layer host 34.97 [plan 0.21 actq 0.19 jobs 0.04 CPU 34.44] + stage 0.06) + commit/emit 1.04 + draft 8.93; per layer-window: CPU experts 11.65 (13.77 entries), VRAM hits 45.51, PCIe 0.00
+    Q4 decode exchange slots=5626 apply=271,2068438350,2061634238,0 wait=67,2055574362,2049340081,0 publish=67,169078,171825,0 upload=67,11816571,11563466,0 join=68,34234826,211943,0 worker=68,878545477,435419824,0
+    slots and residual (5626, 0.01105839114390772)
+    window strata decode timing: 271 windows, avg T 7.41, 7.19 tokens/window, 86.02 ms/window = verify 69.05 (GPU-reach wait 32.32 + per-layer host 32.95 [plan 0.22 actq 0.19 jobs 0.04 CPU 32.42] + stage 0.06) + commit/emit 1.14 + draft 7.93; per layer-window: CPU experts 11.65 (13.77 entries), VRAM hits 45.51, PCIe 0.00
+    Q4 decode exchange slots=5626 apply=271,2111734203,2087799972,0 wait=67,2098163145,2074889069,0 publish=67,167793,169541,0 upload=67,12506827,12166273,0 join=68,28235080,190670,0 worker=68,850348676,426589053,0
+    slots and residual (5626, 0.003434380073799481)
+
+Mean prompt and TTFT within 5%. B lost both CPU and decode
+pairs. CPU mean 34.77 versus 32.885 ms. Reject B and skip clean
+trial. Keep dependent schedule. No speed adoption. Use the G16
+route observer for a logical weight budget. Retire logs after push
+
+    /tmp/strata-q4-clocks-_qi2t4rl 24 174032 25cba2ad79ca481c0d14797b494a873a44fe954c92fb39946515677fe34a3f11.
+
+##### G16 logical weights and admission reuse plan
+
+Pool logs retired. G16 natural.py weights, one diagnostic cap 96
+replay under the placement plan. Require 70 tests and same G15
+committed code logits, route ID checks and pinned expert layout.
+Count rows, distinct expert jobs and one logical blob per job by
+layer and device. Compare to G16 D CPU time and six-core mixed
+scan references only as effective rates. Track newly admitted
+experts from the 67 applied code batches, after 9 counted
+calibration windows and each fourth global window, checking slot
+on re-eviction and residency at each use. Exclude last pending
+batch. Distinguish unused before eviction from still live at EOS.
+Stop on mismatch. No timing or adoption from capture. Retire raw
+logs and logits after recording compact counts.
+
+##### G16 weight budget at e176e45f83
+
+70 tests and full diagnostic passed, no faults. G15 code request,
+logits SHA256 793f7c781d44e2e33bbc32ca0c6658fa117c4a1b22f5e38bf34fe34705eee8ac,
+1949 generated, 1680/1737 and 10840 dispatch ID hashes verified.
+Layer, GU and down codes, blob bytes, then CPU and GPU triples of
+entries, distinct jobs summed over windows and logical bytes.
+Keep for placement and CPU format prioritization.
+
+    0 8 14 3088384 4990 4632 14305394688 11074 7792 24064688128
+    1 8 14 3088384 2598 2233 6896361472 13466 7131 22023266304
+    2 8 14 3088384 4304 3814 11779096576 11760 6762 20883652608
+    3 8 14 3088384 3570 3175 9805619200 12494 6378 19697713152
+    4 8 12 2818048 2979 2576 7259291648 13085 7292 20549206016
+    5 8 12 2818048 1569 1201 3384475648 14495 6702 18886557696
+    6 8 12 2818048 2272 1963 5531828224 13792 7170 20205404160
+    7 8 14 3088384 3567 3059 9447366656 12497 7144 22063415296
+    8 8 12 2818048 2529 2136 6019350528 13535 6711 18911920128
+    9 8 12 2818048 2274 1779 5013307392 13790 7165 20191313920
+    10 12 12 1769472 2351 1875 3317760000 13713 7027 12434079744
+    11 12 12 1769472 2072 1637 2896625664 13992 6822 12071337984
+    12 12 12 1769472 1882 1438 2544500736 14182 6359 11252072448
+    13 12 12 1769472 2955 2366 4186570752 13109 6502 11505106944
+    14 12 12 1769472 4042 3397 6010896384 12022 6477 11460870144
+    15 12 12 1769472 3580 3020 5343805440 12484 7253 12833980416
+    16 12 12 1769472 4497 3797 6718685184 11567 6532 11558191104
+    17 12 12 1769472 3900 3282 5807407104 12164 6565 11616583680
+    18 12 12 1769472 3218 2647 4683792384 12846 6522 11540496384
+    19 12 12 1769472 3777 3279 5802098688 12287 7643 13524074496
+    20 12 12 1769472 3806 3271 5787942912 12258 7290 12899450880
+    21 12 12 1769472 4585 3956 7000031232 11479 6860 12138577920
+    22 12 12 1769472 4230 3528 6242697216 11834 6515 11528110080
+    23 12 12 1769472 4352 3694 6536429568 11712 6469 11446714368
+    24 12 12 1769472 3536 3031 5363269632 12528 7375 13049856000
+    25 12 12 1769472 3487 3013 5331419136 12577 7332 12973768704
+    26 12 12 1769472 3859 3260 5768478720 12205 7107 12575637504
+    27 12 12 1769472 4151 3619 6403719168 11913 6760 11961630720
+    28 12 12 1769472 3810 3267 5780865024 12254 7111 12582715392
+    29 12 12 1769472 3486 2980 5273026560 12578 7448 13179027456
+    30 12 12 1769472 3734 3246 5743706112 12330 7491 13255114752
+    31 12 14 2039808 4857 4055 8271421440 11207 6922 14119550976
+    32 12 12 1769472 4466 3740 6617825280 11598 6823 12073107456
+    33 12 12 1769472 5854 4765 8431534080 10210 6221 11007885312
+    34 12 12 1769472 4823 4093 7242448896 11241 6075 10749542400
+    35 12 14 2039808 5415 4493 9164857344 10649 6404 13062930432
+    36 12 12 1769472 4447 3664 6483345408 11617 6408 11338776576
+    37 12 12 1769472 3332 2788 4933287936 12732 6414 11349393408
+    38 12 12 1769472 3757 3133 5543755776 12307 6409 11340546048
+    39 8 8 3342336 6302 5405 18065326080 9762 6609 22089498624
+
+    total 149215 126307 266739621888 493345 273992 581995765760
+
+Per window 984.279 MB CPU and 2147.586 MB GPU. With matched pool
+D timers this implies 29.51/30.36 logical GB/s on CPU. B 28.04/28.58.
+Close to the 29.403 scan reference, above the six-core eight-accumulator
+25.910/27.685 medians. This estimate counts each weight once per
+job. Hardware caches, repeated tile reads and actual DRAM traffic
+remain unmeasured. GPU time cannot be inferred from host waits.
+Layer 39 alone represents 6.77% of CPU weight demand despite
+representing one of 40 layers. Check placement against bytes and
+time per layer, including layers 0 and 2. At 7.19 tokens/window
+150 tok/s requires under 47.94 ms/window at unchanged acceptance.
+
+Of 5626 applied admissions, 3697 re-evicted (7330906112 bytes),
+498 of these unused (942710784 bytes). 1929 remained (4117929984
+bytes), including 26 unused (48644096 bytes). The 96 final requests
+are excluded. No causal prediction of which to skip. No adoption.
+Retire capture after push
+
+    /tmp/strata-q4-natural-_vzzwpqv 8 2078581900 d515c654ed526f0b1c71a4f244441fff276141de165ab886e43e7245d0201a6d.
