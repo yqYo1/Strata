@@ -15639,3 +15639,14 @@ standalone after checks.
     screen 166088 6c00d55f9551621de951c8f539108e6628bafbe1bf75d0a397c7cda1cffcc8b0
     build.sha256 103 8642031cd480842d6b8901836908cd7dd3f08ad088c810c9e20b1ea007534a92
     trace 576 4bea9139161636e25dc757dbb913cea367be46678c9b865ddda7ce18229585d6
+
+68059d4157 reached B570, first successful traced launch, then
+exit 5 on Q8_0 row zero. GPU -0x1.362c18p-1 CPU -0x1.362c1ap-1
+binary64 -0.605805061715 absolute term sum 30.4840810919.
+One ULP, no speed samples. First failed directory removed.
+Retire this attempt before testing explicit accumulation FMA.
+
+    /tmp/strata-q4-gumix-AJgrE14G
+    build.sha256 103 7105ff8a1b1989a1a9f365fb98bfe9bde4481213226c1b34d02d9ea4320661f4
+    screen 166088 6c00d55f9551621de951c8f539108e6628bafbe1bf75d0a397c7cda1cffcc8b0
+    trace 20882 002db703190422850688a99a047253b088bc8c265ef75c1c09ba7e2abb414b9c
