@@ -15508,3 +15508,26 @@ Retire the second and recover both screens from these revisions.
 Both host-only directories removed (four files, 691394 bytes).
 Closed gu.cpp and gu.bash at 6ce255179a. G23 remains the
 reference for verifier diagnostics and CPU weight layout work.
+
+##### Unbound native mixed projections on Zen 3
+
+Previous gate/up pairs reached about 50 GB/s logical. Trunk conversion
+expands L0..9 from Q4_K gate and Q6_K up to two Q8_0 projections.
+Check L6 experts 148..207 directly from both pinned GGUFs, without
+writing another model. New local scalar decoder and pair dispatch,
+host harness derived from our 6ce255179a, G23 Niko MIT AVX2 library.
+Run bash bench/sycl/q4_cpu/mix.bash with pushed child HEAD. Keep
+standalone only until verification. T=1 projection dispatch via plain
+Q8_0 and optimized Q4_K/Q6_K dots as registered. Exclude shared
+activation preparation, SiLU, pool dispatch and GPU. Use synthetic
+finite activations prepared in both Q8_0 and Q8_K by existing code.
+Arms 0 converted, 1 restore gate, 2 restore up, 3 restore both.
+Abort on changed bits in unchanged projections, nonfinite or unstable
+checksums, error >2e-6 times absolute term sum vs scalar binary64
+on all rows for one input per expert. This checks the dot at the
+actual activation codes. It cannot establish full-model accuracy.
+Run 01233210 three rounds on core 3 then 0..5, each 50 passes
+over 60 pairs. Compare each vs 0 and 3 vs each partial change.
+Advance a byte reduction to wider component work only on all three
+six-core paired mean wins vs 0. Report single-core costs separately
+as latency risk. No production or model promotion from this test.
