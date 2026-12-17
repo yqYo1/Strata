@@ -15703,3 +15703,12 @@ needed. Retire verified standalone and logs.
     clean 638 4ff30171439e1611fbb86608698d186402c9f232017be6d5f9c43753820c8c9b
     screen 161536 3342ab19f024a3426e91b683a8a5ff4f472626a801c8f5e43bf0afc841b41519
     trace 34412 03ff4d9d091073731020a0cf3ab880e43c509e4ddf41efbf8fdf5b2bca58125d
+
+Removed da4bb17b0e standalone. Same 4/6 plan and guards,
+64 additional untimed launches per arm before first timing.
+Hold sums and alignment enabled. Arm 0 original word loads,
+1 expresses four packed weight words per plane as a single
+16-byte memcpy, 2 the same for activations, 3 both. Same
+pairwise criteria. Q6 low and high vectors each stay within
+their own plane at the last lane. No additional alignment
+requirement. Do not infer generated instructions from source.

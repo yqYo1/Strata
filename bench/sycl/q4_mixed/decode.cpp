@@ -75,7 +75,7 @@ static int dot4(unsigned x,unsigned y) {
 }
 // A lane handles one group of 16 weights per K block. Explicit reduction
 // order is shared with the host. Code extraction is checked separately.
-template<int F,bool sums=false,bool aligned=false>
+template<int F,bool sums=false,bool aligned=false,bool wide_w=false,bool wide_x=false>
 static float partial(const Byte* w,const Activation& a,int l) {
     float acc=0;
     int g=l/2, start=(l%2)*16;
@@ -86,19 +86,27 @@ static float partial(const Byte* w,const Activation& a,int l) {
             if constexpr(F==q4) w=(const Byte*)__builtin_assume_aligned(w,4);
             else w=(const Byte*)__builtin_assume_aligned(w,2);
         }
+        sycl::uint4 xs,lo,hi;
+        if constexpr(wide_x) __builtin_memcpy(&xs,a.x+k*256+16*l,16);
+        if constexpr(wide_w && F==q4)
+            __builtin_memcpy(&lo,w+16+32*(g/2)+start,16);
+        if constexpr(wide_w && F==q6) {
+            __builtin_memcpy(&lo,w+64*(l/8)+32*(g%2)+start,16);
+            __builtin_memcpy(&hi,w+128+32*(l/8)+start,16);
+        }
         #pragma unroll
         for(int j=0;j<16;j+=4) {
             int pos=start+j;
             unsigned v;
             if constexpr(F==q8) v=word(w+34*g+2+pos);
-            if constexpr(F==q4) v=(word(w+16+32*(g/2)+pos)>>(4*(g%2)))&0x0f0f0f0fu;
+            if constexpr(F==q4) v=((wide_w?lo[j/4]:word(w+16+32*(g/2)+pos))>>(4*(g%2)))&0x0f0f0f0fu;
             if constexpr(F==q6) {
-                unsigned low=word(w+64*(l/8)+32*(g%2)+pos);
-                unsigned high=word(w+128+32*(l/8)+pos);
+                unsigned low=wide_w?lo[j/4]:word(w+64*(l/8)+32*(g%2)+pos);
+                unsigned high=wide_w?hi[j/4]:word(w+128+32*(l/8)+pos);
                 v=((low>>(4*((g/2)%2)))&0x0f0f0f0fu)|
                   (((high>>(2*(g%4)))&0x03030303u)<<4);
             }
-            unsigned x=word(a.x+k*256+16*l+j);
+            unsigned x=wide_x?xs[j/4]:word(a.x+k*256+16*l+j);
             dot+=dot4(v,x);
             if constexpr(F!=q8 && !sums) sum+=dot4(0x01010101u,x);
         }
@@ -115,7 +123,7 @@ static float partial(const Byte* w,const Activation& a,int l) {
     return acc;
 }
 constexpr int count=jobs*2*rows;
-template<bool sums,bool aligned>
+template<bool wide_w,bool wide_x>
 void decode(sycl::queue& q,const Byte* data,const Activation* x,float* out) {
     constexpr int G=q4,U=q6;
     q.parallel_for(sycl::nd_range<1>(count*16,128),[=](sycl::nd_item<1> it)
@@ -124,8 +132,8 @@ void decode(sycl::queue& q,const Byte* data,const Activation* x,float* out) {
         int l=sg.get_local_linear_id(), i=it.get_global_linear_id()/16;
         int id=i/(2*rows), r=i%rows;
         auto base=data+id*rows*(G+U);
-        float v=(i/rows)%2 ? partial<U,sums,aligned>(base+rows*G+r*U,x[id],l)
-                           : partial<G,sums,aligned>(base+r*G,x[id],l);
+        float v=(i/rows)%2 ? partial<U,true,true,wide_w,wide_x>(base+rows*G+r*U,x[id],l)
+                           : partial<G,true,true,wide_w,wide_x>(base+r*G,x[id],l);
         for(int d=8;d;d/=2) v+=sycl::permute_group_by_xor(sg,v,d);
         if(!l) out[i]=v;
     });
@@ -205,6 +213,10 @@ int main(int argc,char** argv) {
         q.memcpy(y.data(),out,y.size()*4).wait_and_throw();
         for(int i=count;i<count+32;++i) if(word(&y[i])!=~0u) return 6;
         validate(m,inputs,y.data());
+    }
+    if(!trace) {
+        for(int b=0;b<4;++b) for(int j=0;j<64;++j) launch[b](q,w[b],x,out);
+        q.wait_and_throw();
     }
     if(!trace) for(int r=0;r<3;++r) for(int b:{0,1,2,3,3,2,1,0}) {
         for(int j=0;j<4;++j) launch[b](q,w[b],x,out);
