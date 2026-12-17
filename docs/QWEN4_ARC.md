@@ -15938,3 +15938,9 @@ verification and compare intermediate rounding.
     build.sha256 103 c9434e963298b82fd74b592b3beb7ee612a82b09d113c7f77f12f3523a3b2d35
     screen 459200 f012e9db0b82d70a91b250df39636ce7c8aa5e4f4974dc5486077d5829ec3ab9
     trace 30189 bfe8d20173fe1b33d13d5941d8766a6fb0e392496001079f76bfd7c6228a0b45
+
+Removed failed standalone. Same plan plus diagnostic on split
+gate failure only. Replay failing row from device dots and emit
+exponent, remainder, polynomial, exponential, numerator,
+denominator, quotient and product on CPU and GPU. Stop on
+mismatch as before. The extra launch cannot qualify for timing.

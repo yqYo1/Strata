@@ -152,7 +152,7 @@ void decode(sycl::queue& q,const Byte* data,const Activation* x,float* out) {
 // Negative exponent only. Reduce to +/-ln(2)/2 and reconstruct
 // with an exact binary power. The tail below exp(-87) is negligible
 // at the absolute error floor used by this component.
-static float gated(float g,float u) {
+static float gated(float g,float u,float* record=nullptr) {
     float x=-sycl::fabs(g);
     x=sycl::fmax(x,-87.f);
     int k=int(sycl::rint(x*1.4426950408889634f));
@@ -174,6 +174,10 @@ static float gated(float g,float u) {
 #else
     float v=top/(1.f+e);
 #endif
+    if(record) {
+        record[0]=float(k); record[1]=r; record[2]=p; record[3]=e;
+        record[4]=top; record[5]=1.f+e; record[6]=v; record[7]=v*u;
+    }
     return v*u;
 }
 static void finish(sycl::queue& q,const float* y,float* z) {
@@ -359,6 +363,11 @@ int main(int argc,char** argv) {
                 if(!std::isfinite(err)||err>5.e-7||memcmp(&cpu,&result[i],4)) {
                     fprintf(stderr,"gate mismatch b%d f%d i%d g %a u %a cpu %a gpu %a ref %.12g err %.9g\n",
                             b,f,i,g0,u0,cpu,result[i],ref,err);
+                    float h[8],d[8];
+                    gated(g0,u0,h);
+                    q.single_task([=](){ gated(out[a],out[a+rows],z); });
+                    q.memcpy(d,z,sizeof(d)).wait_and_throw();
+                    for(int j=0;j<8;++j) fprintf(stderr,"stage %d cpu %a gpu %a\n",j,h[j],d[j]);
                     return 13;
                 }
                 worst=std::max(worst,err);
