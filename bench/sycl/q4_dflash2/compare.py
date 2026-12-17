@@ -126,6 +126,10 @@ def inspect(parent, arm, window, trace, profile, *, layout=None, layer=True, sho
             follow = [x for x in env if x.startswith(b"STRATA_FOLLOW=")]
             if quality is not None:
                 ids, logits, targets = quality
+                if allocation:
+                    require(b"STRATA_QWEN4_DECODE_ROUTES=1" in env and b"STRATA_DOORBELL_CHECK=1" in env and
+                            f"STRATA_LAYER_HASH_FILE={logits.parent / 'layers'}".encode() in env,
+                            "fixed allocation observer")
                 require(short is None and service_mask in range(4) and arm == "Q" and not trace and
                         follow == [f"STRATA_FOLLOW={ids}".encode()] and
                         f"STRATA_LOGITS_DUMP={logits}".encode() in env and

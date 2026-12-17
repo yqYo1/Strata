@@ -4,6 +4,7 @@ import hashlib
 import json
 import math
 from pathlib import Path
+import re
 import shutil
 import statistics
 import struct
@@ -11,7 +12,7 @@ import sys
 import tempfile
 import time
 
-from compare import PROFILE, benchmark_path, check_inputs, check_slots, inspect, placement_profile
+from compare import PRESSURE, pressure_profile, PROFILE, benchmark_path, check_inputs, check_slots, inspect, placement_profile
 from screen import PYTHON, STATE, SYCL, admit, digest, git, require, run
 from service import check_routes
 
@@ -105,7 +106,7 @@ def measure(ref, test):
                 hits=[sum(hit), sum(other)])
 
 
-def worker(root, rev, label, arm):
+def worker(root, rev, label, arm, allocation=None):
     check_inputs("fixed")
     profile = placement_profile()
     session = root / "session"
@@ -118,18 +119,35 @@ def worker(root, rev, label, arm):
            "--model", "unbound", "--kv", "nvfp4", "--engram", "ram", "--profile", "calibrated",
            "--fast-prefill", "--layer-major", "--spec", "8", "--expert-cache", "1420",
            "--suffix-draft", "0", "--runs", "1", "--dflash2", "--draft-selector", "q4", "--draft-conf", "0.6"]
+    observer = {}
+    if allocation:
+        observer.update(STRATA_QWEN4_DECODE_ROUTES="1", STRATA_DOORBELL_CHECK="1",
+                        STRATA_LAYER_HASH_FILE=str(session / "layers"))
+        if allocation in ("B", "C"):
+            cmd[cmd.index("--expert-cache")+1] = "1548"
+        if allocation == "C":
+            payload = pressure_profile(profile)
+            profile = root / "pressure.strp"
+            with profile.open("xb") as out:
+                out.write(payload)
+            require(digest(profile) == PRESSURE, "generated STRP")
+            start = cmd.index("--profile")
+            cmd[start:start+2] = ["--profile-path", str(profile)]
     output = run(root, rev, label, cmd, 1200,
                  lambda pid: inspect(pid, "Q", 40960, False, profile, service_mask=mask,
-                                     quality=(folder / "continuation.ids", path, token_log)),
+                                     quality=(folder / "continuation.ids", path, token_log), allocation=allocation),
                  session_limit=3 << 30, PATH=benchmark_path(), PYTHONDONTWRITEBYTECODE="1",
                  STRATA_COPY_ENGINE="0", STRATA_ESIMD_LV="2", STRATA_DF2_RING_LOG="1",
                  STRATA_QWEN4_LM_MAX_W="40960", STRATA_QWEN4_PREFILL_REPORT="1",
                  STRATA_QWEN4_LM_BALANCE="0", STRATA_QWEN4_LM_SUBCHUNK="2048",
                  STRATA_QWEN4_PREFILL_QSA=str(mask), STRATA_LOGITS_DUMP=str(path),
-                 STRATA_FOLLOW_LOGPOS=str(token_log))
+                 STRATA_FOLLOW_LOGPOS=str(token_log), **observer)
     server = (folder / "server.log").read_text(errors="replace")
-    check_slots(server, 2244)
-    require(digest(profile) == PROFILE and f"profile {profile}: 10240 ranked pairs" in server and
+    check_slots(server, {"B": 2447, "C": 2381}.get(allocation, 2244))
+    if allocation:
+        free, = re.findall(r"(\d+) MiB of VRAM free with everything loaded", server)
+        require(int(free) >= 1024, "reserve")
+    require(digest(profile) == (PRESSURE if allocation == "C" else PROFILE) and f"profile {profile}: 10240 ranked pairs" in server and
             "prompt attention on the nvfp4 DPAS" in server and "backend failed" not in server, "dispatch")
     row, = [json.loads(s) for s in output.splitlines() if s.startswith('{"ok":')]
     require(row["ok"] and row["read_tokens"] >= 32768 and not row["reused_tokens"] and
@@ -155,16 +173,74 @@ def worker(root, rev, label, arm):
                     abs(float(top_lp) - (logits[best]-z)) < 1e-6, "verifier alignment")
     print("distribution", label, path.stat().st_size, checksum.hexdigest(), row["request_sha256"],
           row["drafts_accepted"], row["drafts_offered"], flush=True)
+    if allocation:
+        return (row["request_sha256"], plan[:6]), (path, ids, raw)
     return (row["request_sha256"], plan), (path, ids, raw)
+
+
+def assignments(folder, ids):
+    from natural import layer_inputs
+    widths = [w for _, w, lane in ids if lane == 0]
+    layers = layer_inputs(folder / "session/layers", widths)
+    routes = []
+    for line in (folder / "fixed/server.log").read_text(errors="replace").splitlines():
+        if not line.startswith("Q4 routes "):
+            continue
+        _, _, layer, width, *fields = line.split()
+        w, _, expected = layers[len(routes)]
+        values = tuple(int(x, 16) for x in fields)
+        require(int(layer) == len(routes) % 40 and w == int(width) and len(values) == 8*w
+                and max(values) < 512, "dispatch")
+        h = 1469598103934665603
+        for b in struct.pack("<" + "I"*len(values), *(x & 255 for x in values)):
+            h = ((h ^ b)*1099511628211) & ((1 << 64)-1)
+        require(h == expected, "dispatch IDs")
+        routes.append(values)
+    require(len(routes) == len(layers), "missing dispatch")
+    return layers, routes
+
+
+def allocation_quality(root, rev):
+    from natural import first_layer
+    samples, traces, keys = {}, {}, set()
+    for arm in "ABC":
+        require(shutil.disk_usage(root).free > 8 << 30, "temporary space")
+        folder = root / arm
+        folder.mkdir(mode=0o700)
+        key, samples[arm] = worker(folder, rev, arm, "A", allocation=arm)
+        keys.add(key)
+        require(len(keys) == 1, "fixed prompt or route")
+        traces[arm] = assignments(folder, samples[arm][1])
+        print("dispatch", arm, len(traces[arm][0]), flush=True)
+    for a, b in ("AB", "BC", "AC"):
+        x, u = traces[a]
+        y, v = traces[b]
+        print("boundary", a, b, first_layer(x, y), flush=True)
+        for i, (m, n) in enumerate(zip(u, v)):
+            if x[i] != y[i]:
+                print("input changed before placement", a, b, divmod(i, 40), flush=True)
+                break
+            if m != n:
+                print("placement", a, b, divmod(i, 40), x[i],
+                      sorted({(p & 255, p >> 8, q >> 8) for p, q in zip(m, n, strict=True) if p != q}),
+                      flush=True)
+                break
+        print("quality", a, b, json.dumps(measure(samples[a], samples[b])), flush=True)
+    for path, _, raw in samples.values():
+        require(digest(path) == raw, "capture changed")
+    require(git("rev-parse", "HEAD") == rev, "revision changed")
+    admit(STATE)
 
 
 def main():
     rev = git("rev-parse", "HEAD")
     require(git("rev-parse", "@{u}") == rev and sys.byteorder == "little" and
-            digest(Path(sys.executable)) == PYTHON and len(sys.argv) == 1, "controller")
+            digest(Path(sys.executable)) == PYTHON and sys.argv[1:] in ([], ["allocation"]), "controller")
     admit(STATE)
     root = Path(tempfile.mkdtemp(prefix="strata-q4-quality-"))
     print(root, flush=True)
+    if sys.argv[1:]:
+        return allocation_quality(root, rev)
     inputs, samples = set(), {}
     for i, arm in enumerate("ABCDCA"):
         label = f"{i}-{arm}"

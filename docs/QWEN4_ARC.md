@@ -13404,3 +13404,21 @@ including independent quality reference before adoption.
 Retire logs and two reproducible C profiles after push
 
     /tmp/strata-q4-allocation-aud1qgjf 38 424435 c3133bd60ddc566a6650a464838a45ef9c4076a11f016ba9ac433f2708a467f9.
+
+##### G16 allocation quality plan
+
+Timed allocation logs retired. Same A B C slots and profiles.
+Run 70 tests then quality.py allocation in ABC order once as
+an exploratory distribution and first assignment screen. Pin
+G16, QSA mask zero, Q4 drafter, placement and routing observers,
+forced 1026 after long fresh prompt. All emitted positions must
+match forced IDs and aligned finite verifier distributions,
+layer hashes must agree with all routed IDs. Compare A to B,
+B to C and A to C with directional KL, TV, NLL, top changes,
+shape and earliest dispatch change under equal layer inputs.
+Check equivalent prefill route separately from the number of
+slots lent and restored. Any unexplained input change before
+placement needs follow-up. No quality adoption or throughput
+timing here. Stop on fault or mismatch. Keep existing 1200 s
+process, 3 GiB capture and 900 s pair limits. Retire logs and
+captures after compact results.
