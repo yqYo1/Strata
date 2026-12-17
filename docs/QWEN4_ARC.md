@@ -13188,3 +13188,23 @@ critical path over the small estimated copy gain.
 Retire the temporary fixture and its executable at the above
 identity after verifying pushed ancestry, recipe, files and no jobs.
 Retain G16 for expert replay and the E trial.
+
+##### G16 CPU pool scheduling plan
+
+PR 371 retained G16. Copy fixture and executable retired after
+verification. G15 code took 31.89 to 32.95 ms per window in CPU
+work. Native SYCL expert_source.cpp:2807 dispatches mixed jobs
+through engine/src/kernels/cpu/pool.cpp:1646. Test whether rounding
+18 tasks up separately over about 12 experts and polling each
+expert's quantization flag costs more than two phase barriers.
+D is STRATA_POOL_DEP=1, B is 0. Other inputs, six physical cores
+and cap 96 as in G15. Locally authored controller changes only.
+Require 70 tests, gpu_probe.py pool DBBD fresh processes with
+exchange and decode timers. Require G15 exact work and both hashes,
+33184 fresh, 271 windows, placement counts and exchange accounting.
+Stop on failure or driver fault. Only if B wins both adjacent CPU
+and decode pairs with mean prompt and TTFT no more than 5% slower,
+run pool-clean DBBD with both timers off. Require both clean decode
+wins and same prompt guards before broader phase qualification.
+Keep timed runs diagnostic. No model adoption from this screen.
+Use screen.py per-process budgets. Retire logs after receipt.

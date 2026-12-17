@@ -233,9 +233,11 @@ def exchange_intervals():
         row, = service(root, rev, "layer", "q4")
         require(row["prompt_tokens"] == 4889, "short Q4 input")
         return
-    for label in ("0A", "1T", "2T", "3A"):
-        timed = label.endswith("T")
-        row, = process(root, rev, label, "Q", "code", timing=timed, exchange=timed)
+    pool = sys.argv[1:] in (["pool"], ["pool-clean"])
+    for label in (("0D", "1B", "2B", "3D") if pool else ("0A", "1T", "2T", "3A")):
+        timed = label.endswith("T") or sys.argv[1:] == ["pool"]
+        dep = int(label.endswith("D")) if pool else None
+        row, = process(root, rev, label, "Q", "code", timing=timed, exchange=timed, pool_dep=dep)
         log = (root / label / "server.log").read_text(errors="replace")
         print(label, *(row[k] for k in ("prompt_ms", "ttft_s", "decode_ms", "decode_tps",
               "generated_tokens", "drafts_accepted", "drafts_offered", "reasoning_sha256",
@@ -244,6 +246,12 @@ def exchange_intervals():
                 (row["drafts_accepted"], row["drafts_offered"]) == (1680, 1737) and
                 row["reasoning_sha256"] == "7dfe4aa0ba27ab24a55e3e7a6a5d0782d224cdfc6257ad7707e994d31b3c85ff" and
                 log.count("(493345 hits / 642560 lookups)") == 1, "changed code work")
+        if pool:
+            placement = [s for s in log.splitlines() if "pool workers on logical processors" in s]
+            print("pool", dep, placement, flush=True)
+            require(row["read_tokens"] == 33184 and len(placement) == 1 and
+                    "5 pool workers on logical processors 1,2,3,4,5, the host thread on 0 (draining too)"
+                    in placement[0], "pool placement")
         require(("Q4 decode exchange" in log) == timed and ("strata decode timing:" in log) == timed,
                 "unexpected clocks")
         if timed:
@@ -280,7 +288,7 @@ def swap_trial():
 def main():
     if sys.argv[1:] == ["cap"]:
         return swap_trial()
-    if sys.argv[1:] in (["admit"], ["clocks"]):
+    if sys.argv[1:] in (["admit"], ["clocks"], ["pool"], ["pool-clean"]):
         return exchange_intervals()
     if sys.argv[1:] == ["exchange"]:
         return exchange_check()
