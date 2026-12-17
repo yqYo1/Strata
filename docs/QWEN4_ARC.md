@@ -18536,3 +18536,159 @@ build before the next decode experiment. Ordinary and unified
 fallbacks unchanged.
 
     /tmp/strata-q4-clocks-9iljda7g 24 226474 f89e5246c6f50469e8a036e61683a73e8b5801c211ed0cde9ec43ea90ebf47db
+
+### G22 mixed expert reduction and placement failure check
+
+Keep the tested prototype and host fixture in the ongoing child. The decode gain did not clear the prefill gate. An injected placement failure reached a stale consumer on both original paths. Production validation remains open.
+
+##### G21 panel retirement for G22
+
+The transfer screen and replay are closed at 53dd70bf73.
+Retire only ~/.local/state/strata-sycl/qwen4-arc-0178-opt-panel
+after repeating the original input, executable, ownership and tree checks.
+6345a5f17f4c0d2f0852fb07fab0d5a4d8f60c66 is reachable from
+both pushed branches. Recipe, patch list, generated fixture and binary
+checks passed, with no open users. Keep ordinary and unified fallbacks.
+The replacement consumer is the DFlash2 mixed expert combine screen.
+
+    174 565145333 dbbd76f15ea06af2d4fb993e06237096befea10a14a736ec1f193a31adef4ba7
+
+##### G22 DFlash2 decode mixed expert reduction
+
+G21 panel removed after matching the digest under the ownership checks.
+Reversed 38 and 37 to d48ca1d9996d795a2c30bc7ffb349279ecca8458c7928988d287f20794a00ff2.
+Restore the four affected Python drivers to c8c86a79d5. The closed
+transfer modes and original evidence remain recoverable at 53dd70bf73.
+Build clean with the G18 recipe, same pinned 0178-opt environment,
+Niko MIT 3c18849d1ec6a9d737c05a691b0f339f502da6e5 plus panel patches
+(manifest 64ad41f1da57e90c968eb65d7204722f50a46088a26bb475c24e88a08eeafcdf).
+Only replace the build record after checking all three products.
+
+Independent local implementation from that staged verifier, elementwise,
+native_moe and s2_expert_grouped source. Advisor root-sync inventory
+63869e536dd23dd41663c25fa03cdf2e00be1470fc6ff034caabf447b3a3f605
+and review 5b2f2074a1816a83306210667da9735bd29d4cb0375c9b136d57477647d8aaf8
+provided prioritization only. No external implementation or old MTP patch.
+G21 exposed about 23 ms/window to GPU notification including waits.
+CPU service near 28 ms can hide GPU savings. No bandwidth saturation claim.
+Fuse mapped miss selection, hit insertion and weighted reduction as one
+direct consumer without a parts buffer. At n=8 and 40 qualifying layers,
+save up to 80 launches and two full passes over 64 rows plus two passes
+over the hit subset, 8192 bytes per row. These are logical bytes.
+No separate change to existing kernel properties or queue topology.
+Keep mapped reads after CPU publication, shared join and ordered FP32
+operations. Default off. Host plan only, DFlash2 taps, no batch, remote
+or device planner. Preserve single-row, gated and prefill routes.
+
+Require host tests and traced mask gate including 53 real device
+submissions for widths 2..8 and every eight-bit ownership mask at 8.
+Use poison in unused rows, reverse plan order, guard borders and require
+bit agreement with an independent scalar FP32 FMA oracle. Stop on failure.
+Only then consider model admission and clean paired timing under a
+separately pinned controller. No adoption based on fixture or recording.
+
+##### G22 product checks and comparison order
+
+d1f62f774b6e784981566d7566ea47cc8c93162f built all three products.
+Exact digests and sizes in tools/sycl/qwen4_dflash2_build.json.
+Regenerated context source matches. Retire the checked closed build log.
+
+    /tmp/q4-g22-build-BNDc4RJ 5530938 3fb7125b7f7c666682236e1459ff6f22f8744e392a1fe40d99f86cb436f05fcb
+
+Control defect review per 50b3a8cc9e. In generate.cpp the default
+single-device blocking path joins adapt_thr after draft, then waits on
+adapt_ev before assigning pending slots and uploading host_res for
+the next verification. create_queue(true) is in order here. G21 mode 4
+moved the waited table transfer ahead of the weight copies, keeping
+the bulk completion wait and checking host equality. The current
+res_put catches SYCL exceptions and returns failure, but res_upload
+drops this return code and res_put uses wait without asynchronous
+delivery. Reject diagnostic markers including (res_put) on both arms.
+No proof of an error in 8P4. Check failed publication explicitly in a
+follow-up engine build before adoption, including injected failure.
+A clean log cannot establish device slot identity. Keep first-divergence
+capture open for any recurrence even if a speed screen loses.
+
+Run 74 host tests, screen.py mask, gpu_probe.py admit (4889),
+then mixed-clocks and mixed-clean separately in AMMA order each.
+Independent fresh code processes, Unbound Q4_K_M DFlash2 8, NVFP4,
+65536 context, 33184 read, QSA mask 0, calibrated 2244 slots.
+A default and M decode combine on. Require matching routes, work,
+1949 generated, reasoning and output hashes, 1680/1737 acceptance,
+493345/642560 hit totals, recording only for M, placement and no faults.
+Use clocks for attribution only. Require lower clean decode time in
+both pair directions and no mean prefill loss to advance. Hold on
+failed checks, preserve individual rows. No change to qualification.
+
+6925bc96d9 stopped before GPU submission. One of 74 host checks
+failed because test_mask_trace_coverage simulated only the old 145
+launches. Include the additional 53 and reject a partial receipt.
+Repeat unchanged G22 gates from host tests. No build input changes.
+
+##### G22 measured comparison
+
+f875daf3ce001f4eda43d733b3ca94a2a5cf2f01 passed 74 host checks,
+198 traced submissions including 53 exact mixed cases over all 256
+masks, then 4889 short layer admission. AMMA matched all work checks
+in both series. All 33184 read, zero reuse, 1949 generated, 1680/1737,
+493345/642560 hits. Identical reasoning 7dfe4aa0ba27ab24a55e3e7a6a5d0782d224cdfc6257ad7707e994d31b3c85ff
+and answer 99ceca676fbc02b8d8ba5ba58310339f19d54d2898d5c3ed477eda65220515bf.
+Only M recorded the new branch, widths 2 through 8. Each borrowed
+967 slots for 33183 layer-major rows, chunk 2048, and refilled all 967.
+No observed placement upload failure. Original order follows.
+Columns are prompt ms, client TTFT s, decode ms, TG, wall s, free MiB.
+Timed rows add verify, GPU reach, CPU expert and draft ms/window and
+exchange wait ms/request. All timed rows had 5626 swaps and 271 windows.
+
+    0A 21205.8 21.250 17839.1 109.254 39.067 1591 54.79 23.04 27.77 7.04 918.128
+    1M 21228.4 21.319 17398.0 112.024 38.690 1597 53.24 21.51 28.14 7.18 851.677
+    2M 21220.5 21.266 17353.1 112.314 38.597 1598 53.01 21.55 27.88 6.94 949.902
+    3A 21221.4 21.266 17760.4 109.739 39.004 1599 54.48 22.95 27.84 7.43 798.120
+
+    0A 21242.5 21.287 17712.4 110.036 38.976 1599
+    1M 21534.3 21.580 17301.0 112.652 38.857 1599
+    2M 21528.7 21.575 17363.7 112.246 38.914 1599
+    3A 21228.4 21.274 17707.1 110.069 38.959 1599
+
+Decode wins both directions, mean TG +2.18%, with timed GPU reach
+down 1.465 ms/window. No direct bandwidth measurement. The prefill
+gate fails. Clean PP 1562.2/1563.2 vs 1541.0/1541.4, mean prompt
++296.05 ms for M. Smaller difference under clocks. Pre-measurement
+calibration already records mixed graphs. Check graph lifetime and
+preparation effects in an independent phase-specific repeat. Hold
+promotion, retain the panel for control audits and separation.
+No inference default changes. Retire verified closed logs.
+
+    /tmp/strata-q4-dflash2-mask-js0bbyg4 1 1046926 ec2ca2e1b2c590a7ed229ee0c223a5ad3fe2ae617ad3fefb02ee17d245cb2acd
+    /tmp/strata-q4-clocks-8rhcjeq8 2 8934 20ae0c65fc0dca18dd4e62b49f60c8f685dd30b71574e86087e6669e0c798a74
+    /tmp/strata-q4-clocks-cmo1_kaw 24 175235 2d8060ee261fa48c79726aec1132e22ef8730d40f7c187ab7239e430cf9eb070
+    /tmp/strata-q4-clocks-8fhesnyk 24 166227 32acd8969a91da3dd8c531ddf23730129ae926e31de3f747e4bcc51779d9eb00
+
+##### G22 control failure isolation
+
+Run bench/sycl/q4_residency_failure.py with /usr/bin/python3 -B
+after push. Local host control fixture only, no speed measurement.
+Extract identical Niko MIT res_put and res_upload bodies in ordinary
+and panel builds (SHA256 9feca1ef16db013237ed7b6d535aa6cd154db6d5e004b47a9d7f44d34e2566f7).
+Use a local fake queue with a stale slot 7 and requested slot 19.
+Test primary then stage, modes success, submit exception, wait exception
+and latched async failure. Expect original to reach 19 then stale 7 in
+three cases. Repeat with wait_and_throw and fatal checks, require 19
+on success and no consumer on failure. Stop on disagreement. Controller
+pins compiler, runtime, flags and generated source construction and hashes
+each transient host probe before execution and cleanup. No engine change.
+
+1763b768ff0c4274c85d60518baedbcf3a03d8a1 reproduced the error path.
+Both destinations observed 19 on success. In all six injected failures
+the original consumer observed stale 7 with exit 0. The guarded variant
+exited 1 before consumption in all six and retained both successes.
+Transient probe source SHA256, binary bytes and SHA256 follow.
+
+    original de9647bc6deec7437b3c88a5ace9c8c29b07b8836be7482522a350f258ffaa56 17992 35d8ee0d009efb97e699c6b3e27370916af4c90e8417f774956fe90971cd2325
+    guarded 8efa37b44a9d1a6b65f5ed389f8f0929a15e8c239ebb926cb75200afe3c4f885 18104 593cc38a6f410a812727243a267538eb8387f8b854d5a49269e3dc1d51e69a5d
+
+This establishes a shared error-handling defect under modeled failure.
+It does not show a transfer error during 8P4. Before promotion, verify
+the actual engine guard, queue handler and next-consumer ordering on
+the panel. Ordinary builds need their own asynchronous failure handling.
+Keep the child open for that change and the G22 phase separation repeat.
