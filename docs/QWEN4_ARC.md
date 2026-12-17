@@ -14328,3 +14328,8 @@ GPU-like activation groups. Preserve G18 for QSA and interval
 tests. Retire temporary binary and closed host prototype from
 the active child. Recover fixture from 3491aad1eb. Retain
 the route counters for evaluating changed placement.
+
+Closed down32 sources retired after cd07bc84dd. Original
+3491aad1eb456b95188fabf48da31628338e30a5 matches both files.
+All fill and pressure binaries and the cache replay capture
+were verified and removed. No remaining consumer of those files.
