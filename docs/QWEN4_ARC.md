@@ -14397,3 +14397,57 @@ only when it increases both pairs by at least 0.091 ms/window
 and decode also worsens both times. Observer data cannot
 qualify speed or override the clean loss. Preserve original
 samples, retire temporary logs after push. No native changes.
+
+##### G18 handoff and clocks at bef740c47d
+
+Both suites passed 74 tests and runtime gates. Same G18 code
+work, digests and configuration as bf525c49ef. A E captures
+agreed in every valid layer input and route hash (10840),
+combined SHA256 3a6ce433f39dd2aca6f99705d688d85aa8a42b2866d52bb24d1ee1227f9bf65e,
+and all 1949 committed FP32 rows
+793f7c781d44e2e33bbc32ca0c6658fa117c4a1b22f5e38bf34fe34705eee8ac.
+Same swaps and assignments including calibration. 5722 requests
+11650007040 logical bytes including the final pending batch.
+No full state or unobserved timing claim.
+
+Independent clocks, 33184 fresh, 1949 generated 1680/1737,
+2244 initial slots, 1599 MiB free, 967 lent and restored.
+Host 0 workers 1..5. Prompt ms, TTFT s, decode ms, tg,
+wall s then measured window records (exchange count, wall ns,
+thread CPU ns, errors). No nested sums.
+
+    0E 20576.9 20.621 19231.4 101.3 101.345 39.83
+    window strata decode timing: 271 windows, avg T 7.41, 7.19 tokens/window, 70.96 ms/window = verify 59.94 (GPU-reach wait 23.42 + per-layer host 33.29 [plan 0.20 actq 0.17 jobs 0.03 CPU 32.81] + stage 0.05) + commit/emit 0.64 + draft 7.52; per layer-window: CPU experts 11.65 (13.77 entries), VRAM hits 45.51, PCIe 0.00
+    Q4 decode exchange slots=5626 apply=271,774730015,758380444,0 wait=67,765268936,749439956,0 publish=67,139221,141462,0 upload=67,8455340,8242929,0 join=68,2003497,130287,0 worker=68,446073284,215975131,0
+    slots and residual (5626, -0.006175321033214498)
+    1A 21235.6 21.28 17883.9 109.0 108.981 39.141
+    window strata decode timing: 271 windows, avg T 7.41, 7.19 tokens/window, 65.99 ms/window = verify 54.97 (GPU-reach wait 23.04 + per-layer host 28.70 [plan 0.19 actq 0.17 jobs 0.03 CPU 28.23] + stage 0.05) + commit/emit 0.62 + draft 7.40; per layer-window: CPU experts 11.65 (13.77 entries), VRAM hits 45.51, PCIe 0.00
+    Q4 decode exchange slots=5626 apply=271,809527434,804982764,0 wait=67,799372242,795550362,0 publish=67,146398,147620,0 upload=67,9189697,8738423,0 join=68,2017871,138419,0 worker=68,462832267,216533056,0
+    slots and residual (5626, 0.005367878228778711)
+    2A 21236.2 21.28 17740.6 109.9 109.861 38.998
+    window strata decode timing: 271 windows, avg T 7.41, 7.19 tokens/window, 65.46 ms/window = verify 54.45 (GPU-reach wait 23.04 + per-layer host 28.19 [plan 0.19 actq 0.17 jobs 0.03 CPU 27.73] + stage 0.05) + commit/emit 0.56 + draft 6.90; per layer-window: CPU experts 11.65 (13.77 entries), VRAM hits 45.51, PCIe 0.00
+    Q4 decode exchange slots=5626 apply=271,958025524,954521240,0 wait=67,948252005,945308382,0 publish=67,135023,138474,0 upload=67,8800889,8520479,0 join=68,1911549,122965,0 worker=68,464968909,217517869,0
+    slots and residual (5626, 0.007796778597775944)
+    3E 20577.1 20.621 17739.3 109.9 109.869 38.338
+    window strata decode timing: 271 windows, avg T 7.41, 7.19 tokens/window, 65.46 ms/window = verify 54.41 (GPU-reach wait 23.03 + per-layer host 28.16 [plan 0.19 actq 0.17 jobs 0.03 CPU 27.70] + stage 0.06) + commit/emit 0.58 + draft 7.15; per layer-window: CPU experts 11.65 (13.77 entries), VRAM hits 45.51, PCIe 0.00
+    Q4 decode exchange slots=5626 apply=271,893684755,886851796,0 wait=67,884170752,877824765,0 publish=67,146355,148882,0 upload=67,8543496,8328998,0 join=68,4623378,147470,0 worker=68,454476658,214843554,0
+    slots and residual (5626, 0.005209841328409848)
+
+E minus A per window in ms for pairs 0/1 and 3/2. CPU
++4.58/-0.03, GPU-reach +0.38/-0.01, draft +0.12/+0.25,
+exchange event wait -0.126/-0.236. Decode +4.972/-0.005.
+No component clears the repeated cost criterion since decode
+did not worsen twice. Clock overhead unbounded here, particularly
+0E. No promotion or attribution of the earlier clean difference.
+
+    /tmp/strata-q4-natural-8q0fms3q 16 4157162933 5676db8702789a9fee47449b1680b42821633e5e29ee2bc586e73fb3e08ecbbd
+    /tmp/strata-q4-clocks-zjrwd0ie 24 174779 67614b7ac47841a75805163accf6272333cb72dd1c27572e3e2ddc0f380bd30d
+
+Retire clocks after push. Before retiring the exact captured
+logs run natural.py frontier offline with 74 tests. Compare
+both validated traces for the 67 applied batches after the
+first 9 calibration rounds. Measure the first subsequent
+window's incoming and evicted demand and cumulative bytes by
+layer for a possible layer-ordered transfer. Check agreement
+and matching residency. Do not model timing as observed data.
+Remove this one-use reader after storing results.
