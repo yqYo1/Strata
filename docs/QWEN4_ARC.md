@@ -15737,3 +15737,21 @@ row, maximum byte read 193 within a 210-byte block. All Q6 row
 bases are 4-byte aligned. Same paired criteria and safety gates.
 
 6a1aa97bde contained plan only. Clean checkout admission stopped before build. Pin the matching source for the same trial.
+
+448f9e9b7e passed four traced launches and both checks.
+Max normalized error 1.65520263e-8 and host bit equality.
+01233210 us per dispatch. 1 and 2 beat 0, 3 beats 0,1,2
+in every round. Both aligned planes cut roughly 746 to
+187 us, about 249 GB/s logical. No bus counter. Preserve
+the control shift vs b69cd648e5 and use within-process
+comparisons. Retire verified standalone and logs.
+
+    746.6276 497.5924 430.1009 186.0370 186.8833 430.9082 497.5015 746.4128
+    746.0844 497.5522 430.1291 186.1833 186.9698 430.3647 497.4382 746.7929
+    746.2124 497.2054 429.9226 186.1821 186.8651 431.0405 497.2701 746.5227
+
+    /tmp/strata-q4-gumix-F0Gn8Mt8
+    build.sha256 103 f1a2075ec8d7693a1f969e145bff37d2cf4b6233cb79ae57f58fd5bcd4c2d5cd
+    clean 638 5406d4c30892c6c53eb4e250e58a7bd99f1dd833e459a38aa21953d68d678644
+    screen 161608 badcdf50e6f1862d32d5f669bbbfa220bcc33f1821d973d72de33b839a5762bd
+    trace 34412 55b73f1bad7f5be949708e5b83de76295e33e0bac920e924eb0dd939f4f609f9
