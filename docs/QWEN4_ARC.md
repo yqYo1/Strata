@@ -16014,3 +16014,30 @@ checksums per format. Compare 1/0 and 3/2 separately for
 each pool and 2/0, 3/1 for format wins. Require all three
 paired wins per pool for vector advancement on that pool.
 Use the same oracle checks, 01233210 schedule and budgets.
+
+bd2c0f8294 passed both processes, same compiler warnings,
+seven traced submissions, matching legacy, gated and dot
+checks as 034d51917f. GPU us per 64 and CPU us per expert
+01233210. Split mixed wins all. Fusion loses all mixed,
+wins only first Q8. CPU format wins every paired comparison.
+Vector gate wins both single and mixed six. Q8 six loses
+round 1. Mixed six vector edge just 41.147 to 40.999 us,
+versus single 91.529 to 81.472. Do not generalize the small
+parallel advantage. Retire standalone and logs.
+
+    419.3345 358.6822 418.9958 394.4923 395.3617 420.3422 359.2134 420.0805
+    418.7862 358.3805 419.0041 394.3624 395.3342 420.1710 359.0944 420.0072
+    418.4072 358.3984 418.7899 394.1956 395.3012 420.0172 359.0005 420.2873
+
+    1 0 107.7880 95.7298 91.6880 80.3175 78.5389 89.4620 95.5534 104.2177
+    1 1 108.3148 94.0321 88.6808 78.0319 77.1781 91.2078 91.5842 104.0606
+    1 2 106.8622 91.1303 93.1754 86.3748 88.3933 94.9608 90.5269 107.2772
+    6 0 56.9327 57.9452 41.1508 41.4210 40.6814 41.2405 57.7156 60.5078
+    6 1 57.5467 58.6243 43.5441 42.8801 42.4594 42.1064 57.3367 57.2398
+    6 2 57.0831 59.0004 39.9300 38.4749 40.0789 38.9097 55.4972 58.5779
+
+    /tmp/strata-q4-gumix-q3bALvdQ
+    build.sha256 103 c2ed99900fd3a7ecd45869e90c7edfd9af413c7539bba65454192fdc7872fe1b
+    clean 1661 4ba9da1b0e9252b79312b9bac9fa618c4310ec9656c5d3b2a93c9b4dc0067d78
+    screen 450728 e0ecaeadb4e5c7bf0441c9f5b4b57fb5d72da73b29fa574ceff8dc5c6f4f372f
+    trace 45307 eaa00ae0c1ee46424dba7d2a0b2003b70ea7b50aced2485f16def381f0a4949b
