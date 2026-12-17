@@ -13083,3 +13083,55 @@ Allow one extra scratch slot for a hit. Do not implement a cache
 unless saved transfer time exceeds added device copy cost at
 compatible measured rates. No speed adoption. Retire temporary
 files after review.
+
+##### G16 route result at 3c1db2876b
+
+Build log retired. 70 tests, mask 145, Q4 layer 4889 fresh 6/6,
+all four G15 placement replays passed. No faults. All logit SHA256
+and first differences reproduced. All dispatch records matched
+the independent routed ID hashes including the 15 calibration
+verifier windows. Identical routes and swap lists within cap.
+Across caps the first affected requests have identical layer input
+and routed IDs at the following boundaries. IDs in dispatch order,
+R for resident and C for CPU with cap 96.
+
+    window 10 layer 0   36C 89C 8R 65C 116R 23C 96R 114C
+    window 15 layer 9   15R 187R 212C 184R 250R 190R 132C 53C
+
+64 changes only 114 to resident and 15 to CPU respectively.
+At 96 the first calibration exchange evicts layer 0 expert 114
+for 25 in slot 1170. The second admits layer 9 expert 15 for
+134 in slot 620. Neither occurs at 64. Next layer input differs
+in both cases. Prioritize these two jobs for numerical replay.
+The Q8_K versus Q8_1 down inputs are a known contract difference,
+not proof that all error comes from activation quantization.
+
+Logical code exchange requests after calibration, including final
+submitted batch. Counts and bytes per repeat. FIFO simulations
+give capacity, hits, H2D bytes saved, extra D2D payload.
+
+    96 5722 11650007040
+    32   45   86220800 11736227840
+    64  130  247971840 11897978880
+    128 448  855506944 12505513984
+    160 623 1188429824 12838436864
+    64 cap 4152 8495562752
+    32   25   46350336 8541913088
+    64   89  165650432 8661213184
+    128 290  547184640 9042747392
+    160 404  759963648 9255526400
+
+Use the 96 cap, FIFO 160 for a measured copy cost screen.
+Lengths, requests and hits for the five relevant shapes
+
+    1769472 4184 517
+    2039808 401 52
+    2818048 473 15
+    3088384 487 20
+    3342336 177 19
+
+No model speed or numerical adoption. Retire after push
+
+    /tmp/strata-q4-dflash2-mask-9vc2s1t3 1 725340 aab25b98b219da57fc4b9cad50151e7a5f1db0df94f824673ac79d56b5e6dca6
+    /tmp/strata-q4-clocks-n7vrpmi9 2 8885 fcb43113dc16db005525067a68cac30d46c0cac99526d45b31752d70992f9c20
+    /tmp/strata-q4-natural-k6g_0xlo 32 8258441177 4a3dbaa9bef31324297430877e9990a696e46588ed8e9f815f05df14aa44b338
