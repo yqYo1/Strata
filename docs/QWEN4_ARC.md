@@ -15650,3 +15650,6 @@ Retire this attempt before testing explicit accumulation FMA.
     build.sha256 103 7105ff8a1b1989a1a9f365fb98bfe9bde4481213226c1b34d02d9ea4320661f4
     screen 166088 6c00d55f9551621de951c8f539108e6628bafbe1bf75d0a397c7cda1cffcc8b0
     trace 20882 002db703190422850688a99a047253b088bc8c265ef75c1c09ba7e2abb414b9c
+
+Repeat the same plan changing only block accumulation to explicit
+FMA on both devices. The first discrepancy directory was removed.

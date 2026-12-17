@@ -104,7 +104,7 @@ static float partial(const Byte* w,const Activation& a,int l) {
             int m=g<4?w[8+g]&63:(w[4+g]>>6)*16+(w[8+g]>>4);
             z=fp16(w)*(s*dot)-fp16(w+2)*(m*sum);
         }
-        acc+=z*a.scale[8*k+g];
+        acc=sycl::fma(z,a.scale[8*k+g],acc);
     }
     return acc;
 }
