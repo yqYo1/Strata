@@ -372,6 +372,11 @@ int main(int argc,char** argv) {
             float ff[2*rows];
             (b?gated_cpu<3>:gated_cpu<2>)(m,id,src,ff);
             if(memcmp(ff,result.data()+id*rows,rows*sizeof(float))) return 14;
+            (b?vector_cpu<3>:vector_cpu<2>)(m,id,src,ff);
+            for(int r=0;r<rows;++r) if(memcmp(ff+r,result.data()+id*rows+r,4)) {
+                fprintf(stderr,"vector mismatch %d %d %d cpu %a gpu %a\n",b,id,r,ff[r],result[id*rows+r]);
+                return 15;
+            }
             if(!b) {
                 pair_cpu<0>(m,id,src,orig);
                 pair_cpu<1>(m,id,src,four);

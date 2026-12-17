@@ -16004,3 +16004,13 @@ and logs. Test explicit AVX2 vector gate with original flags.
     clean 1673 a923434f6d6b243160d78cbd370ad493afec29cf6ed3064721baba7e9ef9fe30
     screen 459736 a0ccc945a2d0147c987ff4552215b7ce90dab020cd5e76e91832d387b10ce19a
     trace 45307 ba858a7d539e2b399a6c530666ca4e9b5c4c31c9833b692022d1d08d8034b728
+
+Removed 034d51917f standalone. Isolate gate vectorization
+before reverting any host flags. Same precise recipe, same
+GPU arms and gates. CPU 0/1 ordered Q8 scalar/vector gate,
+2/3 mixed scalar/vector gate. Require AVX2 eight-wide gate
+bit equality to GPU on both formats and matching CPU timed
+checksums per format. Compare 1/0 and 3/2 separately for
+each pool and 2/0, 3/1 for format wins. Require all three
+paired wins per pool for vector advancement on that pool.
+Use the same oracle checks, 01233210 schedule and budgets.

@@ -108,6 +108,26 @@ __attribute__((noinline)) static void pair_cpu(Pair weights,int id,const float* 
         }
     }
 }
+static F gate8(F g,F u) {
+    auto splat=[](float x){ return _mm256_set1_ps(x); };
+    F x=_mm256_max_ps(splat(-87.f),_mm256_or_ps(g,splat(-0.f)));
+    F k=_mm256_round_ps(x*splat(1.4426950408889634f),_MM_FROUND_TO_NEAREST_INT|_MM_FROUND_NO_EXC);
+    F r=_mm256_fmadd_ps(k,splat(-0.693145751953125f),x);
+    r=_mm256_fmadd_ps(k,splat(-1.4286068203094172e-6f),r);
+    F p=splat(1.f/40320);
+    for(float c:{1.f/5040,1.f/720,1.f/120,1.f/24,1.f/6,.5f,1.f,1.f})
+        p=_mm256_fmadd_ps(p,r,splat(c));
+    V exponent=_mm256_add_epi32(_mm256_cvttps_epi32(k),_mm256_set1_epi32(127));
+    F e=p*_mm256_castsi256_ps(_mm256_slli_epi32(exponent,23));
+    F top=_mm256_blendv_ps(g,g*e,_mm256_cmp_ps(g,splat(0),_CMP_LT_OQ));
+    return _mm256_div_ps(top,splat(1)+e)*u;
+}
+template<int mode>
+__attribute__((noinline)) static void vector_cpu(Pair m,int id,const float* src,float* y) {
+    pair_cpu<mode>(m,id,src,y);
+    for(int j=0;j<rows;j+=8)
+        _mm256_storeu_ps(y+j,gate8(_mm256_loadu_ps(y+j),_mm256_loadu_ps(y+rows+j)));
+}
 template<int mode>
 __attribute__((noinline)) static void gated_cpu(Pair m,int id,const float* src,float* y) {
     pair_cpu<mode>(m,id,src,y);
@@ -127,8 +147,8 @@ static void host_trials(Pair plain,Pair mixed,const float* src) {
             if(pthread_setaffinity_np(pthread_self(),sizeof(mask),&mask)) std::abort();
             alignas(64) float y[rows*2];
             for(int round=0;round<3;++round) for(int b:{0,1,2,3,3,2,1,0}) {
-                auto fn=std::array{gated_cpu<0>,gated_cpu<1>,gated_cpu<2>,gated_cpu<3>}[b];
-                auto m=b==3?mixed:plain;
+                auto fn=std::array{gated_cpu<2>,vector_cpu<2>,gated_cpu<3>,vector_cpu<3>}[b];
+                auto m=b>=2?mixed:plain;
                 sync.arrive_and_wait();
                 auto start=std::chrono::steady_clock::now();
                 double sum=0;
@@ -137,7 +157,7 @@ static void host_trials(Pair plain,Pair mixed,const float* src) {
                     sum+=y[i];
                 }
                 seconds[id]=std::chrono::duration<double>(std::chrono::steady_clock::now()-start).count();
-                auto& prev=sums[id][b==1?0:b];
+                auto& prev=sums[id][b/2];
                 if(!std::isfinite(sum)||(prev&&sum!=prev)) std::abort();
                 prev=sum;
                 sync.arrive_and_wait();
