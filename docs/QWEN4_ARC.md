@@ -15927,3 +15927,14 @@ Require 1 vs 0, 3 vs 2 for mixed improvement per path, 2 vs
 0 and 3 vs 1 for fusion per format on every paired mean.
 Same six-worker criterion. No promotion of approximation without
 wider range, long generation and model accuracy checks.
+
+ab414cc3c3 exited 13 after three traced launches. Separate
+Q8/8 first output g -0x1.4178b8p+2 u -0x1.031704p+1
+CPU 0x1.106e04p-4 GPU 0x1.106e02p-4 ref 0.0665111655659
+normalized GPU error 5.9245496e-8. No timing. Retire after
+verification and compare intermediate rounding.
+
+    /tmp/strata-q4-gumix-O58u3ycb
+    build.sha256 103 c9434e963298b82fd74b592b3beb7ee612a82b09d113c7f77f12f3523a3b2d35
+    screen 459200 f012e9db0b82d70a91b250df39636ce7c8aa5e4f4974dc5486077d5829ec3ab9
+    trace 30189 bfe8d20173fe1b33d13d5941d8766a6fb0e392496001079f76bfd7c6228a0b45
