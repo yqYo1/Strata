@@ -15535,3 +15535,37 @@ as latency risk. No production or model promotion from this test.
 1a7d4d3ea0 failed input admission before build. The original
 shard lives one directory above strata-v0229. Correct both
 paths, retain all digests and rerun the same plan.
+
+##### Mixed projection results and stronger converted controls
+
+6cb299906d1a84a5b268ecbb6b52296898947d1a passed. Same fast
+contraction warning. Max abs and error / absolute term sum for
+converted gate, original gate, converted up, original up respectively.
+
+    oracle 0 2.63447146e-06 3.02196859e-08
+    oracle 1 4.57296181e-06 4.89273119e-08
+    oracle 2 2.8519075e-06 3.22372688e-08
+    oracle 3 2.8519075e-06 3.22372688e-08
+
+Workers, round, us per pair 01233210. Every partial change
+beats 0, both together beat each alone on every paired mean.
+Six-worker means 55.396, 40.373, 48.386, 31.503 us. Single
+184.623, 127.649, 140.562, 67.006. Advance to stronger controls.
+Retire this verified binary and manifest.
+
+    1 0 187.0559 129.5801 139.4370 66.2581 65.6148 141.4996 127.0191 185.3133
+    1 1 183.5108 126.8618 140.6195 66.5221 66.9453 141.3413 126.2649 183.4326
+    1 2 183.9748 127.6635 141.2144 69.3890 67.3085 139.2616 128.5071 184.4531
+    6 0 55.6645 39.7301 49.0932 32.1341 32.5761 51.7460 42.0865 56.1637
+    6 1 53.9277 39.3931 48.5430 30.9248 30.2961 47.3704 38.9762 53.0265
+    6 2 55.9112 39.7349 46.2770 31.3574 31.7278 47.2870 42.3199 57.6821
+
+    /tmp/strata-mix-pqb7FcKr/screen 312072 50abd74015f7bf7609501a9309a32f28de854d7b2a08c20a2369a34f36d761f3
+    build.sha256 99 73e51619c858cc6234e91977d3ce36a9e2b7ca083f7c19e5f7a921919247a0cd
+
+Repeat same script and checks including scalar oracle. Replace timed
+arms 1/2 with Q8_0 opt and x4. Require bit equality with plain
+for all checked rows and equal timed checksums for all Q8 paths.
+Compare 1 and 2 vs 0 and each other. Require 3 faster than all
+three Q8 variants on every six-worker pair mean for further native
+mixed layout work. Keep the same single-core latency diagnostics.

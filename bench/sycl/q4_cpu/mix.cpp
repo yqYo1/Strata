@@ -16,6 +16,8 @@ void quantize_q8_K_avx2(const float*, void*, int64_t);
 void dot_q4_K_q8_K_opt(int, float*, const void*, const void*);
 void quantize_q8_0(const float*,void*,int64_t);
 void dot_q8_0_q8_0(int,float*,const void*,const void*);
+void dot_q8_0_q8_0_opt(int,float*,const void*,const void*);
+void dot_q8_0_q8_0_x4_avx2(int,float*,const void*,size_t,const void*);
 void dot_q6_K_q8_K_opt(int,float*,const void*,const void*);
 }
 using namespace strata::quant::avx2;
@@ -78,6 +80,18 @@ __attribute__((noinline)) static void run(Pair m,int id,const Input& a,float* y)
         else dot_q6_K_q8_K_opt(n,y+rows+r,u+r*U,a.k);
     }
 }
+template<bool four>
+static void converted(Pair m,int id,const Input& a,float* y) {
+    for(int r=0;r<rows;r+=four?4:1) {
+        if constexpr(four) {
+            dot_q8_0_q8_0_x4_avx2(n,y+r,m.g.at(id,r),q8,a.plain);
+            dot_q8_0_q8_0_x4_avx2(n,y+rows+r,m.u.at(id,r),q8,a.plain);
+        } else {
+            dot_q8_0_q8_0_opt(n,y+r,m.g.at(id,r),a.plain);
+            dot_q8_0_q8_0_opt(n,y+rows+r,m.u.at(id,r),a.plain);
+        }
+    }
+}
 using Kernel=void(*)(Pair,int,const Input&,float*);
 struct Arm {Pair m; Kernel fn;};
 int main(int argc,char** argv) {
@@ -123,6 +137,12 @@ int main(int argc,char** argv) {
         }
     }
     for(int i=0;i<4;++i) printf("oracle %d %.9g %.9g\n",i,worst[i],rel[i]);
+    const Arm trial[]={arms[0],{{g,u},converted<false>},{{g,u},converted<true>},arms[3]};
+    for(int id=0;id<jobs;++id) {
+        float y[3][2*rows];
+        for(int b=0;b<3;++b) trial[b].fn(trial[b].m,id,x[id],y[b]);
+        if(memcmp(y[0],y[1],sizeof(y[0]))||memcmp(y[0],y[2],sizeof(y[0]))) return 5;
+    }
     for(int workers:{1,6}) {
         std::barrier barrier(workers);
         double seconds[6]={},checks[6][4]={};
@@ -133,7 +153,7 @@ int main(int argc,char** argv) {
             if(pthread_setaffinity_np(pthread_self(),sizeof(mask),&mask)) std::abort();
             alignas(64) float y[2*rows];
             for(int rep=0;rep<3;++rep) for(int b:{0,1,2,3,3,2,1,0}) {
-                const auto arm=arms[b];
+                const auto arm=trial[b];
                 barrier.arrive_and_wait();
                 auto start=std::chrono::steady_clock::now();
                 double sum=0;
@@ -142,8 +162,8 @@ int main(int argc,char** argv) {
                     sum+=y[i]+y[rows+i];
                 }
                 seconds[id]=std::chrono::duration<double>(std::chrono::steady_clock::now()-start).count();
-                if(!std::isfinite(sum)||(checks[id][b] && checks[id][b]!=sum)) std::abort();
-                checks[id][b]=sum;
+                if(!std::isfinite(sum)||(checks[id][b==3?3:0] && checks[id][b==3?3:0]!=sum)) std::abort();
+                checks[id][b==3?3:0]=sum;
                 barrier.arrive_and_wait();
                 if(!id) {
                     printf("pool %d %d %d %.4f\n",workers,rep,b,
