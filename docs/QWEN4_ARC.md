@@ -15011,3 +15011,17 @@ No inference default changes. Retire verified closed logs.
     /tmp/strata-q4-clocks-8rhcjeq8 2 8934 20ae0c65fc0dca18dd4e62b49f60c8f685dd30b71574e86087e6669e0c798a74
     /tmp/strata-q4-clocks-cmo1_kaw 24 175235 2d8060ee261fa48c79726aec1132e22ef8730d40f7c187ab7239e430cf9eb070
     /tmp/strata-q4-clocks-8fhesnyk 24 166227 32acd8969a91da3dd8c531ddf23730129ae926e31de3f747e4bcc51779d9eb00
+
+##### G22 control failure isolation
+
+Run bench/sycl/q4_residency_failure.py with /usr/bin/python3 -B
+after push. Local host control fixture only, no speed measurement.
+Extract identical Niko MIT res_put and res_upload bodies in ordinary
+and panel builds (SHA256 9feca1ef16db013237ed7b6d535aa6cd154db6d5e004b47a9d7f44d34e2566f7).
+Use a local fake queue with a stale slot 7 and requested slot 19.
+Test primary then stage, modes success, submit exception, wait exception
+and latched async failure. Expect original to reach 19 then stale 7 in
+three cases. Repeat with wait_and_throw and fatal checks, require 19
+on success and no consumer on failure. Stop on disagreement. Controller
+pins compiler, runtime, flags and generated source construction and hashes
+each transient host probe before execution and cleanup. No engine change.
