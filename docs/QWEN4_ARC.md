@@ -12338,3 +12338,13 @@ e7a0146dae3775530e63c19c5e3e33815e48219d7548d0bdd23d6d4d1d64f1bc.
 Retry clean from the same sources and recipe with pipefail and
 head -c 67108864 on the combined log stream only. Require a shorter
 log and zero pipeline status. All G14 gates remain in force.
+
+##### G14 build identity
+
+Build 78b87baa482011c08bf41f22313d8bc4f8ab853a completed 144/144.
+Native diff and 32 patches unchanged. Executable sizes and SHA256
+verified against the new outputs, see qwen4_dflash2_build.json.
+Only the parity executable changed. Retire after push
+/tmp/q4-g14-build-z8XUrPC 5529548 bytes SHA256
+04d88565ba2da5ae739391ce6df511a45e2dbc18450e2f2017cde0ab61d4ecbc.
+Proceed with the diagnostic sequence above.
