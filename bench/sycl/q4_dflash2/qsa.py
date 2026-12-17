@@ -120,11 +120,14 @@ def gates(groups):
 
 
 def main():
-    require(len(sys.argv) == 2 and sys.argv[1] in ("short", "audit", "timing", "code", "prose", "exact-short", "exact-code", "exact-prose"), "choose audit or timing")
+    require(len(sys.argv) == 2 and sys.argv[1] in ("narrow-code", "short", "audit", "timing", "code", "prose", "exact-short", "exact-code", "exact-prose"), "choose audit or timing")
     require(digest(Path(sys.executable)) == PYTHON, "pinned Python")
     revision = git("rev-parse", "HEAD")
     action = sys.argv[1].removeprefix("exact-")
     exact = action != sys.argv[1]
+    if action == "narrow-code":
+        from service import qsa_generation
+        return qsa_generation("code", revision, exact=True, narrow=True)
     if action in ("code", "prose"):
         from service import qsa_generation
         return qsa_generation(action, revision, exact)

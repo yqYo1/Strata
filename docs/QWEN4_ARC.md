@@ -14333,3 +14333,19 @@ Closed down32 sources retired after cd07bc84dd. Original
 3491aad1eb456b95188fabf48da31628338e30a5 matches both files.
 All fill and pressure binaries and the cache replay capture
 were verified and removed. No remaining consumer of those files.
+
+##### G18 isolated QSA narrow histogram
+
+G14 AE passed code and prose. The G18 controls have shifted
+substantially. Hold decode, placement (2244 slots), draft,
+loan, prompt and continuation fixed and compare only the
+prefill selection histogram. G18 native gates and controller
+admission, 74 tests, qsa.py narrow-code, independent processes
+AE EA with mask 0 and 4. No trace. Require G18 EU code work
+and request, reasoning and answer digests, 33184 fresh, 1949
+generated, 1680/1737 accepted, unchanged placement, no faults.
+Stop on any mismatch. Require lower prompt and TTFT each pair,
+no lower mean TG and no higher mean wall for advancement.
+Keep discordant TG pairs pending further decode checks. No
+deployment from this screen. Preserve all samples then retire
+logs. Historical placement changes remain separate.

@@ -108,9 +108,12 @@ def qsa_decisions(groups, exact=False):
     return decisions
 
 
-def qsa_generation(case, rev, exact=False):
+def qsa_generation(case, rev, exact=False, *, narrow=False):
     from qsa import ARMS
     _, orders, _ = qsa_design(exact)
+    if narrow:
+        require(case == "code" and exact, "narrow scope")
+        orders = ("AE", "EA")
     continuation = None
     require(case in ("code", "prose") and git("rev-parse", "@{u}") == rev, "generation scope")
     admit(STATE)
@@ -133,6 +136,12 @@ def qsa_generation(case, rev, exact=False):
                 reference = key
             require(key == reference and row["output_sha256"] and row["reasoning_sha256"],
                     "request, placement or output evidence")
+            if narrow:
+                require(row["request_sha256"] == "89d5b557bde32636ffd92ee7717d4f3a9ba7b9188b5044b14dd7866dd6dd7c32"
+                        and row["reasoning_sha256"] == "7dfe4aa0ba27ab24a55e3e7a6a5d0782d224cdfc6257ad7707e994d31b3c85ff"
+                        and (row["read_tokens"], row["reused_tokens"], row["generated_tokens"],
+                             row["drafts_accepted"], row["drafts_offered"]) == (33184, 0, 1949, 1680, 1737),
+                        "narrow baseline drift")
             if exact:
                 observed = tuple(row[k] for k in ("reasoning_sha256", "output_sha256", "generated_tokens",
                                                   "drafts_accepted", "drafts_offered"))
@@ -143,6 +152,11 @@ def qsa_generation(case, rev, exact=False):
                 require(row["output_sha256"] == CODE and group[arm]["accept"] >= .60, "code or acceptance")
         groups.append(group)
     admit(STATE)
+    if narrow:
+        for metric in ("prompt", "ttft", "tg", "wall"):
+            a, e = ([g[k][metric] for g in groups] for k in "AE")
+            print("narrow", metric, a, e, statistics.mean(e)/statistics.mean(a), flush=True)
+        return
     for pair, result in qsa_decisions(groups, exact).items():
         print("generation comparison", pair, result, flush=True)
 
