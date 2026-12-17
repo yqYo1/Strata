@@ -14091,3 +14091,33 @@ one deterministic synthetic input each. Keep zero and ties on
 148. Record maximum relative L2 and absolute error, retaining
 individual timing samples. Still excludes pack cost, GPU
 handoff and thread pool. A pass permits a placement study.
+
+##### G18 AVX2 Unbound down result
+
+130 checks passed. Peak absolute 4.529953e-6 and peak relative
+L2 1.30896959e-7 vs binary64 on the same reconstructed inputs.
+A/X agree bitwise, B/C/D agree bitwise on these projections.
+These checks do not measure the change in activation quantization
+error or actual GPU agreement. Timings AXBCDDCBXA us/matrix.
+
+    f2dc7fff2a32b2b8fece00bbc03b5e44f5ffba2d /tmp/strata-down32-WbbADU8C
+    9750c922fb3591e718d3af5de6577e264ca74f9c39407f3db866ee01a7644ea6 38936
+    1 31.695 28.576 32.069 24.021 21.773 22.896 24.573 30.724 28.840 32.038
+    1 31.711 29.680 32.165 23.991 22.836 21.985 24.093 32.145 29.268 31.722
+    1 31.882 28.647 32.203 24.206 22.836 22.424 24.133 33.104 29.583 32.685
+    128 35.759 34.234 36.406 31.515 29.624 30.036 31.256 36.234 33.502 36.817
+    128 36.693 35.009 38.013 31.940 30.824 30.367 32.965 38.629 36.514 36.873
+    128 36.211 32.140 34.605 31.617 28.282 28.300 29.466 34.470 32.286 32.680
+
+A/X/B/C/D medians 31.802/29.054/32.155/24.113/22.630 hot,
+36.452/33.868/36.320/31.566/29.830 streaming. B misses X.
+C beats B and both controls, D beats all four every cycle.
+D saves 22.1% and 11.9% vs X. Eligible for placement tests only.
+A full copy for the 32 Q4_K down layers would add 4608 MiB host
+RAM. Compare shared packed transfer with GPU unpack vs on-demand
+CPU cache including cold packing before any adoption. The current
+host fixture assumes bounded finite values. Add range guards and
+replay real hidden values before integrating. Preserve G18 for
+paired placement and QSA tests. Retire the three down32 temporary
+directories after matching original sources and executable hashes.
+The child fixture remains the comparator for the packing study.
