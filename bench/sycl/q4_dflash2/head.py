@@ -103,11 +103,23 @@ def graph_checks(root, revision):
 
 
 def main():
-    require(sys.argv[1:] in ([], ["trace"]), "optional trace only")
+    require(sys.argv[1:] in ([], ["trace"], ["repeat"]), "expected trace, repeat or no arguments")
     require(digest(Path(sys.executable)) == PYTHON, "pinned Python only")
     revision = git("rev-parse", "HEAD")
     root = Path(tempfile.mkdtemp(prefix="strata-q4-df2-head-"))
     print(root, flush=True)
+    if sys.argv[1:] == ["repeat"]:
+        for selector, order in (("bf16", (1, 0, 0, 1)), ("q4", (0, 1, 1, 0))):
+            reference = None
+            for i, mode in enumerate(order):
+                folder = root / f"{selector}-{i}"
+                folder.mkdir()
+                result = graph_case(folder, revision, selector, mode)
+                if reference is None:
+                    reference = result
+                require(result == reference, "repeat graph or token/probability drift")
+        print("repeat PASS", flush=True)
+        return
     sample(root, revision, "trace")
     if sys.argv[1:]:
         return

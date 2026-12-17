@@ -12249,3 +12249,26 @@ per route per order. Require at least nine paired wins and median
 ratio below one in each order against mode 0. Packing also needs
 both orders against mode 1. Retain samples, trace control, hashes
 and decisions, retire raw folders after push. Component only.
+
+##### G13 projection replay failure at 2a41d97a7b3177f8505725be1a024c04bf69ac91
+
+61 host tests passed. Both traces matched G11 (1108384 unequal,
+peak 3.57627869e-07, native 267 split, unmasked 267 fused).
+Five sets passed on all modes. Raw Q4 refusal 2 and fallback 0,
+SoA Q4 0/1/2 and BF16 0 passed. BF16 1 stopped before replay with
+exit 1, head changed block after repacking 540344320 bytes.
+No timing, no promotion or driver fault. parity.cpp compares
+finite fn_ after the same eager block before/after preparation.
+The final norm produces fn_ before projection. This check cannot
+isolate the cause or bound the magnitude. No hidden tensor was
+saved. Retire after push, files, bytes and relative list hashes
+
+    /tmp/strata-q4-df2-head-uifmd_08 1 162648 213f7f59466cd9af82fcdc41487b4f03591d713e2310ffcd1ea2543c01217bc2
+    /tmp/strata-q4-df2-head-rtx6rtgo 9 178293 9558e0aa245027150a6702bff42b0910ee2402e69e68b0985e64bc8f1d952137
+
+After host tests, head.py repeat on unchanged G13. Try exact
+failed process first, then BF16 001 and Q4 0110 in fresh processes.
+Require original checks and identical 14 graph records per selector,
+stop on first failure. Diagnose repeatability only. Even a pass
+leaves earlier failure unresolved. Keep first hidden mismatch
+instrumentation for next native build.
