@@ -13049,3 +13049,17 @@ ordinary and unified fallbacks and staged source. After recheck
 retire only ~/.local/state/strata-sycl/qwen4-arc-0178-opt-panel,
 174 files 565058268 bytes relative inventory
 00dc419e95784b1304f89ac9e713013a2a498ccc2a593139ccbffa854b16dcb1.
+
+##### G16 expert routing and transfer demand
+
+G15 panel state retired after recheck. Locally authored patch 34
+adds optional routing IDs with actual dispatch kind after each
+native multi-record service and selected swaps with logical sizes.
+Underlying Niko source unchanged at 3c18849d1, same G15 pins with
+34 patches, clean build via qwen4_arc.sh --engine 0178-opt build,
+3600 s and 64 MiB combined log limit. No policy change. Check
+generated observer, binaries, masks and short Q4 layer service
+before long replay. Measure repeats per cap against G15. Test
+whether recently evicted slots explain enough requested traffic
+to justify a separate bounded VRAM cache without altering the
+residency map. No implementation adoption from trace replay.

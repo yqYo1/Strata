@@ -1,0 +1,31 @@
+--- a/engine/sycl/src/core/expert_source.cpp
++++ b/engine/sycl/src/core/expert_source.cpp
+@@ -2828,2 +2828,14 @@
+     const auto c4 = std::chrono::steady_clock::now();
++    // Observe the plan actually used, including all rows of calibration.
++    // Packed entries contain ID and placement (0 CPU, 1 resident, 2 PCIe).
++    static const bool decode_routes = std::getenv("STRATA_QWEN4_DECODE_ROUTES") != nullptr;
++    if (decode_routes && native && k == 8 && n_tok <= 8 && d.n_expert == 256) {
++        char line[64 * 5 + 1];
++        for (int64_t j = 0; j < n; ++j) {
++            const auto entry = unsigned(ids[j]) < 256 && kind[j] >= -1 && kind[j] <= 1
++                ? unsigned(ids[j]) | ((unsigned(kind[j]) + 1u) << 8) : 65535u;
++            std::snprintf(line + 5 * j, 6, " %04x", entry & 65535u);
++        }
++        std::fprintf(stderr, "Q4 routes %lld %lld%s\n", (long long)d.layers, (long long)n_tok, line);
++    }
+     pt("ran");
+--- a/engine/sycl/src/program/generate.cpp
++++ b/engine/sycl/src/program/generate.cpp
+@@ -9439,2 +9439,11 @@
+             if ((int) swaps.size() > o.adapt_swaps) swaps.resize((size_t) o.adapt_swaps);
++            static const bool decode_swaps = std::getenv("STRATA_QWEN4_DECODE_ROUTES") != nullptr;
++            if (decode_swaps) {
++                std::fprintf(stderr, "Q4 swaps %zu\n", swaps.size());
++                for (const Swap& s : swaps) {
++                    std::fprintf(stderr, "Q4 swap %d %d %d %d %lld\n", (int)s.layer, (int)s.in, (int)s.out,
++                                 (int)host_res[(size_t)s.layer * g.n_expert + s.out],
++                                 (long long)strata::kernels::cpu::expert_layout().blob_bytes(s.layer));
++                }
++            }
+             if (sycl_mirror_adapt()) {
