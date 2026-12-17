@@ -14967,3 +14967,8 @@ A default and M decode combine on. Require matching routes, work,
 Use clocks for attribution only. Require lower clean decode time in
 both pair directions and no mean prefill loss to advance. Hold on
 failed checks, preserve individual rows. No change to qualification.
+
+6925bc96d9 stopped before GPU submission. One of 74 host checks
+failed because test_mask_trace_coverage simulated only the old 145
+launches. Include the additional 53 and reject a partial receipt.
+Repeat unchanged G22 gates from host tests. No build input changes.

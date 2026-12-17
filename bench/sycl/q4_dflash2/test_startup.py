@@ -32,10 +32,10 @@ class ArcDriverChecks(unittest.TestCase):
     def test_mask_trace_coverage(self):
         import screen
         good = ("balanced prefill PASS 9 chunks\nprefill taps PASS\ndecode attention PASS masks=28\n"
-                + "mask pos=1\n" * 28 + "<--- urEnqueueKernelLaunch UR_RESULT_SUCCESS\n" * 145)
+                + "decode mixed PASS runs=53 masks=256\n" + "mask pos=1\n" * 28 + "<--- urEnqueueKernelLaunch UR_RESULT_SUCCESS\n" * 198)
         with mock.patch.object(screen, "run", return_value=good):
             screen.mask_trace(None, "revision")
-        for invalid in (good.replace("mask pos=", "", 1), good.replace("<---", "", 1),
+        for invalid in (good.replace("runs=53", "runs=52"), good.replace("mask pos=", "", 1), good.replace("<---", "", 1),
                         good.replace("SUCCESS", "ERROR", 1), good + "SYCL exception"):
             with mock.patch.object(screen, "run", return_value=invalid), self.assertRaises(RuntimeError):
                 screen.mask_trace(None, "revision")
