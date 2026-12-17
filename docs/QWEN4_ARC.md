@@ -12435,3 +12435,75 @@ need lower median prompt and TTFT and 3/4 wins for each with
 no lower median tg and no higher median wall. Require all five
 for the combination. Keep G13 losses separate. No deployment
 without quality, agent, state and full-context checks.
+
+##### G14 exact QSA results at 84cde1161a22cef48c3993d8dc10f8ddada3ddab
+
+62 host tests. B E I short audits passed, 4889 fresh, request
+b08d3665cd263c11e301a781af0332dd6aa57f7f7d13c55ea2bfd422be3a8354.
+Each 48880 mapped rows, B/I 97760 exact tiles, E/I 20510 direct
+and 28370 full selections. Stage counts 180/60/180. No half PV.
+Same binary, configuration and requests as G13 sustained, A B E I
+masks 0 1 4 5. 2244 slots, layer chunk 2048. Code loan 967
+capacity 2054356992, prose 969 capacity 2057895936. All restored.
+Fresh independent processes. Hash order request, answer, reasoning.
+Samples give arm, prompt ms, pp, TTFT seconds, generated, decode ms,
+tg, client wall seconds, accepted/offered.
+
+Code 33184
+
+    89d5b557bde32636ffd92ee7717d4f3a9ba7b9188b5044b14dd7866dd6dd7c32
+    99ceca676fbc02b8d8ba5ba58310339f19d54d2898d5c3ed477eda65220515bf
+    7dfe4aa0ba27ab24a55e3e7a6a5d0782d224cdfc6257ad7707e994d31b3c85ff
+
+    0-A 24086.3 1377.7 24.135 1949 21777.9 89.494396 45.887985 1680/1737
+    0-B 23189.7 1431 23.238 1949 22377.4 87.096803 45.589036 1680/1737
+    0-I 22046 1505.2 22.093 1952 21296.7 91.657393 43.364810 1684/1732
+
+Stopped on 0-I reasoning acaeb339b359d7017f3f46648590aa6e082396ecd00a67a096a5b6405d7aeaf6
+and draft work change. Same final answer. No speed gate passed.
+Repeat with the code prompt under native QSA audit and compare
+committed verifier distributions. A single mismatch cannot identify
+which phase changed. Keep G13 candidate holds.
+
+Prose 33254
+
+    8bb90f4d867345d027c2064c87d1cb7c8e31b8164f085843d41eaeb57707ab8d
+    f0d7357f960f7c97c9d2d20d76663f3a358589d72ff7119ef8739468dea8c492
+    09fe116c27fd6cb8b98c6e864781dfa923847e0f460d225c3ac3e652bf083c10
+
+    0-A 22976.6 1447.3 23.028 11700 275033 42.540350 298.035132 4060/5903
+    0-B 22792.3 1459 22.843 11700 276732.4 42.279112 299.550155 4060/5903
+    0-I 21720.5 1531 21.78 11700 275453.3 42.475440 297.199514 4060/5903
+    0-E 22447.4 1481.4 22.506 11700 274669 42.596726 297.141797 4060/5903
+    1-E 22882.3 1453.3 22.932 11700 282339.8 41.439429 305.248261 4060/5903
+    1-I 22557.9 1474.2 22.628 11700 274444 42.631648 297.045344 4060/5903
+    1-B 22451.1 1481.2 22.539 11700 277542.2 42.155751 300.055825 4060/5903
+    1-A 24697.8 1346.4 24.748 11700 303895.9 38.500026 328.618533 4060/5903
+    2-B 24139.1 1377.6 24.193 11700 301826.8 38.763953 325.992337 4060/5903
+    2-E 23633.3 1407.1 23.689 11700 299454.6 39.071031 323.112932 4060/5903
+    2-A 24954.7 1332.6 25.053 11700 299432.4 39.073928 324.454502 4060/5903
+    2-I 23871.6 1393 23.93 11700 300981.7 38.872795 324.881050 4060/5903
+    3-I 23539.3 1412.7 23.594 11700 300453.9 38.941082 324.018248 4060/5903
+    3-A 26597.6 1250.3 26.655 11700 303681.2 38.527245 330.304545 4060/5903
+    3-E 24415.6 1362 24.516 11700 300223.2 38.971006 324.705560 4060/5903
+    3-B 24180.8 1375.2 24.237 11700 300403.7 38.947590 324.610394 4060/5903
+
+Median ratios and paired wins in prompt, TTFT, tg, wall order
+
+    AB 0.945197/4 0.944479/4 1.045130/2 0.956503/2
+    AE 0.936823/4 0.936146/4 1.037490/3 0.962161/4
+    AI 0.928396/4 0.928134/4 1.049166/2 0.951222/3
+    BI 0.982225/3 0.982694/3 1.003862/3 0.994480/4
+    EI 0.991005/3 0.991442/3 1.011254/1 0.988632/2
+
+All 16 prose outputs and draft counts match. All five comparisons
+pass on this workload. A/B/E/I median pp 1339.5/1418.3/1430.2/1443.45
+and tg 38.801/40.552/40.255/40.708. The decode path did not change,
+AI won only two tg pairs. Do not infer a decode optimization.
+No deployment. Code, weak acceptance, agent, cold restore and
+physical context remain open. Retire after push, files, bytes and
+relative digest
+
+    /tmp/strata-q4-qsa-exact-short-8gil2fjk 6 43265 401cddbc8e6b015035d45c49c198b693231551e513c811616b72e70b6bbcc3a0
+    /tmp/strata-q4-qsa-code-ny7gvsen 18 124633 92a3dd4bd333402fdf517c1c5a0bf6363ecc9456cfe339efbe67beedda4bcd2a
+    /tmp/strata-q4-qsa-prose-cz8dgav1 96 977919 78ec245ccc18908944f153bccfa8bad50d805b7c14e6e67b11f766c2379bb7d6.
