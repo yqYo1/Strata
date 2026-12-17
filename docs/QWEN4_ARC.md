@@ -12715,3 +12715,28 @@ GPU work. Do not infer active CPU time or available speedup.
 Require clean decode max/min at most 1.05 and timed/clean mean decode
 ratio 0.95 through 1.05 to use for attribution. No speed adoption.
 Keep individual values and retire temporary logs after review.
+
+#### G14 interval screen stopped at 978b4d2ac8
+
+66 tests passed. No new fault or backend failure. Both requests
+matched 33184/1949, reasoning and answer, 1680/1737, 2244 slots,
+1599 MiB free and 493345/642560 resident hits. Clean then timed,
+prompt ms, TTFT s, decode ms, tg.
+
+    25592.2 25.695 23467.7 83.050
+    25024.6 25.104 23756.2 82.042
+
+Timed 271 windows, width 7.41, tokens/window 7.19, 87.66 ms.
+Verify 70.72, wait for GPU 32.73, pool 34.13 (plan 0.20, actq
+0.19, jobs 0.04, CPU 33.62), stage 0.06, commit 1.06, draft
+8.26 ms. Per layer window 11.65 CPU groups, 13.77 entries,
+45.51 hits, zero PCIe expert share. The aggregate nesting check
+failed specifically on 7.62 ms outside those intervals (8.69%).
+No control spread or observer qualification. Do not attribute
+the gap to computation. At generate.cpp:13398 and 13608, pending
+exchange completion and thread join fall outside the brackets.
+At verify.cpp:1948 the GPU waits for CPU results. Engine busy
+cannot distinguish this from useful arithmetic. Test static
+placement to isolate exchange sensitivity. Retire after push
+
+    /tmp/strata-q4-window-sql1eq59 12 83869 39afe60fa12d551217d2fe5d48c2f3f4e497f0dc85044f838295adc80a7d1c89.
