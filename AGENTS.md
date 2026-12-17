@@ -422,7 +422,11 @@ integration and testing.
   time, GPU utilization and critical-path wall time are different quantities.
   Use a profiler when attribution is unclear, then collect clean speed samples
   separately. Use unprivileged `xpu-smi` for supported GPU metrics following
-  the [profiling guidance](docs/RESOURCE_PROFILING.md). A stage percentage
+  the [profiling guidance](docs/RESOURCE_PROFILING.md). Keep EU counters
+  unknown when unavailable. Only use a privileged sampler after the owner
+  confirms a successful permission comparison and installs a fixed,
+  argument-free metrics command. Never elevate the engine or grant general
+  access to xpu-smi or its dump options. A stage percentage
   alone does not establish hardware saturation.
   Distinguish requested transfer bytes from measured bus traffic, job counts
   from arithmetic volume, and overlapping queue intervals from additive wall
