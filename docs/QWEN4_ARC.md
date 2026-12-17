@@ -18572,3 +18572,173 @@ It does not show a transfer error during 8P4. Before promotion, verify
 the actual engine guard, queue handler and next-consumer ordering on
 the panel. Ordinary builds need their own asynchronous failure handling.
 Keep the child open for that change and the G22 phase separation repeat.
+
+### G23 guarded publication and factorial checks
+
+Keep the guarded implementation in the experimental panel pending ordinary queue integration and broader validation. The combined code trial improved both phases. Independent failures remain open.
+
+##### G22 panel retirement for guarded phase comparison
+
+Control audit completed. Carry the same G22 kernel and baseline
+forward together into G23 to test phase separation behind the same
+publication checks. Retire ~/.local/state/strata-sycl/qwen4-arc-0178-opt-panel
+only after repeating source, recipe, manifest, executable, tree and
+ownership checks. The measured revision d1f62f774b is reachable from
+both pushed branches. Keep ordinary and unified fallbacks unchanged.
+
+    174 565545637 7b5c10342b14845380606c0828deb7e0be1896de05cfbb629df572181ff505b9
+
+##### G23 guarded placement publication
+
+G22 tree matched and was removed under lock. Use the identical clean
+G22 0178-opt panel recipe, Niko base and environment plus local patch
+40. Manifest 84f0fa0321070b89d4825d127e5e99f7fad1ce71d864739dd08e9e6d6067e572.
+The in-order queue uses create_queue_impl(true) with the latched DPCT
+handler. Check that latch after waiting for expert copies before
+committing slots. At table transfer, wait_and_throw and check the
+latch. A failed table invalidates the serving process because the
+host mapping has already changed. Preserve the existing fatal SYCL
+exception policy. Verify the exact staged lambdas with the same
+16-case offline probe and repeat host, mask and model admission gates.
+No speed credit for this fix.
+
+Optional STRATA_QWEN4_RES_CHECK reads back all 10240 entries after
+each blocking adaptive publication, checks exact agreement, bounds
+and uniqueness on a single device. Use only in separate diagnostics.
+This tests the table before use, not weight payloads or later reads.
+Freeze model controls and comparison order separately before launch.
+
+##### G23 product and controls
+
+aba8448186e58489877d4a75259b18a3432e6eb0 built the three pinned
+products in tools/sycl/qwen4_dflash2_build.json. Regeneration matched.
+Offline probe matched the staged publication functions and both source
+and binary digests of 1763b768ff. Both scopes read 19 on success,
+the old code reached stale 7 in six failures, and the guard exited 1
+before consumption in six. This is a control-flow test only. Retire
+the closed checked log after recording it.
+
+    /tmp/q4-g23-build-UR57kgs 5530938 2bd7a9ab24f78e83eafb26ec06c89706f15c0de369ee5e3cd2d7e9cdcbbfee9a
+
+Run 75 host tests, mask (198 launches), admit (4889), table-check
+AM with timing and readback, then mixed-reverse MAAM clean without
+either observer. Same G22 code settings, work, placement, hashes,
+route checks and stop on any failed check. A and M both have guard 40.
+Require 67..68 checks after calibration and 69..70 overall (trailing
+swap drain may fall outside request), each covering 10240 entries,
+2244 occupied, no alias or disagreement. Compare adaptive timing
+counts separately. No speed claims from those reads. For clean
+repeat require both paired TG wins and no mean PP loss. Opposing PP
+outcomes across orders require further isolation before promotion.
+No relaxation of the original G22 outcome or model qualification.
+
+##### G23 table audit and reverse order
+
+5a2b802056f5f2dfa5dc25aa8d4ea11220d498ce passed 75 tests, 198
+mask submissions and 4889 short layer admission. Same G22 work in
+all six fresh processes including both content digests, 33184 read
+without reuse, 1949 generated, 1680/1737 accepted and 493345/642560
+hits. Same 2244 calibrated slots, 1599 MiB free, 967 borrowed and
+refilled. Only M recorded widths 2..8. Timed rows use the G22
+columns. Both sets of 69 reads matched the host, each with 10240
+entries, 2244 occupied and no aliases. Each had 67 checks after
+calibration matching 67 timed publications, 5626 swaps and 271
+verification windows. This covers the instant after publication,
+without validating payloads, the subsequent device read or G21 8P4.
+No assertion that the added waits are free or that the readback
+did not affect timing.
+
+    0A 21237.9 21.321 17820.2 109.370 39.118 1599 54.70 22.98 27.91 7.31 833.677
+    1M 21222.4 21.309 17302.1 112.645 38.588 1599 52.78 21.50 27.72 7.31 834.475
+
+    0M 21222.1 21.267 17454.4 111.662 38.699 1599
+    1A 21236.1 21.281 17795.6 109.521 39.055 1599
+    2A 21233.9 21.278 17813.0 109.414 39.069 1599
+    3M 21217.5 21.262 17272.2 112.840 38.512 1599
+
+MAAM passes the local gate. Clean TG 109.4675 to 112.251
+(+2.54%), PP 1562.7 to 1563.8. G22 AMMA prefill loss unresolved
+because both order and build changed. Retire verified closed logs.
+
+    /tmp/strata-q4-dflash2-mask-ue6l2_h9 1 1046926 65498789f89851653030a09cc4ddbbc1929a093d6607e2c626e99b9accef1df3
+    /tmp/strata-q4-clocks-c3jm_kcz 2 8860 b3fec3648b47f7bc7e8cd93b60ed2e4be244447458139278f2f93eb855c8b946
+    /tmp/strata-q4-clocks-df2dhj9q 12 94311 6881ca5eb50a9f987b353a77b762e8b280ead2f0a6b896bb9488d00d01e8cdbc
+    /tmp/strata-q4-clocks-vyt7jemx 24 165917 e29c1abc2d798de2b4d01beecb1b92cdd1a17b975659375ddd7b595fe443f22a
+
+Repeat G22 order on this G23 binary with gpu_probe.py mixed-clean
+AMMA after 75 tests. Identical work, settings, stop rules and gates
+as MAAM, no readback. Check both pair directions for lower decode
+time and no mean prefill loss separately in AMMA. Require both
+orders on this binary for a repeatable local win. Preserve the old
+failure independently and defer broad qualification.
+
+##### G23 AMMA and factorial plan
+
+e8a0b1cd2910572227b62db91e763654e5c18a38 passed 75 tests and
+all four work checks with identical G23 hashes, placement and
+acceptance. Columns as MAAM.
+
+    0A 21209.9 21.254 17662.6 110.346 38.895 1599
+    1M 21250.6 21.295 17290.4 112.722 38.562 1599
+    2M 21210.2 21.254 17257.1 112.939 38.489 1599
+    3A 21228.3 21.272 17843.5 109.227 39.093 1599
+
+Both decode pairs improve but mean prompt +11.3 ms fails AMMA.
+Across both orders descriptive PP 1563.29 to 1563.43, TG 109.627
+to 112.541. Do not pool away the failure. The 296 ms gap did not
+repeat on this build. No identified prefill mechanism. Retire after checks.
+
+    /tmp/strata-q4-clocks-lezdmtud 24 165858 a1ff63b85147defde89953e42b41c440aa66f60921fe6587dee42b34ce52c36a
+
+G18 narrow selection saved about 650 ms prompt but missed mean
+TG. Test independent prefill and decode selection on G23 in one
+balanced factorial. Run 75 checks then gpu_probe.py mixed-qsa,
+A E B M M B E A fresh processes. A unchanged, E only prefill
+histogram mask 4, M only mixed decode, B both. Same G23 code
+controls, no observers, require matched prompt, loan, work and
+output hashes, all fusion widths recorded only for M and B.
+Stop on any invalid run. This is an interaction diagnostic, no
+promotion from a combined gain. Report E:A and B:M prompt and
+TTFT wins both halves with no mean TG loss, M:A and B:E decode
+wins both halves with no mean PP loss. Require lower client wall
+both halves for B:A and inspect differences of differences. Keep
+each failed contrast independent. Prior G18/G22/G23 holds stand.
+
+##### G23 factorial at ddf0eee702
+
+ddf0eee702f79dd970fd0ae3f9b917e12962a00a passed 75 tests and eight
+independent clean code processes. Engine aba8448186, Niko MIT
+3c18849d1ec6a9d737c05a691b0f339f502da6e5, strata SHA256
+43571e77830576e10b65e3ccae46cde4db4f42f538ae9ea4261911b9d7f9e4e5.
+Unbound Q4_K_M B570 DFlash2 Q4 spec 8 confidence .6 thinking,
+65536 context NVFP4 RAM Engram, layer-major cap 40960 chunk 2048,
+2244 slots, 1599 MiB free. 967 slots lent and restored. All matched
+33184 fresh, 1949 generated, 1680/1737 accepted, 493345/642560 hits,
+the G18 code request and G22 reasoning and answer digests.
+M and B alone recorded widths 2 through 8. Prompt ms, PP, TTFT s,
+decode ms, TG and client wall s. Arithmetic means over displayed
+samples per arm, one measured request per fresh process.
+
+    0A 21226.8 1563.3 21.301 17838.4 109.259 39.117
+    1E 20607.0 1610.3 20.651 17735.0 109.896 38.364
+    2B 20585.0 1612.1 20.628 17356.9 112.290 37.963
+    3M 21225.6 1563.4 21.269 18809.2 103.620 40.055
+    4M 21209.0 1564.6 21.254 17306.6 112.616 38.538
+    5B 20579.2 1612.5 20.624 17321.6 112.518 37.922
+    6E 20583.4 1612.2 20.627 17716.9 110.008 38.323
+    7A 21213.5 1564.3 21.258 17833.7 109.287 39.070
+
+E:A and B:M both improve prompt and TTFT twice with no mean TG
+loss. The narrow selection saves 624.95 ms without fusion and
+635.2 ms with it, a 10.25 ms difference. B:E passes both decode
+pairs and mean PP. M:A fails decode in the first half. Retain
+the full 103.620 to 112.616 spread. The 3M delay is unattributed
+with clean observers. Fusion TG differences B-E +2.452 and M-A
+-1.155 differ by 3.607 tok/s and include that slow process. Do
+not infer a causal interaction. B:A client wall wins both halves,
+39.0935 to 37.9425 s. Keep narrow plus mixed as an experimental
+pair for the next weaker acceptance and agent checks. No standalone
+M adoption, no phase regression waived, no new default. Preserve
+the panel for these consumers. Retire verified captures.
+
+    /tmp/strata-q4-clocks-idr8x2dm 48 331928 b0e02f1d512dbe45372a093344a4a72e436698b04730519ca3b08390d3c9a7a0
