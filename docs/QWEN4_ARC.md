@@ -14121,3 +14121,23 @@ replay real hidden values before integrating. Preserve G18 for
 paired placement and QSA tests. Retire the three down32 temporary
 directories after matching original sources and executable hashes.
 The child fixture remains the comparator for the packing study.
+
+##### G18 AVX2 decode cache fill
+
+D saved 4.038 us per 576 KiB down matrix vs X streaming. Test
+whether packing on demand consumes that saving. Same source,
+host, 128 layer 6 matrices and 130 numerical checks. Require
+all AVX2 packed bytes match scalar tile, fused first output
+matches D bitwise and timed P/F checksums match D. No new
+engine generation. Use down32.bash with pushed revision.
+X four-row Q8_K, D prepacked, P AVX2 fill then D, F fill and
+project each row in one loop then use D on hits. Run XDPFFPDX
+three times for each R=1,4,8,16,32,64 uses per fill, 64 passes
+each through the same 72 MiB of weights varying activations.
+Time from first pass, force refill every R passes starting at
+zero. Preallocated buffers after correctness checks. Excludes
+allocation, eviction policy, tag checks, thread pool and GPU.
+Report us/call. A reuse point qualifies for follow-up if every
+cycle's pair mean beats X there and at all larger R, compare
+F vs P separately under the same criterion. No model adoption.
+Record samples and hashes then retire this standalone build.

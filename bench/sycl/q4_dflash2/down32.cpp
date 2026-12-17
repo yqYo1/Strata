@@ -168,6 +168,48 @@ static Row tile(Row r) {
     return r;
 }
 
+// Two pairs of groups per lane, with groups 0..3 below and 4..7 above.
+static inline void pack_row(const Row& src, Row& dst) {
+    for(int k=0;k<2;++k) {
+        const Block& b=src.b[k];
+        Block& o=dst.b[k];
+        memcpy(&o,&b,16);
+        V words[2];
+        const V low=_mm256_set1_epi8(15);
+        for(int i=0;i<2;++i) {
+            V a=load(b.w+32*i),c=load(b.w+32*i+64);
+            V x=_mm256_permute2x128_si256(a,c,0x20);
+            V y=_mm256_permute2x128_si256(a,c,0x31);
+            V even=(x&low)|_mm256_slli_epi16(y&low,4);
+            V odd=(_mm256_srli_epi16(x,4)&low)|_mm256_andnot_si256(low,y);
+            V pair0=_mm256_unpacklo_epi32(even,odd);
+            V pair1=_mm256_unpackhi_epi32(even,odd);
+            if(i==0) {
+                words[0]=pair0;
+                words[1]=pair1;
+            } else {
+                _mm256_storeu_si256((V*)o.w,_mm256_unpacklo_epi64(words[0],pair0));
+                _mm256_storeu_si256((V*)(o.w+32),_mm256_unpackhi_epi64(words[0],pair0));
+                _mm256_storeu_si256((V*)(o.w+64),_mm256_unpacklo_epi64(words[1],pair1));
+                _mm256_storeu_si256((V*)(o.w+96),_mm256_unpackhi_epi64(words[1],pair1));
+            }
+        }
+    }
+}
+
+__attribute__((noinline)) static void pack_all(const Row* src, Row* dst) {
+    for(int r=0;r<rows;++r) pack_row(src[r],dst[r]);
+}
+
+__attribute__((noinline)) static void pack_dot(const Row* src,Row* dst,const float* x,float* y) {
+    Act a[2];
+    for(int k=0;k<2;++k) prepare_vector(x+256*k,a[k]);
+    for(int r=0;r<rows;++r) {
+        pack_row(src[r],dst[r]);
+        y[r]=project<true>(dst[r],a);
+    }
+}
+
 static void verify(const Row* w,float* x) {
     float a[rows],b[rows],c[rows];
     run<'A'>(w,x,a); run<'X'>(w,x,b);
@@ -178,6 +220,12 @@ static void verify(const Row* w,float* x) {
     if(memcmp(b,c,sizeof(b))) std::abort();
     run<'D'>(t.data(),x,c);
     if(memcmp(b,c,sizeof(b))) std::abort();
+    std::vector<Row> tmp(rows);
+    pack_all(w,tmp.data());
+    if(memcmp(tmp.data(),t.data(),rows*sizeof(Row))) std::abort();
+    std::fill(tmp.begin(),tmp.end(),Row{});
+    pack_dot(w,tmp.data(),x,c);
+    if(memcmp(tmp.data(),t.data(),rows*sizeof(Row))||memcmp(b,c,sizeof(b))) std::abort();
     double err=0,ref=0,maxerr=0;
     for(int r=0;r<rows;++r) {
         double y=0,mag=0;
@@ -236,25 +284,35 @@ int main(int argc,char** argv) {
     for(int j=0;j<512;++j) edge[j]=j%32==0?127.f:(j%32-16)+0.5f;
     verify(w.data(),edge);
     for(int i=1;i<count;++i) verify(w.data()+rows*i,x[i]);
-    for(int n:{1,count}) for(int rep=0;rep<3;++rep) {
-        for(char m:"AXBCDDCBXA") {
+    // One-time allocated destination, each sweep starts with empty logical tags.
+    // One call per expert per pass. R is uses including the first miss.
+    for(int uses:{1,4,8,16,32,64}) for(int rep=0;rep<3;++rep) {
+        double ref=0;
+        for(char m:"XDPFFPDX") {
             if(!m) break;
-            auto f=m=='A'?run<'A'>:m=='X'?run<'X'>:m=='B'?run<'B'>:m=='C'?run<'C'>:run<'D'>;
-            auto data=(m=='C'||m=='D')?t.data():w.data();
             auto sweep=[&](){
                 double sum=0;
-                for(int pass=0;pass<16;++pass) for(int i=0;i<count;++i) {
-                    f(data+(i%n)*rows,x[i],y);
+                for(int pass=0;pass<64;++pass) for(int i=0;i<count;++i) {
+                    auto input=x[(i+pass)%count];
+                    auto src=w.data()+i*rows;
+                    auto dst=t.data()+i*rows;
+                    if(m=='X') run<'X'>(src,input,y);
+                    else if(m=='F' && pass%uses==0) pack_dot(src,dst,input,y);
+                    else {
+                        if(m=='P' && pass%uses==0) pack_all(src,dst);
+                        run<'D'>(dst,input,y);
+                    }
                     sum+=y[i];
                 }
                 return sum;
             };
-            auto warm=sweep();
             auto start=std::chrono::steady_clock::now();
             auto check=sweep();
             auto end=std::chrono::steady_clock::now();
-            if(!std::isfinite(check)||check!=warm) std::abort();
-            printf("%d %c %.3f %.9g\n",n,m,std::chrono::duration<double,std::micro>(end-start).count()/(16*count),check);
+            if(m=='D') ref=check;
+            if(!std::isfinite(check)||((m=='P'||m=='F')&&check!=ref)) std::abort();
+            printf("%d %c %.3f %.9g\n",uses,m,std::chrono::duration<double,std::micro>(end-start).count()/(64*count),check);
+            fflush(stdout);
         }
     }
 }
