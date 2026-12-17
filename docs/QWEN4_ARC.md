@@ -13634,3 +13634,41 @@ Retire after push (path, files, bytes, digest).
     /tmp/strata-q4-clocks-bdp3u5mm 2 8886 0ebc1b2fae25b7f4afb9f42a1883a9dad074879442099ca840f59d8f52386837
     /tmp/strata-q4-quality-vsnerm5i 10 2070631796 92a1796449de9ec5723eb1ea6f7b72e87503a12f28ad231039c4bee48641c8c7
     /tmp/strata-q4-allocation-3mur4ffh 36 247224 7a5eb0729be3c9d0f12ba77ee3afe7600203e597fa32455d56f8d79bcd18dd24
+
+##### G17 decode row assembly and weighted reduction screen
+
+Unbound G16 measured 45.5–45.9 VRAM hits for 7.26–7.41 tokens
+per layer-window. In verify.cpp post, the host-planned native
+batched path with no remote, T>1, K=8 and N=2048 issues three
+launches, irrespective of the all-resident gated specialization.
+At T=8 with 50 hits this writes 64 rows, reads and rewrites
+50 and consumes 64. B avoids 100 intermediate row transfers.
+C avoids all 228 (74,711,040 logical bytes per 40 layers) and
+80 launches. Neither saves the 14 mapped host reads per layer.
+Cache, launch pressure, serialization of mapped loads and loss of
+overlap at the shared-expert join make wall benefit unknown.
+Earlier B alone lost in MTP despite encouraging eager times.
+
+Use bench/sycl/q4_fusion/fixture.sh build/check/time/time on G17.
+Own cd98051d32 controller and B adapted from this fork. MIT Niko
+3c18849d1 G17 copy/add/combine bodies extracted for A. B combines
+the first two, then reduces identically. Locally authored C fuses
+the reduction into B via a subgroup mask. Removing materialization
+requires selecting the owner in the consumer. Keep hit +0, uncached
+host pairs, first multiply and ordered FMAs. Exclude device plans,
+single-row, remote and other layouts. No prefill change. These
+are eager kernel measurements only, excluding dispatcher, graph,
+other queues, CPU publication and waits. No model speed inference.
+
+Require traced and validated shuffled T=2,5,7,8 for seven counts
+each, including 0, full and tails, poisoned unused owners and
+signed zero, exact vs independent CPU oracle. Recheck every timed
+case. Two clean independent processes each run ABCCBA per shape,
+16 warmups then 1024 submissions per batch, one drain. Report us
+per triplet or replacement. Primary T=7/44 and 8/50. Other cases
+are diagnostics. Require lower mean and both paired wins in each
+process at both primary shapes for B:A, C:B and C:A separately.
+C must beat both to advance. Require >=1ms per primary batch.
+Stop on fault, mismatch, validator errors or timeout. 660s build,
+150s per run and 64 MiB output each. Retire the temporary build
+and traces after compact evidence. Keep G17 for numerical replay.
