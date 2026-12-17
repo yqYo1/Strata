@@ -14377,3 +14377,23 @@ Recheck timing with independent repeats and matched handoff.
 Retain G18. Retire verified logs after push.
 
     /tmp/strata-q4-qsa-code-1ch0y53j 24 165487 f68847024b7695944fd31e0b5935f0548c2b239fcb7af11d282b6dc91f8b7ab7
+
+##### G18 QSA handoff and window attribution
+
+The previous clean AE EA result failed the mean decode gate by
+0.139% (about 0.091 ms/window). Keep that decision. With the
+same G18 code configuration and 74 host checks run natural.py
+handoff AE first. Require exact historical committed logits,
+answer, reasoning, draft counts, 271 windows, matching widths,
+GPU-published activation and route hashes over 10840 layers
+and matching placements and swaps. No equality claim for
+unused buffer rows or unobserved state. Stop on mismatch.
+Then gpu_probe.py narrow-clocks EA AE independently, without
+logit or routing capture. Require same counts, hashes, loan,
+worker binding, 5626 swaps applied, nested timers and bounded
+residual. Compare per-window paired changes in CPU, GPU-reach
+wait, draft and adaptive exchange. Attribute a repeatable cost
+only when it increases both pairs by at least 0.091 ms/window
+and decode also worsens both times. Observer data cannot
+qualify speed or override the clean loss. Preserve original
+samples, retire temporary logs after push. No native changes.

@@ -350,7 +350,7 @@ def process(root, revision, label, arm, case, window=40960, trace=False, *, swee
             extra.update(STRATA_QWEN4_QSA_REPORT="1", STRATA_QWEN4_QSA_CHECK=str(int(bool(service_mask))))
     if swaps is not None:
         if capture is not None:
-            require(not audit and service_mask == 0 and not timing and not exchange, "placement capture")
+            require(not audit and (service_mask == 0 or (service_mask == 4 and swaps == 96)) and not timing and not exchange, "placement capture")
             extra.update(STRATA_QWEN4_DECODE_ROUTES="1", STRATA_DOORBELL_CHECK="1", STRATA_LAYER_HASH_FILE=str(path.parent / "layers"))
         else:
             require(exchange and timing, "exchange clocks")
@@ -368,7 +368,8 @@ def process(root, revision, label, arm, case, window=40960, trace=False, *, swee
         require(timing, "fixed interval diagnostic only")
         extra["STRATA_QWEN4_BENCH_FIXED"] = "1"
     if timing:
-        require(case == "code" and service_mask is None and sweep is None and recurrence is None and
+        mask_clock = service_mask in (0, 4) and exchange and not static_code and swaps is None
+        require(case == "code" and (service_mask is None or mask_clock) and sweep is None and recurrence is None and
                 arm == "Q" and not trace and capture is None, "decode scope")
         extra["STRATA_DECODE_TIMING"] = "1"
     extra["STRATA_DF2_RING_LOG"] = "1"

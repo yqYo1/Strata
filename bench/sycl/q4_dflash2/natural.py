@@ -228,7 +228,7 @@ def weight_budget(routes, batches, layout):
 
 
 def main():
-    require(sys.argv[1:] in (["audit"], ["capture"], ["placement"], ["weights"]) and sys.byteorder == "little"
+    require(sys.argv[1:] in (["audit"], ["capture"], ["placement"], ["weights"], ["handoff"]) and sys.byteorder == "little"
             and digest(Path(sys.executable)) == PYTHON, "natural code diagnostic")
     audit = sys.argv[1] == "audit"
     rev = git("rev-parse", "HEAD")
@@ -238,13 +238,14 @@ def main():
     print(root, flush=True)
     records, requests = {}, set()
     weights = sys.argv[1] == "weights"
-    placement = weights or sys.argv[1] == "placement"
+    handoff = sys.argv[1] == "handoff"
+    placement = handoff or weights or sys.argv[1] == "placement"
     if weights:
         from intervals import expert_pack
         layout = expert_pack()
     layers, traces = {}, {}
-    for i, arm in enumerate("A" if weights else "AAAA" if placement else "ABEI" if audit else "AIIA"):
-        cap = (96, 64, 64, 96)[i] if placement else None
+    for i, arm in enumerate("AE" if handoff else "A" if weights else "AAAA" if placement else "ABEI" if audit else "AIIA"):
+        cap = 96 if handoff else (96, 64, 64, 96)[i] if placement else None
         label = f"{i}-{arm}"
         folder = root / label
         require(shutil.disk_usage(root).free > 8 << 30, "disk budget")
@@ -280,6 +281,10 @@ def main():
             widths = [width for _, width, lane in ids if lane == 0]
             layers[label] = layer_inputs(path.parent / "layers", widths)
             observed = routed_experts(server, path.parent / "layers", cap, widths)
+            if handoff:
+                print("handoff", label, hashlib.sha256(json.dumps(layers[label]).encode()).hexdigest(), sha, flush=True)
+                require(sha == "793f7c781d44e2e33bbc32ca0c6658fa117c4a1b22f5e38bf34fe34705eee8ac"
+                        and layers[label] == layers["0-A"], "changed verifier inputs or logits")
             if weights:
                 require(sha == "793f7c781d44e2e33bbc32ca0c6658fa117c4a1b22f5e38bf34fe34705eee8ac"
                         and layout == expert_pack(), "baseline logits or layout")
