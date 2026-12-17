@@ -13555,3 +13555,27 @@ Use same G16 compiler and dependency pins, patch manifest
 Full qwen4_arc.sh --engine 0178-opt build, 3600 s and 64 MiB log.
 Keep for imminent phase comparison and numerical replay.
 No adoption from this build.
+
+##### G17 build and loan screen
+
+Build 855e889371237156caf4dc849e03256cf2cbb3c6 complete, native diff
+f17f402671d8e078a6eb2307328622760ef7e0b98b5222e8ed26cbb32b5424b6.
+Checked renderer, dependency manifests and executable identities in
+tools/sycl/qwen4_dflash2_build.json. Strata 164573576 bytes SHA256
+5b01fe553f487158d57b5df28240a9294f2bfa1dabe4549e3442f368fc5fc2f3.
+Retire /tmp/q4-g17-build-rURBnIB 5529548 bytes SHA256
+25ea97f20a89fd51c4faa0b6cf0a878bdc6204271e629a02664af165b01cd00b
+after push. Require 70 tests, screen.py mask and gpu_probe.py admit.
+Then quality.py loan BD under the G16 fixed plan, identical B
+placement, D sets only the 2244 loan end. Require B 1444..2447
+and D 1244..2244 exclusive with exact G16 B/A capacities,
+all slots restored, identical layer inputs, IDs, assignments,
+widths and raw logit files, same committed G16 B distributions.
+Only then run gpu_probe.py loan-clean ABDDBA using G16 clean
+allocation gates. D must match B work. Compare capacity B to A,
+loan D to B, both D to A within each triplet. For phase follow-up
+require higher mean pp and lower mean TTFT for prefill, both tg
+wins for decode. Joint follow-up additionally requires lower mean
+client wall, preserving the numerical and held-out requirements.
+Stop on error or mismatch. Use same time and output limits as G16.
+Retire logs and captures after compact evidence.

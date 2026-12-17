@@ -123,8 +123,10 @@ def worker(root, rev, label, arm, allocation=None):
     if allocation:
         observer.update(STRATA_QWEN4_DECODE_ROUTES="1", STRATA_DOORBELL_CHECK="1",
                         STRATA_LAYER_HASH_FILE=str(session / "layers"))
-        if allocation in ("B", "C"):
+        if allocation in ("B", "C", "D"):
             cmd[cmd.index("--expert-cache")+1] = "1548"
+        if allocation == "D":
+            observer["STRATA_QWEN4_PREFILL_LOAN_END"] = "2244"
         if allocation == "C":
             payload = pressure_profile(profile)
             profile = root / "pressure.strp"
@@ -143,7 +145,7 @@ def worker(root, rev, label, arm, allocation=None):
                  STRATA_QWEN4_PREFILL_QSA=str(mask), STRATA_LOGITS_DUMP=str(path),
                  STRATA_FOLLOW_LOGPOS=str(token_log), **observer)
     server = (folder / "server.log").read_text(errors="replace")
-    check_slots(server, {"B": 2447, "C": 2381}.get(allocation, 2244))
+    check_slots(server, {"B": 2447, "C": 2381, "D": 2447}.get(allocation, 2244))
     if allocation:
         free, = re.findall(r"(\d+) MiB of VRAM free with everything loaded", server)
         require(int(free) >= 1024, "reserve")
@@ -232,13 +234,46 @@ def allocation_quality(root, rev):
     admit(STATE)
 
 
+def loan_quality(root, rev):
+    baseline = None
+    for arm, first, end, size in (("B", 1444, 2447, 2127527936), ("D", 1244, 2244, 2126716928)):
+        require(shutil.disk_usage(root).free > 6 << 30, "temporary space")
+        folder = root / arm
+        folder.mkdir(mode=0o700)
+        key, sample = worker(folder, rev, arm, "A", allocation=arm)
+        server = (folder / "fixed/server.log").read_text(errors="replace")
+        bound, = re.findall(r"Q4 loan first=(\d+) end=(\d+) slots=(\d+) bytes=(\d+) need=(\d+)", server)
+        begin, stop, slots, capacity, need = map(int, bound)
+        print("loan", arm, bound, flush=True)
+        require((begin, stop, slots, capacity) == (first, end, 2447, size) and 0 < need <= size and
+                f"slots={end-first} capacity={size} refilled={end-first}" in server,
+                "loan receipt")
+        layers, routes = assignments(folder, sample[1])
+        sha = hashlib.sha256()
+        with sample[0].open("rb") as f:
+            for ptr, _, _ in sample[1]:
+                f.seek(ptr)
+                sha.update(f.read(4*VOCAB))
+        require(sha.hexdigest() == "ff13e67522ffc0064bb8e58db68c6ec31f67d37583f04eefbeac3eb84c3e96ec",
+                "G16 B drift")
+        current = (key, need, sample[1:], layers, routes)
+        if baseline is None:
+            baseline = current
+        require(current == baseline, "B/D handoff changed")
+        print("matched", arm, len(layers), sample[2], flush=True)
+    require(git("rev-parse", "HEAD") == rev, "changed revision")
+    admit(STATE)
+
+
 def main():
     rev = git("rev-parse", "HEAD")
     require(git("rev-parse", "@{u}") == rev and sys.byteorder == "little" and
-            digest(Path(sys.executable)) == PYTHON and sys.argv[1:] in ([], ["allocation"]), "controller")
+            digest(Path(sys.executable)) == PYTHON and sys.argv[1:] in ([], ["allocation"], ["loan"]), "controller")
     admit(STATE)
     root = Path(tempfile.mkdtemp(prefix="strata-q4-quality-"))
     print(root, flush=True)
+    if sys.argv[1:] == ["loan"]:
+        return loan_quality(root, rev)
     if sys.argv[1:]:
         return allocation_quality(root, rev)
     inputs, samples = set(), {}

@@ -98,6 +98,8 @@ def inspect(parent, arm, window, trace, profile, *, layout=None, layer=True, sho
                          b"SYCL_CACHE_PERSISTENT=0", b"ZES_ENABLE_SYSMAN=0", f"STRATA_QWEN4_LAYER_MAJOR={int(layer)}".encode(),
                          f"STRATA_QWEN4_LM_MAX_W={window}".encode()):
                 require(item in env, item)
+            require([x for x in env if x.startswith(b"STRATA_QWEN4_PREFILL_LOAN_END=")] ==
+                    ([b"STRATA_QWEN4_PREFILL_LOAN_END=2244"] if allocation == "D" else []), "loan end")
             if pool_dep is not None:
                 require([x for x in env if x.startswith(b"STRATA_POOL_")] ==
                         [f"STRATA_POOL_DEP={pool_dep}".encode()], "pool dependency setting")
@@ -154,7 +156,7 @@ def inspect(parent, arm, window, trace, profile, *, layout=None, layer=True, sho
                         (b"STRATA_QWEN4_DECODE_WINDOWS=1" in env) == trace, "short replay settings")
             args = (p / "cmdline").read_bytes().decode().strip("\0").split("\0")
             expected = {"--kv": "nvfp4", "--spec": "8", "--suffix-draft": "0",
-                        "--expert-cache": "1548" if allocation in ("B", "C") else "1420", "--expert-profile": str(profile),
+                        "--expert-cache": "1548" if allocation in ("B", "C", "D") else "1420", "--expert-profile": str(profile),
                         "--ple-io": "ram", "--prefill": "4096",
                         "--max-context": "65536", "--vram-reserve-mib": "1024"}
             require([x for x in env if x.startswith(b"STRATA_QWEN4_DECODE_EXCHANGE=")] ==
@@ -292,10 +294,10 @@ def process(root, revision, label, arm, case, window=40960, trace=False, *, swee
            "--spec", "8", "--expert-cache", "1420", "--suffix-draft", "0", "--runs", str(runs)]
     expected_profile = PROFILE
     if allocation is not None:
-        require(allocation in ("A", "B", "C") and case == "code" and arm == "Q" and not trace
+        require(allocation in ("A", "B", "C", "D") and case == "code" and arm == "Q" and not trace
                 and all(x is None for x in (swaps, pool_dep, service_mask, recurrence, sweep, capture))
                 and not static_code, "allocation trial scope")
-        if allocation in ("B", "C"):
+        if allocation in ("B", "C", "D"):
             cmd[cmd.index("--expert-cache")+1] = "1548"
         if allocation == "C":
             payload = pressure_profile(profile)
@@ -307,7 +309,7 @@ def process(root, revision, label, arm, case, window=40960, trace=False, *, swee
             start = cmd.index("--profile")
             cmd[start:start+2] = ["--profile-path", str(profile)]
     exact = sweep.minimum if sweep is not None and sweep.exact else None
-    extra = {}
+    extra = {"STRATA_QWEN4_PREFILL_LOAN_END": "2244"} if allocation == "D" else {}
     if sweep is None:
         cmd.append("--fast-prefill")
     else:
@@ -377,7 +379,7 @@ def process(root, revision, label, arm, case, window=40960, trace=False, *, swee
     server = (folder / "server.log").read_text(errors="replace")
     slots = sweep.initial_slots if sweep is not None else 2244
     if allocation:
-        slots = {"A": 2244, "B": 2447, "C": 2381}[allocation]
+        slots = {"A": 2244, "B": 2447, "C": 2381, "D": 2447}[allocation]
     check_slots(server, slots)
     require("prompt attention on the nvfp4 DPAS" in server, "attention")
     require(digest(profile) == expected_profile and f"profile {profile}: 10240 ranked pairs" in server,
