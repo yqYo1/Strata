@@ -14699,3 +14699,12 @@ Diagnostic STRATA_QWEN4_WINDOW_HASH=1 records bounded host
 window fingerprints after verification and emits after generation.
 Use only for mismatch analysis. Check 76 host tests, 145 mask
 launches and 4889 short admission before code trials.
+
+##### G21 build receipt
+
+Clean build 6345a5f17f4c0d2f0852fb07fab0d5a4d8f60c66 succeeded.
+Re-rendered observer matched exactly. Input and executable
+identities pinned in tools/sycl/qwen4_dflash2_build.json.
+Retire q4-g21-build-RhJL8dC after verification, 5529548 bytes
+8dd7ad98dd20c0a56e17daf3d87ddd04a1989ed59996f4177b58581cd95ba090.
+Run host, mask and layer admission in order. Stop on failure.
