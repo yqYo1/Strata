@@ -12947,3 +12947,38 @@ and TTFT within 5% for any further performance screen. Different
 reasoning, route or length requires first divergence investigation
 and matched fixed-work replay before adoption. Keep interval data
 diagnostic only. Retire logs after review.
+
+##### G15 adaptive cap result at 286031d137
+
+All 68 tests passed. Four independent timed processes, 33184
+fresh, initial 2244 slots and 1599 MiB free, normal exit, no
+fault. Prompt ms, pp, TTFT s, decode ms, tg, event wait
+ms/window, CPU expert ms/window.
+
+    0-96 24785.7 1338.8 24.834 23785.3 81.941 7.62 33.35
+    1-64 24964.1 1329.3 25.024 23677.4 81.512 4.82 38.92
+    2-64 24575.7 1350.3 24.655 23238.1 83.053 4.94 37.17
+    3-96 24315.8 1364.7 24.386 23558.6 82.730 7.84 32.65
+
+    window strata decode timing: 271 windows, avg T 7.41, 7.19 tokens/window, 87.77 ms/window = verify 70.47 (GPU-reach wait 32.73 + per-layer host 33.87 [plan 0.21 actq 0.18 jobs 0.04 CPU 33.35] + stage 0.06) + commit/emit 1.01 + draft 8.53; per layer-window: CPU experts 11.65 (13.77 entries), VRAM hits 45.51, PCIe 0.00
+    Q4 decode exchange slots=5626 apply=271,2079019956,2072583129,0 wait=67,2065880120,2060122363,0 publish=67,161785,164627,0 upload=67,12073111,11736915,0 join=68,25120373,210368,0 worker=68,821110597,407932349,0
+    window strata decode timing: 261 windows, avg T 7.59, 7.39 tokens/window, 90.72 ms/window = verify 76.40 (GPU-reach wait 33.07 + per-layer host 39.46 [plan 0.22 actq 0.19 jobs 0.04 CPU 38.92] + stage 0.06) + commit/emit 1.05 + draft 8.30; per layer-window: CPU experts 13.05 (15.70 entries), VRAM hits 44.99, PCIe 0.00
+    Q4 decode exchange slots=4152 apply=261,1275474458,1267135611,0 wait=65,1258465430,1250687886,0 publish=65,159160,160244,0 upload=65,15967085,15701746,0 join=65,18592307,206124,0 worker=65,649996248,302185753,0
+    window strata decode timing: 261 windows, avg T 7.59, 7.39 tokens/window, 89.03 ms/window = verify 74.79 (GPU-reach wait 33.20 + per-layer host 37.72 [plan 0.22 actq 0.20 jobs 0.04 CPU 37.17] + stage 0.06) + commit/emit 1.00 + draft 8.20; per layer-window: CPU experts 13.05 (15.70 entries), VRAM hits 44.99, PCIe 0.00
+    Q4 decode exchange slots=4152 apply=261,1306506511,1297433737,0 wait=65,1290570150,1281956023,0 publish=65,148572,149821,0 upload=65,14992412,14752490,0 join=65,8544379,159705,0 worker=65,671488262,324780015,0
+    window strata decode timing: 271 windows, avg T 7.41, 7.19 tokens/window, 86.93 ms/window = verify 69.87 (GPU-reach wait 32.66 + per-layer host 33.16 [plan 0.21 actq 0.18 jobs 0.04 CPU 32.65] + stage 0.06) + commit/emit 0.99 + draft 8.01; per layer-window: CPU experts 11.65 (13.77 entries), VRAM hits 45.51, PCIe 0.00
+    Q4 decode exchange slots=5626 apply=271,2143007326,2134001964,0 wait=67,2124464652,2116103968,0 publish=67,162111,165532,0 upload=67,17464988,17160877,0 join=68,43061340,215655,0 worker=68,873506280,444760797,0
+
+Both 96 controls matched the G15 clock runs. Both 64 produced
+1930 tokens, 1671/1719, 469728/633600 resident hits (74.1%
+versus 76.8%), final answer identical. Reasoning at 64
+e6ee8a509d9762c6031c8b14f15b1099c9770fc9288f686247b760c831d6b808.
+Both arms stable internally, prompt and TTFT within 5%, wait
+won twice but tg only once. Reject 64 as a speed candidate.
+The earlier exchange limit changes which experts execute on
+each device. No token-level attribution from digest-only output.
+Retain cap controls solely for first divergent row capture with
+G15 before closing placement analysis. Preserve 96 and investigate
+overlap without altering placement. Retire logs after push
+
+    /tmp/strata-q4-cap-wmgpnxr4 24 173911 43082598a404743eb2e2665d0745b7340038d0e50800509fcc07dc6adad1547d.
