@@ -13853,3 +13853,66 @@ unchanged 11537080 bytes, SHA256 c4c22fbffbe2ef37a520e777bd7acfd2ba6ca71f4b401b5
 and exact Niko path. No hash or engine change. Repeat host tests
 and the same G18 extended plan with the completed native gates.
 Retire empty directory after checking ownership.
+
+##### G18 B570 telemetry at 6aeb6ab453
+
+70 tests passed. G14 extended protocol, G18 diagnostic rows off.
+Three independent code processes, only middle sampled as UID 1000.
+Unbound Q4_K_M, DFlash2 Q4 spec 8 confidence .6, thinking,
+NVFP4 context 65536, RAM Engram, layer-major 2048 cap40960.
+2244 slots 1599 MiB free initial, profile
+0e0001755c0483faeab341816dbc47e98e0cfc465b4e1d64530f6e43b8b5a628.
+33184 fresh, 1949 generated and 1680/1737 accepted in all three.
+Request, reasoning and answer SHA256
+
+    89d5b557bde32636ffd92ee7717d4f3a9ba7b9188b5044b14dd7866dd6dd7c32
+    7dfe4aa0ba27ab24a55e3e7a6a5d0782d224cdfc6257ad7707e994d31b3c85ff
+    99ceca676fbc02b8d8ba5ba58310339f19d54d2898d5c3ed477eda65220515bf
+
+    case      prompt ms   pp     TTFT s  decode ms  tg       wall s
+    before    21239.5    1562.4  21.286  17687.7    110.190  38.951
+    observed  21225.4    1563.4  21.308  17579.8    110.866  38.865
+    after     21230.3    1563.0  21.274  17707.3    110.068  38.959
+
+Controls mean pp 1562.7 tg 110.129. Observer ratios
+0.999553/0.993349, control spreads 1.000433/1.001108 pass.
+No validation or driver fault observed. 18 pp and 15 tg interior
+samples, all valid. Min/median/max or counts in pp then tg.
+
+    utilization.gpu (%)                98.96/99.49/99.77                    99.49/99.59/99.69
+    utilization.compute (%)            98.96/99.49/99.77                    99.49/99.59/99.69
+    utilization.copy (%)               0/0/0                                0/0/0
+    memory.used (MiB)                  8483.289/8483.352/8483.352           8495.5/8495.5/8495.5
+    memory.read.bandwidth (kB/s)       36992160.048/66610012.209/84521458.816 61605142.664/102665878.763/110540290.936
+    memory.write.bandwidth (kB/s)      36607882.374/49934106.422/57758366.657 4931260.314/7143692.002/7465742.47
+    memory.bandwidth.utilization (%)   19.83/31.405/38.34                   17.93/29.57/31.8
+    pcie.rx.throughput.kbs (kB/s)      319823/684742/1679473                573837/732968/1149734
+    pcie.tx.throughput.kbs (kB/s)      47627/72854/134423                   76733/100346/112559
+    clocks.current.graphics (MHz)      2750/2750/2750                       2750/2750/2750
+    temperature.memory (C)             50/53/58                             56/58/58
+    temperature.gpu (C)                49/54/57                             52/55/56
+    eu.active (%)                      8/22/39                              14/20/28
+    eu.stall (%)                       49/60/78                             22/34/51
+    eu.idle (%)                        11/18/20                             31/39/64
+    power.draw (W)                     116.27/119.855/123.77                80.45/99.26/102.32
+    clocks.current.memory (MHz)        9500/9500/9500                       9500/9500/9500
+    clocks.requested.graphics (MHz)    2750/2750/2750                       2750/2750/2750
+    power.draw.memory.instant (W)      7.75/20.375/23                       9.12/13.75/22.88
+    power.draw.instant (W)             76.88/122.75/167                     59.62/92.88/117.62
+    clocks.throttle.reason             {'None': 18}                         {'None': 15}
+
+Unprivileged EU counters responded during both phases. The G14
+missing readings no longer reproduce. Root not needed here.
+Compute busy alone cannot establish arithmetic saturation. EU
+stall is prominent in pp. Decode idle and stall warrant checking
+host dependency gaps and GPU concurrency. These are short device
+observations. Separate medians need not total 100. Neither cause
+nor a particular kernel can be inferred. No throttle indicated.
+External PCIe link 16 GT/s x4. The speed change since G17 is
+unattributed. Do not credit the disabled observer, change defaults
+or extrapolate to weak drafts. Recheck decode intervals on current
+hardware and preserve matched row comparison. Retire after push.
+
+    /tmp/strata-q4-dflash2-mask-vsiz8007 1 725340 00318c909eb6faa866976c18f648203813cb674e25a211bce23ff233d401cba7
+    /tmp/strata-q4-clocks-ctkp7jik 2 8887 539dc1ff968cdb01e64d823b81e019852716aadac49455fbf6e2a6a0648b1583
+    /tmp/strata-q4-xpu-yxczbl3_ 18 122308 eb926a191b0f3746381257ff5d9e6514124576b174c77677b27e614c42f74fe5
