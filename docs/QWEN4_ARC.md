@@ -12301,3 +12301,25 @@ After a second check retire only qwen4-arc-0178-opt-panel state,
 12c2bef5f156c4c3c540848d64f5a8f8880cd758b1092ae7fcbfa379be527342.
 Retain staged Niko tree and both ordinary and unified fallbacks.
 Preserve earlier precision and driver holds.
+
+##### G14 diagnostic build and plan
+
+G13 directory retired after second digest and ownership check.
+Same staged Niko 3c18849d1ec6a9d737c05a691b0f339f502da6e5 and 32
+patches. Rebuild every TU from clean inputs via qwen4_arc.sh
+--engine 0178-opt build with the G13 pins, 3600 s and 64 MiB log.
+Only parity fixture and its controller change. Commit actual build
+identities after verification. After host tests require screen.py mask
+then head.py trace and head.py witness before any component timing.
+No long service until short service admission.
+
+Repeat BF16 1001 and Q4 0110. Each process repeats 64 eager calls
+before head preparation and 64 after. Read completed stages without
+inserting waits between kernels. Require exact finite staging values,
+context codes and scales, active KV, final layer buffers, hidden and
+same-layout logits, probabilities and tokens. Preserve transition
+logit tolerances, native graph, token and selector checks. Stop
+on first mismatch and report first observed buffer differences
+without inferring a causal ordering of snapshots. Probe changes
+spacing. Compare original repeat separately on success. This can
+bound repeatability only. No engine promotion or speed claim.

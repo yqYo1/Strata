@@ -60,8 +60,10 @@ def sample(root, revision, action):
     return table
 
 
-def graph_case(root, revision, selector, mode, raw=False):
+def graph_case(root, revision, selector, mode, raw=False, probe=False):
     settings = {"STRATA_QWEN4_DF2_HEAD": str(mode)}
+    if probe:
+        settings["STRATA_DF2_EAGER_CHECK"] = "1"
     if raw:
         settings["STRATA_B60_HEAD_Q8_SOA"] = "0"
     label = f"replay-{selector}-{mode}-{'raw' if raw else 'soa'}"
@@ -71,6 +73,9 @@ def graph_case(root, revision, selector, mode, raw=False):
     require("B570" in log and log.count("repacked_bytes=540344320 ") == int(not raw), "head setup")
     rejected = raw and mode != 0
     require(log.count("decode head refusal PASS") == int(rejected), "raw head guard")
+    if probe:
+        for phase in ("raw", "prepared"):
+            require(log.count(f"eager {phase} PASS repeats=64") == 1, phase)
     if rejected:
         require("head replay" not in log and "decode graph PASS" not in log, "invalid replay after refusal")
         return None
@@ -103,18 +108,18 @@ def graph_checks(root, revision):
 
 
 def main():
-    require(sys.argv[1:] in ([], ["trace"], ["repeat"]), "expected trace, repeat or no arguments")
+    require(sys.argv[1:] in ([], ["trace"], ["repeat"], ["witness"]), "expected trace, repeat, witness or no arguments")
     require(digest(Path(sys.executable)) == PYTHON, "pinned Python only")
     revision = git("rev-parse", "HEAD")
     root = Path(tempfile.mkdtemp(prefix="strata-q4-df2-head-"))
     print(root, flush=True)
-    if sys.argv[1:] == ["repeat"]:
+    if sys.argv[1:] in (["repeat"], ["witness"]):
         for selector, order in (("bf16", (1, 0, 0, 1)), ("q4", (0, 1, 1, 0))):
             reference = None
             for i, mode in enumerate(order):
                 folder = root / f"{selector}-{i}"
                 folder.mkdir()
-                result = graph_case(folder, revision, selector, mode)
+                result = graph_case(folder, revision, selector, mode, probe=sys.argv[1] == "witness")
                 if reference is None:
                     reference = result
                 require(result == reference, "repeat graph or token/probability drift")

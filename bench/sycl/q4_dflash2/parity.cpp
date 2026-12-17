@@ -587,6 +587,78 @@ struct Dflash2DecodeParity {
     using Drafter = Dflash2Drafter;
     using Clock = std::chrono::steady_clock;
 
+    // Capture only after the eager block completes. No new waits between kernels.
+    struct Witness {
+        std::vector<int32_t> meta;
+        std::vector<int64_t> tags;
+        std::vector<uint8_t> codes;
+        std::vector<std::vector<float>> stages;
+        std::vector<std::string> names;
+    };
+
+    static Witness witness(Drafter& d, const float* taps) {
+        check(d.N_ == H && d.HD_ == D && d.NKV_ == KV && d.NH_ == Q, "witness geometry");
+        auto& q = *d.cs_;
+        Witness w;
+        w.meta = readback(q, d.d_meta_, 32 + 16 * D);
+        w.tags = readback(q, d.tag_, B);
+        w.codes = readback(q, d.xqc_, B * H);
+        auto save = [&](std::string name, const float* p, size_t n) {
+            w.names.push_back(name);
+            w.stages.push_back(readback(q, p, n));
+        };
+        save("taps", taps, B * T);
+        save("fc", d.fcy_, B * H);
+        save("context-scale", d.xdc_, B * H / 32);
+        for (int l = 0; l < d.L_; ++l) {
+            save("ring-key-" + std::to_string(l), d.kring_[l], B * KV * D);
+            save("ring-value-" + std::to_string(l), d.vring_[l], B * KV * D);
+        }
+        save("last-query", d.q_, B * H);
+        save("last-query-normalized", d.qn_, B * H);
+        save("last-key", d.kblk_, B * KV * D);
+        save("last-value", d.v_, B * KV * D);
+        save("last-projection", d.o_, B * H);
+        save("last-normalized", d.xn_, B * H);
+        save("last-kernel", d.dyn_, B * d.conv_stride());
+        save("last-mlp", d.mlp_, B * H);
+        save("residual", d.h_, B * H);
+        return w;
+    }
+
+    static void compare_eager(const Output& ref, const Output& now, const Witness& a,
+                              const Witness& b, const char* phase, int iteration, bool same_layout) {
+        check(a.names == b.names, "witness stages");
+        bool good = true;
+        auto compare = [&](const char* key, const auto& x, const auto& y) {
+            check(x.size() == y.size(), "witness size");
+            size_t first = x.size(), count = 0;
+            double peak = 0;
+            for (size_t i = 0; i < x.size(); ++i) {
+                if (x[i] == y[i] && std::isfinite(double(x[i]))) continue;
+                if (!count++) first = i;
+                peak = std::max(peak, std::abs(double(x[i]) - double(y[i])));
+            }
+            if (count) {
+                good = false;
+                std::fprintf(stderr, "drift %s %d %s first=%zu count=%zu ref=%.17g trial=%.17g peak=%.17g\n",
+                             phase, iteration, key, first, count, double(x[first]), double(y[first]), peak);
+            }
+        };
+        compare("metadata", a.meta, b.meta);
+        compare("tags", a.tags, b.tags);
+        compare("context-codes", a.codes, b.codes);
+        for (size_t i = 0; i < a.names.size(); ++i)
+            compare(a.names[i].c_str(), a.stages[i], b.stages[i]);
+        compare("final-normalized", ref.hidden, now.hidden);
+        if (same_layout) {
+            compare("logits", ref.logits, now.logits);
+            compare("tokens", ref.tokens, now.tokens);
+            compare("probabilities", ref.probs, now.probs);
+        }
+        check(good, "eager witness drift");
+    }
+
     static constexpr std::array<unsigned, 16> modes = {
         0, 1, 3, 5, 7, 9, 17, 25, 33, 41, 49, 57, 59, 61, 63, 127
     };
@@ -812,6 +884,20 @@ struct Dflash2DecodeParity {
         };
         check(d.bind_raw(embed, head.weights(), head.type(), V, {}, err), err);
         auto raw = block(d, taps.get(), 8, 0, false);
+        const bool probe = std::getenv("STRATA_DF2_EAGER_CHECK") != nullptr;
+        Witness initial;
+        auto repeat = [&](const Output& ref, const Witness& states, const char* phase) {
+            for (int i = 1; i <= 64; ++i) {
+                auto next = block(d, taps.get(), 8, 0, false);
+                compare_eager(ref, next, states, witness(d, taps.get()), phase, i, true);
+            }
+            std::fprintf(stderr, "eager %s PASS repeats=64\n", phase);
+        };
+        if (probe) {
+            check(!panel && d.ndraft_ == 7, "eager fixture settings");
+            initial = witness(d, taps.get());
+            repeat(raw, initial, "raw");
+        }
         const char* requested = std::getenv("STRATA_QWEN4_DF2_HEAD");
         const char* skip = std::getenv("STRATA_B60_HEAD_Q8_SOA");
         const bool raw_case = skip && std::strcmp(skip, "0") == 0;
@@ -842,6 +928,13 @@ struct Dflash2DecodeParity {
             check(kernels::b60_cached_mtp_q8_weight(head.weights(), V, H, n, 0) == head.weights(),
                   "missing in-place draft head registration");
         auto prepared = block(d, taps.get(), 8, 0, false);
+        if (probe) {
+            auto after = witness(d, taps.get());
+            compare_eager(raw, prepared, initial, after, "transition", 0, false);
+            repeat(prepared, after, "prepared");
+        } else if (raw.hidden != prepared.hidden) {
+            compare_eager(raw, prepared, {}, {}, "transition", 0, false);
+        }
         check(raw.hidden == prepared.hidden, "head changed block");
         double err2 = 0, norm = 0, peak = 0;
         for (size_t i = 0; i < raw.logits.size(); ++i) {
