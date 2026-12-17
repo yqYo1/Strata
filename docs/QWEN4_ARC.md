@@ -12555,3 +12555,32 @@ no sample. Retire /tmp/strata-q4-natural-e8_eu2ru after push,
 745956194fe47d937c423419c5e20a4ff34882cbec60aef1eb8fc09cc4e6a9e0.
 Restore all three tests from c2f5f095b2 plus the fourth terminal
 case. Require 64 tests before the same full plan from A.
+
+##### G14 natural verifier results at 9cbf104da728f11a9aeaf43ad9167e2d6362d766
+
+64 host checks passed. Four independent audited A B E I then
+four A I I A with audit off. Same G14 code request, placement,
+33184 fresh tokens, all answer and reasoning digests match 0-A
+from the earlier code comparison. All 1949 generated, 1680/1737
+reported, 271 live verifier windows, final width 4 lane 0,
+248046 terminal, two excess matches. All eight committed FP32
+streams SHA256 793f7c781d44e2e33bbc32ca0c6658fa117c4a1b22f5e38bf34fe34705eee8ac.
+All six contrasts in each suite matched widths, lanes, argmax
+and every emitted-position logit. B/I 663660 exact tiles each.
+E/I 331830 ordered select rows, 20510 direct and 311320 full.
+Stage counts 0/1020/340/1020, then zero throughout. No evidence
+of systematic arithmetic drift. Dump synchronizes every verifier
+window, so the earlier unobserved difference is still unresolved.
+No timing. Retire after push, files, bytes, relative digest
+
+    /tmp/strata-q4-natural-fz9k3y5y 28 8296163875 44ae0b8884d1b975c19a1a5e9e936518112e7138c4958d8a7515febbd597c979
+    /tmp/strata-q4-natural-w8cur8ms 28 8296069376 1772d6f1701c47d7e35d610d17c4414b879ac56a06db9b2973ad2eb7a45c20b2.
+
+##### G14 clean code repeat
+
+Run qsa.py exact-code from the start after 64 host checks.
+Retain the original failed comparison and all earlier conditions,
+order, limits, output identity and gates. Same build, no audit or
+logit capture. Stop at first mismatch. Test whether the earlier
+difference is repeatable without extra synchronization. No adoption
+based on a successful retry alone.
