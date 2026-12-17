@@ -12544,3 +12544,14 @@ accounting strict. Natural code requires the first top ID 248046
 at the final emitted position, full draft offer coverage and excess
 matches limited by unused final slots. Record windows, excess and
 last width/lane. No comparison on unissued rows.
+
+##### Restore diagnostic test coverage
+
+At 9af608d81cb2c98753dd7c9156b89a4e7fa01e53 the test edit
+accidentally replaced the quality tests with controller text.
+Only 60 tests ran. Interrupted the initial process during startup,
+no sample. Retire /tmp/strata-q4-natural-e8_eu2ru after push,
+2 files 0 bytes relative digest
+745956194fe47d937c423419c5e20a4ff34882cbec60aef1eb8fc09cc4e6a9e0.
+Restore all three tests from c2f5f095b2 plus the fourth terminal
+case. Require 64 tests before the same full plan from A.
