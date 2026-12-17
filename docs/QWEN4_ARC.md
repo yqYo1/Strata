@@ -18914,3 +18914,67 @@ and unified builds still need publication guard integration with
 their own queue error handling. No deployment or target claim.
 
     /tmp/strata-q4-prose-layers-6m5rv5mk 14 105457565 eed031f9d0ab2c53f0234a1784a9493997cb854529e2aca746e78db70084a52e
+
+### G23 agent chunk investigation
+
+Retain the earlier route divergence. The standard session exercises warmup and additional benchmark prompts ahead of the agent. No runtime change.
+
+##### G23 ordinary versus layer-major agent requests
+
+Agent E used about 26.7 s of 45.9 s in ordinary prefill. The
+four larger turns each used 4.7 to 5.4 seconds with 2545 to 3369
+prefill rows. Test only the supported explicit chunk argument
+4096 (H) vs 2048 (L). This moves those turns across the existing
+layer-major threshold. Keep G23 narrow QSA, original decode,
+65536 context, DFlash2, placement profile and all other agent
+settings. After 76 tests run gpu_probe.py agent-chunk HLLH in
+independent processes. Check actual branch, fresh and reused
+tokens, widths, placement restoration and work including full
+digests. Stop the comparison on any mismatch. Require both
+paired wins on summed prompt, TTFT and wall without mean TG
+loss. Report first turn and subsequent turns separately. No
+generalization from agent timings to sustained long prompts.
+
+Pin the two pending driver changes before tests. The clean-tree
+check at da7b992271 stopped before launch. Same plan.
+
+##### G23 agent chunk at c350018af8
+
+76 tests passed. HLLH stopped after first L. The first seven
+preceding requests had matching hit counts. On the same 4020
+read, 4016-row prompt before the agent, H ordinary 4096 lent
+605 slots, L layer 2048 lent 351. Hits 5870 vs 5910 of 7680.
+The 16054-row prompt then used layer 2048 and 602 slots on
+both but hits were 6519/7680 vs 6820/8000. Both prior requests
+ended at 24 tokens with matching output and reasoning digests.
+The first agent request 68481bc3ca was identical, 536 ordinary
+rows chunk 768, 178 slots restored both. Hits 26048/31680 vs
+25796/31040. Generated 95 vs 92, accepted 73/75 vs 69/72.
+Reasoning and answer prefixes 2f4bec5c/d5554bad vs 0968b009/fb08f09c.
+Turn two request digests already differ. No isolated chunk
+comparison. Changed prior placement or draft work can contribute,
+without proving the cause or ruling out a shared defect. Any retry
+needs control of adaptive history before the opening request.
+No further 2048 promotion. Read, reused, generated, prompt ms,
+decode ms, TTFT seconds in turn order for each independent process.
+
+    0H 540 0 95 2931.7 988.8 2.956
+    0H 2946 636 191 4886.5 3517.6 4.919
+    0H 1464 3774 208 3944.2 3481.5 3.978
+    0H 3373 5447 246 5336.6 4710.9 5.376
+    0H 2795 9066 189 4862.2 3172.3 4.902
+    0H 2549 12051 195 4742.7 3069.3 4.778
+    1L 540 0 92 2932.5 1014.1 2.957
+    1L 2946 633 216 5155.5 3924.3 5.183
+    1L 1464 3796 249 3929.5 4316.7 3.963
+    1L 3373 5510 243 5580.8 4750.6 5.62
+    1L 2794 9127 225 5175.7 3810.1 5.214
+    1L 2549 12147 268 5049.6 4358.4 5.088
+
+H total prompt 26703.9 ms, wall 45.686689 s, TG 59.344, 84.99%.
+L total prompt 27823.6 ms, wall 50.040152 s, TG 58.311, 84.48%.
+Retire logs after verification. Keep the guarded G23 build for
+the next verifier trace comparison and verify its inputs before
+replacement.
+
+    /tmp/strata-q4-mixed-agent-hpy88py6 12 185719 79b8850444bdbda0ddae750c9bd6e05fabd425100ef347adf985aea6c7082240
