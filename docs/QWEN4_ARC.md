@@ -15818,3 +15818,280 @@ and fixed window shape separately before ruling on half PV.
 Retire after push, files, bytes, relative list digest
 
     /tmp/strata-q4-quality-sbw0zzsa 24 6186516158 15a403e935fd12a591f23933b0169cd5c6d6651ae95763b6e2e59b74d0f15096.
+
+### Qwen4 G14 eager diagnostics and exact QSA generation
+
+Measured trial 9214abf507ae1cc47c96f5e24059be787092806f. Fixture and controller sources remain in trial history for follow-up. No production selection. Retain G14 for code divergence and service investigation.
+
+##### G13 decode-only seven-row projection recheck
+
+G11 route 1 saved 19–21 us per projection at about 355 GB/s
+logical weight rate. G13 still needs independent revalidation
+of this width before testing the dispatch in generation. Leave
+all prefill settings untouched. After host tests run head.py trace
+on G13. On a full trace pass only, run head.py once in a fresh
+process with the same G11 controls. Require the existing launch,
+arithmetic, exact output, graph replay, fallback and timing gates.
+Stop on guard failure. Two opposing orders, twelve eight-call batches
+per route per order. Require at least nine paired wins and median
+ratio below one in each order against mode 0. Packing also needs
+both orders against mode 1. Retain samples, trace control, hashes
+and decisions, retire raw folders after push. Component only.
+
+##### G13 projection replay failure at 2a41d97a7b3177f8505725be1a024c04bf69ac91
+
+61 host tests passed. Both traces matched G11 (1108384 unequal,
+peak 3.57627869e-07, native 267 split, unmasked 267 fused).
+Five sets passed on all modes. Raw Q4 refusal 2 and fallback 0,
+SoA Q4 0/1/2 and BF16 0 passed. BF16 1 stopped before replay with
+exit 1, head changed block after repacking 540344320 bytes.
+No timing, no promotion or driver fault. parity.cpp compares
+finite fn_ after the same eager block before/after preparation.
+The final norm produces fn_ before projection. This check cannot
+isolate the cause or bound the magnitude. No hidden tensor was
+saved. Retire after push, files, bytes and relative list hashes
+
+    /tmp/strata-q4-df2-head-uifmd_08 1 162648 213f7f59466cd9af82fcdc41487b4f03591d713e2310ffcd1ea2543c01217bc2
+    /tmp/strata-q4-df2-head-rtx6rtgo 9 178293 9558e0aa245027150a6702bff42b0910ee2402e69e68b0985e64bc8f1d952137
+
+After host tests, head.py repeat on unchanged G13. Try exact
+failed process first, then BF16 001 and Q4 0110 in fresh processes.
+Require original checks and identical 14 graph records per selector,
+stop on first failure. Diagnose repeatability only. Even a pass
+leaves earlier failure unresolved. Keep first hidden mismatch
+instrumentation for next native build.
+
+##### G13 repeat at 99196998fe31d5c7acb11a3e5a38ac3ca603a70e
+
+61 host tests passed. BF16 1001 and Q4 0110 each passed 14 replays
+per process. Selector records matched within each group (SHA256
+prefixes of selector input lines 8c4acea0f768ca58 and 18046dc7f78e01c9).
+All eight hidden checks passed. All raw to SoA logits checks
+had relative L2 1.08043691e-07 and absolute max 1.90734863e-06.
+The single earlier pre-replay mismatch is intermittent. Keep timing
+on hold. On next native revision instrument the first changed
+hidden location and magnitude, repeat eager before preparation,
+and check context, normalization and block inputs independently.
+No timing or qualification. Retire after push
+
+    /tmp/strata-q4-df2-head-1yax17ph 8 23408 22550cb0a55053c623f89dd6f62f0131cb56162ac53019ff885c6cef236f7d07.
+
+##### G13 retirement and G14 scope
+
+Close the G13 trial. Move pending diagnostic and service consumers
+to G14 with the same 32 native patches and only fixture changes.
+Recovered 7ec6f56b4b632fe2262424430825811e3b5702e3 from pushed history and matched
+recipe, source diff, patch and toolchain manifests, generated fixture
+and all three binaries to tools/sycl/qwen4_dflash2_build.json at
+1b68397d37a4ed6abe99105cad60f4fdb393f963. No lock, open files or live consumer.
+After a second check retire only qwen4-arc-0178-opt-panel state,
+174 files 565008043 bytes relative digest
+12c2bef5f156c4c3c540848d64f5a8f8880cd758b1092ae7fcbfa379be527342.
+Retain staged Niko tree and both ordinary and unified fallbacks.
+Preserve earlier precision and driver holds.
+
+##### G14 diagnostic build and plan
+
+G13 directory retired after second digest and ownership check.
+Same staged Niko 3c18849d1ec6a9d737c05a691b0f339f502da6e5 and 32
+patches. Rebuild every TU from clean inputs via qwen4_arc.sh
+--engine 0178-opt build with the G13 pins, 3600 s and 64 MiB log.
+Only parity fixture and its controller change. Commit actual build
+identities after verification. After host tests require screen.py mask
+then head.py trace and head.py witness before any component timing.
+No long service until short service admission.
+
+Repeat BF16 1001 and Q4 0110. Each process repeats 64 eager calls
+before head preparation and 64 after. Read completed stages without
+inserting waits between kernels. Require exact finite staging values,
+context codes and scales, active KV, final layer buffers, hidden and
+same-layout logits, probabilities and tokens. Preserve transition
+logit tolerances, native graph, token and selector checks. Stop
+on first mismatch and report first observed buffer differences
+without inferring a causal ordering of snapshots. Probe changes
+spacing. Compare original repeat separately on success. This can
+bound repeatability only. No engine promotion or speed claim.
+
+##### G14 build wrapper correction
+
+Initial attempt 1a33b4ec6f9a3da2b71cff6eb15064a4290623cd did not produce an executable.
+The shell file-size cap intended for stdout also limited ar. It
+stopped with File size limit exceeded at libstrata_kernels.a.
+Source, recipe, manifests verified. Retire the closed partial
+qwen4-arc-0178-opt-panel state after second check, 157 files
+92616126 bytes relative list
+51ccc1ac5c90a8f0351d73caa054b6751c147654fdfe6e8c392c2169ec4de60f.
+Log /tmp/q4-g14-build-uKTJ22w 4398617 bytes SHA256
+e7a0146dae3775530e63c19c5e3e33815e48219d7548d0bdd23d6d4d1d64f1bc.
+Retry clean from the same sources and recipe with pipefail and
+head -c 67108864 on the combined log stream only. Require a shorter
+log and zero pipeline status. All G14 gates remain in force.
+
+##### G14 build identity
+
+Build 78b87baa482011c08bf41f22313d8bc4f8ab853a completed 144/144.
+Native diff and 32 patches unchanged. Executable sizes and SHA256
+verified against the new outputs, see qwen4_dflash2_build.json.
+Only the parity executable changed. Retire after push
+/tmp/q4-g14-build-z8XUrPC 5529548 bytes SHA256
+04d88565ba2da5ae739391ce6df511a45e2dbc18450e2f2017cde0ab61d4ecbc.
+Proceed with the diagnostic sequence above.
+
+##### G14 repeat results at 5580bdc79a306a917b1971a7fa0f4868534587fb
+
+61 host tests and 145 mask submissions passed. Trace matched the
+G13 arithmetic witnesses (1108384 unequal, peak 3.57627869e-07,
+267 split native, 267 fused unmasked). BF16 1001 and Q4 0110 passed
+with instrumentation then independently without. All 1024 extra
+eager repeats and eight observed transitions matched the required
+intermediates. 224 graph replays across both sequences. All 16
+raw/SoA checks relative L2 1.08043691e-07 peak 1.90734863e-06.
+Selector lines match G13 for both including the uninstrumented
+BF16 1. No evidence that repacking systematically changes hidden
+state. The original mismatch remains unresolved. Preserve drift
+reporting in the uninstrumented test on future failures.
+Retire after push (files, bytes, relative hashes).
+
+    /tmp/strata-q4-dflash2-mask-vu254hpz 1 725340 34c4773f6673c385b74dcae287e27647342af06691fb5eaf9890d288bd221ffd
+    /tmp/strata-q4-df2-head-_5e148po 1 162648 a622c176b62ed3c60fe04b50eac4bd41f81184f3f99f5190598985ce7975383e
+    /tmp/strata-q4-df2-head-6yf_fk1x 8 23864 30cc2dbcc007b6a006e9cd887a914ab908945954b35d669aaaf6295849b87738
+    /tmp/strata-q4-df2-head-tmslfwbf 8 23408 22550cb0a55053c623f89dd6f62f0131cb56162ac53019ff885c6cef236f7d07
+
+##### G14 component timing
+
+Run head.py once under the original G13 trace, exact checks,
+graph gates and 12 paired batches x two orders. Require 9 wins
+per order and median ratio below one in both for each contrast,
+including both packing prerequisites. Stop on guard failure.
+This compares projections independently of the intermittent
+pre-projection state. No model adoption. Then screen.py qualify
+for short service admission independent of projection speed.
+
+##### G14 projection and short service at f356ca3bbe0e8e1eca071e0f1d3c18448064b991
+
+61 host tests passed. Projection trace, five sets, raw refusal
+and fallback, SoA Q4 and BF16 graph checks passed. Times in ms
+per eight projections for modes 0 1 2 by order.
+
+    head timer_ns=20.627
+    12.262999 12.347188 12.250755 12.260514 12.329383 12.262568 12.275091 12.282295 12.344984 12.278207 12.281724 12.347257
+    12.172147 12.137291 12.222311 12.195682 12.150286 12.192125 12.146349 12.153002 12.204708 12.907245 12.231299 12.261466
+    12.112314 12.112645 12.123435 12.121351 12.186615 12.171396 12.118196 12.615063 12.120901 12.172638 12.224536 12.155697
+    head timer_ns=20.068
+    12.538185 12.270349 12.653612 12.360681 12.343598 12.271552 12.666468 12.277833 12.758972 12.257185 12.265781 12.298553
+    12.140905 12.557292 12.167075 12.548575 12.563372 12.503450 12.171543 12.219564 12.156465 12.202802 12.205797 12.244201
+    12.214274 12.121859 12.140625 12.140305 12.245113 12.574613 12.134855 12.504942 12.127069 12.124455 12.172475 12.834704
+
+Per call medians 1.534996/1.524238/1.517446 and
+1.540134/1.526585/1.519569. 01 wins 11/8, 12 wins 10/8,
+02 wins 11/9. Both candidates fail prerequisites. Do not
+advance either to model trials. At most about 21 us per call
+here, small compared with the decode gap.
+
+Short service mask 145, selector agreement 61/77 peak confidence
+delta 0.532179684. Read/reuse/generated, pp, tg, TTFT s, acceptance.
+
+    BF16 ordinary 4889 0 6 701.9 29.0 7.067 6/6
+    BF16 layer    4889 0 6 834.5 36.5 5.922 6/6
+    Q4 ordinary   4889 0 6 701.6 35.5 7.031 6/6
+    Q4 layer      4889 0 6 749.2 34.3 6.600 6/6
+    Q4 save       5117 0 18 779.0 28.4 6.632 14/16
+    Q4 switch     38 0 6 61.5 48.3 .644 6/6
+    Q4 warm       4 5113 18 9.8 51.3 .449 14/16
+    Q4 cold       4 5113 18 15.4 26.3 .350 13/13
+
+Short diagnostic passed. Warm rebuilt 2043 draft rows and cold
+missed 2043. Exact RESTORE still open. Retire the consumed session
+and logs after push, file count, bytes and relative hashes
+
+    /tmp/strata-q4-df2-head-i1bzrxld 12 188295 df144945e607e48ba6f26337fce313712d6358db6e6a79d60e420a9fe5f1cb99
+    /tmp/strata-q4-dflash2-qualify-8evaojcj 18 169351401 6d3df1add5b21fded089a5473b130e0d28f3df9a5be23c72c9431f6a02988d67.
+
+##### Exact QSA generation comparison
+
+G13 49019-token E and I passed their independent prompt gates.
+With the same strata executable check the exact narrow histogram
+instead of changing PV precision. After host tests run qsa.py
+exact-short for B E I separately, all G13 short checks including
+zero error. On success run exact-code then exact-prose. G13
+generation conditions, guards and decision criteria unchanged,
+replacing C D with E I (masks 4 and 5). Require matching reasoning
+and answer hashes, generated, accepted and offered counts in each
+workload. Stop a workload at first mismatch. Orders ABIE EIBA
+BEAI IAEB, independent processes, no observer. AB AE AI BI EI
+need lower median prompt and TTFT and 3/4 wins for each with
+no lower median tg and no higher median wall. Require all five
+for the combination. Keep G13 losses separate. No deployment
+without quality, agent, state and full-context checks.
+
+##### G14 exact QSA results at 84cde1161a22cef48c3993d8dc10f8ddada3ddab
+
+62 host tests. B E I short audits passed, 4889 fresh, request
+b08d3665cd263c11e301a781af0332dd6aa57f7f7d13c55ea2bfd422be3a8354.
+Each 48880 mapped rows, B/I 97760 exact tiles, E/I 20510 direct
+and 28370 full selections. Stage counts 180/60/180. No half PV.
+Same binary, configuration and requests as G13 sustained, A B E I
+masks 0 1 4 5. 2244 slots, layer chunk 2048. Code loan 967
+capacity 2054356992, prose 969 capacity 2057895936. All restored.
+Fresh independent processes. Hash order request, answer, reasoning.
+Samples give arm, prompt ms, pp, TTFT seconds, generated, decode ms,
+tg, client wall seconds, accepted/offered.
+
+Code 33184
+
+    89d5b557bde32636ffd92ee7717d4f3a9ba7b9188b5044b14dd7866dd6dd7c32
+    99ceca676fbc02b8d8ba5ba58310339f19d54d2898d5c3ed477eda65220515bf
+    7dfe4aa0ba27ab24a55e3e7a6a5d0782d224cdfc6257ad7707e994d31b3c85ff
+
+    0-A 24086.3 1377.7 24.135 1949 21777.9 89.494396 45.887985 1680/1737
+    0-B 23189.7 1431 23.238 1949 22377.4 87.096803 45.589036 1680/1737
+    0-I 22046 1505.2 22.093 1952 21296.7 91.657393 43.364810 1684/1732
+
+Stopped on 0-I reasoning acaeb339b359d7017f3f46648590aa6e082396ecd00a67a096a5b6405d7aeaf6
+and draft work change. Same final answer. No speed gate passed.
+Repeat with the code prompt under native QSA audit and compare
+committed verifier distributions. A single mismatch cannot identify
+which phase changed. Keep G13 candidate holds.
+
+Prose 33254
+
+    8bb90f4d867345d027c2064c87d1cb7c8e31b8164f085843d41eaeb57707ab8d
+    f0d7357f960f7c97c9d2d20d76663f3a358589d72ff7119ef8739468dea8c492
+    09fe116c27fd6cb8b98c6e864781dfa923847e0f460d225c3ac3e652bf083c10
+
+    0-A 22976.6 1447.3 23.028 11700 275033 42.540350 298.035132 4060/5903
+    0-B 22792.3 1459 22.843 11700 276732.4 42.279112 299.550155 4060/5903
+    0-I 21720.5 1531 21.78 11700 275453.3 42.475440 297.199514 4060/5903
+    0-E 22447.4 1481.4 22.506 11700 274669 42.596726 297.141797 4060/5903
+    1-E 22882.3 1453.3 22.932 11700 282339.8 41.439429 305.248261 4060/5903
+    1-I 22557.9 1474.2 22.628 11700 274444 42.631648 297.045344 4060/5903
+    1-B 22451.1 1481.2 22.539 11700 277542.2 42.155751 300.055825 4060/5903
+    1-A 24697.8 1346.4 24.748 11700 303895.9 38.500026 328.618533 4060/5903
+    2-B 24139.1 1377.6 24.193 11700 301826.8 38.763953 325.992337 4060/5903
+    2-E 23633.3 1407.1 23.689 11700 299454.6 39.071031 323.112932 4060/5903
+    2-A 24954.7 1332.6 25.053 11700 299432.4 39.073928 324.454502 4060/5903
+    2-I 23871.6 1393 23.93 11700 300981.7 38.872795 324.881050 4060/5903
+    3-I 23539.3 1412.7 23.594 11700 300453.9 38.941082 324.018248 4060/5903
+    3-A 26597.6 1250.3 26.655 11700 303681.2 38.527245 330.304545 4060/5903
+    3-E 24415.6 1362 24.516 11700 300223.2 38.971006 324.705560 4060/5903
+    3-B 24180.8 1375.2 24.237 11700 300403.7 38.947590 324.610394 4060/5903
+
+Median ratios and paired wins in prompt, TTFT, tg, wall order
+
+    AB 0.945197/4 0.944479/4 1.045130/2 0.956503/2
+    AE 0.936823/4 0.936146/4 1.037490/3 0.962161/4
+    AI 0.928396/4 0.928134/4 1.049166/2 0.951222/3
+    BI 0.982225/3 0.982694/3 1.003862/3 0.994480/4
+    EI 0.991005/3 0.991442/3 1.011254/1 0.988632/2
+
+All 16 prose outputs and draft counts match. All five comparisons
+pass on this workload. A/B/E/I median pp 1339.5/1418.3/1430.2/1443.45
+and tg 38.801/40.552/40.255/40.708. The decode path did not change,
+AI won only two tg pairs. Do not infer a decode optimization.
+No deployment. Code, weak acceptance, agent, cold restore and
+physical context remain open. Retire after push, files, bytes and
+relative digest
+
+    /tmp/strata-q4-qsa-exact-short-8gil2fjk 6 43265 401cddbc8e6b015035d45c49c198b693231551e513c811616b72e70b6bbcc3a0
+    /tmp/strata-q4-qsa-code-ny7gvsen 18 124633 92a3dd4bd333402fdf517c1c5a0bf6363ecc9456cfe339efbe67beedda4bcd2a
+    /tmp/strata-q4-qsa-prose-cz8dgav1 96 977919 78ec245ccc18908944f153bccfa8bad50d805b7c14e6e67b11f766c2379bb7d6.
