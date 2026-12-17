@@ -17013,3 +17013,205 @@ placement from any regression before qualification. Replay layer
 No target claim. Retire logs and generated profiles after push
 
     /tmp/strata-q4-allocation-4gvvmbps 38 411080 5530e1e0dd46581adb400a42ed81089d2367568ad66dc279e8305a3feec91b4b.
+
+### Qwen4 G17 workspace and decode reduction screens
+
+Trial 9457963ed18a8495d5cb167efff9d3d669b5b059 preserves the experimental code. Neither configuration nor fused kernel qualifies for production. The trial tree remains in use for graph measurements and numerical replay.
+
+##### Retire G16 before isolating the prefill loan
+
+All G16 allocation captures closed. Move E and expert replay to
+G17 after baseline verification. Preserve ordinary and unified
+fallbacks and staged Niko source. Recovered G16 11c3ec12280ba6956595daafb4a125f5c4e1e4d0
+from pushed feature/sycl after PR 373. Verified recipe, patch
+chain, staged diff 36475d9ca19e0dceb68693c801e8e9f4787f23f7deb9819b68430d6026c00672,
+generated input, dependency manifests and three binaries. No
+live consumer. After recheck retire only
+~/.local/state/strata-sycl/qwen4-arc-0178-opt-panel,
+174 files 565064169 bytes inventory SHA256
+66d21203f8d1a059d734154efb8cc935594c77546c23d719b969974faec3f08b.
+
+##### G17 prefill workspace boundary
+
+G16 retired after verification. New local SYCL patch 35 against
+Niko 3c18849d1 plus G16. G16 B gained decode rate but lost 136 ms
+mean TTFT. In fixed replay B lent 1003 slots versus A 1000, with
+different slot identities. This does not prove the loan caused
+the loss. Keep the computed layer-major window and chunk. Optional
+STRATA_QWEN4_PREFILL_LOAN_END=2244 places the workspace inside
+the original prefix when its permitted span fits. Otherwise keep
+the existing suffix. Track the exclusive end across relayout and
+reuse, remove only overlapping experts and keep the extra slots
+readable. This isolates the loan, not all prefill resident reads.
+Ordinary prefill and decode use the same configured capacity as
+before. No configuration mutation. Verify exact restored slot counts,
+layer-major placement and B decode behavior before clean timing.
+Use same G16 compiler and dependency pins, patch manifest
+60c5c4de493f57089ac13f0427757781d4f2c2bacc528e6c81ec19316addc47f.
+Full qwen4_arc.sh --engine 0178-opt build, 3600 s and 64 MiB log.
+Keep for imminent phase comparison and numerical replay.
+No adoption from this build.
+
+##### G17 build and loan screen
+
+Build 855e889371237156caf4dc849e03256cf2cbb3c6 complete, native diff
+f17f402671d8e078a6eb2307328622760ef7e0b98b5222e8ed26cbb32b5424b6.
+Checked renderer, dependency manifests and executable identities in
+tools/sycl/qwen4_dflash2_build.json. Strata 164573576 bytes SHA256
+5b01fe553f487158d57b5df28240a9294f2bfa1dabe4549e3442f368fc5fc2f3.
+Retire /tmp/q4-g17-build-rURBnIB 5529548 bytes SHA256
+25ea97f20a89fd51c4faa0b6cf0a878bdc6204271e629a02664af165b01cd00b
+after push. Require 70 tests, screen.py mask and gpu_probe.py admit.
+Then quality.py loan BD under the G16 fixed plan, identical B
+placement, D sets only the 2244 loan end. Require B 1444..2447
+and D 1244..2244 exclusive with exact G16 B/A capacities,
+all slots restored, identical layer inputs, IDs, assignments,
+widths and raw logit files, same committed G16 B distributions.
+Only then run gpu_probe.py loan-clean ABDDBA using G16 clean
+allocation gates. D must match B work. Compare capacity B to A,
+loan D to B, both D to A within each triplet. For phase follow-up
+require higher mean pp and lower mean TTFT for prefill, both tg
+wins for decode. Joint follow-up additionally requires lower mean
+client wall, preserving the numerical and held-out requirements.
+Stop on error or mismatch. Use same time and output limits as G16.
+Retire logs and captures after compact evidence.
+
+##### G17 workspace handoff result at 026f29b448
+
+70 host tests, mask 145, q4-layer 4889 passed. No new GPU fault
+observed. Forced B/D, 34805 fresh, 1026 forced. B borrowed and
+restored 1003 slots, D 1000. Both passed placement, route,
+assignment, width and 5520 layer hash comparisons. All 1033014512
+raw logit bytes identical. Committed distributions match G16 B.
+This isolates loan bounds only. G16 A:B numerical change remains.
+
+    routes [('1', '0', '34804', 'layer', '34804', '2048', '1003', '2127527936', '1003')]
+    distribution B 1033014512 ff13e67522ffc0064bb8e58db68c6ec31f67d37583f04eefbeac3eb84c3e96ec 0d49e9d769941383f85aac04a1de064555c6649445b72a7ca094705f8b6512a4 888 902
+    loan B ('1444', '2447', '2447', '2127527936', '2126342912')
+    matched B 5520 1a7191e0b9c959d3807b979fe48760316e9d0f95fa2d48c9a234fa2eb40b42e7
+    routes [('1', '0', '34804', 'layer', '34804', '2048', '1000', '2126716928', '1000')]
+    distribution D 1033014512 ff13e67522ffc0064bb8e58db68c6ec31f67d37583f04eefbeac3eb84c3e96ec 0d49e9d769941383f85aac04a1de064555c6649445b72a7ca094705f8b6512a4 888 902
+    loan D ('1244', '2244', '2447', '2126716928', '2126342912')
+    matched D 5520 1a7191e0b9c959d3807b979fe48760316e9d0f95fa2d48c9a234fa2eb40b42e7
+
+G16 clean code protocol and units above, independent processes,
+33184 fresh each. Same initial profile for all six
+0e0001755c0483faeab341816dbc47e98e0cfc465b4e1d64530f6e43b8b5a628.
+A 2244 slots 1599 MiB free, B/D 2447 slots 1193 MiB free.
+
+    0A TG 83.594 accepted 0.9672 wall 48.595 code answer True
+    allocation 0A 25259.6 1313.7 25.309 23315.1 1949 1680 1737 7dfe4aa0ba27ab24a55e3e7a6a5d0782d224cdfc6257ad7707e994d31b3c85ff 99ceca676fbc02b8d8ba5ba58310339f19d54d2898d5c3ed477eda65220515bf 493345 642560
+    1B TG 86.395 accepted 0.966 wall 49.378 code answer True
+    allocation 1B 25628.7 1294.8 25.679 23728.2 2050 1761 1823 a219a9a6762114c3d36764d6f724ae0afbb52a0fe4406f0101b9f501bdbd94f2 99ceca676fbc02b8d8ba5ba58310339f19d54d2898d5c3ed477eda65220515bf 534648 676480
+    2D TG 84.798 accepted 0.966 wall 49.122 code answer True
+    allocation 2D 24876.7 1333.9 24.976 24175.2 2050 1761 1823 a219a9a6762114c3d36764d6f724ae0afbb52a0fe4406f0101b9f501bdbd94f2 99ceca676fbc02b8d8ba5ba58310339f19d54d2898d5c3ed477eda65220515bf 534648 676480
+    3D TG 85.804 accepted 0.966 wall 48.525 code answer True
+    allocation 3D 24612.3 1348.3 24.662 23891.7 2050 1761 1823 a219a9a6762114c3d36764d6f724ae0afbb52a0fe4406f0101b9f501bdbd94f2 99ceca676fbc02b8d8ba5ba58310339f19d54d2898d5c3ed477eda65220515bf 534648 676480
+    4B TG 84.374 accepted 0.966 wall 49.018 code answer True
+    allocation 4B 24661.8 1345.6 24.748 24296.5 2050 1761 1823 a219a9a6762114c3d36764d6f724ae0afbb52a0fe4406f0101b9f501bdbd94f2 99ceca676fbc02b8d8ba5ba58310339f19d54d2898d5c3ed477eda65220515bf 534648 676480
+    5A TG 81.425 accepted 0.9672 wall 48.823 code answer True
+    allocation 5A 24864.3 1334.6 24.911 23936.2 1949 1680 1737 7dfe4aa0ba27ab24a55e3e7a6a5d0782d224cdfc6257ad7707e994d31b3c85ff 99ceca676fbc02b8d8ba5ba58310339f19d54d2898d5c3ed477eda65220515bf 493345 642560
+
+    arm pp      prompt s  TTFT s   tg       wall s
+    A   1324.15 25.06195  25.1100  82.5095  48.7090
+    B   1320.20 25.14525  25.2135  85.3845  49.1980
+    D   1341.10 24.74450  24.8190  85.3010  48.8235
+
+B:A passes decode only. D:B passes prefill only (tg 1/2).
+D:A passes prefill and decode (tg 2/2) but loses mean wall.
+D and B emitted 101 extra reasoning tokens vs A. No pair
+clears all gates, no adoption. Preserve D for prefill follow-up
+at B capacity. Still need matched CPU/GPU numerical replay
+(layer 6 expert 148, layer 0 expert 89), weak drafts, agent,
+physical context and RESTORE. Keep G17 for replay and QSA E.
+Retire after push (path, files, bytes, digest).
+
+    /tmp/strata-q4-dflash2-mask-4q2_cvuc 1 725340 df72ad31a72dfaffd391f20d445a446a9b4d57a192dc65004f9653ef72163164
+    /tmp/strata-q4-clocks-bdp3u5mm 2 8886 0ebc1b2fae25b7f4afb9f42a1883a9dad074879442099ca840f59d8f52386837
+    /tmp/strata-q4-quality-vsnerm5i 10 2070631796 92a1796449de9ec5723eb1ea6f7b72e87503a12f28ad231039c4bee48641c8c7
+    /tmp/strata-q4-allocation-3mur4ffh 36 247224 7a5eb0729be3c9d0f12ba77ee3afe7600203e597fa32455d56f8d79bcd18dd24
+
+##### G17 decode row assembly and weighted reduction screen
+
+Unbound G16 measured 45.5–45.9 VRAM hits for 7.26–7.41 tokens
+per layer-window. In verify.cpp post, the host-planned native
+batched path with no remote, T>1, K=8 and N=2048 issues three
+launches, irrespective of the all-resident gated specialization.
+At T=8 with 50 hits this writes 64 rows, reads and rewrites
+50 and consumes 64. B avoids 100 intermediate row transfers.
+C avoids all 228 (74,711,040 logical bytes per 40 layers) and
+80 launches. Neither saves the 14 mapped host reads per layer.
+Cache, launch pressure, serialization of mapped loads and loss of
+overlap at the shared-expert join make wall benefit unknown.
+Earlier B alone lost in MTP despite encouraging eager times.
+
+Use bench/sycl/q4_fusion/fixture.sh build/check/time/time on G17.
+Own cd98051d32 controller and B adapted from this fork. MIT Niko
+3c18849d1 G17 copy/add/combine bodies extracted for A. B combines
+the first two, then reduces identically. Locally authored C fuses
+the reduction into B via a subgroup mask. Removing materialization
+requires selecting the owner in the consumer. Keep hit +0, uncached
+host pairs, first multiply and ordered FMAs. Exclude device plans,
+single-row, remote and other layouts. No prefill change. These
+are eager kernel measurements only, excluding dispatcher, graph,
+other queues, CPU publication and waits. No model speed inference.
+
+Require traced and validated shuffled T=2,5,7,8 for seven counts
+each, including 0, full and tails, poisoned unused owners and
+signed zero, exact vs independent CPU oracle. Recheck every timed
+case. Two clean independent processes each run ABCCBA per shape,
+16 warmups then 1024 submissions per batch, one drain. Report us
+per triplet or replacement. Primary T=7/44 and 8/50. Other cases
+are diagnostics. Require lower mean and both paired wins in each
+process at both primary shapes for B:A, C:B and C:A separately.
+C must beat both to advance. Require >=1ms per primary batch.
+Stop on fault, mismatch, validator errors or timeout. 660s build,
+150s per run and 64 MiB output each. Retire the temporary build
+and traces after compact evidence. Keep G17 for numerical replay.
+
+##### G17 eager reduction outcome at a25c3f0080
+
+Rendered 857403faad7820a66d5f092900df7d373427904fc901281b05cfa9f9166162e6,
+320168 bytes executable c3ec822207c93afb3c7d554e5e15dd82856e5d72b00ad8376ef4e13173dac911.
+Exact CPU oracle across 28 traced layouts, 168 kernel submissions.
+Clean processes rechecked timed cases. No validator error or new
+GPU fault observed. Process, T, hits, ABCCBA us per submission
+sequence (including host enqueue, excluding graph replay).
+
+    1 2 8 78.81007 52.36274 30.58534 15.67667 42.71997 49.62893
+    1 2 13 51.14832 42.70914 16.54332 16.71084 32.8528 49.80139
+    1 2 16 50.34804 33.73868 17.04911 17.16775 46.62179 66.04632
+    1 5 20 59.73802 54.21941 30.86885 59.86746 52.42149 77.24154
+    1 5 31 62.43661 33.14965 16.26359 21.99441 38.42656 52.00304
+    1 5 40 56.42763 33.72143 17.02822 17.85737 34.61534 57.48549
+    1 7 28 69.58281 66.42896 40.30639 40.28619 106.68504 113.89205
+    1 7 44 98.65127 52.05505 58.16381 35.25532 35.12464 46.87751
+    1 7 56 39.08862 36.03787 20.29077 16.12446 35.91944 56.59552
+    1 8 32 59.65104 56.46676 49.28542 53.47772 61.99596 59.84345
+    1 8 50 38.21862 29.79396 26.63401 22.50756 29.95641 43.16135
+    1 8 64 36.79167 26.37051 11.3355 11.36175 26.45953 37.47088
+    2 2 8 52.50726 33.81114 21.4821 27.22818 33.41531 49.82336
+    2 2 13 49.08123 32.54973 16.7574 10.62596 33.00072 48.84549
+    2 2 16 50.51646 40.10598 17.12744 17.22273 34.42286 75.75226
+    2 5 20 71.06104 62.36063 42.44192 30.89386 56.36555 59.51894
+    2 5 31 50.71506 37.15182 16.25357 22.03578 45.03736 50.60261
+    2 5 40 50.45161 37.16715 17.15283 16.91142 33.94028 51.03863
+    2 7 28 75.72847 66.42881 40.3311 113.34419 91.08631 113.51687
+    2 7 44 81.88669 48.43319 44.94357 37.56713 38.02526 58.18769
+    2 7 56 50.63703 33.68613 17.04779 16.87671 33.65518 57.10977
+    2 8 32 80.51107 77.25928 62.65976 45.23729 86.90658 80.6129
+    2 8 50 52.89215 43.18068 34.11474 28.29633 43.26908 62.67355
+    2 8 64 75.38631 48.68422 27.52349 22.31976 48.64015 57.74876
+
+All primary batches exceed 1 ms. B:A and C:A win all primary pairs.
+C:B fails. T=7/44 mean ABC 72.764/43.590/46.710 then
+70.037/43.229/41.255, C:B wins 0/2 then 2/2. T=8/50
+40.690/29.875/24.571 then 57.783/43.225/31.206, C:B
+wins both in each. No C model promotion. B remains diagnostic,
+given prior MTP service loss. Variability and eager submission
+cost warrant an independent graph replay comparison of all three
+before choosing a decode implementation. Retain fixture inputs
+for that comparison only. Retire eager build, logs and trace after
+push. Original source and executable verified against Git.
+
+    /tmp/strata-q4-fusion-a25c3f0080 11 1267925 d2743b0012945bc42f0d36dfad45915a3c43651e5cd5ca826d683780e23ecb1b
