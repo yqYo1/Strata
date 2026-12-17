@@ -36,7 +36,7 @@ HASH
 model=/home/yayoi/.local/share/strata-sycl/models/qwen4-35b-a3b/Unbound-Q4_K_M/strata-v0229
 cd "$model"
 sha256sum -c <<'MODEL'
-fe484b6fa33a1e400ad4fc07b7c997a666137cb023dbd02de165f931754f625d  Qwen4-35B-A3B-Unbound-Q4_K_M-00001-of-00002.gguf
+fe484b6fa33a1e400ad4fc07b7c997a666137cb023dbd02de165f931754f625d  ../Qwen4-35B-A3B-Unbound-Q4_K_M-00001-of-00002.gguf
 2bef11355d7e900ccb6cbaaf43bdd5c292a14ebbd6261a7cda252af0e83bd6cd  trunk40.gguf
 db9b6fa613cc32d46824fa1718ecae83e87e47f8e76777d3f083179a68c3d7a8  pack/native_experts.txt
 MODEL
@@ -53,4 +53,4 @@ stat -c %s "$out/screen"
 check
 sha256sum -c "$out/build.sha256"
 ulimit -c 0
-env -i PATH=/usr/bin:/bin LC_ALL=C LD_LIBRARY_PATH="$compiler/lib" taskset -c 0-5 "$out/screen" "$model/trunk40.gguf" "$model/Qwen4-35B-A3B-Unbound-Q4_K_M-00001-of-00002.gguf"
+env -i PATH=/usr/bin:/bin LC_ALL=C LD_LIBRARY_PATH="$compiler/lib" taskset -c 0-5 "$out/screen" "$model/trunk40.gguf" "$model/../Qwen4-35B-A3B-Unbound-Q4_K_M-00001-of-00002.gguf"

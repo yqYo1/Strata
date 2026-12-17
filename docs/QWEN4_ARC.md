@@ -15531,3 +15531,7 @@ over 60 pairs. Compare each vs 0 and 3 vs each partial change.
 Advance a byte reduction to wider component work only on all three
 six-core paired mean wins vs 0. Report single-core costs separately
 as latency risk. No production or model promotion from this test.
+
+1a7d4d3ea0 failed input admission before build. The original
+shard lives one directory above strata-v0229. Correct both
+paths, retain all digests and rerun the same plan.
