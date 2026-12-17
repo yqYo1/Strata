@@ -12815,3 +12815,17 @@ check retire only ~/.local/state/strata-sycl/qwen4-arc-0178-opt-panel,
 174 files 565044683 bytes relative inventory
 2d8d67c640852de359d4707c4659fd6b211b4d9cb65284b9af0b98782837df9f.
 Keep the staged upstream worktree and extend its verified patch chain.
+
+##### G15 decode exchange clocks
+
+G14 retired as recorded. Local patch 33 against the same staged
+Niko revision adds optional caller wall and thread CPU clocks in
+the serial DFlash2 loop. Time pending exchange application, its
+event wait, residency publication and upload, plus the separate
+join. Count applied slots. Keep worker time outside caller totals.
+No placement, math or synchronization policy changes. Use the G14
+full clean recipe with 33 patches, same 3600 s and 64 MiB combined
+output limit. Check patch replay, generated source and all binaries.
+Keep both fallbacks. After controller tests require screen.py mask
+and short Q4 layer service before measured code requests. Preserve
+the G14 admission and workload checks. No engine promotion.
