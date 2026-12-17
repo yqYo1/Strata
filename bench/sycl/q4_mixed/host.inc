@@ -108,6 +108,15 @@ __attribute__((noinline)) static void pair_cpu(Pair weights,int id,const float* 
         }
     }
 }
+template<int mode>
+__attribute__((noinline)) static void gated_cpu(Pair m,int id,const float* src,float* y) {
+    pair_cpu<mode>(m,id,src,y);
+    for(int j=0;j<rows;++j) {
+        float g=y[j],u=y[j+rows];
+        if constexpr(mode<2) y[j]=(g/(1.f+std::exp(-g)))*u;
+        else y[j]=gated(g,u);
+    }
+}
 static void host_trials(Pair plain,Pair mixed,const float* src) {
     for(int workers:{1,6}) {
         double seconds[6]={},sums[6][4]={};
@@ -118,14 +127,14 @@ static void host_trials(Pair plain,Pair mixed,const float* src) {
             if(pthread_setaffinity_np(pthread_self(),sizeof(mask),&mask)) std::abort();
             alignas(64) float y[rows*2];
             for(int round=0;round<3;++round) for(int b:{0,1,2,3,3,2,1,0}) {
-                auto fn=std::array{pair_cpu<0>,pair_cpu<1>,pair_cpu<2>,pair_cpu<3>}[b];
+                auto fn=std::array{gated_cpu<0>,gated_cpu<1>,gated_cpu<2>,gated_cpu<3>}[b];
                 auto m=b==3?mixed:plain;
                 sync.arrive_and_wait();
                 auto start=std::chrono::steady_clock::now();
                 double sum=0;
                 for(int pass=0;pass<48;++pass) for(int i=id;i<60;i+=workers) {
                     fn(m,i,src+n*((i+pass)%jobs),y);
-                    sum+=y[i]+y[i+rows];
+                    sum+=y[i];
                 }
                 seconds[id]=std::chrono::duration<double>(std::chrono::steady_clock::now()-start).count();
                 auto& prev=sums[id][b==1?0:b];

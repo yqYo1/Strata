@@ -80,14 +80,14 @@ for mode in trace clean; do
         STRATA_COPY_ENGINE=0 STRATA_SYCL_PREFILL_SAME_QUEUE=1 STRATA_SYCL_VERIFY_NATIVE_CAPTURE=0 \
         SYCL_CACHE_PERSISTENT=0 ZES_ENABLE_SYSMAN=0 'UR_LOG_LEVEL_ZERO=level:warning;flush:warning;output:stderr' \
         "${extra[@]}" "$out/screen" "$t" "$s" "$mode") >"$out/$mode" 2>&1
-    grep -E '^(device |checked |legacy |pool |time |decode PASS)' "$out/$mode"
+    grep -E '^(device |checked |legacy |gate |pool |time |decode PASS)' "$out/$mode"
     grep -q '^decode PASS$' "$out/$mode"
     test "$(grep -c '^checked ' "$out/$mode")" = 2
     if grep -E 'UR_RESULT_ERROR|SYCL exception|device lost|mismatch' "$out/$mode"; then exit 1; fi
     if [[ $mode == trace ]]; then
-        test "$(grep -c '<--- urEnqueueKernelLaunch.*UR_RESULT_SUCCESS' "$out/$mode")" = 3
+        test "$(grep -c '<--- urEnqueueKernelLaunch.*UR_RESULT_SUCCESS' "$out/$mode")" = 7
     else
-        test "$(grep -c '^time ' "$out/$mode")" = 12
+        test "$(grep -c '^time ' "$out/$mode")" = 24
         test "$(grep -c '^pool ' "$out/$mode")" = 48
     fi
 done

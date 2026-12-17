@@ -15912,3 +15912,18 @@ Advance to full gate/up with SiLU. Retire standalone and logs.
     clean 1356 fbb28296bf60bc7afc24602dbce0e0ff725306bca8ec6a18cfe56e0d83da0f49
     screen 396176 25b071b27b218b156930f840170f990281dbe9ead302926e663e613613ee3d5c
     trace 29918 18112b373e00f379d2115622348377e1656edf976163425200f03129c347fbd6
+
+Removed bee2efd86e standalone. Same 64-expert shared input
+checks plus SiLU times up. Local exp approximation uses range
+reduction, degree eight Taylor and explicit FMA. Clamp exponent
+at -87 for this finite component only. Compare each output to
+double g/(1+exp(-g))*u on checked dot results with error at most
+5e-7 times max(1e-7,abs(reference)). Require bit agreement of
+new CPU, split GPU and fused GPU, output guards and seven traced
+launches. Same CPU plan with std::exp for 0/1 and matched
+polynomial for 2/3. GPU 01233210 three rounds, 0/1 separate
+Q8/8 and Q4/8, 2/3 fused equivalents. All include preparation.
+Require 1 vs 0, 3 vs 2 for mixed improvement per path, 2 vs
+0 and 3 vs 1 for fusion per format on every paired mean.
+Same six-worker criterion. No promotion of approximation without
+wider range, long generation and model accuracy checks.

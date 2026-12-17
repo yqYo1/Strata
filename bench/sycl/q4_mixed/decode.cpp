@@ -149,6 +149,56 @@ void decode(sycl::queue& q,const Byte* data,const Activation* x,float* out) {
         if(!l) out[i]=v;
     });
 }
+// Negative exponent only. Reduce to +/-ln(2)/2 and reconstruct
+// with an exact binary power. The tail below exp(-87) is negligible
+// at the absolute error floor used by this component.
+static float gated(float g,float u) {
+    float x=-sycl::fabs(g);
+    x=sycl::fmax(x,-87.f);
+    int k=int(sycl::rint(x*1.4426950408889634f));
+    float r=sycl::fma(float(k),-0.693145751953125f,x);
+    r=sycl::fma(float(k),-1.4286068203094172e-6f,r);
+    float p=1.f/40320;
+    p=sycl::fma(p,r,1.f/5040);
+    p=sycl::fma(p,r,1.f/720);
+    p=sycl::fma(p,r,1.f/120);
+    p=sycl::fma(p,r,1.f/24);
+    p=sycl::fma(p,r,1.f/6);
+    p=sycl::fma(p,r,.5f);
+    p=sycl::fma(p,r,1.f);
+    p=sycl::fma(p,r,1.f);
+    float e=p*sycl::bit_cast<float>(unsigned(k+127)<<23);
+    float top=g>=0?g:g*e;
+#ifdef __SYCL_DEVICE_ONLY__
+    float v=sycl::ext::intel::math::fdiv_rn(top,1.f+e);
+#else
+    float v=top/(1.f+e);
+#endif
+    return v*u;
+}
+static void finish(sycl::queue& q,const float* y,float* z) {
+    q.parallel_for(sycl::range<1>(count/2),[=](sycl::id<1> id) {
+        int i=id[0],a=i/rows*(2*rows)+i%rows;
+        z[i]=gated(y[a],y[a+rows]);
+    });
+}
+template<int G>
+static void fused(sycl::queue& q,const Byte* data,const Activation* x,float* z) {
+    q.parallel_for(sycl::nd_range<1>(count*8,128),[=](sycl::nd_item<1> it)
+                   [[sycl::reqd_sub_group_size(16)]] {
+        auto sg=it.get_sub_group();
+        int l=sg.get_local_linear_id(),i=it.get_global_linear_id()/16;
+        int id=i/rows,r=i%rows;
+        auto base=data+id*rows*(G+q8);
+        float g=partial<G,true,true,true>(base+r*G,x[id],l);
+        float u=partial<q8,true,true,true>(base+rows*G+r*q8,x[id],l);
+        for(int d=8;d;d/=2) {
+            g+=sycl::permute_group_by_xor(sg,g,d);
+            u+=sycl::permute_group_by_xor(sg,u,d);
+        }
+        if(!l) z[i]=gated(g,u);
+    });
+}
 #include "host.inc"
 static void prepare_gpu(sycl::queue& q,const float* src,Activation* out) {
     q.parallel_for(sycl::nd_range<1>(jobs*n/2,128),[=](sycl::nd_item<1> it)
@@ -270,6 +320,10 @@ int main(int argc,char** argv) {
             return 8;
         }
     }
+    auto z=sycl::malloc_device<float>(count/2+32,q);
+    if(!z) return 4;
+    std::vector<float> result(count/2+32);
+    auto combine=std::array{fused<q8>,fused<q4>};
     Legacy legacy;
     Byte* w[2];
     std::vector<float> y(count+32);
@@ -290,10 +344,34 @@ int main(int argc,char** argv) {
         q.memcpy(y.data(),out,y.size()*4).wait_and_throw();
         for(int i=count;i<count+32;++i) if(word(&y[i])!=~0u) return 6;
         validate(m,inputs,y.data());
+        for(int f=0;f<2;++f) {
+            q.memset(z,255,result.size()*4);
+            if(f) combine[b](q,w[b],x,z);
+            else finish(q,out,z);
+            q.memcpy(result.data(),z,result.size()*4).wait_and_throw();
+            for(int i=count/2;i<count/2+32;++i) if(word(&result[i])!=~0u) return 12;
+            double worst=0;
+            for(int i=0;i<count/2;++i) {
+                int a=i/rows*(2*rows)+i%rows;
+                float g0=y[a],u0=y[a+rows],cpu=gated(g0,u0);
+                double ref=double(g0)/(1+std::exp(-double(g0)))*u0;
+                double err=std::abs(result[i]-ref)/std::max(1.e-7,std::abs(ref));
+                if(!std::isfinite(err)||err>5.e-7||memcmp(&cpu,&result[i],4)) {
+                    fprintf(stderr,"gate mismatch b%d f%d i%d g %a u %a cpu %a gpu %a ref %.12g err %.9g\n",
+                            b,f,i,g0,u0,cpu,result[i],ref,err);
+                    return 13;
+                }
+                worst=std::max(worst,err);
+            }
+            printf("gate %d %d %.9g\n",b,f,worst);
+        }
         for(int id=0;id<jobs;++id) {
             float cpu[2*rows],orig[2*rows],four[2*rows];
             auto src=source.data()+id*n;
             (b?pair_cpu<3>:pair_cpu<2>)(m,id,src,cpu);
+            float ff[2*rows];
+            (b?gated_cpu<3>:gated_cpu<2>)(m,id,src,ff);
+            if(memcmp(ff,result.data()+id*rows,rows*sizeof(float))) return 14;
             if(!b) {
                 pair_cpu<0>(m,id,src,orig);
                 pair_cpu<1>(m,id,src,four);
@@ -313,13 +391,17 @@ int main(int argc,char** argv) {
            std::sqrt(legacy.new_sse/legacy.signal));
     auto step=[&](int b) {
         prepare_gpu(q,raw,x);
-        launch[b](q,w[b],x,out);
+        if(b>=2) combine[b-2](q,w[b-2],x,z);
+        else {
+            launch[b](q,w[b],x,out);
+            finish(q,out,z);
+        }
     };
     if(!trace) {
-        for(int b=0;b<2;++b) for(int j=0;j<64;++j) step(b);
+        for(int b=0;b<4;++b) for(int j=0;j<64;++j) step(b);
         q.wait_and_throw();
     }
-    if(!trace) for(int r=0;r<3;++r) for(int b:{0,1,1,0}) {
+    if(!trace) for(int r=0;r<3;++r) for(int b:{0,1,2,3,3,2,1,0}) {
         for(int j=0;j<4;++j) step(b);
         q.wait_and_throw();
         auto start=std::chrono::steady_clock::now();
@@ -329,7 +411,7 @@ int main(int argc,char** argv) {
         printf("time %d %d %.4f\n",r,b,us);
     }
     for(auto p:w) sycl::free(p,q);
-    sycl::free(raw,q); sycl::free(x,q); sycl::free(out,q);
+    sycl::free(z,q); sycl::free(raw,q); sycl::free(x,q); sycl::free(out,q);
     if(!trace) host_trials(arms[0],arms[1],source.data());
     printf("decode PASS\n");
 }
