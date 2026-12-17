@@ -14550,3 +14550,24 @@ Neither warning proves runtime traffic. Keep narrow prefill comparison
 open. Retire q4-g20-build-KVJL2Cd after verification, 5529548 bytes
 ae0e1d1741f0a89b546e93269d631894b16fb82f265472f11b0b0c1b107651a2.
 Run host tests, mask and admit in sequence. Stop at first failure.
+
+##### G20 admission and decode prefix checks
+
+18146f1c7dc90e2747fa99b625743adcb5177f17 passed 74 tests, mask
+145 launches and Q4 layer, 4889 read in 4863 ms, 6 generated
+in 198 ms, 6/6 accepted. Admission only. Retire after verification
+(path, files, bytes, tree SHA256).
+
+    /tmp/strata-q4-dflash2-mask-znxvk0gx 1 725340 136ef912f8398a8021ea797fde3d86f468851da25644ac6f8368e44f9ecaca2a
+    /tmp/strata-q4-clocks-3gpoimwa 2 8887 4b916253cb0990e178900ceb9fcece17c6bae40b7504aef895b033c16a026968
+
+Run 76 tests then natural.py prefix once, four independent
+processes 0,3,1,2. G18 handoff code settings, QSA mask 0,
+96 swaps, 33184 read, same unforced answer and reasoning,
+1949 tokens, 1680/1737, 271 windows. Require G18 committed
+logit and layer hashes and unchanged full route and swap lists
+across modes. Check process environment, split and wait counts.
+Expect a split on each mixed batch except final unused transfer
+in mode 3, none elsewhere. Stop on any failure. Retain captures
+only through mismatch diagnosis or verified comparison. No
+speed claims from instrumented checks.
