@@ -285,7 +285,40 @@ def swap_trial():
     admit(STATE)
 
 
+def allocation_trial(order, timed):
+    require(digest(Path(sys.executable)) == PYTHON, "interpreter")
+    rev = git("rev-parse", "HEAD")
+    require(git("rev-parse", "@{u}") == rev and not list(processes()), "busy or unpublished")
+    admit(STATE)
+    root = Path(tempfile.mkdtemp(prefix="strata-q4-allocation-"))
+    print(root, flush=True)
+    seen = {}
+    for i, arm in enumerate(order):
+        label = f"{i}{arm}"
+        row, = process(root, rev, label, "Q", "code", timing=timed, exchange=timed, allocation=arm)
+        log = (root / label / "server.log").read_text(errors="replace")
+        hits = re.findall(r"decode expert cache hit rate: .*?[(](\d+) hits / (\d+) lookups[)]", log)
+        require(hits and ("Q4 decode exchange" in log) == timed and
+                ("strata decode timing:" in log) == timed, "cache diagnostic")
+        work = tuple(row[k] for k in ("generated_tokens", "drafts_accepted", "drafts_offered",
+                                       "reasoning_sha256", "output_sha256"))
+        print("allocation", label, *(row[k] for k in ("prompt_ms", "prompt_tps", "ttft_s", "decode_ms")),
+              *work, *hits[-1], flush=True)
+        require(row["output_sha256"] == CODE and
+                seen.setdefault(arm, (work, hits[-1])) == (work, hits[-1]), "work changed within arm or answer")
+        if arm == "A":
+            require(work[:3] == (1949, 1680, 1737) and hits[-1] == ("493345", "642560") and
+                    work[3] == "7dfe4aa0ba27ab24a55e3e7a6a5d0782d224cdfc6257ad7707e994d31b3c85ff", "control")
+        if timed:
+            gap, _, n, _, _ = timing_rows(log, row, sensitivity=True)
+            print("slots and residual", exchange_clocks(log, gap, row["decode_ms"]/n,
+                                                         measured=int(n)), flush=True)
+    admit(STATE)
+
+
 def main():
+    if sys.argv[1:] == ["allocation"]:
+        return allocation_trial("ABCCBA", True)
     if sys.argv[1:] == ["cap"]:
         return swap_trial()
     if sys.argv[1:] in (["admit"], ["clocks"], ["pool"], ["pool-clean"]):

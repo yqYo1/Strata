@@ -13328,3 +13328,29 @@ are excluded. No causal prediction of which to skip. No adoption.
 Retire capture after push
 
     /tmp/strata-q4-natural-_vzzwpqv 8 2078581900 d515c654ed526f0b1c71a4f244441fff276141de165ab886e43e7245d0201a6d.
+
+##### G16 adaptive cache capacity and layer pressure
+
+CPU weight requests average 984 MB/window. Swaps at generate.cpp
+9419 keep the original slot count of each layer. Allocate more of
+the measured 1599 MiB free while preserving the 1024 MiB reserve.
+Locally authored profile generator from Niko STRP v1 fields and
+G16 per-layer CPU byte ranking. Keep calibrated rank order within
+layers. Same G16 native engine and inputs as pool. 70 tests then
+gpu_probe.py allocation ABCCBA, six independent timed code runs.
+A 1420 budget as before, B 1548 with identical profile, C same
+1548 budget with 56/40/32 extra slots promoted for layers 39/0/2
+after the original 2244. Remaining budget follows original ranking.
+Profile only changes bytes after the A prefix and inverse index.
+Generated C SHA256 18f9a651590060dcc42675f0c68ead46b963520d7a056cd827c9bfdcf1a71104.
+Check 2244/2447/2381 slots, respectively 4745404416/5171200000/
+5171134464 bytes predicted, placement, reserve, answer and repeated
+within-arm hashes, hits, 33184 fresh, clocks and exchange as for
+the cap trial. Stop on error or driver fault. Same screen budgets.
+Compare B to A for capacity, C to B for prioritization, C to A for
+both. Require both paired wins in CPU ms/window and tg, average pp
+and TTFT within 5% or better before any clean follow-up. Changed
+reasoning or acceptance requires matched work and first divergent
+input analysis before attribution. Code-derived C needs held-out
+workloads. No adoption from these timings. Retire captures and
+generated profiles after compact evidence.

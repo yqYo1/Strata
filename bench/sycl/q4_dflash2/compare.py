@@ -49,7 +49,38 @@ def placement_profile():
     return profile
 
 
-def inspect(parent, arm, window, trace, profile, *, layout=None, layer=True, short=None, dossier=False, sweep=None, recurrence=None, service_mask=None, quality=None, capture=None, timing=False, static_code=False, exchange=False, swaps=None, pool_dep=None):
+PRESSURE = "18f9a651590060dcc42675f0c68ead46b963520d7a056cd827c9bfdcf1a71104"
+
+
+def pressure_profile(source):
+    import struct
+    data = source.read_bytes()
+    require(struct.unpack("<4s5I", data[:24]) == (b"STRP", 1, 40, 256, 10240, 10240), "rank header")
+    pairs = list(struct.iter_unpack("<HH", data[24:40984]))
+    inverse = struct.unpack("<10240I", data[40984:])
+    require(all(l < 40 and e < 256 and inverse[l*256+e] == i
+                for i, (l, e) in enumerate(pairs)), "rank order")
+    # Preserve every base slot. Split the additional space across
+    # the three layers with the most CPU weight demand in G16.
+    promote = {39: 56, 0: 40, 2: 32}
+    selected, tail = [], []
+    for pair in pairs[2244:]:
+        l = pair[0]
+        if promote.get(l, 0):
+            selected.append(pair)
+            promote[l] -= 1
+        else:
+            tail.append(pair)
+    require(len(selected) == 128, "additional profile slots")
+    ranked = pairs[:2244] + selected + tail
+    result = bytearray(data)
+    for i, (l, e) in enumerate(ranked):
+        struct.pack_into("<HH", result, 24 + 4*i, l, e)
+        struct.pack_into("<I", result, 40984 + 4*(l*256+e), i)
+    return result
+
+
+def inspect(parent, arm, window, trace, profile, *, layout=None, layer=True, short=None, dossier=False, sweep=None, recurrence=None, service_mask=None, quality=None, capture=None, timing=False, static_code=False, exchange=False, swaps=None, pool_dep=None, allocation=None):
     for p in processes():
         try:
             if (p / "exe").readlink() != STATE / "build/strata":
@@ -119,7 +150,7 @@ def inspect(parent, arm, window, trace, profile, *, layout=None, layer=True, sho
                         (b"STRATA_QWEN4_DECODE_WINDOWS=1" in env) == trace, "short replay settings")
             args = (p / "cmdline").read_bytes().decode().strip("\0").split("\0")
             expected = {"--kv": "nvfp4", "--spec": "8", "--suffix-draft": "0",
-                        "--expert-cache": "1420", "--expert-profile": str(profile),
+                        "--expert-cache": "1548" if allocation in ("B", "C") else "1420", "--expert-profile": str(profile),
                         "--ple-io": "ram", "--prefill": "4096",
                         "--max-context": "65536", "--vram-reserve-mib": "1024"}
             require([x for x in env if x.startswith(b"STRATA_QWEN4_DECODE_EXCHANGE=")] ==
@@ -175,7 +206,7 @@ def inspect(parent, arm, window, trace, profile, *, layout=None, layer=True, sho
                 require(b"STRATA_QWEN4_PREFILL_REPORT=1" in env, "missing dispatch receipt")
                 require(args.count("--prefill-borrow") == int(layout == "borrow") and
                         args.count("--no-prefill-borrow") == int(layout == "own"), "loan policy")
-            require("--expert-profile-save" not in args and digest(profile) == PROFILE, "initial profile")
+            require("--expert-profile-save" not in args and digest(profile) == (PRESSURE if allocation == "C" else PROFILE), "initial profile")
             require("--mtp-draft-vocab" not in args and "--draft-vocab" not in args, "subset head")
             if arm == "M":
                 require("--mtp" in args and "--draft" not in args, "missing MTP")
@@ -244,7 +275,7 @@ def check_slots(server, slots):
             and "slot 0 verified" in server, ("initial slots", slots, allocated, filled))
 
 
-def process(root, revision, label, arm, case, window=40960, trace=False, *, sweep=None, recurrence=None, service_mask=None, capture=None, timing=False, static_code=False, exchange=False, swaps=None, pool_dep=None):
+def process(root, revision, label, arm, case, window=40960, trace=False, *, sweep=None, recurrence=None, service_mask=None, capture=None, timing=False, static_code=False, exchange=False, swaps=None, pool_dep=None, allocation=None):
     check_inputs(case)
     profile = placement_profile()
     local = REPO / ".venv/bin/python"
@@ -255,6 +286,22 @@ def process(root, revision, label, arm, case, window=40960, trace=False, *, swee
            "--model", "unbound", "--kv", "nvfp4", "--engram", "ram", "--profile", "calibrated",
            "--layer-major",
            "--spec", "8", "--expert-cache", "1420", "--suffix-draft", "0", "--runs", str(runs)]
+    expected_profile = PROFILE
+    if allocation is not None:
+        require(allocation in ("A", "B", "C") and case == "code" and arm == "Q" and not trace
+                and all(x is None for x in (swaps, pool_dep, service_mask, recurrence, sweep, capture))
+                and not static_code, "allocation trial scope")
+        if allocation in ("B", "C"):
+            cmd[cmd.index("--expert-cache")+1] = "1548"
+        if allocation == "C":
+            payload = pressure_profile(profile)
+            profile = root / (label + ".strp")
+            with profile.open("xb") as out:
+                out.write(payload)
+            expected_profile = PRESSURE
+            require(digest(profile) == expected_profile, "generated profile")
+            start = cmd.index("--profile")
+            cmd[start:start+2] = ["--profile-path", str(profile)]
     exact = sweep.minimum if sweep is not None and sweep.exact else None
     extra = {}
     if sweep is None:
@@ -319,19 +366,21 @@ def process(root, revision, label, arm, case, window=40960, trace=False, *, swee
     extra["STRATA_DF2_RING_LOG"] = "1"
     run(root, revision, label, cmd, 1500 if case == "prose" else 1200,
         lambda pid: inspect(pid, arm, window, trace, profile, sweep=sweep, recurrence=recurrence,
-                            service_mask=service_mask, capture=capture, timing=timing, static_code=static_code, exchange=exchange, swaps=swaps, pool_dep=pool_dep),
+                            service_mask=service_mask, capture=capture, timing=timing, static_code=static_code, exchange=exchange, swaps=swaps, pool_dep=pool_dep, allocation=allocation),
         session_limit=(4 if capture else 1) << 30,
         PATH=benchmark_path(), PYTHONDONTWRITEBYTECODE="1",
         STRATA_ESIMD_LV="2", STRATA_COPY_ENGINE="0", STRATA_QWEN4_LM_MAX_W=str(window), **extra)
     server = (folder / "server.log").read_text(errors="replace")
     slots = sweep.initial_slots if sweep is not None else 2244
+    if allocation:
+        slots = {"A": 2244, "B": 2447, "C": 2381}[allocation]
     check_slots(server, slots)
     require("prompt attention on the nvfp4 DPAS" in server, "attention")
-    require(digest(profile) == PROFILE and f"profile {profile}: 10240 ranked pairs" in server,
+    require(digest(profile) == expected_profile and f"profile {profile}: 10240 ranked pairs" in server,
             "initial calibrated placement")
     free = re.findall(r"(\d+) MiB of VRAM free with everything loaded", server)
-    require(len(free) == 1 and int(free[0]) >= 512, ("VRAM admission", free))
-    print(label, "initial slots", slots, "free MiB", free[0], "profile", PROFILE, flush=True)
+    require(len(free) == 1 and int(free[0]) >= (1024 if allocation else 512), ("VRAM admission", free))
+    print(label, "initial slots", slots, "free MiB", free[0], "profile", expected_profile, flush=True)
     for marker in ("FATAL ", "backend failed", "SYCL exception", "the ring starts over", "OVERFLOW",
                    "prompt chunk 4096 ->"):
         require(marker not in server, marker)
