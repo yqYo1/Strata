@@ -12348,3 +12348,33 @@ Only the parity executable changed. Retire after push
 /tmp/q4-g14-build-z8XUrPC 5529548 bytes SHA256
 04d88565ba2da5ae739391ce6df511a45e2dbc18450e2f2017cde0ab61d4ecbc.
 Proceed with the diagnostic sequence above.
+
+##### G14 repeat results at 5580bdc79a306a917b1971a7fa0f4868534587fb
+
+61 host tests and 145 mask submissions passed. Trace matched the
+G13 arithmetic witnesses (1108384 unequal, peak 3.57627869e-07,
+267 split native, 267 fused unmasked). BF16 1001 and Q4 0110 passed
+with instrumentation then independently without. All 1024 extra
+eager repeats and eight observed transitions matched the required
+intermediates. 224 graph replays across both sequences. All 16
+raw/SoA checks relative L2 1.08043691e-07 peak 1.90734863e-06.
+Selector lines match G13 for both including the uninstrumented
+BF16 1. No evidence that repacking systematically changes hidden
+state. The original mismatch remains unresolved. Preserve drift
+reporting in the uninstrumented test on future failures.
+Retire after push (files, bytes, relative hashes).
+
+    /tmp/strata-q4-dflash2-mask-vu254hpz 1 725340 34c4773f6673c385b74dcae287e27647342af06691fb5eaf9890d288bd221ffd
+    /tmp/strata-q4-df2-head-_5e148po 1 162648 a622c176b62ed3c60fe04b50eac4bd41f81184f3f99f5190598985ce7975383e
+    /tmp/strata-q4-df2-head-6yf_fk1x 8 23864 30cc2dbcc007b6a006e9cd887a914ab908945954b35d669aaaf6295849b87738
+    /tmp/strata-q4-df2-head-tmslfwbf 8 23408 22550cb0a55053c623f89dd6f62f0131cb56162ac53019ff885c6cef236f7d07
+
+##### G14 component timing
+
+Run head.py once under the original G13 trace, exact checks,
+graph gates and 12 paired batches x two orders. Require 9 wins
+per order and median ratio below one in both for each contrast,
+including both packing prerequisites. Stop on guard failure.
+This compares projections independently of the intermittent
+pre-projection state. No model adoption. Then screen.py qualify
+for short service admission independent of projection speed.
