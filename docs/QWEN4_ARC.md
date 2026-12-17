@@ -15841,3 +15841,33 @@ and all six-worker wins vs each CPU arm before wider component
 work. Report single-core latency and 2 vs both old controls.
 No SiLU, routing or full model claim. Stop on failure and retire
 standalone and logs after verification.
+
+49c6431be2 passed three traced submissions and clean checks.
+All input bytes matched and all 65536 output values matched
+new AVX2, GPU and host replay. Normalized errors 2.69297121e-8
+and 2.77916918e-8. icpx warned of spir64_gen instead of spir64
+in linked binaries. The G23 library supplies host functions
+only here. Both passes identified B570. GPU 0110 us per 32
+expert launch pair including preparation. CPU workers, round,
+01233210 us per expert pair. Mixed wins all comparisons for
+each paired mean. CPU 2 beats 0/1 single and 0 twice, 1 once
+on six workers. Old 1 beats 0 throughout. Retain first 221.98.
+Six-worker mixed logical rate 69 GB/s suggests cache influence.
+Retire standalone and logs. Repeat with larger working set.
+
+    221.9835 168.3791 168.7177 209.2486
+    209.5163 168.2531 168.1029 209.0063
+    209.2550 168.6666 168.4862 209.2405
+
+    1 0 189.3892 136.4592 89.7190 72.8426 77.0076 90.1361 135.2256 184.3127
+    1 1 184.2342 134.5917 91.2624 77.6131 77.5723 91.7916 136.3117 184.1135
+    1 2 183.6914 135.6954 85.4168 70.5196 70.3864 87.7605 140.0955 184.3795
+    6 0 40.0605 41.4866 41.9434 25.8009 27.4559 45.4077 44.7050 46.3697
+    6 1 48.5521 38.4678 42.5516 23.6911 22.9994 40.4422 41.1253 39.9520
+    6 2 42.1732 36.2834 36.8966 25.2698 22.3207 38.6230 40.8924 41.9583
+
+    /tmp/strata-q4-gumix-XDL0fztk
+    build.sha256 103 35dfaadcf275612b6b6da27c18081900fa0dd50a763eb8d715ae76194b65a1a2
+    clean 1268 27aa5585579c96e68496cbd912351afd3d4b9ab6d514ed5f0297694b4bab7661
+    screen 396400 1e0c8302e18b809afd5b77fc5f5151e5bc70382da100ecafb690e941f46ce15f
+    trace 29815 de0f45192b13de71b18fc749b47a7918b9e53aaf457e364c09a3057d6c19b4df
