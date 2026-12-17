@@ -18742,3 +18742,175 @@ M adoption, no phase regression waived, no new default. Preserve
 the panel for these consumers. Retire verified captures.
 
     /tmp/strata-q4-clocks-idr8x2dm 48 331928 b0e02f1d512dbe45372a093344a4a72e436698b04730519ca3b08390d3c9a7a0
+
+### G23 agent and prose controls
+
+The agent screen passed. Hold the clean prose mismatch even though all six complete diagnostic processes agreed. Preserve candidate code only in the active experimental child.
+
+##### G23 narrow service comparison
+
+The B:E contrast passed both halves for code. Hold the same G23
+binary, placement, context and narrow prefill selection fixed.
+After 75 host tests run gpu_probe.py mixed-agent and separately
+mixed-prose in E B B E order each. Four independent processes per
+workload. Use the same standard thinking workload for six agent
+turns, or 33254 fresh prose tokens with 24576 output cap. Record
+actual acceptance, weak only below 40 percent. Stop the affected
+comparison on a fault, changed route, reuse, work or digest,
+including reasoning. Require both paired TG and wall wins,
+no higher mean prompt or summed TTFT. Aggregate TG by total
+tokens divided by total decode seconds. Check first and reused
+turns separately. Earlier M and order holds stay in force.
+No qualification from an isolated service pass.
+
+The a7a955629a preflight rejected two outstanding driver edits
+before any test or process ran. Pin both drivers with this note
+and repeat the unchanged comparison from host tests.
+
+##### G23 narrow service at 0f3c2b22dd
+
+75 tests passed. Same G23 binary and E/B definitions. The six-turn
+agent checks matched requests, work, reuse, reasoning, answers and
+placement throughout. Each measured turn used ordinary prefill, so
+these turns check mixed decode with the same configured prefill
+mask, without exercising the long selection kernel. Read/reused and
+generated, accepted/offered by turn follow.
+
+    540/0 95 73/75
+    2946/636 191 106/139
+    1464/3774 208 130/157
+    3373/5447 246 129/161
+    2795/9066 189 108/121
+    2549/12051 195 122/133
+
+Arm, turn from zero, prompt ms, TTFT s, decode ms, TG, total s.
+
+    0E 0 2918.6 2.943 1003.4 94.7 3.925
+    0E 1 4857 4.884 3520.3 54.3 8.383
+    0E 2 3925.6 3.961 3469.9 59.9 7.401
+    0E 3 5336.6 5.375 4822.5 51 10.167
+    0E 4 4858.3 4.896 3191.1 59.2 8.056
+    0E 5 4736.8 4.773 3094 63 7.839
+    1B 0 2920.5 2.945 970.4 97.9 3.894
+    1B 1 4866.5 4.894 3468.1 55.1 8.34
+    1B 2 3918.2 3.952 3347.8 62.1 7.27
+    1B 3 5334.4 5.373 4754.6 51.7 10.095
+    1B 4 4861.6 4.9 3147.9 60 8.016
+    1B 5 4722.6 4.758 3043.2 64.1 7.773
+    2B 0 2927.4 2.952 965.5 98.4 3.896
+    2B 1 4870.2 4.897 3480.6 54.9 8.357
+    2B 2 3920.6 3.954 3343.8 62.2 7.269
+    2B 3 5332.7 5.371 4661.1 52.8 10.001
+    2B 4 4861.1 4.9 3152.6 60 8.021
+    2B 5 4763.9 4.803 3027.3 64.4 7.802
+    3E 0 2931.7 2.957 991.1 95.9 3.926
+    3E 1 4906.7 4.934 3591.2 53.2 8.504
+    3E 2 3937 3.972 3412 61 7.354
+    3E 3 5335 5.373 4944.6 49.8 10.286
+    3E 4 4863.4 4.901 3165.8 59.7 8.036
+    3E 5 4731.3 4.766 3090.6 63.1 7.829
+
+Aggregate TG, wall seconds, sum prompt ms, sum TTFT seconds.
+
+    0E 58.844471 45.775489 26632.9 26.832
+    1B 60.004271 45.393992 26623.8 26.822
+    2B 60.329882 45.350945 26675.9 26.877
+    3E 58.556001 45.940441 26705.1 26.903
+
+Agent local pass both pairs. Acceptance 84.99%. Prose stopped
+after 1B due to changed work and both digests. Same 33254 fresh
+tokens, request 8bb90f4d867345d027c2064c87d1cb7c8e31b8164f085843d41eaeb57707ab8d,
+33253 layer rows, 969 slots lent and refilled. Neither acceptance
+below 40%. Prompt ms, TTFT s, decode ms, generated, TG, wall s,
+accepted/offered, reasoning and answer. No speed comparison.
+
+    0E 20418.0 20.468 233919.1 11700 50.017 254.361697 4060/5903
+    09fe116c27fd6cb8b98c6e864781dfa923847e0f460d225c3ac3e652bf083c10
+    f0d7357f960f7c97c9d2d20d76663f3a358589d72ff7119ef8739468dea8c492
+    1B 20406.2 20.454 214236.3 10761 50.230 234.667280 3553/5265
+    af5d7e6ee466d9c69d2fccbac55d54660573a24004037eb253aac41af01ef1b0
+    ef57566c3ced94e000e4f993072491201f5d1b0b75d5bec0a956efe9f90f9495
+
+Retire agent logs and retain the prose pair until the first
+diagnostic comparison. The journal has no per-token scores.
+
+    /tmp/strata-q4-mixed-agent-0amjuagf 24 370921 e2b62ab4042e2ac128d31ea0560b29cb06bf063db6cca8a0297363f67f67e028
+    /tmp/strata-q4-mixed-prose-qfwczrmc 12 112668 4bc8a17722ec288634ad05bf7f2161ba1bbae9a88fdad600e9f86bc38f3d569b
+
+After 75 tests run gpu_probe.py prose-layers EBBE. Same binary,
+unforced workload and settings plus doorbell publication, layer
+hashes and placement records. Compare all pairs including same-arm
+repeats even when work differs. Require complete sequences, ID and
+hit accounting, controlled routes and successful processes. Stop
+on invalid evidence. Compare activation and ID hashes only, ignoring
+unpublished fields. Inspect first differing width, layer or swap
+before interpreting causality. No speed measurement or promotion.
+
+d3513bda94 stopped after diagnostic 0E. Complete process,
+11700 generated and 4060/5903, 306200 layer rows. The parser
+failed on incomplete exchange. Of 84686 swap markers matching
+the declared total, 13 followed a complete thinking or answering
+status on the same line. Retire this failed capture after checks.
+Split only the known status grammar immediately before a record.
+Keep all existing count, order and hash requirements. After 76 tests
+start a fresh EBBE from 0E with the same plan and separate receipt.
+
+    /tmp/strata-q4-prose-layers-ip8f_c17 7 52728872 57ecbe18db46fa7c77e21b3cab737e71c7eb8a3b430ac50788263eaeacf0184a
+
+##### G23 diagnostic repeat at c2ce791213
+
+76 tests and four EBBE processes passed. All matched the original
+0E request, output, reasoning and 4060/5903 acceptance for 11700
+generated over 7640 windows. All six pair comparisons matched
+305600 width, activation and ID hash records, 305600 placement
+rows, 600 calibration rows and 1912 batches. Each submitted 84494
+post-calibration swaps requesting 183790313472 bytes. The layer
+files all had SHA256 633af6cc90c10f7bad290c5d5d1cde4f7b145d59cdc140fa5a1218781c1d1787.
+Unused weight and miss fields do not establish valid row content.
+Diagnostic prompt ms, decode ms, wall s only. No speed decision.
+
+    0E 20409 256427 276.862
+    1B 20411 252271 272.707
+    2B 20388 252103 272.515
+    3E 20411 257158 277.595
+
+The clean 1B journal lacks window state. No localization from
+an identical replay. Retire both captures after digest checks.
+
+    /tmp/strata-q4-mixed-prose-qfwczrmc 12 112668 4bc8a17722ec288634ad05bf7f2161ba1bbae9a88fdad600e9f86bc38f3d569b
+    /tmp/strata-q4-prose-layers-cv_0k0br 28 210915339 e6049064c7c2977c4bf560e25901c4deba9d78ef188744ca626c782c17c86a08
+
+The doorbell observer forces GPU writes of x and computes a
+checksum even on fully resident layers. Repeat 0E 1B with normal
+conditional publication via gpu_probe.py prose-conditional after
+76 tests. Otherwise identical to the diagnostic. Compare IDs,
+widths, placement and swaps everywhere, x only where the host
+handled a miss. Stop on incomplete evidence. This bounds the
+investigation of the publication switch. Hashing and route logging
+still affect timing. Keep the clean mismatch open if it does not
+recur and capture the first differing window in future clean probes.
+
+##### G23 conditional publication at dda975796f
+
+76 tests passed. E then B both reproduced 0E, 11700 tokens,
+4060/5903, 7640 windows, 3827908/4333760 hits. All 305600
+width, route ID and assignment records matched, including x on
+the 187195 layer-windows where the CPU served misses. All 600
+calibration rows and 1912 swap batches agreed. Both diagnostic
+files SHA256 42a23f80617e427cc3afafd9800f794cc1551ca28b7bf10eaee509f591a9f67e.
+Prompt ms, decode ms, wall s with observation enabled.
+
+    0E 20417 256851 277.292
+    1B 20407 251173 271.606
+
+No recurrence with either publication policy. This bounds the
+control check but cannot rule out timing-dependent failure, including
+in E. Keep 0f3c2b22dd prose result unqualified. No evidence to assign
+the mismatch to floating-point ordering. Subsequent engine trials
+should capture window inputs and verifier decisions in a bounded
+host buffer after verification, without per-layer hashing in timed
+runs. Preserve G23 for independent agent chunk tuning. Ordinary
+and unified builds still need publication guard integration with
+their own queue error handling. No deployment or target claim.
+
+    /tmp/strata-q4-prose-layers-6m5rv5mk 14 105457565 eed031f9d0ab2c53f0234a1784a9493997cb854529e2aca746e78db70084a52e
