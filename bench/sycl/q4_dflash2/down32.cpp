@@ -202,7 +202,7 @@ static void verify(const Row* w,float* x) {
     printf("max %.9g rel %.9g\n",maxerr,ref?std::sqrt(err/ref):0.);
 }
 
-int main() {
+int main(int argc,char** argv) {
     std::mt19937 rng(418);
     constexpr int count=128;
     std::vector<Row> w(count*rows),t(w.size());
@@ -213,6 +213,15 @@ int main() {
         for(auto& v:b.s) v=rng();
         for(auto& v:b.w) v=rng();
     }
+    if(argc!=2) return 2;
+    FILE* fp=std::fopen(argv[1],"rb");
+    if(!fp) return 3;
+    for(int i=0;i<count;++i) {
+        int expert=(148+i)%256;
+        if(std::fseek(fp,6048729088L+expert*rows*sizeof(Row),SEEK_SET) ||
+           std::fread(w.data()+i*rows,sizeof(Row),rows,fp)!=rows) return 4;
+    }
+    std::fclose(fp);
     for(auto& a:x) for(float& v:a) v=(int(rng()%65536)-32768)/8192.f;
     std::transform(w.begin(),w.end(),t.begin(),tile);
     for(auto& input:x) for(int k:{0,256}) {
@@ -226,10 +235,7 @@ int main() {
     verify(w.data(),edge);
     for(int j=0;j<512;++j) edge[j]=j%32==0?127.f:(j%32-16)+0.5f;
     verify(w.data(),edge);
-    for(int i=0;i<rows;++i) for(auto& b:w[i].b) memset(b.w,255,128);
-    std::fill(edge,edge+512,127.f); verify(w.data(),edge);
-    for(int i=0;i<rows;++i) w[i]=w[rows+i];
-    std::transform(w.begin(),w.begin()+rows,t.begin(),tile);
+    for(int i=1;i<count;++i) verify(w.data()+rows*i,x[i]);
     for(int n:{1,count}) for(int rep=0;rep<3;++rep) {
         for(char m:"AXBCDDCBXA") {
             if(!m) break;

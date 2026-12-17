@@ -14062,3 +14062,32 @@ over C. Require matching C codes, scales and sums across all
 D additionally must beat C every cycle for separate selection.
 Exclude offline packing. A component pass permits investigation
 with real rows, never default selection.
+
+##### G18 AVX2 vector result and Unbound weight trial
+
+All numerical gates passed. AXBCDDCBXA us/matrix. B loses to X.
+C beats A/X/B and D beats A/X/B/C every cycle in both regimes.
+D vs X medians 21.0645 vs 27.7405 and 28.6945 vs 32.3075.
+Retire binary after receipt verification. No model claim.
+
+    057f7540b162fadda0c61bc4d52eade718507f7b /tmp/strata-down32-13NH0rAD
+    0f290e9ec6d45c66612ac60e0fec49a5528a8ffc4323bc5dad7702997e9a5ad1 38896
+    max 2.36290361e-06 rel 7.27140965e-08
+    max 0 rel 0
+    max 4.57763672e-05 rel 4.62909589e-08
+    max 0.00234985352 rel 4.34025453e-08
+    1 29.830 27.610 31.446 27.401 21.108 21.057 22.537 30.618 27.666 30.906
+    1 30.915 29.411 31.689 23.096 21.072 21.084 22.629 30.663 27.607 30.013
+    1 30.462 27.815 30.708 22.846 21.032 21.049 22.836 31.107 28.346 31.633
+    128 32.236 32.205 35.119 31.507 28.558 28.656 29.732 35.464 32.379 32.390
+    128 32.409 33.720 34.807 30.024 28.193 28.733 29.721 34.859 32.568 39.661
+    128 32.259 32.236 34.634 29.661 28.796 28.809 29.972 35.714 31.985 39.296
+
+Apply identical longer protocol and gates to Unbound layer 6
+down expert 148 and 128 consecutive experts starting there
+modulo 256. Replace synthetic weights including the saturation
+case with hash-checked model data and check every expert with
+one deterministic synthetic input each. Keep zero and ties on
+148. Record maximum relative L2 and absolute error, retaining
+individual timing samples. Still excludes pack cost, GPU
+handoff and thread pool. A pass permits a placement study.

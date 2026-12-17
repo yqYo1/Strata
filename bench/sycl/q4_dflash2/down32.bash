@@ -20,6 +20,13 @@ c532b1934378fc6526caa247656a2fe3d699a2a8c3c4fab7e3531a0a8d0c41a6  /usr/libexec/g
 HASH
     test "$(dpkg-query -W -f='${Version} ' binutils g++-13 libc6-dev libstdc++-13-dev)" = '2.42-4ubuntu2.12 13.3.0-6ubuntu2~24.04.2 2.39-0ubuntu8.13 13.3.0-6ubuntu2~24.04.2 '
 }
+model=/home/yayoi/.local/share/strata-sycl/models/qwen4-35b-a3b/Unbound-Q4_K_M/strata-v0229
+cd "$model"
+sha256sum -c <<'MODEL'
+2bef11355d7e900ccb6cbaaf43bdd5c292a14ebbd6261a7cda252af0e83bd6cd  trunk40.gguf
+db9b6fa613cc32d46824fa1718ecae83e87e47f8e76777d3f083179a68c3d7a8  pack/native_experts.txt
+MODEL
+cd - >/dev/null
 rev=$1
 check
 out=$(mktemp -d /tmp/strata-down32-XXXXXXXX)
@@ -32,4 +39,4 @@ stat -c %s "$out/screen"
 check
 sha256sum -c "$out/build.sha256"
 ulimit -c 0
-env -i PATH=/usr/bin:/bin LC_ALL=C taskset -c 3 "$out/screen"
+env -i PATH=/usr/bin:/bin LC_ALL=C taskset -c 3 "$out/screen" "$model/trunk40.gguf"
