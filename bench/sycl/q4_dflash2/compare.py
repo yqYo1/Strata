@@ -384,7 +384,7 @@ def process(root, revision, label, arm, case, window=40960, trace=False, *, swee
                 and not (static_code or trace or allocation) and timing == exchange
                 and pool_dep is None and recurrence is None and sweep is None
                 and ((capture is not None and swaps == 96 and service_mask == 0)
-                     or (capture is None and swaps is None and service_mask == 0)), "prefix scope")
+                     or (swaps is None and service_mask == 0 and (capture is None or (timing and not audit)))), "prefix scope")
         extra["STRATA_QWEN4_DECODE_PREFIX"] = str(prefix)
     if exchange:
         require(timing and not static_code, "adaptive timing only")
@@ -395,7 +395,7 @@ def process(root, revision, label, arm, case, window=40960, trace=False, *, swee
     if timing:
         mask_clock = service_mask in (0, 4) and exchange and not static_code and swaps is None
         require(case == "code" and (service_mask is None or mask_clock) and sweep is None and recurrence is None and
-                arm == "Q" and not trace and capture is None, "decode scope")
+                arm == "Q" and not trace and (capture is None or prefix in (0, 3)), "decode scope")
         extra["STRATA_DECODE_TIMING"] = "1"
     extra["STRATA_DF2_RING_LOG"] = "1"
     run(root, revision, label, cmd, 1500 if case == "prose" else 1200,

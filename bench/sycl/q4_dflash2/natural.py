@@ -228,7 +228,7 @@ def weight_budget(routes, batches, layout):
 
 
 def main():
-    require(sys.argv[1:] in (["audit"], ["capture"], ["placement"], ["weights"], ["handoff"], ["prefix"]) and sys.byteorder == "little"
+    require(sys.argv[1:] in (["audit"], ["capture"], ["placement"], ["weights"], ["handoff"], ["prefix"], ["drift"]) and sys.byteorder == "little"
             and digest(Path(sys.executable)) == PYTHON, "natural code diagnostic")
     audit = sys.argv[1] == "audit"
     rev = git("rev-parse", "HEAD")
@@ -238,6 +238,7 @@ def main():
     print(root, flush=True)
     records, requests = {}, set()
     weights = sys.argv[1] == "weights"
+    drift = sys.argv[1] == "drift"
     prefix = sys.argv[1] == "prefix"
     handoff = prefix or sys.argv[1] == "handoff"
     placement = handoff or weights or sys.argv[1] == "placement"
@@ -245,7 +246,7 @@ def main():
         from intervals import expert_pack
         layout = expert_pack()
     layers, traces = {}, {}
-    for i, arm in enumerate("AAAA" if prefix else "AE" if handoff else "A" if weights else "AAAA" if placement else "ABEI" if audit else "AIIA"):
+    for i, arm in enumerate("AAAA" if prefix or drift else "AE" if handoff else "A" if weights else "AAAA" if placement else "ABEI" if audit else "AIIA"):
         cap = 96 if handoff else (96, 64, 64, 96)[i] if placement else None
         label = f"{i}-{arm}"
         folder = root / label
@@ -253,8 +254,9 @@ def main():
         (folder / "session").mkdir(parents=True, mode=0o700)
         path = folder / "session/logits"
         mask = ARMS[arm]
+        mode = (0, 3, 3, 0)[i] if drift else (0, 3, 1, 2)[i] if prefix else None
         row, = process(folder, rev, label, "Q", "code", service_mask=mask, capture=(path, audit), swaps=cap,
-                       prefix=(0, 3, 1, 2)[i] if prefix else None)
+                       prefix=mode, timing=drift, exchange=drift)
         server = (folder / label / "server.log").read_text(errors="replace")
         requests.add((row["request_sha256"], check_routes(server, [row], "code")))
         count = row["generated_tokens"]
@@ -273,6 +275,10 @@ def main():
         windows = sum(lane == 0 for _, _, lane in ids)
         print("rows", label, sha, entries[-1][1], windows,
               row["drafts_accepted"] - (count - windows), ids[-1][1:], flush=True)
+        if drift:
+            require(server.count("Q4 decode exchange slots=") == 5 and
+                    f"strata decode timing: {windows} windows," in server, "diagnostic clocks")
+            print("drift", label, mode, sha, flush=True)
         if placement:
             expected = {
                 96: (1949, 1680, 1737, 271, "7dfe4aa0ba27ab24a55e3e7a6a5d0782d224cdfc6257ad7707e994d31b3c85ff"),

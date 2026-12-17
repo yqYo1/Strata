@@ -14599,3 +14599,38 @@ summing overlapping worker times. Clean speed comparison
 independent of attribution. Require mean TG gain and no mean PP
 loss, both directions for a repeatable gain. Mixed directions
 need further evidence. No model adoption from this screen.
+
+##### G20 clock mismatch and diagnostic plan
+
+eebd79af63392fa92d2384c207c1edddf39f0e04 passed 76 tests.
+Stopped on 4P3. No clean launch or speed decision. Each sample
+read 33184 code tokens. Columns prompt ms, pp, TTFT s, decode ms,
+tg, apply/wait/upload/tail ms, slots. Tail inside verify.
+
+    0P0 21232.0 1562.9 21.276 17788.5 109.6 866.827 857.277   8.395 0     5626
+    1P1 21272.4 1560.0 21.317 18065.9 107.9 742.930 732.955   8.945 0     5626
+    2P2 21228.3 1563.2 21.276 17731.6 109.9 822.654 813.185   8.445 0     5626
+    3P3 21229.6 1563.1 21.274 17764.3 109.7 874.834  31.370 842.072 1.424 5626
+    4P3 21239.7 1562.4 21.284 17853.8 109.3 749.741  15.859 732.788 1.601 5605
+
+First four matched 1949, 1680/1737, 271 windows, 493345/642560
+hits. Both P3 samples drained 67/67. 4P3 changed to 1952,
+1684/1742, 270 windows, 492508/643840. Same answer. Reasoning
+acaeb339b359d7017f3f46648590aa6e082396ecd00a67a096a5b6405d7aeaf6
+also observed on G14 0-I before patch 37. No proof of same cause.
+No logits in this trial. Retire after verification
+
+    /tmp/strata-q4-clocks-yxrr3rbe 30 219293 85eef2cc8a11ea29ca6270b132766c70155ee931db4e129894759fcb78906e32
+
+The apparent wait gain moved to res_upload, which calls res_put
+on the in-order queue and waits for a 40960 byte copy. Check
+staging the future table ahead of the weight DMA. Device residency
+controls doorbell publication, so skipping the update is unsafe.
+
+After 76 tests run natural.py drift 0330 fresh processes on
+the clock workload with logits only added, no forced doorbell.
+Compare committed rows pairwise including repeats. Preserve
+the first width, logit and argmax difference, KL and TV.
+Stop on malformed capture, missing clocks or wrong answer.
+Reasoning changes are diagnostic observations. No timing
+eligibility. Keep mismatch open even if not reproduced.
