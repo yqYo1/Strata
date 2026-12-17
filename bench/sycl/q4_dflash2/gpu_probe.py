@@ -321,7 +321,48 @@ def allocation_trial(order, timed):
     admit(STATE)
 
 
+def eu_check():
+    """Permission probe only. No model load or privileged execution."""
+    import fcntl
+    lock = STATE.parent / "post-reboot-tuning-20261007/owned-v0141-measurement.lock"
+    simple = ["eu.active", "eu.stall", "eu.idle", "utilization.compute", "memory.bandwidth.utilization"]
+    base = {"PATH": "/usr/bin:/bin", "LANG": "C", "TZ": "UTC"}
+    guide = dict(base, HOME=str(Path.home()), LC_ALL="C")
+    cases = [(simple, guide, "/"), (simple, base, "/"), (EXTENDED, base, "/"),
+             (EXTENDED, base, None), (EXTENDED, guide, None), (simple, guide, "/")]
+    rev = git("rev-parse", "HEAD")
+    require(rev == git("rev-parse", "@{u}") and digest(Path(sys.executable)) == PYTHON, "unpublished or Python")
+    with lock.open("a") as guard:
+        fcntl.flock(guard, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        admit(STATE)
+        identity()
+        started = int(time.time())
+        device, = json.loads(subprocess.check_output([SMI, "discovery", "-j"], timeout=20))["device_list"]
+        require(device["pci_bdf_address"] == BDF and device["device_id"] == 0
+                and "B570" in device["device_name"], "GPU")
+        print(os.geteuid(), BDF, device["device_name"], flush=True)
+        for fields, env, cwd in cases:
+            require(not list(processes()) and git("rev-parse", "HEAD") == rev, "busy or changed")
+            identity()
+            result = subprocess.run([SMI, "dump", "--device", "0", "--metrics", ",".join(fields),
+                                     "--interval", "1", "--number", "5"], capture_output=True, check=True,
+                                    timeout=30, text=True, env=env, cwd=cwd)
+            check_journal(started)
+            require(len(result.stdout) < 32768 and not result.stderr, ("probe", result.stderr[:300]))
+            header, *data = csv.reader(result.stdout.splitlines(), skipinitialspace=True)
+            require([item.split()[0] for item in header[2:]] == fields and len(data) == 5, "fields")
+            rows = []
+            for row in data:
+                require(len(row) == len(header) and row[1] == "0", "device")
+                rows.append([row[fields.index(name)+2].strip() for name in simple])
+            print("probe", len(fields), "guide" if env == guide else "base", cwd or "repo", rows, flush=True)
+        identity()
+        admit(STATE)
+
+
 def main():
+    if sys.argv[1:] == ["eu-check"]:
+        return eu_check()
     if sys.argv[1:] == ["loan-clean"]:
         return allocation_trial("ABDDBA", False)
     if sys.argv[1:] == ["allocation-clean"]:

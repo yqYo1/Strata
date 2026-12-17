@@ -13808,3 +13808,20 @@ output to match the actual pool and assembled row. Verify selected
 IDs, ownership and G16 input hashes before attributing error.
 Only selected rows enter temporary logs. Preserve original A/B/C
 fixed distribution checks. No speed inference with this observer.
+
+##### G18 build and user EU availability check
+
+G18 clean build fe950d0d8d0aafb2d1d6ea62d7e7a1e734812d4f
+native diff d48ca1d9996d795a2c30bc7ffb349279ecca8458c7928988d287f20794a00ff2.
+All dependencies and three executables verified. Strata 164578128
+bytes 7a298ef0269384fbb643015d64ee3df4bb5fe4fd75a263ee4ba33d7a1aba19fd.
+Retire /tmp/q4-g18-build-RSTgbAO 5529548 bytes
+05e2cef07ed6cedf4f5514a410e42f470b3b66ab9a3779679aa7941136759888
+after push. User reports EU metrics without sudo. Check unprivileged
+availability before further attribution. gpu_probe.py eu-check,
+six five-point dumps on B570 with 30s per case. Guide environment
+and /, remove HOME and LC_ALL together, expand to previous fields,
+switch to repository cwd, restore guide environment, repeat initial
+control. Check device, process ownership, columns and journal.
+Record missing vs numeric values. No saturation inference.
+Do not change permissions. Stop on errors or faults.
