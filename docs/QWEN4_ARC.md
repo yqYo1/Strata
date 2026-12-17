@@ -15561,7 +15561,7 @@ Retire this verified binary and manifest.
     6 2 55.9112 39.7349 46.2770 31.3574 31.7278 47.2870 42.3199 57.6821
 
     /tmp/strata-mix-pqb7FcKr/screen 312072 50abd74015f7bf7609501a9309a32f28de854d7b2a08c20a2369a34f36d761f3
-    build.sha256 99 73e51619c858cc6234e91977d3ce36a9e2b7ca083f7c19e5f7a921919247a0cd
+    build.sha256 98 73e51619c858cc6234e91977d3ce36a9e2b7ca083f7c19e5f7a921919247a0cd
 
 Repeat same script and checks including scalar oracle. Replace timed
 arms 1/2 with Q8_0 opt and x4. Require bit equality with plain
@@ -15569,3 +15569,5 @@ for all checked rows and equal timed checksums for all Q8 paths.
 Compare 1 and 2 vs 0 and each other. Require 3 faster than all
 three Q8 variants on every six-worker pair mean for further native
 mixed layout work. Keep the same single-core latency diagnostics.
+
+The first standalone and manifest were removed after digest verification.
