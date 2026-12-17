@@ -14888,3 +14888,15 @@ build before the next decode experiment. Ordinary and unified
 fallbacks unchanged.
 
     /tmp/strata-q4-clocks-9iljda7g 24 226474 f89e5246c6f50469e8a036e61683a73e8b5801c211ed0cde9ec43ea90ebf47db
+
+##### G21 panel retirement for G22
+
+The transfer screen and replay are closed at 53dd70bf73.
+Retire only ~/.local/state/strata-sycl/qwen4-arc-0178-opt-panel
+after repeating the original input, executable, ownership and tree checks.
+6345a5f17f4c0d2f0852fb07fab0d5a4d8f60c66 is reachable from
+both pushed branches. Recipe, patch list, generated fixture and binary
+checks passed, with no open users. Keep ordinary and unified fallbacks.
+The replacement consumer is the DFlash2 mixed expert combine screen.
+
+    174 565145333 dbbd76f15ea06af2d4fb993e06237096befea10a14a736ec1f193a31adef4ba7
