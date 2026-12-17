@@ -19056,3 +19056,107 @@ Retire the second and recover both screens from these revisions.
 Both host-only directories removed (four files, 691394 bytes).
 Closed gu.cpp and gu.bash at 6ce255179a. G23 remains the
 reference for verifier diagnostics and CPU weight layout work.
+
+### G23 Unbound mixed projection measurements
+
+The original mixed gate and up layout advances to component evaluation only.
+
+##### Unbound native mixed projections on Zen 3
+
+Previous gate/up pairs reached about 50 GB/s logical. Trunk conversion
+expands L0..9 from Q4_K gate and Q6_K up to two Q8_0 projections.
+Check L6 experts 148..207 directly from both pinned GGUFs, without
+writing another model. New local scalar decoder and pair dispatch,
+host harness derived from our 6ce255179a, G23 Niko MIT AVX2 library.
+Run bash bench/sycl/q4_cpu/mix.bash with pushed child HEAD. Keep
+standalone only until verification. T=1 projection dispatch via plain
+Q8_0 and optimized Q4_K/Q6_K dots as registered. Exclude shared
+activation preparation, SiLU, pool dispatch and GPU. Use synthetic
+finite activations prepared in both Q8_0 and Q8_K by existing code.
+Arms 0 converted, 1 restore gate, 2 restore up, 3 restore both.
+Abort on changed bits in unchanged projections, nonfinite or unstable
+checksums, error >2e-6 times absolute term sum vs scalar binary64
+on all rows for one input per expert. This checks the dot at the
+actual activation codes. It cannot establish full-model accuracy.
+Run 01233210 three rounds on core 3 then 0..5, each 50 passes
+over 60 pairs. Compare each vs 0 and 3 vs each partial change.
+Advance a byte reduction to wider component work only on all three
+six-core paired mean wins vs 0. Report single-core costs separately
+as latency risk. No production or model promotion from this test.
+
+1a7d4d3ea0 failed input admission before build. The original
+shard lives one directory above strata-v0229. Correct both
+paths, retain all digests and rerun the same plan.
+
+##### Mixed projection results and stronger converted controls
+
+6cb299906d1a84a5b268ecbb6b52296898947d1a passed. Same fast
+contraction warning. Max abs and error / absolute term sum for
+converted gate, original gate, converted up, original up respectively.
+
+    oracle 0 2.63447146e-06 3.02196859e-08
+    oracle 1 4.57296181e-06 4.89273119e-08
+    oracle 2 2.8519075e-06 3.22372688e-08
+    oracle 3 2.8519075e-06 3.22372688e-08
+
+Workers, round, us per pair 01233210. Every partial change
+beats 0, both together beat each alone on every paired mean.
+Six-worker means 55.396, 40.373, 48.386, 31.503 us. Single
+184.623, 127.649, 140.562, 67.006. Advance to stronger controls.
+Retire this verified binary and manifest.
+
+    1 0 187.0559 129.5801 139.4370 66.2581 65.6148 141.4996 127.0191 185.3133
+    1 1 183.5108 126.8618 140.6195 66.5221 66.9453 141.3413 126.2649 183.4326
+    1 2 183.9748 127.6635 141.2144 69.3890 67.3085 139.2616 128.5071 184.4531
+    6 0 55.6645 39.7301 49.0932 32.1341 32.5761 51.7460 42.0865 56.1637
+    6 1 53.9277 39.3931 48.5430 30.9248 30.2961 47.3704 38.9762 53.0265
+    6 2 55.9112 39.7349 46.2770 31.3574 31.7278 47.2870 42.3199 57.6821
+
+    /tmp/strata-mix-pqb7FcKr/screen 312072 50abd74015f7bf7609501a9309a32f28de854d7b2a08c20a2369a34f36d761f3
+    build.sha256 98 73e51619c858cc6234e91977d3ce36a9e2b7ca083f7c19e5f7a921919247a0cd
+
+Repeat same script and checks including scalar oracle. Replace timed
+arms 1/2 with Q8_0 opt and x4. Require bit equality with plain
+for all checked rows and equal timed checksums for all Q8 paths.
+Compare 1 and 2 vs 0 and each other. Require 3 faster than all
+three Q8 variants on every six-worker pair mean for further native
+mixed layout work. Keep the same single-core latency diagnostics.
+
+The first standalone and manifest were removed after digest verification.
+
+##### Mixed projections against three Q8_0 kernels
+
+f62d5f91d540e49f488a4138157a175c11052827 passed with the same
+oracle maxima. Q8_0 variants agree bitwise on both projections
+for all 60 experts and on timed checksums. Workers, round, us per
+pair 01233210. Means 183.991/184.870/142.391/68.137 single and
+55.604/55.017/56.837/32.042 six. X4 beats both other Q8 variants
+in all single-core rounds, loses every six-core round to opt.
+Opt beats plain in two six-core rounds, none single. Native mixed
+beats all Q8 arms in every round. Six-core time drops 41.8% vs
+fastest Q8 mean. This is projection service only, 1,449,984 vs
+2,228,224 weight bytes per expert. No claim of CPU/GPU agreement
+or model quality. Advance mixed L0..9 to layout and GPU checks.
+
+    1 0 183.5587 184.5671 145.8426 68.1828 68.9625 146.0612 187.8106 185.9633
+    1 1 183.8604 184.3825 143.3184 68.6296 68.1004 142.5715 184.6397 183.3885
+    1 2 183.7825 183.7797 137.7383 67.8767 67.0710 138.8165 184.0379 183.3914
+    6 0 54.6890 52.6641 53.8448 30.4303 32.0439 53.4313 52.4636 53.9360
+    6 1 53.0303 53.8419 54.2904 33.2044 32.3918 61.7475 59.6013 58.3775
+    6 2 57.2548 56.4580 56.5470 31.7421 32.4394 61.1606 55.0729 56.3390
+
+Retire the second standalone after verification. Recover the host
+screen from f62d5f91d5. For L0..9 both CPU native_fmt and GPU
+native_expert_layout currently double up_off to get down_off.
+Use independent gate/up row strides 1152/1680 and offsets
+0/589824/1449984. Audit role-specific source bounds, slot lengths,
+prefill unpack and decode fused dispatch separately. Q8_K inputs
+in this CPU test differ from GPU Q8_1. Hold L39 separately as its
+Q6_K/Q8_0 pairing has different activation requirements.
+
+    /tmp/strata-mix-P7vYC8ZV/screen 312192 cb242020d1c53d6c36e8fffc9e3b8143f51dbfb4ea4a788356d16bade07d92be
+    build.sha256 98 fd068d411728d3cb078fbba75dd59bb3e64e6a6d83c0d934cff003d468c6227c
+
+Both standalone directories removed (four files, 624460 bytes).
+The CPU-only harness is closed at f62d5f91d5. Keep G23 for
+the mixed format and verifier comparison.
