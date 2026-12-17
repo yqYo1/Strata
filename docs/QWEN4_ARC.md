@@ -14412,7 +14412,7 @@ No full state or unobserved timing claim.
 
 Independent clocks, 33184 fresh, 1949 generated 1680/1737,
 2244 initial slots, 1599 MiB free, 967 lent and restored.
-Host 0 workers 1..5. Prompt ms, TTFT s, decode ms, tg,
+Host 0 workers 1..5. Prompt ms, TTFT s, decode ms, rounded tg, recomputed tg,
 wall s then measured window records (exchange count, wall ns,
 thread CPU ns, errors). No nested sums.
 
@@ -14451,3 +14451,33 @@ window's incoming and evicted demand and cumulative bytes by
 layer for a possible layer-ordered transfer. Check agreement
 and matching residency. Do not model timing as observed data.
 Remove this one-use reader after storing results.
+
+##### G18 first use at 7def79d5f7
+
+74 tests passed. Both checked logs agree exactly. Applied
+5626 admissions over 67 batches (11448836096 logical bytes).
+Next-window demand 2055 incoming jobs / 3233 entries /
+4149460992 bytes, 969 evicted jobs / 1984733184 bytes.
+First incoming layer and batch count, then prefix length,
+total bytes and largest batch prefix in bytes.
+
+    0:20 1:4 2:7 3:8 4:6 5:2 7:9 8:2 9:1 10:3 11:1 12:2 13:1 15:1
+     1   265601024  24707072
+     2   518848512  27795456
+     4  1136525312  49414144
+     8  2220212224  78135296
+    16  4138975232 122396672
+    32  8705490944 181002240
+    40 11448836096 216219648
+
+A whole-window delay changes placement on every affected
+window under fixed routes. Avoid timing-dependent publication.
+Instead test transfers for layers 0..7 first (19.39% of bytes)
+and a separate completion fence before any later cache read.
+Preserve adaptive ranking, admission and eviction IDs. Protect
+all source lifetimes through DMA, including RAM commit, and
+check graph and device planning paths before enabling. Gain
+limited by 2.82 to 3.50 ms/window of observed event wait if
+all else stays equal. This does not establish overlap.
+Retire both captures and the one-use reader at 7def79d5f7.
+G18 retained for comparison with a validated replacement.

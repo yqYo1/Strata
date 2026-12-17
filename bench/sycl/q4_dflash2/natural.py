@@ -227,67 +227,7 @@ def weight_budget(routes, batches, layout):
         print(name, len(group), sum(r[1] for r in group), len(unused), sum(unused), flush=True)
 
 
-def transfer_frontier(routes, batches):
-    """First-window dependencies only. No assumed PCIe rate or layer duration."""
-    from collections import Counter
-    current = routes[15*40:]
-    require(len(current) == 271*40 and len(batches) == 70, "frontier extent")
-    first, outgoing = Counter(), Counter()
-    prefixes = {k: [] for k in (1, 2, 4, 8, 16, 32, 40)}
-    jobs = entries = total = used = evicted = 0
-    for w in range(3, 271, 4):
-        batch = batches[(w+9)//4-1]
-        require(batch and len({s[3] for s in batch}) == len(batch), "empty or conflicting exchange")
-        hits = []
-        for layer, incoming, old, slot, size in batch:
-            row = current[40*w+layer]
-            require(incoming not in row and old+256 not in row, "unpublished exchange")
-            total += size
-            if incoming+256 in row:
-                hits.append(layer)
-                jobs += 1
-                entries += row.count(incoming+256)
-                used += size
-            if old in row:
-                outgoing[layer] += 1
-                evicted += size
-        first[min(hits, default=40)] += 1
-        for k in prefixes:
-            prefixes[k].append(sum(s[4] for s in batch if s[0] < k))
-    require(sum(first.values()) == 67 and sum(map(len, batches[2:-1])) == 5626, "coverage")
-    return (jobs, entries, total, used, sum(outgoing.values()), evicted, sorted(first.items()),
-            [(k, sum(v), max(v)) for k, v in prefixes.items()])
-
-
-def replay_frontier():
-    rev = git("rev-parse", "HEAD")
-    require(rev == git("rev-parse", "@{u}") and digest(Path(sys.executable)) == PYTHON, "inputs")
-    admit(STATE)
-    root = Path("/tmp/strata-q4-natural-8q0fms3q")
-    expected = None
-    for label, sha in (("0-A", "1f539463f4d62ffc4970f8dbc90c948fa2599fc7ba8ab60cffd2262d247053f6"),
-                       ("1-E", "5aeff4e5cbc0902bfb9cd0284b37a627d51aafa9aa35f55b959c141cc91a3ce4")):
-        path = root / label / label / "server.log"
-        raw = path.read_bytes()
-        require(hashlib.sha256(raw).hexdigest() == sha, "capture identity")
-        groups, batches = [], []
-        for line in raw.decode(errors="replace").splitlines():
-            if line.startswith("Q4 routes "):
-                groups.append(tuple(int(x, 16) for x in line.split()[4:]))
-            elif line.startswith("Q4 swaps "):
-                batches.append([])
-            elif line.startswith("Q4 swap "):
-                batches[-1].append(tuple(map(int, line.split()[2:])))
-        payload = groups, batches
-        if expected is None:
-            expected = payload
-        require(payload == expected, "trace mismatch")
-        print("frontier", label, transfer_frontier(*payload), flush=True)
-
-
 def main():
-    if sys.argv[1:] == ["frontier"]:
-        return replay_frontier()
     require(sys.argv[1:] in (["audit"], ["capture"], ["placement"], ["weights"], ["handoff"]) and sys.byteorder == "little"
             and digest(Path(sys.executable)) == PYTHON, "natural code diagnostic")
     audit = sys.argv[1] == "audit"
