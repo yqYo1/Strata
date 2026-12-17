@@ -27,7 +27,7 @@ CODE = "99ceca676fbc02b8d8ba5ba58310339f19d54d2898d5c3ed477eda65220515bf"
 PROFILE = "0e0001755c0483faeab341816dbc47e98e0cfc465b4e1d64530f6e43b8b5a628"
 
 
-GHQ = Path.home() / ".nix-profile/bin/ghq"
+GHQ = Path("/nix/store/50400mgjc4wdzl6y4m95i2jckwhw4j3z-ghq-1.12.0/bin/ghq")
 GHQ_SHA256 = "c4c22fbffbe2ef37a520e777bd7acfd2ba6ca71f4b401b5b170a047354d627a6"
 
 

@@ -13841,3 +13841,15 @@ protocol and limits. G18 decode row observer off. Require numeric
 EU values in both phase interiors and a response to load before
 using these measurements. No speed adoption. Stop on fault or
 invalid execution. Retire temporary logs after compact evidence.
+
+##### G18 retry with the original ghq executable
+
+At a3414fa182 all 70 tests and 145 mask submissions passed.
+q4-layer 4889 passed. Extended probe stopped at ghq identity
+before model launch. Empty /tmp/strata-q4-xpu-xc9ys2j6. The Nix
+profile moved to another ghq build during the preceding admission.
+Use the original immutable Nix store path in compare.py. Verified
+unchanged 11537080 bytes, SHA256 c4c22fbffbe2ef37a520e777bd7acfd2ba6ca71f4b401b5b170a047354d627a6
+and exact Niko path. No hash or engine change. Repeat host tests
+and the same G18 extended plan with the completed native gates.
+Retire empty directory after checking ownership.
