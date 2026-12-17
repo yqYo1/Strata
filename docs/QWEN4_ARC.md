@@ -15608,3 +15608,24 @@ Q6_K/Q8_0 pairing has different activation requirements.
 Both standalone directories removed (four files, 624460 bytes).
 The CPU-only harness is closed at f62d5f91d5. Keep G23 for
 the mixed format and verifier comparison.
+
+##### B570 mixed decode projection screen
+
+CPU result f62d5f91d5 and 35% less gate/up weight traffic motivate
+a standalone single-token SYCL projection comparison. New local
+kernel, scalar decoder from that host fixture, no engine linkage.
+Run bench/sycl/q4_mixed/run.bash with pushed child HEAD, clean
+PATH HOME LC_ALL only. Hash all accessed L6 GGUF slices from
+experts 148..179 before build and each process. One input per
+expert, synthetic signed bytes and FP16-rounded scales per 32.
+One SIMD16 subgroup per row with the same lane order on CPU.
+Converted 8/8, gate restored 4/8, up restored 8/6, both 4/6.
+Check 32768 outputs per arm bitwise vs matched host, <=2e-6 of
+absolute term sum vs binary64, output sentinel, four successful
+traced launches before timing in a separate clean process.
+Time 01233210 three rounds, four warmups then 64 submissions and
+drain per sample. Compare each partial vs 0 and both vs all three
+on paired means. Require 3 faster than 0 every round to pursue
+this kernel, report each separate contribution. No production
+baseline, model gain or activation equivalence inferred. Stop on
+failed checks and retain build and logs only through verification.
