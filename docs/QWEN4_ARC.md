@@ -13000,3 +13000,40 @@ miss rows. Require exact within-cap repeats for attribution.
 Layer and window ordinals are zero-based. Do not infer which
 path is correct from the difference, or use these timings for
 selection. Retire temporary captures after review.
+
+##### G15 placement divergence at 896e9bf620
+
+69 tests passed. All four completed, no faults. Matched request
+89d5b557bde32636ffd92ee7717d4f3a9ba7b9188b5044b14dd7866dd6dd7c32
+with 33184 fresh (33183 layer rows, chunk 2048, 967 lent and
+refilled of 2244 slots). Both 96 matched prior 1949 and 1680/1737
+with 493345/642560 hits, both 64 matched 1930 and 1671/1719 with
+469728/633600. Within each cap all emitted 248320-column FP32
+rows, activation and ID hashes repeated exactly. Committed logits
+SHA256 for 96 and 64
+
+    793f7c781d44e2e33bbc32ca0c6658fa117c4a1b22f5e38bf34fe34705eee8ac
+    ab0995d6cef5675c2d5f074146becaad0e02fec8ade5d677f63b0b4b9d949a1d
+
+Across caps all four comparisons first changed activation at
+code window 0 layer 10 and routed IDs at layer 16 (zero-based).
+Layer 9 input b19f3afcd457d412 and IDs c7e1f3984ecb46ce matched.
+Index 0 (width 1 lane 0) top 760 both, KL(96||64) 0.0000691269,
+TV 0.0002091824, maximum logit delta 2.65434. First changed
+top token at index 16 (width 4 lane 1), 1510 to 1120, margins
+0.271057 and 0.052391, KL 0.0129914, TV 0.0804803, max delta
+0.757868. Stop comparison there. Across all requests including
+calibration, first activation change already at verifier window
+10 layer 1, first changed IDs at layer 4. Main starts at verifier
+window 15. Check layer 0 of window 10 and layer 9 of window 15
+for actual placement transitions before assigning cause.
+
+Native pack layer 0 GU/down 8/14, layer 9 8/12. G15 native CPU
+quant enabled. engine/src/quant/types.cpp:23–25 and
+native_expert.cpp native_quant_h select Q8_K (256) for Q4_K and
+Q6_K down. SYCL iq_kernels.dp.cpp native_expert_grouped uses
+Q8_1 (32) for hidden rows. These contracts differ beyond summation
+order. Do not infer a specific expert's execution from unused
+host output bytes. No adoption. Retire captures after push
+
+    /tmp/strata-q4-natural-klq80_fq 32 8243879715 884452fd753efd8fe48602bd78fa69ef25dde0337deaa44209b12b3f0e9f34b7.
