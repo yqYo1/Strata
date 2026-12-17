@@ -11,6 +11,19 @@ class QSAChecks(unittest.TestCase):
         stream.__enter__()
         self.addCleanup(stream.__exit__, None, None, None)
 
+    def test_exact_crossover(self):
+        from service import qsa_design, qsa_decisions
+        arms, orders, pairs = qsa_design(True)
+        self.assertEqual([ARMS[a] for a in arms], [0, 1, 4, 5])
+        for order in (*orders, *zip(*orders)):
+            self.assertEqual(sorted(order), list("ABEI"))
+        self.assertEqual(pairs, ("AB", "AE", "AI", "BI", "EI"))
+        groups = [{k: dict(prompt=10-i, ttft=11-i, tg=20+i, wall=12-i)
+                   for i, k in enumerate(arms)} for _ in orders]
+        self.assertEqual(qsa_decisions(groups, True)["EI"]["prompt"], (7/8, 4))
+        with self.assertRaises(RuntimeError):
+            qsa_decisions(groups)
+
     def test_generation_crossover(self):
         from service import QSA_ORDERS, qsa_decisions
         for order in (*QSA_ORDERS, *zip(*QSA_ORDERS)):

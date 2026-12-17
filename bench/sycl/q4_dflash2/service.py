@@ -86,10 +86,18 @@ QSA_ORDERS = ("ABDC", "CDBA", "BCAD", "DACB")
 QSA_PAIRS = ("AB", "AC", "AD", "BD", "CD")
 
 
-def qsa_decisions(groups):
-    require(len(groups) == 4 and all(set(g) == set("ABCD") for g in groups), "coverage")
+def qsa_design(exact):
+    arms = "ABEI" if exact else "ABCD"
+    table = str.maketrans("ABCD", arms)
+    return (arms, tuple(o.translate(table) for o in QSA_ORDERS),
+            tuple(p.translate(table) for p in QSA_PAIRS))
+
+
+def qsa_decisions(groups, exact=False):
+    arms, _, pairs = qsa_design(exact)
+    require(len(groups) == 4 and all(set(g) == set(arms) for g in groups), "coverage")
     decisions = {}
-    for pair in QSA_PAIRS:
+    for pair in pairs:
         outcome = {}
         for metric in ("prompt", "ttft", "tg", "wall"):
             a, b = ([g[k][metric] for g in groups] for k in pair)
@@ -100,18 +108,21 @@ def qsa_decisions(groups):
     return decisions
 
 
-def qsa_generation(case, rev):
+def qsa_generation(case, rev, exact=False):
+    from qsa import ARMS
+    _, orders, _ = qsa_design(exact)
+    continuation = None
     require(case in ("code", "prose") and git("rev-parse", "@{u}") == rev, "generation scope")
     admit(STATE)
     root = Path(tempfile.mkdtemp(prefix="strata-q4-qsa-" + case + "-"))
     print(root, flush=True)
     groups = []
     reference = None
-    for i, order in enumerate(QSA_ORDERS):
+    for i, order in enumerate(orders):
         group = {}
         for arm in order:
             label = f"{i}-{arm}"
-            rows = process(root, rev, label, "Q", case, CAP, service_mask="ABCD".index(arm))
+            rows = process(root, rev, label, "Q", case, CAP, service_mask=ARMS[arm])
             row, = rows
             group[arm] = describe(rows)
             server = (root / label / "server.log").read_text(errors="replace")
@@ -122,11 +133,17 @@ def qsa_generation(case, rev):
                 reference = key
             require(key == reference and row["output_sha256"] and row["reasoning_sha256"],
                     "request, placement or output evidence")
+            if exact:
+                observed = tuple(row[k] for k in ("reasoning_sha256", "output_sha256", "generated_tokens",
+                                                  "drafts_accepted", "drafts_offered"))
+                if continuation is None:
+                    continuation = observed
+                require(observed == continuation, "changed exact continuation or draft work")
             if case == "code":
                 require(row["output_sha256"] == CODE and group[arm]["accept"] >= .60, "code or acceptance")
         groups.append(group)
     admit(STATE)
-    for pair, result in qsa_decisions(groups).items():
+    for pair, result in qsa_decisions(groups, exact).items():
         print("generation comparison", pair, result, flush=True)
 
 

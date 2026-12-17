@@ -248,7 +248,7 @@ def process(root, revision, label, arm, case, window=40960, trace=False, *, swee
         require(not trace and sweep is None and arm=="Q" and case in ("agent","prose","code"),
                 "prefill service")
         if service_mask is not None:
-            require(recurrence is None and service_mask in range(4), "isolated QSA service")
+            require(recurrence is None and service_mask in (0, 1, 2, 3, 4, 5), "isolated QSA service")
             extra["STRATA_QWEN4_PREFILL_QSA"] = str(service_mask)
         else:
             extra.update(recurrence.settings(False))

@@ -12378,3 +12378,60 @@ including both packing prerequisites. Stop on guard failure.
 This compares projections independently of the intermittent
 pre-projection state. No model adoption. Then screen.py qualify
 for short service admission independent of projection speed.
+
+##### G14 projection and short service at f356ca3bbe0e8e1eca071e0f1d3c18448064b991
+
+61 host tests passed. Projection trace, five sets, raw refusal
+and fallback, SoA Q4 and BF16 graph checks passed. Times in ms
+per eight projections for modes 0 1 2 by order.
+
+    head timer_ns=20.627
+    12.262999 12.347188 12.250755 12.260514 12.329383 12.262568 12.275091 12.282295 12.344984 12.278207 12.281724 12.347257
+    12.172147 12.137291 12.222311 12.195682 12.150286 12.192125 12.146349 12.153002 12.204708 12.907245 12.231299 12.261466
+    12.112314 12.112645 12.123435 12.121351 12.186615 12.171396 12.118196 12.615063 12.120901 12.172638 12.224536 12.155697
+    head timer_ns=20.068
+    12.538185 12.270349 12.653612 12.360681 12.343598 12.271552 12.666468 12.277833 12.758972 12.257185 12.265781 12.298553
+    12.140905 12.557292 12.167075 12.548575 12.563372 12.503450 12.171543 12.219564 12.156465 12.202802 12.205797 12.244201
+    12.214274 12.121859 12.140625 12.140305 12.245113 12.574613 12.134855 12.504942 12.127069 12.124455 12.172475 12.834704
+
+Per call medians 1.534996/1.524238/1.517446 and
+1.540134/1.526585/1.519569. 01 wins 11/8, 12 wins 10/8,
+02 wins 11/9. Both candidates fail prerequisites. Do not
+advance either to model trials. At most about 21 us per call
+here, small compared with the decode gap.
+
+Short service mask 145, selector agreement 61/77 peak confidence
+delta 0.532179684. Read/reuse/generated, pp, tg, TTFT s, acceptance.
+
+    BF16 ordinary 4889 0 6 701.9 29.0 7.067 6/6
+    BF16 layer    4889 0 6 834.5 36.5 5.922 6/6
+    Q4 ordinary   4889 0 6 701.6 35.5 7.031 6/6
+    Q4 layer      4889 0 6 749.2 34.3 6.600 6/6
+    Q4 save       5117 0 18 779.0 28.4 6.632 14/16
+    Q4 switch     38 0 6 61.5 48.3 .644 6/6
+    Q4 warm       4 5113 18 9.8 51.3 .449 14/16
+    Q4 cold       4 5113 18 15.4 26.3 .350 13/13
+
+Short diagnostic passed. Warm rebuilt 2043 draft rows and cold
+missed 2043. Exact RESTORE still open. Retire the consumed session
+and logs after push, file count, bytes and relative hashes
+
+    /tmp/strata-q4-df2-head-i1bzrxld 12 188295 df144945e607e48ba6f26337fce313712d6358db6e6a79d60e420a9fe5f1cb99
+    /tmp/strata-q4-dflash2-qualify-8evaojcj 18 169351401 6d3df1add5b21fded089a5473b130e0d28f3df9a5be23c72c9431f6a02988d67.
+
+##### Exact QSA generation comparison
+
+G13 49019-token E and I passed their independent prompt gates.
+With the same strata executable check the exact narrow histogram
+instead of changing PV precision. After host tests run qsa.py
+exact-short for B E I separately, all G13 short checks including
+zero error. On success run exact-code then exact-prose. G13
+generation conditions, guards and decision criteria unchanged,
+replacing C D with E I (masks 4 and 5). Require matching reasoning
+and answer hashes, generated, accepted and offered counts in each
+workload. Stop a workload at first mismatch. Orders ABIE EIBA
+BEAI IAEB, independent processes, no observer. AB AE AI BI EI
+need lower median prompt and TTFT and 3/4 wins for each with
+no lower median tg and no higher median wall. Require all five
+for the combination. Keep G13 losses separate. No deployment
+without quality, agent, state and full-context checks.

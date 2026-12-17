@@ -120,18 +120,20 @@ def gates(groups):
 
 
 def main():
-    require(len(sys.argv) == 2 and sys.argv[1] in ("short", "audit", "timing", "code", "prose"), "choose audit or timing")
+    require(len(sys.argv) == 2 and sys.argv[1] in ("short", "audit", "timing", "code", "prose", "exact-short", "exact-code", "exact-prose"), "choose audit or timing")
     require(digest(Path(sys.executable)) == PYTHON, "pinned Python")
     revision = git("rev-parse", "HEAD")
-    if sys.argv[1] in ("code", "prose"):
+    action = sys.argv[1].removeprefix("exact-")
+    exact = action != sys.argv[1]
+    if action in ("code", "prose"):
         from service import qsa_generation
-        return qsa_generation(sys.argv[1], revision)
+        return qsa_generation(action, revision, exact)
     audit = sys.argv[1] == "audit"
     root = Path(tempfile.mkdtemp(prefix="strata-q4-qsa-" + sys.argv[1] + "-"))
     print(root, flush=True)
-    if sys.argv[1] == "short":
+    if action == "short":
         payloads = set()
-        for arm in "BCD":
+        for arm in ("BEI" if exact else "BCD"):
             folder = root / arm
             folder.mkdir(mode=0o700)
             mask = ARMS[arm]

@@ -190,7 +190,7 @@ def service(root, revision, case, kind, mode=None, *, qsa_mask=None):
     cmd.append("--no-layer-major" if case == "ordinary" else "--layer-major")
     extra = {} if mode is None else {"STRATA_QWEN4_DF2_PREFILL": str(mode)}
     if qsa_mask is not None:
-        require(case == "layer" and kind == "q4" and mode is None and qsa_mask in (1, 2, 3),
+        require(case == "layer" and kind == "q4" and mode is None and qsa_mask in (1, 2, 3, 4, 5),
                 "short QSA audit scope")
         extra.update(STRATA_QWEN4_PREFILL_QSA=str(qsa_mask), STRATA_QWEN4_QSA_REPORT="1",
                      STRATA_QWEN4_QSA_CHECK="1")
