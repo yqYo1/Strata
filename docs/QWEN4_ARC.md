@@ -16225,3 +16225,175 @@ Prioritize E in isolation for follow-up on current hardware.
 Retain earlier losses. No production promotion. Retire after push
 
     /tmp/strata-q4-qsa-code-u9jtl9k8 96 667250 25ddb52091c08afd0372d2af268703a93f802c15f9ac0d7057012ce96b5de0c2.
+
+### Qwen4 G14 resource intervals
+
+Trial 326c458c3552d82a5a6942446e6f010958376a27 retains the diagnostic controllers and tests. Preserve adaptive placement and both production phases unchanged. Keep G14 for exchange timing and the isolated prefill E comparison.
+
+##### G14 B570 resource recheck
+
+After 65 host tests run gpu_probe.py extended once. Same G12
+three independent server conditions, controls before and after,
+only middle observed with xpu-smi 2.4.0 unprivileged, 120 one-second
+samples, 200 s deadline. Keep the 50 ms clock limit, phase interior
+rules, PMT checks, matched output and acceptance plus reasoning,
+control spread <=1.05 and observer ratio 0.95 to 1.05 for overhead
+assessment. Add requested graphics and actual memory MHz, memory
+and device instantaneous W and clock reason counts. A missing
+reason differs from an explicit None. Compare code results and
+resource ranges to G12 for hypotheses only. No speed adoption,
+stop on guard failure and retire after preserving summaries.
+
+##### G14 extended telemetry at bdcc6abfddde58a56710b437a3497efb7bbb89ca
+
+65 host tests. Both B570 PMT nodes readable before and after.
+Same code workload, reasoning, answer, acceptance and count as
+the clean repeat throughout. Independent processes, prompt ms,
+pp, TTFT seconds, decode ms, tg.
+
+    before    24996.8 1327.5 25.092 24375.5 80.0
+    observed  24971.5 1328.9 25.020 23883.2 81.6
+    after     24698.6 1343.6 24.747 24155.6 80.7
+
+Observer ratios 1.004982/0.984243 and control spreads
+1.012074/1.009103 within the specified limits. One triple is
+insufficient to establish negligible overhead. 22 pp and 21 tg
+interior samples, min/median/max or reason counts.
+
+    utilization.gpu (%)               97.18/98.99/99.7                     98.17/98.72/99.37
+    utilization.compute (%)           97.18/98.99/99.7                     98.17/98.72/99.37
+    utilization.copy (%)              0/0/0                                0/0/0
+    memory.used (MiB)                 8483.289/8483.352/8483.352           8495.5/8495.5/8495.5
+    memory.read.bandwidth (kB/s)      36357049.215/53077095.888/80193298.01744978742.822/74691223.816/99023063.222
+    memory.write.bandwidth (kB/s)     31543171.805/40671681.7/56030068.438 3655923.622/5138411.115/6662387.184
+    memory.bandwidth.utilization (%)  18.88/25.115/36.04                   13.13/21.53/28.48
+    pcie.rx.throughput.kbs (kB/s)     216686/638442/1105190                382084/526028/835664
+    pcie.tx.throughput.kbs (kB/s)     29925/58310.5/88432                  61589/71447/100461
+    clocks.current.graphics (MHz)     2750/2750/2750                       2750/2750/2750
+    temperature.memory (C)            60/62/64                             60/60/62
+    temperature.gpu (C)               57/61/62                             54/55/56
+    eu.active (%)                     N/A                                  N/A
+    eu.stall (%)                      N/A                                  N/A
+    eu.idle (%)                       N/A                                  N/A
+    power.draw (W)                    103.04/112.79/120.1                  73.79/86.74/96.92
+    clocks.current.memory (MHz)       9500/9500/9500                       9500/9500/9500
+    clocks.requested.graphics (MHz)   2750/2750/2750                       2750/2750/2750
+    power.draw.memory.instant (W)     7.38/12.5/21.38                      7.75/12.75/19.88
+    power.draw.instant (W)            59/122.31/140.5                      54.12/81.62/106.62
+    clocks.throttle.reason            None x 22                            None x 21
+
+No observed clock limit. Graphics MHz matched G12. Memory
+utilization medians below G12 26.74/22.51 percent and PCIe RX
+below G12 729215/592207 kB/s. External 03:00.0 link still 16 GT/s
+x4. The internal endpoint reports 2.5 GT/s x1 and cannot describe
+the measured external link. High GPU busy alone cannot distinguish
+queue latency, instruction throughput or host dependency waits.
+Keep EU unknown. Compare phase intervals before selecting new
+overlap changes. No adoption. Retire after push
+
+    /tmp/strata-q4-xpu-s5so0aez 18 123609 1b454fa4d80a80499ded4ff6f6802307036838c641bd6b01157fe0e878ca204a.
+
+#### G14 decode interval comparison
+
+Same G14 executable, placement, code prompt and machine as the
+extended PMT comparison. With 66 host tests passing, run
+`gpu_probe.py windows` once, four independent processes, off/on/on/off
+for STRATA_DECODE_TIMING alone, no GPU profiler or external sampler.
+Stop on identity, device, admission, work or accounting error.
+Require 33184 fresh tokens, 1949 generated, identical reasoning and
+answer, 1680/1737, 271 observed windows, matching rounded widths,
+tokens and milliseconds. Bound unexplained window time below 5%.
+Wait plus pool must fit verification with 0.1 ms rounding allowance,
+as must pool components within pool. Stage can include nested PLE
+work at verify.cpp:3040, so check it independently against verification.
+Treat intervals as host elapsed time, including possible overlap with
+GPU work. Do not infer active CPU time or available speedup.
+Require clean decode max/min at most 1.05 and timed/clean mean decode
+ratio 0.95 through 1.05 to use for attribution. No speed adoption.
+Keep individual values and retire temporary logs after review.
+
+#### G14 interval screen stopped at 978b4d2ac8
+
+66 tests passed. No new fault or backend failure. Both requests
+matched 33184/1949, reasoning and answer, 1680/1737, 2244 slots,
+1599 MiB free and 493345/642560 resident hits. Clean then timed,
+prompt ms, TTFT s, decode ms, tg.
+
+    25592.2 25.695 23467.7 83.050
+    25024.6 25.104 23756.2 82.042
+
+Timed 271 windows, width 7.41, tokens/window 7.19, 87.66 ms.
+Verify 70.72, wait for GPU 32.73, pool 34.13 (plan 0.20, actq
+0.19, jobs 0.04, CPU 33.62), stage 0.06, commit 1.06, draft
+8.26 ms. Per layer window 11.65 CPU groups, 13.77 entries,
+45.51 hits, zero PCIe expert share. The aggregate nesting check
+failed specifically on 7.62 ms outside those intervals (8.69%).
+No control spread or observer qualification. Do not attribute
+the gap to computation. At generate.cpp:13398 and 13608, pending
+exchange completion and thread join fall outside the brackets.
+At verify.cpp:1948 the GPU waits for CPU results. Engine busy
+cannot distinguish this from useful arithmetic. Test static
+placement to isolate exchange sensitivity. Retire after push
+
+    /tmp/strata-q4-window-sql1eq59 12 83869 39afe60fa12d551217d2fe5d48c2f3f4e497f0dc85044f838295adc80a7d1c89.
+
+#### G14 sensitivity to adaptive expert exchange
+
+Keep the failed accounting screen unchanged. Run `gpu_probe.py exchange`
+once after 66 tests, same code case and G14, four independent timed
+processes A F F A. A standard adaptation, F only --adapt-every 0,
+same initial placement. Verify native arguments and clocks. Stop
+on admission, backend, work eligibility, device, clock nesting or
+adaptive control mismatch. Here uncovered time is the response
+variable. Keep rounded nonnegative gaps (allow 0.02 ms rounding).
+If each F gap is below 5% and smaller in ms than both A gaps and
+both A gaps exceed 5%, prioritize adaptation wait instrumentation.
+Record counts and output hashes. Placement can change expert work
+and rounding. Even identical text cannot isolate a DMA wait.
+No speed or quality advancement from this diagnostic.
+Retire logs after review.
+
+#### G14 exchange sensitivity at 8c09e082ab
+
+All four timed processes completed after 66 tests, no fresh faults.
+Same 33184 read, zero reuse, initial 2244 slots and 1599 MiB free.
+Order, prompt ms, pp, TTFT s, decode ms, tg, startup PCIe probe
+GB/s (best of four, actual PCIe expert fraction zero throughout).
+
+    0A 25579.1 1297.3 25.660 24172.5 80.629 2.6
+    1F 25022.8 1326.2 25.073 40503.3 51.749 3.9
+    2F 25154.8 1319.2 25.209 39521.0 53.035 3.9
+    3A 24998.8 1327.4 25.047 24789.3 78.623 3.8
+
+Window ms, verify, host waiting for GPU, pool, plan, actq, jobs,
+CPU expert interval, stage, commit, draft, uncovered.
+
+    0A  89.20  71.18 33.46 33.78 .21 .18 .04 33.24 .07 1.13 9.08 7.81
+    1F 132.80 127.40 43.41 79.81 .17 .19 .08 79.26 .06  .66 4.74 0.00
+    2F 129.58 124.32 42.43 77.93 .17 .19 .07 77.38 .06  .60 4.65 0.01
+    3A  91.47  74.22 32.76 37.73 .24 .19 .04 37.17 .06 1.08 8.73 7.44
+
+Both A generated 1949 (1680/1737), 271 windows, T 7.41,
+7.19 tokens/window, 493345/642560 hits. CPU groups/entries
+11.65/13.77 and 45.51 hits per layer-window. Both F generated
+2096 (1793/1868), 305 windows, T 7.12, 6.87 tokens/window,
+197000/695360 hits, 26.09/40.85 and 16.15 hits. Final answer
+99ceca676fbc02b8d8ba5ba58310339f19d54d2898d5c3ed477eda65220515bf
+throughout. Reasoning A then F
+
+    7dfe4aa0ba27ab24a55e3e7a6a5d0782d224cdfc6257ad7707e994d31b3c85ff
+    1caeead547273c1dff67724006874598c2dfd2af1ea2472723b8e5844392163a
+
+Both A gaps above 8%, both F below 0.01%. Sensitivity gate met.
+Keep exchange. Separate join, event wait, residency upload and
+other uncovered work next. No attribution to DMA alone. Preserve
+the placement-dependent divergence for first differing row replay
+before any placement change. No adoption. Host wait is distinct
+from device polling. The latter uses a single work-item launch
+at verify_kernels.dp.cpp:2929, including the wait for CPU rows.
+Device busy does not measure useful arithmetic. Avoid testing
+lagged publication without invalidating evictions on device.
+At elementwise.dp.cpp:751 a stale all-hit map can suppress the
+activation needed on the CPU. Retire after push
+
+    /tmp/strata-q4-exchange-tsvx4sa2 24 172809 3b265291daabcf628fe8a0fd50500c886e129fff61826b9e4e8352e42bbade6c.
