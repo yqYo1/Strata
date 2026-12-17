@@ -12756,3 +12756,48 @@ Record counts and output hashes. Placement can change expert work
 and rounding. Even identical text cannot isolate a DMA wait.
 No speed or quality advancement from this diagnostic.
 Retire logs after review.
+
+#### G14 exchange sensitivity at 8c09e082ab
+
+All four timed processes completed after 66 tests, no fresh faults.
+Same 33184 read, zero reuse, initial 2244 slots and 1599 MiB free.
+Order, prompt ms, pp, TTFT s, decode ms, tg, startup PCIe probe
+GB/s (best of four, actual PCIe expert fraction zero throughout).
+
+    0A 25579.1 1297.3 25.660 24172.5 80.629 2.6
+    1F 25022.8 1326.2 25.073 40503.3 51.749 3.9
+    2F 25154.8 1319.2 25.209 39521.0 53.035 3.9
+    3A 24998.8 1327.4 25.047 24789.3 78.623 3.8
+
+Window ms, verify, host waiting for GPU, pool, plan, actq, jobs,
+CPU expert interval, stage, commit, draft, uncovered.
+
+    0A  89.20  71.18 33.46 33.78 .21 .18 .04 33.24 .07 1.13 9.08 7.81
+    1F 132.80 127.40 43.41 79.81 .17 .19 .08 79.26 .06  .66 4.74 0.00
+    2F 129.58 124.32 42.43 77.93 .17 .19 .07 77.38 .06  .60 4.65 0.01
+    3A  91.47  74.22 32.76 37.73 .24 .19 .04 37.17 .06 1.08 8.73 7.44
+
+Both A generated 1949 (1680/1737), 271 windows, T 7.41,
+7.19 tokens/window, 493345/642560 hits. CPU groups/entries
+11.65/13.77 and 45.51 hits per layer-window. Both F generated
+2096 (1793/1868), 305 windows, T 7.12, 6.87 tokens/window,
+197000/695360 hits, 26.09/40.85 and 16.15 hits. Final answer
+99ceca676fbc02b8d8ba5ba58310339f19d54d2898d5c3ed477eda65220515bf
+throughout. Reasoning A then F
+
+    7dfe4aa0ba27ab24a55e3e7a6a5d0782d224cdfc6257ad7707e994d31b3c85ff
+    1caeead547273c1dff67724006874598c2dfd2af1ea2472723b8e5844392163a
+
+Both A gaps above 8%, both F below 0.01%. Sensitivity gate met.
+Keep exchange. Separate join, event wait, residency upload and
+other uncovered work next. No attribution to DMA alone. Preserve
+the placement-dependent divergence for first differing row replay
+before any placement change. No adoption. Host wait is distinct
+from device polling. The latter uses a single work-item launch
+at verify_kernels.dp.cpp:2929, including the wait for CPU rows.
+Device busy does not measure useful arithmetic. Avoid testing
+lagged publication without invalidating evictions on device.
+At elementwise.dp.cpp:751 a stale all-hit map can suppress the
+activation needed on the CPU. Retire after push
+
+    /tmp/strata-q4-exchange-tsvx4sa2 24 172809 3b265291daabcf628fe8a0fd50500c886e129fff61826b9e4e8352e42bbade6c.
