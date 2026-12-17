@@ -59,7 +59,7 @@ ulimit -c 0
 check
 out=$(mktemp -d /tmp/strata-q4-gumix-XXXXXXXX)
 echo "$rev $out"
-timeout 180 "$compiler/bin/icpx" -std=c++20 -fsycl -O3 -Xarch_host -fno-reciprocal-math -ffp-contract=off -fsycl-targets=spir64 \
+timeout 180 "$compiler/bin/icpx" -std=c++20 -fsycl -O3 -Xarch_host -fno-associative-math -ffp-contract=off -fsycl-targets=spir64 \
     -Xarch_host -march=znver3 -pthread "$dir/decode.cpp" "$state/build/libstrata_quant.a" -o "$out/screen"
 sha256sum "$out/screen" | tee "$out/build.sha256"
 stat -c %s "$out/screen"

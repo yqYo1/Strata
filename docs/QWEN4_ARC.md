@@ -16057,3 +16057,5 @@ Retire failed standalone.
     build.sha256 103 17d86b349a1e0e0282a8280b2bdbc145387633d76ddc7426201992858b18ab3b
     screen 459200 b5687754eafab853271155cf311e517337d882b94f98530a0559700b220d5e4a
     trace 30193 b4debf9c0cf172fa773455f753e4c7f7ecb66b79be97478223d1e335a5a2c8e0
+
+Removed f43e7bf2ba standalone. Same ab414cc3c3 comparison with only host -fno-associative-math added instead.
