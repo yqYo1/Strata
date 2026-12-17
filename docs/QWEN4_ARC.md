@@ -12201,3 +12201,36 @@ absolute mean NLL change <=0.01 and target accuracy change <=1 percentage
 point. Report all comparisons even on a numerical miss. This synthetic
 sequence diagnoses the full model under forced history. It cannot
 qualify quality on natural text or provide speed evidence.
+
+##### Fixed G13 distribution result at 3979f152401b872c0133f5d414b3211abfac4752
+
+61 host tests passed. All six ABCDCA processes completed under guard.
+34805 fresh, zero reused, request SHA256
+0d49e9d769941383f85aac04a1de064555c6649445b72a7ca094705f8b6512a4.
+Each used one 34804-row layer call, chunk 2048, 1000 slots loaned
+and restored of 2244, capacity 2126716928. Each verified 888/900
+drafts accepted, 1026 committed positions, all target and top
+probability checks, 1031027952 bytes per raw logits stream.
+SHA256 of committed rows in order by arm group
+
+    A B A 2532546f0159f1d0090043f4f31f272d8bf5095e367694d51b31d6c4377e5e7e
+    C D C dceb0031f5ba32205dce51734a6880a58003305550b8107f19e4d1971fb591d3
+
+AA CC AB CD exact, no shape changes. AC AD BD each changed all
+1026 rows, starting at position 0 (width 1 lane 0 in both). Thus
+later speculative window changes at 8–14 and 131–134 cannot explain
+the first difference. Paired QK isolates cleanly here. Half PV
+rounds the scaled probability to half and changes accumulation
+(patch 22). No claim that rounding alone explains all subsequent
+drift. Mean/p99/max KL 0.000846985317/0.011254126/0.162594578,
+TV 0.004433692/0.052223457/0.269695993. Both maxima at index 129,
+newline after the forced end of reasoning, width 2 lane 0 in both,
+top ID 15 both, top logp -0.475723123 vs -1.023411483.
+15 top changes. Mean target NLL 0.340183622 vs 0.337556694,
+906 vs 907 hits. Pass fixed screen only. Keep the natural output
+difference and code repeat outlier open. Test matched natural history
+and fixed window shape separately before ruling on half PV.
+
+Retire after push, files, bytes, relative list digest
+
+    /tmp/strata-q4-quality-sbw0zzsa 24 6186516158 15a403e935fd12a591f23933b0169cd5c6d6651ae95763b6e2e59b74d0f15096.
