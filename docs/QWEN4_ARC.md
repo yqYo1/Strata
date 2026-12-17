@@ -12234,3 +12234,18 @@ and fixed window shape separately before ruling on half PV.
 Retire after push, files, bytes, relative list digest
 
     /tmp/strata-q4-quality-sbw0zzsa 24 6186516158 15a403e935fd12a591f23933b0169cd5c6d6651ae95763b6e2e59b74d0f15096.
+
+##### G13 decode-only seven-row projection recheck
+
+G11 route 1 saved 19–21 us per projection at about 355 GB/s
+logical weight rate. G13 still needs independent revalidation
+of this width before testing the dispatch in generation. Leave
+all prefill settings untouched. After host tests run head.py trace
+on G13. On a full trace pass only, run head.py once in a fresh
+process with the same G11 controls. Require the existing launch,
+arithmetic, exact output, graph replay, fallback and timing gates.
+Stop on guard failure. Two opposing orders, twelve eight-call batches
+per route per order. Require at least nine paired wins and median
+ratio below one in each order against mode 0. Packing also needs
+both orders against mode 1. Retain samples, trace control, hashes
+and decisions, retire raw folders after push. Component only.
