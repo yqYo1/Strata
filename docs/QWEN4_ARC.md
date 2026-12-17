@@ -15206,3 +15206,19 @@ M adoption, no phase regression waived, no new default. Preserve
 the panel for these consumers. Retire verified captures.
 
     /tmp/strata-q4-clocks-idr8x2dm 48 331928 b0e02f1d512dbe45372a093344a4a72e436698b04730519ca3b08390d3c9a7a0
+
+##### G23 narrow service comparison
+
+The B:E contrast passed both halves for code. Hold the same G23
+binary, placement, context and narrow prefill selection fixed.
+After 75 host tests run gpu_probe.py mixed-agent and separately
+mixed-prose in E B B E order each. Four independent processes per
+workload. Use the same standard thinking workload for six agent
+turns, or 33254 fresh prose tokens with 24576 output cap. Record
+actual acceptance, weak only below 40 percent. Stop the affected
+comparison on a fault, changed route, reuse, work or digest,
+including reasoning. Require both paired TG and wall wins,
+no higher mean prompt or summed TTFT. Aggregate TG by total
+tokens divided by total decode seconds. Check first and reused
+turns separately. Earlier M and order holds stay in force.
+No qualification from an isolated service pass.
