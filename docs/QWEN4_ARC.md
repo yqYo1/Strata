@@ -15482,3 +15482,25 @@ pairs vs each separate projection of its own format. Measure
 us/pair excluding SiLU. Require every paired mean win on both
 pools vs A and separately test P/A, Q/C, Q/P and C/A before
 follow-up. Retire this standalone after result verification.
+
+##### Paired gate and up results
+
+6ce255179aa52dba719f2b1ad4cbbe5b767d42d1 passed the original
+130 cases and all 64 paired checks. Workers, round, us/pair
+APCQQCPA. Per pool wins out of three rounds (one/six workers)
+P/A 0/2, Q/C 0/1, Q/P 0/2, C/A 1/1, Q/A 0/1. None advance.
+A moves 1,179,648 logical bytes per pair, about 50 GB/s on six
+workers. This is not a DRAM counter. Prioritize reducing expert
+bytes over additional row prefetch. Neither test measures end to
+end generation. No default changes. First standalone removed.
+Retire the second and recover both screens from these revisions.
+
+    1 0 55.3203 60.3605 57.6404 72.8876 72.7829 57.9378 60.5341 59.7096
+    1 1 63.6469 62.8534 59.0553 71.3301 71.4614 57.7929 58.7825 56.3439
+    1 2 56.8526 59.7079 58.2783 73.4424 72.9744 59.2070 58.8688 57.4884
+    6 0 22.3832 24.9092 24.0720 22.8294 26.2875 24.1289 25.0390 22.5186
+    6 1 25.6741 24.6820 24.9432 25.6968 27.8549 25.3737 23.8928 23.2175
+    6 2 23.9677 22.4190 22.8947 22.9450 22.4234 24.0324 24.7185 23.5210
+
+    /tmp/strata-gu-QSHHlk68/screen 358000 aa47e169dacdecd0d20d5ab42f0e337f326f2ccef59105f0ba31819616eb474a
+    build.sha256 97 faca34ec5a91afe8875078946226179204b1ca46458f0c54fec19469c27a2b9d
