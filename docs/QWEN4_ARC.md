@@ -14493,3 +14493,26 @@ three executable sizes and hashes. No open files or live jobs.
 Keep ordinary and unified fallbacks. Retire only the G18 panel
 state after repeating verification, 174 files, 565101984 bytes
 4b0bc7d8d21376c68e1d2b383492eae4a484a99dd3a7ab7eab468524c433a91a.
+
+##### G19 ordered decode refill build
+
+G18 retired after checks. Local patch 37 on MIT Niko
+3c18849d1 plus original G18 patches. Clean panel build via
+qwen4_arc.sh --engine 0178-opt build, G18 compiler, dependency
+pins, runtime and budgets unchanged. Manifest SHA256
+d405f17af808275b25487a408ec930aa49b46e6d61072325d7af3469d3f325d5.
+Retain two separate fallbacks. G19 for transfer comparison and
+QSA repeat. No default change.
+
+Decode only. Mode 0 original. 1 stable partition after D2H
+staging with layers 0..7 first. 2 also inserts an in-order
+event. 3 waits only for that event on a split batch before
+residency upload. The remaining transfer must complete before
+the first layer >=8 host plan is published. GPU post waits
+on flag A for the host plan. No device-planned or fully
+resident paths. Keep overrides and source ownership until
+the verifier returns. Drain on errors and fall back to full
+wait for KV growth or unsplit batches. Require actual split
+counts and matched verification before any speed assessment.
+Test each adjacent change and 0 vs 3. Check 74 tests, mask
+145 and short Q4 layer service before long trials.
