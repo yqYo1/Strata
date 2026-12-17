@@ -14481,3 +14481,15 @@ limited by 2.82 to 3.50 ms/window of observed event wait if
 all else stays equal. This does not establish overlap.
 Retire both captures and the one-use reader at 7def79d5f7.
 G18 retained for comparison with a validated replacement.
+
+##### G18 retirement for ordered decode transfers
+
+G18 comparisons closed. No remaining consumer requires its
+specific executable. Carry the QSA repeat and expert transfer
+test to a clean panel generation. Recovered original
+fe950d0d8d0aafb2d1d6ea62d7e7a1e734812d4f from pushed feature/sycl,
+verified recipe, fixtures, Niko source, patch and input manifests,
+three executable sizes and hashes. No open files or live jobs.
+Keep ordinary and unified fallbacks. Retire only the G18 panel
+state after repeating verification, 174 files, 565101984 bytes
+4b0bc7d8d21376c68e1d2b383492eae4a484a99dd3a7ab7eab468524c433a91a.
