@@ -12272,3 +12272,18 @@ Require original checks and identical 14 graph records per selector,
 stop on first failure. Diagnose repeatability only. Even a pass
 leaves earlier failure unresolved. Keep first hidden mismatch
 instrumentation for next native build.
+
+##### G13 repeat at 99196998fe31d5c7acb11a3e5a38ac3ca603a70e
+
+61 host tests passed. BF16 1001 and Q4 0110 each passed 14 replays
+per process. Selector records matched within each group (SHA256
+prefixes of selector input lines 8c4acea0f768ca58 and 18046dc7f78e01c9).
+All eight hidden checks passed. All raw to SoA logits checks
+had relative L2 1.08043691e-07 and absolute max 1.90734863e-06.
+The single earlier pre-replay mismatch is intermittent. Keep timing
+on hold. On next native revision instrument the first changed
+hidden location and magnitude, repeat eager before preparation,
+and check context, normalization and block inputs independently.
+No timing or qualification. Retire after push
+
+    /tmp/strata-q4-df2-head-1yax17ph 8 23408 22550cb0a55053c623f89dd6f62f0131cb56162ac53019ff885c6cef236f7d07.
