@@ -14288,3 +14288,43 @@ separately beat A in each cycle by paired mean at a given R
 on both core counts before considering that point. If the
 six-core gain disappears, investigate reducing traffic.
 No extrapolation to model speed. Retire binary after receipt.
+
+##### G18 down memory pressure at 3491aad1eb
+
+/tmp/strata-down32-LcvYI9AB screen 341592 SHA256
+e5870de0a5544c12f08f2d0b3436106ad47ee59e99da4e7a035c2ea0d0ab4974
+Same G18 archive, same contraction warning. 130 checks and
+worker checksums passed. Cores, R, ADFFDA us/matrix.
+
+    1 12 34.9872 29.5141 31.6618 31.1183 28.7192 32.5796
+    1 12 32.2213 28.4949 31.6936 32.8249 28.7108 32.8172
+    1 12 32.3402 28.4537 31.3671 31.6752 28.1626 31.6027
+    1 15 31.4087 28.3524 31.1649 30.5011 29.5739 33.035
+    1 15 32.5022 28.6035 30.0521 30.0243 27.8514 31.0154
+    1 15 31.1013 28.2217 29.4632 29.9765 28.95 32.0085
+    1 30 31.1991 27.7894 28.7308 28.8218 28.2269 31.6908
+    1 30 31.3616 27.921 28.9605 29.7082 28.529 31.3707
+    1 30 31.755 27.8656 28.9325 28.9488 27.727 31.0206
+    6 12 10.9628 11.2314 14.3713 13.7868 10.6459 11.1047
+    6 12 10.5789 11.4008 15.9009 15.7478 11.3289 11.8023
+    6 12 11.5469 11.4366 13.8159 14.186 10.803 12.2969
+    6 15 10.6251 10.0708 13.8057 13.0211 10.5686 11.0653
+    6 15 10.969 11.2751 13.1336 13.2568 10.6335 10.6316
+    6 15 10.7362 11.198 14.3812 13.4018 10.3708 10.8643
+    6 30 11.5418 11.9833 13.2504 13.7974 12.3002 11.515
+    6 30 10.8582 10.8385 12.6878 12.1938 10.6587 11.1468
+    6 30 11.2083 10.842 12.9402 11.9714 10.8345 10.7923
+
+D and F both win all nine one-core pairs. At six cores F
+loses all nine. D wins 2/3 each R. No point clears the gate.
+For R15 six-core A pair means 10.80 to 10.85 us correspond
+to about 54.4 logical GB/s for 589824 bytes. Cross-core cache
+reuse and DRAM bytes are unknown. F adds writes and source
+reads. No inference that this is bus bandwidth. Reject dynamic
+packing for performance, keep the numerical finding. No extra
+RAM allocation or default change. Study reducing transfers
+for high-byte layers and direct native order processing with
+GPU-like activation groups. Preserve G18 for QSA and interval
+tests. Retire temporary binary and closed host prototype from
+the active child. Recover fixture from 3491aad1eb. Retain
+the route counters for evaluating changed placement.
