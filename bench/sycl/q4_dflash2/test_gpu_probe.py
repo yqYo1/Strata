@@ -55,3 +55,15 @@ class Telemetry(unittest.TestCase):
         self.assertEqual(len(values[0][1]), 6)
         with self.assertRaises(RuntimeError):
             self.parsed(lines)
+
+    def test_window_time(self):
+        from gpu_probe import timing_rows
+        line = ("strata decode timing: 271 windows, avg T 7.41, 7.19 tokens/window, 90.00 ms/window = "
+                "verify 84.00 (GPU-reach wait 10.00 + per-layer host 44.00 [plan 1.00 actq 1.00 jobs "
+                "1.00 CPU 41.00] + stage 1.00) + commit/emit 1.00 + draft 5.00; per layer-window: "
+                "CPU experts 1.00 (1.00 entries), VRAM hits 4.00, PCIe 0.00")
+        row = dict(drafts_offered=1737, generated_tokens=1949, decode_ms=24390)
+        self.assertEqual(timing_rows(line, row), (84, 10, 44, 41, 1, 5))
+        for bad in ("CPU 88.00", "CPU nan", "cpu 41.00"):
+            with self.assertRaises(RuntimeError):
+                timing_rows(line.replace("CPU 41.00", bad), row)

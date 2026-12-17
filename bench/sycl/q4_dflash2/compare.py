@@ -49,7 +49,7 @@ def placement_profile():
     return profile
 
 
-def inspect(parent, arm, window, trace, profile, *, layout=None, layer=True, short=None, dossier=False, sweep=None, recurrence=None, service_mask=None, quality=None, capture=None):
+def inspect(parent, arm, window, trace, profile, *, layout=None, layer=True, short=None, dossier=False, sweep=None, recurrence=None, service_mask=None, quality=None, capture=None, timing=False):
     for p in processes():
         try:
             if (p / "exe").readlink() != STATE / "build/strata":
@@ -99,6 +99,9 @@ def inspect(parent, arm, window, trace, profile, *, layout=None, layer=True, sho
                         b"STRATA_DECODE_TIMING=1" in env, "quality capture")
             else:
                 for key in (b"STRATA_DECODE_TIMING=", b"STRATA_LOGITS_DUMP=", b"STRATA_FOLLOW_LOGPOS="):
+                    if timing and key == b"STRATA_DECODE_TIMING=":
+                        require(b"STRATA_DECODE_TIMING=1" in env, "decode timing")
+                        continue
                     if capture is not None and key == b"STRATA_LOGITS_DUMP=":
                         continue
                     require(not any(x.startswith(key) for x in env), key)
@@ -221,7 +224,7 @@ def check_slots(server, slots):
             and "slot 0 verified" in server, ("initial slots", slots, allocated, filled))
 
 
-def process(root, revision, label, arm, case, window=40960, trace=False, *, sweep=None, recurrence=None, service_mask=None, capture=None):
+def process(root, revision, label, arm, case, window=40960, trace=False, *, sweep=None, recurrence=None, service_mask=None, capture=None, timing=False):
     check_inputs(case)
     profile = placement_profile()
     local = REPO / ".venv/bin/python"
@@ -270,10 +273,14 @@ def process(root, revision, label, arm, case, window=40960, trace=False, *, swee
         extra["STRATA_LOGITS_DUMP"] = str(path)
         if audit:
             extra.update(STRATA_QWEN4_QSA_REPORT="1", STRATA_QWEN4_QSA_CHECK=str(int(bool(service_mask))))
+    if timing:
+        require(case == "code" and service_mask is None and sweep is None and recurrence is None and
+                arm == "Q" and not trace and capture is None, "decode scope")
+        extra["STRATA_DECODE_TIMING"] = "1"
     extra["STRATA_DF2_RING_LOG"] = "1"
     run(root, revision, label, cmd, 1500 if case == "prose" else 1200,
         lambda pid: inspect(pid, arm, window, trace, profile, sweep=sweep, recurrence=recurrence,
-                            service_mask=service_mask, capture=capture),
+                            service_mask=service_mask, capture=capture, timing=timing),
         session_limit=(4 if capture else 1) << 30,
         PATH=benchmark_path(), PYTHONDONTWRITEBYTECODE="1",
         STRATA_ESIMD_LV="2", STRATA_COPY_ENGINE="0", STRATA_QWEN4_LM_MAX_W=str(window), **extra)

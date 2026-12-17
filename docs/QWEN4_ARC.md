@@ -12696,3 +12696,22 @@ Keep EU unknown. Compare phase intervals before selecting new
 overlap changes. No adoption. Retire after push
 
     /tmp/strata-q4-xpu-s5so0aez 18 123609 1b454fa4d80a80499ded4ff6f6802307036838c641bd6b01157fe0e878ca204a.
+
+#### G14 decode interval comparison
+
+Same G14 executable, placement, code prompt and machine as the
+extended PMT comparison. With 66 host tests passing, run
+`gpu_probe.py windows` once, four independent processes, off/on/on/off
+for STRATA_DECODE_TIMING alone, no GPU profiler or external sampler.
+Stop on identity, device, admission, work or accounting error.
+Require 33184 fresh tokens, 1949 generated, identical reasoning and
+answer, 1680/1737, 271 observed windows, matching rounded widths,
+tokens and milliseconds. Bound unexplained window time below 5%.
+Wait plus pool must fit verification with 0.1 ms rounding allowance,
+as must pool components within pool. Stage can include nested PLE
+work at verify.cpp:3040, so check it independently against verification.
+Treat intervals as host elapsed time, including possible overlap with
+GPU work. Do not infer active CPU time or available speedup.
+Require clean decode max/min at most 1.05 and timed/clean mean decode
+ratio 0.95 through 1.05 to use for attribution. No speed adoption.
+Keep individual values and retire temporary logs after review.

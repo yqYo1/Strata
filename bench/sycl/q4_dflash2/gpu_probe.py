@@ -5,6 +5,7 @@ import csv
 import datetime
 import json
 import math
+import re
 import os
 from pathlib import Path
 import statistics
@@ -14,7 +15,7 @@ import tempfile
 import threading
 import time
 
-from compare import process
+from compare import CODE, process
 from screen import PYTHON, STATE, admit, check_journal, digest, git, processes, require
 
 SMI = Path("/usr/bin/xpu-smi")
@@ -118,7 +119,56 @@ def sample(log, done, fields):
     return parse(result.stdout, start, end, before, COUNT, fields)
 
 
+def timing_rows(text, row):
+    # Earlier records belong to short calibration requests.
+    lines = [line for line in text.splitlines() if "strata decode timing:" in line]
+    require(lines and "strata decode GPU stages" not in text, "timing scope")
+    print("window", lines[-1], flush=True)
+    pattern = ("@ windows, avg T @, @ tokens/window, @ ms/window = verify @ "
+               "(GPU-reach wait @ + per-layer host @ [plan @ actq @ jobs @ CPU @] + stage @) "
+               "+ commit/emit @ + draft @; per layer-window: CPU experts @ (@ entries), VRAM hits @, PCIe @")
+    match = re.fullmatch(re.escape(pattern).replace("@", r"(\d+(?:\.\d+)?)"),
+                         lines[-1].split("strata decode timing: ")[1])
+    require(match is not None, "timing format")
+    fields = list(map(float, match.groups()))
+    require(len(fields) == 18 and all(math.isfinite(x) for x in fields), "timing columns")
+    (n, width, tokens, span, verify, wait, host, plan, quant, jobs, cpu, stage, commit, draft,
+     misses, entries, hits, pcie) = fields
+    require(n == 271 and abs(width - (1 + row["drafts_offered"]/n)) <= .0051 and
+            abs(tokens - row["generated_tokens"]/n) <= .0051 and
+            abs(span - row["decode_ms"]/n) <= .006, "window accounting")
+    require(abs(span - verify - commit - draft) < .05*span and wait + host <= verify + .1 and stage <= verify + .1 and
+            plan + quant + jobs + cpu <= host + .1, "timing nesting")
+    return verify, wait, host, cpu, commit, draft
+
+
+def decode_intervals():
+    require(digest(Path(sys.executable)) == PYTHON, "interpreter")
+    rev = git("rev-parse", "HEAD")
+    require(git("rev-parse", "@{u}") == rev, "revision")
+    admit(STATE)
+    root = Path(tempfile.mkdtemp(prefix="strata-q4-window-"))
+    print(root, flush=True)
+    durations = []
+    for i, active in enumerate((False, True, True, False)):
+        label = str(i)
+        row, = process(root, rev, label, "Q", "code", 40960, timing=active)
+        require(row["read_tokens"] == 33184 and row["reasoning_sha256"] == "7dfe4aa0ba27ab24a55e3e7a6a5d0782d224cdfc6257ad7707e994d31b3c85ff" and
+                row["output_sha256"] == CODE and row["generated_tokens"] == 1949 and
+                (row["drafts_accepted"], row["drafts_offered"]) == (1680, 1737), "decode work changed")
+        log = (root / label / "server.log").read_text(errors="replace")
+        require(("strata decode timing:" in log) == active, "unexpected instrumentation")
+        print("interval", i, row["prompt_ms"], row["ttft_s"], row["decode_ms"], flush=True)
+        durations.append(row["decode_ms"])
+        if active:
+            print("stages", timing_rows(log, row), flush=True)
+    admit(STATE)
+    print("timing ratio", sum(durations[1:3]) / (durations[0]+durations[3]), flush=True)
+
+
 def main():
+    if sys.argv[1:] == ["windows"]:
+        return decode_intervals()
     require(sys.argv[1:] in ([], ["lean"], ["extended"]) and digest(Path(sys.executable)) == PYTHON, "pinned interpreter")
     fields = {"lean": LEAN, "extended": EXTENDED}[sys.argv[1]] if sys.argv[1:] else FIELDS
     rev = git("rev-parse", "HEAD")
