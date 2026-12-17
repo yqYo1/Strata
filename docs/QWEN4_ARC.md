@@ -16936,3 +16936,200 @@ are excluded. No causal prediction of which to skip. No adoption.
 Retire capture after push
 
     /tmp/strata-q4-natural-_vzzwpqv 8 2078581900 d515c654ed526f0b1c71a4f244441fff276141de165ab886e43e7245d0201a6d.
+
+### Qwen4 G16 expert capacity and distribution checks
+
+Trial 91ad0423beb29a1680d1cdcab668f5e232ec344d retains local measurement controllers. No production change. Increased capacity requires decode isolation and further numerical validation.
+
+##### G16 adaptive cache capacity and layer pressure
+
+CPU weight requests average 984 MB/window. Swaps at generate.cpp
+9419 keep the original slot count of each layer. Allocate more of
+the measured 1599 MiB free while preserving the 1024 MiB reserve.
+Locally authored profile generator from Niko STRP v1 fields and
+G16 per-layer CPU byte ranking. Keep calibrated rank order within
+layers. Same G16 native engine and inputs as pool. 70 tests then
+gpu_probe.py allocation ABCCBA, six independent timed code runs.
+A 1420 budget as before, B 1548 with identical profile, C same
+1548 budget with 56/40/32 extra slots promoted for layers 39/0/2
+after the original 2244. Remaining budget follows original ranking.
+Profile only changes bytes after the A prefix and inverse index.
+Generated C SHA256 18f9a651590060dcc42675f0c68ead46b963520d7a056cd827c9bfdcf1a71104.
+Check 2244/2447/2381 slots, respectively 4745404416/5171200000/
+5171134464 bytes predicted, placement, reserve, answer and repeated
+within-arm hashes, hits, 33184 fresh, clocks and exchange as for
+the cap trial. Stop on error or driver fault. Same screen budgets.
+Compare B to A for capacity, C to B for prioritization, C to A for
+both. Require both paired wins in CPU ms/window and tg, average pp
+and TTFT within 5% or better before any clean follow-up. Changed
+reasoning or acceptance requires matched work and first divergent
+input analysis before attribution. Code-derived C needs held-out
+workloads. No adoption from these timings. Retire captures and
+generated profiles after compact evidence.
+
+##### G16 allocation result at 6b3af659b0
+
+70 tests passed. All six processes passed admission and accounting
+with the expected slots and 1599/1193/1193 MiB free. No driver
+faults. Unbound 33184 fresh, prompt ms, pp, TTFT s, decode ms,
+generated, accepted, offered, reasoning and answer SHA256 and hits.
+
+    0A TG 83.199 accepted 0.9672 wall 48.146 code answer True
+    allocation 0A 24698.3 1343.6 24.745 23425.7 1949 1680 1737 7dfe4aa0ba27ab24a55e3e7a6a5d0782d224cdfc6257ad7707e994d31b3c85ff 99ceca676fbc02b8d8ba5ba58310339f19d54d2898d5c3ed477eda65220515bf 493345 642560
+    window strata decode timing: 271 windows, avg T 7.41, 7.19 tokens/window, 86.44 ms/window = verify 69.22 (GPU-reach wait 32.08 + per-layer host 33.28 [plan 0.21 actq 0.18 jobs 0.04 CPU 32.76] + stage 0.06) + commit/emit 1.02 + draft 8.57; per layer-window: CPU experts 11.65 (13.77 entries), VRAM hits 45.51, PCIe 0.00
+    Q4 decode exchange slots=5626 apply=271,2034063985,2022652490,0 wait=67,2017620790,2006933301,0 publish=67,170219,172427,0 upload=67,15259128,14966827,0 join=68,33066160,223644,0 worker=68,848946537,411987764,0
+    slots and residual (5626, 0.00221348708486957)
+    1B TG 84.896 accepted 0.966 wall 49.078 code answer True
+    allocation 1B 24910.4 1332.1 24.959 24147.3 2050 1761 1823 a219a9a6762114c3d36764d6f724ae0afbb52a0fe4406f0101b9f501bdbd94f2 99ceca676fbc02b8d8ba5ba58310339f19d54d2898d5c3ed477eda65220515bf 534648 676480
+    window strata decode timing: 291 windows, avg T 7.26, 7.04 tokens/window, 82.98 ms/window = verify 65.56 (GPU-reach wait 31.94 + per-layer host 29.78 [plan 0.21 actq 0.18 jobs 0.03 CPU 29.27] + stage 0.06) + commit/emit 1.03 + draft 8.22; per layer-window: CPU experts 10.29 (12.18 entries), VRAM hits 45.93, PCIe 0.00
+    Q4 decode exchange slots=6105 apply=291,2356793253,2347647602,0 wait=72,2341570540,2333167345,0 publish=72,180032,182280,0 upload=72,14069485,13678710,0 join=73,17496570,225304,0 worker=73,865146295,429573054,0
+    slots and residual (6105, 0.010928443298968915)
+    2C TG 85.693 accepted 0.9586 wall 48.825 code answer True
+    allocation 2C 24828.1 1336.6 24.928 23922.7 2050 1761 1837 a219a9a6762114c3d36764d6f724ae0afbb52a0fe4406f0101b9f501bdbd94f2 99ceca676fbc02b8d8ba5ba58310339f19d54d2898d5c3ed477eda65220515bf 533007 680960
+    window strata decode timing: 291 windows, avg T 7.31, 7.04 tokens/window, 82.21 ms/window = verify 65.04 (GPU-reach wait 31.89 + per-layer host 29.31 [plan 0.20 actq 0.18 jobs 0.03 CPU 28.81] + stage 0.06) + commit/emit 1.13 + draft 9.28; per layer-window: CPU experts 10.74 (12.71 entries), VRAM hits 45.79, PCIe 0.00
+    Q4 decode exchange slots=5986 apply=291,1940519836,1924417210,0 wait=72,1923498361,1911873467,0 publish=72,172248,174377,0 upload=72,12065944,11764063,0 join=73,23384551,208658,0 worker=73,885689446,450952702,0
+    slots and residual (5986, 0.011187673539508225)
+    3C TG 87.517 accepted 0.9586 wall 47.979 code answer True
+    allocation 3C 24533.4 1352.6 24.577 23424.1 2050 1761 1837 a219a9a6762114c3d36764d6f724ae0afbb52a0fe4406f0101b9f501bdbd94f2 99ceca676fbc02b8d8ba5ba58310339f19d54d2898d5c3ed477eda65220515bf 533007 680960
+    window strata decode timing: 291 windows, avg T 7.31, 7.04 tokens/window, 80.50 ms/window = verify 64.14 (GPU-reach wait 31.14 + per-layer host 29.29 [plan 0.20 actq 0.18 jobs 0.03 CPU 28.80] + stage 0.05) + commit/emit 1.08 + draft 8.50; per layer-window: CPU experts 10.74 (12.71 entries), VRAM hits 45.79, PCIe 0.00
+    Q4 decode exchange slots=5986 apply=291,1959238143,1947989904,0 wait=72,1943384162,1932686417,0 publish=72,179468,180125,0 upload=72,14790543,14519448,0 join=73,12934677,196376,0 worker=73,785916534,386519408,0
+    slots and residual (5986, 0.0027738144329889636)
+    4B TG 84.236 accepted 0.966 wall 49.207 code answer True
+    allocation 4B 24848.7 1335.4 24.903 24336.5 2050 1761 1823 a219a9a6762114c3d36764d6f724ae0afbb52a0fe4406f0101b9f501bdbd94f2 99ceca676fbc02b8d8ba5ba58310339f19d54d2898d5c3ed477eda65220515bf 534648 676480
+    window strata decode timing: 291 windows, avg T 7.26, 7.04 tokens/window, 83.63 ms/window = verify 66.07 (GPU-reach wait 32.29 + per-layer host 29.79 [plan 0.21 actq 0.18 jobs 0.04 CPU 29.28] + stage 0.06) + commit/emit 1.06 + draft 8.45; per layer-window: CPU experts 10.29 (12.18 entries), VRAM hits 45.93, PCIe 0.00
+    Q4 decode exchange slots=6105 apply=291,2299497367,2272522935,0 wait=72,2284073485,2257732251,0 publish=72,175434,175929,0 upload=72,14256498,13992953,0 join=73,43454836,224230,0 worker=73,914126844,455404539,0
+    slots and residual (6105, -0.0013821408934671098)
+    5A TG 82.819 accepted 0.9672 wall 48.426 code answer True
+    allocation 5A 24866.8 1334.5 24.921 23533.3 1949 1680 1737 7dfe4aa0ba27ab24a55e3e7a6a5d0782d224cdfc6257ad7707e994d31b3c85ff 99ceca676fbc02b8d8ba5ba58310339f19d54d2898d5c3ed477eda65220515bf 493345 642560
+    window strata decode timing: 271 windows, avg T 7.41, 7.19 tokens/window, 86.84 ms/window = verify 70.08 (GPU-reach wait 32.29 + per-layer host 34.01 [plan 0.21 actq 0.18 jobs 0.04 CPU 33.49] + stage 0.06) + commit/emit 1.09 + draft 8.47; per layer-window: CPU experts 11.65 (13.77 entries), VRAM hits 45.51, PCIe 0.00
+    Q4 decode exchange slots=5626 apply=271,1931365647,1924939702,0 wait=67,1917735009,1912255164,0 publish=67,186948,174471,0 upload=67,12139811,11900846,0 join=68,17624630,192032,0 worker=68,825360835,416050337,0
+    slots and residual (5626, 0.008153959409598954)
+
+A/B/C mean tg 83.009/84.566/86.605 and CPU ms per window
+33.125/29.275/28.805. All three comparisons passed paired CPU
+and tg gates, mean prompt and TTFT within 5%. C has fewer hits
+per lookup than B. B and C agree on generated text but differ
+on offers. A is shorter. Client wall seconds 48.286/49.143/48.402
+on average. No clean speed or answer latency gain established.
+Require fixed continuation and first difference attribution,
+including independent quality reference before adoption.
+Retire logs and two reproducible C profiles after push
+
+    /tmp/strata-q4-allocation-aud1qgjf 38 424435 c3133bd60ddc566a6650a464838a45ef9c4076a11f016ba9ac433f2708a467f9.
+
+##### G16 allocation quality plan
+
+Timed allocation logs retired. Same A B C slots and profiles.
+Run 70 tests then quality.py allocation in ABC order once as
+an exploratory distribution and first assignment screen. Pin
+G16, QSA mask zero, Q4 drafter, placement and routing observers,
+forced 1026 after long fresh prompt. All emitted positions must
+match forced IDs and aligned finite verifier distributions,
+layer hashes must agree with all routed IDs. Compare A to B,
+B to C and A to C with directional KL, TV, NLL, top changes,
+shape and earliest dispatch change under equal layer inputs.
+Check equivalent prefill route separately from the number of
+slots lent and restored. Any unexplained input change before
+placement needs follow-up. No quality adoption or throughput
+timing here. Stop on fault or mismatch. Keep existing 1200 s
+process, 3 GiB capture and 900 s pair limits. Retire logs and
+captures after compact results.
+
+##### G16 allocation distributions at 389c04ef96
+
+70 tests. All three passed on the same 34805 fresh prompt, fixed
+1026, 138 windows, 248320 logits per committed position. No faults.
+DFlash2 draft counts and route receipts in order. Distributions
+list file bytes, committed SHA256, request SHA256, accepted and
+offered. KL and TV lists are mean, p99, max, zero-based max index.
+
+    routes [('1', '0', '34804', 'layer', '34804', '2048', '1000', '2126716928', '1000')]
+    distribution A 1031027952 2532546f0159f1d0090043f4f31f272d8bf5095e367694d51b31d6c4377e5e7e 0d49e9d769941383f85aac04a1de064555c6649445b72a7ca094705f8b6512a4 888 900
+    dispatch A 5520
+    routes [('1', '0', '34804', 'layer', '34804', '2048', '1003', '2127527936', '1003')]
+    distribution B 1033014512 ff13e67522ffc0064bb8e58db68c6ec31f67d37583f04eefbeac3eb84c3e96ec 0d49e9d769941383f85aac04a1de064555c6649445b72a7ca094705f8b6512a4 888 902
+    dispatch B 5520
+    routes [('1', '0', '34804', 'layer', '34804', '2048', '937', '2127462400', '937')]
+    distribution C 1031027952 ced4e25b8fe12903c3e2f1c2a77d9c1c51f749e84ca5ab693f44dfc24bb513a1 0d49e9d769941383f85aac04a1de064555c6649445b72a7ca094705f8b6512a4 888 900
+    dispatch C 5520
+    boundary A B {'activation': (0, 7), 'ids': (0, 20)}
+    placement A B (0, 6) (1, 12895187966561270685, 6272089722975089644) [(148, 0, 1)]
+    quality A B {"kl": [0.0011452023833711435, 0.01547227814647742, 0.26978625875984164, 1], "tv": [0.005394964177405848, 0.06943953318034711, 0.28532368046829704, 1], "changed": 1026, "first": [0, 1, 0, 1, 0], "shapes": 8, "flips": 18, "nll": [0.340183622251085, 0.3367678460396389], "hits": [906, 907]}
+    boundary B C {'activation': (0, 1), 'ids': (0, 4)}
+    placement B C (0, 0) (1, 6938909399816807767, 9986657144807484987) [(89, 0, 1)]
+    quality B C {"kl": [0.000820524229284897, 0.012552356613792698, 0.18631029907583513, 6], "tv": [0.0045442019267819085, 0.05933588612283721, 0.24510152597483528, 6], "changed": 1026, "first": [0, 1, 0, 1, 0], "shapes": 8, "flips": 20, "nll": [0.3367678460396389, 0.3371558716677651], "hits": [907, 906]}
+    boundary A C {'activation': (0, 1), 'ids': (0, 4)}
+    placement A C (0, 0) (1, 6938909399816807767, 9986657144807484987) [(89, 0, 1)]
+    quality A C {"kl": [0.0010124608854785073, 0.00878977189086061, 0.32495115180806, 6], "tv": [0.004650918894834961, 0.052760364979346115, 0.3291533068748725, 6], "changed": 1026, "first": [0, 1, 0, 1, 0], "shapes": 7, "flips": 20, "nll": [0.340183622251085, 0.3371558716677651], "hits": [906, 906]}
+
+Same input and ID hashes at the first dispatch change. A to B
+moves layer 6 expert 148 CPU to GPU. A and B to C move layer 0
+expert 89 CPU to GPU. Activation changes in the immediately
+following layer, before ID changes. CPU and GPU hidden quantization
+differ for Q4_K and Q6_K down. Replay these matched jobs before
+assigning the error to that contract or reduction order. At position
+6 the forced ID is 2438. Top IDs are 25659/25659/22561, log
+probability of target -5.069783595/-4.744508736/-4.231895398.
+A and C have identical total draft counts but seven different
+lane or width positions. This diagnostic uses A as a comparator,
+not a full-precision reference. No phase or accuracy adoption.
+Retire after push
+
+    /tmp/strata-q4-quality-4ssurhk9 16 3102051119 50d4d56a197156ee0a6138f1bbc93c54a3bc371a4ac95a69dc1194ef16897aaa.
+
+##### G16 clean allocation code plan
+
+Quality captures retired. All timed pairs passed speed screens.
+Require 70 tests then gpu_probe.py allocation-clean CBAABC in
+independent processes without exchange or decode observers.
+Pin native G16, same settings as 6b3af659b0, exact per-arm
+hashes, work, hit counts, reserve and output checks. Stop on
+mismatch or fault. Within each triplet compare B vs A, C vs B,
+C vs A. Require both tg wins, lower mean client wall time and
+nondecreasing mean pp without higher mean TTFT for joint
+follow-up. Assess faster decode independently if pp or TTFT
+regresses. Different reasoning length limits attribution.
+No adoption without held-out work, numerical and context gates.
+Retire temporary profiles and logs after compact results.
+
+##### G16 clean allocation result at 68edb8ac28
+
+70 tests passed, no faults. All G16 Unbound DFlash2 Q4 code
+requests 33184 fresh, thinking, spec 8 confidence .6, layer-major
+2048 cap 40960, NVFP4 context 65536, RAM Engram. Both native
+timers absent. Matched all per-arm timed work and hashes.
+A 2244 slots 1599 MiB free, B 2447 and C 2381 both 1193 MiB free.
+Prompt ms, pp, client TTFT seconds, decode ms, generated,
+accepted, offered, reasoning and answer SHA256 and cache hits.
+
+    0C TG 82.937 accepted 0.9586 wall 49.508 code answer True
+    allocation 0C 24768.5 1339.8 24.816 24717.5 2050 1761 1837 a219a9a6762114c3d36764d6f724ae0afbb52a0fe4406f0101b9f501bdbd94f2 99ceca676fbc02b8d8ba5ba58310339f19d54d2898d5c3ed477eda65220515bf 533007 680960
+    1B TG 84.735 accepted 0.966 wall 48.874 code answer True
+    allocation 1B 24660.1 1345.7 24.707 24193.2 2050 1761 1823 a219a9a6762114c3d36764d6f724ae0afbb52a0fe4406f0101b9f501bdbd94f2 99ceca676fbc02b8d8ba5ba58310339f19d54d2898d5c3ed477eda65220515bf 534648 676480
+    2A TG 82.954 accepted 0.9672 wall 48.168 code answer True
+    allocation 2A 24647.3 1346.4 24.699 23495.0 1949 1680 1737 7dfe4aa0ba27ab24a55e3e7a6a5d0782d224cdfc6257ad7707e994d31b3c85ff 99ceca676fbc02b8d8ba5ba58310339f19d54d2898d5c3ed477eda65220515bf 493345 642560
+    3A TG 80.166 accepted 0.9672 wall 48.851 code answer True
+    allocation 3A 24516.8 1353.5 24.565 24312.2 1949 1680 1737 7dfe4aa0ba27ab24a55e3e7a6a5d0782d224cdfc6257ad7707e994d31b3c85ff 99ceca676fbc02b8d8ba5ba58310339f19d54d2898d5c3ed477eda65220515bf 493345 642560
+    4B TG 86.625 accepted 0.966 wall 48.465 code answer True
+    allocation 4B 24778.0 1339.3 24.829 23665.2 2050 1761 1823 a219a9a6762114c3d36764d6f724ae0afbb52a0fe4406f0101b9f501bdbd94f2 99ceca676fbc02b8d8ba5ba58310339f19d54d2898d5c3ed477eda65220515bf 534648 676480
+    5C TG 81.301 accepted 0.9586 wall 49.753 code answer True
+    allocation 5C 24518.1 1353.4 24.572 25214.8 2050 1761 1837 a219a9a6762114c3d36764d6f724ae0afbb52a0fe4406f0101b9f501bdbd94f2 99ceca676fbc02b8d8ba5ba58310339f19d54d2898d5c3ed477eda65220515bf 533007 680960
+
+Means of two independent samples, pp, prompt s, TTFT s, tg,
+client wall s.
+
+    A 1349.95 24.58205 24.6320 81.560 48.5095
+    B 1342.50 24.71905 24.7680 85.680 48.6695
+    C 1346.60 24.64330 24.6940 82.119 49.6305
+
+B beats A in both tg pairs (+5.05% mean), but pp, TTFT and
+client wall fail. B and C generated 101 more tokens than A.
+C loses both clean tg pairs to B and one to A. Reject promotion
+of the three layers. No joint adoption. Keep B for decode-only
+placement after prefill, counting its entire initialization and
+handoff. Check use of temporarily borrowed slots and separate
+placement from any regression before qualification. Replay layer
+6 expert 148 and layer 0 expert 89 with identical activations.
+No target claim. Retire logs and generated profiles after push
+
+    /tmp/strata-q4-allocation-4gvvmbps 38 411080 5530e1e0dd46581adb400a42ed81089d2367568ad66dc279e8305a3feec91b4b.
