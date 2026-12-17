@@ -16582,3 +16582,213 @@ G15 before closing placement analysis. Preserve 96 and investigate
 overlap without altering placement. Retire logs after push
 
     /tmp/strata-q4-cap-wmgpnxr4 24 173911 43082598a404743eb2e2665d0745b7340038d0e50800509fcc07dc6adad1547d.
+
+### Qwen4 G16 placement and transfer analysis
+
+Trial 3faa7cb3be69b20b847d9e1a7ad381a81ff26770 retains the diagnostic sources and receipts. Keep production prefill and decode unchanged pending expert replay and end-to-end tests.
+
+##### G15 first differing row under exchange caps
+
+Run natural.py placement once after 69 tests, independent
+96 64 64 96 with the prior standard G15 code workload. Same
+baseline prefill mask zero and full doorbell publication on
+both sides. Check actual commands, layer route, native hashes,
+calibration, emitted rows and previous per-cap output identities.
+Stop on fault, changed workload, incomplete capture, wrong layer
+sequence or invalid rows. Limit to 4 GiB per process and require
+8 GiB free before each. Compare all committed finite FP32 logits,
+first changed top token, KL and TV as in natural.py capture.
+Compare native layer activation and routing ID hashes before
+width divergence only, ignoring stale host weight or unused
+miss rows. Require exact within-cap repeats for attribution.
+Layer and window ordinals are zero-based. Do not infer which
+path is correct from the difference, or use these timings for
+selection. Retire temporary captures after review.
+
+##### G15 placement divergence at 896e9bf620
+
+69 tests passed. All four completed, no faults. Matched request
+89d5b557bde32636ffd92ee7717d4f3a9ba7b9188b5044b14dd7866dd6dd7c32
+with 33184 fresh (33183 layer rows, chunk 2048, 967 lent and
+refilled of 2244 slots). Both 96 matched prior 1949 and 1680/1737
+with 493345/642560 hits, both 64 matched 1930 and 1671/1719 with
+469728/633600. Within each cap all emitted 248320-column FP32
+rows, activation and ID hashes repeated exactly. Committed logits
+SHA256 for 96 and 64
+
+    793f7c781d44e2e33bbc32ca0c6658fa117c4a1b22f5e38bf34fe34705eee8ac
+    ab0995d6cef5675c2d5f074146becaad0e02fec8ade5d677f63b0b4b9d949a1d
+
+Across caps all four comparisons first changed activation at
+code window 0 layer 10 and routed IDs at layer 16 (zero-based).
+Layer 9 input b19f3afcd457d412 and IDs c7e1f3984ecb46ce matched.
+Index 0 (width 1 lane 0) top 760 both, KL(96||64) 0.0000691269,
+TV 0.0002091824, maximum logit delta 2.65434. First changed
+top token at index 16 (width 4 lane 1), 1510 to 1120, margins
+0.271057 and 0.052391, KL 0.0129914, TV 0.0804803, max delta
+0.757868. Stop comparison there. Across all requests including
+calibration, first activation change already at verifier window
+10 layer 1, first changed IDs at layer 4. Main starts at verifier
+window 15. Check layer 0 of window 10 and layer 9 of window 15
+for actual placement transitions before assigning cause.
+
+Native pack layer 0 GU/down 8/14, layer 9 8/12. G15 native CPU
+quant enabled. engine/src/quant/types.cpp:23–25 and
+native_expert.cpp native_quant_h select Q8_K (256) for Q4_K and
+Q6_K down. SYCL iq_kernels.dp.cpp native_expert_grouped uses
+Q8_1 (32) for hidden rows. These contracts differ beyond summation
+order. Do not infer a specific expert's execution from unused
+host output bytes. No adoption. Retire captures after push
+
+    /tmp/strata-q4-natural-klq80_fq 32 8243879715 884452fd753efd8fe48602bd78fa69ef25dde0337deaa44209b12b3f0e9f34b7.
+
+##### Retire G15 before route and traffic analysis
+
+G15 capture complete. Recovered 35214a82d1fc94cd9505911d0774919aae13cd4b
+from pushed feature/sycl, verified CMake and recipe inputs, patch
+chain and staged Niko diff, generated fixture, manifests and three
+binaries against f652ee23f2 and current record. No live process or
+lock. Move E and placement replay to G16 with fresh gates. Keep
+ordinary and unified fallbacks and staged source. After recheck
+retire only ~/.local/state/strata-sycl/qwen4-arc-0178-opt-panel,
+174 files 565058268 bytes relative inventory
+00dc419e95784b1304f89ac9e713013a2a498ccc2a593139ccbffa854b16dcb1.
+
+##### G16 expert routing and transfer demand
+
+G15 panel state retired after recheck. Locally authored patch 34
+adds optional routing IDs with actual dispatch kind after each
+native multi-record service and selected swaps with logical sizes.
+Underlying Niko source unchanged at 3c18849d1, same G15 pins with
+34 patches, clean build via qwen4_arc.sh --engine 0178-opt build,
+3600 s and 64 MiB combined log limit. No policy change. Check
+generated observer, binaries, masks and short Q4 layer service
+before long replay. Measure repeats per cap against G15. Test
+whether recently evicted slots explain enough requested traffic
+to justify a separate bounded VRAM cache without altering the
+residency map. No implementation adoption from trace replay.
+
+##### G16 replay plan
+
+Build 11c3ec12280ba6956595daafb4a125f5c4e1e4d0 passed. Strata
+164573664 bytes SHA256 f33d60cd13d855646f83cfdf8e5564a930383c438b411e7ce1abc8fccc0929c3.
+Verified manifests, generated source and three binaries in
+tools/sycl/qwen4_dflash2_build.json. Retire closed
+/tmp/q4-g16-build-EUcRTJH 5529548 bytes SHA256
+fd84635ec00ba0a79b08d08e12df0df9c73341063cfa623f7d9d56731cc91349 after push.
+Require 70 tests, screen.py mask and gpu_probe.py admit then
+natural.py placement once under the G15 plan. Match G15 per-cap
+logit hashes, route counts, all routed ID hashes and within-cap
+swaps. Stop on gate failure. Compare actual assignments at the
+prior transitions. Replay requested transfers after calibration
+with empty FIFO caches 32/64/128/160 entries. Count hits, saved
+H2D bytes and additional device copy payload including insertions.
+Allow one extra scratch slot for a hit. Do not implement a cache
+unless saved transfer time exceeds added device copy cost at
+compatible measured rates. No speed adoption. Retire temporary
+files after review.
+
+##### G16 route result at 3c1db2876b
+
+Build log retired. 70 tests, mask 145, Q4 layer 4889 fresh 6/6,
+all four G15 placement replays passed. No faults. All logit SHA256
+and first differences reproduced. All dispatch records matched
+the independent routed ID hashes including the 15 calibration
+verifier windows. Identical routes and swap lists within cap.
+Across caps the first affected requests have identical layer input
+and routed IDs at the following boundaries. IDs in dispatch order,
+R for resident and C for CPU with cap 96.
+
+    window 10 layer 0   36C 89C 8R 65C 116R 23C 96R 114C
+    window 15 layer 9   15R 187R 212C 184R 250R 190R 132C 53C
+
+64 changes only 114 to resident and 15 to CPU respectively.
+At 96 the first calibration exchange evicts layer 0 expert 114
+for 25 in slot 1170. The second admits layer 9 expert 15 for
+134 in slot 620. Neither occurs at 64. Next layer input differs
+in both cases. Prioritize these two jobs for numerical replay.
+The Q8_K versus Q8_1 down inputs are a known contract difference,
+not proof that all error comes from activation quantization.
+
+Logical code exchange requests after calibration, including final
+submitted batch. Counts and bytes per repeat. FIFO simulations
+give capacity, hits, H2D bytes saved, extra D2D payload.
+
+    96 5722 11650007040
+    32   45   86220800 11736227840
+    64  130  247971840 11897978880
+    128 448  855506944 12505513984
+    160 623 1188429824 12838436864
+    64 cap 4152 8495562752
+    32   25   46350336 8541913088
+    64   89  165650432 8661213184
+    128 290  547184640 9042747392
+    160 404  759963648 9255526400
+
+Use the 96 cap, FIFO 160 for a measured copy cost screen.
+Lengths, requests and hits for the five relevant shapes
+
+    1769472 4184 517
+    2039808 401 52
+    2818048 473 15
+    3088384 487 20
+    3342336 177 19
+
+No model speed or numerical adoption. Retire after push
+
+    /tmp/strata-q4-dflash2-mask-9vc2s1t3 1 725340 aab25b98b219da57fc4b9cad50151e7a5f1db0df94f824673ac79d56b5e6dca6
+    /tmp/strata-q4-clocks-n7vrpmi9 2 8885 fcb43113dc16db005525067a68cac30d46c0cac99526d45b31752d70992f9c20
+    /tmp/strata-q4-natural-k6g_0xlo 32 8258441177 4a3dbaa9bef31324297430877e9990a696e46588ed8e9f815f05df14aa44b338
+
+##### G16 isolated copy plan
+
+Locally authored bench/sycl/q4_copy_budget, no external implementation.
+Use G16 compiler and runtime manifest, check.py build and run via
+/usr/bin/python3 -B. Build one temporary q4copy16 for this screen.
+Two independent processes, five lengths in the order above.
+84 distinct contiguous transfers per in-order queue batch,
+one H2D and D2D warmup each then HDDH D H H D.
+Require complete byte equality after every batch, timer <=500 ns,
+each timed batch >=500 us. Stop on error, journal fault or invalid
+sample. Per process sum median batch us /84 times hits (H2D saved)
+and times requests plus hits (D2D added). Consider copying victims
+only if saved exceeds added in both processes. Excludes placement,
+map upload, contention and overlap. Does not test slot remapping
+or infer model speed. Retire fixture after evidence preservation.
+
+G16 temporary q4copy16 identity for both independent processes
+
+    151e10eb0d33f29b0173cdefe2db05d33da1ff2c 105752 93c048f9ab2fdf0868b254e8be2d7e0581d74627961f1ba5140fa17497bf50aa
+
+##### G16 copy cost at 5a33b4b8f0
+
+Both independent processes exited cleanly, no journal faults,
+50 complete byte checks each. Timer 20.663 and 20.184 ns.
+Batch microseconds in HDDHDHHD order, lengths in bytes.
+
+    1769472 27813.7 1330.63 1739.64 28059.8 1096.65 23552.8 24544.1 1235.63
+    2039808 31331 4864.13 1175.15 69138.8 1027.94 66785.5 66628 6340.16
+    2818048 45707.6 5447.34 5973.49 45691.4 5453.27 45674.1 45001 1258.8
+    3088384 56530.4 1820.27 1193.49 67311.3 3181.13 72370.8 67307.5 5570.8
+    3342336 127026 11344.2 2080.66 86198.1 3470.3 81925.7 52508.8 1209.18
+
+    1769472 40986.8 4001.93 3699.46 38310.4 3386.41 39262.9 36462.6 3364.09
+    2039808 48949.4 2698.01 2486.16 69593.1 5582.08 71301.1 39411.1 1828.33
+    2818048 54536.4 9239.59 1863.27 61162.9 1824.01 59897.9 57464.3 1142.46
+    3088384 64648.9 1277.63 3763.01 64650.6 1786.2 61531.9 107716 9535.72
+    3342336 68024.5 1829.41 1752.58 74059.4 7973.64 69981.9 69124.6 1943.86
+
+Weighted H2D savings 245.617/317.018 ms and added D2D cost
+141.327/244.116 ms. Net 104.290/72.902 ms per trace. Both pass
+the isolated cost screen. High dispersion and only about 0.3 to
+0.5 percent of G15 code generation time at those medians.
+A 160-entry cache plus one spare max-size slot needs 513.19 MiB.
+Check actual admission and same-device dispatch before any model
+claim. No evidence here of GPU arithmetic saturation. GPU waits
+for host work can occupy the compute engine. Neither the G14
+device-wide bandwidth average nor these serialized copies measure
+active kernel bandwidth. Prioritize the CPU expert and GPU handoff
+critical path over the small estimated copy gain.
+Retire the temporary fixture and its executable at the above
+identity after verifying pushed ancestry, recipe, files and no jobs.
+Retain G16 for expert replay and the E trial.
