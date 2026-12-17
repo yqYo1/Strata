@@ -12801,3 +12801,17 @@ At elementwise.dp.cpp:751 a stale all-hit map can suppress the
 activation needed on the CPU. Retire after push
 
     /tmp/strata-q4-exchange-tsvx4sa2 24 172809 3b265291daabcf628fe8a0fd50500c886e129fff61826b9e4e8352e42bbade6c.
+
+##### G14 retirement for G15 exchange measurements
+
+Close panel generation 78b87baa482011c08bf41f22313d8bc4f8ab853a,
+recovered through 326c458c35 on pushed feature/sycl. Original
+recipe, 32 patches, staged Niko source, manifests, compiled inputs,
+generated fixture and three executable sizes and hashes matched
+the committed record. No lock or live consumers. Move remaining
+E and service checks to G15 after fresh admission. Keep ordinary
+and unified fallbacks, safety and provenance holds. After second
+check retire only ~/.local/state/strata-sycl/qwen4-arc-0178-opt-panel,
+174 files 565044683 bytes relative inventory
+2d8d67c640852de359d4707c4659fd6b211b4d9cb65284b9af0b98782837df9f.
+Keep the staged upstream worktree and extend its verified patch chain.
