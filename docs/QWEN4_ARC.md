@@ -13208,3 +13208,37 @@ run pool-clean DBBD with both timers off. Require both clean decode
 wins and same prompt guards before broader phase qualification.
 Keep timed runs diagnostic. No model adoption from this screen.
 Use screen.py per-process budgets. Retire logs after receipt.
+
+##### G16 CPU pool result at 3f0d0200f1
+
+70 tests, all timing checks, both G15 hashes and exact code work
+passed. No fault. All 33184 fresh, 1949 generated, 1680/1737,
+271 windows, 493345/642560 hits, 5626 completions in 67 batches,
+2244 slots and 1599 MiB free. Workers 1–5 and host 0 draining.
+Prompt ms, TTFT seconds, decode ms, tg followed by window and
+exchange records in order.
+
+    0D 25625.3 25.675 24011.4 81.170
+    1B 26122.7 26.175 24890.3 78.304
+    2B 24844.0 24.890 24194.1 80.557
+    3D 24942.3 24.994 23310.9 83.609
+
+    window strata decode timing: 271 windows, avg T 7.41, 7.19 tokens/window, 88.60 ms/window = verify 71.22 (GPU-reach wait 33.32 + per-layer host 33.86 [plan 0.21 actq 0.18 jobs 0.04 CPU 33.35] + stage 0.06) + commit/emit 1.03 + draft 8.76; per layer-window: CPU experts 11.65 (13.77 entries), VRAM hits 45.51, PCIe 0.00
+    Q4 decode exchange slots=5626 apply=271,2023276692,2012933847,0 wait=67,2009403597,2000167812,0 publish=67,172063,174648,0 upload=67,12270996,12027668,0 join=68,33733152,207604,0 worker=68,872699671,436194472,0
+    slots and residual (5626, -0.00044222878229316365)
+    window strata decode timing: 271 windows, avg T 7.41, 7.19 tokens/window, 91.85 ms/window = verify 73.97 (GPU-reach wait 34.31 + per-layer host 35.62 [plan 0.21 actq 0.19 jobs 0.04 CPU 35.10] + stage 0.06) + commit/emit 1.07 + draft 8.01; per layer-window: CPU experts 11.65 (13.77 entries), VRAM hits 45.51, PCIe 0.00
+    Q4 decode exchange slots=5626 apply=271,2339082365,2336743434,0 wait=67,2324162833,2323637049,0 publish=67,168160,170437,0 upload=67,12601955,12344362,0 join=68,46219708,218130,0 worker=68,929380568,460886743,0
+    slots and residual (5626, -0.0018526678966832577)
+    window strata decode timing: 271 windows, avg T 7.41, 7.19 tokens/window, 89.28 ms/window = verify 71.54 (GPU-reach wait 32.74 + per-layer host 34.97 [plan 0.21 actq 0.19 jobs 0.04 CPU 34.44] + stage 0.06) + commit/emit 1.04 + draft 8.93; per layer-window: CPU experts 11.65 (13.77 entries), VRAM hits 45.51, PCIe 0.00
+    Q4 decode exchange slots=5626 apply=271,2068438350,2061634238,0 wait=67,2055574362,2049340081,0 publish=67,169078,171825,0 upload=67,11816571,11563466,0 join=68,34234826,211943,0 worker=68,878545477,435419824,0
+    slots and residual (5626, 0.01105839114390772)
+    window strata decode timing: 271 windows, avg T 7.41, 7.19 tokens/window, 86.02 ms/window = verify 69.05 (GPU-reach wait 32.32 + per-layer host 32.95 [plan 0.22 actq 0.19 jobs 0.04 CPU 32.42] + stage 0.06) + commit/emit 1.14 + draft 7.93; per layer-window: CPU experts 11.65 (13.77 entries), VRAM hits 45.51, PCIe 0.00
+    Q4 decode exchange slots=5626 apply=271,2111734203,2087799972,0 wait=67,2098163145,2074889069,0 publish=67,167793,169541,0 upload=67,12506827,12166273,0 join=68,28235080,190670,0 worker=68,850348676,426589053,0
+    slots and residual (5626, 0.003434380073799481)
+
+Mean prompt and TTFT within 5%. B lost both CPU and decode
+pairs. CPU mean 34.77 versus 32.885 ms. Reject B and skip clean
+trial. Keep dependent schedule. No speed adoption. Use the G16
+route observer for a logical weight budget. Retire logs after push
+
+    /tmp/strata-q4-clocks-_qi2t4rl 24 174032 25cba2ad79ca481c0d14797b494a873a44fe954c92fb39946515677fe34a3f11.
