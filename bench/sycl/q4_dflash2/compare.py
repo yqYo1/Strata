@@ -126,7 +126,7 @@ def inspect(parent, arm, window, trace, profile, *, layout=None, layer=True, sho
                         "--adapt-every" not in args and "--adapt-async" not in args, "exchange trial")
                 expected["--adapt-swaps"] = str(swaps)
                 if capture is not None:
-                    require(b"STRATA_DOORBELL_CHECK=1" in env and
+                    require(b"STRATA_DOORBELL_CHECK=1" in env and b"STRATA_QWEN4_DECODE_ROUTES=1" in env and
                             f"STRATA_LAYER_HASH_FILE={path.parent / 'layers'}".encode() in env, "layer inputs")
             if timing:
                 require((b"STRATA_QWEN4_BENCH_FIXED=1" in env) == static_code and
@@ -293,7 +293,7 @@ def process(root, revision, label, arm, case, window=40960, trace=False, *, swee
     if swaps is not None:
         if capture is not None:
             require(not audit and service_mask == 0 and not timing and not exchange, "placement capture")
-            extra.update(STRATA_DOORBELL_CHECK="1", STRATA_LAYER_HASH_FILE=str(path.parent / "layers"))
+            extra.update(STRATA_QWEN4_DECODE_ROUTES="1", STRATA_DOORBELL_CHECK="1", STRATA_LAYER_HASH_FILE=str(path.parent / "layers"))
         else:
             require(exchange and timing, "exchange clocks")
         require(swaps in (64, 96), "exchange trial scope")

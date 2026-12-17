@@ -13063,3 +13063,23 @@ before long replay. Measure repeats per cap against G15. Test
 whether recently evicted slots explain enough requested traffic
 to justify a separate bounded VRAM cache without altering the
 residency map. No implementation adoption from trace replay.
+
+##### G16 replay plan
+
+Build 11c3ec12280ba6956595daafb4a125f5c4e1e4d0 passed. Strata
+164573664 bytes SHA256 f33d60cd13d855646f83cfdf8e5564a930383c438b411e7ce1abc8fccc0929c3.
+Verified manifests, generated source and three binaries in
+tools/sycl/qwen4_dflash2_build.json. Retire closed
+/tmp/q4-g16-build-EUcRTJH 5529548 bytes SHA256
+fd84635ec00ba0a79b08d08e12df0df9c73341063cfa623f7d9d56731cc91349 after push.
+Require 70 tests, screen.py mask and gpu_probe.py admit then
+natural.py placement once under the G15 plan. Match G15 per-cap
+logit hashes, route counts, all routed ID hashes and within-cap
+swaps. Stop on gate failure. Compare actual assignments at the
+prior transitions. Replay requested transfers after calibration
+with empty FIFO caches 32/64/128/160 entries. Count hits, saved
+H2D bytes and additional device copy payload including insertions.
+Allow one extra scratch slot for a hit. Do not implement a cache
+unless saved transfer time exceeds added device copy cost at
+compatible measured rates. No speed adoption. Retire temporary
+files after review.

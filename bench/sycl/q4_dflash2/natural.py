@@ -1,6 +1,7 @@
 """Compare the native verifier on the unforced code workload, stopping attribution at the first different top token."""
 from array import array
 import hashlib
+import struct
 import json
 import math
 from pathlib import Path
@@ -88,6 +89,70 @@ def first_layer(a, b):
     return result
 
 
+def replay_cache(swaps, size):
+    # One scratch entry per evicted blob, FIFO. A hit consumes its
+    # entry before the next eviction is inserted. Count requested bytes.
+    from collections import OrderedDict
+    saved = extra = hits = 0
+    cache = OrderedDict()
+    for l, incoming, outgoing, slot, length in swaps:
+        hit = cache.pop((l, incoming), None)
+        if hit is not None:
+            require(hit == length, "incompatible hit")
+            hits += 1
+            saved += length
+        require((l, outgoing) not in cache, "resident in victim cache")
+        if len(cache) == size:
+            cache.popitem(last=False)
+        cache[l, outgoing] = length
+        extra += length
+    return hits, saved, extra + saved
+
+
+def routed_experts(server, path, cap, widths):
+    routes, batches = [], []
+    left = 0
+    for line in server.splitlines():
+        if line.startswith("Q4 routes "):
+            _, _, layer, width, *fields = line.split()
+            items = tuple(int(x, 16) for x in fields)
+            require(int(layer) == len(routes) % 40 and 1 <= int(width) <= 8 and
+                    len(items) == int(width) * 8 and max(items) < 512, "bad dispatch")
+            routes.append(items)
+        elif line.startswith("Q4 swaps "):
+            require(left == 0, "incomplete exchange")
+            left = int(line.split()[-1])
+            require(0 <= left <= cap, "excess swaps")
+            batches.append([])
+        elif line.startswith("Q4 swap "):
+            l, incoming, outgoing, slot, length = map(int, line.split()[2:])
+            require(left > 0 and 0 <= l < 40 and 0 <= slot < 2244 and
+                    0 <= incoming < 256 and 0 <= outgoing < 256 and incoming != outgoing and
+                    length in (1769472, 2039808, 2818048, 3088384, 3342336), "bad swap")
+            batches[-1].append((l, incoming, outgoing, slot, length))
+            left -= 1
+    require(not left and len(batches) == (9 + len(widths)) // 4 and
+            len(routes) == (15 + len(widths)) * 40, "incomplete route records")
+    hashes = path.read_text().splitlines()
+    for row, line in zip(routes, hashes, strict=True):
+        h = 1469598103934665603
+        for b in struct.pack("<" + "I" * len(row), *(v & 255 for v in row)):
+            h = ((h ^ b) * 1099511628211) & ((1 << 64) - 1)
+        require(h == int(line.split()[4], 16), "route ID hash")
+    current = routes[15*40:]
+    require([len(x)//8 for x in current] == [w for w in widths for _ in range(40)], "route widths")
+    resident = sum(v >> 8 for row in current for v in row)
+    require(resident == (493345 if cap == 96 else 469728), "route hit count")
+    # The two preceding calibration exchanges are outside the code request.
+    # The last code exchange may finish after generation. Count submissions.
+    swaps = [s for group in batches[2:] for s in group]
+    for w, l in ((10, 0), (15, 9)):
+        print("assignment", cap, w, l, [(v & 255, v >> 8) for v in routes[40*w+l]], flush=True)
+    print("traffic", cap, len(swaps), sum(s[-1] for s in swaps),
+          [(size, replay_cache(swaps, size)) for size in (32, 64, 128, 160)], flush=True)
+    return routes, batches
+
+
 def main():
     require(sys.argv[1:] in (["audit"], ["capture"], ["placement"]) and sys.byteorder == "little"
             and digest(Path(sys.executable)) == PYTHON, "natural code diagnostic")
@@ -99,7 +164,7 @@ def main():
     print(root, flush=True)
     records, requests = {}, set()
     placement = sys.argv[1] == "placement"
-    layers = {}
+    layers, traces = {}, {}
     for i, arm in enumerate("AAAA" if placement else "ABEI" if audit else "AIIA"):
         cap = (96, 64, 64, 96)[i] if placement else None
         label = f"{i}-{arm}"
@@ -136,6 +201,8 @@ def main():
                      row["reasoning_sha256"]) == expected[cap], "capture changed generation")
             widths = [width for _, width, lane in ids if lane == 0]
             layers[label] = layer_inputs(path.parent / "layers", widths)
+            observed = routed_experts(server, path.parent / "layers", cap, widths)
+            require(observed == traces.setdefault(cap, observed), "route repeatability")
             print("layer inputs", label, cap, len(layers[label]), flush=True)
             for prev in list(layers)[:-1]:
                 print("first layer", prev, label, first_layer(layers[prev], layers[label]), flush=True)

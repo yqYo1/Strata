@@ -7,6 +7,14 @@ from quality import HEADER, COUNT, forced, offsets, compare_logits
 
 
 class Quality(unittest.TestCase):
+    def test_eviction_replay(self):
+        from natural import replay_cache
+        swaps = [(0, 2, 1, 0, 100), (1, 2, 1, 1, 80), (0, 1, 2, 0, 100)]
+        self.assertEqual(replay_cache(swaps, 1), (0, 0, 280))
+        self.assertEqual(replay_cache(swaps, 2), (1, 100, 380))
+        with self.assertRaises(RuntimeError):
+            replay_cache(swaps + [(0, 2, 1, 0, 99)], 2)
+
     def test_layer_inputs(self):
         from natural import first_layer, layer_inputs
         with tempfile.TemporaryDirectory() as d:
