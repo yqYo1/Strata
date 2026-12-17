@@ -13464,3 +13464,18 @@ not a full-precision reference. No phase or accuracy adoption.
 Retire after push
 
     /tmp/strata-q4-quality-4ssurhk9 16 3102051119 50d4d56a197156ee0a6138f1bbc93c54a3bc371a4ac95a69dc1194ef16897aaa.
+
+##### G16 clean allocation code plan
+
+Quality captures retired. All timed pairs passed speed screens.
+Require 70 tests then gpu_probe.py allocation-clean CBAABC in
+independent processes without exchange or decode observers.
+Pin native G16, same settings as 6b3af659b0, exact per-arm
+hashes, work, hit counts, reserve and output checks. Stop on
+mismatch or fault. Within each triplet compare B vs A, C vs B,
+C vs A. Require both tg wins, lower mean client wall time and
+nondecreasing mean pp without higher mean TTFT for joint
+follow-up. Assess faster decode independently if pp or TTFT
+regresses. Different reasoning length limits attribution.
+No adoption without held-out work, numerical and context gates.
+Retire temporary profiles and logs after compact results.

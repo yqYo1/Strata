@@ -309,6 +309,11 @@ def allocation_trial(order, timed):
         if arm == "A":
             require(work[:3] == (1949, 1680, 1737) and hits[-1] == ("493345", "642560") and
                     work[3] == "7dfe4aa0ba27ab24a55e3e7a6a5d0782d224cdfc6257ad7707e994d31b3c85ff", "control")
+        if not timed and arm in ("B", "C"):
+            require(work[:3] == (2050, 1761, 1823 if arm == "B" else 1837) and
+                    work[3] == "a219a9a6762114c3d36764d6f724ae0afbb52a0fe4406f0101b9f501bdbd94f2" and
+                    hits[-1] == (("534648", "676480") if arm == "B" else ("533007", "680960")),
+                    "work changed since timed trial")
         if timed:
             gap, _, n, _, _ = timing_rows(log, row, sensitivity=True)
             print("slots and residual", exchange_clocks(log, gap, row["decode_ms"]/n,
@@ -317,6 +322,8 @@ def allocation_trial(order, timed):
 
 
 def main():
+    if sys.argv[1:] == ["allocation-clean"]:
+        return allocation_trial("CBAABC", False)
     if sys.argv[1:] == ["allocation"]:
         return allocation_trial("ABCCBA", True)
     if sys.argv[1:] == ["cap"]:
