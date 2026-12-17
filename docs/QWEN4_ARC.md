@@ -17519,3 +17519,113 @@ Retain G18 for decode interval comparisons and QSA E. Retire
 these captures after push.
 
     /tmp/strata-q4-quality-n4gmrzzn 32 6204895566 0b83d87445723b8574ef9fda3e84d44054122e5d908325d8ff653812e6c7f42b
+
+### Qwen4 AVX2 decode layout screens
+
+Host component evidence only. Keep the trial fixture in the active panel child for follow-up and preserve current production dispatch.
+
+##### G18 AVX2 decode down screen
+
+G16 CPU expert traffic and G18 layer 6 differences motivate an isolated
+T=1 512x2048 Q4_K down test on core 3. Original local AVX2 prototypes,
+linked against G18 patched Niko MIT quant sources under fe950d0d8d.
+No engine build or GPU work. Run down32.bash with pushed child HEAD.
+A single and X four-row production dots with Q8_K, B grouped horizontal
+Q8_1 dot, C same math with offline lane packing, unchanged 288 bytes/row.
+Include activation preparation in all. Exclude C offline packing, native
+dispatch, worker sync and shared token cases. Synthetic finite inputs,
+random, zero, ties and worst positive products. Stop on A/X or B/C bit
+differences, nonfinite values or absolute error >2e-6 times absolute
+term sum vs double for B/C. Three AXBCCBXA cycles each with one
+and 128 matrices after equal warm sweeps. Require lower paired median
+time each cycle in both regimes vs A and X for production follow-up.
+Compare C vs B separately. Component only. Keep the standalone binary
+through result verification then retire after recording its identity.
+
+##### G18 AVX2 down first result and longer vector screen
+
+Numerics passed. Times in us per matrix AXBCCBXA. B fails vs X.
+C beats B all cycles but misses X in streaming cycle 1 at
+32.195 vs 31.926 us. No advancement. High variability with
+only 128 calls. Retire this binary after receipt verification.
+
+    df12e9e67949c256a6bcf52b42258d2015dd25e6 /tmp/strata-down32-hLjqCGtH
+    5ecae1426bba6195bdbcda0971fe5c1e198f0ce8d7f92ba459785ae99657a067 34648
+    max 2.36290361e-06 rel 7.27140965e-08
+    max 0 rel 0
+    max 4.57763672e-05 rel 4.62909589e-08
+    max 0.00234985352 rel 4.34025453e-08
+    1 29.816 28.052 30.855 22.246 29.064 31.016 36.366 29.629
+    1 40.653 28.499 44.198 22.247 22.564 32.069 27.813 29.563
+    1 29.687 27.915 30.531 30.949 22.249 30.858 27.885 29.966
+    128 32.074 31.926 34.227 34.865 29.525 42.725 31.926 41.294
+    128 32.388 40.421 34.132 36.443 29.084 38.947 32.446 39.586
+    128 32.025 33.144 35.170 29.776 29.116 34.425 32.306 32.081
+
+Repeat independently with 2048 calls per timed sample, same
+inputs, CPU, three cycles and gates. AXBCDDCBXA adds D with
+vector division, ties away and packed activation transpose
+over C. Require matching C codes, scales and sums across all
+128 inputs and same B/C/D projection bits on verification cases.
+D additionally must beat C every cycle for separate selection.
+Exclude offline packing. A component pass permits investigation
+with real rows, never default selection.
+
+##### G18 AVX2 vector result and Unbound weight trial
+
+All numerical gates passed. AXBCDDCBXA us/matrix. B loses to X.
+C beats A/X/B and D beats A/X/B/C every cycle in both regimes.
+D vs X medians 21.0645 vs 27.7405 and 28.6945 vs 32.3075.
+Retire binary after receipt verification. No model claim.
+
+    057f7540b162fadda0c61bc4d52eade718507f7b /tmp/strata-down32-13NH0rAD
+    0f290e9ec6d45c66612ac60e0fec49a5528a8ffc4323bc5dad7702997e9a5ad1 38896
+    max 2.36290361e-06 rel 7.27140965e-08
+    max 0 rel 0
+    max 4.57763672e-05 rel 4.62909589e-08
+    max 0.00234985352 rel 4.34025453e-08
+    1 29.830 27.610 31.446 27.401 21.108 21.057 22.537 30.618 27.666 30.906
+    1 30.915 29.411 31.689 23.096 21.072 21.084 22.629 30.663 27.607 30.013
+    1 30.462 27.815 30.708 22.846 21.032 21.049 22.836 31.107 28.346 31.633
+    128 32.236 32.205 35.119 31.507 28.558 28.656 29.732 35.464 32.379 32.390
+    128 32.409 33.720 34.807 30.024 28.193 28.733 29.721 34.859 32.568 39.661
+    128 32.259 32.236 34.634 29.661 28.796 28.809 29.972 35.714 31.985 39.296
+
+Apply identical longer protocol and gates to Unbound layer 6
+down expert 148 and 128 consecutive experts starting there
+modulo 256. Replace synthetic weights including the saturation
+case with hash-checked model data and check every expert with
+one deterministic synthetic input each. Keep zero and ties on
+148. Record maximum relative L2 and absolute error, retaining
+individual timing samples. Still excludes pack cost, GPU
+handoff and thread pool. A pass permits a placement study.
+
+##### G18 AVX2 Unbound down result
+
+130 checks passed. Peak absolute 4.529953e-6 and peak relative
+L2 1.30896959e-7 vs binary64 on the same reconstructed inputs.
+A/X agree bitwise, B/C/D agree bitwise on these projections.
+These checks do not measure the change in activation quantization
+error or actual GPU agreement. Timings AXBCDDCBXA us/matrix.
+
+    f2dc7fff2a32b2b8fece00bbc03b5e44f5ffba2d /tmp/strata-down32-WbbADU8C
+    9750c922fb3591e718d3af5de6577e264ca74f9c39407f3db866ee01a7644ea6 38936
+    1 31.695 28.576 32.069 24.021 21.773 22.896 24.573 30.724 28.840 32.038
+    1 31.711 29.680 32.165 23.991 22.836 21.985 24.093 32.145 29.268 31.722
+    1 31.882 28.647 32.203 24.206 22.836 22.424 24.133 33.104 29.583 32.685
+    128 35.759 34.234 36.406 31.515 29.624 30.036 31.256 36.234 33.502 36.817
+    128 36.693 35.009 38.013 31.940 30.824 30.367 32.965 38.629 36.514 36.873
+    128 36.211 32.140 34.605 31.617 28.282 28.300 29.466 34.470 32.286 32.680
+
+A/X/B/C/D medians 31.802/29.054/32.155/24.113/22.630 hot,
+36.452/33.868/36.320/31.566/29.830 streaming. B misses X.
+C beats B and both controls, D beats all four every cycle.
+D saves 22.1% and 11.9% vs X. Eligible for placement tests only.
+A full copy for the 32 Q4_K down layers would add 4608 MiB host
+RAM. Compare shared packed transfer with GPU unpack vs on-demand
+CPU cache including cold packing before any adoption. The current
+host fixture assumes bounded finite values. Add range guards and
+replay real hidden values before integrating. Preserve G18 for
+paired placement and QSA tests. Retire the three down32 temporary
+directories after matching original sources and executable hashes.
+The child fixture remains the comparator for the packing study.
