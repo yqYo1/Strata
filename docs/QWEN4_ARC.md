@@ -13479,3 +13479,45 @@ follow-up. Assess faster decode independently if pp or TTFT
 regresses. Different reasoning length limits attribution.
 No adoption without held-out work, numerical and context gates.
 Retire temporary profiles and logs after compact results.
+
+##### G16 clean allocation result at 68edb8ac28
+
+70 tests passed, no faults. All G16 Unbound DFlash2 Q4 code
+requests 33184 fresh, thinking, spec 8 confidence .6, layer-major
+2048 cap 40960, NVFP4 context 65536, RAM Engram. Both native
+timers absent. Matched all per-arm timed work and hashes.
+A 2244 slots 1599 MiB free, B 2447 and C 2381 both 1193 MiB free.
+Prompt ms, pp, client TTFT seconds, decode ms, generated,
+accepted, offered, reasoning and answer SHA256 and cache hits.
+
+    0C TG 82.937 accepted 0.9586 wall 49.508 code answer True
+    allocation 0C 24768.5 1339.8 24.816 24717.5 2050 1761 1837 a219a9a6762114c3d36764d6f724ae0afbb52a0fe4406f0101b9f501bdbd94f2 99ceca676fbc02b8d8ba5ba58310339f19d54d2898d5c3ed477eda65220515bf 533007 680960
+    1B TG 84.735 accepted 0.966 wall 48.874 code answer True
+    allocation 1B 24660.1 1345.7 24.707 24193.2 2050 1761 1823 a219a9a6762114c3d36764d6f724ae0afbb52a0fe4406f0101b9f501bdbd94f2 99ceca676fbc02b8d8ba5ba58310339f19d54d2898d5c3ed477eda65220515bf 534648 676480
+    2A TG 82.954 accepted 0.9672 wall 48.168 code answer True
+    allocation 2A 24647.3 1346.4 24.699 23495.0 1949 1680 1737 7dfe4aa0ba27ab24a55e3e7a6a5d0782d224cdfc6257ad7707e994d31b3c85ff 99ceca676fbc02b8d8ba5ba58310339f19d54d2898d5c3ed477eda65220515bf 493345 642560
+    3A TG 80.166 accepted 0.9672 wall 48.851 code answer True
+    allocation 3A 24516.8 1353.5 24.565 24312.2 1949 1680 1737 7dfe4aa0ba27ab24a55e3e7a6a5d0782d224cdfc6257ad7707e994d31b3c85ff 99ceca676fbc02b8d8ba5ba58310339f19d54d2898d5c3ed477eda65220515bf 493345 642560
+    4B TG 86.625 accepted 0.966 wall 48.465 code answer True
+    allocation 4B 24778.0 1339.3 24.829 23665.2 2050 1761 1823 a219a9a6762114c3d36764d6f724ae0afbb52a0fe4406f0101b9f501bdbd94f2 99ceca676fbc02b8d8ba5ba58310339f19d54d2898d5c3ed477eda65220515bf 534648 676480
+    5C TG 81.301 accepted 0.9586 wall 49.753 code answer True
+    allocation 5C 24518.1 1353.4 24.572 25214.8 2050 1761 1837 a219a9a6762114c3d36764d6f724ae0afbb52a0fe4406f0101b9f501bdbd94f2 99ceca676fbc02b8d8ba5ba58310339f19d54d2898d5c3ed477eda65220515bf 533007 680960
+
+Means of two independent samples, pp, prompt s, TTFT s, tg,
+client wall s.
+
+    A 1349.95 24.58205 24.6320 81.560 48.5095
+    B 1342.50 24.71905 24.7680 85.680 48.6695
+    C 1346.60 24.64330 24.6940 82.119 49.6305
+
+B beats A in both tg pairs (+5.05% mean), but pp, TTFT and
+client wall fail. B and C generated 101 more tokens than A.
+C loses both clean tg pairs to B and one to A. Reject promotion
+of the three layers. No joint adoption. Keep B for decode-only
+placement after prefill, counting its entire initialization and
+handoff. Check use of temporarily borrowed slots and separate
+placement from any regression before qualification. Replay layer
+6 expert 148 and layer 0 expert 89 with identical activations.
+No target claim. Retire logs and generated profiles after push
+
+    /tmp/strata-q4-allocation-4gvvmbps 38 411080 5530e1e0dd46581adb400a42ed81089d2367568ad66dc279e8305a3feec91b4b.
