@@ -1,0 +1,121 @@
+--- a/engine/sycl/include/strata/core/verify.hpp
++++ b/engine/sycl/include/strata/core/verify.hpp
+@@ -565,2 +565,11 @@
+     void* hit_scratch_ = nullptr;
++    // Optional width-one decode audit. Device storage follows the verifier arena.
++    struct DecodeRows {
++        int32_t count, dst[8], ids[8];
++        uint8_t xq[64 * 36], hq[8][16 * 36];
++        float parts[8][2048];
++    };
++    DecodeRows* decode_rows_ = nullptr;
++    bool decode_rows_recorded_[2] = {};
++    bool decode_rows_done_ = false;
+     float *head_mixed_ = nullptr, *head_inj_ = nullptr, *head_logits_ = nullptr;
+--- a/engine/sycl/src/core/verify.cpp
++++ b/engine/sycl/src/core/verify.cpp
+@@ -816,2 +816,5 @@
+         ple_key_ = b.take<float>(T * (uint64_t) strata::kernels::NG_HC_DIM); ple_val_ = b.take<float>(T * N);
++        if (N == 2048 && K == 8 && g.n_ff == 512 && g.n_expert == 256 &&
++            std::getenv("STRATA_QWEN4_DECODE_ROWS") && std::getenv("STRATA_QWEN4_DECODE_ROUTES"))
++            decode_rows_ = b.take<DecodeRows>(2);
+     };
+@@ -1918,2 +1921,15 @@
+             grouped(p_ptr, p_start, p_counts, 0, hit_out);
++            // The next grouped call can reuse scratch. Snapshot resident
++            // Q8_1 rows now, in plan order, before any PCIe-group work.
++            if (decode_rows_ && T == 1 && (l == 0 || l == 6) && !device_plan_ &&
++                lay.native && !remote_opt_ && dec_batch) {
++                auto* row = decode_rows_ + (l == 6);
++                cs->memcpy(&row->count, p_counts + 1, sizeof(int32_t));
++                cs->memcpy(row->dst, p_dst, sizeof(row->dst));
++                cs->memcpy(row->ids, ids_, sizeof(row->ids));
++                cs->memcpy(row->xq, nat_xq_, sizeof(row->xq));
++                // native_expert_grouped: three aligned cap x FF float planes.
++                cs->memcpy(row->hq, static_cast<uint8_t*>(hit_scratch_) + 3*8*512*sizeof(float),
++                           sizeof(row->hq));
++            }
+             stamp(l, 20, grp);
+@@ -1958,2 +1974,8 @@
+             moe_hit_add(parts_out, hit_out, p_dst, p_counts + 1, cap, N, cs);
++            if (decode_rows_ && T == 1 && (l == 0 || l == 6) && !device_plan_ &&
++                lay.native && !remote_opt_ && dec_batch) {
++                auto* row = decode_rows_ + (l == 6);
++                cs->memcpy(row->parts, parts_out, sizeof(row->parts));
++                decode_rows_recorded_[l == 6] = true;
++            }
+         }
+@@ -3079,2 +3101,28 @@
+     if (wait_failed(pos0, T, G, false, err)) return false;   // #5160: a wait ran out: the window's tokens are not used
++    if (decode_rows_ && T == 1 && !decode_rows_done_ && decode_rows_recorded_[0] && decode_rows_recorded_[1]) {
++        decode_rows_done_ = true;
++        for (int slot = 0; slot < 2; ++slot) {
++            DecodeRows row;
++            cs_->memcpy(&row, decode_rows_ + slot, sizeof(row)).wait_and_throw();
++            if (row.count < 0 || row.count > 8) throw std::runtime_error("decode observation count");
++            for (int r = 0; r < 8; ++r) {
++                if (row.ids[r] != (slot ? 148 : 89)) continue;
++                int entry = -1;
++                for (int i = 0; i < row.count; ++i) if (row.dst[i] == r) entry = i;
++                auto emit = [&](const char* name, const void* p, size_t bytes) {
++                    const auto* src = static_cast<const uint8_t*>(p);
++                    std::string hex(2*bytes, '0');
++                    constexpr char digits[] = "0123456789abcdef";
++                    for (size_t i = 0; i < bytes; ++i) {
++                        hex[2*i] = digits[src[i] >> 4];
++                        hex[2*i+1] = digits[src[i] & 15];
++                    }
++                    std::fprintf(stderr, "Q4 observe %d %d %d %s %s\n", slot*6, r, entry, name, hex.c_str());
++                };
++                emit("xq", row.xq, sizeof(row.xq));
++                emit("parts", row.parts[r], sizeof(row.parts[r]));
++                if (entry >= 0) emit("hq", row.hq[entry], sizeof(row.hq[entry]));
++            }
++        }
++    }
+     if (expert_usage_counts_d_) {
+--- a/engine/sycl/src/core/expert_source.cpp
++++ b/engine/sycl/src/core/expert_source.cpp
+@@ -2839,2 +2839,42 @@
+         std::fprintf(stderr, "Q4 routes %lld %lld%s\n", (long long)d.layers, (long long)n_tok, line);
++        static thread_local bool observed[2] = {};
++        if (n_tok == 1 && (d.layers == 0 || d.layers == 6) && H == 2048 &&
++            !observed[d.layers == 6] && std::getenv("STRATA_QWEN4_DECODE_ROWS")) {
++            observed[d.layers == 6] = true;
++            for (int r = 0; r < 8; ++r) {
++                if (ids[r] != (d.layers == 0 ? 89 : 148)) continue;
++                auto emit = [&](const char* name, const void* p, size_t bytes) {
++                    const auto* src = static_cast<const uint8_t*>(p);
++                    std::string hex(2*bytes, '0');
++                    constexpr char digits[] = "0123456789abcdef";
++                    for (size_t i = 0; i < bytes; ++i) {
++                        hex[2*i] = digits[src[i] >> 4];
++                        hex[2*i+1] = digits[src[i] & 15];
++                    }
++                    std::fprintf(stderr, "Q4 host %lld %d %s %s\n", (long long)d.layers, r, name, hex.c_str());
++                };
++                emit("x", x_f, H*sizeof(float));
++                if (kind[r] != -1) continue;
++                for (int j = 0; j < njobs; ++j) {
++                    const auto& job = d.jobs_multi[j];
++                    if (job.nt != 1 || job.out[0] != out + r*H) continue;
++                    const auto& f = job.fmt ? *job.fmt : lay.fmt[(size_t)d.layers];
++                    if (f.n_embd != H || f.n_ff != 512 || f.gu_type != 8 ||
++                        (f.d_type != 12 && f.d_type != 14) || !job.nact[0]) continue;
++                    float hidden[512], result[2048];
++                    alignas(64) uint8_t packed[kNativeHBytes];
++                    float* ff = hidden;
++                    float* y = result;
++                    const void* hq = packed;
++                    native_gu_rows(f, job.blob, job.nact, 1, &ff, 0, 512);
++                    native_quant_h(f, hidden, packed);
++                    native_down_rows(f, job.blob, &hq, 1, &y, 0, 2048);
++                    emit("act", job.nact[0], f.act_bytes);
++                    emit("hidden", hidden, sizeof(hidden));
++                    emit("packed", packed, f.h_bytes);
++                    emit("replay", result, sizeof(result));
++                    emit("pool", job.out[0], sizeof(result));
++                }
++            }
++        }
+     }

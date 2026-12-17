@@ -13786,3 +13786,25 @@ state only after rechecking these 174 files, 565074371 bytes
 4f4fd3433bdf920f9b191fd3173f9c7930eb54624a12668bf1b2f80b2eed7203.
 Keep the ordinary and unified fallbacks unchanged. Rebuild every
 translation unit because the verifier definition will change.
+
+##### G18 width-one decode observation build
+
+G17 retired after rechecking. Local diagnostic patch 36 against
+MIT Niko 3c18849d1 plus G17. No change to inference math. Rebuild
+all consumers with the extended Verifier. Same G17 compiler,
+dependencies, safety settings and qwen4_arc.sh --engine 0178-opt
+build (3600s and 64 MiB output). Patch manifest SHA256
+2cae1148370118c6b105dda57dbd6def93f97970d8acf19cda2d0db6564f4f0c.
+Keep ordinary and unified fallbacks. G18 for numerical replay
+and QSA E. No adoption.
+
+With explicit decode rows and route logging, use the first width
+one window in Unbound fixed verification. Snapshot layer 0 and 6
+resident plan and Q8_1 inputs in order before scratch reuse,
+then assembled expert rows before combine. Reserve both records
+at arena tail and read after verified window completion only.
+CPU replay runs while the source job is still held. Require its
+output to match the actual pool and assembled row. Verify selected
+IDs, ownership and G16 input hashes before attributing error.
+Only selected rows enter temporary logs. Preserve original A/B/C
+fixed distribution checks. No speed inference with this observer.
