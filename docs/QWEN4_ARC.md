@@ -12323,3 +12323,18 @@ on first mismatch and report first observed buffer differences
 without inferring a causal ordering of snapshots. Probe changes
 spacing. Compare original repeat separately on success. This can
 bound repeatability only. No engine promotion or speed claim.
+
+##### G14 build wrapper correction
+
+Initial attempt 1a33b4ec6f9a3da2b71cff6eb15064a4290623cd did not produce an executable.
+The shell file-size cap intended for stdout also limited ar. It
+stopped with File size limit exceeded at libstrata_kernels.a.
+Source, recipe, manifests verified. Retire the closed partial
+qwen4-arc-0178-opt-panel state after second check, 157 files
+92616126 bytes relative list
+51ccc1ac5c90a8f0351d73caa054b6751c147654fdfe6e8c392c2169ec4de60f.
+Log /tmp/q4-g14-build-uKTJ22w 4398617 bytes SHA256
+e7a0146dae3775530e63c19c5e3e33815e48219d7548d0bdd23d6d4d1d64f1bc.
+Retry clean from the same sources and recipe with pipefail and
+head -c 67108864 on the combined log stream only. Require a shorter
+log and zero pipeline status. All G14 gates remain in force.
