@@ -13579,3 +13579,58 @@ wins for decode. Joint follow-up additionally requires lower mean
 client wall, preserving the numerical and held-out requirements.
 Stop on error or mismatch. Use same time and output limits as G16.
 Retire logs and captures after compact evidence.
+
+##### G17 workspace handoff result at 026f29b448
+
+70 host tests, mask 145, q4-layer 4889 passed. No new GPU fault
+observed. Forced B/D, 34805 fresh, 1026 forced. B borrowed and
+restored 1003 slots, D 1000. Both passed placement, route,
+assignment, width and 5520 layer hash comparisons. All 1033014512
+raw logit bytes identical. Committed distributions match G16 B.
+This isolates loan bounds only. G16 A:B numerical change remains.
+
+    routes [('1', '0', '34804', 'layer', '34804', '2048', '1003', '2127527936', '1003')]
+    distribution B 1033014512 ff13e67522ffc0064bb8e58db68c6ec31f67d37583f04eefbeac3eb84c3e96ec 0d49e9d769941383f85aac04a1de064555c6649445b72a7ca094705f8b6512a4 888 902
+    loan B ('1444', '2447', '2447', '2127527936', '2126342912')
+    matched B 5520 1a7191e0b9c959d3807b979fe48760316e9d0f95fa2d48c9a234fa2eb40b42e7
+    routes [('1', '0', '34804', 'layer', '34804', '2048', '1000', '2126716928', '1000')]
+    distribution D 1033014512 ff13e67522ffc0064bb8e58db68c6ec31f67d37583f04eefbeac3eb84c3e96ec 0d49e9d769941383f85aac04a1de064555c6649445b72a7ca094705f8b6512a4 888 902
+    loan D ('1244', '2244', '2447', '2126716928', '2126342912')
+    matched D 5520 1a7191e0b9c959d3807b979fe48760316e9d0f95fa2d48c9a234fa2eb40b42e7
+
+G16 clean code protocol and units above, independent processes,
+33184 fresh each. Same initial profile for all six
+0e0001755c0483faeab341816dbc47e98e0cfc465b4e1d64530f6e43b8b5a628.
+A 2244 slots 1599 MiB free, B/D 2447 slots 1193 MiB free.
+
+    0A TG 83.594 accepted 0.9672 wall 48.595 code answer True
+    allocation 0A 25259.6 1313.7 25.309 23315.1 1949 1680 1737 7dfe4aa0ba27ab24a55e3e7a6a5d0782d224cdfc6257ad7707e994d31b3c85ff 99ceca676fbc02b8d8ba5ba58310339f19d54d2898d5c3ed477eda65220515bf 493345 642560
+    1B TG 86.395 accepted 0.966 wall 49.378 code answer True
+    allocation 1B 25628.7 1294.8 25.679 23728.2 2050 1761 1823 a219a9a6762114c3d36764d6f724ae0afbb52a0fe4406f0101b9f501bdbd94f2 99ceca676fbc02b8d8ba5ba58310339f19d54d2898d5c3ed477eda65220515bf 534648 676480
+    2D TG 84.798 accepted 0.966 wall 49.122 code answer True
+    allocation 2D 24876.7 1333.9 24.976 24175.2 2050 1761 1823 a219a9a6762114c3d36764d6f724ae0afbb52a0fe4406f0101b9f501bdbd94f2 99ceca676fbc02b8d8ba5ba58310339f19d54d2898d5c3ed477eda65220515bf 534648 676480
+    3D TG 85.804 accepted 0.966 wall 48.525 code answer True
+    allocation 3D 24612.3 1348.3 24.662 23891.7 2050 1761 1823 a219a9a6762114c3d36764d6f724ae0afbb52a0fe4406f0101b9f501bdbd94f2 99ceca676fbc02b8d8ba5ba58310339f19d54d2898d5c3ed477eda65220515bf 534648 676480
+    4B TG 84.374 accepted 0.966 wall 49.018 code answer True
+    allocation 4B 24661.8 1345.6 24.748 24296.5 2050 1761 1823 a219a9a6762114c3d36764d6f724ae0afbb52a0fe4406f0101b9f501bdbd94f2 99ceca676fbc02b8d8ba5ba58310339f19d54d2898d5c3ed477eda65220515bf 534648 676480
+    5A TG 81.425 accepted 0.9672 wall 48.823 code answer True
+    allocation 5A 24864.3 1334.6 24.911 23936.2 1949 1680 1737 7dfe4aa0ba27ab24a55e3e7a6a5d0782d224cdfc6257ad7707e994d31b3c85ff 99ceca676fbc02b8d8ba5ba58310339f19d54d2898d5c3ed477eda65220515bf 493345 642560
+
+    arm pp      prompt s  TTFT s   tg       wall s
+    A   1324.15 25.06195  25.1100  82.5095  48.7090
+    B   1320.20 25.14525  25.2135  85.3845  49.1980
+    D   1341.10 24.74450  24.8190  85.3010  48.8235
+
+B:A passes decode only. D:B passes prefill only (tg 1/2).
+D:A passes prefill and decode (tg 2/2) but loses mean wall.
+D and B emitted 101 extra reasoning tokens vs A. No pair
+clears all gates, no adoption. Preserve D for prefill follow-up
+at B capacity. Still need matched CPU/GPU numerical replay
+(layer 6 expert 148, layer 0 expert 89), weak drafts, agent,
+physical context and RESTORE. Keep G17 for replay and QSA E.
+Retire after push (path, files, bytes, digest).
+
+    /tmp/strata-q4-dflash2-mask-4q2_cvuc 1 725340 df72ad31a72dfaffd391f20d445a446a9b4d57a192dc65004f9653ef72163164
+    /tmp/strata-q4-clocks-bdp3u5mm 2 8886 0ebc1b2fae25b7f4afb9f42a1883a9dad074879442099ca840f59d8f52386837
+    /tmp/strata-q4-quality-vsnerm5i 10 2070631796 92a1796449de9ec5723eb1ea6f7b72e87503a12f28ad231039c4bee48641c8c7
+    /tmp/strata-q4-allocation-3mur4ffh 36 247224 7a5eb0729be3c9d0f12ba77ee3afe7600203e597fa32455d56f8d79bcd18dd24
