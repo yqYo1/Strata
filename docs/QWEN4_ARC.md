@@ -16264,7 +16264,7 @@ interior samples, min/median/max or reason counts.
     utilization.compute (%)           97.18/98.99/99.7                     98.17/98.72/99.37
     utilization.copy (%)              0/0/0                                0/0/0
     memory.used (MiB)                 8483.289/8483.352/8483.352           8495.5/8495.5/8495.5
-    memory.read.bandwidth (kB/s)      36357049.215/53077095.888/80193298.01744978742.822/74691223.816/99023063.222
+    memory.read.bandwidth (kB/s)      36357049.215/53077095.888/80193298.017  44978742.822/74691223.816/99023063.222
     memory.write.bandwidth (kB/s)     31543171.805/40671681.7/56030068.438 3655923.622/5138411.115/6662387.184
     memory.bandwidth.utilization (%)  18.88/25.115/36.04                   13.13/21.53/28.48
     pcie.rx.throughput.kbs (kB/s)     216686/638442/1105190                382084/526028/835664
