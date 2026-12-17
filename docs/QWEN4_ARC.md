@@ -17536,3 +17536,106 @@ hardware and preserve matched row comparison. Retire after push.
     /tmp/strata-q4-dflash2-mask-vsiz8007 1 725340 00318c909eb6faa866976c18f648203813cb674e25a211bce23ff233d401cba7
     /tmp/strata-q4-clocks-ctkp7jik 2 8887 539dc1ff968cdb01e64d823b81e019852716aadac49455fbf6e2a6a0648b1583
     /tmp/strata-q4-xpu-yxczbl3_ 18 122308 eb926a191b0f3746381257ff5d9e6514124576b174c77677b27e614c42f74fe5
+
+### Qwen4 matched CPU and GPU expert rows
+
+Preserve G18 trial code and controls at 03aaceb6e41b30affbdf439697d3ffc3a097b9d0. The measurements explain two placement changes. No model route selection or quality adoption. Trial work continues on CPU activation alignment.
+
+##### G18 matched decode row plan
+
+G18 native gates complete. Require 74 host tests then quality.py
+rows ABCCBA in independent processes. Same G16 forced allocation
+plan, checks and limits (1200s each server, 600s distribution
+alignment, 3 GiB session and 64 MiB logs per arm). Enable only the
+new width-one observer over that plan. Check matched 34805-token
+request, 1026 forced committed distributions against G16 SHA256,
+5520 layer records, rank, owner, input bytes and hashes at each
+first dispatch change. Compare repeat traces and raw logit digests
+within arm, A and B layer zero as repeated CPU control. Compare
+only A:B for layer 6 and A:C for layer 0. C layer 6 is downstream
+of earlier differences. Stop on mismatch, driver fault or errors.
+
+New local binary64 reference uses Niko block layouts and the pinned
+Unbound trunk, independent Python expansion and math.fsum. Measure
+changed elements, max absolute and relative L2 for each stage.
+Require CPU replay, pool and assembled values bitwise equal. Test
+whether a 32-element activation scale on the same CPU hidden input
+recovers GPU down input codes and scales as reconstructed values.
+Contrast nearest-even and ties-away rounding with FP32 quotient.
+Compare actual outputs with dots on their own captured down inputs
+and the difference residual. Log both errors against the same
+dequantized-weight reference without activation quantization.
+Do not attribute residuals to order without further replay, infer
+whole-model quality from two rows, or use observed time for speed.
+Retire captures after evidence verification.
+
+##### Matched expert rows at 5179cf93ca
+
+74 host tests and six independent ABCCBA processes passed.
+No new GPU fault observed. 34805 fresh, first width one,
+DFlash2 Q4, 1026 forced tokens. Each committed distribution
+matched its G16 SHA256. Reversed repeats were identical for
+raw logits, selected payloads, widths, 5520 activation/ID hashes
+and assignments within each arm. Dispatch and subsequent whole
+model divergence remain as in G16. The CPU replay, real pool row
+and assembled row matched bitwise. First three samples below.
+Distribution bytes, committed SHA256, request SHA256, draft counts.
+Observed layer, expert, rank, resident flag and row SHA256.
+Verified raw logits SHA256. Repeats 3C/4B/5A duplicate 2C/1B/0A.
+
+    distribution 0A 1031027952 2532546f0159f1d0090043f4f31f272d8bf5095e367694d51b31d6c4377e5e7e 0d49e9d769941383f85aac04a1de064555c6649445b72a7ca094705f8b6512a4 888 900
+    observed A 0 89 0 0 1df4c0f73cda6ef9518d0c3d1d522954a50b2d036d58725d361833eb69ca80aa
+    observed A 6 148 5 0 f75aee8ad36e058645f792b242b18e1992aac46aab85105b9145c1a8d4e37101
+    verified 0A 4e6c3722891ec5856b9b9219b2c2c328e82650beec01aa1b7161e40c9a5feb2a
+    distribution 1B 1033014512 ff13e67522ffc0064bb8e58db68c6ec31f67d37583f04eefbeac3eb84c3e96ec 0d49e9d769941383f85aac04a1de064555c6649445b72a7ca094705f8b6512a4 888 902
+    observed B 0 89 0 0 1df4c0f73cda6ef9518d0c3d1d522954a50b2d036d58725d361833eb69ca80aa
+    observed B 6 148 5 1 7231b09e86cb8f1c28ece92cf4b9ddb6773cfd4269bcc857ca14c4c34549334b
+    verified 1B 1a7191e0b9c959d3807b979fe48760316e9d0f95fa2d48c9a234fa2eb40b42e7
+    distribution 2C 1031027952 ced4e25b8fe12903c3e2f1c2a77d9c1c51f749e84ca5ab693f44dfc24bb513a1 0d49e9d769941383f85aac04a1de064555c6649445b72a7ca094705f8b6512a4 888 900
+    observed C 0 89 0 1 7277a8f033c135f5091e9429ab68f4540e25db156b0946161f58e5fcaec5a5fd
+    verified 2C 5fea15a224e81815ddcaaf904d3bab053511e53f29953999bf6a6124f7c2d52d
+
+Layer 0 expert 89 A:C then layer 6 expert 148 A:B.
+Each triple is changed elements, max absolute and L2 difference
+divided by L2 of the second vector. See rows.py at the trial
+revision for precise definitions.
+
+    act            0 0.000000 0.000000    0 0.000000 0.000000
+    cpuGU          512 1.106308e-7 1.566669e-7    512 3.958367e-7 2.575996e-7
+    inputEffect    0 0.000000 0.000000    0 0.000000 0.000000
+    sim            0 0.000000 0.000000    0 0.000000 0.000000
+    even           0 0.000000 0.000000    0 0.000000 0.000000
+    counter        2048 2.100114e-8 6.827975e-8    2048 3.295327e-8 1.047030e-7
+    cpuQ           512 0.003146484 0.01609221    512 0.005071637 0.01872674
+    gpuQvsGU       512 0.003120988 0.009396437    512 0.004956112 0.007970974
+    downInputs     484 0.005101320 0.01712271    502 0.006017222 0.01791433
+    cpuDot         2048 3.576171e-8 1.124665e-7    2048 3.953522e-8 1.405312e-7
+    gpuDot         2048 2.100114e-8 6.827975e-8    2048 3.295327e-8 1.047030e-7
+    cpuQeffect     2048 0.002933949 0.01368233    2048 0.004550915 0.01817626
+    diff           2048 0.003576919 0.01452371    2048 0.004557312 0.01705237
+    cpuRef         2048 0.003260755 0.01414802    2048 0.005113651 0.02078549
+    gpuRef         2048 0.002126342 0.009921098    2048 0.003250263 0.01124026
+    unexplained    2048 3.839641e-8 0.000008866842    2048 5.837589e-8 0.00001022189
+
+Gate/up input values matched despite Q8_0 vs Q8_1 layouts.
+CPU Q8_K hidden values differ from GPU Q8_1 for 484/512 and
+502/512 elements. Applying a Q8_1-like 32-value scale and FP16
+scale storage to the captured CPU hidden values recovered
+every reconstructed GPU hidden value in these two cases.
+Both rounding choices agree here, so neither tie rule is proven.
+Binary64 projection using those simulated inputs (counter) differs
+from actual GPU output by relative L2 6.83e-8 and 1.05e-7.
+Actual CPU:GPU differences were 1.45% and 1.71%. Subtracting
+the change predicted from captured down inputs leaves about
+1e-5 of that predicted difference in L2. Reduction order alone
+cannot account for the original discrepancy. Residuals still
+require matched-order replay. Against the same dequantized
+weights with no activation quantization, GPU error is lower
+on both rows. No whole-model accuracy claim. Investigate
+Zen 3 AVX2 down rows with GPU-compatible activation scales,
+including quantization and integer reduction costs. The 27
+Q4_K gate/up and down layers also need a separate input check.
+Retain G18 for decode interval comparisons and QSA E. Retire
+these captures after push.
+
+    /tmp/strata-q4-quality-n4gmrzzn 32 6204895566 0b83d87445723b8574ef9fda3e84d44054122e5d908325d8ff653812e6c7f42b
