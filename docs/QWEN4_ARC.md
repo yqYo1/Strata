@@ -13155,3 +13155,36 @@ or infer model speed. Retire fixture after evidence preservation.
 G16 temporary q4copy16 identity for both independent processes
 
     151e10eb0d33f29b0173cdefe2db05d33da1ff2c 105752 93c048f9ab2fdf0868b254e8be2d7e0581d74627961f1ba5140fa17497bf50aa
+
+##### G16 copy cost at 5a33b4b8f0
+
+Both independent processes exited cleanly, no journal faults,
+50 complete byte checks each. Timer 20.663 and 20.184 ns.
+Batch microseconds in HDDHDHHD order, lengths in bytes.
+
+    1769472 27813.7 1330.63 1739.64 28059.8 1096.65 23552.8 24544.1 1235.63
+    2039808 31331 4864.13 1175.15 69138.8 1027.94 66785.5 66628 6340.16
+    2818048 45707.6 5447.34 5973.49 45691.4 5453.27 45674.1 45001 1258.8
+    3088384 56530.4 1820.27 1193.49 67311.3 3181.13 72370.8 67307.5 5570.8
+    3342336 127026 11344.2 2080.66 86198.1 3470.3 81925.7 52508.8 1209.18
+
+    1769472 40986.8 4001.93 3699.46 38310.4 3386.41 39262.9 36462.6 3364.09
+    2039808 48949.4 2698.01 2486.16 69593.1 5582.08 71301.1 39411.1 1828.33
+    2818048 54536.4 9239.59 1863.27 61162.9 1824.01 59897.9 57464.3 1142.46
+    3088384 64648.9 1277.63 3763.01 64650.6 1786.2 61531.9 107716 9535.72
+    3342336 68024.5 1829.41 1752.58 74059.4 7973.64 69981.9 69124.6 1943.86
+
+Weighted H2D savings 245.617/317.018 ms and added D2D cost
+141.327/244.116 ms. Net 104.290/72.902 ms per trace. Both pass
+the isolated cost screen. High dispersion and only about 0.3 to
+0.5 percent of G15 code generation time at those medians.
+A 160-entry cache plus one spare max-size slot needs 513.19 MiB.
+Check actual admission and same-device dispatch before any model
+claim. No evidence here of GPU arithmetic saturation. GPU waits
+for host work can occupy the compute engine. Neither the G14
+device-wide bandwidth average nor these serialized copies measure
+active kernel bandwidth. Prioritize the CPU expert and GPU handoff
+critical path over the small estimated copy gain.
+Retire the temporary fixture and its executable at the above
+identity after verifying pushed ancestry, recipe, files and no jobs.
+Retain G16 for expert replay and the E trial.
