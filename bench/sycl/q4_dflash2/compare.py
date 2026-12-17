@@ -49,7 +49,7 @@ def placement_profile():
     return profile
 
 
-def inspect(parent, arm, window, trace, profile, *, layout=None, layer=True, short=None, dossier=False, sweep=None, recurrence=None, service_mask=None):
+def inspect(parent, arm, window, trace, profile, *, layout=None, layer=True, short=None, dossier=False, sweep=None, recurrence=None, service_mask=None, quality=None):
     for p in processes():
         try:
             if (p / "exe").readlink() != STATE / "build/strata":
@@ -79,12 +79,22 @@ def inspect(parent, arm, window, trace, profile, *, layout=None, layer=True, sho
                 sweep.inspect_native(env, trace)
             elif arm != "M":
                 require(b"STRATA_DF2_RING_LOG=1" in env, "draft log")
-            for name in (b"STRATA_DF2_RING_STATS=", b"STRATA_DF2_TIMING=", b"STRATA_DECODE_TIMING=",
+            for name in (b"STRATA_DF2_RING_STATS=", b"STRATA_DF2_TIMING=",
                          b"STRATA_QWEN4_LM_R_BF16="):
                 require(not any(x.startswith(name) for x in env), name)
             follow = [x for x in env if x.startswith(b"STRATA_FOLLOW=")]
+            if quality is not None:
+                ids, logits, targets = quality
+                require(short is None and service_mask in range(4) and arm == "Q" and not trace and
+                        follow == [f"STRATA_FOLLOW={ids}".encode()] and
+                        f"STRATA_LOGITS_DUMP={logits}".encode() in env and
+                        f"STRATA_FOLLOW_LOGPOS={targets}".encode() in env and
+                        b"STRATA_DECODE_TIMING=1" in env, "quality capture")
+            else:
+                for key in (b"STRATA_DECODE_TIMING=", b"STRATA_LOGITS_DUMP=", b"STRATA_FOLLOW_LOGPOS="):
+                    require(not any(x.startswith(key) for x in env), key)
             if short is None:
-                require(not follow, "forced continuation")
+                require(not follow or quality is not None, "forced continuation")
             else:
                 mode, path = short
                 require(b"STRATA_QWEN4_PREFILL_REPORT=1" in env and

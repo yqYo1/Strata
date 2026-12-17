@@ -12180,3 +12180,24 @@ Retire after push (files, bytes, relative digest).
 
     /tmp/strata-q4-qsa-code-a87raykg 96 665781 76b22350df3c33ec47aa304cf423cc18b141ad601a950cbaa4bd57b0382efa57
     /tmp/strata-q4-qsa-prose-3t2mh76h 96 926871 0c130f59b81bde976ff6e3da43c0372a5418d94576ef6e6865c4a33e3a7abfca.
+
+##### G13 teacher-forced distributions
+
+Run quality.py after the host suite on the unchanged G13 build.
+Six independent servers ABCDCA with the same masks as code/prose,
+fixed 33000-word request, >=32768 fresh tokens, identical request hash,
+placement and layer route. Check 1026 committed targets against the
+native target and top log probabilities, positions, drafts and full
+248320-column FP32 verifier dump. Exclude speculative suffixes.
+Stop on any guard failure. Limit dumps to 3 GiB per process. Retire
+after preserving checksums, counts, comparisons or first failed check.
+
+Require exact repeat logits AA and CC and exact paired QK AB and CD
+before attributing precision differences. For AC AD BD inspect first
+changed row, window shapes, KL(reference || trial) in nats and total
+variation including tails, top choice changes, target hits and mean
+negative log likelihood. Screen for mean KL <=0.001, mean TV <=0.01,
+absolute mean NLL change <=0.01 and target accuracy change <=1 percentage
+point. Report all comparisons even on a numerical miss. This synthetic
+sequence diagnoses the full model under forced history. It cannot
+qualify quality on natural text or provide speed evidence.

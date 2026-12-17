@@ -1,0 +1,179 @@
+"""Teacher-forced native DFlash2 verifier distributions after layer-major QSA."""
+from array import array
+import hashlib
+import json
+import math
+from pathlib import Path
+import shutil
+import statistics
+import struct
+import sys
+import tempfile
+import time
+
+from compare import PROFILE, benchmark_path, check_inputs, check_slots, inspect, placement_profile
+from screen import PYTHON, STATE, SYCL, admit, digest, git, require, run
+from service import check_routes
+
+VOCAB = 248320
+COUNT = 1026
+HEADER = struct.Struct("<iiiiq")
+
+
+def forced():
+    colors = (2438, 6105, 5983, 13358, 3565, 4022, 18016, 17676)
+    for i in range(128):
+        if i == 16:
+            yield from (248069, 198)
+        color = colors[(i * 13 + i // 7 + i * i // 11) % 8]
+        yield from (1192, 220, 15+i//100, 15+i//10%10, 15+i%10, 25, color, 198)
+
+
+def offsets(path, sample, vocab=VOCAB, count=COUNT):
+    """Commit only through the start of the next window, including its bonus predecessor."""
+    records = []
+    cursor = 0
+    size = path.stat().st_size
+    with path.open("rb") as stream:
+        while cursor < size:
+            magic, width, cols, index, pos = HEADER.unpack(stream.read(HEADER.size))
+            require(magic == 0x53474F4C and cols == vocab and 1 <= width <= 8 and index == len(records),
+                    "invalid verifier record")
+            records.append((pos - sample["read_tokens"] + 1, width, stream.tell()))
+            cursor = stream.seek(width * 4 * vocab, 1)
+    require(cursor == size and records and records[0][0] == 0, "partial or unrelated dump")
+    valid = []
+    for i, (start, width, offset) in enumerate(records):
+        end = records[i+1][0] if i+1 < len(records) else count
+        require(0 <= start < end <= count and end-start <= width, "invalid committed span")
+        valid.extend((offset + k * 4 * vocab, width, k) for k in range(end-start))
+    require(len(valid) == count and count-len(records) == sample["drafts_accepted"] and
+            sum(x[1]-1 for x in records) == sample["drafts_offered"], "draft or row counts")
+    return valid
+
+
+def distribution(row):
+    require(all(map(math.isfinite, row)), "nonfinite logits")
+    peak = max(row)
+    weights = [math.exp(x-peak) for x in row]
+    total = math.fsum(weights)
+    return row.index(peak), peak + math.log(total), weights, total
+
+
+def compare_logits(ref, other, token):
+    ta, za, w, total = distribution(ref)
+    tb, zb, v, scale = distribution(other)
+    kl = math.fsum(p * (a-b) for p, a, b in zip(w, ref, other, strict=True)) / total + (zb-za)
+    tv = .5 * math.fsum(abs(a/total-b/scale) for a, b in zip(w, v, strict=True))
+    require(kl >= -1e-10 and 0 <= tv <= 1.000000001, "numerical metrics")
+    return max(kl, 0.), tv, int(ta != tb), za-ref[token], zb-other[token], int(ta == token), int(tb == token)
+
+
+def measure(ref, test):
+    kl, tv, flips, base, trial, hit, other = ([] for _ in range(7))
+    changed = shapes = 0
+    first = None
+    deadline = time.monotonic() + 900
+    with ref[0].open("rb") as a, test[0].open("rb") as b:
+        for i, (token, (pa, wa, ia), (pb, wb, ib)) in enumerate(zip(forced(), ref[1], test[1], strict=True)):
+            require(time.monotonic() < deadline, "comparison timeout")
+            a.seek(pa)
+            b.seek(pb)
+            x, y = a.read(VOCAB * 4), b.read(VOCAB * 4)
+            require(len(x) == len(y) == VOCAB * 4, "short read")
+            shapes += (wa, ia) != (wb, ib)
+            if x != y:
+                changed += 1
+                if first is None:
+                    first = (i, wa, ia, wb, ib)
+            metrics = compare_logits(array("f", x), array("f", y), token)
+            for col, value in zip((kl, tv, flips, base, trial, hit, other), metrics, strict=True):
+                col.append(value)
+    def summary(xs):
+        return statistics.fmean(xs), sorted(xs)[math.ceil(.99*len(xs))-1], max(xs), xs.index(max(xs))
+    return dict(kl=summary(kl), tv=summary(tv), changed=changed, first=first, shapes=shapes,
+                flips=sum(flips), nll=[statistics.fmean(base), statistics.fmean(trial)],
+                hits=[sum(hit), sum(other)])
+
+
+def worker(root, rev, label, arm):
+    check_inputs("fixed")
+    profile = placement_profile()
+    session = root / "session"
+    session.mkdir()
+    path = session / "logits"
+    token_log = root / "targets.tsv"
+    folder = root / "fixed"
+    mask = "ABCD".index(arm)
+    cmd = [sys.executable, "-B", SYCL / "qwen4_arc_bench.py", "fixed", folder,
+           "--model", "unbound", "--kv", "nvfp4", "--engram", "ram", "--profile", "calibrated",
+           "--fast-prefill", "--layer-major", "--spec", "8", "--expert-cache", "1420",
+           "--suffix-draft", "0", "--runs", "1", "--dflash2", "--draft-selector", "q4", "--draft-conf", "0.6"]
+    output = run(root, rev, label, cmd, 1200,
+                 lambda pid: inspect(pid, "Q", 40960, False, profile, service_mask=mask,
+                                     quality=(folder / "continuation.ids", path, token_log)),
+                 session_limit=3 << 30, PATH=benchmark_path(), PYTHONDONTWRITEBYTECODE="1",
+                 STRATA_COPY_ENGINE="0", STRATA_ESIMD_LV="2", STRATA_DF2_RING_LOG="1",
+                 STRATA_QWEN4_LM_MAX_W="40960", STRATA_QWEN4_PREFILL_REPORT="1",
+                 STRATA_QWEN4_LM_BALANCE="0", STRATA_QWEN4_LM_SUBCHUNK="2048",
+                 STRATA_QWEN4_PREFILL_QSA=str(mask), STRATA_LOGITS_DUMP=str(path),
+                 STRATA_FOLLOW_LOGPOS=str(token_log))
+    server = (folder / "server.log").read_text(errors="replace")
+    check_slots(server, 2244)
+    require(digest(profile) == PROFILE and f"profile {profile}: 10240 ranked pairs" in server and
+            "prompt attention on the nvfp4 DPAS" in server and "backend failed" not in server, "dispatch")
+    row, = [json.loads(s) for s in output.splitlines() if s.startswith('{"ok":')]
+    require(row["ok"] and row["read_tokens"] >= 32768 and not row["reused_tokens"] and
+            row["generated_tokens"] == COUNT and len(row["request_sha256"]) == 64, "fixed input")
+    plan = check_routes(server, [row], "fixed")
+    deadline = time.monotonic() + 600
+    require(path.is_file() and not path.is_symlink(), "capture path")
+    raw = digest(path)
+    ids = offsets(path, row)
+    checksum = hashlib.sha256()
+    with path.open("rb") as stream:
+        for i, (line, target, (ptr, _, _)) in enumerate(zip(token_log.read_text().splitlines(), forced(), ids, strict=True)):
+            require(time.monotonic() < deadline, "alignment timeout")
+            pos, tgt, lp, top, top_lp, match, _, _ = line.split("\t")
+            require(int(pos) == i and int(tgt) == target, "teacher forcing")
+            stream.seek(ptr)
+            buf = stream.read(4 * VOCAB)
+            checksum.update(buf)
+            logits = array("f", buf)
+            best, z, _, _ = distribution(logits)
+            require(int(top) == best and int(match) == (target == best) and
+                    abs(float(lp) - (logits[target]-z)) < 1e-6 and
+                    abs(float(top_lp) - (logits[best]-z)) < 1e-6, "verifier alignment")
+    print("distribution", label, path.stat().st_size, checksum.hexdigest(), row["request_sha256"],
+          row["drafts_accepted"], row["drafts_offered"], flush=True)
+    return (row["request_sha256"], plan), (path, ids, raw)
+
+
+def main():
+    rev = git("rev-parse", "HEAD")
+    require(git("rev-parse", "@{u}") == rev and sys.byteorder == "little" and
+            digest(Path(sys.executable)) == PYTHON and len(sys.argv) == 1, "controller")
+    admit(STATE)
+    root = Path(tempfile.mkdtemp(prefix="strata-q4-quality-"))
+    print(root, flush=True)
+    inputs, samples = set(), {}
+    for i, arm in enumerate("ABCDCA"):
+        label = f"{i}-{arm}"
+        require(shutil.disk_usage(root).free > 12 << 30, "disk headroom")
+        folder = root / label
+        folder.mkdir(mode=0o700)
+        key, sample = worker(folder, rev, label, arm)
+        inputs.add(key)
+        require(len(inputs) == 1, "input or route changed")
+        samples[label] = sample
+    for a, b in (("0-A", "5-A"), ("2-C", "4-C"), ("0-A", "1-B"), ("0-A", "2-C"),
+                 ("0-A", "3-D"), ("2-C", "3-D"), ("1-B", "3-D")):
+        print("quality", a, b, json.dumps(measure(samples[a], samples[b])), flush=True)
+    for path, _, raw in samples.values():
+        require(digest(path) == raw, "capture changed")
+    require(git("rev-parse", "HEAD") == rev, "revision changed")
+    admit(STATE)
+
+
+if __name__ == "__main__":
+    main()
