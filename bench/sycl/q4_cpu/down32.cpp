@@ -287,8 +287,8 @@ int main(int argc,char** argv) {
     // One-time allocated destination, each sweep starts with empty logical tags.
     // One call per expert per pass. R is uses including the first miss.
     for(int uses:{1,4,8,16,32,64}) for(int rep=0;rep<3;++rep) {
-        double ref=0;
-        for(char m:"XDPFFPDX") {
+        double ref=0,base=0;
+        for(char m:"AXDPFFPDXA") {
             if(!m) break;
             auto sweep=[&](){
                 double sum=0;
@@ -296,7 +296,8 @@ int main(int argc,char** argv) {
                     auto input=x[(i+pass)%count];
                     auto src=w.data()+i*rows;
                     auto dst=t.data()+i*rows;
-                    if(m=='X') run<'X'>(src,input,y);
+                    if(m=='A') run<'A'>(src,input,y);
+                    else if(m=='X') run<'X'>(src,input,y);
                     else if(m=='F' && pass%uses==0) pack_dot(src,dst,input,y);
                     else {
                         if(m=='P' && pass%uses==0) pack_all(src,dst);
@@ -309,6 +310,8 @@ int main(int argc,char** argv) {
             auto start=std::chrono::steady_clock::now();
             auto check=sweep();
             auto end=std::chrono::steady_clock::now();
+            if(m=='A') base=check;
+            if(m=='X' && check!=base) std::abort();
             if(m=='D') ref=check;
             if(!std::isfinite(check)||((m=='P'||m=='F')&&check!=ref)) std::abort();
             printf("%d %c %.3f %.9g\n",uses,m,std::chrono::duration<double,std::micro>(end-start).count()/(64*count),check);

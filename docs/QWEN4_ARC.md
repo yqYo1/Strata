@@ -14193,3 +14193,46 @@ with only the standalone path updated. The original three base
 screens and fill binary have been retired. Repeat the same
 74 tests and cold-cache replay plan with unchanged native gate,
 model and sampling protocol.
+
+##### G18 reuse at 657ce9e611 and production compiler comparison
+
+74 tests. Unbound G16 code weights diagnostic matched generation,
+1949 tokens, 1680/1737, 271 windows, 10840 layer route checks,
+logits 793f7c781d44e2e33bbc32ca0c6658fa117c4a1b22f5e38bf34fe34705eee8ac.
+2244 slots, 1599 MiB free. First table counts distinct matrices
+and jobs with >=R jobs. LRU reports capacity, fills, jobs/fill.
+
+    down jobs/multi/distinct 95441 13861 6296
+    down uses 1 6296 95441
+    down uses 4 5050 93150
+    down uses 8 4043 87636
+    down uses 16 2544 70890
+    down uses 32 799 31818
+    down uses 64 13 947
+    down LRU 128 95213 1.002
+    down LRU 256 94127 1.014
+    down LRU 512 82447 1.158
+    down LRU 1024 52489 1.818
+    down LRU 2048 23900 3.993
+    down LRU 4096 7940 12.02
+    down LRU 6144 6320 15.101
+    down LRU 8192 6296 15.159
+
+4096 slots (2304 MiB) clear the gcc F threshold, 2048 do not.
+Even unlimited LRU fails the gcc P threshold. Mixed workloads
+include 13861 jobs outside the T=1 fixture. No speed projection.
+Retire after push
+
+    /tmp/strata-q4-natural-aw7vasb_ 8 2078581552 366ca5f847e7d015d13e93a7ad8861150305dd67c6b5321079e80767bbffa173
+
+Earlier native G18 dispatch follows A by default for T=1
+and normally kq256 for T>=2. Historical icpx x4 losses
+warrant separate replication. Link G18 libstrata_quant.a with
+icpx 2026.2 host flags for candidates, repeat fill protocol
+AXDPFFPDXA adding default singleton A, both checksums per
+class and same gates against A and X individually. Pin
+archive and manifests before building and running. Original
+GCC result stands separately. Require winning against both
+for a robust follow-up. This measures the kernels without
+production dispatch, multi-worker contention or GPU work.
+Record timing samples then retire the standalone binary.
