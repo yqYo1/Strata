@@ -15944,3 +15944,32 @@ gate failure only. Replay failing row from device dots and emit
 exponent, remainder, polynomial, exponential, numerator,
 denominator, quotient and product on CPU and GPU. Stop on
 mismatch as before. The extra launch cannot qualify for timing.
+
+0bf9baad46 passed seven traced submissions and clean. Same
+link warning. Adding optional intermediate writes removed the
+discrepancy without taking the failure branch. No intermediate
+trace, so do not attribute the cause yet. Same input, projection
+and legacy checks. Gate maxima 2.04401451e-7 and 2.28184041e-7
+on both split and fused. GPU us per 64 and CPU us per expert
+01233210. Mixed beats matched Q8 in all rounds split and fused.
+Fusion loses all mixed and two Q8 rounds. CPU mixed wins all
+comparisons. CPU 2 beats 0 and 1 single, loses to 0 and beats
+1 on six throughout. CPU 1 beats 0 single only. Diagnostic.
+Retire standalone and logs.
+
+    419.1577 358.9033 418.8377 394.4493 398.0980 419.7151 358.8189 419.9579
+    418.4391 359.2517 419.4274 394.2648 394.9475 420.1178 358.9695 419.6808
+    418.3898 358.7780 419.4318 394.0984 394.9842 419.9015 358.7517 419.5548
+
+    1 0 187.5509 144.7727 120.6265 91.1743 96.5708 120.0934 145.0464 183.9881
+    1 1 184.5896 141.5820 104.1347 87.5807 88.3991 106.5369 142.3760 184.9744
+    1 2 183.9854 139.7071 110.1753 88.7382 87.5276 109.2064 141.2323 185.6361
+    6 0 54.1294 59.7919 56.8825 40.7081 38.5615 56.8086 56.6680 59.0646
+    6 1 59.9313 61.6778 57.4710 41.5284 43.2341 60.2366 63.2590 57.2673
+    6 2 58.6857 60.8987 60.3054 39.5738 39.2208 53.3914 55.1652 54.0993
+
+    /tmp/strata-q4-gumix-ZIv8NlPX
+    build.sha256 103 da30b87a09d58a5e1a5b03c9c5f9060634983d051f70bce34e9d23f07690bd7d
+    clean 1673 03068df6565662cec39377e09bb418ffd24e0a9c2893b09a926624df3bf9e894
+    screen 460880 e8b4a4f6f84352bd1cfe1f99e7e117a47fcd80786da04f749b9fb880fb170621
+    trace 45604 7c92bf4f67dbdb8ea92da74e2cb46bd4b19a788d3114b59b073098543719cfd4
