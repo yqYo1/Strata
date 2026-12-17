@@ -17749,3 +17749,219 @@ replay real hidden values before integrating. Preserve G18 for
 paired placement and QSA tests. Retire the three down32 temporary
 directories after matching original sources and executable hashes.
 The child fixture remains the comparator for the packing study.
+
+### Qwen4 CPU packing and reuse comparison
+
+Retain the profiling controller on the development child. Six-core results rule out on-demand packing under the tested policy. No runtime changes.
+
+##### G18 AVX2 decode cache fill
+
+D saved 4.038 us per 576 KiB down matrix vs X streaming. Test
+whether packing on demand consumes that saving. Same source,
+host, 128 layer 6 matrices and 130 numerical checks. Require
+all AVX2 packed bytes match scalar tile, fused first output
+matches D bitwise and timed P/F checksums match D. No new
+engine generation. Use down32.bash with pushed revision.
+X four-row Q8_K, D prepacked, P AVX2 fill then D, F fill and
+project each row in one loop then use D on hits. Run XDPFFPDX
+three times for each R=1,4,8,16,32,64 uses per fill, 64 passes
+each through the same 72 MiB of weights varying activations.
+Time from first pass, force refill every R passes starting at
+zero. Preallocated buffers after correctness checks. Excludes
+allocation, eviction policy, tag checks, thread pool and GPU.
+Report us/call. A reuse point qualifies for follow-up if every
+cycle's pair mean beats X there and at all larger R, compare
+F vs P separately under the same criterion. No model adoption.
+Record samples and hashes then retire this standalone build.
+
+##### G18 AVX2 cache fill result and reuse plan
+
+8154a690440c48c0d40aabc434554d0cd63eae39 /tmp/strata-down32-3yJb8s07
+screen 43176 SHA256 207da18ff2dbf3069d00bdcc0526504e38539bd317837586c48ad20b5e18fc73
+130 checks and timed checksums passed. R then XDPFFPDX us.
+
+    1 32.961 28.461 68.779 50.381 52.021 69.455 28.354 32.402
+    1 32.562 28.381 71.223 53.997 50.268 69.633 28.201 31.949
+    1 32.03 28.596 71.176 50.747 50.142 70.512 29.073 33
+    4 33.381 28.678 40.646 35.922 35.901 41.736 30.212 33.944
+    4 33.681 29.891 41.274 36.008 36.186 41.852 29.434 33.685
+    4 32.695 30.66 41.578 34.217 33.202 39.374 28.356 32.035
+    8 32.154 28.214 34.784 31.313 31.698 33.342 28.449 32.195
+    8 32.342 28.742 33.727 31.561 31.684 34.38 28.47 31.846
+    8 32.151 28.238 33.407 31.084 31.211 34.12 29.182 32.812
+    16 32.107 28.342 30.962 29.965 30.164 30.961 28.43 32.139
+    16 32.563 28.961 30.609 30.274 30.85 30.844 28.591 31.848
+    16 32.085 29.225 31.761 30.38 29.515 31.436 28.768 32.099
+    32 32.075 28.679 29.522 29.216 30.02 30.342 28.668 32.091
+    32 32.47 28.51 30.004 28.937 29.089 29.901 28.838 33.803
+    32 33.144 28.774 29.645 28.847 29.34 29.636 28.263 32.04
+    64 32.33 29.139 28.86 28.568 28.899 28.893 28.28 31.815
+    64 32.221 29.242 29.633 30.018 29.521 29.193 28.329 31.8
+    64 32.278 28.284 29.111 28.694 28.926 32.781 34.34 37.055
+
+First tested R beating X in every pair here and above is 8
+for fused and 16 for separate. F beats P 17/18, misses R64
+cycle 2, no universal selection. At one use F costs 50.45 to
+52.13 us vs X 32.26 to 32.68. Retire screen after verification.
+
+Run G18 natural.py weights once on cap 96 with the existing
+G16 logical budget protocol and unchanged logits, route and
+placement gates. Require 74 tests. Controller-only change.
+Count cold-cache fills under fully associative LRU on Q4_K
+down CPU jobs only, first occurrence order per layer-window.
+Each job gets one use regardless of token count. Include no
+calibration or historical cache. Compare job/fill against
+8 and 16 descriptively. Report frequency tails and multi-token
+counts for interpretation. Never infer actual speed from
+these approximations. Close on failure and retire captures
+after committing counts.
+
+##### G18 cache demand admission retry
+
+b231d2db37 passed 74 tests but admission stopped before launch.
+The standalone down32 sources were under the frozen native
+directory despite no reference by G18. Move both to bench/sycl/q4_cpu
+with only the standalone path updated. The original three base
+screens and fill binary have been retired. Repeat the same
+74 tests and cold-cache replay plan with unchanged native gate,
+model and sampling protocol.
+
+##### G18 reuse at 657ce9e611 and production compiler comparison
+
+74 tests. Unbound G16 code weights diagnostic matched generation,
+1949 tokens, 1680/1737, 271 windows, 10840 layer route checks,
+logits 793f7c781d44e2e33bbc32ca0c6658fa117c4a1b22f5e38bf34fe34705eee8ac.
+2244 slots, 1599 MiB free. First table counts distinct matrices
+and jobs with >=R jobs. LRU reports capacity, fills, jobs/fill.
+
+    down jobs/multi/distinct 95441 13861 6296
+    down uses 1 6296 95441
+    down uses 4 5050 93150
+    down uses 8 4043 87636
+    down uses 16 2544 70890
+    down uses 32 799 31818
+    down uses 64 13 947
+    down LRU 128 95213 1.002
+    down LRU 256 94127 1.014
+    down LRU 512 82447 1.158
+    down LRU 1024 52489 1.818
+    down LRU 2048 23900 3.993
+    down LRU 4096 7940 12.02
+    down LRU 6144 6320 15.101
+    down LRU 8192 6296 15.159
+
+4096 slots (2304 MiB) clear the gcc F threshold, 2048 do not.
+Even unlimited LRU fails the gcc P threshold. Mixed workloads
+include 13861 jobs outside the T=1 fixture. No speed projection.
+Retire after push
+
+    /tmp/strata-q4-natural-aw7vasb_ 8 2078581552 366ca5f847e7d015d13e93a7ad8861150305dd67c6b5321079e80767bbffa173
+
+Earlier native G18 dispatch follows A by default for T=1
+and normally kq256 for T>=2. Historical icpx x4 losses
+warrant separate replication. Link G18 libstrata_quant.a with
+icpx 2026.2 host flags for candidates, repeat fill protocol
+AXDPFFPDXA adding default singleton A, both checksums per
+class and same gates against A and X individually. Pin
+archive and manifests before building and running. Original
+GCC result stands separately. Require winning against both
+for a robust follow-up. This measures the kernels without
+production dispatch, multi-worker contention or GPU work.
+Record timing samples then retire the standalone binary.
+
+##### G18 archive measurements at aa7790b660
+
+/tmp/strata-down32-zrESV3Ld screen 335456 SHA256
+eaf7e26cd06d2ba9657673546fcaaad48b9b924fe66abeece3fee40e50bdfee2
+Pinned G18 archive cc3d98a3e663027be0156dd96cf32c441779a550033e2164b31b761f13e9fb72.
+icpx warned that fast contraction overrode precise, matching
+the flag order on the quant translation unit. All 130 checks
+and checksums passed. R and AXDPFFPDXA us.
+
+    1 31.889 33.9 28.973 69.533 55.116 53.528 70.362 29.131 32.556 31.707
+    1 31.391 31.773 28.218 69.897 54.424 54.526 70.789 28.796 32.382 31.065
+    1 32.887 32.932 29.123 69.938 54.952 53.398 70.644 28.973 32.946 33.356
+    4 33.386 33.302 29.262 41.217 33.749 34.146 39.581 28.967 32.606 32.829
+    4 32.72 32.595 28.748 39.367 35.222 35.144 40.306 28.062 33.172 33.731
+    4 31.588 32.459 27.928 39.91 36.081 36.489 38.539 28.121 32.307 32.218
+    8 32.076 32.552 27.828 33.715 33.862 33.481 36.106 29.064 33.245 32.882
+    8 32.373 33.069 28.845 35.636 33.168 32.895 35.202 29.312 33.321 32.098
+    8 32.861 32.59 30.15 35.001 32.887 32.124 34.384 28.55 32.553 32.072
+    16 32.024 32.176 29.426 31.877 30.818 30.275 31.179 28.699 33.006 32.189
+    16 32.232 32.466 28.947 31.258 29.972 30.093 35.745 33.003 33.497 33.147
+    16 32.045 32.857 29.053 31.181 30.333 30.806 31.506 28.356 32.112 31.973
+    32 31.448 34.037 31.336 29.875 28.953 29.182 29.947 28.399 31.937 30.812
+    32 31.209 32.986 28.727 30.407 29.995 29.927 29.752 28.489 32.751 32.267
+    32 32.268 32.854 29.168 30.362 29.611 29.612 29.888 28.438 32.734 32.665
+    64 33.414 32.379 28.973 28.945 28.712 29.006 28.924 28.203 32.569 32.431
+    64 32.505 33.141 29.188 29.176 28.325 29.25 29.16 28.598 33.154 34.674
+    64 33.821 32.641 28.805 29.046 28.746 28.928 28.813 28.496 32.106 31.883
+
+F beats P in 18/18. First robust R vs A and X for F is 16,
+P needs 32 (miss at R16 pair 2). F loses all A pairs at R8.
+D beats both controls all 18. Despite the potential from D,
+even the entire trace with no eviction averages only 15.159.
+No dynamic selection. Test multithreaded memory pressure and
+intermediate R near actual job/fill before committing more
+RAM. Retire verified standalone binary.
+
+##### G18 down memory pressure plan
+
+Standalone G18 archive protocol and 130 checks. Compare A
+(default singleton), D prepacked and F fused fill on CPU 3
+then six physical cores 0..5, pin one thread per core. First
+120 matrices in same order distributed cyclically with no
+sharing, 60 sweeps, ADFFDA three cycles per R=12,15,30.
+First pass fills F. Check repeated per-worker sums and exact
+F vs D. Report maximum worker time per total matrix count.
+This estimates sustained demand, excludes barriers between
+jobs, production sync and activation sharing. Require D or F
+separately beat A in each cycle by paired mean at a given R
+on both core counts before considering that point. If the
+six-core gain disappears, investigate reducing traffic.
+No extrapolation to model speed. Retire binary after receipt.
+
+##### G18 down memory pressure at 3491aad1eb
+
+/tmp/strata-down32-LcvYI9AB screen 341592 SHA256
+e5870de0a5544c12f08f2d0b3436106ad47ee59e99da4e7a035c2ea0d0ab4974
+Same G18 archive, same contraction warning. 130 checks and
+worker checksums passed. Cores, R, ADFFDA us/matrix.
+
+    1 12 34.9872 29.5141 31.6618 31.1183 28.7192 32.5796
+    1 12 32.2213 28.4949 31.6936 32.8249 28.7108 32.8172
+    1 12 32.3402 28.4537 31.3671 31.6752 28.1626 31.6027
+    1 15 31.4087 28.3524 31.1649 30.5011 29.5739 33.035
+    1 15 32.5022 28.6035 30.0521 30.0243 27.8514 31.0154
+    1 15 31.1013 28.2217 29.4632 29.9765 28.95 32.0085
+    1 30 31.1991 27.7894 28.7308 28.8218 28.2269 31.6908
+    1 30 31.3616 27.921 28.9605 29.7082 28.529 31.3707
+    1 30 31.755 27.8656 28.9325 28.9488 27.727 31.0206
+    6 12 10.9628 11.2314 14.3713 13.7868 10.6459 11.1047
+    6 12 10.5789 11.4008 15.9009 15.7478 11.3289 11.8023
+    6 12 11.5469 11.4366 13.8159 14.186 10.803 12.2969
+    6 15 10.6251 10.0708 13.8057 13.0211 10.5686 11.0653
+    6 15 10.969 11.2751 13.1336 13.2568 10.6335 10.6316
+    6 15 10.7362 11.198 14.3812 13.4018 10.3708 10.8643
+    6 30 11.5418 11.9833 13.2504 13.7974 12.3002 11.515
+    6 30 10.8582 10.8385 12.6878 12.1938 10.6587 11.1468
+    6 30 11.2083 10.842 12.9402 11.9714 10.8345 10.7923
+
+D and F both win all nine one-core pairs. At six cores F
+loses all nine. D wins 2/3 each R. No point clears the gate.
+For R15 six-core A pair means 10.80 to 10.85 us correspond
+to about 54.4 logical GB/s for 589824 bytes. Cross-core cache
+reuse and DRAM bytes are unknown. F adds writes and source
+reads. No inference that this is bus bandwidth. Reject dynamic
+packing for performance, keep the numerical finding. No extra
+RAM allocation or default change. Study reducing transfers
+for high-byte layers and direct native order processing with
+GPU-like activation groups. Preserve G18 for QSA and interval
+tests. Retire temporary binary and closed host prototype from
+the active child. Recover fixture from 3491aad1eb. Retain
+the route counters for evaluating changed placement.
+
+Closed down32 sources retired after cd07bc84dd. Original
+3491aad1eb456b95188fabf48da31628338e30a5 matches both files.
+All fill and pressure binaries and the cache replay capture
+were verified and removed. No remaining consumer of those files.
