@@ -15978,3 +15978,29 @@ Removed diagnostic standalone. Repeat ab414cc3c3 source and
 plan exactly, only host fp-model=precise added before contract
 off. Require identical correctness and timing gates, with the
 first failure retained regardless of outcome.
+
+034d51917f passed with no diagnostic writes. Same link warning
+and host contract=off overrides precise warning. Do not infer
+exact compiler lowering. Same three numerical checks and gated
+maxima as 0bf9baad46. CPU and GPU mixed win all pair comparisons.
+Fusion loses every round, keep split. CPU 2 beats 0 once and 1
+throughout on six, beats both single. 1 beats 0 once on six,
+throughout single. Same units and 01233210. Retire standalone
+and logs. Test explicit AVX2 vector gate with original flags.
+
+    418.8915 358.3618 418.8519 393.8711 394.8528 419.9170 358.8561 419.4493
+    418.3377 358.5784 418.7464 394.0566 394.8364 420.5753 358.3531 420.2135
+    418.3638 358.3830 418.7686 394.0922 395.2526 419.9906 358.7152 420.0709
+
+    1 0 186.8331 143.3512 107.7549 91.5709 91.4720 107.5782 144.6151 185.6729
+    1 1 185.1933 141.5227 105.9629 89.7711 90.0471 107.8937 141.5313 185.7997
+    1 2 186.5466 142.3550 107.0724 90.2439 88.8191 108.2176 142.1136 186.4017
+    6 0 56.7782 57.2662 54.8889 41.9844 41.2708 59.3122 61.2243 55.4156
+    6 1 56.3443 55.8816 55.3564 39.4254 39.2361 56.9776 56.6128 57.7650
+    6 2 54.9385 57.2255 55.3870 44.9402 44.1997 60.5081 60.4908 57.6571
+
+    /tmp/strata-q4-gumix-8JlUJADz
+    build.sha256 103 1a82bfe4c356dd4611eb3494fa654b14258d812c0df1a1df1a1b5629f75a51ca
+    clean 1673 a923434f6d6b243160d78cbd370ad493afec29cf6ed3064721baba7e9ef9fe30
+    screen 459736 a0ccc945a2d0147c987ff4552215b7ce90dab020cd5e76e91832d387b10ce19a
+    trace 45307 ba858a7d539e2b399a6c530666ca4e9b5c4c31c9833b692022d1d08d8034b728
