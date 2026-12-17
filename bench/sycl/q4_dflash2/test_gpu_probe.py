@@ -3,6 +3,22 @@ import unittest
 from gpu_probe import FIELDS, LEAN, NS, parse, summarize
 
 
+class Residency(unittest.TestCase):
+    def test_publication_coverage(self):
+        from gpu_probe import check_publications
+        row = "Q4 residency checked entries=10240 occupied=2244\n"
+        start = "Q4 prefill calls=1 begin=0 count=1027 route=ordinary\n"
+        good = row * 2 + start + row * 67
+        check_publications(good, True)
+        check_publications("", False)
+        for broken in (good.replace("2244", "2243", 1), row * 3 + start + row * 66,
+                       good + row * 2, good.replace(start, "")):
+            with self.assertRaises(RuntimeError):
+                check_publications(broken, True)
+        with self.assertRaises(RuntimeError):
+            check_publications(good, False)
+
+
 class Telemetry(unittest.TestCase):
     def setUp(self):
         self.lines = [",".join(["Timestamp", "DeviceId", *[x + " (%)" for x in FIELDS]])]

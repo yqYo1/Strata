@@ -15071,3 +15071,27 @@ each blocking adaptive publication, checks exact agreement, bounds
 and uniqueness on a single device. Use only in separate diagnostics.
 This tests the table before use, not weight payloads or later reads.
 Freeze model controls and comparison order separately before launch.
+
+##### G23 product and controls
+
+aba8448186e58489877d4a75259b18a3432e6eb0 built the three pinned
+products in tools/sycl/qwen4_dflash2_build.json. Regeneration matched.
+Offline probe matched the staged publication functions and both source
+and binary digests of 1763b768ff. Both scopes read 19 on success,
+the old code reached stale 7 in six failures, and the guard exited 1
+before consumption in six. This is a control-flow test only. Retire
+the closed checked log after recording it.
+
+    /tmp/q4-g23-build-UR57kgs 5530938 2bd7a9ab24f78e83eafb26ec06c89706f15c0de369ee5e3cd2d7e9cdcbbfee9a
+
+Run 75 host tests, mask (198 launches), admit (4889), table-check
+AM with timing and readback, then mixed-reverse MAAM clean without
+either observer. Same G22 code settings, work, placement, hashes,
+route checks and stop on any failed check. A and M both have guard 40.
+Require 67..68 checks after calibration and 69..70 overall (trailing
+swap drain may fall outside request), each covering 10240 entries,
+2244 occupied, no alias or disagreement. Compare adaptive timing
+counts separately. No speed claims from those reads. For clean
+repeat require both paired TG wins and no mean PP loss. Opposing PP
+outcomes across orders require further isolation before promotion.
+No relaxation of the original G22 outcome or model qualification.
