@@ -14183,3 +14183,13 @@ calibration or historical cache. Compare job/fill against
 counts for interpretation. Never infer actual speed from
 these approximations. Close on failure and retire captures
 after committing counts.
+
+##### G18 cache demand admission retry
+
+b231d2db37 passed 74 tests but admission stopped before launch.
+The standalone down32 sources were under the frozen native
+directory despite no reference by G18. Move both to bench/sycl/q4_cpu
+with only the standalone path updated. The original three base
+screens and fill binary have been retired. Repeat the same
+74 tests and cold-cache replay plan with unchanged native gate,
+model and sampling protocol.

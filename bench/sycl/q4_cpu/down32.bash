@@ -3,7 +3,7 @@ set -euo pipefail
 export PATH=/usr/bin:/bin LC_ALL=C
 cd "$(git rev-parse --show-toplevel)"
 src=/home/yayoi/ghq/github.com/Niko1221/Strata/.worktree/qwen4-arc-0178-opt-panel
-dir=bench/sycl/q4_dflash2
+dir=bench/sycl/q4_cpu
 check() {
     test "$(git rev-parse HEAD)" = "$rev"
     git merge-base --is-ancestor "$rev" origin/perf/q4-df2-panel
