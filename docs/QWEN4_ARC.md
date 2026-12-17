@@ -12287,3 +12287,17 @@ and check context, normalization and block inputs independently.
 No timing or qualification. Retire after push
 
     /tmp/strata-q4-df2-head-1yax17ph 8 23408 22550cb0a55053c623f89dd6f62f0131cb56162ac53019ff885c6cef236f7d07.
+
+##### G13 retirement and G14 scope
+
+Close the G13 trial. Move pending diagnostic and service consumers
+to G14 with the same 32 native patches and only fixture changes.
+Recovered 7ec6f56b4b632fe2262424430825811e3b5702e3 from pushed history and matched
+recipe, source diff, patch and toolchain manifests, generated fixture
+and all three binaries to tools/sycl/qwen4_dflash2_build.json at
+1b68397d37a4ed6abe99105cad60f4fdb393f963. No lock, open files or live consumer.
+After a second check retire only qwen4-arc-0178-opt-panel state,
+174 files 565008043 bytes relative digest
+12c2bef5f156c4c3c540848d64f5a8f8880cd758b1092ae7fcbfa379be527342.
+Retain staged Niko tree and both ordinary and unified fallbacks.
+Preserve earlier precision and driver holds.
