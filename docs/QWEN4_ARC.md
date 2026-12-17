@@ -14571,3 +14571,31 @@ Expect a split on each mixed batch except final unused transfer
 in mode 3, none elsewhere. Stop on any failure. Retain captures
 only through mismatch diagnosis or verified comparison. No
 speed claims from instrumented checks.
+
+##### G20 prefix numerical result and comparison
+
+9e8c5fc6d934c5023bdc7499b183c9c3174a0a0c passed 76 tests and all
+four captures in order 0,3,1,2. All 33184 read, 1949 generated,
+1680/1737 accepted, 271 windows. G18 exact FP32 logit SHA256
+793f7c781d44e2e33bbc32ca0c6658fa117c4a1b22f5e38bf34fe34705eee8ac
+and 10840 layer input/ID hashes combined
+3a6ce433f39dd2aca6f99705d688d85aa8a42b2866d52bb24d1ee1227f9bf65e
+in each. All route and swap lists equal. 5722 submitted including
+last unused batch, 11650007040 requested bytes. Code mode 3
+split 67/67 mixed consumed batches and drained 67. Modes 1,2
+split zero. Capture TG 79.609/79.332/78.926/80.097 diagnostic
+only. Retire after recheck, path files bytes SHA256
+
+    /tmp/strata-q4-natural-vg9_f5tj 32 8314326646 b3960a0eb1f2662bfdd797b9861227847c2041eb0523b0426e6c966406dc7d13
+
+Run 76 tests then gpu_probe.py prefix-clocks and prefix-clean
+separately, each 01233210 fresh independent processes, same
+code workload as above without dumps. Stop on failed checks.
+Require 67 splits in mode 3, placement and generation unchanged.
+Inspect adjacent differences per direction and combined 3 vs 0.
+Clock mechanism needs lower mean wait including tail than 0
+and 2. Tail is inside verify. Avoid adding it to verify or
+summing overlapping worker times. Clean speed comparison
+independent of attribution. Require mean TG gain and no mean PP
+loss, both directions for a repeatable gain. Mixed directions
+need further evidence. No model adoption from this screen.

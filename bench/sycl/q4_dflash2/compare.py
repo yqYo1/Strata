@@ -384,7 +384,7 @@ def process(root, revision, label, arm, case, window=40960, trace=False, *, swee
                 and not (static_code or trace or allocation) and timing == exchange
                 and pool_dep is None and recurrence is None and sweep is None
                 and ((capture is not None and swaps == 96 and service_mask == 0)
-                     or (capture is None and swaps is None and service_mask is None)), "prefix scope")
+                     or (capture is None and swaps is None and service_mask == 0)), "prefix scope")
         extra["STRATA_QWEN4_DECODE_PREFIX"] = str(prefix)
     if exchange:
         require(timing and not static_code, "adaptive timing only")
