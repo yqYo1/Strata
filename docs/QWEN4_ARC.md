@@ -13825,3 +13825,19 @@ switch to repository cwd, restore guide environment, repeat initial
 control. Check device, process ownership, columns and journal.
 Record missing vs numeric values. No saturation inference.
 Do not change permissions. Stop on errors or faults.
+
+##### G18 EU idle observation and under-load plan
+
+At bf574bf4f8 UID 1000 device 0 0000:05:00.0 B570, same pinned
+xpu-smi 2.4.0. All five samples in each of the six eu-check cases
+were 0/0/100 EU active/stall/idle and 0/0 compute/VRAM bandwidth.
+No stderr or driver fault. The previous missing values did not
+reproduce at idle. No sudo needed. No claim about the cause or
+the validity under load yet.
+
+Require 70 host tests, screen.py mask, gpu_probe.py admit then
+gpu_probe.py extended once, unchanged G14 B570 resource recheck
+protocol and limits. G18 decode row observer off. Require numeric
+EU values in both phase interiors and a response to load before
+using these measurements. No speed adoption. Stop on fault or
+invalid execution. Retire temporary logs after compact evidence.
