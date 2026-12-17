@@ -51,6 +51,7 @@ static double value(const Byte* w,int bytes,int j) {
 struct Activation {
     int8_t x[n];
     float scale[n/32];
+    int16_t sum[n/16];
 };
 static float fp16(const Byte* p) {
     uint16_t bits;
@@ -74,12 +75,17 @@ static int dot4(unsigned x,unsigned y) {
 }
 // A lane handles one group of 16 weights per K block. Explicit reduction
 // order is shared with the host. Code extraction is checked separately.
-template<int F>
+template<int F,bool sums=false,bool aligned=false>
 static float partial(const Byte* w,const Activation& a,int l) {
     float acc=0;
     int g=l/2, start=(l%2)*16;
     for(int k=0;k<8;++k,w+=F/8) {
         int dot=0,sum=0;
+        if constexpr(sums) sum=a.sum[k*16+l];
+        if constexpr(aligned) {
+            if constexpr(F==q4) w=(const Byte*)__builtin_assume_aligned(w,4);
+            else w=(const Byte*)__builtin_assume_aligned(w,2);
+        }
         #pragma unroll
         for(int j=0;j<16;j+=4) {
             int pos=start+j;
@@ -94,7 +100,7 @@ static float partial(const Byte* w,const Activation& a,int l) {
             }
             unsigned x=word(a.x+k*256+16*l+j);
             dot+=dot4(v,x);
-            if constexpr(F!=q8) sum+=dot4(0x01010101u,x);
+            if constexpr(F!=q8 && !sums) sum+=dot4(0x01010101u,x);
         }
         float z;
         if constexpr(F==q8) z=fp16(w+34*g)*dot;
@@ -109,16 +115,17 @@ static float partial(const Byte* w,const Activation& a,int l) {
     return acc;
 }
 constexpr int count=jobs*2*rows;
-template<int G,int U>
+template<bool sums,bool aligned>
 void decode(sycl::queue& q,const Byte* data,const Activation* x,float* out) {
+    constexpr int G=q4,U=q6;
     q.parallel_for(sycl::nd_range<1>(count*16,128),[=](sycl::nd_item<1> it)
                    [[sycl::reqd_sub_group_size(16)]] {
         auto sg=it.get_sub_group();
         int l=sg.get_local_linear_id(), i=it.get_global_linear_id()/16;
         int id=i/(2*rows), r=i%rows;
         auto base=data+id*rows*(G+U);
-        float v=(i/rows)%2 ? partial<U>(base+rows*G+r*U,x[id],l)
-                           : partial<G>(base+r*G,x[id],l);
+        float v=(i/rows)%2 ? partial<U,sums,aligned>(base+rows*G+r*U,x[id],l)
+                           : partial<G,sums,aligned>(base+r*G,x[id],l);
         for(int d=8;d;d/=2) v+=sycl::permute_group_by_xor(sg,v,d);
         if(!l) out[i]=v;
     });
@@ -160,15 +167,19 @@ int main(int argc,char** argv) {
     printf("device %s\n",name.c_str());
     if(name.find("B570")==std::string::npos) return 3;
     auto t=fopen(argv[1],"rb"),s=fopen(argv[2],"rb");
-    Matrix g(t,6200838144L,q8),u(t,6489270272L,q8);
+
     Matrix gate(s,5005455328L,q4),up(s,5159669728L,q6);
     fclose(s); fclose(t);
-    Pair arms[]={{g,u},{gate,u},{g,up},{gate,up}};
-    auto launch=std::array{decode<q8,q8>,decode<q4,q8>,decode<q8,q6>,decode<q4,q6>};
+    Pair arms[]={{gate,up},{gate,up},{gate,up},{gate,up}};
+    auto launch=std::array{decode<false,false>,decode<true,false>,decode<false,true>,decode<true,true>};
     Activation inputs[jobs];
     std::mt19937 rng(418);
     for(auto& a:inputs) {
         for(auto& v:a.x) v=int(rng()%255)-127;
+        for(int i=0;i<n/16;++i) {
+            a.sum[i]=0;
+            for(int j=0;j<16;++j) a.sum[i]+=a.x[16*i+j];
+        }
         for(auto& d:a.scale) d=_cvtsh_ss(_cvtss_sh((1+rng()%2048)*1.e-5f,0));
     }
     auto x=sycl::malloc_device<Activation>(jobs,q);
@@ -186,7 +197,7 @@ int main(int argc,char** argv) {
             memcpy(p,m.g.at(i),gs);
             memcpy(p+gs,m.u.at(i),us);
         }
-        w[b]=sycl::malloc_device<Byte>(packed.size(),q);
+        w[b]=b?w[0]:sycl::malloc_device<Byte>(packed.size(),q);
         if(!w[b]) return 4;
         q.memcpy(w[b],packed.data(),packed.size()).wait_and_throw();
         q.memset(out,255,y.size()*4);
@@ -204,7 +215,7 @@ int main(int argc,char** argv) {
         double us=1e6*std::chrono::duration<double>(std::chrono::steady_clock::now()-start).count()/passes;
         printf("time %d %d %.4f\n",r,b,us);
     }
-    for(auto p:w) sycl::free(p,q);
+    sycl::free(w[0],q);
     sycl::free(x,q); sycl::free(out,q);
     printf("decode PASS\n");
 }

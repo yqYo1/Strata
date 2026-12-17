@@ -15676,3 +15676,13 @@ standalone and logs.
     clean 645 5e3d1df6982f2dc9992994dbbd25ac8dbe2fa9c07c270674f1719043c96158fc
     screen 157960 b51c5a2759e0a04033d91fde707d2249c5740c37d7f495f861b53bb886daf4f7
     trace 35792 740292963c6c5305b45f4c3b0c568436a4c329d1fafb63420747211a0db94635
+
+7c1643fb7b standalone removed. Same controller, trace and timing
+plan, now all four arms read the same 4/6 buffer. 0 original math,
+1 precomputed signed input sum per 16, 2 communicate guaranteed
+block alignments (4 for 144 byte Q4, 2 for 210 byte Q6), 3 both.
+Base USM and both role offsets are 4-byte aligned. Compare 1/0,
+2/0, 3/1, 3/2, 3/0. Require all paired means faster before further
+testing each respective change. Input prep excluded including the
+added 256 bytes per activation, same input stride for all kernels.
+Do not promote without subsequent preparation-inclusive evidence.
