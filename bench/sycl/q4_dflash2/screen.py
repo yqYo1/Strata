@@ -5,6 +5,7 @@ import json
 import os
 import re
 import signal
+import stat
 import subprocess
 import sys
 import tempfile
@@ -65,12 +66,20 @@ def live_native(parent, selector, mode=None):
 def budget(root, session_limit):
     logs = data = 0
     for f in root.rglob("*"):
-        if not f.is_file():
+        try:
+            info = f.stat()
+        except FileNotFoundError:
+            # strata_bench publishes the journal via os.replace. The next
+            # scan and the final post-exit check count the published file.
+            if f.name == "journal-state.tmp" and f.with_name("journal-state.json").is_file():
+                continue
+            raise
+        if not stat.S_ISREG(info.st_mode):
             continue
         if f.parent == root / "session" and f.name != "session.json":
-            data += f.stat().st_size
+            data += info.st_size
         else:
-            logs += f.stat().st_size
+            logs += info.st_size
     require(logs < 64 << 20 and data <= session_limit, ("output budget", logs, data))
 
 

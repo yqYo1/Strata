@@ -12883,3 +12883,18 @@ binary, controller and tests only changed. Retire after push
     /tmp/strata-q4-dflash2-mask-mfnhc68s 1 725340 e0af3395a1ae16ddb8656806cecdc082b751f11c22d2631e085446da92406014
     /tmp/strata-q4-clocks-tfcrqzry 2 8859 2de6960a18b4cd8cd8239d93b42339b80afdb831fa882301a36d54d5b98f7748
     /tmp/strata-q4-clocks-xmxdmzsd 12 84504 2c690fbc14cd567519a6455c5b382282e5a767624dad76ccebce95304782a5b0
+
+##### G15 journal publication race at 5c83eea2c4
+
+First clean matched, 24540.3 ms prompt, 24.586 s TTFT,
+24143.5 ms decode, tg 80.726. No timed sample. Output monitor
+lost journal-state.tmp between is_file and stat during atomic
+publication (tools/strata_bench.py 331–337). Stopped with
+FileNotFoundError before main request, no new Xe faults or live
+process. Change only monitor and test. Count each file from one
+stat, tolerate that vanished temporary only with a published file,
+retain final budget and journal checks. Require 68 tests then fresh
+four processes as planned at 5c83eea2c4 with all gates unchanged.
+Retire after push
+
+    /tmp/strata-q4-clocks-8_x3aylk 10 49601 b9b90117cd64a2162f16a9d1e78592a720407099a006f97f59c76b7aae0f2593.

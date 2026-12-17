@@ -91,3 +91,23 @@ class Telemetry(unittest.TestCase):
         for gap in (1, 12):
             with self.assertRaises(RuntimeError):
                 exchange_clocks(line, gap, 90)
+
+    def test_journal_replacement_during_budget_scan(self):
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+        from unittest.mock import patch
+        from screen import budget
+        with TemporaryDirectory() as folder:
+            root = Path(folder)
+            tmp = root / "journal-state.tmp"
+            tmp.write_text("ready")
+            tmp.replace(root / "journal-state.json")
+            with patch.object(Path, "rglob", return_value=[tmp]):
+                budget(root, 0)
+            with patch.object(Path, "rglob", return_value=[root / "missing.log"]):
+                with self.assertRaises(FileNotFoundError):
+                    budget(root, 0)
+            (root / "session").mkdir()
+            (root / "session" / "data").write_bytes(b"x")
+            with self.assertRaises(RuntimeError):
+                budget(root, 0)
