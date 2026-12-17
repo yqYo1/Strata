@@ -13719,3 +13719,28 @@ for that comparison only. Retire eager build, logs and trace after
 push. Original source and executable verified against Git.
 
     /tmp/strata-q4-fusion-a25c3f0080 11 1267925 d2743b0012945bc42f0d36dfad45915a3c43651e5cd5ca826d683780e23ecb1b
+
+##### G17 recorded reduction comparison
+
+The eager C:B failure stands. Verify.cpp uses ext_oneapi_graph
+for ordinary window replay. Test the graph mechanism separately
+before considering these implementations there. Same G17 kernel
+bodies, owners, arithmetic, safety settings, provenance and limits
+as a25c3f0080. Record 40 sequential reductions per in-order graph
+with shared input pointers and scratch as in verify.cpp. Use
+disjoint outputs to catch skipped writes. Reuse graphs with new
+plans between drains. Unlike a live window this repeats identical
+data within each replay and omits other kernels, CPU readiness
+and cross-queue joins. A graph win permits only a matched fixed
+verification trial, no model qualification or eager promotion.
+
+Run build/check/time/time. Require all 40 outputs bitwise equal
+to the CPU oracle for each of 28 traced layouts in A/B/C, clean
+validation and repeat parity on both timed shapes. Two clean
+processes, T=7/44 then 8/50, ABC CBA BCA ACB CAB BAC each.
+Four warmups then 64 replays, one drain per timed batch, >=1 ms.
+Record microseconds per layer. For each B:A, C:B and C:A require
+lower median and at least five of six triplet wins on each shape
+in both processes. C must beat both. Report each outcome. Stop
+on faults, errors or mismatch. Retire temporary build and trace
+after result verification. Keep G17 for numerical replay.

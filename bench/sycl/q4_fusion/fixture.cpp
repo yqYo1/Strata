@@ -8,6 +8,7 @@
 #include <vector>
 
 using V = sycl::float4;
+constexpr int layers = 40;
 constexpr int width = 2048, cols = width / 4, max_tokens = 8;
 
 inline void decode_direct(sycl::nd_item<3> it, const V *host, const V *gpu,
@@ -46,17 +47,17 @@ int main(int argc, char **argv) {
     auto gpu = sycl::malloc_device<float>(size, q);
     auto parts = sycl::malloc_device<float>(size, q);
     auto shared = sycl::malloc_device<float>(size / KU, q);
-    auto output = sycl::malloc_device<float>(size / KU, q);
+    auto outputs = sycl::malloc_device<float>(layers * size / KU, q);
     auto weight = sycl::malloc_device<float>(capacity, q);
     auto ids = sycl::malloc_device<int>(capacity + 1, q);
-    if (!host || !gpu || !parts || !shared || !output || !weight || !ids) return 3;
+    if (!host || !gpu || !parts || !shared || !outputs || !weight || !ids) return 3;
     std::mt19937 rng(6819);
     auto sample = [&]() { return (int(rng() % 200001) - 100000) / 90073.f; };
-    std::vector<float> data(size), sh(size/KU), weights(capacity), ref(size/KU), got(size/KU);
+    std::vector<float> data(size), sh(size/KU), weights(capacity), ref(size/KU), got(layers*size/KU);
     int map[capacity + 1];
     for (int n : {2, 5, 7, 8}) {
         const int rows = n * KU;
-        auto submit = [&](char arm) {
+        auto submit = [&](char arm, float *output) {
             auto props = sycl::ext::oneapi::experimental::properties{sycl::ext::oneapi::experimental::use_root_sync};
             sycl::nd_range<3> reduce({1, size_t(n), cols}, {1, 1, 128});
             if (arm == 'C') {
@@ -84,8 +85,20 @@ int main(int argc, char **argv) {
                 combine_k10_vec4((const V*)parts, weight, (const V*)shared, (V*)output, cols);
             });
         };
+        // Match verify.cpp's in-order graph capture. Keep allocations alive
+        // across replay and vary contents between otherwise identical graphs.
+        namespace sx = sycl::ext::oneapi::experimental;
+        std::vector<sx::command_graph<sx::graph_state::executable>> graphs;
+        for (char arm : {'A','B','C'}) {
+            sx::command_graph<sx::graph_state::modifiable> g(q.get_context(), q.get_device());
+            g.begin_recording(q);
+            for (int layer = 0; layer < layers; ++layer) submit(arm, outputs + layer*n*width);
+            g.end_recording(q);
+            graphs.push_back(g.finalize());
+        }
+        auto replay = [&](char arm) { q.ext_oneapi_graph(graphs.at(arm-'A')); };
         for (int hits : {0, 1, rows/2, rows*3/4, (rows*11+7)/14, rows-1, rows}) {
-            if (!check && hits != (rows*11+7)/14 && hits != rows && hits != rows/2) continue;
+            if (!check && (n < 7 || hits != (rows*11+7)/14)) continue;
             std::iota(map, map+rows, 0);
             std::shuffle(map, map+rows, rng);
             std::fill(map+rows, map+capacity, -1);
@@ -116,13 +129,14 @@ int main(int argc, char **argv) {
             q.memcpy(shared, sh.data(), n*width*sizeof(float));
             q.memcpy(weight, weights.data(), rows*sizeof(float));
             for (char arm : {'A','B','C'}) {
-                q.memset(output, 0xff, n*width*sizeof(float));
-                submit(arm);
-                q.memcpy(got.data(), output, n*width*sizeof(float));
+                q.memset(outputs, 0xff, layers*n*width*sizeof(float));
+                replay(arm);
+                q.memcpy(got.data(), outputs, layers*n*width*sizeof(float));
                 q.wait_and_throw();
-                for (int i = 0; i < n*width; ++i) {
-                    if (std::memcmp(&got[i], &ref[i], sizeof(float))) {
-                        std::printf("mismatch %c %d %d %d %a %a\n", arm,n,hits,i,got[i],ref[i]);
+                for (int i = 0; i < layers*n*width; ++i) {
+                    const float expected = ref[i % (n*width)];
+                    if (std::memcmp(&got[i], &expected, sizeof(float))) {
+                        std::printf("mismatch %c %d %d %d %a %a\n", arm,n,hits,i,got[i],expected);
                         return 4;
                     }
                 }
@@ -130,19 +144,19 @@ int main(int argc, char **argv) {
             if (check) continue;
             using Clock = std::chrono::steady_clock;
             static_assert(Clock::period::num * 1000000 < Clock::period::den);
-            constexpr int reps = 1024;
-            for (char arm : std::string("ABCCBA")) {
-                for (int i = 0; i < 16; ++i) submit(arm);
+            constexpr int reps = 64;
+            for (char arm : std::string("ABCCBABCAACBCABBAC")) {
+                for (int i = 0; i < 4; ++i) replay(arm);
                 q.wait_and_throw();
                 auto start = Clock::now();
-                for (int i = 0; i < reps; ++i) submit(arm);
+                for (int i = 0; i < reps; ++i) replay(arm);
                 q.wait_and_throw();
-                double us = std::chrono::duration<double,std::micro>(Clock::now()-start).count()/reps;
+                double us = std::chrono::duration<double,std::micro>(Clock::now()-start).count()/(reps*layers);
                 std::printf("%d %d %c %.5f\n", n,hits,arm,us);
             }
         }
     }
-    for (auto p : {host, gpu, parts, shared, output, weight}) sycl::free(p,q);
+    for (auto p : {host, gpu, parts, shared, outputs, weight}) sycl::free(p,q);
     sycl::free(ids,q);
     std::puts("parity passed");
 }
