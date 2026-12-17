@@ -15167,3 +15167,42 @@ TTFT wins both halves with no mean TG loss, M:A and B:E decode
 wins both halves with no mean PP loss. Require lower client wall
 both halves for B:A and inspect differences of differences. Keep
 each failed contrast independent. Prior G18/G22/G23 holds stand.
+
+##### G23 factorial at ddf0eee702
+
+ddf0eee702f79dd970fd0ae3f9b917e12962a00a passed 75 tests and eight
+independent clean code processes. Engine aba8448186, Niko MIT
+3c18849d1ec6a9d737c05a691b0f339f502da6e5, strata SHA256
+43571e77830576e10b65e3ccae46cde4db4f42f538ae9ea4261911b9d7f9e4e5.
+Unbound Q4_K_M B570 DFlash2 Q4 spec 8 confidence .6 thinking,
+65536 context NVFP4 RAM Engram, layer-major cap 40960 chunk 2048,
+2244 slots, 1599 MiB free. 967 slots lent and restored. All matched
+33184 fresh, 1949 generated, 1680/1737 accepted, 493345/642560 hits,
+the G18 code request and G22 reasoning and answer digests.
+M and B alone recorded widths 2 through 8. Prompt ms, PP, TTFT s,
+decode ms, TG and client wall s. Arithmetic means over displayed
+samples per arm, one measured request per fresh process.
+
+    0A 21226.8 1563.3 21.301 17838.4 109.259 39.117
+    1E 20607.0 1610.3 20.651 17735.0 109.896 38.364
+    2B 20585.0 1612.1 20.628 17356.9 112.290 37.963
+    3M 21225.6 1563.4 21.269 18809.2 103.620 40.055
+    4M 21209.0 1564.6 21.254 17306.6 112.616 38.538
+    5B 20579.2 1612.5 20.624 17321.6 112.518 37.922
+    6E 20583.4 1612.2 20.627 17716.9 110.008 38.323
+    7A 21213.5 1564.3 21.258 17833.7 109.287 39.070
+
+E:A and B:M both improve prompt and TTFT twice with no mean TG
+loss. The narrow selection saves 624.95 ms without fusion and
+635.2 ms with it, a 10.25 ms difference. B:E passes both decode
+pairs and mean PP. M:A fails decode in the first half. Retain
+the full 103.620 to 112.616 spread. The 3M delay is unattributed
+with clean observers. Fusion TG differences B-E +2.452 and M-A
+-1.155 differ by 3.607 tok/s and include that slow process. Do
+not infer a causal interaction. B:A client wall wins both halves,
+39.0935 to 37.9425 s. Keep narrow plus mixed as an experimental
+pair for the next weaker acceptance and agent checks. No standalone
+M adoption, no phase regression waived, no new default. Preserve
+the panel for these consumers. Retire verified captures.
+
+    /tmp/strata-q4-clocks-idr8x2dm 48 331928 b0e02f1d512dbe45372a093344a4a72e436698b04730519ca3b08390d3c9a7a0
