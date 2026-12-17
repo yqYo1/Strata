@@ -15040,3 +15040,14 @@ It does not show a transfer error during 8P4. Before promotion, verify
 the actual engine guard, queue handler and next-consumer ordering on
 the panel. Ordinary builds need their own asynchronous failure handling.
 Keep the child open for that change and the G22 phase separation repeat.
+
+##### G22 panel retirement for guarded phase comparison
+
+Control audit completed. Carry the same G22 kernel and baseline
+forward together into G23 to test phase separation behind the same
+publication checks. Retire ~/.local/state/strata-sycl/qwen4-arc-0178-opt-panel
+only after repeating source, recipe, manifest, executable, tree and
+ownership checks. The measured revision d1f62f774b is reachable from
+both pushed branches. Keep ordinary and unified fallbacks unchanged.
+
+    174 565545637 7b5c10342b14845380606c0828deb7e0be1896de05cfbb629df572181ff505b9
