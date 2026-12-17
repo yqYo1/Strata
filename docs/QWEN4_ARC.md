@@ -15571,3 +15571,36 @@ three Q8 variants on every six-worker pair mean for further native
 mixed layout work. Keep the same single-core latency diagnostics.
 
 The first standalone and manifest were removed after digest verification.
+
+##### Mixed projections against three Q8_0 kernels
+
+f62d5f91d540e49f488a4138157a175c11052827 passed with the same
+oracle maxima. Q8_0 variants agree bitwise on both projections
+for all 60 experts and on timed checksums. Workers, round, us per
+pair 01233210. Means 183.991/184.870/142.391/68.137 single and
+55.604/55.017/56.837/32.042 six. X4 beats both other Q8 variants
+in all single-core rounds, loses every six-core round to opt.
+Opt beats plain in two six-core rounds, none single. Native mixed
+beats all Q8 arms in every round. Six-core time drops 41.8% vs
+fastest Q8 mean. This is projection service only, 1,449,984 vs
+2,228,224 weight bytes per expert. No claim of CPU/GPU agreement
+or model quality. Advance mixed L0..9 to layout and GPU checks.
+
+    1 0 183.5587 184.5671 145.8426 68.1828 68.9625 146.0612 187.8106 185.9633
+    1 1 183.8604 184.3825 143.3184 68.6296 68.1004 142.5715 184.6397 183.3885
+    1 2 183.7825 183.7797 137.7383 67.8767 67.0710 138.8165 184.0379 183.3914
+    6 0 54.6890 52.6641 53.8448 30.4303 32.0439 53.4313 52.4636 53.9360
+    6 1 53.0303 53.8419 54.2904 33.2044 32.3918 61.7475 59.6013 58.3775
+    6 2 57.2548 56.4580 56.5470 31.7421 32.4394 61.1606 55.0729 56.3390
+
+Retire the second standalone after verification. Recover the host
+screen from f62d5f91d5. For L0..9 both CPU native_fmt and GPU
+native_expert_layout currently double up_off to get down_off.
+Use independent gate/up row strides 1152/1680 and offsets
+0/589824/1449984. Audit role-specific source bounds, slot lengths,
+prefill unpack and decode fused dispatch separately. Q8_K inputs
+in this CPU test differ from GPU Q8_1. Hold L39 separately as its
+Q6_K/Q8_0 pairing has different activation requirements.
+
+    /tmp/strata-mix-P7vYC8ZV/screen 312192 cb242020d1c53d6c36e8fffc9e3b8143f51dbfb4ea4a788356d16bade07d92be
+    build.sha256 98 fd068d411728d3cb078fbba75dd59bb3e64e6a6d83c0d934cff003d468c6227c
