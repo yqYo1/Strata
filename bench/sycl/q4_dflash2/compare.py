@@ -294,10 +294,10 @@ def prefix_receipt(server, mode, timed):
         match = re.fullmatch(r"Q4 prefix mode=(\d+) split=(\d+) waits=(\d+) ns=(\d+)", line)
         require(match is not None, "malformed prefix receipt")
         actual, count, waits, ns = map(int, match.groups())
-        require(actual == mode and waits == count and (mode == 3 or count == 0)
+        require(actual == mode and waits == count and (mode in (3, 5) or count == 0)
                 and bool(ns) == bool(timed and count), "prefix fence accounting")
         splits = count
-    require(mode != 3 or splits > 0, "no code overlap attempted")
+    require(mode not in (3, 5) or splits > 0, "no code overlap attempted")
     return splits
 
 
@@ -380,7 +380,7 @@ def process(root, revision, label, arm, case, window=40960, trace=False, *, swee
                 and sweep is None and capture is None, "pool comparison scope")
         extra["STRATA_POOL_DEP"] = str(pool_dep)
     if prefix is not None:
-        require(prefix in range(4) and case == "code" and arm == "Q" and window == 40960
+        require(prefix in range(6) and case == "code" and arm == "Q" and window == 40960
                 and not (static_code or trace or allocation) and timing == exchange
                 and pool_dep is None and recurrence is None and sweep is None
                 and ((capture is not None and swaps == 96 and service_mask == 0)

@@ -14708,3 +14708,22 @@ identities pinned in tools/sycl/qwen4_dflash2_build.json.
 Retire q4-g21-build-RhJL8dC after verification, 5529548 bytes
 8dd7ad98dd20c0a56e17daf3d87ddd04a1989ed59996f4177b58581cd95ba090.
 Run host, mask and layer admission in order. Stop on failure.
+
+##### G21 admission and early table numerical screen
+
+0c325fee6aab3b158649b823d13b56edbeadc501 passed 76 tests, 145
+mask submissions and short layer admission. 4889 read in
+4889 ms and 6 generated in 714 ms with 6/6 accepted. Short
+generation slower than G20, no inference about sustained speed.
+Retire checked short logs after verifying file count, bytes, SHA256
+
+    /tmp/strata-q4-dflash2-mask-dfq__1ez 1 722570 b6c31e6cb4bcc5735e420e31fdd19ab62b8105adf34e4259b6653e2d876cef56
+    /tmp/strata-q4-clocks-gtg67xfx 2 8858 93ffcdd44cacedbcbb7b6c49b6547b7c870e1bd00ec965cabfd556b7f0a5ed13
+
+After 76 tests run natural.py early in independent process order
+0,5,4,2,3,1. Use G20 prefix capture settings and exact gates.
+Require G18 logit and layer hashes, all route and exchange lists
+identical, complete 67 split batches in modes 5 and 3. Modes
+4 and 5 include full host table checks. Stop on first failure
+and investigate before timing. Retain dumps only through checks
+or mismatch diagnosis. G20 clock mismatch remains open.
