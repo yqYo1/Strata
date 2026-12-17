@@ -17215,3 +17215,204 @@ for that comparison only. Retire eager build, logs and trace after
 push. Original source and executable verified against Git.
 
     /tmp/strata-q4-fusion-a25c3f0080 11 1267925 d2743b0012945bc42f0d36dfad45915a3c43651e5cd5ca826d683780e23ecb1b
+
+### Qwen4 G18 EU telemetry and G17 graph replay
+
+Experimental source preserved at 03ba9f3ca0e906604b0b7c03b52344916c3fff68. No production selection. Keep trial checkout for the pending matched row observation.
+
+##### G17 recorded reduction comparison
+
+The eager C:B failure stands. Verify.cpp uses ext_oneapi_graph
+for ordinary window replay. Test the graph mechanism separately
+before considering these implementations there. Same G17 kernel
+bodies, owners, arithmetic, safety settings, provenance and limits
+as a25c3f0080. Record 40 sequential reductions per in-order graph
+with shared input pointers and scratch as in verify.cpp. Use
+disjoint outputs to catch skipped writes. Reuse graphs with new
+plans between drains. Unlike a live window this repeats identical
+data within each replay and omits other kernels, CPU readiness
+and cross-queue joins. A graph win permits only a matched fixed
+verification trial, no model qualification or eager promotion.
+
+Run build/check/time/time. Require all 40 outputs bitwise equal
+to the CPU oracle for each of 28 traced layouts in A/B/C, clean
+validation and repeat parity on both timed shapes. Two clean
+processes, T=7/44 then 8/50, ABC CBA BCA ACB CAB BAC each.
+Four warmups then 64 replays, one drain per timed batch, >=1 ms.
+Record microseconds per layer. For each B:A, C:B and C:A require
+lower median and at least five of six triplet wins on each shape
+in both processes. C must beat both. Report each outcome. Stop
+on faults, errors or mismatch. Retire temporary build and trace
+after result verification. Keep G17 for numerical replay.
+
+##### G17 recorded reduction result at 61b7f8cc3e
+
+Rendered fd5eaebcd64e53a5268ba7e9600e694b6e5780cde2f09143d224a45c6fd990a4,
+329976 bytes executable b439702d27e5f5f4d486c15c61222d62ca0512f7dc053b3a2a1571bf6db047d5.
+12 finalized command buffers, 960 appended kernels, 84 enqueues.
+All outputs bitwise matched, including timed shape checks. No
+validator errors or fresh GPU faults observed. Each batch >1 ms.
+Process, T, hits, median A/B/C, wins B:A C:B C:A of six,
+then individual us/layer in declared order.
+
+    1 7 44 31.3892 26.8730 26.1152 6 4 6 25.61349 21.98169 22.3254 22.35023 23.61614 37.9793 51.82483 50.74127 53.43383 32.35838 26.1049 26.87262 26.12552 30.38189 27.38147 26.87334 30.41996 27.96019
+    1 8 50 32.9268 35.6944 29.2792 4 6 6 32.62368 31.49972 28.28398 28.39135 29.49349 32.64908 31.07879 28.29375 32.64789 33.20448 30.16712 39.88904 34.82098 40.09367 44.44381 60.45199 66.15696 52.03986
+    2 7 44 34.4872 32.2623 30.5046 6 5 5 33.16282 31.7015 30.49919 30.50998 31.63896 33.28551 32.34036 28.34273 35.24079 53.81403 46.75403 52.14211 36.46301 33.7337 32.31658 32.20804 35.98766 28.6219
+    2 8 50 38.8559 36.9361 33.8385 5 6 6 38.84267 38.86677 36.19631 33.82152 35.00924 38.7407 34.87497 33.78409 38.72515 38.87214 33.77243 38.86305 33.85553 38.86913 34.87486 59.03795 59.88979 52.33094
+
+C:A passes 23/24 and all median checks. B:A fails at process
+1 T=8. C:B fails at process 1 T=7. No model promotion. Nominal
+C:A differences of medians span 0.146–0.211 ms per 40 calls.
+A small fraction of the previous 80+ ms/window, subject to
+real overlap, PCIe contention and launch differences. Prioritize
+the much larger CPU expert cost and its numerical mismatch.
+Retire graph and fixture after preservation. Source and executable
+verified against original Git inputs.
+
+    /tmp/strata-q4-graph-61b7f8cc3e 11 2955820 57f9d3991d279841b3fd10b8ceb4407e82352c4965a47fb4ebfa2fee66390c00
+
+##### Replace G17 for matched expert observation
+
+The first G16 changes were both width one. G17 retained hashes
+only and cannot expose the selected activation or expert result.
+Move matched replay and QSA E to the next clean panel generation.
+No pending action requires this old executable. No live ownership
+or open files, and the completed graph fixture is retired at
+33c714ac0f. Recovered G17 855e889371237156caf4dc849e03256cf2cbb3c6
+from pushed feature/sycl. Verified original build recipe, generated
+and tracked fixtures, manifest inputs, patches, Niko source diff
+and all three final executable hashes and sizes. Retire the panel
+state only after rechecking these 174 files, 565074371 bytes
+4f4fd3433bdf920f9b191fd3173f9c7930eb54624a12668bf1b2f80b2eed7203.
+Keep the ordinary and unified fallbacks unchanged. Rebuild every
+translation unit because the verifier definition will change.
+
+##### G18 width-one decode observation build
+
+G17 retired after rechecking. Local diagnostic patch 36 against
+MIT Niko 3c18849d1 plus G17. No change to inference math. Rebuild
+all consumers with the extended Verifier. Same G17 compiler,
+dependencies, safety settings and qwen4_arc.sh --engine 0178-opt
+build (3600s and 64 MiB output). Patch manifest SHA256
+2cae1148370118c6b105dda57dbd6def93f97970d8acf19cda2d0db6564f4f0c.
+Keep ordinary and unified fallbacks. G18 for numerical replay
+and QSA E. No adoption.
+
+With explicit decode rows and route logging, use the first width
+one window in Unbound fixed verification. Snapshot layer 0 and 6
+resident plan and Q8_1 inputs in order before scratch reuse,
+then assembled expert rows before combine. Reserve both records
+at arena tail and read after verified window completion only.
+CPU replay runs while the source job is still held. Require its
+output to match the actual pool and assembled row. Verify selected
+IDs, ownership and G16 input hashes before attributing error.
+Only selected rows enter temporary logs. Preserve original A/B/C
+fixed distribution checks. No speed inference with this observer.
+
+##### G18 build and user EU availability check
+
+G18 clean build fe950d0d8d0aafb2d1d6ea62d7e7a1e734812d4f
+native diff d48ca1d9996d795a2c30bc7ffb349279ecca8458c7928988d287f20794a00ff2.
+All dependencies and three executables verified. Strata 164578128
+bytes 7a298ef0269384fbb643015d64ee3df4bb5fe4fd75a263ee4ba33d7a1aba19fd.
+Retire /tmp/q4-g18-build-RSTgbAO 5529548 bytes
+05e2cef07ed6cedf4f5514a410e42f470b3b66ab9a3779679aa7941136759888
+after push. User reports EU metrics without sudo. Check unprivileged
+availability before further attribution. gpu_probe.py eu-check,
+six five-point dumps on B570 with 30s per case. Guide environment
+and /, remove HOME and LC_ALL together, expand to previous fields,
+switch to repository cwd, restore guide environment, repeat initial
+control. Check device, process ownership, columns and journal.
+Record missing vs numeric values. No saturation inference.
+Do not change permissions. Stop on errors or faults.
+
+##### G18 EU idle observation and under-load plan
+
+At bf574bf4f8 UID 1000 device 0 0000:05:00.0 B570, same pinned
+xpu-smi 2.4.0. All five samples in each of the six eu-check cases
+were 0/0/100 EU active/stall/idle and 0/0 compute/VRAM bandwidth.
+No stderr or driver fault. The previous missing values did not
+reproduce at idle. No sudo needed. No claim about the cause or
+the validity under load yet.
+
+Require 70 host tests, screen.py mask, gpu_probe.py admit then
+gpu_probe.py extended once, unchanged G14 B570 resource recheck
+protocol and limits. G18 decode row observer off. Require numeric
+EU values in both phase interiors and a response to load before
+using these measurements. No speed adoption. Stop on fault or
+invalid execution. Retire temporary logs after compact evidence.
+
+##### G18 retry with the original ghq executable
+
+At a3414fa182 all 70 tests and 145 mask submissions passed.
+q4-layer 4889 passed. Extended probe stopped at ghq identity
+before model launch. Empty /tmp/strata-q4-xpu-xc9ys2j6. The Nix
+profile moved to another ghq build during the preceding admission.
+Use the original immutable Nix store path in compare.py. Verified
+unchanged 11537080 bytes, SHA256 c4c22fbffbe2ef37a520e777bd7acfd2ba6ca71f4b401b5b170a047354d627a6
+and exact Niko path. No hash or engine change. Repeat host tests
+and the same G18 extended plan with the completed native gates.
+Retire empty directory after checking ownership.
+
+##### G18 B570 telemetry at 6aeb6ab453
+
+70 tests passed. G14 extended protocol, G18 diagnostic rows off.
+Three independent code processes, only middle sampled as UID 1000.
+Unbound Q4_K_M, DFlash2 Q4 spec 8 confidence .6, thinking,
+NVFP4 context 65536, RAM Engram, layer-major 2048 cap40960.
+2244 slots 1599 MiB free initial, profile
+0e0001755c0483faeab341816dbc47e98e0cfc465b4e1d64530f6e43b8b5a628.
+33184 fresh, 1949 generated and 1680/1737 accepted in all three.
+Request, reasoning and answer SHA256
+
+    89d5b557bde32636ffd92ee7717d4f3a9ba7b9188b5044b14dd7866dd6dd7c32
+    7dfe4aa0ba27ab24a55e3e7a6a5d0782d224cdfc6257ad7707e994d31b3c85ff
+    99ceca676fbc02b8d8ba5ba58310339f19d54d2898d5c3ed477eda65220515bf
+
+    case      prompt ms   pp     TTFT s  decode ms  tg       wall s
+    before    21239.5    1562.4  21.286  17687.7    110.190  38.951
+    observed  21225.4    1563.4  21.308  17579.8    110.866  38.865
+    after     21230.3    1563.0  21.274  17707.3    110.068  38.959
+
+Controls mean pp 1562.7 tg 110.129. Observer ratios
+0.999553/0.993349, control spreads 1.000433/1.001108 pass.
+No validation or driver fault observed. 18 pp and 15 tg interior
+samples, all valid. Min/median/max or counts in pp then tg.
+
+    utilization.gpu (%)                98.96/99.49/99.77                    99.49/99.59/99.69
+    utilization.compute (%)            98.96/99.49/99.77                    99.49/99.59/99.69
+    utilization.copy (%)               0/0/0                                0/0/0
+    memory.used (MiB)                  8483.289/8483.352/8483.352           8495.5/8495.5/8495.5
+    memory.read.bandwidth (kB/s)       36992160.048/66610012.209/84521458.816 61605142.664/102665878.763/110540290.936
+    memory.write.bandwidth (kB/s)      36607882.374/49934106.422/57758366.657 4931260.314/7143692.002/7465742.47
+    memory.bandwidth.utilization (%)   19.83/31.405/38.34                   17.93/29.57/31.8
+    pcie.rx.throughput.kbs (kB/s)      319823/684742/1679473                573837/732968/1149734
+    pcie.tx.throughput.kbs (kB/s)      47627/72854/134423                   76733/100346/112559
+    clocks.current.graphics (MHz)      2750/2750/2750                       2750/2750/2750
+    temperature.memory (C)             50/53/58                             56/58/58
+    temperature.gpu (C)                49/54/57                             52/55/56
+    eu.active (%)                      8/22/39                              14/20/28
+    eu.stall (%)                       49/60/78                             22/34/51
+    eu.idle (%)                        11/18/20                             31/39/64
+    power.draw (W)                     116.27/119.855/123.77                80.45/99.26/102.32
+    clocks.current.memory (MHz)        9500/9500/9500                       9500/9500/9500
+    clocks.requested.graphics (MHz)    2750/2750/2750                       2750/2750/2750
+    power.draw.memory.instant (W)      7.75/20.375/23                       9.12/13.75/22.88
+    power.draw.instant (W)             76.88/122.75/167                     59.62/92.88/117.62
+    clocks.throttle.reason             {'None': 18}                         {'None': 15}
+
+Unprivileged EU counters responded during both phases. The G14
+missing readings no longer reproduce. Root not needed here.
+Compute busy alone cannot establish arithmetic saturation. EU
+stall is prominent in pp. Decode idle and stall warrant checking
+host dependency gaps and GPU concurrency. These are short device
+observations. Separate medians need not total 100. Neither cause
+nor a particular kernel can be inferred. No throttle indicated.
+External PCIe link 16 GT/s x4. The speed change since G17 is
+unattributed. Do not credit the disabled observer, change defaults
+or extrapolate to weak drafts. Recheck decode intervals on current
+hardware and preserve matched row comparison. Retire after push.
+
+    /tmp/strata-q4-dflash2-mask-vsiz8007 1 725340 00318c909eb6faa866976c18f648203813cb674e25a211bce23ff233d401cba7
+    /tmp/strata-q4-clocks-ctkp7jik 2 8887 539dc1ff968cdb01e64d823b81e019852716aadac49455fbf6e2a6a0648b1583
+    /tmp/strata-q4-xpu-yxczbl3_ 18 122308 eb926a191b0f3746381257ff5d9e6514124576b174c77677b27e614c42f74fe5

@@ -39,7 +39,11 @@ On this B570, check that the invoking user can read the device's
 the BDF. Repeat the capability check after permission changes. In the
 [G12 comparison](QWEN4_ARC.md#qwen4-g12-b570-telemetry), PMT access
 enabled VRAM read/write rates and utilization, PCIe RX/TX, GPU temperature
-and power. EU fields remained unavailable. A zero copy-engine reading
+and power. EU fields were missing then. The later
+[G18 check](QWEN4_ARC.md#g18-b570-telemetry-at-6aeb6ab453)
+returned all three EU fields as the ordinary user during idle,
+prefill and decode on the same B570. Continue using the unprivileged
+sampler. No special sudoers rule is needed. A zero copy-engine reading
 coexisted with measurable PCIe traffic. For the exact external sampler
 and its tests, use `bench/sycl/q4_dflash2/gpu_probe.py` and
 `test_gpu_probe.py` with the matching trial tree at
