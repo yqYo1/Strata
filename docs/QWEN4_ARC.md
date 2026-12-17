@@ -13037,3 +13037,15 @@ order. Do not infer a specific expert's execution from unused
 host output bytes. No adoption. Retire captures after push
 
     /tmp/strata-q4-natural-klq80_fq 32 8243879715 884452fd753efd8fe48602bd78fa69ef25dde0337deaa44209b12b3f0e9f34b7.
+
+##### Retire G15 before route and traffic analysis
+
+G15 capture complete. Recovered 35214a82d1fc94cd9505911d0774919aae13cd4b
+from pushed feature/sycl, verified CMake and recipe inputs, patch
+chain and staged Niko diff, generated fixture, manifests and three
+binaries against f652ee23f2 and current record. No live process or
+lock. Move E and placement replay to G16 with fresh gates. Keep
+ordinary and unified fallbacks and staged source. After recheck
+retire only ~/.local/state/strata-sycl/qwen4-arc-0178-opt-panel,
+174 files 565058268 bytes relative inventory
+00dc419e95784b1304f89ac9e713013a2a498ccc2a593139ccbffa854b16dcb1.
