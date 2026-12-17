@@ -15604,3 +15604,7 @@ Q6_K/Q8_0 pairing has different activation requirements.
 
     /tmp/strata-mix-P7vYC8ZV/screen 312192 cb242020d1c53d6c36e8fffc9e3b8143f51dbfb4ea4a788356d16bade07d92be
     build.sha256 98 fd068d411728d3cb078fbba75dd59bb3e64e6a6d83c0d934cff003d468c6227c
+
+Both standalone directories removed (four files, 624460 bytes).
+The CPU-only harness is closed at f62d5f91d5. Keep G23 for
+the mixed format and verifier comparison.
