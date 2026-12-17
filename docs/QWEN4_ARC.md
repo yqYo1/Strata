@@ -15025,3 +15025,18 @@ three cases. Repeat with wait_and_throw and fatal checks, require 19
 on success and no consumer on failure. Stop on disagreement. Controller
 pins compiler, runtime, flags and generated source construction and hashes
 each transient host probe before execution and cleanup. No engine change.
+
+1763b768ff0c4274c85d60518baedbcf3a03d8a1 reproduced the error path.
+Both destinations observed 19 on success. In all six injected failures
+the original consumer observed stale 7 with exit 0. The guarded variant
+exited 1 before consumption in all six and retained both successes.
+Transient probe source SHA256, binary bytes and SHA256 follow.
+
+    original de9647bc6deec7437b3c88a5ace9c8c29b07b8836be7482522a350f258ffaa56 17992 35d8ee0d009efb97e699c6b3e27370916af4c90e8417f774956fe90971cd2325
+    guarded 8efa37b44a9d1a6b65f5ed389f8f0929a15e8c239ebb926cb75200afe3c4f885 18104 593cc38a6f410a812727243a267538eb8387f8b854d5a49269e3dc1d51e69a5d
+
+This establishes a shared error-handling defect under modeled failure.
+It does not show a transfer error during 8P4. Before promotion, verify
+the actual engine guard, queue handler and next-consumer ordering on
+the panel. Ordinary builds need their own asynchronous failure handling.
+Keep the child open for that change and the G22 phase separation repeat.
