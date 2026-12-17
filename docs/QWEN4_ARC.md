@@ -12525,3 +12525,22 @@ argmax differences, including KL, TV, peak and gaps at the first
 logit and top changes. Do not treat argmax as emitted token proof
 or compare logits past a top change. Hold any unexplained mismatch.
 Preserve compact evidence then retire closed raw folders after push.
+
+##### G14 natural terminal accounting
+
+At c2f5f095b26cce9bf100d04ded599d069bbdd652 63 host checks passed. Audit
+stopped on A before candidate, row counts. Same G14 code input,
+answer and reasoning, 1949 generated, 1680/1737 matches. 15 prior
+calibration windows. 271 live windows, 1737 proposed, 1678 emitted
+non-leading rows. Last width 4 starts at 1948 with top IDs 248046,
+198, 248044, 5435. generate.cpp adds prefix.accepted before breaking
+emission at EOS. Default Budget mode 0 counts matched drafts beyond
+that stop. No distribution result. Retire after push, files/bytes/hash
+
+    /tmp/strata-q4-natural-lzc6n3_p 7 2074017391 0c5b4ad6fca61e23b39a7ff03a594034f492f6b67f65a4d531ed060b694f6d38.
+
+Repeat the entire plan from A after host checks. Keep forced
+accounting strict. Natural code requires the first top ID 248046
+at the final emitted position, full draft offer coverage and excess
+matches limited by unused final slots. Record windows, excess and
+last width/lane. No comparison on unissued rows.

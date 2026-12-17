@@ -89,7 +89,10 @@ def main():
         ids = offsets(path, row, count=count, natural=True)
         entries, sha = inspect_rows(path, ids)
         records[label] = path, entries, raw
-        print("rows", label, sha, entries[-1][1], flush=True)
+        require(entries[-1][1] == 248046 and all(t[1] != 248046 for t in entries[:-1]), "EOS position")
+        windows = sum(lane == 0 for _, _, lane in ids)
+        print("rows", label, sha, entries[-1][1], windows,
+              row["drafts_accepted"] - (count - windows), ids[-1][1:], flush=True)
         for prev in list(records)[:-1]:
             print("difference", prev, label, json.dumps(difference(records[prev], records[label])), flush=True)
     for path, _, raw in records.values():

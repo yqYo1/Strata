@@ -52,7 +52,11 @@ def offsets(path, sample, vocab=VOCAB, count=COUNT, *, natural=False):
         end = records[i+1][0] if i+1 < len(records) else count
         require(0 <= start < end <= count and end-start <= width, "invalid committed span")
         valid.extend((offset + k * 4 * vocab, width, k) for k in range(end-start))
-    require(len(valid) == count and count-len(records) == sample["drafts_accepted"] and
+    # In natural mode the serial verifier counts all matches before
+    # emission stops at EOS. Only the final window can have excess.
+    excess = sample["drafts_accepted"] - (count - len(records))
+    unused = records[-1][0] + records[-1][1] - count
+    require(len(valid) == count and 0 <= excess <= (unused if natural else 0) and
             sum(x[1]-1 for x in records) == sample["drafts_offered"], "draft or row counts")
     return valid
 
