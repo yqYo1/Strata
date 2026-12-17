@@ -16,14 +16,35 @@ records actual fetch and remote-ref observations, separately from integration.
 
 | Item | Recorded state |
 | --- | --- |
-| Last actual check | 2026-12-15 06:35:37 UTC / December 15 15:35:37 JST. Fetched main and verified HEAD, main and the release tag. |
-| Observed upstream | `a88dd186889428aff77f9c1d2ad24974d06e2957` |
-| Published release at that check | v0.2.31 at `53f58154dc32c889d34be7ccd2a0985fc4fa97c7` |
-| Next check at the approximate 48-hour cadence | 2026-12-17 06:35 UTC / December 17 15:35 JST |
+| Last actual check | 2026-12-17 06:32:07 UTC / December 17 15:32:07 JST. Fetched main and verified HEAD, main and the release tag. |
+| Observed upstream | `4f07a6b1821ddb9f367ed113d68341d7761b1ceb` |
+| Published release at that check | v0.2.33 at `4f07a6b1821ddb9f367ed113d68341d7761b1ceb` |
+| Next check at the approximate 48-hour cadence | 2026-12-19 06:32 UTC / December 19 15:32 JST |
 | Current upstream Python/setup/control/server/API/CLI/Web import | Partial import from `146df3c4` plus individually tested ports, including GPU-list ordering, three server/Web fixes and offline DFlash2 pack readiness. Service and app changes remain open. |
 | Complete native function ledger and required-function port | Incomplete |
 | Unmodified, hardware-tuned upstream performance evaluation | Incomplete |
 | New inference adoption from this check | None |
+
+The interval from `a88dd186` through v0.2.33 contains 316 commits
+and 375 paths with rename detection off, including 156 engine,
+110 terminal and 68 app paths. The nine SYCL changes include
+grouped XMX prefill for selected low-bit expert layouts. Check
+`engine/include/strata/prefill/kq_group.hpp` before benchmarking.
+The Q2_K/Q3_K or eligible Q2_0 gate excludes the current Unbound
+Q4_K_M layout. The local v0229 native expert manifest has 27 layers
+with GU/down types 12/12, two 12/14, five 8/12, five 8/14 and one
+8/8. None use type 10, 11 or 42. The automatic route also requires a build without
+oneMKL. No prefill or decode adoption. The DFlash2 signature change
+rejects the new nonzero convolution block length on SYCL.
+
+Track terminal launcher and control settings, the calibrated
+profile switch, host configuration validation, vision and browser
+changes in the outstanding function review. The three new
+`terminal/serve/server.py` child environment calls target NVIDIA
+main-route settings. Keep Intel defaults unchanged. Verify the
+actual Arc allocation sizes before evaluating any dense weight
+pooling. The upstream NVIDIA allocation result cannot establish
+the corresponding saving on Arc. No checkout or measurement change.
 
 The 170 commits from `7db50583` to `a88dd186` touch 310 paths with rename
 detection off. The five changed SYCL files cover shared KV argument guards,
