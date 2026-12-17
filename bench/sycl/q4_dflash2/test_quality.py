@@ -7,6 +7,21 @@ from quality import HEADER, COUNT, forced, offsets, compare_logits
 
 
 class Quality(unittest.TestCase):
+    def test_layer_inputs(self):
+        from natural import first_layer, layer_inputs
+        with tempfile.TemporaryDirectory() as d:
+            path = Path(d) / "layers"
+            path.write_text("".join(f"{8+i//40} {i%40} 7 {i:016x} {4:016x} a b\n" for i in range(80)))
+            a = layer_inputs(path, [7, 7])
+            b = a.copy()
+            b[41] = (7, 0, 4)
+            b[43] = (7, 43, 3)
+            self.assertEqual(first_layer(a, b), {"activation": (1, 1), "ids": (1, 3)})
+            b[40] = (6, 0, 0)
+            self.assertEqual(first_layer(a, b), {"width": (1, 0)})
+            with self.assertRaises(RuntimeError):
+                layer_inputs(path, [7, 8])
+
     def test_full_distribution(self):
         same = compare_logits([1., 2.], [11., 12.], 0)
         self.assertAlmostEqual(same[0], 0.)

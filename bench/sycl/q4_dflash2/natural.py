@@ -57,8 +57,39 @@ def difference(a, b, vocab=VOCAB):
     return result
 
 
+def layer_inputs(path, widths):
+    # Only x and routed IDs are valid on every layer with full doorbell
+    # publication. Host weight and miss buffers can contain unused rows.
+    lines = path.read_text().splitlines()
+    require(len(lines) >= 40 * len(widths), "missing layer inputs")
+    result = []
+    for i, line in enumerate(lines[-40 * len(widths):]):
+        window, layer, width, x, ids, _, _ = line.split()
+        if not i:
+            start = int(window)
+        require((int(window), int(layer), int(width)) ==
+                (start + i // 40, i % 40, widths[i // 40]), "layer sequence")
+        require(len(x) == len(ids) == 16, "layer hashes")
+        result.append((int(width), int(x, 16), int(ids, 16)))
+    return result
+
+
+def first_layer(a, b):
+    result = {}
+    for i, (u, v) in enumerate(zip(a, b)):
+        if u[0] != v[0]:
+            result["width"] = divmod(i, 40)
+            break
+        for k, name in ((1, "activation"), (2, "ids")):
+            if u[k] != v[k]:
+                result.setdefault(name, divmod(i, 40))
+        if len(result) == 2:
+            break
+    return result
+
+
 def main():
-    require(sys.argv[1:] in (["audit"], ["capture"]) and sys.byteorder == "little"
+    require(sys.argv[1:] in (["audit"], ["capture"], ["placement"]) and sys.byteorder == "little"
             and digest(Path(sys.executable)) == PYTHON, "natural code diagnostic")
     audit = sys.argv[1] == "audit"
     rev = git("rev-parse", "HEAD")
@@ -67,14 +98,17 @@ def main():
     root = Path(tempfile.mkdtemp(prefix="strata-q4-natural-"))
     print(root, flush=True)
     records, requests = {}, set()
-    for i, arm in enumerate("ABEI" if audit else "AIIA"):
+    placement = sys.argv[1] == "placement"
+    layers = {}
+    for i, arm in enumerate("AAAA" if placement else "ABEI" if audit else "AIIA"):
+        cap = (96, 64, 64, 96)[i] if placement else None
         label = f"{i}-{arm}"
         folder = root / label
         require(shutil.disk_usage(root).free > 8 << 30, "disk budget")
         (folder / "session").mkdir(parents=True, mode=0o700)
         path = folder / "session/logits"
         mask = ARMS[arm]
-        row, = process(folder, rev, label, "Q", "code", service_mask=mask, capture=(path, audit))
+        row, = process(folder, rev, label, "Q", "code", service_mask=mask, capture=(path, audit), swaps=cap)
         server = (folder / label / "server.log").read_text(errors="replace")
         requests.add((row["request_sha256"], check_routes(server, [row], "code")))
         count = row["generated_tokens"]
@@ -93,6 +127,18 @@ def main():
         windows = sum(lane == 0 for _, _, lane in ids)
         print("rows", label, sha, entries[-1][1], windows,
               row["drafts_accepted"] - (count - windows), ids[-1][1:], flush=True)
+        if placement:
+            expected = {
+                96: (1949, 1680, 1737, 271, "7dfe4aa0ba27ab24a55e3e7a6a5d0782d224cdfc6257ad7707e994d31b3c85ff"),
+                64: (1930, 1671, 1719, 261, "e6ee8a509d9762c6031c8b14f15b1099c9770fc9288f686247b760c831d6b808"),
+            }
+            require((count, row["drafts_accepted"], row["drafts_offered"], windows,
+                     row["reasoning_sha256"]) == expected[cap], "capture changed generation")
+            widths = [width for _, width, lane in ids if lane == 0]
+            layers[label] = layer_inputs(path.parent / "layers", widths)
+            print("layer inputs", label, cap, len(layers[label]), flush=True)
+            for prev in list(layers)[:-1]:
+                print("first layer", prev, label, first_layer(layers[prev], layers[label]), flush=True)
         for prev in list(records)[:-1]:
             print("difference", prev, label, json.dumps(difference(records[prev], records[label])), flush=True)
     for path, _, raw in records.values():

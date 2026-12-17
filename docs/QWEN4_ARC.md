@@ -12982,3 +12982,21 @@ G15 before closing placement analysis. Preserve 96 and investigate
 overlap without altering placement. Retire logs after push
 
     /tmp/strata-q4-cap-wmgpnxr4 24 173911 43082598a404743eb2e2665d0745b7340038d0e50800509fcc07dc6adad1547d.
+
+##### G15 first differing row under exchange caps
+
+Run natural.py placement once after 69 tests, independent
+96 64 64 96 with the prior standard G15 code workload. Same
+baseline prefill mask zero and full doorbell publication on
+both sides. Check actual commands, layer route, native hashes,
+calibration, emitted rows and previous per-cap output identities.
+Stop on fault, changed workload, incomplete capture, wrong layer
+sequence or invalid rows. Limit to 4 GiB per process and require
+8 GiB free before each. Compare all committed finite FP32 logits,
+first changed top token, KL and TV as in natural.py capture.
+Compare native layer activation and routing ID hashes before
+width divergence only, ignoring stale host weight or unused
+miss rows. Require exact within-cap repeats for attribution.
+Layer and window ordinals are zero-based. Do not infer which
+path is correct from the difference, or use these timings for
+selection. Retire temporary captures after review.
