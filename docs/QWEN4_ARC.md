@@ -13534,3 +13534,24 @@ live consumer. After recheck retire only
 ~/.local/state/strata-sycl/qwen4-arc-0178-opt-panel,
 174 files 565064169 bytes inventory SHA256
 66d21203f8d1a059d734154efb8cc935594c77546c23d719b969974faec3f08b.
+
+##### G17 prefill workspace boundary
+
+G16 retired after verification. New local SYCL patch 35 against
+Niko 3c18849d1 plus G16. G16 B gained decode rate but lost 136 ms
+mean TTFT. In fixed replay B lent 1003 slots versus A 1000, with
+different slot identities. This does not prove the loan caused
+the loss. Keep the computed layer-major window and chunk. Optional
+STRATA_QWEN4_PREFILL_LOAN_END=2244 places the workspace inside
+the original prefix when its permitted span fits. Otherwise keep
+the existing suffix. Track the exclusive end across relayout and
+reuse, remove only overlapping experts and keep the extra slots
+readable. This isolates the loan, not all prefill resident reads.
+Ordinary prefill and decode use the same configured capacity as
+before. No configuration mutation. Verify exact restored slot counts,
+layer-major placement and B decode behavior before clean timing.
+Use same G16 compiler and dependency pins, patch manifest
+60c5c4de493f57089ac13f0427757781d4f2c2bacc528e6c81ec19316addc47f.
+Full qwen4_arc.sh --engine 0178-opt build, 3600 s and 64 MiB log.
+Keep for imminent phase comparison and numerical replay.
+No adoption from this build.

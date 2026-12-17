@@ -1,0 +1,73 @@
+--- a/engine/sycl/src/program/generate.cpp
++++ b/engine/sycl/src/program/generate.cpp
+@@ -7675,2 +7675,3 @@
+             std::vector<std::pair<int32_t, int32_t>> lent;
++            int32_t lm_end = -1;   // exclusive end for an active layer-major loan only
+         };
+@@ -7697,2 +7698,8 @@
+         };
++        // Single-card layer-major prefill can keep its workspace boundary
++        // independent of extra decode slots. Never shrink the chosen window.
++        const int32_t q4_prefill_slots = []() -> int32_t {
++            const char* v = std::getenv("STRATA_QWEN4_PREFILL_LOAN_END");
++            return v && std::string_view(v) == "2244" ? 2244 : 0;
++        }();
+         auto lm_plan_for = [&](const PfPart& p, int64_t tokens, int64_t& T_c, int64_t& W, int32_t& first_out,
+@@ -11978,2 +11985,3 @@
+                 p.lent_chunk = 0;
++                p.lm_end = -1;
+                 return true;
+@@ -12042,5 +12050,19 @@
+                     if (lm_plan_for(p, tokens, lm_tc, lm_w, lm_first, lm_bytes)) {
++                        int32_t lm_end = (int32_t)p.cache->slots();
++                        if (qwen4_draft && q4_prefill_slots > 128 && q4_prefill_slots < lm_end &&
++                            p.cache->slot_offsets() && lm_bytes > 0) {
++                            const int32_t limit = q4_prefill_slots;
++                            const uint64_t end_byte = p.cache->slot_offset(limit);
++                            const int64_t allowed = std::min<int64_t>(limit - 128, kAutoLendPct * limit / 100);
++                            int32_t start = limit;
++                            while (limit - start < allowed && end_byte - p.cache->slot_offset(start) < lm_bytes)
++                                --start;
++                            if (end_byte - p.cache->slot_offset(start) >= lm_bytes) {
++                                lm_first = start;
++                                lm_end = limit;
++                            }
++                        }
+                         if (!p.lent.empty()) {
+                             if (p.sp->lm_laid_out() && lm_w <= p.sp->lm_window() && lm_tc == p.sp->lm_subchunk() &&
+-                                lm_first >= p.first_now)
++                                lm_end == p.lm_end && lm_first >= p.first_now)
+                                 return true;
+@@ -12049,3 +12071,11 @@
+                         const strata::core::OnDevice on(p.dev);
+-                        const uint64_t actual_bytes = part_bytes(p, lm_first);
++                        if (lm_first < 0 || lm_first >= lm_end || lm_end > p.cache->slots()) {
++                            e = "prefill: invalid layer-major loan indices";
++                            return false;
++                        }
++                        const uint64_t actual_bytes = p.cache->slot_offset(lm_end) - p.cache->slot_offset(lm_first);
++                        if (actual_bytes < lm_bytes) {
++                            e = "prefill: invalid layer-major workspace";
++                            return false;
++                        }
+                         if (!p.sp->relayout_qwen4_layer_major(lm_tc, lm_w, p.cache->device_slot(lm_first),
+@@ -12054,2 +12084,7 @@
+                         p.first_now = lm_first;
++                        p.lm_end = lm_end;
++                        if (q4_report_plan)
++                            std::fprintf(stderr, "Q4 loan first=%d end=%d slots=%lld bytes=%llu need=%llu\n",
++                                         lm_first, lm_end, (long long)p.cache->slots(),
++                                         (unsigned long long)actual_bytes, (unsigned long long)lm_bytes);
+                         bool any = false;
+@@ -12058,3 +12093,3 @@
+                                 const size_t i = (size_t) (l * g.n_expert + ex);
+-                                if (host_res[i] >= lm_first) {
++                                if (host_res[i] >= lm_first && host_res[i] < lm_end) {
+                                     p.lent.emplace_back((int32_t) i, host_res[i]);
+@@ -12164,3 +12199,5 @@
+                             if (part.first_now >= 0 && part.first_now < part.cache->slots())
+-                                q4_plan.capacity += part_bytes(part, part.first_now);
++                                q4_plan.capacity += qwen4_lm && part.lm_end > part.first_now
++                                    ? part.cache->slot_offset(part.lm_end) - part.cache->slot_offset(part.first_now)
++                                    : part_bytes(part, part.first_now);
+                         }
