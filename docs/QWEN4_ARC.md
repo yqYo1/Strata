@@ -15095,3 +15095,43 @@ counts separately. No speed claims from those reads. For clean
 repeat require both paired TG wins and no mean PP loss. Opposing PP
 outcomes across orders require further isolation before promotion.
 No relaxation of the original G22 outcome or model qualification.
+
+##### G23 table audit and reverse order
+
+5a2b802056f5f2dfa5dc25aa8d4ea11220d498ce passed 75 tests, 198
+mask submissions and 4889 short layer admission. Same G22 work in
+all six fresh processes including both content digests, 33184 read
+without reuse, 1949 generated, 1680/1737 accepted and 493345/642560
+hits. Same 2244 calibrated slots, 1599 MiB free, 967 borrowed and
+refilled. Only M recorded widths 2..8. Timed rows use the G22
+columns. Both sets of 69 reads matched the host, each with 10240
+entries, 2244 occupied and no aliases. Each had 67 checks after
+calibration matching 67 timed publications, 5626 swaps and 271
+verification windows. This covers the instant after publication,
+without validating payloads, the subsequent device read or G21 8P4.
+No assertion that the added waits are free or that the readback
+did not affect timing.
+
+    0A 21237.9 21.321 17820.2 109.370 39.118 1599 54.70 22.98 27.91 7.31 833.677
+    1M 21222.4 21.309 17302.1 112.645 38.588 1599 52.78 21.50 27.72 7.31 834.475
+
+    0M 21222.1 21.267 17454.4 111.662 38.699 1599
+    1A 21236.1 21.281 17795.6 109.521 39.055 1599
+    2A 21233.9 21.278 17813.0 109.414 39.069 1599
+    3M 21217.5 21.262 17272.2 112.840 38.512 1599
+
+MAAM passes the local gate. Clean TG 109.4675 to 112.251
+(+2.54%), PP 1562.7 to 1563.8. G22 AMMA prefill loss unresolved
+because both order and build changed. Retire verified closed logs.
+
+    /tmp/strata-q4-dflash2-mask-ue6l2_h9 1 1046926 65498789f89851653030a09cc4ddbbc1929a093d6607e2c626e99b9accef1df3
+    /tmp/strata-q4-clocks-c3jm_kcz 2 8860 b3fec3648b47f7bc7e8cd93b60ed2e4be244447458139278f2f93eb855c8b946
+    /tmp/strata-q4-clocks-df2dhj9q 12 94311 6881ca5eb50a9f987b353a77b762e8b280ead2f0a6b896bb9488d00d01e8cdbc
+    /tmp/strata-q4-clocks-vyt7jemx 24 165917 e29c1abc2d798de2b4d01beecb1b92cdd1a17b975659375ddd7b595fe443f22a
+
+Repeat G22 order on this G23 binary with gpu_probe.py mixed-clean
+AMMA after 75 tests. Identical work, settings, stop rules and gates
+as MAAM, no readback. Check both pair directions for lower decode
+time and no mean prefill loss separately in AMMA. Require both
+orders on this binary for a repeatable local win. Preserve the old
+failure independently and defer broad qualification.
