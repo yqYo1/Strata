@@ -13521,3 +13521,16 @@ placement from any regression before qualification. Replay layer
 No target claim. Retire logs and generated profiles after push
 
     /tmp/strata-q4-allocation-4gvvmbps 38 411080 5530e1e0dd46581adb400a42ed81089d2367568ad66dc279e8305a3feec91b4b.
+
+##### Retire G16 before isolating the prefill loan
+
+All G16 allocation captures closed. Move E and expert replay to
+G17 after baseline verification. Preserve ordinary and unified
+fallbacks and staged Niko source. Recovered G16 11c3ec12280ba6956595daafb4a125f5c4e1e4d0
+from pushed feature/sycl after PR 373. Verified recipe, patch
+chain, staged diff 36475d9ca19e0dceb68693c801e8e9f4787f23f7deb9819b68430d6026c00672,
+generated input, dependency manifests and three binaries. No
+live consumer. After recheck retire only
+~/.local/state/strata-sycl/qwen4-arc-0178-opt-panel,
+174 files 565064169 bytes inventory SHA256
+66d21203f8d1a059d734154efb8cc935594c77546c23d719b969974faec3f08b.
