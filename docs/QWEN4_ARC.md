@@ -15728,3 +15728,10 @@ trial. Retire the verified standalone and logs.
     clean 638 c196f235cf6a160d8d0a0b9fb2b5360f182dc6519866d85cac43163acbe57178
     screen 165632 78bbb5cea5a20315dae8475547d2c6883cf483adaf666d3f2187c3cff99db73a
     trace 34412 a0c76fc8706043c73cb36fa0254e9e7f2a29b481094a623ad6eaf90ce420b76e
+
+Removed b69cd648e5 standalone. Same warm 4/6 plan with wide
+weights only. Compare Q6 low plane realignment (1), high plane
+(2), both (3) vs neither. For odd blocks read from two bytes
+earlier and merge adjacent 32-bit words. Minimum offset 208 in
+row, maximum byte read 193 within a 210-byte block. All Q6 row
+bases are 4-byte aligned. Same paired criteria and safety gates.
