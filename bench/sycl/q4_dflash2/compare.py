@@ -49,7 +49,7 @@ def placement_profile():
     return profile
 
 
-def inspect(parent, arm, window, trace, profile, *, layout=None, layer=True, short=None, dossier=False, sweep=None, recurrence=None, service_mask=None, quality=None, capture=None, timing=False):
+def inspect(parent, arm, window, trace, profile, *, layout=None, layer=True, short=None, dossier=False, sweep=None, recurrence=None, service_mask=None, quality=None, capture=None, timing=False, static_code=False):
     for p in processes():
         try:
             if (p / "exe").readlink() != STATE / "build/strata":
@@ -119,6 +119,14 @@ def inspect(parent, arm, window, trace, profile, *, layout=None, layer=True, sho
                         "--expert-cache": "1420", "--expert-profile": str(profile),
                         "--ple-io": "ram", "--prefill": "4096",
                         "--max-context": "65536", "--vram-reserve-mib": "1024"}
+            if timing:
+                require((b"STRATA_QWEN4_BENCH_FIXED=1" in env) == static_code and
+                        (("--adapt-every" in args) == static_code) and
+                        not any(x.startswith((b"STRATA_ADAPT_", b"STRATA_FOLLOW=")) for x in env),
+                        "unexpected adaptation")
+                expected.update({"--prompt-cache": "0", "--conversation-cache-mib": "0"})
+                if static_code:
+                    expected["--adapt-every"] = "0"
             if sweep is not None:
                 require(b"STRATA_QWEN4_BENCH_FIXED=1" in env, "fixed placement")
                 expected.update({"--max-context": str(sweep.context), "--adapt-every": "0",
@@ -224,7 +232,7 @@ def check_slots(server, slots):
             and "slot 0 verified" in server, ("initial slots", slots, allocated, filled))
 
 
-def process(root, revision, label, arm, case, window=40960, trace=False, *, sweep=None, recurrence=None, service_mask=None, capture=None, timing=False):
+def process(root, revision, label, arm, case, window=40960, trace=False, *, sweep=None, recurrence=None, service_mask=None, capture=None, timing=False, static_code=False):
     check_inputs(case)
     profile = placement_profile()
     local = REPO / ".venv/bin/python"
@@ -273,6 +281,9 @@ def process(root, revision, label, arm, case, window=40960, trace=False, *, swee
         extra["STRATA_LOGITS_DUMP"] = str(path)
         if audit:
             extra.update(STRATA_QWEN4_QSA_REPORT="1", STRATA_QWEN4_QSA_CHECK=str(int(bool(service_mask))))
+    if static_code:
+        require(timing, "fixed interval diagnostic only")
+        extra["STRATA_QWEN4_BENCH_FIXED"] = "1"
     if timing:
         require(case == "code" and service_mask is None and sweep is None and recurrence is None and
                 arm == "Q" and not trace and capture is None, "decode scope")
@@ -280,7 +291,7 @@ def process(root, revision, label, arm, case, window=40960, trace=False, *, swee
     extra["STRATA_DF2_RING_LOG"] = "1"
     run(root, revision, label, cmd, 1500 if case == "prose" else 1200,
         lambda pid: inspect(pid, arm, window, trace, profile, sweep=sweep, recurrence=recurrence,
-                            service_mask=service_mask, capture=capture, timing=timing),
+                            service_mask=service_mask, capture=capture, timing=timing, static_code=static_code),
         session_limit=(4 if capture else 1) << 30,
         PATH=benchmark_path(), PYTHONDONTWRITEBYTECODE="1",
         STRATA_ESIMD_LV="2", STRATA_COPY_ENGINE="0", STRATA_QWEN4_LM_MAX_W=str(window), **extra)

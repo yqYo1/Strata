@@ -119,7 +119,7 @@ def sample(log, done, fields):
     return parse(result.stdout, start, end, before, COUNT, fields)
 
 
-def timing_rows(text, row):
+def timing_rows(text, row, *, sensitivity=False):
     # Earlier records belong to short calibration requests.
     lines = [line for line in text.splitlines() if "strata decode timing:" in line]
     require(lines and "strata decode GPU stages" not in text, "timing scope")
@@ -134,11 +134,14 @@ def timing_rows(text, row):
     require(len(fields) == 18 and all(math.isfinite(x) for x in fields), "timing columns")
     (n, width, tokens, span, verify, wait, host, plan, quant, jobs, cpu, stage, commit, draft,
      misses, entries, hits, pcie) = fields
-    require(n == 271 and abs(width - (1 + row["drafts_offered"]/n)) <= .0051 and
+    require(n.is_integer() and n > 0 and (sensitivity or n == 271) and abs(width - (1 + row["drafts_offered"]/n)) <= .0051 and
             abs(tokens - row["generated_tokens"]/n) <= .0051 and
             abs(span - row["decode_ms"]/n) <= .006, "window accounting")
-    require(abs(span - verify - commit - draft) < .05*span and wait + host <= verify + .1 and stage <= verify + .1 and
+    gap = span - verify - commit - draft
+    require((gap >= -.02 if sensitivity else abs(gap) < .05*span) and wait + host <= verify + .1 and stage <= verify + .1 and
             plan + quant + jobs + cpu <= host + .1, "timing nesting")
+    if sensitivity:
+        return gap, gap / span, n, misses, hits
     return verify, wait, host, cpu, commit, draft
 
 
@@ -166,7 +169,31 @@ def decode_intervals():
     print("timing ratio", sum(durations[1:3]) / (durations[0]+durations[3]), flush=True)
 
 
+def exchange_check():
+    require(digest(Path(sys.executable)) == PYTHON, "interpreter")
+    rev = git("rev-parse", "HEAD")
+    require(git("rev-parse", "@{u}") == rev, "revision")
+    admit(STATE)
+    root = Path(tempfile.mkdtemp(prefix="strata-q4-exchange-"))
+    print(root, flush=True)
+    for label, fixed in zip(("0A", "1F", "2F", "3A"), (False, True, True, False)):
+        row, = process(root, rev, label, "Q", "code", timing=True, static_code=fixed)
+        log = (root / label / "server.log").read_text(errors="replace")
+        print(label, *(row[k] for k in ("prompt_ms", "ttft_s", "decode_ms", "generated_tokens",
+              "drafts_accepted", "drafts_offered", "reasoning_sha256", "output_sha256")), flush=True)
+        print("uncovered ms, fraction, windows, CPU groups, hits",
+              timing_rows(log, row, sensitivity=True), flush=True)
+        if not fixed:
+            require(row["output_sha256"] == CODE and row["generated_tokens"] == 1949 and
+                    (row["drafts_accepted"], row["drafts_offered"]) == (1680, 1737) and
+                    row["reasoning_sha256"] == "7dfe4aa0ba27ab24a55e3e7a6a5d0782d224cdfc6257ad7707e994d31b3c85ff",
+                    "adaptive control changed")
+    admit(STATE)
+
+
 def main():
+    if sys.argv[1:] == ["exchange"]:
+        return exchange_check()
     if sys.argv[1:] == ["windows"]:
         return decode_intervals()
     require(sys.argv[1:] in ([], ["lean"], ["extended"]) and digest(Path(sys.executable)) == PYTHON, "pinned interpreter")

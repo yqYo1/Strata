@@ -12740,3 +12740,19 @@ cannot distinguish this from useful arithmetic. Test static
 placement to isolate exchange sensitivity. Retire after push
 
     /tmp/strata-q4-window-sql1eq59 12 83869 39afe60fa12d551217d2fe5d48c2f3f4e497f0dc85044f838295adc80a7d1c89.
+
+#### G14 sensitivity to adaptive expert exchange
+
+Keep the failed accounting screen unchanged. Run `gpu_probe.py exchange`
+once after 66 tests, same code case and G14, four independent timed
+processes A F F A. A standard adaptation, F only --adapt-every 0,
+same initial placement. Verify native arguments and clocks. Stop
+on admission, backend, work eligibility, device, clock nesting or
+adaptive control mismatch. Here uncovered time is the response
+variable. Keep rounded nonnegative gaps (allow 0.02 ms rounding).
+If each F gap is below 5% and smaller in ms than both A gaps and
+both A gaps exceed 5%, prioritize adaptation wait instrumentation.
+Record counts and output hashes. Placement can change expert work
+and rounding. Even identical text cannot isolate a DMA wait.
+No speed or quality advancement from this diagnostic.
+Retire logs after review.

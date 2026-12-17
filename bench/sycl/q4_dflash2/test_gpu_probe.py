@@ -67,3 +67,10 @@ class Telemetry(unittest.TestCase):
         for bad in ("CPU 88.00", "CPU nan", "cpu 41.00"):
             with self.assertRaises(RuntimeError):
                 timing_rows(line.replace("CPU 41.00", bad), row)
+
+        gap = line.replace("verify 84.00", "verify 77.00")
+        with self.assertRaises(RuntimeError):
+            timing_rows(gap, row)
+        self.assertEqual(timing_rows(gap, row, sensitivity=True)[:2], (7, 7/90))
+        with self.assertRaises(RuntimeError):
+            timing_rows(line.replace("verify 84.00", "verify 89.00"), row, sensitivity=True)
