@@ -14236,3 +14236,39 @@ GCC result stands separately. Require winning against both
 for a robust follow-up. This measures the kernels without
 production dispatch, multi-worker contention or GPU work.
 Record timing samples then retire the standalone binary.
+
+##### G18 archive measurements at aa7790b660
+
+/tmp/strata-down32-zrESV3Ld screen 335456 SHA256
+eaf7e26cd06d2ba9657673546fcaaad48b9b924fe66abeece3fee40e50bdfee2
+Pinned G18 archive cc3d98a3e663027be0156dd96cf32c441779a550033e2164b31b761f13e9fb72.
+icpx warned that fast contraction overrode precise, matching
+the flag order on the quant translation unit. All 130 checks
+and checksums passed. R and AXDPFFPDXA us.
+
+    1 31.889 33.9 28.973 69.533 55.116 53.528 70.362 29.131 32.556 31.707
+    1 31.391 31.773 28.218 69.897 54.424 54.526 70.789 28.796 32.382 31.065
+    1 32.887 32.932 29.123 69.938 54.952 53.398 70.644 28.973 32.946 33.356
+    4 33.386 33.302 29.262 41.217 33.749 34.146 39.581 28.967 32.606 32.829
+    4 32.72 32.595 28.748 39.367 35.222 35.144 40.306 28.062 33.172 33.731
+    4 31.588 32.459 27.928 39.91 36.081 36.489 38.539 28.121 32.307 32.218
+    8 32.076 32.552 27.828 33.715 33.862 33.481 36.106 29.064 33.245 32.882
+    8 32.373 33.069 28.845 35.636 33.168 32.895 35.202 29.312 33.321 32.098
+    8 32.861 32.59 30.15 35.001 32.887 32.124 34.384 28.55 32.553 32.072
+    16 32.024 32.176 29.426 31.877 30.818 30.275 31.179 28.699 33.006 32.189
+    16 32.232 32.466 28.947 31.258 29.972 30.093 35.745 33.003 33.497 33.147
+    16 32.045 32.857 29.053 31.181 30.333 30.806 31.506 28.356 32.112 31.973
+    32 31.448 34.037 31.336 29.875 28.953 29.182 29.947 28.399 31.937 30.812
+    32 31.209 32.986 28.727 30.407 29.995 29.927 29.752 28.489 32.751 32.267
+    32 32.268 32.854 29.168 30.362 29.611 29.612 29.888 28.438 32.734 32.665
+    64 33.414 32.379 28.973 28.945 28.712 29.006 28.924 28.203 32.569 32.431
+    64 32.505 33.141 29.188 29.176 28.325 29.25 29.16 28.598 33.154 34.674
+    64 33.821 32.641 28.805 29.046 28.746 28.928 28.813 28.496 32.106 31.883
+
+F beats P in 18/18. First robust R vs A and X for F is 16,
+P needs 32 (miss at R16 pair 2). F loses all A pairs at R8.
+D beats both controls all 18. Despite the potential from D,
+even the entire trace with no eviction averages only 15.159.
+No dynamic selection. Test multithreaded memory pressure and
+intermediate R near actual job/fill before committing more
+RAM. Retire verified standalone binary.
