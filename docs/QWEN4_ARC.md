@@ -15755,3 +15755,15 @@ comparisons. Retire verified standalone and logs.
     clean 638 5406d4c30892c6c53eb4e250e58a7bd99f1dd833e459a38aa21953d68d678644
     screen 161608 badcdf50e6f1862d32d5f669bbbfa220bcc33f1821d973d72de33b839a5762bd
     trace 34412 55b73f1bad7f5be949708e5b83de76295e33e0bac920e924eb0dd939f4f609f9
+
+Removed 448f9e9b7e standalone. Now apply corresponding aligned
+word loads to Q8_0. Even groups start two bytes past a word
+boundary, shift using the preceding scale and following two
+bytes (group 6 followed by 7), odd groups need no shift.
+Same warm plan and checks with five traced submissions,
+4012332104 three times. Arms 0..3 as 7c1643fb7b with precomputed
+sums, wide weights and aligned Q6 and Q8 reads. 4 uses plain Q8
+word reads on the same allocation as 0. Compare 0 vs 4, 1,2
+vs 0 and 3 vs all. Require every paired mean win vs 0 and both
+partial changes for 3 to advance to production comparison.
+Retain separate gains and failures.

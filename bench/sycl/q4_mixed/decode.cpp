@@ -96,6 +96,7 @@ static float partial(const Byte* w,const Activation& a,int l) {
         }
         sycl::uint4 xs,lo,hi;
         if constexpr(wide_x) __builtin_memcpy(&xs,a.x+k*256+16*l,16);
+        if constexpr(wide_w && F==q8) lo=plane(w+34*g+2+start,g%2==0);
         if constexpr(wide_w && F==q4)
             __builtin_memcpy(&lo,w+16+32*(g/2)+start,16);
         if constexpr(wide_w && F==q6) {
@@ -108,7 +109,7 @@ static float partial(const Byte* w,const Activation& a,int l) {
         for(int j=0;j<16;j+=4) {
             int pos=start+j;
             unsigned v;
-            if constexpr(F==q8) v=word(w+34*g+2+pos);
+            if constexpr(F==q8) v=wide_w?lo[j/4]:word(w+34*g+2+pos);
             if constexpr(F==q4) v=((wide_w?lo[j/4]:word(w+16+32*(g/2)+pos))>>(4*(g%2)))&0x0f0f0f0fu;
             if constexpr(F==q6) {
                 unsigned low=wide_w?lo[j/4]:word(w+64*(l/8)+32*(g%2)+pos);
@@ -133,17 +134,16 @@ static float partial(const Byte* w,const Activation& a,int l) {
     return acc;
 }
 constexpr int count=jobs*2*rows;
-template<bool low,bool high>
+template<int G,int U,bool fix=true>
 void decode(sycl::queue& q,const Byte* data,const Activation* x,float* out) {
-    constexpr int G=q4,U=q6;
     q.parallel_for(sycl::nd_range<1>(count*16,128),[=](sycl::nd_item<1> it)
                    [[sycl::reqd_sub_group_size(16)]] {
         auto sg=it.get_sub_group();
         int l=sg.get_local_linear_id(), i=it.get_global_linear_id()/16;
         int id=i/(2*rows), r=i%rows;
         auto base=data+id*rows*(G+U);
-        float v=(i/rows)%2 ? partial<U,true,true,true,false,low,high>(base+rows*G+r*U,x[id],l)
-                           : partial<G,true,true,true,false>(base+r*G,x[id],l);
+        float v=(i/rows)%2 ? partial<U,true,true,fix,false,true,true>(base+rows*G+r*U,x[id],l)
+                           : partial<G,true,true,fix,false>(base+r*G,x[id],l);
         for(int d=8;d;d/=2) v+=sycl::permute_group_by_xor(sg,v,d);
         if(!l) out[i]=v;
     });
@@ -186,10 +186,11 @@ int main(int argc,char** argv) {
     if(name.find("B570")==std::string::npos) return 3;
     auto t=fopen(argv[1],"rb"),s=fopen(argv[2],"rb");
 
+    Matrix g(t,6200838144L,q8),u(t,6489270272L,q8);
     Matrix gate(s,5005455328L,q4),up(s,5159669728L,q6);
     fclose(s); fclose(t);
-    Pair arms[]={{gate,up},{gate,up},{gate,up},{gate,up}};
-    auto launch=std::array{decode<false,false>,decode<true,false>,decode<false,true>,decode<true,true>};
+    Pair arms[]={{g,u},{gate,u},{g,up},{gate,up},{g,u}};
+    auto launch=std::array{decode<q8,q8>,decode<q4,q8>,decode<q8,q6>,decode<q4,q6>,decode<q8,q8,false>};
     Activation inputs[jobs];
     std::mt19937 rng(418);
     for(auto& a:inputs) {
@@ -204,9 +205,9 @@ int main(int argc,char** argv) {
     auto out=sycl::malloc_device<float>(count+32,q);
     if(!x||!out) return 4;
     q.memcpy(x,inputs,sizeof(inputs)).wait_and_throw();
-    Byte* w[4];
+    Byte* w[5];
     std::vector<float> y(count+32);
-    for(int b=0;b<4;++b) {
+    for(int b=0;b<5;++b) {
         auto m=arms[b];
         size_t gs=m.g.stride*rows, us=m.u.stride*rows;
         std::vector<Byte> packed(jobs*(gs+us));
@@ -215,7 +216,7 @@ int main(int argc,char** argv) {
             memcpy(p,m.g.at(i),gs);
             memcpy(p+gs,m.u.at(i),us);
         }
-        w[b]=b?w[0]:sycl::malloc_device<Byte>(packed.size(),q);
+        w[b]=b==4?w[0]:sycl::malloc_device<Byte>(packed.size(),q);
         if(!w[b]) return 4;
         q.memcpy(w[b],packed.data(),packed.size()).wait_and_throw();
         q.memset(out,255,y.size()*4);
@@ -225,10 +226,10 @@ int main(int argc,char** argv) {
         validate(m,inputs,y.data());
     }
     if(!trace) {
-        for(int b=0;b<4;++b) for(int j=0;j<64;++j) launch[b](q,w[b],x,out);
+        for(int b=0;b<5;++b) for(int j=0;j<64;++j) launch[b](q,w[b],x,out);
         q.wait_and_throw();
     }
-    if(!trace) for(int r=0;r<3;++r) for(int b:{0,1,2,3,3,2,1,0}) {
+    if(!trace) for(int r=0;r<3;++r) for(int b:{4,0,1,2,3,3,2,1,0,4}) {
         for(int j=0;j<4;++j) launch[b](q,w[b],x,out);
         q.wait_and_throw();
         auto start=std::chrono::steady_clock::now();
@@ -237,7 +238,7 @@ int main(int argc,char** argv) {
         double us=1e6*std::chrono::duration<double>(std::chrono::steady_clock::now()-start).count()/passes;
         printf("time %d %d %.4f\n",r,b,us);
     }
-    sycl::free(w[0],q);
+    for(int i=0;i<4;++i) sycl::free(w[i],q);
     sycl::free(x,q); sycl::free(out,q);
     printf("decode PASS\n");
 }
