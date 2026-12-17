@@ -16041,3 +16041,9 @@ parallel advantage. Retire standalone and logs.
     clean 1661 4ba9da1b0e9252b79312b9bac9fa618c4310ec9656c5d3b2a93c9b4dc0067d78
     screen 450728 e0ecaeadb4e5c7bf0441c9f5b4b57fb5d72da73b29fa574ceff8dc5c6f4f372f
     trace 45307 eaa00ae0c1ee46424dba7d2a0b2003b70ea7b50aced2485f16def381f0a4949b
+
+Removed bd2c0f8294 standalone. To isolate the rounding mismatch,
+repeat the original ab414cc3c3 source and comparison criteria
+with only -Xarch_host -fno-reciprocal-math added. Stop on the
+same mismatch. Compare the first output with the original in
+case of failure. Do not infer a specific instruction sequence.
