@@ -15316,3 +15316,36 @@ Keep all existing count, order and hash requirements. After 76 tests
 start a fresh EBBE from 0E with the same plan and separate receipt.
 
     /tmp/strata-q4-prose-layers-ip8f_c17 7 52728872 57ecbe18db46fa7c77e21b3cab737e71c7eb8a3b430ac50788263eaeacf0184a
+
+##### G23 diagnostic repeat at c2ce791213
+
+76 tests and four EBBE processes passed. All matched the original
+0E request, output, reasoning and 4060/5903 acceptance for 11700
+generated over 7640 windows. All six pair comparisons matched
+305600 width, activation and ID hash records, 305600 placement
+rows, 600 calibration rows and 1912 batches. Each submitted 84494
+post-calibration swaps requesting 183790313472 bytes. The layer
+files all had SHA256 633af6cc90c10f7bad290c5d5d1cde4f7b145d59cdc140fa5a1218781c1d1787.
+Unused weight and miss fields do not establish valid row content.
+Diagnostic prompt ms, decode ms, wall s only. No speed decision.
+
+    0E 20409 256427 276.862
+    1B 20411 252271 272.707
+    2B 20388 252103 272.515
+    3E 20411 257158 277.595
+
+The clean 1B journal lacks window state. No localization from
+an identical replay. Retire both captures after digest checks.
+
+    /tmp/strata-q4-mixed-prose-qfwczrmc 12 112668 4bc8a17722ec288634ad05bf7f2161ba1bbae9a88fdad600e9f86bc38f3d569b
+    /tmp/strata-q4-prose-layers-cv_0k0br 28 210915339 e6049064c7c2977c4bf560e25901c4deba9d78ef188744ca626c782c17c86a08
+
+The doorbell observer forces GPU writes of x and computes a
+checksum even on fully resident layers. Repeat 0E 1B with normal
+conditional publication via gpu_probe.py prose-conditional after
+76 tests. Otherwise identical to the diagnostic. Compare IDs,
+widths, placement and swaps everywhere, x only where the host
+handled a miss. Stop on incomplete evidence. This bounds the
+investigation of the publication switch. Hashing and route logging
+still affect timing. Keep the clean mismatch open if it does not
+recur and capture the first differing window in future clean probes.

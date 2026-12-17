@@ -350,7 +350,7 @@ def mixed_service(case):
     admit(STATE)
 
 
-def prose_layers():
+def prose_layers(conditional=False):
     from service import check_routes
     from natural import layer_inputs, routed_experts
     rev = git("rev-parse", "HEAD")
@@ -359,11 +359,11 @@ def prose_layers():
     root = Path(tempfile.mkdtemp(prefix="strata-q4-prose-layers-"))
     print(root, flush=True)
     refs = {}
-    for label in ("0E", "1B", "2B", "3E"):
+    for label in (("0E", "1B") if conditional else ("0E", "1B", "2B", "3E")):
         folder = root / label
         path = folder / "session/layers"
         path.parent.mkdir(parents=True, mode=0o700)
-        row, = process(folder, rev, label, "Q", "prose", service_mask=4, combine=label.endswith("B"), layers=path)
+        row, = process(folder, rev, label, "Q", "prose", service_mask=4, combine=label.endswith("B"), layers=path, conditional=conditional)
         log = (folder / label / "server.log").read_text(errors="replace")
         check_publications(log, False)
         plan = check_routes(log, [row], "prose")
@@ -378,6 +378,11 @@ def prose_layers():
         routes, batches = routed_experts(log, path, 96, widths, prose=True)
         print(label, len(widths), row["generated_tokens"], row["drafts_accepted"], row["drafts_offered"],
               row["reasoning_sha256"], row["output_sha256"], digest(path), flush=True)
+        if conditional:
+            # Device-resident-only rows publish IDs but can leave x untouched.
+            layers = [(w, x if any(v < 256 for v in group) else None, ids)
+                      for (w, x, ids), group in zip(layers, routes[600:], strict=True)]
+            print("conditional x", sum(x is not None for _, x, _ in layers), flush=True)
         # Hash only fields guaranteed published on all layers. Miss buffers
         # contain stale values at GPU-owned positions.
         sequences = dict(inputs=layers, placements=routes[600:], calibration=routes[:600], swaps=batches)
@@ -495,6 +500,8 @@ def eu_check():
 
 
 def main():
+    if sys.argv[1:] == ["prose-conditional"]:
+        return prose_layers(True)
     if sys.argv[1:] == ["prose-layers"]:
         return prose_layers()
     if sys.argv[1:] in (["mixed-agent"], ["mixed-prose"]):
