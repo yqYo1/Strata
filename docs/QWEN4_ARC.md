@@ -15645,3 +15645,176 @@ Retire after push (files, bytes, relative list).
 
     /tmp/strata-q4-qsa-audit-mj3c3l_u 60 840832 1b1f46a2e0da1ce36e76dcf17ceaf812826c72875c904db5e05104d8eb125280
     /tmp/strata-q4-qsa-timing-py7hupm_ 240 1469965 7e1bf0ad4eb4628623a715fae1b82a9620d3e9b4963e1449d9a52d3f78e8c4b6.
+
+### Qwen4 G13 sustained generation and fixed quality
+
+Trial at d7908dea4a5b1ee3dffcbedddff7f0aa1d21f1a2. Keep the original test controllers in trial history. No runtime adoption. The same G13 build remains needed for separate decode and precision checks.
+
+##### G13 sustained generation crossover
+
+Run host tests, then qsa.py code and separately qsa.py prose.
+G13 standard adaptive service, calibrated 2244 initial slots,
+DFlash2 Q4 spec 8 threshold 0.6, NVFP4, Engram RAM, 65536 context,
+layer major 4096/2048 cap 40960. Fix balance off. Opening code
+33184 and prose 33254 fresh tokens. Require router plan and loan
+match, complete thinking and answer with >=1024 generated,
+unchanged code answer with >=60% acceptance. Report prose acceptance
+as observed (weak below 40%). Stop a workload on any guard failure,
+new fault, timeout 1200 s code or 1500 s prose per process, 64 MiB
+text. No sampler. Record hashes and hold unequal generated sequences
+for fixed-prefix comparison. Different output or acceptance prevents
+attributing speed differences to decode implementation alone.
+
+Each case uses four independent process groups ABDC CDBA BCAD DACB.
+A mask 0 reference, B 1 paired, C 2 half PV, D 3 both. For AB AC
+AD BD CD separately require lower median prompt and TTFT with 3/4
+wins, and no lower median tg or higher median client wall than the
+first arm. D needs all five. Preserve paired wins on all metrics.
+Do not advance a failing arm for deployment. Distinguish variable
+generation from fixed-work tests and require quality, agent,
+state and full-context checks separately.
+
+##### G13 sustained results at d7bdf3ad2bc6ec12535e1f84c98617b5b1257dae
+
+59 host tests passed. 16 clean independent processes per workload.
+Same opening plan within each workload. Slots 2244, layer-major
+2048, code 33183 rows loan 967 capacity 2054356992, prose 33253
+loan 969 capacity 2057895936, all refilled. No prefix reuse.
+Hash key then samples in order. Group-arm, prompt ms, pp, TTFT s,
+generated, decode ms, tg, client wall s, drafts, answer and reasoning
+hash indices. Contrasts are median ratios (second/first, six decimals
+truncated) and wins for prompt, TTFT, tg and wall respectively.
+
+Code 33184 request
+89d5b557bde32636ffd92ee7717d4f3a9ba7b9188b5044b14dd7866dd6dd7c32.
+
+    0 99ceca676fbc02b8d8ba5ba58310339f19d54d2898d5c3ed477eda65220515bf
+    1 7dfe4aa0ba27ab24a55e3e7a6a5d0782d224cdfc6257ad7707e994d31b3c85ff
+    2 ef85f0b2c7a56a9b90f62790e7f11307a1bc5fc7af06321677ec5007f575dab8
+    3 12f822b79f7dc5aca6e6be9fe4ca84c0075af81f366ac12222f9722c470fd8d6
+
+    0-A 23741.4 1397.7 23.811 1949 21217.2 91.8594 45.003341 1680/1737 0 1
+    0-B 23240.6 1427.8 23.286 1949 21606 90.2064 44.868130 1680/1737 0 1
+    0-D 21217.8 1564 21.261 2066 23347 88.4910 44.586033 1763/1837 0 2
+    0-C 22835 1453.2 22.885 2066 22852.6 90.4055 45.710787 1763/1837 0 2
+    1-C 22248.7 1491.5 22.297 2066 23421.7 88.2088 45.694341 1763/1837 0 2
+    1-D 21725.1 1527.4 21.81 2066 23226.1 88.9517 45.011559 1763/1837 0 2
+    1-B 23714.2 1399.3 23.769 1949 21976.5 88.6856 45.712111 1680/1737 0 1
+    1-A 24055.8 1379.5 24.136 1949 21811.5 89.3565 45.922391 1680/1737 0 1
+    2-B 22937.6 1446.7 22.981 1949 21586.2 90.2892 44.545222 1680/1737 0 1
+    2-C 22482 1476 22.531 1949 21192.3 91.9674 43.698894 1684/1722 0 3
+    2-A 25459.6 1303.4 25.509 1949 24286.6 80.2500 49.767805 1680/1737 0 1
+    2-D 21797.9 1522.3 21.846 2066 22833 90.4831 44.656001 1763/1837 0 2
+    3-D 21492.2 1544 21.538 2066 22474.2 91.9276 43.987540 1763/1837 0 2
+    3-A 23129.9 1434.7 23.177 1949 20847.4 93.4889 43.999652 1680/1737 0 1
+    3-C 22619.7 1467 22.712 2066 23609 87.5090 46.289945 1763/1837 0 2
+    3-B 23048.6 1439.7 23.095 1949 22214.3 87.7363 45.284691 1680/1737 0 1
+
+    AB 0.968450, 4, 0.967338, 4, 0.987176, 1, 0.991499, 3
+    AC 0.943605, 4, 0.943604, 4, 0.985643, 1, 1.005272, 2
+    AD 0.904180, 4, 0.904081, 4, 0.990170, 1, 0.981482, 4
+    BD 0.933636, 4, 0.934606, 4, 1.003033, 3, 0.989897, 3
+    CD 0.958218, 4, 0.958115, 4, 1.004593, 2, 0.976335, 3
+
+Code A/B/C/D median tg 90.608/89.446/89.307/89.717. All final
+answers match. C repetition 2 has different reasoning and acceptance
+even from its other repetitions. D changed reasoning in all four.
+AB AC AD fail tg, AC also fails wall. BD and CD pass in isolation.
+Do not deploy. Fixed-prefix evidence needed including repeated C.
+
+Prose 33254 request
+8bb90f4d867345d027c2064c87d1cb7c8e31b8164f085843d41eaeb57707ab8d.
+
+    0 f0d7357f960f7c97c9d2d20d76663f3a358589d72ff7119ef8739468dea8c492
+    1 09fe116c27fd6cb8b98c6e864781dfa923847e0f460d225c3ac3e652bf083c10
+    2 cf3454f3744bff2c55f2dc4cae98cb5d77ea7c78e1e2573ad6ca6750fdb508e3
+    3 0f0fa1709ebbaf315bf058d4ffc1c89542f3c52e6a32350e9df7d4e1ddca687e
+
+    0-A 23902.8 1391.2 23.98 11700 276624 42.2957 300.553415 4060/5903 0 1
+    0-B 22865.5 1454.3 22.914 11700 275940.2 42.4005 298.829833 4060/5903 0 1
+    0-D 22045 1508.5 22.108 8813 204818.7 43.0283 226.892292 2875/4471 2 3
+    0-C 22349.4 1487.9 22.458 8813 199699.6 44.1313 222.128481 2875/4471 2 3
+    1-C 22327.2 1489.4 22.378 8813 202250.9 43.5746 224.603765 2875/4471 2 3
+    1-D 21784.7 1526.5 21.834 8813 201272.4 43.7864 223.082195 2875/4471 2 3
+    1-B 25201 1319.6 25.321 11700 308620.7 37.9106 333.913454 4060/5903 0 1
+    1-A 24775.5 1342.2 24.83 11700 302579.6 38.6675 327.382897 4060/5903 0 1
+    2-B 24713.8 1345.6 24.766 11700 301633 38.7889 326.371970 4060/5903 0 1
+    2-C 23765.1 1399.3 23.818 8813 217437.6 40.5312 241.227710 2875/4471 2 3
+    2-A 24634.9 1349.9 24.69 11700 299507 39.0642 324.168388 4060/5903 0 1
+    2-D 22397.2 1484.7 22.454 8813 215825.8 40.8339 238.253869 2875/4471 2 3
+    3-D 22559 1474.1 22.619 8813 216402.3 40.7251 238.986366 2875/4471 2 3
+    3-A 24553.4 1354.4 24.609 11700 299504.6 39.0645 324.083347 4060/5903 0 1
+    3-C 23439.3 1418.7 23.489 8813 216583 40.6911 240.046717 2875/4471 2 3
+    3-B 24093.1 1380.2 24.142 11700 303147.8 38.5950 327.266387 4060/5903 0 1
+
+    AB 0.992246, 2, 0.992068, 2, 0.990466, 1, 1.008309, 1
+    AC 0.930886, 4, 0.932006, 4, 1.078549, 4, 0.716774, 4
+    AD 0.903511, 4, 0.903912, 4, 1.073384, 4, 0.717539, 4
+    BD 0.910572, 4, 0.911139, 4, 1.083715, 4, 0.711626, 4
+    CD 0.970593, 4, 0.969856, 4, 0.995211, 3, 1.001066, 3
+
+Prose A/B/C/D median tg 39.064/38.692/42.133/41.931. AB fails
+prompt and TTFT wins, tg and wall. CD fails tg and wall. AC AD
+BD meet numerical performance criteria but both answer and reasoning
+change with half PV. Prose acceptance 64.30 to 68.78 percent. No
+weak classification. D fails prerequisites. No speed attribution
+across different generations or quality claim. Retain the prefill
+results separately. Follow with fixed teacher-forced distributions.
+Retire after push (files, bytes, relative digest).
+
+    /tmp/strata-q4-qsa-code-a87raykg 96 665781 76b22350df3c33ec47aa304cf423cc18b141ad601a950cbaa4bd57b0382efa57
+    /tmp/strata-q4-qsa-prose-3t2mh76h 96 926871 0c130f59b81bde976ff6e3da43c0372a5418d94576ef6e6865c4a33e3a7abfca.
+
+##### G13 teacher-forced distributions
+
+Run quality.py after the host suite on the unchanged G13 build.
+Six independent servers ABCDCA with the same masks as code/prose,
+fixed 33000-word request, >=32768 fresh tokens, identical request hash,
+placement and layer route. Check 1026 committed targets against the
+native target and top log probabilities, positions, drafts and full
+248320-column FP32 verifier dump. Exclude speculative suffixes.
+Stop on any guard failure. Limit dumps to 3 GiB per process. Retire
+after preserving checksums, counts, comparisons or first failed check.
+
+Require exact repeat logits AA and CC and exact paired QK AB and CD
+before attributing precision differences. For AC AD BD inspect first
+changed row, window shapes, KL(reference || trial) in nats and total
+variation including tails, top choice changes, target hits and mean
+negative log likelihood. Screen for mean KL <=0.001, mean TV <=0.01,
+absolute mean NLL change <=0.01 and target accuracy change <=1 percentage
+point. Report all comparisons even on a numerical miss. This synthetic
+sequence diagnoses the full model under forced history. It cannot
+qualify quality on natural text or provide speed evidence.
+
+##### Fixed G13 distribution result at 3979f152401b872c0133f5d414b3211abfac4752
+
+61 host tests passed. All six ABCDCA processes completed under guard.
+34805 fresh, zero reused, request SHA256
+0d49e9d769941383f85aac04a1de064555c6649445b72a7ca094705f8b6512a4.
+Each used one 34804-row layer call, chunk 2048, 1000 slots loaned
+and restored of 2244, capacity 2126716928. Each verified 888/900
+drafts accepted, 1026 committed positions, all target and top
+probability checks, 1031027952 bytes per raw logits stream.
+SHA256 of committed rows in order by arm group
+
+    A B A 2532546f0159f1d0090043f4f31f272d8bf5095e367694d51b31d6c4377e5e7e
+    C D C dceb0031f5ba32205dce51734a6880a58003305550b8107f19e4d1971fb591d3
+
+AA CC AB CD exact, no shape changes. AC AD BD each changed all
+1026 rows, starting at position 0 (width 1 lane 0 in both). Thus
+later speculative window changes at 8–14 and 131–134 cannot explain
+the first difference. Paired QK isolates cleanly here. Half PV
+rounds the scaled probability to half and changes accumulation
+(patch 22). No claim that rounding alone explains all subsequent
+drift. Mean/p99/max KL 0.000846985317/0.011254126/0.162594578,
+TV 0.004433692/0.052223457/0.269695993. Both maxima at index 129,
+newline after the forced end of reasoning, width 2 lane 0 in both,
+top ID 15 both, top logp -0.475723123 vs -1.023411483.
+15 top changes. Mean target NLL 0.340183622 vs 0.337556694,
+906 vs 907 hits. Pass fixed screen only. Keep the natural output
+difference and code repeat outlier open. Test matched natural history
+and fixed window shape separately before ruling on half PV.
+
+Retire after push, files, bytes, relative list digest
+
+    /tmp/strata-q4-quality-sbw0zzsa 24 6186516158 15a403e935fd12a591f23933b0169cd5c6d6651ae95763b6e2e59b74d0f15096.
