@@ -15785,3 +15785,11 @@ and logs after verification.
     clean 785 98d86e90190a1d44d1857c10c63781347e02cbf4aa34afa09956a7cf6ed7efbe
     screen 169144 a04b50fea2b9826f41a26a02237700ccfd7a2f80ef84b6c7f1f8eef73cd36bd5
     trace 40174 9d661d011ae96da830a210eb356ce14da59cd66f1d04c9540c1f54dab1893d32
+
+Removed c6701a890e standalone. Same five-arm warm plan, replace
+4 with gate Q4_K and up losslessly repacked per row. Eight 208
+byte block bodies followed by their eight FP16 scales, still 1680
+bytes. Check every plane and scale against original, all outputs
+against unchanged host and binary64. Require 4 beating 3,0,1,2
+every paired mean before further consideration. Compare 0..3 as
+before. Packing excluded, no duplicate model proposed.
