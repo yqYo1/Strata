@@ -12898,3 +12898,36 @@ four processes as planned at 5c83eea2c4 with all gates unchanged.
 Retire after push
 
     /tmp/strata-q4-clocks-8_x3aylk 10 49601 b9b90117cd64a2162f16a9d1e78592a720407099a006f97f59c76b7aae0f2593.
+
+##### G15 repeated clocks at fb382a8c86
+
+68 tests passed. All four independent Unbound code requests
+matched 33184 fresh, 1949 generated, 1680/1737, both G14 A hashes,
+493345/642560 hits, 2244 initial slots, 1599 MiB free. No faults.
+Prompt ms, pp, TTFT s, decode ms, tg, startup probe GB/s.
+
+    0A 24907.5 1332.3 24.956 23510.7 82.898 5.5
+    1T 25008.1 1326.9 25.058 23279.5 83.722 3.9
+    2T 24591.7 1349.4 24.640 23104.3 84.357 3.9
+    3A 24780.3 1339.1 24.830 24381.7 79.937 5.5
+
+Control max/min 1.037047 and timed/clean mean 0.968500 met the
+observer gates. Timed records in order, tuples count, wall ns,
+thread CPU ns and errors.
+
+    window strata decode timing: 271 windows, avg T 7.41, 7.19 tokens/window, 85.90 ms/window = verify 68.75 (GPU-reach wait 31.50 + per-layer host 33.47 [plan 0.21 actq 0.18 jobs 0.04 CPU 32.95] + stage 0.06) + commit/emit 1.06 + draft 8.15; per layer-window: CPU experts 11.65 (13.77 entries), VRAM hits 45.51, PCIe 0.00
+    Q4 decode exchange slots=5626 apply=271,2129619937,2122476479,0 wait=67,2115854966,2109386542,0 publish=67,170279,171778,0 upload=67,12578146,12324912,0 join=68,22162966,194315,0 worker=68,814035456,395578102,0
+    window strata decode timing: 271 windows, avg T 7.41, 7.19 tokens/window, 85.26 ms/window = verify 68.22 (GPU-reach wait 32.09 + per-layer host 32.40 [plan 0.20 actq 0.18 jobs 0.03 CPU 31.89] + stage 0.06) + commit/emit 1.07 + draft 7.78; per layer-window: CPU experts 11.65 (13.77 entries), VRAM hits 45.51, PCIe 0.00
+    Q4 decode exchange slots=5626 apply=271,2188420269,2174110449,0 wait=67,2172017231,2158512993,0 publish=67,152961,153188,0 upload=67,15108769,14873434,0 join=68,28510556,211665,0 worker=68,791795620,400020393,0
+
+Unexplained -0.00016 and 0.00944 ms per window after apply and
+join. Event wait alone 7.81 and 8.01 ms/window (thread CPU
+7.78 and 7.96). Residency upload 0.046 and 0.056, join 0.082
+and 0.105. Worker runs concurrently. Event waiting accounts for
+most of the gap. Its duration includes queue dependencies and
+cannot be interpreted as pure DMA or useful host arithmetic.
+Test a smaller exchange cap against 96, retaining the completion
+fence, placement validation and all driver safety settings.
+No execution changes adopted. Retire after push
+
+    /tmp/strata-q4-clocks-7sgckap5 24 169312 001209d002686a274b550ae16fc0a1685a85ff8504ae89760d1868f05c916aeb.
