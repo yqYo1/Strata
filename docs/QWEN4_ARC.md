@@ -14843,3 +14843,48 @@ G21 clock fingerprint digest and identical work. Compare the
 first differing input or top hash and its position against 0.
 Stop on first difference or failed check. This cannot resolve
 unobserved differences if they do not recur.
+
+##### G21 untimed window replay and decision
+
+548a5eb06b731f4a07ebc0ec602d18da304ebcd5 passed 76 tests
+and 0440 on the same 33184 fresh code tokens. Clocks off,
+window records on. All four runs matched all 280 G21 clock
+records, including accepted widths, input and verifier top-ID
+fingerprints. All 1949 generated and 1680/1737. Columns as in
+the clean table above. Diagnostic only.
+
+```
+0P0 1561.8 108.793 21247.0 21.292 17914.7 39.185
+1P4 1563.6 109.328 21223.1 21.267 17827.1 39.072
+2P4 1562.4 108.965 21238.7 21.284 17886.4 39.148
+3P0 1562.4 105.838 21238.6 21.337 18415.0 39.728
+```
+
+No first divergent record to replay. Host residency vectors
+compared equal during 8P4. This does not establish the device
+read sequence. The unmatched clean run has no window trace.
+The same mode and binary had previously produced 1949. No
+evidence that a fixed expression rewrite caused this. Vector
+MoE combination in native_moe.dp.cpp uses a rounded first
+product and explicit ordered FMA. Shape, different dispatch,
+a competing write or a different first prediction could still
+matter. Neither answer is an oracle. Do not infer numerical
+quality from the lengths or treat this as a quantizer failure.
+
+Hold G20 4P3 and G21 8P4, close this speed screen without
+promotion. Even without the mismatch, 5 lost the first clean
+pair and the apparent timing win moved into GPU reach. Do
+not repeat the same diagnostic indefinitely. If divergence
+recurs on a useful candidate, preserve the first affected
+window and compare slot ownership, mapped reads, inputs,
+draft shape and target scores before the top change. Check
+both paths against independently evaluated arithmetic with
+matched order, contraction and casts. Keep exact integer
+and state checks. No prefill or decode default change.
+
+Retire both captures after checks. The clock digest and
+per-process evidence are above. Keep G21 only to verify the
+build before the next decode experiment. Ordinary and unified
+fallbacks unchanged.
+
+    /tmp/strata-q4-clocks-9iljda7g 24 226474 f89e5246c6f50469e8a036e61683a73e8b5801c211ed0cde9ec43ea90ebf47db
