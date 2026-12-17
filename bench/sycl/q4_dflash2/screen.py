@@ -214,7 +214,7 @@ def service(root, revision, case, kind, mode=None, *, qsa_mask=None):
     require(len(rows) == (3 if case == "save" else 1), "request count")
     require(all(r["drafts_offered"] > 0 and r["drafts_accepted"] > 0 and r["ok"] and not r["truncated"]
                 for r in rows), "draft verification")
-    for msg in ("backend failed", "FATAL ", "the ring starts over", "SYCL exception", "mtp: draft layer loaded",
+    for msg in ("(res_put)", "backend failed", "FATAL ", "the ring starts over", "SYCL exception", "mtp: draft layer loaded",
                 "UR_RESULT_ERROR", "Exception caught", "device lost", "draft queue failed"):
         require(msg not in server, msg)
     stats = re.findall(r"dflash2 ring: request (\d+) resume (\d+) of (\d+): .*?rebuilt (\d+) rows \(missing (\d+)\)", server)

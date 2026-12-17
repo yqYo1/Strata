@@ -80,7 +80,7 @@ def pressure_profile(source):
     return result
 
 
-def inspect(parent, arm, window, trace, profile, *, layout=None, layer=True, short=None, dossier=False, sweep=None, recurrence=None, service_mask=None, quality=None, capture=None, timing=False, static_code=False, exchange=False, swaps=None, pool_dep=None, allocation=None, observe_rows=False):
+def inspect(parent, arm, window, trace, profile, *, layout=None, layer=True, short=None, dossier=False, sweep=None, recurrence=None, service_mask=None, quality=None, capture=None, timing=False, static_code=False, exchange=False, swaps=None, pool_dep=None, allocation=None, observe_rows=False, combine=None):
     for p in processes():
         try:
             if (p / "exe").readlink() != STATE / "build/strata":
@@ -100,6 +100,8 @@ def inspect(parent, arm, window, trace, profile, *, layout=None, layer=True, sho
                 require(item in env, item)
             require([x for x in env if x.startswith(b"STRATA_QWEN4_PREFILL_LOAN_END=")] ==
                     ([b"STRATA_QWEN4_PREFILL_LOAN_END=2244"] if allocation == "D" else []), "loan end")
+            require([x for x in env if x.startswith(b"STRATA_QWEN4_DECODE_COMBINE=")] ==
+                    ([b"STRATA_QWEN4_DECODE_COMBINE=1"] if combine else []), "mixed decode setting")
             if pool_dep is not None:
                 require([x for x in env if x.startswith(b"STRATA_POOL_")] ==
                         [f"STRATA_POOL_DEP={pool_dep}".encode()], "pool dependency setting")
@@ -283,7 +285,7 @@ def check_slots(server, slots):
             and "slot 0 verified" in server, ("initial slots", slots, allocated, filled))
 
 
-def process(root, revision, label, arm, case, window=40960, trace=False, *, sweep=None, recurrence=None, service_mask=None, capture=None, timing=False, static_code=False, exchange=False, swaps=None, pool_dep=None, allocation=None):
+def process(root, revision, label, arm, case, window=40960, trace=False, *, sweep=None, recurrence=None, service_mask=None, capture=None, timing=False, static_code=False, exchange=False, swaps=None, pool_dep=None, allocation=None, combine=None):
     check_inputs(case)
     profile = placement_profile()
     local = REPO / ".venv/bin/python"
@@ -356,6 +358,13 @@ def process(root, revision, label, arm, case, window=40960, trace=False, *, swee
             require(exchange and timing, "exchange clocks")
         require(swaps in (64, 96), "exchange trial scope")
         extra["STRATA_QWEN4_BENCH_SWAPS"] = str(swaps)
+    if combine is not None:
+        require(type(combine) is bool and case == "code" and arm == "Q" and not static_code
+                and service_mask == 0 and not trace and timing == exchange
+                and all(v is None for v in (pool_dep, allocation, swaps, sweep, recurrence, capture)),
+                "mixed decode scope")
+        if combine:
+            extra["STRATA_QWEN4_DECODE_COMBINE"] = "1"
     if pool_dep is not None:
         require(pool_dep in (0, 1) and case == "code" and arm == "Q" and not static_code
                 and swaps is None and not trace and service_mask is None and recurrence is None
@@ -375,7 +384,7 @@ def process(root, revision, label, arm, case, window=40960, trace=False, *, swee
     extra["STRATA_DF2_RING_LOG"] = "1"
     run(root, revision, label, cmd, 1500 if case == "prose" else 1200,
         lambda pid: inspect(pid, arm, window, trace, profile, sweep=sweep, recurrence=recurrence,
-                            service_mask=service_mask, capture=capture, timing=timing, static_code=static_code, exchange=exchange, swaps=swaps, pool_dep=pool_dep, allocation=allocation),
+                            service_mask=service_mask, capture=capture, timing=timing, static_code=static_code, exchange=exchange, swaps=swaps, pool_dep=pool_dep, allocation=allocation, combine=combine),
         session_limit=(4 if capture else 1) << 30,
         PATH=benchmark_path(), PYTHONDONTWRITEBYTECODE="1",
         STRATA_ESIMD_LV="2", STRATA_COPY_ENGINE="0", STRATA_QWEN4_LM_MAX_W=str(window), **extra)
@@ -390,7 +399,7 @@ def process(root, revision, label, arm, case, window=40960, trace=False, *, swee
     free = re.findall(r"(\d+) MiB of VRAM free with everything loaded", server)
     require(len(free) == 1 and int(free[0]) >= (1024 if allocation else 512), ("VRAM admission", free))
     print(label, "initial slots", slots, "free MiB", free[0], "profile", expected_profile, flush=True)
-    for marker in ("FATAL ", "backend failed", "SYCL exception", "the ring starts over", "OVERFLOW",
+    for marker in ("(res_put)", "Exception caught", "UR_RESULT_ERROR", "FATAL ", "backend failed", "SYCL exception", "the ring starts over", "OVERFLOW",
                    "prompt chunk 4096 ->"):
         require(marker not in server, marker)
     rows = measured(folder, case, 6 if case == "agent" else runs, exact=exact)

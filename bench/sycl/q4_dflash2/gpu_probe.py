@@ -234,14 +234,20 @@ def exchange_intervals():
         require(row["prompt_tokens"] == 4889, "short Q4 input")
         return
     pool = sys.argv[1:] in (["pool"], ["pool-clean"])
-    narrow = sys.argv[1:] == ["narrow-clocks"]
+    mixed = sys.argv[1:] in (["mixed-clocks"], ["mixed-clean"])
+    narrow = sys.argv[1:] == ["narrow-clocks"] or mixed
     labels = ("0D", "1B", "2B", "3D") if pool else ("0A", "1T", "2T", "3A")
     reference = None
-    for label in (("0E", "1A", "2A", "3E") if narrow else labels):
+    if narrow:
+        labels = ("0A", "1M", "2M", "3A") if mixed else ("0E", "1A", "2A", "3E")
+    for label in labels:
         timed = narrow or label.endswith("T") or sys.argv[1:] == ["pool"]
+        if mixed:
+            timed = sys.argv[1:] == ["mixed-clocks"]
         dep = int(label.endswith("D")) if pool else None
         row, = process(root, rev, label, "Q", "code", timing=timed, exchange=timed, pool_dep=dep,
-                       service_mask=(4 if label.endswith("E") else 0) if narrow else None)
+                       service_mask=(4 if label.endswith("E") else 0) if narrow else None,
+                       combine=label.endswith("M") if mixed else None)
         log = (root / label / "server.log").read_text(errors="replace")
         print(label, *(row[k] for k in ("prompt_ms", "ttft_s", "decode_ms", "decode_tps",
               "generated_tokens", "drafts_accepted", "drafts_offered", "reasoning_sha256",
@@ -250,6 +256,12 @@ def exchange_intervals():
                 (row["drafts_accepted"], row["drafts_offered"]) == (1680, 1737) and
                 row["reasoning_sha256"] == "7dfe4aa0ba27ab24a55e3e7a6a5d0782d224cdfc6257ad7707e994d31b3c85ff" and
                 log.count("(493345 hits / 642560 lookups)") == 1, "changed code work")
+        if mixed:
+            records = [s for s in log.splitlines() if s.startswith("Q4 decode combine recorded")]
+            print("recorded", label, records, flush=True)
+            require(bool(records) == label.endswith("M") and all(
+                re.fullmatch(r"Q4 decode combine recorded n=[2-8]", s) for s in records),
+                "mixed decode recording")
         if narrow:
             from service import check_routes
             key = (row["request_sha256"], check_routes(log, [row], "code"))
@@ -385,7 +397,7 @@ def main():
         return allocation_trial("ABCCBA", True)
     if sys.argv[1:] == ["cap"]:
         return swap_trial()
-    if sys.argv[1:] in (["admit"], ["clocks"], ["narrow-clocks"], ["pool"], ["pool-clean"]):
+    if sys.argv[1:] in (["admit"], ["mixed-clocks"], ["mixed-clean"], ["clocks"], ["narrow-clocks"], ["pool"], ["pool-clean"]):
         return exchange_intervals()
     if sys.argv[1:] == ["exchange"]:
         return exchange_check()

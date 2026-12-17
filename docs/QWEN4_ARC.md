@@ -14934,3 +14934,36 @@ Use poison in unused rows, reverse plan order, guard borders and require
 bit agreement with an independent scalar FP32 FMA oracle. Stop on failure.
 Only then consider model admission and clean paired timing under a
 separately pinned controller. No adoption based on fixture or recording.
+
+##### G22 product checks and comparison order
+
+d1f62f774b6e784981566d7566ea47cc8c93162f built all three products.
+Exact digests and sizes in tools/sycl/qwen4_dflash2_build.json.
+Regenerated context source matches. Retire the checked closed build log.
+
+    /tmp/q4-g22-build-BNDc4RJ 5530938 3fb7125b7f7c666682236e1459ff6f22f8744e392a1fe40d99f86cb436f05fcb
+
+Control defect review per 50b3a8cc9e. In generate.cpp the default
+single-device blocking path joins adapt_thr after draft, then waits on
+adapt_ev before assigning pending slots and uploading host_res for
+the next verification. create_queue(true) is in order here. G21 mode 4
+moved the waited table transfer ahead of the weight copies, keeping
+the bulk completion wait and checking host equality. The current
+res_put catches SYCL exceptions and returns failure, but res_upload
+drops this return code and res_put uses wait without asynchronous
+delivery. Reject diagnostic markers including (res_put) on both arms.
+No proof of an error in 8P4. Check failed publication explicitly in a
+follow-up engine build before adoption, including injected failure.
+A clean log cannot establish device slot identity. Keep first-divergence
+capture open for any recurrence even if a speed screen loses.
+
+Run 74 host tests, screen.py mask, gpu_probe.py admit (4889),
+then mixed-clocks and mixed-clean separately in AMMA order each.
+Independent fresh code processes, Unbound Q4_K_M DFlash2 8, NVFP4,
+65536 context, 33184 read, QSA mask 0, calibrated 2244 slots.
+A default and M decode combine on. Require matching routes, work,
+1949 generated, reasoning and output hashes, 1680/1737 acceptance,
+493345/642560 hit totals, recording only for M, placement and no faults.
+Use clocks for attribution only. Require lower clean decode time in
+both pair directions and no mean prefill loss to advance. Hold on
+failed checks, preserve individual rows. No change to qualification.
