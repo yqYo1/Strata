@@ -15686,3 +15686,20 @@ Base USM and both role offsets are 4-byte aligned. Compare 1/0,
 testing each respective change. Input prep excluded including the
 added 256 bytes per activation, same input stride for all kernels.
 Do not promote without subsequent preparation-inclusive evidence.
+
+da4bb17b0e passed both processes, four traced launches. All
+arms bitwise equal to matched host, worst 1.65520263e-8.
+All five pair comparisons won, but alignment alone is marginal
+(round 1 2 vs 0 differs by 0.00035 us) and the first 0 again
+runs slower. Preserve 01233210 us. Recheck alignment only if
+needed. Retire verified standalone and logs.
+
+    988.2810 721.4083 726.5506 721.0370 721.3751 726.2764 721.0777 726.8985
+    726.7974 721.4250 726.3789 721.1420 720.9315 727.2498 721.1207 726.8320
+    726.8893 721.1987 726.7005 721.3102 720.9997 726.6046 721.1888 726.7996
+
+    /tmp/strata-q4-gumix-0oFJVqEs
+    build.sha256 103 fe48ad69f002272c8952d33193bd014c1ff05952d8dbb92bc466f3432811e08f
+    clean 638 4ff30171439e1611fbb86608698d186402c9f232017be6d5f9c43753820c8c9b
+    screen 161536 3342ab19f024a3426e91b683a8a5ff4f472626a801c8f5e43bf0afc841b41519
+    trace 34412 03ff4d9d091073731020a0cf3ab880e43c509e4ddf41efbf8fdf5b2bca58125d
