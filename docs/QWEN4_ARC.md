@@ -15767,3 +15767,21 @@ word reads on the same allocation as 0. Compare 0 vs 4, 1,2
 vs 0 and 3 vs all. Require every paired mean win vs 0 and both
 partial changes for 3 to advance to production comparison.
 Retain separate gains and failures.
+
+c6701a890e passed five traced submissions and separate clean
+checks. Same worst normalized errors as 7c1643fb7b with 4
+matching 0. 4012332104 us. 0 beats 4, 1 and 2 beat 0, and 3
+beats 4,0,2 but loses to 1 each round. Hold 3 for this kernel.
+The initial gap with 4 overstates the format benefit. Investigate
+Q6 block layout without changing precision. Retire standalone
+and logs after verification.
+
+    843.7879 197.5156 166.7480 187.8632 186.5768 187.1112 188.0464 168.3548
+    199.0102 843.9828 844.0052 197.4223 167.1854 187.8144 186.5987 187.0998
+    188.0879 167.9049 198.6074 844.2326 843.7001 197.5527 167.0714 187.8847
+
+    /tmp/strata-q4-gumix-itz9KvDu
+    build.sha256 103 59b4bfc9f67fa4c74565612bd868737dd2884af4434b5de8c323dc173bdc127d
+    clean 785 98d86e90190a1d44d1857c10c63781347e02cbf4aa34afa09956a7cf6ed7efbe
+    screen 169144 a04b50fea2b9826f41a26a02237700ccfd7a2f80ef84b6c7f1f8eef73cd36bd5
+    trace 40174 9d661d011ae96da830a210eb356ce14da59cd66f1d04c9540c1f54dab1893d32
