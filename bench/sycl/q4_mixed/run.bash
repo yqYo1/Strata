@@ -21,6 +21,7 @@ check() {
     git diff --quiet "$rev" -- "$dir" docs/QWEN4_ARC.md tools/sycl/qwen4_arc_gpu.sha256
     sha256sum --check --quiet tools/sycl/qwen4_arc_gpu.sha256
     sha256sum --check --quiet <<'HASH'
+122651d7860e67d17f01ac0b44f12d4532fb341fa85f6e8837e562da1aa0c038  /opt/intel/oneapi/2026.2/lib/libumf.so.1
 abfb194cb3711ee1dd86136271b8529ef8890003b3788e0bb401becf46854844  /opt/intel/oneapi/compiler/2026.2/lib/libsycl.so
 b276ed65d8e8a25f4e6a0cc5241ff370fcc446f77d4e33c607ea91e9549102b4  /opt/intel/oneapi/compiler/2026.2/lib/libur_adapter_level_zero_v2.so.0
 1749e35d6f21f1a15e732ab34e12aff9976380abbd64bbd840e21099b99a3582  /opt/intel/oneapi/compiler/2026.2/lib/libur_loader.so.0
@@ -49,7 +50,7 @@ for mode in trace clean; do
     fi
     (ulimit -f 32768
      exec timeout -k 10 120 env -i PATH=/usr/bin:/bin HOME="$HOME" LC_ALL=C \
-        LD_LIBRARY_PATH="$compiler/lib" ONEAPI_DEVICE_SELECTOR=level_zero:gpu \
+        LD_LIBRARY_PATH=/opt/intel/oneapi/2026.2/lib:/opt/intel/oneapi/2026.2/opt/compiler/lib ONEAPI_DEVICE_SELECTOR=level_zero:gpu \
         UR_ADAPTERS_FORCE_LOAD="$compiler/lib/libur_adapter_level_zero_v2.so.0" \
         UR_L0_V2_FORCE_DISABLE_COPY_OFFLOAD=1 NEOReadDebugKeys=1 EnableDirectSubmission=0 \
         STRATA_COPY_ENGINE=0 STRATA_SYCL_PREFILL_SAME_QUEUE=1 STRATA_SYCL_VERIFY_NATIVE_CAPTURE=0 \

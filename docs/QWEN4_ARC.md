@@ -15629,3 +15629,13 @@ on paired means. Require 3 faster than 0 every round to pursue
 this kernel, report each separate contribution. No production
 baseline, model gain or activation equivalence inferred. Stop on
 failed checks and retain build and logs only through verification.
+
+fc820bebfd built but trace exited 134 with zero UR adapters,
+no GPU found and no kernel submitted. Use the qualified oneAPI
+2026.2 library paths including UMF, same plan. Retire failed
+standalone after checks.
+
+    /tmp/strata-q4-gumix-CIEmPDNX
+    screen 166088 6c00d55f9551621de951c8f539108e6628bafbe1bf75d0a397c7cda1cffcc8b0
+    build.sha256 103 8642031cd480842d6b8901836908cd7dd3f08ad088c810c9e20b1ea007534a92
+    trace 576 4bea9139161636e25dc757dbb913cea367be46678c9b865ddda7ce18229585d6
