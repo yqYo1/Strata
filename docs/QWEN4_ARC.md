@@ -14727,3 +14727,31 @@ identical, complete 67 split batches in modes 5 and 3. Modes
 4 and 5 include full host table checks. Stop on first failure
 and investigate before timing. Retain dumps only through checks
 or mismatch diagnosis. G20 clock mismatch remains open.
+
+##### G21 early table numerical result and timing plan
+
+f4a09880af6a4f8eb26e444bb42651a60c36c56d passed 76 tests.
+Modes 0,5,4,2,3,1 all matched G18 logits and layer hashes
+from G20 prefix numerical result. All 15 pairwise comparisons
+identical, including widths. 33184 read, 1949 generated,
+1680/1737, 271 windows, 10840 layer inputs each. Identical
+routes and swap lists. Both split modes drained all 67.
+Full host comparison passed for modes 4 and 5. Instrumented
+TG in order 77.263 79.724 79.589 79.698 80.242 80.074.
+Retire after file count, byte and SHA256 checks
+
+    /tmp/strata-q4-natural-y9d33t0q 48 12471490090 0653edfc23df82ab21d5192a9ee67ec71d690e05cbbfc28f488063ad206b8b48
+
+After 76 tests run gpu_probe.py early-clocks then early-clean,
+each 052413314250 fresh independent processes. Same G20
+clock work, no layer or logit dump. Require 9 calibration and
+271 code window fingerprints identical across clock runs,
+including verifier predictions for uncommitted rows. No hashes
+or timers in clean runs. Stop on any mismatch and retain first
+difference. Require 5626 slots on clocks and 493345 hits on
+all. Compare 0 to 1, 1 to 2, 2 to 3, 2 to 4, 3 to 5, 4 to 5
+and 0 to 5 in each direction. Mechanism needs reduced mean
+apply + join + tail vs 0 and 3 for 5. Inspect worker and
+verify separately. No adding tail to verify. Clean evidence
+needs both TG wins and no mean PP loss. Hold mixed directions
+for further testing. No qualification from one code prompt.

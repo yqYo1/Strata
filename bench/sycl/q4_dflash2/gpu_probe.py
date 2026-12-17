@@ -235,17 +235,19 @@ def exchange_intervals():
         return
     pool = sys.argv[1:] in (["pool"], ["pool-clean"])
     narrow = sys.argv[1:] == ["narrow-clocks"]
-    prefix = sys.argv[1:] in (["prefix-clocks"], ["prefix-clean"])
+    early = sys.argv[1:] in (["early-clocks"], ["early-clean"])
+    prefix = early or sys.argv[1:] in (["prefix-clocks"], ["prefix-clean"])
     labels = ("0D", "1B", "2B", "3D") if pool else ("0A", "1T", "2T", "3A")
     if prefix:
-        labels = tuple(f"{i}P{mode}" for i, mode in enumerate("01233210"))
+        labels = tuple(f"{i}P{mode}" for i, mode in enumerate("052413314250" if early else "01233210"))
     reference = None
     for label in (("0E", "1A", "2A", "3E") if narrow else labels):
-        timed = narrow or label.endswith("T") or sys.argv[1:] in (["pool"], ["prefix-clocks"])
+        timed = narrow or label.endswith("T") or sys.argv[1:] in (["pool"], ["prefix-clocks"], ["early-clocks"])
         mode = int(label[-1]) if prefix else None
         dep = int(label.endswith("D")) if pool else None
         row, = process(root, rev, label, "Q", "code", timing=timed, exchange=timed, pool_dep=dep,
-                       service_mask=(4 if label.endswith("E") else 0) if narrow or prefix else None, prefix=mode)
+                       service_mask=(4 if label.endswith("E") else 0) if narrow or prefix else None, prefix=mode,
+                       window_hash=early and timed)
         log = (root / label / "server.log").read_text(errors="replace")
         print(label, *(row[k] for k in ("prompt_ms", "ttft_s", "decode_ms", "decode_tps",
               "generated_tokens", "drafts_accepted", "drafts_offered", "reasoning_sha256",
@@ -255,7 +257,19 @@ def exchange_intervals():
                 row["reasoning_sha256"] == "7dfe4aa0ba27ab24a55e3e7a6a5d0782d224cdfc6257ad7707e994d31b3c85ff" and
                 log.count("(493345 hits / 642560 lookups)") == 1, "changed code work")
         if prefix:
-            require(log.count("Q4 prefix mode=3 split=67 waits=67 ns=") == int(mode == 3), "split count")
+            if mode in (3, 5):
+                require(log.count(f"Q4 prefix mode={mode} split=67 waits=67 ns=") == 1, "split count")
+            if early and timed:
+                windows = [s for s in log.splitlines() if s.startswith("Q4 window ")]
+                require(len(windows) == 280 and all(re.fullmatch(
+                    r"Q4 window [0-9]+ [1-8] [0-7] [0-9a-f]{16} [0-9a-f]{16}", s) for s in windows),
+                    "window record coverage")
+                if reference is None:
+                    baseline = windows
+                for index, (a, b) in enumerate(zip(baseline, windows, strict=True)):
+                    require(a == b, ("first window difference", label, index, a, b))
+            else:
+                require("Q4 window " not in log, "unexpected window observer")
             print("prefix", label, row["read_tokens"], row["request_sha256"], flush=True)
         if narrow or prefix:
             from service import check_routes
@@ -392,7 +406,7 @@ def main():
         return allocation_trial("ABCCBA", True)
     if sys.argv[1:] == ["cap"]:
         return swap_trial()
-    if sys.argv[1:] in (["admit"], ["clocks"], ["narrow-clocks"], ["prefix-clocks"], ["prefix-clean"], ["pool"], ["pool-clean"]):
+    if sys.argv[1:] in (["admit"], ["early-clocks"], ["early-clean"], ["clocks"], ["narrow-clocks"], ["prefix-clocks"], ["prefix-clean"], ["pool"], ["pool-clean"]):
         return exchange_intervals()
     if sys.argv[1:] == ["exchange"]:
         return exchange_check()

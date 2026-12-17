@@ -80,7 +80,7 @@ def pressure_profile(source):
     return result
 
 
-def inspect(parent, arm, window, trace, profile, *, layout=None, layer=True, short=None, dossier=False, sweep=None, recurrence=None, service_mask=None, quality=None, capture=None, timing=False, static_code=False, exchange=False, swaps=None, pool_dep=None, allocation=None, observe_rows=False, prefix=None):
+def inspect(parent, arm, window, trace, profile, *, layout=None, layer=True, short=None, dossier=False, sweep=None, recurrence=None, service_mask=None, quality=None, capture=None, timing=False, static_code=False, exchange=False, swaps=None, pool_dep=None, allocation=None, observe_rows=False, prefix=None, window_hash=False):
     for p in processes():
         try:
             if (p / "exe").readlink() != STATE / "build/strata":
@@ -103,6 +103,8 @@ def inspect(parent, arm, window, trace, profile, *, layout=None, layer=True, sho
             require([x for x in env if x.startswith(b"STRATA_QWEN4_DECODE_PREFIX=")] ==
                     ([] if prefix is None else [f"STRATA_QWEN4_DECODE_PREFIX={prefix}".encode()]),
                     "decode prefix mode")
+            require([x for x in env if x.startswith(b"STRATA_QWEN4_WINDOW_HASH=")] ==
+                    ([b"STRATA_QWEN4_WINDOW_HASH=1"] if window_hash else []), "window hash setting")
             if pool_dep is not None:
                 require([x for x in env if x.startswith(b"STRATA_POOL_")] ==
                         [f"STRATA_POOL_DEP={pool_dep}".encode()], "pool dependency setting")
@@ -301,7 +303,7 @@ def prefix_receipt(server, mode, timed):
     return splits
 
 
-def process(root, revision, label, arm, case, window=40960, trace=False, *, sweep=None, recurrence=None, service_mask=None, capture=None, timing=False, static_code=False, exchange=False, swaps=None, pool_dep=None, allocation=None, prefix=None):
+def process(root, revision, label, arm, case, window=40960, trace=False, *, sweep=None, recurrence=None, service_mask=None, capture=None, timing=False, static_code=False, exchange=False, swaps=None, pool_dep=None, allocation=None, prefix=None, window_hash=False):
     check_inputs(case)
     profile = placement_profile()
     local = REPO / ".venv/bin/python"
@@ -386,6 +388,9 @@ def process(root, revision, label, arm, case, window=40960, trace=False, *, swee
                 and ((capture is not None and swaps == 96 and service_mask == 0)
                      or (swaps is None and service_mask == 0 and (capture is None or (timing and not audit)))), "prefix scope")
         extra["STRATA_QWEN4_DECODE_PREFIX"] = str(prefix)
+    if window_hash:
+        require(prefix in range(6) and timing and exchange and capture is None, "window hash scope")
+        extra["STRATA_QWEN4_WINDOW_HASH"] = "1"
     if exchange:
         require(timing and not static_code, "adaptive timing only")
         extra["STRATA_QWEN4_DECODE_EXCHANGE"] = "1"
@@ -400,7 +405,7 @@ def process(root, revision, label, arm, case, window=40960, trace=False, *, swee
     extra["STRATA_DF2_RING_LOG"] = "1"
     run(root, revision, label, cmd, 1500 if case == "prose" else 1200,
         lambda pid: inspect(pid, arm, window, trace, profile, sweep=sweep, recurrence=recurrence,
-                            service_mask=service_mask, capture=capture, timing=timing, static_code=static_code, exchange=exchange, swaps=swaps, pool_dep=pool_dep, allocation=allocation, prefix=prefix),
+                            service_mask=service_mask, capture=capture, timing=timing, static_code=static_code, exchange=exchange, swaps=swaps, pool_dep=pool_dep, allocation=allocation, prefix=prefix, window_hash=window_hash),
         session_limit=(4 if capture else 1) << 30,
         PATH=benchmark_path(), PYTHONDONTWRITEBYTECODE="1",
         STRATA_ESIMD_LV="2", STRATA_COPY_ENGINE="0", STRATA_QWEN4_LM_MAX_W=str(window), **extra)
