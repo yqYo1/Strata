@@ -13354,3 +13354,53 @@ reasoning or acceptance requires matched work and first divergent
 input analysis before attribution. Code-derived C needs held-out
 workloads. No adoption from these timings. Retire captures and
 generated profiles after compact evidence.
+
+##### G16 allocation result at 6b3af659b0
+
+70 tests passed. All six processes passed admission and accounting
+with the expected slots and 1599/1193/1193 MiB free. No driver
+faults. Unbound 33184 fresh, prompt ms, pp, TTFT s, decode ms,
+generated, accepted, offered, reasoning and answer SHA256 and hits.
+
+    0A TG 83.199 accepted 0.9672 wall 48.146 code answer True
+    allocation 0A 24698.3 1343.6 24.745 23425.7 1949 1680 1737 7dfe4aa0ba27ab24a55e3e7a6a5d0782d224cdfc6257ad7707e994d31b3c85ff 99ceca676fbc02b8d8ba5ba58310339f19d54d2898d5c3ed477eda65220515bf 493345 642560
+    window strata decode timing: 271 windows, avg T 7.41, 7.19 tokens/window, 86.44 ms/window = verify 69.22 (GPU-reach wait 32.08 + per-layer host 33.28 [plan 0.21 actq 0.18 jobs 0.04 CPU 32.76] + stage 0.06) + commit/emit 1.02 + draft 8.57; per layer-window: CPU experts 11.65 (13.77 entries), VRAM hits 45.51, PCIe 0.00
+    Q4 decode exchange slots=5626 apply=271,2034063985,2022652490,0 wait=67,2017620790,2006933301,0 publish=67,170219,172427,0 upload=67,15259128,14966827,0 join=68,33066160,223644,0 worker=68,848946537,411987764,0
+    slots and residual (5626, 0.00221348708486957)
+    1B TG 84.896 accepted 0.966 wall 49.078 code answer True
+    allocation 1B 24910.4 1332.1 24.959 24147.3 2050 1761 1823 a219a9a6762114c3d36764d6f724ae0afbb52a0fe4406f0101b9f501bdbd94f2 99ceca676fbc02b8d8ba5ba58310339f19d54d2898d5c3ed477eda65220515bf 534648 676480
+    window strata decode timing: 291 windows, avg T 7.26, 7.04 tokens/window, 82.98 ms/window = verify 65.56 (GPU-reach wait 31.94 + per-layer host 29.78 [plan 0.21 actq 0.18 jobs 0.03 CPU 29.27] + stage 0.06) + commit/emit 1.03 + draft 8.22; per layer-window: CPU experts 10.29 (12.18 entries), VRAM hits 45.93, PCIe 0.00
+    Q4 decode exchange slots=6105 apply=291,2356793253,2347647602,0 wait=72,2341570540,2333167345,0 publish=72,180032,182280,0 upload=72,14069485,13678710,0 join=73,17496570,225304,0 worker=73,865146295,429573054,0
+    slots and residual (6105, 0.010928443298968915)
+    2C TG 85.693 accepted 0.9586 wall 48.825 code answer True
+    allocation 2C 24828.1 1336.6 24.928 23922.7 2050 1761 1837 a219a9a6762114c3d36764d6f724ae0afbb52a0fe4406f0101b9f501bdbd94f2 99ceca676fbc02b8d8ba5ba58310339f19d54d2898d5c3ed477eda65220515bf 533007 680960
+    window strata decode timing: 291 windows, avg T 7.31, 7.04 tokens/window, 82.21 ms/window = verify 65.04 (GPU-reach wait 31.89 + per-layer host 29.31 [plan 0.20 actq 0.18 jobs 0.03 CPU 28.81] + stage 0.06) + commit/emit 1.13 + draft 9.28; per layer-window: CPU experts 10.74 (12.71 entries), VRAM hits 45.79, PCIe 0.00
+    Q4 decode exchange slots=5986 apply=291,1940519836,1924417210,0 wait=72,1923498361,1911873467,0 publish=72,172248,174377,0 upload=72,12065944,11764063,0 join=73,23384551,208658,0 worker=73,885689446,450952702,0
+    slots and residual (5986, 0.011187673539508225)
+    3C TG 87.517 accepted 0.9586 wall 47.979 code answer True
+    allocation 3C 24533.4 1352.6 24.577 23424.1 2050 1761 1837 a219a9a6762114c3d36764d6f724ae0afbb52a0fe4406f0101b9f501bdbd94f2 99ceca676fbc02b8d8ba5ba58310339f19d54d2898d5c3ed477eda65220515bf 533007 680960
+    window strata decode timing: 291 windows, avg T 7.31, 7.04 tokens/window, 80.50 ms/window = verify 64.14 (GPU-reach wait 31.14 + per-layer host 29.29 [plan 0.20 actq 0.18 jobs 0.03 CPU 28.80] + stage 0.05) + commit/emit 1.08 + draft 8.50; per layer-window: CPU experts 10.74 (12.71 entries), VRAM hits 45.79, PCIe 0.00
+    Q4 decode exchange slots=5986 apply=291,1959238143,1947989904,0 wait=72,1943384162,1932686417,0 publish=72,179468,180125,0 upload=72,14790543,14519448,0 join=73,12934677,196376,0 worker=73,785916534,386519408,0
+    slots and residual (5986, 0.0027738144329889636)
+    4B TG 84.236 accepted 0.966 wall 49.207 code answer True
+    allocation 4B 24848.7 1335.4 24.903 24336.5 2050 1761 1823 a219a9a6762114c3d36764d6f724ae0afbb52a0fe4406f0101b9f501bdbd94f2 99ceca676fbc02b8d8ba5ba58310339f19d54d2898d5c3ed477eda65220515bf 534648 676480
+    window strata decode timing: 291 windows, avg T 7.26, 7.04 tokens/window, 83.63 ms/window = verify 66.07 (GPU-reach wait 32.29 + per-layer host 29.79 [plan 0.21 actq 0.18 jobs 0.04 CPU 29.28] + stage 0.06) + commit/emit 1.06 + draft 8.45; per layer-window: CPU experts 10.29 (12.18 entries), VRAM hits 45.93, PCIe 0.00
+    Q4 decode exchange slots=6105 apply=291,2299497367,2272522935,0 wait=72,2284073485,2257732251,0 publish=72,175434,175929,0 upload=72,14256498,13992953,0 join=73,43454836,224230,0 worker=73,914126844,455404539,0
+    slots and residual (6105, -0.0013821408934671098)
+    5A TG 82.819 accepted 0.9672 wall 48.426 code answer True
+    allocation 5A 24866.8 1334.5 24.921 23533.3 1949 1680 1737 7dfe4aa0ba27ab24a55e3e7a6a5d0782d224cdfc6257ad7707e994d31b3c85ff 99ceca676fbc02b8d8ba5ba58310339f19d54d2898d5c3ed477eda65220515bf 493345 642560
+    window strata decode timing: 271 windows, avg T 7.41, 7.19 tokens/window, 86.84 ms/window = verify 70.08 (GPU-reach wait 32.29 + per-layer host 34.01 [plan 0.21 actq 0.18 jobs 0.04 CPU 33.49] + stage 0.06) + commit/emit 1.09 + draft 8.47; per layer-window: CPU experts 11.65 (13.77 entries), VRAM hits 45.51, PCIe 0.00
+    Q4 decode exchange slots=5626 apply=271,1931365647,1924939702,0 wait=67,1917735009,1912255164,0 publish=67,186948,174471,0 upload=67,12139811,11900846,0 join=68,17624630,192032,0 worker=68,825360835,416050337,0
+    slots and residual (5626, 0.008153959409598954)
+
+A/B/C mean tg 83.009/84.566/86.605 and CPU ms per window
+33.125/29.275/28.805. All three comparisons passed paired CPU
+and tg gates, mean prompt and TTFT within 5%. C has fewer hits
+per lookup than B. B and C agree on generated text but differ
+on offers. A is shorter. Client wall seconds 48.286/49.143/48.402
+on average. No clean speed or answer latency gain established.
+Require fixed continuation and first difference attribution,
+including independent quality reference before adoption.
+Retire logs and two reproducible C profiles after push
+
+    /tmp/strata-q4-allocation-aud1qgjf 38 424435 c3133bd60ddc566a6650a464838a45ef9c4076a11f016ba9ac433f2708a467f9.
