@@ -14664,3 +14664,15 @@ Retain G20 through original build verification for the next
 residency upload test. Keep ordinary and unified fallbacks.
 Scope limited to this code request. No model qualification,
 clean speed claim or default change.
+
+##### G20 retirement for early residency test
+
+Clock and diagnostic consumers closed. Carry the unresolved
+reasoning change to a new comparison with window fingerprints.
+Verified G20 original 9c83eb008692531308fefd1f44f216b5fb36e910
+on origin/feature/sycl, source, recipe, generated inputs and
+all three sizes and executable hashes. No open jobs or files.
+After repeating checks retire just the panel state, 174 files,
+565134065 bytes, tree SHA256
+275f039d09d15f3eed0153815bb38cf35f8b1c99105bb16570542bf54c465725.
+Keep ordinary and unified builds.
