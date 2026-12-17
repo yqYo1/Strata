@@ -35,6 +35,18 @@ class Telemetry(unittest.TestCase):
         with self.assertRaises(RuntimeError):
             summarize(labels, values, 0, 8*NS)
 
+    def test_clock_reasons(self):
+        from gpu_probe import REASON
+        lines = ["Timestamp,DeviceId," + REASON]
+        for i, row in enumerate(self.lines[1:]):
+            lines.append(row.split(",")[0] + ",0," + ("N/A" if i == 2 else "Power" if i == 5 else "None"))
+        labels, values = parse("\n".join(lines), 0, 20*NS, 86390*NS, 20, [REASON])
+        size, result = summarize(labels, values, 0, 20*NS)
+        self.assertEqual(size, 17)
+        self.assertEqual(result[REASON], {"Power": 1, "None": 15})
+        with self.assertRaises(RuntimeError):
+            parse("\n".join(lines).replace("Power", ""), 0, 20*NS, 86390*NS, 20, [REASON])
+
     def test_lean(self):
         cols = [0, 1] + [2 + FIELDS.index(name) for name in LEAN]
         lines = [",".join(line.split(",")[i] for i in cols) for line in self.lines]

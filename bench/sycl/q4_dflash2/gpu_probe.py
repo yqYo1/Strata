@@ -1,5 +1,6 @@
 """Bounded, external B570 telemetry for the standard Unbound code request."""
 from concurrent.futures import ThreadPoolExecutor
+from collections import Counter
 import csv
 import datetime
 import json
@@ -21,6 +22,9 @@ SHA = "69f232bdabc7c786464103f5217d30ceea5b24a8a3cd11bdc116095b90cf0cc5"
 BDF = "0000:05:00.0"
 FIELDS = "utilization.gpu,utilization.compute,utilization.copy,memory.used,memory.read.bandwidth,memory.write.bandwidth,memory.bandwidth.utilization,pcie.rx.throughput.kbs,pcie.tx.throughput.kbs,clocks.current.graphics,temperature.memory,temperature.gpu,eu.active,eu.stall,eu.idle,power.draw".split(",")
 LEAN = "utilization.gpu,utilization.compute,utilization.copy,memory.used,clocks.current.graphics,temperature.memory".split(",")
+REASON = "clocks.throttle.reason"
+EXTENDED = FIELDS + ["clocks.current.memory", "clocks.requested.graphics",
+                     "power.draw.memory.instant", "power.draw.instant", REASON]
 COUNT = 120
 NS = 1_000_000_000
 
@@ -60,6 +64,10 @@ def parse(text, start, end, delta, count, fields=FIELDS):
         previous = stamp
         data = []
         for label, item in zip(labels, row[2:], strict=True):
+            if label == REASON:
+                require(item.strip() and len(item) <= 128, "empty or invalid clock reason")
+                data.append(None if item == "N/A" else item)
+                continue
             value = None if item == "N/A" else float(item)
             if value is not None:
                 require(math.isfinite(value) and value >= 0, (label, item))
@@ -81,6 +89,9 @@ def summarize(labels, samples, begin, end):
     result = {}
     for label, col in zip(labels, zip(*interior, strict=True), strict=True):
         good = [x for x in col if x is not None]
+        if label == REASON:
+            result[label] = dict(Counter(good)) if good else None
+            continue
         result[label] = ([len(good), min(good), statistics.median(good), max(good)] if good else None)
     return len(interior), result
 
@@ -108,8 +119,8 @@ def sample(log, done, fields):
 
 
 def main():
-    require(sys.argv[1:] in ([], ["lean"]) and digest(Path(sys.executable)) == PYTHON, "pinned interpreter")
-    fields = LEAN if sys.argv[1:] else FIELDS
+    require(sys.argv[1:] in ([], ["lean"], ["extended"]) and digest(Path(sys.executable)) == PYTHON, "pinned interpreter")
+    fields = {"lean": LEAN, "extended": EXTENDED}[sys.argv[1]] if sys.argv[1:] else FIELDS
     rev = git("rev-parse", "HEAD")
     require(rev == git("rev-parse", "@{u}") and not list(processes()), "busy or unpublished")
     admit(STATE)
@@ -133,7 +144,7 @@ def main():
             runs.append(row)
             print(label, {k: row[k] for k in ("request_sha256", "read_tokens", "generated_tokens",
                   "prompt_ms", "prompt_tps", "ttft_s", "decode_ms", "decode_tps", "drafts_accepted",
-                  "drafts_offered", "output_sha256")}, flush=True)
+                  "drafts_offered", "reasoning_sha256", "output_sha256")}, flush=True)
             if probe:
                 labels, samples = probe.result()
                 span = row["client_interval"]
@@ -145,7 +156,7 @@ def main():
         admit(STATE)
     require(len({r["request_sha256"] for r in runs}) == 1, "request changed")
     same = len({tuple(r[k] for k in ("generated_tokens", "drafts_offered", "drafts_accepted",
-                                     "output_sha256")) for r in runs}) == 1
+                                     "reasoning_sha256", "output_sha256")) for r in runs}) == 1
     for key in ("prompt_ms", "decode_ms"):
         a, b, c = [r[key] for r in runs]
         print(key, "observer ratio", b / ((a+c)/2), "control spread", max(a,c)/min(a,c),

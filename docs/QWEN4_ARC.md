@@ -12633,3 +12633,17 @@ Prioritize E in isolation for follow-up on current hardware.
 Retain earlier losses. No production promotion. Retire after push
 
     /tmp/strata-q4-qsa-code-u9jtl9k8 96 667250 25ddb52091c08afd0372d2af268703a93f802c15f9ac0d7057012ce96b5de0c2.
+
+##### G14 B570 resource recheck
+
+After 65 host tests run gpu_probe.py extended once. Same G12
+three independent server conditions, controls before and after,
+only middle observed with xpu-smi 2.4.0 unprivileged, 120 one-second
+samples, 200 s deadline. Keep the 50 ms clock limit, phase interior
+rules, PMT checks, matched output and acceptance plus reasoning,
+control spread <=1.05 and observer ratio 0.95 to 1.05 for overhead
+assessment. Add requested graphics and actual memory MHz, memory
+and device instantaneous W and clock reason counts. A missing
+reason differs from an explicit None. Compare code results and
+resource ranges to G12 for hypotheses only. No speed adoption,
+stop on guard failure and retire after preserving summaries.
