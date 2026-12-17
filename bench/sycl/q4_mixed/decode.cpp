@@ -75,7 +75,15 @@ static int dot4(unsigned x,unsigned y) {
 }
 // A lane handles one group of 16 weights per K block. Explicit reduction
 // order is shared with the host. Code extraction is checked separately.
-template<int F,bool sums=false,bool aligned=false,bool wide_w=false,bool wide_x=false>
+static sycl::uint4 plane(const Byte* p,bool odd) {
+    sycl::uint4 raw;
+    const Byte* base=(const Byte*)__builtin_assume_aligned(p-(odd?2:0),4);
+    __builtin_memcpy(&raw,base,16);
+    if(!odd) return raw;
+    return (raw>>16)|(sycl::uint4(raw[1],raw[2],raw[3],word(base+16))<<16);
+}
+template<int F,bool sums=false,bool aligned=false,bool wide_w=false,bool wide_x=false,
+         bool fix_low=false,bool fix_high=false>
 static float partial(const Byte* w,const Activation& a,int l) {
     float acc=0;
     int g=l/2, start=(l%2)*16;
@@ -91,8 +99,10 @@ static float partial(const Byte* w,const Activation& a,int l) {
         if constexpr(wide_w && F==q4)
             __builtin_memcpy(&lo,w+16+32*(g/2)+start,16);
         if constexpr(wide_w && F==q6) {
-            __builtin_memcpy(&lo,w+64*(l/8)+32*(g%2)+start,16);
-            __builtin_memcpy(&hi,w+128+32*(l/8)+start,16);
+            if constexpr(fix_low) lo=plane(w+64*(l/8)+32*(g%2)+start,k%2);
+            else __builtin_memcpy(&lo,w+64*(l/8)+32*(g%2)+start,16);
+            if constexpr(fix_high) hi=plane(w+128+32*(l/8)+start,k%2);
+            else __builtin_memcpy(&hi,w+128+32*(l/8)+start,16);
         }
         #pragma unroll
         for(int j=0;j<16;j+=4) {
@@ -123,7 +133,7 @@ static float partial(const Byte* w,const Activation& a,int l) {
     return acc;
 }
 constexpr int count=jobs*2*rows;
-template<bool wide_w,bool wide_x>
+template<bool low,bool high>
 void decode(sycl::queue& q,const Byte* data,const Activation* x,float* out) {
     constexpr int G=q4,U=q6;
     q.parallel_for(sycl::nd_range<1>(count*16,128),[=](sycl::nd_item<1> it)
@@ -132,8 +142,8 @@ void decode(sycl::queue& q,const Byte* data,const Activation* x,float* out) {
         int l=sg.get_local_linear_id(), i=it.get_global_linear_id()/16;
         int id=i/(2*rows), r=i%rows;
         auto base=data+id*rows*(G+U);
-        float v=(i/rows)%2 ? partial<U,true,true,wide_w,wide_x>(base+rows*G+r*U,x[id],l)
-                           : partial<G,true,true,wide_w,wide_x>(base+r*G,x[id],l);
+        float v=(i/rows)%2 ? partial<U,true,true,true,false,low,high>(base+rows*G+r*U,x[id],l)
+                           : partial<G,true,true,true,false>(base+r*G,x[id],l);
         for(int d=8;d;d/=2) v+=sycl::permute_group_by_xor(sg,v,d);
         if(!l) out[i]=v;
     });

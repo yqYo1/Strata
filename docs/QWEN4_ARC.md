@@ -15735,3 +15735,5 @@ weights only. Compare Q6 low plane realignment (1), high plane
 earlier and merge adjacent 32-bit words. Minimum offset 208 in
 row, maximum byte read 193 within a 210-byte block. All Q6 row
 bases are 4-byte aligned. Same paired criteria and safety gates.
+
+6a1aa97bde contained plan only. Clean checkout admission stopped before build. Pin the matching source for the same trial.
