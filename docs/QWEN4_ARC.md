@@ -15051,3 +15051,23 @@ ownership checks. The measured revision d1f62f774b is reachable from
 both pushed branches. Keep ordinary and unified fallbacks unchanged.
 
     174 565545637 7b5c10342b14845380606c0828deb7e0be1896de05cfbb629df572181ff505b9
+
+##### G23 guarded placement publication
+
+G22 tree matched and was removed under lock. Use the identical clean
+G22 0178-opt panel recipe, Niko base and environment plus local patch
+40. Manifest 84f0fa0321070b89d4825d127e5e99f7fad1ce71d864739dd08e9e6d6067e572.
+The in-order queue uses create_queue_impl(true) with the latched DPCT
+handler. Check that latch after waiting for expert copies before
+committing slots. At table transfer, wait_and_throw and check the
+latch. A failed table invalidates the serving process because the
+host mapping has already changed. Preserve the existing fatal SYCL
+exception policy. Verify the exact staged lambdas with the same
+16-case offline probe and repeat host, mask and model admission gates.
+No speed credit for this fix.
+
+Optional STRATA_QWEN4_RES_CHECK reads back all 10240 entries after
+each blocking adaptive publication, checks exact agreement, bounds
+and uniqueness on a single device. Use only in separate diagnostics.
+This tests the table before use, not weight payloads or later reads.
+Freeze model controls and comparison order separately before launch.

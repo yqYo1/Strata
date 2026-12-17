@@ -1,0 +1,55 @@
+--- a/engine/sycl/src/program/generate.cpp
++++ b/engine/sycl/src/program/generate.cpp
+@@ -6897,9 +6897,13 @@
+         // SYCL port: the in-order queue's memcpy, waited for: the copy is complete when this returns
+         try {
+-            dpct::get_in_order_queue().memcpy(dst, host_res.data(), host_res.size() * sizeof(int32_t)).wait();
++            dpct::get_in_order_queue().memcpy(dst, host_res.data(), host_res.size() * sizeof(int32_t)).wait_and_throw();
++            if (dpct::strata_common_async_failed.load()) {
++                std::cerr << "async failure (res_put)" << std::endl;
++                std::exit(1);
++            }
+             return 0;
+         } catch (sycl::exception const& exc) {
+             std::cerr << exc.what() << " (res_put)" << std::endl;
+-            return 1;
++            std::exit(1);
+         }
+     };
+@@ -9385,4 +9389,8 @@
+                              sycl::info::event_command_status::complete) return;
+                 }
++            if (dpct::strata_common_async_failed.load()) {
++                std::fprintf(stderr, "FATAL adaptive transfer before residency publication\n");
++                std::exit(1);
++            }
+             for (auto& st : stages) st->adapt_live = false;
+             unpin_blobs(pin_live);
+@@ -9399,4 +9407,27 @@
+             }
+             res_upload();
++            static const bool audit = std::getenv("STRATA_QWEN4_RES_CHECK") != nullptr;
++            if (audit) {
++                // Diagnostic only. This single-device check runs before the next verifier.
++                if (!d_res || !stages.empty() || host_res.size() != 40 * 256) std::exit(1);
++                std::vector<int32_t> readback(host_res.size());
++                dpct::get_in_order_queue().memcpy(readback.data(), d_res,
++                    readback.size() * sizeof(int32_t)).wait_and_throw();
++                if (dpct::strata_common_async_failed.load()) std::exit(1);
++                std::vector<unsigned char> seen(xcache.slots(), 0);
++                size_t occupied = 0;
++                for (size_t i = 0; i < readback.size(); ++i) {
++                    const int32_t slot = readback[i];
++                    if (slot != host_res[i] || (slot != strata::core::kNotResident &&
++                        (slot < 0 || size_t(slot) >= seen.size() || seen[slot]++))) {
++                        std::fprintf(stderr, "FATAL residency index=%zu device=%d host=%d\n",
++                                     i, int(slot), int(host_res[i]));
++                        std::exit(1);
++                    }
++                    occupied += slot >= 0;
++                }
++                std::fprintf(stderr, "Q4 residency checked entries=%zu occupied=%zu\n",
++                             readback.size(), occupied);
++            }
+             if (obs) obs->upload.add(stamp);
+         }

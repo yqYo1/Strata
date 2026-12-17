@@ -37,7 +37,8 @@ def extract(suffix):
     b = s.index("        auto res_upload =")
     put = s[a:s.index("    int32_t* d_res = nullptr;", a)]
     upload = s[b:s.index("        };\n", b) + 11]
-    check(sha((put + upload).encode()) == "9feca1ef16db013237ed7b6d535aa6cd154db6d5e004b47a9d7f44d34e2566f7", src)
+    if not suffix:
+        check(sha((put + upload).encode()) == "9feca1ef16db013237ed7b6d535aa6cd154db6d5e004b47a9d7f44d34e2566f7", src)
     return put, upload
 
 
@@ -90,13 +91,13 @@ def main():
     rev = git("rev-parse", "HEAD")
     check(rev == git("rev-parse", "@{u}") and not git("status", "--porcelain"), "revision")
     check(git("show", "HEAD:" + str(HERE.relative_to(ROOT))) == HERE.read_bytes().strip(), "controller")
-    put, upload = extract("-panel")
-    check(extract("") == (put, upload), "control differs")
+    put, upload = extract("")
     fixed = put.replace(".wait();", """.wait_and_throw();
             if (dpct::strata_common_async_failed.load()) {
                 std::cerr << "async failure (res_put)" << std::endl;
                 std::exit(1);
             }""").replace("return 1;", "std::exit(1);")
+    check(extract("-panel") == (fixed, upload), "actual guard differs")
     for tag, body in (("original", put), ("guarded", fixed)):
         source = (STUB + body + upload + END).encode()
         with tempfile.TemporaryDirectory(prefix="q4-res-check-") as tmp:
@@ -114,7 +115,7 @@ def main():
                     check(r.returncode == int(stopped) and r.stdout == expected, (mode, r))
                     check((b"(res_put)" in r.stderr) == (mode in (1, 2) or stopped), r.stderr)
                     print(scope or ["primary"], mode, r.returncode, r.stdout.strip())
-            check(sha(exe.read_bytes()) == binary and (put, upload) == extract("-panel"), "retirement")
+            check(sha(exe.read_bytes()) == binary and (fixed, upload) == extract("-panel"), "retirement")
 
 
 if __name__ == "__main__":
