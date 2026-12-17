@@ -15349,3 +15349,28 @@ handled a miss. Stop on incomplete evidence. This bounds the
 investigation of the publication switch. Hashing and route logging
 still affect timing. Keep the clean mismatch open if it does not
 recur and capture the first differing window in future clean probes.
+
+##### G23 conditional publication at dda975796f
+
+76 tests passed. E then B both reproduced 0E, 11700 tokens,
+4060/5903, 7640 windows, 3827908/4333760 hits. All 305600
+width, route ID and assignment records matched, including x on
+the 187195 layer-windows where the CPU served misses. All 600
+calibration rows and 1912 swap batches agreed. Both diagnostic
+files SHA256 42a23f80617e427cc3afafd9800f794cc1551ca28b7bf10eaee509f591a9f67e.
+Prompt ms, decode ms, wall s with observation enabled.
+
+    0E 20417 256851 277.292
+    1B 20407 251173 271.606
+
+No recurrence with either publication policy. This bounds the
+control check but cannot rule out timing-dependent failure, including
+in E. Keep 0f3c2b22dd prose result unqualified. No evidence to assign
+the mismatch to floating-point ordering. Subsequent engine trials
+should capture window inputs and verifier decisions in a bounded
+host buffer after verification, without per-layer hashing in timed
+runs. Preserve G23 for independent agent chunk tuning. Ordinary
+and unified builds still need publication guard integration with
+their own queue error handling. No deployment or target claim.
+
+    /tmp/strata-q4-prose-layers-6m5rv5mk 14 105457565 eed031f9d0ab2c53f0234a1784a9493997cb854529e2aca746e78db70084a52e
