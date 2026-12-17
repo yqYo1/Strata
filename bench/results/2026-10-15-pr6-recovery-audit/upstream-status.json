@@ -1,70 +1,114 @@
 {
   "schema": "strata-upstream-status-v3",
-  "queried_utc": "2026-12-02T00:29:56+00:00",
+  "queried_utc": "2026-12-17T06:32:07+00:00",
   "sole_upstream": "Niko1221/Strata",
   "skill": ".claude/skills/strata-upstream-sync/SKILL.md",
   "previous_observation": {
-    "queried_utc": "2026-11-30T00:57:46+00:00",
-    "observed_sha": "8db8753d55850a1e36cf61db19faf8f08fa90f30",
-    "status_commit": "ae43b40a3d5ee9fc3cfbe68cc4035558d923e369"
+    "queried_utc": "2026-12-15T06:35:37+00:00",
+    "observed_sha": "a88dd186889428aff77f9c1d2ad24974d06e2957",
+    "status_commit": "75173c977e9a50e43283dfb19b36ab3939f6a31a"
   },
-  "observed_sha": "8db8753d55850a1e36cf61db19faf8f08fa90f30",
-  "changed_since_previous_observation": false,
+  "observed_sha": "4f07a6b1821ddb9f367ed113d68341d7761b1ceb",
+  "changed_since_previous_observation": true,
   "source_fetched": true,
-  "fetch_command": "git fetch --no-tags origin refs/heads/main:refs/remotes/origin/main",
+  "fetch_command": "git fetch origin main",
   "remote_check": {
-    "command": "git ls-remote --symref origin HEAD refs/heads/main 'refs/tags/v*'",
-    "observed_sha": "8db8753d55850a1e36cf61db19faf8f08fa90f30",
+    "command": "git ls-remote --symref origin HEAD refs/heads/main refs/tags/v0.2.33 'refs/tags/v0.2.33^{}'",
+    "observed_sha": "4f07a6b1821ddb9f367ed113d68341d7761b1ceb",
     "matches_fetched_origin_main": true,
-    "checked_utc": "2026-12-02T00:29:56+00:00",
-    "tag": "v0.2.23",
-    "tag_object": "3cc9d598dcf98b7e7efd3cc706d818c97fceb292",
-    "peeled_tag_commit": "4560d03793482ef367294cfbd86a4df8d5679e72",
-    "commits_after_release_tag": 10,
+    "checked_utc": "2026-12-17T06:32:07+00:00",
+    "tag": "v0.2.33",
+    "tag_object": "a3b36b2abbf273b4f13967bb8f6c8a4b9074c892",
+    "peeled_tag_commit": "4f07a6b1821ddb9f367ed113d68341d7761b1ceb",
+    "commits_after_release_tag": 0,
     "latest_published_release_confirmed_by": "gh api repos/Niko1221/Strata/releases/latest",
+    "published_utc": "2026-12-16T14:00:51Z",
     "previous_release": {
-      "tag": "v0.2.22",
-      "tag_object": "a6f14f067fc4a2be660284039b33234937cbf555",
-      "peeled_tag_commit": "b28ca95e3e6847f2d5e317994f253b66716deeaa"
+      "tag": "v0.2.31",
+      "tag_object": "2a7b640af71f9f2de7f2dd010757b20fb61c799c",
+      "peeled_tag_commit": "53f58154dc32c889d34be7ccd2a0985fc4fa97c7"
     }
   },
   "new_interval": {
     "start": "146df3c468739147f520ac3816de806f71232571",
-    "target": "8db8753d55850a1e36cf61db19faf8f08fa90f30",
-    "commits": 3133,
-    "changed_paths": 14187,
+    "target": "209be8e612f987e3f1ccb76f74e2dd16368106eb",
+    "commits": 4908,
+    "changed_paths": 14454,
     "path_count_convention": "git diff --no-renames --name-only; a renamed file contributes both paths.",
-    "describe": "v0.2.23-10-g8db8753d5",
-    "source_access": "Fetched origin/main in the independent ghq clone and verified the advertised main and annotated release tag.",
+    "describe": "v0.2.28-65-g209be8e61",
+    "source_access": "Fetched origin/main and the annotated v0.2.28 tag in the independent ghq clone. No checkout was changed.",
     "integration_state": "fetched_not_imported",
     "whole_function_ledger_complete": false,
     "unmodified_hardware_tuned_performance_complete": false,
     "since_previous_check": {
-      "start": "4560d03793482ef367294cfbd86a4df8d5679e72",
-      "target": "8db8753d55850a1e36cf61db19faf8f08fa90f30",
-      "commits": 10,
-      "changed_paths": 23,
+      "start": "781d7d55abe30e99eb9394a8601f68536cf99f6c",
+      "target": "209be8e612f987e3f1ccb76f74e2dd16368106eb",
+      "commits": 723,
+      "changed_paths": 788,
       "by_top_level_area": {
-        "docs": 1,
-        "engine": 21,
-        "terminal": 1
+        ".github": 3,
+        "AGENTS.md": 1,
+        "README.md": 1,
+        "SUPPORTERS.md": 1,
+        "app": 134,
+        "docs": 65,
+        "engine": 289,
+        "notices": 1,
+        "terminal": 206,
+        "tools": 87
       },
-      "status": "scoped_review_complete",
+      "status": "fetched_initial_scope_review",
+      "release_notes": "https://github.com/Niko1221/Strata/releases/tag/v0.2.28",
+      "previous_scope_commit": "3347afb1e93c766cea270db0140bd61b5ef1bc5a",
       "decisions": {
-        "inkling_native_scheduling": {
-          "commit": "e473dc980a87f72dc8e1b7b5df69616bebc8a25f",
-          "scope": "Inkling2 multi-slot prefill minimum and timing counters. The backend default is zero and the CUDA backend requests 128. The fork's Qwen server has a separate prefill and admission implementation.",
-          "decision": "Keep the scheduling change outside this fork. Its settings and measurements apply to the Inkling2 serve loop."
+        "transfer_lifecycle": {
+          "commits": [
+            "94ef734096fedd3518efe160147b736b788f5cd2",
+            "f1a48f4e309c5a06e4b4a5d013e54769f9d14580",
+            "44027212c3831cc1a8f6b82d249ba22d2a27f080"
+          ],
+          "state": "requires_function_ledger",
+          "scope": "Compare shared download queue, verify/pause/resume/cancel and adoption of user-owned local GGUF through CLI, MCP and app. Port only supported model entries and preserve local files and cached partial downloads.",
+          "review": {
+            "report_sha256": "24dee3ba26b9ed26a2090aa29e769015ac48963bb7fa102cd3e1402be4f12adb",
+            "review_sha256": "2f2a7cf72539cdd84662660b04b42044d52f585bd0403ba4564baa3788ef7496"
+          },
+          "next_function": {
+            "state": "requires_fork_contract_check",
+            "scope": "Start with content-based discovery of already-present supported Qwen GGUF and its companions. Reuse the existing --gguf-dir/--model-path setup contract, model scope and SYCL resolver. The report identifies this as independent from the background download queue.",
+            "acceptance": "Return supported identity and missing companions for renamed files; refuse unsupported candidates; preserve the original file paths and metadata. Check both CLI and MCP integration and apply the result to the desktop port when its shell is present."
+          }
         },
-        "inkling_cuda_inference": {
-          "commits": ["d6d0e90f1", "6cbe48e05", "ca536f2bb", "93e5e3932", "90577e65a"],
-          "scope": "Inkling2 draft policy, KV placement, grouped weight decode and ordered experts on CUDA",
-          "decision": "Outside the supported inference scope."
+        "settings_and_updates": {
+          "commits": [
+            "90cf20a28d4aa07177ba4e78c3b4ca19e1052005",
+            "b0363ef129473c4b38ea858a3bee956a9216d315",
+            "a013d2b8eb506d80d51025185a57771bd8b3b07e"
+          ],
+          "state": "requires_function_ledger",
+          "scope": "Review keeping completed app downloads across component errors, per-model configuration reset without model deletion, and the engine-update offer per installed model shape. Adapt to the fork's current desktop/CLI and supported SYCL resolver."
         },
-        "inkling_settings_and_version": {
-          "commits": ["8170ffb02", "5e8fc53db", "5c1c59057", "8db8753d5"],
-          "scope": "Generated Inkling settings and the Inkling2 0.1.71 version strings",
-          "decision": "Keep the Qwen settings and version selection."
+        "arc_engine_scope": {
+          "commits": [
+            "610e96ee36b32db7e370541368094d325cd7853f",
+            "4511c077caeec8266a4dd49f2fb3be23500e1cee",
+            "2bae9c6a3d6047ca4bd1d1048948cbe06122567e",
+            "0a307f52e237b8378572fc8b7bc8825edf208c04"
+          ],
+          "state": "requires_supported_shape_review",
+          "scope": "These Xe2 changes are in q4lite. Audit reusable primitives individually for supported Qwen3.8 work, preserving native16 and default DFlash2. DeepSeek and 35B execution stay excluded. An update-feed engine version does not establish a runnable Arc Qwen3.8 route."
+        },
+        "vanilla_arc": {
+          "state": "source_route_traced_runtime_unmeasured",
+          "review": {
+            "report_sha256": "ed46a98d5bf5ca6478b5dc0e58785921a206a5d3a8f948bd21cfd717e85a8bb4",
+            "review_sha256": "6edb62122ff232d4fe0408a2692123a833bbf6e212c9b61c3ac45a8b1b32efd4"
+          },
+          "artifact_note": "The first worker_done references a startup canary. A later durable message from the same dispatch matches the real report; the original mismatch remains recorded. Main traced the launch and benchmark sources separately.",
+          "source_route": "For both exact revisions, terminal/setup.py sycl_setup invokes engine/sycl/setup_intel.py. It recognizes e20c and locates build-sycl-aot/strata or build-sycl/strata. docs/INTEL.md identifies the B570 AOT target bmg-g21. The normal wrapper is engine/sycl/serve/strata-sycl.sh under Docker-compatible tools. B570 recognition and a source route do not establish a working local build.",
+          "benchmark_route": "tools/bench.sh runs terminal/tools/strata_bench.py; --long adds the 32K case and the default suite runs an agent session. terminal/strata.py bench run dispatches the separate standard-v1 corpus in strata_cli/bench_standard.py. Pin and record the quick check and standard-v1 separately; run the same long-thinking extension where supported.",
+          "local_capability": "Read-only host check found /dev/dri/renderD128 and a Docker CLI backed by Podman. strata-sycl-dev was absent from the local image store. No container, setup, or engine was run.",
+          "next": "Pin a clean source build and runtime recipe for bmg-g21 in the serialized lane. Verify supported model assets, device mapping and a bounded launch, then measure documented and B570-tuned settings."
         }
       }
     },
@@ -73,7 +117,9 @@
       "required_function_candidates": [
         {
           "feature": "Engine termination diagnostics",
-          "commits": ["c282ce6c40a2b578d3cf11d0570e9d24cf416c10"],
+          "commits": [
+            "c282ce6c40a2b578d3cf11d0570e9d24cf416c10"
+          ],
           "fork_entry": "serve/server.py:StrataEngine.death_note",
           "state": "isolated_source_committed_host_validation_pending",
           "scope": "Reuse the fork's engine_crashed and engine_exit_words helpers. Keep watchdog, fatal GPU and real-time limit precedence. Distinguish system crashes and Windows status-unavailable from evidenced allocation failure. Import the death-note behavior independently of the same commit's unrelated prompt-render hunk.",
@@ -81,14 +127,16 @@
             "branch": "port/engine-exit-diagnostics",
             "commit": "57ea6066ae77d96e54d4bc8ea1a704bb2febda50",
             "license": "Matching MIT license on both the fork and Niko upstream",
-            "readiness": "The production and test sources pass syntax parsing. The host suite and integration remain pending.",
-            "review_point": "After the frozen early PLE comparison releases serve/server.py and serve/test_server.py. Close the host validation, integrate the result into feature/sycl and retire the local child."
+            "readiness": "The production and test sources pass syntax parsing. The primary branch's server and test blobs match the candidate's original parent. All five targeted death_note cases passed on 57ea6066a with the pinned Python and -B -m unittest -v -k death_note serve.test_server.SilentEngine. The full server suite and integration remain pending.",
+            "review_point": "Run the full mock-engine server suite in a serialized slot after the active IQ2_S comparison. Then integrate the passing port into feature/sycl and retire the local child."
           },
           "validation": "Run SilentEngine for signal and Windows error codes, missing status, explicit allocation errors, normal exit detail and watchdog/fatal-GPU/RTTIME precedence. Then rerun the current server suite."
         },
         {
           "feature": "Refresh launch hardware without blocking the interactive catalog",
-          "commits": ["82623cd60c04087e72a4c9020c8d69f9bd27933d"],
+          "commits": [
+            "82623cd60c04087e72a4c9020c8d69f9bd27933d"
+          ],
           "fork_entry": "strata_cli/launch/catalog.py and tools/strata_mcp.py",
           "state": "required_port_pending",
           "scope": "The fork refreshes expired MCP hardware data synchronously. Adapt stale display reads with one background refresh while preserving blocking fresh probes for decisions that require current inventory and the fork's Intel Arc adapter.",
@@ -96,7 +144,12 @@
         },
         {
           "feature": "Custom local model files and labels",
-          "commits": ["e28d9222fa326cdd09322cfcb3d2e0e5d04331c1", "e9632d068ac7755426006197dcc560c63683ba37", "63efcd48bf4fcacdf607dec18dae36c357db1636", "25b4677591bccf023620bbb4ab84941df9ca3fc7"],
+          "commits": [
+            "e28d9222fa326cdd09322cfcb3d2e0e5d04331c1",
+            "e9632d068ac7755426006197dcc560c63683ba37",
+            "63efcd48bf4fcacdf607dec18dae36c357db1636",
+            "25b4677591bccf023620bbb4ab84941df9ca3fc7"
+          ],
           "fork_entry": "setup.py, strata_control, strata_cli/launch and desktop app port",
           "state": "required_port_pending",
           "scope": "Port the supported Qwen GGUF registry, launch selection, naming, listing and removal while retaining the original model files. Keep the engine-family and context checks. Apply the existing DeepSeek/35B exclusion. The desktop UI has its own earlier source-import dependency.",
@@ -104,7 +157,11 @@
         },
         {
           "feature": "Desktop listener fallback and failed tool rows",
-          "commits": ["a7ab14947a92a42d2ceb02ebc4abd44df8febc05", "51abfdc329cd4ff624cbe1c04eb4dbb4d3c020dd", "fdf990b8c4ec2687c1f697d350910c04e11025e1"],
+          "commits": [
+            "a7ab14947a92a42d2ceb02ebc4abd44df8febc05",
+            "51abfdc329cd4ff624cbe1c04eb4dbb4d3c020dd",
+            "fdf990b8c4ec2687c1f697d350910c04e11025e1"
+          ],
           "fork_entry": "upstream app/desktop and app/host",
           "state": "waiting_for_desktop_source_import",
           "scope": "The active fork lacks both desktop app trees. Preserve selected-port persistence, the port-reserved message, retry row replacement and the failed-step display setting when integrating the desktop shell and host UI.",
@@ -112,7 +169,9 @@
         },
         {
           "feature": "DFlash2 veto feedback and explicit drafter choice",
-          "commits": ["7cebe7a6cf2019fb24d6e02947a5893a69bbfa56"],
+          "commits": [
+            "7cebe7a6cf2019fb24d6e02947a5893a69bbfa56"
+          ],
           "fork_entry": "serve/server.py and strata_cli/launch",
           "state": "shared_interface_review_pending",
           "scope": "The native `--draft on|off` switch belongs to the upstream Inkling engine and is filtered from Qwen launch arguments upstream. Review the shared feedback against the fork's actual DFlash2 selection and veto messages. Preserve working Qwen options and avoid introducing an unsupported native argument."
@@ -122,7 +181,11 @@
         {
           "commit": "5bafbe3bcdb1409b4852a29c605c84ef8a83f2aa",
           "change": "Select four-output-row CPU dot kernels by default when two or more tokens share an expert call.",
-          "avx2_registration": ["Q8_0", "Q4_K", "IQ4_XS"],
+          "avx2_registration": [
+            "Q8_0",
+            "Q4_K",
+            "IQ4_XS"
+          ],
           "active_iq3_s_pack_scope": "Only Gate/Up at layer 47 matches an AVX2 X4 weight type. The pack's two Down types are outside the AVX2 registrations. The local Gate/Up implementation already decodes packed weights once for multiple tokens, including IQ4_XS.",
           "measured_code_scope": {
             "evidence_commit": "6bbd3e3e1",
@@ -135,7 +198,8 @@
         }
       ],
       "scope_notes": "The documented Inkling DFlash2 and prompt-checkpoint paths use a different model engine. Verify shared interfaces independently. Linux Qwen release packages are listed at 0.1.69; source resolver and tuned vanilla SYCL evaluation are pending."
-    }
+    },
+    "first_review_target": "8db8753d55850a1e36cf61db19faf8f08fa90f30"
   },
   "integrated_upstream_target": "7695859aa13afb248bdb4d36f9b2e95707db079d",
   "unmodified_upstream_performance_evaluation_complete": false,
@@ -145,8 +209,8 @@
   "current_engine_source_commit": "59411e1de2edcf76739205b54ca2cfd7a6681339",
   "current_engine_sha256": "1b56f94c7434cc332ada4092bf6bb69b677bde1df10c049867e7c0884462c5d2",
   "current_engine_changed_by_check": false,
-  "next_check_utc": "2026-12-04T00:29:56+00:00",
-  "pending": "Continue the cumulative non-inference ledger through 8db8753d5 and reconcile the named shared feature and Arc component scopes. The partial functional import remains scoped to 146df3c4 and incremental host-verified ports. Measure the unmodified upstream at default and hardware-tuned settings before considering inference adoption.",
+  "next_check_utc": "2026-12-19T06:32:07+00:00",
+  "pending": "Review 316 commits and 375 paths from a88dd186 to 4f07a6b1 including the control and launcher changes. Check grouped expert layout eligibility before any trial. Review 170 commits and 310 paths since 7db50583, including follow-up cache replay, model downloads, explicit draft taps and settings. Keep the five SYCL changes separate from the pinned 0178 evaluation. Review 156 commits and 482 paths since v0.2.29, including terminal setup, CLI, web, settings and Qwen4 packaging. Benchmark unmodified SYCL and assess Q4S prefill and decode independently. Reconcile pending non-inference and per-component review through v0.2.29, preserving earlier incomplete results. The separate Qwen4 bring-up does not change or qualify the Flash-Next engine.",
   "legacy_upstream_clone_root": "Preserved the existing main checkout at 99f3dbd0b. Only remote-tracking refs were advanced.",
   "function_review": {
     "fork_revision": "21ad950a4cde54f57ab5f78d9318cca57631df91",
@@ -952,7 +1016,8 @@
     "origin",
     "HEAD",
     "refs/heads/main",
-    "refs/tags/v*"
+    "refs/tags/v0.2.33",
+    "refs/tags/v0.2.33^{}"
   ],
   "earlier_pending_intervals": [
     {
@@ -11381,5 +11446,23 @@
       }
     }
   },
-  "recurring_check_scope": "Actual ghq-clone fetch plus freshly matching remote-main observation near48hours. Required functional imports,cumulative ledger and unmodified hardware-tuned upstream evaluation remain incomplete;no engine or model change."
+  "recurring_check_scope": "Fetched and verified the upstream default branch and released tag. Only the initial source scope is recorded here. The held fork comparison's inputs and executable retain their existing identities.",
+  "v0229_review": {
+    "start": "209be8e612f987e3f1ccb76f74e2dd16368106eb",
+    "target": "3f72fa282604d2405e00a73c928c5076bc0c0df0",
+    "commits": 364,
+    "changed_paths": 782,
+    "by_top_level_area": {
+      "AGENTS.md": 1,
+      "README.md": 1,
+      "app": 87,
+      "docs": 333,
+      "engine": 254,
+      "terminal": 88,
+      "tools": 18
+    },
+    "qwen4_gguf_sycl": "Isolated B570 q4_lite geometry and matching terminal server; committed window_limits include fix after vanilla build failed. See docs/QWEN4_ARC.md.",
+    "whole_integration_complete": false,
+    "unmodified_performance_complete": false
+  }
 }
