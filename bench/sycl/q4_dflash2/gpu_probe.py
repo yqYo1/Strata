@@ -350,6 +350,51 @@ def mixed_service(case):
     admit(STATE)
 
 
+def prose_layers():
+    from service import check_routes
+    from natural import layer_inputs, routed_experts
+    rev = git("rev-parse", "HEAD")
+    require(git("rev-parse", "@{u}") == rev and digest(Path(sys.executable)) == PYTHON, "layer inputs")
+    admit(STATE)
+    root = Path(tempfile.mkdtemp(prefix="strata-q4-prose-layers-"))
+    print(root, flush=True)
+    refs = {}
+    for label in ("0E", "1B", "2B", "3E"):
+        folder = root / label
+        path = folder / "session/layers"
+        path.parent.mkdir(parents=True, mode=0o700)
+        row, = process(folder, rev, label, "Q", "prose", service_mask=4, combine=label.endswith("B"), layers=path)
+        log = (folder / label / "server.log").read_text(errors="replace")
+        check_publications(log, False)
+        plan = check_routes(log, [row], "prose")
+        require(plan[-3:] == ("969", "2057895936", "969") and
+                ("Q4 decode combine recorded" in log) == label.endswith("B"), "prose branch")
+        require(path.is_file() and not path.is_symlink(), "missing layer trace")
+        lines = path.read_text().splitlines()
+        require(len(lines) % 40 == 0 and len(lines) > 15 * 40, "prose layers")
+        widths = [int(x.split()[2]) for x in lines[15*40::40]]
+        require(sum(w - 1 for w in widths) == row["drafts_offered"], "draft accounting")
+        layers = layer_inputs(path, widths)
+        routes, batches = routed_experts(log, path, 96, widths, prose=True)
+        print(label, len(widths), row["generated_tokens"], row["drafts_accepted"], row["drafts_offered"],
+              row["reasoning_sha256"], row["output_sha256"], digest(path), flush=True)
+        # Hash only fields guaranteed published on all layers. Miss buffers
+        # contain stale values at GPU-owned positions.
+        sequences = dict(inputs=layers, placements=routes[600:], calibration=routes[:600], swaps=batches)
+        for prior, ref in refs.items():
+            for key, seq in sequences.items():
+                old = ref[key]
+                end = min(len(seq), len(old))
+                pos = next((i for i in range(end) if old[i] != seq[i]), end)
+                if pos == end and len(old) == len(seq):
+                    print(prior, label, key, "equal", end, flush=True)
+                else:
+                    print(prior, label, key, "first", pos if key == "swaps" else divmod(pos, 40),
+                          str(old[pos:pos+1])[:240], str(seq[pos:pos+1])[:240], flush=True)
+        refs[label] = sequences
+    admit(STATE)
+
+
 def swap_trial():
     require(digest(Path(sys.executable)) == PYTHON, "interpreter")
     rev = git("rev-parse", "HEAD")
@@ -450,6 +495,8 @@ def eu_check():
 
 
 def main():
+    if sys.argv[1:] == ["prose-layers"]:
+        return prose_layers()
     if sys.argv[1:] in (["mixed-agent"], ["mixed-prose"]):
         return mixed_service(sys.argv[1][6:])
     if sys.argv[1:] == ["eu-check"]:

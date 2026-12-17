@@ -15226,3 +15226,82 @@ No qualification from an isolated service pass.
 The a7a955629a preflight rejected two outstanding driver edits
 before any test or process ran. Pin both drivers with this note
 and repeat the unchanged comparison from host tests.
+
+##### G23 narrow service at 0f3c2b22dd
+
+75 tests passed. Same G23 binary and E/B definitions. The six-turn
+agent checks matched requests, work, reuse, reasoning, answers and
+placement throughout. Each measured turn used ordinary prefill, so
+these turns check mixed decode with the same configured prefill
+mask, without exercising the long selection kernel. Read/reused and
+generated, accepted/offered by turn follow.
+
+    540/0 95 73/75
+    2946/636 191 106/139
+    1464/3774 208 130/157
+    3373/5447 246 129/161
+    2795/9066 189 108/121
+    2549/12051 195 122/133
+
+Arm, turn from zero, prompt ms, TTFT s, decode ms, TG, total s.
+
+    0E 0 2918.6 2.943 1003.4 94.7 3.925
+    0E 1 4857 4.884 3520.3 54.3 8.383
+    0E 2 3925.6 3.961 3469.9 59.9 7.401
+    0E 3 5336.6 5.375 4822.5 51 10.167
+    0E 4 4858.3 4.896 3191.1 59.2 8.056
+    0E 5 4736.8 4.773 3094 63 7.839
+    1B 0 2920.5 2.945 970.4 97.9 3.894
+    1B 1 4866.5 4.894 3468.1 55.1 8.34
+    1B 2 3918.2 3.952 3347.8 62.1 7.27
+    1B 3 5334.4 5.373 4754.6 51.7 10.095
+    1B 4 4861.6 4.9 3147.9 60 8.016
+    1B 5 4722.6 4.758 3043.2 64.1 7.773
+    2B 0 2927.4 2.952 965.5 98.4 3.896
+    2B 1 4870.2 4.897 3480.6 54.9 8.357
+    2B 2 3920.6 3.954 3343.8 62.2 7.269
+    2B 3 5332.7 5.371 4661.1 52.8 10.001
+    2B 4 4861.1 4.9 3152.6 60 8.021
+    2B 5 4763.9 4.803 3027.3 64.4 7.802
+    3E 0 2931.7 2.957 991.1 95.9 3.926
+    3E 1 4906.7 4.934 3591.2 53.2 8.504
+    3E 2 3937 3.972 3412 61 7.354
+    3E 3 5335 5.373 4944.6 49.8 10.286
+    3E 4 4863.4 4.901 3165.8 59.7 8.036
+    3E 5 4731.3 4.766 3090.6 63.1 7.829
+
+Aggregate TG, wall seconds, sum prompt ms, sum TTFT seconds.
+
+    0E 58.844471 45.775489 26632.9 26.832
+    1B 60.004271 45.393992 26623.8 26.822
+    2B 60.329882 45.350945 26675.9 26.877
+    3E 58.556001 45.940441 26705.1 26.903
+
+Agent local pass both pairs. Acceptance 84.99%. Prose stopped
+after 1B due to changed work and both digests. Same 33254 fresh
+tokens, request 8bb90f4d867345d027c2064c87d1cb7c8e31b8164f085843d41eaeb57707ab8d,
+33253 layer rows, 969 slots lent and refilled. Neither acceptance
+below 40%. Prompt ms, TTFT s, decode ms, generated, TG, wall s,
+accepted/offered, reasoning and answer. No speed comparison.
+
+    0E 20418.0 20.468 233919.1 11700 50.017 254.361697 4060/5903
+    09fe116c27fd6cb8b98c6e864781dfa923847e0f460d225c3ac3e652bf083c10
+    f0d7357f960f7c97c9d2d20d76663f3a358589d72ff7119ef8739468dea8c492
+    1B 20406.2 20.454 214236.3 10761 50.230 234.667280 3553/5265
+    af5d7e6ee466d9c69d2fccbac55d54660573a24004037eb253aac41af01ef1b0
+    ef57566c3ced94e000e4f993072491201f5d1b0b75d5bec0a956efe9f90f9495
+
+Retire agent logs and retain the prose pair until the first
+diagnostic comparison. The journal has no per-token scores.
+
+    /tmp/strata-q4-mixed-agent-0amjuagf 24 370921 e2b62ab4042e2ac128d31ea0560b29cb06bf063db6cca8a0297363f67f67e028
+    /tmp/strata-q4-mixed-prose-qfwczrmc 12 112668 4bc8a17722ec288634ad05bf7f2161ba1bbae9a88fdad600e9f86bc38f3d569b
+
+After 75 tests run gpu_probe.py prose-layers EBBE. Same binary,
+unforced workload and settings plus doorbell publication, layer
+hashes and placement records. Compare all pairs including same-arm
+repeats even when work differs. Require complete sequences, ID and
+hit accounting, controlled routes and successful processes. Stop
+on invalid evidence. Compare activation and ID hashes only, ignoring
+unpublished fields. Inspect first differing width, layer or swap
+before interpreting causality. No speed measurement or promotion.

@@ -109,7 +109,7 @@ def replay_cache(swaps, size):
     return hits, saved, extra + saved
 
 
-def routed_experts(server, path, cap, widths):
+def routed_experts(server, path, cap, widths, *, prose=False):
     routes, batches = [], []
     left = 0
     for line in server.splitlines():
@@ -142,7 +142,11 @@ def routed_experts(server, path, cap, widths):
     current = routes[15*40:]
     require([len(x)//8 for x in current] == [w for w in widths for _ in range(40)], "route widths")
     resident = sum(v >> 8 for row in current for v in row)
-    require(resident == (493345 if cap == 96 else 469728), "route hit count")
+    if prose:
+        total = sum(map(len, current))
+        require(server.count(f"({resident} hits / {total} lookups)") == 1, "prose hit count")
+    else:
+        require(resident == (493345 if cap == 96 else 469728), "route hit count")
     # The two preceding calibration exchanges are outside the code request.
     # The last code exchange may finish after generation. Count submissions.
     swaps = [s for group in batches[2:] for s in group]
