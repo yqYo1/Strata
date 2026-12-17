@@ -389,7 +389,7 @@ def process(root, revision, label, arm, case, window=40960, trace=False, *, swee
                      or (swaps is None and service_mask == 0 and (capture is None or (timing and not audit)))), "prefix scope")
         extra["STRATA_QWEN4_DECODE_PREFIX"] = str(prefix)
     if window_hash:
-        require(prefix in range(6) and timing and exchange and capture is None, "window hash scope")
+        require(prefix in range(6) and timing == exchange and capture is None, "window hash scope")
         extra["STRATA_QWEN4_WINDOW_HASH"] = "1"
     if exchange:
         require(timing and not static_code, "adaptive timing only")

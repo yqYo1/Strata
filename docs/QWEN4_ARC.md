@@ -14755,3 +14755,91 @@ apply + join + tail vs 0 and 3 for 5. Inspect worker and
 verify separately. No adding tail to verify. Clean evidence
 needs both TG wins and no mean PP loss. Hold mixed directions
 for further testing. No qualification from one code prompt.
+
+##### G21 transfer clocks and clean stop
+
+66b26b3b8da0c0a2ce767c2d80464fcd0945a8cd passed 76 tests before
+each suite. G21 6345a5f17f4c0d2f0852fb07fab0d5a4d8f60c66 on
+B570. Unbound Q4_K_M, DFlash2 Q4 spec 8 conf 0.6, NVFP4,
+RAM Engram, ctx 65536, 2244 slots, 96 swaps, same 33184
+fresh code tokens and 2048 layer path. Independent processes
+with calibration first. All clock runs matched all 280 window
+fingerprints including 9 calibration windows. SHA256 with LF
+d5f8cbe82df39b0ef62f0fef59d6ed8233ce4ec40ad24f0162ece05f8432d9ec.
+All 5626 applied slots and 493345 hits. Modes 3,5 split and
+drained 67 each. Columns process/mode, pp, tg from actual
+generation ms, prompt ms, TTFT s, decode ms, client s.
+Clocks append totals in ms for apply, nested wait, nested
+upload, join, worker, tail, apply+join+tail, then per-window
+verify, GPU reach, CPU jobs execution and draft ms. Worker
+overlaps and verify contains tail.
+
+```
+0P0 1560.5 106.407 21265.3 21.31 18316.4 39.604 811.715 800.792 9.453 2.155 484.817 0 813.87 56.61 23.02 29.56 7.35
+1P5 1563.3 109.556 21226.9 21.271 17790.0 39.039 58.702 57.421 0.229 19.497 517.83 1.463 79.662 58.09 26.42 27.98 6.61
+2P2 1562.9 109.6 21232.6 21.277 17782.8 39.038 855.826 846.259 8.629 3.112 461.966 0.0 858.938 54.61 23.04 27.84 7.27
+3P4 1562.4 109.324 21238.7 21.319 17827.7 39.125 1069.541 1068.03 0.22 46.533 524.301 0.0 1116.074 54.8 23.0 28.11 6.26
+4P1 1563.3 109.629 21227.0 21.272 17778.1 39.028 749.416 739.625 8.615 2.539 466.802 0.0 751.955 54.65 23.06 27.91 7.57
+5P3 1562.2 109.807 21241.7 21.289 17749.4 39.016 836.436 23.506 812.063 3.5 468.999 1.45 841.386 54.54 23.0 27.85 7.28
+6P3 1561.9 109.951 21245.3 21.29 17726.0 38.994 575.951 7.923 566.144 4.954 442.231 1.419 582.323 54.4 23.0 27.7 8.16
+7P1 1562.6 108.393 21236.3 21.281 17980.8 39.24 767.257 757.188 8.954 0.166 458.599 0.0 767.423 55.33 22.99 28.64 7.57
+8P4 1564.4 105.659 21212.6 21.298 18446.1 39.722 1106.417 1105.183 0.23 29.641 556.288 0.0 1136.058 56.96 23.5 29.71 6.27
+9P2 1561.3 99.998 21253.7 21.341 19490.4 40.809 913.779 902.801 9.903 4.797 495.984 0.0 918.576 60.66 23.99 32.9 7.27
+10P5 1562.5 106.198 21237.5 21.283 18352.5 39.614 36.422 35.072 0.231 28.331 529.574 1.531 66.285 60.62 26.88 29.9 6.23
+11P0 1561.7 109.201 21248.9 21.293 17847.9 39.119 880.277 870.556 8.726 0.694 458.802 0 880.971 54.83 22.99 28.16 7.19
+```
+
+Clock deltas for apply+join+tail in ms, second minus first,
+forward and reverse pairs
+
+```
+0 1 -61.915 -113.548
+1 2 106.983 151.153
+2 3 -17.552 -336.253
+2 4 257.135 217.482
+3 5 -761.724 -516.039
+4 5 -1036.411 -1069.773
+0 5 -734.208 -814.687
+```
+
+Mode 5 passes the narrow clock gate at 72.973 ms vs 847.421
+for 0 and 711.855 for 3. But GPU reach rises from 23.005 to
+26.650 ms/window vs 0. This is about 988 ms over 271 windows.
+Concurrent queue contention is plausible. These counters do not
+establish physical serialization or compute saturation.
+
+Clean screen without clocks and window records
+
+```
+0P0 1563.0 109.56 21231.4 21.276 17789.4 39.042
+1P5 1561.3 105.714 21254.6 21.298 18436.6 39.712
+2P2 1563.0 109.39 21230.6 21.274 17817.0 39.069
+3P4 1562.5 108.826 21237.6 21.281 17909.4 39.168
+4P1 1562.5 109.01 21237.5 21.283 17879.1 39.139
+5P3 1562.2 107.662 21242.0 21.289 18103.0 39.37
+6P3 1562.8 109.637 21234.0 21.319 17776.9 39.073
+7P1 1563.8 108.177 21219.6 21.264 18016.7 39.258
+8P4 1563.0 109.432 21231.5 21.277 18742.2 39.997
+```
+
+First eight matched 1949 tokens and 1680/1737. 8P4 failed.
+Same answer, reasoning SHA256
+320c37d1c76bd174fbf4b2bb1f057ee6153ffd576a6131f864bbb82bef4accd1,
+2051 tokens and 1765/1815 with 517768/672960 hits. Same
+calibration token counts and cache hits as 3P4. No splits
+in this mode. No per-window records in the failed sample.
+All speed decisions held. 0 vs 5 already loses the forward
+pair. No change to prefill or decode defaults.
+
+Retire failed clean logs after recheck. Hold clock logs through
+the next window comparison for first-row localization.
+
+    /tmp/strata-q4-clocks-u7_d1cyu 54 374291 06ff3767524c56e3d098c400affda1c6b85f1226e112a36cfd0eeb15a6688532
+    /tmp/strata-q4-clocks-92tjc6q1 72 707792 838183817210d1c519b56c71aec6f30c133dd6abd6ab283191dec0e62d2f6545
+
+After 76 tests run gpu_probe.py early-windows, 0440 independent
+processes, same clean settings plus window records only. Require
+G21 clock fingerprint digest and identical work. Compare the
+first differing input or top hash and its position against 0.
+Stop on first difference or failed check. This cannot resolve
+unobserved differences if they do not recur.
