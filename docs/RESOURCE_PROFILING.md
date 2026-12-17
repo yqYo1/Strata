@@ -20,6 +20,20 @@ with known request boundaries and exclude transitions. Device-wide
 samples include other clients. They cannot attribute a single kernel
 or establish XMX saturation from GPU busy time alone.
 
+On the local 2.4.0 build, EU Active and Stall use a short observation
+window (100 ms requested per tick). Idle is the residual. See Intel's
+[sampling constants](https://github.com/intel/xpumanager/blob/v2.4.0/hal/core/metric.h)
+and [calculation](https://github.com/intel/xpumanager/blob/v2.4.0/hal/core/metric.cpp).
+Treat unavailable EU values as unknown and the unsupported fan reading
+as expected. Compare identical queries as user and administrator before
+attributing missing values to privilege. If the owner confirms success
+and installs a root-owned fixed sampler, verify its identity and arguments
+before using it in isolation. Never allow arbitrary dump parameters,
+including output paths. Keep ordinary counters unprivileged. Validate
+sample timing, overhead and fault-free teardown before use. High Active
+can include polling. High Stall does not identify the stalled instruction.
+Check parallelism and host dependencies when Idle is high.
+
 On this B570, check that the invoking user can read the device's
 `/sys/class/intel_pmt/telem*/telem` files. Match the resolved paths to
 the BDF. Repeat the capability check after permission changes. In the
