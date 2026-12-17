@@ -203,8 +203,15 @@ def exchange_clocks(text, gap, span):
     require(match is not None, "invalid exchange clocks")
     slots, *fields = map(int, match.groups())
     apply, wait, publish, upload, join, worker = data = list(zip(*[iter(fields)] * 3))
-    require(apply[0] == 271 and join[0] == worker[0] == 67 and
-            0 < wait[0] == publish[0] == upload[0] <= join[0] and
+    # generate.cpp counts rounds across requests. The last window can
+    # start an exchange whose result is consumed only after this request.
+    windows = [int(x) for x in re.findall(r"strata decode timing: (\d+) windows,", text)]
+    require(windows == [4, 1, 1, 3, 271], "calibration windows")
+    previous = sum(windows[:-1])
+    jobs = sum(windows) // 4 - previous // 4
+    completions = (sum(windows) - 1) // 4 - previous // 4
+    require(apply[0] == windows[-1] and join[0] == worker[0] == jobs and
+            wait[0] == publish[0] == upload[0] == completions and
             wait[0] <= slots <= 96 * wait[0], "exchange counts")
     for count, wall, cpu in data:
         require(wall > 0 and cpu <= wall + count * 10000, "thread clock")

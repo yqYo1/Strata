@@ -12852,3 +12852,34 @@ decode max/min <=1.05 and timed/clean mean decode ratio in
 [0.95,1.05]. Select the largest consistent caller interval for
 follow-up. No throughput promotion. Retire temporary logs after
 evidence review.
+
+##### G15 initial screen at f652ee23f2 and corrected count plan
+
+Build log retired. 67 tests passed, mask 145 submissions, short
+Q4 layer 4889 fresh, 6 generated, 6/6 reported, ring 1/0/4889/0/0.
+No new faults. First two long requests matched code and placement.
+Prompt ms, TTFT s, decode ms, tg
+
+    0A 25140.0 25.190 23058.5 84.524
+    1T 24737.4 24.794 23363.2 83.422
+
+Stopped on exchange count. 271 windows 86.21 ms, verify 69.17,
+GPU-reach 32.66, pool 32.56 including CPU 32.04, stage .06,
+commit 1.00, draft 8.23. Original record unqualified
+
+    Q4 decode exchange slots=5626 apply=271,2088568300,2079360692,0 wait=67,2071723901,2063097759,0 publish=67,161718,163545,0 upload=67,15740432,15504492,0 join=68,27512134,206273,0 worker=68,813878525,398963996,0
+
+The original plan counted only this request. In G15 generate.cpp
+10139 rounds precedes the request loop 10810. At 13513 the test
+uses rounds+1 before increment at 13623. Calibration requests
+4+1+1+3 windows put the main request at rounds 10 through 280.
+Thus 68 workers joined (multiples of four from 12 to 280), 67
+in-request completions (last worker has no subsequent window).
+Require those exact counts and the full calibration sequence.
+Repeat the complete four-process clocks comparison from scratch
+after 67 tests, all remaining gates unchanged. Same admitted
+binary, controller and tests only changed. Retire after push
+
+    /tmp/strata-q4-dflash2-mask-mfnhc68s 1 725340 e0af3395a1ae16ddb8656806cecdc082b751f11c22d2631e085446da92406014
+    /tmp/strata-q4-clocks-tfcrqzry 2 8859 2de6960a18b4cd8cd8239d93b42339b80afdb831fa882301a36d54d5b98f7748
+    /tmp/strata-q4-clocks-xmxdmzsd 12 84504 2c690fbc14cd567519a6455c5b382282e5a767624dad76ccebce95304782a5b0

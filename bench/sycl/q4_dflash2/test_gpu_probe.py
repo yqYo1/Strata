@@ -77,13 +77,15 @@ class Telemetry(unittest.TestCase):
 
     def test_exchange_clocks(self):
         from gpu_probe import exchange_clocks
-        line = ("strata decode timing: test\nQ4 decode exchange slots=500 "
-                "apply=271,271000000,500,0 wait=66,270000000,400,0 publish=66,90,20,0 "
-                "upload=66,900,80,0 join=67,271000000,20,0 worker=67,3000000000,600,0")
+        warm = "".join(f"strata decode timing: {n} windows, test\nQ4 decode exchange test\n"
+                       for n in (4, 1, 1, 3))
+        line = warm + ("strata decode timing: 271 windows, test\nQ4 decode exchange slots=500 "
+                "apply=271,271000000,500,0 wait=67,270000000,400,0 publish=67,90,20,0 "
+                "upload=67,900,80,0 join=68,271000000,20,0 worker=68,3000000000,600,0")
         self.assertEqual(exchange_clocks(line, 2.5, 90), (500, .5))
-        for old, bad in (("upload=66", "upload=65"), ("500,0", "500,1"),
-                         ("wait=66,27", "wait=66,37"), ("join=67", "join=66"),
-                         ("slots=500", "slots=9000")):
+        for old, bad in (("upload=67", "upload=65"), ("500,0", "500,1"),
+                         ("wait=67,27", "wait=67,37"), ("join=68", "join=67"),
+                         ("slots=500", "slots=9000"), ("4 windows", "3 windows")):
             with self.assertRaises(RuntimeError):
                 exchange_clocks(line.replace(old, bad), 2.5, 90)
         for gap in (1, 12):
