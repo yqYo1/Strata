@@ -15453,3 +15453,32 @@ core 3 then cores 0..5, each sample 60 passes through 120 matrices.
 Require lower pair mean each round for both pools vs A and X
 for follow-up. Assess C vs B separately. No claim about GPU
 equivalence, complete expert costs, model quality or TG.
+
+##### G23 native layout results and paired projection plan
+
+144e80f97184b04488c97f44c2e48130cdeb2e53 passed 130 cases.
+Max absolute 1.08480453e-05 and max relative L2 1.4143332e-07.
+Compiler warns fast contraction overrides precise. C beats B 3/3
+single, 1/3 six, fails vs A. No advancement. Workers, round and
+us/matrix AXBCCBXA. Retire verified standalone after recording.
+
+    1 0 30.0688 63.8285 32.4691 31.6108 31.5547 32.8833 62.6032 30.3765
+    1 1 30.2951 63.0140 33.4969 31.2528 31.6676 33.7645 60.3798 29.4912
+    1 2 29.9158 60.1033 32.3621 31.8082 31.3382 32.5511 61.6009 29.7822
+    6 0 11.6623 14.4451 11.5051 12.2093 12.2868 11.7970 14.2234 11.5182
+    6 1 11.0788 13.6280 11.3453 11.2463 11.0308 11.4309 14.2271 11.5867
+    6 2 10.8008 12.7533 11.1523 11.1726 11.2452 10.9064 14.0834 11.2909
+
+    /tmp/strata-gu-jx3c53og/screen 333200 79ed1bbf91501558c24d4a64d6990a0ea6ff8bda29c40fcc02985fed2c8c5ac5
+    build.sha256 97 644fa8f23185d81978a93562701e4fa83a085da450d0f489b24feac76b774fce
+
+A and C near 52 GB/s logical on six workers. Test whether two
+streams benefit from fetching the next 1152-byte row into L1,
+matching native_gu_rows interleaving and sharing preparation.
+Same script, data, checks and order of worker pools. Compare A,
+P (A+prefetch), C, Q (C+prefetch) in APCQQCPA three rounds,
+60 passes x 60 pairs. Also require bit agreement for all 64
+pairs vs each separate projection of its own format. Measure
+us/pair excluding SiLU. Require every paired mean win on both
+pools vs A and separately test P/A, Q/C, Q/P and C/A before
+follow-up. Retire this standalone after result verification.

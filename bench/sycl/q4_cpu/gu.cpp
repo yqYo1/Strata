@@ -194,6 +194,30 @@ static void verify(const Row* w,float* x) {
     printf("max %.9g rel %.9g\n",maxerr,ref?std::sqrt(err/ref):0.);
 }
 
+// One input feeds both projections. No SiLU or pool synchronization here.
+template<char mode>
+__attribute__((noinline)) static void pair_gu(const Row* w,const float* x,float* y) {
+    alignas(32) uint8_t q[2336];
+    Act a[8];
+    if constexpr(mode=='A'||mode=='P') quantize_q8_K_avx2(x,q,2048);
+    else for(int k=0;k<8;++k) prepare_vector(x+256*k,a[k]);
+    for(int r=0;r<rows;++r) {
+        if constexpr(mode=='P'||mode=='Q') {
+            if(r+1<rows) for(int line=0;line<18;++line) {
+                _mm_prefetch((const char*)(w+r+1)+64*line,_MM_HINT_T0);
+                _mm_prefetch((const char*)(w+rows+r+1)+64*line,_MM_HINT_T0);
+            }
+        }
+        if constexpr(mode=='A'||mode=='P') {
+            dot_q4_K_q8_K_opt(2048,y+r,w+r,q);
+            dot_q4_K_q8_K_opt(2048,y+rows+r,w+rows+r,q);
+        } else {
+            y[r]=project<true>(w[r],a);
+            y[rows+r]=project<true>(w[rows+r],a);
+        }
+    }
+}
+
 int main(int argc,char** argv) {
     std::mt19937 rng(418);
     constexpr int count=128;
@@ -221,7 +245,21 @@ int main(int argc,char** argv) {
     for(int j=0;j<2048;++j) edge[j]=j%32==0?127.f:(j%32-16)+0.5f;
     verify(w.data(),edge);
     for(int i=1;i<count;++i) verify(w.data()+rows*i,x[i]);
-    constexpr int jobs=120, passes=60;
+    for(int i=0;i<count;i+=2) {
+        const Row* w0=w.data()+i*rows;
+        float ref[2*rows],v[2*rows];
+        for(int j=0;j<2;++j) run<'A'>(w0+j*rows,x[i],ref+j*rows);
+        pair_gu<'A'>(w0,x[i],v);
+        if(memcmp(ref,v,sizeof(v))) std::abort();
+        pair_gu<'P'>(w0,x[i],v);
+        if(memcmp(ref,v,sizeof(v))) std::abort();
+        for(int j=0;j<2;++j) run<'C'>(w0+j*rows,x[i],ref+j*rows);
+        pair_gu<'C'>(w0,x[i],v);
+        if(memcmp(ref,v,sizeof(v))) std::abort();
+        pair_gu<'Q'>(w0,x[i],v);
+        if(memcmp(ref,v,sizeof(v))) std::abort();
+    }
+    constexpr int jobs=60, passes=60;
     for(int workers:{1,6}) {
         std::barrier ready(workers);
         double checks[3][6]={};
@@ -231,25 +269,25 @@ int main(int argc,char** argv) {
             CPU_ZERO(&cpus);
             CPU_SET(workers==1?3:id,&cpus);
             if(pthread_setaffinity_np(pthread_self(),sizeof(cpus),&cpus)) std::abort();
-            alignas(64) float y[rows]={};
+            alignas(64) float y[2*rows]={};
             for(int rep=0;rep<3;++rep) {
-                for(char mode:"AXBCCBXA") {
+                for(char mode:"APCQQCPA") {
                     if(!mode) break;
                     ready.arrive_and_wait();
                     auto start=std::chrono::steady_clock::now();
                     double sum=0;
                     for(int pass=0;pass<passes;++pass) for(int i=id;i<jobs;i+=workers) {
                         auto input=x[(i+pass)%count];
-                        auto src=w.data()+i*rows;
-                        if(mode=='A') run<'A'>(src,input,y);
-                        else if(mode=='X') run<'X'>(src,input,y);
-                        else if(mode=='B') run<'B'>(src,input,y);
-                        else run<'C'>(src,input,y);
-                        sum+=y[i];
+                        auto src=w.data()+2*i*rows;
+                        if(mode=='A') pair_gu<'A'>(src,input,y);
+                        else if(mode=='P') pair_gu<'P'>(src,input,y);
+                        else if(mode=='C') pair_gu<'C'>(src,input,y);
+                        else pair_gu<'Q'>(src,input,y);
+                        sum+=y[i]+y[rows+i];
                     }
                     auto end=std::chrono::steady_clock::now();
                     seconds[id]=std::chrono::duration<double>(end-start).count();
-                    int index=(mode=='A'||mode=='X')?0:1;
+                    int index=(mode=='A'||mode=='P')?0:1;
                     if(!std::isfinite(sum)) std::abort();
                     if(checks[index][id] && checks[index][id]!=sum) std::abort();
                     checks[index][id]=sum;
