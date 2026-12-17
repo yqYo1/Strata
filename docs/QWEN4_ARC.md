@@ -14972,3 +14972,42 @@ failed checks, preserve individual rows. No change to qualification.
 failed because test_mask_trace_coverage simulated only the old 145
 launches. Include the additional 53 and reject a partial receipt.
 Repeat unchanged G22 gates from host tests. No build input changes.
+
+##### G22 measured comparison
+
+f875daf3ce001f4eda43d733b3ca94a2a5cf2f01 passed 74 host checks,
+198 traced submissions including 53 exact mixed cases over all 256
+masks, then 4889 short layer admission. AMMA matched all work checks
+in both series. All 33184 read, zero reuse, 1949 generated, 1680/1737,
+493345/642560 hits. Identical reasoning 7dfe4aa0ba27ab24a55e3e7a6a5d0782d224cdfc6257ad7707e994d31b3c85ff
+and answer 99ceca676fbc02b8d8ba5ba58310339f19d54d2898d5c3ed477eda65220515bf.
+Only M recorded the new branch, widths 2 through 8. Each borrowed
+967 slots for 33183 layer-major rows, chunk 2048, and refilled all 967.
+No observed placement upload failure. Original order follows.
+Columns are prompt ms, client TTFT s, decode ms, TG, wall s, free MiB.
+Timed rows add verify, GPU reach, CPU expert and draft ms/window and
+exchange wait ms/request. All timed rows had 5626 swaps and 271 windows.
+
+    0A 21205.8 21.250 17839.1 109.254 39.067 1591 54.79 23.04 27.77 7.04 918.128
+    1M 21228.4 21.319 17398.0 112.024 38.690 1597 53.24 21.51 28.14 7.18 851.677
+    2M 21220.5 21.266 17353.1 112.314 38.597 1598 53.01 21.55 27.88 6.94 949.902
+    3A 21221.4 21.266 17760.4 109.739 39.004 1599 54.48 22.95 27.84 7.43 798.120
+
+    0A 21242.5 21.287 17712.4 110.036 38.976 1599
+    1M 21534.3 21.580 17301.0 112.652 38.857 1599
+    2M 21528.7 21.575 17363.7 112.246 38.914 1599
+    3A 21228.4 21.274 17707.1 110.069 38.959 1599
+
+Decode wins both directions, mean TG +2.18%, with timed GPU reach
+down 1.465 ms/window. No direct bandwidth measurement. The prefill
+gate fails. Clean PP 1562.2/1563.2 vs 1541.0/1541.4, mean prompt
++296.05 ms for M. Smaller difference under clocks. Pre-measurement
+calibration already records mixed graphs. Check graph lifetime and
+preparation effects in an independent phase-specific repeat. Hold
+promotion, retain the panel for control audits and separation.
+No inference default changes. Retire verified closed logs.
+
+    /tmp/strata-q4-dflash2-mask-js0bbyg4 1 1046926 ec2ca2e1b2c590a7ed229ee0c223a5ad3fe2ae617ad3fefb02ee17d245cb2acd
+    /tmp/strata-q4-clocks-8rhcjeq8 2 8934 20ae0c65fc0dca18dd4e62b49f60c8f685dd30b71574e86087e6669e0c798a74
+    /tmp/strata-q4-clocks-cmo1_kaw 24 175235 2d8060ee261fa48c79726aec1132e22ef8730d40f7c187ab7239e430cf9eb070
+    /tmp/strata-q4-clocks-8fhesnyk 24 166227 32acd8969a91da3dd8c531ddf23730129ae926e31de3f747e4bcc51779d9eb00
