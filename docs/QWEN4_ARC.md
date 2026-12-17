@@ -18001,3 +18001,190 @@ limited by 2.82 to 3.50 ms/window of observed event wait if
 all else stays equal. This does not establish overlap.
 Retire both captures and the one-use reader at 7def79d5f7.
 G18 retained for comparison with a validated replacement.
+
+### Qwen4 decode transfer fence investigation
+
+Preserve the original trial for reproducibility. No inference change adopted. The split moved the wait into the residency upload and one clock sample changed reasoning. Prefill remains unchanged.
+
+##### G18 retirement for ordered decode transfers
+
+G18 comparisons closed. No remaining consumer requires its
+specific executable. Carry the QSA repeat and expert transfer
+test to a clean panel generation. Recovered original
+fe950d0d8d0aafb2d1d6ea62d7e7a1e734812d4f from pushed feature/sycl,
+verified recipe, fixtures, Niko source, patch and input manifests,
+three executable sizes and hashes. No open files or live jobs.
+Keep ordinary and unified fallbacks. Retire only the G18 panel
+state after repeating verification, 174 files, 565101984 bytes
+4b0bc7d8d21376c68e1d2b383492eae4a484a99dd3a7ab7eab468524c433a91a.
+
+##### G19 ordered decode refill build
+
+G18 retired after checks. Local patch 37 on MIT Niko
+3c18849d1 plus original G18 patches. Clean panel build via
+qwen4_arc.sh --engine 0178-opt build, G18 compiler, dependency
+pins, runtime and budgets unchanged. Manifest SHA256
+d405f17af808275b25487a408ec930aa49b46e6d61072325d7af3469d3f325d5.
+Retain two separate fallbacks. G19 for transfer comparison and
+QSA repeat. No default change.
+
+Decode only. Mode 0 original. 1 stable partition after D2H
+staging with layers 0..7 first. 2 also inserts an in-order
+event. 3 waits only for that event on a split batch before
+residency upload. The remaining transfer must complete before
+the first layer >=8 host plan is published. GPU post waits
+on flag A for the host plan. No device-planned or fully
+resident paths. Keep overrides and source ownership until
+the verifier returns. Drain on errors and fall back to full
+wait for KV growth or unsplit batches. Require actual split
+counts and matched verification before any speed assessment.
+Test each adjacent change and 0 vs 3. Check 74 tests, mask
+145 and short Q4 layer service before long trials.
+
+##### G19 compile failure
+
+1e459488b629fd25e3b1d2d64bd45a9744f704f3 failed before link.
+Local refill fence shadows the existing refill lambda in both
+generate and its derived probe. No executable or measurement.
+Verified pushed inputs, original recipe f668f9f4fa6e9a32a508e11e959db1d436c52ea7,
+37 patches and native diff 952bf7853484c5732a876e4e74e720d61e1e62c788aeeb312345acf0c2ae4fff.
+Input manifest d2426f9ecbf8f916e6e60117a3b61d48502ccb2b8723f627fd8c0d4a2d40da59,
+observer 9838075a3e68368b684b1e91c6a58f04599620128d27690b1a6b3fb5ec1aa68f.
+Retire unused partial panel state after recheck (163 files, 106858984 bytes,
+20f0c3a1a3153cd0fa70d9aff31961ec5b2405805895c058af342936d474d26c)
+and build log q4-g19-build-n3oeSWi (4558993 bytes,
+36795b0557b744f73d75f4c8f7e4a2a68b06b0b647c4711e1f0f72626bf1855b).
+Keep both fallback generations. Retry with renamed fence only.
+
+##### G20 decode fence clean retry
+
+G19 partial state and log retired after verification. Patch 37
+renames the local fence. Same plan and recipe. Manifest contains
+35 files through number 37 (previous count referred to numbering).
+SHA256 c3e72a23bbc0b5d84e1235a2e55a82db65cda935e34405597633a122ad0c6be8.
+
+##### G20 build receipt
+
+Clean panel build 9c83eb008692531308fefd1f44f216b5fb36e910 succeeded.
+Re-rendered fixture identical. Sizes and SHA256 pinned in
+tools/sycl/qwen4_dflash2_build.json. Unchanged parity executable.
+Compiler reports SIMD32 128 registers and spill estimate 264 for
+block_topk_reg_kernel_6ae5f0<33>, 155 for optional block_scores_xmx.
+Neither warning proves runtime traffic. Keep narrow prefill comparison
+open. Retire q4-g20-build-KVJL2Cd after verification, 5529548 bytes
+ae0e1d1741f0a89b546e93269d631894b16fb82f265472f11b0b0c1b107651a2.
+Run host tests, mask and admit in sequence. Stop at first failure.
+
+##### G20 admission and decode prefix checks
+
+18146f1c7dc90e2747fa99b625743adcb5177f17 passed 74 tests, mask
+145 launches and Q4 layer, 4889 read in 4863 ms, 6 generated
+in 198 ms, 6/6 accepted. Admission only. Retire after verification
+(path, files, bytes, tree SHA256).
+
+    /tmp/strata-q4-dflash2-mask-znxvk0gx 1 725340 136ef912f8398a8021ea797fde3d86f468851da25644ac6f8368e44f9ecaca2a
+    /tmp/strata-q4-clocks-3gpoimwa 2 8887 4b916253cb0990e178900ceb9fcece17c6bae40b7504aef895b033c16a026968
+
+Run 76 tests then natural.py prefix once, four independent
+processes 0,3,1,2. G18 handoff code settings, QSA mask 0,
+96 swaps, 33184 read, same unforced answer and reasoning,
+1949 tokens, 1680/1737, 271 windows. Require G18 committed
+logit and layer hashes and unchanged full route and swap lists
+across modes. Check process environment, split and wait counts.
+Expect a split on each mixed batch except final unused transfer
+in mode 3, none elsewhere. Stop on any failure. Retain captures
+only through mismatch diagnosis or verified comparison. No
+speed claims from instrumented checks.
+
+##### G20 prefix numerical result and comparison
+
+9e8c5fc6d934c5023bdc7499b183c9c3174a0a0c passed 76 tests and all
+four captures in order 0,3,1,2. All 33184 read, 1949 generated,
+1680/1737 accepted, 271 windows. G18 exact FP32 logit SHA256
+793f7c781d44e2e33bbc32ca0c6658fa117c4a1b22f5e38bf34fe34705eee8ac
+and 10840 layer input/ID hashes combined
+3a6ce433f39dd2aca6f99705d688d85aa8a42b2866d52bb24d1ee1227f9bf65e
+in each. All route and swap lists equal. 5722 submitted including
+last unused batch, 11650007040 requested bytes. Code mode 3
+split 67/67 mixed consumed batches and drained 67. Modes 1,2
+split zero. Capture TG 79.609/79.332/78.926/80.097 diagnostic
+only. Retire after recheck, path files bytes SHA256
+
+    /tmp/strata-q4-natural-vg9_f5tj 32 8314326646 b3960a0eb1f2662bfdd797b9861227847c2041eb0523b0426e6c966406dc7d13
+
+Run 76 tests then gpu_probe.py prefix-clocks and prefix-clean
+separately, each 01233210 fresh independent processes, same
+code workload as above without dumps. Stop on failed checks.
+Require 67 splits in mode 3, placement and generation unchanged.
+Inspect adjacent differences per direction and combined 3 vs 0.
+Clock mechanism needs lower mean wait including tail than 0
+and 2. Tail is inside verify. Avoid adding it to verify or
+summing overlapping worker times. Clean speed comparison
+independent of attribution. Require mean TG gain and no mean PP
+loss, both directions for a repeatable gain. Mixed directions
+need further evidence. No model adoption from this screen.
+
+##### G20 clock mismatch and diagnostic plan
+
+eebd79af63392fa92d2384c207c1edddf39f0e04 passed 76 tests.
+Stopped on 4P3. No clean launch or speed decision. Each sample
+read 33184 code tokens. Columns prompt ms, pp, TTFT s, decode ms,
+tg, apply/wait/upload/tail ms, slots. Tail inside verify.
+
+    0P0 21232.0 1562.9 21.276 17788.5 109.6 866.827 857.277   8.395 0     5626
+    1P1 21272.4 1560.0 21.317 18065.9 107.9 742.930 732.955   8.945 0     5626
+    2P2 21228.3 1563.2 21.276 17731.6 109.9 822.654 813.185   8.445 0     5626
+    3P3 21229.6 1563.1 21.274 17764.3 109.7 874.834  31.370 842.072 1.424 5626
+    4P3 21239.7 1562.4 21.284 17853.8 109.3 749.741  15.859 732.788 1.601 5605
+
+First four matched 1949, 1680/1737, 271 windows, 493345/642560
+hits. Both P3 samples drained 67/67. 4P3 changed to 1952,
+1684/1742, 270 windows, 492508/643840. Same answer. Reasoning
+acaeb339b359d7017f3f46648590aa6e082396ecd00a67a096a5b6405d7aeaf6
+also observed on G14 0-I before patch 37. No proof of same cause.
+No logits in this trial. Retire after verification
+
+    /tmp/strata-q4-clocks-yxrr3rbe 30 219293 85eef2cc8a11ea29ca6270b132766c70155ee931db4e129894759fcb78906e32
+
+The apparent wait gain moved to res_upload, which calls res_put
+on the in-order queue and waits for a 40960 byte copy. Check
+staging the future table ahead of the weight DMA. Device residency
+controls doorbell publication, so skipping the update is unsafe.
+
+After 76 tests run natural.py drift 0330 fresh processes on
+the clock workload with logits only added, no forced doorbell.
+Compare committed rows pairwise including repeats. Preserve
+the first width, logit and argmax difference, KL and TV.
+Stop on malformed capture, missing clocks or wrong answer.
+Reasoning changes are diagnostic observations. No timing
+eligibility. Keep mismatch open even if not reproduced.
+
+##### G20 serial 0330 clock replay
+
+4be4c0730a3d43d80acaa135de7dd54dde17a09f passed 76 tests.
+Four 33184-token code requests in separate processes with
+the additional logits dump. All 1949 generated, 1680/1737,
+271 windows, EOS 248046, 5626 applied swaps. All six
+contrasts have identical committed logits and window shapes.
+SHA256 793f7c781d44e2e33bbc32ca0c6658fa117c4a1b22f5e38bf34fe34705eee8ac.
+No first divergent row to diagnose. Diagnostic only. Wait,
+upload and tail ms in order
+
+    0 939.026 9.004 0
+    3 17.983 678.230 1.426
+    3 15.393 728.164 1.450
+    0 687.723 8.607 0
+
+4P3 remains unexplained. The dump changes timing. Do not
+promote or start prefix-clean. Recheck with lightweight
+window records on next generation and keep unobserved
+runs separate. Check matching layouts, slot and RAM source
+lifetimes before considering roundoff. Retire completed
+captures after verification
+
+    /tmp/strata-q4-natural-i2e33oyf 28 8296077494 520bc57c19e0e9208d020b2b9bab44656eaddfd6719adc78ae359bab9673b4c9
+
+Retain G20 through original build verification for the next
+residency upload test. Keep ordinary and unified fallbacks.
+Scope limited to this code request. No model qualification,
+clean speed claim or default change.
