@@ -13770,3 +13770,19 @@ Retire graph and fixture after preservation. Source and executable
 verified against original Git inputs.
 
     /tmp/strata-q4-graph-61b7f8cc3e 11 2955820 57f9d3991d279841b3fd10b8ceb4407e82352c4965a47fb4ebfa2fee66390c00
+
+##### Replace G17 for matched expert observation
+
+The first G16 changes were both width one. G17 retained hashes
+only and cannot expose the selected activation or expert result.
+Move matched replay and QSA E to the next clean panel generation.
+No pending action requires this old executable. No live ownership
+or open files, and the completed graph fixture is retired at
+33c714ac0f. Recovered G17 855e889371237156caf4dc849e03256cf2cbb3c6
+from pushed feature/sycl. Verified original build recipe, generated
+and tracked fixtures, manifest inputs, patches, Niko source diff
+and all three final executable hashes and sizes. Retire the panel
+state only after rechecking these 174 files, 565074371 bytes
+4f4fd3433bdf920f9b191fd3173f9c7930eb54624a12668bf1b2f80b2eed7203.
+Keep the ordinary and unified fallbacks unchanged. Rebuild every
+translation unit because the verifier definition will change.
