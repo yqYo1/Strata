@@ -15135,3 +15135,35 @@ as MAAM, no readback. Check both pair directions for lower decode
 time and no mean prefill loss separately in AMMA. Require both
 orders on this binary for a repeatable local win. Preserve the old
 failure independently and defer broad qualification.
+
+##### G23 AMMA and factorial plan
+
+e8a0b1cd2910572227b62db91e763654e5c18a38 passed 75 tests and
+all four work checks with identical G23 hashes, placement and
+acceptance. Columns as MAAM.
+
+    0A 21209.9 21.254 17662.6 110.346 38.895 1599
+    1M 21250.6 21.295 17290.4 112.722 38.562 1599
+    2M 21210.2 21.254 17257.1 112.939 38.489 1599
+    3A 21228.3 21.272 17843.5 109.227 39.093 1599
+
+Both decode pairs improve but mean prompt +11.3 ms fails AMMA.
+Across both orders descriptive PP 1563.29 to 1563.43, TG 109.627
+to 112.541. Do not pool away the failure. The 296 ms gap did not
+repeat on this build. No identified prefill mechanism. Retire after checks.
+
+    /tmp/strata-q4-clocks-lezdmtud 24 165858 a1ff63b85147defde89953e42b41c440aa66f60921fe6587dee42b34ce52c36a
+
+G18 narrow selection saved about 650 ms prompt but missed mean
+TG. Test independent prefill and decode selection on G23 in one
+balanced factorial. Run 75 checks then gpu_probe.py mixed-qsa,
+A E B M M B E A fresh processes. A unchanged, E only prefill
+histogram mask 4, M only mixed decode, B both. Same G23 code
+controls, no observers, require matched prompt, loan, work and
+output hashes, all fusion widths recorded only for M and B.
+Stop on any invalid run. This is an interaction diagnostic, no
+promotion from a combined gain. Report E:A and B:M prompt and
+TTFT wins both halves with no mean TG loss, M:A and B:E decode
+wins both halves with no mean PP loss. Require lower client wall
+both halves for B:A and inspect differences of differences. Keep
+each failed contrast independent. Prior G18/G22/G23 holds stand.

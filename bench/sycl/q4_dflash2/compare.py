@@ -365,7 +365,8 @@ def process(root, revision, label, arm, case, window=40960, trace=False, *, swee
         extra["STRATA_QWEN4_RES_CHECK"] = "1"
     if combine is not None:
         require(type(combine) is bool and case == "code" and arm == "Q" and not static_code
-                and service_mask == 0 and not trace and timing == exchange
+                and (service_mask == 0 or (service_mask == 4 and not timing and not res_check))
+                and not trace and timing == exchange
                 and all(v is None for v in (pool_dep, allocation, swaps, sweep, recurrence, capture)),
                 "mixed decode scope")
         if combine:

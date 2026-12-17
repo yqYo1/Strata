@@ -234,9 +234,10 @@ def exchange_intervals():
         require(row["prompt_tokens"] == 4889, "short Q4 input")
         return
     pool = sys.argv[1:] in (["pool"], ["pool-clean"])
+    factorial = sys.argv[1:] == ["mixed-qsa"]
     audit = sys.argv[1:] == ["table-check"]
     reverse = sys.argv[1:] == ["mixed-reverse"]
-    mixed = audit or reverse or sys.argv[1:] in (["mixed-clocks"], ["mixed-clean"])
+    mixed = factorial or audit or reverse or sys.argv[1:] in (["mixed-clocks"], ["mixed-clean"])
     narrow = sys.argv[1:] == ["narrow-clocks"] or mixed
     labels = ("0D", "1B", "2B", "3D") if pool else ("0A", "1T", "2T", "3A")
     reference = None
@@ -246,14 +247,17 @@ def exchange_intervals():
             labels = ("0A", "1M")
         elif reverse:
             labels = ("0M", "1A", "2A", "3M")
+        if factorial:
+            labels = tuple(f"{i}{arm}" for i, arm in enumerate("AEBMMBEA"))
     for label in labels:
+        fused = label[-1] in ("M", "B") if mixed else None
         timed = narrow or label.endswith("T") or sys.argv[1:] == ["pool"]
         if mixed:
             timed = audit or sys.argv[1:] == ["mixed-clocks"]
         dep = int(label.endswith("D")) if pool else None
         row, = process(root, rev, label, "Q", "code", timing=timed, exchange=timed, pool_dep=dep,
-                       service_mask=(4 if label.endswith("E") else 0) if narrow else None,
-                       combine=label.endswith("M") if mixed else None, res_check=audit)
+                       service_mask=(4 if label[-1] in ("B", "E") else 0) if narrow else None,
+                       combine=fused, res_check=audit)
         log = (root / label / "server.log").read_text(errors="replace")
         print(label, *(row[k] for k in ("prompt_ms", "ttft_s", "decode_ms", "decode_tps",
               "generated_tokens", "drafts_accepted", "drafts_offered", "reasoning_sha256",
@@ -266,12 +270,17 @@ def exchange_intervals():
             check_publications(log, audit)
             records = [s for s in log.splitlines() if s.startswith("Q4 decode combine recorded")]
             print("recorded", label, records, flush=True)
-            require(bool(records) == label.endswith("M") and all(
+            require(bool(records) == fused and all(
                 re.fullmatch(r"Q4 decode combine recorded n=[2-8]", s) for s in records),
                 "mixed decode recording")
         if narrow:
             from service import check_routes
             key = (row["request_sha256"], check_routes(log, [row], "code"))
+            if factorial:
+                require(key[0] == "89d5b557bde32636ffd92ee7717d4f3a9ba7b9188b5044b14dd7866dd6dd7c32"
+                        and key[1][-3:] == ("967", "2054356992", "967"), "factorial workload")
+                require(not fused or sorted(int(s[-1]) for s in records) == list(range(2, 9)),
+                        "incomplete mixed width coverage")
             if reference is None:
                 reference = key
             require(key == reference and row["read_tokens"] == 33184 and not row["reused_tokens"]
@@ -418,7 +427,7 @@ def main():
         return allocation_trial("ABCCBA", True)
     if sys.argv[1:] == ["cap"]:
         return swap_trial()
-    if sys.argv[1:] in (["admit"], ["mixed-reverse"], ["table-check"], ["mixed-clocks"], ["mixed-clean"], ["clocks"], ["narrow-clocks"], ["pool"], ["pool-clean"]):
+    if sys.argv[1:] in (["admit"], ["mixed-qsa"], ["mixed-reverse"], ["table-check"], ["mixed-clocks"], ["mixed-clean"], ["clocks"], ["narrow-clocks"], ["pool"], ["pool-clean"]):
         return exchange_intervals()
     if sys.argv[1:] == ["exchange"]:
         return exchange_check()
