@@ -13744,3 +13744,29 @@ lower median and at least five of six triplet wins on each shape
 in both processes. C must beat both. Report each outcome. Stop
 on faults, errors or mismatch. Retire temporary build and trace
 after result verification. Keep G17 for numerical replay.
+
+##### G17 recorded reduction result at 61b7f8cc3e
+
+Rendered fd5eaebcd64e53a5268ba7e9600e694b6e5780cde2f09143d224a45c6fd990a4,
+329976 bytes executable b439702d27e5f5f4d486c15c61222d62ca0512f7dc053b3a2a1571bf6db047d5.
+12 finalized command buffers, 960 appended kernels, 84 enqueues.
+All outputs bitwise matched, including timed shape checks. No
+validator errors or fresh GPU faults observed. Each batch >1 ms.
+Process, T, hits, median A/B/C, wins B:A C:B C:A of six,
+then individual us/layer in declared order.
+
+    1 7 44 31.3892 26.8730 26.1152 6 4 6 25.61349 21.98169 22.3254 22.35023 23.61614 37.9793 51.82483 50.74127 53.43383 32.35838 26.1049 26.87262 26.12552 30.38189 27.38147 26.87334 30.41996 27.96019
+    1 8 50 32.9268 35.6944 29.2792 4 6 6 32.62368 31.49972 28.28398 28.39135 29.49349 32.64908 31.07879 28.29375 32.64789 33.20448 30.16712 39.88904 34.82098 40.09367 44.44381 60.45199 66.15696 52.03986
+    2 7 44 34.4872 32.2623 30.5046 6 5 5 33.16282 31.7015 30.49919 30.50998 31.63896 33.28551 32.34036 28.34273 35.24079 53.81403 46.75403 52.14211 36.46301 33.7337 32.31658 32.20804 35.98766 28.6219
+    2 8 50 38.8559 36.9361 33.8385 5 6 6 38.84267 38.86677 36.19631 33.82152 35.00924 38.7407 34.87497 33.78409 38.72515 38.87214 33.77243 38.86305 33.85553 38.86913 34.87486 59.03795 59.88979 52.33094
+
+C:A passes 23/24 and all median checks. B:A fails at process
+1 T=8. C:B fails at process 1 T=7. No model promotion. Nominal
+C:A differences of medians span 0.146–0.211 ms per 40 calls.
+A small fraction of the previous 80+ ms/window, subject to
+real overlap, PCIe contention and launch differences. Prioritize
+the much larger CPU expert cost and its numerical mismatch.
+Retire graph and fixture after preservation. Source and executable
+verified against original Git inputs.
+
+    /tmp/strata-q4-graph-61b7f8cc3e 11 2955820 57f9d3991d279841b3fd10b8ceb4407e82352c4965a47fb4ebfa2fee66390c00
