@@ -107,29 +107,29 @@
                  const Swap& s = swaps[si];
 @@ -12485,2 +12552,4 @@
              DecodeExchange exchange{};
-+            DecodeRefillFence refill;
++            DecodeRefillFence refill_fence;
 +            long long decode_splits = 0;
              const bool exchange_timing = dec_timing && use_df2 && !multi_gpu &&
 @@ -13487,3 +13556,4 @@
                  else if (pending.empty() || ++pending_age >= adapt_lag())
 -                    apply_pending(true, exchange_timing ? &exchange : nullptr);
 +                    apply_pending(true, exchange_timing ? &exchange : nullptr,
-+                                  decode_order == 3 && (!kvg.on || p + T + 64 <= kvg.cells) ? &refill : nullptr);
++                                  decode_order == 3 && (!kvg.on || p + T + 64 <= kvg.cells) ? &refill_fence : nullptr);
                  if (exchange_timing) exchange.apply.add(apply0);
 @@ -13525,3 +13595,24 @@
                  const Clock::time_point tw0 = Clock::now();
 -                if (!ver.run(T, window.data(), p, win_pool_fn, win_pool_user, outv.data(), err) || drive.d.failed) {
-+                const bool split = refill.tail != nullptr;
++                const bool split = refill_fence.tail != nullptr;
 +                if (split) {
-+                    refill.measure = exchange_timing;
-+                    drive.decode_refill = &refill;
++                    refill_fence.measure = exchange_timing;
++                    drive.decode_refill = &refill_fence;
 +                    ++decode_splits;
 +                }
 +                const bool ran = ver.run(T, window.data(), p, win_pool_fn, win_pool_user, outv.data(), err);
 +                if (split) {
 +                    drive.decode_refill = nullptr;
-+                    bool bypass = refill.tail != nullptr;
-+                    refill.drain();
++                    bool bypass = refill_fence.tail != nullptr;
++                    refill_fence.drain();
 +                    unpin_blobs(pin_live);
 +                    src.commit_exchanges();
 +                    for (const auto& item : pending)
@@ -146,5 +146,5 @@
              }
 +            if (decode_order)
 +                std::fprintf(stderr, "Q4 prefix mode=%d split=%lld waits=%lld ns=%lld\n",
-+                             decode_order, decode_splits, refill.waits, refill.ns);
++                             decode_order, decode_splits, refill_fence.waits, refill_fence.ns);
              if (dec_timing && dec_windows > 0) {

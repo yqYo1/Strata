@@ -14531,3 +14531,10 @@ Retire unused partial panel state after recheck (163 files, 106858984 bytes,
 and build log q4-g19-build-n3oeSWi (4558993 bytes,
 36795b0557b744f73d75f4c8f7e4a2a68b06b0b647c4711e1f0f72626bf1855b).
 Keep both fallback generations. Retry with renamed fence only.
+
+##### G20 decode fence clean retry
+
+G19 partial state and log retired after verification. Patch 37
+renames the local fence. Same plan and recipe. Manifest contains
+35 files through number 37 (previous count referred to numbering).
+SHA256 c3e72a23bbc0b5d84e1235a2e55a82db65cda935e34405597633a122ad0c6be8.
