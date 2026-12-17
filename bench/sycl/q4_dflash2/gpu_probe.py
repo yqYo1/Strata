@@ -191,7 +191,64 @@ def exchange_check():
     admit(STATE)
 
 
+def exchange_clocks(text, gap, span):
+    lines = [x for x in text.splitlines() if "Q4 decode exchange" in x]
+    timings = [x for x in text.splitlines() if "strata decode timing:" in x]
+    require(lines and len(lines) == len(timings), "missing exchange records")
+    print(lines[-1], flush=True)
+    names = ("apply", "wait", "publish", "upload", "join", "worker")
+    pattern = r"Q4 decode exchange slots=(\d+)" + "".join(
+        " " + key + r"=(\d+),(\d+),(\d+),0" for key in names)
+    match = re.fullmatch(pattern, lines[-1])
+    require(match is not None, "invalid exchange clocks")
+    slots, *fields = map(int, match.groups())
+    apply, wait, publish, upload, join, worker = data = list(zip(*[iter(fields)] * 3))
+    require(apply[0] == 271 and join[0] == worker[0] == 67 and
+            0 < wait[0] == publish[0] == upload[0] <= join[0] and
+            wait[0] <= slots <= 96 * wait[0], "exchange counts")
+    for count, wall, cpu in data:
+        require(wall > 0 and cpu <= wall + count * 10000, "thread clock")
+    require(sum(x[1] for x in (wait, publish, upload)) <= apply[1], "nested clocks")
+    residual = gap - (apply[1] + join[1]) / 271e6
+    require(-.021 <= residual <= .05 * span, "unexplained interval")
+    return slots, residual
+
+
+def exchange_intervals():
+    from screen import service
+    require(digest(Path(sys.executable)) == PYTHON, "interpreter")
+    rev = git("rev-parse", "HEAD")
+    require(git("rev-parse", "@{u}") == rev, "revision")
+    admit(STATE)
+    root = Path(tempfile.mkdtemp(prefix="strata-q4-clocks-"))
+    print(root, flush=True)
+    if sys.argv[1:] == ["admit"]:
+        row, = service(root, rev, "layer", "q4")
+        require(row["prompt_tokens"] == 4889, "short Q4 input")
+        return
+    for label in ("0A", "1T", "2T", "3A"):
+        timed = label.endswith("T")
+        row, = process(root, rev, label, "Q", "code", timing=timed, exchange=timed)
+        log = (root / label / "server.log").read_text(errors="replace")
+        print(label, *(row[k] for k in ("prompt_ms", "ttft_s", "decode_ms", "decode_tps",
+              "generated_tokens", "drafts_accepted", "drafts_offered", "reasoning_sha256",
+              "output_sha256")), flush=True)
+        require(row["output_sha256"] == CODE and row["generated_tokens"] == 1949 and
+                (row["drafts_accepted"], row["drafts_offered"]) == (1680, 1737) and
+                row["reasoning_sha256"] == "7dfe4aa0ba27ab24a55e3e7a6a5d0782d224cdfc6257ad7707e994d31b3c85ff" and
+                log.count("(493345 hits / 642560 lookups)") == 1, "changed code work")
+        require(("Q4 decode exchange" in log) == timed and ("strata decode timing:" in log) == timed,
+                "unexpected clocks")
+        if timed:
+            gap, _, n, _, _ = timing_rows(log, row, sensitivity=True)
+            require(n == 271, "window count")
+            print("slots and residual", exchange_clocks(log, gap, row["decode_ms"] / n), flush=True)
+    admit(STATE)
+
+
 def main():
+    if sys.argv[1:] in (["admit"], ["clocks"]):
+        return exchange_intervals()
     if sys.argv[1:] == ["exchange"]:
         return exchange_check()
     if sys.argv[1:] == ["windows"]:

@@ -12829,3 +12829,26 @@ output limit. Check patch replay, generated source and all binaries.
 Keep both fallbacks. After controller tests require screen.py mask
 and short Q4 layer service before measured code requests. Preserve
 the G14 admission and workload checks. No engine promotion.
+
+##### G15 observer comparison
+
+Full build 35214a82d1fc94cd9505911d0774919aae13cd4b succeeded.
+Strata 164573256 bytes SHA256
+b2378a76403766c5622dcfa6ddab530a0f34c4b68816de516c0da3e8967fb95e.
+See tools/sycl/qwen4_dflash2_build.json for verified native diff,
+manifests, generated probe and all three binaries. Retire closed
+/tmp/q4-g15-build-p9SZENb 5529548 bytes SHA256
+2b76cab1762749277ea72bffdd0b3ff5cbee028ad6349c180dafb7840091ffc2
+after push. Require 67 host tests, screen.py mask and gpu_probe.py
+admit (4889 Q4 layer service) then gpu_probe.py clocks once.
+Independent clean, timed, timed, clean. Same G14 adaptive code
+work, hashes, acceptance, hit count and safety gates. Stop on
+mismatch, fault or admission failure. Timed arms require 271
+apply calls, 67 joined workers, matching completion and upload
+counts, valid nested clocks with no errors. Subtract only apply
+and join from the uncovered interval. Bound residual between
+-0.021 ms rounding and 5% of span. For attribution require clean
+decode max/min <=1.05 and timed/clean mean decode ratio in
+[0.95,1.05]. Select the largest consistent caller interval for
+follow-up. No throughput promotion. Retire temporary logs after
+evidence review.
