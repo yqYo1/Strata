@@ -13135,3 +13135,19 @@ No model speed or numerical adoption. Retire after push
     /tmp/strata-q4-dflash2-mask-9vc2s1t3 1 725340 aab25b98b219da57fc4b9cad50151e7a5f1db0df94f824673ac79d56b5e6dca6
     /tmp/strata-q4-clocks-n7vrpmi9 2 8885 fcb43113dc16db005525067a68cac30d46c0cac99526d45b31752d70992f9c20
     /tmp/strata-q4-natural-k6g_0xlo 32 8258441177 4a3dbaa9bef31324297430877e9990a696e46588ed8e9f815f05df14aa44b338
+
+##### G16 isolated copy plan
+
+Locally authored bench/sycl/q4_copy_budget, no external implementation.
+Use G16 compiler and runtime manifest, check.py build and run via
+/usr/bin/python3 -B. Build one temporary q4copy16 for this screen.
+Two independent processes, five lengths in the order above.
+84 distinct contiguous transfers per in-order queue batch,
+one H2D and D2D warmup each then HDDH D H H D.
+Require complete byte equality after every batch, timer <=500 ns,
+each timed batch >=500 us. Stop on error, journal fault or invalid
+sample. Per process sum median batch us /84 times hits (H2D saved)
+and times requests plus hits (D2D added). Consider copying victims
+only if saved exceeds added in both processes. Excludes placement,
+map upload, contention and overlap. Does not test slot remapping
+or infer model speed. Retire fixture after evidence preservation.
