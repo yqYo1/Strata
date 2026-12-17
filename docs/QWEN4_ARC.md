@@ -15712,3 +15712,19 @@ Hold sums and alignment enabled. Arm 0 original word loads,
 pairwise criteria. Q6 low and high vectors each stay within
 their own plane at the last lane. No additional alignment
 requirement. Do not infer generated instructions from source.
+
+b69cd648e5 passed four traced submissions and both checks
+on all outputs, worst 1.65520263e-8. Warm 01233210 us.
+1 and 2 beat 0 every round. 3 beats 0 and 2 but always
+loses to 1. Retain wide weights only for the next component
+trial. Retire the verified standalone and logs.
+
+    721.2231 696.4608 714.6696 705.1949 705.2423 714.6690 696.5351 721.3910
+    721.4659 696.8202 714.7880 705.1575 704.6559 714.7590 696.7515 721.1816
+    720.9591 696.1693 714.7958 705.3621 704.9751 714.6762 696.0935 721.0094
+
+    /tmp/strata-q4-gumix-uhqce7Gr
+    build.sha256 103 0eb0df7cfe1511d5b41c6f6591532d59b728ddb67ecc049a06199ac312aa03c0
+    clean 638 c196f235cf6a160d8d0a0b9fb2b5360f182dc6519866d85cac43163acbe57178
+    screen 165632 78bbb5cea5a20315dae8475547d2c6883cf483adaf666d3f2187c3cff99db73a
+    trace 34412 a0c76fc8706043c73cb36fa0254e9e7f2a29b481094a623ad6eaf90ce420b76e
