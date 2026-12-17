@@ -14516,3 +14516,18 @@ wait for KV growth or unsplit batches. Require actual split
 counts and matched verification before any speed assessment.
 Test each adjacent change and 0 vs 3. Check 74 tests, mask
 145 and short Q4 layer service before long trials.
+
+##### G19 compile failure
+
+1e459488b629fd25e3b1d2d64bd45a9744f704f3 failed before link.
+Local refill fence shadows the existing refill lambda in both
+generate and its derived probe. No executable or measurement.
+Verified pushed inputs, original recipe f668f9f4fa6e9a32a508e11e959db1d436c52ea7,
+37 patches and native diff 952bf7853484c5732a876e4e74e720d61e1e62c788aeeb312345acf0c2ae4fff.
+Input manifest d2426f9ecbf8f916e6e60117a3b61d48502ccb2b8723f627fd8c0d4a2d40da59,
+observer 9838075a3e68368b684b1e91c6a58f04599620128d27690b1a6b3fb5ec1aa68f.
+Retire unused partial panel state after recheck (163 files, 106858984 bytes,
+20f0c3a1a3153cd0fa70d9aff31961ec5b2405805895c058af342936d474d26c)
+and build log q4-g19-build-n3oeSWi (4558993 bytes,
+36795b0557b744f73d75f4c8f7e4a2a68b06b0b647c4711e1f0f72626bf1855b).
+Keep both fallback generations. Retry with renamed fence only.
