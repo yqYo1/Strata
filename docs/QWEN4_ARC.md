@@ -16397,3 +16397,188 @@ At elementwise.dp.cpp:751 a stale all-hit map can suppress the
 activation needed on the CPU. Retire after push
 
     /tmp/strata-q4-exchange-tsvx4sa2 24 172809 3b265291daabcf628fe8a0fd50500c886e129fff61826b9e4e8352e42bbade6c.
+
+### Qwen4 G15 exchange completion waits
+
+Trial dc2ee284b099127d00be8ae6a23b147ee4d53bc8 retains patch 33 and its diagnostic controllers. No production prefill or decode changes. Keep G15 for placement divergence, overlap analysis and isolated prefill E.
+
+##### G14 retirement for G15 exchange measurements
+
+Close panel generation 78b87baa482011c08bf41f22313d8bc4f8ab853a,
+recovered through 326c458c35 on pushed feature/sycl. Original
+recipe, 32 patches, staged Niko source, manifests, compiled inputs,
+generated fixture and three executable sizes and hashes matched
+the committed record. No lock or live consumers. Move remaining
+E and service checks to G15 after fresh admission. Keep ordinary
+and unified fallbacks, safety and provenance holds. After second
+check retire only ~/.local/state/strata-sycl/qwen4-arc-0178-opt-panel,
+174 files 565044683 bytes relative inventory
+2d8d67c640852de359d4707c4659fd6b211b4d9cb65284b9af0b98782837df9f.
+Keep the staged upstream worktree and extend its verified patch chain.
+
+##### G15 decode exchange clocks
+
+G14 retired as recorded. Local patch 33 against the same staged
+Niko revision adds optional caller wall and thread CPU clocks in
+the serial DFlash2 loop. Time pending exchange application, its
+event wait, residency publication and upload, plus the separate
+join. Count applied slots. Keep worker time outside caller totals.
+No placement, math or synchronization policy changes. Use the G14
+full clean recipe with 33 patches, same 3600 s and 64 MiB combined
+output limit. Check patch replay, generated source and all binaries.
+Keep both fallbacks. After controller tests require screen.py mask
+and short Q4 layer service before measured code requests. Preserve
+the G14 admission and workload checks. No engine promotion.
+
+##### G15 observer comparison
+
+Full build 35214a82d1fc94cd9505911d0774919aae13cd4b succeeded.
+Strata 164573256 bytes SHA256
+b2378a76403766c5622dcfa6ddab530a0f34c4b68816de516c0da3e8967fb95e.
+See tools/sycl/qwen4_dflash2_build.json for verified native diff,
+manifests, generated probe and all three binaries. Retire closed
+/tmp/q4-g15-build-p9SZENb 5529548 bytes SHA256
+2b76cab1762749277ea72bffdd0b3ff5cbee028ad6349c180dafb7840091ffc2
+after push. Require 67 host tests, screen.py mask and gpu_probe.py
+admit (4889 Q4 layer service) then gpu_probe.py clocks once.
+Independent clean, timed, timed, clean. Same G14 adaptive code
+work, hashes, acceptance, hit count and safety gates. Stop on
+mismatch, fault or admission failure. Timed arms require 271
+apply calls, 67 joined workers, matching completion and upload
+counts, valid nested clocks with no errors. Subtract only apply
+and join from the uncovered interval. Bound residual between
+-0.021 ms rounding and 5% of span. For attribution require clean
+decode max/min <=1.05 and timed/clean mean decode ratio in
+[0.95,1.05]. Select the largest consistent caller interval for
+follow-up. No throughput promotion. Retire temporary logs after
+evidence review.
+
+##### G15 initial screen at f652ee23f2 and corrected count plan
+
+Build log retired. 67 tests passed, mask 145 submissions, short
+Q4 layer 4889 fresh, 6 generated, 6/6 reported, ring 1/0/4889/0/0.
+No new faults. First two long requests matched code and placement.
+Prompt ms, TTFT s, decode ms, tg
+
+    0A 25140.0 25.190 23058.5 84.524
+    1T 24737.4 24.794 23363.2 83.422
+
+Stopped on exchange count. 271 windows 86.21 ms, verify 69.17,
+GPU-reach 32.66, pool 32.56 including CPU 32.04, stage .06,
+commit 1.00, draft 8.23. Original record unqualified
+
+    Q4 decode exchange slots=5626 apply=271,2088568300,2079360692,0 wait=67,2071723901,2063097759,0 publish=67,161718,163545,0 upload=67,15740432,15504492,0 join=68,27512134,206273,0 worker=68,813878525,398963996,0
+
+The original plan counted only this request. In G15 generate.cpp
+10139 rounds precedes the request loop 10810. At 13513 the test
+uses rounds+1 before increment at 13623. Calibration requests
+4+1+1+3 windows put the main request at rounds 10 through 280.
+Thus 68 workers joined (multiples of four from 12 to 280), 67
+in-request completions (last worker has no subsequent window).
+Require those exact counts and the full calibration sequence.
+Repeat the complete four-process clocks comparison from scratch
+after 67 tests, all remaining gates unchanged. Same admitted
+binary, controller and tests only changed. Retire after push
+
+    /tmp/strata-q4-dflash2-mask-mfnhc68s 1 725340 e0af3395a1ae16ddb8656806cecdc082b751f11c22d2631e085446da92406014
+    /tmp/strata-q4-clocks-tfcrqzry 2 8859 2de6960a18b4cd8cd8239d93b42339b80afdb831fa882301a36d54d5b98f7748
+    /tmp/strata-q4-clocks-xmxdmzsd 12 84504 2c690fbc14cd567519a6455c5b382282e5a767624dad76ccebce95304782a5b0
+
+##### G15 journal publication race at 5c83eea2c4
+
+First clean matched, 24540.3 ms prompt, 24.586 s TTFT,
+24143.5 ms decode, tg 80.726. No timed sample. Output monitor
+lost journal-state.tmp between is_file and stat during atomic
+publication (tools/strata_bench.py 331–337). Stopped with
+FileNotFoundError before main request, no new Xe faults or live
+process. Change only monitor and test. Count each file from one
+stat, tolerate that vanished temporary only with a published file,
+retain final budget and journal checks. Require 68 tests then fresh
+four processes as planned at 5c83eea2c4 with all gates unchanged.
+Retire after push
+
+    /tmp/strata-q4-clocks-8_x3aylk 10 49601 b9b90117cd64a2162f16a9d1e78592a720407099a006f97f59c76b7aae0f2593.
+
+##### G15 repeated clocks at fb382a8c86
+
+68 tests passed. All four independent Unbound code requests
+matched 33184 fresh, 1949 generated, 1680/1737, both G14 A hashes,
+493345/642560 hits, 2244 initial slots, 1599 MiB free. No faults.
+Prompt ms, pp, TTFT s, decode ms, tg, startup probe GB/s.
+
+    0A 24907.5 1332.3 24.956 23510.7 82.898 5.5
+    1T 25008.1 1326.9 25.058 23279.5 83.722 3.9
+    2T 24591.7 1349.4 24.640 23104.3 84.357 3.9
+    3A 24780.3 1339.1 24.830 24381.7 79.937 5.5
+
+Control max/min 1.037047 and timed/clean mean 0.968500 met the
+observer gates. Timed records in order, tuples count, wall ns,
+thread CPU ns and errors.
+
+    window strata decode timing: 271 windows, avg T 7.41, 7.19 tokens/window, 85.90 ms/window = verify 68.75 (GPU-reach wait 31.50 + per-layer host 33.47 [plan 0.21 actq 0.18 jobs 0.04 CPU 32.95] + stage 0.06) + commit/emit 1.06 + draft 8.15; per layer-window: CPU experts 11.65 (13.77 entries), VRAM hits 45.51, PCIe 0.00
+    Q4 decode exchange slots=5626 apply=271,2129619937,2122476479,0 wait=67,2115854966,2109386542,0 publish=67,170279,171778,0 upload=67,12578146,12324912,0 join=68,22162966,194315,0 worker=68,814035456,395578102,0
+    window strata decode timing: 271 windows, avg T 7.41, 7.19 tokens/window, 85.26 ms/window = verify 68.22 (GPU-reach wait 32.09 + per-layer host 32.40 [plan 0.20 actq 0.18 jobs 0.03 CPU 31.89] + stage 0.06) + commit/emit 1.07 + draft 7.78; per layer-window: CPU experts 11.65 (13.77 entries), VRAM hits 45.51, PCIe 0.00
+    Q4 decode exchange slots=5626 apply=271,2188420269,2174110449,0 wait=67,2172017231,2158512993,0 publish=67,152961,153188,0 upload=67,15108769,14873434,0 join=68,28510556,211665,0 worker=68,791795620,400020393,0
+
+Unexplained -0.00016 and 0.00944 ms per window after apply and
+join. Event wait alone 7.81 and 8.01 ms/window (thread CPU
+7.78 and 7.96). Residency upload 0.046 and 0.056, join 0.082
+and 0.105. Worker runs concurrently. Event waiting accounts for
+most of the gap. Its duration includes queue dependencies and
+cannot be interpreted as pure DMA or useful host arithmetic.
+Test a smaller exchange cap against 96, retaining the completion
+fence, placement validation and all driver safety settings.
+No execution changes adopted. Retire after push
+
+    /tmp/strata-q4-clocks-7sgckap5 24 169312 001209d002686a274b550ae16fc0a1685a85ff8504ae89760d1868f05c916aeb.
+
+##### G15 adaptive cap screen
+
+With 68 host tests passing, run gpu_probe.py cap once on the same
+admitted G15 image, Unbound code, independent timed 96 64 64 96.
+Only vary --adapt-swaps, verify native arguments. 5626/67 ~=84
+slots per completion suggests a cap of 64 should cut transfers.
+Retain synchronous publication and all driver settings. Stop for
+faults, count failures, altered controls or ineligible generation.
+Use actual measured windows for 64. Require both pairs to reduce
+event wait per window and decode ms per generated token, with
+unchanged final answer and stable repeats per cap, and mean prompt
+and TTFT within 5% for any further performance screen. Different
+reasoning, route or length requires first divergence investigation
+and matched fixed-work replay before adoption. Keep interval data
+diagnostic only. Retire logs after review.
+
+##### G15 adaptive cap result at 286031d137
+
+All 68 tests passed. Four independent timed processes, 33184
+fresh, initial 2244 slots and 1599 MiB free, normal exit, no
+fault. Prompt ms, pp, TTFT s, decode ms, tg, event wait
+ms/window, CPU expert ms/window.
+
+    0-96 24785.7 1338.8 24.834 23785.3 81.941 7.62 33.35
+    1-64 24964.1 1329.3 25.024 23677.4 81.512 4.82 38.92
+    2-64 24575.7 1350.3 24.655 23238.1 83.053 4.94 37.17
+    3-96 24315.8 1364.7 24.386 23558.6 82.730 7.84 32.65
+
+    window strata decode timing: 271 windows, avg T 7.41, 7.19 tokens/window, 87.77 ms/window = verify 70.47 (GPU-reach wait 32.73 + per-layer host 33.87 [plan 0.21 actq 0.18 jobs 0.04 CPU 33.35] + stage 0.06) + commit/emit 1.01 + draft 8.53; per layer-window: CPU experts 11.65 (13.77 entries), VRAM hits 45.51, PCIe 0.00
+    Q4 decode exchange slots=5626 apply=271,2079019956,2072583129,0 wait=67,2065880120,2060122363,0 publish=67,161785,164627,0 upload=67,12073111,11736915,0 join=68,25120373,210368,0 worker=68,821110597,407932349,0
+    window strata decode timing: 261 windows, avg T 7.59, 7.39 tokens/window, 90.72 ms/window = verify 76.40 (GPU-reach wait 33.07 + per-layer host 39.46 [plan 0.22 actq 0.19 jobs 0.04 CPU 38.92] + stage 0.06) + commit/emit 1.05 + draft 8.30; per layer-window: CPU experts 13.05 (15.70 entries), VRAM hits 44.99, PCIe 0.00
+    Q4 decode exchange slots=4152 apply=261,1275474458,1267135611,0 wait=65,1258465430,1250687886,0 publish=65,159160,160244,0 upload=65,15967085,15701746,0 join=65,18592307,206124,0 worker=65,649996248,302185753,0
+    window strata decode timing: 261 windows, avg T 7.59, 7.39 tokens/window, 89.03 ms/window = verify 74.79 (GPU-reach wait 33.20 + per-layer host 37.72 [plan 0.22 actq 0.20 jobs 0.04 CPU 37.17] + stage 0.06) + commit/emit 1.00 + draft 8.20; per layer-window: CPU experts 13.05 (15.70 entries), VRAM hits 44.99, PCIe 0.00
+    Q4 decode exchange slots=4152 apply=261,1306506511,1297433737,0 wait=65,1290570150,1281956023,0 publish=65,148572,149821,0 upload=65,14992412,14752490,0 join=65,8544379,159705,0 worker=65,671488262,324780015,0
+    window strata decode timing: 271 windows, avg T 7.41, 7.19 tokens/window, 86.93 ms/window = verify 69.87 (GPU-reach wait 32.66 + per-layer host 33.16 [plan 0.21 actq 0.18 jobs 0.04 CPU 32.65] + stage 0.06) + commit/emit 0.99 + draft 8.01; per layer-window: CPU experts 11.65 (13.77 entries), VRAM hits 45.51, PCIe 0.00
+    Q4 decode exchange slots=5626 apply=271,2143007326,2134001964,0 wait=67,2124464652,2116103968,0 publish=67,162111,165532,0 upload=67,17464988,17160877,0 join=68,43061340,215655,0 worker=68,873506280,444760797,0
+
+Both 96 controls matched the G15 clock runs. Both 64 produced
+1930 tokens, 1671/1719, 469728/633600 resident hits (74.1%
+versus 76.8%), final answer identical. Reasoning at 64
+e6ee8a509d9762c6031c8b14f15b1099c9770fc9288f686247b760c831d6b808.
+Both arms stable internally, prompt and TTFT within 5%, wait
+won twice but tg only once. Reject 64 as a speed candidate.
+The earlier exchange limit changes which experts execute on
+each device. No token-level attribution from digest-only output.
+Retain cap controls solely for first divergent row capture with
+G15 before closing placement analysis. Preserve 96 and investigate
+overlap without altering placement. Retire logs after push
+
+    /tmp/strata-q4-cap-wmgpnxr4 24 173911 43082598a404743eb2e2665d0745b7340038d0e50800509fcc07dc6adad1547d.
