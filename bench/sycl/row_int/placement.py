@@ -134,7 +134,7 @@ def crossover(paths,baseline,wire):
               digest(BUILD/"strata")=="5c9a603db8634e2b93b137be4bb4f51dff6a2abd85e30fdaad3af897cb19cbf0","panel")
         print("launch",arm,flush=True)
         native=arm=="native"
-        (slots,tokens,drafts,total,gpu),count=trial(PROFILE,wire,1420 if native else 2447,4,native=native)
+        (slots,tokens,drafts,total,gpu),count=trial(PROFILE,wire,1420 if native else 2447,4,native=native,swaps=16)
         data=hashlib.sha256(b",".join(tokens)).hexdigest()
         print("sample",arm,len(tokens),data,drafts,count,total,len(gpu),flush=True)
         check(stamp(paths)==baseline and slots==(2244 if native else 2488),"slots")
@@ -142,7 +142,7 @@ def crossover(paths,baseline,wire):
         print("reasoning boundary",tokens.index(b"248069"),flush=True)
         if not native:
             check(len(tokens)==2892 and data=="f48aa02018febb951c8ca7ded301b94a3f2237f16e49bf77be519a21e90c8415"
-                  and drafts==[b"1617",b"1977"] and count==825517 and total==b"1040960"
+                  and drafts==[b"1617",b"1977"] and count==785770 and total==b"1040960"
                   and gpu==list(range(1,1277)),"row work")
         record=(data,drafts,count,total)
         check(expected.setdefault(arm,record)==record,"repeat")

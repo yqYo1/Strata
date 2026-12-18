@@ -25904,3 +25904,38 @@ then 24 16 12 12 16 24 without those observers. Require
 Compare each to 24, 12 vs 16 separately using same criteria.
 Use original cap 24 profile for requested bytes. Keep
 unchanged PP and generation gates.
+
+##### Lower swap cap result
+
+fb019c0b50 passed all numerical and work checks. Same columns,
+workload and observers as swap volume result.
+
+    16 785770 17294.1 1894.8 41914.8 69.0 17.356329 59.221173
+    12 770556 17295.0 1894.7 42103.9 68.7 17.356158 59.411655
+    -24 800998 17296.8 1894.5 42044.4 68.8 17.358227 59.353525
+    -16 785770 17257.9 1898.8 41720.9 69.3 17.319848 58.991907
+    -12 770556 17280.4 1896.3 41837.0 69.1 17.339876 59.129224
+    -12 770556 17412.9 1881.9 41900.3 69.0 17.472893 59.325463
+    -16 785770 17275.3 1896.9 41763.1 69.2 17.337526 59.05138
+    -24 800998 17243.8 1900.3 42075.0 68.7 17.303464 59.330854
+
+    moves 319 5104 9727803392 applied b'5088'
+    Q4 decode exchange slots=5088 apply=1276,514192394,512056964,0 wait=318,475527156,475385712,0 publish=318,374910,383545,0 upload=318,34785634,33856250,0 join=319,3382613,472613,0 worker=319,800408906,241122088,0
+    strata decode timing: 1276 windows, avg T 2.55, 2.27 tokens/window, 32.85 ms/window = verify 27.82 (GPU-reach wait 14.60 + per-layer host 9.99 [plan 0.06 actq 0.00 jobs 0.01 CPU 9.64] + stage 0.04) + commit/emit 0.20 + draft 4.42; per layer-window: CPU experts 4.08 (5.00 entries), VRAM hits 15.40, PCIe 0.00
+    moves 319 3828 7307583488 applied b'3816'
+    Q4 decode exchange slots=3816 apply=1276,342647134,340234003,0 wait=318,307547516,307183761,0 publish=318,365373,376719,0 upload=318,31089937,30187521,0 join=319,3079714,497830,0 worker=319,685277285,195920028,0
+    strata decode timing: 1276 windows, avg T 2.55, 2.27 tokens/window, 33.00 ms/window = verify 28.27 (GPU-reach wait 14.52 + per-layer host 10.51 [plan 0.06 actq 0.00 jobs 0.01 CPU 10.13] + stage 0.04) + commit/emit 0.19 + draft 4.27; per layer-window: CPU experts 4.31 (5.30 entries), VRAM hits 15.10, PCIe 0.00
+
+16 and 12 both beat 24 twice. 16 beat 12 twice with
+2.42 GB more planned bytes, saving 116.1 and 137.2 ms.
+PP split against 24. Keep 16 as the decode test reference.
+The 14.60 ms/window GPU-reach wait is not proof of GPU
+compute saturation. Host expert work rose to 9.64 ms.
+Test whether the native route also benefits before closing
+this comparison. Same 12 private products, G25 executable
+and cross controller as 64f636ea9e with both swap caps
+set to 16 and row hits pinned at 785770. Same independent
+order, inputs and gates. Native tokens may differ across
+caps because placements change arithmetic. Require identical
+native repeats and report any change across caps. Retire
+private products after this test.
