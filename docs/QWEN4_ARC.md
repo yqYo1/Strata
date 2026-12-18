@@ -20425,3 +20425,189 @@ destinations. No engine promotion, PP or TG claim.
     clean 1169 03943664d287b8cf809c863262f0dd3dfbad0613d7453858f0019004c7815a2a
     screen 57027520 3ab3c24a86095ac37538bda133527e38f893a87f5902008d10bcca3562190374
     trace 153726 52df04a39ba1d1f05ac5fb5d1658e1c32ee97e43aed6df0e960e7897723caa37
+
+### G23 dynamic mixed ownership checks
+
+Component evidence only. No runtime changes.
+
+#### Device group and mixed ownership screen
+
+Connect paired decode to G23 counts, start, ptr, dst and tok fields
+from verify.cpp. Test on the same pinned early weights, permuting
+token and destination indices. For all hits run G23 resident_plan
+and compare its active layout with a host construction before use.
+For other masks construct the host layout with the same field
+contract as sycl/src/core/expert_source.cpp. Staged groups use
+already resident data, testing offset and group semantics only.
+For L0 and L4 test T=1..8 for all resident, alternating CPU,
+resident/staged/CPU, all CPU and staged/CPU. Both GPU calls always
+launch, staged grid four. Execute actual AVX2 misses alongside
+the candidate and compare assembled rows bitwise with all CPU.
+Require untouched GPU misses, tail and guards and finite GPU hits
+also on G23. Keep previous fixed numerical controls. Require 1269
+trace launches, 80 ownership cases. Stop on any failure.
+
+Clean repeat T8 including all five cases. Time GPU work only on
+first three at fixed device metadata, no plan creation or transfer,
+16 warm, four ABBA rounds with four warm and 64 timed iterations
+per sample, final wait included, 96 samples. Require exact self
+replay, four paired wins over G23 per shape. No full route claim.
+Retire transient binary and logs after review.
+
+5412296e70 passed 1269 trace launches and 80 ownership cases.
+Both all-resident plans matched G23, assembled results matched CPU
+bitwise, misses and guards untouched, all fixed controls passed.
+Clean 10 ownership checks and 96 samples. T8 groups/entries/staged
+groups in mode order 32/64/0 16/34/0 11/46/11 0/0/0 0/30/16.
+Layer*10+mode, round, ABBA us below. L0 all three and L4 all
+resident won four rounds, L4 modes 1 and 2 lost all four.
+Keep the high first native samples. No promotion. Investigate
+unused workgroups when only 11..16 of 64 groups are occupied.
+Retire trace, clean log and executable after checks.
+
+    0 0 468.5629 399.0283 399.1792 414.582
+    0 1 414.6372 399.4297 399.129 414.3697
+    0 2 414.4002 399.2108 399.6531 414.4653
+    0 3 414.3482 399.8888 399.5479 414.5851
+    1 0 232.6593 228.6262 228.7062 232.4005
+    1 1 232.3513 228.5294 228.8576 232.4853
+    1 2 232.5171 229.1677 229.1021 232.3963
+    1 3 232.2043 228.7583 228.4083 232.4463
+    2 0 324.0366 320.2379 320.1967 324.3024
+    2 1 324.0805 320.3689 320.2891 323.9499
+    2 2 324.0884 320.3771 320.3976 324.0643
+    2 3 324.133 320.4752 320.4126 324.1899
+    40 0 444.8791 363.793 363.9493 367.1903
+    40 1 366.9433 364.247 363.9077 367.0854
+    40 2 367.1444 364.1948 364.1382 367.529
+    40 3 366.8587 363.6513 363.9581 366.9768
+    41 0 207.0299 208.7429 208.4456 206.6942
+    41 1 207.2442 208.8961 208.8797 206.9852
+    41 2 207.0102 208.9822 209.111 207.0634
+    41 3 207.1103 209.1183 208.991 206.9723
+    42 0 288.2292 289.8268 289.8785 288.1186
+    42 1 288.2015 289.7739 289.8974 288.0777
+    42 2 288.2596 289.9215 289.8882 288.3083
+    42 3 288.0331 289.8645 289.7111 288.266
+
+    /tmp/strata-q4-gumix-15q9OFcz
+    build.sha256 103 96c63bf9de2fbac4ed2b370db7514e05066396edecb5e9bfeb7c7c89bd5ea739
+    clean 2654 fc086005981ed21dbf4f31ef9ad6fb148d8fe653e4b7c0503420191adeb3e2d4
+    screen 57044112 228cb9645521860e397245dfbf2c455d5025b12699a59ebf03b3bacc7de63a87
+    trace 2786590 e8b0cde59f337c020f0a223207aa085aa4f31e034693485660a1b1f49e1dc062
+
+Repeat 5412296e70 with 0 G23, 1 dynamic paired, 2 cap GU
+group grid at 16, 3 cap down at 16, 4 both. Groups above 16
+continue through the same grid-stride loop. No change to staged
+grid or ownership. Require all 80 cases for every arm and 3189
+trace submissions. Clean 0123443210 in four rounds for each
+timed shape (240 samples). Require four wins vs 0 and 1, and
+4 vs 2 and 3 for individual effects. Same failure and retirement.
+
+a165e02a26 passed 3189 traced launches, 80 ownership cases and
+10 clean checks. Mean microseconds in arm order, by layer*10+mode
+
+    0  414.33 399.20 392.86 394.30 387.50
+    1  232.57 229.14 228.68 223.53 223.52
+    2  324.07 320.32 319.50 314.44 313.73
+    40 366.78 364.01 357.57 358.87 352.50
+    41 206.55 208.55 208.59 202.93 202.89
+    42 288.10 289.71 289.00 283.32 282.64
+
+Down alone and both win all four rounds over 0 and 1 everywhere.
+Both beat GU alone everywhere. Both beat down alone four times
+except case 1 (three). GU alone clears both controls only for
+0, 2 and 40. Keep down-only and combined for graph replay checks.
+No live DMA or end-to-end claim. Retire temporary files after
+input and ownership checks.
+
+    0 0 414.5949 399.2527 392.7382 394.2956 387.2395 387.2619 394.1035 392.567 399.0597 414.4438
+    0 1 414.0976 399.0369 392.8941 394.4974 387.5637 387.0658 394.0541 392.615 399.3116 414.5251
+    0 2 414.1533 399.164 393.3091 394.4648 387.685 387.634 394.1895 392.8329 399.177 414.2826
+    0 3 414.1985 399.3489 393.0362 394.6003 387.8125 387.771 394.1774 392.8585 399.2546 414.3097
+    1 0 232.5895 228.9656 228.7664 223.6187 223.525 223.4971 223.6423 228.8827 228.9436 232.465
+    1 1 232.4962 231.5234 228.793 223.4565 223.4363 223.2782 223.6386 228.731 228.9523 232.6424
+    1 2 233.4671 228.9874 229.0942 223.5674 223.7699 223.726 223.2834 228.5558 228.5921 232.3123
+    1 3 232.2726 228.427 228.3824 223.4423 223.4426 223.4639 223.6037 228.2211 228.7452 232.281
+    2 0 323.7922 320.5253 319.6383 314.4191 313.6575 313.6187 314.4615 319.4221 320.1842 324.2167
+    2 1 324.0762 320.6984 319.5174 314.1846 313.5946 313.7467 314.2934 319.4941 320.1855 324.1705
+    2 2 324.1588 320.1546 319.5201 314.6545 313.7397 313.9811 314.5788 319.5893 320.3972 324.1353
+    2 3 323.9952 320.2319 319.5464 314.4242 313.912 313.6116 314.5431 319.3102 320.2093 324.0483
+    40 0 366.8983 364.3231 357.6168 358.673 352.1145 352.8985 358.8455 357.883 363.8109 366.7123
+    40 1 366.9143 364.1487 357.3942 358.8737 352.2941 352.3789 358.8502 357.6042 363.9407 366.9697
+    40 2 366.8164 363.9589 357.7503 358.7578 352.7442 353.1127 359.2696 357.4496 363.9229 366.443
+    40 3 366.7649 363.809 357.3624 358.7185 352.3254 352.1695 358.9886 357.5075 364.1564 366.6945
+    41 0 206.4009 208.2407 208.5418 203.02 202.9299 202.9277 202.9154 208.5928 208.4297 206.4721
+    41 1 206.6374 208.7188 208.8271 202.9844 202.6302 202.9242 202.7293 208.7011 208.4306 206.7052
+    41 2 206.507 208.6502 208.5843 202.9368 202.8393 202.9436 202.905 208.393 208.651 206.353
+    41 3 206.7354 208.5776 208.4661 203.0018 203.024 202.9119 202.9868 208.6277 208.669 206.5859
+    42 0 288.2224 289.841 288.8007 283.2066 282.7844 282.5792 283.4203 289.0756 289.5607 287.9086
+    42 1 287.9855 289.7209 289.0016 283.2517 282.6183 282.5463 283.1554 288.7689 289.7674 288.0083
+    42 2 288.642 289.7107 289.0481 283.5278 282.7069 282.615 283.4583 289.1058 289.7652 287.9449
+    42 3 287.9972 289.6545 288.9771 283.1877 282.6579 282.5983 283.3852 289.2043 289.6575 288.0639
+
+    /tmp/strata-q4-gumix-OhudX1zt
+    build.sha256 103 4faaf86e87e0276fe1f8e37a46276d207c8d2a2b158ddb8934a2f9e125e1879a
+    clean 5606 d3ad3bda7f3ede4c190bbc9b7ab9caa154527f0b71d2b514cf4a2d08fe3da73b
+    screen 57044112 8c0b6aef125ae02b7dfb805ebd37057fcbc6286fd1a119572bfe8e90943998ab
+    trace 6015770 9f7c77c199164a9e17ef9c09eb237516a66cdcb4304de16dfa3d411ef4f9ba28
+
+Repeat a165e02a26 with one SYCL graph per width, layer and arm.
+Reuse after each device plan change. Require native active outputs
+to equal corresponding native all-resident rows, and each replay
+including untouched guards to equal direct submission. Preserve
+ordered CPU checks for candidate arms. Require 3189 direct launches
+and 400 successful graph submissions in trace. Clean time graph
+replay only with same 240 samples, comparisons, stop and retirement
+rules. This isolates metadata consumption after completed uploads,
+not overlap, failure injection or actual slot replacement.
+
+751f6c3326 passed 3189 direct launches and 400 graph submissions.
+All 80 cases and 10 clean checks passed including native all-hit
+invariance, mixed CPU comparison and replay equality. No device
+copy concurrent with use, so G21 8P4 remains unexplained.
+Graph means in microseconds, same order as direct
+
+    0  445.43 428.35 420.44 426.14 416.52
+    1  264.25 258.05 259.78 252.34 253.09
+    2  347.99 347.88 347.38 342.10 339.98
+    40 395.25 386.30 378.63 380.24 373.22
+    41 241.11 239.70 237.18 232.22 232.55
+    42 320.35 318.95 316.94 315.50 314.66
+
+Combined won all four pairs vs native everywhere but only
+0, 2 and 40 cleared all comparisons. Down alone beat 0 and 1
+four times for 1, 2, 40 and 41. GU alone did so for 0 and 40.
+No universal selection. Keep fixture for changing weight slots.
+Retire temporary files after verification.
+
+    0 0 444.1665 425.847 416.9122 417.5359 410.5626 412.0667 418.1265 418.5585 437.5363 446.1717
+    0 1 451.1634 428.6982 422.9594 424.958 420.6705 420.0422 427.1656 422.8446 431.7492 451.4173
+    0 2 438.2366 426.4518 416.9537 444.2872 421.5901 414.4473 432.9568 419.5225 426.1426 446.1153
+    0 3 441.586 423.7146 429.7306 423.9013 416.3471 416.414 420.2009 416.0519 426.6485 444.5746
+    1 0 266.6679 264.2196 261.5638 257.4977 259.1497 251.1547 260.9494 267.5917 268.0209 268.8657
+    1 1 255.7018 262.1324 262.7623 246.8866 245.7515 257.0188 256.4027 252.5398 251.312 262.7637
+    1 2 269.8469 251.0708 260.9223 244.5674 247.3807 248.1565 251.1177 264.1307 259.771 271.3555
+    1 3 260.9063 257.9805 254.3441 248.8439 258.0284 258.0929 252.4449 254.4061 249.9217 257.9233
+    2 0 345.818 347.5099 347.723 338.5128 339.3248 344.0617 345.7397 354.932 354.716 346.5417
+    2 1 345.5808 344.9142 341.9231 337.2436 337.5119 342.123 342.4585 341.9219 344.0094 347.0938
+    2 2 345.4845 347.2034 345.7475 340.8683 337.9619 336.543 338.1683 344.4593 346.1492 348.5872
+    2 3 348.24 342.8763 346.6733 342.24 343.296 338.9831 351.602 355.6275 355.6676 356.6062
+    40 0 390.1118 383.1141 379.0111 379.1156 373.6178 376.7786 378.9705 376.3983 382.6801 388.6934
+    40 1 389.5208 381.7832 374.9024 377.5959 371.3883 374.5458 375.8161 376.3702 385.6047 395.7208
+    40 2 402.5361 397.4162 376.607 386.8377 369.7629 372.5542 382.1509 390.7735 390.9413 409.6617
+    40 3 392.2525 380.1598 375.2412 380.9309 370.8296 376.2451 380.481 379.7396 388.724 393.5165
+    41 0 233.9736 239.2856 241.1975 235.1561 228.3001 226.3384 227.325 235.0109 243.8434 247.8221
+    41 1 251.3457 247.7257 244.1928 239.2761 239.3988 239.498 239.0711 243.8126 244.3536 246.497
+    41 2 248.0033 245.0242 232.7519 228.5593 237.47 235.1128 235.8805 233.5487 232.7605 233.7403
+    41 3 233.4969 232.3859 233.8548 226.0036 227.4026 226.8591 226.4729 233.0412 232.2059 233.987
+    42 0 314.9909 313.0674 313.6778 316.5285 313.758 315.3464 318.1295 319.4239 317.9377 317.4294
+    42 1 317.2766 314.4133 313.5437 308.1763 312.0591 317.8494 314.4707 312.5363 317.055 325.5794
+    42 2 316.6985 319.7685 313.7147 318.3906 318.4995 306.6666 317.6439 323.4105 323.3706 325.7698
+    42 3 319.6445 323.5702 317.2483 312.9647 315.471 317.6376 317.6723 321.9698 322.3934 325.3952
+
+    /tmp/strata-q4-gumix-aGDhoqgm
+    build.sha256 103 2df63b153fc09d488ad0560f528c5d0aad3c8a6b1b349696b7ea1ec4a9767b27
+    clean 5606 62e8d03d968ff44d6cf7b8ca3b8eac1497dbaec8c20401dc9aff8baebcc3aa46
+    screen 57049424 f6196b9c2e7212164c4644502da43cac8ec6a1abc0c6d4c0775f8872b5a24433
+    trace 7939510 d89e7323d5b6307621965adf613122f292d9f34ad4bfc29fe4f0b80924579b50
