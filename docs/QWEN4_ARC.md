@@ -26136,3 +26136,7 @@ No remaining consumer for /tmp/strata-nine-naiuclje.
 Retire five products per ad61a168ee nine.py manifest
 after source and ownership checks. Recover this observer
 from 11cb3b57fb and ad61a168ee for any later replay.
+
+Retired all five verified products (167160191 bytes)
+and removed the one-use diagnostic from the active tree.
+No change to G25 or the row-v1 overlay.
