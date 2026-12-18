@@ -23266,3 +23266,15 @@ coverage spans the three Q8_0 gate/up formats. The actual pack
 also has 27 Q4_K/Q4_K layers and two Q4_K/Q6_K layers. Check
 both before extrapolating. The separate L2 placement replay
 and physical 40-layer overlay handoff remain open.
+
+### Q4_K gate/up coverage
+
+The native pack's largest class by layer count was not represented
+in 4fa481217f. Repeat the de8188ec39 observer build changing only
+the three layer IDs in its generated injection. Layers 10 and 24
+use Q4_K throughout, 31 has Q6_K down. Preserve G25 and all prior
+admission checks. Use the same c7033f9f31 token plan and exact
+request digest after pinning the build, then retire the temporary
+observer after validating captured inputs. No observer speed
+sample. Stop on any error. Use original 0,5,39 banks alongside
+these new ones for the next matched comparison.
