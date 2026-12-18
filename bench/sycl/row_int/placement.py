@@ -17,15 +17,15 @@ from observe import MODEL, PROFILE, WORK, assets, launch, request
 from run import ROOT, git
 from sweep import OVERLAY, READY, stamp
 
-REV="87e3064e2d941bf56e5e2cce7cb5893cdc4dd1bd"
+REV="4d1df256a68ffd777498a3bdb308923608a526ac"
 PRODUCTS={
   "engine_device.o": [
     188488,
     "f9790ef22ada49c14d8c3fb08a35950fb4f92a3c380b74b70d481045ac03cfa3"
   ],
   "engine_host.o": [
-    64424,
-    "6bf9380a52900e641bfd395caee4d10905b351c8d76510c4ce88c607cc16ff82"
+    70680,
+    "8ea62b2099f874c8276f1154e480c620703e8a03b7a285c3b98a7c87635af519"
   ],
   "expert_layout.cpp": [
     29801,
@@ -41,7 +41,7 @@ PRODUCTS={
   ],
   "expert_source.o": [
     477416,
-    "6317c6df2e7c545795851903d540dd57c584d90d318e2913f3186530950fed99"
+    "c3750b9bc58fce142d67c0e203b888bd338ac28586d5f94bd3f23fe5ba471b67"
   ],
   "prefill.cpp": [
     498715,
@@ -49,11 +49,11 @@ PRODUCTS={
   ],
   "prefill.o": [
     1378992,
-    "e7e75f80c258a55c598144e96c7b36b3e54e9ad712df358a99da1b4ee24c07b7"
+    "9e40369dc3ac1cd3d498a34bf73d0715020cd1acf24bbcb716a7eab45da57d95"
   ],
   "strata": [
-    166093880,
-    "8a2b7b57f0873a01aa1b2b419c3cb0340ed94b9c0897d0cef0b278a42f691869"
+    166099312,
+    "d758590dd22e184f245991b3249f83157ee6dd3328f6e3d7c1a0385399733acb"
   ],
   "sweep.o": [
     406192,
@@ -65,7 +65,7 @@ PRODUCTS={
   ],
   "verify.o": [
     945000,
-    "44d33e0e38aa8b7f85d0725f33db52370b8aa5e8c14ff75223c3240abdd3d227"
+    "2f53e57d27240927de3276993f3a503f1a907c4e4cb040c316cc1bb626169f73"
   ]
 }
 
@@ -150,8 +150,10 @@ def crossover(paths,baseline,wire):
     print("CROSSOVER PASS",flush=True)
 
 
-def trial(profile,wire,cache=None,adapt=0,audit=False,native=False,swaps=96,profile_swaps=False,trace=None):
+def trial(profile,wire,cache=None,adapt=0,audit=False,native=False,swaps=96,profile_swaps=False,trace=None,
+          pool_mode=0,profile_time=False,confidence="0.6"):
     args,child=launch()
+    args[args.index("--draft-conf")+1]=confidence
     args[args.index("--kv")+1]="int8"
     args[args.index("--expert-profile")+1]=profile
     args+=["--pcie-frac","0"]
@@ -172,6 +174,13 @@ def trial(profile,wire,cache=None,adapt=0,audit=False,native=False,swaps=96,prof
                      STRATA_QWEN4_DECODE_EXCHANGE="1")
     if audit:
         child["STRATA_QWEN4_RES_CHECK"]="1"
+    if os.getenv("STRATA_ROW_CAPACITY") in ("summary","regular"):
+        child["STRATA_ROW_POOL"]=str(pool_mode)
+        if profile_time:
+            child["STRATA_DECODE_TIMING"]="1"
+        if audit:
+            child.update(STRATA_ROW_POOL_CHECK="1",STRATA_DOORBELL_CHECK="1",
+                         UR_ENABLE_LAYERS="UR_LAYER_PARAMETER_VALIDATION")
     if native:
         from capture import BUILD
         args[0]=BUILD/"strata"
@@ -234,7 +243,46 @@ def trial(profile,wire,cache=None,adapt=0,audit=False,native=False,swaps=96,prof
     check(int(d[1])==len(tokens) and d[2]==b"32769" and complete and d[8]==b"0" and d[14]==b"32769" and
           0<int(d[9])<int(d[10]) and int(d[7])>0,"generation")
     result=(slots,tokens,d[6:8],d[10],gpu),int(d[9])
+    if os.getenv("STRATA_ROW_CAPACITY") in ("summary","regular"):
+        check(route.endswith(b" slots=1063 capacity=2023368704 refilled=1063") and
+              slots==2488 and gpu==list(range(1,len(gpu)+1)),"placement")
+        hist=re.findall(rb"^ROWPOOL (\d+) (\d+) (\d+)$",r.stderr,re.M)
+        tables=re.findall(rb"^Q4 residency checked entries=(\d+) occupied=(\d+)$",r.stderr,re.M)
+        timings=re.findall(rb"^strata decode timing: .+$",r.stderr,re.M)
+        check(len(timings)==int(profile_time),"timing mode")
+        if timings and not profile_swaps:
+            print(timings[0].decode(),flush=True)
+        if audit:
+            check(hist and len(tables)==(58 if len(gpu)==235 else 282) and
+                  set(tables)=={(b"10240",b"2488")},"observer")
+            work=[tuple(map(int,h)) for h in hist]
+            check(all(1<=j<=t<=n<=64 and (pool_mode&1 or j==t) for j,t,n in work),"task count")
+            jobs,tasks,rows=map(sum,zip(*work))
+            print("pool",len(work),jobs,tasks,rows,"below6",sum(j<6 for j,t,n in work),
+                  sum(t<6 for j,t,n in work),"checks",len(tables),flush=True)
+            check(rows==int(d[10])-int(d[9]),"CPU coverage")
+        else:
+            check(not hist and not tables,"clean")
     return (*result,r.stderr) if trace else result
+
+
+def regular():
+    from observe import SITE,PACK
+    subprocess.run(["/usr/bin/sha256sum","--quiet","-c",HERE/"regex.sha256"],cwd=SITE,check=True)
+    sys.path.extend([str(SITE),str(SOURCE/"terminal/tools")])
+    from strata_tokenizer import Tokenizer
+    folder=PACK/"pack/tokenizer"
+    meta=json.loads((folder/"tokenizer.json").read_text())
+    vocab=json.loads((folder/"vocab.json").read_text())
+    check(sorted(vocab.values())==list(range(len(vocab))),"vocabulary")
+    tok=Tokenizer(sorted(vocab,key=vocab.get),(folder/"merges.txt").read_text().splitlines(),
+                  json.loads((folder/"token_type.json").read_text()),meta["pre"],meta["special_ids"])
+    content=git(SOURCE,"show","HEAD:engine/sycl/src/program/generate.cpp").decode()
+    prefix=tok.encode("<|im_start|>user\nHere is a reference C++ excerpt.\n",parse_special=True)
+    suffix=tok.encode('\nEnd of excerpt. For an expert-name debug switch, write exactly 128 C++ case lines, one for each integer from 0 through 127 in ascending order. Use this exact pattern:\ncase 0: return "expert_0";\ncase 1: return "expert_1";\nInclude those first two lines. Write every line explicitly. No markdown, comments, explanation or ellipses.\n<|im_end|>\n<|im_start|>assistant\n<think>\n',parse_special=True)
+    ids=prefix+tok.encode(content[:180000])[:32769-len(prefix)-len(suffix)]+suffix
+    check(len(ids)==32769 and min(ids)>=0 and max(ids)<len(vocab),"tokens")
+    return ("GEN 4096 temperature=0 "+",".join(map(str,ids))+"\nQUIT\n").encode(),tok
 
 
 def main():
@@ -248,6 +296,55 @@ def main():
         check(digest(OVERLAY/name)==h,name)
     wire=request().replace(b"GEN 8 ",b"GEN 32 ",1)
     check(hashlib.sha256(wire).hexdigest()=="749e6136d21226a053376d6488c7a803123c2609f814995edc1bd4386bfc5b7f","wire")
+    mode=os.getenv("STRATA_ROW_CAPACITY")
+    if mode in ("summary","regular"):
+        if mode=="summary":
+            wire=wire.replace(b"GEN 32 ",b"GEN 4096 ",1)
+            check(hashlib.sha256(wire).hexdigest()=="a3cf5ae81cdad1e37b79b2919d5f847c1a79d8054551ba2b47d51ff9d552bf88","long")
+            order=[(int(a),"0.4",i<3,3<=i<7) for i,a in enumerate("123012301233210")]
+        else:
+            wire,tok=regular()
+            check(hashlib.sha256(wire).hexdigest()=="564fecb6c233ffb92588d1a977bf5f0e1ceb17817dcc044f626609b0c948a9de","regular")
+            intervals=[4,3,2,1]
+            order=[(v,"0.4",False,i<len(intervals)) for i,v in enumerate(intervals+intervals+intervals[::-1])]
+        expected={}
+        reference=None
+        for arm,conf,audit,profile_time in order:
+            verify()
+            check(stamp(paths)==baseline,"assets")
+            print("launch",mode,arm,"audit" if audit else "profile" if profile_time else "clean",flush=True)
+            cap=96 if mode=="regular" else 16
+            interval=arm if mode=="regular" else 4
+            (slots,tokens,drafts,total,gpu),count=trial(PROFILE,wire,2447,interval,audit,swaps=cap,
+                pool_mode=0 if mode=="regular" else arm,profile_swaps=mode=="regular" and profile_time,
+                profile_time=profile_time,confidence=conf)
+            data=hashlib.sha256(b",".join(tokens)).hexdigest()
+            if reference is None:
+                reference=tokens
+            common=next((i for i,(x,y) in enumerate(zip(tokens,reference)) if x!=y),
+                        min(len(tokens),len(reference)))
+            boundary=tokens.index(b"248069") if b"248069" in tokens else -1
+            print("sample",len(tokens),data,*map(int,drafts),count,int(total),len(gpu),common,boundary,flush=True)
+            record=(data,drafts,count,total,len(gpu))
+            check(stamp(paths)==baseline and expected.setdefault((conf,cap,interval),record)==record,"repeat or assets")
+            if mode=="summary":
+                check(record==("f48aa02018febb951c8ca7ded301b94a3f2237f16e49bf77be519a21e90c8415",
+                               [b"1764",b"2600"],894297,b"1193280",1129),"workload")
+            else:
+                check(len(tokens)>=1024 and tokens.count(b"248069")==1 and 0<boundary<len(tokens)-2,"thinking")
+                check(record==("9b3a1eb322ee68b23b719413ead6962de3a8a4da319722b23886a732eba34f6a",
+                               [b"1570",b"1584"],509070 if interval==4 else count,b"582080",235),"regular work")
+                end,=tok.encode("<|im_end|>",parse_special=True)
+                check(int(tokens[-1])==end and tokens.count(str(end).encode())==1,"terminal marker")
+                answer=tok.decode(list(map(int,tokens[boundary+1:-1]))).strip()
+                rows=[s.strip() for s in answer.splitlines()]
+                good=rows==[f'case {i}: return "expert_{i}";' for i in range(128)]
+                print("answer",good,len(rows),hashlib.sha256(answer.encode()).hexdigest(),flush=True)
+                check(good and hashlib.sha256(answer.encode()).hexdigest()==
+                      "741ef90607688b2c4f53a7c4fc42cfeea4ae219256f3e15f18049618bb185957","exact answer")
+        verify()
+        print("POOL SERIES PASS",flush=True)
+        return
     if os.getenv("STRATA_ROW_CAPACITY")=="cross":
         return crossover(paths,baseline,wire)
     p=PROFILE.read_bytes()
