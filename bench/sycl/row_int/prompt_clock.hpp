@@ -4,6 +4,7 @@
 #include <array>
 #include <cstdint>
 #include <cstdio>
+#include <cstdlib>
 #include <stdexcept>
 #include <vector>
 
@@ -19,16 +20,29 @@ private:
     sycl::queue& q;
     std::vector<Cut> cuts;
     static constexpr int controls=32;
+    bool enabled=true;
+    int shift=0;
 public:
     explicit PromptClock(sycl::queue& queue):q(queue) {
         if(!q.is_in_order() || !q.get_device().has(sycl::aspect::ext_oneapi_queue_profiling_tag) ||
            q.ext_oneapi_get_state()!=sycl::ext::oneapi::experimental::queue_state::executing)
             throw std::runtime_error("row prompt clock queue");
-        cuts.reserve(24576);
+        auto mode=std::getenv("STRATA_ROW_SPANS");
+        if(!mode || (*mode!='1' && *mode!='2') || mode[1])
+            throw std::runtime_error("row clock sample");
+        shift=(*mode-'1')*8;
+        cuts.reserve(1200);
         for(int i=0;i<=controls;++i) mark(other);
     }
+    // Stride five across the ten quartets to vary the sampled QSA
+    // position. The second process samples the opposite half.
+    void sample(int layer,int chunk) {
+        enabled=((layer/4*5+layer%4+shift)%16)==chunk;
+    }
+    void edge() { enabled=true; }
     void mark(Stage s) {
-        if(cuts.size()>=24576) throw std::runtime_error("row clock capacity");
+        if(!enabled) return;
+        if(cuts.size()>=1200) throw std::runtime_error("row clock capacity");
         cuts.push_back({sycl::ext::oneapi::experimental::submit_profiling_tag(q),s});
     }
     void finish() const {

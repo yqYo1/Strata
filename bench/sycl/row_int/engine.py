@@ -47,6 +47,10 @@ def timed_prefill(text):
             # blocks. Time those operations outside the observer instead.
             if not stripped.startswith("if (probe)"):
                 stage=None
+        if stripped.startswith('core::progress_at("reading the prompt (qwen4 layer-major): layer"'):
+            out.append("                if (row_clock) row_clock->sample(l,c);")
+        if stripped=="if (probe) probe->mark(int(l), Probe::other, true);":
+            out.append("            if (row_clock) row_clock->edge();")
         if stripped.startswith("if (probe) probe->report("):
             out.append("        if (row_clock) row_clock->finish();")
         if stripped.startswith("if (!bf16_proj(m.gemm, wd, m.xn16, m.lo,"):
@@ -67,7 +71,8 @@ def timed_prefill(text):
     end="                                probe->selected(int(l), nb);\n                            }"
     check(text.count(end)==1,"select mark")
     text=text.replace(end,end+"\n                            if (row_clock) row_clock->mark(RowClock::select);")
-    check(text.count("row_clock->mark(")==23 and text.count("row_clock->finish()")==1,"clock locations")
+    check(text.count("row_clock->sample(")==text.count("row_clock->edge()")==1 and
+          text.count("row_clock->mark(")==23 and text.count("row_clock->finish()")==1,"clock locations")
     return '#include "'+str(HERE/"prompt_clock.hpp")+'"\n'+before+anchor+text
 
 

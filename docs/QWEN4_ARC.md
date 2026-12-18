@@ -27324,3 +27324,16 @@ with unusually wide spread. No phase qualification.
 Retire /tmp/strata-row-engine-0zsds2h9 after verifying 14 products
 from 13228c3449 and f85c3c4773. Replace dense tag stream
 with sparse bracketed sampling and recheck observer cost.
+
+##### Sampled prompt clock build
+
+Dense-tag control pairs indexed, 14 products verified
+and retired (174089457 bytes). Same recipe, remove dense
+tagging. Sample one of sixteen chunks per layer, varying
+across quartets and shifted by eight in a second process.
+Keep every expert interval, reset at each layer edge, put
+all skipped time in Other. No extrapolation to full-layer
+totals. Compare raw intervals for matched call counts, not
+the unmeasured remainder. Include full queue span and
+control tags. Same 5 percent gate and independent clean
+controls. No inference arithmetic changes.
