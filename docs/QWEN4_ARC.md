@@ -27430,3 +27430,38 @@ both paired attention intervals lower for mechanism.
 Evaluate prompt time in each clean direction separately,
 both required for PP advancement, inspect first T and TG.
 Stop on mismatch or fault. Retire after review.
+
+##### Dual-level QK results
+
+d10051b9ba validation succeeded with 160 pairs, all
+1342177280 finite FP32 values bit-identical, same INT8
+audit 32 ID digest, 10676/19200 hits, 20/47 drafts,
+13 visits. Eight independent long launches each reported
+160 ESIMD calls, reproduced 1805 IDs, 128 answer lines,
+1570/1584, 534992 hits and 235 visits. No detected
+driver fault. Columns as sampled prompt, then tags,
+control ns, span ns and sampled attention calls/ns.
+
+    regular 0 profile 16887.1 1940.5 16.945428 12353.3 146.1 29.252036
+    regular 1 profile 16915.2 1937.3 16.973223 11868.5 152.1 28.795003
+    regular 1 profile 16929.3 1935.6 16.989454 11888.3 151.8 28.829438
+    regular 0 profile 16914.4 1937.3 16.972762 11896.1 151.7 28.822126
+    regular 0 clean 16675.2 1965.1 16.73364 11912.5 151.5 28.599333
+    regular 1 clean 16679.5 1964.6 16.737989 11880.9 151.9 28.572253
+    regular 1 clean 16682.6 1964.3 16.74188 11890.6 151.8 28.585622
+    regular 0 clean 16653.7 1967.7 16.713543 11880 151.9 28.546476
+
+    1067 1129531 15559344480 10/113213698
+    1067 1194635 15588818959 10/114055468
+    1067 1132500 15580970990 10/115366927
+    1067 1188698 15563949375 10/113914633
+
+All profile overheads under 2%. Attention grew by 0.84
+and 1.45 ms per ten sampled chunks. PP lost both orders
+(+4.3 and +28.9 ms), first T also lost both. TG split.
+Reject packed QK alone. Fewer DPAS calls did not improve
+elapsed time. No proof of the underlying hardware limit.
+Retire /tmp/strata-row-engine-ho2cvfvn after comparing 16 products from
+1f35e1ff16 and d10051b9ba. Next test only reducing unused
+head lanes in the INT8 probability path. Reuse the exact
+comparison harness with the original QK and PV arithmetic.
