@@ -25896,3 +25896,127 @@ Indexed the ten independent direct-engine means excluding
 instrumented profiles. Keep cross at 16 and swaps for the
 next prefill/transfer comparison. Private rebuilds need a
 fresh pinned manifest, the retired hashes remain historical.
+
+### G25 window four expert 9 operand capture
+
+Target the first plan difference from ded86d3d1a. Use
+nine_build.py with /usr/bin/python3 -IB at published HEAD,
+capture.py pinned inputs, same 2026.2 compiler and G25
+ninja flags. Private verifier and CPU dispatch replacements
+only, based on owned G25 observers and Niko source.
+One verifier per process. Snapshot four-row L1 groups
+before scratch reuse. Read slot bytes after window four
+completion, before the next exchange. Record CPU job
+and replay four-row hidden quantization and down outputs
+before release. No production change. Stop on failure.
+Retain five products to pin the diagnostic controller,
+then retire after independent reference checks.
+
+Build 11cb3b57fb succeeded at /tmp/strata-nine-naiuclje.
+Pin five products in nine.py. Run with published HEAD
+and /usr/bin/python3 -IB. Independent native 96 then 16
+matching ded86d3d1a including table checks, full doorbell,
+workload and required hashes. Require same L1 input and IDs,
+expected L2 changes and expert 9 ranks, actual plan pointer
+equal to resident slot, same Q8_1 bytes across placements,
+same weights as CPU job and three GGUF planes, CPU replay
+equal to pool. Fail closed on missing evidence. Use local
+5179cf93ca G18 binary64 block reference and simulated Q8_1
+with both rounding choices. Report mismatches, max absolute,
+relative L2, including residual of captured input prediction.
+Call scale grouping dominant only if gate/up inputs agree,
+down inputs differ and prediction residual below 1% of
+predicted effect for every row. No throughput claim.
+Retire temporary operands after extraction and five private
+products following manifest review.
+
+##### G25 expert 9 result
+
+ad61a168ee completed both independent processes with
+the original ID digests, 331/347 table scans, no fresh
+driver or validation errors and CPU replay bit-exact.
+Actual GPU slot 2034 and CPU job both match all 3088384
+GGUF bytes. Equal gate/up operands. Holding CPU SwiGLU
+fixed, rounding Q8_1 either way reproduces all 2048
+dequantized GPU down operands. Native CPU Q8_K instead
+uses 256-element groups with FP32 scale vs 32 with FP16.
+This activation contract dominates the local difference.
+Binary64 predictions from actual down inputs leave at
+most 0.00125% residual relative to the predicted effect.
+Both paths differ from unquantized activations on decoded
+GGUF weights, GPU closer here. Neither is a BF16 teacher.
+No evidence of stale slots or indexing error at this
+divergence. Does not settle other windows or older G21.
+Keep row-v1 placement invariance as the comparison target.
+
+Capture cap, slot, resident rows, generated ID digest.
+Snapshot and GGUF SHA256. Errors by row, mismatch count,
+max absolute and relative L2 as defined in nine.py.
+
+    capture 96 2034 4 1e49b895bf859e52f3e1deab4979cc7cae68a06fcb0e1f09d546d331afccc8cf
+    snapshot 4cb11b62c05e57faaeb65e435618d495f725775423a9635a2b83cfe56b6b431d
+    capture 16 -1 0 0ba000b5c849a6bff778bb13f0fe826290d5a4c66e1981c1cfbd3c1a2185ea37
+    snapshot 8cf7dca3e6d0197afc994f8b1ac211068d99ffc4d946a3e20e1b753d6e0e0e46
+    GGUF 0833cad647e6c0345071e77d06953dc3da85b95e27d831b1301467657434b74b
+    error 0 input 0 0 0
+    error 0 cpuGU 512 1.14025146e-07 2.01797797e-07
+    error 0 gpuGUinput 0 0 0
+    error 0 down 490 0.00246523414 0.0129151482
+    error 0 sim 0 0 0
+    error 0 even 0 0 0
+    error 0 cpuDot 2048 2.35330449e-08 1.335679e-07
+    error 0 gpuDot 2048 1.30818876e-08 7.45267559e-08
+    error 0 counter 2048 1.30818876e-08 7.45267559e-08
+    error 0 diff 2048 0.00163275376 0.0123632661
+    error 0 cpuRef 2048 0.0016793622 0.012722484
+    error 0 gpuRef 2048 0.00158332987 0.0100541915
+    error 0 residual 2048 2.53473006e-08 1.24003504e-05
+    error 1 input 0 0 0
+    error 1 cpuGU 512 1.25510828e-07 1.90330405e-07
+    error 1 gpuGUinput 0 0 0
+    error 1 down 482 0.00270663481 0.0149936575
+    error 1 sim 0 0 0
+    error 1 even 0 0 0
+    error 1 cpuDot 2048 2.52758248e-08 1.38494798e-07
+    error 1 gpuDot 2048 1.3835006e-08 7.74750467e-08
+    error 1 counter 2048 1.3835006e-08 7.74750469e-08
+    error 1 diff 2048 0.00228065252 0.0146260144
+    error 1 cpuRef 2048 0.00257451188 0.0158820265
+    error 1 gpuRef 2048 0.00145521498 0.00981497814
+    error 1 residual 2048 2.83365804e-08 1.07544891e-05
+    error 2 input 0 0 0
+    error 2 cpuGU 512 1.20782982e-07 1.81264191e-07
+    error 2 gpuGUinput 0 0 0
+    error 2 down 502 0.00295861997 0.0157899336
+    error 2 sim 0 0 0
+    error 2 even 0 0 0
+    error 2 cpuDot 2048 3.10461621e-08 1.16827023e-07
+    error 2 gpuDot 2048 1.22490746e-08 7.46735564e-08
+    error 2 counter 2048 1.22490746e-08 7.46735564e-08
+    error 2 diff 2048 0.00245571136 0.0151145907
+    error 2 cpuRef 2048 0.00262971427 0.0168042054
+    error 2 gpuRef 2048 0.00146878476 0.00997722604
+    error 2 residual 2048 2.96736778e-08 9.16703311e-06
+    error 3 input 0 0 0
+    error 3 cpuGU 512 6.41780724e-08 1.76638186e-07
+    error 3 gpuGUinput 0 0 0
+    error 3 down 482 0.00217021396 0.0137308337
+    error 3 sim 0 0 0
+    error 3 even 0 0 0
+    error 3 cpuDot 2048 1.972067e-08 1.27863205e-07
+    error 3 gpuDot 2048 1.09579332e-08 7.29829875e-08
+    error 3 counter 2048 1.09579332e-08 7.29829875e-08
+    error 3 diff 2048 0.00161429495 0.0134117887
+    error 3 cpuRef 2048 0.00181444846 0.014499246
+    error 3 gpuRef 2048 0.00131750236 0.0105330643
+    error 3 residual 2048 2.00259191e-08 1.09675856e-05
+    NINE PASS
+
+No remaining consumer for /tmp/strata-nine-naiuclje.
+Retire five products per ad61a168ee nine.py manifest
+after source and ownership checks. Recover this observer
+from 11cb3b57fb and ad61a168ee for any later replay.
+
+Retired all five verified products (167160191 bytes)
+and removed the one-use diagnostic from the active tree.
+No change to G25 or the row-v1 overlay.
