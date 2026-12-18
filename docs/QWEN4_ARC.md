@@ -27280,3 +27280,19 @@ Use command end timestamps only after existing sweep wait.
 Profile the 16.7 s combined route and matched 0 to identify
 the largest remaining intervals. Retire after this comparison.
 No adoption or clean speed claim from tags.
+
+##### Independent prompt timing screen
+
+13228c3449 at /tmp/strata-row-engine-0zsds2h9, verified through
+placement.py. STRATA_ROW_SERIES=reuse, STRATA_ROW_REPEAT=spans,
+STRATA_ROW_CAPACITY=regular. Existing 32769 C++ GEN, INT8
+DFlash2 1/96, 0.4, 65536, 2447 cache, whole CPU jobs.
+Profile 0110 then clean 0110, each process fresh. Identical
+work gates to staging controls. No changed math or transfers.
+Check exact call counts on 16 chunks per layer, timestamps,
+sum and controls. Inspect ranked intervals only if both
+tagged prompt times per arm differ by less than 5 percent
+from their clean mean. Include host gaps. Compare PP,
+first T and TG separately, both directions required for
+a win. Stop on errors or faults. Hold for verification
+then retire.
