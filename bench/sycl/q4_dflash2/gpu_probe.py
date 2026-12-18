@@ -522,7 +522,7 @@ def eu_check():
         admit(STATE)
 
 
-def serial_guard():
+def serial_guard(audit):
     from service import check_routes, describe
     rev = git("rev-parse", "HEAD")
     require(git("rev-parse", "@{u}") == rev and not git("status", "--porcelain")
@@ -531,11 +531,11 @@ def serial_guard():
     root = Path(tempfile.mkdtemp(prefix="strata-q4-guard-"))
     print(root, flush=True)
     for label in ("0A", "1L", "2N", "3A"):
-        row, = process(root, rev, label, "Q", "code", service_mask=4, combine=True, guard=label[-1])
+        row, = process(root, rev, label, "Q", "code", service_mask=4, combine=True, guard=(label[-1], audit))
         log = (root / label / "server.log").read_text(errors="replace")
         describe([row])
         check_routes(log, [row], "code")
-        check_publications(log, True)
+        check_publications(log, audit)
         require(row["request_sha256"] == "89d5b557bde32636ffd92ee7717d4f3a9ba7b9188b5044b14dd7866dd6dd7c32"
                 and row["output_sha256"] == CODE and row["generated_tokens"] == 1949 and
                 (row["drafts_accepted"], row["drafts_offered"]) == (1680, 1737) and
@@ -548,8 +548,8 @@ def serial_guard():
 
 
 def main():
-    if sys.argv[1:] == ["guard"]:
-        return serial_guard()
+    if sys.argv[1:] in (["guard"], ["guard-clean"]):
+        return serial_guard(sys.argv[1] == "guard")
     if sys.argv[1:] == ["agent-chunk"]:
         return mixed_service("agent", chunks=True)
     if sys.argv[1:] == ["prose-conditional"]:

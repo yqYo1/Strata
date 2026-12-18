@@ -17577,3 +17577,30 @@ serve, not concurrent consumption, payload identity or standalone.
 No speed decision with readback and external CPU evaluation
 (PID 1261855). Record individual diagnostics and digests before
 retiring captures. Retain G25 for separate mixed checks.
+
+e3a747bca2 passed 76 tests, 198 mask submissions and 4889
+layer admission. All four independent runs passed 69 publications
+including 67 after calibration, no stale index or duplicate observed.
+33184 fresh, 1949 generated, 1680/1737 accepted, 493345/642560 hits,
+G24 reasoning and code digests throughout. 967 borrowed and refilled,
+free MiB 1588/1596/1598/1599. Diagnostic prompt ms, PP, TTFT s,
+decode ms, TG and client s after warm-up, L lag two, N nowait.
+
+    A 20614.6 1609.7 20.722 17443.2 111.734 38.142
+    L 20598.8 1611 20.646 17476.8 111.519 38.098
+    N 20581.6 1612.3 20.628 17681 110.231 38.285
+    A 20600.4 1610.8 20.646 17403.8 111.987 38.027
+
+Retire after rechecking sorted relative sha256sum manifests.
+Counts, total bytes and manifest SHA256
+
+    /tmp/strata-q4-dflash2-mask-lsxaim7e 1 1046926 fa27a80043850bb1f75cc378da577adf57c91efcac347c29b85015768548357e
+    /tmp/strata-q4-clocks-jwpj3r8b 2 8794 c078313427bd83ed0ef33e45d5038b5f8ba912ecb6d9193dea75118c15c322ff
+    /tmp/strata-q4-guard-rzo5qcov 24 179322 49779efd7b7e2eaf124ed9e1e58637e01b78c819891a89f4fec0c824afb58d29
+
+Rerun 76 tests then gpu_probe.py guard-clean in the same ALNA
+order without table readback. Require no observer in the process
+or logs and identical work, placement and output checks. Stop at
+first failure. Same diagnostic scope and retention. A match
+cannot exclude a rare race. This isolates the observer on G25,
+without reenabling the unsafe legacy modes or qualifying G21.

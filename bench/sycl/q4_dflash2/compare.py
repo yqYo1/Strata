@@ -107,7 +107,7 @@ def inspect(parent, arm, window, trace, profile, *, layout=None, layer=True, sho
                     ([f"STRATA_QWEN4_PREFILL_EXPAND={expand}".encode()] if expand is not None else []),
                     "prefill expansion setting")
             require([x for x in env if x.startswith(b"STRATA_QWEN4_RES_CHECK=")] ==
-                    ([b"STRATA_QWEN4_RES_CHECK=1"] if res_check or guard else []), "residency audit setting")
+                    ([b"STRATA_QWEN4_RES_CHECK=1"] if res_check or (guard and guard[1]) else []), "residency audit setting")
             if layers is not None:
                 require(f"STRATA_LAYER_HASH_FILE={layers}".encode() in env and
                         [x for x in env if x.startswith(b"STRATA_DOORBELL_CHECK=")] ==
@@ -178,7 +178,7 @@ def inspect(parent, arm, window, trace, profile, *, layout=None, layer=True, sho
                     ([b"STRATA_QWEN4_DECODE_EXCHANGE=1"] if exchange else []), "exchange timing")
             if guard:
                 active = [v for v in env if v.startswith(b"STRATA_ADAPT_")]
-                require(active == [f"{k}={v}".encode() for k,v in GUARDS[guard].items()]
+                require(active == [f"{k}={v}".encode() for k,v in GUARDS[guard[0]].items()]
                         and "--adapt-async" not in args and "--adapt-every" not in args,
                         "guard settings")
             if agent_chunk is not None:
@@ -421,7 +421,9 @@ def process(root, revision, label, arm, case, window=40960, trace=False, *, swee
     if guard:
         require(case == "code" and arm == "Q" and service_mask == 4 and combine is True
                 and expand is None and not timing and not res_check, "guard scope")
-        extra.update(STRATA_QWEN4_RES_CHECK="1", **GUARDS[guard])
+        extra.update(GUARDS[guard[0]])
+        if guard[1]:
+            extra["STRATA_QWEN4_RES_CHECK"] = "1"
     extra["STRATA_DF2_RING_LOG"] = "1"
     run(root, revision, label, cmd, 1500 if case == "prose" else 1200,
         lambda pid: inspect(pid, arm, window, trace, profile, sweep=sweep, recurrence=recurrence,
