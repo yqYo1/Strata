@@ -24775,3 +24775,11 @@ Both callers restored to 878afb7e7e. No runtime changes.
 The next concurrent CPU/GPU candidate needs a shared
 submission timeline and a new fixture. Keep the active
 row-v1 decoder and G25 panel for that screen.
+
+Repeat bc62d1b6a0 route capture once with the same
+routes.py, capture.py, observe.py and run.py and original
+checks and retirement, timeout 1800 seconds. Pin fresh
+hash and frame geometry for a concurrent row-v1 CPU/GPU
+service timing fixture. This is an input capture only.
+Retire after that comparison. The 267.22 ms CPU-only
+paired spin screen leaves concurrent scheduling unknown.
