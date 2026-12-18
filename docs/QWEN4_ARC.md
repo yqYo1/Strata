@@ -23629,3 +23629,5 @@ Keep host staging in the fixture for that control. The 40-layer
 integer quality and decode gates are still separate. Retire all
 five /tmp/strata-row-capture-14jo5g2_ products after input
 verification. G25 remains needed for further cache and L2 trials.
+
+Verified and retired /tmp/strata-row-capture-14jo5g2_ and its five products after the last comparison. No change to retained production or G25 builds.
