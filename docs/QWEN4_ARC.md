@@ -22317,3 +22317,22 @@ Use group barriers and show the first diagnostics. Repeat unchanged gates.
 782356b7fc isolated missing cmath for std::sqrt. No device
 run. Verified and retired the identical host object. Add the
 direct include and repeat the same plan.
+
+6f449f5330 passed the full-job B570 comparison on the verified
+overlay. All 80 first/last expert jobs matched AVX2 down A8,
+steps and final bits including both down widths. All 655360
+outputs checked. No journal fault matched. Host and component
+retired after input verification. Synthetic FP32 inputs, real
+weights. This tests single-expert, four-row execution with no
+weighted combination or live cache. No engine speed claim.
+
+    component (79640, 'dde04b9476ec0728d83b134e43ecf63b78cd1b295116a0bbe01060645a6a9af0') (340440, 'd9545f9b82ee039b09ef6a046c0deffdb05a7b8fc6f28332d36a4d27d5b45638')
+
+Keep the expert overlay and the 40-layer manifest for the
+next native prefill and irregular decode checks. Existing
+dense, Engram and draft assets are unchanged. The layout
+marker deliberately rejects legacy readers, pending full
+engine integration. Validate multi-expert launch, bounds,
+placement, per-phase cost and generation before adoption.
+The G25 panel remains reserved for the separate placement
+replay and the ordinary and unified builds are unchanged.
