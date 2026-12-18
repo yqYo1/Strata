@@ -23868,3 +23868,36 @@ TTFT, TG and client duration separately, requiring both pairs in
 the same direction for each. Compare reasoning hashes and draft
 acceptance before attributing decode changes. No default switch or
 quality qualification. Retire temporary logs after indexing.
+
+Native code result f7e9207d4a61c73bc249418214b78714c46fc765
+using G25 build 09970d6eb1eca233f6eb221d78bc352e0ffdaaf4
+SHA256 5c9a603db8634e2b93b137be4bb4f51dff6a2abd85e30fdaad3af897cb19cbf0.
+Panel 3bdbaf001ba7126efbdd9a18c5f4585909ea9907. Series closed
+with exit 0. All four passed the plan, DPAS and journal checks.
+Fresh input after panel warmup in each process. 33183 layer rows
+at chunk 2048, 967 loans and refills, 2054356992 bytes. 1599
+vs 1299 MiB free at startup for NVFP4 vs INT8. No KV streaming.
+
+|KV|PP ms|PP tok/s|TTFT s|TG ms|TG tok/s|Total s|Generated|Accepted/offered|
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+|NVFP4|20621.1|1609.2|20.665|17798.4|109.5|38.44|1949|1680/1737|
+|INT8|16416.4|2021.4|16.461|17987.2|110.9|34.426|1995|1721/1771|
+|INT8|16421.2|2020.8|16.466|18054|110.5|34.497|1995|1721/1771|
+|NVFP4|20587.9|1611.8|20.642|17862.4|109.1|38.471|1949|1680/1737|
+
+SHA256 repeated exactly within each format.
+
+- Request 89d5b557bde32636ffd92ee7717d4f3a9ba7b9188b5044b14dd7866dd6dd7c32
+- Answer both 99ceca676fbc02b8d8ba5ba58310339f19d54d2898d5c3ed477eda65220515bf
+- NVFP4 reasoning 7dfe4aa0ba27ab24a55e3e7a6a5d0782d224cdfc6257ad7707e994d31b3c85ff
+- INT8 reasoning 20da3071eb39c213af8c530dd34d3dac0a926cb157c1310a2c55f12296caa062
+
+INT8 won both pairs for prompt, TTFT, observed TG and total.
+Mean PP rose 1610.5 to 2021.1 tok/s. TTFT fell 4.190 s.
+Generation took 190.2 ms longer on average for 46 more tokens.
+The changed KV representation and reasoning trajectory preclude
+attributing the TG increase to decode kernels. No within-format
+divergence here. Check lower acceptance and wider quality before
+selection. Preserve NVFP4 for memory pressure. Retain G25 for
+that test and L2 replay. Retire /tmp/strata-native-kv-9otucda9 after
+evidence verification.
