@@ -25684,3 +25684,9 @@ under /tmp/strata-row-engine-0gq8g6ig against PRODUCTS in
 10f6813c95 after checking recipe 19d10e5714. No further
 consumer of the private pair dispatch or narrow variants.
 Recover from original measured revisions on feature/sycl.
+
+Removed all 13 temporary products (170695882 bytes) after
+input and manifest checks. Retired the five experimental
+source changes including both narrow fixtures, restoring
+the baseline panel controller from aada6f8e02. Original
+sources and timings remain on permanent feature/sycl.
