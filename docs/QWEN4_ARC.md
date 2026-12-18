@@ -26031,3 +26031,21 @@ and replay four-row hidden quantization and down outputs
 before release. No production change. Stop on failure.
 Retain five products to pin the diagnostic controller,
 then retire after independent reference checks.
+
+Build 11cb3b57fb succeeded at /tmp/strata-nine-naiuclje.
+Pin five products in nine.py. Run with published HEAD
+and /usr/bin/python3 -IB. Independent native 96 then 16
+matching ded86d3d1a including table checks, full doorbell,
+workload and required hashes. Require same L1 input and IDs,
+expected L2 changes and expert 9 ranks, actual plan pointer
+equal to resident slot, same Q8_1 bytes across placements,
+same weights as CPU job and three GGUF planes, CPU replay
+equal to pool. Fail closed on missing evidence. Use local
+5179cf93ca G18 binary64 block reference and simulated Q8_1
+with both rounding choices. Report mismatches, max absolute,
+relative L2, including residual of captured input prediction.
+Call scale grouping dominant only if gate/up inputs agree,
+down inputs differ and prediction residual below 1% of
+predicted effect for every row. No throughput claim.
+Retire temporary operands after extraction and five private
+products following manifest review.
