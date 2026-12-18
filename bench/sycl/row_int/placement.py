@@ -80,13 +80,16 @@ def verify():
         check((WORK/path.name).read_text()==text,path)
 
 
-def trial(profile,wire):
+def trial(profile,wire,cache=None):
     args,child=launch()
     args[args.index("--kv")+1]="int8"
     args[args.index("--expert-profile")+1]=profile
     args+=["--pcie-frac","0"]
     child.update(STRATA_ROW_SWEEP="5",STRATA_ROW_OVERLAY=str(OVERLAY),
                  STRATA_ROW_CHECK_COPY="1",STRATA_DOORBELL_CHECK="1")
+    if cache:
+        args[args.index("--expert-cache")+1]=str(cache)
+        del child["STRATA_ROW_CHECK_COPY"],child["STRATA_DOORBELL_CHECK"],child["UR_ENABLE_LAYERS"]
     start=int(time.time())
     try:
         r=subprocess.run(args,input=wire,env=child,cwd=SOURCE/"terminal",capture_output=True,timeout=540)
@@ -103,7 +106,7 @@ def trial(profile,wire):
     route,=re.findall(rb"^Q4 prefill calls=.+$",r.stderr,re.M)
     print(slots,route,flush=True)
     check(route.startswith(b"Q4 prefill calls=1 begin=0 count=32768 route=layer width=32768 chunk=2048 "),"prefill")
-    check(b"ROWCOPY checked=19524485120\n" in r.stderr and
+    check((b"ROWCOPY checked=19524485120\n" in r.stderr)==(cache is None) and
           b"ROWSWEEP mode=5 layers=40 sent=19524485120 reused=0 allocated=697454596 valid=1\n" in r.stderr,"weights")
     gpu=[int(x) for x in re.findall(rb"^ROWGPU visits=(\d+) groups=\d+$",r.stderr,re.M)]
     check(len(gpu)>=2 and all(a<b for a,b in zip(gpu,gpu[1:])) and b"ROWCPU layer=" in r.stderr,"mixed")
@@ -129,6 +132,22 @@ def main():
     p=PROFILE.read_bytes()
     ranks=struct.iter_unpack("<HH",p[24:40984])
     alt=p[:24]+b"".join(struct.pack("<HH",l,e^128) for l,e in ranks)+p[40984:]
+    if os.getenv("STRATA_ROW_CAPACITY")=="1":
+        expected=[8160,579,264,7047,1817,25,271,16,13,220,2972,15771,2598,279,38622,64700,
+                  561,1156,6587,264,11782,314,279,3766,351,992,42903,1970,27718,3431,14,14475]
+        hits={}
+        for cache in (1420,2447,2447,1420):
+            verify()
+            check(stamp(paths)==baseline,"assets")
+            print("capacity",cache,flush=True)
+            (slots,tokens,drafts,total,gpu),count=trial(PROFILE,wire,cache)
+            check(slots=={1420:1442,2447:2488}[cache] and list(map(int,tokens))==expected
+                  and drafts==[b"19",b"38"] and total==b"16640" and gpu==list(range(1,15)),"capacity output")
+            check(stamp(paths)==baseline and hits.setdefault(cache,count)==count,"repeat")
+            check(count==6351 if cache==1420 else count>6351,"hit change")
+        verify()
+        print("CAPACITY PASS",hits,flush=True)
+        return
     with tempfile.TemporaryDirectory(prefix="strata-row-ranks-") as tmp:
         flipped=Path(tmp)/"ranks.bin"
         flipped.write_bytes(alt)

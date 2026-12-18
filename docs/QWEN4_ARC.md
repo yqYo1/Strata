@@ -25380,3 +25380,24 @@ lookups, slots and per-window visit counts. Hits must change
 then return. Stop on first failure. Retain compact receipts.
 This checks one short generation, not legacy G21 causality,
 arithmetic equivalence of every row or speed.
+
+7699ee0e4b passed all placement checks. Each read 32769,
+generated 32 (IDs pinned in the next controller), accepted
+19/38, made 14 verifier visits per layer with 16640 lookups.
+1442 slots, 1061 loaned and refilled, capacity 2023946240.
+Rows are hits, prompt ms, decode ms, with validation and readback.
+
+    stock 6351 46149.2 913.4
+    xor   2002 23946.7 995.8
+    stock 6351 23994.7 891.0
+
+Next isolate cache capacity in the same binary, same prompt
+and hashes. STRATA_ROW_CAPACITY=1 removes host readback,
+doorbell checks and UR validation. Device validity and coverage
+remain. Four independent requests 1420/2447/2447/1420.
+The larger budget is floor(1420 * 3342336 / 1939456).
+Require 1442 vs 2488 slots with more hits and identical IDs,
+drafts, lookups and visits. Require repeatable hits per arm.
+Stop on failure. Look for lower decode ms in both pairs.
+Record PP independently. No clean speed or adoption gate.
+Keep the private build through this diagnostic.
