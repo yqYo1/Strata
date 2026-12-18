@@ -20971,3 +20971,66 @@ shape, nonfinite, mapping, routing or test failure. Report each
 arm and window, especially 6 vs 7, and retain all failed gates.
 No adoption without speed and broader quality checks. Retire
 scalar log after preserving compact results and verifying closure.
+
+##### Promotion quality result
+
+769e18d4c42195cc0634eb868a1aa90979113055 passed 18 tests and
+the complete offline evaluation. All 39 input hashes, 40 layers,
+12 windows and 1332 predictions passed. Both controls reproduced
+all seven published aggregate values within 1e-7. Recomputed
+means from window summaries, PPL from NLL and all gate decisions.
+Each row is a full text-model simulation. FP32 operations use
+dequantized weights. No runtime activation, KV or draft effects.
+
+    mask arm         bytes excluding Engram and MTP   bpw
+    0    gguf        22724039168                       5.188491
+    1    gate        24066216448                       5.494945
+    2    up          23374156288                       5.336930
+    3    early       24716333568                       5.643384
+    4    last        22789050880                       5.203335
+    5    both_gates  24131228160                       5.509789
+    6    mixed       23439168000                       5.351774
+    7    trunk       24781345280                       5.658228
+
+    arm kl kl95 js top1 top5 nll ppl failures
+    teacher 0.00000000 0.00000000 0.00000000 1.00000000 1.00000000 2.08380580 8.03499037 control
+    gguf 0.06590166 0.25230049 0.01448865 0.89939940 0.99699700 2.16524900 8.71677215 control
+    gate 0.06773280 0.24942902 0.01498976 0.89264264 0.99699700 2.16840997 8.74436918 pass
+    up 0.06673552 0.25479046 0.01465653 0.90015015 0.99849850 2.17348438 8.78885450 pass
+    early 0.06775481 0.27400627 0.01486812 0.89639640 0.99849850 2.16708856 8.73282188 kl95
+    last 0.06590735 0.25222917 0.01449074 0.90015015 0.99699700 2.16521262 8.71645498 pass
+    both_gates 0.06774431 0.24982620 0.01499302 0.89264264 0.99699700 2.16836834 8.74400514 pass
+    mixed 0.06674575 0.25397647 0.01465987 0.90015015 0.99849850 2.17344787 8.78853362 pass
+    trunk 0.06776557 0.27356862 0.01487105 0.89639640 0.99849850 2.16706879 8.73264925 kl95
+
+    window KL gguf gate up early last both_gates mixed trunk
+    0 0.1089539 0.1061351 0.1032018 0.1057005 0.1089597 0.1061748 0.1031568 0.1057104
+    1 0.0642633 0.0766303 0.0689423 0.0709875 0.0642615 0.0765906 0.0689680 0.0709821
+    2 0.0898006 0.0958204 0.0965404 0.0993910 0.0898246 0.0958554 0.0966416 0.0994755
+    3 0.0840890 0.0807970 0.0864134 0.0774893 0.0841524 0.0809562 0.0864823 0.0775698
+    4 0.0810564 0.0797735 0.0701060 0.0810702 0.0810378 0.0797659 0.0700917 0.0810510
+    5 0.0332396 0.0362656 0.0332048 0.0324888 0.0332549 0.0362838 0.0332190 0.0325037
+    6 0.0603897 0.0700256 0.0631181 0.0617751 0.0603998 0.0700439 0.0631331 0.0617943
+    7 0.0322499 0.0323373 0.0329122 0.0321171 0.0322419 0.0323312 0.0329080 0.0321164
+    8 0.0099781 0.0101343 0.0096097 0.0091456 0.0099498 0.0101057 0.0095828 0.0091208
+    9 0.0147159 0.0142745 0.0142848 0.0162014 0.0147018 0.0142621 0.0142747 0.0161914
+    10 0.1238673 0.1172219 0.1299223 0.1297524 0.1238564 0.1171988 0.1299223 0.1297259
+    11 0.0882164 0.0933782 0.0925704 0.0969387 0.0882476 0.0933632 0.0925688 0.0969456
+
+    mixed vs gguf windows with lower KL/JS/NLL 5 5 5
+    mixed vs trunk windows with lower KL/JS/NLL 6 7 7
+    /tmp/strata-unbound-promotions-q4FhUTQ9 34126 c0369b563a2654955179f27ed18a5a5f8d289286cb6d353d1631e71780f04ce0
+
+Logical payload uses the original non-expert tensors and 35037607040
+parameters. Physical dense staging and duplicate disk files are
+outside this comparison. Relative to original GGUF the current
+expert conversion (7) failed KL95, as did 3 without gate 39.
+Each first-ten role alone passed. The failure arises in their
+combination on this corpus. This does not isolate a numerical
+implementation error. Keeping original gates (6) meets all six
+development limits but raises PPL vs 7 and GGUF. Do not infer
+equivalence from these few windows. Test original Q4 gate / Q6
+up for CPU and GPU to recover 650117120 additional bytes at
+0..9 and remove that second rounding. Gate 39 can be isolated
+via 4. Hold final adoption for execution parity, performance
+and broader quality. Retire the checked scalar log after commit.
