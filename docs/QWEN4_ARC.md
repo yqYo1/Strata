@@ -27024,3 +27024,7 @@ Check cumulative history lag and CPU pair scheduling separately.
 No API or context qualification. Retire /tmp/strata-row-engine-ghfbly9n
 after verifying all 14 products from 934ac49bf7 via
 872d6f8c24. Keep panel and mapped weights for these controls.
+
+Indexed ten independent clean pairs. Retired all 14 verified
+private products (174058183 bytes). Rebuild and pin a fresh
+manifest before any further trial.
