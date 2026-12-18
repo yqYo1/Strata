@@ -22694,3 +22694,49 @@ Require both clean means lower within width for the chain change
 and within schedule for the vector change. Also compare linked8
 to original serial4. Keep 256 threads per group and one owner
 per chain in linked modes.
+
+e9c2b56259 passed ordered FP32, A8 and output checks, including
+both guard rows and inactive tokens. Both linked schedules beat
+their equal-width serial references and serial4 in both orders
+for every shape. Linked8 lost to linked4 throughout. Serial8
+only beat serial4 in both orders for L0 M32. Prefer linked4 for
+a live routing check. L0/L5 M512 serial4 to linked4 took
+3232.21/3261.15 to 3030.72/3091.96 us. At M32 the means changed
+369.49/303.23 to 224.83/245.23 us, with substantial serial
+variance. These are warm component samples, not engine PP. The
+comparison excludes the initial common token table, weights and
+record upload. No matching driver fault. Controller retired all
+temporary products after verification.
+
+    component (43944, '1f77f4cf8e93ac49f2039f339058035607e0010313eb01a85511f89bd501a6d6') (506448, '3447958ae519fb3ee77ab40f82ac5128916d315dc57c50903919ede65af3d10b')
+    order -1
+    PASS
+
+    order 2
+    us 0 32 285.149 229.279 226.334 271.262 277.254 224.398 226.747 358.603 361.125 223.896 226.971 274.996 355.024 224.591 226.351 360.187
+    us 0 512 3254.543 3068.323 3028.641 3201.039 3202.722 3023.047 3029.443 3242.654 3250.108 3076.094 3083.865 3191.277 3252.336 3075.119 3075.994 3245.056
+    us 5 32 295.231 253.632 254.023 285.119 281.041 247.602 246.381 350.365 351.696 244.764 246.447 352.457 284.701 244.798 246.150 284.880
+    us 5 512 3291.179 3124.619 3128.342 3239.118 3245.603 3116.590 3136.250 3247.537 3290.688 3064.686 3082.543 3292.174 3297.741 3117.295 3132.614 3301.568
+    PASS
+
+    order 0
+    us 0 32 389.278 224.803 226.226 378.368 387.701 224.720 226.833 377.403 377.771 224.809 227.043 378.755 373.208 225.699 226.664 385.619
+    us 0 512 3204.051 3023.488 3084.366 3248.322 3246.996 3021.438 3089.129 3210.664 3252.663 3072.103 3089.299 3211.869 3249.537 3030.628 3045.764 3207.401
+    us 5 32 302.094 245.934 246.325 286.002 292.528 244.919 246.168 370.277 353.491 244.711 246.415 351.072 287.964 245.039 246.709 353.993
+    us 5 512 3249.230 3074.030 3117.014 3252.857 3290.237 3074.581 3142.756 3308.956 3255.034 3089.262 3083.742 3252.817 3251.377 3122.635 3090.300 3244.879
+    PASS
+
+    order 1
+    us 0 32 278.974 226.183 224.360 281.343 371.432 226.856 224.901 372.171 372.822 226.887 224.705 396.863 374.794 226.938 224.615 377.586
+    us 0 512 3259.559 3036.172 3026.016 3250.726 3257.549 3038.457 3023.311 3197.866 3203.634 3084.019 3026.344 3237.047 3245.363 3089.432 3022.410 3218.803
+    us 5 32 302.665 250.096 244.779 288.503 313.521 246.177 245.476 289.836 364.884 246.640 245.500 311.985 284.635 246.677 245.467 299.427
+    us 5 512 3245.626 3081.704 3063.233 3244.221 3244.084 3130.763 3117.759 3239.392 3304.581 3089.836 3069.766 3258.220 3301.512 3131.699 3124.425 3301.488
+    PASS
+
+For the next full-layer routing comparison use the same overlay,
+manifest and 16-slice limit. Recheck SG32 and linked4 under
+real group sizes, sparse token overlap and the engine's stream
+dependencies. Retain the width control fixture until that check
+because the synthetic bank has only 1024 tokens and much higher
+reuse than a long prompt. No model dispatch or qualification
+change. The separate placement replay still needs the G25 panel.
