@@ -23956,3 +23956,29 @@ G25 for L2 replay and draft work. Retire /tmp/strata-native-kv-i7ldylee
 after journal verification.
 
 Indexed the two prose means. Verified all four result journals against recorded samples and removed the temporary directory.
+
+### AVX2 two-token Unbound decode jobs
+
+Four-row weight sharing won at bd9ce5118a. Check the missing
+two-row specialization and repeated 2048-wide FWHT/A8 work
+on the same worker. Independent extension to local row-v1,
+no outside implementation. No GPU, production or prefill change.
+Run /usr/bin/python3 -IB bench/sycl/row_int/pair.py HEAD_SHA.
+Use pinned row overlay and icpx precise znver3, contraction off.
+Derive prior.hpp from c389795f2e moving only its namespace.
+Rebuild the whole CPU fixture. Check all 40 layer endpoints
+(expert 255) for M2 and M4 against prior single rows, reject
+stale layer selection. Time L0 and L5 for both down widths.
+60 groups each routing one synthetic token pair to three
+distinct experts, 180 real records, three sweeps per sample.
+One then five pinned workers. Check all final FP32 bits against
+prior after each sample. No scheduler, weighted sum or bus claim.
+
+0 prior single, 1 prepared single, 2 prepared single with
+activation reused across three records, 3 paired projection,
+4 paired with activation reuse. Five warm, then 4321001234
+twice and inverse in independent process. Compare 1 vs 0,
+2 and 3 vs 1, 4 vs 2 and 3, and 4 vs 0 separately per layer.
+Advance each contrast only with lower mean in both orders
+and both pools. Stop at first fault, retire checked products.
+No end-to-end claim. Keep overlay for irregular GPU comparison.
