@@ -250,7 +250,7 @@ def trial(profile,wire,cache=None,adapt=0,audit=False,native=False,swaps=96,prof
         tables=re.findall(rb"^Q4 residency checked entries=(\d+) occupied=(\d+)$",r.stderr,re.M)
         timings=re.findall(rb"^strata decode timing: .+$",r.stderr,re.M)
         check(len(timings)==int(profile_time),"timing mode")
-        if timings:
+        if timings and not profile_swaps:
             print(timings[0].decode(),flush=True)
         if audit:
             check(hist and len(tables)==(58 if len(gpu)==235 else 282) and
@@ -305,14 +305,18 @@ def main():
         else:
             wire,tok=regular()
             check(hashlib.sha256(wire).hexdigest()=="564fecb6c233ffb92588d1a977bf5f0e1ceb17817dcc044f626609b0c948a9de","regular")
-            order=[(int(a),"0.4",i<3,3<=i<7) for i,a in enumerate("123012301233210")]
+            caps=[16,32,48,64,96]
+            order=[(cap,"0.4",False,i<len(caps)) for i,cap in enumerate(caps+caps+caps[::-1])]
         expected={}
         reference=None
         for arm,conf,audit,profile_time in order:
             verify()
             check(stamp(paths)==baseline,"assets")
             print("launch",mode,arm,"audit" if audit else "profile" if profile_time else "clean",flush=True)
-            (slots,tokens,drafts,total,gpu),count=trial(PROFILE,wire,2447,4,audit,swaps=16,pool_mode=arm,profile_time=profile_time,confidence=conf)
+            cap=arm if mode=="regular" else 16
+            (slots,tokens,drafts,total,gpu),count=trial(PROFILE,wire,2447,4,audit,swaps=cap,
+                pool_mode=0 if mode=="regular" else arm,profile_swaps=mode=="regular" and profile_time,
+                profile_time=profile_time,confidence=conf)
             data=hashlib.sha256(b",".join(tokens)).hexdigest()
             if reference is None:
                 reference=tokens
@@ -321,14 +325,14 @@ def main():
             boundary=tokens.index(b"248069") if b"248069" in tokens else -1
             print("sample",len(tokens),data,*map(int,drafts),count,int(total),len(gpu),common,boundary,flush=True)
             record=(data,drafts,count,total,len(gpu))
-            check(stamp(paths)==baseline and expected.setdefault(conf,record)==record,"repeat or assets")
+            check(stamp(paths)==baseline and expected.setdefault((conf,cap),record)==record,"repeat or assets")
             if mode=="summary":
                 check(record==("f48aa02018febb951c8ca7ded301b94a3f2237f16e49bf77be519a21e90c8415",
                                [b"1764",b"2600"],894297,b"1193280",1129),"workload")
             else:
                 check(len(tokens)>=1024 and tokens.count(b"248069")==1 and 0<boundary<len(tokens)-2,"thinking")
                 check(record==("9b3a1eb322ee68b23b719413ead6962de3a8a4da319722b23886a732eba34f6a",
-                               [b"1570",b"1584"],367600,b"582080",235),"regular work")
+                               [b"1570",b"1584"],367600 if cap==16 else count,b"582080",235),"regular work")
                 end,=tok.encode("<|im_end|>",parse_special=True)
                 check(int(tokens[-1])==end and tokens.count(str(end).encode())==1,"terminal marker")
                 answer=tok.decode(list(map(int,tokens[boundary+1:-1]))).strip()

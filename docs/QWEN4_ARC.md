@@ -26736,3 +26736,19 @@ Regular 367600/582080 hits (63.2%) vs summary 74.9%.
 At 16 swaps the regular run has just 58 publications for
 2488 slots. Check larger budgets for this high-acceptance
 work before retiring the build, without changing PP.
+
+### Regular 0.4 adaptive slot transfer budget
+
+Use 4d1df256a6 and 1d53959308 regular command without
+the CPU scheduling change (mode 0). Vary --adapt-swaps
+16 32 48 64 96 once with route, timing and exchange
+observers for attribution. Verify per-layer payload sizes,
+batch limits and at most one pending batch. Then clean
+16 32 48 64 96 96 64 48 32 16. Require same exact 1805
+tokens, terminal ID, 128 answer lines, 1570/1584, 235
+visits and 582080 lookups. Hits must repeat per cap,
+367600 for 16. Require more hits and lower generation
+time in both orders against 16 and compare adjacent
+caps separately. Check PP independently. Stop on driver,
+integrity or workload failure. No adoption. Retire build
+after this series.
