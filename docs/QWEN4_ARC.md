@@ -23155,3 +23155,54 @@ can limit sharing, and activation access may suffer. Bit 0 gate/up,
 bit 1 down. Same live protocol, validation, stopping, retirement
 and five comparisons as 18e56413cb. Keep 32K banks for this
 test then the matched G25 comparison.
+
+Traversal at 3f345c0b8d611a1ef88b9d8b8ceb3b2f4dbf4d2d.
+    component (56984, 'ed62479b5ce96c8f55c518a5387d3362bbb24a3edb0b98f1b2006f28149f7dde') (720664, '8135ddc2ef9e2023e352b13a58f625794d2c73b4052e135c1685d08fbc5fadf0')
+    order -1
+    oracle 0 d2c2a4ef17aa7b4f9f766e9c0044cee3d3fdb4ad4193261c005dba91c3f52124
+    oracle 5 43a18b35bbb2627d9a92c0302e22a6512110023ba68da52cf183d7e464ef6918
+    oracle 39 fdec3ca756461db4343a280cdee0f9aa67e4195c418be1bdd9cae42606f24561
+    layer 0 groups 36 padded 265920
+    layer 5 groups 37 padded 265760
+    layer 39 groups 36 padded 265856
+    PASS
+
+    order 2
+    layer 0 groups 36 padded 265920 73943.225 72319.429 72193.250 70399.545 74033.225 72184.514 72126.946 70511.715 74077.127 72231.343 72180.276 70488.622
+    layer 5 groups 37 padded 265760 74859.730 73061.426 72991.193 71246.479 74875.730 73238.057 72974.682 71130.922 75011.626 73071.945 73048.280 71312.773
+    layer 39 groups 36 padded 265856 75023.869 73231.495 72985.483 71292.606 75068.404 73368.704 73128.862 71252.269 75072.060 73310.123 73141.025 71289.981
+    PASS
+
+    order 0
+    layer 0 groups 36 padded 265920 74046.560 72373.620 72227.355 70544.838 73932.956 72382.026 72100.186 70345.472 73942.904 72224.290 72263.253 70354.981
+    layer 5 groups 37 padded 265760 74867.906 73200.387 72947.731 71317.752 74774.871 73028.834 73109.406 71256.598 74958.016 73061.475 72968.500 71139.077
+    layer 39 groups 36 padded 265856 74905.316 73252.966 72983.498 71282.727 74903.132 73320.473 73080.921 71257.529 74999.173 73319.832 73066.274 71307.674
+    PASS
+
+    order 1
+    layer 0 groups 36 padded 265920 70452.093 72158.877 72341.069 74053.322 70310.477 72020.235 72218.719 73952.413 70474.887 72231.823 72260.317 74030.150
+    layer 5 groups 37 padded 265760 71154.094 73099.516 73065.643 74821.909 71147.473 72948.092 73195.307 75069.826 71336.999 73130.165 73218.321 74995.175
+    layer 39 groups 36 padded 265856 71474.006 73119.856 73215.725 75036.584 71462.265 73033.072 73353.915 74900.588 71322.381 73010.049 73234.471 75073.893
+    PASS
+
+All five contrasts passed for all layers, AVX2 hashes unchanged.
+Means in ms, original, gate/up only, down only and both.
+
+    L0   73.993  72.300  72.167  70.414
+    L5   74.915  73.128  73.034  71.225
+    L39  74.970  73.283  73.049  71.351
+
+This measures assignment, without cache hit attribution.
+Temporary products retired.
+
+### Matched G25 and byte planes
+
+Repeat 758bbc1094 exactly with the combined row-v1 prefill
+kernel from 3f345c0b8d, 32/32 and both traversal changes.
+Rebuild the standalone fixture from source. No G25 library
+includes the new header. Require the same AVX2 and G25 output
+hashes as 758bbc1094 and the same five timing comparisons,
+orders, guards and stopping criteria. Include the 64 MiB
+workspace in both arms. Review banks at completion. No change
+to decode or model dispatch. A passing component still needs
+model testing including placement and transfer costs.

@@ -2,6 +2,7 @@
 import fcntl
 import json
 import re
+import shlex
 import subprocess
 import time
 import os
@@ -29,8 +30,21 @@ def main():
     stem = "live" if live else "panel" if panel else "overlay"
     banks = Path(os.environ.get("STRATA_ROW_BANKS",".")).resolve()
     oracle = {}
+    legacy = {}
+    if live:
+        from capture import BUILD, PREFILL, inputs
+        inputs()
+        trunk = Path.home()/".local/share/strata-sycl/models/qwen4-35b-a3b/Unbound-Q4_K_M/strata-v0229"
+        for f,h in [(trunk/"pack/native_experts.txt","db9b6fa613cc32d46824fa1718ecae83e87e47f8e76777d3f083179a68c3d7a8"),
+                    (trunk/"trunk40.gguf","2bef11355d7e900ccb6cbaaf43bdd5c292a14ebbd6261a7cda252af0e83bd6cd")]:
+            legacy[f]=f.stat()
+            check(digest(f)==h,f)
     def check_banks():
         if live:
+            inputs()
+            for f,st in legacy.items():
+                now=f.stat()
+                check(now.st_ino==st.st_ino and now.st_size==st.st_size and now.st_ctime_ns==st.st_ctime_ns,f)
             for layer,sha in zip((0,5,39),BANKS,strict=True):
                 check(digest(banks/f"layer{layer}")==sha,layer)
             for path,sha in oracle.items():
@@ -69,10 +83,20 @@ def main():
     obj = tmp/"host.o"
     command([IC+"/bin/icpx","-O3","-std=c++20","-march=znver3","-fp-model=precise",
              "-ffp-contract=off","-c",HERE/(stem+".cpp"),"-o",obj],tmp,environment,180)
-    command([IC+"/bin/icpx","-O3","-std=c++20","-march=znver3","-fp-model=precise",
+    flags=[]
+    libraries=[]
+    if live:
+        commands=subprocess.check_output(["/usr/bin/ninja","-t","commands","strata"],cwd=BUILD,text=True).splitlines()
+        unit,=[s for s in commands if s.endswith(" -c "+str(PREFILL))]
+        flags=[s for s in shlex.split(unit) if s.startswith(("-I","-D"))]
+        flags.extend(["-qmkl=sequential","-fsycl-max-parallel-link-jobs=5","-fsycl-default-sub-group-size=32"])
+        link=shlex.split(commands[-1])
+        libraries=[BUILD/s for s in link[link.index("-o")+2:-2]]
+        check(all(p.is_file() for p in libraries) and len(libraries)==9,"G25 libraries")
+    command([IC+"/bin/icpx","-O3","-std=c++20","-march=znver3","-fp-model=precise",*flags,
              "-ffp-contract=off","-fsycl","-fsycl-targets=spir64_gen","-fsycl-device-code-split=per_kernel",
              "-Xsycl-target-backend=spir64_gen","-device bmg-g21 -options -cl-fp32-correctly-rounded-divide-sqrt",
-             HERE/(stem+"_gpu.cpp"),obj,"-o",target],tmp,environment,240)
+             HERE/(stem+"_gpu.cpp"),obj,*libraries,"-o",target],tmp,environment,900 if live else 240)
     def identity():
         return [(p.stat().st_size,digest(p)) for p in (obj,target)]
     binary = identity()
@@ -91,7 +115,7 @@ def main():
         try:
             args=[target,out,str(order)]
             if live:
-                args.extend([banks,tmp])
+                args.extend([banks,tmp,trunk])
             log=command(args,tmp,child,900 if live else 300)
         finally:
             journal=subprocess.check_output(["journalctl","-k","--since","@"+str(start),"--no-pager"],text=True,timeout=30)
@@ -109,6 +133,10 @@ def main():
                     check(path.stat().st_size==32768*2048*4,"CPU oracle")
                     oracle[path]=digest(path)
                     print("oracle",layer,oracle[path],flush=True)
+                    path=tmp/f"g25-{layer}"
+                    check(path.stat().st_size==32768*2048*4,"G25 repeat")
+                    oracle[path]=digest(path)
+                    print("stock",layer,oracle[path],flush=True)
             check(list(lines)==["PASS"],"live coverage")
         elif panel:
             lines=iter(log.splitlines())
