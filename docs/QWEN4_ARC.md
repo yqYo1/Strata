@@ -16541,3 +16541,5 @@ Same columns. Retire trial products.
     build.sha256 103 a57e848a01a822c442de534ad0d122a31184fe1d60e14b3bb4bf160fb0dfa3bd
     clean 4067 a5889088dc1d5e90329a5ed85a0ce4eff0fc47a7dcc6021625e572956f820b60
     screen 3974376 cd1efd125d538bc8f31a4d2706e278e1e7b302c8ff72ead4bda9ef5ba7b286ec
+
+All three temporary CPU directories retired after checks. Restore ac1f6a587f fixture for B570 comparisons and recover 6413757e20 for host trials from history. No runtime adoption.
