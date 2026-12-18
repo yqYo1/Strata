@@ -21766,3 +21766,20 @@ zero, tiny, outlier and mixed synthetic inputs. Retain original
 fixture and layout replay. Four untimed validation processes in
 prefill/decode/decode/prefill order, same build controls, abort
 on first discrepancy. No throughput or model quality decision.
+
+b3800674d7 passed P/D/D/P (Unix starts 1797571563, 1565,
+1568, 1571 with the same leading digits). Each process checked
+163840 original and 163840 rotated output positions per arm before
+replication, both precisions and widths. No mismatches at any
+checked boundary. The expanded decode control uses host-prepared
+contiguous A8, the packed path reads device-prepared data. The
+validation controller verified and retired both temporary products.
+
+    build {'decode.o': (8680, '7e82b734c6c1022bce54a2fc853f41df04a823fa1f0906a129eee515693c1910'), 'component': (697384, 'c7af6c55ef3ac35f7e6dbacaf815c5fb106f88b1ae56663f765b2cff8d09229c')}
+
+This establishes the fixture arithmetic only. The synthetic
+signs, weights and scales cannot qualify the advisor's checkpoint
+or predict speed with activation preparation. Next compare real
+expert weights and routed inputs with the production path before
+a whole-model decision. Preserve the G25 panel for separate fixed
+work replay and the existing validated builds.
