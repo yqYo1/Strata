@@ -609,7 +609,60 @@ def split_screen():
     admit(STATE)
 
 
+def history_screen():
+    import hashlib
+    from service import check_routes, describe
+    from natural import layer_inputs, routed_experts, first_layer
+    rev = git("rev-parse", "HEAD")
+    require(git("rev-parse", "@{u}") == rev and not git("status", "--porcelain")
+            and digest(Path(sys.executable)) == PYTHON, "history inputs")
+    admit(STATE)
+    root = Path(tempfile.mkdtemp(prefix="strata-q4-history-"))
+    print(root, flush=True)
+    refs = {}
+    for label in ("cold", "warm", "fixed-warm", "fixed-cold"):
+        cold, fixed = label.endswith("cold"), label.startswith("fixed")
+        folder = root / label
+        path = folder / "session/layers"
+        path.parent.mkdir(parents=True, mode=0o700)
+        row, = process(folder, rev, label, "Q", "code", service_mask=4, combine=True,
+                       layers=path, cold_code=cold, history_fixed=fixed)
+        log = (folder / label / "server.log").read_text(errors="replace")
+        check_publications(log, False)
+        plan = check_routes(log, [row], "code")
+        describe([row])
+        require(log.count("Q4 prefill calls=") == (1 if cold else 5)
+                and plan[-3:] == ("967", "2054356992", "967") and row["output_sha256"] == CODE
+                and "Q4 decode combine recorded" in log, "history route")
+        hits, lookups = map(int,re.findall(r"\((\d+) hits / (\d+) lookups\)",log)[-1])
+        windows = lookups // 320 - row["drafts_offered"]
+        lines = path.read_text().splitlines()
+        require(lookups % 320 == 0 and windows > 0 and len(lines) % 40 == 0, "window extent")
+        prefix = len(lines) // 40 - windows
+        require(prefix == 15 if not cold else prefix in (0,6), ("prefix",prefix))
+        widths = [int(x.split()[2]) for x in lines[prefix*40::40]]
+        require(sum(w - 1 for w in widths) == row["drafts_offered"], "draft extent")
+        layers = layer_inputs(path, widths)
+        routes, batches = routed_experts(log, path, 96, widths, history=(cold,fixed,prefix))
+        print(label, "prefix",prefix,"windows",windows,"hits",hits,lookups,"swaps",
+              len(batches),sum(map(len,batches)),digest(path),
+              hashlib.sha256(repr(routes).encode()).hexdigest(),flush=True)
+        key = (row["reasoning_sha256"], row["generated_tokens"], row["drafts_accepted"], row["drafts_offered"])
+        if fixed in refs:
+            old, old_routes, old_key = refs[fixed]
+            delta = first_layer(old,layers)
+            branch = next(((divmod(i,40),a,b) for i,(a,b) in enumerate(zip(old_routes,routes)) if a != b),None)
+            print("first",fixed,delta,branch,"same result",old_key == key,flush=True)
+            if fixed:
+                require(not delta and old == layers and old_routes == routes and old_key == key,
+                        "fixed history drift")
+        refs[fixed] = layers,routes,key
+    admit(STATE)
+
+
 def main():
+    if sys.argv[1:] == ["history"]:
+        return history_screen()
     if sys.argv[1:] == ["split"]:
         return split_screen()
     if sys.argv[1:] in (["guard"], ["guard-clean"]):

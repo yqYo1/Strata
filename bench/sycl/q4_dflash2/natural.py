@@ -118,8 +118,8 @@ def split_progress(server):
                   r"(?=Q4 (?:swaps?|routes) )", r"\1\n", server)
 
 
-def routed_experts(server, path, cap, widths, *, prose=False):
-    if prose:
+def routed_experts(server, path, cap, widths, *, prose=False, history=None):
+    if prose or history is not None:
         server = split_progress(server)
     routes, batches = [], []
     left = 0
@@ -142,22 +142,27 @@ def routed_experts(server, path, cap, widths, *, prose=False):
                     length in (1769472, 2039808, 2818048, 3088384, 3342336), "bad swap")
             batches[-1].append((l, incoming, outgoing, slot, length))
             left -= 1
-    require(not left and len(batches) == (9 + len(widths)) // 4 and
-            len(routes) == (15 + len(widths)) * 40, "incomplete route records")
+    cold, fixed, prefix = history or (False, False, 15)
+    warm_rows = prefix * 40
+    count = 0 if fixed else ((0 if cold else 9) + len(widths)) // 4
+    require(not left and len(batches) == count and
+            len(routes) == warm_rows + len(widths) * 40, "incomplete route records")
     hashes = path.read_text().splitlines()
     for row, line in zip(routes, hashes, strict=True):
         h = 1469598103934665603
         for b in struct.pack("<" + "I" * len(row), *(v & 255 for v in row)):
             h = ((h ^ b) * 1099511628211) & ((1 << 64) - 1)
         require(h == int(line.split()[4], 16), "route ID hash")
-    current = routes[15*40:]
+    current = routes[warm_rows:]
     require([len(x)//8 for x in current] == [w for w in widths for _ in range(40)], "route widths")
     resident = sum(v >> 8 for row in current for v in row)
-    if prose:
+    if prose or history is not None:
         total = sum(map(len, current))
         require(server.count(f"({resident} hits / {total} lookups)") == 1, "prose hit count")
     else:
         require(resident == (493345 if cap == 96 else 469728), "route hit count")
+    if history is not None:
+        return current, batches
     # The two preceding calibration exchanges are outside the code request.
     # The last code exchange may finish after generation. Count submissions.
     swaps = [s for group in batches[2:] for s in group]

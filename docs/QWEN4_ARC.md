@@ -17658,3 +17658,40 @@ separately, flag lower ms/token in both orders and nonregressing
 mean PP for clean follow-up only. Unmatched generation needs
 fixed-work replay before attribution. Retire logs after review
 of samples and digests. Keep G25 for the next path check.
+
+##### G25 mixed gate first request result
+
+6b84267643 passed 76 tests and all four diagnostics. Columns
+as in ALNA. Initial free 1599 MiB all. A 2244 slots, 967 loan
+and refill, 72 publications, 518845/680960 hits, 2051 generated,
+1761/1836 drafts. B 2394 slots, 1038 loan and refill, 77
+publications, 541504/701760 hits, 2106 generated, 1798/1883.
+All ten mixed layers and both expansion strides observed only
+in B. All code answers match. Reasoning SHA256 A then B
+
+    320c37d1c76bd174fbf4b2bb1f057ee6153ffd576a6131f864bbb82bef4accd1
+    d60ad9d73e14d1e630073b455797143089023648509800f4588052c7ae2c5497
+
+    A 20718 1601.7 20.788 18601.2 110.262 39.342
+    B 20561.5 1613.9 20.708 18792 112.069 39.392
+    B 20552.8 1614.6 20.624 18809.6 111.964 39.385
+    A 20705.8 1602.6 20.777 18737.3 109.461 39.466
+
+Both directions favor B in TG, mean PP 1602.15 to 1614.25.
+Mean client duration changes little. Keep for fixed work and
+clean comparison only. No quality, attribution or speed decision.
+Overlay retired. Retire logs after manifest check.
+
+    /tmp/strata-q4-split-qjs05p_f 24 128698 3b1ddefa37e3a1b67f371d68a1b9a1e1a2d559741a5fc44e81ec6454cd6c0bae
+
+A has the exact G21 8P4 reasoning digest twice but distinct
+hit counts and draft work. Compare the same legacy input with
+and without calibration using G25. 76 tests then gpu_probe.py
+history, adaptive cold/warm followed by fixed warm/cold. Same
+code route, table readback off, full doorbell publication,
+activation and ID hashes and hit plans. Verify ID hashes from
+plans and totals from logged hits and offered drafts. Check first
+placement, activation, ID and width differences. Fixed requires
+identical traces on the measured request and identical work.
+Stop on failure, preserve first divergence for replay. Diagnostic
+only. Retire captures after extracting compact records.
