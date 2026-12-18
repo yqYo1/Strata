@@ -16059,3 +16059,33 @@ Retire failed standalone.
     trace 30193 b4debf9c0cf172fa773455f753e4c7f7ecb66b79be97478223d1e335a5a2c8e0
 
 Removed f43e7bf2ba standalone. Same ab414cc3c3 comparison with only host -fno-associative-math added instead.
+
+0054108bee passed both processes with seven traced launches,
+same link warning. Original source with only host reassociation
+disabled restores agreement. This isolates a compiler setting
+sufficient for these inputs, not the exact operation rewritten.
+Same input, projection, gated and legacy checks as 034d51917f.
+01233210 GPU us per 64, CPU us per expert. GPU mixed wins
+every split and fused pair. Fusion loses throughout. CPU 3
+beats all three and 2 beats both old variants throughout.
+CPU 1 beats 0 single, loses on six. Keep split Q4/8 for next
+decode work. Retire standalone and logs. Check the combined
+vector path with reassociation disabled, wider activation
+ranges and multi-token routing before model qualification.
+
+    418.8354 359.1762 418.8074 394.5571 395.0383 420.0397 359.4275 419.8274
+    418.4451 358.6902 419.1192 394.1748 395.1789 420.1167 359.3575 419.7557
+    418.3863 358.8660 418.7920 394.6023 394.9217 420.3725 359.0538 419.7729
+
+    1 0 188.6359 147.1723 109.8798 90.6724 94.5209 106.7316 143.5544 186.7603
+    1 1 187.5407 147.5770 118.7782 94.3419 95.5799 116.7205 148.2724 187.7269
+    1 2 186.2087 145.6238 112.7455 91.8917 95.1030 111.5914 145.8739 187.5159
+    6 0 59.6104 62.3905 57.1288 41.9879 41.1643 58.3156 60.4457 60.7531
+    6 1 63.3466 63.9865 56.5210 40.5683 41.6741 58.7033 60.5922 57.3836
+    6 2 58.6494 61.5971 58.7694 40.8139 42.6177 60.4315 63.2267 62.2937
+
+    /tmp/strata-q4-gumix-zXuNqhiY
+    build.sha256 103 b9b1e896eeecf7c2d6492d4aff9f9a618b0a8750fc9cdce3b8c8d0c1becf35b9
+    clean 1673 c200c096a4cfc3186e3c82fb1174e7f301d3d03bdcebcf0797994c32cd52376b
+    screen 455104 00fa8a090230a9f966d0fd4da8a6c01034784979829b84f96d6c2a1c7f508522
+    trace 45612 9bc92ba631d3e52df276f42debaebde047938ab4860744e4ab74a619c11221c2
