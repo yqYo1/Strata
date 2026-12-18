@@ -252,7 +252,7 @@ def main():
         wire=wire.replace(b"GEN 32 ",b"GEN 4096 ",1)
         check(hashlib.sha256(wire).hexdigest()=="a3cf5ae81cdad1e37b79b2919d5f847c1a79d8054551ba2b47d51ff9d552bf88","long")
         hits={}
-        for cap in (96,48,24,-96,-48,-24,-24,-48,-96):
+        for cap in (16,12,-24,-16,-12,-12,-16,-24):
             verify()
             check(stamp(paths)==baseline,"assets")
             print("cap",cap,flush=True)
@@ -262,7 +262,7 @@ def main():
             check(stamp(paths)==baseline and slots==2488 and len(tokens)==2892 and
                   data=="f48aa02018febb951c8ca7ded301b94a3f2237f16e49bf77be519a21e90c8415" and
                   drafts==[b"1617",b"1977"] and count==hits.setdefault(abs(cap),count) and
-                  (abs(cap)!=96 or count==825517) and total==b"1040960" and
+                  (abs(cap)!=24 or count==800998) and total==b"1040960" and
                   gpu==list(range(1,1277)),"fixed work")
         verify()
         print("SWAPS PASS",flush=True)

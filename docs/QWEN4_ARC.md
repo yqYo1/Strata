@@ -25858,3 +25858,49 @@ arm, more TG in both directions vs 96 and lower requested
 bytes. Compare 24 to 48 separately. Inspect PP separately.
 No bus bandwidth claim. Stop on failure. Retire products
 after review.
+
+##### Swap volume result
+
+312e86a8ab passed exact work including all 2892 IDs and
+1617/1977 drafts. 1040960 lookups. Positive caps include
+route logging and exchange timing, negative denotes the
+same absolute cap without those observers. Each is a fresh
+process. Cap, hits, prompt ms, PP, decode ms, TG, direct
+first and complete seconds
+
+    96 825517 17280.2 1896.3 47560.9 60.8 17.339769 64.85338
+    48 817544 17271.0 1897.3 43845.7 66.0 17.331564 61.129136
+    24 800998 17275.0 1896.9 42068.3 68.7 17.337493 59.356083
+    -96 825517 17292.1 1895.0 46857.3 61.7 17.352204 64.161469
+    -48 817544 17292.7 1895.0 43745.2 66.1 17.353648 61.050828
+    -24 800998 17298.9 1894.3 42205.6 68.5 17.364698 59.517022
+    -24 800998 17270.5 1897.4 41982.7 68.9 17.331322 59.265314
+    -48 817544 17295.0 1894.7 43771.2 66.1 17.356936 61.078264
+    -96 825517 17308.0 1893.3 47809.9 60.5 17.370429 65.130626
+
+Planned moves are rounds, experts, requested bytes and
+applied slots. Intervals give count, wall ns, CPU ns and
+errors, nested and overlapping. Transfer requests are
+not measured PCIe traffic. One last batch not applied
+before generation finished in each profile.
+
+    moves 319 26516 50238054400 applied b'26420'
+    Q4 decode exchange slots=26420 apply=1276,4992668281,4954322858,0 wait=318,4945323710,4909339117,0 publish=318,694829,705632,0 upload=318,42750606,41708534,0 join=319,163732742,936549,0 worker=319,2150055524,1012848361,0
+    strata decode timing: 1276 windows, avg T 2.55, 2.27 tokens/window, 37.27 ms/window = verify 27.17 (GPU-reach wait 14.93 + per-layer host 8.98 [plan 0.06 actq 0.00 jobs 0.01 CPU 8.60] + stage 0.04) + commit/emit 0.35 + draft 5.71; per layer-window: CPU experts 3.48 (4.22 entries), VRAM hits 16.17, PCIe 0.00
+    moves 319 15045 28541057024 applied b'14997'
+    Q4 decode exchange slots=14997 apply=1276,2042101442,2034147070,0 wait=318,2004574792,1998508312,0 publish=318,482435,492841,0 upload=318,33622876,32711192,0 join=319,22829291,545133,0 worker=319,1416840127,600563092,0
+    strata decode timing: 1276 windows, avg T 2.55, 2.27 tokens/window, 34.36 ms/window = verify 26.99 (GPU-reach wait 14.82 + per-layer host 8.94 [plan 0.06 actq 0.00 jobs 0.01 CPU 8.58] + stage 0.03) + commit/emit 0.33 + draft 5.42; per layer-window: CPU experts 3.60 (4.38 entries), VRAM hits 16.02, PCIe 0.00
+    moves 319 7656 14560641024 applied b'7632'
+    Q4 decode exchange slots=7632 apply=1276,849731942,845453541,0 wait=318,811349591,808983399,0 publish=318,507148,457188,0 upload=318,34574386,33667202,0 join=319,5555200,495418,0 worker=319,915459416,328873402,0
+    strata decode timing: 1276 windows, avg T 2.55, 2.27 tokens/window, 32.97 ms/window = verify 27.34 (GPU-reach wait 14.72 + per-layer host 9.39 [plan 0.06 actq 0.00 jobs 0.01 CPU 9.04] + stage 0.03) + commit/emit 0.24 + draft 4.72; per layer-window: CPU experts 3.85 (4.70 entries), VRAM hits 15.69, PCIe 0.00
+
+48 beat 96 twice, 24 beat both twice. PP direction split.
+24 cut requested bytes by 71% vs 96. Wait fell from
+4.95 s to 0.81 s while CPU expert ms/window grew 8.60 to
+9.04. Check lower caps 16 and 12 before retirement. Same
+private build and swaps controller. Profile 16 then 12,
+then 24 16 12 12 16 24 without those observers. Require
+800998 hits at 24 and consistent hits within other arms.
+Compare each to 24, 12 vs 16 separately using same criteria.
+Use original cap 24 profile for requested bytes. Keep
+unchanged PP and generation gates.
