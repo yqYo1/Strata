@@ -21678,3 +21678,23 @@ Compare two tiles A vs four B with the same plan, data,
 checks and retirement. Four covers the full M32 with one
 quarter of the work items of single-tile dispatch. Check
 whether further reduced loads justify that loss of parallelism.
+
+498d8af1b0 passed all numerical checks. Four tiles only won
+for K512 four-bit in both orders. Keep two elsewhere.
+Temporary products retired.
+
+    build {'decode.o': (6112, 'e3ac3e20287a0703027afb1e5b548dd7ae34bbedbc3d173473d2add65ded5d9c'), 'component': (335424, '6d4a280d60d256c922c5fba5be133d9ca5d8a937ad94d78b1513a0f2d5ed1f23')}
+
+    0 2048 4 39.2325 47.8926 43.9452 33.3500 33.3175 43.9641 43.9524 33.3463 34.8116 44.9386 0.7746
+    0 2048 6 43.9525 74.0562 74.0408 43.9425 43.9959 74.1592 73.9491 44.0362 43.9818 74.0513 0.5939
+    0 512 4 39.0956 35.6233 35.6352 38.9773 38.9894 35.6645 35.6517 39.0137 39.0190 35.6437 1.0947
+    0 512 6 50.8770 53.5624 53.5515 50.7662 50.7107 53.6189 53.4780 50.6865 50.7601 53.5527 0.9479
+    1 2048 4 44.2212 33.3603 33.3602 43.9797 44.0054 33.3830 33.3557 44.0911 33.3648 44.0743 0.7570
+    1 2048 6 74.0508 44.1421 44.1499 74.0259 74.0965 44.1010 44.2790 74.1776 44.1680 74.0877 0.5962
+    1 512 4 36.1181 39.2072 39.1099 36.0992 36.0891 39.2019 39.0838 36.0439 39.1507 36.0876 1.0849
+    1 512 6 53.6172 50.7970 50.6693 53.6629 53.6345 50.7801 50.7352 53.6240 50.7454 53.6347 0.9461
+
+Give expanded A and packed B the same selected reuse per
+shape, with the same comparison and stop rules as the first
+product test. This checks combined speed against equally
+tiled signed byte products before evaluating packing costs.
