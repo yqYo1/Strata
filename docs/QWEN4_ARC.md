@@ -25713,3 +25713,17 @@ guard. Leave plan publication and waits intact. Default
 0 keeps original checks. Stop on failure. Retain private
 build for the pinned comparison only. Pin 14 products
 and comparison plan before inference.
+
+Build 51ac719840 succeeded at /tmp/strata-row-engine-sphmhhe0.
+Products in placement.py. Isolated /usr/bin/python3 -IB
+at published HEAD, STRATA_ROW_CAPACITY=status, original
+overlay and new observer directory. Independent first requests
+0 1 2 4 4 2 1 0. Same 32769 GEN 4096, 2447 budget as the
+adjacent pair test. Require exact 2892 ID digest, 1617/1977
+drafts, 382880/1040960 hits, 2488 slots and unchanged loan,
+1276 visits per layer and 49776 nonempty GPU group launches.
+Check one final report in deferred mode and every window in
+others. Stop on failure. Compare each mode to control in both
+directions, require lower decode time twice and assess PP
+separately. Diagnostic only. Freeze any combination test after
+review. Keep compact samples, retire products after checks.
