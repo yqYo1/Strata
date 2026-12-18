@@ -4,7 +4,7 @@
 #include <cstring>
 
 using V = int __attribute__((vector_size(32)));
-static V load(const uint32_t* p) { return _mm256_loadu_si256(reinterpret_cast<const V*>(p)); }
+static V load(const uint32_t* p) { return _mm256_loadu_si256(reinterpret_cast<const __m256i_u*>(p)); }
 static V fill(int x) { return _mm256_set1_epi32(x); }
 static V dot4(V code,int a) {
     return _mm256_madd_epi16(_mm256_maddubs_epi16(code,fill(a)),_mm256_set1_epi16(1));
@@ -47,7 +47,7 @@ static void project(int k, int n, const uint32_t* lo, const uint32_t* hi,
             V offset=six ? fill(63)+_mm256_slli_epi32(bias,2) : fill(15)+bias;
             acc+=_mm256_mullo_epi32(gain,dot+dot-_mm256_mullo_epi32(offset,fill(sum)));
         }
-        _mm256_storeu_si256(reinterpret_cast<V*>(out+r),acc);
+        _mm256_storeu_si256(reinterpret_cast<__m256i_u*>(out+r),acc);
     }
 }
 

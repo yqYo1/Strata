@@ -21628,3 +21628,8 @@ means beat expanded. This measures the prefill product only.
 No packing, FWHT, CPU speed, decode GPU, actual model accuracy,
 cold VRAM bandwidth or inference claim. Preserve timings, binary
 identity and failures, retire temporary products after checks.
+
+5bde1f6e44 failed before producing objects. The vector lane
+type differs from the unaligned intrinsic pointer type. Empty
+temporary directory retired. Correct load/store casts and repeat
+the full plan unchanged.
