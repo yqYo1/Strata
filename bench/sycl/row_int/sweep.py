@@ -58,8 +58,8 @@ def trial(mode,validation,wire):
     receipt=re.findall(rb"^ROWSWEEP .+$",r.stderr,re.M)
     print(done.decode(),route.decode(),receipt,flush=True)
     fields=done.split()
-    check(fields[1:3]==[b"0",b"32769"] and 0<float(fields[3])<540000 and
-          fields[5:9]==[b"length",b"0",b"0",b"0"] and fields[14]==b"32769","read")
+    check(fields[1:3]==[b"1",b"32769"] and 0<float(fields[3])<540000 and
+          fields[5] in (b"length",b"stop") and fields[8]==b"0" and fields[14]==b"32769","read")
     check(route==b"Q4 prefill calls=1 begin=0 count=32768 route=layer width=32768 chunk=2048 "
                  b"slots=957 capacity=2035343360 refilled=957","route")
     if mode:
@@ -83,8 +83,8 @@ def main():
         check(digest(OVERLAY/name)==sha,name)
     original=request()
     check(hashlib.sha256(original).hexdigest()=="28c36909aa72d1221232be2e7a1e528f077760432937eaa93b97410e3985b16d","input")
-    wire=original.replace(b"GEN 8 ",b"GEN 0 ",1)
-    check(wire.startswith(b"GEN 0 "),"zero generation")
+    wire=original.replace(b"GEN 8 ",b"GEN 1 ",1)
+    check(wire.startswith(b"GEN 1 "),"one generation")
     print("request",hashlib.sha256(wire).hexdigest(),flush=True)
     orders=[]
     for validation,sequence in [(True,[0,3]),(False,[0,1,2]),(False,[2,1,0])]:

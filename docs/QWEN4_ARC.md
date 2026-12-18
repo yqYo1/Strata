@@ -23435,3 +23435,17 @@ Check all model hashes before the series and file identity,
 size and timestamps before and after every launch. Read DONE
 prompt ms including slot refill. GEN 0 excludes decode and the
 last prompt position reserved for it. No TTFT claim.
+
+6215e3f71b stopped before inference. Stock READY, 2244 slots,
+1599 MiB free, ERR bad request: max_new. No timings.
+Request 3b45f090ba98e46fea958d374237e010a51918a7370dd32e13ad5e4b1fd28566.
+The earlier validation at generate.cpp:11265 rejects max_new<1.
+
+Repeat the same sequence with GEN 1, the minimum supported.
+Same cfdc847607 build, only the controller changes. Require 1
+output, length or stop, zero reuse and the same read and slot
+checks. Keep draft counts in DONE without a gate. generate.cpp:12474
+records prompt time before processing the final position. That
+position uses native verification after row prefill, so exclude
+generated tokens, quality, TG and handoff qualification. This
+private single-request process cannot reuse mixed state.
