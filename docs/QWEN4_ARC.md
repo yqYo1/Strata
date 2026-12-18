@@ -26624,3 +26624,21 @@ Build /usr/bin/python3 -IB bench/sycl/row_int/engine.py with
 published HEAD as 5894ccce07 using the restored original GPU
 path. Preserve G25 and overlay. Pin products before tests
 on both 32K requests. Stop on errors, retire on review.
+
+4d1df256a6 produced 12 products in /tmp/strata-row-engine-59s64fy0.
+Use placement.py with published HEAD via /usr/bin/python3 -IB,
+STRATA_ROW_OBSERVER this directory, STRATA_ROW_OVERLAY
+row-mmap-bondn7mq, STRATA_ROW_CAPACITY regular then summary.
+Use the 9ad3c9e8eb and ce6c9c60f8 32769-token requests and
+their original output checks, 65K context, INT8 KV DFlash2
+0.4, cache 2447, swaps 4/16, PCIe share zero. Independent
+first requests for each. For each task audit 1 2 3 with UR
+parameter, doorbell, map checks, all CPU outputs bit-exact
+against whole jobs and exact total CPU entries. Profile
+0 1 2 3 via STRATA_DECODE_TIMING separately for attribution
+only. Clean 0 1 2 3 3 2 1 0. Require original ID digest,
+draft counts, visits, lookups, placement and work throughout.
+Compare 1/0,2/0,3/1,3/2,3/0 individually, require faster
+generation in both directions, check PP separately and hold
+phase losses. Stop on integrity failure, timeout or driver
+fault. No default switch. Retire after both series.
