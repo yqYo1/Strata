@@ -22,6 +22,29 @@ def patch(path,header,changes):
     return '#include "'+str(HERE/header)+'"\n'+text
 
 
+def cached_prefill():
+    text=sweep_source()
+    anchor="auto row_trial = row_prefill_trial::open(*cs, m.row_resident, n, L, N, K, NEr);"
+    check(text.count(anchor)==1,"prefill cache boundary")
+    return text.replace(anchor,anchor+"""
+    if (std::getenv("STRATA_ROW_PREFILL_CACHE")) {
+        if (!row_trial || !m.cache || !m.host_res || m.cache->slots()!=2488)
+            throw std::runtime_error("row cache geometry");
+        // host_res excludes the active tail loan. Check the inverse mapping
+        // independently before handing immutable pointers to the prompt.
+        const uint8_t* kept[40*256]{};
+        for (int i=0;i<40*256;++i) {
+            int slot=m.host_res[i];
+            if (slot<0) continue;
+            if (slot>=2488-1063 || m.cache->slot_of(i/256,i%256)!=slot ||
+                m.cache->slot_room(slot)<size_t(i/256<5?1677312:1939456))
+                throw std::runtime_error("row slot identity or extent");
+            kept[i]=m.cache->device_slot(slot);
+        }
+        row_prefill_trial::bind_cache(*row_trial,kept);
+    }""")
+
+
 def sources():
     layout=CPU/"expert_layout.cpp"
     arena=CORE/"expert_source.cpp"
@@ -34,7 +57,7 @@ def sources():
     group="int64_t gy, float* dst_buf) {"
     wait="    if (wait_failed(pos0, T, G, false, err)) return false;"
     return {
-        PREFILL:sweep_source(),
+        PREFILL:cached_prefill(),
         CORE.parent/"program/generate.cpp":patch(CORE.parent/"program/generate.cpp","window_policy.hpp",[
             ("auto adapt = [&](const std::vector<float>& usage_snap) -> bool {\n            if (!pending.empty()) return true;",
              "auto adapt = [&](const std::vector<float>& usage_snap, int limit = -1) -> bool {"

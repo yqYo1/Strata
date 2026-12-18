@@ -26908,3 +26908,134 @@ after verifying all 14 products from 934ac49bf7 via
 Indexed ten independent clean pairs. Retired all 14 verified
 private products (174058183 bytes). Rebuild and pin a fresh
 manifest before any further trial.
+
+##### Row-v1 prompt reuse build
+
+Mode 5 sent 19524485120 B in 3010 ms of fenced H2D
+(6.49 GB/s effective in the earlier staging trial).
+Row-v1 now shares immutable weight bytes across phases.
+The paired placement test leaves 1425 of 2488 slots after
+the 1063-slot loan. Avoid a projected 2.39 to 2.76 GB
+or 0.37 to 0.43 s at that rate without another allocation.
+No bus saturation claim. New private implementation in
+engine.py and sweep only, pinned MIT G25 source and recipe.
+Build all consumers of sweep.hpp. No driver or queue change.
+Same in-order slab, host waits on the last upload before
+next preparation. Read the live loan-masked host table and
+verify inverse mapping, slot bounds and room. Miss packing
+and the corresponding pointer map must change together
+to keep original expert order. Test against unmodified
+payload order in the same executable. No decode edits.
+Hold only through NVFP4 and INT8 controls. Commit manifest
+and controller before trial.
+
+##### Prompt reuse paired screen
+
+Build 498bf55696 in /tmp/strata-row-engine-71r3qi85, verify the
+14 products pinned in placement.py. Same published direct
+launch as acceptance screen with STRATA_ROW_SERIES=reuse.
+First STRATA_ROW_CAPACITY=check NVFP4 then INT8 KV, original
+then retained, validation, doorbell checks, all weight bytes
+read back in expert order, 32769 fresh and 32 outputs.
+Require equal ID digests, hits, lookups, draft counts
+and visit counts per KV. Require 2488 slots and tail loan
+of 1063. Stop on mismatches, missing evidence or faults.
+Then regular and summary INT8, same 4096 budget, 0.4,
+CPU whole jobs, 1/96 regular and 4/16 summary, 65536.
+Each task profile 01 with fenced stage intervals and
+clean 0110 independent processes. Require prior work,
+ID, hits, loan/refill and answer checks. Require reduced
+H2D interval and prompt time in each clean direction for
+PP win. Inspect first T and decode times separately,
+no release if decode loss or broader gates outstanding.
+No PP or TG qualification from audit or fenced timings.
+Keep through review then retire.
+
+##### Prompt reuse paired results
+
+8495d4c115 all four byte audits passed. Every expert read
+back, 19524485120 bytes per arm. Same 1425..2488 loan,
+2023368704 bytes, need 2023222528, 1063 restored. Reuse
+2721257472, send 16803227648 vs 19524485120 requested.
+No claim of measured bus traffic. 32 ID SHA256, drafts,
+lookups, hits and visits for both arms per KV
+
+    NVFP4 7854b64d2727dd46d3a1b1ca802b5004d957d027eef55f6b88afe275d322eec7 23/37 15040 8903 10
+    INT8 ffefb2b0a29d379c8a331efe2e2d47600b28891918f53c73f57367bacf588761 20/47 19200 10676 13
+
+All twelve long runs passed work and ID checks, same pinned
+ID digests as acceptance screen, regular exact 128 lines
+and 534992 hits, summary 894297. Preparation, H2D and work
+ms fenced, then task, reuse, observer, prompt ms, PP,
+first T seconds, decode ms, TG and DONE seconds.
+
+    regular 0 90.174 3010.105 3005.841
+    regular 1 77.045 2590.948 3004.386
+    summary 0 89.643 3009.334 3010.205
+    summary 1 78.683 2591.345 3024.297
+
+    regular 0 profile 17457.9 1877 17.51801 11895.2 151.7 29.365566
+    regular 1 profile 16942.1 1934.2 17.004175 11921.9 151.4 28.87601
+    regular 0 clean 17292.6 1895 17.3527 11918 151.5 29.222812
+    regular 1 clean 16755.3 1955.7 16.81418 12006.6 150.3 28.774274
+    regular 1 clean 16712.1 1960.8 16.771703 12008.2 150.3 28.733133
+    regular 0 clean 17252.6 1899.4 17.313029 11947.9 151.1 29.213888
+    summary 0 profile 17539.4 1868.3 17.606652 40466.6 71.5 58.022749
+    summary 1 profile 16939.2 1934.5 16.99847 40210.4 71.9 57.166374
+    summary 0 clean 17245.9 1900.1 17.306621 40525.8 71.4 57.783865
+    summary 1 clean 16689 1963.5 16.751079 40255 71.8 56.956869
+    summary 1 clean 16732.3 1958.4 16.794657 40488.5 71.4 57.233382
+    summary 0 clean 17285.2 1895.8 17.34934 40163.7 72 57.465801
+
+PP and first T improve both ways on both tasks. H2D down
+418-419 ms. Clean prompt time down 537-557 ms. No attribution
+of the remaining gap to H2D. Summary TG split. Regular TG
+lost twice despite identical work. Preserve this failed
+decode comparison. Before retiring, repeat regular only on
+the same verified build, identical controls, add
+STRATA_ROW_REPEAT=decode. Profile decode only in order 10
+without PP fences. Then clean 1001 and 0110. Require work
+unchanged, compare adjacent pairs, inspect both directions
+and spread. Only call consistent loss if all four lose.
+No adoption on mixed evidence. Stop on same errors.
+
+##### Prompt reuse reverse-order decode results
+
+4c3c42ce6e repeat exited zero. Same 235 visits, pinned
+IDs, 534992/582080 hits, 1570/1584 accepted, all ten
+answers correct. No observed driver fault. Columns as in
+the paired results, profile now measures decode only.
+
+    regular 1 profile 16730.7 1958.6 16.790594 12045.3 149.9 28.788219
+    regular 0 profile 17296.7 1894.5 17.356327 11897.4 151.7 29.206275
+    regular 1 clean 16686.7 1963.8 16.748639 11977 150.7 28.677192
+    regular 0 clean 17247.9 1899.9 17.309623 11889.3 151.8 29.150447
+    regular 0 clean 17248.6 1899.8 17.310423 11917.7 151.5 29.179156
+    regular 1 clean 16715.7 1960.4 16.776435 11925.8 151.4 28.654719
+    regular 0 clean 17277.8 1896.6 17.338133 11894.7 151.7 29.184598
+    regular 1 clean 16722.8 1959.5 16.786574 11961.1 150.9 28.696201
+    regular 1 clean 16729.6 1958.7 16.789624 11869 152.1 28.612194
+    regular 0 clean 17271.3 1897.3 17.330487 11973.8 150.7 29.257695
+
+    strata decode timing: 235 windows, avg T 7.74, 7.68 tokens/window, 51.26 ms/window = verify 39.58 (GPU-reach wait 24.87 + per-layer host 10.88 [plan 0.18 actq 0.00 jobs 0.02 CPU 10.51] + stage 0.05) + commit/emit 0.85 + draft 8.33; per layer-window: CPU experts 4.23 (5.01 entries), VRAM hits 56.91, PCIe 0.00
+    strata decode timing: 235 windows, avg T 7.74, 7.68 tokens/window, 50.63 ms/window = verify 38.95 (GPU-reach wait 24.92 + per-layer host 10.22 [plan 0.16 actq 0.00 jobs 0.02 CPU 9.88] + stage 0.05) + commit/emit 0.79 + draft 8.18; per layer-window: CPU experts 4.23 (5.01 entries), VRAM hits 56.91, PCIe 0.00
+
+Each adjacent PP and first T comparison favors reuse.
+PP averages 1898.4 vs 1960.6, 547.7 ms saved. Generation
+time changes +87.7, +8.1, +66.4, -104.8 ms. Three losses
+and one win, mean +14.35 ms over 1805 generated. The
+predeclared consistent loss condition is false, yet five
+of six pairs across both trials lost. Do not dismiss
+the risk. CPU expert interval +0.63 ms/window with the
+same work in one profile. GPU-reach wait -0.05. Neither
+proves causality. Hold adoption. Next isolate compact host
+packing vs full host staging with the same retained GPU
+pointers, check CPU service and phase handoff. Cache
+experiment retained for that matched control only.
+Retire /tmp/strata-row-engine-71r3qi85 after verifying all
+14 products and source from 498bf55696 against 4c3c42ce6e.
+G25 and overlay still needed.
+
+Indexed all 16 clean requests separately by comparison.
+Verified and retired 14 products (174068897 bytes).
+Rebuild with a new manifest before testing the staging control.

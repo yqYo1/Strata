@@ -17,7 +17,7 @@ from observe import MODEL, PROFILE, WORK, assets, launch, request
 from run import ROOT, git
 from sweep import OVERLAY, READY, stamp
 
-REV="934ac49bf712bece9ee32fbd6d7ef3327bf0da1c"
+REV="498bf556963bedfacb1ec7e502181c7ead5269ee"
 PRODUCTS={
   "engine_device.o": [
     188488,
@@ -41,7 +41,7 @@ PRODUCTS={
   ],
   "expert_source.o": [
     477416,
-    "e22055fc229469f42215105989a443ee5150f854861740b83757ae6ee506410c"
+    "ebb519dc407cb4d7b5a558451fb763fe10808ee75f2815a7ff49ace1fb72dc35"
   ],
   "generate.cpp": [
     1013624,
@@ -49,23 +49,23 @@ PRODUCTS={
   ],
   "generate.o": [
     2377968,
-    "44993c1cbefd30b4e2fc0a5741e8be43c34390a28820304b94df4d71162de21b"
+    "8d31f169ea5cce3f5874b837b7b35470d2b34ecadbc6c469b5335b1278666880"
   ],
   "prefill.cpp": [
-    498715,
-    "e0647292d54c84d43428ee5f3b844b0709201df54bbae905748353be718ad790"
+    499541,
+    "b61a4c2499088d6257b325dd1f9ecd5076a6cc997cd1d7b6f55fb572c866508e"
   ],
   "prefill.o": [
-    1378992,
-    "a26e8e77c04a6409dfe4b6f3ee2ad3b3b6732f6ac4519dde7229bc86a535a433"
+    1380520,
+    "164c87858f6cc6c5cfed24b72dfa0200da1c4549f0035d7414d8c6dbbcef1612"
   ],
   "strata": [
-    166111736,
-    "eb5f4f2870e088d635c2fcec25f7a6927147824a3ea95162da48d3396da13196"
+    166115936,
+    "5928b84e93f425f6af1740d80abc1acaacdebc8fabdd93bc887c48befa8db843"
   ],
   "sweep.o": [
-    406192,
-    "487d700b19ef0fe9b8d83f16d28d5813c96429f5e0986a4b85305f330def671f"
+    410352,
+    "78f7b48b9b9e21394d6d2259cfad34a0a5c70bb96f8e2fba5bbbd828bf88e1ee"
   ],
   "verify.cpp": [
     276660,
@@ -73,7 +73,7 @@ PRODUCTS={
   ],
   "verify.o": [
     945000,
-    "b32d4352dbfe4efb5c8369638ee94c337582982bf8b77f244620b54bc3e5fe85"
+    "25c1a561566644555063ecd17f883a3ac2162fbd1637978bb0e17611801f45b0"
   ]
 }
 
@@ -159,10 +159,11 @@ def crossover(paths,baseline,wire):
 
 
 def trial(profile,wire,cache=None,adapt=0,audit=False,native=False,swaps=96,profile_swaps=False,trace=None,
-          pool_mode=0,profile_time=False,confidence="0.6",policy=0):
+          pool_mode=0,profile_time=False,confidence="0.6",policy=0,
+          reuse=False,readback=False,clock=False,kv="int8"):
     args,child=launch()
     args[args.index("--draft-conf")+1]=confidence
-    args[args.index("--kv")+1]="int8"
+    args[args.index("--kv")+1]=kv
     args[args.index("--expert-profile")+1]=profile
     args+=["--pcie-frac","0"]
     child.update(STRATA_ROW_SWEEP="5",STRATA_ROW_OVERLAY=str(OVERLAY),
@@ -173,6 +174,13 @@ def trial(profile,wire,cache=None,adapt=0,audit=False,native=False,swaps=96,prof
     if adapt:
         args[args.index("--adapt-every")+1]=str(adapt)
         args+=["--adapt-swaps",str(swaps),"--adapt-async","0"]
+    if reuse:
+        child["STRATA_ROW_PREFILL_CACHE"]="1"
+    if readback:
+        child.update(STRATA_ROW_CHECK_COPY="1",STRATA_DOORBELL_CHECK="1",
+                     UR_ENABLE_LAYERS="UR_LAYER_PARAMETER_VALIDATION")
+    if clock:
+        child["STRATA_ROW_CLOCK"]="1"
     if policy:
         child["STRATA_ROW_POLICY"]=str(policy)
     if trace:
@@ -221,7 +229,7 @@ def trial(profile,wire,cache=None,adapt=0,audit=False,native=False,swaps=96,prof
             if line.startswith((b"Q4 decode exchange ",b"strata decode timing:")):
                 print(line.decode(),flush=True)
     info,=re.findall(rb"^INFO .+$",r.stdout,re.M)
-    check(b" kv=int8 " in info and b" kv_resident=0 " in info,"kv")
+    check(b" kv="+kv.encode()+b" " in info and b" kv_resident=0 " in info,"kv")
     slots=int(re.search(rb" expert_slots=(\d+) ",info)[1])
     check(0<slots<10240 and int(re.search(rb" vram_free_mib=(\d+) ",info)[1])>0,"placement")
     route,=re.findall(rb"^Q4 prefill calls=.+$",r.stderr,re.M)
@@ -232,8 +240,23 @@ def trial(profile,wire,cache=None,adapt=0,audit=False,native=False,swaps=96,prof
               route.endswith(b" slots=957 capacity=2035343360 refilled=957"),"native route")
         gpu=[]
     else:
-        check((b"ROWCOPY checked=19524485120\n" in r.stderr)==(cache is None) and
-              b"ROWSWEEP mode=5 layers=40 sent=19524485120 reused=0 allocated=697454596 valid=1\n" in r.stderr,"weights")
+        check((b"ROWCOPY checked=19524485120\n" in r.stderr)==(cache is None or readback),"readback")
+        receipt,=re.findall(rb"^ROWSWEEP mode=5 layers=40 sent=(\d+) reused=(\d+) allocated=697454596 valid=1$",r.stderr,re.M)
+        sent,kept=map(int,receipt)
+        check(sent+kept==19524485120 and (b"ROWKEEP slots=1425\n" in r.stderr)==reuse,"weight totals")
+        if reuse:
+            small,rem=divmod(1425*1939456-kept,1939456-1677312)
+            check(not rem and 0<=small<=1280,"retained layers")
+        else:
+            check(kept==0,"full upload")
+        clocks=re.findall(rb"^ROWCLOCK prep_ms=([\d.]+) h2d_ms=([\d.]+) work_ms=([\d.]+)$",r.stderr,re.M)
+        check(len(clocks)==int(clock),"clock")
+        if clock:
+            check(all(float(x)>0 for x in clocks[0]),"stage timing")
+        if os.getenv("STRATA_ROW_SERIES")=="reuse":
+            loan,=re.findall(rb"^Q4 loan first=(\d+) end=(\d+) slots=(\d+) bytes=(\d+) need=(\d+)$",r.stderr,re.M)
+            print("transfer",sent,kept,loan,clocks,flush=True)
+            check(list(map(int,loan[:4]))==[1425,2488,2488,2023368704] and 0<int(loan[4])<=int(loan[3]),"loan")
         gpu=[int(x) for x in re.findall(rb"^ROWGPU visits=(\d+) groups=\d+$",r.stderr,re.M)]
         check(len(gpu)>=2 and all(a<b for a,b in zip(gpu,gpu[1:])) and b"ROWCPU layer=" in r.stderr,"mixed")
     if os.getenv("STRATA_ROW_CAPACITY")=="swaps":
@@ -334,6 +357,25 @@ def main():
     wire=request().replace(b"GEN 8 ",b"GEN 32 ",1)
     check(hashlib.sha256(wire).hexdigest()=="749e6136d21226a053376d6488c7a803123c2609f814995edc1bd4386bfc5b7f","wire")
     mode=os.getenv("STRATA_ROW_CAPACITY")
+    reuse_series=os.getenv("STRATA_ROW_SERIES")=="reuse"
+    if reuse_series and mode=="check":
+        for kv in ("nvfp4","int8"):
+            reference=None
+            for reuse in (False,True):
+                verify()
+                check(stamp(paths)==baseline,"assets")
+                print("checking",kv,reuse,flush=True)
+                (slots,tokens,drafts,total,gpu),hits=trial(PROFILE,wire,2447,4,swaps=16,
+                    confidence="0.4",reuse=reuse,readback=True,kv=kv)
+                result=(hashlib.sha256(b",".join(tokens)).hexdigest(),drafts,total,hits,len(gpu))
+                print("audit",result,flush=True)
+                check(slots==2488 and gpu==list(range(1,len(gpu)+1)) and stamp(paths)==baseline,"audit")
+                if not reuse:
+                    reference=result
+                check(reference==result,"readback parity")
+        verify()
+        print("READBACK PASS",flush=True)
+        return
     if mode in ("summary","regular"):
         if mode=="summary":
             wire=wire.replace(b"GEN 32 ",b"GEN 4096 ",1)
@@ -345,6 +387,12 @@ def main():
             intervals=[4,3,2,1]
             order=[(v,"0.4",False,i<len(intervals)) for i,v in enumerate(intervals+intervals+intervals[::-1])]
         dynamic=os.getenv("STRATA_ROW_SERIES")=="policy"
+        if reuse_series:
+            order=[(int(v),"0.4",False,i<2) for i,v in enumerate("010110")]
+        repeat=reuse_series and os.getenv("STRATA_ROW_REPEAT")=="decode"
+        if repeat:
+            check(mode=="regular","repeat workload")
+            order=[(int(v),"0.4",False,i<2) for i,v in enumerate("1010010110")]
         if dynamic:
             arms=[0,1,2,3,4]
             order=[(arm,"0.4",False,i<len(arms)) for i,arm in enumerate(arms+arms+arms[::-1])]
@@ -358,11 +406,14 @@ def main():
             interval=arm if mode=="regular" else 4
             if dynamic:
                 interval,cap=(4,16) if arm==0 else (1,96)
+            if reuse_series:
+                interval,cap=(1,96) if mode=="regular" else (4,16)
             (slots,tokens,drafts,total,gpu),count=trial(PROFILE,wire,2447,interval,audit,swaps=cap,
-                pool_mode=0 if dynamic or mode=="regular" else arm,
+                pool_mode=0 if reuse_series or dynamic or mode=="regular" else arm,
                 policy=arm if dynamic and arm in (1,2,3) else 0,
-                profile_swaps=(dynamic or mode=="regular") and profile_time,
-                profile_time=profile_time,confidence=conf)
+                profile_swaps=not reuse_series and (dynamic or mode=="regular") and profile_time,
+                profile_time=profile_time and (repeat or not reuse_series),confidence=conf,
+                reuse=reuse_series and arm==1,clock=reuse_series and not repeat and profile_time)
             data=hashlib.sha256(b",".join(tokens)).hexdigest()
             if reference is None:
                 reference=tokens
@@ -372,6 +423,8 @@ def main():
             print("sample",len(tokens),data,*map(int,drafts),count,int(total),len(gpu),common,boundary,flush=True)
             record=(data,drafts,count,total,len(gpu))
             check(stamp(paths)==baseline and expected.setdefault((conf,cap,interval,arm if dynamic else 0),record)==record,"repeat or assets")
+            if reuse_series:
+                check(count==(534992 if mode=="regular" else 894297),"fixed placement")
             if dynamic:
                 if arm==0:
                     check(count==(894297 if mode=="summary" else 367600),"fixed slow")
