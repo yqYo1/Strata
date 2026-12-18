@@ -16753,3 +16753,45 @@ first three at fixed device metadata, no plan creation or transfer,
 per sample, final wait included, 96 samples. Require exact self
 replay, four paired wins over G23 per shape. No full route claim.
 Retire transient binary and logs after review.
+
+5412296e70 passed 1269 trace launches and 80 ownership cases.
+Both all-resident plans matched G23, assembled results matched CPU
+bitwise, misses and guards untouched, all fixed controls passed.
+Clean 10 ownership checks and 96 samples. T8 groups/entries/staged
+groups in mode order 32/64/0 16/34/0 11/46/11 0/0/0 0/30/16.
+Layer*10+mode, round, ABBA us below. L0 all three and L4 all
+resident won four rounds, L4 modes 1 and 2 lost all four.
+Keep the high first native samples. No promotion. Investigate
+unused workgroups when only 11..16 of 64 groups are occupied.
+Retire trace, clean log and executable after checks.
+
+    0 0 468.5629 399.0283 399.1792 414.582
+    0 1 414.6372 399.4297 399.129 414.3697
+    0 2 414.4002 399.2108 399.6531 414.4653
+    0 3 414.3482 399.8888 399.5479 414.5851
+    1 0 232.6593 228.6262 228.7062 232.4005
+    1 1 232.3513 228.5294 228.8576 232.4853
+    1 2 232.5171 229.1677 229.1021 232.3963
+    1 3 232.2043 228.7583 228.4083 232.4463
+    2 0 324.0366 320.2379 320.1967 324.3024
+    2 1 324.0805 320.3689 320.2891 323.9499
+    2 2 324.0884 320.3771 320.3976 324.0643
+    2 3 324.133 320.4752 320.4126 324.1899
+    40 0 444.8791 363.793 363.9493 367.1903
+    40 1 366.9433 364.247 363.9077 367.0854
+    40 2 367.1444 364.1948 364.1382 367.529
+    40 3 366.8587 363.6513 363.9581 366.9768
+    41 0 207.0299 208.7429 208.4456 206.6942
+    41 1 207.2442 208.8961 208.8797 206.9852
+    41 2 207.0102 208.9822 209.111 207.0634
+    41 3 207.1103 209.1183 208.991 206.9723
+    42 0 288.2292 289.8268 289.8785 288.1186
+    42 1 288.2015 289.7739 289.8974 288.0777
+    42 2 288.2596 289.9215 289.8882 288.3083
+    42 3 288.0331 289.8645 289.7111 288.266
+
+    /tmp/strata-q4-gumix-15q9OFcz
+    build.sha256 103 96c63bf9de2fbac4ed2b370db7514e05066396edecb5e9bfeb7c7c89bd5ea739
+    clean 2654 fc086005981ed21dbf4f31ef9ad6fb148d8fe653e4b7c0503420191adeb3e2d4
+    screen 57044112 228cb9645521860e397245dfbf2c455d5025b12699a59ebf03b3bacc7de63a87
+    trace 2786590 e8b0cde59f337c020f0a223207aa085aa4f31e034693485660a1b1f49e1dc062
