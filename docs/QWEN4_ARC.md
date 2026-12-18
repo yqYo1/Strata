@@ -26141,3 +26141,180 @@ and G25 for the next independent PP and TG comparisons.
 Retired 12 verified products (170648536 bytes). Restored
 the private harness to bb0d52c532 pending phase isolation.
 Both comparison orders indexed separately.
+
+### Matched row-v1 prefill handoff and first-stage overlap
+
+Recover the owned private 4a7c072391 harness for a distinct
+experiment. Previous 26.7 ms generation loss over 41.7 s
+remains unresolved. Use the same loan checks, slot walk,
+allocation sizes and same-length environment keys/values in
+both arms. This controls launch layout, not virtual addresses.
+Add an optional one-second idle interval after the in-order
+status read for a separate diagnostic. It cannot establish
+thermal equivalence. No delayed run counts toward speed.
+Also expose independent early staging from c5363c250e:
+overlap the 92 ms exposed L0 host copy with dense work.
+Test neither, each and both under the same launch settings.
+All changes private. No production or decode kernel change.
+
+Build with /usr/bin/python3 -IB bench/sycl/row_int/engine.py
+and published HEAD as for 1a5faaffba. Both consumers of
+sweep.hpp and all private TUs rebuilt. Keep G25 and overlay
+for the matched work. Pin all products before trials. Stop
+on error. Retire this build after handoff and draft tests.
+
+c470509257 produced 12 products at /tmp/strata-row-engine-a49x5ebh.
+Run placement.py published HEAD with /usr/bin/python3 -IB,
+STRATA_ROW_CAPACITY=reuse, STRATA_ROW_OBSERVER pointing
+there and the pinned row-mmap-bondn7mq overlay. Same
+32769-token code request, 65536 context, GEN 4096, DFlash2
+INT8 KV, 2447 cache, adaptive 4/16. Arm 0 copy, 1 reuse,
+2 early copy, 3 early reuse. Check 0 1 2 3 with parameter
+validation, payload checks, 318 table scans and full weight
+readback. Then 0 1 1 0 with one second idle at sweep end,
+for diagnosis only. Then clean 0 1 2 3 3 2 1 0.
+Independent first requests. Require 2892 matching tokens,
+same 1617/1977, 785770/1040960, 1276 visits, 2488 slots,
+1063 lent and refilled, requested bytes as before. Stop
+on any driver, work or input error. Record T256/1024/2048
+and final T relative to first T, separate from engine TG.
+
+Contrast 1/0,2/0,3/2,3/1,3/0 within each clean direction.
+Advance PP if faster in both, flag phase loss if generation
+slower twice or slower on average. Keep idle evidence and
+earlier failure separate. No adoption. Keep build for
+independent confidence screening after this comparison.
+
+##### Controlled row handoff result
+
+d51494003b passed all 16 processes, no fresh driver errors.
+All audit readbacks, placement checks and work matched,
+including f48aa02018febb951c8ca7ded301b94a3f2237f16e49bf77be519a21e90c8415.
+Each process read 32769 and generated 2892, 1617/1977, 785770
+hits of 1040960. Columns phase, arm, prompt ms, PP, direct
+first T seconds, generation ms, TG, completion seconds,
+elapsed seconds since first at T256/1024/2048/2892, idle ms.
+Only clean rows are speed samples.
+
+    audit 0 23969.9 1367.1 24.030038 41841.6 69.1 65.823847 4.795701 16.397113 30.847449 41.788444 0
+    audit 1 24419.4 1341.9 24.483924 41896.4 69 66.328153 4.887427 16.48255 30.892974 41.839441 0
+    audit 2 23986.9 1366.1 24.049607 41844.9 69.1 65.844904 4.796998 16.438608 30.837599 41.790559 0
+    audit 3 24379.8 1344.1 24.440673 41837.5 69.1 66.229892 4.77063 16.428626 30.841194 41.784506 0
+    idle 0 18259.2 1794.7 18.31947 41726.5 69.3 59.997956 4.793281 16.362678 30.778779 41.6736 1000.064
+    idle 1 17869.9 1833.8 17.928956 41654.1 69.4 59.540809 4.75466 16.30328 30.652626 41.60246 1000.09
+    idle 1 17850.2 1835.8 17.911149 41633.1 69.5 59.495812 4.777108 16.341347 30.715554 41.579958 1000.062
+    idle 0 18307.5 1789.9 18.367393 41787.5 69.2 60.107931 4.873559 16.459195 30.795404 41.735725 1002.027
+    clean 0 17265.2 1898 17.3256 41819.9 69.2 59.09759 4.855396 16.526632 30.871088 41.767195 0
+    clean 1 16894.5 1939.6 16.954351 41622.8 69.5 58.529823 4.755594 16.302093 30.689722 41.57069 0
+    clean 2 17262.7 1898.3 17.322907 42424.6 68.2 59.699508 4.779537 16.688926 31.431018 42.372175 0
+    clean 3 16842.2 1945.6 16.903325 42337.3 68.3 59.192259 4.870954 16.669815 31.266891 42.284152 0
+    clean 3 16887 1940.5 16.94885 42451.1 68.1 59.35062 4.890787 16.67297 31.296131 42.396838 0
+    clean 2 17301 1894 17.362369 42348.2 68.3 59.662226 4.953235 16.709599 31.25288 42.295053 0
+    clean 1 16915.5 1937.2 16.977441 42515 68 59.443113 4.887084 16.672874 31.407244 42.460938 0
+    clean 0 17260 1898.5 17.322593 41733.5 69.3 59.005681 4.774252 16.430595 30.77729 41.678058 0
+
+Clean paired deltas in ms, candidate minus reference.
+
+    contrast     PP1     PP2     TG1     TG2
+    1/0       -370.7  -344.5  -197.1  +781.5
+    2/0         -2.5   +41.0  +604.7  +614.7
+    3/2       -420.5  -414.0   -87.3  +102.9
+    3/1        -52.3   -28.5  +714.5   -63.9
+    3/0       -423.0  -373.0  +517.4  +717.6
+
+All except 2/0 passed prompt direction. All flagged
+generation loss by mean. Idle 1/0 generation was faster
+by 72.4 and 154.4 ms, clean direction split. Even arm 1
+alone spans 892.2 ms. The last 1/0 gap grew from 113 ms
+at T256 to 783 ms at T2892. A fixed initial stall alone
+does not explain it. Neither thermal nor clock attribution
+is established. Hold both candidates. Keep arm 0 for
+independent DFlash2 decode work using the same build.
+
+### Row-v1 DFlash2 window confidence
+
+At 16 swaps prior profiling gave 2.27 emitted tokens per
+window with 4.42 ms draft and 27.82 ms verify. Compare
+cumulative selector thresholds using G25 window_rule.hpp
+choose_window, same c470509257 binary, controller launch
+as d51494003b with STRATA_ROW_CAPACITY=confidence, arm 0.
+Change only --draft-conf across independent first requests
+0.6 0.5 0.4 0.7 0.7 0.4 0.5 0.6. Read 32769, GEN 4096.
+No audit or idle. Keep previous workload for 0.6, all
+repeat IDs and draft/slot/lookup counts per threshold,
+loan and transfer checks. Stop on mismatch within an arm,
+driver or integrity failure. Track cross-threshold common
+prefix, thinking boundary, work, direct TTFT, PP and TG.
+Require same 2892 IDs and faster generation both directions
+for a matched speed win. If IDs change, keep diagnostic
+only and inspect the first changed window before any claim.
+Report PP separately. No adoption. Retain until review for
+possible fixed-prefix comparison or otherwise retire.
+
+##### Row confidence result
+
+becf581364 passed all eight independent first requests.
+Identical f48aa02018febb951c8ca7ded301b94a3f2237f16e49bf77be519a21e90c8415
+on 2892 tokens, end-think index 1707. No driver errors.
+Arm in tenths, prompt ms, PP, first T s, decode ms, TG,
+done s, accepted, proposed, hits, lookups, verifier calls,
+T256/1024/2048/2892 seconds after first.
+
+    6 17233.1 1901.5 17.294787 41707.2 69.3 58.952564 1617 1977 785770 1040960 1276 4.756409 16.340606 30.781084 41.653071
+    5 17241.2 1900.6 17.301521 41531.8 69.6 58.785201 1691 2264 834362 1109120 1202 4.901285 16.922007 30.779094 41.482916
+    4 17312.1 1892.8 17.372569 40242.3 71.9 57.571731 1764 2600 894297 1193280 1129 4.862306 16.146498 29.686698 40.193806
+    7 17268.9 1897.6 17.33141 43545.8 66.4 60.827223 1512 1743 758947 999680 1381 4.941123 17.110152 31.972629 43.495051
+    7 17285 1895.8 17.347765 43482.5 66.5 60.780612 1512 1743 758947 999680 1381 4.924584 17.113589 31.881671 43.432082
+    4 17267.3 1897.7 17.327419 40329.1 71.7 57.608768 1764 2600 894297 1193280 1129 4.852061 16.213053 29.791199 40.280469
+    5 17366.3 1886.9 17.426583 40982.2 70.6 58.36116 1691 2264 834362 1109120 1202 4.901512 16.285104 30.167454 40.93374
+    6 17349.5 1888.8 17.410075 41755.5 69.3 59.117637 1617 1977 785770 1040960 1276 4.812172 16.366521 30.739449 41.702759
+
+0.4 and 0.5 improve TG in both directions vs 0.6. 0.7
+loses both. 0.4 saves 1464.9 and 1426.4 ms despite
+14.6% more lookups. 1129 vs 1276 verifier calls with
+unchanged output. Prompt time split for 0.4 and 0.7,
+both slower for 0.5. No adoption. Use the same pinned
+build for the lower confidence boundary before retirement.
+
+Repeat becf581364 protocol on c470509257 from the same
+path with 0.4 0.3 0.2 0.1 0.1 0.2 0.3 0.4. Prior exact
+0.4 workload pinned as the control. Same gates, common
+prefix and within-arm checks, no adoption. Test whether
+added lookups outweigh fewer windows at low confidence.
+Retire after review unless a changed output requires
+a matched-prefix check.
+
+##### Lower row confidence result
+
+4e3c530af0 passed, no driver errors. Same columns, same
+2892 IDs and thinking boundary as the row confidence result.
+
+    4 17257 1898.9 17.316936 40924.6 70.7 58.198744 1764 2600 894297 1193280 1129 4.856338 16.176594 29.693033 40.876094
+    3 17251.1 1899.5 17.311336 40645.1 71.2 57.908651 1815 3032 980241 1315200 1078 4.967259 16.642408 30.28024 40.596347
+    2 17308.4 1893.2 17.369156 42196.8 68.5 59.517544 1856 3613 1106495 1488000 1037 5.226408 17.33263 31.55675 42.147552
+    1 17271.9 1897.2 17.333367 45644.1 63.4 62.929188 1878 4524 1313751 1772480 1015 5.815285 19.007125 34.247461 45.594954
+    1 17277.6 1896.6 17.339221 45640.3 63.4 62.931944 1878 4524 1313751 1772480 1015 5.818114 18.980474 34.282355 45.590359
+    2 17247.6 1899.9 17.308856 42271.5 68.4 59.532284 1856 3613 1106495 1488000 1037 5.262855 17.302987 31.544666 42.222517
+    3 17335.2 1890.3 17.395495 40831.9 70.8 58.17955 1815 3032 980241 1315200 1078 5.023036 16.772012 30.433795 40.783167
+    4 17260.3 1898.5 17.320781 40292.2 71.8 57.565086 1764 2600 894297 1193280 1129 4.804888 16.093055 29.703802 40.243539
+
+0.3 split against 0.4 (279.5 ms faster then 539.7 ms
+slower). 0.2 and 0.1 slower both times. Reducing calls
+from 1129 to 1015 by dropping to 0.1 increased lookups
+from 1193280 to 1772480. PP split for 0.3 and 0.2,
+slower twice for 0.1. Keep 0.4 as a decode test setting
+for this workload only. Its four runs across both sweeps
+span 70.7 to 71.9 tok/s. Do not infer a global optimum
+or a win on high-acceptance prompts. Next compare on a
+second workload and reduce per-window costs independently.
+
+No changed prefix across any of the 16 confidence runs.
+Retire /tmp/strata-row-engine-a49x5ebh per 4e3c530af0 manifest
+after checking all products against c470509257. Retire
+private prefill arms and controller, recover through
+the original commits. G25 and row overlay still required.
+
+Retired 12 verified products (170657960 bytes).
+Restored the private harness to ba0a44ec41. All clean
+paired means indexed by experiment, including controls.
+No release settings changed.
