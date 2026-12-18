@@ -163,6 +163,7 @@ def main():
             check(list(lines)==["PASS"],"live coverage")
         elif routes and order>=6:
             rows=iter(log.splitlines())
+            check(next(rows)=="resident 1139","GPU placement")
             for mode in range(4):
                 row=next(rows).split()
                 check(row[:2]==["concurrent",str(mode)] and len(row)==4 and

@@ -4,7 +4,10 @@
 #include <thread>
 #include <chrono>
 
-void concurrent_setup(int,int,const float*);
+void concurrent_setup(int);
+void retain_frame(int,int,int,int,const uint8_t* const*,const int*,const int*,const int*,
+                  const float*,const float*,const float*,const uint8_t*);
+void select_frame(int);
 void concurrent_submit(int,int);
 void concurrent_wait();
 float* concurrent_host();
@@ -83,50 +86,61 @@ struct Pool {
         start.arrive_and_wait();
         for(auto& w:workers) w.join();
     }
-    void run(std::span<const uint8_t> file,int l,std::span<const float> s,
-             int batch,int groups,const int* ids,const int* res,const float* input,
-             const float* exact,const float* gpu,const float* expected,int order,int frame) {
+    struct Frame {
+        int layer,batch,ids[64],res[256];
+        std::vector<float> input,exact,gpu,expected;
+    };
+    std::vector<Frame> frames;
+    void sweep(std::span<const uint8_t> file,std::span<const float> s,int order) {
         using Clock=std::chrono::steady_clock;
-        layer=l;
         signs=s;
-        x=input;
         out=concurrent_host();
-        for(int sample=0;sample<8;++sample) {
-            int m=(std::min(sample,7-sample)+frame)%4;
+        check(frames.size()==480);
+        for(int sample=0;sample<12;++sample) {
+            int m=std::min(sample%8,7-sample%8);
             mode=order?3-m:m;
-            std::fill_n(out,64*2048,-12345.f);
-            concurrent_setup(batch,groups,input);
-            auto begin=Clock::now();
-            if(mode!=2 && mode!=3) concurrent_submit(l,batch);
-            if(mode==0) concurrent_wait();
-            uint64_t used=0;
-            length=0;
-            for(int i=0;i<8*batch;++i) {
-                if(res[ids[i]]>=0 || ((used>>i)&1)) continue;
-                auto& job=tasks[length++];
-                job.record=Layout::expert(file,l,ids[i]);
-                job.slot[0]=i;
-                job.count=1;
-                for(int j=i+1;j<8*batch;++j) if(ids[j]==ids[i]) {
-                    job.slot[1]=j;
-                    job.count=2;
-                    used|=uint64_t(1)<<j;
-                    break;
+            for(int frame=0;frame<480;++frame) {
+                auto& f=frames[frame];
+                int l=f.layer,batch=f.batch;
+                layer=l;
+                x=f.input.data();
+                auto ids=f.ids;
+                auto res=f.res;
+                select_frame(frame);
+                std::fill_n(out,64*2048,-12345.f);
+                concurrent_setup(batch);
+                auto begin=Clock::now();
+                if(mode!=2 && mode!=3) concurrent_submit(l,batch);
+                if(mode==0) concurrent_wait();
+                uint64_t used=0;
+                length=0;
+                for(int i=0;i<8*batch;++i) {
+                    if(res[ids[i]]>=0 || ((used>>i)&1)) continue;
+                    auto& job=tasks[length++];
+                    job.record=Layout::expert(file,l,ids[i]);
+                    job.slot[0]=i;
+                    job.count=1;
+                    for(int j=i+1;j<8*batch;++j) if(ids[j]==ids[i]) {
+                        job.slot[1]=j;
+                        job.count=2;
+                        used|=uint64_t(1)<<j;
+                        break;
+                    }
                 }
+                cursor.store(0,std::memory_order_relaxed);
+                start.arrive_and_wait();
+                if(mode>=2) {
+                    try { concurrent_submit(l,batch); }
+                    catch(...) { drain(); throw; }
+                }
+                drain();
+                concurrent_finish(batch);
+                auto elapsed=Clock::now()-begin;
+                if(sample>=4) totals[mode][order*2+(sample-4)/4]+=std::chrono::duration<double,std::milli>(elapsed).count();
+                for(int i=0;i<8*batch;++i) if(res[ids[i]]<0)
+                    check(!std::memcmp(out+2048*i,f.exact.data()+2048*i,2048*sizeof(float)));
+                concurrent_validate(batch,f.gpu.data(),f.expected.data());
             }
-            cursor.store(0,std::memory_order_relaxed);
-            start.arrive_and_wait();
-            if(mode>=2) {
-                try { concurrent_submit(l,batch); }
-                catch(...) { drain(); throw; }
-            }
-            drain();
-            concurrent_finish(batch);
-            auto elapsed=Clock::now()-begin;
-            totals[mode][order*2+sample/4]+=std::chrono::duration<double,std::milli>(elapsed).count();
-            for(int i=0;i<8*batch;++i) if(res[ids[i]]<0)
-                check(!std::memcmp(out+2048*i,exact+2048*i,2048*sizeof(float)));
-            concurrent_validate(batch,gpu,expected);
         }
     }
 };

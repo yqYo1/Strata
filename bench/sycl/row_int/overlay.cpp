@@ -235,8 +235,19 @@ static void mixed(std::span<const uint8_t> file,int layer,std::span<const float>
     validate_gpu(layer,batch,groups,groups/2,records,start,tok,dst,signs.data(),
                  x.data(),device.data(),codes,steps);
     check_combine(layer,batch,cpu,pool?-1:order,mask,host.data(),weights.data(),shared.data(),oracle.data());
-    if(pool) pool->run(file,layer,signs,batch,groups,ids,res,x.data(),exact.data(),
-                       device.data(),oracle.data(),order-6,frame);
+    if(pool) {
+        retain_frame(frame,layer,batch,groups,records,start,tok,dst,x.data(),weights.data(),
+                     shared.data(),mask);
+        auto& f=pool->frames.emplace_back();
+        f.layer=layer;
+        f.batch=batch;
+        std::memcpy(f.ids,ids,batch*8*sizeof(int));
+        std::memcpy(f.res,res,sizeof(res));
+        f.input=std::move(x);
+        f.exact=std::move(exact);
+        f.gpu=std::move(device);
+        f.expected=std::move(oracle);
+    }
 }
 
 int main(int argc,char** argv) try {
@@ -288,6 +299,7 @@ int main(int argc,char** argv) try {
                 mixed(bytes,shape[0],signs,shape[1],0,order,&routes,&pool,frame);
             }
             check(tokens==46 && routes.peek()==EOF);
+            pool.sweep(bytes,signs,order-6);
             for(int m=0;m<4;++m) {
                 auto t=pool.totals[m]+(order-6)*2;
                 std::printf("concurrent %d %.6f %.6f\n",m,t[0],t[1]);

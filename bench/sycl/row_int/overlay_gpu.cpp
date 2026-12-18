@@ -175,12 +175,8 @@ void check_combine(int layer,int batch,int cpu,int order,const uint8_t* mask,
 
 float* concurrent_host() { return device().mapped; }
 
-void concurrent_setup(int batch,int groups,const float* input) {
+void concurrent_setup(int batch) {
     auto& d=device();
-    // Reuse the resident records, signs, start offsets, indices, shared
-    // contribution and weights checked by validate_gpu and check_combine.
-    d.q.memcpy(d.counts,&groups,sizeof(int));
-    d.q.memcpy(d.input,input,batch*2048*sizeof(float));
     d.q.fill(d.output,-12345.f,66*2048);
     d.q.fill(d.merged,-12345.f,(batch+2)*2048);
     d.q.wait_and_throw();
@@ -212,4 +208,64 @@ void concurrent_validate(int batch,const float* gpu,const float* ref) {
         if(slots[i]!=-12345.f || slots[65*2048+i]!=-12345.f ||
            merged[i]!=-12345.f || merged[(batch+1)*2048+i]!=-12345.f)
             throw std::runtime_error("concurrent decode guard");
+}
+
+// Retain only records reached by the fixed placement. Upload metadata
+// once as well, so the per-frame service starts from device inputs.
+#include <unordered_map>
+struct ResidentFrame {
+    unsigned long long* ptr;
+    int *start,*groups,*dst,*tok;
+    float *input,*weights,*shared;
+    uint8_t* mask;
+};
+static ResidentFrame resident[480];
+
+void retain_frame(int frame,int layer,int batch,int groups,const uint8_t* const* records,
+                  const int* start,const int* tok,const int* dst,const float* input,
+                  const float* weights,const float* shared,const uint8_t* mask) {
+    static std::unordered_map<const uint8_t*,uint8_t*> slots;
+    auto& d=device();
+    auto& q=d.q;
+    auto& f=resident[frame];
+    unsigned long long ptr[64]{};
+    for(int i=0;i<groups;++i) {
+        auto& p=slots[records[i]];
+        if(!p) {
+            if(slots.size()>1139) throw std::runtime_error("record count");
+            p=d.allocate<uint8_t>(Layout::stride(layer));
+            q.memcpy(p,records[i],Layout::stride(layer));
+        }
+        ptr[i]=reinterpret_cast<unsigned long long>(p);
+    }
+    f={d.allocate<unsigned long long>(64),d.allocate<int>(65),d.allocate<int>(1),
+       d.allocate<int>(64),d.allocate<int>(64),d.allocate<float>(batch*2048),
+       d.allocate<float>(batch*8),d.allocate<float>(batch*2048),d.allocate<uint8_t>(batch)};
+    q.memcpy(f.ptr,ptr,sizeof(ptr));
+    q.memcpy(f.start,start,(groups+1)*sizeof(int));
+    q.memcpy(f.groups,&groups,sizeof(int));
+    if(start[groups]) {
+        q.memcpy(f.dst,dst,start[groups]*sizeof(int));
+        q.memcpy(f.tok,tok,start[groups]*sizeof(int));
+    }
+    q.memcpy(f.input,input,batch*2048*sizeof(float));
+    q.memcpy(f.weights,weights,batch*8*sizeof(float));
+    q.memcpy(f.shared,shared,batch*2048*sizeof(float));
+    q.memcpy(f.mask,mask,batch);
+    q.wait_and_throw();
+    if(frame==479) std::printf("resident %zu\n",slots.size());
+}
+
+void select_frame(int frame) {
+    auto& f=resident[frame];
+    auto& d=device();
+    d.ptr=f.ptr;
+    d.start=f.start;
+    d.counts=f.groups;
+    d.dst=f.dst;
+    d.tok=f.tok;
+    d.input=f.input;
+    d.weights=f.weights;
+    d.shared=f.shared;
+    d.mask=f.mask;
 }

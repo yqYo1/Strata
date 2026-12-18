@@ -24850,3 +24850,16 @@ faster. Repeated same-frame exposure makes these times a
 poor predictor of changing expert access. Retain routes
 for single visits in frame order with GPU records fully
 resident and CPU reference preparation moved out of loop.
+
+Single-visit comparison. Same recipe, controls, gates,
+mode comparisons and retirement as 7c35394353. Upload
+1139 distinct GPU records (unique layer and id among hits
+in the frozen trace), fixed routing and activations before
+timing. Check record count. Separate allocations owned by
+Device through final wait. Prepare all references first.
+For each process sweep 480 consecutive frames per mode,
+four warm then 32100123 and inverse in second process.
+Continue verifying every slot and final reduction after
+each invocation. This changes the fixture, compare only
+within it. Not a measurement of production cache fill,
+routing, graph submission or model speed.
