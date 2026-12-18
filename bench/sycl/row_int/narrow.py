@@ -1,4 +1,4 @@
-"""Generate isolated AVX2 prefetch variants of the current decode projection."""
+"""Generate isolated AVX2 strip traversal variants of the current decode projection."""
 import fcntl
 import json
 from pathlib import Path
@@ -16,20 +16,31 @@ def variant(mode):
     code=(HEADERS/"qwen4_row_decode.hpp").read_text()
     code=code.replace("qwen4_row::decode",f"qwen4_row::arm{mode}")
     if mode:
-        marker="int w=r/16*(k/32)+t, lane=r%16;"
-        check(code.count(marker)==1,"prefetch anchor")
-        distance=(0,8,32,8)[mode]
-        hint="_MM_HINT_NTA" if mode==3 else "_MM_HINT_T0"
-        code=code.replace(marker,marker+f"""
-            // One prefetch per line, on the first half of each 16-row strip.
-            if (!lane && w+{distance}<(n/16)*(k/32)) {{
-                auto p=reinterpret_cast<const char*>(lo+(w+{distance})*64);
-                for(int j=0;j<4;++j) _mm_prefetch(p+j*64,{hint});
-                if constexpr(six) {{
-                    auto h=reinterpret_cast<const char*>(hi+(w+{distance})*32);
-                    for(int j=0;j<2;++j) _mm_prefetch(h+j*64,{hint});
+        step=(0,1,4,8)[mode]
+        start=code.index("    for(int r=0;r<n;r+=8) {")
+        end=code.index("inline void decode_cpu",start)
+        body=code[code.index("            int w=r/16",start):code.index("\n        }\n        for(int m=0;m<rows;",start)]
+        check(body.count("acc[m]")==1,"accumulator")
+        code=code[:start]+f"""
+    // Keep both halves of the same 64-byte lines close together.
+    for(int base=0;base<n;base+=16) {{
+        V partial[2][rows]={{}};
+        for(int first=0;first<k/32;first+={step}) {{
+            int stop=first+{step}<k/32?first+{step}:k/32;
+            for(int half=0;half<2;++half) {{
+                int r=base+8*half;
+                auto& acc=partial[half];
+                for(int t=first;t<stop;++t) {{
+{body}
                 }}
-            }}""")
+            }}
+        }}
+        for(int m=0;m<rows;++m) for(int half=0;half<2;++half)
+            _mm256_storeu_si256(reinterpret_cast<__m256i_u*>(out+m*n+base+8*half),partial[half][m]);
+    }}
+}}
+
+"""+code[end:]
     return code
 
 
