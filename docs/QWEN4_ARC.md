@@ -25173,3 +25173,24 @@ and the alternative zero to int64. Add both lattice round
 trips with random gain and bias before large inputs. Repeat
 the same plan, gates and inputs. Token digest from first
 attempt 6bacb6e12357a4a105b391c51c517373309667464b1f29d4e1f215977951b9fa.
+
+e2bd9504b3 passed strip preflight and the same token
+digest. Exited 1 at ordered activation range in layer
+36 after completing layers 0..35. No scores. This
+violates the prior <80 gate. Cause not yet attributed.
+
+Finite-tail candidate. Keep interior expression order.
+Above 80 the FP32 sigmoid denominator rounds to 1, below
+-110 SiLU rounds to negative zero before the up product.
+For -110 < gate <= -80 use two factors of exp(gate/2)
+to preserve gradual underflow. Still reject nonfinite
+gates in the host and both SYCL phases. Own code.
+
+Run overlay.py with STRATA_ROW_PARITY=1 (same overlay and
+export as 7c35394353, unset routes) under /usr/bin/python3
+-IB with HEAD SHA, timeout 1800. Retain original checks.
+Also require host and GPU identical bits on 57351 points
+including nextafter boundaries, abs error vs FP64 within
+4e-7 relative plus 5e-45. Stop on error. Verify then retire
+temporary products. Not a PP or TG adoption. Investigate
+actual outliers in a separate full replay.

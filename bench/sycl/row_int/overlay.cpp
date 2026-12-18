@@ -235,6 +235,31 @@ static void mixed(std::span<const uint8_t> file,int layer,std::span<const float>
     check_combine(layer,batch,cpu,order,mask,host.data(),weights.data(),shared.data(),oracle.data());
 }
 
+void check_tail_gpu(const float*,const float*,float*,int);
+
+static void check_tails() {
+    std::vector<float> gates,up;
+    for(int j=-112*256;j<=112*256;++j) {
+        gates.push_back(float(j)/256);
+        up.push_back(j%2 ? -1.75f : 3.25f);
+    }
+    for(float g:{-110.f,-80.f,80.f}) for(float d:{-INFINITY,INFINITY}) {
+        gates.push_back(std::nextafter(g,d));
+        up.push_back(1.f);
+    }
+    std::vector<float> gpu(gates.size()),host(gates.size());
+    decode::decode_handoff(int(gates.size()),gates.data(),up.data(),host.data());
+    check_tail_gpu(gates.data(),up.data(),gpu.data(),int(gates.size()));
+    for(size_t i=0;i<gates.size();++i) {
+        double x=gates[i], ref=x/(1.+std::exp(-x))*up[i];
+        if(std::memcmp(&host[i],&gpu[i],sizeof(float)) ||
+           !(std::abs(double(host[i])-ref)<=4.e-7*std::abs(ref)+5.e-45)) {
+            std::fprintf(stderr,"gate %a up %a cpu %a gpu %a ref %a\n",x,up[i],host[i],gpu[i],ref);
+            throw std::runtime_error("SwiGLU tail");
+        }
+    }
+}
+
 int main(int argc,char** argv) try {
     if(argc!=3 && argc!=4) return 2;
     int order=std::stoi(argv[2]);
@@ -309,6 +334,7 @@ int main(int argc,char** argv) try {
         std::puts("PASS");
         return 0;
     }
+    check_tails();
     for(int l=0;l<40;++l)
         for(int i=0;i<256;++i) validate_job(bytes,l,signs,i);
     for(int l=0;l<40;++l) for(int cpu:{0,1,2,4,8})

@@ -80,7 +80,7 @@ inline void pack(sycl::queue& q,Group group,const uint16_t* input,const int* tok
                 if(!live) { row[i]=0; continue; }
                 if constexpr(down) {
                     float g=panel->gate[m*k+i], u=panel->up[m*k+i];
-                    if(!(sycl::fabs(g)<80.f)) { invalid=true; g=0; }
+                    if(!sycl::isfinite(g)) { invalid=true; g=0; }
                     x=row_swiglu(g,u);
                 } else x=float(sycl::bit_cast<sycl::half>(input[size_t(cache?j:tok[r])*k+i]));
                 if(!sycl::isfinite(x)) { invalid=true; x=0; }

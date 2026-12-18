@@ -51,7 +51,7 @@ inline void prepare(sycl::queue& q, int batch, const float* input, const float* 
                 float x;
                 if constexpr(down) {
                     float g=mem.hit[j].gate[i], u=mem.hit[j].up[i];
-                    if(!(sycl::fabs(g)<80.f)) { invalid=true; g=0; }
+                    if(!sycl::isfinite(g)) { invalid=true; g=0; }
                     x=row_swiglu(g,u);
                 } else x=input[j*k+i];
                 if(!sycl::isfinite(x)) { invalid=true; x=0; }

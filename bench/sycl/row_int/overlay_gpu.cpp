@@ -172,3 +172,15 @@ void check_combine(int layer,int batch,int cpu,int order,const uint8_t* mask,
     }
     if(order>=0) std::puts("");
 }
+
+void check_tail_gpu(const float* gates,const float* up,float* result,int n) {
+    auto& d=device();
+    auto& q=d.q;
+    float *x=d.allocate<float>(n), *u=d.allocate<float>(n), *y=d.allocate<float>(n);
+    q.memcpy(x,gates,n*sizeof(float));
+    q.memcpy(u,up,n*sizeof(float));
+    q.parallel_for(sycl::range<1>(n),[=](sycl::id<1> i) {
+        y[i[0]]=row_swiglu(x[i[0]],u[i[0]]);
+    });
+    q.memcpy(result,y,n*sizeof(float)).wait_and_throw();
+}
