@@ -20061,3 +20061,177 @@ CPU functions. Retire the trace and standalone binary.
     build.sha256 103 404134b159e805bb73726c754455ef03da2fbcc9d48cf2707982bb2cf630f199
     screen 283552 f80977bb1601a08fe231403ddf88c851d3652459b1b48eb398006a483b32c58b
     trace 809441 ffc0ccf68c7945e0d4aa630c1c9fb873de244c74e8bb83fd1035664353dbaecf
+
+### G23 complete CPU expert timing
+
+Six-arm component comparisons only. No production or default change.
+
+#### Complete CPU expert timing against G23
+
+G23 attributed about 28 ms/window to CPU experts. Use the first
+32 experts of L0 (Q6_K down) and L4 (Q4_K down) from the validated
+two-file layout. Pinned slices, identical inputs and routes to
+ac1f6a587f. Call the actual G23 native_quant_act, native_gu_rows,
+native_quant_h and native_down_rows for arm 0. Compare ordered Q8
+gate/up (1), then original Q4 gate with ordered Q8 up (2). Repeat
+all three with ordered 32-row tiled down and Q8_0 hidden (3..5).
+New GU includes its own activation preparation and SiLU, new down
+includes its required hidden preparation. Hold scheduling fixed.
+Per arm require finite output and exact self-replay after each
+sample, report relative L2 vs common double on Q4/Q8/down weights
+without activation quantization. This is a diagnostic, not a model
+quality gate. Stop on mismatches or failed checks.
+
+One then six pinned workers with dynamic claims and synchronized
+windows, three or nine windows/sample respectively, one warm round
+then three measured 012345543210 rounds. Max worker us/window.
+Require lower mirrored mean each round for each contrast at fixed
+other choice, also 5 vs 0. Preserve all samples. No pooling, routing,
+transfer, GPU or generation speed claim. Retire standalone after
+results. Retain source for tuning any losing component.
+
+efc99a4092 passed execution and replay. Same spir64_gen library
+warning (host only). In order Q6 single, Q6 six, Q4 single, Q4 six,
+round wins for 1 over 0 and 4 over 3 were 3332 and 3332. For 2
+over 1 and 5 over 4 they were 1313 and 0323. Down 3 over 0,
+4 over 1, 5 over 2 scored 0111, 1101, 1110. Both 2 and 5 beat 0
+in every round. Full 5 vs 0 cut six-worker time by 16.59% and
+18.10%, but mixed 2 with native down was faster on average in
+both. Ordered down improves local relative L2 but fails the
+independent speed gate. Test weight reuse across tokens. Nothing
+promoted. Error lines give bytes per 2048 down weights, arm and
+relative L2. Timing lines give same bytes, workers, round, then
+us/window in execution order. Retire executable and log.
+
+    error 1680 0 0.0229980997
+    error 1680 1 0.0229980938
+    error 1680 2 0.0222253365
+    error 1680 3 0.0189020816
+    error 1680 4 0.0189020676
+    error 1680 5 0.018038848
+    error 1152 0 0.0228365922
+    error 1152 1 0.0228365978
+    error 1152 2 0.0223121922
+    error 1152 3 0.0197543539
+    error 1152 4 0.0197543539
+    error 1152 5 0.0193382305
+
+    1680 1 0 10224.2327 6398.8543 6552.4613 10380.301 6617.3057 6660.5263 6705.26 6626.9137 10315.9073 6841.0503 6696.12 10266.5683
+    1680 1 1 10132.1643 6682.2103 6760.864 10332.0843 6593.845 6874.6067 6710.8977 6705.4807 10334.148 6581.5823 6703.7437 10193.699
+    1680 1 2 10237.3337 6356.739 6776.664 10383.8243 6531.9863 6856.563 6814.1603 6579.2447 10325.352 6754.4723 6484.4877 10237.2107
+    1680 6 0 3041.6573 2523.0148 2439.3852 3093.9696 2701.7856 2459.7198 2299.8612 2762.7518 3031.4528 2286.711 2937.0007 2890.9346
+    1680 6 1 3224.1127 2940.4772 2468.9193 3019.5304 2689.8956 2699.0593 2602.9698 3084.5031 2874.475 2472.4904 2857.7883 2784.0204
+    1680 6 2 2787.6149 2782.9518 2271.8367 2899.3338 2677.2764 2309.6106 2166.3829 2800.9564 2773.3796 2242.6956 2637.284 2700.4242
+    1152 1 0 9950.5387 6069.122 6142.8463 10286.3963 6632.872 6631.556 6490.5663 6585.0227 10181.1597 6631.4997 6039.68 10327.3397
+    1152 1 1 10476.4113 7698.7207 6281.9563 10226.2607 7903.293 7573.8373 6538.4957 6480.1133 10102.2793 6644.2367 6583.7403 10040.6607
+    1152 1 2 10217.9353 5995.7883 8142.373 10766.4137 6513.0917 6620.439 6552.9093 6535.5737 10154.951 6103.867 6535.093 9673.902
+    1152 6 0 2577.1962 2526.4259 2096.0638 2740.7508 3042.0751 2156.7216 2226.7046 2547.0922 2659.8986 2212.3601 2520.8254 3749.3523
+    1152 6 1 2940.5142 2959.9528 2460.6107 3418.2148 2696.0183 2487.1191 2453.542 2696.8132 2724.2757 2214.0933 2721.4024 2719.2986
+    1152 6 2 2550.7769 2373.5713 2171.6941 2838.5413 2398.7974 2320.3408 2400.5328 2873.6126 2774.9058 2088.6411 2459.7368 2611.1398
+
+    /tmp/strata-q4-gumix-yIQuIeaX
+    build.sha256 103 fd153651444e2a0319ae787249efe87239a20e9eaa52ed63d659abcdd033bc20
+    clean 4089 a09fb9582c1cf2ad3afa2fcf8f6c98fe681efe158de599eb7361ab5070395b36
+    screen 3966184 6521b16beb544f596b87ce3889f38e0f4caecbeff1b0c06a8dc8e3f2c0be3f8e
+
+Repeat efc99a4092 CPU protocol with mixed GU fixed. 0 G23 down,
+1 ordered down, 2 unpacked one token, 3/4/5 share that unpacking
+across at most 2/4/8 tokens with power-of-two tails. Require 2..5
+bit identical to 1. Test 2 vs 1 for loop structure and each
+successive tile vs previous, plus each vs native at each worker
+count and type. Same three-round rule and retention.
+
+17f0f89daf passed all replays and bitwise tile checks. Same host
+library warning. In Q6 single, Q6 six, Q4 single, Q4 six order
+successive round wins for 2..5 were 3032, 3233, 3230, 1101.
+Against native, 1..5 scored 0101, 2111, 3221, 3231, 3112.
+Width four beat native in all single-worker rounds for both types,
+but no width did so at six. Keep the 5265.87 us native sample.
+Use longer windows to distinguish the combined route and down cost.
+Same columns. Retire temporary logs and binary.
+
+    error 1680 0 0.0222253365
+    error 1680 1 0.018038848
+    error 1680 2 0.018038848
+    error 1680 3 0.018038848
+    error 1680 4 0.018038848
+    error 1680 5 0.018038848
+    error 1152 0 0.0223121922
+    error 1152 1 0.0193382305
+    error 1152 2 0.0193382305
+    error 1152 3 0.0193382305
+    error 1152 4 0.0193382305
+    error 1152 5 0.0193382305
+
+    1680 1 0 6897.3373 7533.02 7062.159 6358.2653 6354.772 6621.992 6319.3627 6212.9433 6446.2467 6977.8713 6692.768 6659.0217
+    1680 1 1 6857.59 6653.2307 6742.3577 6540.5467 6252.117 6218.4173 6211.8247 6679.9573 6450.6987 6781.1337 6930.189 6680.572
+    1680 1 2 6688.7437 6887.5693 6741.5827 6518.7027 6325.0967 6699.2167 6339.5303 6378.0323 6769.9327 6775.6567 6939.002 6875.2827
+    1680 6 0 2247.909 2244.389 2426.8369 2294.5684 2106.4666 2218.7377 2165.0383 2517.5389 2283.9897 2545.6081 2603.5654 2438.5668
+    1680 6 1 3095.0404 2341.5018 2400.8062 2439.1646 2237.0642 2120.7756 3121.6024 2202.4506 2263.0696 2339.1863 2263.6562 2143.4536
+    1680 6 2 2120.7488 2167.5352 2397.2383 2341.4083 2271.9919 2512.1911 3107.3258 2448.5042 2658.2757 2514.1103 2661.8423 2382.8949
+    1152 1 0 6650.8433 7125.7887 7464.2013 6842.0947 6803.2883 6396.9383 7495.961 6474.2097 6791.216 7124.2723 7708.896 7057.5573
+    1152 1 1 7027.0303 7612.8497 7280.234 6897.0337 6470.8497 7351.9987 6467.998 6762.9633 6627.4393 6986.0107 7211.4087 6446.6413
+    1152 1 2 6551.845 7968.1047 6803.8663 6511.7397 6603.0877 6382.575 6667.8287 6277.094 6625.4357 6582.2187 6818.8477 6868.0667
+    1152 6 0 2265.5799 2164.2213 2223.263 2203.4436 2059.3351 2071.2776 2068.8273 2605.4658 2154.6901 2533.1382 2225.2043 1991.0451
+    1152 6 1 1992.617 2677.289 2157.5601 2131.7784 1987.1679 2134.8454 3080.0393 2571.1673 2233.0301 2259.2481 2505.7727 2160.9877
+    1152 6 2 5265.87 2446.72 2329.6187 2401.3272 2696.4772 2766.5183 2185.5802 2210.3622 2114.2601 2354.3883 2495.2419 2632.6701
+
+    /tmp/strata-q4-gumix-TwNA47lm
+    build.sha256 103 774c84417e56724e53dcc6d6fd9a6f27cbe94c17bb3c3ca501143fba36d50efe
+    clean 4063 f02e5785306cafa46cd16d770399485d632e872588a5373aa05c46f295e96f74
+    screen 3979024 d6ad21ddc81fc5541f38633c18a07921c8e00860f6b48213f70beaa0ffcca338
+
+Repeat efc99a4092 six-worker factorial with width-four shared
+down from 17f0f89daf instead of single-row ordered down. Increase
+to 72 windows/sample and six mirrored rounds after one warm round.
+Keep the same finite and bitwise self checks, require the same
+printed local errors as efc99a4092 and 144 timings. Report each
+paired win count and require all six for a consistent contrast.
+Stop on mismatch, no inference qualification. Retire after results.
+
+6413757e20 passed 144 timings, finite and replay checks. All
+12 printed local errors matched efc99a4092. Same library warning.
+Six-worker round wins on L0/L4 were 5/5 (1 vs 0), 5/6 (2 vs 1),
+4/4 (4 vs 3), 6/5 (5 vs 4), 3/1 (3 vs 0), 3/2 (4 vs 1), 4/4
+(5 vs 2), 6/5 (5 vs 0), 6/6 (2 vs 0). Mixed GU and native down
+cut mean times from 2825.7 to 2449.5 and 2518.1 to 2026.1 us.
+Mixed with shared down reached 2285.4 and 2064.2 us. Combined
+effect on L0 passes, L4 fails the consistency gate. No independent
+down speed pass. Retain the GPU-matched ordered arithmetic for
+comparison and test matching native hidden/accumulation on B570
+before selecting a common numerical contract. These activations
+and expert counts are synthetic, no full-model quality inference.
+Same columns. Retire trial products.
+
+    error 1680 0 0.0229980997
+    error 1680 1 0.0229980938
+    error 1680 2 0.0222253365
+    error 1680 3 0.0189020816
+    error 1680 4 0.0189020676
+    error 1680 5 0.018038848
+    error 1152 0 0.0228365922
+    error 1152 1 0.0228365978
+    error 1152 2 0.0223121922
+    error 1152 3 0.0197543539
+    error 1152 4 0.0197543539
+    error 1152 5 0.0193382305
+
+    1680 6 0 3136.3724 2998.42 3528.0403 2725.1581 3280.6247 2376.4368 2243.7082 3012.1625 3635.7723 2264.2177 2670.4883 3251.7641
+    1680 6 1 2980.4908 2899.0246 3122.6544 2798.0233 2693.4184 2534.5346 2192.9843 2647.0292 2808.7471 2253.5068 2562.0136 2590.557
+    1680 6 2 2674.7427 2585.3147 2334.4918 2893.6223 3091.9553 2071.5883 2287.0046 2503.4007 2651.2773 2389.7428 2457.8203 3014.4545
+    1680 6 3 2731.9564 2553.6006 2192.8025 3052.9359 2843.8443 2144.3329 2168.6361 2611.3412 2789.9974 2116.0884 3001.7363 2605.3339
+    1680 6 4 2598.5109 2564.6188 2168.2157 2613.2595 2517.9516 2329.1256 2733.2112 2775.0165 2580.3561 2470.6676 2584.5433 2662.7908
+    1680 6 5 2733.8486 2608.3286 2144.9673 2674.3261 2465.9276 2151.1643 2192.1646 2720.7737 3536.724 2409.0888 2894.0593 2927.7038
+    1152 6 0 2500.1108 2388.8987 1990.4013 2383.0136 2206.4908 1869.7258 2161.1718 2439.9806 2519.7749 1889.7586 2244.4949 2409.7034
+    1152 6 1 2363.1757 2123.1804 1802.886 2460.3877 2159.0068 1789.3222 1906.7194 2411.5689 2509.1727 1894.8483 2467.0411 2587.7484
+    1152 6 2 2418.1905 2215.5594 1889.8978 2681.7488 2391.4945 1804.9457 1851.4658 2889.7507 2439.2056 1839.9562 2236.7002 2470.8539
+    1152 6 3 2474.5723 2534.6516 1976.8499 3120.2646 2323.3278 1990.8026 2010.1953 2745.8318 2584.2012 2264.0129 2478.2951 2620.7867
+    1152 6 4 2625.3192 2407.6668 2134.4889 2845.0054 3030.0072 2096.9944 2144.7909 2429.5804 2577.9546 2139.9 3240.0915 2671.1806
+    1152 6 5 2485.759 2505.1277 2136.6567 2527.1747 2535.571 2957.3932 2187.0217 2483.1369 2599.068 2353.1339 2469.9093 2589.7168
+
+    /tmp/strata-q4-gumix-2bI5PSrR
+    build.sha256 103 a57e848a01a822c442de534ad0d122a31184fe1d60e14b3bb4bf160fb0dfa3bd
+    clean 4067 a5889088dc1d5e90329a5ed85a0ce4eff0fc47a7dcc6021625e572956f820b60
+    screen 3974376 cd1efd125d538bc8f31a4d2706e278e1e7b302c8ff72ead4bda9ef5ba7b286ec
+
+All three temporary CPU directories retired after checks. Restore ac1f6a587f fixture for B570 comparisons and recover 6413757e20 for host trials from history. No runtime adoption.
