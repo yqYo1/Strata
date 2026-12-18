@@ -1,8 +1,9 @@
-"""Build one isolated prefill component from pinned row arithmetic sources and verify every run."""
+"""Build isolated projection checks from pinned row arithmetic sources and verify every run."""
 import fcntl
 import hashlib
 from pathlib import Path
 import re
+import os
 import subprocess
 import sys
 import tempfile
@@ -12,6 +13,8 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
 HOME = Path.home()
 LOCK = HOME/".local/state/strata-sycl/post-reboot-tuning-20261007/owned-v0141-measurement.lock"
+PACKET = Path(os.environ["STRATA_ROW_PACKET"]).resolve()
+GENERATOR = "e051a4bbeb4ae583d4f5b2240d4f3a3fc40704c1"
 IC = "/opt/intel/oneapi/compiler/2026.2"
 
 
@@ -37,6 +40,10 @@ def guard():
     for path in paths:
         check(git(ROOT,"show",f"{rev}:{path}")== (ROOT/path).read_bytes(),path)
     check(rev==git(ROOT,"rev-parse","@{u}").decode().strip(), "unpublished source")
+    check(PACKET.stat().st_size == 19284736 and digest(PACKET) ==
+          "4f18b64f26e6c0db3ddc10ba08f5091c984470cc0a6f493319c8330c1ee62e95", "packet")
+    git(ROOT,"merge-base","--is-ancestor",GENERATOR,rev)
+    git(ROOT,"diff","--exit-code",GENERATOR,"--","bench/sycl/unbound_quant","tools/gguf_reader.py")
     for line in (HERE/"tools.sha256").read_text().splitlines():
         sha, path = line.split()
         check(digest(Path(path))==sha,path)
@@ -99,7 +106,7 @@ def main():
         if order>=0:
             child.pop("UR_ENABLE_LAYERS")
         try:
-            log=command([target,str(order),str(phase)],tmp,child,240)
+            log=command([target,str(order),str(phase),PACKET],tmp,child,240)
         finally:
             journal=subprocess.check_output(["journalctl","-k","--since","@"+str(start),"--no-pager"],text=True,timeout=30)
             check(not re.search(r"gpu hang|gpu reset|devcoredump|xe 0000:05:00.0:.*(reset|wedged|\*error\*)",journal,re.I),"driver")
@@ -113,6 +120,9 @@ def main():
                         prefix,value=next(lines).rsplit(" ",1)
                         check(prefix==f"time {k} {bits} {packed^order}" and 0<float(value)<1e6,"sample")
                 check(next(lines)==f"checked {k} {bits} {33554432//k}","coverage")
+        for down in (4,6):
+            for k,bits in ((2048,4),(2048,4),(512,down)):
+                check(next(lines)==f"checked {k} {bits} {33554432//k}","routed coverage")
         check(list(lines)==["PASS"],"end")
     verify()
     for p in (obj,target):

@@ -4,6 +4,8 @@
 #include <sycl/ext/intel/esimd.hpp>
 #include <sycl/ext/intel/experimental/esimd/math.hpp>
 #include <algorithm>
+#include <cstring>
+#include <fstream>
 #include <cmath>
 #include <bit>
 #include <chrono>
@@ -179,9 +181,10 @@ struct Arena {
 };
 
 #include "activation.hpp"
+#include "packet.hpp"
 
 template<int bits>
-void test(sycl::queue& q,int k,int order,bool decode,bool prepare=false) {
+void test(sycl::queue& q,int k,int order,bool decode,bool prepare=false,Packet* packet=nullptr) {
     const int n=1048576/k, groups=k/32, count=16;
     Vec<U> lo(n*k/8),hi(n*k/16),expanded(n*k/4);
     Vec<B> meta(n*groups);
@@ -194,10 +197,13 @@ void test(sycl::queue& q,int k,int order,bool decode,bool prepare=false) {
     Vec<float> input(32*k),sign(k),rotated(32*k);
     float norm=float(1./std::sqrt(double(k)));
     if(prepare) {
-        for(auto& v:sign) v=gen()&1?1.f:-1.f;
+        if(packet) {
+            packet->read(input);
+            packet->read(sign);
+        } else for(auto& v:sign) v=gen()&1?1.f:-1.f;
         for(int j=0;j<32;++j) {
             float* x=input.data()+j*k;
-            for(int i=0;i<k;++i) {
+            if(!packet) for(int i=0;i<k;++i) {
                 float value=(int(gen()%65537)-32768)*0x1p-15f;
                 if(j==0) value=0;
                 if(j==1) value*=1.e-34f;
@@ -239,18 +245,51 @@ void test(sycl::queue& q,int k,int order,bool decode,bool prepare=false) {
             sums[at]+=v;
         }
     }
+    Vec<int16_t> codes;
+    Vec<I> refRaw;
+    Vec<float> refOut;
+    if(packet) {
+        packet->equal(plain,"A8");
+        packet->equal(step,"step");
+        codes.resize(n*k);
+        refRaw.resize(n*32);
+        refOut.resize(n*32);
+        packet->read(codes);
+        packet->read(refRaw);
+        packet->read(refOut);
+        packet->read(lo);
+        if constexpr(bits==6) packet->read(hi);
+        packet->read(meta);
+        packet->read(scale);
+    }
     for(int r=0;r<n;++r) {
         Vec<int64_t> oracle(32);
-        scale[r]=H(0x1400+(gen()%8192));
+        if(!packet) scale[r]=H(0x1400+(gen()%8192));
         for(int t=0;t<groups;++t) {
             int w=r/16*groups+t, g=r<2?31:1+gen()%31, b=r<2?-4:int(gen()%8)-4;
-            meta[w*16+r%16]=B((g<<3)|(b&7));
+            if(packet) {
+                B tag=meta[w*16+r%16];
+                g=tag>>3;
+                b=((tag&7)^4)-4;
+                if(!g) throw std::runtime_error("empty gain");
+            } else meta[w*16+r%16]=B((g<<3)|(b&7));
             for(int i=0;i<32;++i) {
                 int u=r==0?(1<<bits)-1:r==1?0:int(gen()%(1<<bits));
+                if(packet) {
+                    u=(lo[w*64+i/8*16+r%16]>>(4*(i%8)))&15;
+                    if constexpr(bits==6) {
+                        U upper=hi[w*32+i/16*16+r%16]>>(2*(i%16));
+                        u|=((upper&3)^2)<<4;
+                    }
+                }
                 int centered=2*u-((1<<bits)-1)-(bits==6?4:1)*b;
                 for(int j=0;j<32;++j) oracle[j]+=int64_t(plain[j*k+t*32+i])*g*centered;
-                lo[w*64+i/8*16+r%16]|=U(u&15)<<(4*(i%8));
-                if constexpr(bits==6) hi[w*32+i/16*16+r%16]|=U(((u>>4)-2)&3)<<(2*(i%16));
+                if(packet) {
+                    if(codes[r*k+t*32+i]!=g*centered) throw std::runtime_error("strip recovery");
+                } else {
+                    lo[w*64+i/8*16+r%16]|=U(u&15)<<(4*(i%8));
+                    if constexpr(bits==6) hi[w*32+i/16*16+r%16]|=U(((u>>4)-2)&3)<<(2*(i%16));
+                }
                 expanded[w*128+i/4*16+r%16]|=U(centered&255)<<(8*(i%4));
             }
         }
@@ -259,6 +298,9 @@ void test(sycl::queue& q,int k,int order,bool decode,bool prepare=false) {
             if(oracle[j]<INT32_MIN || oracle[j]>INT32_MAX) throw std::overflow_error("oracle");
             raw[index]=I(oracle[j]);
             expected[index]=(float(oracle[j])*float(std::bit_cast<sycl::half>(scale[r])))*step[j];
+            if(packet && (raw[index]!=refRaw[j*n+r] ||
+                std::bit_cast<U>(expected[index])!=std::bit_cast<U>(refOut[j*n+r])))
+                throw std::runtime_error("packet reference projection");
         }
     }
     Vec<I> cpu(n);
@@ -357,7 +399,7 @@ void test(sycl::queue& q,int k,int order,bool decode,bool prepare=false) {
 }
 
 int main(int argc,char** argv) try {
-    if(argc!=3) return 2;
+    if(argc!=4) return 2;
     int order=std::stoi(argv[1]);
     bool decode=std::stoi(argv[2])==1;
     sycl::queue q(sycl::gpu_selector_v,[](sycl::exception_list es){
@@ -371,6 +413,14 @@ int main(int argc,char** argv) try {
         test<4>(q,k,order,decode,true);
         test<6>(q,k,order,decode,true);
     }
+    Packet packet(argv[3]);
+    for(int layer:{0,5}) {
+        test<4>(q,2048,-1,decode,true,&packet);
+        test<4>(q,2048,-1,decode,true,&packet);
+        if(layer==0) test<4>(q,512,-1,decode,true,&packet);
+        else test<6>(q,512,-1,decode,true,&packet);
+    }
+    packet.end();
     std::puts("PASS");
 } catch(const std::exception& e) {
     std::fprintf(stderr,"%s\n",e.what());

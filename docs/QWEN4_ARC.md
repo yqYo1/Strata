@@ -21886,3 +21886,16 @@ Pin digest before native consumption, retire after real operand
 validation and the upcoming handoff test. Stop on a failed
 check. No quality or speed decision. Independent packing from
 our row_int layout and offline arithmetic.
+
+e051a4bbeb passed six layers, reproducing the earlier overlap
+values exactly. Captured experts L0/1 and L5/0 with 19284736 B
+SHA256 4f18b64f26e6c0db3ddc10ba08f5091c984470cc0a6f493319c8330c1ee62e95.
+Set STRATA_ROW_PACKET to the generated path for run.py.
+Check this digest, generator ancestry and source on every
+admission. Same b3800674d7 build, launch and retirement rules
+with new source and the same P/D/D/P validation processes.
+Retain all synthetic checks. Require all 6291456 reconstructed
+integer weights, A8, steps, INT64 reference and FP32 outputs
+to agree exactly with the packed projections at both widths,
+including signed-byte controls. Use captured SwiGLU outputs
+as inputs here. No timing or activation-function claim.
