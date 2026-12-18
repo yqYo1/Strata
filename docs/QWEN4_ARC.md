@@ -23631,3 +23631,34 @@ five /tmp/strata-row-capture-14jo5g2_ products after input
 verification. G25 remains needed for further cache and L2 trials.
 
 Verified and retired /tmp/strata-row-capture-14jo5g2_ and its five products after the last comparison. No change to retained production or G25 builds.
+
+### Unbound persistent prefill weights and early first stage
+
+At 54f353dc9a the 3.010 s H2D interval is large enough to
+test keeping one six-bit-down layer in VRAM, about 77 ms
+per layer at the observed rate. Keep L39 so the DMA sequence
+remains contiguous, independent of the 91 ms exposed first
+preparation. The dedicated 496500736 B slab and 697454596 B
+temporary workspace leave about 460 MiB from 1599 MiB before
+other runtime costs. Check max allocation before loading,
+actual memory admission and exact readback. Native slots keep
+their own incompatible representation and original loan path.
+Count preload cost separately and with the first prompt.
+
+Build via the same STRATA_ROW_BUILD=sweep command as e9e423f11f.
+Only prefill.cpp defines the private Prefill::Impl. Rebuild
+it and sweep.cpp, the only two users of sweep.hpp. No other
+object sees the new member. The owner lives from Prefill::init
+through destruction. The same queue is drained before release.
+Only the isolated benchmark binary exercises this new path.
+
+Use the 54f353dc9a GEN 1 workload, host USM and overlap. 5
+unchanged control, 6 prepares layer zero during dense work,
+7 keeps layer 39 in VRAM, 8 both. Validate 6,7,8 with full
+byte readback, require 2244 native slots and 957 lent and
+refilled. Profile 5 and 8 with the same fenced counters.
+Clean first-use orders 05678, 87650. Require lower prompt
+time in both orders per contrast 6/5,8/7,7/5,8/6,8/5 and
+each vs 0. Report preload separately. No amortization claim
+from a single request. Same failure rules as 54f353dc9a.
+Retire private products on review after trial. No adoption.

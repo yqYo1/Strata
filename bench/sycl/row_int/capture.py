@@ -82,8 +82,11 @@ def sweep_source():
     source = PREFILL.read_text()
     anchors = [
         ("#include <sycl/sycl.hpp>", '#include "' + str(HERE/"sweep.hpp") + '"', False),
+        ("struct Prefill::Impl {", "    row_prefill_trial::Resident row_resident;", False),
+        ("    m.T = chunk; m.cs = strata::q_of(stream); m.stats = &stats_;",
+         "    m.row_resident = row_prefill_trial::preload(*m.cs);", False),
         ("    for (int64_t mw_off = 0; mw_off < n;) {",
-         "    auto row_trial = row_prefill_trial::open(*cs, n, L, N, K, NEr);", True),
+         "    auto row_trial = row_prefill_trial::open(*cs, m.row_resident, n, L, N, K, NEr);", True),
         ("            const bool had_gu = lay.native && lay.fmt[(size_t) l].had_gu;", SWEEP, True),
         ("        if (ledger) ledger->report();", "        if (row_trial) row_prefill_trial::finish(*row_trial);", True)
     ]
