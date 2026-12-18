@@ -26011,3 +26011,8 @@ a separate reference before deciding whether rounding,
 differing quantization or an implementation defect explains
 it. Keep the native trace driver for that comparison.
 Do not generalize to G21.
+
+Indexed the ten independent direct-engine means excluding
+instrumented profiles. Keep cross at 16 and swaps for the
+next prefill/transfer comparison. Private rebuilds need a
+fresh pinned manifest, the retired hashes remain historical.
