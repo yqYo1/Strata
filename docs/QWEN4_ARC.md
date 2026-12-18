@@ -16324,3 +16324,16 @@ sum of absolute products. Require output guards, all former gates
 and 321 traced launches, 40 groups per down type, 131072 outputs
 per group. Stop at first failure. No timing. Retire diagnostic and
 trace after outcome, keep source for the full expert timing trial.
+
+a28f7c9eee stopped at layer 0 group 0, job 0 output 0, Q6_K.
+Five submissions. Quantized hidden matched, gate bound 2.24476873e-7.
+CPU -0x1.71d9c8p-1 vs GPU and scalar -0x1.70788ap-1, independent
+double -0.719669405407, magnitude sum 50.6960705895. Failure in
+new CPU component. Suspect subtraction on __m256i uses 64-bit
+lanes with cross-dword borrow. Preserve this screen and retire
+temporary artifacts. No performance decision.
+
+    /tmp/strata-q4-gumix-rh15TJ6E
+    build.sha256 103 4ae87822fd56df836f6fe891e611c5fae4d84434903065ec5ba6904d3b887d98
+    screen 279328 9b2bdb772b8af7a641760c4b0f6a407385431d6c8fcc8ddfed35f716e86a2d03
+    trace 39530 4ad97fdef03d38cf32d2bf59eb8977896e02c54f7772317c84f9e0c635177dd4
