@@ -40,34 +40,49 @@ struct alignas(64) Panel {
     int invalid[8];
 };
 
-template<bool down,int width,int levels>
+// Compact token-major input shared across the eight expert choices.
+// Pad the tail so every row starts on a cache-line boundary.
+struct alignas(64) Token {
+    int32_t a[512],sum[64];
+    float step;
+    int invalid;
+};
+
+template<bool down,int width,int levels,bool cache=false>
 inline void pack(sycl::queue& q,Group group,const uint16_t* input,const int* tok,
-                 const float* sign,Panel* panels) {
+                 const float* sign,Panel* panels,Token* bank=nullptr,int tokens=0) {
+    static_assert(!cache || (!down && width!=0));
     static_assert((width==0 && levels==0) || (width==16 && levels==4) ||
                   (width==32 && (levels==4 || levels==5)));
     constexpr int k=down?512:2048;
     const float norm=float(1./std::sqrt(double(k)));
     q.submit([&](sycl::handler& h) {
         sycl::local_accessor<float> row(k,h);
-        auto range=sycl::nd_range<1>(group.padded[group.count]*256,256);
+        auto range=sycl::nd_range<1>(size_t(cache?tokens:group.padded[group.count])*256,256);
         auto body=[=](sycl::nd_item<1> it) {
             int j=it.get_group_linear_id(), l=it.get_local_linear_id();
             auto sg=it.get_sub_group();
             int lane=sg.get_local_linear_id();
             if constexpr(width) l=width*sg.get_group_linear_id()+lane;
-            int e=group.owner(j), r=j-group.padded[e]+group.offset[e];
-            bool live=r<group.offset[e+1];
-            auto& p8=panels[j/8];
+            int r=j;
+            bool live=true;
+            if constexpr(!cache) {
+                int e=group.owner(j);
+                r=j-group.padded[e]+group.offset[e];
+                live=r<group.offset[e+1];
+            }
+            Panel* panel=nullptr;
+            if constexpr(!cache) panel=panels+j/8;
             int m=j%8;
             bool invalid=false;
             for(int i=l;i<k;i+=256) {
                 float x=0;
                 if(!live) { row[i]=0; continue; }
                 if constexpr(down) {
-                    float g=p8.gate[m*k+i], u=p8.up[m*k+i];
+                    float g=panel->gate[m*k+i], u=panel->up[m*k+i];
                     if(!(sycl::fabs(g)<80.f)) { invalid=true; g=0; }
                     x=row_swiglu(g,u);
-                } else x=float(sycl::bit_cast<sycl::half>(input[size_t(tok[r])*k+i]));
+                } else x=float(sycl::bit_cast<sycl::half>(input[size_t(cache?j:tok[r])*k+i]));
                 if(!sycl::isfinite(x)) { invalid=true; x=0; }
                 x*=sign[i];
                 if constexpr(width) {
@@ -99,9 +114,14 @@ inline void pack(sycl::queue& q,Group group,const uint16_t* input,const int* tok
             peak=sycl::reduce_over_group(it.get_group(),peak,sycl::maximum<float>());
             float delta=(!invalid && peak)?sycl::fmax(peak/127.f,1.e-30f):0.f;
             if(!l) {
-                p8.step[m]=delta*0x1p-12f;
-                if constexpr(down) p8.invalid[m]|=int(invalid);
-                else p8.invalid[m]=int(invalid);
+                if constexpr(cache) {
+                    bank[j].step=delta*0x1p-12f;
+                    bank[j].invalid=int(invalid);
+                } else {
+                    panel->step[m]=delta*0x1p-12f;
+                    if constexpr(down) panel->invalid[m]|=int(invalid);
+                    else panel->invalid[m]=int(invalid);
+                }
             }
             if constexpr(width) {
                 // Eight adjacent lanes contribute one word each per K32.
@@ -115,11 +135,15 @@ inline void pack(sycl::queue& q,Group group,const uint16_t* input,const int* tok
                         word|=(uint32_t(a)&255)<<(8*b);
                         sum+=a;
                     }
-                    p8.a[(8*(w/8)+m)*8+w%8]=sycl::bit_cast<int32_t>(word);
+                    if constexpr(cache) bank[j].a[w]=sycl::bit_cast<int32_t>(word);
+                    else panel->a[(8*(w/8)+m)*8+w%8]=sycl::bit_cast<int32_t>(word);
 #pragma unroll
                     for(int span=1;span<8;span*=2)
                         sum+=sycl::permute_group_by_xor(sg,sum,span);
-                    if(!(lane&7)) p8.sum[w/8*8+m]=sum;
+                    if(!(lane&7)) {
+                        if constexpr(cache) bank[j].sum[w/8]=sum;
+                        else panel->sum[w/8*8+m]=sum;
+                    }
                 }
             } else if(l<k/32) {
                 int sum=0;
@@ -131,15 +155,42 @@ inline void pack(sycl::queue& q,Group group,const uint16_t* input,const int* tok
                         word|=(uint32_t(a)&255)<<(8*b);
                         sum+=a;
                     }
-                    p8.a[(8*l+m)*8+w]=sycl::bit_cast<int32_t>(word);
+                    panel->a[(8*l+m)*8+w]=sycl::bit_cast<int32_t>(word);
                 }
-                p8.sum[l*8+m]=sum;
+                panel->sum[l*8+m]=sum;
             }
         };
         if constexpr(width==0) h.parallel_for(range,body);
         else h.parallel_for(range,[=](sycl::nd_item<1> it) [[sycl::reqd_sub_group_size(width)]] {
             body(it);
         });
+    });
+}
+
+inline void prepare_bank(sycl::queue& q,int layer,int tokens,const uint16_t* input,
+                         const float* signs,Token* bank) {
+    if(!q.is_in_order() || layer<0 || layer>=40 || tokens<1 || tokens>1048576 ||
+       !input || !signs || !bank) throw std::invalid_argument("row prefill bank");
+    pack<false,32,4,true>(q,{},input,nullptr,signs+layer*2560,nullptr,bank,tokens);
+}
+
+template<int threads>
+inline void gather(sycl::queue& q,Group group,const int* tok,const Token* bank,Panel* panels) {
+    static_assert(threads==64 || threads==128 || threads==256);
+    q.parallel_for(sycl::nd_range<1>(group.padded[group.count]*threads,threads),[=](sycl::nd_item<1> it) {
+        int j=it.get_group_linear_id(),l=it.get_local_linear_id(),m=j%8;
+        int e=group.owner(j),r=j-group.padded[e]+group.offset[e];
+        bool live=r<group.offset[e+1];
+        auto& src=bank[live?tok[r]:0];
+        auto& dst=panels[j/8];
+        if(!l) {
+            dst.step[m]=live?src.step:0.f;
+            dst.invalid[m]=live?src.invalid:0;
+        }
+        if(l<64) dst.sum[l*8+m]=live?src.sum[l]:0;
+#pragma unroll
+        for(int i=l;i<512;i+=threads)
+            dst.a[(i/8*8+m)*8+i%8]=live?src.a[i]:0;
     });
 }
 
@@ -210,14 +261,18 @@ inline void product(sycl::queue& q,Group group,Panel* panels,float* output) {
 
 // Device token IDs index the layer's FP16 activation bank. Return dense
 // FP32 rows to the existing ordered per-slice weighted scatter.
-template<int gate_tiles,int down_tiles,int width=0,int levels=0>
+template<int gate_tiles,int down_tiles,int width=0,int levels=0,int threads=0>
 inline void grouped(sycl::queue& q,int layer,Group group,const uint16_t* input,const int* tok,
-                    const float* signs,Panel* panels,size_t capacity,float* output) {
+                    const float* signs,Panel* panels,size_t capacity,float* output,const Token* bank=nullptr) {
     if(!q.is_in_order() || layer<0 || layer>=40 || group.count<1 || group.count>16 ||
        !input || !tok || !signs || !panels || !output || capacity<size_t(group.padded[group.count]/8))
         throw std::invalid_argument("row prefill arguments");
     auto sign=signs+layer*2560;
-    pack<false,width,levels>(q,group,input,tok,sign,panels);
+    if constexpr(threads) {
+        static_assert(width==32 && levels==4);
+        if(!bank) throw std::invalid_argument("missing token bank");
+        gather<threads>(q,group,tok,bank,panels);
+    } else pack<false,width,levels>(q,group,input,tok,sign,panels);
     product<false,false,gate_tiles>(q,group,panels,output);
     pack<true,width,levels>(q,group,input,tok,sign+2048,panels);
     if(layer<5) product<true,false,down_tiles>(q,group,panels,output);

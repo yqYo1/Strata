@@ -30,11 +30,13 @@ struct Device {
         bank=allocate<float>(32770*2048);
         weights=allocate<float>(32768*8);
         links=allocate<prefill::Link>(32768*8);
+        cache=allocate<prefill::Token>(32768);
         bad=allocate<int>(1);
         y=allocate<float>(8194*2048);
     }
     uint16_t* x;
     int *tok,*bad;
+    prefill::Token* cache;
     float *signs,*y,*bank,*weights;
     prefill::Link* links;
     prefill::Panel* panels;
@@ -44,7 +46,6 @@ struct Device {
     }
 };
 
-#include "serial.hpp"
 
 void live_gpu(int order,int layer,const uint8_t* records,const float* signs,const uint16_t* x,
               const int* offset,const int* tok,const float* w,float* ref) {
@@ -79,23 +80,27 @@ void live_gpu(int order,int layer,const uint8_t* records,const float* signs,cons
             q.memset(d.bad,0,4);
             q.wait_and_throw();
             auto begin=std::chrono::steady_clock::now();
+            if(mode) prefill::prepare_bank(q,layer,n,d.x,d.signs,d.cache);
             for(auto& slice:groups) {
                 auto g=slice.g;
                 int first=slice.first,rows=g.offset[g.count],count=g.padded[g.count]/8;
                 q.memcpy(d.tok+first,tok+first,rows*4);
                 q.memcpy(d.weights+first,w+first,rows*4);
-                auto project=[&]<int down>() {
-                    prefill::grouped<2,down,32,4>(q,layer,g,d.x,d.tok+first,d.signs,d.panels,1088,d.y);
+                auto project=[&]<int threads>() {
+                    auto run=[&]<int down>() {
+                        prefill::grouped<2,down,32,4,threads>(q,layer,g,d.x,d.tok+first,d.signs,
+                                                            d.panels,1088,d.y,d.cache);
+                    };
+                    if(layer<5) run.template operator()<4>();
+                    else run.template operator()<2>();
                 };
-                if(layer<5) project.template operator()<4>();
-                else project.template operator()<2>();
-                if(mode==1 || mode==2) {
-                    prefill::link_rows(rows,tok+first,last.data(),plan.data()+first);
-                    q.memcpy(d.links+first,plan.data()+first,rows*sizeof(prefill::Link));
-                    if(mode==1) prefill::accumulate<4>(q,rows,d.links+first,d.weights+first,d.y,d.bank+2048);
-                    else prefill::accumulate<8>(q,rows,d.links+first,d.weights+first,d.y,d.bank+2048);
-                } else if(mode==0) serial<4>(q,g,d.tok+first,d.weights+first,d.y,d.bank+2048);
-                else serial<8>(q,g,d.tok+first,d.weights+first,d.y,d.bank+2048);
+                if(mode==0) project.template operator()<0>();
+                if(mode==1) project.template operator()<64>();
+                if(mode==2) project.template operator()<128>();
+                if(mode==3) project.template operator()<256>();
+                prefill::link_rows(rows,tok+first,last.data(),plan.data()+first);
+                q.memcpy(d.links+first,plan.data()+first,rows*sizeof(prefill::Link));
+                prefill::accumulate<4>(q,rows,d.links+first,d.weights+first,d.y,d.bank+2048);
                 auto bad=d.bad;
                 auto panels=d.panels;
                 q.parallel_for(sycl::range<1>(count*8),[=](sycl::id<1> i) {

@@ -22812,3 +22812,53 @@ scatter and flag kernel through queue completion. Same within-width,
 within-schedule and combined gates as e9c2b56259. Keep all layers
 separate. No weight streaming, live engine dispatch or model PP
 claim. Retire transient products and oracles after validation.
+
+967f88fb17 passed with all 201326592 channels matching CPU per
+mode. Both linked widths beat their serial counterparts, and
+linked8 beat serial4 in both orders. Serial8 lost to serial4.
+Linked8 beat linked4 in both orders only on L5 (0.013 ms mean).
+Linked4 vs serial4 at L0/5/39 was 108.63/110.11/110.43 vs
+109.95/110.91/111.22 ms. Much smaller gain than synthetic.
+No driver fault. Builds and oracles retired. Rows list layer,
+group count and padded rows, then 3 cycles in execution order
+in microseconds. Keep banks for the next test.
+
+    component (56984, 'ed62479b5ce96c8f55c518a5387d3362bbb24a3edb0b98f1b2006f28149f7dde') (493256, '272be61fba5ff6ea665197c4c2c5b8a6b098f8280bf0f1fe3c623d961d5f2c09')
+    order -1
+    oracle 0 d2c2a4ef17aa7b4f9f766e9c0044cee3d3fdb4ad4193261c005dba91c3f52124
+    oracle 5 43a18b35bbb2627d9a92c0302e22a6512110023ba68da52cf183d7e464ef6918
+    oracle 39 fdec3ca756461db4343a280cdee0f9aa67e4195c418be1bdd9cae42606f24561
+    layer 0 groups 36 padded 265920
+    layer 5 groups 37 padded 265760
+    layer 39 groups 36 padded 265856
+    PASS
+
+    order 2
+    layer 0 groups 36 padded 265920 109981.878 108673.284 108686.379 109918.449 109872.892 108691.338 108621.508 110091.364 109902.318 108685.358 108544.953 109932.645
+    layer 5 groups 37 padded 265760 110865.691 110089.941 110092.536 111019.631 110900.758 110094.931 110067.829 111025.162 110898.483 110008.007 110021.703 110901.169
+    layer 39 groups 36 padded 265856 111246.619 110520.682 110362.375 111435.574 111177.619 110543.085 110387.561 111241.309 111112.115 110418.920 110340.002 111347.509
+    PASS
+
+    order 0
+    layer 0 groups 36 padded 265920 110011.194 108639.863 108640.935 110027.154 109987.529 108546.787 108562.508 110106.023 109888.754 108787.010 108786.359 109859.087
+    layer 5 groups 37 padded 265760 110784.058 110006.866 110133.063 111033.428 110947.857 110124.036 109919.541 110803.505 110871.954 110136.460 110173.941 110822.441
+    layer 39 groups 36 padded 265856 111237.813 110442.706 110425.073 111224.128 111195.914 110512.869 110496.618 111351.587 111202.807 110405.346 110500.265 111382.436
+    PASS
+
+    order 1
+    layer 0 groups 36 padded 265920 110082.179 108573.038 108691.260 109933.158 109955.380 108530.889 108548.842 109846.135 110135.699 108539.935 108583.457 110018.398
+    layer 5 groups 37 padded 265760 111039.581 110171.347 110091.536 111035.463 110883.838 110122.685 110180.935 110806.232 111939.244 110052.031 110110.292 111010.987
+    layer 39 groups 36 padded 265856 111340.087 110410.186 110413.662 111279.021 111233.296 110427.238 110402.892 111197.388 111225.370 110565.398 110385.599 111236.822
+    PASS
+
+### Unbound layer input reuse
+
+Same live protocol, guards and validation, linked4 throughout.
+Target eight repeated rotations and A8 conversions per token.
+Mode 0 original on-demand packing, 1/2/3 prepare a full token
+bank once per layer inside timing and gather it with 64/128/256
+threads per row. Additional 2368 B/token (74 MiB at 32768).
+Compare each to mode 0 by layer. Require lower mean in each
+order, verify CPU oracle digests against the previous run.
+All arms allocate the same space for this component screen.
+Check actual placement impact before engine adoption.
