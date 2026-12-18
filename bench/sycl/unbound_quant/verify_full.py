@@ -80,7 +80,8 @@ if __name__ == "__main__":
     expanded = None
     if sys.argv[-1] == "--packed-check":
         from tokenizers import Tokenizer
-        from row_recheck import passages, OVERLAY, READY
+        from row_recheck import passages, preflight, OVERLAY, READY
+        preflight()
         import json
         vocab = ROOT/"tokenizer-compat/tokenizer.json"
         verify(digest(vocab)==checks[vocab], "tokenizer")

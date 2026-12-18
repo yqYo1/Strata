@@ -25164,3 +25164,12 @@ KL, KL95 and JS at most +5%, PPL +1%, top1 and top5
 at most one point lower. Report all three strata, retain
 individual samples. No runtime or general-domain claim.
 Prior 12-window ordered verdict remains separate.
+
+0f43e040e3 exited 1 before any scores. Numba typed the
+conditional upper word as float64 (unsigned shift result
+and signed zero), then rejected rshift(float64, int64).
+Cast the 32-bit high plane word to int64 before shifting
+and the alternative zero to int64. Add both lattice round
+trips with random gain and bias before large inputs. Repeat
+the same plan, gates and inputs. Token digest from first
+attempt 6bacb6e12357a4a105b391c51c517373309667464b1f29d4e1f215977951b9fa.

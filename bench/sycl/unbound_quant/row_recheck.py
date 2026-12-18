@@ -68,13 +68,33 @@ def unpack(lo, hi, tags, n, k, six):
                 off = 63+4*bias if six else 15+bias
                 for p in range(4):
                     word = lo[64*tile+p*16+lane]
-                    upper = hi[32*tile+(p//2)*16+lane] >> (16*(p%2)) if six else 0
+                    upper = np.int64(hi[32*tile+(p//2)*16+lane]) >> (16*(p%2)) if six else np.int64(0)
                     for j in range(8):
                         q = np.int32((word >> (j*4)) & 15)
                         if six:
                             q += np.int32((((upper >> (j*2)) & 3)^2)*16)
                         codes[block*16+lane,32*t+p*8+j] = (2*q-off)*(tag>>3)
     return codes
+
+
+def preflight():
+    from row_packet import pack
+    rng = np.random.default_rng(3357)
+    for bits in (4,6):
+        stride = 1 if bits==4 else 4
+        top = (1<<bits)-1
+        meta = np.empty((32,4,2), dtype=np.int16)
+        meta[...,0] = rng.integers(1,32,(32,4))
+        meta[...,1] = top+stride*rng.integers(-4,4,(32,4))
+        q = rng.integers(0,top+1,(32,4,32),dtype=np.int16)
+        codes = ((2*q-meta[...,1,None])*meta[...,0,None]).reshape(32,128)
+        lo, hi, tags, _ = pack(codes, np.ones(32), meta, bits)
+        lo, hi, tags = (a.ravel() for a in (lo,hi,tags))
+        for a in (lo,hi,tags):
+            a.flags.writeable = False
+        check(verify_strip(lo,hi,tags,codes,bits), "reference strip")
+        check(np.array_equal(unpack(lo,hi,tags,32,128,bits==6),codes), "round trip")
+    print("packed preflight passed", flush=True)
 
 
 class Packed(RowScaled):
