@@ -17315,3 +17315,57 @@ lower mean and at least three of four paired round wins per layer
 vs 2 for each device independently. Compare against 1 and 0 for
 context. Repack once outside timing. Keep samples and digests and
 retire transient files after verification. No model claim.
+
+c1b11aa346 passed both processes, inverse, 37 direct launches,
+eight graph submissions, eight scalar checks (max normalized
+3.961e-8), 1048576 CPU/GPU output values per process and exact
+2 vs 3. Means in microseconds in arm order
+
+    0   480.78 425.12 443.47 436.23
+    1  8082.63 8010.07 8126.78 8127.52
+    40  440.23 381.68 397.19 390.64
+    41 7447.26 7870.38 7744.33 7487.34
+
+Aligned wins 4/4 rounds per GPU layer over ordinary Q6 but
+loses 4/4 to Q4/Q8. CPU wins 3/4 each over ordinary Q6 but
+fails layer 0 mean. Hold aligned layout. Retain the component as
+an independent parity fixture for production mixed dispatch.
+No claim about bandwidth or total model speed. Retire transient files.
+
+    0 0 667.7061 425.8539 435.4326 431.2495 427.4161 434.3324 419.5635 452.0493
+    0 1 453.4242 420.2473 434.5526 425.3268 431.1918 438.6197 426.8015 454.2292
+    0 2 458.0699 423.3946 488.2408 432.4189 475.3435 438.8056 422.014 452.663
+    0 3 456.9571 441.8589 438.836 432.554 434.3725 438.97 421.1889 451.119
+    1 0 7737.2605 7580.3855 7544.3775 8195.5385 7563.2985 7697.8715 8194.0605 7994.82
+    1 1 7675.775 7837.6145 8087.7855 7818.388 8055.4545 8032.982 8083.5825 8263.8365
+    1 2 8279.972 8073.9095 8739.5715 8715.597 8241.825 8432.7945 8128.7575 7950.652
+    1 3 8249.805 8037.801 8295.1055 7944.2555 8485.8045 8183.746 8144.417 8508.8825
+    40 0 622.7601 382.1193 396.0757 391.5717 388.9113 393.5788 381.2332 414.4528
+    40 1 422.4984 382.3732 398.7983 390.7608 390.2358 400.3282 381.9831 414.0973
+    40 2 411.8909 382.5609 396.6853 390.7507 391.5833 399.7537 381.8755 413.1832
+    40 3 409.8195 379.3624 396.8582 391.1117 390.2284 395.4025 381.9291 413.1473
+    41 0 7781.6045 7505.5445 7696.7095 8549.459 8248.448 7950.9025 7922.069 7767.4325
+    41 1 7460.7705 8745.7085 8069.962 7215.8095 7041.131 7406.0775 7638.866 7128.996
+    41 2 7376.497 8892.4195 8791.4895 7176.1445 7238.5925 6966.1745 7247.8595 7222.9725
+    41 3 7420.57 7480.608 7397.577 7278.242 7150.8825 7675.7295 7529.971 7419.242
+
+    /tmp/strata-q4-gumix-ZEnJRvUj
+    build.sha256 103 e16bd5d8011b1a3798e41b5ffdf0a8b888d8f643e7cbd54a1a0cf59980dc0fb7
+    clean 3226 b30bd1fd3e9f8a2caca27748641355d3a7dc10fcc819c025ff4a1803a462d4ee
+    screen 1554048 9804610769fce092f4439b4f6ed758d4c8364024bafa1737f74454e08af79ea5
+    trace 238358 9e428eb6d6cf4705c1928db630863cb43bb541df46f3540b0bd98e86bfcdc0eb
+
+##### Residency audit follow-up
+
+G24 serial serve generate.cpp allocates a distinct d_res at
+6925 and verify.cpp reads it at 1735. After the previous verifier
+returns, the adaptive worker can replace bytes and clear the old
+host entry (9569-9604). The caller joins at 13735. With default
+lag one and blocking apply, 13517-19 leads to wait_and_throw at
+9374 before publication at 9408. A join alone would not drain
+the device queue. Nondefault STRATA_ADAPT_LAG>1 can skip apply,
+and STRATA_ADAPT_NOWAIT=1 can return before completion. In these
+branches the old device entry could still identify a reused slot.
+Test the optional modes against a forced old-slot hit and require
+invalidation before use or a blocking fallback. Do not attribute
+G21 8P4 to either optional setting. Keep the unmatched run held.
