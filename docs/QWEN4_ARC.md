@@ -16851,3 +16851,13 @@ input and ownership checks.
     clean 5606 d3ad3bda7f3ede4c190bbc9b7ab9caa154527f0b71d2b514cf4a2d08fe3da73b
     screen 57044112 8c0b6aef125ae02b7dfb805ebd37057fcbc6286fd1a119572bfe8e90943998ab
     trace 6015770 9f7c77c199164a9e17ef9c09eb237516a66cdcb4304de16dfa3d411ef4f9ba28
+
+Repeat a165e02a26 with one SYCL graph per width, layer and arm.
+Reuse after each device plan change. Require native active outputs
+to equal corresponding native all-resident rows, and each replay
+including untouched guards to equal direct submission. Preserve
+ordered CPU checks for candidate arms. Require 3189 direct launches
+and 400 successful graph submissions in trace. Clean time graph
+replay only with same 240 samples, comparisons, stop and retirement
+rules. This isolates metadata consumption after completed uploads,
+not overlap, failure injection or actual slot replacement.

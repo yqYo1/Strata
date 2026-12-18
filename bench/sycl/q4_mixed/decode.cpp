@@ -333,6 +333,8 @@ static void validate(const Routing& plan,Pair m,const Activation* x,const float*
 #include "paired.inc"
 #include "dynamic.inc"
 #include "strata/kernels/verify_kernels.hpp"
+#include <sycl/ext/oneapi/experimental/graph.hpp>
+namespace graph_api = sycl::ext::oneapi::experimental;
 int main(int argc,char** argv) {
     if(argc!=4) return 2;
     bool trace=!strcmp(argv[3],"trace");
@@ -470,9 +472,13 @@ int main(int argc,char** argv) {
       Pair mixed{g,u};
       std::vector<float> cpu(jobs*n),verify(jobs*n+32),combined(jobs*n);
       for(int i=0;i<jobs;++i) cpu_row(mixed,dn,inputs,ids[i],i/8,cpu.data()+i*n);
-      for(int nt=1;nt<=tokens;++nt) for(int mode=0;mode<5;++mode) {
+      for(int nt=1;nt<=tokens;++nt) {
+        if(!trace && nt!=tokens) continue;
+        std::vector<graph_api::command_graph<graph_api::graph_state::executable>> graphs;
+        std::vector<float> native_hits;
+        for(int mode=0;mode<5;++mode) {
           int cap=nt*8;
-          if(!trace && nt!=tokens) continue;
+
           DevicePlan tables[2];
           for(int b=0;b<2;++b) {
               int stride=rows*((b?q4:q8)+q8+d);
@@ -491,7 +497,7 @@ int main(int argc,char** argv) {
                   if(err||memcmp(&read,&tables[b],offsetof(DevicePlan,start2)+sizeof(int))) return 32;
               }
           }
-          auto step=[&](int arm) {
+          auto direct=[&](int arm) {
               int b=arm!=0;
               if(!b) prod::quantize_q8_1_rows(raw,nt,n,qx,&q);
               else prepare_gpu(q,raw,x,nt);
@@ -517,10 +523,18 @@ int main(int argc,char** argv) {
                   }
               }
           };
+          if(mode==0) for(int b=0;b<5;++b) {
+              graph_api::command_graph graph(q.get_context(),q.get_device());
+              graph.begin_recording(q);
+              direct(b);
+              graph.end_recording(q);
+              graphs.push_back(graph.finalize());
+          }
+          auto step=[&](int b) { q.ext_oneapi_graph(graphs[b]); };
           std::vector<float> ref[5];
           for(int b=0;b<5;++b) {
               q.memset(down_y,255,verify.size()*4);
-              step(b);
+              direct(b);
               if(b) for(int i=0;i<cap;++i) if(owner(mode,ids[i])==2)
                   cpu_row(mixed,dn,inputs,ids[i],i/8,combined.data()+i*n);
               q.memcpy(verify.data(),down_y,verify.size()*4).wait_and_throw();
@@ -529,13 +543,26 @@ int main(int argc,char** argv) {
                   if(!active && word(&verify[i])!=~0u) return 33;
                   if(active && !std::isfinite(verify[i])) return 34;
                   if(active && b) combined[i]=verify[i];
+                  if(active && !b && mode && word(&verify[i])!=word(&native_hits[i])) {
+                      fprintf(stderr,"native mismatch %d %d %d %zu %a %a\n",
+                              layer,nt,mode,i,verify[i],native_hits[i]);
+                      return 37;
+                  }
               }
               if(b) for(int i=0;i<cap*n;++i) if(word(&combined[i])!=word(&cpu[i])) {
                   fprintf(stderr,"mismatch layer%d nt%d mode%d index%d got %a cpu %a\n",
                           layer,nt,mode,i,combined[i],cpu[i]);
                   return 35;
               }
+              if(!b && !mode) native_hits=verify;
               ref[b]=verify;
+              q.memset(down_y,255,verify.size()*4);
+              step(b);
+              q.memcpy(verify.data(),down_y,verify.size()*4).wait_and_throw();
+              if(memcmp(verify.data(),ref[b].data(),verify.size()*4)) {
+                  fprintf(stderr,"graph mismatch %d %d %d %d\n",layer,nt,mode,b);
+                  return 38;
+              }
           }
           printf("ownership %d %d %d %d %d %d\n",layer,nt,mode,tables[1].counts[0],
                  tables[1].counts[1],tables[1].counts[2]);
@@ -553,6 +580,7 @@ int main(int argc,char** argv) {
               if(memcmp(verify.data(),ref[b].data(),verify.size()*4)) return 36;
               printf("time %d %d %d %.4f\n",layer*10+mode,round,b,us/passes);
           }
+        }
       }
     }
     sycl::free(did,q); sycl::free(res,q); sycl::free(flag,q);

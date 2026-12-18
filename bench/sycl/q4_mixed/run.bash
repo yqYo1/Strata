@@ -96,6 +96,7 @@ for mode in trace clean; do
     test "$(grep -c '^down ' "$out/$mode")" = 4
     if [[ $mode == trace ]]; then
         test "$(grep -c '<--- urEnqueueKernelLaunch.*UR_RESULT_SUCCESS' "$out/$mode")" = 3189
+        test "$(grep -c '<--- urEnqueueCommandBufferExp.*UR_RESULT_SUCCESS' "$out/$mode")" = 400
         test "$(grep -c '^ownership ' "$out/$mode")" = 80
     else
         test "$(grep -c '^time ' "$out/$mode")" = 240
