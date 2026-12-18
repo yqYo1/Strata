@@ -25139,3 +25139,28 @@ fixture headers (9640 + 3713 B) and restored three overlay
 callers to 669c2ba7d9. Recover the full comparison from
 12d400e15aa88591bc6b9e2ff4d450a67689672d. Preserve the
 row kernels and independent numerical tests for integration.
+
+### Packed row-v1 held-out technical evaluation
+
+Run verify_full.py HEAD_SHA --packed-check once under
+the same offline quality venv, -IB and thread settings
+as 17c6ec605a. Lock and timeout 14400 s. Own decoder
+for the actual mapped expert strips. Pin ready.json
+7c0ba39cfd96 and all payloads. Compare the first accessed
+strip per part per layer against the encoder, exported
+mapping and exact dot. Use all 40 layers, Engram enabled,
+same teacher, GGUF dense weights and ordered A8 contract,
+independent routing, no KV compression. No export or fit
+to these examples. Stop on source or numerical errors.
+
+Select 2 line-aligned 112-token passages from each of
+24 documents in 725fa9c127 (project Japanese technical
+notes, English docs and Python). Reject shared 32-token
+substrings across new samples and with prior development,
+held-out or calibration texts. Require 48 windows, 5328
+next labels, 248320 logits, maximum absolute gate below
+80, and the existing aggregate thresholds against GGUF.
+KL, KL95 and JS at most +5%, PPL +1%, top1 and top5
+at most one point lower. Report all three strata, retain
+individual samples. No runtime or general-domain claim.
+Prior 12-window ordered verdict remains separate.

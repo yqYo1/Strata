@@ -26,7 +26,8 @@ def guard():
         return subprocess.check_output(["git", *args], cwd=REPO)
     rev = git("rev-parse", "HEAD").decode().strip()
     verify(sys.argv[1:] in ([rev], [rev, "--prefix"], [rev, "--wait-shards"], [rev, "--promotions"],
-                           [rev, "--row-prefix"], [rev, "--row"], [rev, "--row-packet"], [rev, "--row-export"]),
+                           [rev, "--row-prefix"], [rev, "--row"], [rev, "--row-packet"], [rev, "--row-export"],
+                           [rev, "--packed-check"]),
            "expected source revision and valid evaluation mode")
     verify(sys.flags.isolated and sys.dont_write_bytecode, "use -IB")
     paths = git("ls-files", "--", str(HERE.relative_to(REPO)), "tools/gguf_reader.py",
@@ -76,6 +77,24 @@ if __name__ == "__main__":
         lengths = [len(tok.encode(x,add_special_tokens=False).ids) for x in texts]
         print("heldout lengths", lengths, flush=True)
         verify(len(lengths)==12 and min(lengths)>=112, "heldout lengths")
+    expanded = None
+    if sys.argv[-1] == "--packed-check":
+        from tokenizers import Tokenizer
+        from row_recheck import passages, OVERLAY, READY
+        import json
+        vocab = ROOT/"tokenizer-compat/tokenizer.json"
+        verify(digest(vocab)==checks[vocab], "tokenizer")
+        prior = []
+        for name in ("windows", "heldout", "calibration"):
+            prior.extend((HERE/(name+".txt")).read_text().strip().split("\n---\n"))
+        expanded = passages(Tokenizer.from_file(str(vocab)), prior)
+        ready = OVERLAY/"ready.json"
+        verify(digest(ready)==READY,"ready")
+        checks[ready] = READY
+        manifest = json.loads(ready.read_bytes())
+        verify(set(manifest["files"])=={"experts.bin","native_experts.txt","row-signs.bin"}, "packed files")
+        for name, sha in manifest["files"].items():
+            checks[OVERLAY/name] = sha
     stamps = {}
     deadline = time.monotonic() + 7200
     # Verify already downloaded weights first. Never access a partial shard.
@@ -103,8 +122,8 @@ if __name__ == "__main__":
     if sys.argv[-1] == "--row-export":
         from row_export import Export
         export = Export(sys.argv[1])
-    evaluate(prefix, promoted, sys.argv[-1] in ("--row-prefix", "--row", "--row-packet", "--row-export"),
-             capture, export)
+    evaluate(prefix, promoted, sys.argv[-1] in ("--row-prefix", "--row", "--row-packet", "--row-export", "--packed-check"),
+             capture, export, expanded)
     for path, stamp in stamps.items():
         s = path.stat()
         verify((s.st_ino, s.st_size, s.st_mtime_ns) == stamp, path)
