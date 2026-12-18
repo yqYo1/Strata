@@ -116,13 +116,12 @@ def main():
                               and len(values)==12 and all(0<float(v)<1.e6 for v in values[4:]),"samples")
             check(list(lines)==["PASS"],"cpu end")
     previous = None
-    for phase in (() if cpu else (0,1,1,0)):
-        order=-1
+    for phase,order in (() if cpu else ((0,-1),(1,-1),(1,2),(1,0),(1,1))):
         verify()
         start=int(time.time())
         print("start",phase,order,start,flush=True)
         child=environment.copy()
-        if order>=0:
+        if order in (0,1):
             child.pop("UR_ENABLE_LAYERS")
         try:
             log=command([target,str(order),str(phase),PACKET],tmp,child,240)
@@ -132,12 +131,19 @@ def main():
         print(log[:20000],flush=True)
         lines=iter(log.splitlines())
         check("B570" in next(lines), "device")
+        if order>=0:
+            for down in (4,6):
+                for k,bits in ((2048,4),(2048,4),(512,down)):
+                    if order!=2:
+                        for mode in (0,1,1,0)*2:
+                            prefix,value=next(lines).rsplit(" ",1)
+                            reuse=4 if mode^order else 1
+                            check(prefix==f"batch {k} {bits} {reuse}" and 0<float(value)<1e6,"sample")
+                    check(next(lines)==f"checked {k} {bits} {33554432//k}","batch")
+            check(list(lines)==["PASS"],"batch end")
+            continue
         for k in (2048,512)*2:
             for bits in (4,6):
-                if order>=0:
-                    for packed in (0,1,1,0)*2:
-                        prefix,value=next(lines).rsplit(" ",1)
-                        check(prefix==f"time {k} {bits} {packed^order}" and 0<float(value)<1e6,"sample")
                 check(next(lines)==f"checked {k} {bits} {33554432//k}","coverage")
         results = []
         for i,down in enumerate((4,6,4,6)):
