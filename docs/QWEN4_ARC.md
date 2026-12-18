@@ -24634,3 +24634,55 @@ M2 at 7 vs 5 for M1 as a scheduling hypothesis. Compare 2 vs
 1, 3 vs 2, each vs 1 and 0. Require lower mean in both
 orders per claim and exact outputs including sentinel.
 No model adoption. Own fixture using existing row layout.
+
+Output partition result 6a76d712d064c95da66e9c4bae16780128989d04.
+Exit 0, both orders bit-exact against respective references,
+products checked and retired. Mode and ms per sweep.
+
+    /tmp/strata-cpu-pair-0y9ovdy6
+    {'component': (4244696, 'b39efe23164f461ba1faadb2cc1174804b423b07fc8d25bbc460983e80d6eb65'), 'prior.hpp': (8422, '43848c22c4d6d40042d5abdcde10963497c7ac1c67f2dbaac36b76bf16342e5f')}
+    service 3 299.76733
+    service 2 280.24531
+    service 1 276.05069
+    service 0 294.02612
+    service 0 282.30070
+    service 1 267.56230
+    service 2 315.02943
+    service 3 312.09472
+    service 3 322.58077
+    service 2 280.12428
+    service 1 275.95220
+    service 0 319.87209
+    service 0 275.95990
+    service 1 281.72488
+    service 2 274.19261
+    service 3 287.53991
+    PASS
+    service 0 298.76563
+    service 1 273.86059
+    service 2 282.48665
+    service 3 276.78128
+    service 3 334.37355
+    service 2 273.06099
+    service 1 351.15146
+    service 0 294.62104
+    service 0 284.35794
+    service 1 272.30165
+    service 2 284.42691
+    service 3 274.24392
+    service 3 266.34987
+    service 2 294.47300
+    service 1 270.18919
+    service 0 287.29105
+    PASS
+    closed
+
+Order means by increasing mode, ms.
+
+    293.039703 275.322518 287.397908 305.495682
+    291.258915 291.875722 283.611888 287.937155
+
+2 beats 0 twice but splits against 1. 3 splits vs 0, 1 and
+2. No selection over paired. Keep trace for a barrier-only
+comparison of 1 and 2. The latter adds 480 rendezvous per
+sweep. No inference claim or production change.
