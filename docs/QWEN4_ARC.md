@@ -25302,3 +25302,13 @@ a larger Japanese evaluation for the runtime candidate.
 No change to the original failed screen. Keep mapped
 weights for runtime and stress verification. No production
 speed or long-context quality claim.
+
+Separate integration checks for the extended finite range.
+Repeat 747a0eda10 parity only, then same controller with
+STRATA_ROW_PANEL=1 and STRATA_ROW_PARITY=1. Same stop
+conditions and retirement. Add synthetic inputs multiplied
+by 1024 for asymmetric decode groups at L0,5,39 and
+irregular prefill panels at L0,5. Require observed GPU
+gate >=80 and <=-110 within each added case, original
+A8 scale and code parity, outputs, guards and scatter
+checks. Rebuild each fixture from source. No speed claim.

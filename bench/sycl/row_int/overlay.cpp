@@ -31,7 +31,7 @@ static void validate_plan(std::span<const uint8_t> bytes,int layer,std::span<con
     uint32_t seed=523+layer;
     for(auto& f:x) {
         seed=seed*1664525u+1013904223u;
-        f=(int(seed>>16)-32768)*0x1p-16f;
+        f=(int(seed>>16)-32768)*(order==-2 ? 0x1p-6f : 0x1p-16f);
     }
     const uint8_t* records[64]{};
     int start[65]{},tok[64]{},dst[64]{};
@@ -74,7 +74,7 @@ static void validate_plan(std::span<const uint8_t> bytes,int layer,std::span<con
                             x.data(),out.data(),codes,steps,order);
     for(int split:{0,groups*3/8,groups})
         validate_gpu(layer,batch,groups,split,records,start,tok,dst,signs.data(),
-                     x.data(),out.data(),codes,steps);
+                     x.data(),out.data(),codes,steps,order);
 }
 
 static void validate_job(std::span<const uint8_t> bytes, int layer,
@@ -343,6 +343,7 @@ int main(int argc,char** argv) try {
         mixed(bytes,5,signs,b,cpu,-1);
     for(int l=0;l<40;++l) validate_plan(bytes,l,signs,2,3,false);
     for(int l:{0,5,39}) {
+        validate_plan(bytes,l,signs,8,8,true,-2);
         validate_plan(bytes,l,signs,8,8,true);
         validate_plan(bytes,l,signs,8,8,false);
         validate_plan(bytes,l,signs,8,64,false);
@@ -350,7 +351,7 @@ int main(int argc,char** argv) try {
         validate_plan(bytes,l,signs,8,0,false);
     }
     check(munmap(p,size)==0);
-    std::puts("PASS 10240 records 80 jobs 655360 outputs 163840 scalar 10 rejects 165 plans 2268 hits 263 mixes");
+    std::puts("PASS 10240 records 80 jobs 655360 outputs 163840 scalar 10 rejects 168 plans 2268 hits 263 mixes");
 } catch(const std::exception& e) {
     std::fprintf(stderr,"%s\n",e.what());
     return 1;
