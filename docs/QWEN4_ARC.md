@@ -25658,3 +25658,29 @@ slots, hits, lookups, visits and drafts in every run. Stop
 on first failure. Require lower decode ms in both pairs,
 compare PP separately. Diagnostic only. Keep individual
 timings and retire products after verification.
+
+##### Adjacent pair long result
+
+10f6813c95 passed numerical and route checks. Performance
+gate failed. Same fresh 32769 tokens and all 2892 generated
+IDs as the long placement diagnostic, 1617/1977 drafts,
+382880/1040960 hits, 1276 visits per layer, 2488 slots,
+1063 loan/refill. Independent process order, mode, prompt
+ms, PP, decode ms and TG with validity checks enabled
+
+    0 17311.5 1892.9 53540.4 54.0
+    1 17296.0 1894.6 53554.0 54.0
+    1 17510.3 1871.4 53741.6 53.8
+    0 17512.6 1871.2 53456.5 54.1
+
+Decode lost 13.6 and 285.1 ms. PP was 15.5 and 2.3 ms
+shorter with identical prefill code. No causal PP claim.
+Reject changing only paired CPU strip traversal. This test
+does not establish the time spent on pairs, worker tails
+or GPU critical path. Next isolate in-graph status kernels
+and per-window readback, preserving end-of-request validation.
+Keep G25 and overlay for that comparison. Retire 13 products
+under /tmp/strata-row-engine-0gq8g6ig against PRODUCTS in
+10f6813c95 after checking recipe 19d10e5714. No further
+consumer of the private pair dispatch or narrow variants.
+Recover from original measured revisions on feature/sycl.
