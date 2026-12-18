@@ -7,4 +7,7 @@ struct LegacyLayer {
     const uint8_t* records;
     int gate,down,stride;
     float* repeat;
+    static constexpr int plane_bytes(int type) {
+        return type==8 ? 32768*34 : type==12 ? 4096*144 : type==14 ? 4096*210 : 0;
+    }
 };
