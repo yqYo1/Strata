@@ -7,7 +7,7 @@
 using namespace strata::sycl_backend::qwen4_row;
 
 namespace strata::sycl_backend::qwen4_row::prefill {
-template<bool down,bool six,int reuse>
+template<bool down,bool six,int reuse,bool share>
 inline void byte_product(uint32_t* scratch,sycl::queue& q,Group group,Panel* panels,float* output) {
     // One word per four consecutive K coefficients in each byte plane.
     // Slot indices are local to the group and consumed on the same queue.
@@ -42,7 +42,17 @@ inline void byte_product(uint32_t* scratch,sycl::queue& q,Group group,Panel* pan
     using Tile=esimd::simd<int32_t,128>;
     q.parallel_for(sycl::nd_range<1>(group.padded[group.count]/(8*reuse)*tasks,8),
                    [=](sycl::nd_item<1> it) SYCL_ESIMD_KERNEL {
-        int id=it.get_global_linear_id(), strip=id%strips, role=down?2:(id%tasks)/strips;
+        int id=it.get_global_linear_id();
+        if constexpr(share) {
+            // Transpose each complete 8 x tasks rectangle. The final
+            // partial rectangle keeps the original one-to-one mapping.
+            int base=id/(8*tasks)*(8*tasks);
+            if(base+8*tasks<=group.padded[group.count]/(8*reuse)*tasks) {
+                int local=id-base;
+                id=base+(local%8)*tasks+local/8;
+            }
+        }
+        int strip=id%strips, role=down?2:(id%tasks)/strips;
         int j=id/tasks*8*reuse, e=group.owner(j);
         int r=j-group.padded[e]+group.offset[e];
         if(r>=group.offset[e+1]) return;
@@ -181,12 +191,12 @@ void live_gpu(int order,int layer,const uint8_t* records,const float* signs,cons
                 auto panels_out=d.panels;
                 auto sign=d.signs+layer*2560;
                 prefill::gather<128>(q,g,d.tok+first,d.cache,panels_out);
-                if(mode&1) prefill::byte_product<false,false,4>(d.scratch,q,g,panels_out,d.y);
-                else prefill::byte_product<false,false,2>(d.scratch,q,g,panels_out,d.y);
+                if(mode&1) prefill::byte_product<false,false,4,true>(d.scratch,q,g,panels_out,d.y);
+                else prefill::byte_product<false,false,4,false>(d.scratch,q,g,panels_out,d.y);
                 prefill::pack<true,32,4>(q,g,nullptr,d.tok+first,sign+2048,panels_out);
                 auto project=[&]<bool six>() {
-                    if(mode&2) prefill::byte_product<true,six,4>(d.scratch,q,g,panels_out,d.y);
-                    else prefill::byte_product<true,six,2>(d.scratch,q,g,panels_out,d.y);
+                    if(mode&2) prefill::byte_product<true,six,4,true>(d.scratch,q,g,panels_out,d.y);
+                    else prefill::byte_product<true,six,4,false>(d.scratch,q,g,panels_out,d.y);
                 };
                 if(layer<5) project.template operator()<false>();
                 else project.template operator()<true>();

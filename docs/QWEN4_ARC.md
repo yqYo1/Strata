@@ -23107,3 +23107,51 @@ the previous combined configuration at L0, mode 0 elsewhere.
 Same live command, conditions, exact validation, stopping,
 retirement and five comparisons as 18e56413cb. Retain the three
 banks for this comparison and review for a direct G25 retest.
+
+Reuse at 623bfb21697712fc4aa3fd2391c1401986cdf0ab.
+    component (56984, 'ed62479b5ce96c8f55c518a5387d3362bbb24a3edb0b98f1b2006f28149f7dde') (707296, '0a40722bcb6c3e1299ef4ff27b1166c8466945e7ccca20edf14e25cefdbf0ec3')
+    order -1
+    oracle 0 d2c2a4ef17aa7b4f9f766e9c0044cee3d3fdb4ad4193261c005dba91c3f52124
+    oracle 5 43a18b35bbb2627d9a92c0302e22a6512110023ba68da52cf183d7e464ef6918
+    oracle 39 fdec3ca756461db4343a280cdee0f9aa67e4195c418be1bdd9cae42606f24561
+    layer 0 groups 36 padded 265920
+    layer 5 groups 37 padded 265760
+    layer 39 groups 36 padded 265856
+    PASS
+
+    order 2
+    layer 0 groups 36 padded 265920 90310.355 78896.489 85526.730 74031.692 90497.166 78873.115 85477.327 74089.751 90325.824 79007.108 85555.615 74038.835
+    layer 5 groups 37 padded 265760 91025.942 79817.683 86214.846 74852.055 91108.067 79813.786 86311.819 75034.980 90988.793 79686.216 86356.552 75003.721
+    layer 39 groups 36 padded 265856 91242.650 79898.826 86470.336 75000.916 91391.309 79916.359 86541.351 75033.486 91408.011 79989.146 86546.359 74999.402
+    PASS
+
+    order 0
+    layer 0 groups 36 padded 265920 90521.914 79039.188 85519.667 73985.695 90475.406 79019.931 85621.910 73907.527 90526.483 78861.553 85470.034 73968.322
+    layer 5 groups 37 padded 265760 91034.558 79748.774 86173.238 75026.844 91101.626 79850.624 86120.289 74853.788 91133.324 79690.345 86365.158 74885.308
+    layer 39 groups 36 padded 265856 91405.257 79829.806 86525.721 75037.175 91295.099 79829.906 86505.543 74909.223 91243.051 79939.643 86391.998 74904.445
+    PASS
+
+    order 1
+    layer 0 groups 36 padded 265920 74054.024 85333.617 78959.538 90505.162 74070.494 85497.826 78943.798 90400.857 74057.580 85399.591 78915.134 90583.940
+    layer 5 groups 37 padded 265760 75000.094 86380.207 79846.707 91158.923 75008.460 86333.408 79706.213 91153.111 74854.561 86381.019 79724.759 91201.543
+    layer 39 groups 36 padded 265856 74927.607 86344.419 79793.097 91390.048 74947.345 86563.111 79868.809 91357.677 74932.998 86503.649 79939.873 91204.097
+    PASS
+
+All five contrasts passed on all layers in both orders with
+unchanged AVX2 hashes. Temporary products retired. Means in ms
+for 16/16, 32/16, 16/32, 32/32 gate and down rows per work item.
+
+    L0   90.502  78.957  85.474  74.007
+    L5   91.131  79.761  86.292  74.938
+    L39  91.316  79.867  86.472  74.943
+
+### Byte-plane traversal
+
+The 16 to 32 row gains motivate testing spatial reuse as well.
+Fix 32/32 and change only the tile assignment in full rectangles.
+Group eight work items by output strip instead of row tile to
+encourage cache sharing on a common expert. Expert boundaries
+can limit sharing, and activation access may suffer. Bit 0 gate/up,
+bit 1 down. Same live protocol, validation, stopping, retirement
+and five comparisons as 18e56413cb. Keep 32K banks for this
+test then the matched G25 comparison.
