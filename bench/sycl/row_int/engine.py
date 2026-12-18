@@ -35,6 +35,29 @@ def sources():
     wait="    if (wait_failed(pos0, T, G, false, err)) return false;"
     return {
         PREFILL:sweep_source(),
+        CORE.parent/"program/generate.cpp":patch(CORE.parent/"program/generate.cpp","window_policy.hpp",[
+            ("auto adapt = [&](const std::vector<float>& usage_snap) -> bool {\n            if (!pending.empty()) return true;",
+             "auto adapt = [&](const std::vector<float>& usage_snap, int limit = -1) -> bool {"
+             " if (limit < 0) limit = o.adapt_swaps;\n            if (!pending.empty()) return true;"),
+            ("if ((int) swaps.size() > o.adapt_swaps) swaps.resize((size_t) o.adapt_swaps);\n            static const bool decode_swaps",
+             "if ((int) swaps.size() > limit) swaps.resize((size_t) limit);\n            static const bool decode_swaps"),
+            ("int64_t draft_offered = 0, draft_accepted = 0;",
+             "row_engine::WindowPolicy row_policy; int64_t draft_offered = 0, draft_accepted = 0;"),
+            ("""if (!drive.d.usage.empty() && !ajob && pending.empty() && ((rounds + 1) % o.adapt_every) == 0) {
+                    auto usnap = snapshot_usage();
+                    if (sycl_mirror_adapt()) adapt_ok = adapt(usnap);
+                    else adapt_thr = std::thread([&, u = std::move(usnap)] {""",
+             """const bool ready_row = !drive.d.usage.empty() && !ajob && pending.empty();
+                const int row_limit = row_policy.setting ?
+                    row_policy.decide(prefix.accepted, T-1, ready_row && use_df2 && !remote_opt &&
+                                      o.adapt_every == 1 && o.adapt_swaps == 96) :
+                    (ready_row && ((rounds + 1) % o.adapt_every) == 0 ? o.adapt_swaps : 0);
+                if (row_limit) {
+                    auto usnap = snapshot_usage();
+                    if (sycl_mirror_adapt()) adapt_ok = adapt(usnap, row_limit);
+                    else adapt_thr = std::thread([&, row_limit, u = std::move(usnap)] {"""),
+            ("                        adapt_ok = adapt(u);","                        adapt_ok = adapt(u, row_limit);"),
+            ("// DONE <generated> <prompt> <prompt ms>", "row_policy.report();\n            // DONE <generated> <prompt> <prompt ms>")]),
         layout:patch(layout,"engine_host.hpp",[
             (load,"    if (row_engine::active()) row_engine::configure(L);\n"+load)]),
         arena:patch(arena,"engine_host.hpp",[
@@ -109,6 +132,7 @@ def build():
     link=shlex.split(lines[-1])[2:-2]
     check(link[link.index("-o")+1]=="strata","link")
     link[link.index("-o")+1]=work/"strata"
+    link.remove("CMakeFiles/strata.dir/src/program/generate.cpp.o")
     at=link.index("libstrata_engine.a")
     command(link[:at]+objects+link[at:],BUILD,environment,900)
     inputs()
