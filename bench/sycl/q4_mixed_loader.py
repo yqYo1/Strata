@@ -14,7 +14,7 @@ from q4_residency_failure import ENV, PINS, BASE, check, sha
 
 TREE = BASE / "qwen4-arc-0178-opt-panel"
 BUILD = Path.home() / ".local/state/strata-sycl/qwen4-arc-0178-opt-panel/build"
-PATCH = HERE / "43-qwen4-mixed-layout.patch"
+PATCHES = [HERE / n for n in ("43-qwen4-mixed-layout.patch","45-qwen4-mixed-cpu.patch")]
 QUANT = BUILD / "libstrata_quant.a"
 GEO = BUILD / "strata_geometry"
 LIB = Path("/opt/intel/oneapi/compiler/2026.2/lib")
@@ -64,12 +64,14 @@ def main(rev):
         check(sha(Path(path).read_bytes()) == digest, path)
     with tempfile.TemporaryDirectory(prefix="q4-parser-") as tmp:
         root = Path(tmp)
-        for line in PATCH.read_text().splitlines():
-            if line.startswith("--- a/"):
-                name = line[6:]
-                (root/name).parent.mkdir(parents=True, exist_ok=True)
-                shutil.copyfile(TREE/name, root/name)
-        subprocess.run(["/usr/bin/patch","-p1","--fuzz=0","--batch","-i",PATCH], cwd=root, env=ENV, check=True)
+        for patch in PATCHES:
+            for line in patch.read_text().splitlines():
+                if line.startswith("--- a/"):
+                    name = line[6:]
+                    (root/name).parent.mkdir(parents=True, exist_ok=True)
+                    if not (root/name).exists():
+                        shutil.copyfile(TREE/name, root/name)
+            subprocess.run(["/usr/bin/patch","-p1","--fuzz=0","--batch","-i",patch], cwd=root, env=ENV, check=True)
         exe = root / "loader"
         engine = TREE / "engine"
         cpu = engine / "src/kernels/cpu"
@@ -77,7 +79,10 @@ def main(rev):
                         "-DSTRATA_NATIVE_EXPERTS","-DSTRATA_OWN_CPU_QUANT","-DSTRATA_Q6K_EXPERTS",
                         "-I",root/"engine/include","-I",GEO,"-I",engine/"third_party/ggml","-I",engine/"sycl/include","-I",engine/"include",
                         HERE/"q4_mixed/loader.cpp",root/"engine/src/kernels/cpu/expert_layout.cpp",
-                        cpu/"native_expert.cpp",cpu/"tq_cpu.cpp",cpu/"hadamard.cpp",QUANT,"-no-pie","-Wl,--gc-sections",
+                        root/"engine/src/kernels/cpu/native_expert.cpp",
+                        root/"engine/src/kernels/cpu/q4_decode_mixed.cpp",
+                        "-mavx2","-mf16c","-mfma","-ffp-contract=off","-fno-associative-math",
+                        cpu/"tq_cpu.cpp",cpu/"hadamard.cpp",QUANT,"-no-pie","-Wl,--gc-sections",
                         LIB/"libirc.a",LIB/"libimf.so",LIB/"libsvml.so",LIB/"libintlc.so.5","-o",exe],
                        cwd=root, env=ENV, check=True, timeout=90)
         digest = sha(exe.read_bytes())
@@ -95,7 +100,7 @@ def main(rev):
             if data:
                 (root/INDEX.name).write_text(data)
             r = subprocess.run([exe, root if data else INDEX.parent, "mixed" if data else "legacy"],
-                               env=dict(ENV,LD_LIBRARY_PATH=str(LIB)), capture_output=True, timeout=10)
+                               env=dict(ENV,LD_LIBRARY_PATH=str(LIB),Q4_NATIVE=str(TRUNK)), capture_output=True, timeout=10)
             if layers is None:
                 check(r.returncode == 2 and r.stderr, r)
                 return

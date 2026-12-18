@@ -17468,3 +17468,18 @@ split tables in inference until independent CPU and GPU decode
 consumers, guardrails for unsupported routes, rebuild and direct
 parity checks. Measure residency and transfer volumes separately
 from wall time and the descriptor size.
+
+##### G25 CPU mixed rows
+
+Patch 45 depends on 43. A combined git apply --check against
+unmodified G24 cannot see the earlier metadata edit. Apply
+sequentially in the isolated host controller. Reuse our c1b11aa346
+AVX2 reductions for original Q4/Q8 and Q4 or Q6 down with compact
+Q8_0 inputs to both stages. Test native format dispatch metadata
+and call the new row functions directly (worker pool still pending).
+Same command and gates as 6b6d5b2af0. Require actual expert 255
+in each of ten layers, two inputs, uneven splits at 3 and end-5
+with untouched guards. Check 512 gated and 2048 down rows per
+input vs scalar doubles on actual quantized operands, finite and
+absolute error <= 2e-5 times (1+abs(reference)). Stop on failure.
+Preserve digests and retire private copies. No performance claim.
