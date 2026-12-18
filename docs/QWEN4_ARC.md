@@ -24863,3 +24863,39 @@ Continue verifying every slot and final reduction after
 each invocation. This changes the fixture, compare only
 within it. Not a measurement of production cache fill,
 routing, graph submission or model speed.
+
+Concurrent result 26f4c0ef9892b83d7e668588489699a513f70681.
+Both placements and all concurrent checks passed. Products
+verified and retired. Modes with summed frame times in ms.
+
+    build directory /tmp/strata-row-overlay-ddkvjakb
+    component (153856, '7d9b1c0e93ee5e3e8d35dd97a57dd8aab5266083a6d5ae9cce628375e838dce2') (697264, '75bc6c15ecce9ca721831e5a70af7ece85ae8e01725c7b09737001908b07a64a')
+    order -1
+    replay 0 480 46
+    replay 1 480 46
+    PASS
+    order 6
+    resident 1139
+    concurrent 0 392.034575 410.842969
+    concurrent 1 345.715066 369.512904
+    concurrent 2 318.288473 323.949617
+    concurrent 3 330.754702 325.310482
+    PASS
+    order 7
+    resident 1139
+    concurrent 0 411.793254 453.569846
+    concurrent 1 356.540797 360.891760
+    concurrent 2 337.513318 323.406089
+    concurrent 3 350.805296 350.965520
+    PASS
+    closed
+
+Process means by mode in ms.
+    401.438772 357.613985 321.119045 328.032592
+    432.681550 358.716279 330.459704 350.885408
+
+All overlap modes beat serial twice. CPU-first release
+beats GPU-first twice, spin completion beats standard twice.
+2 averages 325.789374 ms vs 358.165132 for 1. This isolates
+scheduling within row-v1. No comparison to G25 throughput.
+Keep routes for a start vs completion barrier factorial.
