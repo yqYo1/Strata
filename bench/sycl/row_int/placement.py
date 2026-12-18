@@ -440,7 +440,7 @@ def main():
             order=[(int(v),"0.4",False,i<2) for i,v in enumerate("1010010110")]
         tagging=reuse_series and os.getenv("STRATA_ROW_REPEAT")=="spans"
         if tagging or pv_series:
-            check(mode=="regular","tag workload")
+            check(mode=="regular" or pv_series,"tag workload")
             order=[(int(v),"0.4",False,i<4) for i,v in enumerate("01100110")]
         if dynamic:
             arms=[0,1,2,3,4]

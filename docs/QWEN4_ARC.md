@@ -27488,3 +27488,36 @@ STRATA_ROW_REPEAT=pv and the corresponding ROWPV modes.
 Check validation first, then regular on parity success.
 Same work gates, sample overhead, component, PP and
 decode decisions. Stop on mismatch or fault.
+
+##### Live probability lane results
+
+6aeb05a6e9 passed all 160 validation pairs (1342177280
+finite FP32 values, bit-identical), same 32 IDs as the
+INT8 audit and 10676 hits. Each long launch took the
+intended ESIMD branch 160 times and passed the pinned
+C++ work and answer checks. No driver faults observed.
+Columns and queue sample fields as Dual-level QK results.
+
+    regular 0 profile 16924.9 1936.1 16.984732 11931.3 151.3 28.868265
+    regular 1 profile 16746 1956.8 16.805957 11899.1 151.7 28.657664
+    regular 1 profile 16762.3 1954.9 16.822711 11882.7 151.9 28.657137
+    regular 0 profile 16875.3 1941.8 16.935029 11874.6 152 28.76293
+    regular 0 clean 16718.8 1960 16.778969 11902.8 151.6 28.634313
+    regular 1 clean 16539.8 1981.2 16.60409 11966.8 150.8 28.523175
+    regular 1 clean 16549.3 1980.1 16.60966 11870.1 152.1 28.432503
+    regular 0 clean 16691 1963.3 16.750689 11917.8 151.5 28.621129
+
+    1067 1100625 15563996094 10/113270726
+    1067 1376302 15417067552 10/104521147
+    1067 1198385 15416339011 10/104879009
+    1067 1127916 15559653334 10/114412554
+
+Profile overhead below 2%. Attention down 7.72/8.33%.
+Clean PP improves in both orders (-179.0/-141.7 ms),
+first T also better. TG split, +64.0/-47.7 ms decode.
+Proceed to the paired summary workload on the same
+16 products. Same controller except capacity summary,
+4/16 adaptation, same arm order, clock gate, mechanism,
+PP, first T, TG and safety checks. Require prior 2892 IDs,
+1764/2600 acceptance, 894297 hits and 1129 visits.
+No release qualification. Retire after review.
