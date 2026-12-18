@@ -24433,3 +24433,225 @@ that comparison and L2 replay, overlay for mixed service.
 No change of production settings.
 
 Indexed paired CPU replay and direct four-lane T8 with two mapped rows per token. Intervals are means of the eight raw samples per arm in ms.
+
+### Native CPU expert service against row-v1
+
+The measured row-v1 289 ms for 480 layer frames lacks a
+native comparison. Use the same 0723855e14 route capture and
+pair.py with STRATA_ROW_SERVICE=1, both orders. Pinned G25
+archives via capture.inputs, compile definitions and paths
+from its CPU pool command, serial host build with the pair
+flags. Own fixture using the retained Niko MIT interfaces.
+Use actual native_quant_act and ExpertPool::run_split_multi_native
+as in G25 expert_source.cpp. Materialize selected contiguous
+records from all three checked trunk planes before timing.
+Row-v1 remains mapped. Match six physical cores, host CPU 0
+participating plus workers 1..5. Time activation preparation,
+grouping and complete CPU service including gather/scatter.
+No disk setup, validation, GPU work or host notification.
+This compares format plus scheduler, not isolated arithmetic.
+
+Two warm sweeps then 01100110 and inverse in separate
+processes, 0 G25, 1 row-v1 paired. Require 6835 CPU slots
+across 480 frames, finite native reference, every output bit
+and sentinel matching its own reference after every sweep.
+Native reference uses identical expert token groups without
+pool partitioning. Row-v1 uses prior singles. No cross-weight
+bit gate or quality claim. Require lower mean in both orders
+for a row-v1 win. Stop on first error, preserve failures and
+retire checked products. Review the trace for next consumer
+or retirement at comparison.
+
+Native service result 148bc2094351b5a28d1846f4a023f9a5e6ec379b.
+Exit 0, all CPU and untouched slots match each format's own
+reference. Products rechecked and retired. Raw mode and ms
+per complete 480-frame sweep.
+
+    /tmp/strata-cpu-pair-f5jduflm
+    {'component': (4227504, '2062ad0116447af424f41849db26d2f6e74f00a2de0487fe5f4d624e84b849fc'), 'prior.hpp': (8422, '43848c22c4d6d40042d5abdcde10963497c7ac1c67f2dbaac36b76bf16342e5f')}
+    service 0 290.68597
+    service 1 285.79945
+    service 1 294.47692
+    service 0 297.13205
+    service 0 284.51916
+    service 1 326.03746
+    service 1 290.43287
+    service 0 310.15598
+    PASS
+    service 1 267.18984
+    service 0 284.69688
+    service 0 273.94664
+    service 1 269.09890
+    service 1 317.73325
+    service 0 310.28380
+    service 0 334.20805
+    service 1 324.77345
+    PASS
+    closed
+
+Order means G25 and paired row-v1, ms.
+
+    295.62329 299.18668
+    300.78384 294.69886
+
+Split result. No win. Sum record stride times jobs per
+layer on the captured CPU ids. G25 grouped 4648 jobs,
+9702285312 B, row-v1 5210 jobs, 9953308672 B. Row-v1
+would require 8876179456 B with one read per expert group.
+These are logical payloads, not measured DRAM traffic.
+144 of 480 frames have fewer than six paired/single tasks
+and 421 do not divide evenly among six participants.
+Keep trace for a matched output partition screen to
+reduce idle tails. No change to production.
+
+Output partition screen. Retain native service plan and
+recipe at 148bc20943 including checks and retirement, except
+four warm sweeps then 32100123 twice and inverse in a second
+process. Same 0 native and 1 paired. Mode 2 splits contiguous
+16-output tiles equally among six participants with a hidden
+barrier and local repeated preparation. Mode 3 only weights
+M2 at 7 vs 5 for M1 as a scheduling hypothesis. Compare 2 vs
+1, 3 vs 2, each vs 1 and 0. Require lower mean in both
+orders per claim and exact outputs including sentinel.
+No model adoption. Own fixture using existing row layout.
+
+Output partition result 6a76d712d064c95da66e9c4bae16780128989d04.
+Exit 0, both orders bit-exact against respective references,
+products checked and retired. Mode and ms per sweep.
+
+    /tmp/strata-cpu-pair-0y9ovdy6
+    {'component': (4244696, 'b39efe23164f461ba1faadb2cc1174804b423b07fc8d25bbc460983e80d6eb65'), 'prior.hpp': (8422, '43848c22c4d6d40042d5abdcde10963497c7ac1c67f2dbaac36b76bf16342e5f')}
+    service 3 299.76733
+    service 2 280.24531
+    service 1 276.05069
+    service 0 294.02612
+    service 0 282.30070
+    service 1 267.56230
+    service 2 315.02943
+    service 3 312.09472
+    service 3 322.58077
+    service 2 280.12428
+    service 1 275.95220
+    service 0 319.87209
+    service 0 275.95990
+    service 1 281.72488
+    service 2 274.19261
+    service 3 287.53991
+    PASS
+    service 0 298.76563
+    service 1 273.86059
+    service 2 282.48665
+    service 3 276.78128
+    service 3 334.37355
+    service 2 273.06099
+    service 1 351.15146
+    service 0 294.62104
+    service 0 284.35794
+    service 1 272.30165
+    service 2 284.42691
+    service 3 274.24392
+    service 3 266.34987
+    service 2 294.47300
+    service 1 270.18919
+    service 0 287.29105
+    PASS
+    closed
+
+Order means by increasing mode, ms.
+
+    293.039703 275.322518 287.397908 305.495682
+    291.258915 291.875722 283.611888 287.937155
+
+2 beats 0 twice but splits against 1. 3 splits vs 0, 1 and
+2. No selection over paired. Keep trace for a barrier-only
+comparison of 1 and 2. The latter adds 480 rendezvous per
+sweep. No inference claim or production change.
+
+Synchronization screen. Native service recipe, verified
+inputs, checks, timeout and retirement as 148bc20943.
+Five warm then 4321001234 twice and inverse in second
+process. 0 G25, 1 paired, 2 equal stripes, 3 paired spin,
+4 equal spin. Remove unsupported weighting. Own spin
+barrier for six pinned participants. Test 3 vs 1 and 4 vs
+2 for waiting, 2 vs 1 and 4 vs 3 for partition, all vs 0
+and combination vs 1. Require lower mean in both orders for
+each claim and exact references. Component only. Review
+trace for retirement after this comparison.
+
+Synchronization result af642a4cabb66f30c7e4c779757352e15f3b7758.
+Exit 0, both orders bit-exact against respective references,
+products checked and retired. Mode and ms per sweep.
+
+    /tmp/strata-cpu-pair-cnot3j24
+    {'component': (4240600, '4c1f96dde001e9ac190840b9a79ea5701caa584c70596ed624c2dd94200a6ce1'), 'prior.hpp': (8422, '43848c22c4d6d40042d5abdcde10963497c7ac1c67f2dbaac36b76bf16342e5f')}
+    service 4 266.85835
+    service 3 256.58750
+    service 2 300.67371
+    service 1 280.60503
+    service 0 277.43886
+    service 0 286.96844
+    service 1 266.21752
+    service 2 268.58449
+    service 3 254.52205
+    service 4 269.75155
+    service 4 269.02457
+    service 3 267.63312
+    service 2 336.78819
+    service 1 302.73554
+    service 0 283.15420
+    service 0 283.21997
+    service 1 310.08770
+    service 2 275.92813
+    service 3 266.12042
+    service 4 277.88835
+    PASS
+    service 0 280.50875
+    service 1 288.74489
+    service 2 330.00404
+    service 3 269.36092
+    service 4 263.75321
+    service 4 268.00615
+    service 3 271.39472
+    service 2 298.20683
+    service 1 271.80829
+    service 0 273.88514
+    service 0 279.49690
+    service 1 280.93696
+    service 2 275.52808
+    service 3 262.27565
+    service 4 266.30082
+    service 4 292.12452
+    service 3 289.86234
+    service 2 310.93503
+    service 1 284.86998
+    service 0 276.58401
+    PASS
+    closed
+
+Order means by increasing mode, ms.
+
+    282.695367 289.911448 295.493630 261.215773 270.880705
+    277.618700 281.590030 303.668495 273.223408 272.546175
+
+3 beats 1 and 0 twice. 4 beats 2, 1 and 0 twice.
+2 loses to 1 and 0. 4 vs 3 splits. Select paired spin
+for a future mixed service screen. No evidence to pay for
+the extra hidden rendezvous. Six busy participants may
+interfere with submission. Test alongside GPU before any
+production selection. Native and overlay are different
+weights. No model speed or quality conclusion.
+
+Retire /tmp/strata-route-guq0gmt_/routes.bin (15686400 B,
+0723855e14971322041bd835d05e5892706dedec4478a59e356ba0c3f20d2ebb)
+after idle and hash checks. Fixed replay consumers complete.
+Use fresh capture for concurrent service with GPU inputs.
+Keep the overlay for that comparison. Recover the closed
+partition and pool screen from this revision.
+
+Route hash and idle checks passed, file and private directory
+removed. Retired one closed service.hpp (10327 B) and its
+pair.cpp and pair.py entry points from af642a4cabb66f30c7e4c779757352e15f3b7758.
+Both callers restored to 878afb7e7e. No runtime changes.
+The next concurrent CPU/GPU candidate needs a shared
+submission timeline and a new fixture. Keep the active
+row-v1 decoder and G25 panel for that screen.
