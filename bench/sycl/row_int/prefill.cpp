@@ -407,6 +407,11 @@ void test(sycl::queue& q,int k,int order,bool decode,bool prepare=false,Packet* 
     auto consecutive=mem.upload(straight,count);
     auto interleaved=d.a;
     if(packet && order>=0) {
+        constexpr int banks=8;
+        const auto low=mem.upload(lo,count*banks);
+        const auto high=mem.upload(hi,count*banks);
+        const auto tags=mem.upload(meta,count*banks);
+        const auto units=mem.upload(scale,count*banks);
         const int total=n*count*4;
         auto check=[&](int start,bool trace) {
             Vec<float> y(total);
@@ -422,11 +427,17 @@ void test(sycl::queue& q,int k,int order,bool decode,bool prepare=false,Packet* 
         };
         auto bench=[&]<int reuse>(bool timing) {
             auto submit=[&]<bool trace>(int start) {
+                int first=(start/4)*count;
+                auto stream=d;
+                stream.low=low+first*lo.size();
+                stream.high=high+first*hi.size();
+                stream.meta=tags+first*meta.size();
+                stream.scale=units+first*scale.size();
                 if constexpr(reuse==4) {
-                    auto contiguous=d;
+                    auto contiguous=stream;
                     contiguous.a=consecutive;
                     decode_xmx_four<bits,trace>(q,contiguous,n,groups,count,start);
-                } else decode_one<bits,true,trace,8,4,4>(q,d,n,groups,count,start);
+                } else decode_one<bits,true,trace,8,4,4>(q,stream,n,groups,count,start);
             };
             if(!timing) {
                 for(int start=0;start<32;start+=4) {

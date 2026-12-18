@@ -22110,3 +22110,26 @@ plan and gates, including ordered outputs, all six matrices,
 two clean orders, one launch, 16 copies. Each uses its own
 prepared input permutation. No preparation or model speed
 claim. Retain packet until this comparison is verified.
+
+45c81a2be5 passed. XMX won both orders, but 12.204 us for
+16 M4 down matrices implies over 730 GB/s of logical payload,
+so do not interpret as cold VRAM service. Products retired.
+
+    build {'decode.o': (24552, '611cfe6b807ea7056e3ae4db4df80c799b294af56381edfabaaee3762e256ff8'), 'component': (995752, 'a8e25aefda70191ee4f15fe30970121ed06cfa5add36f718e0919ec4723ae3d6')}
+    0 0 0 67.9188 15.3636 15.2046 68.2186 68.1222 15.3965 15.1644 68.1668 68.107 15.282 4.457
+    0 0 1 68.0015 17.4138 17.2642 68.1926 68.0913 17.2877 17.2467 68.1184 68.101 17.303 3.936
+    0 0 2 68.0839 20.9711 21.2140 68.0487 68.0602 21.4273 21.1939 68.1093 68.076 21.202 3.211
+    0 5 0 68.0541 23.6781 24.4559 68.0091 68.0645 23.1754 22.8073 68.1270 68.064 23.529 2.893
+    0 5 1 67.9995 17.2004 17.1835 67.9680 67.9425 17.2843 17.1177 67.9279 67.959 17.196 3.952
+    0 5 2 74.2015 16.5266 16.5164 74.2154 74.2476 16.5708 16.5666 74.2229 74.222 16.545 4.486
+    1 0 0 25.6145 68.2183 68.0166 23.9698 23.9804 68.2657 68.2830 23.8051 68.196 24.342 2.802
+    1 0 1 23.3589 68.2657 68.1690 24.6897 25.3208 68.0554 68.0293 24.3943 68.130 24.441 2.788
+    1 0 2 11.9689 68.0757 68.1184 12.0338 11.9822 68.0393 68.0959 12.8310 68.082 12.204 5.579
+    1 5 0 15.3296 68.0673 68.1088 15.4435 15.2626 68.0482 68.0105 22.8077 68.059 17.211 3.954
+    1 5 1 17.3068 68.1651 68.1704 17.2530 17.1636 67.9084 67.9864 24.2255 68.058 18.987 3.584
+    1 5 2 16.6029 74.4484 74.2267 16.6595 16.5219 74.3352 74.3017 16.6346 74.328 16.605 4.476
+
+Repeat with eight disjoint banks of 16 matrices per shape.
+Cycle banks with the eight row quartets, changing only weight
+and scale addresses. Require the same gates. No assumption
+of physical bus traffic. Retain the packet through this check.
