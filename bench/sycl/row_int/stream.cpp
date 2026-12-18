@@ -1,4 +1,4 @@
-// CPU-only single-token projection screen with a working set larger than L3.
+// CPU-only four-token projection screen with a working set larger than L3.
 #include <algorithm>
 #include <barrier>
 #include <bit>
@@ -12,7 +12,7 @@
 #include <vector>
 
 void decode_cpu(int,int,int,const uint32_t*,const uint32_t*,const uint8_t*,const int8_t*,int32_t*);
-decltype(decode_cpu) decode_packed, decode_delayed;
+decltype(decode_cpu) decode_packed, decode_four;
 
 constexpr int copies=96;
 template<class T> auto take(std::ifstream& f,int len,int count=1) {
@@ -33,19 +33,19 @@ void trial(std::ifstream& f,int layer,int part,int reverse) {
     auto hi=bits==6?take<uint32_t>(f,n*k/16,copies):std::vector<uint32_t>(1);
     auto meta=take<uint8_t>(f,n*k/32,copies);
     f.seekg(n*2,std::ios::cur);
-    std::vector<int32_t> out(n*copies);
+    std::vector<int32_t> out(4*n*copies);
     auto run=[&](int mode,int i,int row){
-        (mode?decode_delayed:decode_packed)(bits,k,n,lo.data()+i*(n*k/8),
+        for(int j=0;j<4;j+=mode?4:1) (mode?decode_four:decode_packed)(bits,k,n,lo.data()+i*(n*k/8),
             hi.data()+(bits==6?i*(n*k/16):0),meta.data()+i*(n*k/32),
-            a.data()+row*k,out.data()+i*n);
+            a.data()+(row+j)*k,out.data()+(4*i+j)*n);
     };
     auto verify=[&](int row){
         for(int i=0;i<copies;++i)
-            if(!std::equal(ref.data()+row*n,ref.data()+(row+1)*n,out.data()+i*n)) std::abort();
+            if(!std::equal(ref.data()+row*n,ref.data()+(row+4)*n,out.data()+4*i*n)) std::abort();
     };
-    for(int mode:{0,1}) for(int row=0;row<32;++row) {
+    for(int mode:{0,1}) for(int row=0;row<32;row+=4) {
         run(mode,row,row);
-        if(!std::equal(ref.data()+row*n,ref.data()+(row+1)*n,out.data()+row*n)) std::abort();
+        if(!std::equal(ref.data()+row*n,ref.data()+(row+4)*n,out.data()+4*row*n)) std::abort();
     }
     for(int threads:{1,6}) {
         std::barrier sync(threads+1);
@@ -59,7 +59,7 @@ void trial(std::ifstream& f,int layer,int part,int reverse) {
                 sync.arrive_and_wait();
                 int mode=((s%4==0 || s%4==3)?1:0)^reverse;
                 for(int r=0;r<4;++r) for(int i=id;i<copies;i+=threads)
-                    run(mode,i,(s*4+r)%32);
+                    run(mode,i,4*((s*4+r)%8));
                 sync.arrive_and_wait();
             }
         });
@@ -69,7 +69,7 @@ void trial(std::ifstream& f,int layer,int part,int reverse) {
             sync.arrive_and_wait();
             sync.arrive_and_wait();
             double us=std::chrono::duration<double,std::micro>(std::chrono::steady_clock::now()-start).count();
-            verify((4*s+3)%32);
+            verify(4*((4*s+3)%8));
             if(s>=2) std::printf(" %.4f",us/(copies*4));
         }
         for(auto& t:workers) t.join();

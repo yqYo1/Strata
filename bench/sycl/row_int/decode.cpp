@@ -10,14 +10,14 @@ static V dot4(V code,int a) {
     return _mm256_madd_epi16(_mm256_maddubs_epi16(code,fill(a)),_mm256_set1_epi16(1));
 }
 
-template<bool six,bool prepare=false,bool delayed=false>
+template<bool six,bool prepare=false,int rows=1>
 static void project(int k, int n, const uint32_t* lo, const uint32_t* hi,
                     const uint8_t* meta, const int8_t* x, int32_t* out) {
-    alignas(64) int packed[2048/4],sums[2048/32];
+    alignas(64) int packed[rows*2048/4],sums[rows*2048/32];
     if constexpr(prepare) {
         const auto order=_mm256_setr_epi8(0,2,4,6,1,3,5,7,8,10,12,14,9,11,13,15,
                                          0,2,4,6,1,3,5,7,8,10,12,14,9,11,13,15);
-        for(int t=0;t<k/32;++t) {
+        for(int t=0;t<rows*k/32;++t) {
             auto a=_mm256_loadu_si256(reinterpret_cast<const __m256i_u*>(x+32*t));
             _mm256_store_si256(reinterpret_cast<__m256i*>(packed+8*t),_mm256_shuffle_epi8(a,order));
             auto pair=_mm256_maddubs_epi16(_mm256_set1_epi8(1),a);
@@ -28,25 +28,15 @@ static void project(int k, int n, const uint32_t* lo, const uint32_t* hi,
         }
     }
     for(int r=0;r<n;r+=8) {
-        V acc=fill(0);
+        V acc[rows]={};
         for(int t=0;t<k/32;++t) {
             int w=r/16*(k/32)+t, lane=r%16;
             V m=_mm256_cvtepu8_epi32(_mm_loadl_epi64(reinterpret_cast<const __m128i*>(meta+16*w+lane)));
             V gain=_mm256_srli_epi32(m,3);
             V bias=((m&fill(7))^fill(4))-fill(4);
-            V dot=fill(0), partial=fill(0);
-            int sum=prepare?sums[t]:0;
+            V dot[rows]={};
+            int sum=0;
             for(int p=0;p<4;++p) {
-                const int8_t* a=x+t*32+p*8;
-                int even=0,odd=0;
-                if constexpr(prepare) {
-                    even=packed[8*t+2*p];
-                    odd=packed[8*t+2*p+1];
-                } else for(int j=0;j<4;++j) {
-                    even |= uint32_t(uint8_t(a[2*j]))<<(8*j);
-                    odd |= uint32_t(uint8_t(a[2*j+1]))<<(8*j);
-                    sum+=a[2*j]+a[2*j+1];
-                }
                 V code=load(lo+w*64+p*16+lane);
                 V u=code&fill(0x0f0f0f0f);
                 V v=_mm256_srli_epi32(code,4)&fill(0x0f0f0f0f);
@@ -59,19 +49,32 @@ static void project(int k, int n, const uint32_t* lo, const uint32_t* hi,
                     u |= _mm256_slli_epi32(h&fill(0x03030303),4);
                     v |= _mm256_slli_epi32(h&fill(0x0c0c0c0c),2);
                 }
-                if constexpr(delayed) {
-                    // At most 4*63*127 or 16*15*127 per signed halfword.
-                    V pair=_mm256_add_epi16(_mm256_maddubs_epi16(u,fill(even)),
-                                            _mm256_maddubs_epi16(v,fill(odd)));
-                    if constexpr(six) dot+=_mm256_madd_epi16(pair,_mm256_set1_epi16(1));
-                    else partial=_mm256_add_epi16(partial,pair);
-                } else dot+=dot4(u,even)+dot4(v,odd);
+                for(int m=0;m<rows;++m) {
+                    int even=0,odd=0;
+                    if constexpr(prepare) {
+                        int index=m*(k/4)+8*t+2*p;
+                        even=packed[index];
+                        odd=packed[index+1];
+                    } else {
+                        static_assert(rows==1);
+                        const int8_t* a=x+t*32+p*8;
+                        for(int j=0;j<4;++j) {
+                            even |= uint32_t(uint8_t(a[2*j]))<<(8*j);
+                            odd |= uint32_t(uint8_t(a[2*j+1]))<<(8*j);
+                            sum+=a[2*j]+a[2*j+1];
+                        }
+                    }
+                    dot[m]+=dot4(u,even)+dot4(v,odd);
+                }
             }
-            if constexpr(delayed && !six) dot=_mm256_madd_epi16(partial,_mm256_set1_epi16(1));
             V offset=six ? fill(63)+_mm256_slli_epi32(bias,2) : fill(15)+bias;
-            acc+=_mm256_mullo_epi32(gain,dot+dot-_mm256_mullo_epi32(offset,fill(sum)));
+            for(int m=0;m<rows;++m) {
+                int total=prepare?sums[m*(k/32)+t]:sum;
+                acc[m]+=_mm256_mullo_epi32(gain,dot[m]+dot[m]-_mm256_mullo_epi32(offset,fill(total)));
+            }
         }
-        _mm256_storeu_si256(reinterpret_cast<__m256i_u*>(out+r),acc);
+        for(int m=0;m<rows;++m)
+            _mm256_storeu_si256(reinterpret_cast<__m256i_u*>(out+m*n+r),acc[m]);
     }
 }
 
@@ -131,7 +134,7 @@ void decode_handoff(int n,const float* gate,const float* up,float* out) {
     for(int i=0;i<n;++i) out[i]=row_swiglu(gate[i],up[i]);
 }
 
-void decode_delayed(int bits,int k,int n,const uint32_t* lo,const uint32_t* hi,
-                    const uint8_t* meta,const int8_t* a,int32_t* out) {
-    (bits==6?project<true,true,true>:project<false,true,true>)(k,n,lo,hi,meta,a,out);
+void decode_four(int bits,int k,int n,const uint32_t* lo,const uint32_t* hi,
+                 const uint8_t* meta,const int8_t* a,int32_t* out) {
+    (bits==6?project<true,true,4>:project<false,true,4>)(k,n,lo,hi,meta,a,out);
 }
