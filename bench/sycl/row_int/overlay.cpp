@@ -25,6 +25,8 @@ template<class F> static void rejected(F f) {
 void validate_gpu(int,int,int,int,const uint8_t* const*,const int*,const int*,const int*,
                   const float*,const float*,const float*,const int8_t*,const float*,int=-1);
 
+static int checked_plans=0, checked_hits=0;
+
 static void validate_plan(std::span<const uint8_t> bytes,int layer,std::span<const float> signs,
                           int batch,int groups,bool irregular,int order=-1) {
     std::vector<float> x(batch*2048),out(64*2048,-12345.f);
@@ -72,9 +74,12 @@ static void validate_plan(std::span<const uint8_t> bytes,int layer,std::span<con
     if(order>=0)
         return validate_gpu(layer,batch,groups,groups,records,start,tok,dst,signs.data(),
                             x.data(),out.data(),codes,steps,order);
-    for(int split:{0,groups*3/8,groups})
+    for(int split:{0,groups*3/8,groups}) {
         validate_gpu(layer,batch,groups,split,records,start,tok,dst,signs.data(),
                      x.data(),out.data(),codes,steps,order);
+        ++checked_plans;
+        checked_hits+=j;
+    }
 }
 
 static void validate_job(std::span<const uint8_t> bytes, int layer,
@@ -351,7 +356,8 @@ int main(int argc,char** argv) try {
         validate_plan(bytes,l,signs,8,0,false);
     }
     check(munmap(p,size)==0);
-    std::puts("PASS 10240 records 80 jobs 655360 outputs 163840 scalar 10 rejects 168 plans 2268 hits 263 mixes");
+    std::printf("PASS 10240 records 80 jobs 655360 outputs 163840 scalar 10 rejects %d plans %d hits 263 mixes\n",
+                checked_plans,checked_hits);
 } catch(const std::exception& e) {
     std::fprintf(stderr,"%s\n",e.what());
     return 1;

@@ -25312,3 +25312,24 @@ irregular prefill panels at L0,5. Require observed GPU
 gate >=80 and <=-110 within each added case, original
 A8 scale and code parity, outputs, guards and scatter
 checks. Rebuild each fixture from source. No speed claim.
+
+d11da9f1fd both exit 0. Prefill panel checks passed.
+Decode numerical checks passed but the printed plan and
+hit totals are wrong. Both private builds retired.
+
+    build directory /tmp/strata-row-overlay-71xwrc1y
+    component (135400, '2d49321c9ea29f18a9c1b12e0769263a08132ae4a456ad10f5eea16fb989091f') (723080, 'ec78a23b8038d33a5a354d960e7005e2a6109a6a2211d37a3789ce443ec6291d')
+    order -1
+    PASS 10240 records 80 jobs 655360 outputs 163840 scalar 10 rejects 168 plans 2268 hits 263 mixes
+    closed
+
+    build directory /tmp/strata-row-overlay-l8eo099f
+    component (45616, '88593cb8c5be7002138d828109dd1c9494898dd875345de8cce6f1aad27c8e68') (705488, '591bb898ce1b3867b9b6a6eb02387eea34d42020ac9c50d2532dfe4d9b56b1a4')
+    order -1
+    PASS
+    closed
+
+Repeat decode parity only, count actual successful plan
+calls and hits. Require 3*(40+3*6)=174 and
+3*(40*6+3*(36+36+64+64+8))=2592, including split
+repetitions. The prefill executable and checks are unaffected.

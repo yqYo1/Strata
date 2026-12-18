@@ -191,7 +191,7 @@ def main():
                           and all(0<float(v)<1.e6 for v in row[4:]),"samples")
             check(list(lines)==["PASS"],"end")
         else:
-            check(log.strip()=="PASS 10240 records 80 jobs 655360 outputs 163840 scalar 10 rejects 168 plans 2268 hits 263 mixes","coverage")
+            check(log.strip()=="PASS 10240 records 80 jobs 655360 outputs 163840 scalar 10 rejects 174 plans 2592 hits 263 mixes","coverage")
         print(log,flush=True)
         verify()
     for path in oracle:
