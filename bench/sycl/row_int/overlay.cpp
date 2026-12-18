@@ -22,6 +22,8 @@ template<class F> static void rejected(F f) {
     throw std::runtime_error("invalid row-v1 input accepted");
 }
 
+void validate_gpu(int,const uint8_t*,const float*,const float*,const float*,const int8_t*,const float*);
+
 static void validate_job(std::span<const uint8_t> bytes, int layer,
                          std::span<const float> signs, int expert) {
     auto record=Layout::expert(bytes,layer,expert);
@@ -39,6 +41,7 @@ static void validate_job(std::span<const uint8_t> bytes, int layer,
     }
     decode::Workspace work;
     decode::expert<4>(record,layer,signs,x,four,work);
+    validate_gpu(layer,record.data(),signs.data(),x.data(),four.data(),work.a,work.step);
     for(int r=0;r<4;++r)
         decode::expert<1>(record,layer,signs,std::span(x).subspan(r*2048,2048),
                           std::span(one).subspan(r*2048,2048),work);

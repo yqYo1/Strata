@@ -1,6 +1,9 @@
 """Assemble and check one immutable Unbound expert export under the measurement lock."""
 import fcntl
 import json
+import re
+import subprocess
+import time
 import os
 from pathlib import Path
 import sys
@@ -44,20 +47,31 @@ def main():
     tmp = Path(tempfile.mkdtemp(prefix="strata-row-overlay-"))
     print("build directory",tmp,flush=True)
     target = tmp/"component"
+    obj = tmp/"host.o"
     command([IC+"/bin/icpx","-O3","-std=c++20","-march=znver3","-fp-model=precise",
-             "-ffp-contract=off",HERE/"overlay.cpp","-o",target],tmp,environment,180)
+             "-ffp-contract=off","-c",HERE/"overlay.cpp","-o",obj],tmp,environment,180)
+    command([IC+"/bin/icpx","-O3","-std=c++20","-march=znver3","-fp-model=precise",
+             "-ffp-contract=off","-fsycl","-fsycl-targets=spir64_gen","-fsycl-device-code-split=per_kernel",
+             "-Xsycl-target-backend=spir64_gen","-device bmg-g21 -options -cl-fp32-correctly-rounded-divide-sqrt",
+             HERE/"overlay_gpu.cpp",obj,"-o",target],tmp,environment,240)
     def identity():
-        return target.stat().st_size,digest(target)
+        return [(p.stat().st_size,digest(p)) for p in (obj,target)]
     binary = identity()
     print("component", *binary, flush=True)
     def verify():
         guard(overlay=True)
         check(identity()==binary and stamps()==before,"source or artifact changed")
     verify()
-    log=command([target,out],tmp,environment,300)
+    start=int(time.time())
+    try:
+        log=command([target,out],tmp,environment,300)
+    finally:
+        journal=subprocess.check_output(["journalctl","-k","--since","@"+str(start),"--no-pager"],text=True,timeout=30)
+        check(not re.search(r"gpu hang|gpu reset|devcoredump|xe 0000:05:00.0:.*(reset|wedged|\*error\*)",journal,re.I),"driver")
     check(log.strip()=="PASS 10240 records 80 jobs 655360 outputs 163840 scalar 10 rejects","coverage")
     print(log,flush=True)
     verify()
+    obj.unlink()
     target.unlink()
     tmp.rmdir()
     print("closed",flush=True)

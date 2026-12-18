@@ -22286,3 +22286,24 @@ down replay on the last rows. Stop on mismatch. No throughput
 claim or production registration. Keep verified overlay for
 CPU/GPU engine integration. Retire redundant converted layer
 payloads after readback, preserve the manifest and source.
+
+2f94bb5266 passed all CPU and layout gates. Rechecked both
+copies against their original manifests, then removed the
+19524894720 redundant intermediate bytes and the verified
+temporary component. Preserve the source manifest and use
+STRATA_ROW_OVERLAY and STRATA_ROW_READY with the final files.
+
+    output /home/yayoi/.local/share/strata-sycl/models/qwen4-35b-a3b/Unbound-Q4_K_M/row-mmap-bondn7mq
+    ready 7c0ba39cfd96f9fe667e1015951889e29d1cc103c9733a82bf44d655768a349b {"source": "87d0ae32fbfcbb02bd07a8e18f0da4d514465b6a3ee68a6814455f1807fc128e", "revision": "17c6ec605a7bebe1b1275d23c89cce317780d645", "files": {"experts.bin": "6cd52c8166002298529541e68a5b26120f864e66b98a8eb0dee44387c6d44bcb", "row-signs.bin": "c60f03c1c8b0c292c8faa4cd0d3b6f3e875c04c8efe7dfbd65f708ac409ede93", "native_experts.txt": "35095c3e909d449e5d1e373218a10c60985c23305ff38b54e8bc6b4077ad2d90"}}
+    component 152120 747a6cce0f2dddf2ea6233a45dedc311d947ca25b32886c80cdc9350cb0237bf
+    PASS 10240 records 80 jobs 655360 outputs 163840 scalar 10 rejects
+
+Next repeat the same overlay.py plan with the verified
+STRATA_ROW_OVERLAY and STRATA_ROW_READY above. Add native
+four-row B570 execution at both endpoints of every layer,
+including input transforms, combined gate/up launch, ordered
+SwiGLU inside down input preparation, and integer XMX down.
+Require bitwise down steps, A8 and 655360 final FP32 outputs
+against AVX2 without staging intermediates between kernels.
+Require clean journal and existing validation controls.
+Same retirement and stop rules. Not an E2E or speed test.
