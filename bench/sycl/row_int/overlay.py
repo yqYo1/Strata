@@ -17,6 +17,7 @@ MANIFEST = "87d0ae32fbfcbb02bd07a8e18f0da4d514465b6a3ee68a6814455f1807fc128e"
 
 
 def main():
+    panel = os.environ.get("STRATA_ROW_PANEL")=="1"
     guard(overlay=True)
     git(ROOT,"merge-base","--is-ancestor",SOURCE,sys.argv[1])
     source = Path(os.environ["STRATA_ROW_EXPORT"]).resolve()
@@ -49,11 +50,11 @@ def main():
     target = tmp/"component"
     obj = tmp/"host.o"
     command([IC+"/bin/icpx","-O3","-std=c++20","-march=znver3","-fp-model=precise",
-             "-ffp-contract=off","-c",HERE/"overlay.cpp","-o",obj],tmp,environment,180)
+             "-ffp-contract=off","-c",HERE/("panel.cpp" if panel else "overlay.cpp"),"-o",obj],tmp,environment,180)
     command([IC+"/bin/icpx","-O3","-std=c++20","-march=znver3","-fp-model=precise",
              "-ffp-contract=off","-fsycl","-fsycl-targets=spir64_gen","-fsycl-device-code-split=per_kernel",
              "-Xsycl-target-backend=spir64_gen","-device bmg-g21 -options -cl-fp32-correctly-rounded-divide-sqrt",
-             HERE/"overlay_gpu.cpp",obj,"-o",target],tmp,environment,240)
+             HERE/("panel_gpu.cpp" if panel else "overlay_gpu.cpp"),obj,"-o",target],tmp,environment,240)
     def identity():
         return [(p.stat().st_size,digest(p)) for p in (obj,target)]
     binary = identity()
@@ -73,7 +74,16 @@ def main():
         finally:
             journal=subprocess.check_output(["journalctl","-k","--since","@"+str(start),"--no-pager"],text=True,timeout=30)
             check(not re.search(r"gpu hang|gpu reset|devcoredump|xe 0000:05:00.0:.*(reset|wedged|\*error\*)",journal,re.I),"driver")
-        if order>=0:
+        if panel:
+            lines=iter(log.splitlines())
+            if order>=0:
+                for layer in (0,5):
+                    for shape in (32,512):
+                        row=next(lines).split()
+                        check(row[:3]==["us",str(layer),str(shape)] and len(row)==19
+                              and all(0<float(v)<1.e6 for v in row[3:]),"panel samples")
+            check(list(lines)==["PASS"],"panel coverage")
+        elif order>=0:
             lines=iter(log.splitlines())
             for layer in (0,5):
                 for groups,hits in ((8,36),(8,64),(64,64),(8,8)):

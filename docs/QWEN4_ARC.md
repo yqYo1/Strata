@@ -22489,3 +22489,27 @@ native layer prefill and real routing check. Still need live
 placement, weighted reduction, CPU worker and generation tests.
 These runs do not explain the earlier placement divergence.
 Retain the G25 replay build and prior production fallbacks.
+
+### Unbound layer-major row prefill
+
+Target the 46.091 GB requested FP16 expansion stores with a
+separate four-kernel implementation. Use our 9302466365 product
+and row-v1 arithmetic with the G25 group limit, FP16 bank gather,
+signed FWHT, A8 interleaving, gate/up, fused SwiGLU and down
+preparation, then compact FP32 output for ordered scatter. Keep
+decode unchanged. Real records and synthetic FP16 bank, no scatter
+or transfer cost in this screen. Caller supplies valid token ids.
+
+Run guarded overlay.py as before with STRATA_ROW_PANEL=1.
+Validate all four combinations against single-row AVX2 including
+down codes, steps, output bits and guards for L0 and L5 with
+16 irregular widths 1..257 and uniform 32 and 512 rows per expert.
+UR rehearsal order 2 then clean orders 0 and 1. Uniform shapes
+only for timing. Modes 0..3 use 8/8 gate and down rows per weight
+load, gate alone 16, down alone 32 (M4) or 16 (M6), then both.
+Ascending in 0 and 2, descending in 1. One discarded cycle then
+four cycles of wall microseconds through completion, 16 calls
+per block at 32 and three at 512. Hold any mode not beating mode
+0 in both clean means by shape. Inspect individual gains as well
+as their combination. Stop on first mismatch or fault. No model
+speed claim or production dispatch.
