@@ -24551,3 +24551,5 @@ row-v1 service comparison, review at that result. Its contents
 cannot be recovered from aggregate counts. G25 remains for
 that comparison and L2 replay, overlay for mixed service.
 No change of production settings.
+
+Indexed paired CPU replay and direct four-lane T8 with two mapped rows per token. Intervals are means of the eight raw samples per arm in ms.
