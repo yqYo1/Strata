@@ -17604,3 +17604,36 @@ or logs and identical work, placement and output checks. Stop at
 first failure. Same diagnostic scope and retention. A match
 cannot exclude a rare race. This isolates the observer on G25,
 without reenabling the unsafe legacy modes or qualifying G21.
+
+##### G25 serial publication result without readback
+
+c07260fb55 passed 76 tests and four independent guard-clean
+runs. Zero table observer records. All work checks matched the
+audited ALNA series including both digests, all counts and
+967 borrowed and refilled. 1599 MiB reported free throughout.
+Same columns as the preceding table.
+
+    A 20603 1610.6 20.71 18205.1 107.058 38.892
+    L 20581 1612.4 20.625 17397.8 112.026 38
+    N 20584.6 1612.1 20.628 17455.6 111.655 38.061
+    A 20589 1611.7 20.634 17234.7 113.086 37.846
+
+Patch 42 makes the two opt-in schedules wait on reuse with a
+device table. Keep this safety change in the panel. No speed
+claim from these diagnostics. The default alone ranges from
+107.058 to 113.086 TG. No evidence of a persistent schedule
+difference in these eight runs. This does not establish which
+arithmetic is more accurate, exclude a rare race, validate
+standalone GPU decode or identify the cause of G21 8P4. There
+was no divergent window to replay here. If it recurs, compare
+slot payloads at use, then same-prefix scores and ordered replay
+on both paths as in the G21 decision. Keep the original held.
+
+Retire both diagnostic series after manifest checks. Retain the
+panel for G25 mixed-role admission. Ordinary prefill rejects
+mixed roles, including standard warm-up requests. First test a
+matched cold diagnostic with the 31339-word body identified by
+the pinned G24 request SHA256. Full route qualification requires
+short-path support. No change to default weights or routing.
+
+    /tmp/strata-q4-guard-dj691prn 24 165922 2559316ca74b68ee49ebdb40fec0090392a49635b677652764865e623e76b701
