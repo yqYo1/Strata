@@ -17740,3 +17740,15 @@ match. Stop on failure. Preserve counts and digests then retire
 captures. No performance selection from this intervention.
 
     /tmp/strata-q4-history-321agxyi 28 18721114 8573f182be5ff48d6b03689f6cb6e33ff3bbbda19f47dc39581111a9202bf224
+
+77826f65d3 passed 76 tests. Control matched fixed cold through
+both digests, PP 1604.9 in 20676.6 ms, TTFT 20.750, TG 60.836
+in 34453.4 ms, client 55.154 s. Stopped before second inference
+because the live argument observer only allowed the stock and
+earlier pressure profiles. The generated file matched the
+precommitted c757b78493d5228e0a5c013bfd4a0755a1817bb246518125eca519fe0b370b82.
+Keep that exact digest in both prelaunch and live checks for
+isolate97 only. Retire failed captures. Repeat both arms with
+unchanged gates, order, tests and retention.
+
+    /tmp/strata-q4-history-v88nbvo4 10 4703438 74f102a2ca8851cdf18b4d4171a1b0f2a9296cd47a06ce52021f426e476befe7

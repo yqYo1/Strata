@@ -51,6 +51,7 @@ def placement_profile():
 
 
 PRESSURE = "18f9a651590060dcc42675f0c68ead46b963520d7a056cd827c9bfdcf1a71104"
+ISOLATE97 = "c757b78493d5228e0a5c013bfd4a0755a1817bb246518125eca519fe0b370b82"
 
 
 def pressure_profile(source):
@@ -81,7 +82,7 @@ def pressure_profile(source):
     return result
 
 
-def inspect(parent, arm, window, trace, profile, *, layout=None, layer=True, short=None, dossier=False, sweep=None, recurrence=None, service_mask=None, quality=None, capture=None, timing=False, static_code=False, exchange=False, swaps=None, pool_dep=None, allocation=None, observe_rows=False, combine=None, res_check=False, expand=None, layers=None, conditional=False, agent_chunk=None, guard=None, split_pack=None, cold_code=False, history_fixed=None):
+def inspect(parent, arm, window, trace, profile, *, layout=None, layer=True, short=None, dossier=False, sweep=None, recurrence=None, service_mask=None, quality=None, capture=None, timing=False, static_code=False, exchange=False, swaps=None, pool_dep=None, allocation=None, observe_rows=False, combine=None, res_check=False, expand=None, layers=None, conditional=False, agent_chunk=None, guard=None, split_pack=None, cold_code=False, history_fixed=None, isolate97=False):
     for p in processes():
         try:
             if (p / "exe").readlink() != STATE / "build/strata":
@@ -250,7 +251,7 @@ def inspect(parent, arm, window, trace, profile, *, layout=None, layer=True, sho
                 require(b"STRATA_QWEN4_PREFILL_REPORT=1" in env, "missing dispatch receipt")
                 require(args.count("--prefill-borrow") == int(layout == "borrow") and
                         args.count("--no-prefill-borrow") == int(layout == "own"), "loan policy")
-            require("--expert-profile-save" not in args and digest(profile) == (PRESSURE if allocation == "C" else PROFILE), "initial profile")
+            require("--expert-profile-save" not in args and digest(profile) == (ISOLATE97 if isolate97 else PRESSURE if allocation == "C" else PROFILE), "initial profile")
             require("--mtp-draft-vocab" not in args and "--draft-vocab" not in args, "subset head")
             if arm == "M":
                 require("--mtp" in args and "--draft" not in args, "missing MTP")
@@ -342,7 +343,7 @@ def process(root, revision, label, arm, case, window=40960, trace=False, *, swee
         profile = root / (label + ".strp")
         with profile.open("xb") as out:
             out.write(payload)
-        expected_profile = "c757b78493d5228e0a5c013bfd4a0755a1817bb246518125eca519fe0b370b82"
+        expected_profile = ISOLATE97
         require(digest(profile) == expected_profile, "single-slot profile")
         start = cmd.index("--profile")
         cmd[start:start+2] = ["--profile-path", str(profile)]
@@ -473,7 +474,7 @@ def process(root, revision, label, arm, case, window=40960, trace=False, *, swee
     extra["STRATA_DF2_RING_LOG"] = "1"
     run(root, revision, label, cmd, 1500 if case == "prose" else 1200,
         lambda pid: inspect(pid, arm, window, trace, profile, sweep=sweep, recurrence=recurrence,
-                            service_mask=service_mask, capture=capture, timing=timing, static_code=static_code, exchange=exchange, swaps=swaps, pool_dep=pool_dep, allocation=allocation, combine=combine, res_check=res_check, expand=expand, layers=layers, conditional=conditional, agent_chunk=agent_chunk, guard=guard, split_pack=split_pack, cold_code=cold_code, history_fixed=history_fixed),
+                            service_mask=service_mask, capture=capture, timing=timing, static_code=static_code, exchange=exchange, swaps=swaps, pool_dep=pool_dep, allocation=allocation, combine=combine, res_check=res_check, expand=expand, layers=layers, conditional=conditional, agent_chunk=agent_chunk, guard=guard, split_pack=split_pack, cold_code=cold_code, history_fixed=history_fixed, isolate97=isolate97),
         session_limit=(4 if capture else 1) << 30,
         PATH=benchmark_path(), PYTHONDONTWRITEBYTECODE="1",
         STRATA_ESIMD_LV="2", STRATA_COPY_ENGINE="0", STRATA_QWEN4_LM_MAX_W=str(window), **extra)
