@@ -16,7 +16,40 @@ namespace row_prefill_trial {
 using namespace strata::sycl_backend::qwen4_row;
 namespace pp = strata::sycl_backend::qwen4_row::prefill;
 constexpr int n=32768, hits=n*8;
+constexpr size_t tail_bytes=256*Layout::stride(39);
+static_assert(Layout::offset(39)+tail_bytes==Layout::total_bytes);
+
+// Only the prompt path owns this allocation. The native decode slots keep
+// their original layout across lending, refill and the final verification.
+Resident preload(sycl::queue& q) {
+    auto mode=std::getenv("STRATA_ROW_SWEEP");
+    if(!mode || (*mode!='7' && *mode!='8')) return {};
+    auto start=std::chrono::steady_clock::now();
+    auto root=std::getenv("STRATA_ROW_OVERLAY");
+    if(!root || mode[1] || !q.is_in_order()) throw std::runtime_error("resident setup");
+    if(tail_bytes>q.get_device().get_info<sycl::info::device::max_mem_alloc_size>())
+        throw std::runtime_error("resident exceeds device allocation limit");
+    auto context=q.get_context();
+    auto release=[context](uint8_t* p) { if(p) sycl::free(p,context); };
+    Resident device(sycl::aligned_alloc_device<uint8_t>(64,tail_bytes,q),release);
+    Resident host(sycl::aligned_alloc_host<uint8_t>(64,tail_bytes,q),release);
+    if(!device || !host) throw std::bad_alloc();
+    std::ifstream source(std::filesystem::path(root)/"experts.bin",std::ios::binary);
+    if(!source.seekg(Layout::offset(39)) ||
+       !source.read(reinterpret_cast<char*>(host.get()),tail_bytes) || source.peek()!=EOF)
+        throw std::runtime_error("resident extent");
+    q.memcpy(device.get(),host.get(),tail_bytes).wait_and_throw();
+    host.reset();
+    double ms=std::chrono::duration<double,std::milli>(std::chrono::steady_clock::now()-start).count();
+    std::fprintf(stderr,"ROWRESIDENT layer=39 bytes=%zu preload_ms=%.3f\n",tail_bytes,ms);
+    return device;
+}
+
 struct Sweep {
+    Resident resident;
+    size_t reused=0;
+    bool early() const { return mode==6 || mode==8; }
+    uint8_t* current() const { return resident && layer==39 ? resident.get() : weights; }
     sycl::queue& q;
     int mode,layer=-1,offset=hits;
     size_t sent=0,allocated=0;
@@ -89,9 +122,9 @@ struct Sweep {
     }
 };
 
-std::shared_ptr<Sweep> open(sycl::queue& q,int64_t rows,int64_t layers,int64_t width,int64_t k,int64_t experts) {
+std::shared_ptr<Sweep> open(sycl::queue& q,const Resident& resident,int64_t rows,int64_t layers,int64_t width,int64_t k,int64_t experts) {
     auto route=std::getenv("STRATA_ROW_SWEEP");
-    if(!route || !*route || route[1] || *route<'0' || *route>'5' || rows!=n || layers!=40 ||
+    if(!route || !*route || route[1] || *route<'0' || *route>'8' || rows!=n || layers!=40 ||
        width!=2048 || k!=8 || experts!=256 || !q.is_in_order() ||
        q.get_device().get_info<sycl::info::device::name>().find("B570")==std::string::npos)
         throw std::runtime_error("unsupported row sweep");
@@ -99,7 +132,16 @@ std::shared_ptr<Sweep> open(sycl::queue& q,int64_t rows,int64_t layers,int64_t w
     auto root=std::getenv("STRATA_ROW_OVERLAY");
     if(!root) throw std::runtime_error("missing row overlay");
     auto state=std::make_shared<Sweep>(q,*route-'0');
+    if(bool(resident)!=(*route>='7') || (resident &&
+       sycl::get_pointer_type(resident.get(),q.get_context())!=sycl::usm::alloc::device))
+        throw std::runtime_error("row cache missing or wrong context");
+    state->resident=resident;
     state->init(root);
+    if(state->early()) {
+        state->pending=std::async(std::launch::async,[s=state.get()] {
+            std::memcpy(s->stage,s->map,256*Layout::stride(0));
+        });
+    }
     return state;
 }
 
@@ -114,23 +156,29 @@ void begin(Sweep& s,int layer,const uint16_t* x) {
         s.q.wait_and_throw();
         start=Sweep::Clock::now();
     }
-    if(s.stage) {
-        if(s.mode==5 && layer>0) s.pending.get();
+    const bool cached=s.resident && layer==39;
+    if(!cached && s.stage) {
+        if(s.mode>=5 && (layer>0 || s.early())) s.pending.get();
         else std::memcpy(s.stage,src,bytes);
     }
     if(s.profile) {
         s.prepare_ms+=Sweep::ms(start);
         start=Sweep::Clock::now();
     }
-    auto uploaded=s.q.memcpy(s.weights,s.stage?s.stage:src,bytes);
+    sycl::event uploaded;
+    if(cached) s.reused+=bytes;
+    else {
+        uploaded=s.q.memcpy(s.weights,s.stage?s.stage:src,bytes);
+        s.sent+=bytes;
+    }
     if(s.profile) {
-        uploaded.wait_and_throw();
+        if(!cached) uploaded.wait_and_throw();
         s.copy_ms+=Sweep::ms(start);
         s.projected=Sweep::Clock::now();
     }
     // The worker owns the single pinned slab only after the prior H2D.
     // The device slab stays in order with all consumers on the same queue.
-    if(s.mode==5 && layer<39) {
+    if(s.mode>=5 && layer<(s.resident?38:39)) {
         s.pending=std::async(std::launch::async,[&s,layer,uploaded]() mutable {
             uploaded.wait_and_throw();
             std::memcpy(s.stage,s.map+Layout::offset(layer+1),256*Layout::stride(layer+1));
@@ -140,11 +188,10 @@ void begin(Sweep& s,int layer,const uint16_t* x) {
         std::vector<uint8_t> back(8<<20);
         for(size_t i=0;i<bytes;i+=back.size()) {
             size_t length=std::min(back.size(),bytes-i);
-            s.q.memcpy(back.data(),s.weights+i,length).wait_and_throw();
+            s.q.memcpy(back.data(),s.current()+i,length).wait_and_throw();
             if(std::memcmp(back.data(),src+i,length)) throw std::runtime_error("weight copy mismatch");
         }
     }
-    s.sent+=bytes;
     for(int r=0;r<n;r+=2048)
         pp::prepare_bank(s.q,layer,2048,x+size_t(r)*2048,s.device_signs,s.bank+r);
 }
@@ -158,7 +205,7 @@ void group(Sweep& s,int first,int rows,int count,const int* ids,const int* sizes
     pp::Group g;
     for(int i=0;i<count;++i) {
         if(ids[i]<0 || ids[i]>=256) throw std::runtime_error("expert index");
-        g.add(s.weights+ids[i]*Layout::stride(s.layer),sizes[i]);
+        g.add(s.current()+ids[i]*Layout::stride(s.layer),sizes[i]);
     }
     if(g.offset[count]!=rows) throw std::runtime_error("row coverage");
     for(int i=0;i<rows;++i)
@@ -210,12 +257,13 @@ void group(Sweep& s,int first,int rows,int count,const int* ids,const int* sizes
 void finish(Sweep& s) {
     int bad=0;
     s.q.memcpy(&bad,s.bad,4).wait_and_throw();
-    if(bad || s.layer!=39 || s.offset!=hits || s.sent!=Layout::total_bytes)
+    if(bad || s.layer!=39 || s.offset!=hits || s.reused!=(s.resident?tail_bytes:0) ||
+       s.sent+s.reused!=Layout::total_bytes)
         throw std::runtime_error("invalid row sweep");
     if(s.profile) std::fprintf(stderr,"ROWCLOCK prep_ms=%.3f h2d_ms=%.3f work_ms=%.3f\n",
                                s.prepare_ms,s.copy_ms,s.work_ms);
-    if(s.check_copy) std::fprintf(stderr,"ROWCOPY checked=%zu\n",s.sent);
-    std::fprintf(stderr,"ROWSWEEP mode=%d layers=40 sent=%zu allocated=%zu valid=1\n",
-                 s.mode,s.sent,s.allocated);
+    if(s.check_copy) std::fprintf(stderr,"ROWCOPY checked=%zu\n",s.sent+s.reused);
+    std::fprintf(stderr,"ROWSWEEP mode=%d layers=40 sent=%zu reused=%zu allocated=%zu valid=1\n",
+                 s.mode,s.sent,s.reused,s.allocated);
 }
 }
