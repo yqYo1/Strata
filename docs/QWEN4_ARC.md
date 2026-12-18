@@ -21034,3 +21034,166 @@ up for CPU and GPU to recover 650117120 additional bytes at
 0..9 and remove that second rounding. Gate 39 can be isolated
 via 4. Hold final adoption for execution parity, performance
 and broader quality. Retire the checked scalar log after commit.
+
+### G24 Q6 expert comparison
+
+Component evidence and serial publication diagnostics only. No runtime changes.
+
+#### Decode gate/up format comparison
+
+Whole-model promotion screen 769e18d4c4 failed KL95 for the
+current 21 promotions. Original Q6 up saves 620 MiB over the
+mixed variant, but requires extra extraction. Isolate ordered
+decode performance with gate/up 0 Q8/Q8, 1 Q4/Q8, 2 Q8/Q6,
+3 Q4/Q6. Use G24 host quantizer, 32 real experts on layers
+0 and 4, 64 routed jobs T8, synthetic input and fixed all-hit
+groups. Keep down unchanged. Verify each GU output against
+matched reduction and independent double, all down outputs
+AVX2 vs B570 and graph replay bitwise, input packing and
+guards. Require 37 traced direct and eight graph submissions.
+Clean 01233210 four rounds at each layer for GPU graph (64
+passes including input packing) then single-thread host (two
+passes with prepacked input). 128 samples, no H2D or pool
+claims. Require all four paired wins per contrast 1/0, 2/0,
+3/1, 3/2, 3/0 by device and layer. Stop on failure. Retire
+checked logs and binary. Prior standalone down and prefill
+probes remain at e904dc95d7. No native throughput claim.
+
+362480c0cb passed 37 direct launches, eight graph replays and
+all eight arm/layer checks twice. Maximum absolute GU error
+normalized by sum of magnitudes 3.961e-8, all 1048576 final
+values per process bit-identical. Compiler reported retry for
+four Down=1680 specializations. No spill attribution. Mean us
+for 64 jobs by layer*10+host in 0..3 order
+
+    0  491.83  423.81  451.90  448.45
+    1 7759.13 7647.73 8316.66 7738.50
+    40 439.61  387.15  413.14  402.40
+    41 7026.92 6943.58 7753.47 7026.06
+
+Four-round win counts for 1/0,2/0,3/1,3/2,3/0 respectively
+
+    0  4 4 0 3 4
+    1  3 0 2 4 2
+    40 4 3 1 4 4
+    41 3 0 3 4 3
+
+Q4/Q6 beats Q8/Q8 on GPU both layers but misses the Q4/Q8
+gate and CPU repeatability. No promotion. Test the direct
+Q6 extraction cost independently. Retire checked files.
+
+    0 0 678.5801 431.5419 451.5121 441.2068 438.8574 447.6315 420.6362 452.6971
+    0 1 453.5367 420.6558 448.3601 439.4222 447.2117 452.0184 422.6054 471.0816
+    0 2 456.6884 423.3469 451.2392 444.5067 445.4379 456.2216 425.0827 454.9742
+    0 3 460.5951 424.6204 452.655 444.3153 486.604 455.5758 422.0212 506.475
+    1 0 8035.9355 7620.664 7982.149 7596.058 7356.2065 8401.3975 8088.274 7719.2045
+    1 1 7201.766 7245.2085 8330.3945 8082.2575 7779.3275 7776.908 7522.2645 7713.394
+    1 2 7214.841 7263.633 8225.3015 7612.1785 7453.6355 8266.3885 7941.9085 7730.5005
+    1 3 7914.572 7569.7085 9353.073 8263.203 7765.1365 8197.6595 7930.176 8542.849
+    40 0 621.6252 381.1775 404.5251 402.713 403.2341 412.2498 382.808 413.6578
+    40 1 412.6733 381.6898 414.6268 402.7195 403.3438 432.9622 383.7521 414.3339
+    40 2 420.7516 385.2523 415.043 404.793 403.0168 410.6642 423.413 411.3193
+    40 3 412.2 379.7867 407.6624 400.7173 398.6627 407.4066 379.311 410.2966
+    41 0 7528.1655 7305.6315 8202.8145 8141.769 7368.7655 8240.5605 6810.5205 7095.3615
+    41 1 6945.6545 7206.6355 7387.506 6956.1945 6935.225 7776.888 6800.9975 7070.81
+    41 2 6985.259 6877.802 7442.2885 6682.8705 6796.2835 7566.9585 6736.6215 6956.811
+    41 3 6592.49 6894.323 7737.364 6596.5175 6730.8205 7673.3435 6916.069 7040.824
+
+    /tmp/strata-q4-gumix-Beqq6sna
+    build.sha256 103 961005e9b7f1bd84eb249b58ff1972024f728b86a2b5895ad1645c79a2cf863d
+    clean 3227 2be95d15c5f2df4a12a66f11964d78638d813e61c71153460b5b8436cdc16115
+    screen 1570568 bbc6232fabe7addfb8f1e29b30d5dc71a1d6d2ae4e964d0fb2f5700ab5ba2432
+    trace 238365 09be54567647c95945944f594199ca43e6bed4594be0bb2aebd48b4463993f36
+
+##### Q6 up plane alignment
+
+Q4/Q6 lost to Q4/Q8 on GPU in both layers despite fewer bytes.
+Isolate the odd 210-byte block load repairs by grouping the eight
+code fields, scales and half multipliers in each up row. No padding,
+retraining or arithmetic changes. Same G24 component run.bash,
+checks and 01233210 order as 362480c0cb, arms Q8/Q8, Q4/Q8,
+Q4/Q6, Q4/Q6 aligned. Require byte inverse on all transformed rows,
+unchanged down and scalar GU checks against original bytes, exact
+final equality 2 vs 3 and CPU vs GPU. Stop on failure. Require
+lower mean and at least three of four paired round wins per layer
+vs 2 for each device independently. Compare against 1 and 0 for
+context. Repack once outside timing. Keep samples and digests and
+retire transient files after verification. No model claim.
+
+c1b11aa346 passed both processes, inverse, 37 direct launches,
+eight graph submissions, eight scalar checks (max normalized
+3.961e-8), 1048576 CPU/GPU output values per process and exact
+2 vs 3. Means in microseconds in arm order
+
+    0   480.78 425.12 443.47 436.23
+    1  8082.63 8010.07 8126.78 8127.52
+    40  440.23 381.68 397.19 390.64
+    41 7447.26 7870.38 7744.33 7487.34
+
+Aligned wins 4/4 rounds per GPU layer over ordinary Q6 but
+loses 4/4 to Q4/Q8. CPU wins 3/4 each over ordinary Q6 but
+fails layer 0 mean. Hold aligned layout. Retain the component as
+an independent parity fixture for production mixed dispatch.
+No claim about bandwidth or total model speed. Retire transient files.
+
+    0 0 667.7061 425.8539 435.4326 431.2495 427.4161 434.3324 419.5635 452.0493
+    0 1 453.4242 420.2473 434.5526 425.3268 431.1918 438.6197 426.8015 454.2292
+    0 2 458.0699 423.3946 488.2408 432.4189 475.3435 438.8056 422.014 452.663
+    0 3 456.9571 441.8589 438.836 432.554 434.3725 438.97 421.1889 451.119
+    1 0 7737.2605 7580.3855 7544.3775 8195.5385 7563.2985 7697.8715 8194.0605 7994.82
+    1 1 7675.775 7837.6145 8087.7855 7818.388 8055.4545 8032.982 8083.5825 8263.8365
+    1 2 8279.972 8073.9095 8739.5715 8715.597 8241.825 8432.7945 8128.7575 7950.652
+    1 3 8249.805 8037.801 8295.1055 7944.2555 8485.8045 8183.746 8144.417 8508.8825
+    40 0 622.7601 382.1193 396.0757 391.5717 388.9113 393.5788 381.2332 414.4528
+    40 1 422.4984 382.3732 398.7983 390.7608 390.2358 400.3282 381.9831 414.0973
+    40 2 411.8909 382.5609 396.6853 390.7507 391.5833 399.7537 381.8755 413.1832
+    40 3 409.8195 379.3624 396.8582 391.1117 390.2284 395.4025 381.9291 413.1473
+    41 0 7781.6045 7505.5445 7696.7095 8549.459 8248.448 7950.9025 7922.069 7767.4325
+    41 1 7460.7705 8745.7085 8069.962 7215.8095 7041.131 7406.0775 7638.866 7128.996
+    41 2 7376.497 8892.4195 8791.4895 7176.1445 7238.5925 6966.1745 7247.8595 7222.9725
+    41 3 7420.57 7480.608 7397.577 7278.242 7150.8825 7675.7295 7529.971 7419.242
+
+    /tmp/strata-q4-gumix-ZEnJRvUj
+    build.sha256 103 e16bd5d8011b1a3798e41b5ffdf0a8b888d8f643e7cbd54a1a0cf59980dc0fb7
+    clean 3226 b30bd1fd3e9f8a2caca27748641355d3a7dc10fcc819c025ff4a1803a462d4ee
+    screen 1554048 9804610769fce092f4439b4f6ed758d4c8364024bafa1737f74454e08af79ea5
+    trace 238358 9e428eb6d6cf4705c1928db630863cb43bb541df46f3540b0bd98e86bfcdc0eb
+
+##### Residency audit follow-up
+
+G24 serial serve generate.cpp allocates a distinct d_res at
+6925 and verify.cpp reads it at 1735. After the previous verifier
+returns, the adaptive worker can replace bytes and clear the old
+host entry (9569-9604). The caller joins at 13735. With default
+lag one and blocking apply, 13517-19 leads to wait_and_throw at
+9374 before publication at 9408. A join alone would not drain
+the device queue. Nondefault STRATA_ADAPT_LAG>1 can skip apply,
+and STRATA_ADAPT_NOWAIT=1 can return before completion. In these
+branches the old device entry could still identify a reused slot.
+Test the optional modes against a forced old-slot hit and require
+invalidation before use or a blocking fallback. Do not attribute
+G21 8P4 to either optional setting. Keep the unmatched run held.
+
+After push run /usr/bin/python3 -B bench/sycl/q4_residency_lag.py.
+Extract G24 serial serve flags, event gate and apply decision
+from pinned local Niko MIT panel. Simulate successful replacement
+before an old hit, no intervening KV growth. Lag one, lag two and
+nonblocking lag one each with event pending or ready at decision,
+then compare mandatory blocking. Expect stale for lag two both
+times and nonblocking pending only, all blocking controls published.
+Stop on disagreement. Preserve source and binary digests, retire
+temporary fixture. This tests control flow under modeled completion
+order only, with no evidence of those settings in 8P4.
+
+35e6a68b11 reproduced all three predicted stale decisions. In
+ready order pending/complete the lag-one result was published/
+published, lag-two stale/stale, nonblocking stale/published.
+All six forced blocking controls published. The host fixture
+assumes overwrite before the next hit and distinct host and
+device tables. This is an optional-mode correctness risk even
+with successful transfers. Keep both options out of comparisons.
+Require a guard in the next panel build and recheck both serial
+loops before allowing either. No G21 causal finding.
+
+    source f9fdf4087e243414f29d86c82572bbf68d934040b88620f492397bbb7ec03267
+    probe 17000 c9c25c5de326dbc3dc46e0e28cb6058aa179ebed73cf51db8935319df41b57b3
