@@ -110,15 +110,21 @@ void panel_gpu(int order,int layer,int shape,const int* width,const uint8_t* con
                 throw std::runtime_error("ordered scatter");
             q.memcpy(y.data(),d.y,y.size()*4);
             q.memcpy(panels.data(),d.panels,count*sizeof(prefill::Panel)).wait_and_throw();
+            bool positive=false,negative=false;
             for(int e=0;e<16;++e) for(int i=0;i<width[e];++i) {
                 int r=g.offset[e]+i,m=i%8;
                 auto& p=panels[(g.padded[e]+i)/8];
+                if(shape<0) for(int c=m*512;c<(m+1)*512;++c) {
+                    positive|=p.gate[c]>=80.f;
+                    negative|=p.gate[c]<=-110.f;
+                }
                 if(p.invalid[m] || std::memcmp(steps+r,p.step+m,4))
                     throw std::runtime_error("panel scale");
                 for(int t=0;t<16;++t)
                     if(std::memcmp(codes+r*512+32*t,p.a+(8*t+m)*8,32))
                         throw std::runtime_error("panel codes");
             }
+            if(shape<0 && !(positive && negative)) throw std::runtime_error("panel tail coverage");
             for(int i=0;i<int(y.size());++i) {
                 float ref=i<2048 || i>=(n+1)*2048?-12345.f:expected[i-2048];
                 if(std::memcmp(&ref,&y[i],4)) {

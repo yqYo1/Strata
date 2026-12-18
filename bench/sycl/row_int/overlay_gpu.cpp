@@ -116,12 +116,18 @@ void validate_gpu(int layer,int batch,int groups,int split,const uint8_t* const*
     q.memcpy(actual.data(),d.output,actual.size()*sizeof(float)).wait_and_throw();
     for(int i=0;i<batch;++i)
         if(x[i].invalid) throw std::runtime_error("invalid input");
+    bool positive=false,negative=false;
     for(int m=0;m<hits;++m) {
+        if(order==-2) for(float g:host[m].gate) {
+            positive|=g>=80.f;
+            negative|=g<=-110.f;
+        }
         auto& mid=host[m].mid;
         if(mid.invalid || std::memcmp(steps+m,&mid.step,4) ||
            std::memcmp(codes+512*m,mid.a,512))
             throw std::runtime_error("down activation");
     }
+    if(order==-2 && !(positive && negative)) throw std::runtime_error("decode tail coverage");
     for(int i=0;i<66*2048;++i) {
         float ref=i>=2048 && i<65*2048?expected[i-2048]:-12345.f;
         if(std::memcmp(&actual[i],&ref,4)) {
@@ -171,4 +177,16 @@ void check_combine(int layer,int batch,int cpu,int order,const uint8_t* mask,
         }
     }
     if(order>=0) std::puts("");
+}
+
+void check_tail_gpu(const float* gates,const float* up,float* result,int n) {
+    auto& d=device();
+    auto& q=d.q;
+    float *x=d.allocate<float>(n), *u=d.allocate<float>(n), *y=d.allocate<float>(n);
+    q.memcpy(x,gates,n*sizeof(float));
+    q.memcpy(u,up,n*sizeof(float));
+    q.parallel_for(sycl::range<1>(n),[=](sycl::id<1> i) {
+        y[i[0]]=row_swiglu(x[i[0]],u[i[0]]);
+    });
+    q.memcpy(result,y,n*sizeof(float)).wait_and_throw();
 }

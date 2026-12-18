@@ -32,8 +32,10 @@ int main(int argc,char** argv) try {
         seed=1664525u*seed+1013904223u;
         h=_cvtss_sh((int(seed>>16)-32768)*0x1p-16f,0);
     }
-    for(int layer:{0,5}) for(int shape:{0,32,512}) {
-        if(order>=0 && !shape) continue;
+    for(int layer:{0,5}) for(int shape:{0,32,512,-1}) {
+        if(order>=0 && shape<=0) continue;
+        auto data=input;
+        if(shape<0) for(auto& h:data) h=_cvtss_sh(_cvtsh_ss(h)*1024.f,0);
         int width[]={1,7,8,9,15,16,17,31,32,33,47,63,64,65,127,257};
         int tok[8192],n=0;
         const uint8_t* records[16];
@@ -43,17 +45,17 @@ int main(int argc,char** argv) try {
         for(int e=0;e<16;++e) {
             auto record=Layout::expert(bytes,layer,(53*e+97)%256);
             records[e]=record.data();
-            if(shape) width[e]=shape;
+            if(shape>0) width[e]=shape;
             for(int i=0;i<width[e];++i,++n) {
                 tok[n]=((i*73+(e/2)*37)%512)*2+e%2;
                 float x[2048];
-                for(int j=0;j<2048;++j) x[j]=_cvtsh_ss(input[tok[n]*2048+j]);
+                for(int j=0;j<2048;++j) x[j]=_cvtsh_ss(data[tok[n]*2048+j]);
                 decode::expert<1>(record,layer,signs,x,std::span(out).subspan(n*2048,2048),work);
                 steps[n]=work.step[0];
                 std::memcpy(codes.data()+512*n,work.a,512);
             }
         }
-        panel_gpu(order,layer,shape,width,records,signs.data(),input.data(),tok,out.data(),
+        panel_gpu(order,layer,shape,width,records,signs.data(),data.data(),tok,out.data(),
                   codes.data(),steps.data());
     }
     if(munmap(p,size)) return 6;
