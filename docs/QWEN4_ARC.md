@@ -23056,3 +23056,54 @@ invalid and exact AVX2 checks for every mode. Stop on error.
 Require faster mean in both orders per layer for 1/0, 3/2,
 2/0, 3/1 and combined 3/0 respectively. No model adoption.
 Retire temporary build on success per controller.
+
+Byte planes at 18e56413cb7462da8caf3f9e3e7d0c21c57a4075.
+    component (56984, 'ed62479b5ce96c8f55c518a5387d3362bbb24a3edb0b98f1b2006f28149f7dde') (601912, '6866baba2c505eafbee59f4935cdd4c6269bb759bb249948269009d4477765c5')
+    order -1
+    oracle 0 d2c2a4ef17aa7b4f9f766e9c0044cee3d3fdb4ad4193261c005dba91c3f52124
+    oracle 5 43a18b35bbb2627d9a92c0302e22a6512110023ba68da52cf183d7e464ef6918
+    oracle 39 fdec3ca756461db4343a280cdee0f9aa67e4195c418be1bdd9cae42606f24561
+    layer 0 groups 36 padded 265920
+    layer 5 groups 37 padded 265760
+    layer 39 groups 36 padded 265856
+    PASS
+
+    order 2
+    layer 0 groups 36 padded 265920 100493.984 99795.549 86186.832 85425.940 100373.087 99921.767 86138.120 85465.143 100408.704 99789.888 86058.601 85534.404
+    layer 5 groups 37 padded 265760 101690.556 101357.921 91589.291 91068.221 101840.700 101221.093 91565.116 91178.358 101674.858 101178.713 91611.603 90965.577
+    layer 39 groups 36 padded 265856 102330.241 101545.844 91956.422 91398.673 102263.425 101629.742 92062.733 91269.139 102312.638 101671.782 92125.221 91387.522
+    PASS
+
+    order 0
+    layer 0 groups 36 padded 265920 100366.083 99731.480 86019.557 85404.650 100521.676 99893.184 86148.109 85506.501 100397.233 99755.374 86008.707 85419.317
+    layer 5 groups 37 padded 265760 101810.924 101315.822 91526.223 91193.417 101828.697 101379.632 91540.009 91000.453 101711.706 101283.150 91673.581 91153.070
+    layer 39 groups 36 padded 265856 102137.258 101536.277 92045.971 91510.925 102152.055 101535.575 92100.975 91409.133 102186.119 101666.822 92067.052 91422.799
+    PASS
+
+    order 1
+    layer 0 groups 36 padded 265920 85569.750 86127.971 99795.049 100457.406 85426.190 86144.582 99765.123 100536.856 85408.247 86196.410 99784.279 100395.479
+    layer 5 groups 37 padded 265760 91177.897 91685.743 101387.526 101880.104 91118.155 91528.257 101343.674 101702.610 91161.507 91527.796 101158.355 101824.078
+    layer 39 groups 36 padded 265856 91376.682 92062.122 101672.533 102283.523 91339.252 91920.004 101657.175 102315.584 91356.975 91968.406 101729.470 102202.120
+    PASS
+
+All five contrasts passed on all three layers in both clean
+orders. Means in ms for direct, gate/up, down and both.
+
+    L0   100.446   99.787   86.108   85.456
+    L5   101.793  101.311   91.580   91.134
+    L39  102.213  101.633   92.027   91.403
+
+The down projection accounts for most of the saving. AVX2 hashes
+match daf6b4b77e. This is a within-format gain. The prior G25
+numbers come from another binary. Temporary products retired.
+
+### Byte-plane weight reuse
+
+Test halving issued byte-plane loads by sharing each pair of
+tiles over 32 instead of 16 rows. Added register pressure may
+offset the savings. Both projections use byte planes throughout.
+Bit 0 sets gate/up to 32, bit 1 sets down to 32. Mode 2 reproduces
+the previous combined configuration at L0, mode 0 elsewhere.
+Same live command, conditions, exact validation, stopping,
+retirement and five comparisons as 18e56413cb. Retain the three
+banks for this comparison and review for a direct G25 retest.

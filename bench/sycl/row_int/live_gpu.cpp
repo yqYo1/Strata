@@ -181,15 +181,15 @@ void live_gpu(int order,int layer,const uint8_t* records,const float* signs,cons
                 auto panels_out=d.panels;
                 auto sign=d.signs+layer*2560;
                 prefill::gather<128>(q,g,d.tok+first,d.cache,panels_out);
-                if(mode&1) prefill::byte_product<false,false,2>(d.scratch,q,g,panels_out,d.y);
-                else prefill::product<false,false,2>(q,g,panels_out,d.y);
+                if(mode&1) prefill::byte_product<false,false,4>(d.scratch,q,g,panels_out,d.y);
+                else prefill::byte_product<false,false,2>(d.scratch,q,g,panels_out,d.y);
                 prefill::pack<true,32,4>(q,g,nullptr,d.tok+first,sign+2048,panels_out);
-                auto project=[&]<bool six,int tiles>() {
-                    if(mode&2) prefill::byte_product<true,six,tiles>(d.scratch,q,g,panels_out,d.y);
-                    else prefill::product<true,six,tiles>(q,g,panels_out,d.y);
+                auto project=[&]<bool six>() {
+                    if(mode&2) prefill::byte_product<true,six,4>(d.scratch,q,g,panels_out,d.y);
+                    else prefill::byte_product<true,six,2>(d.scratch,q,g,panels_out,d.y);
                 };
-                if(layer<5) project.template operator()<false,4>();
-                else project.template operator()<true,2>();
+                if(layer<5) project.template operator()<false>();
+                else project.template operator()<true>();
                 prefill::link_rows(rows,tok+first,last.data(),plan.data()+first);
                 q.memcpy(d.links+first,plan.data()+first,rows*sizeof(prefill::Link));
                 prefill::accumulate<4>(q,rows,d.links+first,d.weights+first,d.y,d.bank+2048);
