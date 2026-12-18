@@ -27118,3 +27118,40 @@ without PP fences. Then clean 1001 and 0110. Require work
 unchanged, compare adjacent pairs, inspect both directions
 and spread. Only call consistent loss if all four lose.
 No adoption on mixed evidence. Stop on same errors.
+
+##### Prompt reuse reverse-order decode results
+
+4c3c42ce6e repeat exited zero. Same 235 visits, pinned
+IDs, 534992/582080 hits, 1570/1584 accepted, all ten
+answers correct. No observed driver fault. Columns as in
+the paired results, profile now measures decode only.
+
+    regular 1 profile 16730.7 1958.6 16.790594 12045.3 149.9 28.788219
+    regular 0 profile 17296.7 1894.5 17.356327 11897.4 151.7 29.206275
+    regular 1 clean 16686.7 1963.8 16.748639 11977 150.7 28.677192
+    regular 0 clean 17247.9 1899.9 17.309623 11889.3 151.8 29.150447
+    regular 0 clean 17248.6 1899.8 17.310423 11917.7 151.5 29.179156
+    regular 1 clean 16715.7 1960.4 16.776435 11925.8 151.4 28.654719
+    regular 0 clean 17277.8 1896.6 17.338133 11894.7 151.7 29.184598
+    regular 1 clean 16722.8 1959.5 16.786574 11961.1 150.9 28.696201
+    regular 1 clean 16729.6 1958.7 16.789624 11869 152.1 28.612194
+    regular 0 clean 17271.3 1897.3 17.330487 11973.8 150.7 29.257695
+
+    strata decode timing: 235 windows, avg T 7.74, 7.68 tokens/window, 51.26 ms/window = verify 39.58 (GPU-reach wait 24.87 + per-layer host 10.88 [plan 0.18 actq 0.00 jobs 0.02 CPU 10.51] + stage 0.05) + commit/emit 0.85 + draft 8.33; per layer-window: CPU experts 4.23 (5.01 entries), VRAM hits 56.91, PCIe 0.00
+    strata decode timing: 235 windows, avg T 7.74, 7.68 tokens/window, 50.63 ms/window = verify 38.95 (GPU-reach wait 24.92 + per-layer host 10.22 [plan 0.16 actq 0.00 jobs 0.02 CPU 9.88] + stage 0.05) + commit/emit 0.79 + draft 8.18; per layer-window: CPU experts 4.23 (5.01 entries), VRAM hits 56.91, PCIe 0.00
+
+Each adjacent PP and first T comparison favors reuse.
+PP averages 1898.4 vs 1960.6, 547.7 ms saved. Generation
+time changes +87.7, +8.1, +66.4, -104.8 ms. Three losses
+and one win, mean +14.35 ms over 1805 generated. The
+predeclared consistent loss condition is false, yet five
+of six pairs across both trials lost. Do not dismiss
+the risk. CPU expert interval +0.63 ms/window with the
+same work in one profile. GPU-reach wait -0.05. Neither
+proves causality. Hold adoption. Next isolate compact host
+packing vs full host staging with the same retained GPU
+pointers, check CPU service and phase handoff. Cache
+experiment retained for that matched control only.
+Retire /tmp/strata-row-engine-71r3qi85 after verifying all
+14 products and source from 498bf55696 against 4c3c42ce6e.
+G25 and overlay still needed.
