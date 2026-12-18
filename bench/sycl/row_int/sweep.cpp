@@ -50,6 +50,31 @@ struct Sweep {
     size_t reused=0;
     bool early() const { return mode==6 || mode==8; }
     uint8_t* current() const { return resident && layer==39 ? resident.get() : weights; }
+    // Indexed by original expert id. Misses occupy a packed prefix of
+    // the single device slab, whose writes follow all prior readers.
+    struct Batch {
+        const uint8_t* records[256]{};
+        int misses[256]{};
+        int count=0;
+    };
+    std::vector<Batch> cache;
+    const uint8_t* record(int e) const {
+        return cache.empty()?current()+e*Layout::stride(layer):cache[layer].records[e];
+    }
+    void prepare(int l) {
+        const auto* src=map+Layout::offset(l);
+        auto stride=Layout::stride(l);
+        if(cache.empty()) {
+            std::memcpy(stage,src,256*stride);
+            return;
+        }
+        const auto& batch=cache[l];
+        for(int i=0;i<batch.count;) {
+            int first=i++;
+            while(i<batch.count && batch.misses[i]==batch.misses[i-1]+1) ++i;
+            std::memcpy(stage+first*stride,src+batch.misses[first]*stride,(i-first)*stride);
+        }
+    }
     sycl::queue& q;
     int mode,layer=-1,offset=hits;
     size_t sent=0,allocated=0;
@@ -145,11 +170,33 @@ std::shared_ptr<Sweep> open(sycl::queue& q,const Resident& resident,int64_t rows
     return state;
 }
 
+void bind_cache(Sweep& s,const uint8_t* const* kept) {
+    if(s.mode!=5 || s.layer!=-1 || !s.cache.empty()) throw std::runtime_error("row cache mode");
+    s.cache.resize(40);
+    int total=0;
+    for(int l=0;l<40;++l) {
+        auto& b=s.cache[l];
+        for(int e=0;e<256;++e) {
+            if(auto ptr=kept[l*256+e]) {
+                b.records[e]=ptr;
+                ++total;
+            } else {
+                b.records[e]=s.weights+Layout::stride(l)*b.count;
+                b.misses[b.count++]=e;
+            }
+        }
+    }
+    if(total!=1425) throw std::runtime_error("row cache coverage");
+    std::fprintf(stderr,"ROWKEEP slots=%d\n",total);
+}
+
 void begin(Sweep& s,int layer,const uint16_t* x) {
     if(s.offset!=hits || layer!=s.layer+1 || layer>=40 || !x) throw std::runtime_error("layer order");
     s.layer=layer;
     s.offset=0;
-    auto bytes=256*Layout::stride(layer);
+    auto stride=Layout::stride(layer);
+    auto bytes=(s.cache.empty()?256:s.cache[layer].count)*stride;
+    s.reused+=256*stride-bytes;
     auto src=s.map+Layout::offset(layer);
     auto start=Sweep::Clock::time_point{};
     if(s.profile) {
@@ -159,7 +206,7 @@ void begin(Sweep& s,int layer,const uint16_t* x) {
     const bool cached=s.resident && layer==39;
     if(!cached && s.stage) {
         if(s.mode>=5 && (layer>0 || s.early())) s.pending.get();
-        else std::memcpy(s.stage,src,bytes);
+        else s.prepare(layer);
     }
     if(s.profile) {
         s.prepare_ms+=Sweep::ms(start);
@@ -168,23 +215,30 @@ void begin(Sweep& s,int layer,const uint16_t* x) {
     sycl::event uploaded;
     if(cached) s.reused+=bytes;
     else {
-        uploaded=s.q.memcpy(s.weights,s.stage?s.stage:src,bytes);
+        if(bytes) uploaded=s.q.memcpy(s.weights,s.stage?s.stage:src,bytes);
         s.sent+=bytes;
     }
     if(s.profile) {
-        if(!cached) uploaded.wait_and_throw();
+        if(!cached && bytes) uploaded.wait_and_throw();
         s.copy_ms+=Sweep::ms(start);
         s.projected=Sweep::Clock::now();
     }
     // The worker owns the single pinned slab only after the prior H2D.
     // The device slab stays in order with all consumers on the same queue.
     if(s.mode>=5 && layer<(s.resident?38:39)) {
-        s.pending=std::async(std::launch::async,[&s,layer,uploaded]() mutable {
-            uploaded.wait_and_throw();
-            std::memcpy(s.stage,s.map+Layout::offset(layer+1),256*Layout::stride(layer+1));
+        s.pending=std::async(std::launch::async,[&s,layer,uploaded,bytes]() mutable {
+            if(bytes) uploaded.wait_and_throw();
+            s.prepare(layer+1);
         });
     }
-    if(s.check_copy) {
+    if(s.check_copy && !s.cache.empty()) {
+        std::vector<uint8_t> back(stride);
+        for(int e=0;e<256;++e) {
+            s.q.memcpy(back.data(),s.record(e),stride).wait_and_throw();
+            if(std::memcmp(back.data(),src+e*stride,stride))
+                throw std::runtime_error("row cache copy mismatch");
+        }
+    } else if(s.check_copy) {
         std::vector<uint8_t> back(8<<20);
         for(size_t i=0;i<bytes;i+=back.size()) {
             size_t length=std::min(back.size(),bytes-i);
@@ -205,7 +259,7 @@ void group(Sweep& s,int first,int rows,int count,const int* ids,const int* sizes
     pp::Group g;
     for(int i=0;i<count;++i) {
         if(ids[i]<0 || ids[i]>=256) throw std::runtime_error("expert index");
-        g.add(s.current()+ids[i]*Layout::stride(s.layer),sizes[i]);
+        g.add(s.record(ids[i]),sizes[i]);
     }
     if(g.offset[count]!=rows) throw std::runtime_error("row coverage");
     for(int i=0;i<rows;++i)
@@ -257,7 +311,7 @@ void group(Sweep& s,int first,int rows,int count,const int* ids,const int* sizes
 void finish(Sweep& s) {
     int bad=0;
     s.q.memcpy(&bad,s.bad,4).wait_and_throw();
-    if(bad || s.layer!=39 || s.offset!=hits || s.reused!=(s.resident?tail_bytes:0) ||
+    if(bad || s.layer!=39 || s.offset!=hits || (s.cache.empty() && s.reused!=(s.resident?tail_bytes:0)) ||
        s.sent+s.reused!=Layout::total_bytes)
         throw std::runtime_error("invalid row sweep");
     if(s.profile) std::fprintf(stderr,"ROWCLOCK prep_ms=%.3f h2d_ms=%.3f work_ms=%.3f\n",

@@ -27028,3 +27028,23 @@ after verifying all 14 products from 934ac49bf7 via
 Indexed ten independent clean pairs. Retired all 14 verified
 private products (174058183 bytes). Rebuild and pin a fresh
 manifest before any further trial.
+
+##### Row-v1 prompt reuse build
+
+Mode 5 sent 19524485120 B in 3010 ms of fenced H2D
+(6.49 GB/s effective in the earlier staging trial).
+Row-v1 now shares immutable weight bytes across phases.
+The paired placement test leaves 1425 of 2488 slots after
+the 1063-slot loan. Avoid a projected 2.39 to 2.76 GB
+or 0.37 to 0.43 s at that rate without another allocation.
+No bus saturation claim. New private implementation in
+engine.py and sweep only, pinned MIT G25 source and recipe.
+Build all consumers of sweep.hpp. No driver or queue change.
+Same in-order slab, host waits on the last upload before
+next preparation. Read the live loan-masked host table and
+verify inverse mapping, slot bounds and room. Miss packing
+and the corresponding pointer map must change together
+to keep original expert order. Test against unmodified
+payload order in the same executable. No decode edits.
+Hold only through NVFP4 and INT8 controls. Commit manifest
+and controller before trial.
