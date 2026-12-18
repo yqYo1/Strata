@@ -17528,3 +17528,18 @@ Retire private screen after recheck. Move to G25 panel integration.
     clean 1422 4a2d9c7786d1c3ceface7fea5f2225d4789e03d3025276ced4d463d72d32a371
     screen 689576 a2ed85d2434082eb07047e6d4277720880a112e938e264febc70974f2870af45
     trace 1668289 45eab8ac3a69fc68b22a0b008443dd6e2b587dc68c1355dbdbaa90fd50fd70d7
+
+##### G24 to G25 handoff
+
+The last G24 adapter consumer 111f42323c completed. Legacy
+mask zero remains the reference inside G25. Compare that path
+to G24 samples before interpreting any differences. Restore
+from 5561b5de71 if required. Admission, archived source, recipe,
+generated inputs, executable hashes, ownership and dependencies
+checked before retirement. G24 panel only, 174 files 565824026 B,
+sorted file digest list SHA256
+5ecefb92e7960f4e81fcf0c2032a977d682437f7c1ddf08057164a9dd74a041f.
+Retain ordinary and unified fallbacks. Patch 46 matches tested
+adapter header bytewise, limits split packs to experimental
+single-card DFlash2 and rejects ordinary prefill. Sequential
+private index G25 diff 230677aec948211579083ed5fcdf1d696d26ce5276aec320a87ae6c1f327e69a.
