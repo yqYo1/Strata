@@ -23548,3 +23548,10 @@ time twice for 4/2, 5/4, 5/2 and each versus stock separately.
 Mode 5 requires mode 4 storage, even if 4 loses to 2. Preserve
 all results. Stop on error. No adoption or decode measurement.
 Review the temporary executable and archive after this trial.
+
+Built e9e423f11f5d454fc1ac573974a94e3146ffa553 in
+/tmp/strata-row-capture-14jo5g2_. Use as STRATA_ROW_OBSERVER
+in the same 171de3bf82 command. Only the controller changes.
+Check byte readback counts and positive fenced H2D and work
+intervals bounded by prompt time before uninstrumented runs.
+    {"prefill.cpp": [498597, "7296eb3a7bb057fd45ad946ccafaa6e4054e3a4fddcba5860b29b57a5c78863a"], "prefill.cpp.o": [1377632, "74988a49e62689373712bba6cb153f97c8d20ad9a4a0d49569be7bc6c6bafea6"], "libstrata_prefill.a": [7806130, "29ff71379ca1637dd215b9d6fb30d159acaf7f84fc0d3280324257e56b7c94a4"], "strata": [165784456, "e99b87198e36136137b5e28220bfdcbee520c67b56b9dcbb16e4ba21d98ff3be"], "sweep.o": [380168, "8830fec7b5646a701e838e1e587da7db03e0b122bf610ff0e589f505861d5307"]}
