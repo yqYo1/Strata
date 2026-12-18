@@ -1,5 +1,7 @@
 #include <sycl/sycl.hpp>
 #include <array>
+#include <numeric>
+#include <atomic>
 #include <sycl/ext/intel/math.hpp>
 #include <immintrin.h>
 #include <algorithm>
@@ -340,6 +342,7 @@ struct Legacy {
 int main(int argc,char** argv) {
     if(argc!=4) return 2;
     const bool trace=!strcmp(argv[3],"trace");
+    const bool profile=!strcmp(argv[3],"profile");
     sycl::queue q(sycl::gpu_selector_v,[](sycl::exception_list e){
         for(auto ex:e) std::rethrow_exception(ex);
     },sycl::property::queue::in_order{});
@@ -439,11 +442,11 @@ int main(int argc,char** argv) {
         launch[b](q,w[0],x,out,route,plan.size[b]);
         finish(q,out,z);
     };
-    if(!trace) {
+    if(!trace&&!profile) {
         for(int b=0;b<4;++b) for(int j=0;j<64;++j) step(b);
         q.wait_and_throw();
     }
-    if(!trace) for(int r=0;r<3;++r) for(int b:{0,1,2,3,3,2,1,0}) {
+    if(!trace&&!profile) for(int r=0;r<3;++r) for(int b:{0,1,2,3,3,2,1,0}) {
         for(int j=0;j<4;++j) step(b);
         q.wait_and_throw();
         auto start=std::chrono::steady_clock::now();
@@ -454,6 +457,6 @@ int main(int argc,char** argv) {
     }
     for(auto p:w) sycl::free(p,q);
     sycl::free(route,q); sycl::free(z,q); sycl::free(raw,q); sycl::free(x,q); sycl::free(out,q);
-    if(!trace) host_trials(arms[0],arms[1],source.data(),plan);
+    if(!trace) host_trials(arms[1],source.data(),plan,profile);
     printf("decode PASS\n");
 }

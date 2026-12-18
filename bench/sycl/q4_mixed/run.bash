@@ -63,7 +63,7 @@ timeout 180 "$compiler/bin/icpx" -std=c++20 -fsycl -O3 -Xarch_host -fno-associat
     -Xarch_host -march=znver3 -pthread "$dir/decode.cpp" "$state/build/libstrata_quant.a" -o "$out/screen"
 sha256sum "$out/screen" | tee "$out/build.sha256"
 stat -c %s "$out/screen"
-for mode in trace clean; do
+for mode in trace profile clean; do
     check
     sha256sum --check "$out/build.sha256"
     extra=()
@@ -80,14 +80,16 @@ for mode in trace clean; do
         STRATA_COPY_ENGINE=0 STRATA_SYCL_PREFILL_SAME_QUEUE=1 STRATA_SYCL_VERIFY_NATIVE_CAPTURE=0 \
         SYCL_CACHE_PERSISTENT=0 ZES_ENABLE_SYSMAN=0 'UR_LOG_LEVEL_ZERO=level:warning;flush:warning;output:stderr' \
         "${extra[@]}" "$out/screen" "$t" "$s" "$mode") >"$out/$mode" 2>&1
-    grep -E '^(device |routed |checked |legacy |gate |pool |time |decode PASS)' "$out/$mode"
+    grep -E '^(device |routed |checked |legacy |profile |gate |pool |time |decode PASS)' "$out/$mode"
     grep -q '^decode PASS$' "$out/$mode"
     test "$(grep -c '^checked ' "$out/$mode")" = 4
     if grep -E 'UR_RESULT_ERROR|SYCL exception|device lost|mismatch' "$out/$mode"; then exit 1; fi
     if [[ $mode == trace ]]; then
         test "$(grep -c '<--- urEnqueueKernelLaunch.*UR_RESULT_SUCCESS' "$out/$mode")" = 9
+    elif [[ $mode == profile ]]; then
+        test "$(grep -c '^profile ' "$out/$mode")" = 24
     else
         test "$(grep -c '^time ' "$out/$mode")" = 24
-        test "$(grep -c '^pool ' "$out/$mode")" = 48
+        test "$(grep -c '^pool ' "$out/$mode")" = 24
     fi
 done

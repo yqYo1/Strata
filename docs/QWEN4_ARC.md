@@ -16181,3 +16181,18 @@ based on this sample. Retire standalone and logs.
     clean 1761 cd899027bffea1cf10f6af260b8d4e3633d1bbc011625a9368a7be013f899814
     screen 298376 e31e7d75b94776c42d9fe828859bd2228520f56586363f6719c547bc2af49468
     trace 51304 f4374d8b525fd7d784e793c5355323283647ad44d9445945e25638a6ee20a3f0
+
+#### Six-worker scheduling isolation
+
+Repeat 4853a0a854 GPU gates and timing unchanged. Separate profile
+process before clean. Six pinned workers, 24 synchronized windows per
+sample, three 01233210 rounds each. Static cyclic vs dynamic whole
+expert claims (2,3), 512 rows even vs 32 odd. Require finite and
+identical sampled sums by window and group, 1536 entries per sample.
+Profile worker wall, service, barrier, thread CPU seconds and entry
+extrema. Require service plus barrier within 98–100% of worker wall.
+CPU time overlaps both. Compare max worker us/window by mirrored
+pair means per round in clean only. Require all three rounds faster
+for a scheduling win at fixed tile and separately for tile at fixed
+schedule. Stop on errors. No attribution to DRAM saturation.
+Retire temporary outputs after compact results.

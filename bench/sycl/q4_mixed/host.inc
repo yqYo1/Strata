@@ -157,41 +157,83 @@ __attribute__((noinline)) static void route_cpu(Pair m,Route rt,const Activation
 }
 static constexpr std::array routes={route_cpu<q4,512>,route_cpu<q4,16>,
                                     route_cpu<q4,32>,route_cpu<q4,64>};
-static void host_trials(Pair plain,Pair mixed,const float* src,const Routing& plan) {
-    for(int workers:{1,6}) {
-        double seconds[6]={},sums[6][2]={};
-        std::barrier sync(workers);
-        auto worker=[&](int id) {
-            cpu_set_t mask;
-            CPU_ZERO(&mask); CPU_SET(workers==1?3:id,&mask);
-            if(pthread_setaffinity_np(pthread_self(),sizeof(mask),&mask)) std::abort();
-            alignas(64) float y[rows*tokens];
-            Activation a[tokens];
-            for(int round=0;round<3;++round) for(int b:{0,1,2,3,3,2,1,0}) {
-                auto m=mixed;
+static double thread_sec() {
+    timespec t;
+    if(clock_gettime(CLOCK_THREAD_CPUTIME_ID,&t)) std::abort();
+    return double(t.tv_sec)+double(t.tv_nsec)*1e-9;
+}
+static void host_trials(Pair mixed,const float* src,const Routing& plan,bool profile) {
+    constexpr int workers=6, windows=24;
+    using Clock=std::chrono::steady_clock;
+    std::array<double,workers> seconds{},cpu{},service{},waiting{};
+    std::array<int,workers> entries{};
+    std::barrier sync(workers);
+    std::atomic<int> next{0};
+    std::vector<float> checks(windows*32),reference;
+    auto worker=[&](int id) {
+        cpu_set_t mask;
+        CPU_ZERO(&mask); CPU_SET(id,&mask);
+        if(pthread_setaffinity_np(pthread_self(),sizeof(mask),&mask)) std::abort();
+        alignas(64) float y[rows*tokens];
+        Activation a[tokens];
+        for(int round=0;round<3;++round) for(int b:{0,1,2,3,3,2,1,0}) {
+            auto fn=routes[b%2?2:0];
+            if(!id) std::fill(checks.begin(),checks.end(),NAN);
+            int work=0;
+            double wait=0,active=0;
+            sync.arrive_and_wait();
+            auto start=Clock::now();
+            double c0=profile?thread_sec():0;
+            for(int pass=0;pass<windows;++pass) {
+                if(!id) next.store(0,std::memory_order_relaxed);
+                auto t0=profile?Clock::now():Clock::time_point{};
                 sync.arrive_and_wait();
-                auto start=std::chrono::steady_clock::now();
-                double sum=0;
-                for(int pass=0;pass<24;++pass) {
-                    for(int j=0;j<tokens;++j) prepare_cpu(src+j*n,a[j]);
-                    for(int i=id;i<32;i+=workers) {
-                        Route rt=plan.group[(i+pass)%32];
-                        rt.expert+=32*(pass%2);
-                        routes[b](m,rt,a,y);
-                        for(int j=0;j<rt.width;++j) sum+=y[j*rows+pass];
-                    }
+                if(profile) {
+                    wait+=std::chrono::duration<double>(Clock::now()-t0).count();
+                    t0=Clock::now();
                 }
-                seconds[id]=std::chrono::duration<double>(std::chrono::steady_clock::now()-start).count();
-                auto& prev=sums[id][0];
-                if(!std::isfinite(sum)||(prev&&sum!=prev)) std::abort();
-                prev=sum;
+                for(int j=0;j<tokens;++j) prepare_cpu(src+j*n,a[j]);
+                auto claim=[&](int i) {return b>=2?next.fetch_add(1,std::memory_order_relaxed):i;};
+                for(int i=claim(id);i<32;i=claim(i+workers)) {
+                    Route rt=plan.group[(i+pass)%32];
+                    rt.expert+=32*(pass%2);
+                    fn(mixed,rt,a,y);
+                    float sum=0;
+                    for(int j=0;j<rt.width;++j) sum+=y[j*rows+pass];
+                    checks[32*pass+i]=sum;
+                    work+=rt.width;
+                }
+                if(profile) {
+                    active+=std::chrono::duration<double>(Clock::now()-t0).count();
+                    t0=Clock::now();
+                }
                 sync.arrive_and_wait();
-                if(!id) printf("pool %d %d %d %.4f\n",workers,round,b,
-                    1e6*(*std::max_element(seconds,seconds+workers))/24);
+                if(profile) wait+=std::chrono::duration<double>(Clock::now()-t0).count();
             }
-        };
-        std::vector<std::thread> pool;
-        for(int i=0;i<workers;++i) pool.emplace_back(worker,i);
-        for(auto& t:pool) t.join();
-    }
+            seconds[id]=std::chrono::duration<double>(Clock::now()-start).count();
+            cpu[id]=profile?thread_sec()-c0:0;
+            waiting[id]=wait; service[id]=active; entries[id]=work;
+            sync.arrive_and_wait();
+            if(!id) {
+                if(reference.empty()) reference=checks;
+                if(memcmp(reference.data(),checks.data(),checks.size()*4)||
+                   !std::all_of(checks.begin(),checks.end(),[](float v){return std::isfinite(v);})||
+                   std::accumulate(entries.begin(),entries.end(),0)!=windows*jobs) std::abort();
+                if(profile) {
+                    double wall=0,run=0,used=0,stall=0;
+                    for(int i=0;i<workers;++i) {
+                        wall+=seconds[i]; run+=service[i]; used+=cpu[i]; stall+=waiting[i];
+                    }
+                    if(run+stall>wall+1e-6 || wall-run-stall>wall*.02) std::abort();
+                    printf("profile %d %d %.5f %.5f %.5f %.5f %d %d\n",round,b,
+                           wall,run,stall,used,*std::min_element(entries.begin(),entries.end()),
+                           *std::max_element(entries.begin(),entries.end()));
+                } else printf("pool %d %d %d %.4f\n",workers,round,b,
+                             1e6*(*std::max_element(seconds.begin(),seconds.end()))/windows);
+            }
+        }
+    };
+    std::vector<std::thread> pool;
+    for(int i=0;i<workers;++i) pool.emplace_back(worker,i);
+    for(auto& t:pool) t.join();
 }
