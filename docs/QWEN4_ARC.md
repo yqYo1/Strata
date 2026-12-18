@@ -17752,3 +17752,33 @@ isolate97 only. Retire failed captures. Repeat both arms with
 unchanged gates, order, tests and retention.
 
     /tmp/strata-q4-history-v88nbvo4 10 4703438 74f102a2ca8851cdf18b4d4171a1b0f2a9296cd47a06ce52021f426e476befe7
+
+##### G25 isolated L2 placement result
+
+782703f13d passed 76 tests and both independent controls. Same
+2244 slots, 1599 MiB free and 967 loan/refill. No exchanges.
+Stock and modified profile in that order, same columns and
+digest definitions as crossover.
+
+    A 20687.4 1604.1 20.761 34769.8 60.282 55.481
+    P 20688.5 1604 20.761 33383.4 61.408 54.095
+
+    fixed-cold prefix 0 windows 305 hits 197000 695360 swaps 0 0 1c84255aa6f52a2641c95dd51f701f0fb3629bcf7c763cc73192eaaa8cfe7747 8bd8ac44918ab3374e8103471ba0374b457e788237ed08914c2b48c597ca2183
+    fixed-97-cold prefix 0 windows 288 hits 189101 673280 swaps 0 0 6ce15add9c3e8ea5dcf9dcefefc31ccb9b64e2f5e7428e623b5971282d49364f 55e6b4103c75df2d1cb60d3e05b72c6ffa64b8fce726a60711b43ed3017d43bf
+
+Stock repeated both fixed cold digests and counts. Modified
+generated 2050, 1764/1816, reasoning
+a219a9a6762114c3d36764d6f724ae0afbb52a0fe4406f0101b9f501bdbd94f2,
+same answer. First window matched the exact specified L2
+placement, L3 activation and L4 ID pattern. This reproduced
+the first observed history effect without any adaptive copies.
+It does not prove the final G21 sequence or identify which
+operator differs. For numerical attribution capture the actual
+L2 row and expert 97 weights, check device payload and replay
+gate/up, SwiGLU and down inputs against an independent oracle
+with scale grouping, rounding, accumulation order and casts
+controlled separately. Existing G25 row observers cover L0
+and L6 only. Retain panel for fixed-work mixed comparison.
+Remove raw traces after verification. No default change.
+
+    /tmp/strata-q4-history-sj7q4z2j 15 9145018 7940afd9a36972e1b65a6cdb5e951295cf3e2d1398f361bd9994c042111016c2
