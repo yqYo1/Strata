@@ -26196,3 +26196,27 @@ Retain only for that comparison.
 Pin this distinct build, run from the beginning under
 the same cec4b65b1b plan with its observer path replaced
 by this directory. No earlier samples reused.
+
+##### Direct row slot result
+
+2c1d0d8366 passed validation, maps, driver checks, loan,
+all payload bytes and workload checks. Same IDs as cap 16
+row (f48aa02018febb951c8ca7ded301b94a3f2237f16e49bf77be519a21e90c8415),
+2892 tokens, 1617/1977 drafts, 785770 hits of 1040960.
+Requested weight bytes 19524485120 to 16803227648 with
+2721257472 directly retained. These are requests, not bus
+counters. Independent first-use runs. Columns are arm,
+prompt ms, PP, direct first T seconds, generation ms, TG,
+direct completion seconds. Exclude audit from speed.
+
+    audit 24408.1 1342.5 24.468576 41928.3 69.0 66.349037
+    copy  17271.8 1897.3 17.333118 41754.0 69.3 59.040224
+    reuse 16893.0 1939.8 16.953847 41777.2 69.2 58.682409
+    reuse 16878.9 1941.4 16.939482 41674.8 69.4 58.566154
+    copy  17281.7 1896.2 17.341488 41646.4 69.4 58.940203
+
+PP advanced in both orders by 378.8 and 402.8 ms.
+Decode slower by 23.2 and 28.4 ms. The rounded TG tie
+in the second pair conceals a loss. Hold adoption.
+Repeat in reverse order with the same private build
+before inferring a phase effect.
