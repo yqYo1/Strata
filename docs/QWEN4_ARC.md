@@ -25458,3 +25458,28 @@ The placement tests are complete.
 Verified the pinned manifest and generated sources against
 the original recipe and retired all 12 temporary products
 (170642479 bytes). The original panel remains unchanged.
+
+### Zen 3 row-v1 narrow integer reduction
+
+The 159555 additional resident hits removed 6.1 seconds in
+one long placement pair. CPU service remains a candidate
+cost, without proof of arithmetic saturation. Prior paired
+service gained consistently while sharing prepared inputs
+did not. Target repeated widening in the actual Zen 3
+projection. Compare isolated variants generated from the
+owned decode header only. Mode 0 current, 1 four-bit
+partial sums (16 products per signed halfword), 2 six-bit
+(four products), 3 both. Even at -128 the absolute bounds
+are 30720 and 32256. Keep FP order, weights and inputs fixed.
+
+Run narrow.py - via /usr/bin/python3 -IB with published HEAD.
+Require signed limit tests and bit-exact full outputs on each
+sample. L0 and L5, 180 distinct records per layer, one or
+two tokens, one or five pinned workers. Three passes per
+sample in us per expert. Four warm, 32100123 twice, then
+independent process with mode XOR 3. Compare means in both
+orders per shape, 1 vs 0, 2 vs 0 on L5, 3 vs each on L5.
+L0 never calls six-bit. Advance only reproducible gains for
+their measured shapes to mixed service testing. No model
+speed claim. Stop on failure, retain compact samples and
+retire verified products.
