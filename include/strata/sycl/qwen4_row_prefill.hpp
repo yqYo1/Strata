@@ -239,22 +239,26 @@ inline void link_rows(int n,const int* tok,int* last,Link* links) {
 
 // One owner per token. No atomics or changes to FP32 FMA order. The
 // in-order queue preserves dependencies between consecutive groups.
+template<int lanes>
 inline void accumulate(sycl::queue& q,int n,const Link* links,const float* w,
                        const float* rows,float* bank) {
+    static_assert(lanes==4 || lanes==8);
     q.parallel_for(sycl::nd_range<1>(n*256,256),[=](sycl::nd_item<1> it) {
         int r=it.get_group_linear_id(), t=links[r].token;
         if(t<0) return;
-        size_t d=it.get_local_linear_id()*8;
-        auto dst=bank+size_t(t)*2048+d;
-        sycl::vec<float,8> a;
-        a.load(0,dst);
-        do {
-            sycl::vec<float,8> x;
-            x.load(0,rows+size_t(r)*2048+d);
-            a=sycl::fma(sycl::vec<float,8>(w[r]),x,a);
-            r=links[r].next;
-        } while(r>=0);
-        a.store(0,dst);
+        for(size_t d=it.get_local_linear_id()*lanes;d<2048;d+=256*lanes) {
+            r=it.get_group_linear_id();
+            auto dst=bank+size_t(t)*2048+d;
+            sycl::vec<float,lanes> a;
+            a.load(0,dst);
+            do {
+                sycl::vec<float,lanes> x;
+                x.load(0,rows+size_t(r)*2048+d);
+                a=sycl::fma(sycl::vec<float,lanes>(w[r]),x,a);
+                r=links[r].next;
+            } while(r>=0);
+            a.store(0,dst);
+        }
     });
 }
 }  // namespace strata::sycl_backend::qwen4_row::prefill

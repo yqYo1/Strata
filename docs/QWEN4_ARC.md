@@ -22651,3 +22651,46 @@ all previous numerical checks. Require both paired comparisons
 to win in each clean order to advance a shape. Keep the existing
 stop rules. This is a synthetic routing pattern, not the live
 engine's workload or a generation test.
+
+28d65c76b8 passed all guards and numerical checks including
+ordered CPU FMA. Both comparisons won on every shape. With
+projection, L0/L5 M32 changed 291.43/304.92 to 232.76/248.92 us.
+At M512 3223.37/3269.57 to 3070.82/3112.76 us. The serial and
+linked variants also differed in vector width. Isolate that
+before attributing the gain. Temporary products retired without
+matching driver fault.
+
+    component (43944, '1f77f4cf8e93ac49f2039f339058035607e0010313eb01a85511f89bd501a6d6') (474264, '43ad2d2a74cfa3eca59d5d855a6bc94d4cef55f9be82075908a5cf2e1540416d')
+    order -1
+    PASS
+
+    order 2
+    us 0 32 275.303 24.540 275.014 225.814 223.837 34.131 398.509 225.364 242.569 37.138 324.580 225.211 273.921 23.906 483.233 280.666
+    us 0 512 466.508 321.809 3237.521 3086.534 463.259 322.160 3195.148 3080.302 465.877 311.927 3242.621 3078.789 458.309 309.322 3243.740 3082.466
+    us 5 32 191.554 22.958 328.994 253.525 173.592 24.390 286.755 245.503 170.708 24.809 288.745 245.945 342.801 33.479 291.576 246.696
+    us 5 512 462.571 313.921 3294.889 3083.334 469.744 317.461 3292.571 3086.156 515.941 313.544 3253.127 3137.941 479.152 314.368 3299.027 3089.346
+    PASS
+
+    order 0
+    us 0 32 197.839 28.092 396.138 225.855 187.033 30.239 283.097 226.441 193.234 29.093 275.783 226.078 185.749 31.831 270.188 278.821
+    us 0 512 453.430 307.813 3244.087 3036.756 456.255 319.869 3201.861 3028.424 463.933 309.296 3195.161 3089.736 453.103 309.052 3243.516 3076.575
+    us 5 32 171.898 26.873 285.434 246.724 233.550 38.919 353.230 246.252 238.104 40.119 364.011 246.456 191.705 38.514 282.615 246.080
+    us 5 512 463.209 325.643 3249.597 3125.530 461.749 319.879 3299.561 3086.049 455.588 313.307 3249.627 3081.544 462.881 308.000 3297.621 3129.605
+    PASS
+
+    order 1
+    us 0 32 226.232 285.528 24.828 175.144 226.208 272.964 25.619 170.688 226.137 274.075 36.828 171.595 226.334 273.677 24.943 175.765
+    us 0 512 3090.167 3204.152 312.588 461.813 3088.113 3206.666 329.690 467.577 3079.914 3248.966 327.293 463.666 3076.869 3242.540 322.050 459.411
+    us 5 32 259.423 295.201 24.830 176.909 254.356 285.866 24.584 179.063 245.991 284.842 25.720 179.758 246.116 288.148 23.155 174.179
+    us 5 512 3138.141 3299.324 309.072 453.246 3079.818 3248.762 312.555 457.434 3127.307 3252.042 308.407 461.549 3134.066 3260.050 308.731 452.929
+    PASS
+
+### Unbound ordered prefill vector width control
+
+Repeat the preceding panel protocol including projection in every
+arm. Same two orders, host planning, uploads, validation and stop
+conditions. Modes 0..3 are serial4, linked4, linked8, serial8.
+Require both clean means lower within width for the chain change
+and within schedule for the vector change. Also compare linked8
+to original serial4. Keep 256 threads per group and one owner
+per chain in linked modes.

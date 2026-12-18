@@ -43,19 +43,20 @@ struct Device {
     }
 };
 
-// Reference schedule: one submission per slice, one FMA per channel.
+// One submission per slice, one FMA per channel.
+template<int lanes>
 static void serial(sycl::queue& q,prefill::Group g,const int* tok,const float* w,
                    const float* rows,float* bank) {
     for(int e=0;e<g.count;++e) {
         int start=g.offset[e],n=g.offset[e+1]-start;
-        q.parallel_for(sycl::nd_range<1>(n*512,256),[=](sycl::nd_item<1> it) {
-            int i=it.get_global_linear_id(),r=start+i/512;
-            int d=(i%512)*4;
+        q.parallel_for(sycl::nd_range<1>(n*(2048/lanes),256),[=](sycl::nd_item<1> it) {
+            int i=it.get_global_linear_id(),r=start+i/(2048/lanes);
+            int d=(i%(2048/lanes))*lanes;
             auto dst=bank+size_t(tok[r])*2048+d;
-            sycl::float4 a,x;
+            sycl::vec<float,lanes> a,x;
             a.load(0,dst);
             x.load(0,rows+size_t(r)*2048+d);
-            a=sycl::fma(sycl::float4(w[r]),x,a);
+            a=sycl::fma(sycl::vec<float,lanes>(w[r]),x,a);
             a.store(0,dst);
         });
     }
@@ -104,17 +105,18 @@ void panel_gpu(int order,int layer,int shape,const int* width,const uint8_t* con
             q.fill(d.bank,0.03125f,ref.size());
             q.fill(d.y,-12345.f,y.size());
             q.memset(d.panels,255,count*sizeof(prefill::Panel));
-            if(mode<2) project();
             q.wait_and_throw();
             auto begin=std::chrono::steady_clock::now();
             for(int rep=0;rep<reps;++rep) {
-                if(mode>=2) project();
-                if(mode&1) {
+                project();
+                if(mode==1 || mode==2) {
                     auto plan=host.data()+rep*n;
                     prefill::link_rows(n,tok,last.data(),plan);
                     q.memcpy(d.links,plan,n*sizeof(prefill::Link));
-                    prefill::accumulate(q,n,d.links,d.weights,d.y+2048,d.bank+2048);
-                } else serial(q,g,d.tok,d.weights,d.y+2048,d.bank+2048);
+                    if(mode==1) prefill::accumulate<4>(q,n,d.links,d.weights,d.y+2048,d.bank+2048);
+                    else prefill::accumulate<8>(q,n,d.links,d.weights,d.y+2048,d.bank+2048);
+                } else if(mode==0) serial<4>(q,g,d.tok,d.weights,d.y+2048,d.bank+2048);
+                else serial<8>(q,g,d.tok,d.weights,d.y+2048,d.bank+2048);
             }
             q.wait_and_throw();
             auto elapsed=std::chrono::steady_clock::now()-begin;
