@@ -17407,3 +17407,27 @@ in each patched, and success of all blocking controls. Stop on
 disagreement. Modeled successful event completion only. Record
 digests and retire test binaries. G25 still needs full build and
 device validation before promotion.
+
+5dd38fb346 passed 48 cases. Serve and standalone each reproduced
+stale/stale at lag two and stale/published at nonblocking lag one.
+Patched 24 cases and all forced controls published. This tests
+the two decisions, not the GPU queue. Rows give standalone flag,
+patched flag, source SHA256, executable size and SHA256.
+
+    False False 60619d7c58e23345f4c61f4681bee79de0fc67054fc5af34fe60be30dd8011c6 17000 7220b7607993235583caf8fb8d3f4decd1532b77c0daa890e43717c7d53045dc
+    False True c27c4008ab6547f33cc8797428be3178cc6bf7cf357194f05e68064abe85ad7e 17000 94c330dce7b4b1fb2e0665654a2f7c96169aba8f01188cec0f50fe328d3cb467
+    True False 39783313153072a3e9954ef102be8b0ccb8a91bfa2ed80531f4f73d394b3ef7c 17096 4de182b75f8ae752bd42b2e8abcc0aa1fb86cbeed240f66ac710d3ed6ba76437
+    True True aebbf74396b72cbd31e7d89a8a97c6c5c93ec8d25b2c94c36a5340e777733489 17096 aa05c830ba5cfe270c51e16db1565284303513ba2ee37146b55f7d932b2d3f8a
+
+##### G25 two-file native expert layout
+
+Stage patch 43 outside build chain. On G24 local Niko MIT sources
+compile actual expert_layout_load and native_fmt with the new
+header and pinned quant library. Run /usr/bin/python3 -IB
+bench/sycl/q4_mixed_loader.py REV after push. Require original
+v3 and split v4 Q4/Q8 table to match all 40 GGUF projection
+types, source positions and derived sizes per pack, total
+21690843136 and 20348665856 bytes. Reject seven malformed inputs.
+Stop on any failure. Retire private patched copies and host binary
+after checks. File source changes need G25 build and real consumer
+checks, including CPU, GPU, prefill and decode before use.

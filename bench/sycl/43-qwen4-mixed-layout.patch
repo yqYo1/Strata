@@ -1,0 +1,101 @@
+--- a/engine/include/strata/kernels/cpu/native_expert.hpp
++++ b/engine/include/strata/kernels/cpu/native_expert.hpp
+@@ -37,4 +37,7 @@
+ struct NativeFmt {
+     int gu_type = -1, d_type = -1;      ///< ggml types of gate/up and of down
++    // Negative for legacy gate/up pairs. Explicit only for Unbound Q4_K/Q8_0.
++    int up_type = -1;
++    int up_format() const { return up_type < 0 ? gu_type : up_type; }
+     int gu_act = -1, d_act = -1;        ///< their vec_dot_type (the activation formats)
+     int64_t n_embd = 0, n_ff = 0;
+--- a/engine/src/kernels/cpu/expert_layout.cpp
++++ b/engine/src/kernels/cpu/expert_layout.cpp
+@@ -546,5 +546,16 @@
+         long long l = -1, gt = -1, dt = -1;
+         unsigned long long off = 0, blob = 0, go = 0, uo = 0, dox = 0;
+-        if (!(ss >> l >> gt >> dt >> off >> blob) || l < 0 || l >= n_layers) {
++        ss >> l >> gt;
++        const bool split_up = ss.peek() == '/';
++        if (split_up) {
++            std::string role;
++            ss >> role;
++            if (role != "/8" || gt != 12 || L.version != 4 || n_layers != 40 ||
++                L.n_expert != 256 || n_expert != 256 || H != 2048 || FF != 512 || l >= 10) {
++                err = "unsupported native expert gate/up pair: " + line;
++                return false;
++            }
++        }
++        if (!(ss >> dt >> off >> blob) || l < 0 || l >= n_layers) {
+             err = "native_experts.txt: a malformed line: " + line;
+             return false;
+@@ -552,4 +563,17 @@
+         NativeFmt f;
+         if (!native_fmt((int) gt, (int) dt, H, FF, f, err)) return false;
++        if (split_up) {
++            NativeFmt up;
++            if (dt != 12 && dt != 14) {
++                err = "unsupported native expert down type: " + line;
++                return false;
++            }
++            if (!native_fmt(8, (int) dt, H, FF, up, err)) return false;
++            f.up_type = up.gu_type;
++            f.gu_act = up.gu_act;
++            f.act_bytes = up.act_bytes;
++            f.down_off = f.up_off + up.up_off;
++            f.bytes = f.down_off + f.d_row * (size_t) H;
++        }
+         if (f.bytes != blob) {
+             err = "native_experts.txt: layer " + std::to_string(l) + " blob is " + std::to_string(blob) +
+@@ -589,4 +613,8 @@
+             }
+         }
++        if (split_up && (!go || !uo || !dox || L.gguf_file.empty() || L.gguf_file[3*l].empty())) {
++            err = "missing mixed expert GGUF locations: " + line;
++            return false;
++        }
+         L.fmt[(size_t) l] = f;
+         L.offset[(size_t) l] = off;
+--- a/engine/sycl/src/core/expert_source.cpp
++++ b/engine/sycl/src/core/expert_source.cpp
+@@ -735,5 +735,5 @@
+     for (int64_t l = 0; l < n_layers_; ++l) {
+         const auto& fm = lay.fmt[(size_t) l];
+-        const uint64_t per[3] = {fm.up_off, fm.up_off, lay.bytes[(size_t) l] - fm.down_off};
++        const uint64_t per[3] = {fm.up_off, fm.down_off - fm.up_off, lay.bytes[(size_t) l] - fm.down_off};
+         for (int r = 0; r < 3; ++r) {
+             const size_t i = (size_t) (3 * l + r);
+@@ -3163,5 +3163,5 @@
+             const auto& fm = lay.fmt[(size_t) l];
+             const uint64_t blob = lay.bytes[(size_t) l];
+-            const uint64_t per[3] = {fm.up_off, fm.up_off, blob - fm.down_off};
++            const uint64_t per[3] = {fm.up_off, fm.down_off - fm.up_off, blob - fm.down_off};
+             for (int r = 0; r < 3; ++r) {
+                 const std::string path = expert_gguf_file(gguf, lay, l, r);
+@@ -3170,5 +3170,5 @@
+                 const std::string name = "blk." + std::to_string(l) + ".ffn_" + roles[r] + "_exps.weight";
+                 const strata::TensorInfo* t = f->find(name);
+-                const uint64_t want_type = (uint64_t) (r < 2 ? fm.gu_type : fm.d_type);
++                const uint64_t want_type = (uint64_t) (r == 0 ? fm.gu_type : r == 1 ? fm.up_format() : fm.d_type);
+                 // GGUF order: dim 0 is the row (the input), dim 1 the rows, dim 2 the experts
+                 const uint64_t cols = (uint64_t) (r < 2 ? fm.n_embd : fm.n_ff);
+@@ -3231,5 +3231,5 @@
+         for (int64_t l = 0; l < lay.n_layers; ++l) {
+             const auto& fm = lay.fmt[(size_t) l];
+-            max_chunk = std::max<uint64_t>(max_chunk, std::max<uint64_t>(fm.up_off, lay.bytes[(size_t) l] - fm.down_off) * 16);
++            max_chunk = std::max<uint64_t>(max_chunk, std::max<uint64_t>({fm.up_off, fm.down_off - fm.up_off, lay.bytes[(size_t) l] - fm.down_off}) * 16);
+         }
+         std::mutex err_mu;
+@@ -3253,5 +3253,5 @@
+                 const auto& fm = lay.fmt[(size_t) l];
+                 const uint64_t blob = lay.bytes[(size_t) l];
+-                const uint64_t per[3] = {fm.up_off, fm.up_off, blob - fm.down_off};
++                const uint64_t per[3] = {fm.up_off, fm.down_off - fm.up_off, blob - fm.down_off};
+                 const uint64_t at[3] = {0, fm.up_off, fm.down_off};
+                 for (int r = 0; r < 3 && !bad; ++r) {
+@@ -3334,5 +3334,5 @@
+             const auto& fm = lay.fmt[(size_t) l];
+             const uint64_t blob = lay.bytes[(size_t) l];
+-            const uint64_t per[3] = {fm.up_off, fm.up_off, blob - fm.down_off};
++            const uint64_t per[3] = {fm.up_off, fm.down_off - fm.up_off, blob - fm.down_off};
+             const uint64_t at[3] = {0, fm.up_off, fm.down_off};
+             for (int r = 0; r < 3; ++r) {
