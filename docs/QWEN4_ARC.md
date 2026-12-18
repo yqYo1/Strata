@@ -25229,3 +25229,112 @@ Production dispatch remains unchanged. The G25 panel and
 overlay are needed to evaluate runtime integration and
 measure both phases after the arithmetic change. The
 earlier mixed and panel speeds predate the tail handling.
+
+### Row-v1 private verifier build
+
+Use engine.py with /usr/bin/python3 -IB and published HEAD.
+Keep G25 intact. Compile four generated replacement units
+and three independent bridge units against the capture.py
+manifest. Link ahead of pinned static libraries. No public
+ABI changes. Derived only from the retained Niko G25 panel
+and owned row primitives. Use the original native metadata
+for startup checks only, override byte locations and dispatch
+both phases to row-v1 in mode 5. Only the controlled 32769
+prompt, INT8 KV and DFlash2 verifier with no adaptation or
+PCIe share are intended. No general serve support. Snapshot
+host inputs before plan publication and inspect invalid flags
+and coverage after each window. Stop on build or input failure.
+Retain one temporary build for the placement diagnostic only.
+Freeze the executable receipt and controller before inference.
+This is not a performance comparison.
+
+Build 78a62bf1a8fb1eb47ef2ddc3741804d4a42bb723 at /tmp/strata-row-engine-9xhvxf5o
+succeeded. Products pinned in placement.py. Run that controller
+with isolated Python -IB at published HEAD, the build directory
+as STRATA_ROW_OBSERVER and row-mmap-bondn7mq as STRATA_ROW_OVERLAY.
+Use three independent first requests in stock, XOR 128 expert
+IDs per layer, stock order. Require full 19,524,485,120-byte
+prefill readback, 32 generated IDs after 32769 fresh tokens,
+both processors active, identical IDs, accepted/offered counts,
+lookups, slots and per-window visit counts. Hits must change
+then return. Stop on first failure. Retain compact receipts.
+This checks one short generation, not legacy G21 causality,
+arithmetic equivalence of every row or speed.
+
+7699ee0e4b passed all placement checks. Each read 32769,
+generated 32 (IDs pinned in the next controller), accepted
+19/38, made 14 verifier visits per layer with 16640 lookups.
+1442 slots, 1061 loaned and refilled, capacity 2023946240.
+Rows are hits, prompt ms, decode ms, with validation and readback.
+
+    stock 6351 46149.2 913.4
+    xor   2002 23946.7 995.8
+    stock 6351 23994.7 891.0
+
+Next isolate cache capacity in the same binary, same prompt
+and hashes. STRATA_ROW_CAPACITY=1 removes host readback,
+doorbell checks and UR validation. Device validity and coverage
+remain. Four independent requests 1420/2447/2447/1420.
+The larger budget is floor(1420 * 3342336 / 1939456).
+Require 1442 vs 2488 slots with more hits and identical IDs,
+drafts, lookups and visits. Require repeatable hits per arm.
+Stop on failure. Look for lower decode ms in both pairs.
+Record PP independently. No clean speed or adoption gate.
+Keep the private build through this diagnostic.
+
+d2a5f7ad6e passed all four capacity diagnostics. Both pairs
+favored more resident experts in decode. Slots, loan/refill,
+hits out of 16640, PP and decode milliseconds
+
+    1442 1061 6351 17271.8 846.8
+    2488 1063 8909 17276.4 775.5
+    2488 1063 8909 17312.3 762.2
+    1442 1061 6351 17263.1 860.2
+
+PP was slightly slower in both large-cache runs. This is
+a placement interaction to isolate before adopting either
+phase. No attribution to memory or compute saturation.
+Keep the same build for one longer numerical check.
+STRATA_ROW_CAPACITY=long changes only the GEN limit to 4096
+from the pinned 32 request. First 2447 then 1420, independent
+processes, one each. Require identical complete ID streams,
+draft counts, lookups and verifier visits with fewer hits
+at 1420. Report actual length and first difference. Stop
+on first failure. No throughput qualification. Retire private
+products after inspection.
+
+##### Row-v1 long placement diagnostic
+
+8fca6be16d passed. Same build and launch as the capacity
+diagnostic. Input SHA256 including GEN and QUIT
+a3cf5ae81cdad1e37b79b2919d5f847c1a79d8054551ba2b47d51ff9d552bf88.
+Each process read 32769 fresh, generated 2892 to stop with
+thinking enabled, accepted 1617/1977, 1276 verifier visits per
+layer. All token IDs identical. SHA256 of comma-separated
+decimal IDs without newline
+f48aa02018febb951c8ca7ded301b94a3f2237f16e49bf77be519a21e90c8415.
+Slots, loan/refill, hits out of 1040960, prompt ms, PP,
+decode ms, TG in order
+
+    2488 1063 382880 17282.1 1896.1 53896.0 53.7
+    1442 1061 223325 17257.2 1898.9 59996.7 48.2
+
+159555 more resident lookups and 6100.7 ms less decode
+in one pair. No isolated hardware saturation finding.
+Visits include device checks, host readback and reporting.
+No TTFT, answer quality or clean speed claim. No comparison
+to G25 throughput on different prompts. Matching IDs do not
+prove matching logits or explain the historical legacy G21
+divergence. The L2 expert 97 oracle remains open. No change
+to production defaults. Next isolate CPU expert scheduling
+and verifier checks from placement, hold prefill loan bytes
+fixed and compare with native on identical prompts. Keep
+G25 and the packed overlay for these comparisons. Retire
+the 12 private products under /tmp/strata-row-engine-9xhvxf5o
+using the exact PRODUCTS hashes in 8fca6be16d placement.py
+after comparing generated units and recipe to 78a62bf1a8.
+The placement tests are complete.
+
+Verified the pinned manifest and generated sources against
+the original recipe and retired all 12 temporary products
+(170642479 bytes). The original panel remains unchanged.

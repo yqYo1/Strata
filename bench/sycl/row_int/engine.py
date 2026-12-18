@@ -1,0 +1,123 @@
+"""Build a private G25 verifier with row-v1 weights in both phases."""
+import fcntl
+import json
+from pathlib import Path
+import shlex
+import subprocess
+import sys
+import tempfile
+
+sys.path.insert(0,str(Path(__file__).resolve().parent))
+from capture import BUILD, HERE, LOCK, PREFILL, SOURCE, check, command, digest, env, inputs, sweep_source
+
+CORE=SOURCE/"engine/sycl/src/core"
+CPU=SOURCE/"engine/src/kernels/cpu"
+
+
+def patch(path,header,changes):
+    text=path.read_text()
+    for old,new in changes:
+        check(text.count(old)==(2 if old.startswith('const std::string path = pack_dir') else 1),old)
+        text=text.replace(old,new)
+    return '#include "'+str(HERE/header)+'"\n'+text
+
+
+def sources():
+    layout=CPU/"expert_layout.cpp"
+    arena=CORE/"expert_source.cpp"
+    verify=CORE/"verify.cpp"
+    load="    g_layout = L;\n    return true;\n#endif"
+    path='const std::string path = pack_dir + "/experts.bin";'
+    single="if (d.failed) return;   // a previous layer already failed"
+    dispatch="d.pool->run_split_multi_native(lay.fmt[(size_t) d.layers], d.jobs_multi.data(), njobs);"
+    plan="    const bool native = lay.native;"
+    group="int64_t gy, float* dst_buf) {"
+    wait="    if (wait_failed(pos0, T, G, false, err)) return false;"
+    return {
+        PREFILL:sweep_source(),
+        layout:patch(layout,"engine_host.hpp",[
+            (load,"    if (row_engine::active()) row_engine::configure(L);\n"+load)]),
+        arena:patch(arena,"engine_host.hpp",[
+            (path,'const std::string path = (row_engine::active() ? row_engine::root() : pack_dir) + "/experts.bin";'),
+            (single,'if (row_engine::active()) { d.failed=true; d.fail="row single dispatch"; return; }\n    '+single),
+            (plan+"\n    if (native && d.nact_multi",plan+"""
+    float row_copy[8*2048];
+    if (row_engine::active()) {
+        if (!native || H!=2048 || n_tok>8 || k!=8 || d.peer || d.remote_count || !d.plan || !x_f) {
+            d.failed=true; d.fail="row dispatch"; return;
+        }
+        std::memcpy(row_copy,x_f,n_tok*2048*sizeof(float));
+    }
+    if (native && d.nact_multi"""),
+            ("if (any_cpu) {\n","if (any_cpu && !row_engine::active()) {\n"),
+            ("jb.nact[jb.nt] = native ?", "jb.nact[jb.nt] = row_engine::active() ? static_cast<const void*>(row_copy+t*2048) : native ?"),
+            (dispatch,"""if (row_engine::active()) {
+                if (!row_engine::serve(*d.pool,d.layers,d.jobs_multi.data(),njobs)) {
+                    d.failed=true; d.fail="row CPU expert"; return;
+                }
+            } else """+dispatch)]),
+        verify:patch(verify,"engine_device.hpp",[
+            ("hit_scratch_ = b.take<uint8_t>(","hit_scratch_ = b.take<uint8_t>(row_engine::active() ? row_engine::scratch_bytes() : "),
+            ("    if (ep_on() && !ep_init(err))","    if (row_engine::active()) row_engine::init(*cs_,hit_scratch_);\n    if (ep_on() && !ep_init(err))"),
+            (group,group+"""
+            if (row_engine::active()) {
+                if (!lay.native || K!=8 || N!=2048 || ep_on() || ar_on() || remote_opt_ ||
+                    batch_rec_ || decode_rows_ || device_plan_ || b60_layout_requested())
+                    throw std::logic_error("row trial unsupported verifier");
+                row_engine::grouped(*cs,l,n,gp,gs,gn,p_dst,p_tok,gy!=0,mixed_+tb*N,hit_scratch_,dst_buf);
+                return;
+            }"""),
+            (wait,wait+"""
+    if (row_engine::active() && !row_engine::verify(*cs_,hit_scratch_)) {
+        err="row GPU validity"; return false;
+    }
+""")])}
+
+
+def manifest(work):
+    return {p.name:[p.stat().st_size,digest(p)] for p in sorted(work.iterdir())}
+
+
+def build():
+    inputs()
+    rendered=sources()
+    work=Path(tempfile.mkdtemp(prefix="strata-row-engine-"))
+    print(work,flush=True)
+    lines=subprocess.check_output(["/usr/bin/ninja","-t","commands","strata"],cwd=BUILD,text=True).splitlines()
+
+    def flags(path):
+        line,=[shlex.split(s) for s in lines if s.endswith(" -c "+str(path))]
+        return line[:line.index("-MD")]
+
+    environment=env()
+    objects=[]
+    def compile_one(src,args):
+        obj=work/(src.stem+".o")
+        command([*args,"-o",obj,"-c",src],BUILD,environment,900)
+        objects.append(obj)
+        print("compiled",obj.name,flush=True)
+
+    cpu=flags(CPU/"pool.cpp")
+    compile_one(HERE/"engine_host.cpp",[cpu[0],*[f for f in cpu if f.startswith(("-I","-D"))],
+        "-O3","-std=c++20","-march=znver3","-fp-model=precise","-ffp-contract=off","-pthread"])
+    for stem in ("engine_device","sweep"):
+        compile_one(HERE/(stem+".cpp"),flags(PREFILL)+["-ffp-contract=off"])
+    for path,text in rendered.items():
+        src=work/path.name
+        src.write_text(text)
+        compile_one(src,flags(path)+["-iquote",path.parent])
+    link=shlex.split(lines[-1])[2:-2]
+    check(link[link.index("-o")+1]=="strata","link")
+    link[link.index("-o")+1]=work/"strata"
+    at=link.index("libstrata_engine.a")
+    command(link[:at]+objects+link[at:],BUILD,environment,900)
+    inputs()
+    for path,text in sources().items():
+        check((work/path.name).read_text()==text,path)
+    print(json.dumps(manifest(work)),flush=True)
+
+
+if __name__=="__main__":
+    with LOCK.open("r") as lock:
+        fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
+        build()

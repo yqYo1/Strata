@@ -1,0 +1,195 @@
+"""Placement invariance smoke test of the private row-v1 engine."""
+import fcntl
+import hashlib
+import json
+import os
+from pathlib import Path
+import re
+import struct
+import subprocess
+import sys
+import tempfile
+import time
+
+sys.path.insert(0,str(Path(__file__).resolve().parent))
+from engine import HERE, LOCK, SOURCE, check, digest, inputs, manifest, sources
+from observe import MODEL, PROFILE, WORK, assets, launch, request
+from run import ROOT, git
+from sweep import OVERLAY, READY, stamp
+
+REV="78a62bf1a8fb1eb47ef2ddc3741804d4a42bb723"
+PRODUCTS={
+  "engine_device.o": [
+    188488,
+    "f9790ef22ada49c14d8c3fb08a35950fb4f92a3c380b74b70d481045ac03cfa3"
+  ],
+  "engine_host.o": [
+    64424,
+    "6bf9380a52900e641bfd395caee4d10905b351c8d76510c4ce88c607cc16ff82"
+  ],
+  "expert_layout.cpp": [
+    29801,
+    "b40639278b3be7cb5bc24e157fb3d1da08f51323b8a245d74f1bc51462437370"
+  ],
+  "expert_layout.o": [
+    90616,
+    "c93c69ed5b4a9ba9875a1a766190b37dce40ebcb2618f0c97cd67b9dac20628f"
+  ],
+  "expert_source.cpp": [
+    192295,
+    "0c7b66fe229a74e5cbdac97d10478869e7628ba8b9495a8abd92563e46d0d90b"
+  ],
+  "expert_source.o": [
+    477416,
+    "52be4d2bc30bac60c18822bf272025b1e09409c79f1f9929b86d4639f18dfdf1"
+  ],
+  "prefill.cpp": [
+    498715,
+    "e0647292d54c84d43428ee5f3b844b0709201df54bbae905748353be718ad790"
+  ],
+  "prefill.o": [
+    1378992,
+    "ac2a8d471443dd56b1f9bc2e9891269a2ec0d9b175f17aa307e7d1c555c52bd9"
+  ],
+  "strata": [
+    166093880,
+    "4b5da1ec4cf9faa620177e651c52ed61308a6525c491d7ced9311c5d09699dfa"
+  ],
+  "sweep.o": [
+    406192,
+    "487d700b19ef0fe9b8d83f16d28d5813c96429f5e0986a4b85305f330def671f"
+  ],
+  "verify.cpp": [
+    276660,
+    "d6fcd9d56523f5116b471f2566c0fd315e13cfcb88c19645432674c9f253fb57"
+  ],
+  "verify.o": [
+    945000,
+    "e3c9de6f7866c374c9ed3e02606ebbec36c0fc56c0ff4bbae8e7bc604d2e36d4"
+  ]
+}
+
+
+def verify():
+    inputs()
+    for name in [HERE.relative_to(ROOT),Path("include/strata/sycl")]:
+        changes=git(ROOT,"diff","--name-only",REV,"HEAD","--",str(name)).decode().splitlines()
+        check(all(p=="bench/sycl/row_int/placement.py" for p in changes),changes)
+    check(manifest(WORK)==PRODUCTS,"build products")
+    for path,text in sources().items():
+        check((WORK/path.name).read_text()==text,path)
+
+
+def trial(profile,wire,cache=None):
+    args,child=launch()
+    args[args.index("--kv")+1]="int8"
+    args[args.index("--expert-profile")+1]=profile
+    args+=["--pcie-frac","0"]
+    child.update(STRATA_ROW_SWEEP="5",STRATA_ROW_OVERLAY=str(OVERLAY),
+                 STRATA_ROW_CHECK_COPY="1",STRATA_DOORBELL_CHECK="1")
+    if cache:
+        args[args.index("--expert-cache")+1]=str(cache)
+        del child["STRATA_ROW_CHECK_COPY"],child["STRATA_DOORBELL_CHECK"],child["UR_ENABLE_LAYERS"]
+    start=int(time.time())
+    try:
+        r=subprocess.run(args,input=wire,env=child,cwd=SOURCE/"terminal",capture_output=True,timeout=540)
+    finally:
+        log=subprocess.check_output(["journalctl","-k","--since","@"+str(start),"--no-pager"],text=True,timeout=30)
+        check(not re.search(r"gpu hang|gpu reset|devcoredump|xe 0000:05:00.0:.*(reset|wedged|\*error\*)",log,re.I),"driver")
+    print(r.returncode,r.stdout[-800:],r.stderr[-1400:],flush=True)
+    check(r.returncode==0 and b"READY " in r.stdout and b"ERR " not in r.stdout and
+          not re.search(rb"validation.*error|checksum mismatch|device lost",r.stderr,re.I),"engine")
+    info,=re.findall(rb"^INFO .+$",r.stdout,re.M)
+    check(b" kv=int8 " in info and b" kv_resident=0 " in info,"kv")
+    slots=int(re.search(rb" expert_slots=(\d+) ",info)[1])
+    check(0<slots<10240 and int(re.search(rb" vram_free_mib=(\d+) ",info)[1])>0,"placement")
+    route,=re.findall(rb"^Q4 prefill calls=.+$",r.stderr,re.M)
+    print(slots,route,flush=True)
+    check(route.startswith(b"Q4 prefill calls=1 begin=0 count=32768 route=layer width=32768 chunk=2048 "),"prefill")
+    check((b"ROWCOPY checked=19524485120\n" in r.stderr)==(cache is None) and
+          b"ROWSWEEP mode=5 layers=40 sent=19524485120 reused=0 allocated=697454596 valid=1\n" in r.stderr,"weights")
+    gpu=[int(x) for x in re.findall(rb"^ROWGPU visits=(\d+) groups=\d+$",r.stderr,re.M)]
+    check(len(gpu)>=2 and all(a<b for a,b in zip(gpu,gpu[1:])) and b"ROWCPU layer=" in r.stderr,"mixed")
+    done,=re.findall(rb"^DONE .+$",r.stdout,re.M)
+    d=done.split()
+    tokens=re.findall(rb"^T (\d+)$",r.stdout,re.M)
+    long=wire.startswith(b"GEN 4096 ")
+    complete=(32<=len(tokens)<=4096 and d[5] in (b"length",b"stop")) if long else (len(tokens)==32 and d[5]==b"length")
+    check(int(d[1])==len(tokens) and d[2]==b"32769" and complete and d[8]==b"0" and d[14]==b"32769" and
+          0<int(d[9])<int(d[10]) and int(d[7])>0,"generation")
+    return (slots,tokens,d[6:8],d[10],gpu),int(d[9])
+
+
+def main():
+    verify()
+    check(OVERLAY.parent==MODEL and digest(OVERLAY/"ready.json")==READY,"overlay")
+    files=json.loads((OVERLAY/"ready.json").read_text())["files"]
+    paths=assets(True)+[OVERLAY/name for name in files]+[OVERLAY/"ready.json"]
+    baseline=stamp(paths)
+    assets()
+    for name,h in files.items():
+        check(digest(OVERLAY/name)==h,name)
+    wire=request().replace(b"GEN 8 ",b"GEN 32 ",1)
+    check(hashlib.sha256(wire).hexdigest()=="749e6136d21226a053376d6488c7a803123c2609f814995edc1bd4386bfc5b7f","wire")
+    p=PROFILE.read_bytes()
+    ranks=struct.iter_unpack("<HH",p[24:40984])
+    alt=p[:24]+b"".join(struct.pack("<HH",l,e^128) for l,e in ranks)+p[40984:]
+    if os.getenv("STRATA_ROW_CAPACITY")=="long":
+        wire=wire.replace(b"GEN 32 ",b"GEN 4096 ",1)
+        print("long request",hashlib.sha256(wire).hexdigest(),flush=True)
+        reference=None
+        for cache in (2447,1420):
+            verify()
+            check(stamp(paths)==baseline,"assets")
+            print("long",cache,flush=True)
+            (slots,tokens,drafts,total,gpu),count=trial(PROFILE,wire,cache)
+            check(slots=={1420:1442,2447:2488}[cache] and stamp(paths)==baseline,"slots")
+            print("sample",len(tokens),hashlib.sha256(b",".join(tokens)).hexdigest(),
+                  drafts,count,total,len(gpu),flush=True)
+            if reference is None:
+                reference=tokens,drafts,total,gpu,count
+            else:
+                first=next((i for i,(a,b) in enumerate(zip(tokens,reference[0])) if a!=b),
+                           min(len(tokens),len(reference[0])))
+                print("common prefix",first,flush=True)
+                check((tokens,drafts,total,gpu)==reference[:4] and count<reference[4],"long invariance")
+        verify()
+        print("LONG PASS",flush=True)
+        return
+    if os.getenv("STRATA_ROW_CAPACITY")=="1":
+        expected=[8160,579,264,7047,1817,25,271,16,13,220,2972,15771,2598,279,38622,64700,
+                  561,1156,6587,264,11782,314,279,3766,351,992,42903,1970,27718,3431,14,14475]
+        hits={}
+        for cache in (1420,2447,2447,1420):
+            verify()
+            check(stamp(paths)==baseline,"assets")
+            print("capacity",cache,flush=True)
+            (slots,tokens,drafts,total,gpu),count=trial(PROFILE,wire,cache)
+            check(slots=={1420:1442,2447:2488}[cache] and list(map(int,tokens))==expected
+                  and drafts==[b"19",b"38"] and total==b"16640" and gpu==list(range(1,15)),"capacity output")
+            check(stamp(paths)==baseline and hits.setdefault(cache,count)==count,"repeat")
+            check(count==6351 if cache==1420 else count>6351,"hit change")
+        verify()
+        print("CAPACITY PASS",hits,flush=True)
+        return
+    with tempfile.TemporaryDirectory(prefix="strata-row-ranks-") as tmp:
+        flipped=Path(tmp)/"ranks.bin"
+        flipped.write_bytes(alt)
+        results=[]
+        for profile in (PROFILE,flipped,PROFILE):
+            verify()
+            check(digest(flipped)=="36b54d2123907840e0b8ecda2fc75eed0373d91a778e2ec21f6b7faa25029538" and
+                  stamp(paths)==baseline,"assets")
+            print("start",profile,flush=True)
+            results.append(trial(profile,wire))
+            check(stamp(paths)==baseline and flipped.read_bytes()==alt,"changed inputs")
+            check(results[-1][0]==results[0][0],"invariance")
+        check(results[0]==results[2] and results[0][1]!=results[1][1],"placement intervention")
+        verify()
+        print("PASS",results[0],results[1][1],flush=True)
+
+
+if __name__=="__main__":
+    with LOCK.open("r") as lock:
+        fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
+        main()
