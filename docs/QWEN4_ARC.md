@@ -27441,3 +27441,145 @@ fallback still needed.
 Indexed four clean PV pairs. Retired all 16 verified
 products (175094239 bytes). Pin a new build before the
 next candidate.
+
+##### INT8 score staging and local maxima build
+
+After the live PV trial, ten sampled attention chunks
+still cost 104-105 ms. The G25-derived prompt kernel
+writes 8192 bytes of scores per 128 cells but only 4096
+are used for eight heads. Four threads each read all
+scores to compute identical maxima. Use the same live
+PV base and private engine.py recipe. 0 retains current
+layout, 1 packs eight FP32 scores per row including
+consumer pitch and width, 2 computes each thread's maxima
+over its 32 cells and merges four vectors through 256
+bytes of SLM using the existing barrier. 3 combines both.
+Each thread writes a separate aligned 64-byte peak after
+the score region. Scores and peaks are not overwritten
+until the end-of-step barrier. Preserve tail masking,
+per-head summation and both DPAS levels. No decode change.
+4 validates all three against 0 on the same inputs.
+Previous trial remains the reference. Keep only for
+this comparison.
+
+##### INT8 score comparison
+
+Build 9fa66e9e98 at /tmp/strata-row-engine-4151opp2, placement.py
+pins all 16 products. Identical commands and safety gates
+to Live probability lanes comparison. Check mode 4 first,
+160 calls with finite control and poisoned bitwise
+comparisons of all three variants. On success regular
+32769 fresh, C++ 1805, INT8, 65536, DFlash2 0.4, 1/96,
+reuse on. Profile 01233210 (first half shift 0, reverse
+shift 8), clean 01233210 in independent processes. Require
+prior work, IDs, answers and 160 calls each. Compare
+1/0, 2/0, 3/0, 3/1 and 3/2 separately. Require both
+sampled attention intervals lower under the 5% observer
+bound for mechanism, both clean prompt times lower for
+PP advancement. Report first T and TG separately. If
+any variant passes both gates vs 0, repeat full comparison
+on summary at 4/16 with prior summary work. Stop on fault
+or mismatched work and retire after review.
+
+##### INT8 score and maxima results
+
+9fa66e9e98 build, df78b1812d manifest, executable SHA256
+bcb508e4cbb1825a4f01e35c258fb86516c8ea5d028d7217b78b3576f0af4a76.
+Audit passed 160 calls per candidate, 1342177280 finite FP32
+elements each, exact after poison. 32 generated, ID SHA256
+ffefb2b0a29d379c8a331efe2e2d47600b28891918f53c73f57367bacf588761,
+20/47 accepted, 10676/19200 hits. Both series passed all
+160 calls/process, IDs and work as pinned. Regular 128
+exact answer lines, 1570/1584, 534992/582080. Summary
+2892 tokens, 1764/2600, 894297/1193280, pinned full ID
+digest only. 2488 slots, 1063 loan/refill. Each line gives
+workload, arm, collection mode, prompt ms and rate, direct
+first T seconds, decode ms and rate, done seconds. Following
+each block are profile tag count, control ns, span ns and
+sampled attention count/ns in profile order.
+
+    regular 0 profile 16743.2 1957.2 16.803439 11900.4 151.7 28.65621
+    regular 1 profile 16727.9 1958.9 16.787551 11867.2 152.1 28.607122
+    regular 2 profile 17148.5 1910.9 17.207755 12110.7 149 29.270845
+    regular 3 profile 16719.3 1960 16.778895 11875.9 152 28.606998
+    regular 3 profile 16757 1955.5 16.816051 11910.4 151.5 28.67938
+    regular 2 profile 17114.1 1914.7 17.180944 11879.1 151.9 29.005265
+    regular 1 profile 16748.2 1956.6 16.810389 11869.3 152.1 28.629649
+    regular 0 profile 16750.2 1956.3 16.810548 11876.6 152 28.638672
+    regular 0 clean 16499.8 1986 16.558853 11933.8 151.3 28.445285
+    regular 1 clean 16504 1985.5 16.563062 11897.8 151.7 28.413538
+    regular 2 clean 16888.2 1940.3 16.947929 11959.1 150.9 28.85919
+    regular 3 clean 16489.2 1987.3 16.549187 11883 151.9 28.384392
+    regular 3 clean 16500.9 1985.9 16.568882 11877.4 152 28.391258
+    regular 2 clean 16921.8 1936.5 16.98259 11966.2 150.8 28.900172
+    regular 1 clean 16580.2 1976.4 16.64227 11983.4 150.6 28.576073
+    regular 0 clean 16574.1 1977.1 16.63756 11979.9 150.7 28.565938
+
+    1067 1137656 15421346354 10/104260419
+    1067 1134375 15416969531 10/103725366
+    1067 1121771 15800235990 10/127163592
+    1067 1160730 15394371406 10/102574845
+    1067 1183282 15388847760 10/103434373
+    1067 1128854 15798596823 10/127606147
+    1067 1095937 15416214740 10/105088178
+    1067 1105208 15427880886 10/104972657
+
+    summary 0 profile 16744 1957.1 16.805077 40122.8 72.1 56.879397
+    summary 1 profile 16728.6 1958.9 16.788851 40084 72.1 56.824608
+    summary 2 profile 17144.3 1911.4 17.204802 40150.2 72 57.306185
+    summary 3 profile 16726.5 1959.1 16.786768 40067.9 72.2 56.80663
+    summary 3 profile 16735.9 1958 16.795284 40091.5 72.1 56.839711
+    summary 2 profile 17210.9 1904 17.272477 40787.5 70.9 58.010632
+    summary 1 profile 16747.5 1956.7 16.807432 40087.6 72.1 56.847508
+    summary 0 profile 16834.7 1946.5 16.894961 40173.1 72 57.019465
+    summary 0 clean 16559.8 1978.8 16.620698 40129.1 72.1 56.701691
+    summary 1 clean 16538.7 1981.3 16.599189 40100.5 72.1 56.651445
+    summary 2 clean 16894.4 1939.6 16.955927 40099.5 72.1 57.006528
+    summary 3 clean 16540.3 1981.2 16.601722 40131.1 72.1 56.684558
+    summary 3 clean 16523.4 1983.2 16.582498 40048.5 72.2 56.584163
+    summary 2 clean 16905.4 1938.4 16.965094 40095.3 72.1 57.012812
+    summary 1 clean 16517.5 1983.9 16.577792 40175 72 56.70499
+    summary 0 clean 16539.5 1981.3 16.599546 40160.7 72 56.712213
+
+    1067 1157188 15427435468 10/104370468
+    1067 1154636 15421165104 10/104181457
+    1067 1102605 15794941041 10/127302968
+    1067 1211927 15407816094 10/103011509
+    1067 1181459 15398122604 10/104030520
+    1067 1132188 15818464792 10/128203907
+    1067 1113490 15419240781 10/105222708
+    1067 1093593 15459352500 10/105407084
+
+Mean observer cost per arm under 1.65%. Forward/reverse
+differences in sampled attention ms then clean prompt ms.
+
+    regular 1/0 -0.535 +0.116   +4.2   +6.1
+    regular 2/0 +22.903 +22.633 +388.4 +347.7
+    regular 3/0 -1.686 -1.538   -10.6  -73.2
+    regular 3/1 -1.151 -1.654   -14.8  -79.3
+    regular 3/2 -24.589 -24.172 -399   -420.9
+    summary 1/0 -0.189 -0.184   -21.1  -22
+    summary 2/0 +22.933 +22.797 +334.6 +365.9
+    summary 3/0 -1.359 -1.377   -19.5  -16.1
+    summary 3/1 -1.170 -1.192   +1.6   +5.9
+    summary 3/2 -24.291 -24.173 -354.1 -382
+
+Only 3 clears both gates vs 0 in both workloads. First T
+moves with prompt time. Decode ms 3/0 changes -50.8/-102.5
+and +2.0/-112.2. No consistent decode gain or established
+regression. Arm 1 beats 3 on summary prompt alone. The
+interaction prevents selecting either single change across
+workloads. Keep combined for GDN control revalidation.
+No hardware saturation inference or production adoption.
+Retire /tmp/strata-row-engine-4151opp2 after checking all
+16 products and exact generated inputs. Keep G25 and
+overlay for next comparison. Legacy L2 expert 97 and
+larger Japanese validation remain open.
+
+Verified source, regenerated units, recipe and all 16
+products against the manifest before retiring 176117017
+bytes. Indexed clean samples under 911c98dfb2. Restore
+two-arm harness for GDN control revalidation. New modes
+0 live, 1 combined, 2 compare. Render checked only.
+Rebuild, commit fresh product pins and verify before use.
+Recover four-arm trial from df78b1812d.
