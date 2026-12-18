@@ -25,8 +25,8 @@ def guard():
     def git(*args):
         return subprocess.check_output(["git", *args], cwd=REPO)
     rev = git("rev-parse", "HEAD").decode().strip()
-    verify(sys.argv[1:] in ([rev], [rev, "--prefix"], [rev, "--wait-shards"]),
-           "expected full source revision and optional --prefix or --wait-shards")
+    verify(sys.argv[1:] in ([rev], [rev, "--prefix"], [rev, "--wait-shards"], [rev, "--promotions"]),
+           "expected full source revision and optional --prefix or --wait-shards or --promotions")
     verify(sys.flags.isolated and sys.dont_write_bytecode, "use -IB")
     paths = git("ls-files", "--", str(HERE.relative_to(REPO)), "tools/gguf_reader.py",
                 "docs/QWEN4_ARC.md").decode().splitlines()
@@ -62,6 +62,10 @@ if __name__ == "__main__":
             continue
         checks[ROOT/path] = sha
     verify(len(checks) == (10 if prefix else 38), "file count")
+    promoted = sys.argv[-1] == "--promotions"
+    if promoted:
+        from promotions import TRUNK
+        checks[TRUNK] = "2bef11355d7e900ccb6cbaaf43bdd5c292a14ebbd6261a7cda252af0e83bd6cd"
     stamps = {}
     deadline = time.monotonic() + 7200
     # Verify already downloaded weights first. Never access a partial shard.
@@ -81,7 +85,7 @@ if __name__ == "__main__":
         stamps[path] = (stat.st_ino, stat.st_size, stat.st_mtime_ns)
         print("verified", path.name, flush=True)
     guard()
-    evaluate(prefix)
+    evaluate(prefix, promoted)
     for path, stamp in stamps.items():
         s = path.stat()
         verify((s.st_ino, s.st_size, s.st_mtime_ns) == stamp, path)
