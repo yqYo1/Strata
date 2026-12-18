@@ -36,8 +36,8 @@ def request():
     content = git(SOURCE,"show","HEAD:engine/sycl/src/program/generate.cpp").decode()
     prefix = tok.encode("<|im_start|>user\nPlease summarize this inference code.\n",parse_special=True)
     suffix = tok.encode("\n<|im_end|>\n<|im_start|>assistant\n<think>\n",parse_special=True)
-    ids = prefix+tok.encode(content[:180000])[:32768-len(prefix)-len(suffix)]+suffix
-    check(len(ids)==32768 and min(ids)>=0 and max(ids)<len(vocab),"tokens")
+    ids = prefix+tok.encode(content[:180000])[:32769-len(prefix)-len(suffix)]+suffix
+    check(len(ids)==32769 and min(ids)>=0 and max(ids)<len(vocab),"tokens")
     return ("GEN 8 temperature=0 "+",".join(map(str,ids))+"\nQUIT\n").encode()
 
 
@@ -104,7 +104,7 @@ def run():
         check(not re.search(r"gpu hang|gpu reset|devcoredump|xe 0000:05:00.0:.*(reset|wedged|\\*error\\*)",log,re.I),"driver")
     print(r.returncode,r.stdout[-500:],r.stderr[-1300:],flush=True)
     check(r.returncode==0 and len(r.stderr)<1<<24 and b"READY " in r.stdout and b"ERR " not in r.stdout
-          and re.search(rb"^DONE 8 32768 ",r.stdout,re.M),"direct request")
+          and re.search(rb"^DONE 8 32769 ",r.stdout,re.M),"direct request")
     for layer in (0,5,39):
         inspect(out/f"layer{layer}")
     verify()

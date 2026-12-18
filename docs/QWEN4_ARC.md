@@ -22773,3 +22773,12 @@ for diagnostic completion only. Require normal DONE, all three
 banks, 256-range top eight unique IDs per token, nonnegative finite
 weights and no journal faults. Pin resulting hashes before replay.
 No speed sample. Stop on failure, preserve build through validation.
+
+f0fcd184ac failed at the observer shape check after READY
+and RESUME 0. Request c7e3ddc31402f646cf371dae2deea41383659342ac8b608e138ac819aa837db3,
+1561 MiB free, 957 slots lent. No driver fault matched.
+No layer file was created. Empty temporary directory removed.
+generate.cpp passes n-1 rows to read_part at line 12418,
+reserving the last input for verification. Correct only the
+request to 32769 tokens and DONE width to match, keep exactly
+32768 observed rows. Repeat unchanged build and guards.
