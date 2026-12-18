@@ -27347,3 +27347,45 @@ eight in reverse 10, then no observer 0110. Require
 1067 tags including controls. Stage counts fixed for 41
 sampled chunks plus 40 expert spans and edge marks. No
 speed decision based on samples. No change to old failure.
+
+##### Sampled prompt interval results
+
+1eec9bd12f eight processes passed, same exact answer, IDs,
+acceptance, visits, placement and hits. All four tagged PP
+times within 1.5 percent of their matched clean means.
+1067 tags each, exact coverage and interval sums. Columns
+as in Host staging control results. Tags, control ns, span
+ns, then calls/ns for other (including skipped chunks),
+input, PLE, norm, down with SiLU, up, injection, mix,
+GDN input, convolution with gates, recurrence, output,
+score, selection, attention, router, shared, residual,
+experts (all layers including staging and transfers).
+
+    regular 0 profile 17471.6 1875.6 17.531755 11932.8 151.3 29.416555
+    regular 1 profile 16912.1 1937.6 16.972328 11965 150.9 28.889265
+    regular 1 profile 16910.4 1937.8 16.97044 11984.1 150.6 28.906441
+    regular 0 profile 17501.6 1872.3 17.560652 11993 150.5 29.50631
+    regular 0 clean 17224.3 1902.5 17.284398 11900.5 151.7 29.137312
+    regular 1 clean 16720.3 1959.8 16.779439 12056.1 149.7 28.788392
+    regular 1 clean 16692.4 1963.1 16.753837 11880.2 151.9 28.58394
+    regular 0 clean 17268.4 1897.6 17.32747 12000.7 150.4 29.280911
+
+    spans 1067 1148854 16012878437 142/9132652655 41/32547290 1/8334791 80/1079846 80/41497084 80/36832502 80/13239112 80/42120882 30/92390471 30/12685573 30/92564475 30/33112972 80/32402398 80/6624633 10/113415261 40/3309581 40/25988027 40/22201404 40/6269879480
+    spans 1067 1104479 15575063958 142/9126925775 41/32455103 1/8398125 80/1128442 80/40463592 80/36378439 80/13268751 80/42146667 30/92451202 30/12661511 30/92670621 30/32833284 80/32404324 80/6623227 10/113291408 40/3309474 40/25890572 40/22170052 40/5839593389
+    spans 1067 1185625 15565146927 142/9169794639 41/31850522 1/8394010 80/1077132 80/18168379 80/26496617 80/13230428 80/42120620 30/84652241 30/12688173 30/92420679 30/29784583 80/33324114 80/7443905 10/114191408 40/3292082 40/20676042 40/22163647 40/5833377706
+    spans 1067 1245261 15995842968 142/9172098381 41/31829480 1/8401718 80/1076673 80/18157704 80/26570103 80/13238491 80/42113441 30/84631301 30/12660156 30/92450626 30/29820937 80/33334947 80/7438960 10/114200416 40/3290211 40/20666040 40/22165364 40/6261698019
+
+Clean PP and first T favor reuse both times, TG splits.
+The expert span falls from 6269.9/6261.7 to 5839.6/5833.4
+ms, close to the separate 419 ms fenced H2D improvement.
+Among equally sampled 2048-token chunks with reuse,
+attention totals 113.3/114.2 ms over ten, GDN recurrence
+92.7/92.4 and GDN input 92.5/84.7 over thirty. Selection
+6.6/7.4 and score 32.4/33.3 cover the same ten attention
+chunks. Investigate INT8 KV attention and GDN next. These
+are queue intervals including submission gaps and observer
+cost, not service or full-prompt projections. No claim of
+arithmetic saturation. Keep optional sampled clock for
+that comparison only. No adoption. Verify and retire
+/tmp/strata-row-engine-gevk42br from dce62c2a4a and 1eec9bd12f.
+Keep G25, overlay, native comparison and unified fallback.
