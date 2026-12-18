@@ -24270,3 +24270,9 @@ including all T2 and T8 with CPU rows. T1 four mapped slots and
 all CPU-free cases fail. T8 two mapped slots fell from 37.40 to
 27.94 us and eight slots from 135.06 to 86.26 us. Compare
 wider vector access. These are row-v1 times, no G25 gain claim.
+
+Repeat 641d2239c3 gates and mixed plan unchanged with
+A four lanes, B eight lanes. Same ordered arithmetic,
+addresses, component controller invocation, product
+verification and retirement. Retain scalar for T1 and
+CPU-free comparisons. No inferred engine gain.
