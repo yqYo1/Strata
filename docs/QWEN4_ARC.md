@@ -25422,3 +25422,35 @@ draft counts, lookups and verifier visits with fewer hits
 at 1420. Report actual length and first difference. Stop
 on first failure. No throughput qualification. Retire private
 products after inspection.
+
+##### Row-v1 long placement diagnostic
+
+8fca6be16d passed. Same build and launch as the capacity
+diagnostic. Input SHA256 including GEN and QUIT
+a3cf5ae81cdad1e37b79b2919d5f847c1a79d8054551ba2b47d51ff9d552bf88.
+Each process read 32769 fresh, generated 2892 to stop with
+thinking enabled, accepted 1617/1977, 1276 verifier visits per
+layer. All token IDs identical. SHA256 of comma-separated
+decimal IDs without newline
+f48aa02018febb951c8ca7ded301b94a3f2237f16e49bf77be519a21e90c8415.
+Slots, loan/refill, hits out of 1040960, prompt ms, PP,
+decode ms, TG in order
+
+    2488 1063 382880 17282.1 1896.1 53896.0 53.7
+    1442 1061 223325 17257.2 1898.9 59996.7 48.2
+
+159555 more resident lookups and 6100.7 ms less decode
+in one pair. No isolated hardware saturation finding.
+Visits include device checks, host readback and reporting.
+No TTFT, answer quality or clean speed claim. No comparison
+to G25 throughput on different prompts. Matching IDs do not
+prove matching logits or explain the historical legacy G21
+divergence. The L2 expert 97 oracle remains open. No change
+to production defaults. Next isolate CPU expert scheduling
+and verifier checks from placement, hold prefill loan bytes
+fixed and compare with native on identical prompts. Keep
+G25 and the packed overlay for these comparisons. Retire
+the 12 private products under /tmp/strata-row-engine-9xhvxf5o
+using the exact PRODUCTS hashes in 8fca6be16d placement.py
+after comparing generated units and recipe to 78a62bf1a8.
+The placement tests are complete.
