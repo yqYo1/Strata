@@ -333,9 +333,9 @@ def trial(profile,wire,cache=None,adapt=0,audit=False,native=False,swaps=96,prof
         print("PV",pv,len(calls),flush=True)
         check(calls==[str(pv).encode()]*160 and b"ROWDIFF" not in r.stderr,"ESIMD coverage")
     if gdn is not None:
-        trace=[tuple(map(int,row)) for row in re.findall(rb"^ROWGDN ([0-5]) ([0-9]+) ([0-9]+)$",r.stderr,re.M)]
-        print("GDN",gdn,len(trace),flush=True)
-        check(trace==[(gdn,l,c) for l in range(40) if l%4!=3 for c in range(16)],"GDN coverage")
+        gdn_calls=[tuple(map(int,row)) for row in re.findall(rb"^ROWGDN ([0-5]) ([0-9]+) ([0-9]+)$",r.stderr,re.M)]
+        print("GDN",gdn,len(gdn_calls),flush=True)
+        check(gdn_calls==[(gdn,l,c) for l in range(40) if l%4!=3 for c in range(16)],"GDN coverage")
     cuts=re.findall(rb"^ROWSPAN (.+)$",r.stderr,re.M)
     check(len(cuts)==int(bool(spans)),"observer presence")
     if spans:

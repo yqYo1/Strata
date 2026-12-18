@@ -27749,3 +27749,9 @@ If one passes, repeat series on summary 4/16. Report
 first T, decode and elapsed separately. Defer adoption
 on any mean decode loss for matched additional pairs.
 Review products for retirement after result.
+
+810fd25aa8 stopped after coverage 480/160, before
+the audit ID gate. The local trace list shadowed the
+return-shape flag. No qualifying result. Rename only the
+local list, keep all 18 products from 179d50a8ca with
+original pins. Restart the full plan unchanged.
