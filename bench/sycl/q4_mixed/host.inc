@@ -10,10 +10,11 @@ using namespace strata::quant::avx2;
 using V=__m256i;
 using F=__m256;
 
-static void prepare_cpu(const float* input,Activation& a) {
+template<int K>
+static void prepare_cpu(const float* input,Quantized<K>& a) {
     alignas(64) Byte plain[q8];
-    quantize_q8_0(input,plain,n);
-    for(int j=0;j<n/32;++j) {
+    quantize_q8_0(input,plain,K);
+    for(int j=0;j<K/32;++j) {
         auto b=plain+34*j;
         a.scale[j]=fp16(b);
         auto v=_mm256_loadu_si256((const V*)(b+2));
@@ -31,10 +32,10 @@ static V groups(V a,V b,V c,V d) {
 }
 // Eight adjacent groups, each split into two halves. The two vectors
 // contain even and odd lanes of the B570 subgroup respectively.
-template<int Fmt>
-static float projection(const Byte* w,const Activation& a) {
+template<int Fmt,int K>
+static float projection(const Byte* w,const Quantized<K>& a) {
     F even=_mm256_setzero_ps(), odd=even;
-    for(int k=0;k<8;++k,w+=Fmt/8) {
+    for(int k=0;k<K/256;++k,w+=Fmt/8) {
         V t[8];
         auto x=a.x+k*256;
         F scale=_mm256_loadu_ps(a.scale+8*k);
@@ -49,6 +50,18 @@ static float projection(const Byte* w,const Activation& a) {
             uint16_t h[8];
             for(int i=0;i<8;++i) memcpy(h+i,w+34*i,2);
             d=_mm256_cvtph_ps(_mm_loadu_si128((const __m128i*)h));
+        } else if constexpr(Fmt==q6) {
+            // 32 unsigned codes times signed activations. Subtract the
+            // zero point per half group before applying signed scales.
+            for(int i=0;i<8;++i) {
+                V lo=load(w+64*(i/4)+32*(i%2));
+                V hi=load(w+128+32*(i/4));
+                V v=(_mm256_srl_epi16(lo,_mm_cvtsi32_si128(4*((i/2)%2)))&_mm256_set1_epi8(15)) |
+                    _mm256_slli_epi16(_mm256_srl_epi16(hi,_mm_cvtsi32_si128(2*(i%4)))&_mm256_set1_epi8(3),4);
+                V p=_mm256_maddubs_epi16(v,load(x+32*i));
+                t[i]=_mm256_madd_epi16(p,_mm256_set1_epi16(1));
+            }
+            d=_mm256_set1_ps(fp16(w+208));
         } else {
             V mask=_mm256_set1_epi8(15);
             for(int i=0;i<4;++i) {
@@ -68,8 +81,18 @@ static float projection(const Byte* w,const Activation& a) {
             mn=_mm256_cvtepi32_ps(_mm256_cvtepu8_epi32(_mm_srli_si128(meta,8)))*_mm256_set1_ps(fp16(w+2));
         }
         V first=groups(t[0],t[1],t[2],t[3]),last=groups(t[4],t[5],t[6],t[7]);
-        F e=d*_mm256_cvtepi32_ps(_mm256_permute2x128_si256(first,last,0x20));
-        F o=d*_mm256_cvtepi32_ps(_mm256_permute2x128_si256(first,last,0x31));
+        V de=_mm256_permute2x128_si256(first,last,0x20);
+        V od=_mm256_permute2x128_si256(first,last,0x31);
+        if constexpr(Fmt==q6) {
+            V sums=load(a.sum+16*k);
+            V scales=_mm256_cvtepi8_epi16(_mm_loadu_si128((const __m128i*)(w+192)));
+            auto low=[](V v){return _mm256_srai_epi32(_mm256_slli_epi32(v,16),16);};
+            auto high=[](V v){return _mm256_srai_epi32(v,16);};
+            de=_mm256_mullo_epi32(de-_mm256_slli_epi32(low(sums),5),low(scales));
+            od=_mm256_mullo_epi32(od-_mm256_slli_epi32(high(sums),5),high(scales));
+        }
+        F e=d*_mm256_cvtepi32_ps(de);
+        F o=d*_mm256_cvtepi32_ps(od);
         if constexpr(Fmt==q4) {
             V sums=load(a.sum+16*k);
             e-=mn*_mm256_cvtepi32_ps(_mm256_srai_epi32(_mm256_slli_epi32(sums,16),16));

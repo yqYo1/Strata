@@ -16309,3 +16309,18 @@ for the CPU/GPU down projection comparison using the same stride.
     build.sha256 103 7c87d3fc228ba1d52b8010e73edf270b43bad69daf316e46ac97358a7bb1ea94
     screen 237736 d665ef149e9836aa1ef593e18c7d296c67729cfba65e8e8afb77f800ef6dc6dd
     trace 469753 e1693175c809413aa0cdb0ea80002f287b83af810ab5819ec55fd9621dfe4413
+
+#### Decode down projection on actual mixed blobs
+
+Extend c59cc1a239 in place for the same pinned inputs and route.
+Compare the 512-element gated activation codes, half-rounded scales
+and per-16 sums with G23 AVX2 activation preparation before down.
+Use two K blocks per output in the same ordered tree. Zen 3 Q6_K
+uses unsigned six-bit codes and signed activation pairs, subtracts
+32 times each half sum and applies the signed integer scale before
+the float scale. Check the GPU and AVX2 against ordered scalar
+replay bitwise and the independent double decoder within 2e-6 of
+sum of absolute products. Require output guards, all former gates
+and 321 traced launches, 40 groups per down type, 131072 outputs
+per group. Stop at first failure. No timing. Retire diagnostic and
+trace after outcome, keep source for the full expert timing trial.

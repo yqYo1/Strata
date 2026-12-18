@@ -51,11 +51,13 @@ static double value(const Byte* w,int bytes,int j) {
     return half(w+208)*int8_t(w[192+i/16])*(lo+16*hi-32);
 }
 
-struct Activation {
-    int8_t x[n];
-    float scale[n/32];
-    int16_t sum[n/16];
+template<int K> struct Quantized {
+    int8_t x[K];
+    float scale[K/32];
+    int16_t sum[K/16];
 };
+using Activation=Quantized<n>;
+using Hidden=Quantized<rows>;
 static float fp16(const Byte* p) {
     uint16_t bits;
     __builtin_memcpy(&bits,p,2);
@@ -86,11 +88,11 @@ static sycl::uint4 plane(const Byte* p,bool odd) {
     return (raw>>16)|(sycl::uint4(raw[1],raw[2],raw[3],word(base+16))<<16);
 }
 template<int F,bool sums=false,bool aligned=false,bool wide_w=false,bool wide_x=false,
-         bool fix_low=false,bool fix_high=false>
-static float partial(const Byte* w,const Activation& a,int l) {
+         bool fix_low=false,bool fix_high=false,int K=n>
+static float partial(const Byte* w,const Quantized<K>& a,int l) {
     float acc=0;
     int g=l/2, start=(l%2)*16;
-    for(int k=0;k<8;++k,w+=F/8) {
+    for(int k=0;k<K/256;++k,w+=F/8) {
         int dot=0,sum=0;
         if constexpr(sums) sum=a.sum[k*16+l];
         if constexpr(aligned) {
@@ -257,12 +259,13 @@ static void finish(sycl::queue& q,const float* y,float* z) {
     });
 }
 #include "host.inc"
-static void prepare_gpu(sycl::queue& q,const float* src,Activation* out) {
-    q.parallel_for(sycl::nd_range<1>(tokens*n/2,128),[=](sycl::nd_item<1> it)
+template<int K>
+static void prepare_gpu(sycl::queue& q,const float* src,Quantized<K>* out,int batch=tokens) {
+    q.parallel_for(sycl::nd_range<1>(batch*K/2,128),[=](sycl::nd_item<1> it)
                    [[sycl::reqd_sub_group_size(16)]] {
         auto sg=it.get_sub_group();
         int l=sg.get_local_linear_id(),i=it.get_global_linear_id()/16;
-        int id=i/64,g=i%64;
+        int id=i/(K/32),g=i%(K/32);
         float a=src[i*32+l],b=src[i*32+l+16];
         float mx=sycl::reduce_over_group(sg,sycl::fmax(sycl::fabs(a),sycl::fabs(b)),sycl::maximum<float>());
         float mul=mx==0?0.f:sycl::ext::intel::math::fdiv_rn(127.f,mx);
@@ -306,6 +309,7 @@ static void validate(const Routing& plan,Pair m,const Activation* x,const float*
     }
     printf("checked %d %d %d %.9g\n",m.g.stride,m.u.stride,count,worst);
 }
+#include "down.inc"
 int main(int argc,char** argv) {
     if(argc!=3) return 2;
     sycl::queue q(sycl::gpu_selector_v,[](sycl::exception_list e){
@@ -353,6 +357,9 @@ int main(int argc,char** argv) {
     Byte* w=sycl::malloc_device<Byte>(32*rows*(q4+q8+q6),q);
     if(!w) return 4;
     std::vector<float> y(count+32);
+    auto hx=sycl::malloc_device<Hidden>(jobs,q);
+    auto down_y=sycl::malloc_device<float>(jobs*n+32,q);
+    if(!hx||!down_y) return 4;
     for(int layer=0;layer<10;++layer) for(int start=0;start<256;start+=32) {
         long gate,up,down;
         int l,e,d;
@@ -405,7 +412,10 @@ int main(int argc,char** argv) {
             }
             printf("gate %d %d %.9g\n",1,f,worst);
         }
+        auto check=d==q4?check_down<q4>:check_down<q6>;
+        if(!check(q,w,stride,z,hx,down_y,route,plan,dn,result.data())) return 21;
     }
+    sycl::free(hx,q); sycl::free(down_y,q);
     fclose(s); fclose(t);
     for(void* ptr:std::array<void*,6>{w,x,raw,route,out,z}) sycl::free(ptr,q);
     puts("decode PASS");

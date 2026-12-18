@@ -75,10 +75,12 @@ for mode in trace; do
         STRATA_COPY_ENGINE=0 STRATA_SYCL_PREFILL_SAME_QUEUE=1 STRATA_SYCL_VERIFY_NATIVE_CAPTURE=0 \
         SYCL_CACHE_PERSISTENT=0 ZES_ENABLE_SYSMAN=0 'UR_LOG_LEVEL_ZERO=level:warning;flush:warning;output:stderr' \
         "${extra[@]}" "$out/screen" "$t" "$s" <<<"$groups") >"$out/$mode" 2>&1
-    grep -E '^(device |routed |checked |legacy |profile |gate |pool |time |decode PASS)' "$out/$mode"
+    grep -E '^(device |routed |checked |legacy |down |gate |pool |time |decode PASS)' "$out/$mode"
     grep -q '^decode PASS$' "$out/$mode"
     test "$(grep -c '^checked 1152 2176 65536 ' "$out/$mode")" = 80
     test "$(grep -c '^gate 1 2 ' "$out/$mode")" = 80
-    test "$(grep -c '<--- urEnqueueKernelLaunch.*UR_RESULT_SUCCESS' "$out/$mode")" = 161
+    test "$(grep -c '^down 1152 131072 ' "$out/$mode")" = 40
+    test "$(grep -c '^down 1680 131072 ' "$out/$mode")" = 40
+    test "$(grep -c '<--- urEnqueueKernelLaunch.*UR_RESULT_SUCCESS' "$out/$mode")" = 321
     if grep -E 'UR_RESULT_ERROR|SYCL exception|device lost|mismatch' "$out/$mode"; then exit 1; fi
 done
