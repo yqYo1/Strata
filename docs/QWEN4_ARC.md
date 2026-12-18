@@ -21751,3 +21751,344 @@ inputs before enabling placement. Measure both phases with
 their respective preparation and fallback costs against the
 production route. No runtime or speed qualification. No model
 outputs or temporary builds retained by these two evaluations.
+
+### Native packet check for compensated Unbound experts
+
+Use the preceding pinned quality environment and --row-packet
+once under the same lock. Recompute layers 0–5 from the same
+inputs through the compensated reference. Capture the first
+expert in index order with 32 or more selected rows at layers
+0 and 5. Save exactly 32 rows for gate/up/down, including the
+actual post-SwiGLU down input. Require exact lattice recovery,
+finite values and INT64 agreement, matching size and digest.
+Single temporary binary under /tmp under 32 MiB, no text dumps.
+Pin digest before native consumption, retire after real operand
+validation and the upcoming handoff test. Stop on a failed
+check. No quality or speed decision. Independent packing from
+our row_int layout and offline arithmetic.
+
+e051a4bbeb passed six layers, reproducing the earlier overlap
+values exactly. Captured experts L0/1 and L5/0 with 19284736 B
+SHA256 4f18b64f26e6c0db3ddc10ba08f5091c984470cc0a6f493319c8330c1ee62e95.
+Set STRATA_ROW_PACKET to the generated path for run.py.
+Check this digest, generator ancestry and source on every
+admission. Same b3800674d7 build, launch and retirement rules
+with new source and the same P/D/D/P validation processes.
+Retain all synthetic checks. Require all 6291456 reconstructed
+integer weights, A8, steps, INT64 reference and FP32 outputs
+to agree exactly with the packed projections at both widths,
+including signed-byte controls. Use captured SwiGLU outputs
+as inputs here. No timing or activation-function claim.
+
+e1c66bfff4 passed P/D/D/P on the pinned real packet, 196608
+real output positions per process per arm, plus the original
+synthetic checks. Retired temporary products after verification.
+
+    build {'decode.o': (8680, '7e82b734c6c1022bce54a2fc853f41df04a823fa1f0906a129eee515693c1910'), 'component': (710432, '807139943fede7d7ef66430c49d8c71d8227613ccf852c40703f0c4616c1994e')}
+
+Repeat with an additional handoff replay using the exact verified
+gate and up values from the reference. Evaluate bounded (|gate|<80)
+split-ln2 degree-eight Taylor exp and ordered division, multiply
+on both processors. Require bit equality and max error normalized
+by max(1e-7,abs(binary64 reference)) <=5e-7 for both native and
+offline SwiGLU. Recompute down from the new activations, require
+the same bitwise CPU/GPU checks vs independent scalar as before
+and relative L2 drift <=1e-3 from offline down. Report changed
+activation elements, A8 codes, steps, outputs, both normalized
+maxima and relative drift. Require identical reports across phases.
+No fusion or runtime qualification.
+
+988b8d0414 passed all four processes and the preceding
+projection controls. Identical reports at L0 then L5. Native
+SwiGLU matches across processors. A8 codes unchanged from
+offline, 3 of 64 steps changed. Products retired.
+
+    build {'decode.o': (11592, '149af7fd8dd6c3cec25c67361618e4f3b5329408af446db23c1ba8300d9ea955'), 'component': (756976, 'b4c46df73bffe398d401706702ea2e8fae1ad7f888f956bfc17f64d065aaaed0')}
+    handoff 343 0 2 3576 1.9300088e-07 1.9300088e-07 2.17469332e-08
+    handoff 344 0 1 2016 1.70697832e-07 1.70697832e-07 3.30998896e-08
+
+Replay fixed gate and up once in the same pinned quality
+venv with STRATA_ROW_PACKET, -IB replay.py HEAD and same
+guard. Require exact PyTorch SiLU reproduction and native
+change counts from independently ordered arithmetic. Compare
+torch exp, polynomial and rounded binary64 exp at fixed order,
+then reciprocal and numerator-first groupings separately.
+Measure relative L2 vs binary64. No speed gate.
+
+986013087b passed both exact replays. Per layer, exponent
+method, changed SwiGLU values, A8 codes, steps and outputs,
+activation mismatches with reciprocal-first and numerator-first,
+and relative L2 vs binary64. Offline rows give relative L2 only.
+
+    0 torch 670 0 1 1993 4100 6056 4.174829446725559e-08
+    0 poly 343 0 2 3576 3900 5883 4.035456304726481e-08
+    0 fp64 678 0 2 3798 4119 6043 4.1066785075491183e-08
+    0 offline 4.030164624707067e-08
+    5 torch 686 0 2 3962 4099 6145 5.06528682182225e-08
+    5 poly 344 0 1 2016 3826 5941 5.087837927235911e-08
+    5 fp64 678 0 2 3962 4091 6148 5.070557944205218e-08
+    5 offline 5.001062914929148e-08
+
+Grouping alternatives increased discrepancies. Explicit torch
+exp also differs from SiLU. Native polynomial replay matches
+all four counts, isolating the change to the activation function
+rather than packing. No claim about internal library lowering.
+
+Zen 3 diagnostic using STRATA_ROW_CPU=1 in the same run.py
+with g5+b3 operands from this packet. The scalar byte gathering
+and sums repeat per eight channels. Move them outside the
+output loop with AVX2 shuffle and horizontal sum. Time only
+integer projection from contiguous A8, including that change.
+96 sequential copies per sweep (51 or 75 MiB of weights),
+one then six pinned physical workers. Require all 32 input rows
+exact before timing and final row of every sample on all copies.
+Two warm samples then 01100110 and the inverse in separate
+processes, four sweeps per sample, report wall us per matrix.
+Advance each width/shape if both orders win by arithmetic
+mean on each pool. No inference throughput or bus measurement.
+Keep packet through streaming comparison. Same stop/retirement.
+
+abf7942ef3 passed all integer checks. One worker wins in all
+cases. Six workers lose both M6 comparisons and two M4 cases
+in reverse order. Only L0 gate and L5 gate/up passed both
+pools. No general adoption. Order, layer, gate/up/down 0/1/2,
+workers, eight samples, A mean, B mean, A/B. Products retired.
+
+    build {'decode.o': (16720, 'af5f99035687c68215195247f374be209b5170df68429281f2760c7dfe02dda8'), 'component': (111080, '16ad60ec41c5664da9cfdf81de6561e8e2c688c9c22f044b55c9bb9890651f16')}
+    0 0 0 1 45.7723 27.9523 26.6817 45.3423 45.2596 28.3471 27.7116 45.6876 45.515 27.673 1.645
+    0 0 0 6 13.0215 8.5786 7.8155 8.9284 10.0716 11.2978 7.7586 9.9476 10.492 8.863 1.184
+    0 0 1 1 45.4653 27.7936 26.8136 45.8655 45.2774 26.5646 27.7407 45.5326 45.535 27.228 1.672
+    0 0 1 6 11.2437 8.1791 6.9116 9.0911 9.8176 10.5361 9.7835 9.8985 10.013 8.853 1.131
+    0 0 2 1 43.7874 26.9799 26.0789 44.4934 44.3531 27.2426 26.5896 44.4960 44.282 26.723 1.657
+    0 0 2 6 10.1268 8.2151 8.3089 12.5179 10.0813 8.3388 9.3609 12.0878 11.203 8.556 1.309
+    0 5 0 1 49.0469 27.2936 28.3616 47.2925 47.6294 29.1778 27.3817 47.0915 47.765 28.054 1.703
+    0 5 0 6 8.8621 7.2198 10.4620 10.6561 9.5400 6.8752 7.0897 12.0734 10.283 7.912 1.300
+    0 5 1 1 45.0056 26.7779 27.0396 45.0230 45.3187 27.8102 27.0966 46.2520 45.400 27.181 1.670
+    0 5 1 6 42.0942 16.1470 9.5253 13.1637 10.2086 8.0031 8.2618 12.8971 19.591 10.484 1.869
+    0 5 2 1 55.7255 39.2233 39.6341 56.1868 55.9156 39.6112 39.5522 57.3821 56.303 39.505 1.425
+    0 5 2 6 16.7525 19.1531 18.2158 22.7005 19.0021 19.9792 19.1948 16.9670 18.856 19.136 0.985
+    1 0 0 1 26.6423 45.7353 45.8373 28.5974 28.2292 46.0254 45.6876 27.4791 45.821 27.737 1.652
+    1 0 0 6 7.0399 9.7846 15.0471 9.7862 8.1982 9.8832 14.0539 8.8699 12.192 8.474 1.439
+    1 0 1 1 29.4281 47.5346 46.5899 30.1712 29.1730 46.7096 48.0741 30.3386 47.227 29.778 1.586
+    1 0 1 6 19.1650 12.1152 12.8131 15.6536 10.9199 10.5727 14.8636 9.6515 12.591 13.848 0.909
+    1 0 2 1 29.3826 44.8718 45.9034 30.7222 28.9561 44.3533 43.8449 27.9398 44.743 29.250 1.530
+    1 0 2 6 12.3945 13.6893 10.6053 7.9662 16.5554 9.7234 9.2579 8.4150 10.819 11.333 0.955
+    1 5 0 1 32.0475 46.6078 47.9947 32.3791 29.8636 48.3666 47.2833 28.9883 47.563 30.820 1.543
+    1 5 0 6 7.5219 10.4380 11.9210 8.4548 8.2563 11.2894 29.5512 9.0397 15.800 8.318 1.899
+    1 5 1 1 28.0453 45.4500 45.6656 29.7426 27.9142 46.1934 46.8732 27.4764 46.046 28.295 1.627
+    1 5 1 6 9.4511 10.2548 11.5764 11.2876 9.0539 10.0936 10.3878 11.8907 10.578 10.421 1.015
+    1 5 2 1 39.0079 55.3350 56.4655 38.6439 38.7277 56.2847 56.0692 43.6741 56.039 40.013 1.400
+    1 5 2 6 19.5682 19.4124 19.2637 20.9253 19.1905 17.8964 20.5670 19.5528 19.285 19.809 0.974
+
+Hold prepared input fixed as the prerequisite in both arms.
+Test postponing conversion of 16-bit partials to 32-bit for
+one pair of dots on M6 and the entire group on M4. Maximum
+absolute signed halfword sum 32004 and 30480 respectively.
+Use the same complete cpu plan, gate, stream and cleanup.
+
+ce7e840d2e passed arithmetic. Only L5 up won across both
+orders and pools. M6 was slower on both six-worker runs.
+Drop delayed widening from this experiment. Products retired.
+
+    build {'decode.o': (21784, '10ce4c2e7b081c1cba971e525cd500a5bbb420b7a225eb2f6c46f02db46227d1'), 'component': (115384, '691d23b53133cb8eba337a697aba0eb88eec7e43631f2903b7000218ca98f18d')}
+    0 0 0 1 28.1695 27.2957 26.6206 28.7718 28.7636 27.2551 27.8525 28.0600 28.441 27.256 1.043
+    0 0 0 6 7.8342 9.5246 10.5185 8.8601 6.9197 6.8059 6.8166 10.0035 8.404 8.416 0.999
+    0 0 1 1 28.2166 26.0370 28.0560 27.9627 28.7337 29.6645 31.2576 27.1840 28.024 28.754 0.975
+    0 0 1 6 7.7225 6.7932 9.0269 15.3513 7.3974 6.8449 7.2917 10.2401 10.178 7.489 1.359
+    0 0 2 1 28.8827 25.4531 26.9457 27.0998 27.5771 26.4887 25.6178 26.8766 27.609 26.126 1.057
+    0 0 2 6 11.1650 8.9282 7.1826 7.1020 10.2732 11.9727 9.0800 8.3998 9.235 9.291 0.994
+    0 5 0 1 27.1307 28.6438 28.3527 27.6559 29.4758 28.0692 26.0129 29.7141 28.494 27.770 1.026
+    0 5 0 6 9.7388 11.3372 9.9764 8.8733 7.5180 9.7863 10.7773 8.9273 8.764 10.469 0.837
+    0 5 1 1 27.6716 27.9315 27.9509 27.0572 27.9223 26.9591 27.2635 27.5266 27.544 27.526 1.001
+    0 5 1 6 6.9581 8.5838 10.6780 8.8324 7.2437 6.9790 7.9254 21.3628 11.099 8.542 1.299
+    0 5 2 1 38.7958 37.7401 38.3280 38.6827 40.0887 38.3924 38.4560 39.2203 39.197 38.229 1.025
+    0 5 2 6 18.5719 15.4908 18.8925 16.0187 15.5401 18.4357 15.1778 16.8639 16.749 16.999 0.985
+    1 0 0 1 25.5517 26.9759 28.0013 26.4250 27.4331 28.2353 27.6170 28.0141 27.707 26.856 1.032
+    1 0 0 6 13.6500 8.4403 8.9575 7.8142 9.6183 10.2548 8.4394 8.1955 9.023 9.819 0.919
+    1 0 1 1 25.8265 27.8398 27.7394 25.2307 26.4547 27.8822 26.6660 26.9654 27.532 26.119 1.054
+    1 0 1 6 11.3691 9.4398 8.1345 7.7949 8.6383 11.3896 10.5607 8.0996 9.881 8.975 1.101
+    1 0 2 1 25.4968 29.1502 30.2072 26.3230 28.0018 28.3889 30.3793 27.6314 29.531 26.863 1.099
+    1 0 2 6 9.2251 9.3103 7.5621 6.9178 7.1899 8.8755 10.6507 7.9737 9.100 7.827 1.163
+    1 5 0 1 28.3129 27.4308 26.2352 26.8299 25.8542 27.5002 28.8672 26.1526 27.508 26.787 1.027
+    1 5 0 6 7.1506 6.8460 7.8447 9.9456 13.5664 9.2970 8.0050 8.7014 7.998 9.841 0.813
+    1 5 1 1 27.2426 26.6253 28.8419 26.4034 25.9017 27.3457 27.2880 26.4323 27.525 26.495 1.039
+    1 5 1 6 9.2228 9.6130 7.2614 7.6146 7.5091 8.5041 10.3964 8.0937 8.944 8.110 1.103
+    1 5 2 1 40.2236 44.2388 39.9574 38.5805 38.6714 38.8050 38.2131 38.7374 40.304 39.053 1.032
+    1 5 2 6 15.7984 19.3444 15.8652 18.3162 17.4166 14.7984 19.6879 19.0197 17.424 17.638 0.988
+
+Next measure M4 decode verification when four routed tokens
+share an expert. Compare four calls to the same prepared
+single-row function against shared unpack across four rows.
+Keep the same streaming plan, selection and checks, reporting
+us per matrix for four rows together. No claim on frequency
+or scheduler placement.
+
+bd9ce5118a passed reference and performance checks across
+orders and pools for all six matrices. Selected as the CPU
+M4 diagnostic candidate. No production adoption. Products retired.
+
+    build {'decode.o': (24552, '611cfe6b807ea7056e3ae4db4df80c799b294af56381edfabaaee3762e256ff8'), 'component': (119480, '32325fc80dd98113a3a6ebbd765a449ffa4b96b35cf348c8b6d155c79be84815')}
+    0 0 0 1 75.4642 52.6773 50.9627 75.7168 74.0555 54.4920 53.3696 77.7413 75.744 52.875 1.433
+    0 0 0 6 20.9693 16.4688 14.0570 18.6835 21.2290 11.9376 9.8309 22.2477 20.782 13.074 1.590
+    0 0 1 1 77.5555 50.7321 53.8067 77.7210 76.0556 53.0839 53.7342 76.8361 77.042 52.839 1.458
+    0 0 1 6 18.0735 17.4225 11.8259 22.7848 15.7728 10.8492 12.9580 20.0177 19.162 13.264 1.445
+    0 0 2 1 73.7120 49.8101 50.2322 74.4517 72.3353 50.9540 50.4771 73.1182 73.404 50.368 1.457
+    0 0 2 6 22.8641 13.5702 12.2840 21.8314 19.2633 16.0323 10.2487 21.3671 21.331 13.034 1.637
+    0 5 0 1 77.7799 54.6227 53.4010 76.3616 74.5639 52.1518 51.6773 76.8654 76.393 52.963 1.442
+    0 5 0 6 25.2894 16.9060 24.8821 19.4731 19.9102 14.1740 14.4429 20.9443 21.404 17.601 1.216
+    0 5 1 1 75.7103 52.0027 54.9469 78.7202 98.6658 55.0149 52.0103 74.7507 81.962 53.494 1.532
+    0 5 1 6 18.1780 12.3254 14.4065 18.5885 20.0697 11.8835 10.0492 22.0566 19.723 12.166 1.621
+    0 5 2 1 138.7613 69.8434 68.2695 132.8161 137.9422 70.9025 70.3281 138.6653 137.046 69.836 1.962
+    0 5 2 6 34.2298 22.6900 23.0231 35.2511 28.4688 26.6423 19.1067 35.3058 33.314 22.866 1.457
+    1 0 0 1 51.8255 73.7793 73.8931 51.4356 53.4782 74.6709 76.0812 52.0134 74.606 52.188 1.430
+    1 0 0 6 12.0285 24.3231 17.6420 17.4263 10.9414 21.7041 18.8905 11.3575 20.640 12.938 1.595
+    1 0 1 1 52.2381 73.6374 74.3316 50.8721 52.7413 73.9147 74.0495 53.6819 73.983 52.383 1.412
+    1 0 1 6 14.8736 25.6057 19.4464 18.3340 13.6737 40.2932 20.7656 15.1883 26.528 15.517 1.710
+    1 0 2 1 49.0101 74.7539 71.5648 50.2194 50.8223 72.6448 73.5200 53.4939 73.121 50.886 1.437
+    1 0 2 6 14.1622 19.0101 22.6466 12.6588 9.8971 22.6208 22.1256 14.9348 21.601 12.913 1.673
+    1 5 0 1 51.2410 76.7523 73.0458 53.2695 55.1518 73.6072 74.2130 52.5884 74.405 53.063 1.402
+    1 5 0 6 14.2817 22.4009 19.7072 15.8805 12.8423 22.6517 20.6496 12.9085 21.352 13.978 1.528
+    1 5 1 1 53.2867 77.1524 73.8892 50.6164 52.8813 77.7754 74.0416 52.4792 75.715 52.316 1.447
+    1 5 1 6 14.1434 18.6096 18.6452 14.0413 10.6679 20.3590 18.9125 10.9699 19.132 12.456 1.536
+    1 5 2 1 63.8950 131.3672 129.8874 65.4371 64.9162 129.4437 132.0928 64.5244 130.698 64.693 2.020
+    1 5 2 6 21.4411 33.1079 32.8923 24.2755 23.0200 34.6839 32.6525 23.6542 33.334 23.098 1.443
+
+Now test the corresponding M4 decode grouping on B570 with
+one submission in both arms. 16 expert copies as before.
+A uses four independent output groups, B one group sharing
+unpack across four adjacent rows. Same SG16 split eight,
+prepared inputs and same launch count. Require original
+prefill and decode validation then batch validation, all
+32 rows in trace and nontrace, including each clean process.
+Two independent clean processes 01100110 and inverse, 128
+submissions/sample cycling eight quartets, last checked.
+Advance per matrix if both mean comparisons win. Same
+controller, identity, stop and retirement. Keep the packet
+through grouped decode screening.
+
+8ca1dff964 passed all checks. Four-row sharing wins for each
+projection (1.345–1.671x). Order, layer, part, eight us samples,
+means A and B, A/B. Temporary build retired.
+
+    build {'decode.o': (24552, '611cfe6b807ea7056e3ae4db4df80c799b294af56381edfabaaee3762e256ff8'), 'component': (1017248, '4515078082f1836c6d2c91c5a7c2c62b7d9337ea3d4175ec8b271e709f3cb7d0')}
+    0 0 0 91.7396 68.1690 68.1114 91.5977 91.6113 68.1284 68.0689 91.5920 91.635 68.119 1.345
+    0 0 1 91.7321 68.1002 68.1473 91.7103 91.6720 68.1128 68.1208 91.5800 91.674 68.120 1.346
+    0 0 2 102.3206 68.0676 67.9735 102.3881 102.3975 67.9287 67.9175 102.3646 102.368 67.972 1.506
+    0 5 0 91.5869 68.0948 68.1196 91.5996 91.6899 68.0536 68.1200 91.6219 91.625 68.097 1.346
+    0 5 1 91.5890 68.2620 68.1570 91.6503 91.6925 68.1268 68.1146 91.6953 91.657 68.165 1.345
+    0 5 2 124.0189 74.2629 74.2662 124.0083 124.1029 74.2629 74.1651 124.0780 124.052 74.239 1.671
+    1 0 0 68.1708 91.6172 91.7360 68.0999 68.1560 91.5611 91.7456 68.1956 91.665 68.156 1.345
+    1 0 1 68.0833 91.7027 91.6390 68.1192 68.0587 91.6204 91.5822 68.0901 91.636 68.088 1.346
+    1 0 2 67.9244 102.3590 102.3634 68.0433 67.9547 102.4701 102.3356 67.9626 102.382 67.971 1.506
+    1 5 0 68.0541 91.6715 91.6254 68.0987 68.1325 91.5237 91.5757 68.0891 91.599 68.094 1.345
+    1 5 1 68.0625 91.6871 91.6502 68.0900 68.1124 91.7219 91.7099 68.1669 91.692 68.108 1.346
+    1 5 2 74.2161 124.1210 124.1085 74.2763 74.3075 124.0729 124.0797 74.1981 124.096 74.249 1.671
+
+Compare the selected SG16 shared decode group (arm 1) to
+a dedicated four-row integer XMX kernel (arm 4). Same M4
+plan and gates, including ordered outputs, all six matrices,
+two clean orders, one launch, 16 copies. Each uses its own
+prepared input permutation. No preparation or model speed
+claim. Retain packet until this comparison is verified.
+
+45c81a2be5 passed. XMX won both orders, but 12.204 us for
+16 M4 down matrices implies over 730 GB/s of logical payload,
+so do not interpret as cold VRAM service. Products retired.
+
+    build {'decode.o': (24552, '611cfe6b807ea7056e3ae4db4df80c799b294af56381edfabaaee3762e256ff8'), 'component': (995752, 'a8e25aefda70191ee4f15fe30970121ed06cfa5add36f718e0919ec4723ae3d6')}
+    0 0 0 67.9188 15.3636 15.2046 68.2186 68.1222 15.3965 15.1644 68.1668 68.107 15.282 4.457
+    0 0 1 68.0015 17.4138 17.2642 68.1926 68.0913 17.2877 17.2467 68.1184 68.101 17.303 3.936
+    0 0 2 68.0839 20.9711 21.2140 68.0487 68.0602 21.4273 21.1939 68.1093 68.076 21.202 3.211
+    0 5 0 68.0541 23.6781 24.4559 68.0091 68.0645 23.1754 22.8073 68.1270 68.064 23.529 2.893
+    0 5 1 67.9995 17.2004 17.1835 67.9680 67.9425 17.2843 17.1177 67.9279 67.959 17.196 3.952
+    0 5 2 74.2015 16.5266 16.5164 74.2154 74.2476 16.5708 16.5666 74.2229 74.222 16.545 4.486
+    1 0 0 25.6145 68.2183 68.0166 23.9698 23.9804 68.2657 68.2830 23.8051 68.196 24.342 2.802
+    1 0 1 23.3589 68.2657 68.1690 24.6897 25.3208 68.0554 68.0293 24.3943 68.130 24.441 2.788
+    1 0 2 11.9689 68.0757 68.1184 12.0338 11.9822 68.0393 68.0959 12.8310 68.082 12.204 5.579
+    1 5 0 15.3296 68.0673 68.1088 15.4435 15.2626 68.0482 68.0105 22.8077 68.059 17.211 3.954
+    1 5 1 17.3068 68.1651 68.1704 17.2530 17.1636 67.9084 67.9864 24.2255 68.058 18.987 3.584
+    1 5 2 16.6029 74.4484 74.2267 16.6595 16.5219 74.3352 74.3017 16.6346 74.328 16.605 4.476
+
+Repeat with eight disjoint banks of 16 matrices per shape.
+Cycle banks with the eight row quartets, changing only weight
+and scale addresses. Require the same gates. No assumption
+of physical bus traffic. Retain the packet through this check.
+
+cc8d3dbeae passed. Eight-bank XMX wins by 1.701–2.459x.
+Working set materially changes the comparison. Keep the
+rotating setup for follow-up. Temporary build retired.
+
+    build {'decode.o': (24552, '611cfe6b807ea7056e3ae4db4df80c799b294af56381edfabaaee3762e256ff8'), 'component': (1016800, 'e592333b6a9a0ad3d45abb35f471b0768b93f61e760710e03855583e4d0ec359')}
+    0 0 0 68.8235 31.7326 31.7231 68.9097 68.9275 31.7004 31.7306 68.7479 68.852 31.722 2.171
+    0 0 1 68.9284 31.7674 31.6792 68.9300 68.8220 31.7094 31.7551 68.9056 68.897 31.728 2.171
+    0 0 2 70.1702 28.5164 28.5551 70.2061 70.1731 28.5353 28.6146 70.2949 70.211 28.555 2.459
+    0 5 0 68.9323 31.8964 31.8680 68.9034 68.7612 31.8925 31.9716 68.7993 68.849 31.907 2.158
+    0 5 1 68.7705 31.9331 31.8589 68.8402 68.8507 31.9775 32.6718 68.9659 68.857 32.110 2.144
+    0 5 2 76.5758 44.7851 45.0097 76.4130 76.4074 44.9736 44.8708 76.4795 76.469 44.910 1.703
+    1 0 0 31.7105 68.8229 68.8507 31.6732 31.6554 69.1173 68.8464 31.7454 68.909 31.696 2.174
+    1 0 1 31.6789 68.8526 68.7443 38.6148 31.6877 68.8622 68.6812 31.6720 68.785 33.413 2.059
+    1 0 2 28.6581 70.3016 70.1026 28.5218 28.4990 70.2839 70.0611 28.6989 70.187 28.594 2.455
+    1 5 0 31.9079 68.8866 68.8305 31.8669 31.8423 68.8782 68.8205 31.8344 68.854 31.863 2.161
+    1 5 1 31.8640 68.7668 68.6633 31.8649 31.8672 68.8404 68.6790 31.8661 68.737 31.866 2.157
+    1 5 2 44.9210 76.4815 76.4182 44.9756 44.7768 76.5988 76.4643 45.1877 76.491 44.965 1.701
+
+Extend the same plan to M1, M2 and M4 in that order per
+matrix. Specialize DPAS repeat count and SG16 reuse for
+each, scalar step/sum reads valid for all alignments, rotate
+eight banks per eight submissions. Keep arm labels 1 SG16
+and 4 XMX independent of actual rows. Require both-order
+wins separately per row count and matrix. Recheck M4 given
+the metadata load change. Retire packet after this comparison.
+
+55587b8078 passed the two phase checks, batch validation
+and both clean processes. XMX wins all M2 and M4 comparisons.
+M1 4-bit gate/up wins by only 1.028–1.034x and 4-bit down
+by 1.162–1.168x. Keep SG16 for M1 6-bit down where XMX
+loses both orders. These are provisional choices for 16
+matrices, not a general threshold for the scheduler. Validate
+actual occupancy, irregular routes and input preparation
+before production use. The bounded SwiGLU implementation
+also needs held-out model evaluation and range handling.
+No changes to existing runtime dispatch or the G25 hold.
+Verified source and digest before retiring the temporary
+packet (regenerate via e051a4bbeb). Build products retired.
+Rows field precedes order, layer, part and earlier sample fields.
+
+    build {'decode.o': (24552, '611cfe6b807ea7056e3ae4db4df80c799b294af56381edfabaaee3762e256ff8'), 'component': (1318832, 'bfd9205c2516a01e4f723ad504f2eb14b22df4d5ef19b630ed7c9685e7031b78')}
+
+    1 0 0 0 31.4881 30.6086 30.5867 31.4648 31.5908 30.5501 30.6319 31.5556 31.525 30.594 1.030
+    1 0 0 1 31.4420 30.5754 30.5605 31.5262 31.4147 30.5934 30.6075 31.4199 31.451 30.584 1.028
+    1 0 0 2 33.1245 28.5484 28.7347 33.1418 33.0699 28.3094 28.4405 33.1188 33.114 28.508 1.162
+    1 0 5 0 31.4266 30.5537 30.5265 31.4728 31.5293 30.5365 30.5540 31.5448 31.493 30.543 1.031
+    1 0 5 1 31.4851 30.4835 30.4414 31.4223 31.5250 30.7132 30.4697 31.4190 31.463 30.527 1.031
+    1 0 5 2 41.9447 43.1222 43.1914 42.0328 42.0614 43.0322 43.0589 41.9973 42.009 43.101 0.975
+    1 1 0 0 30.6106 31.4893 31.4541 30.5658 30.5888 31.5358 31.4631 30.5499 31.486 30.579 1.030
+    1 1 0 1 30.5170 31.5268 31.3516 30.4517 30.5984 31.5022 31.4418 30.5242 31.456 30.523 1.031
+    1 1 0 2 28.3769 33.1686 33.1172 28.4272 28.4097 33.3235 33.0996 28.4027 33.177 28.404 1.168
+    1 1 5 0 30.4666 31.5003 31.5963 30.4849 30.4642 31.4686 31.3974 30.4615 31.491 30.469 1.034
+    1 1 5 1 30.4611 31.5658 31.4574 30.4972 30.6988 31.5198 31.6528 30.5389 31.549 30.549 1.033
+    1 1 5 2 43.0593 41.9731 41.9954 43.1928 43.1570 41.9926 42.0779 43.0341 42.010 43.111 0.974
+    2 0 0 0 41.2146 30.9402 30.9727 41.3260 41.2246 31.0150 30.9728 41.2914 41.264 30.975 1.332
+    2 0 0 1 41.2819 31.1741 30.9451 41.3370 41.2797 31.0801 31.0271 41.3301 41.307 31.057 1.330
+    2 0 0 2 43.5248 28.4103 28.4859 43.5615 43.4810 28.6441 28.5843 43.4967 43.516 28.531 1.525
+    2 0 5 0 41.2715 30.9643 30.9856 41.3103 41.4070 30.8429 30.9328 41.3137 41.326 30.931 1.336
+    2 0 5 1 41.4390 31.0873 31.0125 41.3672 41.2516 30.8444 30.9531 41.3901 41.362 30.974 1.335
+    2 0 5 2 50.9027 44.1102 44.0597 50.9747 50.9114 43.9980 44.2900 51.1744 50.991 44.114 1.156
+    2 1 0 0 30.9465 41.2938 41.2198 30.9532 31.0300 41.3290 41.2416 30.9042 41.271 30.958 1.333
+    2 1 0 1 30.9615 41.4105 41.3280 31.0130 31.1001 41.3996 41.3240 30.9155 41.366 30.998 1.334
+    2 1 0 2 28.4655 43.5438 43.6749 28.4996 28.4348 43.6227 43.5410 28.3638 43.596 28.441 1.533
+    2 1 5 0 30.9576 41.3287 41.2179 30.8371 30.8142 41.3026 41.4115 31.3039 41.315 30.978 1.334
+    2 1 5 1 30.8697 41.4363 41.2874 31.0046 31.0294 41.3347 41.3700 30.9468 41.357 30.963 1.336
+    2 1 5 2 44.0086 50.9249 50.9920 44.0709 44.1125 51.2585 50.8926 44.1575 51.017 44.087 1.157
+    4 0 0 0 68.8314 31.8440 31.8178 68.8155 68.7703 31.7599 31.6805 68.7550 68.793 31.776 2.165
+    4 0 0 1 69.0806 31.8438 31.8564 68.8653 68.9429 31.7724 31.9489 68.9200 68.952 31.855 2.165
+    4 0 0 2 70.1192 28.6598 28.8103 70.2763 70.1916 28.6405 28.6506 70.1576 70.186 28.690 2.446
+    4 0 5 0 69.0421 32.0859 31.9746 69.0146 68.9711 31.9920 31.8650 68.9066 68.984 31.979 2.157
+    4 0 5 1 68.8327 31.8848 31.8959 68.7935 68.8405 31.8645 31.9940 70.2631 69.182 31.910 2.168
+    4 0 5 2 76.5700 44.7406 44.8804 76.5455 76.6433 45.1841 44.7687 76.5209 76.570 44.893 1.706
+    4 1 0 0 31.7699 68.7928 68.7561 31.7526 31.7050 68.9502 68.8867 31.7269 68.846 31.739 2.169
+    4 1 0 1 31.7689 69.0227 69.2146 31.7819 31.7379 69.2106 69.0217 31.7745 69.117 31.766 2.176
+    4 1 0 2 28.7314 70.3285 70.1257 28.8301 28.6402 70.2273 70.2543 28.5738 70.234 28.694 2.448
+    4 1 5 0 31.9477 68.8960 68.8987 31.8924 32.0029 69.0572 68.8573 31.9084 68.927 31.938 2.158
+    4 1 5 1 32.1291 68.9766 68.8841 31.9529 31.9349 68.8422 68.7827 32.0284 68.871 32.011 2.151
+    4 1 5 2 44.8723 76.7697 76.4902 45.0366 44.7547 76.4907 76.2757 44.9040 76.507 44.892 1.704

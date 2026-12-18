@@ -109,7 +109,8 @@ def product(a, w):
 
 
 class RowScaled:
-    def __init__(self, weights):
+    def __init__(self, weights, capture=None):
+        self.capture = capture
         size = weights.size_report()
         total = size["trunk_bytes"]
         for layer in range(40):
@@ -146,6 +147,9 @@ class RowScaled:
         k = x.size(1)
         sign = self.signs[k]
         key = (part, e)
+        emit = self.capture is not None and self.capture.eligible(routed.index, e, len(x))
+        if emit:
+            check(key not in self.cache, "repeated expert")
         if key not in self.cache:
             w = routed.source[part][0][e].numpy()
             ref = rotate(w, sign)
@@ -170,4 +174,8 @@ class RowScaled:
         if part not in self.checked:
             check(np.array_equal(raw, a.astype('i8') @ codes.astype('i8').T), 'integer dot')
             self.checked.add(part)
-        return torch.from_numpy((raw.astype('f')*scale)*(d/4096))
+        y = (raw.astype('f')*scale)*(d/4096)
+        if emit:
+            self.capture.save(routed.index, part, x.numpy(), sign, codes, scale,
+                              meta, 6 if six else 4, a, d, raw, y)
+        return torch.from_numpy(y)

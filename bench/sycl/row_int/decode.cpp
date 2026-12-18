@@ -10,26 +10,33 @@ static V dot4(V code,int a) {
     return _mm256_madd_epi16(_mm256_maddubs_epi16(code,fill(a)),_mm256_set1_epi16(1));
 }
 
-template<bool six>
+template<bool six,bool prepare=false,int rows=1>
 static void project(int k, int n, const uint32_t* lo, const uint32_t* hi,
                     const uint8_t* meta, const int8_t* x, int32_t* out) {
+    alignas(64) int packed[rows*2048/4],sums[rows*2048/32];
+    if constexpr(prepare) {
+        const auto order=_mm256_setr_epi8(0,2,4,6,1,3,5,7,8,10,12,14,9,11,13,15,
+                                         0,2,4,6,1,3,5,7,8,10,12,14,9,11,13,15);
+        for(int t=0;t<rows*k/32;++t) {
+            auto a=_mm256_loadu_si256(reinterpret_cast<const __m256i_u*>(x+32*t));
+            _mm256_store_si256(reinterpret_cast<__m256i*>(packed+8*t),_mm256_shuffle_epi8(a,order));
+            auto pair=_mm256_maddubs_epi16(_mm256_set1_epi8(1),a);
+            auto v=_mm256_madd_epi16(pair,_mm256_set1_epi16(1));
+            auto h=_mm_add_epi32(_mm256_castsi256_si128(v),_mm256_extracti128_si256(v,1));
+            h=_mm_add_epi32(h,_mm_srli_si128(h,8));
+            sums[t]=_mm_cvtsi128_si32(_mm_add_epi32(h,_mm_srli_si128(h,4)));
+        }
+    }
     for(int r=0;r<n;r+=8) {
-        V acc=fill(0);
+        V acc[rows]={};
         for(int t=0;t<k/32;++t) {
             int w=r/16*(k/32)+t, lane=r%16;
             V m=_mm256_cvtepu8_epi32(_mm_loadl_epi64(reinterpret_cast<const __m128i*>(meta+16*w+lane)));
             V gain=_mm256_srli_epi32(m,3);
             V bias=((m&fill(7))^fill(4))-fill(4);
-            V dot=fill(0);
+            V dot[rows]={};
             int sum=0;
             for(int p=0;p<4;++p) {
-                const int8_t* a=x+t*32+p*8;
-                int even=0,odd=0;
-                for(int j=0;j<4;++j) {
-                    even |= uint32_t(uint8_t(a[2*j]))<<(8*j);
-                    odd |= uint32_t(uint8_t(a[2*j+1]))<<(8*j);
-                    sum+=a[2*j]+a[2*j+1];
-                }
                 V code=load(lo+w*64+p*16+lane);
                 V u=code&fill(0x0f0f0f0f);
                 V v=_mm256_srli_epi32(code,4)&fill(0x0f0f0f0f);
@@ -42,18 +49,43 @@ static void project(int k, int n, const uint32_t* lo, const uint32_t* hi,
                     u |= _mm256_slli_epi32(h&fill(0x03030303),4);
                     v |= _mm256_slli_epi32(h&fill(0x0c0c0c0c),2);
                 }
-                dot+=dot4(u,even)+dot4(v,odd);
+                for(int m=0;m<rows;++m) {
+                    int even=0,odd=0;
+                    if constexpr(prepare) {
+                        int index=m*(k/4)+8*t+2*p;
+                        even=packed[index];
+                        odd=packed[index+1];
+                    } else {
+                        static_assert(rows==1);
+                        const int8_t* a=x+t*32+p*8;
+                        for(int j=0;j<4;++j) {
+                            even |= uint32_t(uint8_t(a[2*j]))<<(8*j);
+                            odd |= uint32_t(uint8_t(a[2*j+1]))<<(8*j);
+                            sum+=a[2*j]+a[2*j+1];
+                        }
+                    }
+                    dot[m]+=dot4(u,even)+dot4(v,odd);
+                }
             }
             V offset=six ? fill(63)+_mm256_slli_epi32(bias,2) : fill(15)+bias;
-            acc+=_mm256_mullo_epi32(gain,dot+dot-_mm256_mullo_epi32(offset,fill(sum)));
+            for(int m=0;m<rows;++m) {
+                int total=prepare?sums[m*(k/32)+t]:sum;
+                acc[m]+=_mm256_mullo_epi32(gain,dot[m]+dot[m]-_mm256_mullo_epi32(offset,fill(total)));
+            }
         }
-        _mm256_storeu_si256(reinterpret_cast<__m256i_u*>(out+r),acc);
+        for(int m=0;m<rows;++m)
+            _mm256_storeu_si256(reinterpret_cast<__m256i_u*>(out+m*n+r),acc[m]);
     }
 }
 
 void decode_cpu(int bits,int k,int n,const uint32_t* lo,const uint32_t* hi,
                 const uint8_t* meta,const int8_t* a,int32_t* out) {
     (bits==6?project<true>:project<false>)(k,n,lo,hi,meta,a,out);
+}
+
+void decode_packed(int bits,int k,int n,const uint32_t* lo,const uint32_t* hi,
+                   const uint8_t* meta,const int8_t* a,int32_t* out) {
+    (bits==6?project<true,true>:project<false,true>)(k,n,lo,hi,meta,a,out);
 }
 
 // Fixed binary tree, full-width sign rotation, one scale per activation.
@@ -93,4 +125,16 @@ void decode_finish(int n,const int32_t* raw,const uint16_t* scale,float step,flo
         auto dot=_mm256_cvtepi32_ps(_mm256_loadu_si256(reinterpret_cast<const __m256i_u*>(raw+i)));
         _mm256_storeu_ps(out+i,_mm256_mul_ps(_mm256_mul_ps(dot,weight),_mm256_set1_ps(step)));
     }
+}
+
+#include <bit>
+#include "handoff.hpp"
+
+void decode_handoff(int n,const float* gate,const float* up,float* out) {
+    for(int i=0;i<n;++i) out[i]=row_swiglu(gate[i],up[i]);
+}
+
+void decode_four(int bits,int k,int n,const uint32_t* lo,const uint32_t* hi,
+                 const uint8_t* meta,const int8_t* a,int32_t* out) {
+    (bits==6?project<true,true,4>:project<false,true,4>)(k,n,lo,hi,meta,a,out);
 }

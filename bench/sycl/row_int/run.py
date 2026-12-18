@@ -1,8 +1,9 @@
-"""Build one isolated prefill component from pinned row arithmetic sources and verify every run."""
+"""Build isolated projection checks from pinned row arithmetic sources and verify every run."""
 import fcntl
 import hashlib
 from pathlib import Path
 import re
+import os
 import subprocess
 import sys
 import tempfile
@@ -12,6 +13,8 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
 HOME = Path.home()
 LOCK = HOME/".local/state/strata-sycl/post-reboot-tuning-20261007/owned-v0141-measurement.lock"
+PACKET = Path(os.environ["STRATA_ROW_PACKET"]).resolve()
+GENERATOR = "e051a4bbeb4ae583d4f5b2240d4f3a3fc40704c1"
 IC = "/opt/intel/oneapi/compiler/2026.2"
 
 
@@ -37,6 +40,10 @@ def guard():
     for path in paths:
         check(git(ROOT,"show",f"{rev}:{path}")== (ROOT/path).read_bytes(),path)
     check(rev==git(ROOT,"rev-parse","@{u}").decode().strip(), "unpublished source")
+    check(PACKET.stat().st_size == 19284736 and digest(PACKET) ==
+          "4f18b64f26e6c0db3ddc10ba08f5091c984470cc0a6f493319c8330c1ee62e95", "packet")
+    git(ROOT,"merge-base","--is-ancestor",GENERATOR,rev)
+    git(ROOT,"diff","--exit-code",GENERATOR,"--","bench/sycl/unbound_quant","tools/gguf_reader.py")
     for line in (HERE/"tools.sha256").read_text().splitlines():
         sha, path = line.split()
         check(digest(Path(path))==sha,path)
@@ -82,7 +89,11 @@ def main():
     obj=tmp/"decode.o"
     target=tmp/"component"
     command(common+["-c",HERE/"decode.cpp","-o",obj],tmp,environment,120)
-    command(common+["-fsycl","-fsycl-targets=spir64_gen","-fsycl-device-code-split=per_kernel",
+    cpu = os.environ.get("STRATA_ROW_CPU") == "1"
+    if cpu:
+        command(common+["-pthread",HERE/"stream.cpp",obj,"-o",target],tmp,environment,120)
+    else:
+        command(common+["-fsycl","-fsycl-targets=spir64_gen","-fsycl-device-code-split=per_kernel",
                     "-Xsycl-target-backend=spir64_gen","-device bmg-g21 -options -cl-fp32-correctly-rounded-divide-sqrt",
                     HERE/"prefill.cpp",obj,"-o",target],tmp,environment,240)
     record={p.name:(p.stat().st_size,digest(p)) for p in (obj,target)}
@@ -90,29 +101,61 @@ def main():
     def verify():
         guard()
         check({p.name:(p.stat().st_size,digest(p)) for p in tmp.iterdir()}==record,"identity")
-    for phase in (0,1,1,0):
-        order=-1
+    if cpu:
+        for reverse in (0,1):
+            verify()
+            log=command([target,PACKET,str(reverse)],tmp,environment,180)
+            print("order",reverse,flush=True)
+            print(log,flush=True)
+            lines=iter(log.splitlines())
+            for layer in (0,5):
+                for part in (0,1,2):
+                    for threads in (1,6):
+                        values=next(lines).split()
+                        check(values[:4] == ["us",str(layer),str(part),str(threads)]
+                              and len(values)==12 and all(0<float(v)<1.e6 for v in values[4:]),"samples")
+            check(list(lines)==["PASS"],"cpu end")
+    previous = None
+    for phase,order in (() if cpu else ((0,-1),(1,-1),(1,2),(1,0),(1,1))):
         verify()
         start=int(time.time())
         print("start",phase,order,start,flush=True)
         child=environment.copy()
-        if order>=0:
+        if order in (0,1):
             child.pop("UR_ENABLE_LAYERS")
         try:
-            log=command([target,str(order),str(phase)],tmp,child,240)
+            log=command([target,str(order),str(phase),PACKET],tmp,child,240)
         finally:
             journal=subprocess.check_output(["journalctl","-k","--since","@"+str(start),"--no-pager"],text=True,timeout=30)
             check(not re.search(r"gpu hang|gpu reset|devcoredump|xe 0000:05:00.0:.*(reset|wedged|\*error\*)",journal,re.I),"driver")
         print(log[:20000],flush=True)
         lines=iter(log.splitlines())
         check("B570" in next(lines), "device")
+        if order>=0:
+            for down in (4,6):
+                for k,bits in ((2048,4),(2048,4),(512,down)):
+                    if order!=2:
+                        for rows in (1,2,4):
+                            for mode in (0,1,1,0)*2:
+                                prefix,value=next(lines).rsplit(" ",1)
+                                reuse=4 if mode^order else 1
+                                check(prefix==f"batch {rows} {k} {bits} {reuse}" and 0<float(value)<1e6,"sample")
+                    check(next(lines)==f"checked {k} {bits} {33554432//k}","batch")
+            check(list(lines)==["PASS"],"batch end")
+            continue
         for k in (2048,512)*2:
             for bits in (4,6):
-                if order>=0:
-                    for packed in (0,1,1,0)*2:
-                        prefix,value=next(lines).rsplit(" ",1)
-                        check(prefix==f"time {k} {bits} {packed^order}" and 0<float(value)<1e6,"sample")
                 check(next(lines)==f"checked {k} {bits} {33554432//k}","coverage")
+        results = []
+        for i,down in enumerate((4,6,4,6)):
+            for k,bits in ((2048,4),(2048,4),(512,down)):
+                check(next(lines)==f"checked {k} {bits} {33554432//k}","routed coverage")
+            if i >= 2:
+                report = next(lines)
+                check(report.startswith("handoff ") and len(report.split()) == 8, "handoff")
+                results.append(report)
+        check(previous is None or results == previous,"phase mismatch")
+        previous = results
         check(list(lines)==["PASS"],"end")
     verify()
     for p in (obj,target):

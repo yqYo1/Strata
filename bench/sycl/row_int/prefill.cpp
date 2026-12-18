@@ -4,6 +4,8 @@
 #include <sycl/ext/intel/esimd.hpp>
 #include <sycl/ext/intel/experimental/esimd/math.hpp>
 #include <algorithm>
+#include <cstring>
+#include <fstream>
 #include <cmath>
 #include <bit>
 #include <chrono>
@@ -100,21 +102,24 @@ void prefill_reuse(sycl::queue& q, Device d, int strips, int groups, int experts
 
 // Decode one token per expert, independently of prefill's M tiling.
 // Each group owns 16 channels and divides K among contiguous subgroups.
-template<int bits,bool packed,bool trace,int parts>
+template<int bits,bool packed,bool trace,int parts,int batch=1,int reuse=1>
 void decode_one(sycl::queue& q,Device d,int n,int groups,int experts,int row) {
     using sycl::ext::oneapi::dot_acc;
     q.submit([&](sycl::handler& h) {
-        sycl::local_accessor<I,1> partial(parts*16,h);
-        h.parallel_for(sycl::nd_range<1>(n*experts*parts,16*parts),
+        sycl::local_accessor<I,1> partial(parts*16*reuse,h);
+        h.parallel_for(sycl::nd_range<1>(n*experts*parts*(batch/reuse),16*parts),
                 [=](sycl::nd_item<1> it) [[sycl::reqd_sub_group_size(16)]] {
             int strip=it.get_group_linear_id(), id=it.get_local_linear_id();
+            static_assert(batch%reuse==0 && 8%batch==0);
+            int first=strip%(batch/reuse)*reuse;
+            strip/=batch/reuse;
             int lane=id%16, part=id/16, expert=strip/(n/16);
-            int r=strip*16+lane, j=expert*32+row;
-            I acc=0;
+            int r=strip*16+lane, j=expert*32+row+first;
+            I acc[reuse]={};
             for(int t=part;t<groups;t+=parts) {
                 int w=strip*groups+t, a=(j/8*groups+t)*8+j%8;
                 int meta=d.meta[w*16+lane], gain=meta>>3;
-                I dot=0;
+                I dot[reuse]={};
                 if constexpr(packed) {
 #pragma unroll
                     for(int p=0;p<4;++p) {
@@ -128,30 +133,86 @@ void decode_one(sycl::queue& q,Device d,int n,int groups,int experts,int row) {
                             even|=(x&0x03030303)<<4;
                             odd|=(x&0x0c0c0c0c)<<2;
                         }
-                        dot=dot_acc(even,d.a[a*8+2*p],dot);
-                        dot=dot_acc(odd,d.a[a*8+2*p+1],dot);
+#pragma unroll
+                        for(int m=0;m<reuse;++m) {
+                            dot[m]=dot_acc(even,d.a[(a+m)*8+2*p],dot[m]);
+                            dot[m]=dot_acc(odd,d.a[(a+m)*8+2*p+1],dot[m]);
+                        }
                     }
                     int b=((meta&7)^4)-4;
-                    dot=2*dot-(bits==6?63+4*b:15+b)*d.sums[a];
+#pragma unroll
+                    for(int m=0;m<reuse;++m)
+                        dot[m]=2*dot[m]-(bits==6?63+4*b:15+b)*d.sums[a+m];
                 } else {
 #pragma unroll
                     for(int p=0;p<8;++p)
-                        dot=dot_acc(sycl::bit_cast<I>(d.expanded[w*128+16*p+lane]),d.a[a*8+p],dot);
+                        dot[0]=dot_acc(sycl::bit_cast<I>(d.expanded[w*128+16*p+lane]),d.a[a*8+p],dot[0]);
                 }
-                acc+=dot*gain;
+#pragma unroll
+                for(int m=0;m<reuse;++m) acc[m]+=dot[m]*gain;
             }
-            partial[id]=acc;
+#pragma unroll
+            for(int m=0;m<reuse;++m) partial[m*parts*16+id]=acc[m];
             sycl::group_barrier(it.get_group());
             if(part==0) {
 #pragma unroll
-                for(int p=1;p<parts;++p) acc+=partial[p*16+lane];
-                if constexpr(trace) d.raw[r]=acc;
-                d.out[r]=(float(acc)*float(sycl::bit_cast<sycl::half>(d.scale[r])))*d.step[j];
+                for(int m=0;m<reuse;++m) {
+#pragma unroll
+                    for(int p=1;p<parts;++p) acc[m]+=partial[(m*parts+p)*16+lane];
+                    int out=r+(first+m)*n*experts;
+                    if constexpr(trace) d.raw[out]=acc[m];
+                    d.out[out]=(float(acc[m])*float(sycl::bit_cast<sycl::half>(d.scale[r])))*d.step[j+m];
+                }
             }
         });
     });
 }
 
+
+// One, two or four routed verification rows, already in contiguous A8 layout.
+// Maintain the decode row-major output even when using XMX.
+template<int bits,bool trace,int rows>
+void decode_xmx(sycl::queue& q,Device d,int n,int groups,int experts,int row) {
+    using Row=e::simd<I,16>;
+    using Tile=e::simd<I,16*rows>;
+    q.parallel_for(sycl::nd_range<1>(experts*n/16,8),[=](sycl::nd_item<1> it) SYCL_ESIMD_KERNEL {
+        int strip=it.get_global_linear_id(), expert=strip/(n/16);
+        int j=expert*32+row;
+        Tile acc=0;
+        for(int t=0;t<groups;++t) {
+            int w=strip*groups+t, at=(j/8*groups+t)*8+j%8;
+            auto a=e::block_load<I,8*rows>(d.a+8*at);
+            e::simd<I,rows> sums;
+#pragma unroll
+            for(int m=0;m<rows;++m) sums[m]=d.sums[at+m];
+            auto m=e::convert<I>(e::block_load<B,16>(d.meta+w*16));
+            Row gain=m>>3, bias=((m&7)^4)-4;
+            Row correction=bits==6 ? Row(1-4*bias) : Row(-15-bias);
+            auto lo=e::block_load<U,64>(d.low+64*w);
+            Tile dot=e::xmx::dpas<8,rows,I,I,U,I,P::u4,P::s8>(Tile(0),lo,a);
+            if constexpr(bits==6) {
+                auto hi=e::block_load<U,32>(d.high+32*w);
+                dot+=16*e::xmx::dpas<8,rows,I,I,U,I,P::s2,P::s8>(Tile(0),hi,a);
+            }
+#pragma unroll
+            for(int m=0;m<rows;++m) {
+                Row v=dot.template select<16,1>(16*m);
+                acc.template select<16,1>(16*m)+=(2*v+correction*I(sums[m]))*gain;
+            }
+        }
+        auto h=e::block_load<H,16>(d.scale+strip*16);
+        auto unit=e::convert<float>(h.template bit_cast_view<sycl::half>().read());
+
+#pragma unroll
+        for(int m=0;m<rows;++m) {
+            Row v=acc.template select<16,1>(16*m);
+            int at=m*n*experts+strip*16;
+            if constexpr(trace) e::block_store<I,16>(d.raw+at,v);
+            e::simd<float,16> y=(e::convert<float>(v)*unit)*d.step[j+m];
+            e::block_store<float,16>(d.out+at,y);
+        }
+    });
+}
 
 struct Arena {
     sycl::queue& q;
@@ -179,9 +240,11 @@ struct Arena {
 };
 
 #include "activation.hpp"
+#include "packet.hpp"
 
 template<int bits>
-void test(sycl::queue& q,int k,int order,bool decode,bool prepare=false) {
+void test(sycl::queue& q,int k,int order,bool decode,bool prepare=false,Packet* packet=nullptr,Handoff* hand=nullptr) {
+    bool replay=hand && k==512;
     const int n=1048576/k, groups=k/32, count=16;
     Vec<U> lo(n*k/8),hi(n*k/16),expanded(n*k/4);
     Vec<B> meta(n*groups);
@@ -194,10 +257,14 @@ void test(sycl::queue& q,int k,int order,bool decode,bool prepare=false) {
     Vec<float> input(32*k),sign(k),rotated(32*k);
     float norm=float(1./std::sqrt(double(k)));
     if(prepare) {
-        for(auto& v:sign) v=gen()&1?1.f:-1.f;
+        if(packet) {
+            packet->read(input);
+            packet->read(sign);
+            if(replay) hand->activate(q,input);
+        } else for(auto& v:sign) v=gen()&1?1.f:-1.f;
         for(int j=0;j<32;++j) {
             float* x=input.data()+j*k;
-            for(int i=0;i<k;++i) {
+            if(!packet) for(int i=0;i<k;++i) {
                 float value=(int(gen()%65537)-32768)*0x1p-15f;
                 if(j==0) value=0;
                 if(j==1) value*=1.e-34f;
@@ -239,18 +306,60 @@ void test(sycl::queue& q,int k,int order,bool decode,bool prepare=false) {
             sums[at]+=v;
         }
     }
+    Vec<int16_t> codes;
+    Vec<I> refRaw;
+    Vec<float> refOut;
+    if(packet) {
+        if(replay) {
+            Vec<int8_t> orig(plain.size());
+            Vec<float> old(step.size());
+            packet->read(orig);
+            packet->read(old);
+            for(size_t i=0;i<orig.size();++i) hand->changed_a+=orig[i]!=plain[i];
+            for(int j=0;j<32;++j) hand->changed_step+=old[j]!=step[j];
+        } else {
+            packet->equal(plain,"A8");
+            packet->equal(step,"step");
+        }
+        codes.resize(n*k);
+        refRaw.resize(n*32);
+        refOut.resize(n*32);
+        packet->read(codes);
+        packet->read(refRaw);
+        packet->read(refOut);
+        packet->read(lo);
+        if constexpr(bits==6) packet->read(hi);
+        packet->read(meta);
+        packet->read(scale);
+    }
     for(int r=0;r<n;++r) {
         Vec<int64_t> oracle(32);
-        scale[r]=H(0x1400+(gen()%8192));
+        if(!packet) scale[r]=H(0x1400+(gen()%8192));
         for(int t=0;t<groups;++t) {
             int w=r/16*groups+t, g=r<2?31:1+gen()%31, b=r<2?-4:int(gen()%8)-4;
-            meta[w*16+r%16]=B((g<<3)|(b&7));
+            if(packet) {
+                B tag=meta[w*16+r%16];
+                g=tag>>3;
+                b=((tag&7)^4)-4;
+                if(!g) throw std::runtime_error("empty gain");
+            } else meta[w*16+r%16]=B((g<<3)|(b&7));
             for(int i=0;i<32;++i) {
                 int u=r==0?(1<<bits)-1:r==1?0:int(gen()%(1<<bits));
+                if(packet) {
+                    u=(lo[w*64+i/8*16+r%16]>>(4*(i%8)))&15;
+                    if constexpr(bits==6) {
+                        U upper=hi[w*32+i/16*16+r%16]>>(2*(i%16));
+                        u|=((upper&3)^2)<<4;
+                    }
+                }
                 int centered=2*u-((1<<bits)-1)-(bits==6?4:1)*b;
                 for(int j=0;j<32;++j) oracle[j]+=int64_t(plain[j*k+t*32+i])*g*centered;
-                lo[w*64+i/8*16+r%16]|=U(u&15)<<(4*(i%8));
-                if constexpr(bits==6) hi[w*32+i/16*16+r%16]|=U(((u>>4)-2)&3)<<(2*(i%16));
+                if(packet) {
+                    if(codes[r*k+t*32+i]!=g*centered) throw std::runtime_error("strip recovery");
+                } else {
+                    lo[w*64+i/8*16+r%16]|=U(u&15)<<(4*(i%8));
+                    if constexpr(bits==6) hi[w*32+i/16*16+r%16]|=U(((u>>4)-2)&3)<<(2*(i%16));
+                }
                 expanded[w*128+i/4*16+r%16]|=U(centered&255)<<(8*(i%4));
             }
         }
@@ -259,6 +368,14 @@ void test(sycl::queue& q,int k,int order,bool decode,bool prepare=false) {
             if(oracle[j]<INT32_MIN || oracle[j]>INT32_MAX) throw std::overflow_error("oracle");
             raw[index]=I(oracle[j]);
             expected[index]=(float(oracle[j])*float(std::bit_cast<sycl::half>(scale[r])))*step[j];
+            if(replay) {
+                double diff=double(expected[index])-refOut[j*n+r];
+                hand->err+=diff*diff;
+                hand->energy+=double(refOut[j*n+r])*refOut[j*n+r];
+                hand->changed_out+=std::bit_cast<U>(expected[index])!=std::bit_cast<U>(refOut[j*n+r]);
+            } else if(packet && (raw[index]!=refRaw[j*n+r] ||
+                std::bit_cast<U>(expected[index])!=std::bit_cast<U>(refOut[j*n+r])))
+                throw std::runtime_error("packet reference projection");
         }
     }
     Vec<I> cpu(n);
@@ -291,6 +408,73 @@ void test(sycl::queue& q,int k,int order,bool decode,bool prepare=false) {
     if(prepare) prepare_device(mem,d,k,count,decode,input,sign,norm,rotated);
     auto consecutive=mem.upload(straight,count);
     auto interleaved=d.a;
+    if(packet && order>=0) {
+        constexpr int banks=8;
+        const auto low=mem.upload(lo,count*banks);
+        const auto high=mem.upload(hi,count*banks);
+        const auto tags=mem.upload(meta,count*banks);
+        const auto units=mem.upload(scale,count*banks);
+        auto compare=[&]<int rows>() {
+            const int total=n*count*rows;
+            auto check=[&](int start,bool trace) {
+                Vec<float> y(total);
+                Vec<I> dot(total);
+                for(int m=0;m<rows;++m) for(int e=0;e<count;++e) for(int r=0;r<n;++r) {
+                    int j=start+m, offset=(m*count+e)*n+r;
+                    int i=(j/8*(n/16)+r/16)*128+j%8*16+r%16;
+                    dot[offset]=raw[i];
+                    y[offset]=expected[i];
+                }
+                if(trace) mem.verify(d.raw,dot,1);
+                mem.verify(d.out,y,1);
+            };
+            auto bench=[&]<int reuse>(bool timing) {
+                auto submit=[&]<bool trace>(int start) {
+                    int first=(start/rows%banks)*count;
+                    auto stream=d;
+                    stream.low=low+first*lo.size();
+                    stream.high=high+first*hi.size();
+                    stream.meta=tags+first*meta.size();
+                    stream.scale=units+first*scale.size();
+                    if constexpr(reuse==4) {
+                        auto contiguous=stream;
+                        contiguous.a=consecutive;
+                        decode_xmx<bits,trace,rows>(q,contiguous,n,groups,count,start);
+                    } else decode_one<bits,true,trace,8,rows,rows>(q,stream,n,groups,count,start);
+                };
+                if(!timing) {
+                    for(int start=0;start<32;start+=rows) {
+                        q.memset(d.raw,0x80,total*4);
+                        q.memset(d.out,0xff,total*4);
+                        submit.template operator()<true>(start);
+                        check(start,true);
+                        q.memset(d.out,0xff,total*4);
+                        submit.template operator()<false>(start);
+                        check(start,false);
+                    }
+                    return;
+                }
+                auto start=Clock::now();
+                for(int i=0;i<128;++i) submit.template operator()<false>((i*rows)%32);
+                q.wait_and_throw();
+                double us=std::chrono::duration<double,std::micro>(Clock::now()-start).count();
+                if(us<1000) throw std::runtime_error("short timing");
+                check(32-rows,false);
+                std::printf("batch %d %d %d %d %.4f\n",rows,k,bits,reuse,us/128);
+            };
+            bench.template operator()<1>(false);
+            bench.template operator()<4>(false);
+            if(order!=2) for(int i=0;i<8;++i) {
+                if((i%4==1 || i%4==2)^(order==1)) bench.template operator()<4>(true);
+                else bench.template operator()<1>(true);
+            }
+        };
+        compare.template operator()<1>();
+        compare.template operator()<2>();
+        compare.template operator()<4>();
+        std::printf("checked %d %d %d\n",k,bits,n*32);
+        return;
+    }
     auto run=[&]<bool packed>(bool timing) {
         d.a=packed?interleaved:consecutive;
         if(decode) {
@@ -353,11 +537,12 @@ void test(sycl::queue& q,int k,int order,bool decode,bool prepare=false) {
         if(packed) run.template operator()<true>(order>=0);
         else run.template operator()<false>(order>=0);
     }
+    if(hand && !replay) (hand->gate.empty()?hand->gate:hand->up)=refOut;
     std::printf("checked %d %d %d\n",k,bits,n*32);
 }
 
 int main(int argc,char** argv) try {
-    if(argc!=3) return 2;
+    if(argc!=4) return 2;
     int order=std::stoi(argv[1]);
     bool decode=std::stoi(argv[2])==1;
     sycl::queue q(sycl::gpu_selector_v,[](sycl::exception_list es){
@@ -366,11 +551,30 @@ int main(int argc,char** argv) try {
     auto name=q.get_device().get_info<sycl::info::device::name>();
     if(name.find("B570")==std::string::npos || q.get_backend()!=sycl::backend::ext_oneapi_level_zero) return 3;
     std::puts(name.c_str());
-    for(int k:{2048,512}) { test<4>(q,k,order,decode); test<6>(q,k,order,decode); }
+    if(order<0) for(int k:{2048,512}) { test<4>(q,k,order,decode); test<6>(q,k,order,decode); }
     if(order<0) for(int k:{2048,512}) {
         test<4>(q,k,order,decode,true);
         test<6>(q,k,order,decode,true);
     }
+    Packet packet(argv[3]);
+    for(int layer:{0,5}) {
+        test<4>(q,2048,order,decode,true,&packet);
+        test<4>(q,2048,order,decode,true,&packet);
+        if(layer==0) test<4>(q,512,order,decode,true,&packet);
+        else test<6>(q,512,order,decode,true,&packet);
+    }
+    packet.end();
+    if(order>=0) { std::puts("PASS"); return 0; }
+    Packet chain(argv[3]);
+    for(int layer:{0,5}) {
+        Handoff hand;
+        test<4>(q,2048,-1,decode,true,&chain,&hand);
+        test<4>(q,2048,-1,decode,true,&chain,&hand);
+        if(layer==0) test<4>(q,512,-1,decode,true,&chain,&hand);
+        else test<6>(q,512,-1,decode,true,&chain,&hand);
+        hand.report();
+    }
+    chain.end();
     std::puts("PASS");
 } catch(const std::exception& e) {
     std::fprintf(stderr,"%s\n",e.what());
