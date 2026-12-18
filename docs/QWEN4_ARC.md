@@ -19375,3 +19375,281 @@ No model qualification. Retire verified standalone and logs.
 All eight temporary GPU directories removed. Close the isolated
 load tests at 24be10bbb9. Use c6701a890e for the shared activation
 and AVX2 follow-up. G23 retained for production comparison.
+
+### G23 ordered mixed decode and SwiGLU trials
+
+Component evidence only. The split mixed kernel advances to multi-token checks.
+
+##### Shared activation and AVX2 decode gate/up
+
+c6701a890e GPU and f62d5f91d5 CPU results motivate Q4/8 on
+both devices. Local SYCL fixture from c6701a890e and new AVX2
+paired projection using G23 Niko MIT CPU quant library for Q8_0
+preparation and production dot controls. Same locked run.bash
+and hash checks. Require identical CPU/GPU codes, FP16-rounded
+scales and signed half sums from 32 synthetic FP32 vectors
+including zero and ties. Require 65536 outputs bitwise equal
+among B570, scalar ordered replay and new AVX2, scalar binary64
+bound as before and plain/x4 Q8_0 agreement. No assumption of
+old vs new reduction order equality. Three traced launches before
+separate clean timings. GPU 0110 three rounds, 64 warm launches
+each and four warm plus 64 timed per sample, Q8/8 vs Q4/8.
+Include input preparation in both. CPU 01233210 three rounds,
+core 3 then 0..5, 48 passes of 30 experts. 0/1 G23 plain/x4
+Q8_0, 2/3 new AVX2 Q8/8 and Q4/8. Require all GPU paired wins
+and all six-worker wins vs each CPU arm before wider component
+work. Report single-core latency and 2 vs both old controls.
+No SiLU, routing or full model claim. Stop on failure and retire
+standalone and logs after verification.
+
+49c6431be2 passed three traced submissions and clean checks.
+All input bytes matched and all 65536 output values matched
+new AVX2, GPU and host replay. Normalized errors 2.69297121e-8
+and 2.77916918e-8. icpx warned of spir64_gen instead of spir64
+in linked binaries. The G23 library supplies host functions
+only here. Both passes identified B570. GPU 0110 us per 32
+expert launch pair including preparation. CPU workers, round,
+01233210 us per expert pair. Mixed wins all comparisons for
+each paired mean. CPU 2 beats 0/1 single and 0 twice, 1 once
+on six workers. Old 1 beats 0 throughout. Retain first 221.98.
+Six-worker mixed logical rate 69 GB/s suggests cache influence.
+Retire standalone and logs. Repeat with larger working set.
+
+    221.9835 168.3791 168.7177 209.2486
+    209.5163 168.2531 168.1029 209.0063
+    209.2550 168.6666 168.4862 209.2405
+
+    1 0 189.3892 136.4592 89.7190 72.8426 77.0076 90.1361 135.2256 184.3127
+    1 1 184.2342 134.5917 91.2624 77.6131 77.5723 91.7916 136.3117 184.1135
+    1 2 183.6914 135.6954 85.4168 70.5196 70.3864 87.7605 140.0955 184.3795
+    6 0 40.0605 41.4866 41.9434 25.8009 27.4559 45.4077 44.7050 46.3697
+    6 1 48.5521 38.4678 42.5516 23.6911 22.9994 40.4422 41.1253 39.9520
+    6 2 42.1732 36.2834 36.8966 25.2698 22.3207 38.6230 40.8924 41.9583
+
+    /tmp/strata-q4-gumix-XDL0fztk
+    build.sha256 103 35dfaadcf275612b6b6da27c18081900fa0dd50a763eb8d715ae76194b65a1a2
+    clean 1268 27aa5585579c96e68496cbd912351afd3d4b9ab6d514ed5f0297694b4bab7661
+    screen 396400 1e0c8302e18b809afd5b77fc5f5151e5bc70382da100ecafb690e941f46ce15f
+    trace 29815 de0f45192b13de71b18fc749b47a7918b9e53aaf457e364c09a3057d6c19b4df
+
+Removed 49c6431be2 standalone. Same procedure and guards
+with 64 L6 experts (148..211), CPU loops over 60, larger
+slice hashes pinned directly from the same GGUFs. No Q6 read.
+Require bit equality on 131072 outputs. Diagnose old vs new
+Q8_0 by replaying G23's 4-element dots, combined scale,
+64 FMAs per lane and 8-lane tree independently for each of
+65536 original values. Stop if replay differs from G23 or
+exceeds the same binary64 bound. Count changed outputs and
+report relative L2 separately for both orders.
+
+bee2efd86e passed trace and clean, same link warning. Same
+normalized errors. All 131072 mixed and converted outputs and
+activation bytes match new AVX2 and B570. Replaying the old
+eight-lane combined scale restored all 65536 G23 Q8 results.
+53709 differ under new grouping, max 6.67572021e-6. Relative
+L2 vs binary64 fell from 1.54434659e-7 to 7.9897083e-8 on
+identical quantized inputs. This measures grouping and rounding,
+not model accuracy. GPU us per 64 experts 0110, CPU us per pair
+01233210. Mixed wins every round on each pool. CPU 2 beats both
+old variants single, only first round six. 1 beats 0 only first
+round six, all single. Larger working set removes much of the
+earlier apparent six-worker gain, 57.311 to 40.477 us vs plain.
+Advance to full gate/up with SiLU. Retire standalone and logs.
+
+    408.2232 325.8620 325.8310 409.0055
+    408.1072 325.8495 326.3169 408.6305
+    408.1734 325.7956 326.2422 408.8913
+
+    1 0 188.1712 140.6111 90.6073 81.4351 81.0564 97.7907 136.9157 186.0008
+    1 1 186.9895 140.6221 90.7720 74.3282 76.8365 93.5779 139.0675 186.7318
+    1 2 185.9027 141.0126 94.1910 76.3561 74.4081 100.8622 140.2204 186.2106
+    6 0 54.9075 56.0080 54.8609 38.5837 38.6810 55.1292 55.7206 61.5560
+    6 1 57.8961 56.4675 60.7882 42.2768 42.0359 59.1264 58.2719 55.9371
+    6 2 56.1401 58.9781 56.8637 40.3551 40.9311 64.1346 59.6363 57.4274
+
+    /tmp/strata-q4-gumix-hpHlBlB4
+    build.sha256 103 b794142e5f681e8fd2a34f20e71017a20300b141dc43f094aa91a81e13f4d416
+    clean 1356 fbb28296bf60bc7afc24602dbce0e0ff725306bca8ec6a18cfe56e0d83da0f49
+    screen 396176 25b071b27b218b156930f840170f990281dbe9ead302926e663e613613ee3d5c
+    trace 29918 18112b373e00f379d2115622348377e1656edf976163425200f03129c347fbd6
+
+Removed bee2efd86e standalone. Same 64-expert shared input
+checks plus SiLU times up. Local exp approximation uses range
+reduction, degree eight Taylor and explicit FMA. Clamp exponent
+at -87 for this finite component only. Compare each output to
+double g/(1+exp(-g))*u on checked dot results with error at most
+5e-7 times max(1e-7,abs(reference)). Require bit agreement of
+new CPU, split GPU and fused GPU, output guards and seven traced
+launches. Same CPU plan with std::exp for 0/1 and matched
+polynomial for 2/3. GPU 01233210 three rounds, 0/1 separate
+Q8/8 and Q4/8, 2/3 fused equivalents. All include preparation.
+Require 1 vs 0, 3 vs 2 for mixed improvement per path, 2 vs
+0 and 3 vs 1 for fusion per format on every paired mean.
+Same six-worker criterion. No promotion of approximation without
+wider range, long generation and model accuracy checks.
+
+ab414cc3c3 exited 13 after three traced launches. Separate
+Q8/8 first output g -0x1.4178b8p+2 u -0x1.031704p+1
+CPU 0x1.106e04p-4 GPU 0x1.106e02p-4 ref 0.0665111655659
+normalized GPU error 5.9245496e-8. No timing. Retire after
+verification and compare intermediate rounding.
+
+    /tmp/strata-q4-gumix-O58u3ycb
+    build.sha256 103 c9434e963298b82fd74b592b3beb7ee612a82b09d113c7f77f12f3523a3b2d35
+    screen 459200 f012e9db0b82d70a91b250df39636ce7c8aa5e4f4974dc5486077d5829ec3ab9
+    trace 30189 bfe8d20173fe1b33d13d5941d8766a6fb0e392496001079f76bfd7c6228a0b45
+
+Removed failed standalone. Same plan plus diagnostic on split
+gate failure only. Replay failing row from device dots and emit
+exponent, remainder, polynomial, exponential, numerator,
+denominator, quotient and product on CPU and GPU. Stop on
+mismatch as before. The extra launch cannot qualify for timing.
+
+0bf9baad46 passed seven traced submissions and clean. Same
+link warning. Adding optional intermediate writes removed the
+discrepancy without taking the failure branch. No intermediate
+trace, so do not attribute the cause yet. Same input, projection
+and legacy checks. Gate maxima 2.04401451e-7 and 2.28184041e-7
+on both split and fused. GPU us per 64 and CPU us per expert
+01233210. Mixed beats matched Q8 in all rounds split and fused.
+Fusion loses all mixed and two Q8 rounds. CPU mixed wins all
+comparisons. CPU 2 beats 0 and 1 single, loses to 0 and beats
+1 on six throughout. CPU 1 beats 0 single only. Diagnostic.
+Retire standalone and logs.
+
+    419.1577 358.9033 418.8377 394.4493 398.0980 419.7151 358.8189 419.9579
+    418.4391 359.2517 419.4274 394.2648 394.9475 420.1178 358.9695 419.6808
+    418.3898 358.7780 419.4318 394.0984 394.9842 419.9015 358.7517 419.5548
+
+    1 0 187.5509 144.7727 120.6265 91.1743 96.5708 120.0934 145.0464 183.9881
+    1 1 184.5896 141.5820 104.1347 87.5807 88.3991 106.5369 142.3760 184.9744
+    1 2 183.9854 139.7071 110.1753 88.7382 87.5276 109.2064 141.2323 185.6361
+    6 0 54.1294 59.7919 56.8825 40.7081 38.5615 56.8086 56.6680 59.0646
+    6 1 59.9313 61.6778 57.4710 41.5284 43.2341 60.2366 63.2590 57.2673
+    6 2 58.6857 60.8987 60.3054 39.5738 39.2208 53.3914 55.1652 54.0993
+
+    /tmp/strata-q4-gumix-ZIv8NlPX
+    build.sha256 103 da30b87a09d58a5e1a5b03c9c5f9060634983d051f70bce34e9d23f07690bd7d
+    clean 1673 03068df6565662cec39377e09bb418ffd24e0a9c2893b09a926624df3bf9e894
+    screen 460880 e8b4a4f6f84352bd1cfe1f99e7e117a47fcd80786da04f749b9fb880fb170621
+    trace 45604 7c92bf4f67dbdb8ea92da74e2cb46bd4b19a788d3114b59b073098543719cfd4
+
+Removed diagnostic standalone. Repeat ab414cc3c3 source and
+plan exactly, only host fp-model=precise added before contract
+off. Require identical correctness and timing gates, with the
+first failure retained regardless of outcome.
+
+034d51917f passed with no diagnostic writes. Same link warning
+and host contract=off overrides precise warning. Do not infer
+exact compiler lowering. Same three numerical checks and gated
+maxima as 0bf9baad46. CPU and GPU mixed win all pair comparisons.
+Fusion loses every round, keep split. CPU 2 beats 0 once and 1
+throughout on six, beats both single. 1 beats 0 once on six,
+throughout single. Same units and 01233210. Retire standalone
+and logs. Test explicit AVX2 vector gate with original flags.
+
+    418.8915 358.3618 418.8519 393.8711 394.8528 419.9170 358.8561 419.4493
+    418.3377 358.5784 418.7464 394.0566 394.8364 420.5753 358.3531 420.2135
+    418.3638 358.3830 418.7686 394.0922 395.2526 419.9906 358.7152 420.0709
+
+    1 0 186.8331 143.3512 107.7549 91.5709 91.4720 107.5782 144.6151 185.6729
+    1 1 185.1933 141.5227 105.9629 89.7711 90.0471 107.8937 141.5313 185.7997
+    1 2 186.5466 142.3550 107.0724 90.2439 88.8191 108.2176 142.1136 186.4017
+    6 0 56.7782 57.2662 54.8889 41.9844 41.2708 59.3122 61.2243 55.4156
+    6 1 56.3443 55.8816 55.3564 39.4254 39.2361 56.9776 56.6128 57.7650
+    6 2 54.9385 57.2255 55.3870 44.9402 44.1997 60.5081 60.4908 57.6571
+
+    /tmp/strata-q4-gumix-8JlUJADz
+    build.sha256 103 1a82bfe4c356dd4611eb3494fa654b14258d812c0df1a1df1a1b5629f75a51ca
+    clean 1673 a923434f6d6b243160d78cbd370ad493afec29cf6ed3064721baba7e9ef9fe30
+    screen 459736 a0ccc945a2d0147c987ff4552215b7ce90dab020cd5e76e91832d387b10ce19a
+    trace 45307 ba858a7d539e2b399a6c530666ca4e9b5c4c31c9833b692022d1d08d8034b728
+
+Removed 034d51917f standalone. Isolate gate vectorization
+before reverting any host flags. Same precise recipe, same
+GPU arms and gates. CPU 0/1 ordered Q8 scalar/vector gate,
+2/3 mixed scalar/vector gate. Require AVX2 eight-wide gate
+bit equality to GPU on both formats and matching CPU timed
+checksums per format. Compare 1/0 and 3/2 separately for
+each pool and 2/0, 3/1 for format wins. Require all three
+paired wins per pool for vector advancement on that pool.
+Use the same oracle checks, 01233210 schedule and budgets.
+
+bd2c0f8294 passed both processes, same compiler warnings,
+seven traced submissions, matching legacy, gated and dot
+checks as 034d51917f. GPU us per 64 and CPU us per expert
+01233210. Split mixed wins all. Fusion loses all mixed,
+wins only first Q8. CPU format wins every paired comparison.
+Vector gate wins both single and mixed six. Q8 six loses
+round 1. Mixed six vector edge just 41.147 to 40.999 us,
+versus single 91.529 to 81.472. Do not generalize the small
+parallel advantage. Retire standalone and logs.
+
+    419.3345 358.6822 418.9958 394.4923 395.3617 420.3422 359.2134 420.0805
+    418.7862 358.3805 419.0041 394.3624 395.3342 420.1710 359.0944 420.0072
+    418.4072 358.3984 418.7899 394.1956 395.3012 420.0172 359.0005 420.2873
+
+    1 0 107.7880 95.7298 91.6880 80.3175 78.5389 89.4620 95.5534 104.2177
+    1 1 108.3148 94.0321 88.6808 78.0319 77.1781 91.2078 91.5842 104.0606
+    1 2 106.8622 91.1303 93.1754 86.3748 88.3933 94.9608 90.5269 107.2772
+    6 0 56.9327 57.9452 41.1508 41.4210 40.6814 41.2405 57.7156 60.5078
+    6 1 57.5467 58.6243 43.5441 42.8801 42.4594 42.1064 57.3367 57.2398
+    6 2 57.0831 59.0004 39.9300 38.4749 40.0789 38.9097 55.4972 58.5779
+
+    /tmp/strata-q4-gumix-q3bALvdQ
+    build.sha256 103 c2ed99900fd3a7ecd45869e90c7edfd9af413c7539bba65454192fdc7872fe1b
+    clean 1661 4ba9da1b0e9252b79312b9bac9fa618c4310ec9656c5d3b2a93c9b4dc0067d78
+    screen 450728 e0ecaeadb4e5c7bf0441c9f5b4b57fb5d72da73b29fa574ceff8dc5c6f4f372f
+    trace 45307 eaa00ae0c1ee46424dba7d2a0b2003b70ea7b50aced2485f16def381f0a4949b
+
+Removed bd2c0f8294 standalone. To isolate the rounding mismatch,
+repeat the original ab414cc3c3 source and comparison criteria
+with only -Xarch_host -fno-reciprocal-math added. Stop on the
+same mismatch. Compare the first output with the original in
+case of failure. Do not infer a specific instruction sequence.
+
+f43e7bf2ba exited 13, identical first row, inputs, output
+bits and error as ab414cc3c3. No speed samples. Disabling
+reciprocal optimization alone did not restore agreement.
+Retire failed standalone.
+
+    /tmp/strata-q4-gumix-tudAteRZ
+    build.sha256 103 17d86b349a1e0e0282a8280b2bdbc145387633d76ddc7426201992858b18ab3b
+    screen 459200 b5687754eafab853271155cf311e517337d882b94f98530a0559700b220d5e4a
+    trace 30193 b4debf9c0cf172fa773455f753e4c7f7ecb66b79be97478223d1e335a5a2c8e0
+
+Removed f43e7bf2ba standalone. Same ab414cc3c3 comparison with only host -fno-associative-math added instead.
+
+0054108bee passed both processes with seven traced launches,
+same link warning. Original source with only host reassociation
+disabled restores agreement. This isolates a compiler setting
+sufficient for these inputs, not the exact operation rewritten.
+Same input, projection, gated and legacy checks as 034d51917f.
+01233210 GPU us per 64, CPU us per expert. GPU mixed wins
+every split and fused pair. Fusion loses throughout. CPU 3
+beats all three and 2 beats both old variants throughout.
+CPU 1 beats 0 single, loses on six. Keep split Q4/8 for next
+decode work. Retire standalone and logs. Check the combined
+vector path with reassociation disabled, wider activation
+ranges and multi-token routing before model qualification.
+
+    418.8354 359.1762 418.8074 394.5571 395.0383 420.0397 359.4275 419.8274
+    418.4451 358.6902 419.1192 394.1748 395.1789 420.1167 359.3575 419.7557
+    418.3863 358.8660 418.7920 394.6023 394.9217 420.3725 359.0538 419.7729
+
+    1 0 188.6359 147.1723 109.8798 90.6724 94.5209 106.7316 143.5544 186.7603
+    1 1 187.5407 147.5770 118.7782 94.3419 95.5799 116.7205 148.2724 187.7269
+    1 2 186.2087 145.6238 112.7455 91.8917 95.1030 111.5914 145.8739 187.5159
+    6 0 59.6104 62.3905 57.1288 41.9879 41.1643 58.3156 60.4457 60.7531
+    6 1 63.3466 63.9865 56.5210 40.5683 41.6741 58.7033 60.5922 57.3836
+    6 2 58.6494 61.5971 58.7694 40.8139 42.6177 60.4315 63.2267 62.2937
+
+    /tmp/strata-q4-gumix-zXuNqhiY
+    build.sha256 103 b9b1e896eeecf7c2d6492d4aff9f9a618b0a8750fc9cdce3b8c8d0c1becf35b9
+    clean 1673 c200c096a4cfc3186e3c82fb1174e7f301d3d03bdcebcf0797994c32cd52376b
+    screen 455104 00fa8a090230a9f966d0fd4da8a6c01034784979829b84f96d6c2a1c7f508522
+    trace 45612 9bc92ba631d3e52df276f42debaebde047938ab4860744e4ab74a619c11221c2
+
+All eight temporary directories removed. Close this T=1 harness
+at 0054108bee. Retain bd2c0f8294 and 0054108bee in history for
+the multi-token comparison with G23. No runtime or PP change.
