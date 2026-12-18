@@ -23420,3 +23420,18 @@ validation. Record each engine prompt time separately. Require
 lower prompt time in both orders for 2 vs 1, 1 vs 0 and 2 vs 0
 individually. Stop on fault, controller or numerical error.
 Diagnostic only. No model qualification or default change.
+
+Build cfdc8476071a944ebc35cc49d8841d8bebe9e259 completed in
+/tmp/strata-row-capture-4ug0_ais. Compare retained source
+and hashes before each process using STRATA_ROW_OBSERVER,
+STRATA_ROW_OVERLAY and /usr/bin/python3 -IB
+bench/sycl/row_int/sweep.py HEAD. Controller-only changes
+extract the previous launch arguments and pin the trial products.
+
+    {"prefill.cpp": [498597, "7296eb3a7bb057fd45ad946ccafaa6e4054e3a4fddcba5860b29b57a5c78863a"], "prefill.cpp.o": [1377632, "8c4d631e6e11bfbf57b984c9f15a4233910fbb392ee9cfee1263620f82828a2c"], "libstrata_prefill.a": [7767278, "1bf4cf9b3abc3e4c661de00a9f9941866ff0cd19200c2e706e1357aab4c21877"], "strata": [165775496, "c4f6b190d8ffa0963fac28b6dfc5f5d0d5c32af95e9310c59e1962ae121ab4e8"], "sweep.o": [343272, "d4d093b8cc6b6feb2b0e24b44286067638a01c56c4dc28bf9f82073a2ddf5bde"]}
+
+Require the same 957 slots lent and refilled for 32768 real rows.
+Check all model hashes before the series and file identity,
+size and timestamps before and after every launch. Read DONE
+prompt ms including slot refill. GEN 0 excludes decode and the
+last prompt position reserved for it. No TTFT claim.

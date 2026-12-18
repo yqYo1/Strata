@@ -1,0 +1,108 @@
+"""Cold process prefill sweep with all 40 layers and native slot restoration."""
+import fcntl
+import hashlib
+import json
+import os
+from pathlib import Path
+import re
+import subprocess
+import sys
+import time
+
+sys.path.insert(0,str(Path(__file__).resolve().parent))
+from capture import SOURCE, HERE, LOCK, inputs, sweep_source
+from observe import assets, request, launch, WORK, MODEL
+from run import check, digest, git, ROOT
+
+BUILD_REV = "cfdc8476071a944ebc35cc49d8841d8bebe9e259"
+PRODUCTS = {"prefill.cpp": [498597, "7296eb3a7bb057fd45ad946ccafaa6e4054e3a4fddcba5860b29b57a5c78863a"], "prefill.cpp.o": [1377632, "8c4d631e6e11bfbf57b984c9f15a4233910fbb392ee9cfee1263620f82828a2c"], "libstrata_prefill.a": [7767278, "1bf4cf9b3abc3e4c661de00a9f9941866ff0cd19200c2e706e1357aab4c21877"], "strata": [165775496, "c4f6b190d8ffa0963fac28b6dfc5f5d0d5c32af95e9310c59e1962ae121ab4e8"], "sweep.o": [343272, "d4d093b8cc6b6feb2b0e24b44286067638a01c56c4dc28bf9f82073a2ddf5bde"]}
+OVERLAY = Path(os.environ["STRATA_ROW_OVERLAY"]).resolve()
+READY = "7c0ba39cfd96f9fe667e1015951889e29d1cc103c9733a82bf44d655768a349b"
+
+
+def verify():
+    inputs()
+    git(ROOT,"merge-base","--is-ancestor",BUILD_REV,sys.argv[1])
+    for name in ("capture.py","run.py","sweep.hpp","sweep.cpp","capture.sha256","tools.sha256"):
+        path=HERE/name
+        check(git(ROOT,"show",BUILD_REV+":"+str(path.relative_to(ROOT)))==path.read_bytes(),name)
+    git(ROOT,"diff","--exit-code",BUILD_REV,sys.argv[1],"--","include/strata/sycl")
+    check((WORK/"prefill.cpp").read_text()==sweep_source(),"source")
+    for name,(size,sha) in PRODUCTS.items():
+        path=WORK/name
+        check(path.stat().st_size==size and digest(path)==sha,path)
+
+
+def stamp(paths):
+    return {p:(s.st_dev,s.st_ino,s.st_size,s.st_mtime_ns,s.st_ctime_ns)
+            for p in paths for s in (p.stat(),)}
+
+
+def trial(mode,validation,wire):
+    args,child=launch()
+    child.update(STRATA_ROW_SWEEP=str(mode),STRATA_ROW_OVERLAY=str(OVERLAY))
+    if not validation:
+        del child["UR_ENABLE_LAYERS"]
+    print("start",mode,validation,flush=True)
+    start=int(time.time())
+    try:
+        r=subprocess.run(args,input=wire,env=child,cwd=SOURCE/"terminal",capture_output=True,timeout=540)
+    finally:
+        log=subprocess.check_output(["journalctl","-k","--since","@"+str(start),"--no-pager"],text=True,timeout=30)
+        check(not re.search(r"gpu hang|gpu reset|devcoredump|xe 0000:05:00.0:.*(reset|wedged|\*error\*)",log,re.I),"driver")
+    if r.returncode or b"ERR " in r.stdout:
+        print(r.stdout[-500:],r.stderr[-1600:],flush=True)
+    check(r.returncode==0 and len(r.stderr)<1<<24 and b"READY " in r.stdout and b"ERR " not in r.stdout,"GEN")
+    done,=re.findall(rb"^DONE .+$",r.stdout,re.M)
+    route,=re.findall(rb"^Q4 prefill calls=.+$",r.stderr,re.M)
+    receipt=re.findall(rb"^ROWSWEEP .+$",r.stderr,re.M)
+    print(done.decode(),route.decode(),receipt,flush=True)
+    fields=done.split()
+    check(fields[1:3]==[b"0",b"32769"] and 0<float(fields[3])<540000 and
+          fields[5:9]==[b"length",b"0",b"0",b"0"] and fields[14]==b"32769","read")
+    check(route==b"Q4 prefill calls=1 begin=0 count=32768 route=layer width=32768 chunk=2048 "
+                 b"slots=957 capacity=2035343360 refilled=957","route")
+    if mode:
+        check(len(receipt)==1 and re.fullmatch(
+            fr"ROWSWEEP mode={mode} layers=40 sent=19524485120 allocated=[1-9][0-9]+ valid=1",
+            receipt[0].decode()),"sweep")
+    else:
+        check(not receipt,"stock")
+    return float(fields[3])
+
+
+def main():
+    verify()
+    check(OVERLAY.parent==MODEL and digest(OVERLAY/"ready.json")==READY,"overlay")
+    hashes=json.loads((OVERLAY/"ready.json").read_text())["files"]
+    paths=[OVERLAY/name for name in hashes]+[OVERLAY/"ready.json"]
+    paths+=assets(check_only=True)
+    baseline=stamp(paths)
+    assets()
+    for name,sha in hashes.items():
+        check(digest(OVERLAY/name)==sha,name)
+    original=request()
+    check(hashlib.sha256(original).hexdigest()=="28c36909aa72d1221232be2e7a1e528f077760432937eaa93b97410e3985b16d","input")
+    wire=original.replace(b"GEN 8 ",b"GEN 0 ",1)
+    check(wire.startswith(b"GEN 0 "),"zero generation")
+    print("request",hashlib.sha256(wire).hexdigest(),flush=True)
+    orders=[]
+    for validation,sequence in [(True,[0,3]),(False,[0,1,2]),(False,[2,1,0])]:
+        times={}
+        for mode in sequence:
+            verify()
+            check(stamp(paths)==baseline,"inputs")
+            times[mode]=trial(mode,validation,wire)
+            check(stamp(paths)==baseline,"inputs")
+        if not validation:
+            orders.append(times)
+    verify()
+    for a,b in [(2,1),(1,0),(2,0)]:
+        print("contrast",a,b,all(t[a]<t[b] for t in orders))
+    print("closed",flush=True)
+
+
+if __name__=="__main__":
+    with LOCK.open("r") as lock:
+        fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
+        main()

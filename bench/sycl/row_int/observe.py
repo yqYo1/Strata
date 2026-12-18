@@ -42,12 +42,14 @@ def request():
     return ("GEN 8 temperature=0 "+",".join(map(str,ids))+"\nQUIT\n").encode()
 
 
-def assets():
+def assets(check_only=False):
     check(digest(PACK/"ready.json")=="5ad9932056b89a5d9fd542c81db7bc5779a90cb36cd630cd50eddae2eebc00a1","ready")
     files={PACK/p:h for p,h in json.loads((PACK/"ready.json").read_text())["sha256"].items()}
     files.update({PLE:"4efe6316660dd33f098820555c7f94b5c4d8c895421185b228314be08c8fd651",
                   PROFILE:"0e0001755c0483faeab341816dbc47e98e0cfc465b4e1d64530f6e43b8b5a628",
                   DRAFT:"5998c27230a728413d0011a3f9522ea9f856b1ccd8d7f078c4a3335b62ff008b"})
+    if check_only:
+        return [PACK/"ready.json",*files]
     for p,h in files.items():
         check(digest(p)==h,p)
 
@@ -71,6 +73,21 @@ def inspect(path):
 WORK = Path(os.environ["STRATA_ROW_OBSERVER"]).resolve(strict=True)
 PRODUCTS = {"prefill.cpp": [498337, "f51262d28db0512eabbdb8c277425a158836ac4726b6d9aa97f92d3a29fbad78"], "prefill.cpp.o": [1378112, "526fa76b4123851f7a029d17962d530c08ec67c28b74e65b3566935f8ef06b4c"], "libstrata_prefill.a": [7373220, "f60275766004f56dcebf3d0e0e50eb51a805ada1479a1f321166004181c8b07e"], "strata": [165248080, "4be6445e324a1bf60d9e20e134063837e02564f0513bcf89ddc7f5d170fbec2d"]}
 
+def launch():
+    args = [WORK/"strata","--serve","--pack",PACK/"pack","--native",PACK/"trunk40.gguf",
+            "--native-dense-gguf",PACK/"trunk40.gguf","--ple-gguf",PLE,"--expert-profile",PROFILE,
+            "--expert-cache","1420","--prefill","4096","--vram-reserve-mib","1024","--kv","nvfp4",
+            "--spec","8","--max-context","65536","--suffix-draft","0","--ple-io","ram","--draft","dflash2",
+            "--draft-model",DRAFT,"--draft-tap","block-input","--draft-fallback","none","--draft-conf","0.6",
+            "--draft-cap","8","--adapt-every","0","--prompt-cache","0","--conversation-cache-mib","0"]
+    child=env()
+    child.update(STRATA_QWEN4_LAYER_MAJOR="1",
+                 STRATA_QWEN4_LM_MAX_W="40960",STRATA_QWEN4_LM_SUBCHUNK="2048",
+                 STRATA_QWEN4_LM_BALANCE="0",STRATA_QWEN4_PREFILL_QSA="4",
+                 STRATA_QWEN4_PREFILL_REPORT="1",STRATA_QWEN4_DECODE_COMBINE="1")
+    return args,child
+
+
 def run():
     inputs()
     check((WORK/"prefill.cpp").read_text()==rendered(),"source")
@@ -86,17 +103,8 @@ def run():
     print("tokens",hashlib.sha256(wire).hexdigest(),flush=True)
     out = Path(tempfile.mkdtemp(prefix="strata-row-banks-"))
     print("banks",out,flush=True)
-    args = [WORK/"strata","--serve","--pack",PACK/"pack","--native",PACK/"trunk40.gguf",
-            "--native-dense-gguf",PACK/"trunk40.gguf","--ple-gguf",PLE,"--expert-profile",PROFILE,
-            "--expert-cache","1420","--prefill","4096","--vram-reserve-mib","1024","--kv","nvfp4",
-            "--spec","8","--max-context","65536","--suffix-draft","0","--ple-io","ram","--draft","dflash2",
-            "--draft-model",DRAFT,"--draft-tap","block-input","--draft-fallback","none","--draft-conf","0.6",
-            "--draft-cap","8","--adapt-every","0","--prompt-cache","0","--conversation-cache-mib","0"]
-    child=env()
-    child.update(STRATA_ROW_CAPTURE=str(out),STRATA_QWEN4_LAYER_MAJOR="1",
-                 STRATA_QWEN4_LM_MAX_W="40960",STRATA_QWEN4_LM_SUBCHUNK="2048",
-                 STRATA_QWEN4_LM_BALANCE="0",STRATA_QWEN4_PREFILL_QSA="4",
-                 STRATA_QWEN4_PREFILL_REPORT="1",STRATA_QWEN4_DECODE_COMBINE="1")
+    args,child=launch()
+    child.update(STRATA_ROW_CAPTURE=str(out))
     verify()
     start=int(time.time())
     try:
