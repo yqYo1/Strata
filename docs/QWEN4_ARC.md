@@ -25727,3 +25727,35 @@ others. Stop on failure. Compare each mode to control in both
 directions, require lower decode time twice and assess PP
 separately. Diagnostic only. Freeze any combination test after
 review. Keep compact samples, retire products after checks.
+
+##### Status isolation result
+
+6cf5839784 passed all fixed-work and validation checks.
+Same IDs, drafts, hits, loan and coverage as specified.
+Mode, prompt ms, PP, decode ms and TG
+
+    0 17513.2 1871.1 53324.1 54.2
+    1 17457.5 1877.1 53184.2 54.4
+    2 17279.7 1896.4 53379.3 54.2
+    4 17640.8 1857.6 53411.1 54.1
+    4 17500.0 1872.5 53301.6 54.3
+    2 17262.0 1898.3 53462.7 54.1
+    1 17283.4 1896.0 53698.2 53.9
+    0 17285.8 1895.7 53496.7 54.1
+
+All three decode signs reversed. No combination or selection.
+Keep the unchanged private build for the immediate adaptive
+cache check in mode 0. Fixed placement missed 658080 times.
+Use standard G25 blocking publication before the next verifier,
+only same-layer swaps at layout blob_bytes. Same launch via
+placement.py with STRATA_ROW_CAPACITY=adapt. Start with
+adapt-every 4, swaps 96, async 0 and STRATA_QWEN4_RES_CHECK
+to require device and host tables identical with all 2488
+unique slots at each publication. This verifies the map, not
+all weight bytes. Then fixed 0, adaptive 4 twice and fixed 0
+without table checks. Hold exact 2892 ID digest, draft counts,
+lookups, visits, loan and budget. Require repeatable hits per
+arm, adaptive above fixed. Nonempty GPU groups may change.
+Require faster decode in both orders, assess PP separately.
+Stop on failure, retain original observations, retire build
+after validation. No production switch.
