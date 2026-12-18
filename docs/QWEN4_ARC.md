@@ -16343,3 +16343,33 @@ AVX2 Q6_K centering subtraction to explicit 32-bit lanes. Require
 that an explicit 64-bit subtraction reproduces the exact old first
 value and the corrected result matches the previous GPU value.
 Use both as additional diagnostics before checking the whole sweep.
+
+ac1f6a587f passed all 321 submissions. Same spir64_gen warning
+from the G23 host reference library. Explicit 64-bit subtraction
+reproduced -0x1.71d9c8p-1. The 32-bit subtraction restored
+-0x1.70788ap-1 on that row. This was a cross-dword borrow in the
+prototype, not floating-point ordering. All 5120 quantized hidden
+rows agreed and all 10485760 down results matched bitwise on B570,
+Zen 3 and ordered scalar replay. 40 groups per format. Layer, bytes
+per 2048 weights, maximum error over sum of absolute products
+against the independent double decoder on the quantized inputs.
+
+    0 1680 7.00495525e-8
+    1 1680 6.38355332e-8
+    2 1680 7.38668589e-8
+    3 1680 5.51571482e-8
+    4 1152 8.04621559e-8
+    5 1152 1.26058034e-7
+    6 1152 7.84134442e-8
+    7 1680 6.12818874e-8
+    8 1152 9.43755541e-8
+    9 1152 9.48812006e-8
+
+No model-level accuracy or performance conclusion. Keep ac1f6a587f
+as the numerical control for a separate comparison with G23 native
+CPU functions. Retire the trace and standalone binary.
+
+    /tmp/strata-q4-gumix-Xu8vNdE0
+    build.sha256 103 404134b159e805bb73726c754455ef03da2fbcc9d48cf2707982bb2cf630f199
+    screen 283552 f80977bb1601a08fe231403ddf88c851d3652459b1b48eb398006a483b32c58b
+    trace 809441 ffc0ccf68c7945e0d4aa630c1c9fb873de244c74e8bb83fd1035664353dbaecf
