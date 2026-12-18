@@ -24429,3 +24429,59 @@ Stop on failure. Keep individual ms for the 12 windows
 together, exclude validation and setup. Retire verified
 products. Review trace for cleanup or a measured scheduling
 follow-up, no PP or TG extrapolation.
+
+Uneven CPU result 4bbb4e92b4cf45ab47918cd09b45612b66a1d126. Exit 0,
+all jobs and guards passed. Verified and retired products.
+Raw rows mode, tasks, wall ms through all 480 barriers.
+
+    /tmp/strata-cpu-pair-n2zfdg7o
+    {'component': (199248, '6be7811cf6f72b09897da7e3ccb8e9f0a617a4808be95cac34368bf4ccc3acfd'), 'prior.hpp': (8422, '43848c22c4d6d40042d5abdcde10963497c7ac1c67f2dbaac36b76bf16342e5f')}
+    pool 3 5007 307.57566
+    pool 2 6226 296.54239
+    pool 1 5210 277.29133
+    pool 0 6835 293.83469
+    pool 0 6835 301.69540
+    pool 1 5210 273.14929
+    pool 2 6226 294.24432
+    pool 3 5007 283.04542
+    pool 3 5007 294.13365
+    pool 2 6226 306.93735
+    pool 1 5210 296.31504
+    pool 0 6835 297.56660
+    pool 0 6835 304.99498
+    pool 1 5210 287.74144
+    pool 2 6226 297.59093
+    pool 3 5007 282.07441
+    PASS
+    pool 0 6835 291.79420
+    pool 1 5210 294.82817
+    pool 2 6226 293.81626
+    pool 3 5007 296.66047
+    pool 3 5007 280.70389
+    pool 2 6226 291.76640
+    pool 1 5210 284.61263
+    pool 0 6835 297.58023
+    pool 0 6835 333.48633
+    pool 1 5210 278.89246
+    pool 2 6226 306.19430
+    pool 3 5007 291.46055
+    pool 3 5007 291.90662
+    pool 2 6226 295.57977
+    pool 1 5210 319.19016
+    pool 0 6835 298.03782
+    PASS
+    closed
+
+Means for modes 0 to 3 (ms):
+    299.52292 283.62428 298.82875 291.70729
+    305.22465 294.38085 296.83918 290.18288
+
+All three beat 0 in both orders. 3 beats 2 but not 1 twice.
+Mode 1 saved 4.42% in mean duration with 1625 pairs. Mode 2
+won narrowly, not strong evidence. In order, requested record
+bytes 13067438080, 9953308672, 11900465152, 9564317696.
+Sum layer stride times number of jobs, not bus counters.
+Frames below five jobs 77,110,78,110. Uneven job counts
+modulo five in 377,388,385,389 frames. Mode 3 uses 203
+quartets and 1219 pairs but the extra load reduction did
+not reliably help wall time. Keep trace for dispatch screen.
