@@ -22313,3 +22313,7 @@ by deprecated barrier diagnostics). No executable or GPU run.
 After verifying inputs retired host.o 79640 bytes SHA256
 dde04b9476ec0728d83b134e43ecf63b78cd1b295116a0bbe01060645a6a9af0.
 Use group barriers and show the first diagnostics. Repeat unchanged gates.
+
+782356b7fc isolated missing cmath for std::sqrt. No device
+run. Verified and retired the identical host object. Add the
+direct include and repeat the same plan.

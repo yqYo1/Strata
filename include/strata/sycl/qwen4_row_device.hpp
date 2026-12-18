@@ -1,4 +1,5 @@
 #pragma once
+#include <cmath>
 #include "qwen4_row_layout.hpp"
 #include "qwen4_row_handoff.hpp"
 #include <sycl/sycl.hpp>
