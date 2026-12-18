@@ -27296,3 +27296,31 @@ from their clean mean. Include host gaps. Compare PP,
 first T and TG separately, both directions required for
 a win. Stop on errors or faults. Hold for verification
 then retire.
+
+##### Independent prompt timing result
+
+f85c3c4773 all eight processes exited successfully with
+the regular IDs, hits and exact answers. 15362 timestamps
+per profile, all 19 counts and sums correct. Control and
+total ns in order. Same columns as host staging results.
+
+    1260521 19215117656
+    1322344 18968447916
+    2519167 18752486458
+    1117968 19350070990
+
+    regular 0 profile 21039.7 1557.5 21.116339 16100.3 112.1 37.152691
+    regular 1 profile 20458.3 1601.7 20.525231 14352.9 125.8 34.827181
+    regular 1 profile 20225.1 1620.2 20.304674 14332.3 125.9 34.571167
+    regular 0 profile 20848.7 1571.8 20.912823 13570 133 34.432586
+    regular 0 clean 17607 1861.1 17.701469 15883.1 113.6 33.50409
+    regular 1 clean 16874.1 1942 16.935819 14130.1 127.7 31.016281
+    regular 1 clean 16750.4 1956.3 16.829777 14199.1 127.1 30.962489
+    regular 0 clean 17255.7 1899 17.314929 11924.5 151.4 29.191987
+
+Both arms fail the 5% observer threshold. No rankings from
+these tags. First T and PP improve both ways, TG splits
+with unusually wide spread. No phase qualification.
+Retire /tmp/strata-row-engine-0zsds2h9 after verifying 14 products
+from 13228c3449 and f85c3c4773. Replace dense tag stream
+with sparse bracketed sampling and recheck observer cost.
