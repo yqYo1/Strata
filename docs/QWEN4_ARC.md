@@ -27561,3 +27561,23 @@ fallback still needed.
 Indexed four clean PV pairs. Retired all 16 verified
 products (175094239 bytes). Pin a new build before the
 next candidate.
+
+##### INT8 score staging and local maxima build
+
+After the live PV trial, ten sampled attention chunks
+still cost 104-105 ms. The G25-derived prompt kernel
+writes 8192 bytes of scores per 128 cells but only 4096
+are used for eight heads. Four threads each read all
+scores to compute identical maxima. Use the same live
+PV base and private engine.py recipe. 0 retains current
+layout, 1 packs eight FP32 scores per row including
+consumer pitch and width, 2 computes each thread's maxima
+over its 32 cells and merges four vectors through 256
+bytes of SLM using the existing barrier. 3 combines both.
+Each thread writes a separate aligned 64-byte peak after
+the score region. Scores and peaks are not overwritten
+until the end-of-step barrier. Preserve tail masking,
+per-head summation and both DPAS levels. No decode change.
+4 validates all three against 0 on the same inputs.
+Previous trial remains the reference. Keep only for
+this comparison.
