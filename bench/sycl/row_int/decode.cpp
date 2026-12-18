@@ -55,3 +55,42 @@ void decode_cpu(int bits,int k,int n,const uint32_t* lo,const uint32_t* hi,
                 const uint8_t* meta,const int8_t* a,int32_t* out) {
     (bits==6?project<true>:project<false>)(k,n,lo,hi,meta,a,out);
 }
+
+// Fixed binary tree, full-width sign rotation, one scale per activation.
+void decode_prepare(int k,const float* x,const float* sign,float norm,float* rotated,
+                    int8_t* a,float* step) {
+    for(int i=0;i<k;++i) rotated[i]=x[i]*sign[i];
+    for(int span=1;span<k;span*=2)
+        for(int start=0;start<k;start+=2*span)
+            for(int i=start;i<start+span;++i) {
+                float u=rotated[i],v=rotated[i+span];
+                rotated[i]=u+v;
+                rotated[i+span]=u-v;
+            }
+    __m256 peak=_mm256_setzero_ps();
+    for(int i=0;i<k;i+=8) {
+        auto z=_mm256_mul_ps(_mm256_loadu_ps(rotated+i),_mm256_set1_ps(norm));
+        _mm256_storeu_ps(rotated+i,z);
+        peak=_mm256_max_ps(peak,_mm256_andnot_ps(_mm256_set1_ps(-0.f),z));
+    }
+    float lanes[8],mx=0;
+    _mm256_storeu_ps(lanes,peak);
+    for(float v:lanes) if(v>mx) mx=v;
+    float d=mx/127.f;
+    if(mx && d<1.e-30f) d=1.e-30f;
+    *step=d*0x1p-12f;
+    for(int i=0;i<k;i+=8) {
+        auto v=_mm256_div_ps(_mm256_loadu_ps(rotated+i),_mm256_set1_ps(d?d:1.f));
+        auto y=_mm256_cvtps_epi32(v);
+        auto s=_mm_packs_epi32(_mm256_castsi256_si128(y),_mm256_extracti128_si256(y,1));
+        _mm_storel_epi64(reinterpret_cast<__m128i*>(a+i),_mm_packs_epi16(s,s));
+    }
+}
+
+void decode_finish(int n,const int32_t* raw,const uint16_t* scale,float step,float* out) {
+    for(int i=0;i<n;i+=8) {
+        auto weight=_mm256_cvtph_ps(_mm_loadu_si128(reinterpret_cast<const __m128i*>(scale+i)));
+        auto dot=_mm256_cvtepi32_ps(_mm256_loadu_si256(reinterpret_cast<const __m256i_u*>(raw+i)));
+        _mm256_storeu_ps(out+i,_mm256_mul_ps(_mm256_mul_ps(dot,weight),_mm256_set1_ps(step)));
+    }
+}

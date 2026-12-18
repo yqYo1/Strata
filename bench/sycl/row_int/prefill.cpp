@@ -4,6 +4,7 @@
 #include <sycl/ext/intel/esimd.hpp>
 #include <sycl/ext/intel/experimental/esimd/math.hpp>
 #include <algorithm>
+#include <cmath>
 #include <bit>
 #include <chrono>
 #include <cstdint>
@@ -177,8 +178,10 @@ struct Arena {
     ~Arena() { q.wait(); for(auto p:allocations) sycl::free(p,q); }
 };
 
+#include "activation.hpp"
+
 template<int bits>
-void test(sycl::queue& q,int k,int order,bool decode) {
+void test(sycl::queue& q,int k,int order,bool decode,bool prepare=false) {
     const int n=1048576/k, groups=k/32, count=16;
     Vec<U> lo(n*k/8),hi(n*k/16),expanded(n*k/4);
     Vec<B> meta(n*groups);
@@ -188,10 +191,46 @@ void test(sycl::queue& q,int k,int order,bool decode) {
     Vec<int8_t> plain(32*k);
     U seed=3127781;
     auto gen=[&](){ seed^=seed<<13; seed^=seed>>17; return seed^=seed<<5; };
+    Vec<float> input(32*k),sign(k),rotated(32*k);
+    float norm=float(1./std::sqrt(double(k)));
+    if(prepare) {
+        for(auto& v:sign) v=gen()&1?1.f:-1.f;
+        for(int j=0;j<32;++j) {
+            float* x=input.data()+j*k;
+            for(int i=0;i<k;++i) {
+                float value=(int(gen()%65537)-32768)*0x1p-15f;
+                if(j==0) value=0;
+                if(j==1) value*=1.e-34f;
+                if(j==2) value=i==1?63.25f:i==0?63.75f:0.f;
+                if(j==3) value=i==0?-1e4f:value;
+                x[i]=value;
+            }
+            decode_prepare(k,x,sign.data(),norm,rotated.data()+j*k,plain.data()+j*k,&step[j]);
+            Vec<float> prev(k),next(k);
+            for(int i=0;i<k;++i) prev[i]=x[i]*sign[i];
+            for(int mask=1;mask<k;mask*=2) {
+                for(int i=0;i<k;++i)
+                    next[i]=(i&mask)?prev[i^mask]-prev[i]:prev[i]+prev[i^mask];
+                prev.swap(next);
+            }
+            float peak=0;
+            for(int i=0;i<k;++i) {
+                prev[i]*=norm;
+                if(std::bit_cast<U>(prev[i])!=std::bit_cast<U>(rotated[j*k+i]))
+                    throw std::runtime_error("rotation");
+                peak=std::max(peak,std::abs(prev[i]));
+            }
+            float delta=peak?std::max(peak/127.f,1.e-30f):0.f;
+            if(step[j]!=delta*0x1p-12f) throw std::runtime_error("scale");
+            for(int i=0;i<k;++i)
+                if(plain[j*k+i]!=(delta?std::nearbyint(prev[i]/delta):0))
+                    throw std::runtime_error("rounding");
+        }
+    }
     for(int j=0;j<32;++j) {
-        step[j]=(1.f+(gen()%511)*0x1p-9f)*0x1p-19f;
+        if(!prepare) step[j]=(1.f+(gen()%511)*0x1p-9f)*0x1p-19f;
         for(int i=0;i<k;++i) {
-            int v=j==0?127:j==1?-127:j==2?0:int(gen()%255)-127;
+            int v=prepare?plain[j*k+i]:j==0?127:j==1?-127:j==2?0:int(gen()%255)-127;
             int at=(j/8*groups+i/32)*8+j%8;
             plain[j*k+i]=int8_t(v);
             int offset=decode ? i%32/8*8+(i%2)*4+(i%8)/2 : i%32;
@@ -223,13 +262,17 @@ void test(sycl::queue& q,int k,int order,bool decode) {
         }
     }
     Vec<I> cpu(n);
+    Vec<float> final(n);
     for(int j=0;j<32;++j) {
         decode_cpu(bits,k,n,lo.data(),hi.data(),meta.data(),plain.data()+j*k,cpu.data());
-        for(int r=0;r<n;++r)
-            if(cpu[r]!=raw[(j/8*(n/16)+r/16)*128+j%8*16+r%16])
+        decode_finish(n,cpu.data(),scale.data(),step[j],final.data());
+        for(int r=0;r<n;++r) {
+            int at=(j/8*(n/16)+r/16)*128+j%8*16+r%16;
+            if(cpu[r]!=raw[at] || std::bit_cast<U>(final[r])!=std::bit_cast<U>(expected[at]))
                 throw std::runtime_error("AVX2 mismatch");
+        }
     }
-    if(decode && bits==4 && k==2048) {
+    if(!prepare && decode && bits==4 && k==2048) {
         // Reproduce the original expanded control's incorrect activation layout.
         int64_t bad=0;
         for(int i=0;i<k;++i) {
@@ -245,6 +288,7 @@ void test(sycl::queue& q,int k,int order,bool decode) {
              mem.upload(meta,count),mem.upload(scale,count),mem.upload(a,count),
              mem.upload(sums,count),mem.upload(step,count),mem.upload(Vec<I>(n*32),count),
              mem.upload(Vec<float>(n*32),count)};
+    if(prepare) prepare_device(mem,d,k,count,decode,input,sign,norm,rotated);
     auto consecutive=mem.upload(straight,count);
     auto interleaved=d.a;
     auto run=[&]<bool packed>(bool timing) {
@@ -323,6 +367,10 @@ int main(int argc,char** argv) try {
     if(name.find("B570")==std::string::npos || q.get_backend()!=sycl::backend::ext_oneapi_level_zero) return 3;
     std::puts(name.c_str());
     for(int k:{2048,512}) { test<4>(q,k,order,decode); test<6>(q,k,order,decode); }
+    if(order<0) for(int k:{2048,512}) {
+        test<4>(q,k,order,decode,true);
+        test<6>(q,k,order,decode,true);
+    }
     std::puts("PASS");
 } catch(const std::exception& e) {
     std::fprintf(stderr,"%s\n",e.what());

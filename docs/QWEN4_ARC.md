@@ -21740,3 +21740,29 @@ Separate the activation buffers. Require scalar reproduction
 of both numbers for the first nonuniform input at channel two
 including the exact wrong permutation. Repeat the original
 decode plan with the appropriate layout for each arm.
+
+687cb31bf5 passed scalar layout replay and decode checks in all three
+processes. Packed beat the expanded control at M1 in each order
+(1.206–1.362×). This excludes activation preparation and is not
+a comparison with the engine. All temporary products retired.
+
+    build {'decode.o': (6112, 'e3ac3e20287a0703027afb1e5b548dd7ae34bbedbc3d173473d2add65ded5d9c'), 'component': (621912, '6114fa710ec20541da63716bca78148ed194cfb0dfccade4ec0c2abcc60bc765')}
+
+    0 2048 4 36.2668 26.4570 26.4323 36.3737 36.3266 27.3505 26.4179 36.3256 36.3232 26.6644 1.3622
+    0 2048 6 39.9221 32.8925 33.1827 39.8056 39.8521 33.1740 32.9309 39.8500 39.8575 33.0450 1.2062
+    0 512 4 38.1621 29.1939 28.5055 37.9991 37.9918 28.5086 28.4403 37.9944 38.0369 28.6621 1.3271
+    0 512 6 41.9360 34.2264 34.1534 41.9350 41.9292 34.0831 34.1164 41.9391 41.9348 34.1448 1.2281
+    1 2048 4 26.7544 36.2163 36.1810 26.7044 26.4499 36.1747 36.0780 26.4453 36.1625 26.5885 1.3601
+    1 2048 6 32.8213 39.7215 39.7478 32.7043 32.7316 39.7474 39.7894 32.7608 39.7515 32.7545 1.2136
+    1 512 4 28.5084 37.8987 37.8927 28.3629 28.3621 37.8790 37.7953 28.4864 37.8664 28.4300 1.3319
+    1 512 6 34.2329 41.8766 41.9003 34.1178 34.1205 41.9544 41.9591 34.1320 41.9226 34.1508 1.2276
+
+Next check the full-width signed Sylvester transform per row using
+the proposal's equations (section 3.1, independently implemented).
+Require bitwise rotation, A8, sums, effective scales, integer and
+ordered FP32 output agreement. Use AVX2, scalar alternate indexing
+and device data through packed kernels for both phases, including
+zero, tiny, outlier and mixed synthetic inputs. Retain original
+fixture and layout replay. Four untimed validation processes in
+prefill/decode/decode/prefill order, same build controls, abort
+on first discrepancy. No throughput or model quality decision.

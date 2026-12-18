@@ -90,22 +90,23 @@ def main():
     def verify():
         guard()
         check({p.name:(p.stat().st_size,digest(p)) for p in tmp.iterdir()}==record,"identity")
-    for order in (-1,0,1):
+    for phase in (0,1,1,0):
+        order=-1
         verify()
         start=int(time.time())
-        print("start",order,start,flush=True)
+        print("start",phase,order,start,flush=True)
         child=environment.copy()
         if order>=0:
             child.pop("UR_ENABLE_LAYERS")
         try:
-            log=command([target,str(order),"1"],tmp,child,240)
+            log=command([target,str(order),str(phase)],tmp,child,240)
         finally:
             journal=subprocess.check_output(["journalctl","-k","--since","@"+str(start),"--no-pager"],text=True,timeout=30)
             check(not re.search(r"gpu hang|gpu reset|devcoredump|xe 0000:05:00.0:.*(reset|wedged|\*error\*)",journal,re.I),"driver")
         print(log[:20000],flush=True)
         lines=iter(log.splitlines())
         check("B570" in next(lines), "device")
-        for k in (2048,512):
+        for k in (2048,512)*2:
             for bits in (4,6):
                 if order>=0:
                     for packed in (0,1,1,0)*2:
