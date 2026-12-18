@@ -26550,3 +26550,46 @@ ID, then all 128 lines with the expected text SHA256
 1 2 3 then 0 1 2 3 3 2 1 0. Same paired PP and TG
 criteria and failure rules. No summary advancement.
 Retire products after review.
+
+##### Regular XMX repeat-count result
+
+9ad3c9e8eb passed all eleven independent requests with one
+verified terminal control ID, all 128 lines and exact text
+digest 741ef90607688b2c4f53a7c4fc42cfeea4ae219256f3e15f18049618bb185957.
+Same ce6c9c60f8 columns and 0.4 work. No fresh driver
+errors. Each audit had 58 residency checks and matched
+all active GPU projection bits. Width histogram
+66351 37923 23501 14045 8158 5047 2648 1139 for
+367600 resident entries. Exact grouping reduces logical
+tile calls from 200814 to 158812 per projection, 20.92%.
+
+    regular 1 0.4 1 17217.9 1903.2 17.282615 16065.9 112.3 33.296304
+    regular 2 0.4 1 17265.2 1898 17.328385 16096.4 112.1 33.373251
+    regular 3 0.4 1 17219.6 1903 17.2841 15988.7 112.9 33.220033
+    regular 0 0.4 0 17249.2 1899.7 17.310883 15819.4 114.1 33.080791
+    regular 1 0.4 0 17285 1895.8 17.343698 15781.2 114.4 33.078027
+    regular 2 0.4 0 17311.2 1892.9 17.370922 15605.3 115.7 32.928927
+    regular 3 0.4 0 17274.1 1897 17.335179 15586.9 115.8 32.875602
+    regular 3 0.4 0 17285.4 1895.8 17.34477 15784.3 114.4 33.081884
+    regular 2 0.4 0 17268 1897.7 17.326592 15648.8 115.3 32.928661
+    regular 1 0.4 0 17258.5 1898.7 17.31873 15576.3 115.9 32.84703
+    regular 0 0.4 0 17267.9 1897.7 17.326595 15582.5 115.8 32.862055
+
+Clean paired deltas in ms, candidate minus reference.
+
+    contrast     PP1     PP2     TG1     TG2
+    1/0        +35.8    -9.4   -38.2    -6.2
+    2/0        +62.0    +0.1  -214.1   +66.3
+    3/2        -37.1   +17.4   -18.4  +135.5
+    3/1        -10.9   +26.9  -194.3  +208.0
+    3/0        +24.9   +17.5  -232.5  +201.8
+
+Only gate/up passed both TG directions here. Mean 22.2 ms
+over 15700.95 ms with a 236.9 ms baseline spread. PP split.
+No summary confirmation or adoption. The two tasks disagree
+on the benefit of exact gate/up. Do not infer raw bandwidth
+or broad throughput from the logical read reduction. Recover
+5894ccce07 for a gate/up-only follow-up if isolating service
+time. Retire /tmp/strata-row-engine-upmdme_m using 9ad3c9e8eb
+manifest and exact source 5894ccce07. G25 and row overlay
+still needed for independent CPU and GPU service tuning.
