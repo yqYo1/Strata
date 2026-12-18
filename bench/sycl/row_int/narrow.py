@@ -1,4 +1,4 @@
-"""Generate isolated AVX2 variants of the current decode projection."""
+"""Generate isolated AVX2 prefetch variants of the current decode projection."""
 import fcntl
 import json
 from pathlib import Path
@@ -15,24 +15,21 @@ HEADERS=ROOT/"include/strata/sycl"
 def variant(mode):
     code=(HEADERS/"qwen4_row_decode.hpp").read_text()
     code=code.replace("qwen4_row::decode",f"qwen4_row::arm{mode}")
-    old="dot[m]+=dot4(u,even)+dot4(v,odd);"
-    check(code.count(old)==1,"projection anchor")
     if mode:
-        code=code.replace(old,f"""if constexpr(six ? {mode&2} : {mode&1}) {{
-                        // Four products per halfword. At most 4*63*128=32256.
-                        V partial=_mm256_add_epi16(_mm256_maddubs_epi16(u,fill(even)),
-                                                  _mm256_maddubs_epi16(v,fill(odd)));
-                        if constexpr(six)
-                            dot[m]+=_mm256_madd_epi16(partial,_mm256_set1_epi16(1));
-                        else
-                            dot[m]=_mm256_add_epi16(dot[m],partial);
-                    }} else {old}""")
-    if mode&1:
-        marker="int total=prepare?"
-        check(code.count(marker)==1,"reduction anchor")
-        code=code.replace(marker,"""// Sixteen products per halfword. At most 16*15*128=30720.
-                if constexpr(!six) dot[m]=_mm256_madd_epi16(dot[m],_mm256_set1_epi16(1));
-                """+marker)
+        marker="int w=r/16*(k/32)+t, lane=r%16;"
+        check(code.count(marker)==1,"prefetch anchor")
+        distance=(0,8,32,8)[mode]
+        hint="_MM_HINT_NTA" if mode==3 else "_MM_HINT_T0"
+        code=code.replace(marker,marker+f"""
+            // One prefetch per line, on the first half of each 16-row strip.
+            if (!lane && w+{distance}<(n/16)*(k/32)) {{
+                auto p=reinterpret_cast<const char*>(lo+(w+{distance})*64);
+                for(int j=0;j<4;++j) _mm_prefetch(p+j*64,{hint});
+                if constexpr(six) {{
+                    auto h=reinterpret_cast<const char*>(hi+(w+{distance})*32);
+                    for(int j=0;j<2;++j) _mm_prefetch(h+j*64,{hint});
+                }}
+            }}""")
     return code
 
 
