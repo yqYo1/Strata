@@ -24837,3 +24837,185 @@ Indexed single-visit CPU-first vs GPU-first and the
 separate CPU-first barrier comparison. Intervals average
 four summed 480-frame samples per mode. Both comparisons
 use the same row-v1 weights within and across arms.
+
+### G25 native versus resident row-v1
+
+Run the aa55a5eb57 fixture, recipes, route hash and gates
+with STRATA_ROW_NATIVE=1. Own adaptation of af642a4cab CPU
+fixture and new calls into retained Niko MIT G25 native
+libraries, using capture.inputs and overlay.py live linkage.
+Pin G25 CPU include/defines from pool.cpp. Stop on first
+error. Retire verified products. Keep trace for review.
+
+0 G25 native CPU pool plus GPU quantize_q8_1_rows,
+native_expert_grouped and decode_combine_mixed8. Use this
+reducer also at T1 for a common slot contract, include
+standalone quantization even where graph may reuse it.
+GPU submit then native CPU pool as one host thread starts
+both. 1,2,3 same CPU-first row-v1 modes as aa55a5eb57.
+Compare each against 0 and 3 vs 1 and 2. Four warm then
+32100123 and inverse process. Lower mean in both orders
+per claim. This tests packages, not isolated weight formats.
+No graphs, router, notification, shared expert or cache fill.
+Include host grouping and final merge. Process CPU and wall
+ms over each sweep include validation and intervening waits
+and exclude pool construction, for context only.
+
+G25 separate unpartitioned CPU groups, prior GPU-only
+outputs, scalar FMA-order merge with synthetic shared term.
+Require finite reference, slot coverage and exact CPU/GPU
+repeat and merged output with guards. Does not independently
+prove G25 GPU math. Row-v1 retains exact CPU reference.
+No cross-format equality, quality or adoption claim.
+
+Concurrent result b5b7b3a9860484c0b02779781fa1963677f5c83c.
+Both placements and all concurrent checks passed. Products
+verified and retired. Modes with summed frame times in ms.
+
+    build directory /tmp/strata-row-overlay-jsufduzf
+    component (189072, 'dbffe66fa9ddf476b748d2e945d6d5124aef1f3d158473c63230b957c153fbcd') (61189624, 'dbe6809929a6adb0c285df9408a0b4fed26132bd6dbf915477c0ce688731deb4')
+    order -1
+    replay 0 480 46
+    replay 1 480 46
+    PASS
+    order 6
+    resident 1139
+    cost 3 2645.78999 444.30768
+    cost 2 2587.58898 471.93263
+    cost 1 1819.57820 473.39292
+    cost 0 2950.00637 497.21799
+    cost 0 2998.41089 505.27695
+    cost 1 1866.68331 488.85365
+    cost 2 2696.17665 489.73609
+    cost 3 2698.63219 455.00217
+    concurrent 0 336.472366 341.075204
+    concurrent 1 317.224771 330.489469
+    concurrent 2 307.930124 317.265165
+    concurrent 3 287.595605 292.901644
+    PASS
+    order 7
+    resident 1139
+    cost 0 2968.23054 499.80885
+    cost 1 1762.00919 461.87046
+    cost 2 2499.73517 451.49897
+    cost 3 2682.09699 451.17988
+    cost 3 2770.08784 468.14420
+    cost 2 2626.48378 480.02499
+    cost 1 1742.73950 459.35937
+    cost 0 2902.57584 487.64320
+    concurrent 0 332.349548 325.838619
+    concurrent 1 305.926378 301.972478
+    concurrent 2 293.743867 316.477660
+    concurrent 3 293.336478 307.675349
+    PASS
+    closed
+
+Process means modes 0 through 3 in ms.
+    338.773785 323.857120 312.597645 290.248625
+    329.094084 303.949428 305.110764 300.505914
+All three beat G25 twice and 3 beats 1 and 2 twice.
+Mean 333.933934 vs 295.377269 ms (-11.55%). CPU/wall over
+the whole validated loop gives 5.94, 3.82, 5.50 and 5.94
+core equivalents. Process clocks include waits during
+validation. The native kernel repeat cannot exclude a
+common error in its own arithmetic. Keep fixture for
+deferred validation with continuous service and G25
+activation reuse sensitivity.
+
+Continuous service comparison. Same inputs and recipe as
+b5b7b3a986, original checks, launch order and retirement.
+Keep a separate mapped, device and merged output region
+for every frame. Poison before each sweep. Verify after
+each full sweep, outside wall and process CPU timers.
+Measure the whole 480-frame invocation including dispatch,
+per-frame waits and combine. No actual graph or cache fill.
+
+0 native as before. 1 same with precomputed G25 GPU A8
+to approximate free reuse. 2 row-v1 CPU-first standard
+release and spin completion. 3 row-v1 spin both. Compare
+1 vs 0, 3 vs 2 and each row arm vs both native arms.
+Require lower wall mean in both processes per claim and
+same exact checks. CPU/wall includes process-wide waits
+and submission, no utilization or energy claim. Keep trace
+through the result for retirement review.
+
+4c2c987656 exited 1 at source guard before any build or
+measurement. The staging list omitted overlay_gpu.cpp.
+Include its output allocation, selection and Q8_1 reuse
+implementation and rerun the same continuous plan once.
+
+Concurrent result 12d400e15aa88591bc6b9e2ff4d450a67689672d.
+Both placements and all concurrent checks passed. Products
+verified and retired. Modes with summed frame times in ms.
+
+    build directory /tmp/strata-row-overlay-m_cg3otx
+    component (190576, 'f33732273f2b90c6f20c06067fb3b625a80199a93a54672f7d9f090331933e5c') (61198360, 'b26fa358b0af66fc0a8a34e39e251ef5aef5c1a5fdc50a5f2415592781e8e042')
+    order -1
+    replay 0 480 46
+    replay 1 480 46
+    PASS
+    order 6
+    resident 1139
+    cost 3 1734.81154 291.94510
+    cost 2 1686.22257 317.26133
+    cost 1 2019.08909 340.65856
+    cost 0 2009.23824 337.89728
+    cost 0 2039.22997 343.60634
+    cost 1 1955.88109 329.81333
+    cost 2 1595.23774 298.66672
+    cost 3 1945.02531 331.66401
+    concurrent 0 337.897278 343.606339
+    concurrent 1 340.658560 329.813332
+    concurrent 2 317.261329 298.666716
+    concurrent 3 291.945099 331.664009
+    PASS
+    order 7
+    resident 1139
+    cost 0 2022.44591 340.43748
+    cost 1 2051.03255 344.87843
+    cost 2 1826.25396 354.28985
+    cost 3 1764.26266 296.67012
+    cost 3 1745.52232 293.28485
+    cost 2 1651.47025 311.31881
+    cost 1 1982.35992 333.53949
+    cost 0 2070.44826 347.98336
+    concurrent 0 340.437477 347.983356
+    concurrent 1 344.878431 333.539486
+    concurrent 2 354.289847 311.318815
+    concurrent 3 296.670121 293.284850
+    PASS
+    closed
+
+Continuous means by mode, ms.
+    340.751809 335.235946 307.964023 311.804554
+    344.210417 339.208959 332.804331 294.977486
+0,1,2,3 means 342.481113 337.222452 320.384177 303.391020.
+Process CPU ms and CPU/wall core equivalents.
+    2035.34 5.94
+    2002.09 5.94
+    1689.80 5.27
+    1797.41 5.92
+
+Both row arms beat both native arms twice. G25 reuse beats
+standalone quantization twice. 3 vs 2 splits. Do not select
+spin release on this evidence. Row-v1 with standard release
+is 4.99% faster by elapsed time vs precomputed G25, full
+spin 10.03% with higher CPU cost than standard release.
+No attribution to format alone. Runtime graphs, acceptance
+and full-context quality remain unqualified. Prior ordered
+KL +3.43% over 12 windows at 17c6ec605a calls for broader
+whole-model validation before adopting row-v1.
+
+Retire /tmp/strata-route-mo94hc9_/routes.bin (15686400 B,
+0723855e14971322041bd835d05e5892706dedec4478a59e356ba0c3f20d2ebb)
+after hash and idle checks. Fixed replay complete. Recover
+isolated G25 comparison from this revision. Preserve overlay
+for expanded quality checks and panel for runtime validation.
+
+Verified idle and original hash, removed the temporary
+capture and empty directory. Indexed both comparisons.
+No remaining isolated service consumer. Retired two
+fixture headers (9640 + 3713 B) and restored three overlay
+callers to 669c2ba7d9. Recover the full comparison from
+12d400e15aa88591bc6b9e2ff4d450a67689672d. Preserve the
+row kernels and independent numerical tests for integration.
