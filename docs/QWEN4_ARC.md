@@ -22962,3 +22962,29 @@ The original temporary path was retired. All original hashes still
 apply. The G25 panel remains the source for that comparison and
 the L2 placement investigation. Do not use diagnostic timings
 as whole-engine evidence. Production and decode are unchanged.
+
+### Matched resident G25 vs row-v1 prefill
+
+Use the same 32768-token banks, live overlay.py command, two
+clean orders and validation sequence as daf6b4b77e. Link
+the retained G25 archives under capture.py admission with
+their generated include paths and defines. Native trunk and
+index pinned separately. Invoke the G25 sequential resident
+route (MMQ=0, XMX mode 0, expansion mask 0, split reuse off):
+gather, combined expansion in two slots, both Gemm::f16 calls,
+interleaved SwiGLU, drain every 16, scatter. All three observed
+layers have Q8_0 gate/up and Q6_K/Q4_K/Q8_0 down respectively.
+Avoid extrapolating to mid layers. Compare per layer, 0 stock
+serial, 1 row-v1 serial with the same stock scatter, 2 row-v1
+linked4, 3 stock linked4. Same routing and table uploads.
+Use 2048 producer chunks. Require lower mean in both clean
+orders for each change within each counterpart, and 2 vs 0.
+Report any regression and avoid model promotion from this test.
+
+Require finite nonzero stock energy, exact repeat of the first
+stock serial result including the linked variant, guards and
+AVX2 exact row-v1 as before. Different weights make cross-format
+bit equality inappropriate. Keep actual model quality separate.
+Record first stock and CPU hashes. Stop on failure. No weight
+transfer, router or decode in timed region. Controller retires
+temporary products on success. No production build changes.
