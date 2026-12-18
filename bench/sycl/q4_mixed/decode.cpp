@@ -129,30 +129,18 @@ struct Scratch {
     alignas(64) float z[tokens*rows];
     void prepare(int arm,const Layer& layer,const float* x) {
         for(int i=0;i<tokens;++i) {
-            if(arm%3) prepare_cpu(x+i*n,a[i]);
-            else cpu::native_quant_act(layer.fmt[0],x+i*n,input[i]);
+            prepare_cpu(x+i*n,a[i]);
         }
     }
     template<int D>
     void run(int arm,const Layer& layer,Route rt,float* y) {
-        int b=arm%3==2;
+        int b=1;
         const auto& f=layer.fmt[b];
         auto base=layer.blobs[b].data();
         auto blob=base+rt.expert*f.bytes;
-        if(arm%3==0) {
-            const void* act[tokens];
-            float* ff[tokens];
-            for(int j=0;j<rt.width;++j) {
-                act[j]=input[(rt.first+j)%tokens];
-                ff[j]=z+j*rows;
-            }
-            cpu::native_gu_rows(f,blob,act,rt.width,ff,0,rows);
-        } else {
-            Pair m{{base,f.bytes,b?q4:q8},{base+f.up_off,f.bytes,q8}};
-            auto gu=b?route_cpu<q4,32>:route_cpu<q8,32>;
-            gu(m,rt,a,z);
-        }
-        if(arm<3) {
+        Pair m{{base,f.bytes,q4},{base+f.up_off,f.bytes,q8}};
+        route_cpu<q4,32>(m,rt,a,z);
+        if(arm==0) {
             const void* hp[tokens];
             float* out[tokens];
             for(int j=0;j<rt.width;++j) {
@@ -163,6 +151,11 @@ struct Scratch {
             cpu::native_down_rows(f,blob,hp,rt.width,out,0,n);
         } else {
             for(int j=0;j<rt.width;++j) prepare_cpu(z+j*rows,h[j]);
+            if(arm>=2) {
+                constexpr std::array tile={down_batch<D,1>,down_batch<D,2>,down_batch<D,4>,down_batch<D,8>};
+                tile[arm-2](blob+f.down_off,h,y,rt.width);
+                return;
+            }
             for(int start=0;start<n;start+=32)
                 for(int j=0;j<rt.width;++j)
                     for(int r=start;r<start+32;++r)
@@ -205,6 +198,7 @@ static void compare(const Layer& layer,const float* x,const Routing& plan) {
         auto& y=ref[arm];
         y.assign(total,NAN);
         for(auto rt:plan.group) sc.run<D>(arm,layer,rt,y.data()+rt.first*n);
+        if(arm>=2 && memcmp(y.data(),ref[1].data(),total*sizeof(float))) std::abort();
         double err=0,sig=0;
         for(int i=0;i<total;++i) {
             double diff=y[i]-oracle[i];

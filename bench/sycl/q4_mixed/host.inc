@@ -113,6 +113,87 @@ static float projection(const Byte* w,const Quantized<K>& a) {
     };
     return _mm_cvtss_f32(_mm_add_ss(reduce(even),reduce(odd)));
 }
+// Share unpacked down weights over adjacent routed tokens.
+template<int Fmt,int T>
+static void down_tile(const Byte* w,const Hidden* h,float* y) {
+    F even[T]={},odd[T]={};
+    for(int k=0;k<2;++k,w+=Fmt/8) {
+        V codes[8];
+        F d,mn;
+        if constexpr(Fmt==q6) {
+            for(int i=0;i<8;++i) {
+                V lo=load(w+64*(i/4)+32*(i%2));
+                V hi=load(w+128+32*(i/4));
+                codes[i]=(_mm256_srl_epi16(lo,_mm_cvtsi32_si128(4*((i/2)%2)))&_mm256_set1_epi8(15)) |
+                    _mm256_slli_epi16(_mm256_srl_epi16(hi,_mm_cvtsi32_si128(2*(i%4)))&_mm256_set1_epi8(3),4);
+            }
+            d=_mm256_set1_ps(fp16(w+208));
+        } else {
+            for(int i=0;i<4;++i) {
+                V v=load(w+16+32*i);
+                codes[2*i]=v&_mm256_set1_epi8(15);
+                codes[2*i+1]=_mm256_srli_epi16(v,4)&_mm256_set1_epi8(15);
+            }
+            auto fields=_mm_loadu_si128((const __m128i*)w);
+            auto low=_mm_srli_si128(fields,4);
+            auto last=_mm_shuffle_epi32(fields,0xff);
+            auto nib=_mm_unpacklo_epi32(last,_mm_srli_epi16(last,4));
+            auto high=(_mm_set1_epi8(15)&nib)|(_mm_srli_epi16(low,2)&_mm_set1_epi8(48));
+            auto meta=_mm_unpacklo_epi32(low&_mm_set1_epi8(63),high);
+            d=_mm256_cvtepi32_ps(_mm256_cvtepu8_epi32(meta))*_mm256_set1_ps(fp16(w));
+            mn=_mm256_cvtepi32_ps(_mm256_cvtepu8_epi32(_mm_srli_si128(meta,8)))*_mm256_set1_ps(fp16(w+2));
+        }
+        for(int j=0;j<T;++j) {
+            const auto& a=h[j];
+            F scale=_mm256_loadu_ps(a.scale+8*k);
+            V t[8];
+            for(int i=0;i<8;++i) {
+                V dot=_mm256_maddubs_epi16(codes[i],load(a.x+k*256+32*i));
+                t[i]=_mm256_madd_epi16(dot,_mm256_set1_epi16(1));
+            }
+            V first=groups(t[0],t[1],t[2],t[3]),last=groups(t[4],t[5],t[6],t[7]);
+            V de=_mm256_permute2x128_si256(first,last,0x20);
+            V od=_mm256_permute2x128_si256(first,last,0x31);
+            if constexpr(Fmt==q6) {
+                V sums=load(a.sum+16*k);
+                V scales=_mm256_cvtepi8_epi16(_mm_loadu_si128((const __m128i*)(w+192)));
+                auto low=[](V v){return _mm256_srai_epi32(_mm256_slli_epi32(v,16),16);};
+                auto high=[](V v){return _mm256_srai_epi32(v,16);};
+                auto center=[](V v,V s) {
+                    V bias=_mm256_slli_epi32(s,5);
+
+                    return _mm256_sub_epi32(v,bias);
+                };
+                de=_mm256_mullo_epi32(center(de,low(sums)),low(scales));
+                od=_mm256_mullo_epi32(center(od,high(sums)),high(scales));
+            }
+            F e=d*_mm256_cvtepi32_ps(de);
+            F o=d*_mm256_cvtepi32_ps(od);
+            if constexpr(Fmt==q4) {
+                V sums=load(a.sum+16*k);
+                e-=mn*_mm256_cvtepi32_ps(_mm256_srai_epi32(_mm256_slli_epi32(sums,16),16));
+                o-=mn*_mm256_cvtepi32_ps(_mm256_srai_epi32(sums,16));
+            }
+            even[j]=_mm256_fmadd_ps(e,scale,even[j]);
+            odd[j]=_mm256_fmadd_ps(o,scale,odd[j]);
+        }
+    }
+    auto reduce=[](F v) {
+        __m128 z=_mm_add_ps(_mm256_castps256_ps128(v),_mm256_extractf128_ps(v,1));
+        z=_mm_add_ps(z,_mm_movehl_ps(z,z));
+        return _mm_add_ss(z,_mm_movehdup_ps(z));
+    };
+    for(int j=0;j<T;++j) y[j*n]=_mm_cvtss_f32(_mm_add_ss(reduce(even[j]),reduce(odd[j])));
+}
+
+template<int D,int T>
+static void down_batch(const Byte* w,const Hidden* h,float* y,int width) {
+    while(width>=T) {
+        for(int r=0;r<n;++r) down_tile<D,T>(w+r*(D/4),h,y+r);
+        width-=T; h+=T; y+=T*n;
+    }
+    if constexpr(T>1) if(width) down_batch<D,T/2>(w,h,y,width);
+}
 static F gate8(F g,F u) {
     auto splat=[](float x){ return _mm256_set1_ps(x); };
     F x=_mm256_max_ps(splat(-87.f),_mm256_or_ps(g,splat(-0.f)));

@@ -16441,3 +16441,10 @@ us/window in execution order. Retire executable and log.
     build.sha256 103 fd153651444e2a0319ae787249efe87239a20e9eaa52ed63d659abcdd033bc20
     clean 4089 a09fb9582c1cf2ad3afa2fcf8f6c98fe681efe158de599eb7361ab5070395b36
     screen 3966184 6521b16beb544f596b87ce3889f38e0f4caecbeff1b0c06a8dc8e3f2c0be3f8e
+
+Repeat efc99a4092 CPU protocol with mixed GU fixed. 0 G23 down,
+1 ordered down, 2 unpacked one token, 3/4/5 share that unpacking
+across at most 2/4/8 tokens with power-of-two tails. Require 2..5
+bit identical to 1. Test 2 vs 1 for loop structure and each
+successive tile vs previous, plus each vs native at each worker
+count and type. Same three-round rule and retention.
