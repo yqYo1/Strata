@@ -24952,3 +24952,8 @@ Retain the fixture, overlay, G25 panel and
 for direct comparison of the actual G25 native GPU and
 CPU service with the selected paired CPU-first concurrent
 path. Review after that comparison. No private builds left.
+
+Indexed single-visit CPU-first vs GPU-first and the
+separate CPU-first barrier comparison. Intervals average
+four summed 480-frame samples per mode. Both comparisons
+use the same row-v1 weights within and across arms.
