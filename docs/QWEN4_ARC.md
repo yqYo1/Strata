@@ -23385,3 +23385,7 @@ Retire the six 136314880-byte files after matching their
 individual digests recorded above. For regeneration use each
 observer at the corresponding original revision with its
 recorded build and input contract. Keep G25 for the L2 replay.
+
+Both bank directories removed under the lock following digest
+verification. Six raw files retired, 817889280 bytes. No live
+job or active fixture depends on these paths.
