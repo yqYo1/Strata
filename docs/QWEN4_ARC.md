@@ -27412,3 +27412,21 @@ before packed and exact finite readback comparison. Enforce
 INT8 KV, G=8, 2048 queries, level 2, page 4, all 160 calls.
 NVFP4 and decode unchanged. Retain through parity and
 matched comparisons only.
+
+##### Dual-level QK comparison
+
+1f35e1ff16 at /tmp/strata-row-engine-ho2cvfvn, 16 products pinned.
+Same placement.py commands as sampled clock, REPEAT suffix
+qk (STRATA_ROW_REPEAT=qk), STRATA_ROW_SERIES=reuse.
+First check 32 outputs under validation with 4/16, compare
+all 160 pairs, 1342177280 FP32 elements, against original
+on identical inputs, original finite and packed bitwise
+equal after poison. Require exact audit IDs and work.
+Only on success run regular C++ tagged 0110 then clean
+0110 (0 original, 1 packed, both reuse), same 1/96,
+INT8 65536 and long work gates. Require 160 calls via
+the selected branch. Apply 5% clock limit and require
+both paired attention intervals lower for mechanism.
+Evaluate prompt time in each clean direction separately,
+both required for PP advancement, inspect first T and TG.
+Stop on mismatch or fault. Retire after review.

@@ -17,7 +17,7 @@ from observe import MODEL, PROFILE, WORK, assets, launch, request
 from run import ROOT, git
 from sweep import OVERLAY, READY, stamp
 
-REV="dce62c2a4add75c66c9cf0f299771b0db9cfd89c"
+REV="1f35e1ff169c081397028d6c88959a4d0f48e85e"
 PRODUCTS={
   "engine_device.o": [
     188488,
@@ -41,7 +41,7 @@ PRODUCTS={
   ],
   "expert_source.o": [
     477416,
-    "e9ec606aca3b248040be780e5e8b9c7d26f64d5fad8cb36c221e796078c1325a"
+    "1908a0d487b40157c953fe76c32aba070b3e001612e55b816d1ab7fa7ebf0935"
   ],
   "generate.cpp": [
     1013624,
@@ -49,7 +49,7 @@ PRODUCTS={
   ],
   "generate.o": [
     2377968,
-    "0105b458ceed7d7457e2e1d2259a88842bf9b1274d792901aa7e44552d5dcdde"
+    "21593b05f63a0ff9cc89e8d4831a155a8cf25dfa23f6f2b85d8481ffccccdc22"
   ],
   "prefill.cpp": [
     501850,
@@ -57,11 +57,19 @@ PRODUCTS={
   ],
   "prefill.o": [
     1394720,
-    "209fe2e2f7d795fe04b79787ee6c353457b9af4f3b68cec69afe6b86b70195f2"
+    "a845a5d98f20799677db26de51ceaae92097735635199cb1578bd029300f94c1"
+  ],
+  "qsa_prompt_attn_esimd.dp.cpp": [
+    43702,
+    "d82a899115ab8c0c6861aa256d5201d30f246695dc155e2f13a7ebc18b07773b"
+  ],
+  "qsa_prompt_attn_esimd.dp.o": [
+    663168,
+    "f9dc57ff2603f1350e9d087d33f230d45eb6ea1d2cf1719c2a5941b2276b1dc2"
   ],
   "strata": [
-    166120520,
-    "a20fcfd5427f6cb867d4c9bf3b512d675058157409e87b6583f2425853c0da33"
+    166418552,
+    "186f04ce1d640f1178c62240021c91ecfbd554412b69c8550aa0f05ec3956f90"
   ],
   "sweep.o": [
     410352,
@@ -73,7 +81,7 @@ PRODUCTS={
   ],
   "verify.o": [
     945000,
-    "451bcfb25cc9c8f4a77184bbfd96d087669af381e234753580e0ab8cbd0b552e"
+    "5fa92561f06c6929619210ec502b6ff45e9562fd1a8ff192d330c5ee0e1e7102"
   ]
 }
 
@@ -160,7 +168,7 @@ def crossover(paths,baseline,wire):
 
 def trial(profile,wire,cache=None,adapt=0,audit=False,native=False,swaps=96,profile_swaps=False,trace=None,
           pool_mode=0,profile_time=False,confidence="0.6",policy=0,
-          reuse=False,readback=False,clock=False,kv="int8",spans=False):
+          reuse=False,readback=False,clock=False,kv="int8",spans=False,qk=None):
     args,child=launch()
     args[args.index("--draft-conf")+1]=confidence
     args[args.index("--kv")+1]=kv
@@ -174,6 +182,11 @@ def trial(profile,wire,cache=None,adapt=0,audit=False,native=False,swaps=96,prof
     if adapt:
         args[args.index("--adapt-every")+1]=str(adapt)
         args+=["--adapt-swaps",str(swaps),"--adapt-async","0"]
+    if qk is not None:
+        check(qk in (0,1,2) and kv=="int8" and reuse,"QK settings")
+        child["STRATA_ROW_QK"]=str(qk)
+        if qk==2:
+            child.update(UR_ENABLE_LAYERS="UR_LAYER_PARAMETER_VALIDATION",STRATA_DOORBELL_CHECK="1")
     if reuse:
         child["STRATA_ROW_PREFILL_CACHE"]="1"
     if spans:
@@ -304,6 +317,10 @@ def trial(profile,wire,cache=None,adapt=0,audit=False,native=False,swaps=96,prof
             check(not steps,"clean policy")
     else:
         check(b"ROWPOLICY " not in r.stderr and b"ROWSTEP " not in r.stderr,"fixed")
+    if qk is not None:
+        calls=re.findall(rb"^ROWQK mode=(\d+) rows=2048$",r.stderr,re.M)
+        print("QK",qk,len(calls),flush=True)
+        check(calls==[str(qk).encode()]*160 and b"ROWDIFF" not in r.stderr,"ESIMD coverage")
     cuts=re.findall(rb"^ROWSPAN (.+)$",r.stderr,re.M)
     check(len(cuts)==int(bool(spans)),"observer presence")
     if spans:
@@ -372,6 +389,20 @@ def main():
     check(hashlib.sha256(wire).hexdigest()=="749e6136d21226a053376d6488c7a803123c2609f814995edc1bd4386bfc5b7f","wire")
     mode=os.getenv("STRATA_ROW_CAPACITY")
     reuse_series=os.getenv("STRATA_ROW_SERIES")=="reuse"
+    qk_series=reuse_series and os.getenv("STRATA_ROW_REPEAT")=="qk"
+    if qk_series and mode=="check":
+        verify()
+        check(stamp(paths)==baseline,"audit assets")
+        (slots,tokens,drafts,total,gpu),hits=trial(PROFILE,wire,2447,4,swaps=16,
+            confidence="0.4",reuse=True,qk=2)
+        data=hashlib.sha256(b",".join(tokens)).hexdigest()
+        print("qk audit",slots,data,drafts,total,hits,len(gpu),flush=True)
+        check(slots==2488 and data=="ffefb2b0a29d379c8a331efe2e2d47600b28891918f53c73f57367bacf588761"
+              and drafts==[b"20",b"47"] and total==b"19200" and hits==10676 and gpu==list(range(1,14))
+              and stamp(paths)==baseline,"audit parity")
+        verify()
+        print("QK PASS",flush=True)
+        return
     if reuse_series and mode=="check":
         for kv in ("nvfp4","int8"):
             reference=None
@@ -408,7 +439,7 @@ def main():
             check(mode=="regular","repeat workload")
             order=[(int(v),"0.4",False,i<2) for i,v in enumerate("1010010110")]
         tagging=reuse_series and os.getenv("STRATA_ROW_REPEAT")=="spans"
-        if tagging:
+        if tagging or qk_series:
             check(mode=="regular","tag workload")
             order=[(int(v),"0.4",False,i<4) for i,v in enumerate("01100110")]
         if dynamic:
@@ -431,8 +462,8 @@ def main():
                 policy=arm if dynamic and arm in (1,2,3) else 0,
                 profile_swaps=not reuse_series and (dynamic or mode=="regular") and profile_time,
                 profile_time=profile_time and (repeat or not reuse_series),confidence=conf,
-                reuse=reuse_series and arm==1,clock=reuse_series and not repeat and not tagging and profile_time,
-                spans=1+ordinal//2 if tagging and profile_time else 0)
+                reuse=qk_series or (reuse_series and arm==1),clock=reuse_series and not repeat and not tagging and not qk_series and profile_time,
+                spans=1+ordinal//2 if (tagging or qk_series) and profile_time else 0,qk=arm if qk_series else None)
             data=hashlib.sha256(b",".join(tokens)).hexdigest()
             if reference is None:
                 reference=tokens
