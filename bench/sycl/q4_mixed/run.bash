@@ -19,6 +19,7 @@ slice() {
 check() {
     test "$(stat -c '%d %i %s %y %z' "$s" "$t")" = "$files"
     test -z "$(git -C "$src" ls-files --others -- engine/include/strata/artifact)"
+    test "$(sha256sum "$state/build/strata_geometry/strata/core/geometry_selected.hpp"|cut -d' ' -f1)" = 9c24bc264428144c8248ecfcbd9628509a5ba536caaf784bef8d0e70ecc96278
     test "$(sha256sum "$src/engine/sycl/include/strata/kernels/iq_dequant_expert.hpp"|cut -d' ' -f1)" = 1445ee5a5845e31669bf5977cae6b5422a2924d7c48aafac0fa35dc8a843ea8a
     test "$(git -C "$src" rev-parse HEAD)" = 3c18849d1ec6a9d737c05a691b0f339f502da6e5
     test "$(git -C "$src" diff --cached --binary | sha256sum | cut -d' ' -f1)" = 6f44b954ce1fe2f03522c15a905979bce6efd7be61b196be0ba52e367b8c4c99
@@ -50,7 +51,7 @@ HASH
     test "$(git rev-parse HEAD)" = "$rev"
     git merge-base --is-ancestor "$rev" origin/perf/q4-df2-panel
     test -z "$(git status --porcelain)"
-    git diff --quiet "$rev" -- "$dir" docs/QWEN4_ARC.md tools/sycl/qwen4_arc_gpu.sha256
+    git diff --quiet "$rev" -- "$dir" "$dir"/../4[35]-*.patch docs/QWEN4_ARC.md tools/sycl/qwen4_arc_gpu.sha256
     sha256sum --check --quiet tools/sycl/qwen4_arc_gpu.sha256
     sha256sum --check --quiet <<'HASH'
 122651d7860e67d17f01ac0b44f12d4532fb341fa85f6e8837e562da1aa0c038  /opt/intel/oneapi/2026.2/lib/libumf.so.1
@@ -78,9 +79,24 @@ test "$(openssl dgst -sha256 -r "$t"|cut -d' ' -f1)" = 2bef11355d7e900ccb6cbaaf4
 check
 out=$(mktemp -d /tmp/strata-q4-gumix-XXXXXXXX)
 echo "$rev $out"
+overlay=$out/input
+header=engine/include/strata/kernels/cpu/native_expert.hpp
+cpu=engine/src/kernels/cpu/q4_decode_mixed.cpp
+mkdir -p "$overlay/$(dirname "$header")" "$overlay/$(dirname "$cpu")"
+cp "$src/$header" "$overlay/$header"
+(cd "$overlay"
+ git apply --include="$header" "$OLDPWD/$dir/../43-qwen4-mixed-layout.patch"
+ git apply --include="$cpu" "$OLDPWD/$dir/../45-qwen4-mixed-cpu.patch"
+ test -s "$cpu"
+ grep -q up_format "$header")
+inc=(-I"$overlay/engine/include" -I"$state/build/strata_geometry" -I"$src/engine/include" -idirafter "$src/engine/sycl/include")
+"$compiler/bin/icpx" -std=c++20 -O3 -march=znver3 -ffp-contract=off -fno-associative-math "${inc[@]}" -c "$overlay/$cpu" -o "$overlay/cpu.o"
 timeout 900 "$compiler/bin/icpx" -std=c++20 -fsycl -O3 -Xarch_host -fno-associative-math -ffp-contract=off -fsycl-targets=spir64_gen -fsycl-device-code-split=per_kernel -fsycl-max-parallel-link-jobs=5 -Xsycl-target-backend=spir64_gen "-device bmg-g21 -options -cl-fp32-correctly-rounded-divide-sqrt" \
-    -Xarch_host -march=znver3 -pthread -I"$src/engine/include" -idirafter "$src/engine/sycl/include" "$dir/decode.cpp" "$state/build/libstrata_kernels.a" "$state/build/libstrata_core.a" /usr/lib/x86_64-linux-gnu/libze_loader.so "$state/build/libstrata_kernels_cpu.a" "$state/build/libstrata_quant.a" -o "$out/screen"
+    -Xarch_host -march=znver3 -pthread "${inc[@]}" "$dir/decode.cpp" "$overlay/cpu.o" "$state/build/libstrata_core.a" /usr/lib/x86_64-linux-gnu/libze_loader.so "$state/build/libstrata_quant.a" -o "$out/screen"
 sha256sum "$out/screen" | tee "$out/build.sha256"
+sha256sum "$overlay/$cpu" "$overlay/$header" "$overlay/cpu.o"
+rm "$overlay/$cpu" "$overlay/$header" "$overlay/cpu.o"
+find "$overlay" -depth -type d -empty -delete
 stat -c %s "$out/screen"
 check
 sha256sum --check "$out/build.sha256"
@@ -105,13 +121,11 @@ for mode in trace clean; do
         "${extra[@]}" "$out/screen" "$t" "$s" "$mode") >"$out/$mode" 2>&1
     grep -E '^(device |checked |match |time |decode PASS)' "$out/$mode"
     grep -q '^decode PASS$' "$out/$mode"
-    test "$(grep -c '^checked ' "$out/$mode")" = 8
-    test "$(grep -c '^match ' "$out/$mode")" = 8
+    test "$(grep -c '^match ' "$out/$mode")" = 80
     if [[ $mode == trace ]]; then
-        test "$(grep -c '<--- urEnqueueKernelLaunch.*UR_RESULT_SUCCESS' "$out/$mode")" = 37
-        test "$(grep -c '<--- urEnqueueCommandBufferExp.*UR_RESULT_SUCCESS' "$out/$mode")" = 8
-    else
-        test "$(grep -c '^time ' "$out/$mode")" = 128
+        test "$(grep -c '<--- urEnqueueKernelLaunch.*UR_RESULT_SUCCESS' "$out/$mode")" = 640
+        test "$(grep -c '<--- urEnqueueCommandBufferExp.*UR_RESULT_SUCCESS' "$out/$mode")" = 80
+
     fi
     if grep -E 'UR_RESULT_ERROR|SYCL exception|device lost|mismatch' "$out/$mode"; then exit 1; fi
 done

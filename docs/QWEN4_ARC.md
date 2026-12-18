@@ -17494,3 +17494,20 @@ Retain G24 for G25 source checks and the mixed GPU adapter
 comparison. Patches 42-45 remain staged only on the child.
 
     loader 570048 c991768dd9592e8a91bb103e3861fc864af9adbf697aa98d87bb65b2471c2d9e
+
+##### G25 decode adapter screen
+
+Use compact AVX2 patch 45 and the paired SYCL methods from
+c1b11aa346. Reuse the previous 3 float planes and Q8_1 allowance.
+Retain X at the tail across resident and staging calls on one
+in-order queue. Q6 down fuses SwiGLU, Q4 down retains a separate
+finish and may overwrite dead GU with hidden codes. Exercise
+G24 GGUFs and plan fields for layers 0 and 4 with widths 1..8.
+Run q4_mixed/run.bash REV once. For every width replay one graph
+after five table changes (resident, staged, split, partial CPU,
+all CPU). Require exact CPU row equality, untouched destinations
+and workspace guards both direct and captured, 80 cases each in
+trace and clean, 640 direct launches and 80 graph submissions
+traced. Stop on first failure, retire private products after digest
+verification. No transfer overlap or model speed claims. Check
+the actual verifier input lifetime before enabling reuse.
