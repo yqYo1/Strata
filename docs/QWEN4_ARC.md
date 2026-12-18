@@ -24395,3 +24395,37 @@ and double gates as 0939a78659 with scalar and four lanes
 for both placements. Check complete frames, guards and driver.
 Stop on first error. Retire products after verification. Keep
 input for measured CPU service on these uneven groups.
+
+Mixed trajectory result 1f3abb0b82e29628108a31e01710d0197129bf83. Passed.
+No matched journal fault. Products checked and retired.
+
+    build directory /tmp/strata-row-overlay-k9j4t0ds
+    component (128760, '3b6e38de68b0cbd6f209f9c9caa1713f9c36a60fb779589e19e6963648a99339') (673200, '1a2ed49444f471e4812e6159816ec431cde5bcfe27f0b01c8152b5dcf6d82da8')
+    order -1
+    replay 0 480 46
+    replay 1 480 46
+    PASS
+    closed
+
+Observed and inverted assignments both passed all 480 layer
+frames. Each placement checked 14720 contributions against
+single-row CPU results, 3768320 weighted FP32 outputs per
+combine method. Shared term synthetic. No live concurrency
+or full-generation equivalence claim.
+
+Run pair.py at committed HEAD with STRATA_ROW_ROUTES set as
+above. Same controller and AVX2 build controls, prior.hpp
+reference, five pinned workers, dynamic atomic task index and
+one dispatch and finish barrier per layer. Time the full CPU
+share of the original 480 frames, including grouping, gather
+and scatter. Modes 0 singles, 1 pairs with single tails,
+2 fours with single tails, 3 fours with pair and single tails.
+Require 6835, 5210, 6226, 5007 tasks respectively and exact
+FP32 agreement at all CPU and untouched GPU slots vs prior
+after every sweep. Four warm then 32100123 twice, then
+inverse in an independent process. Advance by lower mean
+in both orders per contrast 1,2 vs 0 and 3 vs 0,1,2.
+Stop on failure. Keep individual ms for the 12 windows
+together, exclude validation and setup. Retire verified
+products. Review trace for cleanup or a measured scheduling
+follow-up, no PP or TG extrapolation.
