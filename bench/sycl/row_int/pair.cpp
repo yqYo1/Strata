@@ -166,27 +166,7 @@ static void serve(Bytes record,Floats signs,Frame& f,const Job& job,decode::Work
         std::memcpy(f.actual.data()+job.slot[r]*width,y.data()+r*width,width*sizeof(float));
 }
 
-static int dispatch(const Frame& f,int mode,Job* jobs,int workers) {
-    int length=schedule(f,1,jobs);
-    if(mode&2) {
-        for(int i=0;i<length && length<workers;++i) {
-            if(jobs[i].count!=2) continue;
-            jobs[i].count=1;
-            jobs[length++]={jobs[i].expert,1,{jobs[i].slot[1]}};
-        }
-    }
-    if(mode&1) {
-        int first=0;
-        for(int i=0;i<length;++i)
-            if(jobs[i].count==2) {
-                if(first!=i) std::swap(jobs[first],jobs[i]);
-                ++first;
-            }
-    }
-    return length;
-}
-
-static void replay(Bytes file,Floats signs,const char* path,bool reverse,bool policy) {
+static void replay(Bytes file,Floats signs,const char* path,bool reverse) {
     std::ifstream source(path,std::ios::binary);
     std::vector<Frame> frames(480);
     prior::Workspace reference;
@@ -220,7 +200,7 @@ static void replay(Bytes file,Floats signs,const char* path,bool reverse,bool po
     constexpr int workers=5, samples=20;
     std::barrier sync(workers+1);
     std::vector<std::thread> pool;
-    Job jobs[64]{};
+    Job jobs[64];
     std::atomic<int> cursor;
     int length=0;
     for(int id=0;id<workers;++id) pool.emplace_back([&,id] {
@@ -251,7 +231,7 @@ static void replay(Bytes file,Floats signs,const char* path,bool reverse,bool po
         int count=0;
         auto begin=std::chrono::steady_clock::now();
         for(auto& f:frames) {
-            length=policy?dispatch(f,mode,jobs,workers):schedule(f,mode,jobs);
+            length=schedule(f,mode,jobs);
             count+=length;
             cursor.store(0,std::memory_order_relaxed);
             sync.arrive_and_wait();
@@ -265,7 +245,7 @@ static void replay(Bytes file,Floats signs,const char* path,bool reverse,bool po
 }
 
 int main(int argc,char** argv) {
-    require(argc==3 || argc==4 || (argc==5 && std::string(argv[4])=="policy"));
+    require(argc==3 || argc==4);
     fs::path root=argv[1];
     std::vector<float> signs(Layout::sign_count), tokens(groups*pair_size);
     std::ifstream f(root/"row-signs.bin",std::ios::binary), header(root/"native_experts.txt");
@@ -278,8 +258,8 @@ int main(int argc,char** argv) {
     void* base=mmap(nullptr,Layout::total_bytes,PROT_READ,MAP_PRIVATE,fd,0);
     require(base!=MAP_FAILED && !close(fd));
     Bytes file(static_cast<const uint8_t*>(base),Layout::total_bytes);
-    if(argc>=4) {
-        replay(file,signs,argv[3],std::atoi(argv[2]),argc==5);
+    if(argc==4) {
+        replay(file,signs,argv[3],std::atoi(argv[2]));
         require(!munmap(base,Layout::total_bytes));
         std::puts("PASS");
         return 0;

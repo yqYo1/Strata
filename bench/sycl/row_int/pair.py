@@ -25,8 +25,6 @@ def main():
     prior = reference.replace(b"qwen4_row::decode", b"qwen4_row::prior")
 
     trace = os.environ.get("STRATA_ROW_ROUTES")
-    policy = os.environ.get("STRATA_ROW_POLICY")=="1"
-    check(not policy or trace,"policy needs captured routes")
 
     def stamps():
         if trace:
@@ -60,16 +58,14 @@ def main():
     for order in (0, 1):
         guard(overlay=True)
         check(identity() == record and old.read_bytes() == prior and stamps() == frozen, "inputs")
-        args = [target, MODEL, str(order)] + ([trace] if trace else [])
-        log = command(args + (["policy"] if policy else []), tmp, environment, 180)
+        log = command([target, MODEL, str(order)] + ([trace] if trace else []), tmp, environment, 180)
         print(log, flush=True)
         lines = iter(log.splitlines())
         if trace:
-            counts = (5210,5210,5265,5265) if policy else (6835,5210,6226,5007)
             for mode in (3,2,1,0,0,1,2,3)*2:
                 arm = mode ^ (3 if order else 0)
                 row = next(lines).split()
-                check(row[:3]==["pool",str(arm),str(counts[arm])] and
+                check(row[:3]==["pool",str(arm),str((6835,5210,6226,5007)[arm])] and
                       len(row)==4 and 0<float(row[3])<180000,"pool sample")
             check(list(lines)==["PASS"],"receipt")
             continue

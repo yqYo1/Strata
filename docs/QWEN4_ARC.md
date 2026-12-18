@@ -24495,3 +24495,59 @@ at dispatch, until jobs reach five or all are singles.
 numerical, stopping, cleanup and performance gates. Include
 policy cost. Compare 3 vs 1 and 2 as well as each vs 0.
 Review trace at the end for retirement.
+
+Dispatch screen f2b276b6c0b73d9bb9ea74cb44007036b1f1e73c. Exit 0.
+Numerical and task count checks passed, products retired.
+Same sample columns as 4bbb4e92b4.
+
+    /tmp/strata-cpu-pair-cd79vllu
+    {'component': (199328, 'fbd2746c2beffbad67d36639e14b7468dace281f1d8745b41862de615e271eff'), 'prior.hpp': (8422, '43848c22c4d6d40042d5abdcde10963497c7ac1c67f2dbaac36b76bf16342e5f')}
+    pool 3 5265 311.86831
+    pool 2 5265 296.39983
+    pool 1 5210 281.47123
+    pool 0 5210 325.55932
+    pool 0 5210 295.11353
+    pool 1 5210 304.37731
+    pool 2 5265 305.16030
+    pool 3 5265 305.86589
+    pool 3 5265 293.95911
+    pool 2 5265 283.75317
+    pool 1 5210 273.01371
+    pool 0 5210 287.42829
+    pool 0 5210 281.93104
+    pool 1 5210 285.50377
+    pool 2 5265 287.81876
+    pool 3 5265 274.22642
+    PASS
+    pool 0 5210 275.88033
+    pool 1 5210 283.33993
+    pool 2 5265 278.56539
+    pool 3 5265 315.02853
+    pool 3 5265 296.86187
+    pool 2 5265 310.32238
+    pool 1 5210 275.79668
+    pool 0 5210 289.62363
+    pool 0 5210 281.98414
+    pool 1 5210 285.14378
+    pool 2 5265 279.07112
+    pool 3 5265 306.36811
+    pool 3 5265 298.26852
+    pool 2 5265 278.40818
+    pool 1 5210 289.66940
+    pool 0 5210 279.04130
+    PASS
+    closed
+
+Order means, modes 0 to 3 in ms.
+
+    297.50804 286.09150 293.28301 296.47993
+    281.63235 283.48745 286.59177 304.13176
+
+No policy passed against baseline in both orders. 3 also
+lost to 1 and 2 twice. Retire policy screen, restore exact
+4bbb4e92b4 pair sources. Preserve the verified 15686400-byte
+routes.bin fixture for the next matched native G25 AVX2 vs
+row-v1 service comparison, review at that result. Its contents
+cannot be recovered from aggregate counts. G25 remains for
+that comparison and L2 replay, overlay for mixed service.
+No change of production settings.
