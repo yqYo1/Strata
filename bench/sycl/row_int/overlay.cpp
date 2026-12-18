@@ -23,10 +23,10 @@ template<class F> static void rejected(F f) {
 }
 
 void validate_gpu(int,int,int,int,const uint8_t* const*,const int*,const int*,const int*,
-                  const float*,const float*,const float*,const int8_t*,const float*);
+                  const float*,const float*,const float*,const int8_t*,const float*,int=-1);
 
 static void validate_plan(std::span<const uint8_t> bytes,int layer,std::span<const float> signs,
-                          int batch,int groups,bool irregular) {
+                          int batch,int groups,bool irregular,int order=-1) {
     std::vector<float> x(batch*2048),out(64*2048,-12345.f);
     uint32_t seed=523+layer;
     for(auto& f:x) {
@@ -53,6 +53,9 @@ static void validate_plan(std::span<const uint8_t> bytes,int layer,std::span<con
         }
         start[e+1]=j;
     }
+    if(order>=0)
+        return validate_gpu(layer,batch,groups,groups,records,start,tok,dst,signs.data(),
+                            x.data(),out.data(),codes,steps,order);
     for(int split:{0,groups*3/8,groups})
         validate_gpu(layer,batch,groups,split,records,start,tok,dst,signs.data(),
                      x.data(),out.data(),codes,steps);
@@ -112,7 +115,8 @@ static void validate_job(std::span<const uint8_t> bytes, int layer,
 }
 
 int main(int argc,char** argv) try {
-    if(argc!=2) return 2;
+    if(argc!=3) return 2;
+    int order=std::stoi(argv[2]);
     fs::path base(argv[1]);
     std::ifstream header(base/"native_experts.txt");
     std::string text((std::istreambuf_iterator<char>(header)),{});
@@ -146,6 +150,17 @@ int main(int argc,char** argv) try {
     rejected([&]{Layout::expert(bytes,0,256);});
     rejected([&]{Layout::projection(bytes.first(Layout::stride(0)),0,3);});
     rejected([&]{Layout::projection(bytes.subspan(1,Layout::stride(0)),0,0);});
+    if(order>=0) {
+        for(int l:{0,5}) {
+            validate_plan(bytes,l,signs,8,8,true,order);
+            validate_plan(bytes,l,signs,8,8,false,order);
+            validate_plan(bytes,l,signs,8,64,false,order);
+            validate_plan(bytes,l,signs,1,8,false,order);
+        }
+        check(munmap(p,size)==0);
+        std::puts("PASS");
+        return 0;
+    }
     for(int l=0;l<40;++l)
         for(int i=0;i<256;++i) validate_job(bytes,l,signs,i);
     for(int l:{0,5,39}) {

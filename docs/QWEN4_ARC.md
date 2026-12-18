@@ -22355,3 +22355,26 @@ at resident group counts 0, floor(3G/8), G. Poison input before
 staging and transfer staged records only after resident submission.
 Stop on mismatch or driver error. Same independent row implementation
 and provenance as the earlier endpoint screen.
+
+5b32b32ecb passed all 80 endpoints and 45 routing cases (1548
+active hits, 3170304 output floats), no matching driver error.
+Host and executable retired by the controller.
+
+    component (86128, '284696ec778d624467669e6e253a794324919fd318266642b95f8efbeed4c2ff') (420896, '979d4348482160b044079f75bab9c0f4c7950512d82dc501a5d8e6c6ab3ec536')
+
+### Unbound resident grouping cost
+
+Run the same guarded overlay controller, validation then validated
+timing rehearsal (order 2), then independent clean orders 0 and 1
+without the UR observer. Compare repeated device pointers (one hit
+per group) with 4/2/1 tiling over unique experts. Same four kernels,
+records, task order, no staging, no weighted reduction. Target
+repeated weight loads. Check layers 0 and 5, eight groups with
+widths 1..8 and all widths 8. Include identical-plan controls
+(64 singles and batch one). Per shape discard one block per arm,
+alternate four pairs of 16 calls (single first for 0 and 2).
+Time host wall through queue completion excluding uploads. Require
+exact AVX2 output after every block and stop on fault or mismatch.
+Require lower mean in each clean order per nontrivial shape to
+advance grouping for that shape. Report controls separately.
+No transfer, end-to-end or adoption claim.
