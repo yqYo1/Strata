@@ -58,16 +58,13 @@ struct Sweep {
         int count=0;
     };
     std::vector<Batch> cache;
-    // 1 compact, 2 full host with packed destination, 3 full upload.
-    int staging=0;
-    int runs=0;
     const uint8_t* record(int e) const {
         return cache.empty()?current()+e*Layout::stride(layer):cache[layer].records[e];
     }
     void prepare(int l) {
         const auto* src=map+Layout::offset(l);
         auto stride=Layout::stride(l);
-        if(staging!=1) {
+        if(cache.empty()) {
             std::memcpy(stage,src,256*stride);
             return;
         }
@@ -175,10 +172,6 @@ std::shared_ptr<Sweep> open(sycl::queue& q,const Resident& resident,int64_t rows
 
 void bind_cache(Sweep& s,const uint8_t* const* kept) {
     if(s.mode!=5 || s.layer!=-1 || !s.cache.empty()) throw std::runtime_error("row cache mode");
-    const char* setting=std::getenv("STRATA_ROW_PREFILL_CACHE");
-    if(!setting || *setting<'1' || *setting>'3' || setting[1])
-        throw std::runtime_error("row staging selection");
-    s.staging=*setting-'0';
     s.cache.resize(40);
     int total=0;
     for(int l=0;l<40;++l) {
@@ -188,7 +181,7 @@ void bind_cache(Sweep& s,const uint8_t* const* kept) {
                 b.records[e]=ptr;
                 ++total;
             } else {
-                b.records[e]=s.weights+Layout::stride(l)*(s.staging==3?e:b.count);
+                b.records[e]=s.weights+Layout::stride(l)*b.count;
                 b.misses[b.count++]=e;
             }
         }
@@ -202,7 +195,7 @@ void begin(Sweep& s,int layer,const uint16_t* x) {
     s.layer=layer;
     s.offset=0;
     auto stride=Layout::stride(layer);
-    auto bytes=(s.cache.empty() || s.staging==3?256:s.cache[layer].count)*stride;
+    auto bytes=(s.cache.empty()?256:s.cache[layer].count)*stride;
     s.reused+=256*stride-bytes;
     auto src=s.map+Layout::offset(layer);
     auto start=Sweep::Clock::time_point{};
@@ -222,20 +215,7 @@ void begin(Sweep& s,int layer,const uint16_t* x) {
     sycl::event uploaded;
     if(cached) s.reused+=bytes;
     else {
-        if(s.staging==2) {
-            const auto& b=s.cache[layer];
-            // In-order queue. The final event covers every read of stage.
-            for(int i=0;i<b.count;) {
-                int first=i++;
-                while(i<b.count && b.misses[i]==b.misses[i-1]+1) ++i;
-                uploaded=s.q.memcpy(s.weights+first*stride,s.stage+b.misses[first]*stride,
-                                    (i-first)*stride);
-                ++s.runs;
-            }
-        } else if(bytes) {
-            uploaded=s.q.memcpy(s.weights,s.stage?s.stage:src,bytes);
-            ++s.runs;
-        }
+        if(bytes) uploaded=s.q.memcpy(s.weights,s.stage?s.stage:src,bytes);
         s.sent+=bytes;
     }
     if(s.profile) {
@@ -334,7 +314,6 @@ void finish(Sweep& s) {
     if(bad || s.layer!=39 || s.offset!=hits || (s.cache.empty() && s.reused!=(s.resident?tail_bytes:0)) ||
        s.sent+s.reused!=Layout::total_bytes)
         throw std::runtime_error("invalid row sweep");
-    if(s.mode==5) std::fprintf(stderr,"ROWSTAGE mode=%d runs=%d\n",s.staging,s.runs);
     if(s.profile) std::fprintf(stderr,"ROWCLOCK prep_ms=%.3f h2d_ms=%.3f work_ms=%.3f\n",
                                s.prepare_ms,s.copy_ms,s.work_ms);
     if(s.check_copy) std::fprintf(stderr,"ROWCOPY checked=%zu\n",s.sent+s.reused);

@@ -27263,3 +27263,20 @@ the TG cause. Hold adoption, keep 0/1 for the next queue
 attribution. Retire 2/3 and unused native probe interface.
 Verify and retire /tmp/strata-row-engine-v12iw119 from 4470b4b3db
 against 22ccb6eaf3.
+
+##### Independent prompt queue timing build
+
+Four clean pairs indexed. Verified and retired all 14
+staging products (174070424 bytes). Remove 2/3 and
+observer integration. Restore 52ff7b12dd controls and
+add an independent, optional prompt-only interval clock
+to the same private recipe. Owned implementation using
+pinned G25 in-order queue and its existing stage boundaries,
+including separate norm, down with activation, up, injection
+and mix. No global observer or kernel identity assertions.
+Require same compute and transfer queue, no KV prefetch,
+healthy DPCT, no native probe. Native checks untouched.
+Use command end timestamps only after existing sweep wait.
+Profile the 16.7 s combined route and matched 0 to identify
+the largest remaining intervals. Retire after this comparison.
+No adoption or clean speed claim from tags.

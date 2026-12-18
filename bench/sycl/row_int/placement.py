@@ -17,7 +17,7 @@ from observe import MODEL, PROFILE, WORK, assets, launch, request
 from run import ROOT, git
 from sweep import OVERLAY, READY, stamp
 
-REV="4470b4b3db96a85c5b2d5a7805eb88d6b8554d30"
+REV="498bf556963bedfacb1ec7e502181c7ead5269ee"
 PRODUCTS={
   "engine_device.o": [
     188488,
@@ -41,7 +41,7 @@ PRODUCTS={
   ],
   "expert_source.o": [
     477416,
-    "3efc5e1a0994216a82f867c70be9a9a0f0629153e75b8dc70ec973295f566be1"
+    "ebb519dc407cb4d7b5a558451fb763fe10808ee75f2815a7ff49ace1fb72dc35"
   ],
   "generate.cpp": [
     1013624,
@@ -49,23 +49,23 @@ PRODUCTS={
   ],
   "generate.o": [
     2377968,
-    "bba6fdafd6aea71b488797b732708ecf4c0f74d5cbe822f1a2a16bdad07c891a"
+    "8d31f169ea5cce3f5874b837b7b35470d2b34ecadbc6c469b5335b1278666880"
   ],
   "prefill.cpp": [
-    499532,
-    "875fb0496ae03b2035ddd337994371ccb71bf8af3dc5490a2ca2831dcf4ea6f7"
+    499541,
+    "b61a4c2499088d6257b325dd1f9ecd5076a6cc997cd1d7b6f55fb572c866508e"
   ],
   "prefill.o": [
-    1380504,
-    "da7b8c517ed5801d9fda2c2bc6fc741d11245c5ffc4d1629540d9ccf8cfb49df"
+    1380520,
+    "164c87858f6cc6c5cfed24b72dfa0200da1c4549f0035d7414d8c6dbbcef1612"
   ],
   "strata": [
     166115936,
-    "4784f126a51263c47611798fd488bbf938f79b76de958b5760b680f105c13d3d"
+    "5928b84e93f425f6af1740d80abc1acaacdebc8fabdd93bc887c48befa8db843"
   ],
   "sweep.o": [
-    411904,
-    "23c60163ad4fc22b47e11afb53773bdb70fa068008be10b46a770d4aabc0c8d4"
+    410352,
+    "78f7b48b9b9e21394d6d2259cfad34a0a5c70bb96f8e2fba5bbbd828bf88e1ee"
   ],
   "verify.cpp": [
     276660,
@@ -73,7 +73,7 @@ PRODUCTS={
   ],
   "verify.o": [
     945000,
-    "06dc88cf87bfe92aa4e7b8d8e48df0659e9cf07eea7f8e14634420ea256cd4db"
+    "25c1a561566644555063ecd17f883a3ac2162fbd1637978bb0e17611801f45b0"
   ]
 }
 
@@ -160,7 +160,7 @@ def crossover(paths,baseline,wire):
 
 def trial(profile,wire,cache=None,adapt=0,audit=False,native=False,swaps=96,profile_swaps=False,trace=None,
           pool_mode=0,profile_time=False,confidence="0.6",policy=0,
-          reuse=False,readback=False,clock=False,kv="int8",probe=False):
+          reuse=False,readback=False,clock=False,kv="int8"):
     args,child=launch()
     args[args.index("--draft-conf")+1]=confidence
     args[args.index("--kv")+1]=kv
@@ -175,9 +175,7 @@ def trial(profile,wire,cache=None,adapt=0,audit=False,native=False,swaps=96,prof
         args[args.index("--adapt-every")+1]=str(adapt)
         args+=["--adapt-swaps",str(swaps),"--adapt-async","0"]
     if reuse:
-        child["STRATA_ROW_PREFILL_CACHE"]=str(int(reuse))
-    if probe:
-        child["STRATA_QWEN4_PREFILL_PROBE"]="2"
+        child["STRATA_ROW_PREFILL_CACHE"]="1"
     if readback:
         child.update(STRATA_ROW_CHECK_COPY="1",STRATA_DOORBELL_CHECK="1",
                      UR_ENABLE_LAYERS="UR_LAYER_PARAMETER_VALIDATION")
@@ -245,13 +243,8 @@ def trial(profile,wire,cache=None,adapt=0,audit=False,native=False,swaps=96,prof
         check((b"ROWCOPY checked=19524485120\n" in r.stderr)==(cache is None or readback),"readback")
         receipt,=re.findall(rb"^ROWSWEEP mode=5 layers=40 sent=(\d+) reused=(\d+) allocated=697454596 valid=1$",r.stderr,re.M)
         sent,kept=map(int,receipt)
-        check(sent+kept==19524485120 and (b"ROWKEEP slots=1425\n" in r.stderr)==bool(reuse),"weight totals")
-        stage,=re.findall(rb"^ROWSTAGE mode=(\d+) runs=(\d+)$",r.stderr,re.M)
-        actual,runs=map(int,stage)
-        print("staging",actual,runs,flush=True)
-        check(actual==reuse and (40<runs<=8815 if reuse==2 else runs==40),"transfer operations")
-        if reuse in (1,2):
-            check(kept==2721257472,"saved bytes")
+        check(sent+kept==19524485120 and (b"ROWKEEP slots=1425\n" in r.stderr)==reuse,"weight totals")
+        if reuse:
             small,rem=divmod(1425*1939456-kept,1939456-1677312)
             check(not rem and 0<=small<=1280,"retained layers")
         else:
@@ -309,10 +302,6 @@ def trial(profile,wire,cache=None,adapt=0,audit=False,native=False,swaps=96,prof
             check(not steps,"clean policy")
     else:
         check(b"ROWPOLICY " not in r.stderr and b"ROWSTEP " not in r.stderr,"fixed")
-    if probe:
-        check_queue(r.stderr,float(d[3]))
-    else:
-        check(b"Q4PF " not in r.stderr,"unexpected probe")
     result=(slots,tokens,d[6:8],d[10],gpu),int(d[9])
     if os.getenv("STRATA_ROW_CAPACITY") in ("summary","regular"):
         check(route.endswith(b" slots=1063 capacity=2023368704 refilled=1063") and
@@ -335,30 +324,6 @@ def trial(profile,wire,cache=None,adapt=0,audit=False,native=False,swaps=96,prof
         else:
             check(not hist and not tables,"clean")
     return (*result,r.stderr) if trace else result
-
-
-def check_queue(log,prompt_ms):
-    meta,=re.findall(rb"^Q4PF first=0 rows=32768 tags=(\d+) control_ns=(\d+) span_ns=(\d+)$",log,re.M)
-    tags,control,span=map(int,meta)
-    check(33<tags<=16384 and 0<control<span<=1e6*prompt_ms,"queue interval")
-    def layers(pattern):
-        records=[dict((k.decode(),int(v)) for k,v in re.findall(rb"(\w+)=(\d+)",line))
-                 for line in re.findall(pattern,log,re.M)]
-        check([r["l"] for r in records]==list(range(41)),"layer coverage")
-        return records
-    main=layers(rb"^Q4PF l=.+$")
-    sub=layers(rb"^Q4SUB l=.+$")
-    names="input ple mix gd_in gd_conv gd_rec gd_out residual router shared".split()
-    parts={key:sum(r[key+"_ns"] for r in main) for key in ("score","select","attn","moe","other")}
-    check(sum(parts.values())==span and all(v>0 for v in parts.values()),"span accounting")
-    check(sum(r["q"] for r in main)==327680 and sum(r["exceptions"] for r in main)==0,"QSA queries")
-    for r,x in zip(main,sub):
-        check(sum(x[key] for key in names)<=r["other_ns"],"nested accounting")
-    for key in names:
-        parts[key]=sum(r[key] for r in sub)
-        parts["other"]-=parts[key]
-    check(sum(parts.values())==span and all(v>=0 for v in parts.values()),"disjoint")
-    print("queue ns",tags,control,span,parts,flush=True)
 
 
 def regular():
@@ -393,11 +358,10 @@ def main():
     check(hashlib.sha256(wire).hexdigest()=="749e6136d21226a053376d6488c7a803123c2609f814995edc1bd4386bfc5b7f","wire")
     mode=os.getenv("STRATA_ROW_CAPACITY")
     reuse_series=os.getenv("STRATA_ROW_SERIES")=="reuse"
-    study=reuse_series and os.getenv("STRATA_ROW_REPEAT")=="staging"
     if reuse_series and mode=="check":
         for kv in ("nvfp4","int8"):
             reference=None
-            for reuse in ((0,3,2,1) if study else (0,1)):
+            for reuse in (False,True):
                 verify()
                 check(stamp(paths)==baseline,"assets")
                 print("checking",kv,reuse,flush=True)
@@ -429,9 +393,6 @@ def main():
         if repeat:
             check(mode=="regular","repeat workload")
             order=[(int(v),"0.4",False,i<2) for i,v in enumerate("1010010110")]
-        if study:
-            check(mode=="regular","staging task")
-            order=[(int(v),"0.4",False,i<4) for i,v in enumerate("032103211230")]
         if dynamic:
             arms=[0,1,2,3,4]
             order=[(arm,"0.4",False,i<len(arms)) for i,arm in enumerate(arms+arms+arms[::-1])]
@@ -451,9 +412,8 @@ def main():
                 pool_mode=0 if reuse_series or dynamic or mode=="regular" else arm,
                 policy=arm if dynamic and arm in (1,2,3) else 0,
                 profile_swaps=not reuse_series and (dynamic or mode=="regular") and profile_time,
-                profile_time=profile_time and (study or repeat or not reuse_series),confidence=conf,
-                reuse=arm if reuse_series else 0,clock=reuse_series and not (repeat or study) and profile_time,
-                probe=study and profile_time and os.getenv("STRATA_ROW_TAGS")=="1")
+                profile_time=profile_time and (repeat or not reuse_series),confidence=conf,
+                reuse=reuse_series and arm==1,clock=reuse_series and not repeat and profile_time)
             data=hashlib.sha256(b",".join(tokens)).hexdigest()
             if reference is None:
                 reference=tokens
