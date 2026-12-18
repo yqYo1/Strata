@@ -24553,3 +24553,31 @@ that comparison and L2 replay, overlay for mixed service.
 No change of production settings.
 
 Indexed paired CPU replay and direct four-lane T8 with two mapped rows per token. Intervals are means of the eight raw samples per arm in ms.
+
+### Native CPU expert service against row-v1
+
+The measured row-v1 289 ms for 480 layer frames lacks a
+native comparison. Use the same 0723855e14 route capture and
+pair.py with STRATA_ROW_SERVICE=1, both orders. Pinned G25
+archives via capture.inputs, compile definitions and paths
+from its CPU pool command, serial host build with the pair
+flags. Own fixture using the retained Niko MIT interfaces.
+Use actual native_quant_act and ExpertPool::run_split_multi_native
+as in G25 expert_source.cpp. Materialize selected contiguous
+records from all three checked trunk planes before timing.
+Row-v1 remains mapped. Match six physical cores, host CPU 0
+participating plus workers 1..5. Time activation preparation,
+grouping and complete CPU service including gather/scatter.
+No disk setup, validation, GPU work or host notification.
+This compares format plus scheduler, not isolated arithmetic.
+
+Two warm sweeps then 01100110 and inverse in separate
+processes, 0 G25, 1 row-v1 paired. Require 6835 CPU slots
+across 480 frames, finite native reference, every output bit
+and sentinel matching its own reference after every sweep.
+Native reference uses identical expert token groups without
+pool partitioning. Row-v1 uses prior singles. No cross-weight
+bit gate or quality claim. Require lower mean in both orders
+for a row-v1 win. Stop on first error, preserve failures and
+retire checked products. Review the trace for next consumer
+or retirement at comparison.

@@ -166,7 +166,11 @@ static void serve(Bytes record,Floats signs,Frame& f,const Job& job,decode::Work
         std::memcpy(f.actual.data()+job.slot[r]*width,y.data()+r*width,width*sizeof(float));
 }
 
-static void replay(Bytes file,Floats signs,const char* path,bool reverse) {
+#ifdef ROW_SERVICE
+#include "service.hpp"
+#endif
+
+static void replay(Bytes file,Floats signs,const char* path,bool reverse,[[maybe_unused]] fs::path root) {
     std::ifstream source(path,std::ios::binary);
     std::vector<Frame> frames(480);
     prior::Workspace reference;
@@ -197,6 +201,9 @@ static void replay(Bytes file,Floats signs,const char* path,bool reverse) {
         }
     }
     require(total==6835 && source.peek()==EOF);
+#ifdef ROW_SERVICE
+    return compare_service(file,signs,frames,root.parent_path()/"strata-v0229",reverse);
+#endif
     constexpr int workers=5, samples=20;
     std::barrier sync(workers+1);
     std::vector<std::thread> pool;
@@ -259,7 +266,7 @@ int main(int argc,char** argv) {
     require(base!=MAP_FAILED && !close(fd));
     Bytes file(static_cast<const uint8_t*>(base),Layout::total_bytes);
     if(argc==4) {
-        replay(file,signs,argv[3],std::atoi(argv[2]));
+        replay(file,signs,argv[3],std::atoi(argv[2]),root);
         require(!munmap(base,Layout::total_bytes));
         std::puts("PASS");
         return 0;

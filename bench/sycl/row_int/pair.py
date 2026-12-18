@@ -2,6 +2,8 @@
 import fcntl
 import json
 import os
+import shlex
+import subprocess
 from pathlib import Path
 import sys
 import tempfile
@@ -25,8 +27,32 @@ def main():
     prior = reference.replace(b"qwen4_row::decode", b"qwen4_row::prior")
 
     trace = os.environ.get("STRATA_ROW_ROUTES")
+    service = os.environ.get("STRATA_ROW_SERVICE")=="1"
+    flags, libs, external = [], [], {}
+    if service:
+        from capture import BUILD, inputs
+        check(trace,"routes required")
+        inputs()
+        commands = subprocess.check_output(["/usr/bin/ninja","-t","commands","strata"],
+                                           cwd=BUILD,text=True).splitlines()
+        line, = [s for s in commands if " -c " in s and s.endswith("/src/kernels/cpu/pool.cpp")]
+        flags = ["-DROW_SERVICE"] + [v for v in shlex.split(line) if v.startswith(("-I","-D"))]
+        libs = ["-Wl,--start-group",BUILD/"libstrata_kernels_cpu.a",BUILD/"libstrata_quant.a",
+                BUILD/"libstrata_core.a","-Wl,--end-group","-lsycl"]
+        native = MODEL.parent/"strata-v0229"
+        for file,sha in (("pack/native_experts.txt","db9b6fa613cc32d46824fa1718ecae83e87e47f8e76777d3f083179a68c3d7a8"),
+                         ("trunk40.gguf","2bef11355d7e900ccb6cbaaf43bdd5c292a14ebbd6261a7cda252af0e83bd6cd")):
+            p = native/file
+            external[p] = p.stat()
+            check(digest(p)==sha,p)
 
     def stamps():
+        if service:
+            inputs()
+        for path,old_stat in external.items():
+            s = path.stat()
+            check((s.st_ino,s.st_size,s.st_ctime_ns)==
+                  (old_stat.st_ino,old_stat.st_size,old_stat.st_ctime_ns),path)
         if trace:
             check(digest(Path(trace))=="0723855e14971322041bd835d05e5892706dedec4478a59e356ba0c3f20d2ebb","replay")
         return {p.name: (s.st_dev, s.st_ino, s.st_size, s.st_mtime_ns, s.st_ctime_ns)
@@ -47,7 +73,7 @@ def main():
     guard(overlay=True)
     command([IC+"/bin/icpx", "-O3", "-std=c++20", "-march=znver3", "-fp-model=precise",
              "-ffp-contract=off", "-pthread", "-I", tmp, "-I", ROOT / headers,
-             HERE / "pair.cpp", "-o", target], tmp, environment, 120)
+             *flags, HERE / "pair.cpp", *libs, "-o", target], tmp, environment, 120)
 
     def identity():
         return {p.name: (p.stat().st_size, digest(p)) for p in sorted(tmp.iterdir())}
@@ -58,9 +84,16 @@ def main():
     for order in (0, 1):
         guard(overlay=True)
         check(identity() == record and old.read_bytes() == prior and stamps() == frozen, "inputs")
-        log = command([target, MODEL, str(order)] + ([trace] if trace else []), tmp, environment, 180)
+        log = command([target, MODEL, str(order)] + ([trace] if trace else []), tmp, environment, 360)
         print(log, flush=True)
         lines = iter(log.splitlines())
+        if service:
+            for mode in (0,1,1,0)*2:
+                row = next(lines).split()
+                check(row[:2]==["service",str(mode^order)] and len(row)==3 and
+                      0<float(row[2])<360000,"service")
+            check(list(lines)==["PASS"],"service receipt")
+            continue
         if trace:
             for mode in (3,2,1,0,0,1,2,3)*2:
                 arm = mode ^ (3 if order else 0)
