@@ -20,6 +20,7 @@ from strata_bench import verify_request_journal  # noqa: E402
 PHASE = {"code": "long-generation/regular-code", "prose": "long-generation/varied-prose",
          "agent": "agent", "prefill": "prefill-only"}
 ORDERS = ("MBQ", "QMB", "BQM")
+GUARDS = {"A": {}, "L": {"STRATA_ADAPT_LAG": "2"}, "N": {"STRATA_ADAPT_NOWAIT": "1"}}
 GENERATIONS = {"code": ("89d5b557bde3", 33184), "prose": ("8bb90f4d8673", 33254)}
 CODE = "99ceca676fbc02b8d8ba5ba58310339f19d54d2898d5c3ed477eda65220515bf"
 
@@ -80,7 +81,7 @@ def pressure_profile(source):
     return result
 
 
-def inspect(parent, arm, window, trace, profile, *, layout=None, layer=True, short=None, dossier=False, sweep=None, recurrence=None, service_mask=None, quality=None, capture=None, timing=False, static_code=False, exchange=False, swaps=None, pool_dep=None, allocation=None, observe_rows=False, combine=None, res_check=False, expand=None, layers=None, conditional=False, agent_chunk=None):
+def inspect(parent, arm, window, trace, profile, *, layout=None, layer=True, short=None, dossier=False, sweep=None, recurrence=None, service_mask=None, quality=None, capture=None, timing=False, static_code=False, exchange=False, swaps=None, pool_dep=None, allocation=None, observe_rows=False, combine=None, res_check=False, expand=None, layers=None, conditional=False, agent_chunk=None, guard=None):
     for p in processes():
         try:
             if (p / "exe").readlink() != STATE / "build/strata":
@@ -106,7 +107,7 @@ def inspect(parent, arm, window, trace, profile, *, layout=None, layer=True, sho
                     ([f"STRATA_QWEN4_PREFILL_EXPAND={expand}".encode()] if expand is not None else []),
                     "prefill expansion setting")
             require([x for x in env if x.startswith(b"STRATA_QWEN4_RES_CHECK=")] ==
-                    ([b"STRATA_QWEN4_RES_CHECK=1"] if res_check else []), "residency audit setting")
+                    ([b"STRATA_QWEN4_RES_CHECK=1"] if res_check or guard else []), "residency audit setting")
             if layers is not None:
                 require(f"STRATA_LAYER_HASH_FILE={layers}".encode() in env and
                         [x for x in env if x.startswith(b"STRATA_DOORBELL_CHECK=")] ==
@@ -175,6 +176,11 @@ def inspect(parent, arm, window, trace, profile, *, layout=None, layer=True, sho
                         "--max-context": "65536", "--vram-reserve-mib": "1024"}
             require([x for x in env if x.startswith(b"STRATA_QWEN4_DECODE_EXCHANGE=")] ==
                     ([b"STRATA_QWEN4_DECODE_EXCHANGE=1"] if exchange else []), "exchange timing")
+            if guard:
+                active = [v for v in env if v.startswith(b"STRATA_ADAPT_")]
+                require(active == [f"{k}={v}".encode() for k,v in GUARDS[guard].items()]
+                        and "--adapt-async" not in args and "--adapt-every" not in args,
+                        "guard settings")
             if agent_chunk is not None:
                 expected["--prefill"] = str(agent_chunk)
             if swaps is not None:
@@ -297,7 +303,7 @@ def check_slots(server, slots):
             and "slot 0 verified" in server, ("initial slots", slots, allocated, filled))
 
 
-def process(root, revision, label, arm, case, window=40960, trace=False, *, sweep=None, recurrence=None, service_mask=None, capture=None, timing=False, static_code=False, exchange=False, swaps=None, pool_dep=None, allocation=None, combine=None, res_check=False, expand=None, layers=None, conditional=False, agent_chunk=None):
+def process(root, revision, label, arm, case, window=40960, trace=False, *, sweep=None, recurrence=None, service_mask=None, capture=None, timing=False, static_code=False, exchange=False, swaps=None, pool_dep=None, allocation=None, combine=None, res_check=False, expand=None, layers=None, conditional=False, agent_chunk=None, guard=None):
     check_inputs(case)
     profile = placement_profile()
     local = REPO / ".venv/bin/python"
@@ -412,10 +418,14 @@ def process(root, revision, label, arm, case, window=40960, trace=False, *, swee
         require(case == "code" and (service_mask is None or mask_clock) and sweep is None and recurrence is None and
                 arm == "Q" and not trace and capture is None, "decode scope")
         extra["STRATA_DECODE_TIMING"] = "1"
+    if guard:
+        require(case == "code" and arm == "Q" and service_mask == 4 and combine is True
+                and expand is None and not timing and not res_check, "guard scope")
+        extra.update(STRATA_QWEN4_RES_CHECK="1", **GUARDS[guard])
     extra["STRATA_DF2_RING_LOG"] = "1"
     run(root, revision, label, cmd, 1500 if case == "prose" else 1200,
         lambda pid: inspect(pid, arm, window, trace, profile, sweep=sweep, recurrence=recurrence,
-                            service_mask=service_mask, capture=capture, timing=timing, static_code=static_code, exchange=exchange, swaps=swaps, pool_dep=pool_dep, allocation=allocation, combine=combine, res_check=res_check, expand=expand, layers=layers, conditional=conditional, agent_chunk=agent_chunk),
+                            service_mask=service_mask, capture=capture, timing=timing, static_code=static_code, exchange=exchange, swaps=swaps, pool_dep=pool_dep, allocation=allocation, combine=combine, res_check=res_check, expand=expand, layers=layers, conditional=conditional, agent_chunk=agent_chunk, guard=guard),
         session_limit=(4 if capture else 1) << 30,
         PATH=benchmark_path(), PYTHONDONTWRITEBYTECODE="1",
         STRATA_ESIMD_LV="2", STRATA_COPY_ENGINE="0", STRATA_QWEN4_LM_MAX_W=str(window), **extra)

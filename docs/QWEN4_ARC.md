@@ -17561,3 +17561,19 @@ Retain this build for the guard and mixed-format diagnostics.
 Retire build log after admission. No speed or model decision.
 
     /tmp/q4-g25-build-ddFKbyw 5533923 67d5293cfa3a6eb5f47b96330bc72ac4844991dcea71c17b75424b804397789c
+
+##### G25 serial device publication diagnostic
+
+Admission passed and build log retired. After controller commit,
+run unittest discovery under bench/sycl/q4_dflash2, screen.py mask
+(198), gpu_probe.py admit (4889 layer), then gpu_probe.py guard.
+Standard Unbound code bench, legacy weights, spec 8 Q4 selector,
+QSA 4, combine 2..8. Four independent processes with GPU table
+readback, default, lag two, nowait, default. Require G24 work,
+content and hit counts, 69..70 publications including 67..68
+after calibration with 10240 matching entries, 2244 occupied,
+no alias. Stop on any failure. This tests patch 42 in serial
+serve, not concurrent consumption, payload identity or standalone.
+No speed decision with readback and external CPU evaluation
+(PID 1261855). Record individual diagnostics and digests before
+retiring captures. Retain G25 for separate mixed checks.

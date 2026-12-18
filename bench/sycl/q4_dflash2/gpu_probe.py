@@ -522,7 +522,34 @@ def eu_check():
         admit(STATE)
 
 
+def serial_guard():
+    from service import check_routes, describe
+    rev = git("rev-parse", "HEAD")
+    require(git("rev-parse", "@{u}") == rev and not git("status", "--porcelain")
+            and digest(Path(sys.executable)) == PYTHON, "guard inputs")
+    admit(STATE)
+    root = Path(tempfile.mkdtemp(prefix="strata-q4-guard-"))
+    print(root, flush=True)
+    for label in ("0A", "1L", "2N", "3A"):
+        row, = process(root, rev, label, "Q", "code", service_mask=4, combine=True, guard=label[-1])
+        log = (root / label / "server.log").read_text(errors="replace")
+        describe([row])
+        check_routes(log, [row], "code")
+        check_publications(log, True)
+        require(row["request_sha256"] == "89d5b557bde32636ffd92ee7717d4f3a9ba7b9188b5044b14dd7866dd6dd7c32"
+                and row["output_sha256"] == CODE and row["generated_tokens"] == 1949 and
+                (row["drafts_accepted"], row["drafts_offered"]) == (1680, 1737) and
+                row["reasoning_sha256"] == "7dfe4aa0ba27ab24a55e3e7a6a5d0782d224cdfc6257ad7707e994d31b3c85ff"
+                and log.count("(493345 hits / 642560 lookups)") == 1, "changed work")
+        require(sorted(re.findall(r"^Q4 decode combine recorded n=([2-8])$",log,re.M)) == list("2345678"),
+                "combine widths")
+        print("verified", label, flush=True)
+    admit(STATE)
+
+
 def main():
+    if sys.argv[1:] == ["guard"]:
+        return serial_guard()
     if sys.argv[1:] == ["agent-chunk"]:
         return mixed_service("agent", chunks=True)
     if sys.argv[1:] == ["prose-conditional"]:
