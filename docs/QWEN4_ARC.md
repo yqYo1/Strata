@@ -26318,3 +26318,163 @@ Retired 12 verified products (170657960 bytes).
 Restored the private harness to ba0a44ec41. All clean
 paired means indexed by experiment, including controls.
 No release settings changed.
+
+### Row-v1 exact repeat count for grouped XMX decode
+
+At 0.4 the 2892-token request needs 1129 verifier calls
+and 894297 GPU entries. Previous full-eight grouping
+reduced measured L5 replay from 88.42 to 80.45 us.
+At widths 3/5/6/7 the current code loads the same expert
+two or three times. Test matching the DPAS repeat count
+to the actual group for gate/up and down independently.
+Local oneAPI dpas.hpp verify_repeat_count allows 1..8 for
+DPAS. Own decode::tile, unchanged math, no padded rows.
+No change to prefill kernels. Group coverage, requested
+reads and speed require measurement. No saturation claim.
+
+Rebuild the private original bb0d52c532 harness with
+/usr/bin/python3 -IB bench/sycl/row_int/engine.py plus
+published HEAD. All engine_device header use rebuilt,
+no overlay_gpu fixture linked. Audit-only separate scratch
+holds the old grouped results, compare active gate, up and
+down FP32 bits and finiteness for every GPU row. Same
+context, queue and graph lifetime. Preserve G25 and overlay.
+Stop on failure. Pin new products before any run. Retain
+only for alternative workload and independent tile tests.
+
+5894ccce07 linked at /tmp/strata-row-engine-upmdme_m.
+Pin all 12 products. Run /usr/bin/python3 -IB placement.py
+published HEAD, STRATA_ROW_OBSERVER=this directory,
+STRATA_ROW_OVERLAY=row-mmap-bondn7mq as above. Independent
+first requests, 32769 tokens, 65536 context, GEN 4096,
+DFlash2 INT8 KV, row-v1 cache 2447, adaptive 4/16, PCIe
+share 0. First STRATA_ROW_CAPACITY=regular with original
+grouped kernel. New local C++ switch task on same source
+excerpt, wire 564fecb6c233, thresholds 0.6 0.4 0.4 0.6.
+Require complete thinking and at least 1024 tokens, exact
+within-arm work. Grade 128 requested lines, trimmed,
+classify acceptance from actual counts. Same output and
+both faster for a matched win. Preserve first divergence.
+
+Then STRATA_ROW_CAPACITY=tiles on the summary request
+with 0.4, previous IDs and work required. Modes 0 original,
+1 exact gate/up, 2 exact down, 3 both. Audit 1 2 3 with
+UR parameter validation, payload and residency checks,
+all active values compared to original and all hits
+accounted by group width. Then observer off 0 1 2 3 3 2
+1 0. Require less generation time in both directions for
+1/0,2/0,3/1,3/2,3/0 separately. Check PP independently.
+Stop on integrity failure or fault. Keep products only
+through review and retire. No rollout.
+
+##### Regular C++ and summary repeat-count results
+
+ce6c9c60f8 regular process runs succeeded, all four
+generated 1805 identical IDs, digest
+9b3a1eb322ee68b23b719413ead6962de3a8a4da319722b23886a732eba34f6a,
+end-think index 104. All four raw answer checks failed
+at 128 lines. Independent SHA256 of expected lines joined
+with LF plus one terminal <|im_end|> equals actual digest
+393b832eaa1132138140fc2672910b420623ff214173dd8d4c0171dfb13c5ab0.
+The grading code included a control token. Preserve failure
+and verify token identity in a new run. Columns task,
+tile mode, confidence, audit, prompt ms, PP, first T s,
+generation ms, TG, done s.
+
+    regular 0 0.6 0 17227 1902.2 17.286776 15666 115.2 32.905439
+    regular 0 0.4 0 17235.6 1901.2 17.29626 15625.9 115.5 32.874063
+    regular 0 0.4 0 17250.7 1899.6 17.312172 15622.2 115.5 32.890503
+    regular 0 0.6 0 17271.4 1897.3 17.33177 15668.1 115.2 32.952485
+
+0.6 accepted 1565/1569, hits 366401/578880, 240 visits.
+0.4 accepted 1570/1584, hits 367600/582080, 235 visits.
+Very high acceptance. 0.4 saved 40.1 and 45.9 ms.
+Prompt direction split. No rollout.
+
+##### Summary XMX repeat-count result
+
+Same ce6c9c60f8 columns. All matched summary f48aa02018fe
+and work (1764/2600, 894297/1193280, 1129). All three
+audits passed 282 residency checks and the full GPU
+gate/up/down comparisons. Widths 1 to 8 across each audit
+336961 128386 48217 18837 9208 3590 1303 483.
+546985 groups vs 610606 old tile calls per projection.
+10.42% fewer logical reads, no measured traffic claim.
+
+    tiles 1 0.4 1 17234.9 1901.3 17.299843 43067.8 67.1 60.314978
+    tiles 2 0.4 1 17248.1 1899.9 17.313335 43251.8 66.9 60.512044
+    tiles 3 0.4 1 17268.3 1897.6 17.334338 43011.4 67.2 60.292132
+    tiles 0 0.4 0 17285.6 1895.7 17.346174 40260.6 71.8 57.559087
+    tiles 1 0.4 0 17261.2 1898.4 17.327914 40346.5 71.7 57.622011
+    tiles 2 0.4 0 17275.2 1896.9 17.337292 40386.9 71.6 57.674644
+    tiles 3 0.4 0 17339.3 1889.9 17.399079 40105.6 72.1 57.457312
+    tiles 3 0.4 0 17304.2 1893.7 17.367385 41252.5 70.1 58.569777
+    tiles 2 0.4 0 17300.9 1894.1 17.360893 40161.8 72 57.474917
+    tiles 1 0.4 0 17246.8 1900 17.307976 40095.9 72.1 57.355518
+    tiles 0 0.4 0 17308.5 1893.2 17.368923 40243.5 71.9 57.564833
+
+Clean decode deltas in ms 1/0 +85.9 -147.6, 2/0 +126.3
+-81.7, 3/1 -240.9 +1156.6, 3/2 -281.3 +1090.7,
+3/0 -155.0 +1009.0. Every direction split. PP faster
+twice for 1 and 2 vs 0, split 3 vs 0, slower twice 3
+vs either single. No advancement on summary. No driver
+faults. Separate high-acceptance shape has mean verifier
+width 7.74 vs 3.30. Check actual group distribution there
+with corrected answer checks before retiring this build.
+
+New regular-only high-acceptance screen using same
+5894ccce07 products and ce6c9c60f8 regular launch. Require
+exact prior 0.4 work and IDs, a single terminal control
+ID, then all 128 lines with the expected text SHA256
+741ef9060768. Same tile audit and timing order as summary
+1 2 3 then 0 1 2 3 3 2 1 0. Same paired PP and TG
+criteria and failure rules. No summary advancement.
+Retire products after review.
+
+##### Regular XMX repeat-count result
+
+9ad3c9e8eb passed all eleven independent requests with one
+verified terminal control ID, all 128 lines and exact text
+digest 741ef90607688b2c4f53a7c4fc42cfeea4ae219256f3e15f18049618bb185957.
+Same ce6c9c60f8 columns and 0.4 work. No fresh driver
+errors. Each audit had 58 residency checks and matched
+all active GPU projection bits. Width histogram
+66351 37923 23501 14045 8158 5047 2648 1139 for
+367600 resident entries. Exact grouping reduces logical
+tile calls from 200814 to 158812 per projection, 20.92%.
+
+    regular 1 0.4 1 17217.9 1903.2 17.282615 16065.9 112.3 33.296304
+    regular 2 0.4 1 17265.2 1898 17.328385 16096.4 112.1 33.373251
+    regular 3 0.4 1 17219.6 1903 17.2841 15988.7 112.9 33.220033
+    regular 0 0.4 0 17249.2 1899.7 17.310883 15819.4 114.1 33.080791
+    regular 1 0.4 0 17285 1895.8 17.343698 15781.2 114.4 33.078027
+    regular 2 0.4 0 17311.2 1892.9 17.370922 15605.3 115.7 32.928927
+    regular 3 0.4 0 17274.1 1897 17.335179 15586.9 115.8 32.875602
+    regular 3 0.4 0 17285.4 1895.8 17.34477 15784.3 114.4 33.081884
+    regular 2 0.4 0 17268 1897.7 17.326592 15648.8 115.3 32.928661
+    regular 1 0.4 0 17258.5 1898.7 17.31873 15576.3 115.9 32.84703
+    regular 0 0.4 0 17267.9 1897.7 17.326595 15582.5 115.8 32.862055
+
+Clean paired deltas in ms, candidate minus reference.
+
+    contrast     PP1     PP2     TG1     TG2
+    1/0        +35.8    -9.4   -38.2    -6.2
+    2/0        +62.0    +0.1  -214.1   +66.3
+    3/2        -37.1   +17.4   -18.4  +135.5
+    3/1        -10.9   +26.9  -194.3  +208.0
+    3/0        +24.9   +17.5  -232.5  +201.8
+
+Only gate/up passed both TG directions here. Mean 22.2 ms
+over 15700.95 ms with a 236.9 ms baseline spread. PP split.
+No summary confirmation or adoption. The two tasks disagree
+on the benefit of exact gate/up. Do not infer raw bandwidth
+or broad throughput from the logical read reduction. Recover
+5894ccce07 for a gate/up-only follow-up if isolating service
+time. Retire /tmp/strata-row-engine-upmdme_m using 9ad3c9e8eb
+manifest and exact source 5894ccce07. G25 and row overlay
+still needed for independent CPU and GPU service tuning.
+
+Retired 12 verified products (171110855 bytes).
+Indexed all clean paired means. Restored private files
+to 048298e7c5. The direct regular workload and corrected
+grader are recoverable at 9ad3c9e8eb. No default change.
