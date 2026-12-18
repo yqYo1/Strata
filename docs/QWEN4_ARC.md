@@ -26304,3 +26304,49 @@ Advance PP if faster in both, flag phase loss if generation
 slower twice or slower on average. Keep idle evidence and
 earlier failure separate. No adoption. Keep build for
 independent confidence screening after this comparison.
+
+##### Controlled row handoff result
+
+d51494003b passed all 16 processes, no fresh driver errors.
+All audit readbacks, placement checks and work matched,
+including f48aa02018febb951c8ca7ded301b94a3f2237f16e49bf77be519a21e90c8415.
+Each process read 32769 and generated 2892, 1617/1977, 785770
+hits of 1040960. Columns phase, arm, prompt ms, PP, direct
+first T seconds, generation ms, TG, completion seconds,
+elapsed seconds since first at T256/1024/2048/2892, idle ms.
+Only clean rows are speed samples.
+
+    audit 0 23969.9 1367.1 24.030038 41841.6 69.1 65.823847 4.795701 16.397113 30.847449 41.788444 0
+    audit 1 24419.4 1341.9 24.483924 41896.4 69 66.328153 4.887427 16.48255 30.892974 41.839441 0
+    audit 2 23986.9 1366.1 24.049607 41844.9 69.1 65.844904 4.796998 16.438608 30.837599 41.790559 0
+    audit 3 24379.8 1344.1 24.440673 41837.5 69.1 66.229892 4.77063 16.428626 30.841194 41.784506 0
+    idle 0 18259.2 1794.7 18.31947 41726.5 69.3 59.997956 4.793281 16.362678 30.778779 41.6736 1000.064
+    idle 1 17869.9 1833.8 17.928956 41654.1 69.4 59.540809 4.75466 16.30328 30.652626 41.60246 1000.09
+    idle 1 17850.2 1835.8 17.911149 41633.1 69.5 59.495812 4.777108 16.341347 30.715554 41.579958 1000.062
+    idle 0 18307.5 1789.9 18.367393 41787.5 69.2 60.107931 4.873559 16.459195 30.795404 41.735725 1002.027
+    clean 0 17265.2 1898 17.3256 41819.9 69.2 59.09759 4.855396 16.526632 30.871088 41.767195 0
+    clean 1 16894.5 1939.6 16.954351 41622.8 69.5 58.529823 4.755594 16.302093 30.689722 41.57069 0
+    clean 2 17262.7 1898.3 17.322907 42424.6 68.2 59.699508 4.779537 16.688926 31.431018 42.372175 0
+    clean 3 16842.2 1945.6 16.903325 42337.3 68.3 59.192259 4.870954 16.669815 31.266891 42.284152 0
+    clean 3 16887 1940.5 16.94885 42451.1 68.1 59.35062 4.890787 16.67297 31.296131 42.396838 0
+    clean 2 17301 1894 17.362369 42348.2 68.3 59.662226 4.953235 16.709599 31.25288 42.295053 0
+    clean 1 16915.5 1937.2 16.977441 42515 68 59.443113 4.887084 16.672874 31.407244 42.460938 0
+    clean 0 17260 1898.5 17.322593 41733.5 69.3 59.005681 4.774252 16.430595 30.77729 41.678058 0
+
+Clean paired deltas in ms, candidate minus reference.
+
+    contrast     PP1     PP2     TG1     TG2
+    1/0       -370.7  -344.5  -197.1  +781.5
+    2/0         -2.5   +41.0  +604.7  +614.7
+    3/2       -420.5  -414.0   -87.3  +102.9
+    3/1        -52.3   -28.5  +714.5   -63.9
+    3/0       -423.0  -373.0  +517.4  +717.6
+
+All except 2/0 passed prompt direction. All flagged
+generation loss by mean. Idle 1/0 generation was faster
+by 72.4 and 154.4 ms, clean direction split. Even arm 1
+alone spans 892.2 ms. The last 1/0 gap grew from 113 ms
+at T256 to 783 ms at T2892. A fixed initial stall alone
+does not explain it. Neither thermal nor clock attribution
+is established. Hold both candidates. Keep arm 0 for
+independent DFlash2 decode work using the same build.
