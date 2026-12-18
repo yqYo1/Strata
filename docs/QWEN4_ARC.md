@@ -25333,3 +25333,19 @@ Repeat decode parity only, count actual successful plan
 calls and hits. Require 3*(40+3*6)=174 and
 3*(40*6+3*(36+36+64+64+8))=2592, including split
 repetitions. The prefill executable and checks are unaffected.
+
+f4120fa642 exit 0. Runtime counts match, both tails hit,
+CPU and GPU outputs and prepared activation bytes match.
+Verified and retired private products.
+
+    build directory /tmp/strata-row-overlay-rt49k4au
+    component (135920, '55544d3c943d105ebc87a841b8e372674601a982e03a288df0f25e687ea8b394') (723168, 'cf28c80975857fa6bd93078e13da73e87a1611b6ac1dae0389fa8c62dcd58adf')
+    order -1
+    PASS 10240 records 80 jobs 655360 outputs 163840 scalar 10 rejects 174 plans 2592 hits 263 mixes
+    closed
+
+Retain the stress cases for future projection changes.
+Production dispatch remains unchanged. The G25 panel and
+overlay are needed to evaluate runtime integration and
+measure both phases after the arithmetic change. The
+earlier mixed and panel speeds predate the tail handling.
