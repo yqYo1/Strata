@@ -16,8 +16,8 @@ from capture import SOURCE, HERE, LOCK, inputs, sweep_source
 from observe import assets, request, launch, WORK, MODEL
 from run import check, digest, git, ROOT
 
-BUILD_REV = "e9e423f11f5d454fc1ac573974a94e3146ffa553"
-PRODUCTS = {"prefill.cpp": [498597, "7296eb3a7bb057fd45ad946ccafaa6e4054e3a4fddcba5860b29b57a5c78863a"], "prefill.cpp.o": [1377632, "74988a49e62689373712bba6cb153f97c8d20ad9a4a0d49569be7bc6c6bafea6"], "libstrata_prefill.a": [7806130, "29ff71379ca1637dd215b9d6fb30d159acaf7f84fc0d3280324257e56b7c94a4"], "strata": [165784456, "e99b87198e36136137b5e28220bfdcbee520c67b56b9dcbb16e4ba21d98ff3be"], "sweep.o": [380168, "8830fec7b5646a701e838e1e587da7db03e0b122bf610ff0e589f505861d5307"]}
+BUILD_REV = "c5363c250e6add0fee768e144dadbcc352a76964"
+PRODUCTS = {"prefill.cpp": [498715, "e0647292d54c84d43428ee5f3b844b0709201df54bbae905748353be718ad790"], "prefill.cpp.o": [1379000, "28f74d875ff850b6e8642d41a4487b84101f64d39b95d858ccf0cab5703d9462"], "libstrata_prefill.a": [7833752, "1f673fdfc1b37718314ab5bacf8375005ad17e9b9700858624bf7705ecdc915a"], "strata": [165803928, "34cee0562dff363aed5c5ec0333608841a9194c7e134d157e059db1a2f2658f9"], "sweep.o": [405992, "54acc531fe5fba2ad09f8fa86727411ba908b0243e65129e479a540ca6d8ac93"]}
 OVERLAY = Path(os.environ["STRATA_ROW_OVERLAY"]).resolve()
 READY = "7c0ba39cfd96f9fe667e1015951889e29d1cc103c9733a82bf44d655768a349b"
 
@@ -63,6 +63,18 @@ def trial(mode,phase,wire,ram):
     route,=re.findall(rb"^Q4 prefill calls=.+$",r.stderr,re.M)
     receipt=re.findall(rb"^ROWSWEEP .+$",r.stderr,re.M)
     print(done.decode(),route.decode(),receipt,flush=True)
+    info,=re.findall(rb"^INFO .+$",r.stdout,re.M)
+    free=int(re.search(rb" vram_free_mib=(\d+) ",info)[1])
+    check(b" expert_slots=2244 " in info and free>0,"native cache")
+    resident=re.findall(rb"^ROWRESIDENT .+$",r.stderr,re.M)
+    print("free_MiB",free,"resident",resident,flush=True)
+    reused=496500736 if mode in (7,8) else 0
+    if reused:
+        check(len(resident)==1 and re.fullmatch(
+            rb"ROWRESIDENT layer=39 bytes=496500736 preload_ms=[0-9]+\.[0-9]+",resident[0]),
+            "resident weights")
+    else:
+        check(not resident,"no cache")
     checked=re.findall(rb"^ROWCOPY .+$",r.stderr,re.M)
     clocks=re.findall(rb"^ROWCLOCK .+$",r.stderr,re.M)
     check(checked==([b"ROWCOPY checked=19524485120"] if phase=="audit" else []),"readback")
@@ -81,7 +93,7 @@ def trial(mode,phase,wire,ram):
                  b"slots=957 capacity=2035343360 refilled=957","route")
     if mode:
         check(len(receipt)==1 and re.fullmatch(
-            fr"ROWSWEEP mode={mode} layers=40 sent=19524485120 allocated=[1-9][0-9]+ valid=1",
+            fr"ROWSWEEP mode={mode} layers=40 sent={19524485120-reused} reused={reused} allocated=697454596 valid=1",
             receipt[0].decode()),"sweep")
     else:
         check(not receipt,"stock")
@@ -118,8 +130,8 @@ def main(ram):
     check(wire.startswith(b"GEN 1 "),"one generation")
     print("request",hashlib.sha256(wire).hexdigest(),flush=True)
     orders=[]
-    for phase,sequence in [("audit",[4,5]),("profile",[2,4,5]),
-                           ("clean",[0,2,4,5]),("clean",[5,4,2,0])]:
+    for phase,sequence in [("audit",[6,7,8]),("profile",[5,8]),
+                           ("clean",[0,5,6,7,8]),("clean",[8,7,6,5,0])]:
         times={}
         for mode in sequence:
             verify()
@@ -129,7 +141,7 @@ def main(ram):
         if phase=="clean":
             orders.append(times)
     verify()
-    for a,b in [(4,2),(5,4),(5,2),(2,0),(4,0),(5,0)]:
+    for a,b in [(6,5),(8,7),(7,5),(8,6),(8,5),(5,0),(6,0),(7,0),(8,0)]:
         print("contrast",a,b,all(t[a]<t[b] for t in orders))
     print("closed",flush=True)
 

@@ -23662,3 +23662,11 @@ time in both orders per contrast 6/5,8/7,7/5,8/6,8/5 and
 each vs 0. Report preload separately. No amortization claim
 from a single request. Same failure rules as 54f353dc9a.
 Retire private products on review after trial. No adoption.
+
+Built c5363c250e6add0fee768e144dadbcc352a76964 in
+/tmp/strata-row-capture-uqzh6xm1. Use as STRATA_ROW_OBSERVER
+for the same 54f353dc9a sweep.py command with the new admission
+record. Only the controller changed. Require the native cache
+count, positive remaining free memory at startup and exactly
+19027984384 streamed bytes when the tail is cached.
+    {"prefill.cpp": [498715, "e0647292d54c84d43428ee5f3b844b0709201df54bbae905748353be718ad790"], "prefill.cpp.o": [1379000, "28f74d875ff850b6e8642d41a4487b84101f64d39b95d858ccf0cab5703d9462"], "libstrata_prefill.a": [7833752, "1f673fdfc1b37718314ab5bacf8375005ad17e9b9700858624bf7705ecdc915a"], "strata": [165803928, "34cee0562dff363aed5c5ec0333608841a9194c7e134d157e059db1a2f2658f9"], "sweep.o": [405992, "54acc531fe5fba2ad09f8fa86727411ba908b0243e65129e479a540ca6d8ac93"]}
