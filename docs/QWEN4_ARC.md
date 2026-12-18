@@ -20828,3 +20828,121 @@ layout change. No whole-model claim. Retire temporary files.
     clean 2774 aac56a0e543ba68be3d1d317fa57dec3cf711b9dfe288795d95d437295bcd0ba
     screen 57250784 89081115c333da3e1186cda702c01d62cfc67c3ebb1545f0cf04beb2340a9cf2
     trace 108727 e901bcf8080ecd05f875459ad0066415cee6b5c8bd6125d0d82aab0b6f6bf934
+
+### G24 prefill kernel comparison
+
+Preserve the negative result. No engine promotion.
+
+G23 panel consumer through 172999cb87 ended. Prior qualification
+holds and the separate ordinary/unified fallback builds remain.
+Retire G23 panel for the G24 prefill comparison after repeat
+source, recipe, products, ownership and generation verification.
+Original aba8448186 build and staged source 2583371cac5b80cca1006b307d26c41d56ec74e413de4d25bfec1e80f13b6e38
+remain recoverable. G23 panel 174 files 565560811 bytes,
+sorted file hash list SHA256 b47cb2f430093a8fd5adece489ad4f2a52ae85a6c27f4264d964091cf8ec138f.
+The G23-specific archive tests remain historical inputs. Bind any
+future mixed-loader comparison to its new archives prospectively.
+
+#### G24 prefill expansion in engine
+
+G23 panel retirement verified. Rebuild pinned Niko 3c18849d1e
+with G23 inputs and patch 41 via qwen4_arc.sh --engine 0178-opt
+build. Locally authored 172999cb87 Q8 gate/up subset, inside
+the existing prefill-only expansion entry. No new layout, no
+decode or default change. Select Q6, Q4 and Q8 down separately
+by bits 1,2,4 of STRATA_QWEN4_PREFILL_EXPAND. Validate actual
+dispatch against scalar, then matched code comparisons per bit
+and combination with placement, reasoning, answer, PP and TG
+controls. Freeze controller and order before launch. Keep G24
+through these checks. Retire build log after product admission.
+
+5561b5de71 built all three G24 products. Recipe, patches,
+generated context source and build inputs matched. Product
+hashes in tools/sycl/qwen4_dflash2_build.json. Retire the
+completed build log after admission.
+
+    /tmp/q4-g24-build-SFci4lY 5531505 3a2cb39da23a0f5d905acea74445b0db78713d92f8aacde8ff53e1fa7a681d31
+
+G24 product admission passed. Run the mapped fixture against
+the production G24 static archive, using only its public
+iq_dequant_expert_f16 entry. Mask 7 requires ten traced
+submissions and exactly three selected down types. Mask 0
+requires ten checks without selection. Both must match the
+scalar oracle including guards at 0,4,10,31,39 experts 0,31.
+Stop on failure. No speed measurement. Retire temporary files
+after verification.
+
+e904dc95d7 passed the production archive screen. Exactly ten
+traced launches and down markers 1680,1152,2176. Ten untraced
+mask-zero checks had no marker. All 62914560 FP16 values
+and both sets of guards matched. Retire checked files.
+
+    /tmp/strata-q4-gumix-vHtge5Zv
+    build.sha256 103 243235d3fe7534e314a3bacce5b6910c6f5f28fe5576aa56ec89a45af6468c6e
+    clean 199 bf73325508bbbc5e0be79dfdecdf1bcddc08343070066f3903e380c608f271f3
+    screen 57154896 5e1f7e829de71db7bbad34642caf4761e9a80f929143e81d97d15c0e7886dc17
+    trace 60142 60c9d0189b98632927a7b84f3e8d0275289f1732bd6c5dfd1afab718579767f1
+
+#### G24 clean code comparison
+
+After all host tests, screen.py mask (198 launches), gpu_probe.py
+admit (4889), run gpu_probe.py expand. Ten independent processes
+in 0124774210 mask order. Pin G23 factorial B conditions including
+QSA 4, combine enabled, widths 2..8, 33184 fresh code, 1949
+generated, thinking on, hashes, 1680/1737, 493345/642560 hits
+and placement. Verify actual environment and marker set. Stop at
+any mismatch, error or GPU fault. Report all individual samples.
+Compare each of 1,2,4,7 to 0 within each direction. Require
+both PP wins and no mean TG loss for advancement, retain split
+orders as unresolved. No universal claim from code alone.
+Retire logs after compact verification. Keep G24 for subsequent
+gate decisions and mixed layout comparison.
+
+##### G24 clean result
+
+39b4a0f3df passed 76 host tests, 198 mask submissions, 4889
+admission and ten workload checks with G24 5561b5de71 (Niko
+3c18849d1e plus local patches, B570, Unbound Q4_K_M trunk,
+NVFP4, RAM Engram, 65536 context, DFlash2 T8, QSA 4, combine
+enabled, five pool workers plus host, 2244 slots). All 33184
+read, zero reused, layer-major 33183, chunk 2048, 967 borrowed
+and restored. Identical request 89d5b557bde32636ffd92ee7717d4f3a9ba7b9188b5044b14dd7866dd6dd7c32,
+reasoning 7dfe4aa0ba27ab24a55e3e7a6a5d0782d224cdfc6257ad7707e994d31b3c85ff,
+answer 99ceca676fbc02b8d8ba5ba58310339f19d54d2898d5c3ed477eda65220515bf,
+1949 generated, 1680/1737 accepted, 493345/642560 hits. Each
+requested branch confirmed. Per independent process, label,
+mask, prompt ms, client TTFT s, decode ms, TG, wall s, free MiB
+
+    0B 0 20578.7 20.623 17271.6 112.844 37.872 1536
+    1B 1 20569 20.613 17357.1 112.288 37.948 1538
+    2B 2 20572.5 20.617 17257.6 112.936 37.852 1540
+    3B 4 20560.4 20.606 17363.8 112.245 37.947 1542
+    4B 7 20554.8 20.599 17387.5 112.092 37.964 1544
+    5B 7 20548.7 20.618 17338.8 112.407 37.935 1546
+    6B 4 20579.3 20.623 17260.3 112.918 37.861 1548
+    7B 2 20569.2 20.613 17363.3 112.248 37.953 1552
+    8B 1 20564.9 20.61 17338.3 112.41 37.925 1553
+    9B 0 20566.6 20.611 17303.8 112.634 37.892 1554
+
+PP from actual count and prompt ms. Mean PP / TG / wall s
+
+    0 1613.015 112.7390 37.8820
+    1 1613.462 112.3490 37.9365
+    2 1613.156 112.5920 37.9025
+    4 1613.235 112.5815 37.9040
+    7 1614.656 112.2495 37.9495
+
+1 and 7 won PP in both directions. 2 and 4 split orders.
+All failed mean TG. No promotion. Combined saves only 20.9 ms
+prompt on average and loses 67.5 ms client wall overall. No
+causal attribution to decode or noise. Free memory drifted by
+18 MiB. The 46.091 GB expansion stores still occur. Prioritize
+removing weight traffic and measuring the CPU expert critical
+path. Keep G24 as mask-zero reference through the physical
+mixed-layout handoff. No default or quantization change.
+Retire checked logs, file counts, bytes and sorted SHA256 list
+digests below.
+
+    /tmp/strata-q4-dflash2-mask-lazatcwa 1 1046926 63dabb3b2f2938e079cccf98542848243612bffd2800cc2d509b5711e6231c56
+    /tmp/strata-q4-clocks-m55yo2gt 2 8859 87e2526d30f4b3aee895bd99a7c6962b42962aa3c577265a1caff0481238a86f
+    /tmp/strata-q4-clocks-5gpel1e8 60 416105 a04a6702b2245ea5525d23f1b8aaf3640be7a3866675eca03b588ef4403ec076
