@@ -26175,3 +26175,12 @@ bytes and lower prompt time in both orders for further
 PP work. Check decode separately for a repeat slowdown,
 preserve each result, no production adoption. Retire the
 products on review unless needed for a repeat.
+
+cec4b65b1b stopped before first T on row cache loan.
+No speed samples, no fresh driver fault. The printed
+first=1425 end=2488 slots=2488 bytes=2023368704 confirms
+generate.cpp masks the lent suffix in host_res while
+keeping slots() unchanged. Incorrect observer assumption.
+Retire /tmp/strata-row-engine-ntgkntf1 per cec4b65b1b
+manifest after checking build inputs against 07802ebfec.
+Retry with actual borrow pointer, bytes and slot guards.
