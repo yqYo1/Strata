@@ -24485,3 +24485,13 @@ Frames below five jobs 77,110,78,110. Uneven job counts
 modulo five in 377,388,385,389 frames. Mode 3 uses 203
 quartets and 1219 pairs but the extra load reduction did
 not reliably help wall time. Keep trace for dispatch screen.
+
+Repeat 4bbb4e92b4 on the same trace, controller and
+independent orders, plus STRATA_ROW_POLICY=1. Baseline
+0 now pairs with single tails. 1 moves pair jobs first,
+2 breaks pairs only when fewer than five jobs remain
+at dispatch, until jobs reach five or all are singles.
+3 applies both. Counts 5210/5210/5265/5265. Same identity,
+numerical, stopping, cleanup and performance gates. Include
+policy cost. Compare 3 vs 1 and 2 as well as each vs 0.
+Review trace at the end for retirement.
