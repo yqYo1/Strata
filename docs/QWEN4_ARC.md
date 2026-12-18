@@ -25690,3 +25690,26 @@ input and manifest checks. Retired the five experimental
 source changes including both narrow fixtures, restoring
 the baseline panel controller from aada6f8e02. Original
 sources and timings remain on permanent feature/sycl.
+
+### Row-v1 verifier overhead isolation
+
+The previous fixed 1276-window run recorded 40 visits each,
+with two status kernels per visit, plus 1276 synchronous
+status copies and reports. With PCIe share zero the second
+grouped path also launches three compute kernels per visit
+despite an empty plan. These are dispatch counts, not
+elapsed time. Test their critical path cost separately.
+
+Build engine.py with published HEAD and /usr/bin/python3 -IB
+as before. Rebuild all private units, also replace generator
+to include the final status check inside decode time. No
+other engine uses these private headers. Single request,
+one verifier, zero PCIe share only. Policy bit 1 delays
+readback and reporting until request end (diagnostic only,
+may stream before detecting errors). Bit 2 accumulates
+sticky error and visit counters in preparation kernels.
+Bit 4 skips empty staged groups only under the zero-share
+guard. Leave plan publication and waits intact. Default
+0 keeps original checks. Stop on failure. Retain private
+build for the pinned comparison only. Pin 14 products
+and comparison plan before inference.
