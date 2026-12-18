@@ -135,10 +135,11 @@ def main():
             for down in (4,6):
                 for k,bits in ((2048,4),(2048,4),(512,down)):
                     if order!=2:
-                        for mode in (0,1,1,0)*2:
-                            prefix,value=next(lines).rsplit(" ",1)
-                            reuse=4 if mode^order else 1
-                            check(prefix==f"batch {k} {bits} {reuse}" and 0<float(value)<1e6,"sample")
+                        for rows in (1,2,4):
+                            for mode in (0,1,1,0)*2:
+                                prefix,value=next(lines).rsplit(" ",1)
+                                reuse=4 if mode^order else 1
+                                check(prefix==f"batch {rows} {k} {bits} {reuse}" and 0<float(value)<1e6,"sample")
                     check(next(lines)==f"checked {k} {bits} {33554432//k}","batch")
             check(list(lines)==["PASS"],"batch end")
             continue

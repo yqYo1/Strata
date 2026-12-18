@@ -22133,3 +22133,29 @@ Repeat with eight disjoint banks of 16 matrices per shape.
 Cycle banks with the eight row quartets, changing only weight
 and scale addresses. Require the same gates. No assumption
 of physical bus traffic. Retain the packet through this check.
+
+cc8d3dbeae passed. Eight-bank XMX wins by 1.701–2.459x.
+Working set materially changes the comparison. Keep the
+rotating setup for follow-up. Temporary build retired.
+
+    build {'decode.o': (24552, '611cfe6b807ea7056e3ae4db4df80c799b294af56381edfabaaee3762e256ff8'), 'component': (1016800, 'e592333b6a9a0ad3d45abb35f471b0768b93f61e760710e03855583e4d0ec359')}
+    0 0 0 68.8235 31.7326 31.7231 68.9097 68.9275 31.7004 31.7306 68.7479 68.852 31.722 2.171
+    0 0 1 68.9284 31.7674 31.6792 68.9300 68.8220 31.7094 31.7551 68.9056 68.897 31.728 2.171
+    0 0 2 70.1702 28.5164 28.5551 70.2061 70.1731 28.5353 28.6146 70.2949 70.211 28.555 2.459
+    0 5 0 68.9323 31.8964 31.8680 68.9034 68.7612 31.8925 31.9716 68.7993 68.849 31.907 2.158
+    0 5 1 68.7705 31.9331 31.8589 68.8402 68.8507 31.9775 32.6718 68.9659 68.857 32.110 2.144
+    0 5 2 76.5758 44.7851 45.0097 76.4130 76.4074 44.9736 44.8708 76.4795 76.469 44.910 1.703
+    1 0 0 31.7105 68.8229 68.8507 31.6732 31.6554 69.1173 68.8464 31.7454 68.909 31.696 2.174
+    1 0 1 31.6789 68.8526 68.7443 38.6148 31.6877 68.8622 68.6812 31.6720 68.785 33.413 2.059
+    1 0 2 28.6581 70.3016 70.1026 28.5218 28.4990 70.2839 70.0611 28.6989 70.187 28.594 2.455
+    1 5 0 31.9079 68.8866 68.8305 31.8669 31.8423 68.8782 68.8205 31.8344 68.854 31.863 2.161
+    1 5 1 31.8640 68.7668 68.6633 31.8649 31.8672 68.8404 68.6790 31.8661 68.737 31.866 2.157
+    1 5 2 44.9210 76.4815 76.4182 44.9756 44.7768 76.5988 76.4643 45.1877 76.491 44.965 1.701
+
+Extend the same plan to M1, M2 and M4 in that order per
+matrix. Specialize DPAS repeat count and SG16 reuse for
+each, scalar step/sum reads valid for all alignments, rotate
+eight banks per eight submissions. Keep arm labels 1 SG16
+and 4 XMX independent of actual rows. Require both-order
+wins separately per row count and matrix. Recheck M4 given
+the metadata load change. Retire packet after this comparison.

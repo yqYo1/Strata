@@ -169,44 +169,46 @@ void decode_one(sycl::queue& q,Device d,int n,int groups,int experts,int row) {
 }
 
 
-// Four routed verification rows, already in contiguous A8 layout.
+// One, two or four routed verification rows, already in contiguous A8 layout.
 // Maintain the decode row-major output even when using XMX.
-template<int bits,bool trace>
-void decode_xmx_four(sycl::queue& q,Device d,int n,int groups,int experts,int row) {
+template<int bits,bool trace,int rows>
+void decode_xmx(sycl::queue& q,Device d,int n,int groups,int experts,int row) {
     using Row=e::simd<I,16>;
-    using Tile=e::simd<I,64>;
+    using Tile=e::simd<I,16*rows>;
     q.parallel_for(sycl::nd_range<1>(experts*n/16,8),[=](sycl::nd_item<1> it) SYCL_ESIMD_KERNEL {
         int strip=it.get_global_linear_id(), expert=strip/(n/16);
         int j=expert*32+row;
         Tile acc=0;
         for(int t=0;t<groups;++t) {
             int w=strip*groups+t, at=(j/8*groups+t)*8+j%8;
-            auto a=e::block_load<I,32>(d.a+8*at);
-            auto sums=e::block_load<I,4>(d.sums+at);
+            auto a=e::block_load<I,8*rows>(d.a+8*at);
+            e::simd<I,rows> sums;
+#pragma unroll
+            for(int m=0;m<rows;++m) sums[m]=d.sums[at+m];
             auto m=e::convert<I>(e::block_load<B,16>(d.meta+w*16));
             Row gain=m>>3, bias=((m&7)^4)-4;
             Row correction=bits==6 ? Row(1-4*bias) : Row(-15-bias);
             auto lo=e::block_load<U,64>(d.low+64*w);
-            Tile dot=e::xmx::dpas<8,4,I,I,U,I,P::u4,P::s8>(Tile(0),lo,a);
+            Tile dot=e::xmx::dpas<8,rows,I,I,U,I,P::u4,P::s8>(Tile(0),lo,a);
             if constexpr(bits==6) {
                 auto hi=e::block_load<U,32>(d.high+32*w);
-                dot+=16*e::xmx::dpas<8,4,I,I,U,I,P::s2,P::s8>(Tile(0),hi,a);
+                dot+=16*e::xmx::dpas<8,rows,I,I,U,I,P::s2,P::s8>(Tile(0),hi,a);
             }
 #pragma unroll
-            for(int m=0;m<4;++m) {
+            for(int m=0;m<rows;++m) {
                 Row v=dot.template select<16,1>(16*m);
                 acc.template select<16,1>(16*m)+=(2*v+correction*I(sums[m]))*gain;
             }
         }
         auto h=e::block_load<H,16>(d.scale+strip*16);
         auto unit=e::convert<float>(h.template bit_cast_view<sycl::half>().read());
-        auto steps=e::block_load<float,4>(d.step+j);
+
 #pragma unroll
-        for(int m=0;m<4;++m) {
+        for(int m=0;m<rows;++m) {
             Row v=acc.template select<16,1>(16*m);
             int at=m*n*experts+strip*16;
             if constexpr(trace) e::block_store<I,16>(d.raw+at,v);
-            e::simd<float,16> y=(e::convert<float>(v)*unit)*float(steps[m]);
+            e::simd<float,16> y=(e::convert<float>(v)*unit)*d.step[j+m];
             e::block_store<float,16>(d.out+at,y);
         }
     });
@@ -412,59 +414,64 @@ void test(sycl::queue& q,int k,int order,bool decode,bool prepare=false,Packet* 
         const auto high=mem.upload(hi,count*banks);
         const auto tags=mem.upload(meta,count*banks);
         const auto units=mem.upload(scale,count*banks);
-        const int total=n*count*4;
-        auto check=[&](int start,bool trace) {
-            Vec<float> y(total);
-            Vec<I> dot(total);
-            for(int m=0;m<4;++m) for(int e=0;e<count;++e) for(int r=0;r<n;++r) {
-                int j=start+m, offset=(m*count+e)*n+r;
-                int i=(j/8*(n/16)+r/16)*128+j%8*16+r%16;
-                dot[offset]=raw[i];
-                y[offset]=expected[i];
-            }
-            if(trace) mem.verify(d.raw,dot,1);
-            mem.verify(d.out,y,1);
-        };
-        auto bench=[&]<int reuse>(bool timing) {
-            auto submit=[&]<bool trace>(int start) {
-                int first=(start/4)*count;
-                auto stream=d;
-                stream.low=low+first*lo.size();
-                stream.high=high+first*hi.size();
-                stream.meta=tags+first*meta.size();
-                stream.scale=units+first*scale.size();
-                if constexpr(reuse==4) {
-                    auto contiguous=stream;
-                    contiguous.a=consecutive;
-                    decode_xmx_four<bits,trace>(q,contiguous,n,groups,count,start);
-                } else decode_one<bits,true,trace,8,4,4>(q,stream,n,groups,count,start);
-            };
-            if(!timing) {
-                for(int start=0;start<32;start+=4) {
-                    q.memset(d.raw,0x80,total*4);
-                    q.memset(d.out,0xff,total*4);
-                    submit.template operator()<true>(start);
-                    check(start,true);
-                    q.memset(d.out,0xff,total*4);
-                    submit.template operator()<false>(start);
-                    check(start,false);
+        auto compare=[&]<int rows>() {
+            const int total=n*count*rows;
+            auto check=[&](int start,bool trace) {
+                Vec<float> y(total);
+                Vec<I> dot(total);
+                for(int m=0;m<rows;++m) for(int e=0;e<count;++e) for(int r=0;r<n;++r) {
+                    int j=start+m, offset=(m*count+e)*n+r;
+                    int i=(j/8*(n/16)+r/16)*128+j%8*16+r%16;
+                    dot[offset]=raw[i];
+                    y[offset]=expected[i];
                 }
-                return;
+                if(trace) mem.verify(d.raw,dot,1);
+                mem.verify(d.out,y,1);
+            };
+            auto bench=[&]<int reuse>(bool timing) {
+                auto submit=[&]<bool trace>(int start) {
+                    int first=(start/rows%banks)*count;
+                    auto stream=d;
+                    stream.low=low+first*lo.size();
+                    stream.high=high+first*hi.size();
+                    stream.meta=tags+first*meta.size();
+                    stream.scale=units+first*scale.size();
+                    if constexpr(reuse==4) {
+                        auto contiguous=stream;
+                        contiguous.a=consecutive;
+                        decode_xmx<bits,trace,rows>(q,contiguous,n,groups,count,start);
+                    } else decode_one<bits,true,trace,8,rows,rows>(q,stream,n,groups,count,start);
+                };
+                if(!timing) {
+                    for(int start=0;start<32;start+=rows) {
+                        q.memset(d.raw,0x80,total*4);
+                        q.memset(d.out,0xff,total*4);
+                        submit.template operator()<true>(start);
+                        check(start,true);
+                        q.memset(d.out,0xff,total*4);
+                        submit.template operator()<false>(start);
+                        check(start,false);
+                    }
+                    return;
+                }
+                auto start=Clock::now();
+                for(int i=0;i<128;++i) submit.template operator()<false>((i*rows)%32);
+                q.wait_and_throw();
+                double us=std::chrono::duration<double,std::micro>(Clock::now()-start).count();
+                if(us<1000) throw std::runtime_error("short timing");
+                check(32-rows,false);
+                std::printf("batch %d %d %d %d %.4f\n",rows,k,bits,reuse,us/128);
+            };
+            bench.template operator()<1>(false);
+            bench.template operator()<4>(false);
+            if(order!=2) for(int i=0;i<8;++i) {
+                if((i%4==1 || i%4==2)^(order==1)) bench.template operator()<4>(true);
+                else bench.template operator()<1>(true);
             }
-            auto start=Clock::now();
-            for(int i=0;i<128;++i) submit.template operator()<false>((i%8)*4);
-            q.wait_and_throw();
-            double us=std::chrono::duration<double,std::micro>(Clock::now()-start).count();
-            if(us<1000) throw std::runtime_error("short timing");
-            check(28,false);
-            std::printf("batch %d %d %d %.4f\n",k,bits,reuse,us/128);
         };
-        bench.template operator()<1>(false);
-        bench.template operator()<4>(false);
-        if(order!=2) for(int i=0;i<8;++i) {
-            if((i%4==1 || i%4==2)^(order==1)) bench.template operator()<4>(true);
-            else bench.template operator()<1>(true);
-        }
+        compare.template operator()<1>();
+        compare.template operator()<2>();
+        compare.template operator()<4>();
         std::printf("checked %d %d %d\n",k,bits,n*32);
         return;
     }
