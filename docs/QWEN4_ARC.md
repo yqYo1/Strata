@@ -27557,3 +27557,7 @@ broader accuracy, API or physical context qualification.
 Retire /tmp/strata-row-engine-lz4mzd4s from 9b306aafd8 after comparing
 all 16 products to f07baa078b. G25, overlay and unified
 fallback still needed.
+
+Indexed four clean PV pairs. Retired all 16 verified
+products (175094239 bytes). Pin a new build before the
+next candidate.
