@@ -26403,3 +26403,33 @@ prefix and within-arm checks, no adoption. Test whether
 added lookups outweigh fewer windows at low confidence.
 Retire after review unless a changed output requires
 a matched-prefix check.
+
+##### Lower row confidence result
+
+4e3c530af0 passed, no driver errors. Same columns, same
+2892 IDs and thinking boundary as the row confidence result.
+
+    4 17257 1898.9 17.316936 40924.6 70.7 58.198744 1764 2600 894297 1193280 1129 4.856338 16.176594 29.693033 40.876094
+    3 17251.1 1899.5 17.311336 40645.1 71.2 57.908651 1815 3032 980241 1315200 1078 4.967259 16.642408 30.28024 40.596347
+    2 17308.4 1893.2 17.369156 42196.8 68.5 59.517544 1856 3613 1106495 1488000 1037 5.226408 17.33263 31.55675 42.147552
+    1 17271.9 1897.2 17.333367 45644.1 63.4 62.929188 1878 4524 1313751 1772480 1015 5.815285 19.007125 34.247461 45.594954
+    1 17277.6 1896.6 17.339221 45640.3 63.4 62.931944 1878 4524 1313751 1772480 1015 5.818114 18.980474 34.282355 45.590359
+    2 17247.6 1899.9 17.308856 42271.5 68.4 59.532284 1856 3613 1106495 1488000 1037 5.262855 17.302987 31.544666 42.222517
+    3 17335.2 1890.3 17.395495 40831.9 70.8 58.17955 1815 3032 980241 1315200 1078 5.023036 16.772012 30.433795 40.783167
+    4 17260.3 1898.5 17.320781 40292.2 71.8 57.565086 1764 2600 894297 1193280 1129 4.804888 16.093055 29.703802 40.243539
+
+0.3 split against 0.4 (279.5 ms faster then 539.7 ms
+slower). 0.2 and 0.1 slower both times. Reducing calls
+from 1129 to 1015 by dropping to 0.1 increased lookups
+from 1193280 to 1772480. PP split for 0.3 and 0.2,
+slower twice for 0.1. Keep 0.4 as a decode test setting
+for this workload only. Its four runs across both sweeps
+span 70.7 to 71.9 tok/s. Do not infer a global optimum
+or a win on high-acceptance prompts. Next compare on a
+second workload and reduce per-window costs independently.
+
+No changed prefix across any of the 16 confidence runs.
+Retire /tmp/strata-row-engine-a49x5ebh per 4e3c530af0 manifest
+after checking all products against c470509257. Retire
+private prefill arms and controller, recover through
+the original commits. G25 and row overlay still required.
