@@ -17079,3 +17079,44 @@ Repeat 416d692f72 changing only the Q4 expansion to four
 adjacent packed bytes per lane and two four-half stores.
 Keep the 32-lane mapping for Q6 and Q8. Same gates as
 92f51699a6. Include the unchanged Q8/Q6 controls.
+
+172999cb87 passed 24 trace launches and 24 clean checks. Means
+
+    0  44.68 29.30 28.84
+    4  44.24 31.96 31.36
+    10 28.08 35.33
+    31 26.06 30.84
+    39 52.71 26.71
+
+1 won all pairs on 0,4,39 and lost all on 10,31. 2 won all
+vs 0, and vs 1 only on layer 0 (3/4 at 4). Keep existing
+implementation for native Q4 gate/up, test native Q8 gate/up
+specialization in engine first to isolate the effect from the
+layout change. No whole-model claim. Retire temporary files.
+
+    0 0 60.9962 37.9863 35.3851 32.9341 31.4256 45.1626
+    0 1 43.6371 28.1107 26.7563 27.8693 26.8289 42.2882
+    0 2 41.234 27.0987 27.5502 26.7711 27.9777 41.2583
+    0 3 41.4541 26.8347 26.7237 26.7273 28.1222 41.3763
+    4 0 43.6983 31.4544 31.3893 30.7257 32.7103 44.4147
+    4 1 44.4549 32.19 31.5699 31.6465 32.694 44.1969
+    4 2 44.452 31.4512 31.6039 30.7086 32.184 44.1668
+    4 3 44.8887 31.4355 31.8412 31.3759 31.5517 43.6647
+    10 0 27.734 36.7418 35.8466 28.9745
+    10 1 27.8853 35.2443 35.454 28.4889
+    10 2 28.6452 35.3572 35.257 27.7225
+    10 3 27.5743 34.6956 34.0113 27.5817
+    31 0 26.2276 31.3912 30.6078 26.1262
+    31 1 26.1797 30.6371 30.7008 26.1628
+    31 2 25.3544 30.7012 31.4838 26.5595
+    31 3 26.6359 30.6266 30.6111 25.2489
+    39 0 52.4653 27.3915 25.967 53.2516
+    39 1 53.0972 26.9264 26.0309 52.3316
+    39 2 52.2731 27.2932 27.1146 53.0307
+    39 3 52.196 26.9012 26.0288 53.0585
+
+    /tmp/strata-q4-gumix-PEyWKFkK
+    build.sha256 103 69f38b89b5ca5128c951bea522f786f18c265d62df808e04a9df6ac6796e5d81
+    clean 2774 aac56a0e543ba68be3d1d317fa57dec3cf711b9dfe288795d95d437295bcd0ba
+    screen 57250784 89081115c333da3e1186cda702c01d62cfc67c3ebb1545f0cf04beb2340a9cf2
+    trace 108727 e901bcf8080ecd05f875459ad0066415cee6b5c8bd6125d0d82aab0b6f6bf934
