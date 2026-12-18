@@ -46,7 +46,7 @@ def verify(rev):
           sha(git(TREE, "diff", "--cached", "--binary")) ==
           "6f44b954ce1fe2f03522c15a905979bce6efd7be61b196be0ba52e367b8c4c99" and
           not git(TREE, "diff") and not git(TREE, "ls-files", "--others", "--", "engine/include",
-                                           "engine/src/kernels/cpu", "engine/sycl/include"), "panel")
+                                           "engine/src/kernels/cpu", "engine/third_party/ggml", "engine/sycl/include"), "panel")
     check((BUILD.parent / "build-revision").read_text().strip() == "5561b5de7190d9a0ace10b77c3a3959e3d32326f", "G24")
     return [(p.stat().st_ino,p.stat().st_size,p.stat().st_ctime_ns) for p in FILES]
 
@@ -62,13 +62,6 @@ def main(rev):
                          QUANT: "cc3d98a3e663027be0156dd96cf32c441779a550033e2164b31b761f13e9fb72",
                          GEO / "strata/core/geometry_selected.hpp": "9c24bc264428144c8248ecfcbd9628509a5ba536caaf784bef8d0e70ecc96278"}.items():
         check(sha(Path(path).read_bytes()) == digest, path)
-    for p, digest in DIGESTS.items():
-        with p.open("rb") as stream:
-            check(hashlib.file_digest(stream, "sha256").hexdigest() == digest, p)
-    raw, trunk = projections(SOURCE), projections(TRUNK)
-    mixed = mixed_layout(raw, trunk, INDEX.read_text().splitlines()[1:])
-    text = descriptor(mixed)
-    print("descriptor", sha(text.encode()), flush=True)
     with tempfile.TemporaryDirectory(prefix="q4-parser-") as tmp:
         root = Path(tmp)
         for line in PATCH.read_text().splitlines():
@@ -82,13 +75,21 @@ def main(rev):
         cpu = engine / "src/kernels/cpu"
         subprocess.run(["/usr/bin/g++","-std=c++20","-O2","-ffunction-sections","-fdata-sections",
                         "-DSTRATA_NATIVE_EXPERTS","-DSTRATA_OWN_CPU_QUANT","-DSTRATA_Q6K_EXPERTS",
-                        "-I",root/"engine/include","-I",GEO,"-I",engine/"sycl/include","-I",engine/"include",
+                        "-I",root/"engine/include","-I",GEO,"-I",engine/"third_party/ggml","-I",engine/"sycl/include","-I",engine/"include",
                         HERE/"q4_mixed/loader.cpp",root/"engine/src/kernels/cpu/expert_layout.cpp",
                         cpu/"native_expert.cpp",cpu/"tq_cpu.cpp",cpu/"hadamard.cpp",QUANT,"-no-pie","-Wl,--gc-sections",
                         LIB/"libirc.a",LIB/"libimf.so",LIB/"libsvml.so",LIB/"libintlc.so.5","-o",exe],
                        cwd=root, env=ENV, check=True, timeout=90)
         digest = sha(exe.read_bytes())
         print("loader", exe.stat().st_size, digest, flush=True)
+        for p, digest in DIGESTS.items():
+            with p.open("rb") as stream:
+                check(hashlib.file_digest(stream, "sha256").hexdigest() == digest, p)
+        raw, trunk = projections(SOURCE), projections(TRUNK)
+        mixed = mixed_layout(raw, trunk, INDEX.read_text().splitlines()[1:])
+        text = descriptor(mixed)
+        print("descriptor", sha(text.encode()), flush=True)
+
         def run(data, layers=None):
             check(stamp == verify(rev) and sha(exe.read_bytes()) == digest, "inputs")
             if data:

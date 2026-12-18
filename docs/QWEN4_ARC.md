@@ -17439,3 +17439,7 @@ file_digest for the same SHA256 checks. Same parser gates.
 1fb7a3928a stopped at undefined tq_supported and tq_kbits in
 native_fmt. Compile the panel tq_cpu.cpp provider with identical
 definitions. Keep all gates, real native dispatch and GGUF checks.
+
+5f631c806c compiled native_fmt but tq_cpu.cpp lacked its GGML
+include. Add G24's tracked third_party/ggml path. Run full model
+hashes after successful link and before any probe invocation.
