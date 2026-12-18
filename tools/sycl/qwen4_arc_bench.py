@@ -32,6 +32,34 @@ from strata_bench import (chat, chat_body, count_chat_body_tokens, digest, long_
                           prefill_token_argument)  # noqa: E402
 
 
+def cold_code(argv):
+    """One fresh long request, using the existing generator and journal."""
+    import strata_bench as bench
+    check_inputs("code")
+    if (os.environ.get("STRATA_QWEN4_COLD_CODE") != "1"
+            or "--long-generation-only" not in argv or "regular-code" not in argv):
+        raise ValueError("cold diagnostic scope")
+
+    class ColdCode(bench.Suite):
+        def warm_up(self):
+            # Generate the calibrated body directly, without any short calls.
+            self.tokens_per_word = lg.TARGET_INPUT_TOKENS / (31339 + 0.5)
+            self.overhead = 0
+
+        def request(self, phase, run, turn, messages, max_tokens, think=False, **kwargs):
+            wire = json.dumps(chat_body(messages, max_tokens, think,
+                              request_overrides=kwargs.get("request_overrides"))).encode()
+            if (phase != "long-generation/regular-code" or run != 0 or not think
+                    or kwargs.get("payload") is not None or kwargs.get("tools")
+                    or hashlib.sha256(wire).hexdigest() !=
+                    "89d5b557bde32636ffd92ee7717d4f3a9ba7b9188b5044b14dd7866dd6dd7c32"):
+                raise ValueError("cold diagnostic request")
+            return super().request(phase, run, turn, messages, max_tokens, think, **kwargs)
+
+    bench.Suite = ColdCode
+    return bench.main(argv)
+
+
 def dossier(index):
     # One request per independent process. Keep the site records unchanged.
     tag, seed = f"unbound_methods_v1_{index}", 1701 + index
@@ -441,6 +469,10 @@ def main():
                                 "--long-generation-body-sha256", opt.dossier_hash]
             else:
                 cli += ["--long", "--runs", str(runs)]
+            if env.get("STRATA_QWEN4_COLD_CODE") == "1":
+                if opt.case != "code" or runs != 1 or not opt.dflash2:
+                    raise ValueError("invalid cold diagnostic")
+                cli[:2] = [sys.executable, "-B", __file__, "--cold-code"]
             subprocess.run(cli, cwd=ROOT, env=env, check=True, timeout=3600)
             if opt.trace_layer_major:
                 trace = log.read_text(errors="replace")
@@ -470,6 +502,8 @@ def main():
 
 
 if __name__ == "__main__":
+    if sys.argv[1:2] == ["--cold-code"]:
+        sys.exit(cold_code(sys.argv[2:]))
     try:
         main()
     except (OSError, ValueError, KeyError, subprocess.SubprocessError, RuntimeError) as exc:

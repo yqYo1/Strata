@@ -547,7 +547,71 @@ def serial_guard(audit):
     admit(STATE)
 
 
+def split_screen():
+    from screen import REPO
+    from service import check_routes, describe
+    rev = git("rev-parse", "HEAD")
+    require(git("rev-parse", "@{u}") == rev and not git("status", "--porcelain")
+            and digest(Path(sys.executable)) == PYTHON, "split inputs")
+    admit(STATE)
+    for name in ("tools/gguf_reader.py", "bench/sycl/q4_mixed_loader.py",
+                 "bench/sycl/q4_mixed_layout.py", "bench/sycl/q4_residency_failure.py"):
+        require(git("hash-object", name) == git("rev-parse", rev + ":" + name), name)
+    sys.path.insert(0, str(REPO / "bench/sycl"))
+    from q4_mixed_loader import descriptor, projections, SOURCE, TRUNK, INDEX, mixed_layout
+    from q4_mixed_layout import DIGESTS
+    require(digest(INDEX) == DIGESTS[INDEX], "native table")
+    data = descriptor(mixed_layout(projections(SOURCE), projections(TRUNK),
+                                  INDEX.read_text().splitlines()[1:]))
+    root = Path(tempfile.mkdtemp(prefix="strata-q4-split-"))
+    print(root, flush=True)
+    with tempfile.TemporaryDirectory(prefix="strata-q4-overlay-") as folder:
+        overlay = Path(folder)
+        for f in INDEX.parent.iterdir():
+            if f == INDEX:
+                (overlay / f.name).write_text(data)
+            else:
+                (overlay / f.name).symlink_to(f)
+        result = {}
+        for label in ("0A", "1B", "2B", "3A"):
+            arm = label[-1]
+            split = arm == "B"
+            require(digest(overlay / INDEX.name) ==
+                    "1ebd4cc89eb906683c910c02c93dcbb99bd647b2abed7a6d0dbf8cc38f559c29", "split digest")
+            row, = process(root, rev, label, "Q", "code", service_mask=4, combine=True,
+                           cold_code=True, split_pack=overlay if split else None)
+            log = (root / label / "server.log").read_text(errors="replace")
+            describe([row])
+            check_routes(log, [row], "code")
+            slots = 2394 if split else 2244
+            audits = [x for x in log.splitlines() if x.startswith("Q4 residency checked")]
+            require(log.count("Q4 prefill calls=") == 1 and len(audits) >= 30
+                    and all(x == f"Q4 residency checked entries=10240 occupied={slots}" for x in audits),
+                    ("cold coverage", len(audits)))
+            print("publications", len(audits), slots, flush=True)
+            require(row["request_sha256"] == "89d5b557bde32636ffd92ee7717d4f3a9ba7b9188b5044b14dd7866dd6dd7c32"
+                    and row["output_sha256"] == CODE and row["drafts_accepted"] >= .60*row["drafts_offered"],
+                    "code task or acceptance")
+            marks = sorted(re.findall(r"^Q4 mixed expert layer=(\d+) gate=12 up=8 down=(\d+) bytes=(\d+)$",log,re.M))
+            want = [(str(i),"14","2564096") if i in (0,1,2,3,7) else (str(i),"12","2293760") for i in range(10)]
+            require(marks == (want if split else []), ("mixed roles",marks))
+            downs = sorted(re.findall(r"^Q4 mixed prefill expand down=(\d+)$",log,re.M))
+            require(downs == (["1152","1680"] if split else []), ("mixed expansion",downs))
+            require(sorted(re.findall(r"^Q4 decode combine recorded n=([2-8])$",log,re.M)) == list("2345678"),
+                    "combine widths")
+            key = tuple(row[k] for k in ("generated_tokens","drafts_accepted","drafts_offered","reasoning_sha256"))
+            if not split:
+                print("matches warmed legacy", key == (
+                    1949,1680,1737,"7dfe4aa0ba27ab24a55e3e7a6a5d0782d224cdfc6257ad7707e994d31b3c85ff"),
+                    flush=True)
+            require(result.setdefault(arm,key) == key, ("repeat work",key))
+            print("verified",label,marks,downs,flush=True)
+    admit(STATE)
+
+
 def main():
+    if sys.argv[1:] == ["split"]:
+        return split_screen()
     if sys.argv[1:] in (["guard"], ["guard-clean"]):
         return serial_guard(sys.argv[1] == "guard")
     if sys.argv[1:] == ["agent-chunk"]:

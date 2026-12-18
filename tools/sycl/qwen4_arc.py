@@ -378,6 +378,22 @@ def main(opt) -> None:
     args = qwen4.gguf_engine_args(root / "trunk40.gguf", shard2, pack=root / "pack",
                                  profile=profile, ctx=opt.context, kv=qwen4_kv, backend="sycl",
                                  mtp_rt=mtp if opt.mtp else None, spec_k=spec_k)
+    split_dir = os.environ.get("STRATA_QWEN4_SPLIT_PACK")
+    if split_dir:
+        overlay = Path(split_dir)
+        regular = root / "pack"
+        if (engine != "0178-opt" or opt.model != "unbound" or not opt.dflash2 or not d.layer_major
+                or not overlay.is_absolute() or overlay.is_symlink()
+                or {x.name for x in overlay.iterdir()} != {x.name for x in regular.iterdir()}):
+            raise ValueError("invalid Unbound split overlay")
+        for f in regular.iterdir():
+            entry = overlay / f.name
+            if f.name == "native_experts.txt":
+                if entry.is_symlink() or sha(entry) != "1ebd4cc89eb906683c910c02c93dcbb99bd647b2abed7a6d0dbf8cc38f559c29":
+                    raise ValueError("unexpected mixed expert descriptor")
+            elif not entry.is_symlink() or entry.resolve(strict=True) != f.resolve(strict=True):
+                raise ValueError("unexpected mixed pack entry")
+        set_or_append_flag(args, "--pack", split_dir)
     set_or_append_flag(args, "--kv", d.kv)
     if opt.expert_cache is not None:
         set_or_append_flag(args, "--expert-cache", str(opt.expert_cache))

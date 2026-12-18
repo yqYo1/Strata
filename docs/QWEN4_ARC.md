@@ -17637,3 +17637,24 @@ the pinned G24 request SHA256. Full route qualification requires
 short-path support. No change to default weights or routing.
 
     /tmp/strata-q4-guard-dj691prn 24 165922 2559316ca74b68ee49ebdb40fec0090392a49635b677652764865e623e76b701
+
+##### G25 first-request mixed gate diagnostic
+
+Build 09970d6eb1, 76 tests then gpu_probe.py split. Independent
+ABBA processes with the same calibrated profile and 1420-slot
+budget setting, legacy A vs B mixed gate 0..9. Hold up/down,
+DFlash2 Q4 spec 8 confidence 0.6, QSA 4, combine enabled,
+NVFP4 RAM Engram and 65536 context fixed. The same cold
+extension of the local pinned bench runs both arms. Omit all
+four short requests. Verify G24 request SHA256 before send
+and journal, 33184 fresh, layer 2048, expected dispatch markers,
+2244 vs 2394 initial and filled, at least 30 checked publications
+per run with all 10240 IDs and no alias. Require code answer,
+thinking, at least 1024 generated, acceptance >=60%, exact
+repeat within arm including reasoning and counts. Report warm
+legacy agreement separately since the adaptive state differs.
+Stop on failure. No speed or quality claim. Report PP and TG
+separately, flag lower ms/token in both orders and nonregressing
+mean PP for clean follow-up only. Unmatched generation needs
+fixed-work replay before attribution. Retire logs after review
+of samples and digests. Keep G25 for the next path check.
