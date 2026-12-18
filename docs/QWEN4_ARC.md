@@ -26220,3 +26220,12 @@ Decode slower by 23.2 and 28.4 ms. The rounded TG tie
 in the second pair conceals a loss. Hold adoption.
 Repeat in reverse order with the same private build
 before inferring a phase effect.
+
+Reverse-order confirmation after 1ffc5b9791. Same 1a5faaffba
+binary, command, guards, workload and output requirements.
+Keep previous audit. Independent reuse, copy, copy, reuse.
+Compare prompt and generation ms separately by adjacent
+pair and across all four pairs. Require both new PP wins,
+no consistent decode loss and no pooled decode loss for
+a clean phase screen. Otherwise hold for investigation.
+No production adoption. Retire build after this repeat.

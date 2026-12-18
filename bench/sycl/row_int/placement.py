@@ -263,7 +263,7 @@ def main():
     if os.getenv("STRATA_ROW_CAPACITY")=="reuse":
         wire=wire.replace(b"GEN 32 ",b"GEN 4096 ",1)
         check(hashlib.sha256(wire).hexdigest()=="a3cf5ae81cdad1e37b79b2919d5f847c1a79d8054551ba2b47d51ff9d552bf88","long")
-        for arm in ("audit","copy","reuse","reuse","copy"):
+        for arm in ("reuse","copy","copy","reuse"):
             verify()
             check(stamp(paths)==baseline,"assets")
             print("launch",arm,flush=True)
