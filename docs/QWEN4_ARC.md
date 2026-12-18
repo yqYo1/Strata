@@ -26921,3 +26921,106 @@ both wins for a speed advantage. For summary if never
 triggered require same swaps, hits and tokens as 0 and
 report timing separately. Check PP independently. No
 default change. Retire build after screening and review.
+
+##### Acceptance placement paired results
+
+872d6f8c24 both series passed, all 30 processes. Each task
+reproduced the pinned ID digest, draft counts and hit counts
+per arm. Regular 1805, 1570/1584, boundary 104, exact 128
+lines. Summary 2892, 1764/2600, boundary 1707. Same PP
+loan and refill. No validation or driver errors detected.
+Per-decision Python replay passed all profiled dynamic arms.
+Task, arm, observer, hits, PP ms, PP, first T seconds,
+decode ms, TG, DONE seconds. Moves are scheduled batches,
+experts, requested bytes and applied count, including
+unapplied terminal work in the requested totals. Policy
+shows mask, windows, accepted, offered, high windows, batches.
+
+    regular 0 profile 367600 17317.6 1892.2 17.376458 15680.8 115.1 33.010392
+    regular 1 profile 487862 17272.8 1897.2 17.332315 12660.2 142.6 29.944702
+    regular 2 profile 505753 17226.1 1902.3 17.285321 12203.1 147.9 29.441605
+    regular 3 profile 529228 17249.4 1899.7 17.309998 11891.1 151.8 29.152229
+    regular 4 profile 534992 17237.7 1901 17.296317 12017 150.2 29.266576
+    regular 0 clean 367600 17281.5 1896.2 17.341654 15653 115.3 32.951692
+    regular 1 clean 487862 17279.2 1896.4 17.339197 13779.1 131 31.071128
+    regular 2 clean 505753 17219.3 1903 17.279826 12175.5 148.2 29.407004
+    regular 3 clean 529228 17270.2 1897.4 17.329418 11883.7 151.9 29.166
+    regular 4 clean 534992 17249.2 1899.7 17.309065 11973 150.8 29.234387
+    regular 4 clean 534992 17281 1896.2 17.340592 11896.1 151.7 29.188969
+    regular 3 clean 529228 17229.6 1901.9 17.290322 11857.3 152.2 29.099389
+    regular 2 clean 505753 17266.8 1897.8 17.32716 12163.6 148.4 29.44376
+    regular 1 clean 487862 17276.5 1896.7 17.336059 12555.6 143.8 29.844113
+    regular 0 clean 367600 17260.8 1898.5 17.320295 15586.6 115.8 32.859696
+
+    moves 58 928 1768620032 applied b'928'
+    Q4 decode exchange slots=928 apply=235,32181123,31697327,0 wait=58,23715990,23716680,0 publish=58,64084,66778,0 upload=58,7610372,7451033,0 join=58,710298,94158,0 worker=58,96425755,50339725,0
+    strata decode timing: 235 windows, avg T 7.74, 7.68 tokens/window, 66.73 ms/window = verify 61.32 (GPU-reach wait 21.04 + per-layer host 36.42 [plan 0.19 actq 0.00 jobs 0.05 CPU 35.55] + stage 0.06) + commit/emit 0.34 + draft 4.93; per layer-window: CPU experts 16.57 (22.82 entries), VRAM hits 39.11, PCIe 0.00
+    moves 225 3094 5879042048 applied b'3078'
+    Q4 decode exchange slots=3078 apply=235,138072864,134441975,0 wait=224,111479437,108734522,0 publish=224,245906,256911,0 upload=224,25520692,24704248,0 join=225,1025869,342233,0 worker=225,405477699,143720301,0
+    strata decode timing: 235 windows, avg T 7.74, 7.68 tokens/window, 53.87 ms/window = verify 45.55 (GPU-reach wait 23.47 + per-layer host 18.26 [plan 0.17 actq 0.00 jobs 0.03 CPU 17.48] + stage 0.05) + commit/emit 0.68 + draft 7.05; per layer-window: CPU experts 7.80 (10.02 entries), VRAM hits 51.90, PCIe 0.00
+    policy 1 235 1570 1584 223 225
+    moves 58 3652 6959685632 applied b'3652'
+    Q4 decode exchange slots=3652 apply=235,474826083,473878097,0 wait=58,466560542,465984455,0 publish=58,107269,110634,0 upload=58,7501809,7327931,0 join=58,117381,96283,0 worker=58,290165267,141467823,0
+    strata decode timing: 235 windows, avg T 7.74, 7.68 tokens/window, 51.93 ms/window = verify 43.02 (GPU-reach wait 24.29 + per-layer host 14.94 [plan 0.18 actq 0.00 jobs 0.02 CPU 14.20] + stage 0.05) + commit/emit 0.48 + draft 6.40; per layer-window: CPU experts 6.25 (8.12 entries), VRAM hits 53.80, PCIe 0.00
+    policy 2 235 1570 1584 223 58
+    moves 225 5053 9618405376 applied b'4957'
+    Q4 decode exchange slots=4957 apply=235,499291365,498449609,0 wait=224,475509381,475400128,0 publish=224,263892,273192,0 upload=224,22687134,22032733,0 join=225,1855220,356411,0 worker=225,583277790,211394982,0
+    strata decode timing: 235 windows, avg T 7.74, 7.68 tokens/window, 50.60 ms/window = verify 39.80 (GPU-reach wait 24.73 + per-layer host 11.28 [plan 0.17 actq 0.00 jobs 0.02 CPU 10.56] + stage 0.05) + commit/emit 0.75 + draft 7.92; per layer-window: CPU experts 4.55 (5.62 entries), VRAM hits 56.30, PCIe 0.00
+    policy 3 235 1570 1584 223 225
+    moves 235 5745 10933245952 applied b'5649'
+    Q4 decode exchange slots=5649 apply=235,634252837,632986238,0 wait=233,609009536,608651258,0 publish=233,289457,295404,0 upload=233,24087454,23248855,0 join=235,4757106,387297,0 worker=235,655059638,238213930,0
+    strata decode timing: 235 windows, avg T 7.74, 7.68 tokens/window, 51.14 ms/window = verify 39.42 (GPU-reach wait 24.67 + per-layer host 10.93 [plan 0.17 actq 0.00 jobs 0.02 CPU 10.20] + stage 0.05) + commit/emit 0.78 + draft 8.22; per layer-window: CPU experts 4.23 (5.01 entries), VRAM hits 56.91, PCIe 0.00
+
+    summary 0 profile 894297 17253.3 1899.3 17.312344 40451.3 71.5 57.71652
+    summary 1 profile 894297 17307.3 1893.4 17.368084 40447.9 71.5 57.768211
+    summary 2 profile 894297 17318.5 1892.1 17.379861 41622.5 69.5 58.953581
+    summary 3 profile 894297 17295.5 1894.7 17.356799 40557.3 71.3 57.865098
+    summary 4 profile 966131 17260.4 1898.5 17.321607 47731.9 60.6 65.00483
+    summary 0 clean 894297 17252.7 1899.4 17.312532 40248.5 71.9 57.513528
+    summary 1 clean 894297 17290 1895.3 17.349559 40290.5 71.8 57.593246
+    summary 2 clean 894297 17268.7 1897.6 17.330138 40481.3 71.4 57.762107
+    summary 3 clean 894297 17320.9 1891.9 17.380935 40328.1 71.7 57.661622
+    summary 4 clean 966131 17271 1897.3 17.33165 47578.4 60.8 64.861877
+    summary 4 clean 966131 17274.7 1896.9 17.335586 47662.4 60.7 64.949856
+    summary 3 clean 894297 17309.8 1893.1 17.370096 40322 71.7 57.644364
+    summary 2 clean 894297 17298 1894.4 17.358555 40210.6 71.9 57.522489
+    summary 1 clean 894297 17247.9 1899.9 17.309582 40189.9 72 57.45069
+    summary 0 clean 894297 17234.6 1901.3 17.297072 40264.6 71.8 57.511344
+
+    moves 282 4512 8606121984 applied b'4512'
+    Q4 decode exchange slots=4512 apply=1129,221077105,216977072,0 wait=282,190455359,188011725,0 publish=282,312409,322128,0 upload=282,27309809,26514583,0 join=282,1866307,431630,0 worker=282,514022536,214011866,0
+    strata decode timing: 1129 windows, avg T 3.30, 2.56 tokens/window, 35.83 ms/window = verify 30.69 (GPU-reach wait 15.00 + per-layer host 12.46 [plan 0.07 actq 0.00 jobs 0.02 CPU 12.04] + stage 0.04) + commit/emit 0.27 + draft 4.67; per layer-window: CPU experts 5.20 (6.62 entries), VRAM hits 19.80, PCIe 0.00
+    moves 282 4512 8606121984 applied b'4512'
+    Q4 decode exchange slots=4512 apply=1129,192621792,189772074,0 wait=282,161384563,160459374,0 publish=282,333557,344365,0 upload=282,27877105,26797685,0 join=282,531501,424227,0 worker=282,438780093,213595403,0
+    strata decode timing: 1129 windows, avg T 3.30, 2.56 tokens/window, 35.83 ms/window = verify 30.68 (GPU-reach wait 15.03 + per-layer host 12.41 [plan 0.07 actq 0.00 jobs 0.02 CPU 12.00] + stage 0.04) + commit/emit 0.28 + draft 4.69; per layer-window: CPU experts 5.20 (6.62 entries), VRAM hits 19.80, PCIe 0.00
+    policy 1 1129 1764 2600 0 282
+    moves 282 4512 8606121984 applied b'4512'
+    Q4 decode exchange slots=4512 apply=1129,205253986,202109525,0 wait=282,156728389,155481918,0 publish=282,332728,340208,0 upload=282,45057646,44074454,0 join=282,2573509,464934,0 worker=282,463557042,219696696,0
+    strata decode timing: 1129 windows, avg T 3.30, 2.56 tokens/window, 36.87 ms/window = verify 31.65 (GPU-reach wait 15.19 + per-layer host 13.11 [plan 0.09 actq 0.00 jobs 0.02 CPU 12.65] + stage 0.04) + commit/emit 0.29 + draft 4.75; per layer-window: CPU experts 5.20 (6.62 entries), VRAM hits 19.80, PCIe 0.00
+    policy 2 1129 1764 2600 0 282
+    moves 282 4512 8606121984 applied b'4512'
+    Q4 decode exchange slots=4512 apply=1129,203449696,200351325,0 wait=282,171525963,170349988,0 publish=282,310964,322457,0 upload=282,28517821,27510200,0 join=282,1588179,421353,0 worker=282,457957108,215692135,0
+    strata decode timing: 1129 windows, avg T 3.30, 2.56 tokens/window, 35.92 ms/window = verify 30.76 (GPU-reach wait 15.02 + per-layer host 12.47 [plan 0.08 actq 0.00 jobs 0.02 CPU 12.05] + stage 0.04) + commit/emit 0.28 + draft 4.70; per layer-window: CPU experts 5.20 (6.62 entries), VRAM hits 19.80, PCIe 0.00
+    policy 3 1129 1764 2600 0 282
+    moves 1129 35128 66474295296 applied b'35032'
+    Q4 decode exchange slots=35032 apply=1129,3397843007,3389095378,0 wait=1099,3249064375,3244157970,0 publish=1099,1504623,1552140,0 upload=1099,143036165,139606683,0 join=1129,7799491,1821626,0 worker=1129,3390876744,1417408763,0
+    strata decode timing: 1129 windows, avg T 3.30, 2.56 tokens/window, 42.28 ms/window = verify 28.86 (GPU-reach wait 15.24 + per-layer host 10.37 [plan 0.08 actq 0.00 jobs 0.02 CPU 9.94] + stage 0.04) + commit/emit 0.98 + draft 9.42; per layer-window: CPU experts 4.15 (5.03 entries), VRAM hits 21.39, PCIe 0.00
+
+Regular TG beats 0 both ways for each mask. Both beats
+either and fixed 1/96 in both directions, with small margins
+vs fixed (1.1 and 0.5 tok/s) and 12% fewer requested bytes.
+Mask 1 varies by 12.8 tok/s. Do not extrapolate to other
+inputs. PP split vs 0 for combined. Summary never switches,
+same 4512 transfers and hits as 0, beats fixed 1/96 by
+10.9 and 11 tok/s but loses to 0 by 0.2 and 0.1. Mask 1
+and 2 split vs 0 on summary. Combined also loses summary
+PP to 0 both ways. Selection is after PP, cause unresolved.
+At 1/96 summary exchange wait rises to 3.249 s vs 0.172
+for mask 3, with increased draft time despite reduced CPU
+expert service. No hardware saturation inference.
+No adoption. Keep private policy for a mixed-acceptance
+transition test and matched PP control with the same binary.
+Check cumulative history lag and CPU pair scheduling separately.
+No API or context qualification. Retire /tmp/strata-row-engine-ghfbly9n
+after verifying all 14 products from 934ac49bf7 via
+872d6f8c24. Keep panel and mapped weights for these controls.
