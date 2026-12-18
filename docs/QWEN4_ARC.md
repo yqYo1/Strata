@@ -23782,3 +23782,70 @@ faster prompt ms twice for each KV switch within a route,
 each mode 8 vs 0 at fixed KV and 8i vs 0n separately. Record
 preload cost apart. Stop on any error. Review and retire
 the temporary build at completion. No dispatch change.
+
+KV crossover 6bb01ccf75fd7f7e611b9c75c1e7b257c9b0ab83 on build
+c5363c250e6add0fee768e144dadbcc352a76964. Temporary
+/dev/shm/row-sweep-tawzjzgb removed after the series.
+
+    staged /dev/shm/row-sweep-tawzjzgb copy and verify seconds 57.68336361297406
+    request 19e20bf326034d9ab2ab5c055a997d56d30d2894cc21c2804027a8a796cf8f51
+    start 0i audit
+    DONE 1 32769 16918.1 48.0 length 0 0 0 200 320 0 0 0.0 32769 0 Q4 prefill calls=1 begin=0 count=32768 route=layer width=32768 chunk=2048 slots=957 capacity=2035343360 refilled=957 []
+    free_MiB 1299 resident []
+    start 8i audit
+    DONE 1 32769 23539.5 50.7 length 0 0 0 200 320 0 0 0.0 32769 0 Q4 prefill calls=1 begin=0 count=32768 route=layer width=32768 chunk=2048 slots=957 capacity=2035343360 refilled=957 [b'ROWSWEEP mode=8 layers=40 sent=19027984384 reused=496500736 allocated=697454596 valid=1']
+    free_MiB 826 resident [b'ROWRESIDENT layer=39 bytes=496500736 preload_ms=208.087']
+    ROWCOPY checked=19524485120
+    start 0n clean
+    DONE 1 32769 21086.7 48.0 length 0 0 0 200 320 0 0 0.0 32769 0 Q4 prefill calls=1 begin=0 count=32768 route=layer width=32768 chunk=2048 slots=957 capacity=2035343360 refilled=957 []
+    free_MiB 1599 resident []
+    start 0i clean
+    DONE 1 32769 16900.8 48.1 length 0 0 0 200 320 0 0 0.0 32769 0 Q4 prefill calls=1 begin=0 count=32768 route=layer width=32768 chunk=2048 slots=957 capacity=2035343360 refilled=957 []
+    free_MiB 1299 resident []
+    start 8i clean
+    DONE 1 32769 16984.6 47.9 length 0 0 0 200 320 0 0 0.0 32769 0 Q4 prefill calls=1 begin=0 count=32768 route=layer width=32768 chunk=2048 slots=957 capacity=2035343360 refilled=957 [b'ROWSWEEP mode=8 layers=40 sent=19027984384 reused=496500736 allocated=697454596 valid=1']
+    free_MiB 826 resident [b'ROWRESIDENT layer=39 bytes=496500736 preload_ms=214.775']
+    start 8n clean
+    DONE 1 32769 21162.8 50.9 length 0 0 0 200 320 0 0 0.0 32769 0 Q4 prefill calls=1 begin=0 count=32768 route=layer width=32768 chunk=2048 slots=957 capacity=2035343360 refilled=957 [b'ROWSWEEP mode=8 layers=40 sent=19027984384 reused=496500736 allocated=697454596 valid=1']
+    free_MiB 1126 resident [b'ROWRESIDENT layer=39 bytes=496500736 preload_ms=212.200']
+    start 8n clean
+    DONE 1 32769 21165.1 48.7 length 0 0 0 200 320 0 0 0.0 32769 0 Q4 prefill calls=1 begin=0 count=32768 route=layer width=32768 chunk=2048 slots=957 capacity=2035343360 refilled=957 [b'ROWSWEEP mode=8 layers=40 sent=19027984384 reused=496500736 allocated=697454596 valid=1']
+    free_MiB 1126 resident [b'ROWRESIDENT layer=39 bytes=496500736 preload_ms=211.096']
+    start 8i clean
+    DONE 1 32769 16974.8 48.2 length 0 0 0 200 320 0 0 0.0 32769 0 Q4 prefill calls=1 begin=0 count=32768 route=layer width=32768 chunk=2048 slots=957 capacity=2035343360 refilled=957 [b'ROWSWEEP mode=8 layers=40 sent=19027984384 reused=496500736 allocated=697454596 valid=1']
+    free_MiB 826 resident [b'ROWRESIDENT layer=39 bytes=496500736 preload_ms=210.467']
+    start 0i clean
+    DONE 1 32769 16940.7 49.2 length 0 0 0 200 320 0 0 0.0 32769 0 Q4 prefill calls=1 begin=0 count=32768 route=layer width=32768 chunk=2048 slots=957 capacity=2035343360 refilled=957 []
+    free_MiB 1299 resident []
+    start 0n clean
+    DONE 1 32769 21079.9 50.2 length 0 0 0 200 320 0 0 0.0 32769 0 Q4 prefill calls=1 begin=0 count=32768 route=layer width=32768 chunk=2048 slots=957 capacity=2035343360 refilled=957 []
+    free_MiB 1599 resident []
+    contrast 0i 0n True
+    contrast 8i 8n True
+    contrast 8i 0i False
+    contrast 8n 0n False
+    contrast 8i 0n True
+    closed
+
+Both INT8 validations passed, including the mode 8 full
+expert readback. 2244 slots, 957 lent and refilled. INT8
+reduced startup free memory by 300 MiB at fixed expert mode.
+Rows/s counts 32768 actual layer rows. Plus preload adds the
+dedicated resident L39 setup only, excluding common startup.
+
+|Arm|Forward ms|Reverse ms|Mean ms|Rows/s|Mean ms plus preload|
+|---|---:|---:|---:|---:|---:|
+|0n|21086.7|21079.9|21083.30|1554.22|21083.30|
+|0i|16900.8|16940.7|16920.75|1936.56|16920.75|
+|8i|16984.6|16974.8|16979.70|1929.83|17192.32|
+|8n|21162.8|21165.1|21163.95|1548.29|21375.60|
+
+Both KV changes and 8i vs 0n passed twice. Both row routes
+lost to stock at fixed KV. INT8 saved 4162.55 ms on stock
+and 4184.25 ms on row. INT8 can change rounding and routing,
+so this is a prompt timing contrast, not attribution solely
+to attention. Recheck native INT8 on long generation. No
+quality, decode or adoption claim from GEN 1. Retire the
+five products in /tmp/strata-row-capture-uqzh6xm1 after checking
+original build inputs. Keep G25 for that long test and L2
+placement replay. The overlay remains for mixed decode work.
