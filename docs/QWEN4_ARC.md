@@ -16959,3 +16959,16 @@ and 20348665856 bytes before the unchanged physical rotation,
 direct, CPU and replay checks. Stop on first failure. No disk
 copy of the output. Retire binary and logs after checks. No
 production or model quality claim.
+
+aeb6ce1503 matched the complete Python digest above, size,
+both input hashes and all eight negative checks. The same 3189
+direct and 480 graph submissions passed. All 90 ownership and
+160 rotation observations match 965a7e056a. No extra model on
+disk. Use this mapping for the prefill comparison. Retire
+checked temporary files.
+
+    /tmp/strata-q4-gumix-sxNPG8zq
+    build.sha256 103 203aa30503877a29aaa3dba2c584824f9380b2f24a216b4db4475903287311c3
+    clean 1946 fb8c5ec17fa9e643dbf18357a52b5c490c9b6b7f7f21d18bd399969ec38fe31f
+    screen 57077720 d8f3baab7e16b0cf209fce15f06221c088a32c0a8527ef74ff9316dc854fd337
+    trace 8037182 6022bc0a0d59e0f5e2d763d7ee9535b324628547d5f6816897e02de8b3f37a74
