@@ -16093,3 +16093,27 @@ ranges and multi-token routing before model qualification.
 All eight temporary directories removed. Close this T=1 harness
 at 0054108bee. Retain bd2c0f8294 and 0054108bee in history for
 the multi-token comparison with G23. No runtime or PP change.
+
+##### T=8 routed decode mixed projection comparison
+
+G23 shared T=1 evidence and the earlier fixed 6..7 CPU experts
+per 8..9 entries motivate a synthetic reuse stress. Local
+derivative of bd2c0f8294 with 0054108bee host setting. Same
+locked run.bash, G23 library and pinned L6 GGUF ranges. Eight
+distinct activations, 64 assignments to 32 experts with widths
+8,7,6,5,4,3, five twos and 21 singletons. Token = assignment
+modulo 8. This is not the observed routing distribution. Compare
+0/1 ordered Q8 and mixed Q4/8 unshared, 2/3 same with two-token
+weight reuse on GPU, eight-row tiles across tokens on CPU.
+Require all bd2c0f8294 input, legacy, dot and gate checks,
+vector CPU agreement per group on the first bank and nine
+traced launches before clean speed. GPU warm 64 then 01233210
+three rounds, four warm and 64 timed each, same 32 experts.
+CPU same order for core 3 then cores 0..5, 24 windows alternating
+two banks of 32, rotating group assignment for static scheduling.
+Each worker prepares eight inputs per window. Compare 1/0, 3/2
+for format and 2/0, 3/1 for reuse independently per device.
+Require faster paired means every round per comparison on GPU
+or six workers respectively for further component work. Report
+single-core separately. No production claim. Stop on failed
+checks. Retire logs and standalone after verification.
