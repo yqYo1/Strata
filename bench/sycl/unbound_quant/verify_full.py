@@ -26,7 +26,7 @@ def guard():
         return subprocess.check_output(["git", *args], cwd=REPO)
     rev = git("rev-parse", "HEAD").decode().strip()
     verify(sys.argv[1:] in ([rev], [rev, "--prefix"], [rev, "--wait-shards"], [rev, "--promotions"],
-                           [rev, "--row-prefix"], [rev, "--row"], [rev, "--row-packet"]),
+                           [rev, "--row-prefix"], [rev, "--row"], [rev, "--row-packet"], [rev, "--row-export"]),
            "expected source revision and valid evaluation mode")
     verify(sys.flags.isolated and sys.dont_write_bytecode, "use -IB")
     paths = git("ls-files", "--", str(HERE.relative_to(REPO)), "tools/gguf_reader.py",
@@ -67,6 +67,15 @@ if __name__ == "__main__":
     if promoted:
         from promotions import TRUNK
         checks[TRUNK] = "2bef11355d7e900ccb6cbaaf43bdd5c292a14ebbd6261a7cda252af0e83bd6cd"
+    if sys.argv[-1] == "--row-export":
+        from tokenizers import Tokenizer
+        vocab = ROOT/"tokenizer-compat/tokenizer.json"
+        verify(digest(vocab) == checks[vocab], "tokenizer")
+        tok = Tokenizer.from_file(str(vocab))
+        texts = (HERE/"heldout.txt").read_text().strip().split("\n---\n")
+        lengths = [len(tok.encode(x,add_special_tokens=False).ids) for x in texts]
+        print("heldout lengths", lengths, flush=True)
+        verify(len(lengths)==12 and min(lengths)>=112, "heldout lengths")
     stamps = {}
     deadline = time.monotonic() + 7200
     # Verify already downloaded weights first. Never access a partial shard.
@@ -90,11 +99,18 @@ if __name__ == "__main__":
     if sys.argv[-1] == "--row-packet":
         from row_packet import Capture
         capture = Capture()
-    evaluate(prefix, promoted, sys.argv[-1] in ("--row-prefix", "--row", "--row-packet"), capture)
+    export = None
+    if sys.argv[-1] == "--row-export":
+        from row_export import Export
+        export = Export(sys.argv[1])
+    evaluate(prefix, promoted, sys.argv[-1] in ("--row-prefix", "--row", "--row-packet", "--row-export"),
+             capture, export)
     for path, stamp in stamps.items():
         s = path.stat()
         verify((s.st_ino, s.st_size, s.st_mtime_ns) == stamp, path)
     guard()
+    if export is not None:
+        export.finish()
     if capture is not None:
         capture.finish()
     else:

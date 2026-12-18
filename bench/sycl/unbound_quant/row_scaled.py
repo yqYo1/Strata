@@ -109,7 +109,8 @@ def product(a, w):
 
 
 class RowScaled:
-    def __init__(self, weights, capture=None):
+    def __init__(self, weights, capture=None, export=None):
+        self.export = export
         self.capture = capture
         size = weights.size_report()
         total = size["trunk_bytes"]
@@ -140,10 +141,44 @@ class RowScaled:
         self.basis = np.linalg.qr(v.T @ vectors[:, -8:])[0].copy()
         check(np.max(np.abs(self.basis.T @ self.basis - np.eye(8))) < 1.e-10, 'basis')
 
+        self.max_gate = 0.
+        if self.export is not None:
+            self.export.layer(self, routed)
+
+    def encode(self, routed, part, e):
+        k = routed.source[part][0].size(2)
+        sign = self.signs[k]
+        w = routed.source[part][0][e].numpy()
+        ref = rotate(w, sign)
+        six = k == 512 and routed.index >= 5
+        codes, unit, meta = fit(ref, 63 if six else 15, 4 if six else 1)
+        scale = (unit * 4096).astype('f2').astype('f')
+        check(np.all(np.isfinite(scale) & (scale >= 2**-14)), 'scale')
+        if k == 2048:
+            improvement = compensate(ref, scale, codes, meta, self.basis)
+            check(improvement.min() >= -1.e-12, 'objective increased')
+        if (self.export is None and part not in self.checked) or (self.export is not None and e == 0):
+            rel = np.linalg.norm(ref - codes*(scale[:, None]/4096))/np.linalg.norm(ref)
+            print('row check', routed.index, part, e, float(rel), flush=True)
+            check(rel < .30, 'weight mapping')
+        return codes, scale, meta, 6 if six else 4
+
+    def handoff(self, gate, up):
+        z = -gate.numpy()
+        maximum = float(np.max(np.abs(z)))
+        check(maximum < 80, "ordered activation range")
+        self.max_gate = max(self.max_gate, maximum)
+        n = np.trunc(z*np.float32(1.4426950408889634)+np.copysign(np.float32(.5),z))
+        r = (z-n*np.float32(.693145751953125))-n*np.float32(1.4286068203094172e-6)
+        p = np.float32(1/40320)
+        for den in (5040,720,120,24,6,2,1,1):
+            p = p*r+np.float32(1/den)
+        return torch.from_numpy((-z/(1+np.ldexp(p,n.astype("i4"))))*up.numpy())
+
     def linear(self, routed, part, e, x):
         if routed.arm == 'gguf':
             return torch.nn.functional.linear(x, routed.source[part][1][e])
-        check(routed.arm == 'row', 'unknown arm')
+        check(routed.arm in ('row','ordered'), 'unknown arm')
         k = x.size(1)
         sign = self.signs[k]
         key = (part, e)
@@ -151,20 +186,8 @@ class RowScaled:
         if emit:
             check(key not in self.cache, "repeated expert")
         if key not in self.cache:
-            w = routed.source[part][0][e].numpy()
-            ref = rotate(w, sign)
-            six = k == 512 and routed.index >= 5
-            codes, unit, meta = fit(ref, 63 if six else 15, 4 if six else 1)
-            scale = (unit * 4096).astype('f2').astype('f')
-            check(np.all(np.isfinite(scale) & (scale >= 2**-14)), 'scale')
-            if k == 2048:
-                improvement = compensate(ref, scale, codes, meta, self.basis)
-                check(improvement.min() >= -1.e-12, 'objective increased')
+            codes, scale, meta, bits = self.encode(routed, part, e)
             self.cache[key] = codes, scale
-            if part not in self.checked:
-                rel = np.linalg.norm(ref - codes*(scale[:, None]/4096))/np.linalg.norm(ref)
-                print('row check', routed.index, part, e, float(rel), flush=True)
-                check(rel < .30, 'weight mapping')
         codes, scale = self.cache[key]
         v = rotate(x.contiguous().numpy(), sign)
         peak = np.abs(v).max(axis=1, keepdims=True)
@@ -177,5 +200,5 @@ class RowScaled:
         y = (raw.astype('f')*scale)*(d/4096)
         if emit:
             self.capture.save(routed.index, part, x.numpy(), sign, codes, scale,
-                              meta, 6 if six else 4, a, d, raw, y)
+                              meta, bits, a, d, raw, y)
         return torch.from_numpy(y)

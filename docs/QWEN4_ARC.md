@@ -22092,3 +22092,127 @@ Rows field precedes order, layer, part and earlier sample fields.
     4 1 5 0 31.9477 68.8960 68.8987 31.8924 32.0029 69.0572 68.8573 31.9084 68.927 31.938 2.158
     4 1 5 1 32.1291 68.9766 68.8841 31.9529 31.9349 68.8422 68.7827 32.0284 68.871 32.011 2.151
     4 1 5 2 44.8723 76.7697 76.4902 45.0366 44.7547 76.4907 76.2757 44.9040 76.507 44.892 1.704
+
+### Held-out ordered activation and native weight export
+
+Run the same isolated quality environment with --row-export
+once. Use 12 newly authored windows (first 112 tokens, 1332
+labels) independent of the earlier development and calibration
+sets. Keep the 256 calibration inputs and all conversion choices
+unchanged. Compare the BF16 teacher, Q4_K_M, compensated PyTorch
+SiLU and compensated ordered row_int arithmetic independently
+in that order. Same Engram policy, no KV compression. Require all
+six existing aggregate gates for ordered vs GGUF, also report
+the PyTorch arm and raw metrics per window. Max absolute gate
+must stay below 80 on the ordered arm. No speed qualification.
+
+Emit all 40 layers under a new private row-v1 directory next
+to the converted Unbound model. Verify every integer code
+and scale and read back each file digest. FP32 gate/up then
+down signs precede expert-major gate/up/down strips. Include
+409600 extra bytes for the signs. Manifest only after source
+and input checks and complete scoring. Stop on error. Retain
+for native loader and engine verification if eligible. Review
+after held-out verdict and remove incomplete experiments.
+
+3d2f996d7e stopped before model loading or export at the
+length check (windows 1 and 6 had 110 and 102 tokens).
+Append one sentence each without changing earlier text.
+Repeat the same plan and all checks.
+
+17c6ec605a passed all 40 layers and all six aggregate gates
+for both arms. All 10240 experts exported and checked. Largest
+absolute ordered gate 37.18504. First different teacher routing
+overlap between the two candidate arms at layer 3. Versus GGUF,
+ordered KL +3.43%, KL95 +4.03%, JS +3.24%, PPL −0.94%, top1
++0.901 points and top5 −0.300 points. Six of twelve individual
+windows improved on KL. These independently routed trajectories
+differ even at the same weights. This does not establish uniform
+improvement or production equivalence. Engram excluded from bpw
+and included in model execution. Adding signs to the earlier
+payload gives 22615396864 B, 5.163685 bpw.
+
+    window teacherPPL then [KL KL95 JS PPL top1 top5] for GGUF, row and ordered
+    0 19.9457834 0.1428893 0.5319013 0.0296926 24.8585294 0.8648649 0.9909910 0.1301955 0.4117518 0.0278603 24.9821233 0.8648649 1.0000000 0.1344727 0.4570493 0.0287521 25.3735779 0.8558559 1.0000000
+    1 29.7170007 0.1202586 0.4050982 0.0262382 35.9830298 0.8378378 0.9909910 0.1571025 0.6865376 0.0334216 37.6678575 0.8378378 0.9729730 0.1657934 0.7264504 0.0344005 37.0182936 0.8738739 0.9729730
+    2 8.1272943 0.0592966 0.2039332 0.0139226 8.7553067 0.9009009 1.0000000 0.0397568 0.1385412 0.0095552 8.3523616 0.9189189 1.0000000 0.0372992 0.1146269 0.0089099 8.4724080 0.9189189 1.0000000
+    3 16.6930945 0.0740355 0.2570770 0.0170383 18.0722979 0.8648649 1.0000000 0.0713473 0.3036601 0.0166755 18.3162727 0.8738739 0.9909910 0.0637028 0.2699190 0.0150627 18.6055375 0.8738739 0.9909910
+    4 2.6653630 0.0110865 0.0592917 0.0026241 2.7610644 0.9549550 1.0000000 0.0102468 0.0495851 0.0023972 2.7709191 0.9729730 1.0000000 0.0109850 0.0597145 0.0025550 2.8137519 0.9819820 1.0000000
+    5 2.3325294 0.0136315 0.0738201 0.0030890 2.3519435 0.9909910 1.0000000 0.0102124 0.0471064 0.0023644 2.3390257 0.9909910 1.0000000 0.0100449 0.0470088 0.0023741 2.3258339 0.9909910 1.0000000
+    6 28.8547467 0.1624771 0.4551287 0.0342652 36.5205894 0.7837838 0.9819820 0.1768766 0.6244809 0.0367775 34.7840912 0.8108108 0.9729730 0.1853344 0.5669715 0.0390760 33.3728791 0.8018018 0.9729730
+    7 6.1034965 0.0833999 0.3354953 0.0183811 7.4167089 0.8828829 1.0000000 0.0792101 0.2807779 0.0160693 7.4240501 0.9009009 1.0000000 0.0876226 0.3392818 0.0183290 7.5383601 0.8828829 1.0000000
+    8 10.9853060 0.0618157 0.2605631 0.0139937 11.6506335 0.8738739 1.0000000 0.0610239 0.1789531 0.0141343 12.0417465 0.9279279 1.0000000 0.0663296 0.1960688 0.0152971 11.7470096 0.9279279 1.0000000
+    9 25.9865253 0.1147271 0.4582286 0.0260771 31.3754251 0.8468468 0.9909910 0.0922036 0.2790434 0.0213344 29.4148566 0.8558559 0.9819820 0.0994590 0.2804909 0.0231746 28.5105433 0.8378378 0.9819820
+    10 5.0521124 0.0227475 0.0889064 0.0055489 5.3225722 0.9549550 1.0000000 0.0339593 0.0973151 0.0079099 5.4868616 0.9189189 1.0000000 0.0354265 0.0995310 0.0082389 5.4606679 0.9279279 1.0000000
+    11 10.2927686 0.0685352 0.1904775 0.0143837 10.6710868 0.9009009 0.9909910 0.0771104 0.2064147 0.0163954 10.2058611 0.8918919 0.9909910 0.0704773 0.2057187 0.0157276 10.3508255 0.8918919 0.9909910
+    all 10.2256360 0.0779084 0.3194055 0.0171045 11.4669603 0.8881381 0.9954955 0.0782704 0.3068189 0.0170746 11.3923436 0.8971471 0.9924925 0.0805789 0.3322768 0.0176581 11.3591190 0.8971471 0.9924925
+
+Model conversion source 17c6ec605a7bebe1b1275d23c89cce317780d645.
+/home/yayoi/.local/share/strata-sycl/models/qwen4-35b-a3b/Unbound-Q4_K_M/row-v1-daq_whbr
+manifest SHA256 87d0ae32fbfcbb02bd07a8e18f0da4d514465b6a3ee68a6814455f1807fc128e.
+Hold for mmap readback and native qualification. No model speed
+claim. Model inputs are the same 38 checked files as before.
+
+Build an expert-only contiguous overlay for the single-file
+layout required by the Arc FileExpertSource. Use STRATA_ROW_EXPORT
+pointing at the above model and /usr/bin/python3 -IB
+bench/sycl/row_int/overlay.py HEAD once. New code and existing
+owned row_int CPU kernels, no external code. Require exact
+layer hashes reconstructed from weight and sign files, extent
+checks on all records and ten malformed cases rejected. Compare
+AVX2 M4 vs M1 on first/last expert at each layer using synthetic
+FP32 inputs, bitwise for 655360 outputs and independent INT64
+down replay on the last rows. Stop on mismatch. No throughput
+claim or production registration. Keep verified overlay for
+CPU/GPU engine integration. Retire redundant converted layer
+payloads after readback, preserve the manifest and source.
+
+2f94bb5266 passed all CPU and layout gates. Rechecked both
+copies against their original manifests, then removed the
+19524894720 redundant intermediate bytes and the verified
+temporary component. Preserve the source manifest and use
+STRATA_ROW_OVERLAY and STRATA_ROW_READY with the final files.
+
+    output /home/yayoi/.local/share/strata-sycl/models/qwen4-35b-a3b/Unbound-Q4_K_M/row-mmap-bondn7mq
+    ready 7c0ba39cfd96f9fe667e1015951889e29d1cc103c9733a82bf44d655768a349b {"source": "87d0ae32fbfcbb02bd07a8e18f0da4d514465b6a3ee68a6814455f1807fc128e", "revision": "17c6ec605a7bebe1b1275d23c89cce317780d645", "files": {"experts.bin": "6cd52c8166002298529541e68a5b26120f864e66b98a8eb0dee44387c6d44bcb", "row-signs.bin": "c60f03c1c8b0c292c8faa4cd0d3b6f3e875c04c8efe7dfbd65f708ac409ede93", "native_experts.txt": "35095c3e909d449e5d1e373218a10c60985c23305ff38b54e8bc6b4077ad2d90"}}
+    component 152120 747a6cce0f2dddf2ea6233a45dedc311d947ca25b32886c80cdc9350cb0237bf
+    PASS 10240 records 80 jobs 655360 outputs 163840 scalar 10 rejects
+
+Next repeat the same overlay.py plan with the verified
+STRATA_ROW_OVERLAY and STRATA_ROW_READY above. Add native
+four-row B570 execution at both endpoints of every layer,
+including input transforms, combined gate/up launch, ordered
+SwiGLU inside down input preparation, and integer XMX down.
+Require bitwise down steps, A8 and 655360 final FP32 outputs
+against AVX2 without staging intermediates between kernels.
+Require clean journal and existing validation controls.
+Same retirement and stop rules. Not an E2E or speed test.
+
+92b0bb0e5c stopped at device compilation (3 errors obscured
+by deprecated barrier diagnostics). No executable or GPU run.
+After verifying inputs retired host.o 79640 bytes SHA256
+dde04b9476ec0728d83b134e43ecf63b78cd1b295116a0bbe01060645a6a9af0.
+Use group barriers and show the first diagnostics. Repeat unchanged gates.
+
+782356b7fc isolated missing cmath for std::sqrt. No device
+run. Verified and retired the identical host object. Add the
+direct include and repeat the same plan.
+
+6f449f5330 passed the full-job B570 comparison on the verified
+overlay. All 80 first/last expert jobs matched AVX2 down A8,
+steps and final bits including both down widths. All 655360
+outputs checked. No journal fault matched. Host and component
+retired after input verification. Synthetic FP32 inputs, real
+weights. This tests single-expert, four-row execution with no
+weighted combination or live cache. No engine speed claim.
+
+    component (79640, 'dde04b9476ec0728d83b134e43ecf63b78cd1b295116a0bbe01060645a6a9af0') (340440, 'd9545f9b82ee039b09ef6a046c0deffdb05a7b8fc6f28332d36a4d27d5b45638')
+
+Keep the expert overlay and the 40-layer manifest for the
+next native prefill and irregular decode checks. Existing
+dense, Engram and draft assets are unchanged. The layout
+marker deliberately rejects legacy readers, pending full
+engine integration. Validate multi-expert launch, bounds,
+placement, per-phase cost and generation before adoption.
+The G25 panel remains reserved for the separate placement
+replay and the ordinary and unified builds are unchanged.
