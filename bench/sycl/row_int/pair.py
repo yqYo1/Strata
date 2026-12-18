@@ -1,6 +1,7 @@
 """Compare activation and weight reuse for CPU expert jobs on the verified overlay."""
 import fcntl
 import json
+import os
 from pathlib import Path
 import sys
 import tempfile
@@ -23,7 +24,11 @@ def main():
     reference = git(ROOT, "show", BASE + ":" + headers + "qwen4_row_decode.hpp")
     prior = reference.replace(b"qwen4_row::decode", b"qwen4_row::prior")
 
+    trace = os.environ.get("STRATA_ROW_ROUTES")
+
     def stamps():
+        if trace:
+            check(digest(Path(trace))=="0723855e14971322041bd835d05e5892706dedec4478a59e356ba0c3f20d2ebb","replay")
         return {p.name: (s.st_dev, s.st_ino, s.st_size, s.st_mtime_ns, s.st_ctime_ns)
                 for p in MODEL.iterdir() for s in [p.stat()]}
 
@@ -53,9 +58,17 @@ def main():
     for order in (0, 1):
         guard(overlay=True)
         check(identity() == record and old.read_bytes() == prior and stamps() == frozen, "inputs")
-        log = command([target, MODEL, str(order)], tmp, environment, 180)
+        log = command([target, MODEL, str(order)] + ([trace] if trace else []), tmp, environment, 180)
         print(log, flush=True)
         lines = iter(log.splitlines())
+        if trace:
+            for mode in (3,2,1,0,0,1,2,3)*2:
+                arm = mode ^ (3 if order else 0)
+                row = next(lines).split()
+                check(row[:3]==["pool",str(arm),str((6835,5210,6226,5007)[arm])] and
+                      len(row)==4 and 0<float(row[3])<180000,"pool sample")
+            check(list(lines)==["PASS"],"receipt")
+            continue
         for layer in (0, 5):
             for workers in (1, 5):
                 row = next(lines).split()

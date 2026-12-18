@@ -23969,3 +23969,467 @@ Next test uneven routing and reduction under mixed placement.
 G25 and overlay retained for their respective open checks.
 
 Indexed the four paired CPU component comparisons without extrapolating TG.
+
+### Row-v1 mixed decode reduction
+
+G22 identified two redundant passes in the native plan. Test
+our sparse absolute output with real row-v1 expert weights.
+Independent code using the pinned Niko MIT native_moe FP32
+contract, no imported source. New decode-only combine takes
+one ownership byte per token. Compare copying mapped CPU rows
+into vacant device slots then reducing against reading directly
+in the ordered reduction. Each CPU hit requests 8192 bytes,
+independent of strategy. No PCIe saturation assumption.
+
+Run pinned overlay.py as in 8139665231 with STRATA_ROW_MIX=1
+instead of PARITY, full host/device rebuild. Keep all prior gates.
+Order -1 adds 263 mixed cases. All layers batch 8, 0/1/2/4/8
+CPU slots per token, then L5 batches 1..7 with 0..8. Synthetic
+tokens, router weights and shared rows, rotating slot assignments,
+uneven groups, CPU pairs and odd tail, staged device split.
+Check assignment, every GPU row, CPU pairs vs AVX2 singles,
+ordered FP32 first product, seven FMAs and shared add bitwise
+plus double bound 6e-7 times absolute term sum + 1e-37, guards,
+unowned mapped NaNs and device holes. Stop on fault or mismatch.
+
+Then order 5 UR rehearsal and clean 3 and 4 (independent
+processes). Batch 1/2/8 at L5 and 0/1/2/4/8 mapped rows per
+token. Two warm samples then 01100110 and inverse, 0 copy,
+1 direct. Wall us per call through queue completion, 64 repeats
+per sample with the same addresses, map and expert data.
+Require exact outputs after each block and lower mean in both
+orders by shape for follow-up. This excludes mask generation,
+publication, expert execution and overlap. No end-to-end or
+quality decision. Retire temporary products after verification.
+
+Mixed reduction result 0939a786598edca5f8764ed73a9aebcaa9965f14.
+    build directory /tmp/strata-row-overlay-nd4n3pzr
+    component (125496, 'fca46e8f523df6383af17bce7f01f8828feb3324bb38f56ea0056773dc992b26') (685664, '56584408befaa9fdc3c80470a595cb7e0afe165735dc0dad84259bb5af691138')
+    order -1
+    PASS 10240 records 80 jobs 655360 outputs 163840 scalar 10 rejects 165 plans 2268 hits 263 mixes
+
+UR rehearsal passed. Clean batch, CPU slots per token and eight us samples.
+
+    order 3
+    mix 1 0 34.6972 17.1405 17.5714 36.6376 39.2267 19.8551 18.5561 31.6441
+    mix 1 1 25.4025 12.0844 12.1943 24.8281 24.5790 12.2591 12.4460 25.2057
+    mix 1 2 24.7603 12.3101 12.7289 24.5421 34.3722 17.4761 17.6160 32.3686
+    mix 1 4 33.7410 20.6014 21.0104 34.5248 37.2893 20.6994 20.7964 33.8210
+    mix 1 8 26.4318 20.3583 23.6272 34.9126 35.6912 23.1887 22.9898 27.0089
+    mix 2 0 25.4361 13.2054 13.3143 22.3871 21.9099 11.6675 11.4579 21.8555
+    mix 2 1 36.3825 19.6978 18.6890 24.1014 24.1776 12.2625 12.2121 24.2418
+    mix 2 2 24.1543 13.4352 13.3341 24.2688 24.2467 13.1404 13.1828 24.0950
+    mix 2 4 24.6169 21.0161 24.8043 40.5451 37.5601 23.3844 21.2421 31.4298
+    mix 2 8 40.0161 36.7677 37.0606 40.3928 40.3658 37.0953 36.9283 40.1052
+    mix 8 0 21.7748 11.0172 11.3040 21.1818 26.5077 14.0551 13.9181 27.5435
+    mix 8 1 35.0870 23.0150 23.1099 35.8389 35.9395 24.0283 23.3667 35.6468
+    mix 8 2 40.2168 37.5061 36.9704 40.4311 40.2758 37.7627 37.0861 40.3898
+    mix 8 4 72.8301 70.1010 69.5803 73.2399 72.7108 69.9202 69.3638 72.8345
+    mix 8 8 136.9938 135.1747 134.3198 137.5840 137.1912 134.4011 134.5892 137.1059
+    PASS
+    order 4
+    mix 1 0 16.8992 35.3157 34.3013 17.8708 18.3358 36.5857 36.1110 19.0436
+    mix 1 1 19.0502 28.6104 27.3015 14.3976 12.8068 24.2921 24.5923 11.9497
+    mix 1 2 18.1181 33.1565 33.2959 17.5469 16.7576 29.9407 33.3572 17.6719
+    mix 1 4 15.6242 22.9614 23.1737 13.2744 13.0670 22.6828 32.5298 20.0640
+    mix 1 8 23.1775 34.4088 34.7424 23.5223 23.1482 34.5738 36.4035 23.2326
+    mix 2 0 13.8482 27.6328 29.4593 13.7059 13.6678 27.6847 28.2846 13.7140
+    mix 2 1 17.3418 32.3332 32.7999 16.6553 16.8518 33.6450 25.9112 11.5255
+    mix 2 2 12.6847 22.9259 22.5363 12.9377 13.2398 22.9259 21.6280 13.0931
+    mix 2 4 20.3528 24.8608 28.3310 20.7376 20.8118 26.0307 30.9413 20.8371
+    mix 2 8 35.9322 40.2846 40.2616 37.0748 37.0549 40.0999 40.7276 37.0103
+    mix 8 0 14.9197 29.6176 28.2433 13.9415 14.0657 28.1932 27.6375 13.8987
+    mix 8 1 20.7612 24.2124 24.4441 21.2811 20.8105 24.8899 24.0289 20.7041
+    mix 8 2 37.0119 40.3632 40.1010 37.6092 37.5357 40.3032 39.7719 36.9159
+    mix 8 4 70.5326 72.6524 72.6244 70.5697 70.1143 72.9165 72.8700 71.4694
+    mix 8 8 137.1095 137.3606 138.7988 134.6032 135.3214 137.3869 136.9988 134.9422
+    PASS
+    closed
+
+Batch, CPU slots, means A B in order 3 then A B in order 4 and B gate.
+
+    1 0 35.5514 18.2808 35.5784 18.0373 true
+    1 1 25.0038 12.246 26.1991 14.5511 true
+    1 2 29.0108 15.0328 32.4376 17.5236 true
+    1 4 34.844 20.7769 25.3369 15.5074 true
+    1 8 31.0111 22.541 35.0321 23.2702 true
+    2 0 22.8972 12.4113 28.2654 13.734 true
+    2 1 27.2258 15.7153 31.1723 15.5936 true
+    2 2 24.1912 13.2731 22.504 12.9888 true
+    2 4 33.538 22.6117 27.5409 20.6848 true
+    2 8 40.22 36.963 40.3434 36.7681 true
+    8 0 24.252 12.5736 28.4229 14.2064 true
+    8 1 35.6281 23.38 24.3938 20.8892 true
+    8 2 40.3284 37.3313 40.1348 37.2682 true
+    8 4 72.9038 69.7413 72.7658 70.6715 true
+    8 8 137.2187 134.6212 137.6363 135.4941 true
+
+All 263 assignment cases passed, no driver fault matched.
+Temporary products retired. Direct beats copy in both
+orders on all 15 shapes. At T8 with two mapped rows/token
+the saving is 3.00 and 2.87 us per layer. With eight it
+saves only 2.60 and 2.14 us. The latter requests 524288 bytes
+per call, equivalent to ~3.88 GB/s of logical mapped reads.
+This is not measured PCIe throughput. At zero CPU slots the
+control still launches a redundant copy. Test contiguous
+vector loads in direct mode against its scalar path before
+interpreting the high mapped cost. No engine integration.
+
+Repeat the full 0939a78659 mixed plan and gates with direct
+selection fixed. Retire the slower copy arm. Compare A scalar
+vs B contiguous four-float loads, FMA and stores, unchanged
+order and requested bytes. Both products rebuilt. Same pinned
+overlay.py STRATA_ROW_MIX=1 invocation, independent clean
+orders, 263 mixes, temporary retirement and stopping rules.
+
+Four-lane mixed reduction 641d2239c3e6186b34f378e3d10e9fd030945581.
+    build directory /tmp/strata-row-overlay-4xzflcvt
+    component (125496, 'fca46e8f523df6383af17bce7f01f8828feb3324bb38f56ea0056773dc992b26') (669096, '0411205997956c82d613a5602d39db59f808df34aa420b17178831935870338b')
+    order -1
+    PASS 10240 records 80 jobs 655360 outputs 163840 scalar 10 rejects 165 plans 2268 hits 263 mixes
+
+UR rehearsal passed. Clean batch, CPU slots per token and eight us samples.
+
+    order 3
+    mix 1 0 12.0513 11.9943 12.5108 12.0037 11.9519 12.4519 12.5067 13.6321
+    mix 1 1 13.4109 12.9366 11.6686 11.9076 11.7451 11.5588 11.3442 11.7293
+    mix 1 2 17.3527 17.0058 17.1666 17.4327 17.9534 17.1511 17.5298 18.1118
+    mix 1 4 20.2327 19.2125 19.1854 13.6304 13.1601 12.7594 11.7176 13.2071
+    mix 1 8 24.1916 22.5618 22.9733 23.2597 23.7096 22.8063 22.7476 23.7158
+    mix 2 0 16.7951 17.5461 16.1129 15.6417 13.6418 15.3104 15.6415 15.8355
+    mix 2 1 17.4266 18.8466 18.3274 18.9127 19.1950 17.8607 17.6204 19.0210
+    mix 2 2 16.4554 12.0482 13.7375 21.5150 20.9841 19.6677 19.8717 21.4852
+    mix 2 4 24.7343 22.8869 22.4761 24.4831 24.4090 15.4787 15.6736 21.0954
+    mix 2 8 38.5646 26.5698 26.3137 37.1399 37.2955 26.3628 26.3821 38.3855
+    mix 8 0 11.5541 11.6708 12.2292 10.9326 11.0886 11.5101 10.8472 10.5831
+    mix 8 1 20.8902 15.2193 15.5019 23.1789 23.1803 21.9700 21.7205 22.9663
+    mix 8 2 37.1109 25.6407 25.3160 37.1662 37.1584 25.2343 25.6377 37.1682
+    mix 8 4 70.5024 45.4299 45.5531 70.1670 69.9335 45.3549 45.3853 69.5103
+    mix 8 8 135.4883 86.1807 86.3734 134.7587 135.0874 86.3480 86.3158 134.3429
+    PASS
+    order 4
+    mix 1 0 18.2446 17.8390 17.0268 17.6445 23.1264 20.1765 12.5114 12.5119
+    mix 1 1 12.1997 12.9333 11.9386 12.3705 12.5850 13.9939 14.4449 13.7955
+    mix 1 2 12.5368 12.8369 12.9469 12.3057 12.5964 12.6196 12.7065 12.7861
+    mix 1 4 12.9508 13.2696 14.3298 13.3489 13.8096 13.7109 14.2791 13.4472
+    mix 1 8 16.1882 21.3338 20.9973 16.3620 16.2377 21.4185 21.4470 16.2712
+    mix 2 0 12.1656 12.5587 12.3384 12.2669 13.1114 13.7539 11.8941 11.9616
+    mix 2 1 11.3813 11.8146 11.0676 11.4773 12.2346 13.3901 12.1072 11.6971
+    mix 2 2 11.7528 12.9397 13.0540 10.5059 11.6802 12.9898 13.1387 10.9323
+    mix 2 4 15.4117 20.4235 20.4674 15.1032 15.0819 20.4791 20.5322 15.3220
+    mix 2 8 25.3250 36.3454 36.4012 25.5754 25.7960 37.2817 37.1117 25.9544
+    mix 8 0 12.8851 12.2220 11.9353 12.7475 13.2841 12.1604 12.2893 17.6727
+    mix 8 1 23.0959 27.0815 26.6784 23.5671 24.0203 28.9643 28.0651 25.8051
+    mix 8 2 30.6890 37.9143 37.7521 30.6860 31.3822 37.5043 37.4464 28.9105
+    mix 8 4 45.8100 70.6182 70.1988 45.7358 45.7893 70.1316 69.9496 45.7026
+    mix 8 8 86.2536 134.6908 135.1945 86.1099 86.1952 135.5870 135.3150 86.2679
+    PASS
+    closed
+
+Batch, CPU slots, means A B in order 3 then A B in order 4 and B gate.
+
+    1 0 12.4098 12.3659 16.8884 17.8819 false
+    1 1 12.1982 11.8771 13.3277 12.7377 true
+    1 2 17.7127 17.2133 12.7775 12.5563 true
+    1 4 15.0576 15.7187 13.8974 13.3891 false
+    1 8 23.7192 22.7722 21.2992 16.2648 true
+    2 0 15.4785 16.1527 12.6363 12.3764 false
+    2 1 18.6388 18.1638 12.0949 11.6976 true
+    2 2 20.1099 16.3313 13.0305 11.2178 true
+    2 4 23.6804 19.1288 20.4756 15.2297 true
+    2 8 37.8464 26.4071 36.785 25.6627 true
+    8 0 11.0396 11.5643 12.1517 14.1473 false
+    8 1 22.5539 18.6029 27.6973 24.1221 true
+    8 2 37.1509 25.4572 37.6543 30.4169 true
+    8 4 70.0283 45.4308 70.2245 45.7594 true
+    8 8 134.9193 86.3045 135.1968 86.2066 true
+
+UR and clean checks passed, no matched driver error, verified
+products retired. Four lanes beat scalar in 11/15 comparisons,
+including all T2 and T8 with CPU rows. T1 four mapped slots and
+all CPU-free cases fail. T8 two mapped slots fell from 37.40 to
+27.94 us and eight slots from 135.06 to 86.26 us. Compare
+wider vector access. These are row-v1 times, no G25 gain claim.
+
+Repeat 641d2239c3 gates and mixed plan unchanged with
+A four lanes, B eight lanes. Same ordered arithmetic,
+addresses, component controller invocation, product
+verification and retirement. Retain scalar for T1 and
+CPU-free comparisons. No inferred engine gain.
+
+Eight-lane mixed reduction f04294185b572a1306c94501b7cdf1df760298bc.
+    build directory /tmp/strata-row-overlay-_cv929mw
+    component (125496, 'fca46e8f523df6383af17bce7f01f8828feb3324bb38f56ea0056773dc992b26') (677288, 'a3446dd46a6ca42c8cd7d222288d87f951db44a6dcf11a6da808d1d21db185f4')
+    order -1
+    PASS 10240 records 80 jobs 655360 outputs 163840 scalar 10 rejects 165 plans 2268 hits 263 mixes
+
+UR rehearsal passed. Clean batch, CPU slots per token and eight us samples.
+
+    order 3
+    mix 1 0 12.1238 12.4159 16.3571 16.3371 16.3333 16.1130 16.4318 16.2885
+    mix 1 1 13.0692 13.2417 12.6252 12.1803 12.2944 12.8956 12.3727 12.3409
+    mix 1 2 12.4734 12.6759 12.6474 14.4613 18.3698 19.2331 18.8258 18.2438
+    mix 1 4 19.8103 18.9860 12.6186 12.6031 12.9295 12.6240 12.8774 13.2270
+    mix 1 8 25.1373 24.9456 24.6404 23.9265 23.5727 24.9995 25.0042 24.4235
+    mix 2 0 16.3119 16.9559 18.6884 16.5446 16.3095 17.1134 17.0141 16.5581
+    mix 2 1 18.0304 12.6118 12.3635 12.8355 12.4580 12.7124 12.5862 12.6762
+    mix 2 2 12.8234 13.2887 13.4292 14.6509 20.3852 21.3254 21.5804 19.7858
+    mix 2 4 24.3110 25.0735 25.2495 22.5448 23.0003 25.0959 24.9494 22.9705
+    mix 2 8 26.1326 29.7256 29.7589 26.4547 26.4048 30.0770 30.1545 26.6510
+    mix 8 0 17.5673 18.2668 18.6445 16.2578 18.0732 18.3859 18.3185 16.7907
+    mix 8 1 23.2183 23.0763 23.5377 22.5973 23.1139 23.2798 23.3913 23.4090
+    mix 8 2 25.6823 26.3595 26.2717 25.3862 25.4325 26.2785 26.0721 25.2684
+    mix 8 4 45.4937 46.5326 46.6669 45.4889 45.5388 46.7447 46.5758 45.4119
+    mix 8 8 86.3290 86.9812 87.3093 86.3568 86.2041 87.3120 87.0260 86.4004
+    PASS
+    order 4
+    mix 1 0 11.1291 11.5704 12.8998 11.2886 11.2980 11.3481 10.8091 10.3883
+    mix 1 1 15.0103 15.2156 11.1805 11.3315 10.7789 10.7772 11.0687 11.2911
+    mix 1 2 11.8509 11.1734 11.1728 11.0753 11.9762 13.5343 11.0801 10.7053
+    mix 1 4 12.0339 10.9533 11.6279 12.1667 12.1365 10.6596 10.6069 11.8818
+    mix 1 8 18.9842 16.5357 16.1015 24.0446 23.2670 21.9606 22.3706 23.4206
+    mix 2 0 10.8822 11.0626 11.5557 11.2390 11.6650 11.4867 11.2651 11.7642
+    mix 2 1 12.4724 12.2118 12.2879 12.4040 12.1086 12.1479 12.6402 11.4497
+    mix 2 2 13.0579 11.6294 11.4510 13.2387 13.3137 11.5327 11.6798 13.1733
+    mix 2 4 18.6741 15.4186 15.8461 18.7792 18.7987 15.0581 15.3953 18.7953
+    mix 2 8 30.2275 25.4951 25.3525 30.3214 30.4468 25.8732 25.8138 30.5280
+    mix 8 0 11.6723 11.0887 11.3422 10.9549 11.4766 10.6562 10.9308 10.9237
+    mix 8 1 15.8302 15.5546 15.1197 15.8731 15.8402 16.2832 15.1807 15.7487
+    mix 8 2 26.1114 25.3182 25.1161 26.2612 26.0105 25.1634 25.1056 26.0709
+    mix 8 4 46.4185 45.4628 45.3900 46.6636 46.5216 45.3763 45.4109 46.7148
+    mix 8 8 87.1041 86.1634 85.7033 87.1019 87.1605 85.9076 85.8431 87.2580
+    PASS
+    closed
+
+Batch, CPU slots, means A B in order 3 then A B in order 4 and B gate.
+
+    1 0 15.2707 15.3294 11.6569 11.026 false
+    1 1 12.4712 12.7838 12.0605 12.1029 false
+    1 2 15.8871 15.8455 11.7402 11.4019 true
+    1 4 14.6425 14.2765 10.9619 12.0547 false
+    1 8 24.265 24.8974 19.2421 22.4291 false
+    2 0 16.431 17.4429 11.3425 11.3876 false
+    2 1 14 12.5685 12.3219 12.1087 true
+    2 2 16.9113 17.4059 11.5732 13.1959 false
+    2 4 23.2066 25.0921 15.4295 18.7618 false
+    2 8 26.4108 29.929 25.6336 30.3809 false
+    8 0 17.1722 18.4039 11.0045 11.2569 false
+    8 1 23.0846 23.3213 15.5346 15.823 false
+    8 2 25.4424 26.2454 25.1758 26.1135 false
+    8 4 45.4833 46.63 45.41 46.5796 false
+    8 8 86.3226 87.1571 85.9043 87.1561 false
+
+All numerical checks passed, no driver fault matched. Retired
+verified products. Eight lanes won only T1 with two CPU slots
+and T2 with one. T8 lost all five comparisons. Keep four lanes
+for T8 with CPU rows and scalar control for low transfer volume.
+Drop the eight-lane candidate pending evidence with other shapes.
+
+### G25 decode route observer for mixed row-v1
+
+Restore 641d2239c3 scalar/four-lane fixture exactly. Use a
+private observer linked against the pinned native panel build.
+Run /usr/bin/python3 -IB bench/sycl/row_int/routes.py HEAD_SHA.
+Use existing capture checks, compiler, generated configuration,
+libraries and link with new verify.o before static engine
+archives. No class/header change. Own probe at the existing
+checked doorbell consumer, full input/ids/weights publication
+through Niko's existing publisher on the serviced path. Fixed
+placement, same NVFP4 request as observe.py except GEN 32.
+Record effective host table per layer. No performance claim.
+
+Require successful checked request, 957 refills, complete
+ordered 40-layer windows, finite nonempty activations, legal
+unique top eight with finite nonnegative nonempty weights,
+fixed table, at least one multi-token window, driver and
+identity checks. Stop on error. Retire the verified private
+products. Keep the successful temporary routes only until
+uneven CPU/GPU replay and timing. This captures stock
+trajectories, not the row-v1 distribution after feedback.
+
+Route capture bc62d1b6a0546db3d8af994a7b71e1b8fa70d97d passed.
+Private rebuilt products verified and retired. Kept /tmp/strata-route-guq0gmt_/routes.bin
+only for immediate replay.
+
+    {'verify.cpp': (276707, '5237b6d270e370af323217085b750d1803916655077937e77d24ff4d0634526d'), 'verify.o': (944656, '5f7f38c27c2032d5b07886c1b83894f3aae0abaa908256af5f9d62e6f56f6f68'), 'strata': (165244024, '34925f8bf55611935549bcf4876a9a918a4b5184d56ec535020f97137508ea93')}
+    launch 749e6136d21226a053376d6488c7a803123c2609f814995edc1bd4386bfc5b7f
+    routes 15686400 0723855e14971322041bd835d05e5892706dedec4478a59e356ba0c3f20d2ebb [1, 3, 5, 2, 4, 2, 8, 8, 2, 6, 3, 2] 7885 14720
+
+32769 fresh, 32 generated, 20/34 accepted, 957 slots refilled,
+12 windows, 46 verifier rows, 40 layers, 7885/14720 GPU hits
+in both engine receipt and host table lookup. For each layer
+window group equal expert ids and count groups at widths 1..8.
+GPU 2451 1100 468 191 82 56 32 12. CPU 3263 915 276 117 40
+22 6 9. Pair opportunities sum floor(width/2) over CPU groups,
+1625 pairs covering 3250 of 6835 hits. Cold fixed placement
+with a short generation, not representative of adaptive service.
+
+Rebuild overlay.py with STRATA_ROW_ROUTES pointing to the
+pinned payload, replacing MIX. UR order -1 only. Use actual
+X, ids, routing weights and host placement for every frame,
+then invert all assignments. Use identical synthetic shared
+addend in both. Compare CPU paired gathers (including
+nonadjacent tokens), odd tails, and both GPU lists against
+row-v1 CPU single jobs. Require the same exact weighted sum
+and double gates as 0939a78659 with scalar and four lanes
+for both placements. Check complete frames, guards and driver.
+Stop on first error. Retire products after verification. Keep
+input for measured CPU service on these uneven groups.
+
+Mixed trajectory result 1f3abb0b82e29628108a31e01710d0197129bf83. Passed.
+No matched journal fault. Products checked and retired.
+
+    build directory /tmp/strata-row-overlay-k9j4t0ds
+    component (128760, '3b6e38de68b0cbd6f209f9c9caa1713f9c36a60fb779589e19e6963648a99339') (673200, '1a2ed49444f471e4812e6159816ec431cde5bcfe27f0b01c8152b5dcf6d82da8')
+    order -1
+    replay 0 480 46
+    replay 1 480 46
+    PASS
+    closed
+
+Observed and inverted assignments both passed all 480 layer
+frames. Each placement checked 14720 contributions against
+single-row CPU results, 3768320 weighted FP32 outputs per
+combine method. Shared term synthetic. No live concurrency
+or full-generation equivalence claim.
+
+Run pair.py at committed HEAD with STRATA_ROW_ROUTES set as
+above. Same controller and AVX2 build controls, prior.hpp
+reference, five pinned workers, dynamic atomic task index and
+one dispatch and finish barrier per layer. Time the full CPU
+share of the original 480 frames, including grouping, gather
+and scatter. Modes 0 singles, 1 pairs with single tails,
+2 fours with single tails, 3 fours with pair and single tails.
+Require 6835, 5210, 6226, 5007 tasks respectively and exact
+FP32 agreement at all CPU and untouched GPU slots vs prior
+after every sweep. Four warm then 32100123 twice, then
+inverse in an independent process. Advance by lower mean
+in both orders per contrast 1,2 vs 0 and 3 vs 0,1,2.
+Stop on failure. Keep individual ms for the 12 windows
+together, exclude validation and setup. Retire verified
+products. Review trace for cleanup or a measured scheduling
+follow-up, no PP or TG extrapolation.
+
+Uneven CPU result 4bbb4e92b4cf45ab47918cd09b45612b66a1d126. Exit 0,
+all jobs and guards passed. Verified and retired products.
+Raw rows mode, tasks, wall ms through all 480 barriers.
+
+    /tmp/strata-cpu-pair-n2zfdg7o
+    {'component': (199248, '6be7811cf6f72b09897da7e3ccb8e9f0a617a4808be95cac34368bf4ccc3acfd'), 'prior.hpp': (8422, '43848c22c4d6d40042d5abdcde10963497c7ac1c67f2dbaac36b76bf16342e5f')}
+    pool 3 5007 307.57566
+    pool 2 6226 296.54239
+    pool 1 5210 277.29133
+    pool 0 6835 293.83469
+    pool 0 6835 301.69540
+    pool 1 5210 273.14929
+    pool 2 6226 294.24432
+    pool 3 5007 283.04542
+    pool 3 5007 294.13365
+    pool 2 6226 306.93735
+    pool 1 5210 296.31504
+    pool 0 6835 297.56660
+    pool 0 6835 304.99498
+    pool 1 5210 287.74144
+    pool 2 6226 297.59093
+    pool 3 5007 282.07441
+    PASS
+    pool 0 6835 291.79420
+    pool 1 5210 294.82817
+    pool 2 6226 293.81626
+    pool 3 5007 296.66047
+    pool 3 5007 280.70389
+    pool 2 6226 291.76640
+    pool 1 5210 284.61263
+    pool 0 6835 297.58023
+    pool 0 6835 333.48633
+    pool 1 5210 278.89246
+    pool 2 6226 306.19430
+    pool 3 5007 291.46055
+    pool 3 5007 291.90662
+    pool 2 6226 295.57977
+    pool 1 5210 319.19016
+    pool 0 6835 298.03782
+    PASS
+    closed
+
+Means for modes 0 to 3 (ms):
+    299.52292 283.62428 298.82875 291.70729
+    305.22465 294.38085 296.83918 290.18288
+
+All three beat 0 in both orders. 3 beats 2 but not 1 twice.
+Mode 1 saved 4.42% in mean duration with 1625 pairs. Mode 2
+won narrowly, not strong evidence. In order, requested record
+bytes 13067438080, 9953308672, 11900465152, 9564317696.
+Sum layer stride times number of jobs, not bus counters.
+Frames below five jobs 77,110,78,110. Uneven job counts
+modulo five in 377,388,385,389 frames. Mode 3 uses 203
+quartets and 1219 pairs but the extra load reduction did
+not reliably help wall time. Keep trace for dispatch screen.
+
+Repeat 4bbb4e92b4 on the same trace, controller and
+independent orders, plus STRATA_ROW_POLICY=1. Baseline
+0 now pairs with single tails. 1 moves pair jobs first,
+2 breaks pairs only when fewer than five jobs remain
+at dispatch, until jobs reach five or all are singles.
+3 applies both. Counts 5210/5210/5265/5265. Same identity,
+numerical, stopping, cleanup and performance gates. Include
+policy cost. Compare 3 vs 1 and 2 as well as each vs 0.
+Review trace at the end for retirement.
+
+Dispatch screen f2b276b6c0b73d9bb9ea74cb44007036b1f1e73c. Exit 0.
+Numerical and task count checks passed, products retired.
+Same sample columns as 4bbb4e92b4.
+
+    /tmp/strata-cpu-pair-cd79vllu
+    {'component': (199328, 'fbd2746c2beffbad67d36639e14b7468dace281f1d8745b41862de615e271eff'), 'prior.hpp': (8422, '43848c22c4d6d40042d5abdcde10963497c7ac1c67f2dbaac36b76bf16342e5f')}
+    pool 3 5265 311.86831
+    pool 2 5265 296.39983
+    pool 1 5210 281.47123
+    pool 0 5210 325.55932
+    pool 0 5210 295.11353
+    pool 1 5210 304.37731
+    pool 2 5265 305.16030
+    pool 3 5265 305.86589
+    pool 3 5265 293.95911
+    pool 2 5265 283.75317
+    pool 1 5210 273.01371
+    pool 0 5210 287.42829
+    pool 0 5210 281.93104
+    pool 1 5210 285.50377
+    pool 2 5265 287.81876
+    pool 3 5265 274.22642
+    PASS
+    pool 0 5210 275.88033
+    pool 1 5210 283.33993
+    pool 2 5265 278.56539
+    pool 3 5265 315.02853
+    pool 3 5265 296.86187
+    pool 2 5265 310.32238
+    pool 1 5210 275.79668
+    pool 0 5210 289.62363
+    pool 0 5210 281.98414
+    pool 1 5210 285.14378
+    pool 2 5265 279.07112
+    pool 3 5265 306.36811
+    pool 3 5265 298.26852
+    pool 2 5265 278.40818
+    pool 1 5210 289.66940
+    pool 0 5210 279.04130
+    PASS
+    closed
+
+Order means, modes 0 to 3 in ms.
+
+    297.50804 286.09150 293.28301 296.47993
+    281.63235 283.48745 286.59177 304.13176
+
+No policy passed against baseline in both orders. 3 also
+lost to 1 and 2 twice. Retire policy screen, restore exact
+4bbb4e92b4 pair sources. Preserve the verified 15686400-byte
+routes.bin fixture for the next matched native G25 AVX2 vs
+row-v1 service comparison, review at that result. Its contents
+cannot be recovered from aggregate counts. G25 remains for
+that comparison and L2 replay, overlay for mixed service.
+No change of production settings.
+
+Indexed paired CPU replay and direct four-lane T8 with two mapped rows per token. Intervals are means of the eight raw samples per arm in ms.
