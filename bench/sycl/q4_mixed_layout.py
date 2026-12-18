@@ -80,13 +80,18 @@ def mixed_layout(source, trunk, lines):
     return mixed
 
 
-def validate():
+def validate(groups=False):
     for path, digest in DIGESTS.items():
         with path.open("rb") as stream:
             require(hashlib.file_digest(stream, "sha256").hexdigest() == digest, path)
     raw, trunk = projections(SOURCE), projections(TRUNK)
     lines = INDEX.read_text().splitlines()[1:]
     mixed = mixed_layout(raw, trunk, lines)
+    if groups:
+        for layer, parts in enumerate(mixed[:10]):
+            for start in range(0, 256, 32):
+                print(layer, start, *(p.span(start)[0] for p in parts), parts[2].stride // 512)
+        return
     for column in range(8):
         bad = lines.copy()
         fields = bad[9].split()
@@ -125,11 +130,12 @@ def validate():
 
 
 if __name__ == "__main__":
-    rev, = sys.argv[1:]
+    rev, *options = sys.argv[1:]
+    require(options in ([], ["--groups"]), options)
     git = lambda *args: subprocess.check_output(["git", *args], cwd=ROOT).strip()
     require(git("rev-parse", "HEAD") == git("rev-parse", "@{u}") == rev.encode(), rev)
     require(not git("status", "--porcelain"), "dirty worktree")
     with Path(sys.executable).open("rb") as f:
         require(hashlib.file_digest(f, "sha256").hexdigest() ==
                 "6aadb2fdb67d93edade833a074619e6be6b060d25ef47b0cebb6f0aa952bd410", "python")
-    validate()
+    validate(bool(options))

@@ -16265,3 +16265,20 @@ byte equality of all unchanged tensors and agreement of the computed
 view spans with both sequential reads. Record total, logical SHA256
 in layer/expert/role order and geometry. Stop at first discrepancy.
 No conversion accuracy, speed or production loader claims.
+
+1cf2f7058a passed all input checks. 25344 unchanged projections
+byte-identical, 5376 converted. Mixed logical payload 20348665856
+bytes, SHA256 bf73a8b55c6933b1e5c453421dff54adbb2918b232d2578ea844e74397ed014c.
+Gate/up/down type counts 27x12/12/12, 5x12/8/14, 5x12/8/12,
+2x12/12/14 and 1x8/8/8. Savings 1342177280 bytes before placement.
+
+Restore this fork's 6086bdc050 diagnostic for one traced GPU pass
+on every mixed expert with actual down payload in the stride.
+Use the same fixed eight inputs and routes for each of 80 groups
+of 32 experts. Recheck full input hashes before passing group offsets
+to the executable. Require 161 submissions, exact activation and
+65536 dot checks/group against ordered replay plus the same FP64
+bounds (2e-6 of magnitude sum), output guards and bitwise AVX2
+32-row vs GPU four-token gated output with 5e-7 relative bound
+(floor 1e-7). Stop on any discrepancy. No down computation, engine
+or speed claims. Retire standalone and trace after diagnosis.
