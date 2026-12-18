@@ -21478,3 +21478,188 @@ and L6 only. Retain panel for fixed-work mixed comparison.
 Remove raw traces after verification. No default change.
 
     /tmp/strata-q4-history-sj7q4z2j 15 9145018 7940afd9a36972e1b65a6cdb5e951295cf3e2d1398f361bd9994c042111016c2
+
+### Row-scaled integer expert feasibility on B570 and Zen 3
+
+Unbound's layer-major expert expansion writes FP16 weights.
+Test bypassing that expansion at M32 using a single signed
+integer accumulator per output, with 32-column gain/bias
+metadata and one scale per row. Start from this fork's X2A
+operand conventions and q4_small guard at 9ffe1611be. New
+synthetic implementation based on the supplied M4A/M6A
+mathematical proposal (g5+b3). No advisor implementation or
+binary used. Advisor results and Stage 3b remain unqualified.
+Existing X2A pins differ for ld, ocloc and GPU runtime.
+Use a separate G25 toolchain manifest with LLVM helpers and
+the installed linker for this new fixture. No old run reused.
+
+Run timeout 1200 /usr/bin/python3 -IB bench/sycl/row_int/run.py
+with published HEAD as argument. Prepacked signed A8, both
+2048 -> 512 and 512 -> 2048, fixed integer data with extreme,
+zero and pseudorandom rows. Require every AVX2 and Xe2 integer
+dot equal the scalar int64 oracle and final Xe2 FP32 bits
+equal the ordered host reference. Validate with UR first.
+Repeat 16 matrix copies, 32 rows, direct vs precentered signed
+byte weights (same gain), 256 submissions per timed sample.
+Two separate processes ABBA twice and BAAB twice per shape,
+A expanded B packed. Require all outputs and samples, stop
+on first failure. Keep a shape as faster only if both order
+means beat expanded. This measures the prefill product only.
+No packing, FWHT, CPU speed, decode GPU, actual model accuracy,
+cold VRAM bandwidth or inference claim. Preserve timings, binary
+identity and failures, retire temporary products after checks.
+
+5bde1f6e44 failed before producing objects. The vector lane
+type differs from the unaligned intrinsic pointer type. Empty
+temporary directory retired. Correct load/store casts and repeat
+the full plan unchanged.
+
+052056d04f passed both widths and precisions, 163840 unique
+integer checks per process including AVX2, and bitwise FP32
+GPU checks. All four packed products beat expanded in both
+orders. This includes the slower first samples. K512 six-bit
+has only 2.2 to 2.7 percent ratio gain. Products retired.
+Rows below are process, K, bits, eight times in microseconds
+per 16 copies, A mean, B mean, A/B.
+
+    build {'decode.o': (6112, 'e3ac3e20287a0703027afb1e5b548dd7ae34bbedbc3d173473d2add65ded5d9c'), 'component': (297608, '68191e3ae8c58a2b851bcc20b0d4cc3e1e25b39b3272a19ad3ee51bc1f292b8d')}
+
+    0 2048 4 74.5938 40.5707 40.4807 62.6817 62.6716 40.4428 40.5282 62.5851 65.6330 40.5056 1.6203
+    0 2048 6 64.0829 58.5734 58.6036 64.0335 64.0440 58.5641 58.7288 64.2436 64.1010 58.6175 1.0935
+    0 512 4 63.8531 49.1348 49.0887 63.7282 63.6248 48.9622 49.0473 63.6617 63.7169 49.0583 1.2988
+    0 512 6 66.3704 64.5416 64.5989 66.3550 66.2446 64.6204 64.6009 66.3823 66.3381 64.5905 1.0271
+    1 2048 4 43.9089 63.7294 62.5547 40.5122 40.5025 62.5300 62.5226 40.5513 62.8342 41.3687 1.5189
+    1 2048 6 58.6104 64.0480 63.9453 58.5509 58.5916 64.0820 63.9542 58.5249 64.0074 58.5695 1.0928
+    1 512 4 48.8815 63.8560 63.9114 48.9201 48.9163 63.7958 63.7962 48.9252 63.8398 48.9108 1.3052
+    1 512 6 64.7304 66.0718 66.0953 64.6916 64.7414 66.1574 66.3109 64.6796 66.1589 64.7107 1.0224
+
+Next use the same test, gates, controls, order and retirement
+with A single packed tile and B two adjacent packed M tiles
+per work item. B halves the number of weight and metadata
+loads requested by work items at the cost of less parallelism
+and two accumulators. Keep independent decisions per shape.
+
+448ff81b48 passed all checks. Paired reuse won all four
+shapes in both orders (1.21 to 1.34 times). Products retired.
+Same columns as above.
+
+    build {'decode.o': (6112, 'e3ac3e20287a0703027afb1e5b548dd7ae34bbedbc3d173473d2add65ded5d9c'), 'component': (314224, 'c4717870e23940c5afa427299a6a5bb978054e706ce89e39b3ec51a81f3c7ffb')}
+
+    0 2048 4 48.3053 37.2448 33.5016 40.3864 40.3687 33.5046 33.4736 40.4036 42.3660 34.4312 1.2305
+    0 2048 6 58.5157 44.1376 44.0834 58.7974 58.7981 44.5269 44.5043 58.8779 58.7473 44.3131 1.3257
+    0 512 4 48.9949 39.3285 39.3140 48.8779 48.8673 39.3863 39.3352 49.0859 48.9565 39.3410 1.2444
+    0 512 6 64.7181 50.9460 50.9280 64.7182 64.6012 50.8918 50.8900 64.5788 64.6541 50.9139 1.2699
+    1 2048 4 33.5354 40.3674 40.3497 33.2983 33.2922 40.3816 40.3834 33.3089 40.3705 33.3587 1.2102
+    1 2048 6 43.8533 58.5776 58.5642 43.7778 44.1974 58.8832 58.9522 43.9915 58.7443 43.9550 1.3365
+    1 512 4 39.1104 49.0969 49.1152 39.0402 39.0262 48.8389 48.8945 39.0800 48.9864 39.0642 1.2540
+    1 512 6 50.9388 64.5680 64.5549 50.8021 50.9583 64.6202 64.4826 50.8600 64.5564 50.8898 1.2686
+
+Compare two tiles A vs four B with the same plan, data,
+checks and retirement. Four covers the full M32 with one
+quarter of the work items of single-tile dispatch. Check
+whether further reduced loads justify that loss of parallelism.
+
+498d8af1b0 passed all numerical checks. Four tiles only won
+for K512 four-bit in both orders. Keep two elsewhere.
+Temporary products retired.
+
+    build {'decode.o': (6112, 'e3ac3e20287a0703027afb1e5b548dd7ae34bbedbc3d173473d2add65ded5d9c'), 'component': (335424, '6d4a280d60d256c922c5fba5be133d9ca5d8a937ad94d78b1513a0f2d5ed1f23')}
+
+    0 2048 4 39.2325 47.8926 43.9452 33.3500 33.3175 43.9641 43.9524 33.3463 34.8116 44.9386 0.7746
+    0 2048 6 43.9525 74.0562 74.0408 43.9425 43.9959 74.1592 73.9491 44.0362 43.9818 74.0513 0.5939
+    0 512 4 39.0956 35.6233 35.6352 38.9773 38.9894 35.6645 35.6517 39.0137 39.0190 35.6437 1.0947
+    0 512 6 50.8770 53.5624 53.5515 50.7662 50.7107 53.6189 53.4780 50.6865 50.7601 53.5527 0.9479
+    1 2048 4 44.2212 33.3603 33.3602 43.9797 44.0054 33.3830 33.3557 44.0911 33.3648 44.0743 0.7570
+    1 2048 6 74.0508 44.1421 44.1499 74.0259 74.0965 44.1010 44.2790 74.1776 44.1680 74.0877 0.5962
+    1 512 4 36.1181 39.2072 39.1099 36.0992 36.0891 39.2019 39.0838 36.0439 39.1507 36.0876 1.0849
+    1 512 6 53.6172 50.7970 50.6693 53.6629 53.6345 50.7801 50.7352 53.6240 50.7454 53.6347 0.9461
+
+Give expanded A and packed B the same selected reuse per
+shape, with the same comparison and stop rules as the first
+product test. This checks combined speed against equally
+tiled signed byte products before evaluating packing costs.
+
+9302466365 passed all checks. With matched selected reuse,
+packed won in both orders for each shape. Keep this prefill
+choice for activation preparation and real operand checks.
+No model speed comparison yet. Temporary products retired.
+
+    build {'decode.o': (6112, 'e3ac3e20287a0703027afb1e5b548dd7ae34bbedbc3d173473d2add65ded5d9c'), 'component': (410960, '79e338522895eb81b7ed147908973221504a4b250ccfff8a9d03279e3fad992a')}
+
+    0 2048 4 50.6402 36.7583 33.5105 47.9644 48.0137 33.4982 33.5161 47.9389 48.6393 34.3208 1.4172
+    0 2048 6 51.4408 44.1659 44.2331 51.3546 51.4088 44.1755 44.1292 51.6262 51.4576 44.1759 1.1648
+    0 512 4 59.5144 35.8916 35.7792 59.4580 59.5189 35.7467 35.8042 59.4479 59.4848 35.8054 1.6613
+    0 512 6 62.3490 51.0980 50.9019 62.3160 62.3272 50.9350 50.8817 62.2317 62.3060 50.9541 1.2228
+    1 2048 4 41.0792 49.9076 48.1538 33.3918 33.2991 48.0593 48.0927 33.2695 48.5534 35.2599 1.3770
+    1 2048 6 43.7980 51.4574 51.5076 43.8370 43.9250 51.6116 51.4675 43.8481 51.5110 43.8520 1.1747
+    1 512 4 36.0985 59.5035 59.4760 36.0324 35.9548 59.4866 59.4700 36.0633 59.4840 36.0373 1.6506
+    1 512 6 50.9690 62.2375 62.2211 50.9576 50.9056 62.2820 62.2232 50.9860 62.2409 50.9545 1.2215
+
+### Row-scaled single-token decode feasibility
+
+Use the same committed controller with device argument 1,
+selecting a separate SG16 kernel. Use the fork's packed
+weights unchanged and split K across eight subgroups. A signed
+bytes vs B packed with unsigned by signed oneAPI dot_acc.
+Use consecutive A8 for A, even/odd A8 for B, prepared outside
+timing. Require exact AVX2, GPU and scalar integer and GPU FP32
+checks on 32 distinct single rows in validation. Clean processes
+check row 3 per arm before timing and final row 31 after 256
+submissions cycling all rows. Same two orders, timing gate,
+stop and retirement. No claim about emitted instructions,
+production geometry frequencies or end-to-end TG.
+
+e6c9de4098 failed the untimed first K2048 four-bit signed-byte
+control, index 2 got -23988 expected 76096. The fixture gave
+both arms the packed arm's even/odd inputs. No timing.
+Checked original recipe and product hashes before retirement.
+
+    build {'decode.o': (6112, 'e3ac3e20287a0703027afb1e5b548dd7ae34bbedbc3d173473d2add65ded5d9c'), 'component': (617816, '2dd3440f6147a8a7434c01383d5131abfba38a5ce3efd7311c9ba3c0ab53ec56')}
+
+Separate the activation buffers. Require scalar reproduction
+of both numbers for the first nonuniform input at channel two
+including the exact wrong permutation. Repeat the original
+decode plan with the appropriate layout for each arm.
+
+687cb31bf5 passed scalar layout replay and decode checks in all three
+processes. Packed beat the expanded control at M1 in each order
+(1.206–1.362×). This excludes activation preparation and is not
+a comparison with the engine. All temporary products retired.
+
+    build {'decode.o': (6112, 'e3ac3e20287a0703027afb1e5b548dd7ae34bbedbc3d173473d2add65ded5d9c'), 'component': (621912, '6114fa710ec20541da63716bca78148ed194cfb0dfccade4ec0c2abcc60bc765')}
+
+    0 2048 4 36.2668 26.4570 26.4323 36.3737 36.3266 27.3505 26.4179 36.3256 36.3232 26.6644 1.3622
+    0 2048 6 39.9221 32.8925 33.1827 39.8056 39.8521 33.1740 32.9309 39.8500 39.8575 33.0450 1.2062
+    0 512 4 38.1621 29.1939 28.5055 37.9991 37.9918 28.5086 28.4403 37.9944 38.0369 28.6621 1.3271
+    0 512 6 41.9360 34.2264 34.1534 41.9350 41.9292 34.0831 34.1164 41.9391 41.9348 34.1448 1.2281
+    1 2048 4 26.7544 36.2163 36.1810 26.7044 26.4499 36.1747 36.0780 26.4453 36.1625 26.5885 1.3601
+    1 2048 6 32.8213 39.7215 39.7478 32.7043 32.7316 39.7474 39.7894 32.7608 39.7515 32.7545 1.2136
+    1 512 4 28.5084 37.8987 37.8927 28.3629 28.3621 37.8790 37.7953 28.4864 37.8664 28.4300 1.3319
+    1 512 6 34.2329 41.8766 41.9003 34.1178 34.1205 41.9544 41.9591 34.1320 41.9226 34.1508 1.2276
+
+Next check the full-width signed Sylvester transform per row using
+the proposal's equations (section 3.1, independently implemented).
+Require bitwise rotation, A8, sums, effective scales, integer and
+ordered FP32 output agreement. Use AVX2, scalar alternate indexing
+and device data through packed kernels for both phases, including
+zero, tiny, outlier and mixed synthetic inputs. Retain original
+fixture and layout replay. Four untimed validation processes in
+prefill/decode/decode/prefill order, same build controls, abort
+on first discrepancy. No throughput or model quality decision.
+
+b3800674d7 passed P/D/D/P (Unix starts 1797571563, 1565,
+1568, 1571 with the same leading digits). Each process checked
+163840 original and 163840 rotated output positions per arm before
+replication, both precisions and widths. No mismatches at any
+checked boundary. The expanded decode control uses host-prepared
+contiguous A8, the packed path reads device-prepared data. The
+validation controller verified and retired both temporary products.
+
+    build {'decode.o': (8680, '7e82b734c6c1022bce54a2fc853f41df04a823fa1f0906a129eee515693c1910'), 'component': (697384, 'c7af6c55ef3ac35f7e6dbacaf815c5fb106f88b1ae56663f765b2cff8d09229c')}
+
+This establishes the fixture arithmetic only. The synthetic
+signs, weights and scales cannot qualify the advisor's checkpoint
+or predict speed with activation preparation. Next compare real
+expert weights and routed inputs with the production path before
+a whole-model decision. Preserve the G25 panel for separate fixed
+work replay and the existing validated builds.
