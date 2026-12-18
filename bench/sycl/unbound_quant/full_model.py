@@ -94,6 +94,8 @@ class Routed(nn.Module):
         return F.linear(x, (q if self.arm == "gguf" else w)[e])
 
     def forward(self, x, indices, routing):
+        if self.arm == "cal" and hasattr(self.promotions, "observe"):
+            self.promotions.observe(x)
         out = torch.zeros_like(x)
         check(indices.shape == (len(x), 8) and indices.min() >= 0 and indices.max() < 256, "routing")
         self.routes = indices.clone()
