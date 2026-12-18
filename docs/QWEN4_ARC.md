@@ -27581,3 +27581,22 @@ per-head summation and both DPAS levels. No decode change.
 4 validates all three against 0 on the same inputs.
 Previous trial remains the reference. Keep only for
 this comparison.
+
+##### INT8 score comparison
+
+Build 9fa66e9e98 at /tmp/strata-row-engine-4151opp2, placement.py
+pins all 16 products. Identical commands and safety gates
+to Live probability lanes comparison. Check mode 4 first,
+160 calls with finite control and poisoned bitwise
+comparisons of all three variants. On success regular
+32769 fresh, C++ 1805, INT8, 65536, DFlash2 0.4, 1/96,
+reuse on. Profile 01233210 (first half shift 0, reverse
+shift 8), clean 01233210 in independent processes. Require
+prior work, IDs, answers and 160 calls each. Compare
+1/0, 2/0, 3/0, 3/1 and 3/2 separately. Require both
+sampled attention intervals lower under the 5% observer
+bound for mechanism, both clean prompt times lower for
+PP advancement. Report first T and TG separately. If
+any variant passes both gates vs 0, repeat full comparison
+on summary at 4/16 with prior summary work. Stop on fault
+or mismatched work and retire after review.
