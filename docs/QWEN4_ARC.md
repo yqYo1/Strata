@@ -23849,3 +23849,5 @@ quality, decode or adoption claim from GEN 1. Retire the
 five products in /tmp/strata-row-capture-uqzh6xm1 after checking
 original build inputs. Keep G25 for that long test and L2
 placement replay. The overlay remains for mixed decode work.
+
+Verified and retired /tmp/strata-row-capture-uqzh6xm1 and its five products after the last comparison. No change to retained production or G25 builds.
