@@ -22988,3 +22988,52 @@ bit equality inappropriate. Keep actual model quality separate.
 Record first stock and CPU hashes. Stop on failure. No weight
 transfer, router or decode in timed region. Controller retires
 temporary products on success. No production build changes.
+
+Matched component result at 758bbc109478ede96a4b1244e156775c0f844fc8.
+    component (64744, '7e30027a1194c06914949453cd434117cdd9efd41ada26c8d664a7d29b1eb6ea') (59815344, '7c94d142830e790550f8df1a15dc17fa4100e526b4dd2e0e4b54b9c6dd9d0662')
+    order -1
+    oracle 0 d2c2a4ef17aa7b4f9f766e9c0044cee3d3fdb4ad4193261c005dba91c3f52124
+    stock 0 676f2ea6685cbe000d36005c9fd67f0e011c21ef40bc0cc052285351eaa0a04a
+    oracle 5 43a18b35bbb2627d9a92c0302e22a6512110023ba68da52cf183d7e464ef6918
+    stock 5 4dfac827d4a3d09e4f6d848a1c4ecd83e1a1b1d5057a13acaeca8ae9cc3f33fb
+    oracle 39 fdec3ca756461db4343a280cdee0f9aa67e4195c418be1bdd9cae42606f24561
+    stock 39 99d462f8b2cfcf1b01ae5df1a64406726e14fc7ab8f662d0b9b5a2f9c2b4bf39
+    layer 0 groups 36 padded 265920
+    layer 5 groups 37 padded 265760
+    layer 39 groups 36 padded 265856
+    PASS
+
+    order 2
+    layer 0 groups 36 padded 265920 87905.956 101968.628 100398.863 86455.365 87938.898 101988.476 100441.824 86569.601 88068.752 101905.168 100458.716 86530.867
+    layer 5 groups 37 padded 265760 88965.511 102779.073 101856.677 88198.306 88756.357 102753.986 101862.067 88183.409 89082.230 102693.583 101836.689 88533.938
+    layer 39 groups 36 padded 265856 89348.792 103083.647 102230.461 88291.151 89304.900 103173.747 102333.144 88215.118 89147.012 103094.176 102340.207 88316.048
+    PASS
+
+    order 0
+    layer 0 groups 36 padded 265920 87940.692 101773.742 100321.358 86415.441 87701.742 101804.049 100510.384 86364.825 87867.744 101998.204 100478.783 86427.544
+    layer 5 groups 37 padded 265760 88748.633 102659.749 101824.287 87971.119 88913.192 102712.799 101795.031 87995.826 89044.509 102784.834 101701.065 88352.116
+    layer 39 groups 36 padded 265856 89474.539 103108.384 102280.125 88040.199 88879.439 103084.900 102204.532 88365.280 88940.424 103212.971 102287.749 88196.203
+    PASS
+
+    order 1
+    layer 0 groups 36 padded 265920 86375.505 100520.502 101984.478 87897.120 86366.079 100355.862 101913.515 88073.291 86785.928 100565.527 101791.946 88083.291
+    layer 5 groups 37 padded 265760 88187.056 101719.720 102681.771 89020.795 88121.562 101702.788 102662.615 88907.121 88112.215 101637.866 102675.549 88931.136
+    layer 39 groups 36 padded 265856 88193.618 102358.102 103010.159 88804.719 88105.793 102195.986 103073.489 88901.631 87965.438 102169.176 103097.875 89005.036
+    PASS
+
+Means in ms per 32768-token layer, clean orders equally weighted.
+
+|Layer|G25 serial|row serial|row linked4|G25 linked4|
+|---|---:|---:|---:|---:|
+|0|87.927|101.878|100.459|86.456|
+|5|88.928|102.696|101.730|88.123|
+|39|89.001|103.098|102.249|88.144|
+
+Only linked4 passed in both formats at all three layers, including
+the G25 repeat check. AVX2 hashes match daf6b4b77e. Row-v1 lost
+even with linked4 against serial stock. Saving expansion stores
+alone did not pay. No inference about PCIe savings, hardware
+saturation or whole-model throughput. No default change.
+Temporary comparison products retired by controller. Keep the
+three banks for an immediate test moving gain and bias work out
+of repeated integer matrix products. Review after that test.
