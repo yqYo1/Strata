@@ -25759,3 +25759,33 @@ arm, adaptive above fixed. Nonempty GPU groups may change.
 Require faster decode in both orders, assess PP separately.
 Stop on failure, retain original observations, retire build
 after validation. No production switch.
+
+##### Row-v1 adaptive residency result
+
+e60fdaa535 passed audit and both timing directions. Same
+2892 generated IDs and draft counts as fixed, same 1276
+visits per layer and 1040960 lookups. 2488 slots, 1063
+loan/refill. Columns are adapt interval, table checks, hits,
+nonempty group launches, prompt ms, PP, decode ms and TG.
+
+    4 318 825517 51026 17306.1 1893.5 46983.8 61.6
+    0   0 382880 49776 17256.8 1898.9 54711.0 52.9
+    4   0 825517 51026 17355.4 1888.1 47186.6 61.3
+    4   0 825517 51026 17281.4 1896.2 47176.2 61.3
+    0   0 382880 49776 17328.2 1891.1 54057.7 53.5
+
+Each audited publication matched all 10240 table entries,
+2488 occupied without duplicate slots. No payload readback
+claim. Decode saved 7524.4 and 6881.5 ms. PP lost 98.6 ms
+then gained 46.8 ms. Same prefill route. Keep interval 4
+as decode experiment reference. No clean model qualification
+or production default switch. This reuses G25 adaptation,
+not a comparison against G25 weights. Verify native vs
+row-v1 on matched long workloads and screen adaptive transfer
+cost vs hit rate next. G25 and overlay still needed.
+
+Retire /tmp/strata-row-engine-sphmhhe0 (all 14 products
+pinned by placement.py at e60fdaa535) after comparing build
+inputs and generated sources to 51ac719840. Recover rejected
+status variants from that commit. Keep the fixed/adaptive
+controller comparison for future panel tests.
