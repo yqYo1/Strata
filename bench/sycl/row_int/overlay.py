@@ -40,11 +40,9 @@ def main():
     if routes:
         check(stem=="overlay","decode only")
         routes = Path(routes).resolve(strict=True)
-    native = os.environ.get("STRATA_ROW_NATIVE")=="1"
-    check(not native or routes,"native requires routes")
     oracle = {}
     legacy = {}
-    if live or native:
+    if live:
         from capture import BUILD, PREFILL, inputs
         inputs()
         trunk = Path.home()/".local/share/strata-sycl/models/qwen4-35b-a3b/Unbound-Q4_K_M/strata-v0229"
@@ -55,13 +53,11 @@ def main():
     def check_banks():
         if routes:
             check(digest(routes)=="0723855e14971322041bd835d05e5892706dedec4478a59e356ba0c3f20d2ebb","decode replay")
-        if live or native:
+        if live:
             inputs()
             for f,st in legacy.items():
                 now=f.stat()
                 check(now.st_ino==st.st_ino and now.st_size==st.st_size and now.st_ctime_ns==st.st_ctime_ns,f)
-            if native:
-                return
             for layer,sha in zip((0,5,39),BANKS,strict=True):
                 check(digest(banks/f"layer{layer}")==sha,layer)
             for layer,sha in zip((10,24,31),EXTRA,strict=True):
@@ -100,9 +96,11 @@ def main():
     print("build directory",tmp,flush=True)
     target = tmp/"component"
     obj = tmp/"host.o"
+    command([IC+"/bin/icpx","-O3","-std=c++20","-march=znver3","-fp-model=precise",
+             "-ffp-contract=off","-c",HERE/(stem+".cpp"),"-o",obj],tmp,environment,180)
     flags=[]
     libraries=[]
-    if live or native:
+    if live:
         commands=subprocess.check_output(["/usr/bin/ninja","-t","commands","strata"],cwd=BUILD,text=True).splitlines()
         unit,=[s for s in commands if s.endswith(" -c "+str(PREFILL))]
         flags=[s for s in shlex.split(unit) if s.startswith(("-I","-D"))]
@@ -110,17 +108,10 @@ def main():
         link=shlex.split(commands[-1])
         libraries=[BUILD/s for s in link[link.index("-o")+2:-2]]
         check(all(p.is_file() for p in libraries) and len(libraries)==9,"G25 libraries")
-    host_flags=[]
-    if native:
-        unit,=[s for s in commands if " -c " in s and s.endswith("/src/kernels/cpu/pool.cpp")]
-        host_flags=["-DROW_NATIVE"]+[s for s in shlex.split(unit) if s.startswith(("-I","-D"))]
-        flags.append("-DROW_NATIVE")
-    command([IC+"/bin/icpx","-O3","-std=c++20","-march=znver3","-fp-model=precise",
-             *host_flags,"-ffp-contract=off","-c",HERE/(stem+".cpp"),"-o",obj],tmp,environment,180)
     command([IC+"/bin/icpx","-O3","-std=c++20","-march=znver3","-fp-model=precise",*flags,
              "-ffp-contract=off","-fsycl","-fsycl-targets=spir64_gen","-fsycl-device-code-split=per_kernel",
              "-Xsycl-target-backend=spir64_gen","-device bmg-g21 -options -cl-fp32-correctly-rounded-divide-sqrt",
-             HERE/(stem+"_gpu.cpp"),obj,*libraries,"-o",target],tmp,environment,900 if live or native else 240)
+             HERE/(stem+"_gpu.cpp"),obj,*libraries,"-o",target],tmp,environment,900 if live else 240)
     def identity():
         return [(p.stat().st_size,digest(p)) for p in (obj,target)]
     binary = identity()
@@ -132,14 +123,14 @@ def main():
     orders = (-1,2,0,1)
     if stem=="overlay":
         if routes or os.environ.get("STRATA_ROW_PARITY")=="1":
-            orders = (-1,6,7) if routes else (-1,)
+            orders = (-1,)
         elif os.environ.get("STRATA_ROW_MIX")=="1":
             orders = (-1,5,3,4)
     for order in orders:
         verify()
         print("order",order,flush=True)
         child=environment.copy()
-        if order in (0,1,3,4,6,7):
+        if order in (0,1,3,4):
             child.pop("UR_ENABLE_LAYERS")
         start=int(time.time())
         try:
@@ -148,7 +139,7 @@ def main():
                 args.append(routes)
             if live:
                 args.extend([banks,tmp,trunk,extra])
-            log=command(args,tmp,child,900 if live or native else 300)
+            log=command(args,tmp,child,900 if live else 300)
         finally:
             journal=subprocess.check_output(["journalctl","-k","--since","@"+str(start),"--no-pager"],text=True,timeout=30)
             check(not re.search(r"gpu hang|gpu reset|devcoredump|xe 0000:05:00.0:.*(reset|wedged|\*error\*)",journal,re.I),"driver")
@@ -170,19 +161,6 @@ def main():
                     oracle[path]=digest(path)
                     print("stock",layer,oracle[path],flush=True)
             check(list(lines)==["PASS"],"live coverage")
-        elif routes and order>=6:
-            rows=iter(log.splitlines())
-            check(next(rows)=="resident 1139","GPU placement")
-            if native:
-                for arm in (3,2,1,0,0,1,2,3):
-                    row=next(rows).split()
-                    check(row[:2]==["cost",str(arm if order==6 else 3-arm)] and len(row)==4
-                          and all(0<float(v)<1e7 for v in row[2:]),"process cost")
-            for mode in range(4):
-                row=next(rows).split()
-                check(row[:2]==["concurrent",str(mode)] and len(row)==4 and
-                      all(0<float(v)<300000 for v in row[2:]),"mixed timing")
-            check(list(rows)==["PASS"],"concurrent coverage")
         elif routes:
             check(log.splitlines()==["replay 0 480 46","replay 1 480 46","PASS"],"decode replay coverage")
         elif panel:

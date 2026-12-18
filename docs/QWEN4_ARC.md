@@ -25131,3 +25131,11 @@ Retire /tmp/strata-route-mo94hc9_/routes.bin (15686400 B,
 after hash and idle checks. Fixed replay complete. Recover
 isolated G25 comparison from this revision. Preserve overlay
 for expanded quality checks and panel for runtime validation.
+
+Verified idle and original hash, removed the temporary
+capture and empty directory. Indexed both comparisons.
+No remaining isolated service consumer. Retired two
+fixture headers (9640 + 3713 B) and restored three overlay
+callers to 669c2ba7d9. Recover the full comparison from
+12d400e15aa88591bc6b9e2ff4d450a67689672d. Preserve the
+row kernels and independent numerical tests for integration.
