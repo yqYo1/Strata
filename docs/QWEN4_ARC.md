@@ -23206,3 +23206,63 @@ orders, guards and stopping criteria. Include the 64 MiB
 workspace in both arms. Review banks at completion. No change
 to decode or model dispatch. A passing component still needs
 model testing including placement and transfer costs.
+
+Matched results at 4fa481217fb9347ae372c87e6b2d261c0aee0bc5.
+    component (64744, '7e30027a1194c06914949453cd434117cdd9efd41ada26c8d664a7d29b1eb6ea') (59877296, '6f76efc4fac6a0d239402f1b18b6c7552ec4f797e053b07a32c3c2439e4d5e4d')
+    order -1
+    oracle 0 d2c2a4ef17aa7b4f9f766e9c0044cee3d3fdb4ad4193261c005dba91c3f52124
+    stock 0 676f2ea6685cbe000d36005c9fd67f0e011c21ef40bc0cc052285351eaa0a04a
+    oracle 5 43a18b35bbb2627d9a92c0302e22a6512110023ba68da52cf183d7e464ef6918
+    stock 5 4dfac827d4a3d09e4f6d848a1c4ecd83e1a1b1d5057a13acaeca8ae9cc3f33fb
+    oracle 39 fdec3ca756461db4343a280cdee0f9aa67e4195c418be1bdd9cae42606f24561
+    stock 39 99d462f8b2cfcf1b01ae5df1a64406726e14fc7ab8f662d0b9b5a2f9c2b4bf39
+    layer 0 groups 36 padded 265920
+    layer 5 groups 37 padded 265760
+    layer 39 groups 36 padded 265856
+    PASS
+
+    order 2
+    layer 0 groups 36 padded 265920 87841.942 71830.988 70380.186 86291.392 87880.095 71807.794 70555.586 86627.876 88058.500 71954.710 70519.608 86393.835
+    layer 5 groups 37 padded 265760 88912.378 72158.584 71251.777 88169.449 88951.391 72237.613 71219.435 88235.193 88885.076 72118.849 71326.597 88180.109
+    layer 39 groups 36 padded 265856 89006.926 72376.834 71501.616 88019.115 89050.237 72261.898 71347.115 88108.113 88997.507 72355.113 71461.911 88084.578
+    PASS
+
+    order 0
+    layer 0 groups 36 padded 265920 87944.883 71846.203 70489.558 86522.834 88081.830 71850.872 70363.109 86383.512 88012.199 71956.931 70330.919 86511.062
+    layer 5 groups 37 padded 265760 88876.387 72109.358 71125.235 88219.279 88958.321 72146.368 71326.303 88309.499 89092.875 72095.722 71306.526 88423.113
+    layer 39 groups 36 padded 265856 88796.806 72363.857 71303.370 87982.633 88845.919 72304.545 71305.394 88059.558 89017.892 72225.697 71319.160 88470.121
+    PASS
+
+    order 1
+    layer 0 groups 36 padded 265920 86383.328 70489.986 71847.562 87887.681 86473.999 70376.913 71849.426 87932.195 86289.682 70455.340 71817.425 87893.772
+    layer 5 groups 37 padded 265760 88155.546 71161.299 72268.475 89060.961 88384.456 71129.811 72212.089 89123.910 88200.550 71167.792 72203.814 89065.549
+    layer 39 groups 36 padded 265856 88083.910 71318.606 72360.578 88946.975 88097.536 71348.060 72376.688 89033.508 88145.305 71474.269 72349.607 88967.965
+    PASS
+
+All six reference hashes reproduced 758bbc1094. All five
+contrasts passed in both clean orders on all three layers.
+Mean ms per 32768-token routed layer, six samples per cell.
+
+|Layer|G25 serial|row serial|row linked4|G25 linked4|
+|---|---:|---:|---:|---:|
+|0|87.959|71.861|70.418|86.427|
+|5|89.030|72.173|71.203|88.282|
+|39|88.935|72.330|71.345|88.140|
+
+Combined speed ratios 1.2491, 1.2504, 1.2465. Both formats
+benefit from linked4. Timed regions include token bank preparation
+for row-v1, group uploads, expansion and scatter. Exclude router,
+expert weight movement and the rest of the engine. Scratch for
+two byte planes costs 64 MiB without changing on-disk bpw.
+Store traffic remains. The gain comes with extra device reads
+and writes compared to packed DPAS. No new claim about saturation,
+quality or PP/TG. The 12-window ordered KL increase of 3.43%
+remains relevant. No default dispatch or decode changes.
+
+Controller retired build and validation products. Preserve
+G25 and three banks for the combined native-format regression
+with additional Q4_K gate/up banks. Review on that run. Current
+coverage spans the three Q8_0 gate/up formats. The actual pack
+also has 27 Q4_K/Q4_K layers and two Q4_K/Q6_K layers. Check
+both before extrapolating. The separate L2 placement replay
+and physical 40-layer overlay handoff remain open.
