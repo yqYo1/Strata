@@ -16672,3 +16672,14 @@ Same columns. Retire after checks.
     clean 1910 e2588c7c21eb5a8d302772d320432404b9e486d390a74a74c89e1e1b7db7492e
     screen 56766656 e4744b43ee5457bd4b212377a86155843314c6ee751f67525ade79ecab377fc1
     trace 238071 5b8919d8876783d8289713136f71eb202defa8ff51f14b946b660596e0e9700d
+
+On L4 only, test two output rows per subgroup. A lane unpacks
+32 weights with common metadata and retains separate even and
+odd partials through XOR 4,2,1 within its half subgroup before
+the final add. This halves metadata work but increases live
+accumulators. Same G23 AOT comparison as 9290c7e1cc. 0 G23, 1
+mixed shared four, 2 paired GU, 3 paired down, 4 both. Require
+43 trace submissions and 40 clean samples in four 0123443210
+rounds. Require bitwise GU and SiLU intermediate checks for
+paired GU and same prior full output checks. Four paired wins
+for each contrast vs 1 and vs 0, 4 vs 2 and 3. Same retention.

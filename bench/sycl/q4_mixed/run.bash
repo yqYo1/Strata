@@ -91,14 +91,14 @@ for mode in trace clean; do
         "${extra[@]}" "$out/screen" "$t" "$s" "$mode") >"$out/$mode" 2>&1
     grep -E '^(device |routed |checked |error |down |gate |pool |time |decode PASS)' "$out/$mode"
     grep -q '^decode PASS$' "$out/$mode"
-    test "$(grep -c '^error ' "$out/$mode")" = 8
-    test "$(grep -c '^checked ' "$out/$mode")" = 4
-    test "$(grep -c '^gate ' "$out/$mode")" = 4
-    test "$(grep -c '^down ' "$out/$mode")" = 4
+    test "$(grep -c '^error ' "$out/$mode")" = 5
+    test "$(grep -c '^checked ' "$out/$mode")" = 2
+    test "$(grep -c '^gate ' "$out/$mode")" = 2
+    test "$(grep -c '^down ' "$out/$mode")" = 2
     if [[ $mode == trace ]]; then
-        test "$(grep -c '<--- urEnqueueKernelLaunch.*UR_RESULT_SUCCESS' "$out/$mode")" = 74
+        test "$(grep -c '<--- urEnqueueKernelLaunch.*UR_RESULT_SUCCESS' "$out/$mode")" = 43
     else
-        test "$(grep -c '^time ' "$out/$mode")" = 64
+        test "$(grep -c '^time ' "$out/$mode")" = 40
     fi
     if grep -E 'UR_RESULT_ERROR|SYCL exception|device lost|mismatch' "$out/$mode"; then exit 1; fi
 done

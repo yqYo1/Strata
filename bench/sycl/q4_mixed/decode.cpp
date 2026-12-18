@@ -328,6 +328,7 @@ static void validate(const Routing& plan,Pair m,const Activation* x,const float*
     printf("checked %d %d %d %.9g\n",m.g.stride,m.u.stride,count,worst);
 }
 #include "down.inc"
+#include "paired.inc"
 int main(int argc,char** argv) {
     if(argc!=4) return 2;
     bool trace=!strcmp(argv[3],"trace");
@@ -391,7 +392,7 @@ int main(int argc,char** argv) {
     auto qx=sycl::malloc_device<Byte>(tokens*n/32*36,q);
     auto tmp=sycl::malloc_device<Byte>(prod::native_expert_scratch_bytes(jobs,rows),q);
     if(!md||!qx||!tmp) return 25;
-    for(int layer:{0,4}) {
+    for(int layer:{4}) {
       int d=layer?q4:q6;
       long up=layer?4944822784L:1630579968L,down=layer?4504281600L:1120832768L;
       std::vector<float> expected[2];
@@ -487,6 +488,7 @@ int main(int argc,char** argv) {
           meta.tok[i]=i%tokens;
       }
       q.memcpy(md,&meta,sizeof(meta)).wait_and_throw();
+      const auto gu_ref=y,z_ref=result;
       auto step=[&](int arm) {
           if(!arm) {
               prod::quantize_q8_1_rows(raw,tokens,n,qx,&q);
@@ -494,24 +496,29 @@ int main(int argc,char** argv) {
                   md->dst,md->tok,jobs,jobs,qx,tmp,down_y,&q,0);
               return;
           }
-          int b=arm>=2;
+          int b=1;
           int stride=rows*((b?q4:q8)+q8+d);
           prepare_gpu(q,raw,x);
-          (b?decode<2,q4>:decode<2,q8>)(q,weights[b],x,out,route,plan.size[2],stride);
-          if(arm==3 && d==q6) prepare_gpu<true>(q,out,hx,jobs);
-          else {
-              finish(q,out,z);
-              prepare_gpu(q,z,hx,jobs);
-          }
-          (d==q4?launch_down<q4>:launch_down<q6>)(arm==3?(d==q4?3:4):0,q,weights[b],stride,hx,down_y,route,plan);
+          if(arm==2||arm==4) paired(q,weights[b],stride,x,out,route,plan.size[2]);
+          else decode<2,q4>(q,weights[b],x,out,route,plan.size[2],stride);
+          finish(q,out,z);
+          prepare_gpu(q,z,hx,jobs);
+          if(arm>=3) paired(q,weights[b],stride,hx,down_y,route,plan.size[2]);
+          else launch_down<q4>(3,q,weights[b],stride,hx,down_y,route,plan);
       };
       std::vector<float> verify(jobs*n+32),native;
-      for(int arm=0;arm<4;++arm) {
+      for(int arm=0;arm<5;++arm) {
           q.memset(down_y,255,verify.size()*4);
           step(arm);
           q.memcpy(verify.data(),down_y,verify.size()*4).wait_and_throw();
+          if(arm==2||arm==4) {
+              q.memcpy(y.data(),out,y.size()*4).wait_and_throw();
+              q.memcpy(result.data(),z,result.size()*4).wait_and_throw();
+              if(memcmp(y.data(),gu_ref.data(),y.size()*4) ||
+                 memcmp(result.data(),z_ref.data(),result.size()*4)) return 29;
+          }
           if(!arm) native=verify;
-          else if(memcmp(verify.data(),expected[arm>=2].data(),verify.size()*4)) return 24;
+          else if(memcmp(verify.data(),expected[1].data(),verify.size()*4)) return 24;
           for(int i=jobs*n;i<jobs*n+32;++i) if(word(&verify[i])!=~0u) return 27;
           double err=0,sig=0;
           for(int i=0;i<jobs*n;++i) {
@@ -523,9 +530,9 @@ int main(int argc,char** argv) {
           printf("error %d %d %.9g\n",layer,arm,std::sqrt(err/sig));
       }
       if(trace) continue;
-      for(int arm=0;arm<4;++arm) for(int j=0;j<16;++j) step(arm);
+      for(int arm=0;arm<5;++arm) for(int j=0;j<16;++j) step(arm);
       q.wait_and_throw();
-      for(int round=0;round<4;++round) for(int arm:{0,1,2,3,3,2,1,0}) {
+      for(int round=0;round<4;++round) for(int arm:{0,1,2,3,4,4,3,2,1,0}) {
           for(int j=0;j<4;++j) step(arm);
           q.wait_and_throw();
           auto start=std::chrono::steady_clock::now();
@@ -533,7 +540,7 @@ int main(int argc,char** argv) {
           q.wait_and_throw();
           auto us=std::chrono::duration<double,std::micro>(std::chrono::steady_clock::now()-start).count();
           q.memcpy(verify.data(),down_y,verify.size()*4).wait_and_throw();
-          if(memcmp(verify.data(),arm?expected[arm>=2].data():native.data(),verify.size()*4)) return 22;
+          if(memcmp(verify.data(),arm?expected[1].data():native.data(),verify.size()*4)) return 22;
           printf("time %d %d %d %.4f\n",layer,round,arm,us/passes);
       }
     }
