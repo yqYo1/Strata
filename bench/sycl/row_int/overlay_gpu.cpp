@@ -8,7 +8,8 @@ using namespace strata::sycl_backend::qwen4_row;
 struct Device {
     sycl::queue q;
     std::vector<void*> buffers;
-    uint8_t* records;
+    uint8_t *records,*mask;
+    float *mapped,*weights,*shared,*parts,*merged;
     float *signs,*input,*output;
     decode::Scratch mem;
     unsigned long long* ptr;
@@ -27,6 +28,14 @@ struct Device {
            q.get_device().get_info<sycl::info::device::name>().find("B570")==std::string::npos)
             throw std::runtime_error("unexpected device");
         records=allocate<uint8_t>(128*Layout::stride(5));
+        mask=allocate<uint8_t>(8);
+        weights=allocate<float>(64);
+        shared=allocate<float>(8*2048);
+        parts=allocate<float>(64*2048);
+        merged=allocate<float>(10*2048);
+        mapped=sycl::malloc_host<float>(64*2048,q);
+        if(!mapped) throw std::bad_alloc();
+        buffers.push_back(mapped);
         signs=allocate<float>(Layout::sign_count);
         input=allocate<float>(8*2048);
         output=allocate<float>(66*2048);
@@ -41,10 +50,15 @@ struct Device {
     }
 };
 
+static Device& device() {
+    static Device d;
+    return d;
+}
+
 void validate_gpu(int layer,int batch,int groups,int split,const uint8_t* const* records,
                   const int* start,const int* tok,const int* dst,const float* signs,
                   const float* input,const float* expected,const int8_t* codes,const float* steps,int order) {
-    static Device d;
+    auto& d=device();
     auto& q=d.q;
     int count[]={split,groups-split};
     unsigned long long ptr[64]{};
@@ -116,4 +130,45 @@ void validate_gpu(int layer,int batch,int groups,int split,const uint8_t* const*
             throw std::runtime_error("output");
         }
     }
+}
+
+// validate_gpu has finished checking every device row and both borders.
+// Preserve its sparse output, including the holes occupied by CPU rows.
+void check_combine(int layer,int batch,int cpu,int order,const uint8_t* mask,
+                   const float* host,const float* weights,const float* shared,const float* ref) {
+    auto& d=device();
+    auto& q=d.q;
+    constexpr int n=2048;
+    const int rows=batch*8, size=batch*n;
+    std::memcpy(d.mapped,host,rows*n*sizeof(float));
+    q.memcpy(d.mask,mask,batch);
+    q.memcpy(d.weights,weights,rows*sizeof(float));
+    q.memcpy(d.shared,shared,size*sizeof(float));
+    std::vector<float> actual((batch+2)*n);
+    if(order>=0) std::printf("mix %d %d",batch,cpu);
+    for(int s=-2;s<(order<0?0:8);++s) {
+        bool vectorized=((s+2)%4==0 || (s+2)%4==3)^(order==1);
+        q.memcpy(d.parts,d.output+n,rows*n*sizeof(float));
+        q.fill(d.merged,-12345.f,(batch+2)*n);
+        q.wait_and_throw();
+        auto start=std::chrono::steady_clock::now();
+        int reps=order<0?1:64;
+        for(int r=0;r<reps;++r) {
+            if(vectorized) decode::combine<4>(q,batch,d.mask,d.mapped,d.parts,d.weights,d.shared,d.merged+n);
+            else decode::combine<1>(q,batch,d.mask,d.mapped,d.parts,d.weights,d.shared,d.merged+n);
+        }
+        q.wait_and_throw();
+        auto elapsed=std::chrono::steady_clock::now()-start;
+        if(s>=0) std::printf(" %.4f",std::chrono::duration<double,std::micro>(elapsed).count()/reps);
+        q.memcpy(actual.data(),d.merged,actual.size()*sizeof(float)).wait_and_throw();
+        for(int i=0;i<(batch+2)*n;++i) {
+            float expected=i>=n && i<n+size ? ref[i-n] : -12345.f;
+            if(std::memcmp(&actual[i],&expected,4)) {
+                std::fprintf(stderr,"merge L%d batch %d cpu %d vectorized %d index %d %a %a\n",
+                             layer,batch,cpu,int(vectorized),i,expected,actual[i]);
+                throw std::runtime_error("weighted sum");
+            }
+        }
+    }
+    if(order>=0) std::puts("");
 }

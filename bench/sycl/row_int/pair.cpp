@@ -2,6 +2,7 @@
 // records for the same two tokens. No timing for dispatch or reduction.
 #include "../../../include/strata/sycl/qwen4_row_decode.hpp"
 #include <algorithm>
+#include <atomic>
 #include <barrier>
 #include "prior.hpp"
 #include <chrono>
@@ -119,8 +120,132 @@ static void measure(Bytes file, Floats signs, int layer, Floats tokens, int coun
     std::puts("");
 }
 
+// Reuse the checked single-row reference on each CPU slot. The layer
+// barrier includes dispatch, gather, scatter and the longest worker tail.
+struct Frame {
+    int layer, batch;
+    int32_t res[256], ids[64];
+    std::vector<float> x,expected,actual;
+};
+
+struct Job {
+    int expert, count, slot[4];
+};
+
+static int schedule(const Frame& f, int mode, Job* jobs) {
+    int length=0;
+    uint64_t taken=0;
+    for(int i=0;i<f.batch*8;++i) {
+        int e=f.ids[i];
+        if(f.res[e]>=0 || ((taken>>i)&1)) continue;
+        auto& job=jobs[length++];
+        job.expert=e;
+        job.slot[0]=i;
+        int found=1;
+        for(int j=i+1;mode && j<f.batch*8 && found<4;++j)
+            if(f.ids[j]==e) job.slot[found++]=j;
+        job.count=(mode&2) && found==4 ? 4 : (mode&1) && found>=2 ? 2 : 1;
+        for(int j=1;j<job.count;++j) taken|=uint64_t(1)<<job.slot[j];
+    }
+    return length;
+}
+
+template<int rows>
+static void serve(Bytes record,Floats signs,Frame& f,const Job& job,decode::Workspace& work) {
+    std::array<float,rows*width> x,y;
+    for(int r=0;r<rows;++r)
+        std::memcpy(x.data()+r*width,f.x.data()+job.slot[r]/8*width,width*sizeof(float));
+    if constexpr(rows==2) {
+        decode::Input<2> prepared;
+        decode::prepare(prepared,f.layer,signs,x,work);
+        decode::prepared_expert(record,f.layer,signs,prepared,y,work);
+    } else {
+        decode::expert<4>(record,f.layer,signs,x,y,work);
+    }
+    for(int r=0;r<rows;++r)
+        std::memcpy(f.actual.data()+job.slot[r]*width,y.data()+r*width,width*sizeof(float));
+}
+
+static void replay(Bytes file,Floats signs,const char* path,bool reverse) {
+    std::ifstream source(path,std::ios::binary);
+    std::vector<Frame> frames(480);
+    prior::Workspace reference;
+    int total=0;
+    for(int i=0;i<480;++i) {
+        auto& f=frames[i];
+        auto read=[&](void* dst,int bytes) {
+            require(source.read(static_cast<char*>(dst),bytes).good());
+        };
+        read(&f.layer,4);
+        read(&f.batch,4);
+        require(f.layer==i%40 && f.batch>=1 && f.batch<=8);
+        read(f.res,sizeof(f.res));
+        read(f.ids,32*f.batch);
+        source.seekg(32*f.batch,std::ios::cur);
+        f.x.resize(f.batch*width);
+        read(f.x.data(),4*f.batch*width);
+        f.expected.resize(f.batch*8*width,-12345.f);
+        f.actual.resize(f.expected.size());
+        for(int j=0;j<f.batch*8;++j) {
+            int e=f.ids[j];
+            require(e>=0 && e<256);
+            if(f.res[e]>=0) continue;
+            prior::expert<1>(Layout::expert(file,f.layer,e),f.layer,signs,
+                             std::span(f.x).subspan(j/8*width,width),
+                             std::span(f.expected).subspan(j*width,width),reference);
+            ++total;
+        }
+    }
+    require(total==6835 && source.peek()==EOF);
+    constexpr int workers=5, samples=20;
+    std::barrier sync(workers+1);
+    std::vector<std::thread> pool;
+    Job jobs[64];
+    std::atomic<int> cursor;
+    int length=0;
+    for(int id=0;id<workers;++id) pool.emplace_back([&,id] {
+        cpu_set_t set;
+        CPU_ZERO(&set);
+        CPU_SET((id+2)%6,&set);
+        require(!pthread_setaffinity_np(pthread_self(),sizeof(set),&set));
+        decode::Workspace work;
+        for(int s=0;s<samples;++s) for(auto& f:frames) {
+            sync.arrive_and_wait();
+            for(;;) {
+                int j=cursor.fetch_add(1,std::memory_order_relaxed);
+                if(j>=length) break;
+                const auto& job=jobs[j];
+                auto record=Layout::expert(file,f.layer,job.expert);
+                if(job.count==4) serve<4>(record,signs,f,job,work);
+                else if(job.count==2) serve<2>(record,signs,f,job,work);
+                else decode::expert<1>(record,f.layer,signs,
+                    std::span(f.x).subspan(job.slot[0]/8*width,width),
+                    std::span(f.actual).subspan(job.slot[0]*width,width),work);
+            }
+            sync.arrive_and_wait();
+        }
+    });
+    for(int s=0;s<samples;++s) {
+        int mode=((s&4)?3-(s&3):s&3)^(reverse?3:0);
+        for(auto& f:frames) std::fill(f.actual.begin(),f.actual.end(),-12345.f);
+        int count=0;
+        auto begin=std::chrono::steady_clock::now();
+        for(auto& f:frames) {
+            length=schedule(f,mode,jobs);
+            count+=length;
+            cursor.store(0,std::memory_order_relaxed);
+            sync.arrive_and_wait();
+            sync.arrive_and_wait();
+        }
+        double ms=std::chrono::duration<double,std::milli>(std::chrono::steady_clock::now()-begin).count();
+        for(auto& f:frames) require(!std::memcmp(f.actual.data(),f.expected.data(),f.actual.size()*sizeof(float)));
+        if(s>=4) std::printf("pool %d %d %.5f\n",mode,count,ms);
+    }
+    for(auto& t:pool) t.join();
+}
+
 int main(int argc,char** argv) {
-    require(argc==3);
+    require(argc==3 || argc==4);
     fs::path root=argv[1];
     std::vector<float> signs(Layout::sign_count), tokens(groups*pair_size);
     std::ifstream f(root/"row-signs.bin",std::ios::binary), header(root/"native_experts.txt");
@@ -133,6 +258,12 @@ int main(int argc,char** argv) {
     void* base=mmap(nullptr,Layout::total_bytes,PROT_READ,MAP_PRIVATE,fd,0);
     require(base!=MAP_FAILED && !close(fd));
     Bytes file(static_cast<const uint8_t*>(base),Layout::total_bytes);
+    if(argc==4) {
+        replay(file,signs,argv[3],std::atoi(argv[2]));
+        require(!munmap(base,Layout::total_bytes));
+        std::puts("PASS");
+        return 0;
+    }
     uint32_t seed=4351;
     for(float& v:tokens) {
         seed=seed*1664525u+1013904223u;

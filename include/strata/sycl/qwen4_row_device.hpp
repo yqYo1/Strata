@@ -195,4 +195,46 @@ inline void grouped(sycl::queue& q,int layer,int batch,Plan plan,bool staged,
     if(layer<5) project_device<true,false,wide>(q,batch,plan,mem,output);
     else project_device<true,true,wide>(q,batch,plan,mem,output);
 }
+
+// The planner gives each token a byte of CPU ownership in router order.
+// Both producers write absolute slot rows. Submit after CPU publication
+// and the shared expert join. Keep mapped rows live through completion.
+template<int lanes>
+inline void combine(sycl::queue& q, int batch, const uint8_t* cpu_mask,
+                    const float* mapped, const float* parts, const float* weights,
+                    const float* shared, float* output) {
+    if(!q.is_in_order() || batch<1 || batch>8 || !cpu_mask || !mapped ||
+       !parts || !weights || !shared || !output)
+        throw std::invalid_argument("row-v1 combine arguments");
+    constexpr int n=Layout::hidden;
+    static_assert(lanes==1 || lanes==4);
+    q.parallel_for(sycl::range<1>(batch*n/lanes),[=](sycl::id<1> idx) {
+        int i=idx[0]*lanes, t=i/n, col=i%n;
+        unsigned mask=cpu_mask[t];
+        auto row=[&](int k) {
+            const float* src=(mask & (1u<<k)) ? mapped : parts;
+            return src+(8*t+k)*n+col;
+        };
+        if constexpr(lanes==1) {
+            float sum=*row(0)*weights[8*t];
+#pragma unroll
+            for(int k=1;k<8;++k) sum=sycl::fma(*row(k),weights[8*t+k],sum);
+            output[i]=sum+shared[i];
+        } else {
+            auto load=[](const float* p) {
+                sycl::float4 v;
+                v.load(0,sycl::address_space_cast<sycl::access::address_space::global_space,
+                                                 sycl::access::decorated::no>(p));
+                return v;
+            };
+            auto sum=load(row(0))*weights[8*t];
+#pragma unroll
+            for(int k=1;k<8;++k)
+                sum=sycl::fma(load(row(k)),sycl::float4(weights[8*t+k]),sum);
+            (sum+load(shared+i)).store(0,
+                sycl::address_space_cast<sycl::access::address_space::global_space,
+                                         sycl::access::decorated::no>(output+i));
+        }
+    });
+}
 }  // namespace strata::sycl_backend::qwen4_row::decode
