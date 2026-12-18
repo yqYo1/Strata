@@ -24581,3 +24581,45 @@ bit gate or quality claim. Require lower mean in both orders
 for a row-v1 win. Stop on first error, preserve failures and
 retire checked products. Review the trace for next consumer
 or retirement at comparison.
+
+Native service result 148bc2094351b5a28d1846f4a023f9a5e6ec379b.
+Exit 0, all CPU and untouched slots match each format's own
+reference. Products rechecked and retired. Raw mode and ms
+per complete 480-frame sweep.
+
+    /tmp/strata-cpu-pair-f5jduflm
+    {'component': (4227504, '2062ad0116447af424f41849db26d2f6e74f00a2de0487fe5f4d624e84b849fc'), 'prior.hpp': (8422, '43848c22c4d6d40042d5abdcde10963497c7ac1c67f2dbaac36b76bf16342e5f')}
+    service 0 290.68597
+    service 1 285.79945
+    service 1 294.47692
+    service 0 297.13205
+    service 0 284.51916
+    service 1 326.03746
+    service 1 290.43287
+    service 0 310.15598
+    PASS
+    service 1 267.18984
+    service 0 284.69688
+    service 0 273.94664
+    service 1 269.09890
+    service 1 317.73325
+    service 0 310.28380
+    service 0 334.20805
+    service 1 324.77345
+    PASS
+    closed
+
+Order means G25 and paired row-v1, ms.
+
+    295.62329 299.18668
+    300.78384 294.69886
+
+Split result. No win. Sum record stride times jobs per
+layer on the captured CPU ids. G25 grouped 4648 jobs,
+9702285312 B, row-v1 5210 jobs, 9953308672 B. Row-v1
+would require 8876179456 B with one read per expert group.
+These are logical payloads, not measured DRAM traffic.
+144 of 480 frames have fewer than six paired/single tasks
+and 421 do not divide evenly among six participants.
+Keep trace for a matched output partition screen to
+reduce idle tails. No change to production.
