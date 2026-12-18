@@ -27155,3 +27155,7 @@ experiment retained for that matched control only.
 Retire /tmp/strata-row-engine-71r3qi85 after verifying all
 14 products and source from 498bf55696 against 4c3c42ce6e.
 G25 and overlay still needed.
+
+Indexed all 16 clean requests separately by comparison.
+Verified and retired 14 products (174068897 bytes).
+Rebuild with a new manifest before testing the staging control.
