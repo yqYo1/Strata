@@ -12,7 +12,7 @@
 #include <vector>
 
 void decode_cpu(int,int,int,const uint32_t*,const uint32_t*,const uint8_t*,const int8_t*,int32_t*);
-decltype(decode_cpu) decode_packed;
+decltype(decode_cpu) decode_packed, decode_delayed;
 
 constexpr int copies=96;
 template<class T> auto take(std::ifstream& f,int len,int count=1) {
@@ -35,7 +35,7 @@ void trial(std::ifstream& f,int layer,int part,int reverse) {
     f.seekg(n*2,std::ios::cur);
     std::vector<int32_t> out(n*copies);
     auto run=[&](int mode,int i,int row){
-        (mode?decode_packed:decode_cpu)(bits,k,n,lo.data()+i*(n*k/8),
+        (mode?decode_delayed:decode_packed)(bits,k,n,lo.data()+i*(n*k/8),
             hi.data()+(bits==6?i*(n*k/16):0),meta.data()+i*(n*k/32),
             a.data()+row*k,out.data()+i*n);
     };
