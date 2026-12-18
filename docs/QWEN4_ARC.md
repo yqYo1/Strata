@@ -16282,3 +16282,30 @@ bounds (2e-6 of magnitude sum), output guards and bitwise AVX2
 32-row vs GPU four-token gated output with 5e-7 relative bound
 (floor 1e-7). Stop on any discrepancy. No down computation, engine
 or speed claims. Retire standalone and trace after diagnosis.
+
+c59cc1a239 passed 161 kernel submissions on B570. Same spir64_gen
+warning from the G23 host reference library. 40 groups each with
+589824 or 860160 down bytes. Every ordered scalar replay matched
+(5242880 dots), and Zen 3 AVX2 final gated outputs matched GPU
+bitwise (2621440). Per layer maxima vs double, dot error over sum of
+absolute products then gated error with floor. These fixed inputs
+do not test model quality or establish equivalence to G23 math.
+
+    0 4.00539861e-8 2.34052619e-7
+    1 4.02223744e-8 2.41323651e-7
+    2 3.50857928e-8 2.41906708e-7
+    3 3.28899373e-8 2.34320232e-7
+    4 4.5853045e-8 2.28418972e-7
+    5 5.02620821e-8 2.23455987e-7
+    6 4.58321474e-8 2.29533002e-7
+    7 4.40482844e-8 2.29381262e-7
+    8 4.05227373e-8 2.2723921e-7
+    9 3.74030588e-8 2.34163447e-7
+
+Retire the isolated screen and trace. Preserve the two-source view
+for the CPU/GPU down projection comparison using the same stride.
+
+    /tmp/strata-q4-gumix-tm0nlE8W
+    build.sha256 103 7c87d3fc228ba1d52b8010e73edf270b43bad69daf316e46ac97358a7bb1ea94
+    screen 237736 d665ef149e9836aa1ef593e18c7d296c67729cfba65e8e8afb77f800ef6dc6dd
+    trace 469753 e1693175c809413aa0cdb0ea80002f287b83af810ab5819ec55fd9621dfe4413
