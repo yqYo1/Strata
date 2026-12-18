@@ -26,7 +26,7 @@ def guard():
         return subprocess.check_output(["git", *args], cwd=REPO)
     rev = git("rev-parse", "HEAD").decode().strip()
     verify(sys.argv[1:] in ([rev], [rev, "--prefix"], [rev, "--wait-shards"], [rev, "--promotions"],
-                           [rev, "--row-prefix"], [rev, "--row"]),
+                           [rev, "--row-prefix"], [rev, "--row"], [rev, "--row-packet"]),
            "expected source revision and valid evaluation mode")
     verify(sys.flags.isolated and sys.dont_write_bytecode, "use -IB")
     paths = git("ls-files", "--", str(HERE.relative_to(REPO)), "tools/gguf_reader.py",
@@ -86,9 +86,16 @@ if __name__ == "__main__":
         stamps[path] = (stat.st_ino, stat.st_size, stat.st_mtime_ns)
         print("verified", path.name, flush=True)
     guard()
-    evaluate(prefix, promoted, sys.argv[-1] in ("--row-prefix", "--row"))
+    capture = None
+    if sys.argv[-1] == "--row-packet":
+        from row_packet import Capture
+        capture = Capture()
+    evaluate(prefix, promoted, sys.argv[-1] in ("--row-prefix", "--row", "--row-packet"), capture)
     for path, stamp in stamps.items():
         s = path.stat()
         verify((s.st_ino, s.st_size, s.st_mtime_ns) == stamp, path)
     guard()
-    print("prefix complete" if prefix else "quality complete")
+    if capture is not None:
+        capture.finish()
+    else:
+        print("prefix complete" if prefix else "quality complete")
