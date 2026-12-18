@@ -26191,3 +26191,8 @@ actual cache address, check both capacities at 2488
 and exclude all slots >=1425. Same full private rebuild
 and validation/speed criteria as 07802ebfec / cec4b65b1b.
 Retain only for that comparison.
+
+1a5faaffba produced 12 new products at /tmp/strata-row-engine-kftd6_zj.
+Pin this distinct build, run from the beginning under
+the same cec4b65b1b plan with its observer path replaced
+by this directory. No earlier samples reused.

@@ -17,7 +17,7 @@ from observe import MODEL, PROFILE, WORK, assets, launch, request
 from run import ROOT, git
 from sweep import OVERLAY, READY, stamp
 
-REV="07802ebfec217a2d607c61ce5cd37756036d88f5"
+REV="1a5faaffba2a407cd7145c14c9e0558bea5452b2"
 PRODUCTS={
   "engine_device.o": [
     188488,
@@ -41,19 +41,19 @@ PRODUCTS={
   ],
   "expert_source.o": [
     477416,
-    "9fc13027d0490cb1f5c1ac2c27ebc4d24a3cc58c3b734ab9d0480341c85ed547"
+    "9b6e91ef214af880950146a74dd5f31810c28e8c6c0f68861e2bfe28820f6930"
   ],
   "prefill.cpp": [
-    499625,
-    "18820bb79b3dd82c208c574f6a1dfe5bf27b7a583e13b9a99cef17fe35e6cda5"
+    499972,
+    "9edc003c66fb6b7593e997bac14070d29a59e9791b37034848efe45d40c2b58b"
   ],
   "prefill.o": [
-    1380192,
-    "142618b32c43425e95c12eb25075672abbeba85c9d3dde6616450790ad1c5b48"
+    1381016,
+    "b46f2cc7d45913e09b9c336ebaa03f707452acff5372b1f0fa51a0ecad353f70"
   ],
   "strata": [
-    166094008,
-    "e5a356dfccaa7d934d585b8785b40e23062f360e4b957a727b78b7661d9e49d3"
+    166094160,
+    "ee5d2bfff24146167c21420073d3c9418eeb17b524cacb6ab23864881c506881"
   ],
   "sweep.o": [
     408688,
@@ -65,7 +65,7 @@ PRODUCTS={
   ],
   "verify.o": [
     945000,
-    "75f7181707d40dad8454c848c2acface97b7850a9d260b63b01e881b384d353d"
+    "a3a50e04ec107c137534025eec810c0067324199b8039c39e9427af8b776f3f0"
   ]
 }
 
