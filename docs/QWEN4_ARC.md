@@ -27521,3 +27521,39 @@ Proceed to the paired summary workload on the same
 PP, first T, TG and safety checks. Require prior 2892 IDs,
 1764/2600 acceptance, 894297 hits and 1129 visits.
 No release qualification. Retire after review.
+
+##### Live probability lane summary result
+
+f07baa078b passed all eight trials. Each process confirmed
+160 calls, 2892 pinned IDs, boundary 1707, 1764/2600
+accepted, 894297/1193280 hits, 1129 visits. No detected
+faults. Same columns as Dual-level QK results.
+
+    summary 0 profile 16914.4 1937.3 16.973486 40313.3 71.7 57.239581
+    summary 1 profile 16770.1 1954 16.828878 40147.7 72 56.929498
+    summary 1 profile 16785.3 1952.2 16.847248 40053.4 72.2 56.850699
+    summary 0 profile 16922.5 1936.4 16.983279 40159.4 72 57.094018
+    summary 0 clean 16704.5 1961.7 16.764286 40145.3 72 56.861491
+    summary 1 clean 16596.4 1974.5 16.656424 40097.8 72.1 56.706628
+    summary 1 clean 16519.2 1983.7 16.57906 40110.9 72.1 56.642452
+    summary 0 clean 16697.3 1962.5 16.757892 40924 70.7 57.633723
+
+    1067 1175208 15581211562 10/113525833
+    1067 1124011 15435767031 10/104572293
+    1067 1331666 15428212188 10/105289166
+    1067 1425677 15571027448 10/114505468
+
+Observer PP overhead below 2%. Attention down 7.89 and
+8.05 percent. Both prompt times (-108.1/-178.1 ms) and
+first T improve. Generation faster in both orders, but
+the controls span 72.0 to 70.7 tok/s. No causal TG gain
+attributed to a prefill-only kernel. Keep 8-lane PV as
+private PP candidate for the next packed score SLM and
+GDN comparisons. The 64-byte score pitch still wastes
+half the row. Verify shorter score reads and reductions
+independently, then combine. Keep phase isolation checks
+and mixed TG outcome for regular. No production default,
+broader accuracy, API or physical context qualification.
+Retire /tmp/strata-row-engine-lz4mzd4s from 9b306aafd8 after comparing
+all 16 products to f07baa078b. G25, overlay and unified
+fallback still needed.
