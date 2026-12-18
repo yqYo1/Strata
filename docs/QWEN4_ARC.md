@@ -17185,3 +17185,52 @@ both PP wins and no mean TG loss for advancement, retain split
 orders as unresolved. No universal claim from code alone.
 Retire logs after compact verification. Keep G24 for subsequent
 gate decisions and mixed layout comparison.
+
+##### G24 clean result
+
+39b4a0f3df passed 76 host tests, 198 mask submissions, 4889
+admission and ten workload checks with G24 5561b5de71 (Niko
+3c18849d1e plus local patches, B570, Unbound Q4_K_M trunk,
+NVFP4, RAM Engram, 65536 context, DFlash2 T8, QSA 4, combine
+enabled, five pool workers plus host, 2244 slots). All 33184
+read, zero reused, layer-major 33183, chunk 2048, 967 borrowed
+and restored. Identical request 89d5b557bde32636ffd92ee7717d4f3a9ba7b9188b5044b14dd7866dd6dd7c32,
+reasoning 7dfe4aa0ba27ab24a55e3e7a6a5d0782d224cdfc6257ad7707e994d31b3c85ff,
+answer 99ceca676fbc02b8d8ba5ba58310339f19d54d2898d5c3ed477eda65220515bf,
+1949 generated, 1680/1737 accepted, 493345/642560 hits. Each
+requested branch confirmed. Per independent process, label,
+mask, prompt ms, client TTFT s, decode ms, TG, wall s, free MiB
+
+    0B 0 20578.7 20.623 17271.6 112.844 37.872 1536
+    1B 1 20569 20.613 17357.1 112.288 37.948 1538
+    2B 2 20572.5 20.617 17257.6 112.936 37.852 1540
+    3B 4 20560.4 20.606 17363.8 112.245 37.947 1542
+    4B 7 20554.8 20.599 17387.5 112.092 37.964 1544
+    5B 7 20548.7 20.618 17338.8 112.407 37.935 1546
+    6B 4 20579.3 20.623 17260.3 112.918 37.861 1548
+    7B 2 20569.2 20.613 17363.3 112.248 37.953 1552
+    8B 1 20564.9 20.61 17338.3 112.41 37.925 1553
+    9B 0 20566.6 20.611 17303.8 112.634 37.892 1554
+
+PP from actual count and prompt ms. Mean PP / TG / wall s
+
+    0 1613.015 112.7390 37.8820
+    1 1613.462 112.3490 37.9365
+    2 1613.156 112.5920 37.9025
+    4 1613.235 112.5815 37.9040
+    7 1614.656 112.2495 37.9495
+
+1 and 7 won PP in both directions. 2 and 4 split orders.
+All failed mean TG. No promotion. Combined saves only 20.9 ms
+prompt on average and loses 67.5 ms client wall overall. No
+causal attribution to decode or noise. Free memory drifted by
+18 MiB. The 46.091 GB expansion stores still occur. Prioritize
+removing weight traffic and measuring the CPU expert critical
+path. Keep G24 as mask-zero reference through the physical
+mixed-layout handoff. No default or quantization change.
+Retire checked logs, file counts, bytes and sorted SHA256 list
+digests below.
+
+    /tmp/strata-q4-dflash2-mask-lazatcwa 1 1046926 63dabb3b2f2938e079cccf98542848243612bffd2800cc2d509b5711e6231c56
+    /tmp/strata-q4-clocks-m55yo2gt 2 8859 87e2526d30f4b3aee895bd99a7c6962b42962aa3c577265a1caff0481238a86f
+    /tmp/strata-q4-clocks-5gpel1e8 60 416105 a04a6702b2245ea5525d23f1b8aaf3640be7a3866675eca03b588ef4403ec076
