@@ -26282,3 +26282,25 @@ and published HEAD as for 1a5faaffba. Both consumers of
 sweep.hpp and all private TUs rebuilt. Keep G25 and overlay
 for the matched work. Pin all products before trials. Stop
 on error. Retire this build after handoff and draft tests.
+
+c470509257 produced 12 products at /tmp/strata-row-engine-a49x5ebh.
+Run placement.py published HEAD with /usr/bin/python3 -IB,
+STRATA_ROW_CAPACITY=reuse, STRATA_ROW_OBSERVER pointing
+there and the pinned row-mmap-bondn7mq overlay. Same
+32769-token code request, 65536 context, GEN 4096, DFlash2
+INT8 KV, 2447 cache, adaptive 4/16. Arm 0 copy, 1 reuse,
+2 early copy, 3 early reuse. Check 0 1 2 3 with parameter
+validation, payload checks, 318 table scans and full weight
+readback. Then 0 1 1 0 with one second idle at sweep end,
+for diagnosis only. Then clean 0 1 2 3 3 2 1 0.
+Independent first requests. Require 2892 matching tokens,
+same 1617/1977, 785770/1040960, 1276 visits, 2488 slots,
+1063 lent and refilled, requested bytes as before. Stop
+on any driver, work or input error. Record T256/1024/2048
+and final T relative to first T, separate from engine TG.
+
+Contrast 1/0,2/0,3/2,3/1,3/0 within each clean direction.
+Advance PP if faster in both, flag phase loss if generation
+slower twice or slower on average. Keep idle evidence and
+earlier failure separate. No adoption. Keep build for
+independent confidence screening after this comparison.

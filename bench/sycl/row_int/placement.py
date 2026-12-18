@@ -17,7 +17,7 @@ from observe import MODEL, PROFILE, WORK, assets, launch, request
 from run import ROOT, git
 from sweep import OVERLAY, READY, stamp
 
-REV="1a5faaffba2a407cd7145c14c9e0558bea5452b2"
+REV="c4705092570cd68f447e9582509f5cae4c14300a"
 PRODUCTS={
   "engine_device.o": [
     188488,
@@ -41,23 +41,23 @@ PRODUCTS={
   ],
   "expert_source.o": [
     477416,
-    "9b6e91ef214af880950146a74dd5f31810c28e8c6c0f68861e2bfe28820f6930"
+    "389e12d6575e2ce2bda113fe61c7c7e79853a79bdeb42bdccac32a204928494f"
   ],
   "prefill.cpp": [
-    499972,
-    "9edc003c66fb6b7593e997bac14070d29a59e9791b37034848efe45d40c2b58b"
+    500172,
+    "d2598a4a2eabbe3b821934c2dfeca80d50fc6d5db845190d7c7c54a1acd2d31b"
   ],
   "prefill.o": [
-    1381016,
-    "b46f2cc7d45913e09b9c336ebaa03f707452acff5372b1f0fa51a0ecad353f70"
+    1381232,
+    "3fbd25a69725c4bd0f50d6e0f931f4685d3f47229fb7ba30f898dbbfa7e69048"
   ],
   "strata": [
-    166094160,
-    "ee5d2bfff24146167c21420073d3c9418eeb17b524cacb6ab23864881c506881"
+    166102352,
+    "e326108b2596284b5a4a830e26787b7613535be43a75d0450786d96dedf1c87f"
   ],
   "sweep.o": [
-    408688,
-    "922977507face9feeabbba92c81def3715bf49377c32c5e148ae50e1487b4d23"
+    409504,
+    "1a3e175034ea8fd01d128c5ac82c6ee31ef43aeb38ad5e8268b316f0c43ec11f"
   ],
   "verify.cpp": [
     276660,
@@ -65,7 +65,7 @@ PRODUCTS={
   ],
   "verify.o": [
     945000,
-    "a3a50e04ec107c137534025eec810c0067324199b8039c39e9427af8b776f3f0"
+    "5107e4c780853535a7f47b9074b8b9f10ba4489023cfd0c4830813f7be622437"
   ]
 }
 
@@ -90,6 +90,8 @@ def timed(args,child,wire):
                            stdout=subprocess.PIPE,stderr=log)
         data=bytearray()
         begin=first=end=None
+        emitted=0
+        checkpoints=[]
         try:
             signal.alarm(540)
             for line in p.stdout:
@@ -101,8 +103,12 @@ def timed(args,child,wire):
                     begin=time.monotonic()
                     p.stdin.write(wire)
                     p.stdin.close()
-                elif line.startswith(b"T ") and first is None:
-                    first=now
+                elif line.startswith(b"T "):
+                    if first is None:
+                        first=now
+                    emitted+=1
+                    if emitted in (256,1024,2048,2892):
+                        checkpoints.append(round(now-first,6))
                 elif line.startswith(b"DONE "):
                     end=now
             p.wait(timeout=30)
@@ -120,6 +126,7 @@ def timed(args,child,wire):
         print(data[-600:],err[-1500:],flush=True)
     check(begin and first and end and begin<first<=end,"direct timing")
     print("direct first and done seconds",round(first-begin,6),round(end-begin,6),flush=True)
+    print("elapsed from first",*checkpoints,flush=True)
     return subprocess.CompletedProcess(args,p.returncode,bytes(data),err)
 
 
@@ -150,7 +157,8 @@ def crossover(paths,baseline,wire):
     print("CROSSOVER PASS",flush=True)
 
 
-def trial(profile,wire,cache=None,adapt=0,audit=False,native=False,swaps=96,profile_swaps=False,trace=None,reuse=False):
+def trial(profile,wire,cache=None,adapt=0,audit=False,native=False,swaps=96,profile_swaps=False,trace=None,
+          reuse=False,early=False,settle=False):
     args,child=launch()
     args[args.index("--kv")+1]="int8"
     args[args.index("--expert-profile")+1]=profile
@@ -160,10 +168,11 @@ def trial(profile,wire,cache=None,adapt=0,audit=False,native=False,swaps=96,prof
     if cache:
         args[args.index("--expert-cache")+1]=str(cache)
         del child["STRATA_ROW_CHECK_COPY"],child["STRATA_DOORBELL_CHECK"],child["UR_ENABLE_LAYERS"]
-    if reuse:
-        child["STRATA_ROW_REUSE"]="1"
-    if audit and reuse:
-        child.update(STRATA_ROW_CHECK_COPY="1",STRATA_DOORBELL_CHECK="1",UR_ENABLE_LAYERS="UR_LAYER_PARAMETER_VALIDATION")
+    if os.getenv("STRATA_ROW_CAPACITY")=="reuse":
+        child.update(STRATA_ROW_REUSE=str(int(reuse)),STRATA_ROW_EARLY=str(int(early)),
+                     STRATA_ROW_SETTLE=str(int(settle)))
+        if audit:
+            child.update(STRATA_ROW_CHECK_COPY="1",STRATA_DOORBELL_CHECK="1",UR_ENABLE_LAYERS="UR_LAYER_PARAMETER_VALIDATION")
     if adapt:
         args[args.index("--adapt-every")+1]=str(adapt)
         args+=["--adapt-swaps",str(swaps),"--adapt-async","0"]
@@ -217,12 +226,17 @@ def trial(profile,wire,cache=None,adapt=0,audit=False,native=False,swaps=96,prof
               route.endswith(b" slots=957 capacity=2035343360 refilled=957"),"native route")
         gpu=[]
     else:
-        check((b"ROWCOPY checked=19524485120\n" in r.stderr)==(cache is None or (reuse and audit)),"readback")
+        check((b"ROWCOPY checked=19524485120\n" in r.stderr)==
+              (cache is None or (audit and os.getenv("STRATA_ROW_CAPACITY")=="reuse")),"readback")
         receipt,=re.findall(rb"^ROWSWEEP mode=5 layers=40 sent=(\d+) reused=(\d+) allocated=697454596 valid=1$",r.stderr,re.M)
         sent,kept=map(int,receipt)
         print("requested",sent,"retained",kept,flush=True)
         check(sent+kept==19524485120 and
-              (1425*1677312<=kept<=1425*1939456 if reuse else kept==0),"weights")
+              kept==(2721257472 if reuse else 0),"weights")
+        idle=re.findall(rb"^ROWSETTLE ms=([0-9.]+)$",r.stderr,re.M)
+        check((len(idle)==1 and 1000<=float(idle[0])<1050) if settle else not idle,"idle")
+        if idle:
+            print("idle ms",idle[0].decode(),flush=True)
         gpu=[int(x) for x in re.findall(rb"^ROWGPU visits=(\d+) groups=\d+$",r.stderr,re.M)]
         check(len(gpu)>=2 and all(a<b for a,b in zip(gpu,gpu[1:])) and b"ROWCPU layer=" in r.stderr,"mixed")
     if os.getenv("STRATA_ROW_CAPACITY")=="reuse":
@@ -263,12 +277,13 @@ def main():
     if os.getenv("STRATA_ROW_CAPACITY")=="reuse":
         wire=wire.replace(b"GEN 32 ",b"GEN 4096 ",1)
         check(hashlib.sha256(wire).hexdigest()=="a3cf5ae81cdad1e37b79b2919d5f847c1a79d8054551ba2b47d51ff9d552bf88","long")
-        for arm in ("reuse","copy","copy","reuse"):
+        for phase,arm in [(p,int(a)) for p,order in (
+                ("audit","0123"),("idle","0110"),("clean","01233210")) for a in order]:
             verify()
             check(stamp(paths)==baseline,"assets")
-            print("launch",arm,flush=True)
-            audit=arm=="audit"
-            (slots,tokens,drafts,total,gpu),count=trial(PROFILE,wire,2447,4,audit,swaps=16,reuse=arm!="copy")
+            print("launch",phase,arm,flush=True)
+            (slots,tokens,drafts,total,gpu),count=trial(PROFILE,wire,2447,4,phase=="audit",swaps=16,
+                reuse=bool(arm&1),early=bool(arm&2),settle=phase=="idle")
             data=hashlib.sha256(b",".join(tokens)).hexdigest()
             print("sample",len(tokens),data,drafts,count,total,len(gpu),flush=True)
             check(stamp(paths)==baseline and slots==2488 and len(tokens)==2892 and
