@@ -27389,3 +27389,6 @@ arithmetic saturation. Keep optional sampled clock for
 that comparison only. No adoption. Verify and retire
 /tmp/strata-row-engine-gevk42br from dce62c2a4a and 1eec9bd12f.
 Keep G25, overlay, native comparison and unified fallback.
+
+Indexed both clean pairs and retired 14 verified products
+(174089990 bytes). New manifest required before reuse.
