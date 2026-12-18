@@ -3,6 +3,7 @@
 #include <vector>
 #include <cstdio>
 #include <chrono>
+#include <cmath>
 using namespace strata::sycl_backend::qwen4_row;
 
 struct Device {
@@ -26,17 +27,39 @@ struct Device {
         tok=allocate<int>(8192);
         signs=allocate<float>(Layout::sign_count);
         panels=allocate<prefill::Panel>(1088);
+        bank=allocate<float>(1026*2048);
+        weights=allocate<float>(8192);
+        links=allocate<prefill::Link>(8192);
         y=allocate<float>(8194*2048);
     }
     uint16_t* x;
     int* tok;
-    float *signs,*y;
+    float *signs,*y,*bank,*weights;
+    prefill::Link* links;
     prefill::Panel* panels;
     ~Device() {
         q.wait();
         for(auto p:buffers) sycl::free(p,q);
     }
 };
+
+// Reference schedule: one submission per slice, one FMA per channel.
+static void serial(sycl::queue& q,prefill::Group g,const int* tok,const float* w,
+                   const float* rows,float* bank) {
+    for(int e=0;e<g.count;++e) {
+        int start=g.offset[e],n=g.offset[e+1]-start;
+        q.parallel_for(sycl::nd_range<1>(n*512,256),[=](sycl::nd_item<1> it) {
+            int i=it.get_global_linear_id(),r=start+i/512;
+            int d=(i%512)*4;
+            auto dst=bank+size_t(tok[r])*2048+d;
+            sycl::float4 a,x;
+            a.load(0,dst);
+            x.load(0,rows+size_t(r)*2048+d);
+            a=sycl::fma(sycl::float4(w[r]),x,a);
+            a.store(0,dst);
+        });
+    }
+}
 
 void panel_gpu(int order,int layer,int shape,const int* width,const uint8_t* const* records,
                const float* signs,const uint16_t* x,const int* tok,const float* expected,
@@ -56,33 +79,50 @@ void panel_gpu(int order,int layer,int shape,const int* width,const uint8_t* con
     std::vector<float> y((n+2)*2048);
     std::vector<prefill::Panel> panels(count);
     if(order>=0) std::printf("us %d %d",layer,shape);
-    // Default compiler choice versus explicit SG16 and SG32 variants.
+    int reps=order<0?1:(shape==32?16:3);
+    std::vector<int> last(1024,-1);
+    std::vector<prefill::Link> host(n*reps);
+    std::vector<float> w(n),ref(1026*2048,0.03125f),actual(ref.size());
+    for(int i=0;i<n;++i) w[i]=float(3+i*53%157)/713.f;
+    q.memcpy(d.weights,w.data(),n*4);
+    for(int rep=0;rep<reps;++rep) for(int i=0;i<n;++i)
+        for(int k=0;k<2048;++k) {
+            auto& v=ref[(tok[i]+1)*2048+k];
+            v=std::fma(w[i],expected[i*2048+k],v);
+        }
+    auto project=[&] {
+        auto run=[&]<int down>() {
+            prefill::grouped<2,down,32,4>(q,layer,g,d.x,d.tok,d.signs,d.panels,count,d.y+2048);
+        };
+        if(layer<5) run.template operator()<4>();
+        else if(shape==32) run.template operator()<1>();
+        else run.template operator()<2>();
+    };
     for(int block=order<0?0:-1;block<(order<0?1:4);++block) {
         for(int j=0;j<4;++j) {
             int mode=((order&1)?3-j:j);
+            q.fill(d.bank,0.03125f,ref.size());
             q.fill(d.y,-12345.f,y.size());
             q.memset(d.panels,255,count*sizeof(prefill::Panel));
+            if(mode<2) project();
             q.wait_and_throw();
-            int reps=order<0?1:(shape==32?16:3);
-            auto run=[&]<int width,int levels>() {
-                auto repeat=[&]<int down>() {
-                    for(int r=0;r<reps;++r)
-                        prefill::grouped<2,down,width,levels>(
-                            q,layer,g,d.x,d.tok,d.signs,d.panels,count,d.y+2048);
-                };
-                if(layer<5) repeat.template operator()<4>();
-                else if(shape==32) repeat.template operator()<1>();
-                else repeat.template operator()<2>();
-            };
             auto begin=std::chrono::steady_clock::now();
-            if(mode==0) run.template operator()<0,0>();
-            if(mode==1) run.template operator()<16,4>();
-            if(mode==2) run.template operator()<32,4>();
-            if(mode==3) run.template operator()<32,5>();
+            for(int rep=0;rep<reps;++rep) {
+                if(mode>=2) project();
+                if(mode&1) {
+                    auto plan=host.data()+rep*n;
+                    prefill::link_rows(n,tok,last.data(),plan);
+                    q.memcpy(d.links,plan,n*sizeof(prefill::Link));
+                    prefill::accumulate(q,n,d.links,d.weights,d.y+2048,d.bank+2048);
+                } else serial(q,g,d.tok,d.weights,d.y+2048,d.bank+2048);
+            }
             q.wait_and_throw();
             auto elapsed=std::chrono::steady_clock::now()-begin;
             if(order>=0 && block>=0)
                 std::printf(" %.3f",std::chrono::duration<double,std::micro>(elapsed).count()/reps);
+            q.memcpy(actual.data(),d.bank,actual.size()*4).wait_and_throw();
+            if(std::memcmp(actual.data(),ref.data(),actual.size()*4))
+                throw std::runtime_error("ordered scatter");
             q.memcpy(y.data(),d.y,y.size()*4);
             q.memcpy(panels.data(),d.panels,count*sizeof(prefill::Panel)).wait_and_throw();
             for(int e=0;e<16;++e) for(int i=0;i<width[e];++i) {

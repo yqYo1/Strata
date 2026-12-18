@@ -22600,3 +22600,54 @@ Compare mode 0 unrestricted original local-memory algorithm,
 gate require both order means faster than 1 for a width change
 and faster than 2 for the extra level before preferring them.
 The default compiler width is unspecified. No other phase changes.
+
+f67180aee8 passed every numerical check. Mode 2 (SG32,
+four levels) won both orders against modes 0 and 1 for
+every shape. Mode 3 was slower than mode 2 everywhere.
+At 512 rows per expert mode 2 took 2738.44 vs 3223.99 us
+for L0 and 2798.82 vs 3290.43 us for L5. Use mode 2 for
+the ordered scatter test. No matched driver fault. Temporary
+products retired.
+
+    component (43944, 'e4b1aed75fb1d5733d960ece2eed998e307b709e9b7dbbc8e2d9d475fef0f672') (714976, 'f88db57cbc3807cc6ef134242a8b5b0150b95e66be935035cc30714353d0b479')
+    order -1
+    PASS
+
+    order 2
+    us 0 32 271.098 259.135 202.531 206.792 240.295 229.176 202.012 206.469 239.779 229.234 204.236 206.501 239.950 228.296 202.826 207.064
+    us 0 512 3252.148 3187.270 2776.677 2865.057 3200.481 3146.720 2713.277 2868.904 3247.917 3186.435 2771.150 2858.982 3195.943 3192.042 2713.715 2859.593
+    us 5 32 279.249 247.218 220.508 225.086 257.706 247.277 220.149 224.729 258.240 247.497 220.313 225.119 258.153 247.075 220.614 224.823
+    us 5 512 3249.681 3235.434 2765.015 2855.138 3299.621 3192.016 2820.943 2910.342 3254.880 3238.620 2775.027 2914.747 3301.017 3188.806 2774.726 2868.684
+    PASS
+
+    order 0
+    us 0 32 248.590 237.626 210.321 206.804 239.728 228.948 202.630 207.079 239.774 228.665 203.933 206.685 239.749 228.677 202.752 207.188
+    us 0 512 3198.267 3193.478 2770.722 2867.618 3196.918 3199.703 2712.676 2805.952 3257.909 3155.857 2719.269 2826.410 3254.513 3197.329 2733.830 2825.946
+    us 5 32 271.860 256.018 228.843 233.868 266.777 247.161 220.232 224.835 257.601 247.439 220.811 224.865 257.356 247.247 220.346 225.104
+    us 5 512 3302.727 3189.237 2772.709 2913.611 3296.018 3242.427 2780.314 2862.592 3315.104 3246.702 2778.093 2925.697 3311.544 3244.020 2830.775 2924.933
+    PASS
+
+    order 1
+    us 0 32 226.965 222.010 232.381 240.096 207.769 202.344 229.109 239.676 207.030 202.640 230.456 240.962 207.029 202.491 229.091 240.759
+    us 0 512 2810.247 2721.703 3190.502 3237.634 2859.750 2720.685 3188.068 3239.959 2870.136 2767.459 3137.773 3204.395 2808.029 2761.204 3142.569 3202.345
+    us 5 32 239.346 229.244 247.337 257.839 234.481 220.943 247.596 258.793 224.985 220.530 247.238 258.292 225.085 220.188 247.801 258.109
+    us 5 512 2920.501 2814.354 3250.065 3302.450 2909.153 2817.904 3196.093 3248.762 2872.494 2827.322 3203.190 3302.617 2863.654 2769.079 3246.982 3244.250
+    PASS
+
+### Unbound ordered prefill scatter
+
+Test reducing the 16 serial per-slice launches to one token
+owner per chain. Preserve the G25 FP32 ordered FMA contract,
+using an independent four-channel serial fixture. Same panel
+controller and orders. Alternate disjoint parity between adjacent
+experts to cap depth at eight, use nonuniform weights and nonzero
+initial state, and include host chain construction and extra H2D
+in time. One initialized last-index array per bank, reused after
+each group. Same resident records, token IDs and weights uploaded
+before timing for both. Modes 0/1 serial/linked scatter alone
+and 2/3 serial/linked including projection. Require complete
+bank bits matching CPU std::fma after all repetitions, guards and
+all previous numerical checks. Require both paired comparisons
+to win in each clean order to advance a shape. Keep the existing
+stop rules. This is a synthetic routing pattern, not the live
+engine's workload or a generation test.

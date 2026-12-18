@@ -45,7 +45,7 @@ int main(int argc,char** argv) try {
             records[e]=record.data();
             if(shape) width[e]=shape;
             for(int i=0;i<width[e];++i,++n) {
-                tok[n]=(i*73+e*37)%1024;
+                tok[n]=((i*73+(e/2)*37)%512)*2+e%2;
                 float x[2048];
                 for(int j=0;j<2048;++j) x[j]=_cvtsh_ss(input[tok[n]*2048+j]);
                 decode::expert<1>(record,layer,signs,x,std::span(out).subspan(n*2048,2048),work);
