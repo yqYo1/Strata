@@ -16989,3 +16989,44 @@ checks. Time four rounds 012210 or 0110, 32 resident inputs,
 packing and H2D. Require four paired wins vs 0, and vs 1
 for any additional gain from format. Stop on failure. Same
 retirement. No throughput or quantizer adoption claim.
+
+92f51699a6 passed 24 traced and 24 clean scalar checks. Mean
+microseconds in 0/1/2 order from 96 samples
+
+    0  44.84 79.18 63.61
+    4  44.38 60.62 45.68
+    10 28.30 36.17
+    31 26.12 49.76
+    39 52.47 70.63
+
+1 lost to 0 every pair. 2 beat 1 but lost to 0 every pair.
+Reject this prefill kernel. The format benefit within the
+prototype does not qualify mixed prefill. Test a contiguous
+lane mapping next. Retire files after verification.
+
+    0 0 61.0035 101.4385 77.0073 72.3198 85.009 45.1153
+    0 1 43.3735 74.0654 60.1214 60.0097 74.7169 41.2484
+    0 2 42.3597 74.708 60.2447 59.6295 74.1935 41.4583
+    0 3 42.1172 74.6466 59.884 59.685 74.6259 42.0325
+    4 0 43.786 60.6147 45.3602 46.2354 60.1863 44.51
+    4 1 44.089 60.8629 45.7988 45.3332 60.2415 45.009
+    4 2 44.6582 60.2988 45.3282 45.1927 61.1095 43.7398
+    4 3 44.5641 60.6736 46.1445 46.0731 60.9553 44.7004
+    10 0 27.7904 36.8845 37.2634 29.2652
+    10 1 27.7472 36.2579 36.0635 29.2143
+    10 2 27.7494 35.1511 35.2844 29.2257
+    10 3 27.8213 36.2329 36.2384 27.5668
+    31 0 25.1097 49.3802 49.279 25.1764
+    31 1 26.6667 50.2223 49.3741 26.6225
+    31 2 26.8698 50.1434 49.185 26.9533
+    31 3 26.3019 50.6253 49.8407 25.2691
+    39 0 52.287 70.4435 70.5291 53.0863
+    39 1 52.8195 70.9671 70.5135 52.1703
+    39 2 52.1738 70.465 70.7625 52.2425
+    39 3 52.2247 70.901 70.4371 52.7756
+
+    /tmp/strata-q4-gumix-LtERJroM
+    build.sha256 103 2aae1610a80698dafff8df2ffc93b12bdd79f7b7b9694a9341a492bec8382667
+    clean 2775 8705c06ee4876a24e3512ae881c75ec55d17b9b8de84e3c7d37f56d294c84395
+    screen 57238720 5224d0dbc2f7a819f0c66ec00f7ff92e4c81c45b77edc4a4c1c70893c460e510
+    trace 108727 95f5adff44f847b942d0ee21c2d9708531ff9595337306e45d550b4b677fc826
