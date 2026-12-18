@@ -16488,3 +16488,11 @@ Same columns. Retire temporary logs and binary.
     build.sha256 103 774c84417e56724e53dcc6d6fd9a6f27cbe94c17bb3c3ca501143fba36d50efe
     clean 4063 f02e5785306cafa46cd16d770399485d632e872588a5373aa05c46f295e96f74
     screen 3979024 d6ad21ddc81fc5541f38633c18a07921c8e00860f6b48213f70beaa0ffcca338
+
+Repeat efc99a4092 six-worker factorial with width-four shared
+down from 17f0f89daf instead of single-row ordered down. Increase
+to 72 windows/sample and six mirrored rounds after one warm round.
+Keep the same finite and bitwise self checks, require the same
+printed local errors as efc99a4092 and 144 timings. Report each
+paired win count and require all six for a consistent contrast.
+Stop on mismatch, no inference qualification. Retire after results.
