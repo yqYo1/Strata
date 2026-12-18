@@ -24655,3 +24655,185 @@ Both callers restored to 878afb7e7e. No runtime changes.
 The next concurrent CPU/GPU candidate needs a shared
 submission timeline and a new fixture. Keep the active
 row-v1 decoder and G25 panel for that screen.
+
+Repeat bc62d1b6a0 route capture once with the same
+routes.py, capture.py, observe.py and run.py and original
+checks and retirement, timeout 1800 seconds. Pin fresh
+hash and frame geometry for a concurrent row-v1 CPU/GPU
+service timing fixture. This is an input capture only.
+Retire after that comparison. The 267.22 ms CPU-only
+paired spin screen leaves concurrent scheduling unknown.
+
+Route capture c6b88bd23845c48a5a7bc701c907fde16ec30ea2 passed.
+32769 read, GEN32, 20/34 drafts, 957 refills. Observer
+only. Verified private products retired. Kept /tmp/strata-route-mo94hc9_/routes.bin for concurrent service.
+
+    {'verify.cpp': (276707, '5237b6d270e370af323217085b750d1803916655077937e77d24ff4d0634526d'), 'verify.o': (944656, 'a494869b13fef269d6b645ba0662a56fb56a3014a2c366b2d6067396709f9544'), 'strata': (165244024, 'a67b40bd782a34cb16822d78380d9376a3539cb5c9c8f47ed6634710f06fd3c8')}
+    launch 749e6136d21226a053376d6488c7a803123c2609f814995edc1bd4386bfc5b7f
+    routes 15686400 0723855e14971322041bd835d05e5892706dedec4478a59e356ba0c3f20d2ebb [1, 3, 5, 2, 4, 2, 8, 8, 2, 6, 3, 2] 7885 14720
+
+### Concurrent row-v1 service
+
+Own extension to overlay.py, overlay.cpp, overlay_gpu.cpp
+and af642a4cab spin handoff. Use /usr/bin/python3 -IB
+bench/sycl/row_int/overlay.py HEAD_SHA with prior export
+row-v1-daq_whbr, row-mmap-bondn7mq ready 7c0ba39cfd96
+and above routes via STRATA_ROW_EXPORT, STRATA_ROW_OVERLAY,
+STRATA_ROW_READY and STRATA_ROW_ROUTES. Same compiler and
+environment. Timeout 1800 s. First replay both placements
+with validation then separate clean processes 6 and 7.
+Require driver, identity and exact replay checks, each
+timed sample CPU slots, GPU slots with guards, final FMA
+sum with guards, 480 frames and 46 rows. Stop on error.
+Retire checked products. Review trace after comparison.
+
+Per-frame resident records, GPU input and routing prepared
+and validated untimed. Fixed synthetic shared contribution.
+Sum ms over frames for each half of 01233210, rotate by
+frame mod 4, invert mode in second process. Include grouped
+GPU submission, CPU scheduling and paired jobs on 5 + host,
+mapped writes, direct four-lane combine and queue completion.
+0 waits for GPU before CPU, 1 removes wait, 2 releases
+workers before submission, 3 as 2 with standard completion
+barrier instead of spin. Common standard start barrier.
+Compare each step vs previous and all vs 0, require lower
+mean in both processes per claim. Warm component service,
+not throughput or cold cache. No native speed claim.
+
+Concurrent result 7c353943537c9bd1867db5c9d959037004fc6f59.
+Both placements and all concurrent checks passed. Products
+verified and retired. Modes with summed frame times in ms.
+
+    build directory /tmp/strata-row-overlay-y3_6py63
+    component (151336, 'e1b8aafef1498883988b0cc5e63da96400828d46364e1bf13828642bb3500971') (692352, '3ff45f9e39726937aeaef3ee85bf2c997381a438fefa48125d551dfb1e6bcf1d')
+    order -1
+    replay 0 480 46
+    replay 1 480 46
+    PASS
+    order 6
+    concurrent 0 393.252015 287.151223
+    concurrent 1 362.958579 248.098015
+    concurrent 2 305.866471 229.185217
+    concurrent 3 334.806035 238.070615
+    PASS
+    order 7
+    concurrent 0 343.206106 263.356731
+    concurrent 1 295.921189 215.158948
+    concurrent 2 300.691813 211.886136
+    concurrent 3 310.779764 216.390390
+    PASS
+    closed
+
+1, 2 and 3 beat 0 in both process means. 2 vs 1 splits.
+3 loses vs 2 twice. Every second half is substantially
+faster. Repeated same-frame exposure makes these times a
+poor predictor of changing expert access. Retain routes
+for single visits in frame order with GPU records fully
+resident and CPU reference preparation moved out of loop.
+
+Single-visit comparison. Same recipe, controls, gates,
+mode comparisons and retirement as 7c35394353. Upload
+1139 distinct GPU records (unique layer and id among hits
+in the frozen trace), fixed routing and activations before
+timing. Check record count. Separate allocations owned by
+Device through final wait. Prepare all references first.
+For each process sweep 480 consecutive frames per mode,
+four warm then 32100123 and inverse in second process.
+Continue verifying every slot and final reduction after
+each invocation. This changes the fixture, compare only
+within it. Not a measurement of production cache fill,
+routing, graph submission or model speed.
+
+Concurrent result 26f4c0ef9892b83d7e668588489699a513f70681.
+Both placements and all concurrent checks passed. Products
+verified and retired. Modes with summed frame times in ms.
+
+    build directory /tmp/strata-row-overlay-ddkvjakb
+    component (153856, '7d9b1c0e93ee5e3e8d35dd97a57dd8aab5266083a6d5ae9cce628375e838dce2') (697264, '75bc6c15ecce9ca721831e5a70af7ece85ae8e01725c7b09737001908b07a64a')
+    order -1
+    replay 0 480 46
+    replay 1 480 46
+    PASS
+    order 6
+    resident 1139
+    concurrent 0 392.034575 410.842969
+    concurrent 1 345.715066 369.512904
+    concurrent 2 318.288473 323.949617
+    concurrent 3 330.754702 325.310482
+    PASS
+    order 7
+    resident 1139
+    concurrent 0 411.793254 453.569846
+    concurrent 1 356.540797 360.891760
+    concurrent 2 337.513318 323.406089
+    concurrent 3 350.805296 350.965520
+    PASS
+    closed
+
+Process means by mode in ms.
+    401.438772 357.613985 321.119045 328.032592
+    432.681550 358.716279 330.459704 350.885408
+
+All overlap modes beat serial twice. CPU-first release
+beats GPU-first twice, spin completion beats standard twice.
+2 averages 325.789374 ms vs 358.165132 for 1. This isolates
+scheduling within row-v1. No comparison to G25 throughput.
+Keep routes for a start vs completion barrier factorial.
+
+Barrier factorial. Same recipe, single visits, orders and
+checks as 26f4c0ef98. CPU-first in all modes. Standard
+sweep boundary. Frame start spin bit 2, completion spin
+bit 1. Compare each bit on vs off at both values of the
+other and 3 vs 0. Require lower process means twice per
+claim. Active waits extend through validation outside
+timing, so do not infer production CPU cost. Review trace
+after this test. No model adoption.
+
+Concurrent result aa55a5eb57eae0053fbed580ffa5230afba60554.
+Both placements and all concurrent checks passed. Products
+verified and retired. Modes with summed frame times in ms.
+
+    build directory /tmp/strata-row-overlay-7d7w3rwm
+    component (154544, '39b74a5d1db5a9a27ed6bbb1fd7a05e6b4d73a8ea2180dbf787a7ababd057bad') (697160, '763c1b3bc15d455ff36d603f83fe47417b5367ebec79f9aab0a0ae45cab22ae6')
+    order -1
+    replay 0 480 46
+    replay 1 480 46
+    PASS
+    order 6
+    resident 1139
+    concurrent 0 345.410434 344.383327
+    concurrent 1 298.422441 339.673420
+    concurrent 2 319.247692 307.100965
+    concurrent 3 291.357113 290.674943
+    PASS
+    order 7
+    resident 1139
+    concurrent 0 317.020038 356.109002
+    concurrent 1 322.859476 318.231533
+    concurrent 2 337.834777 307.987311
+    concurrent 3 303.865228 293.127096
+    PASS
+    closed
+
+Means in ms by mode.
+    344.896881 319.047931 313.174329 291.016028
+    336.564520 320.545505 322.911044 298.496162
+
+Each spin bit reduces both process means with the other
+bit on or off. Both together average 294.756095 ms vs
+340.730700 for standard. The arm order changes absolute
+times. Avoid inferring energy efficiency, GPU saturation,
+a gain against G25 or an end-to-end rate. Limit active
+waiting to decode work in any runtime candidate.
+
+Retain the fixture, overlay, G25 panel and
+/tmp/strata-route-mo94hc9_/routes.bin (15686400 B,
+0723855e14971322041bd835d05e5892706dedec4478a59e356ba0c3f20d2ebb)
+for direct comparison of the actual G25 native GPU and
+CPU service with the selected paired CPU-first concurrent
+path. Review after that comparison. No private builds left.
+
+Indexed single-visit CPU-first vs GPU-first and the
+separate CPU-first barrier comparison. Intervals average
+four summed 480-frame samples per mode. Both comparisons
+use the same row-v1 weights within and across arms.
