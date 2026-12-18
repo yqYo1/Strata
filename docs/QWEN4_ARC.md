@@ -21302,3 +21302,150 @@ Retain G24 for G25 source checks and the mixed GPU adapter
 comparison. Patches 42-45 remain staged only on the child.
 
     loader 570048 c991768dd9592e8a91bb103e3861fc864af9adbf697aa98d87bb65b2471c2d9e
+
+### G25 serial residency and mixed adapter checks
+
+Evidence only. The guarded build remains on the panel for mixed testing. G21 divergence remains unresolved.
+
+##### G25 decode adapter screen
+
+Use compact AVX2 patch 45 and the paired SYCL methods from
+c1b11aa346. Reuse the previous 3 float planes and Q8_1 allowance.
+Retain X at the tail across resident and staging calls on one
+in-order queue. Q6 down fuses SwiGLU, Q4 down retains a separate
+finish and may overwrite dead GU with hidden codes. Exercise
+G24 GGUFs and plan fields for layers 0 and 4 with widths 1..8.
+Run q4_mixed/run.bash REV once. For every width replay one graph
+after five table changes (resident, staged, split, partial CPU,
+all CPU). Require exact CPU row equality, untouched destinations
+and workspace guards both direct and captured, 80 cases each in
+trace and clean, 640 direct launches and 80 graph submissions
+traced. Stop on first failure, retire private products after digest
+verification. No transfer overlap or model speed claims. Check
+the actual verifier input lifetime before enabling reuse.
+
+111f42323c passed all 80 distinct cases in both processes.
+Per process, direct and graph each matched 4653056 active values
+against AVX2 with all CPU holes and tail guards intact. Trace
+confirmed 640 direct launches and 80 replays. Compiler retried
+Q6 down. Real layer weights, synthetic routes, no in-flight DMA.
+Verifier pre(l,grp) writes disjoint mixed_ rows at tb*N.
+post(l,grp) completes both groups before pre(l+1,grp), sharing
+hit_scratch_ only with the two sequential grouped calls. Keep
+the q8_1 pre-step for shared consumers until measured separately.
+Retire private screen after recheck. Move to G25 panel integration.
+
+    /tmp/strata-q4-gumix-auXxWdVt
+    build.sha256 103 007879b3853c2cbf10817a4ad0488af6626c6450f1a9586fecead5169ee536d4
+    clean 1422 4a2d9c7786d1c3ceface7fea5f2225d4789e03d3025276ced4d463d72d32a371
+    screen 689576 a2ed85d2434082eb07047e6d4277720880a112e938e264febc70974f2870af45
+    trace 1668289 45eab8ac3a69fc68b22a0b008443dd6e2b587dc68c1355dbdbaa90fd50fd70d7
+
+##### G24 to G25 handoff
+
+The last G24 adapter consumer 111f42323c completed. Legacy
+mask zero remains the reference inside G25. Compare that path
+to G24 samples before interpreting any differences. Restore
+from 5561b5de71 if required. Admission, archived source, recipe,
+generated inputs, executable hashes, ownership and dependencies
+checked before retirement. G24 panel only, 174 files 565824026 B,
+sorted file digest list SHA256
+5ecefb92e7960f4e81fcf0c2032a977d682437f7c1ddf08057164a9dd74a041f.
+Retain ordinary and unified fallbacks. Patch 46 matches tested
+adapter header bytewise, limits split packs to experimental
+single-card DFlash2 and rejects ordinary prefill. Sequential
+private index G25 diff 230677aec948211579083ed5fcdf1d696d26ce5276aec320a87ae6c1f327e69a.
+
+G24 retirement verified. Build G25 with the unchanged pinned
+Niko base, qwen4_arc.sh --engine 0178-opt build, patches 42-46
+after 41. Full rebuild for NativeFmt. Preserve the build log
+through admission and the panel for legacy and mixed dispatch
+checks. The standalone G24 tests use original commits and
+pre-move patch locations. No default model change. Stop on
+failure and retain diagnostics before retry.
+
+##### G25 build receipt
+
+09970d6eb1eca233f6eb221d78bc352e0ffdaaf4 completed 145 steps.
+Pinned applied diff, patch manifest, generated probe, toolchain
+inputs and three products in tools/sycl/qwen4_dflash2_build.json.
+Retain this build for the guard and mixed-format diagnostics.
+Retire build log after admission. No speed or model decision.
+
+    /tmp/q4-g25-build-ddFKbyw 5533923 67d5293cfa3a6eb5f47b96330bc72ac4844991dcea71c17b75424b804397789c
+
+##### G25 serial device publication diagnostic
+
+Admission passed and build log retired. After controller commit,
+run unittest discovery under bench/sycl/q4_dflash2, screen.py mask
+(198), gpu_probe.py admit (4889 layer), then gpu_probe.py guard.
+Standard Unbound code bench, legacy weights, spec 8 Q4 selector,
+QSA 4, combine 2..8. Four independent processes with GPU table
+readback, default, lag two, nowait, default. Require G24 work,
+content and hit counts, 69..70 publications including 67..68
+after calibration with 10240 matching entries, 2244 occupied,
+no alias. Stop on any failure. This tests patch 42 in serial
+serve, not concurrent consumption, payload identity or standalone.
+No speed decision with readback and external CPU evaluation
+(PID 1261855). Record individual diagnostics and digests before
+retiring captures. Retain G25 for separate mixed checks.
+
+e3a747bca2 passed 76 tests, 198 mask submissions and 4889
+layer admission. All four independent runs passed 69 publications
+including 67 after calibration, no stale index or duplicate observed.
+33184 fresh, 1949 generated, 1680/1737 accepted, 493345/642560 hits,
+G24 reasoning and code digests throughout. 967 borrowed and refilled,
+free MiB 1588/1596/1598/1599. Diagnostic prompt ms, PP, TTFT s,
+decode ms, TG and client s after warm-up, L lag two, N nowait.
+
+    A 20614.6 1609.7 20.722 17443.2 111.734 38.142
+    L 20598.8 1611 20.646 17476.8 111.519 38.098
+    N 20581.6 1612.3 20.628 17681 110.231 38.285
+    A 20600.4 1610.8 20.646 17403.8 111.987 38.027
+
+Retire after rechecking sorted relative sha256sum manifests.
+Counts, total bytes and manifest SHA256
+
+    /tmp/strata-q4-dflash2-mask-lsxaim7e 1 1046926 fa27a80043850bb1f75cc378da577adf57c91efcac347c29b85015768548357e
+    /tmp/strata-q4-clocks-jwpj3r8b 2 8794 c078313427bd83ed0ef33e45d5038b5f8ba912ecb6d9193dea75118c15c322ff
+    /tmp/strata-q4-guard-rzo5qcov 24 179322 49779efd7b7e2eaf124ed9e1e58637e01b78c819891a89f4fec0c824afb58d29
+
+Rerun 76 tests then gpu_probe.py guard-clean in the same ALNA
+order without table readback. Require no observer in the process
+or logs and identical work, placement and output checks. Stop at
+first failure. Same diagnostic scope and retention. A match
+cannot exclude a rare race. This isolates the observer on G25,
+without reenabling the unsafe legacy modes or qualifying G21.
+
+##### G25 serial publication result without readback
+
+c07260fb55 passed 76 tests and four independent guard-clean
+runs. Zero table observer records. All work checks matched the
+audited ALNA series including both digests, all counts and
+967 borrowed and refilled. 1599 MiB reported free throughout.
+Same columns as the preceding table.
+
+    A 20603 1610.6 20.71 18205.1 107.058 38.892
+    L 20581 1612.4 20.625 17397.8 112.026 38
+    N 20584.6 1612.1 20.628 17455.6 111.655 38.061
+    A 20589 1611.7 20.634 17234.7 113.086 37.846
+
+Patch 42 makes the two opt-in schedules wait on reuse with a
+device table. Keep this safety change in the panel. No speed
+claim from these diagnostics. The default alone ranges from
+107.058 to 113.086 TG. No evidence of a persistent schedule
+difference in these eight runs. This does not establish which
+arithmetic is more accurate, exclude a rare race, validate
+standalone GPU decode or identify the cause of G21 8P4. There
+was no divergent window to replay here. If it recurs, compare
+slot payloads at use, then same-prefix scores and ordered replay
+on both paths as in the G21 decision. Keep the original held.
+
+Retire both diagnostic series after manifest checks. Retain the
+panel for G25 mixed-role admission. Ordinary prefill rejects
+mixed roles, including standard warm-up requests. First test a
+matched cold diagnostic with the 31339-word body identified by
+the pinned G24 request SHA256. Full route qualification requires
+short-path support. No change to default weights or routing.
+
+    /tmp/strata-q4-guard-dj691prn 24 165922 2559316ca74b68ee49ebdb40fec0090392a49635b677652764865e623e76b701
