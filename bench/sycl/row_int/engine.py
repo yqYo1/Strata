@@ -100,7 +100,7 @@ def cached_prefill():
 
 
 def sources():
-    import qk_levels
+    import pv_heads
     attention=CORE.parent/"kernels/cuda/qsa_prompt_attn_esimd.dp.cpp"
     layout=CPU/"expert_layout.cpp"
     arena=CORE/"expert_source.cpp"
@@ -113,7 +113,7 @@ def sources():
     group="int64_t gy, float* dst_buf) {"
     wait="    if (wait_failed(pos0, T, G, false, err)) return false;"
     return {
-        attention:qk_levels.render(attention),
+        attention:pv_heads.render(attention),
         PREFILL:timed_prefill(cached_prefill()),
         CORE.parent/"program/generate.cpp":patch(CORE.parent/"program/generate.cpp","window_policy.hpp",[
             ("auto adapt = [&](const std::vector<float>& usage_snap) -> bool {\n            if (!pending.empty()) return true;",

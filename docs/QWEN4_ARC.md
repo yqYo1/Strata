@@ -27465,3 +27465,17 @@ Retire /tmp/strata-row-engine-ho2cvfvn after comparing 16 products from
 1f35e1ff16 and d10051b9ba. Next test only reducing unused
 head lanes in the INT8 probability path. Reuse the exact
 comparison harness with the original QK and PV arithmetic.
+
+##### Live probability lanes build
+
+Indexed clean QK pairs. Verified and retired all 16
+products (175094892 bytes). Remove packed QK. Same build
+recipe and private MIT G25 path, instead test one change
+inside INT8 PV. Score rows have 16 heads but the last
+eight are dead for G=8. Restrict the SLM load, exp2,
+sum, scale and split to the first eight, preserving
+score pitch and DPAS input, output and reduction order.
+Original body retained in the control. Same 160-pair
+finite bitwise gate. No claim that halving live lanes
+halves hardware operations. Retain for parity and timing
+only, pin new manifest before launching.
