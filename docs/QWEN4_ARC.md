@@ -23389,3 +23389,34 @@ recorded build and input contract. Keep G25 for the L2 replay.
 Both bank directories removed under the lock following digest
 verification. Six raw files retired, 817889280 bytes. No live
 job or active fixture depends on these paths.
+
+### Unbound layer-major row sweep
+
+After 8c06373708, an open question is whether the resident gain
+survives changing routes and actually uploading the weights. Build
+with STRATA_ROW_BUILD=sweep /usr/bin/python3 -IB
+bench/sycl/row_int/capture.py HEAD. Use the same checked G25
+inputs and private archive replacement as dbe68db467. Recompile
+prefill.cpp and add an independently authored sweep.cpp, using
+the same flags with contraction off for that TU only. No change
+to any existing class, shared header, decode or installed binary.
+Keep only through the 40-layer comparison. Review generated source,
+members, link recipe and products before retirement.
+
+Use the existing single cold request with GEN 0 (no decode),
+32769 tokens, 32768 layer-major rows. Retain actual G25 router,
+grouping, residual, shared expert, attention and tap callbacks.
+Mode 0 stock, 1 packed integer, 2 byte planes, 3 compare every
+projected FP32 result of 1 and 2 on the same actual inputs before
+ordered scatter. Modes 1–3 stream 19524485120 expert bytes from
+the verified mapping per request, including unused experts.
+Different from the native resident cache and from bus counters.
+No claim of optimal transfer or decode compatibility.
+
+Require validation of 0 then 3, finite exact projection checks,
+complete groups, valid flags, all 40 layers and clean journal.
+Only then run independent clean orders 012 and 210 without UR
+validation. Record each engine prompt time separately. Require
+lower prompt time in both orders for 2 vs 1, 1 vs 0 and 2 vs 0
+individually. Stop on fault, controller or numerical error.
+Diagnostic only. No model qualification or default change.
