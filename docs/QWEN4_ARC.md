@@ -24036,3 +24036,54 @@ per layer using shared host preparation. Split lists at 0, 1,
 on the continuation. Require exact down A8, steps, FP32 bits,
 output guards and driver journal. Stop on failure, retire both
 temporary builds after verification. No GPU performance claim.
+
+CPU pair recheck 81396652317901d8e7c88558e0a5d76c16deb880.
+Exit 0 for both controllers. Products rechecked and retired.
+Same sample units and mode order as ecadd5faf2.
+
+    /tmp/strata-cpu-pair-u85jj3mj
+    {'component': (177552, '359dc529cfb8207551f082a2f1ada27970fbacd0a0a6f5473b48f6537b8d2d5d'), 'prior.hpp': (8422, '43848c22c4d6d40042d5abdcde10963497c7ac1c67f2dbaac36b76bf16342e5f')}
+    us 0 1 115.7280 118.9538 145.6970 150.9406 151.9890 152.8005 152.4602 147.6567 118.4822 117.0709 115.5011 118.2790 143.9503 142.6538 141.7277 147.1582 143.0765 139.5674 113.6456 107.1037
+    us 0 5 47.9281 50.7594 61.9753 60.0358 61.7676 59.2748 59.7503 57.2760 48.4589 53.1811 51.0943 50.6876 60.2289 62.1842 60.0833 61.9998 60.6224 60.2590 51.9566 53.4605
+    us 5 1 121.1080 126.1580 165.8167 170.0520 189.5042 169.6390 172.6758 168.8212 124.6095 124.3119 126.9728 130.1989 173.0162 170.9569 174.4370 169.2002 174.9457 185.3655 126.9311 121.6861
+    us 5 5 55.3847 53.3529 71.0510 67.0849 68.5528 70.8773 69.1160 66.7144 56.2059 54.7776 54.1557 55.1102 66.5810 64.1346 64.3004 64.4157 65.4397 62.8213 54.6953 55.0377
+    PASS
+    us 0 1 146.1544 142.6260 143.2948 109.0407 109.1428 108.7766 111.7255 138.6900 143.4965 141.1437 145.9688 143.4272 138.0861 111.4835 110.7752 110.4222 113.8287 137.7469 142.1767 146.8560
+    us 0 5 58.8840 60.2049 59.1934 49.5232 49.9809 49.2588 51.1595 59.3397 60.1815 58.5702 58.4234 55.1745 54.9943 46.8826 51.2129 44.9034 45.8921 53.1695 55.6084 56.1544
+    us 5 1 172.0543 169.5327 167.7908 123.5909 121.5902 119.8319 121.9607 162.8262 167.1162 167.4758 188.4151 171.1085 166.8138 122.4698 122.7464 125.3325 129.7766 173.2135 175.1830 173.6791
+    us 5 5 73.2537 69.9863 65.1422 54.1382 52.2994 56.7269 60.0974 66.5224 67.8025 66.9195 68.2136 66.2226 65.9647 52.9163 54.8199 53.6692 52.8586 64.8637 65.6955 64.3793
+    PASS
+    closed
+
+Order layer workers and arithmetic means 0..4 in us.
+
+    0 0 1 148.4188 147.2828 144.2178 117.3402 113.8509
+    0 0 5 60.7814 60.6482 59.9348 50.4656 51.416
+    0 5 1 175.6951 172.1576 173.2549 126.9744 123.5197
+    0 5 5 67.0366 66.4438 66.7919 54.8411 54.8389
+    1 0 1 145.0307 142.9316 139.4545 111.5196 109.7792
+    1 0 5 58.008 57.7923 56.6742 48.3644 48.839
+    1 5 1 175.4061 170.7351 167.6611 124.4495 122.3752
+    1 5 5 68.1915 67.4267 65.6232 55.0026 54.3788
+
+1 vs 0 passes but the first build disagrees. 2 vs 1 only L0.
+3 vs 1, 4 vs 2, and 4 vs 0 all pass both shapes. 4 vs 3 only
+L5, marginal (54.8389 vs 54.8411 us on five workers in order 0).
+The repeatable result is paired weight reuse, 3 vs 0 gains
+1.199–1.409x, five workers 1.199–1.240x. Index mode 3 vs 0
+averaged across order means, candidate/reference intervals in
+ms per two-token expert. No default for sharing activations.
+Keep for the uneven group check.
+
+    build directory /tmp/strata-row-overlay-vjnm0xh6
+    component (109280, 'd98bdc1d7caed5d49c576b6d9f5b126d8bbb21f38d6ca5c687b0fdf75f3c8392') (578184, '5a11b4157cda7107252e092a45eb9db9adfb72b9cfe6db0707f8157e7c98294d')
+    order -1
+    PASS 10240 records 80 jobs 655360 outputs 163840 scalar 10 rejects 165 plans 2268 hits
+    closed
+
+No matched driver fault. Exact CPU and GPU agreement for the
+720 additional paired hits (1474560 FP32 outputs) and the original
+irregular plans, including all splits. Synthetic inputs, real
+weights, no live cache placement or combined expert reduction.
+Next test uneven routing and reduction under mixed placement.
+G25 and overlay retained for their respective open checks.
