@@ -22085,3 +22085,28 @@ submissions/sample cycling eight quartets, last checked.
 Advance per matrix if both mean comparisons win. Same
 controller, identity, stop and retirement. Keep the packet
 through grouped decode screening.
+
+8ca1dff964 passed all checks. Four-row sharing wins for each
+projection (1.345–1.671x). Order, layer, part, eight us samples,
+means A and B, A/B. Temporary build retired.
+
+    build {'decode.o': (24552, '611cfe6b807ea7056e3ae4db4df80c799b294af56381edfabaaee3762e256ff8'), 'component': (1017248, '4515078082f1836c6d2c91c5a7c2c62b7d9337ea3d4175ec8b271e709f3cb7d0')}
+    0 0 0 91.7396 68.1690 68.1114 91.5977 91.6113 68.1284 68.0689 91.5920 91.635 68.119 1.345
+    0 0 1 91.7321 68.1002 68.1473 91.7103 91.6720 68.1128 68.1208 91.5800 91.674 68.120 1.346
+    0 0 2 102.3206 68.0676 67.9735 102.3881 102.3975 67.9287 67.9175 102.3646 102.368 67.972 1.506
+    0 5 0 91.5869 68.0948 68.1196 91.5996 91.6899 68.0536 68.1200 91.6219 91.625 68.097 1.346
+    0 5 1 91.5890 68.2620 68.1570 91.6503 91.6925 68.1268 68.1146 91.6953 91.657 68.165 1.345
+    0 5 2 124.0189 74.2629 74.2662 124.0083 124.1029 74.2629 74.1651 124.0780 124.052 74.239 1.671
+    1 0 0 68.1708 91.6172 91.7360 68.0999 68.1560 91.5611 91.7456 68.1956 91.665 68.156 1.345
+    1 0 1 68.0833 91.7027 91.6390 68.1192 68.0587 91.6204 91.5822 68.0901 91.636 68.088 1.346
+    1 0 2 67.9244 102.3590 102.3634 68.0433 67.9547 102.4701 102.3356 67.9626 102.382 67.971 1.506
+    1 5 0 68.0541 91.6715 91.6254 68.0987 68.1325 91.5237 91.5757 68.0891 91.599 68.094 1.345
+    1 5 1 68.0625 91.6871 91.6502 68.0900 68.1124 91.7219 91.7099 68.1669 91.692 68.108 1.346
+    1 5 2 74.2161 124.1210 124.1085 74.2763 74.3075 124.0729 124.0797 74.1981 124.096 74.249 1.671
+
+Compare the selected SG16 shared decode group (arm 1) to
+a dedicated four-row integer XMX kernel (arm 4). Same M4
+plan and gates, including ordered outputs, all six matrices,
+two clean orders, one launch, 16 copies. Each uses its own
+prepared input permutation. No preparation or model speed
+claim. Retain packet until this comparison is verified.
