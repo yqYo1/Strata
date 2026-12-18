@@ -69,7 +69,7 @@ def inspect(path):
 
 
 WORK = Path(os.environ["STRATA_ROW_OBSERVER"]).resolve(strict=True)
-PRODUCTS = {"prefill.cpp": [498335, "9bc33f0ceacf123447cf0d01416121b931b0d9c3f6ac128491f9019f948fb600"], "prefill.cpp.o": [1378128, "5b6eb7d49746beb82b06dc725f0c8155c087cf7c68499a45e66b574baed9a866"], "libstrata_prefill.a": [7373236, "c8be275b62416c4c043977dd1192b92f8eee274e43b94c21f7a8109c3730296d"], "strata": [165248080, "38c4215ef7e60079c19a5c8959da5cdac770f4a51832e5f90a4c31576cd63473"]}
+PRODUCTS = {"prefill.cpp": [498337, "f51262d28db0512eabbdb8c277425a158836ac4726b6d9aa97f92d3a29fbad78"], "prefill.cpp.o": [1378112, "526fa76b4123851f7a029d17962d530c08ec67c28b74e65b3566935f8ef06b4c"], "libstrata_prefill.a": [7373220, "f60275766004f56dcebf3d0e0e50eb51a805ada1479a1f321166004181c8b07e"], "strata": [165248080, "4be6445e324a1bf60d9e20e134063837e02564f0513bcf89ddc7f5d170fbec2d"]}
 
 def run():
     inputs()
@@ -82,6 +82,7 @@ def run():
     verify()
     assets()
     wire = request()
+    check(hashlib.sha256(wire).hexdigest()=="28c36909aa72d1221232be2e7a1e528f077760432937eaa93b97410e3985b16d","request")
     print("tokens",hashlib.sha256(wire).hexdigest(),flush=True)
     out = Path(tempfile.mkdtemp(prefix="strata-row-banks-"))
     print("banks",out,flush=True)
@@ -106,7 +107,7 @@ def run():
     print(r.returncode,r.stdout[-500:],r.stderr[-1300:],flush=True)
     check(r.returncode==0 and len(r.stderr)<1<<24 and b"READY " in r.stdout and b"ERR " not in r.stdout
           and re.search(rb"^DONE 8 32769 ",r.stdout,re.M),"direct request")
-    for layer in (0,5,39):
+    for layer in (10,24,31):
         inspect(out/f"layer{layer}")
     verify()
     print("closed",flush=True)

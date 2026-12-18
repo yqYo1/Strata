@@ -23278,3 +23278,10 @@ request digest after pinning the build, then retire the temporary
 observer after validating captured inputs. No observer speed
 sample. Stop on any error. Use original 0,5,39 banks alongside
 these new ones for the next matched comparison.
+
+Observer built at dbe68db46782d087088db28c029686cea73dc9fb in /tmp/strata-row-capture-5me8m0ok.
+    {"prefill.cpp": [498337, "f51262d28db0512eabbdb8c277425a158836ac4726b6d9aa97f92d3a29fbad78"], "prefill.cpp.o": [1378112, "526fa76b4123851f7a029d17962d530c08ec67c28b74e65b3566935f8ef06b4c"], "libstrata_prefill.a": [7373220, "f60275766004f56dcebf3d0e0e50eb51a805ada1479a1f321166004181c8b07e"], "strata": [165248080, "4be6445e324a1bf60d9e20e134063837e02564f0513bcf89ddc7f5d170fbec2d"]}
+Use STRATA_ROW_OBSERVER and /usr/bin/python3 -IB
+bench/sycl/row_int/observe.py HEAD, with the new products and
+layer IDs. Check exact previous token digest before launch.
+Apply the committed c7033f9f31 validation and stop conditions.
