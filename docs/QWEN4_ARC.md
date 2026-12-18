@@ -25798,3 +25798,14 @@ and nonempty groups for the next rebuild. Syntax checked
 only after retirement. Pin the new build before using it.
 Recover this experiment with the original measured commits
 on feature/sycl.
+
+### Matched native and row-v1 Unbound comparison
+
+Rebuild the original private row verifier with engine.py
+using published HEAD and /usr/bin/python3 -IB. Same inputs
+and recipe as 78a62bf1a8 except the controller. Keep the
+original G25 executable for the native arm. Need the private
+build for a matched prompt and then a bounded swap-budget
+comparison to address adaptive transfer work. Stop on build
+failure. Freeze both binaries and the run order before GEN.
+No model adoption.
