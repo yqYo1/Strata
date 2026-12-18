@@ -22,6 +22,60 @@ def patch(path,header,changes):
     return '#include "'+str(HERE/header)+'"\n'+text
 
 
+def timed_prefill(text):
+    import re
+    anchor="        if (probe) probe->begin();"
+    check(text.count(anchor)==1,"clock entry")
+    text=text.replace(anchor,anchor+"""
+        using RowClock = row_prefill_trial::PromptClock;
+        std::unique_ptr<RowClock> row_clock;
+        if (std::getenv("STRATA_ROW_SPANS")) {
+            if (!row_trial || probe || copy_events || kv_prefetch || cs!=m.cs ||
+                dpct::strata_common_async_failed.load() || n!=32768 || W_mw!=n || L!=40 || T_c!=2048)
+                throw std::runtime_error("row clock setup");
+            row_clock=std::make_unique<RowClock>(*cs);
+        }""")
+    before,text=text.split(anchor)
+    out=[]
+    for line in text.splitlines():
+        stripped=line.strip()
+        match=re.search(r'probe->mark\(int\(l\), Probe::(\w+)',stripped)
+        stage=None
+        if match:
+            stage=match[1]
+            # The GDN and selection stamps are inside native observer
+            # blocks. Time those operations outside the observer instead.
+            if not stripped.startswith("if (probe)"):
+                stage=None
+        if stripped.startswith('core::progress_at("reading the prompt (qwen4 layer-major): layer"'):
+            out.append("                if (row_clock) row_clock->sample(l,c);")
+        if stripped=="if (probe) probe->mark(int(l), Probe::other, true);":
+            out.append("            if (row_clock) row_clock->edge();")
+        if stripped.startswith("if (probe) probe->report("):
+            out.append("        if (row_clock) row_clock->finish();")
+        if stripped.startswith("if (!bf16_proj(m.gemm, wd, m.xn16, m.lo,"):
+            out.append("                    if (row_clock) row_clock->mark(RowClock::norm);")
+        if stripped.startswith("if (!bf16_proj(m.gemm, wu, m.lo16, m.gated,"):
+            out.append("                    if (row_clock) row_clock->mark(RowClock::down);")
+            stage="up"
+        if stripped.startswith("if (!bf16_proj(m.gemm, wi, m.xn16, m.inj,"):
+            stage="inject"
+        if stripped.startswith("qwen4::prefill_gdn(prefill_gdn_mode,"):
+            stage="gd_rec"
+        if stripped=="if (qsa_trial.weighted()) {":
+            out.append("                            if (row_clock) row_clock->mark(RowClock::score);")
+        out.append(line)
+        if stage:
+            out.append(line[:len(line)-len(line.lstrip())]+"if (row_clock) row_clock->mark(RowClock::"+stage+");")
+    text="\n".join(out)+"\n"
+    end="                                probe->selected(int(l), nb);\n                            }"
+    check(text.count(end)==1,"select mark")
+    text=text.replace(end,end+"\n                            if (row_clock) row_clock->mark(RowClock::select);")
+    check(text.count("row_clock->sample(")==text.count("row_clock->edge()")==1 and
+          text.count("row_clock->mark(")==23 and text.count("row_clock->finish()")==1,"clock locations")
+    return '#include "'+str(HERE/"prompt_clock.hpp")+'"\n'+before+anchor+text
+
+
 def cached_prefill():
     text=sweep_source()
     anchor="auto row_trial = row_prefill_trial::open(*cs, m.row_resident, n, L, N, K, NEr);"
@@ -57,7 +111,7 @@ def sources():
     group="int64_t gy, float* dst_buf) {"
     wait="    if (wait_failed(pos0, T, G, false, err)) return false;"
     return {
-        PREFILL:cached_prefill(),
+        PREFILL:timed_prefill(cached_prefill()),
         CORE.parent/"program/generate.cpp":patch(CORE.parent/"program/generate.cpp","window_policy.hpp",[
             ("auto adapt = [&](const std::vector<float>& usage_snap) -> bool {\n            if (!pending.empty()) return true;",
              "auto adapt = [&](const std::vector<float>& usage_snap, int limit = -1) -> bool {"

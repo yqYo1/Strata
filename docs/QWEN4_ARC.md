@@ -27039,3 +27039,236 @@ G25 and overlay still needed.
 Indexed all 16 clean requests separately by comparison.
 Verified and retired 14 products (174068897 bytes).
 Rebuild with a new manifest before testing the staging control.
+
+##### Host staging and resident addressing build
+
+The previous 32769 prompt reuse trial saved 548 ms but lost
+regular TG five times in six. CPU expert interval grew 0.63
+ms/window in a single profile. Isolate cache addressing (3
+vs 0, identical full contiguous host preparation and upload),
+miss-only segmented uploads to packed GPU offsets (2 vs 3,
+same full host preparation), host compaction and contiguous
+DMA (1 vs 2, identical GPU offsets and requested payload).
+1 vs 0 is the original combination. Segment count and
+source packing necessarily change together for a contiguous
+upload from the single host slab. Same in-order queue,
+the last copy event orders all prior stage reads.
+New private fixture controls based on 498bf55696 with the
+same G25 build recipe. Permit the existing owned G25 queue
+probe at the outer expert span, excluding ledger and native
+projection reports. Ignore native expert counters bypassed
+by row dispatch. Check other GPU queue intervals separately
+to locate costs beyond the 2.59 s remaining H2D. Keep
+only for the paired controls and attribution, then retire.
+No production, KV, queue, CPU pool or decode changes.
+
+##### Staging control comparison
+
+Build 4470b4b3db at /tmp/strata-row-engine-v12iw119, placement.py
+pinned 14 products. Same prompt reuse commands, set
+STRATA_ROW_REPEAT=staging and STRATA_ROW_SERIES=reuse.
+First check 0321 with NVFP4 then INT8. Require validation,
+full effective byte readback, 1425 slots retained in
+3/2/1, same 1063 loan and refill, identical generated IDs,
+draft work, visits and hits per KV. 0/3 send all 40 layers,
+2/1 send 16803227648 B. Then regular C++ 1/96 only,
+profile 0321 with per-stage queue timestamps and decode
+timing. Require 41 layer records, full 327680 QSA queries,
+no score exceptions and disjoint totals. Queue includes
+host gaps, exclude nested duplicate Other times. Then
+clean 03211230. Same 65536 ctx, 32769 fresh, 4096 output
+budget, conf 0.4 and fixed work gates as prompt reuse.
+Require lower prompt ms in both directions for each
+contrast (3/0,2/3,1/2,1/0,2/0), check first T and decode
+separately. No rollout on phase losses. Stop on errors,
+no speed claim from observer. Retire after review.
+
+##### Staging audit and observer refusal
+
+1bff476085 check passed all eight processes. Same NVFP4
+and INT8 readback digests and counts as Prompt reuse paired
+results. All 19524485120 effective bytes matched in every
+run. Loan, sent and retained bytes as planned. Mode 2
+used 1258 copies vs 40 in the other three. Regular profile
+0 stopped before the first token with the shared compute
+queue requirement. Controller exited 1, process closed,
+no fresh driver fault observed. The G25 source initializes
+PrefillDispatch::observed_queue to null and never registers
+the queue here. Its attention dispatch receipt also requires
+a recorded kernel, absent for this INT8 route. Preserve
+the refusal and queue guards. No PP interval attribution.
+Keep the passed audits and identical 4470b4b3db binary.
+Repeat regular only under the same plan with decode-only
+timing for the four profiles, STRATA_ROW_TAGS absent,
+then same clean order and gates. A separate queue interval
+experiment must validate the actual prompt queue and
+measure boundaries independent of NVFP4 dispatch claims.
+
+##### Host staging control results
+
+22ccb6eaf3 completed 12 processes. All pinned work,
+235 visits, 534992/582080 hits, 1570/1584, 1805 IDs,
+boundary 104 and 128 lines reproduced. Same transfers and
+loan as audit. No observed faults. Columns as in Prompt
+reuse paired results. Timing rows are in profile order.
+
+    regular 0 profile 17269.2 1897.5 17.328583 11905.3 151.6 29.186714
+    regular 3 profile 17248.9 1899.8 17.30792 11865.1 152.1 29.126166
+    regular 2 profile 16823 1947.9 16.882747 11885.3 151.9 28.720431
+    regular 1 profile 16709.6 1961.1 16.769796 11901.5 151.7 28.623226
+    regular 0 clean 17276.5 1896.7 17.33596 11909.4 151.6 29.19816
+    regular 3 clean 17224.1 1902.5 17.283938 11882.6 151.9 29.119051
+    regular 2 clean 16868.3 1942.6 16.930449 11917.6 151.5 28.799109
+    regular 1 clean 16674.8 1965.2 16.734276 11912.7 151.5 28.599824
+    regular 1 clean 16714.2 1960.5 16.775163 11905.8 151.6 28.632573
+    regular 2 clean 16822.6 1947.9 16.881618 11876 152 28.711091
+    regular 3 clean 17254.9 1899.1 17.315716 11912.3 151.5 29.179906
+    regular 0 clean 17266.2 1897.9 17.324664 11891 151.8 29.169023
+
+    strata decode timing: 235 windows, avg T 7.74, 7.68 tokens/window, 50.66 ms/window = verify 39.05 (GPU-reach wait 25.01 + per-layer host 10.12 [plan 0.16 actq 0.00 jobs 0.02 CPU 9.78] + stage 0.05) + commit/emit 0.83 + draft 8.38; per layer-window: CPU experts 4.23 (5.01 entries), VRAM hits 56.91, PCIe 0.00
+    strata decode timing: 235 windows, avg T 7.74, 7.68 tokens/window, 50.49 ms/window = verify 38.85 (GPU-reach wait 24.95 + per-layer host 10.19 [plan 0.16 actq 0.00 jobs 0.02 CPU 9.84] + stage 0.05) + commit/emit 0.73 + draft 7.75; per layer-window: CPU experts 4.23 (5.01 entries), VRAM hits 56.91, PCIe 0.00
+    strata decode timing: 235 windows, avg T 7.74, 7.68 tokens/window, 50.58 ms/window = verify 38.92 (GPU-reach wait 24.96 + per-layer host 10.23 [plan 0.17 actq 0.00 jobs 0.02 CPU 9.87] + stage 0.05) + commit/emit 0.78 + draft 8.03; per layer-window: CPU experts 4.23 (5.01 entries), VRAM hits 56.91, PCIe 0.00
+    strata decode timing: 235 windows, avg T 7.74, 7.68 tokens/window, 50.64 ms/window = verify 39.00 (GPU-reach wait 24.87 + per-layer host 10.37 [plan 0.17 actq 0.00 jobs 0.02 CPU 10.01] + stage 0.05) + commit/emit 0.80 + draft 8.02; per layer-window: CPU experts 4.23 (5.01 entries), VRAM hits 56.91, PCIe 0.00
+
+All five PP contrasts and first T pass both directions.
+3 vs 0 saves 52.4/11.3 ms with unchanged transfer bytes,
+2 vs 3 saves 355.8/432.3 ms, 1 vs 2 saves 193.5/108.4 ms.
+1 vs 0 saves 601.7/552 ms. 2 vs 0 saves 408.2/443.6.
+These are elapsed comparisons including any interaction,
+not a bus measurement. TG split on 3/0, 2/3, 1/2 and
+2/0 by decode time. 1 lost to 0 by 3.3 and 14.8 ms.
+Profile CPU 9.78/9.84/9.87/10.01 ms per window. Neither
+host compaction nor resident addressing alone identifies
+the TG cause. Hold adoption, keep 0/1 for the next queue
+attribution. Retire 2/3 and unused native probe interface.
+Verify and retire /tmp/strata-row-engine-v12iw119 from 4470b4b3db
+against 22ccb6eaf3.
+
+##### Independent prompt queue timing build
+
+Four clean pairs indexed. Verified and retired all 14
+staging products (174070424 bytes). Remove 2/3 and
+observer integration. Restore 52ff7b12dd controls and
+add an independent, optional prompt-only interval clock
+to the same private recipe. Owned implementation using
+pinned G25 in-order queue and its existing stage boundaries,
+including separate norm, down with activation, up, injection
+and mix. No global observer or kernel identity assertions.
+Require same compute and transfer queue, no KV prefetch,
+healthy DPCT, no native probe. Native checks untouched.
+Use command end timestamps only after existing sweep wait.
+Profile the 16.7 s combined route and matched 0 to identify
+the largest remaining intervals. Retire after this comparison.
+No adoption or clean speed claim from tags.
+
+##### Independent prompt timing screen
+
+13228c3449 at /tmp/strata-row-engine-0zsds2h9, verified through
+placement.py. STRATA_ROW_SERIES=reuse, STRATA_ROW_REPEAT=spans,
+STRATA_ROW_CAPACITY=regular. Existing 32769 C++ GEN, INT8
+DFlash2 1/96, 0.4, 65536, 2447 cache, whole CPU jobs.
+Profile 0110 then clean 0110, each process fresh. Identical
+work gates to staging controls. No changed math or transfers.
+Check exact call counts on 16 chunks per layer, timestamps,
+sum and controls. Inspect ranked intervals only if both
+tagged prompt times per arm differ by less than 5 percent
+from their clean mean. Include host gaps. Compare PP,
+first T and TG separately, both directions required for
+a win. Stop on errors or faults. Hold for verification
+then retire.
+
+##### Independent prompt timing result
+
+f85c3c4773 all eight processes exited successfully with
+the regular IDs, hits and exact answers. 15362 timestamps
+per profile, all 19 counts and sums correct. Control and
+total ns in order. Same columns as host staging results.
+
+    1260521 19215117656
+    1322344 18968447916
+    2519167 18752486458
+    1117968 19350070990
+
+    regular 0 profile 21039.7 1557.5 21.116339 16100.3 112.1 37.152691
+    regular 1 profile 20458.3 1601.7 20.525231 14352.9 125.8 34.827181
+    regular 1 profile 20225.1 1620.2 20.304674 14332.3 125.9 34.571167
+    regular 0 profile 20848.7 1571.8 20.912823 13570 133 34.432586
+    regular 0 clean 17607 1861.1 17.701469 15883.1 113.6 33.50409
+    regular 1 clean 16874.1 1942 16.935819 14130.1 127.7 31.016281
+    regular 1 clean 16750.4 1956.3 16.829777 14199.1 127.1 30.962489
+    regular 0 clean 17255.7 1899 17.314929 11924.5 151.4 29.191987
+
+Both arms fail the 5% observer threshold. No rankings from
+these tags. First T and PP improve both ways, TG splits
+with unusually wide spread. No phase qualification.
+Retire /tmp/strata-row-engine-0zsds2h9 after verifying 14 products
+from 13228c3449 and f85c3c4773. Replace dense tag stream
+with sparse bracketed sampling and recheck observer cost.
+
+##### Sampled prompt clock build
+
+Dense-tag control pairs indexed, 14 products verified
+and retired (174089457 bytes). Same recipe, remove dense
+tagging. Sample one of sixteen chunks per layer, varying
+across quartets and shifted by eight in a second process.
+Keep every expert interval, reset at each layer edge, put
+all skipped time in Other. No extrapolation to full-layer
+totals. Compare raw intervals for matched call counts, not
+the unmeasured remainder. Include full queue span and
+control tags. Same 5 percent gate and independent clean
+controls. No inference arithmetic changes.
+
+##### Sampled prompt interval screen
+
+Build dce62c2a4a at /tmp/strata-row-engine-gevk42br. Identical
+commands, order, gates and stopping rules as Independent
+prompt timing screen. Sample shift zero in first 01,
+eight in reverse 10, then no observer 0110. Require
+1067 tags including controls. Stage counts fixed for 41
+sampled chunks plus 40 expert spans and edge marks. No
+speed decision based on samples. No change to old failure.
+
+##### Sampled prompt interval results
+
+1eec9bd12f eight processes passed, same exact answer, IDs,
+acceptance, visits, placement and hits. All four tagged PP
+times within 1.5 percent of their matched clean means.
+1067 tags each, exact coverage and interval sums. Columns
+as in Host staging control results. Tags, control ns, span
+ns, then calls/ns for other (including skipped chunks),
+input, PLE, norm, down with SiLU, up, injection, mix,
+GDN input, convolution with gates, recurrence, output,
+score, selection, attention, router, shared, residual,
+experts (all layers including staging and transfers).
+
+    regular 0 profile 17471.6 1875.6 17.531755 11932.8 151.3 29.416555
+    regular 1 profile 16912.1 1937.6 16.972328 11965 150.9 28.889265
+    regular 1 profile 16910.4 1937.8 16.97044 11984.1 150.6 28.906441
+    regular 0 profile 17501.6 1872.3 17.560652 11993 150.5 29.50631
+    regular 0 clean 17224.3 1902.5 17.284398 11900.5 151.7 29.137312
+    regular 1 clean 16720.3 1959.8 16.779439 12056.1 149.7 28.788392
+    regular 1 clean 16692.4 1963.1 16.753837 11880.2 151.9 28.58394
+    regular 0 clean 17268.4 1897.6 17.32747 12000.7 150.4 29.280911
+
+    spans 1067 1148854 16012878437 142/9132652655 41/32547290 1/8334791 80/1079846 80/41497084 80/36832502 80/13239112 80/42120882 30/92390471 30/12685573 30/92564475 30/33112972 80/32402398 80/6624633 10/113415261 40/3309581 40/25988027 40/22201404 40/6269879480
+    spans 1067 1104479 15575063958 142/9126925775 41/32455103 1/8398125 80/1128442 80/40463592 80/36378439 80/13268751 80/42146667 30/92451202 30/12661511 30/92670621 30/32833284 80/32404324 80/6623227 10/113291408 40/3309474 40/25890572 40/22170052 40/5839593389
+    spans 1067 1185625 15565146927 142/9169794639 41/31850522 1/8394010 80/1077132 80/18168379 80/26496617 80/13230428 80/42120620 30/84652241 30/12688173 30/92420679 30/29784583 80/33324114 80/7443905 10/114191408 40/3292082 40/20676042 40/22163647 40/5833377706
+    spans 1067 1245261 15995842968 142/9172098381 41/31829480 1/8401718 80/1076673 80/18157704 80/26570103 80/13238491 80/42113441 30/84631301 30/12660156 30/92450626 30/29820937 80/33334947 80/7438960 10/114200416 40/3290211 40/20666040 40/22165364 40/6261698019
+
+Clean PP and first T favor reuse both times, TG splits.
+The expert span falls from 6269.9/6261.7 to 5839.6/5833.4
+ms, close to the separate 419 ms fenced H2D improvement.
+Among equally sampled 2048-token chunks with reuse,
+attention totals 113.3/114.2 ms over ten, GDN recurrence
+92.7/92.4 and GDN input 92.5/84.7 over thirty. Selection
+6.6/7.4 and score 32.4/33.3 cover the same ten attention
+chunks. Investigate INT8 KV attention and GDN next. These
+are queue intervals including submission gaps and observer
+cost, not service or full-prompt projections. No claim of
+arithmetic saturation. Keep optional sampled clock for
+that comparison only. No adoption. Verify and retire
+/tmp/strata-row-engine-gevk42br from dce62c2a4a and 1eec9bd12f.
+Keep G25, overlay, native comparison and unified fallback.
+
+Indexed both clean pairs and retired 14 verified products
+(174089990 bytes). New manifest required before reuse.

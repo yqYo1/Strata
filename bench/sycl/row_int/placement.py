@@ -17,7 +17,7 @@ from observe import MODEL, PROFILE, WORK, assets, launch, request
 from run import ROOT, git
 from sweep import OVERLAY, READY, stamp
 
-REV="498bf556963bedfacb1ec7e502181c7ead5269ee"
+REV="dce62c2a4add75c66c9cf0f299771b0db9cfd89c"
 PRODUCTS={
   "engine_device.o": [
     188488,
@@ -41,7 +41,7 @@ PRODUCTS={
   ],
   "expert_source.o": [
     477416,
-    "ebb519dc407cb4d7b5a558451fb763fe10808ee75f2815a7ff49ace1fb72dc35"
+    "e9ec606aca3b248040be780e5e8b9c7d26f64d5fad8cb36c221e796078c1325a"
   ],
   "generate.cpp": [
     1013624,
@@ -49,19 +49,19 @@ PRODUCTS={
   ],
   "generate.o": [
     2377968,
-    "8d31f169ea5cce3f5874b837b7b35470d2b34ecadbc6c469b5335b1278666880"
+    "0105b458ceed7d7457e2e1d2259a88842bf9b1274d792901aa7e44552d5dcdde"
   ],
   "prefill.cpp": [
-    499541,
-    "b61a4c2499088d6257b325dd1f9ecd5076a6cc997cd1d7b6f55fb572c866508e"
+    501850,
+    "2bcf73c6ed79ba8c4e061bfff89cbac84927fa0920468268b88d211cec642417"
   ],
   "prefill.o": [
-    1380520,
-    "164c87858f6cc6c5cfed24b72dfa0200da1c4549f0035d7414d8c6dbbcef1612"
+    1394720,
+    "209fe2e2f7d795fe04b79787ee6c353457b9af4f3b68cec69afe6b86b70195f2"
   ],
   "strata": [
-    166115936,
-    "5928b84e93f425f6af1740d80abc1acaacdebc8fabdd93bc887c48befa8db843"
+    166120520,
+    "a20fcfd5427f6cb867d4c9bf3b512d675058157409e87b6583f2425853c0da33"
   ],
   "sweep.o": [
     410352,
@@ -73,7 +73,7 @@ PRODUCTS={
   ],
   "verify.o": [
     945000,
-    "25c1a561566644555063ecd17f883a3ac2162fbd1637978bb0e17611801f45b0"
+    "451bcfb25cc9c8f4a77184bbfd96d087669af381e234753580e0ab8cbd0b552e"
   ]
 }
 
@@ -160,7 +160,7 @@ def crossover(paths,baseline,wire):
 
 def trial(profile,wire,cache=None,adapt=0,audit=False,native=False,swaps=96,profile_swaps=False,trace=None,
           pool_mode=0,profile_time=False,confidence="0.6",policy=0,
-          reuse=False,readback=False,clock=False,kv="int8"):
+          reuse=False,readback=False,clock=False,kv="int8",spans=False):
     args,child=launch()
     args[args.index("--draft-conf")+1]=confidence
     args[args.index("--kv")+1]=kv
@@ -176,6 +176,8 @@ def trial(profile,wire,cache=None,adapt=0,audit=False,native=False,swaps=96,prof
         args+=["--adapt-swaps",str(swaps),"--adapt-async","0"]
     if reuse:
         child["STRATA_ROW_PREFILL_CACHE"]="1"
+    if spans:
+        child.update(STRATA_ROW_SPANS=str(spans))
     if readback:
         child.update(STRATA_ROW_CHECK_COPY="1",STRATA_DOORBELL_CHECK="1",
                      UR_ENABLE_LAYERS="UR_LAYER_PARAMETER_VALIDATION")
@@ -302,6 +304,18 @@ def trial(profile,wire,cache=None,adapt=0,audit=False,native=False,swaps=96,prof
             check(not steps,"clean policy")
     else:
         check(b"ROWPOLICY " not in r.stderr and b"ROWSTEP " not in r.stderr,"fixed")
+    cuts=re.findall(rb"^ROWSPAN (.+)$",r.stderr,re.M)
+    check(len(cuts)==int(bool(spans)),"observer presence")
+    if spans:
+        fields=cuts[0].split()
+        count,control,duration=map(int,fields[:3])
+        pairs=[tuple(map(int,v.split(b"/"))) for v in fields[3:]]
+        calls,ns=map(list,zip(*pairs))
+        print("spans",cuts[0].decode(),flush=True)
+        check(calls==[142,41,1,80,80,80,80,80,30,30,30,30,
+                      80,80,10,40,40,40,40],"coverage")
+        check(sum(calls)+33==count and all(v>0 for v in ns) and
+              0<control<duration==sum(ns)<=float(d[3])*1e6,"intervals")
     result=(slots,tokens,d[6:8],d[10],gpu),int(d[9])
     if os.getenv("STRATA_ROW_CAPACITY") in ("summary","regular"):
         check(route.endswith(b" slots=1063 capacity=2023368704 refilled=1063") and
@@ -393,12 +407,16 @@ def main():
         if repeat:
             check(mode=="regular","repeat workload")
             order=[(int(v),"0.4",False,i<2) for i,v in enumerate("1010010110")]
+        tagging=reuse_series and os.getenv("STRATA_ROW_REPEAT")=="spans"
+        if tagging:
+            check(mode=="regular","tag workload")
+            order=[(int(v),"0.4",False,i<4) for i,v in enumerate("01100110")]
         if dynamic:
             arms=[0,1,2,3,4]
             order=[(arm,"0.4",False,i<len(arms)) for i,arm in enumerate(arms+arms+arms[::-1])]
         expected={}
         reference=None
-        for arm,conf,audit,profile_time in order:
+        for ordinal,(arm,conf,audit,profile_time) in enumerate(order):
             verify()
             check(stamp(paths)==baseline,"assets")
             print("launch",mode,arm,"audit" if audit else "profile" if profile_time else "clean",flush=True)
@@ -413,7 +431,8 @@ def main():
                 policy=arm if dynamic and arm in (1,2,3) else 0,
                 profile_swaps=not reuse_series and (dynamic or mode=="regular") and profile_time,
                 profile_time=profile_time and (repeat or not reuse_series),confidence=conf,
-                reuse=reuse_series and arm==1,clock=reuse_series and not repeat and profile_time)
+                reuse=reuse_series and arm==1,clock=reuse_series and not repeat and not tagging and profile_time,
+                spans=1+ordinal//2 if tagging and profile_time else 0)
             data=hashlib.sha256(b",".join(tokens)).hexdigest()
             if reference is None:
                 reference=tokens
