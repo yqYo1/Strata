@@ -16251,3 +16251,17 @@ barrier, thread CPU seconds and min/max work. Retire logs and executable.
     trace 51304 1a490b771ecb18a87e2ac461d2f707fee7c517e54f4db6dadd984daa66ccf3ef
 
 All T=8 standalone directories retired and no active harness consumer. Recover 6086bdc050 for mixed gate integration on the continuing G23 panel. No default changed.
+
+#### Mixed Unbound gate input validation
+
+For the T8 mixed projection consumer, build a read-only two-file view
+using original Q4_K gate only for layers 0 through 9. Keep the existing
+converted up and down tensors and remaining layers. No persistent pack.
+Run bench/sycl/q4_mixed_layout.py with /usr/bin/python3 -IB, pinned
+revision and clean environment under the measurement lock. Use this
+fork's existing Niko GGUF header reader. Require pinned input hashes,
+all v3 role offsets and strides, rejection of eight corrupt fields,
+byte equality of all unchanged tensors and agreement of the computed
+view spans with both sequential reads. Record total, logical SHA256
+in layer/expert/role order and geometry. Stop at first discrepancy.
+No conversion accuracy, speed or production loader claims.
