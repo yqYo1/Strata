@@ -26370,3 +26370,28 @@ for a matched speed win. If IDs change, keep diagnostic
 only and inspect the first changed window before any claim.
 Report PP separately. No adoption. Retain until review for
 possible fixed-prefix comparison or otherwise retire.
+
+##### Row confidence result
+
+becf581364 passed all eight independent first requests.
+Identical f48aa02018febb951c8ca7ded301b94a3f2237f16e49bf77be519a21e90c8415
+on 2892 tokens, end-think index 1707. No driver errors.
+Arm in tenths, prompt ms, PP, first T s, decode ms, TG,
+done s, accepted, proposed, hits, lookups, verifier calls,
+T256/1024/2048/2892 seconds after first.
+
+    6 17233.1 1901.5 17.294787 41707.2 69.3 58.952564 1617 1977 785770 1040960 1276 4.756409 16.340606 30.781084 41.653071
+    5 17241.2 1900.6 17.301521 41531.8 69.6 58.785201 1691 2264 834362 1109120 1202 4.901285 16.922007 30.779094 41.482916
+    4 17312.1 1892.8 17.372569 40242.3 71.9 57.571731 1764 2600 894297 1193280 1129 4.862306 16.146498 29.686698 40.193806
+    7 17268.9 1897.6 17.33141 43545.8 66.4 60.827223 1512 1743 758947 999680 1381 4.941123 17.110152 31.972629 43.495051
+    7 17285 1895.8 17.347765 43482.5 66.5 60.780612 1512 1743 758947 999680 1381 4.924584 17.113589 31.881671 43.432082
+    4 17267.3 1897.7 17.327419 40329.1 71.7 57.608768 1764 2600 894297 1193280 1129 4.852061 16.213053 29.791199 40.280469
+    5 17366.3 1886.9 17.426583 40982.2 70.6 58.36116 1691 2264 834362 1109120 1202 4.901512 16.285104 30.167454 40.93374
+    6 17349.5 1888.8 17.410075 41755.5 69.3 59.117637 1617 1977 785770 1040960 1276 4.812172 16.366521 30.739449 41.702759
+
+0.4 and 0.5 improve TG in both directions vs 0.6. 0.7
+loses both. 0.4 saves 1464.9 and 1426.4 ms despite
+14.6% more lookups. 1129 vs 1276 verifier calls with
+unchanged output. Prompt time split for 0.4 and 0.7,
+both slower for 0.5. No adoption. Use the same pinned
+build for the lower confidence boundary before retirement.
