@@ -17,7 +17,7 @@ from observe import MODEL, PROFILE, WORK, assets, launch, request
 from run import ROOT, git
 from sweep import OVERLAY, READY, stamp
 
-REV="dce62c2a4add75c66c9cf0f299771b0db9cfd89c"
+REV="9b306aafd809e1c772771f57d9682e8d639339b6"
 PRODUCTS={
   "engine_device.o": [
     188488,
@@ -41,7 +41,7 @@ PRODUCTS={
   ],
   "expert_source.o": [
     477416,
-    "e9ec606aca3b248040be780e5e8b9c7d26f64d5fad8cb36c221e796078c1325a"
+    "74bf99d469a76018d037f0275a03a6dad238be71bafb67f3db86e0923410cb23"
   ],
   "generate.cpp": [
     1013624,
@@ -49,7 +49,7 @@ PRODUCTS={
   ],
   "generate.o": [
     2377968,
-    "0105b458ceed7d7457e2e1d2259a88842bf9b1274d792901aa7e44552d5dcdde"
+    "3a7ab3cfab1d1c52426e1184c5b9918cb4b87f114df2ece78d12968839f0ef8b"
   ],
   "prefill.cpp": [
     501850,
@@ -57,11 +57,19 @@ PRODUCTS={
   ],
   "prefill.o": [
     1394720,
-    "209fe2e2f7d795fe04b79787ee6c353457b9af4f3b68cec69afe6b86b70195f2"
+    "664c6860d33c62b95e390711556364e84955d20fbf60fa11412b582fd6fd20f9"
+  ],
+  "qsa_prompt_attn_esimd.dp.cpp": [
+    46433,
+    "93f535d966d801eea54a09b1f0b67f0fbd7a57efcfa96242955245691c89fcfb"
+  ],
+  "qsa_prompt_attn_esimd.dp.o": [
+    663880,
+    "7f2839b54cebe12775ea71bedd0ac11c05b7fdcdd383afd96eb6f562dfda0872"
   ],
   "strata": [
-    166120520,
-    "a20fcfd5427f6cb867d4c9bf3b512d675058157409e87b6583f2425853c0da33"
+    166414456,
+    "ab4f36c8131767479abd07f327d5a67beafbfaf66ccf19959ad57248e41439de"
   ],
   "sweep.o": [
     410352,
@@ -73,7 +81,7 @@ PRODUCTS={
   ],
   "verify.o": [
     945000,
-    "451bcfb25cc9c8f4a77184bbfd96d087669af381e234753580e0ab8cbd0b552e"
+    "b78706a732dbde47ab06c5bfc5855ba2b19f849f1619d31aa7a4aa8b94cdfcfd"
   ]
 }
 
@@ -160,7 +168,7 @@ def crossover(paths,baseline,wire):
 
 def trial(profile,wire,cache=None,adapt=0,audit=False,native=False,swaps=96,profile_swaps=False,trace=None,
           pool_mode=0,profile_time=False,confidence="0.6",policy=0,
-          reuse=False,readback=False,clock=False,kv="int8",spans=False):
+          reuse=False,readback=False,clock=False,kv="int8",spans=False,pv=None):
     args,child=launch()
     args[args.index("--draft-conf")+1]=confidence
     args[args.index("--kv")+1]=kv
@@ -174,6 +182,11 @@ def trial(profile,wire,cache=None,adapt=0,audit=False,native=False,swaps=96,prof
     if adapt:
         args[args.index("--adapt-every")+1]=str(adapt)
         args+=["--adapt-swaps",str(swaps),"--adapt-async","0"]
+    if pv is not None:
+        check(pv in (0,1,2) and kv=="int8" and reuse,"PV settings")
+        child["STRATA_ROW_PV"]=str(pv)
+        if pv==2:
+            child.update(UR_ENABLE_LAYERS="UR_LAYER_PARAMETER_VALIDATION",STRATA_DOORBELL_CHECK="1")
     if reuse:
         child["STRATA_ROW_PREFILL_CACHE"]="1"
     if spans:
@@ -304,6 +317,10 @@ def trial(profile,wire,cache=None,adapt=0,audit=False,native=False,swaps=96,prof
             check(not steps,"clean policy")
     else:
         check(b"ROWPOLICY " not in r.stderr and b"ROWSTEP " not in r.stderr,"fixed")
+    if pv is not None:
+        calls=re.findall(rb"^ROWPV mode=(\d+) rows=2048$",r.stderr,re.M)
+        print("PV",pv,len(calls),flush=True)
+        check(calls==[str(pv).encode()]*160 and b"ROWDIFF" not in r.stderr,"ESIMD coverage")
     cuts=re.findall(rb"^ROWSPAN (.+)$",r.stderr,re.M)
     check(len(cuts)==int(bool(spans)),"observer presence")
     if spans:
@@ -372,6 +389,20 @@ def main():
     check(hashlib.sha256(wire).hexdigest()=="749e6136d21226a053376d6488c7a803123c2609f814995edc1bd4386bfc5b7f","wire")
     mode=os.getenv("STRATA_ROW_CAPACITY")
     reuse_series=os.getenv("STRATA_ROW_SERIES")=="reuse"
+    pv_series=reuse_series and os.getenv("STRATA_ROW_REPEAT")=="pv"
+    if pv_series and mode=="check":
+        verify()
+        check(stamp(paths)==baseline,"audit assets")
+        (slots,tokens,drafts,total,gpu),hits=trial(PROFILE,wire,2447,4,swaps=16,
+            confidence="0.4",reuse=True,pv=2)
+        data=hashlib.sha256(b",".join(tokens)).hexdigest()
+        print("pv audit",slots,data,drafts,total,hits,len(gpu),flush=True)
+        check(slots==2488 and data=="ffefb2b0a29d379c8a331efe2e2d47600b28891918f53c73f57367bacf588761"
+              and drafts==[b"20",b"47"] and total==b"19200" and hits==10676 and gpu==list(range(1,14))
+              and stamp(paths)==baseline,"audit parity")
+        verify()
+        print("PV PASS",flush=True)
+        return
     if reuse_series and mode=="check":
         for kv in ("nvfp4","int8"):
             reference=None
@@ -408,8 +439,8 @@ def main():
             check(mode=="regular","repeat workload")
             order=[(int(v),"0.4",False,i<2) for i,v in enumerate("1010010110")]
         tagging=reuse_series and os.getenv("STRATA_ROW_REPEAT")=="spans"
-        if tagging:
-            check(mode=="regular","tag workload")
+        if tagging or pv_series:
+            check(mode=="regular" or pv_series,"tag workload")
             order=[(int(v),"0.4",False,i<4) for i,v in enumerate("01100110")]
         if dynamic:
             arms=[0,1,2,3,4]
@@ -431,8 +462,8 @@ def main():
                 policy=arm if dynamic and arm in (1,2,3) else 0,
                 profile_swaps=not reuse_series and (dynamic or mode=="regular") and profile_time,
                 profile_time=profile_time and (repeat or not reuse_series),confidence=conf,
-                reuse=reuse_series and arm==1,clock=reuse_series and not repeat and not tagging and profile_time,
-                spans=1+ordinal//2 if tagging and profile_time else 0)
+                reuse=pv_series or (reuse_series and arm==1),clock=reuse_series and not repeat and not tagging and not pv_series and profile_time,
+                spans=1+ordinal//2 if (tagging or pv_series) and profile_time else 0,pv=arm if pv_series else None)
             data=hashlib.sha256(b",".join(tokens)).hexdigest()
             if reference is None:
                 reference=tokens
