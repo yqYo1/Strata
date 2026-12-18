@@ -16600,3 +16600,27 @@ only, 01233210 for four rounds per layer (64 samples). 0 prior
 down, 2 shared down (Q6 eight, Q4 four), odd adds fusion. Require
 four paired wins per individual contrast at each setting, and 3
 vs 0 for combination. Same stop and retention.
+
+a2e2800a24 passed 73 submissions, hidden bytes and all replay and
+numerical checks. Same host library warning. Fusion 1 vs 0 won
+4/4 at both layers. Fusion 3 vs 2 won 4/4 on L0 but only 3/4 on
+L4. Sharing 2 vs 0 and 3 vs 1 and combination 3 vs 0 won all.
+Means in arm order L0 428.59 427.51 393.10 392.81, L4 395.19
+394.87 393.78 393.61 us. Keep separate finish on shared Q4
+down. No throughput credit for removing a launch alone.
+Retire binary and logs. Same sample columns.
+
+    0 0 432.9488 427.3888 392.9516 392.6089 392.6494 392.8728 427.2865 428.698
+    0 1 427.5681 427.507 393.0101 392.8446 392.7902 393.1649 427.477 427.9665
+    0 2 427.8719 427.6509 393.1375 392.9768 392.8213 393.248 427.4513 427.8261
+    0 3 427.891 427.6786 393.2934 392.9032 392.8722 393.1014 427.649 427.974
+    4 0 395.3531 394.8791 393.7525 393.641 393.1624 393.5651 394.7055 395.1513
+    4 1 395.1173 395.0691 393.7244 393.4967 393.5457 394.0463 394.8414 395.2266
+    4 2 395.198 394.867 393.813 394.0334 393.6355 393.6131 394.942 395.1482
+    4 3 395.1017 394.9849 393.6471 393.7365 393.6338 394.0976 394.6427 395.19
+
+    /tmp/strata-q4-gumix-gzH9Gkq4
+    build.sha256 103 4f751f78569d7b5980cd6499ba72a98db05fd9829748fa9020c964db6c9b07e4
+    clean 1728 09dbeb0b43170f0ef3531f1e6d798a16e184dc81b1464729f8d1648051f1e3ac
+    screen 405840 e2ed4c9a640ea03500731ad0fed3fd41508ef4be5f50bd7720d51ad6a606e2b1
+    trace 197939 434973757cb3f13abbeb61352f47d56ee9229cd3c9d7770df8d04a3b9d05b039
