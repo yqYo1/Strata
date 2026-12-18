@@ -149,12 +149,66 @@ struct alignas(64) Workspace {
 };
 
 template<int rows>
-inline void project_rows(const Projection& p, Workspace& w, float* output) {
-    static_assert(rows == 1 || rows == 4);
-    auto fn = rows == 4 ? decode_four : decode_packed;
-    fn(p.bits,p.k,p.n,p.low,p.high,p.tags,w.a,w.dot);
+inline void project_rows(const Projection& p, Workspace& w, float* output,
+                         const int8_t* a, const float* steps) {
+    static_assert(rows == 1 || rows == 2 || rows == 4);
+    if constexpr(rows==2) {
+        auto fn = p.bits==6 ? project<true,true,2> : project<false,true,2>;
+        fn(p.k,p.n,p.low,p.high,p.tags,a,w.dot);
+    } else {
+        auto fn = rows==4 ? decode_four : decode_packed;
+        fn(p.bits,p.k,p.n,p.low,p.high,p.tags,a,w.dot);
+    }
     for(int r=0;r<rows;++r)
-        decode_finish(p.n,w.dot+r*p.n,p.unit,w.step[r],output+r*p.n);
+        decode_finish(p.n,w.dot+r*p.n,p.unit,steps[r],output+r*p.n);
+}
+
+// A worker can reuse one prepared activation for several nonresident experts.
+// The caller groups only identical ordered token lists within the same layer.
+template<int rows>
+struct alignas(64) Input {
+    static_assert(rows == 1 || rows == 2 || rows == 4);
+    int8_t a[rows*2048];
+    float step[rows];
+    int layer = -1;
+};
+
+template<int rows>
+inline void prepare(Input<rows>& input, int layer, std::span<const float> signs,
+                    std::span<const float> tokens, Workspace& work) {
+    if(layer<0 || layer>=Layout::layers || signs.size()!=Layout::sign_count || tokens.size()!=rows*2048)
+        throw std::invalid_argument("row-v1 input shape");
+    input.layer=layer;
+    const auto* s=signs.data()+layer*(2048+512);
+    for(int r=0;r<rows;++r)
+        decode_prepare(2048,tokens.data()+2048*r,s,float(1./std::sqrt(2048.)),work.rotated,
+                       input.a+2048*r,&input.step[r]);
+}
+
+template<int rows>
+inline void project_expert(std::span<const uint8_t> record, int layer, const float* signs,
+                           const int8_t* a, const float* steps, float* output, Workspace& work) {
+    auto gate=Layout::projection(record,layer,0);
+    auto up=Layout::projection(record,layer,1);
+    auto down=Layout::projection(record,layer,2);
+    const auto* s=signs+layer*(2048+512);
+    project_rows<rows>(gate,work,work.gate,a,steps);
+    project_rows<rows>(up,work,work.up,a,steps);
+    for(float g:std::span(work.gate,rows*512))
+        if(!(std::abs(g)<80.f)) throw std::range_error("row-v1 gate outside tested range");
+    decode_handoff(rows*512,work.gate,work.up,work.gate);
+    for(int r=0;r<rows;++r)
+        decode_prepare(512,work.gate+512*r,s+2048,float(1./std::sqrt(512.)),work.rotated,
+                       work.a+512*r,&work.step[r]);
+    project_rows<rows>(down,work,output,work.a,work.step);
+}
+
+template<int rows>
+inline void prepared_expert(std::span<const uint8_t> record, int layer, std::span<const float> signs,
+                            const Input<rows>& input, std::span<float> output, Workspace& work) {
+    if(input.layer!=layer || signs.size()!=Layout::sign_count || output.size()!=rows*2048)
+        throw std::invalid_argument("row-v1 prepared shape");
+    project_expert<rows>(record,layer,signs.data(),input.a,input.step,output.data(),work);
 }
 
 // One nonresident expert. Inputs and outputs are contiguous row-major FP32.
@@ -163,24 +217,13 @@ template<int rows>
 inline void expert(std::span<const uint8_t> record, int layer, std::span<const float> signs,
                    std::span<const float> input, std::span<float> output, Workspace& work) {
     static_assert(rows == 1 || rows == 4);
-    if(signs.size()!=Layout::sign_count || input.size()!=rows*2048 || output.size()!=rows*2048)
+    if(layer<0 || layer>=Layout::layers || signs.size()!=Layout::sign_count || input.size()!=rows*2048 || output.size()!=rows*2048)
         throw std::invalid_argument("row-v1 decode shape");
-    auto gate=Layout::projection(record,layer,0);
-    auto up=Layout::projection(record,layer,1);
-    auto down=Layout::projection(record,layer,2);
     const auto* s=signs.data()+layer*(2048+512);
     for(int r=0;r<rows;++r)
         decode_prepare(2048,input.data()+2048*r,s,float(1./std::sqrt(2048.)),work.rotated,
                        work.a+2048*r,&work.step[r]);
-    project_rows<rows>(gate,work,work.gate);
-    project_rows<rows>(up,work,work.up);
-    for(float g:std::span(work.gate,rows*512))
-        if(!(std::abs(g)<80.f)) throw std::range_error("row-v1 gate outside tested range");
-    decode_handoff(rows*512,work.gate,work.up,work.gate);
-    for(int r=0;r<rows;++r)
-        decode_prepare(512,work.gate+512*r,s+2048,float(1./std::sqrt(512.)),work.rotated,
-                       work.a+512*r,&work.step[r]);
-    project_rows<rows>(down,work,output.data());
+    project_expert<rows>(record,layer,signs.data(),work.a,work.step,output.data(),work);
 }
 
 }  // namespace strata::sycl_backend::qwen4_row::decode
