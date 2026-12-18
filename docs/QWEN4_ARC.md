@@ -27726,3 +27726,26 @@ alongside host and prompt units. No shared header edits.
 Keep 18 products for manifest verification and prefill
 parity then matched comparisons. No qualification from
 build alone. Review at first failure or after both series.
+
+##### Row-v1 register and delayed GDN comparison
+
+179d50a8ca built 18 pinned products at /tmp/strata-row-engine-gcnn4cbd.
+Use placement.py with published HEAD, STRATA_ROW_REPEAT=gdn
+and other INT8 score series settings unchanged. Check first,
+PV 2 and GDN 5. Require finite control state, raw FP32 and
+normalized FP16, untouched padding and exact bits after
+restoring the input state for each alternate. All 480
+chunks and all 160 QSA checks, same 32 generated and
+doorbell checks as score trial. Then regular at 1/96
+using combined PV 1 and 32769 fresh, 65536 context,
+DFlash2 0.4. Separate processes 0123443210 profile with
+shifts 0 then 8, then clean 0123443210. Stop on mismatch,
+identity issue or fault. Require prior ID, answer and
+placement checks. Compare 1/0, 2/1, 3/1, 4/2, 4/3 and
+each against 0. Require both sampled recurrence totals
+lower with mean profile overhead per arm below 5% and
+both clean prompt times lower vs 0 to advance any arm.
+If one passes, repeat series on summary 4/16. Report
+first T, decode and elapsed separately. Defer adoption
+on any mean decode loss for matched additional pairs.
+Review products for retirement after result.

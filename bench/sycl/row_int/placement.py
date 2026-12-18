@@ -17,7 +17,7 @@ from observe import MODEL, PROFILE, WORK, assets, launch, request
 from run import ROOT, git
 from sweep import OVERLAY, READY, stamp
 
-REV="9b306aafd809e1c772771f57d9682e8d639339b6"
+REV="179d50a8ca81dd43685ee916d16811065161cc86"
 PRODUCTS={
   "engine_device.o": [
     188488,
@@ -41,7 +41,7 @@ PRODUCTS={
   ],
   "expert_source.o": [
     477416,
-    "74bf99d469a76018d037f0275a03a6dad238be71bafb67f3db86e0923410cb23"
+    "c26ad685820745badeb0854cbc7b40e71c9df4a7cd619a2d261900834b0268dd"
   ],
   "generate.cpp": [
     1013624,
@@ -49,27 +49,35 @@ PRODUCTS={
   ],
   "generate.o": [
     2377968,
-    "3a7ab3cfab1d1c52426e1184c5b9918cb4b87f114df2ece78d12968839f0ef8b"
+    "ae88e0e33ad1c7853e14c60da8225ee4c1ebc1e963999fdc78089ab1576f6973"
+  ],
+  "kernels.dp.cpp": [
+    175363,
+    "21eda1c27298a6379c498135b3b23e3da5e638eda54a2bef143e8b4b70daeb86"
+  ],
+  "kernels.dp.o": [
+    629320,
+    "59c2ced77f4d898bd8ce352275b254ff77473038fd2817ee15a4579163ed870e"
   ],
   "prefill.cpp": [
-    501850,
-    "2bcf73c6ed79ba8c4e061bfff89cbac84927fa0920468268b88d211cec642417"
+    505787,
+    "2221cead628e7b45c9ad3d8a2c2083a1bba3800ef2debc567a5183da25de69d6"
   ],
   "prefill.o": [
-    1394720,
-    "664c6860d33c62b95e390711556364e84955d20fbf60fa11412b582fd6fd20f9"
+    1404440,
+    "ae64437dfc068f4b389e66bffd2a7e2fa713be2272294c9ee2f14cac8ff06a61"
   ],
   "qsa_prompt_attn_esimd.dp.cpp": [
-    46433,
-    "93f535d966d801eea54a09b1f0b67f0fbd7a57efcfa96242955245691c89fcfb"
+    47852,
+    "b4dc9922b4cb59a8826a592f9579dd7d575db55a05172d53597177541212b261"
   ],
   "qsa_prompt_attn_esimd.dp.o": [
-    663880,
-    "7f2839b54cebe12775ea71bedd0ac11c05b7fdcdd383afd96eb6f562dfda0872"
+    723872,
+    "f7910555d594edc3b92115530f79af1f8516b99ce84e860162fc4157b2586982"
   ],
   "strata": [
-    166414456,
-    "ab4f36c8131767479abd07f327d5a67beafbfaf66ccf19959ad57248e41439de"
+    166789752,
+    "cf20286b598a409ca027b71cbc81fb31960b35607c1030dfb2aa4cc0da163eb3"
   ],
   "sweep.o": [
     410352,
@@ -81,7 +89,7 @@ PRODUCTS={
   ],
   "verify.o": [
     945000,
-    "b78706a732dbde47ab06c5bfc5855ba2b19f849f1619d31aa7a4aa8b94cdfcfd"
+    "b949455b328737f928ef8a3ddebaf909a795cc811fcbcd122cf7f77c7510759d"
   ]
 }
 
@@ -168,7 +176,7 @@ def crossover(paths,baseline,wire):
 
 def trial(profile,wire,cache=None,adapt=0,audit=False,native=False,swaps=96,profile_swaps=False,trace=None,
           pool_mode=0,profile_time=False,confidence="0.6",policy=0,
-          reuse=False,readback=False,clock=False,kv="int8",spans=False,pv=None):
+          reuse=False,readback=False,clock=False,kv="int8",spans=False,pv=None,gdn=None):
     args,child=launch()
     args[args.index("--draft-conf")+1]=confidence
     args[args.index("--kv")+1]=kv
@@ -182,6 +190,9 @@ def trial(profile,wire,cache=None,adapt=0,audit=False,native=False,swaps=96,prof
     if adapt:
         args[args.index("--adapt-every")+1]=str(adapt)
         args+=["--adapt-swaps",str(swaps),"--adapt-async","0"]
+    if gdn is not None:
+        check(gdn in range(6) and pv==(2 if gdn==5 else 1),'GDN settings')
+        child['STRATA_ROW_GDN']=str(gdn)
     if pv is not None:
         check(pv in (0,1,2) and kv=="int8" and reuse,"PV settings")
         child["STRATA_ROW_PV"]=str(pv)
@@ -321,6 +332,10 @@ def trial(profile,wire,cache=None,adapt=0,audit=False,native=False,swaps=96,prof
         calls=re.findall(rb"^ROWPV mode=(\d+) rows=2048$",r.stderr,re.M)
         print("PV",pv,len(calls),flush=True)
         check(calls==[str(pv).encode()]*160 and b"ROWDIFF" not in r.stderr,"ESIMD coverage")
+    if gdn is not None:
+        trace=[tuple(map(int,row)) for row in re.findall(rb"^ROWGDN ([0-5]) ([0-9]+) ([0-9]+)$",r.stderr,re.M)]
+        print("GDN",gdn,len(trace),flush=True)
+        check(trace==[(gdn,l,c) for l in range(40) if l%4!=3 for c in range(16)],"GDN coverage")
     cuts=re.findall(rb"^ROWSPAN (.+)$",r.stderr,re.M)
     check(len(cuts)==int(bool(spans)),"observer presence")
     if spans:
@@ -390,11 +405,12 @@ def main():
     mode=os.getenv("STRATA_ROW_CAPACITY")
     reuse_series=os.getenv("STRATA_ROW_SERIES")=="reuse"
     pv_series=reuse_series and os.getenv("STRATA_ROW_REPEAT")=="pv"
-    if pv_series and mode=="check":
+    gdn_series=reuse_series and os.getenv("STRATA_ROW_REPEAT")=="gdn"
+    if (pv_series or gdn_series) and mode=="check":
         verify()
         check(stamp(paths)==baseline,"audit assets")
         (slots,tokens,drafts,total,gpu),hits=trial(PROFILE,wire,2447,4,swaps=16,
-            confidence="0.4",reuse=True,pv=2)
+            confidence="0.4",reuse=True,pv=2,gdn=5 if gdn_series else None)
         data=hashlib.sha256(b",".join(tokens)).hexdigest()
         print("pv audit",slots,data,drafts,total,hits,len(gpu),flush=True)
         check(slots==2488 and data=="ffefb2b0a29d379c8a331efe2e2d47600b28891918f53c73f57367bacf588761"
@@ -442,6 +458,8 @@ def main():
         if tagging or pv_series:
             check(mode=="regular" or pv_series,"tag workload")
             order=[(int(v),"0.4",False,i<4) for i,v in enumerate("01100110")]
+        if gdn_series:
+            order=[(int(v),"0.4",False,i<10) for i,v in enumerate("0123443210"*2)]
         if dynamic:
             arms=[0,1,2,3,4]
             order=[(arm,"0.4",False,i<len(arms)) for i,arm in enumerate(arms+arms+arms[::-1])]
@@ -462,8 +480,10 @@ def main():
                 policy=arm if dynamic and arm in (1,2,3) else 0,
                 profile_swaps=not reuse_series and (dynamic or mode=="regular") and profile_time,
                 profile_time=profile_time and (repeat or not reuse_series),confidence=conf,
-                reuse=pv_series or (reuse_series and arm==1),clock=reuse_series and not repeat and not tagging and not pv_series and profile_time,
-                spans=1+ordinal//2 if (tagging or pv_series) and profile_time else 0,pv=arm if pv_series else None)
+                reuse=gdn_series or pv_series or (reuse_series and arm==1),
+                clock=reuse_series and not (repeat or tagging or pv_series or gdn_series) and profile_time,
+                spans=1+ordinal//(5 if gdn_series else 2) if (tagging or pv_series or gdn_series) and profile_time else 0,
+                pv=1 if gdn_series else arm if pv_series else None,gdn=arm if gdn_series else None)
             data=hashlib.sha256(b",".join(tokens)).hexdigest()
             if reference is None:
                 reference=tokens
