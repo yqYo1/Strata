@@ -21917,3 +21917,20 @@ and relative L2 drift <=1e-3 from offline down. Report changed
 activation elements, A8 codes, steps, outputs, both normalized
 maxima and relative drift. Require identical reports across phases.
 No fusion or runtime qualification.
+
+988b8d0414 passed all four processes and the preceding
+projection controls. Identical reports at L0 then L5. Native
+SwiGLU matches across processors. A8 codes unchanged from
+offline, 3 of 64 steps changed. Products retired.
+
+    build {'decode.o': (11592, '149af7fd8dd6c3cec25c67361618e4f3b5329408af446db23c1ba8300d9ea955'), 'component': (756976, 'b4c46df73bffe398d401706702ea2e8fae1ad7f888f956bfc17f64d065aaaed0')}
+    handoff 343 0 2 3576 1.9300088e-07 1.9300088e-07 2.17469332e-08
+    handoff 344 0 1 2016 1.70697832e-07 1.70697832e-07 3.30998896e-08
+
+Replay fixed gate and up once in the same pinned quality
+venv with STRATA_ROW_PACKET, -IB replay.py HEAD and same
+guard. Require exact PyTorch SiLU reproduction and native
+change counts from independently ordered arithmetic. Compare
+torch exp, polynomial and rounded binary64 exp at fixed order,
+then reciprocal and numerator-first groupings separately.
+Measure relative L2 vs binary64. No speed gate.
