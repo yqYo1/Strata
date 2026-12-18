@@ -25063,3 +25063,71 @@ through the result for retirement review.
 measurement. The staging list omitted overlay_gpu.cpp.
 Include its output allocation, selection and Q8_1 reuse
 implementation and rerun the same continuous plan once.
+
+Concurrent result 12d400e15aa88591bc6b9e2ff4d450a67689672d.
+Both placements and all concurrent checks passed. Products
+verified and retired. Modes with summed frame times in ms.
+
+    build directory /tmp/strata-row-overlay-m_cg3otx
+    component (190576, 'f33732273f2b90c6f20c06067fb3b625a80199a93a54672f7d9f090331933e5c') (61198360, 'b26fa358b0af66fc0a8a34e39e251ef5aef5c1a5fdc50a5f2415592781e8e042')
+    order -1
+    replay 0 480 46
+    replay 1 480 46
+    PASS
+    order 6
+    resident 1139
+    cost 3 1734.81154 291.94510
+    cost 2 1686.22257 317.26133
+    cost 1 2019.08909 340.65856
+    cost 0 2009.23824 337.89728
+    cost 0 2039.22997 343.60634
+    cost 1 1955.88109 329.81333
+    cost 2 1595.23774 298.66672
+    cost 3 1945.02531 331.66401
+    concurrent 0 337.897278 343.606339
+    concurrent 1 340.658560 329.813332
+    concurrent 2 317.261329 298.666716
+    concurrent 3 291.945099 331.664009
+    PASS
+    order 7
+    resident 1139
+    cost 0 2022.44591 340.43748
+    cost 1 2051.03255 344.87843
+    cost 2 1826.25396 354.28985
+    cost 3 1764.26266 296.67012
+    cost 3 1745.52232 293.28485
+    cost 2 1651.47025 311.31881
+    cost 1 1982.35992 333.53949
+    cost 0 2070.44826 347.98336
+    concurrent 0 340.437477 347.983356
+    concurrent 1 344.878431 333.539486
+    concurrent 2 354.289847 311.318815
+    concurrent 3 296.670121 293.284850
+    PASS
+    closed
+
+Continuous means by mode, ms.
+    340.751809 335.235946 307.964023 311.804554
+    344.210417 339.208959 332.804331 294.977486
+0,1,2,3 means 342.481113 337.222452 320.384177 303.391020.
+Process CPU ms and CPU/wall core equivalents.
+    2035.34 5.94
+    2002.09 5.94
+    1689.80 5.27
+    1797.41 5.92
+
+Both row arms beat both native arms twice. G25 reuse beats
+standalone quantization twice. 3 vs 2 splits. Do not select
+spin release on this evidence. Row-v1 with standard release
+is 4.99% faster by elapsed time vs precomputed G25, full
+spin 10.03% with higher CPU cost than standard release.
+No attribution to format alone. Runtime graphs, acceptance
+and full-context quality remain unqualified. Prior ordered
+KL +3.43% over 12 windows at 17c6ec605a calls for broader
+whole-model validation before adopting row-v1.
+
+Retire /tmp/strata-route-mo94hc9_/routes.bin (15686400 B,
+0723855e14971322041bd835d05e5892706dedec4478a59e356ba0c3f20d2ebb)
+after hash and idle checks. Fixed replay complete. Recover
+isolated G25 comparison from this revision. Preserve overlay
+for expanded quality checks and panel for runtime validation.
