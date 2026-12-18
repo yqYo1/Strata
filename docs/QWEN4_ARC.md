@@ -16683,3 +16683,21 @@ mixed shared four, 2 paired GU, 3 paired down, 4 both. Require
 rounds. Require bitwise GU and SiLU intermediate checks for
 paired GU and same prior full output checks. Four paired wins
 for each contrast vs 1 and vs 0, 4 vs 2 and 3. Same retention.
+
+995ce7b036 passed 43 launches and all replay checks. Relative L2
+0.0205959037 native vs 0.0193382305 in all ordered arms, both
+processes. Means 364.28 393.48 382.62 348.40 337.78 us. Arms
+2,3,4 beat 1 in all rounds. Only 3 and 4 beat 0, each four times.
+4 beat both 2 and 3 every round. Candidate for L4 geometry.
+Same sample columns. Retire logs and binary after checks.
+
+    4 0 364.185 392.3254 382.1697 348.7186 337.5224 339.0252 348.4601 382.9614 393.9663 364.6424
+    4 1 364.1094 392.9102 382.5705 348.4645 338.466 337.296 348.3776 383.4604 396.3428 365.0184
+    4 2 363.7327 392.4074 382.3169 348.1403 337.6886 337.5217 348.4345 382.7237 393.5093 364.4016
+    4 3 363.728 392.5406 382.3255 347.6193 337.1503 337.6044 348.9953 382.4492 393.8659 364.4106
+
+    /tmp/strata-q4-gumix-NTvrYgIV
+    build.sha256 103 16007609c0b407ed454eb8e7b9d279135e55639eb3b1f33dd4e3bedc8597409b
+    clean 1174 6d3055bfcb6445c6dd9167a5b8241f817ce85489583a58ea4ae8ff25c620eb7c
+    screen 56925120 d99c1d587a53e6014268548937a72f6afad63d093d13e848330e201726f32ffa
+    trace 159234 47d1f84bcf2ec183d58cdb766bf868a069756337e037705f740b354fcaac6164
