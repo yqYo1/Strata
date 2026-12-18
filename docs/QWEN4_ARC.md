@@ -25789,3 +25789,12 @@ pinned by placement.py at e60fdaa535) after comparing build
 inputs and generated sources to 51ac719840. Recover rejected
 status variants from that commit. Keep the fixed/adaptive
 controller comparison for future panel tests.
+
+Removed 14 verified private products (174191010 bytes).
+Retired the unselected status variants and restored the
+pre-trial recipe and historical product manifest. The adaptive
+comparison remains with stricter expected table count, hits
+and nonempty groups for the next rebuild. Syntax checked
+only after retirement. Pin the new build before using it.
+Recover this experiment with the original measured commits
+on feature/sycl.

@@ -17,11 +17,11 @@ from observe import MODEL, PROFILE, WORK, assets, launch, request
 from run import ROOT, git
 from sweep import OVERLAY, READY, stamp
 
-REV="51ac719840cf0485383e68a1f8fd3289ac6905b7"
+REV="78a62bf1a8fb1eb47ef2ddc3741804d4a42bb723"
 PRODUCTS={
   "engine_device.o": [
-    222792,
-    "2813c2964f723e366621989658a7b7419670625599b7876e01d731366aa12c6d"
+    188488,
+    "f9790ef22ada49c14d8c3fb08a35950fb4f92a3c380b74b70d481045ac03cfa3"
   ],
   "engine_host.o": [
     64424,
@@ -36,20 +36,12 @@ PRODUCTS={
     "c93c69ed5b4a9ba9875a1a766190b37dce40ebcb2618f0c97cd67b9dac20628f"
   ],
   "expert_source.cpp": [
-    192312,
-    "b43197b6847f0b4215acc30735ad33bd4341e14eddccfa86a30bc7a1f6691ab8"
+    192295,
+    "0c7b66fe229a74e5cbdac97d10478869e7628ba8b9495a8abd92563e46d0d90b"
   ],
   "expert_source.o": [
-    478296,
-    "ddff4030ba89cd9e2e20160d222e4fdc772616364ee9a22d62b849df8496bc39"
-  ],
-  "generate.cpp": [
-    1013306,
-    "b493b9123a1892b33d18ed42e20dff84ade286deff2eed6a2656201c3ea0cd40"
-  ],
-  "generate.o": [
-    2375848,
-    "a7dc7b1d22d496bdf87a8ac53fd2974c5e6fd87c6f93d80461b7eb960ce0976d"
+    477416,
+    "52be4d2bc30bac60c18822bf272025b1e09409c79f1f9929b86d4639f18dfdf1"
   ],
   "prefill.cpp": [
     498715,
@@ -57,11 +49,11 @@ PRODUCTS={
   ],
   "prefill.o": [
     1378992,
-    "dcdd35fb2e34b31b92f6f252be1547c80015ee536371234374fc8d3cddfe2925"
+    "ac2a8d471443dd56b1f9bc2e9891269a2ec0d9b175f17aa307e7d1c555c52bd9"
   ],
   "strata": [
-    166218056,
-    "a97ea16e290587be52e16e8fb16a7eb7f7aab910ad631966e57fcd7079ca8649"
+    166093880,
+    "4b5da1ec4cf9faa620177e651c52ed61308a6525c491d7ced9311c5d09699dfa"
   ],
   "sweep.o": [
     406192,
@@ -73,9 +65,10 @@ PRODUCTS={
   ],
   "verify.o": [
     945000,
-    "336e3834815dee2f487af278b0ffe10ac7773cbc0b8fcb06d273d06f29469d89"
+    "e3c9de6f7866c374c9ed3e02606ebbec36c0fc56c0ff4bbae8e7bc604d2e36d4"
   ]
 }
+
 
 def verify():
     inputs()
@@ -87,7 +80,7 @@ def verify():
         check((WORK/path.name).read_text()==text,path)
 
 
-def trial(profile,wire,cache=None,status=0,adapt=0,audit=False):
+def trial(profile,wire,cache=None,adapt=0,audit=False):
     args,child=launch()
     args[args.index("--kv")+1]="int8"
     args[args.index("--expert-profile")+1]=profile
@@ -97,7 +90,6 @@ def trial(profile,wire,cache=None,status=0,adapt=0,audit=False):
     if cache:
         args[args.index("--expert-cache")+1]=str(cache)
         del child["STRATA_ROW_CHECK_COPY"],child["STRATA_DOORBELL_CHECK"],child["UR_ENABLE_LAYERS"]
-    child["STRATA_ROW_STATUS"]=str(status)
     if adapt:
         args[args.index("--adapt-every")+1]=str(adapt)
         args+=["--adapt-swaps","96","--adapt-async","0"]
@@ -122,18 +114,14 @@ def trial(profile,wire,cache=None,status=0,adapt=0,audit=False):
     check((b"ROWCOPY checked=19524485120\n" in r.stderr)==(cache is None) and
           b"ROWSWEEP mode=5 layers=40 sent=19524485120 reused=0 allocated=697454596 valid=1\n" in r.stderr,"weights")
     gpu=[int(x) for x in re.findall(rb"^ROWGPU visits=(\d+) groups=\d+$",r.stderr,re.M)]
-    check(len(gpu)>=(1 if status&1 else 2) and all(a<b for a,b in zip(gpu,gpu[1:])) and b"ROWCPU layer=" in r.stderr,"mixed")
-    receipt,=re.findall(rb"^ROWSTATUS mode=(\d+) windows=(\d+)$",r.stderr,re.M)
-    check(tuple(map(int,receipt))==(status,gpu[-1]),"policy")
-    if status or os.getenv("STRATA_ROW_CAPACITY")=="status":
-        check(b"ROWGPU visits=1276 groups=49776\n" in r.stderr and route.endswith(b" slots=1063 capacity=2023368704 refilled=1063"),"work")
+    check(len(gpu)>=2 and all(a<b for a,b in zip(gpu,gpu[1:])) and b"ROWCPU layer=" in r.stderr,"mixed")
     if os.getenv("STRATA_ROW_CAPACITY")=="adapt":
         tables=re.findall(rb"^Q4 residency checked entries=(\d+) occupied=(\d+)$",r.stderr,re.M)
         groups=int(re.findall(rb"^ROWGPU visits=1276 groups=(\d+)$",r.stderr,re.M)[-1])
         print("residency",len(tables),"groups",groups,flush=True)
         check(route.endswith(b" slots=1063 capacity=2023368704 refilled=1063"),"loan")
-        check((len(tables)>0 and set(tables)=={(b"10240",b"2488")}) if audit else not tables,"table")
-        check((0<groups<=51040) if adapt else groups==49776,"nonempty")
+        check((len(tables)==318 and set(tables)=={(b"10240",b"2488")}) if audit else not tables,"table")
+        check(groups==(51026 if adapt else 49776),"nonempty")
     done,=re.findall(rb"^DONE .+$",r.stdout,re.M)
     d=done.split()
     tokens=re.findall(rb"^T (\d+)$",r.stdout,re.M)
@@ -166,32 +154,16 @@ def main():
             verify()
             check(stamp(paths)==baseline,"assets")
             print("adapt",mode,audit,flush=True)
-            (slots,tokens,drafts,total,gpu),count=trial(PROFILE,wire,2447,0,mode,audit)
+            (slots,tokens,drafts,total,gpu),count=trial(PROFILE,wire,2447,mode,audit)
             data=hashlib.sha256(b",".join(tokens)).hexdigest()
             print("sample",len(tokens),data,drafts,count,total,len(gpu),flush=True)
             check(stamp(paths)==baseline and slots==2488 and len(tokens)==2892 and
                   data=="f48aa02018febb951c8ca7ded301b94a3f2237f16e49bf77be519a21e90c8415" and
-                  drafts==[b"1617",b"1977"] and count==hits.setdefault(mode,count) and (count>382880 if mode else count==382880) and total==b"1040960" and
+                  drafts==[b"1617",b"1977"] and count==hits.setdefault(mode,count) and
+                  count==(825517 if mode else 382880) and total==b"1040960" and
                   gpu==list(range(1,1277)),"fixed work")
         verify()
         print("ADAPT PASS",flush=True)
-        return
-    if os.getenv("STRATA_ROW_CAPACITY")=="status":
-        wire=wire.replace(b"GEN 32 ",b"GEN 4096 ",1)
-        check(hashlib.sha256(wire).hexdigest()=="a3cf5ae81cdad1e37b79b2919d5f847c1a79d8054551ba2b47d51ff9d552bf88","long")
-        for mode in (0,1,2,4,4,2,1,0):
-            verify()
-            check(stamp(paths)==baseline,"assets")
-            print("status",mode,flush=True)
-            (slots,tokens,drafts,total,gpu),count=trial(PROFILE,wire,2447,mode)
-            data=hashlib.sha256(b",".join(tokens)).hexdigest()
-            print("sample",len(tokens),data,drafts,count,total,len(gpu),flush=True)
-            check(stamp(paths)==baseline and slots==2488 and len(tokens)==2892 and
-                  data=="f48aa02018febb951c8ca7ded301b94a3f2237f16e49bf77be519a21e90c8415" and
-                  drafts==[b"1617",b"1977"] and count==382880 and total==b"1040960" and
-                  gpu==([1276] if mode&1 else list(range(1,1277))),"fixed work")
-        verify()
-        print("STATUS PASS",flush=True)
         return
     if os.getenv("STRATA_ROW_CAPACITY")=="long":
         wire=wire.replace(b"GEN 32 ",b"GEN 4096 ",1)

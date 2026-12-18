@@ -33,15 +33,7 @@ def sources():
     plan="    const bool native = lay.native;"
     group="int64_t gy, float* dst_buf) {"
     wait="    if (wait_failed(pos0, T, G, false, err)) return false;"
-    generator=CORE.parent/"program/generate.cpp"
-    timer="            const double decode_ms = std::chrono::duration<double, std::milli>(Clock::now() - d0).count();"
     return {
-        generator:patch(generator,"engine_host.hpp",[
-            (timer,"""            if (row_engine::active() && !row_engine::finish_request()) {
-                std::printf("ERR row status failed\\n");
-                return 1;
-            }
-"""+timer)]),
         PREFILL:sweep_source(),
         layout:patch(layout,"engine_host.hpp",[
             (load,"    if (row_engine::active()) row_engine::configure(L);\n"+load)]),
@@ -51,7 +43,7 @@ def sources():
             (plan+"\n    if (native && d.nact_multi",plan+"""
     float row_copy[8*2048];
     if (row_engine::active()) {
-        if (!native || H!=2048 || n_tok>8 || k!=8 || d.peer || d.remote_count || d.pcie_num!=0 || !d.plan || !x_f) {
+        if (!native || H!=2048 || n_tok>8 || k!=8 || d.peer || d.remote_count || !d.plan || !x_f) {
             d.failed=true; d.fail="row dispatch"; return;
         }
         std::memcpy(row_copy,x_f,n_tok*2048*sizeof(float));
@@ -117,9 +109,6 @@ def build():
     link=shlex.split(lines[-1])[2:-2]
     check(link[link.index("-o")+1]=="strata","link")
     link[link.index("-o")+1]=work/"strata"
-    main="CMakeFiles/strata.dir/src/program/generate.cpp.o"
-    check(link.count(main)==1,"generator object")
-    link.remove(main)
     at=link.index("libstrata_engine.a")
     command(link[:at]+objects+link[at:],BUILD,environment,900)
     inputs()

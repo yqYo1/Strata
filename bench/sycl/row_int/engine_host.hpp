@@ -9,7 +9,6 @@ class ExpertPool;
 namespace row_engine {
 namespace cpu = strata::kernels::cpu;
 bool active();
-bool finish_request();
 std::string root();
 void configure(cpu::ExpertLayout&);
 const float* signs();
