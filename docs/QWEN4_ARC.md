@@ -24899,3 +24899,12 @@ beats GPU-first twice, spin completion beats standard twice.
 2 averages 325.789374 ms vs 358.165132 for 1. This isolates
 scheduling within row-v1. No comparison to G25 throughput.
 Keep routes for a start vs completion barrier factorial.
+
+Barrier factorial. Same recipe, single visits, orders and
+checks as 26f4c0ef98. CPU-first in all modes. Standard
+sweep boundary. Frame start spin bit 2, completion spin
+bit 1. Compare each bit on vs off at both values of the
+other and 3 vs 0. Require lower process means twice per
+claim. Active waits extend through validation outside
+timing, so do not infer production CPU cost. Review trace
+after this test. No model adoption.

@@ -9,7 +9,6 @@ void retain_frame(int,int,int,int,const uint8_t* const*,const int*,const int*,co
                   const float*,const float*,const float*,const uint8_t*);
 void select_frame(int);
 void concurrent_submit(int,int);
-void concurrent_wait();
 float* concurrent_host();
 void concurrent_finish(int);
 void concurrent_validate(int,const float*,const float*);
@@ -25,7 +24,13 @@ struct Pool {
                 epoch.store(before+1,std::memory_order_release);
             } else while(epoch.load(std::memory_order_acquire)==before) _mm_pause();
         }
-    } spin;
+    } spin,entry;
+    std::barrier<> launch{6};
+    int remaining=0;
+    void release_jobs() {
+        if(mode&2) entry.wait();
+        else launch.arrive_and_wait();
+    }
     std::barrier<> end{6};
     std::barrier<> start{6};
     std::thread workers[5];
@@ -38,7 +43,7 @@ struct Pool {
     const float* x;
     float* out;
     std::span<const float> signs;
-    bool stop=false;
+    std::atomic<bool> stop{false};
     double totals[4][4]{};
     static void pin(int id) {
         cpu_set_t set;
@@ -67,23 +72,29 @@ struct Pool {
                     std::memcpy(out+job.slot[r]*n,output.data()+r*n,n*sizeof(float));
             }
         }
-        if(mode==3) end.arrive_and_wait();
+        if(!(mode&1)) end.arrive_and_wait();
         else spin.wait();
     }
+    bool shutdown=false;
     Pool() {
         for(int i=0;i<5;++i) workers[i]=std::thread([this,i] {
             pin(i+1);
             for(;;) {
                 start.arrive_and_wait();
-                if(stop) return;
-                drain();
+                if(shutdown) return;
+                for(int j=0;j<480;++j) {
+                    release_jobs();
+                    if(stop) return;
+                    drain();
+                }
             }
         });
         pin(0);
     }
     ~Pool() {
         stop=true;
-        start.arrive_and_wait();
+        if(remaining) release_jobs();
+        else { shutdown=true; start.arrive_and_wait(); }
         for(auto& w:workers) w.join();
     }
     struct Frame {
@@ -99,6 +110,8 @@ struct Pool {
         for(int sample=0;sample<12;++sample) {
             int m=std::min(sample%8,7-sample%8);
             mode=order?3-m:m;
+            remaining=480;
+            start.arrive_and_wait();
             for(int frame=0;frame<480;++frame) {
                 auto& f=frames[frame];
                 int l=f.layer,batch=f.batch;
@@ -110,8 +123,6 @@ struct Pool {
                 std::fill_n(out,64*2048,-12345.f);
                 concurrent_setup(batch);
                 auto begin=Clock::now();
-                if(mode!=2 && mode!=3) concurrent_submit(l,batch);
-                if(mode==0) concurrent_wait();
                 uint64_t used=0;
                 length=0;
                 for(int i=0;i<8*batch;++i) {
@@ -128,11 +139,10 @@ struct Pool {
                     }
                 }
                 cursor.store(0,std::memory_order_relaxed);
-                start.arrive_and_wait();
-                if(mode>=2) {
-                    try { concurrent_submit(l,batch); }
-                    catch(...) { drain(); throw; }
-                }
+                release_jobs();
+                --remaining;
+                try { concurrent_submit(l,batch); }
+                catch(...) { drain(); throw; }
                 drain();
                 concurrent_finish(batch);
                 auto elapsed=Clock::now()-begin;

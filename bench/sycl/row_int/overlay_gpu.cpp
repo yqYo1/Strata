@@ -188,8 +188,6 @@ void concurrent_submit(int layer,int batch) {
     decode::grouped<true>(d.q,layer,batch,plan,false,d.signs,d.input,d.mem,d.output+2048);
 }
 
-void concurrent_wait() { device().q.wait_and_throw(); }
-
 void concurrent_finish(int batch) {
     auto& d=device();
     decode::combine<4>(d.q,batch,d.mask,d.mapped,d.output+2048,d.weights,d.shared,d.merged+2048);
