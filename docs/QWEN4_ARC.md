@@ -21871,3 +21871,18 @@ inputs before enabling placement. Measure both phases with
 their respective preparation and fallback costs against the
 production route. No runtime or speed qualification. No model
 outputs or temporary builds retained by these two evaluations.
+
+### Native packet check for compensated Unbound experts
+
+Use the preceding pinned quality environment and --row-packet
+once under the same lock. Recompute layers 0–5 from the same
+inputs through the compensated reference. Capture the first
+expert in index order with 32 or more selected rows at layers
+0 and 5. Save exactly 32 rows for gate/up/down, including the
+actual post-SwiGLU down input. Require exact lattice recovery,
+finite values and INT64 agreement, matching size and digest.
+Single temporary binary under /tmp under 32 MiB, no text dumps.
+Pin digest before native consumption, retire after real operand
+validation and the upcoming handoff test. Stop on a failed
+check. No quality or speed decision. Independent packing from
+our row_int layout and offline arithmetic.
