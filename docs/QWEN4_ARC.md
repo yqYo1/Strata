@@ -25968,3 +25968,15 @@ benchmark. Keep G25 for placement diagnostics and overlay
 for row prefill improvements. Retire all 12 products at
 /tmp/strata-row-engine-zxrghe61 using manifest 28e435fc30
 and build source 87e3064e2d.
+
+Retired 12 verified products (170642479 bytes). Inspect the
+native cap difference before integration. Run native_trace.py
+via /usr/bin/python3 -IB at published HEAD, original G25
+only, same request, 96 then 16 once each with full doorbell,
+device map checks, layer hashes and ordered plan logging.
+Require prior output digests, hits, lookups, map occupancy
+and unique slot check, layer IDs independently hashed from
+plan bytes, exact plan totals. Report earliest changes in
+token, plan, activation, IDs, weights and verifier width.
+Stop on failure, retire temporary captures after extracting
+compact receipts. No speed claim.
