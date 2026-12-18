@@ -24087,3 +24087,5 @@ irregular plans, including all splits. Synthetic inputs, real
 weights, no live cache placement or combined expert reduction.
 Next test uneven routing and reduction under mixed placement.
 G25 and overlay retained for their respective open checks.
+
+Indexed the four paired CPU component comparisons without extrapolating TG.
