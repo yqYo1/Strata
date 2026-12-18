@@ -21449,3 +21449,152 @@ the pinned G24 request SHA256. Full route qualification requires
 short-path support. No change to default weights or routing.
 
     /tmp/strata-q4-guard-dj691prn 24 165922 2559316ca74b68ee49ebdb40fec0090392a49635b677652764865e623e76b701
+
+### G25 Unbound mixed gate and placement crossover
+
+Preserve diagnostic evidence. The experimental engine and controllers remain on the panel. No change to default inference.
+
+##### G25 first-request mixed gate diagnostic
+
+Build 09970d6eb1, 76 tests then gpu_probe.py split. Independent
+ABBA processes with the same calibrated profile and 1420-slot
+budget setting, legacy A vs B mixed gate 0..9. Hold up/down,
+DFlash2 Q4 spec 8 confidence 0.6, QSA 4, combine enabled,
+NVFP4 RAM Engram and 65536 context fixed. The same cold
+extension of the local pinned bench runs both arms. Omit all
+four short requests. Verify G24 request SHA256 before send
+and journal, 33184 fresh, layer 2048, expected dispatch markers,
+2244 vs 2394 initial and filled, at least 30 checked publications
+per run with all 10240 IDs and no alias. Require code answer,
+thinking, at least 1024 generated, acceptance >=60%, exact
+repeat within arm including reasoning and counts. Report warm
+legacy agreement separately since the adaptive state differs.
+Stop on failure. No speed or quality claim. Report PP and TG
+separately, flag lower ms/token in both orders and nonregressing
+mean PP for clean follow-up only. Unmatched generation needs
+fixed-work replay before attribution. Retire logs after review
+of samples and digests. Keep G25 for the next path check.
+
+##### G25 mixed gate first request result
+
+6b84267643 passed 76 tests and all four diagnostics. Columns
+as in ALNA. Initial free 1599 MiB all. A 2244 slots, 967 loan
+and refill, 72 publications, 518845/680960 hits, 2051 generated,
+1761/1836 drafts. B 2394 slots, 1038 loan and refill, 77
+publications, 541504/701760 hits, 2106 generated, 1798/1883.
+All ten mixed layers and both expansion strides observed only
+in B. All code answers match. Reasoning SHA256 A then B
+
+    320c37d1c76bd174fbf4b2bb1f057ee6153ffd576a6131f864bbb82bef4accd1
+    d60ad9d73e14d1e630073b455797143089023648509800f4588052c7ae2c5497
+
+    A 20718 1601.7 20.788 18601.2 110.262 39.342
+    B 20561.5 1613.9 20.708 18792 112.069 39.392
+    B 20552.8 1614.6 20.624 18809.6 111.964 39.385
+    A 20705.8 1602.6 20.777 18737.3 109.461 39.466
+
+Both directions favor B in TG, mean PP 1602.15 to 1614.25.
+Mean client duration changes little. Keep for fixed work and
+clean comparison only. No quality, attribution or speed decision.
+Overlay retired. Retire logs after manifest check.
+
+    /tmp/strata-q4-split-qjs05p_f 24 128698 3b1ddefa37e3a1b67f371d68a1b9a1e1a2d559741a5fc44e81ec6454cd6c0bae
+
+A has the exact G21 8P4 reasoning digest twice but distinct
+hit counts and draft work. Compare the same legacy input with
+and without calibration using G25. 76 tests then gpu_probe.py
+history, adaptive cold/warm followed by fixed warm/cold. Same
+code route, table readback off, full doorbell publication,
+activation and ID hashes and hit plans. Verify ID hashes from
+plans and totals from logged hits and offered drafts. Check first
+placement, activation, ID and width differences. Fixed requires
+identical traces on the measured request and identical work.
+Stop on failure, preserve first divergence for replay. Diagnostic
+only. Retire captures after extracting compact records.
+
+##### G25 calibration history crossover
+
+c9ea78b789 passed 76 tests and all four diagnostics. In order
+cold, warm, fixed warm, fixed cold. Same columns and all answers
+as before. 2244 slots and 1599 MiB free. First two match their
+respective mixed-control and ALNA counts and reasoning digests.
+Both fixed runs generated 2096, accepted 1793/1868 with reasoning
+1caeead547273c1dff67724006874598c2dfd2af1ea2472723b8e5844392163a.
+Layer hashes and routing instrumentation perturb speed.
+
+    C 20705.9 1602.6 20.782 24377.7 84.134 45.108
+    W 20554.5 1614.4 20.639 22706.3 85.835 43.32
+    H 20584.9 1612.1 20.631 34477 60.794 55.083
+    F 20673.2 1605.2 20.746 34476.3 60.795 55.173
+
+Calibration prefix rows in units of 40, measured windows, hits
+and lookups, swap batches and entries including calibration,
+layer capture and measured plan digests
+
+    cold prefix 0 windows 292 hits 518845 680960 swaps 73 6048 22c896ca572ccf8d8ffb0f51e07e75289b6a4c2b0c2963df86dd81b0703b02e8 b5e7cdf3c9b34c54fb5c498402f90c639f58be395bccb6f5861f89d0a0afee17
+    warm prefix 15 windows 271 hits 493345 642560 swaps 70 5914 d04272ee376bfc6425b1a11702a9947a3caf380946d1e763a5de3f4b984ac028 e45121d6d6ad6b1afc52aac577389c872a7038d7aefe3c2ef84c6cb2e5081f24
+    fixed-warm prefix 15 windows 305 hits 197000 695360 swaps 0 0 1a62b995874da943870548791ce9b0bc6e5cb9c3b2ec6d61fdc7db7ab7fec413 8bd8ac44918ab3374e8103471ba0374b457e788237ed08914c2b48c597ca2183
+    fixed-cold prefix 0 windows 305 hits 197000 695360 swaps 0 0 1c84255aa6f52a2641c95dd51f701f0fb3629bcf7c763cc73192eaaa8cfe7747 8bd8ac44918ab3374e8103471ba0374b457e788237ed08914c2b48c597ca2183
+
+All 12200 fixed measured layer records agree on width,
+activation hash, ID hash and ordered CPU/GPU plan. With
+adaptation the warm-up's first exchange installs L2 expert
+97 in slot 118 in place of 235. First window, width one,
+same activation 0751fb86f00af86a and IDs 7311854618888095
+at L2. Only entry 3 differs, CPU to GPU. L3 activation
+9aad7b3b06c6d875 vs ccedcf2c718996c7. L4 IDs d6c8410bbbc2a2a7
+vs 67e167cce048b347, order swap of 104 and 250, same set.
+G18's Q8_K vs Q8_1 down mismatch on other rows of this type
+is a hypothesis. No L2 numerical oracle yet. No G21 proof.
+
+Retire raw logs after checks. After 76 tests, gpu_probe.py
+isolate97 runs two fresh legacy fixed cold processes identical
+except swapping same-size L2 profile ranks 118 and 2914 (235
+and 97). Require the exact first-window pattern above, complete
+route/hit checks and answer in both. No required later reasoning
+match. Stop on failure. Preserve counts and digests then retire
+captures. No performance selection from this intervention.
+
+    /tmp/strata-q4-history-321agxyi 28 18721114 8573f182be5ff48d6b03689f6cb6e33ff3bbbda19f47dc39581111a9202bf224
+
+77826f65d3 passed 76 tests. Control matched fixed cold through
+both digests, PP 1604.9 in 20676.6 ms, TTFT 20.750, TG 60.836
+in 34453.4 ms, client 55.154 s. Stopped before second inference
+because the live argument observer only allowed the stock and
+earlier pressure profiles. The generated file matched the
+precommitted c757b78493d5228e0a5c013bfd4a0755a1817bb246518125eca519fe0b370b82.
+Keep that exact digest in both prelaunch and live checks for
+isolate97 only. Retire failed captures. Repeat both arms with
+unchanged gates, order, tests and retention.
+
+    /tmp/strata-q4-history-v88nbvo4 10 4703438 74f102a2ca8851cdf18b4d4171a1b0f2a9296cd47a06ce52021f426e476befe7
+
+##### G25 isolated L2 placement result
+
+782703f13d passed 76 tests and both independent controls. Same
+2244 slots, 1599 MiB free and 967 loan/refill. No exchanges.
+Stock and modified profile in that order, same columns and
+digest definitions as crossover.
+
+    A 20687.4 1604.1 20.761 34769.8 60.282 55.481
+    P 20688.5 1604 20.761 33383.4 61.408 54.095
+
+    fixed-cold prefix 0 windows 305 hits 197000 695360 swaps 0 0 1c84255aa6f52a2641c95dd51f701f0fb3629bcf7c763cc73192eaaa8cfe7747 8bd8ac44918ab3374e8103471ba0374b457e788237ed08914c2b48c597ca2183
+    fixed-97-cold prefix 0 windows 288 hits 189101 673280 swaps 0 0 6ce15add9c3e8ea5dcf9dcefefc31ccb9b64e2f5e7428e623b5971282d49364f 55e6b4103c75df2d1cb60d3e05b72c6ffa64b8fce726a60711b43ed3017d43bf
+
+Stock repeated both fixed cold digests and counts. Modified
+generated 2050, 1764/1816, reasoning
+a219a9a6762114c3d36764d6f724ae0afbb52a0fe4406f0101b9f501bdbd94f2,
+same answer. First window matched the exact specified L2
+placement, L3 activation and L4 ID pattern. This reproduced
+the first observed history effect without any adaptive copies.
+It does not prove the final G21 sequence or identify which
+operator differs. For numerical attribution capture the actual
+L2 row and expert 97 weights, check device payload and replay
+gate/up, SwiGLU and down inputs against an independent oracle
+with scale grouping, rounding, accumulation order and casts
+controlled separately. Existing G25 row observers cover L0
+and L6 only. Retain panel for fixed-work mixed comparison.
+Remove raw traces after verification. No default change.
+
+    /tmp/strata-q4-history-sj7q4z2j 15 9145018 7940afd9a36972e1b65a6cdb5e951295cf3e2d1398f361bd9994c042111016c2
