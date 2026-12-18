@@ -21633,3 +21633,28 @@ identity and failures, retire temporary products after checks.
 type differs from the unaligned intrinsic pointer type. Empty
 temporary directory retired. Correct load/store casts and repeat
 the full plan unchanged.
+
+052056d04f passed both widths and precisions, 163840 unique
+integer checks per process including AVX2, and bitwise FP32
+GPU checks. All four packed products beat expanded in both
+orders. This includes the slower first samples. K512 six-bit
+has only 2.2 to 2.7 percent ratio gain. Products retired.
+Rows below are process, K, bits, eight times in microseconds
+per 16 copies, A mean, B mean, A/B.
+
+    build {'decode.o': (6112, 'e3ac3e20287a0703027afb1e5b548dd7ae34bbedbc3d173473d2add65ded5d9c'), 'component': (297608, '68191e3ae8c58a2b851bcc20b0d4cc3e1e25b39b3272a19ad3ee51bc1f292b8d')}
+
+    0 2048 4 74.5938 40.5707 40.4807 62.6817 62.6716 40.4428 40.5282 62.5851 65.6330 40.5056 1.6203
+    0 2048 6 64.0829 58.5734 58.6036 64.0335 64.0440 58.5641 58.7288 64.2436 64.1010 58.6175 1.0935
+    0 512 4 63.8531 49.1348 49.0887 63.7282 63.6248 48.9622 49.0473 63.6617 63.7169 49.0583 1.2988
+    0 512 6 66.3704 64.5416 64.5989 66.3550 66.2446 64.6204 64.6009 66.3823 66.3381 64.5905 1.0271
+    1 2048 4 43.9089 63.7294 62.5547 40.5122 40.5025 62.5300 62.5226 40.5513 62.8342 41.3687 1.5189
+    1 2048 6 58.6104 64.0480 63.9453 58.5509 58.5916 64.0820 63.9542 58.5249 64.0074 58.5695 1.0928
+    1 512 4 48.8815 63.8560 63.9114 48.9201 48.9163 63.7958 63.7962 48.9252 63.8398 48.9108 1.3052
+    1 512 6 64.7304 66.0718 66.0953 64.6916 64.7414 66.1574 66.3109 64.6796 66.1589 64.7107 1.0224
+
+Next use the same test, gates, controls, order and retirement
+with A single packed tile and B two adjacent packed M tiles
+per work item. B halves the number of weight and metadata
+loads requested by work items at the cost of less parallelism
+and two accumulators. Keep independent decisions per shape.

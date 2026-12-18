@@ -86,6 +86,57 @@ void prefill(sycl::queue& q, Device d, int strips, int groups, int experts) {
     });
 }
 
+// Adjacent M tiles share one pair of weight loads and the decoded metadata.
+template<int bits, bool trace>
+void prefill_pair(sycl::queue& q, Device d, int strips, int groups, int experts) {
+    using V = e::simd<I,128>;
+    using Row = e::simd<I,16>;
+    q.parallel_for(sycl::nd_range<1>(experts*2*strips,8),[=](sycl::nd_item<1> it) SYCL_ESIMD_KERNEL {
+        int id=it.get_global_linear_id(), tile=id/strips*2;
+        int strip=tile/4*strips+id%strips;
+        V acc[2]={V(0),V(0)};
+        for(int t=0;t<groups;++t) {
+            int w=strip*groups+t;
+            auto m=e::convert<I>(e::block_load<B,16>(d.meta+w*16));
+            Row gain=m>>3;
+            Row b=((m&7)^4)-4;
+            Row shift=bits==6 ? Row(1-4*b) : Row(-15-b);
+            auto low=e::block_load<U,64>(d.low+w*64);
+            e::simd<U,32> high;
+            if constexpr(bits==6) high=e::block_load<U,32>(d.high+w*32);
+#pragma unroll
+            for(int i=0;i<2;++i) {
+                int at=(tile+i)*groups+t;
+                auto a=e::block_load<I,64>(d.a+at*64);
+                auto sum=e::block_load<I,8>(d.sums+at*8);
+                V dot=e::xmx::dpas<8,8,I,I,U,I,P::u4,P::s8>(V(0),low,a);
+                if constexpr(bits==6)
+                    dot+=16*e::xmx::dpas<8,8,I,I,U,I,P::s2,P::s8>(V(0),high,a);
+#pragma unroll
+                for(int j=0;j<8;++j) {
+                    Row v=dot.template select<16,1>(16*j);
+                    acc[i].template select<16,1>(16*j)+=(2*v+shift*I(sum[j]))*gain;
+                }
+            }
+        }
+        auto h=e::block_load<H,16>(d.scale+strip*16);
+        auto unit=e::convert<float>(h.template bit_cast_view<sycl::half>().read());
+#pragma unroll
+        for(int i=0;i<2;++i) {
+            int base=((tile+i)*strips+id%strips)*128;
+            if constexpr(trace) e::block_store<I,128>(d.raw+base,acc[i]);
+            auto step=e::block_load<float,8>(d.step+8*(tile+i));
+            e::simd<float,128> y;
+#pragma unroll
+            for(int j=0;j<8;++j) {
+                Row v=acc[i].template select<16,1>(16*j);
+                y.template select<16,1>(16*j)=(e::convert<float>(v)*unit)*float(step[j]);
+            }
+            e::block_store<float,128>(d.out+base,y);
+        }
+    });
+}
+
 struct Arena {
     sycl::queue& q;
     Vec<void*> allocations;
@@ -166,27 +217,31 @@ void test(sycl::queue& q,int k,int order) {
              mem.upload(meta,count),mem.upload(scale,count),mem.upload(a,count),
              mem.upload(sums,count),mem.upload(step,count),mem.upload(Vec<I>(n*32),count),
              mem.upload(Vec<float>(n*32),count)};
-    auto run=[&]<bool packed>(bool timing) {
+    auto run=[&]<bool pair>(bool timing) {
+        auto launch=[&]<bool trace>() {
+            if constexpr(pair) prefill_pair<bits,trace>(q,d,n/16,groups,count);
+            else prefill<bits,true,trace>(q,d,n/16,groups,count);
+        };
         q.memset(d.raw,0x80,n*32*count*4);
         q.memset(d.out,0xff,n*32*count*4);
-        prefill<bits,packed,true>(q,d,n/16,groups,count);
+        launch.template operator()<true>();
         mem.verify(d.raw,raw,count);
         mem.verify(d.out,expected,count);
         q.memset(d.out,0xff,n*32*count*4);
-        prefill<bits,packed,false>(q,d,n/16,groups,count);
+        launch.template operator()<false>();
         mem.verify(d.out,expected,count);
         if(!timing) return;
         auto start=Clock::now();
-        for(int i=0;i<256;++i) prefill<bits,packed,false>(q,d,n/16,groups,count);
+        for(int i=0;i<256;++i) launch.template operator()<false>();
         q.wait_and_throw();
         double us=std::chrono::duration<double,std::micro>(Clock::now()-start).count();
         if(us<1000) throw std::runtime_error("short timing");
         mem.verify(d.out,expected,count);
-        std::printf("time %d %d %d %.4f\n",k,bits,int(packed),us/256);
+        std::printf("time %d %d %d %.4f\n",k,bits,int(pair),us/256);
     };
     for(int i=0;i<(order<0?2:8);++i) {
-        bool packed=(i%4==1 || i%4==2)^(order==1);
-        if(packed) run.template operator()<true>(order>=0);
+        bool pair=(i%4==1 || i%4==2)^(order==1);
+        if(pair) run.template operator()<true>(order>=0);
         else run.template operator()<false>(order>=0);
     }
     std::printf("checked %d %d %d\n",k,bits,n*32);
