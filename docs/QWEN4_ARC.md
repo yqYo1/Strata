@@ -26261,3 +26261,24 @@ and G25 for the next independent PP and TG comparisons.
 Retired 12 verified products (170648536 bytes). Restored
 the private harness to bb0d52c532 pending phase isolation.
 Both comparison orders indexed separately.
+
+### Matched row-v1 prefill handoff and first-stage overlap
+
+Recover the owned private 4a7c072391 harness for a distinct
+experiment. Previous 26.7 ms generation loss over 41.7 s
+remains unresolved. Use the same loan checks, slot walk,
+allocation sizes and same-length environment keys/values in
+both arms. This controls launch layout, not virtual addresses.
+Add an optional one-second idle interval after the in-order
+status read for a separate diagnostic. It cannot establish
+thermal equivalence. No delayed run counts toward speed.
+Also expose independent early staging from c5363c250e:
+overlap the 92 ms exposed L0 host copy with dense work.
+Test neither, each and both under the same launch settings.
+All changes private. No production or decode kernel change.
+
+Build with /usr/bin/python3 -IB bench/sycl/row_int/engine.py
+and published HEAD as for 1a5faaffba. Both consumers of
+sweep.hpp and all private TUs rebuilt. Keep G25 and overlay
+for the matched work. Pin all products before trials. Stop
+on error. Retire this build after handoff and draft tests.
