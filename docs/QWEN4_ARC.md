@@ -16117,3 +16117,32 @@ Require faster paired means every round per comparison on GPU
 or six workers respectively for further component work. Report
 single-core separately. No production claim. Stop on failed
 checks. Retire logs and standalone after verification.
+
+1ab089682d passed nine traced launches and both checks with
+the same G23 host library link warning. 44 pair tiles. Worst
+dot ratio 4.54573645e-8, gated 2.13416677e-7 Q8 and
+1.97725267e-7 mixed. Legacy 53823/65536 different, max
+7.62939453e-6, L2 1.6706413e-7 to 8.2739839e-8.
+GPU us per window and CPU workers, round, us per window
+01233210. GPU reuse wins both, mixed wins only with reuse.
+CPU single reuse wins both, mixed loses both. Six workers
+1 beats 0 and 2 beats 0 all rounds, 3 misses against 1
+and 2 in round 2. Keep CPU mixed token loop and GPU mixed
+pairs for further checks. Retire standalone and logs.
+
+    291.3199 293.0929 262.6745 246.0126 246.0866 262.2083 293.3242 292.8702
+    292.6721 293.2747 262.4411 246.4664 246.1489 262.3996 293.4909 292.9608
+    292.8835 293.1488 262.5033 245.8989 246.6010 262.2702 293.5635 292.9142
+
+    1 0 4407.1302 4575.2879 4134.0856 4191.3292 4153.2276 4097.8693 4534.2846 4452.2007
+    1 1 4468.3408 4569.0832 4074.9030 4132.3924 4158.0008 4148.4268 4594.0821 4187.7357
+    1 2 4346.3415 4458.7184 4072.1477 4182.0516 4150.6552 4037.3553 4443.5343 4137.5224
+    6 0 1891.7126 1341.2485 1732.5548 1218.1400 1133.4688 1638.5247 1231.4189 1636.4223
+    6 1 1701.8860 1520.1327 1520.9805 1372.3840 1353.1200 1656.5128 1350.9514 1785.6447
+    6 2 1678.6183 1273.6449 1472.0093 1341.6571 1702.6491 1562.2030 1380.4041 1670.9012
+
+    /tmp/strata-q4-gumix-GzJC8gP2
+    build.sha256 103 3da1e48bf5a312b7a618ee969f7af44236f44b540b82ef3da90820080a7a9b69
+    clean 1843 ea3070e10f34244e5eb0cce12accc0e52dce9012a4de65eb6db330f6725449e3
+    screen 476552 e0d006350dbb59a908f054929ca2538049ec7d098cae33577de68997e49bf041
+    trace 52362 cdae61620ef72532d54a85f527ab7b31598acd457d9c2b6487b4d43884fcc042
