@@ -20611,3 +20611,40 @@ Retire temporary files after verification.
     clean 5606 62e8d03d968ff44d6cf7b8ca3b8eac1497dbaec8c20401dc9aff8baebcc3aa46
     screen 57049424 f6196b9c2e7212164c4644502da43cac8ec6a1abc0c6d4c0775f8872b5a24433
     trace 7939510 d89e7323d5b6307621965adf613122f292d9f34ad4bfc29fe4f0b80924579b50
+
+### G23 physical expert slot controls
+
+Correctness diagnostics only. No runtime changes.
+
+#### G23 physical slot turnover and stale table control
+
+Reuse 751f6c3326 correctness fixture without timings. After mode
+2 width 8 on L0 and L4, rotate all 32 real experts in place from
+pinned host memory by offsets 1,7,19,0 on a separate ordered queue
+and publish matching pointers there. Wait by device event on the
+graph queue before replay. Consumers retire before reuse. Require
+bit equality with direct unrotated outputs in every arm. Then
+deliberately use the prior pointers with the new payload, requiring
+all 46 active rows to differ and stay finite, CPU rows and guards
+untouched. Both processes require 40 correct and 40 detected stale
+cases apiece. Trace requires 3189 direct and 480 graph launches,
+other checks unchanged. Stop on first error. No speed or G21
+causality claim. Retire fixture output after digest verification.
+
+965a7e056a passed. Verified every tuple of layer, arm, shift
+and table generation separately in trace and clean. Each process
+matched all 40 correct cases bitwise and detected all 40 prior
+tables with exactly 46 changed rows per case. Even stale outputs
+were finite. No CPU destination or guard changed. Trace recorded
+3189 direct and 480 graph submissions, 80 ownership cases,
+clean repeated 10 ownership cases. This tests event-ordered slot
+replacement with a retired prior reader. It cannot establish the
+order in G21 or exclude a race during overlapping slot lifetimes.
+Keep the control for mixed-layout loader validation. Retire both
+logs and binary after verification.
+
+    /tmp/strata-q4-gumix-azcv5RfP
+    build.sha256 103 7af76a971fa9b6506d79ff15186d70ccd69a66b18b00c48e9f744d1eb2ecb962
+    clean 1946 fb8c5ec17fa9e643dbf18357a52b5c490c9b6b7f7f21d18bd399969ec38fe31f
+    screen 57054416 f74e871dfa08264bd9d38c6d240915d2193620f4e9ca055f6efaee2cad44a6bb
+    trace 8070525 016bf497cf2bfe7aa2e5f8708aceeccc3b7b0a8f904f050c519c16588a3132cb
