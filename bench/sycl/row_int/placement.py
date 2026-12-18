@@ -389,6 +389,10 @@ def main():
         dynamic=os.getenv("STRATA_ROW_SERIES")=="policy"
         if reuse_series:
             order=[(int(v),"0.4",False,i<2) for i,v in enumerate("010110")]
+        repeat=reuse_series and os.getenv("STRATA_ROW_REPEAT")=="decode"
+        if repeat:
+            check(mode=="regular","repeat workload")
+            order=[(int(v),"0.4",False,i<2) for i,v in enumerate("1010010110")]
         if dynamic:
             arms=[0,1,2,3,4]
             order=[(arm,"0.4",False,i<len(arms)) for i,arm in enumerate(arms+arms+arms[::-1])]
@@ -408,8 +412,8 @@ def main():
                 pool_mode=0 if reuse_series or dynamic or mode=="regular" else arm,
                 policy=arm if dynamic and arm in (1,2,3) else 0,
                 profile_swaps=not reuse_series and (dynamic or mode=="regular") and profile_time,
-                profile_time=profile_time and not reuse_series,confidence=conf,
-                reuse=reuse_series and arm==1,clock=reuse_series and profile_time)
+                profile_time=profile_time and (repeat or not reuse_series),confidence=conf,
+                reuse=reuse_series and arm==1,clock=reuse_series and not repeat and profile_time)
             data=hashlib.sha256(b",".join(tokens)).hexdigest()
             if reference is None:
                 reference=tokens

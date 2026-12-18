@@ -27070,3 +27070,51 @@ PP win. Inspect first T and decode times separately,
 no release if decode loss or broader gates outstanding.
 No PP or TG qualification from audit or fenced timings.
 Keep through review then retire.
+
+##### Prompt reuse paired results
+
+8495d4c115 all four byte audits passed. Every expert read
+back, 19524485120 bytes per arm. Same 1425..2488 loan,
+2023368704 bytes, need 2023222528, 1063 restored. Reuse
+2721257472, send 16803227648 vs 19524485120 requested.
+No claim of measured bus traffic. 32 ID SHA256, drafts,
+lookups, hits and visits for both arms per KV
+
+    NVFP4 7854b64d2727dd46d3a1b1ca802b5004d957d027eef55f6b88afe275d322eec7 23/37 15040 8903 10
+    INT8 ffefb2b0a29d379c8a331efe2e2d47600b28891918f53c73f57367bacf588761 20/47 19200 10676 13
+
+All twelve long runs passed work and ID checks, same pinned
+ID digests as acceptance screen, regular exact 128 lines
+and 534992 hits, summary 894297. Preparation, H2D and work
+ms fenced, then task, reuse, observer, prompt ms, PP,
+first T seconds, decode ms, TG and DONE seconds.
+
+    regular 0 90.174 3010.105 3005.841
+    regular 1 77.045 2590.948 3004.386
+    summary 0 89.643 3009.334 3010.205
+    summary 1 78.683 2591.345 3024.297
+
+    regular 0 profile 17457.9 1877 17.51801 11895.2 151.7 29.365566
+    regular 1 profile 16942.1 1934.2 17.004175 11921.9 151.4 28.87601
+    regular 0 clean 17292.6 1895 17.3527 11918 151.5 29.222812
+    regular 1 clean 16755.3 1955.7 16.81418 12006.6 150.3 28.774274
+    regular 1 clean 16712.1 1960.8 16.771703 12008.2 150.3 28.733133
+    regular 0 clean 17252.6 1899.4 17.313029 11947.9 151.1 29.213888
+    summary 0 profile 17539.4 1868.3 17.606652 40466.6 71.5 58.022749
+    summary 1 profile 16939.2 1934.5 16.99847 40210.4 71.9 57.166374
+    summary 0 clean 17245.9 1900.1 17.306621 40525.8 71.4 57.783865
+    summary 1 clean 16689 1963.5 16.751079 40255 71.8 56.956869
+    summary 1 clean 16732.3 1958.4 16.794657 40488.5 71.4 57.233382
+    summary 0 clean 17285.2 1895.8 17.34934 40163.7 72 57.465801
+
+PP and first T improve both ways on both tasks. H2D down
+418-419 ms. Clean prompt time down 537-557 ms. No attribution
+of the remaining gap to H2D. Summary TG split. Regular TG
+lost twice despite identical work. Preserve this failed
+decode comparison. Before retiring, repeat regular only on
+the same verified build, identical controls, add
+STRATA_ROW_REPEAT=decode. Profile decode only in order 10
+without PP fences. Then clean 1001 and 0110. Require work
+unchanged, compare adjacent pairs, inspect both directions
+and spread. Only call consistent loss if all four lose.
+No adoption on mixed evidence. Stop on same errors.
