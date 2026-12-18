@@ -22761,3 +22761,15 @@ tokens of public project code, a diagnostic distinct from the
 standard benchmark. Only these three layer snapshots are needed
 for the row-v1 prefill comparison. Pin the worker and token
 generator before launch. No external prompt or response logs.
+
+de8188ec39 built in /tmp/strata-row-capture-z2271zmp. Products and sizes:
+
+    {"prefill.cpp": [498335, "9bc33f0ceacf123447cf0d01416121b931b0d9c3f6ac128491f9019f948fb600"], "prefill.cpp.o": [1378128, "5b6eb7d49746beb82b06dc725f0c8155c087cf7c68499a45e66b574baed9a866"], "libstrata_prefill.a": [7373236, "c8be275b62416c4c043977dd1192b92f8eee274e43b94c21f7a8109c3730296d"], "strata": [165248080, "38c4215ef7e60079c19a5c8959da5cdac770f4a51832e5f90a4c31576cd63473"]}
+
+Use observe.py through /usr/bin/python3 -IB with published HEAD,
+one cold 32768-token GEN using the unmodified Niko generate.cpp
+text at the pinned source commit, thinking prefix, 8 output tokens
+for diagnostic completion only. Require normal DONE, all three
+banks, 256-range top eight unique IDs per token, nonnegative finite
+weights and no journal faults. Pin resulting hashes before replay.
+No speed sample. Stop on failure, preserve build through validation.
