@@ -22307,3 +22307,9 @@ Require bitwise down steps, A8 and 655360 final FP32 outputs
 against AVX2 without staging intermediates between kernels.
 Require clean journal and existing validation controls.
 Same retirement and stop rules. Not an E2E or speed test.
+
+92b0bb0e5c stopped at device compilation (3 errors obscured
+by deprecated barrier diagnostics). No executable or GPU run.
+After verifying inputs retired host.o 79640 bytes SHA256
+dde04b9476ec0728d83b134e43ecf63b78cd1b295116a0bbe01060645a6a9af0.
+Use group barriers and show the first diagnostics. Repeat unchanged gates.

@@ -38,7 +38,7 @@ inline void prepare(sycl::queue& q, int count, const float* input, const float* 
                 row[i]=x*sign[i];
             }
             for(int span=1;span<k;span*=2) {
-                it.barrier(sycl::access::fence_space::local_space);
+                sycl::group_barrier(it.get_group());
                 for(int p=l;p<k/2;p+=256) {
                     int i=p+(p/span)*span;
                     float u=row[i],v=row[i+span];
@@ -46,7 +46,7 @@ inline void prepare(sycl::queue& q, int count, const float* input, const float* 
                     row[i+span]=u-v;
                 }
             }
-            it.barrier(sycl::access::fence_space::local_space);
+            sycl::group_barrier(it.get_group());
             float peak=0;
             for(int i=l;i<k;i+=256) {
                 float v=row[i]*norm;

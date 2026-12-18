@@ -84,7 +84,7 @@ def command(cmd, cwd, environment, seconds):
                      timeout=seconds, text=True)
     check(len(r.stdout)<32<<20,"output limit")
     if r.returncode:
-        print(r.stdout[-3500:], flush=True)
+        print(r.stdout[:16000], flush=True)
         raise RuntimeError((cmd[0],r.returncode))
     return r.stdout
 
