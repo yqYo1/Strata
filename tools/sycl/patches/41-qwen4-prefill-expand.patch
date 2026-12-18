@@ -1,0 +1,101 @@
+--- a/engine/sycl/src/kernels/cuda/iq_kernels.dp.cpp
++++ b/engine/sycl/src/kernels/cuda/iq_kernels.dp.cpp
+@@ -7775,4 +7775,78 @@
+ }  // namespace
+
++namespace q4_prefill {
++constexpr int n=2048,rows=512,q4=1152,q6=1680,q8=2176;
++static inline float fp16(const uint8_t* p) {
++    uint16_t bits;
++    __builtin_memcpy(&bits,p,2);
++    return float(sycl::bit_cast<sycl::half>(bits));
++}
++
++// Prefill only. Q4 lanes expand both nibbles from four bytes.
++// Q6 and Q8 lanes keep the previous strided mapping.
++template<int F>
++static void prefill_run8(const uint8_t* w,int index,sycl::half* out) {
++    w+=(F/8)*(index/256);
++    int lane=index%32;
++    if constexpr(F==q4) {
++        const int pair=lane/8, start=(lane%8)*4;
++        auto s=w+4;
++        uint32_t codes;
++        __builtin_memcpy(&codes,w+16+pair*32+start,4);
++#pragma unroll
++        for(int hi=0;hi<2;++hi) {
++            int g=pair*2+hi;
++            int sc=g<4?s[g]&63:(s[g+4]&15)+16*(s[g-4]>>6);
++            int mn=g<4?s[g+4]&63:(s[g+4]>>4)+16*(s[g]>>6);
++            float mul=fp16(w)*sc,bias=fp16(w+2)*mn;
++            sycl::vec<sycl::half,4> v;
++#pragma unroll
++            for(int j=0;j<4;++j)
++                v[j]=sycl::half(mul*((codes>>(j*8+hi*4))&15)-bias);
++            __builtin_memcpy(out-lane+32*g+start,&v,8);
++        }
++        return;
++    } else {
++#pragma unroll
++        for(int g=0;g<8;++g) {
++            float y;
++            if constexpr(F==q8) {
++                y=fp16(w+34*g)*int8_t(w[34*g+2+lane]);
++            } else {
++                static_assert(F==q6);
++                int lo=(w[64*(g/4)+32*(g%2)+lane]>>(4*((g/2)%2)))&15;
++                int hi=(w[128+32*(g/4)+lane]>>(2*(g%4)))&3;
++                y=fp16(w+208)*int8_t(w[192+2*g+lane/16])*(lo+16*hi-32);
++            }
++            out[g*32]=sycl::half(y);
++        }
++    }
++}
++
++static constexpr int elements=n*rows;
++template<int Down>
++static void prefill_expand(sycl::queue& q,const uint8_t* gate,const uint8_t* up,const uint8_t* down,uint16_t* dst_gu,uint16_t* dst_down) {
++    static const bool recorded=[] {
++        std::fprintf(stderr,"Q4 prefill expand down=%d\n",Down);
++        return true;
++    }();
++    (void)recorded;
++    strata::kprof::kp(&q, __FILE__, __func__, __LINE__)->submit([&](sycl::handler& h) {
++        h.parallel_for(sycl::nd_range<1>{3*elements/8,128},[=](sycl::nd_item<1> item)
++                   [[sycl::reqd_sub_group_size(16)]] {
++        int id=item.get_global_linear_id();
++        int i=(id/32)*256+id%32;
++        int col=i%elements;
++        auto y=reinterpret_cast<sycl::half*>(dst_gu);
++        auto gu=y+2*(col/n)*n+col%n;
++        if(i<elements) prefill_run8<q8>(gate,col,gu);
++        else if(i<2*elements) prefill_run8<q8>(up,col,gu+n);
++        else prefill_run8<Down>(down,col,reinterpret_cast<sycl::half*>(dst_down)+col);
++        });
++    });
++}
++
++} // namespace q4_prefill
++
+ void iq_dequant_expert_f16(int gt, int dt, const void* gate, const void* up, const void* down, int64_t n_ff,
+                            int64_t n_embd, uint16_t* dst_gu, uint16_t* dst_d, void* stream, const float* tail) {
+@@ -7780,4 +7854,19 @@
+         std::fprintf(stderr, "iq_dequant_expert_f16: types %d/%d, %lld x %lld\n", gt, dt, (long long) n_ff, (long long) n_embd);
+         std::exit(1);
++    }
++    if (gt==8 && !tail && n_ff==512 && n_embd==2048 && (dt==8 || dt==12 || dt==14)) {
++        static const int mask=[] {
++            const char* s=std::getenv("STRATA_QWEN4_PREFILL_EXPAND");
++            return s && *s>='0' && *s<='7' && !s[1] ? *s-'0' : 0;
++        }();
++        if (mask & (dt==14 ? 1 : dt==12 ? 2 : 4)) {
++            auto& q=*strata::q_of(stream);
++            auto launch=dt==14 ? q4_prefill::prefill_expand<1680> :
++                        dt==12 ? q4_prefill::prefill_expand<1152> : q4_prefill::prefill_expand<2176>;
++            launch(q,static_cast<const uint8_t*>(gate),static_cast<const uint8_t*>(up),
++                   static_cast<const uint8_t*>(down),dst_gu,dst_d);
++            check("q4_prefill_expand");
++            return;
++        }
+     }
+     if (tail == nullptr && dt == 42 && n_ff == 640 && n_embd == 2560) {

@@ -17130,3 +17130,16 @@ remain recoverable. G23 panel 174 files 565560811 bytes,
 sorted file hash list SHA256 b47cb2f430093a8fd5adece489ad4f2a52ae85a6c27f4264d964091cf8ec138f.
 The G23-specific archive tests remain historical inputs. Bind any
 future mixed-loader comparison to its new archives prospectively.
+
+#### G24 prefill expansion in engine
+
+G23 panel retirement verified. Rebuild pinned Niko 3c18849d1e
+with G23 inputs and patch 41 via qwen4_arc.sh --engine 0178-opt
+build. Locally authored 172999cb87 Q8 gate/up subset, inside
+the existing prefill-only expansion entry. No new layout, no
+decode or default change. Select Q6, Q4 and Q8 down separately
+by bits 1,2,4 of STRATA_QWEN4_PREFILL_EXPAND. Validate actual
+dispatch against scalar, then matched code comparisons per bit
+and combination with placement, reasoning, answer, PP and TG
+controls. Freeze controller and order before launch. Keep G24
+through these checks. Retire build log after product admission.
