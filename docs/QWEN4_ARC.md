@@ -25454,3 +25454,7 @@ the 12 private products under /tmp/strata-row-engine-9xhvxf5o
 using the exact PRODUCTS hashes in 8fca6be16d placement.py
 after comparing generated units and recipe to 78a62bf1a8.
 The placement tests are complete.
+
+Verified the pinned manifest and generated sources against
+the original recipe and retired all 12 temporary products
+(170642479 bytes). The original panel remains unchanged.
