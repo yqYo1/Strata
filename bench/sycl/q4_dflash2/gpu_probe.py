@@ -609,7 +609,7 @@ def split_screen():
     admit(STATE)
 
 
-def history_screen():
+def history_screen(isolate=False):
     import hashlib
     from service import check_routes, describe
     from natural import layer_inputs, routed_experts, first_layer
@@ -620,13 +620,14 @@ def history_screen():
     root = Path(tempfile.mkdtemp(prefix="strata-q4-history-"))
     print(root, flush=True)
     refs = {}
-    for label in ("cold", "warm", "fixed-warm", "fixed-cold"):
+    order = ("fixed-cold", "fixed-97-cold") if isolate else ("cold", "warm", "fixed-warm", "fixed-cold")
+    for label in order:
         cold, fixed = label.endswith("cold"), label.startswith("fixed")
         folder = root / label
         path = folder / "session/layers"
         path.parent.mkdir(parents=True, mode=0o700)
         row, = process(folder, rev, label, "Q", "code", service_mask=4, combine=True,
-                       layers=path, cold_code=cold, history_fixed=fixed)
+                       layers=path, cold_code=cold, history_fixed=fixed, isolate97=label == "fixed-97-cold")
         log = (folder / label / "server.log").read_text(errors="replace")
         check_publications(log, False)
         plan = check_routes(log, [row], "code")
@@ -653,7 +654,18 @@ def history_screen():
             delta = first_layer(old,layers)
             branch = next(((divmod(i,40),a,b) for i,(a,b) in enumerate(zip(old_routes,routes)) if a != b),None)
             print("first",fixed,delta,branch,"same result",old_key == key,flush=True)
-            if fixed:
+            if isolate:
+                require(branch is not None and branch[0] == (0,2) and old[:3] == layers[:3]
+                        and old_routes[2][3] == 97 and routes[2][3] == 353
+                        and old_routes[2][:3]+old_routes[2][4:] == routes[2][:3]+routes[2][4:]
+                        and old_routes[3] == routes[3] and old[2][1] == 0x0751fb86f00af86a
+                        and old[3][1] == 0x9aad7b3b06c6d875 and layers[3][1] == 0xccedcf2c718996c7
+                        and old[4][2] == 0xd6c8410bbbc2a2a7 and layers[4][2] == 0x67e167cce048b347
+                        and old_routes[4][:5] == routes[4][:5] and old_routes[4][7] == routes[4][7]
+                        and old_routes[4][5:7] == routes[4][5:7][::-1] == (360,506),
+                        "single-slot reproduction")
+                print("reproduced first placement, activation and rank swap", flush=True)
+            elif fixed:
                 require(not delta and old == layers and old_routes == routes and old_key == key,
                         "fixed history drift")
         refs[fixed] = layers,routes,key
@@ -661,6 +673,8 @@ def history_screen():
 
 
 def main():
+    if sys.argv[1:] == ["isolate97"]:
+        return history_screen(True)
     if sys.argv[1:] == ["history"]:
         return history_screen()
     if sys.argv[1:] == ["split"]:

@@ -17695,3 +17695,48 @@ placement, activation, ID and width differences. Fixed requires
 identical traces on the measured request and identical work.
 Stop on failure, preserve first divergence for replay. Diagnostic
 only. Retire captures after extracting compact records.
+
+##### G25 calibration history crossover
+
+c9ea78b789 passed 76 tests and all four diagnostics. In order
+cold, warm, fixed warm, fixed cold. Same columns and all answers
+as before. 2244 slots and 1599 MiB free. First two match their
+respective mixed-control and ALNA counts and reasoning digests.
+Both fixed runs generated 2096, accepted 1793/1868 with reasoning
+1caeead547273c1dff67724006874598c2dfd2af1ea2472723b8e5844392163a.
+Layer hashes and routing instrumentation perturb speed.
+
+    C 20705.9 1602.6 20.782 24377.7 84.134 45.108
+    W 20554.5 1614.4 20.639 22706.3 85.835 43.32
+    H 20584.9 1612.1 20.631 34477 60.794 55.083
+    F 20673.2 1605.2 20.746 34476.3 60.795 55.173
+
+Calibration prefix rows in units of 40, measured windows, hits
+and lookups, swap batches and entries including calibration,
+layer capture and measured plan digests
+
+    cold prefix 0 windows 292 hits 518845 680960 swaps 73 6048 22c896ca572ccf8d8ffb0f51e07e75289b6a4c2b0c2963df86dd81b0703b02e8 b5e7cdf3c9b34c54fb5c498402f90c639f58be395bccb6f5861f89d0a0afee17
+    warm prefix 15 windows 271 hits 493345 642560 swaps 70 5914 d04272ee376bfc6425b1a11702a9947a3caf380946d1e763a5de3f4b984ac028 e45121d6d6ad6b1afc52aac577389c872a7038d7aefe3c2ef84c6cb2e5081f24
+    fixed-warm prefix 15 windows 305 hits 197000 695360 swaps 0 0 1a62b995874da943870548791ce9b0bc6e5cb9c3b2ec6d61fdc7db7ab7fec413 8bd8ac44918ab3374e8103471ba0374b457e788237ed08914c2b48c597ca2183
+    fixed-cold prefix 0 windows 305 hits 197000 695360 swaps 0 0 1c84255aa6f52a2641c95dd51f701f0fb3629bcf7c763cc73192eaaa8cfe7747 8bd8ac44918ab3374e8103471ba0374b457e788237ed08914c2b48c597ca2183
+
+All 12200 fixed measured layer records agree on width,
+activation hash, ID hash and ordered CPU/GPU plan. With
+adaptation the warm-up's first exchange installs L2 expert
+97 in slot 118 in place of 235. First window, width one,
+same activation 0751fb86f00af86a and IDs 7311854618888095
+at L2. Only entry 3 differs, CPU to GPU. L3 activation
+9aad7b3b06c6d875 vs ccedcf2c718996c7. L4 IDs d6c8410bbbc2a2a7
+vs 67e167cce048b347, order swap of 104 and 250, same set.
+G18's Q8_K vs Q8_1 down mismatch on other rows of this type
+is a hypothesis. No L2 numerical oracle yet. No G21 proof.
+
+Retire raw logs after checks. After 76 tests, gpu_probe.py
+isolate97 runs two fresh legacy fixed cold processes identical
+except swapping same-size L2 profile ranks 118 and 2914 (235
+and 97). Require the exact first-window pattern above, complete
+route/hit checks and answer in both. No required later reasoning
+match. Stop on failure. Preserve counts and digests then retire
+captures. No performance selection from this intervention.
+
+    /tmp/strata-q4-history-321agxyi 28 18721114 8573f182be5ff48d6b03689f6cb6e33ff3bbbda19f47dc39581111a9202bf224

@@ -319,7 +319,7 @@ def check_slots(server, slots):
             and "slot 0 verified" in server, ("initial slots", slots, allocated, filled))
 
 
-def process(root, revision, label, arm, case, window=40960, trace=False, *, sweep=None, recurrence=None, service_mask=None, capture=None, timing=False, static_code=False, exchange=False, swaps=None, pool_dep=None, allocation=None, combine=None, res_check=False, expand=None, layers=None, conditional=False, agent_chunk=None, guard=None, split_pack=None, cold_code=False, history_fixed=None):
+def process(root, revision, label, arm, case, window=40960, trace=False, *, sweep=None, recurrence=None, service_mask=None, capture=None, timing=False, static_code=False, exchange=False, swaps=None, pool_dep=None, allocation=None, combine=None, res_check=False, expand=None, layers=None, conditional=False, agent_chunk=None, guard=None, split_pack=None, cold_code=False, history_fixed=None, isolate97=False):
     check_inputs(case)
     profile = placement_profile()
     local = REPO / ".venv/bin/python"
@@ -331,6 +331,21 @@ def process(root, revision, label, arm, case, window=40960, trace=False, *, swee
            "--layer-major",
            "--spec", "8", "--expert-cache", "1420", "--suffix-draft", "0", "--runs", str(runs)]
     expected_profile = PROFILE
+    if isolate97:
+        import struct
+        require(history_fixed is True and cold_code and allocation is None, "single-slot scope")
+        payload = bytearray(profile.read_bytes())
+        for rank, old, new in ((118,235,97), (2914,97,235)):
+            require(struct.unpack_from("<HH", payload, 24 + 4*rank) == (2,old), "original rank")
+            struct.pack_into("<HH", payload, 24 + 4*rank, 2, new)
+            struct.pack_into("<I", payload, 40984 + 4*(512+new), rank)
+        profile = root / (label + ".strp")
+        with profile.open("xb") as out:
+            out.write(payload)
+        expected_profile = "c757b78493d5228e0a5c013bfd4a0755a1817bb246518125eca519fe0b370b82"
+        require(digest(profile) == expected_profile, "single-slot profile")
+        start = cmd.index("--profile")
+        cmd[start:start+2] = ["--profile-path", str(profile)]
     if allocation is not None:
         require(allocation in ("A", "B", "C", "D") and case == "code" and arm == "Q" and not trace
                 and all(x is None for x in (swaps, pool_dep, service_mask, recurrence, sweep, capture))
