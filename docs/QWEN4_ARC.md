@@ -26257,3 +26257,7 @@ after checking all 12 products against 1a5faaffba.
 Recover the private candidate from these commits for
 the controlled handoff investigation. Keep the row overlay
 and G25 for the next independent PP and TG comparisons.
+
+Retired 12 verified products (170648536 bytes). Restored
+the private harness to bb0d52c532 pending phase isolation.
+Both comparison orders indexed separately.
