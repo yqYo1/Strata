@@ -15,8 +15,26 @@ HEADERS=ROOT/"include/strata/sycl"
 def variant(mode):
     code=(HEADERS/"qwen4_row_decode.hpp").read_text()
     code=code.replace("qwen4_row::decode",f"qwen4_row::arm{mode}")
-    if mode:
-        step=(0,1,4,8)[mode]
+    old="dot[m]+=dot4(u,even)+dot4(v,odd);"
+    check(code.count(old)==1,"projection anchor")
+    if mode&2:
+        code=code.replace(old,f"""if constexpr(true) {{
+                        // Four products per halfword. At most 4*63*128=32256.
+                        V partial=_mm256_add_epi16(_mm256_maddubs_epi16(u,fill(even)),
+                                                  _mm256_maddubs_epi16(v,fill(odd)));
+                        if constexpr(six)
+                            dot[m]+=_mm256_madd_epi16(partial,_mm256_set1_epi16(1));
+                        else
+                            dot[m]=_mm256_add_epi16(dot[m],partial);
+                    }} else {old}""")
+    if mode&2:
+        marker="int total=prepare?"
+        check(code.count(marker)==1,"reduction anchor")
+        code=code.replace(marker,"""// Sixteen products per halfword. At most 16*15*128=30720.
+                if constexpr(!six) dot[m]=_mm256_madd_epi16(dot[m],_mm256_set1_epi16(1));
+                """+marker)
+    if mode&1:
+        step=1
         start=code.index("    for(int r=0;r<n;r+=8) {")
         end=code.index("inline void decode_cpu",start)
         body=code[code.index("            int w=r/16",start):code.index("\n        }\n        for(int m=0;m<rows;",start)]
