@@ -21,24 +21,24 @@ check() {
     test -z "$(git -C "$src" ls-files --others -- engine/include/strata/artifact)"
     test "$(sha256sum "$src/engine/sycl/include/strata/kernels/iq_dequant_expert.hpp"|cut -d' ' -f1)" = 1445ee5a5845e31669bf5977cae6b5422a2924d7c48aafac0fa35dc8a843ea8a
     test "$(git -C "$src" rev-parse HEAD)" = 3c18849d1ec6a9d737c05a691b0f339f502da6e5
-    test "$(git -C "$src" diff --cached --binary | sha256sum | cut -d' ' -f1)" = 2583371cac5b80cca1006b307d26c41d56ec74e413de4d25bfec1e80f13b6e38
+    test "$(git -C "$src" diff --cached --binary | sha256sum | cut -d' ' -f1)" = 6f44b954ce1fe2f03522c15a905979bce6efd7be61b196be0ba52e367b8c4c99
     git -C "$src" diff --quiet
     test -z "$(git -C "$src" ls-files --others -- engine/include engine/src/quant)"
-    test "$(cat "$state/build-revision")" = aba8448186e58489877d4a75259b18a3432e6eb0
-    test "$(git rev-parse "$rev:tools/sycl/qwen4_dflash2_build.json")" = "$(git rev-parse f1bbc2cf4f:tools/sycl/qwen4_dflash2_build.json)"
+    test "$(cat "$state/build-revision")" = 5561b5de7190d9a0ace10b77c3a3959e3d32326f
+    test "$(git rev-parse "$rev:tools/sycl/qwen4_dflash2_build.json")" = "$(git rev-parse 314e99fa4668dd147bc011f92453c49865e8b596:tools/sycl/qwen4_dflash2_build.json)"
     git diff --quiet "$rev" -- tools/sycl bench/sycl/q4_dflash2
     sha256sum -c --quiet <<'HASH'
 91ec5016b4a4fef52406e9286f3d932f8bea2da98b3a22228909f908df27832c  /opt/intel/oneapi/compiler/2026.2/bin/icpx
 118879f7f60f675a2796b10a19e8f58e66e503163fdab7ecb80f89412abcc3eb  /opt/intel/oneapi/compiler/2026.2/bin/compiler/clang-23
 9719b3f27190525761f2b8fd999e51da668a9ca0af2b5706de677d7517fe916a  /opt/intel/oneapi/compiler/2026.2/lib/libimf.so
 999f130b17e1fe405d738f22202c00f92fbce86139e2b9c9c3f6068e5cd2a582  /opt/intel/oneapi/compiler/2026.2/lib/libsvml.so
-775c467748f000a146d1c039f0b40e222616048735a00f9097cdf6617a8f193e  /home/yayoi/.local/state/strata-sycl/qwen4-arc-0178-opt-panel/build/libstrata_kernels.a
+0dfb23c5a84aa4f27a8a1fd64f74b1e9d9a37a3d2b1c8b740d62c22c6c9a1a09  /home/yayoi/.local/state/strata-sycl/qwen4-arc-0178-opt-panel/build/libstrata_kernels.a
 207b7a40b570819cc92fd2a0c8d1e5cfdf5e92a4465811b1072e5594e992c715  /home/yayoi/.local/state/strata-sycl/qwen4-arc-0178-opt-panel/build/libstrata_core.a
 460cfe069164cbad14ab524f8252f5e081b0141fad024abebec0b36fb134a75a  /home/yayoi/.local/state/strata-sycl/qwen4-arc-0178-opt-panel/build/libstrata_kernels_cpu.a
 739cc99cf40fdd53a2d7f33525d0516f2b625da5d5f8b7c45639f3954998fac7  /usr/lib/x86_64-linux-gnu/libze_loader.so
 cc3d98a3e663027be0156dd96cf32c441779a550033e2164b31b761f13e9fb72  /home/yayoi/.local/state/strata-sycl/qwen4-arc-0178-opt-panel/build/libstrata_quant.a
 e676521008be671b21f1cf087ae5307b2deee358473d77b356cdc84400534be4  /home/yayoi/.local/state/strata-sycl/qwen4-arc-0178-opt-panel/build-inputs.sha256
-84f0fa0321070b89d4825d127e5e99f7fad1ce71d864739dd08e9e6d6067e572  /home/yayoi/.local/state/strata-sycl/qwen4-arc-0178-opt-panel/patches.sha256
+2e7b9c1a4607662b250127f10252c3e7a27518942779b43da716876f25157508  /home/yayoi/.local/state/strata-sycl/qwen4-arc-0178-opt-panel/patches.sha256
 ad9c7cecc1abde5f9da20189dad25b53bf0ff1c6abd7cfed5545455bbd7b1fc7  /usr/bin/g++
 c532b1934378fc6526caa247656a2fe3d699a2a8c3c4fab7e3531a0a8d0c41a6  /usr/libexec/gcc/x86_64-linux-gnu/13/cc1plus
 63b1b31a8ea86adbbbe209d1de827379be1b2706f32b4b0c23b738b4a531f983  /usr/bin/as
@@ -88,7 +88,9 @@ for mode in trace clean; do
     check
     sha256sum --check "$out/build.sha256"
     extra=()
+    mask=0
     if [[ $mode == trace ]]; then
+        mask=7
         extra=(UR_ENABLE_LAYERS=UR_LAYER_TRACING,UR_LAYER_PARAMETER_VALIDATION
             'UR_LOG_TRACING=level:info;flush:info;output:stderr'
             'UR_LOG_VALIDATION=level:warning;flush:warning;output:stderr')
@@ -100,13 +102,14 @@ for mode in trace clean; do
         UR_L0_V2_FORCE_DISABLE_COPY_OFFLOAD=1 NEOReadDebugKeys=1 EnableDirectSubmission=0 \
         STRATA_COPY_ENGINE=0 STRATA_SYCL_PREFILL_SAME_QUEUE=1 STRATA_SYCL_VERIFY_NATIVE_CAPTURE=0 \
         SYCL_CACHE_PERSISTENT=0 ZES_ENABLE_SYSMAN=0 'UR_LOG_LEVEL_ZERO=level:warning;flush:warning;output:stderr' \
-        "${extra[@]}" "$out/screen" "$t" "$s" "pf_$mode") >"$out/$mode" 2>&1
+        STRATA_QWEN4_PREFILL_EXPAND="$mask" "${extra[@]}" "$out/screen" "$t" "$s" "pf_$mode") >"$out/$mode" 2>&1
     grep -E '^(device |expanded |expand_us )' "$out/$mode"
-    test "$(grep -c '^expanded ' "$out/$mode")" = 24
+    test "$(grep -c '^expanded ' "$out/$mode")" = 10
     if [[ $mode == trace ]]; then
-        test "$(grep -c '<--- urEnqueueKernelLaunch.*UR_RESULT_SUCCESS' "$out/$mode")" = 24
+        test "$(grep '^Q4 prefill expand' "$out/$mode" |sort)" = "$(printf 'Q4 prefill expand down=%s\n' 1152 1680 2176)"
+        test "$(grep -c '<--- urEnqueueKernelLaunch.*UR_RESULT_SUCCESS' "$out/$mode")" = 10
     else
-        test "$(grep -c '^expand_us ' "$out/$mode")" = 96
+        if grep -q "^Q4 prefill expand" "$out/$mode"; then exit 1; fi
     fi
     if grep -E 'UR_RESULT_ERROR|SYCL exception|device lost|mismatch' "$out/$mode"; then exit 1; fi
 done

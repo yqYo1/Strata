@@ -17150,3 +17150,12 @@ hashes in tools/sycl/qwen4_dflash2_build.json. Retire the
 completed build log after admission.
 
     /tmp/q4-g24-build-SFci4lY 5531505 3a2cb39da23a0f5d905acea74445b0db78713d92f8aacde8ff53e1fa7a681d31
+
+G24 product admission passed. Run the mapped fixture against
+the production G24 static archive, using only its public
+iq_dequant_expert_f16 entry. Mask 7 requires ten traced
+submissions and exactly three selected down types. Mask 0
+requires ten checks without selection. Both must match the
+scalar oracle including guards at 0,4,10,31,39 experts 0,31.
+Stop on failure. No speed measurement. Retire temporary files
+after verification.
