@@ -23901,3 +23901,5 @@ divergence here. Check lower acceptance and wider quality before
 selection. Preserve NVFP4 for memory pressure. Retain G25 for
 that test and L2 replay. Retire /tmp/strata-native-kv-9otucda9 after
 evidence verification.
+
+Indexed both code means and verified the four journals against the individual samples before removing the temporary series directory.
