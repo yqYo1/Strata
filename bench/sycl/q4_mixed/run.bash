@@ -17,6 +17,8 @@ slice() {
     test "${actual%% *}" = "$4"
 }
 check() {
+    test "$(stat -c '%d %i %s %y %z' "$s" "$t")" = "$files"
+    test -z "$(git -C "$src" ls-files --others -- engine/include/strata/artifact)"
     test "$(git -C "$src" rev-parse HEAD)" = 3c18849d1ec6a9d737c05a691b0f339f502da6e5
     test "$(git -C "$src" diff --cached --binary | sha256sum | cut -d' ' -f1)" = 2583371cac5b80cca1006b307d26c41d56ec74e413de4d25bfec1e80f13b6e38
     git -C "$src" diff --quiet
@@ -65,6 +67,11 @@ HASH
     slice "$t" 4504281600 589824 e1ff76b865136ddc39f4136858990c83a5609b986e8bac358807a867e5b72a10
 }
 ulimit -c 0
+files=$(stat -c '%d %i %s %y %z' "$s" "$t")
+sha256sum --check --quiet <<HASH
+fe484b6fa33a1e400ad4fc07b7c997a666137cb023dbd02de165f931754f625d  $s
+2bef11355d7e900ccb6cbaaf43bdd5c292a14ebbd6261a7cda252af0e83bd6cd  $t
+HASH
 check
 out=$(mktemp -d /tmp/strata-q4-gumix-XXXXXXXX)
 echo "$rev $out"
@@ -72,6 +79,13 @@ timeout 900 "$compiler/bin/icpx" -std=c++20 -fsycl -O3 -Xarch_host -fno-associat
     -Xarch_host -march=znver3 -pthread -I"$src/engine/include" "$dir/decode.cpp" "$state/build/libstrata_kernels.a" "$state/build/libstrata_core.a" /usr/lib/x86_64-linux-gnu/libze_loader.so "$state/build/libstrata_kernels_cpu.a" "$state/build/libstrata_quant.a" -o "$out/screen"
 sha256sum "$out/screen" | tee "$out/build.sha256"
 stat -c %s "$out/screen"
+check
+sha256sum --check "$out/build.sha256"
+payload=$(timeout 420 env -i PATH=/usr/bin:/bin HOME="$HOME" LC_ALL=C \
+    LD_LIBRARY_PATH=/opt/intel/oneapi/2026.2/lib:/opt/intel/oneapi/2026.2/opt/compiler/lib \
+    "$out/screen" "$t" "$s" payload | sha256sum)
+echo "payload $payload"
+test "${payload%% *}" = bf73a8b55c6933b1e5c453421dff54adbb2918b232d2578ea844e74397ed014c
 for mode in trace clean; do
     check
     sha256sum --check "$out/build.sha256"

@@ -16944,3 +16944,18 @@ logs and binary after verification.
     clean 1946 fb8c5ec17fa9e643dbf18357a52b5c490c9b6b7f7f21d18bd399969ec38fe31f
     screen 57054416 f74e871dfa08264bd9d38c6d240915d2193620f4e9ca055f6efaee2cad44a6bb
     trace 8070525 016bf497cf2bfe7aa2e5f8708aceeccc3b7b0a8f904f050c519c16588a3132cb
+
+#### Unbound mixed loader validation
+
+Replace hard-coded matrix offsets in the 965a7e056a component
+with a local C++ view over two read-only GgufFile mappings (Niko
+3c18849d1e, MIT). Use original gates at layers 0..9 and trunk
+elsewhere to remove 1.25 GiB of promotions. Validate each role
+independently before packing. Require both whole input hashes,
+eight invalid-input rejections and a complete 10240-expert
+stream in 16-expert batches matching the prior independent
+Python digest bf73a8b55c6933b1e5c453421dff54adbb2918b232d2578ea844e74397ed014c
+and 20348665856 bytes before the unchanged physical rotation,
+direct, CPU and replay checks. Stop on first failure. No disk
+copy of the output. Retire binary and logs after checks. No
+production or model quality claim.

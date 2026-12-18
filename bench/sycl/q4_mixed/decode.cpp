@@ -1,5 +1,6 @@
 #include <sycl/sycl.hpp>
 #include <array>
+#include "unbound.hpp"
 #include "strata/kernels/iq_kernels.hpp"
 #include <numeric>
 #include <atomic>
@@ -18,10 +19,8 @@ constexpr int q4=1152,q6=1680,q8=2176;
 struct Matrix {
     int stride;
     std::vector<Byte> data;
-    Matrix(FILE* fp,long offset,int bytes):stride(bytes),data(32*rows*bytes) {
-        if(!fp || fseek(fp,offset,SEEK_SET) ||
-           fread(data.data(),1,data.size(),fp)!=data.size()) std::abort();
-    }
+    explicit Matrix(const unbound::Projection& p):stride(p.bytes()/rows),
+        data(p.data.begin(),p.data.begin()+32*p.bytes()) {}
     const Byte* at(int id,int r=0) const { return data.data()+(id*rows+r)*stride; }
 };
 struct Pair {const Matrix& g; const Matrix& u;};
@@ -337,6 +336,37 @@ static void validate(const Routing& plan,Pair m,const Activation* x,const float*
 namespace graph_api = sycl::ext::oneapi::experimental;
 int main(int argc,char** argv) {
     if(argc!=4) return 2;
+    unbound::Weights model(argv[1],argv[2]);
+    if(!strcmp(argv[3],"payload")) {
+        const auto reject=[](auto fn) {
+            try { fn(); } catch(const std::logic_error&) { return; }
+            throw std::runtime_error("unexpected acceptance");
+        };
+        auto first=model.layer(0,true);
+        reject([&]{model.layer(40,true);});
+        reject([&]{first.pack(255,2,{});});
+        reject([&]{first.pack(0,1,{});});
+        reject([&]{first.roles[1].expert(256);});
+        strata::TensorInfo info{"gate",{2048,512,256},12,0};
+        auto len=first.roles[0].data.size();
+        unbound::check(info,0,12,len);
+        reject([&]{unbound::check(info,0,8,len);});
+        reject([&]{unbound::check(info,2,12,len);});
+        reject([&]{unbound::check(info,0,12,len-1);});
+        info.offset=UINT64_MAX-31;
+        reject([&]{unbound::check(info,0,12,len);});
+        size_t total=0;
+        for(int l=0;l<40;++l) {
+            auto mixed=model.layer(l,true);
+            std::vector<Byte> batch(mixed.bytes()*16);
+            for(int i=0;i<256;i+=16) {
+                mixed.pack(i,16,batch);
+                if(fwrite(batch.data(),1,batch.size(),stdout)!=batch.size()) return 44;
+                total+=batch.size();
+            }
+        }
+        return total==20348665856ull && !fflush(stdout)?0:45;
+    }
     bool trace=!strcmp(argv[3],"trace");
     sycl::queue q(sycl::gpu_selector_v,[](sycl::exception_list e){
         for(auto ex:e) std::rethrow_exception(ex);
@@ -344,7 +374,7 @@ int main(int argc,char** argv) {
     auto name=q.get_device().get_info<sycl::info::device::name>();
     printf("device %s\n",name.c_str());
     if(name.find("B570")==std::string::npos) return 3;
-    auto t=fopen(argv[1],"rb"),s=fopen(argv[2],"rb");
+
 
     Routing plan{};
     printf("routed %d %d %d %d\n",plan.size[0],plan.size[1],plan.size[2],plan.size[3]);
@@ -405,23 +435,19 @@ int main(int argc,char** argv) {
     if(!md||!qx||!tmp) return 25;
     for(int layer:{0,4}) {
       int d=layer?q4:q6;
-      long up=layer?4944822784L:1630579968L,down=layer?4504281600L:1120832768L;
+      auto mixed_layer=model.layer(layer,true);
       std::vector<float> expected[2];
 
       for(int b=0;b<2;++b) {
         auto w=weights[b];
-        long gate=b?(layer?3859466720L:1342141664L):(layer?4656390656L:1342147840L);
-        Matrix g(b?s:t,gate,b?q4:q8),u(t,up,q8),dn(t,down,d);
+        auto layout=model.layer(layer,b!=0);
+        Matrix g(layout.roles[0]),u(layout.roles[1]),dn(layout.roles[2]);
         Pair m{g,u};
         size_t gs=m.g.stride*rows, us=m.u.stride*rows;
         int stride=gs+us+d*rows;
+        if(layout.bytes()!=size_t(stride)) return 46;
         std::vector<Byte> packed(32*stride);
-        for(int i=0;i<32;++i) {
-            auto p=packed.data()+i*stride;
-            memcpy(p,m.g.at(i),gs);
-            memcpy(p+gs,m.u.at(i),us);
-            memcpy(p+gs+us,dn.at(i),d*rows);
-        }
+        layout.pack(0,32,packed);
         q.memcpy(w,packed.data(),packed.size()).wait_and_throw();
         {
             constexpr int f=2;
@@ -468,7 +494,7 @@ int main(int argc,char** argv) {
       }
       auto layout=prod::native_expert_layout(8,d==q6?14:12,n,rows);
       if(layout.bytes!=size_t(rows*(2*q8+d))) return 26;
-      Matrix g(s,layer?3859466720L:1342141664L,q4),u(t,up,q8),dn(t,down,d);
+      Matrix g(mixed_layer.roles[0]),u(mixed_layer.roles[1]),dn(mixed_layer.roles[2]);
       Pair mixed{g,u};
       std::vector<float> cpu(jobs*n),verify(jobs*n+32),combined(jobs*n);
       for(int i=0;i<jobs;++i) cpu_row(mixed,dn,inputs,ids[i],i/8,cpu.data()+i*n);
@@ -626,7 +652,7 @@ int main(int argc,char** argv) {
     sycl::free(did,q); sycl::free(res,q); sycl::free(flag,q);
     sycl::free(md,q); sycl::free(qx,q); sycl::free(tmp,q);
     sycl::free(hx,q); sycl::free(down_y,q);
-    fclose(s); fclose(t);
+
     for(void* ptr:std::array<void*,7>{weights[0],weights[1],x,raw,route,out,z}) sycl::free(ptr,q);
     puts("decode PASS");
 }
