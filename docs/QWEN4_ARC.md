@@ -20528,3 +20528,183 @@ logs and binary after verification.
     clean 1946 fb8c5ec17fa9e643dbf18357a52b5c490c9b6b7f7f21d18bd399969ec38fe31f
     screen 57054416 f74e871dfa08264bd9d38c6d240915d2193620f4e9ca055f6efaee2cad44a6bb
     trace 8070525 016bf497cf2bfe7aa2e5f8708aceeccc3b7b0a8f904f050c519c16588a3132cb
+
+### Unbound role loader and prefill measurements
+
+Component results only. Engine comparison pending.
+
+#### Unbound mixed loader validation
+
+Replace hard-coded matrix offsets in the 965a7e056a component
+with a local C++ view over two read-only GgufFile mappings (Niko
+3c18849d1e, MIT). Use original gates at layers 0..9 and trunk
+elsewhere to remove 1.25 GiB of promotions. Validate each role
+independently before packing. Require both whole input hashes,
+eight invalid-input rejections and a complete 10240-expert
+stream in 16-expert batches matching the prior independent
+Python digest bf73a8b55c6933b1e5c453421dff54adbb2918b232d2578ea844e74397ed014c
+and 20348665856 bytes before the unchanged physical rotation,
+direct, CPU and replay checks. Stop on first failure. No disk
+copy of the output. Retire binary and logs after checks. No
+production or model quality claim.
+
+aeb6ce1503 matched the complete Python digest above, size,
+both input hashes and all eight negative checks. The same 3189
+direct and 480 graph submissions passed. All 90 ownership and
+160 rotation observations match 965a7e056a. No extra model on
+disk. Use this mapping for the prefill comparison. Retire
+checked temporary files.
+
+    /tmp/strata-q4-gumix-sxNPG8zq
+    build.sha256 103 203aa30503877a29aaa3dba2c584824f9380b2f24a216b4db4475903287311c3
+    clean 1946 fb8c5ec17fa9e643dbf18357a52b5c490c9b6b7f7f21d18bd399969ec38fe31f
+    screen 57077720 d8f3baab7e16b0cf209fce15f06221c088a32c0a8527ef74ff9316dc854fd337
+    trace 8037182 6022bc0a0d59e0f5e2d763d7ee9535b324628547d5f6816897e02de8b3f37a74
+
+#### Prefill FP16 expert expansion on B570
+
+The 33184-row S path requested 46.091 GB expansion stores.
+Test the production iq_dequant_expert_f16 entry (0) vs an
+independent prefill-only 8-wide contiguous, role-specialized
+kernel (1) on identical weights, then that kernel on original
+Q4 gates (2) at layers 0,4. Also test 0/1 at 10,31,39.
+The grid layout and per-role dispatch form one implementation.
+For each arm require experts 0,31 to match scalar double
+unpacking then FP32 and FP16 conversion, including interleaving
+and guard. Require 24 successful trace launches then 24 clean
+checks. Time four rounds 012210 or 0110, 32 resident inputs,
+32 warmups then 128 submissions reusing one output. Exclude
+packing and H2D. Require four paired wins vs 0, and vs 1
+for any additional gain from format. Stop on failure. Same
+retirement. No throughput or quantizer adoption claim.
+
+92f51699a6 passed 24 traced and 24 clean scalar checks. Mean
+microseconds in 0/1/2 order from 96 samples
+
+    0  44.84 79.18 63.61
+    4  44.38 60.62 45.68
+    10 28.30 36.17
+    31 26.12 49.76
+    39 52.47 70.63
+
+1 lost to 0 every pair. 2 beat 1 but lost to 0 every pair.
+Reject this prefill kernel. The format benefit within the
+prototype does not qualify mixed prefill. Test a contiguous
+lane mapping next. Retire files after verification.
+
+    0 0 61.0035 101.4385 77.0073 72.3198 85.009 45.1153
+    0 1 43.3735 74.0654 60.1214 60.0097 74.7169 41.2484
+    0 2 42.3597 74.708 60.2447 59.6295 74.1935 41.4583
+    0 3 42.1172 74.6466 59.884 59.685 74.6259 42.0325
+    4 0 43.786 60.6147 45.3602 46.2354 60.1863 44.51
+    4 1 44.089 60.8629 45.7988 45.3332 60.2415 45.009
+    4 2 44.6582 60.2988 45.3282 45.1927 61.1095 43.7398
+    4 3 44.5641 60.6736 46.1445 46.0731 60.9553 44.7004
+    10 0 27.7904 36.8845 37.2634 29.2652
+    10 1 27.7472 36.2579 36.0635 29.2143
+    10 2 27.7494 35.1511 35.2844 29.2257
+    10 3 27.8213 36.2329 36.2384 27.5668
+    31 0 25.1097 49.3802 49.279 25.1764
+    31 1 26.6667 50.2223 49.3741 26.6225
+    31 2 26.8698 50.1434 49.185 26.9533
+    31 3 26.3019 50.6253 49.8407 25.2691
+    39 0 52.287 70.4435 70.5291 53.0863
+    39 1 52.8195 70.9671 70.5135 52.1703
+    39 2 52.1738 70.465 70.7625 52.2425
+    39 3 52.2247 70.901 70.4371 52.7756
+
+    /tmp/strata-q4-gumix-LtERJroM
+    build.sha256 103 2aae1610a80698dafff8df2ffc93b12bdd79f7b7b9694a9341a492bec8382667
+    clean 2775 8705c06ee4876a24e3512ae881c75ec55d17b9b8de84e3c7d37f56d294c84395
+    screen 57238720 5224d0dbc2f7a819f0c66ec00f7ff92e4c81c45b77edc4a4c1c70893c460e510
+    trace 108727 95f5adff44f847b942d0ee21c2d9708531ff9595337306e45d550b4b677fc826
+
+Repeat 92f51699a6 with contiguous lanes instead of contiguous
+runs within lanes. Map 32 work-items to each 256 weights and
+store at stride 32 per lane. Same subgroup 16, group 128, all
+comparisons, references, stop and retirement criteria unchanged.
+
+416d692f72 passed 24 traced and 24 clean checks. Means
+
+    0  44.94 29.32 56.68
+    4  44.31 53.20 78.73
+    10 28.22 104.31
+    31 25.89 78.39
+    39 52.86 26.09
+
+1 won every pair only at 0 and 39. 2 lost every pair
+against both controls. Keep the Q8 and Q6 cases and isolate
+Q4 lane mapping. Retire temporary files after checks.
+
+    0 0 61.0956 37.8001 70.4646 66.0143 31.2413 45.1744
+    0 1 43.4133 27.8688 52.4859 52.5483 26.7106 42.2217
+    0 2 41.2666 27.628 53.108 53.3351 27.9921 42.2939
+    0 3 42.6352 28.1701 53.0832 52.3867 27.1275 41.4151
+    4 0 44.3381 53.1448 78.4205 79.2833 53.0532 44.6004
+    4 1 44.6456 53.6815 79.0987 78.4356 52.9113 44.2072
+    4 2 43.6488 53.8765 78.8376 78.4203 52.9254 44.9874
+    4 3 44.3644 53.1169 78.9012 78.4088 52.8763 43.6867
+    10 0 29.5118 107.3995 104.5238 27.7173
+    10 1 27.7537 103.7608 103.8281 27.7736
+    10 2 27.7046 103.7549 103.8004 28.597
+    10 3 27.7494 103.7817 103.6176 28.9745
+    31 0 25.3311 81.7461 78.5828 26.4639
+    31 1 25.1736 77.6647 77.6863 26.744
+    31 2 26.481 78.1302 77.7216 26.5917
+    31 3 25.1126 77.8204 77.7874 25.2391
+    39 0 52.6404 26.0079 25.9807 52.4448
+    39 1 52.835 25.9818 25.9884 53.4995
+    39 2 52.3666 25.9688 27.0966 52.9281
+    39 3 53.1432 25.8512 25.876 53.0377
+
+    /tmp/strata-q4-gumix-zyfe0K9g
+    build.sha256 103 5f233e0fc9290180492ed647398ce72e77d3d482d749d67003503a3b63910b1b
+    clean 2782 4071934accbcd72de2839191bce45803585cef7173fe5b25b13ed79633545928
+    screen 57266800 c787028ccd545465d37634ab35c1f1effb669bf532424f258f1f94cab19bdf22
+    trace 108727 b0392ab56302aecf0927b005fc6af1da98c04bc507c0aee97c739e2a5742c810
+
+Repeat 416d692f72 changing only the Q4 expansion to four
+adjacent packed bytes per lane and two four-half stores.
+Keep the 32-lane mapping for Q6 and Q8. Same gates as
+92f51699a6. Include the unchanged Q8/Q6 controls.
+
+172999cb87 passed 24 trace launches and 24 clean checks. Means
+
+    0  44.68 29.30 28.84
+    4  44.24 31.96 31.36
+    10 28.08 35.33
+    31 26.06 30.84
+    39 52.71 26.71
+
+1 won all pairs on 0,4,39 and lost all on 10,31. 2 won all
+vs 0, and vs 1 only on layer 0 (3/4 at 4). Keep existing
+implementation for native Q4 gate/up, test native Q8 gate/up
+specialization in engine first to isolate the effect from the
+layout change. No whole-model claim. Retire temporary files.
+
+    0 0 60.9962 37.9863 35.3851 32.9341 31.4256 45.1626
+    0 1 43.6371 28.1107 26.7563 27.8693 26.8289 42.2882
+    0 2 41.234 27.0987 27.5502 26.7711 27.9777 41.2583
+    0 3 41.4541 26.8347 26.7237 26.7273 28.1222 41.3763
+    4 0 43.6983 31.4544 31.3893 30.7257 32.7103 44.4147
+    4 1 44.4549 32.19 31.5699 31.6465 32.694 44.1969
+    4 2 44.452 31.4512 31.6039 30.7086 32.184 44.1668
+    4 3 44.8887 31.4355 31.8412 31.3759 31.5517 43.6647
+    10 0 27.734 36.7418 35.8466 28.9745
+    10 1 27.8853 35.2443 35.454 28.4889
+    10 2 28.6452 35.3572 35.257 27.7225
+    10 3 27.5743 34.6956 34.0113 27.5817
+    31 0 26.2276 31.3912 30.6078 26.1262
+    31 1 26.1797 30.6371 30.7008 26.1628
+    31 2 25.3544 30.7012 31.4838 26.5595
+    31 3 26.6359 30.6266 30.6111 25.2489
+    39 0 52.4653 27.3915 25.967 53.2516
+    39 1 53.0972 26.9264 26.0309 52.3316
+    39 2 52.2731 27.2932 27.1146 53.0307
+    39 3 52.196 26.9012 26.0288 53.0585
+
+    /tmp/strata-q4-gumix-PEyWKFkK
+    build.sha256 103 69f38b89b5ca5128c951bea522f786f18c265d62df808e04a9df6ac6796e5d81
+    clean 2774 aac56a0e543ba68be3d1d317fa57dec3cf711b9dfe288795d95d437295bcd0ba
+    screen 57250784 89081115c333da3e1186cda702c01d62cfc67c3ebb1545f0cf04beb2340a9cf2
+    trace 108727 e901bcf8080ecd05f875459ad0066415cee6b5c8bd6125d0d82aab0b6f6bf934
