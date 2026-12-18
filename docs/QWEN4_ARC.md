@@ -22369,3 +22369,254 @@ native layer prefill and real routing check. Still need live
 placement, weighted reduction, CPU worker and generation tests.
 These runs do not explain the earlier placement divergence.
 Retain the G25 replay build and prior production fallbacks.
+
+### Unbound layer-major row prefill
+
+Target the 46.091 GB requested FP16 expansion stores with a
+separate four-kernel implementation. Use our 9302466365 product
+and row-v1 arithmetic with the G25 group limit, FP16 bank gather,
+signed FWHT, A8 interleaving, gate/up, fused SwiGLU and down
+preparation, then compact FP32 output for ordered scatter. Keep
+decode unchanged. Real records and synthetic FP16 bank, no scatter
+or transfer cost in this screen. Caller supplies valid token ids.
+
+Run guarded overlay.py as before with STRATA_ROW_PANEL=1.
+Validate all four combinations against single-row AVX2 including
+down codes, steps, output bits and guards for L0 and L5 with
+16 irregular widths 1..257 and uniform 32 and 512 rows per expert.
+UR rehearsal order 2 then clean orders 0 and 1. Uniform shapes
+only for timing. Modes 0..3 use 8/8 gate and down rows per weight
+load, gate alone 16, down alone 32 (M4) or 16 (M6), then both.
+Ascending in 0 and 2, descending in 1. One discarded cycle then
+four cycles of wall microseconds through completion, 16 calls
+per block at 32 and three at 512. Hold any mode not beating mode
+0 in both clean means by shape. Inspect individual gains as well
+as their combination. Stop on first mismatch or fault. No model
+speed claim or production dispatch.
+
+478ee57c9b passed all bit and guard checks. Times below give layer,
+rows per expert and the 16 block means in execution order (us).
+At 512 rows per expert, combined L0 3853.12 to 3224.79 us,
+L5 3901.37 to 3281.34. Gate reuse alone passed everywhere.
+Down alone missed L5 M32 and combining it with gate reuse there
+also reversed vs gate alone. Keep 8-row down for that case.
+No matched driver fault. Temporary host and device products retired.
+
+    component (43944, 'e4b1aed75fb1d5733d960ece2eed998e307b709e9b7dbbc8e2d9d475fef0f672') (502776, 'ef3c72043688680b19fab874a2ee279cc72e4c50e4d838a7850011bff8a2af1e')
+    order -1
+    PASS
+
+    order 2
+    us 0 32 304.892 259.753 268.118 239.648 279.800 250.801 269.457 239.908 280.095 250.786 269.393 239.279 280.368 251.546 268.686 239.667
+    us 0 512 3870.309 3312.639 3775.103 3262.007 3868.912 3298.111 3777.193 3220.739 3870.015 3310.438 3767.705 3209.788 3820.765 3310.368 3718.653 3205.738
+    us 5 32 303.638 258.043 284.928 263.045 298.328 266.516 293.279 255.586 288.283 267.117 284.439 254.775 288.410 257.821 284.198 253.918
+    us 5 512 3874.834 3419.416 3819.613 3301.548 3926.745 3363.868 3768.200 3256.663 3926.431 3407.891 3758.511 3249.076 3924.777 3413.602 3761.240 3304.844
+    PASS
+
+    order 0
+    us 0 32 292.270 262.085 268.916 240.614 280.943 252.578 268.860 241.068 281.298 251.602 270.163 239.456 280.537 252.304 269.294 240.727
+    us 0 512 3868.418 3355.352 3770.110 3262.284 3880.858 3360.459 3720.830 3212.176 3824.225 3309.159 3776.485 3262.982 3877.081 3368.457 3768.240 3207.377
+    us 5 32 296.473 258.515 294.538 255.793 289.216 269.171 294.793 256.084 289.308 269.105 293.615 255.356 289.122 258.188 285.474 256.024
+    us 5 512 3929.126 3420.265 3778.893 3312.502 3913.981 3419.697 3821.560 3299.203 3919.321 3427.846 3771.643 3254.192 3875.822 3369.172 3771.699 3311.981
+    PASS
+
+    order 1
+    us 0 32 240.122 269.363 250.106 278.976 240.826 268.845 250.595 279.221 240.320 269.686 253.170 278.670 239.851 268.716 250.287 279.290
+    us 0 512 3198.196 3716.218 3304.520 3868.555 3248.692 3705.194 3351.472 3863.088 3198.938 3718.012 3347.314 3818.624 3207.671 3754.163 3303.368 3824.121
+    us 5 32 265.626 283.779 258.227 288.640 254.062 293.175 258.138 288.679 263.241 293.361 258.493 288.381 263.083 284.050 258.331 288.839
+    us 5 512 3255.745 3806.231 3412.904 3866.582 3246.381 3771.022 3411.338 3860.320 3268.188 3756.341 3416.030 3919.645 3302.497 3763.835 3371.062 3926.190
+    PASS
+
+### Unbound prefill subgroup packing
+
+Same controller, inputs, repetition, gates and order as the
+preceding prefill test. Pin SG16 throughout and hold projection
+choices at mode 3 except L5 M32 mode 1. Target four local-memory
+butterfly barriers per activation and the final code pack which
+uses only 64/256 and 16/256 lanes. Modes now baseline, first
+four butterfly levels via XOR shuffles, one packed word per
+participating lane with eight-lane sum, and both. Match butterfly
+order and subtraction direction exactly. Validate padded tails
+as well as full groups before speed samples.
+
+c7c0216b1a passed numerical checks and both orders for each
+change. Both together were 1.183 to 1.191 times faster than
+fixed SG16 mode 0. Most gain was from parallel code packing.
+The SG16 baseline itself looks slower than unconstrained packing
+in the previous build. Do not compound the two speed ratios.
+Products retired with no matching driver fault.
+
+    component (43944, 'e4b1aed75fb1d5733d960ece2eed998e307b709e9b7dbbc8e2d9d475fef0f672') (701416, '9484919ae5cf3366d66674f9918babe100f42291b4f793db5d399aa3c137b929')
+    order -1
+    PASS
+
+    order 2
+    us 0 32 271.079 266.235 233.192 227.256 271.187 266.452 232.684 227.617 270.886 266.336 234.095 227.265 270.797 266.692 232.903 228.700
+    us 0 512 3792.839 3733.164 3288.353 3140.839 3758.001 3662.260 3228.804 3137.552 3744.028 3665.386 3233.941 3147.024 3798.146 3672.693 3228.798 3148.881
+    us 5 32 291.380 285.576 252.776 247.814 292.165 295.523 254.206 257.265 292.573 287.153 263.397 257.221 292.800 286.836 252.997 247.818
+    us 5 512 3857.314 3779.838 3280.452 3235.066 3797.438 3734.219 3339.483 3201.860 3862.076 3770.825 3288.263 3192.212 3801.082 3762.288 3337.249 3192.516
+    PASS
+
+    order 0
+    us 0 32 270.991 265.911 233.059 227.240 271.212 265.892 232.931 227.721 271.066 266.472 233.703 227.887 270.836 267.056 238.032 228.233
+    us 0 512 3741.830 3664.304 3226.804 3136.230 3801.776 3667.220 3230.598 3192.867 3791.837 3671.103 3282.980 3191.795 3751.124 3668.910 3236.028 3197.248
+    us 5 32 308.719 295.663 254.023 247.289 301.816 286.556 254.058 257.301 300.963 286.409 252.756 247.620 291.425 286.373 252.855 247.808
+    us 5 512 3847.402 3716.599 3273.064 3229.946 3793.704 3716.482 3336.530 3200.618 3792.789 3768.681 3294.151 3243.085 3850.101 3715.581 3280.442 3241.826
+    PASS
+
+    order 1
+    us 0 32 229.748 235.704 268.150 271.676 226.779 233.076 265.440 271.303 227.656 232.238 266.486 271.632 226.639 232.526 265.610 271.490
+    us 0 512 3139.105 3220.592 3718.667 3798.617 3187.350 3231.139 3712.882 3791.023 3185.182 3270.550 3714.242 3796.226 3175.655 3276.047 3664.745 3733.491
+    us 5 32 246.685 251.106 285.600 291.303 248.119 261.864 294.869 292.032 256.737 253.163 286.587 300.469 247.930 252.529 285.691 291.312
+    us 5 512 3191.558 3278.662 3767.923 3790.184 3193.198 3322.254 3718.901 3783.632 3235.403 3323.493 3720.056 3843.338 3236.125 3326.906 3767.525 3794.670
+    PASS
+
+### Unbound prefill unrestricted baseline
+
+Same panel protocol, projection choices and stop criteria.
+Compare mode 0 unrestricted original local-memory algorithm,
+1 combined SG16, 2 combined SG32 with four shuffle levels,
+3 combined SG32 with five. In addition to the original mode 0
+gate require both order means faster than 1 for a width change
+and faster than 2 for the extra level before preferring them.
+The default compiler width is unspecified. No other phase changes.
+
+f67180aee8 passed every numerical check. Mode 2 (SG32,
+four levels) won both orders against modes 0 and 1 for
+every shape. Mode 3 was slower than mode 2 everywhere.
+At 512 rows per expert mode 2 took 2738.44 vs 3223.99 us
+for L0 and 2798.82 vs 3290.43 us for L5. Use mode 2 for
+the ordered scatter test. No matched driver fault. Temporary
+products retired.
+
+    component (43944, 'e4b1aed75fb1d5733d960ece2eed998e307b709e9b7dbbc8e2d9d475fef0f672') (714976, 'f88db57cbc3807cc6ef134242a8b5b0150b95e66be935035cc30714353d0b479')
+    order -1
+    PASS
+
+    order 2
+    us 0 32 271.098 259.135 202.531 206.792 240.295 229.176 202.012 206.469 239.779 229.234 204.236 206.501 239.950 228.296 202.826 207.064
+    us 0 512 3252.148 3187.270 2776.677 2865.057 3200.481 3146.720 2713.277 2868.904 3247.917 3186.435 2771.150 2858.982 3195.943 3192.042 2713.715 2859.593
+    us 5 32 279.249 247.218 220.508 225.086 257.706 247.277 220.149 224.729 258.240 247.497 220.313 225.119 258.153 247.075 220.614 224.823
+    us 5 512 3249.681 3235.434 2765.015 2855.138 3299.621 3192.016 2820.943 2910.342 3254.880 3238.620 2775.027 2914.747 3301.017 3188.806 2774.726 2868.684
+    PASS
+
+    order 0
+    us 0 32 248.590 237.626 210.321 206.804 239.728 228.948 202.630 207.079 239.774 228.665 203.933 206.685 239.749 228.677 202.752 207.188
+    us 0 512 3198.267 3193.478 2770.722 2867.618 3196.918 3199.703 2712.676 2805.952 3257.909 3155.857 2719.269 2826.410 3254.513 3197.329 2733.830 2825.946
+    us 5 32 271.860 256.018 228.843 233.868 266.777 247.161 220.232 224.835 257.601 247.439 220.811 224.865 257.356 247.247 220.346 225.104
+    us 5 512 3302.727 3189.237 2772.709 2913.611 3296.018 3242.427 2780.314 2862.592 3315.104 3246.702 2778.093 2925.697 3311.544 3244.020 2830.775 2924.933
+    PASS
+
+    order 1
+    us 0 32 226.965 222.010 232.381 240.096 207.769 202.344 229.109 239.676 207.030 202.640 230.456 240.962 207.029 202.491 229.091 240.759
+    us 0 512 2810.247 2721.703 3190.502 3237.634 2859.750 2720.685 3188.068 3239.959 2870.136 2767.459 3137.773 3204.395 2808.029 2761.204 3142.569 3202.345
+    us 5 32 239.346 229.244 247.337 257.839 234.481 220.943 247.596 258.793 224.985 220.530 247.238 258.292 225.085 220.188 247.801 258.109
+    us 5 512 2920.501 2814.354 3250.065 3302.450 2909.153 2817.904 3196.093 3248.762 2872.494 2827.322 3203.190 3302.617 2863.654 2769.079 3246.982 3244.250
+    PASS
+
+### Unbound ordered prefill scatter
+
+Test reducing the 16 serial per-slice launches to one token
+owner per chain. Preserve the G25 FP32 ordered FMA contract,
+using an independent four-channel serial fixture. Same panel
+controller and orders. Alternate disjoint parity between adjacent
+experts to cap depth at eight, use nonuniform weights and nonzero
+initial state, and include host chain construction and extra H2D
+in time. One initialized last-index array per bank, reused after
+each group. Same resident records, token IDs and weights uploaded
+before timing for both. Modes 0/1 serial/linked scatter alone
+and 2/3 serial/linked including projection. Require complete
+bank bits matching CPU std::fma after all repetitions, guards and
+all previous numerical checks. Require both paired comparisons
+to win in each clean order to advance a shape. Keep the existing
+stop rules. This is a synthetic routing pattern, not the live
+engine's workload or a generation test.
+
+28d65c76b8 passed all guards and numerical checks including
+ordered CPU FMA. Both comparisons won on every shape. With
+projection, L0/L5 M32 changed 291.43/304.92 to 232.76/248.92 us.
+At M512 3223.37/3269.57 to 3070.82/3112.76 us. The serial and
+linked variants also differed in vector width. Isolate that
+before attributing the gain. Temporary products retired without
+matching driver fault.
+
+    component (43944, '1f77f4cf8e93ac49f2039f339058035607e0010313eb01a85511f89bd501a6d6') (474264, '43ad2d2a74cfa3eca59d5d855a6bc94d4cef55f9be82075908a5cf2e1540416d')
+    order -1
+    PASS
+
+    order 2
+    us 0 32 275.303 24.540 275.014 225.814 223.837 34.131 398.509 225.364 242.569 37.138 324.580 225.211 273.921 23.906 483.233 280.666
+    us 0 512 466.508 321.809 3237.521 3086.534 463.259 322.160 3195.148 3080.302 465.877 311.927 3242.621 3078.789 458.309 309.322 3243.740 3082.466
+    us 5 32 191.554 22.958 328.994 253.525 173.592 24.390 286.755 245.503 170.708 24.809 288.745 245.945 342.801 33.479 291.576 246.696
+    us 5 512 462.571 313.921 3294.889 3083.334 469.744 317.461 3292.571 3086.156 515.941 313.544 3253.127 3137.941 479.152 314.368 3299.027 3089.346
+    PASS
+
+    order 0
+    us 0 32 197.839 28.092 396.138 225.855 187.033 30.239 283.097 226.441 193.234 29.093 275.783 226.078 185.749 31.831 270.188 278.821
+    us 0 512 453.430 307.813 3244.087 3036.756 456.255 319.869 3201.861 3028.424 463.933 309.296 3195.161 3089.736 453.103 309.052 3243.516 3076.575
+    us 5 32 171.898 26.873 285.434 246.724 233.550 38.919 353.230 246.252 238.104 40.119 364.011 246.456 191.705 38.514 282.615 246.080
+    us 5 512 463.209 325.643 3249.597 3125.530 461.749 319.879 3299.561 3086.049 455.588 313.307 3249.627 3081.544 462.881 308.000 3297.621 3129.605
+    PASS
+
+    order 1
+    us 0 32 226.232 285.528 24.828 175.144 226.208 272.964 25.619 170.688 226.137 274.075 36.828 171.595 226.334 273.677 24.943 175.765
+    us 0 512 3090.167 3204.152 312.588 461.813 3088.113 3206.666 329.690 467.577 3079.914 3248.966 327.293 463.666 3076.869 3242.540 322.050 459.411
+    us 5 32 259.423 295.201 24.830 176.909 254.356 285.866 24.584 179.063 245.991 284.842 25.720 179.758 246.116 288.148 23.155 174.179
+    us 5 512 3138.141 3299.324 309.072 453.246 3079.818 3248.762 312.555 457.434 3127.307 3252.042 308.407 461.549 3134.066 3260.050 308.731 452.929
+    PASS
+
+### Unbound ordered prefill vector width control
+
+Repeat the preceding panel protocol including projection in every
+arm. Same two orders, host planning, uploads, validation and stop
+conditions. Modes 0..3 are serial4, linked4, linked8, serial8.
+Require both clean means lower within width for the chain change
+and within schedule for the vector change. Also compare linked8
+to original serial4. Keep 256 threads per group and one owner
+per chain in linked modes.
+
+e9c2b56259 passed ordered FP32, A8 and output checks, including
+both guard rows and inactive tokens. Both linked schedules beat
+their equal-width serial references and serial4 in both orders
+for every shape. Linked8 lost to linked4 throughout. Serial8
+only beat serial4 in both orders for L0 M32. Prefer linked4 for
+a live routing check. L0/L5 M512 serial4 to linked4 took
+3232.21/3261.15 to 3030.72/3091.96 us. At M32 the means changed
+369.49/303.23 to 224.83/245.23 us, with substantial serial
+variance. These are warm component samples, not engine PP. The
+comparison excludes the initial common token table, weights and
+record upload. No matching driver fault. Controller retired all
+temporary products after verification.
+
+    component (43944, '1f77f4cf8e93ac49f2039f339058035607e0010313eb01a85511f89bd501a6d6') (506448, '3447958ae519fb3ee77ab40f82ac5128916d315dc57c50903919ede65af3d10b')
+    order -1
+    PASS
+
+    order 2
+    us 0 32 285.149 229.279 226.334 271.262 277.254 224.398 226.747 358.603 361.125 223.896 226.971 274.996 355.024 224.591 226.351 360.187
+    us 0 512 3254.543 3068.323 3028.641 3201.039 3202.722 3023.047 3029.443 3242.654 3250.108 3076.094 3083.865 3191.277 3252.336 3075.119 3075.994 3245.056
+    us 5 32 295.231 253.632 254.023 285.119 281.041 247.602 246.381 350.365 351.696 244.764 246.447 352.457 284.701 244.798 246.150 284.880
+    us 5 512 3291.179 3124.619 3128.342 3239.118 3245.603 3116.590 3136.250 3247.537 3290.688 3064.686 3082.543 3292.174 3297.741 3117.295 3132.614 3301.568
+    PASS
+
+    order 0
+    us 0 32 389.278 224.803 226.226 378.368 387.701 224.720 226.833 377.403 377.771 224.809 227.043 378.755 373.208 225.699 226.664 385.619
+    us 0 512 3204.051 3023.488 3084.366 3248.322 3246.996 3021.438 3089.129 3210.664 3252.663 3072.103 3089.299 3211.869 3249.537 3030.628 3045.764 3207.401
+    us 5 32 302.094 245.934 246.325 286.002 292.528 244.919 246.168 370.277 353.491 244.711 246.415 351.072 287.964 245.039 246.709 353.993
+    us 5 512 3249.230 3074.030 3117.014 3252.857 3290.237 3074.581 3142.756 3308.956 3255.034 3089.262 3083.742 3252.817 3251.377 3122.635 3090.300 3244.879
+    PASS
+
+    order 1
+    us 0 32 278.974 226.183 224.360 281.343 371.432 226.856 224.901 372.171 372.822 226.887 224.705 396.863 374.794 226.938 224.615 377.586
+    us 0 512 3259.559 3036.172 3026.016 3250.726 3257.549 3038.457 3023.311 3197.866 3203.634 3084.019 3026.344 3237.047 3245.363 3089.432 3022.410 3218.803
+    us 5 32 302.665 250.096 244.779 288.503 313.521 246.177 245.476 289.836 364.884 246.640 245.500 311.985 284.635 246.677 245.467 299.427
+    us 5 512 3245.626 3081.704 3063.233 3244.221 3244.084 3130.763 3117.759 3239.392 3304.581 3089.836 3069.766 3258.220 3301.512 3131.699 3124.425 3301.488
+    PASS
+
+For the next full-layer routing comparison use the same overlay,
+manifest and 16-slice limit. Recheck SG32 and linked4 under
+real group sizes, sparse token overlap and the engine's stream
+dependencies. Retain the width control fixture until that check
+because the synthetic bank has only 1024 tokens and much higher
+reuse than a long prompt. No model dispatch or qualification
+change. The separate placement replay still needs the G25 panel.
