@@ -17,12 +17,12 @@ def render(path):
 #include <stdexcept>''')
     replace("static_assert(!Variant || (Variant <= 3 && NVFP4 && QL == 2 && PL == 2));",
             """static_assert(!Variant || (Variant <= 3 && NVFP4 && QL == 2 && PL == 2) ||
-                  ((Variant & 4) && G == 8 && !NVFP4 && QL == 2 && PL == 2));""")
+                  ((Variant == 4 || Variant == 28) && G == 8 && !NVFP4 && QL == 2 && PL == 2));""")
     replace("template <bool FAST, int PL, bool NVFP4>\nSYCL_ESIMD_FUNCTION inline void pv_step",
             "template <bool FAST, int PL, bool NVFP4, bool Live=false, bool Compact=false>\nSYCL_ESIMD_FUNCTION inline void pv_step")
     replace("constexpr uint32_t SLM_BYTES = S_OFF + 8192u;",
-            """constexpr bool compact = (Variant & 8) != 0;
-    constexpr bool partial_max = (Variant & 16) != 0;
+            """constexpr bool compact = Variant == 28;
+    constexpr bool partial_max = compact;
     constexpr uint32_t pitch = compact ? 32u : 64u;
     constexpr uint32_t peaks = S_OFF + 128u*pitch;
     constexpr uint32_t SLM_BYTES = peaks + (partial_max ? 256u : 0u);""")
@@ -55,17 +55,6 @@ def render(path):
 #pragma unroll
                     for(int r=0;r<4;++r)
                         mx=max(mx,simd<float,16>(part.template select<16,1>(16*r)));
-                } else if constexpr (compact) {
-                    simd<float,8> live_max=-INFINITY;
-#pragma unroll 1
-                    for(int b=0;b<16;++b) {
-                        simd<float,64> blk=slm_block_load<float,64>(S_OFF+256u*b);
-#pragma unroll
-                        for(int r=0;r<8;++r)
-                            live_max=max(live_max,simd<float,8>(blk.template select<8,1>(8*r)));
-                    }
-                    mx.template select<8,1>(0)=live_max;
-                    mx.template select<8,1>(8)=live_max;
                 } else {
 """+old[old.index("#pragma"):]+"                }\n")
     for fast in ("true","false"):
@@ -93,25 +82,23 @@ def render(path):
 """+source[end:last]
     replace(original,"    if constexpr (Live) {\n"+live+"\n    } else {\n"+original+"\n    }")
     replace("        else launch_lv<false>(lv, *st, b, nb);",r'''        else if (const char* mode=std::getenv("STRATA_ROW_PV")) {
-            if (*mode<'0' || *mode>'4' || mode[1] || !st->is_in_order() || nb!=2048 ||
+            if (*mode<'0' || *mode>'2' || mode[1] || !st->is_in_order() || nb!=2048 ||
                 n_q!=nb || s.n_head!=16 || s.n_head_kv!=2 || s.idx_block!=4 ||
                 s.idx_top_k!=2048 || cap!=2051 || lv!=2 || ps!=4 || b.dbg)
                 throw std::runtime_error("row PV trial shape");
             auto run=[&](int arm) {
                 switch (arm) {
                     case 0: launch<2,2,false,4>(*st,b,nb); break;
-                    case 1: launch<2,2,false,12>(*st,b,nb); break;
-                    case 2: launch<2,2,false,20>(*st,b,nb); break;
-                    case 3: launch<2,2,false,28>(*st,b,nb); break;
+                    case 1: launch<2,2,false,28>(*st,b,nb); break;
                 }
             };
-            if (*mode!='4') run(*mode-'0');
+            if (*mode!='2') run(*mode-'0');
             else {
                 const size_t n=size_t(nb)*16*HD;
                 std::vector<float> ref(n),test(n);
                 run(0);
                 st->memcpy(ref.data(),b.attn,n*sizeof(float)).wait_and_throw();
-                for(int arm=1;arm<=3;++arm) {
+                { constexpr int arm=1;
                     st->memset(b.attn,255,n*sizeof(float));
                     run(arm);
                     st->memcpy(test.data(),b.attn,n*sizeof(float)).wait_and_throw();

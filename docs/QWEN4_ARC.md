@@ -27695,3 +27695,11 @@ Retire /tmp/strata-row-engine-4151opp2 after checking all
 16 products and exact generated inputs. Keep G25 and
 overlay for next comparison. Legacy L2 expert 97 and
 larger Japanese validation remain open.
+
+Verified source, regenerated units, recipe and all 16
+products against the manifest before retiring 176117017
+bytes. Indexed clean samples under 911c98dfb2. Restore
+two-arm harness for GDN control revalidation. New modes
+0 live, 1 combined, 2 compare. Render checked only.
+Rebuild, commit fresh product pins and verify before use.
+Recover four-arm trial from df78b1812d.
