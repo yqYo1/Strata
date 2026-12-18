@@ -1,5 +1,6 @@
 #include <sycl/sycl.hpp>
 #include <array>
+#include "strata/kernels/iq_kernels.hpp"
 #include <numeric>
 #include <atomic>
 #include <sycl/ext/intel/math.hpp>
@@ -381,15 +382,44 @@ int main(int argc,char** argv) {
     auto hx=sycl::malloc_device<Hidden>(jobs,q);
     auto down_y=sycl::malloc_device<float>(jobs*n+32,q);
     if(!hx||!down_y) return 4;
+    namespace prod=strata::kernels;
+    struct Metadata {
+        unsigned long long ptr[jobs];
+        int start[jobs+1],groups,dst[jobs],tok[jobs];
+    };
+    auto md=sycl::malloc_device<Metadata>(1,q);
+    auto qx=sycl::malloc_device<Byte>(tokens*n/32*36,q);
+    auto tmp=sycl::malloc_device<Byte>(prod::native_expert_scratch_bytes(jobs,rows),q);
+    if(!md||!qx||!tmp) return 25;
     for(int layer:{0,4}) {
       int d=layer?q4:q6;
       long up=layer?4944822784L:1630579968L,down=layer?4504281600L:1120832768L;
       std::vector<float> expected[2];
+      std::vector<double> oracle(jobs*n);
       for(int b=0;b<2;++b) {
         auto w=weights[b];
         long gate=b?(layer?3859466720L:1342141664L):(layer?4656390656L:1342147840L);
         Matrix g(b?s:t,gate,b?q4:q8),u(t,up,q8),dn(t,down,d);
         Pair m{g,u};
+        if(b) for(auto rt:plan.group) for(int j=0;j<rt.width;++j) {
+            int id=rt.first+j;
+            auto src=source.data()+(id%tokens)*n;
+            double h[rows];
+            for(int r=0;r<rows;++r) {
+                double gate=0,up=0;
+                for(int k=0;k<n;++k) {
+                    gate+=value(g.at(rt.expert,r),q4,k)*src[k];
+                    up+=value(u.at(rt.expert,r),q8,k)*src[k];
+                }
+                h[r]=gate/(1+std::exp(-gate))*up;
+            }
+            for(int r=0;r<n;++r) {
+                double sum=0;
+                for(int k=0;k<rows;++k)
+                    sum+=value(dn.at(rt.expert)+r*(d/4),d,k)*h[k];
+                oracle[id*n+r]=sum;
+            }
+        }
         size_t gs=m.g.stride*rows, us=m.u.stride*rows;
         int stride=gs+us+d*rows;
         std::vector<Byte> packed(32*stride);
@@ -443,24 +473,54 @@ int main(int argc,char** argv) {
         q.memcpy(joined.data(),hx,jobs*sizeof(Hidden)).wait_and_throw();
         if(memcmp(baseline.data(),joined.data(),jobs*sizeof(Hidden))) return 23;
       }
+      auto layout=prod::native_expert_layout(8,d==q6?14:12,n,rows);
+      if(layout.bytes!=size_t(rows*(2*q8+d))) return 26;
+      Metadata meta{};
+      meta.groups=32;
+      for(auto rt:plan.group) {
+          meta.ptr[rt.expert]=(unsigned long long)(weights[0]+rt.expert*layout.bytes);
+          meta.start[rt.expert]=rt.first;
+      }
+      meta.start[32]=jobs;
+      for(int i=0;i<jobs;++i) {
+          meta.dst[i]=i;
+          meta.tok[i]=i%tokens;
+      }
+      q.memcpy(md,&meta,sizeof(meta)).wait_and_throw();
       auto step=[&](int arm) {
-          int b=1;
+          if(!arm) {
+              prod::quantize_q8_1_rows(raw,tokens,n,qx,&q);
+              prod::native_expert_grouped(layout,md->ptr,md->start,&md->groups,
+                  md->dst,md->tok,jobs,jobs,qx,tmp,down_y,&q,0);
+              return;
+          }
+          int b=arm>=2;
           int stride=rows*((b?q4:q8)+q8+d);
           prepare_gpu(q,raw,x);
           (b?decode<2,q4>:decode<2,q8>)(q,weights[b],x,out,route,plan.size[2],stride);
-          if(arm%2) prepare_gpu<true>(q,out,hx,jobs);
+          if(arm==3 && d==q6) prepare_gpu<true>(q,out,hx,jobs);
           else {
               finish(q,out,z);
               prepare_gpu(q,z,hx,jobs);
           }
-          (d==q4?launch_down<q4>:launch_down<q6>)(arm<2?0:(d==q4?3:4),q,weights[b],stride,hx,down_y,route,plan);
+          (d==q4?launch_down<q4>:launch_down<q6>)(arm==3?(d==q4?3:4):0,q,weights[b],stride,hx,down_y,route,plan);
       };
-      std::vector<float> verify(jobs*n+32);
+      std::vector<float> verify(jobs*n+32),native;
       for(int arm=0;arm<4;++arm) {
           q.memset(down_y,255,verify.size()*4);
           step(arm);
           q.memcpy(verify.data(),down_y,verify.size()*4).wait_and_throw();
-          if(memcmp(verify.data(),expected[1].data(),verify.size()*4)) return 24;
+          if(!arm) native=verify;
+          else if(memcmp(verify.data(),expected[arm>=2].data(),verify.size()*4)) return 24;
+          for(int i=jobs*n;i<jobs*n+32;++i) if(word(&verify[i])!=~0u) return 27;
+          double err=0,sig=0;
+          for(int i=0;i<jobs*n;++i) {
+              double diff=verify[i]-oracle[i];
+              sig+=oracle[i]*oracle[i];
+              err+=diff*diff;
+          }
+          if(!(sig>0 && std::isfinite(sig) && std::isfinite(err))) return 28;
+          printf("error %d %d %.9g\n",layer,arm,std::sqrt(err/sig));
       }
       if(trace) continue;
       for(int arm=0;arm<4;++arm) for(int j=0;j<16;++j) step(arm);
@@ -473,10 +533,11 @@ int main(int argc,char** argv) {
           q.wait_and_throw();
           auto us=std::chrono::duration<double,std::micro>(std::chrono::steady_clock::now()-start).count();
           q.memcpy(verify.data(),down_y,verify.size()*4).wait_and_throw();
-          if(memcmp(verify.data(),expected[1].data(),verify.size()*4)) return 22;
+          if(memcmp(verify.data(),arm?expected[arm>=2].data():native.data(),verify.size()*4)) return 22;
           printf("time %d %d %d %.4f\n",layer,round,arm,us/passes);
       }
     }
+    sycl::free(md,q); sycl::free(qx,q); sycl::free(tmp,q);
     sycl::free(hx,q); sycl::free(down_y,q);
     fclose(s); fclose(t);
     for(void* ptr:std::array<void*,7>{weights[0],weights[1],x,raw,route,out,z}) sycl::free(ptr,q);

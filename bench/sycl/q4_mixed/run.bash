@@ -29,6 +29,10 @@ check() {
 118879f7f60f675a2796b10a19e8f58e66e503163fdab7ecb80f89412abcc3eb  /opt/intel/oneapi/compiler/2026.2/bin/compiler/clang-23
 9719b3f27190525761f2b8fd999e51da668a9ca0af2b5706de677d7517fe916a  /opt/intel/oneapi/compiler/2026.2/lib/libimf.so
 999f130b17e1fe405d738f22202c00f92fbce86139e2b9c9c3f6068e5cd2a582  /opt/intel/oneapi/compiler/2026.2/lib/libsvml.so
+775c467748f000a146d1c039f0b40e222616048735a00f9097cdf6617a8f193e  /home/yayoi/.local/state/strata-sycl/qwen4-arc-0178-opt-panel/build/libstrata_kernels.a
+207b7a40b570819cc92fd2a0c8d1e5cfdf5e92a4465811b1072e5594e992c715  /home/yayoi/.local/state/strata-sycl/qwen4-arc-0178-opt-panel/build/libstrata_core.a
+460cfe069164cbad14ab524f8252f5e081b0141fad024abebec0b36fb134a75a  /home/yayoi/.local/state/strata-sycl/qwen4-arc-0178-opt-panel/build/libstrata_kernels_cpu.a
+739cc99cf40fdd53a2d7f33525d0516f2b625da5d5f8b7c45639f3954998fac7  /usr/lib/x86_64-linux-gnu/libze_loader.so
 cc3d98a3e663027be0156dd96cf32c441779a550033e2164b31b761f13e9fb72  /home/yayoi/.local/state/strata-sycl/qwen4-arc-0178-opt-panel/build/libstrata_quant.a
 e676521008be671b21f1cf087ae5307b2deee358473d77b356cdc84400534be4  /home/yayoi/.local/state/strata-sycl/qwen4-arc-0178-opt-panel/build-inputs.sha256
 84f0fa0321070b89d4825d127e5e99f7fad1ce71d864739dd08e9e6d6067e572  /home/yayoi/.local/state/strata-sycl/qwen4-arc-0178-opt-panel/patches.sha256
@@ -64,8 +68,8 @@ ulimit -c 0
 check
 out=$(mktemp -d /tmp/strata-q4-gumix-XXXXXXXX)
 echo "$rev $out"
-timeout 180 "$compiler/bin/icpx" -std=c++20 -fsycl -O3 -Xarch_host -fno-associative-math -ffp-contract=off -fsycl-targets=spir64 \
-    -Xarch_host -march=znver3 -pthread "$dir/decode.cpp" "$state/build/libstrata_quant.a" -o "$out/screen"
+timeout 900 "$compiler/bin/icpx" -std=c++20 -fsycl -O3 -Xarch_host -fno-associative-math -ffp-contract=off -fsycl-targets=spir64_gen -fsycl-device-code-split=per_kernel -fsycl-max-parallel-link-jobs=5 -Xsycl-target-backend=spir64_gen "-device bmg-g21 -options -cl-fp32-correctly-rounded-divide-sqrt" \
+    -Xarch_host -march=znver3 -pthread -I"$src/engine/include" "$dir/decode.cpp" "$state/build/libstrata_kernels.a" "$state/build/libstrata_core.a" /usr/lib/x86_64-linux-gnu/libze_loader.so "$state/build/libstrata_kernels_cpu.a" "$state/build/libstrata_quant.a" -o "$out/screen"
 sha256sum "$out/screen" | tee "$out/build.sha256"
 stat -c %s "$out/screen"
 for mode in trace clean; do
@@ -85,13 +89,14 @@ for mode in trace clean; do
         STRATA_COPY_ENGINE=0 STRATA_SYCL_PREFILL_SAME_QUEUE=1 STRATA_SYCL_VERIFY_NATIVE_CAPTURE=0 \
         SYCL_CACHE_PERSISTENT=0 ZES_ENABLE_SYSMAN=0 'UR_LOG_LEVEL_ZERO=level:warning;flush:warning;output:stderr' \
         "${extra[@]}" "$out/screen" "$t" "$s" "$mode") >"$out/$mode" 2>&1
-    grep -E '^(device |routed |checked |legacy |down |gate |pool |time |decode PASS)' "$out/$mode"
+    grep -E '^(device |routed |checked |error |down |gate |pool |time |decode PASS)' "$out/$mode"
     grep -q '^decode PASS$' "$out/$mode"
+    test "$(grep -c '^error ' "$out/$mode")" = 8
     test "$(grep -c '^checked ' "$out/$mode")" = 4
     test "$(grep -c '^gate ' "$out/$mode")" = 4
     test "$(grep -c '^down ' "$out/$mode")" = 4
     if [[ $mode == trace ]]; then
-        test "$(grep -c '<--- urEnqueueKernelLaunch.*UR_RESULT_SUCCESS' "$out/$mode")" = 73
+        test "$(grep -c '<--- urEnqueueKernelLaunch.*UR_RESULT_SUCCESS' "$out/$mode")" = 74
     else
         test "$(grep -c '^time ' "$out/$mode")" = 64
     fi

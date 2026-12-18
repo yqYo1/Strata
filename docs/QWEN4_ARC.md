@@ -16624,3 +16624,19 @@ Retire binary and logs. Same sample columns.
     clean 1728 09dbeb0b43170f0ef3531f1e6d798a16e184dc81b1464729f8d1648051f1e3ac
     screen 405840 e2ed4c9a640ea03500731ad0fed3fd41508ef4be5f50bd7720d51ad6a606e2b1
     trace 197939 434973757cb3f13abbeb61352f47d56ee9229cd3c9d7770df8d04a3b9d05b039
+
+#### Compare native grouped dispatch on the B570
+
+Rebuild the standalone with G23 archives and BMG-G21 AOT including
+correctly rounded division. Same slices, fixed shapes, no setup or
+DMA in the timed operation. Arm 0 calls G23 quantize_q8_1_rows and
+native_expert_grouped as in verify.cpp, 64 capacity, 32 active groups
+with destinations already in group order. 1 ordered Q8 GU and old
+ordered down, 2 mixed GU, 3 shared down with fusion on L0 only.
+Prior individual screens stand. Require previous candidate guards,
+74 traced launches (four native per layer), finite outputs, identical
+self replay in clean and report local relative L2 vs the efc99a4092
+common double contract. G23 uses different Q8_1 arithmetic and is
+not the accuracy oracle. Stop on mismatch. Repeat a2e2800a24 timing
+with four paired wins required per adjacent contrast and each vs 0.
+Component screen only. Retire temporary binary and logs after review.
