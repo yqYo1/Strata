@@ -98,7 +98,7 @@ def main():
         if order>=0:
             child.pop("UR_ENABLE_LAYERS")
         try:
-            log=command([target,str(order)],tmp,child,240)
+            log=command([target,str(order),"1"],tmp,child,240)
         finally:
             journal=subprocess.check_output(["journalctl","-k","--since","@"+str(start),"--no-pager"],text=True,timeout=30)
             check(not re.search(r"gpu hang|gpu reset|devcoredump|xe 0000:05:00.0:.*(reset|wedged|\*error\*)",journal,re.I),"driver")

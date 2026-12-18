@@ -21698,3 +21698,33 @@ Give expanded A and packed B the same selected reuse per
 shape, with the same comparison and stop rules as the first
 product test. This checks combined speed against equally
 tiled signed byte products before evaluating packing costs.
+
+9302466365 passed all checks. With matched selected reuse,
+packed won in both orders for each shape. Keep this prefill
+choice for activation preparation and real operand checks.
+No model speed comparison yet. Temporary products retired.
+
+    build {'decode.o': (6112, 'e3ac3e20287a0703027afb1e5b548dd7ae34bbedbc3d173473d2add65ded5d9c'), 'component': (410960, '79e338522895eb81b7ed147908973221504a4b250ccfff8a9d03279e3fad992a')}
+
+    0 2048 4 50.6402 36.7583 33.5105 47.9644 48.0137 33.4982 33.5161 47.9389 48.6393 34.3208 1.4172
+    0 2048 6 51.4408 44.1659 44.2331 51.3546 51.4088 44.1755 44.1292 51.6262 51.4576 44.1759 1.1648
+    0 512 4 59.5144 35.8916 35.7792 59.4580 59.5189 35.7467 35.8042 59.4479 59.4848 35.8054 1.6613
+    0 512 6 62.3490 51.0980 50.9019 62.3160 62.3272 50.9350 50.8817 62.2317 62.3060 50.9541 1.2228
+    1 2048 4 41.0792 49.9076 48.1538 33.3918 33.2991 48.0593 48.0927 33.2695 48.5534 35.2599 1.3770
+    1 2048 6 43.7980 51.4574 51.5076 43.8370 43.9250 51.6116 51.4675 43.8481 51.5110 43.8520 1.1747
+    1 512 4 36.0985 59.5035 59.4760 36.0324 35.9548 59.4866 59.4700 36.0633 59.4840 36.0373 1.6506
+    1 512 6 50.9690 62.2375 62.2211 50.9576 50.9056 62.2820 62.2232 50.9860 62.2409 50.9545 1.2215
+
+### Row-scaled single-token decode feasibility
+
+Use the same committed controller with device argument 1,
+selecting a separate SG16 kernel. Use the fork's packed
+weights unchanged and split K across eight subgroups. A signed
+bytes vs B packed with unsigned by signed oneAPI dot_acc.
+Use consecutive A8 for A, even/odd A8 for B, prepared outside
+timing. Require exact AVX2, GPU and scalar integer and GPU FP32
+checks on 32 distinct single rows in validation. Clean processes
+check row 3 per arm before timing and final row 31 after 256
+submissions cycling all rows. Same two orders, timing gate,
+stop and retirement. No claim about emitted instructions,
+production geometry frequencies or end-to-end TG.

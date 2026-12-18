@@ -1,5 +1,6 @@
 // Original row-scaled expert diagnostic. Xe2 operand convention from our X2A tests.
 #include <sycl/sycl.hpp>
+#include <sycl/ext/oneapi/dot_product.hpp>
 #include <sycl/ext/intel/esimd.hpp>
 #include <sycl/ext/intel/experimental/esimd/math.hpp>
 #include <algorithm>
@@ -96,6 +97,61 @@ void prefill_reuse(sycl::queue& q, Device d, int strips, int groups, int experts
     });
 }
 
+// Decode one token per expert, independently of prefill's M tiling.
+// Each group owns 16 channels and divides K among contiguous subgroups.
+template<int bits,bool packed,bool trace,int parts>
+void decode_one(sycl::queue& q,Device d,int n,int groups,int experts,int row) {
+    using sycl::ext::oneapi::dot_acc;
+    q.submit([&](sycl::handler& h) {
+        sycl::local_accessor<I,1> partial(parts*16,h);
+        h.parallel_for(sycl::nd_range<1>(n*experts*parts,16*parts),
+                [=](sycl::nd_item<1> it) [[sycl::reqd_sub_group_size(16)]] {
+            int strip=it.get_group_linear_id(), id=it.get_local_linear_id();
+            int lane=id%16, part=id/16, expert=strip/(n/16);
+            int r=strip*16+lane, j=expert*32+row;
+            I acc=0;
+            for(int t=part;t<groups;t+=parts) {
+                int w=strip*groups+t, a=(j/8*groups+t)*8+j%8;
+                int meta=d.meta[w*16+lane], gain=meta>>3;
+                I dot=0;
+                if constexpr(packed) {
+#pragma unroll
+                    for(int p=0;p<4;++p) {
+                        U code=d.low[w*64+16*p+lane];
+                        U even=code&0x0f0f0f0f, odd=(code>>4)&0x0f0f0f0f;
+                        if constexpr(bits==6) {
+                            U x=(d.high[w*32+16*(p/2)+lane]>>(16*(p%2)))&65535;
+                            x^=0xaaaa;
+                            x=(x|(x<<8))&0x00ff00ff;
+                            x=(x|(x<<4))&0x0f0f0f0f;
+                            even|=(x&0x03030303)<<4;
+                            odd|=(x&0x0c0c0c0c)<<2;
+                        }
+                        dot=dot_acc(even,d.a[a*8+2*p],dot);
+                        dot=dot_acc(odd,d.a[a*8+2*p+1],dot);
+                    }
+                    int b=((meta&7)^4)-4;
+                    dot=2*dot-(bits==6?63+4*b:15+b)*d.sums[a];
+                } else {
+#pragma unroll
+                    for(int p=0;p<8;++p)
+                        dot=dot_acc(sycl::bit_cast<I>(d.expanded[w*128+16*p+lane]),d.a[a*8+p],dot);
+                }
+                acc+=dot*gain;
+            }
+            partial[id]=acc;
+            sycl::group_barrier(it.get_group());
+            if(part==0) {
+#pragma unroll
+                for(int p=1;p<parts;++p) acc+=partial[p*16+lane];
+                if constexpr(trace) d.raw[r]=acc;
+                d.out[r]=(float(acc)*float(sycl::bit_cast<sycl::half>(d.scale[r])))*d.step[j];
+            }
+        });
+    });
+}
+
+
 struct Arena {
     sycl::queue& q;
     Vec<void*> allocations;
@@ -122,7 +178,7 @@ struct Arena {
 };
 
 template<int bits>
-void test(sycl::queue& q,int k,int order) {
+void test(sycl::queue& q,int k,int order,bool decode) {
     const int n=1048576/k, groups=k/32, count=16;
     Vec<U> lo(n*k/8),hi(n*k/16),expanded(n*k/4);
     Vec<B> meta(n*groups);
@@ -138,7 +194,8 @@ void test(sycl::queue& q,int k,int order) {
             int v=j==0?127:j==1?-127:j==2?0:int(gen()%255)-127;
             int at=(j/8*groups+i/32)*8+j%8;
             plain[j*k+i]=int8_t(v);
-            a[at*8+i%32/4]|=std::bit_cast<I>((U(v)&255)<<(8*(i%4)));
+            int offset=decode ? i%32/8*8+(i%2)*4+(i%8)/2 : i%32;
+            a[at*8+offset/4]|=std::bit_cast<I>((U(v)&255)<<(8*(offset%4)));
             sums[at]+=v;
         }
     }
@@ -177,6 +234,38 @@ void test(sycl::queue& q,int k,int order) {
              mem.upload(sums,count),mem.upload(step,count),mem.upload(Vec<I>(n*32),count),
              mem.upload(Vec<float>(n*32),count)};
     auto run=[&]<bool packed>(bool timing) {
+        if(decode) {
+            Vec<I> dot(n);
+            Vec<float> y(n);
+            auto reference=[&](int j) {
+                for(int r=0;r<n;++r) {
+                    int i=(j/8*(n/16)+r/16)*128+j%8*16+r%16;
+                    dot[r]=raw[i];
+                    y[r]=expected[i];
+                }
+            };
+            for(int j=timing?3:0;j<(timing?4:32);++j) {
+                reference(j);
+                q.memset(d.raw,0x80,n*count*4);
+                q.memset(d.out,0xff,n*count*4);
+                decode_one<bits,packed,true,8>(q,d,n,groups,count,j);
+                mem.verify(d.raw,dot,count);
+                mem.verify(d.out,y,count);
+                q.memset(d.out,0xff,n*count*4);
+                decode_one<bits,packed,false,8>(q,d,n,groups,count,j);
+                mem.verify(d.out,y,count);
+            }
+            if(!timing) return;
+            auto start=Clock::now();
+            for(int i=0;i<256;++i) decode_one<bits,packed,false,8>(q,d,n,groups,count,i%32);
+            q.wait_and_throw();
+            double us=std::chrono::duration<double,std::micro>(Clock::now()-start).count();
+            if(us<1000) throw std::runtime_error("short timing");
+            reference(31);
+            mem.verify(d.out,y,count);
+            std::printf("time %d %d %d %.4f\n",k,bits,int(packed),us/256);
+            return;
+        }
         auto launch=[&]<bool trace>() {
             if constexpr(bits==4) {
                 if(k==512) return prefill_reuse<bits,trace,4,packed>(q,d,n/16,groups,count);
@@ -209,15 +298,16 @@ void test(sycl::queue& q,int k,int order) {
 }
 
 int main(int argc,char** argv) try {
-    if(argc!=2) return 2;
+    if(argc!=3) return 2;
     int order=std::stoi(argv[1]);
+    bool decode=std::stoi(argv[2])==1;
     sycl::queue q(sycl::gpu_selector_v,[](sycl::exception_list es){
         for(auto &e:es) std::rethrow_exception(e);
     },sycl::property::queue::in_order{});
     auto name=q.get_device().get_info<sycl::info::device::name>();
     if(name.find("B570")==std::string::npos || q.get_backend()!=sycl::backend::ext_oneapi_level_zero) return 3;
     std::puts(name.c_str());
-    for(int k:{2048,512}) { test<4>(q,k,order); test<6>(q,k,order); }
+    for(int k:{2048,512}) { test<4>(q,k,order,decode); test<6>(q,k,order,decode); }
     std::puts("PASS");
 } catch(const std::exception& e) {
     std::fprintf(stderr,"%s\n",e.what());
