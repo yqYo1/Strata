@@ -126,7 +126,7 @@ struct Pool {
                 hits+=n;
             }
             select_frame(i);
-            native_upload(i,l.fmt.gu_type,l.fmt.d_type,groups,l.fmt.bytes,records,hits);
+            native_upload(i,l.fmt.gu_type,l.fmt.d_type,groups,l.fmt.bytes,records,hits,f.batch);
             f.host0.assign(f.batch*8*width,-12345.f);
             f.gpu0.resize(64*width);
             f.ref0=f.shared;
@@ -159,10 +159,11 @@ struct Pool {
         check(frames.size()==480);
         for(int sample=0;sample<12;++sample) {
             int m=std::min(sample%8,7-sample%8);
-            mode=order?3-m:m;
+            int arm=order?3-m:m;
+            mode=arm;
 #ifdef ROW_NATIVE
             std::unique_ptr<native::ExpertPool> g25;
-            if(!mode) {
+            if(arm<2) {
                 check(!pthread_setaffinity_np(pthread_self(),sizeof(allowed),&allowed));
                 g25=std::make_unique<native::ExpertPool>(5,true,true);
                 auto cpus=g25->worker_cores();
@@ -171,13 +172,15 @@ struct Pool {
                 for(int i=0;i<5;++i) check(cpus[i]==i+1);
                 pin(0);
             }
+            if(arm==2) mode=1;
+            reset_results();
             auto wall=Clock::now();
             double cpu=process_ms();
-            if(mode)
+            if(arm>=2)
 #endif
             {
-            remaining=480;
-            start.arrive_and_wait();
+                remaining=480;
+                start.arrive_and_wait();
             }
             for(int frame=0;frame<480;++frame) {
                 auto& f=frames[frame];
@@ -187,59 +190,72 @@ struct Pool {
                 auto ids=f.ids;
                 auto res=f.res;
                 select_frame(frame);
+#ifndef ROW_NATIVE
                 std::fill_n(out,64*2048,-12345.f);
                 concurrent_setup(batch);
                 auto begin=Clock::now();
-#ifdef ROW_NATIVE
-                if(!mode) {
-                    native_submit(frame,batch);
+#else
+                out=select_results(frame);
+                if(arm<2) {
+                    native_submit(frame,batch,arm==1);
                     native_frame(layers[l],f,out,g25.get());
                     native_finish(frame,batch);
                 } else
 #endif
                 {
-                uint64_t used=0;
-                length=0;
-                for(int i=0;i<8*batch;++i) {
-                    if(res[ids[i]]>=0 || ((used>>i)&1)) continue;
-                    auto& job=tasks[length++];
-                    job.record=Layout::expert(file,l,ids[i]);
-                    job.slot[0]=i;
-                    job.count=1;
-                    for(int j=i+1;j<8*batch;++j) if(ids[j]==ids[i]) {
-                        job.slot[1]=j;
-                        job.count=2;
-                        used|=uint64_t(1)<<j;
-                        break;
+                    uint64_t used=0;
+                    length=0;
+                    for(int i=0;i<8*batch;++i) {
+                        if(res[ids[i]]>=0 || ((used>>i)&1)) continue;
+                        auto& job=tasks[length++];
+                        job.record=Layout::expert(file,l,ids[i]);
+                        job.slot[0]=i;
+                        job.count=1;
+                        for(int j=i+1;j<8*batch;++j) if(ids[j]==ids[i]) {
+                            job.slot[1]=j;
+                            job.count=2;
+                            used|=uint64_t(1)<<j;
+                            break;
+                        }
                     }
+                    cursor.store(0,std::memory_order_relaxed);
+                    release_jobs();
+                    --remaining;
+                    try { concurrent_submit(l,batch); }
+                    catch(...) { drain(); throw; }
+                    drain();
+                    concurrent_finish(batch);
                 }
-                cursor.store(0,std::memory_order_relaxed);
-                release_jobs();
-                --remaining;
-                try { concurrent_submit(l,batch); }
-                catch(...) { drain(); throw; }
-                drain();
-                concurrent_finish(batch);
-                }
-                auto elapsed=Clock::now()-begin;
-                if(sample>=4) totals[mode][order*2+(sample-4)/4]+=std::chrono::duration<double,std::milli>(elapsed).count();
 #ifdef ROW_NATIVE
-                if(!mode) {
+            }
+            auto elapsed=Clock::now()-wall;
+            cpu=process_ms()-cpu;
+            if(sample>=4) {
+                double ms=std::chrono::duration<double,std::milli>(elapsed).count();
+                totals[arm][order*2+(sample-4)/4]+=ms;
+                std::printf("cost %d %.5f %.5f\n",arm,cpu,ms);
+            }
+            g25.reset();
+            for(int frame=0;frame<480;++frame) {
+                auto& f=frames[frame];
+                int batch=f.batch;
+                auto ids=f.ids;
+                auto res=f.res;
+                out=select_results(frame);
+                if(arm<2) {
                     for(int i=0;i<8*batch;++i) if(res[ids[i]]<0)
                         check(!std::memcmp(out+2048*i,f.host0.data()+2048*i,2048*sizeof(float)));
                     concurrent_validate(batch,f.gpu0.data(),f.ref0.data());
                     continue;
                 }
+#else
+                auto elapsed=Clock::now()-begin;
+                if(sample>=4) totals[mode][order*2+(sample-4)/4]+=std::chrono::duration<double,std::milli>(elapsed).count();
 #endif
                 for(int i=0;i<8*batch;++i) if(res[ids[i]]<0)
                     check(!std::memcmp(out+2048*i,f.exact.data()+2048*i,2048*sizeof(float)));
                 concurrent_validate(batch,f.gpu.data(),f.expected.data());
             }
-#ifdef ROW_NATIVE
-            cpu=process_ms()-cpu;
-            if(sample>=4) std::printf("cost %d %.5f %.5f\n",mode,cpu,
-                std::chrono::duration<double,std::milli>(Clock::now()-wall).count());
-#endif
         }
     }
 };

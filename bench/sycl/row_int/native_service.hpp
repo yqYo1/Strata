@@ -88,8 +88,10 @@ static void native_frame(const NativeLayer& layer, Frame& f, float* output, nati
     }
 }
 
-void native_upload(int,int,int,int,size_t,const uint8_t* const*,int);
-void native_submit(int,int);
+void native_upload(int,int,int,int,size_t,const uint8_t* const*,int,int);
+void reset_results();
+float* select_results(int);
+void native_submit(int,int,bool=false);
 void native_finish(int,int);
 void native_read(float*);
 

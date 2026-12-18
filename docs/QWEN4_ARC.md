@@ -25041,3 +25041,20 @@ validation. The native kernel repeat cannot exclude a
 common error in its own arithmetic. Keep fixture for
 deferred validation with continuous service and G25
 activation reuse sensitivity.
+
+Continuous service comparison. Same inputs and recipe as
+b5b7b3a986, original checks, launch order and retirement.
+Keep a separate mapped, device and merged output region
+for every frame. Poison before each sweep. Verify after
+each full sweep, outside wall and process CPU timers.
+Measure the whole 480-frame invocation including dispatch,
+per-frame waits and combine. No actual graph or cache fill.
+
+0 native as before. 1 same with precomputed G25 GPU A8
+to approximate free reuse. 2 row-v1 CPU-first standard
+release and spin completion. 3 row-v1 spin both. Compare
+1 vs 0, 3 vs 2 and each row arm vs both native arms.
+Require lower wall mean in both processes per claim and
+same exact checks. CPU/wall includes process-wide waits
+and submission, no utilization or energy claim. Keep trace
+through the result for retirement review.
