@@ -35,7 +35,9 @@ static V groups(V a,V b,V c,V d) {
 template<int Fmt,bool replay_borrow=false,int K>
 static float projection(const Byte* w,const Quantized<K>& a) {
     F even=_mm256_setzero_ps(), odd=even;
-    for(int k=0;k<K/256;++k,w+=Fmt/8) {
+    static_assert(Fmt!=q6soa || K==n);
+    const Byte* row=w;
+    for(int k=0;k<K/256;++k,w+=(Fmt==q6soa?192:Fmt/8)) {
         V t[8];
         auto x=a.x+k*256;
         F scale=_mm256_loadu_ps(a.scale+8*k);
@@ -50,7 +52,7 @@ static float projection(const Byte* w,const Quantized<K>& a) {
             uint16_t h[8];
             for(int i=0;i<8;++i) memcpy(h+i,w+34*i,2);
             d=_mm256_cvtph_ps(_mm_loadu_si128((const __m128i*)h));
-        } else if constexpr(Fmt==q6) {
+        } else if constexpr(Fmt==q6||Fmt==q6soa) {
             // 32 unsigned codes times signed activations. Subtract the
             // zero point per half group before applying signed scales.
             for(int i=0;i<8;++i) {
@@ -61,7 +63,7 @@ static float projection(const Byte* w,const Quantized<K>& a) {
                 V p=_mm256_maddubs_epi16(v,load(x+32*i));
                 t[i]=_mm256_madd_epi16(p,_mm256_set1_epi16(1));
             }
-            d=_mm256_set1_ps(fp16(w+208));
+            d=_mm256_set1_ps(fp16(Fmt==q6soa?row+1664+2*k:w+208));
         } else {
             V mask=_mm256_set1_epi8(15);
             for(int i=0;i<4;++i) {
@@ -83,9 +85,9 @@ static float projection(const Byte* w,const Quantized<K>& a) {
         V first=groups(t[0],t[1],t[2],t[3]),last=groups(t[4],t[5],t[6],t[7]);
         V de=_mm256_permute2x128_si256(first,last,0x20);
         V od=_mm256_permute2x128_si256(first,last,0x31);
-        if constexpr(Fmt==q6) {
+        if constexpr(Fmt==q6||Fmt==q6soa) {
             V sums=load(a.sum+16*k);
-            V scales=_mm256_cvtepi8_epi16(_mm_loadu_si128((const __m128i*)(w+192)));
+            V scales=_mm256_cvtepi8_epi16(_mm_loadu_si128((const __m128i*)(Fmt==q6soa?row+1536+16*k:w+192)));
             auto low=[](V v){return _mm256_srai_epi32(_mm256_slli_epi32(v,16),16);};
             auto high=[](V v){return _mm256_srai_epi32(v,16);};
             auto center=[](V v,V s) {

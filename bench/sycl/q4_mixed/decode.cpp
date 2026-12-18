@@ -16,6 +16,9 @@
 using Byte=uint8_t;
 constexpr int rows=512, n=2048, jobs=64, passes=64;
 constexpr int q4=1152,q6=1680,q8=2176;
+// A tag, never a byte count. SOA is restricted to 2048-wide up rows.
+constexpr int q6soa=-6;
+constexpr int stride_of(int format) { return format==q6soa?q6:format; }
 struct Matrix {
     int stride;
     std::vector<Byte> data;
@@ -23,6 +26,26 @@ struct Matrix {
         data(p.data.begin(),p.data.begin()+32*p.bytes()) {}
     const Byte* at(int id,int r=0) const { return data.data()+(id*rows+r)*stride; }
 };
+static bool pack_up(Matrix& up, std::vector<Byte>& packed, size_t expert_bytes) {
+    if(up.stride!=q6) return false;
+    for(int e=0;e<32;++e) for(int r=0;r<rows;++r) {
+        Byte* src=up.data.data()+(e*rows+r)*q6;
+        Byte* dst=packed.data()+e*expert_bytes+rows*q4+r*q6;
+        if(memcmp(src,dst,q6)) return false;
+        for(int k=0;k<8;++k) {
+            memcpy(dst+192*k,src+210*k,192);
+            memcpy(dst+1536+16*k,src+210*k+192,16);
+            memcpy(dst+1664+2*k,src+210*k+208,2);
+        }
+        for(int i=0;i<q6;++i) {
+            int j=i%210,b=i/210;
+            int pos=j<192?192*b+j:j<208?1536+16*b+j-192:1664+2*b+j-208;
+            if(dst[pos]!=src[i]) return false;
+        }
+        memcpy(src,dst,q6);
+    }
+    return true;
+}
 struct Pair {const Matrix& g; const Matrix& u;};
 static double half(const Byte* p) {
     uint16_t d;
@@ -335,12 +358,13 @@ int main(int argc,char** argv) {
       Matrix dn(original.roles[2]);
       for(int arm=0;arm<4;++arm) {
           auto layout=original;
-          if(arm&1) layout.roles[0]=mixed.roles[0];
+          if(arm>0) layout.roles[0]=mixed.roles[0];
           if(arm&2) layout.roles[1]=mixed.roles[1];
           gates.emplace_back(layout.roles[0]);
           ups.emplace_back(layout.roles[1]);
           std::vector<Byte> packed(32*layout.bytes());
           layout.pack(0,32,packed);
+          if(arm==3 && !pack_up(ups.back(),packed,layout.bytes())) return 56;
           q.memcpy(weights[arm],packed.data(),packed.size()).wait_and_throw();
           DevicePlan table{};
           table.counts[0]=32;
@@ -372,8 +396,8 @@ int main(int argc,char** argv) {
               switch(arm) {
                   case 0: project.template operator()<q8,q8>(); break;
                   case 1: project.template operator()<q4,q8>(); break;
-                  case 2: project.template operator()<q8,q6>(); break;
-                  case 3: project.template operator()<q4,q6>(); break;
+                  case 2: project.template operator()<q4,q6>(); break;
+                  case 3: project.template operator()<q4,q6soa>(); break;
               }
           };
           graph_api::command_graph graph(q.get_context(),q.get_device());
@@ -386,7 +410,8 @@ int main(int argc,char** argv) {
           direct();
           q.memcpy(y.data(),out,y.size()*4);
           q.memcpy(check.data(),down_y,check.size()*4).wait_and_throw();
-          validate(plan,{gates.back(),ups.back()},inputs,y.data());
+          validate(plan,{gates.back(),ups[arm==3?2:arm]},inputs,y.data());
+          if(arm==3 && memcmp(check.data(),ref[2].data(),check.size()*4)) return 57;
           for(int j=0;j<32;++j) if(word(y.data()+count+j)!=~0u ||
               word(check.data()+jobs*n+j)!=~0u) return 51;
           for(int i=0;i<jobs*n;++i) if(!std::isfinite(check[i])) return 52;
@@ -399,7 +424,7 @@ int main(int argc,char** argv) {
       auto cpu=[&](int arm) {
           Pair m{gates[arm],ups[arm]};
           for(int i=0;i<jobs;++i)
-              cpu_row(m,dn,inputs,plan.single[i].expert,i%tokens,check.data()+i*n);
+              cpu_row(arm==3,m,dn,inputs,plan.single[i].expert,i%tokens,check.data()+i*n);
       };
       for(int a=0;a<4;++a) {
           memset(check.data(),255,check.size()*4);

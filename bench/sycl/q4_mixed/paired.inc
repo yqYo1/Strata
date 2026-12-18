@@ -5,7 +5,9 @@ static void pair_row(const Byte* w,const Quantized<K>* x,Route rt,sycl::sub_grou
                      float* out,int pos,const int* tok,const int* dst) {
     int g=sg.get_local_linear_id()%8;
     float even[T]={},odd[T]={};
-    for(int k=0;k<K/256;++k,w+=F/8) {
+    static_assert(F!=q6soa || K==n);
+    const Byte* row=w;
+    for(int k=0;k<K/256;++k,w+=(F==q6soa?192:F/8)) {
         sycl::uint4 lo,hi;
         float d,m=0;
         int sc=1,mn=0;
@@ -16,16 +18,17 @@ static void pair_row(const Byte* w,const Quantized<K>* x,Route rt,sycl::sub_grou
             sc=g<4?w[4+g]&63:(w[g]>>6)*16+(w[8+g]&15);
             mn=g<4?w[8+g]&63:(w[4+g]>>6)*16+(w[8+g]>>4);
             d=fp16(w); m=fp16(w+2);
-        } else if constexpr(F==q6) {
+        } else if constexpr(F==q6||F==q6soa) {
             auto codes=[&](int pos) {
-                auto low=plane(w+64*(g/4)+32*(g%2)+pos,k%2);
-                auto high=plane(w+128+32*(g/4)+pos,k%2);
+                auto low=plane(w+64*(g/4)+32*(g%2)+pos,F==q6 && k%2);
+                auto high=plane(w+128+32*(g/4)+pos,F==q6 && k%2);
                 return ((low>>(4*((g/2)%2)))&0x0f0f0f0fu) |
                        (((high>>(2*(g%4)))&0x03030303u)<<4);
             };
             lo=codes(0); hi=codes(16);
-            d=fp16(w+208);
-            sc=int8_t(w[192+2*g]); mn=int8_t(w[193+2*g]);
+            d=fp16(F==q6soa?row+1664+2*k:w+208);
+            auto scales=F==q6soa?row+1536+16*k:w+192;
+            sc=int8_t(scales[2*g]); mn=int8_t(scales[2*g+1]);
         } else {
             static_assert(F==q8);
             lo=plane(w+34*g+2,g%2==0);
@@ -43,7 +46,7 @@ static void pair_row(const Byte* w,const Quantized<K>* x,Route rt,sycl::sub_grou
                 v+=dot4(hi[j],word(bytes+16+4*j));
             }
             float e=d*(sc*u),o=d*(sc*v);
-            if constexpr(F==q6) {
+            if constexpr(F==q6||F==q6soa) {
                 e=d*(sc*(u-32*a.sum[16*k+2*g]));
                 o=d*(mn*(v-32*a.sum[16*k+2*g+1]));
             }
@@ -100,8 +103,8 @@ static void paired(sycl::queue& q,DecodeGroups plan,int grid,const Quantized<K>*
                 Route rt{group,first,take};
                 if constexpr(K==n) {
                     if(pos<rows) pair_tile<G>(base+pos*G,x,rt,sg,y,pos,plan.tok,plan.dst);
-                    else pair_tile<U>(base+rows*G+(pos-rows)*U,x,rt,sg,y,pos,plan.tok,plan.dst);
-                } else pair_tile<D>(base+rows*(G+U)+pos*(D/4),x,rt,sg,y,pos,plan.tok,plan.dst);
+                    else pair_tile<U>(base+rows*G+(pos-rows)*stride_of(U),x,rt,sg,y,pos,plan.tok,plan.dst);
+                } else pair_tile<D>(base+rows*(G+stride_of(U))+pos*(D/4),x,rt,sg,y,pos,plan.tok,plan.dst);
                 first+=take;
             }
         }

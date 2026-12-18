@@ -17300,3 +17300,18 @@ Q6 extraction cost independently. Retire checked files.
     clean 3227 2be95d15c5f2df4a12a66f11964d78638d813e61c71153460b5b8436cdc16115
     screen 1570568 bbc6232fabe7addfb8f1e29b30d5dc71a1d6d2ae4e964d0fb2f5700ab5ba2432
     trace 238365 09be54567647c95945944f594199ca43e6bed4594be0bb2aebd48b4463993f36
+
+##### Q6 up plane alignment
+
+Q4/Q6 lost to Q4/Q8 on GPU in both layers despite fewer bytes.
+Isolate the odd 210-byte block load repairs by grouping the eight
+code fields, scales and half multipliers in each up row. No padding,
+retraining or arithmetic changes. Same G24 component run.bash,
+checks and 01233210 order as 362480c0cb, arms Q8/Q8, Q4/Q8,
+Q4/Q6, Q4/Q6 aligned. Require byte inverse on all transformed rows,
+unchanged down and scalar GU checks against original bytes, exact
+final equality 2 vs 3 and CPU vs GPU. Stop on failure. Require
+lower mean and at least three of four paired round wins per layer
+vs 2 for each device independently. Compare against 1 and 0 for
+context. Repack once outside timing. Keep samples and digests and
+retire transient files after verification. No model claim.

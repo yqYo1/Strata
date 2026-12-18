@@ -8,9 +8,9 @@ static DecodeGroups groups(DevicePlan* p,bool staged) {
     return {staged?p->ptr2:p->ptr,staged?p->start2:p->start,
             p->counts+(staged?2:0),p->dst,p->tok};
 }
-static void cpu_row(Pair m,const Matrix& dn,const Activation* inputs,int e,int tok,float* output) {
+static void cpu_row(bool soa,Pair m,const Matrix& dn,const Activation* inputs,int e,int tok,float* output) {
     alignas(64) float z[rows];
-    auto route=m.g.stride==q4?
+    auto route=soa?route_cpu<q4,32,q6soa>:m.g.stride==q4?
         (m.u.stride==q6?route_cpu<q4,32,q6>:route_cpu<q4,32,q8>):
         (m.u.stride==q6?route_cpu<q8,32,q6>:route_cpu<q8,32,q8>);
     route(m,{e,tok,1},inputs,z);
