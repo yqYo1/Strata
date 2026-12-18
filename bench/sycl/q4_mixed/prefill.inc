@@ -1,42 +1,30 @@
 #include "strata/kernels/iq_dequant_expert.hpp"
 
-// Prefill only. One lane owns eight contiguous output weights. Separate
-// projections into grid regions to keep each subgroup on a single format.
+// Prefill only. Neighbouring lanes read neighbouring codes, reusing
+// one packed byte for the low and high groups of each Q4 block.
 template<int F>
 static void prefill_run8(const Byte* w,int index,sycl::half* out) {
-    sycl::vec<sycl::half,8> values;
-    if constexpr(F==q8) {
-        w+=34*(index/32);
-        float scale=fp16(w);
+    w+=(F/8)*(index/256);
+    int lane=index%32;
 #pragma unroll
-        for(int j=0;j<8;++j) values[j]=sycl::half(scale*int8_t(w[2+index%32+j]));
-    } else {
-        w+=(F/8)*(index/256);
-        int pos=index%256, group=pos/32;
-        if constexpr(F==q4) {
+    for(int g=0;g<8;++g) {
+        float y;
+        if constexpr(F==q8) {
+            y=fp16(w+34*g)*int8_t(w[34*g+2+lane]);
+        } else if constexpr(F==q4) {
             auto s=w+4;
-            int sc=group<4?s[group]&63:(s[group+4]&15)+16*(s[group-4]>>6);
-            int mn=group<4?s[group+4]&63:(s[group+4]>>4)+16*(s[group]>>6);
-            float mul=fp16(w)*sc, bias=fp16(w+2)*mn;
-#pragma unroll
-            for(int j=0;j<8;++j) {
-                int code=(w[16+32*(group/2)+pos%32+j]>>(4*(group%2)))&15;
-                values[j]=sycl::half(mul*code-bias);
-            }
+            int sc=g<4?s[g]&63:(s[g+4]&15)+16*(s[g-4]>>6);
+            int mn=g<4?s[g+4]&63:(s[g+4]>>4)+16*(s[g]>>6);
+            int code=(w[16+32*(g/2)+lane]>>(4*(g%2)))&15;
+            y=fp16(w)*sc*code-fp16(w+2)*mn;
         } else {
             static_assert(F==q6);
-            int part=pos/128;
-            float mul=fp16(w+208)*int8_t(w[192+pos/16]);
-#pragma unroll
-            for(int j=0;j<8;++j) {
-                int lo=(w[64*part+32*(group%2)+pos%32+j]>>(4*((group/2)%2)))&15;
-                int hi=(w[128+32*part+pos%32+j]>>(2*(group%4)))&3;
-                values[j]=sycl::half(mul*(lo+16*hi-32));
-            }
+            int lo=(w[64*(g/4)+32*(g%2)+lane]>>(4*((g/2)%2)))&15;
+            int hi=(w[128+32*(g/4)+lane]>>(2*(g%4)))&3;
+            y=fp16(w+208)*int8_t(w[192+2*g+lane/16])*(lo+16*hi-32);
         }
+        out[g*32]=sycl::half(y);
     }
-    values.store(0,sycl::address_space_cast<sycl::access::address_space::global_space,
-                    sycl::access::decorated::no>(out));
 }
 
 static constexpr int elements=n*rows;
@@ -44,7 +32,8 @@ template<int Gate,int Up,int Down>
 static void prefill_expand(sycl::queue& q,const Byte* base,uint16_t* dst) {
     q.parallel_for(sycl::nd_range<1>{3*elements/8,128},[=](sycl::nd_item<1> item)
                    [[sycl::reqd_sub_group_size(16)]] {
-        int i=item.get_global_linear_id()*8;
+        int id=item.get_global_linear_id();
+        int i=(id/32)*256+id%32;
         int col=i%elements;
         auto y=reinterpret_cast<sycl::half*>(dst);
         auto gu=y+2*(col/n)*n+col%n;

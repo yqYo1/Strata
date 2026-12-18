@@ -17030,3 +17030,8 @@ lane mapping next. Retire files after verification.
     clean 2775 8705c06ee4876a24e3512ae881c75ec55d17b9b8de84e3c7d37f56d294c84395
     screen 57238720 5224d0dbc2f7a819f0c66ec00f7ff92e4c81c45b77edc4a4c1c70893c460e510
     trace 108727 95f5adff44f847b942d0ee21c2d9708531ff9595337306e45d550b4b677fc826
+
+Repeat 92f51699a6 with contiguous lanes instead of contiguous
+runs within lanes. Map 32 work-items to each 256 weights and
+store at stride 32 per lane. Same subgroup 16, group 128, all
+comparisons, references, stop and retirement criteria unchanged.
