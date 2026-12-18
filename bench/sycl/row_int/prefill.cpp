@@ -87,14 +87,16 @@ void prefill(sycl::queue& q, Device d, int strips, int groups, int experts) {
 }
 
 // Adjacent M tiles share one pair of weight loads and the decoded metadata.
-template<int bits, bool trace>
-void prefill_pair(sycl::queue& q, Device d, int strips, int groups, int experts) {
+template<int bits, bool trace, int reuse>
+void prefill_reuse(sycl::queue& q, Device d, int strips, int groups, int experts) {
     using V = e::simd<I,128>;
     using Row = e::simd<I,16>;
-    q.parallel_for(sycl::nd_range<1>(experts*2*strips,8),[=](sycl::nd_item<1> it) SYCL_ESIMD_KERNEL {
-        int id=it.get_global_linear_id(), tile=id/strips*2;
+    q.parallel_for(sycl::nd_range<1>(experts*(4/reuse)*strips,8),[=](sycl::nd_item<1> it) SYCL_ESIMD_KERNEL {
+        int id=it.get_global_linear_id(), tile=id/strips*reuse;
         int strip=tile/4*strips+id%strips;
-        V acc[2]={V(0),V(0)};
+        V acc[reuse];
+#pragma unroll
+        for(int i=0;i<reuse;++i) acc[i]=0;
         for(int t=0;t<groups;++t) {
             int w=strip*groups+t;
             auto m=e::convert<I>(e::block_load<B,16>(d.meta+w*16));
@@ -105,7 +107,7 @@ void prefill_pair(sycl::queue& q, Device d, int strips, int groups, int experts)
             e::simd<U,32> high;
             if constexpr(bits==6) high=e::block_load<U,32>(d.high+w*32);
 #pragma unroll
-            for(int i=0;i<2;++i) {
+            for(int i=0;i<reuse;++i) {
                 int at=(tile+i)*groups+t;
                 auto a=e::block_load<I,64>(d.a+at*64);
                 auto sum=e::block_load<I,8>(d.sums+at*8);
@@ -122,7 +124,7 @@ void prefill_pair(sycl::queue& q, Device d, int strips, int groups, int experts)
         auto h=e::block_load<H,16>(d.scale+strip*16);
         auto unit=e::convert<float>(h.template bit_cast_view<sycl::half>().read());
 #pragma unroll
-        for(int i=0;i<2;++i) {
+        for(int i=0;i<reuse;++i) {
             int base=((tile+i)*strips+id%strips)*128;
             if constexpr(trace) e::block_store<I,128>(d.raw+base,acc[i]);
             auto step=e::block_load<float,8>(d.step+8*(tile+i));
@@ -219,8 +221,8 @@ void test(sycl::queue& q,int k,int order) {
              mem.upload(Vec<float>(n*32),count)};
     auto run=[&]<bool pair>(bool timing) {
         auto launch=[&]<bool trace>() {
-            if constexpr(pair) prefill_pair<bits,trace>(q,d,n/16,groups,count);
-            else prefill<bits,true,trace>(q,d,n/16,groups,count);
+            if constexpr(pair) prefill_reuse<bits,trace,4>(q,d,n/16,groups,count);
+            else prefill_reuse<bits,trace,2>(q,d,n/16,groups,count);
         };
         q.memset(d.raw,0x80,n*32*count*4);
         q.memset(d.out,0xff,n*32*count*4);

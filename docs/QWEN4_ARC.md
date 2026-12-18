@@ -21658,3 +21658,23 @@ with A single packed tile and B two adjacent packed M tiles
 per work item. B halves the number of weight and metadata
 loads requested by work items at the cost of less parallelism
 and two accumulators. Keep independent decisions per shape.
+
+448ff81b48 passed all checks. Paired reuse won all four
+shapes in both orders (1.21 to 1.34 times). Products retired.
+Same columns as above.
+
+    build {'decode.o': (6112, 'e3ac3e20287a0703027afb1e5b548dd7ae34bbedbc3d173473d2add65ded5d9c'), 'component': (314224, 'c4717870e23940c5afa427299a6a5bb978054e706ce89e39b3ec51a81f3c7ffb')}
+
+    0 2048 4 48.3053 37.2448 33.5016 40.3864 40.3687 33.5046 33.4736 40.4036 42.3660 34.4312 1.2305
+    0 2048 6 58.5157 44.1376 44.0834 58.7974 58.7981 44.5269 44.5043 58.8779 58.7473 44.3131 1.3257
+    0 512 4 48.9949 39.3285 39.3140 48.8779 48.8673 39.3863 39.3352 49.0859 48.9565 39.3410 1.2444
+    0 512 6 64.7181 50.9460 50.9280 64.7182 64.6012 50.8918 50.8900 64.5788 64.6541 50.9139 1.2699
+    1 2048 4 33.5354 40.3674 40.3497 33.2983 33.2922 40.3816 40.3834 33.3089 40.3705 33.3587 1.2102
+    1 2048 6 43.8533 58.5776 58.5642 43.7778 44.1974 58.8832 58.9522 43.9915 58.7443 43.9550 1.3365
+    1 512 4 39.1104 49.0969 49.1152 39.0402 39.0262 48.8389 48.8945 39.0800 48.9864 39.0642 1.2540
+    1 512 6 50.9388 64.5680 64.5549 50.8021 50.9583 64.6202 64.4826 50.8600 64.5564 50.8898 1.2686
+
+Compare two tiles A vs four B with the same plan, data,
+checks and retirement. Four covers the full M32 with one
+quarter of the work items of single-tile dispatch. Check
+whether further reduced loads justify that loss of parallelism.
