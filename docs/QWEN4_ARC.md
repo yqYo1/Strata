@@ -25367,3 +25367,16 @@ and coverage after each window. Stop on build or input failure.
 Retain one temporary build for the placement diagnostic only.
 Freeze the executable receipt and controller before inference.
 This is not a performance comparison.
+
+Build 78a62bf1a8fb1eb47ef2ddc3741804d4a42bb723 at /tmp/strata-row-engine-9xhvxf5o
+succeeded. Products pinned in placement.py. Run that controller
+with isolated Python -IB at published HEAD, the build directory
+as STRATA_ROW_OBSERVER and row-mmap-bondn7mq as STRATA_ROW_OVERLAY.
+Use three independent first requests in stock, XOR 128 expert
+IDs per layer, stock order. Require full 19,524,485,120-byte
+prefill readback, 32 generated IDs after 32769 fresh tokens,
+both processors active, identical IDs, accepted/offered counts,
+lookups, slots and per-window visit counts. Hits must change
+then return. Stop on first failure. Retain compact receipts.
+This checks one short generation, not legacy G21 causality,
+arithmetic equivalence of every row or speed.
