@@ -16,8 +16,8 @@ from capture import SOURCE, HERE, LOCK, inputs, sweep_source
 from observe import assets, request, launch, WORK, MODEL
 from run import check, digest, git, ROOT
 
-BUILD_REV = "cfdc8476071a944ebc35cc49d8841d8bebe9e259"
-PRODUCTS = {"prefill.cpp": [498597, "7296eb3a7bb057fd45ad946ccafaa6e4054e3a4fddcba5860b29b57a5c78863a"], "prefill.cpp.o": [1377632, "8c4d631e6e11bfbf57b984c9f15a4233910fbb392ee9cfee1263620f82828a2c"], "libstrata_prefill.a": [7767278, "1bf4cf9b3abc3e4c661de00a9f9941866ff0cd19200c2e706e1357aab4c21877"], "strata": [165775496, "c4f6b190d8ffa0963fac28b6dfc5f5d0d5c32af95e9310c59e1962ae121ab4e8"], "sweep.o": [343272, "d4d093b8cc6b6feb2b0e24b44286067638a01c56c4dc28bf9f82073a2ddf5bde"]}
+BUILD_REV = "e9e423f11f5d454fc1ac573974a94e3146ffa553"
+PRODUCTS = {"prefill.cpp": [498597, "7296eb3a7bb057fd45ad946ccafaa6e4054e3a4fddcba5860b29b57a5c78863a"], "prefill.cpp.o": [1377632, "74988a49e62689373712bba6cb153f97c8d20ad9a4a0d49569be7bc6c6bafea6"], "libstrata_prefill.a": [7806130, "29ff71379ca1637dd215b9d6fb30d159acaf7f84fc0d3280324257e56b7c94a4"], "strata": [165784456, "e99b87198e36136137b5e28220bfdcbee520c67b56b9dcbb16e4ba21d98ff3be"], "sweep.o": [380168, "8830fec7b5646a701e838e1e587da7db03e0b122bf610ff0e589f505861d5307"]}
 OVERLAY = Path(os.environ["STRATA_ROW_OVERLAY"]).resolve()
 READY = "7c0ba39cfd96f9fe667e1015951889e29d1cc103c9733a82bf44d655768a349b"
 
@@ -40,12 +40,16 @@ def stamp(paths):
             for p in paths for s in (p.stat(),)}
 
 
-def trial(mode,validation,wire,ram):
+def trial(mode,phase,wire,ram):
     args,child=launch()
     child.update(STRATA_ROW_SWEEP=str(mode),STRATA_ROW_OVERLAY=str(ram))
-    if not validation:
+    if phase=="audit":
+        child["STRATA_ROW_CHECK_COPY"]="1"
+    else:
+        if phase=="profile":
+            child["STRATA_ROW_CLOCK"]="1"
         del child["UR_ENABLE_LAYERS"]
-    print("start",mode,validation,flush=True)
+    print("start",mode,phase,flush=True)
     start=int(time.time())
     try:
         r=subprocess.run(args,input=wire,env=child,cwd=SOURCE/"terminal",capture_output=True,timeout=540)
@@ -59,6 +63,17 @@ def trial(mode,validation,wire,ram):
     route,=re.findall(rb"^Q4 prefill calls=.+$",r.stderr,re.M)
     receipt=re.findall(rb"^ROWSWEEP .+$",r.stderr,re.M)
     print(done.decode(),route.decode(),receipt,flush=True)
+    checked=re.findall(rb"^ROWCOPY .+$",r.stderr,re.M)
+    clocks=re.findall(rb"^ROWCLOCK .+$",r.stderr,re.M)
+    check(checked==([b"ROWCOPY checked=19524485120"] if phase=="audit" else []),"readback")
+    check(len(clocks)==int(phase=="profile"),"observer")
+    if clocks:
+        print(clocks[0].decode(),flush=True)
+        parsed=re.fullmatch(rb"ROWCLOCK prep_ms=([0-9.]+) h2d_ms=([0-9.]+) work_ms=([0-9.]+)",clocks[0])
+        check(parsed and sum(map(float,parsed.groups()))<float(done.split()[3])
+              and all(float(x)>0 for x in parsed.groups()[1:]),"phases")
+    if checked:
+        print(checked[0].decode(),flush=True)
     fields=done.split()
     check(fields[1:3]==[b"1",b"32769"] and 0<float(fields[3])<540000 and
           fields[5] in (b"length",b"stop") and fields[8]==b"0" and fields[14]==b"32769","read")
@@ -103,17 +118,18 @@ def main(ram):
     check(wire.startswith(b"GEN 1 "),"one generation")
     print("request",hashlib.sha256(wire).hexdigest(),flush=True)
     orders=[]
-    for validation,sequence in [(True,[0,3]),(False,[0,1,2]),(False,[2,1,0])]:
+    for phase,sequence in [("audit",[4,5]),("profile",[2,4,5]),
+                           ("clean",[0,2,4,5]),("clean",[5,4,2,0])]:
         times={}
         for mode in sequence:
             verify()
             check(stamp(paths)==baseline,"inputs")
-            times[mode]=trial(mode,validation,wire,ram)
+            times[mode]=trial(mode,phase,wire,ram)
             check(stamp(paths)==baseline,"inputs")
-        if not validation:
+        if phase=="clean":
             orders.append(times)
     verify()
-    for a,b in [(2,1),(1,0),(2,0)]:
+    for a,b in [(4,2),(5,4),(5,2),(2,0),(4,0),(5,0)]:
         print("contrast",a,b,all(t[a]<t[b] for t in orders))
     print("closed",flush=True)
 

@@ -23402,3 +23402,112 @@ for the next matched transfer trial and placement replay.
 The model mapping stays for host staging and decode work.
 
 Verified and retired /tmp/strata-row-capture-4ug0_ais and its five products after the last comparison. No change to retained production or G25 builds.
+
+### Unbound prefill host staging and phase attribution
+
+Mode 2 at 171de3bf82 still cost 1790.30 ms more than G25.
+Use the identical cfdc847607 build command and recipe with
+updated sweep.cpp only. Keep the validated in-order compute
+queue and driver settings. Mode 4 adds a reusable host USM
+slab with synchronous CPU copy immediately before H2D. Mode
+5 starts preparing layer n+1 on a host worker once the layer
+n H2D event completes. Join before submitting that next H2D.
+No GPU queue change. Compare with mode 2, plain tmpfs mapping
+and mode 0, production G25. Keep the 171de3bf82 workload,
+hashes, slot, restore, process and safety checks.
+
+Validate 4 and 5 with full byte readback against the mapping.
+Measure fenced phase intervals separately in 2,4,5 without
+readback. Prep counts exposed host copy or join, H2D includes
+submission and wait, work includes activation prep through
+scatter, group uploads, worker launch and completion drain.
+These disjoint regions exclude allocation and earlier routing.
+No claim of bus saturation. Repetition and speed from observer-free
+independent runs 0245 and 5420 only. Require lower prompt
+time twice for 4/2, 5/4, 5/2 and each versus stock separately.
+Mode 5 requires mode 4 storage, even if 4 loses to 2. Preserve
+all results. Stop on error. No adoption or decode measurement.
+Review the temporary executable and archive after this trial.
+
+Built e9e423f11f5d454fc1ac573974a94e3146ffa553 in
+/tmp/strata-row-capture-14jo5g2_. Use as STRATA_ROW_OBSERVER
+in the same 171de3bf82 command. Only the controller changes.
+Check byte readback counts and positive fenced H2D and work
+intervals bounded by prompt time before uninstrumented runs.
+    {"prefill.cpp": [498597, "7296eb3a7bb057fd45ad946ccafaa6e4054e3a4fddcba5860b29b57a5c78863a"], "prefill.cpp.o": [1377632, "74988a49e62689373712bba6cb153f97c8d20ad9a4a0d49569be7bc6c6bafea6"], "libstrata_prefill.a": [7806130, "29ff71379ca1637dd215b9d6fb30d159acaf7f84fc0d3280324257e56b7c94a4"], "strata": [165784456, "e99b87198e36136137b5e28220bfdcbee520c67b56b9dcbb16e4ba21d98ff3be"], "sweep.o": [380168, "8830fec7b5646a701e838e1e587da7db03e0b122bf610ff0e589f505861d5307"]}
+
+Host staging at 54f353dc9a55fcd61af41fde741711e5b62a7c0e, build
+e9e423f11f5d454fc1ac573974a94e3146ffa553. Private tmpfs
+/dev/shm/row-sweep-_1ik97la removed by the controller.
+
+    staged /dev/shm/row-sweep-_1ik97la copy and verify seconds 54.057843337068334
+    request 19e20bf326034d9ab2ab5c055a997d56d30d2894cc21c2804027a8a796cf8f51
+    start 4 audit
+    DONE 1 32769 28405.0 56.0 length 0 0 0 200 320 0 0 0.0 32769 0 Q4 prefill calls=1 begin=0 count=32768 route=layer width=32768 chunk=2048 slots=957 capacity=2035343360 refilled=957 [b'ROWSWEEP mode=4 layers=40 sent=19524485120 allocated=697454596 valid=1']
+    ROWCOPY checked=19524485120
+    start 5 audit
+    DONE 1 32769 27994.1 50.3 length 0 0 0 200 320 0 0 0.0 32769 0 Q4 prefill calls=1 begin=0 count=32768 route=layer width=32768 chunk=2048 slots=957 capacity=2035343360 refilled=957 [b'ROWSWEEP mode=5 layers=40 sent=19524485120 allocated=697454596 valid=1']
+    ROWCOPY checked=19524485120
+    start 2 profile
+    DONE 1 32769 22825.1 48.1 length 0 0 0 200 320 0 0 0.0 32769 0 Q4 prefill calls=1 begin=0 count=32768 route=layer width=32768 chunk=2048 slots=957 capacity=2035343360 refilled=957 [b'ROWSWEEP mode=2 layers=40 sent=19524485120 allocated=697454596 valid=1']
+    ROWCLOCK prep_ms=0.001 h2d_ms=4659.192 work_ms=2901.974
+    start 4 profile
+    DONE 1 32769 23304.5 50.5 length 0 0 0 200 320 0 0 0.0 32769 0 Q4 prefill calls=1 begin=0 count=32768 route=layer width=32768 chunk=2048 slots=957 capacity=2035343360 refilled=957 [b'ROWSWEEP mode=4 layers=40 sent=19524485120 allocated=697454596 valid=1']
+    ROWCLOCK prep_ms=2085.386 h2d_ms=3019.272 work_ms=2896.580
+    start 5 profile
+    DONE 1 32769 21498.4 49.8 length 0 0 0 200 320 0 0 0.0 32769 0 Q4 prefill calls=1 begin=0 count=32768 route=layer width=32768 chunk=2048 slots=957 capacity=2035343360 refilled=957 [b'ROWSWEEP mode=5 layers=40 sent=19524485120 allocated=697454596 valid=1']
+    ROWCLOCK prep_ms=91.217 h2d_ms=3010.035 work_ms=2995.161
+    start 0 clean
+    DONE 1 32769 21273.0 49.5 length 0 0 0 200 320 0 0 0.0 32769 0 Q4 prefill calls=1 begin=0 count=32768 route=layer width=32768 chunk=2048 slots=957 capacity=2035343360 refilled=957 []
+    start 2 clean
+    DONE 1 32769 22753.3 49.0 length 0 0 0 200 320 0 0 0.0 32769 0 Q4 prefill calls=1 begin=0 count=32768 route=layer width=32768 chunk=2048 slots=957 capacity=2035343360 refilled=957 [b'ROWSWEEP mode=2 layers=40 sent=19524485120 allocated=697454596 valid=1']
+    start 4 clean
+    DONE 1 32769 23303.9 50.4 length 0 0 0 200 320 0 0 0.0 32769 0 Q4 prefill calls=1 begin=0 count=32768 route=layer width=32768 chunk=2048 slots=957 capacity=2035343360 refilled=957 [b'ROWSWEEP mode=4 layers=40 sent=19524485120 allocated=697454596 valid=1']
+    start 5 clean
+    DONE 1 32769 21301.3 50.2 length 0 0 0 200 320 0 0 0.0 32769 0 Q4 prefill calls=1 begin=0 count=32768 route=layer width=32768 chunk=2048 slots=957 capacity=2035343360 refilled=957 [b'ROWSWEEP mode=5 layers=40 sent=19524485120 allocated=697454596 valid=1']
+    start 5 clean
+    DONE 1 32769 21265.3 50.9 length 0 0 0 200 320 0 0 0.0 32769 0 Q4 prefill calls=1 begin=0 count=32768 route=layer width=32768 chunk=2048 slots=957 capacity=2035343360 refilled=957 [b'ROWSWEEP mode=5 layers=40 sent=19524485120 allocated=697454596 valid=1']
+    start 4 clean
+    DONE 1 32769 23271.2 52.0 length 0 0 0 200 320 0 0 0.0 32769 0 Q4 prefill calls=1 begin=0 count=32768 route=layer width=32768 chunk=2048 slots=957 capacity=2035343360 refilled=957 [b'ROWSWEEP mode=4 layers=40 sent=19524485120 allocated=697454596 valid=1']
+    start 2 clean
+    DONE 1 32769 22771.6 51.9 length 0 0 0 200 320 0 0 0.0 32769 0 Q4 prefill calls=1 begin=0 count=32768 route=layer width=32768 chunk=2048 slots=957 capacity=2035343360 refilled=957 [b'ROWSWEEP mode=2 layers=40 sent=19524485120 allocated=697454596 valid=1']
+    start 0 clean
+    DONE 1 32769 21070.6 49.8 length 0 0 0 200 320 0 0 0.0 32769 0 Q4 prefill calls=1 begin=0 count=32768 route=layer width=32768 chunk=2048 slots=957 capacity=2035343360 refilled=957 []
+    contrast 4 2 False
+    contrast 5 4 True
+    contrast 5 2 True
+    contrast 2 0 False
+    contrast 4 0 False
+    contrast 5 0 False
+    closed
+
+All 19524485120 bytes read back exactly in each audit.
+Fenced H2D wall fell from 4659.192 to 3019.272 ms with host
+USM, but immediate preparation cost 2085.386 ms. Overlapping
+the CPU copy cut exposed preparation to 91.217 ms. Work in
+mode 5 also grew by 93.187 ms relative to mode 2. One profile
+per mode, no attribution of this difference to a single cause.
+At 3010.035 ms the effective payload rate was 6.49 GB/s.
+External 03:00.0 still reports 16 GT/s x4 during the trial,
+7.877 GB/s encoding bound. Payload divided by elapsed time
+is not measured PCIe traffic. Driver settings unchanged.
+
+|Mode|Clean forward ms|Reverse ms|Mean ms|Mean rows/s|
+|---|---:|---:|---:|---:|
+|0 native|21273.0|21070.6|21171.80|1547.75|
+|2 mapped|22753.3|22771.6|22762.45|1439.56|
+|4 host USM|23303.9|23271.2|23287.55|1407.10|
+|5 overlapped|21301.3|21265.3|21283.30|1539.61|
+
+Mode 5 beat 4 and 2 twice, by means of 2004.25 and 1479.15 ms.
+4 lost to 2. No row mode beat 0 twice. Mode 5 lost by 28.3
+and 194.7 ms. The native spread is larger than the mean gap,
+so retain the measured failure with no claim of causal slowdown.
+No adoption. The measured H2D cost warrants testing reuse of
+resident expert payloads while preserving slot restoration.
+Keep host staging in the fixture for that control. The 40-layer
+integer quality and decode gates are still separate. Retire all
+five /tmp/strata-row-capture-14jo5g2_ products after input
+verification. G25 remains needed for further cache and L2 trials.
+
+Verified and retired /tmp/strata-row-capture-14jo5g2_ and its five products after the last comparison. No change to retained production or G25 builds.
