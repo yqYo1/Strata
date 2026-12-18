@@ -23522,3 +23522,29 @@ for the next matched transfer trial and placement replay.
 The model mapping stays for host staging and decode work.
 
 Verified and retired /tmp/strata-row-capture-4ug0_ais and its five products after the last comparison. No change to retained production or G25 builds.
+
+### Unbound prefill host staging and phase attribution
+
+Mode 2 at 171de3bf82 still cost 1790.30 ms more than G25.
+Use the identical cfdc847607 build command and recipe with
+updated sweep.cpp only. Keep the validated in-order compute
+queue and driver settings. Mode 4 adds a reusable host USM
+slab with synchronous CPU copy immediately before H2D. Mode
+5 starts preparing layer n+1 on a host worker once the layer
+n H2D event completes. Join before submitting that next H2D.
+No GPU queue change. Compare with mode 2, plain tmpfs mapping
+and mode 0, production G25. Keep the 171de3bf82 workload,
+hashes, slot, restore, process and safety checks.
+
+Validate 4 and 5 with full byte readback against the mapping.
+Measure fenced phase intervals separately in 2,4,5 without
+readback. Prep counts exposed host copy or join, H2D includes
+submission and wait, work includes activation prep through
+scatter, group uploads, worker launch and completion drain.
+These disjoint regions exclude allocation and earlier routing.
+No claim of bus saturation. Repetition and speed from observer-free
+independent runs 0245 and 5420 only. Require lower prompt
+time twice for 4/2, 5/4, 5/2 and each versus stock separately.
+Mode 5 requires mode 4 storage, even if 4 loses to 2. Preserve
+all results. Stop on error. No adoption or decode measurement.
+Review the temporary executable and archive after this trial.
