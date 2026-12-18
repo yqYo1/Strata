@@ -26438,3 +26438,26 @@ Retired 12 verified products (170657960 bytes).
 Restored the private harness to ba0a44ec41. All clean
 paired means indexed by experiment, including controls.
 No release settings changed.
+
+### Row-v1 exact repeat count for grouped XMX decode
+
+At 0.4 the 2892-token request needs 1129 verifier calls
+and 894297 GPU entries. Previous full-eight grouping
+reduced measured L5 replay from 88.42 to 80.45 us.
+At widths 3/5/6/7 the current code loads the same expert
+two or three times. Test matching the DPAS repeat count
+to the actual group for gate/up and down independently.
+Local oneAPI dpas.hpp verify_repeat_count allows 1..8 for
+DPAS. Own decode::tile, unchanged math, no padded rows.
+No change to prefill kernels. Group coverage, requested
+reads and speed require measurement. No saturation claim.
+
+Rebuild the private original bb0d52c532 harness with
+/usr/bin/python3 -IB bench/sycl/row_int/engine.py plus
+published HEAD. All engine_device header use rebuilt,
+no overlay_gpu fixture linked. Audit-only separate scratch
+holds the old grouped results, compare active gate, up and
+down FP32 bits and finiteness for every GPU row. Same
+context, queue and graph lifetime. Preserve G25 and overlay.
+Stop on failure. Pin new products before any run. Retain
+only for alternative workload and independent tile tests.
