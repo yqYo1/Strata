@@ -26884,3 +26884,21 @@ and placement harness retained for the next 1/96
 CPU scheduling and adaptive policy controls. The 4/16
 summary controls require all four schedules. A new build
 requires its own manifest. No launch default change.
+
+##### Decode transfer policy build
+
+1/96 increased regular hits by 167392 vs 4/16, but low
+acceptance summary pays transfers across 1129 windows vs
+235. Test request-local accepted drafts per verification
+and fraction as a proxy for expert locality, not a bandwidth
+claim. New independent decode-only code in private G25
+MIT generate.cpp copy, replacement direct object, same
+engine.py recipe and pinned panel as the interval test.
+No advisor source. Keep one private build for policy controls
+then verify and retire. Window history includes the current
+window. Start at 4/16, allow 1/96 after eight windows if
+at least four accepted per window and 85 percent accepted
+cumulatively. Mask 1 only changes interval, 2 cap, 3 both.
+Preserve fixed controls. No selection outside serial DFlash2
+trial. Freeze manifest and run controller separately before
+launch. No release or PP change.
