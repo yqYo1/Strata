@@ -147,15 +147,15 @@ void check_combine(int layer,int batch,int cpu,int order,const uint8_t* mask,
     std::vector<float> actual((batch+2)*n);
     if(order>=0) std::printf("mix %d %d",batch,cpu);
     for(int s=-2;s<(order<0?0:8);++s) {
-        bool wide=((s+2)%4==0 || (s+2)%4==3)^(order==1);
+        bool vectorized=((s+2)%4==0 || (s+2)%4==3)^(order==1);
         q.memcpy(d.parts,d.output+n,rows*n*sizeof(float));
         q.fill(d.merged,-12345.f,(batch+2)*n);
         q.wait_and_throw();
         auto start=std::chrono::steady_clock::now();
         int reps=order<0?1:64;
         for(int r=0;r<reps;++r) {
-            if(wide) decode::combine<8>(q,batch,d.mask,d.mapped,d.parts,d.weights,d.shared,d.merged+n);
-            else decode::combine<4>(q,batch,d.mask,d.mapped,d.parts,d.weights,d.shared,d.merged+n);
+            if(vectorized) decode::combine<4>(q,batch,d.mask,d.mapped,d.parts,d.weights,d.shared,d.merged+n);
+            else decode::combine<1>(q,batch,d.mask,d.mapped,d.parts,d.weights,d.shared,d.merged+n);
         }
         q.wait_and_throw();
         auto elapsed=std::chrono::steady_clock::now()-start;
@@ -164,8 +164,8 @@ void check_combine(int layer,int batch,int cpu,int order,const uint8_t* mask,
         for(int i=0;i<(batch+2)*n;++i) {
             float expected=i>=n && i<n+size ? ref[i-n] : -12345.f;
             if(std::memcmp(&actual[i],&expected,4)) {
-                std::fprintf(stderr,"merge L%d batch %d cpu %d wide %d index %d %a %a\n",
-                             layer,batch,cpu,int(wide),i,expected,actual[i]);
+                std::fprintf(stderr,"merge L%d batch %d cpu %d vectorized %d index %d %a %a\n",
+                             layer,batch,cpu,int(vectorized),i,expected,actual[i]);
                 throw std::runtime_error("weighted sum");
             }
         }

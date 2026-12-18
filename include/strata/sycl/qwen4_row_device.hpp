@@ -207,7 +207,7 @@ inline void combine(sycl::queue& q, int batch, const uint8_t* cpu_mask,
        !parts || !weights || !shared || !output)
         throw std::invalid_argument("row-v1 combine arguments");
     constexpr int n=Layout::hidden;
-    static_assert(lanes==1 || lanes==4 || lanes==8);
+    static_assert(lanes==1 || lanes==4);
     q.parallel_for(sycl::range<1>(batch*n/lanes),[=](sycl::id<1> idx) {
         int i=idx[0]*lanes, t=i/n, col=i%n;
         unsigned mask=cpu_mask[t];
@@ -222,7 +222,7 @@ inline void combine(sycl::queue& q, int batch, const uint8_t* cpu_mask,
             output[i]=sum+shared[i];
         } else {
             auto load=[](const float* p) {
-                sycl::vec<float,lanes> v;
+                sycl::float4 v;
                 v.load(0,sycl::address_space_cast<sycl::access::address_space::global_space,
                                                  sycl::access::decorated::no>(p));
                 return v;
@@ -230,7 +230,7 @@ inline void combine(sycl::queue& q, int batch, const uint8_t* cpu_mask,
             auto sum=load(row(0))*weights[8*t];
 #pragma unroll
             for(int k=1;k<8;++k)
-                sum=sycl::fma(load(row(k)),sycl::vec<float,lanes>(weights[8*t+k]),sum);
+                sum=sycl::fma(load(row(k)),sycl::float4(weights[8*t+k]),sum);
             (sum+load(shared+i)).store(0,
                 sycl::address_space_cast<sycl::access::address_space::global_space,
                                          sycl::access::decorated::no>(output+i));

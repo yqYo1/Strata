@@ -24344,3 +24344,25 @@ verified products. Eight lanes won only T1 with two CPU slots
 and T2 with one. T8 lost all five comparisons. Keep four lanes
 for T8 with CPU rows and scalar control for low transfer volume.
 Drop the eight-lane candidate pending evidence with other shapes.
+
+### G25 decode route observer for mixed row-v1
+
+Restore 641d2239c3 scalar/four-lane fixture exactly. Use a
+private observer linked against the pinned native panel build.
+Run /usr/bin/python3 -IB bench/sycl/row_int/routes.py HEAD_SHA.
+Use existing capture checks, compiler, generated configuration,
+libraries and link with new verify.o before static engine
+archives. No class/header change. Own probe at the existing
+checked doorbell consumer, full input/ids/weights publication
+through Niko's existing publisher on the serviced path. Fixed
+placement, same NVFP4 request as observe.py except GEN 32.
+Record effective host table per layer. No performance claim.
+
+Require successful checked request, 957 refills, complete
+ordered 40-layer windows, finite nonempty activations, legal
+unique top eight with finite nonnegative nonempty weights,
+fixed table, at least one multi-token window, driver and
+identity checks. Stop on error. Retire the verified private
+products. Keep the successful temporary routes only until
+uneven CPU/GPU replay and timing. This captures stock
+trajectories, not the row-v1 distribution after feedback.
