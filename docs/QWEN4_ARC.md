@@ -27703,3 +27703,26 @@ two-arm harness for GDN control revalidation. New modes
 0 live, 1 combined, 2 compare. Render checked only.
 Rebuild, commit fresh product pins and verify before use.
 Recover four-arm trial from df78b1812d.
+
+##### Register recurrence with delayed output reduction
+
+On the last regular profile the 30 sampled GDN calls
+cost about 93 ms per 2048-token slice, about 1.49 s
+if representative of 16 slices. This is queue time.
+G8 paired QK saved 788 ms on code but lost its TG gate.
+B570 automatic paired selection requires HV 48. Unbound
+uses 32. Retest local patch 27 from c611002c2e on MIT
+Niko G25 with row-v1. New independent prefill change
+publishes the previous output partial with the next dot.
+Alternate two SLM banks, since barrier t+1 must precede
+reuse at t+2. One final barrier drains the last output.
+2049 barriers vs 4096 per chunk at 2 Ki rows. Keep FMA
+and four-way sum order. Compare pipeline 0, register 1,
+paired 2, delayed 3 and paired delayed 4. No decode edits.
+
+Private engine.py published HEAD as for score trial,
+same G25 and overlay pins. Recompile prefill kernels
+alongside host and prompt units. No shared header edits.
+Keep 18 products for manifest verification and prefill
+parity then matched comparisons. No qualification from
+build alone. Review at first failure or after both series.
