@@ -295,7 +295,7 @@ def main():
         else:
             wire,tok=regular()
             check(hashlib.sha256(wire).hexdigest()=="564fecb6c233ffb92588d1a977bf5f0e1ceb17817dcc044f626609b0c948a9de","regular")
-            order=[(0,"0."+c,False) for c in "6446"]
+            order=[(int(a),"0.4",i<3) for i,a in enumerate("12301233210")]
         expected={}
         reference=None
         for arm,conf,audit in order:
@@ -317,10 +317,16 @@ def main():
                                [b"1764",b"2600"],894297,b"1193280",1129),"workload")
             else:
                 check(len(tokens)>=1024 and tokens.count(b"248069")==1 and 0<boundary<len(tokens)-2,"thinking")
-                answer=tok.decode(list(map(int,tokens[boundary+1:]))).strip()
+                check(record==("9b3a1eb322ee68b23b719413ead6962de3a8a4da319722b23886a732eba34f6a",
+                               [b"1570",b"1584"],367600,b"582080",235),"regular work")
+                end,=tok.encode("<|im_end|>",parse_special=True)
+                check(int(tokens[-1])==end and tokens.count(str(end).encode())==1,"terminal marker")
+                answer=tok.decode(list(map(int,tokens[boundary+1:-1]))).strip()
                 rows=[s.strip() for s in answer.splitlines()]
                 good=rows==[f'case {i}: return "expert_{i}";' for i in range(128)]
                 print("answer",good,len(rows),hashlib.sha256(answer.encode()).hexdigest(),flush=True)
+                check(good and hashlib.sha256(answer.encode()).hexdigest()==
+                      "741ef90607688b2c4f53a7c4fc42cfeea4ae219256f3e15f18049618bb185957","exact answer")
         verify()
         print("TILE SERIES PASS",flush=True)
         return

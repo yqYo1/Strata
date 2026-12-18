@@ -26541,3 +26541,12 @@ vs either single. No advancement on summary. No driver
 faults. Separate high-acceptance shape has mean verifier
 width 7.74 vs 3.30. Check actual group distribution there
 with corrected answer checks before retiring this build.
+
+New regular-only high-acceptance screen using same
+5894ccce07 products and ce6c9c60f8 regular launch. Require
+exact prior 0.4 work and IDs, a single terminal control
+ID, then all 128 lines with the expected text SHA256
+741ef9060768. Same tile audit and timing order as summary
+1 2 3 then 0 1 2 3 3 2 1 0. Same paired PP and TG
+criteria and failure rules. No summary advancement.
+Retire products after review.
