@@ -37,7 +37,7 @@ def guard(*, overlay=False):
     check(sys.flags.isolated and sys.dont_write_bytecode and sys.argv[1:]==[rev], "revision")
     paths = git(ROOT,"ls-files",str(HERE.relative_to(ROOT))).decode().splitlines()
     check({ROOT/p for p in paths}==set(HERE.iterdir()),"unexpected input")
-    paths.extend("include/strata/sycl/qwen4_row_"+name+".hpp" for name in ("layout","handoff","decode","device"))
+    paths.extend("include/strata/sycl/qwen4_row_"+name+".hpp" for name in ("layout","handoff","decode","device","prefill"))
     for path in paths:
         check(git(ROOT,"show",f"{rev}:{path}")== (ROOT/path).read_bytes(),path)
     check(rev==git(ROOT,"rev-parse","@{u}").decode().strip(), "unpublished source")
