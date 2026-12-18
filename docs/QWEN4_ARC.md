@@ -17511,3 +17511,20 @@ trace and clean, 640 direct launches and 80 graph submissions
 traced. Stop on first failure, retire private products after digest
 verification. No transfer overlap or model speed claims. Check
 the actual verifier input lifetime before enabling reuse.
+
+111f42323c passed all 80 distinct cases in both processes.
+Per process, direct and graph each matched 4653056 active values
+against AVX2 with all CPU holes and tail guards intact. Trace
+confirmed 640 direct launches and 80 replays. Compiler retried
+Q6 down. Real layer weights, synthetic routes, no in-flight DMA.
+Verifier pre(l,grp) writes disjoint mixed_ rows at tb*N.
+post(l,grp) completes both groups before pre(l+1,grp), sharing
+hit_scratch_ only with the two sequential grouped calls. Keep
+the q8_1 pre-step for shared consumers until measured separately.
+Retire private screen after recheck. Move to G25 panel integration.
+
+    /tmp/strata-q4-gumix-auXxWdVt
+    build.sha256 103 007879b3853c2cbf10817a4ad0488af6626c6450f1a9586fecead5169ee536d4
+    clean 1422 4a2d9c7786d1c3ceface7fea5f2225d4789e03d3025276ced4d463d72d32a371
+    screen 689576 a2ed85d2434082eb07047e6d4277720880a112e938e264febc70974f2870af45
+    trace 1668289 45eab8ac3a69fc68b22a0b008443dd6e2b587dc68c1355dbdbaa90fd50fd70d7
