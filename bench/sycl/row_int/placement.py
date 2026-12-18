@@ -453,7 +453,7 @@ def main():
                 profile_swaps=not reuse_series and (dynamic or mode=="regular") and profile_time,
                 profile_time=profile_time and (study or repeat or not reuse_series),confidence=conf,
                 reuse=arm if reuse_series else 0,clock=reuse_series and not (repeat or study) and profile_time,
-                probe=study and profile_time)
+                probe=study and profile_time and os.getenv("STRATA_ROW_TAGS")=="1")
             data=hashlib.sha256(b",".join(tokens)).hexdigest()
             if reference is None:
                 reference=tokens

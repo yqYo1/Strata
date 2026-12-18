@@ -27202,3 +27202,24 @@ Require lower prompt ms in both directions for each
 contrast (3/0,2/3,1/2,1/0,2/0), check first T and decode
 separately. No rollout on phase losses. Stop on errors,
 no speed claim from observer. Retire after review.
+
+##### Staging audit and observer refusal
+
+1bff476085 check passed all eight processes. Same NVFP4
+and INT8 readback digests and counts as Prompt reuse paired
+results. All 19524485120 effective bytes matched in every
+run. Loan, sent and retained bytes as planned. Mode 2
+used 1258 copies vs 40 in the other three. Regular profile
+0 stopped before the first token with the shared compute
+queue requirement. Controller exited 1, process closed,
+no fresh driver fault observed. The G25 source initializes
+PrefillDispatch::observed_queue to null and never registers
+the queue here. Its attention dispatch receipt also requires
+a recorded kernel, absent for this INT8 route. Preserve
+the refusal and queue guards. No PP interval attribution.
+Keep the passed audits and identical 4470b4b3db binary.
+Repeat regular only under the same plan with decode-only
+timing for the four profiles, STRATA_ROW_TAGS absent,
+then same clean order and gates. A separate queue interval
+experiment must validate the actual prompt queue and
+measure boundaries independent of NVFP4 dispatch claims.
