@@ -26020,3 +26020,124 @@ from 11cb3b57fb and ad61a168ee for any later replay.
 Retired all five verified products (167160191 bytes)
 and removed the one-use diagnostic from the active tree.
 No change to G25 or the row-v1 overlay.
+
+### Direct retained row-v1 prefill slots
+
+Mode 5 previously spent 3.008 s on 19.52 GB in a fenced
+profile. Use live immutable row-format slots for the
+duration of the prompt loan. Expect up to 2.76 GB savings,
+about 0.42 s at the observed copy rate before extra
+submissions. Same pinned staging and single in-order
+queue. No new copy engine or decode algorithm. Own code
+using the existing G25 cache contract. Only the private
+mixed engine can enable this route. Check both slot maps,
+extent and all bytes with readback before timing.
+
+Build engine.py as at 87e3064e2d via /usr/bin/python3 -IB
+with published HEAD. Rebuild both sweep.hpp consumers and
+all generated units. Preserve G25 and row overlay. Stop
+on failure. Pin the new products before validation and a
+matched 32K adaptive 4/16 comparison. No adoption.
+
+Build 07802ebfec completed at /tmp/strata-row-engine-ntgkntf1.
+Pin 12 products. Run placement.py via /usr/bin/python3 -IB
+published HEAD with STRATA_ROW_OBSERVER set to this path,
+STRATA_ROW_OVERLAY to row-mmap-bondn7mq and STRATA_ROW_CAPACITY
+reuse. Same 32769/4096 code request as cap 16, INT8 KV
+and DFlash2, 2447 cache. First audit direct reuse with
+parameter validation, payload checks, all 19.52 GB read
+back and 318 map checks. Then independent first requests
+copy, reuse, reuse, copy with observers off. Require exact
+prior 2892 IDs, 1617/1977, 785770/1040960, 1276 visits
+per layer, 2488 slots, loan/refill 1063. Stop on driver,
+integrity or workload failure. Require fewer requested
+bytes and lower prompt time in both orders for further
+PP work. Check decode separately for a repeat slowdown,
+preserve each result, no production adoption. Retire the
+products on review unless needed for a repeat.
+
+cec4b65b1b stopped before first T on row cache loan.
+No speed samples, no fresh driver fault. The printed
+first=1425 end=2488 slots=2488 bytes=2023368704 confirms
+generate.cpp masks the lent suffix in host_res while
+keeping slots() unchanged. Incorrect observer assumption.
+Retire /tmp/strata-row-engine-ntgkntf1 per cec4b65b1b
+manifest after checking build inputs against 07802ebfec.
+Retry with actual borrow pointer, bytes and slot guards.
+
+Retired 12 verified products (170647213 bytes).
+Require relayout to borrow exactly [1425,2488) at the
+actual cache address, check both capacities at 2488
+and exclude all slots >=1425. Same full private rebuild
+and validation/speed criteria as 07802ebfec / cec4b65b1b.
+Retain only for that comparison.
+
+1a5faaffba produced 12 new products at /tmp/strata-row-engine-kftd6_zj.
+Pin this distinct build, run from the beginning under
+the same cec4b65b1b plan with its observer path replaced
+by this directory. No earlier samples reused.
+
+##### Direct row slot result
+
+2c1d0d8366 passed validation, maps, driver checks, loan,
+all payload bytes and workload checks. Same IDs as cap 16
+row (f48aa02018febb951c8ca7ded301b94a3f2237f16e49bf77be519a21e90c8415),
+2892 tokens, 1617/1977 drafts, 785770 hits of 1040960.
+Requested weight bytes 19524485120 to 16803227648 with
+2721257472 directly retained. These are requests, not bus
+counters. Independent first-use runs. Columns are arm,
+prompt ms, PP, direct first T seconds, generation ms, TG,
+direct completion seconds. Exclude audit from speed.
+
+    audit 24408.1 1342.5 24.468576 41928.3 69.0 66.349037
+    copy  17271.8 1897.3 17.333118 41754.0 69.3 59.040224
+    reuse 16893.0 1939.8 16.953847 41777.2 69.2 58.682409
+    reuse 16878.9 1941.4 16.939482 41674.8 69.4 58.566154
+    copy  17281.7 1896.2 17.341488 41646.4 69.4 58.940203
+
+PP advanced in both orders by 378.8 and 402.8 ms.
+Decode slower by 23.2 and 28.4 ms. The rounded TG tie
+in the second pair conceals a loss. Hold adoption.
+Repeat in reverse order with the same private build
+before inferring a phase effect.
+
+Reverse-order confirmation after 1ffc5b9791. Same 1a5faaffba
+binary, command, guards, workload and output requirements.
+Keep previous audit. Independent reuse, copy, copy, reuse.
+Compare prompt and generation ms separately by adjacent
+pair and across all four pairs. Require both new PP wins,
+no consistent decode loss and no pooled decode loss for
+a clean phase screen. Otherwise hold for investigation.
+No production adoption. Retire build after this repeat.
+
+##### Reversed direct row slot result
+
+4a7c072391 completed with identical workload, requested
+bytes, loan counts, hits and generated
+IDs as above. No fresh driver fault. No readback or table
+observer in these clean repetitions. Same columns.
+
+    reuse 16858.8 1943.7 16.919441 41787.2 69.2 58.658048
+    copy  17306.4 1893.5 17.365994 41733.8 69.3 59.052393
+    copy  17246.8 1900.0 17.308010 41724.1 69.3 58.983234
+    reuse 16844.1 1945.4 16.903655 41725.9 69.3 58.582443
+
+PP saved 447.6 and 402.7 ms. Across all four pairs
+1896.75 to 1942.575 tok/s, 407.975 ms mean reduction.
+Generation took 53.4 and 1.8 ms longer, four paired losses
+overall (41714.575 to 41741.275 ms). Failed preservation.
+The small size does not identify a cause. No adoption.
+Check an isolated repeated decode with controlled start
+state and identical allocation and environment layout
+before attributing the effect to the prefill route.
+The same-binary timing does not qualify API or 1M use.
+
+Retire /tmp/strata-row-engine-kftd6_zj per 4a7c072391 manifest
+after checking all 12 products against 1a5faaffba.
+Recover the private candidate from these commits for
+the controlled handoff investigation. Keep the row overlay
+and G25 for the next independent PP and TG comparisons.
+
+Retired 12 verified products (170648536 bytes). Restored
+the private harness to bb0d52c532 pending phase isolation.
+Both comparison orders indexed separately.
