@@ -26598,3 +26598,29 @@ Retired 12 verified products (171110855 bytes).
 Indexed all clean paired means. Restored private files
 to 048298e7c5. The direct regular workload and corrected
 grader are recoverable at 9ad3c9e8eb. No default change.
+
+### Row-v1 CPU expert queue granularity
+
+Prior 4/16 service at 0.6 spent 9.64 ms/window in host
+experts with 4.08 unique experts and 5.00 entries per
+layer-window. Regular 0.4 had 214480 CPU rows in 9400
+layer-windows. Original private service submits one task
+per expert, so one worker can own four sequential pair
+projections. Try scheduling the same pairs separately
+and independently prioritize longer tasks. Neither
+changes the order within each projection, CPU/GPU
+placement or the number of dot products. GPU-reach wait
+may move when CPU service changes. No claim of saturation.
+
+Own private engine_host.cpp uses the existing MIT G25
+ExpertPool::run_range and original owned AVX2 projection.
+Modes 0 whole experts, 1 split pairs and trailing single,
+2 whole longest first, 3 split longest first. Each output
+belongs to one task. In audits verify coverage and replay
+all original jobs into separate storage before returning
+to publish results. No header or GPU kernel changes.
+
+Build /usr/bin/python3 -IB bench/sycl/row_int/engine.py with
+published HEAD as 5894ccce07 using the restored original GPU
+path. Preserve G25 and overlay. Pin products before tests
+on both 32K requests. Stop on errors, retire on review.
