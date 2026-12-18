@@ -16543,3 +16543,23 @@ Same columns. Retire trial products.
     screen 3974376 cd1efd125d538bc8f31a4d2706e278e1e7b302c8ff72ead4bda9ef5ba7b286ec
 
 All three temporary CPU directories retired after checks. Restore ac1f6a587f fixture for B570 comparisons and recover 6413757e20 for host trials from history. No runtime adoption.
+
+#### B570 full expert component on L0 and L4
+
+Use the 6413757e20 slices and ac1f6a587f ordered GPU fixture.
+Each operation prepares eight inputs, projects gate/up with tile
+four, computes SiLU times up, requantizes and projects down.
+All weights resident, fixed synthetic routes, no transfers or
+pooling in timing. This compares the same ordered arithmetic
+with Q8 gate (even) vs Q4 gate (odd), not the G23 GPU dispatcher.
+Pairs in order are prior down, new down with tile 1,2,4,8.
+Q6 signed scale follows integer zero point correction. Require
+the previous AVX2, ordered and double checks on both types,
+guarded bitwise agreement across tiles, 33 traced submissions.
+Stop on error. In separate clean process repeat correctness then
+16 warm operations per arm and four mirrored 0..9..0 rounds per
+layer. Four warm then 64 timed operations per sample including
+final wait. Check final outputs and guards after each. Require
+160 samples, all four paired round wins for each gate contrast,
+each consecutive down contrast at fixed gate, and each combined
+odd candidate vs 0. Retire transient logs and binary after checks.

@@ -11,6 +11,11 @@ t=$model/strata-v0229/trunk40.gguf
 s=$model/Qwen4-35B-A3B-Unbound-Q4_K_M-00001-of-00002.gguf
 src=/home/yayoi/ghq/github.com/Niko1221/Strata/.worktree/qwen4-arc-0178-opt-panel
 state=/home/yayoi/.local/state/strata-sycl/qwen4-arc-0178-opt-panel
+slice() {
+    local actual
+    actual=$(dd if="$1" bs=1M iflag=skip_bytes,count_bytes skip="$2" count=$((32*$3)) status=none | sha256sum)
+    test "${actual%% *}" = "$4"
+}
 check() {
     test "$(git -C "$src" rev-parse HEAD)" = 3c18849d1ec6a9d737c05a691b0f339f502da6e5
     test "$(git -C "$src" diff --cached --binary | sha256sum | cut -d' ' -f1)" = 2583371cac5b80cca1006b307d26c41d56ec74e413de4d25bfec1e80f13b6e38
@@ -46,6 +51,14 @@ abfb194cb3711ee1dd86136271b8529ef8890003b3788e0bb401becf46854844  /opt/intel/one
 b276ed65d8e8a25f4e6a0cc5241ff370fcc446f77d4e33c607ea91e9549102b4  /opt/intel/oneapi/compiler/2026.2/lib/libur_adapter_level_zero_v2.so.0
 1749e35d6f21f1a15e732ab34e12aff9976380abbd64bbd840e21099b99a3582  /opt/intel/oneapi/compiler/2026.2/lib/libur_loader.so.0
 HASH
+    slice "$s" 1342141664 589824 d3cbe68718bd3aebf9f523d57608b1c6949f3d54b028642d2a5c5f78c73c22ca
+    slice "$t" 1342147840 1114112 607769ed05c8aa7f6afc71141c2e8581396d12f360650b3c34949019548c13b7
+    slice "$t" 1630579968 1114112 67c294724bdbe79ede50bf6a8d102768e02542000ea48adede3828a1c3610fe9
+    slice "$t" 1120832768 860160 0b72453fefdbb531ea3bc30557c360368658d205ef0b276808770c3bb8b45f93
+    slice "$s" 3859466720 589824 3d9557fd85a592d72abca7c8bf9e360ea0611741d5b5a82cb710a568477101dc
+    slice "$t" 4656390656 1114112 a192ddabdd5c0e177f169eb9e91526013030af361583c68332d87835c7d56ded
+    slice "$t" 4944822784 1114112 ffd8c3cdb3eebb1004eaf1015c56cfd3442429c74537198ec88d8b7a79cdc256
+    slice "$t" 4504281600 589824 e1ff76b865136ddc39f4136858990c83a5609b986e8bac358807a867e5b72a10
 }
 ulimit -c 0
 check
@@ -55,10 +68,7 @@ timeout 180 "$compiler/bin/icpx" -std=c++20 -fsycl -O3 -Xarch_host -fno-associat
     -Xarch_host -march=znver3 -pthread "$dir/decode.cpp" "$state/build/libstrata_quant.a" -o "$out/screen"
 sha256sum "$out/screen" | tee "$out/build.sha256"
 stat -c %s "$out/screen"
-for mode in trace; do
-    check
-    groups=$(/usr/bin/python3 -IB bench/sycl/q4_mixed_layout.py "$rev" --groups)
-    test "$(wc -l <<<"$groups")" = 80
+for mode in trace clean; do
     check
     sha256sum --check "$out/build.sha256"
     extra=()
@@ -74,13 +84,16 @@ for mode in trace; do
         UR_L0_V2_FORCE_DISABLE_COPY_OFFLOAD=1 NEOReadDebugKeys=1 EnableDirectSubmission=0 \
         STRATA_COPY_ENGINE=0 STRATA_SYCL_PREFILL_SAME_QUEUE=1 STRATA_SYCL_VERIFY_NATIVE_CAPTURE=0 \
         SYCL_CACHE_PERSISTENT=0 ZES_ENABLE_SYSMAN=0 'UR_LOG_LEVEL_ZERO=level:warning;flush:warning;output:stderr' \
-        "${extra[@]}" "$out/screen" "$t" "$s" <<<"$groups") >"$out/$mode" 2>&1
+        "${extra[@]}" "$out/screen" "$t" "$s" "$mode") >"$out/$mode" 2>&1
     grep -E '^(device |routed |checked |legacy |down |gate |pool |time |decode PASS)' "$out/$mode"
     grep -q '^decode PASS$' "$out/$mode"
-    test "$(grep -c '^checked 1152 2176 65536 ' "$out/$mode")" = 80
-    test "$(grep -c '^gate 1 2 ' "$out/$mode")" = 80
-    test "$(grep -c '^down 1152 131072 ' "$out/$mode")" = 40
-    test "$(grep -c '^down 1680 131072 ' "$out/$mode")" = 40
-    test "$(grep -c '<--- urEnqueueKernelLaunch.*UR_RESULT_SUCCESS' "$out/$mode")" = 321
+    test "$(grep -c '^checked ' "$out/$mode")" = 4
+    test "$(grep -c '^gate ' "$out/$mode")" = 4
+    test "$(grep -c '^down ' "$out/$mode")" = 4
+    if [[ $mode == trace ]]; then
+        test "$(grep -c '<--- urEnqueueKernelLaunch.*UR_RESULT_SUCCESS' "$out/$mode")" = 33
+    else
+        test "$(grep -c '^time ' "$out/$mode")" = 160
+    fi
     if grep -E 'UR_RESULT_ERROR|SYCL exception|device lost|mismatch' "$out/$mode"; then exit 1; fi
 done
