@@ -16972,3 +16972,20 @@ checked temporary files.
     clean 1946 fb8c5ec17fa9e643dbf18357a52b5c490c9b6b7f7f21d18bd399969ec38fe31f
     screen 57077720 d8f3baab7e16b0cf209fce15f06221c088a32c0a8527ef74ff9316dc854fd337
     trace 8037182 6022bc0a0d59e0f5e2d763d7ee9535b324628547d5f6816897e02de8b3f37a74
+
+#### Prefill FP16 expert expansion on B570
+
+The 33184-row S path requested 46.091 GB expansion stores.
+Test the production iq_dequant_expert_f16 entry (0) vs an
+independent prefill-only 8-wide contiguous, role-specialized
+kernel (1) on identical weights, then that kernel on original
+Q4 gates (2) at layers 0,4. Also test 0/1 at 10,31,39.
+The grid layout and per-role dispatch form one implementation.
+For each arm require experts 0,31 to match scalar double
+unpacking then FP32 and FP16 conversion, including interleaving
+and guard. Require 24 successful trace launches then 24 clean
+checks. Time four rounds 012210 or 0110, 32 resident inputs,
+32 warmups then 128 submissions reusing one output. Exclude
+packing and H2D. Require four paired wins vs 0, and vs 1
+for any additional gain from format. Stop on failure. Same
+retirement. No throughput or quantizer adoption claim.

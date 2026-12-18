@@ -19,6 +19,7 @@ slice() {
 check() {
     test "$(stat -c '%d %i %s %y %z' "$s" "$t")" = "$files"
     test -z "$(git -C "$src" ls-files --others -- engine/include/strata/artifact)"
+    test "$(sha256sum "$src/engine/sycl/include/strata/kernels/iq_dequant_expert.hpp"|cut -d' ' -f1)" = 1445ee5a5845e31669bf5977cae6b5422a2924d7c48aafac0fa35dc8a843ea8a
     test "$(git -C "$src" rev-parse HEAD)" = 3c18849d1ec6a9d737c05a691b0f339f502da6e5
     test "$(git -C "$src" diff --cached --binary | sha256sum | cut -d' ' -f1)" = 2583371cac5b80cca1006b307d26c41d56ec74e413de4d25bfec1e80f13b6e38
     git -C "$src" diff --quiet
@@ -68,24 +69,21 @@ HASH
 }
 ulimit -c 0
 files=$(stat -c '%d %i %s %y %z' "$s" "$t")
-sha256sum --check --quiet <<HASH
-fe484b6fa33a1e400ad4fc07b7c997a666137cb023dbd02de165f931754f625d  $s
-2bef11355d7e900ccb6cbaaf43bdd5c292a14ebbd6261a7cda252af0e83bd6cd  $t
+sha256sum --check --quiet <<'HASH'
+5b85653f2ecdbec051d060903dc86557311f6ebe3f4c33afe57fbeef02f97bce  /usr/bin/openssl
+2785b623b3867b92d9c996b65b475a2e7ea048fd62155b80db5fbc1ead88b05e  /usr/lib/x86_64-linux-gnu/libcrypto.so.3
 HASH
+test "$(openssl dgst -sha256 -r "$s"|cut -d' ' -f1)" = fe484b6fa33a1e400ad4fc07b7c997a666137cb023dbd02de165f931754f625d
+test "$(openssl dgst -sha256 -r "$t"|cut -d' ' -f1)" = 2bef11355d7e900ccb6cbaaf43bdd5c292a14ebbd6261a7cda252af0e83bd6cd
 check
 out=$(mktemp -d /tmp/strata-q4-gumix-XXXXXXXX)
 echo "$rev $out"
 timeout 900 "$compiler/bin/icpx" -std=c++20 -fsycl -O3 -Xarch_host -fno-associative-math -ffp-contract=off -fsycl-targets=spir64_gen -fsycl-device-code-split=per_kernel -fsycl-max-parallel-link-jobs=5 -Xsycl-target-backend=spir64_gen "-device bmg-g21 -options -cl-fp32-correctly-rounded-divide-sqrt" \
-    -Xarch_host -march=znver3 -pthread -I"$src/engine/include" "$dir/decode.cpp" "$state/build/libstrata_kernels.a" "$state/build/libstrata_core.a" /usr/lib/x86_64-linux-gnu/libze_loader.so "$state/build/libstrata_kernels_cpu.a" "$state/build/libstrata_quant.a" -o "$out/screen"
+    -Xarch_host -march=znver3 -pthread -I"$src/engine/include" -idirafter "$src/engine/sycl/include" "$dir/decode.cpp" "$state/build/libstrata_kernels.a" "$state/build/libstrata_core.a" /usr/lib/x86_64-linux-gnu/libze_loader.so "$state/build/libstrata_kernels_cpu.a" "$state/build/libstrata_quant.a" -o "$out/screen"
 sha256sum "$out/screen" | tee "$out/build.sha256"
 stat -c %s "$out/screen"
 check
 sha256sum --check "$out/build.sha256"
-payload=$(timeout 420 env -i PATH=/usr/bin:/bin HOME="$HOME" LC_ALL=C \
-    LD_LIBRARY_PATH=/opt/intel/oneapi/2026.2/lib:/opt/intel/oneapi/2026.2/opt/compiler/lib \
-    "$out/screen" "$t" "$s" payload | sha256sum)
-echo "payload $payload"
-test "${payload%% *}" = bf73a8b55c6933b1e5c453421dff54adbb2918b232d2578ea844e74397ed014c
 for mode in trace clean; do
     check
     sha256sum --check "$out/build.sha256"
@@ -102,20 +100,13 @@ for mode in trace clean; do
         UR_L0_V2_FORCE_DISABLE_COPY_OFFLOAD=1 NEOReadDebugKeys=1 EnableDirectSubmission=0 \
         STRATA_COPY_ENGINE=0 STRATA_SYCL_PREFILL_SAME_QUEUE=1 STRATA_SYCL_VERIFY_NATIVE_CAPTURE=0 \
         SYCL_CACHE_PERSISTENT=0 ZES_ENABLE_SYSMAN=0 'UR_LOG_LEVEL_ZERO=level:warning;flush:warning;output:stderr' \
-        "${extra[@]}" "$out/screen" "$t" "$s" "$mode") >"$out/$mode" 2>&1
-    grep -E '^(device |routed |checked |ownership |down |gate |pool |slot |decode PASS)' "$out/$mode"
-    grep -q '^decode PASS$' "$out/$mode"
-    test "$(grep -c '^checked ' "$out/$mode")" = 4
-    test "$(grep -c '^gate ' "$out/$mode")" = 4
-    test "$(grep -c '^down ' "$out/$mode")" = 4
-    test "$(grep -c '^slot .* 0 0$' "$out/$mode")" = 40
-    test "$(grep -c '^slot .* 1 46$' "$out/$mode")" = 40
+        "${extra[@]}" "$out/screen" "$t" "$s" "pf_$mode") >"$out/$mode" 2>&1
+    grep -E '^(device |expanded |expand_us )' "$out/$mode"
+    test "$(grep -c '^expanded ' "$out/$mode")" = 24
     if [[ $mode == trace ]]; then
-        test "$(grep -c '<--- urEnqueueKernelLaunch.*UR_RESULT_SUCCESS' "$out/$mode")" = 3189
-        test "$(grep -c '<--- urEnqueueCommandBufferExp.*UR_RESULT_SUCCESS' "$out/$mode")" = 480
-        test "$(grep -c '^ownership ' "$out/$mode")" = 80
+        test "$(grep -c '<--- urEnqueueKernelLaunch.*UR_RESULT_SUCCESS' "$out/$mode")" = 24
     else
-        test "$(grep -c '^ownership ' "$out/$mode")" = 10
+        test "$(grep -c '^expand_us ' "$out/$mode")" = 96
     fi
     if grep -E 'UR_RESULT_ERROR|SYCL exception|device lost|mismatch' "$out/$mode"; then exit 1; fi
 done

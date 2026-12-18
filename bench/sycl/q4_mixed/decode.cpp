@@ -334,6 +334,7 @@ static void validate(const Routing& plan,Pair m,const Activation* x,const float*
 #include "strata/kernels/verify_kernels.hpp"
 #include <sycl/ext/oneapi/experimental/graph.hpp>
 namespace graph_api = sycl::ext::oneapi::experimental;
+#include "prefill.inc"
 int main(int argc,char** argv) {
     if(argc!=4) return 2;
     unbound::Weights model(argv[1],argv[2]);
@@ -367,7 +368,7 @@ int main(int argc,char** argv) {
         }
         return total==20348665856ull && !fflush(stdout)?0:45;
     }
-    bool trace=!strcmp(argv[3],"trace");
+    bool trace=!strcmp(argv[3],"trace")||!strcmp(argv[3],"pf_trace");
     sycl::queue q(sycl::gpu_selector_v,[](sycl::exception_list e){
         for(auto ex:e) std::rethrow_exception(ex);
     },sycl::property::queue::in_order{});
@@ -376,6 +377,8 @@ int main(int argc,char** argv) {
     if(name.find("B570")==std::string::npos) return 3;
 
 
+    if(trace && !strcmp(argv[3],"pf_trace")) return prefill_check(q,model,true);
+    if(!strcmp(argv[3],"pf_clean")) return prefill_check(q,model,false);
     Routing plan{};
     printf("routed %d %d %d %d\n",plan.size[0],plan.size[1],plan.size[2],plan.size[3]);
     auto route=sycl::malloc_device<Routing>(1,q);
