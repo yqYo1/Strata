@@ -25678,3 +25678,221 @@ and nonempty groups for the next rebuild. Syntax checked
 only after retirement. Pin the new build before using it.
 Recover this experiment with the original measured commits
 on feature/sycl.
+
+### Matched native and row-v1 Unbound comparison
+
+Rebuild the original private row verifier with engine.py
+using published HEAD and /usr/bin/python3 -IB. Same inputs
+and recipe as 78a62bf1a8 except the controller. Keep the
+original G25 executable for the native arm. Need the private
+build for a matched prompt and then a bounded swap-budget
+comparison to address adaptive transfer work. Stop on build
+failure. Freeze both binaries and the run order before GEN.
+No model adoption.
+
+87e3064e2d produced 12 private products at /tmp/strata-row-engine-zxrghe61.
+Pin their sizes and hashes plus G25 in placement.py.
+Run published HEAD via /usr/bin/python3 -IB using observer
+and overlay as before, STRATA_ROW_CAPACITY=cross. Original
+G25, private row twice, original G25. Independent first
+requests, common INT8 KV, DFlash2, same adaptive 4/96,
+PCIe share zero, cache grants 1420/2447 as before. Same
+32769 GEN 4096 input SHA as prior. Measure from sending
+GEN after READY to first T and DONE. Direct engine timings
+exclude server, tokenizer and startup. Require thinking and
+answer tokens, same output digest, hit, lookup and draft
+counts within each arm, original pinned row work. Stop
+on failure. Evaluate higher PP and TG separately in both
+orders, report completion and generated lengths separately.
+Different weights and outputs preclude fixed-work or causal
+claims. Row includes validity observers. This is a route
+screen, not quality or speed qualification. Retain products
+only through swap budget test.
+
+##### Matched native result
+
+64f636ea9e passed within-arm repeats. Native G25 2244 slots
+957 loan, 2955 generated, end-think index 1694, 1632/2018
+drafts, 815689/1069760 hits and ID SHA256
+1e49b895bf859e52f3e1deab4979cc7cae68a06fcb0e1f09d546d331afccc8cf.
+Row 2488 slots 1063 loan, 2892 generated, end-think index
+1707 and same digest, drafts and hits as adaptive result.
+Each read 32769 fresh and ended at stop. Prompt ms, PP,
+direct first token s, decode ms, TG, direct DONE s
+
+    G25 16929.2 1935.7 16.992056 52869.3 55.9 69.810936
+    row 17284.9 1895.8 17.344683 47057.7 61.5 64.354935
+    row 17269.3 1897.5 17.334187 47014.1 61.5 64.295719
+    G25 16951.1 1933.1 17.011651 52802.3 56.0 69.765601
+
+Row won TG twice and lost PP twice. Different outputs
+and draft work. No adoption, especially no prefill switch.
+Next use same row build and controller with capacity mode
+swaps. Same request, placement and exact row work except
+hits and group counts. At interval 4, compare swap caps
+96/48/24. First instrumented requests in that order, record
+planned bytes, slot counts and exchange timing separately.
+Check per-layer sizes, at most one batch pending. Then
+observer-off 96 48 24 24 48 96. Require repeatable hits per
+arm, more TG in both directions vs 96 and lower requested
+bytes. Compare 24 to 48 separately. Inspect PP separately.
+No bus bandwidth claim. Stop on failure. Retire products
+after review.
+
+##### Swap volume result
+
+312e86a8ab passed exact work including all 2892 IDs and
+1617/1977 drafts. 1040960 lookups. Positive caps include
+route logging and exchange timing, negative denotes the
+same absolute cap without those observers. Each is a fresh
+process. Cap, hits, prompt ms, PP, decode ms, TG, direct
+first and complete seconds
+
+    96 825517 17280.2 1896.3 47560.9 60.8 17.339769 64.85338
+    48 817544 17271.0 1897.3 43845.7 66.0 17.331564 61.129136
+    24 800998 17275.0 1896.9 42068.3 68.7 17.337493 59.356083
+    -96 825517 17292.1 1895.0 46857.3 61.7 17.352204 64.161469
+    -48 817544 17292.7 1895.0 43745.2 66.1 17.353648 61.050828
+    -24 800998 17298.9 1894.3 42205.6 68.5 17.364698 59.517022
+    -24 800998 17270.5 1897.4 41982.7 68.9 17.331322 59.265314
+    -48 817544 17295.0 1894.7 43771.2 66.1 17.356936 61.078264
+    -96 825517 17308.0 1893.3 47809.9 60.5 17.370429 65.130626
+
+Planned moves are rounds, experts, requested bytes and
+applied slots. Intervals give count, wall ns, CPU ns and
+errors, nested and overlapping. Transfer requests are
+not measured PCIe traffic. One last batch not applied
+before generation finished in each profile.
+
+    moves 319 26516 50238054400 applied b'26420'
+    Q4 decode exchange slots=26420 apply=1276,4992668281,4954322858,0 wait=318,4945323710,4909339117,0 publish=318,694829,705632,0 upload=318,42750606,41708534,0 join=319,163732742,936549,0 worker=319,2150055524,1012848361,0
+    strata decode timing: 1276 windows, avg T 2.55, 2.27 tokens/window, 37.27 ms/window = verify 27.17 (GPU-reach wait 14.93 + per-layer host 8.98 [plan 0.06 actq 0.00 jobs 0.01 CPU 8.60] + stage 0.04) + commit/emit 0.35 + draft 5.71; per layer-window: CPU experts 3.48 (4.22 entries), VRAM hits 16.17, PCIe 0.00
+    moves 319 15045 28541057024 applied b'14997'
+    Q4 decode exchange slots=14997 apply=1276,2042101442,2034147070,0 wait=318,2004574792,1998508312,0 publish=318,482435,492841,0 upload=318,33622876,32711192,0 join=319,22829291,545133,0 worker=319,1416840127,600563092,0
+    strata decode timing: 1276 windows, avg T 2.55, 2.27 tokens/window, 34.36 ms/window = verify 26.99 (GPU-reach wait 14.82 + per-layer host 8.94 [plan 0.06 actq 0.00 jobs 0.01 CPU 8.58] + stage 0.03) + commit/emit 0.33 + draft 5.42; per layer-window: CPU experts 3.60 (4.38 entries), VRAM hits 16.02, PCIe 0.00
+    moves 319 7656 14560641024 applied b'7632'
+    Q4 decode exchange slots=7632 apply=1276,849731942,845453541,0 wait=318,811349591,808983399,0 publish=318,507148,457188,0 upload=318,34574386,33667202,0 join=319,5555200,495418,0 worker=319,915459416,328873402,0
+    strata decode timing: 1276 windows, avg T 2.55, 2.27 tokens/window, 32.97 ms/window = verify 27.34 (GPU-reach wait 14.72 + per-layer host 9.39 [plan 0.06 actq 0.00 jobs 0.01 CPU 9.04] + stage 0.03) + commit/emit 0.24 + draft 4.72; per layer-window: CPU experts 3.85 (4.70 entries), VRAM hits 15.69, PCIe 0.00
+
+48 beat 96 twice, 24 beat both twice. PP direction split.
+24 cut requested bytes by 71% vs 96. Wait fell from
+4.95 s to 0.81 s while CPU expert ms/window grew 8.60 to
+9.04. Check lower caps 16 and 12 before retirement. Same
+private build and swaps controller. Profile 16 then 12,
+then 24 16 12 12 16 24 without those observers. Require
+800998 hits at 24 and consistent hits within other arms.
+Compare each to 24, 12 vs 16 separately using same criteria.
+Use original cap 24 profile for requested bytes. Keep
+unchanged PP and generation gates.
+
+##### Lower swap cap result
+
+fb019c0b50 passed all numerical and work checks. Same columns,
+workload and observers as swap volume result.
+
+    16 785770 17294.1 1894.8 41914.8 69.0 17.356329 59.221173
+    12 770556 17295.0 1894.7 42103.9 68.7 17.356158 59.411655
+    -24 800998 17296.8 1894.5 42044.4 68.8 17.358227 59.353525
+    -16 785770 17257.9 1898.8 41720.9 69.3 17.319848 58.991907
+    -12 770556 17280.4 1896.3 41837.0 69.1 17.339876 59.129224
+    -12 770556 17412.9 1881.9 41900.3 69.0 17.472893 59.325463
+    -16 785770 17275.3 1896.9 41763.1 69.2 17.337526 59.05138
+    -24 800998 17243.8 1900.3 42075.0 68.7 17.303464 59.330854
+
+    moves 319 5104 9727803392 applied b'5088'
+    Q4 decode exchange slots=5088 apply=1276,514192394,512056964,0 wait=318,475527156,475385712,0 publish=318,374910,383545,0 upload=318,34785634,33856250,0 join=319,3382613,472613,0 worker=319,800408906,241122088,0
+    strata decode timing: 1276 windows, avg T 2.55, 2.27 tokens/window, 32.85 ms/window = verify 27.82 (GPU-reach wait 14.60 + per-layer host 9.99 [plan 0.06 actq 0.00 jobs 0.01 CPU 9.64] + stage 0.04) + commit/emit 0.20 + draft 4.42; per layer-window: CPU experts 4.08 (5.00 entries), VRAM hits 15.40, PCIe 0.00
+    moves 319 3828 7307583488 applied b'3816'
+    Q4 decode exchange slots=3816 apply=1276,342647134,340234003,0 wait=318,307547516,307183761,0 publish=318,365373,376719,0 upload=318,31089937,30187521,0 join=319,3079714,497830,0 worker=319,685277285,195920028,0
+    strata decode timing: 1276 windows, avg T 2.55, 2.27 tokens/window, 33.00 ms/window = verify 28.27 (GPU-reach wait 14.52 + per-layer host 10.51 [plan 0.06 actq 0.00 jobs 0.01 CPU 10.13] + stage 0.04) + commit/emit 0.19 + draft 4.27; per layer-window: CPU experts 4.31 (5.30 entries), VRAM hits 15.10, PCIe 0.00
+
+16 and 12 both beat 24 twice. 16 beat 12 twice with
+2.42 GB more planned bytes, saving 116.1 and 137.2 ms.
+PP split against 24. Keep 16 as the decode test reference.
+The 14.60 ms/window GPU-reach wait is not proof of GPU
+compute saturation. Host expert work rose to 9.64 ms.
+Test whether the native route also benefits before closing
+this comparison. Same 12 private products, G25 executable
+and cross controller as 64f636ea9e with both swap caps
+set to 16 and row hits pinned at 785770. Same independent
+order, inputs and gates. Native tokens may differ across
+caps because placements change arithmetic. Require identical
+native repeats and report any change across caps. Retire
+private products after this test.
+
+##### Matched cap 16 result
+
+28e435fc30 passed within-arm repeats and exact row checks.
+Same prompt and columns as matched native result. G25 2244
+slots and 957 loan, 3079 generated to stop, end-think index
+1938, 1691/2117 drafts, 821030/1122240 hits and ID SHA256
+0ba000b5c849a6bff778bb13f0fe826290d5a4c66e1981c1cfbd3c1a2185ea37.
+Row 2488 slots, 1063 loan, 2892 generated to stop,
+end-think index 1707, same row digest and drafts, 785770
+hits as in the cap 16 sweep.
+
+    G25 16921.2 1936.6 16.980851 47498.4 64.8 64.431707
+    row 17292.0 1895.0 17.352383 41744.4 69.3 59.049198
+    row 17279.7 1896.4 17.339332 41639.9 69.5 58.932330
+    G25 16932.3 1935.3 16.998324 47291.8 65.1 64.236563
+
+Row wins TG twice, loses PP twice. No default switch.
+G25 repeated within each budget but changed 2955 to 3079
+across caps. Do not assume rounding or label either correct.
+Trace first changed placement, activation and route with
+residency checks before attribution. Row preserved identical
+output across all five caps. Different weights and draft
+acceptance preclude attributing the cross-route difference
+to one kernel. This shortens direct completion, not an API
+benchmark. Keep G25 for placement diagnostics and overlay
+for row prefill improvements. Retire all 12 products at
+/tmp/strata-row-engine-zxrghe61 using manifest 28e435fc30
+and build source 87e3064e2d.
+
+Retired 12 verified products (170642479 bytes). Inspect the
+native cap difference before integration. Run native_trace.py
+via /usr/bin/python3 -IB at published HEAD, original G25
+only, same request, 96 then 16 once each with full doorbell,
+device map checks, layer hashes and ordered plan logging.
+Require prior output digests, hits, lookups, map occupancy
+and unique slot check, layer IDs independently hashed from
+plan bytes, exact plan totals. Report earliest changes in
+token, plan, activation, IDs, weights and verifier width.
+Stop on failure, retire temporary captures after extracting
+compact receipts. No speed claim.
+
+##### G25 native swap divergence
+
+ded86d3d1a reproduced both cap digests, drafts, hits and
+lookups. All emitted table checks passed, 10240 entries
+and 2244 occupied. Independently decoded every ordered
+route, ID hash and hit total. Columns are cap, checks,
+layer records, prompt and decode ms with observers and
+temporary layer file SHA256. Raw diagnostic files retired.
+
+    96 331 53000 16948.4 61794.4 078712ec2778a48982c2a1822a73fb480d09da99c01fb4c66b51c9666a7fd94e
+    16 347 55600 16934.8 56357.0 3eb6e7298aeb30e4853d9f32db7523e6f89dc97687ef847cded4055aa2686dc1
+
+All indices zero based. First plan difference record 161,
+window 4 layer 1 width 4. X 55d6e228eaf05c1d, ordered IDs
+f8cf5cf8961a2cf3 identical. Only expert 9 moved from GPU
+at 96 to CPU at 16, entries 2/12/22/28. First X change
+at 162 L2 a1c3e6548dd6beb0 vs 95e99e041512bed6. First
+ID change at 163 L3 00ab6e40f85d37cc vs 80ee52e435488acc.
+First width change record 280 window 7, 8 vs 7. The host
+weight hash also changed there but 306c537b2ff38983 at
+record 161 hashes 128 zero bytes. The normal local path
+does not publish useful router weights to that field.
+First generated ID change at 207. This narrows the first
+placement change, not the exact numerical cause. Capture
+the actual four activations, slot and host blob and compare
+the L1 expert 9 CPU/GPU down inputs and outputs against
+a separate reference before deciding whether rounding,
+differing quantization or an implementation defect explains
+it. Keep the native trace driver for that comparison.
+Do not generalize to G21.
+
+Indexed the ten independent direct-engine means excluding
+instrumented profiles. Keep cross at 16 and swaps for the
+next prefill/transfer comparison. Private rebuilds need a
+fresh pinned manifest, the retired hashes remain historical.
