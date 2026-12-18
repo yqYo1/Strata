@@ -26461,3 +26461,28 @@ down FP32 bits and finiteness for every GPU row. Same
 context, queue and graph lifetime. Preserve G25 and overlay.
 Stop on failure. Pin new products before any run. Retain
 only for alternative workload and independent tile tests.
+
+5894ccce07 linked at /tmp/strata-row-engine-upmdme_m.
+Pin all 12 products. Run /usr/bin/python3 -IB placement.py
+published HEAD, STRATA_ROW_OBSERVER=this directory,
+STRATA_ROW_OVERLAY=row-mmap-bondn7mq as above. Independent
+first requests, 32769 tokens, 65536 context, GEN 4096,
+DFlash2 INT8 KV, row-v1 cache 2447, adaptive 4/16, PCIe
+share 0. First STRATA_ROW_CAPACITY=regular with original
+grouped kernel. New local C++ switch task on same source
+excerpt, wire 564fecb6c233, thresholds 0.6 0.4 0.4 0.6.
+Require complete thinking and at least 1024 tokens, exact
+within-arm work. Grade 128 requested lines, trimmed,
+classify acceptance from actual counts. Same output and
+both faster for a matched win. Preserve first divergence.
+
+Then STRATA_ROW_CAPACITY=tiles on the summary request
+with 0.4, previous IDs and work required. Modes 0 original,
+1 exact gate/up, 2 exact down, 3 both. Audit 1 2 3 with
+UR parameter validation, payload and residency checks,
+all active values compared to original and all hits
+accounted by group width. Then observer off 0 1 2 3 3 2
+1 0. Require less generation time in both directions for
+1/0,2/0,3/1,3/2,3/0 separately. Check PP independently.
+Stop on integrity failure or fault. Keep products only
+through review and retire. No rollout.
