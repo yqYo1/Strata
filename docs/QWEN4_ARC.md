@@ -24767,3 +24767,11 @@ after idle and hash checks. Fixed replay consumers complete.
 Use fresh capture for concurrent service with GPU inputs.
 Keep the overlay for that comparison. Recover the closed
 partition and pool screen from this revision.
+
+Route hash and idle checks passed, file and private directory
+removed. Retired one closed service.hpp (10327 B) and its
+pair.cpp and pair.py entry points from af642a4cabb66f30c7e4c779757352e15f3b7758.
+Both callers restored to 878afb7e7e. No runtime changes.
+The next concurrent CPU/GPU candidate needs a shared
+submission timeline and a new fixture. Keep the active
+row-v1 decoder and G25 panel for that screen.
