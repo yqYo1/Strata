@@ -280,16 +280,39 @@ struct G25Frame {
     int* hits;
 };
 static G25Frame baseline[480];
-static uint8_t *native_x,*native_tmp;
+static uint8_t *native_x,*native_tmp,*cached_x;
+static float *slots_out,*sums_out,*mapped_out;
+
+void reset_results() {
+    auto& d=device();
+    std::fill_n(mapped_out,480*64*2048,-12345.f);
+    d.q.fill(slots_out,-12345.f,480*66*2048);
+    d.q.fill(sums_out,-12345.f,480*10*2048);
+    d.q.wait_and_throw();
+}
+
+float* select_results(int frame) {
+    auto& d=device();
+    d.output=slots_out+frame*66*2048;
+    d.merged=sums_out+frame*10*2048;
+    d.mapped=mapped_out+frame*64*2048;
+    return d.mapped;
+}
 
 void native_upload(int frame,int gu,int down,int groups,size_t bytes,
-                   const uint8_t* const* records,int hits) {
+                   const uint8_t* const* records,int hits,int batch) {
     using namespace strata::kernels;
     auto& d=device();
     auto& f=baseline[frame];
     f.layout=native_expert_layout(gu,down,2048,512);
     if(f.layout.bytes!=bytes) throw std::runtime_error("G25 stride");
     if(!frame) {
+        slots_out=d.allocate<float>(480*66*2048);
+        sums_out=d.allocate<float>(480*10*2048);
+        mapped_out=sycl::malloc_host<float>(480*64*2048,d.q);
+        if(!mapped_out) throw std::bad_alloc();
+        d.buffers.push_back(mapped_out);
+        cached_x=d.allocate<uint8_t>(480*8*64*36);
         native_x=d.allocate<uint8_t>(8*64*36);
         native_tmp=d.allocate<uint8_t>(native_expert_scratch_bytes(64,512));
     }
@@ -304,6 +327,7 @@ void native_upload(int frame,int gu,int down,int groups,size_t bytes,
         }
         ptr[i]=reinterpret_cast<unsigned long long>(slot);
     }
+    quantize_q8_1_rows(d.input,batch,2048,cached_x+frame*8*64*36,&d.q);
     f.ptr=d.allocate<unsigned long long>(64);
     f.hits=d.allocate<int>(1);
     d.q.memcpy(f.ptr,ptr,sizeof(ptr));
@@ -311,12 +335,13 @@ void native_upload(int frame,int gu,int down,int groups,size_t bytes,
     if(frame==479 && slots.size()!=1139) throw std::runtime_error("native coverage");
 }
 
-void native_submit(int frame,int batch) {
+void native_submit(int frame,int batch,bool reuse) {
     auto& d=device();
     auto& f=baseline[frame];
-    strata::kernels::quantize_q8_1_rows(d.input,batch,2048,native_x,&d.q);
+    auto x=reuse?cached_x+frame*8*64*36:native_x;
+    if(!reuse) strata::kernels::quantize_q8_1_rows(d.input,batch,2048,x,&d.q);
     strata::kernels::native_expert_grouped(f.layout,f.ptr,d.start,d.counts,d.dst,d.tok,
-        batch*8,batch*8,native_x,native_tmp,d.output+2048,&d.q);
+        batch*8,batch*8,x,native_tmp,d.output+2048,&d.q);
 }
 
 void native_finish(int frame,int batch) {

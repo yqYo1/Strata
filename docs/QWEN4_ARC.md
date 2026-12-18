@@ -25058,3 +25058,8 @@ Require lower wall mean in both processes per claim and
 same exact checks. CPU/wall includes process-wide waits
 and submission, no utilization or energy claim. Keep trace
 through the result for retirement review.
+
+4c2c987656 exited 1 at source guard before any build or
+measurement. The staging list omitted overlay_gpu.cpp.
+Include its output allocation, selection and Q8_1 reuse
+implementation and rerun the same continuous plan once.
