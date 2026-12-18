@@ -25980,3 +25980,34 @@ plan bytes, exact plan totals. Report earliest changes in
 token, plan, activation, IDs, weights and verifier width.
 Stop on failure, retire temporary captures after extracting
 compact receipts. No speed claim.
+
+##### G25 native swap divergence
+
+ded86d3d1a reproduced both cap digests, drafts, hits and
+lookups. All emitted table checks passed, 10240 entries
+and 2244 occupied. Independently decoded every ordered
+route, ID hash and hit total. Columns are cap, checks,
+layer records, prompt and decode ms with observers and
+temporary layer file SHA256. Raw diagnostic files retired.
+
+    96 331 53000 16948.4 61794.4 078712ec2778a48982c2a1822a73fb480d09da99c01fb4c66b51c9666a7fd94e
+    16 347 55600 16934.8 56357.0 3eb6e7298aeb30e4853d9f32db7523e6f89dc97687ef847cded4055aa2686dc1
+
+All indices zero based. First plan difference record 161,
+window 4 layer 1 width 4. X 55d6e228eaf05c1d, ordered IDs
+f8cf5cf8961a2cf3 identical. Only expert 9 moved from GPU
+at 96 to CPU at 16, entries 2/12/22/28. First X change
+at 162 L2 a1c3e6548dd6beb0 vs 95e99e041512bed6. First
+ID change at 163 L3 00ab6e40f85d37cc vs 80ee52e435488acc.
+First width change record 280 window 7, 8 vs 7. The host
+weight hash also changed there but 306c537b2ff38983 at
+record 161 hashes 128 zero bytes. The normal local path
+does not publish useful router weights to that field.
+First generated ID change at 207. This narrows the first
+placement change, not the exact numerical cause. Capture
+the actual four activations, slot and host blob and compare
+the L1 expert 9 CPU/GPU down inputs and outputs against
+a separate reference before deciding whether rounding,
+differing quantization or an implementation defect explains
+it. Keep the native trace driver for that comparison.
+Do not generalize to G21.
