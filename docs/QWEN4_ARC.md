@@ -24819,3 +24819,34 @@ barrier instead of spin. Common standard start barrier.
 Compare each step vs previous and all vs 0, require lower
 mean in both processes per claim. Warm component service,
 not throughput or cold cache. No native speed claim.
+
+Concurrent result 7c353943537c9bd1867db5c9d959037004fc6f59.
+Both placements and all concurrent checks passed. Products
+verified and retired. Modes with summed frame times in ms.
+
+    build directory /tmp/strata-row-overlay-y3_6py63
+    component (151336, 'e1b8aafef1498883988b0cc5e63da96400828d46364e1bf13828642bb3500971') (692352, '3ff45f9e39726937aeaef3ee85bf2c997381a438fefa48125d551dfb1e6bcf1d')
+    order -1
+    replay 0 480 46
+    replay 1 480 46
+    PASS
+    order 6
+    concurrent 0 393.252015 287.151223
+    concurrent 1 362.958579 248.098015
+    concurrent 2 305.866471 229.185217
+    concurrent 3 334.806035 238.070615
+    PASS
+    order 7
+    concurrent 0 343.206106 263.356731
+    concurrent 1 295.921189 215.158948
+    concurrent 2 300.691813 211.886136
+    concurrent 3 310.779764 216.390390
+    PASS
+    closed
+
+1, 2 and 3 beat 0 in both process means. 2 vs 1 splits.
+3 loses vs 2 twice. Every second half is substantially
+faster. Repeated same-frame exposure makes these times a
+poor predictor of changing expert access. Retain routes
+for single visits in frame order with GPU records fully
+resident and CPU reference preparation moved out of loop.
