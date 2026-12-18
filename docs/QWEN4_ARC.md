@@ -25570,3 +25570,111 @@ input and manifest checks. Retired the five experimental
 source changes including both narrow fixtures, restoring
 the baseline panel controller from aada6f8e02. Original
 sources and timings remain on permanent feature/sycl.
+
+### Row-v1 verifier overhead isolation
+
+The previous fixed 1276-window run recorded 40 visits each,
+with two status kernels per visit, plus 1276 synchronous
+status copies and reports. With PCIe share zero the second
+grouped path also launches three compute kernels per visit
+despite an empty plan. These are dispatch counts, not
+elapsed time. Test their critical path cost separately.
+
+Build engine.py with published HEAD and /usr/bin/python3 -IB
+as before. Rebuild all private units, also replace generator
+to include the final status check inside decode time. No
+other engine uses these private headers. Single request,
+one verifier, zero PCIe share only. Policy bit 1 delays
+readback and reporting until request end (diagnostic only,
+may stream before detecting errors). Bit 2 accumulates
+sticky error and visit counters in preparation kernels.
+Bit 4 skips empty staged groups only under the zero-share
+guard. Leave plan publication and waits intact. Default
+0 keeps original checks. Stop on failure. Retain private
+build for the pinned comparison only. Pin 14 products
+and comparison plan before inference.
+
+Build 51ac719840 succeeded at /tmp/strata-row-engine-sphmhhe0.
+Products in placement.py. Isolated /usr/bin/python3 -IB
+at published HEAD, STRATA_ROW_CAPACITY=status, original
+overlay and new observer directory. Independent first requests
+0 1 2 4 4 2 1 0. Same 32769 GEN 4096, 2447 budget as the
+adjacent pair test. Require exact 2892 ID digest, 1617/1977
+drafts, 382880/1040960 hits, 2488 slots and unchanged loan,
+1276 visits per layer and 49776 nonempty GPU group launches.
+Check one final report in deferred mode and every window in
+others. Stop on failure. Compare each mode to control in both
+directions, require lower decode time twice and assess PP
+separately. Diagnostic only. Freeze any combination test after
+review. Keep compact samples, retire products after checks.
+
+##### Status isolation result
+
+6cf5839784 passed all fixed-work and validation checks.
+Same IDs, drafts, hits, loan and coverage as specified.
+Mode, prompt ms, PP, decode ms and TG
+
+    0 17513.2 1871.1 53324.1 54.2
+    1 17457.5 1877.1 53184.2 54.4
+    2 17279.7 1896.4 53379.3 54.2
+    4 17640.8 1857.6 53411.1 54.1
+    4 17500.0 1872.5 53301.6 54.3
+    2 17262.0 1898.3 53462.7 54.1
+    1 17283.4 1896.0 53698.2 53.9
+    0 17285.8 1895.7 53496.7 54.1
+
+All three decode signs reversed. No combination or selection.
+Keep the unchanged private build for the immediate adaptive
+cache check in mode 0. Fixed placement missed 658080 times.
+Use standard G25 blocking publication before the next verifier,
+only same-layer swaps at layout blob_bytes. Same launch via
+placement.py with STRATA_ROW_CAPACITY=adapt. Start with
+adapt-every 4, swaps 96, async 0 and STRATA_QWEN4_RES_CHECK
+to require device and host tables identical with all 2488
+unique slots at each publication. This verifies the map, not
+all weight bytes. Then fixed 0, adaptive 4 twice and fixed 0
+without table checks. Hold exact 2892 ID digest, draft counts,
+lookups, visits, loan and budget. Require repeatable hits per
+arm, adaptive above fixed. Nonempty GPU groups may change.
+Require faster decode in both orders, assess PP separately.
+Stop on failure, retain original observations, retire build
+after validation. No production switch.
+
+##### Row-v1 adaptive residency result
+
+e60fdaa535 passed audit and both timing directions. Same
+2892 generated IDs and draft counts as fixed, same 1276
+visits per layer and 1040960 lookups. 2488 slots, 1063
+loan/refill. Columns are adapt interval, table checks, hits,
+nonempty group launches, prompt ms, PP, decode ms and TG.
+
+    4 318 825517 51026 17306.1 1893.5 46983.8 61.6
+    0   0 382880 49776 17256.8 1898.9 54711.0 52.9
+    4   0 825517 51026 17355.4 1888.1 47186.6 61.3
+    4   0 825517 51026 17281.4 1896.2 47176.2 61.3
+    0   0 382880 49776 17328.2 1891.1 54057.7 53.5
+
+Each audited publication matched all 10240 table entries,
+2488 occupied without duplicate slots. No payload readback
+claim. Decode saved 7524.4 and 6881.5 ms. PP lost 98.6 ms
+then gained 46.8 ms. Same prefill route. Keep interval 4
+as decode experiment reference. No clean model qualification
+or production default switch. This reuses G25 adaptation,
+not a comparison against G25 weights. Verify native vs
+row-v1 on matched long workloads and screen adaptive transfer
+cost vs hit rate next. G25 and overlay still needed.
+
+Retire /tmp/strata-row-engine-sphmhhe0 (all 14 products
+pinned by placement.py at e60fdaa535) after comparing build
+inputs and generated sources to 51ac719840. Recover rejected
+status variants from that commit. Keep the fixed/adaptive
+controller comparison for future panel tests.
+
+Removed 14 verified private products (174191010 bytes).
+Retired the unselected status variants and restored the
+pre-trial recipe and historical product manifest. The adaptive
+comparison remains with stricter expected table count, hits
+and nonempty groups for the next rebuild. Syntax checked
+only after retirement. Pin the new build before using it.
+Recover this experiment with the original measured commits
+on feature/sycl.
