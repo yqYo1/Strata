@@ -17435,3 +17435,7 @@ checks, including CPU, GPU, prefill and decode before use.
 729c67073d stopped at link. G24 quant library requires non-PIE.
 Retry with -no-pie, pinned Intel runtime libraries and Python
 file_digest for the same SHA256 checks. Same parser gates.
+
+1fb7a3928a stopped at undefined tq_supported and tq_kbits in
+native_fmt. Compile the panel tq_cpu.cpp provider with identical
+definitions. Keep all gates, real native dispatch and GGUF checks.

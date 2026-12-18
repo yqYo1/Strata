@@ -84,7 +84,7 @@ def main(rev):
                         "-DSTRATA_NATIVE_EXPERTS","-DSTRATA_OWN_CPU_QUANT","-DSTRATA_Q6K_EXPERTS",
                         "-I",root/"engine/include","-I",GEO,"-I",engine/"sycl/include","-I",engine/"include",
                         HERE/"q4_mixed/loader.cpp",root/"engine/src/kernels/cpu/expert_layout.cpp",
-                        cpu/"native_expert.cpp",cpu/"hadamard.cpp",QUANT,"-no-pie","-Wl,--gc-sections",
+                        cpu/"native_expert.cpp",cpu/"tq_cpu.cpp",cpu/"hadamard.cpp",QUANT,"-no-pie","-Wl,--gc-sections",
                         LIB/"libirc.a",LIB/"libimf.so",LIB/"libsvml.so",LIB/"libintlc.so.5","-o",exe],
                        cwd=root, env=ENV, check=True, timeout=90)
         digest = sha(exe.read_bytes())
