@@ -22378,3 +22378,59 @@ exact AVX2 output after every block and stop on fault or mismatch.
 Require lower mean in each clean order per nontrivial shape to
 advance grouping for that shape. Report controls separately.
 No transfer, end-to-end or adoption claim.
+
+023f38f782 grouping passed both orders for uniform eight rows
+(L0 105.44 to 79.93 us, L5 113.76 to 96.43 us). L5 irregular
+passes direction only (85.16 to 82.73), small relative to control
+variability. L0 irregular reverses, hold. Batch-one controls vary
+even with identical plans. No inference claim. Rows below give
+layer, groups, hits and alternating block means in microseconds.
+Rehearsal excluded. No fault match, builds retired.
+
+    component (88120, 'b57f49b0aa37f436c977cfd1371dca3705d8eb671179802ae0fa177347c91b33') (429936, '0417f0e1f7861aff3e908d1ef5474142f0d2d72af8d30cdccfa6902619458cb2')
+    order -1
+    PASS 10240 records 80 jobs 655360 outputs 163840 scalar 10 rejects 45 plans 1548 hits
+
+    order 2
+    us 0 8 36 99.4672 95.3151 101.1141 95.3088 100.1272 95.3720 101.3050 110.7760
+    us 0 8 64 109.5036 95.4434 108.4077 96.4540 109.6996 95.7752 114.2626 93.0601
+    us 0 64 64 341.5359 344.3199 343.9836 342.6492 344.5146 343.9416 341.3211 345.2016
+    us 0 8 8 93.7859 101.8905 91.6137 92.8266 109.5831 94.0232 93.2392 94.5185
+    us 5 8 36 101.8824 99.6356 99.3113 97.2380 102.3464 99.1848 106.3471 106.0101
+    us 5 8 64 113.1993 99.8504 116.8806 99.6983 113.9901 98.8047 114.3803 105.8248
+    us 5 64 64 387.6421 385.5036 386.5456 386.1129 387.5268 386.7704 387.4949 388.5406
+    us 5 8 8 96.4164 96.7959 93.4721 93.8911 90.7032 93.2323 71.9980 63.5847
+    PASS
+
+    order 0
+    us 0 8 36 96.1584 88.5817 89.2561 89.2555 90.6381 91.1835 90.1127 89.3638
+    us 0 8 64 105.5355 79.9968 105.0853 81.1321 105.4641 79.2348 104.5667 78.6549
+    us 0 64 64 342.9072 341.0519 343.9304 340.8446 342.2861 343.7889 341.9986 343.4714
+    us 0 8 8 54.7099 55.7987 54.4262 54.4725 54.0579 73.1395 74.4433 76.5760
+    us 5 8 36 83.5936 84.6468 84.9693 80.5798 84.1001 82.8465 83.6023 81.1427
+    us 5 8 64 114.6483 98.7233 113.8630 97.8573 114.5787 112.9275 114.1724 113.3133
+    us 5 64 64 386.8988 388.7560 386.8123 389.0910 388.2844 386.1830 387.8130 385.5926
+    us 5 8 8 91.8892 105.7521 97.0764 91.8817 91.3532 93.7345 95.1672 93.6243
+    PASS
+
+    order 1
+    us 0 8 36 83.2667 78.1164 77.4370 77.0907 76.0738 79.8446 84.0958 78.0463
+    us 0 8 64 80.2529 106.4741 79.0031 105.4202 80.9417 106.6801 80.2084 104.2869
+    us 0 64 64 340.5759 341.0631 342.4508 341.7688 341.2791 342.0293 341.1107 342.9930
+    us 0 8 8 79.4539 78.1628 77.4933 78.4038 82.4784 83.1540 78.3306 78.1934
+    us 5 8 36 81.1527 85.8559 80.6981 83.6618 85.8246 88.2198 84.9424 87.2786
+    us 5 8 64 87.0119 112.6238 86.2686 112.7478 87.3049 114.0203 88.0601 113.4548
+    us 5 64 64 386.3496 385.2876 388.7798 385.4936 388.5011 385.1186 384.1749 385.8186
+    us 5 8 8 83.6681 80.7188 81.8754 81.7551 80.5247 81.9836 62.2829 62.3398
+    PASS
+
+### Unbound eight-row XMX reuse
+
+Repeat the grouping protocol with exactly the same unique plans
+on both sides. Compare default 4/2/1 first in orders 0 and 2
+against one repeat-eight DPAS tile for full groups only. This
+avoids reading the record twice for eight hits. Keep 4/2/1 on
+tails. Validate the new path on the endpoint and two-list cases.
+Same per-shape gate and controls, no level of dispatch promoted
+by these component results. Check whether the added kernel
+branch affects singles.

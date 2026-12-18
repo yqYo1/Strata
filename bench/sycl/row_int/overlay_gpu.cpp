@@ -64,31 +64,20 @@ void validate_gpu(int layer,int batch,int groups,int split,const uint8_t* const*
     q.memset(d.mem.hit,255,64*sizeof(decode::Hidden));
     q.memset(d.mem.x,255,8*sizeof(decode::Packed<2048>));
     if(order>=0) {
-        // Same record pointers, tok and dst. The control repeats each pointer
-        // once per hit, without copying or duplicating the underlying bytes.
-        unsigned long long repeated[64]{};
-        int singles[65]{};
-        for(int e=0;e<groups;++e) {
+        for(int e=0;e<groups;++e)
             q.memcpy(reinterpret_cast<void*>(ptr[e]),records[e],Layout::stride(layer));
-            for(int i=start[e];i<start[e+1];++i) {
-                repeated[i]=ptr[e];
-                singles[i+1]=i+1;
-            }
-        }
+        decode::Plan plan{d.ptr,d.start,d.counts,d.dst,d.tok};
         std::vector<float> result(66*2048);
         std::printf("us %d %d %d",layer,groups,hits);
         for(int run=-2;run<8;++run) {
-            bool grouped=(run&1)^(order&1);
-            int n=grouped?groups:hits;
-            q.memcpy(d.ptr,grouped?ptr:repeated,sizeof(ptr));
-            q.memcpy(d.start,grouped?start:singles,(n+1)*sizeof(int));
-            q.memcpy(d.counts,&n,sizeof(n));
+            bool wide=(run&1)^(order&1);
             q.fill(d.output,-12345.f,66*2048);
             q.wait_and_throw();
             auto begin=std::chrono::steady_clock::now();
-            for(int rep=0;rep<16;++rep)
-                decode::grouped(q,layer,batch,{d.ptr,d.start,d.counts,d.dst,d.tok},
-                                false,d.signs,d.input,d.mem,d.output+2048);
+            for(int rep=0;rep<16;++rep) {
+                if(wide) decode::grouped<true>(q,layer,batch,plan,false,d.signs,d.input,d.mem,d.output+2048);
+                else decode::grouped<false>(q,layer,batch,plan,false,d.signs,d.input,d.mem,d.output+2048);
+            }
             q.wait_and_throw();
             auto elapsed=std::chrono::steady_clock::now()-begin;
             if(run>=0) std::printf(" %.4f",std::chrono::duration<double,std::micro>(elapsed).count()/16);
@@ -102,7 +91,7 @@ void validate_gpu(int layer,int batch,int groups,int split,const uint8_t* const*
         for(int e=offset;e<offset+count[stage];++e)
             q.memcpy(reinterpret_cast<void*>(ptr[e]),records[e],Layout::stride(layer));
         decode::Plan plan{d.ptr+offset,d.start+offset,d.counts+stage,d.dst,d.tok};
-        decode::grouped(q,layer,batch,plan,stage,d.signs,d.input,d.mem,d.output+2048);
+        decode::grouped<true>(q,layer,batch,plan,stage,d.signs,d.input,d.mem,d.output+2048);
         if(!stage) q.memset(d.input,255,batch*2048*sizeof(float));
     }
     std::vector<decode::Hidden> host(64);

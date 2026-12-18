@@ -153,7 +153,7 @@ SYCL_ESIMD_FUNCTION inline void tile(int first,int strip,int role,const uint8_t*
     }
 }
 
-template<bool down,bool six>
+template<bool down,bool six,bool wide>
 inline void project_device(sycl::queue& q,int batch,Plan plan,Scratch mem,float* out) {
     constexpr int strips=down?128:32, work=down?strips:2*strips;
     q.parallel_for(sycl::nd_range<1>(batch*8*work,8),[=](sycl::nd_item<1> it) SYCL_ESIMD_KERNEL {
@@ -162,6 +162,12 @@ inline void project_device(sycl::queue& q,int batch,Plan plan,Scratch mem,float*
         int role=down?2:(id%work)/strips;
         auto base=reinterpret_cast<const uint8_t*>(plan.ptr[e])+role*Layout::gate_bytes;
         int i=plan.start[e], end=plan.start[e+1];
+        if constexpr(wide) {
+            if(end-i==8) {
+                tile<down,six,8>(i,strip,role,base,plan,mem,out);
+                return;
+            }
+        }
         for(;i+4<=end;i+=4)
             tile<down,six,4>(i,strip,role,base,plan,mem,out);
         if(i+2<=end) {
@@ -175,6 +181,7 @@ inline void project_device(sycl::queue& q,int batch,Plan plan,Scratch mem,float*
 // Trusted device plan: 0..8*batch entries, monotone offsets, valid token,
 // destination and record addresses. Always issue resident first (even if
 // empty). Keep scratch live and inspect x and active mid invalid flags.
+template<bool wide=false>
 inline void grouped(sycl::queue& q,int layer,int batch,Plan plan,bool staged,
                     const float* signs,const float* input,Scratch mem,float* output) {
     if(!q.is_in_order() || layer<0 || layer>=40 || batch<1 || batch>8 ||
@@ -183,9 +190,9 @@ inline void grouped(sycl::queue& q,int layer,int batch,Plan plan,bool staged,
         throw std::invalid_argument("row-v1 device arguments");
     auto sign=signs+layer*(2048+512);
     if(!staged) prepare<false>(q,batch,input,sign,mem,plan);
-    project_device<false,false>(q,batch,plan,mem,output);
+    project_device<false,false,wide>(q,batch,plan,mem,output);
     prepare<true>(q,batch,input,sign+2048,mem,plan);
-    if(layer<5) project_device<true,false>(q,batch,plan,mem,output);
-    else project_device<true,true>(q,batch,plan,mem,output);
+    if(layer<5) project_device<true,false,wide>(q,batch,plan,mem,output);
+    else project_device<true,true,wide>(q,batch,plan,mem,output);
 }
 }  // namespace strata::sycl_backend::qwen4_row::decode
