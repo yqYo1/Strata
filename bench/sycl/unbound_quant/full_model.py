@@ -102,7 +102,10 @@ class Routed(nn.Module):
         for e in indices.unique(sorted=True).tolist():
             slot, rows = torch.where(indices.T == e)
             v = x[rows]
-            h = F.silu(self.linear("gate", e, v)) * self.linear("up", e, v)
+            if self.arm == "ordered":
+                h = self.promotions.handoff(self.linear("gate", e, v), self.linear("up", e, v))
+            else:
+                h = F.silu(self.linear("gate", e, v)) * self.linear("up", e, v)
             out.index_add_(0, rows, self.linear("down", e, h)*routing[rows, slot, None])
         return out
 
@@ -125,6 +128,13 @@ class Lookup(nn.Module):
 def inputs(weights, arms=ARMS):
     tokenizer = Tokenizer.from_file(str(ROOT/"tokenizer-compat/tokenizer.json"))
     windows = Path(__file__).with_name("windows.txt").read_text().strip().split("\n---\n")
+    if "ordered" in arms:
+        held = Path(__file__).with_name("heldout.txt").read_text().strip().split("\n---\n")
+        cal = Path(__file__).with_name("calibration.txt").read_text().strip().split("\n---\n")
+        def starts(texts):
+            return {tuple(tokenizer.encode(w, add_special_tokens=False).ids[:64]) for w in texts}
+        check(len(starts(held))==12 and starts(held).isdisjoint(starts(windows+cal)), "heldout overlap")
+        windows = held
     tokens = torch.tensor([tokenizer.encode(w, add_special_tokens=False).ids[:112] for w in windows])
     check(tokens.shape == (12, 112), "token counts")
     ids = tokens[:, :-1]
@@ -218,7 +228,7 @@ def finish(weights, cfg, states, labels, arms=ARMS):
 
 
 @torch.inference_mode()
-def evaluate(prefix=False, promoted=False, row=False, capture=None):
+def evaluate(prefix=False, promoted=False, row=False, capture=None, export=None):
     torch.set_num_threads(6)
     cfg = hf.Qwen4MoeTextConfig(**json.loads((ROOT/"config.json").read_text())["text_config"])
     cfg._attn_implementation = "eager"
@@ -228,7 +238,8 @@ def evaluate(prefix=False, promoted=False, row=False, capture=None):
     print("size", w.size_report(), flush=True)
     if row:
         from row_scaled import RowScaled
-        arms, promotions = ("teacher", "gguf", "row"), RowScaled(w, capture)
+        arms = ("teacher","gguf","row","ordered") if export else ("teacher","gguf","row")
+        promotions = RowScaled(w, capture, export)
     elif promoted:
         from promotions import ARMS as arms, Promotions
         promotions = Promotions(w)
@@ -248,6 +259,8 @@ def evaluate(prefix=False, promoted=False, row=False, capture=None):
         states, routes, cal_state = decoder(w, cfg, idx, states, kwargs, cal_state, cal_kwargs, arms, promotions)
         if row:
             check(promotions.checked == set(PARTS), "row coverage")
+        if export:
+            print("max gate", idx, promotions.max_gate, flush=True)
         overlap = [float((routes[0][..., None] == r[..., None, :]).any(-1).float().mean()) for r in routes[1:]]
         print("layer", idx, "top8 overlap", *overlap, flush=True)
     if not prefix and capture is None:
