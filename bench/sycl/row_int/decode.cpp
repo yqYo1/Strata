@@ -94,3 +94,10 @@ void decode_finish(int n,const int32_t* raw,const uint16_t* scale,float step,flo
         _mm256_storeu_ps(out+i,_mm256_mul_ps(_mm256_mul_ps(dot,weight),_mm256_set1_ps(step)));
     }
 }
+
+#include <bit>
+#include "handoff.hpp"
+
+void decode_handoff(int n,const float* gate,const float* up,float* out) {
+    for(int i=0;i<n;++i) out[i]=row_swiglu(gate[i],up[i]);
+}

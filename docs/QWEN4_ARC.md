@@ -21899,3 +21899,21 @@ integer weights, A8, steps, INT64 reference and FP32 outputs
 to agree exactly with the packed projections at both widths,
 including signed-byte controls. Use captured SwiGLU outputs
 as inputs here. No timing or activation-function claim.
+
+e1c66bfff4 passed P/D/D/P on the pinned real packet, 196608
+real output positions per process per arm, plus the original
+synthetic checks. Retired temporary products after verification.
+
+    build {'decode.o': (8680, '7e82b734c6c1022bce54a2fc853f41df04a823fa1f0906a129eee515693c1910'), 'component': (710432, '807139943fede7d7ef66430c49d8c71d8227613ccf852c40703f0c4616c1994e')}
+
+Repeat with an additional handoff replay using the exact verified
+gate and up values from the reference. Evaluate bounded (|gate|<80)
+split-ln2 degree-eight Taylor exp and ordered division, multiply
+on both processors. Require bit equality and max error normalized
+by max(1e-7,abs(binary64 reference)) <=5e-7 for both native and
+offline SwiGLU. Recompute down from the new activations, require
+the same bitwise CPU/GPU checks vs independent scalar as before
+and relative L2 drift <=1e-3 from offline down. Report changed
+activation elements, A8 codes, steps, outputs, both normalized
+maxima and relative drift. Require identical reports across phases.
+No fusion or runtime qualification.

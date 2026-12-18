@@ -184,7 +184,8 @@ struct Arena {
 #include "packet.hpp"
 
 template<int bits>
-void test(sycl::queue& q,int k,int order,bool decode,bool prepare=false,Packet* packet=nullptr) {
+void test(sycl::queue& q,int k,int order,bool decode,bool prepare=false,Packet* packet=nullptr,Handoff* hand=nullptr) {
+    bool replay=hand && k==512;
     const int n=1048576/k, groups=k/32, count=16;
     Vec<U> lo(n*k/8),hi(n*k/16),expanded(n*k/4);
     Vec<B> meta(n*groups);
@@ -200,6 +201,7 @@ void test(sycl::queue& q,int k,int order,bool decode,bool prepare=false,Packet* 
         if(packet) {
             packet->read(input);
             packet->read(sign);
+            if(replay) hand->activate(q,input);
         } else for(auto& v:sign) v=gen()&1?1.f:-1.f;
         for(int j=0;j<32;++j) {
             float* x=input.data()+j*k;
@@ -249,8 +251,17 @@ void test(sycl::queue& q,int k,int order,bool decode,bool prepare=false,Packet* 
     Vec<I> refRaw;
     Vec<float> refOut;
     if(packet) {
-        packet->equal(plain,"A8");
-        packet->equal(step,"step");
+        if(replay) {
+            Vec<int8_t> orig(plain.size());
+            Vec<float> old(step.size());
+            packet->read(orig);
+            packet->read(old);
+            for(size_t i=0;i<orig.size();++i) hand->changed_a+=orig[i]!=plain[i];
+            for(int j=0;j<32;++j) hand->changed_step+=old[j]!=step[j];
+        } else {
+            packet->equal(plain,"A8");
+            packet->equal(step,"step");
+        }
         codes.resize(n*k);
         refRaw.resize(n*32);
         refOut.resize(n*32);
@@ -298,7 +309,12 @@ void test(sycl::queue& q,int k,int order,bool decode,bool prepare=false,Packet* 
             if(oracle[j]<INT32_MIN || oracle[j]>INT32_MAX) throw std::overflow_error("oracle");
             raw[index]=I(oracle[j]);
             expected[index]=(float(oracle[j])*float(std::bit_cast<sycl::half>(scale[r])))*step[j];
-            if(packet && (raw[index]!=refRaw[j*n+r] ||
+            if(replay) {
+                double diff=double(expected[index])-refOut[j*n+r];
+                hand->err+=diff*diff;
+                hand->energy+=double(refOut[j*n+r])*refOut[j*n+r];
+                hand->changed_out+=std::bit_cast<U>(expected[index])!=std::bit_cast<U>(refOut[j*n+r]);
+            } else if(packet && (raw[index]!=refRaw[j*n+r] ||
                 std::bit_cast<U>(expected[index])!=std::bit_cast<U>(refOut[j*n+r])))
                 throw std::runtime_error("packet reference projection");
         }
@@ -395,6 +411,7 @@ void test(sycl::queue& q,int k,int order,bool decode,bool prepare=false,Packet* 
         if(packed) run.template operator()<true>(order>=0);
         else run.template operator()<false>(order>=0);
     }
+    if(hand && !replay) (hand->gate.empty()?hand->gate:hand->up)=refOut;
     std::printf("checked %d %d %d\n",k,bits,n*32);
 }
 
@@ -421,6 +438,16 @@ int main(int argc,char** argv) try {
         else test<6>(q,512,-1,decode,true,&packet);
     }
     packet.end();
+    Packet chain(argv[3]);
+    for(int layer:{0,5}) {
+        Handoff hand;
+        test<4>(q,2048,-1,decode,true,&chain,&hand);
+        test<4>(q,2048,-1,decode,true,&chain,&hand);
+        if(layer==0) test<4>(q,512,-1,decode,true,&chain,&hand);
+        else test<6>(q,512,-1,decode,true,&chain,&hand);
+        hand.report();
+    }
+    chain.end();
     std::puts("PASS");
 } catch(const std::exception& e) {
     std::fprintf(stderr,"%s\n",e.what());

@@ -97,6 +97,7 @@ def main():
     def verify():
         guard()
         check({p.name:(p.stat().st_size,digest(p)) for p in tmp.iterdir()}==record,"identity")
+    previous = None
     for phase in (0,1,1,0):
         order=-1
         verify()
@@ -120,9 +121,16 @@ def main():
                         prefix,value=next(lines).rsplit(" ",1)
                         check(prefix==f"time {k} {bits} {packed^order}" and 0<float(value)<1e6,"sample")
                 check(next(lines)==f"checked {k} {bits} {33554432//k}","coverage")
-        for down in (4,6):
+        results = []
+        for i,down in enumerate((4,6,4,6)):
             for k,bits in ((2048,4),(2048,4),(512,down)):
                 check(next(lines)==f"checked {k} {bits} {33554432//k}","routed coverage")
+            if i >= 2:
+                report = next(lines)
+                check(report.startswith("handoff ") and len(report.split()) == 8, "handoff")
+                results.append(report)
+        check(previous is None or results == previous,"phase mismatch")
+        previous = results
         check(list(lines)==["PASS"],"end")
     verify()
     for p in (obj,target):
