@@ -134,8 +134,10 @@ void check_combine(int,int,int,int,const uint8_t*,const float*,const float*,cons
 
 // Split each of eight expert pairs into complementary token subsets.
 // Rotating the router slot per token breaks any link to group order.
+#include "concurrent.hpp"
+
 static void mixed(std::span<const uint8_t> file,int layer,std::span<const float> signs,
-                  int batch,int cpu,int order,std::istream* trace=nullptr) {
+                  int batch,int cpu,int order,std::istream* trace=nullptr,Pool* pool=nullptr,int frame=0) {
     constexpr int n=2048;
     std::vector<float> x(batch*n), shared(batch*n), weights(batch*8), oracle(batch*n);
     std::vector<float> device(64*n,-12345.f), host(batch*8*n,NAN), exact(batch*8*n,NAN);
@@ -232,7 +234,20 @@ static void mixed(std::span<const uint8_t> file,int layer,std::span<const float>
     }
     validate_gpu(layer,batch,groups,groups/2,records,start,tok,dst,signs.data(),
                  x.data(),device.data(),codes,steps);
-    check_combine(layer,batch,cpu,order,mask,host.data(),weights.data(),shared.data(),oracle.data());
+    check_combine(layer,batch,cpu,pool?-1:order,mask,host.data(),weights.data(),shared.data(),oracle.data());
+    if(pool) {
+        retain_frame(frame,layer,batch,groups,records,start,tok,dst,x.data(),weights.data(),
+                     shared.data(),mask);
+        auto& f=pool->frames.emplace_back();
+        f.layer=layer;
+        f.batch=batch;
+        std::memcpy(f.ids,ids,batch*8*sizeof(int));
+        std::memcpy(f.res,res,sizeof(res));
+        f.input=std::move(x);
+        f.exact=std::move(exact);
+        f.gpu=std::move(device);
+        f.expected=std::move(oracle);
+    }
 }
 
 int main(int argc,char** argv) try {
@@ -272,6 +287,27 @@ int main(int argc,char** argv) try {
     rejected([&]{Layout::projection(bytes.first(Layout::stride(0)),0,3);});
     rejected([&]{Layout::projection(bytes.subspan(1,Layout::stride(0)),0,0);});
     if(argc==4) {
+        if(order==6 || order==7) {
+            Pool pool;
+            std::ifstream routes(argv[3],std::ios::binary);
+            int tokens=0;
+            for(int frame=0;frame<480;++frame) {
+                int32_t shape[2];
+                routes.read(reinterpret_cast<char*>(shape),sizeof(shape));
+                check(routes.good() && shape[0]==frame%40 && shape[1]>0 && shape[1]<=8);
+                if(frame%40==0) tokens+=shape[1];
+                mixed(bytes,shape[0],signs,shape[1],0,order,&routes,&pool,frame);
+            }
+            check(tokens==46 && routes.peek()==EOF);
+            pool.sweep(bytes,signs,order-6);
+            for(int m=0;m<4;++m) {
+                auto t=pool.totals[m]+(order-6)*2;
+                std::printf("concurrent %d %.6f %.6f\n",m,t[0],t[1]);
+            }
+            check(munmap(p,size)==0);
+            std::puts("PASS");
+            return 0;
+        }
         check(order<0);
         for(int inverse:{0,1}) {
             std::ifstream routes(argv[3],std::ios::binary);
