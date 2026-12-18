@@ -26140,3 +26140,21 @@ from 11cb3b57fb and ad61a168ee for any later replay.
 Retired all five verified products (167160191 bytes)
 and removed the one-use diagnostic from the active tree.
 No change to G25 or the row-v1 overlay.
+
+### Direct retained row-v1 prefill slots
+
+Mode 5 previously spent 3.008 s on 19.52 GB in a fenced
+profile. Use live immutable row-format slots for the
+duration of the prompt loan. Expect up to 2.76 GB savings,
+about 0.42 s at the observed copy rate before extra
+submissions. Same pinned staging and single in-order
+queue. No new copy engine or decode algorithm. Own code
+using the existing G25 cache contract. Only the private
+mixed engine can enable this route. Check both slot maps,
+extent and all bytes with readback before timing.
+
+Build engine.py as at 87e3064e2d via /usr/bin/python3 -IB
+with published HEAD. Rebuild both sweep.hpp consumers and
+all generated units. Preserve G25 and row overlay. Stop
+on failure. Pin the new products before validation and a
+matched 32K adaptive 4/16 comparison. No adoption.

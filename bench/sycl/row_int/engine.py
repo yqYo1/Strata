@@ -22,6 +22,31 @@ def patch(path,header,changes):
     return '#include "'+str(HERE/header)+'"\n'+text
 
 
+def row_prefill_source():
+    # Only the mixed engine has row-format cache slots. The standalone
+    # prefill experiment always calls begin() without a resident table.
+    source=sweep_source()
+    anchor="row_prefill_trial::begin(*row_trial, int(l), m.lm.x_ffn_h);"
+    check(source.count(anchor)==1,"row prefill")
+    return source.replace(anchor,r"""
+                const uint8_t* retained[256]{};
+                if (std::getenv("STRATA_ROW_REUSE")) {
+                    if (!m.cache || !m.host_res || m.cache->slots()!=1425 ||
+                        m.cache->full_slots()!=2488 || l<0 || l>=40)
+                        throw std::runtime_error("row cache loan");
+                    for (int e=0;e<256;++e) {
+                        int slot=m.host_res[l*256+e];
+                        if (slot<0) continue;
+                        if (slot>=m.cache->slots() || slot!=m.cache->slot_of(l,e) ||
+                            m.cache->slot_room(slot)<size_t(lay.blob_bytes(l)) ||
+                            !(retained[e]=m.cache->device_slot(slot)))
+                            throw std::runtime_error("invalid row cache slot");
+                    }
+                }
+                row_prefill_trial::begin(*row_trial,int(l),m.lm.x_ffn_h,
+                    std::getenv("STRATA_ROW_REUSE") ? retained : nullptr);""")
+
+
 def sources():
     layout=CPU/"expert_layout.cpp"
     arena=CORE/"expert_source.cpp"
@@ -34,7 +59,7 @@ def sources():
     group="int64_t gy, float* dst_buf) {"
     wait="    if (wait_failed(pos0, T, G, false, err)) return false;"
     return {
-        PREFILL:sweep_source(),
+        PREFILL:row_prefill_source(),
         layout:patch(layout,"engine_host.hpp",[
             (load,"    if (row_engine::active()) row_engine::configure(L);\n"+load)]),
         arena:patch(arena,"engine_host.hpp",[
