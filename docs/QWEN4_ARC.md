@@ -27392,3 +27392,23 @@ Keep G25, overlay, native comparison and unified fallback.
 
 Indexed both clean pairs and retired 14 verified products
 (174089990 bytes). New manifest required before reuse.
+
+##### INT8 prompt QK dual-level tile build
+
+The sampled INT8 attention interval is 113-114 ms for
+ten chunks. In the pinned G25 ESIMD QK path each INT8
+query level occupies only eight columns of the 16-column
+B tile. Pack high and residual into low and high columns
+of one tile for the same 32 dimensions. Same SLM pitch,
+same scale, PV and FP32 accumulation order. Per 64-dim
+scale group, two DPAS instead of four, integer result
+bounded by 64*128*128*255 < 2^31. This is an instruction
+count argument only. Independent prompt-only substitution
+on pinned MIT Niko and owned G25 source, no external code.
+Same private build, one extra replacement object before
+the static archive. Controls 0 original, 1 packed, 2 run
+both on every identical real input with output poisoned
+before packed and exact finite readback comparison. Enforce
+INT8 KV, G=8, 2048 queries, level 2, page 4, all 160 calls.
+NVFP4 and decode unchanged. Retain through parity and
+matched comparisons only.
