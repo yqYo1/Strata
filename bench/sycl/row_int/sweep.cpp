@@ -1,0 +1,159 @@
+#include "sweep.hpp"
+#include "../../../include/strata/sycl/qwen4_row_prefill.hpp"
+#include <cstdio>
+#include <cstdlib>
+#include <filesystem>
+#include <fstream>
+#include <vector>
+#include <fcntl.h>
+#include <sys/mman.h>
+#include <unistd.h>
+
+namespace row_prefill_trial {
+using namespace strata::sycl_backend::qwen4_row;
+namespace pp = strata::sycl_backend::qwen4_row::prefill;
+constexpr int n=32768, hits=n*8;
+struct Sweep {
+    sycl::queue& q;
+    int mode,layer=-1,offset=hits;
+    size_t sent=0,allocated=0;
+    std::vector<void*> owned;
+    std::vector<float> signs;
+    std::vector<pp::Link> plan;
+    std::vector<int> last;
+    const uint8_t* map=nullptr;
+    uint8_t* weights;
+    float *device_signs,*reference=nullptr;
+    pp::Token* bank;
+    pp::Panel* panels;
+    pp::Link* links;
+    int* bad;
+    uint32_t* scratch=nullptr;
+
+    explicit Sweep(sycl::queue& queue,int route):q(queue),mode(route),signs(Layout::sign_count),
+        plan(hits),last(n,-1) { owned.reserve(8); }
+    ~Sweep() {
+        q.wait();
+        for(auto p:owned) sycl::free(p,q);
+        if(map) munmap(const_cast<uint8_t*>(map),Layout::total_bytes);
+    }
+    template<class T> T* allocate(size_t count) {
+        auto p=sycl::aligned_alloc_device<T>(64,count,q);
+        if(!p) throw std::bad_alloc();
+        allocated+=count*sizeof(T);
+        owned.push_back(p);
+        return p;
+    }
+    void init(std::filesystem::path root) {
+        auto path=root/"experts.bin";
+        std::ifstream h(root/"native_experts.txt"),s(root/"row-signs.bin",std::ios::binary);
+        if(!s.read(reinterpret_cast<char*>(signs.data()),signs.size()*4) || s.peek()!=EOF)
+            throw std::runtime_error("row signs");
+        Layout::validate(h,std::filesystem::file_size(path),signs);
+        int fd=::open(path.c_str(),O_RDONLY);
+        if(fd<0) throw std::runtime_error("row open");
+        auto p=mmap(nullptr,Layout::total_bytes,PROT_READ,MAP_PRIVATE,fd,0);
+        ::close(fd);
+        if(p==MAP_FAILED) throw std::runtime_error("row mmap");
+        map=static_cast<const uint8_t*>(p);
+        weights=allocate<uint8_t>(256*Layout::stride(5));
+        device_signs=allocate<float>(signs.size());
+        panels=allocate<pp::Panel>(1088);
+        bank=allocate<pp::Token>(n);
+        links=allocate<pp::Link>(8192);
+        bad=allocate<int>(1);
+        scratch=allocate<uint32_t>(pp::byte_scratch_words);
+        if(mode==3) reference=allocate<float>(8192*2048);
+        q.memcpy(device_signs,signs.data(),signs.size()*4);
+        q.memset(bad,0,4);
+    }
+};
+
+std::shared_ptr<Sweep> open(sycl::queue& q,int64_t rows,int64_t layers,int64_t width,int64_t k,int64_t experts) {
+    auto route=std::getenv("STRATA_ROW_SWEEP");
+    if(!route || !*route || route[1] || *route<'0' || *route>'3' || rows!=n || layers!=40 ||
+       width!=2048 || k!=8 || experts!=256 || !q.is_in_order() ||
+       q.get_device().get_info<sycl::info::device::name>().find("B570")==std::string::npos)
+        throw std::runtime_error("unsupported row sweep");
+    if(*route=='0') return {};
+    auto root=std::getenv("STRATA_ROW_OVERLAY");
+    if(!root) throw std::runtime_error("missing row overlay");
+    auto state=std::make_shared<Sweep>(q,*route-'0');
+    state->init(root);
+    return state;
+}
+
+void begin(Sweep& s,int layer,const uint16_t* x) {
+    if(s.offset!=hits || layer!=s.layer+1 || layer>=40 || !x) throw std::runtime_error("layer order");
+    s.layer=layer;
+    s.offset=0;
+    auto bytes=256*Layout::stride(layer);
+    s.q.memcpy(s.weights,s.map+Layout::offset(layer),bytes);
+    s.sent+=bytes;
+    for(int r=0;r<n;r+=2048)
+        pp::prepare_bank(s.q,layer,2048,x+size_t(r)*2048,s.device_signs,s.bank+r);
+}
+
+// The engine waits on the same queue at the next routing download.
+// Keep plan storage stable through that barrier, including split experts.
+void group(Sweep& s,int first,int rows,int count,const int* ids,const int* sizes,
+           const int* tok,const float* weight,int* dt,float* dw,float* y,float* acc) {
+    if(first!=s.offset || rows<=0 || rows>8192 || first+rows>hits || count<1 || count>16)
+        throw std::runtime_error("row group");
+    pp::Group g;
+    for(int i=0;i<count;++i) {
+        if(ids[i]<0 || ids[i]>=256) throw std::runtime_error("expert index");
+        g.add(s.weights+ids[i]*Layout::stride(s.layer),sizes[i]);
+    }
+    if(g.offset[count]!=rows) throw std::runtime_error("row coverage");
+    for(int i=0;i<rows;++i)
+        if(tok[i]<0 || tok[i]>=n || !std::isfinite(weight[i]) || weight[i]<0)
+            throw std::runtime_error("row input");
+    s.offset+=rows;
+    auto& q=s.q;
+    q.memcpy(dt,tok,rows*4);
+    q.memcpy(dw,weight,rows*4);
+    auto panels=s.panels;
+    auto bad=s.bad;
+    auto flags=[&] {
+        q.parallel_for(sycl::range<1>(g.padded[count]),[=](sycl::id<1> i) {
+            if(panels[i[0]/8].invalid[i[0]%8])
+                sycl::atomic_ref<int,sycl::memory_order::relaxed,sycl::memory_scope::device,
+                    sycl::access::address_space::global_space>(*bad).store(1);
+        });
+    };
+    if(s.mode!=2) {
+        auto direct=[&]<int tiles>() {
+            pp::grouped<2,tiles,32,4,128>(q,s.layer,g,nullptr,dt,s.device_signs,panels,
+                                           1088,s.reference?s.reference:y,s.bank);
+        };
+        if(s.layer<5) direct.template operator()<4>();
+        else direct.template operator()<2>();
+        flags();
+    }
+    if(s.mode!=1) {
+        pp::grouped_bytes(q,s.layer,g,dt,s.device_signs,panels,1088,y,s.bank,
+                          s.scratch,pp::byte_scratch_words);
+        flags();
+    }
+    if(auto ref=s.reference) {
+        q.parallel_for(sycl::range<1>(rows*2048),[=](sycl::id<1> i) {
+            if(!sycl::isfinite(y[i]) || sycl::bit_cast<uint32_t>(ref[i])!=sycl::bit_cast<uint32_t>(y[i]))
+                sycl::atomic_ref<int,sycl::memory_order::relaxed,sycl::memory_scope::device,
+                    sycl::access::address_space::global_space>(*bad).store(1);
+        });
+    }
+    auto plan=s.plan.data()+first;
+    pp::link_rows(rows,tok,s.last.data(),plan);
+    q.memcpy(s.links,plan,rows*sizeof(pp::Link));
+    pp::accumulate<4>(q,rows,s.links,dw,y,acc);
+}
+void finish(Sweep& s) {
+    int bad=0;
+    s.q.memcpy(&bad,s.bad,4).wait_and_throw();
+    if(bad || s.layer!=39 || s.offset!=hits || s.sent!=Layout::total_bytes)
+        throw std::runtime_error("invalid row sweep");
+    std::fprintf(stderr,"ROWSWEEP mode=%d layers=40 sent=%zu allocated=%zu valid=1\n",
+                 s.mode,s.sent,s.allocated);
+}
+}

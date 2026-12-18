@@ -56,12 +56,51 @@ def rendered():
     return original.replace(anchor,PROBE+anchor)
 
 
-def build():
+SWEEP = r"""
+            if (row_trial) {
+                if (W_mw != 32768 || max_exp_rows != 8192 || T_c != 2048 || ledger || probe || projections)
+                    throw std::runtime_error("unsupported row trial layout");
+                row_prefill_trial::begin(*row_trial, int(l), m.lm.x_ffn_h);
+                for (const auto& gp : grps) {
+                    int ids[16], sizes[16];
+                    if (gp.j1 - gp.j0 > 16) throw std::runtime_error("group overflow");
+                    for (size_t i = gp.j0; i < gp.j1; ++i) {
+                        ids[i - gp.j0] = slices[i].e;
+                        sizes[i - gp.j0] = slices[i].nr;
+                    }
+                    row_prefill_trial::group(*row_trial, gp.r0, gp.nr, int(gp.j1 - gp.j0), ids, sizes,
+                        m.lm.row_tok_host + gp.r0, m.lm.row_w_host + gp.r0,
+                        m.lm.dev_tok, m.lm.dev_w, m.Dm, m.lm.moe_acc);
+                    core::progress_beat();
+                }
+                return true;
+            }
+"""
+
+
+def sweep_source():
+    source = PREFILL.read_text()
+    anchors = [
+        ("#include <sycl/sycl.hpp>", '#include "' + str(HERE/"sweep.hpp") + '"', False),
+        ("    for (int64_t mw_off = 0; mw_off < n;) {",
+         "    auto row_trial = row_prefill_trial::open(*cs, n, L, N, K, NEr);", True),
+        ("            const bool had_gu = lay.native && lay.fmt[(size_t) l].had_gu;", SWEEP, True),
+        ("        if (ledger) ledger->report();", "        if (row_trial) row_prefill_trial::finish(*row_trial);", True)
+    ]
+    for anchor, insertion, before in anchors:
+        line = "\n"+anchor+"\n"
+        check(source.count(line)==1,anchor)
+        source = source.replace(line, "\n"+insertion+line if before else line+insertion+"\n")
+    return source
+
+
+def build(sweep=False):
     inputs()
     work = Path(tempfile.mkdtemp(prefix="strata-row-capture-"))
     print(work,flush=True)
     source = work/"prefill.cpp"
-    source.write_text(rendered())
+    render = sweep_source if sweep else rendered
+    source.write_text(render())
     commands = subprocess.check_output(["/usr/bin/ninja","-t","commands","strata"],cwd=BUILD,text=True).splitlines()
     compile_line, = [s for s in commands if s.endswith(" -c "+str(PREFILL))]
     archive, = [s for s in commands if "/usr/bin/ar qc libstrata_prefill.a " in s]
@@ -78,16 +117,25 @@ def build():
     link[link.index(library.name)] = library
     link[link.index("-o")+1] = exe
     environment=env()
+    products = [source,obj,library,exe]
+    if sweep:
+        extra = work/"sweep.o"
+        command(flags[:flags.index("-MD")]+["-ffp-contract=off","-o",extra,"-c",HERE/"sweep.cpp"],
+                BUILD,environment,900)
+        members.append(extra)
+        products.append(extra)
+        print("sweep compiled",flush=True)
     for args in [flags[:flags.index("-MD")]+["-iquote",PREFILL.parent,"-o",obj,"-c",source],
                  ["/usr/bin/ar","qc",library,*members],["/usr/bin/ranlib",library],link]:
         command(args,BUILD,environment,900)
         print(args[0],"done",flush=True)
     inputs()
-    check(source.read_text()==rendered(),"render")
-    print(json.dumps({p.name:[p.stat().st_size,digest(p)] for p in (source,obj,library,exe)}),flush=True)
+    check(source.read_text()==render(),"render")
+    print(json.dumps({p.name:[p.stat().st_size,digest(p)] for p in products}),flush=True)
 
 
 if __name__=="__main__":
     with LOCK.open("r") as lock:
         fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
-        build()
+        import os
+        build(os.environ.get("STRATA_ROW_BUILD")=="sweep")

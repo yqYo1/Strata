@@ -23269,3 +23269,136 @@ recorded build and input contract. Keep G25 for the L2 replay.
 Both bank directories removed under the lock following digest
 verification. Six raw files retired, 817889280 bytes. No live
 job or active fixture depends on these paths.
+
+### Unbound layer-major row sweep
+
+After 8c06373708, an open question is whether the resident gain
+survives changing routes and actually uploading the weights. Build
+with STRATA_ROW_BUILD=sweep /usr/bin/python3 -IB
+bench/sycl/row_int/capture.py HEAD. Use the same checked G25
+inputs and private archive replacement as dbe68db467. Recompile
+prefill.cpp and add an independently authored sweep.cpp, using
+the same flags with contraction off for that TU only. No change
+to any existing class, shared header, decode or installed binary.
+Keep only through the 40-layer comparison. Review generated source,
+members, link recipe and products before retirement.
+
+Use the existing single cold request with GEN 0 (no decode),
+32769 tokens, 32768 layer-major rows. Retain actual G25 router,
+grouping, residual, shared expert, attention and tap callbacks.
+Mode 0 stock, 1 packed integer, 2 byte planes, 3 compare every
+projected FP32 result of 1 and 2 on the same actual inputs before
+ordered scatter. Modes 1–3 stream 19524485120 expert bytes from
+the verified mapping per request, including unused experts.
+Different from the native resident cache and from bus counters.
+No claim of optimal transfer or decode compatibility.
+
+Require validation of 0 then 3, finite exact projection checks,
+complete groups, valid flags, all 40 layers and clean journal.
+Only then run independent clean orders 012 and 210 without UR
+validation. Record each engine prompt time separately. Require
+lower prompt time in both orders for 2 vs 1, 1 vs 0 and 2 vs 0
+individually. Stop on fault, controller or numerical error.
+Diagnostic only. No model qualification or default change.
+
+Build cfdc8476071a944ebc35cc49d8841d8bebe9e259 completed in
+/tmp/strata-row-capture-4ug0_ais. Compare retained source
+and hashes before each process using STRATA_ROW_OBSERVER,
+STRATA_ROW_OVERLAY and /usr/bin/python3 -IB
+bench/sycl/row_int/sweep.py HEAD. Controller-only changes
+extract the previous launch arguments and pin the trial products.
+
+    {"prefill.cpp": [498597, "7296eb3a7bb057fd45ad946ccafaa6e4054e3a4fddcba5860b29b57a5c78863a"], "prefill.cpp.o": [1377632, "8c4d631e6e11bfbf57b984c9f15a4233910fbb392ee9cfee1263620f82828a2c"], "libstrata_prefill.a": [7767278, "1bf4cf9b3abc3e4c661de00a9f9941866ff0cd19200c2e706e1357aab4c21877"], "strata": [165775496, "c4f6b190d8ffa0963fac28b6dfc5f5d0d5c32af95e9310c59e1962ae121ab4e8"], "sweep.o": [343272, "d4d093b8cc6b6feb2b0e24b44286067638a01c56c4dc28bf9f82073a2ddf5bde"]}
+
+Require the same 957 slots lent and refilled for 32768 real rows.
+Check all model hashes before the series and file identity,
+size and timestamps before and after every launch. Read DONE
+prompt ms including slot refill. GEN 0 excludes decode and the
+last prompt position reserved for it. No TTFT claim.
+
+6215e3f71b stopped before inference. Stock READY, 2244 slots,
+1599 MiB free, ERR bad request: max_new. No timings.
+Request 3b45f090ba98e46fea958d374237e010a51918a7370dd32e13ad5e4b1fd28566.
+The earlier validation at generate.cpp:11265 rejects max_new<1.
+
+Repeat the same sequence with GEN 1, the minimum supported.
+Same cfdc847607 build, only the controller changes. Require 1
+output, length or stop, zero reuse and the same read and slot
+checks. Keep draft counts in DONE without a gate. generate.cpp:12474
+records prompt time before processing the final position. That
+position uses native verification after row prefill, so exclude
+generated tokens, quality, TG and handoff qualification. This
+private single-request process cannot reuse mixed state.
+
+22bb2f834d validation stock passed, then dual mode 3 timed
+out at 540 seconds. No timing series, no numerical verdict
+or driver fault match. Request and stock receipt:
+    request 19e20bf326034d9ab2ab5c055a997d56d30d2894cc21c2804027a8a796cf8f51
+    start 0 True
+    DONE 1 32769 21070.4 49.7 length 0 0 0 200 320 0 0 0.0 32769 0 Q4 prefill calls=1 begin=0 count=32768 route=layer width=32768 chunk=2048 slots=957 capacity=2035343360 refilled=957 []
+
+During mode 3 on ZFS, PID 2256077 at elapsed 262 and 389 s
+showed process read_bytes 253727082496 and 366797260800,
+overlay mapping RSS 6238964 and 8472508 KiB, state D in
+cv_timedwait_common. These are process totals, not PCIe
+bytes. The G25 source arena already lives in RAM. Test host
+residency before interpreting any arithmetic cost.
+
+Use the identical cfdc847607 binary, GEN 1 sequence, placement,
+timeout, gates and stop rules. Stage the three overlay files
+sequentially to private tmpfs under /dev/shm, verify content
+against the pinned hashes and remove the temporary copies when
+the series closes. Report copy plus verification time separately.
+No change to stored model files, resident cache or kernel.
+
+40-layer diagnostic at 171de3bf822373f5e965d7df69a39fca49162d65, binary
+from cfdc8476071a944ebc35cc49d8841d8bebe9e259. Temporary
+/dev/shm/row-sweep-s71ydzqt removed by controller.
+
+    staged /dev/shm/row-sweep-s71ydzqt copy and verify seconds 21.141163235064596
+    request 19e20bf326034d9ab2ab5c055a997d56d30d2894cc21c2804027a8a796cf8f51
+    start 0 True
+    DONE 1 32769 21081.6 51.7 length 0 0 0 200 320 0 0 0.0 32769 0 Q4 prefill calls=1 begin=0 count=32768 route=layer width=32768 chunk=2048 slots=957 capacity=2035343360 refilled=957 []
+    start 3 True
+    DONE 1 32769 26434.1 49.4 length 0 0 0 200 320 0 0 0.0 32769 0 Q4 prefill calls=1 begin=0 count=32768 route=layer width=32768 chunk=2048 slots=957 capacity=2035343360 refilled=957 [b'ROWSWEEP mode=3 layers=40 sent=19524485120 allocated=764563460 valid=1']
+    start 0 False
+    DONE 1 32769 21064.8 49.4 length 0 0 0 200 320 0 0 0.0 32769 0 Q4 prefill calls=1 begin=0 count=32768 route=layer width=32768 chunk=2048 slots=957 capacity=2035343360 refilled=957 []
+    start 1 False
+    DONE 1 32769 24058.1 50.8 length 0 0 0 200 320 0 0 0.0 32769 0 Q4 prefill calls=1 begin=0 count=32768 route=layer width=32768 chunk=2048 slots=957 capacity=2035343360 refilled=957 [b'ROWSWEEP mode=1 layers=40 sent=19524485120 allocated=697454596 valid=1']
+    start 2 False
+    DONE 1 32769 22967.5 49.1 length 0 0 0 200 320 0 0 0.0 32769 0 Q4 prefill calls=1 begin=0 count=32768 route=layer width=32768 chunk=2048 slots=957 capacity=2035343360 refilled=957 [b'ROWSWEEP mode=2 layers=40 sent=19524485120 allocated=697454596 valid=1']
+    start 2 False
+    DONE 1 32769 22769.0 48.5 length 0 0 0 200 320 0 0 0.0 32769 0 Q4 prefill calls=1 begin=0 count=32768 route=layer width=32768 chunk=2048 slots=957 capacity=2035343360 refilled=957 [b'ROWSWEEP mode=2 layers=40 sent=19524485120 allocated=697454596 valid=1']
+    start 1 False
+    DONE 1 32769 24015.9 49.5 length 0 0 0 200 320 0 0 0.0 32769 0 Q4 prefill calls=1 begin=0 count=32768 route=layer width=32768 chunk=2048 slots=957 capacity=2035343360 refilled=957 [b'ROWSWEEP mode=1 layers=40 sent=19524485120 allocated=697454596 valid=1']
+    start 0 False
+    DONE 1 32769 21091.1 48.5 length 0 0 0 200 320 0 0 0.0 32769 0 Q4 prefill calls=1 begin=0 count=32768 route=layer width=32768 chunk=2048 slots=957 capacity=2035343360 refilled=957 []
+    contrast 2 1 True
+    contrast 1 0 False
+    contrast 2 0 False
+    closed
+
+All validation checks passed. Mode 3 compared every individual
+expert projection output before scatter across all 40 layers
+on one routed trajectory. This checks integer kernel agreement,
+not equality with native weights or end-to-end model quality.
+No loan difference. No journal match. First-use per process,
+validation excluded from means. Diagnostic rates count 32768
+actual layer rows, excluding the last reserved token.
+
+|Mode|Prompt ms forward|Prompt ms reverse|Mean rows/s|
+|---|---:|---:|---:|
+|0 native|21064.8|21091.1|1554.61|
+|1 packed|24058.1|24015.9|1363.23|
+|2 two planes|22967.5|22769.0|1432.93|
+
+2 beat 1 twice by 1168.75 ms on average. Both lost to stock.
+The 1790.30 ms mean gap for mode 2 includes transfers and
+allocation, possible route changes and native cache differences.
+No attribution to one resource yet. No adoption. Retire the
+five products in /tmp/strata-row-capture-4ug0_ais after verifying
+the original recipe, hashes and generated source. G25 stays
+for the next matched transfer trial and placement replay.
+The model mapping stays for host staging and decode work.
+
+Verified and retired /tmp/strata-row-capture-4ug0_ais and its five products after the last comparison. No change to retained production or G25 builds.
