@@ -22434,3 +22434,58 @@ tails. Validate the new path on the endpoint and two-list cases.
 Same per-shape gate and controls, no level of dispatch promoted
 by these component results. Check whether the added kernel
 branch affects singles.
+
+5a8d87c8b9 passed exact validation and both mean directions on
+the four nontrivial shapes. For 64 hits over eight records the
+combined per-call means changed from 89.31 to 84.75 us (L0)
+and 88.42 to 80.45 us (L5). L0 order 1 includes a slow 114.33 us
+reference sample. With 36 hits only one record uses eight rows.
+The small mean differences (0.29% and 1.61% speed ratios above
+unity) are not reliable policy evidence given the order spread
+and single-row variation. 64 singles are within 0.2% on combined
+means. Keep both for a real routing trace comparison before any
+default. No driver error matched. Host objects and components
+retired. Same sample format as above.
+
+    component (88120, 'b57f49b0aa37f436c977cfd1371dca3705d8eb671179802ae0fa177347c91b33') (565592, '8acdc4d28796633213c715d6003423acc2f50b6355bfda7d2cfa3358bce5301e')
+    order -1
+    PASS 10240 records 80 jobs 655360 outputs 163840 scalar 10 rejects 45 plans 1548 hits
+
+    order 2
+    us 0 8 36 100.9650 109.3596 109.5192 111.7860 97.4641 102.0414 100.1372 99.7897
+    us 0 8 64 93.9600 103.4209 95.7364 107.3007 96.8166 111.8581 108.4566 105.5719
+    us 0 64 64 343.8302 345.7569 342.2536 344.2378 341.7513 344.3794 343.8841 341.1959
+    us 0 8 8 55.9547 56.9434 79.0588 81.5785 76.6737 81.4107 78.5635 78.0662
+    us 5 8 36 81.2197 80.2322 80.4952 80.2974 80.6562 80.5873 80.2786 80.7689
+    us 5 8 64 88.0833 87.8722 88.0820 74.8071 88.5228 74.5547 87.7495 74.4013
+    us 5 64 64 387.5194 387.0672 386.4104 387.4655 386.8437 386.9019 387.9589 386.6796
+    us 5 8 8 64.6579 64.9510 63.6536 63.2227 62.2716 73.2942 72.3912 72.7869
+    PASS
+
+    order 0
+    us 0 8 36 96.8303 90.6506 88.0613 89.7251 88.8654 91.0664 88.8998 90.3963
+    us 0 8 64 79.7344 69.2729 79.3268 69.3543 79.1909 69.3179 79.0801 80.0788
+    us 0 64 64 341.6580 341.4508 341.5810 343.3675 341.9473 344.4733 344.0350 342.5766
+    us 0 8 8 78.3944 79.4464 78.2379 78.2554 79.1058 80.8898 77.7539 77.0269
+    us 5 8 36 89.2010 85.1616 86.5135 84.3738 86.5829 85.9511 87.7489 86.0745
+    us 5 8 64 91.8441 87.8961 87.7458 88.0644 88.1522 83.2767 87.9274 85.3368
+    us 5 64 64 385.7473 386.3378 387.5625 387.7228 386.0140 386.9295 388.1474 386.2607
+    us 5 8 8 83.2761 79.4846 80.8898 80.3775 81.1428 81.2874 82.5529 79.3550
+    PASS
+
+    order 1
+    us 0 8 36 95.5185 96.5918 94.4972 93.2493 92.4716 95.0001 95.4465 94.4409
+    us 0 8 64 94.5217 95.2111 100.3889 114.3277 95.1015 94.1165 99.9838 93.5072
+    us 0 64 64 344.2854 343.4019 344.2172 346.2648 344.6618 342.8321 344.1859 344.9342
+    us 0 8 8 93.8541 93.6074 95.1090 86.4496 56.1745 54.5320 56.0555 54.3479
+    us 5 8 36 80.6054 80.9286 80.3424 81.0162 80.1628 80.9279 80.4671 81.0401
+    us 5 8 64 74.8039 88.0138 74.6937 88.1941 74.8741 87.6750 74.6467 87.8259
+    us 5 64 64 386.7234 389.2545 386.8806 388.5819 386.8174 387.7748 387.8913 387.4116
+    us 5 8 8 83.4921 80.1590 80.8490 80.5447 80.1678 79.8709 83.8165 81.6637
+    PASS
+
+The next consumer of the overlay and source manifest is the
+native layer prefill and real routing check. Still need live
+placement, weighted reduction, CPU worker and generation tests.
+These runs do not explain the earlier placement divergence.
+Retain the G25 replay build and prior production fallbacks.
