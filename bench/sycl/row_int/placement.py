@@ -17,7 +17,7 @@ from observe import MODEL, PROFILE, WORK, assets, launch, request
 from run import ROOT, git
 from sweep import OVERLAY, READY, stamp
 
-REV="78a62bf1a8fb1eb47ef2ddc3741804d4a42bb723"
+REV="87e3064e2d941bf56e5e2cce7cb5893cdc4dd1bd"
 PRODUCTS={
   "engine_device.o": [
     188488,
@@ -41,7 +41,7 @@ PRODUCTS={
   ],
   "expert_source.o": [
     477416,
-    "52be4d2bc30bac60c18822bf272025b1e09409c79f1f9929b86d4639f18dfdf1"
+    "6317c6df2e7c545795851903d540dd57c584d90d318e2913f3186530950fed99"
   ],
   "prefill.cpp": [
     498715,
@@ -49,11 +49,11 @@ PRODUCTS={
   ],
   "prefill.o": [
     1378992,
-    "ac2a8d471443dd56b1f9bc2e9891269a2ec0d9b175f17aa307e7d1c555c52bd9"
+    "e7e75f80c258a55c598144e96c7b36b3e54e9ad712df358a99da1b4ee24c07b7"
   ],
   "strata": [
     166093880,
-    "4b5da1ec4cf9faa620177e651c52ed61308a6525c491d7ced9311c5d09699dfa"
+    "8a2b7b57f0873a01aa1b2b419c3cb0340ed94b9c0897d0cef0b278a42f691869"
   ],
   "sweep.o": [
     406192,
@@ -65,10 +65,9 @@ PRODUCTS={
   ],
   "verify.o": [
     945000,
-    "e3c9de6f7866c374c9ed3e02606ebbec36c0fc56c0ff4bbae8e7bc604d2e36d4"
+    "44d33e0e38aa8b7f85d0725f33db52370b8aa5e8c14ff75223c3240abdd3d227"
   ]
 }
-
 
 def verify():
     inputs()
@@ -80,7 +79,78 @@ def verify():
         check((WORK/path.name).read_text()==text,path)
 
 
-def trial(profile,wire,cache=None,adapt=0,audit=False):
+
+def timed(args,child,wire):
+    import signal
+    def timeout(*_):
+        raise TimeoutError("direct GEN")
+    prior=signal.signal(signal.SIGALRM,timeout)
+    with tempfile.TemporaryFile() as log:
+        p=subprocess.Popen(args,env=child,cwd=SOURCE/"terminal",stdin=subprocess.PIPE,
+                           stdout=subprocess.PIPE,stderr=log)
+        data=bytearray()
+        begin=first=end=None
+        try:
+            signal.alarm(540)
+            for line in p.stdout:
+                now=time.monotonic()
+                data.extend(line)
+                check(len(data)<1<<22 and log.tell()<1<<24,"output bound")
+                if line.startswith(b"READY "):
+                    check(begin is None,"extra READY")
+                    begin=time.monotonic()
+                    p.stdin.write(wire)
+                    p.stdin.close()
+                elif line.startswith(b"T ") and first is None:
+                    first=now
+                elif line.startswith(b"DONE "):
+                    end=now
+            p.wait(timeout=30)
+        finally:
+            signal.alarm(0)
+            signal.signal(signal.SIGALRM,prior)
+            if p.poll() is None:
+                p.kill()
+                p.wait(timeout=30)
+            p.stdout.close()
+            p.stdin.close()
+        log.seek(0)
+        err=log.read(1<<24)
+    if p.returncode or not end:
+        print(data[-600:],err[-1500:],flush=True)
+    check(begin and first and end and begin<first<=end,"direct timing")
+    print("direct first and done seconds",round(first-begin,6),round(end-begin,6),flush=True)
+    return subprocess.CompletedProcess(args,p.returncode,bytes(data),err)
+
+
+def crossover(paths,baseline,wire):
+    from capture import BUILD
+    wire=wire.replace(b"GEN 32 ",b"GEN 4096 ",1)
+    check(hashlib.sha256(wire).hexdigest()=="a3cf5ae81cdad1e37b79b2919d5f847c1a79d8054551ba2b47d51ff9d552bf88","input")
+    expected={}
+    for arm in ("native","row","row","native"):
+        verify()
+        check(stamp(paths)==baseline and (BUILD/"strata").stat().st_size==165243984 and
+              digest(BUILD/"strata")=="5c9a603db8634e2b93b137be4bb4f51dff6a2abd85e30fdaad3af897cb19cbf0","panel")
+        print("launch",arm,flush=True)
+        native=arm=="native"
+        (slots,tokens,drafts,total,gpu),count=trial(PROFILE,wire,1420 if native else 2447,4,native=native)
+        data=hashlib.sha256(b",".join(tokens)).hexdigest()
+        print("sample",arm,len(tokens),data,drafts,count,total,len(gpu),flush=True)
+        check(stamp(paths)==baseline and slots==(2244 if native else 2488),"slots")
+        check(tokens.count(b"248069")==1 and 0<tokens.index(b"248069")<len(tokens)-2,"thinking")
+        print("reasoning boundary",tokens.index(b"248069"),flush=True)
+        if not native:
+            check(len(tokens)==2892 and data=="f48aa02018febb951c8ca7ded301b94a3f2237f16e49bf77be519a21e90c8415"
+                  and drafts==[b"1617",b"1977"] and count==825517 and total==b"1040960"
+                  and gpu==list(range(1,1277)),"row work")
+        record=(data,drafts,count,total)
+        check(expected.setdefault(arm,record)==record,"repeat")
+    verify()
+    print("CROSSOVER PASS",flush=True)
+
+
+def trial(profile,wire,cache=None,adapt=0,audit=False,native=False):
     args,child=launch()
     args[args.index("--kv")+1]="int8"
     args[args.index("--expert-profile")+1]=profile
@@ -95,9 +165,13 @@ def trial(profile,wire,cache=None,adapt=0,audit=False):
         args+=["--adapt-swaps","96","--adapt-async","0"]
     if audit:
         child["STRATA_QWEN4_RES_CHECK"]="1"
+    if native:
+        from capture import BUILD
+        args[0]=BUILD/"strata"
+        del child["STRATA_ROW_SWEEP"],child["STRATA_ROW_OVERLAY"]
     start=int(time.time())
     try:
-        r=subprocess.run(args,input=wire,env=child,cwd=SOURCE/"terminal",capture_output=True,timeout=540)
+        r=timed(args,child,wire)
     finally:
         log=subprocess.check_output(["journalctl","-k","--since","@"+str(start),"--no-pager"],text=True,timeout=30)
         check(not re.search(r"gpu hang|gpu reset|devcoredump|xe 0000:05:00.0:.*(reset|wedged|\*error\*)",log,re.I),"driver")
@@ -111,10 +185,15 @@ def trial(profile,wire,cache=None,adapt=0,audit=False):
     route,=re.findall(rb"^Q4 prefill calls=.+$",r.stderr,re.M)
     print(slots,route,flush=True)
     check(route.startswith(b"Q4 prefill calls=1 begin=0 count=32768 route=layer width=32768 chunk=2048 "),"prefill")
-    check((b"ROWCOPY checked=19524485120\n" in r.stderr)==(cache is None) and
-          b"ROWSWEEP mode=5 layers=40 sent=19524485120 reused=0 allocated=697454596 valid=1\n" in r.stderr,"weights")
-    gpu=[int(x) for x in re.findall(rb"^ROWGPU visits=(\d+) groups=\d+$",r.stderr,re.M)]
-    check(len(gpu)>=2 and all(a<b for a,b in zip(gpu,gpu[1:])) and b"ROWCPU layer=" in r.stderr,"mixed")
+    if native:
+        check(b"ROWSWEEP" not in r.stderr and b"ROWGPU" not in r.stderr and
+              route.endswith(b" slots=957 capacity=2035343360 refilled=957"),"native route")
+        gpu=[]
+    else:
+        check((b"ROWCOPY checked=19524485120\n" in r.stderr)==(cache is None) and
+              b"ROWSWEEP mode=5 layers=40 sent=19524485120 reused=0 allocated=697454596 valid=1\n" in r.stderr,"weights")
+        gpu=[int(x) for x in re.findall(rb"^ROWGPU visits=(\d+) groups=\d+$",r.stderr,re.M)]
+        check(len(gpu)>=2 and all(a<b for a,b in zip(gpu,gpu[1:])) and b"ROWCPU layer=" in r.stderr,"mixed")
     if os.getenv("STRATA_ROW_CAPACITY")=="adapt":
         tables=re.findall(rb"^Q4 residency checked entries=(\d+) occupied=(\d+)$",r.stderr,re.M)
         groups=int(re.findall(rb"^ROWGPU visits=1276 groups=(\d+)$",r.stderr,re.M)[-1])
@@ -143,6 +222,8 @@ def main():
         check(digest(OVERLAY/name)==h,name)
     wire=request().replace(b"GEN 8 ",b"GEN 32 ",1)
     check(hashlib.sha256(wire).hexdigest()=="749e6136d21226a053376d6488c7a803123c2609f814995edc1bd4386bfc5b7f","wire")
+    if os.getenv("STRATA_ROW_CAPACITY")=="cross":
+        return crossover(paths,baseline,wire)
     p=PROFILE.read_bytes()
     ranks=struct.iter_unpack("<HH",p[24:40984])
     alt=p[:24]+b"".join(struct.pack("<HH",l,e^128) for l,e in ranks)+p[40984:]

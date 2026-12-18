@@ -25809,3 +25809,22 @@ build for a matched prompt and then a bounded swap-budget
 comparison to address adaptive transfer work. Stop on build
 failure. Freeze both binaries and the run order before GEN.
 No model adoption.
+
+87e3064e2d produced 12 private products at /tmp/strata-row-engine-zxrghe61.
+Pin their sizes and hashes plus G25 in placement.py.
+Run published HEAD via /usr/bin/python3 -IB using observer
+and overlay as before, STRATA_ROW_CAPACITY=cross. Original
+G25, private row twice, original G25. Independent first
+requests, common INT8 KV, DFlash2, same adaptive 4/96,
+PCIe share zero, cache grants 1420/2447 as before. Same
+32769 GEN 4096 input SHA as prior. Measure from sending
+GEN after READY to first T and DONE. Direct engine timings
+exclude server, tokenizer and startup. Require thinking and
+answer tokens, same output digest, hit, lookup and draft
+counts within each arm, original pinned row work. Stop
+on failure. Evaluate higher PP and TG separately in both
+orders, report completion and generated lengths separately.
+Different weights and outputs preclude fixed-work or causal
+claims. Row includes validity observers. This is a route
+screen, not quality or speed qualification. Retain products
+only through swap budget test.
