@@ -23670,3 +23670,93 @@ record. Only the controller changed. Require the native cache
 count, positive remaining free memory at startup and exactly
 19027984384 streamed bytes when the tail is cached.
     {"prefill.cpp": [498715, "e0647292d54c84d43428ee5f3b844b0709201df54bbae905748353be718ad790"], "prefill.cpp.o": [1379000, "28f74d875ff850b6e8642d41a4487b84101f64d39b95d858ccf0cab5703d9462"], "libstrata_prefill.a": [7833752, "1f673fdfc1b37718314ab5bacf8375005ad17e9b9700858624bf7705ecdc915a"], "strata": [165803928, "34cee0562dff363aed5c5ec0333608841a9194c7e134d157e059db1a2f2658f9"], "sweep.o": [405992, "54acc531fe5fba2ad09f8fa86727411ba908b0243e65129e479a540ca6d8ac93"]}
+
+Resident trial 8b3a90d92130a31ffa79e64c0f81ea454b012492 on build
+c5363c250e6add0fee768e144dadbcc352a76964. Removed temporary
+/dev/shm/row-sweep-8z8bs2_d after the series.
+
+    staged /dev/shm/row-sweep-8z8bs2_d copy and verify seconds 55.5079289060086
+    request 19e20bf326034d9ab2ab5c055a997d56d30d2894cc21c2804027a8a796cf8f51
+    start 6 audit
+    DONE 1 32769 27831.2 52.0 length 0 0 0 200 320 0 0 0.0 32769 0 Q4 prefill calls=1 begin=0 count=32768 route=layer width=32768 chunk=2048 slots=957 capacity=2035343360 refilled=957 [b'ROWSWEEP mode=6 layers=40 sent=19524485120 reused=0 allocated=697454596 valid=1']
+    free_MiB 1599 resident []
+    ROWCOPY checked=19524485120
+    start 7 audit
+    DONE 1 32769 27947.6 50.7 length 0 0 0 200 320 0 0 0.0 32769 0 Q4 prefill calls=1 begin=0 count=32768 route=layer width=32768 chunk=2048 slots=957 capacity=2035343360 refilled=957 [b'ROWSWEEP mode=7 layers=40 sent=19027984384 reused=496500736 allocated=697454596 valid=1']
+    free_MiB 1126 resident [b'ROWRESIDENT layer=39 bytes=496500736 preload_ms=210.976']
+    ROWCOPY checked=19524485120
+    start 8 audit
+    DONE 1 32769 27682.8 50.6 length 0 0 0 200 320 0 0 0.0 32769 0 Q4 prefill calls=1 begin=0 count=32768 route=layer width=32768 chunk=2048 slots=957 capacity=2035343360 refilled=957 [b'ROWSWEEP mode=8 layers=40 sent=19027984384 reused=496500736 allocated=697454596 valid=1']
+    free_MiB 1126 resident [b'ROWRESIDENT layer=39 bytes=496500736 preload_ms=210.881']
+    ROWCOPY checked=19524485120
+    start 5 profile
+    DONE 1 32769 21477.7 48.7 length 0 0 0 200 320 0 0 0.0 32769 0 Q4 prefill calls=1 begin=0 count=32768 route=layer width=32768 chunk=2048 slots=957 capacity=2035343360 refilled=957 [b'ROWSWEEP mode=5 layers=40 sent=19524485120 reused=0 allocated=697454596 valid=1']
+    free_MiB 1599 resident []
+    ROWCLOCK prep_ms=92.491 h2d_ms=3008.432 work_ms=2996.429
+    start 8 profile
+    DONE 1 32769 21365.3 50.0 length 0 0 0 200 320 0 0 0.0 32769 0 Q4 prefill calls=1 begin=0 count=32768 route=layer width=32768 chunk=2048 slots=957 capacity=2035343360 refilled=957 [b'ROWSWEEP mode=8 layers=40 sent=19027984384 reused=496500736 allocated=697454596 valid=1']
+    free_MiB 1126 resident [b'ROWRESIDENT layer=39 bytes=496500736 preload_ms=209.258']
+    ROWCLOCK prep_ms=0.305 h2d_ms=2931.234 work_ms=2989.013
+    start 0 clean
+    DONE 1 32769 21088.3 49.5 length 0 0 0 200 320 0 0 0.0 32769 0 Q4 prefill calls=1 begin=0 count=32768 route=layer width=32768 chunk=2048 slots=957 capacity=2035343360 refilled=957 []
+    free_MiB 1599 resident []
+    start 5 clean
+    DONE 1 32769 21280.0 48.3 length 0 0 0 200 320 0 0 0.0 32769 0 Q4 prefill calls=1 begin=0 count=32768 route=layer width=32768 chunk=2048 slots=957 capacity=2035343360 refilled=957 [b'ROWSWEEP mode=5 layers=40 sent=19524485120 reused=0 allocated=697454596 valid=1']
+    free_MiB 1599 resident []
+    start 6 clean
+    DONE 1 32769 21268.9 49.0 length 0 0 0 200 320 0 0 0.0 32769 0 Q4 prefill calls=1 begin=0 count=32768 route=layer width=32768 chunk=2048 slots=957 capacity=2035343360 refilled=957 [b'ROWSWEEP mode=6 layers=40 sent=19524485120 reused=0 allocated=697454596 valid=1']
+    free_MiB 1599 resident []
+    start 7 clean
+    DONE 1 32769 21199.9 49.3 length 0 0 0 200 320 0 0 0.0 32769 0 Q4 prefill calls=1 begin=0 count=32768 route=layer width=32768 chunk=2048 slots=957 capacity=2035343360 refilled=957 [b'ROWSWEEP mode=7 layers=40 sent=19027984384 reused=496500736 allocated=697454596 valid=1']
+    free_MiB 1126 resident [b'ROWRESIDENT layer=39 bytes=496500736 preload_ms=210.923']
+    start 8 clean
+    DONE 1 32769 21172.6 48.3 length 0 0 0 200 320 0 0 0.0 32769 0 Q4 prefill calls=1 begin=0 count=32768 route=layer width=32768 chunk=2048 slots=957 capacity=2035343360 refilled=957 [b'ROWSWEEP mode=8 layers=40 sent=19027984384 reused=496500736 allocated=697454596 valid=1']
+    free_MiB 1126 resident [b'ROWRESIDENT layer=39 bytes=496500736 preload_ms=211.428']
+    start 8 clean
+    DONE 1 32769 21155.8 51.0 length 0 0 0 200 320 0 0 0.0 32769 0 Q4 prefill calls=1 begin=0 count=32768 route=layer width=32768 chunk=2048 slots=957 capacity=2035343360 refilled=957 [b'ROWSWEEP mode=8 layers=40 sent=19027984384 reused=496500736 allocated=697454596 valid=1']
+    free_MiB 1126 resident [b'ROWRESIDENT layer=39 bytes=496500736 preload_ms=211.254']
+    start 7 clean
+    DONE 1 32769 21201.2 49.1 length 0 0 0 200 320 0 0 0.0 32769 0 Q4 prefill calls=1 begin=0 count=32768 route=layer width=32768 chunk=2048 slots=957 capacity=2035343360 refilled=957 [b'ROWSWEEP mode=7 layers=40 sent=19027984384 reused=496500736 allocated=697454596 valid=1']
+    free_MiB 1126 resident [b'ROWRESIDENT layer=39 bytes=496500736 preload_ms=210.389']
+    start 6 clean
+    DONE 1 32769 21253.4 49.5 length 0 0 0 200 320 0 0 0.0 32769 0 Q4 prefill calls=1 begin=0 count=32768 route=layer width=32768 chunk=2048 slots=957 capacity=2035343360 refilled=957 [b'ROWSWEEP mode=6 layers=40 sent=19524485120 reused=0 allocated=697454596 valid=1']
+    free_MiB 1599 resident []
+    start 5 clean
+    DONE 1 32769 21297.0 83.2 length 0 0 0 200 320 0 0 0.0 32769 0 Q4 prefill calls=1 begin=0 count=32768 route=layer width=32768 chunk=2048 slots=957 capacity=2035343360 refilled=957 [b'ROWSWEEP mode=5 layers=40 sent=19524485120 reused=0 allocated=697454596 valid=1']
+    free_MiB 1599 resident []
+    start 0 clean
+    DONE 1 32769 21077.8 49.0 length 0 0 0 200 320 0 0 0.0 32769 0 Q4 prefill calls=1 begin=0 count=32768 route=layer width=32768 chunk=2048 slots=957 capacity=2035343360 refilled=957 []
+    free_MiB 1599 resident []
+    contrast 6 5 True
+    contrast 8 7 True
+    contrast 7 5 True
+    contrast 8 6 True
+    contrast 8 5 True
+    contrast 5 0 False
+    contrast 6 0 False
+    contrast 7 0 False
+    contrast 8 0 False
+    closed
+
+2244 slots, same 957 lent and refilled. Startup free memory
+1599 MiB without L39 residency, 1126 MiB with it. All three
+audits passed full device readback. Mode 8 vs 5 in the fenced
+profile reduced exposed host preparation 92.491 to 0.305 ms
+and H2D 3008.432 to 2931.234 ms. This single observation
+includes fences and excludes actual initialization overhead.
+
+|Mode|Forward ms|Reverse ms|Mean ms|Rows/s|Mean ms plus preload|
+|---|---:|---:|---:|---:|---:|
+|0|21088.3|21077.8|21083.05|1554.23|21083.05|
+|5|21280.0|21297.0|21288.50|1539.24|21288.50|
+|6|21268.9|21253.4|21261.15|1541.22|21261.15|
+|7|21199.9|21201.2|21200.55|1545.62|21411.21|
+|8|21172.6|21155.8|21164.20|1548.28|21375.54|
+
+All five within-format contrasts passed. Each row mode lost
+against native in both orders. Mode 8 saves 124.30 ms against
+5 but costs 81.15 ms more than 0 and 292.49 ms more including
+the dedicated layer preload. This excludes common startup
+and tmpfs preparation. No amortization or quality claim.
+Hold the binary for one matched KV comparison at the same
+context. G25 remains the source and L2 replay fixture.
