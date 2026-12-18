@@ -16911,3 +16911,18 @@ Retire temporary files after verification.
     clean 5606 62e8d03d968ff44d6cf7b8ca3b8eac1497dbaec8c20401dc9aff8baebcc3aa46
     screen 57049424 f6196b9c2e7212164c4644502da43cac8ec6a1abc0c6d4c0775f8872b5a24433
     trace 7939510 d89e7323d5b6307621965adf613122f292d9f34ad4bfc29fe4f0b80924579b50
+
+#### G23 physical slot turnover and stale table control
+
+Reuse 751f6c3326 correctness fixture without timings. After mode
+2 width 8 on L0 and L4, rotate all 32 real experts in place from
+pinned host memory by offsets 1,7,19,0 on a separate ordered queue
+and publish matching pointers there. Wait by device event on the
+graph queue before replay. Consumers retire before reuse. Require
+bit equality with direct unrotated outputs in every arm. Then
+deliberately use the prior pointers with the new payload, requiring
+all 46 active rows to differ and stay finite, CPU rows and guards
+untouched. Both processes require 40 correct and 40 detected stale
+cases apiece. Trace requires 3189 direct and 480 graph launches,
+other checks unchanged. Stop on first error. No speed or G21
+causality claim. Retire fixture output after digest verification.

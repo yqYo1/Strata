@@ -566,19 +566,59 @@ int main(int argc,char** argv) {
           }
           printf("ownership %d %d %d %d %d %d\n",layer,nt,mode,tables[1].counts[0],
                  tables[1].counts[1],tables[1].counts[2]);
-          if(trace||mode>=3) continue;
-          for(int b:{0,1,2,3,4}) for(int i=0;i<16;++i) step(b);
-          q.wait_and_throw();
-          for(int round=0;round<4;++round) for(int b:{0,1,2,3,4,4,3,2,1,0}) {
-              for(int i=0;i<4;++i) step(b);
-              q.wait_and_throw();
-              auto start=std::chrono::steady_clock::now();
-              for(int i=0;i<passes;++i) step(b);
-              q.wait_and_throw();
-              auto us=std::chrono::duration<double,std::micro>(std::chrono::steady_clock::now()-start).count();
-              q.memcpy(verify.data(),down_y,verify.size()*4).wait_and_throw();
-              if(memcmp(verify.data(),ref[b].data(),verify.size()*4)) return 36;
-              printf("time %d %d %d %.4f\n",layer*10+mode,round,b,us/passes);
+          if(nt!=tokens || mode!=2) continue;
+          sycl::queue transfer(q.get_context(),q.get_device(),[](sycl::exception_list e) {
+              for(auto ex:e) std::rethrow_exception(ex);
+          },sycl::property::queue::in_order{});
+          for(int b=0;b<2;++b) {
+              const int stride=rows*((b?q4:q8)+q8+d);
+              const size_t bytes=32*stride;
+              auto host=sycl::malloc_host<Byte>(bytes,q);
+              if(!host) return 39;
+              q.memcpy(host,weights[b],bytes).wait_and_throw();
+              DevicePlan previous=tables[b];
+              for(int shift:{1,7,19,0}) {
+                  auto current=tables[b];
+                  for(int part=0;part<2;++part) {
+                      auto ptr=part?current.ptr2:current.ptr;
+                      for(int j=0;j<current.counts[2*part];++j) {
+                          int e=(ptr[j]-(unsigned long long)weights[b])/stride;
+                          if(e<0||e>=32) return 40;
+                          ptr[j]=(unsigned long long)(weights[b]+((e+shift)%32)*stride);
+                      }
+                  }
+                  // Reuse the same 32 slots. The prior graph has retired.
+                  if(shift) transfer.memcpy(weights[b],host+(32-shift)*stride,shift*stride);
+                  transfer.memcpy(weights[b]+shift*stride,host,(32-shift)*stride);
+                  auto ready=transfer.memcpy(md+b,&current,sizeof(current));
+                  q.ext_oneapi_submit_barrier({ready});
+                  for(bool stale:{false,true}) {
+                      if(stale) q.memcpy(md+b,&previous,sizeof(previous));
+                      for(int arm=b;arm<(b?5:1);++arm) {
+                          q.memset(down_y,255,verify.size()*4);
+                          step(arm);
+                          q.memcpy(verify.data(),down_y,verify.size()*4).wait_and_throw();
+                          int changed=0;
+                          for(int i=0;i<jobs;++i) {
+                              bool active=owner(mode,ids[i])!=2;
+                              bool diff=memcmp(verify.data()+i*n,ref[arm].data()+i*n,n*4);
+                              if(diff!=(stale && active)) {
+                                  fprintf(stderr,"slot mismatch %d %d %d %d %d\n",layer,arm,shift,stale,i);
+                                  return 41;
+                              }
+                              changed+=diff;
+                          }
+                          for(int i=0;i<jobs*n;++i)
+                              if(owner(mode,ids[i/n])!=2 && !std::isfinite(verify[i])) return 42;
+                          if(memcmp(verify.data()+jobs*n,ref[arm].data()+jobs*n,32*4)) return 43;
+                          printf("slot %d %d %d %d %d\n",layer,arm,shift,stale,changed);
+                      }
+                  }
+                  transfer.wait_and_throw();
+                  previous=current;
+              }
+              q.memcpy(md+b,&tables[b],sizeof(previous)).wait_and_throw();
+              sycl::free(host,q);
           }
         }
       }
