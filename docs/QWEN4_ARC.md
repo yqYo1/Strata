@@ -26229,3 +26229,31 @@ pair and across all four pairs. Require both new PP wins,
 no consistent decode loss and no pooled decode loss for
 a clean phase screen. Otherwise hold for investigation.
 No production adoption. Retire build after this repeat.
+
+##### Reversed direct row slot result
+
+4a7c072391 completed with identical workload, requested
+bytes, loan counts, hits and generated
+IDs as above. No fresh driver fault. No readback or table
+observer in these clean repetitions. Same columns.
+
+    reuse 16858.8 1943.7 16.919441 41787.2 69.2 58.658048
+    copy  17306.4 1893.5 17.365994 41733.8 69.3 59.052393
+    copy  17246.8 1900.0 17.308010 41724.1 69.3 58.983234
+    reuse 16844.1 1945.4 16.903655 41725.9 69.3 58.582443
+
+PP saved 447.6 and 402.7 ms. Across all four pairs
+1896.75 to 1942.575 tok/s, 407.975 ms mean reduction.
+Generation took 53.4 and 1.8 ms longer, four paired losses
+overall (41714.575 to 41741.275 ms). Failed preservation.
+The small size does not identify a cause. No adoption.
+Check an isolated repeated decode with controlled start
+state and identical allocation and environment layout
+before attributing the effect to the prefill route.
+The same-binary timing does not qualify API or 1M use.
+
+Retire /tmp/strata-row-engine-kftd6_zj per 4a7c072391 manifest
+after checking all 12 products against 1a5faaffba.
+Recover the private candidate from these commits for
+the controlled handoff investigation. Keep the row overlay
+and G25 for the next independent PP and TG comparisons.
