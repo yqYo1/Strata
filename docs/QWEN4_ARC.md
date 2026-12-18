@@ -22620,3 +22620,225 @@ dependencies. Retain the width control fixture until that check
 because the synthetic bank has only 1024 tokens and much higher
 reuse than a long prompt. No model dispatch or qualification
 change. The separate placement replay still needs the G25 panel.
+
+### Unbound live prefill routing diagnostic
+
+No retained Unbound prompt activation and routing pair was
+identified. Build one temporary observer with /usr/bin/python3
+-IB bench/sycl/row_int/capture.py HEAD. Use the unchanged G25
+panel 3bdbaf001b, build 09970d6eb1, verified Niko source, archive
+inputs and generated Ninja recipe. Only the body of the local
+lm_experts lambda in prefill.cpp changes. No header or class
+changes. Compile that TU and reconstruct its archive from the
+pinned members, link privately with the original G25 flags.
+Retain G25 for placement replay. No speed qualification of this
+diagnostic. Stop on errors. Review source, receipt and binaries
+before retiring the observer once the three captures validate.
+
+Capture the actual input bank and host top-eight IDs and weights
+at layers 0, 5 and 39 just after the routing barrier. Use 32768
+tokens of public project code, a diagnostic distinct from the
+standard benchmark. Only these three layer snapshots are needed
+for the row-v1 prefill comparison. Pin the worker and token
+generator before launch. No external prompt or response logs.
+
+de8188ec39 built in /tmp/strata-row-capture-z2271zmp. Products and sizes:
+
+    {"prefill.cpp": [498335, "9bc33f0ceacf123447cf0d01416121b931b0d9c3f6ac128491f9019f948fb600"], "prefill.cpp.o": [1378128, "5b6eb7d49746beb82b06dc725f0c8155c087cf7c68499a45e66b574baed9a866"], "libstrata_prefill.a": [7373236, "c8be275b62416c4c043977dd1192b92f8eee274e43b94c21f7a8109c3730296d"], "strata": [165248080, "38c4215ef7e60079c19a5c8959da5cdac770f4a51832e5f90a4c31576cd63473"]}
+
+Use observe.py through /usr/bin/python3 -IB with published HEAD,
+one cold 32768-token GEN using the unmodified Niko generate.cpp
+text at the pinned source commit, thinking prefix, 8 output tokens
+for diagnostic completion only. Require normal DONE, all three
+banks, 256-range top eight unique IDs per token, nonnegative finite
+weights and no journal faults. Pin resulting hashes before replay.
+No speed sample. Stop on failure, preserve build through validation.
+
+f0fcd184ac failed at the observer shape check after READY
+and RESUME 0. Request c7e3ddc31402f646cf371dae2deea41383659342ac8b608e138ac819aa837db3,
+1561 MiB free, 957 slots lent. No driver fault matched.
+No layer file was created. Empty temporary directory removed.
+generate.cpp passes n-1 rows to read_part at line 12418,
+reserving the last input for verification. Correct only the
+request to 32769 tokens and DONE width to match, keep exactly
+32768 observed rows. Repeat unchanged build and guards.
+
+c7033f9f31 passed. Request 28c36909aa72d1221232be2e7a1e528f077760432937eaa93b97410e3985b16d,
+32769 fresh, 32768 layer rows at chunk 2048, lent and refilled
+957 slots, 8 generated, 5/10 accepted. No driver match.
+Observer retired after comparing original recipe, source and
+all objects. Keep /tmp/strata-row-banks-5f_a5jgt only for
+the full-layer trial. SHA256, minimum, maximum and active count:
+
+    layer0 61ee4804834b558b6eac65b7b0bbcca9e9d7dfa3226223794890d005e78a8eea 0 5168 253
+    layer5 5500c4c4239b16807f306be1ce2cb00fee6fe0fe8184f38f44aac5ff9434878c 0 10972 254
+    layer39 80133254a6c4f8d96e468f54abfbc2dc967a50aac724869054a1b441e9292d5a 0 14209 247
+
+### Unbound 32768-row prefill slice replay
+
+Run overlay.py with STRATA_ROW_PANEL=live and STRATA_ROW_BANKS
+as above. Same overlay, same guard and validation order -1,
+2 then clean 0,1. L0/5/39 independently, original routes,
+activations and weights. All 256 expert records resident for
+one layer. Stable ascending experts, split at 8192, up to 16
+slices per group as on G25. Validate every final channel against
+five disjoint AVX2 worker partitions using original routing weights
+and std::fma, including bank guards and invalid flags. Pin CPU
+references after validation, stop on mismatch or fault. Compare
+serial4, linked4, linked8, serial8 in that order (reverse in 1),
+one discarded cycle then three timed cycles per process including
+group launches, row table uploads, linked planning, four kernels,
+scatter and flag kernel through queue completion. Same within-width,
+within-schedule and combined gates as e9c2b56259. Keep all layers
+separate. No weight streaming, live engine dispatch or model PP
+claim. Retire transient products and oracles after validation.
+
+967f88fb17 passed with all 201326592 channels matching CPU per
+mode. Both linked widths beat their serial counterparts, and
+linked8 beat serial4 in both orders. Serial8 lost to serial4.
+Linked8 beat linked4 in both orders only on L5 (0.013 ms mean).
+Linked4 vs serial4 at L0/5/39 was 108.63/110.11/110.43 vs
+109.95/110.91/111.22 ms. Much smaller gain than synthetic.
+No driver fault. Builds and oracles retired. Rows list layer,
+group count and padded rows, then 3 cycles in execution order
+in microseconds. Keep banks for the next test.
+
+    component (56984, 'ed62479b5ce96c8f55c518a5387d3362bbb24a3edb0b98f1b2006f28149f7dde') (493256, '272be61fba5ff6ea665197c4c2c5b8a6b098f8280bf0f1fe3c623d961d5f2c09')
+    order -1
+    oracle 0 d2c2a4ef17aa7b4f9f766e9c0044cee3d3fdb4ad4193261c005dba91c3f52124
+    oracle 5 43a18b35bbb2627d9a92c0302e22a6512110023ba68da52cf183d7e464ef6918
+    oracle 39 fdec3ca756461db4343a280cdee0f9aa67e4195c418be1bdd9cae42606f24561
+    layer 0 groups 36 padded 265920
+    layer 5 groups 37 padded 265760
+    layer 39 groups 36 padded 265856
+    PASS
+
+    order 2
+    layer 0 groups 36 padded 265920 109981.878 108673.284 108686.379 109918.449 109872.892 108691.338 108621.508 110091.364 109902.318 108685.358 108544.953 109932.645
+    layer 5 groups 37 padded 265760 110865.691 110089.941 110092.536 111019.631 110900.758 110094.931 110067.829 111025.162 110898.483 110008.007 110021.703 110901.169
+    layer 39 groups 36 padded 265856 111246.619 110520.682 110362.375 111435.574 111177.619 110543.085 110387.561 111241.309 111112.115 110418.920 110340.002 111347.509
+    PASS
+
+    order 0
+    layer 0 groups 36 padded 265920 110011.194 108639.863 108640.935 110027.154 109987.529 108546.787 108562.508 110106.023 109888.754 108787.010 108786.359 109859.087
+    layer 5 groups 37 padded 265760 110784.058 110006.866 110133.063 111033.428 110947.857 110124.036 109919.541 110803.505 110871.954 110136.460 110173.941 110822.441
+    layer 39 groups 36 padded 265856 111237.813 110442.706 110425.073 111224.128 111195.914 110512.869 110496.618 111351.587 111202.807 110405.346 110500.265 111382.436
+    PASS
+
+    order 1
+    layer 0 groups 36 padded 265920 110082.179 108573.038 108691.260 109933.158 109955.380 108530.889 108548.842 109846.135 110135.699 108539.935 108583.457 110018.398
+    layer 5 groups 37 padded 265760 111039.581 110171.347 110091.536 111035.463 110883.838 110122.685 110180.935 110806.232 111939.244 110052.031 110110.292 111010.987
+    layer 39 groups 36 padded 265856 111340.087 110410.186 110413.662 111279.021 111233.296 110427.238 110402.892 111197.388 111225.370 110565.398 110385.599 111236.822
+    PASS
+
+### Unbound layer input reuse
+
+Same live protocol, guards and validation, linked4 throughout.
+Target eight repeated rotations and A8 conversions per token.
+Mode 0 original on-demand packing, 1/2/3 prepare a full token
+bank once per layer inside timing and gather it with 64/128/256
+threads per row. Additional 2368 B/token (74 MiB at 32768).
+Compare each to mode 0 by layer. Require lower mean in each
+order, verify CPU oracle digests against the previous run.
+All arms allocate the same space for this component screen.
+Check actual placement impact before engine adoption.
+
+809a9589f1 passed numerical and timing gates on all three
+layers. Oracle hashes match 967f88fb17. 128 threads had lowest
+aggregate mean on each, L0 108.65 to 100.21 ms, L5 110.06
+to 101.59, L39 110.47 to 102.09. Difference between thread
+counts small with an order reversal on L5. Retain 128 as
+test setting. Products and temporary references retired,
+no journal match.
+
+    component (56984, 'ed62479b5ce96c8f55c518a5387d3362bbb24a3edb0b98f1b2006f28149f7dde') (553776, '3ab2766300a66068b4c1aa6bf35d7f6b0a79d044a369377ec60bf142ba7c1a81')
+    order -1
+    oracle 0 d2c2a4ef17aa7b4f9f766e9c0044cee3d3fdb4ad4193261c005dba91c3f52124
+    oracle 5 43a18b35bbb2627d9a92c0302e22a6512110023ba68da52cf183d7e464ef6918
+    oracle 39 fdec3ca756461db4343a280cdee0f9aa67e4195c418be1bdd9cae42606f24561
+    layer 0 groups 36 padded 265920
+    layer 5 groups 37 padded 265760
+    layer 39 groups 36 padded 265856
+    PASS
+
+    order 2
+    layer 0 groups 36 padded 265920 108697.219 100416.491 100236.263 100145.551 108555.191 100234.529 100267.661 100285.475 108739.698 100334.147 100143.198 100266.409
+    layer 5 groups 37 padded 265760 109908.709 101623.343 101588.017 101543.262 110167.787 101618.835 101533.073 101558.682 110036.229 101715.868 101544.184 101753.589
+    layer 39 groups 36 padded 265856 110453.755 102167.779 102124.396 102071.437 110402.278 102143.853 101954.707 102148.292 110570.965 102111.783 102041.741 102176.364
+    PASS
+
+    order 0
+    layer 0 groups 36 padded 265920 108602.260 100371.047 100154.178 100291.697 108591.560 100349.777 100192.250 100311.114 108693.883 100398.779 100256.010 100395.442
+    layer 5 groups 37 padded 265760 109961.268 101587.006 101646.007 101696.301 110093.146 101698.125 101584.771 101572.639 109944.617 101716.499 101728.542 101598.076
+    layer 39 groups 36 padded 265856 110532.513 102072.249 102098.439 102037.193 110492.919 102143.733 102170.925 102085.153 110523.567 102083.009 102001.376 102219.716
+    PASS
+
+    order 1
+    layer 0 groups 36 padded 265920 100236.193 100168.276 100355.539 108772.672 100312.558 100196.819 100239.380 108578.676 100266.050 100311.255 100340.600 108641.415
+    layer 5 groups 37 padded 265760 101726.198 101549.325 101731.047 110092.716 101714.897 101523.737 101743.852 110180.782 101582.939 101533.155 101598.007 110069.011
+    layer 39 groups 36 padded 265856 102122.604 102161.138 102290.891 110391.589 102207.815 102099.401 102140.297 110435.652 102208.196 102033.788 102160.316 110449.578
+    PASS
+
+### Unbound producer-sized token preparation
+
+The layer-major producer already owns a separate T by 2048
+FP16 mixed buffer. The last FP16 shared gate/up consumers are
+before the reset to carve_mixed_h. Test the kernel boundary
+for preparing the A8 bank there, from one producer chunk at
+a time. 2368 vs 4096 bytes per token would save 54 MiB at
+32768 if replacing x_ffn_h. This test keeps input resident
+for replay but passes null instead of raw input to all cached
+expert calls. No physical allocation change claimed. Same
+validation and timings as previous test, 128 gather threads,
+mode 0 on demand, 1 full bank, 2 chunks of 2048, 3 chunks of
+4096. Require faster than 0 in both orders per layer. Report
+chunking effects vs 1 independently even if slower. Confirm
+oracle digests and keep invalid checks.
+
+daf6b4b77e passed all checks and replicated the three oracle
+hashes. Full bank, 2048 and 4096 preparation all beat packing
+per hit in both orders. At 2048, L0 108.69 to 100.44 ms,
+L5 110.08 to 101.79 and L39 110.45 to 102.31. Compared to one
+full-bank launch the extra 15 submissions cost 0.22/0.22/0.21 ms.
+At 4096 extra time vs one launch was 0.08/0.09/0.05 ms. Neither
+beats the full-bank launch. Consider 2048 for the existing engine
+chunk boundary to avoid retaining all FP16 rows. No journal match.
+Temporary replay products and CPU oracles retired.
+
+    component (56984, 'ed62479b5ce96c8f55c518a5387d3362bbb24a3edb0b98f1b2006f28149f7dde') (508320, 'e9ff9653f78ae8e151e386d1f91751cc055d6ec4725c4afb42427917c1ffff08')
+    order -1
+    oracle 0 d2c2a4ef17aa7b4f9f766e9c0044cee3d3fdb4ad4193261c005dba91c3f52124
+    oracle 5 43a18b35bbb2627d9a92c0302e22a6512110023ba68da52cf183d7e464ef6918
+    oracle 39 fdec3ca756461db4343a280cdee0f9aa67e4195c418be1bdd9cae42606f24561
+    layer 0 groups 36 padded 265920
+    layer 5 groups 37 padded 265760
+    layer 39 groups 36 padded 265856
+    PASS
+
+    order 2
+    layer 0 groups 36 padded 265920 108698.357 100187.576 100425.724 100232.231 108606.974 100203.315 100495.135 100389.557 108778.787 100263.999 100356.514 100223.513
+    layer 5 groups 37 padded 265760 110092.521 101647.614 101700.133 101633.107 109999.766 101538.409 101791.295 101592.651 109965.141 101644.559 101893.337 101727.645
+    layer 39 groups 36 padded 265856 110420.879 102129.602 102220.243 102069.438 110353.612 102170.078 102208.300 102273.022 110423.404 102108.692 102352.631 102270.447
+    PASS
+
+    order 0
+    layer 0 groups 36 padded 265920 108694.990 100273.108 100549.247 100244.894 108727.762 100225.899 100378.145 100234.395 108712.263 100185.032 100488.673 100247.139
+    layer 5 groups 37 padded 265760 110061.863 101727.586 101847.080 101597.520 110197.218 101472.064 101803.910 101625.092 110085.808 101506.870 101685.426 101623.990
+    layer 39 groups 36 padded 265856 110389.099 102009.947 102406.344 102151.344 110435.407 102058.318 102311.454 102133.901 110441.890 102149.049 102289.514 102142.927
+    PASS
+
+    order 1
+    layer 0 groups 36 padded 265920 100292.705 100483.564 100131.762 108652.752 100421.287 100358.218 100338.962 108660.586 100357.426 100367.346 100158.142 108716.642
+    layer 5 groups 37 padded 265760 101575.129 101844.586 101543.549 110152.264 101767.912 101791.336 101646.814 110010.988 101790.865 101783.130 101564.810 109984.599
+    layer 39 groups 36 padded 265856 102124.443 102209.473 102221.986 110494.107 102181.060 102200.547 102061.976 110547.899 102112.811 102414.158 102053.690 110383.529
+    PASS
+
+Retain the three verified banks (390 MiB total, Main) only
+through a matched comparison against the existing G25 projection
+path on these same rows. Review then, or regenerate after reboot
+with capture.py and observe.py. For regeneration supply the
+private build directory printed by capture.py as STRATA_ROW_OBSERVER.
+The original temporary path was retired. All original hashes still
+apply. The G25 panel remains the source for that comparison and
+the L2 placement investigation. Do not use diagnostic timings
+as whole-engine evidence. Production and decode are unchanged.
