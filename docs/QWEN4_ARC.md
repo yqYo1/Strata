@@ -23285,3 +23285,24 @@ Use STRATA_ROW_OBSERVER and /usr/bin/python3 -IB
 bench/sycl/row_int/observe.py HEAD, with the new products and
 layer IDs. Check exact previous token digest before launch.
 Apply the committed c7033f9f31 validation and stop conditions.
+
+Observer fc6c3d129d48c640aeda3c881496b4df5e1962e2 passed. Same token
+digest as c7033f9f31. 32769 read, 32768 rows, chunk 2048, 957
+slots lent and refilled, 5/10 accepted. No driver match. After
+checking original compile and link inputs, generated source and
+four hashes, retired /tmp/strata-row-capture-5me8m0ok. Keep
+/tmp/strata-row-banks-28yokyva for this comparison only.
+
+    layer10 51e2ca3d9694c979a34cbfa4c04d10aa1229283da75332247e44e98b9718857d 0 8312 254
+    layer24 5acd8c93f6e935fb568029f7b19986939d111ee4b7514805672a050de030008e 0 15917 251
+    layer31 701c5266aaaab1223cdb6003791061d8d6ee7d0b39ebb78f7f201e3bcd659303 0 12337 255
+
+Repeat 4fa481217f with all six banks. Add STRATA_ROW_EXTRA for
+these Q4_K inputs. Keep original STRATA_ROW_BANKS for 0,5,39.
+Load the matching GGUF plane sizes for Q4_K gate/up.
+Same validation and speed criteria, both clean orders on each
+of six layers. Require original six reference hashes, check
+new layer stock output repeat and row AVX2 exactly. Stop on
+errors. Preserve hashes and outcomes before retiring both
+sets of raw inputs. No production change or weighted model
+estimate. Five format pairs do not cover all routing patterns.

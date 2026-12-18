@@ -17,6 +17,12 @@ SOURCE = "17c6ec605a7bebe1b1275d23c89cce317780d645"
 MANIFEST = "87d0ae32fbfcbb02bd07a8e18f0da4d514465b6a3ee68a6814455f1807fc128e"
 
 
+EXTRA = [
+    "51e2ca3d9694c979a34cbfa4c04d10aa1229283da75332247e44e98b9718857d",
+    "5acd8c93f6e935fb568029f7b19986939d111ee4b7514805672a050de030008e",
+    "701c5266aaaab1223cdb6003791061d8d6ee7d0b39ebb78f7f201e3bcd659303"
+]
+
 BANKS = [
     "61ee4804834b558b6eac65b7b0bbcca9e9d7dfa3226223794890d005e78a8eea",
     "5500c4c4239b16807f306be1ce2cb00fee6fe0fe8184f38f44aac5ff9434878c",
@@ -29,6 +35,7 @@ def main():
     live = os.environ.get("STRATA_ROW_PANEL")=="live"
     stem = "live" if live else "panel" if panel else "overlay"
     banks = Path(os.environ.get("STRATA_ROW_BANKS",".")).resolve()
+    extra = Path(os.environ["STRATA_ROW_EXTRA"]).resolve() if live else None
     oracle = {}
     legacy = {}
     if live:
@@ -47,6 +54,8 @@ def main():
                 check(now.st_ino==st.st_ino and now.st_size==st.st_size and now.st_ctime_ns==st.st_ctime_ns,f)
             for layer,sha in zip((0,5,39),BANKS,strict=True):
                 check(digest(banks/f"layer{layer}")==sha,layer)
+            for layer,sha in zip((10,24,31),EXTRA,strict=True):
+                check(digest(extra/f"layer{layer}")==sha,layer)
             for path,sha in oracle.items():
                 check(digest(path)==sha,"CPU reference")
     check_banks()
@@ -115,14 +124,14 @@ def main():
         try:
             args=[target,out,str(order)]
             if live:
-                args.extend([banks,tmp,trunk])
+                args.extend([banks,tmp,trunk,extra])
             log=command(args,tmp,child,900 if live else 300)
         finally:
             journal=subprocess.check_output(["journalctl","-k","--since","@"+str(start),"--no-pager"],text=True,timeout=30)
             check(not re.search(r"gpu hang|gpu reset|devcoredump|xe 0000:05:00.0:.*(reset|wedged|\*error\*)",journal,re.I),"driver")
         if live:
             lines=iter(log.splitlines())
-            for layer in (0,5,39):
+            for layer in (0,5,39,10,24,31):
                 row=next(lines).split()
                 check(row[:3]==["layer",str(layer),"groups"] and row[4]=="padded"
                       and 16<=int(row[3])<=512 and 262144<=int(row[5])<=272000

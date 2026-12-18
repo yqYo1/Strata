@@ -33,10 +33,11 @@ static LegacyLayer read_native(fs::path root,int layer,std::vector<uint8_t>& dat
     int64_t cache,gate,up,d;
     std::string extra;
     if(!(row>>id>>gu>>down>>cache>>stride>>gate>>up>>d) || row>>extra || id!=layer ||
-       gu!=8 || down!=(layer==0?14:layer==5?12:8))
+       gu!=((layer>=10 && layer<=31)?12:8) ||
+       down!=((layer==0 || layer==31)?14:layer==39?8:12))
         throw std::runtime_error("unexpected native format");
-    constexpr int plane=1024*1024/32*34;
-    int tail=down==14?4096*210:down==12?4096*144:plane;
+    int plane=LegacyLayer::plane_bytes(gu);
+    int tail=LegacyLayer::plane_bytes(down);
     if(stride!=2*plane+tail) throw std::runtime_error("native stride");
     data.resize(256*stride);
     for(auto start:{gate,up,d}) {
@@ -50,8 +51,8 @@ static LegacyLayer read_native(fs::path root,int layer,std::vector<uint8_t>& dat
 }
 
 int main(int argc,char** argv) try {
-    if(argc!=6) return 2;
-    fs::path base(argv[1]),capture(argv[3]),scratch(argv[4]);
+    if(argc!=7) return 2;
+    fs::path base(argv[1]),capture(argv[3]),extra(argv[6]),scratch(argv[4]);
     int order=std::stoi(argv[2]);
     std::vector<float> signs(Layout::sign_count);
     load(base/"row-signs.bin",signs);
@@ -63,8 +64,9 @@ int main(int argc,char** argv) try {
     void* p=mmap(nullptr,size,PROT_READ,MAP_PRIVATE,fd,0);
     if(close(fd) || p==MAP_FAILED) return 4;
     std::span<const uint8_t> bytes(static_cast<const uint8_t*>(p),size);
-    for(int layer:{0,5,39}) {
-        std::ifstream in(capture/("layer"+std::to_string(layer)),std::ios::binary);
+    for(int layer:{0,5,39,10,24,31}) {
+        const auto& bank=(layer>=10 && layer<=31)?extra:capture;
+        std::ifstream in(bank/("layer"+std::to_string(layer)),std::ios::binary);
         std::vector<uint16_t> x(tokens*2048);
         std::vector<int> ids(hits),tok(hits);
         std::vector<float> w(hits),sorted(hits),ref(tokens*2048);
