@@ -26593,3 +26593,8 @@ or broad throughput from the logical read reduction. Recover
 time. Retire /tmp/strata-row-engine-upmdme_m using 9ad3c9e8eb
 manifest and exact source 5894ccce07. G25 and row overlay
 still needed for independent CPU and GPU service tuning.
+
+Retired 12 verified products (171110855 bytes).
+Indexed all clean paired means. Restored private files
+to 048298e7c5. The direct regular workload and corrected
+grader are recoverable at 9ad3c9e8eb. No default change.
