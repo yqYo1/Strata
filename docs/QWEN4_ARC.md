@@ -16337,3 +16337,9 @@ temporary artifacts. No performance decision.
     build.sha256 103 4ae87822fd56df836f6fe891e611c5fae4d84434903065ec5ba6904d3b887d98
     screen 279328 9b2bdb772b8af7a641760c4b0f6a407385431d6c8fcc8ddfed35f716e86a2d03
     trace 39530 4ad97fdef03d38cf32d2bf59eb8977896e02c54f7772317c84f9e0c635177dd4
+
+Repeat a28f7c9eee without changing any gate. Change only the
+AVX2 Q6_K centering subtraction to explicit 32-bit lanes. Require
+that an explicit 64-bit subtraction reproduces the exact old first
+value and the corrected result matches the previous GPU value.
+Use both as additional diagnostics before checking the whole sweep.

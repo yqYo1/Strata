@@ -32,7 +32,7 @@ static V groups(V a,V b,V c,V d) {
 }
 // Eight adjacent groups, each split into two halves. The two vectors
 // contain even and odd lanes of the B570 subgroup respectively.
-template<int Fmt,int K>
+template<int Fmt,bool replay_borrow=false,int K>
 static float projection(const Byte* w,const Quantized<K>& a) {
     F even=_mm256_setzero_ps(), odd=even;
     for(int k=0;k<K/256;++k,w+=Fmt/8) {
@@ -88,8 +88,13 @@ static float projection(const Byte* w,const Quantized<K>& a) {
             V scales=_mm256_cvtepi8_epi16(_mm_loadu_si128((const __m128i*)(w+192)));
             auto low=[](V v){return _mm256_srai_epi32(_mm256_slli_epi32(v,16),16);};
             auto high=[](V v){return _mm256_srai_epi32(v,16);};
-            de=_mm256_mullo_epi32(de-_mm256_slli_epi32(low(sums),5),low(scales));
-            od=_mm256_mullo_epi32(od-_mm256_slli_epi32(high(sums),5),high(scales));
+            auto center=[](V v,V s) {
+                V bias=_mm256_slli_epi32(s,5);
+                if constexpr(replay_borrow) return _mm256_sub_epi64(v,bias);
+                return _mm256_sub_epi32(v,bias);
+            };
+            de=_mm256_mullo_epi32(center(de,low(sums)),low(scales));
+            od=_mm256_mullo_epi32(center(od,high(sums)),high(scales));
         }
         F e=d*_mm256_cvtepi32_ps(de);
         F o=d*_mm256_cvtepi32_ps(od);

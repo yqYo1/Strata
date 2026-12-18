@@ -44,6 +44,15 @@ static bool check_down(sycl::queue& q,const Byte* w,int stride,const float* z,Hi
         const auto& a=x[id];
         auto r=dn.at(plan.single[id].expert)+(i%n)*(D/4);
         float cpu=projection<D>(r,a), lane[16];
+        if constexpr(D==q6) {
+            static bool first=true;
+            if(first) {
+                float old=projection<D,true>(r,a);
+                fprintf(stderr,"borrow %a corrected %a\n",old,cpu);
+                if(old!=-0x1.71d9c8p-1f||cpu!=-0x1.70788ap-1f) return false;
+                first=false;
+            }
+        }
         for(int l=0;l<16;++l) lane[l]=partial<D>(r,a,l);
         for(int step=8;step;step/=2) for(int l=0;l<step;++l) lane[l]+=lane[l+step];
         double ref=0,mag=0;
