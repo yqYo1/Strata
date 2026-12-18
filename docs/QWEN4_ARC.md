@@ -24697,3 +24697,73 @@ barrier for six pinned participants. Test 3 vs 1 and 4 vs
 and combination vs 1. Require lower mean in both orders for
 each claim and exact references. Component only. Review
 trace for retirement after this comparison.
+
+Synchronization result af642a4cabb66f30c7e4c779757352e15f3b7758.
+Exit 0, both orders bit-exact against respective references,
+products checked and retired. Mode and ms per sweep.
+
+    /tmp/strata-cpu-pair-cnot3j24
+    {'component': (4240600, '4c1f96dde001e9ac190840b9a79ea5701caa584c70596ed624c2dd94200a6ce1'), 'prior.hpp': (8422, '43848c22c4d6d40042d5abdcde10963497c7ac1c67f2dbaac36b76bf16342e5f')}
+    service 4 266.85835
+    service 3 256.58750
+    service 2 300.67371
+    service 1 280.60503
+    service 0 277.43886
+    service 0 286.96844
+    service 1 266.21752
+    service 2 268.58449
+    service 3 254.52205
+    service 4 269.75155
+    service 4 269.02457
+    service 3 267.63312
+    service 2 336.78819
+    service 1 302.73554
+    service 0 283.15420
+    service 0 283.21997
+    service 1 310.08770
+    service 2 275.92813
+    service 3 266.12042
+    service 4 277.88835
+    PASS
+    service 0 280.50875
+    service 1 288.74489
+    service 2 330.00404
+    service 3 269.36092
+    service 4 263.75321
+    service 4 268.00615
+    service 3 271.39472
+    service 2 298.20683
+    service 1 271.80829
+    service 0 273.88514
+    service 0 279.49690
+    service 1 280.93696
+    service 2 275.52808
+    service 3 262.27565
+    service 4 266.30082
+    service 4 292.12452
+    service 3 289.86234
+    service 2 310.93503
+    service 1 284.86998
+    service 0 276.58401
+    PASS
+    closed
+
+Order means by increasing mode, ms.
+
+    282.695367 289.911448 295.493630 261.215773 270.880705
+    277.618700 281.590030 303.668495 273.223408 272.546175
+
+3 beats 1 and 0 twice. 4 beats 2, 1 and 0 twice.
+2 loses to 1 and 0. 4 vs 3 splits. Select paired spin
+for a future mixed service screen. No evidence to pay for
+the extra hidden rendezvous. Six busy participants may
+interfere with submission. Test alongside GPU before any
+production selection. Native and overlay are different
+weights. No model speed or quality conclusion.
+
+Retire /tmp/strata-route-guq0gmt_/routes.bin (15686400 B,
+0723855e14971322041bd835d05e5892706dedec4478a59e356ba0c3f20d2ebb)
+after idle and hash checks. Fixed replay consumers complete.
+Use fresh capture for concurrent service with GPU inputs.
+Keep the overlay for that comparison. Recover the closed
+partition and pool screen from this revision.
