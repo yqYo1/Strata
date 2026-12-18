@@ -2,6 +2,7 @@
 #include "strata/kernels/cpu/expert_layout.hpp"
 #include "strata/kernels/cpu/pool.hpp"
 #include "../../../include/strata/sycl/qwen4_row_decode.hpp"
+#include "arm1.hpp"
 #include <atomic>
 #include <cstdio>
 #include <cstring>
@@ -54,6 +55,7 @@ void configure(cpu::ExpertLayout& lay) {
 struct Batch {
     int layer;
     cpu::ExpertJobMulti* jobs;
+    bool adjacent;
     std::atomic<bool> failed{false};
 };
 
@@ -67,9 +69,16 @@ static void compute(void* data,int index) noexcept {
         for(;i+1<j.nt;i+=2) {
             float x[4096], y[4096];
             for(int t=0;t<2;++t) std::memcpy(x+t*2048,j.nact[i+t],2048*sizeof(float));
-            decode::Input<2> input;
-            decode::prepare(input,b.layer,rotations,x,w);
-            decode::prepared_expert(blob,b.layer,rotations,input,y,w);
+            if(b.adjacent && b.layer>=5) {
+                arm1::Workspace paired;
+                arm1::Input<2> input;
+                arm1::prepare(input,b.layer,rotations,x,paired);
+                arm1::prepared_expert(blob,b.layer,rotations,input,y,paired);
+            } else {
+                decode::Input<2> input;
+                decode::prepare(input,b.layer,rotations,x,w);
+                decode::prepared_expert(blob,b.layer,rotations,input,y,w);
+            }
             for(int t=0;t<2;++t) std::memcpy(j.out[i+t],y+t*2048,2048*sizeof(float));
         }
         if(i<j.nt) decode::expert<1>(blob,b.layer,rotations,
@@ -84,7 +93,16 @@ bool serve(cpu::ExpertPool& pool,int layer,cpu::ExpertJobMulti* jobs,int count) 
         if(!j.blob || j.nt<1 || j.nt>8) return false;
         for(int t=0;t<j.nt;++t) if(!j.nact[t] || !j.out[t]) return false;
     }
-    Batch batch{layer,jobs};
+    static const bool adjacent=[] {
+        auto mode=std::getenv("STRATA_ROW_ADJACENT");
+        return mode && std::string(mode)=="1";
+    }();
+    Batch batch{layer,jobs,adjacent};
+    static std::atomic<bool> paired{false};
+    if(layer>=5 && !paired.load()) {
+        for(int i=0;i<count;++i) if(jobs[i].nt>=2 && !paired.exchange(true))
+            std::fprintf(stderr,"ROWPAIR adjacent=%d layer=%d\n",int(adjacent),layer);
+    }
     pool.run_range(count,compute,&batch);
     static std::atomic<bool> seen{false};
     if(!seen.exchange(true)) std::fprintf(stderr,"ROWCPU layer=%d jobs=%d\n",layer,count);

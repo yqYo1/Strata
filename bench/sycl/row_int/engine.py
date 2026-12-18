@@ -8,6 +8,7 @@ import sys
 import tempfile
 
 sys.path.insert(0,str(Path(__file__).resolve().parent))
+from narrow import HEADERS, variant
 from capture import BUILD, HERE, LOCK, PREFILL, SOURCE, check, command, digest, env, inputs, sweep_source
 
 CORE=SOURCE/"engine/sycl/src/core"
@@ -98,7 +99,8 @@ def build():
         print("compiled",obj.name,flush=True)
 
     cpu=flags(CPU/"pool.cpp")
-    compile_one(HERE/"engine_host.cpp",[cpu[0],*[f for f in cpu if f.startswith(("-I","-D"))],
+    (work/"arm1.hpp").write_text(variant(1))
+    compile_one(HERE/"engine_host.cpp",[cpu[0],"-I",work,"-I",HEADERS,*[f for f in cpu if f.startswith(("-I","-D"))],
         "-O3","-std=c++20","-march=znver3","-fp-model=precise","-ffp-contract=off","-pthread"])
     for stem in ("engine_device","sweep"):
         compile_one(HERE/(stem+".cpp"),flags(PREFILL)+["-ffp-contract=off"])
@@ -114,6 +116,7 @@ def build():
     inputs()
     for path,text in sources().items():
         check((work/path.name).read_text()==text,path)
+    check((work/"arm1.hpp").read_text()==variant(1),"paired header")
     print(json.dumps(manifest(work)),flush=True)
 
 
