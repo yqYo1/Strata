@@ -2,7 +2,7 @@
 // 16-value partials until the last reduction step.
 template<int F,int K,int T>
 static void pair_row(const Byte* w,const Quantized<K>* x,Route rt,sycl::sub_group sg,
-                     float* out,int pos) {
+                     float* out,int pos,const int* tok,const int* dst) {
     int g=sg.get_local_linear_id()%8;
     float even[T]={},odd[T]={};
     for(int k=0;k<K/256;++k,w+=F/8) {
@@ -34,7 +34,7 @@ static void pair_row(const Byte* w,const Quantized<K>* x,Route rt,sycl::sub_grou
         }
         #pragma unroll
         for(int t=0;t<T;++t) {
-            const auto& a=x[K==n?(rt.first+t)%tokens:rt.first+t];
+            const auto& a=x[K==n?tok[rt.first+t]:rt.first+t];
             auto bytes=a.x+k*256+32*g;
             int u=0,v=0;
             #pragma unroll
@@ -61,30 +61,49 @@ static void pair_row(const Byte* w,const Quantized<K>* x,Route rt,sycl::sub_grou
             even[t]+=sycl::permute_group_by_xor(sg,even[t],step);
             odd[t]+=sycl::permute_group_by_xor(sg,odd[t],step);
         }
-        if(!g) out[(rt.first+t)*(K==n?2*rows:n)+pos]=even[t]+odd[t];
+        if(!g) out[(K==n?rt.first+t:dst[rt.first+t])*(K==n?2*rows:n)+pos]=even[t]+odd[t];
     }
 }
 template<int F,int K>
 static void pair_tile(const Byte* w,const Quantized<K>* x,Route rt,sycl::sub_group sg,
-                      float* out,int pos) {
-    if(rt.width==8) pair_row<F,K,8>(w,x,rt,sg,out,pos);
-    else if(rt.width==4) pair_row<F,K,4>(w,x,rt,sg,out,pos);
-    else if(rt.width==2) pair_row<F,K,2>(w,x,rt,sg,out,pos);
-    else pair_row<F,K,1>(w,x,rt,sg,out,pos);
+                      float* out,int pos,const int* tok,const int* dst) {
+    if(rt.width==8) pair_row<F,K,8>(w,x,rt,sg,out,pos,tok,dst);
+    else if(rt.width==4) pair_row<F,K,4>(w,x,rt,sg,out,pos,tok,dst);
+    else if(rt.width==2) pair_row<F,K,2>(w,x,rt,sg,out,pos,tok,dst);
+    else pair_row<F,K,1>(w,x,rt,sg,out,pos,tok,dst);
 }
-template<int K>
-static void paired(sycl::queue& q,const Byte* w,int stride,const Quantized<K>* x,
-                   float* y,const Routing* route,int tiles) {
+
+// Matches the device table passed to native_expert_grouped. Staging
+// offsets are absolute in the same token and destination arrays.
+struct DecodeGroups {
+    const unsigned long long* ptr;
+    const int* start;
+    const int* groups;
+    const int* dst;
+    const int* tok;
+};
+
+template<int D,int K>
+static void paired(sycl::queue& q,DecodeGroups plan,int grid,const Quantized<K>* x,float* y) {
     constexpr int width=K==n?2*rows:n;
-    q.parallel_for(sycl::nd_range<1>(tiles*width*8,128),[=](sycl::nd_item<1> it)
+    constexpr int limit=(K==n||D==q4)?4:8;
+    q.parallel_for(sycl::nd_range<1>(grid*width*8,128),[=](sycl::nd_item<1> it)
                    [[sycl::reqd_sub_group_size(16)]] {
         int i=it.get_global_linear_id()/8,pos=i%width;
-        auto rt=route->tile[K==n?2:3][i/width];
-        auto base=w+rt.expert*stride;
         auto sg=it.get_sub_group();
-        if constexpr(K==n) {
-            if(pos<rows) pair_tile<q4>(base+pos*q4,x,rt,sg,y,pos);
-            else pair_tile<q8>(base+rows*q4+(pos-rows)*q8,x,rt,sg,y,pos);
-        } else pair_tile<q6>(base+rows*(q4+q8)+pos*(q6/4),x,rt,sg,y,pos);
+        for(int group=i/width;group<*plan.groups;group+=grid) {
+            auto base=reinterpret_cast<const Byte*>(plan.ptr[group]);
+            int end=plan.start[group+1];
+            for(int first=plan.start[group];first<end;) {
+                int left=end-first;
+                int take=limit==8&&left>=8?8:left>=4?4:left>=2?2:1;
+                Route rt{group,first,take};
+                if constexpr(K==n) {
+                    if(pos<rows) pair_tile<q4>(base+pos*q4,x,rt,sg,y,pos,plan.tok,plan.dst);
+                    else pair_tile<q8>(base+rows*q4+(pos-rows)*q8,x,rt,sg,y,pos,plan.tok,plan.dst);
+                } else pair_tile<D>(base+rows*(q4+q8)+pos*(D/4),x,rt,sg,y,pos,plan.tok,plan.dst);
+                first+=take;
+            }
+        }
     });
 }

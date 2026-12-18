@@ -89,16 +89,17 @@ for mode in trace clean; do
         STRATA_COPY_ENGINE=0 STRATA_SYCL_PREFILL_SAME_QUEUE=1 STRATA_SYCL_VERIFY_NATIVE_CAPTURE=0 \
         SYCL_CACHE_PERSISTENT=0 ZES_ENABLE_SYSMAN=0 'UR_LOG_LEVEL_ZERO=level:warning;flush:warning;output:stderr' \
         "${extra[@]}" "$out/screen" "$t" "$s" "$mode") >"$out/$mode" 2>&1
-    grep -E '^(device |routed |checked |error |down |gate |pool |time |decode PASS)' "$out/$mode"
+    grep -E '^(device |routed |checked |ownership |down |gate |pool |time |decode PASS)' "$out/$mode"
     grep -q '^decode PASS$' "$out/$mode"
-    test "$(grep -c '^error ' "$out/$mode")" = 5
-    test "$(grep -c '^checked ' "$out/$mode")" = 2
-    test "$(grep -c '^gate ' "$out/$mode")" = 2
-    test "$(grep -c '^down ' "$out/$mode")" = 2
+    test "$(grep -c '^checked ' "$out/$mode")" = 4
+    test "$(grep -c '^gate ' "$out/$mode")" = 4
+    test "$(grep -c '^down ' "$out/$mode")" = 4
     if [[ $mode == trace ]]; then
-        test "$(grep -c '<--- urEnqueueKernelLaunch.*UR_RESULT_SUCCESS' "$out/$mode")" = 39
+        test "$(grep -c '<--- urEnqueueKernelLaunch.*UR_RESULT_SUCCESS' "$out/$mode")" = 1269
+        test "$(grep -c '^ownership ' "$out/$mode")" = 80
     else
-        test "$(grep -c '^time ' "$out/$mode")" = 40
+        test "$(grep -c '^time ' "$out/$mode")" = 96
+        test "$(grep -c '^ownership ' "$out/$mode")" = 10
     fi
     if grep -E 'UR_RESULT_ERROR|SYCL exception|device lost|mismatch' "$out/$mode"; then exit 1; fi
 done

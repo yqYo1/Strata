@@ -16729,3 +16729,27 @@ destinations. No engine promotion, PP or TG claim.
     clean 1169 03943664d287b8cf809c863262f0dd3dfbad0613d7453858f0019004c7815a2a
     screen 57027520 3ab3c24a86095ac37538bda133527e38f893a87f5902008d10bcca3562190374
     trace 153726 52df04a39ba1d1f05ac5fb5d1658e1c32ee97e43aed6df0e960e7897723caa37
+
+#### Device group and mixed ownership screen
+
+Connect paired decode to G23 counts, start, ptr, dst and tok fields
+from verify.cpp. Test on the same pinned early weights, permuting
+token and destination indices. For all hits run G23 resident_plan
+and compare its active layout with a host construction before use.
+For other masks construct the host layout with the same field
+contract as sycl/src/core/expert_source.cpp. Staged groups use
+already resident data, testing offset and group semantics only.
+For L0 and L4 test T=1..8 for all resident, alternating CPU,
+resident/staged/CPU, all CPU and staged/CPU. Both GPU calls always
+launch, staged grid four. Execute actual AVX2 misses alongside
+the candidate and compare assembled rows bitwise with all CPU.
+Require untouched GPU misses, tail and guards and finite GPU hits
+also on G23. Keep previous fixed numerical controls. Require 1269
+trace launches, 80 ownership cases. Stop on any failure.
+
+Clean repeat T8 including all five cases. Time GPU work only on
+first three at fixed device metadata, no plan creation or transfer,
+16 warm, four ABBA rounds with four warm and 64 timed iterations
+per sample, final wait included, 96 samples. Require exact self
+replay, four paired wins over G23 per shape. No full route claim.
+Retire transient binary and logs after review.

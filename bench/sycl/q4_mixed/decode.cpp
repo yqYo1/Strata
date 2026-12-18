@@ -261,20 +261,22 @@ static float gated(float g,float u) {
 #endif
     return v*u;
 }
-static void finish(sycl::queue& q,const float* y,float* z) {
+static void finish(sycl::queue& q,const float* y,float* z,const int* start=nullptr,const int* groups=nullptr) {
     q.parallel_for(sycl::range<1>(count/2),[=](sycl::id<1> id) {
         int i=id[0],a=i/rows*(2*rows)+i%rows;
+        if(start && (i/rows<start[0] || i/rows>=start[*groups])) return;
         z[i]=gated(y[a],y[a+rows]);
     });
 }
 #include "host.inc"
 template<bool Fuse=false,int K>
-static void prepare_gpu(sycl::queue& q,const float* src,Quantized<K>* out,int batch=tokens) {
+static void prepare_gpu(sycl::queue& q,const float* src,Quantized<K>* out,int batch=tokens,const int* start=nullptr,const int* groups=nullptr) {
     q.parallel_for(sycl::nd_range<1>(batch*K/2,128),[=](sycl::nd_item<1> it)
                    [[sycl::reqd_sub_group_size(16)]] {
         auto sg=it.get_sub_group();
         int l=sg.get_local_linear_id(),i=it.get_global_linear_id()/16;
         int id=i/(K/32),g=i%(K/32);
+        if(start && (id<start[0]||id>=start[*groups])) return;
         float a,b;
         if constexpr(Fuse) {
             static_assert(K==rows);
@@ -329,6 +331,8 @@ static void validate(const Routing& plan,Pair m,const Activation* x,const float*
 }
 #include "down.inc"
 #include "paired.inc"
+#include "dynamic.inc"
+#include "strata/kernels/verify_kernels.hpp"
 int main(int argc,char** argv) {
     if(argc!=4) return 2;
     bool trace=!strcmp(argv[3],"trace");
@@ -384,43 +388,29 @@ int main(int argc,char** argv) {
     auto down_y=sycl::malloc_device<float>(jobs*n+32,q);
     if(!hx||!down_y) return 4;
     namespace prod=strata::kernels;
-    struct Metadata {
-        unsigned long long ptr[jobs];
-        int start[jobs+1],groups,dst[jobs],tok[jobs];
-    };
-    auto md=sycl::malloc_device<Metadata>(1,q);
+    auto md=sycl::malloc_device<DevicePlan>(2,q);
+    auto did=sycl::malloc_device<int>(jobs,q);
+    auto res=sycl::malloc_device<int>(256,q);
+    auto flag=sycl::malloc_device<uint32_t>(1,q);
+    if(!did||!res||!flag) return 31;
+    int slots[256],ids[jobs];
+    for(int i=0;i<256;++i) slots[i]=i<32?i:-1;
+    for(int i=0;i<jobs;++i) ids[((i*5+3)%8)*8+((i/8*3+1)%8)]=plan.single[i].expert;
+    q.memcpy(did,ids,sizeof(ids));
+    q.memcpy(res,slots,sizeof(slots));
     auto qx=sycl::malloc_device<Byte>(tokens*n/32*36,q);
     auto tmp=sycl::malloc_device<Byte>(prod::native_expert_scratch_bytes(jobs,rows),q);
     if(!md||!qx||!tmp) return 25;
-    for(int layer:{0}) {
+    for(int layer:{0,4}) {
       int d=layer?q4:q6;
       long up=layer?4944822784L:1630579968L,down=layer?4504281600L:1120832768L;
       std::vector<float> expected[2];
-      std::vector<double> oracle(jobs*n);
+
       for(int b=0;b<2;++b) {
         auto w=weights[b];
         long gate=b?(layer?3859466720L:1342141664L):(layer?4656390656L:1342147840L);
         Matrix g(b?s:t,gate,b?q4:q8),u(t,up,q8),dn(t,down,d);
         Pair m{g,u};
-        if(b) for(auto rt:plan.group) for(int j=0;j<rt.width;++j) {
-            int id=rt.first+j;
-            auto src=source.data()+(id%tokens)*n;
-            double h[rows];
-            for(int r=0;r<rows;++r) {
-                double gate=0,up=0;
-                for(int k=0;k<n;++k) {
-                    gate+=value(g.at(rt.expert,r),q4,k)*src[k];
-                    up+=value(u.at(rt.expert,r),q8,k)*src[k];
-                }
-                h[r]=gate/(1+std::exp(-gate))*up;
-            }
-            for(int r=0;r<n;++r) {
-                double sum=0;
-                for(int k=0;k<rows;++k)
-                    sum+=value(dn.at(rt.expert)+r*(d/4),d,k)*h[k];
-                oracle[id*n+r]=sum;
-            }
-        }
         size_t gs=m.g.stride*rows, us=m.u.stride*rows;
         int stride=gs+us+d*rows;
         std::vector<Byte> packed(32*stride);
@@ -476,75 +466,92 @@ int main(int argc,char** argv) {
       }
       auto layout=prod::native_expert_layout(8,d==q6?14:12,n,rows);
       if(layout.bytes!=size_t(rows*(2*q8+d))) return 26;
-      Metadata meta{};
-      meta.groups=32;
-      for(auto rt:plan.group) {
-          meta.ptr[rt.expert]=(unsigned long long)(weights[0]+rt.expert*layout.bytes);
-          meta.start[rt.expert]=rt.first;
-      }
-      meta.start[32]=jobs;
-      for(int i=0;i<jobs;++i) {
-          meta.dst[i]=i;
-          meta.tok[i]=i%tokens;
-      }
-      q.memcpy(md,&meta,sizeof(meta)).wait_and_throw();
-      const auto gu_ref=y;
-      std::vector<Hidden> href(jobs),hgot(jobs);
-      q.memcpy(href.data(),hx,jobs*sizeof(Hidden)).wait_and_throw();
-      auto step=[&](int arm) {
-          if(!arm) {
-              prod::quantize_q8_1_rows(raw,tokens,n,qx,&q);
-              prod::native_expert_grouped(layout,md->ptr,md->start,&md->groups,
-                  md->dst,md->tok,jobs,jobs,qx,tmp,down_y,&q,0);
-              return;
+      Matrix g(s,layer?3859466720L:1342141664L,q4),u(t,up,q8),dn(t,down,d);
+      Pair mixed{g,u};
+      std::vector<float> cpu(jobs*n),verify(jobs*n+32),combined(jobs*n);
+      for(int i=0;i<jobs;++i) cpu_row(mixed,dn,inputs,ids[i],i/8,cpu.data()+i*n);
+      for(int nt=1;nt<=tokens;++nt) for(int mode=0;mode<5;++mode) {
+          int cap=nt*8;
+          if(!trace && nt!=tokens) continue;
+          DevicePlan tables[2];
+          for(int b=0;b<2;++b) {
+              int stride=rows*((b?q4:q8)+q8+d);
+              tables[b]=make_plan(mode,cap,ids,weights[b],stride);
+              if(mode) {
+                  q.memcpy(md+b,&tables[b],sizeof(DevicePlan)).wait_and_throw();
+              } else {
+                  q.memset(flag,0,4);
+                  q.memset(md+b,0,sizeof(DevicePlan));
+                  prod::resident_plan(did,cap,8,res,256,weights[b],nullptr,stride,
+                      reinterpret_cast<int*>(md+b),jobs,nullptr,0,&q,flag);
+                  DevicePlan read;
+                  uint32_t err;
+                  q.memcpy(&err,flag,4);
+                  q.memcpy(&read,md+b,sizeof(read)).wait_and_throw();
+                  if(err||memcmp(&read,&tables[b],offsetof(DevicePlan,start2)+sizeof(int))) return 32;
+              }
           }
-          int b=1;
-          int stride=rows*((b?q4:q8)+q8+d);
-          prepare_gpu(q,raw,x);
-          if(arm==2||arm==4) paired(q,weights[b],stride,x,out,route,plan.size[2]);
-          else decode<2,q4>(q,weights[b],x,out,route,plan.size[2],stride);
-          prepare_gpu<true>(q,out,hx,jobs);
-          if(arm>=3) paired(q,weights[b],stride,hx,down_y,route,plan.size[3]);
-          else launch_down<q6>(4,q,weights[b],stride,hx,down_y,route,plan);
-      };
-      std::vector<float> verify(jobs*n+32),native;
-      for(int arm=0;arm<5;++arm) {
-          q.memset(down_y,255,verify.size()*4);
-          step(arm);
-          q.memcpy(verify.data(),down_y,verify.size()*4).wait_and_throw();
-          if(arm==2||arm==4) {
-              q.memcpy(y.data(),out,y.size()*4).wait_and_throw();
-              q.memcpy(hgot.data(),hx,jobs*sizeof(Hidden)).wait_and_throw();
-              if(memcmp(y.data(),gu_ref.data(),y.size()*4) ||
-                 memcmp(hgot.data(),href.data(),jobs*sizeof(Hidden))) return 29;
+          auto step=[&](int b) {
+              if(!b) prod::quantize_q8_1_rows(raw,nt,n,qx,&q);
+              else prepare_gpu(q,raw,x,nt);
+              for(int part=0;part<2;++part) {
+                  auto view=groups(md+b,part);
+                  int grid=part?4:cap;
+                  if(!b) {
+                      prod::native_expert_grouped(layout,view.ptr,view.start,view.groups,
+                          view.dst,view.tok,cap,cap,qx,tmp,down_y,&q,part?4:0);
+                  } else {
+                      paired<q4>(q,view,grid,x,out);
+                      if(d==q6) {
+                          prepare_gpu<true>(q,out,hx,cap,view.start,view.groups);
+                          paired<q6>(q,view,grid,hx,down_y);
+                      } else {
+                          finish(q,out,z,view.start,view.groups);
+                          prepare_gpu(q,z,hx,cap,view.start,view.groups);
+                          paired<q4>(q,view,grid,hx,down_y);
+                      }
+                  }
+              }
+          };
+          std::vector<float> ref[2];
+          for(int b=0;b<2;++b) {
+              q.memset(down_y,255,verify.size()*4);
+              step(b);
+              if(b) for(int i=0;i<cap;++i) if(owner(mode,ids[i])==2)
+                  cpu_row(mixed,dn,inputs,ids[i],i/8,combined.data()+i*n);
+              q.memcpy(verify.data(),down_y,verify.size()*4).wait_and_throw();
+              for(size_t i=0;i<verify.size();++i) {
+                  bool active=i<size_t(cap*n)&&owner(mode,ids[i/n])!=2;
+                  if(!active && word(&verify[i])!=~0u) return 33;
+                  if(active && !std::isfinite(verify[i])) return 34;
+                  if(active && b) combined[i]=verify[i];
+              }
+              if(b) for(int i=0;i<cap*n;++i) if(word(&combined[i])!=word(&cpu[i])) {
+                  fprintf(stderr,"mismatch layer%d nt%d mode%d index%d got %a cpu %a\n",
+                          layer,nt,mode,i,combined[i],cpu[i]);
+                  return 35;
+              }
+              ref[b]=verify;
           }
-          if(!arm) native=verify;
-          else if(memcmp(verify.data(),expected[1].data(),verify.size()*4)) return 24;
-          for(int i=jobs*n;i<jobs*n+32;++i) if(word(&verify[i])!=~0u) return 27;
-          double err=0,sig=0;
-          for(int i=0;i<jobs*n;++i) {
-              double diff=verify[i]-oracle[i];
-              sig+=oracle[i]*oracle[i];
-              err+=diff*diff;
-          }
-          if(!(sig>0 && std::isfinite(sig) && std::isfinite(err))) return 28;
-          printf("error %d %d %.9g\n",layer,arm,std::sqrt(err/sig));
-      }
-      if(trace) continue;
-      for(int arm=0;arm<5;++arm) for(int j=0;j<16;++j) step(arm);
-      q.wait_and_throw();
-      for(int round=0;round<4;++round) for(int arm:{0,1,2,3,4,4,3,2,1,0}) {
-          for(int j=0;j<4;++j) step(arm);
+          printf("ownership %d %d %d %d %d %d\n",layer,nt,mode,tables[1].counts[0],
+                 tables[1].counts[1],tables[1].counts[2]);
+          if(trace||mode>=3) continue;
+          for(int b:{0,1}) for(int i=0;i<16;++i) step(b);
           q.wait_and_throw();
-          auto start=std::chrono::steady_clock::now();
-          for(int j=0;j<passes;++j) step(arm);
-          q.wait_and_throw();
-          auto us=std::chrono::duration<double,std::micro>(std::chrono::steady_clock::now()-start).count();
-          q.memcpy(verify.data(),down_y,verify.size()*4).wait_and_throw();
-          if(memcmp(verify.data(),arm?expected[1].data():native.data(),verify.size()*4)) return 22;
-          printf("time %d %d %d %.4f\n",layer,round,arm,us/passes);
+          for(int round=0;round<4;++round) for(int b:{0,1,1,0}) {
+              for(int i=0;i<4;++i) step(b);
+              q.wait_and_throw();
+              auto start=std::chrono::steady_clock::now();
+              for(int i=0;i<passes;++i) step(b);
+              q.wait_and_throw();
+              auto us=std::chrono::duration<double,std::micro>(std::chrono::steady_clock::now()-start).count();
+              q.memcpy(verify.data(),down_y,verify.size()*4).wait_and_throw();
+              if(memcmp(verify.data(),ref[b].data(),verify.size()*4)) return 36;
+              printf("time %d %d %d %.4f\n",layer*10+mode,round,b,us/passes);
+          }
       }
     }
+    sycl::free(did,q); sycl::free(res,q); sycl::free(flag,q);
     sycl::free(md,q); sycl::free(qx,q); sycl::free(tmp,q);
     sycl::free(hx,q); sycl::free(down_y,q);
     fclose(s); fclose(t);
