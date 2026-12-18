@@ -1,29 +1,43 @@
 #include "strata/kernels/iq_dequant_expert.hpp"
 
-// Prefill only. Neighbouring lanes read neighbouring codes, reusing
-// one packed byte for the low and high groups of each Q4 block.
+// Prefill only. Q4 lanes expand both nibbles from four bytes.
+// Q6 and Q8 lanes keep the previous strided mapping.
 template<int F>
 static void prefill_run8(const Byte* w,int index,sycl::half* out) {
     w+=(F/8)*(index/256);
     int lane=index%32;
+    if constexpr(F==q4) {
+        const int pair=lane/8, start=(lane%8)*4;
+        auto s=w+4;
+        uint32_t codes;
+        __builtin_memcpy(&codes,w+16+pair*32+start,4);
 #pragma unroll
-    for(int g=0;g<8;++g) {
-        float y;
-        if constexpr(F==q8) {
-            y=fp16(w+34*g)*int8_t(w[34*g+2+lane]);
-        } else if constexpr(F==q4) {
-            auto s=w+4;
+        for(int hi=0;hi<2;++hi) {
+            int g=pair*2+hi;
             int sc=g<4?s[g]&63:(s[g+4]&15)+16*(s[g-4]>>6);
             int mn=g<4?s[g+4]&63:(s[g+4]>>4)+16*(s[g]>>6);
-            int code=(w[16+32*(g/2)+lane]>>(4*(g%2)))&15;
-            y=fp16(w)*sc*code-fp16(w+2)*mn;
-        } else {
-            static_assert(F==q6);
-            int lo=(w[64*(g/4)+32*(g%2)+lane]>>(4*((g/2)%2)))&15;
-            int hi=(w[128+32*(g/4)+lane]>>(2*(g%4)))&3;
-            y=fp16(w+208)*int8_t(w[192+2*g+lane/16])*(lo+16*hi-32);
+            float mul=fp16(w)*sc,bias=fp16(w+2)*mn;
+            sycl::vec<sycl::half,4> v;
+#pragma unroll
+            for(int j=0;j<4;++j)
+                v[j]=sycl::half(mul*((codes>>(j*8+hi*4))&15)-bias);
+            __builtin_memcpy(out-lane+32*g+start,&v,8);
         }
-        out[g*32]=sycl::half(y);
+        return;
+    } else {
+#pragma unroll
+        for(int g=0;g<8;++g) {
+            float y;
+            if constexpr(F==q8) {
+                y=fp16(w+34*g)*int8_t(w[34*g+2+lane]);
+            } else {
+                static_assert(F==q6);
+                int lo=(w[64*(g/4)+32*(g%2)+lane]>>(4*((g/2)%2)))&15;
+                int hi=(w[128+32*(g/4)+lane]>>(2*(g%4)))&3;
+                y=fp16(w+208)*int8_t(w[192+2*g+lane/16])*(lo+16*hi-32);
+            }
+            out[g*32]=sycl::half(y);
+        }
     }
 }
 

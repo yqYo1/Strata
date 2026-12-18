@@ -17074,3 +17074,8 @@ Q4 lane mapping. Retire temporary files after checks.
     clean 2782 4071934accbcd72de2839191bce45803585cef7173fe5b25b13ed79633545928
     screen 57266800 c787028ccd545465d37634ab35c1f1effb669bf532424f258f1f94cab19bdf22
     trace 108727 b0392ab56302aecf0927b005fc6af1da98c04bc507c0aee97c739e2a5742c810
+
+Repeat 416d692f72 changing only the Q4 expansion to four
+adjacent packed bytes per lane and two four-half stores.
+Keep the 32-lane mapping for Q6 and Q8. Same gates as
+92f51699a6. Include the unchanged Q8/Q6 controls.
