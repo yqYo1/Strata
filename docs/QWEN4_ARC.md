@@ -25828,3 +25828,33 @@ Different weights and outputs preclude fixed-work or causal
 claims. Row includes validity observers. This is a route
 screen, not quality or speed qualification. Retain products
 only through swap budget test.
+
+##### Matched native result
+
+64f636ea9e passed within-arm repeats. Native G25 2244 slots
+957 loan, 2955 generated, end-think index 1694, 1632/2018
+drafts, 815689/1069760 hits and ID SHA256
+1e49b895bf859e52f3e1deab4979cc7cae68a06fcb0e1f09d546d331afccc8cf.
+Row 2488 slots 1063 loan, 2892 generated, end-think index
+1707 and same digest, drafts and hits as adaptive result.
+Each read 32769 fresh and ended at stop. Prompt ms, PP,
+direct first token s, decode ms, TG, direct DONE s
+
+    G25 16929.2 1935.7 16.992056 52869.3 55.9 69.810936
+    row 17284.9 1895.8 17.344683 47057.7 61.5 64.354935
+    row 17269.3 1897.5 17.334187 47014.1 61.5 64.295719
+    G25 16951.1 1933.1 17.011651 52802.3 56.0 69.765601
+
+Row won TG twice and lost PP twice. Different outputs
+and draft work. No adoption, especially no prefill switch.
+Next use same row build and controller with capacity mode
+swaps. Same request, placement and exact row work except
+hits and group counts. At interval 4, compare swap caps
+96/48/24. First instrumented requests in that order, record
+planned bytes, slot counts and exchange timing separately.
+Check per-layer sizes, at most one batch pending. Then
+observer-off 96 48 24 24 48 96. Require repeatable hits per
+arm, more TG in both directions vs 96 and lower requested
+bytes. Compare 24 to 48 separately. Inspect PP separately.
+No bus bandwidth claim. Stop on failure. Retire products
+after review.

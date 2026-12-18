@@ -150,7 +150,7 @@ def crossover(paths,baseline,wire):
     print("CROSSOVER PASS",flush=True)
 
 
-def trial(profile,wire,cache=None,adapt=0,audit=False,native=False):
+def trial(profile,wire,cache=None,adapt=0,audit=False,native=False,swaps=96,profile_swaps=False):
     args,child=launch()
     args[args.index("--kv")+1]="int8"
     args[args.index("--expert-profile")+1]=profile
@@ -162,7 +162,10 @@ def trial(profile,wire,cache=None,adapt=0,audit=False,native=False):
         del child["STRATA_ROW_CHECK_COPY"],child["STRATA_DOORBELL_CHECK"],child["UR_ENABLE_LAYERS"]
     if adapt:
         args[args.index("--adapt-every")+1]=str(adapt)
-        args+=["--adapt-swaps","96","--adapt-async","0"]
+        args+=["--adapt-swaps",str(swaps),"--adapt-async","0"]
+    if profile_swaps:
+        child.update(STRATA_QWEN4_DECODE_ROUTES="1",STRATA_DECODE_TIMING="1",
+                     STRATA_QWEN4_DECODE_EXCHANGE="1")
     if audit:
         child["STRATA_QWEN4_RES_CHECK"]="1"
     if native:
@@ -178,6 +181,22 @@ def trial(profile,wire,cache=None,adapt=0,audit=False,native=False):
     print(r.returncode,r.stdout[-800:],r.stderr[-1400:],flush=True)
     check(r.returncode==0 and b"READY " in r.stdout and b"ERR " not in r.stdout and
           not re.search(rb"validation.*error|checksum mismatch|device lost",r.stderr,re.I),"engine")
+    if profile_swaps:
+        exchange,=re.findall(rb"^Q4 decode exchange slots=(\d+).+$",r.stderr,re.M)
+        batches=list(map(int,re.findall(rb"^Q4 swaps (\d+)$",r.stderr,re.M)))
+        moves=re.findall(rb"^Q4 swap (\d+) (\d+) (\d+) (\d+) (\d+)$",r.stderr,re.M)
+        check(batches and max(batches)<=swaps and sum(batches)==len(moves)>0,"batches")
+        requested=0
+        for entry in moves:
+            layer,src,dst,slot,size=map(int,entry)
+            check(layer<40 and src<256 and dst<256 and src!=dst and slot<2488 and
+                  size==(1677312 if layer<5 else 1939456),"move")
+            requested+=size
+        print("moves",len(batches),len(moves),requested,"applied",exchange,flush=True)
+        check(0<=len(moves)-int(exchange)<=swaps,"pending tail")
+        for line in r.stderr.splitlines():
+            if line.startswith((b"Q4 decode exchange ",b"strata decode timing:")):
+                print(line.decode(),flush=True)
     info,=re.findall(rb"^INFO .+$",r.stdout,re.M)
     check(b" kv=int8 " in info and b" kv_resident=0 " in info,"kv")
     slots=int(re.search(rb" expert_slots=(\d+) ",info)[1])
@@ -194,6 +213,8 @@ def trial(profile,wire,cache=None,adapt=0,audit=False,native=False):
               b"ROWSWEEP mode=5 layers=40 sent=19524485120 reused=0 allocated=697454596 valid=1\n" in r.stderr,"weights")
         gpu=[int(x) for x in re.findall(rb"^ROWGPU visits=(\d+) groups=\d+$",r.stderr,re.M)]
         check(len(gpu)>=2 and all(a<b for a,b in zip(gpu,gpu[1:])) and b"ROWCPU layer=" in r.stderr,"mixed")
+    if os.getenv("STRATA_ROW_CAPACITY")=="swaps":
+        check(route.endswith(b" slots=1063 capacity=2023368704 refilled=1063"),"swap loan")
     if os.getenv("STRATA_ROW_CAPACITY")=="adapt":
         tables=re.findall(rb"^Q4 residency checked entries=(\d+) occupied=(\d+)$",r.stderr,re.M)
         groups=int(re.findall(rb"^ROWGPU visits=1276 groups=(\d+)$",r.stderr,re.M)[-1])
@@ -227,6 +248,25 @@ def main():
     p=PROFILE.read_bytes()
     ranks=struct.iter_unpack("<HH",p[24:40984])
     alt=p[:24]+b"".join(struct.pack("<HH",l,e^128) for l,e in ranks)+p[40984:]
+    if os.getenv("STRATA_ROW_CAPACITY")=="swaps":
+        wire=wire.replace(b"GEN 32 ",b"GEN 4096 ",1)
+        check(hashlib.sha256(wire).hexdigest()=="a3cf5ae81cdad1e37b79b2919d5f847c1a79d8054551ba2b47d51ff9d552bf88","long")
+        hits={}
+        for cap in (96,48,24,-96,-48,-24,-24,-48,-96):
+            verify()
+            check(stamp(paths)==baseline,"assets")
+            print("cap",cap,flush=True)
+            (slots,tokens,drafts,total,gpu),count=trial(PROFILE,wire,2447,4,swaps=abs(cap),profile_swaps=cap>0)
+            data=hashlib.sha256(b",".join(tokens)).hexdigest()
+            print("sample",len(tokens),data,drafts,count,total,len(gpu),flush=True)
+            check(stamp(paths)==baseline and slots==2488 and len(tokens)==2892 and
+                  data=="f48aa02018febb951c8ca7ded301b94a3f2237f16e49bf77be519a21e90c8415" and
+                  drafts==[b"1617",b"1977"] and count==hits.setdefault(abs(cap),count) and
+                  (abs(cap)!=96 or count==825517) and total==b"1040960" and
+                  gpu==list(range(1,1277)),"fixed work")
+        verify()
+        print("SWAPS PASS",flush=True)
+        return
     if os.getenv("STRATA_ROW_CAPACITY")=="adapt":
         wire=wire.replace(b"GEN 32 ",b"GEN 4096 ",1)
         check(hashlib.sha256(wire).hexdigest()=="a3cf5ae81cdad1e37b79b2919d5f847c1a79d8054551ba2b47d51ff9d552bf88","long")
