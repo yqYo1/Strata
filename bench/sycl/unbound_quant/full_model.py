@@ -103,6 +103,7 @@ class Routed(nn.Module):
             slot, rows = torch.where(indices.T == e)
             v = x[rows]
             if self.arm == "ordered":
+                self.promotions.positions = rows
                 h = self.promotions.handoff(self.linear("gate", e, v), self.linear("up", e, v))
             else:
                 h = F.silu(self.linear("gate", e, v)) * self.linear("up", e, v)

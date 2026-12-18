@@ -131,3 +131,60 @@ class Packed(RowScaled):
             ref, scale, _, _ = super().encode(routed,part,e)
             check(np.array_equal(codes,ref) and np.array_equal(unit,scale), "conversion mismatch")
         return codes, unit, None, 6 if six else 4
+
+    def linear(self, routed, part, e, x):
+        y = super().linear(routed, part, e, x)
+        if routed.arm != "ordered" or part != "gate":
+            return y
+        gate = y.numpy()
+        check(np.isfinite(gate).all(), "nonfinite gate")
+        extreme = np.argwhere(np.abs(gate)>=80)
+        if len(extreme):
+            from row_scaled import rotate
+            codes, scales = self.cache[part, e]
+            ref, units, _, _ = super().encode(routed,part,e)
+            check(np.array_equal(codes,ref) and np.array_equal(scales,units), "tail encoding")
+            for row, col in extreme:
+                data = x[int(row)].numpy()
+                a = rotate(data[None].copy(), self.signs[2048])[0]
+                step = np.max(np.abs(a))/np.float32(127)
+                check(step>1.e-30, "tail step")
+                q = np.rint(a/step).clip(-127,127).astype("i8")
+                dot = q @ codes[col].astype("i8")
+                value = (np.float32(dot)*scales[col])*(step/np.float32(4096))
+                check(value.tobytes()==gate[row,col].tobytes(), "tail dot")
+                w, g, _ = routed.source[part]
+                v = data.astype("d")
+                base = [float(v @ weight[e,int(col)].numpy().astype("d")) for weight in (w,g)]
+                position = int(self.positions[row])
+                print("outlier", routed.index, int(e), position//111, position%111, int(col),
+                      float(value), *base, flush=True)
+        return y
+
+    def handoff(self, gate, up):
+        g = gate.numpy()
+        mask = np.abs(g)>=80
+        if not np.any(mask):
+            return super().handoff(gate, up)
+        from torch import from_numpy
+        limited = np.where(mask, np.float32(0), g)
+        out = super().handoff(from_numpy(limited), up).numpy()
+        z = g[mask]
+        u = up.numpy()[mask]
+        self.max_gate = max(self.max_gate, float(np.max(np.abs(z))))
+        silu = np.where(z>=80, z, np.float32(-0.))
+        neg = (z<=-80) & (z>-110)
+        x = z[neg]*np.float32(.5)
+        n = np.trunc(x*np.float32(1.4426950408889634)+np.copysign(np.float32(.5),x))
+        r = (x-n*np.float32(.693145751953125))-n*np.float32(1.4286068203094172e-6)
+        p = np.float32(1/40320)
+        for den in (5040,720,120,24,6,2,1,1):
+            p = p*r+np.float32(1/den)
+        decay = np.ldexp(p,n.astype("i4"))
+        silu[neg] = (z[neg]*decay)*decay
+        out[mask] = silu*u
+        d = z.astype("d")
+        ref = d*np.exp(np.minimum(d,0))/(1+np.exp(-np.abs(d)))
+        check(np.all(np.abs(silu-ref)<=4.e-7*np.abs(ref)+2.e-45), "tail SiLU")
+        check(np.isfinite(out).all(), "tail product")
+        return from_numpy(out)

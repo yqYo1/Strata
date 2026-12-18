@@ -25194,3 +25194,25 @@ including nextafter boundaries, abs error vs FP64 within
 4e-7 relative plus 5e-45. Stop on error. Verify then retire
 temporary products. Not a PP or TG adoption. Investigate
 actual outliers in a separate full replay.
+
+747a0eda10 exit 0. All 57351 boundary and interior
+values matched CPU/GPU bits and FP64 tolerance. Temporary
+products verified and retired. No production speed claim.
+
+    build directory /tmp/strata-row-overlay-6bw75scn
+    component (135176, '1fba0f55d5ba654dcef371694457b9a8b3c042ed87f4d71707d3126062547b85') (723080, '8304fa06b963d72dc2ad19b1f733446f17b6488a12079349a9e213ed5453ba60')
+    order -1
+    PASS 10240 records 80 jobs 655360 outputs 163840 scalar 10 rejects 165 plans 2268 hits 263 mixes
+    closed
+
+Repeat --packed-check once on the same 48 inputs and six
+gates. Keep e2bd9504b3 failed. Replace the finite-range
+assumption for packed only with the tested tail calculation,
+finite outputs and per-outlier FP64 SiLU check (4e-7
+relative + 2e-45 absolute before up). For every absolute
+gate >=80 print layer, expert, window, position, output,
+ordered gate and FP64 BF16/GGUF weight dot products with
+that identical hidden input. Require exact re-encoding
+and independent int64 gate dot replication, no clamping
+of gate values. Inspect the cause before interpreting
+quality. No retroactive eligibility of the old kernel.
