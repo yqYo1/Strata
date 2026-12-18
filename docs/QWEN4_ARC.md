@@ -23783,3 +23783,189 @@ that test and L2 replay. Retire /tmp/strata-native-kv-9otucda9 after
 evidence verification.
 
 Indexed both code means and verified the four journals against the individual samples before removing the temporary series directory.
+
+### Native G25 prose KV screen
+
+Repeat the native code design with KV_WORKLOAD=prose and
+identical G25 binary, inputs, gates and ABBA process order
+except the pinned varied-prose request (33254 fresh input,
+24576 output budget). G14 previously had 4060/5903 accepted.
+Classify observed acceptance below 80% as weak here. Require
+the panel's complete thinking and answer checks including
+stop, >=1024 generated and >=512 answer characters. No fixed
+answer for open prose. Check both hashes within each format,
+report any change and hold unstable trajectories for replay.
+Stop on validation or runtime failure. Compare prompt time,
+TTFT, observed TG and total duration separately in each pair.
+Require both pairs favorable per metric. Output length and
+acceptance can confound generation. No quality or dispatch
+decision. Review temporary logs for cleanup after indexing.
+
+Native prose result c389795f2eaab3429e56b116d656d53b9173e587
+on unchanged G25 09970d6eb1eca233f6eb221d78bc352e0ffdaaf4
+SHA256 5c9a603db8634e2b93b137be4bb4f51dff6a2abd85e30fdaad3af897cb19cbf0.
+All four validated, exit 0. 33254 fresh after warmup, 33253 layer
+rows, chunk 2048, 969 loans and refills (2057895936 bytes).
+Startup free MiB 1599 vs 1299, 2244 initial slots. Same deployment
+as the code screen above.
+
+|KV|PP ms|PP tok/s|TTFT s|TG ms|TG tok/s|Total s|Generated|Accepted/offered|
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+|NVFP4|20408.8|1629.4|20.462|234055.2|50|254.493|11700|4060/5903|
+|INT8|16258.6|2045.3|16.364|170573.5|49.7|186.914|8471|2515/4009|
+|INT8|16258|2045.4|16.306|170421.5|49.7|186.704|8471|2515/4009|
+|NVFP4|20420.9|1628.4|20.512|233340.3|50.1|253.828|11700|4060/5903|
+
+Both formats repeated reasoning and output exactly within format.
+
+- Request 8bb90f4d867345d027c2064c87d1cb7c8e31b8164f085843d41eaeb57707ab8d
+- NVFP4 reasoning 18250 chars 09fe116c27fd6cb8b98c6e864781dfa923847e0f460d225c3ac3e652bf083c10
+- NVFP4 answer 5562 chars f0d7357f960f7c97c9d2d20d76663f3a358589d72ff7119ef8739468dea8c492
+- INT8 reasoning 6694 chars b7c1f6cba8da4ed1b8fd62756abc1c23862592f8dc377cf953bde18604e2e677
+- INT8 answer 6260 chars 31a1272b75f4dfa498de3b75a955e3e0ccf1c0208fa97d7d1c3fe0ae850d4f86
+
+Weak acceptance confirmed at 68.78% vs 62.73%. INT8 wins PP,
+TTFT and total twice but loses observed TG twice. Mean TTFT
+falls 4.152 s. Total includes 3229 fewer tokens, no equivalent
+answer or decode speed claim. Approximate window count from
+generated minus accepted gives 7640 vs 5956, or 1.53 vs 1.42
+tokens per window and 30.59 vs 28.63 ms. This is a proxy because
+terminal speculative work may be discarded. Check verifier
+width and cost on matched requests. No dispatch change. Retain
+G25 for L2 replay and draft work. Retire /tmp/strata-native-kv-i7ldylee
+after journal verification.
+
+Indexed the two prose means. Verified all four result journals against recorded samples and removed the temporary directory.
+
+### AVX2 two-token Unbound decode jobs
+
+Four-row weight sharing won at bd9ce5118a. Check the missing
+two-row specialization and repeated 2048-wide FWHT/A8 work
+on the same worker. Independent extension to local row-v1,
+no outside implementation. No GPU, production or prefill change.
+Run /usr/bin/python3 -IB bench/sycl/row_int/pair.py HEAD_SHA.
+Use pinned row overlay and icpx precise znver3, contraction off.
+Derive prior.hpp from c389795f2e moving only its namespace.
+Rebuild the whole CPU fixture. Check all 40 layer endpoints
+(expert 255) for M2 and M4 against prior single rows, reject
+stale layer selection. Time L0 and L5 for both down widths.
+60 groups each routing one synthetic token pair to three
+distinct experts, 180 real records, three sweeps per sample.
+One then five pinned workers. Check all final FP32 bits against
+prior after each sample. No scheduler, weighted sum or bus claim.
+
+0 prior single, 1 prepared single, 2 prepared single with
+activation reused across three records, 3 paired projection,
+4 paired with activation reuse. Five warm, then 4321001234
+twice and inverse in independent process. Compare 1 vs 0,
+2 and 3 vs 1, 4 vs 2 and 3, and 4 vs 0 separately per layer.
+Advance each contrast only with lower mean in both orders
+and both pools. Stop at first fault, retire checked products.
+No end-to-end claim. Keep overlay for irregular GPU comparison.
+
+CPU pair result ecadd5faf289446c0fc357ba326772317cb282ea.
+All prior-reference and layer guards passed. Temporary path
+and build identities below, products verified and retired.
+Raw us per two-token expert in execution order.
+
+    /tmp/strata-cpu-pair-lm8_79ol
+    {'component': (177760, 'ba9383cc3071b8e62ba8187db3a059dff9e83ea536ba7634faf17a61db229960'), 'prior.hpp': (8422, '43848c22c4d6d40042d5abdcde10963497c7ac1c67f2dbaac36b76bf16342e5f')}
+    us 0 1 107.7866 109.3744 139.5067 144.9635 143.4957 147.5947 144.2429 144.4793 109.1048 107.4541 108.3845 113.5564 133.9964 144.2651 141.4381 141.1669 143.9844 142.4675 115.5231 109.7795
+    us 0 5 53.4568 53.0268 63.3366 62.3116 59.4977 61.0294 60.2363 61.6899 50.3790 51.2910 51.7184 51.9435 64.3357 63.0078 62.2273 60.0842 60.3453 56.2763 46.6541 48.4599
+    us 5 1 123.7026 122.4153 165.4667 169.9964 173.0113 169.0671 168.3799 173.4170 123.7636 121.1877 123.0596 123.3999 166.3833 175.8015 172.1246 192.3653 169.7892 164.1567 121.3067 119.0953
+    us 5 5 56.9010 56.3468 69.1070 67.7728 66.6656 65.6915 66.0567 67.0181 56.1675 54.9334 51.9922 53.3102 66.0219 67.1440 68.5990 69.1158 71.9419 69.5321 57.2186 56.9090
+    PASS
+
+    us 0 1 145.5734 147.1714 141.9180 115.5327 112.6601 109.5223 114.9608 135.9532 147.5543 143.9167 144.9752 144.7533 145.5112 114.2646 110.0162 113.5502 116.7802 143.2895 150.5372 149.2417
+    us 0 5 65.0055 57.3961 55.2043 45.6235 46.2225 45.0881 46.5052 55.2542 55.4653 54.6764 67.2723 56.8941 53.0095 45.6476 44.8685 44.7449 47.0302 61.9519 57.3847 57.4168
+    us 5 1 176.0598 172.9740 166.8573 123.4661 119.8650 121.2661 124.1040 173.3570 175.4406 178.9144 174.1983 181.0741 177.5641 131.8330 130.8574 130.1054 132.3372 171.4609 171.2218 174.6387
+    us 5 5 64.8999 69.9906 67.1208 57.1084 55.5379 54.5502 51.6255 65.2425 65.9967 66.3284 63.1662 64.2807 65.4481 52.3584 52.1096 52.1687 55.1785 64.7491 66.2519 64.3237
+    PASS
+
+    closed
+
+Arithmetic means, order layer workers then modes 0..4.
+
+    0 0 1 143.4239 144.364 140.1125 111.8897 108.3512
+    0 0 5 60.7097 61.4753 61.4096 50.5008 51.2315
+    0 5 1 176.6421 170.9918 167.3559 122.7214 121.7613
+    0 5 5 67.518 68.2288 67.9198 55.7608 55.1839
+    1 0 1 145.9267 147.5041 141.668 115.3846 111.4372
+    1 0 5 61.0928 56.7851 56.355 46.2016 45.231
+    1 5 1 175.9528 175.1776 172.3098 127.9351 125.5235
+    1 5 5 64.6796 66.63 65.6401 54.0677 53.5916
+
+1 vs 0 fails both layer gates. 2 vs 1 wins both but the
+smallest ratio 1.001 is fragile. 3 vs 1 and 4 vs 2 win both.
+4 vs 3 only passes L5, L0 five-worker order 0 loses. 4 vs 0
+wins all eight comparisons (1.185–1.451x), as does 3 vs 0
+(1.196–1.439x). Prefer weight reuse on both layers, combined
+only for the M6 down case pending irregular routing. Keep the
+original single-row path for ungrouped callers. No throughput
+projection from these synthetic groups.
+
+Recheck after restoring single-use workspace and factoring
+the common decode projection body. Rebuild and repeat the
+same CPU plan and gates, then separately compare against B570.
+The GPU test is arithmetic only, independent of CPU speed.
+Rebuild both overlay.py units, existing pinned manifest, overlay,
+ready and STRATA_ROW_PARITY=1 with order -1 (UR validation).
+Same valid and malformed cases. Add three two-token experts
+per layer using shared host preparation. Split lists at 0, 1,
+3 for 120 new plans and 720 hits, including poisoned input
+on the continuation. Require exact down A8, steps, FP32 bits,
+output guards and driver journal. Stop on failure, retire both
+temporary builds after verification. No GPU performance claim.
+
+CPU pair recheck 81396652317901d8e7c88558e0a5d76c16deb880.
+Exit 0 for both controllers. Products rechecked and retired.
+Same sample units and mode order as ecadd5faf2.
+
+    /tmp/strata-cpu-pair-u85jj3mj
+    {'component': (177552, '359dc529cfb8207551f082a2f1ada27970fbacd0a0a6f5473b48f6537b8d2d5d'), 'prior.hpp': (8422, '43848c22c4d6d40042d5abdcde10963497c7ac1c67f2dbaac36b76bf16342e5f')}
+    us 0 1 115.7280 118.9538 145.6970 150.9406 151.9890 152.8005 152.4602 147.6567 118.4822 117.0709 115.5011 118.2790 143.9503 142.6538 141.7277 147.1582 143.0765 139.5674 113.6456 107.1037
+    us 0 5 47.9281 50.7594 61.9753 60.0358 61.7676 59.2748 59.7503 57.2760 48.4589 53.1811 51.0943 50.6876 60.2289 62.1842 60.0833 61.9998 60.6224 60.2590 51.9566 53.4605
+    us 5 1 121.1080 126.1580 165.8167 170.0520 189.5042 169.6390 172.6758 168.8212 124.6095 124.3119 126.9728 130.1989 173.0162 170.9569 174.4370 169.2002 174.9457 185.3655 126.9311 121.6861
+    us 5 5 55.3847 53.3529 71.0510 67.0849 68.5528 70.8773 69.1160 66.7144 56.2059 54.7776 54.1557 55.1102 66.5810 64.1346 64.3004 64.4157 65.4397 62.8213 54.6953 55.0377
+    PASS
+    us 0 1 146.1544 142.6260 143.2948 109.0407 109.1428 108.7766 111.7255 138.6900 143.4965 141.1437 145.9688 143.4272 138.0861 111.4835 110.7752 110.4222 113.8287 137.7469 142.1767 146.8560
+    us 0 5 58.8840 60.2049 59.1934 49.5232 49.9809 49.2588 51.1595 59.3397 60.1815 58.5702 58.4234 55.1745 54.9943 46.8826 51.2129 44.9034 45.8921 53.1695 55.6084 56.1544
+    us 5 1 172.0543 169.5327 167.7908 123.5909 121.5902 119.8319 121.9607 162.8262 167.1162 167.4758 188.4151 171.1085 166.8138 122.4698 122.7464 125.3325 129.7766 173.2135 175.1830 173.6791
+    us 5 5 73.2537 69.9863 65.1422 54.1382 52.2994 56.7269 60.0974 66.5224 67.8025 66.9195 68.2136 66.2226 65.9647 52.9163 54.8199 53.6692 52.8586 64.8637 65.6955 64.3793
+    PASS
+    closed
+
+Order layer workers and arithmetic means 0..4 in us.
+
+    0 0 1 148.4188 147.2828 144.2178 117.3402 113.8509
+    0 0 5 60.7814 60.6482 59.9348 50.4656 51.416
+    0 5 1 175.6951 172.1576 173.2549 126.9744 123.5197
+    0 5 5 67.0366 66.4438 66.7919 54.8411 54.8389
+    1 0 1 145.0307 142.9316 139.4545 111.5196 109.7792
+    1 0 5 58.008 57.7923 56.6742 48.3644 48.839
+    1 5 1 175.4061 170.7351 167.6611 124.4495 122.3752
+    1 5 5 68.1915 67.4267 65.6232 55.0026 54.3788
+
+1 vs 0 passes but the first build disagrees. 2 vs 1 only L0.
+3 vs 1, 4 vs 2, and 4 vs 0 all pass both shapes. 4 vs 3 only
+L5, marginal (54.8389 vs 54.8411 us on five workers in order 0).
+The repeatable result is paired weight reuse, 3 vs 0 gains
+1.199–1.409x, five workers 1.199–1.240x. Index mode 3 vs 0
+averaged across order means, candidate/reference intervals in
+ms per two-token expert. No default for sharing activations.
+Keep for the uneven group check.
+
+    build directory /tmp/strata-row-overlay-vjnm0xh6
+    component (109280, 'd98bdc1d7caed5d49c576b6d9f5b126d8bbb21f38d6ca5c687b0fdf75f3c8392') (578184, '5a11b4157cda7107252e092a45eb9db9adfb72b9cfe6db0707f8157e7c98294d')
+    order -1
+    PASS 10240 records 80 jobs 655360 outputs 163840 scalar 10 rejects 165 plans 2268 hits
+    closed
+
+No matched driver fault. Exact CPU and GPU agreement for the
+720 additional paired hits (1474560 FP32 outputs) and the original
+irregular plans, including all splits. Synthetic inputs, real
+weights, no live cache placement or combined expert reduction.
+Next test uneven routing and reduction under mixed placement.
+G25 and overlay retained for their respective open checks.
+
+Indexed the four paired CPU component comparisons without extrapolating TG.

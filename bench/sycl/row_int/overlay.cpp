@@ -38,10 +38,26 @@ static void validate_plan(std::span<const uint8_t> bytes,int layer,std::span<con
     int8_t codes[64*512];
     float steps[64];
     decode::Workspace work;
+    bool paired=batch==2 && groups==3 && !irregular;
+    decode::Input<2> prepared;
+    if(paired) decode::prepare(prepared,layer,signs,x,work);
     int j=0;
     for(int e=0;e<groups;++e) {
         auto record=Layout::expert(bytes,layer,(97+53*e)%256);
         records[e]=record.data();
+        if(paired) {
+            std::array<float,4096> result;
+            decode::prepared_expert(record,layer,signs,prepared,result,work);
+            for(int m=0;m<2;++m,++j) {
+                tok[j]=m;
+                dst[j]=8*m+7-e;
+                std::memcpy(out.data()+dst[j]*2048,result.data()+m*2048,2048*sizeof(float));
+                std::memcpy(codes+j*512,work.a+m*512,512);
+                steps[j]=work.step[m];
+            }
+            start[e+1]=j;
+            continue;
+        }
         int width=irregular?e+1:(groups==64?1:batch);
         for(int m=0;m<width;++m,++j) {
             tok[j]=groups==64?e/8:(3*m+e)%batch;
@@ -163,6 +179,7 @@ int main(int argc,char** argv) try {
     }
     for(int l=0;l<40;++l)
         for(int i=0;i<256;++i) validate_job(bytes,l,signs,i);
+    for(int l=0;l<40;++l) validate_plan(bytes,l,signs,2,3,false);
     for(int l:{0,5,39}) {
         validate_plan(bytes,l,signs,8,8,true);
         validate_plan(bytes,l,signs,8,8,false);
@@ -171,7 +188,7 @@ int main(int argc,char** argv) try {
         validate_plan(bytes,l,signs,8,0,false);
     }
     check(munmap(p,size)==0);
-    std::puts("PASS 10240 records 80 jobs 655360 outputs 163840 scalar 10 rejects 45 plans 1548 hits");
+    std::puts("PASS 10240 records 80 jobs 655360 outputs 163840 scalar 10 rejects 165 plans 2268 hits");
 } catch(const std::exception& e) {
     std::fprintf(stderr,"%s\n",e.what());
     return 1;
