@@ -4,6 +4,7 @@ import fcntl
 import hashlib
 import json
 import math
+import os
 from pathlib import Path
 import re
 import subprocess
@@ -67,7 +68,7 @@ def inspect(path):
     print(path.name,digest(path),min(counts),max(counts),sum(c>0 for c in counts),flush=True)
 
 
-WORK = Path("/tmp/strata-row-capture-z2271zmp")
+WORK = Path(os.environ["STRATA_ROW_OBSERVER"]).resolve(strict=True)
 PRODUCTS = {"prefill.cpp": [498335, "9bc33f0ceacf123447cf0d01416121b931b0d9c3f6ac128491f9019f948fb600"], "prefill.cpp.o": [1378128, "5b6eb7d49746beb82b06dc725f0c8155c087cf7c68499a45e66b574baed9a866"], "libstrata_prefill.a": [7373236, "c8be275b62416c4c043977dd1192b92f8eee274e43b94c21f7a8109c3730296d"], "strata": [165248080, "38c4215ef7e60079c19a5c8959da5cdac770f4a51832e5f90a4c31576cd63473"]}
 
 def run():

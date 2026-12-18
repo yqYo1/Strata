@@ -22914,3 +22914,51 @@ mode 0 on demand, 1 full bank, 2 chunks of 2048, 3 chunks of
 4096. Require faster than 0 in both orders per layer. Report
 chunking effects vs 1 independently even if slower. Confirm
 oracle digests and keep invalid checks.
+
+daf6b4b77e passed all checks and replicated the three oracle
+hashes. Full bank, 2048 and 4096 preparation all beat packing
+per hit in both orders. At 2048, L0 108.69 to 100.44 ms,
+L5 110.08 to 101.79 and L39 110.45 to 102.31. Compared to one
+full-bank launch the extra 15 submissions cost 0.22/0.22/0.21 ms.
+At 4096 extra time vs one launch was 0.08/0.09/0.05 ms. Neither
+beats the full-bank launch. Consider 2048 for the existing engine
+chunk boundary to avoid retaining all FP16 rows. No journal match.
+Temporary replay products and CPU oracles retired.
+
+    component (56984, 'ed62479b5ce96c8f55c518a5387d3362bbb24a3edb0b98f1b2006f28149f7dde') (508320, 'e9ff9653f78ae8e151e386d1f91751cc055d6ec4725c4afb42427917c1ffff08')
+    order -1
+    oracle 0 d2c2a4ef17aa7b4f9f766e9c0044cee3d3fdb4ad4193261c005dba91c3f52124
+    oracle 5 43a18b35bbb2627d9a92c0302e22a6512110023ba68da52cf183d7e464ef6918
+    oracle 39 fdec3ca756461db4343a280cdee0f9aa67e4195c418be1bdd9cae42606f24561
+    layer 0 groups 36 padded 265920
+    layer 5 groups 37 padded 265760
+    layer 39 groups 36 padded 265856
+    PASS
+
+    order 2
+    layer 0 groups 36 padded 265920 108698.357 100187.576 100425.724 100232.231 108606.974 100203.315 100495.135 100389.557 108778.787 100263.999 100356.514 100223.513
+    layer 5 groups 37 padded 265760 110092.521 101647.614 101700.133 101633.107 109999.766 101538.409 101791.295 101592.651 109965.141 101644.559 101893.337 101727.645
+    layer 39 groups 36 padded 265856 110420.879 102129.602 102220.243 102069.438 110353.612 102170.078 102208.300 102273.022 110423.404 102108.692 102352.631 102270.447
+    PASS
+
+    order 0
+    layer 0 groups 36 padded 265920 108694.990 100273.108 100549.247 100244.894 108727.762 100225.899 100378.145 100234.395 108712.263 100185.032 100488.673 100247.139
+    layer 5 groups 37 padded 265760 110061.863 101727.586 101847.080 101597.520 110197.218 101472.064 101803.910 101625.092 110085.808 101506.870 101685.426 101623.990
+    layer 39 groups 36 padded 265856 110389.099 102009.947 102406.344 102151.344 110435.407 102058.318 102311.454 102133.901 110441.890 102149.049 102289.514 102142.927
+    PASS
+
+    order 1
+    layer 0 groups 36 padded 265920 100292.705 100483.564 100131.762 108652.752 100421.287 100358.218 100338.962 108660.586 100357.426 100367.346 100158.142 108716.642
+    layer 5 groups 37 padded 265760 101575.129 101844.586 101543.549 110152.264 101767.912 101791.336 101646.814 110010.988 101790.865 101783.130 101564.810 109984.599
+    layer 39 groups 36 padded 265856 102124.443 102209.473 102221.986 110494.107 102181.060 102200.547 102061.976 110547.899 102112.811 102414.158 102053.690 110383.529
+    PASS
+
+Retain the three verified banks (390 MiB total, Main) only
+through a matched comparison against the existing G25 projection
+path on these same rows. Review then, or regenerate after reboot
+with capture.py and observe.py. For regeneration supply the
+private build directory printed by capture.py as STRATA_ROW_OBSERVER.
+The original temporary path was retired. All original hashes still
+apply. The G25 panel remains the source for that comparison and
+the L2 placement investigation. Do not use diagnostic timings
+as whole-engine evidence. Production and decode are unchanged.
