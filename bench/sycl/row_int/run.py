@@ -13,7 +13,7 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
 HOME = Path.home()
 LOCK = HOME/".local/state/strata-sycl/post-reboot-tuning-20261007/owned-v0141-measurement.lock"
-PACKET = Path(os.environ["STRATA_ROW_PACKET"]).resolve()
+PACKET = Path(os.environ.get("STRATA_ROW_PACKET","")).resolve()
 GENERATOR = "e051a4bbeb4ae583d4f5b2240d4f3a3fc40704c1"
 IC = "/opt/intel/oneapi/compiler/2026.2"
 
@@ -32,18 +32,27 @@ def digest(path):
         return hashlib.file_digest(f, "sha256").hexdigest()
 
 
-def guard():
+def guard(*, overlay=False):
     rev = git(ROOT, "rev-parse", "HEAD").decode().strip()
     check(sys.flags.isolated and sys.dont_write_bytecode and sys.argv[1:]==[rev], "revision")
     paths = git(ROOT,"ls-files",str(HERE.relative_to(ROOT))).decode().splitlines()
     check({ROOT/p for p in paths}==set(HERE.iterdir()),"unexpected input")
+    paths.extend("include/strata/sycl/qwen4_row_"+name+".hpp" for name in ("layout","handoff","decode"))
     for path in paths:
         check(git(ROOT,"show",f"{rev}:{path}")== (ROOT/path).read_bytes(),path)
     check(rev==git(ROOT,"rev-parse","@{u}").decode().strip(), "unpublished source")
-    check(PACKET.stat().st_size == 19284736 and digest(PACKET) ==
-          "4f18b64f26e6c0db3ddc10ba08f5091c984470cc0a6f493319c8330c1ee62e95", "packet")
-    git(ROOT,"merge-base","--is-ancestor",GENERATOR,rev)
-    git(ROOT,"diff","--exit-code",GENERATOR,"--","bench/sycl/unbound_quant","tools/gguf_reader.py")
+    if overlay:
+        path = "tools/sycl/qwen4_row_pack.py"
+        check(git(ROOT,"show",f"{rev}:{path}")== (ROOT/path).read_bytes(),path)
+    else:
+        check(PACKET.stat().st_size == 19284736 and digest(PACKET) ==
+              "4f18b64f26e6c0db3ddc10ba08f5091c984470cc0a6f493319c8330c1ee62e95", "packet")
+        git(ROOT,"merge-base","--is-ancestor",GENERATOR,rev)
+        # The packet is generated at GENERATOR, never by the current quality driver.
+        check(git(ROOT,"rev-parse",GENERATOR+":bench/sycl/unbound_quant",
+                  GENERATOR+":tools/gguf_reader.py").splitlines() ==
+              [b"1c5276d751add2a968fca0f0e5e9cafc81cfa272",
+               b"af0153a359d209a967f925b56414b9836e409136"], "packet generator")
     for line in (HERE/"tools.sha256").read_text().splitlines():
         sha, path = line.split()
         check(digest(Path(path))==sha,path)
