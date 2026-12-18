@@ -1,6 +1,6 @@
 　夜の気象台で最初に教わったのは、機械の音を聞き分けることだった。風向計が回る音、記録紙を送る歯車の音、階下で古い冷蔵庫が立てるうなり。そのどれか一つでも止まると、当直の先輩は読みかけの本に指を挟んだまま顔を上げた。十月のある晩、私は窓をたたく雨に気を取られていて、遠くの小さな金属音が途切れたことに気づかなかった。先輩は黙って懐中電灯を二本取り出した。
 ---
-月次の収支報告書では、返品の計上日と商品の発送日が異なることに注意してください。例えば四月二十八日に発送した商品の一部が五月二日に倉庫に戻った場合、四月の出荷数を後から減らすと、配送会社の記録と一致しなくなります。そこで発送、到着、返送、返金の四つの時刻を注文番号にひも付け、それぞれの月に起きた事実だけを集計します。月をまたいだ取引の数は別表に載せ、締め処理の担当者が確認できるようにします。
+月次の収支報告書では、返品の計上日と商品の発送日が異なることに注意してください。例えば四月二十八日に発送した商品の一部が五月二日に倉庫に戻った場合、四月の出荷数を後から減らすと、配送会社の記録と一致しなくなります。そこで発送、到着、返送、返金の四つの時刻を注文番号にひも付け、それぞれの月に起きた事実だけを集計します。月をまたいだ取引の数は別表に載せ、締め処理の担当者が確認できるようにします。担当者は差額と伝票番号を記録します。
 ---
 Consider a square board with one distinguished corner. A beetle starts at that corner and moves to an adjacent square at each tick of a clock. Every legal move is equally likely. We want to find the expected number of ticks before it returns to its starting square for the first time. A tempting shortcut is to treat every square as equally likely after a long walk. This ignores the difference between boundary and interior squares. To see why that difference matters, label each directed edge with the probability of traversing it in a stationary walk. At any vertex, the incoming probabilities must sum to the probability of visiting the vertex.
 ---
@@ -39,7 +39,7 @@ GROUP BY station_id, date_trunc('hour', observed_at)
 HAVING COUNT(temperature) >= 4
 ORDER BY station_id, sample_hour;
 ---
-为了让读者知道一本书是怎样被修复的，图书馆在展厅中央摆放了一张长桌。桌子的一端放着刚刚拆开的书页，另一端则是已经补好、尚未装订的样本。工作人员用细小的毛笔蘸取少量浆糊，沿着裂缝铺上一条比原纸略薄的纸带。等到纸张完全干燥以后，再对着灯光检查接缝。如果有的地方颜色太深，就说明浆糊涂得太厚，需要重新处理。整个过程看似缓慢，却能保留原来纸张上的水印和笔迹。
+为了让读者知道一本书是怎样被修复的，图书馆在展厅中央摆放了一张长桌。桌子的一端放着刚刚拆开的书页，另一端则是已经补好、尚未装订的样本。工作人员用细小的毛笔蘸取少量浆糊，沿着裂缝铺上一条比原纸略薄的纸带。等到纸张完全干燥以后，再对着灯光检查接缝。如果有的地方颜色太深，就说明浆糊涂得太厚，需要重新处理。整个过程看似缓慢，却能保留原来纸张上的水印和笔迹。参观结束时，每位读者都能拿到一张介绍工具用途的卡片。
 ---
 La primera vez que el tren se detuvo en aquel pueblo, nadie bajó del vagón. Desde la ventana se veía una plaza pequeña, rodeada de casas bajas y de árboles recién plantados. Un hombre con un sombrero de paja barría el andén sin mirar a los pasajeros. Al fondo, junto a una puerta de madera pintada de azul, una niña intentaba sujetar un globo rojo que el viento empujaba hacia las vías. El jefe de estación levantó la mano y el tren volvió a moverse. Durante muchos años recordé aquella escena cada vez que pasaba por una estación vacía.
 ---

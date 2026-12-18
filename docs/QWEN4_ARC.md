@@ -22234,3 +22234,8 @@ down signs precede expert-major gate/up/down strips. Include
 and input checks and complete scoring. Stop on error. Retain
 for native loader and engine verification if eligible. Review
 after held-out verdict and remove incomplete experiments.
+
+3d2f996d7e stopped before model loading or export at the
+length check (windows 1 and 6 had 110 and 102 tokens).
+Append one sentence each without changing earlier text.
+Repeat the same plan and all checks.
