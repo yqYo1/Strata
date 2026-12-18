@@ -26875,3 +26875,12 @@ scheduling for a separate matched retest under 1/96.
 Retire /tmp/strata-row-engine-59s64fy0 after verifying the 12
 products from 4d1df256a6 against 5cf5a1e7ca. Preserve G25
 and overlay for the next policy test.
+
+Retired 12 verified products (170654167 bytes).
+All 34 clean samples across pool, cap and interval
+screens indexed as 17 pairs (16 pool runs, 10 cap
+and 8 interval runs in total). Private engine_host
+and placement harness retained for the next 1/96
+CPU scheduling and adaptive policy controls. The 4/16
+summary controls require all four schedules. A new build
+requires its own manifest. No launch default change.
