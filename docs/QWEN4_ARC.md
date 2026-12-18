@@ -22212,3 +22212,25 @@ Rows field precedes order, layer, part and earlier sample fields.
     4 1 5 0 31.9477 68.8960 68.8987 31.8924 32.0029 69.0572 68.8573 31.9084 68.927 31.938 2.158
     4 1 5 1 32.1291 68.9766 68.8841 31.9529 31.9349 68.8422 68.7827 32.0284 68.871 32.011 2.151
     4 1 5 2 44.8723 76.7697 76.4902 45.0366 44.7547 76.4907 76.2757 44.9040 76.507 44.892 1.704
+
+### Held-out ordered activation and native weight export
+
+Run the same isolated quality environment with --row-export
+once. Use 12 newly authored windows (first 112 tokens, 1332
+labels) independent of the earlier development and calibration
+sets. Keep the 256 calibration inputs and all conversion choices
+unchanged. Compare the BF16 teacher, Q4_K_M, compensated PyTorch
+SiLU and compensated ordered row_int arithmetic independently
+in that order. Same Engram policy, no KV compression. Require all
+six existing aggregate gates for ordered vs GGUF, also report
+the PyTorch arm and raw metrics per window. Max absolute gate
+must stay below 80 on the ordered arm. No speed qualification.
+
+Emit all 40 layers under a new private row-v1 directory next
+to the converted Unbound model. Verify every integer code
+and scale and read back each file digest. FP32 gate/up then
+down signs precede expert-major gate/up/down strips. Include
+409600 extra bytes for the signs. Manifest only after source
+and input checks and complete scoring. Stop on error. Retain
+for native loader and engine verification if eligible. Review
+after held-out verdict and remove incomplete experiments.

@@ -1,0 +1,52 @@
+　夜の気象台で最初に教わったのは、機械の音を聞き分けることだった。風向計が回る音、記録紙を送る歯車の音、階下で古い冷蔵庫が立てるうなり。そのどれか一つでも止まると、当直の先輩は読みかけの本に指を挟んだまま顔を上げた。十月のある晩、私は窓をたたく雨に気を取られていて、遠くの小さな金属音が途切れたことに気づかなかった。先輩は黙って懐中電灯を二本取り出した。
+---
+月次の収支報告書では、返品の計上日と商品の発送日が異なることに注意してください。例えば四月二十八日に発送した商品の一部が五月二日に倉庫に戻った場合、四月の出荷数を後から減らすと、配送会社の記録と一致しなくなります。そこで発送、到着、返送、返金の四つの時刻を注文番号にひも付け、それぞれの月に起きた事実だけを集計します。月をまたいだ取引の数は別表に載せ、締め処理の担当者が確認できるようにします。
+---
+Consider a square board with one distinguished corner. A beetle starts at that corner and moves to an adjacent square at each tick of a clock. Every legal move is equally likely. We want to find the expected number of ticks before it returns to its starting square for the first time. A tempting shortcut is to treat every square as equally likely after a long walk. This ignores the difference between boundary and interior squares. To see why that difference matters, label each directed edge with the probability of traversing it in a stationary walk. At any vertex, the incoming probabilities must sum to the probability of visiting the vertex.
+---
+When we replaced the old wood stove, we found a folded paper map inside the wall. A dotted line crossed the field behind the house and ended at a small circle in the orchard. My sister thought it marked a well. I pointed out that nobody would dig one that close to the river, but I was already looking for a shovel. The top layer of soil came away in neat rectangles, still held together by roots. Underneath was a row of smooth stones set on their narrow sides. They turned out to be the rim of a much larger structure, most of it hidden under the apple trees.
+---
+def coalesce(intervals):
+    """Merge closed intervals, rejecting inverted endpoints."""
+    ordered = sorted(intervals, key=lambda pair: (pair[0], pair[1]))
+    merged = []
+    for left, right in ordered:
+        if right < left:
+            raise ValueError("inverted interval")
+        if not merged or merged[-1][1] < left:
+            merged.append((left, right))
+        else:
+            prior, end = merged[-1]
+            merged[-1] = (prior, max(end, right))
+    return merged
+
+def test_nested_intervals():
+    assert coalesce([(8, 9), (0, 12), (4, 7)]) == [(0, 12)]
+    assert coalesce([]) == []
+---
+SELECT
+    station_id,
+    date_trunc('hour', observed_at) AS sample_hour,
+    COUNT(*) AS total_samples,
+    COUNT(temperature) AS valid_samples,
+    MIN(temperature) AS low,
+    MAX(temperature) AS high,
+    AVG(temperature) AS average_temperature
+FROM hourly_readings
+WHERE observed_at >= TIMESTAMP '2024-06-01 00:00:00'
+  AND observed_at < TIMESTAMP '2024-07-01 00:00:00'
+GROUP BY station_id, date_trunc('hour', observed_at)
+HAVING COUNT(temperature) >= 4
+ORDER BY station_id, sample_hour;
+---
+为了让读者知道一本书是怎样被修复的，图书馆在展厅中央摆放了一张长桌。桌子的一端放着刚刚拆开的书页，另一端则是已经补好、尚未装订的样本。工作人员用细小的毛笔蘸取少量浆糊，沿着裂缝铺上一条比原纸略薄的纸带。等到纸张完全干燥以后，再对着灯光检查接缝。如果有的地方颜色太深，就说明浆糊涂得太厚，需要重新处理。整个过程看似缓慢，却能保留原来纸张上的水印和笔迹。
+---
+La primera vez que el tren se detuvo en aquel pueblo, nadie bajó del vagón. Desde la ventana se veía una plaza pequeña, rodeada de casas bajas y de árboles recién plantados. Un hombre con un sombrero de paja barría el andén sin mirar a los pasajeros. Al fondo, junto a una puerta de madera pintada de azul, una niña intentaba sujetar un globo rojo que el viento empujaba hacia las vías. El jefe de estación levantó la mano y el tren volvió a moverse. Durante muchos años recordé aquella escena cada vez que pasaba por una estación vacía.
+---
+A message arrives twice with the same sequence number, but the second copy has a different payload. Should the client keep the first value, replace it, or ask for a fresh snapshot? The protocol promises that sequence numbers are unique only within a connection. If the server has restarted, the new connection may have its own sequence space. To distinguish the cases, the client stores a pair consisting of the connection identifier and the highest contiguous sequence it has applied. A gap in this sequence suspends incremental updates until a complete snapshot arrives. An unexpected payload for a previously applied pair is logged as an inconsistency.
+---
+楽譜の三段目で、第二バイオリンだけが半拍早く入ってしまう。指揮者は何度か同じ小節を繰り返したあと、今度は弦楽器を休ませてクラリネットとファゴットだけを吹かせた。すると、それまで伴奏の陰に隠れていた短い旋律がはっきりと聞こえた。次に弦楽器が加わると、誰も拍を数え直さないのに、自然と全員の出だしがそろった。休憩時間に理由を聞いてみると、隣の奏者は木管の息継ぎを目印にしたのだと答えた。
+---
+Let f be a continuous real function on the closed interval from zero to one. Suppose that the integral of f multiplied by any polynomial vanishes. To show that f itself vanishes, approximate it uniformly by a sequence of polynomials. For each positive integer n choose a polynomial p whose maximum error is less than one divided by n. The integral of the square of f equals the integral of f times the difference between f and p. Its absolute value is bounded by the maximum absolute value of f divided by n. Since this holds for every positive integer, the integral must be zero. Continuity now supplies the final step.
+---
+The fermentation vessels were numbered in the order in which they had arrived at the museum. Their catalogue entries described the thickness of the clay and the colour of the glaze, but said little about the people who made them. During the renovation, a curator noticed a faint pattern of parallel marks on the underside of several vessels. She took a series of photographs with light falling across the surface at a shallow angle. When the images were placed side by side, it became clear that some of the marks belonged to the same woven mat. The vessels had probably been left to dry on it before firing.
