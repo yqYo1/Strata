@@ -83,7 +83,7 @@ struct DecodeGroups {
     const int* tok;
 };
 
-template<int D,int K>
+template<int D,int G,int U,int K>
 static void paired(sycl::queue& q,DecodeGroups plan,int grid,const Quantized<K>* x,float* y) {
     constexpr int width=K==n?2*rows:n;
     constexpr int limit=(K==n||D==q4)?4:8;
@@ -99,9 +99,9 @@ static void paired(sycl::queue& q,DecodeGroups plan,int grid,const Quantized<K>*
                 int take=limit==8&&left>=8?8:left>=4?4:left>=2?2:1;
                 Route rt{group,first,take};
                 if constexpr(K==n) {
-                    if(pos<rows) pair_tile<q4>(base+pos*q4,x,rt,sg,y,pos,plan.tok,plan.dst);
-                    else pair_tile<q8>(base+rows*q4+(pos-rows)*q8,x,rt,sg,y,pos,plan.tok,plan.dst);
-                } else pair_tile<D>(base+rows*(q4+q8)+pos*(D/4),x,rt,sg,y,pos,plan.tok,plan.dst);
+                    if(pos<rows) pair_tile<G>(base+pos*G,x,rt,sg,y,pos,plan.tok,plan.dst);
+                    else pair_tile<U>(base+rows*G+(pos-rows)*U,x,rt,sg,y,pos,plan.tok,plan.dst);
+                } else pair_tile<D>(base+rows*(G+U)+pos*(D/4),x,rt,sg,y,pos,plan.tok,plan.dst);
                 first+=take;
             }
         }

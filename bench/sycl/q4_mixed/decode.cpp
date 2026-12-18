@@ -169,70 +169,6 @@ struct Routing {
         if(i!=jobs) std::abort();
     }
 };
-// Each subgroup uses one weight row for a power-of-two token tile.
-template<int F,int T,int K>
-static void routed_row(const Byte* w,const Quantized<K>* a,Route rt,
-                       sycl::sub_group sg,float* out,int pos) {
-    int l=sg.get_local_linear_id(),g=l/2,start=16*(l%2);
-    float acc[T]={};
-    for(int k=0;k<K/256;++k,w+=F/8) {
-        sycl::uint4 packed;
-        int sc=1,mn=0;
-        float d,m=0;
-        if constexpr(F==q4) {
-            __builtin_memcpy(&packed,__builtin_assume_aligned(w+16+32*(g/2)+start,4),16);
-            packed=(packed>>(4*(g%2)))&0x0f0f0f0fu;
-            sc=g<4?w[4+g]&63:(w[g]>>6)*16+(w[8+g]&15);
-            mn=g<4?w[8+g]&63:(w[4+g]>>6)*16+(w[8+g]>>4);
-            d=fp16(w); m=fp16(w+2);
-        } else if constexpr(F==q6) {
-            auto lo=plane(w+64*(l/8)+32*(g%2)+start,k%2);
-            auto hi=plane(w+128+32*(l/8)+start,k%2);
-            packed=((lo>>(4*((g/2)%2)))&0x0f0f0f0fu) |
-                   (((hi>>(2*(g%4)))&0x03030303u)<<4);
-            sc=int8_t(w[192+l]);
-            d=fp16(w+208);
-        } else {
-            packed=plane(w+34*g+2+start,g%2==0);
-            d=fp16(w+34*g);
-        }
-        #pragma unroll
-        for(int t=0;t<T;++t) {
-            const auto& x=a[K==n?(rt.first+t)%tokens:rt.first+t];
-            int dot=0;
-            #pragma unroll
-            for(int j=0;j<4;++j) dot+=dot4(packed[j],word(x.x+256*k+16*l+4*j));
-            if constexpr(F==q6) dot-=32*x.sum[16*k+l];
-            float v=d*(sc*dot);
-            if constexpr(F==q4) v-=m*(mn*x.sum[16*k+l]);
-            acc[t]=sycl::fma(v,x.scale[8*k+g],acc[t]);
-        }
-    }
-    #pragma unroll
-    for(int t=0;t<T;++t) {
-        for(int d=8;d;d/=2) acc[t]+=sycl::permute_group_by_xor(sg,acc[t],d);
-        if(!l) out[(rt.first+t)*(K==n?2*rows:n)+pos]=acc[t];
-    }
-}
-template<int G,int max_width,int K>
-static void tile_row(const Byte* w,const Quantized<K>* x,Route rt,sycl::sub_group sg,float* out,int pos) {
-    if(max_width>=8&&rt.width==8) routed_row<G,8>(w,x,rt,sg,out,pos);
-    else if(max_width>=4&&rt.width==4) routed_row<G,4>(w,x,rt,sg,out,pos);
-    else if(max_width>=2&&rt.width==2) routed_row<G,2>(w,x,rt,sg,out,pos);
-    else routed_row<G,1>(w,x,rt,sg,out,pos);
-}
-template<int A,int G>
-static void decode(sycl::queue& q,const Byte* data,const Activation* x,float* out,const Routing* route,int tiles,int stride) {
-    q.parallel_for(sycl::nd_range<1>(tiles*rows*2*16,128),[=](sycl::nd_item<1> it)
-                   [[sycl::reqd_sub_group_size(16)]] {
-        auto sg=it.get_sub_group();
-        int i=it.get_global_linear_id()/16, tile=i/(rows*2), pos=i%(rows*2);
-        Route rt=route->tile[A][tile];
-        auto base=data+rt.expert*stride;
-        if(pos<rows) tile_row<G,1<<A>(base+pos*G,x,rt,sg,out,pos);
-        else tile_row<q8,1<<A>(base+rows*G+(pos-rows)*q8,x,rt,sg,out,pos);
-    });
-}
 // Negative exponent only. Reduce to +/-ln(2)/2 and reconstruct
 // with an exact binary power. The tail below exp(-87) is negligible
 // at the absolute error floor used by this component.
@@ -328,47 +264,17 @@ static void validate(const Routing& plan,Pair m,const Activation* x,const float*
     }
     printf("checked %d %d %d %.9g\n",m.g.stride,m.u.stride,count,worst);
 }
-#include "down.inc"
+
 #include "paired.inc"
 #include "dynamic.inc"
 #include "strata/kernels/verify_kernels.hpp"
 #include <sycl/ext/oneapi/experimental/graph.hpp>
 namespace graph_api = sycl::ext::oneapi::experimental;
-#include "prefill.inc"
+
 int main(int argc,char** argv) {
     if(argc!=4) return 2;
     unbound::Weights model(argv[1],argv[2]);
-    if(!strcmp(argv[3],"payload")) {
-        const auto reject=[](auto fn) {
-            try { fn(); } catch(const std::logic_error&) { return; }
-            throw std::runtime_error("unexpected acceptance");
-        };
-        auto first=model.layer(0,true);
-        reject([&]{model.layer(40,true);});
-        reject([&]{first.pack(255,2,{});});
-        reject([&]{first.pack(0,1,{});});
-        reject([&]{first.roles[1].expert(256);});
-        strata::TensorInfo info{"gate",{2048,512,256},12,0};
-        auto len=first.roles[0].data.size();
-        unbound::check(info,0,12,len);
-        reject([&]{unbound::check(info,0,8,len);});
-        reject([&]{unbound::check(info,2,12,len);});
-        reject([&]{unbound::check(info,0,12,len-1);});
-        info.offset=UINT64_MAX-31;
-        reject([&]{unbound::check(info,0,12,len);});
-        size_t total=0;
-        for(int l=0;l<40;++l) {
-            auto mixed=model.layer(l,true);
-            std::vector<Byte> batch(mixed.bytes()*16);
-            for(int i=0;i<256;i+=16) {
-                mixed.pack(i,16,batch);
-                if(fwrite(batch.data(),1,batch.size(),stdout)!=batch.size()) return 44;
-                total+=batch.size();
-            }
-        }
-        return total==20348665856ull && !fflush(stdout)?0:45;
-    }
-    bool trace=!strcmp(argv[3],"trace")||!strcmp(argv[3],"pf_trace");
+    bool trace=!strcmp(argv[3],"trace");
     sycl::queue q(sycl::gpu_selector_v,[](sycl::exception_list e){
         for(auto ex:e) std::rethrow_exception(ex);
     },sycl::property::queue::in_order{});
@@ -377,14 +283,8 @@ int main(int argc,char** argv) {
     if(name.find("B570")==std::string::npos) return 3;
 
 
-    if(trace && !strcmp(argv[3],"pf_trace")) return prefill_check(q,model,true);
-    if(!strcmp(argv[3],"pf_clean")) return prefill_check(q,model,false);
     Routing plan{};
     printf("routed %d %d %d %d\n",plan.size[0],plan.size[1],plan.size[2],plan.size[3]);
-    auto route=sycl::malloc_device<Routing>(1,q);
-    if(!route) return 4;
-    q.memcpy(route,&plan,sizeof(plan)).wait_and_throw();
-
     Activation inputs[tokens],readback[tokens];
     std::vector<float> source(tokens*n);
     std::mt19937 rng(418);
@@ -410,252 +310,130 @@ int main(int argc,char** argv) {
     }
     auto z=sycl::malloc_device<float>(count/2+32,q);
     if(!z) return 4;
-    std::vector<float> result(count/2+32);
 
 
-    Byte* weights[2];
-    for(int b=0;b<2;++b) {
-        weights[b]=sycl::malloc_device<Byte>(32*rows*((b?q4:q8)+q8+q6),q);
+
+    Byte* weights[4];
+    for(int b=0;b<4;++b) {
+        weights[b]=sycl::malloc_device<Byte>(32*rows*(2*q8+q6),q);
         if(!weights[b]) return 4;
     }
     std::vector<float> y(count+32);
     auto hx=sycl::malloc_device<Hidden>(jobs,q);
     auto down_y=sycl::malloc_device<float>(jobs*n+32,q);
     if(!hx||!down_y) return 4;
-    namespace prod=strata::kernels;
-    auto md=sycl::malloc_device<DevicePlan>(2,q);
-    auto did=sycl::malloc_device<int>(jobs,q);
-    auto res=sycl::malloc_device<int>(256,q);
-    auto flag=sycl::malloc_device<uint32_t>(1,q);
-    if(!did||!res||!flag) return 31;
-    int slots[256],ids[jobs];
-    for(int i=0;i<256;++i) slots[i]=i<32?i:-1;
-    for(int i=0;i<jobs;++i) ids[((i*5+3)%8)*8+((i/8*3+1)%8)]=plan.single[i].expert;
-    q.memcpy(did,ids,sizeof(ids));
-    q.memcpy(res,slots,sizeof(slots));
-    auto qx=sycl::malloc_device<Byte>(tokens*n/32*36,q);
-    auto tmp=sycl::malloc_device<Byte>(prod::native_expert_scratch_bytes(jobs,rows),q);
-    if(!md||!qx||!tmp) return 25;
+
+    auto md=sycl::malloc_device<DevicePlan>(4,q);
+    if(!md) return 25;
     for(int layer:{0,4}) {
-      int d=layer?q4:q6;
-      auto mixed_layer=model.layer(layer,true);
-      std::vector<float> expected[2];
-
-      for(int b=0;b<2;++b) {
-        auto w=weights[b];
-        auto layout=model.layer(layer,b!=0);
-        Matrix g(layout.roles[0]),u(layout.roles[1]),dn(layout.roles[2]);
-        Pair m{g,u};
-        size_t gs=m.g.stride*rows, us=m.u.stride*rows;
-        int stride=gs+us+d*rows;
-        if(layout.bytes()!=size_t(stride)) return 46;
-        std::vector<Byte> packed(32*stride);
-        layout.pack(0,32,packed);
-        q.memcpy(w,packed.data(),packed.size()).wait_and_throw();
-        {
-            constexpr int f=2;
-            q.memset(out,255,y.size()*4);
-            (b?decode<f,q4>:decode<f,q8>)(q,w,x,out,route,plan.size[f],stride);
-            q.memcpy(y.data(),out,y.size()*4).wait_and_throw();
-            for(int i=count;i<count+32;++i) if(word(&y[i])!=~0u) return 6;
-            validate(plan,m,inputs,y.data());
-            q.memset(z,255,result.size()*4);
-            finish(q,out,z);
-            q.memcpy(result.data(),z,result.size()*4).wait_and_throw();
-            for(int i=count/2;i<count/2+32;++i) if(word(&result[i])!=~0u) return 12;
-            double worst=0;
-            for(int i=0;i<count/2;++i) {
-                int a=i/rows*(2*rows)+i%rows;
-                float g0=y[a],u0=y[a+rows],cpu=gated(g0,u0);
-                double ref=double(g0)/(1+std::exp(-double(g0)))*u0;
-                double err=std::abs(result[i]-ref)/std::max(1.e-7,std::abs(ref));
-                if(!std::isfinite(err)||err>5.e-7||memcmp(&cpu,&result[i],4)) {
-                    fprintf(stderr,"gate mismatch b%d f%d i%d g %a u %a cpu %a gpu %a ref %.12g err %.9g\n",
-                            b,f,i,g0,u0,cpu,result[i],ref,err);
-                    return 13;
-                }
-                worst=std::max(worst,err);
-            }
-            for(const auto rt:plan.group) {
-                float ref[tokens*rows];
-                (b?route_cpu<q4,32>:route_cpu<q8,32>)(m,rt,inputs,ref);
-                if(memcmp(ref,result.data()+rt.first*rows,rt.width*rows*sizeof(float))) {
-                    fprintf(stderr,"route mismatch b%d f%d e%d\n",b,f,rt.expert);
-                    return 16;
-                }
-            }
-            printf("gate %d %d %.9g\n",b,f,worst);
-        }
-        auto check=d==q4?check_down<q4>:check_down<q6>;
-        if(!check(q,w,stride,z,hx,down_y,route,plan,dn,result.data(),expected[b])) return 21;
-        std::vector<Hidden> baseline(jobs),joined(jobs);
-        q.memcpy(baseline.data(),hx,jobs*sizeof(Hidden)).wait_and_throw();
-        q.memset(hx,255,jobs*sizeof(Hidden));
-        prepare_gpu<true>(q,out,hx,jobs);
-        q.memcpy(joined.data(),hx,jobs*sizeof(Hidden)).wait_and_throw();
-        if(memcmp(baseline.data(),joined.data(),jobs*sizeof(Hidden))) return 23;
-      }
-      auto layout=prod::native_expert_layout(8,d==q6?14:12,n,rows);
-      if(layout.bytes!=size_t(rows*(2*q8+d))) return 26;
-      Matrix g(mixed_layer.roles[0]),u(mixed_layer.roles[1]),dn(mixed_layer.roles[2]);
-      Pair mixed{g,u};
-      std::vector<float> cpu(jobs*n),verify(jobs*n+32),combined(jobs*n);
-      for(int i=0;i<jobs;++i) cpu_row(mixed,dn,inputs,ids[i],i/8,cpu.data()+i*n);
-      for(int nt=1;nt<=tokens;++nt) {
-        if(!trace && nt!=tokens) continue;
-        std::vector<graph_api::command_graph<graph_api::graph_state::executable>> graphs;
-        std::vector<float> native_hits;
-        for(int mode=0;mode<5;++mode) {
-          int cap=nt*8;
-
-          DevicePlan tables[2];
-          for(int b=0;b<2;++b) {
-              int stride=rows*((b?q4:q8)+q8+d);
-              tables[b]=make_plan(mode,cap,ids,weights[b],stride);
-              if(mode) {
-                  q.memcpy(md+b,&tables[b],sizeof(DevicePlan)).wait_and_throw();
-              } else {
-                  q.memset(flag,0,4);
-                  q.memset(md+b,0,sizeof(DevicePlan));
-                  prod::resident_plan(did,cap,8,res,256,weights[b],nullptr,stride,
-                      reinterpret_cast<int*>(md+b),jobs,nullptr,0,&q,flag);
-                  DevicePlan read;
-                  uint32_t err;
-                  q.memcpy(&err,flag,4);
-                  q.memcpy(&read,md+b,sizeof(read)).wait_and_throw();
-                  if(err||memcmp(&read,&tables[b],offsetof(DevicePlan,start2)+sizeof(int))) return 32;
-              }
+      const int down=layer?q4:q6;
+      const auto original=model.layer(layer,false);
+      const auto mixed=model.layer(layer,true,true);
+      std::vector<graph_api::command_graph<graph_api::graph_state::executable>> graphs;
+      std::vector<float> ref[4], check(jobs*n+32);
+      std::vector<Matrix> gates,ups;
+      Matrix dn(original.roles[2]);
+      for(int arm=0;arm<4;++arm) {
+          auto layout=original;
+          if(arm&1) layout.roles[0]=mixed.roles[0];
+          if(arm&2) layout.roles[1]=mixed.roles[1];
+          gates.emplace_back(layout.roles[0]);
+          ups.emplace_back(layout.roles[1]);
+          std::vector<Byte> packed(32*layout.bytes());
+          layout.pack(0,32,packed);
+          q.memcpy(weights[arm],packed.data(),packed.size()).wait_and_throw();
+          DevicePlan table{};
+          table.counts[0]=32;
+          table.counts[1]=jobs;
+          for(int e=0;e<32;++e) {
+              table.ptr[e]=(unsigned long long)(weights[arm]+layout.bytes()*e);
+              table.start[e]=plan.group[e].first;
           }
-          auto direct=[&](int arm) {
-              int b=arm!=0;
-              if(!b) prod::quantize_q8_1_rows(raw,nt,n,qx,&q);
-              else prepare_gpu(q,raw,x,nt);
-              for(int part=0;part<2;++part) {
-                  auto view=groups(md+b,part);
-                  int grid=part?4:cap;
-                  if(!b) {
-                      prod::native_expert_grouped(layout,view.ptr,view.start,view.groups,
-                          view.dst,view.tok,cap,cap,qx,tmp,down_y,&q,part?4:0);
+          table.start[32]=jobs;
+          for(int i=0;i<jobs;++i) {
+              table.dst[i]=i;
+              table.tok[i]=i%tokens;
+          }
+          q.memcpy(md+arm,&table,sizeof(table)).wait_and_throw();
+          auto view=groups(md+arm,false);
+          auto direct=[&] {
+              prepare_gpu(q,raw,x);
+              auto project=[&]<int G,int U>() {
+                  paired<q4,G,U>(q,view,16,x,out);
+                  if(down==q6) {
+                      prepare_gpu<true>(q,out,hx,jobs);
+                      paired<q6,G,U>(q,view,16,hx,down_y);
                   } else {
-                      int compact=std::min(grid,16);
-                      int gu_grid=(arm==2||arm==4)?compact:grid;
-                      int down_grid=arm>=3?compact:grid;
-                      paired<q4>(q,view,gu_grid,x,out);
-                      if(d==q6) {
-                          prepare_gpu<true>(q,out,hx,cap,view.start,view.groups);
-                          paired<q6>(q,view,down_grid,hx,down_y);
-                      } else {
-                          finish(q,out,z,view.start,view.groups);
-                          prepare_gpu(q,z,hx,cap,view.start,view.groups);
-                          paired<q4>(q,view,down_grid,hx,down_y);
-                      }
+                      finish(q,out,z);
+                      prepare_gpu(q,z,hx,jobs);
+                      paired<q4,G,U>(q,view,16,hx,down_y);
                   }
+              };
+              switch(arm) {
+                  case 0: project.template operator()<q8,q8>(); break;
+                  case 1: project.template operator()<q4,q8>(); break;
+                  case 2: project.template operator()<q8,q6>(); break;
+                  case 3: project.template operator()<q4,q6>(); break;
               }
           };
-          if(mode==0) for(int b=0;b<5;++b) {
-              graph_api::command_graph graph(q.get_context(),q.get_device());
-              graph.begin_recording(q);
-              direct(b);
-              graph.end_recording(q);
-              graphs.push_back(graph.finalize());
+          graph_api::command_graph graph(q.get_context(),q.get_device());
+          graph.begin_recording(q);
+          direct();
+          graph.end_recording(q);
+          graphs.push_back(graph.finalize());
+          q.memset(out,255,y.size()*4);
+          q.memset(down_y,255,check.size()*4);
+          direct();
+          q.memcpy(y.data(),out,y.size()*4);
+          q.memcpy(check.data(),down_y,check.size()*4).wait_and_throw();
+          validate(plan,{gates.back(),ups.back()},inputs,y.data());
+          for(int j=0;j<32;++j) if(word(y.data()+count+j)!=~0u ||
+              word(check.data()+jobs*n+j)!=~0u) return 51;
+          for(int i=0;i<jobs*n;++i) if(!std::isfinite(check[i])) return 52;
+          ref[arm]=check;
+          q.memset(down_y,255,check.size()*4);
+          q.ext_oneapi_graph(graphs[arm]);
+          q.memcpy(check.data(),down_y,check.size()*4).wait_and_throw();
+          if(memcmp(check.data(),ref[arm].data(),check.size()*4)) return 53;
+      }
+      auto cpu=[&](int arm) {
+          Pair m{gates[arm],ups[arm]};
+          for(int i=0;i<jobs;++i)
+              cpu_row(m,dn,inputs,plan.single[i].expert,i%tokens,check.data()+i*n);
+      };
+      for(int a=0;a<4;++a) {
+          memset(check.data(),255,check.size()*4);
+          cpu(a);
+          for(int i=0;i<jobs*n+32;++i) if(word(&check[i])!=word(&ref[a][i])) {
+              fprintf(stderr,"mismatch l%d a%d i%d CPU %a GPU %a\n",layer,a,i,check[i],ref[a][i]);
+              return 54;
           }
-          auto step=[&](int b) { q.ext_oneapi_graph(graphs[b]); };
-          std::vector<float> ref[5];
-          for(int b=0;b<5;++b) {
-              q.memset(down_y,255,verify.size()*4);
-              direct(b);
-              if(b) for(int i=0;i<cap;++i) if(owner(mode,ids[i])==2)
-                  cpu_row(mixed,dn,inputs,ids[i],i/8,combined.data()+i*n);
-              q.memcpy(verify.data(),down_y,verify.size()*4).wait_and_throw();
-              for(size_t i=0;i<verify.size();++i) {
-                  bool active=i<size_t(cap*n)&&owner(mode,ids[i/n])!=2;
-                  if(!active && word(&verify[i])!=~0u) return 33;
-                  if(active && !std::isfinite(verify[i])) return 34;
-                  if(active && b) combined[i]=verify[i];
-                  if(active && !b && mode && word(&verify[i])!=word(&native_hits[i])) {
-                      fprintf(stderr,"native mismatch %d %d %d %zu %a %a\n",
-                              layer,nt,mode,i,verify[i],native_hits[i]);
-                      return 37;
-                  }
-              }
-              if(b) for(int i=0;i<cap*n;++i) if(word(&combined[i])!=word(&cpu[i])) {
-                  fprintf(stderr,"mismatch layer%d nt%d mode%d index%d got %a cpu %a\n",
-                          layer,nt,mode,i,combined[i],cpu[i]);
-                  return 35;
-              }
-              if(!b && !mode) native_hits=verify;
-              ref[b]=verify;
-              q.memset(down_y,255,verify.size()*4);
-              step(b);
-              q.memcpy(verify.data(),down_y,verify.size()*4).wait_and_throw();
-              if(memcmp(verify.data(),ref[b].data(),verify.size()*4)) {
-                  fprintf(stderr,"graph mismatch %d %d %d %d\n",layer,nt,mode,b);
-                  return 38;
-              }
+          printf("match %d %d %d %d\n",layer,a,gates[a].stride,ups[a].stride);
+      }
+      if(trace) continue;
+      for(int host=0;host<=1;++host) {
+          int reps=host?2:passes;
+          for(int round=0;round<4;++round) for(int arm:{0,1,2,3,3,2,1,0}) {
+              auto step=[&] {
+                  if(host) cpu(arm);
+                  else q.ext_oneapi_graph(graphs[arm]);
+              };
+              for(int j=0;j<(host?1:8);++j) step();
+              q.wait_and_throw();
+              auto start=std::chrono::steady_clock::now();
+              for(int j=0;j<reps;++j) step();
+              if(!host) q.wait_and_throw();
+              double us=std::chrono::duration<double,std::micro>(std::chrono::steady_clock::now()-start).count();
+              if(!host) q.memcpy(check.data(),down_y,check.size()*4).wait_and_throw();
+              if(memcmp(check.data(),ref[arm].data(),check.size()*4)) return 55;
+              printf("time %d %d %d %.4f\n",layer*10+host,round,arm,us/reps);
           }
-          printf("ownership %d %d %d %d %d %d\n",layer,nt,mode,tables[1].counts[0],
-                 tables[1].counts[1],tables[1].counts[2]);
-          if(nt!=tokens || mode!=2) continue;
-          sycl::queue transfer(q.get_context(),q.get_device(),[](sycl::exception_list e) {
-              for(auto ex:e) std::rethrow_exception(ex);
-          },sycl::property::queue::in_order{});
-          for(int b=0;b<2;++b) {
-              const int stride=rows*((b?q4:q8)+q8+d);
-              const size_t bytes=32*stride;
-              auto host=sycl::malloc_host<Byte>(bytes,q);
-              if(!host) return 39;
-              q.memcpy(host,weights[b],bytes).wait_and_throw();
-              DevicePlan previous=tables[b];
-              for(int shift:{1,7,19,0}) {
-                  auto current=tables[b];
-                  for(int part=0;part<2;++part) {
-                      auto ptr=part?current.ptr2:current.ptr;
-                      for(int j=0;j<current.counts[2*part];++j) {
-                          int e=(ptr[j]-(unsigned long long)weights[b])/stride;
-                          if(e<0||e>=32) return 40;
-                          ptr[j]=(unsigned long long)(weights[b]+((e+shift)%32)*stride);
-                      }
-                  }
-                  // Reuse the same 32 slots. The prior graph has retired.
-                  if(shift) transfer.memcpy(weights[b],host+(32-shift)*stride,shift*stride);
-                  transfer.memcpy(weights[b]+shift*stride,host,(32-shift)*stride);
-                  auto ready=transfer.memcpy(md+b,&current,sizeof(current));
-                  q.ext_oneapi_submit_barrier({ready});
-                  for(bool stale:{false,true}) {
-                      if(stale) q.memcpy(md+b,&previous,sizeof(previous));
-                      for(int arm=b;arm<(b?5:1);++arm) {
-                          q.memset(down_y,255,verify.size()*4);
-                          step(arm);
-                          q.memcpy(verify.data(),down_y,verify.size()*4).wait_and_throw();
-                          int changed=0;
-                          for(int i=0;i<jobs;++i) {
-                              bool active=owner(mode,ids[i])!=2;
-                              bool diff=memcmp(verify.data()+i*n,ref[arm].data()+i*n,n*4);
-                              if(diff!=(stale && active)) {
-                                  fprintf(stderr,"slot mismatch %d %d %d %d %d\n",layer,arm,shift,stale,i);
-                                  return 41;
-                              }
-                              changed+=diff;
-                          }
-                          for(int i=0;i<jobs*n;++i)
-                              if(owner(mode,ids[i/n])!=2 && !std::isfinite(verify[i])) return 42;
-                          if(memcmp(verify.data()+jobs*n,ref[arm].data()+jobs*n,32*4)) return 43;
-                          printf("slot %d %d %d %d %d\n",layer,arm,shift,stale,changed);
-                      }
-                  }
-                  transfer.wait_and_throw();
-                  previous=current;
-              }
-              q.memcpy(md+b,&tables[b],sizeof(previous)).wait_and_throw();
-              sycl::free(host,q);
-          }
-        }
       }
     }
-    sycl::free(did,q); sycl::free(res,q); sycl::free(flag,q);
-    sycl::free(md,q); sycl::free(qx,q); sycl::free(tmp,q);
-    sycl::free(hx,q); sycl::free(down_y,q);
-
-    for(void* ptr:std::array<void*,7>{weights[0],weights[1],x,raw,route,out,z}) sycl::free(ptr,q);
+    sycl::free(md,q);
+    sycl::free(hx,q);
+    sycl::free(down_y,q);
+    for(auto ptr:weights) sycl::free(ptr,q);
+    for(void* ptr:std::array<void*,4>{x,raw,out,z}) sycl::free(ptr,q);
     puts("decode PASS");
 }

@@ -17234,3 +17234,23 @@ digests below.
     /tmp/strata-q4-dflash2-mask-lazatcwa 1 1046926 63dabb3b2f2938e079cccf98542848243612bffd2800cc2d509b5711e6231c56
     /tmp/strata-q4-clocks-m55yo2gt 2 8859 87e2526d30f4b3aee895bd99a7c6962b42962aa3c577265a1caff0481238a86f
     /tmp/strata-q4-clocks-5gpel1e8 60 416105 a04a6702b2245ea5525d23f1b8aaf3640be7a3866675eca03b588ef4403ec076
+
+#### Decode gate/up format comparison
+
+Whole-model promotion screen 769e18d4c4 failed KL95 for the
+current 21 promotions. Original Q6 up saves 620 MiB over the
+mixed variant, but requires extra extraction. Isolate ordered
+decode performance with gate/up 0 Q8/Q8, 1 Q4/Q8, 2 Q8/Q6,
+3 Q4/Q6. Use G24 host quantizer, 32 real experts on layers
+0 and 4, 64 routed jobs T8, synthetic input and fixed all-hit
+groups. Keep down unchanged. Verify each GU output against
+matched reduction and independent double, all down outputs
+AVX2 vs B570 and graph replay bitwise, input packing and
+guards. Require 37 traced direct and eight graph submissions.
+Clean 01233210 four rounds at each layer for GPU graph (64
+passes including input packing) then single-thread host (two
+passes with prepacked input). 128 samples, no H2D or pool
+claims. Require all four paired wins per contrast 1/0, 2/0,
+3/1, 3/2, 3/0 by device and layer. Stop on failure. Retire
+checked logs and binary. Prior standalone down and prefill
+probes remain at e904dc95d7. No native throughput claim.

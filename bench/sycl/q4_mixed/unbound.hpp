@@ -42,18 +42,18 @@ class Weights {
     strata::GgufFile trunk,source;
 public:
     Weights(const char* packed,const char* original):trunk(packed),source(original) {}
-    Layer layer(int l,bool mixed) const {
+    Layer layer(int l,bool mixed,bool raw_up=false) const {
         if(l<0 || l>=40) throw std::out_of_range("layer");
         Layer result{};
         const char* names[]={"gate","up","down"};
         for(int role=0;role<3;++role) {
-            const bool raw=mixed && l<10 && role==0;
+            const bool raw=l<10 && ((mixed && role==0) || (raw_up && role==1));
             const auto& file=raw?source:trunk;
             const auto name="blk."+std::to_string(l)+".ffn_"+names[role]+"_exps.weight";
             const auto* t=file.find(name);
             if(!t || file.data_start()>file.file_size()) throw std::invalid_argument(name);
             const bool six=l<4 || l==7 || l==31 || l==35;
-            const uint32_t kind=l==39?8:(role==2?(six?14:12):(l<10&&!raw?8:12));
+            const uint32_t kind=raw && role==1?14:l==39?8:(role==2?(six?14:12):(l<10&&!raw?8:12));
             check(*t,role,kind,file.file_size()-file.data_start());
             result.roles[role]={{file.tensor_data(*t),strata::tensor_payload_bytes(*t)},kind};
         }

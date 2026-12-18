@@ -88,9 +88,9 @@ for mode in trace clean; do
     check
     sha256sum --check "$out/build.sha256"
     extra=()
-    mask=0
+
     if [[ $mode == trace ]]; then
-        mask=7
+
         extra=(UR_ENABLE_LAYERS=UR_LAYER_TRACING,UR_LAYER_PARAMETER_VALIDATION
             'UR_LOG_TRACING=level:info;flush:info;output:stderr'
             'UR_LOG_VALIDATION=level:warning;flush:warning;output:stderr')
@@ -102,14 +102,16 @@ for mode in trace clean; do
         UR_L0_V2_FORCE_DISABLE_COPY_OFFLOAD=1 NEOReadDebugKeys=1 EnableDirectSubmission=0 \
         STRATA_COPY_ENGINE=0 STRATA_SYCL_PREFILL_SAME_QUEUE=1 STRATA_SYCL_VERIFY_NATIVE_CAPTURE=0 \
         SYCL_CACHE_PERSISTENT=0 ZES_ENABLE_SYSMAN=0 'UR_LOG_LEVEL_ZERO=level:warning;flush:warning;output:stderr' \
-        STRATA_QWEN4_PREFILL_EXPAND="$mask" "${extra[@]}" "$out/screen" "$t" "$s" "pf_$mode") >"$out/$mode" 2>&1
-    grep -E '^(device |expanded |expand_us )' "$out/$mode"
-    test "$(grep -c '^expanded ' "$out/$mode")" = 10
+        "${extra[@]}" "$out/screen" "$t" "$s" "$mode") >"$out/$mode" 2>&1
+    grep -E '^(device |checked |match |time |decode PASS)' "$out/$mode"
+    grep -q '^decode PASS$' "$out/$mode"
+    test "$(grep -c '^checked ' "$out/$mode")" = 8
+    test "$(grep -c '^match ' "$out/$mode")" = 8
     if [[ $mode == trace ]]; then
-        test "$(grep '^Q4 prefill expand' "$out/$mode" |sort)" = "$(printf 'Q4 prefill expand down=%s\n' 1152 1680 2176)"
-        test "$(grep -c '<--- urEnqueueKernelLaunch.*UR_RESULT_SUCCESS' "$out/$mode")" = 10
+        test "$(grep -c '<--- urEnqueueKernelLaunch.*UR_RESULT_SUCCESS' "$out/$mode")" = 37
+        test "$(grep -c '<--- urEnqueueCommandBufferExp.*UR_RESULT_SUCCESS' "$out/$mode")" = 8
     else
-        if grep -q "^Q4 prefill expand" "$out/$mode"; then exit 1; fi
+        test "$(grep -c '^time ' "$out/$mode")" = 128
     fi
     if grep -E 'UR_RESULT_ERROR|SYCL exception|device lost|mismatch' "$out/$mode"; then exit 1; fi
 done

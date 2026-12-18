@@ -165,7 +165,7 @@ __attribute__((noinline)) static void gated_cpu(Pair m,int id,const float* src,f
         else y[j]=gated(g,u);
     }
 }
-template<int G,int tile>
+template<int G,int tile,int U=q8>
 __attribute__((noinline)) static void route_cpu(Pair m,Route rt,const Activation* a,float* y) {
     // Adjacent tokens consume the same row before moving on.
     static_assert(rows%tile==0);
@@ -176,7 +176,7 @@ __attribute__((noinline)) static void route_cpu(Pair m,Route rt,const Activation
                 alignas(32) float g[8],u[8];
                 for(int r=0;r<8;++r) {
                     g[r]=projection<G>(m.g.at(rt.expert,j+r),x);
-                    u[r]=projection<q8>(m.u.at(rt.expert,j+r),x);
+                    u[r]=projection<U>(m.u.at(rt.expert,j+r),x);
                 }
                 _mm256_storeu_ps(y+t*rows+j,gate8(_mm256_load_ps(g),_mm256_load_ps(u)));
             }
