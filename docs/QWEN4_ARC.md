@@ -21598,3 +21598,33 @@ and L6 only. Retain panel for fixed-work mixed comparison.
 Remove raw traces after verification. No default change.
 
     /tmp/strata-q4-history-sj7q4z2j 15 9145018 7940afd9a36972e1b65a6cdb5e951295cf3e2d1398f361bd9994c042111016c2
+
+### Row-scaled integer expert feasibility on B570 and Zen 3
+
+Unbound's layer-major expert expansion writes FP16 weights.
+Test bypassing that expansion at M32 using a single signed
+integer accumulator per output, with 32-column gain/bias
+metadata and one scale per row. Start from this fork's X2A
+operand conventions and q4_small guard at 9ffe1611be. New
+synthetic implementation based on the supplied M4A/M6A
+mathematical proposal (g5+b3). No advisor implementation or
+binary used. Advisor results and Stage 3b remain unqualified.
+Existing X2A pins differ for ld, ocloc and GPU runtime.
+Use a separate G25 toolchain manifest with LLVM helpers and
+the installed linker for this new fixture. No old run reused.
+
+Run timeout 1200 /usr/bin/python3 -IB bench/sycl/row_int/run.py
+with published HEAD as argument. Prepacked signed A8, both
+2048 -> 512 and 512 -> 2048, fixed integer data with extreme,
+zero and pseudorandom rows. Require every AVX2 and Xe2 integer
+dot equal the scalar int64 oracle and final Xe2 FP32 bits
+equal the ordered host reference. Validate with UR first.
+Repeat 16 matrix copies, 32 rows, direct vs precentered signed
+byte weights (same gain), 256 submissions per timed sample.
+Two separate processes ABBA twice and BAAB twice per shape,
+A expanded B packed. Require all outputs and samples, stop
+on first failure. Keep a shape as faster only if both order
+means beat expanded. This measures the prefill product only.
+No packing, FWHT, CPU speed, decode GPU, actual model accuracy,
+cold VRAM bandwidth or inference claim. Preserve timings, binary
+identity and failures, retire temporary products after checks.
