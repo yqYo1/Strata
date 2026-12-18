@@ -23903,3 +23903,20 @@ that test and L2 replay. Retire /tmp/strata-native-kv-9otucda9 after
 evidence verification.
 
 Indexed both code means and verified the four journals against the individual samples before removing the temporary series directory.
+
+### Native G25 prose KV screen
+
+Repeat the native code design with KV_WORKLOAD=prose and
+identical G25 binary, inputs, gates and ABBA process order
+except the pinned varied-prose request (33254 fresh input,
+24576 output budget). G14 previously had 4060/5903 accepted.
+Classify observed acceptance below 80% as weak here. Require
+the panel's complete thinking and answer checks including
+stop, >=1024 generated and >=512 answer characters. No fixed
+answer for open prose. Check both hashes within each format,
+report any change and hold unstable trajectories for replay.
+Stop on validation or runtime failure. Compare prompt time,
+TTFT, observed TG and total duration separately in each pair.
+Require both pairs favorable per metric. Output length and
+acceptance can confound generation. No quality or dispatch
+decision. Review temporary logs for cleanup after indexing.

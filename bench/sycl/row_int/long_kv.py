@@ -1,4 +1,4 @@
-"""Cross KV formats with the retained G25 panel and its ordinary code request."""
+"""Cross KV formats on the pinned G25 code or prose request."""
 import os
 from pathlib import Path
 import sys
@@ -9,6 +9,8 @@ from capture import BUILD, PANEL, REV, check, git, inputs
 
 
 def main():
+    case = os.environ.pop("KV_WORKLOAD", "code")
+    check(case in ("code", "prose"), "workload")
     inputs()
     os.environ["STRATA_ROW_OBSERVER"] = str(BUILD)
     from observe import assets
@@ -38,11 +40,15 @@ def main():
         exec(compile(source.replace("nvfp4", kv), compare.__file__, "exec"), scope)
         folder = root / label
         folder.mkdir()
-        row, = scope["process"](folder, REV, label, "Q", "code", service_mask=4)
+        row, = scope["process"](folder, REV, label, "Q", case, service_mask=4)
         server = (folder / label / "server.log").read_text(errors="replace")
-        plan = check_routes(server, [row], "code")
+        plan = check_routes(server, [row], case)
         describe([row])
-        check(frozen == stamps() and row["output_sha256"] == compare.CODE, "assets or answer")
+        check(frozen == stamps(), "assets")
+        if case == "code":
+            check(row["output_sha256"] == compare.CODE, "answer")
+        else:
+            print("prose chars", row["reasoning_chars"], row["output_chars"], flush=True)
         if samples:
             check((row["request_sha256"], plan) == (samples[0]["request_sha256"], first), "pair")
         else:
