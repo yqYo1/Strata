@@ -16249,3 +16249,5 @@ barrier, thread CPU seconds and min/max work. Retire logs and executable.
     profile 1569 eda91668105b9ac073b0e6552255547afe992229e4bf19107f0c06164b220c40
     screen 298536 41ddfb6657821ce14427d4b2b67bdd6ead6db02632e4382be999a3f9102add93
     trace 51304 1a490b771ecb18a87e2ac461d2f707fee7c517e54f4db6dadd984daa66ccf3ef
+
+All T=8 standalone directories retired and no active harness consumer. Recover 6086bdc050 for mixed gate integration on the continuing G23 panel. No default changed.
