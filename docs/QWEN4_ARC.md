@@ -26752,3 +26752,59 @@ time in both orders against 16 and compare adjacent
 caps separately. Check PP independently. Stop on driver,
 integrity or workload failure. No adoption. Retire build
 after this series.
+
+##### Regular transfer cap result
+
+23ff0f28af passed all fifteen 0.4 regular processes with
+original placement checks, IDs, draft counts, answers,
+lookups and visits. No fresh driver errors. Cap, phase,
+hits, prompt ms, PP, first T s, generation ms, TG, done
+s. Diagnostic lines by cap ascending, not additive times.
+Moves are batch count, planned swaps, requested bytes and
+applied slots, not measured PCIe traffic.
+
+    16 profile 367600 17259.3 1898.6 17.319141 15754.2 114.6 33.025751
+    32 profile 441515 17255.6 1899 17.316019 13514.3 133.6 30.782006
+    48 profile 473743 17262.3 1898.3 17.321361 12909.1 139.8 30.183512
+    64 profile 491886 17270.6 1897.4 17.330436 12556 143.8 29.839372
+    96 profile 509070 17262.9 1898.2 17.322248 12221.9 147.7 29.496638
+    16 clean 367600 17265.5 1897.9 17.327195 15772 114.4 33.05104
+    32 clean 441515 17277.9 1896.6 17.33756 13524.9 133.5 30.814751
+    48 clean 473743 17283.3 1896 17.344761 12824.1 140.8 30.119085
+    64 clean 491886 17322.5 1891.7 17.384491 12506.5 144.3 29.844054
+    96 clean 509070 17254 1899.2 17.313072 12160 148.4 29.426066
+    96 clean 509070 17255.7 1899 17.315092 12113 149 29.380606
+    64 clean 491886 17239.8 1900.8 17.299971 12527.8 144.1 29.779272
+    48 clean 473743 17273.7 1897 17.333895 12768.3 141.4 30.053957
+    32 clean 441515 17235.5 1901.2 17.294471 13596.4 132.8 30.843826
+    16 clean 367600 17291.3 1895.1 17.353014 15587.9 115.8 32.89145
+
+    moves 58 928 1768620032 applied b'928'
+    Q4 decode exchange slots=928 apply=235,32312447,31945186,0 wait=58,24361210,24355191,0 publish=58,69832,68922,0 upload=58,7230208,7061522,0 join=58,754298,92522,0 worker=58,95665612,50747473,0
+    strata decode timing: 235 windows, avg T 7.74, 7.68 tokens/window, 67.04 ms/window = verify 61.64 (GPU-reach wait 21.01 + per-layer host 36.83 [plan 0.18 actq 0.00 jobs 0.05 CPU 35.94] + stage 0.06) + commit/emit 0.34 + draft 4.92; per layer-window: CPU experts 16.57 (22.82 entries), VRAM hits 39.11, PCIe 0.00
+    moves 58 1856 3523346432 applied b'1856'
+    Q4 decode exchange slots=1856 apply=235,91189204,90773179,0 wait=58,84675172,84612556,0 publish=58,84261,85880,0 upload=58,5816210,5640944,0 join=58,109822,91045,0 worker=58,165388014,82303756,0
+    strata decode timing: 235 windows, avg T 7.74, 7.68 tokens/window, 57.51 ms/window = verify 50.93 (GPU-reach wait 21.63 + per-layer host 25.52 [plan 0.17 actq 0.00 jobs 0.04 CPU 24.73] + stage 0.05) + commit/emit 0.43 + draft 5.76; per layer-window: CPU experts 11.37 (14.95 entries), VRAM hits 46.97, PCIe 0.00
+    moves 58 2731 5196777472 applied b'2731'
+    Q4 decode exchange slots=2731 apply=235,247245218,244968284,0 wait=58,240225051,238299115,0 publish=58,91790,93720,0 upload=58,6313911,6137395,0 join=58,2577339,104502,0 worker=58,242878519,111691557,0
+    strata decode timing: 235 windows, avg T 7.74, 7.68 tokens/window, 54.93 ms/window = verify 47.21 (GPU-reach wait 23.03 + per-layer host 20.43 [plan 0.20 actq 0.00 jobs 0.03 CPU 19.61] + stage 0.05) + commit/emit 0.47 + draft 6.18; per layer-window: CPU experts 8.84 (11.53 entries), VRAM hits 50.40, PCIe 0.00
+    moves 58 3236 6163095552 applied b'3236'
+    Q4 decode exchange slots=3236 apply=235,331816913,330596657,0 wait=58,324413086,323609124,0 publish=58,94069,95832,0 upload=58,6595847,6420969,0 join=58,2420996,103123,0 worker=58,266748082,129878857,0
+    strata decode timing: 235 windows, avg T 7.74, 7.68 tokens/window, 53.43 ms/window = verify 45.06 (GPU-reach wait 23.64 + per-layer host 17.60 [plan 0.17 actq 0.00 jobs 0.03 CPU 16.83] + stage 0.05) + commit/emit 0.50 + draft 6.44; per layer-window: CPU experts 7.42 (9.60 entries), VRAM hits 52.33, PCIe 0.00
+    moves 58 3804 7252910080 applied b'3804'
+    Q4 decode exchange slots=3804 apply=235,470059841,468355329,0 wait=58,461420601,461256764,0 publish=58,108157,109953,0 upload=58,6705624,6536724,0 join=58,2664730,113433,0 worker=58,291738128,148598957,0
+    strata decode timing: 235 windows, avg T 7.74, 7.68 tokens/window, 52.01 ms/window = verify 42.90 (GPU-reach wait 24.32 + per-layer host 14.74 [plan 0.17 actq 0.00 jobs 0.09 CPU 13.93] + stage 0.05) + commit/emit 0.51 + draft 6.58; per layer-window: CPU experts 6.08 (7.77 entries), VRAM hits 54.16, PCIe 0.00
+
+All increases improved hits and generation vs 16 and
+adjacent lower caps in both orders. 96 saved 3612 and
+3474.9 ms vs 16. Mean TG 115.1 to 148.7. Only 96 beat
+16 in both PP orders, all adjacent PP signs split except
+48 vs 32 (slower twice). CPU service 35.94 to 13.93
+ms/window while GPU-reach wait 21.01 to 24.32 and draft
+4.92 to 6.58 ms. No causal claim for individual waits.
+
+At retirement review 96 reached the configured exchange
+buffer limit but updated only 58 times. Extend same build
+for an immediate interval screen to separate initial
+residency delay from transfer demand, preserving this
+result. Not a general recommendation for lower acceptance.
