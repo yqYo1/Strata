@@ -27337,3 +27337,13 @@ totals. Compare raw intervals for matched call counts, not
 the unmeasured remainder. Include full queue span and
 control tags. Same 5 percent gate and independent clean
 controls. No inference arithmetic changes.
+
+##### Sampled prompt interval screen
+
+Build dce62c2a4a at /tmp/strata-row-engine-gevk42br. Identical
+commands, order, gates and stopping rules as Independent
+prompt timing screen. Sample shift zero in first 01,
+eight in reverse 10, then no observer 0110. Require
+1067 tags including controls. Stage counts fixed for 41
+sampled chunks plus 40 expert spans and edge marks. No
+speed decision based on samples. No change to old failure.

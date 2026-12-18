@@ -17,7 +17,7 @@ from observe import MODEL, PROFILE, WORK, assets, launch, request
 from run import ROOT, git
 from sweep import OVERLAY, READY, stamp
 
-REV="13228c344970beb2f0f50fa617a225be815fecdd"
+REV="dce62c2a4add75c66c9cf0f299771b0db9cfd89c"
 PRODUCTS={
   "engine_device.o": [
     188488,
@@ -41,7 +41,7 @@ PRODUCTS={
   ],
   "expert_source.o": [
     477416,
-    "858cc45fe2b433e415f1fba4942dc64ea6dbef23cc6efb701a3d979e32192413"
+    "e9ec606aca3b248040be780e5e8b9c7d26f64d5fad8cb36c221e796078c1325a"
   ],
   "generate.cpp": [
     1013624,
@@ -49,19 +49,19 @@ PRODUCTS={
   ],
   "generate.o": [
     2377968,
-    "22d67e5d52d7c9d4eb7cff22df3904c074140efd14d6f7fd9914fac1560ba3c6"
+    "0105b458ceed7d7457e2e1d2259a88842bf9b1274d792901aa7e44552d5dcdde"
   ],
   "prefill.cpp": [
-    501749,
-    "e385ff91ed9336fb5d36b39261d19202887a6d249be6a5e883eaf13c805d3c4c"
+    501850,
+    "2bcf73c6ed79ba8c4e061bfff89cbac84927fa0920468268b88d211cec642417"
   ],
   "prefill.o": [
-    1394288,
-    "2fed8ed1adc228375a2612d3681fb726621bec79efcaf85bd772390a9d181655"
+    1394720,
+    "209fe2e2f7d795fe04b79787ee6c353457b9af4f3b68cec69afe6b86b70195f2"
   ],
   "strata": [
     166120520,
-    "644c89d7cfbbf163758f55cb217c7425ad943a48f5467604e8db394434e20447"
+    "a20fcfd5427f6cb867d4c9bf3b512d675058157409e87b6583f2425853c0da33"
   ],
   "sweep.o": [
     410352,
@@ -73,7 +73,7 @@ PRODUCTS={
   ],
   "verify.o": [
     945000,
-    "2fde0a8f1dcb5ea1df7656f3bfed9cfa23a3c8b458b7c8d398dd1bd16031befc"
+    "451bcfb25cc9c8f4a77184bbfd96d087669af381e234753580e0ab8cbd0b552e"
   ]
 }
 
@@ -177,7 +177,7 @@ def trial(profile,wire,cache=None,adapt=0,audit=False,native=False,swaps=96,prof
     if reuse:
         child["STRATA_ROW_PREFILL_CACHE"]="1"
     if spans:
-        child.update(STRATA_ROW_SPANS="1")
+        child.update(STRATA_ROW_SPANS=str(spans))
     if readback:
         child.update(STRATA_ROW_CHECK_COPY="1",STRATA_DOORBELL_CHECK="1",
                      UR_ENABLE_LAYERS="UR_LAYER_PARAMETER_VALIDATION")
@@ -305,15 +305,15 @@ def trial(profile,wire,cache=None,adapt=0,audit=False,native=False,swaps=96,prof
     else:
         check(b"ROWPOLICY " not in r.stderr and b"ROWSTEP " not in r.stderr,"fixed")
     cuts=re.findall(rb"^ROWSPAN (.+)$",r.stderr,re.M)
-    check(len(cuts)==int(spans),"observer presence")
+    check(len(cuts)==int(bool(spans)),"observer presence")
     if spans:
         fields=cuts[0].split()
         count,control,duration=map(int,fields[:3])
         pairs=[tuple(map(int,v.split(b"/"))) for v in fields[3:]]
         calls,ns=map(list,zip(*pairs))
         print("spans",cuts[0].decode(),flush=True)
-        check(calls==[1657,656,16,1280,1280,1280,1280,1280,480,480,480,480,
-                      1280,1280,160,640,640,640,40],"coverage")
+        check(calls==[142,41,1,80,80,80,80,80,30,30,30,30,
+                      80,80,10,40,40,40,40],"coverage")
         check(sum(calls)+33==count and all(v>0 for v in ns) and
               0<control<duration==sum(ns)<=float(d[3])*1e6,"intervals")
     result=(slots,tokens,d[6:8],d[10],gpu),int(d[9])
@@ -416,7 +416,7 @@ def main():
             order=[(arm,"0.4",False,i<len(arms)) for i,arm in enumerate(arms+arms+arms[::-1])]
         expected={}
         reference=None
-        for arm,conf,audit,profile_time in order:
+        for ordinal,(arm,conf,audit,profile_time) in enumerate(order):
             verify()
             check(stamp(paths)==baseline,"assets")
             print("launch",mode,arm,"audit" if audit else "profile" if profile_time else "clean",flush=True)
@@ -432,7 +432,7 @@ def main():
                 profile_swaps=not reuse_series and (dynamic or mode=="regular") and profile_time,
                 profile_time=profile_time and (repeat or not reuse_series),confidence=conf,
                 reuse=reuse_series and arm==1,clock=reuse_series and not repeat and not tagging and profile_time,
-                spans=tagging and profile_time)
+                spans=1+ordinal//2 if tagging and profile_time else 0)
             data=hashlib.sha256(b",".join(tokens)).hexdigest()
             if reference is None:
                 reference=tokens
