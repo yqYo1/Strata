@@ -22782,3 +22782,33 @@ generate.cpp passes n-1 rows to read_part at line 12418,
 reserving the last input for verification. Correct only the
 request to 32769 tokens and DONE width to match, keep exactly
 32768 observed rows. Repeat unchanged build and guards.
+
+c7033f9f31 passed. Request 28c36909aa72d1221232be2e7a1e528f077760432937eaa93b97410e3985b16d,
+32769 fresh, 32768 layer rows at chunk 2048, lent and refilled
+957 slots, 8 generated, 5/10 accepted. No driver match.
+Observer retired after comparing original recipe, source and
+all objects. Keep /tmp/strata-row-banks-5f_a5jgt only for
+the full-layer trial. SHA256, minimum, maximum and active count:
+
+    layer0 61ee4804834b558b6eac65b7b0bbcca9e9d7dfa3226223794890d005e78a8eea 0 5168 253
+    layer5 5500c4c4239b16807f306be1ce2cb00fee6fe0fe8184f38f44aac5ff9434878c 0 10972 254
+    layer39 80133254a6c4f8d96e468f54abfbc2dc967a50aac724869054a1b441e9292d5a 0 14209 247
+
+### Unbound 32768-row prefill slice replay
+
+Run overlay.py with STRATA_ROW_PANEL=live and STRATA_ROW_BANKS
+as above. Same overlay, same guard and validation order -1,
+2 then clean 0,1. L0/5/39 independently, original routes,
+activations and weights. All 256 expert records resident for
+one layer. Stable ascending experts, split at 8192, up to 16
+slices per group as on G25. Validate every final channel against
+five disjoint AVX2 worker partitions using original routing weights
+and std::fma, including bank guards and invalid flags. Pin CPU
+references after validation, stop on mismatch or fault. Compare
+serial4, linked4, linked8, serial8 in that order (reverse in 1),
+one discarded cycle then three timed cycles per process including
+group launches, row table uploads, linked planning, four kernels,
+scatter and flag kernel through queue completion. Same within-width,
+within-schedule and combined gates as e9c2b56259. Keep all layers
+separate. No weight streaming, live engine dispatch or model PP
+claim. Retire transient products and oracles after validation.
