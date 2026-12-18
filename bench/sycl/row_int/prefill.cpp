@@ -184,7 +184,7 @@ void test(sycl::queue& q,int k,int order,bool decode) {
     Vec<B> meta(n*groups);
     Vec<H> scale(n);
     Vec<float> step(32),expected(n*32);
-    Vec<I> raw(n*32),a(32*k/4),sums(32*groups);
+    Vec<I> raw(n*32),a(32*k/4),straight(32*k/4),sums(32*groups);
     Vec<int8_t> plain(32*k);
     U seed=3127781;
     auto gen=[&](){ seed^=seed<<13; seed^=seed>>17; return seed^=seed<<5; };
@@ -196,6 +196,7 @@ void test(sycl::queue& q,int k,int order,bool decode) {
             plain[j*k+i]=int8_t(v);
             int offset=decode ? i%32/8*8+(i%2)*4+(i%8)/2 : i%32;
             a[at*8+offset/4]|=std::bit_cast<I>((U(v)&255)<<(8*(offset%4)));
+            straight[at*8+i%32/4]|=std::bit_cast<I>((U(v)&255)<<(8*(i%4)));
             sums[at]+=v;
         }
     }
@@ -228,12 +229,26 @@ void test(sycl::queue& q,int k,int order,bool decode) {
             if(cpu[r]!=raw[(j/8*(n/16)+r/16)*128+j%8*16+r%16])
                 throw std::runtime_error("AVX2 mismatch");
     }
+    if(decode && bits==4 && k==2048) {
+        // Reproduce the original expanded control's incorrect activation layout.
+        int64_t bad=0;
+        for(int i=0;i<k;++i) {
+            U word=expanded[(i/32)*128+(i%32)/4*16+2];
+            int code=int(int8_t(word>>(8*(i%4))));
+            int index=i/8*8+2*(i%4)+(i%8)/4;
+            bad+=code*(meta[(i/32)*16+2]>>3)*plain[3*k+index];
+        }
+        if(bad!=-23988 || raw[3*16+2]!=76096) throw std::runtime_error("layout replay");
+    }
     Arena mem{q};
     Device d{mem.upload(lo,count),mem.upload(hi,count),mem.upload(expanded,count),
              mem.upload(meta,count),mem.upload(scale,count),mem.upload(a,count),
              mem.upload(sums,count),mem.upload(step,count),mem.upload(Vec<I>(n*32),count),
              mem.upload(Vec<float>(n*32),count)};
+    auto consecutive=mem.upload(straight,count);
+    auto interleaved=d.a;
     auto run=[&]<bool packed>(bool timing) {
+        d.a=packed?interleaved:consecutive;
         if(decode) {
             Vec<I> dot(n);
             Vec<float> y(n);

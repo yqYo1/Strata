@@ -21728,3 +21728,15 @@ check row 3 per arm before timing and final row 31 after 256
 submissions cycling all rows. Same two orders, timing gate,
 stop and retirement. No claim about emitted instructions,
 production geometry frequencies or end-to-end TG.
+
+e6c9de4098 failed the untimed first K2048 four-bit signed-byte
+control, index 2 got -23988 expected 76096. The fixture gave
+both arms the packed arm's even/odd inputs. No timing.
+Checked original recipe and product hashes before retirement.
+
+    build {'decode.o': (6112, 'e3ac3e20287a0703027afb1e5b548dd7ae34bbedbc3d173473d2add65ded5d9c'), 'component': (617816, '2dd3440f6147a8a7434c01383d5131abfba38a5ce3efd7311c9ba3c0ab53ec56')}
+
+Separate the activation buffers. Require scalar reproduction
+of both numbers for the first nonuniform input at channel two
+including the exact wrong permutation. Repeat the original
+decode plan with the appropriate layout for each arm.
