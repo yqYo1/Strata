@@ -21077,3 +21077,108 @@ loops before allowing either. No G21 causal finding.
 
     source f9fdf4087e243414f29d86c82572bbf68d934040b88620f492397bbb7ec03267
     probe 17000 c9c25c5de326dbc3dc46e0e28cb6058aa179ebed73cf51db8935319df41b57b3
+
+### G25 host checks for Unbound mixed experts
+
+Component evidence only. G24 remains the panel build.
+
+##### G25 serial slot guard screen
+
+Keep patch 42 outside the build chain until G24 retirement.
+With a device table and pending swaps require blocking publication
+in serve and standalone serial decode. Keep host-only scheduling.
+Check the latched async error before standalone commit too.
+Same pinned G24 inputs and invocation as 35e6a68b11. Compare
+extracted decisions on original and patched source for both loops.
+Require the prior three counterexamples in each original, zero
+in each patched, and success of all blocking controls. Stop on
+disagreement. Modeled successful event completion only. Record
+digests and retire test binaries. G25 still needs full build and
+device validation before promotion.
+
+5dd38fb346 passed 48 cases. Serve and standalone each reproduced
+stale/stale at lag two and stale/published at nonblocking lag one.
+Patched 24 cases and all forced controls published. This tests
+the two decisions, not the GPU queue. Rows give standalone flag,
+patched flag, source SHA256, executable size and SHA256.
+
+    False False 60619d7c58e23345f4c61f4681bee79de0fc67054fc5af34fe60be30dd8011c6 17000 7220b7607993235583caf8fb8d3f4decd1532b77c0daa890e43717c7d53045dc
+    False True c27c4008ab6547f33cc8797428be3178cc6bf7cf357194f05e68064abe85ad7e 17000 94c330dce7b4b1fb2e0665654a2f7c96169aba8f01188cec0f50fe328d3cb467
+    True False 39783313153072a3e9954ef102be8b0ccb8a91bfa2ed80531f4f73d394b3ef7c 17096 4de182b75f8ae752bd42b2e8abcc0aa1fb86cbeed240f66ac710d3ed6ba76437
+    True True aebbf74396b72cbd31e7d89a8a97c6c5c93ec8d25b2c94c36a5340e777733489 17096 aa05c830ba5cfe270c51e16db1565284303513ba2ee37146b55f7d932b2d3f8a
+
+##### G25 two-file native expert layout
+
+Stage patch 43 outside build chain. On G24 local Niko MIT sources
+compile actual expert_layout_load and native_fmt with the new
+header and pinned quant library. Run /usr/bin/python3 -IB
+bench/sycl/q4_mixed_loader.py REV after push. Require original
+v3 and split v4 Q4/Q8 table to match all 40 GGUF projection
+types, source positions and derived sizes per pack, total
+21690843136 and 20348665856 bytes. Reject seven malformed inputs.
+Stop on any failure. Retire private patched copies and host binary
+after checks. File source changes need G25 build and real consumer
+checks, including CPU, GPU, prefill and decode before use.
+
+729c67073d stopped at link. G24 quant library requires non-PIE.
+Retry with -no-pie, pinned Intel runtime libraries and Python
+file_digest for the same SHA256 checks. Same parser gates.
+
+1fb7a3928a stopped at undefined tq_supported and tq_kbits in
+native_fmt. Compile the panel tq_cpu.cpp provider with identical
+definitions. Keep all gates, real native dispatch and GGUF checks.
+
+5f631c806c compiled native_fmt but tq_cpu.cpp lacked its GGML
+include. Add G24's tracked third_party/ggml path. Run full model
+hashes after successful link and before any probe invocation.
+
+000fb0bbd2 stopped before execution. The model loop shadowed
+the binary digest, so the controller compared the executable
+to INDEX's hash. Keep both checks independent. Original binary
+556192 0e2f0299fd194f4e7e79faf585f326b3e3cb8c1399ec226d17adf0ce54157a4e.
+Rebuild with identical recipe. Require the same binary and descriptor.
+
+6b6d5b2af0 passed the two 40-layer comparisons and rejected
+all seven malformed descriptors. Both SHA256s identical to
+000fb0bbd2. Legacy total 21690843136 B, mixed 20348665856 B,
+saving 1.25 GiB logical expert payload. No inference run.
+Temporary parser trees removed.
+
+    loader 556192 0e2f0299fd194f4e7e79faf585f326b3e3cb8c1399ec226d17adf0ce54157a4e
+    descriptor 1ebd4cc89eb906683c910c02c93dcbb99bd647b2abed7a6d0dbf8cc38f559c29
+
+Patch 44 stages the 172999cb87 mixed expansion for the
+layer-major prefill route. Select the split gate at compile time
+and avoid grouped kernels that assume equal strides. Preserve
+41 as prerequisite for matched Q8/Q8 comparison. Patches 42-44
+apply cleanly on the panel, outside the build chain. Do not load
+split tables in inference until independent CPU and GPU decode
+consumers, guardrails for unsupported routes, rebuild and direct
+parity checks. Measure residency and transfer volumes separately
+from wall time and the descriptor size.
+
+##### G25 CPU mixed rows
+
+Patch 45 depends on 43. A combined git apply --check against
+unmodified G24 cannot see the earlier metadata edit. Apply
+sequentially in the isolated host controller. Reuse our c1b11aa346
+AVX2 reductions for original Q4/Q8 and Q4 or Q6 down with compact
+Q8_0 inputs to both stages. Test native format dispatch metadata
+and call the new row functions directly (worker pool still pending).
+Same command and gates as 6b6d5b2af0. Require actual expert 255
+in each of ten layers, two inputs, uneven splits at 3 and end-5
+with untouched guards. Check 512 gated and 2048 down rows per
+input vs scalar doubles on actual quantized operands, finite and
+absolute error <= 2e-5 times (1+abs(reference)). Stop on failure.
+Preserve digests and retire private copies. No performance claim.
+
+4701980467 passed all 51200 direct row comparisons and
+untouched split edges. Both full layouts matched again and
+all seven malformed cases failed as intended. Same descriptor
+digest. The loaded CPU metadata now requests Q8_0 hidden rows,
+544 bytes per token. No actual worker scheduling, G25 GPU
+comparison or model speed measurement. No temporary trees left.
+Retain G24 for G25 source checks and the mixed GPU adapter
+comparison. Patches 42-45 remain staged only on the child.
+
+    loader 570048 c991768dd9592e8a91bb103e3861fc864af9adbf697aa98d87bb65b2471c2d9e
