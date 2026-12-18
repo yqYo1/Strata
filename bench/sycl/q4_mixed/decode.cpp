@@ -491,7 +491,8 @@ int main(int argc,char** argv) {
                   if(err||memcmp(&read,&tables[b],offsetof(DevicePlan,start2)+sizeof(int))) return 32;
               }
           }
-          auto step=[&](int b) {
+          auto step=[&](int arm) {
+              int b=arm!=0;
               if(!b) prod::quantize_q8_1_rows(raw,nt,n,qx,&q);
               else prepare_gpu(q,raw,x,nt);
               for(int part=0;part<2;++part) {
@@ -501,20 +502,23 @@ int main(int argc,char** argv) {
                       prod::native_expert_grouped(layout,view.ptr,view.start,view.groups,
                           view.dst,view.tok,cap,cap,qx,tmp,down_y,&q,part?4:0);
                   } else {
-                      paired<q4>(q,view,grid,x,out);
+                      int compact=std::min(grid,16);
+                      int gu_grid=(arm==2||arm==4)?compact:grid;
+                      int down_grid=arm>=3?compact:grid;
+                      paired<q4>(q,view,gu_grid,x,out);
                       if(d==q6) {
                           prepare_gpu<true>(q,out,hx,cap,view.start,view.groups);
-                          paired<q6>(q,view,grid,hx,down_y);
+                          paired<q6>(q,view,down_grid,hx,down_y);
                       } else {
                           finish(q,out,z,view.start,view.groups);
                           prepare_gpu(q,z,hx,cap,view.start,view.groups);
-                          paired<q4>(q,view,grid,hx,down_y);
+                          paired<q4>(q,view,down_grid,hx,down_y);
                       }
                   }
               }
           };
-          std::vector<float> ref[2];
-          for(int b=0;b<2;++b) {
+          std::vector<float> ref[5];
+          for(int b=0;b<5;++b) {
               q.memset(down_y,255,verify.size()*4);
               step(b);
               if(b) for(int i=0;i<cap;++i) if(owner(mode,ids[i])==2)
@@ -536,9 +540,9 @@ int main(int argc,char** argv) {
           printf("ownership %d %d %d %d %d %d\n",layer,nt,mode,tables[1].counts[0],
                  tables[1].counts[1],tables[1].counts[2]);
           if(trace||mode>=3) continue;
-          for(int b:{0,1}) for(int i=0;i<16;++i) step(b);
+          for(int b:{0,1,2,3,4}) for(int i=0;i<16;++i) step(b);
           q.wait_and_throw();
-          for(int round=0;round<4;++round) for(int b:{0,1,1,0}) {
+          for(int round=0;round<4;++round) for(int b:{0,1,2,3,4,4,3,2,1,0}) {
               for(int i=0;i<4;++i) step(b);
               q.wait_and_throw();
               auto start=std::chrono::steady_clock::now();

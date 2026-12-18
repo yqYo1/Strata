@@ -16795,3 +16795,11 @@ Retire trace, clean log and executable after checks.
     clean 2654 fc086005981ed21dbf4f31ef9ad6fb148d8fe653e4b7c0503420191adeb3e2d4
     screen 57044112 228cb9645521860e397245dfbf2c455d5025b12699a59ebf03b3bacc7de63a87
     trace 2786590 e8b0cde59f337c020f0a223207aa085aa4f31e034693485660a1b1f49e1dc062
+
+Repeat 5412296e70 with 0 G23, 1 dynamic paired, 2 cap GU
+group grid at 16, 3 cap down at 16, 4 both. Groups above 16
+continue through the same grid-stride loop. No change to staged
+grid or ownership. Require all 80 cases for every arm and 3189
+trace submissions. Clean 0123443210 in four rounds for each
+timed shape (240 samples). Require four wins vs 0 and 1, and
+4 vs 2 and 3 for individual effects. Same failure and retirement.
