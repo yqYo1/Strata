@@ -24194,3 +24194,10 @@ This is not measured PCIe throughput. At zero CPU slots the
 control still launches a redundant copy. Test contiguous
 vector loads in direct mode against its scalar path before
 interpreting the high mapped cost. No engine integration.
+
+Repeat the full 0939a78659 mixed plan and gates with direct
+selection fixed. Retire the slower copy arm. Compare A scalar
+vs B contiguous four-float loads, FMA and stores, unchanged
+order and requested bytes. Both products rebuilt. Same pinned
+overlay.py STRATA_ROW_MIX=1 invocation, independent clean
+orders, 263 mixes, temporary retirement and stopping rules.
