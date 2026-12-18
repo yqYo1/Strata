@@ -22,7 +22,44 @@ template<class F> static void rejected(F f) {
     throw std::runtime_error("invalid row-v1 input accepted");
 }
 
-void validate_gpu(int,const uint8_t*,const float*,const float*,const float*,const int8_t*,const float*);
+void validate_gpu(int,int,int,int,const uint8_t* const*,const int*,const int*,const int*,
+                  const float*,const float*,const float*,const int8_t*,const float*,int=-1);
+
+static void validate_plan(std::span<const uint8_t> bytes,int layer,std::span<const float> signs,
+                          int batch,int groups,bool irregular,int order=-1) {
+    std::vector<float> x(batch*2048),out(64*2048,-12345.f);
+    uint32_t seed=523+layer;
+    for(auto& f:x) {
+        seed=seed*1664525u+1013904223u;
+        f=(int(seed>>16)-32768)*0x1p-16f;
+    }
+    const uint8_t* records[64]{};
+    int start[65]{},tok[64]{},dst[64]{};
+    int8_t codes[64*512];
+    float steps[64];
+    decode::Workspace work;
+    int j=0;
+    for(int e=0;e<groups;++e) {
+        auto record=Layout::expert(bytes,layer,(97+53*e)%256);
+        records[e]=record.data();
+        int width=irregular?e+1:(groups==64?1:batch);
+        for(int m=0;m<width;++m,++j) {
+            tok[j]=groups==64?e/8:(3*m+e)%batch;
+            dst[j]=8*tok[j]+7-e%8;
+            decode::expert<1>(record,layer,signs,std::span(x).subspan(tok[j]*2048,2048),
+                              std::span(out).subspan(dst[j]*2048,2048),work);
+            std::memcpy(codes+j*512,work.a,512);
+            steps[j]=work.step[0];
+        }
+        start[e+1]=j;
+    }
+    if(order>=0)
+        return validate_gpu(layer,batch,groups,groups,records,start,tok,dst,signs.data(),
+                            x.data(),out.data(),codes,steps,order);
+    for(int split:{0,groups*3/8,groups})
+        validate_gpu(layer,batch,groups,split,records,start,tok,dst,signs.data(),
+                     x.data(),out.data(),codes,steps);
+}
 
 static void validate_job(std::span<const uint8_t> bytes, int layer,
                          std::span<const float> signs, int expert) {
@@ -41,7 +78,11 @@ static void validate_job(std::span<const uint8_t> bytes, int layer,
     }
     decode::Workspace work;
     decode::expert<4>(record,layer,signs,x,four,work);
-    validate_gpu(layer,record.data(),signs.data(),x.data(),four.data(),work.a,work.step);
+    const uint8_t* ptr=record.data();
+    int start[]={0,4}, tok[]={0,1,2,3}, dst[]={0,8,16,24};
+    std::vector<float> out(64*2048,-12345.f);
+    for(int m=0;m<4;++m) std::memcpy(out.data()+2048*dst[m],four.data()+2048*m,8192);
+    validate_gpu(layer,4,1,1,&ptr,start,tok,dst,signs.data(),x.data(),out.data(),work.a,work.step);
     for(int r=0;r<4;++r)
         decode::expert<1>(record,layer,signs,std::span(x).subspan(r*2048,2048),
                           std::span(one).subspan(r*2048,2048),work);
@@ -74,7 +115,8 @@ static void validate_job(std::span<const uint8_t> bytes, int layer,
 }
 
 int main(int argc,char** argv) try {
-    if(argc!=2) return 2;
+    if(argc!=3) return 2;
+    int order=std::stoi(argv[2]);
     fs::path base(argv[1]);
     std::ifstream header(base/"native_experts.txt");
     std::string text((std::istreambuf_iterator<char>(header)),{});
@@ -108,10 +150,28 @@ int main(int argc,char** argv) try {
     rejected([&]{Layout::expert(bytes,0,256);});
     rejected([&]{Layout::projection(bytes.first(Layout::stride(0)),0,3);});
     rejected([&]{Layout::projection(bytes.subspan(1,Layout::stride(0)),0,0);});
+    if(order>=0) {
+        for(int l:{0,5}) {
+            validate_plan(bytes,l,signs,8,8,true,order);
+            validate_plan(bytes,l,signs,8,8,false,order);
+            validate_plan(bytes,l,signs,8,64,false,order);
+            validate_plan(bytes,l,signs,1,8,false,order);
+        }
+        check(munmap(p,size)==0);
+        std::puts("PASS");
+        return 0;
+    }
     for(int l=0;l<40;++l)
         for(int i=0;i<256;++i) validate_job(bytes,l,signs,i);
+    for(int l:{0,5,39}) {
+        validate_plan(bytes,l,signs,8,8,true);
+        validate_plan(bytes,l,signs,8,8,false);
+        validate_plan(bytes,l,signs,8,64,false);
+        validate_plan(bytes,l,signs,1,8,false);
+        validate_plan(bytes,l,signs,8,0,false);
+    }
     check(munmap(p,size)==0);
-    std::puts("PASS 10240 records 80 jobs 655360 outputs 163840 scalar 10 rejects");
+    std::puts("PASS 10240 records 80 jobs 655360 outputs 163840 scalar 10 rejects 45 plans 1548 hits");
 } catch(const std::exception& e) {
     std::fprintf(stderr,"%s\n",e.what());
     return 1;

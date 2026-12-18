@@ -22216,3 +22216,156 @@ engine integration. Validate multi-expert launch, bounds,
 placement, per-phase cost and generation before adoption.
 The G25 panel remains reserved for the separate placement
 replay and the ordinary and unified builds are unchanged.
+
+### Unbound row decode device plans
+
+Use the same overlay and guarded overlay.py receipt as 6f449f5330.
+Test the native scheduler's two address lists and shared absolute
+indices independently of live placement. Reuse token A8 across both
+launches and all eight experts, split each group's rows into 4/2/1
+XMX tiles. No host plan readback. Existing native scratch budget is
+6720 bytes per hit. Trusted plans only. This is a correctness screen
+for the measured projection path, no time or model gate.
+
+Run once retaining all 80 endpoint jobs and scalar checks. Require
+exact AVX2 down A8, step and final bits, valid input flags, untouched
+unassigned slots and output guards. On layers 0/5/39 test widths
+1..8, full eight by eight, 64 singles, batch one and no work, each
+at resident group counts 0, floor(3G/8), G. Poison input before
+staging and transfer staged records only after resident submission.
+Stop on mismatch or driver error. Same independent row implementation
+and provenance as the earlier endpoint screen.
+
+5b32b32ecb passed all 80 endpoints and 45 routing cases (1548
+active hits, 3170304 output floats), no matching driver error.
+Host and executable retired by the controller.
+
+    component (86128, '284696ec778d624467669e6e253a794324919fd318266642b95f8efbeed4c2ff') (420896, '979d4348482160b044079f75bab9c0f4c7950512d82dc501a5d8e6c6ab3ec536')
+
+### Unbound resident grouping cost
+
+Run the same guarded overlay controller, validation then validated
+timing rehearsal (order 2), then independent clean orders 0 and 1
+without the UR observer. Compare repeated device pointers (one hit
+per group) with 4/2/1 tiling over unique experts. Same four kernels,
+records, task order, no staging, no weighted reduction. Target
+repeated weight loads. Check layers 0 and 5, eight groups with
+widths 1..8 and all widths 8. Include identical-plan controls
+(64 singles and batch one). Per shape discard one block per arm,
+alternate four pairs of 16 calls (single first for 0 and 2).
+Time host wall through queue completion excluding uploads. Require
+exact AVX2 output after every block and stop on fault or mismatch.
+Require lower mean in each clean order per nontrivial shape to
+advance grouping for that shape. Report controls separately.
+No transfer, end-to-end or adoption claim.
+
+023f38f782 grouping passed both orders for uniform eight rows
+(L0 105.44 to 79.93 us, L5 113.76 to 96.43 us). L5 irregular
+passes direction only (85.16 to 82.73), small relative to control
+variability. L0 irregular reverses, hold. Batch-one controls vary
+even with identical plans. No inference claim. Rows below give
+layer, groups, hits and alternating block means in microseconds.
+Rehearsal excluded. No fault match, builds retired.
+
+    component (88120, 'b57f49b0aa37f436c977cfd1371dca3705d8eb671179802ae0fa177347c91b33') (429936, '0417f0e1f7861aff3e908d1ef5474142f0d2d72af8d30cdccfa6902619458cb2')
+    order -1
+    PASS 10240 records 80 jobs 655360 outputs 163840 scalar 10 rejects 45 plans 1548 hits
+
+    order 2
+    us 0 8 36 99.4672 95.3151 101.1141 95.3088 100.1272 95.3720 101.3050 110.7760
+    us 0 8 64 109.5036 95.4434 108.4077 96.4540 109.6996 95.7752 114.2626 93.0601
+    us 0 64 64 341.5359 344.3199 343.9836 342.6492 344.5146 343.9416 341.3211 345.2016
+    us 0 8 8 93.7859 101.8905 91.6137 92.8266 109.5831 94.0232 93.2392 94.5185
+    us 5 8 36 101.8824 99.6356 99.3113 97.2380 102.3464 99.1848 106.3471 106.0101
+    us 5 8 64 113.1993 99.8504 116.8806 99.6983 113.9901 98.8047 114.3803 105.8248
+    us 5 64 64 387.6421 385.5036 386.5456 386.1129 387.5268 386.7704 387.4949 388.5406
+    us 5 8 8 96.4164 96.7959 93.4721 93.8911 90.7032 93.2323 71.9980 63.5847
+    PASS
+
+    order 0
+    us 0 8 36 96.1584 88.5817 89.2561 89.2555 90.6381 91.1835 90.1127 89.3638
+    us 0 8 64 105.5355 79.9968 105.0853 81.1321 105.4641 79.2348 104.5667 78.6549
+    us 0 64 64 342.9072 341.0519 343.9304 340.8446 342.2861 343.7889 341.9986 343.4714
+    us 0 8 8 54.7099 55.7987 54.4262 54.4725 54.0579 73.1395 74.4433 76.5760
+    us 5 8 36 83.5936 84.6468 84.9693 80.5798 84.1001 82.8465 83.6023 81.1427
+    us 5 8 64 114.6483 98.7233 113.8630 97.8573 114.5787 112.9275 114.1724 113.3133
+    us 5 64 64 386.8988 388.7560 386.8123 389.0910 388.2844 386.1830 387.8130 385.5926
+    us 5 8 8 91.8892 105.7521 97.0764 91.8817 91.3532 93.7345 95.1672 93.6243
+    PASS
+
+    order 1
+    us 0 8 36 83.2667 78.1164 77.4370 77.0907 76.0738 79.8446 84.0958 78.0463
+    us 0 8 64 80.2529 106.4741 79.0031 105.4202 80.9417 106.6801 80.2084 104.2869
+    us 0 64 64 340.5759 341.0631 342.4508 341.7688 341.2791 342.0293 341.1107 342.9930
+    us 0 8 8 79.4539 78.1628 77.4933 78.4038 82.4784 83.1540 78.3306 78.1934
+    us 5 8 36 81.1527 85.8559 80.6981 83.6618 85.8246 88.2198 84.9424 87.2786
+    us 5 8 64 87.0119 112.6238 86.2686 112.7478 87.3049 114.0203 88.0601 113.4548
+    us 5 64 64 386.3496 385.2876 388.7798 385.4936 388.5011 385.1186 384.1749 385.8186
+    us 5 8 8 83.6681 80.7188 81.8754 81.7551 80.5247 81.9836 62.2829 62.3398
+    PASS
+
+### Unbound eight-row XMX reuse
+
+Repeat the grouping protocol with exactly the same unique plans
+on both sides. Compare default 4/2/1 first in orders 0 and 2
+against one repeat-eight DPAS tile for full groups only. This
+avoids reading the record twice for eight hits. Keep 4/2/1 on
+tails. Validate the new path on the endpoint and two-list cases.
+Same per-shape gate and controls, no level of dispatch promoted
+by these component results. Check whether the added kernel
+branch affects singles.
+
+5a8d87c8b9 passed exact validation and both mean directions on
+the four nontrivial shapes. For 64 hits over eight records the
+combined per-call means changed from 89.31 to 84.75 us (L0)
+and 88.42 to 80.45 us (L5). L0 order 1 includes a slow 114.33 us
+reference sample. With 36 hits only one record uses eight rows.
+The small mean differences (0.29% and 1.61% speed ratios above
+unity) are not reliable policy evidence given the order spread
+and single-row variation. 64 singles are within 0.2% on combined
+means. Keep both for a real routing trace comparison before any
+default. No driver error matched. Host objects and components
+retired. Same sample format as above.
+
+    component (88120, 'b57f49b0aa37f436c977cfd1371dca3705d8eb671179802ae0fa177347c91b33') (565592, '8acdc4d28796633213c715d6003423acc2f50b6355bfda7d2cfa3358bce5301e')
+    order -1
+    PASS 10240 records 80 jobs 655360 outputs 163840 scalar 10 rejects 45 plans 1548 hits
+
+    order 2
+    us 0 8 36 100.9650 109.3596 109.5192 111.7860 97.4641 102.0414 100.1372 99.7897
+    us 0 8 64 93.9600 103.4209 95.7364 107.3007 96.8166 111.8581 108.4566 105.5719
+    us 0 64 64 343.8302 345.7569 342.2536 344.2378 341.7513 344.3794 343.8841 341.1959
+    us 0 8 8 55.9547 56.9434 79.0588 81.5785 76.6737 81.4107 78.5635 78.0662
+    us 5 8 36 81.2197 80.2322 80.4952 80.2974 80.6562 80.5873 80.2786 80.7689
+    us 5 8 64 88.0833 87.8722 88.0820 74.8071 88.5228 74.5547 87.7495 74.4013
+    us 5 64 64 387.5194 387.0672 386.4104 387.4655 386.8437 386.9019 387.9589 386.6796
+    us 5 8 8 64.6579 64.9510 63.6536 63.2227 62.2716 73.2942 72.3912 72.7869
+    PASS
+
+    order 0
+    us 0 8 36 96.8303 90.6506 88.0613 89.7251 88.8654 91.0664 88.8998 90.3963
+    us 0 8 64 79.7344 69.2729 79.3268 69.3543 79.1909 69.3179 79.0801 80.0788
+    us 0 64 64 341.6580 341.4508 341.5810 343.3675 341.9473 344.4733 344.0350 342.5766
+    us 0 8 8 78.3944 79.4464 78.2379 78.2554 79.1058 80.8898 77.7539 77.0269
+    us 5 8 36 89.2010 85.1616 86.5135 84.3738 86.5829 85.9511 87.7489 86.0745
+    us 5 8 64 91.8441 87.8961 87.7458 88.0644 88.1522 83.2767 87.9274 85.3368
+    us 5 64 64 385.7473 386.3378 387.5625 387.7228 386.0140 386.9295 388.1474 386.2607
+    us 5 8 8 83.2761 79.4846 80.8898 80.3775 81.1428 81.2874 82.5529 79.3550
+    PASS
+
+    order 1
+    us 0 8 36 95.5185 96.5918 94.4972 93.2493 92.4716 95.0001 95.4465 94.4409
+    us 0 8 64 94.5217 95.2111 100.3889 114.3277 95.1015 94.1165 99.9838 93.5072
+    us 0 64 64 344.2854 343.4019 344.2172 346.2648 344.6618 342.8321 344.1859 344.9342
+    us 0 8 8 93.8541 93.6074 95.1090 86.4496 56.1745 54.5320 56.0555 54.3479
+    us 5 8 36 80.6054 80.9286 80.3424 81.0162 80.1628 80.9279 80.4671 81.0401
+    us 5 8 64 74.8039 88.0138 74.6937 88.1941 74.8741 87.6750 74.6467 87.8259
+    us 5 64 64 386.7234 389.2545 386.8806 388.5819 386.8174 387.7748 387.8913 387.4116
+    us 5 8 8 83.4921 80.1590 80.8490 80.5447 80.1678 79.8709 83.8165 81.6637
+    PASS
+
+The next consumer of the overlay and source manifest is the
+native layer prefill and real routing check. Still need live
+placement, weighted reduction, CPU worker and generation tests.
+These runs do not explain the earlier placement divergence.
+Retain the G25 replay build and prior production fallbacks.
