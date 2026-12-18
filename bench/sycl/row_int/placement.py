@@ -158,8 +158,9 @@ def crossover(paths,baseline,wire):
 
 
 def trial(profile,wire,cache=None,adapt=0,audit=False,native=False,swaps=96,profile_swaps=False,trace=None,
-          reuse=False,early=False,settle=False):
+          reuse=False,early=False,settle=False,confidence="0.6"):
     args,child=launch()
+    args[args.index("--draft-conf")+1]=confidence
     args[args.index("--kv")+1]="int8"
     args[args.index("--expert-profile")+1]=profile
     args+=["--pcie-frac","0"]
@@ -168,7 +169,7 @@ def trial(profile,wire,cache=None,adapt=0,audit=False,native=False,swaps=96,prof
     if cache:
         args[args.index("--expert-cache")+1]=str(cache)
         del child["STRATA_ROW_CHECK_COPY"],child["STRATA_DOORBELL_CHECK"],child["UR_ENABLE_LAYERS"]
-    if os.getenv("STRATA_ROW_CAPACITY")=="reuse":
+    if os.getenv("STRATA_ROW_CAPACITY") in ("reuse","confidence"):
         child.update(STRATA_ROW_REUSE=str(int(reuse)),STRATA_ROW_EARLY=str(int(early)),
                      STRATA_ROW_SETTLE=str(int(settle)))
         if audit:
@@ -239,7 +240,7 @@ def trial(profile,wire,cache=None,adapt=0,audit=False,native=False,swaps=96,prof
             print("idle ms",idle[0].decode(),flush=True)
         gpu=[int(x) for x in re.findall(rb"^ROWGPU visits=(\d+) groups=\d+$",r.stderr,re.M)]
         check(len(gpu)>=2 and all(a<b for a,b in zip(gpu,gpu[1:])) and b"ROWCPU layer=" in r.stderr,"mixed")
-    if os.getenv("STRATA_ROW_CAPACITY")=="reuse":
+    if os.getenv("STRATA_ROW_CAPACITY") in ("reuse","confidence"):
         check(route.endswith(b" slots=1063 capacity=2023368704 refilled=1063"),"loan")
         tables=re.findall(rb"^Q4 residency checked entries=(\d+) occupied=(\d+)$",r.stderr,re.M)
         check((len(tables)==318 and set(tables)=={(b"10240",b"2488")}) if audit else not tables,"table")
@@ -274,6 +275,33 @@ def main():
         check(digest(OVERLAY/name)==h,name)
     wire=request().replace(b"GEN 8 ",b"GEN 32 ",1)
     check(hashlib.sha256(wire).hexdigest()=="749e6136d21226a053376d6488c7a803123c2609f814995edc1bd4386bfc5b7f","wire")
+    if os.getenv("STRATA_ROW_CAPACITY")=="confidence":
+        wire=wire.replace(b"GEN 32 ",b"GEN 4096 ",1)
+        check(hashlib.sha256(wire).hexdigest()=="a3cf5ae81cdad1e37b79b2919d5f847c1a79d8054551ba2b47d51ff9d552bf88","long")
+        expected={}
+        reference=None
+        for c in "65477456":
+            verify()
+            check(stamp(paths)==baseline,"assets")
+            print("launch confidence",c,flush=True)
+            (slots,tokens,drafts,total,gpu),count=trial(PROFILE,wire,2447,4,swaps=16,confidence="0."+c)
+            data=hashlib.sha256(b",".join(tokens)).hexdigest()
+            if reference is None:
+                reference=tokens
+            common=next((i for i,(x,y) in enumerate(zip(tokens,reference)) if x!=y),
+                        min(len(tokens),len(reference)))
+            print("sample",len(tokens),data,*[int(v) for v in drafts],count,int(total),len(gpu),
+                  common,tokens.index(b"248069") if b"248069" in tokens else -1,flush=True)
+            check(stamp(paths)==baseline and slots==2488 and gpu==list(range(1,len(gpu)+1)) and
+                  int(total)%320==0 and 0<=int(drafts[0])<=int(drafts[1]),"work")
+            record=(data,drafts,count,total,len(gpu))
+            check(expected.setdefault(c,record)==record,"within-arm drift")
+            if c=="6":
+                check(record==("f48aa02018febb951c8ca7ded301b94a3f2237f16e49bf77be519a21e90c8415",
+                               [b"1617",b"1977"],785770,b"1040960",1276),"control")
+        verify()
+        print("CONFIDENCE PASS",flush=True)
+        return
     if os.getenv("STRATA_ROW_CAPACITY")=="reuse":
         wire=wire.replace(b"GEN 32 ",b"GEN 4096 ",1)
         check(hashlib.sha256(wire).hexdigest()=="a3cf5ae81cdad1e37b79b2919d5f847c1a79d8054551ba2b47d51ff9d552bf88","long")

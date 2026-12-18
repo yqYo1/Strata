@@ -26350,3 +26350,23 @@ at T256 to 783 ms at T2892. A fixed initial stall alone
 does not explain it. Neither thermal nor clock attribution
 is established. Hold both candidates. Keep arm 0 for
 independent DFlash2 decode work using the same build.
+
+### Row-v1 DFlash2 window confidence
+
+At 16 swaps prior profiling gave 2.27 emitted tokens per
+window with 4.42 ms draft and 27.82 ms verify. Compare
+cumulative selector thresholds using G25 window_rule.hpp
+choose_window, same c470509257 binary, controller launch
+as d51494003b with STRATA_ROW_CAPACITY=confidence, arm 0.
+Change only --draft-conf across independent first requests
+0.6 0.5 0.4 0.7 0.7 0.4 0.5 0.6. Read 32769, GEN 4096.
+No audit or idle. Keep previous workload for 0.6, all
+repeat IDs and draft/slot/lookup counts per threshold,
+loan and transfer checks. Stop on mismatch within an arm,
+driver or integrity failure. Track cross-threshold common
+prefix, thinking boundary, work, direct TTFT, PP and TG.
+Require same 2892 IDs and faster generation both directions
+for a matched speed win. If IDs change, keep diagnostic
+only and inspect the first changed window before any claim.
+Report PP separately. No adoption. Retain until review for
+possible fixed-prefix comparison or otherwise retire.
