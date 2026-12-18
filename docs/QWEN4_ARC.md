@@ -16707,3 +16707,25 @@ eight-token maximum down tile from 9290c7e1cc. 39 submissions.
 Compare GU and fused hidden bytes directly and same final guards,
 four rounds, contrasts, failure stops and retirement. Q6_K halves
 use separate signed scales and the tested integer correction.
+
+668f82445d passed 39 launches, GU and hidden checks, full guards
+and replay. Relative L2 0.0192545488 native vs 0.018038848
+all ordered arms, both processes. Means 409.86 392.67 384.22
+369.07 360.60 us. All four rounds passed every planned speed
+contrast. Carry paired GU and down forward, with the 995ce7b036
+variant for Q4 down. Retire temporary logs and binary. The next
+consumer is decode integration with dynamic device group counts,
+token indices, scatter destinations and actual mixed hit/miss
+ownership. The fixture uses fixed group metadata and contiguous
+destinations. No engine promotion, PP or TG claim.
+
+    0 0 409.9467 392.7851 383.9848 368.8074 360.3216 360.3673 368.5506 384.2094 392.4463 409.9423
+    0 1 409.8123 392.9551 384.0116 368.8197 360.7416 360.5132 369.8186 384.4004 392.7084 409.7067
+    0 2 409.8099 392.2397 384.2043 368.5815 360.5385 360.4696 369.4166 384.5515 392.7646 410.0612
+    0 3 409.9918 392.673 384.3276 368.4401 361.5644 360.2893 370.136 384.0448 392.7967 409.633
+
+    /tmp/strata-q4-gumix-yEdwpU1r
+    build.sha256 103 5e609eca4a09ac9eb04c2810440eecba43c0e50612e91b1c761c3727e04dfb33
+    clean 1169 03943664d287b8cf809c863262f0dd3dfbad0613d7453858f0019004c7815a2a
+    screen 57027520 3ab3c24a86095ac37538bda133527e38f893a87f5902008d10bcca3562190374
+    trace 153726 52df04a39ba1d1f05ac5fb5d1658e1c32ee97e43aed6df0e960e7897723caa37
