@@ -113,8 +113,10 @@ def trial(profile,wire,cache=None):
     done,=re.findall(rb"^DONE .+$",r.stdout,re.M)
     d=done.split()
     tokens=re.findall(rb"^T (\d+)$",r.stdout,re.M)
-    check(d[1:3]==[b"32",b"32769"] and d[5]==b"length" and d[8]==b"0" and d[14]==b"32769" and
-          0<int(d[9])<int(d[10]) and len(tokens)==32 and int(d[7])>0,"generation")
+    long=wire.startswith(b"GEN 4096 ")
+    complete=(32<=len(tokens)<=4096 and d[5] in (b"length",b"stop")) if long else (len(tokens)==32 and d[5]==b"length")
+    check(int(d[1])==len(tokens) and d[2]==b"32769" and complete and d[8]==b"0" and d[14]==b"32769" and
+          0<int(d[9])<int(d[10]) and int(d[7])>0,"generation")
     return (slots,tokens,d[6:8],d[10],gpu),int(d[9])
 
 
@@ -132,6 +134,28 @@ def main():
     p=PROFILE.read_bytes()
     ranks=struct.iter_unpack("<HH",p[24:40984])
     alt=p[:24]+b"".join(struct.pack("<HH",l,e^128) for l,e in ranks)+p[40984:]
+    if os.getenv("STRATA_ROW_CAPACITY")=="long":
+        wire=wire.replace(b"GEN 32 ",b"GEN 4096 ",1)
+        print("long request",hashlib.sha256(wire).hexdigest(),flush=True)
+        reference=None
+        for cache in (2447,1420):
+            verify()
+            check(stamp(paths)==baseline,"assets")
+            print("long",cache,flush=True)
+            (slots,tokens,drafts,total,gpu),count=trial(PROFILE,wire,cache)
+            check(slots=={1420:1442,2447:2488}[cache] and stamp(paths)==baseline,"slots")
+            print("sample",len(tokens),hashlib.sha256(b",".join(tokens)).hexdigest(),
+                  drafts,count,total,len(gpu),flush=True)
+            if reference is None:
+                reference=tokens,drafts,total,gpu,count
+            else:
+                first=next((i for i,(a,b) in enumerate(zip(tokens,reference[0])) if a!=b),
+                           min(len(tokens),len(reference[0])))
+                print("common prefix",first,flush=True)
+                check((tokens,drafts,total,gpu)==reference[:4] and count<reference[4],"long invariance")
+        verify()
+        print("LONG PASS",flush=True)
+        return
     if os.getenv("STRATA_ROW_CAPACITY")=="1":
         expected=[8160,579,264,7047,1817,25,271,16,13,220,2972,15771,2598,279,38622,64700,
                   561,1156,6587,264,11782,314,279,3766,351,992,42903,1970,27718,3431,14,14475]

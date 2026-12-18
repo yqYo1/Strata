@@ -25401,3 +25401,24 @@ drafts, lookups and visits. Require repeatable hits per arm.
 Stop on failure. Look for lower decode ms in both pairs.
 Record PP independently. No clean speed or adoption gate.
 Keep the private build through this diagnostic.
+
+d2a5f7ad6e passed all four capacity diagnostics. Both pairs
+favored more resident experts in decode. Slots, loan/refill,
+hits out of 16640, PP and decode milliseconds
+
+    1442 1061 6351 17271.8 846.8
+    2488 1063 8909 17276.4 775.5
+    2488 1063 8909 17312.3 762.2
+    1442 1061 6351 17263.1 860.2
+
+PP was slightly slower in both large-cache runs. This is
+a placement interaction to isolate before adopting either
+phase. No attribution to memory or compute saturation.
+Keep the same build for one longer numerical check.
+STRATA_ROW_CAPACITY=long changes only the GEN limit to 4096
+from the pinned 32 request. First 2447 then 1420, independent
+processes, one each. Require identical complete ID streams,
+draft counts, lookups and verifier visits with fewer hits
+at 1420. Report actual length and first difference. Stop
+on first failure. No throughput qualification. Retire private
+products after inspection.
