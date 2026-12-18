@@ -23520,3 +23520,5 @@ five products in /tmp/strata-row-capture-4ug0_ais after verifying
 the original recipe, hashes and generated source. G25 stays
 for the next matched transfer trial and placement replay.
 The model mapping stays for host staging and decode work.
+
+Verified and retired /tmp/strata-row-capture-4ug0_ais and its five products after the last comparison. No change to retained production or G25 builds.
