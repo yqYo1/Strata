@@ -20946,3 +20946,28 @@ digests below.
     /tmp/strata-q4-dflash2-mask-lazatcwa 1 1046926 63dabb3b2f2938e079cccf98542848243612bffd2800cc2d509b5711e6231c56
     /tmp/strata-q4-clocks-m55yo2gt 2 8859 87e2526d30f4b3aee895bd99a7c6962b42962aa3c577265a1caff0481238a86f
     /tmp/strata-q4-clocks-5gpel1e8 60 416105 a04a6702b2245ea5525d23f1b8aaf3640be7a3866675eca03b588ef4403ec076
+
+#### Unbound promotion quality comparison
+
+G24 isolated expansion without changing weights. Before adopting
+a physical layout, screen all eight actual expert repacks against
+the same BF16 teacher and original GGUF. Use verify_full.py with
+--promotions, prior isolated quality environment, all unit tests
+first, 8 hour limit. Verify all 39 inputs including the pinned
+trunk. As in the complete payload check, use GGUF for unchanged
+roles. Read every changed role directly from trunk40.gguf.
+Engram active, same GGUF lookup across candidates and excluded
+from logical bpw. Keep FP32 simulation and eager no-cache HF
+decoder fixed. No runtime or activation quantization claim.
+
+Bits 1,2,4 select gate 0..9, up 0..9 and gate 39 respectively.
+Evaluate masks 0..7 in order per layer, teacher first. Pair
+prefixes differing only at 39 before that layer, checking input
+bits before reuse. No arm-dependent calibration. Require all
+40 layers, 12 development windows, 1332 predictions over 248320
+logits, prior controls within 1e-7 of published aggregate values
+and unchanged distribution gates vs GGUF. Stop on integrity,
+shape, nonfinite, mapping, routing or test failure. Report each
+arm and window, especially 6 vs 7, and retain all failed gates.
+No adoption without speed and broader quality checks. Retire
+scalar log after preserving compact results and verifying closure.
