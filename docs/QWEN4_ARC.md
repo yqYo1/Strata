@@ -27048,3 +27048,25 @@ to keep original expert order. Test against unmodified
 payload order in the same executable. No decode edits.
 Hold only through NVFP4 and INT8 controls. Commit manifest
 and controller before trial.
+
+##### Prompt reuse paired screen
+
+Build 498bf55696 in /tmp/strata-row-engine-71r3qi85, verify the
+14 products pinned in placement.py. Same published direct
+launch as acceptance screen with STRATA_ROW_SERIES=reuse.
+First STRATA_ROW_CAPACITY=check NVFP4 then INT8 KV, original
+then retained, validation, doorbell checks, all weight bytes
+read back in expert order, 32769 fresh and 32 outputs.
+Require equal ID digests, hits, lookups, draft counts
+and visit counts per KV. Require 2488 slots and tail loan
+of 1063. Stop on mismatches, missing evidence or faults.
+Then regular and summary INT8, same 4096 budget, 0.4,
+CPU whole jobs, 1/96 regular and 4/16 summary, 65536.
+Each task profile 01 with fenced stage intervals and
+clean 0110 independent processes. Require prior work,
+ID, hits, loan/refill and answer checks. Require reduced
+H2D interval and prompt time in each clean direction for
+PP win. Inspect first T and decode times separately,
+no release if decode loss or broader gates outstanding.
+No PP or TG qualification from audit or fenced timings.
+Keep through review then retire.
