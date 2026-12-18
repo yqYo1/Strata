@@ -92,13 +92,74 @@ static void pin(int id) {
     require(!pthread_setaffinity_np(pthread_self(),sizeof(mask),&mask));
 }
 
-static double row_sweep(Bytes file,Floats signs,std::vector<Frame>& frames) {
+// Slice only complete 16-output tiles. Each stripe retains the full K
+// reduction, so neither the arithmetic order nor rounding points change.
+template<int rows>
+static void stripe(Bytes record,Floats signs,Frame& f,const Job& job,decode::Workspace& w,
+                   float* hidden,bool down,int first,int n) {
+    auto slice=[&](int part) {
+        auto p=Layout::projection(record,f.layer,part);
+        require(first%16==0 && n%16==0 && first+n<=p.n);
+        p.low+=first*p.k/8;
+        if(p.high) p.high+=first*p.k/16;
+        p.tags+=first*p.k/32;
+        p.unit+=first;
+        p.n=n;
+        return p;
+    };
+    int k=down?512:width;
+    auto sign=signs.data()+f.layer*(width+512)+(down?width:0);
+    for(int r=0;r<rows;++r) {
+        int slot=job.slot[r];
+        auto x=down?hidden+slot*512:f.x.data()+slot/8*width;
+        decode::decode_prepare(k,x,sign,float(1./std::sqrt(double(k))),w.rotated,w.a+r*k,w.step+r);
+    }
+    if(down) {
+        alignas(64) float output[rows*width];
+        decode::project_rows<rows>(slice(2),w,output,w.a,w.step);
+        for(int r=0;r<rows;++r)
+            std::memcpy(f.actual.data()+job.slot[r]*width+first,output+r*n,n*sizeof(float));
+    } else {
+        decode::project_rows<rows>(slice(0),w,w.gate,w.a,w.step);
+        decode::project_rows<rows>(slice(1),w,w.up,w.a,w.step);
+        for(float g:std::span(w.gate,rows*n)) require(std::abs(g)<80.f);
+        for(int r=0;r<rows;++r)
+            decode::decode_handoff(n,w.gate+r*n,w.up+r*n,hidden+job.slot[r]*512+first);
+    }
+}
+
+static double row_sweep(Bytes file,Floats signs,std::vector<Frame>& frames,int mode) {
+    alignas(64) float hidden[64*512];
     std::barrier sync(6);
     std::vector<std::thread> workers;
     std::atomic<int> cursor;
     Job jobs[64];
     int length=0;
-    auto drain=[&](Frame& f,decode::Workspace& work) {
+    int total=0;
+    auto cost=[&](const Job& job) { return mode==3 && job.count==2 ? 7 : 5; };
+    auto drain=[&](Frame& f,decode::Workspace& work,int id) {
+        if(mode>=2) {
+            for(bool down:{false,true}) {
+                if(down) sync.arrive_and_wait(); // all hidden slices now readable
+                int tiles=(down?width:512)/16;
+                int base=0;
+                for(int j=0;j<length;++j) {
+                    const auto& job=jobs[j];
+                    int weight=cost(job);
+                    auto cut=[&](int worker) {
+                        int pos=total*tiles*worker/6-base;
+                        return std::clamp(pos/weight,0,tiles);
+                    };
+                    int first=cut(id),last=cut(id+1);
+                    base+=weight*tiles;
+                    if(first==last) continue;
+                    auto record=Layout::expert(file,f.layer,job.expert);
+                    auto fn=job.count==2 ? stripe<2> : stripe<1>;
+                    fn(record,signs,f,job,work,hidden,down,16*first,16*(last-first));
+                }
+            }
+            return;
+        }
         for(;;) {
             int j=cursor.fetch_add(1,std::memory_order_relaxed);
             if(j>=length) break;
@@ -115,7 +176,7 @@ static double row_sweep(Bytes file,Floats signs,std::vector<Frame>& frames) {
         decode::Workspace work;
         for(auto& f:frames) {
             sync.arrive_and_wait();
-            drain(f,work);
+            drain(f,work,id);
             sync.arrive_and_wait();
         }
     });
@@ -126,9 +187,11 @@ static double row_sweep(Bytes file,Floats signs,std::vector<Frame>& frames) {
     for(auto& f:frames) {
         length=schedule(f,1,jobs);
         count+=length;
+        total=0;
+        if(mode>=2) for(int j=0;j<length;++j) total+=cost(jobs[j]);
         cursor.store(0,std::memory_order_relaxed);
         sync.arrive_and_wait();
-        drain(f,work);
+        drain(f,work,0);
         sync.arrive_and_wait();
     }
     double ms=std::chrono::duration<double,std::milli>(Clock::now()-begin).count();
@@ -151,11 +214,11 @@ static void compare_service(Bytes file,Floats signs,std::vector<Frame>& frames,f
     }
     cpu_set_t allowed;
     require(!pthread_getaffinity_np(pthread_self(),sizeof(allowed),&allowed));
-    for(int s=0;s<10;++s) {
-        int mode=((s%4==0 || s%4==3)?1:0)^reverse;
+    for(int s=0;s<20;++s) {
+        int mode=((s&4)?3-(s&3):(s&3))^(reverse?3:0);
         for(auto& f:frames) std::fill(f.actual.begin(),f.actual.end(),-12345.f);
         double ms;
-        if(mode) ms=row_sweep(file,signs,frames);
+        if(mode) ms=row_sweep(file,signs,frames,mode);
         else {
             auto pool=std::make_unique<native::ExpertPool>(5,true,true);
             require(pool->workers()==5 && pool->host_works() && pool->worker_cores().size()>=5);
@@ -178,6 +241,6 @@ static void compare_service(Bytes file,Floats signs,std::vector<Frame>& frames,f
                 }
             }
         }
-        if(s>=2) std::printf("service %d %.5f\n",mode,ms);
+        if(s>=4) std::printf("service %d %.5f\n",mode,ms);
     }
 }

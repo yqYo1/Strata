@@ -88,9 +88,9 @@ def main():
         print(log, flush=True)
         lines = iter(log.splitlines())
         if service:
-            for mode in (0,1,1,0)*2:
+            for mode in (3,2,1,0,0,1,2,3)*2:
                 row = next(lines).split()
-                check(row[:2]==["service",str(mode^order)] and len(row)==3 and
+                check(row[:2]==["service",str(mode^(3 if order else 0))] and len(row)==3 and
                       0<float(row[2])<360000,"service")
             check(list(lines)==["PASS"],"service receipt")
             continue

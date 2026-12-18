@@ -24623,3 +24623,14 @@ These are logical payloads, not measured DRAM traffic.
 and 421 do not divide evenly among six participants.
 Keep trace for a matched output partition screen to
 reduce idle tails. No change to production.
+
+Output partition screen. Retain native service plan and
+recipe at 148bc20943 including checks and retirement, except
+four warm sweeps then 32100123 twice and inverse in a second
+process. Same 0 native and 1 paired. Mode 2 splits contiguous
+16-output tiles equally among six participants with a hidden
+barrier and local repeated preparation. Mode 3 only weights
+M2 at 7 vs 5 for M1 as a scheduling hypothesis. Compare 2 vs
+1, 3 vs 2, each vs 1 and 0. Require lower mean in both
+orders per claim and exact outputs including sentinel.
+No model adoption. Own fixture using existing row layout.
