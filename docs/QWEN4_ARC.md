@@ -16196,3 +16196,56 @@ pair means per round in clean only. Require all three rounds faster
 for a scheduling win at fixed tile and separately for tile at fixed
 schedule. Stop on errors. No attribution to DRAM saturation.
 Retire temporary outputs after compact results.
+
+6086bdc050 passed trace (9), profile and clean, including the
+four 65536-dot checks in each. Same spir64_gen warning for the G23
+host reference library. GPU four-token tile fastest in all rounds.
+Both CPU tile contrasts and both scheduling contrasts win all three
+rounds. Dynamic 32-row mean 1615.6 vs static 32-row 1721.3 us.
+Worker barrier share 19.08/19.64/10.35/10.39% in arm order. Some
+imbalance is recoverable. Residual variability and memory throughput
+unresolved. Carry dynamic 32 and GPU four forward for routed mixed
+gate/up comparisons against actual placement. Synchronized synthetic
+windows are not engine timings. Below, GPU us then CPU workers, round,
+us in execution order, then profile round, arm, summed wall, service,
+barrier, thread CPU seconds and min/max work. Retire logs and executable.
+
+    294.9090 254.2748 242.3963 245.0396 245.1197 243.7402 255.5460 297.9356
+    297.9832 256.5076 244.4744 247.0474 246.6199 244.9535 257.1671 299.1665
+    299.8320 257.7193 246.0325 248.0953 248.4297 245.5465 257.8976 300.3075
+
+    6 0 2247.0885 1919.3041 1988.0747 1788.1316 1573.8686 2048.5263 1749.8139 1978.7948
+    6 1 2086.4416 1546.3187 1923.2858 1647.3188 1420.1531 1950.4195 1707.4640 3092.6215
+    6 2 2187.2848 1724.5708 1867.9143 1697.7673 1566.5151 2015.5028 1680.3232 2134.8960
+
+    profile 0 0 0.28383 0.23152 0.05227 0.23304 233 298
+    profile 0 1 0.22369 0.18662 0.03705 0.18790 233 298
+    profile 0 2 0.27772 0.25570 0.02199 0.25579 225 279
+    profile 0 3 0.22830 0.20227 0.02602 0.20379 247 266
+    profile 0 3 0.20475 0.18696 0.01778 0.18812 249 272
+    profile 0 2 0.28371 0.25057 0.03312 0.25169 238 273
+    profile 0 1 0.23342 0.19391 0.03948 0.19486 233 298
+    profile 0 0 0.28574 0.23391 0.05180 0.23489 233 298
+    profile 1 0 0.30011 0.23936 0.06072 0.23890 233 298
+    profile 1 1 0.25447 0.20300 0.05145 0.20378 233 298
+    profile 1 2 0.27838 0.25524 0.02311 0.25642 226 275
+    profile 1 3 0.23052 0.20899 0.02151 0.21041 218 291
+    profile 1 3 0.22070 0.20076 0.01991 0.20141 228 278
+    profile 1 2 0.27601 0.25432 0.02166 0.25621 222 278
+    profile 1 1 0.23257 0.18935 0.04320 0.19045 233 298
+    profile 1 0 0.29283 0.23757 0.05524 0.23961 233 298
+    profile 2 0 0.28330 0.23405 0.04923 0.23451 233 298
+    profile 2 1 0.23624 0.19450 0.04172 0.19627 233 298
+    profile 2 2 0.28095 0.25749 0.02344 0.25875 230 278
+    profile 2 3 0.25011 0.21810 0.03198 0.21627 239 265
+    profile 2 3 0.23023 0.20558 0.02462 0.20714 235 275
+    profile 2 2 0.31733 0.26324 0.05406 0.26189 228 280
+    profile 2 1 0.27372 0.20103 0.07266 0.20231 233 298
+    profile 2 0 0.29838 0.23474 0.06361 0.23621 233 298
+
+    /tmp/strata-q4-gumix-43abizMu
+    build.sha256 103 33402c81b64010f882b15293a1d14ca9ebe1eb33e49d5faa19747f5da79486d6
+    clean 1257 af030e479d94852a2e3bc9328aa9640b91644db759280617572d9888c35de01a
+    profile 1569 eda91668105b9ac073b0e6552255547afe992229e4bf19107f0c06164b220c40
+    screen 298536 41ddfb6657821ce14427d4b2b67bdd6ead6db02632e4382be999a3f9102add93
+    trace 51304 1a490b771ecb18a87e2ac461d2f707fee7c517e54f4db6dadd984daa66ccf3ef
