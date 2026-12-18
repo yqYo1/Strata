@@ -17551,3 +17551,13 @@ through admission and the panel for legacy and mixed dispatch
 checks. The standalone G24 tests use original commits and
 pre-move patch locations. No default model change. Stop on
 failure and retain diagnostics before retry.
+
+##### G25 build receipt
+
+09970d6eb1eca233f6eb221d78bc352e0ffdaaf4 completed 145 steps.
+Pinned applied diff, patch manifest, generated probe, toolchain
+inputs and three products in tools/sycl/qwen4_dflash2_build.json.
+Retain this build for the guard and mixed-format diagnostics.
+Retire build log after admission. No speed or model decision.
+
+    /tmp/q4-g25-build-ddFKbyw 5533923 67d5293cfa3a6eb5f47b96330bc72ac4844991dcea71c17b75424b804397789c
