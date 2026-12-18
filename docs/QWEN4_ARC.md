@@ -24987,3 +24987,57 @@ Require finite reference, slot coverage and exact CPU/GPU
 repeat and merged output with guards. Does not independently
 prove G25 GPU math. Row-v1 retains exact CPU reference.
 No cross-format equality, quality or adoption claim.
+
+Concurrent result b5b7b3a9860484c0b02779781fa1963677f5c83c.
+Both placements and all concurrent checks passed. Products
+verified and retired. Modes with summed frame times in ms.
+
+    build directory /tmp/strata-row-overlay-jsufduzf
+    component (189072, 'dbffe66fa9ddf476b748d2e945d6d5124aef1f3d158473c63230b957c153fbcd') (61189624, 'dbe6809929a6adb0c285df9408a0b4fed26132bd6dbf915477c0ce688731deb4')
+    order -1
+    replay 0 480 46
+    replay 1 480 46
+    PASS
+    order 6
+    resident 1139
+    cost 3 2645.78999 444.30768
+    cost 2 2587.58898 471.93263
+    cost 1 1819.57820 473.39292
+    cost 0 2950.00637 497.21799
+    cost 0 2998.41089 505.27695
+    cost 1 1866.68331 488.85365
+    cost 2 2696.17665 489.73609
+    cost 3 2698.63219 455.00217
+    concurrent 0 336.472366 341.075204
+    concurrent 1 317.224771 330.489469
+    concurrent 2 307.930124 317.265165
+    concurrent 3 287.595605 292.901644
+    PASS
+    order 7
+    resident 1139
+    cost 0 2968.23054 499.80885
+    cost 1 1762.00919 461.87046
+    cost 2 2499.73517 451.49897
+    cost 3 2682.09699 451.17988
+    cost 3 2770.08784 468.14420
+    cost 2 2626.48378 480.02499
+    cost 1 1742.73950 459.35937
+    cost 0 2902.57584 487.64320
+    concurrent 0 332.349548 325.838619
+    concurrent 1 305.926378 301.972478
+    concurrent 2 293.743867 316.477660
+    concurrent 3 293.336478 307.675349
+    PASS
+    closed
+
+Process means modes 0 through 3 in ms.
+    338.773785 323.857120 312.597645 290.248625
+    329.094084 303.949428 305.110764 300.505914
+All three beat G25 twice and 3 beats 1 and 2 twice.
+Mean 333.933934 vs 295.377269 ms (-11.55%). CPU/wall over
+the whole validated loop gives 5.94, 3.82, 5.50 and 5.94
+core equivalents. Process clocks include waits during
+validation. The native kernel repeat cannot exclude a
+common error in its own arithmetic. Keep fixture for
+deferred validation with continuous service and G25
+activation reuse sensitivity.
