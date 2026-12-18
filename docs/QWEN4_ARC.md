@@ -27272,3 +27272,172 @@ Keep G25, overlay, native comparison and unified fallback.
 
 Indexed both clean pairs and retired 14 verified products
 (174089990 bytes). New manifest required before reuse.
+
+##### INT8 prompt QK dual-level tile build
+
+The sampled INT8 attention interval is 113-114 ms for
+ten chunks. In the pinned G25 ESIMD QK path each INT8
+query level occupies only eight columns of the 16-column
+B tile. Pack high and residual into low and high columns
+of one tile for the same 32 dimensions. Same SLM pitch,
+same scale, PV and FP32 accumulation order. Per 64-dim
+scale group, two DPAS instead of four, integer result
+bounded by 64*128*128*255 < 2^31. This is an instruction
+count argument only. Independent prompt-only substitution
+on pinned MIT Niko and owned G25 source, no external code.
+Same private build, one extra replacement object before
+the static archive. Controls 0 original, 1 packed, 2 run
+both on every identical real input with output poisoned
+before packed and exact finite readback comparison. Enforce
+INT8 KV, G=8, 2048 queries, level 2, page 4, all 160 calls.
+NVFP4 and decode unchanged. Retain through parity and
+matched comparisons only.
+
+##### Dual-level QK comparison
+
+1f35e1ff16 at /tmp/strata-row-engine-ho2cvfvn, 16 products pinned.
+Same placement.py commands as sampled clock, REPEAT suffix
+qk (STRATA_ROW_REPEAT=qk), STRATA_ROW_SERIES=reuse.
+First check 32 outputs under validation with 4/16, compare
+all 160 pairs, 1342177280 FP32 elements, against original
+on identical inputs, original finite and packed bitwise
+equal after poison. Require exact audit IDs and work.
+Only on success run regular C++ tagged 0110 then clean
+0110 (0 original, 1 packed, both reuse), same 1/96,
+INT8 65536 and long work gates. Require 160 calls via
+the selected branch. Apply 5% clock limit and require
+both paired attention intervals lower for mechanism.
+Evaluate prompt time in each clean direction separately,
+both required for PP advancement, inspect first T and TG.
+Stop on mismatch or fault. Retire after review.
+
+##### Dual-level QK results
+
+d10051b9ba validation succeeded with 160 pairs, all
+1342177280 finite FP32 values bit-identical, same INT8
+audit 32 ID digest, 10676/19200 hits, 20/47 drafts,
+13 visits. Eight independent long launches each reported
+160 ESIMD calls, reproduced 1805 IDs, 128 answer lines,
+1570/1584, 534992 hits and 235 visits. No detected
+driver fault. Columns as sampled prompt, then tags,
+control ns, span ns and sampled attention calls/ns.
+
+    regular 0 profile 16887.1 1940.5 16.945428 12353.3 146.1 29.252036
+    regular 1 profile 16915.2 1937.3 16.973223 11868.5 152.1 28.795003
+    regular 1 profile 16929.3 1935.6 16.989454 11888.3 151.8 28.829438
+    regular 0 profile 16914.4 1937.3 16.972762 11896.1 151.7 28.822126
+    regular 0 clean 16675.2 1965.1 16.73364 11912.5 151.5 28.599333
+    regular 1 clean 16679.5 1964.6 16.737989 11880.9 151.9 28.572253
+    regular 1 clean 16682.6 1964.3 16.74188 11890.6 151.8 28.585622
+    regular 0 clean 16653.7 1967.7 16.713543 11880 151.9 28.546476
+
+    1067 1129531 15559344480 10/113213698
+    1067 1194635 15588818959 10/114055468
+    1067 1132500 15580970990 10/115366927
+    1067 1188698 15563949375 10/113914633
+
+All profile overheads under 2%. Attention grew by 0.84
+and 1.45 ms per ten sampled chunks. PP lost both orders
+(+4.3 and +28.9 ms), first T also lost both. TG split.
+Reject packed QK alone. Fewer DPAS calls did not improve
+elapsed time. No proof of the underlying hardware limit.
+Retire /tmp/strata-row-engine-ho2cvfvn after comparing 16 products from
+1f35e1ff16 and d10051b9ba. Next test only reducing unused
+head lanes in the INT8 probability path. Reuse the exact
+comparison harness with the original QK and PV arithmetic.
+
+##### Live probability lanes build
+
+Indexed clean QK pairs. Verified and retired all 16
+products (175094892 bytes). Remove packed QK. Same build
+recipe and private MIT G25 path, instead test one change
+inside INT8 PV. Score rows have 16 heads but the last
+eight are dead for G=8. Restrict the SLM load, exp2,
+sum, scale and split to the first eight, preserving
+score pitch and DPAS input, output and reduction order.
+Original body retained in the control. Same 160-pair
+finite bitwise gate. No claim that halving live lanes
+halves hardware operations. Retain for parity and timing
+only, pin new manifest before launching.
+
+##### Live probability lanes comparison
+
+Build 9b306aafd8 at /tmp/strata-row-engine-lz4mzd4s. Same controller
+and predeclared plan as Dual-level QK comparison except
+STRATA_ROW_REPEAT=pv and the corresponding ROWPV modes.
+Check validation first, then regular on parity success.
+Same work gates, sample overhead, component, PP and
+decode decisions. Stop on mismatch or fault.
+
+##### Live probability lane results
+
+6aeb05a6e9 passed all 160 validation pairs (1342177280
+finite FP32 values, bit-identical), same 32 IDs as the
+INT8 audit and 10676 hits. Each long launch took the
+intended ESIMD branch 160 times and passed the pinned
+C++ work and answer checks. No driver faults observed.
+Columns and queue sample fields as Dual-level QK results.
+
+    regular 0 profile 16924.9 1936.1 16.984732 11931.3 151.3 28.868265
+    regular 1 profile 16746 1956.8 16.805957 11899.1 151.7 28.657664
+    regular 1 profile 16762.3 1954.9 16.822711 11882.7 151.9 28.657137
+    regular 0 profile 16875.3 1941.8 16.935029 11874.6 152 28.76293
+    regular 0 clean 16718.8 1960 16.778969 11902.8 151.6 28.634313
+    regular 1 clean 16539.8 1981.2 16.60409 11966.8 150.8 28.523175
+    regular 1 clean 16549.3 1980.1 16.60966 11870.1 152.1 28.432503
+    regular 0 clean 16691 1963.3 16.750689 11917.8 151.5 28.621129
+
+    1067 1100625 15563996094 10/113270726
+    1067 1376302 15417067552 10/104521147
+    1067 1198385 15416339011 10/104879009
+    1067 1127916 15559653334 10/114412554
+
+Profile overhead below 2%. Attention down 7.72/8.33%.
+Clean PP improves in both orders (-179.0/-141.7 ms),
+first T also better. TG split, +64.0/-47.7 ms decode.
+Proceed to the paired summary workload on the same
+16 products. Same controller except capacity summary,
+4/16 adaptation, same arm order, clock gate, mechanism,
+PP, first T, TG and safety checks. Require prior 2892 IDs,
+1764/2600 acceptance, 894297 hits and 1129 visits.
+No release qualification. Retire after review.
+
+##### Live probability lane summary result
+
+f07baa078b passed all eight trials. Each process confirmed
+160 calls, 2892 pinned IDs, boundary 1707, 1764/2600
+accepted, 894297/1193280 hits, 1129 visits. No detected
+faults. Same columns as Dual-level QK results.
+
+    summary 0 profile 16914.4 1937.3 16.973486 40313.3 71.7 57.239581
+    summary 1 profile 16770.1 1954 16.828878 40147.7 72 56.929498
+    summary 1 profile 16785.3 1952.2 16.847248 40053.4 72.2 56.850699
+    summary 0 profile 16922.5 1936.4 16.983279 40159.4 72 57.094018
+    summary 0 clean 16704.5 1961.7 16.764286 40145.3 72 56.861491
+    summary 1 clean 16596.4 1974.5 16.656424 40097.8 72.1 56.706628
+    summary 1 clean 16519.2 1983.7 16.57906 40110.9 72.1 56.642452
+    summary 0 clean 16697.3 1962.5 16.757892 40924 70.7 57.633723
+
+    1067 1175208 15581211562 10/113525833
+    1067 1124011 15435767031 10/104572293
+    1067 1331666 15428212188 10/105289166
+    1067 1425677 15571027448 10/114505468
+
+Observer PP overhead below 2%. Attention down 7.89 and
+8.05 percent. Both prompt times (-108.1/-178.1 ms) and
+first T improve. Generation faster in both orders, but
+the controls span 72.0 to 70.7 tok/s. No causal TG gain
+attributed to a prefill-only kernel. Keep 8-lane PV as
+private PP candidate for the next packed score SLM and
+GDN comparisons. The 64-byte score pitch still wastes
+half the row. Verify shorter score reads and reductions
+independently, then combine. Keep phase isolation checks
+and mixed TG outcome for regular. No production default,
+broader accuracy, API or physical context qualification.
+Retire /tmp/strata-row-engine-lz4mzd4s from 9b306aafd8 after comparing
+all 16 products to f07baa078b. G25, overlay and unified
+fallback still needed.
+
+Indexed four clean PV pairs. Retired all 16 verified
+products (175094239 bytes). Pin a new build before the
+next candidate.
