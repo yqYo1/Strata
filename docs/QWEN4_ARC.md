@@ -26395,3 +26395,11 @@ loses both. 0.4 saves 1464.9 and 1426.4 ms despite
 unchanged output. Prompt time split for 0.4 and 0.7,
 both slower for 0.5. No adoption. Use the same pinned
 build for the lower confidence boundary before retirement.
+
+Repeat becf581364 protocol on c470509257 from the same
+path with 0.4 0.3 0.2 0.1 0.1 0.2 0.3 0.4. Prior exact
+0.4 workload pinned as the control. Same gates, common
+prefix and within-arm checks, no adoption. Test whether
+added lookups outweigh fewer windows at low confidence.
+Retire after review unless a changed output requires
+a matched-prefix check.

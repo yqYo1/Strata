@@ -280,7 +280,7 @@ def main():
         check(hashlib.sha256(wire).hexdigest()=="a3cf5ae81cdad1e37b79b2919d5f847c1a79d8054551ba2b47d51ff9d552bf88","long")
         expected={}
         reference=None
-        for c in "65477456":
+        for c in "43211234":
             verify()
             check(stamp(paths)==baseline,"assets")
             print("launch confidence",c,flush=True)
@@ -296,9 +296,9 @@ def main():
                   int(total)%320==0 and 0<=int(drafts[0])<=int(drafts[1]),"work")
             record=(data,drafts,count,total,len(gpu))
             check(expected.setdefault(c,record)==record,"within-arm drift")
-            if c=="6":
+            if c=="4":
                 check(record==("f48aa02018febb951c8ca7ded301b94a3f2237f16e49bf77be519a21e90c8415",
-                               [b"1617",b"1977"],785770,b"1040960",1276),"control")
+                               [b"1764",b"2600"],894297,b"1193280",1129),"control")
         verify()
         print("CONFIDENCE PASS",flush=True)
         return
