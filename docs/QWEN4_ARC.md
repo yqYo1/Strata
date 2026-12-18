@@ -17120,3 +17120,13 @@ layout change. No whole-model claim. Retire temporary files.
     clean 2774 aac56a0e543ba68be3d1d317fa57dec3cf711b9dfe288795d95d437295bcd0ba
     screen 57250784 89081115c333da3e1186cda702c01d62cfc67c3ebb1545f0cf04beb2340a9cf2
     trace 108727 e901bcf8080ecd05f875459ad0066415cee6b5c8bd6125d0d82aab0b6f6bf934
+
+G23 panel consumer through 172999cb87 ended. Prior qualification
+holds and the separate ordinary/unified fallback builds remain.
+Retire G23 panel for the G24 prefill comparison after repeat
+source, recipe, products, ownership and generation verification.
+Original aba8448186 build and staged source 2583371cac5b80cca1006b307d26c41d56ec74e413de4d25bfec1e80f13b6e38
+remain recoverable. G23 panel 174 files 565560811 bytes,
+sorted file hash list SHA256 b47cb2f430093a8fd5adece489ad4f2a52ae85a6c27f4264d964091cf8ec138f.
+The G23-specific archive tests remain historical inputs. Bind any
+future mixed-loader comparison to its new archives prospectively.
