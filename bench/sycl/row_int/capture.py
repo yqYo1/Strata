@@ -19,7 +19,7 @@ STATE = HOME / ".local/state/strata-sycl/qwen4-arc-0178-opt-panel"
 BUILD = STATE / "build"
 PREFILL = SOURCE / "engine/sycl/src/prefill/prefill.cpp"
 PROBE = r"""
-            if (l == 0 || l == 5 || l == 39) {
+            if (l == 10 || l == 24 || l == 31) {
                 const char* root = std::getenv("STRATA_ROW_CAPTURE");
                 if (!root || W_mw != 32768 || K != 8 || N != 2048 || NEr != 256)
                     throw std::runtime_error("unexpected capture scope");

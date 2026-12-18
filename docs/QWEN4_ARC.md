@@ -23146,3 +23146,126 @@ coverage spans the three Q8_0 gate/up formats. The actual pack
 also has 27 Q4_K/Q4_K layers and two Q4_K/Q6_K layers. Check
 both before extrapolating. The separate L2 placement replay
 and physical 40-layer overlay handoff remain open.
+
+### Q4_K gate/up coverage
+
+The native pack's largest class by layer count was not represented
+in 4fa481217f. Repeat the de8188ec39 observer build changing only
+the three layer IDs in its generated injection. Layers 10 and 24
+use Q4_K throughout, 31 has Q6_K down. Preserve G25 and all prior
+admission checks. Use the same c7033f9f31 token plan and exact
+request digest after pinning the build, then retire the temporary
+observer after validating captured inputs. No observer speed
+sample. Stop on any error. Use original 0,5,39 banks alongside
+these new ones for the next matched comparison.
+
+Observer built at dbe68db46782d087088db28c029686cea73dc9fb in /tmp/strata-row-capture-5me8m0ok.
+    {"prefill.cpp": [498337, "f51262d28db0512eabbdb8c277425a158836ac4726b6d9aa97f92d3a29fbad78"], "prefill.cpp.o": [1378112, "526fa76b4123851f7a029d17962d530c08ec67c28b74e65b3566935f8ef06b4c"], "libstrata_prefill.a": [7373220, "f60275766004f56dcebf3d0e0e50eb51a805ada1479a1f321166004181c8b07e"], "strata": [165248080, "4be6445e324a1bf60d9e20e134063837e02564f0513bcf89ddc7f5d170fbec2d"]}
+Use STRATA_ROW_OBSERVER and /usr/bin/python3 -IB
+bench/sycl/row_int/observe.py HEAD, with the new products and
+layer IDs. Check exact previous token digest before launch.
+Apply the committed c7033f9f31 validation and stop conditions.
+
+Observer fc6c3d129d48c640aeda3c881496b4df5e1962e2 passed. Same token
+digest as c7033f9f31. 32769 read, 32768 rows, chunk 2048, 957
+slots lent and refilled, 5/10 accepted. No driver match. After
+checking original compile and link inputs, generated source and
+four hashes, retired /tmp/strata-row-capture-5me8m0ok. Keep
+/tmp/strata-row-banks-28yokyva for this comparison only.
+
+    layer10 51e2ca3d9694c979a34cbfa4c04d10aa1229283da75332247e44e98b9718857d 0 8312 254
+    layer24 5acd8c93f6e935fb568029f7b19986939d111ee4b7514805672a050de030008e 0 15917 251
+    layer31 701c5266aaaab1223cdb6003791061d8d6ee7d0b39ebb78f7f201e3bcd659303 0 12337 255
+
+Repeat 4fa481217f with all six banks. Add STRATA_ROW_EXTRA for
+these Q4_K inputs. Keep original STRATA_ROW_BANKS for 0,5,39.
+Load the matching GGUF plane sizes for Q4_K gate/up.
+Same validation and speed criteria, both clean orders on each
+of six layers. Require original six reference hashes, check
+new layer stock output repeat and row AVX2 exactly. Stop on
+errors. Preserve hashes and outcomes before retiring both
+sets of raw inputs. No production change or weighted model
+estimate. Five format pairs do not cover all routing patterns.
+
+Results at 8c0637370810af137d9230619662f8059bbe1adc.
+    component (65368, '0ef139a9579ce5def8dcbc611c946c6ed8bfc6f25012e39a14225a3495a671c8') (59877296, 'cd52470c43f52bec0643cb477fde592c81d067735ad7a53e69b23da9f70d59a8')
+    order -1
+    oracle 0 d2c2a4ef17aa7b4f9f766e9c0044cee3d3fdb4ad4193261c005dba91c3f52124
+    stock 0 676f2ea6685cbe000d36005c9fd67f0e011c21ef40bc0cc052285351eaa0a04a
+    oracle 5 43a18b35bbb2627d9a92c0302e22a6512110023ba68da52cf183d7e464ef6918
+    stock 5 4dfac827d4a3d09e4f6d848a1c4ecd83e1a1b1d5057a13acaeca8ae9cc3f33fb
+    oracle 39 fdec3ca756461db4343a280cdee0f9aa67e4195c418be1bdd9cae42606f24561
+    stock 39 99d462f8b2cfcf1b01ae5df1a64406726e14fc7ab8f662d0b9b5a2f9c2b4bf39
+    oracle 10 f0a6015f5929a0b38429bd4782d580e585dbb72f0fb0a19648f3fcccea47ad16
+    stock 10 2263ba7336d427c42ed5f3aec5a030a1c16f90f8add9afaabbe207049a175fe0
+    oracle 24 bde6ca91daf46d347bcda8bbfa96260e567f9d69a750d4f66f485f38724c5206
+    stock 24 3dfd576e19065622afa353084fcccbb7d45b30bace3515192da29054a4ed501e
+    oracle 31 3e5ed741ebe1d2cd7c657ae5ddffa5c820f32a14af6996b5f7bd920e1e5e1653
+    stock 31 6e55499dfd48aeda98b6e8ec3962facab4d5ceb3d8f4b3127781e51c3a28bcfb
+    layer 0 groups 36 padded 265920
+    layer 5 groups 37 padded 265760
+    layer 39 groups 36 padded 265856
+    layer 10 groups 40 padded 265952
+    layer 24 groups 39 padded 266336
+    layer 31 groups 39 padded 265952
+    PASS
+
+    order 2
+    layer 0 groups 36 padded 265920 87950.513 71811.237 70438.462 86249.911 87780.724 71961.669 70442.670 86430.361 87706.454 71830.943 70444.263 86339.349
+    layer 5 groups 37 padded 265760 88905.431 72224.414 71113.743 88226.583 88916.111 72189.829 71121.638 87888.817 88893.118 72089.691 71312.097 87953.789
+    layer 39 groups 36 padded 265856 88932.622 72302.270 71273.353 88068.866 88977.096 72325.294 71325.651 89459.023 88952.740 72217.791 71428.015 88214.119
+    layer 10 groups 40 padded 265952 87007.447 72366.441 71531.089 86529.277 87401.589 72394.664 71646.546 86544.816 87158.411 72277.274 71667.636 86317.228
+    layer 24 groups 39 padded 266336 86615.188 72370.669 71688.585 86278.054 86391.858 72201.861 71549.814 86027.221 86682.686 72336.935 71664.530 86151.546
+    layer 31 groups 39 padded 265952 86573.440 72687.345 71831.434 85697.560 86450.789 72605.121 71787.812 85702.530 86282.312 72651.608 71842.234 85857.902
+    PASS
+
+    order 0
+    layer 0 groups 36 padded 265920 87848.691 71797.539 70484.708 86292.030 87801.171 71848.646 70493.214 86311.746 87910.566 72007.394 70376.483 86398.229
+    layer 5 groups 37 padded 265760 89341.521 72274.297 71123.280 88161.600 89067.515 72136.037 71288.752 88187.558 88941.998 72143.070 71133.950 88241.339
+    layer 39 groups 36 padded 265856 88868.540 72323.870 71380.945 88209.369 89044.080 72250.452 71442.340 87966.972 88889.930 72385.005 71303.820 88138.325
+    layer 10 groups 40 padded 265952 87243.631 72297.530 71609.544 86606.000 87237.118 72464.535 71545.975 86534.986 87297.502 72272.843 71529.314 86521.752
+    layer 24 groups 39 padded 266336 86770.620 72379.695 71646.975 86080.620 86657.547 72240.363 71601.610 86012.352 86677.134 72265.950 71552.027 85966.095
+    layer 31 groups 39 padded 265952 86438.945 72709.446 71856.721 86122.660 86412.054 72680.981 71735.081 85658.396 87526.523 72660.183 71841.462 85638.990
+    PASS
+
+    order 1
+    layer 0 groups 36 padded 265920 86731.867 70412.080 71778.252 87838.139 86417.284 70476.491 71845.098 87996.347 86430.088 70505.185 72015.429 87932.497
+    layer 5 groups 37 padded 265760 88121.653 71323.125 72107.401 89018.101 88185.082 71364.193 72261.662 89059.309 88145.056 71361.387 72146.756 89314.128
+    layer 39 groups 36 padded 265856 87978.954 71538.270 72446.089 89081.449 88326.247 71311.884 72244.820 89073.014 88214.808 71453.450 72256.523 89010.987
+    layer 10 groups 40 padded 265952 86856.912 71535.444 72412.466 87621.411 86763.966 71530.255 72442.793 88579.895 86683.755 71674.717 72469.894 87301.238
+    layer 24 groups 39 padded 266336 85880.262 71573.977 72347.453 86697.972 86152.665 71724.180 72254.970 86714.834 86004.777 71672.623 72241.133 86801.507
+    layer 31 groups 39 padded 265952 85725.240 71880.945 72518.966 86446.228 85757.501 71852.150 72673.848 86568.918 85707.176 71858.593 72673.877 86596.922
+    PASS
+
+Mean ms per layer, six samples per arm. Ratio is G25 serial
+time divided by row linked4 time.
+
+|Layer|G25 serial|row serial|row linked4|G25 linked4|Ratio|
+|---|---:|---:|---:|---:|---:|
+|0|87.888|71.882|70.458|86.430|1.2474|
+|5|89.124|72.178|71.266|88.174|1.2506|
+|10|87.547|72.393|71.571|86.661|1.2232|
+|24|86.720|72.288|71.629|86.016|1.2107|
+|31|86.665|72.653|71.837|85.768|1.2064|
+|39|88.995|72.318|71.405|88.139|1.2463|
+
+All five comparisons passed on each layer in both clean
+orders. The six original output hashes matched 4fa481217f.
+The added layers also passed AVX2 and stock repeat checks.
+This covers five native format pairs on six routed banks,
+including split experts. It establishes resident component
+speed only. Excludes staging, transfer, router, dense and
+attention layers. No new quality result. Preserve pending
+40-layer placement, quality and mixed decode tests.
+
+The controller retired build products. The consumers of
+/tmp/strata-row-banks-5f_a5jgt (c7033f9f31) and
+/tmp/strata-row-banks-28yokyva (fc6c3d129d) are complete.
+Retire the six 136314880-byte files after matching their
+individual digests recorded above. For regeneration use each
+observer at the corresponding original revision with its
+recorded build and input contract. Keep G25 for the L2 replay.
+
+Both bank directories removed under the lock following digest
+verification. Six raw files retired, 817889280 bytes. No live
+job or active fixture depends on these paths.

@@ -119,7 +119,7 @@ void live_gpu(int order,int layer,const uint8_t* records,const float* signs,cons
                         int expert=(g.weight[i]-d.records)/Layout::stride(layer);
                         int o=g.offset[i],m=g.offset[i+1]-o;
                         auto record=d.stock+expert*legacy.stride;
-                        constexpr int plane=1024*1024/32*34;
+                        int plane=LegacyLayer::plane_bytes(legacy.gate);
                         auto gate=d.gu16+(i%2)*2*1024*1024;
                         auto down=d.dn16+(i%2)*1024*1024;
                         strata::kernels::iq_dequant_expert_f16(legacy.gate,legacy.down,record,
