@@ -17393,3 +17393,17 @@ loops before allowing either. No G21 causal finding.
 
     source f9fdf4087e243414f29d86c82572bbf68d934040b88620f492397bbb7ec03267
     probe 17000 c9c25c5de326dbc3dc46e0e28cb6058aa179ebed73cf51db8935319df41b57b3
+
+##### G25 serial slot guard screen
+
+Keep patch 42 outside the build chain until G24 retirement.
+With a device table and pending swaps require blocking publication
+in serve and standalone serial decode. Keep host-only scheduling.
+Check the latched async error before standalone commit too.
+Same pinned G24 inputs and invocation as 35e6a68b11. Compare
+extracted decisions on original and patched source for both loops.
+Require the prior three counterexamples in each original, zero
+in each patched, and success of all blocking controls. Stop on
+disagreement. Modeled successful event completion only. Record
+digests and retire test binaries. G25 still needs full build and
+device validation before promotion.

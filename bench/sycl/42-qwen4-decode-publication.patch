@@ -1,0 +1,39 @@
+--- a/engine/sycl/src/program/generate.cpp
++++ b/engine/sycl/src/program/generate.cpp
+@@ -13514,7 +13514,11 @@
+                 // expert ran on the GPU or the CPU (they round differently) depended on the copy's timing
+                 // (STRATA_ADAPT_NOWAIT=1: 0.1.37's non-blocking query, the A/B)
+                 auto apply0 = exchange_timing ? DecodeInterval::start() : DecodeInterval::Sample{};
+-                if (adapt_nowait()) apply_pending(false);
++                // A reused slot cannot stay visible under its old device ID.
++                // A deferred host update is safe only without a device table.
++                if (!pending.empty() && (d_res || !stages.empty()))
++                    apply_pending(true, exchange_timing ? &exchange : nullptr);
++                else if (adapt_nowait()) apply_pending(false);
+                 else if (pending.empty() || ++pending_age >= adapt_lag())
+                     apply_pending(true, exchange_timing ? &exchange : nullptr);
+                 if (exchange_timing) exchange.apply.add(apply0);
+@@ -14704,6 +14708,10 @@
+                                  pending.size());
+                 return;
+             }
++            if (dpct::strata_common_async_failed.load()) {
++                std::fprintf(stderr, "FATAL adaptive transfer before residency publication\n");
++                std::exit(1);
++            }
+             if (trace_pending)
+                 std::fprintf(stderr, "strata: PENDING landed, %zu experts become resident\n", pending.size());
+             unpin_blobs(pin_live);
+@@ -14983,8 +14991,10 @@
+             // #463: the previous adapt round's copies land first - with a non-blocking query, whether a swapped-in
+             // expert ran on the GPU or the CPU (they round differently) depended on the copy's timing
+             // (STRATA_ADAPT_NOWAIT=1: 0.1.37's non-blocking query, the A/B)
+-            if (adapt_nowait()) apply_pending(false);
+-                else if (pending.empty() || ++pending_age >= adapt_lag()) apply_pending(true);
++            // The device table still points at the slot being overwritten.
++            if (!pending.empty() && d_res) apply_pending(true);
++            else if (adapt_nowait()) apply_pending(false);
++            else if (pending.empty() || ++pending_age >= adapt_lag()) apply_pending(true);
+             if (!ver.run(T, window.data(), p, &drive_pool_multi, &drive, outv.data(), err)) {
+                 std::fprintf(stderr, "strata generate: %s\n", err.c_str());
+                 if (strata::device_is_lost() || strata::is_device_lost(err)) device_lost_exit(1);

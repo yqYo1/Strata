@@ -21,11 +21,30 @@ def verify():
     return git("rev-parse", "HEAD")
 
 
-def fixture():
+PATCH = Path(__file__).with_name("42-qwen4-decode-publication.patch")
+
+
+def fixture(serial, fixed):
     s = SRC.read_text()
+    if fixed:
+        check(sha(Path("/usr/bin/patch").read_bytes()) ==
+              "fddc0deb3d3ddc0ab68670b10b1da2d32ff36d1218a214595ddb7f5a33a2ab86", "patch")
+        check(subprocess.check_output(["git", "show", "HEAD:" + str(PATCH.relative_to(ROOT))],
+                                     cwd=ROOT) == PATCH.read_bytes(), "patch source")
+        s = subprocess.check_output(["/usr/bin/patch", "--batch", "--fuzz=0", "--silent",
+                                     "-o", "-", SRC], input=PATCH.read_bytes(), env=ENV).decode()
     flags = s[s.index("bool adapt_nowait()"):s.index("/// --adapt-async: one background")]
-    gate = s[s.index("if (wait) adapt_ev->wait_and_throw();"):s.index("            if (obs) {", s.index("if (wait) adapt_ev->wait_and_throw();"))]
-    decision = s[s.index("if (adapt_nowait()) apply_pending(false);"):s.index("if (exchange_timing) exchange.apply.add")]
+    start = s.index("if (wait) adapt_ev->wait_and_throw();", s.index("int64_t adapt_rounds = 0;") if serial else 0)
+    if serial:
+        gate = s[start:s.index("            if (trace_pending)\n                std::fprintf", start)]
+        pos = s.rindex("// (STRATA_ADAPT_NOWAIT=1:")
+        decision = s[s.index("\n", pos):s.index("if (!ver.run(", pos)]
+    else:
+        gate = s[start:s.index("            if (obs) {", start)]
+        pos = s.index("auto apply0 = exchange_timing")
+        decision = s[s.index("\n", pos):s.index("if (exchange_timing) exchange.apply.add", pos)]
+    if fixed and serial:
+        check("strata_common_async_failed" in gate, "generate async guard")
     return ("""
 #include <algorithm>
 #include <cstdlib>
@@ -35,6 +54,7 @@ namespace sycl::info {
     namespace event { struct command_execution_status {}; }
     enum class event_command_status { pending, complete };
 }
+namespace dpct { struct { bool load() { return false; } } strata_common_async_failed; }
 struct Event {
     bool done;
     void wait_and_throw() { done=true; }
@@ -51,6 +71,9 @@ int main(int argc,char** argv) {
     int pending_age=0,exchange=0;
     bool exchange_timing=false;
     int device[2]={7,-1},host[2]={-1,-1};
+    int* d_res=device;
+    std::vector<int> stages;
+    bool trace_pending=false;
     auto apply_pending=[&](bool wait,int* obs=nullptr) {
 """ + gate + """
         host[1]=7;
@@ -73,23 +96,29 @@ def main():
     rev = verify()
     for path, expected in PINS.items():
         check(sha(Path(path).read_bytes()) == expected, path)
-    source = fixture()
+    for serial in (False, True):
+        for fixed in (False, True):
+            run(rev, serial, fixed)
+
+
+def run(rev, serial, fixed):
+    source = fixture(serial, fixed)
     with tempfile.TemporaryDirectory(prefix="q4-lag-") as tmp:
         exe = Path(tmp) / "probe"
         subprocess.run(["/usr/bin/g++", "-std=c++17", "-O2", "-x", "c++", "-", "-o", exe],
                        input=source, env=ENV, check=True, timeout=30)
         binary = sha(exe.read_bytes())
-        print(rev, sha(source), exe.stat().st_size, binary)
+        print(rev, serial, fixed, sha(source), exe.stat().st_size, binary)
         for lag, nowait in [(1, 0), (2, 0), (1, 1)]:
             env = dict(ENV, STRATA_ADAPT_LAG=str(lag), STRATA_ADAPT_NOWAIT=str(nowait))
             for ready in range(2):
                 for block in range(2):
                     check(verify() == rev and sha(exe.read_bytes()) == binary, "changed")
                     out = subprocess.check_output([exe, str(ready), str(block)], env=env, timeout=5)
-                    stale = not block and (lag == 2 or (nowait and not ready))
+                    stale = not fixed and not block and (lag == 2 or (nowait and not ready))
                     check(out == (b"stale\n" if stale else b"published\n"), out)
                     print(lag, nowait, ready, block, out.decode().strip())
-        check(verify() == rev and fixture() == source and sha(exe.read_bytes()) == binary, "retirement")
+        check(verify() == rev and fixture(serial, fixed) == source and sha(exe.read_bytes()) == binary, "retirement")
 
 
 if __name__ == "__main__":
