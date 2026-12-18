@@ -114,11 +114,17 @@ def main():
         guard(overlay=True)
         check_banks()
         check(identity()==binary and stamps()==before,"source or artifact changed")
-    for order in ((-1,) if stem=="overlay" and os.environ.get("STRATA_ROW_PARITY")=="1" else (-1,2,0,1)):
+    orders = (-1,2,0,1)
+    if stem=="overlay":
+        if os.environ.get("STRATA_ROW_PARITY")=="1":
+            orders = (-1,)
+        elif os.environ.get("STRATA_ROW_MIX")=="1":
+            orders = (-1,5,3,4)
+    for order in orders:
         verify()
         print("order",order,flush=True)
         child=environment.copy()
-        if order in (0,1):
+        if order in (0,1,3,4):
             child.pop("UR_ENABLE_LAYERS")
         start=int(time.time())
         try:
@@ -156,6 +162,14 @@ def main():
                         check(row[:3]==["us",str(layer),str(shape)] and len(row)==19
                               and all(0<float(v)<1.e6 for v in row[3:]),"panel samples")
             check(list(lines)==["PASS"],"panel coverage")
+        elif order>=3:
+            lines=iter(log.splitlines())
+            for batch in (1,2,8):
+                for cpu in (0,1,2,4,8):
+                    row=next(lines).split()
+                    check(row[:3]==["mix",str(batch),str(cpu)] and len(row)==11
+                          and all(0<float(v)<1.e6 for v in row[3:]),"combine samples")
+            check(list(lines)==["PASS"],"combine end")
         elif order>=0:
             lines=iter(log.splitlines())
             for layer in (0,5):
@@ -165,7 +179,7 @@ def main():
                           and all(0<float(v)<1.e6 for v in row[4:]),"samples")
             check(list(lines)==["PASS"],"end")
         else:
-            check(log.strip()=="PASS 10240 records 80 jobs 655360 outputs 163840 scalar 10 rejects 165 plans 2268 hits","coverage")
+            check(log.strip()=="PASS 10240 records 80 jobs 655360 outputs 163840 scalar 10 rejects 165 plans 2268 hits 263 mixes","coverage")
         print(log,flush=True)
         verify()
     for path in oracle:

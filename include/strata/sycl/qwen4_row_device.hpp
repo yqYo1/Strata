@@ -195,4 +195,35 @@ inline void grouped(sycl::queue& q,int layer,int batch,Plan plan,bool staged,
     if(layer<5) project_device<true,false,wide>(q,batch,plan,mem,output);
     else project_device<true,true,wide>(q,batch,plan,mem,output);
 }
+
+// The planner gives each token a byte of CPU ownership in router order.
+// Both producers write absolute slot rows. Submit after CPU publication
+// and the shared expert join. Keep mapped rows live through completion.
+template<bool direct>
+inline void combine(sycl::queue& q, int batch, const uint8_t* cpu_mask,
+                    const float* mapped, float* parts, const float* weights,
+                    const float* shared, float* output) {
+    if(!q.is_in_order() || batch<1 || batch>8 || !cpu_mask || !mapped ||
+       !parts || !weights || !shared || !output)
+        throw std::invalid_argument("row-v1 combine arguments");
+    constexpr int n=Layout::hidden;
+    if constexpr(!direct) {
+        q.parallel_for(sycl::range<1>(batch*8*n),[=](sycl::id<1> idx) {
+            int i=idx[0], slot=i/n;
+            if(cpu_mask[slot/8] & (1u<<(slot%8))) parts[i]=mapped[i];
+        });
+    }
+    q.parallel_for(sycl::range<1>(batch*n),[=](sycl::id<1> idx) {
+        int i=idx[0], t=i/n, col=i%n;
+        unsigned mask=direct ? cpu_mask[t] : 0;
+        auto row=[&](int k) {
+            const float* src=(mask & (1u<<k)) ? mapped : parts;
+            return src[(8*t+k)*n+col];
+        };
+        float sum=row(0)*weights[8*t];
+#pragma unroll
+        for(int k=1;k<8;++k) sum=sycl::fma(row(k),weights[8*t+k],sum);
+        output[i]=sum+shared[i];
+    });
+}
 }  // namespace strata::sycl_backend::qwen4_row::decode

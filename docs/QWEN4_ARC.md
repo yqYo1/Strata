@@ -24089,3 +24089,35 @@ Next test uneven routing and reduction under mixed placement.
 G25 and overlay retained for their respective open checks.
 
 Indexed the four paired CPU component comparisons without extrapolating TG.
+
+### Row-v1 mixed decode reduction
+
+G22 identified two redundant passes in the native plan. Test
+our sparse absolute output with real row-v1 expert weights.
+Independent code using the pinned Niko MIT native_moe FP32
+contract, no imported source. New decode-only combine takes
+one ownership byte per token. Compare copying mapped CPU rows
+into vacant device slots then reducing against reading directly
+in the ordered reduction. Each CPU hit requests 8192 bytes,
+independent of strategy. No PCIe saturation assumption.
+
+Run pinned overlay.py as in 8139665231 with STRATA_ROW_MIX=1
+instead of PARITY, full host/device rebuild. Keep all prior gates.
+Order -1 adds 263 mixed cases. All layers batch 8, 0/1/2/4/8
+CPU slots per token, then L5 batches 1..7 with 0..8. Synthetic
+tokens, router weights and shared rows, rotating slot assignments,
+uneven groups, CPU pairs and odd tail, staged device split.
+Check assignment, every GPU row, CPU pairs vs AVX2 singles,
+ordered FP32 first product, seven FMAs and shared add bitwise
+plus double bound 6e-7 times absolute term sum + 1e-37, guards,
+unowned mapped NaNs and device holes. Stop on fault or mismatch.
+
+Then order 5 UR rehearsal and clean 3 and 4 (independent
+processes). Batch 1/2/8 at L5 and 0/1/2/4/8 mapped rows per
+token. Two warm samples then 01100110 and inverse, 0 copy,
+1 direct. Wall us per call through queue completion, 64 repeats
+per sample with the same addresses, map and expert data.
+Require exact outputs after each block and lower mean in both
+orders by shape for follow-up. This excludes mask generation,
+publication, expert execution and overlap. No end-to-end or
+quality decision. Retire temporary products after verification.
