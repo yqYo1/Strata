@@ -16701,3 +16701,9 @@ Same sample columns. Retire logs and binary after checks.
     clean 1174 6d3055bfcb6445c6dd9167a5b8241f817ce85489583a58ea4ae8ff25c620eb7c
     screen 56925120 d99c1d587a53e6014268548937a72f6afad63d093d13e848330e201726f32ffa
     trace 159234 47d1f84bcf2ec183d58cdb766bf868a069756337e037705f740b354fcaac6164
+
+Repeat 995ce7b036 on L0 at fixed fused hidden preparation and
+eight-token maximum down tile from 9290c7e1cc. 39 submissions.
+Compare GU and fused hidden bytes directly and same final guards,
+four rounds, contrasts, failure stops and retirement. Q6_K halves
+use separate signed scales and the tested integer correction.

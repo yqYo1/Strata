@@ -16,6 +16,16 @@ static void pair_row(const Byte* w,const Quantized<K>* x,Route rt,sycl::sub_grou
             sc=g<4?w[4+g]&63:(w[g]>>6)*16+(w[8+g]&15);
             mn=g<4?w[8+g]&63:(w[4+g]>>6)*16+(w[8+g]>>4);
             d=fp16(w); m=fp16(w+2);
+        } else if constexpr(F==q6) {
+            auto codes=[&](int pos) {
+                auto low=plane(w+64*(g/4)+32*(g%2)+pos,k%2);
+                auto high=plane(w+128+32*(g/4)+pos,k%2);
+                return ((low>>(4*((g/2)%2)))&0x0f0f0f0fu) |
+                       (((high>>(2*(g%4)))&0x03030303u)<<4);
+            };
+            lo=codes(0); hi=codes(16);
+            d=fp16(w+208);
+            sc=int8_t(w[192+2*g]); mn=int8_t(w[193+2*g]);
         } else {
             static_assert(F==q8);
             lo=plane(w+34*g+2,g%2==0);
@@ -33,6 +43,10 @@ static void pair_row(const Byte* w,const Quantized<K>* x,Route rt,sycl::sub_grou
                 v+=dot4(hi[j],word(bytes+16+4*j));
             }
             float e=d*(sc*u),o=d*(sc*v);
+            if constexpr(F==q6) {
+                e=d*(sc*(u-32*a.sum[16*k+2*g]));
+                o=d*(mn*(v-32*a.sum[16*k+2*g+1]));
+            }
             if constexpr(F==q4) {
                 e-=m*(mn*a.sum[16*k+2*g]);
                 o-=m*(mn*a.sum[16*k+2*g+1]);
@@ -53,7 +67,8 @@ static void pair_row(const Byte* w,const Quantized<K>* x,Route rt,sycl::sub_grou
 template<int F,int K>
 static void pair_tile(const Byte* w,const Quantized<K>* x,Route rt,sycl::sub_group sg,
                       float* out,int pos) {
-    if(rt.width==4) pair_row<F,K,4>(w,x,rt,sg,out,pos);
+    if(rt.width==8) pair_row<F,K,8>(w,x,rt,sg,out,pos);
+    else if(rt.width==4) pair_row<F,K,4>(w,x,rt,sg,out,pos);
     else if(rt.width==2) pair_row<F,K,2>(w,x,rt,sg,out,pos);
     else pair_row<F,K,1>(w,x,rt,sg,out,pos);
 }
@@ -64,12 +79,12 @@ static void paired(sycl::queue& q,const Byte* w,int stride,const Quantized<K>* x
     q.parallel_for(sycl::nd_range<1>(tiles*width*8,128),[=](sycl::nd_item<1> it)
                    [[sycl::reqd_sub_group_size(16)]] {
         int i=it.get_global_linear_id()/8,pos=i%width;
-        auto rt=route->tile[2][i/width];
+        auto rt=route->tile[K==n?2:3][i/width];
         auto base=w+rt.expert*stride;
         auto sg=it.get_sub_group();
         if constexpr(K==n) {
             if(pos<rows) pair_tile<q4>(base+pos*q4,x,rt,sg,y,pos);
             else pair_tile<q8>(base+rows*q4+(pos-rows)*q8,x,rt,sg,y,pos);
-        } else pair_tile<q4>(base+rows*(q4+q8)+pos*(q4/4),x,rt,sg,y,pos);
+        } else pair_tile<q6>(base+rows*(q4+q8)+pos*(q6/4),x,rt,sg,y,pos);
     });
 }

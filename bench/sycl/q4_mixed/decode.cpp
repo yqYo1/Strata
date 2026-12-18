@@ -392,7 +392,7 @@ int main(int argc,char** argv) {
     auto qx=sycl::malloc_device<Byte>(tokens*n/32*36,q);
     auto tmp=sycl::malloc_device<Byte>(prod::native_expert_scratch_bytes(jobs,rows),q);
     if(!md||!qx||!tmp) return 25;
-    for(int layer:{4}) {
+    for(int layer:{0}) {
       int d=layer?q4:q6;
       long up=layer?4944822784L:1630579968L,down=layer?4504281600L:1120832768L;
       std::vector<float> expected[2];
@@ -488,7 +488,9 @@ int main(int argc,char** argv) {
           meta.tok[i]=i%tokens;
       }
       q.memcpy(md,&meta,sizeof(meta)).wait_and_throw();
-      const auto gu_ref=y,z_ref=result;
+      const auto gu_ref=y;
+      std::vector<Hidden> href(jobs),hgot(jobs);
+      q.memcpy(href.data(),hx,jobs*sizeof(Hidden)).wait_and_throw();
       auto step=[&](int arm) {
           if(!arm) {
               prod::quantize_q8_1_rows(raw,tokens,n,qx,&q);
@@ -501,10 +503,9 @@ int main(int argc,char** argv) {
           prepare_gpu(q,raw,x);
           if(arm==2||arm==4) paired(q,weights[b],stride,x,out,route,plan.size[2]);
           else decode<2,q4>(q,weights[b],x,out,route,plan.size[2],stride);
-          finish(q,out,z);
-          prepare_gpu(q,z,hx,jobs);
-          if(arm>=3) paired(q,weights[b],stride,hx,down_y,route,plan.size[2]);
-          else launch_down<q4>(3,q,weights[b],stride,hx,down_y,route,plan);
+          prepare_gpu<true>(q,out,hx,jobs);
+          if(arm>=3) paired(q,weights[b],stride,hx,down_y,route,plan.size[3]);
+          else launch_down<q6>(4,q,weights[b],stride,hx,down_y,route,plan);
       };
       std::vector<float> verify(jobs*n+32),native;
       for(int arm=0;arm<5;++arm) {
@@ -513,9 +514,9 @@ int main(int argc,char** argv) {
           q.memcpy(verify.data(),down_y,verify.size()*4).wait_and_throw();
           if(arm==2||arm==4) {
               q.memcpy(y.data(),out,y.size()*4).wait_and_throw();
-              q.memcpy(result.data(),z,result.size()*4).wait_and_throw();
+              q.memcpy(hgot.data(),hx,jobs*sizeof(Hidden)).wait_and_throw();
               if(memcmp(y.data(),gu_ref.data(),y.size()*4) ||
-                 memcmp(result.data(),z_ref.data(),result.size()*4)) return 29;
+                 memcmp(hgot.data(),href.data(),jobs*sizeof(Hidden))) return 29;
           }
           if(!arm) native=verify;
           else if(memcmp(verify.data(),expected[1].data(),verify.size()*4)) return 24;
