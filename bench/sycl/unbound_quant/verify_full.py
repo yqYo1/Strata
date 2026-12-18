@@ -25,8 +25,9 @@ def guard():
     def git(*args):
         return subprocess.check_output(["git", *args], cwd=REPO)
     rev = git("rev-parse", "HEAD").decode().strip()
-    verify(sys.argv[1:] in ([rev], [rev, "--prefix"], [rev, "--wait-shards"], [rev, "--promotions"]),
-           "expected full source revision and optional --prefix or --wait-shards or --promotions")
+    verify(sys.argv[1:] in ([rev], [rev, "--prefix"], [rev, "--wait-shards"], [rev, "--promotions"],
+                           [rev, "--row-prefix"], [rev, "--row"]),
+           "expected source revision and valid evaluation mode")
     verify(sys.flags.isolated and sys.dont_write_bytecode, "use -IB")
     paths = git("ls-files", "--", str(HERE.relative_to(REPO)), "tools/gguf_reader.py",
                 "docs/QWEN4_ARC.md").decode().splitlines()
@@ -53,7 +54,7 @@ if __name__ == "__main__":
     from full_weights import ROOT, SHARDS
     verify(digest(Path(hf.__file__)) == "6e0bac4c340c90ece8ecfceb5e7ce461266c76c5ea762546377bbf83dee0d9ce",
            "decoder")
-    prefix = sys.argv[-1] == "--prefix"
+    prefix = sys.argv[-1] in ("--prefix", "--row-prefix")
     checks = dict(zip(SHARDS, ("fe484b6fa33a1e400ad4fc07b7c997a666137cb023dbd02de165f931754f625d",
                                "4efe6316660dd33f098820555c7f94b5c4d8c895421185b228314be08c8fd651")))
     for line in (HERE/"bf16.sha256").read_text().splitlines():
@@ -85,7 +86,7 @@ if __name__ == "__main__":
         stamps[path] = (stat.st_ino, stat.st_size, stat.st_mtime_ns)
         print("verified", path.name, flush=True)
     guard()
-    evaluate(prefix, promoted)
+    evaluate(prefix, promoted, sys.argv[-1] in ("--row-prefix", "--row"))
     for path, stamp in stamps.items():
         s = path.stat()
         verify((s.st_ino, s.st_size, s.st_mtime_ns) == stamp, path)

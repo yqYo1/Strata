@@ -21783,3 +21783,24 @@ or predict speed with activation preparation. Next compare real
 expert weights and routed inputs with the production path before
 a whole-model decision. Preserve the G25 panel for separate fixed
 work replay and the existing validated builds.
+
+### Independent row-scaled reference on routed Unbound inputs
+
+Use the existing offline CPU quality venv, verify_full.py with
+the committed HEAD under -IB and the same four environment pins.
+Serialize with the measurement lock. First --row-prefix, then
+--row once if source, file, scale, budget, routing, mapping,
+finite output and widened integer checks pass. Stop on errors.
+Use existing 12 windows, teacher then GGUF then candidate,
+teacher BF16 source converted to FP32, matched GGUF Engram
+for both quantized arms, no KV compression. Require the six
+existing distribution gates over all 40 layers. A pass only
+permits a broader screen. No adoption or speed decision.
+
+Independently implement the advisor's 85/35 budget with M6
+on down 5–39 and M4 elsewhere. Use deterministic signed
+rotations and our peak-based neighborhood search, no GPTQ.
+Use scale rounded through half after prescaling. The offline
+reference consumes reconstructed integer codes, not GPU
+packets. Compare first routed expert per part and layer to
+INT64. Retain aggregate and per-window metrics, not tensors.

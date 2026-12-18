@@ -216,7 +216,7 @@ def finish(weights, cfg, states, labels, arms=ARMS):
 
 
 @torch.inference_mode()
-def evaluate(prefix=False, promoted=False):
+def evaluate(prefix=False, promoted=False, row=False):
     torch.set_num_threads(6)
     cfg = hf.Qwen4MoeTextConfig(**json.loads((ROOT/"config.json").read_text())["text_config"])
     cfg._attn_implementation = "eager"
@@ -224,7 +224,10 @@ def evaluate(prefix=False, promoted=False):
     check(cfg.num_hidden_layers == 40 and cfg.hidden_act == "silu", "geometry")
     w = Weights()
     print("size", w.size_report(), flush=True)
-    if promoted:
+    if row:
+        from row_scaled import RowScaled
+        arms, promotions = ("teacher", "gguf", "row"), RowScaled(w)
+    elif promoted:
         from promotions import ARMS as arms, Promotions
         promotions = Promotions(w)
     else:
@@ -241,6 +244,8 @@ def evaluate(prefix=False, promoted=False):
     cal_kwargs = arguments(cal_ids, cal_state[:, :, :cfg.hidden_size])
     for idx in range(1 if prefix else 40):
         states, routes, cal_state = decoder(w, cfg, idx, states, kwargs, cal_state, cal_kwargs, arms, promotions)
+        if row:
+            check(promotions.checked == set(PARTS), "row coverage")
         overlap = [float((routes[0][..., None] == r[..., None, :]).any(-1).float().mean()) for r in routes[1:]]
         print("layer", idx, "top8 overlap", *overlap, flush=True)
     if not prefix:
