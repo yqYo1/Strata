@@ -1,5 +1,8 @@
 #include "sweep.hpp"
 #include "../../../include/strata/sycl/qwen4_row_prefill.hpp"
+#include <chrono>
+#include <cstring>
+#include <future>
 #include <cstdio>
 #include <cstdlib>
 #include <filesystem>
@@ -23,6 +26,16 @@ struct Sweep {
     std::vector<int> last;
     const uint8_t* map=nullptr;
     uint8_t* weights;
+    uint8_t* stage=nullptr;
+    std::future<void> pending;
+    bool check_copy=std::getenv("STRATA_ROW_CHECK_COPY")!=nullptr;
+    bool profile=std::getenv("STRATA_ROW_CLOCK")!=nullptr;
+    using Clock=std::chrono::steady_clock;
+    Clock::time_point projected;
+    double prepare_ms=0,copy_ms=0,work_ms=0;
+    static double ms(Clock::time_point t) {
+        return std::chrono::duration<double,std::milli>(Clock::now()-t).count();
+    }
     float *device_signs,*reference=nullptr;
     pp::Token* bank;
     pp::Panel* panels;
@@ -31,8 +44,9 @@ struct Sweep {
     uint32_t* scratch=nullptr;
 
     explicit Sweep(sycl::queue& queue,int route):q(queue),mode(route),signs(Layout::sign_count),
-        plan(hits),last(n,-1) { owned.reserve(8); }
+        plan(hits),last(n,-1) { owned.reserve(9); }
     ~Sweep() {
+        if(pending.valid()) pending.wait();
         q.wait();
         for(auto p:owned) sycl::free(p,q);
         if(map) munmap(const_cast<uint8_t*>(map),Layout::total_bytes);
@@ -64,6 +78,12 @@ struct Sweep {
         bad=allocate<int>(1);
         scratch=allocate<uint32_t>(pp::byte_scratch_words);
         if(mode==3) reference=allocate<float>(8192*2048);
+        if(mode>=4) {
+            stage=sycl::aligned_alloc_host<uint8_t>(64,256*Layout::stride(5),q);
+            if(!stage) throw std::bad_alloc();
+            owned.push_back(stage);
+        }
+        if(profile && check_copy) throw std::runtime_error("copy observers overlap");
         q.memcpy(device_signs,signs.data(),signs.size()*4);
         q.memset(bad,0,4);
     }
@@ -71,7 +91,7 @@ struct Sweep {
 
 std::shared_ptr<Sweep> open(sycl::queue& q,int64_t rows,int64_t layers,int64_t width,int64_t k,int64_t experts) {
     auto route=std::getenv("STRATA_ROW_SWEEP");
-    if(!route || !*route || route[1] || *route<'0' || *route>'3' || rows!=n || layers!=40 ||
+    if(!route || !*route || route[1] || *route<'0' || *route>'5' || rows!=n || layers!=40 ||
        width!=2048 || k!=8 || experts!=256 || !q.is_in_order() ||
        q.get_device().get_info<sycl::info::device::name>().find("B570")==std::string::npos)
         throw std::runtime_error("unsupported row sweep");
@@ -88,7 +108,42 @@ void begin(Sweep& s,int layer,const uint16_t* x) {
     s.layer=layer;
     s.offset=0;
     auto bytes=256*Layout::stride(layer);
-    s.q.memcpy(s.weights,s.map+Layout::offset(layer),bytes);
+    auto src=s.map+Layout::offset(layer);
+    auto start=Sweep::Clock::time_point{};
+    if(s.profile) {
+        s.q.wait_and_throw();
+        start=Sweep::Clock::now();
+    }
+    if(s.stage) {
+        if(s.mode==5 && layer>0) s.pending.get();
+        else std::memcpy(s.stage,src,bytes);
+    }
+    if(s.profile) {
+        s.prepare_ms+=Sweep::ms(start);
+        start=Sweep::Clock::now();
+    }
+    auto uploaded=s.q.memcpy(s.weights,s.stage?s.stage:src,bytes);
+    if(s.profile) {
+        uploaded.wait_and_throw();
+        s.copy_ms+=Sweep::ms(start);
+        s.projected=Sweep::Clock::now();
+    }
+    // The worker owns the single pinned slab only after the prior H2D.
+    // The device slab stays in order with all consumers on the same queue.
+    if(s.mode==5 && layer<39) {
+        s.pending=std::async(std::launch::async,[&s,layer,uploaded]() mutable {
+            uploaded.wait_and_throw();
+            std::memcpy(s.stage,s.map+Layout::offset(layer+1),256*Layout::stride(layer+1));
+        });
+    }
+    if(s.check_copy) {
+        std::vector<uint8_t> back(8<<20);
+        for(size_t i=0;i<bytes;i+=back.size()) {
+            size_t length=std::min(back.size(),bytes-i);
+            s.q.memcpy(back.data(),s.weights+i,length).wait_and_throw();
+            if(std::memcmp(back.data(),src+i,length)) throw std::runtime_error("weight copy mismatch");
+        }
+    }
     s.sent+=bytes;
     for(int r=0;r<n;r+=2048)
         pp::prepare_bank(s.q,layer,2048,x+size_t(r)*2048,s.device_signs,s.bank+r);
@@ -122,7 +177,7 @@ void group(Sweep& s,int first,int rows,int count,const int* ids,const int* sizes
                     sycl::access::address_space::global_space>(*bad).store(1);
         });
     };
-    if(s.mode!=2) {
+    if(s.mode==1 || s.mode==3) {
         auto direct=[&]<int tiles>() {
             pp::grouped<2,tiles,32,4,128>(q,s.layer,g,nullptr,dt,s.device_signs,panels,
                                            1088,s.reference?s.reference:y,s.bank);
@@ -147,12 +202,19 @@ void group(Sweep& s,int first,int rows,int count,const int* ids,const int* sizes
     pp::link_rows(rows,tok,s.last.data(),plan);
     q.memcpy(s.links,plan,rows*sizeof(pp::Link));
     pp::accumulate<4>(q,rows,s.links,dw,y,acc);
+    if(s.profile && s.offset==hits) {
+        q.wait_and_throw();
+        s.work_ms+=Sweep::ms(s.projected);
+    }
 }
 void finish(Sweep& s) {
     int bad=0;
     s.q.memcpy(&bad,s.bad,4).wait_and_throw();
     if(bad || s.layer!=39 || s.offset!=hits || s.sent!=Layout::total_bytes)
         throw std::runtime_error("invalid row sweep");
+    if(s.profile) std::fprintf(stderr,"ROWCLOCK prep_ms=%.3f h2d_ms=%.3f work_ms=%.3f\n",
+                               s.prepare_ms,s.copy_ms,s.work_ms);
+    if(s.check_copy) std::fprintf(stderr,"ROWCOPY checked=%zu\n",s.sent);
     std::fprintf(stderr,"ROWSWEEP mode=%d layers=40 sent=%zu allocated=%zu valid=1\n",
                  s.mode,s.sent,s.allocated);
 }
