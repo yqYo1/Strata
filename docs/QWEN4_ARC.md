@@ -27223,3 +27223,43 @@ timing for the four profiles, STRATA_ROW_TAGS absent,
 then same clean order and gates. A separate queue interval
 experiment must validate the actual prompt queue and
 measure boundaries independent of NVFP4 dispatch claims.
+
+##### Host staging control results
+
+22ccb6eaf3 completed 12 processes. All pinned work,
+235 visits, 534992/582080 hits, 1570/1584, 1805 IDs,
+boundary 104 and 128 lines reproduced. Same transfers and
+loan as audit. No observed faults. Columns as in Prompt
+reuse paired results. Timing rows are in profile order.
+
+    regular 0 profile 17269.2 1897.5 17.328583 11905.3 151.6 29.186714
+    regular 3 profile 17248.9 1899.8 17.30792 11865.1 152.1 29.126166
+    regular 2 profile 16823 1947.9 16.882747 11885.3 151.9 28.720431
+    regular 1 profile 16709.6 1961.1 16.769796 11901.5 151.7 28.623226
+    regular 0 clean 17276.5 1896.7 17.33596 11909.4 151.6 29.19816
+    regular 3 clean 17224.1 1902.5 17.283938 11882.6 151.9 29.119051
+    regular 2 clean 16868.3 1942.6 16.930449 11917.6 151.5 28.799109
+    regular 1 clean 16674.8 1965.2 16.734276 11912.7 151.5 28.599824
+    regular 1 clean 16714.2 1960.5 16.775163 11905.8 151.6 28.632573
+    regular 2 clean 16822.6 1947.9 16.881618 11876 152 28.711091
+    regular 3 clean 17254.9 1899.1 17.315716 11912.3 151.5 29.179906
+    regular 0 clean 17266.2 1897.9 17.324664 11891 151.8 29.169023
+
+    strata decode timing: 235 windows, avg T 7.74, 7.68 tokens/window, 50.66 ms/window = verify 39.05 (GPU-reach wait 25.01 + per-layer host 10.12 [plan 0.16 actq 0.00 jobs 0.02 CPU 9.78] + stage 0.05) + commit/emit 0.83 + draft 8.38; per layer-window: CPU experts 4.23 (5.01 entries), VRAM hits 56.91, PCIe 0.00
+    strata decode timing: 235 windows, avg T 7.74, 7.68 tokens/window, 50.49 ms/window = verify 38.85 (GPU-reach wait 24.95 + per-layer host 10.19 [plan 0.16 actq 0.00 jobs 0.02 CPU 9.84] + stage 0.05) + commit/emit 0.73 + draft 7.75; per layer-window: CPU experts 4.23 (5.01 entries), VRAM hits 56.91, PCIe 0.00
+    strata decode timing: 235 windows, avg T 7.74, 7.68 tokens/window, 50.58 ms/window = verify 38.92 (GPU-reach wait 24.96 + per-layer host 10.23 [plan 0.17 actq 0.00 jobs 0.02 CPU 9.87] + stage 0.05) + commit/emit 0.78 + draft 8.03; per layer-window: CPU experts 4.23 (5.01 entries), VRAM hits 56.91, PCIe 0.00
+    strata decode timing: 235 windows, avg T 7.74, 7.68 tokens/window, 50.64 ms/window = verify 39.00 (GPU-reach wait 24.87 + per-layer host 10.37 [plan 0.17 actq 0.00 jobs 0.02 CPU 10.01] + stage 0.05) + commit/emit 0.80 + draft 8.02; per layer-window: CPU experts 4.23 (5.01 entries), VRAM hits 56.91, PCIe 0.00
+
+All five PP contrasts and first T pass both directions.
+3 vs 0 saves 52.4/11.3 ms with unchanged transfer bytes,
+2 vs 3 saves 355.8/432.3 ms, 1 vs 2 saves 193.5/108.4 ms.
+1 vs 0 saves 601.7/552 ms. 2 vs 0 saves 408.2/443.6.
+These are elapsed comparisons including any interaction,
+not a bus measurement. TG split on 3/0, 2/3, 1/2 and
+2/0 by decode time. 1 lost to 0 by 3.3 and 14.8 ms.
+Profile CPU 9.78/9.84/9.87/10.01 ms per window. Neither
+host compaction nor resident addressing alone identifies
+the TG cause. Hold adoption, keep 0/1 for the next queue
+attribution. Retire 2/3 and unused native probe interface.
+Verify and retire /tmp/strata-row-engine-v12iw119 from 4470b4b3db
+against 22ccb6eaf3.
