@@ -25939,3 +25939,32 @@ order, inputs and gates. Native tokens may differ across
 caps because placements change arithmetic. Require identical
 native repeats and report any change across caps. Retire
 private products after this test.
+
+##### Matched cap 16 result
+
+28e435fc30 passed within-arm repeats and exact row checks.
+Same prompt and columns as matched native result. G25 2244
+slots and 957 loan, 3079 generated to stop, end-think index
+1938, 1691/2117 drafts, 821030/1122240 hits and ID SHA256
+0ba000b5c849a6bff778bb13f0fe826290d5a4c66e1981c1cfbd3c1a2185ea37.
+Row 2488 slots, 1063 loan, 2892 generated to stop,
+end-think index 1707, same row digest and drafts, 785770
+hits as in the cap 16 sweep.
+
+    G25 16921.2 1936.6 16.980851 47498.4 64.8 64.431707
+    row 17292.0 1895.0 17.352383 41744.4 69.3 59.049198
+    row 17279.7 1896.4 17.339332 41639.9 69.5 58.932330
+    G25 16932.3 1935.3 16.998324 47291.8 65.1 64.236563
+
+Row wins TG twice, loses PP twice. No default switch.
+G25 repeated within each budget but changed 2955 to 3079
+across caps. Do not assume rounding or label either correct.
+Trace first changed placement, activation and route with
+residency checks before attribution. Row preserved identical
+output across all five caps. Different weights and draft
+acceptance preclude attributing the cross-route difference
+to one kernel. This shortens direct completion, not an API
+benchmark. Keep G25 for placement diagnostics and overlay
+for row prefill improvements. Retire all 12 products at
+/tmp/strata-row-engine-zxrghe61 using manifest 28e435fc30
+and build source 87e3064e2d.
