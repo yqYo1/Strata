@@ -167,6 +167,7 @@ inline void pack(sycl::queue& q,Group group,const uint16_t* input,const int* tok
     });
 }
 
+static_assert(sizeof(Token)==2368);
 inline void prepare_bank(sycl::queue& q,int layer,int tokens,const uint16_t* input,
                          const float* signs,Token* bank) {
     if(!q.is_in_order() || layer<0 || layer>=40 || tokens<1 || tokens>1048576 ||
@@ -265,7 +266,7 @@ template<int gate_tiles,int down_tiles,int width=0,int levels=0,int threads=0>
 inline void grouped(sycl::queue& q,int layer,Group group,const uint16_t* input,const int* tok,
                     const float* signs,Panel* panels,size_t capacity,float* output,const Token* bank=nullptr) {
     if(!q.is_in_order() || layer<0 || layer>=40 || group.count<1 || group.count>16 ||
-       !input || !tok || !signs || !panels || !output || capacity<size_t(group.padded[group.count]/8))
+       (!threads && !input) || !tok || !signs || !panels || !output || capacity<size_t(group.padded[group.count]/8))
         throw std::invalid_argument("row prefill arguments");
     auto sign=signs+layer*2560;
     if constexpr(threads) {

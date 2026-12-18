@@ -80,7 +80,12 @@ void live_gpu(int order,int layer,const uint8_t* records,const float* signs,cons
             q.memset(d.bad,0,4);
             q.wait_and_throw();
             auto begin=std::chrono::steady_clock::now();
-            if(mode) prefill::prepare_bank(q,layer,n,d.x,d.signs,d.cache);
+            if(mode) {
+                int chunk=mode==1?n:(mode==2?2048:4096);
+                for(int start=0;start<n;start+=chunk)
+                    prefill::prepare_bank(q,layer,std::min(chunk,n-start),d.x+size_t(start)*2048,
+                                          d.signs,d.cache+start);
+            }
             for(auto& slice:groups) {
                 auto g=slice.g;
                 int first=slice.first,rows=g.offset[g.count],count=g.padded[g.count]/8;
@@ -88,16 +93,14 @@ void live_gpu(int order,int layer,const uint8_t* records,const float* signs,cons
                 q.memcpy(d.weights+first,w+first,rows*4);
                 auto project=[&]<int threads>() {
                     auto run=[&]<int down>() {
-                        prefill::grouped<2,down,32,4,threads>(q,layer,g,d.x,d.tok+first,d.signs,
+                        prefill::grouped<2,down,32,4,threads>(q,layer,g,threads?nullptr:d.x,d.tok+first,d.signs,
                                                             d.panels,1088,d.y,d.cache);
                     };
                     if(layer<5) run.template operator()<4>();
                     else run.template operator()<2>();
                 };
                 if(mode==0) project.template operator()<0>();
-                if(mode==1) project.template operator()<64>();
-                if(mode==2) project.template operator()<128>();
-                if(mode==3) project.template operator()<256>();
+                else project.template operator()<128>();
                 prefill::link_rows(rows,tok+first,last.data(),plan.data()+first);
                 q.memcpy(d.links+first,plan.data()+first,rows*sizeof(prefill::Link));
                 prefill::accumulate<4>(q,rows,d.links+first,d.weights+first,d.y,d.bank+2048);

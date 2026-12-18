@@ -22862,3 +22862,55 @@ Compare each to mode 0 by layer. Require lower mean in each
 order, verify CPU oracle digests against the previous run.
 All arms allocate the same space for this component screen.
 Check actual placement impact before engine adoption.
+
+809a9589f1 passed numerical and timing gates on all three
+layers. Oracle hashes match 967f88fb17. 128 threads had lowest
+aggregate mean on each, L0 108.65 to 100.21 ms, L5 110.06
+to 101.59, L39 110.47 to 102.09. Difference between thread
+counts small with an order reversal on L5. Retain 128 as
+test setting. Products and temporary references retired,
+no journal match.
+
+    component (56984, 'ed62479b5ce96c8f55c518a5387d3362bbb24a3edb0b98f1b2006f28149f7dde') (553776, '3ab2766300a66068b4c1aa6bf35d7f6b0a79d044a369377ec60bf142ba7c1a81')
+    order -1
+    oracle 0 d2c2a4ef17aa7b4f9f766e9c0044cee3d3fdb4ad4193261c005dba91c3f52124
+    oracle 5 43a18b35bbb2627d9a92c0302e22a6512110023ba68da52cf183d7e464ef6918
+    oracle 39 fdec3ca756461db4343a280cdee0f9aa67e4195c418be1bdd9cae42606f24561
+    layer 0 groups 36 padded 265920
+    layer 5 groups 37 padded 265760
+    layer 39 groups 36 padded 265856
+    PASS
+
+    order 2
+    layer 0 groups 36 padded 265920 108697.219 100416.491 100236.263 100145.551 108555.191 100234.529 100267.661 100285.475 108739.698 100334.147 100143.198 100266.409
+    layer 5 groups 37 padded 265760 109908.709 101623.343 101588.017 101543.262 110167.787 101618.835 101533.073 101558.682 110036.229 101715.868 101544.184 101753.589
+    layer 39 groups 36 padded 265856 110453.755 102167.779 102124.396 102071.437 110402.278 102143.853 101954.707 102148.292 110570.965 102111.783 102041.741 102176.364
+    PASS
+
+    order 0
+    layer 0 groups 36 padded 265920 108602.260 100371.047 100154.178 100291.697 108591.560 100349.777 100192.250 100311.114 108693.883 100398.779 100256.010 100395.442
+    layer 5 groups 37 padded 265760 109961.268 101587.006 101646.007 101696.301 110093.146 101698.125 101584.771 101572.639 109944.617 101716.499 101728.542 101598.076
+    layer 39 groups 36 padded 265856 110532.513 102072.249 102098.439 102037.193 110492.919 102143.733 102170.925 102085.153 110523.567 102083.009 102001.376 102219.716
+    PASS
+
+    order 1
+    layer 0 groups 36 padded 265920 100236.193 100168.276 100355.539 108772.672 100312.558 100196.819 100239.380 108578.676 100266.050 100311.255 100340.600 108641.415
+    layer 5 groups 37 padded 265760 101726.198 101549.325 101731.047 110092.716 101714.897 101523.737 101743.852 110180.782 101582.939 101533.155 101598.007 110069.011
+    layer 39 groups 36 padded 265856 102122.604 102161.138 102290.891 110391.589 102207.815 102099.401 102140.297 110435.652 102208.196 102033.788 102160.316 110449.578
+    PASS
+
+### Unbound producer-sized token preparation
+
+The layer-major producer already owns a separate T by 2048
+FP16 mixed buffer. The last FP16 shared gate/up consumers are
+before the reset to carve_mixed_h. Test the kernel boundary
+for preparing the A8 bank there, from one producer chunk at
+a time. 2368 vs 4096 bytes per token would save 54 MiB at
+32768 if replacing x_ffn_h. This test keeps input resident
+for replay but passes null instead of raw input to all cached
+expert calls. No physical allocation change claimed. Same
+validation and timings as previous test, 128 gather threads,
+mode 0 on demand, 1 full bank, 2 chunks of 2048, 3 chunks of
+4096. Require faster than 0 in both orders per layer. Report
+chunking effects vs 1 independently even if slower. Confirm
+oracle digests and keep invalid checks.
