@@ -17543,3 +17543,11 @@ Retain ordinary and unified fallbacks. Patch 46 matches tested
 adapter header bytewise, limits split packs to experimental
 single-card DFlash2 and rejects ordinary prefill. Sequential
 private index G25 diff 230677aec948211579083ed5fcdf1d696d26ce5276aec320a87ae6c1f327e69a.
+
+G24 retirement verified. Build G25 with the unchanged pinned
+Niko base, qwen4_arc.sh --engine 0178-opt build, patches 42-46
+after 41. Full rebuild for NativeFmt. Preserve the build log
+through admission and the panel for legacy and mixed dispatch
+checks. The standalone G24 tests use original commits and
+pre-move patch locations. No default model change. Stop on
+failure and retain diagnostics before retry.
