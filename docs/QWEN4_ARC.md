@@ -24908,3 +24908,47 @@ other and 3 vs 0. Require lower process means twice per
 claim. Active waits extend through validation outside
 timing, so do not infer production CPU cost. Review trace
 after this test. No model adoption.
+
+Concurrent result aa55a5eb57eae0053fbed580ffa5230afba60554.
+Both placements and all concurrent checks passed. Products
+verified and retired. Modes with summed frame times in ms.
+
+    build directory /tmp/strata-row-overlay-7d7w3rwm
+    component (154544, '39b74a5d1db5a9a27ed6bbb1fd7a05e6b4d73a8ea2180dbf787a7ababd057bad') (697160, '763c1b3bc15d455ff36d603f83fe47417b5367ebec79f9aab0a0ae45cab22ae6')
+    order -1
+    replay 0 480 46
+    replay 1 480 46
+    PASS
+    order 6
+    resident 1139
+    concurrent 0 345.410434 344.383327
+    concurrent 1 298.422441 339.673420
+    concurrent 2 319.247692 307.100965
+    concurrent 3 291.357113 290.674943
+    PASS
+    order 7
+    resident 1139
+    concurrent 0 317.020038 356.109002
+    concurrent 1 322.859476 318.231533
+    concurrent 2 337.834777 307.987311
+    concurrent 3 303.865228 293.127096
+    PASS
+    closed
+
+Means in ms by mode.
+    344.896881 319.047931 313.174329 291.016028
+    336.564520 320.545505 322.911044 298.496162
+
+Each spin bit reduces both process means with the other
+bit on or off. Both together average 294.756095 ms vs
+340.730700 for standard. The arm order changes absolute
+times. Avoid inferring energy efficiency, GPU saturation,
+a gain against G25 or an end-to-end rate. Limit active
+waiting to decode work in any runtime candidate.
+
+Retain the fixture, overlay, G25 panel and
+/tmp/strata-route-mo94hc9_/routes.bin (15686400 B,
+0723855e14971322041bd835d05e5892706dedec4478a59e356ba0c3f20d2ebb)
+for direct comparison of the actual G25 native GPU and
+CPU service with the selected paired CPU-first concurrent
+path. Review after that comparison. No private builds left.
