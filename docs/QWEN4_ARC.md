@@ -19935,3 +19935,129 @@ barrier, thread CPU seconds and min/max work. Retire logs and executable.
     trace 51304 1a490b771ecb18a87e2ac461d2f707fee7c517e54f4db6dadd984daa66ccf3ef
 
 All T=8 standalone directories retired and no active harness consumer. Recover 6086bdc050 for mixed gate integration on the continuing G23 panel. No default changed.
+
+### G23 mixed gate and down validation
+
+Actual early Unbound weights with synthetic inputs and routes. The panel keeps the fixture for native CPU comparisons. No runtime changes.
+
+#### Mixed Unbound gate input validation
+
+For the T8 mixed projection consumer, build a read-only two-file view
+using original Q4_K gate only for layers 0 through 9. Keep the existing
+converted up and down tensors and remaining layers. No persistent pack.
+Run bench/sycl/q4_mixed_layout.py with /usr/bin/python3 -IB, pinned
+revision and clean environment under the measurement lock. Use this
+fork's existing Niko GGUF header reader. Require pinned input hashes,
+all v3 role offsets and strides, rejection of eight corrupt fields,
+byte equality of all unchanged tensors and agreement of the computed
+view spans with both sequential reads. Record total, logical SHA256
+in layer/expert/role order and geometry. Stop at first discrepancy.
+No conversion accuracy, speed or production loader claims.
+
+1cf2f7058a passed all input checks. 25344 unchanged projections
+byte-identical, 5376 converted. Mixed logical payload 20348665856
+bytes, SHA256 bf73a8b55c6933b1e5c453421dff54adbb2918b232d2578ea844e74397ed014c.
+Gate/up/down type counts 27x12/12/12, 5x12/8/14, 5x12/8/12,
+2x12/12/14 and 1x8/8/8. Savings 1342177280 bytes before placement.
+
+Restore this fork's 6086bdc050 diagnostic for one traced GPU pass
+on every mixed expert with actual down payload in the stride.
+Use the same fixed eight inputs and routes for each of 80 groups
+of 32 experts. Recheck full input hashes before passing group offsets
+to the executable. Require 161 submissions, exact activation and
+65536 dot checks/group against ordered replay plus the same FP64
+bounds (2e-6 of magnitude sum), output guards and bitwise AVX2
+32-row vs GPU four-token gated output with 5e-7 relative bound
+(floor 1e-7). Stop on any discrepancy. No down computation, engine
+or speed claims. Retire standalone and trace after diagnosis.
+
+c59cc1a239 passed 161 kernel submissions on B570. Same spir64_gen
+warning from the G23 host reference library. 40 groups each with
+589824 or 860160 down bytes. Every ordered scalar replay matched
+(5242880 dots), and Zen 3 AVX2 final gated outputs matched GPU
+bitwise (2621440). Per layer maxima vs double, dot error over sum of
+absolute products then gated error with floor. These fixed inputs
+do not test model quality or establish equivalence to G23 math.
+
+    0 4.00539861e-8 2.34052619e-7
+    1 4.02223744e-8 2.41323651e-7
+    2 3.50857928e-8 2.41906708e-7
+    3 3.28899373e-8 2.34320232e-7
+    4 4.5853045e-8 2.28418972e-7
+    5 5.02620821e-8 2.23455987e-7
+    6 4.58321474e-8 2.29533002e-7
+    7 4.40482844e-8 2.29381262e-7
+    8 4.05227373e-8 2.2723921e-7
+    9 3.74030588e-8 2.34163447e-7
+
+Retire the isolated screen and trace. Preserve the two-source view
+for the CPU/GPU down projection comparison using the same stride.
+
+    /tmp/strata-q4-gumix-tm0nlE8W
+    build.sha256 103 7c87d3fc228ba1d52b8010e73edf270b43bad69daf316e46ac97358a7bb1ea94
+    screen 237736 d665ef149e9836aa1ef593e18c7d296c67729cfba65e8e8afb77f800ef6dc6dd
+    trace 469753 e1693175c809413aa0cdb0ea80002f287b83af810ab5819ec55fd9621dfe4413
+
+#### Decode down projection on actual mixed blobs
+
+Extend c59cc1a239 in place for the same pinned inputs and route.
+Compare the 512-element gated activation codes, half-rounded scales
+and per-16 sums with G23 AVX2 activation preparation before down.
+Use two K blocks per output in the same ordered tree. Zen 3 Q6_K
+uses unsigned six-bit codes and signed activation pairs, subtracts
+32 times each half sum and applies the signed integer scale before
+the float scale. Check the GPU and AVX2 against ordered scalar
+replay bitwise and the independent double decoder within 2e-6 of
+sum of absolute products. Require output guards, all former gates
+and 321 traced launches, 40 groups per down type, 131072 outputs
+per group. Stop at first failure. No timing. Retire diagnostic and
+trace after outcome, keep source for the full expert timing trial.
+
+a28f7c9eee stopped at layer 0 group 0, job 0 output 0, Q6_K.
+Five submissions. Quantized hidden matched, gate bound 2.24476873e-7.
+CPU -0x1.71d9c8p-1 vs GPU and scalar -0x1.70788ap-1, independent
+double -0.719669405407, magnitude sum 50.6960705895. Failure in
+new CPU component. Suspect subtraction on __m256i uses 64-bit
+lanes with cross-dword borrow. Preserve this screen and retire
+temporary artifacts. No performance decision.
+
+    /tmp/strata-q4-gumix-rh15TJ6E
+    build.sha256 103 4ae87822fd56df836f6fe891e611c5fae4d84434903065ec5ba6904d3b887d98
+    screen 279328 9b2bdb772b8af7a641760c4b0f6a407385431d6c8fcc8ddfed35f716e86a2d03
+    trace 39530 4ad97fdef03d38cf32d2bf59eb8977896e02c54f7772317c84f9e0c635177dd4
+
+Repeat a28f7c9eee without changing any gate. Change only the
+AVX2 Q6_K centering subtraction to explicit 32-bit lanes. Require
+that an explicit 64-bit subtraction reproduces the exact old first
+value and the corrected result matches the previous GPU value.
+Use both as additional diagnostics before checking the whole sweep.
+
+ac1f6a587f passed all 321 submissions. Same spir64_gen warning
+from the G23 host reference library. Explicit 64-bit subtraction
+reproduced -0x1.71d9c8p-1. The 32-bit subtraction restored
+-0x1.70788ap-1 on that row. This was a cross-dword borrow in the
+prototype, not floating-point ordering. All 5120 quantized hidden
+rows agreed and all 10485760 down results matched bitwise on B570,
+Zen 3 and ordered scalar replay. 40 groups per format. Layer, bytes
+per 2048 weights, maximum error over sum of absolute products
+against the independent double decoder on the quantized inputs.
+
+    0 1680 7.00495525e-8
+    1 1680 6.38355332e-8
+    2 1680 7.38668589e-8
+    3 1680 5.51571482e-8
+    4 1152 8.04621559e-8
+    5 1152 1.26058034e-7
+    6 1152 7.84134442e-8
+    7 1680 6.12818874e-8
+    8 1152 9.43755541e-8
+    9 1152 9.48812006e-8
+
+No model-level accuracy or performance conclusion. Keep ac1f6a587f
+as the numerical control for a separate comparison with G23 native
+CPU functions. Retire the trace and standalone binary.
+
+    /tmp/strata-q4-gumix-Xu8vNdE0
+    build.sha256 103 404134b159e805bb73726c754455ef03da2fbcc9d48cf2707982bb2cf630f199
+    screen 283552 f80977bb1601a08fe231403ddf88c851d3652459b1b48eb398006a483b32c58b
+    trace 809441 ffc0ccf68c7945e0d4aa630c1c9fb873de244c74e8bb83fd1035664353dbaecf
