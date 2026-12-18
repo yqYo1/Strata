@@ -23851,3 +23851,20 @@ original build inputs. Keep G25 for that long test and L2
 placement replay. The overlay remains for mixed decode work.
 
 Verified and retired /tmp/strata-row-capture-uqzh6xm1 and its five products after the last comparison. No change to retained production or G25 builds.
+
+### Native G25 long code KV screen
+
+Run /usr/bin/python3 -IB bench/sycl/row_int/long_kv.py HEAD_SHA.
+Reuse pinned panel 3bdbaf001b and its retained build unchanged.
+The controller specializes only the KV bindings of its verified
+compare.py in memory. Unbound, RAM PLE, Q4 DFlash2 8 at 0.6,
+65536, calibrated 2244 slots, service mask 4, no logits observer.
+Independent code processes NVFP4 INT8 INT8 NVFP4. Require panel
+source, executable, assets, live arguments, DPAS dispatch, journal,
+33184 fresh tokens, identical route and refill, thinking, 1024+
+generated and the reference code answer. Stop at any failure.
+Require lower prompt ms in both pairs for a prefill win. Evaluate
+TTFT, TG and client duration separately, requiring both pairs in
+the same direction for each. Compare reasoning hashes and draft
+acceptance before attributing decode changes. No default switch or
+quality qualification. Retire temporary logs after indexing.
