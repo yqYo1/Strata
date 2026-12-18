@@ -10,28 +10,47 @@ namespace strata::sycl_backend::qwen4_row::decode {
 namespace esimd = sycl::ext::intel::esimd;
 using Precision = esimd::xmx::dpas_argument_type;
 
-// Each slot holds a batch of four contiguous rows for one expert.
-// Reuse the wide activation storage for the down input on the same queue.
-struct alignas(64) DeviceJob {
-    int32_t a[4*2048/4], sums[4*2048/32];
-    float step[4], gate[4*512], up[4*512];
-    int invalid[4];
+// Device plan supplied by the scheduler. start indexes the shared tok/dst
+// arrays across both launches. Each destination belongs to exactly one task.
+struct Plan {
+    const unsigned long long* ptr;
+    const int *start,*count,*dst,*tok;
 };
+template<int k> struct alignas(32) Packed {
+    int32_t a[k/4], sums[k/32];
+    float step;
+    int invalid;
+};
+struct Hidden {
+    float gate[512],up[512];
+    Packed<512> mid;
+};
+struct Scratch {
+    Packed<2048>* x;
+    Hidden* hit;
+};
+static_assert(sizeof(Packed<2048>)+8*sizeof(Hidden)<=8*6720);
 
 template<bool down>
-inline void prepare(sycl::queue& q, int count, const float* input, const float* sign, DeviceJob* jobs) {
+inline void prepare(sycl::queue& q, int batch, const float* input, const float* sign,
+                    Scratch mem, Plan plan) {
     constexpr int k=down?512:2048;
     const float norm=float(1./std::sqrt(double(k)));
     q.submit([&](sycl::handler& h) {
         sycl::local_accessor<float> row(k,h);
-        h.parallel_for(sycl::nd_range<1>(count*4*256,256),[=](sycl::nd_item<1> it) {
-            int j=it.get_group_linear_id(), l=it.get_local_linear_id(), m=j%4;
-            auto& job=jobs[j/4];
+        h.parallel_for(sycl::nd_range<1>(batch*(down?8:1)*256,256),[=](sycl::nd_item<1> it) {
+            int j=it.get_group_linear_id(), l=it.get_local_linear_id();
+            Packed<k>* job;
+            if constexpr(down) {
+                int count=*plan.count;
+                if(!count || j<plan.start[0] || j>=plan.start[count]) return;
+                job=&mem.hit[j].mid;
+            } else job=mem.x+j;
             bool invalid=false;
             for(int i=l;i<k;i+=256) {
                 float x;
                 if constexpr(down) {
-                    float g=job.gate[m*k+i], u=job.up[m*k+i];
+                    float g=mem.hit[j].gate[i], u=mem.hit[j].up[i];
                     if(!(sycl::fabs(g)<80.f)) { invalid=true; g=0; }
                     x=row_swiglu(g,u);
                 } else x=input[j*k+i];
@@ -58,9 +77,8 @@ inline void prepare(sycl::queue& q, int count, const float* input, const float* 
             peak=sycl::reduce_over_group(it.get_group(),peak,sycl::maximum<float>());
             float delta=(!invalid && peak)?sycl::fmax(peak/127.f,1.e-30f):0.f;
             if(!l) {
-                job.step[m]=delta*0x1p-12f;
-                if constexpr(down) job.invalid[m]|=int(invalid);
-                else job.invalid[m]=int(invalid);
+                job->step=delta*0x1p-12f;
+                job->invalid=int(invalid);
             }
             if(l<k/32) {
                 int sum=0;
@@ -72,77 +90,102 @@ inline void prepare(sycl::queue& q, int count, const float* input, const float* 
                         word|=(uint32_t(a)&255)<<(8*b);
                         sum+=a;
                     }
-                    job.a[(4*l+m)*8+w]=sycl::bit_cast<int32_t>(word);
+                    job->a[l*8+w]=sycl::bit_cast<int32_t>(word);
                 }
-                job.sums[4*l+m]=sum;
+                job->sums[l]=sum;
             }
         });
     });
 }
 
-template<bool down,bool six>
-inline void project_device(sycl::queue& q, int count, const uint8_t* records, size_t stride,
-                           DeviceJob* jobs, float* out) {
-    constexpr int n=down?2048:512, groups=(down?512:2048)/32;
-    constexpr int strips=n/16, work=down?strips:2*strips;
+template<bool down,bool six,int rows>
+SYCL_ESIMD_FUNCTION inline void tile(int first,int strip,int role,const uint8_t* base,
+                                     Plan plan,Scratch mem,float* out) {
+    constexpr int k=down?512:2048, groups=k/32;
     using Row=esimd::simd<int32_t,16>;
-    using Tile=esimd::simd<int32_t,64>;
-    q.parallel_for(sycl::nd_range<1>(count*work,8),[=](sycl::nd_item<1> it) SYCL_ESIMD_KERNEL {
+    using Tile=esimd::simd<int32_t,16*rows>;
+    const Packed<k>* src[rows];
+#pragma unroll
+    for(int m=0;m<rows;++m) {
+        if constexpr(down) src[m]=&mem.hit[first+m].mid;
+        else src[m]=mem.x+plan.tok[first+m];
+    }
+    auto low=reinterpret_cast<const uint32_t*>(base);
+    auto high=reinterpret_cast<const uint32_t*>(base+Layout::weights/2);
+    auto tags=base+Layout::weights/2+(six?Layout::weights/4:0);
+    auto units=reinterpret_cast<const uint16_t*>(tags+Layout::tag_bytes);
+    Tile acc=0;
+    for(int t=0;t<groups;++t) {
+        int w=strip*groups+t;
+        esimd::simd<int32_t,8*rows> a;
+        esimd::simd<int32_t,rows> sums;
+#pragma unroll
+        for(int m=0;m<rows;++m) {
+            a.template select<8,1>(8*m)=esimd::block_load<int32_t,8>(src[m]->a+8*t);
+            sums[m]=src[m]->sums[t];
+        }
+        auto tag=esimd::convert<int32_t>(esimd::block_load<uint8_t,16>(tags+16*w));
+        Row gain=tag>>3, b=((tag&7)^4)-4;
+        Row correction=six?Row(1-4*b):Row(-15-b);
+        auto lo=esimd::block_load<uint32_t,64>(low+64*w);
+        Tile dot=esimd::xmx::dpas<8,rows,int32_t,int32_t,uint32_t,int32_t,
+                                  Precision::u4,Precision::s8>(Tile(0),lo,a);
+        if constexpr(six) {
+            auto hi=esimd::block_load<uint32_t,32>(high+32*w);
+            dot+=16*esimd::xmx::dpas<8,rows,int32_t,int32_t,uint32_t,int32_t,
+                                      Precision::s2,Precision::s8>(Tile(0),hi,a);
+        }
+#pragma unroll
+        for(int m=0;m<rows;++m) {
+            Row v=dot.template select<16,1>(16*m);
+            acc.template select<16,1>(16*m)+=(2*v+correction*int32_t(sums[m]))*gain;
+        }
+    }
+    auto unit=esimd::block_load<uint16_t,16>(units+strip*16);
+    auto scale=esimd::convert<float>(unit.template bit_cast_view<sycl::half>().read());
+#pragma unroll
+    for(int m=0;m<rows;++m) {
+        Row v=acc.template select<16,1>(16*m);
+        esimd::simd<float,16> y=(esimd::convert<float>(v)*scale)*src[m]->step;
+        auto& hit=mem.hit[first+m];
+        auto dst=down?out+plan.dst[first+m]*2048:(role?hit.up:hit.gate);
+        esimd::block_store<float,16>(dst+strip*16,y);
+    }
+}
+
+template<bool down,bool six>
+inline void project_device(sycl::queue& q,int batch,Plan plan,Scratch mem,float* out) {
+    constexpr int strips=down?128:32, work=down?strips:2*strips;
+    q.parallel_for(sycl::nd_range<1>(batch*8*work,8),[=](sycl::nd_item<1> it) SYCL_ESIMD_KERNEL {
         int id=it.get_global_linear_id(), e=id/work, strip=id%strips;
+        if(e>=*plan.count) return;
         int role=down?2:(id%work)/strips;
-        auto& job=jobs[e];
-        auto base=records+e*stride+role*Layout::gate_bytes;
-        auto low=reinterpret_cast<const uint32_t*>(base);
-        auto high=reinterpret_cast<const uint32_t*>(base+Layout::weights/2);
-        auto tags=base+Layout::weights/2+(six?Layout::weights/4:0);
-        auto units=reinterpret_cast<const uint16_t*>(tags+Layout::tag_bytes);
-        Tile acc=0;
-        for(int t=0;t<groups;++t) {
-            int w=strip*groups+t;
-            auto a=esimd::block_load<int32_t,32>(job.a+32*t);
-            auto sums=esimd::block_load<int32_t,4>(job.sums+4*t);
-            auto tag=esimd::convert<int32_t>(esimd::block_load<uint8_t,16>(tags+16*w));
-            Row gain=tag>>3, b=((tag&7)^4)-4;
-            Row correction=six?Row(1-4*b):Row(-15-b);
-            auto lo=esimd::block_load<uint32_t,64>(low+64*w);
-            Tile dot=esimd::xmx::dpas<8,4,int32_t,int32_t,uint32_t,int32_t,
-                                      Precision::u4,Precision::s8>(Tile(0),lo,a);
-            if constexpr(six) {
-                auto hi=esimd::block_load<uint32_t,32>(high+32*w);
-                dot+=16*esimd::xmx::dpas<8,4,int32_t,int32_t,uint32_t,int32_t,
-                                          Precision::s2,Precision::s8>(Tile(0),hi,a);
-            }
-#pragma unroll
-            for(int m=0;m<4;++m) {
-                Row v=dot.template select<16,1>(16*m);
-                acc.template select<16,1>(16*m)+=(2*v+correction*int32_t(sums[m]))*gain;
-            }
+        auto base=reinterpret_cast<const uint8_t*>(plan.ptr[e])+role*Layout::gate_bytes;
+        int i=plan.start[e], end=plan.start[e+1];
+        for(;i+4<=end;i+=4)
+            tile<down,six,4>(i,strip,role,base,plan,mem,out);
+        if(i+2<=end) {
+            tile<down,six,2>(i,strip,role,base,plan,mem,out);
+            i+=2;
         }
-        auto unit=esimd::block_load<uint16_t,16>(units+strip*16);
-        auto scale=esimd::convert<float>(unit.template bit_cast_view<sycl::half>().read());
-        auto steps=esimd::block_load<float,4>(job.step);
-        auto dst=down?out+e*4*n:(role?job.up:job.gate);
-#pragma unroll
-        for(int m=0;m<4;++m) {
-            Row v=acc.template select<16,1>(16*m);
-            esimd::simd<float,16> y=(esimd::convert<float>(v)*scale)*float(steps[m]);
-            esimd::block_store<float,16>(dst+m*n+strip*16,y);
-        }
+        if(i<end) tile<down,six,1>(i,strip,role,base,plan,mem,out);
     });
 }
 
-// Caller keeps all buffers alive through completion and checks invalid[] before use.
-inline void four_rows(sycl::queue& q, int layer, int count, const uint8_t* records,
-                      const float* signs, const float* input, DeviceJob* jobs, float* output) {
-    if(!q.is_in_order() || layer<0 || layer>=40 || count<1 || count>256 ||
-       !records || !signs || !input || !jobs || !output)
+// Trusted device plan: 0..8*batch entries, monotone offsets, valid token,
+// destination and record addresses. Always issue resident first (even if
+// empty). Keep scratch live and inspect x and active mid invalid flags.
+inline void grouped(sycl::queue& q,int layer,int batch,Plan plan,bool staged,
+                    const float* signs,const float* input,Scratch mem,float* output) {
+    if(!q.is_in_order() || layer<0 || layer>=40 || batch<1 || batch>8 ||
+       !plan.ptr || !plan.count || !plan.start || !plan.dst || !plan.tok ||
+       !signs || !input || !mem.x || !mem.hit || !output)
         throw std::invalid_argument("row-v1 device arguments");
     auto sign=signs+layer*(2048+512);
-    auto stride=Layout::stride(layer);
-    prepare<false>(q,count,input,sign,jobs);
-    project_device<false,false>(q,count,records,stride,jobs,output);
-    prepare<true>(q,count,input,sign+2048,jobs);
-    if(layer<5) project_device<true,false>(q,count,records,stride,jobs,output);
-    else project_device<true,true>(q,count,records,stride,jobs,output);
+    if(!staged) prepare<false>(q,batch,input,sign,mem,plan);
+    project_device<false,false>(q,batch,plan,mem,output);
+    prepare<true>(q,batch,input,sign+2048,mem,plan);
+    if(layer<5) project_device<true,false>(q,batch,plan,mem,output);
+    else project_device<true,true>(q,batch,plan,mem,output);
 }
 }  // namespace strata::sycl_backend::qwen4_row::decode

@@ -22336,3 +22336,22 @@ engine integration. Validate multi-expert launch, bounds,
 placement, per-phase cost and generation before adoption.
 The G25 panel remains reserved for the separate placement
 replay and the ordinary and unified builds are unchanged.
+
+### Unbound row decode device plans
+
+Use the same overlay and guarded overlay.py receipt as 6f449f5330.
+Test the native scheduler's two address lists and shared absolute
+indices independently of live placement. Reuse token A8 across both
+launches and all eight experts, split each group's rows into 4/2/1
+XMX tiles. No host plan readback. Existing native scratch budget is
+6720 bytes per hit. Trusted plans only. This is a correctness screen
+for the measured projection path, no time or model gate.
+
+Run once retaining all 80 endpoint jobs and scalar checks. Require
+exact AVX2 down A8, step and final bits, valid input flags, untouched
+unassigned slots and output guards. On layers 0/5/39 test widths
+1..8, full eight by eight, 64 singles, batch one and no work, each
+at resident group counts 0, floor(3G/8), G. Poison input before
+staging and transfer staged records only after resident submission.
+Stop on mismatch or driver error. Same independent row implementation
+and provenance as the earlier endpoint screen.

@@ -9,7 +9,9 @@ struct Device {
     std::vector<void*> buffers;
     uint8_t* records;
     float *signs,*input,*output;
-    decode::DeviceJob* jobs;
+    decode::Scratch mem;
+    unsigned long long* ptr;
+    int *start,*counts,*dst,*tok;
 
     template<class T> T* allocate(int count) {
         auto p=sycl::aligned_alloc_device<T>(64,count,q);
@@ -23,11 +25,14 @@ struct Device {
         if(q.get_backend()!=sycl::backend::ext_oneapi_level_zero ||
            q.get_device().get_info<sycl::info::device::name>().find("B570")==std::string::npos)
             throw std::runtime_error("unexpected device");
-        records=allocate<uint8_t>(Layout::stride(5));
+        records=allocate<uint8_t>(128*Layout::stride(5));
         signs=allocate<float>(Layout::sign_count);
-        input=allocate<float>(8192);
-        output=allocate<float>(8192);
-        jobs=allocate<decode::DeviceJob>(1);
+        input=allocate<float>(8*2048);
+        output=allocate<float>(66*2048);
+        mem={allocate<decode::Packed<2048>>(8),allocate<decode::Hidden>(64)};
+        ptr=allocate<unsigned long long>(64);
+        start=allocate<int>(65); counts=allocate<int>(2);
+        dst=allocate<int>(64); tok=allocate<int>(64);
     }
     ~Device() {
         q.wait();
@@ -35,32 +40,56 @@ struct Device {
     }
 };
 
-void validate_gpu(int layer,const uint8_t* record,const float* signs,const float* input,
-                  const float* expected,const int8_t* codes,const float* steps) {
+void validate_gpu(int layer,int batch,int groups,int split,const uint8_t* const* records,
+                  const int* start,const int* tok,const int* dst,const float* signs,
+                  const float* input,const float* expected,const int8_t* codes,const float* steps) {
     static Device d;
     auto& q=d.q;
-    q.memcpy(d.records,record,Layout::stride(layer));
-    q.memcpy(d.input,input,8192*sizeof(float));
-    q.memcpy(d.signs,signs,Layout::sign_count*sizeof(float));
-    q.memset(d.output,255,8192*sizeof(float));
-    q.memset(d.jobs,255,sizeof(decode::DeviceJob));
-    decode::four_rows(q,layer,1,d.records,d.signs,d.input,d.jobs,d.output);
-    decode::DeviceJob host;
-    float actual[8192];
-    q.memcpy(&host,d.jobs,sizeof(host));
-    q.memcpy(actual,d.output,sizeof(actual)).wait_and_throw();
-    for(int m=0;m<4;++m) {
-        if(host.invalid[m]) throw std::runtime_error("invalid activation");
-        if(std::memcmp(steps+m,host.step+m,4)) {
-            std::fprintf(stderr,"step layer %d row %d %a %a\n",layer,m,steps[m],host.step[m]);
-            throw std::runtime_error("step");
-        }
-        for(int t=0;t<16;++t)
-            if(std::memcmp(codes+512*m+32*t,host.a+(t*4+m)*8,32))
-                throw std::runtime_error("A8");
+    int count[]={split,groups-split};
+    unsigned long long ptr[64]{};
+    int hits=start[groups];
+    for(int e=0;e<groups;++e)
+        ptr[e]=reinterpret_cast<unsigned long long>(d.records+(127-2*e)*Layout::stride(5));
+    q.memcpy(d.ptr,ptr,sizeof(ptr));
+    q.memcpy(d.counts,count,sizeof(count));
+    q.memcpy(d.start,start,(groups+1)*sizeof(int));
+    if(hits) {
+        q.memcpy(d.tok,tok,hits*sizeof(int));
+        q.memcpy(d.dst,dst,hits*sizeof(int));
     }
-    for(int i=0;i<8192;++i) if(std::memcmp(actual+i,expected+i,4)) {
-        std::fprintf(stderr,"output layer %d index %d %a %a\n",layer,i,expected[i],actual[i]);
-        throw std::runtime_error("output");
+    q.memcpy(d.input,input,batch*2048*sizeof(float));
+    q.memcpy(d.signs,signs,Layout::sign_count*sizeof(float));
+    q.fill(d.output,-12345.f,66*2048);
+    q.memset(d.mem.hit,255,64*sizeof(decode::Hidden));
+    q.memset(d.mem.x,255,8*sizeof(decode::Packed<2048>));
+    for(int stage=0;stage<2;++stage) {
+        int offset=stage?split:0;
+        for(int e=offset;e<offset+count[stage];++e)
+            q.memcpy(reinterpret_cast<void*>(ptr[e]),records[e],Layout::stride(layer));
+        decode::Plan plan{d.ptr+offset,d.start+offset,d.counts+stage,d.dst,d.tok};
+        decode::grouped(q,layer,batch,plan,stage,d.signs,d.input,d.mem,d.output+2048);
+        if(!stage) q.memset(d.input,255,batch*2048*sizeof(float));
+    }
+    std::vector<decode::Hidden> host(64);
+    decode::Packed<2048> x[8];
+    std::vector<float> actual(66*2048);
+    q.memcpy(host.data(),d.mem.hit,64*sizeof(decode::Hidden));
+    q.memcpy(x,d.mem.x,sizeof(x));
+    q.memcpy(actual.data(),d.output,actual.size()*sizeof(float)).wait_and_throw();
+    for(int i=0;i<batch;++i)
+        if(x[i].invalid) throw std::runtime_error("invalid input");
+    for(int m=0;m<hits;++m) {
+        auto& mid=host[m].mid;
+        if(mid.invalid || std::memcmp(steps+m,&mid.step,4) ||
+           std::memcmp(codes+512*m,mid.a,512))
+            throw std::runtime_error("down activation");
+    }
+    for(int i=0;i<66*2048;++i) {
+        float ref=i>=2048 && i<65*2048?expected[i-2048]:-12345.f;
+        if(std::memcmp(&actual[i],&ref,4)) {
+            std::fprintf(stderr,"output L%d groups %d split %d index %d %a %a\n",
+                         layer,groups,split,i,ref,actual[i]);
+            throw std::runtime_error("output");
+        }
     }
 }

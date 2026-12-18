@@ -68,7 +68,7 @@ def main():
     finally:
         journal=subprocess.check_output(["journalctl","-k","--since","@"+str(start),"--no-pager"],text=True,timeout=30)
         check(not re.search(r"gpu hang|gpu reset|devcoredump|xe 0000:05:00.0:.*(reset|wedged|\*error\*)",journal,re.I),"driver")
-    check(log.strip()=="PASS 10240 records 80 jobs 655360 outputs 163840 scalar 10 rejects","coverage")
+    check(log.strip()=="PASS 10240 records 80 jobs 655360 outputs 163840 scalar 10 rejects 45 plans 1548 hits","coverage")
     print(log,flush=True)
     verify()
     obj.unlink()
