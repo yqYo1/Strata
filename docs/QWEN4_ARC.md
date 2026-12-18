@@ -17143,3 +17143,10 @@ dispatch against scalar, then matched code comparisons per bit
 and combination with placement, reasoning, answer, PP and TG
 controls. Freeze controller and order before launch. Keep G24
 through these checks. Retire build log after product admission.
+
+5561b5de71 built all three G24 products. Recipe, patches,
+generated context source and build inputs matched. Product
+hashes in tools/sycl/qwen4_dflash2_build.json. Retire the
+completed build log after admission.
+
+    /tmp/q4-g24-build-SFci4lY 5531505 3a2cb39da23a0f5d905acea74445b0db78713d92f8aacde8ff53e1fa7a681d31
