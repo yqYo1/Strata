@@ -20235,3 +20235,193 @@ Same columns. Retire trial products.
     screen 3974376 cd1efd125d538bc8f31a4d2706e278e1e7b302c8ff72ead4bda9ef5ba7b286ec
 
 All three temporary CPU directories retired after checks. Restore ac1f6a587f fixture for B570 comparisons and recover 6413757e20 for host trials from history. No runtime adoption.
+
+### G23 B570 mixed grouped expert comparisons
+
+Fixed routing component results. Keep panel fixture for dynamic group validation. No runtime change.
+
+#### B570 full expert component on L0 and L4
+
+Use the 6413757e20 slices and ac1f6a587f ordered GPU fixture.
+Each operation prepares eight inputs, projects gate/up with tile
+four, computes SiLU times up, requantizes and projects down.
+All weights resident, fixed synthetic routes, no transfers or
+pooling in timing. This compares the same ordered arithmetic
+with Q8 gate (even) vs Q4 gate (odd), not the G23 GPU dispatcher.
+Pairs in order are prior down, new down with tile 1,2,4,8.
+Q6 signed scale follows integer zero point correction. Require
+the previous AVX2, ordered and double checks on both types,
+guarded bitwise agreement across tiles, 33 traced submissions.
+Stop on error. In separate clean process repeat correctness then
+16 warm operations per arm and four mirrored 0..9..0 rounds per
+layer. Four warm then 64 timed operations per sample including
+final wait. Check final outputs and guards after each. Require
+160 samples, all four paired round wins for each gate contrast,
+each consecutive down contrast at fixed gate, and each combined
+odd candidate vs 0. Retire transient logs and binary after checks.
+
+0780235bd0 passed 33 trace and clean numerical gates, matching
+all displayed errors. Same G23 host library spir64_gen warning.
+Max normalized errors by gate/up, gated and down 3.9605997e-8,
+2.24476873e-7, 6.97994821e-8. Every odd vs preceding even won
+four rounds. Successive down wins for 2..9 vs arm minus two
+were 32444444 on L0 and 00444400 on L4. All odd vs 0 won four
+except L4 arm 3 (zero). Mixed Q6 down prefers eight, 393.48
+vs mixed original 427.69 us. Mixed Q4 down prefers four,
+394.76 vs 395.37 us, a small consistent effect here. Both also
+won four against arm 1. No G23 GPU speed claims. Layer, round,
+us/window in order. Retire binary and logs after verification.
+
+    0 0 448.8806 427.9756 448.4275 427.6134 426.059 405.3645 421.2259 400.6384 413.4662 393.1118 392.992 414.5698 400.3093 421.1866 405.3824 426.0323 427.6118 448.8283 427.6483 448.9348
+    0 1 448.3449 427.5548 448.6556 428.171 426.5396 405.3946 420.9753 400.3925 413.4183 392.9217 394.8804 413.931 400.2339 421.2679 405.4847 426.0287 427.4704 448.3983 427.993 448.3342
+    0 2 448.4737 427.6207 448.2325 427.8056 425.7859 405.459 421.0603 400.5294 413.6166 393.079 394.0002 413.4862 400.3272 421.021 405.7364 425.9947 427.6941 448.3404 427.5709 448.7278
+    0 3 448.3958 427.4925 448.1765 427.5252 425.8285 405.3694 421.1224 400.4599 413.6318 392.8666 393.9707 413.578 400.4773 421.2543 405.5986 426.0739 427.6129 448.3629 427.6821 449.0207
+    4 0 415.925 394.6694 448.8135 429.4041 423.8908 401.546 416.0429 394.9944 417.4189 395.8195 395.9404 416.5429 394.7021 415.3922 401.8809 422.5313 428.7815 450.7108 395.2979 416.4647
+    4 1 416.0432 395.1827 449.5561 428.9096 423.1522 401.7619 415.789 394.8886 416.5121 395.1425 394.7486 416.1987 394.4743 415.72 401.8026 422.5609 428.8751 450.6125 395.1758 416.4981
+    4 2 415.8991 395.6309 450.1344 429.4208 423.2973 401.8975 415.83 394.854 416.5595 395.6885 395.9138 416.6204 394.3885 415.119 401.9988 422.5933 429.2287 450.5464 395.8285 416.3757
+    4 3 415.8728 395.3017 449.5428 429.406 423.4739 402.5237 415.6101 395.0069 416.632 395.7622 395.948 416.3473 394.7917 415.8593 401.8039 422.7468 428.9532 449.9922 395.9058 416.4687
+
+    /tmp/strata-q4-gumix-SV4fyL0g
+    build.sha256 103 2d7d7786ed1fbe7099dbf23c286a3c1b60570332653fafa3a9a98d942a92ab1d
+    clean 3648 189524988d3979a26b18192fc15d10af1db85e71aeef8565359049ec27e458ed
+    screen 394608 688116b8eed5310d904b644e261adf38aca2cb8220a6a2c738ea769436c5e2c9
+    trace 128470 a74334ab564a9ffc992a2133e06b9aa18809bd4fc26fb1655a28c3aedf7b2b60
+
+Test decode-only fusion of SiLU times up and Q8 hidden preparation.
+Eliminate one launch and 131072-byte intermediate write and read.
+Repeat 0780235bd0 gates with both gate types, require exact hidden
+bytes for fused vs separate, 73 traced launches and full output
+agreement including guards for all four mixed arms. Time mixed
+only, 01233210 for four rounds per layer (64 samples). 0 prior
+down, 2 shared down (Q6 eight, Q4 four), odd adds fusion. Require
+four paired wins per individual contrast at each setting, and 3
+vs 0 for combination. Same stop and retention.
+
+a2e2800a24 passed 73 submissions, hidden bytes and all replay and
+numerical checks. Same host library warning. Fusion 1 vs 0 won
+4/4 at both layers. Fusion 3 vs 2 won 4/4 on L0 but only 3/4 on
+L4. Sharing 2 vs 0 and 3 vs 1 and combination 3 vs 0 won all.
+Means in arm order L0 428.59 427.51 393.10 392.81, L4 395.19
+394.87 393.78 393.61 us. Keep separate finish on shared Q4
+down. No throughput credit for removing a launch alone.
+Retire binary and logs. Same sample columns.
+
+    0 0 432.9488 427.3888 392.9516 392.6089 392.6494 392.8728 427.2865 428.698
+    0 1 427.5681 427.507 393.0101 392.8446 392.7902 393.1649 427.477 427.9665
+    0 2 427.8719 427.6509 393.1375 392.9768 392.8213 393.248 427.4513 427.8261
+    0 3 427.891 427.6786 393.2934 392.9032 392.8722 393.1014 427.649 427.974
+    4 0 395.3531 394.8791 393.7525 393.641 393.1624 393.5651 394.7055 395.1513
+    4 1 395.1173 395.0691 393.7244 393.4967 393.5457 394.0463 394.8414 395.2266
+    4 2 395.198 394.867 393.813 394.0334 393.6355 393.6131 394.942 395.1482
+    4 3 395.1017 394.9849 393.6471 393.7365 393.6338 394.0976 394.6427 395.19
+
+    /tmp/strata-q4-gumix-gzH9Gkq4
+    build.sha256 103 4f751f78569d7b5980cd6499ba72a98db05fd9829748fa9020c964db6c9b07e4
+    clean 1728 09dbeb0b43170f0ef3531f1e6d798a16e184dc81b1464729f8d1648051f1e3ac
+    screen 405840 e2ed4c9a640ea03500731ad0fed3fd41508ef4be5f50bd7720d51ad6a606e2b1
+    trace 197939 434973757cb3f13abbeb61352f47d56ee9229cd3c9d7770df8d04a3b9d05b039
+
+#### Compare native grouped dispatch on the B570
+
+Rebuild the standalone with G23 archives and BMG-G21 AOT including
+correctly rounded division. Same slices, fixed shapes, no setup or
+DMA in the timed operation. Arm 0 calls G23 quantize_q8_1_rows and
+native_expert_grouped as in verify.cpp, 64 capacity, 32 active groups
+with destinations already in group order. 1 ordered Q8 GU and old
+ordered down, 2 mixed GU, 3 shared down with fusion on L0 only.
+Prior individual screens stand. Require previous candidate guards,
+74 traced launches (four native per layer), finite outputs, identical
+self replay in clean and report local relative L2 vs the efc99a4092
+common double contract. G23 uses different Q8_1 arithmetic and is
+not the accuracy oracle. Stop on mismatch. Repeat a2e2800a24 timing
+with four paired wins required per adjacent contrast and each vs 0.
+Component screen only. Retire temporary binary and logs after review.
+
+9290c7e1cc passed 74 traced launches and numerical checks. Clean
+self replay passed. Local relative L2 in both processes, arms 0..3
+
+    L0 0.0192545488 0.0189020676 0.018038848 0.018038848
+    L4 0.0205959037 0.0197543539 0.0193382305 0.0193382305
+
+Ordered Q8 and mixed errors match the corresponding printed CPU
+figures at 6413757e20. Matching rounded norms alone do not prove
+elementwise agreement. Native Q8_1 differs from CPU as expected
+from its arithmetic. No full model quality claim. Adjacent wins
+0/4, 4/4, 4/4 on each layer. Against 0, arms 1 and 2 lost each
+round. Arm 3 won all on L0 (409.94 to 392.59 us), lost all on L4
+(365.44 to 393.50). Hold both. Q4 down remains the gap. Test
+packing both 16-element halves per lane to amortize metadata and
+reduce subgroup exchanges without changing the reduction order.
+Same columns. Retire after checks.
+
+    0 0 410.0016 447.6983 426.671 392.3857 392.7379 426.538 447.5793 410.0139
+    0 1 410.103 447.8079 427.1507 392.3872 392.7817 427.0342 447.7155 409.9507
+    0 2 409.7369 447.5773 427.0893 392.4326 392.7095 427.2585 447.6247 410.0612
+    0 3 409.6764 447.536 427.2217 392.7608 392.4962 427.0528 447.6135 409.9559
+    4 0 375.3213 415.5213 394.2057 392.8617 393.7392 395.1891 415.4802 363.7877
+    4 1 364.078 415.5925 394.1188 393.1405 393.5452 394.5789 415.6342 364.1357
+    4 2 364.0027 415.4693 394.2382 393.4139 393.9015 395.1947 416.166 364.086
+    4 3 364.1614 415.6245 394.3173 393.624 393.7919 394.837 416.1896 363.9466
+
+    /tmp/strata-q4-gumix-KrSvWB5V
+    build.sha256 103 46727fa0b28651f2c3e76c503595ef19905c3e8dd5bcdc93f810040bcc4f070d
+    clean 1910 e2588c7c21eb5a8d302772d320432404b9e486d390a74a74c89e1e1b7db7492e
+    screen 56766656 e4744b43ee5457bd4b212377a86155843314c6ee751f67525ade79ecab377fc1
+    trace 238071 5b8919d8876783d8289713136f71eb202defa8ff51f14b946b660596e0e9700d
+
+On L4 only, test two output rows per subgroup. A lane unpacks
+32 weights with common metadata and retains separate even and
+odd partials through XOR 4,2,1 within its half subgroup before
+the final add. This halves metadata work but increases live
+accumulators. Same G23 AOT comparison as 9290c7e1cc. 0 G23, 1
+mixed shared four, 2 paired GU, 3 paired down, 4 both. Require
+43 trace submissions and 40 clean samples in four 0123443210
+rounds. Require bitwise GU and SiLU intermediate checks for
+paired GU and same prior full output checks. Four paired wins
+for each contrast vs 1 and vs 0, 4 vs 2 and 3. Same retention.
+
+995ce7b036 passed 43 launches and all replay checks. Relative L2
+0.0205959037 native vs 0.0193382305 in all ordered arms, both
+processes. Means 364.28 393.48 382.62 348.40 337.78 us. Arms
+2,3,4 beat 1 in all rounds. Only 3 and 4 beat 0, each four times.
+4 beat both 2 and 3 every round. Candidate for L4 geometry.
+Same sample columns. Retire logs and binary after checks.
+
+    4 0 364.185 392.3254 382.1697 348.7186 337.5224 339.0252 348.4601 382.9614 393.9663 364.6424
+    4 1 364.1094 392.9102 382.5705 348.4645 338.466 337.296 348.3776 383.4604 396.3428 365.0184
+    4 2 363.7327 392.4074 382.3169 348.1403 337.6886 337.5217 348.4345 382.7237 393.5093 364.4016
+    4 3 363.728 392.5406 382.3255 347.6193 337.1503 337.6044 348.9953 382.4492 393.8659 364.4106
+
+    /tmp/strata-q4-gumix-NTvrYgIV
+    build.sha256 103 16007609c0b407ed454eb8e7b9d279135e55639eb3b1f33dd4e3bedc8597409b
+    clean 1174 6d3055bfcb6445c6dd9167a5b8241f817ce85489583a58ea4ae8ff25c620eb7c
+    screen 56925120 d99c1d587a53e6014268548937a72f6afad63d093d13e848330e201726f32ffa
+    trace 159234 47d1f84bcf2ec183d58cdb766bf868a069756337e037705f740b354fcaac6164
+
+Repeat 995ce7b036 on L0 at fixed fused hidden preparation and
+eight-token maximum down tile from 9290c7e1cc. 39 submissions.
+Compare GU and fused hidden bytes directly and same final guards,
+four rounds, contrasts, failure stops and retirement. Q6_K halves
+use separate signed scales and the tested integer correction.
+
+668f82445d passed 39 launches, GU and hidden checks, full guards
+and replay. Relative L2 0.0192545488 native vs 0.018038848
+all ordered arms, both processes. Means 409.86 392.67 384.22
+369.07 360.60 us. All four rounds passed every planned speed
+contrast. Carry paired GU and down forward, with the 995ce7b036
+variant for Q4 down. Retire temporary logs and binary. The next
+consumer is decode integration with dynamic device group counts,
+token indices, scatter destinations and actual mixed hit/miss
+ownership. The fixture uses fixed group metadata and contiguous
+destinations. No engine promotion, PP or TG claim.
+
+    0 0 409.9467 392.7851 383.9848 368.8074 360.3216 360.3673 368.5506 384.2094 392.4463 409.9423
+    0 1 409.8123 392.9551 384.0116 368.8197 360.7416 360.5132 369.8186 384.4004 392.7084 409.7067
+    0 2 409.8099 392.2397 384.2043 368.5815 360.5385 360.4696 369.4166 384.5515 392.7646 410.0612
+    0 3 409.9918 392.673 384.3276 368.4401 361.5644 360.2893 370.136 384.0448 392.7967 409.633
+
+    /tmp/strata-q4-gumix-yEdwpU1r
+    build.sha256 103 5e609eca4a09ac9eb04c2810440eecba43c0e50612e91b1c761c3727e04dfb33
+    clean 1169 03943664d287b8cf809c863262f0dd3dfbad0613d7453858f0019004c7815a2a
+    screen 57027520 3ab3c24a86095ac37538bda133527e38f893a87f5902008d10bcca3562190374
+    trace 153726 52df04a39ba1d1f05ac5fb5d1658e1c32ee97e43aed6df0e960e7897723caa37
