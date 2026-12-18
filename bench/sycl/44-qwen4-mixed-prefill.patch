@@ -1,0 +1,50 @@
+--- a/engine/sycl/include/strata/kernels/iq_dequant_expert.hpp
++++ b/engine/sycl/include/strata/kernels/iq_dequant_expert.hpp
+@@ -11,2 +11,3 @@
+                            int64_t n_embd, uint16_t* dst_gu, uint16_t* dst_d, void* stream, const float* tail = nullptr);
++void q4_prefill_expand_gate4_up8(int dt, const uint8_t* base, uint16_t* gu, uint16_t* down, void* stream);
+ }  // namespace strata::kernels
+--- a/engine/sycl/src/kernels/cuda/iq_kernels.dp.cpp
++++ b/engine/sycl/src/kernels/cuda/iq_kernels.dp.cpp
+@@ -7826,6 +7826,6 @@
+ static constexpr int elements=n*rows;
+-template<int Down>
++template<int Down,int Gate=q8>
+ static void prefill_expand(sycl::queue& q,const uint8_t* gate,const uint8_t* up,const uint8_t* down,uint16_t* dst_gu,uint16_t* dst_down) {
+     static const bool recorded=[] {
+-        std::fprintf(stderr,"Q4 prefill expand down=%d\n",Down);
++        std::fprintf(stderr,Gate==q4 ? "Q4 mixed prefill expand down=%d\n" : "Q4 prefill expand down=%d\n",Down);
+         return true;
+@@ -7841,3 +7841,3 @@
+         auto gu=y+2*(col/n)*n+col%n;
+-        if(i<elements) prefill_run8<q8>(gate,col,gu);
++        if(i<elements) prefill_run8<Gate>(gate,col,gu);
+         else if(i<2*elements) prefill_run8<q8>(up,col,gu+n);
+@@ -7849,2 +7849,13 @@
+ } // namespace q4_prefill
++
++void q4_prefill_expand_gate4_up8(int dt, const uint8_t* base, uint16_t* gu, uint16_t* down, void* stream) {
++    using namespace q4_prefill;
++    if (dt!=12 && dt!=14) {
++        std::fprintf(stderr,"invalid mixed prefill down=%d\n",dt);
++        std::exit(1);
++    }
++    const auto launch=dt==14 ? prefill_expand<q6,q4> : prefill_expand<q4,q4>;
++    launch(*strata::q_of(stream),base,base+q4*rows,base+(q4+q8)*rows,gu,down);
++    check("q4_prefill_expand_gate4_up8");
++}
+
+--- a/engine/sycl/src/prefill/prefill.cpp
++++ b/engine/sycl/src/prefill/prefill.cpp
+@@ -7304,3 +7304,5 @@
+             const size_t lookahead = STAGE - 1;
+-            const bool grouped_stage = xmx2 || (strata::prefill::xmx::mode() == 1 && dq_slots() >= strata::kernels::kXmxGroupMax);
++            // The existing grouped kernels assume equal gate and up strides.
++            const bool grouped_stage = f_i8.up_type < 0 &&
++                (xmx2 || (strata::prefill::xmx::mode() == 1 && dq_slots() >= strata::kernels::kXmxGroupMax));
+             // Each layer starts with a completed routing download on cs.
+@@ -7522,2 +7524,4 @@
+                             ++reused;
++                        } else if (f_i8.up_type == 8) {
++                            strata::kernels::q4_prefill_expand_gate4_up8(f_i8.d_type, bd, m.dq_gu[qd], m.dq_d[qd], m.cs);
+                         } else if (lay.native) {

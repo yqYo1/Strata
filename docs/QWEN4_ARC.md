@@ -17449,3 +17449,22 @@ the binary digest, so the controller compared the executable
 to INDEX's hash. Keep both checks independent. Original binary
 556192 0e2f0299fd194f4e7e79faf585f326b3e3cb8c1399ec226d17adf0ce54157a4e.
 Rebuild with identical recipe. Require the same binary and descriptor.
+
+6b6d5b2af0 passed the two 40-layer comparisons and rejected
+all seven malformed descriptors. Both SHA256s identical to
+000fb0bbd2. Legacy total 21690843136 B, mixed 20348665856 B,
+saving 1.25 GiB logical expert payload. No inference run.
+Temporary parser trees removed.
+
+    loader 556192 0e2f0299fd194f4e7e79faf585f326b3e3cb8c1399ec226d17adf0ce54157a4e
+    descriptor 1ebd4cc89eb906683c910c02c93dcbb99bd647b2abed7a6d0dbf8cc38f559c29
+
+Patch 44 stages the 172999cb87 mixed expansion for the
+layer-major prefill route. Select the split gate at compile time
+and avoid grouped kernels that assume equal strides. Preserve
+41 as prerequisite for matched Q8/Q8 comparison. Patches 42-44
+apply cleanly on the panel, outside the build chain. Do not load
+split tables in inference until independent CPU and GPU decode
+consumers, guardrails for unsupported routes, rebuild and direct
+parity checks. Measure residency and transfer volumes separately
+from wall time and the descriptor size.
