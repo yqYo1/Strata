@@ -172,3 +172,44 @@ void check_combine(int layer,int batch,int cpu,int order,const uint8_t* mask,
     }
     if(order>=0) std::puts("");
 }
+
+float* concurrent_host() { return device().mapped; }
+
+void concurrent_setup(int batch,int groups,const float* input) {
+    auto& d=device();
+    // Reuse the resident records, signs, start offsets, indices, shared
+    // contribution and weights checked by validate_gpu and check_combine.
+    d.q.memcpy(d.counts,&groups,sizeof(int));
+    d.q.memcpy(d.input,input,batch*2048*sizeof(float));
+    d.q.fill(d.output,-12345.f,66*2048);
+    d.q.fill(d.merged,-12345.f,(batch+2)*2048);
+    d.q.wait_and_throw();
+}
+
+void concurrent_submit(int layer,int batch) {
+    auto& d=device();
+    decode::Plan plan{d.ptr,d.start,d.counts,d.dst,d.tok};
+    decode::grouped<true>(d.q,layer,batch,plan,false,d.signs,d.input,d.mem,d.output+2048);
+}
+
+void concurrent_wait() { device().q.wait_and_throw(); }
+
+void concurrent_finish(int batch) {
+    auto& d=device();
+    decode::combine<4>(d.q,batch,d.mask,d.mapped,d.output+2048,d.weights,d.shared,d.merged+2048);
+    d.q.wait_and_throw();
+}
+
+void concurrent_validate(int batch,const float* gpu,const float* ref) {
+    auto& d=device();
+    std::vector<float> slots(66*2048),merged((batch+2)*2048);
+    d.q.memcpy(slots.data(),d.output,slots.size()*sizeof(float));
+    d.q.memcpy(merged.data(),d.merged,merged.size()*sizeof(float)).wait_and_throw();
+    if(std::memcmp(slots.data()+2048,gpu,64*2048*sizeof(float)) ||
+       std::memcmp(merged.data()+2048,ref,batch*2048*sizeof(float)))
+        throw std::runtime_error("concurrent decode result");
+    for(int i=0;i<2048;++i)
+        if(slots[i]!=-12345.f || slots[65*2048+i]!=-12345.f ||
+           merged[i]!=-12345.f || merged[(batch+1)*2048+i]!=-12345.f)
+            throw std::runtime_error("concurrent decode guard");
+}

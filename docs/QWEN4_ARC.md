@@ -24783,3 +24783,39 @@ hash and frame geometry for a concurrent row-v1 CPU/GPU
 service timing fixture. This is an input capture only.
 Retire after that comparison. The 267.22 ms CPU-only
 paired spin screen leaves concurrent scheduling unknown.
+
+Route capture c6b88bd23845c48a5a7bc701c907fde16ec30ea2 passed.
+32769 read, GEN32, 20/34 drafts, 957 refills. Observer
+only. Verified private products retired. Kept /tmp/strata-route-mo94hc9_/routes.bin for concurrent service.
+
+    {'verify.cpp': (276707, '5237b6d270e370af323217085b750d1803916655077937e77d24ff4d0634526d'), 'verify.o': (944656, 'a494869b13fef269d6b645ba0662a56fb56a3014a2c366b2d6067396709f9544'), 'strata': (165244024, 'a67b40bd782a34cb16822d78380d9376a3539cb5c9c8f47ed6634710f06fd3c8')}
+    launch 749e6136d21226a053376d6488c7a803123c2609f814995edc1bd4386bfc5b7f
+    routes 15686400 0723855e14971322041bd835d05e5892706dedec4478a59e356ba0c3f20d2ebb [1, 3, 5, 2, 4, 2, 8, 8, 2, 6, 3, 2] 7885 14720
+
+### Concurrent row-v1 service
+
+Own extension to overlay.py, overlay.cpp, overlay_gpu.cpp
+and af642a4cab spin handoff. Use /usr/bin/python3 -IB
+bench/sycl/row_int/overlay.py HEAD_SHA with prior export
+row-v1-daq_whbr, row-mmap-bondn7mq ready 7c0ba39cfd96
+and above routes via STRATA_ROW_EXPORT, STRATA_ROW_OVERLAY,
+STRATA_ROW_READY and STRATA_ROW_ROUTES. Same compiler and
+environment. Timeout 1800 s. First replay both placements
+with validation then separate clean processes 6 and 7.
+Require driver, identity and exact replay checks, each
+timed sample CPU slots, GPU slots with guards, final FMA
+sum with guards, 480 frames and 46 rows. Stop on error.
+Retire checked products. Review trace after comparison.
+
+Per-frame resident records, GPU input and routing prepared
+and validated untimed. Fixed synthetic shared contribution.
+Sum ms over frames for each half of 01233210, rotate by
+frame mod 4, invert mode in second process. Include grouped
+GPU submission, CPU scheduling and paired jobs on 5 + host,
+mapped writes, direct four-lane combine and queue completion.
+0 waits for GPU before CPU, 1 removes wait, 2 releases
+workers before submission, 3 as 2 with standard completion
+barrier instead of spin. Common standard start barrier.
+Compare each step vs previous and all vs 0, require lower
+mean in both processes per claim. Warm component service,
+not throughput or cold cache. No native speed claim.

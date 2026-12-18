@@ -123,14 +123,14 @@ def main():
     orders = (-1,2,0,1)
     if stem=="overlay":
         if routes or os.environ.get("STRATA_ROW_PARITY")=="1":
-            orders = (-1,)
+            orders = (-1,6,7) if routes else (-1,)
         elif os.environ.get("STRATA_ROW_MIX")=="1":
             orders = (-1,5,3,4)
     for order in orders:
         verify()
         print("order",order,flush=True)
         child=environment.copy()
-        if order in (0,1,3,4):
+        if order in (0,1,3,4,6,7):
             child.pop("UR_ENABLE_LAYERS")
         start=int(time.time())
         try:
@@ -161,6 +161,13 @@ def main():
                     oracle[path]=digest(path)
                     print("stock",layer,oracle[path],flush=True)
             check(list(lines)==["PASS"],"live coverage")
+        elif routes and order>=6:
+            rows=iter(log.splitlines())
+            for mode in range(4):
+                row=next(rows).split()
+                check(row[:2]==["concurrent",str(mode)] and len(row)==4 and
+                      all(0<float(v)<300000 for v in row[2:]),"mixed timing")
+            check(list(rows)==["PASS"],"concurrent coverage")
         elif routes:
             check(log.splitlines()==["replay 0 480 46","replay 1 480 46","PASS"],"decode replay coverage")
         elif panel:
