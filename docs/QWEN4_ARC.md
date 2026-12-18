@@ -23760,3 +23760,5 @@ the dedicated layer preload. This excludes common startup
 and tmpfs preparation. No amortization or quality claim.
 Hold the binary for one matched KV comparison at the same
 context. G25 remains the source and L2 replay fixture.
+
+Index all five prefill modes as diagnostic only. The original binary remains pinned for the paired KV test.
