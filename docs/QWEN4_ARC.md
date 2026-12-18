@@ -16373,3 +16373,27 @@ CPU functions. Retire the trace and standalone binary.
     build.sha256 103 404134b159e805bb73726c754455ef03da2fbcc9d48cf2707982bb2cf630f199
     screen 283552 f80977bb1601a08fe231403ddf88c851d3652459b1b48eb398006a483b32c58b
     trace 809441 ffc0ccf68c7945e0d4aa630c1c9fb873de244c74e8bb83fd1035664353dbaecf
+
+#### Complete CPU expert timing against G23
+
+G23 attributed about 28 ms/window to CPU experts. Use the first
+32 experts of L0 (Q6_K down) and L4 (Q4_K down) from the validated
+two-file layout. Pinned slices, identical inputs and routes to
+ac1f6a587f. Call the actual G23 native_quant_act, native_gu_rows,
+native_quant_h and native_down_rows for arm 0. Compare ordered Q8
+gate/up (1), then original Q4 gate with ordered Q8 up (2). Repeat
+all three with ordered 32-row tiled down and Q8_0 hidden (3..5).
+New GU includes its own activation preparation and SiLU, new down
+includes its required hidden preparation. Hold scheduling fixed.
+Per arm require finite output and exact self-replay after each
+sample, report relative L2 vs common double on Q4/Q8/down weights
+without activation quantization. This is a diagnostic, not a model
+quality gate. Stop on mismatches or failed checks.
+
+One then six pinned workers with dynamic claims and synchronized
+windows, three or nine windows/sample respectively, one warm round
+then three measured 012345543210 rounds. Max worker us/window.
+Require lower mirrored mean each round for each contrast at fixed
+other choice, also 5 vs 0. Preserve all samples. No pooling, routing,
+transfer, GPU or generation speed claim. Retire standalone after
+results. Retain source for tuning any losing component.

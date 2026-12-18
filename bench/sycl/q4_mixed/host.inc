@@ -113,29 +113,6 @@ static float projection(const Byte* w,const Quantized<K>& a) {
     };
     return _mm_cvtss_f32(_mm_add_ss(reduce(even),reduce(odd)));
 }
-template<int mode>
-__attribute__((noinline)) static void pair_cpu(Pair weights,int id,const float* src,float* y) {
-    if constexpr(mode<2) {
-        alignas(64) Byte a[q8];
-        quantize_q8_0(src,a,n);
-        for(int r=0;r<rows;r+=mode?4:1) {
-            if constexpr(mode) {
-                dot_q8_0_q8_0_x4_avx2(n,y+r,weights.g.at(id,r),q8,a);
-                dot_q8_0_q8_0_x4_avx2(n,y+rows+r,weights.u.at(id,r),q8,a);
-            } else {
-                dot_q8_0_q8_0(n,y+r,weights.g.at(id,r),a);
-                dot_q8_0_q8_0(n,y+rows+r,weights.u.at(id,r),a);
-            }
-        }
-    } else {
-        Activation a;
-        prepare_cpu(src,a);
-        for(int r=0;r<rows;++r) {
-            y[r]=projection<mode==2?q8:q4>(weights.g.at(id,r),a);
-            y[rows+r]=projection<q8>(weights.u.at(id,r),a);
-        }
-    }
-}
 static F gate8(F g,F u) {
     auto splat=[](float x){ return _mm256_set1_ps(x); };
     F x=_mm256_max_ps(splat(-87.f),_mm256_or_ps(g,splat(-0.f)));
@@ -149,21 +126,6 @@ static F gate8(F g,F u) {
     F e=p*_mm256_castsi256_ps(_mm256_slli_epi32(exponent,23));
     F top=_mm256_blendv_ps(g,g*e,_mm256_cmp_ps(g,splat(0),_CMP_LT_OQ));
     return _mm256_div_ps(top,splat(1)+e)*u;
-}
-template<int mode>
-__attribute__((noinline)) static void vector_cpu(Pair m,int id,const float* src,float* y) {
-    pair_cpu<mode>(m,id,src,y);
-    for(int j=0;j<rows;j+=8)
-        _mm256_storeu_ps(y+j,gate8(_mm256_loadu_ps(y+j),_mm256_loadu_ps(y+rows+j)));
-}
-template<int mode>
-__attribute__((noinline)) static void gated_cpu(Pair m,int id,const float* src,float* y) {
-    pair_cpu<mode>(m,id,src,y);
-    for(int j=0;j<rows;++j) {
-        float g=y[j],u=y[j+rows];
-        if constexpr(mode<2) y[j]=(g/(1.f+std::exp(-g)))*u;
-        else y[j]=gated(g,u);
-    }
 }
 template<int G,int tile>
 __attribute__((noinline)) static void route_cpu(Pair m,Route rt,const Activation* a,float* y) {
@@ -183,5 +145,3 @@ __attribute__((noinline)) static void route_cpu(Pair m,Route rt,const Activation
         }
     }
 }
-static constexpr std::array routes={route_cpu<q4,512>,route_cpu<q4,16>,
-                                    route_cpu<q4,32>,route_cpu<q4,64>};
