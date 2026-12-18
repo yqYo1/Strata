@@ -17380,3 +17380,16 @@ times and nonblocking pending only, all blocking controls published.
 Stop on disagreement. Preserve source and binary digests, retire
 temporary fixture. This tests control flow under modeled completion
 order only, with no evidence of those settings in 8P4.
+
+35e6a68b11 reproduced all three predicted stale decisions. In
+ready order pending/complete the lag-one result was published/
+published, lag-two stale/stale, nonblocking stale/published.
+All six forced blocking controls published. The host fixture
+assumes overwrite before the next hit and distinct host and
+device tables. This is an optional-mode correctness risk even
+with successful transfers. Keep both options out of comparisons.
+Require a guard in the next panel build and recheck both serial
+loops before allowing either. No G21 causal finding.
+
+    source f9fdf4087e243414f29d86c82572bbf68d934040b88620f492397bbb7ec03267
+    probe 17000 c9c25c5de326dbc3dc46e0e28cb6058aa179ebed73cf51db8935319df41b57b3
