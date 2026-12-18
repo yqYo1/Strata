@@ -17,15 +17,19 @@ from observe import MODEL, PROFILE, WORK, assets, launch, request
 from run import ROOT, git
 from sweep import OVERLAY, READY, stamp
 
-REV="78a62bf1a8fb1eb47ef2ddc3741804d4a42bb723"
+REV="19d10e57146d4fe4898c2b73783ef523d24a0089"
 PRODUCTS={
+  "arm1.hpp": [
+    10835,
+    "1fd9d3738a5d1ecaa21aaf50e34cfa6b9aa74e27ef93579c82ff68d3e780d64a"
+  ],
   "engine_device.o": [
     188488,
     "f9790ef22ada49c14d8c3fb08a35950fb4f92a3c380b74b70d481045ac03cfa3"
   ],
   "engine_host.o": [
-    64424,
-    "6bf9380a52900e641bfd395caee4d10905b351c8d76510c4ce88c607cc16ff82"
+    89728,
+    "42f926704104039fb196197b00496b8b7a2ebf3b67c87d4d7588b17d2f7102ad"
   ],
   "expert_layout.cpp": [
     29801,
@@ -41,7 +45,7 @@ PRODUCTS={
   ],
   "expert_source.o": [
     477416,
-    "52be4d2bc30bac60c18822bf272025b1e09409c79f1f9929b86d4639f18dfdf1"
+    "176d508ccfab3e19c381efcba66016b8e2b9cec55893fe604c9552b00f4d8125"
   ],
   "prefill.cpp": [
     498715,
@@ -49,11 +53,11 @@ PRODUCTS={
   ],
   "prefill.o": [
     1378992,
-    "ac2a8d471443dd56b1f9bc2e9891269a2ec0d9b175f17aa307e7d1c555c52bd9"
+    "aef29100087d7aa6c39a0f5f094c8fd6854687605817e57a3d16fce8c92c4362"
   ],
   "strata": [
-    166093880,
-    "4b5da1ec4cf9faa620177e651c52ed61308a6525c491d7ced9311c5d09699dfa"
+    166111144,
+    "d5ccf6350c418eea296d77315ba645c00957b87e46db9ad3d04f80eecc970f65"
   ],
   "sweep.o": [
     406192,
@@ -65,22 +69,23 @@ PRODUCTS={
   ],
   "verify.o": [
     945000,
-    "e3c9de6f7866c374c9ed3e02606ebbec36c0fc56c0ff4bbae8e7bc604d2e36d4"
+    "ea04a91fc39a6b6fc2dd93201995c0b381b6ee1a99621fe67ae001a5a1f225d6"
   ]
 }
-
 
 def verify():
     inputs()
     for name in [HERE.relative_to(ROOT),Path("include/strata/sycl")]:
         changes=git(ROOT,"diff","--name-only",REV,"HEAD","--",str(name)).decode().splitlines()
         check(all(p=="bench/sycl/row_int/placement.py" for p in changes),changes)
+    from narrow import variant
+    check((WORK/"arm1.hpp").read_text()==variant(1),"paired source")
     check(manifest(WORK)==PRODUCTS,"build products")
     for path,text in sources().items():
         check((WORK/path.name).read_text()==text,path)
 
 
-def trial(profile,wire,cache=None):
+def trial(profile,wire,cache=None,adjacent=0):
     args,child=launch()
     args[args.index("--kv")+1]="int8"
     args[args.index("--expert-profile")+1]=profile
@@ -90,6 +95,7 @@ def trial(profile,wire,cache=None):
     if cache:
         args[args.index("--expert-cache")+1]=str(cache)
         del child["STRATA_ROW_CHECK_COPY"],child["STRATA_DOORBELL_CHECK"],child["UR_ENABLE_LAYERS"]
+    child["STRATA_ROW_ADJACENT"]=str(adjacent)
     start=int(time.time())
     try:
         r=subprocess.run(args,input=wire,env=child,cwd=SOURCE/"terminal",capture_output=True,timeout=540)
@@ -99,6 +105,8 @@ def trial(profile,wire,cache=None):
     print(r.returncode,r.stdout[-800:],r.stderr[-1400:],flush=True)
     check(r.returncode==0 and b"READY " in r.stdout and b"ERR " not in r.stdout and
           not re.search(rb"validation.*error|checksum mismatch|device lost",r.stderr,re.I),"engine")
+    paired=re.findall(rb"^ROWPAIR adjacent=(\d+) layer=(\d+)$",r.stderr,re.M)
+    check(len(paired)==1 and int(paired[0][0])==adjacent and 5<=int(paired[0][1])<40,"paired dispatch")
     info,=re.findall(rb"^INFO .+$",r.stdout,re.M)
     check(b" kv=int8 " in info and b" kv_resident=0 " in info,"kv")
     slots=int(re.search(rb" expert_slots=(\d+) ",info)[1])
@@ -134,6 +142,23 @@ def main():
     p=PROFILE.read_bytes()
     ranks=struct.iter_unpack("<HH",p[24:40984])
     alt=p[:24]+b"".join(struct.pack("<HH",l,e^128) for l,e in ranks)+p[40984:]
+    if os.getenv("STRATA_ROW_CAPACITY")=="paired":
+        wire=wire.replace(b"GEN 32 ",b"GEN 4096 ",1)
+        check(hashlib.sha256(wire).hexdigest()=="a3cf5ae81cdad1e37b79b2919d5f847c1a79d8054551ba2b47d51ff9d552bf88","long")
+        for mode in (0,1,1,0):
+            verify()
+            check(stamp(paths)==baseline,"assets")
+            print("paired",mode,flush=True)
+            (slots,tokens,drafts,total,gpu),count=trial(PROFILE,wire,2447,mode)
+            data=hashlib.sha256(b",".join(tokens)).hexdigest()
+            print("sample",len(tokens),data,drafts,count,total,len(gpu),flush=True)
+            check(stamp(paths)==baseline and slots==2488 and len(tokens)==2892 and
+                  data=="f48aa02018febb951c8ca7ded301b94a3f2237f16e49bf77be519a21e90c8415" and
+                  drafts==[b"1617",b"1977"] and count==382880 and total==b"1040960" and
+                  gpu==list(range(1,1277)),"fixed work")
+        verify()
+        print("PAIRED PASS",flush=True)
+        return
     if os.getenv("STRATA_ROW_CAPACITY")=="long":
         wire=wire.replace(b"GEN 32 ",b"GEN 4096 ",1)
         print("long request",hashlib.sha256(wire).hexdigest(),flush=True)

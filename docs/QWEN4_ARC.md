@@ -25646,3 +25646,15 @@ for two-token CPU jobs in layers 5 through 39. Leave GPU,
 singletons, prefill, placement and other layers unchanged.
 Keep private products for a fixed-work model test only.
 Freeze hashes and controller before launch.
+
+Build 19d10e57146d4fe4898c2b73783ef523d24a0089 succeeded at
+/tmp/strata-row-engine-0gq8g6ig. Pin 13 products in placement.py.
+Run its paired mode with STRATA_ROW_CAPACITY=paired and
+original observer and overlay variables, isolated Python -IB
+and published HEAD. Same 32769 GEN 4096 long request and
+2447 budget. Four independent launches 0 1 1 0. Require
+observed paired dispatch, previous 2892 token digest, 2488
+slots, hits, lookups, visits and drafts in every run. Stop
+on first failure. Require lower decode ms in both pairs,
+compare PP separately. Diagnostic only. Keep individual
+timings and retire products after verification.
