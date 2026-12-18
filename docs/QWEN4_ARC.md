@@ -24023,3 +24023,16 @@ wins all eight comparisons (1.185–1.451x), as does 3 vs 0
 only for the M6 down case pending irregular routing. Keep the
 original single-row path for ungrouped callers. No throughput
 projection from these synthetic groups.
+
+Recheck after restoring single-use workspace and factoring
+the common decode projection body. Rebuild and repeat the
+same CPU plan and gates, then separately compare against B570.
+The GPU test is arithmetic only, independent of CPU speed.
+Rebuild both overlay.py units, existing pinned manifest, overlay,
+ready and STRATA_ROW_PARITY=1 with order -1 (UR validation).
+Same valid and malformed cases. Add three two-token experts
+per layer using shared host preparation. Split lists at 0, 1,
+3 for 120 new plans and 720 hits, including poisoned input
+on the continuation. Require exact down A8, steps, FP32 bits,
+output guards and driver journal. Stop on failure, retire both
+temporary builds after verification. No GPU performance claim.

@@ -186,32 +186,44 @@ inline void prepare(Input<rows>& input, int layer, std::span<const float> signs,
 }
 
 template<int rows>
-inline void prepared_expert(std::span<const uint8_t> record, int layer, std::span<const float> signs,
-                            const Input<rows>& input, std::span<float> output, Workspace& work) {
-    if(input.layer!=layer || signs.size()!=Layout::sign_count || output.size()!=rows*2048)
-        throw std::invalid_argument("row-v1 prepared shape");
+inline void project_expert(std::span<const uint8_t> record, int layer, const float* signs,
+                           const int8_t* a, const float* steps, float* output, Workspace& work) {
     auto gate=Layout::projection(record,layer,0);
     auto up=Layout::projection(record,layer,1);
     auto down=Layout::projection(record,layer,2);
-    const auto* s=signs.data()+layer*(2048+512);
-    project_rows<rows>(gate,work,work.gate,input.a,input.step);
-    project_rows<rows>(up,work,work.up,input.a,input.step);
+    const auto* s=signs+layer*(2048+512);
+    project_rows<rows>(gate,work,work.gate,a,steps);
+    project_rows<rows>(up,work,work.up,a,steps);
     for(float g:std::span(work.gate,rows*512))
         if(!(std::abs(g)<80.f)) throw std::range_error("row-v1 gate outside tested range");
     decode_handoff(rows*512,work.gate,work.up,work.gate);
     for(int r=0;r<rows;++r)
         decode_prepare(512,work.gate+512*r,s+2048,float(1./std::sqrt(512.)),work.rotated,
                        work.a+512*r,&work.step[r]);
-    project_rows<rows>(down,work,output.data(),work.a,work.step);
+    project_rows<rows>(down,work,output,work.a,work.step);
 }
 
-// Single-use entrypoint for callers without input grouping.
+template<int rows>
+inline void prepared_expert(std::span<const uint8_t> record, int layer, std::span<const float> signs,
+                            const Input<rows>& input, std::span<float> output, Workspace& work) {
+    if(input.layer!=layer || signs.size()!=Layout::sign_count || output.size()!=rows*2048)
+        throw std::invalid_argument("row-v1 prepared shape");
+    project_expert<rows>(record,layer,signs.data(),input.a,input.step,output.data(),work);
+}
+
+// One nonresident expert. Inputs and outputs are contiguous row-major FP32.
+// The scheduler owns row gather and weighted reduction across experts.
 template<int rows>
 inline void expert(std::span<const uint8_t> record, int layer, std::span<const float> signs,
                    std::span<const float> input, std::span<float> output, Workspace& work) {
-    Input<rows> activation;
-    prepare(activation,layer,signs,input,work);
-    prepared_expert(record,layer,signs,activation,output,work);
+    static_assert(rows == 1 || rows == 4);
+    if(layer<0 || layer>=Layout::layers || signs.size()!=Layout::sign_count || input.size()!=rows*2048 || output.size()!=rows*2048)
+        throw std::invalid_argument("row-v1 decode shape");
+    const auto* s=signs.data()+layer*(2048+512);
+    for(int r=0;r<rows;++r)
+        decode_prepare(2048,input.data()+2048*r,s,float(1./std::sqrt(2048.)),work.rotated,
+                       work.a+2048*r,&work.step[r]);
+    project_expert<rows>(record,layer,signs.data(),work.a,work.step,output.data(),work);
 }
 
 }  // namespace strata::sycl_backend::qwen4_row::decode
