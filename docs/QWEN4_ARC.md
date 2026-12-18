@@ -16640,3 +16640,35 @@ common double contract. G23 uses different Q8_1 arithmetic and is
 not the accuracy oracle. Stop on mismatch. Repeat a2e2800a24 timing
 with four paired wins required per adjacent contrast and each vs 0.
 Component screen only. Retire temporary binary and logs after review.
+
+9290c7e1cc passed 74 traced launches and numerical checks. Clean
+self replay passed. Local relative L2 in both processes, arms 0..3
+
+    L0 0.0192545488 0.0189020676 0.018038848 0.018038848
+    L4 0.0205959037 0.0197543539 0.0193382305 0.0193382305
+
+Ordered Q8 and mixed errors match the corresponding printed CPU
+figures at 6413757e20. Matching rounded norms alone do not prove
+elementwise agreement. Native Q8_1 differs from CPU as expected
+from its arithmetic. No full model quality claim. Adjacent wins
+0/4, 4/4, 4/4 on each layer. Against 0, arms 1 and 2 lost each
+round. Arm 3 won all on L0 (409.94 to 392.59 us), lost all on L4
+(365.44 to 393.50). Hold both. Q4 down remains the gap. Test
+packing both 16-element halves per lane to amortize metadata and
+reduce subgroup exchanges without changing the reduction order.
+Same columns. Retire after checks.
+
+    0 0 410.0016 447.6983 426.671 392.3857 392.7379 426.538 447.5793 410.0139
+    0 1 410.103 447.8079 427.1507 392.3872 392.7817 427.0342 447.7155 409.9507
+    0 2 409.7369 447.5773 427.0893 392.4326 392.7095 427.2585 447.6247 410.0612
+    0 3 409.6764 447.536 427.2217 392.7608 392.4962 427.0528 447.6135 409.9559
+    4 0 375.3213 415.5213 394.2057 392.8617 393.7392 395.1891 415.4802 363.7877
+    4 1 364.078 415.5925 394.1188 393.1405 393.5452 394.5789 415.6342 364.1357
+    4 2 364.0027 415.4693 394.2382 393.4139 393.9015 395.1947 416.166 364.086
+    4 3 364.1614 415.6245 394.3173 393.624 393.7919 394.837 416.1896 363.9466
+
+    /tmp/strata-q4-gumix-KrSvWB5V
+    build.sha256 103 46727fa0b28651f2c3e76c503595ef19905c3e8dd5bcdc93f810040bcc4f070d
+    clean 1910 e2588c7c21eb5a8d302772d320432404b9e486d390a74a74c89e1e1b7db7492e
+    screen 56766656 e4744b43ee5457bd4b212377a86155843314c6ee751f67525ade79ecab377fc1
+    trace 238071 5b8919d8876783d8289713136f71eb202defa8ff51f14b946b660596e0e9700d
