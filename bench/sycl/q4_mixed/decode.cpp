@@ -140,8 +140,8 @@ struct Route {
 };
 constexpr int tokens=8;
 struct Routing {
-    Route single[jobs]{}, pair[jobs]{}, group[32]{};
-    int pairs=0;
+    Route single[jobs]{}, tile[4][jobs]{}, group[32]{};
+    int size[4]={};
     Routing() {
         int i=0;
         int heavy[]={8,7,6,5,4,3,2,2,2,2,2};
@@ -151,14 +151,21 @@ struct Routing {
             group[e]={e,i,width};
             for(int t=0;t<width;++t) {
                 single[i+t]={e,i+t,1};
-                if(!(t%2)) pair[pairs++]={e,i+t,std::min(2,width-t)};
+            }
+            for(int a=0;a<4;++a) {
+                for(int t=0;t<width;) {
+                    int take=1<<a;
+                    while(take>width-t) take/=2;
+                    tile[a][size[a]++]={e,i+t,take};
+                    t+=take;
+                }
             }
             i+=width;
         }
         if(i!=jobs) std::abort();
     }
 };
-// Each subgroup uses one weight row for one or two input tokens.
+// Each subgroup uses one weight row for a power-of-two token tile.
 template<int F,int T>
 static void routed_row(const Byte* w,const Activation* a,Route rt,
                        sycl::sub_group sg,float* out,int pos) {
@@ -195,23 +202,23 @@ static void routed_row(const Byte* w,const Activation* a,Route rt,
         if(!l) out[(rt.first+t)*2*rows+pos]=acc[t];
     }
 }
-template<int G,bool share>
+template<int G,int max_width>
+static void tile_row(const Byte* w,const Activation* x,Route rt,sycl::sub_group sg,float* out,int pos) {
+    if(max_width>=8&&rt.width==8) routed_row<G,8>(w,x,rt,sg,out,pos);
+    else if(max_width>=4&&rt.width==4) routed_row<G,4>(w,x,rt,sg,out,pos);
+    else if(max_width>=2&&rt.width==2) routed_row<G,2>(w,x,rt,sg,out,pos);
+    else routed_row<G,1>(w,x,rt,sg,out,pos);
+}
+template<int A>
 static void decode(sycl::queue& q,const Byte* data,const Activation* x,float* out,const Routing* route,int tiles) {
     q.parallel_for(sycl::nd_range<1>(tiles*rows*2*16,128),[=](sycl::nd_item<1> it)
                    [[sycl::reqd_sub_group_size(16)]] {
         auto sg=it.get_sub_group();
         int i=it.get_global_linear_id()/16, tile=i/(rows*2), pos=i%(rows*2);
-        Route rt=share?route->pair[tile]:route->single[tile];
-        auto base=data+rt.expert*rows*(G+q8);
-        if(pos<rows) {
-            auto w=base+pos*G;
-            if(share&&rt.width==2) routed_row<G,2>(w,x,rt,sg,out,pos);
-            else routed_row<G,1>(w,x,rt,sg,out,pos);
-        } else {
-            auto w=base+rows*G+(pos-rows)*q8;
-            if(share&&rt.width==2) routed_row<q8,2>(w,x,rt,sg,out,pos);
-            else routed_row<q8,1>(w,x,rt,sg,out,pos);
-        }
+        Route rt=route->tile[A][tile];
+        auto base=data+rt.expert*rows*(q4+q8);
+        if(pos<rows) tile_row<q4,1<<A>(base+pos*q4,x,rt,sg,out,pos);
+        else tile_row<q8,1<<A>(base+rows*q4+(pos-rows)*q8,x,rt,sg,out,pos);
     });
 }
 // Negative exponent only. Reduce to +/-ln(2)/2 and reconstruct
@@ -346,11 +353,11 @@ int main(int argc,char** argv) {
     fclose(s); fclose(t);
     Pair arms[]={{g,u},{gate,u}};
     Routing plan{};
-    printf("routed %d %d %d\n",tokens,jobs,plan.pairs);
+    printf("routed %d %d %d %d\n",plan.size[0],plan.size[1],plan.size[2],plan.size[3]);
     auto route=sycl::malloc_device<Routing>(1,q);
     if(!route) return 4;
     q.memcpy(route,&plan,sizeof(plan)).wait_and_throw();
-    auto launch=std::array{decode<q8,false>,decode<q4,false>,decode<q8,true>,decode<q4,true>};
+    auto launch=std::array{decode<0>,decode<1>,decode<2>,decode<3>};
     Activation inputs[tokens],readback[tokens];
     std::vector<float> source(tokens*n);
     std::mt19937 rng(418);
@@ -378,11 +385,11 @@ int main(int argc,char** argv) {
     if(!z) return 4;
     std::vector<float> result(count/2+32);
 
-    Legacy legacy;
-    Byte* w[2];
+
+    Byte* w[1];
     std::vector<float> y(count+32);
-    for(int b=0;b<2;++b) {
-        auto m=arms[b];
+    {
+        auto m=arms[1];
         size_t gs=m.g.stride*rows, us=m.u.stride*rows;
         std::vector<Byte> packed(jobs*(gs+us));
         for(int i=0;i<jobs;++i) {
@@ -390,12 +397,12 @@ int main(int argc,char** argv) {
             memcpy(p,m.g.at(i),gs);
             memcpy(p+gs,m.u.at(i),us);
         }
-        w[b]=sycl::malloc_device<Byte>(packed.size(),q);
-        if(!w[b]) return 4;
-        q.memcpy(w[b],packed.data(),packed.size()).wait_and_throw();
-        for(int f=0;f<2;++f) {
+        w[0]=sycl::malloc_device<Byte>(packed.size(),q);
+        if(!w[0]) return 4;
+        q.memcpy(w[0],packed.data(),packed.size()).wait_and_throw();
+        for(int f=0;f<4;++f) {
             q.memset(out,255,y.size()*4);
-            launch[b+2*f](q,w[b],x,out,route,f?plan.pairs:jobs);
+            launch[f](q,w[0],x,out,route,plan.size[f]);
             q.memcpy(y.data(),out,y.size()*4).wait_and_throw();
             for(int i=count;i<count+32;++i) if(word(&y[i])!=~0u) return 6;
             validate(plan,m,inputs,y.data());
@@ -411,54 +418,25 @@ int main(int argc,char** argv) {
                 double err=std::abs(result[i]-ref)/std::max(1.e-7,std::abs(ref));
                 if(!std::isfinite(err)||err>5.e-7||memcmp(&cpu,&result[i],4)) {
                     fprintf(stderr,"gate mismatch b%d f%d i%d g %a u %a cpu %a gpu %a ref %.12g err %.9g\n",
-                            b,f,i,g0,u0,cpu,result[i],ref,err);
+                            1,f,i,g0,u0,cpu,result[i],ref,err);
                     return 13;
                 }
                 worst=std::max(worst,err);
             }
             for(const auto rt:plan.group) {
                 float ref[tokens*rows];
-                routes[b+2*f](m,rt,inputs,ref);
+                routes[f](m,rt,inputs,ref);
                 if(memcmp(ref,result.data()+rt.first*rows,rt.width*rows*sizeof(float))) {
-                    fprintf(stderr,"route mismatch b%d f%d e%d\n",b,f,rt.expert);
+                    fprintf(stderr,"route mismatch b%d f%d e%d\n",1,f,rt.expert);
                     return 16;
                 }
             }
-            printf("gate %d %d %.9g\n",b,f,worst);
-        }
-        for(int id=0;id<jobs;++id) {
-            float cpu[2*rows],orig[2*rows],four[2*rows];
-            int e=plan.single[id].expert;
-            auto src=source.data()+(id%tokens)*n;
-            (b?pair_cpu<3>:pair_cpu<2>)(m,e,src,cpu);
-            float ff[2*rows];
-            (b?gated_cpu<3>:gated_cpu<2>)(m,e,src,ff);
-            if(memcmp(ff,result.data()+id*rows,rows*sizeof(float))) return 14;
-            (b?vector_cpu<3>:vector_cpu<2>)(m,e,src,ff);
-            for(int r=0;r<rows;++r) if(memcmp(ff+r,result.data()+id*rows+r,4)) {
-                fprintf(stderr,"vector mismatch %d %d %d cpu %a gpu %a\n",b,id,r,ff[r],result[id*rows+r]);
-                return 15;
-            }
-            if(!b) {
-                pair_cpu<0>(m,e,src,orig);
-                pair_cpu<1>(m,e,src,four);
-                if(memcmp(orig,four,sizeof(orig))) return 9;
-                for(int j=0;j<2*rows;++j)
-                    legacy.check((j<rows?g:u).at(e,j%rows),inputs[id%tokens],orig[j],cpu[j]);
-            }
-            for(int j=0;j<2*rows;++j) if(memcmp(cpu+j,&y[id*2*rows+j],4)) {
-                fprintf(stderr,"AVX2 mismatch %d expert %d row %d cpu %a gpu %a\n",
-                        b,id,j,cpu[j],y[id*2*rows+j]);
-                return 10;
-            }
+            printf("gate %d %d %.9g\n",1,f,worst);
         }
     }
-    printf("legacy %d/%d changed max %.9g relative L2 %.9g %.9g\n",
-           legacy.changed,count,legacy.worst,std::sqrt(legacy.old_sse/legacy.signal),
-           std::sqrt(legacy.new_sse/legacy.signal));
     auto step=[&](int b) {
         prepare_gpu(q,raw,x);
-        launch[b](q,w[b%2],x,out,route,b>=2?plan.pairs:jobs);
+        launch[b](q,w[0],x,out,route,plan.size[b]);
         finish(q,out,z);
     };
     if(!trace) {

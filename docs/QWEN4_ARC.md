@@ -16146,3 +16146,13 @@ pairs for further checks. Retire standalone and logs.
     clean 1843 ea3070e10f34244e5eb0cce12accc0e52dce9012a4de65eb6db330f6725449e3
     screen 476552 e0d006350dbb59a908f054929ca2538049ec7d098cae33577de68997e49bf041
     trace 52362 cdae61620ef72532d54a85f527ab7b31598acd457d9c2b6487b4d43884fcc042
+
+Removed 1ab089682d standalone. Same windows, timing plan,
+input bytes, dot and gated host replay, first bank vector
+checks and guard conditions. Mixed only, omit legacy Q8 replay.
+GPU arms 0..3 use maximum token tiles 1/2/4/8, take the largest
+allowed power of two at each position. CPU independently uses
+512/16/32/64 rows per tile. Require every paired mean faster
+than 0 and than smaller GPU widths or other eligible CPU tiles
+to prefer a new schedule on each target, six workers for CPU.
+Retain all outcomes and retire after checks.

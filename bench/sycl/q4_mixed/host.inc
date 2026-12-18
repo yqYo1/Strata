@@ -137,10 +137,10 @@ __attribute__((noinline)) static void gated_cpu(Pair m,int id,const float* src,f
         else y[j]=gated(g,u);
     }
 }
-template<int G,bool reuse>
+template<int G,int tile>
 __attribute__((noinline)) static void route_cpu(Pair m,Route rt,const Activation* a,float* y) {
     // Adjacent tokens consume the same row before moving on.
-    constexpr int tile=reuse?8:rows;
+    static_assert(rows%tile==0);
     for(int start=0;start<rows;start+=tile) {
         for(int t=0;t<rt.width;++t) {
             const auto& x=a[(rt.first+t)%tokens];
@@ -155,8 +155,8 @@ __attribute__((noinline)) static void route_cpu(Pair m,Route rt,const Activation
         }
     }
 }
-static constexpr std::array routes={route_cpu<q8,false>,route_cpu<q4,false>,
-                                    route_cpu<q8,true>,route_cpu<q4,true>};
+static constexpr std::array routes={route_cpu<q4,512>,route_cpu<q4,16>,
+                                    route_cpu<q4,32>,route_cpu<q4,64>};
 static void host_trials(Pair plain,Pair mixed,const float* src,const Routing& plan) {
     for(int workers:{1,6}) {
         double seconds[6]={},sums[6][2]={};
@@ -168,7 +168,7 @@ static void host_trials(Pair plain,Pair mixed,const float* src,const Routing& pl
             alignas(64) float y[rows*tokens];
             Activation a[tokens];
             for(int round=0;round<3;++round) for(int b:{0,1,2,3,3,2,1,0}) {
-                auto m=b%2?mixed:plain;
+                auto m=mixed;
                 sync.arrive_and_wait();
                 auto start=std::chrono::steady_clock::now();
                 double sum=0;
@@ -182,7 +182,7 @@ static void host_trials(Pair plain,Pair mixed,const float* src,const Routing& pl
                     }
                 }
                 seconds[id]=std::chrono::duration<double>(std::chrono::steady_clock::now()-start).count();
-                auto& prev=sums[id][b%2];
+                auto& prev=sums[id][0];
                 if(!std::isfinite(sum)||(prev&&sum!=prev)) std::abort();
                 prev=sum;
                 sync.arrive_and_wait();
