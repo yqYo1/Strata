@@ -22558,3 +22558,45 @@ four butterfly levels via XOR shuffles, one packed word per
 participating lane with eight-lane sum, and both. Match butterfly
 order and subtraction direction exactly. Validate padded tails
 as well as full groups before speed samples.
+
+c7c0216b1a passed numerical checks and both orders for each
+change. Both together were 1.183 to 1.191 times faster than
+fixed SG16 mode 0. Most gain was from parallel code packing.
+The SG16 baseline itself looks slower than unconstrained packing
+in the previous build. Do not compound the two speed ratios.
+Products retired with no matching driver fault.
+
+    component (43944, 'e4b1aed75fb1d5733d960ece2eed998e307b709e9b7dbbc8e2d9d475fef0f672') (701416, '9484919ae5cf3366d66674f9918babe100f42291b4f793db5d399aa3c137b929')
+    order -1
+    PASS
+
+    order 2
+    us 0 32 271.079 266.235 233.192 227.256 271.187 266.452 232.684 227.617 270.886 266.336 234.095 227.265 270.797 266.692 232.903 228.700
+    us 0 512 3792.839 3733.164 3288.353 3140.839 3758.001 3662.260 3228.804 3137.552 3744.028 3665.386 3233.941 3147.024 3798.146 3672.693 3228.798 3148.881
+    us 5 32 291.380 285.576 252.776 247.814 292.165 295.523 254.206 257.265 292.573 287.153 263.397 257.221 292.800 286.836 252.997 247.818
+    us 5 512 3857.314 3779.838 3280.452 3235.066 3797.438 3734.219 3339.483 3201.860 3862.076 3770.825 3288.263 3192.212 3801.082 3762.288 3337.249 3192.516
+    PASS
+
+    order 0
+    us 0 32 270.991 265.911 233.059 227.240 271.212 265.892 232.931 227.721 271.066 266.472 233.703 227.887 270.836 267.056 238.032 228.233
+    us 0 512 3741.830 3664.304 3226.804 3136.230 3801.776 3667.220 3230.598 3192.867 3791.837 3671.103 3282.980 3191.795 3751.124 3668.910 3236.028 3197.248
+    us 5 32 308.719 295.663 254.023 247.289 301.816 286.556 254.058 257.301 300.963 286.409 252.756 247.620 291.425 286.373 252.855 247.808
+    us 5 512 3847.402 3716.599 3273.064 3229.946 3793.704 3716.482 3336.530 3200.618 3792.789 3768.681 3294.151 3243.085 3850.101 3715.581 3280.442 3241.826
+    PASS
+
+    order 1
+    us 0 32 229.748 235.704 268.150 271.676 226.779 233.076 265.440 271.303 227.656 232.238 266.486 271.632 226.639 232.526 265.610 271.490
+    us 0 512 3139.105 3220.592 3718.667 3798.617 3187.350 3231.139 3712.882 3791.023 3185.182 3270.550 3714.242 3796.226 3175.655 3276.047 3664.745 3733.491
+    us 5 32 246.685 251.106 285.600 291.303 248.119 261.864 294.869 292.032 256.737 253.163 286.587 300.469 247.930 252.529 285.691 291.312
+    us 5 512 3191.558 3278.662 3767.923 3790.184 3193.198 3322.254 3718.901 3783.632 3235.403 3323.493 3720.056 3843.338 3236.125 3326.906 3767.525 3794.670
+    PASS
+
+### Unbound prefill unrestricted baseline
+
+Same panel protocol, projection choices and stop criteria.
+Compare mode 0 unrestricted original local-memory algorithm,
+1 combined SG16, 2 combined SG32 with four shuffle levels,
+3 combined SG32 with five. In addition to the original mode 0
+gate require both order means faster than 1 for a width change
+and faster than 2 for the extra level before preferring them.
+The default compiler width is unspecified. No other phase changes.

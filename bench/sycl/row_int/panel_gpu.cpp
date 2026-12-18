@@ -56,7 +56,7 @@ void panel_gpu(int order,int layer,int shape,const int* width,const uint8_t* con
     std::vector<float> y((n+2)*2048);
     std::vector<prefill::Panel> panels(count);
     if(order>=0) std::printf("us %d %d",layer,shape);
-    // Test subgroup butterflies and parallel code packing independently.
+    // Default compiler choice versus explicit SG16 and SG32 variants.
     for(int block=order<0?0:-1;block<(order<0?1:4);++block) {
         for(int j=0;j<4;++j) {
             int mode=((order&1)?3-j:j);
@@ -64,10 +64,10 @@ void panel_gpu(int order,int layer,int shape,const int* width,const uint8_t* con
             q.memset(d.panels,255,count*sizeof(prefill::Panel));
             q.wait_and_throw();
             int reps=order<0?1:(shape==32?16:3);
-            auto run=[&]<bool shuffle,bool parallel>() {
+            auto run=[&]<int width,int levels>() {
                 auto repeat=[&]<int down>() {
                     for(int r=0;r<reps;++r)
-                        prefill::grouped<2,down,shuffle,parallel>(
+                        prefill::grouped<2,down,width,levels>(
                             q,layer,g,d.x,d.tok,d.signs,d.panels,count,d.y+2048);
                 };
                 if(layer<5) repeat.template operator()<4>();
@@ -75,10 +75,10 @@ void panel_gpu(int order,int layer,int shape,const int* width,const uint8_t* con
                 else repeat.template operator()<2>();
             };
             auto begin=std::chrono::steady_clock::now();
-            if(mode==0) run.template operator()<false,false>();
-            if(mode==1) run.template operator()<true,false>();
-            if(mode==2) run.template operator()<false,true>();
-            if(mode==3) run.template operator()<true,true>();
+            if(mode==0) run.template operator()<0,0>();
+            if(mode==1) run.template operator()<16,4>();
+            if(mode==2) run.template operator()<32,4>();
+            if(mode==3) run.template operator()<32,5>();
             q.wait_and_throw();
             auto elapsed=std::chrono::steady_clock::now()-begin;
             if(order>=0 && block>=0)
