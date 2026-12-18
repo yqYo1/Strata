@@ -22842,3 +22842,307 @@ The original temporary path was retired. All original hashes still
 apply. The G25 panel remains the source for that comparison and
 the L2 placement investigation. Do not use diagnostic timings
 as whole-engine evidence. Production and decode are unchanged.
+
+### Matched resident G25 vs row-v1 prefill
+
+Use the same 32768-token banks, live overlay.py command, two
+clean orders and validation sequence as daf6b4b77e. Link
+the retained G25 archives under capture.py admission with
+their generated include paths and defines. Native trunk and
+index pinned separately. Invoke the G25 sequential resident
+route (MMQ=0, XMX mode 0, expansion mask 0, split reuse off):
+gather, combined expansion in two slots, both Gemm::f16 calls,
+interleaved SwiGLU, drain every 16, scatter. All three observed
+layers have Q8_0 gate/up and Q6_K/Q4_K/Q8_0 down respectively.
+Avoid extrapolating to mid layers. Compare per layer, 0 stock
+serial, 1 row-v1 serial with the same stock scatter, 2 row-v1
+linked4, 3 stock linked4. Same routing and table uploads.
+Use 2048 producer chunks. Require lower mean in both clean
+orders for each change within each counterpart, and 2 vs 0.
+Report any regression and avoid model promotion from this test.
+
+Require finite nonzero stock energy, exact repeat of the first
+stock serial result including the linked variant, guards and
+AVX2 exact row-v1 as before. Different weights make cross-format
+bit equality inappropriate. Keep actual model quality separate.
+Record first stock and CPU hashes. Stop on failure. No weight
+transfer, router or decode in timed region. Controller retires
+temporary products on success. No production build changes.
+
+Matched component result at 758bbc109478ede96a4b1244e156775c0f844fc8.
+    component (64744, '7e30027a1194c06914949453cd434117cdd9efd41ada26c8d664a7d29b1eb6ea') (59815344, '7c94d142830e790550f8df1a15dc17fa4100e526b4dd2e0e4b54b9c6dd9d0662')
+    order -1
+    oracle 0 d2c2a4ef17aa7b4f9f766e9c0044cee3d3fdb4ad4193261c005dba91c3f52124
+    stock 0 676f2ea6685cbe000d36005c9fd67f0e011c21ef40bc0cc052285351eaa0a04a
+    oracle 5 43a18b35bbb2627d9a92c0302e22a6512110023ba68da52cf183d7e464ef6918
+    stock 5 4dfac827d4a3d09e4f6d848a1c4ecd83e1a1b1d5057a13acaeca8ae9cc3f33fb
+    oracle 39 fdec3ca756461db4343a280cdee0f9aa67e4195c418be1bdd9cae42606f24561
+    stock 39 99d462f8b2cfcf1b01ae5df1a64406726e14fc7ab8f662d0b9b5a2f9c2b4bf39
+    layer 0 groups 36 padded 265920
+    layer 5 groups 37 padded 265760
+    layer 39 groups 36 padded 265856
+    PASS
+
+    order 2
+    layer 0 groups 36 padded 265920 87905.956 101968.628 100398.863 86455.365 87938.898 101988.476 100441.824 86569.601 88068.752 101905.168 100458.716 86530.867
+    layer 5 groups 37 padded 265760 88965.511 102779.073 101856.677 88198.306 88756.357 102753.986 101862.067 88183.409 89082.230 102693.583 101836.689 88533.938
+    layer 39 groups 36 padded 265856 89348.792 103083.647 102230.461 88291.151 89304.900 103173.747 102333.144 88215.118 89147.012 103094.176 102340.207 88316.048
+    PASS
+
+    order 0
+    layer 0 groups 36 padded 265920 87940.692 101773.742 100321.358 86415.441 87701.742 101804.049 100510.384 86364.825 87867.744 101998.204 100478.783 86427.544
+    layer 5 groups 37 padded 265760 88748.633 102659.749 101824.287 87971.119 88913.192 102712.799 101795.031 87995.826 89044.509 102784.834 101701.065 88352.116
+    layer 39 groups 36 padded 265856 89474.539 103108.384 102280.125 88040.199 88879.439 103084.900 102204.532 88365.280 88940.424 103212.971 102287.749 88196.203
+    PASS
+
+    order 1
+    layer 0 groups 36 padded 265920 86375.505 100520.502 101984.478 87897.120 86366.079 100355.862 101913.515 88073.291 86785.928 100565.527 101791.946 88083.291
+    layer 5 groups 37 padded 265760 88187.056 101719.720 102681.771 89020.795 88121.562 101702.788 102662.615 88907.121 88112.215 101637.866 102675.549 88931.136
+    layer 39 groups 36 padded 265856 88193.618 102358.102 103010.159 88804.719 88105.793 102195.986 103073.489 88901.631 87965.438 102169.176 103097.875 89005.036
+    PASS
+
+Means in ms per 32768-token layer, clean orders equally weighted.
+
+|Layer|G25 serial|row serial|row linked4|G25 linked4|
+|---|---:|---:|---:|---:|
+|0|87.927|101.878|100.459|86.456|
+|5|88.928|102.696|101.730|88.123|
+|39|89.001|103.098|102.249|88.144|
+
+Only linked4 passed in both formats at all three layers, including
+the G25 repeat check. AVX2 hashes match daf6b4b77e. Row-v1 lost
+even with linked4 against serial stock. Saving expansion stores
+alone did not pay. No inference about PCIe savings, hardware
+saturation or whole-model throughput. No default change.
+Temporary comparison products retired by controller. Keep the
+three banks for an immediate test moving gain and bias work out
+of repeated integer matrix products. Review after that test.
+
+### Prefill byte-plane trial
+
+The 13–14 ms resident gap at 758bbc1094 motivates testing the
+cost of repeating gain and bias for every output tile. Return to
+the standalone live controller from daf6b4b77e, same command,
+banks, validation, two clean orders and three cycles. Retire
+the native fixture to 758bbc1094. Keep linked4 and chunks of
+2048 fixed. Mode 0 direct row-v1, bit 0 expand gate/up, bit 1
+expand down. Time expansion and use together. Reuse 64 MiB
+in queue order. Low u8 + 256 times high s8 gives the exact
+signed weight. Absolute coefficient <= 79*31, both partial
+sums and recombination fit i32 even at K=2048 and |A|=127.
+Expect increased cache traffic and a second DPAS on four-bit
+weights. No bandwidth saturation assumed. Require guard,
+invalid and exact AVX2 checks for every mode. Stop on error.
+Require faster mean in both orders per layer for 1/0, 3/2,
+2/0, 3/1 and combined 3/0 respectively. No model adoption.
+Retire temporary build on success per controller.
+
+Byte planes at 18e56413cb7462da8caf3f9e3e7d0c21c57a4075.
+    component (56984, 'ed62479b5ce96c8f55c518a5387d3362bbb24a3edb0b98f1b2006f28149f7dde') (601912, '6866baba2c505eafbee59f4935cdd4c6269bb759bb249948269009d4477765c5')
+    order -1
+    oracle 0 d2c2a4ef17aa7b4f9f766e9c0044cee3d3fdb4ad4193261c005dba91c3f52124
+    oracle 5 43a18b35bbb2627d9a92c0302e22a6512110023ba68da52cf183d7e464ef6918
+    oracle 39 fdec3ca756461db4343a280cdee0f9aa67e4195c418be1bdd9cae42606f24561
+    layer 0 groups 36 padded 265920
+    layer 5 groups 37 padded 265760
+    layer 39 groups 36 padded 265856
+    PASS
+
+    order 2
+    layer 0 groups 36 padded 265920 100493.984 99795.549 86186.832 85425.940 100373.087 99921.767 86138.120 85465.143 100408.704 99789.888 86058.601 85534.404
+    layer 5 groups 37 padded 265760 101690.556 101357.921 91589.291 91068.221 101840.700 101221.093 91565.116 91178.358 101674.858 101178.713 91611.603 90965.577
+    layer 39 groups 36 padded 265856 102330.241 101545.844 91956.422 91398.673 102263.425 101629.742 92062.733 91269.139 102312.638 101671.782 92125.221 91387.522
+    PASS
+
+    order 0
+    layer 0 groups 36 padded 265920 100366.083 99731.480 86019.557 85404.650 100521.676 99893.184 86148.109 85506.501 100397.233 99755.374 86008.707 85419.317
+    layer 5 groups 37 padded 265760 101810.924 101315.822 91526.223 91193.417 101828.697 101379.632 91540.009 91000.453 101711.706 101283.150 91673.581 91153.070
+    layer 39 groups 36 padded 265856 102137.258 101536.277 92045.971 91510.925 102152.055 101535.575 92100.975 91409.133 102186.119 101666.822 92067.052 91422.799
+    PASS
+
+    order 1
+    layer 0 groups 36 padded 265920 85569.750 86127.971 99795.049 100457.406 85426.190 86144.582 99765.123 100536.856 85408.247 86196.410 99784.279 100395.479
+    layer 5 groups 37 padded 265760 91177.897 91685.743 101387.526 101880.104 91118.155 91528.257 101343.674 101702.610 91161.507 91527.796 101158.355 101824.078
+    layer 39 groups 36 padded 265856 91376.682 92062.122 101672.533 102283.523 91339.252 91920.004 101657.175 102315.584 91356.975 91968.406 101729.470 102202.120
+    PASS
+
+All five contrasts passed on all three layers in both clean
+orders. Means in ms for direct, gate/up, down and both.
+
+    L0   100.446   99.787   86.108   85.456
+    L5   101.793  101.311   91.580   91.134
+    L39  102.213  101.633   92.027   91.403
+
+The down projection accounts for most of the saving. AVX2 hashes
+match daf6b4b77e. This is a within-format gain. The prior G25
+numbers come from another binary. Temporary products retired.
+
+### Byte-plane weight reuse
+
+Test halving issued byte-plane loads by sharing each pair of
+tiles over 32 instead of 16 rows. Added register pressure may
+offset the savings. Both projections use byte planes throughout.
+Bit 0 sets gate/up to 32, bit 1 sets down to 32. Mode 2 reproduces
+the previous combined configuration at L0, mode 0 elsewhere.
+Same live command, conditions, exact validation, stopping,
+retirement and five comparisons as 18e56413cb. Retain the three
+banks for this comparison and review for a direct G25 retest.
+
+Reuse at 623bfb21697712fc4aa3fd2391c1401986cdf0ab.
+    component (56984, 'ed62479b5ce96c8f55c518a5387d3362bbb24a3edb0b98f1b2006f28149f7dde') (707296, '0a40722bcb6c3e1299ef4ff27b1166c8466945e7ccca20edf14e25cefdbf0ec3')
+    order -1
+    oracle 0 d2c2a4ef17aa7b4f9f766e9c0044cee3d3fdb4ad4193261c005dba91c3f52124
+    oracle 5 43a18b35bbb2627d9a92c0302e22a6512110023ba68da52cf183d7e464ef6918
+    oracle 39 fdec3ca756461db4343a280cdee0f9aa67e4195c418be1bdd9cae42606f24561
+    layer 0 groups 36 padded 265920
+    layer 5 groups 37 padded 265760
+    layer 39 groups 36 padded 265856
+    PASS
+
+    order 2
+    layer 0 groups 36 padded 265920 90310.355 78896.489 85526.730 74031.692 90497.166 78873.115 85477.327 74089.751 90325.824 79007.108 85555.615 74038.835
+    layer 5 groups 37 padded 265760 91025.942 79817.683 86214.846 74852.055 91108.067 79813.786 86311.819 75034.980 90988.793 79686.216 86356.552 75003.721
+    layer 39 groups 36 padded 265856 91242.650 79898.826 86470.336 75000.916 91391.309 79916.359 86541.351 75033.486 91408.011 79989.146 86546.359 74999.402
+    PASS
+
+    order 0
+    layer 0 groups 36 padded 265920 90521.914 79039.188 85519.667 73985.695 90475.406 79019.931 85621.910 73907.527 90526.483 78861.553 85470.034 73968.322
+    layer 5 groups 37 padded 265760 91034.558 79748.774 86173.238 75026.844 91101.626 79850.624 86120.289 74853.788 91133.324 79690.345 86365.158 74885.308
+    layer 39 groups 36 padded 265856 91405.257 79829.806 86525.721 75037.175 91295.099 79829.906 86505.543 74909.223 91243.051 79939.643 86391.998 74904.445
+    PASS
+
+    order 1
+    layer 0 groups 36 padded 265920 74054.024 85333.617 78959.538 90505.162 74070.494 85497.826 78943.798 90400.857 74057.580 85399.591 78915.134 90583.940
+    layer 5 groups 37 padded 265760 75000.094 86380.207 79846.707 91158.923 75008.460 86333.408 79706.213 91153.111 74854.561 86381.019 79724.759 91201.543
+    layer 39 groups 36 padded 265856 74927.607 86344.419 79793.097 91390.048 74947.345 86563.111 79868.809 91357.677 74932.998 86503.649 79939.873 91204.097
+    PASS
+
+All five contrasts passed on all layers in both orders with
+unchanged AVX2 hashes. Temporary products retired. Means in ms
+for 16/16, 32/16, 16/32, 32/32 gate and down rows per work item.
+
+    L0   90.502  78.957  85.474  74.007
+    L5   91.131  79.761  86.292  74.938
+    L39  91.316  79.867  86.472  74.943
+
+### Byte-plane traversal
+
+The 16 to 32 row gains motivate testing spatial reuse as well.
+Fix 32/32 and change only the tile assignment in full rectangles.
+Group eight work items by output strip instead of row tile to
+encourage cache sharing on a common expert. Expert boundaries
+can limit sharing, and activation access may suffer. Bit 0 gate/up,
+bit 1 down. Same live protocol, validation, stopping, retirement
+and five comparisons as 18e56413cb. Keep 32K banks for this
+test then the matched G25 comparison.
+
+Traversal at 3f345c0b8d611a1ef88b9d8b8ceb3b2f4dbf4d2d.
+    component (56984, 'ed62479b5ce96c8f55c518a5387d3362bbb24a3edb0b98f1b2006f28149f7dde') (720664, '8135ddc2ef9e2023e352b13a58f625794d2c73b4052e135c1685d08fbc5fadf0')
+    order -1
+    oracle 0 d2c2a4ef17aa7b4f9f766e9c0044cee3d3fdb4ad4193261c005dba91c3f52124
+    oracle 5 43a18b35bbb2627d9a92c0302e22a6512110023ba68da52cf183d7e464ef6918
+    oracle 39 fdec3ca756461db4343a280cdee0f9aa67e4195c418be1bdd9cae42606f24561
+    layer 0 groups 36 padded 265920
+    layer 5 groups 37 padded 265760
+    layer 39 groups 36 padded 265856
+    PASS
+
+    order 2
+    layer 0 groups 36 padded 265920 73943.225 72319.429 72193.250 70399.545 74033.225 72184.514 72126.946 70511.715 74077.127 72231.343 72180.276 70488.622
+    layer 5 groups 37 padded 265760 74859.730 73061.426 72991.193 71246.479 74875.730 73238.057 72974.682 71130.922 75011.626 73071.945 73048.280 71312.773
+    layer 39 groups 36 padded 265856 75023.869 73231.495 72985.483 71292.606 75068.404 73368.704 73128.862 71252.269 75072.060 73310.123 73141.025 71289.981
+    PASS
+
+    order 0
+    layer 0 groups 36 padded 265920 74046.560 72373.620 72227.355 70544.838 73932.956 72382.026 72100.186 70345.472 73942.904 72224.290 72263.253 70354.981
+    layer 5 groups 37 padded 265760 74867.906 73200.387 72947.731 71317.752 74774.871 73028.834 73109.406 71256.598 74958.016 73061.475 72968.500 71139.077
+    layer 39 groups 36 padded 265856 74905.316 73252.966 72983.498 71282.727 74903.132 73320.473 73080.921 71257.529 74999.173 73319.832 73066.274 71307.674
+    PASS
+
+    order 1
+    layer 0 groups 36 padded 265920 70452.093 72158.877 72341.069 74053.322 70310.477 72020.235 72218.719 73952.413 70474.887 72231.823 72260.317 74030.150
+    layer 5 groups 37 padded 265760 71154.094 73099.516 73065.643 74821.909 71147.473 72948.092 73195.307 75069.826 71336.999 73130.165 73218.321 74995.175
+    layer 39 groups 36 padded 265856 71474.006 73119.856 73215.725 75036.584 71462.265 73033.072 73353.915 74900.588 71322.381 73010.049 73234.471 75073.893
+    PASS
+
+All five contrasts passed for all layers, AVX2 hashes unchanged.
+Means in ms, original, gate/up only, down only and both.
+
+    L0   73.993  72.300  72.167  70.414
+    L5   74.915  73.128  73.034  71.225
+    L39  74.970  73.283  73.049  71.351
+
+This measures assignment, without cache hit attribution.
+Temporary products retired.
+
+### Matched G25 and byte planes
+
+Repeat 758bbc1094 exactly with the combined row-v1 prefill
+kernel from 3f345c0b8d, 32/32 and both traversal changes.
+Rebuild the standalone fixture from source. No G25 library
+includes the new header. Require the same AVX2 and G25 output
+hashes as 758bbc1094 and the same five timing comparisons,
+orders, guards and stopping criteria. Include the 64 MiB
+workspace in both arms. Review banks at completion. No change
+to decode or model dispatch. A passing component still needs
+model testing including placement and transfer costs.
+
+Matched results at 4fa481217fb9347ae372c87e6b2d261c0aee0bc5.
+    component (64744, '7e30027a1194c06914949453cd434117cdd9efd41ada26c8d664a7d29b1eb6ea') (59877296, '6f76efc4fac6a0d239402f1b18b6c7552ec4f797e053b07a32c3c2439e4d5e4d')
+    order -1
+    oracle 0 d2c2a4ef17aa7b4f9f766e9c0044cee3d3fdb4ad4193261c005dba91c3f52124
+    stock 0 676f2ea6685cbe000d36005c9fd67f0e011c21ef40bc0cc052285351eaa0a04a
+    oracle 5 43a18b35bbb2627d9a92c0302e22a6512110023ba68da52cf183d7e464ef6918
+    stock 5 4dfac827d4a3d09e4f6d848a1c4ecd83e1a1b1d5057a13acaeca8ae9cc3f33fb
+    oracle 39 fdec3ca756461db4343a280cdee0f9aa67e4195c418be1bdd9cae42606f24561
+    stock 39 99d462f8b2cfcf1b01ae5df1a64406726e14fc7ab8f662d0b9b5a2f9c2b4bf39
+    layer 0 groups 36 padded 265920
+    layer 5 groups 37 padded 265760
+    layer 39 groups 36 padded 265856
+    PASS
+
+    order 2
+    layer 0 groups 36 padded 265920 87841.942 71830.988 70380.186 86291.392 87880.095 71807.794 70555.586 86627.876 88058.500 71954.710 70519.608 86393.835
+    layer 5 groups 37 padded 265760 88912.378 72158.584 71251.777 88169.449 88951.391 72237.613 71219.435 88235.193 88885.076 72118.849 71326.597 88180.109
+    layer 39 groups 36 padded 265856 89006.926 72376.834 71501.616 88019.115 89050.237 72261.898 71347.115 88108.113 88997.507 72355.113 71461.911 88084.578
+    PASS
+
+    order 0
+    layer 0 groups 36 padded 265920 87944.883 71846.203 70489.558 86522.834 88081.830 71850.872 70363.109 86383.512 88012.199 71956.931 70330.919 86511.062
+    layer 5 groups 37 padded 265760 88876.387 72109.358 71125.235 88219.279 88958.321 72146.368 71326.303 88309.499 89092.875 72095.722 71306.526 88423.113
+    layer 39 groups 36 padded 265856 88796.806 72363.857 71303.370 87982.633 88845.919 72304.545 71305.394 88059.558 89017.892 72225.697 71319.160 88470.121
+    PASS
+
+    order 1
+    layer 0 groups 36 padded 265920 86383.328 70489.986 71847.562 87887.681 86473.999 70376.913 71849.426 87932.195 86289.682 70455.340 71817.425 87893.772
+    layer 5 groups 37 padded 265760 88155.546 71161.299 72268.475 89060.961 88384.456 71129.811 72212.089 89123.910 88200.550 71167.792 72203.814 89065.549
+    layer 39 groups 36 padded 265856 88083.910 71318.606 72360.578 88946.975 88097.536 71348.060 72376.688 89033.508 88145.305 71474.269 72349.607 88967.965
+    PASS
+
+All six reference hashes reproduced 758bbc1094. All five
+contrasts passed in both clean orders on all three layers.
+Mean ms per 32768-token routed layer, six samples per cell.
+
+|Layer|G25 serial|row serial|row linked4|G25 linked4|
+|---|---:|---:|---:|---:|
+|0|87.959|71.861|70.418|86.427|
+|5|89.030|72.173|71.203|88.282|
+|39|88.935|72.330|71.345|88.140|
+
+Combined speed ratios 1.2491, 1.2504, 1.2465. Both formats
+benefit from linked4. Timed regions include token bank preparation
+for row-v1, group uploads, expansion and scatter. Exclude router,
+expert weight movement and the rest of the engine. Scratch for
+two byte planes costs 64 MiB without changing on-disk bpw.
+Store traffic remains. The gain comes with extra device reads
+and writes compared to packed DPAS. No new claim about saturation,
+quality or PP/TG. The 12-window ordered KL increase of 3.43%
+remains relevant. No default dispatch or decode changes.
+
+Controller retired build and validation products. Preserve
+G25 and three banks for the combined native-format regression
+with additional Q4_K gate/up banks. Review on that run. Current
+coverage spans the three Q8_0 gate/up formats. The actual pack
+also has 27 Q4_K/Q4_K layers and two Q4_K/Q6_K layers. Check
+both before extrapolating. The separate L2 placement replay
+and physical 40-layer overlay handoff remain open.
