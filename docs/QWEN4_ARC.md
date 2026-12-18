@@ -23954,3 +23954,5 @@ terminal speculative work may be discarded. Check verifier
 width and cost on matched requests. No dispatch change. Retain
 G25 for L2 replay and draft work. Retire /tmp/strata-native-kv-i7ldylee
 after journal verification.
+
+Indexed the two prose means. Verified all four result journals against recorded samples and removed the temporary directory.
