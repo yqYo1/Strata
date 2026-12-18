@@ -80,7 +80,7 @@ def pressure_profile(source):
     return result
 
 
-def inspect(parent, arm, window, trace, profile, *, layout=None, layer=True, short=None, dossier=False, sweep=None, recurrence=None, service_mask=None, quality=None, capture=None, timing=False, static_code=False, exchange=False, swaps=None, pool_dep=None, allocation=None, observe_rows=False, combine=None, res_check=False, layers=None, conditional=False, agent_chunk=None):
+def inspect(parent, arm, window, trace, profile, *, layout=None, layer=True, short=None, dossier=False, sweep=None, recurrence=None, service_mask=None, quality=None, capture=None, timing=False, static_code=False, exchange=False, swaps=None, pool_dep=None, allocation=None, observe_rows=False, combine=None, res_check=False, expand=None, layers=None, conditional=False, agent_chunk=None):
     for p in processes():
         try:
             if (p / "exe").readlink() != STATE / "build/strata":
@@ -102,6 +102,9 @@ def inspect(parent, arm, window, trace, profile, *, layout=None, layer=True, sho
                     ([b"STRATA_QWEN4_PREFILL_LOAN_END=2244"] if allocation == "D" else []), "loan end")
             require([x for x in env if x.startswith(b"STRATA_QWEN4_DECODE_COMBINE=")] ==
                     ([b"STRATA_QWEN4_DECODE_COMBINE=1"] if combine else []), "mixed decode setting")
+            require([x for x in env if x.startswith(b"STRATA_QWEN4_PREFILL_EXPAND=")] ==
+                    ([f"STRATA_QWEN4_PREFILL_EXPAND={expand}".encode()] if expand is not None else []),
+                    "prefill expansion setting")
             require([x for x in env if x.startswith(b"STRATA_QWEN4_RES_CHECK=")] ==
                     ([b"STRATA_QWEN4_RES_CHECK=1"] if res_check else []), "residency audit setting")
             if layers is not None:
@@ -294,7 +297,7 @@ def check_slots(server, slots):
             and "slot 0 verified" in server, ("initial slots", slots, allocated, filled))
 
 
-def process(root, revision, label, arm, case, window=40960, trace=False, *, sweep=None, recurrence=None, service_mask=None, capture=None, timing=False, static_code=False, exchange=False, swaps=None, pool_dep=None, allocation=None, combine=None, res_check=False, layers=None, conditional=False, agent_chunk=None):
+def process(root, revision, label, arm, case, window=40960, trace=False, *, sweep=None, recurrence=None, service_mask=None, capture=None, timing=False, static_code=False, exchange=False, swaps=None, pool_dep=None, allocation=None, combine=None, res_check=False, expand=None, layers=None, conditional=False, agent_chunk=None):
     check_inputs(case)
     profile = placement_profile()
     local = REPO / ".venv/bin/python"
@@ -377,6 +380,10 @@ def process(root, revision, label, arm, case, window=40960, trace=False, *, swee
         extra.update(STRATA_LAYER_HASH_FILE=str(layers), STRATA_QWEN4_DECODE_ROUTES="1")
         if not conditional:
             extra["STRATA_DOORBELL_CHECK"] = "1"
+    if expand is not None:
+        require(type(expand) is int and 0 <= expand <= 7 and case == "code" and service_mask == 4
+                and combine is True and not timing and not trace and not res_check, "expansion scope")
+        extra["STRATA_QWEN4_PREFILL_EXPAND"] = str(expand)
     if res_check:
         require(combine is not None and timing and exchange, "residency observer scope")
         extra["STRATA_QWEN4_RES_CHECK"] = "1"
@@ -408,7 +415,7 @@ def process(root, revision, label, arm, case, window=40960, trace=False, *, swee
     extra["STRATA_DF2_RING_LOG"] = "1"
     run(root, revision, label, cmd, 1500 if case == "prose" else 1200,
         lambda pid: inspect(pid, arm, window, trace, profile, sweep=sweep, recurrence=recurrence,
-                            service_mask=service_mask, capture=capture, timing=timing, static_code=static_code, exchange=exchange, swaps=swaps, pool_dep=pool_dep, allocation=allocation, combine=combine, res_check=res_check, layers=layers, conditional=conditional, agent_chunk=agent_chunk),
+                            service_mask=service_mask, capture=capture, timing=timing, static_code=static_code, exchange=exchange, swaps=swaps, pool_dep=pool_dep, allocation=allocation, combine=combine, res_check=res_check, expand=expand, layers=layers, conditional=conditional, agent_chunk=agent_chunk),
         session_limit=(4 if capture else 1) << 30,
         PATH=benchmark_path(), PYTHONDONTWRITEBYTECODE="1",
         STRATA_ESIMD_LV="2", STRATA_COPY_ENGINE="0", STRATA_QWEN4_LM_MAX_W=str(window), **extra)

@@ -17170,3 +17170,18 @@ and both sets of guards matched. Retire checked files.
     clean 199 bf73325508bbbc5e0be79dfdecdf1bcddc08343070066f3903e380c608f271f3
     screen 57154896 5e1f7e829de71db7bbad34642caf4761e9a80f929143e81d97d15c0e7886dc17
     trace 60142 60c9d0189b98632927a7b84f3e8d0275289f1732bd6c5dfd1afab718579767f1
+
+#### G24 clean code comparison
+
+After all host tests, screen.py mask (198 launches), gpu_probe.py
+admit (4889), run gpu_probe.py expand. Ten independent processes
+in 0124774210 mask order. Pin G23 factorial B conditions including
+QSA 4, combine enabled, widths 2..8, 33184 fresh code, 1949
+generated, thinking on, hashes, 1680/1737, 493345/642560 hits
+and placement. Verify actual environment and marker set. Stop at
+any mismatch, error or GPU fault. Report all individual samples.
+Compare each of 1,2,4,7 to 0 within each direction. Require
+both PP wins and no mean TG loss for advancement, retain split
+orders as unresolved. No universal claim from code alone.
+Retire logs after compact verification. Keep G24 for subsequent
+gate decisions and mixed layout comparison.

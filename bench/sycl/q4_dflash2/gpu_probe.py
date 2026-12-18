@@ -234,7 +234,8 @@ def exchange_intervals():
         require(row["prompt_tokens"] == 4889, "short Q4 input")
         return
     pool = sys.argv[1:] in (["pool"], ["pool-clean"])
-    factorial = sys.argv[1:] == ["mixed-qsa"]
+    expansion = sys.argv[1:] == ["expand"]
+    factorial = expansion or sys.argv[1:] == ["mixed-qsa"]
     audit = sys.argv[1:] == ["table-check"]
     reverse = sys.argv[1:] == ["mixed-reverse"]
     mixed = factorial or audit or reverse or sys.argv[1:] in (["mixed-clocks"], ["mixed-clean"])
@@ -249,7 +250,10 @@ def exchange_intervals():
             labels = ("0M", "1A", "2A", "3M")
         if factorial:
             labels = tuple(f"{i}{arm}" for i, arm in enumerate("AEBMMBEA"))
+    if expansion:
+        labels = tuple(f"{i}B" for i in range(10))
     for label in labels:
+        expand = int("0124774210"[int(label[0])]) if expansion else None
         fused = label[-1] in ("M", "B") if mixed else None
         timed = narrow or label.endswith("T") or sys.argv[1:] == ["pool"]
         if mixed:
@@ -257,11 +261,16 @@ def exchange_intervals():
         dep = int(label.endswith("D")) if pool else None
         row, = process(root, rev, label, "Q", "code", timing=timed, exchange=timed, pool_dep=dep,
                        service_mask=(4 if label[-1] in ("B", "E") else 0) if narrow else None,
-                       combine=fused, res_check=audit)
+                       combine=fused, res_check=audit, expand=expand)
         log = (root / label / "server.log").read_text(errors="replace")
         print(label, *(row[k] for k in ("prompt_ms", "ttft_s", "decode_ms", "decode_tps",
               "generated_tokens", "drafts_accepted", "drafts_offered", "reasoning_sha256",
               "output_sha256")), flush=True)
+        if expansion:
+            marks = sorted(int(x) for x in re.findall(r"^Q4 prefill expand down=(\d+)$", log, re.M))
+            expected = sorted(size for bit, size in ((1, 1680), (2, 1152), (4, 2176)) if expand & bit)
+            require(marks == expected, ("expansion markers", marks, expected))
+            print("expansion", expand, marks, flush=True)
         require(row["output_sha256"] == CODE and row["generated_tokens"] == 1949 and
                 (row["drafts_accepted"], row["drafts_offered"]) == (1680, 1737) and
                 row["reasoning_sha256"] == "7dfe4aa0ba27ab24a55e3e7a6a5d0782d224cdfc6257ad7707e994d31b3c85ff" and
@@ -532,7 +541,7 @@ def main():
         return allocation_trial("ABCCBA", True)
     if sys.argv[1:] == ["cap"]:
         return swap_trial()
-    if sys.argv[1:] in (["admit"], ["mixed-qsa"], ["mixed-reverse"], ["table-check"], ["mixed-clocks"], ["mixed-clean"], ["clocks"], ["narrow-clocks"], ["pool"], ["pool-clean"]):
+    if sys.argv[1:] in (["admit"], ["expand"], ["mixed-qsa"], ["mixed-reverse"], ["table-check"], ["mixed-clocks"], ["mixed-clean"], ["clocks"], ["narrow-clocks"], ["pool"], ["pool-clean"]):
         return exchange_intervals()
     if sys.argv[1:] == ["exchange"]:
         return exchange_check()
