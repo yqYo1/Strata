@@ -23470,3 +23470,53 @@ sequentially to private tmpfs under /dev/shm, verify content
 against the pinned hashes and remove the temporary copies when
 the series closes. Report copy plus verification time separately.
 No change to stored model files, resident cache or kernel.
+
+40-layer diagnostic at 171de3bf822373f5e965d7df69a39fca49162d65, binary
+from cfdc8476071a944ebc35cc49d8841d8bebe9e259. Temporary
+/dev/shm/row-sweep-s71ydzqt removed by controller.
+
+    staged /dev/shm/row-sweep-s71ydzqt copy and verify seconds 21.141163235064596
+    request 19e20bf326034d9ab2ab5c055a997d56d30d2894cc21c2804027a8a796cf8f51
+    start 0 True
+    DONE 1 32769 21081.6 51.7 length 0 0 0 200 320 0 0 0.0 32769 0 Q4 prefill calls=1 begin=0 count=32768 route=layer width=32768 chunk=2048 slots=957 capacity=2035343360 refilled=957 []
+    start 3 True
+    DONE 1 32769 26434.1 49.4 length 0 0 0 200 320 0 0 0.0 32769 0 Q4 prefill calls=1 begin=0 count=32768 route=layer width=32768 chunk=2048 slots=957 capacity=2035343360 refilled=957 [b'ROWSWEEP mode=3 layers=40 sent=19524485120 allocated=764563460 valid=1']
+    start 0 False
+    DONE 1 32769 21064.8 49.4 length 0 0 0 200 320 0 0 0.0 32769 0 Q4 prefill calls=1 begin=0 count=32768 route=layer width=32768 chunk=2048 slots=957 capacity=2035343360 refilled=957 []
+    start 1 False
+    DONE 1 32769 24058.1 50.8 length 0 0 0 200 320 0 0 0.0 32769 0 Q4 prefill calls=1 begin=0 count=32768 route=layer width=32768 chunk=2048 slots=957 capacity=2035343360 refilled=957 [b'ROWSWEEP mode=1 layers=40 sent=19524485120 allocated=697454596 valid=1']
+    start 2 False
+    DONE 1 32769 22967.5 49.1 length 0 0 0 200 320 0 0 0.0 32769 0 Q4 prefill calls=1 begin=0 count=32768 route=layer width=32768 chunk=2048 slots=957 capacity=2035343360 refilled=957 [b'ROWSWEEP mode=2 layers=40 sent=19524485120 allocated=697454596 valid=1']
+    start 2 False
+    DONE 1 32769 22769.0 48.5 length 0 0 0 200 320 0 0 0.0 32769 0 Q4 prefill calls=1 begin=0 count=32768 route=layer width=32768 chunk=2048 slots=957 capacity=2035343360 refilled=957 [b'ROWSWEEP mode=2 layers=40 sent=19524485120 allocated=697454596 valid=1']
+    start 1 False
+    DONE 1 32769 24015.9 49.5 length 0 0 0 200 320 0 0 0.0 32769 0 Q4 prefill calls=1 begin=0 count=32768 route=layer width=32768 chunk=2048 slots=957 capacity=2035343360 refilled=957 [b'ROWSWEEP mode=1 layers=40 sent=19524485120 allocated=697454596 valid=1']
+    start 0 False
+    DONE 1 32769 21091.1 48.5 length 0 0 0 200 320 0 0 0.0 32769 0 Q4 prefill calls=1 begin=0 count=32768 route=layer width=32768 chunk=2048 slots=957 capacity=2035343360 refilled=957 []
+    contrast 2 1 True
+    contrast 1 0 False
+    contrast 2 0 False
+    closed
+
+All validation checks passed. Mode 3 compared every individual
+expert projection output before scatter across all 40 layers
+on one routed trajectory. This checks integer kernel agreement,
+not equality with native weights or end-to-end model quality.
+No loan difference. No journal match. First-use per process,
+validation excluded from means. Diagnostic rates count 32768
+actual layer rows, excluding the last reserved token.
+
+|Mode|Prompt ms forward|Prompt ms reverse|Mean rows/s|
+|---|---:|---:|---:|
+|0 native|21064.8|21091.1|1554.61|
+|1 packed|24058.1|24015.9|1363.23|
+|2 two planes|22967.5|22769.0|1432.93|
+
+2 beat 1 twice by 1168.75 ms on average. Both lost to stock.
+The 1790.30 ms mean gap for mode 2 includes transfers and
+allocation, possible route changes and native cache differences.
+No attribution to one resource yet. No adoption. Retire the
+five products in /tmp/strata-row-capture-4ug0_ais after verifying
+the original recipe, hashes and generated source. G25 stays
+for the next matched transfer trial and placement replay.
+The model mapping stays for host staging and decode work.
