@@ -17159,3 +17159,14 @@ requires ten checks without selection. Both must match the
 scalar oracle including guards at 0,4,10,31,39 experts 0,31.
 Stop on failure. No speed measurement. Retire temporary files
 after verification.
+
+e904dc95d7 passed the production archive screen. Exactly ten
+traced launches and down markers 1680,1152,2176. Ten untraced
+mask-zero checks had no marker. All 62914560 FP16 values
+and both sets of guards matched. Retire checked files.
+
+    /tmp/strata-q4-gumix-vHtge5Zv
+    build.sha256 103 243235d3fe7534e314a3bacce5b6910c6f5f28fe5576aa56ec89a45af6468c6e
+    clean 199 bf73325508bbbc5e0be79dfdecdf1bcddc08343070066f3903e380c608f271f3
+    screen 57154896 5e1f7e829de71db7bbad34642caf4761e9a80f929143e81d97d15c0e7886dc17
+    trace 60142 60c9d0189b98632927a7b84f3e8d0275289f1732bd6c5dfd1afab718579767f1
