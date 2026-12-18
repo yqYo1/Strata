@@ -26158,3 +26158,20 @@ with published HEAD. Rebuild both sweep.hpp consumers and
 all generated units. Preserve G25 and row overlay. Stop
 on failure. Pin the new products before validation and a
 matched 32K adaptive 4/16 comparison. No adoption.
+
+Build 07802ebfec completed at /tmp/strata-row-engine-ntgkntf1.
+Pin 12 products. Run placement.py via /usr/bin/python3 -IB
+published HEAD with STRATA_ROW_OBSERVER set to this path,
+STRATA_ROW_OVERLAY to row-mmap-bondn7mq and STRATA_ROW_CAPACITY
+reuse. Same 32769/4096 code request as cap 16, INT8 KV
+and DFlash2, 2447 cache. First audit direct reuse with
+parameter validation, payload checks, all 19.52 GB read
+back and 318 map checks. Then independent first requests
+copy, reuse, reuse, copy with observers off. Require exact
+prior 2892 IDs, 1617/1977, 785770/1040960, 1276 visits
+per layer, 2488 slots, loan/refill 1063. Stop on driver,
+integrity or workload failure. Require fewer requested
+bytes and lower prompt time in both orders for further
+PP work. Check decode separately for a repeat slowdown,
+preserve each result, no production adoption. Retire the
+products on review unless needed for a repeat.

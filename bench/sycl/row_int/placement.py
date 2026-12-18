@@ -17,7 +17,7 @@ from observe import MODEL, PROFILE, WORK, assets, launch, request
 from run import ROOT, git
 from sweep import OVERLAY, READY, stamp
 
-REV="87e3064e2d941bf56e5e2cce7cb5893cdc4dd1bd"
+REV="07802ebfec217a2d607c61ce5cd37756036d88f5"
 PRODUCTS={
   "engine_device.o": [
     188488,
@@ -41,23 +41,23 @@ PRODUCTS={
   ],
   "expert_source.o": [
     477416,
-    "6317c6df2e7c545795851903d540dd57c584d90d318e2913f3186530950fed99"
+    "9fc13027d0490cb1f5c1ac2c27ebc4d24a3cc58c3b734ab9d0480341c85ed547"
   ],
   "prefill.cpp": [
-    498715,
-    "e0647292d54c84d43428ee5f3b844b0709201df54bbae905748353be718ad790"
+    499625,
+    "18820bb79b3dd82c208c574f6a1dfe5bf27b7a583e13b9a99cef17fe35e6cda5"
   ],
   "prefill.o": [
-    1378992,
-    "e7e75f80c258a55c598144e96c7b36b3e54e9ad712df358a99da1b4ee24c07b7"
+    1380192,
+    "142618b32c43425e95c12eb25075672abbeba85c9d3dde6616450790ad1c5b48"
   ],
   "strata": [
-    166093880,
-    "8a2b7b57f0873a01aa1b2b419c3cb0340ed94b9c0897d0cef0b278a42f691869"
+    166094008,
+    "e5a356dfccaa7d934d585b8785b40e23062f360e4b957a727b78b7661d9e49d3"
   ],
   "sweep.o": [
-    406192,
-    "487d700b19ef0fe9b8d83f16d28d5813c96429f5e0986a4b85305f330def671f"
+    408688,
+    "922977507face9feeabbba92c81def3715bf49377c32c5e148ae50e1487b4d23"
   ],
   "verify.cpp": [
     276660,
@@ -65,7 +65,7 @@ PRODUCTS={
   ],
   "verify.o": [
     945000,
-    "44d33e0e38aa8b7f85d0725f33db52370b8aa5e8c14ff75223c3240abdd3d227"
+    "75f7181707d40dad8454c848c2acface97b7850a9d260b63b01e881b384d353d"
   ]
 }
 
@@ -150,7 +150,7 @@ def crossover(paths,baseline,wire):
     print("CROSSOVER PASS",flush=True)
 
 
-def trial(profile,wire,cache=None,adapt=0,audit=False,native=False,swaps=96,profile_swaps=False,trace=None):
+def trial(profile,wire,cache=None,adapt=0,audit=False,native=False,swaps=96,profile_swaps=False,trace=None,reuse=False):
     args,child=launch()
     args[args.index("--kv")+1]="int8"
     args[args.index("--expert-profile")+1]=profile
@@ -160,6 +160,10 @@ def trial(profile,wire,cache=None,adapt=0,audit=False,native=False,swaps=96,prof
     if cache:
         args[args.index("--expert-cache")+1]=str(cache)
         del child["STRATA_ROW_CHECK_COPY"],child["STRATA_DOORBELL_CHECK"],child["UR_ENABLE_LAYERS"]
+    if reuse:
+        child["STRATA_ROW_REUSE"]="1"
+    if audit and reuse:
+        child.update(STRATA_ROW_CHECK_COPY="1",STRATA_DOORBELL_CHECK="1",UR_ENABLE_LAYERS="UR_LAYER_PARAMETER_VALIDATION")
     if adapt:
         args[args.index("--adapt-every")+1]=str(adapt)
         args+=["--adapt-swaps",str(swaps),"--adapt-async","0"]
@@ -213,10 +217,18 @@ def trial(profile,wire,cache=None,adapt=0,audit=False,native=False,swaps=96,prof
               route.endswith(b" slots=957 capacity=2035343360 refilled=957"),"native route")
         gpu=[]
     else:
-        check((b"ROWCOPY checked=19524485120\n" in r.stderr)==(cache is None) and
-              b"ROWSWEEP mode=5 layers=40 sent=19524485120 reused=0 allocated=697454596 valid=1\n" in r.stderr,"weights")
+        check((b"ROWCOPY checked=19524485120\n" in r.stderr)==(cache is None or (reuse and audit)),"readback")
+        receipt,=re.findall(rb"^ROWSWEEP mode=5 layers=40 sent=(\d+) reused=(\d+) allocated=697454596 valid=1$",r.stderr,re.M)
+        sent,kept=map(int,receipt)
+        print("requested",sent,"retained",kept,flush=True)
+        check(sent+kept==19524485120 and
+              (1425*1677312<=kept<=1425*1939456 if reuse else kept==0),"weights")
         gpu=[int(x) for x in re.findall(rb"^ROWGPU visits=(\d+) groups=\d+$",r.stderr,re.M)]
         check(len(gpu)>=2 and all(a<b for a,b in zip(gpu,gpu[1:])) and b"ROWCPU layer=" in r.stderr,"mixed")
+    if os.getenv("STRATA_ROW_CAPACITY")=="reuse":
+        check(route.endswith(b" slots=1063 capacity=2023368704 refilled=1063"),"loan")
+        tables=re.findall(rb"^Q4 residency checked entries=(\d+) occupied=(\d+)$",r.stderr,re.M)
+        check((len(tables)==318 and set(tables)=={(b"10240",b"2488")}) if audit else not tables,"table")
     if os.getenv("STRATA_ROW_CAPACITY")=="swaps":
         check(route.endswith(b" slots=1063 capacity=2023368704 refilled=1063"),"swap loan")
     if os.getenv("STRATA_ROW_CAPACITY")=="adapt":
@@ -248,6 +260,24 @@ def main():
         check(digest(OVERLAY/name)==h,name)
     wire=request().replace(b"GEN 8 ",b"GEN 32 ",1)
     check(hashlib.sha256(wire).hexdigest()=="749e6136d21226a053376d6488c7a803123c2609f814995edc1bd4386bfc5b7f","wire")
+    if os.getenv("STRATA_ROW_CAPACITY")=="reuse":
+        wire=wire.replace(b"GEN 32 ",b"GEN 4096 ",1)
+        check(hashlib.sha256(wire).hexdigest()=="a3cf5ae81cdad1e37b79b2919d5f847c1a79d8054551ba2b47d51ff9d552bf88","long")
+        for arm in ("audit","copy","reuse","reuse","copy"):
+            verify()
+            check(stamp(paths)==baseline,"assets")
+            print("launch",arm,flush=True)
+            audit=arm=="audit"
+            (slots,tokens,drafts,total,gpu),count=trial(PROFILE,wire,2447,4,audit,swaps=16,reuse=arm!="copy")
+            data=hashlib.sha256(b",".join(tokens)).hexdigest()
+            print("sample",len(tokens),data,drafts,count,total,len(gpu),flush=True)
+            check(stamp(paths)==baseline and slots==2488 and len(tokens)==2892 and
+                  data=="f48aa02018febb951c8ca7ded301b94a3f2237f16e49bf77be519a21e90c8415" and
+                  drafts==[b"1617",b"1977"] and count==785770 and total==b"1040960" and
+                  gpu==list(range(1,1277)) and tokens.index(b"248069")==1707,"row work")
+        verify()
+        print("REUSE PASS",flush=True)
+        return
     if os.getenv("STRATA_ROW_CAPACITY")=="cross":
         return crossover(paths,baseline,wire)
     p=PROFILE.read_bytes()
