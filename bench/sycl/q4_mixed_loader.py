@@ -82,9 +82,9 @@ def main(rev):
                        cwd=root, env=ENV, check=True, timeout=90)
         digest = sha(exe.read_bytes())
         print("loader", exe.stat().st_size, digest, flush=True)
-        for p, digest in DIGESTS.items():
+        for p, model_digest in DIGESTS.items():
             with p.open("rb") as stream:
-                check(hashlib.file_digest(stream, "sha256").hexdigest() == digest, p)
+                check(hashlib.file_digest(stream, "sha256").hexdigest() == model_digest, p)
         raw, trunk = projections(SOURCE), projections(TRUNK)
         mixed = mixed_layout(raw, trunk, INDEX.read_text().splitlines()[1:])
         text = descriptor(mixed)

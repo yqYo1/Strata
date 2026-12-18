@@ -17443,3 +17443,9 @@ definitions. Keep all gates, real native dispatch and GGUF checks.
 5f631c806c compiled native_fmt but tq_cpu.cpp lacked its GGML
 include. Add G24's tracked third_party/ggml path. Run full model
 hashes after successful link and before any probe invocation.
+
+000fb0bbd2 stopped before execution. The model loop shadowed
+the binary digest, so the controller compared the executable
+to INDEX's hash. Keep both checks independent. Original binary
+556192 0e2f0299fd194f4e7e79faf585f326b3e3cb8c1399ec226d17adf0ce54157a4e.
+Rebuild with identical recipe. Require the same binary and descriptor.
