@@ -24686,3 +24686,14 @@ Order means by increasing mode, ms.
 2. No selection over paired. Keep trace for a barrier-only
 comparison of 1 and 2. The latter adds 480 rendezvous per
 sweep. No inference claim or production change.
+
+Synchronization screen. Native service recipe, verified
+inputs, checks, timeout and retirement as 148bc20943.
+Five warm then 4321001234 twice and inverse in second
+process. 0 G25, 1 paired, 2 equal stripes, 3 paired spin,
+4 equal spin. Remove unsupported weighting. Own spin
+barrier for six pinned participants. Test 3 vs 1 and 4 vs
+2 for waiting, 2 vs 1 and 4 vs 3 for partition, all vs 0
+and combination vs 1. Require lower mean in both orders for
+each claim and exact references. Component only. Review
+trace for retirement after this comparison.

@@ -128,30 +128,47 @@ static void stripe(Bytes record,Floats signs,Frame& f,const Job& job,decode::Wor
     }
 }
 
+// Six fixed participants, no dropping. The last arrival acquires
+// all prior publishes via the RMW chain and releases the next epoch.
+// No participant can finish the next round until all six re-enter.
+struct SpinBarrier {
+    alignas(64) std::atomic<unsigned> arrived{0};
+    alignas(64) std::atomic<unsigned> epoch{0};
+    void arrive_and_wait() {
+        unsigned before=epoch.load(std::memory_order_relaxed);
+        if(arrived.fetch_add(1,std::memory_order_acq_rel)==5) {
+            arrived.store(0,std::memory_order_relaxed);
+            epoch.store(before+1,std::memory_order_release);
+        } else {
+            while(epoch.load(std::memory_order_acquire)==before) _mm_pause();
+        }
+    }
+};
+
 static double row_sweep(Bytes file,Floats signs,std::vector<Frame>& frames,int mode) {
     alignas(64) float hidden[64*512];
     std::barrier sync(6);
+    SpinBarrier spin;
+    auto wait=[&] {
+        if(mode>2) spin.arrive_and_wait();
+        else sync.arrive_and_wait();
+    };
     std::vector<std::thread> workers;
     std::atomic<int> cursor;
     Job jobs[64];
     int length=0;
-    int total=0;
-    auto cost=[&](const Job& job) { return mode==3 && job.count==2 ? 7 : 5; };
     auto drain=[&](Frame& f,decode::Workspace& work,int id) {
-        if(mode>=2) {
+        if(mode==2 || mode==4) {
             for(bool down:{false,true}) {
-                if(down) sync.arrive_and_wait(); // all hidden slices now readable
+                if(down) wait(); // all hidden slices now readable
                 int tiles=(down?width:512)/16;
-                int base=0;
                 for(int j=0;j<length;++j) {
                     const auto& job=jobs[j];
-                    int weight=cost(job);
                     auto cut=[&](int worker) {
-                        int pos=total*tiles*worker/6-base;
-                        return std::clamp(pos/weight,0,tiles);
+                        int pos=length*tiles*worker/6-j*tiles;
+                        return std::clamp(pos,0,tiles);
                     };
                     int first=cut(id),last=cut(id+1);
-                    base+=weight*tiles;
                     if(first==last) continue;
                     auto record=Layout::expert(file,f.layer,job.expert);
                     auto fn=job.count==2 ? stripe<2> : stripe<1>;
@@ -175,9 +192,9 @@ static double row_sweep(Bytes file,Floats signs,std::vector<Frame>& frames,int m
         pin(id);
         decode::Workspace work;
         for(auto& f:frames) {
-            sync.arrive_and_wait();
+            wait();
             drain(f,work,id);
-            sync.arrive_and_wait();
+            wait();
         }
     });
     pin(0);
@@ -187,12 +204,10 @@ static double row_sweep(Bytes file,Floats signs,std::vector<Frame>& frames,int m
     for(auto& f:frames) {
         length=schedule(f,1,jobs);
         count+=length;
-        total=0;
-        if(mode>=2) for(int j=0;j<length;++j) total+=cost(jobs[j]);
         cursor.store(0,std::memory_order_relaxed);
-        sync.arrive_and_wait();
+        wait();
         drain(f,work,0);
-        sync.arrive_and_wait();
+        wait();
     }
     double ms=std::chrono::duration<double,std::milli>(Clock::now()-begin).count();
     for(auto& t:workers) t.join();
@@ -214,8 +229,9 @@ static void compare_service(Bytes file,Floats signs,std::vector<Frame>& frames,f
     }
     cpu_set_t allowed;
     require(!pthread_getaffinity_np(pthread_self(),sizeof(allowed),&allowed));
-    for(int s=0;s<20;++s) {
-        int mode=((s&4)?3-(s&3):(s&3))^(reverse?3:0);
+    for(int s=0;s<25;++s) {
+        int mode=std::min(s%10,9-s%10);
+        if(reverse) mode=4-mode;
         for(auto& f:frames) std::fill(f.actual.begin(),f.actual.end(),-12345.f);
         double ms;
         if(mode) ms=row_sweep(file,signs,frames,mode);
@@ -241,6 +257,6 @@ static void compare_service(Bytes file,Floats signs,std::vector<Frame>& frames,f
                 }
             }
         }
-        if(s>=4) std::printf("service %d %.5f\n",mode,ms);
+        if(s>=5) std::printf("service %d %.5f\n",mode,ms);
     }
 }
