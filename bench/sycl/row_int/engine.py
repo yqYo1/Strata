@@ -24,6 +24,11 @@ def patch(path,header,changes):
 
 def cached_prefill():
     text=sweep_source()
+    # The native observer times the outer expert span. Its per-expert
+    # native dispatch counters do not describe the row-v1 implementation.
+    guard="ledger || probe || projections"
+    check(text.count(guard)==1,"row observer gate")
+    text=text.replace(guard,"ledger || projections")
     anchor="auto row_trial = row_prefill_trial::open(*cs, m.row_resident, n, L, N, K, NEr);"
     check(text.count(anchor)==1,"prefill cache boundary")
     return text.replace(anchor,anchor+"""

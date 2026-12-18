@@ -27159,3 +27159,25 @@ G25 and overlay still needed.
 Indexed all 16 clean requests separately by comparison.
 Verified and retired 14 products (174068897 bytes).
 Rebuild with a new manifest before testing the staging control.
+
+##### Host staging and resident addressing build
+
+The previous 32769 prompt reuse trial saved 548 ms but lost
+regular TG five times in six. CPU expert interval grew 0.63
+ms/window in a single profile. Isolate cache addressing (3
+vs 0, identical full contiguous host preparation and upload),
+miss-only segmented uploads to packed GPU offsets (2 vs 3,
+same full host preparation), host compaction and contiguous
+DMA (1 vs 2, identical GPU offsets and requested payload).
+1 vs 0 is the original combination. Segment count and
+source packing necessarily change together for a contiguous
+upload from the single host slab. Same in-order queue,
+the last copy event orders all prior stage reads.
+New private fixture controls based on 498bf55696 with the
+same G25 build recipe. Permit the existing owned G25 queue
+probe at the outer expert span, excluding ledger and native
+projection reports. Ignore native expert counters bypassed
+by row dispatch. Check other GPU queue intervals separately
+to locate costs beyond the 2.59 s remaining H2D. Keep
+only for the paired controls and attribution, then retire.
+No production, KV, queue, CPU pool or decode changes.
