@@ -23449,3 +23449,24 @@ records prompt time before processing the final position. That
 position uses native verification after row prefill, so exclude
 generated tokens, quality, TG and handoff qualification. This
 private single-request process cannot reuse mixed state.
+
+22bb2f834d validation stock passed, then dual mode 3 timed
+out at 540 seconds. No timing series, no numerical verdict
+or driver fault match. Request and stock receipt:
+    request 19e20bf326034d9ab2ab5c055a997d56d30d2894cc21c2804027a8a796cf8f51
+    start 0 True
+    DONE 1 32769 21070.4 49.7 length 0 0 0 200 320 0 0 0.0 32769 0 Q4 prefill calls=1 begin=0 count=32768 route=layer width=32768 chunk=2048 slots=957 capacity=2035343360 refilled=957 []
+
+During mode 3 on ZFS, PID 2256077 at elapsed 262 and 389 s
+showed process read_bytes 253727082496 and 366797260800,
+overlay mapping RSS 6238964 and 8472508 KiB, state D in
+cv_timedwait_common. These are process totals, not PCIe
+bytes. The G25 source arena already lives in RAM. Test host
+residency before interpreting any arithmetic cost.
+
+Use the identical cfdc847607 binary, GEN 1 sequence, placement,
+timeout, gates and stop rules. Stage the three overlay files
+sequentially to private tmpfs under /dev/shm, verify content
+against the pinned hashes and remove the temporary copies when
+the series closes. Report copy plus verification time separately.
+No change to stored model files, resident cache or kernel.

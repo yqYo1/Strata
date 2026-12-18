@@ -6,6 +6,8 @@ import os
 from pathlib import Path
 import re
 import subprocess
+import shutil
+import tempfile
 import sys
 import time
 
@@ -38,9 +40,9 @@ def stamp(paths):
             for p in paths for s in (p.stat(),)}
 
 
-def trial(mode,validation,wire):
+def trial(mode,validation,wire,ram):
     args,child=launch()
-    child.update(STRATA_ROW_SWEEP=str(mode),STRATA_ROW_OVERLAY=str(OVERLAY))
+    child.update(STRATA_ROW_SWEEP=str(mode),STRATA_ROW_OVERLAY=str(ram))
     if not validation:
         del child["UR_ENABLE_LAYERS"]
     print("start",mode,validation,flush=True)
@@ -71,7 +73,7 @@ def trial(mode,validation,wire):
     return float(fields[3])
 
 
-def main():
+def main(ram):
     verify()
     check(OVERLAY.parent==MODEL and digest(OVERLAY/"ready.json")==READY,"overlay")
     hashes=json.loads((OVERLAY/"ready.json").read_text())["files"]
@@ -81,6 +83,20 @@ def main():
     assets()
     for name,sha in hashes.items():
         check(digest(OVERLAY/name)==sha,name)
+    # Give the overlay the same pre-request host residency as the native
+    # arena. Read sequentially, avoiding demand faults in individual copies.
+    check(shutil.disk_usage(ram).free>21_000_000_000,"stage space")
+    start=time.monotonic()
+    for name,sha in hashes.items():
+        target=ram/name
+        with (OVERLAY/name).open("rb") as src,target.open("xb") as dst:
+            shutil.copyfileobj(src,dst,8<<20)
+        target.chmod(0o400)
+        check(digest(target)==sha,target)
+    check(stamp(paths)==baseline,"staging inputs")
+    paths.extend(ram/name for name in hashes)
+    baseline=stamp(paths)
+    print("staged",ram,"copy and verify seconds",time.monotonic()-start,flush=True)
     original=request()
     check(hashlib.sha256(original).hexdigest()=="28c36909aa72d1221232be2e7a1e528f077760432937eaa93b97410e3985b16d","input")
     wire=original.replace(b"GEN 8 ",b"GEN 1 ",1)
@@ -92,7 +108,7 @@ def main():
         for mode in sequence:
             verify()
             check(stamp(paths)==baseline,"inputs")
-            times[mode]=trial(mode,validation,wire)
+            times[mode]=trial(mode,validation,wire,ram)
             check(stamp(paths)==baseline,"inputs")
         if not validation:
             orders.append(times)
@@ -105,4 +121,5 @@ def main():
 if __name__=="__main__":
     with LOCK.open("r") as lock:
         fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
-        main()
+        with tempfile.TemporaryDirectory(prefix="row-sweep-",dir="/dev/shm") as temporary:
+            main(Path(temporary))
