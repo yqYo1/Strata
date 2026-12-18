@@ -23037,3 +23037,22 @@ saturation or whole-model throughput. No default change.
 Temporary comparison products retired by controller. Keep the
 three banks for an immediate test moving gain and bias work out
 of repeated integer matrix products. Review after that test.
+
+### Prefill byte-plane trial
+
+The 13–14 ms resident gap at 758bbc1094 motivates testing the
+cost of repeating gain and bias for every output tile. Return to
+the standalone live controller from daf6b4b77e, same command,
+banks, validation, two clean orders and three cycles. Retire
+the native fixture to 758bbc1094. Keep linked4 and chunks of
+2048 fixed. Mode 0 direct row-v1, bit 0 expand gate/up, bit 1
+expand down. Time expansion and use together. Reuse 64 MiB
+in queue order. Low u8 + 256 times high s8 gives the exact
+signed weight. Absolute coefficient <= 79*31, both partial
+sums and recombination fit i32 even at K=2048 and |A|=127.
+Expect increased cache traffic and a second DPAS on four-bit
+weights. No bandwidth saturation assumed. Require guard,
+invalid and exact AVX2 checks for every mode. Stop on error.
+Require faster mean in both orders per layer for 1/0, 3/2,
+2/0, 3/1 and combined 3/0 respectively. No model adoption.
+Retire temporary build on success per controller.

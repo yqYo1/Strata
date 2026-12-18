@@ -9,13 +9,11 @@
 #include <fcntl.h>
 #include <unistd.h>
 #include <thread>
-#include <sstream>
-#include "legacy.hpp"
 using namespace strata::sycl_backend::qwen4_row;
 namespace fs=std::filesystem;
 constexpr int tokens=32768, hits=tokens*8;
 void live_gpu(int,int,const uint8_t*,const float*,const uint16_t*,const int*,const int*,
-              const float*,float*,LegacyLayer);
+              const float*,float*);
 
 template<class T> void load(const fs::path& path,std::vector<T>& v) {
     std::ifstream in(path,std::ios::binary);
@@ -23,34 +21,8 @@ template<class T> void load(const fs::path& path,std::vector<T>& v) {
         throw std::runtime_error("input size");
 }
 
-static LegacyLayer read_native(fs::path root,int layer,std::vector<uint8_t>& data) {
-    std::ifstream index(root/"pack/native_experts.txt");
-    std::ifstream trunk(root/"trunk40.gguf",std::ios::binary);
-    std::string line;
-    for(int i=0;i<layer+2;++i) if(!std::getline(index,line)) throw std::runtime_error("index");
-    std::istringstream row(line);
-    int id,gu,down,stride;
-    int64_t cache,gate,up,d;
-    std::string extra;
-    if(!(row>>id>>gu>>down>>cache>>stride>>gate>>up>>d) || row>>extra || id!=layer ||
-       gu!=8 || down!=(layer==0?14:layer==5?12:8))
-        throw std::runtime_error("unexpected native format");
-    constexpr int plane=1024*1024/32*34;
-    int tail=down==14?4096*210:down==12?4096*144:plane;
-    if(stride!=2*plane+tail) throw std::runtime_error("native stride");
-    data.resize(256*stride);
-    for(auto start:{gate,up,d}) {
-        trunk.seekg(start);
-        int offset=start==d?2*plane:start==up?plane:0;
-        for(int e=0;e<256;++e)
-            if(!trunk.read(reinterpret_cast<char*>(data.data()+e*stride+offset),start==d?tail:plane))
-                throw std::runtime_error("trunk read");
-    }
-    return {data.data(),gu,down,stride,nullptr};
-}
-
 int main(int argc,char** argv) try {
-    if(argc!=6) return 2;
+    if(argc!=5) return 2;
     fs::path base(argv[1]),capture(argv[3]),scratch(argv[4]);
     int order=std::stoi(argv[2]);
     std::vector<float> signs(Layout::sign_count);
@@ -118,20 +90,8 @@ int main(int argc,char** argv) try {
             file.close();
             if(!file) return 7;
         } else load(oracle,ref);
-        std::vector<uint8_t> records;
-        auto legacy=read_native(argv[5],layer,records);
-        auto baseline=scratch/("g25-"+std::to_string(layer));
-        std::vector<float> repeat(tokens*2048);
-        if(order>=0) load(baseline,repeat);
-        legacy.repeat=repeat.data();
         live_gpu(order,layer,Layout::expert(bytes,layer,0).data(),signs.data(),
-                 x.data(),offsets.data(),tok.data(),sorted.data(),ref.data(),legacy);
-        if(order<0) {
-            std::ofstream file(baseline,std::ios::binary);
-            file.write(reinterpret_cast<char*>(repeat.data()),repeat.size()*4);
-            file.close();
-            if(!file) return 9;
-        }
+                 x.data(),offsets.data(),tok.data(),sorted.data(),ref.data());
     }
     if(munmap(p,size)) return 8;
     std::puts("PASS");
