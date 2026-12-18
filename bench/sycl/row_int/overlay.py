@@ -121,6 +121,8 @@ def main():
         check_banks()
         check(identity()==binary and stamps()==before,"source or artifact changed")
     orders = (-1,2,0,1)
+    if panel and os.environ.get("STRATA_ROW_PARITY")=="1":
+        orders = (-1,)
     if stem=="overlay":
         if routes or os.environ.get("STRATA_ROW_PARITY")=="1":
             orders = (-1,)
@@ -189,7 +191,7 @@ def main():
                           and all(0<float(v)<1.e6 for v in row[4:]),"samples")
             check(list(lines)==["PASS"],"end")
         else:
-            check(log.strip()=="PASS 10240 records 80 jobs 655360 outputs 163840 scalar 10 rejects 165 plans 2268 hits 263 mixes","coverage")
+            check(log.strip()=="PASS 10240 records 80 jobs 655360 outputs 163840 scalar 10 rejects 174 plans 2592 hits 263 mixes","coverage")
         print(log,flush=True)
         verify()
     for path in oracle:

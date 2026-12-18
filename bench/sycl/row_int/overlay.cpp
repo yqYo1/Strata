@@ -25,13 +25,15 @@ template<class F> static void rejected(F f) {
 void validate_gpu(int,int,int,int,const uint8_t* const*,const int*,const int*,const int*,
                   const float*,const float*,const float*,const int8_t*,const float*,int=-1);
 
+static int checked_plans=0, checked_hits=0;
+
 static void validate_plan(std::span<const uint8_t> bytes,int layer,std::span<const float> signs,
                           int batch,int groups,bool irregular,int order=-1) {
     std::vector<float> x(batch*2048),out(64*2048,-12345.f);
     uint32_t seed=523+layer;
     for(auto& f:x) {
         seed=seed*1664525u+1013904223u;
-        f=(int(seed>>16)-32768)*0x1p-16f;
+        f=(int(seed>>16)-32768)*(order==-2 ? 0x1p-6f : 0x1p-16f);
     }
     const uint8_t* records[64]{};
     int start[65]{},tok[64]{},dst[64]{};
@@ -72,9 +74,12 @@ static void validate_plan(std::span<const uint8_t> bytes,int layer,std::span<con
     if(order>=0)
         return validate_gpu(layer,batch,groups,groups,records,start,tok,dst,signs.data(),
                             x.data(),out.data(),codes,steps,order);
-    for(int split:{0,groups*3/8,groups})
+    for(int split:{0,groups*3/8,groups}) {
         validate_gpu(layer,batch,groups,split,records,start,tok,dst,signs.data(),
-                     x.data(),out.data(),codes,steps);
+                     x.data(),out.data(),codes,steps,order);
+        ++checked_plans;
+        checked_hits+=j;
+    }
 }
 
 static void validate_job(std::span<const uint8_t> bytes, int layer,
@@ -235,6 +240,31 @@ static void mixed(std::span<const uint8_t> file,int layer,std::span<const float>
     check_combine(layer,batch,cpu,order,mask,host.data(),weights.data(),shared.data(),oracle.data());
 }
 
+void check_tail_gpu(const float*,const float*,float*,int);
+
+static void check_tails() {
+    std::vector<float> gates,up;
+    for(int j=-112*256;j<=112*256;++j) {
+        gates.push_back(float(j)/256);
+        up.push_back(j%2 ? -1.75f : 3.25f);
+    }
+    for(float g:{-110.f,-80.f,80.f}) for(float d:{-INFINITY,INFINITY}) {
+        gates.push_back(std::nextafter(g,d));
+        up.push_back(1.f);
+    }
+    std::vector<float> gpu(gates.size()),host(gates.size());
+    decode::decode_handoff(int(gates.size()),gates.data(),up.data(),host.data());
+    check_tail_gpu(gates.data(),up.data(),gpu.data(),int(gates.size()));
+    for(size_t i=0;i<gates.size();++i) {
+        double x=gates[i], ref=x/(1.+std::exp(-x))*up[i];
+        if(std::memcmp(&host[i],&gpu[i],sizeof(float)) ||
+           !(std::abs(double(host[i])-ref)<=4.e-7*std::abs(ref)+5.e-45)) {
+            std::fprintf(stderr,"gate %a up %a cpu %a gpu %a ref %a\n",x,up[i],host[i],gpu[i],ref);
+            throw std::runtime_error("SwiGLU tail");
+        }
+    }
+}
+
 int main(int argc,char** argv) try {
     if(argc!=3 && argc!=4) return 2;
     int order=std::stoi(argv[2]);
@@ -309,6 +339,7 @@ int main(int argc,char** argv) try {
         std::puts("PASS");
         return 0;
     }
+    check_tails();
     for(int l=0;l<40;++l)
         for(int i=0;i<256;++i) validate_job(bytes,l,signs,i);
     for(int l=0;l<40;++l) for(int cpu:{0,1,2,4,8})
@@ -317,6 +348,7 @@ int main(int argc,char** argv) try {
         mixed(bytes,5,signs,b,cpu,-1);
     for(int l=0;l<40;++l) validate_plan(bytes,l,signs,2,3,false);
     for(int l:{0,5,39}) {
+        validate_plan(bytes,l,signs,8,8,true,-2);
         validate_plan(bytes,l,signs,8,8,true);
         validate_plan(bytes,l,signs,8,8,false);
         validate_plan(bytes,l,signs,8,64,false);
@@ -324,7 +356,8 @@ int main(int argc,char** argv) try {
         validate_plan(bytes,l,signs,8,0,false);
     }
     check(munmap(p,size)==0);
-    std::puts("PASS 10240 records 80 jobs 655360 outputs 163840 scalar 10 rejects 165 plans 2268 hits 263 mixes");
+    std::printf("PASS 10240 records 80 jobs 655360 outputs 163840 scalar 10 rejects %d plans %d hits 263 mixes\n",
+                checked_plans,checked_hits);
 } catch(const std::exception& e) {
     std::fprintf(stderr,"%s\n",e.what());
     return 1;

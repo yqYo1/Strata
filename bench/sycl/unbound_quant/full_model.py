@@ -103,6 +103,7 @@ class Routed(nn.Module):
             slot, rows = torch.where(indices.T == e)
             v = x[rows]
             if self.arm == "ordered":
+                self.promotions.positions = rows
                 h = self.promotions.handoff(self.linear("gate", e, v), self.linear("up", e, v))
             else:
                 h = F.silu(self.linear("gate", e, v)) * self.linear("up", e, v)
@@ -125,7 +126,7 @@ class Lookup(nn.Module):
         return self.values[0 if self.arm == "teacher" else 1]
 
 
-def inputs(weights, arms=ARMS):
+def inputs(weights, arms=ARMS, expanded=None):
     tokenizer = Tokenizer.from_file(str(ROOT/"tokenizer-compat/tokenizer.json"))
     windows = Path(__file__).with_name("windows.txt").read_text().strip().split("\n---\n")
     if "ordered" in arms:
@@ -135,8 +136,12 @@ def inputs(weights, arms=ARMS):
             return {tuple(tokenizer.encode(w, add_special_tokens=False).ids[:64]) for w in texts}
         check(len(starts(held))==12 and starts(held).isdisjoint(starts(windows+cal)), "heldout overlap")
         windows = held
-    tokens = torch.tensor([tokenizer.encode(w, add_special_tokens=False).ids[:112] for w in windows])
-    check(tokens.shape == (12, 112), "token counts")
+    if expanded is None:
+        tokens = torch.tensor([tokenizer.encode(w, add_special_tokens=False).ids[:112] for w in windows])
+        check(tokens.shape == (12, 112), "token counts")
+    else:
+        tokens = torch.tensor(expanded)
+        check(tokens.shape == (48,112), "expanded counts")
     ids = tokens[:, :-1]
     ref = weights.bf(LANG+"embed_tokens.weight")[ids].float()
     q = weights.read("token_embd.weight", ids.flatten().numpy()).view_as(ref)
@@ -222,13 +227,17 @@ def finish(weights, cfg, states, labels, arms=ARMS):
         for arm, batches in items.items():
             scores[arm].append(torch.cat(batches))
         print("window", seq, json.dumps({arm: summarize(v[-1]) for arm, v in scores.items()}), flush=True)
+    if len(labels)==48:
+        for j, domain in enumerate(("ja", "en", "py")):
+            report = {a: summarize(torch.stack(v[16*j:16*j+16])) for a, v in scores.items()}
+            print("domain", domain, json.dumps(report), flush=True)
     total = {a: summarize(torch.stack(v)) for a, v in scores.items()}
     print("total", json.dumps(total))
     print("gates", json.dumps({a: gates(total["gguf"], total[a]) for a in arms[2:]}))
 
 
 @torch.inference_mode()
-def evaluate(prefix=False, promoted=False, row=False, capture=None, export=None):
+def evaluate(prefix=False, promoted=False, row=False, capture=None, export=None, expanded=None):
     torch.set_num_threads(6)
     cfg = hf.Qwen4MoeTextConfig(**json.loads((ROOT/"config.json").read_text())["text_config"])
     cfg._attn_implementation = "eager"
@@ -236,7 +245,11 @@ def evaluate(prefix=False, promoted=False, row=False, capture=None, export=None)
     check(cfg.num_hidden_layers == 40 and cfg.hidden_act == "silu", "geometry")
     w = Weights()
     print("size", w.size_report(), flush=True)
-    if row:
+    if expanded is not None:
+        from row_recheck import Packed
+        arms = ("teacher","gguf","ordered")
+        promotions = Packed(w)
+    elif row:
         from row_scaled import RowScaled
         arms = ("teacher","gguf","row","ordered") if export else ("teacher","gguf","row")
         promotions = RowScaled(w, capture, export)
@@ -246,7 +259,7 @@ def evaluate(prefix=False, promoted=False, row=False, capture=None, export=None)
     else:
         arms, promotions = ARMS, None
         sizes(w)
-    cal_ids, cal_state, ids, labels, states = inputs(w, arms)
+    cal_ids, cal_state, ids, labels, states = inputs(w, arms, expanded)
     def arguments(ids, emb):
         positions = torch.arange(ids.size(1)).view(1, 1, -1).expand(3, len(ids), -1)
         return dict(position_embeddings=hf.Qwen4MoeTextRotaryEmbedding(cfg)(emb, positions),
@@ -259,7 +272,7 @@ def evaluate(prefix=False, promoted=False, row=False, capture=None, export=None)
         states, routes, cal_state = decoder(w, cfg, idx, states, kwargs, cal_state, cal_kwargs, arms, promotions)
         if row:
             check(promotions.checked == set(PARTS), "row coverage")
-        if export:
+        if export or expanded is not None:
             print("max gate", idx, promotions.max_gate, flush=True)
         overlap = [float((routes[0][..., None] == r[..., None, :]).any(-1).float().mean()) for r in routes[1:]]
         print("layer", idx, "top8 overlap", *overlap, flush=True)

@@ -195,7 +195,7 @@ inline void project_expert(std::span<const uint8_t> record, int layer, const flo
     project_rows<rows>(gate,work,work.gate,a,steps);
     project_rows<rows>(up,work,work.up,a,steps);
     for(float g:std::span(work.gate,rows*512))
-        if(!(std::abs(g)<80.f)) throw std::range_error("row-v1 gate outside tested range");
+        if(!std::isfinite(g)) throw std::range_error("nonfinite row-v1 gate");
     decode_handoff(rows*512,work.gate,work.up,work.gate);
     for(int r=0;r<rows;++r)
         decode_prepare(512,work.gate+512*r,s+2048,float(1./std::sqrt(512.)),work.rotated,
