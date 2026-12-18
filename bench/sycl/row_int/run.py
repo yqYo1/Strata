@@ -89,7 +89,11 @@ def main():
     obj=tmp/"decode.o"
     target=tmp/"component"
     command(common+["-c",HERE/"decode.cpp","-o",obj],tmp,environment,120)
-    command(common+["-fsycl","-fsycl-targets=spir64_gen","-fsycl-device-code-split=per_kernel",
+    cpu = os.environ.get("STRATA_ROW_CPU") == "1"
+    if cpu:
+        command(common+["-pthread",HERE/"stream.cpp",obj,"-o",target],tmp,environment,120)
+    else:
+        command(common+["-fsycl","-fsycl-targets=spir64_gen","-fsycl-device-code-split=per_kernel",
                     "-Xsycl-target-backend=spir64_gen","-device bmg-g21 -options -cl-fp32-correctly-rounded-divide-sqrt",
                     HERE/"prefill.cpp",obj,"-o",target],tmp,environment,240)
     record={p.name:(p.stat().st_size,digest(p)) for p in (obj,target)}
@@ -97,8 +101,22 @@ def main():
     def verify():
         guard()
         check({p.name:(p.stat().st_size,digest(p)) for p in tmp.iterdir()}==record,"identity")
+    if cpu:
+        for reverse in (0,1):
+            verify()
+            log=command([target,PACKET,str(reverse)],tmp,environment,180)
+            print("order",reverse,flush=True)
+            print(log,flush=True)
+            lines=iter(log.splitlines())
+            for layer in (0,5):
+                for part in (0,1,2):
+                    for threads in (1,6):
+                        values=next(lines).split()
+                        check(values[:4] == ["us",str(layer),str(part),str(threads)]
+                              and len(values)==12 and all(0<float(v)<1.e6 for v in values[4:]),"samples")
+            check(list(lines)==["PASS"],"cpu end")
     previous = None
-    for phase in (0,1,1,0):
+    for phase in (() if cpu else (0,1,1,0)):
         order=-1
         verify()
         start=int(time.time())

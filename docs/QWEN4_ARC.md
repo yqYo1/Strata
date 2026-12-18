@@ -21934,3 +21934,36 @@ change counts from independently ordered arithmetic. Compare
 torch exp, polynomial and rounded binary64 exp at fixed order,
 then reciprocal and numerator-first groupings separately.
 Measure relative L2 vs binary64. No speed gate.
+
+986013087b passed both exact replays. Per layer, exponent
+method, changed SwiGLU values, A8 codes, steps and outputs,
+activation mismatches with reciprocal-first and numerator-first,
+and relative L2 vs binary64. Offline rows give relative L2 only.
+
+    0 torch 670 0 1 1993 4100 6056 4.174829446725559e-08
+    0 poly 343 0 2 3576 3900 5883 4.035456304726481e-08
+    0 fp64 678 0 2 3798 4119 6043 4.1066785075491183e-08
+    0 offline 4.030164624707067e-08
+    5 torch 686 0 2 3962 4099 6145 5.06528682182225e-08
+    5 poly 344 0 1 2016 3826 5941 5.087837927235911e-08
+    5 fp64 678 0 2 3962 4091 6148 5.070557944205218e-08
+    5 offline 5.001062914929148e-08
+
+Grouping alternatives increased discrepancies. Explicit torch
+exp also differs from SiLU. Native polynomial replay matches
+all four counts, isolating the change to the activation function
+rather than packing. No claim about internal library lowering.
+
+Zen 3 diagnostic using STRATA_ROW_CPU=1 in the same run.py
+with g5+b3 operands from this packet. The scalar byte gathering
+and sums repeat per eight channels. Move them outside the
+output loop with AVX2 shuffle and horizontal sum. Time only
+integer projection from contiguous A8, including that change.
+96 sequential copies per sweep (51 or 75 MiB of weights),
+one then six pinned physical workers. Require all 32 input rows
+exact before timing and final row of every sample on all copies.
+Two warm samples then 01100110 and the inverse in separate
+processes, four sweeps per sample, report wall us per matrix.
+Advance each width/shape if both orders win by arithmetic
+mean on each pool. No inference throughput or bus measurement.
+Keep packet through streaming comparison. Same stop/retirement.

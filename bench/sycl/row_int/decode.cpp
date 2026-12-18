@@ -10,9 +10,23 @@ static V dot4(V code,int a) {
     return _mm256_madd_epi16(_mm256_maddubs_epi16(code,fill(a)),_mm256_set1_epi16(1));
 }
 
-template<bool six>
+template<bool six,bool prepare=false>
 static void project(int k, int n, const uint32_t* lo, const uint32_t* hi,
                     const uint8_t* meta, const int8_t* x, int32_t* out) {
+    alignas(64) int packed[2048/4],sums[2048/32];
+    if constexpr(prepare) {
+        const auto order=_mm256_setr_epi8(0,2,4,6,1,3,5,7,8,10,12,14,9,11,13,15,
+                                         0,2,4,6,1,3,5,7,8,10,12,14,9,11,13,15);
+        for(int t=0;t<k/32;++t) {
+            auto a=_mm256_loadu_si256(reinterpret_cast<const __m256i_u*>(x+32*t));
+            _mm256_store_si256(reinterpret_cast<__m256i*>(packed+8*t),_mm256_shuffle_epi8(a,order));
+            auto pair=_mm256_maddubs_epi16(_mm256_set1_epi8(1),a);
+            auto v=_mm256_madd_epi16(pair,_mm256_set1_epi16(1));
+            auto h=_mm_add_epi32(_mm256_castsi256_si128(v),_mm256_extracti128_si256(v,1));
+            h=_mm_add_epi32(h,_mm_srli_si128(h,8));
+            sums[t]=_mm_cvtsi128_si32(_mm_add_epi32(h,_mm_srli_si128(h,4)));
+        }
+    }
     for(int r=0;r<n;r+=8) {
         V acc=fill(0);
         for(int t=0;t<k/32;++t) {
@@ -21,11 +35,14 @@ static void project(int k, int n, const uint32_t* lo, const uint32_t* hi,
             V gain=_mm256_srli_epi32(m,3);
             V bias=((m&fill(7))^fill(4))-fill(4);
             V dot=fill(0);
-            int sum=0;
+            int sum=prepare?sums[t]:0;
             for(int p=0;p<4;++p) {
                 const int8_t* a=x+t*32+p*8;
                 int even=0,odd=0;
-                for(int j=0;j<4;++j) {
+                if constexpr(prepare) {
+                    even=packed[8*t+2*p];
+                    odd=packed[8*t+2*p+1];
+                } else for(int j=0;j<4;++j) {
                     even |= uint32_t(uint8_t(a[2*j]))<<(8*j);
                     odd |= uint32_t(uint8_t(a[2*j+1]))<<(8*j);
                     sum+=a[2*j]+a[2*j+1];
@@ -54,6 +71,11 @@ static void project(int k, int n, const uint32_t* lo, const uint32_t* hi,
 void decode_cpu(int bits,int k,int n,const uint32_t* lo,const uint32_t* hi,
                 const uint8_t* meta,const int8_t* a,int32_t* out) {
     (bits==6?project<true>:project<false>)(k,n,lo,hi,meta,a,out);
+}
+
+void decode_packed(int bits,int k,int n,const uint32_t* lo,const uint32_t* hi,
+                   const uint8_t* meta,const int8_t* a,int32_t* out) {
+    (bits==6?project<true,true>:project<false,true>)(k,n,lo,hi,meta,a,out);
 }
 
 // Fixed binary tree, full-width sign rotation, one scale per activation.
