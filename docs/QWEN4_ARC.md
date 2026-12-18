@@ -26433,3 +26433,8 @@ Retire /tmp/strata-row-engine-a49x5ebh per 4e3c530af0 manifest
 after checking all products against c470509257. Retire
 private prefill arms and controller, recover through
 the original commits. G25 and row overlay still required.
+
+Retired 12 verified products (170657960 bytes).
+Restored the private harness to ba0a44ec41. All clean
+paired means indexed by experiment, including controls.
+No release settings changed.

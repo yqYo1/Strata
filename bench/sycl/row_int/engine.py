@@ -22,45 +22,6 @@ def patch(path,header,changes):
     return '#include "'+str(HERE/header)+'"\n'+text
 
 
-def row_prefill_source():
-    # Only the mixed engine has row-format cache slots. The standalone
-    # prefill experiment always calls begin() without a resident table.
-    source=sweep_source()
-    loan="    if (!qwen4_layer_major_env()) {"
-    pos=source.index(loan,source.index("bool Prefill::relayout_qwen4_layer_major("))
-    source=source[:pos]+r"""
-    if (std::getenv("STRATA_ROW_REUSE") &&
-        (!m.cache || m.cache->slots()!=2488 || m.cache->full_slots()!=2488 ||
-         borrow!=m.cache->device_slot(1425) || borrow_bytes!=2023368704 ||
-         borrow_bytes!=m.cache->slot_offset(2488)-m.cache->slot_offset(1425))) {
-        err="unexpected row loan address or extent";
-        return false;
-    }
-"""+source[pos:]
-    anchor="row_prefill_trial::begin(*row_trial, int(l), m.lm.x_ffn_h);"
-    check(source.count(anchor)==1,"row prefill")
-    return source.replace(anchor,r"""
-                const uint8_t* retained[256]{};
-                if (std::getenv("STRATA_ROW_REUSE")) {
-                    if (!m.cache || !m.host_res || m.cache->slots()!=2488 ||
-                        m.cache->full_slots()!=2488 || l<0 || l>=40)
-                        throw std::runtime_error("row cache loan");
-                    for (int e=0;e<256;++e) {
-                        int slot=m.host_res[l*256+e];
-                        if (slot<0) continue;
-                        if (slot>=1425 || slot!=m.cache->slot_of(l,e) ||
-                            m.cache->slot_room(slot)<size_t(lay.blob_bytes(l)) ||
-                            !(retained[e]=m.cache->device_slot(slot)))
-                            throw std::runtime_error("invalid row cache slot");
-                    }
-                }
-                const char* reuse=std::getenv("STRATA_ROW_REUSE");
-                if (reuse && ((*reuse!='0' && *reuse!='1') || reuse[1]))
-                    throw std::runtime_error("invalid reuse setting");
-                row_prefill_trial::begin(*row_trial,int(l),m.lm.x_ffn_h,
-                    reuse && *reuse=='1' ? retained : nullptr);""")
-
-
 def sources():
     layout=CPU/"expert_layout.cpp"
     arena=CORE/"expert_source.cpp"
@@ -73,7 +34,7 @@ def sources():
     group="int64_t gy, float* dst_buf) {"
     wait="    if (wait_failed(pos0, T, G, false, err)) return false;"
     return {
-        PREFILL:row_prefill_source(),
+        PREFILL:sweep_source(),
         layout:patch(layout,"engine_host.hpp",[
             (load,"    if (row_engine::active()) row_engine::configure(L);\n"+load)]),
         arena:patch(arena,"engine_host.hpp",[
