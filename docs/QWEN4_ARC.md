@@ -17369,3 +17369,14 @@ branches the old device entry could still identify a reused slot.
 Test the optional modes against a forced old-slot hit and require
 invalidation before use or a blocking fallback. Do not attribute
 G21 8P4 to either optional setting. Keep the unmatched run held.
+
+After push run /usr/bin/python3 -B bench/sycl/q4_residency_lag.py.
+Extract G24 serial serve flags, event gate and apply decision
+from pinned local Niko MIT panel. Simulate successful replacement
+before an old hit, no intervening KV growth. Lag one, lag two and
+nonblocking lag one each with event pending or ready at decision,
+then compare mandatory blocking. Expect stale for lag two both
+times and nonblocking pending only, all blocking controls published.
+Stop on disagreement. Preserve source and binary digests, retire
+temporary fixture. This tests control flow under modeled completion
+order only, with no evidence of those settings in 8P4.
