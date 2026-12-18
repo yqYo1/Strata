@@ -40,15 +40,18 @@ struct alignas(64) Panel {
     int invalid[8];
 };
 
-template<bool down>
+template<bool down,bool shuffle,bool parallel>
 inline void pack(sycl::queue& q,Group group,const uint16_t* input,const int* tok,
                  const float* sign,Panel* panels) {
     constexpr int k=down?512:2048;
     const float norm=float(1./std::sqrt(double(k)));
     q.submit([&](sycl::handler& h) {
         sycl::local_accessor<float> row(k,h);
-        h.parallel_for(sycl::nd_range<1>(group.padded[group.count]*256,256),[=](sycl::nd_item<1> it) {
+        h.parallel_for(sycl::nd_range<1>(group.padded[group.count]*256,256),[=](sycl::nd_item<1> it) [[sycl::reqd_sub_group_size(16)]] {
             int j=it.get_group_linear_id(), l=it.get_local_linear_id();
+            auto sg=it.get_sub_group();
+            int lane=sg.get_local_linear_id();
+            if constexpr(shuffle || parallel) l=16*sg.get_group_linear_id()+lane;
             int e=group.owner(j), r=j-group.padded[e]+group.offset[e];
             bool live=r<group.offset[e+1];
             auto& p8=panels[j/8];
@@ -63,9 +66,17 @@ inline void pack(sycl::queue& q,Group group,const uint16_t* input,const int* tok
                     x=row_swiglu(g,u);
                 } else x=float(sycl::bit_cast<sycl::half>(input[size_t(tok[r])*k+i]));
                 if(!sycl::isfinite(x)) { invalid=true; x=0; }
-                row[i]=x*sign[i];
+                x*=sign[i];
+                if constexpr(shuffle) {
+#pragma unroll
+                    for(int span=1;span<16;span*=2) {
+                        float peer=sycl::permute_group_by_xor(sg,x,span);
+                        x=(lane&span)?peer-x:x+peer;
+                    }
+                }
+                row[i]=x;
             }
-            for(int span=1;span<k;span*=2) {
+            for(int span=shuffle?16:1;span<k;span*=2) {
                 sycl::group_barrier(it.get_group());
                 for(int p=l;p<k/2;p+=256) {
                     int i=p+(p/span)*span;
@@ -89,7 +100,25 @@ inline void pack(sycl::queue& q,Group group,const uint16_t* input,const int* tok
                 if constexpr(down) p8.invalid[m]|=int(invalid);
                 else p8.invalid[m]=int(invalid);
             }
-            if(l<k/32) {
+            if constexpr(parallel) {
+                // Eight adjacent lanes contribute one word each per K32.
+                for(int w=l;w<k/4;w+=256) {
+                    uint32_t word=0;
+                    int sum=0;
+#pragma unroll
+                    for(int b=0;b<4;++b) {
+                        float v=row[4*w+b]*norm;
+                        int a=delta?sycl::clamp(int(sycl::rint(v/delta)),-127,127):0;
+                        word|=(uint32_t(a)&255)<<(8*b);
+                        sum+=a;
+                    }
+                    p8.a[(8*(w/8)+m)*8+w%8]=sycl::bit_cast<int32_t>(word);
+#pragma unroll
+                    for(int span=1;span<8;span*=2)
+                        sum+=sycl::permute_group_by_xor(sg,sum,span);
+                    if(!(lane&7)) p8.sum[w/8*8+m]=sum;
+                }
+            } else if(l<k/32) {
                 int sum=0;
                 for(int w=0;w<8;++w) {
                     uint32_t word=0;
@@ -174,16 +203,16 @@ inline void product(sycl::queue& q,Group group,Panel* panels,float* output) {
 
 // Device token IDs index the layer's FP16 activation bank. Return dense
 // FP32 rows to the existing ordered per-slice weighted scatter.
-template<int gate_tiles,int down_tiles>
+template<int gate_tiles,int down_tiles,bool shuffle=false,bool parallel=false>
 inline void grouped(sycl::queue& q,int layer,Group group,const uint16_t* input,const int* tok,
                     const float* signs,Panel* panels,size_t capacity,float* output) {
     if(!q.is_in_order() || layer<0 || layer>=40 || group.count<1 || group.count>16 ||
        !input || !tok || !signs || !panels || !output || capacity<size_t(group.padded[group.count]/8))
         throw std::invalid_argument("row prefill arguments");
     auto sign=signs+layer*2560;
-    pack<false>(q,group,input,tok,sign,panels);
+    pack<false,shuffle,parallel>(q,group,input,tok,sign,panels);
     product<false,false,gate_tiles>(q,group,panels,output);
-    pack<true>(q,group,input,tok,sign+2048,panels);
+    pack<true,shuffle,parallel>(q,group,input,tok,sign+2048,panels);
     if(layer<5) product<true,false,down_tiles>(q,group,panels,output);
     else product<true,true,down_tiles>(q,group,panels,output);
 }

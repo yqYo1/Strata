@@ -22513,3 +22513,48 @@ per block at 32 and three at 512. Hold any mode not beating mode
 0 in both clean means by shape. Inspect individual gains as well
 as their combination. Stop on first mismatch or fault. No model
 speed claim or production dispatch.
+
+478ee57c9b passed all bit and guard checks. Times below give layer,
+rows per expert and the 16 block means in execution order (us).
+At 512 rows per expert, combined L0 3853.12 to 3224.79 us,
+L5 3901.37 to 3281.34. Gate reuse alone passed everywhere.
+Down alone missed L5 M32 and combining it with gate reuse there
+also reversed vs gate alone. Keep 8-row down for that case.
+No matched driver fault. Temporary host and device products retired.
+
+    component (43944, 'e4b1aed75fb1d5733d960ece2eed998e307b709e9b7dbbc8e2d9d475fef0f672') (502776, 'ef3c72043688680b19fab874a2ee279cc72e4c50e4d838a7850011bff8a2af1e')
+    order -1
+    PASS
+
+    order 2
+    us 0 32 304.892 259.753 268.118 239.648 279.800 250.801 269.457 239.908 280.095 250.786 269.393 239.279 280.368 251.546 268.686 239.667
+    us 0 512 3870.309 3312.639 3775.103 3262.007 3868.912 3298.111 3777.193 3220.739 3870.015 3310.438 3767.705 3209.788 3820.765 3310.368 3718.653 3205.738
+    us 5 32 303.638 258.043 284.928 263.045 298.328 266.516 293.279 255.586 288.283 267.117 284.439 254.775 288.410 257.821 284.198 253.918
+    us 5 512 3874.834 3419.416 3819.613 3301.548 3926.745 3363.868 3768.200 3256.663 3926.431 3407.891 3758.511 3249.076 3924.777 3413.602 3761.240 3304.844
+    PASS
+
+    order 0
+    us 0 32 292.270 262.085 268.916 240.614 280.943 252.578 268.860 241.068 281.298 251.602 270.163 239.456 280.537 252.304 269.294 240.727
+    us 0 512 3868.418 3355.352 3770.110 3262.284 3880.858 3360.459 3720.830 3212.176 3824.225 3309.159 3776.485 3262.982 3877.081 3368.457 3768.240 3207.377
+    us 5 32 296.473 258.515 294.538 255.793 289.216 269.171 294.793 256.084 289.308 269.105 293.615 255.356 289.122 258.188 285.474 256.024
+    us 5 512 3929.126 3420.265 3778.893 3312.502 3913.981 3419.697 3821.560 3299.203 3919.321 3427.846 3771.643 3254.192 3875.822 3369.172 3771.699 3311.981
+    PASS
+
+    order 1
+    us 0 32 240.122 269.363 250.106 278.976 240.826 268.845 250.595 279.221 240.320 269.686 253.170 278.670 239.851 268.716 250.287 279.290
+    us 0 512 3198.196 3716.218 3304.520 3868.555 3248.692 3705.194 3351.472 3863.088 3198.938 3718.012 3347.314 3818.624 3207.671 3754.163 3303.368 3824.121
+    us 5 32 265.626 283.779 258.227 288.640 254.062 293.175 258.138 288.679 263.241 293.361 258.493 288.381 263.083 284.050 258.331 288.839
+    us 5 512 3255.745 3806.231 3412.904 3866.582 3246.381 3771.022 3411.338 3860.320 3268.188 3756.341 3416.030 3919.645 3302.497 3763.835 3371.062 3926.190
+    PASS
+
+### Unbound prefill subgroup packing
+
+Same controller, inputs, repetition, gates and order as the
+preceding prefill test. Pin SG16 throughout and hold projection
+choices at mode 3 except L5 M32 mode 1. Target four local-memory
+butterfly barriers per activation and the final code pack which
+uses only 64/256 and 16/256 lanes. Modes now baseline, first
+four butterfly levels via XOR shuffles, one packed word per
+participating lane with eight-lane sum, and both. Match butterfly
+order and subtraction direction exactly. Validate padded tails
+as well as full groups before speed samples.

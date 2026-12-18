@@ -56,8 +56,7 @@ void panel_gpu(int order,int layer,int shape,const int* width,const uint8_t* con
     std::vector<float> y((n+2)*2048);
     std::vector<prefill::Panel> panels(count);
     if(order>=0) std::printf("us %d %d",layer,shape);
-    // A single eight-row pair is the reference. Vary one projection
-    // independently, then measure the combination in the same process.
+    // Test subgroup butterflies and parallel code packing independently.
     for(int block=order<0?0:-1;block<(order<0?1:4);++block) {
         for(int j=0;j<4;++j) {
             int mode=((order&1)?3-j:j);
@@ -65,21 +64,21 @@ void panel_gpu(int order,int layer,int shape,const int* width,const uint8_t* con
             q.memset(d.panels,255,count*sizeof(prefill::Panel));
             q.wait_and_throw();
             int reps=order<0?1:(shape==32?16:3);
-            auto run=[&]<int gu,int down>() {
-                for(int r=0;r<reps;++r)
-                    prefill::grouped<gu,down>(q,layer,g,d.x,d.tok,d.signs,d.panels,count,d.y+2048);
+            auto run=[&]<bool shuffle,bool parallel>() {
+                auto repeat=[&]<int down>() {
+                    for(int r=0;r<reps;++r)
+                        prefill::grouped<2,down,shuffle,parallel>(
+                            q,layer,g,d.x,d.tok,d.signs,d.panels,count,d.y+2048);
+                };
+                if(layer<5) repeat.template operator()<4>();
+                else if(shape==32) repeat.template operator()<1>();
+                else repeat.template operator()<2>();
             };
             auto begin=std::chrono::steady_clock::now();
-            if(mode==0) run.template operator()<1,1>();
-            if(mode==1) run.template operator()<2,1>();
-            if(mode==2) {
-                if(layer<5) run.template operator()<1,4>();
-                else run.template operator()<1,2>();
-            }
-            if(mode==3) {
-                if(layer<5) run.template operator()<2,4>();
-                else run.template operator()<2,2>();
-            }
+            if(mode==0) run.template operator()<false,false>();
+            if(mode==1) run.template operator()<true,false>();
+            if(mode==2) run.template operator()<false,true>();
+            if(mode==3) run.template operator()<true,true>();
             q.wait_and_throw();
             auto elapsed=std::chrono::steady_clock::now()-begin;
             if(order>=0 && block>=0)
