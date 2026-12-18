@@ -22740,3 +22740,24 @@ dependencies. Retain the width control fixture until that check
 because the synthetic bank has only 1024 tokens and much higher
 reuse than a long prompt. No model dispatch or qualification
 change. The separate placement replay still needs the G25 panel.
+
+### Unbound live prefill routing diagnostic
+
+No retained Unbound prompt activation and routing pair was
+identified. Build one temporary observer with /usr/bin/python3
+-IB bench/sycl/row_int/capture.py HEAD. Use the unchanged G25
+panel 3bdbaf001b, build 09970d6eb1, verified Niko source, archive
+inputs and generated Ninja recipe. Only the body of the local
+lm_experts lambda in prefill.cpp changes. No header or class
+changes. Compile that TU and reconstruct its archive from the
+pinned members, link privately with the original G25 flags.
+Retain G25 for placement replay. No speed qualification of this
+diagnostic. Stop on errors. Review source, receipt and binaries
+before retiring the observer once the three captures validate.
+
+Capture the actual input bank and host top-eight IDs and weights
+at layers 0, 5 and 39 just after the routing barrier. Use 32768
+tokens of public project code, a diagnostic distinct from the
+standard benchmark. Only these three layer snapshots are needed
+for the row-v1 prefill comparison. Pin the worker and token
+generator before launch. No external prompt or response logs.
