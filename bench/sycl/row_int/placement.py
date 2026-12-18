@@ -305,16 +305,17 @@ def main():
         else:
             wire,tok=regular()
             check(hashlib.sha256(wire).hexdigest()=="564fecb6c233ffb92588d1a977bf5f0e1ceb17817dcc044f626609b0c948a9de","regular")
-            caps=[16,32,48,64,96]
-            order=[(cap,"0.4",False,i<len(caps)) for i,cap in enumerate(caps+caps+caps[::-1])]
+            intervals=[4,3,2,1]
+            order=[(v,"0.4",False,i<len(intervals)) for i,v in enumerate(intervals+intervals+intervals[::-1])]
         expected={}
         reference=None
         for arm,conf,audit,profile_time in order:
             verify()
             check(stamp(paths)==baseline,"assets")
             print("launch",mode,arm,"audit" if audit else "profile" if profile_time else "clean",flush=True)
-            cap=arm if mode=="regular" else 16
-            (slots,tokens,drafts,total,gpu),count=trial(PROFILE,wire,2447,4,audit,swaps=cap,
+            cap=96 if mode=="regular" else 16
+            interval=arm if mode=="regular" else 4
+            (slots,tokens,drafts,total,gpu),count=trial(PROFILE,wire,2447,interval,audit,swaps=cap,
                 pool_mode=0 if mode=="regular" else arm,profile_swaps=mode=="regular" and profile_time,
                 profile_time=profile_time,confidence=conf)
             data=hashlib.sha256(b",".join(tokens)).hexdigest()
@@ -325,14 +326,14 @@ def main():
             boundary=tokens.index(b"248069") if b"248069" in tokens else -1
             print("sample",len(tokens),data,*map(int,drafts),count,int(total),len(gpu),common,boundary,flush=True)
             record=(data,drafts,count,total,len(gpu))
-            check(stamp(paths)==baseline and expected.setdefault((conf,cap),record)==record,"repeat or assets")
+            check(stamp(paths)==baseline and expected.setdefault((conf,cap,interval),record)==record,"repeat or assets")
             if mode=="summary":
                 check(record==("f48aa02018febb951c8ca7ded301b94a3f2237f16e49bf77be519a21e90c8415",
                                [b"1764",b"2600"],894297,b"1193280",1129),"workload")
             else:
                 check(len(tokens)>=1024 and tokens.count(b"248069")==1 and 0<boundary<len(tokens)-2,"thinking")
                 check(record==("9b3a1eb322ee68b23b719413ead6962de3a8a4da319722b23886a732eba34f6a",
-                               [b"1570",b"1584"],367600 if cap==16 else count,b"582080",235),"regular work")
+                               [b"1570",b"1584"],509070 if interval==4 else count,b"582080",235),"regular work")
                 end,=tok.encode("<|im_end|>",parse_special=True)
                 check(int(tokens[-1])==end and tokens.count(str(end).encode())==1,"terminal marker")
                 answer=tok.decode(list(map(int,tokens[boundary+1:-1]))).strip()

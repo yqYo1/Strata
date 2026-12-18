@@ -26808,3 +26808,13 @@ buffer limit but updated only 58 times. Extend same build
 for an immediate interval screen to separate initial
 residency delay from transfer demand, preserving this
 result. Not a general recommendation for lower acceptance.
+
+Repeat 23ff0f28af regular launch on 4d1df256a6 at cap
+96. Change only --adapt-every 4 3 2 1 with observers
+then clean 4 3 2 1 1 2 3 4. Same guards and exact
+answers, hits repeat per interval with 509070 for 4.
+Require faster TG in both directions vs 4 and compare
+adjacent intervals separately. Check PP independently.
+Record whether both clean TG exceed 150 on this task
+only. Stop on fault or integrity error. No general
+adoption. Retire build on review.
