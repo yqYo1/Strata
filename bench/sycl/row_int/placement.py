@@ -17,7 +17,7 @@ from observe import MODEL, PROFILE, WORK, assets, launch, request
 from run import ROOT, git
 from sweep import OVERLAY, READY, stamp
 
-REV="1f35e1ff169c081397028d6c88959a4d0f48e85e"
+REV="9b306aafd809e1c772771f57d9682e8d639339b6"
 PRODUCTS={
   "engine_device.o": [
     188488,
@@ -41,7 +41,7 @@ PRODUCTS={
   ],
   "expert_source.o": [
     477416,
-    "1908a0d487b40157c953fe76c32aba070b3e001612e55b816d1ab7fa7ebf0935"
+    "74bf99d469a76018d037f0275a03a6dad238be71bafb67f3db86e0923410cb23"
   ],
   "generate.cpp": [
     1013624,
@@ -49,7 +49,7 @@ PRODUCTS={
   ],
   "generate.o": [
     2377968,
-    "21593b05f63a0ff9cc89e8d4831a155a8cf25dfa23f6f2b85d8481ffccccdc22"
+    "3a7ab3cfab1d1c52426e1184c5b9918cb4b87f114df2ece78d12968839f0ef8b"
   ],
   "prefill.cpp": [
     501850,
@@ -57,19 +57,19 @@ PRODUCTS={
   ],
   "prefill.o": [
     1394720,
-    "a845a5d98f20799677db26de51ceaae92097735635199cb1578bd029300f94c1"
+    "664c6860d33c62b95e390711556364e84955d20fbf60fa11412b582fd6fd20f9"
   ],
   "qsa_prompt_attn_esimd.dp.cpp": [
-    43702,
-    "d82a899115ab8c0c6861aa256d5201d30f246695dc155e2f13a7ebc18b07773b"
+    46433,
+    "93f535d966d801eea54a09b1f0b67f0fbd7a57efcfa96242955245691c89fcfb"
   ],
   "qsa_prompt_attn_esimd.dp.o": [
-    663168,
-    "f9dc57ff2603f1350e9d087d33f230d45eb6ea1d2cf1719c2a5941b2276b1dc2"
+    663880,
+    "7f2839b54cebe12775ea71bedd0ac11c05b7fdcdd383afd96eb6f562dfda0872"
   ],
   "strata": [
-    166418552,
-    "186f04ce1d640f1178c62240021c91ecfbd554412b69c8550aa0f05ec3956f90"
+    166414456,
+    "ab4f36c8131767479abd07f327d5a67beafbfaf66ccf19959ad57248e41439de"
   ],
   "sweep.o": [
     410352,
@@ -81,7 +81,7 @@ PRODUCTS={
   ],
   "verify.o": [
     945000,
-    "5fa92561f06c6929619210ec502b6ff45e9562fd1a8ff192d330c5ee0e1e7102"
+    "b78706a732dbde47ab06c5bfc5855ba2b19f849f1619d31aa7a4aa8b94cdfcfd"
   ]
 }
 

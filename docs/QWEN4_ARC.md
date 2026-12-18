@@ -27479,3 +27479,12 @@ Original body retained in the control. Same 160-pair
 finite bitwise gate. No claim that halving live lanes
 halves hardware operations. Retain for parity and timing
 only, pin new manifest before launching.
+
+##### Live probability lanes comparison
+
+Build 9b306aafd8 at /tmp/strata-row-engine-lz4mzd4s. Same controller
+and predeclared plan as Dual-level QK comparison except
+STRATA_ROW_REPEAT=pv and the corresponding ROWPV modes.
+Check validation first, then regular on parity success.
+Same work gates, sample overhead, component, PP and
+decode decisions. Stop on mismatch or fault.
