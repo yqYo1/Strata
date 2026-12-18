@@ -27181,3 +27181,24 @@ by row dispatch. Check other GPU queue intervals separately
 to locate costs beyond the 2.59 s remaining H2D. Keep
 only for the paired controls and attribution, then retire.
 No production, KV, queue, CPU pool or decode changes.
+
+##### Staging control comparison
+
+Build 4470b4b3db at /tmp/strata-row-engine-v12iw119, placement.py
+pinned 14 products. Same prompt reuse commands, set
+STRATA_ROW_REPEAT=staging and STRATA_ROW_SERIES=reuse.
+First check 0321 with NVFP4 then INT8. Require validation,
+full effective byte readback, 1425 slots retained in
+3/2/1, same 1063 loan and refill, identical generated IDs,
+draft work, visits and hits per KV. 0/3 send all 40 layers,
+2/1 send 16803227648 B. Then regular C++ 1/96 only,
+profile 0321 with per-stage queue timestamps and decode
+timing. Require 41 layer records, full 327680 QSA queries,
+no score exceptions and disjoint totals. Queue includes
+host gaps, exclude nested duplicate Other times. Then
+clean 03211230. Same 65536 ctx, 32769 fresh, 4096 output
+budget, conf 0.4 and fixed work gates as prompt reuse.
+Require lower prompt ms in both directions for each
+contrast (3/0,2/3,1/2,1/0,2/0), check first T and decode
+separately. No rollout on phase losses. Stop on errors,
+no speed claim from observer. Retire after review.
