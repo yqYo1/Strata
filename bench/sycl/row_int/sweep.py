@@ -40,16 +40,19 @@ def stamp(paths):
             for p in paths for s in (p.stat(),)}
 
 
-def trial(mode,phase,wire,ram):
+def trial(arm,phase,wire,ram):
+    mode=int(arm[0])
+    kv={"n":"nvfp4","i":"int8"}[arm[1]]
     args,child=launch()
+    args[args.index("--kv")+1]=kv
     child.update(STRATA_ROW_SWEEP=str(mode),STRATA_ROW_OVERLAY=str(ram))
     if phase=="audit":
-        child["STRATA_ROW_CHECK_COPY"]="1"
+        if mode: child["STRATA_ROW_CHECK_COPY"]="1"
     else:
         if phase=="profile":
             child["STRATA_ROW_CLOCK"]="1"
         del child["UR_ENABLE_LAYERS"]
-    print("start",mode,phase,flush=True)
+    print("start",arm,phase,flush=True)
     start=int(time.time())
     try:
         r=subprocess.run(args,input=wire,env=child,cwd=SOURCE/"terminal",capture_output=True,timeout=540)
@@ -64,6 +67,7 @@ def trial(mode,phase,wire,ram):
     receipt=re.findall(rb"^ROWSWEEP .+$",r.stderr,re.M)
     print(done.decode(),route.decode(),receipt,flush=True)
     info,=re.findall(rb"^INFO .+$",r.stdout,re.M)
+    check(b" kv="+kv.encode()+b" " in info and b" kv_resident=0 " in info,"kv plan")
     free=int(re.search(rb" vram_free_mib=(\d+) ",info)[1])
     check(b" expert_slots=2244 " in info and free>0,"native cache")
     resident=re.findall(rb"^ROWRESIDENT .+$",r.stderr,re.M)
@@ -77,7 +81,7 @@ def trial(mode,phase,wire,ram):
         check(not resident,"no cache")
     checked=re.findall(rb"^ROWCOPY .+$",r.stderr,re.M)
     clocks=re.findall(rb"^ROWCLOCK .+$",r.stderr,re.M)
-    check(checked==([b"ROWCOPY checked=19524485120"] if phase=="audit" else []),"readback")
+    check(checked==([b"ROWCOPY checked=19524485120"] if phase=="audit" and mode else []),"readback")
     check(len(clocks)==int(phase=="profile"),"observer")
     if clocks:
         print(clocks[0].decode(),flush=True)
@@ -130,8 +134,8 @@ def main(ram):
     check(wire.startswith(b"GEN 1 "),"one generation")
     print("request",hashlib.sha256(wire).hexdigest(),flush=True)
     orders=[]
-    for phase,sequence in [("audit",[6,7,8]),("profile",[5,8]),
-                           ("clean",[0,5,6,7,8]),("clean",[8,7,6,5,0])]:
+    for phase,sequence in [("audit",["0i","8i"]),
+                           ("clean",["0n","0i","8i","8n"]),("clean",["8n","8i","0i","0n"])]:
         times={}
         for mode in sequence:
             verify()
@@ -141,7 +145,7 @@ def main(ram):
         if phase=="clean":
             orders.append(times)
     verify()
-    for a,b in [(6,5),(8,7),(7,5),(8,6),(8,5),(5,0),(6,0),(7,0),(8,0)]:
+    for a,b in [("0i","0n"),("8i","8n"),("8i","0i"),("8n","0n"),("8i","0n")]:
         print("contrast",a,b,all(t[a]<t[b] for t in orders))
     print("closed",flush=True)
 

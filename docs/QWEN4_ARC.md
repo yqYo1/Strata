@@ -23762,3 +23762,23 @@ Hold the binary for one matched KV comparison at the same
 context. G25 remains the source and L2 replay fixture.
 
 Index all five prefill modes as diagnostic only. The original binary remains pinned for the paired KV test.
+
+### Unbound 64K allocation KV crossover
+
+Earlier 33K and 39K KV comparisons motivate checking whether
+the INT8 prefill gain persists on G25 and on the optimized
+row route. Reuse exactly c5363c250e, still verified by sweep.py.
+Controller-only revision, same invocation and request as 8b3a90d921.
+Use n=NVFP4, i=INT8 via --kv. Same drafters, 65536 allocation,
+no host KV streaming and identical 2244-slot and 957-loan checks.
+The extra logical payload is 464 bytes per token per QSA layer,
+290 MiB at 65536. Check actual admission. Numerical change
+expected. A speed win does not qualify quality or decode.
+
+Validate 0i then 8i with UR validation, 8i also with full
+expert readback, relying on existing NVFP4 audits from this
+build. Independent clean 0n 0i 8i 8n then reverse. Require
+faster prompt ms twice for each KV switch within a route,
+each mode 8 vs 0 at fixed KV and 8i vs 0n separately. Record
+preload cost apart. Stop on any error. Review and retire
+the temporary build at completion. No dispatch change.
