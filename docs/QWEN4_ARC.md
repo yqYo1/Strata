@@ -16089,3 +16089,7 @@ ranges and multi-token routing before model qualification.
     clean 1673 c200c096a4cfc3186e3c82fb1174e7f301d3d03bdcebcf0797994c32cd52376b
     screen 455104 00fa8a090230a9f966d0fd4da8a6c01034784979829b84f96d6c2a1c7f508522
     trace 45612 9bc92ba631d3e52df276f42debaebde047938ab4860744e4ab74a619c11221c2
+
+All eight temporary directories removed. Close this T=1 harness
+at 0054108bee. Retain bd2c0f8294 and 0054108bee in history for
+the multi-token comparison with G23. No runtime or PP change.
