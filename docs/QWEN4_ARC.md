@@ -17483,3 +17483,14 @@ with untouched guards. Check 512 gated and 2048 down rows per
 input vs scalar doubles on actual quantized operands, finite and
 absolute error <= 2e-5 times (1+abs(reference)). Stop on failure.
 Preserve digests and retire private copies. No performance claim.
+
+4701980467 passed all 51200 direct row comparisons and
+untouched split edges. Both full layouts matched again and
+all seven malformed cases failed as intended. Same descriptor
+digest. The loaded CPU metadata now requests Q8_0 hidden rows,
+544 bytes per token. No actual worker scheduling, G25 GPU
+comparison or model speed measurement. No temporary trees left.
+Retain G24 for G25 source checks and the mixed GPU adapter
+comparison. Patches 42-45 remain staged only on the child.
+
+    loader 570048 c991768dd9592e8a91bb103e3861fc864af9adbf697aa98d87bb65b2471c2d9e
