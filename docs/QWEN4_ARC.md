@@ -23920,3 +23920,37 @@ TTFT, observed TG and total duration separately in each pair.
 Require both pairs favorable per metric. Output length and
 acceptance can confound generation. No quality or dispatch
 decision. Review temporary logs for cleanup after indexing.
+
+Native prose result c389795f2eaab3429e56b116d656d53b9173e587
+on unchanged G25 09970d6eb1eca233f6eb221d78bc352e0ffdaaf4
+SHA256 5c9a603db8634e2b93b137be4bb4f51dff6a2abd85e30fdaad3af897cb19cbf0.
+All four validated, exit 0. 33254 fresh after warmup, 33253 layer
+rows, chunk 2048, 969 loans and refills (2057895936 bytes).
+Startup free MiB 1599 vs 1299, 2244 initial slots. Same deployment
+as the code screen above.
+
+|KV|PP ms|PP tok/s|TTFT s|TG ms|TG tok/s|Total s|Generated|Accepted/offered|
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+|NVFP4|20408.8|1629.4|20.462|234055.2|50|254.493|11700|4060/5903|
+|INT8|16258.6|2045.3|16.364|170573.5|49.7|186.914|8471|2515/4009|
+|INT8|16258|2045.4|16.306|170421.5|49.7|186.704|8471|2515/4009|
+|NVFP4|20420.9|1628.4|20.512|233340.3|50.1|253.828|11700|4060/5903|
+
+Both formats repeated reasoning and output exactly within format.
+
+- Request 8bb90f4d867345d027c2064c87d1cb7c8e31b8164f085843d41eaeb57707ab8d
+- NVFP4 reasoning 18250 chars 09fe116c27fd6cb8b98c6e864781dfa923847e0f460d225c3ac3e652bf083c10
+- NVFP4 answer 5562 chars f0d7357f960f7c97c9d2d20d76663f3a358589d72ff7119ef8739468dea8c492
+- INT8 reasoning 6694 chars b7c1f6cba8da4ed1b8fd62756abc1c23862592f8dc377cf953bde18604e2e677
+- INT8 answer 6260 chars 31a1272b75f4dfa498de3b75a955e3e0ccf1c0208fa97d7d1c3fe0ae850d4f86
+
+Weak acceptance confirmed at 68.78% vs 62.73%. INT8 wins PP,
+TTFT and total twice but loses observed TG twice. Mean TTFT
+falls 4.152 s. Total includes 3229 fewer tokens, no equivalent
+answer or decode speed claim. Approximate window count from
+generated minus accepted gives 7640 vs 5956, or 1.53 vs 1.42
+tokens per window and 30.59 vs 28.63 ms. This is a proxy because
+terminal speculative work may be discarded. Check verifier
+width and cost on matched requests. No dispatch change. Retain
+G25 for L2 replay and draft work. Retire /tmp/strata-native-kv-i7ldylee
+after journal verification.
