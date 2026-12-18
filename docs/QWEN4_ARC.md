@@ -25349,3 +25349,21 @@ Production dispatch remains unchanged. The G25 panel and
 overlay are needed to evaluate runtime integration and
 measure both phases after the arithmetic change. The
 earlier mixed and panel speeds predate the tail handling.
+
+### Row-v1 private verifier build
+
+Use engine.py with /usr/bin/python3 -IB and published HEAD.
+Keep G25 intact. Compile four generated replacement units
+and three independent bridge units against the capture.py
+manifest. Link ahead of pinned static libraries. No public
+ABI changes. Derived only from the retained Niko G25 panel
+and owned row primitives. Use the original native metadata
+for startup checks only, override byte locations and dispatch
+both phases to row-v1 in mode 5. Only the controlled 32769
+prompt, INT8 KV and DFlash2 verifier with no adaptation or
+PCIe share are intended. No general serve support. Snapshot
+host inputs before plan publication and inspect invalid flags
+and coverage after each window. Stop on build or input failure.
+Retain one temporary build for the placement diagnostic only.
+Freeze the executable receipt and controller before inference.
+This is not a performance comparison.
