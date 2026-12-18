@@ -239,6 +239,10 @@ static void mixed(std::span<const uint8_t> file,int layer,std::span<const float>
         retain_frame(frame,layer,batch,groups,records,start,tok,dst,x.data(),weights.data(),
                      shared.data(),mask);
         auto& f=pool->frames.emplace_back();
+#ifdef ROW_NATIVE
+        f.weights=weights;
+        f.shared=shared;
+#endif
         f.layer=layer;
         f.batch=batch;
         std::memcpy(f.ids,ids,batch*8*sizeof(int));
@@ -299,6 +303,9 @@ int main(int argc,char** argv) try {
                 mixed(bytes,shape[0],signs,shape[1],0,order,&routes,&pool,frame);
             }
             check(tokens==46 && routes.peek()==EOF);
+#ifdef ROW_NATIVE
+            pool.prepare_native(base.parent_path()/"strata-v0229");
+#endif
             pool.sweep(bytes,signs,order-6);
             for(int m=0;m<4;++m) {
                 auto t=pool.totals[m]+(order-6)*2;

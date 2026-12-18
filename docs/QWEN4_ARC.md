@@ -24957,3 +24957,33 @@ Indexed single-visit CPU-first vs GPU-first and the
 separate CPU-first barrier comparison. Intervals average
 four summed 480-frame samples per mode. Both comparisons
 use the same row-v1 weights within and across arms.
+
+### G25 native versus resident row-v1
+
+Run the aa55a5eb57 fixture, recipes, route hash and gates
+with STRATA_ROW_NATIVE=1. Own adaptation of af642a4cab CPU
+fixture and new calls into retained Niko MIT G25 native
+libraries, using capture.inputs and overlay.py live linkage.
+Pin G25 CPU include/defines from pool.cpp. Stop on first
+error. Retire verified products. Keep trace for review.
+
+0 G25 native CPU pool plus GPU quantize_q8_1_rows,
+native_expert_grouped and decode_combine_mixed8. Use this
+reducer also at T1 for a common slot contract, include
+standalone quantization even where graph may reuse it.
+GPU submit then native CPU pool as one host thread starts
+both. 1,2,3 same CPU-first row-v1 modes as aa55a5eb57.
+Compare each against 0 and 3 vs 1 and 2. Four warm then
+32100123 and inverse process. Lower mean in both orders
+per claim. This tests packages, not isolated weight formats.
+No graphs, router, notification, shared expert or cache fill.
+Include host grouping and final merge. Process CPU and wall
+ms over each sweep include validation and intervening waits
+and exclude pool construction, for context only.
+
+G25 separate unpartitioned CPU groups, prior GPU-only
+outputs, scalar FMA-order merge with synthetic shared term.
+Require finite reference, slot coverage and exact CPU/GPU
+repeat and merged output with guards. Does not independently
+prove G25 GPU math. Row-v1 retains exact CPU reference.
+No cross-format equality, quality or adoption claim.

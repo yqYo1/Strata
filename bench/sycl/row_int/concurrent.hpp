@@ -13,6 +13,10 @@ float* concurrent_host();
 void concurrent_finish(int);
 void concurrent_validate(int,const float*,const float*);
 
+#ifdef ROW_NATIVE
+#include "native_service.hpp"
+#endif
+
 struct Pool {
     struct Gate {
         alignas(64) std::atomic<unsigned> arrived{0};
@@ -76,7 +80,9 @@ struct Pool {
         else spin.wait();
     }
     bool shutdown=false;
+    cpu_set_t allowed;
     Pool() {
+        check(!pthread_getaffinity_np(pthread_self(),sizeof(allowed),&allowed));
         for(int i=0;i<5;++i) workers[i]=std::thread([this,i] {
             pin(i+1);
             for(;;) {
@@ -100,8 +106,52 @@ struct Pool {
     struct Frame {
         int layer,batch,ids[64],res[256];
         std::vector<float> input,exact,gpu,expected;
+#ifdef ROW_NATIVE
+        std::vector<float> weights,shared,host0,gpu0,ref0;
+#endif
     };
     std::vector<Frame> frames;
+#ifdef ROW_NATIVE
+    std::vector<NativeLayer> layers;
+    void prepare_native(fs::path root) {
+        layers=native_weights(root,frames);
+        for(int i=0;i<480;++i) {
+            auto& f=frames[i];
+            auto& l=layers[f.layer];
+            const uint8_t* records[64];
+            int groups=0,hits=0;
+            for(int e=0;e<256;++e) if(f.res[e]>=0) {
+                int n=std::count(f.ids,f.ids+8*f.batch,e);
+                if(n) records[groups++]=l.data[e].data();
+                hits+=n;
+            }
+            select_frame(i);
+            native_upload(i,l.fmt.gu_type,l.fmt.d_type,groups,l.fmt.bytes,records,hits);
+            f.host0.assign(f.batch*8*width,-12345.f);
+            f.gpu0.resize(64*width);
+            f.ref0=f.shared;
+            native_frame(l,f,f.host0.data(),nullptr);
+            concurrent_setup(f.batch);
+            native_submit(i,f.batch);
+            native_read(f.gpu0.data());
+            for(int j=0;j<64;++j) {
+                bool hit=j<8*f.batch && f.res[f.ids[j]]>=0;
+                for(int k=0;k<width;++k) {
+                    int idx=j*width+k;
+                    float v=f.gpu0[idx];
+                    check(std::isfinite(v) && ((v!=-12345.f)==hit));
+                    if(j>=f.batch*8) continue;
+                    check((f.host0[idx]==-12345.f)==hit);
+                    if(!hit) v=f.host0[idx];
+                    auto& sum=f.ref0[(j/8)*width+k];
+                    sum=j%8 ? std::fma(v,f.weights[j],sum) : v*f.weights[j];
+                    if(j%8==7) sum+=f.shared[(j/8)*width+k];
+                    check(std::isfinite(sum));
+                }
+            }
+        }
+    }
+#endif
     void sweep(std::span<const uint8_t> file,std::span<const float> s,int order) {
         using Clock=std::chrono::steady_clock;
         signs=s;
@@ -110,8 +160,25 @@ struct Pool {
         for(int sample=0;sample<12;++sample) {
             int m=std::min(sample%8,7-sample%8);
             mode=order?3-m:m;
+#ifdef ROW_NATIVE
+            std::unique_ptr<native::ExpertPool> g25;
+            if(!mode) {
+                check(!pthread_setaffinity_np(pthread_self(),sizeof(allowed),&allowed));
+                g25=std::make_unique<native::ExpertPool>(5,true,true);
+                auto cpus=g25->worker_cores();
+                check(g25->host_works() && g25->workers()==5 && cpus.size()>=5);
+                std::sort(cpus.begin(),cpus.begin()+5);
+                for(int i=0;i<5;++i) check(cpus[i]==i+1);
+                pin(0);
+            }
+            auto wall=Clock::now();
+            double cpu=process_ms();
+            if(mode)
+#endif
+            {
             remaining=480;
             start.arrive_and_wait();
+            }
             for(int frame=0;frame<480;++frame) {
                 auto& f=frames[frame];
                 int l=f.layer,batch=f.batch;
@@ -123,6 +190,14 @@ struct Pool {
                 std::fill_n(out,64*2048,-12345.f);
                 concurrent_setup(batch);
                 auto begin=Clock::now();
+#ifdef ROW_NATIVE
+                if(!mode) {
+                    native_submit(frame,batch);
+                    native_frame(layers[l],f,out,g25.get());
+                    native_finish(frame,batch);
+                } else
+#endif
+                {
                 uint64_t used=0;
                 length=0;
                 for(int i=0;i<8*batch;++i) {
@@ -145,12 +220,26 @@ struct Pool {
                 catch(...) { drain(); throw; }
                 drain();
                 concurrent_finish(batch);
+                }
                 auto elapsed=Clock::now()-begin;
                 if(sample>=4) totals[mode][order*2+(sample-4)/4]+=std::chrono::duration<double,std::milli>(elapsed).count();
+#ifdef ROW_NATIVE
+                if(!mode) {
+                    for(int i=0;i<8*batch;++i) if(res[ids[i]]<0)
+                        check(!std::memcmp(out+2048*i,f.host0.data()+2048*i,2048*sizeof(float)));
+                    concurrent_validate(batch,f.gpu0.data(),f.ref0.data());
+                    continue;
+                }
+#endif
                 for(int i=0;i<8*batch;++i) if(res[ids[i]]<0)
                     check(!std::memcmp(out+2048*i,f.exact.data()+2048*i,2048*sizeof(float)));
                 concurrent_validate(batch,f.gpu.data(),f.expected.data());
             }
+#ifdef ROW_NATIVE
+            cpu=process_ms()-cpu;
+            if(sample>=4) std::printf("cost %d %.5f %.5f\n",mode,cpu,
+                std::chrono::duration<double,std::milli>(Clock::now()-wall).count());
+#endif
         }
     }
 };

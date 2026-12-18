@@ -267,3 +267,67 @@ void select_frame(int frame) {
     d.shared=f.shared;
     d.mask=f.mask;
 }
+
+#ifdef ROW_NATIVE
+#include "strata/kernels/iq_kernels.hpp"
+namespace strata::kernels {
+void decode_combine_mixed8(const float*,const float*,const int32_t*,const int32_t*,
+                           const float*,const float*,float*,int,void*);
+}
+struct G25Frame {
+    strata::kernels::NativeExpertLayout layout;
+    unsigned long long* ptr;
+    int* hits;
+};
+static G25Frame baseline[480];
+static uint8_t *native_x,*native_tmp;
+
+void native_upload(int frame,int gu,int down,int groups,size_t bytes,
+                   const uint8_t* const* records,int hits) {
+    using namespace strata::kernels;
+    auto& d=device();
+    auto& f=baseline[frame];
+    f.layout=native_expert_layout(gu,down,2048,512);
+    if(f.layout.bytes!=bytes) throw std::runtime_error("G25 stride");
+    if(!frame) {
+        native_x=d.allocate<uint8_t>(8*64*36);
+        native_tmp=d.allocate<uint8_t>(native_expert_scratch_bytes(64,512));
+    }
+    static std::unordered_map<const uint8_t*,uint8_t*> slots;
+    unsigned long long ptr[64]{};
+    for(int i=0;i<groups;++i) {
+        auto& slot=slots[records[i]];
+        if(!slot) {
+            if(slots.size()>1139) throw std::runtime_error("native capacity");
+            slot=d.allocate<uint8_t>(bytes);
+            d.q.memcpy(slot,records[i],bytes);
+        }
+        ptr[i]=reinterpret_cast<unsigned long long>(slot);
+    }
+    f.ptr=d.allocate<unsigned long long>(64);
+    f.hits=d.allocate<int>(1);
+    d.q.memcpy(f.ptr,ptr,sizeof(ptr));
+    d.q.memcpy(f.hits,&hits,sizeof(int)).wait_and_throw();
+    if(frame==479 && slots.size()!=1139) throw std::runtime_error("native coverage");
+}
+
+void native_submit(int frame,int batch) {
+    auto& d=device();
+    auto& f=baseline[frame];
+    strata::kernels::quantize_q8_1_rows(d.input,batch,2048,native_x,&d.q);
+    strata::kernels::native_expert_grouped(f.layout,f.ptr,d.start,d.counts,d.dst,d.tok,
+        batch*8,batch*8,native_x,native_tmp,d.output+2048,&d.q);
+}
+
+void native_finish(int frame,int batch) {
+    auto& d=device();
+    strata::kernels::decode_combine_mixed8(d.output+2048,d.mapped,d.dst,baseline[frame].hits,
+        d.weights,d.shared,d.merged+2048,batch,&d.q);
+    d.q.wait_and_throw();
+}
+
+void native_read(float* output) {
+    auto& d=device();
+    d.q.memcpy(output,d.output+2048,64*2048*sizeof(float)).wait_and_throw();
+}
+#endif
