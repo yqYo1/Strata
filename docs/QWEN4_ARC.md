@@ -21663,3 +21663,91 @@ or predict speed with activation preparation. Next compare real
 expert weights and routed inputs with the production path before
 a whole-model decision. Preserve the G25 panel for separate fixed
 work replay and the existing validated builds.
+
+### Independent row-scaled reference on routed Unbound inputs
+
+Use the existing offline CPU quality venv, verify_full.py with
+the committed HEAD under -IB and the same four environment pins.
+Serialize with the measurement lock. First --row-prefix, then
+--row once if source, file, scale, budget, routing, mapping,
+finite output and widened integer checks pass. Stop on errors.
+Use existing 12 windows, teacher then GGUF then candidate,
+teacher BF16 source converted to FP32, matched GGUF Engram
+for both quantized arms, no KV compression. Require the six
+existing distribution gates over all 40 layers. A pass only
+permits a broader screen. No adoption or speed decision.
+
+Independently implement the advisor's 85/35 budget with M6
+on down 5–39 and M4 elsewhere. Use deterministic signed
+rotations and our peak-based neighborhood search, no GPTQ.
+Use scale rounded through half after prescaling. The offline
+reference consumes reconstructed integer codes, not GPU
+packets. Compare first routed expert per part and layer to
+INT64. Retain aggregate and per-window metrics, not tensors.
+
+4a33f079f2 passed prefix and all 120 widened spot checks.
+Full run started 05:33:46 UTC on 2026-12-18. At 22614987264 B
+(5.163592 bpw) the uncorrected variant failed JS (+5.228% vs
++5% allowed). KL +3.615%, KL95 +4.169%, PPL +0.651%, top1
+−0.976 points and top5 +0.150 points passed. Reject adoption.
+Each window has 111 labels. All 1332 labels use the same teacher.
+
+    window teacherPPL gguf[KL KL95 JS PPL top1 top5] row[same]
+    0 23.6912861 0.1089539 0.4291550 0.0232449 26.7981257 0.8558559 0.9909910 0.1050923 0.3764032 0.0225050 28.6141281 0.8738739 1.0000000
+    1 9.7913382 0.0642633 0.2019895 0.0147843 11.1363195 0.9279279 1.0000000 0.0944868 0.3375361 0.0221348 11.1937303 0.8648649 1.0000000
+    2 12.5546154 0.0898006 0.2890968 0.0189125 15.2984027 0.8648649 1.0000000 0.0797930 0.2663434 0.0177346 13.9951869 0.8828829 1.0000000
+    3 8.1706669 0.0840890 0.3375522 0.0184396 9.7006452 0.9369369 0.9909910 0.0781592 0.3129901 0.0174843 9.4544965 0.8828829 0.9909910
+    4 11.7466873 0.0810564 0.2705215 0.0186274 12.6212244 0.8198198 1.0000000 0.0802430 0.2312859 0.0184213 12.7237057 0.8558559 1.0000000
+    5 5.7417779 0.0332396 0.1313687 0.0076597 5.9647515 0.8918919 1.0000000 0.0388314 0.1122229 0.0086826 5.9116025 0.9279279 1.0000000
+    6 11.1647525 0.0603897 0.1900716 0.0137691 12.6385089 0.8648649 1.0000000 0.0657983 0.2160205 0.0148472 12.1929066 0.8558559 0.9909910
+    7 7.5884637 0.0322499 0.0922581 0.0076182 7.7333010 0.9189189 0.9909910 0.0402442 0.1180154 0.0096121 8.2079994 0.8558559 1.0000000
+    8 2.1354274 0.0099781 0.0506516 0.0023119 2.1536987 0.9729730 1.0000000 0.0087515 0.0421754 0.0020603 2.1475087 0.9819820 1.0000000
+    9 1.7924586 0.0147159 0.0672368 0.0035950 1.8353807 0.9909910 1.0000000 0.0103086 0.0685365 0.0024943 1.8115759 0.9819820 1.0000000
+    10 16.5887626 0.1238673 0.3896406 0.0252086 15.5933339 0.8828829 0.9909910 0.1218287 0.4509245 0.0256743 17.4452039 0.8378378 1.0000000
+    11 8.3872585 0.0882164 0.3340911 0.0196928 9.5801173 0.8648649 1.0000000 0.0958704 0.3317791 0.0213019 9.6064444 0.8738739 1.0000000
+    all 8.0349904 0.0659017 0.2523005 0.0144887 8.7167722 0.8993994 0.9969970 0.0682839 0.2628200 0.0152461 8.7734857 0.8896396 0.9984985
+
+Next isolate one conversion change, preserving the above plan,
+input checks, order, size, execution arithmetic and six gates.
+Apply one reverse coordinate sweep to gate/up only with fixed
+metadata and rounded units. Minimize squared rotated weight error
+plus eight times its squared projection onto the top eight input
+directions from the separate 256 calibration tokens. Use each
+hidden state once before routing. No pooled down activations.
+Require orthonormal directions and no per-row objective increase
+beyond 1e-12. Stop on failure. Retain the original run separately.
+
+8421677561 passed prefix and full quality (2026-12-18 06:14 UTC
+full start), all 120 first-routed expert INT64 checks and the
+per-row objective check. Same 22614987264 B (5.163592 bpw).
+Each GGUF and teacher window summary and aggregate reproduced
+the original evaluation exactly. Versus GGUF, KL −4.56%,
+KL95 −6.14%, JS −3.48%, PPL −0.55%, top1 +0.450 points and
+top5 +0.225 points pass. KL improved in 7 of 12 windows.
+Teacher top-eight expert overlap improved over uncorrected
+in 36 layers, unchanged in two and worse in two (mean +0.308
+points). This comparison reuses the development windows.
+
+    window teacherPPL gguf[KL KL95 JS PPL top1 top5] row[same]
+    0 23.6912861 0.1089539 0.4291550 0.0232449 26.7981257 0.8558559 0.9909910 0.1002575 0.4421219 0.0214110 28.6818751 0.8648649 1.0000000
+    1 9.7913382 0.0642633 0.2019895 0.0147843 11.1363195 0.9279279 1.0000000 0.0719854 0.2782411 0.0165382 10.6778050 0.9099099 1.0000000
+    2 12.5546154 0.0898006 0.2890968 0.0189125 15.2984027 0.8648649 1.0000000 0.0923134 0.3041037 0.0199225 14.9013949 0.9009009 1.0000000
+    3 8.1706669 0.0840890 0.3375522 0.0184396 9.7006452 0.9369369 0.9909910 0.0680381 0.2360815 0.0154346 8.9360373 0.9369369 1.0000000
+    4 11.7466873 0.0810564 0.2705215 0.0186274 12.6212244 0.8198198 1.0000000 0.0589103 0.1615189 0.0136186 12.3810293 0.8828829 1.0000000
+    5 5.7417779 0.0332396 0.1313687 0.0076597 5.9647515 0.8918919 1.0000000 0.0331986 0.1019086 0.0077364 6.0243582 0.9189189 1.0000000
+    6 11.1647525 0.0603897 0.1900716 0.0137691 12.6385089 0.8648649 1.0000000 0.0773001 0.2489624 0.0170282 12.5340876 0.8378378 0.9909910
+    7 7.5884637 0.0322499 0.0922581 0.0076182 7.7333010 0.9189189 0.9909910 0.0357503 0.1041356 0.0085994 7.7855300 0.8738739 1.0000000
+    8 2.1354274 0.0099781 0.0506516 0.0023119 2.1536987 0.9729730 1.0000000 0.0087984 0.0479125 0.0020390 2.1417832 0.9729730 1.0000000
+    9 1.7924586 0.0147159 0.0672368 0.0035950 1.8353807 0.9909910 1.0000000 0.0096253 0.0425979 0.0022766 1.7980802 0.9819820 1.0000000
+    10 16.5887626 0.1238673 0.3896406 0.0252086 15.5933339 0.8828829 0.9909910 0.1100440 0.3071367 0.0235776 17.1873564 0.8918919 1.0000000
+    11 8.3872585 0.0882164 0.3340911 0.0196928 9.5801173 0.8648649 1.0000000 0.0885407 0.3569790 0.0196252 9.1694209 0.8738739 1.0000000
+    all 8.0349904 0.0659017 0.2523005 0.0144887 8.7167722 0.8993994 0.9969970 0.0628968 0.2368209 0.0139839 8.6690289 0.9039039 0.9992492
+
+Advance to independent held-out evaluation and real packed
+expert tests. This is an offline numerical reference with
+uncompressed KV, not the advisor's GPTQ result. Verify native
+packet recovery, activation and SwiGLU handoff on actual routed
+inputs before enabling placement. Measure both phases with
+their respective preparation and fallback costs against the
+production route. No runtime or speed qualification. No model
+outputs or temporary builds retained by these two evaluations.
