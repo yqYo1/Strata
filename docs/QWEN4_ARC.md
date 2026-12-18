@@ -26902,3 +26902,22 @@ cumulatively. Mask 1 only changes interval, 2 cap, 3 both.
 Preserve fixed controls. No selection outside serial DFlash2
 trial. Freeze manifest and run controller separately before
 launch. No release or PP change.
+
+##### Acceptance placement paired screen
+
+Build 934ac49bf7, private products pinned in placement.py.
+STRATA_ROW_SERIES=policy, STRATA_ROW_CAPACITY regular then
+summary, observer /tmp/strata-row-engine-ghfbly9n and
+existing row-mmap-bondn7mq overlay. Same placement.py direct
+GEN, first request per process, 32769 fresh, INT8 KV, 65536,
+DFlash2 confidence 0.4, CPU whole jobs, cache 2447,
+async off, PCIe fraction zero. Arms 0 fixed 4/16, 1-3 masks
+as above, 4 fixed 1/96. Profile 01234 (replay every policy
+decision and check batch sizes), clean 0123443210 separately.
+Stop on faults, ID, draft, answer, work, repeat-hit, route
+or input mismatch. Check TG separately in each direction
+against 0, both individual changes, and fixed 4. Require
+both wins for a speed advantage. For summary if never
+triggered require same swaps, hits and tokens as 0 and
+report timing separately. Check PP independently. No
+default change. Retire build after screening and review.

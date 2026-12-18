@@ -17,7 +17,7 @@ from observe import MODEL, PROFILE, WORK, assets, launch, request
 from run import ROOT, git
 from sweep import OVERLAY, READY, stamp
 
-REV="4d1df256a68ffd777498a3bdb308923608a526ac"
+REV="934ac49bf712bece9ee32fbd6d7ef3327bf0da1c"
 PRODUCTS={
   "engine_device.o": [
     188488,
@@ -41,7 +41,15 @@ PRODUCTS={
   ],
   "expert_source.o": [
     477416,
-    "c3750b9bc58fce142d67c0e203b888bd338ac28586d5f94bd3f23fe5ba471b67"
+    "e22055fc229469f42215105989a443ee5150f854861740b83757ae6ee506410c"
+  ],
+  "generate.cpp": [
+    1013624,
+    "75595710350744f858c82d24cd50b65b7c6512def0fdf87cc6e094e5450404af"
+  ],
+  "generate.o": [
+    2377968,
+    "44993c1cbefd30b4e2fc0a5741e8be43c34390a28820304b94df4d71162de21b"
   ],
   "prefill.cpp": [
     498715,
@@ -49,11 +57,11 @@ PRODUCTS={
   ],
   "prefill.o": [
     1378992,
-    "9e40369dc3ac1cd3d498a34bf73d0715020cd1acf24bbcb716a7eab45da57d95"
+    "a26e8e77c04a6409dfe4b6f3ee2ad3b3b6732f6ac4519dde7229bc86a535a433"
   ],
   "strata": [
-    166099312,
-    "d758590dd22e184f245991b3249f83157ee6dd3328f6e3d7c1a0385399733acb"
+    166111736,
+    "eb5f4f2870e088d635c2fcec25f7a6927147824a3ea95162da48d3396da13196"
   ],
   "sweep.o": [
     406192,
@@ -65,7 +73,7 @@ PRODUCTS={
   ],
   "verify.o": [
     945000,
-    "2f53e57d27240927de3276993f3a503f1a907c4e4cb040c316cc1bb626169f73"
+    "b32d4352dbfe4efb5c8369638ee94c337582982bf8b77f244620b54bc3e5fe85"
   ]
 }
 
@@ -151,7 +159,7 @@ def crossover(paths,baseline,wire):
 
 
 def trial(profile,wire,cache=None,adapt=0,audit=False,native=False,swaps=96,profile_swaps=False,trace=None,
-          pool_mode=0,profile_time=False,confidence="0.6"):
+          pool_mode=0,profile_time=False,confidence="0.6",policy=0):
     args,child=launch()
     args[args.index("--draft-conf")+1]=confidence
     args[args.index("--kv")+1]="int8"
@@ -165,6 +173,8 @@ def trial(profile,wire,cache=None,adapt=0,audit=False,native=False,swaps=96,prof
     if adapt:
         args[args.index("--adapt-every")+1]=str(adapt)
         args+=["--adapt-swaps",str(swaps),"--adapt-async","0"]
+    if policy:
+        child["STRATA_ROW_POLICY"]=str(policy)
     if trace:
         check(native and audit and not profile_swaps,"trace mode")
         child.update(STRATA_QWEN4_DECODE_ROUTES="1",STRATA_LAYER_HASH_FILE=str(trace),
@@ -242,6 +252,33 @@ def trial(profile,wire,cache=None,adapt=0,audit=False,native=False,swaps=96,prof
     complete=(32<=len(tokens)<=4096 and d[5] in (b"length",b"stop")) if long else (len(tokens)==32 and d[5]==b"length")
     check(int(d[1])==len(tokens) and d[2]==b"32769" and complete and d[8]==b"0" and d[14]==b"32769" and
           0<int(d[9])<int(d[10]) and int(d[7])>0,"generation")
+    if policy:
+        receipt,=re.findall(rb"^ROWPOLICY (.+)$",r.stderr,re.M)
+        mask,n,accepted,offered,wide,scheduled=map(int,receipt.split())
+        print("policy",receipt.decode(),flush=True)
+        check((mask,n,accepted,offered)==(policy,len(gpu),int(d[6]),int(d[7])) and
+              0<=wide<=n and n//4<=scheduled<=n,"policy totals")
+        steps=re.findall(rb"^ROWSTEP (.+)$",r.stderr,re.M)
+        if profile_swaps:
+            wins=asks=high=0
+            limits=[]
+            for i,step in enumerate(steps,1):
+                k,h,t,limit=map(int,step.split())
+                wins+=h
+                asks+=t
+                fast=i>=8 and wins/i>=4 and wins/asks>=0.85
+                high+=fast
+                due=i%4==0 or (fast and policy in (1,3))
+                cap=96 if fast and policy in (2,3) else 16
+                check(k==i and 0<=h<=t<=7 and limit==(cap if due else 0),"decision")
+                if due:
+                    limits.append(cap)
+            check((len(steps),wins,asks,high,len(limits))==(n,accepted,offered,wide,scheduled)
+                  and len(batches)==scheduled and all(b<=c for b,c in zip(batches,limits)),"policy replay")
+        else:
+            check(not steps,"clean policy")
+    else:
+        check(b"ROWPOLICY " not in r.stderr and b"ROWSTEP " not in r.stderr,"fixed")
     result=(slots,tokens,d[6:8],d[10],gpu),int(d[9])
     if os.getenv("STRATA_ROW_CAPACITY") in ("summary","regular"):
         check(route.endswith(b" slots=1063 capacity=2023368704 refilled=1063") and
@@ -307,6 +344,10 @@ def main():
             check(hashlib.sha256(wire).hexdigest()=="564fecb6c233ffb92588d1a977bf5f0e1ceb17817dcc044f626609b0c948a9de","regular")
             intervals=[4,3,2,1]
             order=[(v,"0.4",False,i<len(intervals)) for i,v in enumerate(intervals+intervals+intervals[::-1])]
+        dynamic=os.getenv("STRATA_ROW_SERIES")=="policy"
+        if dynamic:
+            arms=[0,1,2,3,4]
+            order=[(arm,"0.4",False,i<len(arms)) for i,arm in enumerate(arms+arms+arms[::-1])]
         expected={}
         reference=None
         for arm,conf,audit,profile_time in order:
@@ -315,8 +356,12 @@ def main():
             print("launch",mode,arm,"audit" if audit else "profile" if profile_time else "clean",flush=True)
             cap=96 if mode=="regular" else 16
             interval=arm if mode=="regular" else 4
+            if dynamic:
+                interval,cap=(4,16) if arm==0 else (1,96)
             (slots,tokens,drafts,total,gpu),count=trial(PROFILE,wire,2447,interval,audit,swaps=cap,
-                pool_mode=0 if mode=="regular" else arm,profile_swaps=mode=="regular" and profile_time,
+                pool_mode=0 if dynamic or mode=="regular" else arm,
+                policy=arm if dynamic and arm in (1,2,3) else 0,
+                profile_swaps=(dynamic or mode=="regular") and profile_time,
                 profile_time=profile_time,confidence=conf)
             data=hashlib.sha256(b",".join(tokens)).hexdigest()
             if reference is None:
@@ -326,14 +371,19 @@ def main():
             boundary=tokens.index(b"248069") if b"248069" in tokens else -1
             print("sample",len(tokens),data,*map(int,drafts),count,int(total),len(gpu),common,boundary,flush=True)
             record=(data,drafts,count,total,len(gpu))
-            check(stamp(paths)==baseline and expected.setdefault((conf,cap,interval),record)==record,"repeat or assets")
+            check(stamp(paths)==baseline and expected.setdefault((conf,cap,interval,arm if dynamic else 0),record)==record,"repeat or assets")
+            if dynamic:
+                if arm==0:
+                    check(count==(894297 if mode=="summary" else 367600),"fixed slow")
+                if mode=="regular" and arm==4:
+                    check(count==534992,"fixed fast")
             if mode=="summary":
                 check(record==("f48aa02018febb951c8ca7ded301b94a3f2237f16e49bf77be519a21e90c8415",
-                               [b"1764",b"2600"],894297,b"1193280",1129),"workload")
+                               [b"1764",b"2600"],count if dynamic else 894297,b"1193280",1129),"workload")
             else:
                 check(len(tokens)>=1024 and tokens.count(b"248069")==1 and 0<boundary<len(tokens)-2,"thinking")
                 check(record==("9b3a1eb322ee68b23b719413ead6962de3a8a4da319722b23886a732eba34f6a",
-                               [b"1570",b"1584"],509070 if interval==4 else count,b"582080",235),"regular work")
+                               [b"1570",b"1584"],509070 if not dynamic and interval==4 else count,b"582080",235),"regular work")
                 end,=tok.encode("<|im_end|>",parse_special=True)
                 check(int(tokens[-1])==end and tokens.count(str(end).encode())==1,"terminal marker")
                 answer=tok.decode(list(map(int,tokens[boundary+1:-1]))).strip()
