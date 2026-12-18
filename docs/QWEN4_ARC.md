@@ -17431,3 +17431,7 @@ types, source positions and derived sizes per pack, total
 Stop on any failure. Retire private patched copies and host binary
 after checks. File source changes need G25 build and real consumer
 checks, including CPU, GPU, prefill and decode before use.
+
+729c67073d stopped at link. G24 quant library requires non-PIE.
+Retry with -no-pie, pinned Intel runtime libraries and Python
+file_digest for the same SHA256 checks. Same parser gates.

@@ -1,5 +1,6 @@
 """Generate the two-shard descriptor and test the panel's real host parser."""
 from pathlib import Path
+import hashlib
 import os
 import shutil
 import subprocess
@@ -16,6 +17,7 @@ BUILD = Path.home() / ".local/state/strata-sycl/qwen4-arc-0178-opt-panel/build"
 PATCH = HERE / "43-qwen4-mixed-layout.patch"
 QUANT = BUILD / "libstrata_quant.a"
 GEO = BUILD / "strata_geometry"
+LIB = Path("/opt/intel/oneapi/compiler/2026.2/lib")
 FILES = [INDEX, SOURCE, TRUNK]
 
 
@@ -53,11 +55,16 @@ def main(rev):
     check(sys.executable == "/usr/bin/python3", "python")
     stamp = verify(rev)
     for path, digest in {**PINS, "/usr/bin/patch": "fddc0deb3d3ddc0ab68670b10b1da2d32ff36d1218a214595ddb7f5a33a2ab86",
+                         LIB / "libirc.a": "182aeaab931a9802ac7d2f950bc525828bcdaa5d9104b5fc6477cb5c81e7af03",
+                         LIB / "libimf.so": "9719b3f27190525761f2b8fd999e51da668a9ca0af2b5706de677d7517fe916a",
+                         LIB / "libsvml.so": "999f130b17e1fe405d738f22202c00f92fbce86139e2b9c9c3f6068e5cd2a582",
+                         LIB / "libintlc.so.5": "40430265fd3f5345385efe89dfcb14a552b13d012df208b189b309704b4c2f48",
                          QUANT: "cc3d98a3e663027be0156dd96cf32c441779a550033e2164b31b761f13e9fb72",
                          GEO / "strata/core/geometry_selected.hpp": "9c24bc264428144c8248ecfcbd9628509a5ba536caaf784bef8d0e70ecc96278"}.items():
         check(sha(Path(path).read_bytes()) == digest, path)
     for p, digest in DIGESTS.items():
-        check(subprocess.check_output(["/usr/bin/sha256sum", p], env=ENV).split()[0].decode() == digest, p)
+        with p.open("rb") as stream:
+            check(hashlib.file_digest(stream, "sha256").hexdigest() == digest, p)
     raw, trunk = projections(SOURCE), projections(TRUNK)
     mixed = mixed_layout(raw, trunk, INDEX.read_text().splitlines()[1:])
     text = descriptor(mixed)
@@ -77,7 +84,8 @@ def main(rev):
                         "-DSTRATA_NATIVE_EXPERTS","-DSTRATA_OWN_CPU_QUANT","-DSTRATA_Q6K_EXPERTS",
                         "-I",root/"engine/include","-I",GEO,"-I",engine/"sycl/include","-I",engine/"include",
                         HERE/"q4_mixed/loader.cpp",root/"engine/src/kernels/cpu/expert_layout.cpp",
-                        cpu/"native_expert.cpp",cpu/"hadamard.cpp",QUANT,"-Wl,--gc-sections","-o",exe],
+                        cpu/"native_expert.cpp",cpu/"hadamard.cpp",QUANT,"-no-pie","-Wl,--gc-sections",
+                        LIB/"libirc.a",LIB/"libimf.so",LIB/"libsvml.so",LIB/"libintlc.so.5","-o",exe],
                        cwd=root, env=ENV, check=True, timeout=90)
         digest = sha(exe.read_bytes())
         print("loader", exe.stat().st_size, digest, flush=True)
@@ -86,7 +94,7 @@ def main(rev):
             if data:
                 (root/INDEX.name).write_text(data)
             r = subprocess.run([exe, root if data else INDEX.parent, "mixed" if data else "legacy"],
-                               env=ENV, capture_output=True, timeout=10)
+                               env=dict(ENV,LD_LIBRARY_PATH=str(LIB)), capture_output=True, timeout=10)
             if layers is None:
                 check(r.returncode == 2 and r.stderr, r)
                 return
