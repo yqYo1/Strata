@@ -26818,3 +26818,60 @@ adjacent intervals separately. Check PP independently.
 Record whether both clean TG exceed 150 on this task
 only. Stop on fault or integrity error. No general
 adoption. Retire build on review.
+
+##### Regular transfer interval result
+
+5cf5a1e7ca passed all twelve independent regular requests.
+All 1805 IDs 9b3a1eb322ee68b23b719413ead6962de3a8a4da319722b23886a732eba34f6a,
+1570/1584 accepted, 235 calls, 582080 lookups and 128
+graded lines matched. No observed driver errors. Same
+columns as regular transfer cap, interval replaces cap.
+
+    4 profile 509070 17231.6 1901.7 17.292865 12168.1 148.3 29.41244
+    3 profile 519099 17237.2 1901.1 17.295906 12129.5 148.8 29.378809
+    2 profile 528130 17278.9 1896.5 17.338608 12053.2 149.8 29.345231
+    1 profile 534992 17279.6 1896.4 17.34369 11956.4 151 29.247884
+    4 clean 509070 17356.8 1888 17.416541 12184.7 148.1 29.553756
+    3 clean 519099 17235.3 1901.3 17.295409 12049.2 149.8 29.296338
+    2 clean 528130 17284.2 1895.9 17.344162 12046.9 149.8 29.342885
+    1 clean 534992 17272.2 1897.2 17.331059 11921.2 151.4 29.205685
+    1 clean 534992 17270.2 1897.4 17.33093 11914.4 151.5 29.196897
+    2 clean 528130 17253 1899.3 17.311799 12003 150.4 29.267955
+    3 clean 519099 17262.4 1898.3 17.321873 12008.8 150.3 29.283585
+    4 clean 509070 17256.2 1899 17.315997 12249.7 147.4 29.517548
+
+    moves 58 3804 7252910080 applied b'3804'
+    Q4 decode exchange slots=3804 apply=235,485066411,483890405,0 wait=58,476325651,475764839,0 publish=58,93955,95701,0 upload=58,7994000,7584370,0 join=58,3519801,101997,0 worker=58,328419661,148759225,0
+    strata decode timing: 235 windows, avg T 7.74, 7.68 tokens/window, 51.78 ms/window = verify 42.68 (GPU-reach wait 24.34 + per-layer host 14.55 [plan 0.18 actq 0.00 jobs 0.02 CPU 13.81] + stage 0.05) + commit/emit 0.50 + draft 6.52; per layer-window: CPU experts 6.08 (7.77 entries), VRAM hits 54.16, PCIe 0.00
+    moves 78 4453 8492218368 applied b'4453'
+    Q4 decode exchange slots=4453 apply=235,571472098,568607244,0 wait=78,561261135,559168548,0 publish=78,218514,136724,0 upload=78,9310460,8803944,0 join=78,3845063,143917,0 worker=78,354424041,175543332,0
+    strata decode timing: 235 windows, avg T 7.74, 7.68 tokens/window, 51.61 ms/window = verify 41.65 (GPU-reach wait 24.71 + per-layer host 13.11 [plan 0.19 actq 0.00 jobs 0.02 CPU 12.34] + stage 0.05) + commit/emit 0.57 + draft 6.95; per layer-window: CPU experts 5.34 (6.70 entries), VRAM hits 55.22, PCIe 0.00
+    moves 117 5213 9938941952 applied b'5213'
+    Q4 decode exchange slots=5213 apply=235,548262808,547426082,0 wait=117,531316631,531022341,0 publish=117,181376,183961,0 upload=117,16022305,15651478,0 join=117,6058985,213539,0 worker=117,413436819,206243015,0
+    strata decode timing: 235 windows, avg T 7.74, 7.68 tokens/window, 51.29 ms/window = verify 40.31 (GPU-reach wait 24.77 + per-layer host 11.73 [plan 0.18 actq 0.00 jobs 0.02 CPU 10.99] + stage 0.05) + commit/emit 0.73 + draft 7.89; per layer-window: CPU experts 4.68 (5.74 entries), VRAM hits 56.18, PCIe 0.00
+    moves 235 5745 10933245952 applied b'5649'
+    Q4 decode exchange slots=5649 apply=235,615213651,611239637,0 wait=233,587428490,584548777,0 publish=233,289990,295902,0 upload=233,26660820,25640268,0 join=235,4095104,367335,0 worker=235,629784118,237907250,0
+    strata decode timing: 235 windows, avg T 7.74, 7.68 tokens/window, 50.88 ms/window = verify 39.25 (GPU-reach wait 24.72 + per-layer host 10.73 [plan 0.18 actq 0.00 jobs 0.02 CPU 9.99] + stage 0.05) + commit/emit 0.77 + draft 8.22; per layer-window: CPU experts 4.23 (5.01 entries), VRAM hits 56.91, PCIe 0.00
+
+Each shorter interval beat 4 and the adjacent longer
+interval on TG and hits in both orders. PP split vs 4
+for 3 and 1, improved twice for 2. PP split for each
+adjacent pair. Only interval 1 exceeded 150 twice.
+Generation time 11921.2 and 11914.4 ms, saving 263.5
+and 335.3 ms vs 4. Clean PP 1897.2/1897.4, TG 151.4/151.5,
+direct first T 17.331059/17.330930 s. Interval 1 planned
+5745 moves and applied 5649 with one final batch pending.
+Requested bytes are not actual bus traffic. 534992 hits
+(91.9%) vs 509070 at interval 4. Same 2488 slots.
+
+This meets the TG number on one highly repetitive direct
+request only. No release adoption, API, low acceptance,
+full-context or PP target claim. Keep the 1/96 setting
+for high-acceptance screening and independent 4/16 for
+summary. Before combining, test a policy that changes only
+on observed acceptance, compare each fixed policy and
+verify identical output and phase handoff. Preserve CPU
+scheduling for a separate matched retest under 1/96.
+Retire /tmp/strata-row-engine-59s64fy0 after verifying the 12
+products from 4d1df256a6 against 5cf5a1e7ca. Preserve G25
+and overlay for the next policy test.
