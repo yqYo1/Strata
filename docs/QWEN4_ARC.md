@@ -16590,3 +16590,13 @@ us/window in order. Retire binary and logs after verification.
     clean 3648 189524988d3979a26b18192fc15d10af1db85e71aeef8565359049ec27e458ed
     screen 394608 688116b8eed5310d904b644e261adf38aca2cb8220a6a2c738ea769436c5e2c9
     trace 128470 a74334ab564a9ffc992a2133e06b9aa18809bd4fc26fb1655a28c3aedf7b2b60
+
+Test decode-only fusion of SiLU times up and Q8 hidden preparation.
+Eliminate one launch and 131072-byte intermediate write and read.
+Repeat 0780235bd0 gates with both gate types, require exact hidden
+bytes for fused vs separate, 73 traced launches and full output
+agreement including guards for all four mixed arms. Time mixed
+only, 01233210 for four rounds per layer (64 samples). 0 prior
+down, 2 shared down (Q6 eight, Q4 four), odd adds fusion. Require
+four paired wins per individual contrast at each setting, and 3
+vs 0 for combination. Same stop and retention.

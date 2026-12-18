@@ -267,14 +267,23 @@ static void finish(sycl::queue& q,const float* y,float* z) {
     });
 }
 #include "host.inc"
-template<int K>
+template<bool Fuse=false,int K>
 static void prepare_gpu(sycl::queue& q,const float* src,Quantized<K>* out,int batch=tokens) {
     q.parallel_for(sycl::nd_range<1>(batch*K/2,128),[=](sycl::nd_item<1> it)
                    [[sycl::reqd_sub_group_size(16)]] {
         auto sg=it.get_sub_group();
         int l=sg.get_local_linear_id(),i=it.get_global_linear_id()/16;
         int id=i/(K/32),g=i%(K/32);
-        float a=src[i*32+l],b=src[i*32+l+16];
+        float a,b;
+        if constexpr(Fuse) {
+            static_assert(K==rows);
+            int offset=id*(2*rows)+g*32+l;
+            a=gated(src[offset],src[offset+rows]);
+            b=gated(src[offset+16],src[offset+rows+16]);
+        } else {
+            a=src[i*32+l];
+            b=src[i*32+l+16];
+        }
         float mx=sycl::reduce_over_group(sg,sycl::fmax(sycl::fabs(a),sycl::fabs(b)),sycl::maximum<float>());
         float mul=mx==0?0.f:sycl::ext::intel::math::fdiv_rn(127.f,mx);
         int lo=int(sycl::rint(a*mul)),hi=int(sycl::rint(b*mul));
@@ -427,21 +436,36 @@ int main(int argc,char** argv) {
         }
         auto check=d==q4?check_down<q4>:check_down<q6>;
         if(!check(q,w,stride,z,hx,down_y,route,plan,dn,result.data(),expected[b])) return 21;
+        std::vector<Hidden> baseline(jobs),joined(jobs);
+        q.memcpy(baseline.data(),hx,jobs*sizeof(Hidden)).wait_and_throw();
+        q.memset(hx,255,jobs*sizeof(Hidden));
+        prepare_gpu<true>(q,out,hx,jobs);
+        q.memcpy(joined.data(),hx,jobs*sizeof(Hidden)).wait_and_throw();
+        if(memcmp(baseline.data(),joined.data(),jobs*sizeof(Hidden))) return 23;
       }
-      if(trace) continue;
       auto step=[&](int arm) {
-          int b=arm%2;
+          int b=1;
           int stride=rows*((b?q4:q8)+q8+d);
           prepare_gpu(q,raw,x);
           (b?decode<2,q4>:decode<2,q8>)(q,weights[b],x,out,route,plan.size[2],stride);
-          finish(q,out,z);
-          prepare_gpu(q,z,hx,jobs);
-          (d==q4?launch_down<q4>:launch_down<q6>)(arm/2,q,weights[b],stride,hx,down_y,route,plan);
+          if(arm%2) prepare_gpu<true>(q,out,hx,jobs);
+          else {
+              finish(q,out,z);
+              prepare_gpu(q,z,hx,jobs);
+          }
+          (d==q4?launch_down<q4>:launch_down<q6>)(arm<2?0:(d==q4?3:4),q,weights[b],stride,hx,down_y,route,plan);
       };
-      for(int arm=0;arm<10;++arm) for(int j=0;j<16;++j) step(arm);
-      q.wait_and_throw();
       std::vector<float> verify(jobs*n+32);
-      for(int round=0;round<4;++round) for(int arm:{0,1,2,3,4,5,6,7,8,9,9,8,7,6,5,4,3,2,1,0}) {
+      for(int arm=0;arm<4;++arm) {
+          q.memset(down_y,255,verify.size()*4);
+          step(arm);
+          q.memcpy(verify.data(),down_y,verify.size()*4).wait_and_throw();
+          if(memcmp(verify.data(),expected[1].data(),verify.size()*4)) return 24;
+      }
+      if(trace) continue;
+      for(int arm=0;arm<4;++arm) for(int j=0;j<16;++j) step(arm);
+      q.wait_and_throw();
+      for(int round=0;round<4;++round) for(int arm:{0,1,2,3,3,2,1,0}) {
           for(int j=0;j<4;++j) step(arm);
           q.wait_and_throw();
           auto start=std::chrono::steady_clock::now();
@@ -449,7 +473,7 @@ int main(int argc,char** argv) {
           q.wait_and_throw();
           auto us=std::chrono::duration<double,std::micro>(std::chrono::steady_clock::now()-start).count();
           q.memcpy(verify.data(),down_y,verify.size()*4).wait_and_throw();
-          if(memcmp(verify.data(),expected[arm%2].data(),verify.size()*4)) return 22;
+          if(memcmp(verify.data(),expected[1].data(),verify.size()*4)) return 22;
           printf("time %d %d %d %.4f\n",layer,round,arm,us/passes);
       }
     }

@@ -91,9 +91,9 @@ for mode in trace clean; do
     test "$(grep -c '^gate ' "$out/$mode")" = 4
     test "$(grep -c '^down ' "$out/$mode")" = 4
     if [[ $mode == trace ]]; then
-        test "$(grep -c '<--- urEnqueueKernelLaunch.*UR_RESULT_SUCCESS' "$out/$mode")" = 33
+        test "$(grep -c '<--- urEnqueueKernelLaunch.*UR_RESULT_SUCCESS' "$out/$mode")" = 73
     else
-        test "$(grep -c '^time ' "$out/$mode")" = 160
+        test "$(grep -c '^time ' "$out/$mode")" = 64
     fi
     if grep -E 'UR_RESULT_ERROR|SYCL exception|device lost|mismatch' "$out/$mode"; then exit 1; fi
 done
