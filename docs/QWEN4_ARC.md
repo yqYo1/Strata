@@ -26184,3 +26184,10 @@ keeping slots() unchanged. Incorrect observer assumption.
 Retire /tmp/strata-row-engine-ntgkntf1 per cec4b65b1b
 manifest after checking build inputs against 07802ebfec.
 Retry with actual borrow pointer, bytes and slot guards.
+
+Retired 12 verified products (170647213 bytes).
+Require relayout to borrow exactly [1425,2488) at the
+actual cache address, check both capacities at 2488
+and exclude all slots >=1425. Same full private rebuild
+and validation/speed criteria as 07802ebfec / cec4b65b1b.
+Retain only for that comparison.
