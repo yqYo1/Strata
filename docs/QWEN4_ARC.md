@@ -26486,3 +26486,58 @@ accounted by group width. Then observer off 0 1 2 3 3 2
 1/0,2/0,3/1,3/2,3/0 separately. Check PP independently.
 Stop on integrity failure or fault. Keep products only
 through review and retire. No rollout.
+
+##### Regular C++ and summary repeat-count results
+
+ce6c9c60f8 regular process runs succeeded, all four
+generated 1805 identical IDs, digest
+9b3a1eb322ee68b23b719413ead6962de3a8a4da319722b23886a732eba34f6a,
+end-think index 104. All four raw answer checks failed
+at 128 lines. Independent SHA256 of expected lines joined
+with LF plus one terminal <|im_end|> equals actual digest
+393b832eaa1132138140fc2672910b420623ff214173dd8d4c0171dfb13c5ab0.
+The grading code included a control token. Preserve failure
+and verify token identity in a new run. Columns task,
+tile mode, confidence, audit, prompt ms, PP, first T s,
+generation ms, TG, done s.
+
+    regular 0 0.6 0 17227 1902.2 17.286776 15666 115.2 32.905439
+    regular 0 0.4 0 17235.6 1901.2 17.29626 15625.9 115.5 32.874063
+    regular 0 0.4 0 17250.7 1899.6 17.312172 15622.2 115.5 32.890503
+    regular 0 0.6 0 17271.4 1897.3 17.33177 15668.1 115.2 32.952485
+
+0.6 accepted 1565/1569, hits 366401/578880, 240 visits.
+0.4 accepted 1570/1584, hits 367600/582080, 235 visits.
+Very high acceptance. 0.4 saved 40.1 and 45.9 ms.
+Prompt direction split. No rollout.
+
+##### Summary XMX repeat-count result
+
+Same ce6c9c60f8 columns. All matched summary f48aa02018fe
+and work (1764/2600, 894297/1193280, 1129). All three
+audits passed 282 residency checks and the full GPU
+gate/up/down comparisons. Widths 1 to 8 across each audit
+336961 128386 48217 18837 9208 3590 1303 483.
+546985 groups vs 610606 old tile calls per projection.
+10.42% fewer logical reads, no measured traffic claim.
+
+    tiles 1 0.4 1 17234.9 1901.3 17.299843 43067.8 67.1 60.314978
+    tiles 2 0.4 1 17248.1 1899.9 17.313335 43251.8 66.9 60.512044
+    tiles 3 0.4 1 17268.3 1897.6 17.334338 43011.4 67.2 60.292132
+    tiles 0 0.4 0 17285.6 1895.7 17.346174 40260.6 71.8 57.559087
+    tiles 1 0.4 0 17261.2 1898.4 17.327914 40346.5 71.7 57.622011
+    tiles 2 0.4 0 17275.2 1896.9 17.337292 40386.9 71.6 57.674644
+    tiles 3 0.4 0 17339.3 1889.9 17.399079 40105.6 72.1 57.457312
+    tiles 3 0.4 0 17304.2 1893.7 17.367385 41252.5 70.1 58.569777
+    tiles 2 0.4 0 17300.9 1894.1 17.360893 40161.8 72 57.474917
+    tiles 1 0.4 0 17246.8 1900 17.307976 40095.9 72.1 57.355518
+    tiles 0 0.4 0 17308.5 1893.2 17.368923 40243.5 71.9 57.564833
+
+Clean decode deltas in ms 1/0 +85.9 -147.6, 2/0 +126.3
+-81.7, 3/1 -240.9 +1156.6, 3/2 -281.3 +1090.7,
+3/0 -155.0 +1009.0. Every direction split. PP faster
+twice for 1 and 2 vs 0, split 3 vs 0, slower twice 3
+vs either single. No advancement on summary. No driver
+faults. Separate high-acceptance shape has mean verifier
+width 7.74 vs 3.30. Check actual group distribution there
+with corrected answer checks before retiring this build.
