@@ -26016,3 +26016,18 @@ Indexed the ten independent direct-engine means excluding
 instrumented profiles. Keep cross at 16 and swaps for the
 next prefill/transfer comparison. Private rebuilds need a
 fresh pinned manifest, the retired hashes remain historical.
+
+### G25 window four expert 9 operand capture
+
+Target the first plan difference from ded86d3d1a. Use
+nine_build.py with /usr/bin/python3 -IB at published HEAD,
+capture.py pinned inputs, same 2026.2 compiler and G25
+ninja flags. Private verifier and CPU dispatch replacements
+only, based on owned G25 observers and Niko source.
+One verifier per process. Snapshot four-row L1 groups
+before scratch reuse. Read slot bytes after window four
+completion, before the next exchange. Record CPU job
+and replay four-row hidden quantization and down outputs
+before release. No production change. Stop on failure.
+Retain five products to pin the diagnostic controller,
+then retire after independent reference checks.
