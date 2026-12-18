@@ -135,7 +135,7 @@ void check_combine(int,int,int,int,const uint8_t*,const float*,const float*,cons
 // Split each of eight expert pairs into complementary token subsets.
 // Rotating the router slot per token breaks any link to group order.
 static void mixed(std::span<const uint8_t> file,int layer,std::span<const float> signs,
-                  int batch,int cpu,int order) {
+                  int batch,int cpu,int order,std::istream* trace=nullptr) {
     constexpr int n=2048;
     std::vector<float> x(batch*n), shared(batch*n), weights(batch*8), oracle(batch*n);
     std::vector<float> device(64*n,-12345.f), host(batch*8*n,NAN), exact(batch*8*n,NAN);
@@ -151,25 +151,38 @@ static void mixed(std::span<const uint8_t> file,int layer,std::span<const float>
         for(int k=0;k<8;++k) total+=(weights[8*t+k]=random()+.001f);
         for(int k=0;k<8;++k) weights[8*t+k]/=total;
     }
+    int32_t res[256],ids[64];
+    if(trace) {
+        trace->read(reinterpret_cast<char*>(res),sizeof(res));
+        trace->read(reinterpret_cast<char*>(ids),batch*8*sizeof(int32_t));
+        trace->read(reinterpret_cast<char*>(weights.data()),weights.size()*sizeof(float));
+        trace->read(reinterpret_cast<char*>(x.data()),x.size()*sizeof(float));
+        check(trace->good());
+    }
     int start[65]{},tok[64]{},dst[64]{},groups=0,hits=0;
     const uint8_t* records[64]{};
     int8_t codes[64*512];
     float steps[64];
     uint8_t mask[8]{},seen[8]{};
     decode::Workspace work;
-    for(int e=0;e<16;++e) {
-        auto record=Layout::expert(file,layer,(53*e+97)%256);
+    for(int e=0;e<(trace?256:16);++e) {
+        auto record=Layout::expert(file,layer,trace?e:(53*e+97)%256);
+        bool on_cpu=trace?((res[e]<0)!=(cpu==1)):e%8<cpu;
         int rows[8], slots[8], count=0;
         for(int t=0;t<batch;++t) {
-            if((t<=e%8)!=(e<8)) continue;
-            int k=(e+3*t)%8, slot=8*t+k;
+            int k=(e+3*t)%8;
+            if(trace) {
+                for(k=0;k<8 && ids[8*t+k]!=e;++k) {}
+                if(k==8) continue;
+            } else if((t<=e%8)!=(e<8)) continue;
+            int slot=8*t+k;
             check(!(seen[t]&(1<<k)));
             seen[t]|=1<<k;
             rows[count]=t;
             slots[count++]=slot;
             auto ref=std::span(exact).subspan(slot*n,n);
             decode::expert<1>(record,layer,signs,std::span(x).subspan(t*n,n),ref,work);
-            if(e%8<cpu) {
+            if(on_cpu) {
                 mask[t]|=1<<k;
                 std::memcpy(host.data()+slot*n,ref.data(),n*sizeof(float));
             } else {
@@ -181,13 +194,15 @@ static void mixed(std::span<const uint8_t> file,int layer,std::span<const float>
             }
         }
         if(!count) continue;
-        if(e%8>=cpu) {
+        if(!on_cpu) {
             records[groups]=record.data();
             start[++groups]=hits;
         } else for(int j=0;j+1<count;j+=2) {
-            check(rows[j+1]==rows[j]+1);
+            std::array<float,2*n> gathered;
+            for(int m=0;m<2;++m)
+                std::memcpy(gathered.data()+m*n,x.data()+rows[j+m]*n,n*sizeof(float));
             decode::Input<2> a;
-            decode::prepare(a,layer,signs,std::span(x).subspan(rows[j]*n,2*n),work);
+            decode::prepare(a,layer,signs,gathered,work);
             std::array<float,2*n> result;
             decode::prepared_expert(record,layer,signs,a,result,work);
             for(int m=0;m<2;++m) {
@@ -197,7 +212,7 @@ static void mixed(std::span<const uint8_t> file,int layer,std::span<const float>
             }
         }
     }
-    check(hits==batch*(8-cpu));
+    if(!trace) check(hits==batch*(8-cpu));
     for(int t=0;t<batch;++t) {
         check(seen[t]==255);
         for(int i=0;i<n;++i) {
@@ -221,7 +236,7 @@ static void mixed(std::span<const uint8_t> file,int layer,std::span<const float>
 }
 
 int main(int argc,char** argv) try {
-    if(argc!=3) return 2;
+    if(argc!=3 && argc!=4) return 2;
     int order=std::stoi(argv[2]);
     fs::path base(argv[1]);
     std::ifstream header(base/"native_experts.txt");
@@ -256,6 +271,26 @@ int main(int argc,char** argv) try {
     rejected([&]{Layout::expert(bytes,0,256);});
     rejected([&]{Layout::projection(bytes.first(Layout::stride(0)),0,3);});
     rejected([&]{Layout::projection(bytes.subspan(1,Layout::stride(0)),0,0);});
+    if(argc==4) {
+        check(order<0);
+        for(int inverse:{0,1}) {
+            std::ifstream routes(argv[3],std::ios::binary);
+            int frames=0, tokens=0;
+            while(routes.peek()!=EOF) {
+                int32_t shape[2];
+                routes.read(reinterpret_cast<char*>(shape),sizeof(shape));
+                check(routes.good() && shape[0]==frames%40 && shape[1]>0 && shape[1]<=8);
+                if(frames%40==0) tokens+=shape[1];
+                mixed(bytes,shape[0],signs,shape[1],inverse,-1,&routes);
+                ++frames;
+            }
+            check(frames>0 && frames%40==0 && routes.eof());
+            std::printf("replay %d %d %d\n",inverse,frames,tokens);
+        }
+        check(munmap(p,size)==0);
+        std::puts("PASS");
+        return 0;
+    }
     if(order>=3) {
         for(int batch:{1,2,8}) for(int cpu:{0,1,2,4,8})
             mixed(bytes,5,signs,batch,cpu,order-3);

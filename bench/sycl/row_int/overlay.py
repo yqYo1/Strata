@@ -36,6 +36,10 @@ def main():
     stem = "live" if live else "panel" if panel else "overlay"
     banks = Path(os.environ.get("STRATA_ROW_BANKS",".")).resolve()
     extra = Path(os.environ["STRATA_ROW_EXTRA"]).resolve() if live else None
+    routes = os.environ.get("STRATA_ROW_ROUTES")
+    if routes:
+        check(stem=="overlay","decode only")
+        routes = Path(routes).resolve(strict=True)
     oracle = {}
     legacy = {}
     if live:
@@ -47,6 +51,8 @@ def main():
             legacy[f]=f.stat()
             check(digest(f)==h,f)
     def check_banks():
+        if routes:
+            check(digest(routes)=="0723855e14971322041bd835d05e5892706dedec4478a59e356ba0c3f20d2ebb","decode replay")
         if live:
             inputs()
             for f,st in legacy.items():
@@ -116,7 +122,7 @@ def main():
         check(identity()==binary and stamps()==before,"source or artifact changed")
     orders = (-1,2,0,1)
     if stem=="overlay":
-        if os.environ.get("STRATA_ROW_PARITY")=="1":
+        if routes or os.environ.get("STRATA_ROW_PARITY")=="1":
             orders = (-1,)
         elif os.environ.get("STRATA_ROW_MIX")=="1":
             orders = (-1,5,3,4)
@@ -129,6 +135,8 @@ def main():
         start=int(time.time())
         try:
             args=[target,out,str(order)]
+            if routes:
+                args.append(routes)
             if live:
                 args.extend([banks,tmp,trunk,extra])
             log=command(args,tmp,child,900 if live else 300)
@@ -153,6 +161,8 @@ def main():
                     oracle[path]=digest(path)
                     print("stock",layer,oracle[path],flush=True)
             check(list(lines)==["PASS"],"live coverage")
+        elif routes:
+            check(log.splitlines()==["replay 0 480 46","replay 1 480 46","PASS"],"decode replay coverage")
         elif panel:
             lines=iter(log.splitlines())
             if order>=0:

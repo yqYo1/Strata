@@ -24366,3 +24366,32 @@ identity checks. Stop on error. Retire the verified private
 products. Keep the successful temporary routes only until
 uneven CPU/GPU replay and timing. This captures stock
 trajectories, not the row-v1 distribution after feedback.
+
+Route capture bc62d1b6a0546db3d8af994a7b71e1b8fa70d97d passed.
+Private rebuilt products verified and retired. Kept /tmp/strata-route-guq0gmt_/routes.bin
+only for immediate replay.
+
+    {'verify.cpp': (276707, '5237b6d270e370af323217085b750d1803916655077937e77d24ff4d0634526d'), 'verify.o': (944656, '5f7f38c27c2032d5b07886c1b83894f3aae0abaa908256af5f9d62e6f56f6f68'), 'strata': (165244024, '34925f8bf55611935549bcf4876a9a918a4b5184d56ec535020f97137508ea93')}
+    launch 749e6136d21226a053376d6488c7a803123c2609f814995edc1bd4386bfc5b7f
+    routes 15686400 0723855e14971322041bd835d05e5892706dedec4478a59e356ba0c3f20d2ebb [1, 3, 5, 2, 4, 2, 8, 8, 2, 6, 3, 2] 7885 14720
+
+32769 fresh, 32 generated, 20/34 accepted, 957 slots refilled,
+12 windows, 46 verifier rows, 40 layers, 7885/14720 GPU hits
+in both engine receipt and host table lookup. For each layer
+window group equal expert ids and count groups at widths 1..8.
+GPU 2451 1100 468 191 82 56 32 12. CPU 3263 915 276 117 40
+22 6 9. Pair opportunities sum floor(width/2) over CPU groups,
+1625 pairs covering 3250 of 6835 hits. Cold fixed placement
+with a short generation, not representative of adaptive service.
+
+Rebuild overlay.py with STRATA_ROW_ROUTES pointing to the
+pinned payload, replacing MIX. UR order -1 only. Use actual
+X, ids, routing weights and host placement for every frame,
+then invert all assignments. Use identical synthetic shared
+addend in both. Compare CPU paired gathers (including
+nonadjacent tokens), odd tails, and both GPU lists against
+row-v1 CPU single jobs. Require the same exact weighted sum
+and double gates as 0939a78659 with scalar and four lanes
+for both placements. Check complete frames, guards and driver.
+Stop on first error. Retire products after verification. Keep
+input for measured CPU service on these uneven groups.
