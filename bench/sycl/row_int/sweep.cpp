@@ -90,6 +90,7 @@ struct Sweep {
     std::future<void> pending;
     std::unique_ptr<native::NativeCopyList> direct;
     int upload_mode=0;
+    int first_mode=0;
     int published=-1;
     size_t direct_bytes=0;
     void publish(int l) {
@@ -176,6 +177,11 @@ struct Sweep {
                 direct->validate_endpoints(q,weights,stage);
             }
         }
+        if(auto v=std::getenv("STRATA_ROW_FIRST")) {
+            if(upload_mode!=2 || *v<'0' || *v>'2' || v[1])
+                throw std::runtime_error("prefill first mode");
+            first_mode=*v-'0';
+        }
         if(profile && check_copy) throw std::runtime_error("copy observers overlap");
         q.memcpy(device_signs,signs.data(),signs.size()*4);
         q.memset(bad,0,4);
@@ -222,6 +228,14 @@ void bind_cache(Sweep& s,const uint8_t* const* kept,int first_slot) {
         }
     }
     if(total!=first_slot) throw std::runtime_error("row cache coverage");
+    if(s.first_mode) {
+        // No previous readers at layer zero. Cache pointers and the
+        // miss list are immutable until the worker has joined.
+        s.pending=std::async(std::launch::async,[&s] {
+            s.prepare(0);
+            if(s.first_mode==2) s.publish(0);
+        });
+    }
     std::fprintf(stderr,"ROWKEEP slots=%d\n",total);
 }
 
@@ -240,7 +254,7 @@ void begin(Sweep& s,int layer,const uint16_t* x) {
     }
     const bool cached=s.resident && layer==39;
     if(!cached && s.stage) {
-        if(s.mode>=5 && (layer>0 || s.early())) s.pending.get();
+        if(s.mode>=5 && (layer>0 || s.early() || s.first_mode)) s.pending.get();
         else s.prepare(layer);
     }
     if(s.profile) {
@@ -251,7 +265,7 @@ void begin(Sweep& s,int layer,const uint16_t* x) {
     if(cached) s.reused+=bytes;
     else {
         if(s.direct) {
-            if(s.upload_mode==1 || layer==0) {
+            if(s.upload_mode==1 || (layer==0 && s.first_mode!=2)) {
                 s.q.wait_and_throw();
                 s.publish(layer);
             }
@@ -373,6 +387,9 @@ void finish(Sweep& s) {
         throw std::runtime_error("invalid row sweep");
     if(s.direct && (s.published!=39 || s.direct_bytes!=s.sent || s.pending.valid()))
         throw std::runtime_error("incomplete direct uploads");
+    if(s.first_mode && s.cache.empty()) throw std::runtime_error("first layer cache");
+    if(s.direct && !s.cache.empty()) std::fprintf(stderr,"ROWFIRST %d %d %zu\n",
+        s.first_mode,s.cache[0].count,s.cache[0].count*Layout::stride(0));
     std::fprintf(stderr,"ROWUPLOAD %d %d %zu\n",s.upload_mode,s.published+1,s.direct_bytes);
     std::fprintf(stderr,"ROWPLANES %d %d\n",s.planes,hits*40);
     if(s.profile) std::fprintf(stderr,"ROWCLOCK prep_ms=%.3f h2d_ms=%.3f work_ms=%.3f\n",

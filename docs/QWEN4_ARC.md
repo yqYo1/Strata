@@ -30656,3 +30656,16 @@ Verified and retired /tmp/strata-row-engine-a5xo2he5
 (16 products, 176322581 bytes). Retain mode 2 and the
 same G25 panel and row overlay for the first-layer test.
 Keep native comparison and unified fallback.
+
+##### First-layer prefill staging
+
+Mode 2 still blocks at layer zero to pack and upload
+missing experts. The earlier host staging screen found
+about 92 ms of exposed work on another layout. Test
+after bind_cache, when the exact miss list is known
+and the device slab has no prior readers. STRATA_ROW_FIRST
+0 unchanged, 1 advance host packing only, 2 also advance
+direct copy after packing. Join before first use. Retain
+the same upload schedule for layers 1..39. No extra slab
+or TG path change. Rebuild the pinned G25 private recipe.
+Review after failure or the matched first-layer comparison.
