@@ -31434,3 +31434,10 @@ At summary T2 this remainder fell 3.053 to 1.893 ms/call,
 regular T8 3.203 to 2.026. This includes launch and completion.
 Neither interval nor hardware saturation isolated. Retire
 the profile observer and products after verification.
+
+Index 536bc52506, verified 0a3da1de40 recipe against b483106d84
+products, retired 16 files 176353175 bytes in
+/tmp/strata-row-engine-tvchyc2e and removed the observer.
+Use STRATA_SH_STREAM=0 and STRATA_ROW_SKIP_Q8=1 together in
+the next private trial. Keep panel, overlay, opt reference
+and unified fallback. No change to application defaults.

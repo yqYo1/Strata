@@ -301,30 +301,6 @@ def sources():
         attention:pv_heads.render(attention),
         PREFILL:gate_scratch(trace_chunks(timed_prefill(cached_prefill()))),
         CORE.parent/"program/generate.cpp":patch(CORE.parent/"program/generate.cpp","window_policy.hpp",[
-            ("const DecSnap ds0 = dec_snap();", """const DecSnap ds0 = dec_snap();
-            struct RowCosts {
-                int count = 0;
-                double verify = 0, reach = 0, pool = 0, run = 0;
-            } row_costs[8]{};
-            DecSnap row_previous = ds0;"""),
-            ("++dec_windows; dec_T += T;", """++dec_windows; dec_T += T;
-                    if (dec_timing) {
-                        if (T < 1 || T > 8) std::abort();
-                        auto& c = row_costs[T - 1];
-                        const auto current = dec_snap();
-                        ++c.count;
-                        c.verify += msd(tw0,tw1);
-                        c.reach += current.wait - row_previous.wait;
-                        c.pool += current.pool - row_previous.pool;
-                        c.run += current.run - row_previous.run;
-                        row_previous = current;
-                    }"""),
-            ("const DecSnap d1 = dec_snap();", r"""const DecSnap d1 = dec_snap();
-                for (int j = 0; j < 8; ++j) {
-                    const auto& c = row_costs[j];
-                    std::fprintf(stderr,"ROWCOST %d %d %.6f %.6f %.6f %.6f\n",
-                                 j+1,c.count,c.verify,c.reach,c.pool,c.run);
-                }"""),
             ("                        int32_t lm_end = (int32_t)p.cache->slots();",
              """                        if (const auto* limit=std::getenv("STRATA_ROW_MATCH_LOAN")) {
                             if (!std::getenv("STRATA_ROW_PREFILL_CACHE") || std::string(limit)!="1" ||

@@ -17,7 +17,7 @@ from observe import MODEL, PROFILE, WORK, assets, launch, request
 from run import ROOT, git
 from sweep import OVERLAY, READY, stamp
 
-REV="0a3da1de406c94783eecf3cdcb53227c8a6b0929"
+REV="7c711d4eb02da8be8089a7d44551fd72f1be5b43"
 PRODUCTS={
   "engine_device.o": [
     296712,
@@ -41,15 +41,15 @@ PRODUCTS={
   ],
   "expert_source.o": [
     477416,
-    "8e49ef9a487dbd98ade489c75c9c2603c2e2d483d9221b029c4865e6f2117aea"
+    "92eaad88321b57fb90395f916b690cb420571b23bec62128e13a4c5a4a96fc3d"
   ],
   "generate.cpp": [
-    1015811,
-    "ca0e674810dfd9ebc5a928c1e75e26a18be7e844159368b7972cb936eb3904ba"
+    1014783,
+    "dbe37481c27f5ea7769824a1d609562a7f2f77a008c32cdb2c43c9f87ad3ed37"
   ],
   "generate.o": [
-    2380736,
-    "ff4c8740182f7395dd595dfe7fba55132c4d40fe9bf0260bc492fd87ab4f9232"
+    2379344,
+    "61ebdf1c0f70638411bbeef470339882d9730211ac647c3b92c95b67cb3fdb09"
   ],
   "prefill.cpp": [
     509262,
@@ -57,7 +57,7 @@ PRODUCTS={
   ],
   "prefill.o": [
     1424656,
-    "2bce9950eabfd17d565fcfc9819ffc51fad4d368cea78fe1e769944cced1a14b"
+    "b9391241f508f467c3e86696fcca4e632672a0f6f924709d04a859ee30071e6c"
   ],
   "qsa_prompt_attn_esimd.dp.cpp": [
     47880,
@@ -65,23 +65,23 @@ PRODUCTS={
   ],
   "qsa_prompt_attn_esimd.dp.o": [
     724064,
-    "98a55ea4df02a7911c0cf7ccae7f0130200ddaecd1c384abea8a55202092d1a2"
+    "574876aad6fb3e7c29ce200aeee38b77c94808d908efc0ae7fbe273eed160fbd"
   ],
   "strata": [
-    167281000,
-    "66daf54fee42c471b59db07677331e812ca802cd19d8248ec1a54caf0530be7c"
+    167281024,
+    "3de9bca7c8965c9bf862b74be77f00c6817f15f29c37a9889ea2d1b86c32e9c6"
   ],
   "sweep.o": [
     588704,
     "b4969db042f274011529495b1fbffeeab9c85c20ce45407093167f5792a69594"
   ],
   "verify.cpp": [
-    277174,
-    "ada05259fba148a2dbb77df35495d0c8fe3f42f77735d3e1baf99911b0827eef"
+    276660,
+    "d6fcd9d56523f5116b471f2566c0fd315e13cfcb88c19645432674c9f253fb57"
   ],
   "verify.o": [
-    946368,
-    "82cf7dcb8bbf13a23508f280f315f27e0b6a1160ab33cc448f9d9280e9b45a68"
+    945000,
+    "dfd991518dd211df4d2babce6f54c2f360e561493e9f04be5d9ca67e8a844d71"
   ]
 }
 
@@ -221,7 +221,7 @@ def compare_chunks(stderr,case,loans):
 
 def trial(profile,wire,cache=None,adapt=0,audit=False,native=False,swaps=96,profile_swaps=False,trace=None,
           pool_mode=0,profile_time=False,confidence="0.6",policy=0,
-          reuse=False,readback=False,clock=False,kv="int8",spans=False,pv=None,chunk_case=None,loans=None,cap_ple=False,gate=None,report=None,words=None,upload=None,first_stage=None,extension=None,queues=None):
+          reuse=False,readback=False,clock=False,kv="int8",spans=False,pv=None,chunk_case=None,loans=None,cap_ple=False,gate=None,report=None,words=None,upload=None,first_stage=None,extension=None):
     args,child=launch()
     args[args.index("--draft-conf")+1]=confidence
     args[args.index("--kv")+1]=kv
@@ -234,10 +234,6 @@ def trial(profile,wire,cache=None,adapt=0,audit=False,native=False,swaps=96,prof
         child["STRATA_ROW_WORDS"]=str(words)
         child["STRATA_ROW_UPLOAD"]=str(upload)
         child["STRATA_ROW_FIRST"]=str(first_stage)
-    if queues is not None:
-        child["STRATA_SH_STREAM"]=str(int(queues<2))
-        if queues&1:
-            child["STRATA_ROW_SKIP_Q8"]="1"
     if extension:
         child["STRATA_ROW_KEEP_FIRST"]="1"
     if cache:
@@ -493,29 +489,6 @@ def trial(profile,wire,cache=None,adapt=0,audit=False,native=False,swaps=96,prof
                   count<=int(d[7]) and loans.setdefault("kept",entry)==entry,"extended")
         else:
             check(not records,"control")
-    if queues is not None:
-        paths=[tuple(map(int,p)) for p in re.findall(rb"^ROWPATH (\d+) (\d+) (\d+)$",r.stderr,re.M)]
-        widths=sorted(set(t for t,_,_ in paths))
-        print("graphs",widths,queues,flush=True)
-        check(widths and all(1<=t<=8 and (skip,fork)==(queues&1,int(queues<2)) for t,skip,fork in paths)
-              and loans.setdefault("graphs",widths)==widths,"captured paths")
-        costs=re.findall(rb"^ROWCOST (.+)$",r.stderr,re.M)
-        check(len(costs)==8*int(profile_time),"width timing")
-        if profile_time:
-            counts=[]
-            sums=[0.]*4
-            for t,line in enumerate(costs,1):
-                n,k,*times=line.split()
-                v,w,p,c=map(float,times)
-                print("cost",line.decode(),flush=True)
-                check(int(n)==t and int(k)>=0 and 0<=c<=p and 0<=w<=v-p and
-                      (int(k)>0 and t in widths and v>0 or int(k)==0 and v==0),"regions")
-                counts.append(int(k))
-                sums=[a+b for a,b in zip(sums,(v,w,p,c))]
-            check(sum(counts)==len(gpu) and sum((j+1)*n for j,n in enumerate(counts))*320==int(d[10])
-                  and loans.setdefault("widths",counts)==counts,"coverage")
-            match,=re.findall(rb"verify ([\d.]+) \(GPU-reach wait ([\d.]+) \+ per-layer host ([\d.]+) .*?CPU ([\d.]+)\]",r.stderr)
-            check(all(abs(a/len(gpu)-float(b))<=0.0051 for a,b in zip(sums,match)),"aggregate")
     result=(slots,tokens,d[6:8],d[10],gpu),int(d[9])
     if os.getenv("STRATA_ROW_CAPACITY") in ("summary","regular"):
         check(route.endswith(f" slots={2488-prefix} capacity={cap_bytes} refilled={2488-prefix}".encode()) and
@@ -627,8 +600,7 @@ def main():
             order=[(int(v),"0.4",False,i<4) for i,v in enumerate("01100110")]
         localize=reuse_series and os.getenv("STRATA_ROW_REPEAT")=="ple-boundary"
         keep=reuse_series and os.getenv("STRATA_ROW_REPEAT")=="keep"
-        queues=reuse_series and os.getenv("STRATA_ROW_REPEAT")=="queue"
-        reports=queues or keep or (reuse_series and os.getenv("STRATA_ROW_REPEAT")=="first")
+        reports=keep or (reuse_series and os.getenv("STRATA_ROW_REPEAT")=="first")
         gate_trial=reports or (reuse_series and os.getenv("STRATA_ROW_REPEAT")=="gate")
         chunks=gate_trial or localize or (reuse_series and os.getenv("STRATA_ROW_REPEAT") in ("chunks","matched"))
         if chunks:
@@ -645,8 +617,6 @@ def main():
                 order=[(int(v),"0.4",False,False) for v in "456"+"012120201210102021"]
             if keep:
                 order=[(int(v),"0.4",False,False) for v in "45"+"01101001"]
-            if queues:
-                order=[(int(v),"0.4",False,4<=i<12) for i,v in enumerate("4567"+"01233210"+"0132120323103021")]
         if dynamic:
             arms=[0,1,2,3,4]
             order=[(arm,"0.4",False,i<len(arms)) for i,arm in enumerate(arms+arms+arms[::-1])]
@@ -666,18 +636,16 @@ def main():
                 pool_mode=0 if reuse_series or dynamic or mode=="regular" else arm,
                 policy=arm if dynamic and arm in (1,2,3) else 0,
                 profile_swaps=not reuse_series and (dynamic or mode=="regular") and profile_time,
-                profile_time=profile_time and (queues or repeat or not reuse_series),confidence=conf,
+                profile_time=profile_time and (repeat or not reuse_series),confidence=conf,
                 reuse=chunks or pv_series or (reuse_series and arm==1),readback=chunks and arm>=(4 if reports else 3),
-                clock=reuse_series and not queues and not repeat and not tagging and not pv_series and profile_time,
+                clock=reuse_series and not repeat and not tagging and not pv_series and profile_time,
                 spans=1+ordinal//2 if (tagging or pv_series) and profile_time else 0,
                 pv=(2 if arm>=(4 if reports else 3) else 1) if chunks else arm if pv_series else None,
                 chunk_case=2 if gate_trial else arm%3 if chunks else None,loans=loans if chunks else None,
                 cap_ple=gate_trial or (localize and arm==8),gate=2 if reports else arm%3 if gate_trial else None,
                 report=(2 if arm>=4 else 1) if reports else None,
                 words=2 if reports else None,upload=2 if reports else None,
-                first_stage=2 if queues or keep else arm%4 if reports else None,
-                extension=int(mode=="summary") if queues else arm%4 if keep else None,
-                queues=arm%4 if queues else None)
+                first_stage=2 if keep else arm%4 if reports else None,extension=arm%4 if keep else None)
             data=hashlib.sha256(b",".join(tokens)).hexdigest()
             if reference is None:
                 reference=tokens
@@ -692,10 +660,6 @@ def main():
                 if arm==5:
                     check(record==("2d3b171ede54a6a996df1e2f087a4d0dc420db1c4d88c90445c95baad683935c",
                                    [b"1569",b"1591"],536955,b"585280",238),"prior router result")
-            elif queues and mode=="summary":
-                check(record==("f48aa02018febb951c8ca7ded301b94a3f2237f16e49bf77be519a21e90c8415",
-                               [b"1784",b"2718"],917363,b"1224640",1109),"summary keep")
-                continue
             elif keep and arm%4:
                 check(tokens==reference and (mode=="summary" or len(tokens)==1805),"keep IDs")
                 continue
