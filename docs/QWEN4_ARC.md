@@ -27785,3 +27785,154 @@ pins. Indexed clean samples under 8c310981a1 and
 Use the retained panel's explicit paired register setting
 for the next native comparison. Rebuild the private row
 binary and pin products first.
+
+##### Native paired GDN handoff diagnosis
+
+Use original G25 pipeline vs paired register QK from
+patch 27 via STRATA_QWEN4_PREFILL_GDN=0/2. Rebuild the
+16-product row-v1 engine as in the compact score trial.
+No GDN rewrite or per-call GDN output. Previous summary
+decode deltas +90.75 and +181.275 ms per request require
+checking placement, timing and work by window. Buffer
+the existing generator's cumulative snapshots only in
+the diagnostic arm, report after decode. Source is this
+fork's own instrumentation on the pinned MIT G25 base.
+No change to prefill kernels or verifier. Private build
+only, engine.py with published HEAD and existing overlay.
+Keep for matched timing checks after pinning products.
+Retire after the two workloads or at failed review.
+
+##### G25 native GDN window comparison
+
+cc7f923608 at /tmp/strata-row-engine-0v979qwa, 16 products
+pinned in placement.py. STRATA_ROW_REPEAT=windows, same
+INT8 KV DFlash2 0.4 row-v1 compact PV 1 setup as the
+paired preservation test. No GDN per-call logs. Existing
+PV and verifier receipts on both arms. Summary 4/16 then
+regular 1/96, independent processes. For each run profile
+0220 with native counters and window snapshots, then clean
+20 02 02 20 without either. Stop on failure. Check token
+IDs, work, routes, answers as before. Require equal per-window
+width, generated count, CPU job/entry and resident hit
+counts between profiles. Check counter nesting and total.
+Profile cuts cumulative through 32,128,512 if present,
+and last. Compare wait, pool including CPU, stage, remaining
+verify, commit, draft and other elapsed without double
+counting. No hardware ceiling inference. Require under 5%
+absolute difference in mean profile vs clean decode duration
+per arm to use for attribution and same direction in both
+profile pairs to flag a stage. Report split signs separately.
+For advancement require lower mean prompt, first T and
+completion, no mean decode time increase, at least two
+nonlosing decode pairs per four on each workload. No
+retroactive change to prior decisions.
+
+##### Native G25 window comparison results
+
+5b688ebed6 passed both workloads on cc7f923608 executable
+d735691712e8ac8f852cb45adb8b79cc9adf75a14fb02d4d48a72bcd7ebdd781.
+Same fixed work as paired preservation, including IDs,
+answer checks, resident totals and 160 PV calls. Per-window
+integer tuples matched in all four profiles per workload.
+SHA256 over compact JSON width, emitted, jobs, entries, hits
+as in placement.py, summary then regular
+
+    13917b87b3af02b85f3904ccad3cc0a7380b3450f65fb63045c83a25fae8bcc8
+    941b41b138d5c041b20f52f4dbad0775568dc1a3e6acd07bb92c167849005c81
+
+Same timing columns as paired preservation. Then cuts in
+profile order. Windows, emitted and cumulative ms elapsed,
+verify, commit, draft, notification wait, pool, host staging,
+CPU expert run. Last four are within verify and run is
+within pool. Remaining time includes unclassified work.
+Mean profile differences vs clean by arm 0/2 were
++0.052/-0.301% summary, -0.182/+0.365% regular.
+
+    summary 0 profile 16489.3 1987.3 16.55176 40287.5 71.8 56.796219
+    summary 2 profile 15833.3 2069.6 15.894487 40281 71.8 56.131749
+    summary 2 profile 15766.8 2078.4 15.827244 40179.3 72 55.963166
+    summary 0 profile 16500.3 1986 16.561073 40350 71.7 56.868024
+    summary 2 clean 15771 2077.8 15.829939 40139.4 72 55.926667
+    summary 0 clean 16529.6 1982.4 16.590824 40167.6 72 56.709203
+    summary 0 clean 16518.3 1983.8 16.578386 40132.2 72.1 56.662505
+    summary 2 clean 15805.8 2073.2 15.865846 40888.7 70.7 56.706589
+    summary 0 clean 16556.6 1979.2 16.617671 40727.3 71 57.296474
+    summary 2 clean 15753.5 2080.1 15.813548 40172.2 72 55.938392
+    summary 2 clean 15754.6 2080 15.815264 40205.5 71.9 55.972987
+    summary 0 clean 16557.2 1979.1 16.616324 40163.5 72 56.738121
+
+    32 87 1776.1779 1610.077 8.6046 144.5606 510.743 826.1064 1.3894 817.8844
+    128 306 5774.2129 5116.9296 34.9529 594.5099 1854.873 2692.6653 5.0533 2659.2363
+    512 1257 19171.1656 16555.2875 135.4501 2388.4637 7602.8288 7192.7677 20.2434 7084.6568
+    1129 2892 40287.4586 34503.8619 296.5902 5279.9536 16999.1308 13843.5048 44.487 13619.7683
+    32 87 1807.2539 1641.7434 8.4868 145.4579 510.9925 829.1957 1.4064 820.4
+    128 306 5786.4231 5129.2864 35.7418 595.8078 1860.8484 2670.4527 5.0583 2643.0267
+    512 1257 19137.8999 16518.3146 136.4117 2381.4383 7594.7609 7135.4667 20.1037 7032.7019
+    1129 2892 40280.9928 34492.6062 296.221 5265.9267 17005.3789 13790.7491 44.5018 13568.3289
+    32 87 1754.4574 1588.8943 9.2596 147.3012 509.1666 818.8369 1.3927 810.2858
+    128 306 5708.3899 5051.5586 34.7245 593.054 1845.8728 2648.1174 5.0355 2622.0573
+    512 1257 19051.469 16433.6415 131.4206 2386.3153 7557.7953 7131.4957 19.9848 7033.5045
+    1129 2892 40179.2654 34391.2236 292.9355 5275.3835 16949.1514 13792.8151 44.3204 13570.2514
+    32 87 1766.2358 1601.729 8.4337 146.5925 509.3237 818.0797 1.4207 809.5335
+    128 306 5754.7139 5097.5471 35.3711 595.0925 1855.6646 2668.6434 5.1332 2640.6636
+    512 1257 19165.3948 16543.9491 135.928 2389.1877 7616.0002 7160.0128 20.0528 7058.2516
+    1129 2892 40350.0487 34560.4953 298.5593 5279.1313 17030.9691 13857.007 44.3796 13633.6117
+
+    regular 0 profile 16512.4 1984.5 16.570671 11923.3 151.4 28.447838
+    regular 2 profile 15718 2084.8 15.780792 12001.6 150.4 27.732297
+    regular 2 profile 15777 2077 15.836093 11891 151.8 27.680913
+    regular 0 profile 16519.3 1983.7 16.577898 11905.5 151.6 28.437786
+    regular 2 clean 15780.2 2076.6 15.840149 11895.3 151.7 27.687457
+    regular 0 clean 16485.2 1987.8 16.558417 12031.5 150 28.52872
+    regular 0 clean 16497.4 1986.3 16.557303 11896.6 151.7 28.406284
+    regular 2 clean 15720.3 2084.5 15.782088 11879.1 151.9 27.612147
+    regular 0 clean 16532.3 1982.1 16.591467 11920.5 151.4 28.465247
+    regular 2 clean 15724.5 2083.9 15.783858 11915.2 151.5 27.65207
+    regular 2 clean 15738.6 2082.1 15.797435 11921.9 151.4 27.672282
+    regular 0 clean 16507.7 1985.1 16.567246 11895.7 151.7 28.415297
+
+    32 185 2522.8722 1635.2603 39.9463 404.6671 595.7135 787.9795 1.5921 776.6146
+    128 953 7079.3348 5205.7058 121.2164 1203.7557 3024.6624 1624.9402 6.649 1578.3886
+    235 1805 11923.3483 9188.0263 194.9972 1961.9485 5859.9233 2434.1385 12.3867 2349.7251
+    32 185 2558.1662 1658.6771 38.2577 391.0015 596.1403 823.2103 1.5987 812.1512
+    128 953 7160.1587 5284.2311 120.3742 1192.7076 3039.9052 1699.294 6.9173 1653.3565
+    235 1805 12001.6239 9271.1055 194.6728 1946.2197 5884.6306 2500.9747 12.6572 2416.5359
+    32 185 2539.1705 1634.2838 40.3416 409.2018 595.9533 789.2952 1.5879 778.3803
+    128 953 7073.924 5202.3134 124.6767 1219.407 3025.8976 1623.9145 6.735 1578.7845
+    235 1805 11891.0261 9165.9323 201.0238 1983.1621 5859.5654 2414.8409 12.5615 2331.566
+    32 185 2540.7754 1632.9968 37.3906 372.9003 595.9449 788.2871 1.5722 777.3472
+    128 953 7079.3392 5204.0448 117.0234 1171.868 3032.8316 1619.3484 6.8401 1574.6935
+    235 1805 11905.5478 9173.1718 192.4269 1930.5303 5875.8814 2408.7285 12.5991 2326.7368
+
+Clean 2 minus 0 prompt ms, direct first T seconds, decode
+ms, done seconds and decode wins
+
+    summary -769.200 -0.769652 +53.800 -0.715417 2/4
+    regular -764.750 -0.767726 -33.200 -0.797898 3/4
+
+Summary fails mean decode again. Individual clean decode
+deltas -28.2 +756.5 -555.1 +42 ms. Profiles instead fall
+6.47 and 170.78 ms. Through 32 windows the differences
+were +31.08/-11.78 ms, through 512 both negative. CPU
+expert time rises slightly by 32 but falls by 51.44/63.36
+ms at end, commit and draft also fall. Unclassified time
+outside verify/commit/draft rises 19.19/7.86 ms. Wait,
+host stage and remaining verify split. No measured stage
+explains the clean slowdown. Equal counts do not prove
+equal addresses or timing. Regular passes clean, profiles
+split on elapsed, wait, stage, remaining verify, commit,
+draft and outside time. CPU rises 66.81/4.83 ms. Neither
+profile supports a common causal claim. Keep pipeline 0
+for next independent decode work. No default change.
+
+Summary CPU spends 13.6 s of 40.3 s. Previous CPU pair
+audit counted 24832/41060 batches below six whole jobs.
+Try splitting output channels within an expert for small
+batches to use otherwise idle Zen 3 cores. Keep panel and
+overlay. Retire all 16 private products at /tmp/strata-row-engine-0v979qwa
+after comparison with cc7f923608 and original pins.
+
+Retired 16 verified products totaling 175457717 bytes.
+Clean samples indexed at 8d3ea09f5e. Recover the window
+diagnostic at 5b688ebed6. Rebuild and pin before further
+comparisons.
