@@ -28818,3 +28818,29 @@ under lock. Removed 176501266 bytes and private root.
 Keep sweep controls 0, 7 and audit 8 comparing those two
 with direct. Restore pretrial placement controller. Rebuild
 and pin the reduced harness before GDN comparisons.
+
+##### Paired GDN and signed planes comparison
+
+Build 70f72add7783306731800d22fdf2b18de21f4699 with the published
+engine.py G25 recipe, private objects rebuilt including
+sweep. Pin all 16 products at /tmp/strata-row-engine-zfc5ei5u.
+STRATA_ROW_REPEAT=paired-planes, same inputs and settings
+as Signed plane comparison. Prior GDN recurrence saves
+about 47 ms sampled, signed planes about 63 ms over all
+expert intervals. Test interactions with unchanged decode.
+
+Regular then summary. First audit 8 and 9 compare both
+expert layouts with direct, full weight readback, validation,
+doorbell and prior checks under default and paired GDN.
+Stop on error or unequal work. Bit 1 selects signed plane
+combination 7. Bit 2 selects G25 prefill GDN mode 2.
+Profile 01233210 sampling opposite chunks then independent
+clean blocks 0132 1203 2310 3021. Full coverage and absolute
+profile prompt delta under 5% of arm clean mean required.
+Require lower expert interval both ways for 1/0 and 3/2,
+lower sampled recurrence both ways for 2/0 and 3/1, both
+for 3/0. Each contrast needs lower mean clean prompt, first
+T and done, at least three prompt wins, nonincreasing mean
+decode and at least two nonlosing decode pairs in each
+workload. Report mixed outcomes separately. No adoption.
+Retire after both or review at failure.
