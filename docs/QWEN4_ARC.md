@@ -28314,3 +28314,77 @@ done and no first T loss for prefill. Report both phases
 and elapsed separately. No override of prior screens,
 no rollout. Stop on mismatch or fault. Retire build
 after this comparison.
+
+##### Balanced packing and GDN results
+
+f7aa7fb924 on 31cd7856ea, executable and all work
+identical to Decode word packing results. 32/32 passed
+including exact IDs, fixed counts and regular answers.
+Here 1 means both pack changes, 2 paired GDN, 3 both
+optimizations together. Same timing columns.
+
+    regular 0 clean 16513.6 1984.4 16.573037 11884.7 151.9 28.41021
+    regular 1 clean 16511.8 1984.6 16.572339 11846.1 152.4 28.370076
+    regular 3 clean 15751.8 2080.3 15.811277 11821.1 152.7 27.58447
+    regular 2 clean 15728.1 2083.5 15.78722 11874.7 152 27.615375
+    regular 1 clean 16579.5 1976.5 16.644195 11832.3 152.5 28.423721
+    regular 2 clean 15761.7 2079 15.821884 11879.6 151.9 27.653151
+    regular 0 clean 16516.5 1984 16.575597 11921.3 151.4 28.449622
+    regular 3 clean 15761.4 2079.1 15.821924 11826.3 152.6 27.599918
+    regular 2 clean 15741.4 2081.7 15.800904 11889.7 151.8 27.643176
+    regular 3 clean 15772.1 2077.7 15.831732 11846.2 152.4 27.630267
+    regular 1 clean 16472.9 1989.3 16.531737 11844.8 152.4 28.329633
+    regular 0 clean 16484.2 1987.9 16.542487 11895.4 151.7 28.391317
+    regular 3 clean 15766.7 2078.4 15.825527 11832.4 152.5 27.611161
+    regular 0 clean 16501.1 1985.9 16.56028 11901 151.7 28.414078
+    regular 2 clean 15727.2 2083.6 15.801455 12423.7 145.3 28.162514
+    regular 1 clean 16496.6 1986.4 16.555941 11851.7 152.3 28.360264
+
+    summary 0 clean 16482.9 1988.1 16.544923 40209.9 71.9 56.705445
+    summary 1 clean 16506.6 1985.2 16.570132 40019.7 72.3 56.538704
+    summary 3 clean 15764.5 2078.7 15.825322 40141.9 72 55.919284
+    summary 2 clean 15772.4 2077.6 15.831952 40057.5 72.2 55.842349
+    summary 1 clean 16527.8 1982.7 16.58774 40113.2 72.1 56.653059
+    summary 2 clean 15729.8 2083.2 15.790009 40102.9 72.1 55.845308
+    summary 0 clean 16532.1 1982.1 16.592597 40244.2 71.9 56.788806
+    summary 3 clean 15731.6 2083 15.792622 41943.9 68.9 57.687441
+    summary 2 clean 15766.8 2078.4 15.827466 40151 72 55.930446
+    summary 3 clean 15781 2076.5 15.840527 40032.2 72.2 55.825498
+    summary 1 clean 16517.7 1983.9 16.578248 40161.5 72 56.692194
+    summary 0 clean 16481.3 1988.2 16.541149 40111.3 72.1 56.604581
+    summary 3 clean 15764 2078.7 15.823457 40042.6 72.2 55.818551
+    summary 0 clean 16525.8 1982.9 16.586461 40149.9 72 56.687798
+    summary 2 clean 15779.8 2076.6 15.839281 40114.8 72.1 55.907054
+    summary 1 clean 16529.2 1982.5 16.588334 40095.7 72.1 56.637248
+
+Block differences. Prompt ms and wins, decode ms and
+wins, direct first T and total seconds. Each arm once
+per block and once at each ordinal.
+
+    regular 1/0  +11.350 3  -56.875 4 +0.013203 -0.045383
+    regular 3/2  +23.400 1 -185.425 4 +0.019749 -0.162100
+    regular 2/0 -764.250 4 +116.325 3 -0.759984 -0.647753
+    regular 3/1 -752.200 4  -12.225 3 -0.753438 -0.764470
+    regular 3/0 -740.850 4  -69.100 4 -0.740235 -0.809853
+    summary 1/0  +14.800 1  -81.300 3 +0.014831 -0.066356
+    summary 3/2   -1.925 2 +433.600 2 -0.001695 +0.431404
+    summary 2/0 -743.325 4  -72.275 3 -0.744106 -0.815368
+    summary 3/1 -760.050 4 +442.625 2 -0.760632 -0.317608
+    summary 3/0 -745.250 4 +361.325 3 -0.745801 -0.383964
+
+Regular 3/1 and 3/0 pass. Summary 2/0 passes.
+1/0 fails prompt preservation on both despite faster
+decode. Regular 3/2 also fails prompt preservation.
+All remaining contrasts lose mean decode. Retain regular
+2 fourth block 12423.7 and summary 3 second block 41943.9
+in the means. No evidence assigning these tails to a
+specific hardware component. Counts and output match.
+The small opposing prompt shifts need isolation since
+the packing arithmetic runs during decode. No adoption.
+
+Keep parallel word packing and audit for the next
+decode-only FWHT comparison, holding both pack paths
+fixed and varying register shuffles. Drop individual
+pack switches and interaction harness. Retire 16 products
+at /tmp/strata-row-engine-l_uyrbyo after matching generated
+sources, recipe and manifest. G25 and row overlay needed.
