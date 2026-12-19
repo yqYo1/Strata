@@ -29486,3 +29486,19 @@ R, normalized BF16 input and inject projection matched.
 This precedes the first recurrent update. No speed claim.
 Retire /tmp/strata-row-engine-2sueqc4i after verification.
 Replay the same operands and check both outputs independently.
+
+##### Independent HC replay
+
+Verified and retired 16 trace products (176082286 bytes).
+Build private replay from the same G25 inputs. On the 4096
+arm repeat each HC down projection as two calls of 2048
+rows, same resident weights and input, output base and row
+stride, then consume the split result. Compare all first
+projection output bits before and after replay. Recompute
+all columns at rows 0,1,2047,2048,2049,4095 using host
+double dot products of the actual BF16 operands. Require
+finite outputs and errors at most 1e-6 times the absolute
+product sum (floor 1e-30) per sampled result for both.
+Trace subsequent divergence as before. This tests shape
+dependence without assuming a particular library reduction.
+No timing or adoption. Review at first failure or completion.

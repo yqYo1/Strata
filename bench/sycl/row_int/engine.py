@@ -166,6 +166,63 @@ def trace_chunks(text):
         ("moe_shared_init(m.shared,",['"sg",m.sg,4','"shared",acc,N*4'],False)
     ]:
         insert(start,'                        if (l<4) { '+''.join('trace_rows('+x+'); ' for x in items)+'}',before)
+    insert("gr_silu(m.lo,",r"""
+                    if (std::getenv("STRATA_ROW_HC_REPLAY")) {
+                        if (T!=4096 || !m.cs->is_in_order() || m.xn16_lo || wd->ne0!=D || wd->ne1!=LR)
+                            throw std::runtime_error("HC shape");
+                        const bool sample=l==0 && half==0 && t0==0;
+                        std::vector<float> full;
+                        if (sample) {
+                            full.resize(T*LR);
+                            m.cs->memcpy(full.data(),m.lo,T*LR*4).wait_and_throw();
+                        }
+                        for (int r : {0,2048})
+                            if (!bf16_proj(m.gemm,wd,m.xn16+r*ldx,m.lo+r*LR,2048,sd,err,0,nullptr,ldx!=D?ldx:0))
+                                return false;
+                        if (sample) {
+                            std::vector<float> split(T*LR);
+                            std::vector<uint16_t> x(D),w(LR*D);
+                            m.cs->memcpy(split.data(),m.lo,T*LR*4).wait_and_throw();
+                            m.cs->memcpy(w.data(),wd->data,LR*D*2).wait_and_throw();
+                            auto bf=[](uint16_t a) {
+                                uint32_t bits=uint32_t(a)<<16;
+                                float f;
+                                std::memcpy(&f,&bits,4);
+                                return double(f);
+                            };
+                            size_t diff=0;
+                            double gap=0;
+                            for (size_t i=0;i<split.size();++i) {
+                                diff+=std::memcmp(&full[i],&split[i],4)!=0;
+                                if (!std::isfinite(full[i]) || !std::isfinite(split[i]))
+                                    throw std::runtime_error("HC nonfinite");
+                                gap=std::max(gap,std::abs(double(full[i])-split[i]));
+                            }
+                            double peak[2]={},relative[2]={},sum[2]={};
+                            for (int r : {0,1,2047,2048,2049,4095}) {
+                                m.cs->memcpy(x.data(),m.xn16+r*ldx,D*2).wait_and_throw();
+                                for (int j=0;j<LR;++j) {
+                                    double ref=0,norm=0;
+                                    for (int k=0;k<D;++k) {
+                                        double term=bf(x[k])*bf(w[j*D+k]);
+                                        ref+=term;
+                                        norm+=std::abs(term);
+                                    }
+                                    for (int s=0;s<2;++s) {
+                                        double delta=std::abs((s?split:full)[r*LR+j]-ref);
+                                        if (!std::isfinite(delta) || !std::isfinite(norm))
+                                            throw std::runtime_error("HC reference");
+                                        peak[s]=std::max(peak[s],delta);
+                                        sum[s]+=delta;
+                                        relative[s]=std::max(relative[s],delta/std::max(norm,1e-30));
+                                    }
+                                }
+                            }
+                            std::fprintf(stderr,"ROWORACLE %lld %lld %lld %zu %.12g %.12g %.12g %.12g %.12g %.12g %.12g\n",
+                                (long long)D,(long long)ldx,(long long)LR,diff,gap,peak[0],peak[1],sum[0]/(6*LR),sum[1]/(6*LR),relative[0],relative[1]);
+                            if (relative[0]>1e-6 || relative[1]>1e-6) throw std::runtime_error("HC reference error");
+                        }
+                    }""",True)
     return prefix+anchor+body
 
 
