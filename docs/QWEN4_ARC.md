@@ -30780,3 +30780,13 @@ Run STRATA_ROW_BUILD=sweep timeout 1200 /usr/bin/python3
 -IB bench/sycl/row_int/capture.py with published HEAD.
 Compile and link only. Review and retire products at
 completion. Do not change historical sweep.py evidence.
+
+Standalone sweep compile and link passed at
+37a7daccdc462a3ee7464b6ba8e3559cdb0301e3. No GPU launch.
+Manifest for retirement of /tmp/strata-row-capture-lw_z2sf5
+
+    prefill.cpp 498715 e0647292d54c84d43428ee5f3b844b0709201df54bbae905748353be718ad790
+    prefill.cpp.o 1379000 fe4c0cc583ffd031b04d1c7fb84509a4b05c318c730a93b731a347d60b284776
+    libstrata_prefill.a 8046794 c517b1d5201dd957db0b5034303ea18a2dc9c0e3fa5e9c98b8e0f757ba98d219
+    strata 166077768 95a0594a8e66c6dca2736affe3f10e7079f639d8ff072f60fa8c9a12bd581d4f
+    sweep.o 588704 b4969db042f274011529495b1fbffeeab9c85c20ce45407093167f5792a69594
