@@ -30366,3 +30366,317 @@ time and available concurrent bandwidth are unknown.
 a0404d96e rejected a simple queue replacement. Test
 independent compute overlap with a guarded direct Level
 Zero list before considering the single slab model path.
+
+##### Row prefill direct copy admission
+
+Independent synthetic load using owned native_copy_list.hpp
+from a7a218af56. No model dispatch. At published HEAD run
+timeout 760 /usr/bin/python3 -IB bench/sycl/row_int/prefill_overlap.py
+with HEAD as argument. Use unchanged guard, G21 AOT tools
+and runtime, driver direct submission and offload disabled.
+Bounded qualification of separate explicit Level Zero ordinal
+1 list versus SYCL ordinal 0. Verify endpoint domain and
+identity, 5 s list drains before reuse or release, disjoint
+integer work with exact host oracle, source and destination
+guards and final payload. First trace with parameter validation
+at 256 bytes, then validated 256 MiB, abort on any failure.
+Each phase exercises arms 012. 0 in-order SYCL, 1 direct
+serialized, 2 direct overlapped. Two clean processes warm
+012 then time 012120201 and 102021210. Each batch includes
+four 256 MiB uploads and four sets of 48 independent kernels,
+one wall timer pair, mean clock overhead under 1 us,
+minimum 100 ms. Require lower median for 2 vs each control
+in both processes to consider model validation. Report 1/0
+separately. No inference speed claim. Review sole temporary
+product at failure or completion.
+
+7f98c1dc1e failed compilation. Move the drain try block
+inside the lambda body. Empty temporary directory retired.
+Repeat the full plan without changing gates.
+
+##### Direct copy fixture results
+
+202e66260b046fd9c5ad89ada04c5e88fcdffcfb, component
+158368 bytes SHA256 410acca8d0a764c5c262780620d92f4e00a9dd8b2540a2a05b49a5ca9ce34c37.
+Trace 28354 bytes, all four phases complete and exact.
+No new driver faults. Arm medians 0/1/2 in ms were
+421.733/343.265/174.818 and 421.574/342.868/174.956.
+Serialized direct was faster than SYCL here. Overlap won
+against both controls in both processes. This qualifies a
+bounded PP test on G25, not a model speed or PCIe claim.
+Clock ns then samples in order including three warmups.
+
+    0 20.0156 2.8652 1.66261 0.138791
+    1 20.0146 421.928 343.609 174.914
+    2 20.0136 422.215 343.571 174.773 421.733 343.372 174.737 343.265 174.818 421.334 174.829 422.082 342.876
+    3 19.9896 421.577 343.205 174.992 342.853 421.859 174.956 421.215 174.956 342.868 174.832 343.281 421.574
+
+Verified original inputs and retired the fixture product
+/tmp/strata-row-copy-j8au0ye_/component. Retain source as
+the endpoint qualification and guard for this model trial.
+
+##### Single slab prefill upload
+
+Rebuild the private 110630328d recipe including sweep.cpp
+using the same owned Level Zero helper and endpoint gates
+as 202e66260b. G25 and qualified environment unchanged.
+Mode 0 ordered SYCL, 1 direct after current queue drain,
+2 same direct list with uploads 1..39 advanced. Same
+single device and host slabs. A worker joins the packer
+and waits for the last compute reader before overwriting
+the device slab. begin joins it before check or projection.
+List completion precedes host slab reuse. Join workers and
+drain list before allocation retirement. Only PP changes.
+Review 16 products on failure or after matched controller.
+Keep both serial controls for attribution and compare
+whole schedule separately. First model run requires
+readback and parameter validation before clean runs.
+
+##### Single slab upload comparison
+
+Placement.py at published HEAD, e3f875569754627635740a469d888098b4b298ea
+build. STRATA_ROW_REPEAT=upload series reuse regular
+1/96 then summary 4/16. As 110630328d matched 4096 gate 2,
+paired signed planes compact PV, fixed hidden mask 2,
+fused checks, DFlash2 0.4 INT8 KV, 32769 fresh in 65536.
+Audits 456 using parameter validation, full readback and
+2944 prompt checksums, dual status and packing checks.
+Require direct transfer receipt for all 40 layers and
+17076375552 requested bytes, consistent placement, IDs,
+work and visits. Stop on failure, complete both on speed
+loss. Clean independent first requests in blocks 012 120
+201 210 102 021. Compare 1/0, 2/1, 2/0 separately. Advance
+PP when prompt time and direct first T each improve on
+mean and in at least five of six blocks. Check same TG
+path and report generation, first window and sustained
+times separately. Investigate losses independently, keep
+PP decision. No deployment from this screen. Review at
+failure or after both tasks.
+
+##### Single slab upload results
+
+Plan 5f96ac82f2aa32e688e186bd2f6e3fd270a61bd8, build
+e3f875569754627635740a469d888098b4b298ea, 167268096 bytes,
+SHA256 b18925348d777da64aa49b1155b0284bac9b6097ef3adf1d6c847002962b8bf3.
+All 42 processes passed. Three audits per workload
+matched 2944 checksums, slots, expert bytes, projections,
+and active rows (534992 regular, 894297 summary).
+Regular and summary respectively, PP mean 2115.65 to
+2496.62 and 2112.45 to 2499.12. Select 2 for PP.
+Both 2/0 and 2/1 won 12/12. Direct serialization alone
+lost 12/12. Advancing 39 uploads saves 2.498 and 2.510 s
+over serial direct. This includes changes in synchronization,
+not a physical bus measurement. PP exceeds 2500 only in
+three of twelve samples. End-to-end down 2.296 and 2.230 s.
+Keep TG unchanged. Mean generation up 67.68 and 168.95 ms.
+T1-128 contributes 50.20 and 195.94 ms. Summary improved
+4/6 despite the mean loss. Keep 41484.3 ms tail. Check
+the first window and early tail again before deployment.
+
+Task arm scope prompt ms PP first T s generation ms TG
+done s then intervals ms from REUSED through T1, T128,
+T1024, DONE. Contrast rows show prompt delta ms and wins,
+first T delta s and wins, first window ms, generation ms
+and wins, sustained T1 to DONE ms and wins, three sustained
+intervals ms, completion s, PP decision.
+
+    regular 4 audit 40007.5 819.1 40.070618 13844.1 130.4 53.863774 51.0662 1935.9197 6508.0617 5349.1737
+    regular 5 audit 40233.3 814.5 40.296838 13875 130.1 54.121464 50.4327 1935.9593 6545.8804 5342.7868
+    regular 6 audit 37662 870.1 37.726994 13910.5 129.8 51.584661 52.8958 1973.6153 6518.8062 5365.2459
+    regular 0 clean 15496.3 2114.6 15.555055 11735.6 153.8 27.244368 46.4275 1877.7733 5455.9925 4355.5471
+    regular 1 clean 15650.4 2093.8 15.711726 11955.7 151 27.619571 47.9921 1943.0187 5580.964 4383.8619
+    regular 2 clean 13138 2494.2 13.198597 11898.2 151.7 25.048207 48.7623 1935.695 5526.0542 4387.8608
+    regular 1 clean 15605.6 2099.8 15.66492 11762 153.5 27.38067 46.3539 1908.2146 5465.5031 4342.0324
+    regular 2 clean 13159.6 2490.1 13.218436 11989.5 150.5 25.161875 46.1519 2130.808 5476.291 4336.3393
+    regular 0 clean 15497.1 2114.5 15.555543 11741.8 153.7 27.251449 46.0033 1889.9408 5464.8067 4341.1589
+    regular 2 clean 13116.2 2498.4 13.174773 11749.7 153.6 24.878694 45.8438 1871.1156 5472.9075 4359.8982
+    regular 0 clean 15476 2117.4 15.536178 11748.4 153.6 27.237043 47.6607 1857.8611 5482.5134 4360.491
+    regular 1 clean 15635.6 2095.8 15.695849 11806.9 152.9 27.454945 47.8617 1896.5645 5507.5797 4354.9514
+    regular 2 clean 13111.8 2499.2 13.171367 11719.5 154 24.843668 47.2621 1860.5873 5465.189 4346.5245
+    regular 1 clean 15630.7 2096.5 15.688143 11734 153.8 27.376848 45.3647 1880.438 5467.7873 4340.4792
+    regular 0 clean 15497.4 2114.5 15.557478 11733.9 153.8 27.244421 47.0661 1861.4472 5478.9302 4346.5651
+    regular 1 clean 15615.7 2098.5 15.674339 11760.7 153.5 27.388622 46.545 1887.8023 5460.794 4365.6873
+    regular 0 clean 15501 2114 15.559719 11736.6 153.8 27.2496 46.8614 1869.6486 5474.962 4345.2704
+    regular 2 clean 13087.7 2503.8 13.1564 11749 153.6 24.84995 55.5334 1860.5846 5477.3566 4355.6084
+    regular 0 clean 15464.7 2118.9 15.524287 11726.7 153.9 27.20379 47.2508 1871.4807 5468.8154 4339.206
+    regular 2 clean 13139.3 2494 13.199671 11723.2 154 24.875533 47.4801 1870.5441 5456.285 4349.0325
+    regular 1 clean 15600.6 2100.5 15.660279 11715.6 154.1 27.32886 47.0911 1864.6342 5461.2014 4342.7454
+
+    1/0 134.35 0 0.1345 0 -0.0102 51.9833 1 51.9748 1 25.4201 19.6349 6.9199 0.1865 hold
+    2/1 -2497.6667 6 -2.496 6 1.6375 15.7 4 14.0704 4 24.777 -11.6244 0.9177 -2.4819 advance
+    2/0 -2363.3167 6 -2.3615 6 1.6273 67.6833 2 66.0452 2 50.1972 8.0105 7.8375 -2.2955 advance
+
+    summary 4 audit 40126.8 816.6 40.191595 43121.1 67.1 83.26016 52.5994 2621.2999 14316.1782 26131.0869
+    summary 5 audit 40052.8 818.1 40.115966 42941.1 67.3 83.005828 51.342 2591.4279 14249.6696 26048.7653
+    summary 6 audit 37477.5 874.4 37.540868 42974.6 67.3 80.464552 50.991 2580.0942 14309.8749 26033.7146
+    summary 0 clean 15484.5 2116.2 15.544235 40033.4 72.2 55.529819 47.9199 2527.621 13498.6984 23959.2641
+    summary 1 clean 15664.4 2091.9 15.723291 39888.1 72.5 55.564109 47.3993 2529.0539 13483.7511 23828.0132
+    summary 2 clean 13133.1 2495.1 13.192403 40108.4 72.1 53.253865 47.0622 2570.9533 13582.9709 23907.5371
+    summary 1 clean 15621.4 2097.7 15.6813 40047.4 72.2 55.681008 47.7536 2528.2047 13594.2505 23877.2528
+    summary 2 clean 13124.2 2496.8 13.184823 41484.3 69.7 54.62104 48.1674 3712.6625 13843.5402 23880.0137
+    summary 0 clean 15534.8 2109.4 15.5947 40011.9 72.3 55.559199 47.4717 2518.5519 13510.0495 23935.8978
+    summary 2 clean 13108.3 2499.9 13.168498 39929.5 72.4 53.050745 47.3758 2507.456 13521.518 23853.2726
+    summary 0 clean 15520.8 2111.3 15.581165 40106.9 72.1 55.64055 47.5853 2532.325 13586.8542 23940.2053
+    summary 1 clean 15614.7 2098.6 15.675524 39973.1 72.3 55.600566 48.1483 2548.2064 13481.0869 23895.7481
+    summary 2 clean 13091.5 2503.1 13.150547 39954.2 72.4 53.058075 46.7507 2523.7114 13514.3741 23869.4424
+    summary 1 clean 15615.3 2098.5 15.675046 40004.5 72.3 55.632866 46.7352 2514.1418 13545.626 23898.0517
+    summary 0 clean 15550.7 2107.2 15.609584 40115.4 72.1 55.678524 46.5315 2526.342 13551.7346 23990.8636
+    summary 1 clean 15633.5 2096.1 15.692417 40010.6 72.3 55.656985 46.1346 2533.3609 13495.7354 23935.4716
+    summary 0 clean 15503.5 2113.6 15.563574 40135.1 72.1 55.65364 47.4422 2543.6689 13610.7768 23935.6204
+    summary 2 clean 13135 2494.8 13.193677 40035.8 72.2 53.187463 46.6005 2527.7372 13515.4195 23950.6294
+    summary 0 clean 15479 2117 15.539072 40023.3 72.3 55.514803 47.7012 2520.9023 13507.8085 23947.0201
+    summary 2 clean 13081.6 2505 13.142065 39927.5 72.4 53.023065 48.2476 2502.5322 13501.8489 23876.6199
+    summary 1 clean 15586.1 2102.5 15.64524 40049.3 72.2 55.648445 46.2036 2515.077 13536.3739 23951.7542
+
+    1/0 110.35 0 0.1101 0 -0.3795 -75.5 4 -75.5074 4 -0.2277 -21.5164 -53.7633 0.0346 hold
+    2/1 -2510.2833 6 -2.5101 6 0.3049 244.45 3 245.1799 3 196.168 57.1413 -8.1294 -2.265 advance
+    2/0 -2399.9333 6 -2.4 6 -0.0746 168.95 4 169.6725 4 195.9402 35.6249 -61.8927 -2.2304 advance
+
+Verified and retired /tmp/strata-row-engine-a5xo2he5
+(16 products, 176322581 bytes). Retain mode 2 and the
+same G25 panel and row overlay for the first-layer test.
+Keep native comparison and unified fallback.
+
+##### First-layer prefill staging
+
+Mode 2 still blocks at layer zero to pack and upload
+missing experts. The earlier host staging screen found
+about 92 ms of exposed work on another layout. Test
+after bind_cache, when the exact miss list is known
+and the device slab has no prior readers. STRATA_ROW_FIRST
+0 unchanged, 1 advance host packing only, 2 also advance
+direct copy after packing. Join before first use. Retain
+the same upload schedule for layers 1..39. No extra slab
+or TG path change. Rebuild the pinned G25 private recipe.
+Review after failure or the matched first-layer comparison.
+
+##### First-layer comparison
+
+Build d807b3976f91daf262c2314ad73fba45081a2d55, placement.py at
+published HEAD. Use STRATA_ROW_REPEAT=first, series reuse
+regular 1/96 then summary 4/16. Keep 5f96ac82f2 settings,
+32769 fresh in 65536, DFlash2 0.4 INT8 KV matched 4096
+gate 2 signed paired GDN compact PV, hidden mask 2 and
+fused checks, now upload 2 throughout. Audit 456 then
+clean independent first requests 012 120 201 210 102 021.
+Same validation, readback, PP checksum, traffic, exact
+rows, group, ID and work gates plus nonempty equal layer
+zero misses and expected payload. Stop on validation failure,
+finish both on speed loss. Compare 1/0, 2/1 and 2/0.
+Advance PP if prompt and direct first T each improve on
+mean and in at least 5/6 blocks. Report count over 2500
+and spread. Keep TG unchanged. Check T1-128, late stream
+and full generation separately. Review at end or failure.
+
+##### First-layer results
+
+Plan 4851e21e10217492198bbc5cf08a8d2d56fd3e9e, build
+d807b3976f91daf262c2314ad73fba45081a2d55, 167281024 bytes,
+SHA256 eeeed4b04dc34c04e816dde3783c5500ef0bddb2218a5139ba24ea0851280307.
+All 42 processes passed. All audits matched 2944 prompt
+checksums, weight bytes, slots, projections and work as in
+the previous upload trial. Layer zero missed 225 experts
+and uploaded 377395200 bytes throughout.
+
+Select first mode 2 on upload 2 as the PP comparison base.
+2/0 improves PP and direct first T in all twelve pairs.
+1/0 misses the regular five-win gate. 2/1 misses that gate
+on summary. Do not infer both individual gains everywhere.
+Mean PP 2512.63 regular (2508.8 to 2519.1, six above
+2500) and 2508.63 summary (2498.7 to 2514.4, five above).
+Regular TG 153.70 (153.4 to 154.1), summary 71.87 (70.0
+to 72.4). Only regular meets both rates repeatedly here.
+
+TG code, placement, IDs and work unchanged. Regular 2/0
+generation +15.25 ms with one win. T1-128 +18.38 ms,
+later intervals -2.88 ms together. Summary +50.30 ms
+with four wins, T1-128 -13.69 ms, T1024-DONE +60.74 ms.
+No proven cause. Check the early regular gap and summary
+tails against original upload 0 in a joint matched screen.
+Keep PP choice independent. No general adoption, physical
+context or weak acceptance goal claim. Same columns as
+Single slab upload results.
+
+    regular 4 audit 37541.1 872.9 37.603748 13931.8 129.6 51.484851 50.7783 2003.2582 6531.4061 5346.4386
+    regular 5 audit 37569 872.2 37.633351 13829.3 130.5 51.411121 51.6359 1937.5813 6507.3352 5332.8536
+    regular 6 audit 37662.6 870.1 37.726642 13850.8 130.3 51.526367 51.1946 1934.3391 6509.4154 5355.9705
+    regular 0 clean 13090.4 2503.3 13.148551 11702.1 154.2 24.805276 45.4949 1853.2378 5457.3887 4346.0983
+    regular 1 clean 13066.7 2507.8 13.126441 11739.6 153.8 24.818854 47.3561 1892.907 5463.5138 4335.9923
+    regular 2 clean 13025.7 2515.7 13.084431 11755.4 153.5 24.793833 46.087 1912.495 5451.605 4345.3016
+    regular 1 clean 13047 2511.6 13.107026 11710.2 154.1 24.770005 47.3507 1863.8141 5463.3253 4335.8398
+    regular 2 clean 13061.7 2508.8 13.120341 11745.7 153.7 24.81944 46.6577 1890.2126 5468.7122 4340.1737
+    regular 0 clean 13136.2 2494.5 13.19424 11759.2 153.5 24.907125 46.4372 1856.0095 5497.3077 4359.5682
+    regular 2 clean 13057.1 2509.7 13.114597 11733.6 153.8 24.802984 45.2735 1874.5366 5468.8912 4344.9597
+    regular 0 clean 13096.4 2502.1 13.155626 11717.5 154 24.826533 46.6972 1876.7276 5459.8454 4334.3347
+    regular 1 clean 13064.8 2508.2 13.123873 11727.1 153.9 24.804503 46.6097 1889.2229 5452.6251 4338.7821
+    regular 2 clean 13008.1 2519.1 13.067279 11741.7 153.7 24.762585 46.5074 1868.5485 5469.9277 4356.8292
+    regular 1 clean 13056.2 2509.8 13.115148 11702.8 154.2 24.771922 46.1441 1849.9389 5460.2961 4346.5394
+    regular 0 clean 13104.4 2500.6 13.162948 11719.9 154 24.836736 46.1642 1872.0122 5459.4676 4342.3078
+    regular 1 clean 13084 2504.5 13.142984 11712.8 154.1 24.809419 46.4277 1873.407 5453.8521 4339.1761
+    regular 0 clean 13076 2506 13.134251 11705.4 154.2 24.79334 46.3848 1860.6884 5452.0026 4346.3981
+    regular 2 clean 13059.8 2509.2 13.118863 11715.1 154.1 24.78701 47.042 1854.32 5466.6083 4347.2187
+    regular 0 clean 13089.2 2503.5 13.149103 11764 153.4 24.865701 47.4954 1874.6803 5471.9039 4370.0138
+    regular 2 clean 13038.3 2513.3 13.096625 11768.1 153.4 24.819228 45.5718 1903.4996 5461.8878 4357.2158
+    regular 1 clean 13103.6 2500.8 13.161405 11746.7 153.7 24.862902 45.2671 1875.9921 5484.6311 4340.8735
+
+    1/0 -28.3833 4 -0.028 4 0.0803 -4.8167 3 -4.8773 3 8.6544 -3.2787 -10.253 -0.0328 hold
+    2/1 -28.6 5 -0.0291 5 -0.336 20.0667 0 20.3691 0 9.7217 1.5648 9.0826 -0.0088 advance
+    2/0 -56.9833 6 -0.0571 6 -0.2557 15.25 1 15.4918 1 18.3761 -1.7139 -1.1704 -0.0416 advance
+
+    summary 4 audit 37598.3 871.6 37.663655 43738.1 66.1 81.348593 53.2389 2609.7019 15033.6822 26041.5547
+    summary 5 audit 37525.4 873.2 37.589504 43169.6 67 80.707211 52.0029 2614.7864 14325.5194 26177.4008
+    summary 6 audit 37565.6 872.3 37.630683 43105.4 67.1 80.684363 51.7939 2606.6694 14299.3506 26147.6609
+    summary 0 clean 13124.5 2496.8 13.183943 40101.1 72.1 53.237675 47.4461 2521.5291 13593.5526 23938.6503
+    summary 1 clean 13088.8 2503.6 13.147554 40126.1 72.1 53.227534 46.185 2550.2222 13530.5174 23999.24
+    summary 2 clean 13034.6 2514 13.095434 40049.4 72.2 53.097024 47.9188 2527.7176 13623.9495 23849.9233
+    summary 1 clean 13107.8 2500 13.1668 40080.7 72.2 53.200989 46.6371 2521.7517 13546.9351 23965.5026
+    summary 2 clean 13056.9 2509.7 13.115766 39972.3 72.4 53.041573 46.5444 2506.8811 13539.7202 23879.2065
+    summary 0 clean 13123.8 2496.9 13.182468 40684.7 71.1 53.821063 46.2325 2538.9006 13492.6148 24607.0799
+    summary 2 clean 13064.2 2508.3 13.123801 40020.4 72.3 53.097741 46.5945 2527.8069 13525.1045 23921.0282
+    summary 0 clean 13121.9 2497.3 13.181096 39976.3 72.3 53.110746 46.7469 2510.4103 13508.4176 23910.8223
+    summary 1 clean 13054 2510.3 13.112404 39987.7 72.3 53.05398 46.2315 2506.697 13532.3816 23902.4973
+    summary 2 clean 13032.5 2514.4 13.090659 39994.8 72.3 53.03924 46.2734 2533.1684 13516.4776 23898.9348
+    summary 1 clean 13096.4 2502.1 13.156171 40153.3 72 53.261945 47.6258 2548.7673 13573.2635 23983.7437
+    summary 0 clean 13093.9 2502.6 13.15424 40071.6 72.2 53.178743 47.1466 2573.0577 13562.4934 23888.952
+    summary 1 clean 13113.9 2498.8 13.172678 40290.1 71.8 53.416263 46.624 2528.3623 13633.3544 24081.869
+    summary 0 clean 13132.2 2495.3 13.191855 40128 72.1 53.273413 46.5414 2547.5033 13571.2865 23962.7677
+    summary 2 clean 13114.6 2498.7 13.174769 41297.8 70 54.425114 47.5308 2528.5777 13528.759 25193.0085
+    summary 0 clean 13130.4 2495.7 13.191866 40223.2 71.9 53.36617 49.0142 2542.439 13609.4157 24022.4496
+    summary 2 clean 13072.5 2506.7 13.131312 40152 72 53.237079 46.2684 2527.5713 13625.108 23953.0875
+    summary 1 clean 13110.5 2499.4 13.1742 40240.9 71.9 53.364032 51.1576 2540.5731 13611.2099 24038.0486
+
+    1/0 -25.8833 5 -0.026 5 0.2222 -51.0167 1 -51.2343 1 -6.2444 14.9802 -59.9701 -0.0772 advance
+    2/1 -32.6833 4 -0.033 4 -0.5551 101.3167 4 101.849 4 -7.4418 -11.4238 120.7146 0.0688 hold
+    2/0 -58.5667 6 -0.059 6 -0.3329 50.3 4 50.6147 4 -13.6862 3.5564 60.7445 -0.0084 advance
+
+Verified generated inputs and retired 16 products at
+/tmp/strata-row-engine-7odkavi9 (176347709 bytes).
+Keep the measured sweep source and placement controller
+as the next matched baseline. Its old manifest identifies
+the tested build only. Rebuild and pin before another run.
+Adjust the separate capture.py sweep build to resolve the
+owned native copy header and check the same inputs.
+Run STRATA_ROW_BUILD=sweep timeout 1200 /usr/bin/python3
+-IB bench/sycl/row_int/capture.py with published HEAD.
+Compile and link only. Review and retire products at
+completion. Do not change historical sweep.py evidence.
+
+Standalone sweep compile and link passed at
+37a7daccdc462a3ee7464b6ba8e3559cdb0301e3. No GPU launch.
+Manifest for retirement of /tmp/strata-row-capture-lw_z2sf5
+
+    prefill.cpp 498715 e0647292d54c84d43428ee5f3b844b0709201df54bbae905748353be718ad790
+    prefill.cpp.o 1379000 fe4c0cc583ffd031b04d1c7fb84509a4b05c318c730a93b731a347d60b284776
+    libstrata_prefill.a 8046794 c517b1d5201dd957db0b5034303ea18a2dc9c0e3fa5e9c98b8e0f757ba98d219
+    strata 166077768 95a0594a8e66c6dca2736affe3f10e7079f639d8ff072f60fa8c9a12bd581d4f
+    sweep.o 588704 b4969db042f274011529495b1fbffeeab9c85c20ce45407093167f5792a69594
+
+Verified against original source and retired all five
+standalone products (176590981 bytes). Keep G25 panel and
+overlay for the joint timing repeat, opt native comparison
+and unified fallback. No temporary copy or sweep products
+needed. The direct upload implementation is confined to
+the private row-v1 PP path. Existing application defaults
+and TG controls remain unchanged. Native route and model
+quality, long thinking, agent, RESTORE and physical context
+qualification remain separate.
