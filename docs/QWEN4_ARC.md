@@ -29471,3 +29471,18 @@ lines and terminal marker. Print first differing stages
 across shapes. Stop at first failure. This reproduces the
 failure for attribution only and does not change the
 adoption gate. Discard raw traces after comparison.
+
+##### Matched chunk trace result
+
+d2efe4f7e7c09ddddd736e07658bc433954abfa0 completed 4554.
+All four produced the required geometry and original work
+records and the identical 128-line answer SHA256
+741ef90607688b2c4f53a7c4fc42cfeea4ae219256f3e15f18049618bb185957.
+Both repeats matched 2832/2832 checksums within shape.
+Across shapes 174/177 stage groups differed, starting
+at layer 0 attention HC down output lo in 16/16 slices
+(first slice 1861e8764ef21e09 vs 6a9213832f091c72).
+R, normalized BF16 input and inject projection matched.
+This precedes the first recurrent update. No speed claim.
+Retire /tmp/strata-row-engine-2sueqc4i after verification.
+Replay the same operands and check both outputs independently.
