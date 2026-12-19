@@ -29395,3 +29395,27 @@ Published HEAD engine.py rebuild including sweep and
 generated prefill, sole linked users of sweep.hpp,
 and attention. Pin all 16 products before measurements.
 Review at first failure or after matched comparisons.
+
+##### Inner chunk and loan comparison
+
+Source d675ffc9fa7b41e83c2a6dd455b28d8db86e6bce at /tmp/strata-row-engine-jo63ns95.
+16 pins in placement.py. STRATA_ROW_REPEAT=chunks
+with REUSE signed planes 7, paired GDN 2, compact PV 1.
+32769 fresh, INT8 KV, 65536, DFlash2 0.4, regular 1/96
+then summary 4/16 independent first requests. Baseline 0
+2048, 1 enlarged loan only, 2 enlarged loan and 4096
+compute. Require the exact 2048 allocation and transfers
+as before, larger plan within capacity, 128 or more
+retained slots, identical loan, retained bytes and uploads
+in 1 and 2 and full refill. Check fixed decode work, IDs,
+answers and placement as before. First 345 audit modes
+012 with validation, doorbell, readback, plane 8 and PV 2
+checking finite bitwise parity at each geometry, 160/160/80
+PV calls. Stop on first failure. No whole-model adoption.
+
+Clean 012 120 201 210 102 021. Report 1/0 loan cost,
+2/1 compute and 2/0 combined. For advancement require
+2/1 and 2/0 lower mean prompt, direct first T and done
+and four prompt wins each, no higher mean decode and
+three nonlosing decode pairs per comparison per workload.
+Review at failure or after both for retirement.
