@@ -29872,3 +29872,19 @@ private trial files to ca5e971930. Keep original revisions
 for handoff tests, G25 panel and the checked overlay for
 Unbound work, opt for native control and unified fallback.
 No change to shipping paths.
+
+##### Verify the decode cache handoff
+
+Recover the private e0cc3747ab trial for diagnosis of
+the generation differences (+8.62 and +61.20 ms against
+mode 0). Use its G25 recipe. Opt-in handoff verification
+checks the host and GPU maps, inverse placement and whole
+resident expert records in all 2488 slots against the
+pinned row overlay immediately before relayout and after
+refill and map upload. Independent flat offsets for the
+two expert widths. Exclude unused slot padding. Check
+slot order across processes. Single participant only.
+No change to decode kernels, cache selection or weights.
+The intrusive audit synchronizes and cannot establish
+timing or exclude races alone. Review at failure or after
+the paired independent generation measurements.
