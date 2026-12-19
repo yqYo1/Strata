@@ -30790,3 +30790,13 @@ Manifest for retirement of /tmp/strata-row-capture-lw_z2sf5
     libstrata_prefill.a 8046794 c517b1d5201dd957db0b5034303ea18a2dc9c0e3fa5e9c98b8e0f757ba98d219
     strata 166077768 95a0594a8e66c6dca2736affe3f10e7079f639d8ff072f60fa8c9a12bd581d4f
     sweep.o 588704 b4969db042f274011529495b1fbffeeab9c85c20ce45407093167f5792a69594
+
+Verified against original source and retired all five
+standalone products (176590981 bytes). Keep G25 panel and
+overlay for the joint timing repeat, opt native comparison
+and unified fallback. No temporary copy or sweep products
+needed. The direct upload implementation is confined to
+the private row-v1 PP path. Existing application defaults
+and TG controls remain unchanged. Native route and model
+quality, long thinking, agent, RESTORE and physical context
+qualification remain separate.
