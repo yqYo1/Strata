@@ -29591,3 +29591,17 @@ Original sources and manifests remain reachable on
 feature/sycl. No production or default change. Keep unified
 fallback, native opt control, G25 panel and the checked row
 overlay for the next Unbound comparison.
+
+##### Split the layer 1 boundary
+
+Recover the owned private subchunk probe at fccad16d98
+and the same G25 recipe and 32768-row workload. Replace
+duplicate HC down and router calculations with direct
+2048-row calls inside the 4096 arm. Compare previous R,
+combined expert output, inject, updated residual, gathered
+PLE embedding, PLE key and value before postprocessing,
+then R after PLE. Hold the cache loan fixed. Separately
+cap the PLE batch at 2048 to test its contribution. Do
+not infer a speed gain from the synchronized probes.
+Review the new build for retirement or a clean matched
+test at first failure or completion.
