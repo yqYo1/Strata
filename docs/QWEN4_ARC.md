@@ -29750,3 +29750,23 @@ testing reuse of the 128 MiB HC gate allocation in the
 4096-row layer-major path. Verify in-order lifetimes and
 actual cache reservations. G25 panel, native control,
 unified fallback and the row overlay remain required.
+
+##### Layer-major HC gate scratch
+
+Use the measured private d964f4b290 4096 compute path
+for development. Its larger reservation added 407179264
+requested upload bytes and 138 to 166 ms in the loan
+control. Test recovering 134217984 bytes (4096 by 8192
+FP32 plus allocator guard) in prefill only. In the G25
+layer-major path PLE completes before HC up writes gated.
+Inject reads xn16, the mix consumes gated, then GDN, QSA
+or FFN projections reuse the region. The next half and
+chunk are ordered on the same queue. Require the shared
+in-order queue, no KV prefetch, correct region capacity,
+alignment and row geometry. Relayout waits for queue
+completion. No cache resizing during decode. This is an
+independent trial on the pinned Niko source using its
+existing scratch lifetime pattern. No external code.
+Mode 0 separate, 1 reuse with original reservation,
+2 also shrink the reservation. Build with the same pins,
+review after validation and matched runs or first failure.
