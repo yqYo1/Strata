@@ -31863,3 +31863,17 @@ products before further trials. Retain G25 panel and
 overlay to isolate CPU expert work at short widths,
 opt reference and unified fallback. Physical context,
 agent sessions, RESTORE and full model validation open.
+
+##### Recheck sparse CPU column splitting
+
+Restore owned engine_host.cpp exactly from 20bf8b6713.
+Earlier 88c1ee2771 saved 0.33 to 0.37 ms/window CPU
+on summary but added 0.31 to 0.37 notification wait.
+Control wait was 15.02 to 15.03. Short 3 in 0c9d1a1860
+now measures 14.54 to 14.57, with 12.42 to 12.44
+CPU pool wall including dispatch and worker waits.
+Test whether earlier CPU completion helps this changed
+pipeline. Six disjoint tasks at one to three CPU jobs,
+same AVX2 arithmetic. No changes to PP or GPU code.
+Build private G25 engine.py with published HEAD. Review
+products after matched trials or on failure.

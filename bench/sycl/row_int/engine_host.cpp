@@ -92,6 +92,86 @@ static void scheduled(void* data,int i) noexcept {
     rows(b,b.tasks[i]);
 }
 
+// Each projection stores complete 16-output tiles. Keep the original K
+// order and both rows of a token pair together in every tile.
+struct Columns {
+    Batch& batch;
+    int slices;
+    alignas(64) float hidden[3][8][512];
+    Columns(Batch& b,int n):batch(b),slices(n) {}
+};
+
+static Projection slice(Projection p,int index,int slices,int& first) {
+    const int tiles=p.n/16;
+    const int start=tiles*index/slices;
+    const int blocks=start*(p.k/32);
+    first=start*16;
+    p.n=16*(tiles*(index+1)/slices-start);
+    p.low+=64*blocks;
+    if(p.high) p.high+=32*blocks;
+    p.tags+=16*blocks;
+    p.unit+=first;
+    return p;
+}
+
+template<int N,bool Down>
+static void columns(Columns& group,int job,int index,int t,decode::Workspace& w) {
+    const int layer=group.batch.layer;
+    auto& j=group.batch.jobs[job];
+    const std::span<const uint8_t> blob(j.blob,Layout::stride(layer));
+    const float* sign=rotations.data()+layer*(2048+512);
+    int first;
+    if constexpr(!Down) {
+        auto gate=slice(Layout::projection(blob,layer,0),index,group.slices,first);
+        auto up=slice(Layout::projection(blob,layer,1),index,group.slices,first);
+        for(int r=0;r<N;++r)
+            decode::decode_prepare(2048,static_cast<const float*>(j.nact[t+r]),sign,
+                float(1./std::sqrt(2048.)),w.rotated,w.a+r*2048,&w.step[r]);
+        decode::project_rows<N>(gate,w,w.gate,w.a,w.step);
+        decode::project_rows<N>(up,w,w.up,w.a,w.step);
+        for(int i=0;i<N*gate.n;++i)
+            if(!std::isfinite(w.gate[i])) throw std::range_error("row column gate");
+        for(int r=0;r<N;++r)
+            decode::decode_handoff(gate.n,w.gate+r*gate.n,w.up+r*gate.n,group.hidden[job][t+r]+first);
+    } else {
+        auto down=slice(Layout::projection(blob,layer,2),index,group.slices,first);
+        for(int r=0;r<N;++r)
+            decode::decode_prepare(512,group.hidden[job][t+r],sign+2048,
+                float(1./std::sqrt(512.)),w.rotated,w.a+r*512,&w.step[r]);
+        float result[N*2048];
+        decode::project_rows<N>(down,w,result,w.a,w.step);
+        for(int r=0;r<N;++r)
+            std::memcpy(j.out[t+r]+first,result+r*down.n,down.n*sizeof(float));
+    }
+}
+
+template<bool Down>
+static void column_worker(void* data,int i) noexcept {
+    auto& g=*static_cast<Columns*>(data);
+    const int job=i/g.slices, index=i%g.slices;
+    try {
+        decode::Workspace w;
+        const int n=g.batch.jobs[job].nt;
+        int t=0;
+        for(;t+1<n;t+=2) columns<2,Down>(g,job,index,t,w);
+        if(t<n) columns<1,Down>(g,job,index,t,w);
+    } catch(...) { g.batch.failed.store(true); }
+}
+
+static void split_columns(cpu::ExpertPool& pool,Batch& batch,int count,bool audit) {
+    // run_range waits for all workers before the hidden transform reads
+    // across columns. Both phases must finish before the doorbell advances.
+    Columns group{batch,6/count};
+    if(audit) {
+        std::memset(group.hidden,255,sizeof(group.hidden));
+        for(int i=0;i<count;++i)
+            for(int t=0;t<batch.jobs[i].nt;++t)
+                std::memset(batch.jobs[i].out[t],255,2048*sizeof(float));
+    }
+    pool.run_range(6,column_worker<false>,&group);
+    if(!batch.failed.load()) pool.run_range(6,column_worker<true>,&group);
+}
+
 static bool compare(cpu::ExpertPool& pool,Batch& b,int count,int tasks) {
     // Replay before the doorbell publishes this layer. The reference uses
     // disjoint storage and the same input and blob pointers as the workers.
@@ -137,7 +217,7 @@ bool serve(cpu::ExpertPool& pool,int layer,cpu::ExpertJobMulti* jobs,int count) 
     static const int mode=[] {
         const char* v=std::getenv("STRATA_ROW_POOL");
         if(!v) return 0;
-        return (*v>='0' && *v<='3' && !v[1]) ? *v-'0' : -1;
+        return (*v>='0' && *v<='4' && !v[1]) ? *v-'0' : -1;
     }();
     static const bool audit=std::getenv("STRATA_ROW_POOL_CHECK")!=nullptr;
     if(mode<0 || (!mode && audit)) return false;
@@ -152,7 +232,14 @@ bool serve(cpu::ExpertPool& pool,int layer,cpu::ExpertJobMulti* jobs,int count) 
     Batch batch;
     batch.layer=layer;
     batch.jobs=jobs;
-    if(!mode) pool.run_range(count,whole,&batch);
+    if(mode==4) {
+        if(count<=3) split_columns(pool,batch,count,audit);
+        else pool.run_range(count,whole,&batch);
+        if(audit && !batch.failed.load()) {
+            for(int i=0;i<count;++i) batch.tasks[i]={i,0,jobs[i].nt};
+            if(!compare(pool,batch,count,count)) return false;
+        }
+    } else if(!mode) pool.run_range(count,whole,&batch);
     else {
         int tasks=0;
         for(int i=0;i<count;++i) {
