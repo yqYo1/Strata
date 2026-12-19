@@ -116,6 +116,37 @@ def sources():
         attention:pv_heads.render(attention),
         PREFILL:timed_prefill(cached_prefill()),
         CORE.parent/"program/generate.cpp":patch(CORE.parent/"program/generate.cpp","window_policy.hpp",[
+            ("const DecSnap ds0 = dec_snap();", """const DecSnap ds0 = dec_snap();
+            struct RowWindow {
+                int width;
+                int64_t emitted;
+                double elapsed, verify, commit, draft;
+                DecSnap counters;
+            };
+            const bool row_windows = dec_timing && std::getenv("STRATA_ROW_WINDOWS");
+            std::vector<RowWindow> row_samples;
+            if (row_windows) row_samples.reserve(4096);"""),
+            ('                if (eos) { finish = "stop"; break; }\n                if (stop_req.load())',
+             """                if (row_windows) {
+                    row_samples.push_back({int(T), produced_n,
+                        std::chrono::duration<double,std::milli>(Clock::now()-d0).count(),
+                        dt_run,dt_commit,dt_draft,dec_snap()});
+                }
+                if (eos) { finish = "stop"; break; }
+                if (stop_req.load())"""),
+            ("if (dec_timing && dec_windows > 0) {",r"""if (row_windows) {
+                if (row_samples.size()!=size_t(dec_windows) || dec_windows>4096)
+                    throw std::runtime_error("unexpected decode samples");
+                for (const auto& w:row_samples) {
+                    const auto& v=w.counters;
+                    std::fprintf(stderr,"ROWWIN %d %lld %.6f %.6f %.6f %.6f %.6f %.6f %.6f %.6f %lld %lld %lld\n",
+                        w.width,(long long)w.emitted,w.elapsed,w.verify,w.commit,w.draft,
+                        v.wait-ds0.wait,v.pool-ds0.pool,v.host-ds0.host,v.run-ds0.run,
+                        (long long)(v.misses-ds0.misses),(long long)(v.entries-ds0.entries),
+                        (long long)(v.hits-ds0.hits));
+                }
+            }
+            if (dec_timing && dec_windows > 0) {"""),
             ("auto adapt = [&](const std::vector<float>& usage_snap) -> bool {\n            if (!pending.empty()) return true;",
              "auto adapt = [&](const std::vector<float>& usage_snap, int limit = -1) -> bool {"
              " if (limit < 0) limit = o.adapt_swaps;\n            if (!pending.empty()) return true;"),

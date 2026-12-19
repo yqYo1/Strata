@@ -27905,3 +27905,19 @@ pins. Indexed clean samples under 8c310981a1 and
 Use the retained panel's explicit paired register setting
 for the next native comparison. Rebuild the private row
 binary and pin products first.
+
+##### Native paired GDN handoff diagnosis
+
+Use original G25 pipeline vs paired register QK from
+patch 27 via STRATA_QWEN4_PREFILL_GDN=0/2. Rebuild the
+16-product row-v1 engine as in the compact score trial.
+No GDN rewrite or per-call GDN output. Previous summary
+decode deltas +90.75 and +181.275 ms per request require
+checking placement, timing and work by window. Buffer
+the existing generator's cumulative snapshots only in
+the diagnostic arm, report after decode. Source is this
+fork's own instrumentation on the pinned MIT G25 base.
+No change to prefill kernels or verifier. Private build
+only, engine.py with published HEAD and existing overlay.
+Keep for matched timing checks after pinning products.
+Retire after the two workloads or at failed review.
