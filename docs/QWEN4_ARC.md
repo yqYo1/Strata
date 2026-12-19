@@ -27583,3 +27583,205 @@ two-arm harness for GDN control revalidation. New modes
 0 live, 1 combined, 2 compare. Render checked only.
 Rebuild, commit fresh product pins and verify before use.
 Recover four-arm trial from df78b1812d.
+
+##### Register recurrence with delayed output reduction
+
+On the last regular profile the 30 sampled GDN calls
+cost about 93 ms per 2048-token slice, about 1.49 s
+if representative of 16 slices. This is queue time.
+G8 paired QK saved 788 ms on code but lost its TG gate.
+B570 automatic paired selection requires HV 48. Unbound
+uses 32. Retest local patch 27 from c611002c2e on MIT
+Niko G25 with row-v1. New independent prefill change
+publishes the previous output partial with the next dot.
+Alternate two SLM banks, since barrier t+1 must precede
+reuse at t+2. One final barrier drains the last output.
+2049 barriers vs 4096 per chunk at 2 Ki rows. Keep FMA
+and four-way sum order. Compare pipeline 0, register 1,
+paired 2, delayed 3 and paired delayed 4. No decode edits.
+
+Private engine.py published HEAD as for score trial,
+same G25 and overlay pins. Recompile prefill kernels
+alongside host and prompt units. No shared header edits.
+Keep 18 products for manifest verification and prefill
+parity then matched comparisons. No qualification from
+build alone. Review at first failure or after both series.
+
+##### Row-v1 register and delayed GDN comparison
+
+179d50a8ca built 18 pinned products at /tmp/strata-row-engine-gcnn4cbd.
+Use placement.py with published HEAD, STRATA_ROW_REPEAT=gdn
+and other INT8 score series settings unchanged. Check first,
+PV 2 and GDN 5. Require finite control state, raw FP32 and
+normalized FP16, untouched padding and exact bits after
+restoring the input state for each alternate. All 480
+chunks and all 160 QSA checks, same 32 generated and
+doorbell checks as score trial. Then regular at 1/96
+using combined PV 1 and 32769 fresh, 65536 context,
+DFlash2 0.4. Separate processes 0123443210 profile with
+shifts 0 then 8, then clean 0123443210. Stop on mismatch,
+identity issue or fault. Require prior ID, answer and
+placement checks. Compare 1/0, 2/1, 3/1, 4/2, 4/3 and
+each against 0. Require both sampled recurrence totals
+lower with mean profile overhead per arm below 5% and
+both clean prompt times lower vs 0 to advance any arm.
+If one passes, repeat series on summary 4/16. Report
+first T, decode and elapsed separately. Defer adoption
+on any mean decode loss for matched additional pairs.
+Review products for retirement after result.
+
+810fd25aa8 stopped after coverage 480/160, before
+the audit ID gate. The local trace list shadowed the
+return-shape flag. No qualifying result. Rename only the
+local list, keep all 18 products from 179d50a8ca with
+original pins. Restart the full plan unchanged.
+
+##### Row-v1 GDN profile and clean results
+
+Controller 002648a941 build 179d50a8ca executable SHA256
+cf20286b598a409ca027b71cbc81fb31960b35607c1030dfb2aa4cc0da163eb3.
+Audit passed all 480 chunks per alternate, state including
+conv, 4026531840 raw FP32 and as many live normalized FP16
+elements each plus padding, all exact. All 160 PV checks,
+32 generated, previous ffefb2b0 digest, 20/47 drafts and
+10676/19200 hits. Every subsequent process verified 480
+GDN and 160 PV calls. Prior score trial work, IDs and
+regular answer unchanged. Same columns as INT8 score and
+maxima results, last profile field now GDN recurrence
+count/ns. Mean observer overhead <=1.84% per arm.
+
+    regular 0 profile 16707.4 1961.3 16.765918 11951.9 151 28.671335
+    regular 1 profile 16050.7 2041.6 16.108859 11871 152.1 27.933292
+    regular 2 profile 15997.4 2048.4 16.05669 11906.6 151.6 27.916303
+    regular 3 profile 16073.7 2038.7 16.132989 11860.1 152.2 27.945419
+    regular 4 profile 15978.5 2050.8 16.038645 11886.9 151.8 27.876869
+    regular 4 profile 16050.9 2041.6 16.109855 11891.5 151.8 27.954068
+    regular 3 profile 16140.2 2030.3 16.201535 11909.1 151.6 28.062408
+    regular 2 profile 15952.5 2054.2 16.012776 11893.9 151.8 27.858748
+    regular 1 profile 16079.3 2038 16.138816 11881.2 151.9 27.972168
+    regular 0 profile 16766.4 1954.4 16.826227 11945.8 151.1 28.724176
+    regular 0 clean 16511.7 1984.6 16.571711 11909.2 151.6 28.433563
+    regular 1 clean 15856.4 2066.6 15.914957 11948.9 151.1 27.8173
+    regular 2 clean 15747.1 2080.9 15.808271 11907.9 151.6 27.667477
+    regular 3 clean 15880.4 2063.5 15.958483 11954.3 151 27.846363
+    regular 4 clean 15738.4 2082.1 15.7987 11897.3 151.7 27.647966
+    regular 4 clean 15824.6 2070.8 15.883422 11902.2 151.7 27.738777
+    regular 3 clean 15865.8 2065.4 15.926605 11915.9 151.5 27.794099
+    regular 2 clean 15762.8 2078.9 15.821952 11933.1 151.3 27.707719
+    regular 1 clean 15827.3 2070.4 15.887067 11909 151.6 27.748884
+    regular 0 clean 16486.8 1987.6 16.545892 11898.8 151.7 28.397572
+
+    1067 1117760 15395120833 30/92578594
+    1067 1139115 14732078646 30/50924998
+    1067 1172865 14643553646 30/45618075
+    1067 1116614 14770725000 30/52749062
+    1067 1147656 14656274323 30/46727079
+    1067 1344896 14661276822 30/46567553
+    1067 1143750 14750545677 30/52704952
+    1067 1134011 14637076666 30/45377761
+    1067 1122865 14731061197 30/50868440
+    1067 1130417 15414900833 30/92452397
+
+    summary 0 profile 16708.3 1961.2 16.768328 40020.1 72.3 56.740298
+    summary 1 profile 16120.8 2032.7 16.180794 40232.3 71.9 56.365042
+    summary 2 profile 15993.6 2048.9 16.052796 40291.2 71.8 56.296496
+    summary 3 profile 16109.7 2034.1 16.170339 40917.1 70.7 57.039147
+    summary 4 profile 16086.9 2037 16.150771 49569.1 58.3 65.667869
+    summary 4 profile 16020.6 2045.4 16.080263 41126.9 70.3 57.159339
+    summary 3 profile 16110.5 2034 16.171057 40181.1 72 56.303739
+    summary 2 profile 16031.9 2044 16.09396 40074.3 72.2 56.118166
+    summary 1 profile 16103.4 2034.9 16.164149 40111.5 72.1 56.227638
+    summary 0 profile 16728.7 1958.9 16.787559 40161.6 72 56.902
+    summary 0 clean 16508 1985 16.569248 40177.4 72 56.698176
+    summary 1 clean 15834.3 2069.5 15.901397 40157.4 72 56.003886
+    summary 2 clean 15766 2078.5 15.825889 40274.5 71.8 56.056567
+    summary 3 clean 15860.5 2066.1 15.920016 40214.6 71.9 56.092387
+    summary 4 clean 15769.3 2078 15.829152 41090.8 70.4 56.876477
+    summary 4 clean 15761 2079.1 15.821108 40101.9 72.1 55.877669
+    summary 3 clean 15889.8 2062.3 15.94934 40099.3 72.1 56.001319
+    summary 2 clean 15782.2 2076.3 15.84128 40308.4 71.7 56.102891
+    summary 1 clean 15899.4 2061 15.958877 40016.6 72.3 55.927768
+    summary 0 clean 16482.6 1988.1 16.541867 40224 71.9 56.718789
+
+    1067 1175000 15392497291 30/92576354
+    1067 1125365 14741741354 30/51237919
+    1067 1160781 14647804010 30/45558803
+    1067 1143125 14772883490 30/53021565
+    1067 1177135 14690192969 30/46719845
+    1067 1313021 14669752604 30/46615312
+    1067 1120729 14765555885 30/52703279
+    1067 1171928 14653887656 30/45383854
+    1067 1138073 14736941510 30/50844842
+    1067 1162552 15403299896 30/92473023
+
+All four alternatives clear both PP and recurrence
+gates vs pipeline 0 on both workloads. Register 1 saves
+41.3 to 41.7 ms sampled per 30 calls. Pair 2 saves another
+5.3 to 5.7 ms and 64.5 to 117.2 ms clean prompt vs 1.
+Pair 4 also wins vs 3 on these measures. Delay loses
+1.78 to 1.86 ms at 3/1 and 1.10 to 1.24 ms at 4/2.
+Reject delayed publication despite fewer barriers and
+mixed clean PP. Pair 2 vs 0 saves 764.6/724.0 ms regular,
+742.0/700.4 ms summary with lower first T and done
+in all four comparisons. Decode deltas -1.3/+34.3 and
++97.1/+84.4 ms. Hold 2 for preservation, no adoption.
+Arm 1 also loses mean regular decode. No saturation claim.
+
+Keep the same 18 products and original settings. Repeat
+regular then summary using STRATA_ROW_REPEAT=preserve,
+clean independent pairs 20 02 02 20 on each with all prior
+safety and work checks. No profiling. Require lower
+mean prompt, first T and elapsed, no higher mean decode
+ms and at least two of four nonlosing decode pairs on
+each for preservation. Preserve prior losses separately.
+Retire this build after the two comparisons.
+
+##### Paired register decode preservation results
+
+8c310981a1, same executable, clean work and columns above.
+All 16 launch, coverage, placement, ID and answer gates
+passed. Independent first requests. Keep all pairs.
+
+    regular 2 clean 15778.2 2076.9 15.836566 11900.1 151.7 27.689973
+    regular 0 clean 16492.6 1986.9 16.555548 11953.5 151 28.458293
+    regular 0 clean 16529.6 1982.4 16.589686 11895.3 151.7 28.437252
+    regular 2 clean 15744.4 2081.3 15.803735 11888.7 151.8 27.645188
+    regular 0 clean 16478.1 1988.6 16.536889 11902.4 151.6 28.39213
+    regular 2 clean 15765 2078.6 15.823636 11921.4 151.4 27.698351
+    regular 2 clean 15738.9 2082 15.798988 11902 151.7 27.653333
+    regular 0 clean 16478.2 1988.6 16.538329 11925.3 151.4 28.415625
+
+    summary 2 clean 15750.5 2080.5 15.810229 40201.4 71.9 55.964192
+    summary 0 clean 16546.5 1980.4 16.606505 40302.1 71.8 56.860356
+    summary 0 clean 16498 1986.2 16.558525 40235.9 71.9 56.745859
+    summary 2 clean 15781.9 2076.4 15.841253 40345.5 71.7 56.139279
+    summary 0 clean 16515.3 1984.2 16.57661 40238.1 71.9 56.766264
+    summary 2 clean 15760.6 2079.2 15.821632 40883.5 70.7 56.655946
+    summary 2 clean 15790.5 2075.2 15.850304 40352.8 71.7 56.155059
+    summary 0 clean 16577.6 1976.7 16.638109 40282 71.8 56.871655
+
+Mean 2 minus 0, prompt ms, direct first T seconds, decode
+ms, elapsed seconds and nonlosing decode pairs
+
+    regular -738.000 -0.739382 -16.075 -0.754114 3/4
+    summary -763.475 -0.764083 +181.275 -0.582415 1/4
+
+Regular passes this repeat. Summary fails decode again.
+Even excluding the +645.4 ms pair would leave a positive
+mean delta, so keep the full comparison. Faster PP in all
+eight pairs does not qualify adoption. Recheck with native
+G25 kernels without the experimental dispatch or per-call
+logging. Isolate decode timing by stage on identical windows
+and compare early vs later changes before attributing a
+resource or changing handoff. No default change. Keep
+native paired mode available. Retire the delayed prototype,
+its controller and 18 products at /tmp/strata-row-engine-gcnn4cbd
+after comparison to 179d50a8ca and original manifest.
+
+Verified all generated units, source and recipe. Retired
+18 products totaling 176349286 bytes against original
+pins. Indexed clean samples under 8c310981a1 and
+18623212e4. Removed delayed kernel and trial controls.
+Use the retained panel's explicit paired register setting
+for the next native comparison. Rebuild the private row
+binary and pin products first.
