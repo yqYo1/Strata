@@ -30680,3 +30680,219 @@ the private row-v1 PP path. Existing application defaults
 and TG controls remain unchanged. Native route and model
 quality, long thinking, agent, RESTORE and physical context
 qualification remain separate.
+
+##### Joint prefill handoff repeat
+
+The two serial screens found a regular T1 to T128 shift
+of +50.20 and +18.38 ms, but different later intervals.
+Rebuild the unchanged private model code from the merged
+4d4e4c9d99 tree with engine.py at published HEAD. Compare
+the original ordered path with the two selected prefill
+scheduling changes together using finer client landmarks.
+Keep the controller outside the model build. Hold 16
+products for matched direct stream comparisons, review
+at failure or completion. This isolates the combined
+selection after the individual 5f96ac82f2 and 4851e21e10
+comparisons. G25, row overlay and TG paths unchanged.
+
+##### Joint handoff comparison
+
+Build 955e4948dd107f43137452ad8fd279d82b7f2d81. Placement.py at
+published HEAD with STRATA_ROW_REPEAT=joint in series
+reuse. Regular 1/96 then summary 4/16. Keep 4851e21e10
+conditions with 32769 fresh in 65536, matched 4096 gate 2,
+signed paired GDN compact PV, INT8 KV DFlash2 0.4 and
+hidden mask 2 with fused checks. Compare upload 0 without
+first staging against upload 2 first 2. Audits 46 with
+full readback, PP checksums, projection and packing bits,
+validation and counters. Require IDs, placement, traffic,
+work and visits unchanged. Stop on any error. Clean pairs
+02 20 20 02 20 02 02 20 independent first requests.
+Complete both on speed losses. Confirm PP if prompt and
+direct first T each improve in mean and at least 7/8.
+Record counts above both targets. Check generation, T1-128,
+T128-DONE and T1-DONE separately. Flag reproducible loss
+if mean rises in both orders and at least six pairs slow.
+Keep all tails. No equivalence claim from a missed flag.
+Use finer landmarks to localize, preserving PP selection
+independently. Review products at failure or completion.
+
+##### Joint handoff results
+
+Plan 6dd26b852c65ef828595ba2979a789b52c47f271, build 955e4948dd107f43137452ad8fd279d82b7f2d81, 167281024 bytes
+6c8d2858d5d40be096ffd5c0d5d93d8fbefddcba6369f0efd8dd46f58e27e898. Both 18-process runs passed.
+Identical IDs, work, placement, 2944 prompt checksums and slot
+and projection audits. Regular 235 windows 534992 hits / 582080,
+summary 1129 windows 894297 / 1193280. Audits excluded from means.
+Rows show prompt ms, PP, first T seconds, generation ms, TG,
+DONE seconds and ms from reuse to first, then to tokens
+2 9 17 32 64 128 256 512 1024 and DONE. Stats index from 1,
+control, candidate, delta, 02 delta, 20 delta, median paired
+delta, positive deltas.
+
+    regular 4 audit 40280.6 813.5 40.343329 13852 130.3 54.144778 50.6826 89.1619 0.03 265.2669 157.9823 476.8112 961.7697 1193.7365 1817.1241 3494.5024 5345.0641
+    regular 6 audit 37525 873.3 37.588333 13849.9 130.3 51.387551 50.8276 91.9686 0.0288 265.3396 158.9188 477.0317 938.9909 1199.4104 1815.7895 3510.8274 5340.9116
+    regular 0 clean 15541.4 2108.5 15.601226 11734.4 153.8 27.288296 47.4238 83.9621 0.0245 252.9332 156.3078 495.905 892.0799 1107.5528 1513.4148 2841.8686 4343.0217
+    regular 2 clean 13007.5 2519.2 13.065374 11795.9 153 24.815583 45.7973 84.6378 0.0244 250.0875 156.4028 467.0215 910.5739 1180.4133 1512.9433 2838.1624 4349.9425
+    regular 2 clean 13029.8 2514.9 13.088278 11704.9 154.2 24.747485 45.7857 83.844 0.0246 252.2597 153.9693 469.0721 899.1513 1117.8679 1508.8787 2835.6156 4338.5237
+    regular 0 clean 15499.4 2114.2 15.558705 11864.3 152.1 27.376512 46.5656 84.6689 0.0253 253.3859 161.4177 563.1703 890.6898 1108.3459 1511.6355 2852.5464 4391.9216
+    regular 2 clean 13056.4 2509.8 13.117424 11709.9 154.1 24.778737 48.6976 84.7182 0.0248 254.9547 158.7226 461.8233 902.4695 1112.088 1511.9983 2835.2925 4339.2217
+    regular 0 clean 15544.8 2108 15.603162 11729 153.9 27.286343 45.8933 83.6454 0.0248 260.7815 161.8987 473.1015 893.9604 1110.075 1511.5844 2840.8109 4347.2979
+    regular 0 clean 15457.8 2119.9 15.516087 11737.5 153.8 27.207466 46.2541 85.3125 0.0253 255.0237 151.8973 499.9007 895.728 1105.444 1512.9372 2837.7911 4347.3189
+    regular 2 clean 13061.1 2508.9 13.11931 11903.7 151.6 24.977392 45.8009 83.4649 0.0253 258.3092 155.1354 466.867 904.1434 1105.9551 1511.8629 2859.1147 4513.204
+    regular 2 clean 13010.8 2518.6 13.070842 11715.5 154.1 24.738901 47.5056 86.0004 0.022 253.6494 156.2709 465.0342 892.5067 1114.4329 1515.5859 2832.9716 4351.5854
+    regular 0 clean 15474.2 2117.7 15.531958 11718.3 154 27.204299 46.0595 84.259 0.0247 266.5579 156.8592 467.1598 891.5641 1107.5199 1514.8853 2839.0948 4344.4157
+    regular 0 clean 15488.3 2115.7 15.547209 11734.4 153.8 27.235458 46.2545 84.1912 0.0241 258.2104 155.0795 470.7629 912.6196 1106.5567 1513.8805 2839.5675 4347.3565
+    regular 2 clean 13032 2514.5 13.090965 11773.9 153.3 24.818659 46.2961 85.7614 0.0213 258.2551 155.4133 472.9896 899.6984 1116.141 1510.7868 2882.5464 4346.0806
+    regular 0 clean 15454.2 2120.4 15.51336 11744.3 153.7 27.210742 47.0167 85.5544 0.0246 277.6844 154.9446 465.0626 902.7988 1108.204 1511.141 2844.8595 4347.1085
+    regular 2 clean 13062.1 2508.7 13.122328 11732.9 153.8 24.807476 47.9026 84.5908 0.0251 271.7051 156.7713 469.0149 898.8003 1114.161 1510.6694 2837.6174 4341.7926
+    regular 2 clean 13063.1 2508.5 13.120962 11785.8 153.2 24.860894 45.9065 85.4169 0.0253 256.9881 158.705 466.073 898.5978 1110.5021 1512.4283 2860.7649 4390.4302
+    regular 0 clean 15477.8 2117.2 15.536968 11724 154 27.214786 46.2813 83.1982 0.0249 259.4689 156.0688 467.0201 904.1513 1109.869 1510.7634 2839.2451 4348.0089
+
+    1 15492.2375 13040.35 -2451.8875 -2444.75 -2459.025 -2459.85 0
+    2 2115.2 2512.8875 397.6875 396.7 398.675 399.75 8
+    3 15.5511 13.0994 -2.4516 -2.445 -2.4583 -2.4587 0
+    4 11748.275 11765.3125 17.0375 63.95 -29.875 18.35 4
+    5 153.6375 153.4125 -0.225 -0.85 0.4 -0.2 4
+    6 27.253 24.8181 -2.4348 -2.3807 -2.489 -2.4411 0
+    7 46.4686 46.7115 0.2429 -0.2881 0.7739 -0.1666 4
+    8-13 1887.398 1866.2579 -21.1401 -11.5794 -30.7008 -11.5819 0
+    14-17 9814.5054 9852.4476 37.9423 75.8425 0.042 28.4269 5
+    8-17 11701.9034 11718.7056 16.8022 64.2632 -30.6588 17.582 4
+
+    summary 4 audit 40060.4 818 40.124523 43125 67.1 83.197545 52.1043 65.0786 315.0993 138.1274 288.5553 603.6922 1187.6655 2338.89 4530.8795 7473.7988 26131.2353
+    summary 6 audit 37506.9 873.7 37.569451 43037.7 67.2 80.556821 50.4004 91.4591 306.8485 142.7679 300.2082 598.1182 1186.7583 2322.5556 4495.9243 7478.6949 26064.0344
+    summary 0 clean 15511.6 2112.5 15.570641 39981.4 72.3 55.50538 46.6947 80.1351 280.4881 126.6321 274.7672 583.5811 1186.6543 2289.4116 4300.6333 6949.5029 23862.9331
+    summary 2 clean 13079 2505.5 13.137479 40042 72.2 53.133546 46.029 60.2843 283.336 125.1506 269.4284 587.4498 1184.9386 2278.0207 4304.6095 6938.5505 23964.299
+    summary 2 clean 13070.6 2507.1 13.130452 40190.3 72 53.273746 47.129 61.7413 291.5498 129.7282 279.2196 607.2694 1188.8759 2285.4269 4341.2426 6950.6918 24007.5488
+    summary 0 clean 15502.6 2113.8 15.562589 40054.8 72.2 55.569925 47.5159 61.0573 286.0708 127.1976 275.6789 595.3582 1170.3113 2263.5921 4308.6357 6938.8698 23980.5643
+    summary 2 clean 13073.3 2506.6 13.133297 40052.1 72.2 53.13787 47.6305 64.8946 291.2997 130.4978 287.0416 592.5404 1169.664 2287.5617 4326.7408 6967.9988 23886.3328
+    summary 0 clean 15468.9 2118.4 15.527463 41127.3 70.3 56.611981 46.3583 60.751 300.3568 134.8753 277.6137 591.1057 1170.8424 2276.3446 4394.3849 6938.6832 24939.5604
+    summary 0 clean 15491.2 2115.3 15.549862 40163.5 72 55.66662 46.8161 61.5336 293.3139 131.1257 275.4024 587.945 1209.4702 2296.097 4315.3677 6975.5125 23970.9899
+    summary 2 clean 13052.4 2510.6 13.11181 40034.7 72.2 53.100604 46.0184 60.7241 289.2884 131.7253 275.5063 593.4393 1186.1468 2256.0391 4304.5085 6923.7466 23967.6689
+    summary 2 clean 13076.1 2506 13.135161 40178.2 72 53.267074 46.4015 59.6735 292.1626 134.286 283.9455 605.5185 1181.1243 2286.1107 4368.5664 6983.1322 23937.3934
+    summary 0 clean 15524.3 2110.8 15.583674 40010.1 72.3 55.546947 46.8864 60.6839 280.9475 127.028 274.1583 595.6339 1173.6417 2268.4385 4305.0539 6914.9929 23962.6951
+    summary 0 clean 15515.3 2112 15.575223 40113.7 72.1 55.646186 47.5938 62.2959 280.1359 126.9071 308.2252 593.517 1170.1208 2284.3454 4348.6619 6967.2945 23929.4603
+    summary 2 clean 13060.8 2509 13.119962 40066.9 72.2 53.14039 46.5305 61.1278 281.0355 126.1856 274.0275 593.4777 1162.9699 2282.4148 4301.3189 6926.8728 24010.9978
+    summary 0 clean 15517.1 2111.8 15.576021 40070.1 72.2 55.598783 47.3998 61.1728 292.2303 130.097 275.9446 592.502 1171.7916 2277.477 4376.7164 6949.117 23895.7137
+    summary 2 clean 13064.5 2508.3 13.122797 40101.6 72.1 53.178581 45.9354 60.2954 289.5548 126.1015 275.5421 590.0286 1159.69 2294.1753 4321.8143 6973.778 23964.8038
+    summary 2 clean 13074.9 2506.2 13.133169 40897.6 70.7 53.984859 45.9881 61.1706 289.9538 132.2944 283.4644 585.8933 1177.8098 2265.9366 4302.1325 6930.6585 24822.377
+    summary 0 clean 15518.6 2111.6 15.578276 40137.5 72.1 55.668189 47.62 62.4917 287.082 131.1314 301.8231 583.1259 1168.1951 2264.4152 4352.143 6979.5093 23959.9967
+
+    1 15506.2 13068.95 -2437.25 -2444.625 -2429.875 -2441.25 0
+    2 2113.275 2507.4125 394.1375 395.45 392.825 394.9 8
+    3 15.5655 13.128 -2.4375 -2.4449 -2.43 -2.4416 0
+    4 40207.3 40195.425 -11.875 -20.875 -2.875 46.05 5
+    5 71.9375 71.95 0.0125 0.025 0 -0.1 3
+    6 55.7268 53.2771 -2.4497 -2.4659 -2.4334 -2.396 0
+    7 47.1106 46.4578 -0.6528 -0.9978 -0.3079 -0.7317 1
+    8-13 2531.6438 2528.6342 -3.0096 -27.1337 21.1144 -12.4666 3
+    14-17 37629.6392 37620.4338 -9.2055 6.0961 -24.507 69.273 5
+    8-17 40161.283 40149.0679 -12.2151 -21.0376 -3.3926 47.175 5
+
+Prompt and first T won 16/16. All 16 cleared PP 2500.
+Regular cleared TG 150 in all eight, summary in none.
+No predeclared generation loss flag. Regular T1-128 improved
+in all eight. T128-DONE rose 37.94 ms in mean with five
+slower pairs. T128-256 rose 13.50 ms in all eight, a diagnostic
+worth tracking. Generation +17.04 ms with opposite order signs.
+Summary generation -11.875 ms. Keep both upload changes
+for PP. No TG equivalence or general deployment claim.
+Retain the 16 products for a decode lookup comparison.
+
+##### Lookup extension comparison
+
+Index joint results at 3ebfea0604. Reuse exactly those products and
+summary settings with upload and first both 2. Compare G25 native
+default zero against fixed lookup-chain 3 min 5 (suffix draft off).
+The earlier width trial 98c5a5ac37 lost TG on divergent generations.
+2e1eb374d6 covered a suffix replay without chaining. Here try reducing
+1129 verifier windows via repeated text after truncated DFlash2 rows.
+STRATA_ROW_REPEAT=lookup in reuse. Independent first requests 45 audit
+then 01 10 10 01 clean. Stop on no proposals, errors, prompt audit,
+ID or receipt mismatch. Require same 2892 IDs and repeatable work within
+arm, with chain counts checked against stderr and verifier visits.
+Advance for fewer windows and lower generation mean and 3/4 faster
+pairs. Report prompt independently. Review products at stop or end.
+
+##### Lookup extension results
+
+Plan 433a8803ef17fc8307980edab436bfc3766a63d5, identical joint build and hashes.
+Ten processes passed. Audits matched 2944 prompt checksums,
+slot and packing checks. All 2892 IDs identical across arms.
+Same columns as joint results with orders 01 and 10.
+
+    summary 4 audit 37647.9 870.4 37.71065 43195.3 67 80.855484 50.5813 65.6895 333.8049 137.8669 292.5327 594.1602 1191.7538 2311.3886 4503.4148 7534.0145 26180.2087
+    summary 5 audit 37718.6 868.8 37.786209 43469.1 66.5 81.204863 55.3972 65.482 326.311 136.4707 289.3939 595.0588 1209.703 2325.4465 4573.2948 7565.6198 26331.8736
+    summary 0 clean 13058.2 2509.4 13.1178 40147 72 53.218032 46.8582 75.828 294.6944 136.1889 284.925 577.8028 1164.9602 2276.2191 4340.7768 6946.8416 24001.9951
+    summary 1 clean 13038.8 2513.2 13.104116 41010.7 70.5 54.066767 53.1049 61.7111 308.2139 130.4602 274.4178 582.0535 1204.6885 2257.7733 4668.2236 7363.2772 24111.8326
+    summary 1 clean 13035.8 2513.8 13.099846 40356.2 71.7 53.409816 49.527 60.8059 286.851 134.086 278.9536 582.7488 1180.91 2270.4812 4374.4638 7010.0252 24130.644
+    summary 0 clean 13065.1 2508.1 13.124759 39993.9 72.3 53.0718 46.9556 62.2713 302.984 133.1632 286.4426 594.4958 1164.8867 2269.1264 4314.0823 6929.2479 23890.34
+    summary 1 clean 13027.4 2515.4 13.090206 40508.9 71.4 53.552104 50.5695 62.0493 291.9123 125.4295 278.8905 593.0951 1212.1181 2255.8274 4364.9602 7000.1486 24277.4663
+    summary 0 clean 13086 2504.1 13.144438 39962.8 72.4 53.061081 46.2298 60.5076 294.0222 130.3094 276.9644 595.0375 1172.0048 2279.1384 4303.844 6917.0163 23887.7983
+    summary 0 clean 13056 2509.9 13.116433 40017.4 72.3 53.08582 48.0628 63.5661 284.3075 126.2168 269.6364 596.4275 1170.8049 2276.1724 4330.0102 6917.5095 23934.7358
+    summary 1 clean 13027.2 2515.4 13.091845 40353.8 71.7 53.398503 52.4475 62.9936 281.0447 127.1506 290.9173 595.5681 1187.1692 2270.9095 4368.1151 7005.0771 24117.7131
+
+    1 13066.325 13032.3 -34.025 -24.1 -43.95 -29.05 0
+    2 2507.875 2514.45 6.575 4.65 8.5 5.6 4
+    3 13.1259 13.0965 -0.0293 -0.0192 -0.0396 -0.0248 0
+    4 40030.275 40557.4 527.125 600.05 454.2 454.2 4
+    5 72.25 71.325 -0.925 -1.05 -0.8 -0.8 0
+    6 53.1092 53.6068 0.4976 0.5807 0.4145 0.4145 4
+    7 47.0266 51.4122 4.3856 5.3157 3.4555 4.3622 4
+    8-13 2529.612 2548.5597 18.9477 30.515 7.3803 30.515 3
+    14-17 37453.7135 37961.7346 508.021 569.3305 446.7115 446.7115 4
+    8-17 39983.3255 40510.2942 526.9687 599.8455 454.0919 454.0919 4
+
+53 chained windows, 14/117 additions accepted. Overall
+1764/2600 to 1766/2706, 1129 to 1127 windows, 894297/1193280
+to 919118/1226560 resident rows and 45122 to 45044 groups.
+Generation slower 4/4 (+527.125 ms, +508.021 after T128).
+Keep 0. No PP code change to explain the 34 ms lower mean.
+No resource saturation inference. Retire joint products
+after checking the manifest and measured recipe.
+
+##### Further independent phase review
+
+Follow-up to aa3797dd1d using original measured revisions.
+
+* cb3378766b held direct reuse after a TG loss. Reuse is in
+  both joint arms. 285e826aa0 lost all 12 with serial direct
+  copies but won all 12 with independent work overlapped.
+  679573122e separated layer zero. 3ebfea0604 confirms joint
+  PP while leaving the T128-256 observation open.
+* 5fd72c2b7b rechecked the old parallel packing hold with
+  fused checks. Hidden alone saved 41.575/259.350 ms.
+  Keep this TG choice. Adding input packing passed only
+  summary. 3ea23e4ed1 graph readback lost its own TG means.
+  4d1f688b83 CPU paired traversal lost both TG pairs despite
+  15.5/2.3 ms shorter unchanged PP. Neither supplies a PP edit.
+* 98c5a5ac37 could not isolate draft width from divergence.
+  51d9549a4c matched IDs but reduced proposals at the cost of
+  50 extra summary windows (+316.55 ms). The opposite test
+  above saved only two windows. Compare marginal acceptance
+  by draft position before expanding more windows.
+* a8eee171ef seven-row Q8 projection saved 19–21 us per call.
+  84cde1161a passed graph checks but only 8/12 reverse wins
+  for route 1 and for extra packing versus 1, below nine.
+  Even 21 us on 1129 calls is under 24 ms. Keep the speed hold.
+* 4d2a14d4c0 index differences were not proof of an inferior
+  algorithm. d88f977fac found original rank inversions and
+  all 1004 changed memberships at 262127 favored mode 11.
+  Short cases mixed. Keep real-model qualification separate.
+  The SwiGLU replay following 986013087b reproduced native
+  deltas with polynomial exp and found more differences from
+  reciprocal-first and numerator-first regrouping. This does
+  not explain all historical divergences.
+* 3d1ccddc94 fixed grid with A8 failed aggregate KL (+5.67%),
+  JS (+5.99%) and top-1 (-1.051 points) over 12 windows.
+  A different calibration needs fresh model evidence.
+  This hold does not disqualify other integer formats.
+
+Indexed 89c5d9197d. Verified recipe 955e4948dd, generated
+sources and manifest against 6dd26b852c and retired all 16
+products (176347709 bytes) in /tmp/strata-row-engine-ygdmt6_x.
+Restore the previous controller. Preserve panel and overlay
+for position-specific draft analysis, native opt reference
+and unified fallback. Physical context, RESTORE, agent runs
+and full-model qualification remain open.
