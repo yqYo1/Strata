@@ -30382,3 +30382,15 @@ then done seconds and TG screen outcome.
     2/0 -1.55 -0.3264 -259.35 4 -257.8921 4 -4.2785 -260.764 7.1504 -0.26 pass
     3/1 -23.85 -1.705 -195.775 3 -194.0338 3 -0.6142 -144.8234 -48.5962 -0.2193 pass
     3/0 -18.65 -0.7906 -381.3 4 -381.4887 4 1.9831 -282.597 -100.8748 -0.4007 pass
+
+Verified and retired /tmp/strata-row-engine-zro8on07
+(16 products, 176272181 bytes). Retain tested engine_device.cpp
+and device header for the next row-v1 decode comparison.
+STRATA_ROW_REPORT=1 STRATA_ROW_WORDS=2 enables the selected
+hidden path. Mask 3 is the summary comparison. Report 2
+checks against serial packing and original counters. Keep
+the original defaults and legacy PACK interface. Restore
+temporary build and workload controllers to 45e913e080.
+The measured controller and PP sources remain at 110630328d.
+Keep G25 panel and row overlay for verifier completion
+cost tests, opt native control and unified fallback.
