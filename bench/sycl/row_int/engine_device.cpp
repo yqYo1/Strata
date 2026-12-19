@@ -111,9 +111,17 @@ void grouped(sycl::queue& q,int layer,int n,const unsigned long long* gp,const i
     decode::Plan plan{gp,gs,gn,dst,tok};
     decode::Scratch mem{b->x,b->hit};
     if(reporting()) {
+        static const int mask=[] {
+            auto v=std::getenv("STRATA_ROW_SHORT");
+            if(!v) return 0;
+            if(*v<'0' || *v>'3' || v[1]) throw std::runtime_error("short projection mask");
+            return *v-'0';
+        }();
+        if(!layer && audit_words())
+            std::fprintf(stderr,"ROWSHORT %d %d\n",n,(n==2 || n==3)?mask:0);
         auto run=[&]<bool input_words,bool down_words>() {
             decode::grouped<true,input_words,true,down_words>(
-                q,layer,n,plan,staged,b->signs,x,mem,out,b->status);
+                q,layer,n,plan,staged,b->signs,x,mem,out,b->status,mask);
         };
         switch(decode_words()) {
         case 0: run.operator()<false,false>(); break;
