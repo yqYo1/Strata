@@ -31,7 +31,7 @@ struct Scratch {
 };
 static_assert(sizeof(Packed<2048>)+8*sizeof(Hidden)<=8*6720);
 
-template<bool down>
+template<bool down,bool parallel=false>
 inline void prepare(sycl::queue& q, int batch, const float* input, const float* sign,
                     Scratch mem, Plan plan) {
     constexpr int k=down?512:2048;
@@ -80,7 +80,28 @@ inline void prepare(sycl::queue& q, int batch, const float* input, const float* 
                 job->step=delta*0x1p-12f;
                 job->invalid=int(invalid);
             }
-            if(l<k/32) {
+            if constexpr(parallel) {
+                // Assign one four-byte word per lane. Each eight-lane
+                // group reduces the integer correction for a K32 block.
+                auto sg=it.get_sub_group();
+                int index=sg.get_group_linear_id()*sg.get_local_linear_range()+sg.get_local_linear_id();
+                for(int w=index;w<k/4;w+=256) {
+                    uint32_t word=0;
+                    int sum=0;
+#pragma unroll
+                    for(int b=0;b<4;++b) {
+                        float v=row[4*w+b]*norm;
+                        int a=delta?sycl::clamp(int(sycl::rint(v/delta)),-127,127):0;
+                        word|=(uint32_t(a)&255)<<(8*b);
+                        sum+=a;
+                    }
+                    job->a[w]=sycl::bit_cast<int32_t>(word);
+#pragma unroll
+                    for(int span=1;span<8;span*=2)
+                        sum+=sycl::permute_group_by_xor(sg,sum,span);
+                    if(!(w&7)) job->sums[w/8]=sum;
+                }
+            } else if(l<k/32) {
                 int sum=0;
                 for(int w=0;w<8;++w) {
                     uint32_t word=0;
@@ -181,7 +202,7 @@ inline void project_device(sycl::queue& q,int batch,Plan plan,Scratch mem,float*
 // Trusted device plan: 0..8*batch entries, monotone offsets, valid token,
 // destination and record addresses. Always issue resident first (even if
 // empty). Keep scratch live and inspect x and active mid invalid flags.
-template<bool wide=false>
+template<bool wide=false,bool parallel=false>
 inline void grouped(sycl::queue& q,int layer,int batch,Plan plan,bool staged,
                     const float* signs,const float* input,Scratch mem,float* output) {
     if(!q.is_in_order() || layer<0 || layer>=40 || batch<1 || batch>8 ||
@@ -189,9 +210,9 @@ inline void grouped(sycl::queue& q,int layer,int batch,Plan plan,bool staged,
        !signs || !input || !mem.x || !mem.hit || !output)
         throw std::invalid_argument("row-v1 device arguments");
     auto sign=signs+layer*(2048+512);
-    if(!staged) prepare<false>(q,batch,input,sign,mem,plan);
+    if(!staged) prepare<false,parallel>(q,batch,input,sign,mem,plan);
     project_device<false,false,wide>(q,batch,plan,mem,output);
-    prepare<true>(q,batch,input,sign+2048,mem,plan);
+    prepare<true,parallel>(q,batch,input,sign+2048,mem,plan);
     if(layer<5) project_device<true,false,wide>(q,batch,plan,mem,output);
     else project_device<true,true,wide>(q,batch,plan,mem,output);
 }
