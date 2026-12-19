@@ -17,11 +17,11 @@ from observe import MODEL, PROFILE, WORK, assets, launch, request
 from run import ROOT, git
 from sweep import OVERLAY, READY, stamp
 
-REV="9b306aafd809e1c772771f57d9682e8d639339b6"
+REV="fe3422ce450b709035adb1dbf0bd48546ae213b7"
 PRODUCTS={
   "engine_device.o": [
-    188488,
-    "f9790ef22ada49c14d8c3fb08a35950fb4f92a3c380b74b70d481045ac03cfa3"
+    248608,
+    "6c72545c25b42e92264ff86e89e3fa8061125b4329436a6ddb706694f69c54b0"
   ],
   "engine_host.o": [
     70680,
@@ -41,39 +41,39 @@ PRODUCTS={
   ],
   "expert_source.o": [
     477416,
-    "74bf99d469a76018d037f0275a03a6dad238be71bafb67f3db86e0923410cb23"
+    "af7b88bdeb0ff678ede5f41eb666a8de16c013fd4bb458b838038d4c88bfd0d5"
   ],
   "generate.cpp": [
-    1013624,
-    "75595710350744f858c82d24cd50b65b7c6512def0fdf87cc6e094e5450404af"
+    1014695,
+    "2f2b2cf37a872e617d7176ae6f1a0a89df0e68ed7225eeba8f13bb559b94db1e"
   ],
   "generate.o": [
-    2377968,
-    "3a7ab3cfab1d1c52426e1184c5b9918cb4b87f114df2ece78d12968839f0ef8b"
+    2384504,
+    "fc0f0d9ae51156c2b35a99089fd1e2b80af650758a2c06c05da959754ab6fc38"
   ],
   "prefill.cpp": [
-    501850,
-    "2bcf73c6ed79ba8c4e061bfff89cbac84927fa0920468268b88d211cec642417"
+    509262,
+    "9941c9d678434245ea03a8b37b393f6932c0aae8d56fb6e6cbf785d3f77aba7b"
   ],
   "prefill.o": [
-    1394720,
-    "664c6860d33c62b95e390711556364e84955d20fbf60fa11412b582fd6fd20f9"
+    1424656,
+    "21644b5a0aa670f17699908734814318a3acbb6ca01f286f3871b62a65c1348b"
   ],
   "qsa_prompt_attn_esimd.dp.cpp": [
-    46433,
-    "93f535d966d801eea54a09b1f0b67f0fbd7a57efcfa96242955245691c89fcfb"
+    47880,
+    "8cb4f8d1ac0b070bb1c2d6dd0d6a9522dac7ed8174479b127de149fef550d0e3"
   ],
   "qsa_prompt_attn_esimd.dp.o": [
-    663880,
-    "7f2839b54cebe12775ea71bedd0ac11c05b7fdcdd383afd96eb6f562dfda0872"
+    724064,
+    "fabdcc9a894a3a4781d6bd895e6924e47c3d0d411b45d2952316d0b37ede565b"
   ],
   "strata": [
-    166414456,
-    "ab4f36c8131767479abd07f327d5a67beafbfaf66ccf19959ad57248e41439de"
+    167130272,
+    "5ddd9c9ca00952d927dcd79c883804eda24beb4b7394c2b096785dc3f6539c31"
   ],
   "sweep.o": [
-    410352,
-    "78f7b48b9b9e21394d6d2259cfad34a0a5c70bb96f8e2fba5bbbd828bf88e1ee"
+    541064,
+    "de2f833ed4dfc235208fe09035c248df0abca3d8f338acec740313a9a022cfac"
   ],
   "verify.cpp": [
     276660,
@@ -81,7 +81,7 @@ PRODUCTS={
   ],
   "verify.o": [
     945000,
-    "b78706a732dbde47ab06c5bfc5855ba2b19f849f1619d31aa7a4aa8b94cdfcfd"
+    "0c760ffd826a5ed2b82b89fb25b58e3ff6021b5eec184cda62ec2d9b4e0d8da7"
   ]
 }
 
@@ -166,9 +166,107 @@ def crossover(paths,baseline,wire):
     print("CROSSOVER PASS",flush=True)
 
 
+
+def compare_chunks(stderr,case,loans):
+    stages={}
+    for layer in range(40):
+        for half in (0,1):
+            names=("previous combined inject residual emb key value".split() if (layer,half)==(1,0) else [])+["R"]
+            if layer<4:
+                names+="xn lo lo16 gated inj mixed bf".split()
+                if half:
+                    names+="router ids sg shared".split()
+                elif layer<3:
+                    names+="qkv z ab gate beta conv yh bo".split()
+                else:
+                    names.append("bo")
+            for name in names:
+                stages[layer,half,name]={}
+    for line in stderr.splitlines():
+        if line.startswith(b"ROWTRACE "):
+            _,layer,half,label,row,signature=line.decode().split()
+            values=stages[int(layer),int(half),label]
+            check(int(row) not in values and re.fullmatch("[0-9a-f]{16}",signature),"digest")
+            values[int(row)]=signature
+    check(all(sorted(d)==list(range(0,32768,2048)) for d in stages.values()),"trace coverage")
+    baseline=loans.setdefault(("trace",case),stages)
+    changed=[k for k in stages if stages[k]!=baseline[k]]
+    print("within",case,len(stages)*16,len(changed),changed[:4],flush=True)
+    check(not changed,"within-shape divergence")
+    if case in (2,3):
+        other=loans["trace",1]
+        changed=[k for k in stages if stages[k]!=other[k]]
+        print("across",len(changed),"stages",flush=True)
+        for k in changed[:12]:
+            rows=sorted(r for r in stages[k] if stages[k][r]!=other[k][r])
+            r=rows[0]
+            print("different",*k,len(rows),r,other[k][r],stages[k][r],flush=True)
+        check((0,1,"ids") not in changed and (0,1,"router") not in changed,"router replay")
+        check(all((0,0,k) not in changed for k in ("R","xn","lo","lo16")),"HC replay")
+
+
+
+def check_calibration(log,tokens,work,gpu,trace,loans):
+    summary,=re.findall(rb"^ROWCALRESULT (.+)$",log,re.M)
+    totals=tuple(map(int,summary.split()))
+    print("calibration",*totals,flush=True)
+    n,changed,extra,saved,labels=totals
+    check(n==len(gpu)-1 and 0<changed<=n and n<=labels<=7*n
+          and loans.setdefault("cal",totals)==totals,"calibration counts")
+    rows=re.findall(rb"^ROWCAL (.+)$",log,re.M)
+    check(len(rows)==(n if trace else 0),"calibration coverage")
+    if not trace:
+        return
+    # For each old prediction train through the first mismatching
+    # token, making each observation available only after that token.
+    target=list(map(int,tokens))
+    future=[[] for _ in target]
+    history={}
+    pos=1
+    altered=longer=shorter=seen=accepted=offered=0
+    for row in rows:
+        fields=row.decode().split()
+        at,base,width=map(int,fields[:3])
+        check(at==pos and len(fields)==17 and 1<=width<=8,"window position")
+        raw=cal=1.
+        raw_width=cal_width=1
+        matches=0
+        for j in range(7):
+            token=int(fields[3+2*j])
+            p=float.fromhex(fields[4+2*j])
+            check(0<=p<=1,"draft probability")
+            key=j,min(int(10*p),9)
+            cnt,hits=history.get(key,(0,0))
+            raw*=p
+            cal*=(12*p+hits)/(12+cnt)
+            raw_width+=raw>=0.4
+            cal_width+=cal>=0.4
+            if j==matches and pos+j<len(target):
+                hit=target[pos+j]==token
+                future[pos+j].append((key,hit))
+                matches+=hit
+        check((raw_width,cal_width)==(base,width),"calibration replay")
+        altered+=width!=base
+        longer+=max(width-base,0)
+        shorter+=max(base-width,0)
+        take=min(matches,width-1)
+        accepted+=take
+        offered+=width-1
+        stop=min(len(target),pos+take+1)
+        for obs in future[pos:stop]:
+            for key,hit in obs:
+                cnt,hits=history.get(key,(0,0))
+                history[key]=(cnt+1,hits+hit)
+                seen+=1
+        pos=stop
+    check(pos==len(target) and (altered,longer,shorter,seen)==totals[1:]
+          and (accepted,offered)==tuple(map(int,work)),"calibration labels")
+    print("replay",n,accepted,offered,seen,flush=True)
+
+
 def trial(profile,wire,cache=None,adapt=0,audit=False,native=False,swaps=96,profile_swaps=False,trace=None,
           pool_mode=0,profile_time=False,confidence="0.6",policy=0,
-          reuse=False,readback=False,clock=False,kv="int8",spans=False,pv=None):
+          reuse=False,readback=False,clock=False,kv="int8",spans=False,pv=None,chunk_case=None,loans=None,cap_ple=False,gate=None,calibrate=False):
     args,child=launch()
     args[args.index("--draft-conf")+1]=confidence
     args[args.index("--kv")+1]=kv
@@ -176,12 +274,38 @@ def trial(profile,wire,cache=None,adapt=0,audit=False,native=False,swaps=96,prof
     args+=["--pcie-frac","0"]
     child.update(STRATA_ROW_SWEEP="5",STRATA_ROW_OVERLAY=str(OVERLAY),
                  STRATA_ROW_CHECK_COPY="1",STRATA_DOORBELL_CHECK="1")
+    if calibrate:
+        child["STRATA_ROW_CALIBRATE"]="1"
+        if readback:
+            child["STRATA_ROW_CALIBRATION_CHECK"]="1"
     if cache:
         args[args.index("--expert-cache")+1]=str(cache)
         del child["STRATA_ROW_CHECK_COPY"],child["STRATA_DOORBELL_CHECK"],child["UR_ENABLE_LAYERS"]
     if adapt:
         args[args.index("--adapt-every")+1]=str(adapt)
         args+=["--adapt-swaps",str(swaps),"--adapt-async","0"]
+    inner=2048
+    if chunk_case is not None:
+        check(chunk_case in range(3) and reuse and pv==(2 if readback else 1),"chunk settings")
+        if os.getenv("STRATA_ROW_REPEAT")=="ple-boundary":
+            child["STRATA_ROW_TRACE_CHUNKS"]="1"
+            if chunk_case==2:
+                child["STRATA_ROW_MATCH_GEMM"]="1"
+                if cap_ple:
+                    child["STRATA_ROW_MATCH_PLE"]="1"
+        if os.getenv("STRATA_ROW_REPEAT")=="matched" and chunk_case==2:
+            child.update(STRATA_ROW_MATCH_GEMM="1",STRATA_ROW_MATCH_PLE="1")
+        if gate is not None:
+            check(chunk_case==2 and gate in (0,1,2),"gate mode")
+            child.update(STRATA_ROW_MATCH_GEMM="1",STRATA_ROW_MATCH_PLE="1",STRATA_ROW_GATE=str(gate))
+            if readback:
+                child["STRATA_ROW_TRACE_CHUNKS"]="1"
+        inner=4096 if chunk_case==2 else 2048
+        child["STRATA_QWEN4_LM_SUBCHUNK"]="4096" if chunk_case else "2048"
+        if chunk_case==1:
+            child["STRATA_ROW_MATCH_LOAN"]="1"
+        child["STRATA_ROW_PLANES"]="8" if readback else "7"
+        child["STRATA_QWEN4_PREFILL_GDN"]="2"
     if pv is not None:
         check(pv in (0,1,2) and kv=="int8" and reuse,"PV settings")
         child["STRATA_ROW_PV"]=str(pv)
@@ -227,6 +351,24 @@ def trial(profile,wire,cache=None,adapt=0,audit=False,native=False,swaps=96,prof
     print(r.returncode,r.stdout[-800:],r.stderr[-1400:],flush=True)
     check(r.returncode==0 and b"READY " in r.stdout and b"ERR " not in r.stdout and
           not re.search(rb"validation.*error|checksum mismatch|device lost",r.stderr,re.I),"engine")
+    if "STRATA_ROW_TRACE_CHUNKS" in child:
+        sb=[tuple(map(int,m)) for m in re.findall(rb"^ROWSB (\d+) (\d+) (\d+)$",r.stderr,re.M)]
+        print("PLE",inner,cap_ple,len(sb),sb[:4],flush=True)
+        capacity,={c for _,_,c in sb}
+        check(1910<=capacity<=inner and (inner!=2048 or capacity==1910)
+              and loans.setdefault(("capacity",inner),capacity)==capacity,"PLE limit")
+        width=2048 if cap_ple else inner
+        step=1910 if cap_ple else capacity
+        check(sb==[(base+r,min(step,width-r),capacity)
+                   for base in range(0,32768,width) for r in range(0,width,step)],"PLE geometry")
+        compare_chunks(r.stderr,1 if gate is not None else 3 if cap_ple else chunk_case,loans)
+    if gate is not None:
+        entry,=re.findall(rb"^ROWGATE (\d+) (\d+) (\d+) (\d+)$",r.stderr,re.M)
+        g,used_bytes,capacity_bytes,arena_bytes=map(int,entry)
+        print("gate",g,used_bytes,capacity_bytes,arena_bytes,flush=True)
+        check(g==gate and used_bytes==2430168320-(8<<20)-(134217984 if gate else 0)
+              and arena_bytes>=134217728 and loans.setdefault("arena",arena_bytes)==arena_bytes,"allocation")
+        check(readback or (b"ROWTRACE " not in r.stderr and b"ROWSB " not in r.stderr),"no tracing")
     if profile_swaps:
         exchange,=re.findall(rb"^Q4 decode exchange slots=(\d+).+$",r.stderr,re.M)
         batches=list(map(int,re.findall(rb"^Q4 swaps (\d+)$",r.stderr,re.M)))
@@ -249,18 +391,27 @@ def trial(profile,wire,cache=None,adapt=0,audit=False,native=False,swaps=96,prof
     check(0<slots<10240 and int(re.search(rb" vram_free_mib=(\d+) ",info)[1])>0,"placement")
     route,=re.findall(rb"^Q4 prefill calls=.+$",r.stderr,re.M)
     print(slots,route,flush=True)
-    check(route.startswith(b"Q4 prefill calls=1 begin=0 count=32768 route=layer width=32768 chunk=2048 "),"prefill")
+    check(route.startswith(f"Q4 prefill calls=1 begin=0 count=32768 route=layer width=32768 chunk={inner} ".encode()),"prefill")
     if native:
         check(b"ROWSWEEP" not in r.stderr and b"ROWGPU" not in r.stderr and
               route.endswith(b" slots=957 capacity=2035343360 refilled=957"),"native route")
         gpu=[]
     else:
         check((b"ROWCOPY checked=19524485120\n" in r.stderr)==(cache is None or readback),"readback")
-        receipt,=re.findall(rb"^ROWSWEEP mode=5 layers=40 sent=(\d+) reused=(\d+) allocated=697454596 valid=1$",r.stderr,re.M)
+        used=697454596+(67108864 if chunk_case is not None and readback else 0)
+        receipt,=re.findall(fr"^ROWSWEEP mode=5 layers=40 sent=(\d+) reused=(\d+) allocated={used} valid=1$".encode(),r.stderr,re.M)
+        prefix=1425
+        cap_bytes=2023368704
+        if chunk_case is not None:
+            check(re.findall(rb"^ROWPLANES .+$",r.stderr,re.M)==
+                  [f"ROWPLANES {8 if readback else 7} 10485760".encode()],"plane coverage")
+            keep,=re.findall(rb"^ROWKEEP slots=(\d+)$",r.stderr,re.M)
+            prefix=int(keep)
+            check(128<=prefix<1425 if chunk_case else prefix==1425,"prefix")
         sent,kept=map(int,receipt)
-        check(sent+kept==19524485120 and (b"ROWKEEP slots=1425\n" in r.stderr)==reuse,"weight totals")
+        check(sent+kept==19524485120 and (f"ROWKEEP slots={prefix}\n".encode() in r.stderr)==reuse,"weight totals")
         if reuse:
-            small,rem=divmod(1425*1939456-kept,1939456-1677312)
+            small,rem=divmod(prefix*1939456-kept,1939456-1677312)
             check(not rem and 0<=small<=1280,"retained layers")
         else:
             check(kept==0,"full upload")
@@ -271,7 +422,22 @@ def trial(profile,wire,cache=None,adapt=0,audit=False,native=False,swaps=96,prof
         if os.getenv("STRATA_ROW_SERIES")=="reuse":
             loan,=re.findall(rb"^Q4 loan first=(\d+) end=(\d+) slots=(\d+) bytes=(\d+) need=(\d+)$",r.stderr,re.M)
             print("transfer",sent,kept,loan,clocks,flush=True)
-            check(list(map(int,loan[:4]))==[1425,2488,2488,2023368704] and 0<int(loan[4])<=int(loan[3]),"loan")
+            if chunk_case is not None:
+                cap_bytes=int(loan[3])
+                record=(sent,kept,*map(int,loan))
+                if gate is not None:
+                    check(cap_bytes==capacity_bytes and int(loan[4])==2430168320-(134217984 if gate==2 else 0),"need")
+                    check(loans.setdefault(("reserve",gate==2),record)==record,"repeat loan")
+                    if gate==2:
+                        check(1211<prefix<1425 and cap_bytes<2430547968 and sent<17210406912,"reclamation")
+                    else:
+                        check((prefix,sent,cap_bytes)==(1211,17210406912,2430547968),"control loan")
+                else:
+                    check(loans.setdefault(bool(chunk_case),record)==record,"loan consistency")
+                check(cap_bytes>2023368704 if chunk_case else
+                      (sent,kept,cap_bytes)==(16803227648,2721257472,2023368704),"capacity")
+                print("geometry",chunk_case,*record,flush=True)
+            check(list(map(int,loan[:4]))==[prefix,2488,2488,cap_bytes] and 0<int(loan[4])<=int(loan[3]),"loan")
         gpu=[int(x) for x in re.findall(rb"^ROWGPU visits=(\d+) groups=\d+$",r.stderr,re.M)]
         check(len(gpu)>=2 and all(a<b for a,b in zip(gpu,gpu[1:])) and b"ROWCPU layer=" in r.stderr,"mixed")
     if os.getenv("STRATA_ROW_CAPACITY")=="swaps":
@@ -318,9 +484,9 @@ def trial(profile,wire,cache=None,adapt=0,audit=False,native=False,swaps=96,prof
     else:
         check(b"ROWPOLICY " not in r.stderr and b"ROWSTEP " not in r.stderr,"fixed")
     if pv is not None:
-        calls=re.findall(rb"^ROWPV mode=(\d+) rows=2048$",r.stderr,re.M)
+        calls=re.findall(fr"^ROWPV mode=(\d+) rows={inner}$".encode(),r.stderr,re.M)
         print("PV",pv,len(calls),flush=True)
-        check(calls==[str(pv).encode()]*160 and b"ROWDIFF" not in r.stderr,"ESIMD coverage")
+        check(calls==[str(pv).encode()]*(327680//inner) and b"ROWDIFF" not in r.stderr,"ESIMD coverage")
     cuts=re.findall(rb"^ROWSPAN (.+)$",r.stderr,re.M)
     check(len(cuts)==int(bool(spans)),"observer presence")
     if spans:
@@ -333,9 +499,13 @@ def trial(profile,wire,cache=None,adapt=0,audit=False,native=False,swaps=96,prof
                       80,80,10,40,40,40,40],"coverage")
         check(sum(calls)+33==count and all(v>0 for v in ns) and
               0<control<duration==sum(ns)<=float(d[3])*1e6,"intervals")
+    if calibrate:
+        check_calibration(r.stderr,tokens,d[6:8],gpu,readback,loans)
+    else:
+        check(b"ROWCAL" not in r.stderr,"baseline")
     result=(slots,tokens,d[6:8],d[10],gpu),int(d[9])
     if os.getenv("STRATA_ROW_CAPACITY") in ("summary","regular"):
-        check(route.endswith(b" slots=1063 capacity=2023368704 refilled=1063") and
+        check(route.endswith(f" slots={2488-prefix} capacity={cap_bytes} refilled={2488-prefix}".encode()) and
               slots==2488 and gpu==list(range(1,len(gpu)+1)),"placement")
         hist=re.findall(rb"^ROWPOOL (\d+) (\d+) (\d+)$",r.stderr,re.M)
         tables=re.findall(rb"^Q4 residency checked entries=(\d+) occupied=(\d+)$",r.stderr,re.M)
@@ -442,6 +612,22 @@ def main():
         if tagging or pv_series:
             check(mode=="regular" or pv_series,"tag workload")
             order=[(int(v),"0.4",False,i<4) for i,v in enumerate("01100110")]
+        localize=reuse_series and os.getenv("STRATA_ROW_REPEAT")=="ple-boundary"
+        calibration=reuse_series and os.getenv("STRATA_ROW_REPEAT")=="calibration"
+        gate_trial=calibration or (reuse_series and os.getenv("STRATA_ROW_REPEAT")=="gate")
+        chunks=gate_trial or localize or (reuse_series and os.getenv("STRATA_ROW_REPEAT") in ("chunks","matched"))
+        if chunks:
+            loans={}
+            order=[(int(v),"0.4",False,False) for v in "345"+"012120201210102021"]
+            if localize:
+                check(mode=="regular" and not dynamic,"localization workload")
+                order=[(int(v),"0.4",False,False) for v in "458854"]
+            if os.getenv("STRATA_ROW_REPEAT")=="matched":
+                order=[(int(v),"0.4",False,False) for v in (("345" if mode=="summary" else "")+"012120201210102021")]
+            if gate_trial:
+                order=[(int(v),"0.4",False,False) for v in "345012120201210102021"]
+            if calibration:
+                order=[(int(v),"0.4",False,False) for v in "3401101001"]
         if dynamic:
             arms=[0,1,2,3,4]
             order=[(arm,"0.4",False,i<len(arms)) for i,arm in enumerate(arms+arms+arms[::-1])]
@@ -450,7 +636,7 @@ def main():
         for ordinal,(arm,conf,audit,profile_time) in enumerate(order):
             verify()
             check(stamp(paths)==baseline,"assets")
-            print("launch",mode,arm,"audit" if audit else "profile" if profile_time else "clean",flush=True)
+            print("launch",mode,arm,"audit" if audit or (chunks and arm>=3) else "profile" if profile_time else "clean",flush=True)
             cap=96 if mode=="regular" else 16
             interval=arm if mode=="regular" else 4
             if dynamic:
@@ -462,8 +648,13 @@ def main():
                 policy=arm if dynamic and arm in (1,2,3) else 0,
                 profile_swaps=not reuse_series and (dynamic or mode=="regular") and profile_time,
                 profile_time=profile_time and (repeat or not reuse_series),confidence=conf,
-                reuse=pv_series or (reuse_series and arm==1),clock=reuse_series and not repeat and not tagging and not pv_series and profile_time,
-                spans=1+ordinal//2 if (tagging or pv_series) and profile_time else 0,pv=arm if pv_series else None)
+                reuse=chunks or pv_series or (reuse_series and arm==1),readback=chunks and arm>=3,
+                clock=reuse_series and not repeat and not tagging and not pv_series and profile_time,
+                spans=1+ordinal//2 if (tagging or pv_series) and profile_time else 0,
+                pv=(2 if arm>=3 else 1) if chunks else arm if pv_series else None,
+                chunk_case=2 if gate_trial else arm%3 if chunks else None,loans=loans if chunks else None,
+                cap_ple=gate_trial or (localize and arm==8),gate=2 if calibration else arm%3 if gate_trial else None,
+                calibrate=calibration and arm%3==1)
             data=hashlib.sha256(b",".join(tokens)).hexdigest()
             if reference is None:
                 reference=tokens
@@ -472,8 +663,16 @@ def main():
             boundary=tokens.index(b"248069") if b"248069" in tokens else -1
             print("sample",len(tokens),data,*map(int,drafts),count,int(total),len(gpu),common,boundary,flush=True)
             record=(data,drafts,count,total,len(gpu))
-            check(stamp(paths)==baseline and expected.setdefault((conf,cap,interval,arm if dynamic else 0),record)==record,"repeat or assets")
-            if reuse_series:
+            check(stamp(paths)==baseline and expected.setdefault((conf,cap,interval,arm%3 if calibration else arm if dynamic or localize else 0),record)==record,"repeat or assets")
+            if calibration and arm%3==1:
+                check(data==expected[(conf,cap,interval,0)][0] and common==len(tokens)==len(reference)
+                      and 0<count<int(total) and int(total)==320*(int(drafts[1])+len(gpu)),"calibrated IDs/work")
+            elif localize and arm in (5,8):
+                check(0<count<int(total) and len(gpu)>1,"replay work")
+                if arm==5:
+                    check(record==("2d3b171ede54a6a996df1e2f087a4d0dc420db1c4d88c90445c95baad683935c",
+                                   [b"1569",b"1591"],536955,b"585280",238),"prior router result")
+            elif reuse_series:
                 check(count==(534992 if mode=="regular" else 894297),"fixed placement")
             if dynamic:
                 if arm==0:
@@ -481,11 +680,13 @@ def main():
                 if mode=="regular" and arm==4:
                     check(count==534992,"fixed fast")
             if mode=="summary":
+                if calibration and arm%3==1:
+                    continue
                 check(record==("f48aa02018febb951c8ca7ded301b94a3f2237f16e49bf77be519a21e90c8415",
                                [b"1764",b"2600"],count if dynamic else 894297,b"1193280",1129),"workload")
             else:
                 check(len(tokens)>=1024 and tokens.count(b"248069")==1 and 0<boundary<len(tokens)-2,"thinking")
-                check(record==("9b3a1eb322ee68b23b719413ead6962de3a8a4da319722b23886a732eba34f6a",
+                check((calibration and arm%3==1) or (localize and arm in (5,8)) or record==("9b3a1eb322ee68b23b719413ead6962de3a8a4da319722b23886a732eba34f6a",
                                [b"1570",b"1584"],509070 if not dynamic and interval==4 else count,b"582080",235),"regular work")
                 end,=tok.encode("<|im_end|>",parse_special=True)
                 check(int(tokens[-1])==end and tokens.count(str(end).encode())==1,"terminal marker")

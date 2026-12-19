@@ -30014,3 +30014,23 @@ host code uses G25's existing window inputs. Rebuild the
 sole window_policy.hpp consumer with the same pinned G25
 recipe. Check causal decisions by independent replay and
 review at the first invalid result or after both workloads.
+
+##### Conditional window comparison
+
+Pin fe3422ce450b709035adb1dbf0bd48546ae213b7 and all 16 products.
+STRATA_ROW_REPEAT=calibration, series reuse, e0cc3747ab
+gate 2 fixed with 4096 matched projections, reclaimed
+workspace, INT8 KV, DFlash2 0.4, 32769 fresh at 65536.
+Summary 4/16 then regular 1/96. Arm 0 raw confidence,
+1 calibrated. Audits 34 with validation, full prompt
+checks as before and independent replay of each raw and
+adjusted decision against the final exact target IDs,
+delaying every label until its token was emitted. Require
+matching output, accounting, window and repeated per-arm
+work, handoff geometry, generation and driver checks.
+Stop at first invalid result. Clean 0110 1001 independent
+first requests without detailed traces. Require lower
+mean generation in both orders, three pair wins and lower
+mean done for a task-specific signal. Report prompt
+separately, require preservation before adoption. Measure
+both on a speed loss. Diagnostic only.
