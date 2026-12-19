@@ -29987,3 +29987,10 @@ generation ms, tg, done seconds, then client ms between
     summary 0 clean 15551.6 2107.1 15.611182 40119.5 72.1 55.682824 2522.432 6608.315 6946.499 23994.395
     summary 0 clean 15584.5 2102.7 15.644286 41363.1 69.9 56.961017 2515.798 6619.313 6993.759 25187.861
     summary 2 clean 15482.1 2116.6 15.542593 40177.1 72 55.671876 2525.931 6563.173 6945.935 24094.244
+
+Verified the recipe and retired the 16 handoff products
+(176116640 bytes). Restored five private trial files to
+4a8603be44. Keep the G25 panel and row overlay for the
+next decode experiment, opt as native control and unified
+fallback. The original trial revisions remain reachable.
+No production configuration changes.
