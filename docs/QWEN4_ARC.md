@@ -27897,3 +27897,11 @@ resource or changing handoff. No default change. Keep
 native paired mode available. Retire the delayed prototype,
 its controller and 18 products at /tmp/strata-row-engine-gcnn4cbd
 after comparison to 179d50a8ca and original manifest.
+
+Verified all generated units, source and recipe. Retired
+18 products totaling 176349286 bytes against original
+pins. Indexed clean samples under 8c310981a1 and
+18623212e4. Removed delayed kernel and trial controls.
+Use the retained panel's explicit paired register setting
+for the next native comparison. Rebuild the private row
+binary and pin products first.
