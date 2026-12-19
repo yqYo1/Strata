@@ -332,11 +332,6 @@ def sources():
                     else adapt_thr = std::thread([&, row_limit, u = std::move(usnap)] {"""),
             ("                        adapt_ok = adapt(u);","                        adapt_ok = adapt(u, row_limit);"),
             ("                if (first_window || head_only) T = 1;", """                bool row_extended = false;
-                if (row_policy.cost && !first_window && !head_only) {
-                    if (!use_df2 || !draft_on || S_mtp != 8 || o.draft_conf != 0.4 ||
-                        o.suffix_draft || o.lookup_chain || dprob.size() < 7) std::abort();
-                    T = row_policy.choose(T,dprob.data());
-                }
                 if (row_policy.keep_first && T == 1 && !first_window && !head_only &&
                     remaining >= 2 && p + 2 <= o.max_context && use_df2 && draft_on &&
                     S_mtp >= 2 && !dfr_lookup && !o.suffix_draft && !o.lookup_chain) {
@@ -344,13 +339,6 @@ def sources():
                     row_extended = true;
                 }
                 if (first_window || head_only) T = 1;"""),
-            ("                if (from_sfx) { ++sfx_windows; sfx_drafts += T - 1; sfx_ok += prefix.accepted; }",
-             r"""                if (row_policy.cost_trace && !first_window && !head_only) {
-                    std::fprintf(stderr,"ROWBID %d %d",T,prefix.accepted);
-                    for (int i=0; i<7; ++i) std::fprintf(stderr," %a",double(dprob[i]));
-                    std::fprintf(stderr,"\n");
-                }
-                if (from_sfx) { ++sfx_windows; sfx_drafts += T - 1; sfx_ok += prefix.accepted; }"""),
             ("++dec_windows; dec_T += T;", """++dec_windows; dec_T += T;
                     if (row_extended) {
                         if (T != 2 || from_sfx || chain_n || prefix.accepted > 1) std::abort();

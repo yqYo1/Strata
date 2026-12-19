@@ -31682,3 +31682,13 @@ Regular 1 saved one visit, four wins but +4.02 ms on mean.
 No claim of calibrated probabilities or isolated marginal
 costs. Keep the queue 3 baseline. Retire trial products
 and code after verification.
+
+Indexed 54ba5da6a5. Preserve the last summary control
+(2498.3 PP, 74.1 TG) with 3265.33 ms T1 to T128 against
+2415.01 to 2439.15 in the other five. No cause assigned.
+Verified 103fc722a0 generated sources and fb0bc3fa56
+manifest, retired 16 files 176355089 bytes in
+/tmp/strata-row-engine-1krcjvhd. Restore prior engine.
+Keep panel and overlay for short-width verification work,
+opt reference and unified fallback. Physical context, agent,
+RESTORE and full-model qualification remain open.
