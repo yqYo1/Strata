@@ -30414,3 +30414,21 @@ every word against the serial path. No PP or public class
 change. Rebuild all private consumers including verify.cpp
 and engine_device.cpp, pin 16 products and review at first
 failure or comparison end. No assumed launch cost.
+
+##### Captured status comparison
+
+Use f1e4584754b342c8ed5c06add5b7c7e9086ce2aa with placement.py,
+STRATA_ROW_REPEAT=capture series reuse summary 4/16 then
+regular 1/96. Same 32769 fresh in 65536, DFlash2 0.4,
+INT8 KV, matched 4096 gate 2 paired signed GDN compact
+PV and fused report, fixed hidden mask 2 as 110630328d.
+Audit serial then captured (4/5) with full status oracle,
+row counts, bit checks, PP checksums, slot readback,
+validation. Clean 0110 1001 independent first requests.
+Require matching IDs, work, groups, placement and visits.
+Stop on invalid samples, complete both on speed loss.
+Assess tasks individually. Advance if both generation
+and T1 to DONE improve on mean and in at least 3/4 pairs.
+Keep PP unchanged and report separately. Same stream
+intervals and columns as fused words. No pure transfer
+time inference. Review after both tasks or at failure.
