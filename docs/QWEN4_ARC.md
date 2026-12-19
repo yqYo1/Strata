@@ -30055,3 +30055,7 @@ Rebuild with the identical recipe. Observe after increment
 of produced_n in the emission loop. This excludes the
 unemitted bonus row for both EOS and length termination.
 Repeat the original comparison and terminal replay gates.
+
+Pin 51dc3e19af128ecd2f2f38c42fe771a80dfec1ab and 16 new products.
+Repeat 4a1435f2f3 from scratch, same settings, order
+and gates, exposing replay counters before validation.

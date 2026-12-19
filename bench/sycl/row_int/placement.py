@@ -17,7 +17,7 @@ from observe import MODEL, PROFILE, WORK, assets, launch, request
 from run import ROOT, git
 from sweep import OVERLAY, READY, stamp
 
-REV="fe3422ce450b709035adb1dbf0bd48546ae213b7"
+REV="51dc3e19af128ecd2f2f38c42fe771a80dfec1ab"
 PRODUCTS={
   "engine_device.o": [
     248608,
@@ -41,15 +41,15 @@ PRODUCTS={
   ],
   "expert_source.o": [
     477416,
-    "af7b88bdeb0ff678ede5f41eb666a8de16c013fd4bb458b838038d4c88bfd0d5"
+    "ade91fd5ee7b09d40c652651132fed2cddc3db6ac166ac794b8fccff502aadcd"
   ],
   "generate.cpp": [
-    1014695,
-    "2f2b2cf37a872e617d7176ae6f1a0a89df0e68ed7225eeba8f13bb559b94db1e"
+    1014656,
+    "57a00c7cfa3f36dbd24e910a2656c0f1e5501be5f396f6148e76ebe0d878667f"
   ],
   "generate.o": [
-    2384504,
-    "fc0f0d9ae51156c2b35a99089fd1e2b80af650758a2c06c05da959754ab6fc38"
+    2383944,
+    "a73074eb281d356a941d58649fe5f4fb5aa91e01aad488d1ebcf8622ef2b8630"
   ],
   "prefill.cpp": [
     509262,
@@ -57,7 +57,7 @@ PRODUCTS={
   ],
   "prefill.o": [
     1424656,
-    "21644b5a0aa670f17699908734814318a3acbb6ca01f286f3871b62a65c1348b"
+    "8deac1bbd4e717a57df7dd643c1617e0a70045edf3c5f043738d24f497de9793"
   ],
   "qsa_prompt_attn_esimd.dp.cpp": [
     47880,
@@ -65,11 +65,11 @@ PRODUCTS={
   ],
   "qsa_prompt_attn_esimd.dp.o": [
     724064,
-    "fabdcc9a894a3a4781d6bd895e6924e47c3d0d411b45d2952316d0b37ede565b"
+    "38b4445da036979b2671cb66d3650428da6979fbffe218a4332336ee5d76b9cf"
   ],
   "strata": [
     167130272,
-    "5ddd9c9ca00952d927dcd79c883804eda24beb4b7394c2b096785dc3f6539c31"
+    "ef98e75cfefd82aa36c48b3a9889becf2d7c14a845cd5d2b1d3664a3cc4d1ea4"
   ],
   "sweep.o": [
     541064,
@@ -81,7 +81,7 @@ PRODUCTS={
   ],
   "verify.o": [
     945000,
-    "0c760ffd826a5ed2b82b89fb25b58e3ff6021b5eec184cda62ec2d9b4e0d8da7"
+    "944a22dc630ea1ab32ab555b04aa3a46a9ec65cae375a5ba43c984c5a7933234"
   ]
 }
 
@@ -259,6 +259,7 @@ def check_calibration(log,tokens,work,gpu,trace,loans):
                 history[key]=(cnt+1,hits+hit)
                 seen+=1
         pos=stop
+    print("labels",pos,len(target),altered,longer,shorter,seen,accepted,offered,flush=True)
     check(pos==len(target) and (altered,longer,shorter,seen)==totals[1:]
           and (accepted,offered)==tuple(map(int,work)),"calibration labels")
     print("replay",n,accepted,offered,seen,flush=True)
