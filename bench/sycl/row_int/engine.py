@@ -223,6 +223,90 @@ def trace_chunks(text):
                             if (relative[0]>1e-6 || relative[1]>1e-6) throw std::runtime_error("HC reference error");
                         }
                     }""",True)
+    insert("route(m.logits,",r"""
+                        if (std::getenv("STRATA_ROW_HC_REPLAY")) {
+                            if (T!=4096 || m.mixed_bf_lo || wr->ne0!=N || wr->ne1!=NE)
+                                throw std::runtime_error("router shape");
+                            auto* selected=m.lm.ids_bank+t0*K;
+                            std::vector<float> full;
+                            std::vector<int32_t> old;
+                            if (l==0) {
+                                full.resize(T*NE);
+                                old.resize(T*K);
+                                m.cs->memcpy(full.data(),m.logits,T*NE*4).wait_and_throw();
+                                m.cs->memcpy(old.data(),selected,T*K*4).wait_and_throw();
+                            }
+                            for (int r : {0,2048})
+                                if (!bf16_proj(m.gemm,wr,m.mixed_bf+r*N,m.logits+r*NE,2048,
+                                               v.name("ffn_gate_inp.weight"),err)) return false;
+                            route(m.logits,selected,m.lm.w_bank+t0*K,T,m.g->n_expert,m.cs);
+                            if (l==0) {
+                                std::vector<float> split(T*NE);
+                                std::vector<int32_t> cur(T*K);
+                                std::vector<uint16_t> x(N),w(NE*N);
+                                m.cs->memcpy(split.data(),m.logits,T*NE*4).wait_and_throw();
+                                m.cs->memcpy(cur.data(),selected,T*K*4).wait_and_throw();
+                                m.cs->memcpy(w.data(),wr->data,NE*N*2).wait_and_throw();
+                                auto bf=[](uint16_t a) {
+                                    uint32_t bits=uint32_t(a)<<16;
+                                    float f;
+                                    std::memcpy(&f,&bits,4);
+                                    return double(f);
+                                };
+                                int order=0,sets=0,checked=0,mask=0;
+                                int wrong[2]={},rank[2]={};
+                                double gap=0,peak[2]={},rel[2]={};
+                                for (int r=0;r<T;++r) {
+                                    auto* a=old.data()+r*K;
+                                    auto* b=cur.data()+r*K;
+                                    for (int j=0;j<NE;++j) {
+                                        const int i=r*NE+j;
+                                        if (!std::isfinite(full[i]) || !std::isfinite(split[i]))
+                                            throw std::runtime_error("router finite");
+                                        gap=std::max(gap,std::abs(double(full[i])-split[i]));
+                                    }
+                                    const bool changed=!std::equal(a,a+K,b);
+                                    if (!changed && r!=0 && r!=2047 && r!=2048 && r!=4095) continue;
+                                    ++checked;
+                                    if (changed) {
+                                        mask|=1<<(r/2048);
+                                        if (std::is_permutation(a,a+K,b)) ++order;
+                                        else ++sets;
+                                    }
+                                    m.cs->memcpy(x.data(),m.mixed_bf+r*N,N*2).wait_and_throw();
+                                    double ref[NE];
+                                    int ids[NE];
+                                    for (int j=0;j<NE;++j) {
+                                        ids[j]=j;
+                                        ref[j]=0;
+                                        double norm=0;
+                                        for (int k=0;k<N;++k) {
+                                            const double p=bf(x[k])*bf(w[j*N+k]);
+                                            ref[j]+=p;
+                                            norm+=std::abs(p);
+                                        }
+                                        if (!std::isfinite(norm)) throw std::runtime_error("router norm");
+                                        for (int s=0;s<2;++s) {
+                                            const double d=std::abs((s?split:full)[r*NE+j]-ref[j]);
+                                            peak[s]=std::max(peak[s],d);
+                                            rel[s]=std::max(rel[s],d/std::max(norm,1e-30));
+                                        }
+                                    }
+                                    std::partial_sort(ids,ids+K,ids+NE,[&](int i,int j){
+                                        return ref[i]==ref[j]?i<j:ref[i]>ref[j];
+                                    });
+                                    for (int s=0;s<2;++s) {
+                                        auto* got=s?b:a;
+                                        if (!std::equal(ids,ids+K,got)) ++rank[s];
+                                        if (!std::is_permutation(ids,ids+K,got)) ++wrong[s];
+                                    }
+                                }
+                                std::fprintf(stderr,"ROWROUTE %d %d %d %d %d %d %d %d %d %.12g %.12g %.12g %.12g %.12g\n",
+                                    int(t0),mask,order,sets,checked,rank[0],rank[1],wrong[0],wrong[1],
+                                    gap,peak[0],peak[1],rel[0],rel[1]);
+                                if (rel[0]>1e-6 || rel[1]>1e-6) throw std::runtime_error("router error");
+                            }
+                        }""")
     return prefix+anchor+body
 
 

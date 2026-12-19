@@ -29534,3 +29534,18 @@ router, where 16 slices differ in logits and five in IDs
 is consistent with the data. Library reduction order and
 other layers remain unverified. Retire /tmp/strata-row-engine-57qghwjb
 after verification, classify router changes next.
+
+##### Router replay
+
+Retired verified HC products (16, 176095653 bytes).
+Build against the same inputs and add router replay to
+HC replay. Keep the original 4096-row selection kernel
+for both sets of logits. At layer zero classify ordered
+ID differences over 32768 rows, compare sets separately.
+Evaluate all 256 scores in FP64 on every changed row and
+rows 0,2047,2048,4095 of every chunk. Check finite scores
+and the prior normalized 1e-6 bound for each shape.
+Compare ordered top eight and membership to descending
+FP64 logits, lower index first in ties. GPU softmax
+rounding may itself produce ties. Review at completion or
+first failure and retire the private diagnostic.
