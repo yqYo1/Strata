@@ -28425,3 +28425,24 @@ packing. Rebuild all linked private units including
 engine_device, sole linked consumer of device header.
 Keep 16 products through both workloads or first failure
 review. Pin before measurement.
+
+##### Decode FWHT comparison
+
+dc6d75cffd at /tmp/strata-row-engine-8pm6lo6x, 16 products pinned
+in placement.py. STRATA_ROW_REPEAT=fwht, REUSE series
+with both decode word packers, same settings as prior
+packing test. 32769 fresh INT8 DFlash2 0.4 65536,
+compact PV 1, GDN pipeline and CPU whole. Regular 1/96
+then summary 4/16 independent first requests. Each starts
+with 7 under validation and doorbell checks. Require
+all resident rows audited across every verifier call.
+Prior work, IDs, answers and placement gates unchanged.
+Stop on failure. Profile 01234566543210 then clean
+01234566543210. Compare 1/0, 2/1, 3/2, 4/3, 2/0, 3/0,
+4/0, 5/0, 6/0, 4/5 and 4/6. Require lower notification
+wait in both directions for mechanism with absolute
+mean profile vs clean decode overhead below 5% per arm.
+Report verify separately. Both clean decode times lower
+required for follow-up. Inspect prompt, first T and done
+separately. No adoption. Review for retirement after both
+or at first failed check.
