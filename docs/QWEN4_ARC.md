@@ -31574,3 +31574,19 @@ Unchanged draft block, target verification, output budget,
 prompt and placement policy. Owned private G25 engine.py
 recipe at published HEAD including sole WindowPolicy consumer.
 Review products after comparison or at first failure.
+
+##### Cost-aware comparison
+
+Build 103fc722a0ed52ad036b4d251ca03606f51ac3f1, 167280984 bytes
+ca51b0485571870016184a80a8bb66fe0ae78875bef66cd512a63e8fdc4239d3. Run placement.py
+reuse cost, same settings as fixed 01b0d266db including
+queue 3 and keep for summary only. Arms 0 fixed 0.4, 1
+local rate, 2 net tokens. Summary then regular, independent
+process audits 456 with all decision replays, then clean
+012 120 201 210 102 021. Stop on replay, ID, placement,
+checksum, packing, work repetition or execution errors.
+Complete both on speed loss. Compare 1/0, 2/0 and 2/1
+within blocks. Require lower generation and first T to DONE
+means with at least four wins of six on each and changed
+decisions for a task-specific TG gain. PP separate.
+Review products after comparison or at stop.

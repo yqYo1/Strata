@@ -17,7 +17,7 @@ from observe import MODEL, PROFILE, WORK, assets, launch, request
 from run import ROOT, git
 from sweep import OVERLAY, READY, stamp
 
-REV="7c711d4eb02da8be8089a7d44551fd72f1be5b43"
+REV="103fc722a0ed52ad036b4d251ca03606f51ac3f1"
 PRODUCTS={
   "engine_device.o": [
     296712,
@@ -41,15 +41,15 @@ PRODUCTS={
   ],
   "expert_source.o": [
     477416,
-    "92eaad88321b57fb90395f916b690cb420571b23bec62128e13a4c5a4a96fc3d"
+    "25ba0796a3aee09976f9639ff7af4be174fb1d1ad6d4a0facc89a3a124b23030"
   ],
   "generate.cpp": [
-    1014783,
-    "dbe37481c27f5ea7769824a1d609562a7f2f77a008c32cdb2c43c9f87ad3ed37"
+    1015413,
+    "de48e0bfd6c8ecad753ae2dd901e1acf38bbac78eff7753188a75042fa3098b6"
   ],
   "generate.o": [
-    2379344,
-    "61ebdf1c0f70638411bbeef470339882d9730211ac647c3b92c95b67cb3fdb09"
+    2383064,
+    "368879b16d498a557f1997ff24c4caf76f16c5d5e67d7a812c5cc824360d2ff0"
   ],
   "prefill.cpp": [
     509262,
@@ -57,7 +57,7 @@ PRODUCTS={
   ],
   "prefill.o": [
     1424656,
-    "b9391241f508f467c3e86696fcca4e632672a0f6f924709d04a859ee30071e6c"
+    "21e44cd5c72946cc3179adb3b232f2941a04d44f742fec379d5f2653c2e72288"
   ],
   "qsa_prompt_attn_esimd.dp.cpp": [
     47880,
@@ -65,23 +65,23 @@ PRODUCTS={
   ],
   "qsa_prompt_attn_esimd.dp.o": [
     724064,
-    "574876aad6fb3e7c29ce200aeee38b77c94808d908efc0ae7fbe273eed160fbd"
+    "ec9364579a1ea8ff05e504444a52533fc323feb23ff9edb78f5b7a76338c0618"
   ],
   "strata": [
-    167281024,
-    "3de9bca7c8965c9bf862b74be77f00c6817f15f29c37a9889ea2d1b86c32e9c6"
+    167280984,
+    "ca51b0485571870016184a80a8bb66fe0ae78875bef66cd512a63e8fdc4239d3"
   ],
   "sweep.o": [
     588704,
     "b4969db042f274011529495b1fbffeeab9c85c20ce45407093167f5792a69594"
   ],
   "verify.cpp": [
-    276660,
-    "d6fcd9d56523f5116b471f2566c0fd315e13cfcb88c19645432674c9f253fb57"
+    277174,
+    "ada05259fba148a2dbb77df35495d0c8fe3f42f77735d3e1baf99911b0827eef"
   ],
   "verify.o": [
-    945000,
-    "dfd991518dd211df4d2babce6f54c2f360e561493e9f04be5d9ca67e8a844d71"
+    946368,
+    "7cfec8b9ccf11551d6e938cf50c45ca5363cc52ed12ccb98703f0a1fa5af49cb"
   ]
 }
 
@@ -221,7 +221,7 @@ def compare_chunks(stderr,case,loans):
 
 def trial(profile,wire,cache=None,adapt=0,audit=False,native=False,swaps=96,profile_swaps=False,trace=None,
           pool_mode=0,profile_time=False,confidence="0.6",policy=0,
-          reuse=False,readback=False,clock=False,kv="int8",spans=False,pv=None,chunk_case=None,loans=None,cap_ple=False,gate=None,report=None,words=None,upload=None,first_stage=None,extension=None):
+          reuse=False,readback=False,clock=False,kv="int8",spans=False,pv=None,chunk_case=None,loans=None,cap_ple=False,gate=None,report=None,words=None,upload=None,first_stage=None,extension=None,cost=None):
     args,child=launch()
     args[args.index("--draft-conf")+1]=confidence
     args[args.index("--kv")+1]=kv
@@ -236,6 +236,10 @@ def trial(profile,wire,cache=None,adapt=0,audit=False,native=False,swaps=96,prof
         child["STRATA_ROW_FIRST"]=str(first_stage)
     if extension is not None:
         child.update(STRATA_SH_STREAM="0",STRATA_ROW_SKIP_Q8="1")
+    if cost is not None:
+        child["STRATA_ROW_DRAFT_COST"]=str(cost)
+        if readback:
+            child["STRATA_ROW_COST_TRACE"]="1"
     if extension:
         child["STRATA_ROW_KEEP_FIRST"]="1"
     if cache:
@@ -470,14 +474,14 @@ def trial(profile,wire,cache=None,adapt=0,audit=False,native=False,swaps=96,prof
         rows=list(map(int,re.findall(rb"^ROWPACK (\d+)$",r.stderr,re.M)))
         if report==2:
             check(len(rows)==len(gpu) and rows[-1]==int(d[9]) and
-                  loans.setdefault(("rows",extension),rows)==rows,"word audit")
+                  loans.setdefault(("rows",extension,cost),rows)==rows,"word audit")
             print("audit rows",words,len(rows),rows[-1],flush=True)
         else:
             check(not rows,"no oracle")
         receipt=re.findall(rb"^ROWREPORT (.+)$",r.stderr,re.M)
         check(receipt==([b"checked=4"] if report==2 else [])+[str(report).encode()],"report mode")
         groups=tuple(map(int,re.findall(rb"^ROWGPU visits=\d+ groups=(\d+)$",r.stderr,re.M)))
-        check(len(groups)==len(gpu)>0 and loans.setdefault(("groups",extension),groups)==groups,"group totals")
+        check(len(groups)==len(gpu)>0 and loans.setdefault(("groups",extension,cost),groups)==groups,"group totals")
         print("report",report,len(groups),groups[-1],flush=True)
     if extension is not None:
         paths=[tuple(map(int,p)) for p in re.findall(rb"^ROWPATH (\d+) (\d+) (\d+)$",r.stderr,re.M)]
@@ -490,9 +494,43 @@ def trial(profile,wire,cache=None,adapt=0,audit=False,native=False,swaps=96,prof
             count,hits=map(int,entry)
             print("keep",count,hits,flush=True)
             check(0<count<len(gpu) and 0<=hits<=min(count,int(d[6])) and
-                  count<=int(d[7]) and loans.setdefault("kept",entry)==entry,"extended")
+                  count<=int(d[7]) and loans.setdefault(("kept",cost),entry)==entry,"extended")
         else:
             check(not records,"control")
+    if cost is not None:
+        rec,=re.findall(rb"^ROWCHOICE (\d+) (\d+) (\d+) (\d+)$",r.stderr,re.M)
+        actual,n,wider,narrower=map(int,rec)
+        print("choices",actual,n,wider,narrower,flush=True)
+        check(actual==cost and n==len(gpu)-1 and wider+narrower<=n and
+              loans.setdefault(("choice",cost),rec)==rec,"chooser")
+        decisions=re.findall(rb"^ROWBID (.*)$",r.stderr,re.M)
+        check(len(decisions)==(n if readback else 0),"decisions")
+        if readback:
+            from itertools import accumulate
+            import operator
+            costs=[27.89,32.35,36.35,41.70,47.03,50.48,56.47]
+            accepted=offered=plus=minus=0
+            bins=[0]*8
+            for line in decisions:
+                t,h,*fields=line.split()
+                t,h=int(t),int(h)
+                p=[float.fromhex(x.decode()) for x in fields]
+                check(len(p)==7 and all(0<=x<=1 for x in p),"probabilities")
+                chain=list(accumulate(p,operator.mul))
+                base=1+sum(x>=0.4 for x in chain)
+                best=base
+                if cost and base>=2:
+                    expected=list(accumulate(chain,initial=1.0))[1:]
+                    score=[e/c if cost==1 else e-c*0.0758 for e,c in zip(expected,costs)]
+                    best=2+score.index(max(score))
+                plus+=best>base
+                minus+=best<base
+                check(t==max(1+int(extension),best) and 0<=h<t,"decision replay")
+                bins[t-1]+=1
+                accepted+=h
+                offered+=t-1
+            print("width counts",*bins,flush=True)
+            check((plus,minus,accepted,offered)==(wider,narrower,int(d[6]),int(d[7])),"totals")
     result=(slots,tokens,d[6:8],d[10],gpu),int(d[9])
     if os.getenv("STRATA_ROW_CAPACITY") in ("summary","regular"):
         check(route.endswith(f" slots={2488-prefix} capacity={cap_bytes} refilled={2488-prefix}".encode()) and
@@ -604,7 +642,8 @@ def main():
             order=[(int(v),"0.4",False,i<4) for i,v in enumerate("01100110")]
         localize=reuse_series and os.getenv("STRATA_ROW_REPEAT")=="ple-boundary"
         keep=reuse_series and os.getenv("STRATA_ROW_REPEAT")=="keep"
-        reports=keep or (reuse_series and os.getenv("STRATA_ROW_REPEAT")=="first")
+        cost=reuse_series and os.getenv("STRATA_ROW_REPEAT")=="cost"
+        reports=cost or keep or (reuse_series and os.getenv("STRATA_ROW_REPEAT")=="first")
         gate_trial=reports or (reuse_series and os.getenv("STRATA_ROW_REPEAT")=="gate")
         chunks=gate_trial or localize or (reuse_series and os.getenv("STRATA_ROW_REPEAT") in ("chunks","matched"))
         if chunks:
@@ -621,6 +660,8 @@ def main():
                 order=[(int(v),"0.4",False,False) for v in "456"+"012120201210102021"]
             if keep:
                 order=[(int(v),"0.4",False,False) for v in "45"+"01101001"]
+            if cost:
+                order=[(int(v),"0.4",False,False) for v in "456"+"012120201210102021"]
         if dynamic:
             arms=[0,1,2,3,4]
             order=[(arm,"0.4",False,i<len(arms)) for i,arm in enumerate(arms+arms+arms[::-1])]
@@ -649,7 +690,9 @@ def main():
                 cap_ple=gate_trial or (localize and arm==8),gate=2 if reports else arm%3 if gate_trial else None,
                 report=(2 if arm>=4 else 1) if reports else None,
                 words=2 if reports else None,upload=2 if reports else None,
-                first_stage=2 if keep else arm%4 if reports else None,extension=arm%4 if keep else None)
+                first_stage=2 if cost or keep else arm%4 if reports else None,
+                extension=int(mode=="summary") if cost else arm%4 if keep else None,
+                cost=arm%4 if cost else None)
             data=hashlib.sha256(b",".join(tokens)).hexdigest()
             if reference is None:
                 reference=tokens
@@ -658,12 +701,19 @@ def main():
             boundary=tokens.index(b"248069") if b"248069" in tokens else -1
             print("sample",len(tokens),data,*map(int,drafts),count,int(total),len(gpu),common,boundary,flush=True)
             record=(data,drafts,count,total,len(gpu))
-            check(stamp(paths)==baseline and expected.setdefault((conf,cap,interval,arm%4 if keep else arm if dynamic or localize else 0),record)==record,"repeat or assets")
+            check(stamp(paths)==baseline and expected.setdefault((conf,cap,interval,arm%4 if keep or cost else arm if dynamic or localize else 0),record)==record,"repeat or assets")
             if localize and arm in (5,8):
                 check(0<count<int(total) and len(gpu)>1,"replay work")
                 if arm==5:
                     check(record==("2d3b171ede54a6a996df1e2f087a4d0dc420db1c4d88c90445c95baad683935c",
                                    [b"1569",b"1591"],536955,b"585280",238),"prior router result")
+            elif cost and arm%4:
+                check(tokens==reference,"cost IDs")
+                continue
+            elif cost and mode=="summary":
+                check(record==("f48aa02018febb951c8ca7ded301b94a3f2237f16e49bf77be519a21e90c8415",
+                               [b"1784",b"2718"],917363,b"1224640",1109),"summary control")
+                continue
             elif keep and arm%4:
                 check(tokens==reference and (mode=="summary" or len(tokens)==1805),"keep IDs")
                 continue
