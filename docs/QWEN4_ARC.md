@@ -29197,3 +29197,28 @@ activity. Include the whole expert interval as a guard
 against shifting work out of the bracket. Pin all 16
 products before comparing. Review after both workloads
 or first failure.
+
+##### Early expert submission comparison
+
+39b499772976766d7b6ea60db44daec0bb626f3e rebuilt at /tmp/strata-row-engine-puyyz9oy.
+16 pins in placement.py. STRATA_ROW_REPEAT=advance.
+REUSE, signed planes 7, paired GDN 2, compact PV 1,
+unchanged CPU whole and decode. INT8 KV DFlash2 0.4
+32769 fresh 65536 context independent first requests.
+Regular 1/96 then summary 4/16. For each run audits
+4567 for modes 0123 under validation, doorbell, plane
+8, weight readback, exact routed outputs versus direct,
+fixed IDs, acceptance, placement and prior work checks.
+Stop on failure.
+
+Profile 01233210 complementary tags including 80 extra
+per process around the host buckets. Require coverage,
+positive times and absolute prompt overhead below 5%
+against each clean mean. Clean 0132 1203 2310 3021.
+Compare 1/0, 2/0, 3/0, 3/1 and 3/2. Require lower
+exposed gap and total expert interval both directions
+for mechanism. Speed requires lower mean clean prompt,
+first T and done with at least three prompt wins,
+nonincreasing mean decode and at least two nonlosing
+decode pairs per workload. No rollout. Review to retire
+after both or at failure.
