@@ -28197,3 +28197,23 @@ objects, engine.py published HEAD, rebuild all private
 units including engine_device, sole linked device-header
 consumer. No prefill edits. Keep 16 products for the two
 workloads, review on failure or completion.
+
+##### Decode word packing comparison
+
+31cd7856ea built at /tmp/strata-row-engine-l_uyrbyo, placement.py
+pins all 16 products. STRATA_ROW_REPEAT=packing with
+reuse, compact PV 1, pipeline GDN, whole CPU jobs and
+prior row-v1 32769 fresh, INT8, DFlash2 0.4 settings.
+Regular 1/96 then summary 4/16 independent processes.
+For each start with 4 (both against control) validation,
+doorbell and exact GPU comparisons over every window.
+Require audited rows equal to resident hits. Stop on any
+failure. Require prior IDs, answer, work and placement.
+Profile 01233210 then clean 01233210. 1 parallel input,
+2 parallel hidden, 3 both. Compare 1/0 2/0 3/1 3/2 3/0.
+Report notification wait and verify separately. Require
+both waits lower under 5% absolute mean decode observer
+bound per arm for wait mechanism. Require both clean decode
+times lower for follow-up, assess mean done, prompt and
+first T separately. No adoption at this screen. Review
+and retire after both sets or failure.
