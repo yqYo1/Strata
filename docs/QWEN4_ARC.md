@@ -30486,3 +30486,26 @@ time and available concurrent bandwidth are unknown.
 a0404d96e rejected a simple queue replacement. Test
 independent compute overlap with a guarded direct Level
 Zero list before considering the single slab model path.
+
+##### Row prefill direct copy admission
+
+Independent synthetic load using owned native_copy_list.hpp
+from a7a218af56. No model dispatch. At published HEAD run
+timeout 760 /usr/bin/python3 -IB bench/sycl/row_int/prefill_overlap.py
+with HEAD as argument. Use unchanged guard, G21 AOT tools
+and runtime, driver direct submission and offload disabled.
+Bounded qualification of separate explicit Level Zero ordinal
+1 list versus SYCL ordinal 0. Verify endpoint domain and
+identity, 5 s list drains before reuse or release, disjoint
+integer work with exact host oracle, source and destination
+guards and final payload. First trace with parameter validation
+at 256 bytes, then validated 256 MiB, abort on any failure.
+Each phase exercises arms 012. 0 in-order SYCL, 1 direct
+serialized, 2 direct overlapped. Two clean processes warm
+012 then time 012120201 and 102021210. Each batch includes
+four 256 MiB uploads and four sets of 48 independent kernels,
+one wall timer pair, mean clock overhead under 1 us,
+minimum 100 ms. Require lower median for 2 vs each control
+in both processes to consider model validation. Report 1/0
+separately. No inference speed claim. Review sole temporary
+product at failure or completion.
