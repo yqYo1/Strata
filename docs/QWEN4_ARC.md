@@ -28395,3 +28395,33 @@ at f7aa7fb924 and 254eb8b5f5. Private packing switch now
 0 original, 1 both, 2 compare both. Rebuild and repin
 before using this reduced harness for FWHT. No new
 qualification from cleanup.
+
+##### Decode FWHT lane exchange build
+
+The 31cd7856ea decode packing trial reduced notification
+wait on both workloads, with unresolved prompt shifts.
+Keep both parallel packers fixed. A separate decode
+implementation takes the first four exchanges from the
+local prefill approach at f67180aee8. New transpose
+and register tail in the row-v1 decode preparation
+kernel. No shared prefill logic or production edits.
+
+0 automatic subgroup control. 1 fixed SG32 with identical
+local transform. 2 first four levels via XOR. 3 transpose
+the two index nibbles within each 256 then do another
+four XOR levels. Each shared position has exactly one
+reader which also writes it. 4 also compute remaining
+strides in registers. The 2048 and 512 transforms then
+need two explicit workgroup barriers each vs 12 and 10
+before collective reductions. Preserve low plus high and
+low minus high at every butterfly. 5 and 6 apply 4 to
+input only and hidden only vs 0. 7 audits 4 against all
+six others and verifies packed words, sums, scale, gates,
+up and final outputs on resident rows. No hardware
+saturation claim.
+
+Same private G25 engine.py published HEAD recipe as
+packing. Rebuild all linked private units including
+engine_device, sole linked consumer of device header.
+Keep 16 products through both workloads or first failure
+review. Pin before measurement.
