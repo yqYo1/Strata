@@ -30513,3 +30513,20 @@ product at failure or completion.
 7f98c1dc1e failed compilation. Move the drain try block
 inside the lambda body. Empty temporary directory retired.
 Repeat the full plan without changing gates.
+
+##### Direct copy fixture results
+
+202e66260b046fd9c5ad89ada04c5e88fcdffcfb, component
+158368 bytes SHA256 410acca8d0a764c5c262780620d92f4e00a9dd8b2540a2a05b49a5ca9ce34c37.
+Trace 28354 bytes, all four phases complete and exact.
+No new driver faults. Arm medians 0/1/2 in ms were
+421.733/343.265/174.818 and 421.574/342.868/174.956.
+Serialized direct was faster than SYCL here. Overlap won
+against both controls in both processes. This qualifies a
+bounded PP test on G25, not a model speed or PCIe claim.
+Clock ns then samples in order including three warmups.
+
+    0 20.0156 2.8652 1.66261 0.138791
+    1 20.0146 421.928 343.609 174.914
+    2 20.0136 422.215 343.571 174.773 421.733 343.372 174.737 343.265 174.818 421.334 174.829 422.082 342.876
+    3 19.9896 421.577 343.205 174.992 342.853 421.859 174.956 421.215 174.956 342.868 174.832 343.281 421.574
