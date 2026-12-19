@@ -234,6 +234,8 @@ def trial(profile,wire,cache=None,adapt=0,audit=False,native=False,swaps=96,prof
         child["STRATA_ROW_WORDS"]=str(words)
         child["STRATA_ROW_UPLOAD"]=str(upload)
         child["STRATA_ROW_FIRST"]=str(first_stage)
+    if extension is not None:
+        child.update(STRATA_SH_STREAM="0",STRATA_ROW_SKIP_Q8="1")
     if extension:
         child["STRATA_ROW_KEEP_FIRST"]="1"
     if cache:
@@ -478,6 +480,8 @@ def trial(profile,wire,cache=None,adapt=0,audit=False,native=False,swaps=96,prof
         check(len(groups)==len(gpu)>0 and loans.setdefault(("groups",extension),groups)==groups,"group totals")
         print("report",report,len(groups),groups[-1],flush=True)
     if extension is not None:
+        paths=[tuple(map(int,p)) for p in re.findall(rb"^ROWPATH (\d+) (\d+) (\d+)$",r.stderr,re.M)]
+        check(paths and all(1<=t<=8 and skip==1 and fork==0 for t,skip,fork in paths),"graph")
         check(int(d[10])==(int(d[7])+len(gpu))*320 and int(d[6])+len(gpu) in (len(tokens),len(tokens)+1),"verifier work")
         records=re.findall(rb"^ROWKEEP (?!slots=)(.*)$",r.stderr,re.M)
         if extension:

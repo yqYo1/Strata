@@ -368,6 +368,14 @@ def sources():
                 }
             } else """+dispatch)]),
         verify:patch(verify,"engine_device.hpp",[
+            ("} else if (!qdedup && !q8_ffn) {",r"""} else if (!qdedup && !q8_ffn) {
+                const bool omit = row_engine::active() && std::getenv("STRATA_ROW_SKIP_Q8");
+                if (omit && (ep_on() || ar_on() || batch_rec_ || decode_rows_ ||
+                             device_plan_ || remote_opt_ || b60_layout_requested()))
+                    throw std::logic_error("unsupported row decode input");
+                if (row_engine::active() && l == 0 && grp == 0)
+                    std::fprintf(stderr,"ROWPATH %d %d %d\n",T,int(omit),int(sh_fork));
+                if (!omit)"""),
             ("hit_scratch_ = b.take<uint8_t>(","hit_scratch_ = b.take<uint8_t>(row_engine::active() ? row_engine::scratch_bytes() : "),
             ("    if (ep_on() && !ep_init(err))","    if (row_engine::active()) row_engine::init(*cs_,hit_scratch_);\n    if (ep_on() && !ep_init(err))"),
             (group,group+"""
