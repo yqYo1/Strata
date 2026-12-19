@@ -29770,3 +29770,24 @@ existing scratch lifetime pattern. No external code.
 Mode 0 separate, 1 reuse with original reservation,
 2 also shrink the reservation. Build with the same pins,
 review after validation and matched runs or first failure.
+
+##### HC gate trial plan
+
+Use 1b7146bb1d1d6b3031a69ea658d3aa13d1afa13b and 16 pinned products.
+STRATA_ROW_REPEAT=gate. Same matched 4096 configuration
+for all cases. Regular then summary as in the prior screen.
+Independent first requests, audits 345 correspond to 012
+with parameter validation, full readback, expert and PV
+comparison, doorbell checks and matching 2944 checksums
+per workload. Require 134217984 fewer actual carve bytes
+on 1 and 2, same reservation on 0 and 1, matching decrease
+in requested capacity and lower uploads on 2. Hold exact
+IDs, placement after refill, answer and generation work.
+Stop on invalid sample. Clean 012 120 201 210 102 021 per
+task. Report 1/0 layout, 2/1 reclaimed space and 2/0 total.
+For further combined testing require lower mean prompt,
+first T and done and four prompt wins, no higher mean
+generation and three nonlosing generation pairs for both
+2/1 and 2/0 on each workload. Mode 1 is the prerequisite
+control, assess alone by the same criteria. Complete both
+tasks on a speed loss. No default or adoption claim.
