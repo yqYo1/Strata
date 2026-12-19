@@ -17,7 +17,7 @@ from observe import MODEL, PROFILE, WORK, assets, launch, request
 from run import ROOT, git
 from sweep import OVERLAY, READY, stamp
 
-REV="d675ffc9fa7b41e83c2a6dd455b28d8db86e6bce"
+REV="5e032706218cdcf3efd0953e912f5392e0724c57"
 PRODUCTS={
   "engine_device.o": [
     248608,
@@ -41,7 +41,7 @@ PRODUCTS={
   ],
   "expert_source.o": [
     477416,
-    "a59555c55863c31584925220874cd65b66b2502df33633e437b129011fb2a8b3"
+    "de99902e0e49d8f1e37bb58516902ba25f66a905e908564c7b867276be84515e"
   ],
   "generate.cpp": [
     1014123,
@@ -49,15 +49,15 @@ PRODUCTS={
   ],
   "generate.o": [
     2378816,
-    "c2e29d60925828dcea4e7512dacf4c85ce68005db22fb37aeb99f44e1ee98da6"
+    "2eb763ffd6a0963bb13ac4cc72e8b108082ddd69c366701f85003d5b691bfb0f"
   ],
   "prefill.cpp": [
-    502279,
-    "f90997a981f91c056a49b9adecd7a63719e9f98d702badeb051a099960c0d7aa"
+    505119,
+    "d8e74aeff4d1cdf6e93e5048b8986c1036e3ee67b920aa4294d88b4f210ccb65"
   ],
   "prefill.o": [
-    1395728,
-    "0d0c34b8a1ec95b5a682a4b59507df7ca667157bc98490002012a6d82c3c2290"
+    1415848,
+    "ba345d3525d1c3775f1fa3fb39537f41b4126724a070950d7df8610e292dc9e0"
   ],
   "qsa_prompt_attn_esimd.dp.cpp": [
     47880,
@@ -65,11 +65,11 @@ PRODUCTS={
   ],
   "qsa_prompt_attn_esimd.dp.o": [
     724064,
-    "737ef7ffc7d0b7bcea764f7616729c40f529547e3cabd2ec323e5f285a60df59"
+    "0bbe15a73e40841e71805d023927942e04ce12121500ef15d9ca26586cfc2432"
   ],
   "strata": [
-    167089112,
-    "566d44cfd34c0300810c54aadb348bb72a7dc8c9b10cb40ed0fe824912d2e568"
+    167124296,
+    "c01385ba0a469dca61c0463e53cbbc386f1e1a23ed7a3361406ef9ffc450c250"
   ],
   "sweep.o": [
     541064,
@@ -81,7 +81,7 @@ PRODUCTS={
   ],
   "verify.o": [
     945000,
-    "5d2c95812b128bc5bf2dd00deb0ad77fa043e49efaaebfb1be2d467e5ae6fc19"
+    "1add65b71ad3a5c4f46f6397aa9454df523580db95cca4242eb8bf69f1bb1e61"
   ]
 }
 
@@ -166,6 +166,43 @@ def crossover(paths,baseline,wire):
     print("CROSSOVER PASS",flush=True)
 
 
+
+def compare_chunks(stderr,case,loans):
+    stages={}
+    for layer in range(40):
+        for half in (0,1):
+            names=["R"]
+            if layer<4:
+                names+="xn lo lo16 gated inj mixed bf".split()
+                if half:
+                    names+="router ids sg shared".split()
+                elif layer<3:
+                    names+="qkv z ab gate beta conv yh bo".split()
+                else:
+                    names.append("bo")
+            for name in names:
+                stages[layer,half,name]={}
+    for line in stderr.splitlines():
+        if line.startswith(b"ROWTRACE "):
+            _,layer,half,label,row,signature=line.decode().split()
+            values=stages[int(layer),int(half),label]
+            check(int(row) not in values and re.fullmatch("[0-9a-f]{16}",signature),"digest")
+            values[int(row)]=signature
+    check(all(sorted(d)==list(range(0,32768,2048)) for d in stages.values()),"trace coverage")
+    baseline=loans.setdefault(("trace",case),stages)
+    changed=[k for k in stages if stages[k]!=baseline[k]]
+    print("within",case,len(stages)*16,len(changed),changed[:4],flush=True)
+    check(not changed,"within-shape divergence")
+    if case==2:
+        other=loans["trace",1]
+        changed=[k for k in stages if stages[k]!=other[k]]
+        print("across",len(changed),"stages",flush=True)
+        for k in changed[:12]:
+            rows=sorted(r for r in stages[k] if stages[k][r]!=other[k][r])
+            r=rows[0]
+            print("different",*k,len(rows),r,other[k][r],stages[k][r],flush=True)
+
+
 def trial(profile,wire,cache=None,adapt=0,audit=False,native=False,swaps=96,profile_swaps=False,trace=None,
           pool_mode=0,profile_time=False,confidence="0.6",policy=0,
           reuse=False,readback=False,clock=False,kv="int8",spans=False,pv=None,chunk_case=None,loans=None):
@@ -185,6 +222,8 @@ def trial(profile,wire,cache=None,adapt=0,audit=False,native=False,swaps=96,prof
     inner=2048
     if chunk_case is not None:
         check(chunk_case in range(3) and reuse and pv==(2 if readback else 1),"chunk settings")
+        if os.getenv("STRATA_ROW_REPEAT")=="localize":
+            child["STRATA_ROW_TRACE_CHUNKS"]="1"
         inner=4096 if chunk_case==2 else 2048
         child["STRATA_QWEN4_LM_SUBCHUNK"]="4096" if chunk_case else "2048"
         if chunk_case==1:
@@ -236,6 +275,8 @@ def trial(profile,wire,cache=None,adapt=0,audit=False,native=False,swaps=96,prof
     print(r.returncode,r.stdout[-800:],r.stderr[-1400:],flush=True)
     check(r.returncode==0 and b"READY " in r.stdout and b"ERR " not in r.stdout and
           not re.search(rb"validation.*error|checksum mismatch|device lost",r.stderr,re.I),"engine")
+    if "STRATA_ROW_TRACE_CHUNKS" in child:
+        compare_chunks(r.stderr,chunk_case,loans)
     if profile_swaps:
         exchange,=re.findall(rb"^Q4 decode exchange slots=(\d+).+$",r.stderr,re.M)
         batches=list(map(int,re.findall(rb"^Q4 swaps (\d+)$",r.stderr,re.M)))
@@ -467,10 +508,14 @@ def main():
         if tagging or pv_series:
             check(mode=="regular" or pv_series,"tag workload")
             order=[(int(v),"0.4",False,i<4) for i,v in enumerate("01100110")]
-        chunks=reuse_series and os.getenv("STRATA_ROW_REPEAT")=="chunks"
+        localize=reuse_series and os.getenv("STRATA_ROW_REPEAT")=="localize"
+        chunks=localize or (reuse_series and os.getenv("STRATA_ROW_REPEAT")=="chunks")
         if chunks:
             loans={}
             order=[(int(v),"0.4",False,False) for v in "345"+"012120201210102021"]
+            if localize:
+                check(mode=="regular" and not dynamic,"localization workload")
+                order=[(int(v),"0.4",False,False) for v in "4554"]
         if dynamic:
             arms=[0,1,2,3,4]
             order=[(arm,"0.4",False,i<len(arms)) for i,arm in enumerate(arms+arms+arms[::-1])]
@@ -504,8 +549,11 @@ def main():
             boundary=tokens.index(b"248069") if b"248069" in tokens else -1
             print("sample",len(tokens),data,*map(int,drafts),count,int(total),len(gpu),common,boundary,flush=True)
             record=(data,drafts,count,total,len(gpu))
-            check(stamp(paths)==baseline and expected.setdefault((conf,cap,interval,arm if dynamic else 0),record)==record,"repeat or assets")
-            if reuse_series:
+            check(stamp(paths)==baseline and expected.setdefault((conf,cap,interval,arm if dynamic or localize else 0),record)==record,"repeat or assets")
+            if localize and arm==5:
+                check(record==("175e64b829d16eacabf54bce032326f3897cb4cac01057fb9d0268c566e18a5d",
+                               [b"1570",b"1583"],534452,b"581440",234),"4096 reproduction")
+            elif reuse_series:
                 check(count==(534992 if mode=="regular" else 894297),"fixed placement")
             if dynamic:
                 if arm==0:
@@ -517,7 +565,7 @@ def main():
                                [b"1764",b"2600"],count if dynamic else 894297,b"1193280",1129),"workload")
             else:
                 check(len(tokens)>=1024 and tokens.count(b"248069")==1 and 0<boundary<len(tokens)-2,"thinking")
-                check(record==("9b3a1eb322ee68b23b719413ead6962de3a8a4da319722b23886a732eba34f6a",
+                check((localize and arm==5) or record==("9b3a1eb322ee68b23b719413ead6962de3a8a4da319722b23886a732eba34f6a",
                                [b"1570",b"1584"],509070 if not dynamic and interval==4 else count,b"582080",235),"regular work")
                 end,=tok.encode("<|im_end|>",parse_special=True)
                 check(int(tokens[-1])==end and tokens.count(str(end).encode())==1,"terminal marker")

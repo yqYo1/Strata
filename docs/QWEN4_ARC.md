@@ -29458,3 +29458,16 @@ routing and shared output through the first QSA layer. Compare
 synchronized probe can hide timing defects. Hash equality is
 a screen only. Retain the build for the matched diagnostic,
 review at first failure or completed comparison.
+
+##### Matched chunk trace
+
+Pin 5e032706218cdcf3efd0953e912f5392e0724c57 and its 16 products.
+Use STRATA_ROW_REPEAT=localize with regular reuse settings
+of the failed trial, order 4554. Independent processes,
+same validation and cache geometry. Require 2832 unique
+checksums per process, identical within shape, both prior
+shape-specific ID and work records, exact same 128 answer
+lines and terminal marker. Print first differing stages
+across shapes. Stop at first failure. This reproduces the
+failure for attribution only and does not change the
+adoption gate. Discard raw traces after comparison.
