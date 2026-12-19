@@ -31133,3 +31133,17 @@ Regular width 8 accounts for 222/235 windows. No saturation
 or controlled per-row cost inference. Test extending only
 eligible singles before changing multirow thresholds.
 Retire these products after recipe and hash checks.
+
+##### DFlash2 single candidate extension
+
+Indexed clean controls at 6ef2d17e25. Rechecked 685ef79448,
+sources and 11def0d896 manifest, retired 16 products 176356237
+bytes in /tmp/strata-row-engine-ifjmlfej and removed observer.
+Rebuild with same recipe and dependencies, including sole
+WindowPolicy consumer. In the private G25 serve path, only
+extend width one to two on noninitial DFlash2 rounds with
+room, no lookup, unchanged budget and target verification.
+At 2.48 extra ms vs 26.68 ms for a single, roughly one hit
+in ten could pay if later work were unchanged. Test directly
+with fresh requests and exact IDs. Preserve PP independently.
+Review at first failure or end of matched comparisons.

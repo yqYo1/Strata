@@ -6,21 +6,8 @@ namespace row_engine {
 // Decode only. Use accepted drafts per verification as well as acceptance
 // fraction so that short, accurate drafts do not imply high reuse.
 struct WindowPolicy {
-    const bool profile_width = std::getenv("STRATA_ROW_WIDTHS") != nullptr;
-    struct Width {
-        int histogram[8]{};
-        double prepare{}, verify{}, commit{}, draft{};
-    } widths[8]{};
-
-    void measure(int t, int hits, double prepare, double verify, double commit, double draft) {
-        if (t < 1 || t > 8 || hits < 0 || hits >= t) std::abort();
-        auto& w = widths[t-1];
-        ++w.histogram[hits];
-        w.prepare += prepare;
-        w.verify += verify;
-        w.commit += commit;
-        w.draft += draft;
-    }
+    const bool keep_first = std::getenv("STRATA_ROW_KEEP_FIRST") != nullptr;
+    int extended = 0, extra_hits = 0;
     const char* setting = std::getenv("STRATA_ROW_POLICY");
     const bool trace = std::getenv("STRATA_QWEN4_DECODE_ROUTES") != nullptr;
     int windows = 0, accepted = 0, offered = 0, wide = 0, batches = 0;
@@ -43,13 +30,7 @@ struct WindowPolicy {
     }
 
     void report() const {
-        if (profile_width) for (int i = 0; i < 8; ++i) {
-            const auto& w = widths[i];
-            std::fprintf(stderr,"ROWWIDTH %d %.6f %.6f %.6f %.6f",i+1,
-                         w.prepare,w.verify,w.commit,w.draft);
-            for (int n : w.histogram) std::fprintf(stderr," %d",n);
-            std::fprintf(stderr,"\n");
-        }
+        if (keep_first) std::fprintf(stderr,"ROWKEEP %d %d\n",extended,extra_hits);
         if (setting) std::fprintf(stderr,"ROWPOLICY %s %d %d %d %d %d\n",
                                   setting,windows,accepted,offered,wide,batches);
     }

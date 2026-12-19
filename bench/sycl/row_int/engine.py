@@ -331,10 +331,20 @@ def sources():
                     if (sycl_mirror_adapt()) adapt_ok = adapt(usnap, row_limit);
                     else adapt_thr = std::thread([&, row_limit, u = std::move(usnap)] {"""),
             ("                        adapt_ok = adapt(u);","                        adapt_ok = adapt(u, row_limit);"),
+            ("                if (first_window || head_only) T = 1;", """                bool row_extended = false;
+                if (row_policy.keep_first && T == 1 && !first_window && !head_only &&
+                    remaining >= 2 && p + 2 <= o.max_context && use_df2 && draft_on &&
+                    S_mtp >= 2 && !dfr_lookup && !o.suffix_draft && !o.lookup_chain) {
+                    T = 2;
+                    row_extended = true;
+                }
+                if (first_window || head_only) T = 1;"""),
             ("++dec_windows; dec_T += T;", """++dec_windows; dec_T += T;
-                    if (row_policy.profile_width)
-                        row_policy.measure(T, prefix.accepted, msd(round0,tw0), msd(tw0,tw1),
-                                           msd(tw1,tw2), msd(tw2,tw3));"""),
+                    if (row_extended) {
+                        if (T != 2 || from_sfx || chain_n || prefix.accepted > 1) std::abort();
+                        ++row_policy.extended;
+                        row_policy.extra_hits += prefix.accepted;
+                    }"""),
             ("// DONE <generated> <prompt> <prompt ms>", "row_policy.report();\n            // DONE <generated> <prompt> <prompt ms>")]),
         layout:patch(layout,"engine_host.hpp",[
             (load,"    if (row_engine::active()) row_engine::configure(L);\n"+load)]),
