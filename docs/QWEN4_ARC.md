@@ -28844,3 +28844,128 @@ T and done, at least three prompt wins, nonincreasing mean
 decode and at least two nonlosing decode pairs in each
 workload. Report mixed outcomes separately. No adoption.
 Retire after both or review at failure.
+
+##### Signed plane and paired GDN interaction results
+
+Plan 51533a3bc57adf0f01505f9982dccaaa65a84b87, source 70f72add7783306731800d22fdf2b18de21f4699.
+strata 167089112 bytes d71c58ff790e2c6c03a056dc09cae382ca4a1668c99bfc6b3c5d73a9db02f348.
+All 52 independent first requests passed. All four
+audits checked 19524485120 bytes and both layouts
+against direct on all 10485760 routed rows x 2048
+outputs. This checks the projections with each GDN
+setting. No new GDN intermediate oracle. Same IDs
+throughout each workload. 32769 read, zero reuse, 65536
+context, INT8 KV, DFlash2 0.4, chunk 2048, 2488 slots,
+1063 loan/refill. Requested transfers 16803227648 bytes
+with 2721257472 retained. Regular 1/96, 1805 generated,
+1570/1584, 534992/582080 hits, 235 windows, 128 lines,
+9b3a1eb322ee68b23b719413ead6962de3a8a4da319722b23886a732eba34f6a.
+Summary 4/16, 2892 generated, 1764/2600, 894297/1193280,
+1129 windows, f48aa02018febb951c8ca7ded301b94a3f2237f16e49bf77be519a21e90c8415.
+
+Workload, arm, instrumentation, prompt ms, pp, direct
+first T seconds, decode ms, tg, done seconds. Then
+tags, control ns, span ns, sampled recurrence calls/ns
+and all expert calls/ns in profile order. Maximum
+absolute prompt overhead below 2.15%, full coverage.
+
+    regular 8 audit 30206.6 1084.8 30.266191 12084.7 149.4 42.304354
+    regular 9 audit 29427.8 1113.5 29.492972 12058.8 149.7 41.499514
+    regular 0 profile 16715.3 1960.4 16.774283 11890.7 151.8 28.618511
+    regular 1 profile 16695.4 1962.8 16.755026 11923.5 151.4 28.631419
+    regular 2 profile 15952.2 2054.2 16.011538 11941.6 151.2 27.905898
+    regular 3 profile 15975.9 2051.2 16.035182 11952.4 151 27.940505
+    regular 3 profile 15898.9 2061.1 15.958644 11925.5 151.4 27.836845
+    regular 2 profile 15958.1 2053.4 16.018203 11869.7 152.1 27.8399
+    regular 1 profile 16682.8 1964.2 16.741694 11868.3 152.1 28.562994
+    regular 0 profile 16737 1957.9 16.797765 11905.8 151.6 28.655221
+    regular 0 clean 16495.4 1986.6 16.555555 11915.9 151.5 28.423878
+    regular 1 clean 16466.7 1990 16.525705 11890.1 151.8 28.368544
+    regular 3 clean 15672.6 2090.8 15.732893 11906 151.6 27.59076
+    regular 2 clean 15761.6 2079 15.8205 11935.6 151.2 27.709324
+    regular 1 clean 16426.3 1994.9 16.485756 11872.7 152 28.311461
+    regular 2 clean 15727.2 2083.6 15.786181 11863.1 152.2 27.60266
+    regular 0 clean 16527.4 1982.7 16.586473 11889.8 151.8 28.429209
+    regular 3 clean 15718.4 2084.8 15.778462 11924.6 151.4 27.655561
+    regular 2 clean 15740.5 2081.8 15.799371 11954.8 151 27.70767
+    regular 3 clean 15743.9 2081.4 15.803245 11872 152 27.627726
+    regular 1 clean 16441.3 1993.1 16.499969 11903.6 151.6 28.356624
+    regular 0 clean 16472.7 1989.3 16.530756 11899.3 151.7 28.383602
+    regular 3 clean 15699.8 2087.2 15.75934 11956 151 27.668036
+    regular 0 clean 16483.5 1988 16.542953 11895.2 151.7 28.391183
+    regular 2 clean 15753.8 2080.1 15.813283 11891.1 151.8 27.657122
+    regular 1 clean 16425.8 1995 16.484552 11988.5 150.6 28.42636
+
+    1067 1274063 15400319531 30/92664636 40/5834739010
+    1067 1247709 15346969635 30/93155519 40/5776411249
+    1067 1142604 14643001563 30/45493331 40/5835391975
+    1067 1158958 14581016875 30/45530782 40/5768687031
+    1067 1111302 14583425885 30/45363021 40/5777896669
+    1067 1135104 14639447448 30/45405261 40/5838793177
+    1067 1187760 15323318907 30/92437916 40/5772801404
+    1067 1110052 15393376094 30/92429688 40/5833766823
+
+    summary 8 audit 30193 1085.3 30.252075 40486.1 71.4 70.691454
+    summary 9 audit 29486.8 1111.3 29.546239 40446.6 71.5 69.94585
+    summary 0 profile 16710.7 1961 16.769479 40149.1 72 56.871676
+    summary 1 profile 16688.6 1963.6 16.748449 40153.2 72 56.853803
+    summary 2 profile 15959.1 2053.3 16.017926 40167.6 72 56.143441
+    summary 3 profile 15926.9 2057.5 15.986504 40201.3 71.9 56.140668
+    summary 3 profile 15936.9 2056.2 16.00154 40313.6 71.7 56.262857
+    summary 2 profile 16082.6 2037.5 16.147672 40105.7 72.1 56.200519
+    summary 1 profile 16687.7 1963.7 16.750077 40161.9 72 56.867758
+    summary 0 profile 16728.2 1958.9 16.787979 40151 72 56.891967
+    summary 0 clean 16531.1 1982.3 16.590755 40074 72.2 56.617637
+    summary 1 clean 16468.5 1989.8 16.528422 40074.4 72.2 56.554972
+    summary 3 clean 15710.2 2085.8 15.770787 40125.6 72.1 55.847816
+    summary 2 clean 15744.1 2081.4 15.804533 40289.2 71.8 56.046191
+    summary 1 clean 16478.2 1988.6 16.537974 40148.7 72 56.639343
+    summary 2 clean 15756.8 2079.7 15.81634 40257.3 71.8 56.026722
+    summary 0 clean 16517.3 1983.9 16.57758 40086.5 72.1 56.616657
+    summary 3 clean 15712.2 2085.6 15.772004 40142.9 72 55.867574
+    summary 2 clean 15741.4 2081.7 15.802081 40277.8 71.8 56.031441
+    summary 3 clean 15722.6 2084.2 15.783489 40275.7 71.8 56.010572
+    summary 1 clean 16488.7 1987.4 16.551229 40131.2 72.1 56.63754
+    summary 0 clean 16488 1987.4 16.547775 40176.2 72 56.676425
+    summary 3 clean 15714.4 2085.3 15.774958 40238.7 71.9 55.965462
+    summary 0 clean 16527.9 1982.6 16.58655 40176.8 72 56.716306
+    summary 2 clean 15737.3 2082.3 15.797501 40106.1 72.1 55.854995
+    summary 1 clean 16448.2 1992.3 16.507741 40715.7 71 57.175955
+
+    1067 1218907 15395709583 30/92608804 40/5833009481
+    1067 1133334 15335659844 30/92907916 40/5770405256
+    1067 1125312 14642809375 30/45416249 40/5833816670
+    1067 1212865 14594492083 30/45432189 40/5773500985
+    1067 1105990 14586726667 30/45358852 40/5773046410
+    1067 1152865 14662867396 30/45335778 40/5835058122
+    1067 1192865 15356820729 30/92466927 40/5780173384
+    1067 1169011 15410275989 30/92450523 40/5835524741
+
+Mean clean time changes in ms with prompt wins and
+nonlosing decode pairs out of four.
+
+    workload contrast prompt wins decode pairs firstT done
+    regular 1/0 -54.725 4 +13.675 2 -54.939 -41.221
+    regular 3/2 -37.100 3 +3.500 2 -36.349 -33.673
+    regular 2/0 -748.975 4 +11.100 2 -749.101 -737.774
+    regular 3/1 -731.350 4 +0.925 2 -730.510 -730.227
+    regular 3/0 -786.075 4 +14.600 2 -785.449 -771.447
+    summary 1/0 -45.175 3 +139.125 1 -44.324 +95.196
+    summary 3/2 -30.050 4 -36.875 3 -29.804 -66.981
+    summary 2/0 -771.175 4 +104.225 1 -770.551 -666.919
+    summary 3/1 -756.050 4 -71.775 2 -756.032 -829.096
+    summary 3/0 -801.225 4 +67.350 0 -800.356 -733.900
+
+All targeted intervals and prompt criteria pass.
+Sampled recurrence drops by about 47 ms and full expert
+interval by 55 to 67 ms. 3/0 loses every summary decode
+pair by 51.6, 56.4, 99.5 and 61.9 ms. Retain 40715.7
+in arm 1. Only 3/2 and 3/1 pass all summary gates and
+both lose regular decode. No adoption. The fixed work
+does not identify a hardware cause. Inspect the transfer
+and prompt completion boundary with paired GDN held
+fixed in the next expert scheduling trial. Preserve the
+signed plane control for that comparison. Retire
+/tmp/strata-row-engine-zfc5ei5u after verification. Retain native
+comparison, validated fallback, panel for L2 and row
+overlay as before.
