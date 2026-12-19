@@ -190,7 +190,7 @@ SYCL_ESIMD_FUNCTION inline void tile(int first,int strip,int role,const uint8_t*
     }
 }
 
-template<bool down,bool six,bool wide>
+template<bool down,bool six,bool wide,bool narrow=false>
 inline void project_device(sycl::queue& q,int batch,Plan plan,Scratch mem,float* out) {
     constexpr int strips=down?128:32, work=down?strips:2*strips;
     q.parallel_for(sycl::nd_range<1>(batch*8*work,8),[=](sycl::nd_item<1> it) SYCL_ESIMD_KERNEL {
@@ -199,17 +199,22 @@ inline void project_device(sycl::queue& q,int batch,Plan plan,Scratch mem,float*
         int role=down?2:(id%work)/strips;
         auto base=reinterpret_cast<const uint8_t*>(plan.ptr[e])+role*Layout::gate_bytes;
         int i=plan.start[e], end=plan.start[e+1];
-        if constexpr(wide) {
+        if constexpr(wide && !narrow) {
             if(end-i==8) {
                 tile<down,six,8>(i,strip,role,base,plan,mem,out);
                 return;
             }
         }
-        for(;i+4<=end;i+=4)
-            tile<down,six,4>(i,strip,role,base,plan,mem,out);
-        if(i+2<=end) {
+        if constexpr(!narrow) {
+            for(;i+4<=end;i+=4)
+                tile<down,six,4>(i,strip,role,base,plan,mem,out);
+        }
+        // In short windows only a pair and a singleton are expected.
+        // Still cover every entry if the plan repeats a token.
+        while(i+2<=end) {
             tile<down,six,2>(i,strip,role,base,plan,mem,out);
             i+=2;
+            if constexpr(!narrow) break;
         }
         if(i<end) tile<down,six,1>(i,strip,role,base,plan,mem,out);
     });
@@ -220,7 +225,7 @@ inline void project_device(sycl::queue& q,int batch,Plan plan,Scratch mem,float*
 // empty). Keep scratch live and inspect x and active mid invalid flags.
 template<bool wide=false,bool parallel=false,bool report=false,bool parallel_down=parallel>
 inline void grouped(sycl::queue& q,int layer,int batch,Plan plan,bool staged,
-                    const float* signs,const float* input,Scratch mem,float* output,unsigned* status=nullptr) {
+                    const float* signs,const float* input,Scratch mem,float* output,unsigned* status=nullptr,int short_mask=0) {
     if(!q.is_in_order() || layer<0 || layer>=40 || batch<1 || batch>8 ||
        !plan.ptr || !plan.count || !plan.start || !plan.dst || !plan.tok ||
        !signs || !input || !mem.x || !mem.hit || !output)
@@ -228,10 +233,19 @@ inline void grouped(sycl::queue& q,int layer,int batch,Plan plan,bool staged,
     if constexpr(report) if(!status) throw std::invalid_argument("row status");
     auto sign=signs+layer*(2048+512);
     if(!staged) prepare<false,parallel>(q,batch,input,sign,mem,plan);
-    project_device<false,false,wide>(q,batch,plan,mem,output);
+    auto launch=[&]<bool down,bool six>() {
+        if constexpr(report) {
+            if((batch==2 || batch==3) && (short_mask & (down?2:1))) {
+                project_device<down,six,wide,true>(q,batch,plan,mem,output);
+                return;
+            }
+        }
+        project_device<down,six,wide>(q,batch,plan,mem,output);
+    };
+    launch.template operator()<false,false>();
     prepare<true,parallel_down,report>(q,batch,input,sign+2048,mem,plan,status,staged?-1:layer);
-    if(layer<5) project_device<true,false,wide>(q,batch,plan,mem,output);
-    else project_device<true,true,wide>(q,batch,plan,mem,output);
+    if(layer<5) launch.template operator()<true,false>();
+    else launch.template operator()<true,true>();
 }
 
 // The planner gives each token a byte of CPU ownership in router order.
