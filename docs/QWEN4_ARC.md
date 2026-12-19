@@ -28275,3 +28275,185 @@ at f7aa7fb924 and 254eb8b5f5. Private packing switch now
 0 original, 1 both, 2 compare both. Rebuild and repin
 before using this reduced harness for FWHT. No new
 qualification from cleanup.
+
+##### Decode FWHT lane exchange build
+
+The 31cd7856ea decode packing trial reduced notification
+wait on both workloads, with unresolved prompt shifts.
+Keep both parallel packers fixed. A separate decode
+implementation takes the first four exchanges from the
+local prefill approach at f67180aee8. New transpose
+and register tail in the row-v1 decode preparation
+kernel. No shared prefill logic or production edits.
+
+0 automatic subgroup control. 1 fixed SG32 with identical
+local transform. 2 first four levels via XOR. 3 transpose
+the two index nibbles within each 256 then do another
+four XOR levels. Each shared position has exactly one
+reader which also writes it. 4 also compute remaining
+strides in registers. The 2048 and 512 transforms then
+need two explicit workgroup barriers each vs 12 and 10
+before collective reductions. Preserve low plus high and
+low minus high at every butterfly. 5 and 6 apply 4 to
+input only and hidden only vs 0. 7 audits 4 against all
+six others and verifies packed words, sums, scale, gates,
+up and final outputs on resident rows. No hardware
+saturation claim.
+
+Same private G25 engine.py published HEAD recipe as
+packing. Rebuild all linked private units including
+engine_device, sole linked consumer of device header.
+Keep 16 products through both workloads or first failure
+review. Pin before measurement.
+
+##### Decode FWHT comparison
+
+dc6d75cffd at /tmp/strata-row-engine-8pm6lo6x, 16 products pinned
+in placement.py. STRATA_ROW_REPEAT=fwht, REUSE series
+with both decode word packers, same settings as prior
+packing test. 32769 fresh INT8 DFlash2 0.4 65536,
+compact PV 1, GDN pipeline and CPU whole. Regular 1/96
+then summary 4/16 independent first requests. Each starts
+with 7 under validation and doorbell checks. Require
+all resident rows audited across every verifier call.
+Prior work, IDs, answers and placement gates unchanged.
+Stop on failure. Profile 01234566543210 then clean
+01234566543210. Compare 1/0, 2/1, 3/2, 4/3, 2/0, 3/0,
+4/0, 5/0, 6/0, 4/5 and 4/6. Require lower notification
+wait in both directions for mechanism with absolute
+mean profile vs clean decode overhead below 5% per arm.
+Report verify separately. Both clean decode times lower
+required for follow-up. Inspect prompt, first T and done
+separately. No adoption. Review for retirement after both
+or at first failed check.
+
+##### GPU decode FWHT results
+
+Source dc6d75cffd1e876a5cb1858f3a959eb5d36ee19a, plan 494c2debfdbc0e38efcd00a878ce8adc1b9e7b8f,
+strata 167147992 bytes 770e86ab034c15541dc97fdcebbd0fb88ddb5cdbc027bf47702b2e23337cea7d.
+Both series passed execution and fixed work. Independent first
+requests, zero reuse. 2488 slots, 1063 loan/refill, 2048 chunk.
+Requested bytes 16803227648 and 2721257472. Audits compared
+all variants on 534992/582080 and 894297/1193280 hits/lookups
+across 235 and 1129 windows respectively. Same token IDs in
+all 29 requests per workload. Regular 1805 generated, 1570/1584,
+9b3a1eb322ee68b23b719413ead6962de3a8a4da319722b23886a732eba34f6a,
+128 lines. Summary 2892 generated, 1764/2600,
+f48aa02018febb951c8ca7ded301b94a3f2237f16e49bf77be519a21e90c8415.
+No inference about historical CPU/GPU switches from fixed placement.
+
+Workload, arm, instrumentation, prompt ms, pp, direct first T
+seconds, decode ms, tg, done seconds. After each block, verify,
+reach wait and CPU ms/window in profile order.
+
+    regular 7 audit 16502.1 1985.7 16.590741 23579.3 76.6 40.09534
+    regular 0 profile 16512.5 1984.5 16.571502 11830.3 152.6 28.354498
+    regular 1 profile 16516.6 1984 16.57487 11840 152.4 28.36835
+    regular 2 profile 16517.8 1983.9 16.576422 11801.5 152.9 28.331106
+    regular 3 profile 16485.2 1987.8 16.544689 11850.2 152.3 28.347484
+    regular 4 profile 16515.2 1984.2 16.574223 11908.5 151.6 28.435356
+    regular 5 profile 16513.2 1984.4 16.571905 11841.5 152.4 28.366245
+    regular 6 profile 16484.4 1987.9 16.542956 11800.1 153 28.2962
+    regular 6 profile 16524.8 1983 16.584274 11824.7 152.6 28.361335
+    regular 5 profile 16471.7 1989.4 16.530503 11823.4 152.7 28.306936
+    regular 4 profile 16509.9 1984.8 16.574481 11888.4 151.8 28.410223
+    regular 3 profile 16494.5 1986.7 16.554419 11852.7 152.3 28.359247
+    regular 2 profile 16476.2 1988.9 16.534969 11817.3 152.7 28.305175
+    regular 1 profile 16480.8 1988.3 16.539614 12198.9 148 28.691336
+    regular 0 profile 16532.9 1982.1 16.590704 11842.9 152.4 28.387243
+    regular 0 clean 16525.2 1983 16.585368 11864.6 152.1 28.401675
+    regular 1 clean 16498.1 1986.2 16.557245 11843.1 152.4 28.353127
+    regular 2 clean 16514 1984.3 16.57282 11824.1 152.7 28.350589
+    regular 3 clean 16523.2 1983.2 16.584444 11825.3 152.6 28.360328
+    regular 4 clean 16488.1 1987.4 16.54727 11879.6 151.9 28.379566
+    regular 5 clean 16519.4 1983.7 16.581249 11813.1 152.8 28.344266
+    regular 6 clean 16526.1 1982.9 16.585126 11837.3 152.5 28.375508
+    regular 6 clean 16484.9 1987.8 16.545344 11837.5 152.5 28.334935
+    regular 5 clean 16525.3 1983 16.584343 11838.8 152.5 28.375563
+    regular 4 clean 16496.1 1986.5 16.555447 11886.7 151.9 28.395001
+    regular 3 clean 16527.9 1982.7 16.587495 11827 152.6 28.366833
+    regular 2 clean 16530.1 1982.4 16.588338 11870.2 152.1 28.411898
+    regular 1 clean 16488.4 1987.4 16.546175 11814 152.8 28.313937
+    regular 0 clean 16500.9 1985.9 16.560693 11837.5 152.5 28.350549
+
+    38.75 24.75 9.92
+    38.79 24.73 9.96
+    38.62 24.72 9.82
+    38.81 24.76 9.93
+    39.07 24.84 10.08
+    38.78 24.77 9.89
+    38.62 24.77 9.79
+    38.72 24.75 9.86
+    38.71 24.76 9.88
+    38.98 24.73 10.09
+    38.84 24.85 9.89
+    38.68 24.70 9.89
+    40.24 25.14 10.94
+    38.80 24.74 9.95
+
+    summary 7 audit 16493.7 1986.8 16.581259 60410.9 47.9 76.916645
+    summary 0 profile 16537.8 1981.5 16.597559 39997.5 72.3 56.54737
+    summary 1 profile 16509.7 1984.8 16.56961 39972.9 72.3 56.495908
+    summary 2 profile 16512.8 1984.5 16.571697 40190.9 72 56.715253
+    summary 3 profile 16497.1 1986.3 16.557164 40011.5 72.3 56.520726
+    summary 4 profile 16524.4 1983.1 16.584403 39995.1 72.3 56.531816
+    summary 5 profile 16534 1981.9 16.594969 40094.2 72.1 56.641351
+    summary 6 profile 16586.7 1975.6 16.659721 40024.1 72.3 56.635829
+    summary 6 profile 16526.8 1982.8 16.58745 40066.8 72.2 56.605758
+    summary 5 profile 16487.2 1987.5 16.548269 40143 72 56.642631
+    summary 4 profile 16484.2 1987.9 16.544236 40038.2 72.2 56.535015
+    summary 3 profile 16519.4 1983.7 16.578896 39978.4 72.3 56.510571
+    summary 2 profile 16533.4 1982 16.59535 40268.2 71.8 56.814304
+    summary 1 profile 16522 1983.4 16.581893 40077.6 72.2 56.612198
+    summary 0 profile 16546.2 1980.5 16.606594 40159.4 72 56.718103
+    summary 0 clean 16489.7 1987.2 16.549451 40044 72.2 56.546173
+    summary 1 clean 16529.8 1982.4 16.589897 39994.8 72.3 56.536953
+    summary 2 clean 16523.4 1983.2 16.583988 39982.1 72.3 56.518213
+    summary 3 clean 16519.1 1983.7 16.579198 40653.7 71.1 57.185597
+    summary 4 clean 16536.2 1981.7 16.598151 40890.3 70.7 57.439785
+    summary 5 clean 16539.8 1981.2 16.599188 40094.2 72.1 56.645718
+    summary 6 clean 16491.7 1987 16.551892 40078.1 72.2 56.58211
+    summary 6 clean 16500 1986 16.561574 40133.3 72.1 56.646184
+    summary 5 clean 16513.5 1984.4 16.574077 40062.2 72.2 56.588995
+    summary 4 clean 16522.8 1983.3 16.582318 41090.2 70.4 57.625281
+    summary 3 clean 16511.4 1984.6 16.572291 40084.8 72.1 56.609281
+    summary 2 clean 16493.1 1986.8 16.554578 40426.1 71.5 56.931513
+    summary 1 clean 16534.5 1981.9 16.595037 40155.6 72 56.702708
+    summary 0 clean 16514.4 1984.3 16.581308 40013.4 72.3 56.540204
+
+    30.31 14.96 11.92
+    30.28 14.94 11.91
+    30.46 15.04 11.96
+    30.32 14.97 11.91
+    30.30 14.94 11.93
+    30.38 14.99 11.97
+    30.32 14.94 11.95
+    30.36 14.97 11.95
+    30.43 14.98 12.02
+    30.33 14.97 11.93
+    30.29 14.95 11.91
+    30.53 15.03 12.04
+    30.37 14.95 11.98
+    30.45 14.99 12.02
+
+Maximum absolute observer delta 1.62% regular and 2.38%
+summary rounded up. In regular only 2/1 and 2/0 reduce
+wait both ways. Only 1/0 and 3/0 reduce clean generation
+both ways. In summary 1/0, 3/2, 4/0, 6/0 and 4/5 reduce
+wait both ways. No comparison reduces clean generation
+both ways. This also excludes 4/3, 5/0 and 4/6 on both
+workloads. In particular 4/0 summary wait changes by
+-0.02 ms/window twice, verify -0.01 and -0.12, clean
+generation +846.3 and +1076.8 ms, done +0.894 and +1.085 s.
+Both prompt and first T increase there. The profile cannot
+explain the clean loss. No mechanism plus throughput pass.
+Keep existing decode, no prefill or production change.
+Retire all 16 products at /tmp/strata-row-engine-8pm6lo6x after
+verifying generated inputs and hashes. Keep G25 for L2 replay,
+row overlay for next GPU comparison, validated fallback and
+native comparison as before.
+
+Verified the published FWHT inputs, reconstructed sources and
+16 products under lock. Removed 176064610 bytes and the private
+root after both comparisons. Restored pretrial sources and
+controller. Individual samples remain in 178c710c14.
