@@ -27855,3 +27855,45 @@ mean prompt, first T and elapsed, no higher mean decode
 ms and at least two of four nonlosing decode pairs on
 each for preservation. Preserve prior losses separately.
 Retire this build after the two comparisons.
+
+##### Paired register decode preservation results
+
+8c310981a1, same executable, clean work and columns above.
+All 16 launch, coverage, placement, ID and answer gates
+passed. Independent first requests. Keep all pairs.
+
+    regular 2 clean 15778.2 2076.9 15.836566 11900.1 151.7 27.689973
+    regular 0 clean 16492.6 1986.9 16.555548 11953.5 151 28.458293
+    regular 0 clean 16529.6 1982.4 16.589686 11895.3 151.7 28.437252
+    regular 2 clean 15744.4 2081.3 15.803735 11888.7 151.8 27.645188
+    regular 0 clean 16478.1 1988.6 16.536889 11902.4 151.6 28.39213
+    regular 2 clean 15765 2078.6 15.823636 11921.4 151.4 27.698351
+    regular 2 clean 15738.9 2082 15.798988 11902 151.7 27.653333
+    regular 0 clean 16478.2 1988.6 16.538329 11925.3 151.4 28.415625
+
+    summary 2 clean 15750.5 2080.5 15.810229 40201.4 71.9 55.964192
+    summary 0 clean 16546.5 1980.4 16.606505 40302.1 71.8 56.860356
+    summary 0 clean 16498 1986.2 16.558525 40235.9 71.9 56.745859
+    summary 2 clean 15781.9 2076.4 15.841253 40345.5 71.7 56.139279
+    summary 0 clean 16515.3 1984.2 16.57661 40238.1 71.9 56.766264
+    summary 2 clean 15760.6 2079.2 15.821632 40883.5 70.7 56.655946
+    summary 2 clean 15790.5 2075.2 15.850304 40352.8 71.7 56.155059
+    summary 0 clean 16577.6 1976.7 16.638109 40282 71.8 56.871655
+
+Mean 2 minus 0, prompt ms, direct first T seconds, decode
+ms, elapsed seconds and nonlosing decode pairs
+
+    regular -738.000 -0.739382 -16.075 -0.754114 3/4
+    summary -763.475 -0.764083 +181.275 -0.582415 1/4
+
+Regular passes this repeat. Summary fails decode again.
+Even excluding the +645.4 ms pair would leave a positive
+mean delta, so keep the full comparison. Faster PP in all
+eight pairs does not qualify adoption. Recheck with native
+G25 kernels without the experimental dispatch or per-call
+logging. Isolate decode timing by stage on identical windows
+and compare early vs later changes before attributing a
+resource or changing handoff. No default change. Keep
+native paired mode available. Retire the delayed prototype,
+its controller and 18 products at /tmp/strata-row-engine-gcnn4cbd
+after comparison to 179d50a8ca and original manifest.
