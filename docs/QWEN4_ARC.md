@@ -29033,3 +29033,138 @@ mean clean prompt, direct first T and done with at least
 three prompt wins, mean decode no higher and at least
 two nonlosing decode pairs per workload. No production
 adoption. Retire after both or review on failure.
+
+##### Mapped expert expansion results
+
+Plan a9faeda41f06c165703966166162f128fa23f49f, source 83584a4d8d92763ee75f136da957e8fd7c637bcb.
+strata 167093248 bytes 129e0c5bd105e5bd1ad7f7b9315e4b070aff74f2c72d32f8c03b0d49211c70e9.
+All 56 independent first requests passed execution and
+work checks. Eight audits verified 19524485120 bytes
+each and finite direct parity on 10485760 routed rows x
+2048 per output layout. Each 32769 read, zero reuse,
+65536 context, INT8 KV, DFlash2 0.4, signed 7 and paired
+GDN 2 for timed arms, 2048 chunk, 2488 slots with 1063
+loan/refill. Regular 1/96, 1805 generated, 1570/1584
+accepted, 534992/582080 hits, 235 windows, 128 lines,
+9b3a1eb322ee68b23b719413ead6962de3a8a4da319722b23886a732eba34f6a.
+Summary 4/16, 2892 generated, 1764/2600, 894297/1193280,
+1129 windows, f48aa02018febb951c8ca7ded301b94a3f2237f16e49bf77be519a21e90c8415.
+
+Requested explicit uploads, unique mapped misses,
+resident bytes and sweep device allocation. Audit
+adds 67108864 B and separate verification copies.
+1 through 3 also allocate another 496500736 B host slab.
+
+    0 16803227648 0 2721257472 697454596
+    1 16803227648 0 2721257472 697454596
+    2 0 16803227648 2721257472 697454596
+    3 0 16803227648 2721257472 200953860
+
+Workload, arm (4..7 audit 0..3), observer, prompt ms,
+pp, direct first T seconds, decode ms, tg, done seconds.
+Then tags, control ns, span ns, sampled recurrence
+calls/ns and expert calls/ns in profile order.
+All complete, prompt observer difference below 1.61%.
+
+    regular 4 audit 29468.8 1112 29.528129 12045.7 149.8 41.526293
+    regular 5 audit 28019.2 1169.5 28.078149 12068.5 149.6 40.09946
+    regular 6 audit 40685.4 805.4 40.744483 12055.5 149.7 52.753101
+    regular 7 audit 40698.4 805.2 40.760153 12101.4 149.2 52.812394
+    regular 0 profile 15881.8 2063.3 15.942029 11906.8 151.6 27.801702
+    regular 1 profile 15944.2 2055.2 16.003657 11910.4 151.5 27.867387
+    regular 2 profile 17465.5 1876.2 17.527401 11936.8 151.2 29.414864
+    regular 3 profile 17466.8 1876.1 17.527935 11917.1 151.5 29.396407
+    regular 3 profile 17441.8 1878.8 17.504269 11945.9 151.1 29.399576
+    regular 2 profile 17425.2 1880.6 17.484662 11908.2 151.6 29.345158
+    regular 1 profile 15969.8 2051.9 16.03064 11903.2 151.6 27.885607
+    regular 0 profile 15919.6 2058.4 15.979611 11937.7 151.2 27.869393
+    regular 0 clean 15674.8 2090.6 15.735751 11941.9 151.1 27.62945
+    regular 1 clean 15735.4 2082.5 15.794647 11911.9 151.5 27.65985
+    regular 3 clean 17200 1905.2 17.261349 11875.5 152 29.087755
+    regular 2 clean 17204.1 1904.7 17.264811 11946 151.1 29.162576
+    regular 1 clean 15714.1 2085.3 15.774529 11885.3 151.9 27.611551
+    regular 2 clean 17212.3 1903.8 17.275101 11869.5 152.1 29.094616
+    regular 0 clean 15706.5 2086.3 15.767784 11944.3 151.1 27.663593
+    regular 3 clean 17212 1903.8 17.274075 11899.4 151.7 29.123848
+    regular 2 clean 17236.5 1901.1 17.297918 11901.3 151.7 29.150711
+    regular 3 clean 17241.5 1900.6 17.301914 11897.1 151.7 29.151596
+    regular 1 clean 15746.2 2081.1 15.805195 11946.7 151.1 27.704804
+    regular 0 clean 15684.6 2089.2 15.743521 11917.2 151.5 27.613609
+    regular 3 clean 17214 1903.6 17.27409 11991.3 150.5 29.218344
+    regular 0 clean 15667.8 2091.5 15.727576 11883.3 151.9 27.563592
+    regular 2 clean 17246.6 1900 17.306173 11888.2 151.8 29.147274
+    regular 1 clean 15764.2 2078.7 15.824695 11892.5 151.8 27.66934
+
+    1067 1168907 14572981041 30/45426506 40/5771834898
+    1067 1177344 14595855521 30/45689165 40/5819625939
+    1067 1434531 16074470625 30/45632551 40/7313873747
+    1067 1200365 16081289740 30/45666094 40/7321725466
+    1067 1142500 16081609948 30/45330366 40/7323873485
+    1067 1114636 16068811823 30/45393230 40/7313956504
+    1067 1098125 14607607656 30/45310621 40/5825712599
+    1067 1147812 14576376771 30/45376149 40/5775217033
+
+    summary 4 audit 29499.6 1110.8 29.559589 40366.6 71.6 69.879694
+    summary 5 audit 27961.5 1171.9 28.021556 40496.7 71.4 68.470383
+    summary 6 audit 40638.6 806.4 40.698956 40561.4 71.3 81.212608
+    summary 7 audit 40659.3 805.9 40.720496 40426.3 71.5 81.09783
+    summary 0 profile 15958.8 2053.3 16.018956 40228 71.9 56.199275
+    summary 1 profile 15973.4 2051.5 16.034724 40202.2 71.9 56.188146
+    summary 2 profile 17432.2 1879.8 17.492301 40406.9 71.6 57.851965
+    summary 3 profile 17460.1 1876.8 17.521211 40171.5 72 57.644042
+    summary 3 profile 17436 1879.4 17.495398 40114.7 72.1 57.5631
+    summary 2 profile 17449.3 1878 17.509951 40135.2 72.1 57.597263
+    summary 1 profile 16011.5 2046.6 16.071739 40238.4 71.9 56.262647
+    summary 0 profile 15935.3 2056.4 15.995198 40065.4 72.2 56.012803
+    summary 0 clean 15691.8 2088.3 15.752387 40297.2 71.8 56.001105
+    summary 1 clean 15814.5 2072.1 15.874357 40123.9 72.1 55.951304
+    summary 3 clean 17243.9 1900.3 17.305715 41171.4 70.2 58.428063
+    summary 2 clean 17239.1 1900.9 17.298743 40146.2 72 57.397647
+    summary 1 clean 15739.1 2082 15.800671 40203.4 71.9 55.959
+    summary 2 clean 17255.7 1899 17.317746 40252.2 71.8 57.520713
+    summary 0 clean 15716.4 2085 15.777389 40143.6 72 55.872213
+    summary 3 clean 17205 1904.6 17.264072 40182 72 57.399419
+    summary 2 clean 17213.9 1903.6 17.272812 40226.1 71.9 57.452042
+    summary 3 clean 17223 1902.6 17.283143 40154.5 72 57.390112
+    summary 1 clean 15793 2074.9 15.853373 40108.6 72.1 55.913999
+    summary 0 clean 15680.1 2089.8 15.739483 41108 70.4 56.804636
+    summary 3 clean 17233.9 1901.4 17.295244 40248.7 71.9 57.499114
+    summary 0 clean 15738.6 2082.1 15.797497 40251.5 71.8 56.002424
+    summary 2 clean 17244 1900.3 17.30538 40322.8 71.7 57.579351
+    summary 1 clean 15790.1 2075.3 15.84968 40070.1 72.2 55.872675
+
+    1067 1152552 14604362500 30/45727502 40/5775035990
+    1067 1114114 14620206250 30/45668226 40/5819297964
+    1067 1117917 16078376198 30/45482815 40/7310004637
+    1067 1228177 16079857865 30/45678802 40/7315724165
+    1067 1099739 16084491250 30/45387287 40/7311722711
+    1067 1184843 16070104792 30/45299273 40/7302872759
+    1067 1377448 14616241875 30/45428231 40/5821181769
+    1067 1176979 14590379010 30/45398385 40/5773382083
+
+Every expert comparison loses both ways on both workloads.
+Mean clean deltas in ms and pair counts.
+
+    workload contrast prompt wins decode nonloss firstT done
+    regular 1/0 +56.550 0 -12.575 2 +56.108 +43.825
+    regular 2/1 +1484.900 0 -7.850 3 +1486.234 +1477.408
+    regular 3/2 -8.000 3 +14.575 2 -8.144 +6.591
+    regular 2/0 +1541.450 0 -20.425 2 +1542.343 +1521.233
+    regular 3/0 +1533.450 0 -5.850 3 +1534.199 +1527.825
+    summary 1/0 +77.450 0 -323.575 3 +77.831 -245.850
+    summary 2/1 +1454.000 0 +110.325 0 +1454.150 +1563.194
+    summary 3/2 -11.725 2 +202.325 3 -11.627 +191.739
+    summary 2/0 +1531.450 0 -213.250 2 +1531.981 +1317.344
+    summary 3/0 +1519.725 0 -10.925 2 +1520.354 +1509.082
+
+Only 3/2 clears allocation reduction. Neither direct
+access nor alternating slabs pass speed. Expert interval
+2/1 increases 1481 to 1495 ms even though explicit uploads
+disappear. No bus attribution from requested payload.
+Keep both summary decode tails 41108 and 41171.4 in the
+means. No default changes. Revert private mapped paths,
+keep original staged access. For further transfer work
+test earlier submission after the routing copy but before
+host bucketing. Keep signed planes, panel, overlay, native
+comparison and validated fallback. Retire /tmp/strata-row-engine-3uclom1a
+after manifest and input verification.
