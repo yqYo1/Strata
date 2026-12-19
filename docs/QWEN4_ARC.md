@@ -29619,3 +29619,15 @@ batch 2048/4096/2048, same 128-line answer, all loan,
 readback, expert and PV audit checks as before. Stop on
 first failure. Only consider an exact-match speed test
 for an arm that reproduces all control checksums and work.
+
+##### PLE trace shape failure
+
+db501b367a5aa1e740b3d630eb0ed068fc5cecff stopped on the first
+regular 4 audit after residual and embedding. Actual
+workspace limits the PLE batch to 1910, so trace_rows
+threw on its 2048 alignment check before generation. No
+GPU fault reported, no valid comparison. Retire
+/tmp/strata-row-engine-h5j75o9_ after verification. Preserve
+the real workspace-dependent partitions in the reference,
+assemble traces across calls, and replay the actual
+1910+138 partition inside each 2048 half.
