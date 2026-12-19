@@ -29605,3 +29605,17 @@ cap the PLE batch at 2048 to test its contribution. Do
 not infer a speed gain from the synchronized probes.
 Review the new build for retirement or a clean matched
 test at first failure or completion.
+
+##### PLE boundary plan
+
+Pin 76ed65e0c60c79060770fbf4825999195b291396 with 16 products.
+Use STRATA_ROW_REPEAT=ple-boundary and regular reuse
+settings as in router replay. Independent processes
+458854. Arm 4 control, 5 matched HC and router, 8 also
+caps PLE. Require 2944 checksums per run, exact within-arm
+repeats including work, matching layer-zero HC and router
+checks, original 4 and replay 5 ID and work records, PLE
+batch 2048/4096/2048, same 128-line answer, all loan,
+readback, expert and PV audit checks as before. Stop on
+first failure. Only consider an exact-match speed test
+for an arm that reproduces all control checksums and work.
