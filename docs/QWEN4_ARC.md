@@ -29560,3 +29560,27 @@ affected 2048-row slices total, identical reports on repeat,
 and restoration of all layer-zero router and ID checksums
 against the 2048 control. Stop on first failure. No speed
 claim or change to original disposition.
+
+##### Router replay result
+
+Plan fccad16d98926f86b80c1f933ff0c62107d222ee passed 4554. Both
+replays repeated all eight reports and all 2832 checksums.
+Only 5/32768 layer-zero rows changed ID order and none
+changed membership. One each in slices starting 2048,
+10240,14336,16384,20480. Of 37 rows checked in double
+(9472 scores), the 4096 result differed in those five
+rankings, split in zero. Max score gap 7.62939453125e-6.
+Full/split maximum errors vs FP64 4.3158571259e-6 and
+2.62833719944e-6, normalized maxima 4.98612175684e-7 and
+2.89677275348e-7. This localizes a small shape dependence
+with no evidence of stale operands at these two projections.
+
+All observed layer-zero groups now match. 149/177 groups
+still differ starting at layer 1 R (all 16 slices). This
+spans the expert combination, residual and PLE boundaries.
+Split those observations before attributing the remainder.
+Replays produced identical IDs to the HC replay, drafts
+1569/1591, hits 536955/585280, 238 GPU records. Both shapes
+returned the exact answer. ID parity alone misses work
+differences. No general quality, determinism or speed pass.
+Keep 2048 as reference. Retire /tmp/strata-row-engine-tvlquzoy after checks.
