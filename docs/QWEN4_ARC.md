@@ -30919,3 +30919,18 @@ worth tracking. Generation +17.04 ms with opposite order signs.
 Summary generation -11.875 ms. Keep both upload changes
 for PP. No TG equivalence or general deployment claim.
 Retain the 16 products for a decode lookup comparison.
+
+##### Lookup extension comparison
+
+Index joint results at 3ebfea0604. Reuse exactly those products and
+summary settings with upload and first both 2. Compare G25 native
+default zero against fixed lookup-chain 3 min 5 (suffix draft off).
+The earlier width trial 98c5a5ac37 lost TG on divergent generations.
+2e1eb374d6 covered a suffix replay without chaining. Here try reducing
+1129 verifier windows via repeated text after truncated DFlash2 rows.
+STRATA_ROW_REPEAT=lookup in reuse. Independent first requests 45 audit
+then 01 10 10 01 clean. Stop on no proposals, errors, prompt audit,
+ID or receipt mismatch. Require same 2892 IDs and repeatable work within
+arm, with chain counts checked against stderr and verifier visits.
+Advance for fewer windows and lower generation mean and 3/4 faster
+pairs. Report prompt independently. Review products at stop or end.
