@@ -28056,3 +28056,24 @@ Retired 16 verified products totaling 175457717 bytes.
 Clean samples indexed at 8d3ea09f5e. Recover the window
 diagnostic at 5b688ebed6. Rebuild and pin before further
 comparisons.
+
+##### Zen 3 column split build
+
+8d3ea09f5e and the earlier CPU pair histogram motivate
+testing six range tasks when only one to three CPU experts
+are scheduled by a decode layer. New local work on the
+row-v1 AVX2 projection and existing G25 pool API. Pool
+mode 4, equal number of slices per expert. Partition
+complete 16-output tiles over the low, high, metadata
+and scale planes. No change to K order, pairs or weight
+bytes. Each task repeats the input transform. Wait for
+all hidden channels before down. Include both dispatches
+and transform duplication in wall time. Larger batches
+use whole jobs. Audit poisons split outputs and hidden,
+then compares every job to original whole execution before
+publication. No GPU or prefill kernel edits.
+
+Build private engine.py with published HEAD, prior pinned
+panel, row overlay and compiler settings. Keep 16 products
+for the matched CPU split test through the first failure
+or completion of both workloads.
