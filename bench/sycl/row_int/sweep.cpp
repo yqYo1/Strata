@@ -1,4 +1,5 @@
 #include "sweep.hpp"
+#include "strata/sycl/native_copy_list.hpp"
 #include "../../../include/strata/sycl/qwen4_row_prefill.hpp"
 #include <chrono>
 #include <cstring>
@@ -14,6 +15,7 @@
 
 namespace row_prefill_trial {
 using namespace strata::sycl_backend::qwen4_row;
+namespace native = strata::sycl_backend::native_copy;
 namespace pp = strata::sycl_backend::qwen4_row::prefill;
 constexpr int n=32768, hits=n*8;
 constexpr size_t tail_bytes=256*Layout::stride(39);
@@ -86,6 +88,20 @@ struct Sweep {
     uint8_t* weights;
     uint8_t* stage=nullptr;
     std::future<void> pending;
+    std::unique_ptr<native::NativeCopyList> direct;
+    int upload_mode=0;
+    int published=-1;
+    size_t direct_bytes=0;
+    void publish(int l) {
+        if(l!=published+1 || cache.size()!=40) throw std::runtime_error("prefill upload order");
+        const size_t bytes=cache[l].count*Layout::stride(l);
+        if(bytes) {
+            direct->append(weights,stage,bytes);
+            direct->wait();
+        }
+        direct_bytes+=bytes;
+        published=l;
+    }
     int planes=0;
     bool check_copy=std::getenv("STRATA_ROW_CHECK_COPY")!=nullptr;
     bool profile=std::getenv("STRATA_ROW_CLOCK")!=nullptr;
@@ -106,6 +122,7 @@ struct Sweep {
         plan(hits),last(n,-1) { owned.reserve(9); }
     ~Sweep() {
         if(pending.valid()) pending.wait();
+        direct.reset(); // checked drain precedes slab retirement
         q.wait();
         for(auto p:owned) sycl::free(p,q);
         if(map) munmap(const_cast<uint8_t*>(map),Layout::total_bytes);
@@ -146,6 +163,19 @@ struct Sweep {
             if(!stage) throw std::bad_alloc();
             owned.push_back(stage);
         }
+        if(auto v=std::getenv("STRATA_ROW_UPLOAD")) {
+            if(mode!=5 || profile || *v<'0' || *v>'2' || v[1])
+                throw std::runtime_error("prefill upload mode");
+            upload_mode=*v-'0';
+            if(upload_mode) {
+                auto config=native::copy_config(q,1);
+                config.flags|=ZE_COMMAND_QUEUE_FLAG_EXPLICIT_ONLY;
+                direct=std::make_unique<native::NativeCopyList>(
+                    sycl::get_native<native::backend>(q.get_context()),
+                    sycl::get_native<native::backend>(q.get_device()),config);
+                direct->validate_endpoints(q,weights,stage);
+            }
+        }
         if(profile && check_copy) throw std::runtime_error("copy observers overlap");
         q.memcpy(device_signs,signs.data(),signs.size()*4);
         q.memset(bad,0,4);
@@ -175,7 +205,7 @@ std::shared_ptr<Sweep> open(sycl::queue& q,const Resident& resident,int64_t rows
     return state;
 }
 
-void bind_cache(Sweep& s,const uint8_t* const* kept) {
+void bind_cache(Sweep& s,const uint8_t* const* kept,int first_slot) {
     if(s.mode!=5 || s.layer!=-1 || !s.cache.empty()) throw std::runtime_error("row cache mode");
     s.cache.resize(40);
     int total=0;
@@ -191,7 +221,7 @@ void bind_cache(Sweep& s,const uint8_t* const* kept) {
             }
         }
     }
-    if(total!=1425) throw std::runtime_error("row cache coverage");
+    if(total!=first_slot) throw std::runtime_error("row cache coverage");
     std::fprintf(stderr,"ROWKEEP slots=%d\n",total);
 }
 
@@ -220,7 +250,13 @@ void begin(Sweep& s,int layer,const uint16_t* x) {
     sycl::event uploaded;
     if(cached) s.reused+=bytes;
     else {
-        if(bytes) uploaded=s.q.memcpy(s.weights,s.stage?s.stage:src,bytes);
+        if(s.direct) {
+            if(s.upload_mode==1 || layer==0) {
+                s.q.wait_and_throw();
+                s.publish(layer);
+            }
+            if(s.published!=layer) throw std::runtime_error("missing prefill upload");
+        } else if(bytes) uploaded=s.q.memcpy(s.weights,s.stage?s.stage:src,bytes);
         s.sent+=bytes;
     }
     if(s.profile) {
@@ -232,7 +268,7 @@ void begin(Sweep& s,int layer,const uint16_t* x) {
     // The device slab stays in order with all consumers on the same queue.
     if(s.mode>=5 && layer<(s.resident?38:39)) {
         s.pending=std::async(std::launch::async,[&s,layer,uploaded,bytes]() mutable {
-            if(bytes) uploaded.wait_and_throw();
+            if(bytes && !s.direct) uploaded.wait_and_throw();
             s.prepare(layer+1);
         });
     }
@@ -312,6 +348,18 @@ void group(Sweep& s,int first,int rows,int count,const int* ids,const int* sizes
     pp::link_rows(rows,tok,s.last.data(),plan);
     q.memcpy(s.links,plan,rows*sizeof(pp::Link));
     pp::accumulate<4>(q,rows,s.links,dw,y,acc);
+    if(s.upload_mode==2 && s.offset==hits && s.layer<39) {
+        // The next layer can use the slab only after the final reader
+        // and the host packer both complete. No next-layer compute here
+        // reads it until begin() has joined this transfer.
+        auto last_reader=q.ext_oneapi_submit_barrier();
+        s.pending=std::async(std::launch::async,
+            [&s,next=s.layer+1,last_reader,packed=std::move(s.pending)]() mutable {
+                packed.get();
+                last_reader.wait_and_throw();
+                s.publish(next);
+            });
+    }
     if(s.profile && s.offset==hits) {
         q.wait_and_throw();
         s.work_ms+=Sweep::ms(s.projected);
@@ -323,6 +371,9 @@ void finish(Sweep& s) {
     if(bad || s.layer!=39 || s.offset!=hits || (s.cache.empty() && s.reused!=(s.resident?tail_bytes:0)) ||
        s.sent+s.reused!=Layout::total_bytes)
         throw std::runtime_error("invalid row sweep");
+    if(s.direct && (s.published!=39 || s.direct_bytes!=s.sent || s.pending.valid()))
+        throw std::runtime_error("incomplete direct uploads");
+    std::fprintf(stderr,"ROWUPLOAD %d %d %zu\n",s.upload_mode,s.published+1,s.direct_bytes);
     std::fprintf(stderr,"ROWPLANES %d %d\n",s.planes,hits*40);
     if(s.profile) std::fprintf(stderr,"ROWCLOCK prep_ms=%.3f h2d_ms=%.3f work_ms=%.3f\n",
                                s.prepare_ms,s.copy_ms,s.work_ms);

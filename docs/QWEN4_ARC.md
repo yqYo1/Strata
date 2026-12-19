@@ -30530,3 +30530,24 @@ Clock ns then samples in order including three warmups.
     1 20.0146 421.928 343.609 174.914
     2 20.0136 422.215 343.571 174.773 421.733 343.372 174.737 343.265 174.818 421.334 174.829 422.082 342.876
     3 19.9896 421.577 343.205 174.992 342.853 421.859 174.956 421.215 174.956 342.868 174.832 343.281 421.574
+
+Verified original inputs and retired the fixture product
+/tmp/strata-row-copy-j8au0ye_/component. Retain source as
+the endpoint qualification and guard for this model trial.
+
+##### Single slab prefill upload
+
+Rebuild the private 110630328d recipe including sweep.cpp
+using the same owned Level Zero helper and endpoint gates
+as 202e66260b. G25 and qualified environment unchanged.
+Mode 0 ordered SYCL, 1 direct after current queue drain,
+2 same direct list with uploads 1..39 advanced. Same
+single device and host slabs. A worker joins the packer
+and waits for the last compute reader before overwriting
+the device slab. begin joins it before check or projection.
+List completion precedes host slab reuse. Join workers and
+drain list before allocation retirement. Only PP changes.
+Review 16 products on failure or after matched controller.
+Keep both serial controls for attribution and compare
+whole schedule separately. First model run requires
+readback and parameter validation before clean runs.
