@@ -29994,3 +29994,144 @@ Verified inputs and retired the corrected 16 products
 Keep G25 panel and overlay for decode verification cost
 work, native opt control and unified fallback. No changes
 to deployed inference or model settings.
+
+##### Fuse decode validity reporting
+
+Use the matched e0cc3747ab gate 2 private configuration.
+The weak task made 1129 verifier calls. Each visits 40
+layers with at least one stand-alone validity kernel per
+layer (45160 launches before optional staged calls).
+Fixed service time per launch is unknown. Test moving
+the same checks into down activation preparation. A single
+writer counts nonempty groups before the early return
+and counts visits on resident submissions only. Inspect
+all input flags even for an empty resident group and
+only active hidden rows. Use device atomic stores on
+invalid data. Preserve ordered completion, per-window
+status transfer and error checks. Mode 0 reference, 1
+fused, 2 fused with independent legacy counter comparison
+after every grouped invocation. Mode 2 also checks empty,
+staged, invalid and inactive cases before graph capture.
+Owned device implementation, no prefill kernel changes.
+Rebuild the full G25 private recipe including the only
+device header consumer in this executable. Review at
+failure or completion. No adoption without clean evidence.
+
+##### Decode status comparison
+
+Use build b31e3bf099638255e87e29ef0556a9bf0916edbf and placement.py
+with STRATA_ROW_REPEAT=status, series reuse, capacity summary
+4/16 then regular 1/96. Pin G25 row-v1, INT8 KV, DFlash2
+0.4, 32769 fresh in 65536, paired signed GDN, compact PV,
+matched 4096 gate 2. Audit 354 (reference, dual, fused)
+with full slot readback, PV checks, validation, doorbells
+and 2944 prefill checksums. Compare cumulative group counts
+every window, visits, IDs and work across all samples.
+Then independent first requests 0110 1001 without detailed
+observers. Require lower mean generation in both orders,
+at least three of four adjacent wins and lower overall mean
+done for each workload. Complete both on speed loss. Stop at
+invalid sample. Evaluate prefill separately, no adoption on
+phase regression. Review products after failure or both runs.
+
+##### Decode status results
+
+Plan 35941f2b4be1b56390d24ddc7349d3b8c7135e0c, build
+b31e3bf099638255e87e29ef0556a9bf0916edbf, 167211272 bytes,
+SHA256 e0443b071497c62a6c0e1b5f97e4d54e370210e135cb985b510a49e504bd56d3.
+Both series completed. All three audits per task matched
+2944/2944 prompt checks, readbacks, dual counts and synthetic
+checks in mode 2. All 11 runs per task matched visits, group
+history, IDs and work. Regular 235 visits and 9398 groups,
+summary 1129 and 45122. No individual launch timing measured.
+
+Fused minus reference mean generation ms by order 01/10
+regular -116.75/-242.75, summary -796.65/-124.85.
+Overall -179.75 and -460.75 ms, 4/4 and 3/4 wins.
+Paired medians -177.45 and -124.85 ms. Keep the slow
+41827.8 ms reference. Mean completion -179.077 and
+-451.733 ms. Both TG screens pass. Select mode 1 for the
+next private decode baseline. Unchanged PP mode, mean
++0.9 and +8.125 ms. Order means -5/+6.8 and +18.5/-2.25
+ms. No consistent direction or PP selection from these
+samples. Mode selection only in decode device code and
+preflight. No shared PP dispatch replacement. Separate
+handoff timing remains unmeasured. No general qualification.
+
+Task, arm, scope, prompt ms, PP, direct first T seconds,
+generation ms, TG and direct completion seconds.
+
+    summary 3 audit 40146.6 816.2 40.206013 40424.4 71.5 80.58303
+    summary 5 audit 40159.2 816 40.220984 40633.5 71.2 80.806683
+    summary 4 audit 40077.5 817.6 40.136198 40325.7 71.7 80.415827
+    summary 0 clean 15479.7 2116.9 15.540028 41827.8 69.1 57.319964
+    summary 1 clean 15527.3 2110.4 15.588009 40148.2 72 55.688379
+    summary 1 clean 15524.6 2110.8 15.587395 40084.7 72.1 55.62447
+    summary 0 clean 15495.8 2114.7 15.554971 40229.1 71.9 55.737136
+    summary 1 clean 15515.7 2112 15.57468 40133.1 72.1 55.661029
+    summary 0 clean 15549 2107.5 15.608766 40238.4 71.9 55.80468
+    summary 0 clean 15522.7 2111 15.583271 40155.8 72 55.690728
+    summary 1 clean 15512.1 2112.5 15.571715 40242.1 71.9 55.771699
+    regular 3 audit 40159.9 816 40.217966 12030.9 150 52.202479
+    regular 5 audit 39936.8 820.5 39.996441 12054.8 149.7 52.004855
+    regular 4 audit 39967.5 819.9 40.025042 11949.2 151.1 51.928458
+    regular 0 clean 15475 2117.5 15.535829 11897.5 151.7 27.385277
+    regular 1 clean 15505.6 2113.4 15.563526 11757.9 153.5 27.275741
+    regular 1 clean 15515.4 2112 15.573769 11788 153.1 27.31579
+    regular 0 clean 15503.7 2113.6 15.562758 12003.3 150.4 27.519155
+    regular 1 clean 15469.1 2118.4 15.528435 11754.8 153.6 27.236307
+    regular 0 clean 15467.2 2118.6 15.52632 12025 150.1 27.503951
+    regular 0 clean 15500.1 2114.1 15.559948 11910.1 151.6 27.42329
+    regular 1 clean 15459.5 2119.7 15.519675 11816.2 152.8 27.287526
+
+Verified recipe and retired /tmp/strata-row-engine-r_235bh2
+(16 products, 176210101 bytes). Private trial sources restored
+to b7023a9906. Recover status mode 1 at 35941f2b4b for the
+next packing comparison. Retain the G25 panel and row overlay
+for that run, native opt control and unified fallback.
+
+##### Reconsidering cross-phase holds
+
+At b7023a9906, 287 Unbound CSV rows have both rates.
+Group in file order by record commit, evidence key, workload,
+read/context/generated counts, acceptance and sample scope.
+Against each group's first row, 143 contrasts across 144
+groups include 41 higher PP/lower TG and 38 inverse signs
+(percentage changes rounded to three decimals). Screening
+only. This misses different evidence keys such as G24 and
+includes observer runs, small shifts and recovered components.
+
+* G8 75bbe95e paired QK raised PP 3.19/2.83 percent and
+  lost TG on code/prose. Recovered in 8c310981a1. Paired
+  register repeat won PP 8/8, saving 738/763 ms regular
+  and summary. Current placement.py fixes PREFILL_GDN=2.
+* G18 narrow histogram and G22 mixed reduction had opposite
+  phase holds. G23 factorial E:A and B:M saved 625/635 ms
+  prompt. Keep PREFILL_QSA=4 in observe.py. Mixed decode
+  had a slow 3M sample and prose mismatch. Row-v1 routes
+  through its own grouped decode. Preserve the native hold.
+* G24 959d371ef6 mask 7 saved 20.9 ms PP and missed TG.
+  Preserve the native PP option. The generated prefill.cpp
+  at b31e3bf099 returns after row_prefill_trial::group
+  at 7224 before iq_dequant_expert_f16. No row-v1 benefit.
+* Direct slot reuse 1ffc5b9791 and cb337876 plus compact
+  PV f07baa07 are already in the prompt selection. Matched
+  GEMM and PLE splits restored the 4096 checksums. HC gate
+  621363c6 improved PP despite its TG hold. Full readback
+  repeat won PP 7/8 and 8/8 and did not reproduce the TG
+  loss. Preserve gate 2 for PP without a TG equivalence claim.
+* Reopen parallel decode word packing f7aa7fb924 and
+  254eb8b5f5. At fixed pipeline GDN it saved 56.875/81.3
+  ms generation while prompt rose 11.35/14.8 ms. With
+  paired GDN regular saved 185.425 ms but summary lost
+  433.6 ms including a 41943.9 ms tail. Current reporting
+  excludes PACK and hardcodes serial preparation. Test
+  parallel packing in decode alone with fused checks held
+  fixed and identical PP. Keep separate task outcomes.
+* Flash-Next 1e676d5544 missed the PP speed screen itself
+  (ratio 1.00004008). No clear PP winner to recover there.
+  The earlier expert merge e24b502ba8 also lost its target
+  clean TG mean despite improved traced verifier time.
+
+Private component choices only. Keep physical context,
+RESTORE, agent and model quality gates open.
