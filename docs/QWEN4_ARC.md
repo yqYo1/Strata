@@ -30276,3 +30276,24 @@ The restored placement controller was present too early.
 Verified it against 35941f2b4b and restored the committed
 controller. Repeat the same build, pin the new controller
 afterwards. No build products from this attempt.
+
+##### Fused word comparison
+
+Use 688c0150900e4f7ae64d68bbf3e6e6fa6d6f968c with placement.py,
+STRATA_ROW_REPEAT=words, reuse, regular 1/96 then summary
+4/16. Same matched 4096 gate 2, paired signed GDN, compact
+PV and fused report as 35941f2b4b, 32769 fresh in 65536,
+DFlash2 0.4 INT8 KV. Audit masks 0..3 (labels 4..7) with
+dual counters, exact active row checks, validation, 2944
+prompt checksums and readback. Check per-window row totals
+across audits and group totals, work and IDs throughout.
+Stop on any error. Clean independent first requests 0132
+1203 2310 3021. Complete both on speed loss. Compare input
+1/0 and 3/2, hidden 2/0 and 3/1, combination 3/0 within
+blocks. Assess each task independently. Advance a contrast
+for TG if generation and T1 to DONE each improve on mean
+and at least three of four blocks. Report PP separately
+and keep unchanged. REUSED to first T includes startup
+and first verifier work. Record T1 to 128, 128 to 1024
+and 1024 to DONE for tail attribution. No pure handoff
+or hardware saturation inference. Review at failure or end.
