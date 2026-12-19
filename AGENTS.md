@@ -396,8 +396,11 @@ integration and testing.
   verify its state handoff and repeated decode performance. Any decode impact
   from a prefill-only change is a separation defect to resolve, including
   handoff, configuration, placement or throughput changes; do not accept it as
-  a cost of faster prefill. Do not
-  declare the restoration complete or adopt it while that defect remains.
+  a cost of faster prefill. Keep the faster component selected for its own
+  phase while resolving the defect. Hold the coupled deployment until fixed.
+  Apply the same rule to decode-only improvements. Keep independent dispatch
+  even when both choices currently point to one implementation. Report
+  phase transition costs separately from steady-state work.
   Verify the actual
   call paths before attributing a regression. A failed whole-process comparison
   remains failed, but does not permanently reject a separately scoped component;

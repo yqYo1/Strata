@@ -30203,3 +30203,55 @@ generation ms, TG and direct completion seconds.
     regular 0 clean 15467.2 2118.6 15.52632 12025 150.1 27.503951
     regular 0 clean 15500.1 2114.1 15.559948 11910.1 151.6 27.42329
     regular 1 clean 15459.5 2119.7 15.519675 11816.2 152.8 27.287526
+
+Verified recipe and retired /tmp/strata-row-engine-r_235bh2
+(16 products, 176210101 bytes). Private trial sources restored
+to b7023a9906. Recover status mode 1 at 35941f2b4b for the
+next packing comparison. Retain the G25 panel and row overlay
+for that run, native opt control and unified fallback.
+
+##### Reconsidering cross-phase holds
+
+At b7023a9906, 287 Unbound CSV rows have both rates.
+Group in file order by record commit, evidence key, workload,
+read/context/generated counts, acceptance and sample scope.
+Against each group's first row, 143 contrasts across 144
+groups include 41 higher PP/lower TG and 38 inverse signs
+(percentage changes rounded to three decimals). Screening
+only. This misses different evidence keys such as G24 and
+includes observer runs, small shifts and recovered components.
+
+* G8 75bbe95e paired QK raised PP 3.19/2.83 percent and
+  lost TG on code/prose. Recovered in 8c310981a1. Paired
+  register repeat won PP 8/8, saving 738/763 ms regular
+  and summary. Current placement.py fixes PREFILL_GDN=2.
+* G18 narrow histogram and G22 mixed reduction had opposite
+  phase holds. G23 factorial E:A and B:M saved 625/635 ms
+  prompt. Keep PREFILL_QSA=4 in observe.py. Mixed decode
+  had a slow 3M sample and prose mismatch. Row-v1 routes
+  through its own grouped decode. Preserve the native hold.
+* G24 959d371ef6 mask 7 saved 20.9 ms PP and missed TG.
+  Preserve the native PP option. The generated prefill.cpp
+  at b31e3bf099 returns after row_prefill_trial::group
+  at 7224 before iq_dequant_expert_f16. No row-v1 benefit.
+* Direct slot reuse 1ffc5b9791 and cb337876 plus compact
+  PV f07baa07 are already in the prompt selection. Matched
+  GEMM and PLE splits restored the 4096 checksums. HC gate
+  621363c6 improved PP despite its TG hold. Full readback
+  repeat won PP 7/8 and 8/8 and did not reproduce the TG
+  loss. Preserve gate 2 for PP without a TG equivalence claim.
+* Reopen parallel decode word packing f7aa7fb924 and
+  254eb8b5f5. At fixed pipeline GDN it saved 56.875/81.3
+  ms generation while prompt rose 11.35/14.8 ms. With
+  paired GDN regular saved 185.425 ms but summary lost
+  433.6 ms including a 41943.9 ms tail. Current reporting
+  excludes PACK and hardcodes serial preparation. Test
+  parallel packing in decode alone with fused checks held
+  fixed and identical PP. Keep separate task outcomes.
+* Flash-Next 1e676d5544 missed the PP speed screen itself
+  (ratio 1.00004008). No clear PP winner to recover there.
+  The earlier expert merge e24b502ba8 also lost its target
+  clean TG mean despite improved traced verifier time.
+
+Private component choices only. Keep physical context,
+RESTORE, agent and model quality gates open.

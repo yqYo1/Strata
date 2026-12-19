@@ -12604,7 +12604,13 @@ ownership. Existing shared processing remains an audit item until matched
 measurements justify it. A change to common processing must check both phases.
 If one phase worsens, retain its previous implementation and give the improved
 implementation to the benefiting phase. Do not accept the other phase's loss
-as the price of that improvement.
+as the price of that improvement. Keep separate selectors even when they
+currently resolve to the same implementation. Record a verdict per phase
+and a separate deployment verdict. A failed combination leaves a faster
+component eligible in its own phase. When revisiting older failures, check
+which path is still reachable and whether the gain was recovered later.
+Measure transition work separately from prompt and sustained generation,
+retaining end-to-end timing and marking unavailable splits explicitly.
 
 When local separation cannot remove the effect, revisit the enclosing
 architecture: shared workspaces, weights and cache placement, initialization,
