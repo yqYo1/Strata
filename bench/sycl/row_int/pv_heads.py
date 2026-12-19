@@ -82,7 +82,7 @@ def render(path):
 """+source[end:last]
     replace(original,"    if constexpr (Live) {\n"+live+"\n    } else {\n"+original+"\n    }")
     replace("        else launch_lv<false>(lv, *st, b, nb);",r'''        else if (const char* mode=std::getenv("STRATA_ROW_PV")) {
-            if (*mode<'0' || *mode>'2' || mode[1] || !st->is_in_order() || (nb!=2048 && nb!=4096) ||
+            if (*mode<'0' || *mode>'2' || mode[1] || !st->is_in_order() || nb!=2048 ||
                 n_q!=nb || s.n_head!=16 || s.n_head_kv!=2 || s.idx_block!=4 ||
                 s.idx_top_k!=2048 || cap!=2051 || lv!=2 || ps!=4 || b.dbg)
                 throw std::runtime_error("row PV trial shape");
@@ -110,6 +110,6 @@ def render(path):
                     }
                 }
             }
-            std::fprintf(stderr,"ROWPV mode=%c rows=%lld\n",*mode,(long long)nb);
+            std::fprintf(stderr,"ROWPV mode=%c rows=2048\n",*mode);
         } else launch_lv<false>(lv, *st, b, nb);''')
     return source

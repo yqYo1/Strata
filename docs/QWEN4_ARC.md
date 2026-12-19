@@ -30107,3 +30107,10 @@ ms, tg, done s. Audits excluded from means.
     regular 0 clean 15510.2 2112.7 15.569834 11865.8 152.1 27.388599
     regular 0 clean 15490 2115.5 15.548579 11913.5 151.5 27.414942
     regular 1 clean 15488.1 2115.8 15.546588 11882.9 151.9 27.382834
+
+Verified inputs and retired the corrected 16 products
+(176106874 bytes). Returned the six private files to
+538a7a9cd5. Preserve original revisions in feature/sycl.
+Keep G25 panel and overlay for decode verification cost
+work, native opt control and unified fallback. No changes
+to deployed inference or model settings.
