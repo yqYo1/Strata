@@ -29502,3 +29502,15 @@ product sum (floor 1e-30) per sampled result for both.
 Trace subsequent divergence as before. This tests shape
 dependence without assuming a particular library reduction.
 No timing or adoption. Review at first failure or completion.
+
+##### HC replay comparison
+
+Pin dddb9d1d0331e625c53899f8656ee3696780cda9 and 16 products.
+STRATA_ROW_REPEAT=hc-replay, same regular 4554 order and
+matched loan as localization. Require nonzero full vs split
+differences, host gate above, first HC R, xn, lo and lo16
+match across shapes, identical within-shape checksums,
+work, ID records and repeated oracle summary, original
+control IDs, same exact answer on both. Record subsequent
+cross-shape differences including ID counts. Stop on first
+failure. The extra full call disqualifies speed measurement.
