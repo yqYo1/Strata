@@ -31162,3 +31162,10 @@ and 3/4 faster pairs to advance. If passed repeat on regular
 with same gates for an independent selection. Its prior single
 eligible window limits the opportunity. PP unchanged, record
 separately. Review products at stop or completion.
+
+2283eaa671 stopped in control audit after 2944 prompt checks,
+1129 visits, 894297 rows and 45122 groups. The broad ROWKEEP
+test matched the existing required ROWKEEP slots=1282 PP
+receipt. No candidate or clean sample. Separate the exact
+numeric decode receipt from slots and keep the independent
+slot check. Same verified products and plan, restart at 45.

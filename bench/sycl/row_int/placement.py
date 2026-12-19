@@ -479,14 +479,16 @@ def trial(profile,wire,cache=None,adapt=0,audit=False,native=False,swaps=96,prof
         print("report",report,len(groups),groups[-1],flush=True)
     if extension is not None:
         check(int(d[10])==(int(d[7])+len(gpu))*320 and int(d[6])+len(gpu) in (len(tokens),len(tokens)+1),"verifier work")
+        records=re.findall(rb"^ROWKEEP (?!slots=)(.*)$",r.stderr,re.M)
         if extension:
-            entry,=re.findall(rb"^ROWKEEP (\d+) (\d+)$",r.stderr,re.M)
+            line,=records
+            entry=re.fullmatch(rb"(\d+) (\d+)",line).groups()
             count,hits=map(int,entry)
             print("keep",count,hits,flush=True)
             check(0<count<len(gpu) and 0<=hits<=min(count,int(d[6])) and
                   count<=int(d[7]) and loans.setdefault("kept",entry)==entry,"extended")
         else:
-            check(b"ROWKEEP " not in r.stderr,"control")
+            check(not records,"control")
     result=(slots,tokens,d[6:8],d[10],gpu),int(d[9])
     if os.getenv("STRATA_ROW_CAPACITY") in ("summary","regular"):
         check(route.endswith(f" slots={2488-prefix} capacity={cap_bytes} refilled={2488-prefix}".encode()) and
