@@ -28168,3 +28168,7 @@ whole jobs. Recover split at 20bf8b6713 for interaction
 only after reducing GPU wait. Retire temporary split
 and /tmp/strata-row-engine-7zfphir6 against all 16 original
 pins, keep validated fallback, G25 and overlay.
+
+Verified generated units, recipe, sources and products.
+Retired 16 products totaling 175492626 bytes. Indexed
+four clean groups at 60d95a1d8a. No runtime change.
