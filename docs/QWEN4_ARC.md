@@ -29000,3 +29000,9 @@ protects this alias. Mapped bytes count unique missing record
 payloads only. Same G25, overlay and published engine.py
 recipe. Recompile private units including sweep. Hold 16
 products through the two comparisons or first failure.
+
+cf9aac0eb7 failed to compile sweep because the input
+filename shadowed the path selector. No executable or
+measurement. Separate names and rebuild all private units.
+Retire /tmp/strata-row-engine-roz21dic after verifying its
+two partial objects (319288 bytes) against the failed job.
