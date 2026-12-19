@@ -1,7 +1,6 @@
 #include "sweep.hpp"
 #include "../../../include/strata/sycl/qwen4_row_prefill.hpp"
 #include <chrono>
-#include <sycl/ext/oneapi/experimental/profiling_tag.hpp>
 #include <cstring>
 #include <future>
 #include <cstdio>
@@ -87,11 +86,7 @@ struct Sweep {
     uint8_t* weights;
     uint8_t* stage=nullptr;
     std::future<void> pending;
-    int planes=0, advance=0, buckets=0;
-    bool measure_buckets=false;
-    std::vector<sycl::event> tags;
-    std::chrono::steady_clock::time_point bucket_start;
-    long long bucket_ns=0;
+    int planes=0;
     bool check_copy=std::getenv("STRATA_ROW_CHECK_COPY")!=nullptr;
     bool profile=std::getenv("STRATA_ROW_CLOCK")!=nullptr;
     using Clock=std::chrono::steady_clock;
@@ -144,13 +139,6 @@ struct Sweep {
         if(auto v=std::getenv("STRATA_ROW_PLANES")) {
             if(mode!=5 || (v[0]!='0' && v[0]!='7' && v[0]!='8') || v[1]) throw std::runtime_error("plane mode");
             planes=v[0]-'0';
-        }
-        if(auto v=std::getenv("STRATA_ROW_ADVANCE")) {
-            if(mode!=5 || v[0]<'0' || v[0]>'3' || v[1] || profile || (planes!=7 && planes!=8))
-                throw std::runtime_error("advance mode");
-            advance=v[0]-'0';
-            measure_buckets=std::getenv("STRATA_ROW_SPANS")!=nullptr;
-            if(measure_buckets) tags.reserve(80);
         }
         if(mode==3 || planes==8) reference=allocate<float>(8192*2048);
         if(mode>=4) {
@@ -207,7 +195,7 @@ void bind_cache(Sweep& s,const uint8_t* const* kept) {
     std::fprintf(stderr,"ROWKEEP slots=%d\n",total);
 }
 
-static void upload(Sweep& s,int layer,const uint16_t* x) {
+void begin(Sweep& s,int layer,const uint16_t* x) {
     if(s.offset!=hits || layer!=s.layer+1 || layer>=40 || !x) throw std::runtime_error("layer order");
     s.layer=layer;
     s.offset=0;
@@ -263,39 +251,8 @@ static void upload(Sweep& s,int layer,const uint16_t* x) {
             if(std::memcmp(back.data(),src+i,length)) throw std::runtime_error("weight copy mismatch");
         }
     }
-}
-
-static void bank(Sweep& s,int layer,const uint16_t* x) {
     for(int r=0;r<n;r+=2048)
         pp::prepare_bank(s.q,layer,2048,x+size_t(r)*2048,s.device_signs,s.bank+r);
-}
-
-// Called after the in-order routing download and any route callback.
-// Both jobs depend only on the finished layer inputs and immutable
-// placement, never on the host histogram or the compact row list.
-void before_buckets(Sweep& s,int layer,const uint16_t* x) {
-    if(!x || layer<0 || layer>=40 || s.offset!=hits || layer!=s.layer+1 ||
-       s.buckets!=layer || (s.advance && s.cache.empty()))
-        throw std::runtime_error("row routing boundary");
-    if(s.advance&1) upload(s,layer,x);
-    if(s.advance&2) bank(s,layer,x);
-    if(s.measure_buckets) {
-        s.tags.push_back(sycl::ext::oneapi::experimental::submit_profiling_tag(s.q));
-        s.bucket_start=Sweep::Clock::now();
-    }
-    ++s.buckets;
-}
-
-void begin(Sweep& s,int layer,const uint16_t* x) {
-    if(s.measure_buckets) {
-        s.bucket_ns+=std::chrono::duration_cast<std::chrono::nanoseconds>(
-            Sweep::Clock::now()-s.bucket_start).count();
-        s.tags.push_back(sycl::ext::oneapi::experimental::submit_profiling_tag(s.q));
-    }
-    if(!(s.advance&1)) upload(s,layer,x);
-    if(!(s.advance&2)) bank(s,layer,x);
-    if((s.buckets && s.buckets!=layer+1) || s.layer!=layer || s.offset)
-        throw std::runtime_error("row job coverage");
 }
 
 // The engine waits on the same queue at the next routing download.
@@ -366,19 +323,6 @@ void finish(Sweep& s) {
     if(bad || s.layer!=39 || s.offset!=hits || (s.cache.empty() && s.reused!=(s.resident?tail_bytes:0)) ||
        s.sent+s.reused!=Layout::total_bytes)
         throw std::runtime_error("invalid row sweep");
-    if(std::getenv("STRATA_ROW_ADVANCE")) {
-        if(s.buckets!=40 || s.tags.size()!=(s.measure_buckets?80:0))
-            throw std::runtime_error("bucket coverage");
-        uint64_t prev=0,gap=0;
-        for(size_t i=0;i<s.tags.size();++i) {
-            auto end=s.tags[i].get_profiling_info<sycl::info::event_profiling::command_end>();
-            if(!end || end<prev) throw std::runtime_error("bucket tag order");
-            if(i%2) gap+=end-prev;
-            prev=end;
-        }
-        std::fprintf(stderr,"ROWBUCKET %d %d %zu %lld %llu\n",s.advance,s.buckets,s.tags.size(),
-                     s.bucket_ns,(unsigned long long)gap);
-    }
     std::fprintf(stderr,"ROWPLANES %d %d\n",s.planes,hits*40);
     if(s.profile) std::fprintf(stderr,"ROWCLOCK prep_ms=%.3f h2d_ms=%.3f work_ms=%.3f\n",
                                s.prepare_ms,s.copy_ms,s.work_ms);

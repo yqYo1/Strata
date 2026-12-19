@@ -29368,3 +29368,8 @@ Reject rollout. Retire private scheduling and tags
 after checking /tmp/strata-row-engine-puyyz9oy. Keep signed planes and
 overlay for a larger prompt chunk comparison, panel
 for L2, validated fallback and native comparison.
+
+Verified generated components and all 16 pinned products
+under lock and retired 176036211 bytes and private root.
+Restored prior sweep, header, recipe and controller. Rebuild
+and pin before comparing chunk sizes.
