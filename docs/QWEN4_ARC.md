@@ -28388,3 +28388,10 @@ fixed and varying register shuffles. Drop individual
 pack switches and interaction harness. Retire 16 products
 at /tmp/strata-row-engine-l_uyrbyo after matching generated
 sources, recipe and manifest. G25 and row overlay needed.
+
+Verified generated units, recipe and manifest, retired
+16 products totaling 175650986 bytes. Indexed clean groups
+at f7aa7fb924 and 254eb8b5f5. Private packing switch now
+0 original, 1 both, 2 compare both. Rebuild and repin
+before using this reduced harness for FWHT. No new
+qualification from cleanup.

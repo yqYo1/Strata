@@ -202,7 +202,7 @@ inline void project_device(sycl::queue& q,int batch,Plan plan,Scratch mem,float*
 // Trusted device plan: 0..8*batch entries, monotone offsets, valid token,
 // destination and record addresses. Always issue resident first (even if
 // empty). Keep scratch live and inspect x and active mid invalid flags.
-template<bool wide=false,bool input_words=false,bool hidden_words=false>
+template<bool wide=false,bool parallel=false>
 inline void grouped(sycl::queue& q,int layer,int batch,Plan plan,bool staged,
                     const float* signs,const float* input,Scratch mem,float* output) {
     if(!q.is_in_order() || layer<0 || layer>=40 || batch<1 || batch>8 ||
@@ -210,9 +210,9 @@ inline void grouped(sycl::queue& q,int layer,int batch,Plan plan,bool staged,
        !signs || !input || !mem.x || !mem.hit || !output)
         throw std::invalid_argument("row-v1 device arguments");
     auto sign=signs+layer*(2048+512);
-    if(!staged) prepare<false,input_words>(q,batch,input,sign,mem,plan);
+    if(!staged) prepare<false,parallel>(q,batch,input,sign,mem,plan);
     project_device<false,false,wide>(q,batch,plan,mem,output);
-    prepare<true,hidden_words>(q,batch,input,sign+2048,mem,plan);
+    prepare<true,parallel>(q,batch,input,sign+2048,mem,plan);
     if(layer<5) project_device<true,false,wide>(q,batch,plan,mem,output);
     else project_device<true,true,wide>(q,batch,plan,mem,output);
 }

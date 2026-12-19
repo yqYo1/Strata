@@ -23,13 +23,13 @@ static int packing() {
     static const int mode=[] {
         auto v=std::getenv("STRATA_ROW_PACK");
         if(!v) return 0;
-        if(*v<'0' || *v>'4' || v[1]) throw std::runtime_error("decode packing mode");
+        if(*v<'0' || *v>'2' || v[1]) throw std::runtime_error("decode packing mode");
         return *v-'0';
     }();
     return mode;
 }
 
-size_t scratch_bytes() { return sizeof(Buffer)+(packing()==4?sizeof(Audit):0); }
+size_t scratch_bytes() { return sizeof(Buffer)+(packing()==2?sizeof(Audit):0); }
 
 void init(sycl::queue& q,void* ptr) {
     auto b=static_cast<Buffer*>(ptr);
@@ -43,7 +43,7 @@ void init(sycl::queue& q,void* ptr) {
         for(auto width:widths)
             if(width!=8 && width!=16 && width!=32) throw std::runtime_error("decode packing subgroup");
     }
-    if(packing()==4) q.memset(b+1,0,sizeof(Audit)).wait_and_throw();
+    if(packing()==2) q.memset(b+1,0,sizeof(Audit)).wait_and_throw();
 }
 
 void grouped(sycl::queue& q,int layer,int n,const unsigned long long* gp,const int* gs,
@@ -52,13 +52,9 @@ void grouped(sycl::queue& q,int layer,int n,const unsigned long long* gp,const i
     auto b=static_cast<Buffer*>(ptr);
     decode::Plan plan{gp,gs,gn,dst,tok};
     decode::Scratch mem{b->x,b->hit};
-    switch(packing()) {
-        case 0: decode::grouped<true>(q,layer,n,plan,staged,b->signs,x,mem,out); break;
-        case 1: decode::grouped<true,true,false>(q,layer,n,plan,staged,b->signs,x,mem,out); break;
-        case 2: decode::grouped<true,false,true>(q,layer,n,plan,staged,b->signs,x,mem,out); break;
-        default: decode::grouped<true,true,true>(q,layer,n,plan,staged,b->signs,x,mem,out); break;
-    }
-    if(packing()==4) {
+    if(packing()) decode::grouped<true,true>(q,layer,n,plan,staged,b->signs,x,mem,out);
+    else decode::grouped<true>(q,layer,n,plan,staged,b->signs,x,mem,out);
+    if(packing()==2) {
         auto a=reinterpret_cast<Audit*>(b+1);
         decode::grouped<true>(q,layer,n,plan,staged,b->signs,x,{a->x,a->hit},a->output);
         q.parallel_for(sycl::range<1>(n*8*2048),[=](sycl::id<1> idx) {
@@ -101,7 +97,7 @@ bool verify(sycl::queue& q,void* ptr) {
     if(s[0] || !s[1] || !s[2]) return false;
     for(int l=1;l<40;++l) if(s[l+2]!=s[2]) return false;
     std::fprintf(stderr,"ROWGPU visits=%u groups=%u\n",s[2],s[1]);
-    if(packing()==4) {
+    if(packing()==2) {
         auto a=reinterpret_cast<Audit*>(static_cast<Buffer*>(ptr)+1);
         unsigned rows;
         q.memcpy(&rows,&a->rows,sizeof(rows)).wait_and_throw();
