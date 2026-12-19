@@ -17,7 +17,7 @@ from observe import MODEL, PROFILE, WORK, assets, launch, request
 from run import ROOT, git
 from sweep import OVERLAY, READY, stamp
 
-REV="e3f875569754627635740a469d888098b4b298ea"
+REV="d807b3976f91daf262c2314ad73fba45081a2d55"
 PRODUCTS={
   "engine_device.o": [
     296712,
@@ -41,7 +41,7 @@ PRODUCTS={
   ],
   "expert_source.o": [
     477416,
-    "d60d95df750270fd54c7203c11e09de99796e64dcbcebf8ab347934e1cfb21c1"
+    "45f1d90272c639de7b32207e4028cbf5b3cf561d6ba9061c61e7af0f8158feb2"
   ],
   "generate.cpp": [
     1014123,
@@ -49,7 +49,7 @@ PRODUCTS={
   ],
   "generate.o": [
     2378816,
-    "5e916695e219ec33b32b0972aecd8593054aaedd3c5e4754e5b20d39da8098fe"
+    "6148b9a148a6a695d689983ac210862c10c3a51c2f91cd66fd7712b2297c8719"
   ],
   "prefill.cpp": [
     509262,
@@ -57,7 +57,7 @@ PRODUCTS={
   ],
   "prefill.o": [
     1424656,
-    "eb8eb745135c5b289c4d4af8712a4a99d16be0d77d32bd60b74310f1c177b300"
+    "80ffd97288da3a8359410b8201d4812f822b4912c5b54baec79d2ae3cc0015a0"
   ],
   "qsa_prompt_attn_esimd.dp.cpp": [
     47880,
@@ -65,15 +65,15 @@ PRODUCTS={
   ],
   "qsa_prompt_attn_esimd.dp.o": [
     724064,
-    "b2cc56224634b7dd177ff8aa5226f12fc793dc36e35bedeee008c02fa51f2bec"
+    "a17887c8592ef21b89eaaaca7a95d4a67be1e9709a0c6ced34dc848b4d8fe313"
   ],
   "strata": [
-    167268096,
-    "b18925348d777da64aa49b1155b0284bac9b6097ef3adf1d6c847002962b8bf3"
+    167281024,
+    "eeeed4b04dc34c04e816dde3783c5500ef0bddb2218a5139ba24ea0851280307"
   ],
   "sweep.o": [
-    576504,
-    "ff0599e632e79f348cbb3f01ea5a5eaa158238f67dbc646156878e381bf00c2c"
+    588704,
+    "b4969db042f274011529495b1fbffeeab9c85c20ce45407093167f5792a69594"
   ],
   "verify.cpp": [
     276660,
@@ -81,7 +81,7 @@ PRODUCTS={
   ],
   "verify.o": [
     945000,
-    "c4904f60e7c2789f27dd9e0f7a9a5d36033e1afb3b8902fbff9a36ac0913ec44"
+    "aaa4c961d9e6c84e8e5dc0d2cd7850333b065d54e87df3874ad6f8af161dcb2e"
   ]
 }
 
@@ -221,7 +221,7 @@ def compare_chunks(stderr,case,loans):
 
 def trial(profile,wire,cache=None,adapt=0,audit=False,native=False,swaps=96,profile_swaps=False,trace=None,
           pool_mode=0,profile_time=False,confidence="0.6",policy=0,
-          reuse=False,readback=False,clock=False,kv="int8",spans=False,pv=None,chunk_case=None,loans=None,cap_ple=False,gate=None,report=None,words=None,upload=None):
+          reuse=False,readback=False,clock=False,kv="int8",spans=False,pv=None,chunk_case=None,loans=None,cap_ple=False,gate=None,report=None,words=None,upload=None,first_stage=None):
     args,child=launch()
     args[args.index("--draft-conf")+1]=confidence
     args[args.index("--kv")+1]=kv
@@ -233,6 +233,7 @@ def trial(profile,wire,cache=None,adapt=0,audit=False,native=False,swaps=96,prof
         child["STRATA_ROW_REPORT"]=str(report)
         child["STRATA_ROW_WORDS"]=str(words)
         child["STRATA_ROW_UPLOAD"]=str(upload)
+        child["STRATA_ROW_FIRST"]=str(first_stage)
     if cache:
         args[args.index("--expert-cache")+1]=str(cache)
         del child["STRATA_ROW_CHECK_COPY"],child["STRATA_DOORBELL_CHECK"],child["UR_ENABLE_LAYERS"]
@@ -455,6 +456,11 @@ def trial(profile,wire,cache=None,adapt=0,audit=False,native=False,swaps=96,prof
         check(sum(calls)+33==count and all(v>0 for v in ns) and
               0<control<duration==sum(ns)<=float(d[3])*1e6,"intervals")
     if report is not None:
+        receipt,=re.findall(rb"^ROWFIRST (\d+) (\d+) (\d+)$",r.stderr,re.M)
+        actual,missing,size=map(int,receipt)
+        print("first layer",actual,missing,size,flush=True)
+        check(actual==first_stage and 0<missing<=256 and size==missing*1677312
+              and loans.setdefault("first_misses",missing)==missing,"first stage")
         check(re.findall(rb"^ROWUPLOAD (.+)$",r.stderr,re.M)==[f"{upload} 40 17076375552".encode() if upload else b"0 0 0"],"upload mode")
         check(re.findall(rb"^ROWWORDS (.+)$",r.stderr,re.M)==[str(words).encode()],"word mask")
         rows=list(map(int,re.findall(rb"^ROWPACK (\d+)$",r.stderr,re.M)))
@@ -579,7 +585,7 @@ def main():
             check(mode=="regular" or pv_series,"tag workload")
             order=[(int(v),"0.4",False,i<4) for i,v in enumerate("01100110")]
         localize=reuse_series and os.getenv("STRATA_ROW_REPEAT")=="ple-boundary"
-        reports=reuse_series and os.getenv("STRATA_ROW_REPEAT")=="upload"
+        reports=reuse_series and os.getenv("STRATA_ROW_REPEAT")=="first"
         gate_trial=reports or (reuse_series and os.getenv("STRATA_ROW_REPEAT")=="gate")
         chunks=gate_trial or localize or (reuse_series and os.getenv("STRATA_ROW_REPEAT") in ("chunks","matched"))
         if chunks:
@@ -621,7 +627,8 @@ def main():
                 chunk_case=2 if gate_trial else arm%3 if chunks else None,loans=loans if chunks else None,
                 cap_ple=gate_trial or (localize and arm==8),gate=2 if reports else arm%3 if gate_trial else None,
                 report=(2 if arm>=4 else 1) if reports else None,
-                words=2 if reports else None,upload=arm%4 if reports else None)
+                words=2 if reports else None,upload=2 if reports else None,
+                first_stage=arm%4 if reports else None)
             data=hashlib.sha256(b",".join(tokens)).hexdigest()
             if reference is None:
                 reference=tokens

@@ -30669,3 +30669,21 @@ direct copy after packing. Join before first use. Retain
 the same upload schedule for layers 1..39. No extra slab
 or TG path change. Rebuild the pinned G25 private recipe.
 Review after failure or the matched first-layer comparison.
+
+##### First-layer comparison
+
+Build d807b3976f91daf262c2314ad73fba45081a2d55, placement.py at
+published HEAD. Use STRATA_ROW_REPEAT=first, series reuse
+regular 1/96 then summary 4/16. Keep 5f96ac82f2 settings,
+32769 fresh in 65536, DFlash2 0.4 INT8 KV matched 4096
+gate 2 signed paired GDN compact PV, hidden mask 2 and
+fused checks, now upload 2 throughout. Audit 456 then
+clean independent first requests 012 120 201 210 102 021.
+Same validation, readback, PP checksum, traffic, exact
+rows, group, ID and work gates plus nonempty equal layer
+zero misses and expected payload. Stop on validation failure,
+finish both on speed loss. Compare 1/0, 2/1 and 2/0.
+Advance PP if prompt and direct first T each improve on
+mean and in at least 5/6 blocks. Report count over 2500
+and spread. Keep TG unchanged. Check T1-128, late stream
+and full generation separately. Review at end or failure.
