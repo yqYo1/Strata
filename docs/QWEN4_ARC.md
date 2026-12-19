@@ -30153,3 +30153,53 @@ at least three of four adjacent wins and lower overall mean
 done for each workload. Complete both on speed loss. Stop at
 invalid sample. Evaluate prefill separately, no adoption on
 phase regression. Review products after failure or both runs.
+
+##### Decode status results
+
+Plan 35941f2b4be1b56390d24ddc7349d3b8c7135e0c, build
+b31e3bf099638255e87e29ef0556a9bf0916edbf, 167211272 bytes,
+SHA256 e0443b071497c62a6c0e1b5f97e4d54e370210e135cb985b510a49e504bd56d3.
+Both series completed. All three audits per task matched
+2944/2944 prompt checks, readbacks, dual counts and synthetic
+checks in mode 2. All 11 runs per task matched visits, group
+history, IDs and work. Regular 235 visits and 9398 groups,
+summary 1129 and 45122. No individual launch timing measured.
+
+Fused minus reference mean generation ms by order 01/10
+regular -116.75/-242.75, summary -796.65/-124.85.
+Overall -179.75 and -460.75 ms, 4/4 and 3/4 wins.
+Paired medians -177.45 and -124.85 ms. Keep the slow
+41827.8 ms reference. Mean completion -179.077 and
+-451.733 ms. Both TG screens pass. Select mode 1 for the
+next private decode baseline. Unchanged PP mode, mean
++0.9 and +8.125 ms. Order means -5/+6.8 and +18.5/-2.25
+ms. No consistent direction or PP selection from these
+samples. Mode selection only in decode device code and
+preflight. No shared PP dispatch replacement. Separate
+handoff timing remains unmeasured. No general qualification.
+
+Task, arm, scope, prompt ms, PP, direct first T seconds,
+generation ms, TG and direct completion seconds.
+
+    summary 3 audit 40146.6 816.2 40.206013 40424.4 71.5 80.58303
+    summary 5 audit 40159.2 816 40.220984 40633.5 71.2 80.806683
+    summary 4 audit 40077.5 817.6 40.136198 40325.7 71.7 80.415827
+    summary 0 clean 15479.7 2116.9 15.540028 41827.8 69.1 57.319964
+    summary 1 clean 15527.3 2110.4 15.588009 40148.2 72 55.688379
+    summary 1 clean 15524.6 2110.8 15.587395 40084.7 72.1 55.62447
+    summary 0 clean 15495.8 2114.7 15.554971 40229.1 71.9 55.737136
+    summary 1 clean 15515.7 2112 15.57468 40133.1 72.1 55.661029
+    summary 0 clean 15549 2107.5 15.608766 40238.4 71.9 55.80468
+    summary 0 clean 15522.7 2111 15.583271 40155.8 72 55.690728
+    summary 1 clean 15512.1 2112.5 15.571715 40242.1 71.9 55.771699
+    regular 3 audit 40159.9 816 40.217966 12030.9 150 52.202479
+    regular 5 audit 39936.8 820.5 39.996441 12054.8 149.7 52.004855
+    regular 4 audit 39967.5 819.9 40.025042 11949.2 151.1 51.928458
+    regular 0 clean 15475 2117.5 15.535829 11897.5 151.7 27.385277
+    regular 1 clean 15505.6 2113.4 15.563526 11757.9 153.5 27.275741
+    regular 1 clean 15515.4 2112 15.573769 11788 153.1 27.31579
+    regular 0 clean 15503.7 2113.6 15.562758 12003.3 150.4 27.519155
+    regular 1 clean 15469.1 2118.4 15.528435 11754.8 153.6 27.236307
+    regular 0 clean 15467.2 2118.6 15.52632 12025 150.1 27.503951
+    regular 0 clean 15500.1 2114.1 15.559948 11910.1 151.6 27.42329
+    regular 1 clean 15459.5 2119.7 15.519675 11816.2 152.8 27.287526
