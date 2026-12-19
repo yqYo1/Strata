@@ -29630,3 +29630,125 @@ testing reuse of the 128 MiB HC gate allocation in the
 4096-row layer-major path. Verify in-order lifetimes and
 actual cache reservations. G25 panel, native control,
 unified fallback and the row overlay remain required.
+
+##### Layer-major HC gate scratch
+
+Use the measured private d964f4b290 4096 compute path
+for development. Its larger reservation added 407179264
+requested upload bytes and 138 to 166 ms in the loan
+control. Test recovering 134217984 bytes (4096 by 8192
+FP32 plus allocator guard) in prefill only. In the G25
+layer-major path PLE completes before HC up writes gated.
+Inject reads xn16, the mix consumes gated, then GDN, QSA
+or FFN projections reuse the region. The next half and
+chunk are ordered on the same queue. Require the shared
+in-order queue, no KV prefetch, correct region capacity,
+alignment and row geometry. Relayout waits for queue
+completion. No cache resizing during decode. This is an
+independent trial on the pinned Niko source using its
+existing scratch lifetime pattern. No external code.
+Mode 0 separate, 1 reuse with original reservation,
+2 also shrink the reservation. Build with the same pins,
+review after validation and matched runs or first failure.
+
+##### HC gate trial plan
+
+Use 1b7146bb1d1d6b3031a69ea658d3aa13d1afa13b and 16 pinned products.
+STRATA_ROW_REPEAT=gate. Same matched 4096 configuration
+for all cases. Regular then summary as in the prior screen.
+Independent first requests, audits 345 correspond to 012
+with parameter validation, full readback, expert and PV
+comparison, doorbell checks and matching 2944 checksums
+per workload. Require 134217984 fewer actual carve bytes
+on 1 and 2, same reservation on 0 and 1, matching decrease
+in requested capacity and lower uploads on 2. Hold exact
+IDs, placement after refill, answer and generation work.
+Stop on invalid sample. Clean 012 120 201 210 102 021 per
+task. Report 1/0 layout, 2/1 reclaimed space and 2/0 total.
+For further combined testing require lower mean prompt,
+first T and done and four prompt wins, no higher mean
+generation and three nonlosing generation pairs for both
+2/1 and 2/0 on each workload. Mode 1 is the prerequisite
+control, assess alone by the same criteria. Complete both
+tasks on a speed loss. No default or adoption claim.
+
+##### HC gate trial results
+
+Plan e0cc3747ab1afe30bb1d3e6c1ad11ce790988f28 and engine
+1b7146bb1d1d6b3031a69ea658d3aa13d1afa13b, 167129896 bytes,
+SHA256 2f449882f30e82329e77d645b9ed87f3c6b9715d58f42de2814819e816622f75.
+Both controllers completed. Within each task all three
+audits matched all 2944 checksums. Readback, planes,
+PV, PLE partition, IDs and decode work checks passed.
+Arena 438306816 bytes. Carved 2421779712 vs 2287561728
+in both reuse cases. Capacity 2430547968 on 0 and 1,
+2296516608 on 2. Retained slots 1211 to 1282, refill
+1277 to 1206. Requested uploads 17210406912 to
+17076375552, down 134031360 bytes. Actual bus throughput
+and the source of generation variation remain unknown.
+
+Regular 1/0, 2/1, 2/0 respectively. Mean prompt changes
+-1.70/-36.48/-38.18 ms with 3/4/5 wins. Mean generation
++13.37/-4.75/+8.62 ms with 2/4/2 nonlosing pairs.
+First T -0.90/-36.59/-37.49 ms, done +11.76/-41.16/-29.39 ms.
+Only 2/1 passes on regular.
+Summary prompt -34.80/-41.37/-76.17 ms with 5/6/6 wins.
+Generation -104.88/+166.08/+61.20 ms with 2/1/1 nonlosing.
+First T -39.74/-41.41/-81.16 ms, done -140.07/+124.13/-15.94 ms.
+No summary comparison passes. Retain slow generation
+samples in 0 and 2. No advancement or default change.
+For any retry isolate decode after cache refill, check
+physical handoff and compare repeated generation separately.
+Retire /tmp/strata-row-engine-l0izuque after verification.
+Columns task, arm, scope, prompt ms, pp, direct first T s,
+generation ms, tg, done s. Audits excluded from means.
+
+    regular 3 audit 40115.9 816.9 40.174999 12057.8 149.7 52.186312
+    regular 4 audit 39950.6 820.2 40.012838 12010.1 150.3 51.972966
+    regular 5 audit 39906.8 821.1 39.966798 12020.6 150.2 51.939663
+    regular 0 clean 15528.7 2110.2 15.587372 11916.6 151.5 27.457194
+    regular 1 clean 15586 2102.5 15.646961 11920 151.4 27.518198
+    regular 2 clean 15458.9 2119.8 15.519356 11850.6 152.3 27.321222
+    regular 1 clean 15554.1 2106.8 15.612137 11885.5 151.9 27.451478
+    regular 2 clean 15479.3 2117 15.537955 11976.8 150.7 27.467733
+    regular 0 clean 15535.8 2109.3 15.594975 11893 151.8 27.440529
+    regular 2 clean 15503.3 2113.7 15.562287 11890.7 151.8 27.4057
+    regular 0 clean 15562.7 2105.6 15.620443 11876.6 152 27.450832
+    regular 1 clean 15514.8 2112.1 15.573959 11899.6 151.7 27.426026
+    regular 2 clean 15513.5 2112.3 15.572902 11872.9 152 27.399007
+    regular 1 clean 15541.6 2108.5 15.601616 11882 151.9 27.435958
+    regular 0 clean 15531.8 2109.8 15.591746 11901.7 151.7 27.446144
+    regular 1 clean 15491.3 2115.3 15.550997 11902.7 151.6 27.406268
+    regular 0 clean 15521.4 2111.2 15.580226 11878.7 152 27.412126
+    regular 2 clean 15495.1 2114.8 15.554746 11915.2 151.5 27.422795
+    regular 0 clean 15552.3 2107 15.611185 11874.8 152 27.439063
+    regular 2 clean 15553.5 2106.9 15.61375 11886.9 151.8 27.453071
+    regular 1 clean 15534.7 2109.4 15.594891 11931.8 151.3 27.478541
+    summary 3 audit 39966.6 819.9 40.027139 40457.3 71.5 80.436608
+    summary 4 audit 39997.2 819.3 40.05716 40332.4 71.7 80.341888
+    summary 5 audit 39934.4 820.6 39.993199 40427.5 71.5 80.373538
+    summary 0 clean 15584.6 2102.7 15.644353 40002.9 72.3 55.600486
+    summary 1 clean 15533.3 2109.6 15.596991 40064.2 72.2 55.610413
+    summary 2 clean 15494.6 2114.9 15.555369 40359.7 71.7 55.866513
+    summary 1 clean 15536.4 2109.2 15.596764 40179.8 72 55.729081
+    summary 2 clean 15506.3 2113.3 15.56693 40820.7 70.8 56.339508
+    summary 0 clean 15571.7 2104.4 15.631369 40291.9 71.8 55.876117
+    summary 2 clean 15476.9 2117.3 15.537934 40197 71.9 55.685921
+    summary 0 clean 15539.9 2108.7 15.602232 40172 72 55.729556
+    summary 1 clean 15552.8 2107 15.611961 40181.2 72 55.746478
+    summary 2 clean 15509 2112.9 15.569367 40123.9 72.1 55.645394
+    summary 1 clean 15569.7 2104.7 15.631508 40111.3 72.1 55.693595
+    summary 0 clean 15589.2 2102 15.648382 40105.6 72.1 55.706647
+    summary 1 clean 15526.7 2110.5 15.585913 40116.3 72.1 55.654764
+    summary 0 clean 15587.3 2102.3 15.678733 40775.5 70.9 56.375012
+    summary 2 clean 15491.2 2115.3 15.552592 40090 72.1 55.593638
+    summary 0 clean 15579.6 2103.3 15.640437 40056.9 72.2 55.649248
+    summary 2 clean 15517.3 2111.8 15.576378 40180.7 72 55.710423
+    summary 1 clean 15524.6 2110.8 15.58391 40122.7 72.1 55.662295
+
+Verified the measured source and recipe and removed 16
+gate trial products (176100837 bytes). Returned the five
+private trial files to ca5e971930. Keep original revisions
+for handoff tests, G25 panel and the checked overlay for
+Unbound work, opt for native control and unified fallback.
+No change to shipping paths.
