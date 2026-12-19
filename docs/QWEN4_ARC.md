@@ -29752,3 +29752,125 @@ private trial files to ca5e971930. Keep original revisions
 for handoff tests, G25 panel and the checked overlay for
 Unbound work, opt for native control and unified fallback.
 No change to shipping paths.
+
+##### Verify the decode cache handoff
+
+Recover the private e0cc3747ab trial for diagnosis of
+the generation differences (+8.62 and +61.20 ms against
+mode 0). Use its G25 recipe. Opt-in handoff verification
+checks the host and GPU maps, inverse placement and whole
+resident expert records in all 2488 slots against the
+pinned row overlay immediately before relayout and after
+refill and map upload. Independent flat offsets for the
+two expert widths. Exclude unused slot padding. Check
+slot order across processes. Single participant only.
+No change to decode kernels, cache selection or weights.
+The intrusive audit synchronizes and cannot establish
+timing or exclude races alone. Review at failure or after
+the paired independent generation measurements.
+
+##### Independent handoff comparison
+
+Pin d0d7683d28d38470f1264e535733bf886f94e529 and 16 products.
+Use gate regular then summary, settings and validity
+requirements from e0cc3747ab. Audit 345 with the two
+whole-cache reads, including placement equality across
+all three modes per task. Stop on invalidity. Then clean
+0220 2002 0220 2002 independent processes per task. No
+device observers or added waits. Subtract existing pipe
+timestamps at token 1,128,512,1024 and DONE for context
+only. The direct engine generation interval is primary.
+Report every pair, mean and median changes 2 minus 0 and
+pair wins per task. Call a duration increase reproduced
+only with higher mean and median and six of eight slower.
+Check both order strata. Failure to reproduce leaves the
+prior loss unresolved. No adoption decision. Review at
+first failure or completion.
+
+##### Cache handoff results
+
+Plan f1a6f4a1ebbf5c08d675fad066ebee30fb3506c6, build
+d0d7683d28d38470f1264e535733bf886f94e529 and executable
+167134096 bytes SHA256 c933afaaddbcf3b8f2b94d3b9eabd00af4e582c3c0ed0a05ec3f056913059d81.
+Both controllers completed. All six audits compared
+4744626176 bytes across 2488 slots before and again
+after the loan against the pinned overlay. No differences
+in resident records or host/device maps. Ordered expert
+IDs by slot, decimal joined with commas, SHA256
+f10c89a4eef6b7ceb395477082dbae900529588364ec2366b286333c192f0f17
+in all twelve checks. All 2944 intermediate checksums
+matched within each workload. Exact work and token gates
+passed in the audits and independent clean processes.
+
+Generation deltas ms, reclaimed minus separate, by pair
+
+    regular -32.7 29.2 30.2 7.6 -8.9 -55.2 18.9 -54.5
+    summary 32.1 188.8 -663.2 -52.2 -107 61.1 85.8 -1186
+
+Mean/paired median -8.175/-0.65 ms regular and
+-205.075/-10.05 ms summary. Both four slower of eight.
+Means by order 02/20 were -22.125/+5.775 ms regular and
+-328.275/-81.875 ms summary. Neither prior regression
+reproduced by the declared test. No equivalence or speed
+claim for decode. The large summary control delays in
+pairs 3 and 8 were concentrated after token 1024 (late
+client differences -658.446 and -1093.617 ms). The early
+1 to 128 interval changed by +3.019 and -2.511 ms on
+average regular/summary. No consistent immediate penalty
+or observed stale cache. Timings cannot exclude races
+outside the synchronized checks. The original failed
+screen stays failed. Prompt improved 7/8 and 8/8 pairs,
+mean -38.588 and -59.175 ms. Preserve the measured layout
+for further development. Prioritize weak-acceptance decode
+work and diagnose late stalls separately from handoff.
+
+Task, arm, scope, prompt ms, pp, direct first T seconds,
+generation ms, tg, done seconds, then client ms between
+1/128/512/1024/DONE. Means exclude audit. Retire
+/tmp/strata-row-engine-7f13_p08 after input verification.
+
+    regular 3 audit 43640.2 750.9 43.700262 12079.2 149.4 55.731683 1913.616 2674.442 2930.066 4513.297
+    regular 4 audit 43555.3 752.4 43.614707 12068.2 149.6 55.635685 1890.994 2699.354 2934.687 4495.942
+    regular 5 audit 43457.9 754 43.519964 12121.8 148.9 55.591924 1904.141 2689.081 2935.013 4543.725
+    regular 0 clean 15525.1 2110.7 15.586001 11948.4 151.1 27.485888 1922.066 2655.849 2891.209 4430.762
+    regular 2 clean 15518.3 2111.6 15.582173 11915.7 151.5 27.447584 1898.163 2649.229 2890.753 4427.266
+    regular 2 clean 15537.6 2109 15.59835 11926.8 151.3 27.476924 1906.849 2654.751 2894.149 4422.824
+    regular 0 clean 15529.7 2110.1 15.590958 11897.6 151.7 27.439971 1875.098 2651.368 2892.031 4430.517
+    regular 2 clean 15528.9 2110.2 15.590477 11900 151.7 27.441363 1873.18 2651.265 2896.055 4430.387
+    regular 0 clean 15547.4 2107.7 15.606615 11869.8 152.1 27.428998 1855.698 2649.2 2894.606 4422.879
+    regular 0 clean 15556 2106.5 15.615773 11870.4 152.1 27.438336 1852.431 2646.315 2895.954 4427.862
+    regular 2 clean 15498.4 2114.4 15.557893 11878 152 27.388567 1865.462 2654.079 2891.765 4419.367
+    regular 0 clean 15563.5 2105.5 15.622508 11899.6 151.7 27.475597 1879.273 2647.974 2900.03 4425.812
+    regular 2 clean 15494.4 2114.9 15.55276 11890.7 151.8 27.397175 1872.019 2643.918 2887.887 4440.592
+    regular 2 clean 15493.7 2115 15.554272 11871.8 152 27.377606 1864.69 2644.072 2891.382 4423.19
+    regular 0 clean 15553.6 2106.8 15.614339 11927 151.3 27.492933 1888.675 2666.141 2888.754 4435.025
+    regular 2 clean 15472.9 2117.8 15.532229 11899.3 151.7 27.384626 1870.72 2649.162 2896.362 4436.153
+    regular 0 clean 15525.4 2110.7 15.585065 11880.4 151.9 27.417877 1868.849 2656.133 2889.943 4417.887
+    regular 0 clean 15544.2 2108.1 15.603466 11957.3 151 27.513486 1879.151 2677.383 2904.021 4449.464
+    regular 2 clean 15492 2115.2 15.55159 11902.8 151.6 27.406949 1894.313 2645.073 2892.798 4423.176
+    summary 3 audit 43518.8 753 43.579085 41166 70.3 84.697179 2598.556 6680.172 7678.327 24161.039
+    summary 4 audit 43642 750.9 43.703726 40604.3 71.2 84.258975 2599.843 6639.394 7039.03 24276.982
+    summary 5 audit 43481.3 753.6 43.542845 40588.8 71.3 84.082633 2529.735 6638.519 7000.862 24370.672
+    summary 0 clean 15537.9 2109 15.598171 40165.6 72 55.716353 2501.476 6591.376 6957.279 24068.051
+    summary 2 clean 15499.4 2114.2 15.561382 40197.7 71.9 55.709286 2504.662 6607.22 7022.88 24013.143
+    summary 2 clean 15488.5 2115.7 15.548267 40302.8 71.8 55.803664 2538.449 6635.641 6946.078 24135.23
+    summary 0 clean 15579.1 2103.4 15.639075 40114 72.1 55.705382 2536.589 6623.526 6960.729 23945.461
+    summary 2 clean 15485.6 2116.1 15.546783 40280.2 71.8 55.778135 2583.326 6573.922 6948.988 24125.116
+    summary 0 clean 15525 2110.7 15.584943 40943.4 70.6 56.48066 2533.635 6590.088 6988.431 24783.562
+    summary 0 clean 15567.5 2105 15.628056 40185.6 72 55.765026 2566.886 6619.426 6952.759 23997.9
+    summary 2 clean 15529.5 2110.1 15.58899 40133.4 72.1 55.675215 2527.817 6591.625 6958.591 24008.192
+    summary 0 clean 15598.7 2100.7 15.659005 40352.7 71.7 55.963682 2570.964 6690.747 6994.503 24048.463
+    summary 2 clean 15520.3 2111.4 15.581614 40245.7 71.9 55.782425 2538.037 6593.34 6980.314 24089.121
+    summary 2 clean 15478.8 2117 15.538704 40169.4 72 55.660841 2515.925 6651.512 6957.117 23997.582
+    summary 0 clean 15521.1 2111.3 15.581251 40108.3 72.1 55.642387 2519.481 6566.407 6942.521 24032.727
+    summary 2 clean 15507.8 2113.1 15.567109 40205.3 71.9 55.725392 2513.026 6657.716 6979.695 24007.846
+    summary 0 clean 15551.6 2107.1 15.611182 40119.5 72.1 55.682824 2522.432 6608.315 6946.499 23994.395
+    summary 0 clean 15584.5 2102.7 15.644286 41363.1 69.9 56.961017 2515.798 6619.313 6993.759 25187.861
+    summary 2 clean 15482.1 2116.6 15.542593 40177.1 72 55.671876 2525.931 6563.173 6945.935 24094.244
+
+Verified the recipe and retired the 16 handoff products
+(176116640 bytes). Restored five private trial files to
+4a8603be44. Keep the G25 panel and row overlay for the
+next decode experiment, opt as native control and unified
+fallback. The original trial revisions remain reachable.
+No production configuration changes.
