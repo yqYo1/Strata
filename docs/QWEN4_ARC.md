@@ -28773,3 +28773,42 @@ first T and done, at least three lower prompt pairs, mean
 decode no higher and two or more nonlosing decode pairs
 per workload. Keep prior failures. No independent promotion
 of constituent edits. Retire after these comparisons.
+
+##### Signed plane preservation results
+
+ffca163272, same e02b454be1 build, executable digest and
+workload settings as Signed plane prompt results. All 16
+independent processes passed and exactly reproduced the
+respective counts, placement and IDs. Same columns.
+
+    regular 7 clean 16479.5 1988.5 16.53966 11931.5 151.3 28.423206
+    regular 0 clean 16512.2 1984.5 16.572056 11898.6 151.7 28.422838
+    regular 0 clean 16505.5 1985.3 16.565243 11926.7 151.3 28.443995
+    regular 7 clean 16417 1996 16.476059 11933.1 151.3 28.361824
+    regular 0 clean 16522.8 1983.3 16.582688 11920.8 151.4 28.455449
+    regular 7 clean 16450.6 1992 16.510831 11896.8 151.7 28.359742
+    regular 7 clean 16417 1996 16.475266 11902.1 151.7 28.331049
+    regular 0 clean 16543.8 1980.7 16.603043 11944 151.1 28.499923
+
+    summary 7 clean 16477.3 1988.7 16.538262 40261.4 71.8 56.755191
+    summary 0 clean 16526 1982.9 16.585096 40239.6 71.9 56.777553
+    summary 0 clean 16529.6 1982.4 16.588975 40088.8 72.1 56.630166
+    summary 7 clean 16417.2 1996 16.477913 40146 72 56.575858
+    summary 0 clean 16491.5 1987 16.553573 40257.2 71.8 56.761014
+    summary 7 clean 16426.2 1994.9 16.485432 40129.6 72.1 56.56805
+    summary 7 clean 16471.8 1989.4 16.532599 40141.9 72 56.62601
+    summary 0 clean 16523.8 1983.1 16.585249 40211.7 71.9 56.748267
+
+7/0 lowers prompt in 4/4 pairs on each by 80.05 and
+69.60 ms on average. Direct first T saves 80.30 and
+69.67 ms, done saves 86.60 and 97.97 ms. Decode wins
+2/4 each by mean 6.65 and 29.60 ms across all four.
+Repeat passes both preservation screens. The original
+regular loss remains and pooled regular decode across
+six pairs is still 18.68 ms slower on average. No claim
+of decode improvement. Preserve the combination only
+as an option for the next paired GDN interaction and
+expert transfer tests. No production or model adoption.
+Retire /tmp/strata-row-engine-ry2k6850 after input and product checks.
+Keep panel for L2 replay, overlay for upcoming tests and
+existing native comparison and validated fallback.
