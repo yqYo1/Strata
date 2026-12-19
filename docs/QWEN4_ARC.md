@@ -30768,3 +30768,15 @@ Single slab upload results.
     1/0 -25.8833 5 -0.026 5 0.2222 -51.0167 1 -51.2343 1 -6.2444 14.9802 -59.9701 -0.0772 advance
     2/1 -32.6833 4 -0.033 4 -0.5551 101.3167 4 101.849 4 -7.4418 -11.4238 120.7146 0.0688 hold
     2/0 -58.5667 6 -0.059 6 -0.3329 50.3 4 50.6147 4 -13.6862 3.5564 60.7445 -0.0084 advance
+
+Verified generated inputs and retired 16 products at
+/tmp/strata-row-engine-7odkavi9 (176347709 bytes).
+Keep the measured sweep source and placement controller
+as the next matched baseline. Its old manifest identifies
+the tested build only. Rebuild and pin before another run.
+Adjust the separate capture.py sweep build to resolve the
+owned native copy header and check the same inputs.
+Run STRATA_ROW_BUILD=sweep timeout 1200 /usr/bin/python3
+-IB bench/sycl/row_int/capture.py with published HEAD.
+Compile and link only. Review and retire products at
+completion. Do not change historical sweep.py evidence.

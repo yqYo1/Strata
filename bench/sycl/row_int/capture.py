@@ -99,6 +99,9 @@ def sweep_source():
 
 def build(sweep=False):
     inputs()
+    if sweep:
+        from prefill_overlap import inputs as copy_inputs
+        copy_inputs()
     work = Path(tempfile.mkdtemp(prefix="strata-row-capture-"))
     print(work,flush=True)
     source = work/"prefill.cpp"
@@ -123,7 +126,8 @@ def build(sweep=False):
     products = [source,obj,library,exe]
     if sweep:
         extra = work/"sweep.o"
-        command(flags[:flags.index("-MD")]+["-ffp-contract=off","-o",extra,"-c",HERE/"sweep.cpp"],
+        command(flags[:flags.index("-MD")]+["-ffp-contract=off","-idirafter",str(HERE.parents[2]/"include"),
+                                            "-o",extra,"-c",HERE/"sweep.cpp"],
                 BUILD,environment,900)
         members.append(extra)
         products.append(extra)
@@ -133,6 +137,8 @@ def build(sweep=False):
         command(args,BUILD,environment,900)
         print(args[0],"done",flush=True)
     inputs()
+    if sweep:
+        copy_inputs()
     check(source.read_text()==render(),"render")
     print(json.dumps({p.name:[p.stat().st_size,digest(p)] for p in products}),flush=True)
 
