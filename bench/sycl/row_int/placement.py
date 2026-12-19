@@ -17,7 +17,7 @@ from observe import MODEL, PROFILE, WORK, assets, launch, request
 from run import ROOT, git
 from sweep import OVERLAY, READY, stamp
 
-REV="d807b3976f91daf262c2314ad73fba45081a2d55"
+REV="955e4948dd107f43137452ad8fd279d82b7f2d81"
 PRODUCTS={
   "engine_device.o": [
     296712,
@@ -41,7 +41,7 @@ PRODUCTS={
   ],
   "expert_source.o": [
     477416,
-    "45f1d90272c639de7b32207e4028cbf5b3cf561d6ba9061c61e7af0f8158feb2"
+    "2cec55f3d497eb361dc5c1903f42680b034fdab24eaca554149c0ea8f1670471"
   ],
   "generate.cpp": [
     1014123,
@@ -49,7 +49,7 @@ PRODUCTS={
   ],
   "generate.o": [
     2378816,
-    "6148b9a148a6a695d689983ac210862c10c3a51c2f91cd66fd7712b2297c8719"
+    "deda1c339dcd885af45135cd125121cae51df85ccf560a17d25268b2e31593f3"
   ],
   "prefill.cpp": [
     509262,
@@ -57,7 +57,7 @@ PRODUCTS={
   ],
   "prefill.o": [
     1424656,
-    "80ffd97288da3a8359410b8201d4812f822b4912c5b54baec79d2ae3cc0015a0"
+    "a2965cf95c3ac541762f372876c5fa1dae40d5e26a7e97165c8c17a526508dd3"
   ],
   "qsa_prompt_attn_esimd.dp.cpp": [
     47880,
@@ -65,11 +65,11 @@ PRODUCTS={
   ],
   "qsa_prompt_attn_esimd.dp.o": [
     724064,
-    "a17887c8592ef21b89eaaaca7a95d4a67be1e9709a0c6ced34dc848b4d8fe313"
+    "56f5abe10a118a32c05f1569003054bf3269f231f1cae53264b983093b746a4c"
   ],
   "strata": [
     167281024,
-    "eeeed4b04dc34c04e816dde3783c5500ef0bddb2218a5139ba24ea0851280307"
+    "6c8d2858d5d40be096ffd5c0d5d93d8fbefddcba6369f0efd8dd46f58e27e898"
   ],
   "sweep.o": [
     588704,
@@ -81,7 +81,7 @@ PRODUCTS={
   ],
   "verify.o": [
     945000,
-    "aaa4c961d9e6c84e8e5dc0d2cd7850333b065d54e87df3874ad6f8af161dcb2e"
+    "2d09d38abbc60f831b272bb764f50bdd9058985380588daeed42eff94b387997"
   ]
 }
 
@@ -109,6 +109,7 @@ def timed(args,child,wire):
         reused=None
         seen=0
         marks=[]
+        cuts=(2,9,17,32,64,128,256,512,1024)
         try:
             signal.alarm(540)
             for line in p.stdout:
@@ -127,7 +128,7 @@ def timed(args,child,wire):
                     seen+=1
                     if seen==1:
                         first=now
-                    if seen in (128,1024):
+                    if seen in cuts:
                         marks.append(now)
                 elif line.startswith(b"DONE "):
                     end=now
@@ -146,7 +147,7 @@ def timed(args,child,wire):
         print(data[-600:],err[-1500:],flush=True)
     check(begin and first and end and begin<first<=end,"direct timing")
     if "STRATA_ROW_WORDS" in child:
-        check(reused and begin<reused<=first and len(marks)==2,"stream landmarks")
+        check(reused and begin<reused<=first and len(marks)==len(cuts),"stream landmarks")
         print("stream ms",*(round(1000*(b-a),4) for a,b in
               zip([reused,first,*marks],[first,*marks,end])),flush=True)
     print("direct first and done seconds",round(first-begin,6),round(end-begin,6),flush=True)
@@ -233,7 +234,8 @@ def trial(profile,wire,cache=None,adapt=0,audit=False,native=False,swaps=96,prof
         child["STRATA_ROW_REPORT"]=str(report)
         child["STRATA_ROW_WORDS"]=str(words)
         child["STRATA_ROW_UPLOAD"]=str(upload)
-        child["STRATA_ROW_FIRST"]=str(first_stage)
+        if upload:
+            child["STRATA_ROW_FIRST"]=str(first_stage)
     if cache:
         args[args.index("--expert-cache")+1]=str(cache)
         del child["STRATA_ROW_CHECK_COPY"],child["STRATA_DOORBELL_CHECK"],child["UR_ENABLE_LAYERS"]
@@ -456,11 +458,14 @@ def trial(profile,wire,cache=None,adapt=0,audit=False,native=False,swaps=96,prof
         check(sum(calls)+33==count and all(v>0 for v in ns) and
               0<control<duration==sum(ns)<=float(d[3])*1e6,"intervals")
     if report is not None:
-        receipt,=re.findall(rb"^ROWFIRST (\d+) (\d+) (\d+)$",r.stderr,re.M)
-        actual,missing,size=map(int,receipt)
-        print("first layer",actual,missing,size,flush=True)
-        check(actual==first_stage and 0<missing<=256 and size==missing*1677312
-              and loans.setdefault("first_misses",missing)==missing,"first stage")
+        if not upload:
+            check(b"ROWFIRST " not in r.stderr,"unexpected first upload")
+        else:
+            receipt,=re.findall(rb"^ROWFIRST (\d+) (\d+) (\d+)$",r.stderr,re.M)
+            actual,missing,size=map(int,receipt)
+            print("first layer",actual,missing,size,flush=True)
+            check(actual==first_stage and 0<missing<=256 and size==missing*1677312
+                  and loans.setdefault("first_misses",missing)==missing,"first stage")
         check(re.findall(rb"^ROWUPLOAD (.+)$",r.stderr,re.M)==[f"{upload} 40 17076375552".encode() if upload else b"0 0 0"],"upload mode")
         check(re.findall(rb"^ROWWORDS (.+)$",r.stderr,re.M)==[str(words).encode()],"word mask")
         rows=list(map(int,re.findall(rb"^ROWPACK (\d+)$",r.stderr,re.M)))
@@ -585,7 +590,8 @@ def main():
             check(mode=="regular" or pv_series,"tag workload")
             order=[(int(v),"0.4",False,i<4) for i,v in enumerate("01100110")]
         localize=reuse_series and os.getenv("STRATA_ROW_REPEAT")=="ple-boundary"
-        reports=reuse_series and os.getenv("STRATA_ROW_REPEAT")=="first"
+        joint=reuse_series and os.getenv("STRATA_ROW_REPEAT")=="joint"
+        reports=joint or (reuse_series and os.getenv("STRATA_ROW_REPEAT")=="first")
         gate_trial=reports or (reuse_series and os.getenv("STRATA_ROW_REPEAT")=="gate")
         chunks=gate_trial or localize or (reuse_series and os.getenv("STRATA_ROW_REPEAT") in ("chunks","matched"))
         if chunks:
@@ -600,6 +606,8 @@ def main():
                 order=[(int(v),"0.4",False,False) for v in "345012120201210102021"]
             if reports:
                 order=[(int(v),"0.4",False,False) for v in "456"+"012120201210102021"]
+            if joint:
+                order=[(int(v),"0.4",False,False) for v in "46"+"0220200220020220"]
         if dynamic:
             arms=[0,1,2,3,4]
             order=[(arm,"0.4",False,i<len(arms)) for i,arm in enumerate(arms+arms+arms[::-1])]
@@ -627,7 +635,7 @@ def main():
                 chunk_case=2 if gate_trial else arm%3 if chunks else None,loans=loans if chunks else None,
                 cap_ple=gate_trial or (localize and arm==8),gate=2 if reports else arm%3 if gate_trial else None,
                 report=(2 if arm>=4 else 1) if reports else None,
-                words=2 if reports else None,upload=2 if reports else None,
+                words=2 if reports else None,upload=arm%4 if joint else 2 if reports else None,
                 first_stage=arm%4 if reports else None)
             data=hashlib.sha256(b",".join(tokens)).hexdigest()
             if reference is None:

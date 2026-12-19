@@ -30814,3 +30814,25 @@ products for matched direct stream comparisons, review
 at failure or completion. This isolates the combined
 selection after the individual 5f96ac82f2 and 4851e21e10
 comparisons. G25, row overlay and TG paths unchanged.
+
+##### Joint handoff comparison
+
+Build 955e4948dd107f43137452ad8fd279d82b7f2d81. Placement.py at
+published HEAD with STRATA_ROW_REPEAT=joint in series
+reuse. Regular 1/96 then summary 4/16. Keep 4851e21e10
+conditions with 32769 fresh in 65536, matched 4096 gate 2,
+signed paired GDN compact PV, INT8 KV DFlash2 0.4 and
+hidden mask 2 with fused checks. Compare upload 0 without
+first staging against upload 2 first 2. Audits 46 with
+full readback, PP checksums, projection and packing bits,
+validation and counters. Require IDs, placement, traffic,
+work and visits unchanged. Stop on any error. Clean pairs
+02 20 20 02 20 02 02 20 independent first requests.
+Complete both on speed losses. Confirm PP if prompt and
+direct first T each improve in mean and at least 7/8.
+Record counts above both targets. Check generation, T1-128,
+T128-DONE and T1-DONE separately. Flag reproducible loss
+if mean rises in both orders and at least six pairs slow.
+Keep all tails. No equivalence claim from a missed flag.
+Use finer landmarks to localize, preserving PP selection
+independently. Review products at failure or completion.
