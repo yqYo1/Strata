@@ -78,6 +78,13 @@ def timed_prefill(text):
 
 def cached_prefill():
     text=sweep_source()
+    for anchor,replacement in (
+        ("T_c != 2048 || ledger", "(T_c != 2048 && T_c != 4096) || ledger"),
+        ("    row_prefill_trial::Resident row_resident;",
+         "    row_prefill_trial::Resident row_resident;\n    void* row_loan=nullptr;"),
+        ("    m.lm.T_c = T_c;", "    m.row_loan=borrow;\n    m.lm.T_c = T_c;")):
+        check(text.count(anchor)==1,anchor)
+        text=text.replace(anchor,replacement)
     anchor="auto row_trial = row_prefill_trial::open(*cs, m.row_resident, n, L, N, K, NEr);"
     check(text.count(anchor)==1,"prefill cache boundary")
     return text.replace(anchor,anchor+"""
@@ -86,16 +93,23 @@ def cached_prefill():
             throw std::runtime_error("row cache geometry");
         // host_res excludes the active tail loan. Check the inverse mapping
         // independently before handing immutable pointers to the prompt.
+        int first=0;
+        while (first<2488 && m.cache->device_slot(first)!=m.row_loan) ++first;
+        if (first<128 || first>1425) throw std::runtime_error("row loan boundary");
+        bool seen[1425]{};
         const uint8_t* kept[40*256]{};
         for (int i=0;i<40*256;++i) {
             int slot=m.host_res[i];
             if (slot<0) continue;
-            if (slot>=2488-1063 || m.cache->slot_of(i/256,i%256)!=slot ||
+            if (slot>=first || seen[slot] || m.cache->slot_of(i/256,i%256)!=slot ||
                 m.cache->slot_room(slot)<size_t(i/256<5?1677312:1939456))
                 throw std::runtime_error("row slot identity or extent");
+            seen[slot]=true;
             kept[i]=m.cache->device_slot(slot);
         }
-        row_prefill_trial::bind_cache(*row_trial,kept);
+        for(int i=0;i<first;++i)
+            if(!seen[i]) throw std::runtime_error("missing kept slot");
+        row_prefill_trial::bind_cache(*row_trial,kept,first);
     }""")
 
 
@@ -116,6 +130,15 @@ def sources():
         attention:pv_heads.render(attention),
         PREFILL:timed_prefill(cached_prefill()),
         CORE.parent/"program/generate.cpp":patch(CORE.parent/"program/generate.cpp","window_policy.hpp",[
+            ("                        int32_t lm_end = (int32_t)p.cache->slots();",
+             """                        if (const auto* limit=std::getenv("STRATA_ROW_MATCH_LOAN")) {
+                            if (!std::getenv("STRATA_ROW_PREFILL_CACHE") || std::string(limit)!="1" ||
+                                lm_tc!=4096 || lm_w!=32768 || tokens!=32768)
+                                throw std::runtime_error("row matched plan");
+                            // Keep the 4096 loan and restore the smaller compute chunk.
+                            lm_tc=2048;
+                        }
+                        int32_t lm_end = (int32_t)p.cache->slots();"""),
             ("auto adapt = [&](const std::vector<float>& usage_snap) -> bool {\n            if (!pending.empty()) return true;",
              "auto adapt = [&](const std::vector<float>& usage_snap, int limit = -1) -> bool {"
              " if (limit < 0) limit = o.adapt_swaps;\n            if (!pending.empty()) return true;"),

@@ -29373,3 +29373,25 @@ Verified generated components and all 16 pinned products
 under lock and retired 176036211 bytes and private root.
 Restored prior sweep, header, recipe and controller. Rebuild
 and pin before comparing chunk sizes.
+
+##### Row-v1 4096 subchunk build
+
+The prior 2048 expert interval near 5.77 s leaves
+about 9.9 s outside it. At 32768 rows a 4096 inner
+chunk halves the 16 dense and recurrent iterations
+per layer and the 160 whole-chunk INT8 attention
+launches. Keep the row-v1 bank and grouped expert
+sweep at the old geometry. The pinned QsaTrial rejects
+chunks over 4096. Compare native 2048, native 4096
+and the 4096 loan with 2048 compute to isolate the
+cost of displacing resident experts. Use actual loan
+pointer and unique prefix checks in the private G25
+recipe. Decode setup fixed. Check planner acceptance,
+actual allocations, full readback and PV before timing.
+A different shape can change floating point order.
+Keep any mismatches for localization.
+
+Published HEAD engine.py rebuild including sweep and
+generated prefill, sole linked users of sweep.hpp,
+and attention. Pin all 16 products before measurements.
+Review at first failure or after matched comparisons.
