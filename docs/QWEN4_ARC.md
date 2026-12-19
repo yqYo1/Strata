@@ -29584,3 +29584,10 @@ Replays produced identical IDs to the HC replay, drafts
 returned the exact answer. ID parity alone misses work
 differences. No general quality, determinism or speed pass.
 Keep 2048 as reference. Retire /tmp/strata-row-engine-tvlquzoy after checks.
+
+Retired the verified 16 router products (176122390 bytes)
+and restored the five private trial files to a3c9d2f71e.
+Original sources and manifests remain reachable on
+feature/sycl. No production or default change. Keep unified
+fallback, native opt control, G25 panel and the checked row
+overlay for the next Unbound comparison.
