@@ -31245,3 +31245,21 @@ decode selector as the summary comparison control when
 isolating short-width verifier waits. Retain G25 panel,
 overlay, native reference and unified fallback for that work.
 No change to physical context, RESTORE or quality holds.
+
+##### Verifier queue and activation experiment
+
+Source G25 plus private row dispatch at f22ebcbe21.
+Same environment and engine.py recipe as 7c711d4eb0.
+Rebuild both touched units and all private objects.
+6ef2d17e25 measured 34.22 s verification, prior 1129
+windows included 17 s host notification waits and 13.8 s
+pool elapsed. Check current width distribution under keep.
+The nonfolded Q8_1 image in verify.cpp:1811 is unconsumed
+when private grouped reads mixed_ and shared uses its own
+quantization. Guard against native capture and peer paths.
+Independently test disabling the shared expert stream
+(STRATA_SH_STREAM) to remove cross-queue barriers. Previous
+2297845301 tested MTP draft only. Preserve default QDEDUP off.
+Track recorded path and disjoint host wait and pool by width,
+with CPU run nested in pool. GPU service and resources remain
+unattributed. Review products after comparison or failure.

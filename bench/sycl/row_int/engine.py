@@ -301,6 +301,30 @@ def sources():
         attention:pv_heads.render(attention),
         PREFILL:gate_scratch(trace_chunks(timed_prefill(cached_prefill()))),
         CORE.parent/"program/generate.cpp":patch(CORE.parent/"program/generate.cpp","window_policy.hpp",[
+            ("const DecSnap ds0 = dec_snap();", """const DecSnap ds0 = dec_snap();
+            struct RowCosts {
+                int count = 0;
+                double verify = 0, reach = 0, pool = 0, run = 0;
+            } row_costs[8]{};
+            DecSnap row_previous = ds0;"""),
+            ("++dec_windows; dec_T += T;", """++dec_windows; dec_T += T;
+                    if (dec_timing) {
+                        if (T < 1 || T > 8) std::abort();
+                        auto& c = row_costs[T - 1];
+                        const auto current = dec_snap();
+                        ++c.count;
+                        c.verify += msd(tw0,tw1);
+                        c.reach += current.wait - row_previous.wait;
+                        c.pool += current.pool - row_previous.pool;
+                        c.run += current.run - row_previous.run;
+                        row_previous = current;
+                    }"""),
+            ("const DecSnap d1 = dec_snap();", r"""const DecSnap d1 = dec_snap();
+                for (int j = 0; j < 8; ++j) {
+                    const auto& c = row_costs[j];
+                    std::fprintf(stderr,"ROWCOST %d %d %.6f %.6f %.6f %.6f\n",
+                                 j+1,c.count,c.verify,c.reach,c.pool,c.run);
+                }"""),
             ("                        int32_t lm_end = (int32_t)p.cache->slots();",
              """                        if (const auto* limit=std::getenv("STRATA_ROW_MATCH_LOAN")) {
                             if (!std::getenv("STRATA_ROW_PREFILL_CACHE") || std::string(limit)!="1" ||
@@ -368,6 +392,14 @@ def sources():
                 }
             } else """+dispatch)]),
         verify:patch(verify,"engine_device.hpp",[
+            ("} else if (!qdedup && !q8_ffn) {",r"""} else if (!qdedup && !q8_ffn) {
+                const bool omit = row_engine::active() && std::getenv("STRATA_ROW_SKIP_Q8");
+                if (omit && (ep_on() || ar_on() || batch_rec_ || decode_rows_ ||
+                             device_plan_ || remote_opt_ || b60_layout_requested()))
+                    throw std::logic_error("unsupported row decode input");
+                if (row_engine::active() && l == 0 && grp == 0)
+                    std::fprintf(stderr,"ROWPATH %d %d %d\n",T,int(omit),int(sh_fork));
+                if (!omit)"""),
             ("hit_scratch_ = b.take<uint8_t>(","hit_scratch_ = b.take<uint8_t>(row_engine::active() ? row_engine::scratch_bytes() : "),
             ("    if (ep_on() && !ep_init(err))","    if (row_engine::active()) row_engine::init(*cs_,hit_scratch_);\n    if (ep_on() && !ep_init(err))"),
             (group,group+"""
