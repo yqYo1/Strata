@@ -29419,3 +29419,29 @@ Clean 012 120 201 210 102 021. Report 1/0 loan cost,
 and four prompt wins each, no higher mean decode and
 three nonlosing decode pairs per comparison per workload.
 Review at failure or after both for retirement.
+
+##### Inner chunk audit divergence
+
+Engine d675ffc9fa7b41e83c2a6dd455b28d8db86e6bce, plan 90d327ab6d867a8bf9e2f9a04ec945376779518c.
+Executable 167089112 bytes SHA256
+566d44cfd34c0300810c54aadb348bb72a7dc8c9b10cb40ed0fe824912d2e568.
+Regular audit only. Loan/retained slots 1063/1425 then
+1277/1211 twice, all restored to 2488. Expert and PV
+checks passed within each shape (160/160/80 PV).
+Controls 3 and 4 produced 1805 IDs, answer 128 rows,
+9b3a1eb322ee68b23b719413ead6962de3a8a4da319722b23886a732eba34f6a
+for the IDs. Arm 5 first 99 identical then 1804 IDs,
+175e64b829d16eacabf54bce032326f3897cb4cac01057fb9d0268c566e18a5d.
+Stop before answer check on 5, summary and all clean
+runs. No performance decision. Audit only in previous
+column order (prompt ms and rate, first T seconds,
+generation ms and rate, done seconds).
+
+    regular 3 audit 38349 854.5 38.407793 12067.9 149.6 50.429042
+    regular 4 audit 38410.2 853.1 38.46965 12044.8 149.9 50.466861
+    regular 5 audit 37660.7 870.1 37.719987 12092.6 149.2 49.765432
+
+Retire /tmp/strata-row-engine-jo63ns95 after input verification.
+Keep G25 panel and row overlay for intermediate comparison,
+opt for native control and unified fallback. Localize first
+divergence before changing any acceptance criterion.
