@@ -30034,3 +30034,18 @@ mean generation in both orders, three pair wins and lower
 mean done for a task-specific signal. Report prompt
 separately, require preservation before adoption. Measure
 both on a speed loss. Diagnostic only.
+
+##### Calibration audit failure
+
+4a1435f2f3 stopped on summary arm 4 after the last
+width replay. Arm 3 passed, both prompts matched 2944
+checksums. Arm 4 reported 1178 decisions, 265 changed,
+6 added, 394 omitted, 3333 labels. Final window starts at
+2891, raw 5 adjusted 4, begins with EOS 248046 then 198.
+1714 accepted plus 1179 windows is 2893 while the engine
+emitted only 2892. The prototype observed through the
+verified bonus row before the emission loop applied EOS.
+This violates the intended labels contract. No speed or
+ID gate pass. Move observation to actual emission, log
+the replay totals and repeat both tasks in full. Retire
+/tmp/strata-row-engine-h09c7wbn after verification.
