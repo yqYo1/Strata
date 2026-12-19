@@ -30136,3 +30136,20 @@ Owned device implementation, no prefill kernel changes.
 Rebuild the full G25 private recipe including the only
 device header consumer in this executable. Review at
 failure or completion. No adoption without clean evidence.
+
+##### Decode status comparison
+
+Use build b31e3bf099638255e87e29ef0556a9bf0916edbf and placement.py
+with STRATA_ROW_REPEAT=status, series reuse, capacity summary
+4/16 then regular 1/96. Pin G25 row-v1, INT8 KV, DFlash2
+0.4, 32769 fresh in 65536, paired signed GDN, compact PV,
+matched 4096 gate 2. Audit 354 (reference, dual, fused)
+with full slot readback, PV checks, validation, doorbells
+and 2944 prefill checksums. Compare cumulative group counts
+every window, visits, IDs and work across all samples.
+Then independent first requests 0110 1001 without detailed
+observers. Require lower mean generation in both orders,
+at least three of four adjacent wins and lower overall mean
+done for each workload. Complete both on speed loss. Stop at
+invalid sample. Evaluate prefill separately, no adoption on
+phase regression. Review products after failure or both runs.
