@@ -31045,3 +31045,91 @@ audit or count mismatch. Require equal histograms and 90 to
 attribution if measured generation mean differs by over 2 percent
 from clean. Keep counts independently. No adoption screen.
 Review at stop or after both tasks.
+
+##### Width accounting results
+
+11def0d89677efa8d786d3b760c90746e4e3e26f passed both tasks. Joint
+audit checks, IDs and work reproduced. Per task first prompt ms,
+PP, first T seconds, generation ms, TG, DONE seconds. Then
+width, aggregate prepare/verify/commit/draft ms, counts for
+0..7 accepted, and unclassified ms per profile. Finally
+position, offered, reached after prior hits and accepted.
+
+    summary 6 audit 37657.6 870.2 37.723055 42982.9 67.3 80.654042
+    summary 2 clean 13074.9 2506.3 13.133834 40063.9 72.2 53.151356
+    summary 2 widths 13080.7 2505.1 13.139791 39948.6 72.4 53.042221
+    summary 2 widths 13115.2 2498.6 13.174555 40069.8 72.2 53.197343
+    summary 2 clean 13069.4 2507.3 13.132157 39955.4 72.4 53.041601
+
+    width 1 40.724791 3413.321621 1.961363 534.372604 150 0 0 0 0 0 0 0
+    width 2 79.909498 8015.400490 92.834932 1574.747324 132 203 0 0 0 0 0 0
+    width 3 51.837035 7367.779803 75.251378 1246.111279 51 83 127 0 0 0 0 0
+    width 4 15.590985 3851.803444 39.354338 594.378101 16 25 27 52 0 0 0 0
+    width 5 14.134454 3700.739434 31.132779 483.521878 7 13 8 21 49 0 0 0
+    width 6 7.854839 2528.524679 17.432833 287.842517 6 8 7 5 3 30 0 0
+    width 7 15.497282 2143.944671 13.194476 223.313992 6 4 2 0 5 8 21 0
+    width 8 14.572511 3142.488437 19.820666 307.089008 7 4 2 2 4 3 3 35
+    gap ms 2.1165579999942565
+    width 1 36.165990 3439.380185 2.020055 535.128183 150 0 0 0 0 0 0 0
+    width 2 53.933689 8033.496775 96.467519 1592.845248 132 203 0 0 0 0 0 0
+    width 3 55.646033 7377.321423 78.458256 1263.980402 51 83 127 0 0 0 0 0
+    width 4 17.187004 3869.548097 38.659038 592.454726 16 25 27 52 0 0 0 0
+    width 5 4.026742 3710.584843 30.717134 482.846511 7 13 8 21 49 0 0 0
+    width 6 9.049489 2539.861244 17.839477 288.889566 6 8 7 5 3 30 0 0
+    width 7 10.075600 2162.693779 13.318915 224.794791 6 4 2 0 5 8 21 0
+    width 8 14.031230 3146.615077 20.146571 309.093032 7 4 2 2 4 3 3 35
+    gap ms 2.523376000004646
+
+    1 979 979 754
+    2 644 551 414
+    3 383 287 241
+    4 263 189 161
+    5 165 112 100
+    6 106 70 59
+    7 60 38 35
+
+    regular 6 audit 37636.6 870.7 37.699748 13863.6 130.2 51.51319
+    regular 2 clean 13078.5 2505.6 13.13699 11708.5 154.2 24.799468
+    regular 2 widths 13057.9 2509.5 13.118258 11759.2 153.5 24.830425
+    regular 2 widths 13018.9 2517 13.079189 11760.2 153.5 24.792395
+    regular 2 clean 13061.9 2508.7 13.120655 11779.5 153.2 24.853546
+
+    width 1 10.268981 68.717356 0.103315 7.693270 2 0 0 0 0 0 0 0
+    width 2 47.152380 98.316175 4.363137 37.300265 1 2 0 0 0 0 0 0
+    width 3 59.773752 141.165890 4.528721 44.048483 1 1 2 0 0 0 0 0
+    width 4 0.098105 59.832833 1.215079 12.690772 0 0 0 1 0 0 0 0
+    width 5 21.768941 57.908810 0.327526 6.604510 0 0 0 0 1 0 0 0
+    width 6 0.000000 0.000000 0.000000 0.000000 0 0 0 0 0 0 0 0
+    width 7 50.369468 116.185071 2.962410 30.828474 0 0 0 0 1 0 1 0
+    width 8 470.646297 8483.956623 171.087555 1745.292130 0 0 0 2 0 0 0 220
+    gap ms 3.9936710000019957
+    width 1 0.141317 68.819247 0.096973 7.733154 2 0 0 0 0 0 0 0
+    width 2 51.508073 95.203600 3.345842 32.913009 1 2 0 0 0 0 0 0
+    width 3 64.835564 154.665563 5.764127 54.426037 1 1 2 0 0 0 0 0
+    width 4 10.090264 54.209370 0.299024 7.122033 0 0 0 1 0 0 0 0
+    width 5 21.852598 54.417623 0.307419 7.131041 0 0 0 0 1 0 0 0
+    width 6 0.000000 0.000000 0.000000 0.000000 0 0 0 0 0 0 0 0
+    width 7 34.992496 114.278928 2.538862 27.463135 0 0 0 0 1 0 1 0
+    width 8 448.699597 8488.131704 178.624629 1769.546646 0 0 0 2 0 0 0 220
+    gap ms 1.0421250000017608
+
+    1 233 233 231
+    2 230 229 228
+    3 226 226 226
+    4 225 225 223
+    5 224 222 221
+    6 224 221 221
+    7 222 220 220
+
+Summary clean vs measured generation 40009.65 vs 40009.2 ms,
+regular 11744 vs 11759.7 ms. Both within 2%. Summary mean
+verify 34221.75 ms, draft 5270.70, preparation 220.12 and
+commit 294.30. Eliminating draft alone cannot reach TG 150.
+746/1129 windows have width 1..3. Width 1 averages 26.68 ms,
+2 averages 29.16 ms, 3 averages 33.56 ms across those four
+intervals. The first position won 754 of 979 offers, with
+unknown acceptance on the omitted 149 noninitial singles.
+Regular width 8 accounts for 222/235 windows. No saturation
+or controlled per-row cost inference. Test extending only
+eligible singles before changing multirow thresholds.
+Retire these products after recipe and hash checks.
