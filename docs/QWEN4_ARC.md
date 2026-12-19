@@ -30270,3 +30270,9 @@ No changes to PP, weight layout or production defaults.
 Rebuild the full private recipe with its sole consumer of
 the modified device header. Keep all 16 products to pin
 the workload controller. Review on failure or series end.
+
+be1fbc4034 stopped in the source guard before compilation.
+The restored placement controller was present too early.
+Verified it against 35941f2b4b and restored the committed
+controller. Repeat the same build, pin the new controller
+afterwards. No build products from this attempt.
