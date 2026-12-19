@@ -28812,3 +28812,9 @@ expert transfer tests. No production or model adoption.
 Retire /tmp/strata-row-engine-ry2k6850 after input and product checks.
 Keep panel for L2 replay, overlay for upcoming tests and
 existing native comparison and validated fallback.
+
+Reconstructed private sources and verified 16 products
+under lock. Removed 176501266 bytes and private root.
+Keep sweep controls 0, 7 and audit 8 comparing those two
+with direct. Restore pretrial placement controller. Rebuild
+and pin the reduced harness before GDN comparisons.

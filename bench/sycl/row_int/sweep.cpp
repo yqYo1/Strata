@@ -137,7 +137,7 @@ struct Sweep {
         bad=allocate<int>(1);
         scratch=allocate<uint32_t>(pp::byte_scratch_words);
         if(auto v=std::getenv("STRATA_ROW_PLANES")) {
-            if(mode!=5 || v[0]<'0' || v[0]>'8' || v[1]) throw std::runtime_error("plane mode");
+            if(mode!=5 || (v[0]!='0' && v[0]!='7' && v[0]!='8') || v[1]) throw std::runtime_error("plane mode");
             planes=v[0]-'0';
         }
         if(mode==3 || planes==8) reference=allocate<float>(8192*2048);
@@ -305,18 +305,8 @@ void group(Sweep& s,int first,int rows,int count,const int* ids,const int* sizes
         }
     };
     if(s.mode!=1) {
-        for(int i=s.planes==8?0:s.planes;i<=(s.planes==8?7:s.planes);++i) {
-            switch(i) {
-            case 0: run.template operator()<0,0,0>(); break;
-            case 1: run.template operator()<1,0,0>(); break;
-            case 2: run.template operator()<2,0,0>(); break;
-            case 3: run.template operator()<0,1,0>(); break;
-            case 4: run.template operator()<0,2,0>(); break;
-            case 5: run.template operator()<2,2,0>(); break;
-            case 6: run.template operator()<0,0,1>(); break;
-            case 7: run.template operator()<2,2,1>(); break;
-            }
-        }
+        if(s.planes!=7) run.template operator()<0,0,0>();
+        if(s.planes!=0) run.template operator()<2,2,1>();
     }
     auto plan=s.plan.data()+first;
     pp::link_rows(rows,tok,s.last.data(),plan);

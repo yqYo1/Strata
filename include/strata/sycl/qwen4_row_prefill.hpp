@@ -287,7 +287,7 @@ inline void byte_product(uint32_t* scratch,sycl::queue& q,Group group,Panel* pan
     // One word per four consecutive K coefficients in each byte plane.
     // Slot indices are local to the group and consumed on the same queue.
     constexpr int words=Layout::weights/4, roles=down?1:2;
-    static_assert(format>=0 && format<=2 && !(six && format==2));
+    static_assert(format==0 || format==(six?1:2));
     if constexpr(format!=0) {
         // Consume one original u4 word per lane. Its two byte quads
         // occupy consecutive VNNI rows. For four-bit weights only,
