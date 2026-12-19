@@ -31,19 +31,15 @@ struct Scratch {
 };
 static_assert(sizeof(Packed<2048>)+8*sizeof(Hidden)<=8*6720);
 
-template<bool down,bool parallel=false,int transform=0>
+template<bool down,bool parallel=false>
 inline void prepare(sycl::queue& q, int batch, const float* input, const float* sign,
                     Scratch mem, Plan plan) {
     constexpr int k=down?512:2048;
-    static_assert(transform>=0 && transform<=4);
     const float norm=float(1./std::sqrt(double(k)));
     q.submit([&](sycl::handler& h) {
         sycl::local_accessor<float> row(k,h);
-        const sycl::nd_range<1> range(batch*(down?8:1)*256,256);
-        auto body=[=](sycl::nd_item<1> it) {
+        h.parallel_for(sycl::nd_range<1>(batch*(down?8:1)*256,256),[=](sycl::nd_item<1> it) {
             int j=it.get_group_linear_id(), l=it.get_local_linear_id();
-            const auto lanes=it.get_sub_group();
-            if constexpr(transform) l=32*lanes.get_group_linear_id()+lanes.get_local_linear_id();
             Packed<k>* job;
             if constexpr(down) {
                 int count=*plan.count;
@@ -59,51 +55,9 @@ inline void prepare(sycl::queue& q, int batch, const float* input, const float* 
                     x=row_swiglu(g,u);
                 } else x=input[j*k+i];
                 if(!sycl::isfinite(x)) { invalid=true; x=0; }
-                x*=sign[i];
-                if constexpr(transform>=2) {
-#pragma unroll
-                    for(int span=1;span<16;span*=2) {
-                        float other=sycl::permute_group_by_xor(lanes,x,span);
-                        x=(l&span)?other-x:x+other;
-                    }
-                }
-                row[i]=x;
+                row[i]=x*sign[i];
             }
-            if constexpr(transform>=3) {
-                // Swap the two low nibbles of the index so the same
-                // shuffle masks now cover strides 16 through 128.
-                const int col=(l%16)*16+l/16;
-                float values[k/256];
-                sycl::group_barrier(it.get_group());
-#pragma unroll
-                for(int r=0;r<k/256;++r) {
-                    float x=row[256*r+col];
-#pragma unroll
-                    for(int span=1;span<16;span*=2) {
-                        float other=sycl::permute_group_by_xor(lanes,x,span);
-                        x=(l&span)?other-x:x+other;
-                    }
-                    values[r]=x;
-                }
-                if constexpr(transform==4) {
-                    // The same lane owns every remaining 256-stride pair.
-#pragma unroll
-                    for(int span=1;span<k/256;span*=2) {
-#pragma unroll
-                        for(int p=0;p<k/512;++p) {
-                            int r=p+(p/span)*span;
-                            float u=values[r],v=values[r+span];
-                            values[r]=u+v;
-                            values[r+span]=u-v;
-                        }
-                    }
-                }
-                // Each transposed position has a unique reader/writer.
-#pragma unroll
-                for(int r=0;r<k/256;++r) row[256*r+col]=values[r];
-            }
-            constexpr int first=transform==4?k:transform==3?256:transform==2?16:1;
-            for(int span=first;span<k;span*=2) {
+            for(int span=1;span<k;span*=2) {
                 sycl::group_barrier(it.get_group());
                 for(int p=l;p<k/2;p+=256) {
                     int i=p+(p/span)*span;
@@ -161,10 +115,6 @@ inline void prepare(sycl::queue& q, int batch, const float* input, const float* 
                 }
                 job->sums[l]=sum;
             }
-        };
-        if constexpr(transform==0) h.parallel_for(range,body);
-        else h.parallel_for(range,[=](sycl::nd_item<1> it) [[sycl::reqd_sub_group_size(32)]] {
-            body(it);
         });
     });
 }
@@ -252,7 +202,7 @@ inline void project_device(sycl::queue& q,int batch,Plan plan,Scratch mem,float*
 // Trusted device plan: 0..8*batch entries, monotone offsets, valid token,
 // destination and record addresses. Always issue resident first (even if
 // empty). Keep scratch live and inspect x and active mid invalid flags.
-template<bool wide=false,bool parallel=false,int input_transform=0,int hidden_transform=0>
+template<bool wide=false,bool parallel=false>
 inline void grouped(sycl::queue& q,int layer,int batch,Plan plan,bool staged,
                     const float* signs,const float* input,Scratch mem,float* output) {
     if(!q.is_in_order() || layer<0 || layer>=40 || batch<1 || batch>8 ||
@@ -260,9 +210,9 @@ inline void grouped(sycl::queue& q,int layer,int batch,Plan plan,bool staged,
        !signs || !input || !mem.x || !mem.hit || !output)
         throw std::invalid_argument("row-v1 device arguments");
     auto sign=signs+layer*(2048+512);
-    if(!staged) prepare<false,parallel,input_transform>(q,batch,input,sign,mem,plan);
+    if(!staged) prepare<false,parallel>(q,batch,input,sign,mem,plan);
     project_device<false,false,wide>(q,batch,plan,mem,output);
-    prepare<true,parallel,hidden_transform>(q,batch,input,sign+2048,mem,plan);
+    prepare<true,parallel>(q,batch,input,sign+2048,mem,plan);
     if(layer<5) project_device<true,false,wide>(q,batch,plan,mem,output);
     else project_device<true,true,wide>(q,batch,plan,mem,output);
 }

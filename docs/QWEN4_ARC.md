@@ -28572,3 +28572,8 @@ Retire all 16 products at /tmp/strata-row-engine-8pm6lo6x after
 verifying generated inputs and hashes. Keep G25 for L2 replay,
 row overlay for next GPU comparison, validated fallback and
 native comparison as before.
+
+Verified the published FWHT inputs, reconstructed sources and
+16 products under lock. Removed 176064610 bytes and the private
+root after both comparisons. Restored pretrial sources and
+controller. Individual samples remain in 178c710c14.
