@@ -113,6 +113,62 @@ def cached_prefill():
     }""")
 
 
+
+def trace_chunks(text):
+    anchor='core::progress_at("reading the prompt (qwen4 layer-major): layer"'
+    check(text.count(anchor)==1,"layer trace entry")
+    prefix,body=text.split(anchor)
+    def insert(start,code,before=False):
+        nonlocal body
+        hits=[line for line in body.splitlines() if line.strip().startswith(start)]
+        check(len(hits)==1,start)
+        line,=hits
+        body=body.replace(line,(code+"\n"+line) if before else (line+"\n"+code))
+    insert("for (int half = 0; half < 2; ++half) {",r"""
+                    auto trace_rows = [&](const char* label, const void* data, int64_t width, int64_t stride=0) {
+                        if (!std::getenv("STRATA_ROW_TRACE_CHUNKS")) return;
+                        if (!data || !m.cs->is_in_order() || T%2048 || t0%2048 || width%4 || width<=0 ||
+                            (stride && (stride<width || stride%4))) throw std::runtime_error("trace rows");
+                        const auto* src=static_cast<const unsigned char*>(data);
+                        if (!stride) stride=width;
+                        constexpr size_t lanes=16;
+                        const size_t words=T*lanes;
+                        std::vector<uint32_t> host(words);
+                        auto* hashes=sycl::malloc_device<uint32_t>(words,*m.cs);
+                        if (!hashes) throw std::bad_alloc();
+                        m.cs->parallel_for(sycl::range<1>(words),[=](sycl::id<1> idx) {
+                            const auto* row=src+(idx[0]/lanes)*stride;
+                            uint32_t h=2166136261u;
+                            for (int64_t j=(idx[0]%lanes)*4;j<width;j+=4*lanes) {
+                                uint32_t v;
+                                __builtin_memcpy(&v,row+j,4);
+                                h=(h^v)*16777619u;
+                            }
+                            hashes[idx[0]]=h;
+                        });
+                        m.cs->memcpy(host.data(),hashes,words*4).wait_and_throw();
+                        sycl::free(hashes,*m.cs);
+                        for (int64_t r=0;r<T;r+=2048)
+                            std::fprintf(stderr,"ROWTRACE %d %d %s %d %016llx\n",int(l),half,label,int(t0+r),
+                                (unsigned long long)pf_hash_fnv(host.data()+r*lanes,2048*lanes*4));
+                    };
+                    trace_rows("R",m.R,D*4);""")
+    for start,items,before in [
+        ("if (!bf16_proj(m.gemm, wd,",['"xn",m.xn16,D*2,ldx*2'],True),
+        ("gr_silu(m.lo,",['"lo",m.lo,LR*4','"lo16",m.lo16,LR*2'],False),
+        ("if (!bf16_proj(m.gemm, wi,",['"gated",m.gated,D*4','"inj",m.inj,HC*4'],False),
+        ("else gr_mix_r(m.R,",['"mixed",m.mixed_h,N*2','"bf",m.mixed_bf,N*2'],False),
+        ("gdn_gates(m.ab,",['"qkv",m.qkv,C*4','"z",m.z,ZV*4','"ab",m.ab,HV*8','"gate",m.gate,HV*4','"beta",m.beta,HV*4'],False),
+        ("gdn_conv(conv,",['"conv",m.hbuf,C*4'],False),
+        ("if (!native_proj(m.gemm, wo, m.y_h,",['"yh",m.y_h,ZV*2,(ld_y?ld_y:ZV)*2'],True),
+        ("const core::WeightRef* wnn = nullptr;",['"bo",m.bo,N*4'],True),
+        ("route(m.logits,",['"router",m.logits,NE*4','"ids",m.lm.ids_bank+t0*K,K*4'],False),
+        ("moe_shared_init(m.shared,",['"sg",m.sg,4','"shared",acc,N*4'],False)
+    ]:
+        insert(start,'                        if (l<4) { '+''.join('trace_rows('+x+'); ' for x in items)+'}',before)
+    return prefix+anchor+body
+
+
 def sources():
     import pv_heads
     attention=CORE.parent/"kernels/cuda/qsa_prompt_attn_esimd.dp.cpp"
@@ -128,7 +184,7 @@ def sources():
     wait="    if (wait_failed(pos0, T, G, false, err)) return false;"
     return {
         attention:pv_heads.render(attention),
-        PREFILL:timed_prefill(cached_prefill()),
+        PREFILL:trace_chunks(timed_prefill(cached_prefill())),
         CORE.parent/"program/generate.cpp":patch(CORE.parent/"program/generate.cpp","window_policy.hpp",[
             ("                        int32_t lm_end = (int32_t)p.cache->slots();",
              """                        if (const auto* limit=std::getenv("STRATA_ROW_MATCH_LOAN")) {

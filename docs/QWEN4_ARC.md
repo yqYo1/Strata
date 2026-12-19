@@ -29445,3 +29445,16 @@ Retire /tmp/strata-row-engine-jo63ns95 after input verification.
 Keep G25 panel and row overlay for intermediate comparison,
 opt for native control and unified fallback. Localize first
 divergence before changing any acceptance criterion.
+
+##### Localize the inner chunk difference
+
+Retired all 16 audit products (176024142 bytes) after
+source and recipe verification. Build one private diagnostic
+with the same dependencies, geometry and dispatch. Independent
+in-order row checksums omit padding and cover the two residual
+inputs of every layer plus intermediate projections, GDN,
+routing and shared output through the first QSA layer. Compare
+2048-row slices by absolute prompt position. This intrusive
+synchronized probe can hide timing defects. Hash equality is
+a screen only. Retain the build for the matched diagnostic,
+review at first failure or completed comparison.
