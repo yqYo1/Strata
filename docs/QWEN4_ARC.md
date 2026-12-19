@@ -30059,3 +30059,51 @@ Repeat the original comparison and terminal replay gates.
 Pin 51dc3e19af128ecd2f2f38c42fe771a80dfec1ab and 16 new products.
 Repeat 4a1435f2f3 from scratch, same settings, order
 and gates, exposing replay counters before validation.
+
+##### Conditional width results
+
+Plan 51091c63119ca011b96886efb772190bc6b1eabe, build
+51dc3e19af128ecd2f2f38c42fe771a80dfec1ab, executable
+167130272 bytes SHA256 ef98e75cfefd82aa36c48b3a9889becf2d7c14a845cd5d2b1d3664a3cc4d1ea4.
+Both controllers passed all validity checks. All IDs
+and prompt checksums matched within workload. Summary
+replay matched all 1178 decisions and 3331 observations,
+including EOS. This is two fewer labels than the failed
+audit. The selector changed 265 widths, adding six and
+removing 394 proposals relative to local raw decisions.
+Actual trajectories 1764/2600 to 1714/2358 accepted,
+1129 to 1179 verifier calls and 894297/1193280 to
+848908/1131840 hits. Fewer lookups did not offset more
+calls. Generation +316.55 ms, +250.15/+382.95 by order,
+zero of four faster. Prompt +22.50 ms, done +340.20 ms.
+Regular replay matched 234 decisions and 1592 observations,
+one extra proposal. 1570/1584 to 1570/1585, 235 calls
+both, 534992/582080 to 535258/582400 hits. Generation
+-33.125 ms, -92.15/+25.90 by order, two of four faster.
+Prompt +6.175 ms, done -26.892 ms. Neither task passes.
+Retain raw 0.4 as the test control. Investigate the fixed
+cost of weak-task verification before narrowing further.
+Retire /tmp/strata-row-engine-b535pw5s after checks. Columns
+task, arm, scope, prompt ms, pp, first T s, generation
+ms, tg, done s. Audits excluded from means.
+
+    summary 3 audit 39999.5 819.2 40.060151 40553.3 71.3 80.565613
+    summary 4 audit 40061.4 818 40.123285 40894.1 70.7 80.969
+    summary 0 clean 15518.5 2111.6 15.578102 40309.3 71.7 55.840276
+    summary 1 clean 15489.1 2115.6 15.550103 40451.6 71.5 55.953108
+    summary 1 clean 15549.9 2107.3 15.61104 40479.5 71.4 56.04666
+    summary 0 clean 15527.2 2110.4 15.588372 40174.6 72 55.714752
+    summary 1 clean 15529.5 2110.1 15.590329 40569.1 71.3 56.111479
+    summary 0 clean 15506.3 2113.3 15.567301 40108.1 72.1 55.627183
+    summary 0 clean 15490.1 2115.5 15.550528 40160.7 72 55.663112
+    summary 1 clean 15563.6 2105.5 15.623155 40518.7 71.4 56.094872
+    regular 3 audit 39940.5 820.4 40.018188 12075 149.5 52.027814
+    regular 4 audit 39963 820 40.022369 12025 150.1 52.000323
+    regular 0 clean 15467.1 2118.6 15.525597 12075.6 149.5 27.554388
+    regular 1 clean 15502.3 2113.8 15.568982 11921.9 151.4 27.436325
+    regular 1 clean 15472.8 2117.8 15.53459 11930.2 151.3 27.415095
+    regular 0 clean 15475.2 2117.5 15.534158 11904.1 151.6 27.391329
+    regular 1 clean 15504 2113.6 15.563819 11891.5 151.8 27.407436
+    regular 0 clean 15510.2 2112.7 15.569834 11865.8 152.1 27.388599
+    regular 0 clean 15490 2115.5 15.548579 11913.5 151.5 27.414942
+    regular 1 clean 15488.1 2115.8 15.546588 11882.9 151.9 27.382834
