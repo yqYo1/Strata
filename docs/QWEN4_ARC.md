@@ -29874,3 +29874,123 @@ Verified the recipe and retired the 16 handoff products
 next decode experiment, opt as native control and unified
 fallback. The original trial revisions remain reachable.
 No production configuration changes.
+
+##### Online DFlash2 width calibration
+
+The weak task requires 1129 verification calls for 2892
+IDs. Lowering the cumulative confidence threshold from
+0.4 to 0.1 reduced calls to 1015 but raised lookups from
+1193280 to 1772480, slowing generation. Test a request-local
+decode rule on the recovered e0cc3747ab matched 4096 row
+trial. Keep 0.4 and the same seven candidate tokens. Learn
+conditional agreement for each position and probability
+decile, with 12 prior observations at the current score.
+Resolve pending positions only through the first mismatch
+using already emitted target tokens, including positions
+beyond a truncated draft. Never use rejected target rows.
+The verifier and budget still decide what gets committed.
+No model, prefill or persistent state changes. New owned
+host code uses G25's existing window inputs. Rebuild the
+sole window_policy.hpp consumer with the same pinned G25
+recipe. Check causal decisions by independent replay and
+review at the first invalid result or after both workloads.
+
+##### Conditional window comparison
+
+Pin fe3422ce450b709035adb1dbf0bd48546ae213b7 and all 16 products.
+STRATA_ROW_REPEAT=calibration, series reuse, e0cc3747ab
+gate 2 fixed with 4096 matched projections, reclaimed
+workspace, INT8 KV, DFlash2 0.4, 32769 fresh at 65536.
+Summary 4/16 then regular 1/96. Arm 0 raw confidence,
+1 calibrated. Audits 34 with validation, full prompt
+checks as before and independent replay of each raw and
+adjusted decision against the final exact target IDs,
+delaying every label until its token was emitted. Require
+matching output, accounting, window and repeated per-arm
+work, handoff geometry, generation and driver checks.
+Stop at first invalid result. Clean 0110 1001 independent
+first requests without detailed traces. Require lower
+mean generation in both orders, three pair wins and lower
+mean done for a task-specific signal. Report prompt
+separately, require preservation before adoption. Measure
+both on a speed loss. Diagnostic only.
+
+##### Calibration audit failure
+
+4a1435f2f3 stopped on summary arm 4 after the last
+width replay. Arm 3 passed, both prompts matched 2944
+checksums. Arm 4 reported 1178 decisions, 265 changed,
+6 added, 394 omitted, 3333 labels. Final window starts at
+2891, raw 5 adjusted 4, begins with EOS 248046 then 198.
+1714 accepted plus 1179 windows is 2893 while the engine
+emitted only 2892. The prototype observed through the
+verified bonus row before the emission loop applied EOS.
+This violates the intended labels contract. No speed or
+ID gate pass. Move observation to actual emission, log
+the replay totals and repeat both tasks in full. Retire
+/tmp/strata-row-engine-h09c7wbn after verification.
+
+Retired 16 verified products (176107473 bytes).
+Rebuild with the identical recipe. Observe after increment
+of produced_n in the emission loop. This excludes the
+unemitted bonus row for both EOS and length termination.
+Repeat the original comparison and terminal replay gates.
+
+Pin 51dc3e19af128ecd2f2f38c42fe771a80dfec1ab and 16 new products.
+Repeat 4a1435f2f3 from scratch, same settings, order
+and gates, exposing replay counters before validation.
+
+##### Conditional width results
+
+Plan 51091c63119ca011b96886efb772190bc6b1eabe, build
+51dc3e19af128ecd2f2f38c42fe771a80dfec1ab, executable
+167130272 bytes SHA256 ef98e75cfefd82aa36c48b3a9889becf2d7c14a845cd5d2b1d3664a3cc4d1ea4.
+Both controllers passed all validity checks. All IDs
+and prompt checksums matched within workload. Summary
+replay matched all 1178 decisions and 3331 observations,
+including EOS. This is two fewer labels than the failed
+audit. The selector changed 265 widths, adding six and
+removing 394 proposals relative to local raw decisions.
+Actual trajectories 1764/2600 to 1714/2358 accepted,
+1129 to 1179 verifier calls and 894297/1193280 to
+848908/1131840 hits. Fewer lookups did not offset more
+calls. Generation +316.55 ms, +250.15/+382.95 by order,
+zero of four faster. Prompt +22.50 ms, done +340.20 ms.
+Regular replay matched 234 decisions and 1592 observations,
+one extra proposal. 1570/1584 to 1570/1585, 235 calls
+both, 534992/582080 to 535258/582400 hits. Generation
+-33.125 ms, -92.15/+25.90 by order, two of four faster.
+Prompt +6.175 ms, done -26.892 ms. Neither task passes.
+Retain raw 0.4 as the test control. Investigate the fixed
+cost of weak-task verification before narrowing further.
+Retire /tmp/strata-row-engine-b535pw5s after checks. Columns
+task, arm, scope, prompt ms, pp, first T s, generation
+ms, tg, done s. Audits excluded from means.
+
+    summary 3 audit 39999.5 819.2 40.060151 40553.3 71.3 80.565613
+    summary 4 audit 40061.4 818 40.123285 40894.1 70.7 80.969
+    summary 0 clean 15518.5 2111.6 15.578102 40309.3 71.7 55.840276
+    summary 1 clean 15489.1 2115.6 15.550103 40451.6 71.5 55.953108
+    summary 1 clean 15549.9 2107.3 15.61104 40479.5 71.4 56.04666
+    summary 0 clean 15527.2 2110.4 15.588372 40174.6 72 55.714752
+    summary 1 clean 15529.5 2110.1 15.590329 40569.1 71.3 56.111479
+    summary 0 clean 15506.3 2113.3 15.567301 40108.1 72.1 55.627183
+    summary 0 clean 15490.1 2115.5 15.550528 40160.7 72 55.663112
+    summary 1 clean 15563.6 2105.5 15.623155 40518.7 71.4 56.094872
+    regular 3 audit 39940.5 820.4 40.018188 12075 149.5 52.027814
+    regular 4 audit 39963 820 40.022369 12025 150.1 52.000323
+    regular 0 clean 15467.1 2118.6 15.525597 12075.6 149.5 27.554388
+    regular 1 clean 15502.3 2113.8 15.568982 11921.9 151.4 27.436325
+    regular 1 clean 15472.8 2117.8 15.53459 11930.2 151.3 27.415095
+    regular 0 clean 15475.2 2117.5 15.534158 11904.1 151.6 27.391329
+    regular 1 clean 15504 2113.6 15.563819 11891.5 151.8 27.407436
+    regular 0 clean 15510.2 2112.7 15.569834 11865.8 152.1 27.388599
+    regular 0 clean 15490 2115.5 15.548579 11913.5 151.5 27.414942
+    regular 1 clean 15488.1 2115.8 15.546588 11882.9 151.9 27.382834
+
+Verified inputs and retired the corrected 16 products
+(176106874 bytes). Returned the six private files to
+538a7a9cd5. Preserve original revisions in feature/sycl.
+Keep G25 panel and overlay for decode verification cost
+work, native opt control and unified fallback. No changes
+to deployed inference or model settings.
