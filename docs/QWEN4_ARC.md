@@ -29888,3 +29888,21 @@ No change to decode kernels, cache selection or weights.
 The intrusive audit synchronizes and cannot establish
 timing or exclude races alone. Review at failure or after
 the paired independent generation measurements.
+
+##### Independent handoff comparison
+
+Pin d0d7683d28d38470f1264e535733bf886f94e529 and 16 products.
+Use gate regular then summary, settings and validity
+requirements from e0cc3747ab. Audit 345 with the two
+whole-cache reads, including placement equality across
+all three modes per task. Stop on invalidity. Then clean
+0220 2002 0220 2002 independent processes per task. No
+device observers or added waits. Subtract existing pipe
+timestamps at token 1,128,512,1024 and DONE for context
+only. The direct engine generation interval is primary.
+Report every pair, mean and median changes 2 minus 0 and
+pair wins per task. Call a duration increase reproduced
+only with higher mean and median and six of eight slower.
+Check both order strata. Failure to reproduce leaves the
+prior loss unresolved. No adoption decision. Review at
+first failure or completion.
