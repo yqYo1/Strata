@@ -30934,3 +30934,77 @@ ID or receipt mismatch. Require same 2892 IDs and repeatable work within
 arm, with chain counts checked against stderr and verifier visits.
 Advance for fewer windows and lower generation mean and 3/4 faster
 pairs. Report prompt independently. Review products at stop or end.
+
+##### Lookup extension results
+
+Plan 433a8803ef17fc8307980edab436bfc3766a63d5, identical joint build and hashes.
+Ten processes passed. Audits matched 2944 prompt checksums,
+slot and packing checks. All 2892 IDs identical across arms.
+Same columns as joint results with orders 01 and 10.
+
+    summary 4 audit 37647.9 870.4 37.71065 43195.3 67 80.855484 50.5813 65.6895 333.8049 137.8669 292.5327 594.1602 1191.7538 2311.3886 4503.4148 7534.0145 26180.2087
+    summary 5 audit 37718.6 868.8 37.786209 43469.1 66.5 81.204863 55.3972 65.482 326.311 136.4707 289.3939 595.0588 1209.703 2325.4465 4573.2948 7565.6198 26331.8736
+    summary 0 clean 13058.2 2509.4 13.1178 40147 72 53.218032 46.8582 75.828 294.6944 136.1889 284.925 577.8028 1164.9602 2276.2191 4340.7768 6946.8416 24001.9951
+    summary 1 clean 13038.8 2513.2 13.104116 41010.7 70.5 54.066767 53.1049 61.7111 308.2139 130.4602 274.4178 582.0535 1204.6885 2257.7733 4668.2236 7363.2772 24111.8326
+    summary 1 clean 13035.8 2513.8 13.099846 40356.2 71.7 53.409816 49.527 60.8059 286.851 134.086 278.9536 582.7488 1180.91 2270.4812 4374.4638 7010.0252 24130.644
+    summary 0 clean 13065.1 2508.1 13.124759 39993.9 72.3 53.0718 46.9556 62.2713 302.984 133.1632 286.4426 594.4958 1164.8867 2269.1264 4314.0823 6929.2479 23890.34
+    summary 1 clean 13027.4 2515.4 13.090206 40508.9 71.4 53.552104 50.5695 62.0493 291.9123 125.4295 278.8905 593.0951 1212.1181 2255.8274 4364.9602 7000.1486 24277.4663
+    summary 0 clean 13086 2504.1 13.144438 39962.8 72.4 53.061081 46.2298 60.5076 294.0222 130.3094 276.9644 595.0375 1172.0048 2279.1384 4303.844 6917.0163 23887.7983
+    summary 0 clean 13056 2509.9 13.116433 40017.4 72.3 53.08582 48.0628 63.5661 284.3075 126.2168 269.6364 596.4275 1170.8049 2276.1724 4330.0102 6917.5095 23934.7358
+    summary 1 clean 13027.2 2515.4 13.091845 40353.8 71.7 53.398503 52.4475 62.9936 281.0447 127.1506 290.9173 595.5681 1187.1692 2270.9095 4368.1151 7005.0771 24117.7131
+
+    1 13066.325 13032.3 -34.025 -24.1 -43.95 -29.05 0
+    2 2507.875 2514.45 6.575 4.65 8.5 5.6 4
+    3 13.1259 13.0965 -0.0293 -0.0192 -0.0396 -0.0248 0
+    4 40030.275 40557.4 527.125 600.05 454.2 454.2 4
+    5 72.25 71.325 -0.925 -1.05 -0.8 -0.8 0
+    6 53.1092 53.6068 0.4976 0.5807 0.4145 0.4145 4
+    7 47.0266 51.4122 4.3856 5.3157 3.4555 4.3622 4
+    8-13 2529.612 2548.5597 18.9477 30.515 7.3803 30.515 3
+    14-17 37453.7135 37961.7346 508.021 569.3305 446.7115 446.7115 4
+    8-17 39983.3255 40510.2942 526.9687 599.8455 454.0919 454.0919 4
+
+53 chained windows, 14/117 additions accepted. Overall
+1764/2600 to 1766/2706, 1129 to 1127 windows, 894297/1193280
+to 919118/1226560 resident rows and 45122 to 45044 groups.
+Generation slower 4/4 (+527.125 ms, +508.021 after T128).
+Keep 0. No PP code change to explain the 34 ms lower mean.
+No resource saturation inference. Retire joint products
+after checking the manifest and measured recipe.
+
+##### Further independent phase review
+
+Follow-up to aa3797dd1d using original measured revisions.
+
+* cb3378766b held direct reuse after a TG loss. Reuse is in
+  both joint arms. 285e826aa0 lost all 12 with serial direct
+  copies but won all 12 with independent work overlapped.
+  679573122e separated layer zero. 3ebfea0604 confirms joint
+  PP while leaving the T128-256 observation open.
+* 5fd72c2b7b rechecked the old parallel packing hold with
+  fused checks. Hidden alone saved 41.575/259.350 ms.
+  Keep this TG choice. Adding input packing passed only
+  summary. 3ea23e4ed1 graph readback lost its own TG means.
+  4d1f688b83 CPU paired traversal lost both TG pairs despite
+  15.5/2.3 ms shorter unchanged PP. Neither supplies a PP edit.
+* 98c5a5ac37 could not isolate draft width from divergence.
+  51d9549a4c matched IDs but reduced proposals at the cost of
+  50 extra summary windows (+316.55 ms). The opposite test
+  above saved only two windows. Compare marginal acceptance
+  by draft position before expanding more windows.
+* a8eee171ef seven-row Q8 projection saved 19–21 us per call.
+  84cde1161a passed graph checks but only 8/12 reverse wins
+  for route 1 and for extra packing versus 1, below nine.
+  Even 21 us on 1129 calls is under 24 ms. Keep the speed hold.
+* 4d2a14d4c0 index differences were not proof of an inferior
+  algorithm. d88f977fac found original rank inversions and
+  all 1004 changed memberships at 262127 favored mode 11.
+  Short cases mixed. Keep real-model qualification separate.
+  The SwiGLU replay following 986013087b reproduced native
+  deltas with polynomial exp and found more differences from
+  reciprocal-first and numerator-first regrouping. This does
+  not explain all historical divergences.
+* 3d1ccddc94 fixed grid with A8 failed aggregate KL (+5.67%),
+  JS (+5.99%) and top-1 (-1.051 points) over 12 windows.
+  A different calibration needs fresh model evidence.
+  This hold does not disqualify other integer formats.
