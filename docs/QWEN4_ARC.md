@@ -31008,3 +31008,11 @@ Follow-up to aa3797dd1d using original measured revisions.
   JS (+5.99%) and top-1 (-1.051 points) over 12 windows.
   A different calibration needs fresh model evidence.
   This hold does not disqualify other integer formats.
+
+Indexed 89c5d9197d. Verified recipe 955e4948dd, generated
+sources and manifest against 6dd26b852c and retired all 16
+products (176347709 bytes) in /tmp/strata-row-engine-ygdmt6_x.
+Restore the previous controller. Preserve panel and overlay
+for position-specific draft analysis, native opt reference
+and unified fallback. Physical context, RESTORE, agent runs
+and full-model qualification remain open.

@@ -17,7 +17,7 @@ from observe import MODEL, PROFILE, WORK, assets, launch, request
 from run import ROOT, git
 from sweep import OVERLAY, READY, stamp
 
-REV="955e4948dd107f43137452ad8fd279d82b7f2d81"
+REV="d807b3976f91daf262c2314ad73fba45081a2d55"
 PRODUCTS={
   "engine_device.o": [
     296712,
@@ -41,7 +41,7 @@ PRODUCTS={
   ],
   "expert_source.o": [
     477416,
-    "2cec55f3d497eb361dc5c1903f42680b034fdab24eaca554149c0ea8f1670471"
+    "45f1d90272c639de7b32207e4028cbf5b3cf561d6ba9061c61e7af0f8158feb2"
   ],
   "generate.cpp": [
     1014123,
@@ -49,7 +49,7 @@ PRODUCTS={
   ],
   "generate.o": [
     2378816,
-    "deda1c339dcd885af45135cd125121cae51df85ccf560a17d25268b2e31593f3"
+    "6148b9a148a6a695d689983ac210862c10c3a51c2f91cd66fd7712b2297c8719"
   ],
   "prefill.cpp": [
     509262,
@@ -57,7 +57,7 @@ PRODUCTS={
   ],
   "prefill.o": [
     1424656,
-    "a2965cf95c3ac541762f372876c5fa1dae40d5e26a7e97165c8c17a526508dd3"
+    "80ffd97288da3a8359410b8201d4812f822b4912c5b54baec79d2ae3cc0015a0"
   ],
   "qsa_prompt_attn_esimd.dp.cpp": [
     47880,
@@ -65,11 +65,11 @@ PRODUCTS={
   ],
   "qsa_prompt_attn_esimd.dp.o": [
     724064,
-    "56f5abe10a118a32c05f1569003054bf3269f231f1cae53264b983093b746a4c"
+    "a17887c8592ef21b89eaaaca7a95d4a67be1e9709a0c6ced34dc848b4d8fe313"
   ],
   "strata": [
     167281024,
-    "6c8d2858d5d40be096ffd5c0d5d93d8fbefddcba6369f0efd8dd46f58e27e898"
+    "eeeed4b04dc34c04e816dde3783c5500ef0bddb2218a5139ba24ea0851280307"
   ],
   "sweep.o": [
     588704,
@@ -81,7 +81,7 @@ PRODUCTS={
   ],
   "verify.o": [
     945000,
-    "2d09d38abbc60f831b272bb764f50bdd9058985380588daeed42eff94b387997"
+    "aaa4c961d9e6c84e8e5dc0d2cd7850333b065d54e87df3874ad6f8af161dcb2e"
   ]
 }
 
@@ -109,7 +109,6 @@ def timed(args,child,wire):
         reused=None
         seen=0
         marks=[]
-        cuts=(2,9,17,32,64,128,256,512,1024)
         try:
             signal.alarm(540)
             for line in p.stdout:
@@ -128,7 +127,7 @@ def timed(args,child,wire):
                     seen+=1
                     if seen==1:
                         first=now
-                    if seen in cuts:
+                    if seen in (128,1024):
                         marks.append(now)
                 elif line.startswith(b"DONE "):
                     end=now
@@ -147,7 +146,7 @@ def timed(args,child,wire):
         print(data[-600:],err[-1500:],flush=True)
     check(begin and first and end and begin<first<=end,"direct timing")
     if "STRATA_ROW_WORDS" in child:
-        check(reused and begin<reused<=first and len(marks)==len(cuts),"stream landmarks")
+        check(reused and begin<reused<=first and len(marks)==2,"stream landmarks")
         print("stream ms",*(round(1000*(b-a),4) for a,b in
               zip([reused,first,*marks],[first,*marks,end])),flush=True)
     print("direct first and done seconds",round(first-begin,6),round(end-begin,6),flush=True)
@@ -222,11 +221,8 @@ def compare_chunks(stderr,case,loans):
 
 def trial(profile,wire,cache=None,adapt=0,audit=False,native=False,swaps=96,profile_swaps=False,trace=None,
           pool_mode=0,profile_time=False,confidence="0.6",policy=0,
-          reuse=False,readback=False,clock=False,kv="int8",spans=False,pv=None,chunk_case=None,loans=None,cap_ple=False,gate=None,report=None,words=None,upload=None,first_stage=None,extension=None):
+          reuse=False,readback=False,clock=False,kv="int8",spans=False,pv=None,chunk_case=None,loans=None,cap_ple=False,gate=None,report=None,words=None,upload=None,first_stage=None):
     args,child=launch()
-    if extension:
-        args+=["--lookup-chain","3","--lookup-chain-min","5"]
-        child["STRATA_LOOKUP_CHAIN_FIXED"]="1"
     args[args.index("--draft-conf")+1]=confidence
     args[args.index("--kv")+1]=kv
     args[args.index("--expert-profile")+1]=profile
@@ -237,8 +233,7 @@ def trial(profile,wire,cache=None,adapt=0,audit=False,native=False,swaps=96,prof
         child["STRATA_ROW_REPORT"]=str(report)
         child["STRATA_ROW_WORDS"]=str(words)
         child["STRATA_ROW_UPLOAD"]=str(upload)
-        if upload:
-            child["STRATA_ROW_FIRST"]=str(first_stage)
+        child["STRATA_ROW_FIRST"]=str(first_stage)
     if cache:
         args[args.index("--expert-cache")+1]=str(cache)
         del child["STRATA_ROW_CHECK_COPY"],child["STRATA_DOORBELL_CHECK"],child["UR_ENABLE_LAYERS"]
@@ -461,39 +456,25 @@ def trial(profile,wire,cache=None,adapt=0,audit=False,native=False,swaps=96,prof
         check(sum(calls)+33==count and all(v>0 for v in ns) and
               0<control<duration==sum(ns)<=float(d[3])*1e6,"intervals")
     if report is not None:
-        if not upload:
-            check(b"ROWFIRST " not in r.stderr,"unexpected first upload")
-        else:
-            receipt,=re.findall(rb"^ROWFIRST (\d+) (\d+) (\d+)$",r.stderr,re.M)
-            actual,missing,size=map(int,receipt)
-            print("first layer",actual,missing,size,flush=True)
-            check(actual==first_stage and 0<missing<=256 and size==missing*1677312
-                  and loans.setdefault("first_misses",missing)==missing,"first stage")
+        receipt,=re.findall(rb"^ROWFIRST (\d+) (\d+) (\d+)$",r.stderr,re.M)
+        actual,missing,size=map(int,receipt)
+        print("first layer",actual,missing,size,flush=True)
+        check(actual==first_stage and 0<missing<=256 and size==missing*1677312
+              and loans.setdefault("first_misses",missing)==missing,"first stage")
         check(re.findall(rb"^ROWUPLOAD (.+)$",r.stderr,re.M)==[f"{upload} 40 17076375552".encode() if upload else b"0 0 0"],"upload mode")
         check(re.findall(rb"^ROWWORDS (.+)$",r.stderr,re.M)==[str(words).encode()],"word mask")
         rows=list(map(int,re.findall(rb"^ROWPACK (\d+)$",r.stderr,re.M)))
         if report==2:
             check(len(rows)==len(gpu) and rows[-1]==int(d[9]) and
-                  loans.setdefault(("rows",extension),rows)==rows,"word audit")
+                  loans.setdefault("rows",rows)==rows,"word audit")
             print("audit rows",words,len(rows),rows[-1],flush=True)
         else:
             check(not rows,"no oracle")
         receipt=re.findall(rb"^ROWREPORT (.+)$",r.stderr,re.M)
         check(receipt==([b"checked=4"] if report==2 else [])+[str(report).encode()],"report mode")
         groups=tuple(map(int,re.findall(rb"^ROWGPU visits=\d+ groups=(\d+)$",r.stderr,re.M)))
-        check(len(groups)==len(gpu)>0 and loans.setdefault(("groups",extension),groups)==groups,"group totals")
+        check(len(groups)==len(gpu)>0 and loans.setdefault("groups",groups)==groups,"group totals")
         print("report",report,len(groups),groups[-1],flush=True)
-    if extension is not None:
-        check(int(d[10])==(int(d[7])+len(gpu))*320,"verifier work")
-        if extension:
-            entry,=re.findall(rb"^strata serve: lookup chain: (\d+) of (\d+) windows, (\d+) of (\d+) chained drafts accepted$",r.stderr,re.M)
-            n,w,a,b=map(int,entry)
-            print("chain",n,w,a,b,flush=True)
-            check(list(map(int,d[16:]))==[a,b,0,0,w] and w==len(gpu)
-                  and 0<n<=w and n<=b<=3*n and 0<=a<=b<=int(d[7])
-                  and loans.setdefault("chain",entry)==entry,"chain receipt")
-        else:
-            check(len(d)==16 and b"lookup chain:" not in r.stderr,"control")
     result=(slots,tokens,d[6:8],d[10],gpu),int(d[9])
     if os.getenv("STRATA_ROW_CAPACITY") in ("summary","regular"):
         check(route.endswith(f" slots={2488-prefix} capacity={cap_bytes} refilled={2488-prefix}".encode()) and
@@ -604,9 +585,7 @@ def main():
             check(mode=="regular" or pv_series,"tag workload")
             order=[(int(v),"0.4",False,i<4) for i,v in enumerate("01100110")]
         localize=reuse_series and os.getenv("STRATA_ROW_REPEAT")=="ple-boundary"
-        joint=reuse_series and os.getenv("STRATA_ROW_REPEAT")=="joint"
-        lookup=reuse_series and os.getenv("STRATA_ROW_REPEAT")=="lookup"
-        reports=lookup or joint or (reuse_series and os.getenv("STRATA_ROW_REPEAT")=="first")
+        reports=reuse_series and os.getenv("STRATA_ROW_REPEAT")=="first"
         gate_trial=reports or (reuse_series and os.getenv("STRATA_ROW_REPEAT")=="gate")
         chunks=gate_trial or localize or (reuse_series and os.getenv("STRATA_ROW_REPEAT") in ("chunks","matched"))
         if chunks:
@@ -621,11 +600,6 @@ def main():
                 order=[(int(v),"0.4",False,False) for v in "345012120201210102021"]
             if reports:
                 order=[(int(v),"0.4",False,False) for v in "456"+"012120201210102021"]
-            if joint:
-                order=[(int(v),"0.4",False,False) for v in "46"+"0220200220020220"]
-            if lookup:
-                check(mode=="summary","lookup workload")
-                order=[(int(v),"0.4",False,False) for v in "45"+"01101001"]
         if dynamic:
             arms=[0,1,2,3,4]
             order=[(arm,"0.4",False,i<len(arms)) for i,arm in enumerate(arms+arms+arms[::-1])]
@@ -653,8 +627,8 @@ def main():
                 chunk_case=2 if gate_trial else arm%3 if chunks else None,loans=loans if chunks else None,
                 cap_ple=gate_trial or (localize and arm==8),gate=2 if reports else arm%3 if gate_trial else None,
                 report=(2 if arm>=4 else 1) if reports else None,
-                words=2 if reports else None,upload=arm%4 if joint else 2 if reports else None,
-                first_stage=2 if lookup else arm%4 if reports else None,extension=arm%4 if lookup else None)
+                words=2 if reports else None,upload=2 if reports else None,
+                first_stage=arm%4 if reports else None)
             data=hashlib.sha256(b",".join(tokens)).hexdigest()
             if reference is None:
                 reference=tokens
@@ -663,15 +637,12 @@ def main():
             boundary=tokens.index(b"248069") if b"248069" in tokens else -1
             print("sample",len(tokens),data,*map(int,drafts),count,int(total),len(gpu),common,boundary,flush=True)
             record=(data,drafts,count,total,len(gpu))
-            check(stamp(paths)==baseline and expected.setdefault((conf,cap,interval,arm%4 if lookup else arm if dynamic or localize else 0),record)==record,"repeat or assets")
+            check(stamp(paths)==baseline and expected.setdefault((conf,cap,interval,arm if dynamic or localize else 0),record)==record,"repeat or assets")
             if localize and arm in (5,8):
                 check(0<count<int(total) and len(gpu)>1,"replay work")
                 if arm==5:
                     check(record==("2d3b171ede54a6a996df1e2f087a4d0dc420db1c4d88c90445c95baad683935c",
                                    [b"1569",b"1591"],536955,b"585280",238),"prior router result")
-            elif lookup and arm%4:
-                check(len(tokens)==2892 and data=="f48aa02018febb951c8ca7ded301b94a3f2237f16e49bf77be519a21e90c8415","lookup IDs")
-                continue
             elif reuse_series:
                 check(count==(534992 if mode=="regular" else 894297),"fixed placement")
             if dynamic:
