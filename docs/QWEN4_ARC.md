@@ -29742,3 +29742,11 @@ generation ms, tg and done s. Audits excluded from means.
     summary 0 clean 15680.7 2089.8 15.741244 40149.3 72 55.842861
     summary 2 clean 15530.6 2110 15.590979 40117.8 72.1 55.660771
     summary 1 clean 15856.3 2066.6 15.91646 40114.1 72.1 55.983277
+
+Verified original inputs and removed all 16 diagnostic
+products (176095271 bytes). Restored private trial files
+to 58db8605ff. Retain the measured revisions for a follow-up
+testing reuse of the 128 MiB HC gate allocation in the
+4096-row layer-major path. Verify in-order lifetimes and
+actual cache reservations. G25 panel, native control,
+unified fallback and the row overlay remain required.
