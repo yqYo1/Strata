@@ -31877,3 +31877,21 @@ pipeline. Six disjoint tasks at one to three CPU jobs,
 same AVX2 arithmetic. No changes to PP or GPU code.
 Build private G25 engine.py with published HEAD. Review
 products after matched trials or on failure.
+
+##### Column interaction comparison
+
+Build aec7301ec27ecd9aef480c72c589a782d62e2d03 167382104 bytes
+214bd6b0670daecca95017d8cb3334824e8967daa5e443e89d7fe180cb0704fc.
+Published placement.py reuse column-recheck with short 3,
+queue 3, same settings as 5ff4284c6f. Summary then
+regular. 0 whole jobs, 1 pool mode 4. Audit 45 (+4)
+with GPU projection replay and full CPU replay for split
+including one, two and three jobs. Profile 0110. Clean
+01 10 10 01 10 01, independent first requests. Stop
+on any coverage, bit, placement, work or execution error.
+Complete both workloads on speed loss. Require lower
+CPU time in both profile pairs within 3% mean generation
+observer overhead per arm for mechanism evidence.
+Require lower clean generation and T1-DONE means with
+four wins of six each for task-specific TG gains.
+Report PP independently. Review products at stop or end.
