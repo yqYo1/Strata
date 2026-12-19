@@ -30800,3 +30800,17 @@ the private row-v1 PP path. Existing application defaults
 and TG controls remain unchanged. Native route and model
 quality, long thinking, agent, RESTORE and physical context
 qualification remain separate.
+
+##### Joint prefill handoff repeat
+
+The two serial screens found a regular T1 to T128 shift
+of +50.20 and +18.38 ms, but different later intervals.
+Rebuild the unchanged private model code from the merged
+4d4e4c9d99 tree with engine.py at published HEAD. Compare
+the original ordered path with the two selected prefill
+scheduling changes together using finer client landmarks.
+Keep the controller outside the model build. Hold 16
+products for matched direct stream comparisons, review
+at failure or completion. This isolates the combined
+selection after the individual 5f96ac82f2 and 4851e21e10
+comparisons. G25, row overlay and TG paths unchanged.
