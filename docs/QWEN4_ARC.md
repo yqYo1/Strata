@@ -29865,3 +29865,10 @@ generation ms, tg, done s. Audits excluded from means.
     summary 0 clean 15579.6 2103.3 15.640437 40056.9 72.2 55.649248
     summary 2 clean 15517.3 2111.8 15.576378 40180.7 72 55.710423
     summary 1 clean 15524.6 2110.8 15.58391 40122.7 72.1 55.662295
+
+Verified the measured source and recipe and removed 16
+gate trial products (176100837 bytes). Returned the five
+private trial files to ca5e971930. Keep original revisions
+for handoff tests, G25 panel and the checked overlay for
+Unbound work, opt for native control and unified fallback.
+No change to shipping paths.
