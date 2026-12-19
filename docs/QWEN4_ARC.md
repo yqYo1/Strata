@@ -31707,3 +31707,21 @@ Rebuild engine_device and private objects via pinned G25
 engine.py at published HEAD. Audit against ordinary wide
 projection, including packed buffers. Review products on
 failure or after matched trials. Keep G25 fallback intact.
+
+##### Short projection comparison
+
+Build 8dca929d6892bbbd18fe239b9c87558e9c620893 167361248 bytes
+7aa47a9871b2d20363b071b5d5bbff03d3ea05a798f0cbf57abfaf12e8b6ad16.
+Run published placement.py reuse short summary. Keep
+queue mask 3, first 2, upload 2, words 2 and summary
+first extension fixed. Mask bits 1 gate/up, 2 down.
+Audit 4567 (mask +4), profile 01233210 (timing only,
+flag mean overhead over 3%), clean 0132 1203 2310 3021.
+Independent first requests. Stop on any ID, projection,
+capture, placement, work, checksum or execution failure.
+Compare 1/0 3/2 2/0 3/1 3/0 within clean blocks. Require
+lower generation and first T to DONE means, at least
+3 of 4 wins each for a gain. Preserve separate PP verdict.
+If any direct comparison to control wins, repeat on
+regular without first extension to check generalization.
+Review products at failure or end.
