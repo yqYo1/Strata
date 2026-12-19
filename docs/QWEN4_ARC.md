@@ -28969,3 +28969,8 @@ signed plane control for that comparison. Retire
 /tmp/strata-row-engine-zfc5ei5u after verification. Retain native
 comparison, validated fallback, panel for L2 and row
 overlay as before.
+
+Verified the published build and generated sources under
+lock. Retired 16 products totaling 176021122 bytes and
+their private root. Restored the pretrial controller.
+Rebuild and repin for the next transfer comparison.
