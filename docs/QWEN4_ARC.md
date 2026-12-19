@@ -29173,3 +29173,27 @@ Verified generated inputs and 16 products under lock,
 retired 176030138 bytes and the private root. Restored
 pretrial sweep and placement. Rebuild and repin before
 the routing boundary test.
+
+##### Early expert submission build
+
+Prior 0 held staged uploads at 16803227648 B within
+about 5.77 s of expert intervals. The next weight
+payload and A8 token bank are independent of the
+host counting and scatter over 262144 entries per
+layer. Test each before bucketing and both. Start
+after the routing wait and callback. Keep the in-order
+queue, pinned worker handoff, input bank and per-slice
+order. Bit 1 advances upload, bit 2 advances token
+packing. Bank-only submits before upload. No new queue
+or decode change. Private G25 engine.py at published
+HEAD. Recompile all private objects including sweep
+and generated prefill after declaration change.
+
+Bracket the host bucket loop with a wall timer and two
+queue tags in profile only. End-to-end tag difference
+includes submission gaps and profiling overhead. It
+measures exposed delay, not actual simultaneous PCIe
+activity. Include the whole expert interval as a guard
+against shifting work out of the bracket. Pin all 16
+products before comparing. Review after both workloads
+or first failure.

@@ -78,6 +78,15 @@ def timed_prefill(text):
 
 def cached_prefill():
     text=sweep_source()
+    buckets="            if (on_routes) on_routes(l, m.lm.ids_host, rows);"
+    check(text.count(buckets)==1,"route buckets")
+    text=text.replace(buckets,buckets+"""
+            if (row_trial) {
+                if (W_mw != 32768 || max_exp_rows != 8192 || T_c != 2048 ||
+                    ledger || probe || projections || m.cs!=cs)
+                    throw std::runtime_error("unsupported row bucket layout");
+                row_prefill_trial::before_buckets(*row_trial,int(l),m.lm.x_ffn_h);
+            }""")
     anchor="auto row_trial = row_prefill_trial::open(*cs, m.row_resident, n, L, N, K, NEr);"
     check(text.count(anchor)==1,"prefill cache boundary")
     return text.replace(anchor,anchor+"""
