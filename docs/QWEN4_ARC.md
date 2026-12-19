@@ -30651,3 +30651,8 @@ intervals ms, completion s, PP decision.
     1/0 110.35 0 0.1101 0 -0.3795 -75.5 4 -75.5074 4 -0.2277 -21.5164 -53.7633 0.0346 hold
     2/1 -2510.2833 6 -2.5101 6 0.3049 244.45 3 245.1799 3 196.168 57.1413 -8.1294 -2.265 advance
     2/0 -2399.9333 6 -2.4 6 -0.0746 168.95 4 169.6725 4 195.9402 35.6249 -61.8927 -2.2304 advance
+
+Verified and retired /tmp/strata-row-engine-a5xo2he5
+(16 products, 176322581 bytes). Retain mode 2 and the
+same G25 panel and row overlay for the first-layer test.
+Keep native comparison and unified fallback.
