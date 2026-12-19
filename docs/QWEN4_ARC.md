@@ -31556,3 +31556,21 @@ retired trials, rebuild and pin new products before rerunning.
 Keep panel and overlay for investigating verifier launch and
 completion, plus opt reference and unified fallback. No change
 to normal application defaults or deployment gates.
+
+##### Cost-aware DFlash2 widths
+
+5b44ce870e rolling acceptance failed. Use queue 3 summary
+timings in 536bc52506, pooled verifier ms per width T2..8
+(22.69 27.15 31.15 36.50 41.83 45.28 51.27), plus 5.20 ms
+constant estimated residual per window from the same two
+profiles. The costs are observational and context specific.
+Test two alternatives to fixed 0.4 for rounds where raw width
+was at least two. Width one is confounded with initial capture
+on the selected summary profile, so keep its previous policy.
+Estimate emitted tokens as one plus sum of prefix probability
+products. Maximize either local estimated tokens/ms or tokens
+minus ms times prior clean 0.0758 tokens/ms (5b44ce870e).
+Unchanged draft block, target verification, output budget,
+prompt and placement policy. Owned private G25 engine.py
+recipe at published HEAD including sole WindowPolicy consumer.
+Review products after comparison or at first failure.
