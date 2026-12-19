@@ -31436,3 +31436,139 @@ retired trials, rebuild and pin new products before rerunning.
 Keep panel and overlay for investigating verifier launch and
 completion, plus opt reference and unified fallback. No change
 to normal application defaults or deployment gates.
+
+##### Cost-aware DFlash2 widths
+
+5b44ce870e rolling acceptance failed. Use queue 3 summary
+timings in 536bc52506, pooled verifier ms per width T2..8
+(22.69 27.15 31.15 36.50 41.83 45.28 51.27), plus 5.20 ms
+constant estimated residual per window from the same two
+profiles. The costs are observational and context specific.
+Test two alternatives to fixed 0.4 for rounds where raw width
+was at least two. Width one is confounded with initial capture
+on the selected summary profile, so keep its previous policy.
+Estimate emitted tokens as one plus sum of prefix probability
+products. Maximize either local estimated tokens/ms or tokens
+minus ms times prior clean 0.0758 tokens/ms (5b44ce870e).
+Unchanged draft block, target verification, output budget,
+prompt and placement policy. Owned private G25 engine.py
+recipe at published HEAD including sole WindowPolicy consumer.
+Review products after comparison or at first failure.
+
+##### Cost-aware comparison
+
+Build 103fc722a0ed52ad036b4d251ca03606f51ac3f1, 167280984 bytes
+ca51b0485571870016184a80a8bb66fe0ae78875bef66cd512a63e8fdc4239d3. Run placement.py
+reuse cost, same settings as fixed 01b0d266db including
+queue 3 and keep for summary only. Arms 0 fixed 0.4, 1
+local rate, 2 net tokens. Summary then regular, independent
+process audits 456 with all decision replays, then clean
+012 120 201 210 102 021. Stop on replay, ID, placement,
+checksum, packing, work repetition or execution errors.
+Complete both on speed loss. Compare 1/0, 2/0 and 2/1
+within blocks. Require lower generation and first T to DONE
+means with at least four wins of six on each and changed
+decisions for a task-specific TG gain. PP separate.
+Review products after comparison or at stop.
+
+##### Cost-aware results
+
+Plan fb0bc3fa564ae1dd89e836e60854b306f6785b76. All 42 passed. All six
+audits reproduced every decision, slot and projection
+checks and 2944 PP checksums per audit. Exact IDs in
+both workloads. Report visits and groups, optional keep
+counts, choices arm/decisions/wider/narrower, width bins
+1..8 excluding first and sample length, ID SHA, accepted,
+offered, resident rows, total rows, visits, common prefix,
+thinking boundary. Then prompt ms, PP, first T seconds,
+generation ms, TG, DONE seconds, ms REUSED to first T and
+then T128, T1024 and DONE. Means through DONE exclude
+audits. Contrasts show paired delta ms and wins for prompt,
+generation and first T to DONE.
+
+    report 2 1109 44334 keep 148 36 choices 0 1108 0 0 width counts 0 470 257 122 95 56 48 60 sample 2892 f48aa02018febb951c8ca7ded301b94a3f2237f16e49bf77be519a21e90c8415 1784 2718 917363 1224640 1109 2892 1707
+    report 2 1095 43781 keep 149 38 choices 1 1094 244 98 width counts 0 306 275 276 84 28 105 20 sample 2892 f48aa02018febb951c8ca7ded301b94a3f2237f16e49bf77be519a21e90c8415 1798 2930 962474 1288000 1095 2892 1707
+    report 2 1094 43734 keep 150 37 choices 2 1093 194 11 width counts 0 385 238 209 84 29 96 52 sample 2892 f48aa02018febb951c8ca7ded301b94a3f2237f16e49bf77be519a21e90c8415 1799 2909 956867 1280960 1094 2892 1707
+
+    summary 4 audit 37507.8 873.7 37.561442 40659.7 71.1 78.184367 41.7002 2476.9843 13614.7658 24531.1742
+    summary 5 audit 37616.8 871.1 37.66984 41263.9 70.1 78.893303 40.4855 2547.1327 13886.405 24789.9253
+    summary 6 audit 37666.9 870 37.720951 42088.8 68.7 79.768039 41.8093 2566.4019 13801.1442 25679.5417
+    summary 0 clean 13057.8 2509.5 13.106988 38355.6 75.4 51.425624 37.0916 2423.3888 13071.0032 22824.2434
+    summary 1 clean 13045.7 2511.9 13.09607 38707.9 74.7 51.765961 38.1523 2512.9086 13265.1695 22891.8125
+    summary 2 clean 13049.8 2511.1 13.099498 38619.6 74.9 51.681588 37.6125 2523.6574 13170.3376 22888.0945
+    summary 1 clean 13068.5 2507.5 13.117461 38772.8 74.6 51.853183 37.2071 2531.9003 13298.4999 22905.3225
+    summary 2 clean 13035.3 2513.9 13.084627 38642.6 74.8 51.690212 37.1446 2527.0388 13158.9028 22919.6433
+    summary 0 clean 13020.2 2516.8 13.071111 38142.8 75.8 51.176292 37.692 2415.0128 12997.41 22692.7589
+    summary 2 clean 13084.4 2504.4 13.136179 38637.8 74.8 51.735368 38.7335 2540.7064 13185.1545 22873.3286
+    summary 0 clean 13019.3 2517 13.068994 38120.8 75.9 51.15236 37.5507 2439.1455 12975.7125 22668.5072
+    summary 1 clean 13057.2 2509.6 13.106643 38687.1 74.8 51.756732 37.1425 2513.4956 13275.9403 22860.6527
+    summary 2 clean 13079.2 2505.4 13.129697 38816.4 74.5 51.90763 38.5432 2533.0936 13248.9193 22995.9205
+    summary 1 clean 13028.7 2515.1 13.078347 38875.1 74.4 51.916071 37.4621 2492.7534 13298.6439 23046.3265
+    summary 0 clean 13071.4 2506.9 13.121504 38086.8 75.9 51.170794 37.6515 2415.3223 12999.4704 22634.4971
+    summary 1 clean 13069.7 2507.2 13.120249 38721.7 74.7 51.803596 38.4551 2500.8715 13264.463 22918.0127
+    summary 0 clean 13087.4 2503.9 13.137495 38190.7 75.7 51.290727 37.5202 2431.56 13027.5386 22694.133
+    summary 2 clean 13069.8 2507.2 13.119268 38778.2 74.6 51.860627 36.986 2525.4505 13287.6447 22928.2638
+    summary 0 clean 13116.6 2498.3 13.174267 39007 74.1 52.136024 45.3323 3265.3278 12991.0558 22705.3735
+    summary 2 clean 13031.6 2514.6 13.082846 38658.4 74.8 51.702784 38.5627 2526.0862 13223.5327 22870.3185
+    summary 1 clean 13029.6 2515 13.079525 38788.3 74.6 51.830175 37.7608 2501.6726 13261.3444 22987.6325
+
+    0 13062.1167 2508.7333 13.1134 38317.2833 75.4667 51.392
+    1 13049.9 2511.05 13.0997 38758.8167 74.6333 51.821
+    2 13058.35 2509.4333 13.1087 38692.1667 74.7333 51.763
+
+    1/0 -12.2167 4 441.5333 1 442.6603 1
+    2/0 -3.7667 3 374.8833 1 375.7722 1
+    2/1 8.45 1 -66.65 5 -66.8881 5
+
+    report 2 235 9398 choices 0 234 0 0 width counts 1 3 4 1 1 0 2 222 sample 1805 9b3a1eb322ee68b23b719413ead6962de3a8a4da319722b23886a732eba34f6a 1570 1584 534992 582080 235 1805 104
+    report 2 234 9360 choices 1 233 5 6 width counts 1 0 1 7 0 0 8 216 sample 1805 9b3a1eb322ee68b23b719413ead6962de3a8a4da319722b23886a732eba34f6a 1571 1583 534454 581440 234 1805 104
+    report 2 235 9399 choices 2 234 3 0 width counts 1 1 5 2 1 0 3 221 sample 1805 9b3a1eb322ee68b23b719413ead6962de3a8a4da319722b23886a732eba34f6a 1570 1586 535594 582720 235 1805 104
+
+    regular 4 audit 37461.5 874.7 37.512863 13170.8 137 50.644186 39.6109 1832.4877 6214.9333 5083.9021
+    regular 5 audit 37358.3 877.2 37.420806 13210.9 136.6 50.581268 50.5452 1795.345 6219.6307 5145.4867
+    regular 6 audit 37413.4 875.9 37.465234 13203.3 136.7 50.629036 39.6369 1852.4251 6217.8935 5093.4839
+    regular 0 clean 13015.6 2517.7 13.064596 11298.7 159.8 24.326075 37.3065 1787.3507 5291.0534 4183.0749
+    regular 1 clean 13066 2508 13.115206 11417.1 158.1 24.494471 37.9519 1804.1849 5355.0418 4220.0385
+    regular 2 clean 13103.4 2500.8 13.15513 11434.6 157.9 24.550955 38.9049 1846.1884 5345.5298 4204.1066
+    regular 1 clean 13085.2 2504.3 13.134252 11361.2 158.9 24.458256 37.267 1795.0426 5320.4053 4208.556
+    regular 2 clean 13003.9 2519.9 13.05406 11298 159.8 24.314033 38.1198 1784.6576 5283.4497 4191.866
+    regular 0 clean 13043.8 2512.2 13.092891 11331.3 159.3 24.387302 37.0288 1791.2005 5315.2962 4187.9139
+    regular 2 clean 13026.8 2515.5 13.076956 11348.9 159 24.388586 37.438 1786.2698 5304.0335 4221.3271
+    regular 0 clean 13056.5 2509.8 13.107116 11277.4 160.1 24.346494 38.1853 1780.4573 5273.4046 4185.5159
+    regular 1 clean 13059.3 2509.2 13.109329 11271.3 160.1 24.343512 37.2651 1739.5382 5294.9735 4199.6711
+    regular 2 clean 13074.8 2506.3 13.125422 11334.7 159.2 24.422191 38.0866 1782.4853 5297.8523 4216.4319
+    regular 1 clean 13039.9 2513 13.089035 11288.3 159.9 24.340247 37.2033 1748.9533 5314.011 4188.2469
+    regular 0 clean 13041.5 2512.7 13.090684 11351.7 159 24.405131 37.3345 1789.7375 5317.1781 4207.5314
+    regular 1 clean 13022.2 2516.4 13.070684 11280.3 160 24.314134 36.9818 1753.3807 5307.1691 4182.8999
+    regular 0 clean 13030.9 2514.7 13.081003 11303.5 159.7 24.346775 37.8262 1798.0046 5284.0703 4183.6972
+    regular 2 clean 13013 2518.2 13.061987 11316.2 159.5 24.341429 36.8482 1803.4101 5284.6474 4191.3837
+    regular 0 clean 13031.9 2514.5 13.082681 11324.8 159.4 24.369293 38.2923 1784.2682 5301.3733 4200.9705
+    regular 2 clean 13007.3 2519.3 13.062655 11321.4 159.4 24.340904 43.2899 1807.2176 5288.2089 4182.8223
+    regular 1 clean 13011.5 2518.5 13.062087 11293.3 159.8 24.317718 37.7972 1756.6494 5290.2949 4208.687
+
+    0 13036.7 2513.6 13.0865 11314.5667 159.55 24.3635
+    1 13047.35 2511.5667 13.0968 11318.5833 159.4667 24.3781
+    2 13038.2 2513.3333 13.0894 11342.3 159.1333 24.393
+
+    1/0 10.65 3 4.0167 4 4.2743 4
+    2/0 1.5 4 27.7333 3 26.6316 3
+    2/1 -9.15 4 23.7167 1 22.3573 1
+
+Neither policy passes against fixed 0.4. Summary 1 and 2
+saved 14 and 15 visits but added 63360 and 56320 rows.
+Generation +441.53 and +374.88 ms. 2 beat 1 in five blocks.
+Regular 1 saved one visit, four wins but +4.02 ms on mean.
+2 saved none and lost mean by 27.73 ms. No PP selection.
+No claim of calibrated probabilities or isolated marginal
+costs. Keep the queue 3 baseline. Retire trial products
+and code after verification.
+
+Indexed 54ba5da6a5. Preserve the last summary control
+(2498.3 PP, 74.1 TG) with 3265.33 ms T1 to T128 against
+2415.01 to 2439.15 in the other five. No cause assigned.
+Verified 103fc722a0 generated sources and fb0bc3fa56
+manifest, retired 16 files 176355089 bytes in
+/tmp/strata-row-engine-1krcjvhd. Restore prior engine.
+Keep panel and overlay for short-width verification work,
+opt reference and unified fallback. Physical context, agent,
+RESTORE and full-model qualification remain open.
