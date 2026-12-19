@@ -29006,3 +29006,30 @@ filename shadowed the path selector. No executable or
 measurement. Separate names and rebuild all private units.
 Retire /tmp/strata-row-engine-roz21dic after verifying its
 two partial objects (319288 bytes) against the failed job.
+
+##### Mapped expert expansion comparison
+
+Retired both verified partial objects of cf9aac0eb7.
+Source 83584a4d8d92763ee75f136da957e8fd7c637bcb, private root
+/tmp/strata-row-engine-3uclom1a, 16 products pinned in placement.py.
+STRATA_ROW_REPEAT=host, same REUSE series and fixed work
+as paired GDN interaction, GDN 2, compact PV 1 and
+signed planes 7. Independent 32769 fresh INT8 DFlash2
+0.4 65536 regular 1/96 then summary 4/16. Each starts
+with 4567 auditing paths 0123 under validation and
+doorbell checks, plane 8, weight readback, exact
+finite routed outputs vs direct and prior IDs, placement
+and answer checks. Verify allocation and miss accounting.
+Stop on mismatch or error.
+
+Then 01233210 with complementary prompt tags. Require
+full coverage and absolute profile prompt delta below
+5% vs clean arm mean. Clean 0132 1203 2310 3021.
+Compare 1/0 staging, 2/1 mapped, 3/2 release and 2/0
+and 3/0 combined. Require expert interval lower both
+ways for speed mechanism, assess 3/2 capacity by
+actual allocation separately. For speed require lower
+mean clean prompt, direct first T and done with at least
+three prompt wins, mean decode no higher and at least
+two nonlosing decode pairs per workload. No production
+adoption. Retire after both or review on failure.
