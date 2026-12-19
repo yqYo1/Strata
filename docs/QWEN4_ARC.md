@@ -31692,3 +31692,18 @@ manifest, retired 16 files 176355089 bytes in
 Keep panel and overlay for short-width verification work,
 opt reference and unified fallback. Physical context, agent,
 RESTORE and full-model qualification remain open.
+
+##### Short-width decode projections
+
+Queue 3 summary uses 470 width-two and 257 width-three
+visits, about 22.69 and 27.15 ms per verification. GPU
+notification waits and CPU work both matter. Test whether
+eliminating unreachable 4/8-row tiles from the short GPU
+program reduces waits. Register pressure and occupancy
+are hypotheses. Unlike exact DPAS repeats, preserve pairs
+and singleton tails. Separate gate/up and down switches.
+Independent private row-v1 implementation. No PP edits.
+Rebuild engine_device and private objects via pinned G25
+engine.py at published HEAD. Audit against ordinary wide
+projection, including packed buffers. Review products on
+failure or after matched trials. Keep G25 fallback intact.
