@@ -31237,3 +31237,11 @@ Keep raw 0.4 there. No automatic workload selection. Prompt
 Preserve independent PP settings. Current scope is a private
 decode experiment. No model or deployment qualification.
 Retire private products after recipe review.
+
+Indexed 9f72abc94d. Rechecked 7c711d4eb0 generated inputs
+and manifest at 9c318b9032. Retired 16 products 176348897
+bytes in /tmp/strata-row-engine-it5j8xsi. Keep the optional
+decode selector as the summary comparison control when
+isolating short-width verifier waits. Retain G25 panel,
+overlay, native reference and unified fallback for that work.
+No change to physical context, RESTORE or quality holds.
