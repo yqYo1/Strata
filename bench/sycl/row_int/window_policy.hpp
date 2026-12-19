@@ -6,6 +6,8 @@ namespace row_engine {
 // Decode only. Use accepted drafts per verification as well as acceptance
 // fraction so that short, accurate drafts do not imply high reuse.
 struct WindowPolicy {
+    const bool keep_first = std::getenv("STRATA_ROW_KEEP_FIRST") != nullptr;
+    int extended = 0, extra_hits = 0;
     const char* setting = std::getenv("STRATA_ROW_POLICY");
     const bool trace = std::getenv("STRATA_QWEN4_DECODE_ROUTES") != nullptr;
     int windows = 0, accepted = 0, offered = 0, wide = 0, batches = 0;
@@ -28,6 +30,7 @@ struct WindowPolicy {
     }
 
     void report() const {
+        if (keep_first) std::fprintf(stderr,"ROWKEEP %d %d\n",extended,extra_hits);
         if (setting) std::fprintf(stderr,"ROWPOLICY %s %d %d %d %d %d\n",
                                   setting,windows,accepted,offered,wide,batches);
     }

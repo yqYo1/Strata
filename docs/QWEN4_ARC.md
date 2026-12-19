@@ -30896,3 +30896,232 @@ Restore the previous controller. Preserve panel and overlay
 for position-specific draft analysis, native opt reference
 and unified fallback. Physical context, RESTORE, agent runs
 and full-model qualification remain open.
+
+##### Decode width cost attribution
+
+G25 panel and overlay, same environment and pinned build recipe
+as 955e4948dd. Rebuild generate.cpp, the only WindowPolicy
+consumer, and all private units with engine.py at pushed HEAD.
+Prior summary accepted 1764/2600 and used 1129 windows in
+40.2 s. To reach 150 at fixed IDs would require under 19.28 s.
+Record accepted prefix counts by actual verifier width and
+disjoint round start to verify, verify, commit and draft times
+from existing host timestamps, including first and terminal.
+The interval after tw3 remains unclassified. Emit only once
+per request. Position rates are conditional on proposals and
+earlier acceptance. No causal marginal cost or speed claim.
+Review products at guard failure or after position analysis.
+
+##### Width accounting comparison
+
+At 685ef79448aa906df883cb174d8c437c276ac615 167281008 bytes
+dbcba1982516fb8fab4522bb47479d5bc81d92d4aa6a06c740ac7d85a5a75492.
+Repeat joint 2 settings including first 2 and raw 0.4.
+Run placement.py reuse widths, summary then regular. In each
+task audit 6 then clean, measured, measured, clean, all arm 2
+independent processes. Stop on errors or ID, placement, work,
+audit or count mismatch. Require equal histograms and 90 to
+100 percent coverage within printed precision. Withhold timing
+attribution if measured generation mean differs by over 2 percent
+from clean. Keep counts independently. No adoption screen.
+Review at stop or after both tasks.
+
+##### Width accounting results
+
+11def0d89677efa8d786d3b760c90746e4e3e26f passed both tasks. Joint
+audit checks, IDs and work reproduced. Per task first prompt ms,
+PP, first T seconds, generation ms, TG, DONE seconds. Then
+width, aggregate prepare/verify/commit/draft ms, counts for
+0..7 accepted, and unclassified ms per profile. Finally
+position, offered, reached after prior hits and accepted.
+
+    summary 6 audit 37657.6 870.2 37.723055 42982.9 67.3 80.654042
+    summary 2 clean 13074.9 2506.3 13.133834 40063.9 72.2 53.151356
+    summary 2 widths 13080.7 2505.1 13.139791 39948.6 72.4 53.042221
+    summary 2 widths 13115.2 2498.6 13.174555 40069.8 72.2 53.197343
+    summary 2 clean 13069.4 2507.3 13.132157 39955.4 72.4 53.041601
+
+    width 1 40.724791 3413.321621 1.961363 534.372604 150 0 0 0 0 0 0 0
+    width 2 79.909498 8015.400490 92.834932 1574.747324 132 203 0 0 0 0 0 0
+    width 3 51.837035 7367.779803 75.251378 1246.111279 51 83 127 0 0 0 0 0
+    width 4 15.590985 3851.803444 39.354338 594.378101 16 25 27 52 0 0 0 0
+    width 5 14.134454 3700.739434 31.132779 483.521878 7 13 8 21 49 0 0 0
+    width 6 7.854839 2528.524679 17.432833 287.842517 6 8 7 5 3 30 0 0
+    width 7 15.497282 2143.944671 13.194476 223.313992 6 4 2 0 5 8 21 0
+    width 8 14.572511 3142.488437 19.820666 307.089008 7 4 2 2 4 3 3 35
+    gap ms 2.1165579999942565
+    width 1 36.165990 3439.380185 2.020055 535.128183 150 0 0 0 0 0 0 0
+    width 2 53.933689 8033.496775 96.467519 1592.845248 132 203 0 0 0 0 0 0
+    width 3 55.646033 7377.321423 78.458256 1263.980402 51 83 127 0 0 0 0 0
+    width 4 17.187004 3869.548097 38.659038 592.454726 16 25 27 52 0 0 0 0
+    width 5 4.026742 3710.584843 30.717134 482.846511 7 13 8 21 49 0 0 0
+    width 6 9.049489 2539.861244 17.839477 288.889566 6 8 7 5 3 30 0 0
+    width 7 10.075600 2162.693779 13.318915 224.794791 6 4 2 0 5 8 21 0
+    width 8 14.031230 3146.615077 20.146571 309.093032 7 4 2 2 4 3 3 35
+    gap ms 2.523376000004646
+
+    1 979 979 754
+    2 644 551 414
+    3 383 287 241
+    4 263 189 161
+    5 165 112 100
+    6 106 70 59
+    7 60 38 35
+
+    regular 6 audit 37636.6 870.7 37.699748 13863.6 130.2 51.51319
+    regular 2 clean 13078.5 2505.6 13.13699 11708.5 154.2 24.799468
+    regular 2 widths 13057.9 2509.5 13.118258 11759.2 153.5 24.830425
+    regular 2 widths 13018.9 2517 13.079189 11760.2 153.5 24.792395
+    regular 2 clean 13061.9 2508.7 13.120655 11779.5 153.2 24.853546
+
+    width 1 10.268981 68.717356 0.103315 7.693270 2 0 0 0 0 0 0 0
+    width 2 47.152380 98.316175 4.363137 37.300265 1 2 0 0 0 0 0 0
+    width 3 59.773752 141.165890 4.528721 44.048483 1 1 2 0 0 0 0 0
+    width 4 0.098105 59.832833 1.215079 12.690772 0 0 0 1 0 0 0 0
+    width 5 21.768941 57.908810 0.327526 6.604510 0 0 0 0 1 0 0 0
+    width 6 0.000000 0.000000 0.000000 0.000000 0 0 0 0 0 0 0 0
+    width 7 50.369468 116.185071 2.962410 30.828474 0 0 0 0 1 0 1 0
+    width 8 470.646297 8483.956623 171.087555 1745.292130 0 0 0 2 0 0 0 220
+    gap ms 3.9936710000019957
+    width 1 0.141317 68.819247 0.096973 7.733154 2 0 0 0 0 0 0 0
+    width 2 51.508073 95.203600 3.345842 32.913009 1 2 0 0 0 0 0 0
+    width 3 64.835564 154.665563 5.764127 54.426037 1 1 2 0 0 0 0 0
+    width 4 10.090264 54.209370 0.299024 7.122033 0 0 0 1 0 0 0 0
+    width 5 21.852598 54.417623 0.307419 7.131041 0 0 0 0 1 0 0 0
+    width 6 0.000000 0.000000 0.000000 0.000000 0 0 0 0 0 0 0 0
+    width 7 34.992496 114.278928 2.538862 27.463135 0 0 0 0 1 0 1 0
+    width 8 448.699597 8488.131704 178.624629 1769.546646 0 0 0 2 0 0 0 220
+    gap ms 1.0421250000017608
+
+    1 233 233 231
+    2 230 229 228
+    3 226 226 226
+    4 225 225 223
+    5 224 222 221
+    6 224 221 221
+    7 222 220 220
+
+Summary clean vs measured generation 40009.65 vs 40009.2 ms,
+regular 11744 vs 11759.7 ms. Both within 2%. Summary mean
+verify 34221.75 ms, draft 5270.70, preparation 220.12 and
+commit 294.30. Eliminating draft alone cannot reach TG 150.
+746/1129 windows have width 1..3. Width 1 averages 26.68 ms,
+2 averages 29.16 ms, 3 averages 33.56 ms across those four
+intervals. The first position won 754 of 979 offers, with
+unknown acceptance on the omitted 149 noninitial singles.
+Regular width 8 accounts for 222/235 windows. No saturation
+or controlled per-row cost inference. Test extending only
+eligible singles before changing multirow thresholds.
+Retire these products after recipe and hash checks.
+
+##### DFlash2 single candidate extension
+
+Indexed clean controls at 6ef2d17e25. Rechecked 685ef79448,
+sources and 11def0d896 manifest, retired 16 products 176356237
+bytes in /tmp/strata-row-engine-ifjmlfej and removed observer.
+Rebuild with same recipe and dependencies, including sole
+WindowPolicy consumer. In the private G25 serve path, only
+extend width one to two on noninitial DFlash2 rounds with
+room, no lookup, unchanged budget and target verification.
+At 2.48 extra ms vs 26.68 ms for a single, roughly one hit
+in ten could pay if later work were unchanged. Test directly
+with fresh requests and exact IDs. Preserve PP independently.
+Review at first failure or end of matched comparisons.
+
+##### Single candidate comparison
+
+Build 7c711d4eb02da8be8089a7d44551fd72f1be5b43 167281024 bytes
+3de9bca7c8965c9bf862b74be77f00c6817f15f29c37a9889ea2d1b86c32e9c6.
+At published HEAD run placement.py reuse keep. Same settings as
+width accounting clean. Summary first with audits 45 then
+01 10 10 01 independent first requests. No observer in clean
+timing. Stop on any error, no extension, changed output IDs,
+changed prompt checksums, readback, packing, receipt or repeat
+work failure. Require fewer calls and lower mean generation
+and 3/4 faster pairs to advance. If passed repeat on regular
+with same gates for an independent selection. Its prior single
+eligible window limits the opportunity. PP unchanged, record
+separately. Review products at stop or completion.
+
+2283eaa671 stopped in control audit after 2944 prompt checks,
+1129 visits, 894297 rows and 45122 groups. The broad ROWKEEP
+test matched the existing required ROWKEEP slots=1282 PP
+receipt. No candidate or clean sample. Separate the exact
+numeric decode receipt from slots and keep the independent
+slot check. Same verified products and plan, restart at 45.
+
+##### Single candidate results
+
+Plan 9c318b903228bf60b2963d0bf6488c4d5757f0b2, executable and build as above.
+20 processes passed. PP checksums (2944), full readback,
+projection, packing and ID checks passed. Rows show prompt ms,
+PP, first T seconds, generation ms, TG, done seconds and ms
+from REUSED to first T then T128, T1024, DONE. Stats by
+1-based column give control and candidate means, delta,
+01 and 10 deltas, paired median delta and positive count.
+
+    summary 4 audit 37709.1 869 37.77276 43027.5 67.2 80.748688 51.6571 2601.0861 14293.333 26081.5084
+    summary 5 audit 37680.8 869.6 37.744583 42734.3 67.7 80.427727 51.2491 2633.4206 14293.3267 25756.3965
+    summary 0 clean 13069.2 2507.3 13.131689 40300.6 71.8 53.382213 50.1873 2742.9324 13560.188 23947.4032
+    summary 1 clean 13039.4 2513.1 13.099385 39728.3 72.8 52.780219 47.5601 2579.4447 13503.578 23597.8106
+    summary 1 clean 13053.8 2510.3 13.112063 39631.9 73 52.69788 46.1706 2550.227 13470.5408 23565.05
+    summary 0 clean 13033.6 2514.2 13.092847 40047.7 72.2 53.093829 46.8135 2508.5192 13522.9458 23969.5172
+    summary 1 clean 13089.2 2503.5 13.14914 39923.3 72.4 53.028925 47.7423 2560.1279 13586.6529 23733.004
+    summary 0 clean 13033.5 2514.2 13.093093 40094.7 72.1 53.140967 46.8997 2524.4817 13574.8156 23948.5762
+    summary 0 clean 13056 2509.9 13.11445 40091.1 72.1 53.159238 46.4423 2555.672 13507.7994 23981.317
+    summary 1 clean 13037.9 2513.4 13.100325 39616.3 73 52.666577 50.1212 2554.9714 13505.2083 23506.0714
+
+    1 13048.075 13055.075 7 -23.95 37.95 1.05 2
+    2 2511.4 2510.075 -1.325 4.65 -7.3 -0.2 2
+    3 13.108 13.1152 0.0072 -0.0232 0.0376 0.0025 2
+    4 40133.525 39724.95 -408.575 -523.55 -293.6 -445.3 0
+    5 72.05 72.8 0.75 0.95 0.55 0.85 4
+    6 53.1941 52.7934 -0.4007 -0.5474 -0.254 -0.4443 0
+    7 47.5857 47.8986 0.3128 0.5258 0.0998 0.0998 2
+    8 2582.9013 2561.1928 -21.7086 -82.0941 38.677 17.4728 2
+    9 13541.4372 13516.495 -24.9422 -29.6005 -20.2839 -27.498 1
+    10 23961.7034 23600.484 -361.2194 -412.4191 -310.0197 -377.0299 0
+
+    regular 4 audit 37531.7 873.1 37.594499 13832.3 130.5 51.376405 50.4699 1946.0618 6503.8009 5332.0429
+    regular 5 audit 37546.1 872.8 37.610234 13825.6 130.6 51.383929 51.9743 1929.3359 6502.9474 5341.4112
+    regular 0 clean 13070.3 2507.1 13.129599 11701.4 154.3 24.784268 46.8929 1858.8546 5456.1447 4339.6696
+    regular 1 clean 13059.2 2509.3 13.11739 11735.3 153.8 24.806563 46.2314 1854.7503 5462.9697 4371.4528
+    regular 1 clean 13009.5 2518.9 13.067429 11747.6 153.6 24.768729 46.354 1870.4147 5472.1467 4358.7386
+    regular 0 clean 13048.1 2511.4 13.105634 11721.3 154 24.781117 45.9195 1860.2783 5476.7083 4338.4962
+    regular 1 clean 13048.7 2511.3 13.107678 11771.6 153.3 24.832564 46.8054 1893.0473 5488.6617 4343.1774
+    regular 0 clean 12999.4 2520.8 13.058 11743.6 153.7 24.755506 46.2161 1874.9735 5480.9457 4341.587
+    regular 0 clean 13005.3 2519.7 13.064108 11709.9 154.1 24.727887 46.2267 1854.9845 5470.1138 4338.6802
+    regular 1 clean 13034.6 2514 13.093636 11720.3 154 24.767479 46.5605 1869.609 5467.6374 4336.596
+
+    1 13030.775 13038 7.225 9.1 5.35 9.1 2
+    2 2514.75 2513.375 -1.375 -1.75 -1 -1.75 2
+    3 13.0893 13.0965 0.0072 0.0086 0.0058 0.0086 2
+    4 11719.05 11743.7 24.65 22.15 27.15 27.15 4
+    5 154.025 153.675 -0.35 -0.3 -0.4 -0.4 0
+    6 24.7622 24.7938 0.0317 0.031 0.0324 0.031 3
+    7 46.3138 46.4878 0.174 -0.1638 0.5119 0.3841 3
+    8 1862.2727 1871.9553 9.6826 5.2601 14.1051 12.3804 3
+    9 5470.9781 5472.8539 1.8758 2.1743 1.5772 2.1743 2
+    10 4339.6082 4352.4912 12.8829 14.8495 10.9164 10.9164 3
+
+Summary 2892 IDs. 36/148 additional first proposals accepted.
+1764/2600 to 1784/2718 overall, 1129 to 1109 visits and
+894297/1193280 to 917363/1224640 resident rows. Groups
+45122 to 44334. All four faster, generation -408.575 ms
+including -361.219 after T1024. Select for further summary
+TG experiments. Regular 1805 IDs. 0/1 additional accepted.
+1570/1584 to 1570/1585, same 235 visits and 9398 groups,
+534992/582080 to 535208/582400. Lost all four, +24.65 ms.
+Keep raw 0.4 there. No automatic workload selection. Prompt
++7.0 and +7.225 ms with identical PP path and split wins.
+Preserve independent PP settings. Current scope is a private
+decode experiment. No model or deployment qualification.
+Retire private products after recipe review.
+
+Indexed 9f72abc94d. Rechecked 7c711d4eb0 generated inputs
+and manifest at 9c318b9032. Retired 16 products 176348897
+bytes in /tmp/strata-row-engine-it5j8xsi. Keep the optional
+decode selector as the summary comparison control when
+isolating short-width verifier waits. Retain G25 panel,
+overlay, native reference and unified fallback for that work.
+No change to physical context, RESTORE or quality holds.
