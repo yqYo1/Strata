@@ -30551,3 +30551,24 @@ Review 16 products on failure or after matched controller.
 Keep both serial controls for attribution and compare
 whole schedule separately. First model run requires
 readback and parameter validation before clean runs.
+
+##### Single slab upload comparison
+
+Placement.py at published HEAD, e3f875569754627635740a469d888098b4b298ea
+build. STRATA_ROW_REPEAT=upload series reuse regular
+1/96 then summary 4/16. As 110630328d matched 4096 gate 2,
+paired signed planes compact PV, fixed hidden mask 2,
+fused checks, DFlash2 0.4 INT8 KV, 32769 fresh in 65536.
+Audits 456 using parameter validation, full readback and
+2944 prompt checksums, dual status and packing checks.
+Require direct transfer receipt for all 40 layers and
+17076375552 requested bytes, consistent placement, IDs,
+work and visits. Stop on failure, complete both on speed
+loss. Clean independent first requests in blocks 012 120
+201 210 102 021. Compare 1/0, 2/1, 2/0 separately. Advance
+PP when prompt time and direct first T each improve on
+mean and in at least five of six blocks. Check same TG
+path and report generation, first window and sustained
+times separately. Investigate losses independently, keep
+PP decision. No deployment from this screen. Review at
+failure or after both tasks.
