@@ -29631,3 +29631,10 @@ GPU fault reported, no valid comparison. Retire
 the real workspace-dependent partitions in the reference,
 assemble traces across calls, and replay the actual
 1910+138 partition inside each 2048 half.
+
+Verified and retired 16 incomplete probe products
+(176087331 bytes). Rebuild with contiguous partial
+checksums across actual PLE calls, keeping the native
+workspace limit except in the matched arm where the
+1910+138 partition repeats twice. Record each call's
+offset, rows and capacity. Review after the same comparison.

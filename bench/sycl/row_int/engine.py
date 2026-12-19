@@ -126,10 +126,11 @@ def trace_chunks(text):
         body=body.replace(line,(code+"\n"+line) if before else (line+"\n"+code))
     insert("bool normed = false;",r"""
                     int trace_half=0;
-                    auto trace_rows = [&](const char* label, const void* data, int64_t width, int64_t stride=0,int64_t rows=0,int64_t offset=0) {
+                    std::vector<uint32_t> key_trace,value_trace;
+                    auto trace_rows = [&](const char* label, const void* data, int64_t width, int64_t stride=0,int64_t rows=0,int64_t offset=0,std::vector<uint32_t>* parts=nullptr) {
                         if (!std::getenv("STRATA_ROW_TRACE_CHUNKS")) return;
                         if (!rows) rows=T;
-                        if (!data || !m.cs->is_in_order() || rows%2048 || offset%2048 || offset+rows>T || t0%2048 || width%4 || width<=0 ||
+                        if (!data || !m.cs->is_in_order() || (!parts && (rows%2048 || offset%2048)) || offset+rows>T || t0%2048 || width%4 || width<=0 ||
                             (stride && (stride<width || stride%4))) throw std::runtime_error("trace rows");
                         const auto* src=static_cast<const unsigned char*>(data);
                         if (!stride) stride=width;
@@ -150,6 +151,15 @@ def trace_chunks(text):
                         });
                         m.cs->memcpy(host.data(),hashes,words*4).wait_and_throw();
                         sycl::free(hashes,*m.cs);
+                        if (parts) {
+                            if (parts->size()!=size_t(offset)*lanes)
+                                throw std::runtime_error("trace order");
+                            parts->insert(parts->end(),host.begin(),host.end());
+                            if (offset+rows<T) return;
+                            host.swap(*parts);
+                            offset=0;
+                            rows=T;
+                        }
                         for (int64_t r=0;r<rows;r+=2048)
                             std::fprintf(stderr,"ROWTRACE %d %d %s %d %016llx\n",int(l),trace_half,label,int(t0+offset+r),
                                 (unsigned long long)pf_hash_fnv(host.data()+r*lanes,2048*lanes*4));
@@ -181,8 +191,8 @@ def trace_chunks(text):
                     trace_rows("residual",m.R,D*4);
                     trace_rows("emb",m.ple_emb,N*4);""")
     insert("if (e16_lo) m.gemm.bf16(e16_lo, pw.value_bf16",r"""
-                            trace_rows("key",key,HD*4,0,nb,s0);
-                            trace_rows("value",val,N*4,0,nb,s0);""")
+                            trace_rows("key",key,HD*4,0,nb,s0,&key_trace);
+                            trace_rows("value",val,N*4,0,nb,s0,&value_trace);""")
     def replace_line(start,replacement):
         nonlocal body
         line,=[x for x in body.splitlines() if x.strip().startswith(start)]
@@ -204,10 +214,16 @@ def trace_chunks(text):
                                                v.name("ffn_gate_inp.weight"),err)) return false;
                         } else if (!bf16_proj(m.gemm,wr,m.mixed_bf,m.logits,T,v.name("ffn_gate_inp.weight"),err,0,m.mixed_bf_lo)) return false;""")
     replace_line("const int64_t SB = std::min<int64_t>(T,",r"""
-                        const int64_t SB=std::min<int64_t>(std::getenv("STRATA_ROW_MATCH_PLE")?2048:T,
-                                                          m.region_bytes/per_token);
-                        if (std::getenv("STRATA_ROW_TRACE_CHUNKS"))
-                            std::fprintf(stderr,"ROWSB %lld %lld\n",(long long)t0,(long long)SB);""")
+                        const int64_t SB=std::min<int64_t>(T,m.region_bytes/per_token);
+                        const bool match_ple=std::getenv("STRATA_ROW_MATCH_PLE")!=nullptr;
+                        if (match_ple && (T!=4096 || SB<1910)) throw std::runtime_error("PLE capacity");""")
+    replace_line("for (int64_t s0 = 0; s0 < T; s0 += SB)",r"""
+                        for (int64_t s0=0,step=0;s0<T;s0+=step) {""")
+    replace_line("const int64_t nb = std::min(SB, T - s0);",r"""
+                            const int64_t nb=match_ple?std::min<int64_t>(1910,2048-s0%2048):std::min(SB,T-s0);
+                            step=nb;
+                            if (std::getenv("STRATA_ROW_TRACE_CHUNKS"))
+                                std::fprintf(stderr,"ROWSB %lld %lld %lld\n",(long long)(t0+s0),(long long)nb,(long long)SB);""")
     return prefix+anchor+body
 
 
