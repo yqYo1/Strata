@@ -29549,3 +29549,14 @@ Compare ordered top eight and membership to descending
 FP64 logits, lower index first in ties. GPU softmax
 rounding may itself produce ties. Review at completion or
 first failure and retire the private diagnostic.
+
+##### Router replay comparison
+
+Pin 9dfe89d34a921f2d83f4aad99ee711d89e9ffe95 and 16 products.
+STRATA_ROW_REPEAT=router-replay with the HC 4554 regular
+plan and all preceding HC checks. Also require exactly
+eight layer-zero router reports per replay with five
+affected 2048-row slices total, identical reports on repeat,
+and restoration of all layer-zero router and ID checksums
+against the 2048 control. Stop on first failure. No speed
+claim or change to original disposition.

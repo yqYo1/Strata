@@ -17,7 +17,7 @@ from observe import MODEL, PROFILE, WORK, assets, launch, request
 from run import ROOT, git
 from sweep import OVERLAY, READY, stamp
 
-REV="dddb9d1d0331e625c53899f8656ee3696780cda9"
+REV="9dfe89d34a921f2d83f4aad99ee711d89e9ffe95"
 PRODUCTS={
   "engine_device.o": [
     248608,
@@ -41,7 +41,7 @@ PRODUCTS={
   ],
   "expert_source.o": [
     477416,
-    "5de80fb18be25247eb6e7eed247bd4a5e00155014560882ebb6a0953ec783aa1"
+    "3e90880c1851fb04b39f2fc0a2cf949448ce96a3244efff2be201160708e93f3"
   ],
   "generate.cpp": [
     1014123,
@@ -49,15 +49,15 @@ PRODUCTS={
   ],
   "generate.o": [
     2378816,
-    "9df0b511a8454f5ef0b76a6db412eb9e41f15083f5da1535832e593abb64444e"
+    "3cce05f8318eeff5161edd34a33ad1dfc09bce82f604e508005e5d5efc539293"
   ],
   "prefill.cpp": [
-    508742,
-    "30f9f810a01d1a4c3423d2db2a32fc9e6df9b2678441f8ff0da98d6c5c06ee0c"
+    514239,
+    "19115eaadfcc6a72a01e9bd8fff8acdf7b626574aac3f6bca088ae34e9035018"
   ],
   "prefill.o": [
-    1421496,
-    "9d58033b20733042f66d4e073d66b71a1829b25531fcd7a369f2c6cc856f5cf5"
+    1434048,
+    "70867dfd3c0305182e3c1c94db91078c0d5e39269e2b7371580148cefad82181"
   ],
   "qsa_prompt_attn_esimd.dp.cpp": [
     47880,
@@ -65,11 +65,11 @@ PRODUCTS={
   ],
   "qsa_prompt_attn_esimd.dp.o": [
     724064,
-    "de3389a43b0b519c0378b8dd1f843c7a57629a0382ff18f6c3df4e9eda13e697"
+    "58b9cd93af82192a924b4b92d85e04e77f6a8c594bca5c538639f6ed0ed64ccf"
   ],
   "strata": [
-    167128392,
-    "d71b5032527a5810743a1de6337fa643ce8c3c517e635805e11a304362ee6c49"
+    167137080,
+    "8403718cd9846646a60d294a98d70b0cd91369fa3903f9d260f4e152b85aad83"
   ],
   "sweep.o": [
     541064,
@@ -81,7 +81,7 @@ PRODUCTS={
   ],
   "verify.o": [
     945000,
-    "ed209e8ee02dadde5c20e23b5efa646b977dfbe06b08dff0b071a12723f612ce"
+    "ffc22e96121c1515b74d57552fa1e6fb348600ff674e85c11e596c83c07b4c81"
   ]
 }
 
@@ -201,6 +201,7 @@ def compare_chunks(stderr,case,loans):
             rows=sorted(r for r in stages[k] if stages[k][r]!=other[k][r])
             r=rows[0]
             print("different",*k,len(rows),r,other[k][r],stages[k][r],flush=True)
+        check((0,1,"ids") not in changed and (0,1,"router") not in changed,"router replay")
         check(all((0,0,k) not in changed for k in ("R","xn","lo","lo16")),"HC replay")
 
 
@@ -223,7 +224,7 @@ def trial(profile,wire,cache=None,adapt=0,audit=False,native=False,swaps=96,prof
     inner=2048
     if chunk_case is not None:
         check(chunk_case in range(3) and reuse and pv==(2 if readback else 1),"chunk settings")
-        if os.getenv("STRATA_ROW_REPEAT")=="hc-replay":
+        if os.getenv("STRATA_ROW_REPEAT")=="router-replay":
             child["STRATA_ROW_TRACE_CHUNKS"]="1"
             if chunk_case==2:
                 child["STRATA_ROW_HC_REPLAY"]="1"
@@ -287,6 +288,22 @@ def trial(profile,wire,cache=None,adapt=0,audit=False,native=False,swaps=96,prof
             check(int(width)==8192 and int(stride)>=8192 and int(rank)==256 and
                   0<int(diff)<=4096*256 and len(errors)==7 and float(errors[0])>0 and
                   max(map(float,errors[-2:]))<=1e-6 and loans.setdefault("oracle",oracle)==oracle,"oracle")
+        receipts=re.findall(rb"^ROWROUTE (.+)$",r.stderr,re.M)
+        check(len(receipts)==8*int(chunk_case==2),"router coverage")
+        if receipts:
+            check(loans.setdefault("routes",receipts)==receipts,"router repeat")
+            slices=0
+            for offset,receipt in enumerate(receipts):
+                print("router",receipt.decode(),flush=True)
+                fields=receipt.split()
+                pos,mask,order,sets,checked,r0,r1,s0,s1=map(int,fields[:9])
+                errors=list(map(float,fields[9:]))
+                check(pos==4096*offset and mask in range(4) and
+                      0<=order+sets<=checked<=order+sets+4 and checked>=4 and
+                      0<=s0<=r0<=checked and 0<=s1<=r1<=checked and
+                      len(errors)==5 and max(errors[-2:])<=1e-6,"router reference")
+                slices+=bin(mask).count("1")
+            check(slices==5,"router slices")
         compare_chunks(r.stderr,chunk_case,loans)
     if profile_swaps:
         exchange,=re.findall(rb"^Q4 decode exchange slots=(\d+).+$",r.stderr,re.M)
@@ -519,7 +536,7 @@ def main():
         if tagging or pv_series:
             check(mode=="regular" or pv_series,"tag workload")
             order=[(int(v),"0.4",False,i<4) for i,v in enumerate("01100110")]
-        localize=reuse_series and os.getenv("STRATA_ROW_REPEAT")=="hc-replay"
+        localize=reuse_series and os.getenv("STRATA_ROW_REPEAT")=="router-replay"
         chunks=localize or (reuse_series and os.getenv("STRATA_ROW_REPEAT")=="chunks")
         if chunks:
             loans={}
