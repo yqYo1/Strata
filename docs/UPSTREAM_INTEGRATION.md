@@ -16,14 +16,34 @@ records actual fetch and remote-ref observations, separately from integration.
 
 | Item | Recorded state |
 | --- | --- |
-| Last actual check | 2026-12-17 06:32:07 UTC / December 17 15:32:07 JST. Fetched main and verified HEAD, main and the release tag. |
-| Observed upstream | `4f07a6b1821ddb9f367ed113d68341d7761b1ceb` |
-| Published release at that check | v0.2.33 at `4f07a6b1821ddb9f367ed113d68341d7761b1ceb` |
-| Next check at the approximate 48-hour cadence | 2026-12-19 06:32 UTC / December 19 15:32 JST |
+| Last actual check | 2026-12-19 06:20:37 UTC / December 19 15:20:37 JST. Fetched main and verified HEAD, main and the release tag. |
+| Observed upstream | `eb6613fa60b2cf8ce565bd240950988ff67baf22` |
+| Published release at that check | v0.2.34 at `eb6613fa60b2cf8ce565bd240950988ff67baf22` |
+| Next check at the approximate 48-hour cadence | 2026-12-21 06:20 UTC / December 21 15:20 JST |
 | Current upstream Python/setup/control/server/API/CLI/Web import | Partial import from `146df3c4` plus individually tested ports, including GPU-list ordering, three server/Web fixes and offline DFlash2 pack readiness. Service and app changes remain open. |
 | Complete native function ledger and required-function port | Incomplete |
 | Unmodified, hardware-tuned upstream performance evaluation | Incomplete |
 | New inference adoption from this check | None |
+
+The v0.2.33 to v0.2.34 interval has 247 commits and 382 paths
+without rename detection, including 124 engine, 139 terminal
+and 65 app paths. The 37 SYCL files include indirect batch
+graphs, a shared KV pool, wide INT8 XMX kernels and HV32 GDN.
+The MIT source in `engine/sycl/include/strata/kqp_b70.hpp`
+rejects G21 and requires at least 28 GiB. The launcher in
+`terminal/serve/kqp_default.py` restricts the B70 default to
+Windows. Keep the Linux B570 dispatch unchanged. Check explicit
+variants 7 and 8 in the upstream `gdn_parity` prefill fixture
+for the 128/16/32 geometry independently of automatic selection.
+These upstream IDs do not identify the local G25 implementations.
+The signed plane interaction at f1cffaeb5c used the G25 build.
+
+Review parallel launch limits, package markers, card selection,
+first-run UI and Qwen4 server changes in the outstanding function
+ledger. Check shared KV ownership and PLE history before evaluating
+any batch changes. The prior unsupported SYCL pool decision below
+applies to the earlier revision. Neither upstream performance nor
+component parity on B570 has been established for v0.2.34.
 
 The interval from `a88dd186` through v0.2.33 contains 316 commits
 and 375 paths with rename detection off, including 156 engine,
