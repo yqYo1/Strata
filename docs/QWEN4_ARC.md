@@ -28097,3 +28097,74 @@ duration and at least three clean decode wins per four.
 Report prompt and first T independently. Check each
 workload before any combined or adoption decision.
 Retire after review.
+
+##### Zen 3 output column split results
+
+88c1ee2771 passed execution on 20bf8b6713, executable
+96e8549547e10ed72b06272273f27f9f173f2f07e4220717edc7b6a4fa9f4475.
+Same IDs, work and answers as native GDN comparison, 160 PV
+calls each. CPU replay exact. Summary 282 table checks,
+41060 batches, 234823 jobs, 298983 rows. 5837/5906/5114
+batches at 1/2/3 jobs, 38698 split rows. Regular 233
+checks, 8331 batches, 39727 jobs, 47088 rows with
+1566/1549/1272 batches and 9161 split rows. Same timing
+columns, profile lines in order 0440. Compare audit counts
+as original jobs, not the dispatched tiles.
+
+    summary 4 audit 16492.6 1986.9 16.557745 48161.4 60 64.667671
+    summary 0 profile 16530.3 1982.4 16.590719 40213.1 71.9 56.755913
+    summary 4 profile 16494.8 1986.6 16.555345 40219 71.9 56.726123
+    summary 4 profile 16499.3 1986.1 16.558641 40132.4 72.1 56.644078
+    summary 0 profile 16576.7 1976.8 16.63721 40162.5 72 56.751508
+    summary 4 clean 16537.8 1981.5 16.599416 40290.4 71.8 56.840438
+    summary 0 clean 16542.9 1980.9 16.603624 41110 70.3 57.665724
+    summary 0 clean 16515.9 1984.1 16.57577 40211.4 71.9 56.739422
+    summary 4 clean 16528.9 1982.5 16.590009 40180.8 72 56.726439
+    summary 0 clean 16487.9 1987.5 16.546731 40153.5 72 56.653237
+    summary 4 clean 16484.2 1987.9 16.544645 40113.9 72.1 56.610371
+    summary 4 clean 16495.5 1986.5 16.555929 40073.8 72.2 56.581723
+    summary 0 clean 16513.1 1984.4 16.572629 40084.6 72.1 56.610124
+
+    strata decode timing: 1129 windows, avg T 3.30, 2.56 tokens/window, 35.62 ms/window = verify 30.48 (GPU-reach wait 15.02 + per-layer host 12.21 [plan 0.08 actq 0.00 jobs 0.02 CPU 12.02] + stage 0.04) + commit/emit 0.27 + draft 4.69; per layer-window: CPU experts 5.20 (6.62 entries), VRAM hits 19.80, PCIe 0.00
+    strata decode timing: 1129 windows, avg T 3.30, 2.56 tokens/window, 35.62 ms/window = verify 30.49 (GPU-reach wait 15.39 + per-layer host 11.84 [plan 0.08 actq 0.00 jobs 0.02 CPU 11.65] + stage 0.04) + commit/emit 0.27 + draft 4.69; per layer-window: CPU experts 5.20 (6.62 entries), VRAM hits 19.80, PCIe 0.00
+    strata decode timing: 1129 windows, avg T 3.30, 2.56 tokens/window, 35.55 ms/window = verify 30.42 (GPU-reach wait 15.34 + per-layer host 11.83 [plan 0.08 actq 0.00 jobs 0.02 CPU 11.64] + stage 0.04) + commit/emit 0.26 + draft 4.66; per layer-window: CPU experts 5.20 (6.62 entries), VRAM hits 19.80, PCIe 0.00
+    strata decode timing: 1129 windows, avg T 3.30, 2.56 tokens/window, 35.57 ms/window = verify 30.45 (GPU-reach wait 15.03 + per-layer host 12.16 [plan 0.08 actq 0.00 jobs 0.02 CPU 11.97] + stage 0.04) + commit/emit 0.26 + draft 4.67; per layer-window: CPU experts 5.20 (6.62 entries), VRAM hits 19.80, PCIe 0.00
+
+    regular 4 audit 16484.1 1987.9 16.548818 13108.8 137.7 29.605255
+    regular 0 profile 16479.3 1988.5 16.539768 11901.7 151.7 28.393257
+    regular 4 profile 16504.3 1985.5 16.56276 12752.4 141.5 29.268558
+    regular 4 profile 16485.4 1987.8 16.544142 11917 151.5 28.414607
+    regular 0 profile 16552.5 1979.7 16.611774 11874.4 152 28.439268
+    regular 4 clean 16530 1982.4 16.588834 11895.7 151.7 28.437739
+    regular 0 clean 16482.9 1988.1 16.541891 11893.1 151.8 28.388285
+    regular 0 clean 16466.2 1990.1 16.52637 11932.3 151.3 28.410498
+    regular 4 clean 16511 1984.7 16.573395 11879.9 151.9 28.402995
+    regular 0 clean 16464.6 1990.3 16.525256 11888.3 151.8 28.365037
+    regular 4 clean 16553.2 1979.6 16.611597 11899.5 151.7 28.464614
+    regular 4 clean 16520 1983.6 16.580329 11894.2 151.8 28.426274
+    regular 0 clean 16490.1 1987.2 16.552346 11937.2 151.2 28.439553
+
+    strata decode timing: 235 windows, avg T 7.74, 7.68 tokens/window, 50.65 ms/window = verify 39.04 (GPU-reach wait 24.92 + per-layer host 10.36 [plan 0.17 actq 0.00 jobs 0.02 CPU 10.01] + stage 0.05) + commit/emit 0.83 + draft 8.52; per layer-window: CPU experts 4.23 (5.01 entries), VRAM hits 56.91, PCIe 0.00
+    strata decode timing: 235 windows, avg T 7.74, 7.68 tokens/window, 54.27 ms/window = verify 42.42 (GPU-reach wait 25.88 + per-layer host 12.71 [plan 0.27 actq 0.00 jobs 0.02 CPU 12.23] + stage 0.05) + commit/emit 0.87 + draft 8.64; per layer-window: CPU experts 4.23 (5.01 entries), VRAM hits 56.91, PCIe 0.00
+    strata decode timing: 235 windows, avg T 7.74, 7.68 tokens/window, 50.71 ms/window = verify 39.11 (GPU-reach wait 25.34 + per-layer host 9.98 [plan 0.17 actq 0.00 jobs 0.02 CPU 9.62] + stage 0.05) + commit/emit 0.82 + draft 8.20; per layer-window: CPU experts 4.23 (5.01 entries), VRAM hits 56.91, PCIe 0.00
+    strata decode timing: 235 windows, avg T 7.74, 7.68 tokens/window, 50.53 ms/window = verify 38.94 (GPU-reach wait 24.91 + per-layer host 10.26 [plan 0.16 actq 0.00 jobs 0.02 CPU 9.92] + stage 0.05) + commit/emit 0.80 + draft 8.18; per layer-window: CPU experts 4.23 (5.01 entries), VRAM hits 56.91, PCIe 0.00
+
+Mean decode observer deltas for 0 and 4 are -0.50% and
++0.03% summary, -0.21% and +3.72% regular. Summary passes
+mechanism and clean gates. CPU -0.37/-0.33 ms per window,
+notification wait +0.37/+0.31. Clean decode changes
+-819.6/-30.6/-39.6/-10.8 ms. Median paired delta -35.1 ms,
+mean -225.15 ms. Mean prompt -3.35 ms, first T -2.19 ms,
+done -227.38 ms. Limited evidence for the mean magnitude.
+Regular fails both. CPU +2.22/-0.30, wait +0.96/+0.43.
+Clean decode +2.6/-52.4/+11.2/-43.0 ms. Mean prompt
++52.6 ms with all four slower, first T +52.07 ms,
+done +32.06 ms. The split runs during decode only. No
+identified mechanism for the earlier prompt difference.
+Hold both from adoption. Earlier CPU completion does
+not establish earlier GPU completion. Check grouped GPU
+expert work and completion dependency next with default
+whole jobs. Recover split at 20bf8b6713 for interaction
+only after reducing GPU wait. Retire temporary split
+and /tmp/strata-row-engine-7zfphir6 against all 16 original
+pins, keep validated fallback, G25 and overlay.
