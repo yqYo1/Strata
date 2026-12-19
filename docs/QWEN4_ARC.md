@@ -29253,3 +29253,221 @@ Verified generated components and all 16 pinned products
 under lock and retired 176036211 bytes and private root.
 Restored prior sweep, header, recipe and controller. Rebuild
 and pin before comparing chunk sizes.
+
+##### Row-v1 4096 subchunk build
+
+The prior 2048 expert interval near 5.77 s leaves
+about 9.9 s outside it. At 32768 rows a 4096 inner
+chunk halves the 16 dense and recurrent iterations
+per layer and the 160 whole-chunk INT8 attention
+launches. Keep the row-v1 bank and grouped expert
+sweep at the old geometry. The pinned QsaTrial rejects
+chunks over 4096. Compare native 2048, native 4096
+and the 4096 loan with 2048 compute to isolate the
+cost of displacing resident experts. Use actual loan
+pointer and unique prefix checks in the private G25
+recipe. Decode setup fixed. Check planner acceptance,
+actual allocations, full readback and PV before timing.
+A different shape can change floating point order.
+Keep any mismatches for localization.
+
+Published HEAD engine.py rebuild including sweep and
+generated prefill, sole linked users of sweep.hpp,
+and attention. Pin all 16 products before measurements.
+Review at first failure or after matched comparisons.
+
+##### Inner chunk and loan comparison
+
+Source d675ffc9fa7b41e83c2a6dd455b28d8db86e6bce at /tmp/strata-row-engine-jo63ns95.
+16 pins in placement.py. STRATA_ROW_REPEAT=chunks
+with REUSE signed planes 7, paired GDN 2, compact PV 1.
+32769 fresh, INT8 KV, 65536, DFlash2 0.4, regular 1/96
+then summary 4/16 independent first requests. Baseline 0
+2048, 1 enlarged loan only, 2 enlarged loan and 4096
+compute. Require the exact 2048 allocation and transfers
+as before, larger plan within capacity, 128 or more
+retained slots, identical loan, retained bytes and uploads
+in 1 and 2 and full refill. Check fixed decode work, IDs,
+answers and placement as before. First 345 audit modes
+012 with validation, doorbell, readback, plane 8 and PV 2
+checking finite bitwise parity at each geometry, 160/160/80
+PV calls. Stop on first failure. No whole-model adoption.
+
+Clean 012 120 201 210 102 021. Report 1/0 loan cost,
+2/1 compute and 2/0 combined. For advancement require
+2/1 and 2/0 lower mean prompt, direct first T and done
+and four prompt wins each, no higher mean decode and
+three nonlosing decode pairs per comparison per workload.
+Review at failure or after both for retirement.
+
+##### Inner chunk audit divergence
+
+Engine d675ffc9fa7b41e83c2a6dd455b28d8db86e6bce, plan 90d327ab6d867a8bf9e2f9a04ec945376779518c.
+Executable 167089112 bytes SHA256
+566d44cfd34c0300810c54aadb348bb72a7dc8c9b10cb40ed0fe824912d2e568.
+Regular audit only. Loan/retained slots 1063/1425 then
+1277/1211 twice, all restored to 2488. Expert and PV
+checks passed within each shape (160/160/80 PV).
+Controls 3 and 4 produced 1805 IDs, answer 128 rows,
+9b3a1eb322ee68b23b719413ead6962de3a8a4da319722b23886a732eba34f6a
+for the IDs. Arm 5 first 99 identical then 1804 IDs,
+175e64b829d16eacabf54bce032326f3897cb4cac01057fb9d0268c566e18a5d.
+Stop before answer check on 5, summary and all clean
+runs. No performance decision. Audit only in previous
+column order (prompt ms and rate, first T seconds,
+generation ms and rate, done seconds).
+
+    regular 3 audit 38349 854.5 38.407793 12067.9 149.6 50.429042
+    regular 4 audit 38410.2 853.1 38.46965 12044.8 149.9 50.466861
+    regular 5 audit 37660.7 870.1 37.719987 12092.6 149.2 49.765432
+
+Retire /tmp/strata-row-engine-jo63ns95 after input verification.
+Keep G25 panel and row overlay for intermediate comparison,
+opt for native control and unified fallback. Localize first
+divergence before changing any acceptance criterion.
+
+##### Localize the inner chunk difference
+
+Retired all 16 audit products (176024142 bytes) after
+source and recipe verification. Build one private diagnostic
+with the same dependencies, geometry and dispatch. Independent
+in-order row checksums omit padding and cover the two residual
+inputs of every layer plus intermediate projections, GDN,
+routing and shared output through the first QSA layer. Compare
+2048-row slices by absolute prompt position. This intrusive
+synchronized probe can hide timing defects. Hash equality is
+a screen only. Retain the build for the matched diagnostic,
+review at first failure or completed comparison.
+
+##### Matched chunk trace
+
+Pin 5e032706218cdcf3efd0953e912f5392e0724c57 and its 16 products.
+Use STRATA_ROW_REPEAT=localize with regular reuse settings
+of the failed trial, order 4554. Independent processes,
+same validation and cache geometry. Require 2832 unique
+checksums per process, identical within shape, both prior
+shape-specific ID and work records, exact same 128 answer
+lines and terminal marker. Print first differing stages
+across shapes. Stop at first failure. This reproduces the
+failure for attribution only and does not change the
+adoption gate. Discard raw traces after comparison.
+
+##### Matched chunk trace result
+
+d2efe4f7e7c09ddddd736e07658bc433954abfa0 completed 4554.
+All four produced the required geometry and original work
+records and the identical 128-line answer SHA256
+741ef90607688b2c4f53a7c4fc42cfeea4ae219256f3e15f18049618bb185957.
+Both repeats matched 2832/2832 checksums within shape.
+Across shapes 174/177 stage groups differed, starting
+at layer 0 attention HC down output lo in 16/16 slices
+(first slice 1861e8764ef21e09 vs 6a9213832f091c72).
+R, normalized BF16 input and inject projection matched.
+This precedes the first recurrent update. No speed claim.
+Retire /tmp/strata-row-engine-2sueqc4i after verification.
+Replay the same operands and check both outputs independently.
+
+##### Independent HC replay
+
+Verified and retired 16 trace products (176082286 bytes).
+Build private replay from the same G25 inputs. On the 4096
+arm repeat each HC down projection as two calls of 2048
+rows, same resident weights and input, output base and row
+stride, then consume the split result. Compare all first
+projection output bits before and after replay. Recompute
+all columns at rows 0,1,2047,2048,2049,4095 using host
+double dot products of the actual BF16 operands. Require
+finite outputs and errors at most 1e-6 times the absolute
+product sum (floor 1e-30) per sampled result for both.
+Trace subsequent divergence as before. This tests shape
+dependence without assuming a particular library reduction.
+No timing or adoption. Review at first failure or completion.
+
+##### HC replay comparison
+
+Pin dddb9d1d0331e625c53899f8656ee3696780cda9 and 16 products.
+STRATA_ROW_REPEAT=hc-replay, same regular 4554 order and
+matched loan as localization. Require nonzero full vs split
+differences, host gate above, first HC R, xn, lo and lo16
+match across shapes, identical within-shape checksums,
+work, ID records and repeated oracle summary, original
+control IDs, same exact answer on both. Record subsequent
+cross-shape differences including ID counts. Stop on first
+failure. The extra full call disqualifies speed measurement.
+
+##### HC replay result
+
+Plan 1254ea61cabeb0a90653f5d05e671a48110dddfb passed 4554 including
+the identical 128-line answer and 2832 checksums per
+shape on repeat. Both replays reported 945951/1048576
+changed first projection outputs, max gap 0.0003662109375.
+D and stride 8192, rank 256. Against FP64, full and split
+max errors 2.28556513321e-4 and 9.0315414127e-5, mean
+8.30043113117e-6 and 4.05810113809e-6, max normalized
+3.60948299908e-7 and 2.63707729787e-7. Splitting the same
+operands restores every measured stage until layer 0 FFN
+router, where 16 slices differ in logits and five in IDs
+(first at 2048). 151/177 groups differ. Replay 1807 IDs
+2d3b171ede54a6a996df1e2f087a4d0dc420db1c4d88c90445c95baad683935c,
+101 common, boundary 106, drafts 1569/1593, hits
+537817/585920, 238 GPU records. Shape-sensitive rounding
+is consistent with the data. Library reduction order and
+other layers remain unverified. Retire /tmp/strata-row-engine-57qghwjb
+after verification, classify router changes next.
+
+##### Router replay
+
+Retired verified HC products (16, 176095653 bytes).
+Build against the same inputs and add router replay to
+HC replay. Keep the original 4096-row selection kernel
+for both sets of logits. At layer zero classify ordered
+ID differences over 32768 rows, compare sets separately.
+Evaluate all 256 scores in FP64 on every changed row and
+rows 0,2047,2048,4095 of every chunk. Check finite scores
+and the prior normalized 1e-6 bound for each shape.
+Compare ordered top eight and membership to descending
+FP64 logits, lower index first in ties. GPU softmax
+rounding may itself produce ties. Review at completion or
+first failure and retire the private diagnostic.
+
+##### Router replay comparison
+
+Pin 9dfe89d34a921f2d83f4aad99ee711d89e9ffe95 and 16 products.
+STRATA_ROW_REPEAT=router-replay with the HC 4554 regular
+plan and all preceding HC checks. Also require exactly
+eight layer-zero router reports per replay with five
+affected 2048-row slices total, identical reports on repeat,
+and restoration of all layer-zero router and ID checksums
+against the 2048 control. Stop on first failure. No speed
+claim or change to original disposition.
+
+##### Router replay result
+
+Plan fccad16d98926f86b80c1f933ff0c62107d222ee passed 4554. Both
+replays repeated all eight reports and all 2832 checksums.
+Only 5/32768 layer-zero rows changed ID order and none
+changed membership. One each in slices starting 2048,
+10240,14336,16384,20480. Of 37 rows checked in double
+(9472 scores), the 4096 result differed in those five
+rankings, split in zero. Max score gap 7.62939453125e-6.
+Full/split maximum errors vs FP64 4.3158571259e-6 and
+2.62833719944e-6, normalized maxima 4.98612175684e-7 and
+2.89677275348e-7. This localizes a small shape dependence
+with no evidence of stale operands at these two projections.
+
+All observed layer-zero groups now match. 149/177 groups
+still differ starting at layer 1 R (all 16 slices). This
+spans the expert combination, residual and PLE boundaries.
+Split those observations before attributing the remainder.
+Replays produced identical IDs to the HC replay, drafts
+1569/1591, hits 536955/585280, 238 GPU records. Both shapes
+returned the exact answer. ID parity alone misses work
+differences. No general quality, determinism or speed pass.
+Keep 2048 as reference. Retire /tmp/strata-row-engine-tvlquzoy after checks.
+
+Retired the verified 16 router products (176122390 bytes)
+and restored the five private trial files to a3c9d2f71e.
+Original sources and manifests remain reachable on
+feature/sycl. No production or default change. Keep unified
+fallback, native opt control, G25 panel and the checked row
+overlay for the next Unbound comparison.
