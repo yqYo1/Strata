@@ -31016,3 +31016,18 @@ Restore the previous controller. Preserve panel and overlay
 for position-specific draft analysis, native opt reference
 and unified fallback. Physical context, RESTORE, agent runs
 and full-model qualification remain open.
+
+##### Decode width cost attribution
+
+G25 panel and overlay, same environment and pinned build recipe
+as 955e4948dd. Rebuild generate.cpp, the only WindowPolicy
+consumer, and all private units with engine.py at pushed HEAD.
+Prior summary accepted 1764/2600 and used 1129 windows in
+40.2 s. To reach 150 at fixed IDs would require under 19.28 s.
+Record accepted prefix counts by actual verifier width and
+disjoint round start to verify, verify, commit and draft times
+from existing host timestamps, including first and terminal.
+The interval after tw3 remains unclassified. Emit only once
+per request. Position rates are conditional on proposals and
+earlier acceptance. No causal marginal cost or speed claim.
+Review products at guard failure or after position analysis.

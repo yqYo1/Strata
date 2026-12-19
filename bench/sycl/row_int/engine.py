@@ -331,6 +331,10 @@ def sources():
                     if (sycl_mirror_adapt()) adapt_ok = adapt(usnap, row_limit);
                     else adapt_thr = std::thread([&, row_limit, u = std::move(usnap)] {"""),
             ("                        adapt_ok = adapt(u);","                        adapt_ok = adapt(u, row_limit);"),
+            ("++dec_windows; dec_T += T;", """++dec_windows; dec_T += T;
+                    if (row_policy.profile_width)
+                        row_policy.measure(T, prefix.accepted, msd(round0,tw0), msd(tw0,tw1),
+                                           msd(tw1,tw2), msd(tw2,tw3));"""),
             ("// DONE <generated> <prompt> <prompt ms>", "row_policy.report();\n            // DONE <generated> <prompt> <prompt ms>")]),
         layout:patch(layout,"engine_host.hpp",[
             (load,"    if (row_engine::active()) row_engine::configure(L);\n"+load)]),
