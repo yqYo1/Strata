@@ -31147,3 +31147,18 @@ At 2.48 extra ms vs 26.68 ms for a single, roughly one hit
 in ten could pay if later work were unchanged. Test directly
 with fresh requests and exact IDs. Preserve PP independently.
 Review at first failure or end of matched comparisons.
+
+##### Single candidate comparison
+
+Build 7c711d4eb02da8be8089a7d44551fd72f1be5b43 167281024 bytes
+3de9bca7c8965c9bf862b74be77f00c6817f15f29c37a9889ea2d1b86c32e9c6.
+At published HEAD run placement.py reuse keep. Same settings as
+width accounting clean. Summary first with audits 45 then
+01 10 10 01 independent first requests. No observer in clean
+timing. Stop on any error, no extension, changed output IDs,
+changed prompt checksums, readback, packing, receipt or repeat
+work failure. Require fewer calls and lower mean generation
+and 3/4 faster pairs to advance. If passed repeat on regular
+with same gates for an independent selection. Its prior single
+eligible window limits the opportunity. PP unchanged, record
+separately. Review products at stop or completion.
