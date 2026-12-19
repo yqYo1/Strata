@@ -30274,3 +30274,95 @@ temporary build and workload controllers to 45e913e080.
 The measured controller and PP sources remain at 110630328d.
 Keep G25 panel and row overlay for verifier completion
 cost tests, opt native control and unified fallback.
+
+##### Capture decode status readback
+
+In 110630328d verify.cpp calls queue_wait_diag then the
+row device path submits a second blocking copy for 42
+unsigned words. This occurs 1129 times on summary and 235
+on regular. The old deferred read experiment 6cf5839784
+had split signs and lacked per-window checking. Test one
+new change at fixed fused checks and hidden packing.
+On the owned row-v1 variant of MIT G25 record_window,
+append the same 168-byte copy to the in-order verifier
+graph. Reserve 256 bytes in both arms in the existing
+verifier-owned mapped plan error allocation. Offset 64
+keeps its first line intact. Read after successful sync,
+propagate async errors and verify sequential visits with
+a separate host word at offset 232. In audit also compare
+every word against the serial path. No PP or public class
+change. Rebuild all private consumers including verify.cpp
+and engine_device.cpp, pin 16 products and review at first
+failure or comparison end. No assumed launch cost.
+
+##### Captured status comparison
+
+Use f1e4584754b342c8ed5c06add5b7c7e9086ce2aa with placement.py,
+STRATA_ROW_REPEAT=capture series reuse summary 4/16 then
+regular 1/96. Same 32769 fresh in 65536, DFlash2 0.4,
+INT8 KV, matched 4096 gate 2 paired signed GDN compact
+PV and fused report, fixed hidden mask 2 as 110630328d.
+Audit serial then captured (4/5) with full status oracle,
+row counts, bit checks, PP checksums, slot readback,
+validation. Clean 0110 1001 independent first requests.
+Require matching IDs, work, groups, placement and visits.
+Stop on invalid samples, complete both on speed loss.
+Assess tasks individually. Advance if both generation
+and T1 to DONE improve on mean and in at least 3/4 pairs.
+Keep PP unchanged and report separately. Same stream
+intervals and columns as fused words. No pure transfer
+time inference. Review after both tasks or at failure.
+
+##### Captured status results
+
+Plan 9da77c909356335379aa1e54507bf4b6626ede3e, build
+f1e4584754b342c8ed5c06add5b7c7e9086ce2aa, 167257648 bytes,
+SHA256 e15f169cf97d54393c9e7591040f5fb452bca94957ad8b839dffea2f9d3317a5.
+All 20 processes passed execution, IDs, placement, group
+history and work. Both audits per task matched 2944 PP
+checks and exact rows (534992 regular, 894297 summary).
+The captured audit agreed on all 42 words over 235 and
+1129 windows respectively. Clean TG fails both tasks.
+Generation deltas regular +82.1/+19.1/+251.9/-41.9 ms,
+summary +41/-192.8/+943.4/-90.2 ms. Summary third pair
+had +902.1 ms after T1024. Keep all tails. No attribution
+to the copy itself. PP unchanged in source with opposing
+mean shifts. Retain the existing per-window blocking check.
+Same columns and contrasts as Fused word results.
+
+    regular 4 audit 39901.7 821.2 39.964058 13872.4 130.1 53.785928 50.6594 1969.4585 6504.4695 5347.9416
+    regular 5 audit 39968.4 819.9 40.035953 13867.2 130.2 53.848416 54.8646 1953.0783 6497.0986 5362.2855
+    regular 0 clean 15485.8 2116.1 15.544353 11737.7 153.8 27.236178 45.9418 1886.0237 5458.7503 4347.0513
+    regular 1 clean 15495 2114.8 15.555392 11819.8 152.7 27.327654 47.6358 1896.8103 5520.0306 4355.4216
+    regular 1 clean 15437.5 2122.7 15.496475 11730.4 153.9 27.180617 46.3755 1896.3605 5445.9974 4341.7839
+    regular 0 clean 15521.2 2111.2 15.580176 11711.3 154.1 27.244778 46.801 1868.3987 5459.8609 4336.3424
+    regular 1 clean 15524.2 2110.8 15.583128 11962.6 150.9 27.499514 46.2874 1863.1538 5663.6897 4389.5422
+    regular 0 clean 15532.1 2109.8 15.592202 11710.7 154.1 27.254713 48.3071 1863.1303 5460.6213 4338.7601
+    regular 0 clean 15521.1 2111.3 15.579005 11788 153.1 27.320869 46.2409 1929.4813 5467.4923 4344.8899
+    regular 1 clean 15498.9 2114.3 15.558385 11746.1 153.7 27.258031 46.5905 1849.7804 5487.8271 4362.0388
+
+    1/0 -26.15 -0.1004 77.8 1 77.9085 1 -10.2323 67.705 20.4357 0.0523 hold
+
+    summary 4 audit 40120.2 816.8 40.183457 43067.7 67.2 83.200203 51.0866 2601.3377 14364.071 26051.337
+    summary 5 audit 40124.9 816.7 40.189644 43166.1 67 83.304175 51.6852 2607.564 14372.7414 26134.2255
+    summary 0 clean 15483.1 2116.4 15.542735 40223.4 71.9 55.718629 47.5586 2541.441 13676.8564 23957.5965
+    summary 1 clean 15536 2109.2 15.596508 40264.4 71.8 55.81285 48.2544 2576.0014 13590.5122 24049.8291
+    summary 1 clean 15517 2111.8 15.577663 39919.4 72.4 55.448738 48.4564 2502.3464 13531.3795 23837.349
+    summary 0 clean 15516.5 2111.9 15.575944 40112.2 72.1 55.641034 47.1576 2562.001 13613.3694 23889.7195
+    summary 1 clean 15526.2 2110.6 15.585256 40896 70.7 56.434489 46.8898 2509.0835 13552.7212 24787.4284
+    summary 0 clean 15505.3 2113.4 15.564305 39952.6 72.4 55.470058 46.9392 2528.0052 13492.4316 23885.3159
+    summary 0 clean 15532.4 2109.7 15.591968 39915.8 72.5 55.461 46.8614 2527.8364 13481.8566 23859.3391
+    summary 1 clean 15520 2111.4 15.581493 39825.6 72.6 55.363112 48.0414 2505.8077 13458.2813 23817.5295
+
+    1/0 15.475 0.7813 175.35 2 175.6252 2 -16.5112 -32.9049 225.0412 0.1921 hold
+
+Verified recipe and retired /tmp/strata-row-engine-c9rl9l4s
+(16 products, 176281605 bytes). Restore seven trial files
+to 53354e4e52. Keep G25 and overlay to test prefill
+expert H2D overlap, native comparison and unified fallback.
+Earlier 6.49 GB/s and 17076375552 requested bytes suggest
+2.63 seconds of service if the rate holds. Actual exposed
+time and available concurrent bandwidth are unknown.
+a0404d96e rejected a simple queue replacement. Test
+independent compute overlap with a guarded direct Level
+Zero list before considering the single slab model path.
