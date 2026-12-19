@@ -29994,3 +29994,23 @@ Verified the recipe and retired the 16 handoff products
 next decode experiment, opt as native control and unified
 fallback. The original trial revisions remain reachable.
 No production configuration changes.
+
+##### Online DFlash2 width calibration
+
+The weak task requires 1129 verification calls for 2892
+IDs. Lowering the cumulative confidence threshold from
+0.4 to 0.1 reduced calls to 1015 but raised lookups from
+1193280 to 1772480, slowing generation. Test a request-local
+decode rule on the recovered e0cc3747ab matched 4096 row
+trial. Keep 0.4 and the same seven candidate tokens. Learn
+conditional agreement for each position and probability
+decile, with 12 prior observations at the current score.
+Resolve pending positions only through the first mismatch
+using already emitted target tokens, including positions
+beyond a truncated draft. Never use rejected target rows.
+The verifier and budget still decide what gets committed.
+No model, prefill or persistent state changes. New owned
+host code uses G25's existing window inputs. Rebuild the
+sole window_policy.hpp consumer with the same pinned G25
+recipe. Check causal decisions by independent replay and
+review at the first invalid result or after both workloads.
