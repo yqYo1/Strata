@@ -175,7 +175,7 @@ std::shared_ptr<Sweep> open(sycl::queue& q,const Resident& resident,int64_t rows
     return state;
 }
 
-void bind_cache(Sweep& s,const uint8_t* const* kept) {
+void bind_cache(Sweep& s,const uint8_t* const* kept,int first_slot) {
     if(s.mode!=5 || s.layer!=-1 || !s.cache.empty()) throw std::runtime_error("row cache mode");
     s.cache.resize(40);
     int total=0;
@@ -191,7 +191,7 @@ void bind_cache(Sweep& s,const uint8_t* const* kept) {
             }
         }
     }
-    if(total!=1425) throw std::runtime_error("row cache coverage");
+    if(total!=first_slot) throw std::runtime_error("row cache coverage");
     std::fprintf(stderr,"ROWKEEP slots=%d\n",total);
 }
 

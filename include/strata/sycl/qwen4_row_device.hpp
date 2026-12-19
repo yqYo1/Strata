@@ -31,9 +31,9 @@ struct Scratch {
 };
 static_assert(sizeof(Packed<2048>)+8*sizeof(Hidden)<=8*6720);
 
-template<bool down,bool parallel=false>
+template<bool down,bool parallel=false,bool report=false>
 inline void prepare(sycl::queue& q, int batch, const float* input, const float* sign,
-                    Scratch mem, Plan plan) {
+                    Scratch mem, Plan plan, unsigned* status=nullptr, int visit=-1) {
     constexpr int k=down?512:2048;
     const float norm=float(1./std::sqrt(double(k)));
     q.submit([&](sycl::handler& h) {
@@ -43,6 +43,17 @@ inline void prepare(sycl::queue& q, int batch, const float* input, const float* 
             Packed<k>* job;
             if constexpr(down) {
                 int count=*plan.count;
+                if constexpr(report) {
+                    // One counter writer per submission, including empty
+                    // resident batches. Staged jobs reuse the resident x.
+                    if (!j && !l) {
+                        if (count) ++status[1];
+                        if (visit>=0) ++status[2+visit];
+                    }
+                    if (!l && visit>=0 && j<batch && mem.x[j].invalid)
+                        sycl::atomic_ref<unsigned,sycl::memory_order::relaxed,sycl::memory_scope::device,
+                            sycl::access::address_space::global_space>(status[0]).store(1);
+                }
                 if(!count || j<plan.start[0] || j>=plan.start[count]) return;
                 job=&mem.hit[j].mid;
             } else job=mem.x+j;
@@ -79,6 +90,11 @@ inline void prepare(sycl::queue& q, int batch, const float* input, const float* 
             if(!l) {
                 job->step=delta*0x1p-12f;
                 job->invalid=int(invalid);
+                if constexpr(report && down) {
+                    if (invalid)
+                        sycl::atomic_ref<unsigned,sycl::memory_order::relaxed,sycl::memory_scope::device,
+                            sycl::access::address_space::global_space>(status[0]).store(1);
+                }
             }
             if constexpr(parallel) {
                 // Assign one four-byte word per lane. Each eight-lane
@@ -202,17 +218,18 @@ inline void project_device(sycl::queue& q,int batch,Plan plan,Scratch mem,float*
 // Trusted device plan: 0..8*batch entries, monotone offsets, valid token,
 // destination and record addresses. Always issue resident first (even if
 // empty). Keep scratch live and inspect x and active mid invalid flags.
-template<bool wide=false,bool parallel=false>
+template<bool wide=false,bool parallel=false,bool report=false>
 inline void grouped(sycl::queue& q,int layer,int batch,Plan plan,bool staged,
-                    const float* signs,const float* input,Scratch mem,float* output) {
+                    const float* signs,const float* input,Scratch mem,float* output,unsigned* status=nullptr) {
     if(!q.is_in_order() || layer<0 || layer>=40 || batch<1 || batch>8 ||
        !plan.ptr || !plan.count || !plan.start || !plan.dst || !plan.tok ||
        !signs || !input || !mem.x || !mem.hit || !output)
         throw std::invalid_argument("row-v1 device arguments");
+    if constexpr(report) if(!status) throw std::invalid_argument("row status");
     auto sign=signs+layer*(2048+512);
     if(!staged) prepare<false,parallel>(q,batch,input,sign,mem,plan);
     project_device<false,false,wide>(q,batch,plan,mem,output);
-    prepare<true,parallel>(q,batch,input,sign+2048,mem,plan);
+    prepare<true,parallel,report>(q,batch,input,sign+2048,mem,plan,status,staged?-1:layer);
     if(layer<5) project_device<true,false,wide>(q,batch,plan,mem,output);
     else project_device<true,true,wide>(q,batch,plan,mem,output);
 }

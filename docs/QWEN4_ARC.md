@@ -30114,3 +30114,25 @@ Verified inputs and retired the corrected 16 products
 Keep G25 panel and overlay for decode verification cost
 work, native opt control and unified fallback. No changes
 to deployed inference or model settings.
+
+##### Fuse decode validity reporting
+
+Use the matched e0cc3747ab gate 2 private configuration.
+The weak task made 1129 verifier calls. Each visits 40
+layers with at least one stand-alone validity kernel per
+layer (45160 launches before optional staged calls).
+Fixed service time per launch is unknown. Test moving
+the same checks into down activation preparation. A single
+writer counts nonempty groups before the early return
+and counts visits on resident submissions only. Inspect
+all input flags even for an empty resident group and
+only active hidden rows. Use device atomic stores on
+invalid data. Preserve ordered completion, per-window
+status transfer and error checks. Mode 0 reference, 1
+fused, 2 fused with independent legacy counter comparison
+after every grouped invocation. Mode 2 also checks empty,
+staged, invalid and inactive cases before graph capture.
+Owned device implementation, no prefill kernel changes.
+Rebuild the full G25 private recipe including the only
+device header consumer in this executable. Review at
+failure or completion. No adoption without clean evidence.
