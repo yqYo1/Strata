@@ -17,7 +17,7 @@ from observe import MODEL, PROFILE, WORK, assets, launch, request
 from run import ROOT, git
 from sweep import OVERLAY, READY, stamp
 
-REV="cc7f923608bed0357e49eba1dc3270a6505c65d2"
+REV="9b306aafd809e1c772771f57d9682e8d639339b6"
 PRODUCTS={
   "engine_device.o": [
     188488,
@@ -41,15 +41,15 @@ PRODUCTS={
   ],
   "expert_source.o": [
     477416,
-    "f0672015385ccb27bb8298f09e8af04476944b248f19a27e63bc2e4a0665ffb0"
+    "74bf99d469a76018d037f0275a03a6dad238be71bafb67f3db86e0923410cb23"
   ],
   "generate.cpp": [
-    1015035,
-    "b173f19aba35d7b57bd644649a9f9a5474a823abfea5e7ee09e66b4323c0029f"
+    1013624,
+    "75595710350744f858c82d24cd50b65b7c6512def0fdf87cc6e094e5450404af"
   ],
   "generate.o": [
-    2380528,
-    "4d8279267774c70310991aa9691e68b8cffa690fd3986cdea85f7fc40f1a5c3e"
+    2377968,
+    "3a7ab3cfab1d1c52426e1184c5b9918cb4b87f114df2ece78d12968839f0ef8b"
   ],
   "prefill.cpp": [
     501850,
@@ -57,19 +57,19 @@ PRODUCTS={
   ],
   "prefill.o": [
     1394720,
-    "7450dcb73850bf580f2022f4d27f1b56fee616ecdc3be76aed92299acb43aee4"
+    "664c6860d33c62b95e390711556364e84955d20fbf60fa11412b582fd6fd20f9"
   ],
   "qsa_prompt_attn_esimd.dp.cpp": [
-    47852,
-    "b4dc9922b4cb59a8826a592f9579dd7d575db55a05172d53597177541212b261"
+    46433,
+    "93f535d966d801eea54a09b1f0b67f0fbd7a57efcfa96242955245691c89fcfb"
   ],
   "qsa_prompt_attn_esimd.dp.o": [
-    723872,
-    "9c4871df786d236534f93e7f02da9e3260b9f6973b0302c9adbc229efa670031"
+    663880,
+    "7f2839b54cebe12775ea71bedd0ac11c05b7fdcdd383afd96eb6f562dfda0872"
   ],
   "strata": [
-    166712552,
-    "d735691712e8ac8f852cb45adb8b79cc9adf75a14fb02d4d48a72bcd7ebdd781"
+    166414456,
+    "ab4f36c8131767479abd07f327d5a67beafbfaf66ccf19959ad57248e41439de"
   ],
   "sweep.o": [
     410352,
@@ -81,7 +81,7 @@ PRODUCTS={
   ],
   "verify.o": [
     945000,
-    "fe0878f36cdc03d14d227f320073b507106849ba8e5e86ade204352f0f1acdae"
+    "b78706a732dbde47ab06c5bfc5855ba2b19f849f1619d31aa7a4aa8b94cdfcfd"
   ]
 }
 
@@ -166,44 +166,9 @@ def crossover(paths,baseline,wire):
     print("CROSSOVER PASS",flush=True)
 
 
-
-def decode_intervals(log,d,visits,baseline):
-    import math
-    matches=re.findall(rb"^ROWWIN (.+)$",log,re.M)
-    check(len(matches)==visits,"window count")
-    work=[]
-    totals=[0.]*8
-    parts=[]
-    for i,line in enumerate(matches,1):
-        fields=line.split()
-        check(len(fields)==13,"snapshot")
-        width,emitted=map(int,fields[:2])
-        now=list(map(float,fields[2:10]))
-        jobs,entries,hits=map(int,fields[10:])
-        prev,old_jobs,old_entries,old_hits=work[-1][1:] if work else (0,0,0,0)
-        check(1<=emitted-prev<=width<=8 and 0<=jobs-old_jobs<=entries-old_entries and
-              hits>=old_hits and entries-old_entries+hits-old_hits==320*width,"window work")
-        work.append((width,emitted,jobs,entries,hits))
-        delta=[a-b for a,b in zip(now,totals)]
-        wall,verify,commit,draft,wait,pool,host,cpu=delta
-        check(all(math.isfinite(x) and x>=0 for x in delta) and
-              wall+0.001>=verify+commit+draft and verify+0.001>=wait+pool+host
-              and pool+0.001>=cpu,"window nesting")
-        totals=now
-        if i in (32,128,512,visits):
-            parts.append((i,emitted,*now))
-    check(emitted==int(d[1]) and hits==int(d[9]) and entries+hits==int(d[10]) and
-          abs(totals[0]-float(d[4]))<1,"window totals")
-    if not baseline:
-        baseline.extend(work)
-    check(work==baseline,"changed window placement or width")
-    print("schedule",hashlib.sha256(json.dumps(work,separators=(",",":")).encode()).hexdigest(),flush=True)
-    for point in parts:
-        print("cut",*point[:2],*(round(v,4) for v in point[2:]),flush=True)
-
 def trial(profile,wire,cache=None,adapt=0,audit=False,native=False,swaps=96,profile_swaps=False,trace=None,
           pool_mode=0,profile_time=False,confidence="0.6",policy=0,
-          reuse=False,readback=False,clock=False,kv="int8",spans=False,pv=None,gdn=None,schedule=None):
+          reuse=False,readback=False,clock=False,kv="int8",spans=False,pv=None):
     args,child=launch()
     args[args.index("--draft-conf")+1]=confidence
     args[args.index("--kv")+1]=kv
@@ -217,11 +182,6 @@ def trial(profile,wire,cache=None,adapt=0,audit=False,native=False,swaps=96,prof
     if adapt:
         args[args.index("--adapt-every")+1]=str(adapt)
         args+=["--adapt-swaps",str(swaps),"--adapt-async","0"]
-    if gdn is not None:
-        check(gdn in (0,2) and pv==1 and schedule is not None,"native GDN")
-        child["STRATA_QWEN4_PREFILL_GDN"]=str(gdn)
-        if profile_time:
-            child["STRATA_ROW_WINDOWS"]="1"
     if pv is not None:
         check(pv in (0,1,2) and kv=="int8" and reuse,"PV settings")
         child["STRATA_ROW_PV"]=str(pv)
@@ -361,10 +321,6 @@ def trial(profile,wire,cache=None,adapt=0,audit=False,native=False,swaps=96,prof
         calls=re.findall(rb"^ROWPV mode=(\d+) rows=2048$",r.stderr,re.M)
         print("PV",pv,len(calls),flush=True)
         check(calls==[str(pv).encode()]*160 and b"ROWDIFF" not in r.stderr,"ESIMD coverage")
-    if gdn is not None and profile_time:
-        decode_intervals(r.stderr,d,len(gpu),schedule)
-    else:
-        check(b"ROWWIN " not in r.stderr,"unexpected window timing")
     cuts=re.findall(rb"^ROWSPAN (.+)$",r.stderr,re.M)
     check(len(cuts)==int(bool(spans)),"observer presence")
     if spans:
@@ -486,10 +442,6 @@ def main():
         if tagging or pv_series:
             check(mode=="regular" or pv_series,"tag workload")
             order=[(int(v),"0.4",False,i<4) for i,v in enumerate("01100110")]
-        native_gdn=reuse_series and os.getenv("STRATA_ROW_REPEAT")=="windows"
-        schedule=[]
-        if native_gdn:
-            order=[(int(v),"0.4",False,i<4) for i,v in enumerate("022020020220")]
         if dynamic:
             arms=[0,1,2,3,4]
             order=[(arm,"0.4",False,i<len(arms)) for i,arm in enumerate(arms+arms+arms[::-1])]
@@ -509,12 +461,9 @@ def main():
                 pool_mode=0 if reuse_series or dynamic or mode=="regular" else arm,
                 policy=arm if dynamic and arm in (1,2,3) else 0,
                 profile_swaps=not reuse_series and (dynamic or mode=="regular") and profile_time,
-                profile_time=profile_time and (native_gdn or repeat or not reuse_series),confidence=conf,
-                reuse=native_gdn or pv_series or (reuse_series and arm==1),
-                clock=reuse_series and not (repeat or tagging or pv_series or native_gdn) and profile_time,
-                spans=1+ordinal//2 if (tagging or pv_series) and profile_time else 0,
-                pv=1 if native_gdn else arm if pv_series else None,
-                gdn=arm if native_gdn else None,schedule=schedule)
+                profile_time=profile_time and (repeat or not reuse_series),confidence=conf,
+                reuse=pv_series or (reuse_series and arm==1),clock=reuse_series and not repeat and not tagging and not pv_series and profile_time,
+                spans=1+ordinal//2 if (tagging or pv_series) and profile_time else 0,pv=arm if pv_series else None)
             data=hashlib.sha256(b",".join(tokens)).hexdigest()
             if reference is None:
                 reference=tokens

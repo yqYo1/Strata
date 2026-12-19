@@ -28051,3 +28051,8 @@ Try splitting output channels within an expert for small
 batches to use otherwise idle Zen 3 cores. Keep panel and
 overlay. Retire all 16 private products at /tmp/strata-row-engine-0v979qwa
 after comparison with cc7f923608 and original pins.
+
+Retired 16 verified products totaling 175457717 bytes.
+Clean samples indexed at 8d3ea09f5e. Recover the window
+diagnostic at 5b688ebed6. Rebuild and pin before further
+comparisons.
