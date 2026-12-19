@@ -168,7 +168,7 @@ def crossover(paths,baseline,wire):
 
 def trial(profile,wire,cache=None,adapt=0,audit=False,native=False,swaps=96,profile_swaps=False,trace=None,
           pool_mode=0,profile_time=False,confidence="0.6",policy=0,
-          reuse=False,readback=False,clock=False,kv="int8",spans=False,pv=None,packing=None):
+          reuse=False,readback=False,clock=False,kv="int8",spans=False,pv=None,packing=None,paired=None):
     args,child=launch()
     args[args.index("--draft-conf")+1]=confidence
     args[args.index("--kv")+1]=kv
@@ -182,6 +182,9 @@ def trial(profile,wire,cache=None,adapt=0,audit=False,native=False,swaps=96,prof
     if adapt:
         args[args.index("--adapt-every")+1]=str(adapt)
         args+=["--adapt-swaps",str(swaps),"--adapt-async","0"]
+    if paired is not None:
+        check(packing in (0,3) and paired in (0,2) and not profile_time,"interaction")
+        child["STRATA_QWEN4_PREFILL_GDN"]=str(paired)
     if packing is not None:
         check(packing in range(5) and pv==1 and not audit,"packing")
         child["STRATA_ROW_PACK"]=str(packing)
@@ -454,9 +457,12 @@ def main():
         if tagging or pv_series:
             check(mode=="regular" or pv_series,"tag workload")
             order=[(int(v),"0.4",False,i<4) for i,v in enumerate("01100110")]
-        packing=reuse_series and os.getenv("STRATA_ROW_REPEAT")=="packing"
+        interaction=reuse_series and os.getenv("STRATA_ROW_REPEAT")=="interaction"
+        packing=interaction or (reuse_series and os.getenv("STRATA_ROW_REPEAT")=="packing")
         if packing:
             order=[(int(v),"0.4",False,1<=i<=8) for i,v in enumerate("4"+"01233210"*2)]
+        if interaction:
+            order=[(int(v),"0.4",False,False) for v in "0132"+"1203"+"2310"+"3021"]
         if dynamic:
             arms=[0,1,2,3,4]
             order=[(arm,"0.4",False,i<len(arms)) for i,arm in enumerate(arms+arms+arms[::-1])]
@@ -480,7 +486,9 @@ def main():
                 reuse=packing or pv_series or (reuse_series and arm==1),
                 clock=reuse_series and not (repeat or tagging or pv_series or packing) and profile_time,
                 spans=1+ordinal//2 if (tagging or pv_series) and profile_time else 0,
-                pv=1 if packing else arm if pv_series else None,packing=arm if packing else None)
+                pv=1 if packing else arm if pv_series else None,
+                packing=3*(arm&1) if interaction else arm if packing else None,
+                paired=(arm&2) if interaction else None)
             data=hashlib.sha256(b",".join(tokens)).hexdigest()
             if reference is None:
                 reference=tokens
