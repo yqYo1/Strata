@@ -30394,3 +30394,23 @@ temporary build and workload controllers to 45e913e080.
 The measured controller and PP sources remain at 110630328d.
 Keep G25 panel and row overlay for verifier completion
 cost tests, opt native control and unified fallback.
+
+##### Capture decode status readback
+
+In 110630328d verify.cpp calls queue_wait_diag then the
+row device path submits a second blocking copy for 42
+unsigned words. This occurs 1129 times on summary and 235
+on regular. The old deferred read experiment 6cf5839784
+had split signs and lacked per-window checking. Test one
+new change at fixed fused checks and hidden packing.
+On the owned row-v1 variant of MIT G25 record_window,
+append the same 168-byte copy to the in-order verifier
+graph. Reserve 256 bytes in both arms in the existing
+verifier-owned mapped plan error allocation. Offset 64
+keeps its first line intact. Read after successful sync,
+propagate async errors and verify sequential visits with
+a separate host word at offset 232. In audit also compare
+every word against the serial path. No PP or public class
+change. Rebuild all private consumers including verify.cpp
+and engine_device.cpp, pin 16 products and review at first
+failure or comparison end. No assumed launch cost.
