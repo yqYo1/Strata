@@ -17,15 +17,15 @@ from observe import MODEL, PROFILE, WORK, assets, launch, request
 from run import ROOT, git
 from sweep import OVERLAY, READY, stamp
 
-REV="9b306aafd809e1c772771f57d9682e8d639339b6"
+REV="20bf8b6713916f353e22cdbcb1fc1707cdb9ce52"
 PRODUCTS={
   "engine_device.o": [
     188488,
     "f9790ef22ada49c14d8c3fb08a35950fb4f92a3c380b74b70d481045ac03cfa3"
   ],
   "engine_host.o": [
-    70680,
-    "8ea62b2099f874c8276f1154e480c620703e8a03b7a285c3b98a7c87635af519"
+    92928,
+    "04ea08cca36212ef94e102834eb11858cdf2e961fd154b4bc0f45626c21979ab"
   ],
   "expert_layout.cpp": [
     29801,
@@ -41,7 +41,7 @@ PRODUCTS={
   ],
   "expert_source.o": [
     477416,
-    "74bf99d469a76018d037f0275a03a6dad238be71bafb67f3db86e0923410cb23"
+    "02805014c892fa8080ba13d2f134fccdac25310df181a248c64a62a391f4a4d9"
   ],
   "generate.cpp": [
     1013624,
@@ -49,7 +49,7 @@ PRODUCTS={
   ],
   "generate.o": [
     2377968,
-    "3a7ab3cfab1d1c52426e1184c5b9918cb4b87f114df2ece78d12968839f0ef8b"
+    "f8fcc43ee156945813428605f20b5b61c0a7c9dda4e6354134358aeb2157d7ad"
   ],
   "prefill.cpp": [
     501850,
@@ -57,19 +57,19 @@ PRODUCTS={
   ],
   "prefill.o": [
     1394720,
-    "664c6860d33c62b95e390711556364e84955d20fbf60fa11412b582fd6fd20f9"
+    "6f9a9abe46ec21fa330c12ff53081936516463c30245cdbeca53130f0ab79a04"
   ],
   "qsa_prompt_attn_esimd.dp.cpp": [
-    46433,
-    "93f535d966d801eea54a09b1f0b67f0fbd7a57efcfa96242955245691c89fcfb"
+    47852,
+    "b4dc9922b4cb59a8826a592f9579dd7d575db55a05172d53597177541212b261"
   ],
   "qsa_prompt_attn_esimd.dp.o": [
-    663880,
-    "7f2839b54cebe12775ea71bedd0ac11c05b7fdcdd383afd96eb6f562dfda0872"
+    723872,
+    "6728988005ca84bb8ce9f5b4e4b980a45e8b02603b73ecded24cb6a2f6cecbe1"
   ],
   "strata": [
-    166414456,
-    "ab4f36c8131767479abd07f327d5a67beafbfaf66ccf19959ad57248e41439de"
+    166729184,
+    "96e8549547e10ed72b06272273f27f9f173f2f07e4220717edc7b6a4fa9f4475"
   ],
   "sweep.o": [
     410352,
@@ -81,7 +81,7 @@ PRODUCTS={
   ],
   "verify.o": [
     945000,
-    "b78706a732dbde47ab06c5bfc5855ba2b19f849f1619d31aa7a4aa8b94cdfcfd"
+    "5d4978075af920c2ab164329aaef3994cd2a6cae402c3de173ae765deb7e6dda"
   ]
 }
 
@@ -344,10 +344,14 @@ def trial(profile,wire,cache=None,adapt=0,audit=False,native=False,swaps=96,prof
         if timings and not profile_swaps:
             print(timings[0].decode(),flush=True)
         if audit:
-            check(hist and len(tables)==(58 if len(gpu)==235 else 282) and
+            check(hist and len(tables)==(233 if pool_mode==4 and adapt==1 else 58 if len(gpu)==235 else 282) and
                   set(tables)=={(b"10240",b"2488")},"observer")
             work=[tuple(map(int,h)) for h in hist]
             check(all(1<=j<=t<=n<=64 and (pool_mode&1 or j==t) for j,t,n in work),"task count")
+            if pool_mode==4:
+                split=[sum(j==i for j,t,n in work) for i in (1,2,3)]
+                print("column batches",*split,"rows",sum(n for j,t,n in work if j<=3),flush=True)
+                check(min(split)>0,"missing split geometry")
             jobs,tasks,rows=map(sum,zip(*work))
             print("pool",len(work),jobs,tasks,rows,"below6",sum(j<6 for j,t,n in work),
                   sum(t<6 for j,t,n in work),"checks",len(tables),flush=True)
@@ -442,6 +446,9 @@ def main():
         if tagging or pv_series:
             check(mode=="regular" or pv_series,"tag workload")
             order=[(int(v),"0.4",False,i<4) for i,v in enumerate("01100110")]
+        columns=reuse_series and os.getenv("STRATA_ROW_REPEAT")=="columns"
+        if columns:
+            order=[(int(v),"0.4",i==0,1<=i<=4) for i,v in enumerate("4044040040440")]
         if dynamic:
             arms=[0,1,2,3,4]
             order=[(arm,"0.4",False,i<len(arms)) for i,arm in enumerate(arms+arms+arms[::-1])]
@@ -458,12 +465,14 @@ def main():
             if reuse_series:
                 interval,cap=(1,96) if mode=="regular" else (4,16)
             (slots,tokens,drafts,total,gpu),count=trial(PROFILE,wire,2447,interval,audit,swaps=cap,
-                pool_mode=0 if reuse_series or dynamic or mode=="regular" else arm,
+                pool_mode=arm if columns else 0 if reuse_series or dynamic or mode=="regular" else arm,
                 policy=arm if dynamic and arm in (1,2,3) else 0,
                 profile_swaps=not reuse_series and (dynamic or mode=="regular") and profile_time,
-                profile_time=profile_time and (repeat or not reuse_series),confidence=conf,
-                reuse=pv_series or (reuse_series and arm==1),clock=reuse_series and not repeat and not tagging and not pv_series and profile_time,
-                spans=1+ordinal//2 if (tagging or pv_series) and profile_time else 0,pv=arm if pv_series else None)
+                profile_time=profile_time and (columns or repeat or not reuse_series),confidence=conf,
+                reuse=columns or pv_series or (reuse_series and arm==1),
+                clock=reuse_series and not (repeat or tagging or pv_series or columns) and profile_time,
+                spans=1+ordinal//2 if (tagging or pv_series) and profile_time else 0,
+                pv=1 if columns else arm if pv_series else None)
             data=hashlib.sha256(b",".join(tokens)).hexdigest()
             if reference is None:
                 reference=tokens

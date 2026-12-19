@@ -28077,3 +28077,23 @@ Build private engine.py with published HEAD, prior pinned
 panel, row overlay and compiler settings. Keep 16 products
 for the matched CPU split test through the first failure
 or completion of both workloads.
+
+##### Zen 3 column split comparison
+
+20bf8b6713 built at /tmp/strata-row-engine-7zfphir6, 16 products
+pinned. STRATA_ROW_REPEAT=columns with reuse, original
+pipeline GDN, compact PV 1 and prior 32769 fresh INT8
+row-v1 settings. Summary 4/16 then regular 1/96.
+Per workload audit 4 with validation, doorbell, tables
+(282 summary, 233 regular per interval-1 upload count)
+and full CPU replay. Require one, two and three jobs
+covered, exact prior work and IDs including answer checks,
+all split and fallback outputs exact. Stop on failure.
+Profile 0440 then clean 40 04 04 40, independent first
+requests. Require lower CPU ms/window in both profile
+orders within 5% mean decode observer bound per arm.
+Separately require lower mean clean decode and total
+duration and at least three clean decode wins per four.
+Report prompt and first T independently. Check each
+workload before any combined or adoption decision.
+Retire after review.
