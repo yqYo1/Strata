@@ -405,7 +405,8 @@ def main():
     mode=os.getenv("STRATA_ROW_CAPACITY")
     reuse_series=os.getenv("STRATA_ROW_SERIES")=="reuse"
     pv_series=reuse_series and os.getenv("STRATA_ROW_REPEAT")=="pv"
-    gdn_series=reuse_series and os.getenv("STRATA_ROW_REPEAT")=="gdn"
+    preservation=reuse_series and os.getenv("STRATA_ROW_REPEAT")=="preserve"
+    gdn_series=preservation or (reuse_series and os.getenv("STRATA_ROW_REPEAT")=="gdn")
     if (pv_series or gdn_series) and mode=="check":
         verify()
         check(stamp(paths)==baseline,"audit assets")
@@ -460,6 +461,8 @@ def main():
             order=[(int(v),"0.4",False,i<4) for i,v in enumerate("01100110")]
         if gdn_series:
             order=[(int(v),"0.4",False,i<10) for i,v in enumerate("0123443210"*2)]
+        if preservation:
+            order=[(int(v),"0.4",False,False) for v in "20020220"]
         if dynamic:
             arms=[0,1,2,3,4]
             order=[(arm,"0.4",False,i<len(arms)) for i,arm in enumerate(arms+arms+arms[::-1])]
