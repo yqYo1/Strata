@@ -78,6 +78,13 @@ def timed_prefill(text):
 
 def cached_prefill():
     text=sweep_source()
+    for anchor,replacement in (
+        ("T_c != 2048 || ledger", "(T_c != 2048 && T_c != 4096) || ledger"),
+        ("    row_prefill_trial::Resident row_resident;",
+         "    row_prefill_trial::Resident row_resident;\n    void* row_loan=nullptr;"),
+        ("    m.lm.T_c = T_c;", "    m.row_loan=borrow;\n    m.lm.T_c = T_c;")):
+        check(text.count(anchor)==1,anchor)
+        text=text.replace(anchor,replacement)
     anchor="auto row_trial = row_prefill_trial::open(*cs, m.row_resident, n, L, N, K, NEr);"
     check(text.count(anchor)==1,"prefill cache boundary")
     return text.replace(anchor,anchor+"""
@@ -86,18 +93,190 @@ def cached_prefill():
             throw std::runtime_error("row cache geometry");
         // host_res excludes the active tail loan. Check the inverse mapping
         // independently before handing immutable pointers to the prompt.
+        int first=0;
+        while (first<2488 && m.cache->device_slot(first)!=m.row_loan) ++first;
+        if (first<128 || first>1425) throw std::runtime_error("row loan boundary");
+        bool seen[1425]{};
         const uint8_t* kept[40*256]{};
         for (int i=0;i<40*256;++i) {
             int slot=m.host_res[i];
             if (slot<0) continue;
-            if (slot>=2488-1063 || m.cache->slot_of(i/256,i%256)!=slot ||
+            if (slot>=first || seen[slot] || m.cache->slot_of(i/256,i%256)!=slot ||
                 m.cache->slot_room(slot)<size_t(i/256<5?1677312:1939456))
                 throw std::runtime_error("row slot identity or extent");
+            seen[slot]=true;
             kept[i]=m.cache->device_slot(slot);
         }
-        row_prefill_trial::bind_cache(*row_trial,kept);
+        for(int i=0;i<first;++i)
+            if(!seen[i]) throw std::runtime_error("missing kept slot");
+        row_prefill_trial::bind_cache(*row_trial,kept,first);
     }""")
 
+
+
+def trace_chunks(text):
+    anchor='core::progress_at("reading the prompt (qwen4 layer-major): layer"'
+    check(text.count(anchor)==1,"layer trace entry")
+    prefix,body=text.split(anchor)
+    def insert(start,code,before=False):
+        nonlocal body
+        hits=[line for line in body.splitlines() if line.strip().startswith(start)]
+        check(len(hits)==1,start)
+        line,=hits
+        body=body.replace(line,(code+"\n"+line) if before else (line+"\n"+code))
+    insert("bool normed = false;",r"""
+                    int trace_half=0;
+                    std::vector<uint32_t> key_trace,value_trace;
+                    auto trace_rows = [&](const char* label, const void* data, int64_t width, int64_t stride=0,int64_t rows=0,int64_t offset=0,std::vector<uint32_t>* parts=nullptr) {
+                        if (!std::getenv("STRATA_ROW_TRACE_CHUNKS")) return;
+                        if (!rows) rows=T;
+                        if (!data || !m.cs->is_in_order() || (!parts && (rows%2048 || offset%2048)) || offset+rows>T || t0%2048 || width%4 || width<=0 ||
+                            (stride && (stride<width || stride%4))) throw std::runtime_error("trace rows");
+                        const auto* src=static_cast<const unsigned char*>(data);
+                        if (!stride) stride=width;
+                        constexpr size_t lanes=16;
+                        const size_t words=rows*lanes;
+                        std::vector<uint32_t> host(words);
+                        auto* hashes=sycl::malloc_device<uint32_t>(words,*m.cs);
+                        if (!hashes) throw std::bad_alloc();
+                        m.cs->parallel_for(sycl::range<1>(words),[=](sycl::id<1> idx) {
+                            const auto* row=src+(idx[0]/lanes)*stride;
+                            uint32_t h=2166136261u;
+                            for (int64_t j=(idx[0]%lanes)*4;j<width;j+=4*lanes) {
+                                uint32_t v;
+                                __builtin_memcpy(&v,row+j,4);
+                                h=(h^v)*16777619u;
+                            }
+                            hashes[idx[0]]=h;
+                        });
+                        m.cs->memcpy(host.data(),hashes,words*4).wait_and_throw();
+                        sycl::free(hashes,*m.cs);
+                        if (parts) {
+                            if (parts->size()!=size_t(offset)*lanes)
+                                throw std::runtime_error("trace order");
+                            parts->insert(parts->end(),host.begin(),host.end());
+                            if (offset+rows<T) return;
+                            host.swap(*parts);
+                            offset=0;
+                            rows=T;
+                        }
+                        for (int64_t r=0;r<rows;r+=2048)
+                            std::fprintf(stderr,"ROWTRACE %d %d %s %d %016llx\n",int(l),trace_half,label,int(t0+offset+r),
+                                (unsigned long long)pf_hash_fnv(host.data()+r*lanes,2048*lanes*4));
+                    };
+                    """)
+    insert("for (int half = 0; half < 2; ++half) {",r"""
+                    trace_half=half;
+                    trace_rows("R",m.R,D*4);""")
+    for start,items,before in [
+        ("if (!bf16_proj(m.gemm, wd,",['"xn",m.xn16,D*2,ldx*2'],True),
+        ("gr_silu(m.lo,",['"lo",m.lo,LR*4','"lo16",m.lo16,LR*2'],False),
+        ("if (!bf16_proj(m.gemm, wi,",['"gated",m.gated,D*4','"inj",m.inj,HC*4'],False),
+        ("else gr_mix_r(m.R,",['"mixed",m.mixed_h,N*2','"bf",m.mixed_bf,N*2'],False),
+        ("gdn_gates(m.ab,",['"qkv",m.qkv,C*4','"z",m.z,ZV*4','"ab",m.ab,HV*8','"gate",m.gate,HV*4','"beta",m.beta,HV*4'],False),
+        ("gdn_conv(conv,",['"conv",m.hbuf,C*4'],False),
+        ("if (!native_proj(m.gemm, wo, m.y_h,",['"yh",m.y_h,ZV*2,(ld_y?ld_y:ZV)*2'],True),
+        ("const core::WeightRef* wnn = nullptr;",['"bo",m.bo,N*4'],True),
+        ("route(m.logits,",['"router",m.logits,NE*4','"ids",m.lm.ids_bank+t0*K,K*4'],False),
+        ("moe_shared_init(m.shared,",['"sg",m.sg,4','"shared",acc,N*4'],False)
+    ]:
+        insert(start,'                        if (l<4) { '+''.join('trace_rows('+x+'); ' for x in items)+'}',before)
+    insert("const bool steered_prev =",r"""
+                    if (l==1) {
+                        trace_rows("previous",m.R,D*4);
+                        trace_rows("combined",acc,N*4);
+                        trace_rows("inject",m.inj,HC*4);
+                    }""",True)
+    insert("if (!ple_land_lm(c, T))",r"""
+                    trace_rows("residual",m.R,D*4);
+                    trace_rows("emb",m.ple_emb,N*4);""")
+    insert("if (e16_lo) m.gemm.bf16(e16_lo, pw.value_bf16",r"""
+                            trace_rows("key",key,HD*4,0,nb,s0,&key_trace);
+                            trace_rows("value",val,N*4,0,nb,s0,&value_trace);""")
+    def replace_line(start,replacement):
+        nonlocal body
+        line,=[x for x in body.splitlines() if x.strip().startswith(start)]
+        body=body.replace(line,replacement)
+    replace_line("if (!bf16_proj(m.gemm, wd,",r"""
+                    if (std::getenv("STRATA_ROW_MATCH_GEMM")) {
+                        if (T!=4096 || m.xn16_lo || wd->ne0!=D || wd->ne1!=LR)
+                            throw std::runtime_error("HC shape");
+                        for (int r : {0,2048})
+                            if (!bf16_proj(m.gemm,wd,m.xn16+r*ldx,m.lo+r*LR,2048,sd,err,0,nullptr,ldx!=D?ldx:0))
+                                return false;
+                    } else if (!bf16_proj(m.gemm,wd,m.xn16,m.lo,T,sd,err,0,m.xn16_lo,ldx!=D?ldx:0)) return false;""")
+    replace_line("if (!bf16_proj(m.gemm, wr,",r"""
+                        if (std::getenv("STRATA_ROW_MATCH_GEMM")) {
+                            if (T!=4096 || m.mixed_bf_lo || wr->ne0!=N || wr->ne1!=NE)
+                                throw std::runtime_error("router shape");
+                            for (int r : {0,2048})
+                                if (!bf16_proj(m.gemm,wr,m.mixed_bf+r*N,m.logits+r*NE,2048,
+                                               v.name("ffn_gate_inp.weight"),err)) return false;
+                        } else if (!bf16_proj(m.gemm,wr,m.mixed_bf,m.logits,T,v.name("ffn_gate_inp.weight"),err,0,m.mixed_bf_lo)) return false;""")
+    replace_line("const int64_t SB = std::min<int64_t>(T,",r"""
+                        const int64_t SB=std::min<int64_t>(T,m.region_bytes/per_token);
+                        const bool match_ple=std::getenv("STRATA_ROW_MATCH_PLE")!=nullptr;
+                        if (match_ple && (T!=4096 || SB<1910)) throw std::runtime_error("PLE capacity");""")
+    replace_line("for (int64_t s0 = 0; s0 < T; s0 += SB)",r"""
+                        for (int64_t s0=0,step=0;s0<T;s0+=step) {""")
+    replace_line("const int64_t nb = std::min(SB, T - s0);",r"""
+                            const int64_t nb=match_ple?std::min<int64_t>(1910,2048-s0%2048):std::min(SB,T-s0);
+                            step=nb;
+                            if (std::getenv("STRATA_ROW_TRACE_CHUNKS"))
+                                std::fprintf(stderr,"ROWSB %lld %lld %lld\n",(long long)(t0+s0),(long long)nb,(long long)SB);""")
+    return prefix+anchor+body
+
+
+
+def gate_scratch(text):
+    # Only the private 4096-row layer-major trial reaches this layout.
+    anchor="bool Prefill::carve_lm("
+    left,right=text.split(anchor)
+    helper=r"""
+static int row_prefill_gate_mode() {
+    static const int result=[] {
+        const char* v=std::getenv("STRATA_ROW_GATE");
+        if (!v) return 0;
+        if (v[0]<'0' || v[0]>'2' || v[1]) throw std::runtime_error("row gate mode");
+        return int(v[0]-'0');
+    }();
+    return result;
+}
+"""
+    text=left+helper+anchor+right
+    for k,v in (
+        ("    m.gated = o.take<float>(T * D, ok);",r"""
+    const int gate_mode=row_prefill_gate_mode();
+    if (gate_mode && (T!=4096 || W!=32768 || D!=8192 || !o.base || !m.cs->is_in_order()))
+        return false;
+    m.gated=gate_mode ? nullptr : o.take<float>(T * D, ok);"""),
+        ("        m.ple_original_region_bytes = 0;",r"""
+        m.ple_original_region_bytes = 0;
+        if (gate_mode) {
+            if (!ok || !base || region<T*D*sizeof(float) || uintptr_t(base)%64) return false;
+            // PLE finishes first. The HC mix consumes gated before the
+            // queue starts the next GDN, QSA or router projection.
+            m.gated=reinterpret_cast<float*>(base);
+        }"""),
+        ("    o.take<uint16_t>(T * LR, ok);\n    f(T * D);\n    f(T * HC);",r"""    o.take<uint16_t>(T * LR, ok);
+    // Mode 1 deliberately retains the old reservation to isolate layout.
+    if (row_prefill_gate_mode()!=2) f(T * D);
+    f(T * HC);"""),
+        ("    const size_t want_rows = (size_t) W * (size_t) K;",r"""
+    if (std::getenv("STRATA_ROW_GATE"))
+        std::fprintf(stderr,"ROWGATE %d %llu %llu %llu\n",row_prefill_gate_mode(),
+                     (unsigned long long)o.used,(unsigned long long)borrow_bytes,(unsigned long long)m.region_bytes);
+    const size_t want_rows = (size_t) W * (size_t) K;"""),
+        ("    if (std::getenv(\"STRATA_ROW_PREFILL_CACHE\")) {",r"""
+    if (row_prefill_gate_mode() && (!row_trial || !std::getenv("STRATA_ROW_PREFILL_CACHE") ||
+        n!=32768 || W_cap!=32768 || T_c!=4096 || cs!=m.cs || copy_events || kv_prefetch ||
+        !m.cs->is_in_order() || m.gated!=reinterpret_cast<float*>(m.region) ||
+        dpct::strata_common_async_failed.load()))
+        throw std::runtime_error("row gate lifetime");
+    if (std::getenv("STRATA_ROW_PREFILL_CACHE")) {""")):
+        check(text.count(k)==1,k)
+        text=text.replace(k,v)
+    return text
 
 def sources():
     import pv_heads
@@ -114,8 +293,17 @@ def sources():
     wait="    if (wait_failed(pos0, T, G, false, err)) return false;"
     return {
         attention:pv_heads.render(attention),
-        PREFILL:timed_prefill(cached_prefill()),
+        PREFILL:gate_scratch(trace_chunks(timed_prefill(cached_prefill()))),
         CORE.parent/"program/generate.cpp":patch(CORE.parent/"program/generate.cpp","window_policy.hpp",[
+            ("                        int32_t lm_end = (int32_t)p.cache->slots();",
+             """                        if (const auto* limit=std::getenv("STRATA_ROW_MATCH_LOAN")) {
+                            if (!std::getenv("STRATA_ROW_PREFILL_CACHE") || std::string(limit)!="1" ||
+                                lm_tc!=4096 || lm_w!=32768 || tokens!=32768)
+                                throw std::runtime_error("row matched plan");
+                            // Keep the 4096 loan and restore the smaller compute chunk.
+                            lm_tc=2048;
+                        }
+                        int32_t lm_end = (int32_t)p.cache->slots();"""),
             ("auto adapt = [&](const std::vector<float>& usage_snap) -> bool {\n            if (!pending.empty()) return true;",
              "auto adapt = [&](const std::vector<float>& usage_snap, int limit = -1) -> bool {"
              " if (limit < 0) limit = o.adapt_swaps;\n            if (!pending.empty()) return true;"),

@@ -30255,3 +30255,18 @@ includes observer runs, small shifts and recovered components.
 
 Private component choices only. Keep physical context,
 RESTORE, agent and model quality gates open.
+
+##### Independent decode word packing with fused checks
+
+Recover owned status engine 35941f2b4b on unchanged MIT
+G25 inputs. The previous regular 3/2 generation gain
+185.425 ms and summary loss justify retesting both sites.
+Parallelize four-byte quantized writes and K32 integer sums
+independently on the 2048 input (bit 1) and 512 post-SwiGLU
+activation (bit 2). Both use the prior packed path with
+fused checks fixed. Mode 2 also runs the serial oracle on
+every call and checks active projections and packing bits.
+No changes to PP, weight layout or production defaults.
+Rebuild the full private recipe with its sole consumer of
+the modified device header. Keep all 16 products to pin
+the workload controller. Review on failure or series end.
