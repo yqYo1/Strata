@@ -31457,3 +31457,19 @@ under the G25 engine.py recipe. Rebuild the sole policy
 consumer and private objects. Check audit decisions by
 replaying all emitted probabilities before speed comparisons.
 Review products at error or following both workloads.
+
+##### Adaptive confidence comparison
+
+Build 93096331ac2b0e0c53f113d91636c09ea4376957 167281000 bytes
+f44c2b8e72c2a9a68298c0e374db60d29b631a908914fee46ca7e385c8bbd494.
+Run placement.py reuse adaptive at published HEAD. Queue
+mask 3 with keep on summary, raw on regular. Compare fixed
+0.4 with the 16-window policy. Summary then regular, each
+45 audit then 01 10 10 01 clean first requests. Require
+replay of every decision from prior history and exact
+probabilities, aggregate counters, queue path, unchanged
+target IDs and PP checks, work repeatable within arm. Stop
+on any error. Complete both even on speed loss. Require
+a changed proposal count in replay and lower mean plus
+3/4 wins in generation and first T to DONE independently
+per task. Keep PP decision separate. Review at stop or end.
