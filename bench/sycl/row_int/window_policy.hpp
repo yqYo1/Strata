@@ -6,6 +6,40 @@ namespace row_engine {
 // Decode only. Use accepted drafts per verification as well as acceptance
 // fraction so that short, accurate drafts do not imply high reuse.
 struct WindowPolicy {
+    // Per request, count proposals and accepted prefixes in the last
+    // sixteen completed noninitial verification windows.
+    struct DraftHistory {
+        struct Sample { int accepted, offered; };
+        Sample recent[16]{};
+        int size=0, hits=0, offers=0, index=0;
+        int levels[3]{};
+        const bool enabled = std::getenv("STRATA_ROW_ADAPT_CONF") != nullptr;
+        const bool audit = std::getenv("STRATA_ROW_CHECK_CONF") != nullptr;
+
+        int threshold() const {
+            if (!enabled || size<16 || !offers) return 4;
+            if (4*hits>=3*offers) return 3;
+            if (20*hits<11*offers) return 5;
+            return 4;
+        }
+
+        void observe(int accepted, int offered, const float* scores) {
+            if (accepted<0 || accepted>offered || offered>7) std::abort();
+            const int level=threshold();
+            ++levels[level-3];
+            if (audit) {
+                std::fprintf(stderr,"ROWCONF %d %d %d",level,accepted,offered);
+                for (int j=0; j<7; ++j) std::fprintf(stderr," %a",double(scores[j]));
+                std::fprintf(stderr,"\n");
+            }
+            auto& old=recent[index];
+            hits+=accepted-old.accepted;
+            offers+=offered-old.offered;
+            old={accepted,offered};
+            index=(index+1)%16;
+            if (size<16) ++size;
+        }
+    } history;
     const bool keep_first = std::getenv("STRATA_ROW_KEEP_FIRST") != nullptr;
     int extended = 0, extra_hits = 0;
     const char* setting = std::getenv("STRATA_ROW_POLICY");
@@ -30,6 +64,8 @@ struct WindowPolicy {
     }
 
     void report() const {
+        if (history.enabled || history.audit)
+            std::fprintf(stderr,"ROWLEVELS %d %d %d\n",history.levels[0],history.levels[1],history.levels[2]);
         if (keep_first) std::fprintf(stderr,"ROWKEEP %d %d\n",extended,extra_hits);
         if (setting) std::fprintf(stderr,"ROWPOLICY %s %d %d %d %d %d\n",
                                   setting,windows,accepted,offered,wide,batches);

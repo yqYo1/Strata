@@ -301,6 +301,17 @@ def sources():
         attention:pv_heads.render(attention),
         PREFILL:gate_scratch(trace_chunks(timed_prefill(cached_prefill()))),
         CORE.parent/"program/generate.cpp":patch(CORE.parent/"program/generate.cpp","window_policy.hpp",[
+            ("                    wr.draft_conf = o.draft_conf; wr.dprob = dprob.data();",
+             """                    wr.draft_conf = o.draft_conf; wr.dprob = dprob.data();
+                    if ((row_policy.history.enabled || row_policy.history.audit) && !wr.first_window) {
+                        if (!use_df2 || !draft_on || S_mtp != 8 || o.draft_conf != 0.4 ||
+                            o.suffix_draft || o.lookup_chain || dprob.size() < 7) std::abort();
+                        wr.draft_conf = row_policy.history.threshold()/10.0;
+                    }"""),
+            ("                if (from_sfx) { ++sfx_windows; sfx_drafts += T - 1; sfx_ok += prefix.accepted; }",
+             """                if ((row_policy.history.enabled || row_policy.history.audit) && !first_window && !head_only)
+                    row_policy.history.observe(prefix.accepted,T-1,dprob.data());
+                if (from_sfx) { ++sfx_windows; sfx_drafts += T - 1; sfx_ok += prefix.accepted; }"""),
             ("                        int32_t lm_end = (int32_t)p.cache->slots();",
              """                        if (const auto* limit=std::getenv("STRATA_ROW_MATCH_LOAN")) {
                             if (!std::getenv("STRATA_ROW_PREFILL_CACHE") || std::string(limit)!="1" ||

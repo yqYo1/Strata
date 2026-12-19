@@ -31441,3 +31441,19 @@ products, retired 16 files 176353175 bytes in
 Use STRATA_SH_STREAM=0 and STRATA_ROW_SKIP_Q8=1 together in
 the next private trial. Keep panel, overlay, opt reference
 and unified fallback. No change to application defaults.
+
+##### Request-local DFlash2 confidence
+
+Prior 86fa5c901b and 9c40776692 used different constants
+per request. 51d9549a4c adjusted probabilities against
+fixed 0.4. Now change the cumulative threshold itself.
+Try 0.3 with at least 75 percent acceptance in the last
+16 completed noninitial windows, 0.5 below 55 percent,
+0.4 otherwise including warmup or no offers. These are
+trial parameters chosen around the prior fixed sweep.
+Retain 7 draft outputs and the same budget, verification
+and per-task first proposal policy. Independent host code
+under the G25 engine.py recipe. Rebuild the sole policy
+consumer and private objects. Check audit decisions by
+replaying all emitted probabilities before speed comparisons.
+Review products at error or following both workloads.
