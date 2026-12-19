@@ -168,37 +168,9 @@ void grouped(sycl::queue& q,int layer,int n,const unsigned long long* gp,const i
     });
 }
 
-static bool decode_captured() {
-    static const bool enabled=[] {
-        auto v=std::getenv("STRATA_ROW_CAPTURE_STATUS");
-        if(!v) return false;
-        if((*v!='0' && *v!='1') || v[1]) throw std::runtime_error("decode status mode");
-        return *v=='1';
-    }();
-    return enabled;
-}
-
-void decode_publish(sycl::queue& q,void* ptr,unsigned* host) {
-    if(!decode_captured()) return;
-    if(!q.is_in_order() || !host) throw std::logic_error("decode status queue");
-    auto b=static_cast<Buffer*>(ptr);
-    q.memcpy(host,b->status,sizeof(b->status));
-}
-
-bool verify(sycl::queue& q,void* ptr,unsigned* host) {
-    // The first 64 bytes of the allocation belong to plan errors.
-    // host[42] is CPU-only and starts at zero with the mapped allocation.
-    unsigned serial[42];
-    auto b=static_cast<Buffer*>(ptr);
-    if(decode_captured()) q.throw_asynchronous();
-    if(!decode_captured() || reporting()==2)
-        q.memcpy(serial,b->status,sizeof(serial)).wait_and_throw();
-    auto s=decode_captured()?host:serial;
-    if(decode_captured() && reporting()==2)
-        for(int i=0;i<42;++i) if(serial[i]!=host[i]) return false;
-    if(s[2]!=host[42]+1u) return false;
-    host[42]=s[2];
-    if(s[2]==1) std::fprintf(stderr,"ROWCAPTURE %d\n",int(decode_captured()));
+bool verify(sycl::queue& q,void* ptr) {
+    unsigned s[42];
+    q.memcpy(s,static_cast<Buffer*>(ptr)->status,sizeof(s)).wait_and_throw();
     if(s[0] || !s[1] || !s[2]) return false;
     for(int l=1;l<40;++l) if(s[l+2]!=s[2]) return false;
     std::fprintf(stderr,"ROWGPU visits=%u groups=%u\n",s[2],s[1]);

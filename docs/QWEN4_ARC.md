@@ -30475,3 +30475,14 @@ Same columns and contrasts as Fused word results.
     summary 1 clean 15520 2111.4 15.581493 39825.6 72.6 55.363112 48.0414 2505.8077 13458.2813 23817.5295
 
     1/0 15.475 0.7813 175.35 2 175.6252 2 -16.5112 -32.9049 225.0412 0.1921 hold
+
+Verified recipe and retired /tmp/strata-row-engine-c9rl9l4s
+(16 products, 176281605 bytes). Restore seven trial files
+to 53354e4e52. Keep G25 and overlay to test prefill
+expert H2D overlap, native comparison and unified fallback.
+Earlier 6.49 GB/s and 17076375552 requested bytes suggest
+2.63 seconds of service if the rate holds. Actual exposed
+time and available concurrent bandwidth are unknown.
+a0404d96e rejected a simple queue replacement. Test
+independent compute overlap with a guarded direct Level
+Zero list before considering the single slab model path.
