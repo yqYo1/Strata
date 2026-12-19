@@ -27921,3 +27921,28 @@ No change to prefill kernels or verifier. Private build
 only, engine.py with published HEAD and existing overlay.
 Keep for matched timing checks after pinning products.
 Retire after the two workloads or at failed review.
+
+##### G25 native GDN window comparison
+
+cc7f923608 at /tmp/strata-row-engine-0v979qwa, 16 products
+pinned in placement.py. STRATA_ROW_REPEAT=windows, same
+INT8 KV DFlash2 0.4 row-v1 compact PV 1 setup as the
+paired preservation test. No GDN per-call logs. Existing
+PV and verifier receipts on both arms. Summary 4/16 then
+regular 1/96, independent processes. For each run profile
+0220 with native counters and window snapshots, then clean
+20 02 02 20 without either. Stop on failure. Check token
+IDs, work, routes, answers as before. Require equal per-window
+width, generated count, CPU job/entry and resident hit
+counts between profiles. Check counter nesting and total.
+Profile cuts cumulative through 32,128,512 if present,
+and last. Compare wait, pool including CPU, stage, remaining
+verify, commit, draft and other elapsed without double
+counting. No hardware ceiling inference. Require under 5%
+absolute difference in mean profile vs clean decode duration
+per arm to use for attribution and same direction in both
+profile pairs to flag a stage. Report split signs separately.
+For advancement require lower mean prompt, first T and
+completion, no mean decode time increase, at least two
+nonlosing decode pairs per four on each workload. No
+retroactive change to prior decisions.
