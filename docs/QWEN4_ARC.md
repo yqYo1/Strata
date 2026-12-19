@@ -31263,3 +31263,21 @@ Independently test disabling the shared expert stream
 Track recorded path and disjoint host wait and pool by width,
 with CPU run nested in pool. GPU service and resources remain
 unattributed. Review products after comparison or failure.
+
+##### Queue factorial comparison
+
+0a3da1de406c94783eecf3cdcb53227c8a6b0929 167281000 bytes
+66daf54fee42c471b59db07677331e812ca802cd19d8248ec1a54caf0530be7c.
+placement.py reuse queue on summary keep then regular raw,
+otherwise settings of 9c318b9032. Bit 1 skips unused row
+Q8_1 and bit 2 disables shared fork. Independent first requests.
+Audit 4567 with full checks then 0123 3210 timing profiles.
+Verify captured switches and matched widths, nested run in
+pool, disjoint reach and pool inside verify and aggregate
+reconciliation. Require IDs, work, slot and prompt checks.
+Stop on error. Clean 0132 1203 2310 3021. Complete both even on
+speed loss. Compare 1/0 3/2 2/0 3/1 3/0 within clean blocks.
+Require generation and T1-DONE mean savings and 3/4 wins on
+each metric for that contrast. Withhold attribution for an arm
+if profile generation mean differs by over 3% from clean.
+Report PP independently. Inspect products at failure or end.
