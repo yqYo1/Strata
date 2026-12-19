@@ -28052,3 +28052,226 @@ pins, keep validated fallback, G25 and overlay.
 Verified generated units, recipe, sources and products.
 Retired 16 products totaling 175492626 bytes. Indexed
 four clean groups at 60d95a1d8a. No runtime change.
+
+##### GPU decode word packing build
+
+Previous column splits moved nearly all measured CPU savings
+into notification wait. On the device, verifier post waits
+for plan publication before resident projection. It waits
+for CPU output rows after GPU expert work. Reducing device
+work before that join may shorten the exposed wait. Test
+decode activation packing alone. Existing input and hidden
+quantizers serialize 32 conversions per active lane with
+64/256 or 16/256 participating. Local prefill c7c0216b1a
+found a gain on larger shapes. Apply the concept separately
+to the decode layout, preserving FWHT and arithmetic. One
+word per participating lane per step, XOR reduction inside
+eight lanes for each correction sum. Intel subgroup sizes
+8,16,32 only, all divide 128 and 256. No occupancy claim.
+
+Independent bits for input and hidden. Mode 4 compares
+both with separate reference scratch using the local
+5894ccce07 comparison approach. Check packed words, sums,
+steps, validity and all gate/up/down bits. Original G25
+objects, engine.py published HEAD, rebuild all private
+units including engine_device, sole linked device-header
+consumer. No prefill edits. Keep 16 products for the two
+workloads, review on failure or completion.
+
+##### Decode word packing comparison
+
+31cd7856ea built at /tmp/strata-row-engine-l_uyrbyo, placement.py
+pins all 16 products. STRATA_ROW_REPEAT=packing with
+reuse, compact PV 1, pipeline GDN, whole CPU jobs and
+prior row-v1 32769 fresh, INT8, DFlash2 0.4 settings.
+Regular 1/96 then summary 4/16 independent processes.
+For each start with 4 (both against control) validation,
+doorbell and exact GPU comparisons over every window.
+Require audited rows equal to resident hits. Stop on any
+failure. Require prior IDs, answer, work and placement.
+Profile 01233210 then clean 01233210. 1 parallel input,
+2 parallel hidden, 3 both. Compare 1/0 2/0 3/1 3/2 3/0.
+Report notification wait and verify separately. Require
+both waits lower under 5% absolute mean decode observer
+bound per arm for wait mechanism. Require both clean decode
+times lower for follow-up, assess mean done, prompt and
+first T separately. No adoption at this screen. Review
+and retire after both sets or failure.
+
+##### Decode word packing results
+
+8de35c7d81 passed all 34 processes on 31cd7856ea,
+36012851659be253e6064ec781915d98900cb3c9b45fdd42dffdfa103e48fd26.
+Exact combined packing audit 534992 resident rows over
+235 windows regular and 894297 over 1129 summary. Same
+work, ID digests and answer checks as column split test.
+Same columns then profile verify, wait and CPU ms/window
+in measurement order. Absolute mean observer gaps <1.01%.
+
+    regular 4 audit 16499.1 1986.1 16.562486 13742.3 131.3 30.253639
+    regular 0 profile 16513 1984.4 16.572952 11884.3 151.9 28.409895
+    regular 1 profile 16526.6 1982.8 16.587553 11851.9 152.3 28.391
+    regular 2 profile 16514.6 1984.2 16.574503 11856.3 152.2 28.3832
+    regular 3 profile 16517.1 1983.9 16.577851 11835.6 152.5 28.365107
+    regular 3 profile 16504.9 1985.4 16.564421 11972 150.8 28.489552
+    regular 2 profile 16478 1988.7 16.538545 11845.1 152.4 28.335629
+    regular 1 profile 16479 1988.5 16.538065 11843.9 152.4 28.335161
+    regular 0 profile 16558.2 1979 16.61699 11904.6 151.6 28.474505
+    regular 0 clean 16498.2 1986.2 16.557552 11899.9 151.7 28.410687
+    regular 1 clean 16530.1 1982.4 16.589485 11865.2 152.1 28.407289
+    regular 2 clean 16472.4 1989.3 16.531341 11884.3 151.9 28.368541
+    regular 3 clean 16513.4 1984.4 16.572786 11841.8 152.4 28.367446
+    regular 3 clean 16551.4 1979.8 16.611292 11830.2 152.6 28.393916
+    regular 2 clean 16483.9 1987.9 16.544802 11828.3 152.6 28.32426
+    regular 1 clean 16527.7 1982.7 16.587061 11845.4 152.4 28.384993
+    regular 0 clean 16518.1 1983.8 16.606389 11898 151.7 28.428676
+
+    38.97 24.94 9.96
+    38.84 24.85 9.90
+    38.85 24.90 9.85
+    38.77 24.81 9.84
+    39.24 24.84 10.21
+    38.81 24.83 9.90
+    38.80 24.83 9.89
+    39.05 25.11 9.85
+
+    summary 4 audit 16479 1988.5 16.543415 43777.2 66.1 60.268704
+    summary 0 profile 16528.3 1982.6 16.589298 40087.1 72.1 56.627652
+    summary 1 profile 16506 1985.3 16.566263 40065 72.2 56.583865
+    summary 2 profile 16501.5 1985.8 16.561506 40028.1 72.2 56.541823
+    summary 3 profile 16521.6 1983.4 16.581279 39987.1 72.3 56.520722
+    summary 3 profile 16506 1985.3 16.565255 39968.8 72.4 56.487041
+    summary 2 profile 16487 1987.6 16.546517 40072.5 72.2 56.571683
+    summary 1 profile 16487.5 1987.5 16.546941 40166.3 72 56.665564
+    summary 0 profile 16532.1 1982.1 16.591959 40163.3 72 56.707853
+    summary 0 clean 16497.3 1986.3 16.557326 40883.6 70.7 57.39334
+    summary 1 clean 16501 1985.9 16.560886 40074.4 72.2 56.587376
+    summary 2 clean 16494.5 1986.7 16.554558 40067.7 72.2 56.574625
+    summary 3 clean 16494.8 1986.6 16.554449 40125.2 72.1 56.632645
+    summary 3 clean 16493.5 1986.8 16.55316 39934 72.4 56.439935
+    summary 2 clean 16537.3 1981.5 16.609832 40084.8 72.1 56.634332
+    summary 1 clean 16547.7 1980.3 16.607277 40093.9 72.1 56.65382
+    summary 0 clean 16480.2 1988.4 16.542904 40180.2 72 56.673647
+
+    30.38 15.03 11.92
+    30.36 15.01 11.91
+    30.33 14.98 11.91
+    30.30 14.95 11.92
+    30.28 14.96 11.88
+    30.36 15.02 11.92
+    30.44 15.02 11.98
+    30.42 15.07 11.92
+
+Clean decode ms deltas in order. Each comparison against
+0 also lowers both waits and mean elapsed in both tasks.
+
+    contrast regular      summary
+    1/0 -34.7 -52.6     -809.2 -86.3
+    2/0 -15.6 -69.7     -815.9 -95.4
+    3/1 -23.4 -15.2      +50.8 -159.9
+    3/2 -42.5 +1.9       +57.5 -150.8
+    3/0 -58.1 -67.8     -758.4 -246.2
+
+3/1 and 3/2 wait signs split on regular, both lower on
+summary. No consistent advantage over singles. Keep 3 as
+highest mean TG for repeat vs 0, not established optimum.
+3 raises regular prompt +15.2/+33.3 ms and first T both
+times. Summary prompt and first T split. Keep the first
+slow 40883.6 ms summary control. No production adoption.
+
+##### Packing and GDN interaction plan
+
+Keep all 16 original products through one matched
+interaction check. Same inputs, prior work checks,
+controller and settings except STRATA_ROW_REPEAT=interaction.
+Regular then summary. Clean independent first requests in
+balanced blocks 0132 1203 2310 3021. New arm bits 1 both
+decode packs, 2 native paired GDN. Compare 1/0 3/2 on
+decode, 2/0 3/1 on prefill and 3/0 combined. Require
+lower target-phase mean time and at least three of four
+block wins, no mean loss in the other phase, lower mean
+done and no first T loss for prefill. Report both phases
+and elapsed separately. No override of prior screens,
+no rollout. Stop on mismatch or fault. Retire build
+after this comparison.
+
+##### Balanced packing and GDN results
+
+f7aa7fb924 on 31cd7856ea, executable and all work
+identical to Decode word packing results. 32/32 passed
+including exact IDs, fixed counts and regular answers.
+Here 1 means both pack changes, 2 paired GDN, 3 both
+optimizations together. Same timing columns.
+
+    regular 0 clean 16513.6 1984.4 16.573037 11884.7 151.9 28.41021
+    regular 1 clean 16511.8 1984.6 16.572339 11846.1 152.4 28.370076
+    regular 3 clean 15751.8 2080.3 15.811277 11821.1 152.7 27.58447
+    regular 2 clean 15728.1 2083.5 15.78722 11874.7 152 27.615375
+    regular 1 clean 16579.5 1976.5 16.644195 11832.3 152.5 28.423721
+    regular 2 clean 15761.7 2079 15.821884 11879.6 151.9 27.653151
+    regular 0 clean 16516.5 1984 16.575597 11921.3 151.4 28.449622
+    regular 3 clean 15761.4 2079.1 15.821924 11826.3 152.6 27.599918
+    regular 2 clean 15741.4 2081.7 15.800904 11889.7 151.8 27.643176
+    regular 3 clean 15772.1 2077.7 15.831732 11846.2 152.4 27.630267
+    regular 1 clean 16472.9 1989.3 16.531737 11844.8 152.4 28.329633
+    regular 0 clean 16484.2 1987.9 16.542487 11895.4 151.7 28.391317
+    regular 3 clean 15766.7 2078.4 15.825527 11832.4 152.5 27.611161
+    regular 0 clean 16501.1 1985.9 16.56028 11901 151.7 28.414078
+    regular 2 clean 15727.2 2083.6 15.801455 12423.7 145.3 28.162514
+    regular 1 clean 16496.6 1986.4 16.555941 11851.7 152.3 28.360264
+
+    summary 0 clean 16482.9 1988.1 16.544923 40209.9 71.9 56.705445
+    summary 1 clean 16506.6 1985.2 16.570132 40019.7 72.3 56.538704
+    summary 3 clean 15764.5 2078.7 15.825322 40141.9 72 55.919284
+    summary 2 clean 15772.4 2077.6 15.831952 40057.5 72.2 55.842349
+    summary 1 clean 16527.8 1982.7 16.58774 40113.2 72.1 56.653059
+    summary 2 clean 15729.8 2083.2 15.790009 40102.9 72.1 55.845308
+    summary 0 clean 16532.1 1982.1 16.592597 40244.2 71.9 56.788806
+    summary 3 clean 15731.6 2083 15.792622 41943.9 68.9 57.687441
+    summary 2 clean 15766.8 2078.4 15.827466 40151 72 55.930446
+    summary 3 clean 15781 2076.5 15.840527 40032.2 72.2 55.825498
+    summary 1 clean 16517.7 1983.9 16.578248 40161.5 72 56.692194
+    summary 0 clean 16481.3 1988.2 16.541149 40111.3 72.1 56.604581
+    summary 3 clean 15764 2078.7 15.823457 40042.6 72.2 55.818551
+    summary 0 clean 16525.8 1982.9 16.586461 40149.9 72 56.687798
+    summary 2 clean 15779.8 2076.6 15.839281 40114.8 72.1 55.907054
+    summary 1 clean 16529.2 1982.5 16.588334 40095.7 72.1 56.637248
+
+Block differences. Prompt ms and wins, decode ms and
+wins, direct first T and total seconds. Each arm once
+per block and once at each ordinal.
+
+    regular 1/0  +11.350 3  -56.875 4 +0.013203 -0.045383
+    regular 3/2  +23.400 1 -185.425 4 +0.019749 -0.162100
+    regular 2/0 -764.250 4 +116.325 3 -0.759984 -0.647753
+    regular 3/1 -752.200 4  -12.225 3 -0.753438 -0.764470
+    regular 3/0 -740.850 4  -69.100 4 -0.740235 -0.809853
+    summary 1/0  +14.800 1  -81.300 3 +0.014831 -0.066356
+    summary 3/2   -1.925 2 +433.600 2 -0.001695 +0.431404
+    summary 2/0 -743.325 4  -72.275 3 -0.744106 -0.815368
+    summary 3/1 -760.050 4 +442.625 2 -0.760632 -0.317608
+    summary 3/0 -745.250 4 +361.325 3 -0.745801 -0.383964
+
+Regular 3/1 and 3/0 pass. Summary 2/0 passes.
+1/0 fails prompt preservation on both despite faster
+decode. Regular 3/2 also fails prompt preservation.
+All remaining contrasts lose mean decode. Retain regular
+2 fourth block 12423.7 and summary 3 second block 41943.9
+in the means. No evidence assigning these tails to a
+specific hardware component. Counts and output match.
+The small opposing prompt shifts need isolation since
+the packing arithmetic runs during decode. No adoption.
+
+Keep parallel word packing and audit for the next
+decode-only FWHT comparison, holding both pack paths
+fixed and varying register shuffles. Drop individual
+pack switches and interaction harness. Retire 16 products
+at /tmp/strata-row-engine-l_uyrbyo after matching generated
+sources, recipe and manifest. G25 and row overlay needed.
+
+Verified generated units, recipe and manifest, retired
+16 products totaling 175650986 bytes. Indexed clean groups
+at f7aa7fb924 and 254eb8b5f5. Private packing switch now
+0 original, 1 both, 2 compare both. Rebuild and repin
+before using this reduced harness for FWHT. No new
+qualification from cleanup.
