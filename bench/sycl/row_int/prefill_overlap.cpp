@@ -48,7 +48,8 @@ int main(int argc,char** argv) try {
         const double overhead=std::chrono::duration<double,std::nano>(Clock::now()-t0).count()/10000;
         require(overhead>0 && overhead<1000);
         std::cout<<"clock "<<overhead<<std::endl;
-        auto batch=[&](int arm,int seq) try {
+        auto batch=[&](int arm,int seq) {
+          try {
             q.memset(dst,0xa5,back.size()*4);
             q.memcpy(work,seeds.data(),width*4).wait_and_throw();
             src[edge]=unsigned(seq);
@@ -75,11 +76,12 @@ int main(int argc,char** argv) try {
             for(size_t i=0;i<width;++i) require(result[i]==oracle[i%1024]);
             std::cout<<"batch "<<seq<<" "<<arm<<" "<<ms<<std::endl;
             require(mode<2 || seq<3 || ms>=100);
-        } catch(...) {
+          } catch(...) {
             // Keep host owners live until the last possible queue read.
             strata::sycl_backend::checked_cleanup([&] { q.wait_and_throw(); copy.wait(); },
                 [] {}, "prefill overlap drain");
             throw;
+          }
         };
         int seq=0;
         for(char a:std::string("012")) batch(a-'0',seq++);

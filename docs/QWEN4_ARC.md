@@ -30509,3 +30509,7 @@ minimum 100 ms. Require lower median for 2 vs each control
 in both processes to consider model validation. Report 1/0
 separately. No inference speed claim. Review sole temporary
 product at failure or completion.
+
+7f98c1dc1e failed compilation. Move the drain try block
+inside the lambda body. Empty temporary directory retired.
+Repeat the full plan without changing gates.
