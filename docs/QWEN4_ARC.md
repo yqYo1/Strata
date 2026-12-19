@@ -29638,3 +29638,10 @@ checksums across actual PLE calls, keeping the native
 workspace limit except in the matched arm where the
 1910+138 partition repeats twice. Record each call's
 offset, rows and capacity. Review after the same comparison.
+
+Pin 3cd89328bde9fd6019791d93a3b706e53ffe171e and 16 new products.
+Repeat 458854 from scratch with the previous criteria
+except PLE geometry. Require capacity 1910 on 4, same
+reported capacity between 1910 and 4096 on 5 and 8,
+native partition on 4 and 5, matched 1910+138 on 8,
+ordered coverage of all 32768 rows in each case.

@@ -17,7 +17,7 @@ from observe import MODEL, PROFILE, WORK, assets, launch, request
 from run import ROOT, git
 from sweep import OVERLAY, READY, stamp
 
-REV="76ed65e0c60c79060770fbf4825999195b291396"
+REV="3cd89328bde9fd6019791d93a3b706e53ffe171e"
 PRODUCTS={
   "engine_device.o": [
     248608,
@@ -41,7 +41,7 @@ PRODUCTS={
   ],
   "expert_source.o": [
     477416,
-    "a8807ebe64ae3f83abfc07fac9a82c3de6e72e71db5faaf60a0f4ed457a2cc91"
+    "54aa91c4e2cfc3d2043c312abae7488bc87469486e5b96923106b86ea6772bf6"
   ],
   "generate.cpp": [
     1014123,
@@ -49,15 +49,15 @@ PRODUCTS={
   ],
   "generate.o": [
     2378816,
-    "970f8078a4722a54f6044c04eb1f33a63def7f6cf3039a05e863bcf3f9500262"
+    "e3e835984e77ad8361917ad064be34bc4016d73517212813948075c0628c0202"
   ],
   "prefill.cpp": [
-    506932,
-    "db58a213fb13f6ca4173dffd7076935a2c084214124c48002b0c28ec1f0528d6"
+    507744,
+    "53c62a379fd4b85ea04cae6058e1d2e48a9d855023737cc33df16cacb607646a"
   ],
   "prefill.o": [
-    1418952,
-    "3a0043a504abdca7c20d7e8ca7a96ef2a21e40587f682c61fb8b68103a028c17"
+    1421280,
+    "a204f950d2f045cb5534e32bad2bb66d8cbb5b9f7382ef2c8ac2186d8e4d64a0"
   ],
   "qsa_prompt_attn_esimd.dp.cpp": [
     47880,
@@ -65,11 +65,11 @@ PRODUCTS={
   ],
   "qsa_prompt_attn_esimd.dp.o": [
     724064,
-    "418f0e9e61d72ac935720285e26a434c90f375f21d472006f9bc609fb3b6ab2e"
+    "737ddacc045b3c1aae2e6f710d30b7c12a6993e5d8d63546e2b1a44c4c469300"
   ],
   "strata": [
-    167124424,
-    "891210c64f694b94912e4fc0902b68eed523c5654da55bde83325a9bac47505f"
+    167129224,
+    "604889d2e8b3a23bd8c4ef25fee968dc710cf964e9efca092e2b14596b1a3161"
   ],
   "sweep.o": [
     541064,
@@ -81,7 +81,7 @@ PRODUCTS={
   ],
   "verify.o": [
     945000,
-    "e5019b3babbbe2017cc72d0ff87b4272b9ba67a4de5e23171cf7e682fcaed9f6"
+    "6f2b700e28b4d2e60a185b120d30366742552f502abda655a5e976db9d681689"
   ]
 }
 
@@ -282,10 +282,15 @@ def trial(profile,wire,cache=None,adapt=0,audit=False,native=False,swaps=96,prof
     check(r.returncode==0 and b"READY " in r.stdout and b"ERR " not in r.stdout and
           not re.search(rb"validation.*error|checksum mismatch|device lost",r.stderr,re.I),"engine")
     if "STRATA_ROW_TRACE_CHUNKS" in child:
-        sb=re.findall(rb"^ROWSB (\d+) (\d+)$",r.stderr,re.M)
-        print("PLE",inner,cap_ple,len(sb),sb[:1],flush=True)
-        check([(int(x),int(y)) for x,y in sb]==[(i,2048 if cap_ple else inner)
-              for i in range(0,32768,inner)],"PLE geometry")
+        sb=[tuple(map(int,m)) for m in re.findall(rb"^ROWSB (\d+) (\d+) (\d+)$",r.stderr,re.M)]
+        print("PLE",inner,cap_ple,len(sb),sb[:4],flush=True)
+        capacity,={c for _,_,c in sb}
+        check(1910<=capacity<=inner and (inner!=2048 or capacity==1910)
+              and loans.setdefault(("capacity",inner),capacity)==capacity,"PLE limit")
+        width=2048 if cap_ple else inner
+        step=1910 if cap_ple else capacity
+        check(sb==[(base+r,min(step,width-r),capacity)
+                   for base in range(0,32768,width) for r in range(0,width,step)],"PLE geometry")
         compare_chunks(r.stderr,3 if cap_ple else chunk_case,loans)
     if profile_swaps:
         exchange,=re.findall(rb"^Q4 decode exchange slots=(\d+).+$",r.stderr,re.M)
