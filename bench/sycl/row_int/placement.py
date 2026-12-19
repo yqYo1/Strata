@@ -448,9 +448,12 @@ def main():
         if tagging or pv_series:
             check(mode=="regular" or pv_series,"tag workload")
             order=[(int(v),"0.4",False,i<4) for i,v in enumerate("01100110")]
-        planes=reuse_series and os.getenv("STRATA_ROW_REPEAT")=="planes"
+        preserve=reuse_series and os.getenv("STRATA_ROW_REPEAT")=="planes-repeat"
+        planes=preserve or (reuse_series and os.getenv("STRATA_ROW_REPEAT")=="planes")
         if planes:
             order=[(int(v),"0.4",False,1<=i<=16) for i,v in enumerate("8"+"0123456776543210"*2)]
+        if preserve:
+            order=[(int(v),"0.4",False,False) for v in "70070770"]
         if dynamic:
             arms=[0,1,2,3,4]
             order=[(arm,"0.4",False,i<len(arms)) for i,arm in enumerate(arms+arms+arms[::-1])]
