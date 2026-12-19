@@ -230,6 +230,8 @@ def trial(profile,wire,cache=None,adapt=0,audit=False,native=False,swaps=96,prof
                 child["STRATA_ROW_MATCH_GEMM"]="1"
                 if cap_ple:
                     child["STRATA_ROW_MATCH_PLE"]="1"
+        if os.getenv("STRATA_ROW_REPEAT")=="matched" and chunk_case==2:
+            child.update(STRATA_ROW_MATCH_GEMM="1",STRATA_ROW_MATCH_PLE="1")
         inner=4096 if chunk_case==2 else 2048
         child["STRATA_QWEN4_LM_SUBCHUNK"]="4096" if chunk_case else "2048"
         if chunk_case==1:
@@ -524,13 +526,15 @@ def main():
             check(mode=="regular" or pv_series,"tag workload")
             order=[(int(v),"0.4",False,i<4) for i,v in enumerate("01100110")]
         localize=reuse_series and os.getenv("STRATA_ROW_REPEAT")=="ple-boundary"
-        chunks=localize or (reuse_series and os.getenv("STRATA_ROW_REPEAT")=="chunks")
+        chunks=localize or (reuse_series and os.getenv("STRATA_ROW_REPEAT") in ("chunks","matched"))
         if chunks:
             loans={}
             order=[(int(v),"0.4",False,False) for v in "345"+"012120201210102021"]
             if localize:
                 check(mode=="regular" and not dynamic,"localization workload")
                 order=[(int(v),"0.4",False,False) for v in "458854"]
+            if os.getenv("STRATA_ROW_REPEAT")=="matched":
+                order=[(int(v),"0.4",False,False) for v in (("345" if mode=="summary" else "")+"012120201210102021")]
         if dynamic:
             arms=[0,1,2,3,4]
             order=[(arm,"0.4",False,i<len(arms)) for i,arm in enumerate(arms+arms+arms[::-1])]

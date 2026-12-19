@@ -29645,3 +29645,31 @@ except PLE geometry. Require capacity 1910 on 4, same
 reported capacity between 1910 and 4096 on 5 and 8,
 native partition on 4 and 5, matched 1910+138 on 8,
 ordered coverage of all 32768 rows in each case.
+
+##### PLE partition result and matched throughput screen
+
+e3ec16df0a passed 458854. At 4096, PLE runs 3821+275.
+With HC and router already matched, previous R, combined
+expert output, inject, residual, embedding and key matched.
+Value first differed in all 16 slices (first 2d9fd56b3224c824
+vs c5dd189efe321cd8), 150/184 groups differed. Replaying
+1910+138 twice restored all 2944 checksums and the original
+1805 IDs, drafts 1570/1584, hits 534992/582080, 235 GPU
+records on both runs. All six answers identical. This
+isolates a PLE shape effect without establishing the
+library reduction tree or correctness for other inputs.
+
+Use the same 3cd89328bd build with STRATA_ROW_REPEAT=matched,
+no row tracing. Pin HC down, router and PLE partitions to
+the control for 4096, all other stages run at 4096. This
+tests larger compute chunks subject to exact arithmetic
+constraints. Reuse the inner chunk plan, clean regular
+then summary, summary first audits 345. Independent first
+requests 012 120 201 210 102 021 each, fixed geometry,
+work, IDs, answers and placement. Stop at first invalid
+sample. Compare 1/0 loan, 2/1 compute and 2/0 combined.
+Require lower means for prompt, first T and done, four
+prompt wins and no higher mean generation with three
+nonlosing generation pairs for 2/1 and 2/0 on each task.
+Keep each task even on a performance loss. Review the
+private build at first failure or after both workloads.
