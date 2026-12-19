@@ -28974,3 +28974,29 @@ Verified the published build and generated sources under
 lock. Retired 16 products totaling 176021122 bytes and
 their private root. Restored the pretrial controller.
 Rebuild and repin for the next transfer comparison.
+
+##### Mapped expert expansion build
+
+The GDN and signed plane trial still requests 16803227648
+bytes of explicit expert uploads per prompt. At the old
+6.49 GB/s fenced rate that is 2.59 s of service if the
+rate holds. Test reading host USM directly from the
+existing expansion and unit-scale kernels. PCIe reads
+remain and split experts and repeated scales can amplify
+them. No change to the qualified in-order queue, driver
+settings, execution order or decode.
+
+Private sweep mode 5 with retained records. Path 0 current.
+1 two host slabs with explicit wait before recycling at
+the next layer routing boundary. The worker owns the other
+parity, so it need not wait for this upload. 2 same staging,
+direct miss pointers, keep unused device slab for control.
+3 also omit that 496500736 B allocation. Wait on the worker
+before consuming each slab, drain before freeing. Compare
+all records after a device round trip and for mapped arms
+take direct audit inputs from original file via the unused
+expansion scratch before each expansion. In-order execution
+protects this alias. Mapped bytes count unique missing record
+payloads only. Same G25, overlay and published engine.py
+recipe. Recompile private units including sweep. Hold 16
+products through the two comparisons or first failure.
