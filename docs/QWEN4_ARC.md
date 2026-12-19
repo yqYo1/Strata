@@ -30049,3 +30049,9 @@ This violates the intended labels contract. No speed or
 ID gate pass. Move observation to actual emission, log
 the replay totals and repeat both tasks in full. Retire
 /tmp/strata-row-engine-h09c7wbn after verification.
+
+Retired 16 verified products (176107473 bytes).
+Rebuild with the identical recipe. Observe after increment
+of produced_n in the emission loop. This excludes the
+unemitted bonus row for both EOS and length termination.
+Repeat the original comparison and terminal replay gates.

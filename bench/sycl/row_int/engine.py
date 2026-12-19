@@ -318,10 +318,9 @@ def sources():
                             drafts.size()<7 || dprob.size()<7) throw std::runtime_error("calibration source");
                         T=row_cal.width(drafts.data(),dprob.data(),T,S_mtp,int(produced_n));
                     }"""),
-            ("                draft_accepted += prefix.accepted;",r"""
-                draft_accepted += prefix.accepted;
-                if (row_cal.enabled)
-                    for (int j=0;j<=a;++j) row_cal.observe(outv[size_t(j)]);"""),
+            ("                    if (sfx_on) sfx.append(outv[(size_t) i]);",r"""
+                    if (row_cal.enabled) row_cal.observe(outv[size_t(i)]);
+                    if (sfx_on) sfx.append(outv[(size_t) i]);"""),
             ("""if (!drive.d.usage.empty() && !ajob && pending.empty() && ((rounds + 1) % o.adapt_every) == 0) {
                     auto usnap = snapshot_usage();
                     if (sycl_mirror_adapt()) adapt_ok = adapt(usnap);
