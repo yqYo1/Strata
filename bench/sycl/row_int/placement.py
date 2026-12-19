@@ -17,7 +17,7 @@ from observe import MODEL, PROFILE, WORK, assets, launch, request
 from run import ROOT, git
 from sweep import OVERLAY, READY, stamp
 
-REV="d807b3976f91daf262c2314ad73fba45081a2d55"
+REV="685ef79448aa906df883cb174d8c437c276ac615"
 PRODUCTS={
   "engine_device.o": [
     296712,
@@ -41,15 +41,15 @@ PRODUCTS={
   ],
   "expert_source.o": [
     477416,
-    "45f1d90272c639de7b32207e4028cbf5b3cf561d6ba9061c61e7af0f8158feb2"
+    "bd3ede00d4fc33f2cebdbc573eb08424053b9146980b4ed4dff7ed57608db472"
   ],
   "generate.cpp": [
-    1014123,
-    "edd6b06bf47d0bcb18f30eb4bbf28b93e34b38526e2567bfa9bdfba295f0a073"
+    1014339,
+    "783ceaae4e4440ac6b85b7317ccdc04a8de8ee0539615f223432a984950148df"
   ],
   "generate.o": [
-    2378816,
-    "6148b9a148a6a695d689983ac210862c10c3a51c2f91cd66fd7712b2297c8719"
+    2387144,
+    "80346fb2169b5363bbafea5461774a418fead43cc632c23bcf1c20568f443609"
   ],
   "prefill.cpp": [
     509262,
@@ -57,7 +57,7 @@ PRODUCTS={
   ],
   "prefill.o": [
     1424656,
-    "80ffd97288da3a8359410b8201d4812f822b4912c5b54baec79d2ae3cc0015a0"
+    "d66caeac66aca004a653b16ba4b165c429a554fd6c6991eed7037fd6e720deea"
   ],
   "qsa_prompt_attn_esimd.dp.cpp": [
     47880,
@@ -65,11 +65,11 @@ PRODUCTS={
   ],
   "qsa_prompt_attn_esimd.dp.o": [
     724064,
-    "a17887c8592ef21b89eaaaca7a95d4a67be1e9709a0c6ced34dc848b4d8fe313"
+    "7c006e3496d0f6ce5124650e096a00d6d7e7278cb55aa263a59a2d2958353053"
   ],
   "strata": [
-    167281024,
-    "eeeed4b04dc34c04e816dde3783c5500ef0bddb2218a5139ba24ea0851280307"
+    167281008,
+    "dbcba1982516fb8fab4522bb47479d5bc81d92d4aa6a06c740ac7d85a5a75492"
   ],
   "sweep.o": [
     588704,
@@ -81,7 +81,7 @@ PRODUCTS={
   ],
   "verify.o": [
     945000,
-    "aaa4c961d9e6c84e8e5dc0d2cd7850333b065d54e87df3874ad6f8af161dcb2e"
+    "dcb1ae0843543986db9ee96baf1261256b16156ca57f52180bd1ce219b4ff550"
   ]
 }
 
@@ -221,7 +221,7 @@ def compare_chunks(stderr,case,loans):
 
 def trial(profile,wire,cache=None,adapt=0,audit=False,native=False,swaps=96,profile_swaps=False,trace=None,
           pool_mode=0,profile_time=False,confidence="0.6",policy=0,
-          reuse=False,readback=False,clock=False,kv="int8",spans=False,pv=None,chunk_case=None,loans=None,cap_ple=False,gate=None,report=None,words=None,upload=None,first_stage=None):
+          reuse=False,readback=False,clock=False,kv="int8",spans=False,pv=None,chunk_case=None,loans=None,cap_ple=False,gate=None,report=None,words=None,upload=None,first_stage=None,widths=False):
     args,child=launch()
     args[args.index("--draft-conf")+1]=confidence
     args[args.index("--kv")+1]=kv
@@ -234,6 +234,8 @@ def trial(profile,wire,cache=None,adapt=0,audit=False,native=False,swaps=96,prof
         child["STRATA_ROW_WORDS"]=str(words)
         child["STRATA_ROW_UPLOAD"]=str(upload)
         child["STRATA_ROW_FIRST"]=str(first_stage)
+    if widths:
+        child["STRATA_ROW_WIDTHS"]="1"
     if cache:
         args[args.index("--expert-cache")+1]=str(cache)
         del child["STRATA_ROW_CHECK_COPY"],child["STRATA_DOORBELL_CHECK"],child["UR_ENABLE_LAYERS"]
@@ -475,6 +477,28 @@ def trial(profile,wire,cache=None,adapt=0,audit=False,native=False,swaps=96,prof
         groups=tuple(map(int,re.findall(rb"^ROWGPU visits=\d+ groups=(\d+)$",r.stderr,re.M)))
         check(len(groups)==len(gpu)>0 and loans.setdefault("groups",groups)==groups,"group totals")
         print("report",report,len(groups),groups[-1],flush=True)
+    widths_data=re.findall(rb"^ROWWIDTH (.+)$",r.stderr,re.M)
+    check(len(widths_data)==(8 if widths else 0),"width records")
+    if widths:
+        hits=offers=calls=0
+        measured=0.
+        counts=[]
+        for t,line in enumerate(widths_data,1):
+            fields=line.split()
+            times=list(map(float,fields[1:5]))
+            bins=list(map(int,fields[5:]))
+            print("width",line.decode(),flush=True)
+            check(int(fields[0])==t and len(bins)==8 and min(bins)>=0 and not any(bins[t:])
+                  and min(times)>=0 and (min(times)>0 if sum(bins) else sum(times)==0),"width fields")
+            measured+=sum(times)
+            counts.append(bins)
+            calls+=sum(bins)
+            hits+=sum(i*n for i,n in enumerate(bins))
+            offers+=(t-1)*sum(bins)
+        print("gap ms",float(d[4])-measured,flush=True)
+        check(loans.setdefault("widths",counts)==counts and calls==len(gpu) and
+              hits==int(d[6]) and offers==int(d[7]) and (calls+offers)*320==int(d[10])
+              and 0.90*float(d[4])<=measured<=float(d[4])+0.1,"width coverage")
     result=(slots,tokens,d[6:8],d[10],gpu),int(d[9])
     if os.getenv("STRATA_ROW_CAPACITY") in ("summary","regular"):
         check(route.endswith(f" slots={2488-prefix} capacity={cap_bytes} refilled={2488-prefix}".encode()) and
@@ -585,7 +609,8 @@ def main():
             check(mode=="regular" or pv_series,"tag workload")
             order=[(int(v),"0.4",False,i<4) for i,v in enumerate("01100110")]
         localize=reuse_series and os.getenv("STRATA_ROW_REPEAT")=="ple-boundary"
-        reports=reuse_series and os.getenv("STRATA_ROW_REPEAT")=="first"
+        attribution=reuse_series and os.getenv("STRATA_ROW_REPEAT")=="widths"
+        reports=attribution or (reuse_series and os.getenv("STRATA_ROW_REPEAT")=="first")
         gate_trial=reports or (reuse_series and os.getenv("STRATA_ROW_REPEAT")=="gate")
         chunks=gate_trial or localize or (reuse_series and os.getenv("STRATA_ROW_REPEAT") in ("chunks","matched"))
         if chunks:
@@ -600,6 +625,8 @@ def main():
                 order=[(int(v),"0.4",False,False) for v in "345012120201210102021"]
             if reports:
                 order=[(int(v),"0.4",False,False) for v in "456"+"012120201210102021"]
+            if attribution:
+                order=[(int(v),"0.4",False,False) for v in "62222"]
         if dynamic:
             arms=[0,1,2,3,4]
             order=[(arm,"0.4",False,i<len(arms)) for i,arm in enumerate(arms+arms+arms[::-1])]
@@ -608,7 +635,7 @@ def main():
         for ordinal,(arm,conf,audit,profile_time) in enumerate(order):
             verify()
             check(stamp(paths)==baseline,"assets")
-            print("launch",mode,arm,"audit" if audit or (chunks and arm>=(4 if reports else 3)) else "profile" if profile_time else "clean",flush=True)
+            print("launch",mode,arm,"widths" if attribution and ordinal in (2,3) else "audit" if audit or (chunks and arm>=(4 if reports else 3)) else "profile" if profile_time else "clean",flush=True)
             cap=96 if mode=="regular" else 16
             interval=arm if mode=="regular" else 4
             if dynamic:
@@ -628,7 +655,7 @@ def main():
                 cap_ple=gate_trial or (localize and arm==8),gate=2 if reports else arm%3 if gate_trial else None,
                 report=(2 if arm>=4 else 1) if reports else None,
                 words=2 if reports else None,upload=2 if reports else None,
-                first_stage=arm%4 if reports else None)
+                first_stage=arm%4 if reports else None,widths=attribution and ordinal in (2,3))
             data=hashlib.sha256(b",".join(tokens)).hexdigest()
             if reference is None:
                 reference=tokens

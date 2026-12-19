@@ -31031,3 +31031,17 @@ The interval after tw3 remains unclassified. Emit only once
 per request. Position rates are conditional on proposals and
 earlier acceptance. No causal marginal cost or speed claim.
 Review products at guard failure or after position analysis.
+
+##### Width accounting comparison
+
+At 685ef79448aa906df883cb174d8c437c276ac615 167281008 bytes
+dbcba1982516fb8fab4522bb47479d5bc81d92d4aa6a06c740ac7d85a5a75492.
+Repeat joint 2 settings including first 2 and raw 0.4.
+Run placement.py reuse widths, summary then regular. In each
+task audit 6 then clean, measured, measured, clean, all arm 2
+independent processes. Stop on errors or ID, placement, work,
+audit or count mismatch. Require equal histograms and 90 to
+100 percent coverage within printed precision. Withhold timing
+attribution if measured generation mean differs by over 2 percent
+from clean. Keep counts independently. No adoption screen.
+Review at stop or after both tasks.
