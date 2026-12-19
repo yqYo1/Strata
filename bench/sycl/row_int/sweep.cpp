@@ -86,6 +86,7 @@ struct Sweep {
     uint8_t* weights;
     uint8_t* stage=nullptr;
     std::future<void> pending;
+    int planes=0;
     bool check_copy=std::getenv("STRATA_ROW_CHECK_COPY")!=nullptr;
     bool profile=std::getenv("STRATA_ROW_CLOCK")!=nullptr;
     using Clock=std::chrono::steady_clock;
@@ -135,7 +136,11 @@ struct Sweep {
         links=allocate<pp::Link>(8192);
         bad=allocate<int>(1);
         scratch=allocate<uint32_t>(pp::byte_scratch_words);
-        if(mode==3) reference=allocate<float>(8192*2048);
+        if(auto v=std::getenv("STRATA_ROW_PLANES")) {
+            if(mode!=5 || v[0]<'0' || v[0]>'8' || v[1]) throw std::runtime_error("plane mode");
+            planes=v[0]-'0';
+        }
+        if(mode==3 || planes==8) reference=allocate<float>(8192*2048);
         if(mode>=4) {
             stage=sycl::aligned_alloc_host<uint8_t>(64,256*Layout::stride(5),q);
             if(!stage) throw std::bad_alloc();
@@ -278,7 +283,7 @@ void group(Sweep& s,int first,int rows,int count,const int* ids,const int* sizes
                     sycl::access::address_space::global_space>(*bad).store(1);
         });
     };
-    if(s.mode==1 || s.mode==3) {
+    if(s.mode==1 || s.mode==3 || s.planes==8) {
         auto direct=[&]<int tiles>() {
             pp::grouped<2,tiles,32,4,128>(q,s.layer,g,nullptr,dt,s.device_signs,panels,
                                            1088,s.reference?s.reference:y,s.bank);
@@ -287,17 +292,31 @@ void group(Sweep& s,int first,int rows,int count,const int* ids,const int* sizes
         else direct.template operator()<2>();
         flags();
     }
-    if(s.mode!=1) {
-        pp::grouped_bytes(q,s.layer,g,dt,s.device_signs,panels,1088,y,s.bank,
-                          s.scratch,pp::byte_scratch_words);
+    auto run=[&]<int gate,int down,int wide>() {
+        pp::grouped_bytes<gate,down,wide>(q,s.layer,g,dt,s.device_signs,panels,1088,y,s.bank,
+                                          s.scratch,pp::byte_scratch_words);
         flags();
-    }
-    if(auto ref=s.reference) {
-        q.parallel_for(sycl::range<1>(rows*2048),[=](sycl::id<1> i) {
-            if(!sycl::isfinite(y[i]) || sycl::bit_cast<uint32_t>(ref[i])!=sycl::bit_cast<uint32_t>(y[i]))
-                sycl::atomic_ref<int,sycl::memory_order::relaxed,sycl::memory_scope::device,
-                    sycl::access::address_space::global_space>(*bad).store(1);
-        });
+        if(auto ref=s.reference) {
+            q.parallel_for(sycl::range<1>(rows*2048),[=](sycl::id<1> i) {
+                if(!sycl::isfinite(y[i]) || sycl::bit_cast<uint32_t>(ref[i])!=sycl::bit_cast<uint32_t>(y[i]))
+                    sycl::atomic_ref<int,sycl::memory_order::relaxed,sycl::memory_scope::device,
+                        sycl::access::address_space::global_space>(*bad).store(1);
+            });
+        }
+    };
+    if(s.mode!=1) {
+        for(int i=s.planes==8?0:s.planes;i<=(s.planes==8?7:s.planes);++i) {
+            switch(i) {
+            case 0: run.template operator()<0,0,0>(); break;
+            case 1: run.template operator()<1,0,0>(); break;
+            case 2: run.template operator()<2,0,0>(); break;
+            case 3: run.template operator()<0,1,0>(); break;
+            case 4: run.template operator()<0,2,0>(); break;
+            case 5: run.template operator()<2,2,0>(); break;
+            case 6: run.template operator()<0,0,1>(); break;
+            case 7: run.template operator()<2,2,1>(); break;
+            }
+        }
     }
     auto plan=s.plan.data()+first;
     pp::link_rows(rows,tok,s.last.data(),plan);
@@ -314,6 +333,7 @@ void finish(Sweep& s) {
     if(bad || s.layer!=39 || s.offset!=hits || (s.cache.empty() && s.reused!=(s.resident?tail_bytes:0)) ||
        s.sent+s.reused!=Layout::total_bytes)
         throw std::runtime_error("invalid row sweep");
+    std::fprintf(stderr,"ROWPLANES %d %d\n",s.planes,hits*40);
     if(s.profile) std::fprintf(stderr,"ROWCLOCK prep_ms=%.3f h2d_ms=%.3f work_ms=%.3f\n",
                                s.prepare_ms,s.copy_ms,s.work_ms);
     if(s.check_copy) std::fprintf(stderr,"ROWCOPY checked=%zu\n",s.sent+s.reused);

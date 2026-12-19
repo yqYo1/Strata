@@ -28577,3 +28577,27 @@ Verified the published FWHT inputs, reconstructed sources and
 16 products under lock. Removed 176064610 bytes and the private
 root after both comparisons. Restored pretrial sources and
 controller. Individual samples remain in 178c710c14.
+
+##### Prefill signed high plane build
+
+Row-v1 expert span about 5.84 s at 32768 with reuse,
+including transfers. For each 32 x 16 weight tile the
+two byte planes request 1024 B for 32 output rows.
+On M4 the integer coefficient (2v-15-bias)*gain lies
+in [-558,589]. Store its low eight bits unchanged and
+its signed upper byte as s4. Request 768 B, identical
+int32 reconstruction and allocation. No DRAM saturation
+claim. M6 keeps s8. New local implementation in the
+private sweep only. Same G25 and overlay, published
+HEAD engine.py recipe, recompile sweep (only linked
+prefill header consumer) and all other private objects.
+No changes to model or decode.
+
+0 current, 1 expand eight per lane on gate/up,
+2 also compact gate/up, 3 and 4 analogous on M4 down,
+5 both compact, 6 eight per lane M6 down, 7 both
+compact and M6 expansion. 8 compares all eight
+against the separate direct integer DPAS path on
+every routed output and checks finite values. Verify
+16 products and pin before launch. Review for retirement
+at failure or after matched prompt and decode checks.

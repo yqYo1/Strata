@@ -282,12 +282,49 @@ inline void grouped(sycl::queue& q,int layer,Group group,const uint16_t* input,c
 // In-order queue scratch is shared by the gate/up pair and down.
 // Two VNNI byte planes preserve each signed coefficient exactly.
 inline constexpr size_t byte_scratch_words=16*Layout::weights;
-template<bool down,bool six>
+template<bool down,bool six,int format=0>
 inline void byte_product(uint32_t* scratch,sycl::queue& q,Group group,Panel* panels,float* output) {
     // One word per four consecutive K coefficients in each byte plane.
     // Slot indices are local to the group and consumed on the same queue.
     constexpr int words=Layout::weights/4, roles=down?1:2;
-    q.parallel_for(sycl::range<1>(group.count*roles*words),[=](sycl::id<1> id) {
+    static_assert(format>=0 && format<=2 && !(six && format==2));
+    if constexpr(format!=0) {
+        // Consume one original u4 word per lane. Its two byte quads
+        // occupy consecutive VNNI rows. For four-bit weights only,
+        // gain <= 31 and -4 <= bias <= 3 imply -558 <= c <= 589.
+        // Thus the signed upper byte fits in [-3,2] without rounding.
+        q.parallel_for(sycl::range<1>(group.count*roles*words/2),[=](sycl::id<1> id) {
+            int idx=id[0], slot=idx/(words/2), i=idx%(words/2);
+            auto base=group.weight[slot/roles]+(down?2:slot%roles)*Layout::gate_bytes;
+            int w=i/64, lane=i%16, pack=i/16%4;
+            auto tags=base+Layout::weights/2+(six?Layout::weights/4:0);
+            int tag=tags[16*w+lane], bias=((tag&7)^4)-4;
+            uint32_t lo=reinterpret_cast<const uint32_t*>(base)[i], hi=0;
+            if constexpr(six)
+                hi=reinterpret_cast<const uint32_t*>(base+Layout::weights/2)
+                    [32*w+16*(pack/2)+lane]>>(16*(pack%2));
+            uint32_t upper=0;
+            auto dst=scratch+2*slot*words;
+#pragma unroll
+            for(int half=0;half<2;++half) {
+                uint32_t lower=0,full=0;
+#pragma unroll
+                for(int j=0;j<4;++j) {
+                    int k=4*half+j;
+                    int v=int((lo>>(4*k))&15);
+                    if constexpr(six) v+=16*(int(((hi>>(2*k))&3)^2)-2);
+                    uint32_t c=(tag>>3)*(2*v+(six?1-4*bias:-15-bias));
+                    lower|=(c&255)<<(8*j);
+                    if constexpr(format==2) upper|=((c>>8)&15)<<(4*k);
+                    else full|=((c>>8)&255)<<(8*j);
+                }
+                int out=w*128+32*pack+16*half+lane;
+                dst[out]=lower;
+                if constexpr(format==1) dst[words+out]=full;
+            }
+            if constexpr(format==2) dst[words+i]=upper;
+        });
+    } else q.parallel_for(sycl::range<1>(group.count*roles*words),[=](sycl::id<1> id) {
         int idx=id[0], slot=idx/words, i=idx%words;
         int role=down?2:slot%roles;
         auto base=group.weight[slot/roles]+role*Layout::gate_bytes;
@@ -343,14 +380,15 @@ inline void byte_product(uint32_t* scratch,sycl::queue& q,Group group,Panel* pan
         for(int t=0;t<groups;++t) {
             int w=strip*groups+t;
             auto lo=esimd::block_load<uint32_t,128>(low+128*w);
-            auto hi=esimd::block_load<uint32_t,128>(high+128*w);
+            constexpr int high_words=format==2?64:128;
+            auto hi=esimd::block_load<uint32_t,high_words>(high+high_words*w);
 #pragma unroll
             for(int b=0;b<reuse;++b) {
                 auto a=esimd::block_load<int32_t,64>(p[b].a+64*t);
                 acc[b]=esimd::xmx::dpas<8,8,int32_t,int32_t,uint32_t,int32_t,
                     Precision::u8,Precision::s8>(acc[b],lo,a);
                 upper[b]=esimd::xmx::dpas<8,8,int32_t,int32_t,uint32_t,int32_t,
-                    Precision::s8,Precision::s8>(upper[b],hi,a);
+                    (format==2?Precision::s4:Precision::s8),Precision::s8>(upper[b],hi,a);
             }
         }
 #pragma unroll
@@ -374,6 +412,7 @@ inline void byte_product(uint32_t* scratch,sycl::queue& q,Group group,Panel* pan
     });
 }
 
+template<int gate=0,int down=0,int wide=0>
 inline void grouped_bytes(sycl::queue& q,int layer,Group group,const int* tok,const float* signs,
                           Panel* panels,size_t capacity,float* output,const Token* bank,
                           uint32_t* scratch,size_t words) {
@@ -382,10 +421,10 @@ inline void grouped_bytes(sycl::queue& q,int layer,Group group,const int* tok,co
        capacity<size_t(group.padded[group.count]/8))
         throw std::invalid_argument("row prefill byte arguments");
     gather<128>(q,group,tok,bank,panels);
-    byte_product<false,false>(scratch,q,group,panels,output);
+    byte_product<false,false,gate>(scratch,q,group,panels,output);
     pack<true,32,4>(q,group,nullptr,tok,signs+layer*2560+2048,panels);
-    if(layer<5) byte_product<true,false>(scratch,q,group,panels,output);
-    else byte_product<true,true>(scratch,q,group,panels,output);
+    if(layer<5) byte_product<true,false,down>(scratch,q,group,panels,output);
+    else byte_product<true,true,wide>(scratch,q,group,panels,output);
 }
 
 // Build disjoint forward chains in the exact order of the compact rows.
