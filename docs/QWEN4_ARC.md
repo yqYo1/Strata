@@ -28172,3 +28172,28 @@ pins, keep validated fallback, G25 and overlay.
 Verified generated units, recipe, sources and products.
 Retired 16 products totaling 175492626 bytes. Indexed
 four clean groups at 60d95a1d8a. No runtime change.
+
+##### GPU decode word packing build
+
+Previous column splits moved nearly all measured CPU savings
+into notification wait. On the device, verifier post waits
+for plan publication before resident projection. It waits
+for CPU output rows after GPU expert work. Reducing device
+work before that join may shorten the exposed wait. Test
+decode activation packing alone. Existing input and hidden
+quantizers serialize 32 conversions per active lane with
+64/256 or 16/256 participating. Local prefill c7c0216b1a
+found a gain on larger shapes. Apply the concept separately
+to the decode layout, preserving FWHT and arithmetic. One
+word per participating lane per step, XOR reduction inside
+eight lanes for each correction sum. Intel subgroup sizes
+8,16,32 only, all divide 128 and 256. No occupancy claim.
+
+Independent bits for input and hidden. Mode 4 compares
+both with separate reference scratch using the local
+5894ccce07 comparison approach. Check packed words, sums,
+steps, validity and all gate/up/down bits. Original G25
+objects, engine.py published HEAD, rebuild all private
+units including engine_device, sole linked device-header
+consumer. No prefill edits. Keep 16 products for the two
+workloads, review on failure or completion.
