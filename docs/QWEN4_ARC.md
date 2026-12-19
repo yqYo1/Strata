@@ -29471,3 +29471,162 @@ Original sources and manifests remain reachable on
 feature/sycl. No production or default change. Keep unified
 fallback, native opt control, G25 panel and the checked row
 overlay for the next Unbound comparison.
+
+##### Split the layer 1 boundary
+
+Recover the owned private subchunk probe at fccad16d98
+and the same G25 recipe and 32768-row workload. Replace
+duplicate HC down and router calculations with direct
+2048-row calls inside the 4096 arm. Compare previous R,
+combined expert output, inject, updated residual, gathered
+PLE embedding, PLE key and value before postprocessing,
+then R after PLE. Hold the cache loan fixed. Separately
+cap the PLE batch at 2048 to test its contribution. Do
+not infer a speed gain from the synchronized probes.
+Review the new build for retirement or a clean matched
+test at first failure or completion.
+
+##### PLE boundary plan
+
+Pin 76ed65e0c60c79060770fbf4825999195b291396 with 16 products.
+Use STRATA_ROW_REPEAT=ple-boundary and regular reuse
+settings as in router replay. Independent processes
+458854. Arm 4 control, 5 matched HC and router, 8 also
+caps PLE. Require 2944 checksums per run, exact within-arm
+repeats including work, matching layer-zero HC and router
+checks, original 4 and replay 5 ID and work records, PLE
+batch 2048/4096/2048, same 128-line answer, all loan,
+readback, expert and PV audit checks as before. Stop on
+first failure. Only consider an exact-match speed test
+for an arm that reproduces all control checksums and work.
+
+##### PLE trace shape failure
+
+db501b367a5aa1e740b3d630eb0ed068fc5cecff stopped on the first
+regular 4 audit after residual and embedding. Actual
+workspace limits the PLE batch to 1910, so trace_rows
+threw on its 2048 alignment check before generation. No
+GPU fault reported, no valid comparison. Retire
+/tmp/strata-row-engine-h5j75o9_ after verification. Preserve
+the real workspace-dependent partitions in the reference,
+assemble traces across calls, and replay the actual
+1910+138 partition inside each 2048 half.
+
+Verified and retired 16 incomplete probe products
+(176087331 bytes). Rebuild with contiguous partial
+checksums across actual PLE calls, keeping the native
+workspace limit except in the matched arm where the
+1910+138 partition repeats twice. Record each call's
+offset, rows and capacity. Review after the same comparison.
+
+Pin 3cd89328bde9fd6019791d93a3b706e53ffe171e and 16 new products.
+Repeat 458854 from scratch with the previous criteria
+except PLE geometry. Require capacity 1910 on 4, same
+reported capacity between 1910 and 4096 on 5 and 8,
+native partition on 4 and 5, matched 1910+138 on 8,
+ordered coverage of all 32768 rows in each case.
+
+##### PLE partition result and matched throughput screen
+
+e3ec16df0a passed 458854. At 4096, PLE runs 3821+275.
+With HC and router already matched, previous R, combined
+expert output, inject, residual, embedding and key matched.
+Value first differed in all 16 slices (first 2d9fd56b3224c824
+vs c5dd189efe321cd8), 150/184 groups differed. Replaying
+1910+138 twice restored all 2944 checksums and the original
+1805 IDs, drafts 1570/1584, hits 534992/582080, 235 GPU
+records on both runs. All six answers identical. This
+isolates a PLE shape effect without establishing the
+library reduction tree or correctness for other inputs.
+
+Use the same 3cd89328bd build with STRATA_ROW_REPEAT=matched,
+no row tracing. Pin HC down, router and PLE partitions to
+the control for 4096, all other stages run at 4096. This
+tests larger compute chunks subject to exact arithmetic
+constraints. Reuse the inner chunk plan, clean regular
+then summary, summary first audits 345. Independent first
+requests 012 120 201 210 102 021 each, fixed geometry,
+work, IDs, answers and placement. Stop at first invalid
+sample. Compare 1/0 loan, 2/1 compute and 2/0 combined.
+Require lower means for prompt, first T and done, four
+prompt wins and no higher mean generation with three
+nonlosing generation pairs for 2/1 and 2/0 on each task.
+Keep each task even on a performance loss. Review the
+private build at first failure or after both workloads.
+
+##### Matched inner chunk results
+
+Build 3cd89328bde9fd6019791d93a3b706e53ffe171e, plan
+d964f4b290f73c48681083ac7063e4cb8e7154e3, executable
+167129224 bytes SHA256
+604889d2e8b3a23bd8c4ef25fee968dc710cf964e9efca092e2b14596b1a3161.
+Both controllers completed. IDs, work, cache refill and
+summary audits passed. Control 1425 retained, 16803227648
+bytes requested. Both enlarged arms 1211 retained and
+17210406912 bytes requested. This adds 407179264 bytes
+of requested uploads, not measured PCIe traffic.
+
+Regular prompt means 15711.53/15849.30/15540.27 ms.
+Loan costs 137.77 ms. Compute saves 309.03 ms. Net saves
+171.27 ms and 178.59 ms to done. Generation differences
+2/1 and 2/0 -64.98 and -8.57 ms, 5 and 4 nonlosing.
+Regular passes. Summary means 15713.77/15879.78/15550.77.
+Loan costs 166.02 ms. Compute saves 329.02 ms. Net saves
+163.00 ms and 274.00 ms to done. Summary 2/0 generation
+-110.77 ms, six wins. Summary 2/1 generation +23.75 ms,
+only one win. Both compute and combined comparisons on
+both tasks won all six prompt, first T and done pairs.
+The summary 2/1 generation gate failed. Preserve the
+prefill gain for further isolation, no adoption. Check
+workspace lifetime and reduce the loan before retesting.
+Retire /tmp/strata-row-engine-quy58q98 after recipe verification.
+Columns are task, arm, scope, prompt ms, pp, first T s,
+generation ms, tg and done s. Audits excluded from means.
+
+    regular 0 clean 15665.1 2091.9 15.724315 11900.7 151.7 27.577657
+    regular 1 clean 15894.8 2061.6 15.955434 11906.1 151.6 27.813248
+    regular 2 clean 15549.3 2107.4 15.610757 11887.1 151.8 27.450772
+    regular 1 clean 15849.9 2067.5 15.911133 12211.3 147.8 28.07439
+    regular 2 clean 15560 2106 15.619795 11909.5 151.6 27.482149
+    regular 0 clean 15682.1 2089.6 15.742265 11918 151.5 27.612449
+    regular 2 clean 15529.9 2110.1 15.592715 11867.5 152.1 27.413501
+    regular 0 clean 15700.1 2087.2 15.760621 11928.4 151.3 27.64247
+    regular 1 clean 15824.8 2070.7 15.885057 11958.7 150.9 27.796169
+    regular 2 clean 15520.9 2111.3 15.583846 11897 151.7 27.432376
+    regular 1 clean 15837.9 2069 15.898252 11909.5 151.6 27.760296
+    regular 0 clean 15724 2084 15.783127 11886.7 151.9 27.622754
+    regular 1 clean 15820.2 2071.3 15.879492 11884.9 151.9 27.717202
+    regular 0 clean 15801.6 2073.8 15.861425 11899.5 151.7 27.712882
+    regular 2 clean 15520.2 2111.4 15.58122 11927 151.3 27.459487
+    regular 0 clean 15696.3 2087.7 15.755577 11912.5 151.5 27.621217
+    regular 2 clean 15561.3 2105.8 15.619884 11906.3 151.6 27.479616
+    regular 1 clean 15868.2 2065.1 15.927263 11913.8 151.5 27.794542
+    summary 3 audit 38238.2 857 38.298559 40326.4 71.7 78.577262
+    summary 4 audit 38396.5 853.4 38.457051 40379.8 71.6 78.788699
+    summary 5 audit 37890 864.8 37.950065 40514.3 71.4 78.416739
+    summary 0 clean 15725.6 2083.8 15.788248 40287.9 71.8 56.026513
+    summary 1 clean 15864.7 2065.5 15.927475 40034.3 72.2 55.911906
+    summary 2 clean 15568.8 2104.8 15.629176 40158.5 72 55.739896
+    summary 1 clean 15894.4 2061.7 15.955695 40192.7 72 56.099433
+    summary 2 clean 15558.2 2106.2 15.618993 40035.3 72.2 55.606594
+    summary 0 clean 15756.2 2079.7 15.815962 40187.7 72 55.956259
+    summary 2 clean 15549.1 2107.5 15.610022 40237.6 71.9 55.799156
+    summary 0 clean 15672.8 2090.8 15.734554 40367.4 71.6 56.053797
+    summary 1 clean 15881.4 2063.4 15.940881 40116.3 72.1 56.009981
+    summary 2 clean 15515.7 2112 15.576422 40136.6 72.1 55.664729
+    summary 1 clean 15856.1 2066.6 15.915777 40087.8 72.1 55.95592
+    summary 0 clean 15731.8 2083 15.796059 40229.1 71.9 55.973441
+    summary 1 clean 15925.8 2057.6 15.984665 40145.7 72 56.083444
+    summary 0 clean 15715.5 2085.1 15.775579 40276.6 71.8 56.004515
+    summary 2 clean 15582.2 2103 15.641811 40147.6 72 55.742268
+    summary 0 clean 15680.7 2089.8 15.741244 40149.3 72 55.842861
+    summary 2 clean 15530.6 2110 15.590979 40117.8 72.1 55.660771
+    summary 1 clean 15856.3 2066.6 15.91646 40114.1 72.1 55.983277
+
+Verified original inputs and removed all 16 diagnostic
+products (176095271 bytes). Restored private trial files
+to 58db8605ff. Retain the measured revisions for a follow-up
+testing reuse of the 128 MiB HC gate allocation in the
+4096-row layer-major path. Verify in-order lifetimes and
+actual cache reservations. G25 panel, native control,
+unified fallback and the row overlay remain required.
