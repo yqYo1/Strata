@@ -61,7 +61,6 @@ struct Sweep {
     const uint8_t* record(int e) const {
         return cache.empty()?current()+e*Layout::stride(layer):cache[layer].records[e];
     }
-    uint8_t* slab(int l) const { return (host_path && (l&1))?alternate:stage; }
     void prepare(int l) {
         const auto* src=map+Layout::offset(l);
         auto stride=Layout::stride(l);
@@ -73,7 +72,7 @@ struct Sweep {
         for(int i=0;i<batch.count;) {
             int first=i++;
             while(i<batch.count && batch.misses[i]==batch.misses[i-1]+1) ++i;
-            std::memcpy(slab(l)+first*stride,src+batch.misses[first]*stride,(i-first)*stride);
+            std::memcpy(stage+first*stride,src+batch.misses[first]*stride,(i-first)*stride);
         }
     }
     sycl::queue& q;
@@ -84,10 +83,7 @@ struct Sweep {
     std::vector<pp::Link> plan;
     std::vector<int> last;
     const uint8_t* map=nullptr;
-    int host_path=0;
-    size_t mapped=0;
-    uint8_t* alternate=nullptr;
-    uint8_t* weights=nullptr;
+    uint8_t* weights;
     uint8_t* stage=nullptr;
     std::future<void> pending;
     int planes=0;
@@ -107,7 +103,7 @@ struct Sweep {
     uint32_t* scratch=nullptr;
 
     explicit Sweep(sycl::queue& queue,int route):q(queue),mode(route),signs(Layout::sign_count),
-        plan(hits),last(n,-1) { owned.reserve(10); }
+        plan(hits),last(n,-1) { owned.reserve(9); }
     ~Sweep() {
         if(pending.valid()) pending.wait();
         q.wait();
@@ -122,22 +118,18 @@ struct Sweep {
         return p;
     }
     void init(std::filesystem::path root) {
-        auto file=root/"experts.bin";
+        auto path=root/"experts.bin";
         std::ifstream h(root/"native_experts.txt"),s(root/"row-signs.bin",std::ios::binary);
         if(!s.read(reinterpret_cast<char*>(signs.data()),signs.size()*4) || s.peek()!=EOF)
             throw std::runtime_error("row signs");
-        Layout::validate(h,std::filesystem::file_size(file),signs);
-        int fd=::open(file.c_str(),O_RDONLY);
+        Layout::validate(h,std::filesystem::file_size(path),signs);
+        int fd=::open(path.c_str(),O_RDONLY);
         if(fd<0) throw std::runtime_error("row open");
         auto p=mmap(nullptr,Layout::total_bytes,PROT_READ,MAP_PRIVATE,fd,0);
         ::close(fd);
         if(p==MAP_FAILED) throw std::runtime_error("row mmap");
         map=static_cast<const uint8_t*>(p);
-        if(auto v=std::getenv("STRATA_ROW_HOST_PATH")) {
-            if(mode!=5 || v[0]<'0' || v[0]>'3' || v[1]) throw std::runtime_error("host path");
-            host_path=v[0]-'0';
-        }
-        if(host_path!=3) weights=allocate<uint8_t>(256*Layout::stride(5));
+        weights=allocate<uint8_t>(256*Layout::stride(5));
         device_signs=allocate<float>(signs.size());
         panels=allocate<pp::Panel>(1088);
         bank=allocate<pp::Token>(n);
@@ -153,17 +145,6 @@ struct Sweep {
             stage=sycl::aligned_alloc_host<uint8_t>(64,256*Layout::stride(5),q);
             if(!stage) throw std::bad_alloc();
             owned.push_back(stage);
-            if(host_path) {
-                if(!q.get_device().has(sycl::aspect::usm_host_allocations) ||
-                   (planes!=7 && planes!=8) || profile)
-                    throw std::runtime_error("host staging prerequisites");
-                alternate=sycl::aligned_alloc_host<uint8_t>(64,256*Layout::stride(5),q);
-                if(!alternate) throw std::bad_alloc();
-                owned.push_back(alternate);
-                for(auto p:{stage,alternate})
-                    if(sycl::get_pointer_type(p,q.get_context())!=sycl::usm::alloc::host)
-                        throw std::runtime_error("host staging context");
-            }
         }
         if(profile && check_copy) throw std::runtime_error("copy observers overlap");
         q.memcpy(device_signs,signs.data(),signs.size()*4);
@@ -205,7 +186,7 @@ void bind_cache(Sweep& s,const uint8_t* const* kept) {
                 b.records[e]=ptr;
                 ++total;
             } else {
-                b.records[e]=(s.host_path>=2?s.slab(l):s.weights)+Layout::stride(l)*b.count;
+                b.records[e]=s.weights+Layout::stride(l)*b.count;
                 b.misses[b.count++]=e;
             }
         }
@@ -215,8 +196,7 @@ void bind_cache(Sweep& s,const uint8_t* const* kept) {
 }
 
 void begin(Sweep& s,int layer,const uint16_t* x) {
-    if((s.host_path && s.cache.empty()) || s.offset!=hits || layer!=s.layer+1 || layer>=40 || !x) throw std::runtime_error("layer order");
-    if(s.host_path && layer>0) s.q.wait_and_throw();
+    if(s.offset!=hits || layer!=s.layer+1 || layer>=40 || !x) throw std::runtime_error("layer order");
     s.layer=layer;
     s.offset=0;
     auto stride=Layout::stride(layer);
@@ -238,10 +218,9 @@ void begin(Sweep& s,int layer,const uint16_t* x) {
         start=Sweep::Clock::now();
     }
     sycl::event uploaded;
-    if(s.host_path>=2) s.mapped+=bytes;
-    else if(cached) s.reused+=bytes;
+    if(cached) s.reused+=bytes;
     else {
-        if(bytes) uploaded=s.q.memcpy(s.weights,s.stage?s.slab(layer):src,bytes);
+        if(bytes) uploaded=s.q.memcpy(s.weights,s.stage?s.stage:src,bytes);
         s.sent+=bytes;
     }
     if(s.profile) {
@@ -249,27 +228,18 @@ void begin(Sweep& s,int layer,const uint16_t* x) {
         s.copy_ms+=Sweep::ms(start);
         s.projected=Sweep::Clock::now();
     }
-    // With two slabs the worker writes the opposite parity. The previous
-    // layer's readers have completed at the in-order routing download
-    // before begin. Wait explicitly before recycling its slab.
-    // With one slab wait on this layer's upload before overwriting it.
+    // The worker owns the single pinned slab only after the prior H2D.
     // The device slab stays in order with all consumers on the same queue.
     if(s.mode>=5 && layer<(s.resident?38:39)) {
         s.pending=std::async(std::launch::async,[&s,layer,uploaded,bytes]() mutable {
-            if(!s.host_path && bytes) uploaded.wait_and_throw();
+            if(bytes) uploaded.wait_and_throw();
             s.prepare(layer+1);
         });
     }
     if(s.check_copy && !s.cache.empty()) {
         std::vector<uint8_t> back(stride);
         for(int e=0;e<256;++e) {
-            auto record=s.record(e);
-            if(s.host_path>=2) {
-                // Force a device round trip even for host pointers.
-                s.q.memcpy(s.scratch,record,stride);
-                record=reinterpret_cast<const uint8_t*>(s.scratch);
-            }
-            s.q.memcpy(back.data(),record,stride).wait_and_throw();
+            s.q.memcpy(back.data(),s.record(e),stride).wait_and_throw();
             if(std::memcmp(back.data(),src+e*stride,stride))
                 throw std::runtime_error("row cache copy mismatch");
         }
@@ -314,21 +284,8 @@ void group(Sweep& s,int first,int rows,int count,const int* ids,const int* sizes
         });
     };
     if(s.mode==1 || s.mode==3 || s.planes==8) {
-        // Direct audit uses device inputs copied independently from
-        // the original file mapping, including the resident records.
-        auto ref_group=g;
-        if(s.host_path>=2) {
-            auto stride=Layout::stride(s.layer);
-            if(size_t(count)*stride>pp::byte_scratch_words*sizeof(uint32_t))
-                throw std::runtime_error("reference scratch");
-            for(int i=0;i<count;++i) {
-                auto ptr=reinterpret_cast<uint8_t*>(s.scratch)+i*stride;
-                q.memcpy(ptr,s.map+Layout::offset(s.layer)+ids[i]*stride,stride);
-                ref_group.weight[i]=ptr;
-            }
-        }
         auto direct=[&]<int tiles>() {
-            pp::grouped<2,tiles,32,4,128>(q,s.layer,ref_group,nullptr,dt,s.device_signs,panels,
+            pp::grouped<2,tiles,32,4,128>(q,s.layer,g,nullptr,dt,s.device_signs,panels,
                                            1088,s.reference?s.reference:y,s.bank);
         };
         if(s.layer<5) direct.template operator()<4>();
@@ -364,13 +321,12 @@ void finish(Sweep& s) {
     int bad=0;
     s.q.memcpy(&bad,s.bad,4).wait_and_throw();
     if(bad || s.layer!=39 || s.offset!=hits || (s.cache.empty() && s.reused!=(s.resident?tail_bytes:0)) ||
-       s.sent+s.mapped+s.reused!=Layout::total_bytes)
+       s.sent+s.reused!=Layout::total_bytes)
         throw std::runtime_error("invalid row sweep");
-    std::fprintf(stderr,"ROWHOST path=%d mapped=%zu\n",s.host_path,s.mapped);
     std::fprintf(stderr,"ROWPLANES %d %d\n",s.planes,hits*40);
     if(s.profile) std::fprintf(stderr,"ROWCLOCK prep_ms=%.3f h2d_ms=%.3f work_ms=%.3f\n",
                                s.prepare_ms,s.copy_ms,s.work_ms);
-    if(s.check_copy) std::fprintf(stderr,"ROWCOPY checked=%zu\n",s.sent+s.mapped+s.reused);
+    if(s.check_copy) std::fprintf(stderr,"ROWCOPY checked=%zu\n",s.sent+s.reused);
     std::fprintf(stderr,"ROWSWEEP mode=%d layers=40 sent=%zu reused=%zu allocated=%zu valid=1\n",
                  s.mode,s.sent,s.reused,s.allocated);
 }

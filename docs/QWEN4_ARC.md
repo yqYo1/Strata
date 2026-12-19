@@ -29168,3 +29168,8 @@ test earlier submission after the routing copy but before
 host bucketing. Keep signed planes, panel, overlay, native
 comparison and validated fallback. Retire /tmp/strata-row-engine-3uclom1a
 after manifest and input verification.
+
+Verified generated inputs and 16 products under lock,
+retired 176030138 bytes and the private root. Restored
+pretrial sweep and placement. Rebuild and repin before
+the routing boundary test.
