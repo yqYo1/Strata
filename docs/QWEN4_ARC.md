@@ -29514,3 +29514,23 @@ work, ID records and repeated oracle summary, original
 control IDs, same exact answer on both. Record subsequent
 cross-shape differences including ID counts. Stop on first
 failure. The extra full call disqualifies speed measurement.
+
+##### HC replay result
+
+Plan 1254ea61cabeb0a90653f5d05e671a48110dddfb passed 4554 including
+the identical 128-line answer and 2832 checksums per
+shape on repeat. Both replays reported 945951/1048576
+changed first projection outputs, max gap 0.0003662109375.
+D and stride 8192, rank 256. Against FP64, full and split
+max errors 2.28556513321e-4 and 9.0315414127e-5, mean
+8.30043113117e-6 and 4.05810113809e-6, max normalized
+3.60948299908e-7 and 2.63707729787e-7. Splitting the same
+operands restores every measured stage until layer 0 FFN
+router, where 16 slices differ in logits and five in IDs
+(first at 2048). 151/177 groups differ. Replay 1807 IDs
+2d3b171ede54a6a996df1e2f087a4d0dc420db1c4d88c90445c95baad683935c,
+101 common, boundary 106, drafts 1569/1593, hits
+537817/585920, 238 GPU records. Shape-sensitive rounding
+is consistent with the data. Library reduction order and
+other layers remain unverified. Retire /tmp/strata-row-engine-57qghwjb
+after verification, classify router changes next.
