@@ -31855,3 +31855,11 @@ profile limit attribution. No mean timing overhead
 over 3%. Neither saturation nor causality established.
 No PP change selected. No application default change.
 Summary remains far below 150 TG.
+
+Indexed 0c9d1a1860. Verified source 8dca929d68 and
+manifest 5ff4284c6f, retired 16 products 176464659 bytes
+in /tmp/strata-row-engine-ia_g0b9e. Rebuild and pin new
+products before further trials. Retain G25 panel and
+overlay to isolate CPU expert work at short widths,
+opt reference and unified fallback. Physical context,
+agent sessions, RESTORE and full model validation open.
