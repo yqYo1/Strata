@@ -31546,3 +31546,13 @@ DFlash2 head rows with set_max_drafts after capture
 would discard graphs (G25 dflash2.cpp:501). A variable
 draft compute trial needs its own graph lifetime design.
 Retire history experiment and products after verification.
+
+Indexed 5b44ce870e, verified 93096331ac generated sources and
+01b0d266db manifest and retired 16 files 176353599 bytes in
+/tmp/strata-row-engine-uiuq7s0i. Removed the failed history
+selector. Keep measured queue 3 switches and receipt checks
+for both arms of the private keep comparison. As with prior
+retired trials, rebuild and pin new products before rerunning.
+Keep panel and overlay for investigating verifier launch and
+completion, plus opt reference and unified fallback. No change
+to normal application defaults or deployment gates.
