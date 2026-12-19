@@ -17,11 +17,11 @@ from observe import MODEL, PROFILE, WORK, assets, launch, request
 from run import ROOT, git
 from sweep import OVERLAY, READY, stamp
 
-REV="9b306aafd809e1c772771f57d9682e8d639339b6"
+REV="e02b454be121f4abdb95ae1d77dd6abd536ebaef"
 PRODUCTS={
   "engine_device.o": [
-    188488,
-    "f9790ef22ada49c14d8c3fb08a35950fb4f92a3c380b74b70d481045ac03cfa3"
+    248608,
+    "6c72545c25b42e92264ff86e89e3fa8061125b4329436a6ddb706694f69c54b0"
   ],
   "engine_host.o": [
     70680,
@@ -41,7 +41,7 @@ PRODUCTS={
   ],
   "expert_source.o": [
     477416,
-    "74bf99d469a76018d037f0275a03a6dad238be71bafb67f3db86e0923410cb23"
+    "206678d9b4b6e8ecc4a6a55f7e55cfcb31ceed0c5a85e41b567462e9140eee36"
   ],
   "generate.cpp": [
     1013624,
@@ -49,7 +49,7 @@ PRODUCTS={
   ],
   "generate.o": [
     2377968,
-    "3a7ab3cfab1d1c52426e1184c5b9918cb4b87f114df2ece78d12968839f0ef8b"
+    "65f13a16e0ae22f2335b2f743c074a3c0f618512b65c6b08baaf0eb9450cbb2b"
   ],
   "prefill.cpp": [
     501850,
@@ -57,23 +57,23 @@ PRODUCTS={
   ],
   "prefill.o": [
     1394720,
-    "664c6860d33c62b95e390711556364e84955d20fbf60fa11412b582fd6fd20f9"
+    "69f63e0eb0489cd190e0b795a2d87eb96b47ac4894877456a3ca2d2719a2d609"
   ],
   "qsa_prompt_attn_esimd.dp.cpp": [
-    46433,
-    "93f535d966d801eea54a09b1f0b67f0fbd7a57efcfa96242955245691c89fcfb"
+    47852,
+    "b4dc9922b4cb59a8826a592f9579dd7d575db55a05172d53597177541212b261"
   ],
   "qsa_prompt_attn_esimd.dp.o": [
-    663880,
-    "7f2839b54cebe12775ea71bedd0ac11c05b7fdcdd383afd96eb6f562dfda0872"
+    723872,
+    "5bced3ed3ad40a963e11662afc69971f63f169fdaa8ea7ce723cacead4483a6a"
   ],
   "strata": [
-    166414456,
-    "ab4f36c8131767479abd07f327d5a67beafbfaf66ccf19959ad57248e41439de"
+    167395856,
+    "d444fcac8047fabfbb94aed430919c2ef61ddfb94e2244c124b40865acc174b9"
   ],
   "sweep.o": [
-    410352,
-    "78f7b48b9b9e21394d6d2259cfad34a0a5c70bb96f8e2fba5bbbd828bf88e1ee"
+    714448,
+    "768f42274268ea87565112002000fac730bfe6165e11485b60e8fc07b41b36c4"
   ],
   "verify.cpp": [
     276660,
@@ -81,7 +81,7 @@ PRODUCTS={
   ],
   "verify.o": [
     945000,
-    "b78706a732dbde47ab06c5bfc5855ba2b19f849f1619d31aa7a4aa8b94cdfcfd"
+    "2c44ef6e3a7db11ff7f963743bc4c43ca5f8cf5913b345c58d3c58f777b997e9"
   ]
 }
 
@@ -168,7 +168,7 @@ def crossover(paths,baseline,wire):
 
 def trial(profile,wire,cache=None,adapt=0,audit=False,native=False,swaps=96,profile_swaps=False,trace=None,
           pool_mode=0,profile_time=False,confidence="0.6",policy=0,
-          reuse=False,readback=False,clock=False,kv="int8",spans=False,pv=None):
+          reuse=False,readback=False,clock=False,kv="int8",spans=False,pv=None,planes=None):
     args,child=launch()
     args[args.index("--draft-conf")+1]=confidence
     args[args.index("--kv")+1]=kv
@@ -182,6 +182,9 @@ def trial(profile,wire,cache=None,adapt=0,audit=False,native=False,swaps=96,prof
     if adapt:
         args[args.index("--adapt-every")+1]=str(adapt)
         args+=["--adapt-swaps",str(swaps),"--adapt-async","0"]
+    if planes is not None:
+        check(planes in range(9) and pv==1 and not audit,"planes")
+        child["STRATA_ROW_PLANES"]=str(planes)
     if pv is not None:
         check(pv in (0,1,2) and kv=="int8" and reuse,"PV settings")
         child["STRATA_ROW_PV"]=str(pv)
@@ -256,7 +259,10 @@ def trial(profile,wire,cache=None,adapt=0,audit=False,native=False,swaps=96,prof
         gpu=[]
     else:
         check((b"ROWCOPY checked=19524485120\n" in r.stderr)==(cache is None or readback),"readback")
-        receipt,=re.findall(rb"^ROWSWEEP mode=5 layers=40 sent=(\d+) reused=(\d+) allocated=697454596 valid=1$",r.stderr,re.M)
+        used=697454596+(67108864 if planes==8 else 0)
+        receipt,=re.findall(fr"^ROWSWEEP mode=5 layers=40 sent=(\d+) reused=(\d+) allocated={used} valid=1$".encode(),r.stderr,re.M)
+        check(re.findall(rb"^ROWPLANES .+$",r.stderr,re.M)==
+              [f"ROWPLANES {planes or 0} 10485760".encode()],"plane coverage")
         sent,kept=map(int,receipt)
         check(sent+kept==19524485120 and (b"ROWKEEP slots=1425\n" in r.stderr)==reuse,"weight totals")
         if reuse:
@@ -442,6 +448,9 @@ def main():
         if tagging or pv_series:
             check(mode=="regular" or pv_series,"tag workload")
             order=[(int(v),"0.4",False,i<4) for i,v in enumerate("01100110")]
+        planes=reuse_series and os.getenv("STRATA_ROW_REPEAT")=="planes"
+        if planes:
+            order=[(int(v),"0.4",False,1<=i<=16) for i,v in enumerate("8"+"0123456776543210"*2)]
         if dynamic:
             arms=[0,1,2,3,4]
             order=[(arm,"0.4",False,i<len(arms)) for i,arm in enumerate(arms+arms+arms[::-1])]
@@ -450,7 +459,7 @@ def main():
         for ordinal,(arm,conf,audit,profile_time) in enumerate(order):
             verify()
             check(stamp(paths)==baseline,"assets")
-            print("launch",mode,arm,"audit" if audit else "profile" if profile_time else "clean",flush=True)
+            print("launch",mode,arm,"audit" if audit or (planes and arm==8) else "profile" if profile_time else "clean",flush=True)
             cap=96 if mode=="regular" else 16
             interval=arm if mode=="regular" else 4
             if dynamic:
@@ -462,8 +471,11 @@ def main():
                 policy=arm if dynamic and arm in (1,2,3) else 0,
                 profile_swaps=not reuse_series and (dynamic or mode=="regular") and profile_time,
                 profile_time=profile_time and (repeat or not reuse_series),confidence=conf,
-                reuse=pv_series or (reuse_series and arm==1),clock=reuse_series and not repeat and not tagging and not pv_series and profile_time,
-                spans=1+ordinal//2 if (tagging or pv_series) and profile_time else 0,pv=arm if pv_series else None)
+                reuse=planes or pv_series or (reuse_series and arm==1),readback=planes and arm==8,
+                clock=reuse_series and not (repeat or tagging or pv_series or planes) and profile_time,
+                spans=(1+(ordinal-1)//8 if planes and profile_time else
+                       1+ordinal//2 if (tagging or pv_series) and profile_time else 0),
+                pv=1 if planes else arm if pv_series else None,planes=arm if planes else None)
             data=hashlib.sha256(b",".join(tokens)).hexdigest()
             if reference is None:
                 reference=tokens

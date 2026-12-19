@@ -28601,3 +28601,29 @@ against the separate direct integer DPAS path on
 every routed output and checks finite values. Verify
 16 products and pin before launch. Review for retirement
 at failure or after matched prompt and decode checks.
+
+##### Signed plane comparison
+
+Use e02b454be121f4abdb95ae1d77dd6abd536ebaef at /tmp/strata-row-engine-ry2k6850,
+16 pins in placement.py. STRATA_ROW_REPEAT=planes with
+REUSE, INT8 KV, compact PV 1, unmodified decode pack,
+pipeline GDN and whole CPU. Independent fresh 32769,
+65536 context DFlash2 0.4 regular 1/96 then summary
+4/16. Prior transfer, work, placement, IDs and answer
+checks. Stop on failure. Start each with arm 8 under
+validation and doorbell checks, full weight readback
+and extra 64 MiB for the reference. Require matching
+finite output on 10485760 routed rows per variant.
+
+Then profile 0123456776543210, sampling opposite
+chunks on return. Require complete tags and absolute
+profile prompt difference within 5% of clean mean
+per arm. Same order clean. Compare each vs 0 and
+2/1, 4/3, 5/2, 5/4, 7/5 and 7/6. Lower expert
+interval and clean prompt in both directions on both
+workloads for follow-up. Check direct first T, done
+and decode separately. Require lower mean first T
+and done, nonincreasing mean decode and at least
+one nonlosing decode pair per workload for preservation.
+No adoption. Keep for predeclared repeat if a prompt
+win loses preservation. Review at end or first failure.
