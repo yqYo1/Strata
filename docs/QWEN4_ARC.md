@@ -34544,3 +34544,18 @@ with one. Mode 3 beat stock and both components twice only
 for L0 single on one worker. No serial selection for busy
 multiworker paths. The previous benchmark has no split jobs.
 Test those shapes separately. No PP or model result.
+
+##### Split decode gain screen
+
+31905 in this document records 15929 summary batches using
+one to three jobs. Compare the same four reductions with the
+actual column_worker generated from owned engine_host.cpp.
+Six pinned workers with three standard barriers per batch for
+publication, gate/up and down. No inference or pool scheduling
+claim. Test L0, L5, rows 1 and 2, batches 1, 2 and 3. Same
+narrow.py recipe, tool and asset checks, 180 records per pass,
+order, stop rules and contrasts as Integer gain and correction.
+Require signed limits plus full FP32 bit equality to unsplit
+mode 0 and faster means in both orders on a shape before
+considering a model trial for it. Combination must also beat
+both components. Review on failure or retire after verification.

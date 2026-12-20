@@ -49,7 +49,10 @@ def variant(mode):
             check(scale.count(mul)==1,"correction")
             scale=scale.replace(mul,mul.replace("mullo_epi32","madd_epi16"))
     code=code.replace(base,scale)
-    return code
+    host=(HERE/"engine_host.cpp").read_text()
+    body=host[host.index("struct Columns {"):host.index("static void split_columns(")]
+    check(body.count("static void column_worker(")==1,"column kernel")
+    return code+f"\nnamespace split{mode} {{\n"+body.replace("decode::",f"arm{mode}::")+"}\n"
 
 
 def main():
@@ -90,9 +93,9 @@ def main():
         lines=iter(log.splitlines())
         for layer in (0,5):
             for rows in (1,2):
-                for workers in (1,5):
+                for batch in (1,2,3):
                     fields=next(lines).split()
-                    check(fields[:4]==["us",str(layer),str(rows),str(workers)] and
+                    check(fields[:4]==["us",str(layer),str(rows),str(batch)] and
                           len(fields)==20 and all(0<float(v)<1e6 for v in fields[4:]),"sample")
         check(list(lines)==["PASS"],"receipt")
     verify()

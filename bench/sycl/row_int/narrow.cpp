@@ -1,5 +1,20 @@
 // Decode-only projection screen. Templates are generated from the same owned
 // CPU header, changing only the reduction of integer dot products.
+#include "qwen4_row_layout.hpp"
+#include <atomic>
+using namespace strata::sycl_backend::qwen4_row;
+static std::span<const float> rotations;
+struct Job {
+    const uint8_t* blob;
+    int nt;
+    const float* nact[2];
+    float* out[2];
+};
+struct Batch {
+    int layer;
+    Job* jobs;
+    std::atomic<bool> failed{false};
+};
 #include "arm0.hpp"
 #include "arm1.hpp"
 #include "arm2.hpp"
@@ -57,39 +72,48 @@ static void limits() {
 }
 
 template<int rows>
-static void measure(Bytes file,Floats signs,int layer,Floats input,int workers,bool reverse) {
+static void measure(Bytes file,Floats signs,int layer,Floats input,int count,bool reverse) {
     constexpr int stride=rows*2048, passes=3;
     std::vector<float> ref(jobs*stride),out(ref.size());
-    auto run=[&](int mode,int id,int count,std::span<float> result) {
-        arm0::Workspace w0;
-        arm1::Workspace w1;
-        arm2::Workspace w2;
-        arm3::Workspace w3;
-        for(int i=id;i<jobs;i+=count) {
-            auto blob=Layout::expert(file,layer,(53*i+97)%256);
-            auto x=input.subspan(i*stride,stride);
-            auto y=result.subspan(i*stride,stride);
-            switch(mode) {
-            case 0: { arm0::Input<rows> a0;
-                arm0::prepare(a0,layer,signs,x,w0);
-                arm0::prepared_expert(blob,layer,signs,a0,y,w0);
-                break; }
-            case 1: { arm1::Input<rows> a1;
-                arm1::prepare(a1,layer,signs,x,w1);
-                arm1::prepared_expert(blob,layer,signs,a1,y,w1);
-                break; }
-            case 2: { arm2::Input<rows> a2;
-                arm2::prepare(a2,layer,signs,x,w2);
-                arm2::prepared_expert(blob,layer,signs,a2,y,w2);
-                break; }
-            case 3: { arm3::Input<rows> a3;
-                arm3::prepare(a3,layer,signs,x,w3);
-                arm3::prepared_expert(blob,layer,signs,a3,y,w3);
-                break; }
-            }
+    Job entries[jobs];
+    for(int i=0;i<jobs;++i) {
+        auto blob=Layout::expert(file,layer,(53*i+97)%256);
+        auto x=input.subspan(i*stride,stride);
+        auto& j=entries[i];
+        j.blob=blob.data();
+        j.nt=rows;
+        for(int r=0;r<rows;++r) {
+            j.nact[r]=x.data()+2048*r;
+            j.out[r]=out.data()+i*stride+2048*r;
+        }
+        arm0::Workspace w;
+        arm0::Input<rows> input_ref;
+        arm0::prepare(input_ref,layer,signs,x,w);
+        arm0::prepared_expert(blob,layer,signs,input_ref,{ref.data()+i*stride,stride},w);
+    }
+    constexpr int workers=6;
+    std::barrier phase(workers);
+    Batch batch{layer,entries};
+    split0::Columns c0{batch,6/count};
+    split1::Columns c1{batch,6/count};
+    split2::Columns c2{batch,6/count};
+    split3::Columns c3{batch,6/count};
+    auto run=[&](int mode,int id) {
+        using Fn=void(*)(void*,int) noexcept;
+        Fn gate[]={split0::column_worker<false>,split1::column_worker<false>,
+                   split2::column_worker<false>,split3::column_worker<false>};
+        Fn down[]={split0::column_worker<true>,split1::column_worker<true>,
+                   split2::column_worker<true>,split3::column_worker<true>};
+        void* group[]={&c0,&c1,&c2,&c3};
+        for(int i=0;i<jobs;i+=count) {
+            if(!id) batch.jobs=entries+i;
+            phase.arrive_and_wait();
+            gate[mode](group[mode],id);
+            phase.arrive_and_wait();
+            down[mode](group[mode],id);
+            phase.arrive_and_wait();
         }
     };
-    run(0,0,1,ref);
     for(float v:ref) require(std::isfinite(v));
     std::barrier sync(workers+1);
     std::vector<std::thread> pool;
@@ -101,18 +125,19 @@ static void measure(Bytes file,Floats signs,int layer,Floats input,int workers,b
         for(int s=0;s<20;++s) {
             int mode=(s%8<4?s%8:7-s%8)^(reverse?3:0);
             sync.arrive_and_wait();
-            for(int p=0;p<passes;++p) run(mode,id,workers,out);
+            for(int p=0;p<passes;++p) run(mode,id);
             sync.arrive_and_wait();
         }
     });
     using Clock=std::chrono::steady_clock;
-    std::printf("us %d %d %d",layer,rows,workers);
+    std::printf("us %d %d %d",layer,rows,count);
     for(int s=0;s<20;++s) {
         std::fill(out.begin(),out.end(),-12345.f);
         auto start=Clock::now();
         sync.arrive_and_wait();
         sync.arrive_and_wait();
         double us=std::chrono::duration<double,std::micro>(Clock::now()-start).count();
+        require(!batch.failed.load());
         if(std::memcmp(ref.data(),out.data(),ref.size()*sizeof(float))) {
             for(size_t i=0;i<ref.size();++i) if(std::memcmp(&ref[i],&out[i],sizeof(float))) {
                 std::fprintf(stderr,"layer %d rows %d workers %d sample %d index %zu got %a expected %a\n",
@@ -145,8 +170,9 @@ int main(int argc,char** argv) {
         seed=seed*1664525u+1013904223u;
         v=(int(seed>>16)-32768)*0x1p-16f;
     }
-    for(int l:{0,5}) for(int rows:{1,2}) for(int workers:{1,5})
-        (rows==1?measure<1>:measure<2>)(file,signs,l,x,workers,argv[2][0]=='1');
+    rotations=signs;
+    for(int l:{0,5}) for(int rows:{1,2}) for(int count:{1,2,3})
+        (rows==1?measure<1>:measure<2>)(file,signs,l,x,count,argv[2][0]=='1');
     require(!munmap(p,Layout::total_bytes));
     std::puts("PASS");
 }
