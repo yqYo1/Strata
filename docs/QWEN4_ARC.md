@@ -31981,3 +31981,10 @@ selection or inferred causal effect. Regular DONE mean
 increased 8.6 ms. Retain mode 4 for matched CPU/GPU
 interaction experiments, no deployment selection.
 Investigate reducing verifier service before CPU join.
+
+Indexed f409f70efe. Verified aec7301ec2 sources and
+53cb30dd20 products, retired 16 files 176507763 bytes
+in /tmp/strata-row-engine-cxqiw0sr. Rebuild and pin for
+further trials. Retain G25 panel and overlay for verifier
+join work, opt reference and unified fallback. Physical
+context, agent, RESTORE and model qualification open.
