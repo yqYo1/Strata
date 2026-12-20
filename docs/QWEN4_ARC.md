@@ -33346,3 +33346,9 @@ adoption. Next performance focus is verifier service including
 the mixed hit/CPU join under the common automatic policy.
 Physical contexts, agent, RESTORE, original 1807 localization
 and whole-model quality holds remain.
+
+Verified 657327ee1b generated inputs against the 27d975ec11
+manifest and bdd319eb4e. Removed 16 files (176511284 bytes)
+from /tmp/strata-row-engine-09_rewy0. Keep G25 panel and
+overlay for the verifier comparison. Rebuild and pin. Opt
+reference and unified fallback retained.
