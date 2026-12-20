@@ -33284,3 +33284,131 @@ against the committed recipe and inputs. No inference change.
 Keep the G25 verifier and overlay for the mixed join comparison.
 Independent replacement drafter, real mixed requests and the
 model qualification holds above remain open.
+
+##### Decode mixed join build
+
+English verification on the G25 path spends about 14.7 ms per
+window in notification waits alongside CPU expert work. This does
+not identify arithmetic saturation. The G22 join after publication
+scans up to 64 ranks in four 128-lane reductions per token per
+layer. Test one inseparable plan producer and consumer pair.
+Only serial row-v1 decode with zero PCIe share and empty mask 7.
+Use two unused start2 words after the zero-fetch sentinel in the
+same copied plan. Keep the mapped read, zero add, rank order, FMA,
+shared addition, width one and PP unchanged. Compare every output
+bit and finite value with G22 and reconstruct ownership from the
+published destination list on audit runs. Independent local change
+using the fork G22 arithmetic. No external source.
+
+Build once using committed engine.py and its pinned G25 inputs
+with the feature commit as argument. Keep the private products
+for the common automatic comparison only. Check the manifest
+on completion or inspect failure before retirement. No adoption
+from build success.
+
+##### Decode mixed join comparison
+
+fa8d0b4c91 private build 167429672 bytes SHA256
+35b445c21e163b6b6c98c9a8b2d0f63861d120e91d5c3a96bae3a3e50220968d.
+Use placement.py common, STRATA_ROW_COMPARE_JOIN=1, existing
+G25 overlay and observer /tmp/strata-row-engine-fo10jpvc.
+Common arm 3 automatic settings, original DFlash2, temperature
+zero, reasoning on, 32769 fresh tokens, 65536 context, 4096
+generation budget, no task switches. Regular, summary, Japanese
+per round. Audit 8 G22 then 9 plan bits. Clean 01101001
+independent processes (0 G22, 1 bits). Stop on any mismatch
+including plan ownership, nonfinite or changed join result,
+graph coverage, placement, work totals, original IDs or previous
+common audit checks. Compare clean generation and first T
+through DONE separately, lower means and >=3/4 paired wins
+for both on every task for general advancement. Report PP
+separately and investigate any consistent impact before use.
+Diagnostic only. No physical or server qualification. Review
+private build and temporary artifacts on failure or completion.
+
+##### Decode mixed join results
+
+b19bcde7fc completed all 30 processes. Zero plan, nonfinite
+or output bit failures on the audited joins. Captured widths
+2..8 except 6 on regular. Same IDs, policy decisions and work
+as common server arm 3 (1805/2892/2791 outputs, 235/1109/1139
+windows, accepted 1570/1584, 1784/2718 and 1653/2608).
+Clean configuration digests in order 0 and 1
+
+    e9572fb487cafdaf1183f49c41f92f4268632b3c1a658afd201240fcd001bbf8
+    c0107331b9716e36a526fc7a9250814069fd24d7fa004f7952cb75fee094a1c9
+
+Columns as Common server policy results. Same PP path,
+1282 + 1206 slots, 17076375552 requested bytes and first
+layer 225 groups / 377395200 bytes throughout.
+
+    regular 8 audit 37958.5 863.3 38.011799 14021.3 128.7 51.992649 40.5852 2337.1545 6470.0167 5173.6783
+    regular 9 audit 37783.4 867.3 37.84043 14363.5 125.7 52.159212 44.8725 2458.679 6618.4106 5241.6929
+    regular 0 clean 13068.7 2507.4 13.117033 11186 161.4 24.267089 36.0476 1716.3259 5270.7931 4162.9368
+    regular 1 clean 13103.8 2500.7 13.155691 11197 161.2 24.313773 38.9869 1701.3976 5285.826 4170.8589
+    regular 1 clean 13032.3 2514.4 13.083723 11203.1 161.1 24.247917 39.0672 1718.9528 5271.1395 4174.1009
+    regular 0 clean 13114.5 2498.7 13.163266 11230.5 160.7 24.357958 35.8992 1738.7108 5276.5854 4179.3958
+    regular 1 clean 13093 2502.8 13.142037 11334.1 159.3 24.439324 36.924 1784.1116 5300.7103 4212.4649
+    regular 0 clean 13070.3 2507.1 13.120169 11297.9 159.8 24.3814 36.7512 1746.4018 5323.1023 4191.7276
+    regular 0 clean 13070.3 2507.1 13.120402 11194.1 161.2 24.277414 37.231 1726.3347 5274.0003 4156.6773
+    regular 1 clean 13094.3 2502.5 13.14298 11294.9 159.8 24.401857 36.079 1750.7656 5318.4229 4189.6881
+
+    0 13080.95 2505.075 13.1302 11227.125 160.775 24.321
+    1 13080.85 2505.1 13.1311 11257.275 160.35 24.3507
+
+    1/0 -0.1 1 30.15 1 28.8618 1
+
+    summary 8 audit 37778.2 867.4 37.832873 48023.9 60.2 85.814825 42.0516 3349.3575 16614.3646 28018.2305
+    summary 9 audit 38147.1 859 38.201331 49233.4 58.7 87.392481 42.3822 3481.4023 17122.7963 28586.9521
+    summary 0 clean 13024.9 2515.9 13.074098 38049.4 76 51.086269 37.2761 2430.5104 12953.7113 22627.9502
+    summary 1 clean 13043.5 2512.3 13.09586 38174.6 75.8 51.233607 36.9585 2443.96 12983.572 22710.2159
+    summary 1 clean 13080 2505.3 13.129664 38704.6 74.7 51.796879 37.472 2447.9817 12983.7058 23235.5278
+    summary 0 clean 13063 2508.5 13.111824 38233.2 75.6 51.30863 36.4769 2461.2255 13042.4976 22693.0831
+    summary 1 clean 13068.3 2507.5 13.118714 38674.5 74.8 51.756161 37.1553 2498.4035 13255.0067 22884.0369
+    summary 0 clean 13023.2 2516.2 13.07298 38084.3 75.9 51.120873 36.514 2417.6996 13012.4113 22617.7822
+    summary 0 clean 13086.4 2504 13.136816 38600.2 74.9 51.699145 38.0102 2489.8469 13212.3124 22860.1695
+    summary 1 clean 13109 2499.7 13.158886 38692.4 74.7 51.81368 37.7145 2498.5613 13205.4439 22950.7887
+
+    0 13049.375 2511.15 13.0989 38241.775 75.6 51.3037
+    1 13075.2 2506.2 13.1258 38561.525 75 51.6501
+
+    1/0 25.825 0 319.75 0 319.501 0
+
+    ja 8 audit 37806.3 866.8 37.863575 48088 58 85.906847 44.8128 2924.253 15503.1814 29615.8368
+    ja 9 audit 37710.6 869 37.767584 47904.6 58.3 85.627373 44.8551 2814.2166 15450.3427 29595.2299
+    ja 0 clean 13022.7 2516.3 13.073629 38178.7 73.1 51.214314 38.1096 2097.3798 11836.2915 24207.0144
+    ja 1 clean 13064.9 2508.2 13.115079 38189.3 73.1 51.266701 37.7197 2097.4624 11859.4203 24194.7392
+    ja 1 clean 13037.9 2513.4 13.088613 38173.8 73.1 51.224136 38.3995 2108.7168 11864.3015 24162.5044
+    ja 0 clean 13057.8 2509.5 13.107931 38174.9 73.1 51.244894 38.0024 2108.8956 11897.3488 24130.7188
+    ja 1 clean 13079.1 2505.5 13.13022 38540.9 72.4 51.632549 38.7026 2154.391 12062.4271 24285.5117
+    ja 0 clean 13014.2 2517.9 13.067157 38152.9 73.2 51.179916 40.2727 2092.3282 11902.0871 24118.3428
+    ja 0 clean 13052.7 2510.5 13.103139 38721.7 72.1 51.786848 38.0779 2152.6647 12048.4128 24482.6315
+    ja 1 clean 13099 2501.6 13.151193 38597.8 72.3 51.709424 39.6285 2155.8218 12062.8224 24339.5869
+
+    0 13036.85 2513.55 13.088 38307.05 72.875 51.3565
+    1 13070.225 2507.175 13.1213 38375.45 72.725 51.4582
+
+    1/0 33.375 1 68.4 2 68.3974 2
+
+Reject on every input. English generation lost 319.75 ms
+(0/4 wins), regular lost 30.15 (1/4), Japanese lost 68.4
+(2/4). Removing reductions did not pay for the complete
+change. No isolation of added CPU work vs device service.
+English PP lost 25.825 ms and all four pairs including
+both orders. Japanese lost 33.375 ms. Both arms used the
+same executable and PP geometry. Generated source calls the
+new option only from expert dispatch and verification, never
+the layer-major PP kernels. No attribution of this PP difference
+to noise or a particular dependency. Require isolated PP and
+graph setup evidence before any revival. Preserve G22.
+No production or server adoption.
+
+Verified the original fa8d0b4c91 inputs and b19bcde7fc
+manifest. Retired 16 files (176600702 bytes) from
+/tmp/strata-row-engine-fo10jpvc and removed the rejected
+prototype and its mode. Indexed 70d6b2c47c. Preserve G25 and
+overlay for verifier work, opt and unified references.
+Next examine short-width verifier work before publication
+to reduce the wait for the next CPU dispatch. Physical contexts,
+RESTORE, independent drafters, mixed requests, agent, original
+1807 divergence and whole-model quality remain pending.
