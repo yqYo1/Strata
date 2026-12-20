@@ -35549,3 +35549,20 @@ dispatcher at the next placement decision. Prior 65-hit and
 1807-token discrepancies, physical context, RESTORE, agent,
 mixed server, replacement drafter and model quality holds from
 the retention review remain unresolved.
+
+##### Sustained low acceptance and CPU work
+
+Replay 9f98b14081 with a consecutive low-history requirement.
+At 1.5 both job and pair scores reduced prose CPU jobs, logical
+reads and transfer demand but increased regular work. Test
+1 (prior), 4, 16, 32 and 64 completed consecutive low decisions
+after 16 full windows. Reset on high. Keep decay and admission
+unchanged. Baseline first then jobs then pairs in ascending
+streak order. Compare each to baseline and its one-window
+parent. Require exact prior baseline and one-window totals,
+no change on regular and fewer jobs, logical bytes and
+requested transfers on both prose traces vs baseline. Prefer
+lowest combined prose logical bytes, then fewer jobs, then
+shorter streak. No time inference. Build private G25 as in
+9f98b14081 with published HEAD, engine.py via /usr/bin/python3
+-IB. Pin products before auditing, retire after replay review.

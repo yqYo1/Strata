@@ -505,6 +505,9 @@ def build():
         print("compiled",obj.name,flush=True)
 
     cpu=flags(CPU/"pool.cpp")
+    command([cpu[0],"-O3","-std=c++20","-march=znver3","-fp-model=precise",
+             "-ffp-contract=off",HERE/"usage_replay.cpp","-o",work/"usage_replay"],
+            BUILD,environment,120)
     compile_one(HERE/"engine_host.cpp",[cpu[0],*[f for f in cpu if f.startswith(("-I","-D"))],
         "-O3","-std=c++20","-march=znver3","-fp-model=precise","-ffp-contract=off","-pthread"])
     for stem in ("engine_device","sweep"):
