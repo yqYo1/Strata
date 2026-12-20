@@ -35211,3 +35211,29 @@ increasing admission margins. A replay saves no time in the
 engine by itself. Full rebuild from published HEAD using the
 pinned engine.py recipe including a host-only replay executable.
 Retain for the immediate three-task audit and review on failure.
+
+##### Admission replay comparison
+
+9f98b14081 at /tmp/strata-row-engine-32x4jt8r, strata 167411440
+69e57dd363bfc4a04328b6946f01c2cb2f2f1f8ee44e182dd86e30cc173d2eef
+and usage_replay 103992
+0c665b56f0bbd2b1599abd18d93d409485d27d87da395c6d0ed7e2144c5142f4.
+Use placement.py at published HEAD with the same overlay,
+capacity common, STRATA_ROW_COMPARE_DECAY=1 and
+STRATA_ROW_USAGE_REPLAY=1. Audit 9 from 71f56ba298 once for
+regular, summary, Japanese in independent processes. Retain
+all prior guards, require prior demand, IDs, route and work
+and exact control reconstruction. Stop on mismatch. Fixed
+observed demands and adaptation schedule. Score 0 counts
+entries, 1 counts jobs, 2 counts pairs plus tails after a
+full prior low history. Admission needs score difference
+1.5, 4, 8, 16 or 24 after a full low history through current
+window. Compare each standalone to 0/1.5 and interactions
+to both parents. Advance a margin alone to live testing if
+it saves requested swap bytes with <=1% additional logical
+CPU reads and jobs on both low acceptance tasks and no
+increase on regular. A new score requires fewer logical
+bytes without more transfers on both low acceptance tasks
+and no increase on regular. Require both criteria against
+both parents for combinations. No timing claims. Review
+products on failure or completion.
