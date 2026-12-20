@@ -225,14 +225,15 @@ inline void project_device(sycl::queue& q,int batch,Plan plan,Scratch mem,float*
 // empty). Keep scratch live and inspect x and active mid invalid flags.
 template<bool wide=false,bool parallel=false,bool report=false,bool parallel_down=parallel>
 inline void grouped(sycl::queue& q,int layer,int batch,Plan plan,bool staged,
-                    const float* signs,const float* input,Scratch mem,float* output,unsigned* status=nullptr,int short_mask=0) {
+                    const float* signs,const float* input,Scratch mem,float* output,unsigned* status=nullptr,int short_mask=0,
+                    bool prepared=false) {
     if(!q.is_in_order() || layer<0 || layer>=40 || batch<1 || batch>8 ||
        !plan.ptr || !plan.count || !plan.start || !plan.dst || !plan.tok ||
        !signs || !input || !mem.x || !mem.hit || !output)
         throw std::invalid_argument("row-v1 device arguments");
     if constexpr(report) if(!status) throw std::invalid_argument("row status");
     auto sign=signs+layer*(2048+512);
-    if(!staged) prepare<false,parallel>(q,batch,input,sign,mem,plan);
+    if(!staged && !prepared) prepare<false,parallel>(q,batch,input,sign,mem,plan);
     auto launch=[&]<bool down,bool six>() {
         if constexpr(report) {
             if((batch==2 || batch==3) && (short_mask & (down?2:1))) {

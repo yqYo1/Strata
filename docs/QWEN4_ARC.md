@@ -32215,3 +32215,22 @@ products for subsequent tests. Preserve G25 panel and
 overlay for verifier planning and join comparisons,
 opt and unified fallback. Physical context, agent,
 RESTORE and model qualification open.
+
+##### Resident plan overlap
+
+318a608db6 leaves 14.73 to 14.79 ms/window of GPU
+notification wait on summary. Earlier flag polls showed
+some plan lateness, current exposed cost unknown. Try
+moving input preparation ahead of wait A (bit 1). The
+non-down template reads mixed and signs only, and uses
+the same in-order queue and scratch as the projections.
+Keep the audit oracle after plan delivery. Separately
+trim mapped plan copy (bit 2) after the last possible
+resident pointer. At most n*K experts for n*K routes,
+and all starts, destinations and tokens precede ptr.
+Keep full stride. Requires empty 7 with guarded zero
+share so neither ptr2 nor start2 is consumed. Preserve
+plan and CPU result waits. Independent private row-v1
+patches, G25 engine.py published build with all affected
+private objects rebuilt. No PP edits. Review products
+at first failure or comparison end.

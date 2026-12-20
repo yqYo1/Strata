@@ -104,9 +104,17 @@ void init(sycl::queue& q,void* ptr) {
     if(audit_words()) q.memset(b+1,0,sizeof(Audit)).wait_and_throw();
 }
 
+// This transform reads only mixed activations and signs, before the plan wait.
+void decode_prepare_input(sycl::queue& q,int layer,int n,const float* x,void* ptr) {
+    if(!reporting() || decode_words()!=2 || layer<0 || layer>=40 || n<1 || n>8 ||
+       !q.is_in_order() || !ptr || !x) throw std::logic_error("early input");
+    auto b=static_cast<Buffer*>(ptr);
+    decode::prepare<false,false>(q,n,x,b->signs+layer*(2048+512),{b->x,b->hit},{});
+}
+
 void grouped(sycl::queue& q,int layer,int n,const unsigned long long* gp,const int* gs,
              const int* gn,const int* dst,const int* tok,bool staged,const float* x,
-             void* ptr,float* out) {
+             void* ptr,float* out,bool prepared) {
     auto b=static_cast<Buffer*>(ptr);
     decode::Plan plan{gp,gs,gn,dst,tok};
     decode::Scratch mem{b->x,b->hit};
@@ -121,7 +129,7 @@ void grouped(sycl::queue& q,int layer,int n,const unsigned long long* gp,const i
             std::fprintf(stderr,"ROWSHORT %d %d\n",n,(n==2 || n==3)?mask:0);
         auto run=[&]<bool input_words,bool down_words>() {
             decode::grouped<true,input_words,true,down_words>(
-                q,layer,n,plan,staged,b->signs,x,mem,out,b->status,mask);
+                q,layer,n,plan,staged,b->signs,x,mem,out,b->status,mask,prepared);
         };
         switch(decode_words()) {
         case 0: run.operator()<false,false>(); break;
