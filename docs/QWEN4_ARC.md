@@ -33754,3 +33754,42 @@ ordered ID and placement lists, swaps and 530276 actual hits
 across all runs. Stop at first divergence or prior guard failure.
 No throughput conclusion. Identical observations cannot clear
 the untraced failure. Review build after this localization.
+
+##### Decode CPU snapshot diagnostic outcome
+
+4197a0be3c completed all eight regular processes. Each had
+530276/582080 resident hits, the same 1805 IDs, acceptance
+1570/1584 and zero differing records. Ordered SHA256 values
+from compare_snapshot_routes, lengths followed by payload
+
+    IDs       9400 fb738dcd90949f8fb25df83b8f5cc75b6cff2b431317621dc135b50b0abb90db
+    placement 9400 8b02642cbdd9c12e55940efa4faaadd2399807a8187979e97098c4ebc967ad43
+    swaps     5367 d3bf37b77a4f400f53576f7b0f9ebdc35ab8d30943f568711e4972c6285d1028
+
+Diagnostic only. The final column of launch labels below
+denotes ordinary PP settings with detailed decode routes on.
+No speed eligibility.
+
+    regular 0 clean 13036.1 2513.7 13.085464 11233.3 160.7 24.281644 37.1864 1730.4793 5278.7399 4186.9611
+    regular 1 clean 13116.8 2498.2 13.16545 11261.1 160.3 24.390357 36.3466 1754.1496 5285.0112 4185.7468
+    regular 1 clean 13076 2506 13.124368 11668.8 154.7 24.75692 36.3766 2146.9288 5294.7963 4190.827
+    regular 0 clean 13101.4 2501.2 13.151665 11216.6 160.9 24.33146 36.9468 1721.2722 5280.0012 4178.5214
+    regular 1 clean 13110.8 2499.4 13.16062 11211.7 161 24.334925 37.5189 1725.6219 5273.0167 4175.667
+    regular 0 clean 13083 2504.7 13.13132 11227.8 160.8 24.322981 36.2983 1730.9994 5282.9875 4177.6741
+    regular 0 clean 13088.6 2503.6 13.137503 11230.9 160.7 24.331833 36.6867 1718.7567 5270.9744 4204.5995
+    regular 1 clean 13046.8 2511.7 13.095656 11216.1 160.9 24.274491 37.3544 1720.9567 5285.8506 4172.0286
+
+The clean symptom did not reproduce. In this serial path
+pending transfers with a device table are applied before
+verification, the adaptation thread joins before the next
+window, and usage input is snapshotted by the request thread.
+Both variants read the same private IDs and copy before
+publication. No arithmetic changes in this patch. This does
+not exclude intermittent publication, placement or routing
+differences. Logging after each service perturbs timing.
+Keep the original 65-hit discrepancy open. A future recurrence
+needs a low-overhead in-memory flight record of the initial
+slot table and ordered layer decisions before publication.
+Do not infer rounding or correctness from final IDs. Retain
+full snapshots. The two completed clean pairs per task split
+wins on every task. No basis for relaxing any gate.
