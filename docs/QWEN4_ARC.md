@@ -33102,3 +33102,23 @@ acceptance, nonoverlapping blocks after 16, skip empty.
 These diagnostics cannot select a winning runtime by themselves.
 Rebuild private G25 objects with published HEAD engine.py.
 No PP change. Review products on failure or after common tests.
+
+##### Common server policy comparison
+
+Build 977c843fbc0a9b742f577fab6fa5af4054fde77a 167382088 bytes
+6b786577655dc784b964448c7d5ecdf8273f986a0100bd09738344648b182318.
+placement.py capacity common at published HEAD. Full vocabulary,
+budget 2, confidence 0.4, queue 3, short 3, empty 7, CPU pool 4,
+4096 matched. Check identical argv, child environment and wire
+options for all workloads per arm and observer. Arm 0 fixed every
+4 cap 16 keep on. Arm 1 omit interval. Arm 2 also omit cap.
+Arm 3 additionally omit first extension control. Independent
+processes, each arm regular then summary then Japanese. Audits
+89AB then clean 0132 1203 2310 3021. Stop on execution, driver,
+setting drift, replay, checksum, ID or repeat-work error.
+Complete on speed loss. Compare 1/0 2/1 3/2 and 3/0 for generation
+and T1 to DONE. Lower means and three wins of four on each for
+a task gain, require changed effective work. No per-task selection.
+Report all three using arm 3 including losses. Separate PP. Mixed
+requests and another compatible checkpoint required before adoption.
+Review products on failure or end.
