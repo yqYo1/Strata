@@ -34741,3 +34741,17 @@ differences to CPU fusion. No general advancement. Preserve this
 shape-specific candidate in Git for an isolated service replay
 with simultaneous GPU work before another model attempt.
 No PP selection or deployment decision.
+
+##### Split gain trial closure
+
+Rechecked fea03be0ed sources, generated inputs and d5cc0f2a68
+manifest under lock after 70d1cd76af. No remaining consumer.
+Removed 18 products (176958538 bytes) at /tmp/strata-row-engine-7b8sncfe
+including executable 155456edc94c55e87d50ab87e93e832f97924cec6bb0077ccaf170bc189b461b.
+No route dumps remain. Restored the three changed source paths to
+67ccd78f20. Keep G25 panel and overlay for short verifier service
+attribution, opt and unified for reference and dispatch. Recheck
+at the next service decision. The prior 65-hit and 1807-token
+discrepancies, replacement drafter, long context and RESTORE,
+mixed requests, agent and whole-model quality checks from
+Register input trial closure remain open.

@@ -95,7 +95,6 @@ struct Task {
 struct Batch {
     int layer;
     cpu::ExpertJobMulti* jobs;
-    bool gain=false;
     std::atomic<bool> failed{false};
     Task tasks[64];
 };
@@ -164,13 +163,8 @@ static void columns(Columns& group,int job,int index,int t,decode::Workspace& w)
         for(int r=0;r<N;++r)
             decode::decode_prepare(2048,static_cast<const float*>(j.nact[t+r]),sign,
                 float(1./std::sqrt(2048.)),w.rotated,w.a+r*2048,&w.step[r]);
-        if(N==2 && group.batch.gain) {
-            decode::project_rows<2,true>(gate,w,w.gate,w.a,w.step);
-            decode::project_rows<2,true>(up,w,w.up,w.a,w.step);
-        } else {
-            decode::project_rows<N>(gate,w,w.gate,w.a,w.step);
-            decode::project_rows<N>(up,w,w.up,w.a,w.step);
-        }
+        decode::project_rows<N>(gate,w,w.gate,w.a,w.step);
+        decode::project_rows<N>(up,w,w.up,w.a,w.step);
         for(int i=0;i<N*gate.n;++i)
             if(!std::isfinite(w.gate[i])) throw std::range_error("row column gate");
         for(int r=0;r<N;++r)
@@ -274,17 +268,6 @@ bool serve(cpu::ExpertPool& pool,int layer,cpu::ExpertJobMulti* jobs,int count) 
     Batch batch;
     batch.layer=layer;
     batch.jobs=jobs;
-    static const bool gain=[] {
-        const char* v=std::getenv("STRATA_ROW_GAIN");
-        if(v) std::fprintf(stderr,"ROWGAIN %s\n",v);
-        return v && std::strcmp(v,"1")==0;
-    }();
-    batch.gain=gain && layer>=5 && count<=3 && mode==4;
-    if(audit && batch.gain) {
-        int pairs=0;
-        for(int i=0;i<count;++i) pairs+=jobs[i].nt/2;
-        if(pairs) std::fprintf(stderr,"ROWGAIN_PAIRS %d %d %d\n",layer,count,pairs);
-    }
     if(mode==4) {
         if(count<=3) split_columns(pool,batch,count,audit);
         else pool.run_range(count,whole,&batch);
