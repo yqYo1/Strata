@@ -17,7 +17,7 @@ from observe import MODEL, PROFILE, WORK, assets, launch, request
 from run import ROOT, git
 from sweep import OVERLAY, READY, stamp
 
-REV="aec7301ec27ecd9aef480c72c589a782d62e2d03"
+REV="8b3be2c79c7c3ebcf9de94a8e8c9ad43cf285306"
 PRODUCTS={
   "engine_device.o": [
     330368,
@@ -36,20 +36,20 @@ PRODUCTS={
     "c93c69ed5b4a9ba9875a1a766190b37dce40ebcb2618f0c97cd67b9dac20628f"
   ],
   "expert_source.cpp": [
-    192295,
-    "0c7b66fe229a74e5cbdac97d10478869e7628ba8b9495a8abd92563e46d0d90b"
+    192417,
+    "930182bb55904f61595d2272fd6e6d32e1fe97cedd89b76a3f45a78505254e01"
   ],
   "expert_source.o": [
-    477416,
-    "a75aa7f973802925d38fdc7c7859ff4e8977dc700371ca922e687a7f269dafd8"
+    477584,
+    "d0f5b15b45ba5c1624dd76772860563b8be74960b5dda5b331b517dc02761799"
   ],
   "generate.cpp": [
-    1014783,
-    "dbe37481c27f5ea7769824a1d609562a7f2f77a008c32cdb2c43c9f87ad3ed37"
+    1015058,
+    "8c5a65718f7f8a5e5825d3048a6164e19667ba5079570a0c97034dfa84d08633"
   ],
   "generate.o": [
-    2379344,
-    "dfaf4f5e88fc9972a527cf14d1191e2f0a87e55189a4bf9b33de5aabbeffc1fc"
+    2379864,
+    "5b52058b7183db67821212916dc88030a4df06588e7c92ea04ae99c3b737a211"
   ],
   "prefill.cpp": [
     509262,
@@ -57,7 +57,7 @@ PRODUCTS={
   ],
   "prefill.o": [
     1424656,
-    "70e943a30d391c825c5948aeedf7d1ac1c882ab071098847cff4180d24bfac51"
+    "4f9eb7f0c17e1e82f486a63bb198146a0b2efc1496825d6c134ca07f333477fb"
   ],
   "qsa_prompt_attn_esimd.dp.cpp": [
     47880,
@@ -65,23 +65,23 @@ PRODUCTS={
   ],
   "qsa_prompt_attn_esimd.dp.o": [
     724064,
-    "768a626c657fcf7c39cf53bfa6742ca2d814ff8f84cfcce744ba28be65ad5992"
+    "f2bbda3dee5cf6bb59f4097f6dda9068a07b2641afe2791f034c6892c2615a6e"
   ],
   "strata": [
     167382104,
-    "214bd6b0670daecca95017d8cb3334824e8967daa5e443e89d7fe180cb0704fc"
+    "9d652777b8fe7025b4ad3de1f8ccf81a71e07add09c2ceb3dabe4ab2b6cb726a"
   ],
   "sweep.o": [
     588704,
     "b4969db042f274011529495b1fbffeeab9c85c20ce45407093167f5792a69594"
   ],
   "verify.cpp": [
-    277174,
-    "ada05259fba148a2dbb77df35495d0c8fe3f42f77735d3e1baf99911b0827eef"
+    277779,
+    "901c597d73b91e6ea563f8679f248f3b009bfe4b19e2068caadd4db19f21ca14"
   ],
   "verify.o": [
-    946368,
-    "fc80a44c1272624d8794e364a111902625f105343115ccf4b9bda3255680469b"
+    947064,
+    "5890b154d61bc4481ff46d838f41b2bdb5b1fcf8400b4b36cb92786f6df48489"
   ]
 }
 
@@ -221,7 +221,7 @@ def compare_chunks(stderr,case,loans):
 
 def trial(profile,wire,cache=None,adapt=0,audit=False,native=False,swaps=96,profile_swaps=False,trace=None,
           pool_mode=0,profile_time=False,confidence="0.6",policy=0,
-          reuse=False,readback=False,clock=False,kv="int8",spans=False,pv=None,chunk_case=None,loans=None,cap_ple=False,gate=None,report=None,words=None,upload=None,first_stage=None,extension=None,short=None):
+          reuse=False,readback=False,clock=False,kv="int8",spans=False,pv=None,chunk_case=None,loans=None,cap_ple=False,gate=None,report=None,words=None,upload=None,first_stage=None,extension=None,short=None,empty=None):
     args,child=launch()
     args[args.index("--draft-conf")+1]=confidence
     args[args.index("--kv")+1]=kv
@@ -236,6 +236,8 @@ def trial(profile,wire,cache=None,adapt=0,audit=False,native=False,swaps=96,prof
         child["STRATA_ROW_FIRST"]=str(first_stage)
     if extension is not None:
         child.update(STRATA_SH_STREAM="0",STRATA_ROW_SKIP_Q8="1")
+    if empty is not None:
+        child["STRATA_ROW_EMPTY"]=str(empty)
     if short is not None:
         child["STRATA_ROW_SHORT"]=str(short)
     if extension:
@@ -505,6 +507,11 @@ def trial(profile,wire,cache=None,adapt=0,audit=False,native=False,swaps=96,prof
             print("short",sorted(set(captures)),flush=True)
         else:
             check(not captures,"short audit off")
+    if empty is not None:
+        graphs=[tuple(map(int,m)) for m in re.findall(rb"^ROWEMPTY (\d+) (\d+)$",r.stderr,re.M)]
+        check({t for t,m in graphs}=={t for t,skip,fork in paths} and
+              all(m==empty for t,m in graphs),"empty graph mask")
+        print("empty",empty,sorted(set(t for t,m in graphs)),flush=True)
     result=(slots,tokens,d[6:8],d[10],gpu),int(d[9])
     if os.getenv("STRATA_ROW_CAPACITY") in ("summary","regular"):
         check(route.endswith(f" slots={2488-prefix} capacity={cap_bytes} refilled={2488-prefix}".encode()) and
@@ -624,7 +631,8 @@ def main():
         keep=reuse_series and os.getenv("STRATA_ROW_REPEAT")=="keep"
         short=reuse_series and os.getenv("STRATA_ROW_REPEAT")=="short"
         column_test=reuse_series and os.getenv("STRATA_ROW_REPEAT")=="column-recheck"
-        short=short or column_test
+        empty_test=reuse_series and os.getenv("STRATA_ROW_REPEAT")=="empty"
+        short=short or column_test or empty_test
         reports=short or keep or (reuse_series and os.getenv("STRATA_ROW_REPEAT")=="first")
         gate_trial=reports or (reuse_series and os.getenv("STRATA_ROW_REPEAT")=="gate")
         chunks=gate_trial or localize or (reuse_series and os.getenv("STRATA_ROW_REPEAT") in ("chunks","matched"))
@@ -646,6 +654,10 @@ def main():
                 order=[(int(v),"0.4",False,4<=i<12) for i,v in enumerate("4567"+"01233210"+"0132120323103021")]
             if column_test:
                 order=[(int(v),"0.4",False,2<=i<6) for i,v in enumerate("45"+"0110"+"011010011001")]
+            if empty_test:
+                clean="01726354"+"45362710"+"43562017"+"71026534"
+                order=[(v,"0.4",False,8<=i<12) for i,v in enumerate(
+                    list(range(8,16))+list(map(int,"0770"+clean)))]
         if dynamic:
             arms=[0,1,2,3,4]
             order=[(arm,"0.4",False,i<len(arms)) for i,arm in enumerate(arms+arms+arms[::-1])]
@@ -654,7 +666,7 @@ def main():
         for ordinal,(arm,conf,audit,profile_time) in enumerate(order):
             verify()
             check(stamp(paths)==baseline,"assets")
-            print("launch",mode,arm,"audit" if audit or (chunks and arm>=(4 if reports else 3)) else "profile" if profile_time else "clean",flush=True)
+            print("launch",mode,arm,"audit" if audit or (chunks and arm>=(8 if empty_test else 4 if reports else 3)) else "profile" if profile_time else "clean",flush=True)
             cap=96 if mode=="regular" else 16
             interval=arm if mode=="regular" else 4
             if dynamic:
@@ -662,21 +674,21 @@ def main():
             if reuse_series:
                 interval,cap=(1,96) if mode=="regular" else (4,16)
             (slots,tokens,drafts,total,gpu),count=trial(PROFILE,wire,2447,interval,audit,swaps=cap,
-                pool_mode=4*(arm%2) if column_test else 0 if reuse_series or dynamic or mode=="regular" else arm,
+                pool_mode=4 if empty_test else 4*(arm%2) if column_test else 0 if reuse_series or dynamic or mode=="regular" else arm,
                 policy=arm if dynamic and arm in (1,2,3) else 0,
                 profile_swaps=not reuse_series and (dynamic or mode=="regular") and profile_time,
                 profile_time=profile_time and (short or repeat or not reuse_series),confidence=conf,
-                reuse=chunks or pv_series or (reuse_series and arm==1),readback=chunks and arm>=(4 if reports else 3),
+                reuse=chunks or pv_series or (reuse_series and arm==1),readback=chunks and arm>=(8 if empty_test else 4 if reports else 3),
                 clock=reuse_series and not short and not repeat and not tagging and not pv_series and profile_time,
                 spans=1+ordinal//2 if (tagging or pv_series) and profile_time else 0,
-                pv=(2 if arm>=(4 if reports else 3) else 1) if chunks else arm if pv_series else None,
+                pv=(2 if arm>=(8 if empty_test else 4 if reports else 3) else 1) if chunks else arm if pv_series else None,
                 chunk_case=2 if gate_trial else arm%3 if chunks else None,loans=loans if chunks else None,
                 cap_ple=gate_trial or (localize and arm==8),gate=2 if reports else arm%3 if gate_trial else None,
-                report=(2 if arm>=4 else 1) if reports else None,
+                report=(2 if arm>=(8 if empty_test else 4) else 1) if reports else None,
                 words=2 if reports else None,upload=2 if reports else None,
                 first_stage=2 if short or keep else arm%4 if reports else None,
                 extension=int(mode=="summary") if short else arm%4 if keep else None,
-                short=3 if column_test else arm%4 if short else None)
+                empty=arm%8 if empty_test else None,short=3 if empty_test or column_test else arm%4 if short else None)
             data=hashlib.sha256(b",".join(tokens)).hexdigest()
             if reference is None:
                 reference=tokens
