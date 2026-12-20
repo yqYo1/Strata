@@ -33974,3 +33974,18 @@ with route replay, plus opt and unified fallbacks. Preserve
 65-hit and original 1807 discrepancies, physical contexts,
 RESTORE, agent, mixed requests, alternative drafters and
 whole-model quality holds.
+
+##### AVX2 decode input rotation build
+
+The split-input trial alone counted 28194, 114594 and 123176
+2048-wide transforms before sharing on regular, English and
+Japanese. Keep independent worker preparation. Replace only the
+sign pass and three small-span butterfly passes with 8-lane
+AVX register operations, store at span 8. Same u+v and u-v
+operands and tree, normalization, A8 rounding, projections
+and 512-wide down path. No PP caller opts in. Own local change
+to row-v1 CPU code. Rebuild all trial units with published
+engine.py and pinned panel dependencies. No reuse of previous
+host objects. Audit every CPU entry for FP32 transformed bits,
+A8 values, step and whole expert output. Keep the private
+products for the common comparison or review on failure.
