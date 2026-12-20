@@ -33544,3 +33544,142 @@ the G25 panel and overlay for this work plus the opt and
 unified fallbacks. Physical contexts, RESTORE, agent, mixed
 requests, independent drafters, 1807 localization and whole-model
 quality remain open.
+
+##### Decode CPU snapshot build
+
+G25 row-v1 CPU copies every mapped activation row before plan
+publication. Prior ordinal runs have 530276/582080, 917363/1224640
+and 898685/1199040 resident ranks. Rank fractions alone do not
+measure avoidable rows. At 8192 bytes per token per layer, English
+copies 1254031360 bytes locally per response (1224640/8 rows).
+Test skipping rows whose eight IDs all have resident slots, using
+the same ID snapshot as the plan, fixed zero PCIe share, no peers,
+and the same pre-publication lifetime. No GPU or PP change.
+
+Own host-only change to the committed G25 engine.py patch.
+Fail closed on any unprepared CPU job. During audits, compare
+each required row bytewise before publication and independently
+check the selected set against the completed plan. Use published
+HEAD engine.py with pinned panel and overlay. Keep private build
+for the matched automatic trial then review on failure or completion.
+
+##### Decode CPU snapshot comparison
+
+52795ca9b9 private build 167411680 bytes SHA256
+3e90f197ddcf48ccee536777a3e94ceeeba5c85dac290dbfeb2c7efa822a1d8c.
+Use placement.py capacity common STRATA_ROW_COMPARE_SNAPSHOT=1,
+observer /tmp/strata-row-engine-dyfxzoc2, G25 overlay. Common arm
+3 and ordinal 1 both paths, original DFlash2, temperature zero,
+thinking enabled, 32769 fresh tokens, context 65536 and budget
+4096. Each round regular, summary, Japanese, independent processes.
+Audit 8 full then 9 sparse. Check all 40 snapshots per window
+for widths, masks, bytewise CPU input equality and identical
+required row sets. Clean order 01101001 (0 full, 1 sparse).
+Stop on any audit, mode, wait, prior output ID, work, policy
+or placement mismatch. Require lower mean generation and first
+T to DONE, at least three of four paired wins on each metric
+per input for general advancement. Keep PP independent and
+investigate consistent losses. No production qualification.
+Review private artifacts after completion or failure.
+
+##### Decode CPU snapshot stopped comparison
+
+1bd597977a stopped at process 19 on regular sparse. Clean
+IDs still 9b3a1eb322ee68b23b719413ead6962de3a8a4da319722b23886a732eba34f6a
+(1805), 1570/1584, 235 visits, 9398 nonempty groups, auto
+235 225 227 0 0. Hits 530211 vs 530276 of 582080. No
+per-layer routes in clean mode. No speed eligibility.
+All six audits passed bitwise required row checks with identical
+row sets. Total rows, CPU rows and entirely GPU layer visits
+
+    regular 72760 27120 1059
+    summary 153080 118909 3165
+    ja 149880 117955 3359
+
+Columns as Common server policy results. Preserve the last
+observation as failed, not a completed pair.
+
+    regular 8 audit 37579.1 872 37.633743 13934.9 129.5 51.52698 41.7664 2287.4169 6435.3869 5170.4329
+    summary 8 audit 37618.8 871.1 37.674704 47831.9 60.5 85.464294 42.4118 3320.6513 16557.7134 27911.2251
+    ja 8 audit 37497.6 873.9 37.55269 47319.8 59 84.829769 42.8592 2785.097 15307.0592 29184.9223
+    regular 9 audit 37651.4 870.3 37.705101 13933.4 129.5 51.596953 41.6675 2279.272 6451.1577 5161.4222
+    summary 9 audit 37612 871.2 37.667752 47717.7 60.6 85.342226 43.3242 3318.2654 16434.9233 27921.2854
+    ja 9 audit 37574.4 872.1 37.629696 47363.8 58.9 84.95071 42.9028 2755.5882 15348.9628 29216.4639
+    regular 0 clean 13107 2500.1 13.155054 11189.6 161.3 24.30863 36.1959 1717.5113 5273.0639 4163
+    summary 0 clean 13084.9 2504.3 13.133708 37976.7 76.2 51.074105 36.4477 2410.2105 12962.4051 22567.7809
+    ja 0 clean 13063.6 2508.4 13.114872 38016.4 73.4 51.092629 38.7289 2099.3568 11822.9604 24055.4392
+    regular 1 clean 13081.8 2504.9 13.131577 11213.3 161 24.307768 37.2246 1709.5897 5294.8277 4171.7736
+    summary 1 clean 13075.1 2506.2 13.124213 37986.5 76.1 51.073609 37.1766 2475.9904 12930.5735 22542.8328
+    ja 1 clean 13101.6 2501.1 13.152167 38051 73.3 51.165262 38.0327 2108.0912 11842.6456 24062.3584
+    regular 1 clean 13081.8 2504.9 13.131129 11231.8 160.7 24.32683 36.242 1746.5294 5280.0062 4169.1655
+    summary 1 clean 13076.5 2505.9 13.126293 38003.5 76.1 51.092553 37.2982 2409.6048 12994.1825 22562.4723
+    ja 1 clean 13077.2 2505.8 13.128838 37925.2 73.6 51.015666 38.4845 2096.3486 11800.991 23989.4883
+    regular 0 clean 13092.9 2502.8 13.143063 11260 160.3 24.365836 37.3638 1756.2857 5277.1555 4189.3325
+    summary 0 clean 13123.3 2497 13.171667 38023.3 76.1 51.158999 36.0981 2424.587 13009.0098 22553.7354
+    ja 0 clean 13099.7 2501.5 13.149153 37996.2 73.5 51.10785 37.6288 2112.5436 11798.4046 24047.7483
+    regular 1 clean 13094.4 2502.5 13.142862 11205.9 161.1 24.312546 36.2762 1716.0005 5282.8531 4170.8298
+
+Keep exactly the same build for immediate route diagnostics.
+Verify the manifest against 52795ca9b9 before reuse.
+
+##### Decode CPU snapshot route diagnostic
+
+Same observer /tmp/strata-row-engine-dyfxzoc2 verified
+3e90f197ddcf48ccee536777a3e94ceeeba5c85dac290dbfeb2c7efa822a1d8c
+from 52795ca9b9. Controller-only change. Same comparison
+settings plus STRATA_ROW_SNAPSHOT_ROUTES=1. Regular prompt
+only, 01101001 independent processes, detailed route logging,
+no payload checksums as in the stopped sample. Compare 9400
+ordered ID and placement lists, swaps and 530276 actual hits
+across all runs. Stop at first divergence or prior guard failure.
+No throughput conclusion. Identical observations cannot clear
+the untraced failure. Review build after this localization.
+
+##### Decode CPU snapshot diagnostic outcome
+
+4197a0be3c completed all eight regular processes. Each had
+530276/582080 resident hits, the same 1805 IDs, acceptance
+1570/1584 and zero differing records. Ordered SHA256 values
+from compare_snapshot_routes, lengths followed by payload
+
+    IDs       9400 fb738dcd90949f8fb25df83b8f5cc75b6cff2b431317621dc135b50b0abb90db
+    placement 9400 8b02642cbdd9c12e55940efa4faaadd2399807a8187979e97098c4ebc967ad43
+    swaps     5367 d3bf37b77a4f400f53576f7b0f9ebdc35ab8d30943f568711e4972c6285d1028
+
+Diagnostic only. The final column of launch labels below
+denotes ordinary PP settings with detailed decode routes on.
+No speed eligibility.
+
+    regular 0 clean 13036.1 2513.7 13.085464 11233.3 160.7 24.281644 37.1864 1730.4793 5278.7399 4186.9611
+    regular 1 clean 13116.8 2498.2 13.16545 11261.1 160.3 24.390357 36.3466 1754.1496 5285.0112 4185.7468
+    regular 1 clean 13076 2506 13.124368 11668.8 154.7 24.75692 36.3766 2146.9288 5294.7963 4190.827
+    regular 0 clean 13101.4 2501.2 13.151665 11216.6 160.9 24.33146 36.9468 1721.2722 5280.0012 4178.5214
+    regular 1 clean 13110.8 2499.4 13.16062 11211.7 161 24.334925 37.5189 1725.6219 5273.0167 4175.667
+    regular 0 clean 13083 2504.7 13.13132 11227.8 160.8 24.322981 36.2983 1730.9994 5282.9875 4177.6741
+    regular 0 clean 13088.6 2503.6 13.137503 11230.9 160.7 24.331833 36.6867 1718.7567 5270.9744 4204.5995
+    regular 1 clean 13046.8 2511.7 13.095656 11216.1 160.9 24.274491 37.3544 1720.9567 5285.8506 4172.0286
+
+The clean symptom did not reproduce. In this serial path
+pending transfers with a device table are applied before
+verification, the adaptation thread joins before the next
+window, and usage input is snapshotted by the request thread.
+Both variants read the same private IDs and copy before
+publication. No arithmetic changes in this patch. This does
+not exclude intermittent publication, placement or routing
+differences. Logging after each service perturbs timing.
+Keep the original 65-hit discrepancy open. A future recurrence
+needs a low-overhead in-memory flight record of the initial
+slot table and ordered layer decisions before publication.
+Do not infer rounding or correctness from final IDs. Retain
+full snapshots. The two completed clean pairs per task split
+wins on every task. No basis for relaxing any gate.
+
+Verified 52795ca9b9 inputs and the pinned manifest, retired
+18 files (176951384 bytes) under /tmp/strata-row-engine-dyfxzoc2
+and removed the prototype and temporary diagnostic. No clean
+series qualified for the speed index. Keep the G25 panel and
+overlay for the next verifier trial. Opt and unified references
+retained. Next examine repeated 2048-wide CPU activation
+preparation in split_columns with low-overhead route evidence.
+Physical contexts, RESTORE, agent, mixed requests, alternative
+drafters, 1807 localization and whole-model quality remain open.
