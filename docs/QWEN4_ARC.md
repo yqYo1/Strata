@@ -32800,3 +32800,15 @@ same in-order queue, retain context and taps. No PP change.
 Use published HEAD engine.py G25 private build and existing
 pinned dependencies. Rebuild drafter and private objects.
 Review products at failure or after language comparisons.
+
+##### Coverage controller and build retry
+
+1a76a8598c build stopped at final guard because I edited
+placement.py while it ran. No inference. Verified original
+recipe and generated inputs for disposal. Removed 18 files
+176958765 bytes from /tmp/strata-row-engine-6meq9lws including
+167446096-byte unqualified executable SHA256
+38e33295ea3de1da33195ca877ae1747b891363a603710185695179d4437eb75.
+Rebuild from published HEAD with Japanese prompt, anchor replay
+and thought timing frozen. Original recipe and review points.
+Only pin products after build success.

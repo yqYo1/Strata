@@ -115,6 +115,7 @@ def timed(args,child,wire):
         data=bytearray()
         begin=first=end=None
         reused=None
+        thought=None
         seen=0
         marks=[]
         try:
@@ -133,6 +134,8 @@ def timed(args,child,wire):
                     reused=now
                 elif line.startswith(b"T "):
                     seen+=1
+                    if line.strip()==b"T 248069":
+                        thought=now
                     if seen==1:
                         first=now
                     if seen in (128,1024):
@@ -157,6 +160,9 @@ def timed(args,child,wire):
         check(reused and begin<reused<=first and len(marks)==2,"stream landmarks")
         print("stream ms",*(round(1000*(b-a),4) for a,b in
               zip([reused,first,*marks],[first,*marks,end])),flush=True)
+    if os.getenv("STRATA_ROW_LANG")=="ja":
+        check(thought and first<thought<end,"thought boundary")
+        print("language ms",round(1000*(thought-first),4),round(1000*(end-thought),4),flush=True)
     print("direct first and done seconds",round(first-begin,6),round(end-begin,6),flush=True)
     return subprocess.CompletedProcess(args,p.returncode,bytes(data),err)
 
@@ -534,11 +540,33 @@ def trial(profile,wire,cache=None,adapt=0,audit=False,native=False,swaps=96,prof
         print("empty",empty,sorted(set(t for t,m in graphs)),flush=True)
     if head is not None:
         made=[tuple(map(int,v)) for v in re.findall(rb"^ROWVOCAB (\d+) (\d+) (\d+) (\d+)$",r.stderr,re.M)]
-        width=[0,98304][head]
-        check(made and set(made)=={(width,248320,7,0)},"draft shape")
+        switches=list(map(int,re.findall(rb"^ROWFULL (\d+)$",r.stderr,re.M)))
+        anchors=[tuple(map(int,v)) for v in re.findall(rb"^ROWANCHOR (\d+) (\d+) (\d+)$",r.stderr,re.M)]
         used=list(map(int,re.findall(rb"^ROWVOCABCHECK (\d+)$",r.stderr,re.M)))
-        check(used==([width+512]*(len(gpu)-1) if head and report==2 else []),"vocab coverage")
-        print("vocab",head,len(used),len(made),flush=True)
+        check(len(switches)<=int(head==2) and loans.setdefault(("switch",head),switches)==switches,"switch")
+        expected={98304,0} if switches else {98304 if head else 0}
+        check(set(made)=={(w,248320,7,0) for w in expected},"draft shape")
+        reduced=(len(gpu)-1) if head else 0
+        if report==2 and head==2:
+            check(len(anchors)==len(gpu)-1 and anchors[0][0]==32768,"anchor count")
+            prior=32767
+            outside=-1
+            replay=[]
+            reduced=0
+            for pos,anchor,width in anchors:
+                check(1<=pos-prior<=8 and anchor==int(tokens[pos-32768]),"anchor ID")
+                if not replay and 98304<=anchor<247808:
+                    if outside>=0 and pos-outside<=32:
+                        replay.append(pos)
+                    outside=pos
+                check(width==(0 if replay else 98304),"width replay")
+                reduced+=int(bool(width))
+                prior=pos
+            check(switches==replay,"switch replay")
+        else:
+            check(not anchors,"unexpected anchor tracing")
+        check(used==([98816]*reduced if report==2 else []),"vocab coverage")
+        print("vocab",head,len(used),len(made),switches,flush=True)
     result=(slots,tokens,d[6:8],d[10],gpu),int(d[9])
     if os.getenv("STRATA_ROW_CAPACITY") in ("summary","regular"):
         check(route.endswith(f" slots={2488-prefix} capacity={cap_bytes} refilled={2488-prefix}".encode()) and
@@ -569,7 +597,7 @@ def trial(profile,wire,cache=None,adapt=0,audit=False,native=False,swaps=96,prof
     return (*result,r.stderr) if trace else result
 
 
-def regular():
+def regular(japanese=False):
     from observe import SITE,PACK
     subprocess.run(["/usr/bin/sha256sum","--quiet","-c",HERE/"regex.sha256"],cwd=SITE,check=True)
     sys.path.extend([str(SITE),str(SOURCE/"terminal/tools")])
@@ -583,6 +611,8 @@ def regular():
     content=git(SOURCE,"show","HEAD:engine/sycl/src/program/generate.cpp").decode()
     prefix=tok.encode("<|im_start|>user\nHere is a reference C++ excerpt.\n",parse_special=True)
     suffix=tok.encode('\nEnd of excerpt. For an expert-name debug switch, write exactly 128 C++ case lines, one for each integer from 0 through 127 in ascending order. Use this exact pattern:\ncase 0: return "expert_0";\ncase 1: return "expert_1";\nInclude those first two lines. Write every line explicitly. No markdown, comments, explanation or ellipses.\n<|im_end|>\n<|im_start|>assistant\n<think>\n',parse_special=True)
+    if japanese:
+        suffix=tok.encode('\n抜粋はここまでです。この推論エンジンを初めて保守する開発者に向けて、日本語で詳しい技術解説を書いてください。初期化、入力の処理、トークン生成、メモリ管理、同期、エラー処理の六つを順に取り上げ、各節で具体的な関数名や変数名を引用し、処理の目的と変更時の注意点を説明してください。抜粋だけでは判断できないことは明示してください。本文は合計1800字以上2200字以内を目安にしてください。\n<|im_end|>\n<|im_start|>assistant\n<think>\n',parse_special=True)
     ids=prefix+tok.encode(content[:180000])[:32769-len(prefix)-len(suffix)]+suffix
     check(len(ids)==32769 and min(ids)>=0 and max(ids)<len(vocab),"tokens")
     return ("GEN 4096 temperature=0 "+",".join(map(str,ids))+"\nQUIT\n").encode(),tok
@@ -633,10 +663,16 @@ def main():
         verify()
         print("READBACK PASS",flush=True)
         return
+    japanese=os.getenv("STRATA_ROW_LANG")=="ja"
+    if japanese:
+        check(mode=="summary" and reuse_series and os.getenv("STRATA_ROW_REPEAT")=="vocab","Japanese route")
     if mode in ("summary","regular"):
         if mode=="summary":
             wire=wire.replace(b"GEN 32 ",b"GEN 4096 ",1)
             check(hashlib.sha256(wire).hexdigest()=="a3cf5ae81cdad1e37b79b2919d5f847c1a79d8054551ba2b47d51ff9d552bf88","long")
+            if japanese:
+                wire,tok=regular(True)
+                check(hashlib.sha256(wire).hexdigest()=="885007b15ef04db56edf2119347a2395c8e3ffff94b251e82667cfa6c9aef256","Japanese prompt")
             order=[(int(a),"0.4",i<3,3<=i<7) for i,a in enumerate("123012301233210")]
         else:
             wire,tok=regular()
@@ -688,7 +724,7 @@ def main():
                 order=[(v,"0.4",False,8<=i<12) for i,v in enumerate(
                     list(range(8,16))+list(map(int,"0770"+clean)))]
             if head_test:
-                order=[(int(v,16),"0.4",False,2<=i<6) for i,v in enumerate("89"+"0110"+"01101001")]
+                order=[(int(v,16),"0.4",False,False) for v in "89A"+"012120201210102021"]
         if dynamic:
             arms=[0,1,2,3,4]
             order=[(arm,"0.4",False,i<len(arms)) for i,arm in enumerate(arms+arms+arms[::-1])]
@@ -729,6 +765,18 @@ def main():
             print("sample",len(tokens),data,*map(int,drafts),count,int(total),len(gpu),common,boundary,flush=True)
             record=(data,drafts,count,total,len(gpu))
             check(stamp(paths)==baseline and expected.setdefault((conf,cap,interval,arm%8 if head_test else arm%4 if keep else arm if dynamic or localize else 0),record)==record,"repeat or assets")
+            if japanese:
+                end,=tok.encode("<|im_end|>",parse_special=True)
+                ids=list(map(int,tokens))
+                check(tokens==reference and len(ids)>=1024 and ids.count(248069)==1 and
+                      boundary>0 and ids[-1]==end and ids.count(end)==1,"Japanese output")
+                body=ids[boundary+1:-1]
+                answer=tok.decode(body)
+                missed=lambda seq: sum(98304<=x<247808 for x in seq)
+                kana=len(re.findall(r"[ぁ-ゟァ-ヿ]",answer))
+                print("coverage",boundary,missed(ids[:boundary]),len(body),missed(body),len(answer),kana,flush=True)
+                check(len(answer)>=800 and kana>=200,"Japanese answer")
+                continue
             if localize and arm in (5,8):
                 check(0<count<int(total) and len(gpu)>1,"replay work")
                 if arm==5:
