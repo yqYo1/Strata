@@ -33552,3 +33552,22 @@ numbering. No changes to other backends or remote paths.
 Build once from published HEAD with engine.py, verify all
 objects and generated sources before measurement. Keep until
 the matched common comparison finishes or fails.
+
+##### Decode notification ordinal comparison
+
+21b1cef845 build 167411088 bytes SHA256
+68c50932216017b44ef8f4b1f5778ace5b872e8fa4b2e34c3fe120a98bd2e066.
+Run placement.py capacity common STRATA_ROW_COMPARE_ORDINAL=1,
+observer /tmp/strata-row-engine-eqx12ti6 and prior G25 overlay.
+Common automatic arm 3, full DFlash2. Each round regular, summary,
+Japanese. Independent processes, reasoning, 32769 fresh tokens,
+65536 context, temperature zero and 4096 output budget. Audit
+8 control then 9 ordinal with payload tags and checksums on.
+Clean 01101001 with checksum mode off. Stop on validation,
+wait, graph coverage, placement, audit, work or ID mismatch.
+Check all three tasks separately. Advance for general testing
+only on lower mean generation and first T to DONE and at least
+three of four paired wins on both measures on each input.
+No PP selection. Examine consistent PP losses before adoption.
+No attribution of elapsed differences to PCIe latency alone.
+Review artifacts on failure or completion.

@@ -17,8 +17,16 @@ from observe import MODEL, PROFILE, WORK, assets, launch, request
 from run import ROOT, git
 from sweep import OVERLAY, READY, stamp
 
-REV="657327ee1be421936d22c5e01beeb95cd4c526f1"
+REV="21b1cef845f5076f01a64f8e322fd99ef9666997"
 PRODUCTS={
+  "elementwise.dp.cpp": [
+    56917,
+    "bbe8ca9c853e78f0bcfc625c0c7d51ffa27584b06509037ba804af6a7e87eeae"
+  ],
+  "elementwise.dp.o": [
+    345216,
+    "4ebf059d2c7be66b0579a6eef460c5c1cb327b4161f7174c6c45997a5696de3a"
+  ],
   "engine_device.o": [
     330368,
     "b900e8ae989d825e1ed7c2a6835969df791935b493801efa1f113114834a3a94"
@@ -41,7 +49,7 @@ PRODUCTS={
   ],
   "expert_source.o": [
     477584,
-    "d2772f25cf578f34dbb588c51c325b68fd57c6d0067cf4b3d4bb95692994fc19"
+    "9e5a3485f0e50ba9a832384bada9aa67ce94926bbbf56837faddedfb5ab4a898"
   ],
   "generate.cpp": [
     1015545,
@@ -49,7 +57,7 @@ PRODUCTS={
   ],
   "generate.o": [
     2380512,
-    "51ffde3e04ba0db8e954831c535d43b5164f6d41926480c4cdceef4810005ecb"
+    "a55ae0d9c1ae9d81f711d2c666f3fd87ad21aa6a11c20d4d9786ed05b8662893"
   ],
   "prefill.cpp": [
     509326,
@@ -57,7 +65,7 @@ PRODUCTS={
   ],
   "prefill.o": [
     1424608,
-    "bf2644bedaec6ad0e217b642403993b92484fcdc37fe51ee598745c00044ce55"
+    "0798df1c58e2df315e4ece2eb63cf45241126700c5747659bb9dfbc528ec459d"
   ],
   "qsa_prompt_attn_esimd.dp.cpp": [
     47880,
@@ -65,23 +73,23 @@ PRODUCTS={
   ],
   "qsa_prompt_attn_esimd.dp.o": [
     724064,
-    "f55e70d4024bc917727707ccd6e36ebafccae5ca6520a2071b34f36ed68b3f1d"
+    "e07be840b4750e713454f9f9ee6896a42f58298dcc9d2ab6bc0371f4a7139278"
   ],
   "strata": [
-    167382088,
-    "061d10e992e7c3ee5fa908dea4b7475cec5d9433ea299c3049f6d0b93df19802"
+    167411088,
+    "68c50932216017b44ef8f4b1f5778ace5b872e8fa4b2e34c3fe120a98bd2e066"
   ],
   "sweep.o": [
     588704,
     "b4969db042f274011529495b1fbffeeab9c85c20ce45407093167f5792a69594"
   ],
   "verify.cpp": [
-    277779,
-    "901c597d73b91e6ea563f8679f248f3b009bfe4b19e2068caadd4db19f21ca14"
+    278750,
+    "8f1bfcedeb80fb55ae671efa4b4eccb0647c6af5e6c87af513e1c5116fe2b97a"
   ],
   "verify.o": [
-    947064,
-    "a18144152b7207c267d662bcc29e807693d52cf790d2a01e900f394c30cce6a5"
+    949432,
+    "af53c17f8363e67422b381d8a98cc97bae1f1dc598461a564f7c754c2d3b1e5e"
   ]
 }
 
@@ -305,7 +313,10 @@ def trial(profile,wire,cache=None,adapt=0,audit=False,native=False,swaps=96,prof
             child.update(STRATA_ROW_POOL_CHECK="1",STRATA_DOORBELL_CHECK="1",
                          UR_ENABLE_LAYERS="UR_LAYER_PARAMETER_VALIDATION")
     if server is not None:
-        arm,configs,alternate=server
+        arm,configs,alternate,ordinal=server
+        if ordinal is not None:
+            check((child.get("STRATA_DOORBELL_CHECK")=="1")==(report==2),"doorbell observer")
+            child["STRATA_ROW_ORDINAL"]=str(ordinal)
         if alternate:
             args[args.index("--draft-model")+1]=alternate
         child["STRATA_QWEN4_DECODE_BUDGET"]="2"
@@ -319,7 +330,7 @@ def trial(profile,wire,cache=None,adapt=0,audit=False,native=False,swaps=96,prof
             del args[i:i+2]
         check(wire.startswith(b"GEN 4096 temperature=0 ") and wire.endswith(b"\nQUIT\n") and wire.count(b"\n")==2,"wire settings")
         sig=hashlib.sha256(json.dumps([list(map(str,args)),child,"GEN 4096 temperature=0"],sort_keys=True).encode()).hexdigest()
-        check(configs.setdefault((arm,report),sig)==sig,"inconsistent server settings")
+        check(configs.setdefault((arm,ordinal,report),sig)==sig,"inconsistent server settings")
         print("settings",arm,report,sig,flush=True)
     if native:
         from capture import BUILD
@@ -557,6 +568,11 @@ def trial(profile,wire,cache=None,adapt=0,audit=False,native=False,swaps=96,prof
         check({t for t,m in graphs}=={t for t,skip,fork in paths} and
               all(m==empty for t,m in graphs),"empty graph mask")
         print("empty",empty,sorted(set(t for t,m in graphs)),flush=True)
+    if server and ordinal is not None:
+        notices=[tuple(map(int,m)) for m in re.findall(rb"^ROWORDINAL (\d+) (\d+)$",r.stderr,re.M)]
+        check({t for t,g in notices}==({t for t,m in graphs} if ordinal else set()) and
+              all(g in (1,2) for t,g in notices),"ordinal coverage")
+        print("ordinal",ordinal,sorted(set(notices)),flush=True)
     result=(slots,tokens,d[6:8],d[10],gpu),int(d[9])
     if os.getenv("STRATA_ROW_CAPACITY") in ("summary","regular","common"):
         expected_slots=prefix+1206 if server and alternate else 2488
@@ -669,9 +685,12 @@ def common_series(paths,baseline,summary):
         check(stamp(paths)==baseline,"prior assets")
         paths=[*paths,alternate]
         baseline=stamp(paths)
-    for code in ("B" if selector in ("1","0") else "89AB0132120323103021"):
+    compare_ordinal=os.getenv("STRATA_ROW_COMPARE_ORDINAL")=="1"
+    check(not compare_ordinal or selector is None,"fixed selector")
+    for code in ("8901101001" if compare_ordinal else "B" if selector in ("1","0") else "89AB0132120323103021"):
         label_id=int(code,16)
-        arm=label_id%8
+        arm=3 if compare_ordinal else label_id%8
+        ordinal=label_id%8 if compare_ordinal else None
         audit=label_id>=8
         for label,wire,expected in tasks:
             state=states[label]
@@ -681,14 +700,14 @@ def common_series(paths,baseline,summary):
             (_,tokens,drafts,total,gpu),hits=trial(PROFILE,wire,2447,4,swaps=16,pool_mode=4,
                 confidence="0.4",reuse=True,readback=audit,pv=2 if audit else 1,chunk_case=2,
                 loans=state,cap_ple=True,gate=2,report=2 if audit else 1,words=2,upload=2,
-                first_stage=2,extension=int(arm<3),short=3,empty=7,server=(arm,config,alternate))
+                first_stage=2,extension=int(arm<3),short=3,empty=7,server=(arm,config,alternate,ordinal))
             data=hashlib.sha256(b",".join(tokens)).hexdigest()
             print("sample",len(tokens),data,*map(int,drafts),hits,int(total),len(gpu),flush=True)
             record=(data,drafts,hits,total,len(gpu))
             check(data==expected and state.setdefault(("record",arm),record)==record and
                   stamp(paths)==baseline,"prior IDs and repeated work")
     verify()
-    check(len(config)==(1 if selector in ("1","0") else 8),"arms")
+    check(len(config)==(4 if compare_ordinal else 1 if selector in ("1","0") else 8),"arms")
     print("COMMON PASS",flush=True)
 
 
