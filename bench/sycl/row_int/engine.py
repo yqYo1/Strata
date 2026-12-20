@@ -377,28 +377,6 @@ def sources():
                 }
             } else """+dispatch)]),
         verify:patch(verify,"engine_device.hpp",[
-            ("auto grouped = [&](const unsigned long long* gp,", """bool row_prepared=false;
-        auto grouped = [&](const unsigned long long* gp,"""),
-            ("wait_flag_ge(m_flagA_, ring, cs, m_wrec_, kWaitPlan);",r"""int64_t copy_words=plan_i32_;
-                if (row_engine::active()) {
-                    if (const char* v=std::getenv("STRATA_ROW_PLAN")) {
-                        const char* empty=std::getenv("STRATA_ROW_EMPTY");
-                        if (*v<'0' || *v>'3' || v[1] || !empty || *empty!='7' || empty[1] ||
-                            n<1 || n>8 || K!=8 || N!=2048 || cap>capx || ptr_off+2*cap>plan_i32_)
-                            throw std::logic_error("unsupported short plan");
-                        int policy=*v-'0';
-                        if (policy&1) {
-                            row_engine::decode_prepare_input(*cs,l,n,mixed_+tb*N,hit_scratch_);
-                            row_prepared=true;
-                        }
-                        if (policy&2) copy_words=ptr_off+2*cap;
-                        if (!l) std::fprintf(stderr,"ROWPLAN %d %d %lld %lld %lld\n",int(T),policy,
-                            (long long)cap,(long long)copy_words,(long long)plan_i32_);
-                    }
-                }
-                wait_flag_ge(m_flagA_, ring, cs, m_wrec_, kWaitPlan);"""),
-            ("copy_i32_from_mapped(pl, m_plan_ + (size_t) grp * (size_t) plan_i32_, plan_i32_, cs);",
-             "copy_i32_from_mapped(pl, m_plan_ + (size_t) grp * (size_t) plan_i32_, copy_words, cs);"),
             ("if (device_plan_) { if (!lean) wait_flag_ge_or(m_flagB_",r"""int empty_mask=0;
             if (row_engine::active()) {
                 if (const char* value=std::getenv("STRATA_ROW_EMPTY")) {
@@ -429,7 +407,7 @@ def sources():
                 if (!lay.native || K!=8 || N!=2048 || ep_on() || ar_on() || remote_opt_ ||
                     batch_rec_ || decode_rows_ || device_plan_ || b60_layout_requested())
                     throw std::logic_error("row trial unsupported verifier");
-                row_engine::grouped(*cs,l,n,gp,gs,gn,p_dst,p_tok,gy!=0,mixed_+tb*N,hit_scratch_,dst_buf,row_prepared);
+                row_engine::grouped(*cs,l,n,gp,gs,gn,p_dst,p_tok,gy!=0,mixed_+tb*N,hit_scratch_,dst_buf);
                 return;
             }"""),
             (wait,wait+"""

@@ -32430,3 +32430,14 @@ T1024. Cause unknown. No PP change selected. Retire
 both trial paths, retain early output fingerprints in
 the controller for future localization before work gates.
 No change to fixed empty 7 or zero share protections.
+
+Indexed edd269ca56 summary and 9c54cf4414 separately.
+Verified 5dc7525d6f sources and 379fa159f1 manifest.
+Retired 16 files 176514230 bytes in /tmp/strata-row-engine-hrboo0hh.
+Restored previous engine and retained controller output
+digest, thinking boundary and common length against first
+request before accounting. Rebuild and pin for further
+runs. Keep panel and overlay for verifier join work,
+opt and unified fallback. Next control discrepancy needs
+window and prefill localization. Original release hold,
+physical context, RESTORE, agent and model gates remain.
