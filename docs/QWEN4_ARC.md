@@ -35038,3 +35038,20 @@ five service and sweep paths to e0e18d9a9c. Preserve G25 panel
 and overlay for the dynamic placement comparison, opt and unified
 references for dispatch. Recheck at that decision. No production
 adoption.
+
+##### Decode usage retention by hit history
+
+Owned private G25 serial decode only. Keep configured factor
+through 15 completed windows and whenever recent hit rate
+and accepted progress qualify as high. After a full history
+of 16 and while low use 0.98. Explicit --adapt-decay including
+zero and 0.7 wins. Keep other snapshot callers unchanged.
+Same 16-window policy as cap, interval and extension. No PP edits.
+Run the Draft history transitions host recipe with this published
+revision and updated dependency digest
+09b04e7904c5a0a4214a6074b48b554d19b880d361cbe0443635387f3ba10589
+for the changed test and header. Require all previous checks,
+startup, recovery and fixed decay values. Retire test executable
+after verification. Then rebuild all private G25 objects via
+engine.py at this revision. Retain for one common model
+comparison, inspect on failure.
