@@ -35809,3 +35809,15 @@ single-layer total. No actual cross-layer writes until slot
 layout, cache ownership and handoff are validated. Build
 private G25 as at 1b216cf8fe on published HEAD, pin prior
 to audit and review products on failure or completion.
+
+##### Equal-size slot audit
+
+160198e0b4 built /tmp/strata-row-engine-z29nvahw. Strata
+167411440 dfd47ad3a9b4c0b9750365df26342c5534eab63bd01054d5bd073c2b97ca4c80
+and usage_replay
+104136 0b4337e337f15fa61a390879fcb85fa30a256c2b6ab4d6e1e97474465a27e5f5.
+Use published HEAD placement.py as for 10bdc66db6
+STRATA_ROW_CAPACITY=common STRATA_ROW_COMPARE_DECAY=1
+STRATA_ROW_USAGE_REPLAY=1 with the above observer and same
+overlay. Independent 9 audits in regular, summary and Japanese
+order. Apply Equal-size slot replay criteria. Stop on mismatch.

@@ -17,7 +17,7 @@ from observe import MODEL, PROFILE, WORK, assets, launch, request
 from run import ROOT, git
 from sweep import OVERLAY, READY, stamp
 
-REV="8e025bfbba2d5d28a61cf5cba2f3ab9dd7cc9b15"
+REV="160198e0b4e283a0823fd1c633730af98d6bb9ec"
 PRODUCTS={
   "elementwise.dp.cpp": [
     56917,
@@ -25,7 +25,7 @@ PRODUCTS={
   ],
   "elementwise.dp.o": [
     345216,
-    "91094d257182340e30e1815ffff068922a088d20244666a060712b8352c39b26"
+    "f6b048cb1496e64283e8a86947ceb75f093f938bb584882ca03fb74a18a87caa"
   ],
   "engine_device.o": [
     330368,
@@ -49,7 +49,7 @@ PRODUCTS={
   ],
   "expert_source.o": [
     477784,
-    "d1fcc1d07b6e372359a9a373ec77b4f94d171f7e51aaf3d541c970c95d934e09"
+    "1a8a0c72f3ce81a3a8e62261148453cdbfa4813dd0ba69c3248d5314d41baa49"
   ],
   "generate.cpp": [
     1015948,
@@ -57,7 +57,7 @@ PRODUCTS={
   ],
   "generate.o": [
     2379800,
-    "2127d4a25e44b4715db944bdc0391baee7779d95587f8d4d9cf77962e0b6f295"
+    "039ead45f8d2c494bb9b45f22aab62bf60562a188bd1ce8f1ca31f5b8cb3c90b"
   ],
   "prefill.cpp": [
     509326,
@@ -65,7 +65,7 @@ PRODUCTS={
   ],
   "prefill.o": [
     1424608,
-    "2443ebfb3a3528b3ba763b8bc1728c018f030a45268821223989c6b13be6f0c7"
+    "8ac1c6e0fe77da2ea001d40f60d5cff2b9741f384110dddf99fb9d4695bf9171"
   ],
   "qsa_prompt_attn_esimd.dp.cpp": [
     47880,
@@ -73,15 +73,19 @@ PRODUCTS={
   ],
   "qsa_prompt_attn_esimd.dp.o": [
     724064,
-    "25049718fd530a001d375d9c779e6a67be8364ae28f5e63fa167e9514a9c8ffb"
+    "5de131c816095c9bf0bb0dcd35df8592e9c7fe51c6848dc9a1f567d446337082"
   ],
   "strata": [
     167411440,
-    "ba7780c832d1dae93a7ba5f49d1e06fc65f2d1c1263154807e26c0867a401a61"
+    "dfd47ad3a9b4c0b9750365df26342c5534eab63bd01054d5bd073c2b97ca4c80"
   ],
   "sweep.o": [
     588704,
     "b4969db042f274011529495b1fbffeeab9c85c20ce45407093167f5792a69594"
+  ],
+  "usage_replay": [
+    104136,
+    "0b4337e337f15fa61a390879fcb85fa30a256c2b6ab4d6e1e97474465a27e5f5"
   ],
   "verify.cpp": [
     278750,
@@ -89,7 +93,7 @@ PRODUCTS={
   ],
   "verify.o": [
     949432,
-    "6654bf78e0c775bb024d0e7fa6a13fec9a9b18f73c1e7a9ab38cfe04431ddcc9"
+    "2b519f2a051a1274c7f86b2ba4298afe1bd753794392d9e14fb3dfb0fb7359f4"
   ]
 }
 
@@ -749,6 +753,56 @@ def check_decay(state,log):
     check(hist==observed,"grouped CPU work")
     state["demand"]=requests.hexdigest()
     print("demand",state["demand"],misses,jobs,reads,payload,flush=True)
+    if os.getenv("STRATA_ROW_USAGE_REPLAY")=="1":
+        replay_usage(state,log,jobs,reads,misses,payload)
+
+
+def replay_usage(state,log,jobs,reads,misses,payload):
+    from run import env
+    words=memoryview(state["route_words"]).cast("I")
+    steps=[tuple(map(int,m.split())) for m in re.findall(rb"^ROWRECENT (.+)$",log,re.M)]
+    counts=list(map(int,re.findall(rb"^Q4 swaps (\d+)$",log,re.M)))
+    moves=[tuple(map(int,m.split())) for m in re.findall(rb"^Q4 swap (.+)$",log,re.M)]
+    p=40*256
+    data=bytearray(words[:p].cast("B"))
+    data.extend(struct.pack("i",len(steps)))
+    group=index=0
+    for i,(_,_,_,high,_,_,limit,_) in enumerate(steps):
+        count=0
+        if limit:
+            count=counts[group]
+            group+=1
+        data.extend(struct.pack("iii",high,limit,count))
+        for layer,source,victim,slot,size in moves[index:index+count]:
+            data.extend(struct.pack("iiii",layer,source,victim,slot))
+        index+=count
+        start=p
+        for layer in range(40):
+            check(words[p]//256==layer,"replay layer")
+            p+=1+words[p]%256
+        data.extend(words[start:p].cast("B"))
+    check(p==len(words) and index==len(moves) and group==len(counts),"replay coverage")
+    verify()
+    result=subprocess.run([WORK/"usage_replay"],input=data,cwd=WORK,env=env(),
+                          stdout=subprocess.PIPE,timeout=120,check=True)
+    verify()
+    rows=result.stdout.decode().splitlines()
+    settings=[(1,0)]+[(span,delay) for delay in (0,4) for span in (2,4,8,35)]
+    check(len(rows)==len(settings),"replay settings")
+    prior={
+        "cc176cfce80861c0af97f23b48bdc5fcfbf2a7ddf2bca727da0d1efe8f729856":(51804,42101,44284,84070473728,5140,9784778752,"8124e3a34f979638643ad1e23a5c086067ba44343bf4518eb9aed9f6b6b23b39"),
+        "b554faf3904e22575bc8c622f9405a4df1e363856bc06d4ef37a76096615247f":(298877,234261,246597,466486949888,4204,8015060992,"4c465800689176cd676c10be9ee24be354dd5c4aae76a59379aa0e6dc4274153"),
+        "dcde19588f6a38217f436e2c42bc075d5b5f62291d7f2c794dd23fbdca44f272":(292933,229018,241218,457485660160,4288,8176140288,"b2a3cb084b37e0e653eeebeb183126d6087f1d8a54718ca461daa583780b38eb"),
+    }[state["demand"]]
+    check(hashlib.sha256(words[40*256:].cast("B")).hexdigest()==prior[-1],"prior ordered slots")
+    for setting,row in zip(settings,rows):
+        span,delay,*fields=map(int,row.split())
+        check((span,delay)==setting and len(fields)==12 and min(fields)>=0,"replay row")
+        check(fields[6]<=fields[4] and fields[7]+fields[8]<=40*len(steps),"replay counters")
+        if span==1:
+            check(fields[:6]==[misses,jobs,reads,payload,len(moves),sum(m[4] for m in moves)]
+                  and tuple(fields[:6])==prior[:-1] and fields[6]==0,"baseline")
+        print("cost",row,flush=True)
 
 
 def common_series(paths,baseline,summary,folder):
@@ -778,7 +832,9 @@ def common_series(paths,baseline,summary,folder):
     screen=os.getenv("STRATA_ROW_COMPARE_DECAY")=="1"
     check(not screen or (not compare_routes and not compare_ordinal and selector is None),"decay selector")
     demand={}
-    for code in ("89011010011001" if screen else "8C" if compare_routes else "8901101001" if compare_ordinal else "B" if selector in ("1","0") else "89AB0132120323103021"):
+    replay=os.getenv("STRATA_ROW_USAGE_REPLAY")=="1"
+    check(not replay or screen,"common replay")
+    for code in ("9" if replay else "89011010011001" if screen else "8C" if compare_routes else "8901101001" if compare_ordinal else "B" if selector in ("1","0") else "89AB0132120323103021"):
         label_id=int(code,16)
         adaptive=label_id%2 if screen else None
         arm=3 if screen or compare_ordinal or compare_routes else label_id%8
@@ -807,7 +863,7 @@ def common_series(paths,baseline,summary,folder):
             check(data==expected and state.setdefault(("record",arm),record)==record and
                   stamp(paths)==baseline,"prior IDs and repeated work")
     verify()
-    check(len(config)==(4 if screen else 2 if compare_routes else 4 if compare_ordinal else 1 if selector in ("1","0") else 8),"arms")
+    check(len(config)==(1 if replay else 4 if screen else 2 if compare_routes else 4 if compare_ordinal else 1 if selector in ("1","0") else 8),"arms")
     print("COMMON PASS",flush=True)
 
 
