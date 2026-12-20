@@ -34089,3 +34089,17 @@ T1024 through DONE. Japanese also has long intervals in both
 arms and at different points during generation. Their cause
 is unknown. No PP selection. Keep this exact build for an
 independent repeat under a new plan to resolve variability.
+
+##### AVX2 rotation repeat plan
+
+Indexed c1d6958d5a. Keep its failure intact. Controller-only
+repeat, same 27fdbd5a69 products and SHA256, same placement.py
+settings plus STRATA_ROW_REPEAT_AVX=1. Clean 1001011001101001,
+regular, summary, Japanese each round. Independent first requests
+only. Stop on any guard failure including work and IDs from the
+previous run. Compare clean settings digests. No exclusions.
+For general advancement require lower means and at least 6 of 8
+paired wins on generation and first T through DONE on every
+task in the new run. Also report pooled means with the original
+four pairs and hold if they regress. Review PP separately.
+No server adoption. Review products at end or failure.

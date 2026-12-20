@@ -734,7 +734,9 @@ def common_series(paths,baseline,summary,folder):
     order="B" if selector in ("1","0") else "89AB0132120323103021"
     if compare_ordinal: order="8901101001"
     if compare_routes: order="8C"
-    if compare_avx: order="89CD01101001"
+    repeat_avx=os.getenv("STRATA_ROW_REPEAT_AVX")=="1"
+    check(not repeat_avx or compare_avx,"rotation repeat mode")
+    if compare_avx: order="1001011001101001" if repeat_avx else "89CD01101001"
     for code in order:
         label_id=int(code,16)
         arm=3 if comparisons else label_id%8
@@ -755,11 +757,16 @@ def common_series(paths,baseline,summary,folder):
                 first_stage=2,extension=int(arm<3),short=3,empty=7,server=(arm,config,alternate,ordinal,record_path,avx))
             data=hashlib.sha256(b",".join(tokens)).hexdigest()
             print("sample",len(tokens),data,*map(int,drafts),hits,int(total),len(gpu),flush=True)
+            if repeat_avx:
+                expected_work={"regular":(1570,1584,530276,582080,235),
+                               "summary":(1784,2718,917363,1224640,1109),
+                               "ja":(1653,2608,898685,1199040,1139)}
+                check((*map(int,drafts),hits,int(total),len(gpu))==expected_work[label],"previous work")
             record=(data,drafts,hits,total,len(gpu))
             check(data==expected and state.setdefault(("record",arm),record)==record and
                   stamp(paths)==baseline,"prior IDs and repeated work")
     verify()
-    check(len(config)==(6 if compare_avx else 2 if compare_routes else 4 if compare_ordinal else 1 if selector in ("1","0") else 8),"arms")
+    check(len(config)==(2 if repeat_avx else 6 if compare_avx else 2 if compare_routes else 4 if compare_ordinal else 1 if selector in ("1","0") else 8),"arms")
     print("COMMON PASS",flush=True)
 
 
