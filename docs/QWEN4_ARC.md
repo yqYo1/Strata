@@ -33352,3 +33352,42 @@ manifest and bdd319eb4e. Removed 16 files (176511284 bytes)
 from /tmp/strata-row-engine-09_rewy0. Keep G25 panel and
 overlay for the verifier comparison. Rebuild and pin. Opt
 reference and unified fallback retained.
+
+##### Draft history transitions
+
+[LAPS-SD §4.1](https://ijcai.org/proceedings/2025/0951.pdf)
+measures an expanding average. A flat average can conceal an abrupt
+change in recent hits. [CAS-Spec Eq. 4](https://arxiv.org/html/2510.26843v1)
+smooths first-token acceptance over local history. Our earlier exponential
+forecast used all offered proposals and different smoothing. Do not
+interpret that comparison as a replication. Keep accepted progress
+alongside hit rate to distinguish short perfect drafts from long ones.
+
+Host correctness check for the next verifier experiments. Recompute the
+last 16 after every decision across sudden drops, recovery, short drafts,
+empty windows and the inclusive rate threshold. Require all decisions,
+totals and request reset to match, including exchange overrides and off.
+No timing or model inference. Run once from a clean environment under
+bash with REV set to this commit. Remove the verified temporary test
+after recording its identity and outcome.
+
+```bash
+set -euo pipefail
+cd bench/sycl/row_int
+test "$(git rev-parse HEAD)" = "$REV"
+git diff --exit-code "$REV" -- window_policy.hpp window_policy_test.cpp
+export PATH=/usr/bin:/bin LC_ALL=C
+test "$(sha256sum /usr/bin/g++ | cut -d' ' -f1)" = ad9c7cecc1abde5f9da20189dad25b53bf0ff1c6abd7cfed5545455bbd7b1fc7
+test "$(sha256sum $(g++ -print-prog-name=cc1plus)|cut -d' ' -f1)" = c532b1934378fc6526caa247656a2fe3d699a2a8c3c4fab7e3531a0a8d0c41a6
+test "$(g++ -std=c++17 -M window_policy_test.cpp|sed '1s/^[^:]*://' |tr -d '\\'|xargs sha256sum |sha256sum|cut -d' ' -f1)" = 1f8e78fe38422cdaefb7ebbf1cc367c423c3a0c87d63c841a83bff3dcd45bd57
+d=$(mktemp -d)
+echo "$d"
+g++ -std=c++17 -O2 -Wall -Wextra -Werror window_policy_test.cpp -o "$d/check"
+stat -c %s "$d/check"
+id=$(sha256sum "$d/check")
+echo "$id"
+git diff --exit-code "$REV" -- window_policy.hpp window_policy_test.cpp
+echo "$id"|sha256sum -c -
+env -i "$d/check"
+echo passed
+```
