@@ -12594,6 +12594,25 @@ record the engine entrypoint and actual processed extent for full fill.
 Ordinary provider/runtime teardown is not qualified by the retained pre-exec
 validation reference through process exit.
 
+Use one server configuration across tasks for tuning and performance
+reporting. Within each comparison arm, hold launch arguments, environment
+and request settings fixed while varying the input content. Check the actual
+settings and record automatic decisions. Use engine metrics such as observed
+acceptance and working set to adapt internally. Workload
+labels and manually selected task presets cannot drive dispatch. Label prior
+task-specific winners as diagnostics. Verify mixed successive requests and
+state transitions before server adoption. Default every task-sensitive choice
+to metric-driven internal adaptation, including future options, draft computation,
+proposal selection and expert exchange frequency and limits. Distinguish omission
+from an explicit value or zero. Forward omission through server and CLI defaults.
+Verify changes over time, including recovery from earlier decisions, alongside
+fixed controls. Keep an inventory of unresolved manual selections during tuning.
+Base drafter adjustments on measured acceptance across completed verifications.
+Keep token IDs, vocabulary coverage, language, checkpoint-specific word lists
+and task labels out of the policy. Validate startup, short histories, changes
+within a response and replacement drafters with the same architecture. Check
+accepted and offered counts together with committed progress and runtime cost.
+
 Start with separate prefill and decode kernels and dispatch. Compare each
 against alternatives for its own shapes and workload. Share a kernel only
 when both phases independently select it as optimal. Owned inference functions
