@@ -17,7 +17,7 @@ from observe import MODEL, PROFILE, WORK, assets, launch, request
 from run import ROOT, git
 from sweep import OVERLAY, READY, stamp
 
-REV="977c843fbc0a9b742f577fab6fa5af4054fde77a"
+REV="657327ee1be421936d22c5e01beeb95cd4c526f1"
 PRODUCTS={
   "engine_device.o": [
     330368,
@@ -41,7 +41,7 @@ PRODUCTS={
   ],
   "expert_source.o": [
     477584,
-    "938a8fbf35e0de78e529c17a77ac07854738a316601a3640b17cdd56efaf07b2"
+    "d2772f25cf578f34dbb588c51c325b68fd57c6d0067cf4b3d4bb95692994fc19"
   ],
   "generate.cpp": [
     1015545,
@@ -49,15 +49,15 @@ PRODUCTS={
   ],
   "generate.o": [
     2380512,
-    "2e5d706ed0e1994a629855054d52b1f82c2d4e9af5f68d5a0c3f2b8e40a6c5df"
+    "51ffde3e04ba0db8e954831c535d43b5164f6d41926480c4cdceef4810005ecb"
   ],
   "prefill.cpp": [
-    509262,
-    "9941c9d678434245ea03a8b37b393f6932c0aae8d56fb6e6cbf785d3f77aba7b"
+    509326,
+    "8490bb5d4d9af5f0c419b5bda274359509cbff0e626dd61bf628db332866d07a"
   ],
   "prefill.o": [
-    1424656,
-    "f9c3de4aa1869a6eb30934980f2aeeee1a658d3a19c4f48cbb9e5a2cf8cf4ac1"
+    1424608,
+    "bf2644bedaec6ad0e217b642403993b92484fcdc37fe51ee598745c00044ce55"
   ],
   "qsa_prompt_attn_esimd.dp.cpp": [
     47880,
@@ -65,11 +65,11 @@ PRODUCTS={
   ],
   "qsa_prompt_attn_esimd.dp.o": [
     724064,
-    "642a5ba599be59bc626bfb84470b4fef93a4ee8d802da46d2e922c0e282164f8"
+    "f55e70d4024bc917727707ccd6e36ebafccae5ca6520a2071b34f36ed68b3f1d"
   ],
   "strata": [
     167382088,
-    "6b786577655dc784b964448c7d5ecdf8273f986a0100bd09738344648b182318"
+    "061d10e992e7c3ee5fa908dea4b7475cec5d9433ea299c3049f6d0b93df19802"
   ],
   "sweep.o": [
     588704,
@@ -81,7 +81,7 @@ PRODUCTS={
   ],
   "verify.o": [
     947064,
-    "607ebc4110e7c45601d2babbb0db2a7cd429bb4209e5c3616fd924b78a47a4b3"
+    "a18144152b7207c267d662bcc29e807693d52cf790d2a01e900f394c30cce6a5"
   ]
 }
 

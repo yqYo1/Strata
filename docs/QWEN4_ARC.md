@@ -33295,3 +33295,13 @@ matches upload bytes to sweep and full weight readback,
 keeps primary exact byte check. Private G25 engine.py build
 at published HEAD. Rebuild prefill and private objects.
 Review after both pack audits or at failure.
+
+##### Selector cache geometry audits
+
+Build 657327ee1be421936d22c5e01beeb95cd4c526f1 167382088 bytes
+061d10e992e7c3ee5fa908dea4b7475cec5d9433ea299c3049f6d0b93df19802.
+Same arm 3 and controller plan as de740c2e07 with actual loan
+validation. Alternate STRATA_ROW_ALT=1 first then 0 primary,
+one audit per task per pack. Require identical IDs against
+original task references, all state and policy checks. Stop
+at first failure. No speed ranking. Review on stop or end.
