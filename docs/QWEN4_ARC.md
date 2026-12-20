@@ -35566,3 +35566,13 @@ lowest combined prose logical bytes, then fewer jobs, then
 shorter streak. No time inference. Build private G25 as in
 9f98b14081 with published HEAD, engine.py via /usr/bin/python3
 -IB. Pin products before auditing, retire after replay review.
+
+##### Streak replay audit
+
+1b216cf8fe in /tmp/strata-row-engine-a0tmqet0. Strata 167411440
+93f00f9236fc550ebc9d4b63359ee2db9db1420ab6c083a0a44b317329852ff3
+and usage_replay 104136
+a7f67be3a10a77567d225064efae1e84c98f52c5306c25c971ed806a8d4f2106.
+Repeat ed1d220528 common audit 9 once in the same order,
+environment and overlay with placement.py at published HEAD.
+Apply sustained low acceptance gates above. Stop on mismatch.
