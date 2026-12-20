@@ -32463,3 +32463,20 @@ against original full head on identical hidden rows without
 rerunning context. Compile full private engine.py recipe
 at published HEAD including the override. Review products
 after matched comparison or on failure.
+
+##### Committed-width head comparison
+
+Build 6e3f5749e519ff9ab2f71d5228b4a92f65935fc1 167382240 bytes
+51d9995079c1df96da957c766fe21daa05b0fd50c425b4b0644b968dec3c853c.
+Published placement.py reuse draft-head at fixed 318a608db6
+mask 7. Summary then regular. Independent first requests,
+audit 8 9 10 (mode+8), profile 012210, clean 012 120
+201 210 102 021. Require prior baseline, exact output
+IDs across modes, checksums and projection replays, both
+widths visited, equal paths and work for 1/2 and exact
+short head prefix replay. Stop on any failure. No change
+to verifier work gate. Compare 1/0 cap, 2/1 head and
+2/0 combined per task. Require lower clean generation and
+T1-DONE means with four wins of six each for speed. Flag
+mean profile effect above 3%. Check PP independently.
+Review 18 products on failure or after both tasks.
