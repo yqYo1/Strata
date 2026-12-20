@@ -22,6 +22,18 @@ bool active() {
     return enabled;
 }
 
+bool decode_join() {
+    static const bool enabled=[] {
+        const auto mode=std::getenv("STRATA_ROW_JOIN");
+        if (!mode || !std::strcmp(mode,"0")) return false;
+        const auto empty=std::getenv("STRATA_ROW_EMPTY");
+        if (std::strcmp(mode,"1") || !active() || !empty || std::strcmp(empty,"7"))
+            throw std::logic_error("row join requires an empty PCIe plan");
+        return true;
+    }();
+    return enabled;
+}
+
 std::string root() {
     auto path=std::getenv("STRATA_ROW_OVERLAY");
     if(!path || !*path) throw std::runtime_error("row trial path");

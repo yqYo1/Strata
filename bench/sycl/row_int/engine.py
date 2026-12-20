@@ -369,6 +369,15 @@ def sources():
             (path,'const std::string path = (row_engine::active() ? row_engine::root() : pack_dir) + "/experts.bin";'),
             ("P.counts[2] = fetches;", """if (row_engine::active() && (d.pcie_num || fetches) &&
             std::getenv("STRATA_ROW_EMPTY")) std::abort();
+        // No PCIe entries. Preserve the sentinel and publish one byte per token
+        // in the next two unused words of the existing plan copy.
+        if (row_engine::decode_join() && n_tok>1) {
+            if (P.cap<n || n>64 || k!=8 || fetches) std::abort();
+            uint32_t masks[2]={};
+            for (int i=0; i<n; ++i)
+                masks[i/32] |= uint32_t(kind[i]==0) << (i%32);
+            std::memcpy(P.start2+1,masks,sizeof(masks));
+        }
         P.counts[2] = fetches;"""),
             (single,'if (row_engine::active()) { d.failed=true; d.fail="row single dispatch"; return; }\n    '+single),
             (plan+"\n    if (native && d.nact_multi",plan+"""
@@ -388,6 +397,17 @@ def sources():
                 }
             } else """+dispatch)]),
         verify:patch(verify,"engine_device.hpp",[
+            ("                decode_combine_mixed8(hit_out,",r"""                if (row_engine::decode_join()) {
+                    if (!l) std::fprintf(stderr,"ROWJOIN %d\n",int(n));
+                    const float* misses = m_ymiss_ + (size_t) tb * K * N;
+                    const bool audit = row_engine::audit_join();
+                    if (audit)
+                        decode_combine_mixed8(hit_out, misses, p_dst, p_counts + 1,
+                            w_ + tb * K, shared_ + tb * N, parts_out, n, cs);
+                    row_engine::decode_combine(*cs, n, p_start2+1, hit_out, misses, w_+tb*K,
+                        shared_+tb*N, bo_+tb*N, audit ? parts_out : nullptr, p_dst,
+                        p_counts+1, hit_scratch_);
+                } else decode_combine_mixed8(hit_out,"""),
             ("if (device_plan_) { if (!lean) wait_flag_ge_or(m_flagB_",r"""int empty_mask=0;
             if (row_engine::active()) {
                 if (const char* value=std::getenv("STRATA_ROW_EMPTY")) {

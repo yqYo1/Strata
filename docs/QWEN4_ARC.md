@@ -33404,3 +33404,24 @@ against the committed recipe and inputs. No inference change.
 Keep the G25 verifier and overlay for the mixed join comparison.
 Independent replacement drafter, real mixed requests and the
 model qualification holds above remain open.
+
+##### Decode mixed join build
+
+English verification on the G25 path spends about 14.7 ms per
+window in notification waits alongside CPU expert work. This does
+not identify arithmetic saturation. The G22 join after publication
+scans up to 64 ranks in four 128-lane reductions per token per
+layer. Test one inseparable plan producer and consumer pair.
+Only serial row-v1 decode with zero PCIe share and empty mask 7.
+Use two unused start2 words after the zero-fetch sentinel in the
+same copied plan. Keep the mapped read, zero add, rank order, FMA,
+shared addition, width one and PP unchanged. Compare every output
+bit and finite value with G22 and reconstruct ownership from the
+published destination list on audit runs. Independent local change
+using the fork G22 arithmetic. No external source.
+
+Build once using committed engine.py and its pinned G25 inputs
+with the feature commit as argument. Keep the private products
+for the common automatic comparison only. Check the manifest
+on completion or inspect failure before retirement. No adoption
+from build success.
