@@ -34777,3 +34777,25 @@ their worker synchronization when at least one pair is eligible.
 Do not add nested times. Report unclassified verifier residual
 separately. Use controls with no observation to bound perturbation.
 No performance advancement from attribution alone.
+
+##### Concurrent split service comparison
+
+cffb52ead1 G25 build /tmp/strata-row-engine-22p1_x0h 167415832 bytes
+53a47b229d73a851ad7e8a8d24c0104c3418dc4c9139b94843569854f5de0e3e.
+Run placement.py at published HEAD with this observer, row-mmap-bondn7mq,
+capacity common and STRATA_ROW_COMPARE_SERVICE=1. Same arm 3,
+ordinal 1, thinking, 32769 fresh, 65536 context, 4096 generation,
+temperature zero and original full DFlash2 as d5cc0f2a68. Regular,
+summary and Japanese independent processes per round. 8 and 9
+audit complementary orders, then 2012 2102. 2 is unobserved stock.
+0 assigns by high bit of window index times 2654435769 modulo
+2^32 and 1 inverts. Require schedule, matched work per window,
+prior pair coverage, route replay, output IDs, nonnegative
+disjoint intervals and all guards. Stop on any mismatch.
+Report all samples. Observer plus treatment must be within
+5% of stock mean decode time per workload for attribution.
+Compare fused minus original on the same windows in each order.
+Require negative median and sum in both orders for direct service
+and verify on eligible windows before another throughput attempt.
+Inspect windows without eligible work separately. No clean gain
+inference from mixed schedules. Review products on stop or completion.
