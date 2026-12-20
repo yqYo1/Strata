@@ -1,6 +1,5 @@
 #include "engine_device.hpp"
 #include "../../../include/strata/sycl/qwen4_row_device.hpp"
-#include "strata/sycl_doorbell.hpp"
 #include <cstdio>
 #include <cstdlib>
 
@@ -174,55 +173,6 @@ void grouped(sycl::queue& q,int layer,int n,const unsigned long long* gp,const i
             for(int i=0;i<42;++i)
                 if(counters[i]!=b->status[i]) b->status[0]=1;
         }
-    });
-}
-
-bool audit_join() { return audit_words(); }
-
-// Keep the G22 mixed join arithmetic and mapped read contract. The host
-// has already classified each rank while constructing this same plan.
-void decode_combine(sycl::queue& q, int n, const int* masks, const float* hits,
-                    const float* misses, const float* weights, const float* shared,
-                    float* out, const float* reference, const int* rows, const int* count, void* ptr) {
-    using V=sycl::float4;
-    const auto gpu=reinterpret_cast<const V*>(hits);
-    const auto cpu=reinterpret_cast<const V*>(misses);
-    const auto sh=reinterpret_cast<const V*>(shared);
-    auto dst=reinterpret_cast<V*>(out);
-    q.parallel_for(sycl::nd_range<1>(size_t(n)*512,128),[=](sycl::nd_item<1> it) {
-        const int i=int(it.get_global_id(0)), t=i/512;
-        const unsigned mask=unsigned(masks[t/4]) >> (8*(t%4));
-        V sum(0.0f);
-#pragma unroll
-        for (int k=0;k<8;++k) {
-            const int j=(8*t+k)*512+i%512;
-            V v;
-            if (mask & (1u<<k)) v=V(0.0f)+gpu[j];
-            else v=strata::load_mapped_float4(cpu+j);
-            const float w=weights[8*t+k];
-            if (k==0) sum=v*w;
-            else sum=sycl::fma(v,V(w),sum);
-        }
-        dst[i]=sum+sh[i];
-    });
-    if (!reference) return;
-    auto b=static_cast<Buffer*>(ptr);
-    q.parallel_for(sycl::range<1>(size_t(n)*2048),[=](sycl::id<1> id) {
-        const int i=int(id[0]);
-        bool ok=sycl::isfinite(out[i]) &&
-                sycl::bit_cast<unsigned>(out[i])==sycl::bit_cast<unsigned>(reference[i]);
-        if (!i) {
-            unsigned long long seen=0;
-            ok=ok && *count>=0 && *count<=8*n;
-            for (int j=0;ok && j<*count;++j) {
-                const int rank=rows[j];
-                ok=rank>=0 && rank<8*n && !(seen & (1ull<<rank));
-                if (ok) seen|=1ull<<rank;
-            }
-            ok=ok && unsigned(seen)==unsigned(masks[0]) && unsigned(seen>>32)==unsigned(masks[1]);
-        }
-        if (!ok) sycl::atomic_ref<unsigned,sycl::memory_order::relaxed,sycl::memory_scope::device,
-            sycl::access::address_space::global_space>(b->status[0]).store(1);
     });
 }
 

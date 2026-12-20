@@ -17,15 +17,15 @@ from observe import MODEL, PROFILE, WORK, assets, launch, request
 from run import ROOT, git
 from sweep import OVERLAY, READY, stamp
 
-REV="fa8d0b4c91f19d62c5eafcaa84ea3a307768bb30"
+REV="657327ee1be421936d22c5e01beeb95cd4c526f1"
 PRODUCTS={
   "engine_device.o": [
-    367984,
-    "db5f583f4e3ce5addd0a91fa64c1ff1fed82e720c707a16a2f82a30fc9d60709"
+    330368,
+    "b900e8ae989d825e1ed7c2a6835969df791935b493801efa1f113114834a3a94"
   ],
   "engine_host.o": [
-    94952,
-    "fc4edad37326384ead900a623aac97f986644758279ce335fe885f9c950d0027"
+    92928,
+    "04ea08cca36212ef94e102834eb11858cdf2e961fd154b4bc0f45626c21979ab"
   ],
   "expert_layout.cpp": [
     29801,
@@ -36,12 +36,12 @@ PRODUCTS={
     "c93c69ed5b4a9ba9875a1a766190b37dce40ebcb2618f0c97cd67b9dac20628f"
   ],
   "expert_source.cpp": [
-    192883,
-    "f25efffaac29bbee8652bb4d19343619f0190d86af9f193a6acc73368daf0556"
+    192417,
+    "930182bb55904f61595d2272fd6e6d32e1fe97cedd89b76a3f45a78505254e01"
   ],
   "expert_source.o": [
-    477952,
-    "282d66c61356b4ccd6f8b6f442fede3a20df8dcce4815f9dd1de0606602ac925"
+    477584,
+    "d2772f25cf578f34dbb588c51c325b68fd57c6d0067cf4b3d4bb95692994fc19"
   ],
   "generate.cpp": [
     1015545,
@@ -49,7 +49,7 @@ PRODUCTS={
   ],
   "generate.o": [
     2380512,
-    "365c059e141591e0254d4dc491481a8b57e7ea3e24c980701d3267be2fa72d40"
+    "51ffde3e04ba0db8e954831c535d43b5164f6d41926480c4cdceef4810005ecb"
   ],
   "prefill.cpp": [
     509326,
@@ -57,7 +57,7 @@ PRODUCTS={
   ],
   "prefill.o": [
     1424608,
-    "097775f9f6add4a83749f7535e707d2710572377da6b4bab9ce31c3e5e935ed5"
+    "bf2644bedaec6ad0e217b642403993b92484fcdc37fe51ee598745c00044ce55"
   ],
   "qsa_prompt_attn_esimd.dp.cpp": [
     47880,
@@ -65,23 +65,23 @@ PRODUCTS={
   ],
   "qsa_prompt_attn_esimd.dp.o": [
     724064,
-    "f43928e5db7d2884b3e4fc5f62e0d5f560d551564a3560d9a0987fc01c1a50be"
+    "f55e70d4024bc917727707ccd6e36ebafccae5ca6520a2071b34f36ed68b3f1d"
   ],
   "strata": [
-    167429672,
-    "35b445c21e163b6b6c98c9a8b2d0f63861d120e91d5c3a96bae3a3e50220968d"
+    167382088,
+    "061d10e992e7c3ee5fa908dea4b7475cec5d9433ea299c3049f6d0b93df19802"
   ],
   "sweep.o": [
     588704,
     "b4969db042f274011529495b1fbffeeab9c85c20ce45407093167f5792a69594"
   ],
   "verify.cpp": [
-    278467,
-    "3396356da93eb8258908aaa35c7657729f8fbd7b29e1fac27272d5ab03b17e6f"
+    277779,
+    "901c597d73b91e6ea563f8679f248f3b009bfe4b19e2068caadd4db19f21ca14"
   ],
   "verify.o": [
-    947736,
-    "b1e396440b029d467106c4cb5c7d61270051cc5fedee8cb4f55da3c1a05386aa"
+    947064,
+    "a18144152b7207c267d662bcc29e807693d52cf790d2a01e900f394c30cce6a5"
   ]
 }
 
@@ -305,10 +305,7 @@ def trial(profile,wire,cache=None,adapt=0,audit=False,native=False,swaps=96,prof
             child.update(STRATA_ROW_POOL_CHECK="1",STRATA_DOORBELL_CHECK="1",
                          UR_ENABLE_LAYERS="UR_LAYER_PARAMETER_VALIDATION")
     if server is not None:
-        arm,configs,alternate,join=server
-        if join is not None:
-            check(child.get("STRATA_QWEN4_DECODE_COMBINE")=="1","mixed path")
-            child["STRATA_ROW_JOIN"]=str(join)
+        arm,configs,alternate=server
         if alternate:
             args[args.index("--draft-model")+1]=alternate
         child["STRATA_QWEN4_DECODE_BUDGET"]="2"
@@ -322,7 +319,7 @@ def trial(profile,wire,cache=None,adapt=0,audit=False,native=False,swaps=96,prof
             del args[i:i+2]
         check(wire.startswith(b"GEN 4096 temperature=0 ") and wire.endswith(b"\nQUIT\n") and wire.count(b"\n")==2,"wire settings")
         sig=hashlib.sha256(json.dumps([list(map(str,args)),child,"GEN 4096 temperature=0"],sort_keys=True).encode()).hexdigest()
-        check(configs.setdefault((arm,join,report),sig)==sig,"inconsistent server settings")
+        check(configs.setdefault((arm,report),sig)==sig,"inconsistent server settings")
         print("settings",arm,report,sig,flush=True)
     if native:
         from capture import BUILD
@@ -560,12 +557,6 @@ def trial(profile,wire,cache=None,adapt=0,audit=False,native=False,swaps=96,prof
         check({t for t,m in graphs}=={t for t,skip,fork in paths} and
               all(m==empty for t,m in graphs),"empty graph mask")
         print("empty",empty,sorted(set(t for t,m in graphs)),flush=True)
-    if server and join is not None:
-        mixed=re.findall(rb"^Q4 decode combine recorded n=(\d+)$",r.stderr,re.M)
-        packed=re.findall(rb"^ROWJOIN (\d+)$",r.stderr,re.M)
-        check(set(map(int,mixed))=={t for t,m in graphs if t>1} and mixed and
-              packed==(mixed if join else []),"mixed coverage")
-        print("join",join,sorted(set(map(int,mixed))),flush=True)
     result=(slots,tokens,d[6:8],d[10],gpu),int(d[9])
     if os.getenv("STRATA_ROW_CAPACITY") in ("summary","regular","common"):
         expected_slots=prefix+1206 if server and alternate else 2488
@@ -678,12 +669,9 @@ def common_series(paths,baseline,summary):
         check(stamp(paths)==baseline,"prior assets")
         paths=[*paths,alternate]
         baseline=stamp(paths)
-    compare_join=os.getenv("STRATA_ROW_COMPARE_JOIN")=="1"
-    check(not compare_join or selector is None,"fixed selector")
-    for code in ("8901101001" if compare_join else "B" if selector in ("1","0") else "89AB0132120323103021"):
+    for code in ("B" if selector in ("1","0") else "89AB0132120323103021"):
         label_id=int(code,16)
-        arm=3 if compare_join else label_id%8
-        join=label_id%8 if compare_join else None
+        arm=label_id%8
         audit=label_id>=8
         for label,wire,expected in tasks:
             state=states[label]
@@ -693,14 +681,14 @@ def common_series(paths,baseline,summary):
             (_,tokens,drafts,total,gpu),hits=trial(PROFILE,wire,2447,4,swaps=16,pool_mode=4,
                 confidence="0.4",reuse=True,readback=audit,pv=2 if audit else 1,chunk_case=2,
                 loans=state,cap_ple=True,gate=2,report=2 if audit else 1,words=2,upload=2,
-                first_stage=2,extension=int(arm<3),short=3,empty=7,server=(arm,config,alternate,join))
+                first_stage=2,extension=int(arm<3),short=3,empty=7,server=(arm,config,alternate))
             data=hashlib.sha256(b",".join(tokens)).hexdigest()
             print("sample",len(tokens),data,*map(int,drafts),hits,int(total),len(gpu),flush=True)
             record=(data,drafts,hits,total,len(gpu))
             check(data==expected and state.setdefault(("record",arm),record)==record and
                   stamp(paths)==baseline,"prior IDs and repeated work")
     verify()
-    check(len(config)==(4 if compare_join else 1 if selector in ("1","0") else 8),"arms")
+    check(len(config)==(1 if selector in ("1","0") else 8),"arms")
     print("COMMON PASS",flush=True)
 
 

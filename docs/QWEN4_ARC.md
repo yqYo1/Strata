@@ -33522,3 +33522,13 @@ the layer-major PP kernels. No attribution of this PP difference
 to noise or a particular dependency. Require isolated PP and
 graph setup evidence before any revival. Preserve G22.
 No production or server adoption.
+
+Verified the original fa8d0b4c91 inputs and b19bcde7fc
+manifest. Retired 16 files (176600702 bytes) from
+/tmp/strata-row-engine-fo10jpvc and removed the rejected
+prototype and its mode. Indexed 70d6b2c47c. Preserve G25 and
+overlay for verifier work, opt and unified references.
+Next examine short-width verifier work before publication
+to reduce the wait for the next CPU dispatch. Physical contexts,
+RESTORE, independent drafters, mixed requests, agent, original
+1807 divergence and whole-model quality remain pending.
