@@ -33823,3 +33823,23 @@ publication, flush after DONE only. Compare at fixed observer
 settings, with unobserved timing separate. Private engine.py
 build at published HEAD with G25 panel and prior overlay.
 Review after matched comparison or failure.
+
+##### Shared CPU split input comparison
+
+c86272bd32 build 167415896 bytes SHA256
+c18c8640fd09cf1d07826564f53b17273f3015c105d5d1e11fe79c71af60fc97.
+placement.py capacity common STRATA_ROW_COMPARE_SHARE=1 with
+observer /tmp/strata-row-engine-zwcjmp5f, same overlay, common
+automatic arm 3, ordinal 1. Regular, summary and Japanese for
+each round. Fresh independent processes, 32769 tokens, context
+65536, temperature zero, full DFlash2 and reasoning, budget
+4096. Audit 8 current then 9 shared, trace only C and D in same
+order, clean 01101001. Compare initial map and every layer
+entry across the first four rounds per task. Stop on mismatch,
+work change, changed IDs, CPU output bit differences or existing
+audit and driver failures. Discard temporary route files after
+comparison. Timings with any observer excluded from speed.
+For each task require lower clean mean generation and first
+T to DONE with >=3/4 paired wins on both to advance generally.
+Review consistent PP losses separately. Review build on failure
+or completion. No server adoption.
