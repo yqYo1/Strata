@@ -1,6 +1,7 @@
 // Host regression for the serial DFlash2 policy. Run with an empty environment.
 #include <initializer_list>
 #include "window_policy.hpp"
+#include "decode_pair_score.hpp"
 
 using row_engine::WindowPolicy;
 
@@ -52,6 +53,25 @@ static void replay(int interval, int cap, bool fixed_interval, bool fixed_cap) {
 }
 
 int main() {
+    using row_engine::DecodePairScore;
+    float scores[256]{}, other[256]{};
+    const int32_t ids[]={-1,0,63,64,127,128,191,192,255,256,63,255,255,63,63};
+    {
+        DecodePairScore policy(scores);
+        for(bool next:{false,true,true,false,true}) {
+            policy.set(next);
+            check(DecodePairScore::active(scores)==next && !DecodePairScore::active(other));
+        }
+        for(int layer=1;layer<=2;++layer) {
+            row_engine::decode_score_pairs(scores,ids,sizeof(ids)/sizeof(*ids));
+            for(int e=0;e<256;++e) {
+                int count=0;
+                for(auto id:ids) count+=id==e;
+                check(scores[e]==layer*((count+1)/2));
+            }
+        }
+    }
+    check(!DecodePairScore::active(scores));
     for (int interval : {4, 3, 0})
         for (int cap : {96, 23, 0})
             replay(interval, cap, interval != 4, cap != 96);

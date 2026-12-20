@@ -35656,3 +35656,17 @@ Verified and removed /tmp/tmp.PhzXwoqQKb/check 20528 bytes
 and directory. Selector only. Next wire to serial decode usage
 in expert_source with a request-scoped control, preserve prefill
 and verify both arms against the six live/replayed work totals.
+
+##### Paired CPU reads in serial decode
+
+Test only the preselected 2/4 policy from cecad840d0. The
+serial worker checks the active counter identity. Release at
+request exit. Keep PP, mirror, transfer schedule and decay
+policies unchanged. Reuse Draft history transitions on this
+published revision with decode_pair_score.hpp included in both
+diff guards and dependency digest
+bff43618f9697af5e968d4908d7edc8dbfc8cc885617dbe1c3aed840f39b3def.
+Check parity, boundary IDs, isolation and destructor release.
+After pass rebuild all private objects with engine.py as for
+1b216cf8fe. Pin before live comparison. Review on failure
+or completion. No change to the installed server.
