@@ -391,57 +391,19 @@ def sources():
             (path,'const std::string path = (row_engine::active() ? row_engine::root() : pack_dir) + "/experts.bin";'),
             ("P.counts[2] = fetches;", """if (row_engine::active() && (d.pcie_num || fetches) &&
             std::getenv("STRATA_ROW_EMPTY")) std::abort();
-        if (row_check) {
-            unsigned used=0;
-            for (int i=0;i<n;++i)
-                if (kind[i]<0) used |= 1u << (i/8);
-            if ((used & ~row_mask) || (row_sparse && used!=row_mask)) std::abort();
-            for (int t=0;t<n_tok;++t)
-                if ((used & (1u<<t)) && std::memcmp(row_copy+t*2048,x_f+t*2048,8192))
-                    std::abort();
-            std::fprintf(stderr,"ROWSNAPSHOT %d %u %u\\n",int(n_tok),row_mask,used);
-        }
         P.counts[2] = fetches;"""),
             (single,'if (row_engine::active()) { d.failed=true; d.fail="row single dispatch"; return; }\n    '+single),
             (plan+"\n    if (native && d.nact_multi",plan+"""
     float row_copy[8*2048];
-    static const bool row_sparse=[] {
-        auto v=std::getenv("STRATA_ROW_SNAPSHOT");
-        if (!v) return false;
-        if (!row_engine::active() || (*v!='0' && *v!='1') || v[1]) std::abort();
-        std::fprintf(stderr,"ROWSNAPSHOT_MODE %c\\n",*v);
-        return *v=='1';
-    }();
-    static const bool row_check=std::getenv("STRATA_ROW_CHECK_SNAPSHOT")!=nullptr;
-    unsigned row_mask=0;
     if (row_engine::active()) {
         if (!native || H!=2048 || n_tok>8 || k!=8 || d.peer || d.remote_count || !d.plan || !x_f) {
             d.failed=true; d.fail="row dispatch"; return;
         }
-        // Snapshot before the plan is published. The GPU may overwrite
-        // mapped x after publication. Only the CPU jobs use this local copy.
-        if (row_sparse) {
-            if (!d.host_res || d.pcie_num || d.layers<0 || d.layers>=40 ||
-                d.n_expert!=256 || n_tok*k>d.plan->cap) std::abort();
-            const auto* slots=d.host_res+d.layers*256;
-            for (int t=0;t<n_tok;++t) {
-                for (int rank=0;rank<8;++rank) {
-                    const int e=ids[t*8+rank];
-                    if (unsigned(e)<256 && slots[e]>=0) continue;
-                    row_mask |= 1u<<t;
-                    std::memcpy(row_copy+t*2048,x_f+t*2048,2048*sizeof(float));
-                    break;
-                }
-            }
-        } else {
-            row_mask=(1u<<n_tok)-1;
-            std::memcpy(row_copy,x_f,n_tok*2048*sizeof(float));
-        }
+        std::memcpy(row_copy,x_f,n_tok*2048*sizeof(float));
     }
     if (native && d.nact_multi"""),
             ("if (any_cpu) {\n","if (any_cpu && !row_engine::active()) {\n"),
-            ("jb.nact[jb.nt] = native ?", """if (row_sparse && !(row_mask & (1u<<t))) std::abort();
-            jb.nact[jb.nt] = row_engine::active() ? static_cast<const void*>(row_copy+t*2048) : native ?"""),
+            ("jb.nact[jb.nt] = native ?", "jb.nact[jb.nt] = row_engine::active() ? static_cast<const void*>(row_copy+t*2048) : native ?"),
             (dispatch,"""if (row_engine::active()) {
                 if (!row_engine::serve(*d.pool,d.layers,d.jobs_multi.data(),njobs)) {
                     d.failed=true; d.fail="row CPU expert"; return;

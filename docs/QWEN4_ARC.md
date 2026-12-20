@@ -33793,3 +33793,13 @@ slot table and ordered layer decisions before publication.
 Do not infer rounding or correctness from final IDs. Retain
 full snapshots. The two completed clean pairs per task split
 wins on every task. No basis for relaxing any gate.
+
+Verified 52795ca9b9 inputs and the pinned manifest, retired
+18 files (176951384 bytes) under /tmp/strata-row-engine-dyfxzoc2
+and removed the prototype and temporary diagnostic. No clean
+series qualified for the speed index. Keep the G25 panel and
+overlay for the next verifier trial. Opt and unified references
+retained. Next examine repeated 2048-wide CPU activation
+preparation in split_columns with low-overhead route evidence.
+Physical contexts, RESTORE, agent, mixed requests, alternative
+drafters, 1807 localization and whole-model quality remain open.
