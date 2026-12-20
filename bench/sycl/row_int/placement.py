@@ -17,15 +17,15 @@ from observe import MODEL, PROFILE, WORK, assets, launch, request
 from run import ROOT, git
 from sweep import OVERLAY, READY, stamp
 
-REV="9e45e00b3353d7bb732fee746b04e132f2400545"
+REV="0bd9043b848e4071bbe61186d9f65209f986bea8"
 PRODUCTS={
   "dflash2.cpp": [
-    55654,
-    "ae1ea0efac7de2e8c4bdc5307003743439e79b4400e7976a55d070d7773ee4d6"
+    56896,
+    "75893b24cd0d0e4b96ed02609fbfd8668333bde0e9f81a6def92d7dc0f9beec2"
   ],
   "dflash2.o": [
-    324864,
-    "d0dbaf42797e1ee185f3448a047499ea3fe8af8dd224459718f4e28a098aaab5"
+    327728,
+    "fcf8867304a13bc415e8a72f4f27f2cfabded80ed05738de9db2f33ab5ef3d9d"
   ],
   "engine_device.o": [
     330368,
@@ -49,7 +49,7 @@ PRODUCTS={
   ],
   "expert_source.o": [
     477584,
-    "698abf067d51cebf04f0c9c12c24c4cb417d4753cf1529b6aa13032dc2fd2551"
+    "85f44a652b5dd54de07e03537daadc453ac92cf6600ad29f98f1385a767a4602"
   ],
   "generate.cpp": [
     1015058,
@@ -57,7 +57,7 @@ PRODUCTS={
   ],
   "generate.o": [
     2379864,
-    "c46b8f5cfe35b2aad9067e27ea2c38f70736678d31d77701781292768cc77c45"
+    "38d7758609f14008c9f20e33c5a87368416fffe068da6c39c9286d8f82d54dea"
   ],
   "prefill.cpp": [
     509262,
@@ -65,7 +65,7 @@ PRODUCTS={
   ],
   "prefill.o": [
     1424656,
-    "edf0b41a23b4e0621c65e75da78940d31962bfa8f6a24cabba25bc56e0648bc0"
+    "5c90404509971d3c4552a25dc112d50ce7f5e9b3c4add8b5236b4c78ac9e51d0"
   ],
   "qsa_prompt_attn_esimd.dp.cpp": [
     47880,
@@ -73,11 +73,11 @@ PRODUCTS={
   ],
   "qsa_prompt_attn_esimd.dp.o": [
     724064,
-    "9b04a35c9fd9fdac3332fab8738667edd107f3a114247df05dd0bb2d47f152f5"
+    "47085c059363d7386a95c3758c63f7b2b4fe3210fd3c6fb4c3a8b23350255beb"
   ],
   "strata": [
-    167446040,
-    "6152e29f6a43290e195711d29b84104c44c8f9d601041f48e081f33cd03daa47"
+    167446096,
+    "ad3b3166bc6337f7c4bf2b0143bd0fbd6f632d485db971a40b15cfdb0fab14b3"
   ],
   "sweep.o": [
     588704,
@@ -89,7 +89,7 @@ PRODUCTS={
   ],
   "verify.o": [
     947064,
-    "da467f4770dabb6481a3562f159ffe299bc6921b88285a2fd503e7b056bc0228"
+    "9b34f567a6242494293b51aa018c9cee6e7f85a8cb60c21f4bcab7bc352dccef"
   ]
 }
 

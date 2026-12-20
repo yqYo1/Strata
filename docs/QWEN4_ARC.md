@@ -32812,3 +32812,19 @@ recipe and generated inputs for disposal. Removed 18 files
 Rebuild from published HEAD with Japanese prompt, anchor replay
 and thought timing frozen. Original recipe and review points.
 Only pin products after build success.
+
+##### Coverage comparison
+
+Build 0bd9043b848e4071bbe61186d9f65209f986bea8 167446096 bytes
+ad3b3166bc6337f7c4bf2b0143bd0fbd6f632d485db971a40b15cfdb0fab14b3.
+placement.py reuse vocab. Summary with STRATA_ROW_LANG=ja,
+then ordinary summary and regular. Same settings as draft
+vocabulary comparison, 0 full, 1 reduced, 2 coverage. Each
+independent process audits 89A then clean 012 120 201 210
+102 021. Stop on failed replay, run, placement, checksum,
+answer, ID or repeat work gates. Complete all on speed loss.
+Check Japanese thought and answer coverage separately.
+Compare 1/0, 2/1 and 2/0 per task. Lower generation and
+first T to DONE means and four wins each of six for a gain.
+An unchanged path without a switch is no mechanism gain.
+Keep PP separate. Review products at failure or end.
