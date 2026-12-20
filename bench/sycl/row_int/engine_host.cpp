@@ -32,8 +32,27 @@ static const char* route_path() {
     return path;
 }
 
+// This private serial verifier runs the plan and CPU dispatch on the
+// request thread. Worker tasks receive the selected value in Batch.
+static thread_local bool low_acceptance=false;
+
+void select_decode_input(bool low) { low_acceptance=low; }
+
+static bool decode_register_input() {
+    static const int mode=[] {
+        const char* v=std::getenv("STRATA_ROW_AVX_INPUT");
+        if(!v) return 0;
+        if(*v<'0' || *v>'2' || v[1]) std::abort();
+        std::fprintf(stderr,"ROWAVX %c\n",*v);
+        return *v-'0';
+    }();
+    return mode==1 || (mode==2 && low_acceptance);
+}
+
 void decode_routes(int layer,int n,const int32_t* ids,const int32_t* kind,const int32_t* slots) {
     if(!route_path()) return;
+    if(!layer && std::getenv("STRATA_ROW_CHECK_POLICY"))
+        std::fprintf(stderr,"ROWAVX_WINDOW %d\n",int(decode_register_input()));
     if(!slots || n<8 || n>64 || n%8 || layer<0 || layer>=40) std::abort();
     if(!used) {
         if(layer) std::abort();
@@ -266,13 +285,7 @@ bool serve(cpu::ExpertPool& pool,int layer,cpu::ExpertJobMulti* jobs,int count) 
         if(entries>64) return false;
         for(int t=0;t<j.nt;++t) if(!j.nact[t] || !j.out[t]) return false;
     }
-    static const bool reg=[] {
-        const char* v=std::getenv("STRATA_ROW_AVX_INPUT");
-        if(!v) return false;
-        if((*v!='0' && *v!='1') || v[1]) std::abort();
-        std::fprintf(stderr,"ROWAVX %c\n",*v);
-        return *v=='1';
-    }();
+    const bool reg=decode_register_input();
     if(reg && mode!=4) return false;
     if(audit && reg) {
         // Check rounding before GEMV as well as the existing final output replay.

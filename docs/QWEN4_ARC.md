@@ -34196,3 +34196,20 @@ Preserve the AVX path for an immediate selective test using
 the existing rolling high acceptance state. A real comparison
 is needed because early windows and switches still use both
 implementations. No inference adoption.
+
+##### Acceptance selected AVX input build
+
+Indexed 33352f057a. Verified 27fdbd5a69 against both plans
+and retired 18 files (176958554 bytes) from
+/tmp/strata-row-engine-qpnnzbzj. No temporary route files.
+High acceptance did not benefit consistently from the AVX
+rotation. On this private serial path keep original input
+preparation for the first eight completed windows and while
+the existing rolling high flag is set. Otherwise select AVX
+for CPU gate/up input. No token identities or task labels.
+Refresh on the request thread before each verifier window,
+pass the mode through Batch and report it at layer zero in
+policy audits. Keep constant controls. No PP changes.
+Rebuild all private engine.py objects with published HEAD,
+pinned G25 panel and prior overlay. Review on failure or
+after the new matched test.
