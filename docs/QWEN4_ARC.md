@@ -34635,3 +34635,20 @@ Only mode 4 split jobs on layers 5..39 with two rows per tile
 can opt in via STRATA_ROW_GAIN=1. Keep whole jobs, down, single
 tails, PP and GPU unchanged. Retain products for common comparison,
 review immediately on build failure or comparison completion.
+
+##### Split gain common model comparison
+
+fea03be0ed private G25 build /tmp/strata-row-engine-7b8sncfe 167415904 bytes
+155456edc94c55e87d50ab87e93e832f97924cec6bb0077ccaf170bc189b461b.
+Use placement.py capacity common STRATA_ROW_COMPARE_GAIN=1 with
+this observer and row-mmap-bondn7mq. Same common arm 3, ordinal 1,
+original DFlash2, INT8 KV, temperature zero, thinking, 32769 fresh
+tokens, 65536 context and 4096 budget. Regular, summary and Japanese
+independent processes each round. Audit 8 stock then 9 fused including
+route replay and CPU whole job equality. Require pair coverage across
+all three batch sizes, IDs, placement, previous work and all controller
+checks. Stop on mismatch. Clean 011010011001 with 1 fused.
+Compare first T through DONE and generation means and matched wins.
+Require both lower means and >=4/6 wins on each per task to advance
+generally. Report PP separately. Review private build on failure or
+completion. No production adoption.
