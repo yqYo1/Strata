@@ -33989,3 +33989,21 @@ engine.py and pinned panel dependencies. No reuse of previous
 host objects. Audit every CPU entry for FP32 transformed bits,
 A8 values, step and whole expert output. Keep the private
 products for the common comparison or review on failure.
+
+##### AVX2 decode input rotation comparison
+
+27fdbd5a69 build 167415888 bytes SHA256
+1dbf0e8668c0014548e92e24498810edb825fa4f8b974a75350f8c3ae6f7beab.
+Use placement.py capacity common STRATA_ROW_COMPARE_AVX=1
+with observer /tmp/strata-row-engine-qpnnzbzj and same overlay.
+Common automatic arm 3, ordinal 1, temperature zero, reasoning
+on, full DFlash2, 32769 fresh tokens, context 65536, budget
+4096. Each round regular, summary, Japanese, independent
+processes. Audit 8 original then 9 AVX, route-only C then D,
+clean 01101001. Stop on guard failure, numerical or route
+mismatch, changed output IDs, placement or work. Require
+lower mean generation and first T through DONE and >=3/4
+paired wins on both per input to advance generally. Report
+PP separately and investigate consistent losses. Compare
+route digests to 9d93cf4a69. Diagnostic only. Review private
+artifacts on failure or completion.
