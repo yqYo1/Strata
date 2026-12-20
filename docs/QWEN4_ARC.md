@@ -34939,3 +34939,44 @@ Require lower job count and logical bytes with no additional
 swap bytes in each task for a general recommendation. Report
 tradeoffs separately. Stop on guard or consistency failure.
 Review build after this bounded screen.
+
+##### Usage decay work results
+
+3fb8a1da25 passed 12 independent audits with identical IDs
+and draft counts to 70d1cd76af. Initial slots and ordered
+layer, width and expert request digests in task order
+cc176cfce80861c0af97f23b48bdc5fcfbf2a7ddf2bca727da0d1efe8f729856
+b554faf3904e22575bc8c622f9405a4df1e363856bc06d4ef37a76096615247f
+dcde19588f6a38217f436e2c42bc075d5b5f62291d7f2c794dd23fbdca44f272
+All CPU job groupings matched. No audit speed comparison.
+Settings digests by arm, then task, arm, CPU entries, CPU jobs,
+record reads, logical bytes, exchange rounds, requested moves,
+requested bytes, applied moves, resident hits, route digest.
+
+2842ce5974bdddbf545f1a103d5be99cff1cf6b7e8842d19141fdee7121ba9d7
+df8d4e174cbcdd8e41ac668f90d00776bcec17c970ec2e552180e4d652618dfe
+d5adbc2f9beb1aace4c1f788c55740b4de371dd5ad2cd635ae14c209a6f11645
+31dab9858c521d9023f50aac0d2d59629f22c0a26bc3b01beead041dde1e999f
+
+    regular 8 51804 42101 44284 84070473728 227 5140 9784778752 5044 530276 8124e3a34f979638643ad1e23a5c086067ba44343bf4518eb9aed9f6b6b23b39
+    summary 8 307277 241007 253625 479633528832 277 4432 8447557632 4432 917363 8e9d03dacb304ed42b557e27649560eb2fe6b1215b5556e1a6d658e7eee37897
+    ja 8 300355 236074 248068 470310871040 285 4640 8874819584 4640 898685 82dcb98cf40b13390b6e3491ca9371330f21c368e49f6acf36b147f6b60f7173
+    regular 9 64787 54820 57026 106949324800 227 4059 7783385088 3963 517293 0052e12a0f8f704f9397c5e1063eb9479dfe9b4b385c1ffa59ee39949e6416ef
+    summary 9 310262 243404 256119 484249282560 277 4432 8449654784 4432 914378 0a236b6cecdda28426eb3f2f5a4012a95c5733ce7a6e389fe7ce174a3cfd32f3
+    ja 9 305815 240520 252666 478858080256 285 4640 8881897472 4640 893225 ca044047649b1350bef6bf70b8f1aa55aea67dd04b4617cdd5bc95f354614896
+    regular 10 49647 40174 42320 80313548800 227 5676 10821443584 5580 532433 9ab1861fb542f1efa3224908f9118bff9a60fba9c96dc44f950447ce9bce1101
+    summary 10 303133 237511 250081 472974792704 277 4432 8453849088 4432 921507 9b80119b141d466c63a4d4a07b305848186c765a18333dfe9d44a6c3d58a7e74
+    ja 10 293466 230288 242212 459337195520 285 4640 8867217408 4640 905574 024009b2ce8e991ce9d0f5f0d7e974b33c4aa1fbeb4e4b30ff5a99301db91d1f
+    regular 11 51925 41976 44207 83866871808 227 4790 9144766464 4721 530155 e2b014ab44feea9a8d83dcbfc9eae0f12dba6411e530643cff17346a42c7bf19
+    summary 11 298619 233980 246368 466013192192 277 4432 8452014080 4432 926021 5994dd100cc33af04b3b66675c4f98698fde0a8e5b66258ad0b2b172ad71d453
+    ja 11 288330 225543 237577 450652166144 285 4640 8859090944 4640 910710 56e2064238c521d2340c1e56e63ab60e886e57448314954c8e0c9e25faf36bf3
+
+No general pass. 0.50 increased CPU work on all three.
+0.85 reduced CPU work everywhere with increased swap bytes
+on regular and summary. 0.95 reduced summary logical bytes
+by 2.84% and Japanese by 4.18%. Regular had 125 fewer jobs
+despite 121 additional missed entries. Summary requested
+4456448 more swap bytes. Longer memory helped both low
+acceptance workloads on jobs and payload up to the edge of
+the screen. Use the same build for an immediate upper range
+sweep to locate the crossover, then retire.
