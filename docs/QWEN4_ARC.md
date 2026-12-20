@@ -33940,3 +33940,16 @@ its controls. Preserve the bounded recorder for detecting
 future mismatches. Rebuild from published HEAD using engine.py
 and pinned G25 panel, then pin the products before testing the
 retained diagnostic on its own. Review after this check or failure.
+
+##### Retained CPU route replay check
+
+ab5d86e4d9 private build 167411448 bytes SHA256
+89e092f03dd0abb9bf5696235be59f663c83bdc0d4148d2b1a7639f079669fbc
+observer /tmp/strata-row-engine-tp_3030x. Same common inputs
+and settings as 1d040990c8 with STRATA_ROW_RECORD_ROUTES=1
+only. Audit then trace-only, independent processes regular,
+summary and Japanese in order. Require previous output IDs,
+work totals, all validation and exact route replay per task.
+Compare six digests against 9d93cf4a69. Stop on guard failure.
+No speed eligibility. Review build and temporary artifacts
+on failure or completion.

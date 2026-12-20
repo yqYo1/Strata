@@ -17,7 +17,7 @@ from observe import MODEL, PROFILE, WORK, assets, launch, request
 from run import ROOT, git
 from sweep import OVERLAY, READY, stamp
 
-REV="c86272bd32e357d5f4eca19d7d56d6d81c526400"
+REV="ab5d86e4d9051b3390e73bffd2ea184918455a61"
 PRODUCTS={
   "elementwise.dp.cpp": [
     56917,
@@ -25,15 +25,15 @@ PRODUCTS={
   ],
   "elementwise.dp.o": [
     345216,
-    "b918511d2df44e14d116a80c87084277734c2d9a28176fc10a35d4a37a876803"
+    "86fa80841234b5f487c9b617ccd822d89a242a95824c8ce6a7f37f16b60104de"
   ],
   "engine_device.o": [
     330368,
     "b900e8ae989d825e1ed7c2a6835969df791935b493801efa1f113114834a3a94"
   ],
   "engine_host.o": [
-    99504,
-    "c66c3acdc14caabb292747da2c7143b5e8635cf70d6a697c3abaed1837385144"
+    95544,
+    "0641a1ba3c479d13a766877d974a793deca0c5ac47295fdd613c197f26058e46"
   ],
   "expert_layout.cpp": [
     29801,
@@ -49,7 +49,7 @@ PRODUCTS={
   ],
   "expert_source.o": [
     477784,
-    "e9924d541ad31ab6ba25093bff2d80ca0a3c27e151b68365088464893f5cea55"
+    "33aca5add6ef933479f5d22e589e0d4410806338bd9ce095510eb7dd6d31087e"
   ],
   "generate.cpp": [
     1015679,
@@ -57,7 +57,7 @@ PRODUCTS={
   ],
   "generate.o": [
     2380600,
-    "9a46c5a52efe70ffb1068d915a7165cc7518a275f0d47324a9c91fccdd9d29e6"
+    "a39c7fc700541e75097062b9ad50d9bcad209402ea54497132cbc3e9a9b8bdc1"
   ],
   "prefill.cpp": [
     509326,
@@ -65,7 +65,7 @@ PRODUCTS={
   ],
   "prefill.o": [
     1424608,
-    "e76b533ec4f42b8a97ca78921c7544b9c4d87c55762ea200535f5adaa67b0a17"
+    "91c6c0a0b4173d04b8a0c30e9ff60f6bd2f1e235ced7a63dd4a5237cce99be9f"
   ],
   "qsa_prompt_attn_esimd.dp.cpp": [
     47880,
@@ -73,11 +73,11 @@ PRODUCTS={
   ],
   "qsa_prompt_attn_esimd.dp.o": [
     724064,
-    "2dc99ae4578588ab0f1f6946f2d4bb29d368942b87de6324cdb0eeac47f172a1"
+    "a92f51e55257da63c4b19fd45d8c3248fdc3b0e158d89674b2c17c367219773a"
   ],
   "strata": [
-    167415896,
-    "c18c8640fd09cf1d07826564f53b17273f3015c105d5d1e11fe79c71af60fc97"
+    167411448,
+    "89e092f03dd0abb9bf5696235be59f663c83bdc0d4148d2b1a7639f079669fbc"
   ],
   "sweep.o": [
     588704,
@@ -89,7 +89,7 @@ PRODUCTS={
   ],
   "verify.o": [
     949432,
-    "b4f2ea18dd04ad59e596a798948eb9bb6c8e404c97f3a9aa4b884a78ed66ae3d"
+    "2cee6bdd5551a0bbd3be480f29bf1236507ff005ab011d34198ab513a64c7e11"
   ]
 }
 
