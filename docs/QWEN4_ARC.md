@@ -35436,3 +35436,13 @@ a +840.9 ms pair. Regular route and all work unchanged,
 but mean +36.82 ms and 2/6 wins. PP mixed with no code
 change. Repeat in reverse order with the same executable
 to check stability before adoption.
+
+##### Admission replication
+
+Use the exact 552e631abe products and 91a9f00aea settings
+and assets, adding STRATA_ROW_REVERSE_MARGIN=1. Invert
+each pair including audits. 98 then clean 100101100110.
+Repeat all live admission gates including unchanged regular
+work and review all timings independently. Check each arm's
+digests against 7e553187de. No third repetition on timing
+variation. Review build at stop or completion.

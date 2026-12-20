@@ -789,7 +789,11 @@ def common_series(paths,baseline,summary,folder):
     margin=os.getenv("STRATA_ROW_COMPARE_MARGIN")=="1"
     check(not margin or screen,"margin requires decay screen")
     demand={}
-    for code in ("89011010011001" if screen else "8C" if compare_routes else "8901101001" if compare_ordinal else "B" if selector in ("1","0") else "89AB0132120323103021"):
+    order="89011010011001" if screen else "8C" if compare_routes else "8901101001" if compare_ordinal else "B" if selector in ("1","0") else "89AB0132120323103021"
+    if os.getenv("STRATA_ROW_REVERSE_MARGIN")=="1":
+        check(margin,"margin replication")
+        order="98100101100110"
+    for code in order:
         label_id=int(code,16)
         adaptive=label_id%2 if screen else None
         arm=3 if screen or compare_ordinal or compare_routes else label_id%8
