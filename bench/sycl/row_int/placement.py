@@ -17,15 +17,15 @@ from observe import MODEL, PROFILE, WORK, assets, launch, request
 from run import ROOT, git
 from sweep import OVERLAY, READY, stamp
 
-REV="8dca929d6892bbbd18fe239b9c87558e9c620893"
+REV="aec7301ec27ecd9aef480c72c589a782d62e2d03"
 PRODUCTS={
   "engine_device.o": [
     330368,
     "b900e8ae989d825e1ed7c2a6835969df791935b493801efa1f113114834a3a94"
   ],
   "engine_host.o": [
-    70680,
-    "8ea62b2099f874c8276f1154e480c620703e8a03b7a285c3b98a7c87635af519"
+    92928,
+    "04ea08cca36212ef94e102834eb11858cdf2e961fd154b4bc0f45626c21979ab"
   ],
   "expert_layout.cpp": [
     29801,
@@ -41,7 +41,7 @@ PRODUCTS={
   ],
   "expert_source.o": [
     477416,
-    "42e9f53e8d0927fd31694781ab10e7a7b9549ea0d001501dd7242d641438e49c"
+    "a75aa7f973802925d38fdc7c7859ff4e8977dc700371ca922e687a7f269dafd8"
   ],
   "generate.cpp": [
     1014783,
@@ -49,7 +49,7 @@ PRODUCTS={
   ],
   "generate.o": [
     2379344,
-    "f2e445d67527cb1e1f6918c3b079e55b287966458ea99d54aff205f813a79e86"
+    "dfaf4f5e88fc9972a527cf14d1191e2f0a87e55189a4bf9b33de5aabbeffc1fc"
   ],
   "prefill.cpp": [
     509262,
@@ -57,7 +57,7 @@ PRODUCTS={
   ],
   "prefill.o": [
     1424656,
-    "388ea0063aaf0a968b49049a792a661413e641cb84129385ac6baa8f7e1677f4"
+    "70e943a30d391c825c5948aeedf7d1ac1c882ab071098847cff4180d24bfac51"
   ],
   "qsa_prompt_attn_esimd.dp.cpp": [
     47880,
@@ -65,11 +65,11 @@ PRODUCTS={
   ],
   "qsa_prompt_attn_esimd.dp.o": [
     724064,
-    "a533201a7900d211ddb03125d846829d4d3275835fc8b8828d79ce5023db04c6"
+    "768a626c657fcf7c39cf53bfa6742ca2d814ff8f84cfcce744ba28be65ad5992"
   ],
   "strata": [
-    167361248,
-    "7aa47a9871b2d20363b071b5d5bbff03d3ea05a798f0cbf57abfaf12e8b6ad16"
+    167382104,
+    "214bd6b0670daecca95017d8cb3334824e8967daa5e443e89d7fe180cb0704fc"
   ],
   "sweep.o": [
     588704,
@@ -81,7 +81,7 @@ PRODUCTS={
   ],
   "verify.o": [
     946368,
-    "1e5c8d6e7fc75c8e83260bb830990c93fdc786da3f0068344defab32537a53d2"
+    "fc80a44c1272624d8794e364a111902625f105343115ccf4b9bda3255680469b"
   ]
 }
 
@@ -295,6 +295,8 @@ def trial(profile,wire,cache=None,adapt=0,audit=False,native=False,swaps=96,prof
         child["STRATA_QWEN4_RES_CHECK"]="1"
     if os.getenv("STRATA_ROW_CAPACITY") in ("summary","regular"):
         child["STRATA_ROW_POOL"]=str(pool_mode)
+        if report==2 and pool_mode==4:
+            child["STRATA_ROW_POOL_CHECK"]="1"
         if profile_time:
             child["STRATA_DECODE_TIMING"]="1"
         if audit:
@@ -513,7 +515,13 @@ def trial(profile,wire,cache=None,adapt=0,audit=False,native=False,swaps=96,prof
         check(len(timings)==int(profile_time),"timing mode")
         if timings and not profile_swaps:
             print(timings[0].decode(),flush=True)
-        if audit:
+        if report==2 and pool_mode==4:
+            work=[tuple(map(int,h)) for h in hist]
+            freq=[sum(j==i for j,t,n in work) for i in (1,2,3)]
+            check(not tables and min(freq)>0 and all(1<=j==t<=n<=64 for j,t,n in work) and
+                  sum(n for j,t,n in work)==int(d[10])-int(d[9]),"split replay")
+            print("split",len(work),*freq,sum(n for j,t,n in work if j<=3),flush=True)
+        elif audit:
             check(hist and len(tables)==(58 if len(gpu)==235 else 282) and
                   set(tables)=={(b"10240",b"2488")},"observer")
             work=[tuple(map(int,h)) for h in hist]
@@ -615,6 +623,8 @@ def main():
         localize=reuse_series and os.getenv("STRATA_ROW_REPEAT")=="ple-boundary"
         keep=reuse_series and os.getenv("STRATA_ROW_REPEAT")=="keep"
         short=reuse_series and os.getenv("STRATA_ROW_REPEAT")=="short"
+        column_test=reuse_series and os.getenv("STRATA_ROW_REPEAT")=="column-recheck"
+        short=short or column_test
         reports=short or keep or (reuse_series and os.getenv("STRATA_ROW_REPEAT")=="first")
         gate_trial=reports or (reuse_series and os.getenv("STRATA_ROW_REPEAT")=="gate")
         chunks=gate_trial or localize or (reuse_series and os.getenv("STRATA_ROW_REPEAT") in ("chunks","matched"))
@@ -634,6 +644,8 @@ def main():
                 order=[(int(v),"0.4",False,False) for v in "45"+"01101001"]
             if short:
                 order=[(int(v),"0.4",False,4<=i<12) for i,v in enumerate("4567"+"01233210"+"0132120323103021")]
+            if column_test:
+                order=[(int(v),"0.4",False,2<=i<6) for i,v in enumerate("45"+"0110"+"011010011001")]
         if dynamic:
             arms=[0,1,2,3,4]
             order=[(arm,"0.4",False,i<len(arms)) for i,arm in enumerate(arms+arms+arms[::-1])]
@@ -650,7 +662,7 @@ def main():
             if reuse_series:
                 interval,cap=(1,96) if mode=="regular" else (4,16)
             (slots,tokens,drafts,total,gpu),count=trial(PROFILE,wire,2447,interval,audit,swaps=cap,
-                pool_mode=0 if reuse_series or dynamic or mode=="regular" else arm,
+                pool_mode=4*(arm%2) if column_test else 0 if reuse_series or dynamic or mode=="regular" else arm,
                 policy=arm if dynamic and arm in (1,2,3) else 0,
                 profile_swaps=not reuse_series and (dynamic or mode=="regular") and profile_time,
                 profile_time=profile_time and (short or repeat or not reuse_series),confidence=conf,
@@ -664,7 +676,7 @@ def main():
                 words=2 if reports else None,upload=2 if reports else None,
                 first_stage=2 if short or keep else arm%4 if reports else None,
                 extension=int(mode=="summary") if short else arm%4 if keep else None,
-                short=arm%4 if short else None)
+                short=3 if column_test else arm%4 if short else None)
             data=hashlib.sha256(b",".join(tokens)).hexdigest()
             if reference is None:
                 reference=tokens
