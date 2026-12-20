@@ -33004,3 +33004,17 @@ controls. Same one-request host implementation and G25
 private build recipe with published HEAD. No PP changes.
 Verify the rolling history independently with position
 filtering. Review products after comparisons or failure.
+
+##### Dense anchor comparison
+
+Build ae82bdbd7a008507acaf8763bf1ac81a6aaa0ead 167446096 bytes
+15d2d6efa43ae36c508a8e2fbae40e369221fc387625c36f93fcafd361a16556. Same
+placement.py reuse vocab settings as 653af7f17f. Japanese
+summary route with budget 2, English summary and regular.
+Independent audits 89AB then clean 0132 1203 2310 3021.
+Arms full, reduced, two and five outside anchors respectively.
+Keep all prior gates. Stop at error, finish on speed loss.
+Compare each pair by task. Require lower generation and
+first T to DONE means and at least three wins in four for
+both. No mechanism claim for identical effective paths.
+Review at failure or end. No PP selection.
