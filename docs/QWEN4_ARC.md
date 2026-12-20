@@ -34213,3 +34213,24 @@ policy audits. Keep constant controls. No PP changes.
 Rebuild all private engine.py objects with published HEAD,
 pinned G25 panel and prior overlay. Review on failure or
 after the new matched test.
+
+##### Acceptance selected AVX input comparison
+
+c926fb5ad8 build 167415960 bytes SHA256
+85414a5b92aea69607c032db4893d36d94f0e0198250cbdf0e3885aa146ad0dc.
+Use placement.py capacity common STRATA_ROW_COMPARE_AVX=auto
+with /tmp/strata-row-engine-nf88f4o_ and the same overlay.
+Same three tasks, common automatic arm 3, ordinal 1, original
+DFlash2, temperature zero, thinking, 32769 fresh tokens,
+65536 context, budget 4096. Independent processes regular,
+English, Japanese each round. Audit 8 original and 9 automatic,
+route C and D, clean 1001011001101001 (1 selects automatic
+mode 2). Require every decision replay, CPU equality checks,
+unchanged routes, previous work, IDs and all controller guards.
+Stop on mismatch. Compare clean means and paired wins for
+generation and first T through DONE. For tasks with >=50%
+of visits using AVX require lower means and >=6/8 wins on
+both. For primarily unchanged work require no mean loss on
+either. No general advancement unless all pass. Examine PP
+separately. No production adoption. Review build on failure
+or completion.
