@@ -221,8 +221,11 @@ def compare_chunks(stderr,case,loans):
 
 def trial(profile,wire,cache=None,adapt=0,audit=False,native=False,swaps=96,profile_swaps=False,trace=None,
           pool_mode=0,profile_time=False,confidence="0.6",policy=0,
-          reuse=False,readback=False,clock=False,kv="int8",spans=False,pv=None,chunk_case=None,loans=None,cap_ple=False,gate=None,report=None,words=None,upload=None,first_stage=None,extension=None,short=None,empty=None,plan_mode=None):
+          reuse=False,readback=False,clock=False,kv="int8",spans=False,pv=None,chunk_case=None,loans=None,cap_ple=False,gate=None,report=None,words=None,upload=None,first_stage=None,extension=None,short=None,empty=None,plan_mode=None,eos_bit=None):
     args,child=launch()
+    if eos_bit is not None:
+        child.update(STRATA_TRACE="1",STRATA_QWEN4_DECODE_WINDOWS="1",
+                     STRATA_QWEN4_DECODE_BUDGET=str(eos_bit))
     args[args.index("--draft-conf")+1]=confidence
     args[args.index("--kv")+1]=kv
     args[args.index("--expert-profile")+1]=profile
@@ -424,6 +427,24 @@ def trial(profile,wire,cache=None,adapt=0,audit=False,native=False,swaps=96,prof
     complete=(32<=len(tokens)<=4096 and d[5] in (b"length",b"stop")) if long else (len(tokens)==32 and d[5]==b"length")
     check(int(d[1])==len(tokens) and d[2]==b"32769" and complete and d[8]==b"0" and d[14]==b"32769" and
           0<int(d[9])<int(d[10]) and int(d[7])>0,"generation")
+    if eos_bit is not None:
+        windows=[tuple(map(int,w)) for w in re.findall(
+            rb"^strata qwen4 decode window: position=(\d+) generated=(\d+) width=(\d+) accepted=(\d+) committed=(\d+)$",r.stderr,re.M)]
+        old=loans.setdefault("diag_tokens",tokens)
+        common=next((i for i,(a,b) in enumerate(zip(tokens,old)) if a!=b),min(len(tokens),len(old)))
+        print("diagnose",eos_bit,len(tokens),hashlib.sha256(b",".join(tokens)).hexdigest(),
+              common,old[common:common+2],tokens[common:common+2],tokens.index(b"248069"),len(windows),
+              windows[:1],windows[-1:],d[6:8],flush=True)
+        check(len(windows)==len(gpu) and sum(w[2] for w in windows)*320==int(d[10]) and
+              sum(w[3] for w in windows)==int(d[6]) and int(d[7])+len(windows)==sum(w[2] for w in windows),"window totals")
+        emitted=0
+        for i,(pos,generated,width,hits,commit) in enumerate(windows):
+            last=i==len(windows)-1
+            check(pos==windows[0][0]+emitted and generated==emitted and 0<=hits<width<=8 and
+                  1<=commit<=width and (hits+1==commit or (last and eos_bit and hits==commit)),"prefix")
+            emitted+=commit
+        check(len(tokens)<=emitted and emitted-len(tokens)<windows[-1][-1] and
+              (not eos_bit or emitted==len(tokens)),"EOS overcommit")
     if policy:
         receipt,=re.findall(rb"^ROWPOLICY (.+)$",r.stderr,re.M)
         mask,n,accepted,offered,wide,scheduled=map(int,receipt.split())
@@ -643,6 +664,8 @@ def main():
         column_test=reuse_series and os.getenv("STRATA_ROW_REPEAT")=="column-recheck"
         empty_test=reuse_series and os.getenv("STRATA_ROW_REPEAT")=="empty"
         plan_test=reuse_series and os.getenv("STRATA_ROW_REPEAT")=="plan"
+        diagnose=reuse_series and os.getenv("STRATA_ROW_REPEAT")=="eos-check"
+        plan_test=plan_test or diagnose
         empty_test=empty_test or plan_test
         short=short or column_test or empty_test
         reports=short or keep or (reuse_series and os.getenv("STRATA_ROW_REPEAT")=="first")
@@ -672,6 +695,9 @@ def main():
                     list(range(8,16))+list(map(int,"0770"+clean)))]
             if plan_test:
                 order=[(int(v,16),"0.4",False,4<=i<12) for i,v in enumerate("89AB"+"01233210"+"0132120323103021")]
+            if diagnose:
+                check(mode=="regular","control case")
+                order=[(8,"0.4",False,False)]*6
         if dynamic:
             arms=[0,1,2,3,4]
             order=[(arm,"0.4",False,i<len(arms)) for i,arm in enumerate(arms+arms+arms[::-1])]
@@ -702,6 +728,7 @@ def main():
                 words=2 if reports else None,upload=2 if reports else None,
                 first_stage=2 if short or keep else arm%4 if reports else None,
                 extension=int(mode=="summary") if short else arm%4 if keep else None,
+                eos_bit=(0,2,2,0,0,2)[ordinal] if diagnose else None,
                 plan_mode=arm%4 if plan_test else None,empty=7 if plan_test else arm%8 if empty_test else None,short=3 if empty_test or column_test else arm%4 if short else None)
             data=hashlib.sha256(b",".join(tokens)).hexdigest()
             if reference is None:

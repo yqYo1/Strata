@@ -32333,3 +32333,16 @@ EOS but can commit and count more than it emits. The
 earlier forced EOS case confirmed overcommit (041352301b).
 This could explain the counter gap, not the changed output.
 Check window accounting and EOS-only bit 2 independently.
+
+##### Resident plan control diagnostic
+
+No speed evidence. Same build and manifest 379fa159f1,
+published placement.py reuse eos-check regular. Repeat
+control 8 audit six times, EOS budget flags 022002.
+Trace each window and log digest, first divergence,
+boundary, first and last window before original checks.
+Require width, emitted offsets, position and acceptance
+accounting, contiguous prefix and no extra committed
+rows for bit 2. Keep all prior checks including work
+and IDs. Stop on any failure. Review at failure or end.
+Do not reuse samples for the stopped comparison.
