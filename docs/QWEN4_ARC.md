@@ -32207,3 +32207,11 @@ Evidence does not establish independent gains for every
 bit in combination or general deployment suitability.
 Summary still needs substantial reduction in verifier
 service or greater progress per draft.
+
+Indexed 318a608db6. Verified 8b3be2c79c source and
+cb046b6458 manifest and retired 16 files 176510149 bytes
+in /tmp/strata-row-engine-uw15sho1. Rebuild and pin new
+products for subsequent tests. Preserve G25 panel and
+overlay for verifier planning and join comparisons,
+opt and unified fallback. Physical context, agent,
+RESTORE and model qualification open.
