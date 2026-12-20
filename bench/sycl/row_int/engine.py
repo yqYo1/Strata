@@ -285,6 +285,26 @@ static int row_prefill_gate_mode() {
         text=text.replace(k,v)
     return text
 
+def decode_ring_source(path):
+    # Specialize the two G25 resident publisher paths locally. Preserve
+    # the original entry point for the control and every other caller.
+    text=path.read_text()
+    def extract(start,end):
+        check(text.count(start)==text.count(end)==1,start)
+        return text[text.index(start):text.index(end,text.index(start))]
+    kernel=extract("__dpct_inline__ void doorbell_publish_res_kernel(", "// #649 (HIP,")
+    wrapper=extract("void doorbell_publish_res(", "bool doorbell_payload_ready(")
+    load="const uint32_t next = strata::sys_load(seq) + 1u;"
+    check(kernel.count(load)==2 and kernel.count("bool pair) {")==1,"sequence loads")
+    kernel=kernel.replace(load,"const uint32_t next = ordinal;").replace(
+        "bool pair) {","bool pair, uint32_t ordinal) {")
+    check(wrapper.count("void* stream) {")==wrapper.count("fl, plain, pair);")==1,"resident publisher")
+    wrapper=wrapper.replace("void* stream) {","uint32_t ordinal, void* stream) {").replace(
+        "fl, plain, pair);","fl, plain, pair, ordinal);")
+    variant=(kernel+wrapper).replace("doorbell_publish_res","decode_publish_ordinal")
+    return text.replace("bool doorbell_payload_ready(",variant+"bool doorbell_payload_ready(")
+
+
 def sources():
     import pv_heads
     attention=CORE.parent/"kernels/cuda/qsa_prompt_attn_esimd.dp.cpp"
@@ -298,7 +318,9 @@ def sources():
     plan="    const bool native = lay.native;"
     group="int64_t gy, float* dst_buf) {"
     wait="    if (wait_failed(pos0, T, G, false, err)) return false;"
+    elementwise=attention.with_name("elementwise.dp.cpp")
     return {
+        elementwise:decode_ring_source(elementwise),
         attention:pv_heads.render(attention),
         PREFILL:gate_scratch(trace_chunks(timed_prefill(cached_prefill()))),
         CORE.parent/"program/generate.cpp":patch(CORE.parent/"program/generate.cpp","window_policy.hpp",[
@@ -388,6 +410,22 @@ def sources():
                 }
             } else """+dispatch)]),
         verify:patch(verify,"engine_device.hpp",[
+            ("                doorbell_publish_res(xm,",r"""                static const bool direct=[] {
+                    auto v=std::getenv("STRATA_ROW_ORDINAL");
+                    if (!v) return false;
+                    if (!row_engine::active() || (*v!='0' && *v!='1') || v[1])
+                        throw std::logic_error("row ordinal mode");
+                    return *v=='1';
+                }();
+                if (direct) {
+                    if (lb_!=0 || l<0 || l>=40 || G<1 || G>2 || grp<0 || grp>=G ||
+                        batch_rec_ || ar_on() || ep_on() || device_plan_ || remote_opt_)
+                        throw std::logic_error("unsupported row ordinal path");
+                    if (l==0 && grp==0) std::fprintf(stderr,"ROWORDINAL %d %d\n",int(T),int(G));
+                    strata::kernels::decode_publish_ordinal(xm, ids_ + tb*K, layer_res,
+                        int(g.n_expert), n*N, n*K, m_x_ + tb*N, m_ids_ + tb*K, m_seq_,
+                        uint32_t((l-lb_)*G+grp+1), cs);
+                } else doorbell_publish_res(xm,"""),
             ("if (device_plan_) { if (!lean) wait_flag_ge_or(m_flagB_",r"""int empty_mask=0;
             if (row_engine::active()) {
                 if (const char* value=std::getenv("STRATA_ROW_EMPTY")) {
