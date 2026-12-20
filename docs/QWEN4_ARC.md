@@ -35055,3 +35055,25 @@ startup, recovery and fixed decay values. Retire test executable
 after verification. Then rebuild all private G25 objects via
 engine.py at this revision. Retain for one common model
 comparison, inspect on failure.
+
+##### Dynamic usage retention comparison
+
+8e025bfbba host tests passed including fixed and recovery cases.
+Verified then removed /tmp/tmp.iEtkVJ1xxU/check (16432 bytes
+56aaa09541999133be244096548606fc3c73e27199deb0635e8b074026eb1b0c)
+and directory. Private G25 build /tmp/strata-row-engine-8vc2c0_c 167411440 bytes
+ba7780c832d1dae93a7ba5f49d1e06fc65f2d1c1263154807e26c0867a401a61.
+Use placement.py at published HEAD with this observer, row-mmap-bondn7mq,
+capacity common and STRATA_ROW_COMPARE_DECAY=1. Common arm 3,
+ordinal 1, thinking, 32769 fresh tokens, context 65536, output
+4096, temperature zero and original full DFlash2. Regular,
+summary and Japanese independent processes each round. Audit 8
+fixed 0.7, 9 omitted, then clean 011010011001 where 1 omits.
+Check every retention decision, CPU grouping and output, ordered
+expert requests, generated IDs, draft counts and previous reference
+work. Stop on failure. Require repeated per-arm placement totals.
+For a changed task require fewer jobs and logical bytes, no additional
+swap bytes, lower mean generation and first T through DONE with
+at least four of six wins on each. For identical schedules require
+identical work and review timing separately. Report PP separately.
+No production adoption. Inspect artifacts on failure or completion.
