@@ -445,6 +445,11 @@ def trial(profile,wire,cache=None,adapt=0,audit=False,native=False,swaps=96,prof
             emitted+=commit
         check(len(tokens)<=emitted and emitted-len(tokens)<windows[-1][-1] and
               (not eos_bit or emitted==len(tokens)),"EOS overcommit")
+    if os.getenv("STRATA_ROW_REPEAT")=="trim":
+        old=loans.setdefault("first_ids",tokens)
+        match=next((i for i,(x,y) in enumerate(zip(tokens,old)) if x!=y),min(len(tokens),len(old)))
+        print("trim",len(tokens),hashlib.sha256(b",".join(tokens)).hexdigest(),match,
+              tokens.index(b"248069"),old[match:match+3],tokens[match:match+3],d[6:8],len(gpu),flush=True)
     if policy:
         receipt,=re.findall(rb"^ROWPOLICY (.+)$",r.stderr,re.M)
         mask,n,accepted,offered,wide,scheduled=map(int,receipt.split())
@@ -665,7 +670,8 @@ def main():
         empty_test=reuse_series and os.getenv("STRATA_ROW_REPEAT")=="empty"
         plan_test=reuse_series and os.getenv("STRATA_ROW_REPEAT")=="plan"
         diagnose=reuse_series and os.getenv("STRATA_ROW_REPEAT")=="eos-check"
-        plan_test=plan_test or diagnose
+        trim=reuse_series and os.getenv("STRATA_ROW_REPEAT")=="trim"
+        plan_test=plan_test or diagnose or trim
         empty_test=empty_test or plan_test
         short=short or column_test or empty_test
         reports=short or keep or (reuse_series and os.getenv("STRATA_ROW_REPEAT")=="first")
@@ -695,6 +701,8 @@ def main():
                     list(range(8,16))+list(map(int,"0770"+clean)))]
             if plan_test:
                 order=[(int(v,16),"0.4",False,4<=i<12) for i,v in enumerate("89AB"+"01233210"+"0132120323103021")]
+            if trim:
+                order=[(int(v,16),"0.4",False,False) for v in "8AA8"+"022020020220"]
             if diagnose:
                 check(mode=="regular","control case")
                 order=[(8,"0.4",False,False)]*6

@@ -32346,3 +32346,27 @@ accounting, contiguous prefix and no extra committed
 rows for bit 2. Keep all prior checks including work
 and IDs. Stop on any failure. Review at failure or end.
 Do not reuse samples for the stopped comparison.
+
+##### Resident plan control result and trim repeat
+
+2ea9a14bb4 passed all six diagnostics. Every first window
+32768/0/1/0/1 and final 34569/1801/8/3/4 (position,
+generated,width,accepted,committed), 235 windows, 1570
+of 1584, 534992/582080, same 1805 IDs, thinking at 104,
+exact 128 lines, repeated PP digests and replay. EOS
+was the fourth output, not an accepted draft in these
+runs. No reproduction. The original untraced control
+discrepancy remains unresolved. Preserve hold on release.
+Log first divergence and digest ahead of work checks on
+the next untraced failure. Do not attribute to rounding.
+
+Same verified products as 379fa159f1, keep for immediate
+independent repeat. Published placement.py reuse trim.
+Regular then summary. Only prior summary TG winner 2
+versus 0. Fixed empty 7 and original budget 0. No added
+child tracing. Four independent audits 8 10 10 8 before
+clean 02 20 20 02 02 20. All previous safety, ID, work,
+checksum and placement requirements unchanged. Stop on
+any failure. Require lower generation and T1-DONE means
+and four of six wins each for task-specific gain. PP
+separate. Review products on failure or both complete.
