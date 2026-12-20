@@ -35634,3 +35634,17 @@ it saves 58021888 logical bytes and 37 jobs combined, despite
 four in a private serial model comparison. Require actual
 control and candidate totals, compare generation and T1 through
 DONE separately. Other server and correctness holds unchanged.
+
+##### Pair scoring transitions
+
+After cecad840d0 verified build 1b216cf8fe via 10bdc66db6
+placement.verify under lock including generated sources and
+products. Removed /tmp/strata-row-engine-a0tmqet0, 19 products
+177052863 bytes. Retire replay and restore prior build controller.
+Keep panel, overlay and control builds for live comparison.
+Check new request-local selector independently before wiring
+the serial driver. Run Draft history transitions recipe on this
+published commit with dependency digest
+9fd6a8d08694bfb43c3652c89a1e6f37f9039c3c27564a98940a925abddd7a54.
+Require all checks including first possible switch after 19,
+high recovery and reset. Verify then remove temporary binary.

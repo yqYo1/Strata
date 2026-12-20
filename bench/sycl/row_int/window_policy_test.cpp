@@ -13,7 +13,7 @@ static void replay(int interval, int cap, bool fixed_interval, bool fixed_cap) {
     WindowPolicy policy(true);
     check(policy.automatic && policy.keep_first());
     WindowPolicy::Sample samples[112]{};
-    int wide = 0, batches = 0;
+    int wide = 0, batches = 0, last_high = 15;
     for (int i = 0; i < 112; ++i) {
         auto& sample = samples[i];
         switch (i / 16) {
@@ -31,12 +31,14 @@ static void replay(int interval, int cap, bool fixed_interval, bool fixed_cap) {
             offered += samples[j].proposals;
         }
         const bool high = n >= 8 && accepted >= 4 * size && accepted * 100 >= offered * 85;
+        if (high && n>=16) last_high=n;
         const int every = fixed_interval ? interval : high ? 1 : 4;
         const int budget = fixed_cap ? cap : high ? 96 : 16;
         const bool ready = n % 5 != 0;
         const int expected = ready && every && n % every == 0 ? budget : 0;
         const int limit = policy.update(sample.hits, sample.proposals, interval, cap,
                                         fixed_interval, fixed_cap, ready);
+        check(policy.decode_pair_score()==(n-last_high>=4));
         wide += high;
         batches += expected > 0;
         check(limit == expected && policy.windows == n && policy.wide == wide &&
@@ -57,10 +59,15 @@ int main() {
     WindowPolicy next(true), disabled(false);
     check(next.windows == 0 && next.keep_first() && !disabled.keep_first());
     check(next.decode_decay(0.7f,false)==0.7f);
-    for(int i=1;i<=16;++i) {
+    for(int i=1;i<=19;++i) {
         next.update(0,7,4,96,false,false,true);
-        check(next.decode_decay(0.7f,false)==(i==16 ? 0.98f : 0.7f));
+        check(next.decode_decay(0.7f,false)==(i>=16 ? 0.98f : 0.7f));
+        check(next.decode_pair_score()==(i==19));
     }
+    for(int i=0;i<16;++i) next.update(7,7,4,96,false,false,true);
+    check(next.high && !next.decode_pair_score());
+    disabled.low_streak=4;
+    check(!disabled.decode_pair_score());
     disabled.windows=16;
     check(disabled.decode_decay(0.7f,false)==0.7f);
 }

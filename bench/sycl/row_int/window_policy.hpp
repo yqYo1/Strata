@@ -17,6 +17,12 @@ struct WindowPolicy {
     Sample history[16]{};
     int recent_hits=0, recent_proposals=0;
     bool high=false;
+    int low_streak=0;
+
+    // Use only completed full histories when scheduling the next verification.
+    bool decode_pair_score() const {
+        return automatic && low_streak>=4;
+    }
     const bool automatic;
     const bool audit=std::getenv("STRATA_ROW_CHECK_POLICY")!=nullptr;
 
@@ -38,6 +44,7 @@ struct WindowPolicy {
         ++windows;
         const int size=windows<16?windows:16;
         high=size>=8 && recent_hits>=4*size && 20*recent_hits>=17*recent_proposals;
+        low_streak=windows>=16 && !high ? low_streak+1 : 0;
         wide+=high;
         if (!fixed_interval && interval>0) interval=high?1:4;
         if (!fixed_cap && cap>0) cap=high?96:16;
