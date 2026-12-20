@@ -35535,3 +35535,17 @@ reducing CPU job demand with a longer history gate that
 can avoid short high-acceptance dips before scoring jobs
 instead of entries. Require independent reconstruction and
 new evidence for any such policy.
+
+##### Admission trial closure
+
+After cb9eb8805f verified 552e631abe recipe, generated sources
+and 77dccea911 manifest including executable
+3ae5d09ce441a89f4da69bb8b5b5fb9faf7b43d96784a56d509e3c60bc4b98d2.
+Removed /tmp/strata-row-engine-vogk2a1b under lock, 18 products,
+176950104 bytes. No temporary routes left. Restore four source
+paths to 9887513a3b. Keep panel and overlay for job scoring and
+request transition checks. Review with opt reference and unified
+dispatcher at the next placement decision. Prior 65-hit and
+1807-token discrepancies, physical context, RESTORE, agent,
+mixed server, replacement drafter and model quality holds from
+the retention review remain unresolved.
