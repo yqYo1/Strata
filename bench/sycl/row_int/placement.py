@@ -420,7 +420,7 @@ def trial(profile,wire,cache=None,adapt=0,audit=False,native=False,swaps=96,prof
                 check(cap_bytes>2023368704 if chunk_case else
                       (sent,kept,cap_bytes)==(16803227648,2721257472,2023368704),"capacity")
                 print("geometry",chunk_case,*record,flush=True)
-            expected_slots=2465 if server and alternate else 2488
+            expected_slots=prefix+1206 if server and alternate else 2488
             check(list(map(int,loan[:4]))==[prefix,expected_slots,expected_slots,cap_bytes] and 0<int(loan[4])<=int(loan[3]),"loan")
         gpu=[int(x) for x in re.findall(rb"^ROWGPU visits=(\d+) groups=\d+$",r.stderr,re.M)]
         check(len(gpu)>=2 and all(a<b for a,b in zip(gpu,gpu[1:])) and b"ROWCPU layer=" in r.stderr,"mixed")
@@ -559,7 +559,7 @@ def trial(profile,wire,cache=None,adapt=0,audit=False,native=False,swaps=96,prof
         print("empty",empty,sorted(set(t for t,m in graphs)),flush=True)
     result=(slots,tokens,d[6:8],d[10],gpu),int(d[9])
     if os.getenv("STRATA_ROW_CAPACITY") in ("summary","regular","common"):
-        expected_slots=2465 if server and alternate else 2488
+        expected_slots=prefix+1206 if server and alternate else 2488
         check(route.endswith(f" slots={expected_slots-prefix} capacity={cap_bytes} refilled={expected_slots-prefix}".encode()) and
               slots==expected_slots and gpu==list(range(1,len(gpu)+1)),"placement")
         hist=re.findall(rb"^ROWPOOL (\d+) (\d+) (\d+)$",r.stderr,re.M)

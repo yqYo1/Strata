@@ -33305,3 +33305,15 @@ validation. Alternate STRATA_ROW_ALT=1 first then 0 primary,
 one audit per task per pack. Require identical IDs against
 original task references, all state and policy checks. Stop
 at first failure. No speed ranking. Review on stop or end.
+
+##### Selector admission retry
+
+27d975ec11 failed controller loan check at 2466 slots on
+alternate instead of 2465. All 2944 PP checks matched. Loan
+1260+1206, uploaded 17118257152, kept 2406227968. Actual
+admission varies. No performance comparison across placements.
+For alternate correctness audits derive required slots from
+retained rows plus the 1206-slot workspace. Require both INFO
+and loan end and count agree, unchanged refill and readback
+checks, same 2488 for primary. Same build, plan and stop
+rules for a new audit of both packs.
