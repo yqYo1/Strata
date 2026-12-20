@@ -32620,3 +32620,19 @@ against full projection on the same activations. Target
 vocabulary and PP unchanged. Rebuild private objects and
 drafter with pinned engine.py recipe at published HEAD.
 Review products at failure or after matched comparison.
+
+##### Draft vocabulary comparison
+
+Build 9e45e00b3353d7bb732fee746b04e132f2400545 167446040 bytes
+6152e29f6a43290e195711d29b84104c44c8f9d601041f48e081f33cd03daa47. Run
+placement.py reuse vocab at published HEAD. Same queue 3,
+short 3, columns 4, empty 7, 0.4 and summary keep as prior
+width trial. Arms 0 full, 1..3 descending prefix sizes above.
+Summary then regular. Independent process audits 89AB with
+all reduced scores and mapped top-k checked each round, profiles
+01233210 (flag >3% mean overhead), clean 0132 1203 2310 3021.
+Stop on execution, coverage, audit, ID, or within-arm work
+mismatch. Require lower mean generation and first T to DONE
+and three of four block wins on both vs full per task.
+Complete both workloads on speed loss. PP separate. Review
+products at failure or end.
