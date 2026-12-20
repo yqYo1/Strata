@@ -32234,3 +32234,19 @@ plan and CPU result waits. Independent private row-v1
 patches, G25 engine.py published build with all affected
 private objects rebuilt. No PP edits. Review products
 at first failure or comparison end.
+
+##### Resident plan comparison
+
+Build 5dc7525d6f790d54fb8e2a8b400e9efc1007d6f7 167382288 bytes
+85c31a0fc14b8d404f42796d9780926f6ac5656ea0d6b5d0a304dbf774144c77.
+Published placement.py reuse plan with cb046b6458
+mask 7 fixed. Summary then regular. Independent first
+requests. Audit 8..11 (mask+8), profile 01233210
+(flag mean observer effect over 3%), clean 0132 1203
+2310 3021. Verify plan extent and capture coverage,
+both CPU and GPU replays, PP checksums, slots, work
+and IDs. Stop on any error. Complete both on speed loss.
+Compare 1/0 3/2 2/0 3/1 3/0, paired by block. Require
+lower mean generation and T1-DONE times plus at least
+three wins each in four for TG gain. Separate PP verdict.
+Review at first failure or end.

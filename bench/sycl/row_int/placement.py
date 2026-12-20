@@ -17,11 +17,11 @@ from observe import MODEL, PROFILE, WORK, assets, launch, request
 from run import ROOT, git
 from sweep import OVERLAY, READY, stamp
 
-REV="8b3be2c79c7c3ebcf9de94a8e8c9ad43cf285306"
+REV="5dc7525d6f790d54fb8e2a8b400e9efc1007d6f7"
 PRODUCTS={
   "engine_device.o": [
-    330368,
-    "b900e8ae989d825e1ed7c2a6835969df791935b493801efa1f113114834a3a94"
+    332184,
+    "40a6a7f23ea7e30eff72af0c7b93145fcb8755625afc5ad0da5b0fecd92983f9"
   ],
   "engine_host.o": [
     92928,
@@ -41,7 +41,7 @@ PRODUCTS={
   ],
   "expert_source.o": [
     477584,
-    "d0f5b15b45ba5c1624dd76772860563b8be74960b5dda5b331b517dc02761799"
+    "0668408d532f198a4804bbfc42f04d25d3f2449ccf07efc853a995472b3807b4"
   ],
   "generate.cpp": [
     1015058,
@@ -49,7 +49,7 @@ PRODUCTS={
   ],
   "generate.o": [
     2379864,
-    "5b52058b7183db67821212916dc88030a4df06588e7c92ea04ae99c3b737a211"
+    "e2ee6f62087e4d9a9d5a6b89aeca3507b7660dca2e5d764d40adf8734bb2e2b6"
   ],
   "prefill.cpp": [
     509262,
@@ -57,7 +57,7 @@ PRODUCTS={
   ],
   "prefill.o": [
     1424656,
-    "4f9eb7f0c17e1e82f486a63bb198146a0b2efc1496825d6c134ca07f333477fb"
+    "3e9306e47dada84bdf2710fec503acea15455e73a29be3118f25afa7fb14b9d7"
   ],
   "qsa_prompt_attn_esimd.dp.cpp": [
     47880,
@@ -65,23 +65,23 @@ PRODUCTS={
   ],
   "qsa_prompt_attn_esimd.dp.o": [
     724064,
-    "f2bbda3dee5cf6bb59f4097f6dda9068a07b2641afe2791f034c6892c2615a6e"
+    "15469a733bde385b55fef7f13d93cbb87cea52802f4f438100b72224afdc23e2"
   ],
   "strata": [
-    167382104,
-    "9d652777b8fe7025b4ad3de1f8ccf81a71e07add09c2ceb3dabe4ab2b6cb726a"
+    167382288,
+    "85c31a0fc14b8d404f42796d9780926f6ac5656ea0d6b5d0a304dbf774144c77"
   ],
   "sweep.o": [
     588704,
     "b4969db042f274011529495b1fbffeeab9c85c20ce45407093167f5792a69594"
   ],
   "verify.cpp": [
-    277779,
-    "901c597d73b91e6ea563f8679f248f3b009bfe4b19e2068caadd4db19f21ca14"
+    278876,
+    "ab8f5ea95d87a4bf09a18582d61255b73e51650676422466f7d22b22b834f7cd"
   ],
   "verify.o": [
-    947064,
-    "5890b154d61bc4481ff46d838f41b2bdb5b1fcf8400b4b36cb92786f6df48489"
+    948048,
+    "c736a8bdde8e45f318e0f9dfbf6ead22b4c0321c87afc956665553010181d089"
   ]
 }
 
@@ -221,7 +221,7 @@ def compare_chunks(stderr,case,loans):
 
 def trial(profile,wire,cache=None,adapt=0,audit=False,native=False,swaps=96,profile_swaps=False,trace=None,
           pool_mode=0,profile_time=False,confidence="0.6",policy=0,
-          reuse=False,readback=False,clock=False,kv="int8",spans=False,pv=None,chunk_case=None,loans=None,cap_ple=False,gate=None,report=None,words=None,upload=None,first_stage=None,extension=None,short=None,empty=None):
+          reuse=False,readback=False,clock=False,kv="int8",spans=False,pv=None,chunk_case=None,loans=None,cap_ple=False,gate=None,report=None,words=None,upload=None,first_stage=None,extension=None,short=None,empty=None,plan_mode=None):
     args,child=launch()
     args[args.index("--draft-conf")+1]=confidence
     args[args.index("--kv")+1]=kv
@@ -236,6 +236,8 @@ def trial(profile,wire,cache=None,adapt=0,audit=False,native=False,swaps=96,prof
         child["STRATA_ROW_FIRST"]=str(first_stage)
     if extension is not None:
         child.update(STRATA_SH_STREAM="0",STRATA_ROW_SKIP_Q8="1")
+    if plan_mode is not None:
+        child["STRATA_ROW_PLAN"]=str(plan_mode)
     if empty is not None:
         child["STRATA_ROW_EMPTY"]=str(empty)
     if short is not None:
@@ -512,6 +514,14 @@ def trial(profile,wire,cache=None,adapt=0,audit=False,native=False,swaps=96,prof
         check({t for t,m in graphs}=={t for t,skip,fork in paths} and
               all(m==empty for t,m in graphs),"empty graph mask")
         print("empty",empty,sorted(set(t for t,m in graphs)),flush=True)
+    if plan_mode is not None:
+        copies=[tuple(map(int,m)) for m in re.findall(rb"^ROWPLAN (\d+) (\d+) (\d+) (\d+) (\d+)$",r.stderr,re.M)]
+        check(sorted((t,m) for t,m,c,w,f in copies)==sorted((t,plan_mode) for t,_ in graphs),"plan graphs")
+        for t,m,c,w,f in copies:
+            capx=(f-8)//8
+            check(f==8*capx+8 and c%8==0 and 8<=c<=min(capx,t*8) and
+                  w==(6+3*capx+2*c if m&2 else f),"resident plan extent")
+        print("plan",plan_mode,sorted(set((c,w,f) for t,m,c,w,f in copies)),flush=True)
     result=(slots,tokens,d[6:8],d[10],gpu),int(d[9])
     if os.getenv("STRATA_ROW_CAPACITY") in ("summary","regular"):
         check(route.endswith(f" slots={2488-prefix} capacity={cap_bytes} refilled={2488-prefix}".encode()) and
@@ -632,6 +642,8 @@ def main():
         short=reuse_series and os.getenv("STRATA_ROW_REPEAT")=="short"
         column_test=reuse_series and os.getenv("STRATA_ROW_REPEAT")=="column-recheck"
         empty_test=reuse_series and os.getenv("STRATA_ROW_REPEAT")=="empty"
+        plan_test=reuse_series and os.getenv("STRATA_ROW_REPEAT")=="plan"
+        empty_test=empty_test or plan_test
         short=short or column_test or empty_test
         reports=short or keep or (reuse_series and os.getenv("STRATA_ROW_REPEAT")=="first")
         gate_trial=reports or (reuse_series and os.getenv("STRATA_ROW_REPEAT")=="gate")
@@ -658,6 +670,8 @@ def main():
                 clean="01726354"+"45362710"+"43562017"+"71026534"
                 order=[(v,"0.4",False,8<=i<12) for i,v in enumerate(
                     list(range(8,16))+list(map(int,"0770"+clean)))]
+            if plan_test:
+                order=[(int(v,16),"0.4",False,4<=i<12) for i,v in enumerate("89AB"+"01233210"+"0132120323103021")]
         if dynamic:
             arms=[0,1,2,3,4]
             order=[(arm,"0.4",False,i<len(arms)) for i,arm in enumerate(arms+arms+arms[::-1])]
@@ -688,7 +702,7 @@ def main():
                 words=2 if reports else None,upload=2 if reports else None,
                 first_stage=2 if short or keep else arm%4 if reports else None,
                 extension=int(mode=="summary") if short else arm%4 if keep else None,
-                empty=arm%8 if empty_test else None,short=3 if empty_test or column_test else arm%4 if short else None)
+                plan_mode=arm%4 if plan_test else None,empty=7 if plan_test else arm%8 if empty_test else None,short=3 if empty_test or column_test else arm%4 if short else None)
             data=hashlib.sha256(b",".join(tokens)).hexdigest()
             if reference is None:
                 reference=tokens
