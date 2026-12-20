@@ -33664,3 +33664,21 @@ the G25 panel and overlay for this work plus the opt and
 unified fallbacks. Physical contexts, RESTORE, agent, mixed
 requests, independent drafters, 1807 localization and whole-model
 quality remain open.
+
+##### Decode CPU snapshot build
+
+G25 row-v1 CPU copies every mapped activation row before plan
+publication. Prior ordinal runs have 530276/582080, 917363/1224640
+and 898685/1199040 resident ranks. Rank fractions alone do not
+measure avoidable rows. At 8192 bytes per token per layer, English
+copies 1254031360 bytes locally per response (1224640/8 rows).
+Test skipping rows whose eight IDs all have resident slots, using
+the same ID snapshot as the plan, fixed zero PCIe share, no peers,
+and the same pre-publication lifetime. No GPU or PP change.
+
+Own host-only change to the committed G25 engine.py patch.
+Fail closed on any unprepared CPU job. During audits, compare
+each required row bytewise before publication and independently
+check the selected set against the completed plan. Use published
+HEAD engine.py with pinned panel and overlay. Keep private build
+for the matched automatic trial then review on failure or completion.
