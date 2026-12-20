@@ -35670,3 +35670,22 @@ Check parity, boundary IDs, isolation and destructor release.
 After pass rebuild all private objects with engine.py as for
 1b216cf8fe. Pin before live comparison. Review on failure
 or completion. No change to the installed server.
+
+##### Paired scoring live comparison
+
+a9644340d0 host checks passed. Verified and removed
+/tmp/tmp.w19M8N0gNv/check 20592 bytes
+eda30b533d4dd65a609523a43911432658c99834c29a47f73e4b155038fa46a9
+and directory. Private observer /tmp/strata-row-engine-qx7sc7pw
+167415664 bytes
+02bd309b9c0e62fd4ef2cc4bb3bc7c92f6eb3721c214639a3a32572ae670617b.
+Repeat Live admission comparison workload, audit and clean
+order, settings, guards and timing criteria with placement.py
+at published HEAD and STRATA_ROW_COMPARE_PAIRS=1 replacing
+STRATA_ROW_COMPARE_MARGIN. Both arms use original margin and
+automatic decay. 8/0 fixed entry scoring, 9/1 automatic pairs
+after four low decisions. Require exact cecad840d0 totals
+and demand in both audits, verify every paired decision and
+repeated clean work. Stop on mismatch. Compare paired wins
+in each adjacent two-arm block. Report regular separately.
+Review build on completion or failure.
