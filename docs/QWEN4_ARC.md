@@ -35429,3 +35429,237 @@ dispatcher at the next placement decision. Prior 65-hit and
 1807-token discrepancies, physical context, RESTORE, agent,
 mixed server, replacement drafter and model quality holds from
 the retention review remain unresolved.
+
+##### Sustained low acceptance and CPU work
+
+Replay 9f98b14081 with a consecutive low-history requirement.
+At 1.5 both job and pair scores reduced prose CPU jobs, logical
+reads and transfer demand but increased regular work. Test
+1 (prior), 4, 16, 32 and 64 completed consecutive low decisions
+after 16 full windows. Reset on high. Keep decay and admission
+unchanged. Baseline first then jobs then pairs in ascending
+streak order. Compare each to baseline and its one-window
+parent. Require exact prior baseline and one-window totals,
+no change on regular and fewer jobs, logical bytes and
+requested transfers on both prose traces vs baseline. Prefer
+lowest combined prose logical bytes, then fewer jobs, then
+shorter streak. No time inference. Build private G25 as in
+9f98b14081 with published HEAD, engine.py via /usr/bin/python3
+-IB. Pin products before auditing, retire after replay review.
+
+##### Streak replay audit
+
+1b216cf8fe in /tmp/strata-row-engine-a0tmqet0. Strata 167411440
+93f00f9236fc550ebc9d4b63359ee2db9db1420ab6c083a0a44b317329852ff3
+and usage_replay 104136
+a7f67be3a10a77567d225064efae1e84c98f52c5306c25c971ed806a8d4f2106.
+Repeat ed1d220528 common audit 9 once in the same order,
+environment and overlay with placement.py at published HEAD.
+Apply sustained low acceptance gates above. Stop on mismatch.
+
+##### Streak replay results
+
+10bdc66db6 COMMON PASS. Three independent audits, same settings
+3c4deb24816862552c34d5cc318947579523b5520370d11a45405932dbb80a23.
+Prior output IDs and ordered demand matched. All initial slots,
+ordered moves and per-entry slots reconstructed. Route hashes
+match Dynamic usage retention arm 9. Both one-window scores and
+baseline matched c2c6a01bf0 on each trace. Columns are score
+(0 entries, 1 jobs, 2 paired reads), streak, changed windows,
+misses, jobs, reads, logical bytes, moves and requested bytes.
+Order regular, summary, Japanese. Fixed route demand and schedule.
+
+    0 0 0 51804 42101 44284 84070473728 5140 9784778752
+    1 1 1 52278 42403 44638 84740788224 5104 9715220480
+    1 4 0 51804 42101 44284 84070473728 5140 9784778752
+    1 16 0 51804 42101 44284 84070473728 5140 9784778752
+    1 32 0 51804 42101 44284 84070473728 5140 9784778752
+    1 64 0 51804 42101 44284 84070473728 5140 9784778752
+    2 1 1 51879 42150 44341 84180498432 5140 9784778752
+    2 4 0 51804 42101 44284 84070473728 5140 9784778752
+    2 16 0 51804 42101 44284 84070473728 5140 9784778752
+    2 32 0 51804 42101 44284 84070473728 5140 9784778752
+    2 64 0 51804 42101 44284 84070473728 5140 9784778752
+    0 0 0 298877 234261 246597 466486949888 4204 8015060992
+    1 1 1093 302301 231511 246170 465733251072 4059 7734102016
+    1 4 1090 302485 231903 246437 466257639424 4064 7742488576
+    1 16 1078 302386 232000 246471 466309687296 4061 7736408064
+    1 32 1062 302571 232175 246628 466629386240 4053 7724038144
+    1 64 1030 301651 231842 246112 465603461120 4068 7750508544
+    2 1 1093 299703 232510 245723 464879945728 4082 7777136640
+    2 4 1090 299875 232703 245896 465211277312 4079 7771842560
+    2 16 1078 300183 232933 246121 465642936320 4081 7775459328
+    2 32 1062 299929 232818 245967 465340852224 4087 7786571776
+    2 64 1030 299772 232833 245911 465220184064 4091 7793805312
+    0 0 0 292933 229018 241218 457485660160 4288 8176140288
+    1 1 1122 294616 226097 239984 455242055680 4209 8027641856
+    1 4 1116 294538 226062 239938 455169093632 4213 8034875392
+    1 16 1092 294314 226229 239946 455186182144 4208 8024915968
+    1 32 1060 294148 226362 239959 455218735104 4205 8018573312
+    1 64 996 294540 227043 240536 456236089344 4186 7980150784
+    2 1 1122 293321 227379 240207 455641524224 4216 8037548032
+    2 4 1116 293092 227149 239993 455252170752 4214 8033669120
+    2 16 1092 292955 227314 240045 455364032512 4218 8043261952
+    2 32 1060 293129 227429 240171 455583238144 4217 8041322496
+    2 64 996 293643 227840 240626 456404611072 4188 7983505408
+
+One changed regular window disqualifies both streak 1 scores.
+All other streaks preserve regular exactly. Jobs at 32 fails
+summary logical bytes. Remaining seven pass. Pairs after four
+wins combined logical bytes, saving 3509161984 vs control,
+3427 jobs and 385689600 transfer bytes. Against pairs at one
+it saves 58021888 logical bytes and 37 jobs combined, despite
+331331584 more summary logical bytes. Missed entries increase
+1157 across prose, so do not infer speed. Test only pairs after
+four in a private serial model comparison. Require actual
+control and candidate totals, compare generation and T1 through
+DONE separately. Other server and correctness holds unchanged.
+
+##### Pair scoring transitions
+
+After cecad840d0 verified build 1b216cf8fe via 10bdc66db6
+placement.verify under lock including generated sources and
+products. Removed /tmp/strata-row-engine-a0tmqet0, 19 products
+177052863 bytes. Retire replay and restore prior build controller.
+Keep panel, overlay and control builds for live comparison.
+Check new request-local selector independently before wiring
+the serial driver. Run Draft history transitions recipe on this
+published commit with dependency digest
+9fd6a8d08694bfb43c3652c89a1e6f37f9039c3c27564a98940a925abddd7a54.
+Require all checks including first possible switch after 19,
+high recovery and reset. Verify then remove temporary binary.
+
+40f972a0ec passed ten 112-step transition checks and the
+19-window startup, recovery and disabled-policy cases.
+Verified and removed /tmp/tmp.PhzXwoqQKb/check 20528 bytes
+2def38c62a598212fb4cfd956edb25e8305dabe8fc5dcca4dd98f83e8ea11ebe
+and directory. Selector only. Next wire to serial decode usage
+in expert_source with a request-scoped control, preserve prefill
+and verify both arms against the six live/replayed work totals.
+
+##### Paired CPU reads in serial decode
+
+Test only the preselected 2/4 policy from cecad840d0. The
+serial worker checks the active counter identity. Release at
+request exit. Keep PP, mirror, transfer schedule and decay
+policies unchanged. Reuse Draft history transitions on this
+published revision with decode_pair_score.hpp included in both
+diff guards and dependency digest
+bff43618f9697af5e968d4908d7edc8dbfc8cc885617dbe1c3aed840f39b3def.
+Check parity, boundary IDs, isolation and destructor release.
+After pass rebuild all private objects with engine.py as for
+1b216cf8fe. Pin before live comparison. Review on failure
+or completion. No change to the installed server.
+
+##### Paired scoring live comparison
+
+a9644340d0 host checks passed. Verified and removed
+/tmp/tmp.w19M8N0gNv/check 20592 bytes
+eda30b533d4dd65a609523a43911432658c99834c29a47f73e4b155038fa46a9
+and directory. Private observer /tmp/strata-row-engine-qx7sc7pw
+167415664 bytes
+02bd309b9c0e62fd4ef2cc4bb3bc7c92f6eb3721c214639a3a32572ae670617b.
+Repeat Live admission comparison workload, audit and clean
+order, settings, guards and timing criteria with placement.py
+at published HEAD and STRATA_ROW_COMPARE_PAIRS=1 replacing
+STRATA_ROW_COMPARE_MARGIN. Both arms use original margin and
+automatic decay. 8/0 fixed entry scoring, 9/1 automatic pairs
+after four low decisions. Require exact cecad840d0 totals
+and demand in both audits, verify every paired decision and
+repeated clean work. Stop on mismatch. Compare paired wins
+in each adjacent two-arm block. Report regular separately.
+Review build on completion or failure.
+
+##### Paired scoring live results
+
+28abe33764 COMMON PASS, 42 independent processes. Audit
+8,9 then clean 0,1 settings digests
+
+10c8a4cfac4ed731f283435496319e8b79504cc478802ae7583bb19eda56164b
+b4dc3dbd017f366f6dbc8ca0a22916b59b6b42bff8a77107f2f023f9345f62dd
+083ea1a5f35bc0f134692483772e40591ed68e5e17f67bf71e6657f720a1c1ea
+fc0451245655e5a44a0bf52738bc2afe0e782099cd564fa31a82a2496023db73
+
+All three prior ordered demand digests, output IDs and drafts
+matched. Every decay and scoring decision matched. Automatic
+pairs active on 0/235, 1090/1109 and 1116/1139 audited windows.
+Clean paired windows diagnostic prints zero for an absent
+trace, not a measured count. CPU and PP audits passed. All
+six simulated totals reproduced. Usage decay work results
+columns and Dynamic usage retention timing columns in run order.
+
+    regular 8 51804 42101 44284 84070473728 227 5140 9784778752 5044 530276 8124e3a34f979638643ad1e23a5c086067ba44343bf4518eb9aed9f6b6b23b39
+    summary 8 298877 234261 246597 466486949888 277 4204 8015060992 4204 925763 4c465800689176cd676c10be9ee24be354dd5c4aae76a59379aa0e6dc4274153
+    ja 8 292933 229018 241218 457485660160 285 4288 8176140288 4288 906107 b2a3cb084b37e0e653eeebeb183126d6087f1d8a54718ca461daa583780b38eb
+    regular 9 51804 42101 44284 84070473728 227 5140 9784778752 5044 530276 8124e3a34f979638643ad1e23a5c086067ba44343bf4518eb9aed9f6b6b23b39
+    summary 9 299875 232703 245896 465211277312 277 4079 7771842560 4079 924765 d40a790a9e59dab080b43e206b5534d188ce6efe2894c87959c1590f3c39aaab
+    ja 9 293092 227149 239993 455252170752 285 4214 8033669120 4214 905948 6b99942ea43868e26e7264d3a7f831d240466f6492a80e4aae01d1690b8495d8
+
+    regular 8 audit 37392.7 876.3 37.444558 13919.9 129.7 51.324179 40.4048 2262.9725 6460.9376 5155.7115
+    summary 8 audit 37699.7 869.2 37.755075 46914.8 61.6 84.62724 42.7719 3284.8153 16062.9455 27524.4045
+    ja 8 audit 37711.3 868.9 37.767982 47016.5 59.4 84.740999 43.6176 2794.226 15119.2758 29059.5153
+    regular 9 audit 37637.8 870.6 37.691526 13954.4 129.3 51.605121 40.9555 2276.6523 6483.9639 5152.9787
+    summary 9 audit 37479.3 874.3 37.5325 46871.5 61.7 84.363009 41.1288 3292.2384 16100.4471 27437.824
+    ja 9 audit 37492.8 874 37.547891 46715.1 59.7 84.220133 42.9718 2762.0923 15065.1429 28845.0065
+    regular 0 clean 13114.1 2498.8 13.161918 11190.3 161.3 24.316385 35.8803 1715.4675 5271.3706 4167.6283
+    summary 0 clean 13107.9 2499.9 13.156145 37696 76.7 50.816173 36.066 2406.7755 12876.7171 22376.5353
+    ja 0 clean 13057.5 2509.6 13.110847 37661.8 74.1 50.731626 41.1698 2104.7987 11721.4789 23794.5013
+    regular 1 clean 13092.2 2502.9 13.140188 11232.3 160.7 24.336937 35.6078 1728.2398 5309.7712 4158.7381
+    summary 1 clean 13118.2 2498 13.168548 37753.2 76.6 50.883811 38.0394 2427.3272 12851.3299 22436.6056
+    ja 1 clean 13087.7 2503.8 13.138609 37568.1 74.3 50.668601 38.2153 2092.3556 11644.5377 23793.0992
+    regular 1 clean 13057.8 2509.5 13.107011 11216 160.9 24.286411 36.7053 1712.6657 5293.8566 4172.8774
+    summary 1 clean 13101.4 2501.2 13.150262 37485.2 77.2 50.598717 36.7876 2443.5103 12798.74 22206.2046
+    ja 1 clean 13049.3 2511.2 13.09929 37562.4 74.3 50.624291 37.4794 2082.0712 11714.0138 23728.9156
+    regular 0 clean 13079.9 2505.3 13.128171 11910.8 151.5 25.002791 36.3023 1714.6651 5813.0706 4346.8845
+    summary 0 clean 13089.5 2503.4 13.139728 37601.4 76.9 50.703161 38.0617 2417.2561 12817.5326 22328.6442
+    ja 0 clean 13051.1 2510.8 13.101832 37595.5 74.2 50.659219 38.2555 2100.0887 11674.3058 23782.993
+    regular 1 clean 13089.3 2503.5 13.13865 11220.3 160.9 24.322295 36.8984 1734.6026 5264.1547 4184.8875
+    summary 1 clean 13085.8 2504.2 13.136479 37473.4 77.2 50.571225 38.7892 2408.9786 12785.0034 22240.7642
+    ja 1 clean 13064.3 2508.3 13.114802 37635.5 74.2 50.712815 37.5873 2095.803 11755.9994 23746.2102
+    regular 0 clean 13083.3 2504.6 13.13232 11200.3 161.2 24.296169 36.5668 1714.4139 5286.5361 4162.8987
+    summary 0 clean 13057.5 2509.6 13.105873 37671.5 76.8 50.74085 36.5683 2422.272 12836.7217 22375.9832
+    ja 0 clean 13127 2496.3 13.177408 37592 74.2 50.731069 38.4068 2125.0024 11664.4368 23764.2216
+    regular 0 clean 13072.7 2506.7 13.121954 11203.7 161.1 24.289085 36.6223 1740.6565 5265.8095 4160.6653
+    summary 0 clean 13099.3 2501.6 13.150215 37642.1 76.8 50.754944 37.5014 2420.9356 12857.0002 22326.7935
+    ja 0 clean 13064 2508.3 13.115368 37782 73.9 50.858637 38.8416 2134.2388 11675.9298 23933.1011
+    regular 1 clean 13093.7 2502.7 13.142158 11246.5 160.5 24.352249 36.5209 1739.884 5304.2427 4165.9638
+    summary 1 clean 13098.3 2501.8 13.146786 37706 76.7 50.816224 36.6282 2449.06 12887.0443 22333.3332
+    ja 1 clean 13092.3 2502.9 13.143271 37815.2 73.8 50.92158 38.8157 2117.8485 11785.4467 23875.0139
+    regular 1 clean 13132.6 2495.2 13.182552 11233.5 160.7 24.379159 37.0622 1729.122 5276.0534 4191.4318
+    summary 1 clean 13135.2 2494.7 13.18507 37718.5 76.7 50.866322 37.3625 2453.523 12833.182 22394.5468
+    ja 1 clean 13077.9 2505.7 13.128449 37765.9 73.9 50.856168 38.2624 2110.7513 11766.0768 23850.8913
+    regular 0 clean 13075.4 2506.2 13.125929 11299.5 159.7 24.387492 37.9859 1747.8217 5325.4667 4188.2753
+    summary 0 clean 13060.3 2509 13.108847 37671.5 76.8 50.743641 36.7741 2419.542 12818.9584 22396.2937
+    ja 0 clean 13085.4 2504.2 13.135459 37918.8 73.6 51.016009 38.3741 2107.0422 11793.1533 23980.3548
+    regular 0 clean 13052.9 2510.5 13.10167 11185.3 161.4 24.250129 36.9021 1720.3971 5268.2581 4159.8033
+    summary 0 clean 13072.6 2506.7 13.121792 37655.9 76.8 50.741167 36.609 2415.3505 12789.4547 22414.5696
+    ja 0 clean 13090.8 2503.2 13.141269 37639 74.2 50.742183 38.1288 2094.6757 11705.2243 23801.0146
+    regular 1 clean 13089.3 2503.5 13.139153 11202 161.1 24.303631 37.6477 1722.6309 5282.9982 4158.8484
+    summary 1 clean 13071.4 2506.9 13.119932 37461.1 77.2 50.544907 36.2194 2426.6565 12837.3862 22160.9331
+    ja 1 clean 13039.2 2513.1 13.09026 37459.1 74.5 50.510345 39.0767 2093.3139 11654.1997 23672.5705
+
+Automatic minus control generation and first T through DONE
+means (ms), wins out of six identical on both measures.
+Regular -106.55 and -106.52, two wins. Identical placement,
+retain the 151.5 control. No mechanism gain on regular.
+Summary -56.83 and -57.20, three wins fails. Japanese -63.82
+and -62.91, four wins passes. No exclusions. No common
+adoption. Keep automatic decay and entry scoring. Review
+a9644340d0 build for removal and recover selector from Git.
+The serial adapt loop pairs victims within each layer. Test
+whether moving slots among layers of identical record size
+can reduce the remaining 466.49 and 457.49 GB logical CPU
+reads. Require independent baseline replay and account for
+copy volume and per-layer critical work before live changes.
+
+##### Paired scoring closure
+
+After e988d35af2 verified a9644340d0 inputs, rendered sources
+and 28abe33764 manifest under lock. Removed 18 products
+176958408 bytes and /tmp/strata-row-engine-qx7sc7pw.
+Return six source/controller paths to 834d39ca23. Retain
+panel and overlay for equal-size slot replay, opt and unified
+for dispatch. Recheck at next placement decision. Physical
+context, RESTORE, model quality, 65-hit and 1807-token
+discrepancies, agent, replacement drafter and mixed-server
+qualification remain open as in Admission trial closure.
