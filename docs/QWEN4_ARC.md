@@ -33317,3 +33317,32 @@ retained rows plus the 1206-slot workspace. Require both INFO
 and loan end and count agree, unchanged refill and readback
 checks, same 2488 for primary. Same build, plan and stop
 rules for a new audit of both packs.
+
+##### Selector admission results
+
+bdd319eb4e passed all six correctness audits. Each pack had
+one launch and request configuration across tasks. All 2944 PP
+checks per run, loan and refill accounting, readback, projection,
+EOS windows, policy decisions and exact target IDs passed.
+Columns are slots, retained, upload bytes, then the common policy
+results columns without arm number. Alternate then primary.
+Order within each pack is regular, summary and Japanese.
+
+    balt regular 2465 1259 17120196608 235 226 228 0 0 1570 1585 530507 582400 13 2.2408 0.6731 0.7353
+    balt summary 2466 1260 17118257152 1094 0 273 148 36 1799 2708 906968 1216640 67 8.882 11.403 11.2072
+    balt ja 2465 1259 17120196608 1142 0 285 227 50 1650 2603 892402 1198400 70 13.2217 15.7028 16.389
+    bmain regular 2488 1282 17076375552 235 225 227 0 0 1570 1584 530276 582080 13 2.1587 0.6731 0.7878
+    bmain summary 2488 1282 17076375552 1109 0 277 148 36 1784 2718 917363 1224640 68 10.0905 11.4919 11.9322
+    bmain ja 2488 1282 17076375552 1139 1 285 226 49 1653 2608 898685 1199040 70 12.6149 13.4445 13.449
+
+The BF16 selector pack has different draft acceptance and
+admitted cache size. No throughput attribution or evidence
+for unrelated training runs. Primary repeated arm 3 work.
+These are correctness-only measurements after the prefill
+guard fix. Retain 6d582a19a5 for speed on its original build.
+No production default changes. Check mixed requests, overrides
+including off and independently trained drafters before server
+adoption. Next performance focus is verifier service including
+the mixed hit/CPU join under the common automatic policy.
+Physical contexts, agent, RESTORE, original 1807 localization
+and whole-model quality holds remain.
