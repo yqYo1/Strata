@@ -35180,3 +35180,18 @@ path with the fixed override. This passes the bounded common
 comparison only. No production or server adoption. The same
 full DFlash2 drafter and fixed 0.4 confidence remain. Test
 request transitions and other drafter behavior before deployment.
+
+##### Dynamic retention artifact review
+
+After 051f593081 verified 8e025bfbba recipe, regenerated
+sources, 71f56ba298 manifest and executable
+ba7780c832d1dae93a7ba5f49d1e06fc65f2d1c1263154807e26c0867a401a61.
+Removed /tmp/strata-row-engine-8vc2c0_c under lock (18 products,
+176948727 bytes). No temporary route dumps remain. Rebuild and
+pin before new tests. Preserve G25 panel and row overlay for
+placement and multi-request recovery checks, opt and unified
+fallbacks for reference and dispatch. Review at the next
+placement decision. The earlier 65-hit and 1807-token differences
+still need first divergence checks. Physical context, RESTORE,
+mixed requests, agent, replacement drafter and model quality
+qualification remain open.
