@@ -284,6 +284,64 @@ static int row_prefill_gate_mode() {
         text=text.replace(k,v)
     return text
 
+def decode_drafter(path):
+    # Reuse the pinned G25 seven-row projection as an audit oracle on
+    # identical final hidden rows. The context ring must advance only once.
+    base=path.read_text()
+    start=base.index("        const auto route = qwen4_decode_head::select(")
+    head=base[start:base.index("    } catch",start)]
+    oracle=head.replace("        if (captured_head) *captured_head = 1 + static_cast<int>(route);", "")
+    return patch(path,"window_policy.hpp",[
+        ("bool Dflash2Drafter::capture(int n,",r"""
+// Each existing graph is indexed by the number of newly committed rows.
+// Its head shape is immutable. Keep the noncausal draft block at eight.
+static int decode_width_mode() {
+    static const int mode=[] {
+        const char* v=std::getenv("STRATA_ROW_DRAFT_HEAD");
+        if (!v) return 0;
+        if (*v<'0' || *v>'2' || v[1] || !kQwen4Draft)
+            throw std::logic_error("decode head policy");
+        return *v-'0';
+    }();
+    return mode;
+}
+
+bool Dflash2Drafter::capture(int n,"""),
+        ("    if (exec_[n]) return true;",r"""    if (exec_[n]) return true;
+    const int mode=decode_width_mode();
+    if (mode && ndraft_!=7) { err="decode head cap"; return false; }"""),
+        ("    if (ok) ok = record_block(err, &captured_decode_head_[n]);",r"""    if (ok) {
+        const int full=ndraft_;
+        if (mode==2 && n<=2) ndraft_=4;
+        ok=record_block(err,&captured_decode_head_[n]);
+        if (std::getenv("STRATA_ROW_DRAFT_HEAD"))
+            std::fprintf(stderr,"ROWHEAD %d %d %d\n",mode,n,ndraft_);
+        ndraft_=full;
+    }"""),
+        ("    for (int i = 0; i < kDrafts; ++i) {\n        const bool made = i < ndraft_;",r"""
+    const int mode=decode_width_mode();
+    const int offered=mode && n_new<=2 ? 4 : ndraft_;
+    if (std::getenv("STRATA_ROW_CHECK_HEAD")) {
+        if (ndraft_!=7 || !probs) throw std::logic_error("draft width audit");
+        if (mode==2 && n_new<=2) {
+            using namespace kernels;
+            const size_t bytes=size_t(offered)*n_dvocab_*sizeof(float);
+            std::vector<float> prefix(bytes/sizeof(float)), ref(prefix.size());
+            cs_->memcpy(prefix.data(),logits_,bytes).wait_and_throw();
+""" + oracle + r"""
+            int32_t ids[64];
+            cs_->memcpy(ref.data(),logits_,bytes).wait_and_throw();
+            cs_->memcpy(ids,d_out_,sizeof(ids)).wait_and_throw();
+            if (std::memcmp(prefix.data(),ref.data(),bytes) ||
+                std::memcmp(ids,h_out_,4*offered) || std::memcmp(ids+16,h_out_+16,4*offered))
+                throw std::runtime_error("draft head prefix mismatch");
+        }
+        std::fprintf(stderr,"ROWHEADUSE %d %d\n",n_new,offered);
+    }
+    for (int i = 0; i < kDrafts; ++i) {
+        const bool made = i < offered;""")])
+
+
 def sources():
     import pv_heads
     attention=CORE.parent/"kernels/cuda/qsa_prompt_attn_esimd.dp.cpp"
@@ -298,6 +356,7 @@ def sources():
     group="int64_t gy, float* dst_buf) {"
     wait="    if (wait_failed(pos0, T, G, false, err)) return false;"
     return {
+        CORE/"dflash2.cpp":decode_drafter(CORE/"dflash2.cpp"),
         attention:pv_heads.render(attention),
         PREFILL:gate_scratch(trace_chunks(timed_prefill(cached_prefill()))),
         CORE.parent/"program/generate.cpp":patch(CORE.parent/"program/generate.cpp","window_policy.hpp",[

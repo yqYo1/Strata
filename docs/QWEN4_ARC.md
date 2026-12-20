@@ -32441,3 +32441,25 @@ runs. Keep panel and overlay for verifier join work,
 opt and unified fallback. Next control discrepancy needs
 window and prefill localization. Original release hold,
 physical context, RESTORE, agent and model gates remain.
+
+##### DFlash2 head width from committed rows
+
+G9 rebuilt separate graphs and diverged on adaptive
+continuations. In row-v1 318a608db6 about 4.8 ms/window
+on summary is draft service, and many verifications emit
+only one or two rows. Reuse existing G25 exec_[n] keyed
+by newly committed rows. Test limiting the next draft to
+four when n<=2. Otherwise seven. Mode 0 existing seven,
+1 post-head cap (zero probabilities and IDs beyond four),
+2 cap plus four-row head, selector and top-k during graph
+capture. Keep the eight-row block, ring and taps intact.
+Cumulative threshold 0.4 prevents a masked proposal.
+Capture is serialized. No graph invalidation, additional
+persistent graph, prefill or class definition change.
+
+Independent private patch on pinned Niko MIT G25 dflash2.cpp.
+Audit four-row prefix logits, picks and probabilities
+against original full head on identical hidden rows without
+rerunning context. Compile full private engine.py recipe
+at published HEAD including the override. Review products
+after matched comparison or on failure.
