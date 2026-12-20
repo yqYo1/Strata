@@ -94,25 +94,9 @@ inline void decode_packed(int bits,int k,int n,const uint32_t* lo,const uint32_t
 
 // Fixed binary tree, full-width sign rotation, one scale per activation.
 inline void decode_prepare(int k,const float* x,const float* sign,float norm,float* rotated,
-                    int8_t* a,float* step,bool register_input=false) {
-    const bool lanes8=register_input && k==2048;
-    if(lanes8) {
-        // Each lower lane holds u, its partner holds v. Select u+v in
-        // the lower lane and partner-current (u-v) in the upper lane.
-        for(int i=0;i<2048;i+=8) {
-            auto z=_mm256_mul_ps(_mm256_loadu_ps(x+i),_mm256_loadu_ps(sign+i));
-            auto peer=_mm256_permute_ps(z,0xb1);
-            z=_mm256_blend_ps(_mm256_add_ps(z,peer),_mm256_sub_ps(peer,z),0xaa);
-            peer=_mm256_permute_ps(z,0x4e);
-            z=_mm256_blend_ps(_mm256_add_ps(z,peer),_mm256_sub_ps(peer,z),0xcc);
-            peer=_mm256_permute2f128_ps(z,z,0x01);
-            z=_mm256_blend_ps(_mm256_add_ps(z,peer),_mm256_sub_ps(peer,z),0xf0);
-            _mm256_storeu_ps(rotated+i,z);
-        }
-    } else {
-        for(int i=0;i<k;++i) rotated[i]=x[i]*sign[i];
-    }
-    for(int span=lanes8?8:1;span<k;span*=2)
+                    int8_t* a,float* step) {
+    for(int i=0;i<k;++i) rotated[i]=x[i]*sign[i];
+    for(int span=1;span<k;span*=2)
         for(int start=0;start<k;start+=2*span)
             for(int i=start;i<start+span;++i) {
                 float u=rotated[i],v=rotated[i+span];
@@ -191,14 +175,14 @@ struct alignas(64) Input {
 
 template<int rows>
 inline void prepare(Input<rows>& input, int layer, std::span<const float> signs,
-                    std::span<const float> tokens, Workspace& work, bool register_input=false) {
+                    std::span<const float> tokens, Workspace& work) {
     if(layer<0 || layer>=Layout::layers || signs.size()!=Layout::sign_count || tokens.size()!=rows*2048)
         throw std::invalid_argument("row-v1 input shape");
     input.layer=layer;
     const auto* s=signs.data()+layer*(2048+512);
     for(int r=0;r<rows;++r)
         decode_prepare(2048,tokens.data()+2048*r,s,float(1./std::sqrt(2048.)),work.rotated,
-                       input.a+2048*r,&input.step[r],register_input);
+                       input.a+2048*r,&input.step[r]);
 }
 
 template<int rows>
@@ -231,14 +215,14 @@ inline void prepared_expert(std::span<const uint8_t> record, int layer, std::spa
 // The scheduler owns row gather and weighted reduction across experts.
 template<int rows>
 inline void expert(std::span<const uint8_t> record, int layer, std::span<const float> signs,
-                   std::span<const float> input, std::span<float> output, Workspace& work, bool register_input=false) {
+                   std::span<const float> input, std::span<float> output, Workspace& work) {
     static_assert(rows == 1 || rows == 4);
     if(layer<0 || layer>=Layout::layers || signs.size()!=Layout::sign_count || input.size()!=rows*2048 || output.size()!=rows*2048)
         throw std::invalid_argument("row-v1 decode shape");
     const auto* s=signs.data()+layer*(2048+512);
     for(int r=0;r<rows;++r)
         decode_prepare(2048,input.data()+2048*r,s,float(1./std::sqrt(2048.)),work.rotated,
-                       work.a+2048*r,&work.step[r],register_input);
+                       work.a+2048*r,&work.step[r]);
     project_expert<rows>(record,layer,signs.data(),work.a,work.step,output.data(),work);
 }
 

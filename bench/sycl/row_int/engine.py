@@ -372,8 +372,7 @@ def sources():
                     if (sycl_mirror_adapt()) adapt_ok = adapt(usnap, row_limit);
                     else adapt_thr = std::thread([&, row_limit, u = std::move(usnap)] {"""),
             ("                        adapt_ok = adapt(u);","                        adapt_ok = adapt(u, row_limit);"),
-            ("                if (first_window || head_only) T = 1;", """                row_engine::select_decode_input(row_policy.automatic && row_policy.windows>=8 && !row_policy.high);
-                bool row_extended = false;
+            ("                if (first_window || head_only) T = 1;", """                bool row_extended = false;
                 if (row_policy.keep_first() && T == 1 && !first_window && !head_only &&
                     remaining >= 2 && p + 2 <= o.max_context && use_df2 && draft_on &&
                     S_mtp >= 2 && !dfr_lookup && !o.suffix_draft && !o.lookup_chain) {

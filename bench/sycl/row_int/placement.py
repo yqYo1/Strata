@@ -17,7 +17,7 @@ from observe import MODEL, PROFILE, WORK, assets, launch, request
 from run import ROOT, git
 from sweep import OVERLAY, READY, stamp
 
-REV="c926fb5ad84bd3681dc969235f3b2d05575fe6a6"
+REV="ab5d86e4d9051b3390e73bffd2ea184918455a61"
 PRODUCTS={
   "elementwise.dp.cpp": [
     56917,
@@ -25,15 +25,15 @@ PRODUCTS={
   ],
   "elementwise.dp.o": [
     345216,
-    "191740bdb72b9c3e60bc96f3da88024ae147cdfdf2b780197cc3363a4ee649d8"
+    "86fa80841234b5f487c9b617ccd822d89a242a95824c8ce6a7f37f16b60104de"
   ],
   "engine_device.o": [
     330368,
     "b900e8ae989d825e1ed7c2a6835969df791935b493801efa1f113114834a3a94"
   ],
   "engine_host.o": [
-    101144,
-    "94d70e0b366ab9620186a19de170183f6a9bd687722c8987700d1ef919d53297"
+    95544,
+    "0641a1ba3c479d13a766877d974a793deca0c5ac47295fdd613c197f26058e46"
   ],
   "expert_layout.cpp": [
     29801,
@@ -49,15 +49,15 @@ PRODUCTS={
   ],
   "expert_source.o": [
     477784,
-    "2b021fcba0e2a5d2f3cc70f9e417cde6c91a3ee14f2b9fe274acb669c516417d"
+    "33aca5add6ef933479f5d22e589e0d4410806338bd9ce095510eb7dd6d31087e"
   ],
   "generate.cpp": [
-    1015795,
-    "b7184e4e0aef47e2459c5bbfd5141412a6f14f45fff192dc3357519fd8cff6b7"
+    1015679,
+    "2e3b75f797d3da46fc1b8459985343d83ea207c1ca299e0679aacf6acfe8887f"
   ],
   "generate.o": [
-    2379584,
-    "ad5cea5115ffcda99cbd766fd213665d059a7fbc82484571734d8d261437dfd1"
+    2380600,
+    "a39c7fc700541e75097062b9ad50d9bcad209402ea54497132cbc3e9a9b8bdc1"
   ],
   "prefill.cpp": [
     509326,
@@ -65,7 +65,7 @@ PRODUCTS={
   ],
   "prefill.o": [
     1424608,
-    "726ecb11f48a60dd32ea1eb5a438f30353ee3befbfab26552ead3d48db132273"
+    "91c6c0a0b4173d04b8a0c30e9ff60f6bd2f1e235ced7a63dd4a5237cce99be9f"
   ],
   "qsa_prompt_attn_esimd.dp.cpp": [
     47880,
@@ -73,11 +73,11 @@ PRODUCTS={
   ],
   "qsa_prompt_attn_esimd.dp.o": [
     724064,
-    "13de09e235da5d249b59b747cd161c3e0712a5992e83d754386c38bbfb7c6ff8"
+    "a92f51e55257da63c4b19fd45d8c3248fdc3b0e158d89674b2c17c367219773a"
   ],
   "strata": [
-    167415960,
-    "85414a5b92aea69607c032db4893d36d94f0e0198250cbdf0e3885aa146ad0dc"
+    167411448,
+    "89e092f03dd0abb9bf5696235be59f663c83bdc0d4148d2b1a7639f079669fbc"
   ],
   "sweep.o": [
     588704,
@@ -89,7 +89,7 @@ PRODUCTS={
   ],
   "verify.o": [
     949432,
-    "b18798c57a390fc322d8ff7c2c22184246f7f175f2a37c1418e2b8f023011eab"
+    "2cee6bdd5551a0bbd3be480f29bf1236507ff005ab011d34198ab513a64c7e11"
   ]
 }
 
@@ -313,9 +313,7 @@ def trial(profile,wire,cache=None,adapt=0,audit=False,native=False,swaps=96,prof
             child.update(STRATA_ROW_POOL_CHECK="1",STRATA_DOORBELL_CHECK="1",
                          UR_ENABLE_LAYERS="UR_LAYER_PARAMETER_VALIDATION")
     if server is not None:
-        arm,configs,alternate,ordinal,record_path,avx=server
-        if avx is not None:
-            child["STRATA_ROW_AVX_INPUT"]=str(avx)
+        arm,configs,alternate,ordinal,record_path=server
         if record_path:
             child["STRATA_ROW_ROUTE_FILE"]=str(record_path)
         if ordinal is not None:
@@ -334,7 +332,7 @@ def trial(profile,wire,cache=None,adapt=0,audit=False,native=False,swaps=96,prof
             del args[i:i+2]
         check(wire.startswith(b"GEN 4096 temperature=0 ") and wire.endswith(b"\nQUIT\n") and wire.count(b"\n")==2,"wire settings")
         sig=hashlib.sha256(json.dumps([list(map(str,args)),child,"GEN 4096 temperature=0"],sort_keys=True).encode()).hexdigest()
-        check(configs.setdefault((arm,ordinal,report,bool(record_path),avx),sig)==sig,"inconsistent server settings")
+        check(configs.setdefault((arm,ordinal,report,bool(record_path)),sig)==sig,"inconsistent server settings")
         print("settings",arm,report,sig,flush=True)
     if native:
         from capture import BUILD
@@ -349,8 +347,6 @@ def trial(profile,wire,cache=None,adapt=0,audit=False,native=False,swaps=96,prof
     print(r.returncode,r.stdout[-800:],r.stderr[-1400:],flush=True)
     check(r.returncode==0 and b"READY " in r.stdout and b"ERR " not in r.stdout and
           not re.search(rb"validation.*error|checksum mismatch|device lost",r.stderr,re.I),"engine")
-    if server and avx is not None:
-        check(re.findall(rb"^ROWAVX (\d)$",r.stderr,re.M)==[str(avx).encode()],"AVX input mode")
     if server and record_path:
         recorded=decode_route_check(record_path,loans)
     if "STRATA_ROW_TRACE_CHUNKS" in child:
@@ -553,12 +549,6 @@ def trial(profile,wire,cache=None,adapt=0,audit=False,native=False,swaps=96,prof
             else:
                 check(not windows,"unexpected trace")
             verify_policy(r.stderr,windows,arm,len(gpu),report,loans)
-            if avx is not None and report==2:
-                high=[int(line.split()[3]) for line in re.findall(rb"^ROWRECENT (.+)$",r.stderr,re.M)]
-                seen=list(map(int,re.findall(rb"^ROWAVX_WINDOW ([01])$",r.stderr,re.M)))
-                expected=[int(avx==1 or (avx==2 and i>=8 and not high[i-1])) for i in range(len(gpu))]
-                check(seen==expected,"worker input policy")
-                print("rotation",avx,len(seen),sum(seen),sum(a!=b for a,b in zip(seen,seen[1:])),flush=True)
         records=re.findall(rb"^ROWKEEP (?!slots=)(.*)$",r.stderr,re.M)
         if extension:
             line,=records
@@ -734,24 +724,13 @@ def common_series(paths,baseline,summary,folder):
         baseline=stamp(paths)
     compare_ordinal=os.getenv("STRATA_ROW_COMPARE_ORDINAL")=="1"
     compare_routes=os.getenv("STRATA_ROW_RECORD_ROUTES")=="1"
-    avx_trial=os.getenv("STRATA_ROW_COMPARE_AVX")
-    compare_avx=avx_trial in ("1","auto")
-    comparisons=sum((compare_avx,compare_ordinal,compare_routes))
-    check(comparisons<=1 and (not comparisons or selector is None),"fixed selector")
-    order="B" if selector in ("1","0") else "89AB0132120323103021"
-    if compare_ordinal: order="8901101001"
-    if compare_routes: order="8C"
-    repeat_avx=os.getenv("STRATA_ROW_REPEAT_AVX")=="1"
-    check(not repeat_avx or compare_avx,"rotation repeat mode")
-    if compare_avx: order="1001011001101001" if repeat_avx else "89CD01101001"
-    if avx_trial=="auto":
-        order="0110100110010110" if repeat_avx else "89CD1001011001101001"
-    for code in order:
+    check(not (compare_ordinal and compare_routes) and
+          (not (compare_ordinal or compare_routes) or selector is None),"fixed selector")
+    for code in ("8C" if compare_routes else "8901101001" if compare_ordinal else "B" if selector in ("1","0") else "89AB0132120323103021"):
         label_id=int(code,16)
-        arm=3 if comparisons else label_id%8
-        avx=(label_id%2)*(2 if avx_trial=="auto" else 1) if compare_avx else None
-        trace=(compare_routes or compare_avx) and label_id>=12
-        record_path=folder/"decisions" if (compare_routes or compare_avx) and label_id>=8 else None
+        arm=3 if compare_ordinal or compare_routes else label_id%8
+        trace=compare_routes and label_id>=12
+        record_path=folder/"decisions" if compare_routes and label_id>=8 else None
         # Keep the alternate-selector portability replay on its original path.
         ordinal=label_id%8 if compare_ordinal else (None if selector in ("1","0") else 1)
         audit=label_id>=8 and not trace
@@ -763,19 +742,14 @@ def common_series(paths,baseline,summary,folder):
             (_,tokens,drafts,total,gpu),hits=trial(PROFILE,wire,2447,4,swaps=16,pool_mode=4,
                 confidence="0.4",reuse=True,readback=audit,pv=2 if audit else 1,chunk_case=2,
                 loans=state,cap_ple=True,gate=2,report=2 if audit else 1,words=2,upload=2,
-                first_stage=2,extension=int(arm<3),short=3,empty=7,server=(arm,config,alternate,ordinal,record_path,avx))
+                first_stage=2,extension=int(arm<3),short=3,empty=7,server=(arm,config,alternate,ordinal,record_path))
             data=hashlib.sha256(b",".join(tokens)).hexdigest()
             print("sample",len(tokens),data,*map(int,drafts),hits,int(total),len(gpu),flush=True)
-            if repeat_avx or avx_trial=="auto":
-                expected_work={"regular":(1570,1584,530276,582080,235),
-                               "summary":(1784,2718,917363,1224640,1109),
-                               "ja":(1653,2608,898685,1199040,1139)}
-                check((*map(int,drafts),hits,int(total),len(gpu))==expected_work[label],"previous work")
             record=(data,drafts,hits,total,len(gpu))
             check(data==expected and state.setdefault(("record",arm),record)==record and
                   stamp(paths)==baseline,"prior IDs and repeated work")
     verify()
-    check(len(config)==(2 if repeat_avx else 6 if compare_avx else 2 if compare_routes else 4 if compare_ordinal else 1 if selector in ("1","0") else 8),"arms")
+    check(len(config)==(2 if compare_routes else 4 if compare_ordinal else 1 if selector in ("1","0") else 8),"arms")
     print("COMMON PASS",flush=True)
 
 

@@ -32,27 +32,8 @@ static const char* route_path() {
     return path;
 }
 
-// This private serial verifier runs the plan and CPU dispatch on the
-// request thread. Worker tasks receive the selected value in Batch.
-static thread_local bool low_acceptance=false;
-
-void select_decode_input(bool low) { low_acceptance=low; }
-
-static bool decode_register_input() {
-    static const int mode=[] {
-        const char* v=std::getenv("STRATA_ROW_AVX_INPUT");
-        if(!v) return 0;
-        if(*v<'0' || *v>'2' || v[1]) std::abort();
-        std::fprintf(stderr,"ROWAVX %c\n",*v);
-        return *v-'0';
-    }();
-    return mode==1 || (mode==2 && low_acceptance);
-}
-
 void decode_routes(int layer,int n,const int32_t* ids,const int32_t* kind,const int32_t* slots) {
     if(!route_path()) return;
-    if(!layer && std::getenv("STRATA_ROW_CHECK_POLICY"))
-        std::fprintf(stderr,"ROWAVX_WINDOW %d\n",int(decode_register_input()));
     if(!slots || n<8 || n>64 || n%8 || layer<0 || layer>=40) std::abort();
     if(!used) {
         if(layer) std::abort();
@@ -116,7 +97,6 @@ struct Batch {
     cpu::ExpertJobMulti* jobs;
     std::atomic<bool> failed{false};
     Task tasks[64];
-    bool register_input=false;
 };
 
 static void rows(Batch& b,Task task) noexcept {
@@ -129,12 +109,12 @@ static void rows(Batch& b,Task task) noexcept {
             float x[4096], y[4096];
             for(int t=0;t<2;++t) std::memcpy(x+t*2048,j.nact[i+t],2048*sizeof(float));
             decode::Input<2> input;
-            decode::prepare(input,b.layer,rotations,x,w,b.register_input);
+            decode::prepare(input,b.layer,rotations,x,w);
             decode::prepared_expert(blob,b.layer,rotations,input,y,w);
             for(int t=0;t<2;++t) std::memcpy(j.out[i+t],y+t*2048,2048*sizeof(float));
         }
         if(i<task.end) decode::expert<1>(blob,b.layer,rotations,
-            {static_cast<const float*>(j.nact[i]),2048},{j.out[i],2048},w,b.register_input);
+            {static_cast<const float*>(j.nact[i]),2048},{j.out[i],2048},w);
     } catch(...) { b.failed.store(true); }
 }
 
@@ -182,7 +162,7 @@ static void columns(Columns& group,int job,int index,int t,decode::Workspace& w)
         auto up=slice(Layout::projection(blob,layer,1),index,group.slices,first);
         for(int r=0;r<N;++r)
             decode::decode_prepare(2048,static_cast<const float*>(j.nact[t+r]),sign,
-                float(1./std::sqrt(2048.)),w.rotated,w.a+r*2048,&w.step[r],group.batch.register_input);
+                float(1./std::sqrt(2048.)),w.rotated,w.a+r*2048,&w.step[r]);
         decode::project_rows<N>(gate,w,w.gate,w.a,w.step);
         decode::project_rows<N>(up,w,w.up,w.a,w.step);
         for(int i=0;i<N*gate.n;++i)
@@ -285,23 +265,7 @@ bool serve(cpu::ExpertPool& pool,int layer,cpu::ExpertJobMulti* jobs,int count) 
         if(entries>64) return false;
         for(int t=0;t<j.nt;++t) if(!j.nact[t] || !j.out[t]) return false;
     }
-    const bool reg=decode_register_input();
-    if(reg && mode!=4) return false;
-    if(audit && reg) {
-        // Check rounding before GEMV as well as the existing final output replay.
-        alignas(64) float x[2][2048],step[2];
-        alignas(64) int8_t a[2][2048];
-        for(int i=0;i<count;++i)
-            for(int t=0;t<jobs[i].nt;++t) {
-                for(int v=0;v<2;++v)
-                    decode::decode_prepare(2048,static_cast<const float*>(jobs[i].nact[t]),
-                        rotations.data()+layer*(2048+512),float(1./std::sqrt(2048.)),x[v],a[v],step+v,v!=0);
-                if(std::memcmp(x[0],x[1],sizeof(x[0])) || std::memcmp(step,step+1,sizeof(float)) ||
-                   std::memcmp(a[0],a[1],sizeof(a[0]))) return false;
-            }
-    }
     Batch batch;
-    batch.register_input=reg;
     batch.layer=layer;
     batch.jobs=jobs;
     if(mode==4) {

@@ -34434,3 +34434,19 @@ modes. Keep the existing common acceptance policy and replay
 checks. The English and Japanese runs still need 1109 and 1139
 visits compared with 235 in C++. Target cost per short verifier
 and progress per visit next.
+
+##### Register input trial closure
+
+Removed /tmp/strata-row-engine-nf88f4o_ under the measurement lock
+after d05db06f1d, no active consumer. Checked c926fb5ad8 recipe,
+regenerated sources and the full eef48b56d6 manifest including
+85414a5b92aea69607c032db4893d36d94f0e0198250cbdf0e3885aa146ad0dc.
+18 products, 176958478 bytes. No temporary routes left. Restored
+five trial paths to 3a0d9e2201 after the failed repeat. Recover
+the implementation and controls from the retained feature branch.
+Keep G25 panel and row overlay for short verifier work, opt and
+unified fallbacks for reference and dispatch. Review these again
+at the next verifier decision. Prior 65-hit and 1807-token
+discrepancies still require first divergence checks. Replacement
+drafter, long physical contexts, RESTORE, mixed server requests,
+agent sessions and whole-model quality remain open before adoption.

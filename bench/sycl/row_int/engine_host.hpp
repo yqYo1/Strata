@@ -10,7 +10,6 @@ class ExpertPool;
 namespace row_engine {
 namespace cpu = strata::kernels::cpu;
 bool active();
-void select_decode_input(bool);
 void decode_routes(int,int,const int32_t*,const int32_t*,const int32_t*);
 void finish_decode_routes();
 std::string root();
