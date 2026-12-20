@@ -32666,3 +32666,210 @@ and 3. Rebuild and repin before multilingual fallback
 testing with G25 panel and overlay. Keep opt and unified
 fallback. Original 1807 control localization, physical
 context, RESTORE, agent and model gates remain open.
+
+##### Decode vocabulary coverage build
+
+The previous smaller ranges added up to 47 verifier visits
+on regular. A Japanese explanation request includes common
+terms such as 処理 outside 98816. Test full, reduced and a
+one-way return to full when two committed anchor IDs outside
+the reduced set occur at most 32 positions apart. Count
+the recapture cost inside generation. Private single-request
+trial only, same thread and drafter. Independent host logic,
+same in-order queue, retain context and taps. No PP change.
+Use published HEAD engine.py G25 private build and existing
+pinned dependencies. Rebuild drafter and private objects.
+Review products at failure or after language comparisons.
+
+##### Coverage controller and build retry
+
+1a76a8598c build stopped at final guard because I edited
+placement.py while it ran. No inference. Verified original
+recipe and generated inputs for disposal. Removed 18 files
+176958765 bytes from /tmp/strata-row-engine-6meq9lws including
+167446096-byte unqualified executable SHA256
+38e33295ea3de1da33195ca877ae1747b891363a603710185695179d4437eb75.
+Rebuild from published HEAD with Japanese prompt, anchor replay
+and thought timing frozen. Original recipe and review points.
+Only pin products after build success.
+
+##### Coverage comparison
+
+Build 0bd9043b848e4071bbe61186d9f65209f986bea8 167446096 bytes
+ad3b3166bc6337f7c4bf2b0143bd0fbd6f632d485db971a40b15cfdb0fab14b3.
+placement.py reuse vocab. Summary with STRATA_ROW_LANG=ja,
+then ordinary summary and regular. Same settings as draft
+vocabulary comparison, 0 full, 1 reduced, 2 coverage. Each
+independent process audits 89A then clean 012 120 201 210
+102 021. Stop on failed replay, run, placement, checksum,
+answer, ID or repeat work gates. Complete all on speed loss.
+Check Japanese thought and answer coverage separately.
+Compare 1/0, 2/1 and 2/0 per task. Lower generation and
+first T to DONE means and four wins each of six for a gain.
+An unchanged path without a switch is no mechanism gain.
+Keep PP separate. Review products at failure or end.
+
+##### Coverage EOS comparison
+
+ae9d4284c7 stopped at first full Japanese audit. 2791 IDs
+SHA256 b98bd25e5f9f159a0fecc443df0be647ae337c2ad569f24b6a3791e4c3585d09,
+boundary 1463, 1654/2608, 1139 visits, 894993/1199040.
+Accepted plus visits exceeds emitted by two, consistent
+with generate.cpp matching past EOS before the emit loop.
+No trace or speed inference. Keep original failed result.
+Same build and manifest for immediate new comparison.
+Repeat the preceding plan from scratch with budget 2 for
+all Japanese arms. Require same IDs even vs prior control.
+Trace all Japanese audit windows and require contiguous
+commits, matched EOS only at end, exact totals. English
+settings unchanged. Original checks and stop rules remain.
+
+##### Coverage EOS results
+
+653af7f17f passed 63 runs. All nine audits passed 2944 PP
+checksums, slot, pack and short projection checks. All reduced
+logits and mapped top-16 checks passed. The first two audits
+of each task use fixed ranges. The third replayed every anchor
+against emitted IDs. All final IDs match controls, including
+Japanese against ae9d4284c7. Each Japanese audit started at
+32768 with width one. Final position 35555, 2787 emitted,
+width six, four accepted, four committed through EOS.
+Budget 2 removes one extra acceptance on the full control
+at unchanged offered count and visits. The final matched
+EOS replaces the usual bonus token. No extra row committed.
+This supports EOS accounting as the cause of that counter
+gap. It does not explain the unrelated 1807 control.
+
+Japanese 43/1463 thought IDs and 500/1326 body IDs outside
+the reduced vocabulary. Body 2797 characters including
+1121 kana. This checks output language and length sufficient
+for timing. It exceeded the requested approximate length.
+No semantic scoring. Summary and regular hashes and lengths
+as in Draft vocabulary results. Accepted/offered, cache
+hits/lookups, windows, reduced projections, switch position
+in 0/1/2 order
+
+    Japanese 1653/2608 894993/1199040 1139 0 -
+    Japanese 1525/2825 987290/1309440 1267 1266 -
+    Japanese 1652/2605 895492/1198400 1140 167 33210
+    summary 1784/2718 917363/1224640 1109 0 -
+    summary 1780/2722 919434/1227200 1113 1112 -
+    summary 1783/2719 917991/1225280 1110 346 33617
+    regular 1570/1584 534992/582080 235 0 -
+    regular 1570/1584 534992/582080 235 234 -
+    regular 1570/1584 534992/582080 235 234 -
+
+Japanese (summary route), English summary, then regular.
+Same sample columns as Draft vocabulary results. Japanese
+adds T1 to end-thought and end-thought to DONE ms.
+Means through DONE plus those two Japanese fields. Paired
+deltas ms and wins for PP, generation and T1 to DONE.
+
+    summary 8 audit 37369.3 876.9 37.423733 47464.7 58.8 84.845801 42.7627 2728.7009 15365.3142 29328.052 24690.7668 22731.3003
+    summary 9 audit 37466.1 874.6 37.52043 57165.5 48.8 94.647226 42.5869 2973.7388 16983.0208 37170.0369 27433.9731 29692.8235
+    summary 10 audit 37689.9 869.4 37.747563 48158.8 58 85.861017 45.4085 2937.9927 15886.2806 29289.1811 25378.3114 22735.143
+    summary 0 clean 13105.1 2500.5 13.157893 38288.9 72.9 51.407429 39.504 2088.8378 11877.2944 24283.4037 19181.6732 19067.8627
+    summary 1 clean 13054.2 2510.2 13.1047 40823 68.4 53.889767 38.0208 2049.9215 11859.3994 26875.7456 19265.8445 21519.2221
+    summary 2 clean 13081.3 2505 13.132395 38143.7 73.2 51.236836 39.3648 2043.7499 11843.1572 24217.5337 19073.704 19030.7368
+    summary 1 clean 13055.9 2509.9 13.107335 40849.9 68.3 53.919027 38.2796 2052.8785 11888.676 26870.1379 19292.6832 21519.0092
+    summary 2 clean 13055.4 2510 13.105543 38249.1 73 51.316829 37.8971 2055.2062 11865.9529 24290.1267 19156.6137 19054.6721
+    summary 0 clean 13084.2 2504.5 13.135859 38420.6 72.6 51.517419 39.1328 2098.468 11925.5119 24357.5799 19263.5313 19118.0285
+    summary 2 clean 13069.8 2507.2 13.12063 38143.4 73.2 51.225898 38.2324 2042.7648 11834.7347 24227.7684 19085.8223 19019.4456
+    summary 0 clean 13058.5 2509.4 13.107921 39126.8 71.3 52.197602 37.2636 2125.7239 11935.029 25028.9281 19259.055 19830.6259
+    summary 1 clean 13099.6 2501.5 13.151029 40830.5 68.4 53.942675 38.9507 2048.254 11874.9884 26868.4035 19277.5409 21514.105
+    summary 2 clean 13102.7 2500.9 13.154247 38414 72.7 51.529429 38.9531 2064.1993 11884.6104 24426.3727 19163.7479 19211.4346
+    summary 1 clean 13092 2503 13.162899 40869.4 68.3 53.973741 58.6703 2064.6682 11853.2846 26892.8887 19291.8481 21518.9935
+    summary 0 clean 13063 2508.5 13.118993 38571.9 72.4 51.646936 44.033 2136.2989 12127.3966 24264.2475 19510.5847 19017.3583
+    summary 1 clean 13074.8 2506.3 13.126663 41020 68 54.107496 39.2791 2055.0605 11868.6106 27057.1613 19304.4753 21676.3571
+    summary 0 clean 13117.2 2498.2 13.16897 38462.9 72.6 51.592676 39.2878 2137.3112 12034.0749 24252.3193 19384.5966 19039.1088
+    summary 2 clean 13058.4 2509.4 13.10867 38343 72.8 51.41385 37.9461 2077.7529 11899.424 24328.0029 19197.7555 19107.4243
+    summary 0 clean 13089.3 2503.5 13.140023 38411.3 72.7 51.512815 38.5945 2103.3002 12000.781 24268.7103 19319.2927 19053.4989
+    summary 2 clean 13060.2 2509.1 13.116503 38507.2 72.5 51.58007 43.697 2072.6615 11911.2189 24479.6872 19169.413 19294.1545
+    summary 1 clean 13038.6 2513.2 13.089253 40957.6 68.1 54.008253 38.6626 2053.8143 11834.038 27031.1471 19280.2192 21638.7801
+
+    0 13086.2167 2504.1 13.1383 38547.0667 72.4167 51.6458 19319.7889 19187.7472
+    1 13069.1833 2507.35 13.1236 40891.7333 68.25 53.9735 19285.4352 21564.4112
+    2 13071.3 2506.9333 13.123 38300.0667 72.9 51.3838 19141.1761 19119.6446
+
+    1/0 -17.0333 4 2344.6667 0 2342.3103 0
+    2/1 2.1167 3 -2591.6667 6 -2589.0256 6
+    2/0 -14.9167 4 -247 5 -246.7154 5
+
+    summary 8 audit 37657.7 870.2 37.710506 47853.4 60.4 85.52321 40.7664 3326.2687 16550.9529 27935.4826
+    summary 9 audit 37535.2 873 37.589564 52153.6 55.5 89.701449 41.7748 3501.8036 17869.114 30740.9682
+    summary 10 audit 37577.1 872 37.631949 49076.1 58.9 86.66584 42.3005 3526.397 17682.3607 27825.1334
+    summary 0 clean 13100.7 2501.3 13.150359 37999.4 76.1 51.113051 36.7702 2424.6236 13012.3516 22525.717
+    summary 1 clean 13109.1 2499.7 13.158955 37168.6 77.8 50.290002 37.619 2431.2424 12669.3393 22030.4651
+    summary 2 clean 13130.2 2495.7 13.184649 38669.2 74.8 51.812308 41.6016 2425.0541 12748.1491 23454.4551
+    summary 1 clean 13081.3 2505 13.130545 37223.8 77.7 50.321617 37.1775 2394.1396 12728.4224 22068.5105
+    summary 2 clean 13064.6 2508.2 13.115432 38050.8 76 51.128812 37.5293 2415.8472 12766.2093 22831.3242
+    summary 0 clean 13067.9 2507.6 13.116725 38131.8 75.8 51.211703 36.8797 2424.9556 13017.7691 22652.253
+    summary 2 clean 13093.3 2502.7 13.143229 37952.7 76.2 51.058181 37.8434 2411.6929 12836.4188 22666.841
+    summary 0 clean 13068 2507.6 13.11708 38228.3 75.7 51.312427 37.2651 2430.7494 13091.6216 22672.9762
+    summary 1 clean 13099.3 2501.6 13.148696 37397 77.3 50.508284 37.5066 2398.4016 12887.7943 22073.3917
+    summary 2 clean 13116.6 2498.3 13.168924 37831.7 76.4 50.960591 40.1469 2402.9417 12769.693 22619.0326
+    summary 1 clean 13054.6 2510.2 13.103588 37072.3 78 50.139109 36.9027 2374.5662 12623.97 22036.985
+    summary 0 clean 13036.4 2513.7 13.08512 37884.7 76.3 50.933379 36.5138 2402.6319 12935.6812 22509.9461
+    summary 1 clean 13101.6 2501.1 13.151074 37215.9 77.7 50.330107 36.946 2393.8689 12653.0799 22132.0841
+    summary 0 clean 13099.6 2501.5 13.147927 38017.2 76.1 51.128834 36.3798 2429.1097 12962.3441 22589.4528
+    summary 2 clean 13054.3 2510.2 13.103834 37679 76.8 50.745185 37.7226 2404.0241 12696.9116 22540.4149
+    summary 0 clean 13105.2 2500.5 13.154157 38109.1 75.9 51.226137 37.1996 2438.6495 13024.5754 22608.7542
+    summary 2 clean 13055.8 2509.9 13.104902 37896.5 76.3 50.964731 36.7681 2401.1492 12717.4658 22741.2138
+    summary 1 clean 13109.2 2499.7 13.159168 37410.9 77.3 50.532673 37.5553 2385.5238 12751.6229 22236.3583
+
+    0 13079.6333 2505.3667 13.1286 38061.75 75.9833 51.1543
+    1 13092.5167 2502.8833 13.142 37248.0833 77.6333 50.3536
+    2 13085.8 2504.1667 13.1368 38013.3167 76.0833 51.1116
+
+    1/0 12.8833 0 -813.6667 6 -814.066 6
+    2/1 -6.7167 4 765.2333 0 763.1787 0
+    2/0 6.1667 3 -48.4333 5 -50.8873 5
+
+    regular 8 audit 37496.3 873.9 37.549807 13878.6 130.1 51.38728 41.2443 2238.0411 6428.7266 5170.705
+    regular 9 audit 37445.3 875.1 37.498411 14741.8 122.4 52.198697 41.5651 2288.6138 6868.9523 5542.72
+    regular 10 audit 37664.6 870 37.718496 14822.2 121.8 52.49855 42.2394 2347.6881 6884.1519 5548.2141
+    regular 0 clean 13060.2 2509.1 13.108298 11285.1 159.9 24.356982 36.4681 1793.4147 5287.475 4167.7945
+    regular 1 clean 13104.6 2500.6 13.15365 11063.4 163.2 24.18067 36.5591 1783.7461 5165.4037 4077.8701
+    regular 2 clean 13087.8 2503.8 13.13638 11050.8 163.3 24.151166 36.0762 1758.0809 5180.5429 4076.1615
+    regular 1 clean 13093.1 2502.8 13.143897 11089.8 162.8 24.195518 38.2719 1789.4464 5183.8056 4078.3689
+    regular 2 clean 13091.9 2503 13.14252 11038 163.5 24.1425 38.1491 1756.7902 5164.5809 4078.6085
+    regular 0 clean 13038.4 2513.3 13.087281 11299.7 159.7 24.350432 36.595 1796.7138 5300.7777 4165.6597
+    regular 2 clean 13095.3 2502.3 13.144439 11056 163.3 24.164396 36.153 1775.6244 5173.687 4070.6457
+    regular 0 clean 13037.7 2513.4 13.08676 11282.6 160 24.332841 36.5882 1780.9113 5295.5917 4169.5779
+    regular 1 clean 13099 2501.6 13.150493 11038 163.5 24.151946 36.6297 1742.5646 5188.8583 4070.03
+    regular 2 clean 13077.4 2505.8 13.126622 11187 161.3 24.276872 36.848 1829.4189 5189.871 4130.9609
+    regular 1 clean 13095.3 2502.4 13.143936 11148 161.9 24.255656 36.4009 1781.3106 5233.5298 4096.8796
+    regular 0 clean 13106.3 2500.2 13.154448 11338.4 159.2 24.456413 36.504 1799.7468 5317.5804 4184.638
+    regular 1 clean 13131.1 2495.5 13.179517 11052.8 163.3 24.19632 36.0665 1763.9303 5166.2625 4086.6103
+    regular 0 clean 13054 2510.3 13.102258 11328.7 159.3 24.394617 36.4151 1785.7495 5300.5384 4206.0704
+    regular 2 clean 13128.2 2496.1 13.176746 11119.7 162.3 24.259543 37.0005 1779.3371 5195.3556 4108.1037
+    regular 0 clean 13064.1 2508.3 13.115772 11326 159.4 24.40319 38.7132 1805.3288 5290.6961 4191.393
+    regular 2 clean 13062.1 2508.7 13.111637 11103.3 162.6 24.177666 37.4369 1773.2799 5199.1233 4093.626
+    regular 1 clean 13068.9 2507.4 13.118389 11050.4 163.3 24.131545 37.3728 1760.7542 5167.7004 4084.7008
+
+    0 13060.1167 2509.1 13.1091 11310.0833 159.5833 24.3824
+    1 13098.6667 2501.7167 13.1483 11073.7333 163 24.1853
+    2 13090.45 2503.2833 13.1397 11092.4667 162.7167 24.1954
+
+    1/0 38.55 1 -236.35 6 -236.3143 6
+    2/1 -8.2167 6 18.7333 2 18.671 2
+    2/0 30.3333 2 -217.6167 6 -217.6432 6
+
+Japanese 2 passes over 1 and 0. Keep the 39126.8 ms full
+sample. 1 loses 2344.67 ms vs full with 128 extra windows,
+concentrated in the answer. English summary 1 wins all
+blocks over 0 and 2. Arm 2 meets the gate over full with
+only 48.43 ms mean saving, including a 38669.2 ms loss.
+Switching after just 346 reduced drafts gives up much of
+the benefit. Regular 1 and 2 beat 0. No switch or separate
+gain from coverage in regular. Keep coverage for a denser
+trigger comparison to avoid premature fallback in English.
+Verifier window cost still dominates weak acceptance.
+No PP selection, production default or general TG claim.
+
+Indexed 99187d868b. Checked 0bd9043b84 sources and ae9d4284c7
+products against 653af7f17f, removed 18 files (176958765 bytes)
+in /tmp/strata-row-engine-vyxzefoi. Retain G25 panel and
+overlay for denser coverage trigger tests. Rebuild and pin.
+Opt reference, unified fallback, original 1807 localization,
+agent, RESTORE, physical context and quality holds remain.

@@ -17,15 +17,15 @@ from observe import MODEL, PROFILE, WORK, assets, launch, request
 from run import ROOT, git
 from sweep import OVERLAY, READY, stamp
 
-REV="9e45e00b3353d7bb732fee746b04e132f2400545"
+REV="0bd9043b848e4071bbe61186d9f65209f986bea8"
 PRODUCTS={
   "dflash2.cpp": [
-    55654,
-    "ae1ea0efac7de2e8c4bdc5307003743439e79b4400e7976a55d070d7773ee4d6"
+    56896,
+    "75893b24cd0d0e4b96ed02609fbfd8668333bde0e9f81a6def92d7dc0f9beec2"
   ],
   "dflash2.o": [
-    324864,
-    "d0dbaf42797e1ee185f3448a047499ea3fe8af8dd224459718f4e28a098aaab5"
+    327728,
+    "fcf8867304a13bc415e8a72f4f27f2cfabded80ed05738de9db2f33ab5ef3d9d"
   ],
   "engine_device.o": [
     330368,
@@ -49,7 +49,7 @@ PRODUCTS={
   ],
   "expert_source.o": [
     477584,
-    "698abf067d51cebf04f0c9c12c24c4cb417d4753cf1529b6aa13032dc2fd2551"
+    "85f44a652b5dd54de07e03537daadc453ac92cf6600ad29f98f1385a767a4602"
   ],
   "generate.cpp": [
     1015058,
@@ -57,7 +57,7 @@ PRODUCTS={
   ],
   "generate.o": [
     2379864,
-    "c46b8f5cfe35b2aad9067e27ea2c38f70736678d31d77701781292768cc77c45"
+    "38d7758609f14008c9f20e33c5a87368416fffe068da6c39c9286d8f82d54dea"
   ],
   "prefill.cpp": [
     509262,
@@ -65,7 +65,7 @@ PRODUCTS={
   ],
   "prefill.o": [
     1424656,
-    "edf0b41a23b4e0621c65e75da78940d31962bfa8f6a24cabba25bc56e0648bc0"
+    "5c90404509971d3c4552a25dc112d50ce7f5e9b3c4add8b5236b4c78ac9e51d0"
   ],
   "qsa_prompt_attn_esimd.dp.cpp": [
     47880,
@@ -73,11 +73,11 @@ PRODUCTS={
   ],
   "qsa_prompt_attn_esimd.dp.o": [
     724064,
-    "9b04a35c9fd9fdac3332fab8738667edd107f3a114247df05dd0bb2d47f152f5"
+    "47085c059363d7386a95c3758c63f7b2b4fe3210fd3c6fb4c3a8b23350255beb"
   ],
   "strata": [
-    167446040,
-    "6152e29f6a43290e195711d29b84104c44c8f9d601041f48e081f33cd03daa47"
+    167446096,
+    "ad3b3166bc6337f7c4bf2b0143bd0fbd6f632d485db971a40b15cfdb0fab14b3"
   ],
   "sweep.o": [
     588704,
@@ -89,7 +89,7 @@ PRODUCTS={
   ],
   "verify.o": [
     947064,
-    "da467f4770dabb6481a3562f159ffe299bc6921b88285a2fd503e7b056bc0228"
+    "9b34f567a6242494293b51aa018c9cee6e7f85a8cb60c21f4bcab7bc352dccef"
   ]
 }
 
@@ -115,6 +115,7 @@ def timed(args,child,wire):
         data=bytearray()
         begin=first=end=None
         reused=None
+        thought=None
         seen=0
         marks=[]
         try:
@@ -133,6 +134,8 @@ def timed(args,child,wire):
                     reused=now
                 elif line.startswith(b"T "):
                     seen+=1
+                    if line.strip()==b"T 248069":
+                        thought=now
                     if seen==1:
                         first=now
                     if seen in (128,1024):
@@ -157,6 +160,9 @@ def timed(args,child,wire):
         check(reused and begin<reused<=first and len(marks)==2,"stream landmarks")
         print("stream ms",*(round(1000*(b-a),4) for a,b in
               zip([reused,first,*marks],[first,*marks,end])),flush=True)
+    if os.getenv("STRATA_ROW_LANG")=="ja":
+        check(thought and first<thought<end,"thought boundary")
+        print("language ms",round(1000*(thought-first),4),round(1000*(end-thought),4),flush=True)
     print("direct first and done seconds",round(first-begin,6),round(end-begin,6),flush=True)
     return subprocess.CompletedProcess(args,p.returncode,bytes(data),err)
 
@@ -246,6 +252,10 @@ def trial(profile,wire,cache=None,adapt=0,audit=False,native=False,swaps=96,prof
         child.update(STRATA_SH_STREAM="0",STRATA_ROW_SKIP_Q8="1")
     if head is not None:
         child["STRATA_ROW_VOCAB"]=str(head)
+        if os.getenv("STRATA_ROW_LANG")=="ja":
+            child["STRATA_QWEN4_DECODE_BUDGET"]="2"
+            if report==2:
+                child.update(STRATA_TRACE="1",STRATA_QWEN4_DECODE_WINDOWS="1")
         if report==2:
             child["STRATA_ROW_CHECK_VOCAB"]="1"
         check(confidence=="0.4","confidence mask")
@@ -508,6 +518,23 @@ def trial(profile,wire,cache=None,adapt=0,audit=False,native=False,swaps=96,prof
     if extension is not None:
         paths=[tuple(map(int,p)) for p in re.findall(rb"^ROWPATH (\d+) (\d+) (\d+)$",r.stderr,re.M)]
         check(paths and all(1<=t<=8 and skip==1 and fork==0 for t,skip,fork in paths),"graph")
+        if os.getenv("STRATA_ROW_LANG")=="ja":
+            check(r.stderr.count(b"strata: Qwen4 serial decode budget 2\n")==1,"EOS mode")
+            windows=[tuple(map(int,m)) for m in re.findall(
+                rb"^strata qwen4 decode window: position=(\d+) generated=(\d+) width=(\d+) accepted=(\d+) committed=(\d+)$",r.stderr,re.M)]
+            if report==2:
+                check(len(windows)==len(gpu),"EOS coverage")
+                print("EOS",windows[0],windows[-1],flush=True)
+                emitted=accepted=offered=0
+                for i,(pos,n,w,a,c) in enumerate(windows):
+                    check(pos==32768+emitted and n==emitted and 0<=a<w<=8 and
+                          1<=c<=w and (c==a+1 or (i+1==len(gpu) and c==a)),"EOS prefix")
+                    emitted+=c
+                    accepted+=a
+                    offered+=w-1
+                check((emitted,accepted,offered)==(len(tokens),int(d[6]),int(d[7])),"EOS totals")
+            else:
+                check(not windows,"unexpected trace")
         check(int(d[10])==(int(d[7])+len(gpu))*320 and int(d[6])+len(gpu) in (len(tokens),len(tokens)+1),"verifier work")
         records=re.findall(rb"^ROWKEEP (?!slots=)(.*)$",r.stderr,re.M)
         if extension:
@@ -534,11 +561,33 @@ def trial(profile,wire,cache=None,adapt=0,audit=False,native=False,swaps=96,prof
         print("empty",empty,sorted(set(t for t,m in graphs)),flush=True)
     if head is not None:
         made=[tuple(map(int,v)) for v in re.findall(rb"^ROWVOCAB (\d+) (\d+) (\d+) (\d+)$",r.stderr,re.M)]
-        width=[0,98304][head]
-        check(made and set(made)=={(width,248320,7,0)},"draft shape")
+        switches=list(map(int,re.findall(rb"^ROWFULL (\d+)$",r.stderr,re.M)))
+        anchors=[tuple(map(int,v)) for v in re.findall(rb"^ROWANCHOR (\d+) (\d+) (\d+)$",r.stderr,re.M)]
         used=list(map(int,re.findall(rb"^ROWVOCABCHECK (\d+)$",r.stderr,re.M)))
-        check(used==([width+512]*(len(gpu)-1) if head and report==2 else []),"vocab coverage")
-        print("vocab",head,len(used),len(made),flush=True)
+        check(len(switches)<=int(head==2) and loans.setdefault(("switch",head),switches)==switches,"switch")
+        expected={98304,0} if switches else {98304 if head else 0}
+        check(set(made)=={(w,248320,7,0) for w in expected},"draft shape")
+        reduced=(len(gpu)-1) if head else 0
+        if report==2 and head==2:
+            check(len(anchors)==len(gpu)-1 and anchors[0][0]==32768,"anchor count")
+            prior=32767
+            outside=-1
+            replay=[]
+            reduced=0
+            for pos,anchor,width in anchors:
+                check(1<=pos-prior<=8 and anchor==int(tokens[pos-32768]),"anchor ID")
+                if not replay and 98304<=anchor<247808:
+                    if outside>=0 and pos-outside<=32:
+                        replay.append(pos)
+                    outside=pos
+                check(width==(0 if replay else 98304),"width replay")
+                reduced+=int(bool(width))
+                prior=pos
+            check(switches==replay,"switch replay")
+        else:
+            check(not anchors,"unexpected anchor tracing")
+        check(used==([98816]*reduced if report==2 else []),"vocab coverage")
+        print("vocab",head,len(used),len(made),switches,flush=True)
     result=(slots,tokens,d[6:8],d[10],gpu),int(d[9])
     if os.getenv("STRATA_ROW_CAPACITY") in ("summary","regular"):
         check(route.endswith(f" slots={2488-prefix} capacity={cap_bytes} refilled={2488-prefix}".encode()) and
@@ -569,7 +618,7 @@ def trial(profile,wire,cache=None,adapt=0,audit=False,native=False,swaps=96,prof
     return (*result,r.stderr) if trace else result
 
 
-def regular():
+def regular(japanese=False):
     from observe import SITE,PACK
     subprocess.run(["/usr/bin/sha256sum","--quiet","-c",HERE/"regex.sha256"],cwd=SITE,check=True)
     sys.path.extend([str(SITE),str(SOURCE/"terminal/tools")])
@@ -583,6 +632,8 @@ def regular():
     content=git(SOURCE,"show","HEAD:engine/sycl/src/program/generate.cpp").decode()
     prefix=tok.encode("<|im_start|>user\nHere is a reference C++ excerpt.\n",parse_special=True)
     suffix=tok.encode('\nEnd of excerpt. For an expert-name debug switch, write exactly 128 C++ case lines, one for each integer from 0 through 127 in ascending order. Use this exact pattern:\ncase 0: return "expert_0";\ncase 1: return "expert_1";\nInclude those first two lines. Write every line explicitly. No markdown, comments, explanation or ellipses.\n<|im_end|>\n<|im_start|>assistant\n<think>\n',parse_special=True)
+    if japanese:
+        suffix=tok.encode('\n抜粋はここまでです。この推論エンジンを初めて保守する開発者に向けて、日本語で詳しい技術解説を書いてください。初期化、入力の処理、トークン生成、メモリ管理、同期、エラー処理の六つを順に取り上げ、各節で具体的な関数名や変数名を引用し、処理の目的と変更時の注意点を説明してください。抜粋だけでは判断できないことは明示してください。本文は合計1800字以上2200字以内を目安にしてください。\n<|im_end|>\n<|im_start|>assistant\n<think>\n',parse_special=True)
     ids=prefix+tok.encode(content[:180000])[:32769-len(prefix)-len(suffix)]+suffix
     check(len(ids)==32769 and min(ids)>=0 and max(ids)<len(vocab),"tokens")
     return ("GEN 4096 temperature=0 "+",".join(map(str,ids))+"\nQUIT\n").encode(),tok
@@ -633,10 +684,16 @@ def main():
         verify()
         print("READBACK PASS",flush=True)
         return
+    japanese=os.getenv("STRATA_ROW_LANG")=="ja"
+    if japanese:
+        check(mode=="summary" and reuse_series and os.getenv("STRATA_ROW_REPEAT")=="vocab","Japanese route")
     if mode in ("summary","regular"):
         if mode=="summary":
             wire=wire.replace(b"GEN 32 ",b"GEN 4096 ",1)
             check(hashlib.sha256(wire).hexdigest()=="a3cf5ae81cdad1e37b79b2919d5f847c1a79d8054551ba2b47d51ff9d552bf88","long")
+            if japanese:
+                wire,tok=regular(True)
+                check(hashlib.sha256(wire).hexdigest()=="885007b15ef04db56edf2119347a2395c8e3ffff94b251e82667cfa6c9aef256","Japanese prompt")
             order=[(int(a),"0.4",i<3,3<=i<7) for i,a in enumerate("123012301233210")]
         else:
             wire,tok=regular()
@@ -688,7 +745,7 @@ def main():
                 order=[(v,"0.4",False,8<=i<12) for i,v in enumerate(
                     list(range(8,16))+list(map(int,"0770"+clean)))]
             if head_test:
-                order=[(int(v,16),"0.4",False,2<=i<6) for i,v in enumerate("89"+"0110"+"01101001")]
+                order=[(int(v,16),"0.4",False,False) for v in "89A"+"012120201210102021"]
         if dynamic:
             arms=[0,1,2,3,4]
             order=[(arm,"0.4",False,i<len(arms)) for i,arm in enumerate(arms+arms+arms[::-1])]
@@ -729,6 +786,19 @@ def main():
             print("sample",len(tokens),data,*map(int,drafts),count,int(total),len(gpu),common,boundary,flush=True)
             record=(data,drafts,count,total,len(gpu))
             check(stamp(paths)==baseline and expected.setdefault((conf,cap,interval,arm%8 if head_test else arm%4 if keep else arm if dynamic or localize else 0),record)==record,"repeat or assets")
+            if japanese:
+                check(arm%8 or data=="b98bd25e5f9f159a0fecc443df0be647ae337c2ad569f24b6a3791e4c3585d09","prior IDs")
+                end,=tok.encode("<|im_end|>",parse_special=True)
+                ids=list(map(int,tokens))
+                check(tokens==reference and len(ids)>=1024 and ids.count(248069)==1 and
+                      boundary>0 and ids[-1]==end and ids.count(end)==1,"Japanese output")
+                body=ids[boundary+1:-1]
+                answer=tok.decode(body)
+                missed=lambda seq: sum(98304<=x<247808 for x in seq)
+                kana=len(re.findall(r"[ぁ-ゟァ-ヿ]",answer))
+                print("coverage",boundary,missed(ids[:boundary]),len(body),missed(body),len(answer),kana,flush=True)
+                check(len(answer)>=800 and kana>=200,"Japanese answer")
+                continue
             if localize and arm in (5,8):
                 check(0<count<int(total) and len(gpu)>1,"replay work")
                 if arm==5:
