@@ -134,9 +134,6 @@ struct Columns {
     Batch& batch;
     int slices;
     alignas(64) float hidden[3][8][512];
-    alignas(64) int8_t packed[3][8*2048];
-    float steps[3][8];
-    bool shared=false;
     Columns(Batch& b,int n):batch(b),slices(n) {}
 };
 
@@ -163,19 +160,11 @@ static void columns(Columns& group,int job,int index,int t,decode::Workspace& w)
     if constexpr(!Down) {
         auto gate=slice(Layout::projection(blob,layer,0),index,group.slices,first);
         auto up=slice(Layout::projection(blob,layer,1),index,group.slices,first);
-        const int8_t* a;
-        const float* step=group.steps[job]+t;
-        if (group.shared) {
-            a=group.packed[job]+t*2048;
-        } else {
-            for(int r=0;r<N;++r)
-                decode::decode_prepare(2048,static_cast<const float*>(j.nact[t+r]),sign,
-                    float(1./std::sqrt(2048.)),w.rotated,w.a+r*2048,&w.step[r]);
-            a=w.a;
-            step=w.step;
-        }
-        decode::project_rows<N>(gate,w,w.gate,a,step);
-        decode::project_rows<N>(up,w,w.up,a,step);
+        for(int r=0;r<N;++r)
+            decode::decode_prepare(2048,static_cast<const float*>(j.nact[t+r]),sign,
+                float(1./std::sqrt(2048.)),w.rotated,w.a+r*2048,&w.step[r]);
+        decode::project_rows<N>(gate,w,w.gate,w.a,w.step);
+        decode::project_rows<N>(up,w,w.up,w.a,w.step);
         for(int i=0;i<N*gate.n;++i)
             if(!std::isfinite(w.gate[i])) throw std::range_error("row column gate");
         for(int r=0;r<N;++r)
@@ -209,24 +198,6 @@ static void split_columns(cpu::ExpertPool& pool,Batch& batch,int count,bool audi
     // run_range waits for all workers before the hidden transform reads
     // across columns. Both phases must finish before the doorbell advances.
     Columns group{batch,6/count};
-    static const bool shared=[] {
-        auto v=std::getenv("STRATA_ROW_SHARE_INPUT");
-        if(!v) return false;
-        if((*v!='0' && *v!='1') || v[1]) std::abort();
-        std::fprintf(stderr,"ROWSHARE %c\n",*v);
-        return *v=='1';
-    }();
-    group.shared=shared;
-    if(shared) {
-        // One transform per expert entry. Each worker reads complete
-        // contiguous pairs in the same order as the reference path.
-        alignas(64) float rotated[2048];
-        const float* sign=rotations.data()+batch.layer*(2048+512);
-        for(int i=0;i<count;++i)
-            for(int t=0;t<batch.jobs[i].nt;++t)
-                decode::decode_prepare(2048,static_cast<const float*>(batch.jobs[i].nact[t]),sign,
-                    float(1./std::sqrt(2048.)),rotated,group.packed[i]+t*2048,group.steps[i]+t);
-    }
     if(audit) {
         std::memset(group.hidden,255,sizeof(group.hidden));
         for(int i=0;i<count;++i)

@@ -33932,3 +33932,11 @@ Causes of long intervals not determined. No general advance.
 Fewer transforms alone do not demonstrate elapsed improvement.
 No reproduction or resolution of the prior 65-hit difference.
 Keep the bounded recorder for the next CPU decode verification.
+
+Indexed 9d93cf4a69. Verified original c86272bd32 inputs
+and 1d040990c8 manifest. Removed 18 files (176957674 bytes)
+from /tmp/strata-row-engine-zwcjmp5f. Retired sharing and
+its controls. Preserve the bounded recorder for detecting
+future mismatches. Rebuild from published HEAD using engine.py
+and pinned G25 panel, then pin the products before testing the
+retained diagnostic on its own. Review after this check or failure.
