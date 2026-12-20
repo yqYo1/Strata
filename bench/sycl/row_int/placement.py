@@ -422,6 +422,13 @@ def trial(profile,wire,cache=None,adapt=0,audit=False,native=False,swaps=96,prof
     complete=(32<=len(tokens)<=4096 and d[5] in (b"length",b"stop")) if long else (len(tokens)==32 and d[5]==b"length")
     check(int(d[1])==len(tokens) and d[2]==b"32769" and complete and d[8]==b"0" and d[14]==b"32769" and
           0<int(d[9])<int(d[10]) and int(d[7])>0,"generation")
+    if extension is not None:
+        # Capture completion evidence before verifier accounting can terminate the series.
+        old=loans.setdefault("first_ids",tokens)
+        match=next((i for i,(x,y) in enumerate(zip(tokens,old)) if x!=y),min(len(tokens),len(old)))
+        boundary=tokens.index(b"248069") if b"248069" in tokens else -1
+        print("output",len(tokens),hashlib.sha256(b",".join(tokens)).hexdigest(),match,
+              boundary,old[match:match+3],tokens[match:match+3],d[6:8],len(gpu),flush=True)
     if policy:
         receipt,=re.findall(rb"^ROWPOLICY (.+)$",r.stderr,re.M)
         mask,n,accepted,offered,wide,scheduled=map(int,receipt.split())

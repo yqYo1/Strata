@@ -32095,3 +32095,229 @@ products for subsequent tests. Preserve G25 panel and
 overlay for verifier planning and join comparisons,
 opt and unified fallback. Physical context, agent,
 RESTORE and model qualification open.
+
+##### Resident plan overlap
+
+318a608db6 leaves 14.73 to 14.79 ms/window of GPU
+notification wait on summary. Earlier flag polls showed
+some plan lateness, current exposed cost unknown. Try
+moving input preparation ahead of wait A (bit 1). The
+non-down template reads mixed and signs only, and uses
+the same in-order queue and scratch as the projections.
+Keep the audit oracle after plan delivery. Separately
+trim mapped plan copy (bit 2) after the last possible
+resident pointer. At most n*K experts for n*K routes,
+and all starts, destinations and tokens precede ptr.
+Keep full stride. Requires empty 7 with guarded zero
+share so neither ptr2 nor start2 is consumed. Preserve
+plan and CPU result waits. Independent private row-v1
+patches, G25 engine.py published build with all affected
+private objects rebuilt. No PP edits. Review products
+at first failure or comparison end.
+
+##### Resident plan comparison
+
+Build 5dc7525d6f790d54fb8e2a8b400e9efc1007d6f7 167382288 bytes
+85c31a0fc14b8d404f42796d9780926f6ac5656ea0d6b5d0a304dbf774144c77.
+Published placement.py reuse plan with cb046b6458
+mask 7 fixed. Summary then regular. Independent first
+requests. Audit 8..11 (mask+8), profile 01233210
+(flag mean observer effect over 3%), clean 0132 1203
+2310 3021. Verify plan extent and capture coverage,
+both CPU and GPU replays, PP checksums, slots, work
+and IDs. Stop on any error. Complete both on speed loss.
+Compare 1/0 3/2 2/0 3/1 3/0, paired by block. Require
+lower mean generation and T1-DONE times plus at least
+three wins each in four for TG gain. Separate PP verdict.
+Review at first failure or end.
+
+##### Resident plan stopped comparison
+
+Plan 379fa159f118aad755a65944b86615cd870c4f3b. Summary all 28
+passed. Same work, ID hash and audit counts as 318a608db6.
+Same columns as Short width results except audit mask+8.
+Mapped words for T1..8 went from 520 to 214..326 step
+16 on masks 2/3. These are requested words.
+
+    summary 8 audit 37481.5 874.3 37.535057 47180.9 61.3 84.674326 41.7012 3234.4018 16284.3483 27620.5184
+    summary 9 audit 37477 874.4 37.533348 47214.9 61.3 84.703892 44.4635 3224.9536 16202.2965 27743.294
+    summary 10 audit 37556.9 872.5 37.609959 47124.5 61.4 84.693465 41.1209 3260.5761 16252.6842 27570.2456
+    summary 11 audit 37475.9 874.4 37.529964 47135.6 61.4 84.623917 41.6917 3247.4859 16222.1598 27624.3066
+    summary 0 profile 13035.6 2513.8 13.085564 37859 76.4 50.906537 38.1378 2392.0386 12947.495 22481.4388
+    summary 1 profile 13021.8 2516.5 13.071294 37829.1 76.4 50.863296 37.151 2415.2851 12871.5208 22505.1959
+    summary 2 profile 13021.6 2516.5 13.070925 37781.3 76.5 50.815433 36.9085 2391.3213 12957.6367 22395.5493
+    summary 3 profile 13023.5 2516.1 13.072242 37856.8 76.4 50.892402 36.6935 2406.0728 13048.8723 22365.2145
+    summary 3 profile 13074.1 2506.4 13.125205 37733.9 76.6 50.821851 37.3338 2412.5177 12872.618 22411.5097
+    summary 2 profile 13017.8 2517.3 13.06566 37694.5 76.7 50.724303 35.9283 2419.3388 12861.9139 22377.3895
+    summary 1 profile 13016.1 2517.6 13.065383 37788.2 76.5 50.817248 36.3829 2413.7749 12944.2453 22393.8445
+    summary 0 profile 13091 2503.2 13.140461 37746.6 76.6 50.850571 36.6348 2384.6273 12879.5499 22445.9326
+    summary 0 clean 13019 2517 13.067543 37693.3 76.7 50.724476 36.4085 2404.1129 12855.1855 22397.635
+    summary 1 clean 13071.3 2506.9 13.119926 37873.2 76.4 50.957102 36.0748 2431.2618 12893.2864 22512.628
+    summary 3 clean 13070.1 2507.2 13.118754 37774.4 76.6 50.856897 36.3081 2401.2755 12910.2863 22426.5809
+    summary 2 clean 13030.9 2514.7 13.079737 37727.1 76.7 50.770392 36.5027 2393.9931 12946.7892 22349.8725
+    summary 1 clean 13051.6 2510.7 13.101773 37751 76.6 50.815188 37.6959 2402.6615 12892.9115 22417.8427
+    summary 2 clean 13030.7 2514.7 13.080229 37743 76.6 50.786019 37.2905 2416.4589 12844.1352 22445.1958
+    summary 0 clean 13077.8 2505.7 13.126924 37913.8 76.3 51.008032 36.821 2399.8877 13015.4987 22465.7223
+    summary 3 clean 13069.3 2507.3 13.119189 37684.7 76.7 50.768948 37.4967 2404.2011 12862.3783 22383.1792
+    summary 2 clean 13069.1 2507.4 13.117889 37660.5 76.8 50.74215 36.338 2409.6296 12867.3625 22347.2693
+    summary 3 clean 13127.4 2496.2 13.177244 38717.6 74.7 51.858473 36.499 2409.9948 13687.5247 22583.7097
+    summary 1 clean 13014.5 2517.9 13.063665 37758 76.6 50.785273 36.4383 2421.5361 12864.7305 22435.341
+    summary 0 clean 13034.3 2514.1 13.083103 37744.7 76.6 50.79135 36.5955 2393.9061 12907.2001 22407.1416
+    summary 3 clean 13035 2513.9 13.083301 37795.6 76.5 50.842398 36.645 2398.5467 13004.2752 22356.2753
+    summary 0 clean 13069.6 2507.3 13.118648 37785.3 76.5 50.866891 37.1313 2399.0985 12880.5334 22468.6108
+    summary 2 clean 13090 2503.4 13.138847 37627.9 76.9 50.730112 36.7131 2409.1216 12849.2243 22332.9191
+    summary 1 clean 13070.3 2507.1 13.118171 37797.3 76.5 50.879717 35.8361 2412.5132 12890.5755 22458.4572
+
+    0 13050.175 2511.025 13.0991 37784.275 76.525 50.8477 37802.8 0.049
+    1 13051.925 2510.65 13.1009 37794.875 76.525 50.8593 37808.65 0.036
+    2 13055.175 2510.05 13.1042 37689.625 76.75 50.7572 37737.9 0.128
+    3 13075.45 2506.15 13.1246 37993.075 76.125 51.0817 37795.35 -0.52
+
+    1/0 1.75 2 10.6 1 9.8032 1
+    3/2 20.275 1 303.45 1 304.0641 1
+    2/0 5 1 -94.65 3 -95.6404 3
+    3/1 23.525 2 198.2 3 198.6206 3
+    3/0 25.275 2 208.8 1 208.4238 1
+
+    28.95 14.74 12.24 12.05 4.79
+    28.91 14.72 12.19 11.99 4.80
+    28.87 14.71 12.20 11.99 4.79
+    28.93 14.74 12.21 12.01 4.82
+    28.83 14.70 12.16 11.97 4.81
+    28.80 14.67 12.16 11.95 4.80
+    28.88 14.74 12.18 11.98 4.80
+    28.84 14.77 12.09 11.89 4.80
+
+Only 2/0 passed TG, saving 94.65 ms in mean, three wins.
+Prompt +5 ms and one win, unchanged implementation. Mask
+3 includes 13687.5247 ms T128-1024 in block three versus
+12862 to 13005 elsewhere. No causal attribution. No mean
+observer effect over 3%. No PP selection.
+
+Regular stopped on initial control 8 audit, before either
+optimization ran. Prompt 37330.5 ms, first 37.391257 s,
+generation 14096.5 ms, DONE 51.439027 s. Emitted 1807
+instead of 1805, accepted 1573/1596, 538475/586240,
+236 visits and 9438 groups. Projection and pack checks
+through 538475. Full output digest, first difference and
+answer not collected before failure. Last 110 token IDs
+match previous control suffix through EOS 248046.
+(236+1596)*320 matches work but 1573+236 exceeds
+output by two, violating original verifier work gate.
+No regular performance decision. Keep build for immediate
+non-speed diagnostic on the identical manifest.
+
+G25 Budget defaults to mode zero. generate.cpp computes
+the accepted prefix before emission, stops emitting at
+EOS but can commit and count more than it emits. The
+earlier forced EOS case confirmed overcommit (041352301b).
+This could explain the counter gap, not the changed output.
+Check window accounting and EOS-only bit 2 independently.
+
+##### Resident plan control diagnostic
+
+No speed evidence. Same build and manifest 379fa159f1,
+published placement.py reuse eos-check regular. Repeat
+control 8 audit six times, EOS budget flags 022002.
+Trace each window and log digest, first divergence,
+boundary, first and last window before original checks.
+Require width, emitted offsets, position and acceptance
+accounting, contiguous prefix and no extra committed
+rows for bit 2. Keep all prior checks including work
+and IDs. Stop on any failure. Review at failure or end.
+Do not reuse samples for the stopped comparison.
+
+##### Resident plan control result and trim repeat
+
+2ea9a14bb4 passed all six diagnostics. Every first window
+32768/0/1/0/1 and final 34569/1801/8/3/4 (position,
+generated,width,accepted,committed), 235 windows, 1570
+of 1584, 534992/582080, same 1805 IDs, thinking at 104,
+exact 128 lines, repeated PP digests and replay. EOS
+was the fourth output, not an accepted draft in these
+runs. No reproduction. The original untraced control
+discrepancy remains unresolved. Preserve hold on release.
+Log first divergence and digest ahead of work checks on
+the next untraced failure. Do not attribute to rounding.
+
+Same verified products as 379fa159f1, keep for immediate
+independent repeat. Published placement.py reuse trim.
+Regular then summary. Only prior summary TG winner 2
+versus 0. Fixed empty 7 and original budget 0. No added
+child tracing. Four independent audits 8 10 10 8 before
+clean 02 20 20 02 02 20. All previous safety, ID, work,
+checksum and placement requirements unchanged. Stop on
+any failure. Require lower generation and T1-DONE means
+and four of six wins each for task-specific gain. PP
+separate. Review products on failure or both complete.
+
+##### Resident plan trim results
+
+3d78cf7127 passed all 32 runs. Same columns as prior
+resident comparison, no timing profiles. Both workloads
+matched original IDs and work in every process, including
+all untraced control repeats. Audit CPU rows and packed
+projection checks unchanged. Original 1807 remains open.
+
+    regular 8 audit 37792.2 867.1 37.846215 14158.4 127.5 51.962814 41.9311 2257.9506 6449.4857 5409.1635
+    regular 10 audit 37715.2 868.9 37.767971 13886.5 130 51.614295 40.3204 2260.3967 6439.596 5146.3303
+    regular 10 audit 37613.8 871.2 37.666832 13878.4 130.1 51.505079 40.2785 2224.2823 6469.3969 5144.5672
+    regular 8 audit 37501.5 873.8 37.554483 13865.8 130.2 51.379564 40.7628 2238.2956 6434.642 5152.1436
+    regular 0 clean 13031.7 2514.6 13.08162 11227.2 160.8 24.27124 37.6786 1773.9822 5260.1215 4155.5165
+    regular 2 clean 13096 2502.2 13.144464 11220.7 160.9 24.329714 35.6995 1779.8036 5253.5015 4151.9449
+    regular 2 clean 13085.6 2504.2 13.137858 11228 160.8 24.328854 37.0874 1784.7525 5251.3282 4154.9149
+    regular 0 clean 13056.7 2509.7 13.105082 11356.5 158.9 24.426239 35.4782 1841.431 5277.1088 4202.6179
+    regular 2 clean 13127.7 2496.2 13.175744 11295.8 159.8 24.435775 35.8508 1790.7801 5293.8411 4175.4099
+    regular 0 clean 13025.3 2515.8 13.074073 11263.5 160.3 24.300634 37.0807 1774.7826 5275.9908 4175.7871
+    regular 0 clean 13053.1 2510.4 13.100547 11275.6 160.1 24.340758 35.4395 1785.2032 5282.3967 4172.6107
+    regular 2 clean 13043.3 2512.3 13.093189 11335.2 159.2 24.390959 37.5415 1873.3552 5267.798 4156.6162
+    regular 0 clean 13079 2505.5 13.127285 11253.6 160.4 24.34438 36.6474 1769.3672 5282.7032 4165.0244
+    regular 2 clean 13056.5 2509.8 13.105575 11302.9 159.7 24.371084 37.4818 1804.8169 5282.7385 4177.9541
+    regular 2 clean 13006 2519.5 13.055508 11225 160.8 24.242926 37.6964 1798.1489 5243.6297 4145.6391
+    regular 0 clean 13013.7 2518 13.061559 11253.2 160.4 24.279043 35.795 1778.3938 5269.0815 4170.0088
+
+    0 13043.25 2512.3333 13.0917 11271.6 160.15 24.327
+    2 13069.1833 2507.3667 13.1187 11267.9333 160.2 24.3499
+
+    2/0 25.9333 3 -3.6667 3 -4.1924 3
+
+    summary 8 audit 37611.2 871.3 37.665001 47449.8 60.9 85.073148 41.7134 3273.0272 16408.0009 27727.1191
+    summary 10 audit 37523.9 873.3 37.577561 47532.7 60.8 85.068578 41.795 3268.157 16355.2577 27867.6029
+    summary 10 audit 37497.2 873.9 37.552027 47372.8 61 84.882563 42.302 3312.3627 16284.8962 27733.2776
+    summary 8 audit 37336.2 877.7 37.390053 47409.3 61 84.758014 41.6193 3282.4312 16356.9553 27728.5748
+    summary 0 clean 13076.2 2506 13.125994 38314.9 75.5 51.403697 37.2658 2434.6411 13055.7466 22787.3153
+    summary 2 clean 13041.9 2512.6 13.090213 38294.2 75.5 51.352572 36.138 2552.7749 13002.3557 22707.2287
+    summary 2 clean 13029.7 2514.9 13.078376 38018.1 76.1 51.060431 36.1613 2441.3262 13024.827 22515.9011
+    summary 0 clean 13024.4 2516 13.073422 38198.1 75.7 51.234562 37.0881 2458.3319 13044.6138 22658.194
+    summary 2 clean 13091 2503.2 13.139967 38067 76 51.170348 36.7387 2433.9025 12988.3153 22608.1634
+    summary 0 clean 13059.6 2509.2 13.109385 38038.4 76 51.110429 37.4171 2431.8668 12975.5294 22593.6473
+    summary 0 clean 13034.3 2514.1 13.085789 38294.5 75.5 51.345574 38.9497 2444.8595 13054.8745 22760.0515
+    summary 2 clean 13071.1 2507 13.119491 38046.9 76 51.129965 36.5501 2416.4109 12997.9907 22596.072
+    summary 0 clean 13089.2 2503.5 13.138125 38112.9 75.9 51.214054 37.0762 2447.6297 12996.328 22631.9721
+    summary 2 clean 13023.7 2516.1 13.073841 38109.5 75.9 51.144881 38.5935 2443.8899 13027.956 22599.1936
+    summary 2 clean 13033.4 2514.2 13.082618 39160.4 73.9 52.205043 38.0384 2463.2015 13003.9637 23655.2599
+    summary 0 clean 13033.4 2514.2 13.085393 38033 76 51.078182 40.284 2419.7623 12992.0344 22580.9924
+
+    0 13052.85 2510.5 13.103 38165.3 75.7667 51.2311
+    2 13048.4667 2511.3333 13.0974 38282.6833 75.5667 51.3439
+
+    2/0 -4.3833 2 117.3833 4 118.3904 4
+
+Neither passes. Regular split three each way, summary
+four wins with mean 117.38 ms slower. Preserve the sixth
+summary pair including 23655.2599 vs 22580.9924 ms after
+T1024. Cause unknown. No PP change selected. Retire
+both trial paths, retain early output fingerprints in
+the controller for future localization before work gates.
+No change to fixed empty 7 or zero share protections.
+
+Indexed edd269ca56 summary and 9c54cf4414 separately.
+Verified 5dc7525d6f sources and 379fa159f1 manifest.
+Retired 16 files 176514230 bytes in /tmp/strata-row-engine-hrboo0hh.
+Restored previous engine and retained controller output
+digest, thinking boundary and common length against first
+request before accounting. Rebuild and pin for further
+runs. Keep panel and overlay for verifier join work,
+opt and unified fallback. Next control discrepancy needs
+window and prefill localization. Original release hold,
+physical context, RESTORE, agent and model gates remain.
