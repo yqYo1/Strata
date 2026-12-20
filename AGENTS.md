@@ -245,14 +245,22 @@ integration and testing.
   methods from other engines or hardware before selecting another bounded test.
   Keep short-input prefill through the decode weight/cache layout available.
   Retain two useful prefill strategies initially:TTFT-oriented and long-input
-  throughput-oriented. Select them explicitly with one simple argument or
-  variable in the same binary; adopting one must not discard the other.
+  throughput-oriented. Preserve both in the same binary. Use internal
+  dispatch based on request length and measured engine behavior.
   Keep strategy selection distinct from the independently tuned decode path.
-  Design an explicit policy boundary that can later select by request length;
-  keep process environment immutable after runtime initialization. Defer automatic
-  length thresholds and additional strategy levels until after long-prefill
-  and decode tuning. This does not defer long-prefill chunk-size, placement or
-  scheduling tuning. Preserve shared state and the
+  Keep process environment immutable after runtime initialization.
+  Tune and report one common server configuration across tasks. Keep all
+  user-facing startup arguments, environment and request parameters identical
+  across workloads within each arm. Let the engine adapt automatically from
+  runtime metrics without user task selection. Reserve manual switches for
+  controlled diagnostics. Never combine per-task winners as server performance.
+  For every existing and future tuning option whose best setting varies by
+  task, default to dynamic engine selection from runtime metrics. This includes
+  expert exchange frequency and limits. Preserve explicit overrides including off.
+  Use observed draft acceptance for drafter adaptation. Keep the policy portable
+  across interchangeable drafters of the same architecture. Exclude vocabulary
+  statistics, token identities, language and task labels from its decisions.
+  Preserve shared state and the
   physical 262144-context correctness requirements.
   Keep further detailed regression root-cause investigation delegated to the
   specified Luna researchers; Main prioritizes performance implementation and

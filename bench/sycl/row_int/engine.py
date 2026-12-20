@@ -95,13 +95,14 @@ def cached_prefill():
     check(text.count(anchor)==1,"prefill cache boundary")
     return text.replace(anchor,anchor+"""
     if (std::getenv("STRATA_ROW_PREFILL_CACHE")) {
-        if (!row_trial || !m.cache || !m.host_res || m.cache->slots()!=2488)
+        if (!row_trial || !m.cache || !m.host_res || !m.row_loan)
             throw std::runtime_error("row cache geometry");
         // host_res excludes the active tail loan. Check the inverse mapping
         // independently before handing immutable pointers to the prompt.
         int first=0;
-        while (first<2488 && m.cache->device_slot(first)!=m.row_loan) ++first;
-        if (first<128 || first>1425) throw std::runtime_error("row loan boundary");
+        const auto slots=m.cache->slots();
+        while (first<slots && first<=1425 && m.cache->device_slot(first)!=m.row_loan) ++first;
+        if (first<128 || first>1425 || first>=slots) throw std::runtime_error("row loan boundary");
         bool seen[1425]{};
         const uint8_t* kept[40*256]{};
         for (int i=0;i<40*256;++i) {
@@ -284,125 +285,6 @@ static int row_prefill_gate_mode() {
         text=text.replace(k,v)
     return text
 
-def decode_vocab(path):
-    # Two contiguous tile-aligned ranges in the existing output matrix.
-    return patch(path,"window_policy.hpp",[
-        ("namespace strata::core {",r"""
-#include <cmath>
-namespace strata::kernels {
-void b60_mtp_q8_multi_soa_probe(const void*,const void*,float*,int,int,int,void*);
-}
-namespace strata::core {
-static int decode_vocab_mode() {
-    static const int width=[] {
-        auto v=std::getenv("STRATA_ROW_VOCAB");
-        if (!v) return 0;
-        if (*v<'0' || *v>'2' || v[1]) throw std::invalid_argument("draft vocabulary mode");
-        return *v-'0';
-    }();
-    return width;
-}
-static constexpr int decode_vocab_tail=512;
-// Private one-request trial. Reject reuse or another drafter on this thread.
-struct DecodeCoverage {
-    const Dflash2Drafter* owner=nullptr;
-    int64_t last=-1, outside=-1;
-    bool full=false;
-    bool observe(const Dflash2Drafter* d,int64_t pos,int32_t anchor) {
-        if ((owner && owner!=d) || pos<=last || anchor<0 || anchor>=248320)
-            throw std::logic_error("draft coverage input");
-        owner=d;
-        last=pos;
-        if (full || anchor<98304 || anchor>=248320-decode_vocab_tail) return false;
-        full=outside>=0 && pos-outside<=32;
-        outside=pos;
-        return full;
-    }
-};
-static thread_local DecodeCoverage decode_coverage;
-static int decode_vocab_prefix() {
-    return decode_vocab_mode() && !decode_coverage.full ? 98304 : 0;
-}
-"""),
-        ("    if (!exec_[n_new]) {",r"""    if (decode_vocab_mode()==2) {
-        const int64_t pos=pos0+n_new-1;
-        const bool change=decode_coverage.observe(this,pos,anchor);
-        if (change) {
-            cs_->wait_and_throw();
-            for (auto& e : exec_) { delete e; e=nullptr; }
-            std::fprintf(stderr,"ROWFULL %lld\n",(long long)pos);
-        }
-        if (std::getenv("STRATA_ROW_CHECK_VOCAB"))
-            std::fprintf(stderr,"ROWANCHOR %lld %d %d\n",(long long)pos,anchor,decode_vocab_prefix());
-    }
-    if (!exec_[n_new]) {"""),
-        ("        qwen4_decode_head::project(route,",r"""        const int prefix=decode_vocab_prefix(), full=int(n_dvocab_);
-        constexpr int tail=decode_vocab_tail;
-        const int count=prefix+tail;
-        if (prefix) {
-            if (!kQwen4Draft || head_type_!=8 || N_!=2048 || full!=248320 || dvocab_ ||
-                ndraft_!=7 || count*2>full || route!=qwen4_decode_head::Route::native ||
-                !cs_->is_in_order() || b60_cached_mtp_q8_weight(head_w_,full,N_,ndraft_,device_)!=head_w_)
-                throw std::invalid_argument("draft vocabulary layout");
-            auto* suffix=static_cast<const uint8_t*>(head_w_)+size_t(full-tail)*2176;
-            b60_mtp_q8_multi_soa_probe(head_w_,xq_,logits_,N_,prefix,ndraft_,cs_);
-            b60_mtp_q8_multi_soa_probe(suffix,xq_,logits_+7*prefix,N_,tail,ndraft_,cs_);
-            auto* src=logits_;
-            auto* dst=src+7*count;
-            cs_->parallel_for(sycl::range<1>(7*count),[=](sycl::id<1> idx) {
-                int r=idx[0]/count,c=idx[0]%count;
-                dst[idx[0]]=src[c<prefix ? r*prefix+c : 7*prefix+r*tail+(c-prefix)];
-            });
-        } else qwen4_decode_head::project(route,"""),
-        ("        df2_topk(logits_,",r"""        if (std::getenv("STRATA_ROW_VOCAB"))
-            std::fprintf(stderr,"ROWVOCAB %d %d %d %d\n",prefix,full,ndraft_,int(route));
-        if (prefix) {
-            df2_topk(logits_+7*count,count,nullptr,ndraft_,topscratch_,topval_,toptok_,cs_);
-            auto* ids=toptok_;
-            cs_->parallel_for(sycl::range<1>(7*kDf2TopK),[=](sycl::id<1> idx) {
-                if (ids[idx[0]]>=prefix) ids[idx[0]]+=full-count;
-            });
-        } else df2_topk(logits_,"""),
-        ("    transfer.complete = true;\n    for (int i = 0; i < kDrafts; ++i)",r"""    transfer.complete = true;
-    if (decode_vocab_prefix() && std::getenv("STRATA_ROW_CHECK_VOCAB")) {
-        using namespace kernels;
-        const int prefix=decode_vocab_prefix(), full=int(n_dvocab_), count=prefix+decode_vocab_tail;
-        std::vector<float> sub(7*count), ref(7*full);
-        int ids[7*kDf2TopK];
-        float values[7*kDf2TopK];
-        cs_->memcpy(sub.data(),logits_+7*count,sub.size()*4).wait_and_throw();
-        cs_->memcpy(ids,toptok_,sizeof(ids)).wait_and_throw();
-        cs_->memcpy(values,topval_,sizeof(values)).wait_and_throw();
-        qwen4_decode_head::project(qwen4_decode_head::Route::native,head_type_,head_w_,xq_,
-                                   logits_,N_,full,ndraft_,cs_);
-        cs_->memcpy(ref.data(),logits_,ref.size()*4).wait_and_throw();
-        for (int r=0;r<7;++r) {
-            auto* a=sub.data()+r*count;
-            auto* b=ref.data()+r*full;
-            if (std::memcmp(a,b,4*prefix) ||
-                std::memcmp(a+prefix,b+full-decode_vocab_tail,4*decode_vocab_tail))
-                throw std::runtime_error("draft vocabulary logits");
-            int better=0;
-            const int last=(r+1)*kDf2TopK-1;
-            for (int j=r*kDf2TopK;j<=last;++j) {
-                int id=ids[j];
-                if (id<0 || id>=full || (id>=prefix && id<full-decode_vocab_tail) ||
-                    values[j]!=b[id] || (j%kDf2TopK && (values[j]>values[j-1] ||
-                    (values[j]==values[j-1] && id<=ids[j-1]))))
-                    throw std::runtime_error("draft vocabulary mapping");
-            }
-            for(int i=0;i<count;++i) {
-                if (!std::isfinite(a[i])) throw std::runtime_error("draft vocabulary nonfinite");
-                int id=i<prefix ? i : i+full-count;
-                better+=a[i]>values[last] || (a[i]==values[last] && id<ids[last]);
-            }
-            if (better!=kDf2TopK-1) throw std::runtime_error("draft vocabulary top-k");
-        }
-        std::fprintf(stderr,"ROWVOCABCHECK %d\n",count);
-    }
-    for (int i = 0; i < kDrafts; ++i)""")])
-
-
 def sources():
     import pv_heads
     attention=CORE.parent/"kernels/cuda/qsa_prompt_attn_esimd.dp.cpp"
@@ -417,7 +299,6 @@ def sources():
     group="int64_t gy, float* dst_buf) {"
     wait="    if (wait_failed(pos0, T, G, false, err)) return false;"
     return {
-        CORE/"dflash2.cpp":decode_vocab(CORE/"dflash2.cpp"),
         attention:pv_heads.render(attention),
         PREFILL:gate_scratch(trace_chunks(timed_prefill(cached_prefill()))),
         CORE.parent/"program/generate.cpp":patch(CORE.parent/"program/generate.cpp","window_policy.hpp",[
@@ -441,8 +322,15 @@ def sources():
              " if (limit < 0) limit = o.adapt_swaps;\n            if (!pending.empty()) return true;"),
             ("if ((int) swaps.size() > o.adapt_swaps) swaps.resize((size_t) o.adapt_swaps);\n            static const bool decode_swaps",
              "if ((int) swaps.size() > limit) swaps.resize((size_t) limit);\n            static const bool decode_swaps"),
+            ("    Options o;", "    Options o; bool fixed_interval=false, fixed_cap=false;"),
+            ('o.adapt_every = std::atoi(next("--adapt-every"));',
+             '{ fixed_interval=true; o.adapt_every = std::atoi(next("--adapt-every")); }'),
+            ('o.adapt_swaps = std::atoi(next("--adapt-swaps"));',
+             '{ fixed_cap=true; o.adapt_swaps = std::atoi(next("--adapt-swaps")); }'),
             ("int64_t draft_offered = 0, draft_accepted = 0;",
-             "row_engine::WindowPolicy row_policy; int64_t draft_offered = 0, draft_accepted = 0;"),
+             """row_engine::WindowPolicy row_policy(row_engine::active() && use_df2 && !remote_opt &&
+                 !o.adapt_async && !o.suffix_draft && !o.lookup_chain && !o.batch && o.pipeline_windows<=0);
+             int64_t draft_offered = 0, draft_accepted = 0;"""),
             ("""if (!drive.d.usage.empty() && !ajob && pending.empty() && ((rounds + 1) % o.adapt_every) == 0) {
                     auto usnap = snapshot_usage();
                     if (sycl_mirror_adapt()) adapt_ok = adapt(usnap);
@@ -451,14 +339,17 @@ def sources():
                 const int row_limit = row_policy.setting ?
                     row_policy.decide(prefix.accepted, T-1, ready_row && use_df2 && !remote_opt &&
                                       o.adapt_every == 1 && o.adapt_swaps == 96) :
-                    (ready_row && ((rounds + 1) % o.adapt_every) == 0 ? o.adapt_swaps : 0);
+                    row_policy.automatic ?
+                    row_policy.update(prefix.accepted,T-1,o.adapt_every,o.adapt_swaps,
+                                      fixed_interval,fixed_cap,ready_row) :
+                    (ready_row && o.adapt_every>0 && ((rounds + 1) % o.adapt_every) == 0 ? o.adapt_swaps : 0);
                 if (row_limit) {
                     auto usnap = snapshot_usage();
                     if (sycl_mirror_adapt()) adapt_ok = adapt(usnap, row_limit);
                     else adapt_thr = std::thread([&, row_limit, u = std::move(usnap)] {"""),
             ("                        adapt_ok = adapt(u);","                        adapt_ok = adapt(u, row_limit);"),
             ("                if (first_window || head_only) T = 1;", """                bool row_extended = false;
-                if (row_policy.keep_first && T == 1 && !first_window && !head_only &&
+                if (row_policy.keep_first() && T == 1 && !first_window && !head_only &&
                     remaining >= 2 && p + 2 <= o.max_context && use_df2 && draft_on &&
                     S_mtp >= 2 && !dfr_lookup && !o.suffix_draft && !o.lookup_chain) {
                     T = 2;
