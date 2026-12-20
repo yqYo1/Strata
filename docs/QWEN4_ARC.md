@@ -35783,3 +35783,29 @@ for dispatch. Recheck at next placement decision. Physical
 context, RESTORE, model quality, 65-hit and 1807-token
 discrepancies, agent, replacement drafter and mixed-server
 qualification remain open as in Admission trial closure.
+
+##### Equal-size slot replay
+
+The serial host loop in SYCL generate.cpp at 9461 ranks within
+one layer. Preserve score, admission, decay, maximum transfers,
+initial placement and demand from Paired scoring live results.
+Recover the 1b216cf8fe controller build and extend baseline
+replay with adjacent groups of 2, 4, 8 or 35 layers starting
+at 0 and 5, clipped at record size boundaries. Test always
+then only after four consecutive completed low decisions with
+full history, using the current decision for the following
+exchange. Moved slots persist across recovery. For each width
+compare against 1 and compare gated to ungated. Verify all
+baseline slots, moves, work, previous routes and IDs first.
+Require unchanged regular work or no additional logical
+payload, jobs or requested transfers. On both prose traces
+require reduced logical bytes and jobs, <=5% additional
+requested transfer bytes, no increase in summed ceil(jobs/6)
+per layer-window, and <=5% increase in summed window peak
+layer bytes. Rank passing cases by combined prose payload
+then requested bytes. Six-way rounds and peak demand are
+proxies only. Record split and whole layer counts and largest
+single-layer total. No actual cross-layer writes until slot
+layout, cache ownership and handoff are validated. Build
+private G25 as at 1b216cf8fe on published HEAD, pin prior
+to audit and review products on failure or completion.
