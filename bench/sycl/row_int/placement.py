@@ -313,7 +313,11 @@ def trial(profile,wire,cache=None,adapt=0,audit=False,native=False,swaps=96,prof
             child.update(STRATA_ROW_POOL_CHECK="1",STRATA_DOORBELL_CHECK="1",
                          UR_ENABLE_LAYERS="UR_LAYER_PARAMETER_VALIDATION")
     if server is not None:
-        arm,configs,alternate,ordinal,record_path,service=server
+        arm,configs,alternate,ordinal,record_path,service,decay=server
+        if decay is not None:
+            check("--adapt-decay" not in args,"decay override")
+            if decay:
+                args+=["--adapt-decay",decay]
         if service in (0,1):
             child["STRATA_ROW_SERVICE"]=str(service)
         if record_path:
@@ -334,7 +338,7 @@ def trial(profile,wire,cache=None,adapt=0,audit=False,native=False,swaps=96,prof
             del args[i:i+2]
         check(wire.startswith(b"GEN 4096 temperature=0 ") and wire.endswith(b"\nQUIT\n") and wire.count(b"\n")==2,"wire settings")
         sig=hashlib.sha256(json.dumps([list(map(str,args)),child,"GEN 4096 temperature=0"],sort_keys=True).encode()).hexdigest()
-        check(configs.setdefault((arm,ordinal,report,bool(record_path),service),sig)==sig,"inconsistent server settings")
+        check(configs.setdefault((arm,ordinal,report,bool(record_path),service,decay),sig)==sig,"inconsistent server settings")
         print("settings",arm,report,sig,flush=True)
     if native:
         from capture import BUILD
@@ -351,6 +355,8 @@ def trial(profile,wire,cache=None,adapt=0,audit=False,native=False,swaps=96,prof
           not re.search(rb"validation.*error|checksum mismatch|device lost",r.stderr,re.I),"engine")
     if server and record_path:
         recorded=decode_route_check(record_path,loans)
+        if decay is not None:
+            check_decay(loans,r.stderr)
     if "STRATA_ROW_TRACE_CHUNKS" in child:
         sb=[tuple(map(int,m)) for m in re.findall(rb"^ROWSB (\d+) (\d+) (\d+)$",r.stderr,re.M)]
         print("PLE",inner,cap_ple,len(sb),sb[:4],flush=True)
@@ -706,6 +712,35 @@ def decode_route_check(path,state):
     return visits,entries,hits
 
 
+def check_decay(state,log):
+    words=memoryview(state["route_words"]).cast("I")
+    i=40*256
+    requests=hashlib.sha256(words[:i])
+    misses=jobs=reads=payload=0
+    hist=[]
+    while i<len(words):
+        layer,n=divmod(words[i],256)
+        block=words[i+1:i+n+1]
+        requests.update(bytes([layer,n]))
+        requests.update(bytes(v&255 for v in block))
+        freq={}
+        for v in block:
+            if v<256:
+                freq[v]=freq.get(v,0)+1
+        if freq:
+            hist.append((len(freq),len(freq),sum(freq.values())))
+            jobs+=len(freq)
+            misses+=sum(freq.values())
+            count=sum((r+1)//2 for r in freq.values())
+            reads+=count
+            payload+=count*(1677312 if layer<5 else 1939456)
+        i+=1+n
+    observed=[tuple(map(int,m)) for m in re.findall(rb"^ROWPOOL (\d+) (\d+) (\d+)$",log,re.M)]
+    check(hist==observed,"grouped CPU work")
+    state["demand"]=requests.hexdigest()
+    print("demand",state["demand"],misses,jobs,reads,payload,flush=True)
+
+
 def verify_service(log,mode,n,windows,state):
     import math
     from statistics import median
@@ -779,30 +814,40 @@ def common_series(paths,baseline,summary,folder):
         baseline=stamp(paths)
     compare_ordinal=os.getenv("STRATA_ROW_COMPARE_ORDINAL")=="1"
     compare_routes=os.getenv("STRATA_ROW_RECORD_ROUTES")=="1"
+    screen=os.getenv("STRATA_ROW_DECAY_SCREEN")=="1"
     compare_service=os.getenv("STRATA_ROW_COMPARE_SERVICE")=="1"
     check(not compare_service or (not compare_routes and not compare_ordinal and selector is None),"service selector")
     check(not (compare_ordinal and compare_routes) and
           (not (compare_ordinal or compare_routes) or selector is None),"fixed selector")
-    for code in ("8920122102" if compare_service else "8C" if compare_routes else "8901101001" if compare_ordinal else "B" if selector in ("1","0") else "89AB0132120323103021"):
+    if screen:
+        check(not (compare_service or compare_routes or compare_ordinal or selector),"decay selector")
+    demand={}
+    for code in ("89AB" if screen else "8920122102" if compare_service else "8C" if compare_routes else "8901101001" if compare_ordinal else "B" if selector in ("1","0") else "89AB0132120323103021"):
         label_id=int(code,16)
         service=label_id%8 if compare_service else None
-        arm=3 if compare_service or compare_ordinal or compare_routes else label_id%8
+        decay=("","0.50","0.85","0.95")[label_id-8] if screen else None
+        arm=3 if screen or compare_service or compare_ordinal or compare_routes else label_id%8
         trace=compare_routes and label_id>=12
-        record_path=folder/"decisions" if (compare_service or compare_routes) and label_id>=8 else None
+        record_path=folder/"decisions" if (screen or compare_service or compare_routes) and label_id>=8 else None
         # Keep the alternate-selector portability replay on its original path.
         ordinal=label_id%8 if compare_ordinal else (None if selector in ("1","0") else 1)
         audit=label_id>=8 and not trace
         for label,wire,expected in tasks:
-            state=states[label]
+            state=states[label].setdefault(decay,{}) if screen else states[label]
             verify()
             check(stamp(paths)==baseline,"assets")
             print("launch",label,label_id,"trace" if trace else "audit" if audit else "profile" if service in (0,1) else "clean",flush=True)
-            (_,tokens,drafts,total,gpu),hits=trial(PROFILE,wire,2447,4,swaps=16,pool_mode=4,
+            (_,tokens,drafts,total,gpu),hits=trial(PROFILE,wire,2447,4,swaps=96 if screen else 16,profile_swaps=screen,profile_time=screen,pool_mode=4,
                 confidence="0.4",reuse=True,readback=audit,pv=2 if audit else 1,chunk_case=2,
                 loans=state,cap_ple=True,gate=2,report=2 if audit else 1,words=2,upload=2,
-                first_stage=2,extension=int(arm<3),short=3,empty=7,server=(arm,config,alternate,ordinal,record_path,service))
+                first_stage=2,extension=int(arm<3),short=3,empty=7,server=(arm,config,alternate,ordinal,record_path,service,decay))
             data=hashlib.sha256(b",".join(tokens)).hexdigest()
             print("sample",len(tokens),data,*map(int,drafts),hits,int(total),len(gpu),flush=True)
+            if screen:
+                current=(data,drafts,total,len(gpu),state["demand"])
+                check(demand.setdefault(label,current)==current,"changed expert demand")
+                if not decay:
+                    check(hits=={"regular":530276,"summary":917363,"ja":898685}[label],"reference hits")
             if compare_service:
                 expected_work={"regular":(1570,1584,530276,582080,235),
                                "summary":(1784,2718,917363,1224640,1109),
@@ -813,7 +858,7 @@ def common_series(paths,baseline,summary,folder):
                   stamp(paths)==baseline,"prior IDs and repeated work")
     verify()
     check(all("service_previous" not in v for v in states.values()),"unpaired sample")
-    check(len(config)==(5 if compare_service else 2 if compare_routes else 4 if compare_ordinal else 1 if selector in ("1","0") else 8),"arms")
+    check(len(config)==(4 if screen else 5 if compare_service else 2 if compare_routes else 4 if compare_ordinal else 1 if selector in ("1","0") else 8),"arms")
     print("COMMON PASS",flush=True)
 
 

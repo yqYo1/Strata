@@ -34918,3 +34918,24 @@ other CPU run intervals alone averaged 14.71 s. Investigate
 reducing nonresident jobs with the existing route recorder.
 Keep this build only for capturing the matching control routes
 for offline placement simulation, then retire.
+
+##### Usage decay and nonresident work
+
+Use cffb52ead1 from the service comparison for both control
+capture and direct counterfactual replay through the real
+placement code. No service switch or gain. Same common setup
+and assets as a066e8bfdf, STRATA_ROW_DECAY_SCREEN=1 instead
+of STRATA_ROW_COMPARE_SERVICE. Audit only 8 default (0.7),
+9 0.50, A 0.85, B 0.95. One independent process each for
+regular, summary and Japanese per arm. Exchange interval and
+cap remain automatic. These are probes of recency, no
+task-specific deployment settings. Verify grouped CPU job
+shapes against every recorded route. Require identical initial
+placement, ordered expert demand, drafts, generated IDs and
+window totals between arms. Compare requested swap bytes,
+nonresident jobs and logical expert record bytes counting
+one read per pair or single tail. No bus or speed inference.
+Require lower job count and logical bytes with no additional
+swap bytes in each task for a general recommendation. Report
+tradeoffs separately. Stop on guard or consistency failure.
+Review build after this bounded screen.
