@@ -3,6 +3,7 @@
 #include "strata/kernels/cpu/pool.hpp"
 #include "../../../include/strata/sycl/qwen4_row_decode.hpp"
 #include <atomic>
+#include <chrono>
 #include <cstdio>
 #include <cstring>
 #include <cstdlib>
@@ -11,6 +12,7 @@
 #include <memory>
 
 namespace row_engine {
+thread_local DecodeService* decode_service=nullptr;
 using namespace strata::sycl_backend::qwen4_row;
 bool active() {
     static const bool enabled=[] {
@@ -95,6 +97,7 @@ struct Task {
 struct Batch {
     int layer;
     cpu::ExpertJobMulti* jobs;
+    bool gain=false;
     std::atomic<bool> failed{false};
     Task tasks[64];
 };
@@ -163,8 +166,13 @@ static void columns(Columns& group,int job,int index,int t,decode::Workspace& w)
         for(int r=0;r<N;++r)
             decode::decode_prepare(2048,static_cast<const float*>(j.nact[t+r]),sign,
                 float(1./std::sqrt(2048.)),w.rotated,w.a+r*2048,&w.step[r]);
-        decode::project_rows<N>(gate,w,w.gate,w.a,w.step);
-        decode::project_rows<N>(up,w,w.up,w.a,w.step);
+        if(N==2 && group.batch.gain) {
+            decode::project_rows<2,true>(gate,w,w.gate,w.a,w.step);
+            decode::project_rows<2,true>(up,w,w.up,w.a,w.step);
+        } else {
+            decode::project_rows<N>(gate,w,w.gate,w.a,w.step);
+            decode::project_rows<N>(up,w,w.up,w.a,w.step);
+        }
         for(int i=0;i<N*gate.n;++i)
             if(!std::isfinite(w.gate[i])) throw std::range_error("row column gate");
         for(int r=0;r<N;++r)
@@ -268,8 +276,21 @@ bool serve(cpu::ExpertPool& pool,int layer,cpu::ExpertJobMulti* jobs,int count) 
     Batch batch;
     batch.layer=layer;
     batch.jobs=jobs;
+    auto* service=decode_service;
+    int pairs=0;
+    if(service && layer>=5 && count<=3 && mode==4) {
+        for(int i=0;i<count;++i) pairs+=jobs[i].nt/2;
+        batch.gain=service->gain;
+    }
     if(mode==4) {
-        if(count<=3) split_columns(pool,batch,count,audit);
+        if(pairs) {
+            using Clock=std::chrono::steady_clock;
+            auto start=Clock::now();
+            split_columns(pool,batch,count,audit);
+            service->ns+=std::chrono::duration_cast<std::chrono::nanoseconds>(Clock::now()-start).count();
+            ++service->batches;
+            service->pairs+=pairs;
+        } else if(count<=3) split_columns(pool,batch,count,audit);
         else pool.run_range(count,whole,&batch);
         if(audit && !batch.failed.load()) {
             for(int i=0;i<count;++i) batch.tasks[i]={i,0,jobs[i].nt};

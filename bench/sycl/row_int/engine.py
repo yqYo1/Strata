@@ -326,6 +326,26 @@ def sources():
         attention:pv_heads.render(attention),
         PREFILL:gate_scratch(trace_chunks(timed_prefill(cached_prefill()))),
         CORE.parent/"program/generate.cpp":patch(CORE.parent/"program/generate.cpp","window_policy.hpp",[
+            ("                const Clock::time_point tw0 = Clock::now();",r"""                static const char* service_mode=std::getenv("STRATA_ROW_SERVICE");
+                row_engine::DecodeService service;
+                DecSnap service_base{};
+                if(service_mode) {
+                    if(!row_policy.automatic || (*service_mode!='0' && *service_mode!='1') ||
+                       service_mode[1] || row_engine::decode_service) std::abort();
+                    service.gain=(*service_mode-'0') ^ ((uint32_t(dec_windows)*2654435769u)>>31);
+                    service_base=dec_snap();
+                    row_engine::decode_service=&service;
+                }
+                const Clock::time_point tw0 = Clock::now();"""),
+            ("                const Clock::time_point tw1 = Clock::now();",r"""                const Clock::time_point tw1 = Clock::now();
+                if(service_mode) {
+                    row_engine::decode_service=nullptr;
+                    const auto end=dec_snap();
+                    std::fprintf(stderr,"ROWSERVICE %lld %d %d %d %d %d %lld %.6f %.6f %.6f %.6f\n",
+                        (long long)dec_windows,int(T),int(prefix.accepted),int(service.gain),service.batches,
+                        service.pairs,(long long)service.ns,end.run-service_base.run,end.pool-service_base.pool,
+                        end.wait-service_base.wait,std::chrono::duration<double,std::milli>(tw1-tw0).count());
+                }"""),
             ("drive.d.pcie_num = std::max(0, std::min(256, (int) (req_pcie_frac * 256.0 + 0.5)));",
              """if (std::getenv("STRATA_ROW_EMPTY") &&
                 (req_pcie_frac != 0.0 || o.pcie_frac != 0.0 || o.pcie_frac_auto ||

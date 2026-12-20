@@ -34755,3 +34755,25 @@ at the next service decision. The prior 65-hit and 1807-token
 discrepancies, replacement drafter, long context and RESTORE,
 mixed requests, agent and whole-model quality checks from
 Register input trial closure remain open.
+
+##### Split gain concurrent service attribution
+
+70d1cd76af found 5357 eligible pairs on summary and 5416 on
+Japanese with large process variation. Recover the owned
+fea03be0ed gain on the same paired split shapes only. Build a
+diagnostic using opposite per-window schedules in independent
+processes. No sampling or language inputs to production policy.
+Private G25 engine.py with published HEAD, rebuild all trial units.
+No PP instrumentation. Retain for the attribution comparison
+only and review on failure.
+
+The request thread brackets the same ver.run through prefix
+check as dt_run. ms_wait spans host polling up to receipt,
+ms_pool the following callback through publication, including
+any nested host gather. Neither is GPU service time. ms_run is
+the nested host job execution interval c3..c4. Within that,
+measure only the two split column stages together including
+their worker synchronization when at least one pair is eligible.
+Do not add nested times. Report unclassified verifier residual
+separately. Use controls with no observation to bound perturbation.
+No performance advancement from attribution alone.
