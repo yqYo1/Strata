@@ -32993,3 +32993,14 @@ in /tmp/strata-row-engine-vyxzefoi. Retain G25 panel and
 overlay for denser coverage trigger tests. Rebuild and pin.
 Opt reference, unified fallback, original 1807 localization,
 agent, RESTORE, physical context and quality holds remain.
+
+##### Dense anchor coverage build
+
+99187d868b measured 765 ms lost on English summary with
+two out-of-range anchors at distance up to 32. Japanese
+body had 500 excluded IDs over 1326. Test five anchors
+in the same span. Keep two and both fixed ranges as
+controls. Same one-request host implementation and G25
+private build recipe with published HEAD. No PP changes.
+Verify the rolling history independently with position
+filtering. Review products after comparisons or failure.

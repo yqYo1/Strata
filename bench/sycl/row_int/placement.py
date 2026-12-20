@@ -564,22 +564,22 @@ def trial(profile,wire,cache=None,adapt=0,audit=False,native=False,swaps=96,prof
         switches=list(map(int,re.findall(rb"^ROWFULL (\d+)$",r.stderr,re.M)))
         anchors=[tuple(map(int,v)) for v in re.findall(rb"^ROWANCHOR (\d+) (\d+) (\d+)$",r.stderr,re.M)]
         used=list(map(int,re.findall(rb"^ROWVOCABCHECK (\d+)$",r.stderr,re.M)))
-        check(len(switches)<=int(head==2) and loans.setdefault(("switch",head),switches)==switches,"switch")
+        check(len(switches)<=int(head>=2) and loans.setdefault(("switch",head),switches)==switches,"switch")
         expected={98304,0} if switches else {98304 if head else 0}
         check(set(made)=={(w,248320,7,0) for w in expected},"draft shape")
         reduced=(len(gpu)-1) if head else 0
-        if report==2 and head==2:
+        if report==2 and head>=2:
             check(len(anchors)==len(gpu)-1 and anchors[0][0]==32768,"anchor count")
             prior=32767
-            outside=-1
+            outside=[]
             replay=[]
             reduced=0
             for pos,anchor,width in anchors:
                 check(1<=pos-prior<=8 and anchor==int(tokens[pos-32768]),"anchor ID")
                 if not replay and 98304<=anchor<247808:
-                    if outside>=0 and pos-outside<=32:
+                    outside=[v for v in outside if v>=pos-32]+[pos]
+                    if len(outside)>=(2 if head==2 else 5):
                         replay.append(pos)
-                    outside=pos
                 check(width==(0 if replay else 98304),"width replay")
                 reduced+=int(bool(width))
                 prior=pos
@@ -745,7 +745,7 @@ def main():
                 order=[(v,"0.4",False,8<=i<12) for i,v in enumerate(
                     list(range(8,16))+list(map(int,"0770"+clean)))]
             if head_test:
-                order=[(int(v,16),"0.4",False,False) for v in "89A"+"012120201210102021"]
+                order=[(int(v,16),"0.4",False,False) for v in "89AB"+"0132120323103021"]
         if dynamic:
             arms=[0,1,2,3,4]
             order=[(arm,"0.4",False,i<len(arms)) for i,arm in enumerate(arms+arms+arms[::-1])]

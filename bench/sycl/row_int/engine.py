@@ -297,7 +297,7 @@ static int decode_vocab_mode() {
     static const int width=[] {
         auto v=std::getenv("STRATA_ROW_VOCAB");
         if (!v) return 0;
-        if (*v<'0' || *v>'2' || v[1]) throw std::invalid_argument("draft vocabulary mode");
+        if (*v<'0' || *v>'3' || v[1]) throw std::invalid_argument("draft vocabulary mode");
         return *v-'0';
     }();
     return width;
@@ -306,7 +306,7 @@ static constexpr int decode_vocab_tail=512;
 // Private one-request trial. Reject reuse or another drafter on this thread.
 struct DecodeCoverage {
     const Dflash2Drafter* owner=nullptr;
-    int64_t last=-1, outside=-1;
+    int64_t last=-1, outside[4]={-1,-1,-1,-1};
     bool full=false;
     bool observe(const Dflash2Drafter* d,int64_t pos,int32_t anchor) {
         if ((owner && owner!=d) || pos<=last || anchor<0 || anchor>=248320)
@@ -314,8 +314,10 @@ struct DecodeCoverage {
         owner=d;
         last=pos;
         if (full || anchor<98304 || anchor>=248320-decode_vocab_tail) return false;
-        full=outside>=0 && pos-outside<=32;
-        outside=pos;
+        const int64_t oldest=outside[decode_vocab_mode()==2 ? 3 : 0];
+        full=oldest>=0 && pos-oldest<=32;
+        for (int i=0;i<3;++i) outside[i]=outside[i+1];
+        outside[3]=pos;
         return full;
     }
 };
@@ -324,7 +326,7 @@ static int decode_vocab_prefix() {
     return decode_vocab_mode() && !decode_coverage.full ? 98304 : 0;
 }
 """),
-        ("    if (!exec_[n_new]) {",r"""    if (decode_vocab_mode()==2) {
+        ("    if (!exec_[n_new]) {",r"""    if (decode_vocab_mode()>=2) {
         const int64_t pos=pos0+n_new-1;
         const bool change=decode_coverage.observe(this,pos,anchor);
         if (change) {
