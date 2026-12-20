@@ -745,8 +745,7 @@ def common_series(paths,baseline,summary,folder):
     check(not repeat_avx or compare_avx,"rotation repeat mode")
     if compare_avx: order="1001011001101001" if repeat_avx else "89CD01101001"
     if avx_trial=="auto":
-        check(not repeat_avx,"automatic input order")
-        order="89CD1001011001101001"
+        order="0110100110010110" if repeat_avx else "89CD1001011001101001"
     for code in order:
         label_id=int(code,16)
         arm=3 if comparisons else label_id%8

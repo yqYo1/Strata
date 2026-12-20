@@ -34336,3 +34336,16 @@ Even C++ with three changed visits gained 118 ms on average.
 System CPU/IO pressure varied during execution. Attribution unknown.
 Repeat with reversed clean order before considering further use.
 No production change.
+
+##### Acceptance selected AVX input replication
+
+Reuse c926fb5ad8 and the acceptance comparison setup and assets
+unchanged. Set STRATA_ROW_REPEAT_AVX=1 with STRATA_ROW_COMPARE_AVX=auto.
+Only clean reversed order 0110100110010110, 48 independent
+processes, same tasks each round. Require the two clean setting
+digests from 9089960621, all prior work and IDs. Stop on guard
+failure. Same standalone mean and paired win criteria as before
+for generation and first T through DONE. Show median paired
+deltas as sensitivity checks and PP separately. No exclusions
+or additional retries on timing variability. Review the private
+build and source on failure or completion. No production adoption.
