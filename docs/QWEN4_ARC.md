@@ -34980,3 +34980,14 @@ despite 121 additional missed entries. Summary requested
 acceptance workloads on jobs and payload up to the edge of
 the screen. Use the same build for an immediate upper range
 sweep to locate the crossover, then retire.
+
+##### Upper usage decay comparison
+
+Repeat the 3fb8a1da25 screen with the identical cffb52ead1
+build, inputs, controls, environment and stop rules. 8 default,
+9 0.98, A 0.99, B 1.0 (no decay). Require repeated reference
+route digests and identical demand to 907a0fcbd0. Same gate
+against default and compare each adjacent increment including
+0.95. Check turnover against total swap requests. Do not
+adopt unbounded history from a single-request screen. Review
+and retire private build after this comparison or on failure.

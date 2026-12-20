@@ -825,7 +825,7 @@ def common_series(paths,baseline,summary,folder):
     for code in ("89AB" if screen else "8920122102" if compare_service else "8C" if compare_routes else "8901101001" if compare_ordinal else "B" if selector in ("1","0") else "89AB0132120323103021"):
         label_id=int(code,16)
         service=label_id%8 if compare_service else None
-        decay=("","0.50","0.85","0.95")[label_id-8] if screen else None
+        decay=("","0.98","0.99","1.0")[label_id-8] if screen else None
         arm=3 if screen or compare_service or compare_ordinal or compare_routes else label_id%8
         trace=compare_routes and label_id>=12
         record_path=folder/"decisions" if (screen or compare_service or compare_routes) and label_id>=8 else None
