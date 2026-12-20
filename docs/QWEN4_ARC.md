@@ -32007,3 +32007,22 @@ operation. Guard the request, graph mode and every host
 plan before publication. Private row-v1 only. No PP edits.
 Own engine.py patches on pinned Niko G25. Build published
 HEAD and review products at comparison end or failure.
+
+##### Zero-share comparison
+
+Build 8b3be2c79c7c3ebcf9de94a8e8c9ad43cf285306 167382104 bytes
+9d652777b8fe7025b4ad3de1f8ccf81a71e07add09c2ceb3dabe4ab2b6cb726a.
+Published placement.py reuse empty, same as 53cb30dd20
+arm 1 with CPU mode 4, queue and short 3. Summary then
+regular. Independent processes, audit 0..7 (+8) with
+CPU replay, GPU projection checks and PP checksums.
+Profile 0770 (flag mean overhead over 3%). Clean
+01726354 45362710 43562017 71026534. Stop on any
+coverage, execution, graph path, ID, packing, placement
+or replay error. Complete both regardless of speed.
+Compare each mask against zero and each single bit
+against its absence at all other bit settings within
+blocks. Require lower mean generation and T1-DONE
+with three wins of four each per contrast. Report PP
+separately. Prefer 7 for further testing if it passes
+against zero on both. Review products on failure or end.
