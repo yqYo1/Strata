@@ -35648,3 +35648,11 @@ published commit with dependency digest
 9fd6a8d08694bfb43c3652c89a1e6f37f9039c3c27564a98940a925abddd7a54.
 Require all checks including first possible switch after 19,
 high recovery and reset. Verify then remove temporary binary.
+
+40f972a0ec passed ten 112-step transition checks and the
+19-window startup, recovery and disabled-policy cases.
+Verified and removed /tmp/tmp.PhzXwoqQKb/check 20528 bytes
+2def38c62a598212fb4cfd956edb25e8305dabe8fc5dcca4dd98f83e8ea11ebe
+and directory. Selector only. Next wire to serial decode usage
+in expert_source with a request-scoped control, preserve prefill
+and verify both arms against the six live/replayed work totals.
