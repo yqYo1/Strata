@@ -33651,3 +33651,16 @@ saving 148.35 ms vs mean 480.3 ms. No hardware latency claim.
 Use the ordinal path in the next common experiments. Gains
 are small relative to the remaining low-acceptance gap.
 No server or physical context adoption.
+
+Indexed 5a30773973. Verified the 21b1cef845 source, recipe
+and 97374d2ea8 manifest and removed 18 files (176945756 bytes)
+from /tmp/strata-row-engine-eqx12ti6. Select ordinal in common
+experiments, preserving alternate selector audit settings.
+Only common automatic arm 3 was measured. Rebuild for the next
+comparison. The host in expert_source currently snapshots all
+mapped activation rows even when all ranks are resident. Test
+limiting that copy to CPU rows before plan publication. Keep
+the G25 panel and overlay for this work plus the opt and
+unified fallbacks. Physical contexts, RESTORE, agent, mixed
+requests, independent drafters, 1807 localization and whole-model
+quality remain open.

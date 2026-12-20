@@ -690,7 +690,8 @@ def common_series(paths,baseline,summary):
     for code in ("8901101001" if compare_ordinal else "B" if selector in ("1","0") else "89AB0132120323103021"):
         label_id=int(code,16)
         arm=3 if compare_ordinal else label_id%8
-        ordinal=label_id%8 if compare_ordinal else None
+        # Keep the alternate-selector portability replay on its original path.
+        ordinal=label_id%8 if compare_ordinal else (None if selector in ("1","0") else 1)
         audit=label_id>=8
         for label,wire,expected in tasks:
             state=states[label]
