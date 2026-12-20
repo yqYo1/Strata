@@ -33803,3 +33803,23 @@ retained. Next examine repeated 2048-wide CPU activation
 preparation in split_columns with low-overhead route evidence.
 Physical contexts, RESTORE, agent, mixed requests, alternative
 drafters, 1807 localization and whole-model quality remain open.
+
+##### Shared CPU split input build
+
+The previous snapshot audits counted 9103 CPU entries on
+regular in one to three job visits. Each such entry performs
+the 2048-wide rotation and A8 conversion on 6, 3 or 2 workers
+before gate and up. Test preparing it once per job entry
+before starting the six column tasks. Keep the existing
+projected rows, paired ordering, 512-wide down transform,
+whole jobs and mapped snapshot. Include serial preparation and
+cache sharing costs. Local host implementation only. Audit
+against the unmodified whole worker for every CPU result.
+
+To investigate the earlier unmatched 65 hits, add a bounded
+serial route recorder shared by both arms. Keep initial slot
+map and per-layer ordered ID and slot entries before plan
+publication, flush after DONE only. Compare at fixed observer
+settings, with unobserved timing separate. Private engine.py
+build at published HEAD with G25 panel and prior overlay.
+Review after matched comparison or failure.

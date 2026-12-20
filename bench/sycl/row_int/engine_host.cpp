@@ -22,6 +22,42 @@ bool active() {
     return enabled;
 }
 
+// One serial verifier on this private path. Only store while the host
+// owns the plan. Defer file I/O until after DONE has been flushed.
+static constexpr size_t route_capacity=1u<<21;
+static uint32_t routes[route_capacity];
+static size_t used=0;
+static const char* route_path() {
+    static const char* path=std::getenv("STRATA_ROW_ROUTE_FILE");
+    return path;
+}
+
+void decode_routes(int layer,int n,const int32_t* ids,const int32_t* kind,const int32_t* slots) {
+    if(!route_path()) return;
+    if(!slots || n<8 || n>64 || n%8 || layer<0 || layer>=40) std::abort();
+    if(!used) {
+        if(layer) std::abort();
+        std::memcpy(routes,slots,40*256*sizeof(int32_t));
+        used=40*256;
+    }
+    if(used+1+n>route_capacity) std::abort();
+    routes[used++]=layer*256+n;
+    for(int i=0;i<n;++i) {
+        if(unsigned(ids[i])>=256 || (kind[i]!=0 && kind[i]!=-1)) std::abort();
+        const auto slot=slots[layer*256+ids[i]];
+        if(slot>=65535 || (slot>=0)!=(kind[i]==0)) std::abort();
+        routes[used++]=unsigned(ids[i]) | (slot>=0 ? (unsigned(slot)+1)<<8 : 0);
+    }
+}
+
+void finish_decode_routes() {
+    if(!route_path()) return;
+    auto f=std::fopen(route_path(),"wbx");
+    if(!f || !used || std::fwrite(routes,sizeof(uint32_t),used,f)!=used || std::fclose(f))
+        std::abort();
+    used=0;
+}
+
 std::string root() {
     auto path=std::getenv("STRATA_ROW_OVERLAY");
     if(!path || !*path) throw std::runtime_error("row trial path");
@@ -98,6 +134,9 @@ struct Columns {
     Batch& batch;
     int slices;
     alignas(64) float hidden[3][8][512];
+    alignas(64) int8_t packed[3][8*2048];
+    float steps[3][8];
+    bool shared=false;
     Columns(Batch& b,int n):batch(b),slices(n) {}
 };
 
@@ -124,11 +163,19 @@ static void columns(Columns& group,int job,int index,int t,decode::Workspace& w)
     if constexpr(!Down) {
         auto gate=slice(Layout::projection(blob,layer,0),index,group.slices,first);
         auto up=slice(Layout::projection(blob,layer,1),index,group.slices,first);
-        for(int r=0;r<N;++r)
-            decode::decode_prepare(2048,static_cast<const float*>(j.nact[t+r]),sign,
-                float(1./std::sqrt(2048.)),w.rotated,w.a+r*2048,&w.step[r]);
-        decode::project_rows<N>(gate,w,w.gate,w.a,w.step);
-        decode::project_rows<N>(up,w,w.up,w.a,w.step);
+        const int8_t* a;
+        const float* step=group.steps[job]+t;
+        if (group.shared) {
+            a=group.packed[job]+t*2048;
+        } else {
+            for(int r=0;r<N;++r)
+                decode::decode_prepare(2048,static_cast<const float*>(j.nact[t+r]),sign,
+                    float(1./std::sqrt(2048.)),w.rotated,w.a+r*2048,&w.step[r]);
+            a=w.a;
+            step=w.step;
+        }
+        decode::project_rows<N>(gate,w,w.gate,a,step);
+        decode::project_rows<N>(up,w,w.up,a,step);
         for(int i=0;i<N*gate.n;++i)
             if(!std::isfinite(w.gate[i])) throw std::range_error("row column gate");
         for(int r=0;r<N;++r)
@@ -162,6 +209,24 @@ static void split_columns(cpu::ExpertPool& pool,Batch& batch,int count,bool audi
     // run_range waits for all workers before the hidden transform reads
     // across columns. Both phases must finish before the doorbell advances.
     Columns group{batch,6/count};
+    static const bool shared=[] {
+        auto v=std::getenv("STRATA_ROW_SHARE_INPUT");
+        if(!v) return false;
+        if((*v!='0' && *v!='1') || v[1]) std::abort();
+        std::fprintf(stderr,"ROWSHARE %c\n",*v);
+        return *v=='1';
+    }();
+    group.shared=shared;
+    if(shared) {
+        // One transform per expert entry. Each worker reads complete
+        // contiguous pairs in the same order as the reference path.
+        alignas(64) float rotated[2048];
+        const float* sign=rotations.data()+batch.layer*(2048+512);
+        for(int i=0;i<count;++i)
+            for(int t=0;t<batch.jobs[i].nt;++t)
+                decode::decode_prepare(2048,static_cast<const float*>(batch.jobs[i].nact[t]),sign,
+                    float(1./std::sqrt(2048.)),rotated,group.packed[i]+t*2048,group.steps[i]+t);
+    }
     if(audit) {
         std::memset(group.hidden,255,sizeof(group.hidden));
         for(int i=0;i<count;++i)

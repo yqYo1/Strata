@@ -1,5 +1,6 @@
 #pragma once
 #include <string>
+#include <cstdint>
 
 namespace strata::kernels::cpu {
 struct ExpertLayout;
@@ -9,6 +10,8 @@ class ExpertPool;
 namespace row_engine {
 namespace cpu = strata::kernels::cpu;
 bool active();
+void decode_routes(int,int,const int32_t*,const int32_t*,const int32_t*);
+void finish_decode_routes();
 std::string root();
 void configure(cpu::ExpertLayout&);
 const float* signs();
