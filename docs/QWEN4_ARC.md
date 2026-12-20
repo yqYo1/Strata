@@ -32596,3 +32596,11 @@ summary and 15.83 ms regular, zero and one wins. No PP
 selection. Reject this policy. Recover the narrower head
 from 6e3f5749e5 only for another justified selection rule.
 Preserve the seven-candidate baseline.
+
+Indexed 0fbd67739c. Verified 6e3f5749e5 sources and
+1427bdc935 manifest, retired 18 products 176854976 bytes
+in /tmp/strata-row-engine-1_neeins. Restored previous engine.
+Keep G25 panel and overlay for verifier join and draft
+efficiency work. Opt and unified remain. Rebuild and
+pin before new runs. Original 1807 control localization,
+physical context, agent, RESTORE and model gates open.
