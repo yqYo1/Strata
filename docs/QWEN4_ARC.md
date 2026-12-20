@@ -34450,3 +34450,27 @@ at the next verifier decision. Prior 65-hit and 1807-token
 discrepancies still require first divergence checks. Replacement
 drafter, long physical contexts, RESTORE, mixed server requests,
 agent sessions and whole-model quality remain open before adoption.
+
+##### Decode integer gain and correction
+
+CPU pool wall including waits was 12.42 to 12.44 ms per summary
+visit in the earlier short graph. Arithmetic saturation unknown.
+Revisit the owned b9f384c1e7 narrow.py and narrow.cpp fixture.
+Preserve traversal. Mode 0 current, 1 fuse the M4 halfword sum
+and gain, 2 use madd for the total correction in M4 and M6,
+3 both. M4 per half magnitude <=30720, twice gain <=62.
+Offset <=75 and M4 scaled offset <=558 have zero upper halves,
+so signed low 16 bits suffice for total in [-4096,4064].
+No FP, PP or layout changes.
+
+Run /usr/bin/python3 -IB bench/sycl/row_int/narrow.py at published
+HEAD with its revision as sole argument. Same panel overlay, tool
+hashes and pinned flags. Check signed extremes for all tags and
+bitwise complete outputs. Stop on guard failure. L0 and L5, each
+one and two rows and one and five workers, 180 expert records and
+three passes per sample. Four warmups then 32100123 twice, repeat
+in a new process with arm XOR 3. Compare 1/0, 2/0, 3/0, 3/1 and
+3/2. Require lower means in both processes per shape against stock
+and both components for the combination. Advance only measured
+shapes to service testing. No model claim. Verify and retire the
+temporary products after execution, review on failure.
