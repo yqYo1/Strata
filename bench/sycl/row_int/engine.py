@@ -95,13 +95,14 @@ def cached_prefill():
     check(text.count(anchor)==1,"prefill cache boundary")
     return text.replace(anchor,anchor+"""
     if (std::getenv("STRATA_ROW_PREFILL_CACHE")) {
-        if (!row_trial || !m.cache || !m.host_res || m.cache->slots()!=2488)
+        if (!row_trial || !m.cache || !m.host_res || !m.row_loan)
             throw std::runtime_error("row cache geometry");
         // host_res excludes the active tail loan. Check the inverse mapping
         // independently before handing immutable pointers to the prompt.
         int first=0;
-        while (first<2488 && m.cache->device_slot(first)!=m.row_loan) ++first;
-        if (first<128 || first>1425) throw std::runtime_error("row loan boundary");
+        const auto slots=m.cache->slots();
+        while (first<slots && first<=1425 && m.cache->device_slot(first)!=m.row_loan) ++first;
+        if (first<128 || first>1425 || first>=slots) throw std::runtime_error("row loan boundary");
         bool seen[1425]{};
         const uint8_t* kept[40*256]{};
         for (int i=0;i<40*256;++i) {

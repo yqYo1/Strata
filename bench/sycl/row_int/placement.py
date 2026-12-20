@@ -420,7 +420,8 @@ def trial(profile,wire,cache=None,adapt=0,audit=False,native=False,swaps=96,prof
                 check(cap_bytes>2023368704 if chunk_case else
                       (sent,kept,cap_bytes)==(16803227648,2721257472,2023368704),"capacity")
                 print("geometry",chunk_case,*record,flush=True)
-            check(list(map(int,loan[:4]))==[prefix,2488,2488,cap_bytes] and 0<int(loan[4])<=int(loan[3]),"loan")
+            expected_slots=2465 if server and alternate else 2488
+            check(list(map(int,loan[:4]))==[prefix,expected_slots,expected_slots,cap_bytes] and 0<int(loan[4])<=int(loan[3]),"loan")
         gpu=[int(x) for x in re.findall(rb"^ROWGPU visits=(\d+) groups=\d+$",r.stderr,re.M)]
         check(len(gpu)>=2 and all(a<b for a,b in zip(gpu,gpu[1:])) and b"ROWCPU layer=" in r.stderr,"mixed")
     if os.getenv("STRATA_ROW_CAPACITY")=="swaps":
@@ -495,7 +496,9 @@ def trial(profile,wire,cache=None,adapt=0,audit=False,native=False,swaps=96,prof
         print("first layer",actual,missing,size,flush=True)
         check(actual==first_stage and 0<missing<=256 and size==missing*1677312
               and loans.setdefault("first_misses",missing)==missing,"first stage")
-        check(re.findall(rb"^ROWUPLOAD (.+)$",r.stderr,re.M)==[f"{upload} 40 17076375552".encode() if upload else b"0 0 0"],"upload mode")
+        if upload and not (server and alternate):
+            check(sent==17076375552,"reference upload")
+        check(re.findall(rb"^ROWUPLOAD (.+)$",r.stderr,re.M)==[f"{upload} 40 {sent}".encode() if upload else b"0 0 0"],"upload mode")
         check(re.findall(rb"^ROWWORDS (.+)$",r.stderr,re.M)==[str(words).encode()],"word mask")
         rows=list(map(int,re.findall(rb"^ROWPACK (\d+)$",r.stderr,re.M)))
         if report==2:
@@ -556,8 +559,9 @@ def trial(profile,wire,cache=None,adapt=0,audit=False,native=False,swaps=96,prof
         print("empty",empty,sorted(set(t for t,m in graphs)),flush=True)
     result=(slots,tokens,d[6:8],d[10],gpu),int(d[9])
     if os.getenv("STRATA_ROW_CAPACITY") in ("summary","regular","common"):
-        check(route.endswith(f" slots={2488-prefix} capacity={cap_bytes} refilled={2488-prefix}".encode()) and
-              slots==2488 and gpu==list(range(1,len(gpu)+1)),"placement")
+        expected_slots=2465 if server and alternate else 2488
+        check(route.endswith(f" slots={expected_slots-prefix} capacity={cap_bytes} refilled={expected_slots-prefix}".encode()) and
+              slots==expected_slots and gpu==list(range(1,len(gpu)+1)),"placement")
         hist=re.findall(rb"^ROWPOOL (\d+) (\d+) (\d+)$",r.stderr,re.M)
         tables=re.findall(rb"^Q4 residency checked entries=(\d+) occupied=(\d+)$",r.stderr,re.M)
         timings=re.findall(rb"^strata decode timing: .+$",r.stderr,re.M)
@@ -656,7 +660,8 @@ def common_series(paths,baseline,summary):
     check([hashlib.sha256(w).hexdigest() for _,w,_ in tasks]==hashes,"common inputs")
     states={label:{} for label,_,_ in tasks}
     alternate=None
-    if os.getenv("STRATA_ROW_ALT")=="1":
+    selector=os.getenv("STRATA_ROW_ALT")
+    if selector=="1":
         from observe import DRAFT
         alternate=DRAFT.with_name("qwen4-35b-a3b-dflash2.q4_0.pack")
         check(alternate.stat().st_size==405419008 and
@@ -664,7 +669,7 @@ def common_series(paths,baseline,summary):
         check(stamp(paths)==baseline,"prior assets")
         paths=[*paths,alternate]
         baseline=stamp(paths)
-    for code in ("B" if alternate else "89AB0132120323103021"):
+    for code in ("B" if selector in ("1","0") else "89AB0132120323103021"):
         label_id=int(code,16)
         arm=label_id%8
         audit=label_id>=8
@@ -683,7 +688,7 @@ def common_series(paths,baseline,summary):
             check(data==expected and state.setdefault(("record",arm),record)==record and
                   stamp(paths)==baseline,"prior IDs and repeated work")
     verify()
-    check(len(config)==(1 if alternate else 8),"arms")
+    check(len(config)==(1 if selector in ("1","0") else 8),"arms")
     print("COMMON PASS",flush=True)
 
 

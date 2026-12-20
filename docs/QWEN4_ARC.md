@@ -33280,3 +33280,18 @@ each regular, summary, Japanese. Keep settings identical across
 tasks and check original output hashes, policy, geometry,
 driver and state gates. Stop at first failure. No speed ranking
 or independent retraining claim. Review products at end or error.
+
+##### Selector cache geometry build
+
+de740c2e07 stopped on regular before first token. The 421 MiB
+draft with BF16 selector admitted 2465 slots and lent 1206
+starting at 1259. Prefill assumed 2488. No timing. Verified
+977c843fbc inputs and 3a942e4340 manifest, removed 16 products
+176511268 bytes from /tmp/strata-row-engine-me_22bxy.
+Use actual cache length for bounded loan pointer search with
+the same checked inverse, extent and 1425 retention limit.
+Controller requires 2465 for alternate, 2488 for primary,
+matches upload bytes to sweep and full weight readback,
+keeps primary exact byte check. Private G25 engine.py build
+at published HEAD. Rebuild prefill and private objects.
+Review after both pack audits or at failure.
