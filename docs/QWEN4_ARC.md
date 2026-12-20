@@ -33074,3 +33074,31 @@ selection independent of checkpoint vocabulary. Check launch
 arguments, child environment and wire parameters within each
 arm before comparing task performance. Server defaults, mixed
 requests and replacement drafter gates remain open.
+
+##### Acceptance-driven server policy build
+
+Indexed 637aac2055, verified ae82bdbd7a and fef825b414,
+retired 18 files 176959313 bytes in /tmp/strata-row-engine-ju9ru8x7.
+Restore full native DFlash2 vocabulary from 77e15b4d40.
+Independent row-v1 host code, no paper code. Prior cumulative
+policy combined interval and limit improved regular, saved
+about 3 s exchange wait over aggressive fixed on summary.
+9f72abc94d first extension helped summary but lost regular.
+Use recent actual acceptance for both. After at least eight
+windows require four accepted per window and 85% acceptance
+in the last 16 to increase exchange from every fourth to
+every window, raise cap 16 to 96 and stop forced extension.
+Keep explicit interval, cap and off settings. Private serial
+DFlash2 only. No token identities, vocabulary or language.
+
+[LAPS-SD §4](https://ijcai.org/proceedings/2025/0951.pdf)
+shows cumulative stability in examples, not necessarily
+local stability. [CAS-Spec §3](https://arxiv.org/html/2510.26843v1)
+uses online exponential smoothing. [TurboSpec](https://www2.eecs.berkeley.edu/Pubs/TechRpts/2025/EECS-2025-224.html)
+motivates checking delivered throughput separately. Compare
+past cumulative, recent 16 and exponential (weight 1/8)
+accepted and offered counts predicting the next 16-window
+acceptance, nonoverlapping blocks after 16, skip empty.
+These diagnostics cannot select a winning runtime by themselves.
+Rebuild private G25 objects with published HEAD engine.py.
+No PP change. Review products on failure or after common tests.
