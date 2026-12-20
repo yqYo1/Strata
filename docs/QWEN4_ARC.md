@@ -35195,3 +35195,19 @@ placement decision. The earlier 65-hit and 1807-token differences
 still need first divergence checks. Physical context, RESTORE,
 mixed requests, agent, replacement drafter and model quality
 qualification remain open.
+
+##### Replay expert admission cost
+
+Dynamic retention still read 466.49 and 457.49 GB of logical
+CPU records for summary and Japanese. G25 counts one use per
+entry although one job can share a read for a pair. Independently
+model the serial decisions in the private controller. Local code
+based on the pinned Niko G25 expert_source.cpp usage accounting,
+generate.cpp snapshot_usage and adapt order (MIT), and owned
+row-v1 pairing. No GPU change. Require exact stock ordered
+swaps and slot trace before interpreting any simulation.
+Compare per-entry, per-job and per-pair-or-tail usage and
+increasing admission margins. A replay saves no time in the
+engine by itself. Full rebuild from published HEAD using the
+pinned engine.py recipe including a host-only replay executable.
+Retain for the immediate three-task audit and review on failure.
