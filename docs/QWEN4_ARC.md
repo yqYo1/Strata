@@ -34474,3 +34474,10 @@ in a new process with arm XOR 3. Compare 1/0, 2/0, 3/0, 3/1 and
 and both components for the combination. Advance only measured
 shapes to service testing. No model claim. Verify and retire the
 temporary products after execution, review on failure.
+
+dbda808a4c first process aborted with invalid job or reduction.
+No eligible timings. Rechecked inputs, generated headers and recorded
+component a1fd60f9eed756f4fb079b97a79b234058ce7b6bcb0c9e0a7f6be1c6a6e099c2
+under lock and removed five files (256201 bytes) in
+/tmp/strata-narrow-5941apry. Repeat the same plan with first
+difference diagnostics and unchanged gates.

@@ -22,8 +22,11 @@ using Bytes=std::span<const uint8_t>;
 using Floats=std::span<const float>;
 constexpr int jobs=180;
 
-static void require(bool ok) {
-    if(!ok) throw std::runtime_error("invalid job or reduction");
+static void require(bool ok,int line=__builtin_LINE()) {
+    if(!ok) {
+        std::fprintf(stderr,"failed line %d\n",line);
+        throw std::runtime_error("invalid job or reduction");
+    }
 }
 
 // Maximal bytes make the narrow lanes approach their signed limits.
@@ -39,9 +42,16 @@ static void limits() {
     for(int a:{-128,-127,127}) for(int bits:{4,6}) {
         std::fill_n(tags,16,tag);
         std::fill_n(x,32,a);
+        int mode=0;
         for(auto fn:{arm0::decode_packed,arm1::decode_packed,arm2::decode_packed,arm3::decode_packed}) {
             fn(bits,32,16,lo,hi,tags,x,y);
-            for(int v:y) require(v==(tag>>3)*((1<<bits)-1-(((tag&7)^4)-4)*(bits==6?4:1))*32*a);
+            const int expected=(tag>>3)*((1<<bits)-1-(((tag&7)^4)-4)*(bits==6?4:1))*32*a;
+            for(int v:y) if(v!=expected) {
+                std::fprintf(stderr,"limit mode %d tag %d a %d bits %d got %d expected %d\n",
+                             mode,tag,a,bits,v,expected);
+                require(false);
+            }
+            ++mode;
         }
     }
 }
@@ -103,7 +113,13 @@ static void measure(Bytes file,Floats signs,int layer,Floats input,int workers,b
         sync.arrive_and_wait();
         sync.arrive_and_wait();
         double us=std::chrono::duration<double,std::micro>(Clock::now()-start).count();
-        require(!std::memcmp(ref.data(),out.data(),ref.size()*sizeof(float)));
+        if(std::memcmp(ref.data(),out.data(),ref.size()*sizeof(float))) {
+            for(size_t i=0;i<ref.size();++i) if(std::memcmp(&ref[i],&out[i],sizeof(float))) {
+                std::fprintf(stderr,"layer %d rows %d workers %d sample %d index %zu got %a expected %a\n",
+                             layer,rows,workers,s,i,out[i],ref[i]);
+                require(false);
+            }
+        }
         if(s>=4) std::printf(" %.5f",us/(passes*jobs));
     }
     for(auto& t:pool) t.join();
