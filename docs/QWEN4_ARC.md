@@ -34991,3 +34991,39 @@ against default and compare each adjacent increment including
 0.95. Check turnover against total swap requests. Do not
 adopt unbounded history from a single-request screen. Review
 and retire private build after this comparison or on failure.
+
+##### Upper usage decay results
+
+d92a75e664 passed all 12 audits. All reference route digests
+and totals and every ordered demand digest matched 907a0fcbd0.
+Same columns as Usage decay work results.
+
+9f2be9d342f6a9b6e9c0ef73b1ffcdd78741bef5beb4ee45170f8492efc1614a
+10265cbf33bf4018ba622af2d1ac47fae7002cc151f1c37469e4c1e26ead6445
+f4ac8e1edd5a677f8f3299ed99257c602c3f18fb0273dd2d0188418e837f7195
+6142dd5abc8a4a98dac0328d0f827a4646579d31df85a6a89e9fece516d43c3d
+
+    regular 8 51804 42101 44284 84070473728 227 5140 9784778752 5044 530276 8124e3a34f979638643ad1e23a5c086067ba44343bf4518eb9aed9f6b6b23b39
+    summary 8 307277 241007 253625 479633528832 277 4432 8447557632 4432 917363 8e9d03dacb304ed42b557e27649560eb2fe6b1215b5556e1a6d658e7eee37897
+    ja 8 300355 236074 248068 470310871040 285 4640 8874819584 4640 898685 82dcb98cf40b13390b6e3491ca9371330f21c368e49f6acf36b147f6b60f7173
+    regular 9 57163 46403 48769 92531955712 227 3944 7529414656 3908 524917 23c5d6ec70d9751dca0b4b0db009514bf641845ea6c3332e07123791fb514b33
+    summary 9 299603 234782 247137 467514857472 277 4201 8010029056 4201 925037 7c693bd1577e7fc15ea1cb553a715979faf1b3b56fc9dbc399c16c8c3b885ae6
+    ja 9 292992 229149 241322 457715412992 285 4280 8162197504 4280 906048 4f84e62debbad2ff25e556cdca75657ed36df2ec5569f98908b68e29b0b9ebcb
+    regular 10 61354 49978 52428 99482148864 227 3624 6918488064 3599 520726 3b8e5a9c16f8f84e64832714a3986d8acffa67fc3e64c34a90267ea1296f4658
+    summary 10 303945 238015 250561 474019764224 277 3451 6574835712 3451 920695 ff96d45dcb960535ba35176fe7e498110a90a3f86697a20bc5647fd237a27f62
+    ja 10 303863 237542 250026 474235465728 285 3612 6890758144 3612 895177 613192268ebf4ab171ae7544950c0e405c19ae74a5b4b3df22ceadcdfefcf8e2
+    regular 11 68577 55995 58622 111287259136 227 3293 6285178880 3286 513503 ae3e1c3ed75960b6a5c3466ebf8ed2b003760c645c461e669bfea0b78d7c4e68
+    summary 11 313901 245210 258232 488591671296 277 2643 5040523264 2643 910739 3e5c1c297f75466c455aa8bd9d34ebe139ef6f91fdc72e1b04b40a951875f538
+    ja 11 325190 253687 266929 506216192000 285 2702 5151805440 2702 873850 143ba2e9e7acab10ef1e23a38650f92e520239b67c753b7b292a1f2a1387ce1b
+
+From 0.95 through 0.98, 0.99 and 1.0 every increment increased
+CPU jobs and logical bytes but reduced swap counts and requested
+bytes on every workload. No general pass vs default. At 0.98
+both summary and Japanese passed individually, requesting
+8.010 and 8.162 GB vs 8.448 and 8.875 with smaller CPU work.
+Regular lost 4302 jobs despite saving 2.255 GB of requests.
+At 0.99 only summary passed, 1.0 none. No speed claim.
+Test a bounded 0.98 decay only after the existing rolling
+acceptance policy has measured low reuse. Keep 0.7 during
+startup and high reuse. Require recovery and explicit overrides.
+Do not infer permanence of this pattern from three requests.
