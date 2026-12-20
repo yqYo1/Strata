@@ -35324,3 +35324,26 @@ for updated host cases. Require startup and recovery plus fixed
 and disabled paths. Retire checked test after verification.
 Rebuild private G25 from published HEAD via engine.py. Review
 after comparison or on failure.
+
+##### Live admission comparison
+
+552e631abe host tests passed. Verified then removed
+/tmp/tmp.32WEGjH4XR/check 16432 bytes
+33cb4a99d2587dc99a2bc8243c7fd615159b0a4252591b4fc2e1ec1861de9288
+and directory. Private G25 observer /tmp/strata-row-engine-vogk2a1b, 167411568
+3ae5d09ce441a89f4da69bb8b5b5fb9faf7b43d96784a56d509e3c60bc4b98d2.
+Use placement.py at published HEAD with this observer and
+row-mmap-bondn7mq, capacity common, STRATA_ROW_COMPARE_DECAY=1
+and STRATA_ROW_COMPARE_MARGIN=1. Same three inputs in order
+regular, summary and Japanese, independent processes. Common
+arm 3, ordinal 1, original DFlash2, thinking, 32769 fresh tokens,
+65536 context, 4096 output and temperature zero. Both use
+automatic decay. 8 fixed margin 1.5 then 9 automatic audits.
+Require c2c6a01bf0 simulated totals and every policy replay,
+exact output IDs, drafts, CPU checks, initial placement and
+ordered requests. Stop on mismatch. Clean 011010011001, 1
+automatic. Require repeated placement totals, lower generation
+and first T through DONE means with >=4/6 wins on both for
+each changed task. Regular must match work and route, report
+its times separately. Check PP independently. No deployment.
+Review after completion or failure.
