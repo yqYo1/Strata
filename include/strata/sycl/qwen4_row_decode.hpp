@@ -14,9 +14,10 @@ inline V dot4(V code,int a) {
     return _mm256_madd_epi16(_mm256_maddubs_epi16(code,fill(a)),_mm256_set1_epi16(1));
 }
 
-template<bool six,bool prepare=false,int rows=1>
+template<bool six,bool prepare=false,int rows=1,bool fused_gain=false>
 inline void project(int k, int n, const uint32_t* lo, const uint32_t* hi,
                     const uint8_t* meta, const int8_t* x, int32_t* out) {
+    static_assert(!fused_gain || (!six && prepare && rows==2));
     alignas(64) int packed[rows*2048/4],sums[rows*2048/32];
     if constexpr(prepare) {
         const auto order=_mm256_setr_epi8(0,2,4,6,1,3,5,7,8,10,12,14,9,11,13,15,
@@ -68,13 +69,25 @@ inline void project(int k, int n, const uint32_t* lo, const uint32_t* hi,
                             sum+=a[2*j]+a[2*j+1];
                         }
                     }
-                    dot[m]+=dot4(u,even)+dot4(v,odd);
+                    if constexpr(fused_gain) {
+                        // Each signed half holds at most 16 * 15 * 128.
+                        V partial=_mm256_add_epi16(_mm256_maddubs_epi16(u,fill(even)),
+                                                  _mm256_maddubs_epi16(v,fill(odd)));
+                        dot[m]=_mm256_add_epi16(dot[m],partial);
+                    } else dot[m]+=dot4(u,even)+dot4(v,odd);
                 }
             }
             V offset=six ? fill(63)+_mm256_slli_epi32(bias,2) : fill(15)+bias;
             for(int m=0;m<rows;++m) {
                 int total=prepare?sums[m*(k/32)+t]:sum;
-                acc[m]+=_mm256_mullo_epi32(gain,dot[m]+dot[m]-_mm256_mullo_epi32(offset,fill(total)));
+                if constexpr(fused_gain) {
+                    V twice=gain+gain;
+                    V both=twice|_mm256_slli_epi32(twice,16);
+                    V correction=_mm256_mullo_epi16(offset,gain);
+                    // Native __m256i subtraction would borrow across int32 lanes.
+                    acc[m]+=_mm256_sub_epi32(_mm256_madd_epi16(dot[m],both),
+                                             _mm256_mullo_epi32(correction,fill(total)));
+                } else acc[m]+=_mm256_mullo_epi32(gain,dot[m]+dot[m]-_mm256_mullo_epi32(offset,fill(total)));
             }
         }
         for(int m=0;m<rows;++m)
@@ -148,12 +161,12 @@ struct alignas(64) Workspace {
     int32_t dot[4*2048];
 };
 
-template<int rows>
+template<int rows,bool fused_gain=false>
 inline void project_rows(const Projection& p, Workspace& w, float* output,
                          const int8_t* a, const float* steps) {
     static_assert(rows == 1 || rows == 2 || rows == 4);
     if constexpr(rows==2) {
-        auto fn = p.bits==6 ? project<true,true,2> : project<false,true,2>;
+        auto fn = p.bits==6 ? project<true,true,2> : project<false,true,2,fused_gain>;
         fn(p.k,p.n,p.low,p.high,p.tags,a,w.dot);
     } else {
         auto fn = rows==4 ? decode_four : decode_packed;
