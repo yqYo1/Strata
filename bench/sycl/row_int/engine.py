@@ -297,8 +297,8 @@ static int decode_vocab_prefix() {
     static const int width=[] {
         auto v=std::getenv("STRATA_ROW_VOCAB");
         if (!v) return 0;
-        if (*v<'0' || *v>'3' || v[1]) throw std::invalid_argument("draft vocabulary mode");
-        return *v=='0' ? 0 : (4-(*v-'0'))*32768;
+        if (*v<'0' || *v>'1' || v[1]) throw std::invalid_argument("draft vocabulary mode");
+        return *v=='0' ? 0 : 98304;
     }();
     return width;
 }

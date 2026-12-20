@@ -534,7 +534,7 @@ def trial(profile,wire,cache=None,adapt=0,audit=False,native=False,swaps=96,prof
         print("empty",empty,sorted(set(t for t,m in graphs)),flush=True)
     if head is not None:
         made=[tuple(map(int,v)) for v in re.findall(rb"^ROWVOCAB (\d+) (\d+) (\d+) (\d+)$",r.stderr,re.M)]
-        width=[0,98304,65536,32768][head]
+        width=[0,98304][head]
         check(made and set(made)=={(width,248320,7,0)},"draft shape")
         used=list(map(int,re.findall(rb"^ROWVOCABCHECK (\d+)$",r.stderr,re.M)))
         check(used==([width+512]*(len(gpu)-1) if head and report==2 else []),"vocab coverage")
@@ -688,7 +688,7 @@ def main():
                 order=[(v,"0.4",False,8<=i<12) for i,v in enumerate(
                     list(range(8,16))+list(map(int,"0770"+clean)))]
             if head_test:
-                order=[(int(v,16),"0.4",False,4<=i<12) for i,v in enumerate("89AB"+"01233210"+"0132120323103021")]
+                order=[(int(v,16),"0.4",False,2<=i<6) for i,v in enumerate("89"+"0110"+"01101001")]
         if dynamic:
             arms=[0,1,2,3,4]
             order=[(arm,"0.4",False,i<len(arms)) for i,arm in enumerate(arms+arms+arms[::-1])]

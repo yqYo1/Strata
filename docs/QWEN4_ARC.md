@@ -32778,3 +32778,11 @@ hurt other languages and prompts. Test language diversity
 and acceptance fallback before deployment. These direct
 engine diagnostics do not qualify the model or establish
 150 TG on weak acceptance.
+
+Indexed 2d767b028d. Verified 9e45e00b33 inputs and
+f5dde5617c manifest. Retired 18 files (176954603 bytes)
+from /tmp/strata-row-engine-ntxvx1nt. Removed arms 2
+and 3. Rebuild and repin before multilingual fallback
+testing with G25 panel and overlay. Keep opt and unified
+fallback. Original 1807 control localization, physical
+context, RESTORE, agent and model gates remain open.
