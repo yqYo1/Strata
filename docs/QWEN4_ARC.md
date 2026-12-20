@@ -33953,3 +33953,24 @@ work totals, all validation and exact route replay per task.
 Compare six digests against 9d93cf4a69. Stop on guard failure.
 No speed eligibility. Review build and temporary artifacts
 on failure or completion.
+
+a3678bab52 passed six processes. Compared the six route
+records (initial and ordered decisions), sample records and
+automatic schedules with the corresponding 9d93cf4a69 task.
+All matched. Same columns as above, diagnostic only.
+
+    regular 8 audit 37562.2 872.4 37.616369 13900.7 129.8 51.475272 41.9018 2268.8624 6432.8871 5157.1532
+    summary 8 audit 37613.4 871.2 37.668387 48701.1 59.4 86.327428 42.2017 3289.2613 16383.1809 28986.5982
+    ja 8 audit 37540.4 872.9 37.595073 47594.9 58.6 85.14898 42.909 2762.4918 15418.1527 29373.263
+    regular 12 trace 13051.3 2510.8 13.099834 11229.1 160.7 24.292727 36.2679 1741.298 5284.8834 4166.7113
+    summary 12 trace 13113.9 2498.8 13.162276 38085 75.9 51.211413 35.9376 2421.37 13011.0317 22616.7354
+    ja 12 trace 13074.9 2506.3 13.126207 38447.2 72.6 51.534684 38.768 2162.9957 11931.7174 24313.7635
+
+Verified ab5d86e4d9 inputs and a3678bab52 manifest and removed
+18 files (176949266 bytes) from /tmp/strata-row-engine-tp_3030x.
+No temporary route directory remains. Keep the G25 panel and
+overlay for testing AVX2 small-span rotation inside each worker
+with route replay, plus opt and unified fallbacks. Preserve
+65-hit and original 1807 discrepancies, physical contexts,
+RESTORE, agent, mixed requests, alternative drafters and
+whole-model quality holds.
