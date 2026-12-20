@@ -31988,3 +31988,22 @@ in /tmp/strata-row-engine-cxqiw0sr. Rebuild and pin for
 further trials. Retain G25 panel and overlay for verifier
 join work, opt reference and unified fallback. Physical
 context, agent, RESTORE and model qualification open.
+
+##### Zero-share verifier graph
+
+After f409f70efe CPU savings shifted into GPU notification
+wait. Revisit 51ac719840 empty staged work (two opposite
+signs on the older fixed placement). At fixed zero PCIe
+share each of 44360 summary layer visits can still issue
+a flag B wait, the fetch/rebase stage and three empty
+grouped kernels. Actual critical time unknown. In pinned
+G25 expert_source.cpp fetches is zero and plan A publishes
+counts before fetch_dma raises B immediately for n=0.
+The plan wait and final CPU row wait remain mandatory.
+No staging buffers consumed for count zero. Test removing
+B wait, staging and grouped operations independently as
+bits 1/2/4. Fetch and rebase together implement one staging
+operation. Guard the request, graph mode and every host
+plan before publication. Private row-v1 only. No PP edits.
+Own engine.py patches on pinned Niko G25. Build published
+HEAD and review products at comparison end or failure.

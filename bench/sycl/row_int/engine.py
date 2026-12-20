@@ -301,6 +301,12 @@ def sources():
         attention:pv_heads.render(attention),
         PREFILL:gate_scratch(trace_chunks(timed_prefill(cached_prefill()))),
         CORE.parent/"program/generate.cpp":patch(CORE.parent/"program/generate.cpp","window_policy.hpp",[
+            ("drive.d.pcie_num = std::max(0, std::min(256, (int) (req_pcie_frac * 256.0 + 0.5)));",
+             """if (std::getenv("STRATA_ROW_EMPTY") &&
+                (req_pcie_frac != 0.0 || o.pcie_frac != 0.0 || o.pcie_frac_auto ||
+                 o.batch != 0 || n_stages != 1 || pipe))
+                throw std::logic_error("row empty requires fixed zero PCIe share");
+            drive.d.pcie_num = std::max(0, std::min(256, (int) (req_pcie_frac * 256.0 + 0.5)));"""),
             ("                        int32_t lm_end = (int32_t)p.cache->slots();",
              """                        if (const auto* limit=std::getenv("STRATA_ROW_MATCH_LOAN")) {
                             if (!std::getenv("STRATA_ROW_PREFILL_CACHE") || std::string(limit)!="1" ||
@@ -350,6 +356,9 @@ def sources():
             (load,"    if (row_engine::active()) row_engine::configure(L);\n"+load)]),
         arena:patch(arena,"engine_host.hpp",[
             (path,'const std::string path = (row_engine::active() ? row_engine::root() : pack_dir) + "/experts.bin";'),
+            ("P.counts[2] = fetches;", """if (row_engine::active() && (d.pcie_num || fetches) &&
+            std::getenv("STRATA_ROW_EMPTY")) std::abort();
+        P.counts[2] = fetches;"""),
             (single,'if (row_engine::active()) { d.failed=true; d.fail="row single dispatch"; return; }\n    '+single),
             (plan+"\n    if (native && d.nact_multi",plan+"""
     float row_copy[8*2048];
@@ -368,6 +377,21 @@ def sources():
                 }
             } else """+dispatch)]),
         verify:patch(verify,"engine_device.hpp",[
+            ("if (device_plan_) { if (!lean) wait_flag_ge_or(m_flagB_",r"""int empty_mask=0;
+            if (row_engine::active()) {
+                if (const char* value=std::getenv("STRATA_ROW_EMPTY")) {
+                    if (*value<'0' || *value>'7' || value[1] || lean || device_plan_ ||
+                        remote_opt_ || batch_rec_ || sink_.pcie_mode!=2)
+                        throw std::logic_error("unsupported empty-group path");
+                    empty_mask=*value-'0';
+                    if (!l) std::fprintf(stderr,"ROWEMPTY %d %d\n",int(T),empty_mask);
+                }
+            }
+            if (device_plan_) { if (!lean) wait_flag_ge_or(m_flagB_"""),
+            ("else wait_flag_ge(m_flagB_, ring, cs, m_wrec_, kWaitPcie);",
+             "else if (!(empty_mask&1)) wait_flag_ge(m_flagB_, ring, cs, m_wrec_, kWaitPcie);"),
+            ("if (!lean && sink_.pcie_mode == 2)", "if (!lean && !(empty_mask&2) && sink_.pcie_mode == 2)"),
+            ("if (!lean) grouped(p_ptr2,", "if (!lean && !(empty_mask&4)) grouped(p_ptr2,"),
             ("} else if (!qdedup && !q8_ffn) {",r"""} else if (!qdedup && !q8_ffn) {
                 const bool omit = row_engine::active() && std::getenv("STRATA_ROW_SKIP_Q8");
                 if (omit && (ep_on() || ar_on() || batch_rec_ || decode_rows_ ||
