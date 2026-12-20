@@ -32604,3 +32604,19 @@ Keep G25 panel and overlay for verifier join and draft
 efficiency work. Opt and unified remain. Rebuild and
 pin before new runs. Original 1807 control localization,
 physical context, agent, RESTORE and model gates open.
+
+##### Draft vocabulary build
+
+G11 full Q8 projection costs about 1.52 ms for seven rows,
+515 MiB requested per draft. The dedicated seven row path
+saved only about 20 us. Test reducing requested bytes and
+top-k work on G25 row-v1, retaining seven proposals. Use
+the first 98304, 65536 or 32768 rows plus the last 512
+(including end of thought and EOS). No weight duplication.
+Independent decode-only implementation using existing
+native SoA projection on two aligned ranges and spare
+logits scratch. Verify selected logits and mapped top-k
+against full projection on the same activations. Target
+vocabulary and PP unchanged. Rebuild private objects and
+drafter with pinned engine.py recipe at published HEAD.
+Review products at failure or after matched comparison.
