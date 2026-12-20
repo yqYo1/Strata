@@ -42,6 +42,8 @@ static void replay(int interval, int cap, bool fixed_interval, bool fixed_cap) {
         check(limit == expected && policy.windows == n && policy.wide == wide &&
               policy.batches == batches && policy.keep_first() == !high &&
               policy.recent_hits == accepted && policy.recent_proposals == offered);
+        check(policy.decode_decay(0.7f,false)==(n>=16 && !high ? 0.98f : 0.7f));
+        for(float value:{0.f,0.7f,0.85f,1.f}) check(policy.decode_decay(value,true)==value);
         if (n == 7 || n == 19 || n == 64 || n == 80) check(!policy.high);
         if (n == 8 || n == 18 || n == 46 || n == 96) check(policy.high);
     }
@@ -54,4 +56,11 @@ int main() {
     replay(4, 96, true, true); // Explicit values equal to defaults stay fixed.
     WindowPolicy next(true), disabled(false);
     check(next.windows == 0 && next.keep_first() && !disabled.keep_first());
+    check(next.decode_decay(0.7f,false)==0.7f);
+    for(int i=1;i<=16;++i) {
+        next.update(0,7,4,96,false,false,true);
+        check(next.decode_decay(0.7f,false)==(i==16 ? 0.98f : 0.7f));
+    }
+    disabled.windows=16;
+    check(disabled.decode_decay(0.7f,false)==0.7f);
 }

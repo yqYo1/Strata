@@ -34635,3 +34635,443 @@ at the next service decision. The prior 65-hit and 1807-token
 discrepancies, replacement drafter, long context and RESTORE,
 mixed requests, agent and whole-model quality checks from
 Register input trial closure remain open.
+
+##### Split gain concurrent service attribution
+
+70d1cd76af found 5357 eligible pairs on summary and 5416 on
+Japanese with large process variation. Recover the owned
+fea03be0ed gain on the same paired split shapes only. Build a
+diagnostic using opposite per-window schedules in independent
+processes. No sampling or language inputs to production policy.
+Private G25 engine.py with published HEAD, rebuild all trial units.
+No PP instrumentation. Retain for the attribution comparison
+only and review on failure.
+
+The request thread brackets the same ver.run through prefix
+check as dt_run. ms_wait spans host polling up to receipt,
+ms_pool the following callback through publication, including
+any nested host gather. Neither is GPU service time. ms_run is
+the nested host job execution interval c3..c4. Within that,
+measure only the two split column stages together including
+their worker synchronization when at least one pair is eligible.
+Do not add nested times. Report unclassified verifier residual
+separately. Use controls with no observation to bound perturbation.
+No performance advancement from attribution alone.
+
+##### Concurrent split service comparison
+
+cffb52ead1 G25 build /tmp/strata-row-engine-22p1_x0h 167415832 bytes
+53a47b229d73a851ad7e8a8d24c0104c3418dc4c9139b94843569854f5de0e3e.
+Run placement.py at published HEAD with this observer, row-mmap-bondn7mq,
+capacity common and STRATA_ROW_COMPARE_SERVICE=1. Same arm 3,
+ordinal 1, thinking, 32769 fresh, 65536 context, 4096 generation,
+temperature zero and original full DFlash2 as d5cc0f2a68. Regular,
+summary and Japanese independent processes per round. 8 and 9
+audit complementary orders, then 2012 2102. 2 is unobserved stock.
+0 assigns by high bit of window index times 2654435769 modulo
+2^32 and 1 inverts. Require schedule, matched work per window,
+prior pair coverage, route replay, output IDs, nonnegative
+disjoint intervals and all guards. Stop on any mismatch.
+Report all samples. Observer plus treatment must be within
+5% of stock mean decode time per workload for attribution.
+Compare fused minus original on the same windows in each order.
+Require negative median and sum in both orders for direct service
+and verify on eligible windows before another throughput attempt.
+Inspect windows without eligible work separately. No clean gain
+inference from mixed schedules. Review products on stop or completion.
+
+##### Concurrent split service results
+
+a066e8bfdf COMMON PASS. All 30 processes. Settings digests
+in order audit 8,9 then stock 2, observed 0,1
+e5511a2d0ce5051f35b303e02eb5fe28f1385d3bcd71814c46956a8cf262c0e6
+a2f402d96465d79f0035bfb7fc6a11f3369c708692bbaa53b8817965521f51f6
+65eafe29dd4b8156f22739cbc47c22568882d3f9e788e4e00f37c8becad5ed08
+0f8db4ebbff5d64622233b4abb786745d83fa156c34abda87143ee0b5896a8a3
+b3ac66f2b1e9e4903e0f551480869f80e0d385ebdf3cafee91acd9960c139221
+The same output IDs, work totals and eligible batches/pairs as
+70d1cd76af. Routes matched the prior three references. Matched
+window widths, accepted counts, batches and pairs. No interval
+or controller check failed. Samples as Split gain common model
+results. Means are stock generation ms, observed generation ms,
+relative change percent, observed accounting ms, stock PP and TG.
+Accounts in order 0 1 1 0. Columns in each account are eligible
+batch wall, remaining CPU run, remaining pool, notification wait,
+residual, then total verification. Paired lines are fused minus
+original by matching window, first order 01 then 10. Group,
+count, six summed changes ms, six median changes us, six win
+counts in account order. Short and wide partition eligible at
+T <=3. None is a negative control with no eligible pair.
+
+    regular 8 audit 37596.5 871.6 37.650267 14032.4 128.6 51.641196 41.5344 2362.266 6435.6258 5193.0373
+    regular 9 audit 37436.1 875.3 37.488118 13933.8 129.5 51.381729 40.256 2283.8707 6438.3457 5171.3941
+    regular 2 clean 13083.5 2504.6 13.132355 11224.5 160.8 24.320959 35.9616 1738.9369 5286.8569 4162.8103
+    regular 0 profile 13079.1 2505.5 13.127514 11768.6 153.4 24.860139 36.0876 1723.5264 5278.6168 4730.4814
+    regular 1 profile 13329.9 2458.3 13.381558 14608 123.6 27.950954 38.7578 3041.7413 6543.8243 4983.8307
+    regular 2 clean 13111.3 2499.3 13.159856 11611.2 155.5 24.73474 36.3717 1979.3062 5424.8082 4170.7696
+    regular 2 clean 13092.9 2502.8 13.142391 11231.9 160.7 24.337592 36.8459 1718.0162 5277.3893 4199.7956
+    regular 1 profile 13069.7 2507.2 13.11794 11256.4 160.4 24.337913 36.6026 1728.3023 5309.065 4182.6062
+    regular 0 profile 13055.9 2509.9 13.104414 11248.3 160.5 24.316355 36.444 1731.5462 5292.2152 4188.1788
+    regular 2 clean 13091.9 2503 13.140988 11234.6 160.7 24.338376 37.3084 1750.2146 5280.2078 4166.9659
+
+    means 11325.55 12220.325 7.9005 88.3423 3121.6199 111.1667 5732.688 570.7191 9624.536 2502.425 159.425
+
+    account 74.8977 2869.7828 86.5505 5612.76 547.319 9191.31
+    account 121.2598 4933.9065 182.8393 6040.5312 638.2847 11916.8215
+    paired all 235 4.6213 -128.6106 -55.2931 -71.972 58.9274 -192.327 0.0 5.563 0.503 8.145 -1.158 -32.859 101 116 115 117 122 120
+    paired none 42 0.0 -435.398 -17.7614 -91.5981 10.8086 -533.9489 0.0 -856.036 1.362 14.601 -10.517 -904.042 0 23 20 19 25 23
+    paired eligible 193 4.6213 306.7874 -37.5318 19.6261 48.1188 341.6219 -3.256 21.502 0.503 -14.804 -0.097 -12.265 101 93 95 98 97 97
+    paired short 4 0.904 -15.4792 -0.0196 -1.4109 -0.3336 -16.3393 53.916 -3361.908 3.417 -643.349 -89.061 -3212.972 2 2 2 3 3 2
+    paired wide 189 3.7173 322.2667 -37.5122 21.0369 48.4524 357.9612 -3.256 21.502 0.503 -7.917 0.431 -12.265 99 91 93 95 94 95
+    account 84.1569 2340.9526 88.6808 5640.9352 547.267 8701.9926
+    account 73.0547 2341.8376 86.5962 5636.5258 550.0056 8688.0199
+    paired all 235 9.651 -17.5512 1.5572 1.0857 -4.0285 -9.2858 0.0 -27.082 1.398 -5.359 -0.253 9.421 97 124 114 122 118 114
+    paired none 42 0.0 -10.4411 0.238 0.1767 -2.7983 -12.8247 0.0 -129.615 1.744 -11.626 -0.228 -89.54 0 25 19 26 21 23
+    paired eligible 193 9.651 -7.1101 1.3192 0.909 -1.2302 3.5389 -0.059 -16.177 0.884 2.634 -0.253 24.457 97 99 95 96 97 91
+    paired short 4 0.0454 7.7434 0.0128 -0.1171 -0.0112 7.6733 1.512 -4.008 -5.894 -20.288 -6.966 12.208 2 2 2 2 3 2
+    paired wide 189 9.6056 -14.8534 1.3064 1.0261 -1.219 -4.1343 -0.059 -16.177 0.884 2.634 0.01 24.457 95 97 93 94 94 89
+
+    summary 8 audit 37605.1 871.4 37.659009 47852.9 60.4 85.472862 41.5072 3319.1951 16513.5732 27981.0849
+    summary 9 audit 37485.8 874.2 37.538385 47763.2 60.5 85.260836 40.87 3305.7618 16543.6926 27872.996
+    summary 2 clean 13154.8 2491 13.204111 39972.7 72.3 53.139913 36.9637 2433.0542 14825.4963 22677.2509
+    summary 0 profile 13096.8 2502.1 13.155389 39076.4 74 52.186448 45.399 2435.9547 13223.5106 23371.5933
+    summary 1 profile 13079.7 2505.3 13.129823 43412.7 66.6 56.503773 38.832 3377.9843 17144.6748 22851.2917
+    summary 2 clean 13117.9 2498 13.198107 50086.2 57.7 63.216539 67.8321 4627.819 17523.5662 27867.0469
+    summary 2 clean 13060.7 2509 13.110048 38211.5 75.7 51.284838 36.756 2433.0841 13047.0965 22694.6095
+    summary 1 profile 13055.8 2509.9 13.105183 39898.4 72.5 52.966635 37.0667 2633.5025 14266.0984 22961.8513
+    summary 0 profile 13065.9 2508 13.115682 38084.8 75.9 51.16326 37.2777 2444.5436 13032.4856 22570.5495
+    summary 2 clean 13092.8 2502.8 13.141371 38013.5 76.1 51.118212 36.7978 2432.9528 12976.1702 22567.7176
+
+    means 41570.975 40118.075 -3.495 683.2145 14705.2541 237.5802 16443.4993 2238.6404 34308.1885 2500.2 70.45
+
+    account 633.0004 13785.6579 231.1663 16397.4939 2226.4009 33273.7195
+    account 833.9749 17557.3578 256.7596 16596.2596 2319.2078 37563.5597
+    paired all 1109 -9.7852 119.7136 10.2507 -11.8344 -33.9028 74.4419 0.0 1.264 0.275 -1.212 -0.265 -8.405 470 554 549 563 571 563
+    paired none 154 0.0 134.7691 3.1798 -31.4739 -5.724 100.751 0.0 -100.589 0.461 1.11 -3.276 -104.81 0 84 75 74 83 84
+    paired eligible 955 -9.7852 -15.0555 7.0709 19.6395 -28.1788 -26.3091 0.693 20.639 0.192 -2.413 -0.225 -0.589 470 470 474 489 488 479
+    paired short 662 -28.8014 -134.7074 7.2715 20.1216 -18.8792 -154.9948 0.019 -6.94 -0.12 -2.769 -0.326 -8.166 331 335 333 337 342 338
+    paired wide 293 19.0162 119.6519 -0.2007 -0.4822 -9.2996 128.6857 4.549 61.384 1.208 -1.178 0.005 48.565 139 135 141 152 146 141
+    account 649.0191 14500.0969 241.365 16504.5748 2217.6605 34112.7164
+    account 616.8636 12977.9036 221.0298 16275.669 2191.2922 32282.7583
+    paired all 1109 10.9423 -109.3322 -0.4681 67.3368 -0.0236 -31.5448 0.0 -17.518 -1.621 -3.694 0.637 -19.584 510 569 594 575 537 572
+    paired none 154 0.0 -73.4081 -2.8477 -26.5756 3.4815 -99.3499 0.0 -7.359 -2.22 -2.186 0.461 -42.404 0 77 84 78 75 78
+    paired eligible 955 10.9423 -35.9241 2.3796 93.9124 -3.5051 67.805 -3.405 -17.518 -1.377 -3.694 0.637 -18.873 510 492 510 497 462 494
+    paired short 662 11.7284 61.9764 -0.7323 58.1736 8.7712 139.9173 -3.983 -16.75 -1.632 -6.292 0.959 -10.438 359 338 358 351 318 339
+    paired wide 293 -0.7861 -97.9006 3.1119 35.7388 -12.2763 -72.1122 -2.264 -24.397 -0.987 2.862 0.257 -43.313 151 154 152 146 144 155
+
+    ja 8 audit 37651.9 870.3 37.737411 50834.9 54.9 88.499467 72.9591 2805.1702 18467.8511 29489.0346
+    ja 9 audit 37587 871.8 37.641707 48301.1 57.8 85.900467 42.4716 2762.105 15563.4007 29933.254
+    ja 2 clean 13106.7 2500.2 13.16089 45285.9 61.6 58.406472 40.4053 3396.345 15753.4214 26095.8154
+    ja 0 profile 13114.1 2498.8 13.165036 44080.2 63.3 57.206401 38.9694 2105.9684 12456.492 29478.9045
+    ja 1 profile 13085.3 2504.3 13.134606 38293.1 72.9 51.390182 37.5845 2107.9222 11951.5561 24196.0975
+    ja 2 clean 13182.2 2485.9 13.247562 46876.2 59.5 60.075627 52.7501 3545.1362 17080.9932 26201.9362
+    ja 2 clean 13064.7 2508.2 13.115818 38198 73.1 51.275131 38.8185 2114.2093 11898.6667 24146.4371
+    ja 1 profile 13070.3 2507.1 13.12156 38221.8 73 51.308616 39.5258 2099.1178 11881.8748 24206.063
+    ja 0 profile 13097.4 2501.9 13.146927 38021.9 73.4 51.131327 37.6201 2113.629 11821.2473 24049.5243
+    ja 2 clean 13097.4 2501.9 13.146869 37986.4 73.5 51.095679 37.7 2084.2411 11809.5263 24055.043
+
+    means 42086.625 39654.25 -5.7794 725.489 13738.5759 233.0838 16648.9702 2303.2587 33649.3776 2499.05 66.925
+
+    account 984.9827 16757.724 267.1283 17457.1669 2475.1806 37942.1825
+    account 638.2331 12795.4643 225.1185 16428.0684 2246.5801 32333.4644
+    paired all 1139 -95.5258 -11.8503 6.1228 188.6644 43.7918 131.2029 0.0 8.383 0.896 -4.489 0.058 11.415 495 568 543 590 567 564
+    paired none 181 0.0 -183.6328 6.1318 -10.5896 25.8861 -162.2045 0.0 -106.556 1.337 2.804 -1.376 -131.4 0 100 85 89 101 98
+    paired eligible 958 -95.5258 171.7825 -0.009 199.254 17.9057 293.4074 -2.61 25.22 0.757 -7.231 0.576 25.638 495 468 458 501 466 466
+    paired short 748 -84.4917 135.5716 -2.0976 126.3282 13.3539 188.6644 -1.337 29.286 0.538 -2.619 0.458 35.846 384 362 361 380 366 359
+    paired wide 210 -11.0341 36.2109 2.0886 72.9258 4.5518 104.7429 -3.351 -7.626 5.114 -14.716 2.333 -31.514 111 106 97 121 100 107
+    account 641.8342 12743.4075 223.0999 16388.5579 2256.6184 32253.5179
+    account 636.9058 12657.7077 216.9885 16322.0877 2234.6559 32068.3457
+    paired all 1139 0.1918 -40.2102 -0.2775 2.7534 -0.405 -37.9476 0.0 -0.617 -0.167 1.091 -0.302 -11.856 474 573 578 560 575 583
+    paired none 181 0.0 -9.0837 -0.1502 -2.7409 0.0489 -11.9259 0.0 26.102 1.218 -2.281 -0.849 28.968 0 88 87 92 97 88
+    paired eligible 958 0.1918 -31.1266 -0.1273 5.4943 -0.4538 -26.0217 0.281 -1.399 -0.265 1.211 0.037 -14.565 474 485 491 468 478 495
+    paired short 748 0.3222 -33.9386 0.2628 8.4394 0.1044 -24.8098 1.843 -0.921 -0.165 0.934 -0.477 -9.176 359 378 379 368 385 383
+    paired wide 210 -0.1303 2.812 -0.3902 -2.9451 -0.5583 -1.2119 -3.121 -7.176 -1.785 6.651 1.128 -39.357 115 107 112 100 93 112
+
+Only summary met the 5% observer limit. C++ and Japanese
+timings ineligible, no exclusions. On summary eligible split
+calls (including down, handoff and any tails) averaged 683 ms
+of 34308 ms verification, about 2%. Service sums -9.79 then
++10.94 ms, verifier -26.31 then +67.81 ms. No advancement.
+Even unaffected windows shifted by +100.75 then -99.35 ms.
+Notification wait 16.44 s is not GPU arithmetic time. The
+other CPU run intervals alone averaged 14.71 s. Investigate
+reducing nonresident jobs with the existing route recorder.
+Keep this build only for capturing the matching control routes
+for offline placement simulation, then retire.
+
+##### Usage decay and nonresident work
+
+Use cffb52ead1 from the service comparison for both control
+capture and direct counterfactual replay through the real
+placement code. No service switch or gain. Same common setup
+and assets as a066e8bfdf, STRATA_ROW_DECAY_SCREEN=1 instead
+of STRATA_ROW_COMPARE_SERVICE. Audit only 8 default (0.7),
+9 0.50, A 0.85, B 0.95. One independent process each for
+regular, summary and Japanese per arm. Exchange interval and
+cap remain automatic. These are probes of recency, no
+task-specific deployment settings. Verify grouped CPU job
+shapes against every recorded route. Require identical initial
+placement, ordered expert demand, drafts, generated IDs and
+window totals between arms. Compare requested swap bytes,
+nonresident jobs and logical expert record bytes counting
+one read per pair or single tail. No bus or speed inference.
+Require lower job count and logical bytes with no additional
+swap bytes in each task for a general recommendation. Report
+tradeoffs separately. Stop on guard or consistency failure.
+Review build after this bounded screen.
+
+##### Usage decay work results
+
+3fb8a1da25 passed 12 independent audits with identical IDs
+and draft counts to 70d1cd76af. Initial slots and ordered
+layer, width and expert request digests in task order
+cc176cfce80861c0af97f23b48bdc5fcfbf2a7ddf2bca727da0d1efe8f729856
+b554faf3904e22575bc8c622f9405a4df1e363856bc06d4ef37a76096615247f
+dcde19588f6a38217f436e2c42bc075d5b5f62291d7f2c794dd23fbdca44f272
+All CPU job groupings matched. No audit speed comparison.
+Settings digests by arm, then task, arm, CPU entries, CPU jobs,
+record reads, logical bytes, exchange rounds, requested moves,
+requested bytes, applied moves, resident hits, route digest.
+
+2842ce5974bdddbf545f1a103d5be99cff1cf6b7e8842d19141fdee7121ba9d7
+df8d4e174cbcdd8e41ac668f90d00776bcec17c970ec2e552180e4d652618dfe
+d5adbc2f9beb1aace4c1f788c55740b4de371dd5ad2cd635ae14c209a6f11645
+31dab9858c521d9023f50aac0d2d59629f22c0a26bc3b01beead041dde1e999f
+
+    regular 8 51804 42101 44284 84070473728 227 5140 9784778752 5044 530276 8124e3a34f979638643ad1e23a5c086067ba44343bf4518eb9aed9f6b6b23b39
+    summary 8 307277 241007 253625 479633528832 277 4432 8447557632 4432 917363 8e9d03dacb304ed42b557e27649560eb2fe6b1215b5556e1a6d658e7eee37897
+    ja 8 300355 236074 248068 470310871040 285 4640 8874819584 4640 898685 82dcb98cf40b13390b6e3491ca9371330f21c368e49f6acf36b147f6b60f7173
+    regular 9 64787 54820 57026 106949324800 227 4059 7783385088 3963 517293 0052e12a0f8f704f9397c5e1063eb9479dfe9b4b385c1ffa59ee39949e6416ef
+    summary 9 310262 243404 256119 484249282560 277 4432 8449654784 4432 914378 0a236b6cecdda28426eb3f2f5a4012a95c5733ce7a6e389fe7ce174a3cfd32f3
+    ja 9 305815 240520 252666 478858080256 285 4640 8881897472 4640 893225 ca044047649b1350bef6bf70b8f1aa55aea67dd04b4617cdd5bc95f354614896
+    regular 10 49647 40174 42320 80313548800 227 5676 10821443584 5580 532433 9ab1861fb542f1efa3224908f9118bff9a60fba9c96dc44f950447ce9bce1101
+    summary 10 303133 237511 250081 472974792704 277 4432 8453849088 4432 921507 9b80119b141d466c63a4d4a07b305848186c765a18333dfe9d44a6c3d58a7e74
+    ja 10 293466 230288 242212 459337195520 285 4640 8867217408 4640 905574 024009b2ce8e991ce9d0f5f0d7e974b33c4aa1fbeb4e4b30ff5a99301db91d1f
+    regular 11 51925 41976 44207 83866871808 227 4790 9144766464 4721 530155 e2b014ab44feea9a8d83dcbfc9eae0f12dba6411e530643cff17346a42c7bf19
+    summary 11 298619 233980 246368 466013192192 277 4432 8452014080 4432 926021 5994dd100cc33af04b3b66675c4f98698fde0a8e5b66258ad0b2b172ad71d453
+    ja 11 288330 225543 237577 450652166144 285 4640 8859090944 4640 910710 56e2064238c521d2340c1e56e63ab60e886e57448314954c8e0c9e25faf36bf3
+
+No general pass. 0.50 increased CPU work on all three.
+0.85 reduced CPU work everywhere with increased swap bytes
+on regular and summary. 0.95 reduced summary logical bytes
+by 2.84% and Japanese by 4.18%. Regular had 125 fewer jobs
+despite 121 additional missed entries. Summary requested
+4456448 more swap bytes. Longer memory helped both low
+acceptance workloads on jobs and payload up to the edge of
+the screen. Use the same build for an immediate upper range
+sweep to locate the crossover, then retire.
+
+##### Upper usage decay comparison
+
+Repeat the 3fb8a1da25 screen with the identical cffb52ead1
+build, inputs, controls, environment and stop rules. 8 default,
+9 0.98, A 0.99, B 1.0 (no decay). Require repeated reference
+route digests and identical demand to 907a0fcbd0. Same gate
+against default and compare each adjacent increment including
+0.95. Check turnover against total swap requests. Do not
+adopt unbounded history from a single-request screen. Review
+and retire private build after this comparison or on failure.
+
+##### Upper usage decay results
+
+d92a75e664 passed all 12 audits. All reference route digests
+and totals and every ordered demand digest matched 907a0fcbd0.
+Same columns as Usage decay work results.
+
+9f2be9d342f6a9b6e9c0ef73b1ffcdd78741bef5beb4ee45170f8492efc1614a
+10265cbf33bf4018ba622af2d1ac47fae7002cc151f1c37469e4c1e26ead6445
+f4ac8e1edd5a677f8f3299ed99257c602c3f18fb0273dd2d0188418e837f7195
+6142dd5abc8a4a98dac0328d0f827a4646579d31df85a6a89e9fece516d43c3d
+
+    regular 8 51804 42101 44284 84070473728 227 5140 9784778752 5044 530276 8124e3a34f979638643ad1e23a5c086067ba44343bf4518eb9aed9f6b6b23b39
+    summary 8 307277 241007 253625 479633528832 277 4432 8447557632 4432 917363 8e9d03dacb304ed42b557e27649560eb2fe6b1215b5556e1a6d658e7eee37897
+    ja 8 300355 236074 248068 470310871040 285 4640 8874819584 4640 898685 82dcb98cf40b13390b6e3491ca9371330f21c368e49f6acf36b147f6b60f7173
+    regular 9 57163 46403 48769 92531955712 227 3944 7529414656 3908 524917 23c5d6ec70d9751dca0b4b0db009514bf641845ea6c3332e07123791fb514b33
+    summary 9 299603 234782 247137 467514857472 277 4201 8010029056 4201 925037 7c693bd1577e7fc15ea1cb553a715979faf1b3b56fc9dbc399c16c8c3b885ae6
+    ja 9 292992 229149 241322 457715412992 285 4280 8162197504 4280 906048 4f84e62debbad2ff25e556cdca75657ed36df2ec5569f98908b68e29b0b9ebcb
+    regular 10 61354 49978 52428 99482148864 227 3624 6918488064 3599 520726 3b8e5a9c16f8f84e64832714a3986d8acffa67fc3e64c34a90267ea1296f4658
+    summary 10 303945 238015 250561 474019764224 277 3451 6574835712 3451 920695 ff96d45dcb960535ba35176fe7e498110a90a3f86697a20bc5647fd237a27f62
+    ja 10 303863 237542 250026 474235465728 285 3612 6890758144 3612 895177 613192268ebf4ab171ae7544950c0e405c19ae74a5b4b3df22ceadcdfefcf8e2
+    regular 11 68577 55995 58622 111287259136 227 3293 6285178880 3286 513503 ae3e1c3ed75960b6a5c3466ebf8ed2b003760c645c461e669bfea0b78d7c4e68
+    summary 11 313901 245210 258232 488591671296 277 2643 5040523264 2643 910739 3e5c1c297f75466c455aa8bd9d34ebe139ef6f91fdc72e1b04b40a951875f538
+    ja 11 325190 253687 266929 506216192000 285 2702 5151805440 2702 873850 143ba2e9e7acab10ef1e23a38650f92e520239b67c753b7b292a1f2a1387ce1b
+
+From 0.95 through 0.98, 0.99 and 1.0 every increment increased
+CPU jobs and logical bytes but reduced swap counts and requested
+bytes on every workload. No general pass vs default. At 0.98
+both summary and Japanese passed individually, requesting
+8.010 and 8.162 GB vs 8.448 and 8.875 with smaller CPU work.
+Regular lost 4302 jobs despite saving 2.255 GB of requests.
+At 0.99 only summary passed, 1.0 none. No speed claim.
+Test a bounded 0.98 decay only after the existing rolling
+acceptance policy has measured low reuse. Keep 0.7 during
+startup and high reuse. Require recovery and explicit overrides.
+Do not infer permanence of this pattern from three requests.
+
+##### Concurrent service closure
+
+Verified cffb52ead1 generated inputs and recipe, d92a75e664
+manifest and executable 53a47b229d73a851ad7e8a8d24c0104c3418dc4c9139b94843569854f5de0e3e.
+Removed /tmp/strata-row-engine-22p1_x0h under lock after 7ced2ffbaa
+(18 files, 176962422 bytes). No route dumps remain. Restore the
+five service and sweep paths to e0e18d9a9c. Preserve G25 panel
+and overlay for the dynamic placement comparison, opt and unified
+references for dispatch. Recheck at that decision. No production
+adoption.
+
+##### Decode usage retention by hit history
+
+Owned private G25 serial decode only. Keep configured factor
+through 15 completed windows and whenever recent hit rate
+and accepted progress qualify as high. After a full history
+of 16 and while low use 0.98. Explicit --adapt-decay including
+zero and 0.7 wins. Keep other snapshot callers unchanged.
+Same 16-window policy as cap, interval and extension. No PP edits.
+Run the Draft history transitions host recipe with this published
+revision and updated dependency digest
+09b04e7904c5a0a4214a6074b48b554d19b880d361cbe0443635387f3ba10589
+for the changed test and header. Require all previous checks,
+startup, recovery and fixed decay values. Retire test executable
+after verification. Then rebuild all private G25 objects via
+engine.py at this revision. Retain for one common model
+comparison, inspect on failure.
+
+##### Dynamic usage retention comparison
+
+8e025bfbba host tests passed including fixed and recovery cases.
+Verified then removed /tmp/tmp.iEtkVJ1xxU/check (16432 bytes
+56aaa09541999133be244096548606fc3c73e27199deb0635e8b074026eb1b0c)
+and directory. Private G25 build /tmp/strata-row-engine-8vc2c0_c 167411440 bytes
+ba7780c832d1dae93a7ba5f49d1e06fc65f2d1c1263154807e26c0867a401a61.
+Use placement.py at published HEAD with this observer, row-mmap-bondn7mq,
+capacity common and STRATA_ROW_COMPARE_DECAY=1. Common arm 3,
+ordinal 1, thinking, 32769 fresh tokens, context 65536, output
+4096, temperature zero and original full DFlash2. Regular,
+summary and Japanese independent processes each round. Audit 8
+fixed 0.7, 9 omitted, then clean 011010011001 where 1 omits.
+Check every retention decision, CPU grouping and output, ordered
+expert requests, generated IDs, draft counts and previous reference
+work. Stop on failure. Require repeated per-arm placement totals.
+For a changed task require fewer jobs and logical bytes, no additional
+swap bytes, lower mean generation and first T through DONE with
+at least four of six wins on each. For identical schedules require
+identical work and review timing separately. Report PP separately.
+No production adoption. Inspect artifacts on failure or completion.
+
+##### Dynamic usage retention results
+
+71f56ba298 COMMON PASS, 42 independent processes. Control
+routes identical to 907a0fcbd0, ordered demand and output
+IDs matched throughout. All 2944 PP checks per audit and
+CPU, grouping, decision and transfer checks passed.
+Settings digests audit 8,9 and clean 0,1
+1ee3a675b25185ded49e97244a243b42f04eed6d520d36f5e044de3763bbe77e
+12c18834b99a6b5bcefc73ef4a86f74d98fd2f880236cde7a11b803f23c705fb
+b6901a0eb42f868fafb77cf9bd713b5c355237d73a86c5211d3ef7e9a2fcec8d
+db5975a17a6e4ad40826b968a09c95b9d16ca6160fdb046aa05107ff175f245d
+
+Usage decay work results columns. Of 227, 277 and 285 snapshots
+the omitted argument selected long memory 0, 274 and 281 times.
+The explicit 0.7 control selected it zero times throughout.
+
+    regular 8 51804 42101 44284 84070473728 227 5140 9784778752 5044 530276 8124e3a34f979638643ad1e23a5c086067ba44343bf4518eb9aed9f6b6b23b39
+    summary 8 307277 241007 253625 479633528832 277 4432 8447557632 4432 917363 8e9d03dacb304ed42b557e27649560eb2fe6b1215b5556e1a6d658e7eee37897
+    ja 8 300355 236074 248068 470310871040 285 4640 8874819584 4640 898685 82dcb98cf40b13390b6e3491ca9371330f21c368e49f6acf36b147f6b60f7173
+    regular 9 51804 42101 44284 84070473728 227 5140 9784778752 5044 530276 8124e3a34f979638643ad1e23a5c086067ba44343bf4518eb9aed9f6b6b23b39
+    summary 9 298877 234261 246597 466486949888 277 4204 8015060992 4204 925763 4c465800689176cd676c10be9ee24be354dd5c4aae76a59379aa0e6dc4274153
+    ja 9 292933 229018 241218 457485660160 285 4288 8176140288 4288 906107 b2a3cb084b37e0e653eeebeb183126d6087f1d8a54718ca461daa583780b38eb
+
+Timing columns as Split gain common model results. Clean 0
+explicit 0.7, 1 automatic. All clean samples retained.
+
+    regular 8 audit 37496.7 873.9 37.550552 14076 128.2 51.585018 41.6914 2374.2551 6452.113 5208.0976
+    regular 9 audit 37571.9 872.2 37.626288 14007.4 128.9 51.592076 41.7616 2303.0798 6482.3566 5180.3513
+    regular 0 clean 13091.2 2503.1 13.140417 11223.4 160.8 24.32763 36.3078 1723.2617 5289.968 4173.9836
+    regular 1 clean 13086.2 2504.1 13.134844 11217.8 160.9 24.316516 36.2122 1719.8613 5296.1408 4165.6696
+    regular 1 clean 13098.7 2501.7 13.14672 11245.9 160.5 24.356719 35.9704 1718.5565 5325.4912 4165.9506
+    regular 0 clean 13056.6 2509.8 13.1056 11231.9 160.7 24.300322 37.3076 1714.0695 5292.528 4188.1244
+    regular 1 clean 13109.3 2499.7 13.16109 11210.6 161 24.332343 39.5632 1731.5973 5274.3569 4165.2989
+    regular 0 clean 13068.4 2507.5 13.116156 11204.9 161.1 24.285485 35.6795 1735.4652 5271.2113 4162.6523
+    regular 0 clean 13066.8 2507.8 13.11519 11216 160.9 24.29435 36.8872 1721.8812 5290.6354 4166.6441
+    regular 1 clean 13100.9 2501.3 13.149278 11277.9 160 24.390873 36.3734 1769.9677 5305.7619 4165.8654
+    regular 1 clean 13104.9 2500.5 13.15407 11184.6 161.4 24.302129 36.6217 1708.2102 5263.3389 4176.5096
+    regular 0 clean 13086.3 2504.1 13.134928 11524.5 156.6 24.623709 35.8426 1721.5567 5412.0579 4355.1657
+    regular 0 clean 13044.9 2512 13.092222 11187.3 161.3 24.244116 35.5434 1710.0241 5274.1516 4167.7181
+    regular 1 clean 13103.6 2500.8 13.15224 11213.2 161 24.329257 36.2893 1730.5121 5274.8128 4171.692
+
+    0 13069.0333 2507.3833 13.1174 11264.6667 160.2333 24.3459
+    1 13100.6 2501.35 13.1497 11225 160.8 24.338
+
+    1/0 31.5667 1 -39.6667 2 -40.2508 2
+
+    summary 8 audit 37607.5 871.3 37.66067 47653 60.7 85.272815 41.0188 3364.5934 16390.5903 27856.9622
+    summary 9 audit 37542.3 872.9 37.5953 47250.9 61.2 84.805563 40.8162 3348.6901 16204.581 27656.9915
+    summary 0 clean 13060.1 2509.1 13.110876 38286.2 75.5 51.359079 38.0958 2495.6952 13090.5558 22661.9513
+    summary 1 clean 13074.4 2506.4 13.122383 37855.5 76.4 50.941771 36.1725 2437.6299 12873.437 22508.3205
+    summary 1 clean 13100.5 2501.4 13.149131 37791 76.5 50.904521 35.6717 2439.3104 12884.2638 22431.8152
+    summary 0 clean 13084.7 2504.4 13.135438 38197 75.7 51.294438 38.1093 2437.3337 13090.9315 22630.7348
+    summary 1 clean 13108 2499.9 13.157637 37732.3 76.6 50.852787 37.2342 2448.8227 12816.7938 22429.5331
+    summary 0 clean 13107.9 2499.9 13.156141 38047 76 51.167365 35.9028 2427.6313 12996.424 22587.1685
+    summary 0 clean 13070.7 2507.1 13.119297 38126.7 75.9 51.20904 37.0278 2431.8714 13069.552 22588.3203
+    summary 1 clean 13100.4 2501.4 13.149265 37741.1 76.6 50.853986 36.4249 2429.2579 12850.784 22424.679
+    summary 1 clean 13098 2501.8 13.146472 37600.8 76.9 50.711153 36.2325 2404.897 12839.6306 22320.1538
+    summary 0 clean 13096.9 2502 13.144884 37923.2 76.3 51.032178 36.0092 2424.4801 12923.2236 22539.5902
+    summary 0 clean 13095.5 2502.3 13.143219 38657 74.8 51.764046 36.2713 2420.8704 12963.1244 23236.8321
+    summary 1 clean 13067.2 2507.7 13.116238 37551.3 77 50.630652 36.989 2428.2181 12840.8835 22245.3126
+
+    0 13085.9667 2504.1333 13.135 38206.1833 75.7 51.3044
+    1 13091.4167 2503.1 13.1402 37712 76.6667 50.8158
+
+    1/0 5.45 1 -494.1833 6 -493.7579 6
+
+    ja 8 audit 37666.6 870 37.722945 47181.3 59.2 84.86166 42.6918 2739.7818 15249.1332 29149.7998
+    ja 9 audit 37501.9 873.8 37.556214 46999 59.4 84.512575 42.7034 2776.1735 15128.0802 29052.1073
+    ja 0 clean 13101 2501.3 13.150749 38817.3 71.9 51.930683 37.4703 2107.5545 12525.262 24147.1174
+    ja 1 clean 13048.4 2511.3 13.098373 37920.6 73.6 50.981166 37.8964 2100.3431 11833.4554 23948.9945
+    ja 1 clean 13112.4 2499.1 13.162274 37767.8 73.9 50.892264 37.9368 2115.0631 11767.0063 23847.9199
+    ja 0 clean 13085.8 2504.2 13.135391 38036.2 73.4 51.134663 36.9777 2091.5227 11863.1462 24044.6038
+    ja 1 clean 13099 2501.6 13.149157 37696 74 50.807659 37.5967 2118.3405 11683.0668 23857.0951
+    ja 0 clean 13041.3 2512.7 13.091845 38125.2 73.2 51.178293 38.8634 2103.0943 11853.3693 24129.9842
+    ja 0 clean 13057.3 2509.6 13.107612 38336.4 72.8 51.405112 38.9956 2135.5343 12031.8294 24130.1359
+    ja 1 clean 13070.8 2507 13.120182 37588.6 74.3 50.671382 37.5326 2076.4971 11675.9652 23798.7377
+    ja 1 clean 13048.6 2511.3 13.098241 37571 74.3 50.631863 37.4638 2128.6657 11633.5879 23771.3689
+    ja 0 clean 13109.5 2499.6 13.159386 38106.8 73.2 51.228552 37.7468 2088.4201 11862.2875 24118.4583
+    ja 0 clean 13039.2 2513.1 13.089889 37957.8 73.5 51.009458 38.3129 2102.2391 11819.7788 23997.5509
+    ja 1 clean 13056 2509.9 13.105662 37529.9 74.4 50.598234 37.3767 2095.0422 11647.1177 23750.4124
+
+    0 13072.35 2506.75 13.1225 38229.95 73 51.3145
+    1 13072.5333 2506.7 13.1223 37678.9833 74.0833 50.7638
+
+    1/0 0.1833 2 -550.9667 6 -550.5349 6
+
+Both changed workloads passed all work gates. Summary saved
+6746 CPU jobs and 432496640 requested bytes. Japanese saved
+7056 jobs and 698679296 requested bytes. Generation and first
+T through DONE won all six pairs each. Median generation
+changes -395.8 and -482.5 ms. Regular schedule and full route
+digest unchanged. Only 2/6 wins on each with a +9.85 ms median
+generation change and -39.67 ms mean. No regular speed claim.
+PP implementation unchanged. PP mean time increased by 31.57,
+5.45 and 0.18 ms on regular, summary and Japanese. No PP
+selection. Confirm independent PP timing in subsequent trials.
+
+Retain the automatic decision for the private serial row-v1
+path with the fixed override. This passes the bounded common
+comparison only. No production or server adoption. The same
+full DFlash2 drafter and fixed 0.4 confidence remain. Test
+request transitions and other drafter behavior before deployment.
+
+##### Dynamic retention artifact review
+
+After 051f593081 verified 8e025bfbba recipe, regenerated
+sources, 71f56ba298 manifest and executable
+ba7780c832d1dae93a7ba5f49d1e06fc65f2d1c1263154807e26c0867a401a61.
+Removed /tmp/strata-row-engine-8vc2c0_c under lock (18 products,
+176948727 bytes). No temporary route dumps remain. Rebuild and
+pin before new tests. Preserve G25 panel and row overlay for
+placement and multi-request recovery checks, opt and unified
+fallbacks for reference and dispatch. Review at the next
+placement decision. The earlier 65-hit and 1807-token differences
+still need first divergence checks. Physical context, RESTORE,
+mixed requests, agent, replacement drafter and model quality
+qualification remain open.

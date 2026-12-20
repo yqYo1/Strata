@@ -17,7 +17,7 @@ from observe import MODEL, PROFILE, WORK, assets, launch, request
 from run import ROOT, git
 from sweep import OVERLAY, READY, stamp
 
-REV="ab5d86e4d9051b3390e73bffd2ea184918455a61"
+REV="8e025bfbba2d5d28a61cf5cba2f3ab9dd7cc9b15"
 PRODUCTS={
   "elementwise.dp.cpp": [
     56917,
@@ -25,7 +25,7 @@ PRODUCTS={
   ],
   "elementwise.dp.o": [
     345216,
-    "86fa80841234b5f487c9b617ccd822d89a242a95824c8ce6a7f37f16b60104de"
+    "91094d257182340e30e1815ffff068922a088d20244666a060712b8352c39b26"
   ],
   "engine_device.o": [
     330368,
@@ -49,15 +49,15 @@ PRODUCTS={
   ],
   "expert_source.o": [
     477784,
-    "33aca5add6ef933479f5d22e589e0d4410806338bd9ce095510eb7dd6d31087e"
+    "d1fcc1d07b6e372359a9a373ec77b4f94d171f7e51aaf3d541c970c95d934e09"
   ],
   "generate.cpp": [
-    1015679,
-    "2e3b75f797d3da46fc1b8459985343d83ea207c1ca299e0679aacf6acfe8887f"
+    1015948,
+    "cccd9af5bc846aea318f2010f2fa6c83fe7009fd46d6cab2d0afc3359c95861c"
   ],
   "generate.o": [
-    2380600,
-    "a39c7fc700541e75097062b9ad50d9bcad209402ea54497132cbc3e9a9b8bdc1"
+    2379800,
+    "2127d4a25e44b4715db944bdc0391baee7779d95587f8d4d9cf77962e0b6f295"
   ],
   "prefill.cpp": [
     509326,
@@ -65,7 +65,7 @@ PRODUCTS={
   ],
   "prefill.o": [
     1424608,
-    "91c6c0a0b4173d04b8a0c30e9ff60f6bd2f1e235ced7a63dd4a5237cce99be9f"
+    "2443ebfb3a3528b3ba763b8bc1728c018f030a45268821223989c6b13be6f0c7"
   ],
   "qsa_prompt_attn_esimd.dp.cpp": [
     47880,
@@ -73,11 +73,11 @@ PRODUCTS={
   ],
   "qsa_prompt_attn_esimd.dp.o": [
     724064,
-    "a92f51e55257da63c4b19fd45d8c3248fdc3b0e158d89674b2c17c367219773a"
+    "25049718fd530a001d375d9c779e6a67be8364ae28f5e63fa167e9514a9c8ffb"
   ],
   "strata": [
-    167411448,
-    "89e092f03dd0abb9bf5696235be59f663c83bdc0d4148d2b1a7639f079669fbc"
+    167411440,
+    "ba7780c832d1dae93a7ba5f49d1e06fc65f2d1c1263154807e26c0867a401a61"
   ],
   "sweep.o": [
     588704,
@@ -89,7 +89,7 @@ PRODUCTS={
   ],
   "verify.o": [
     949432,
-    "2cee6bdd5551a0bbd3be480f29bf1236507ff005ab011d34198ab513a64c7e11"
+    "6654bf78e0c775bb024d0e7fa6a13fec9a9b18f73c1e7a9ab38cfe04431ddcc9"
   ]
 }
 
@@ -313,7 +313,11 @@ def trial(profile,wire,cache=None,adapt=0,audit=False,native=False,swaps=96,prof
             child.update(STRATA_ROW_POOL_CHECK="1",STRATA_DOORBELL_CHECK="1",
                          UR_ENABLE_LAYERS="UR_LAYER_PARAMETER_VALIDATION")
     if server is not None:
-        arm,configs,alternate,ordinal,record_path=server
+        arm,configs,alternate,ordinal,record_path,adaptive=server
+        if adaptive is not None:
+            check("--adapt-decay" not in args,"override")
+            if not adaptive:
+                args+=["--adapt-decay","0.7"]
         if record_path:
             child["STRATA_ROW_ROUTE_FILE"]=str(record_path)
         if ordinal is not None:
@@ -332,7 +336,7 @@ def trial(profile,wire,cache=None,adapt=0,audit=False,native=False,swaps=96,prof
             del args[i:i+2]
         check(wire.startswith(b"GEN 4096 temperature=0 ") and wire.endswith(b"\nQUIT\n") and wire.count(b"\n")==2,"wire settings")
         sig=hashlib.sha256(json.dumps([list(map(str,args)),child,"GEN 4096 temperature=0"],sort_keys=True).encode()).hexdigest()
-        check(configs.setdefault((arm,ordinal,report,bool(record_path)),sig)==sig,"inconsistent server settings")
+        check(configs.setdefault((arm,ordinal,report,bool(record_path),adaptive),sig)==sig,"inconsistent server settings")
         print("settings",arm,report,sig,flush=True)
     if native:
         from capture import BUILD
@@ -349,6 +353,8 @@ def trial(profile,wire,cache=None,adapt=0,audit=False,native=False,swaps=96,prof
           not re.search(rb"validation.*error|checksum mismatch|device lost",r.stderr,re.I),"engine")
     if server and record_path:
         recorded=decode_route_check(record_path,loans)
+        if adaptive is not None:
+            check_decay(loans,r.stderr)
     if "STRATA_ROW_TRACE_CHUNKS" in child:
         sb=[tuple(map(int,m)) for m in re.findall(rb"^ROWSB (\d+) (\d+) (\d+)$",r.stderr,re.M)]
         print("PLE",inner,cap_ple,len(sb),sb[:4],flush=True)
@@ -549,6 +555,20 @@ def trial(profile,wire,cache=None,adapt=0,audit=False,native=False,swaps=96,prof
             else:
                 check(not windows,"unexpected trace")
             verify_policy(r.stderr,windows,arm,len(gpu),report,loans)
+            if adaptive is not None:
+                expected_decay=[]
+                for i,(_,_,w,a,_) in enumerate(windows,1):
+                    last=windows[max(0,i-16):i]
+                    h=sum(e[3] for e in last)
+                    t=sum(e[2]-1 for e in last)
+                    high=i>=8 and h>=4*len(last) and 20*h>=17*t
+                    if high or i%4==0:
+                        expected_decay.append((i,0.98 if adaptive and i>=16 and not high else 0.70))
+                events=[(int(i),float(v)) for i,v in re.findall(rb"^ROWDECAY (\d+) ([.\d]+)$",r.stderr,re.M)]
+                check(events==expected_decay,"decay decisions")
+                check(len(events)==sum(int(line.split()[-2])>0 for line in
+                      r.stderr.splitlines() if line.startswith(b"ROWRECENT ")),"decay schedule")
+                print("retention",len(events),sum(v>0.7 for i,v in events),flush=True)
         records=re.findall(rb"^ROWKEEP (?!slots=)(.*)$",r.stderr,re.M)
         if extension:
             line,=records
@@ -702,6 +722,35 @@ def decode_route_check(path,state):
     return visits,entries,hits
 
 
+def check_decay(state,log):
+    words=memoryview(state["route_words"]).cast("I")
+    i=40*256
+    requests=hashlib.sha256(words[:i])
+    misses=jobs=reads=payload=0
+    hist=[]
+    while i<len(words):
+        layer,n=divmod(words[i],256)
+        block=words[i+1:i+n+1]
+        requests.update(bytes([layer,n]))
+        requests.update(bytes(v&255 for v in block))
+        freq={}
+        for v in block:
+            if v<256:
+                freq[v]=freq.get(v,0)+1
+        if freq:
+            hist.append((len(freq),len(freq),sum(freq.values())))
+            jobs+=len(freq)
+            misses+=sum(freq.values())
+            count=sum((r+1)//2 for r in freq.values())
+            reads+=count
+            payload+=count*(1677312 if layer<5 else 1939456)
+        i+=1+n
+    observed=[tuple(map(int,m)) for m in re.findall(rb"^ROWPOOL (\d+) (\d+) (\d+)$",log,re.M)]
+    check(hist==observed,"grouped CPU work")
+    state["demand"]=requests.hexdigest()
+    print("demand",state["demand"],misses,jobs,reads,payload,flush=True)
+
+
 def common_series(paths,baseline,summary,folder):
     config={}
     tasks=[("regular",regular()[0],"9b3a1eb322ee68b23b719413ead6962de3a8a4da319722b23886a732eba34f6a"),
@@ -726,30 +775,39 @@ def common_series(paths,baseline,summary,folder):
     compare_routes=os.getenv("STRATA_ROW_RECORD_ROUTES")=="1"
     check(not (compare_ordinal and compare_routes) and
           (not (compare_ordinal or compare_routes) or selector is None),"fixed selector")
-    for code in ("8C" if compare_routes else "8901101001" if compare_ordinal else "B" if selector in ("1","0") else "89AB0132120323103021"):
+    screen=os.getenv("STRATA_ROW_COMPARE_DECAY")=="1"
+    check(not screen or (not compare_routes and not compare_ordinal and selector is None),"decay selector")
+    demand={}
+    for code in ("89011010011001" if screen else "8C" if compare_routes else "8901101001" if compare_ordinal else "B" if selector in ("1","0") else "89AB0132120323103021"):
         label_id=int(code,16)
-        arm=3 if compare_ordinal or compare_routes else label_id%8
+        adaptive=label_id%2 if screen else None
+        arm=3 if screen or compare_ordinal or compare_routes else label_id%8
         trace=compare_routes and label_id>=12
-        record_path=folder/"decisions" if compare_routes and label_id>=8 else None
+        record_path=folder/"decisions" if (screen or compare_routes) and label_id>=8 else None
         # Keep the alternate-selector portability replay on its original path.
         ordinal=label_id%8 if compare_ordinal else (None if selector in ("1","0") else 1)
         audit=label_id>=8 and not trace
         for label,wire,expected in tasks:
-            state=states[label]
+            state=states[label].setdefault(adaptive,{}) if screen else states[label]
             verify()
             check(stamp(paths)==baseline,"assets")
             print("launch",label,label_id,"trace" if trace else "audit" if audit else "clean",flush=True)
-            (_,tokens,drafts,total,gpu),hits=trial(PROFILE,wire,2447,4,swaps=16,pool_mode=4,
+            (_,tokens,drafts,total,gpu),hits=trial(PROFILE,wire,2447,4,swaps=96 if screen else 16,profile_swaps=screen and audit,profile_time=screen and audit,pool_mode=4,
                 confidence="0.4",reuse=True,readback=audit,pv=2 if audit else 1,chunk_case=2,
                 loans=state,cap_ple=True,gate=2,report=2 if audit else 1,words=2,upload=2,
-                first_stage=2,extension=int(arm<3),short=3,empty=7,server=(arm,config,alternate,ordinal,record_path))
+                first_stage=2,extension=int(arm<3),short=3,empty=7,server=(arm,config,alternate,ordinal,record_path,adaptive))
             data=hashlib.sha256(b",".join(tokens)).hexdigest()
             print("sample",len(tokens),data,*map(int,drafts),hits,int(total),len(gpu),flush=True)
+            if screen:
+                current=(data,drafts,total,len(gpu),state["demand"])
+                check(demand.setdefault(label,current)==current,"changed expert demand")
+                if not adaptive:
+                    check(hits=={"regular":530276,"summary":917363,"ja":898685}[label],"reference hits")
             record=(data,drafts,hits,total,len(gpu))
             check(data==expected and state.setdefault(("record",arm),record)==record and
                   stamp(paths)==baseline,"prior IDs and repeated work")
     verify()
-    check(len(config)==(2 if compare_routes else 4 if compare_ordinal else 1 if selector in ("1","0") else 8),"arms")
+    check(len(config)==(4 if screen else 2 if compare_routes else 4 if compare_ordinal else 1 if selector in ("1","0") else 8),"arms")
     print("COMMON PASS",flush=True)
 
 

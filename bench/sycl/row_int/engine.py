@@ -346,7 +346,15 @@ def sources():
              " if (limit < 0) limit = o.adapt_swaps;\n            if (!pending.empty()) return true;"),
             ("if ((int) swaps.size() > o.adapt_swaps) swaps.resize((size_t) o.adapt_swaps);\n            static const bool decode_swaps",
              "if ((int) swaps.size() > limit) swaps.resize((size_t) limit);\n            static const bool decode_swaps"),
-            ("    Options o;", "    Options o; bool fixed_interval=false, fixed_cap=false;"),
+            ("    Options o;", "    Options o; bool fixed_interval=false, fixed_cap=false, fixed_decay=false;"),
+            ('o.adapt_decay = strata::program::adapt_decay_checked(std::atof(next("--adapt-decay")));',
+             '{ fixed_decay=true; o.adapt_decay = strata::program::adapt_decay_checked(std::atof(next("--adapt-decay"))); }'),
+            ("auto snapshot_usage = [&]() -> std::vector<float> {",
+             "auto snapshot_usage = [&](float decay) -> std::vector<float> {"),
+            ("for (float& v : drive.d.usage) v *= o.adapt_decay;\n            return snap;",
+             "for (float& v : drive.d.usage) v *= decay;\n            return snap;"),
+            ("auto usnap = snapshot_usage();\n                        pl_adapt_done",
+             "auto usnap = snapshot_usage(o.adapt_decay);\n                        pl_adapt_done"),
             ('o.adapt_every = std::atoi(next("--adapt-every"));',
              '{ fixed_interval=true; o.adapt_every = std::atoi(next("--adapt-every")); }'),
             ('o.adapt_swaps = std::atoi(next("--adapt-swaps"));',
@@ -368,7 +376,9 @@ def sources():
                                       fixed_interval,fixed_cap,ready_row) :
                     (ready_row && o.adapt_every>0 && ((rounds + 1) % o.adapt_every) == 0 ? o.adapt_swaps : 0);
                 if (row_limit) {
-                    auto usnap = snapshot_usage();
+                    const float decay=row_policy.decode_decay(o.adapt_decay,fixed_decay);
+                    if(row_policy.audit) std::fprintf(stderr,"ROWDECAY %d %.6f\\n",row_policy.windows,double(decay));
+                    auto usnap = snapshot_usage(decay);
                     if (sycl_mirror_adapt()) adapt_ok = adapt(usnap, row_limit);
                     else adapt_thr = std::thread([&, row_limit, u = std::move(usnap)] {"""),
             ("                        adapt_ok = adapt(u);","                        adapt_ok = adapt(u, row_limit);"),
