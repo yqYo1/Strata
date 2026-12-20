@@ -36,7 +36,10 @@ def variant(mode):
                     V twice=gain+gain;
                     V both=twice|_mm256_slli_epi32(twice,16);
                     V correction=_mm256_mullo_epi16(offset,gain);
-                    acc[m]+=_mm256_madd_epi16(dot[m],both)-_mm256_mullo_epi32(correction,fill(total));
+                    // Intrinsic results have type __m256i. Keep subtraction in
+                    // 32-bit lanes so a borrow cannot cross output columns.
+                    acc[m]+=_mm256_sub_epi32(_mm256_madd_epi16(dot[m],both),
+                                             _mm256_mullo_epi32(correction,fill(total)));
                 }"""
     if mode&2:
         # Upper half of each offset or scaled correction is zero. Only the

@@ -34481,3 +34481,14 @@ component a1fd60f9eed756f4fb079b97a79b234058ce7b6bcb0c9e0a7f6be1c6a6e099c2
 under lock and removed five files (256201 bytes) in
 /tmp/strata-narrow-5941apry. Repeat the same plan with first
 difference diagnostics and unchanged gates.
+
+acb67c5dba failed arm 1 at tag 8, A=-128, M4. Expected
+-61440, got -61441. Both intrinsic results of the subtraction
+have type __m256i, whose native operator can subtract as four
+64-bit lanes. Low-word -122880 minus -61440 borrows one
+from the next output. Stock uses the eight-int V operand.
+Use explicit sub_epi32 for both fused variants. Repeat the same
+full plan, including all extremes, unchanged gates. Verified
+recipe, generated products and component b45b0bd46cf1156c6c882a4147ce1f163add91a220e5a82a8706c6cdd70280ee,
+retired /tmp/strata-narrow-7b82oh8p (5 files, 256233 bytes)
+under lock. No performance evidence from this failure.
