@@ -33270,3 +33270,13 @@ prompt each, not evidence of universally steady acceptance.
 Keep the common arm 3 for diagnostic work, including its
 extension loss. No server adoption. Next consumer of the
 same build is the alternate selector pack portability audit.
+
+##### Alternate selector audit
+
+Indexed 6d582a19a5. Same build, manifest and common arm 3.
+Use capacity common STRATA_ROW_ALT=1 to change only draft model
+path to the pinned local 405419008-byte Q4_0 pack. One audit
+each regular, summary, Japanese. Keep settings identical across
+tasks and check original output hashes, policy, geometry,
+driver and state gates. Stop at first failure. No speed ranking
+or independent retraining claim. Review products at end or error.

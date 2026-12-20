@@ -305,7 +305,9 @@ def trial(profile,wire,cache=None,adapt=0,audit=False,native=False,swaps=96,prof
             child.update(STRATA_ROW_POOL_CHECK="1",STRATA_DOORBELL_CHECK="1",
                          UR_ENABLE_LAYERS="UR_LAYER_PARAMETER_VALIDATION")
     if server is not None:
-        arm,configs=server
+        arm,configs,alternate=server
+        if alternate:
+            args[args.index("--draft-model")+1]=alternate
         child["STRATA_QWEN4_DECODE_BUDGET"]="2"
         if report==2:
             child.update(STRATA_TRACE="1",STRATA_QWEN4_DECODE_WINDOWS="1",STRATA_ROW_CHECK_POLICY="1")
@@ -653,7 +655,16 @@ def common_series(paths,baseline,summary):
             "885007b15ef04db56edf2119347a2395c8e3ffff94b251e82667cfa6c9aef256"]
     check([hashlib.sha256(w).hexdigest() for _,w,_ in tasks]==hashes,"common inputs")
     states={label:{} for label,_,_ in tasks}
-    for code in "89AB0132120323103021":
+    alternate=None
+    if os.getenv("STRATA_ROW_ALT")=="1":
+        from observe import DRAFT
+        alternate=DRAFT.with_name("qwen4-35b-a3b-dflash2.q4_0.pack")
+        check(alternate.stat().st_size==405419008 and
+              digest(alternate)=="0396fbc9a0569ec33e3890408491ccb1dc7e5c2fc5e771a58763293beed21d29","alternate")
+        check(stamp(paths)==baseline,"prior assets")
+        paths=[*paths,alternate]
+        baseline=stamp(paths)
+    for code in ("B" if alternate else "89AB0132120323103021"):
         label_id=int(code,16)
         arm=label_id%8
         audit=label_id>=8
@@ -665,14 +676,14 @@ def common_series(paths,baseline,summary):
             (_,tokens,drafts,total,gpu),hits=trial(PROFILE,wire,2447,4,swaps=16,pool_mode=4,
                 confidence="0.4",reuse=True,readback=audit,pv=2 if audit else 1,chunk_case=2,
                 loans=state,cap_ple=True,gate=2,report=2 if audit else 1,words=2,upload=2,
-                first_stage=2,extension=int(arm<3),short=3,empty=7,server=(arm,config))
+                first_stage=2,extension=int(arm<3),short=3,empty=7,server=(arm,config,alternate))
             data=hashlib.sha256(b",".join(tokens)).hexdigest()
             print("sample",len(tokens),data,*map(int,drafts),hits,int(total),len(gpu),flush=True)
             record=(data,drafts,hits,total,len(gpu))
             check(data==expected and state.setdefault(("record",arm),record)==record and
                   stamp(paths)==baseline,"prior IDs and repeated work")
     verify()
-    check(len(config)==8,"arms")
+    check(len(config)==(1 if alternate else 8),"arms")
     print("COMMON PASS",flush=True)
 
 
