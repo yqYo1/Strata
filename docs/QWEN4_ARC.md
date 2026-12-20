@@ -33122,3 +33122,13 @@ a task gain, require changed effective work. No per-task selection.
 Report all three using arm 3 including losses. Separate PP. Mixed
 requests and another compatible checkpoint required before adoption.
 Review products on failure or end.
+
+##### Common policy placement retry
+
+3a942e4340 stopped on the first regular audit. Prior 1805
+IDs, 1570/1585, 235 visits, 367960 hits. Route reported
+1206 slots and 2296516608 bytes. Controller skipped the
+loan parser in common mode and checked against the old
+2023368704 value. Always parse and validate loan and geometry
+in this mode. Same build and manifest for immediate repeat
+of the full plan. No use of the failed audit for speed.

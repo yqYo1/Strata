@@ -400,7 +400,7 @@ def trial(profile,wire,cache=None,adapt=0,audit=False,native=False,swaps=96,prof
         check(len(clocks)==int(clock),"clock")
         if clock:
             check(all(float(x)>0 for x in clocks[0]),"stage timing")
-        if os.getenv("STRATA_ROW_SERIES")=="reuse":
+        if server is not None or os.getenv("STRATA_ROW_SERIES")=="reuse":
             loan,=re.findall(rb"^Q4 loan first=(\d+) end=(\d+) slots=(\d+) bytes=(\d+) need=(\d+)$",r.stderr,re.M)
             print("transfer",sent,kept,loan,clocks,flush=True)
             if chunk_case is not None:
