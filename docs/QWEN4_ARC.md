@@ -32828,3 +32828,18 @@ Compare 1/0, 2/1 and 2/0 per task. Lower generation and
 first T to DONE means and four wins each of six for a gain.
 An unchanged path without a switch is no mechanism gain.
 Keep PP separate. Review products at failure or end.
+
+##### Coverage EOS comparison
+
+ae9d4284c7 stopped at first full Japanese audit. 2791 IDs
+SHA256 b98bd25e5f9f159a0fecc443df0be647ae337c2ad569f24b6a3791e4c3585d09,
+boundary 1463, 1654/2608, 1139 visits, 894993/1199040.
+Accepted plus visits exceeds emitted by two, consistent
+with generate.cpp matching past EOS before the emit loop.
+No trace or speed inference. Keep original failed result.
+Same build and manifest for immediate new comparison.
+Repeat the preceding plan from scratch with budget 2 for
+all Japanese arms. Require same IDs even vs prior control.
+Trace all Japanese audit windows and require contiguous
+commits, matched EOS only at end, exact totals. English
+settings unchanged. Original checks and stop rules remain.

@@ -252,6 +252,10 @@ def trial(profile,wire,cache=None,adapt=0,audit=False,native=False,swaps=96,prof
         child.update(STRATA_SH_STREAM="0",STRATA_ROW_SKIP_Q8="1")
     if head is not None:
         child["STRATA_ROW_VOCAB"]=str(head)
+        if os.getenv("STRATA_ROW_LANG")=="ja":
+            child["STRATA_QWEN4_DECODE_BUDGET"]="2"
+            if report==2:
+                child.update(STRATA_TRACE="1",STRATA_QWEN4_DECODE_WINDOWS="1")
         if report==2:
             child["STRATA_ROW_CHECK_VOCAB"]="1"
         check(confidence=="0.4","confidence mask")
@@ -514,6 +518,23 @@ def trial(profile,wire,cache=None,adapt=0,audit=False,native=False,swaps=96,prof
     if extension is not None:
         paths=[tuple(map(int,p)) for p in re.findall(rb"^ROWPATH (\d+) (\d+) (\d+)$",r.stderr,re.M)]
         check(paths and all(1<=t<=8 and skip==1 and fork==0 for t,skip,fork in paths),"graph")
+        if os.getenv("STRATA_ROW_LANG")=="ja":
+            check(r.stderr.count(b"strata: Qwen4 serial decode budget 2\n")==1,"EOS mode")
+            windows=[tuple(map(int,m)) for m in re.findall(
+                rb"^strata qwen4 decode window: position=(\d+) generated=(\d+) width=(\d+) accepted=(\d+) committed=(\d+)$",r.stderr,re.M)]
+            if report==2:
+                check(len(windows)==len(gpu),"EOS coverage")
+                print("EOS",windows[0],windows[-1],flush=True)
+                emitted=accepted=offered=0
+                for i,(pos,n,w,a,c) in enumerate(windows):
+                    check(pos==32768+emitted and n==emitted and 0<=a<w<=8 and
+                          1<=c<=w and (c==a+1 or (i+1==len(gpu) and c==a)),"EOS prefix")
+                    emitted+=c
+                    accepted+=a
+                    offered+=w-1
+                check((emitted,accepted,offered)==(len(tokens),int(d[6]),int(d[7])),"EOS totals")
+            else:
+                check(not windows,"unexpected trace")
         check(int(d[10])==(int(d[7])+len(gpu))*320 and int(d[6])+len(gpu) in (len(tokens),len(tokens)+1),"verifier work")
         records=re.findall(rb"^ROWKEEP (?!slots=)(.*)$",r.stderr,re.M)
         if extension:
@@ -766,6 +787,7 @@ def main():
             record=(data,drafts,count,total,len(gpu))
             check(stamp(paths)==baseline and expected.setdefault((conf,cap,interval,arm%8 if head_test else arm%4 if keep else arm if dynamic or localize else 0),record)==record,"repeat or assets")
             if japanese:
+                check(arm%8 or data=="b98bd25e5f9f159a0fecc443df0be647ae337c2ad569f24b6a3791e4c3585d09","prior IDs")
                 end,=tok.encode("<|im_end|>",parse_special=True)
                 ids=list(map(int,tokens))
                 check(tokens==reference and len(ids)>=1024 and ids.count(248069)==1 and
