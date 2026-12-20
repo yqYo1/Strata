@@ -22,6 +22,42 @@ bool active() {
     return enabled;
 }
 
+// One serial verifier on this private path. Only store while the host
+// owns the plan. Defer file I/O until after DONE has been flushed.
+static constexpr size_t route_capacity=1u<<21;
+static uint32_t routes[route_capacity];
+static size_t used=0;
+static const char* route_path() {
+    static const char* path=std::getenv("STRATA_ROW_ROUTE_FILE");
+    return path;
+}
+
+void decode_routes(int layer,int n,const int32_t* ids,const int32_t* kind,const int32_t* slots) {
+    if(!route_path()) return;
+    if(!slots || n<8 || n>64 || n%8 || layer<0 || layer>=40) std::abort();
+    if(!used) {
+        if(layer) std::abort();
+        std::memcpy(routes,slots,40*256*sizeof(int32_t));
+        used=40*256;
+    }
+    if(used+1+n>route_capacity) std::abort();
+    routes[used++]=layer*256+n;
+    for(int i=0;i<n;++i) {
+        if(unsigned(ids[i])>=256 || (kind[i]!=0 && kind[i]!=-1)) std::abort();
+        const auto slot=slots[layer*256+ids[i]];
+        if(slot>=65535 || (slot>=0)!=(kind[i]==0)) std::abort();
+        routes[used++]=unsigned(ids[i]) | (slot>=0 ? (unsigned(slot)+1)<<8 : 0);
+    }
+}
+
+void finish_decode_routes() {
+    if(!route_path()) return;
+    auto f=std::fopen(route_path(),"wbx");
+    if(!f || !used || std::fwrite(routes,sizeof(uint32_t),used,f)!=used || std::fclose(f))
+        std::abort();
+    used=0;
+}
+
 std::string root() {
     auto path=std::getenv("STRATA_ROW_OVERLAY");
     if(!path || !*path) throw std::runtime_error("row trial path");

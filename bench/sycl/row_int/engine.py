@@ -22,6 +22,8 @@ def inputs():
 
 def patch(path,header,changes):
     text=path.read_text()
+    if header=="window_policy.hpp":
+        text='#include "'+str(HERE/"engine_host.hpp")+'"\n'+text
     for old,new in changes:
         check(text.count(old)==(2 if old.startswith('const std::string path = pack_dir') else 1),old)
         text=text.replace(old,new)
@@ -384,6 +386,8 @@ def sources():
                         ++row_policy.extended;
                         row_policy.extra_hits += prefix.accepted;
                     }"""),
+            ("            std::fflush(stdout);\n            if (q4_report_plan)",
+             "            std::fflush(stdout);\n            row_engine::finish_decode_routes();\n            if (q4_report_plan)"),
             ("// DONE <generated> <prompt> <prompt ms>", "row_policy.report();\n            // DONE <generated> <prompt> <prompt ms>")]),
         layout:patch(layout,"engine_host.hpp",[
             (load,"    if (row_engine::active()) row_engine::configure(L);\n"+load)]),
@@ -391,6 +395,7 @@ def sources():
             (path,'const std::string path = (row_engine::active() ? row_engine::root() : pack_dir) + "/experts.bin";'),
             ("P.counts[2] = fetches;", """if (row_engine::active() && (d.pcie_num || fetches) &&
             std::getenv("STRATA_ROW_EMPTY")) std::abort();
+        if (row_engine::active() && d.n_expert==256) row_engine::decode_routes(d.layers,n,ids,kind,d.host_res);
         P.counts[2] = fetches;"""),
             (single,'if (row_engine::active()) { d.failed=true; d.fail="row single dispatch"; return; }\n    '+single),
             (plan+"\n    if (native && d.nact_multi",plan+"""
