@@ -33741,3 +33741,16 @@ observation as failed, not a completed pair.
 
 Keep exactly the same build for immediate route diagnostics.
 Verify the manifest against 52795ca9b9 before reuse.
+
+##### Decode CPU snapshot route diagnostic
+
+Same observer /tmp/strata-row-engine-dyfxzoc2 verified
+3e90f197ddcf48ccee536777a3e94ceeeba5c85dac290dbfeb2c7efa822a1d8c
+from 52795ca9b9. Controller-only change. Same comparison
+settings plus STRATA_ROW_SNAPSHOT_ROUTES=1. Regular prompt
+only, 01101001 independent processes, detailed route logging,
+no payload checksums as in the stopped sample. Compare 9400
+ordered ID and placement lists, swaps and 530276 actual hits
+across all runs. Stop at first divergence or prior guard failure.
+No throughput conclusion. Identical observations cannot clear
+the untraced failure. Review build after this localization.

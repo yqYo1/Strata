@@ -227,6 +227,34 @@ def compare_chunks(stderr,case,loans):
         check(all((0,0,k) not in changed for k in ("R","xn","lo","lo16")),"HC replay")
 
 
+def compare_snapshot_routes(log,loans):
+    routes=re.findall(rb"^Q4 routes (.+)$",log,re.M)
+    swaps=re.findall(rb"^Q4 swaps? (.+)$",log,re.M)
+    check(len(routes)==235*40 and swaps,"route diagnostic")
+    rows=[]
+    hits=0
+    for i,line in enumerate(routes):
+        l,n,*words=line.split()
+        entries=[int(x,16) for x in words]
+        check(int(l)==i%40 and 1<=int(n)<=8 and len(entries)==int(n)*8 and
+              max(entries)<512,"route shape")
+        rows.append((bytes(e&255 for e in entries),bytes(e>>8 for e in entries)))
+        hits+=sum(rows[-1][1])
+    check(sum(len(ids) for ids,_ in rows)==582080,"route count")
+    for key,records in (("ids",[x for x,y in rows]),("placement",[y for x,y in rows]),("swaps",swaps)):
+        ref=loans.setdefault(key,records)
+        digest=hashlib.sha256(b"".join(bytes([len(x)])+x for x in records)).hexdigest()
+        diff=[i for i,(a,b) in enumerate(zip(ref,records)) if a!=b]
+        print("route check",key,len(records),digest,len(diff),flush=True)
+        if diff:
+            j=diff[0]
+            print("first difference",key,j,ref[j].hex(),records[j].hex(),flush=True)
+    print("routed hits",hits,flush=True)
+    check(all(loans[k]==v for k,v in (("ids",[x for x,y in rows]),
+          ("placement",[y for x,y in rows]),("swaps",swaps))),"route divergence")
+    return hits
+
+
 def trial(profile,wire,cache=None,adapt=0,audit=False,native=False,swaps=96,profile_swaps=False,trace=None,
           pool_mode=0,profile_time=False,confidence="0.6",policy=0,
           reuse=False,readback=False,clock=False,kv="int8",spans=False,pv=None,chunk_case=None,loans=None,cap_ple=False,gate=None,report=None,words=None,upload=None,first_stage=None,extension=None,short=None,empty=None,server=None):
@@ -315,6 +343,8 @@ def trial(profile,wire,cache=None,adapt=0,audit=False,native=False,swaps=96,prof
     if server is not None:
         arm,configs,alternate,ordinal,snapshot=server
         if snapshot is not None:
+            if os.getenv("STRATA_ROW_SNAPSHOT_ROUTES")=="1":
+                child["STRATA_QWEN4_DECODE_ROUTES"]="1"
             check(ordinal==1 and arm==3,"snapshot settings")
             child["STRATA_ROW_SNAPSHOT"]=str(snapshot)
             if report==2:
@@ -594,6 +624,8 @@ def trial(profile,wire,cache=None,adapt=0,audit=False,native=False,swaps=96,prof
         check({t for t,g in notices}==({t for t,m in graphs} if ordinal else set()) and
               all(g in (1,2) for t,g in notices),"ordinal coverage")
         print("ordinal",ordinal,sorted(set(notices)),flush=True)
+    if server and os.getenv("STRATA_ROW_SNAPSHOT_ROUTES")=="1":
+        check(compare_snapshot_routes(r.stderr,loans)==int(d[9])==530276,"route hits")
     result=(slots,tokens,d[6:8],d[10],gpu),int(d[9])
     if os.getenv("STRATA_ROW_CAPACITY") in ("summary","regular","common"):
         expected_slots=prefix+1206 if server and alternate else 2488
@@ -710,7 +742,11 @@ def common_series(paths,baseline,summary):
     compare_snapshot=os.getenv("STRATA_ROW_COMPARE_SNAPSHOT")=="1"
     paired=compare_snapshot or compare_ordinal
     check(not paired or (selector is None and compare_ordinal!=compare_snapshot),"one fixed comparison")
-    for code in ("8901101001" if paired else "B" if selector in ("1","0") else "89AB0132120323103021"):
+    diagnostic=os.getenv("STRATA_ROW_SNAPSHOT_ROUTES")=="1"
+    if diagnostic:
+        check(compare_snapshot,"snapshot diagnostic")
+        tasks=tasks[:1]
+    for code in ("01101001" if diagnostic else "8901101001" if paired else "B" if selector in ("1","0") else "89AB0132120323103021"):
         label_id=int(code,16)
         arm=3 if paired else label_id%8
         snapshot=label_id%8 if compare_snapshot else None
@@ -732,7 +768,7 @@ def common_series(paths,baseline,summary):
             check(data==expected and state.setdefault(("record",arm),record)==record and
                   stamp(paths)==baseline,"prior IDs and repeated work")
     verify()
-    check(len(config)==(4 if paired else 1 if selector in ("1","0") else 8),"arms")
+    check(len(config)==(2 if diagnostic else 4 if paired else 1 if selector in ("1","0") else 8),"arms")
     print("COMMON PASS",flush=True)
 
 
