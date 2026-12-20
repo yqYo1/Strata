@@ -17,7 +17,7 @@ from observe import MODEL, PROFILE, WORK, assets, launch, request
 from run import ROOT, git
 from sweep import OVERLAY, READY, stamp
 
-REV="a9644340d0ba34eb06225113a78c54bc5866ac25"
+REV="8e025bfbba2d5d28a61cf5cba2f3ab9dd7cc9b15"
 PRODUCTS={
   "elementwise.dp.cpp": [
     56917,
@@ -25,7 +25,7 @@ PRODUCTS={
   ],
   "elementwise.dp.o": [
     345216,
-    "c1c54b17c3c45ac7ce97994b30433bbf18be8aea6d916ef13dd81597d2c1c920"
+    "91094d257182340e30e1815ffff068922a088d20244666a060712b8352c39b26"
   ],
   "engine_device.o": [
     330368,
@@ -44,20 +44,20 @@ PRODUCTS={
     "c93c69ed5b4a9ba9875a1a766190b37dce40ebcb2618f0c97cd67b9dac20628f"
   ],
   "expert_source.cpp": [
-    192713,
-    "068cc0ba536441389cd62824ff61bf1d8c27bb93f565d2f0b55830fd8af5e980"
+    192529,
+    "dc4ee502369e4e197ebdbbcaaf1c2eae80a6e6ba168a71d5abdebd7142002e59"
   ],
   "expert_source.o": [
-    479024,
-    "9aec16c1fc0d72b93aafab7406d58f6193adc7fdef7d364ff7d6e2554af9350a"
+    477784,
+    "d1fcc1d07b6e372359a9a373ec77b4f94d171f7e51aaf3d541c970c95d934e09"
   ],
   "generate.cpp": [
-    1016405,
-    "3daf2ff63015f5284c416d5a1dea648c1e8296622dc581d88ce5612896e526cf"
+    1015948,
+    "cccd9af5bc846aea318f2010f2fa6c83fe7009fd46d6cab2d0afc3359c95861c"
   ],
   "generate.o": [
-    2383376,
-    "14f2095da6e8c5c6e4ef3df2abd69b61fe23970a82b4f68d4cb82d137deced54"
+    2379800,
+    "2127d4a25e44b4715db944bdc0391baee7779d95587f8d4d9cf77962e0b6f295"
   ],
   "prefill.cpp": [
     509326,
@@ -65,7 +65,7 @@ PRODUCTS={
   ],
   "prefill.o": [
     1424608,
-    "3ee97bee6c1b51311134c79aefed971bcbe12954208ec8abeb2a07eadcfc4afd"
+    "2443ebfb3a3528b3ba763b8bc1728c018f030a45268821223989c6b13be6f0c7"
   ],
   "qsa_prompt_attn_esimd.dp.cpp": [
     47880,
@@ -73,11 +73,11 @@ PRODUCTS={
   ],
   "qsa_prompt_attn_esimd.dp.o": [
     724064,
-    "05ef3d815ef7e617ab270d506f71868f749c1a949496a63813dbc231916e0d88"
+    "25049718fd530a001d375d9c779e6a67be8364ae28f5e63fa167e9514a9c8ffb"
   ],
   "strata": [
-    167415664,
-    "02bd309b9c0e62fd4ef2cc4bb3bc7c92f6eb3721c214639a3a32572ae670617b"
+    167411440,
+    "ba7780c832d1dae93a7ba5f49d1e06fc65f2d1c1263154807e26c0867a401a61"
   ],
   "sweep.o": [
     588704,
@@ -89,7 +89,7 @@ PRODUCTS={
   ],
   "verify.o": [
     949432,
-    "9ce64caa5ee074cd277bc1e95a4f9edf0382ce08f6f6fae451247dbb911e974f"
+    "6654bf78e0c775bb024d0e7fa6a13fec9a9b18f73c1e7a9ab38cfe04431ddcc9"
   ]
 }
 
@@ -314,12 +314,9 @@ def trial(profile,wire,cache=None,adapt=0,audit=False,native=False,swaps=96,prof
                          UR_ENABLE_LAYERS="UR_LAYER_PARAMETER_VALIDATION")
     if server is not None:
         arm,configs,alternate,ordinal,record_path,adaptive=server
-        pair_trial=os.getenv("STRATA_ROW_COMPARE_PAIRS")=="1"
         if adaptive is not None:
-            if not pair_trial or not adaptive:
-                child["STRATA_ROW_FIXED_ENTRIES"]="1"
             check("--adapt-decay" not in args,"override")
-            if not adaptive and not pair_trial:
+            if not adaptive:
                 args+=["--adapt-decay","0.7"]
         if record_path:
             child["STRATA_ROW_ROUTE_FILE"]=str(record_path)
@@ -387,8 +384,6 @@ def trial(profile,wire,cache=None,adapt=0,audit=False,native=False,swaps=96,prof
             check(layer<40 and src<256 and dst<256 and src!=dst and slot<2488 and
                   size==(1677312 if layer<5 else 1939456),"move")
             requested+=size
-        if server and pair_trial:
-            loans["moves"]=(len(moves),requested)
         print("moves",len(batches),len(moves),requested,"applied",exchange,flush=True)
         check(0<=len(moves)-int(exchange)<=swaps,"pending tail")
         for line in r.stderr.splitlines():
@@ -562,23 +557,15 @@ def trial(profile,wire,cache=None,adapt=0,audit=False,native=False,swaps=96,prof
             verify_policy(r.stderr,windows,arm,len(gpu),report,loans)
             if adaptive is not None:
                 expected_decay=[]
-                expected_pairs=[]
-                last_high=15
                 for i,(_,_,w,a,_) in enumerate(windows,1):
                     last=windows[max(0,i-16):i]
                     h=sum(e[3] for e in last)
                     t=sum(e[2]-1 for e in last)
                     high=i>=8 and h>=4*len(last) and 20*h>=17*t
-                    if high and i>=16:
-                        last_high=i
-                    expected_pairs.append((i,int(pair_trial and adaptive and i-last_high>=4)))
                     if high or i%4==0:
-                        expected_decay.append((i,0.98 if (pair_trial or adaptive) and i>=16 and not high else 0.70))
+                        expected_decay.append((i,0.98 if adaptive and i>=16 and not high else 0.70))
                 events=[(int(i),float(v)) for i,v in re.findall(rb"^ROWDECAY (\d+) ([.\d]+)$",r.stderr,re.M)]
                 check(events==expected_decay,"decay decisions")
-                observed_pairs=[(int(i),int(v)) for i,v in re.findall(rb"^ROWPAIRS (\d+) ([01])$",r.stderr,re.M)]
-                check(observed_pairs==expected_pairs,"paired usage decisions")
-                print("paired windows",sum(v for i,v in observed_pairs[:-1]),flush=True)
                 check(len(events)==sum(int(line.split()[-2])>0 for line in
                       r.stderr.splitlines() if line.startswith(b"ROWRECENT ")),"decay schedule")
                 print("retention",len(events),sum(v>0.7 for i,v in events),flush=True)
@@ -761,7 +748,6 @@ def check_decay(state,log):
     observed=[tuple(map(int,m)) for m in re.findall(rb"^ROWPOOL (\d+) (\d+) (\d+)$",log,re.M)]
     check(hist==observed,"grouped CPU work")
     state["demand"]=requests.hexdigest()
-    state["cost"]=(misses,jobs,reads,payload)
     print("demand",state["demand"],misses,jobs,reads,payload,flush=True)
 
 
@@ -791,8 +777,6 @@ def common_series(paths,baseline,summary,folder):
           (not (compare_ordinal or compare_routes) or selector is None),"fixed selector")
     screen=os.getenv("STRATA_ROW_COMPARE_DECAY")=="1"
     check(not screen or (not compare_routes and not compare_ordinal and selector is None),"decay selector")
-    pair_trial=os.getenv("STRATA_ROW_COMPARE_PAIRS")=="1"
-    check(not pair_trial or screen,"pair_trial requires decay screen")
     demand={}
     for code in ("89011010011001" if screen else "8C" if compare_routes else "8901101001" if compare_ordinal else "B" if selector in ("1","0") else "89AB0132120323103021"):
         label_id=int(code,16)
@@ -817,19 +801,7 @@ def common_series(paths,baseline,summary,folder):
             if screen:
                 current=(data,drafts,total,len(gpu),state["demand"])
                 check(demand.setdefault(label,current)==current,"changed expert demand")
-                if pair_trial:
-                    prior={"regular":"cc176cfce80861c0af97f23b48bdc5fcfbf2a7ddf2bca727da0d1efe8f729856",
-                           "summary":"b554faf3904e22575bc8c622f9405a4df1e363856bc06d4ef37a76096615247f",
-                           "ja":"dcde19588f6a38217f436e2c42bc075d5b5f62291d7f2c794dd23fbdca44f272"}
-                    check(state["demand"]==prior[label],"prior ordered demand")
-                    simulated={"regular":[(51804,42101,44284,84070473728,5140,9784778752)]*2,
-                               "summary":[(298877,234261,246597,466486949888,4204,8015060992),
-                                          (299875,232703,245896,465211277312,4079,7771842560)],
-                               "ja":[(292933,229018,241218,457485660160,4288,8176140288),
-                                     (293092,227149,239993,455252170752,4214,8033669120)]}
-                    check(state["cost"]+state["moves"]==simulated[label][adaptive] and
-                          int(total)-hits==state["cost"][0],"paired score replay")
-                elif not adaptive:
+                if not adaptive:
                     check(hits=={"regular":530276,"summary":917363,"ja":898685}[label],"reference hits")
             record=(data,drafts,hits,total,len(gpu))
             check(data==expected and state.setdefault(("record",arm),record)==record and

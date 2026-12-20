@@ -362,9 +362,6 @@ def sources():
             ("int64_t draft_offered = 0, draft_accepted = 0;",
              """row_engine::WindowPolicy row_policy(row_engine::active() && use_df2 && !remote_opt &&
                  !o.adapt_async && !o.suffix_draft && !o.lookup_chain && !o.batch && o.pipeline_windows<=0);
-             row_engine::DecodePairScore row_pairs(&drive.d.usage);
-             const bool row_allow_pairs=row_policy.automatic && !sycl_mirror_adapt() &&
-                 !std::getenv("STRATA_ROW_FIXED_ENTRIES");
              int64_t draft_offered = 0, draft_accepted = 0;"""),
             ("""if (!drive.d.usage.empty() && !ajob && pending.empty() && ((rounds + 1) % o.adapt_every) == 0) {
                     auto usnap = snapshot_usage();
@@ -378,9 +375,6 @@ def sources():
                     row_policy.update(prefix.accepted,T-1,o.adapt_every,o.adapt_swaps,
                                       fixed_interval,fixed_cap,ready_row) :
                     (ready_row && o.adapt_every>0 && ((rounds + 1) % o.adapt_every) == 0 ? o.adapt_swaps : 0);
-                const bool pair_next=row_allow_pairs && row_policy.decode_pair_score();
-                row_pairs.set(pair_next);
-                if(row_policy.audit) std::fprintf(stderr,"ROWPAIRS %d %d\\n",row_policy.windows,int(pair_next));
                 if (row_limit) {
                     const float decay=row_policy.decode_decay(o.adapt_decay,fixed_decay);
                     if(row_policy.audit) std::fprintf(stderr,"ROWDECAY %d %.6f\\n",row_policy.windows,double(decay));
@@ -408,14 +402,6 @@ def sources():
         layout:patch(layout,"engine_host.hpp",[
             (load,"    if (row_engine::active()) row_engine::configure(L);\n"+load)]),
         arena:patch(arena,"engine_host.hpp",[
-            ("""    if (!d.usage.empty())
-        for (int64_t i = 0; i < n_tok * k; ++i)
-            if (ids[i] >= 0 && ids[i] < d.n_expert) d.usage""",
-             """    if (!d.usage.empty() && d.n_expert==256 && row_engine::DecodePairScore::active(&d.usage)) {
-        row_engine::decode_score_pairs(d.usage.data()+d.layers*256,ids,n_tok*k);
-    } else if (!d.usage.empty())
-        for (int64_t i = 0; i < n_tok * k; ++i)
-            if (ids[i] >= 0 && ids[i] < d.n_expert) d.usage"""),
             (path,'const std::string path = (row_engine::active() ? row_engine::root() : pack_dir) + "/experts.bin";'),
             ("P.counts[2] = fetches;", """if (row_engine::active() && (d.pcie_num || fetches) &&
             std::getenv("STRATA_ROW_EMPTY")) std::abort();

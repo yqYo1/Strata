@@ -35771,3 +35771,15 @@ whether moving slots among layers of identical record size
 can reduce the remaining 466.49 and 457.49 GB logical CPU
 reads. Require independent baseline replay and account for
 copy volume and per-layer critical work before live changes.
+
+##### Paired scoring closure
+
+After e988d35af2 verified a9644340d0 inputs, rendered sources
+and 28abe33764 manifest under lock. Removed 18 products
+176958408 bytes and /tmp/strata-row-engine-qx7sc7pw.
+Return six source/controller paths to 834d39ca23. Retain
+panel and overlay for equal-size slot replay, opt and unified
+for dispatch. Recheck at next placement decision. Physical
+context, RESTORE, model quality, 65-hit and 1807-token
+discrepancies, agent, replacement drafter and mixed-server
+qualification remain open as in Admission trial closure.

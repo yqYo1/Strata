@@ -1,5 +1,4 @@
 #pragma once
-#include "decode_pair_score.hpp"
 #include <string>
 #include <cstdint>
 
