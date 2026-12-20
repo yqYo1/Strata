@@ -33391,3 +33391,16 @@ echo "$id"|sha256sum -c -
 env -i "$d/check"
 echo passed
 ```
+
+1bbef5811d passed 10 independent 112-step replays. From 16
+perfect seven-proposal windows it stayed high for two total misses
+and returned low on the third. After 16 misses it returned high
+on the fourteenth perfect window. Sixteen one-token hits stayed
+below the progress requirement. All readiness, explicit override
+and disabled exchange checks passed. Verified and retired
+/tmp/tmp.eFxSK1uA2m/check (16432 bytes, SHA256
+3c645b7a63186662621d85310dd0b0070a6a8441b51d1f29e6ad3cf2931bf048)
+against the committed recipe and inputs. No inference change.
+Keep the G25 verifier and overlay for the mixed join comparison.
+Independent replacement drafter, real mixed requests and the
+model qualification holds above remain open.
