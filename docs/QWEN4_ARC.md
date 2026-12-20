@@ -31743,3 +31743,128 @@ products before further trials. Retain G25 panel and
 overlay to isolate CPU expert work at short widths,
 opt reference and unified fallback. Physical context,
 agent sessions, RESTORE and full model validation open.
+
+##### Recheck sparse CPU column splitting
+
+Restore owned engine_host.cpp exactly from 20bf8b6713.
+Earlier 88c1ee2771 saved 0.33 to 0.37 ms/window CPU
+on summary but added 0.31 to 0.37 notification wait.
+Control wait was 15.02 to 15.03. Short 3 in 0c9d1a1860
+now measures 14.54 to 14.57, with 12.42 to 12.44
+CPU pool wall including dispatch and worker waits.
+Test whether earlier CPU completion helps this changed
+pipeline. Six disjoint tasks at one to three CPU jobs,
+same AVX2 arithmetic. No changes to PP or GPU code.
+Build private G25 engine.py with published HEAD. Review
+products after matched trials or on failure.
+
+##### Column interaction comparison
+
+Build aec7301ec27ecd9aef480c72c589a782d62e2d03 167382104 bytes
+214bd6b0670daecca95017d8cb3334824e8967daa5e443e89d7fe180cb0704fc.
+Published placement.py reuse column-recheck with short 3,
+queue 3, same settings as 5ff4284c6f. Summary then
+regular. 0 whole jobs, 1 pool mode 4. Audit 45 (+4)
+with GPU projection replay and full CPU replay for split
+including one, two and three jobs. Profile 0110. Clean
+01 10 10 01 10 01, independent first requests. Stop
+on any coverage, bit, placement, work or execution error.
+Complete both workloads on speed loss. Require lower
+CPU time in both profile pairs within 3% mean generation
+observer overhead per arm for mechanism evidence.
+Require lower clean generation and T1-DONE means with
+four wins of six each for task-specific TG gains.
+Report PP independently. Review products at stop or end.
+
+##### Column interaction results
+
+Plan 53cb30dd20e4eb9ab69d489a39514a9c8c8c5a32. All 36 passed.
+Same columns, ID hashes, input, output, short masks and
+work as Short width results. Arm 1 is CPU mode 4. Full
+CPU replay matched. Summary 41195 batches, 5169/5623/5137
+with 1/2/3 jobs, 38205 split rows. Regular 8331 batches,
+1566/1549/1272 with 1/2/3 jobs, 9161 split rows.
+
+    summary 4 audit 37315 878.2 37.367611 41211.8 70.2 78.539516 39.9537 2426.7963 13531.2987 25213.8102
+    summary 5 audit 37239.7 879.9 37.294722 47428.1 61 84.68036 42.5469 3256.5427 16381.1338 27747.9613
+    summary 0 profile 13023.1 2516.2 13.07302 37904.7 76.3 50.940165 37.6612 2431.4308 12885.4402 22550.2737
+    summary 1 profile 13049.4 2511.2 13.099559 37934.6 76.2 50.996265 38.0295 2417.4531 12943.2319 22536.0209
+    summary 1 profile 13049 2511.2 13.097987 37929.3 76.2 50.990523 36.9239 2421.9191 12952.3779 22518.239
+    summary 0 profile 13016.4 2517.5 13.065456 37947.5 76.2 50.976119 36.9792 2411.4361 12931.6529 22567.574
+    summary 0 clean 12996.8 2521.3 13.046137 37746.1 76.6 50.755327 36.9827 2373.9356 12860.6629 22474.5913
+    summary 1 clean 13044.4 2512.1 13.095182 37719.2 76.7 50.775628 38.7974 2405.9165 12819.188 22455.3408
+    summary 1 clean 13035.9 2513.8 13.084881 37818.3 76.5 50.866255 36.9646 2398.0162 12830.7152 22552.6426
+    summary 0 clean 13013.5 2518.1 13.062985 37826.1 76.5 50.851944 37.2676 2390.31 12940.2865 22458.3624
+    summary 1 clean 13021.9 2516.5 13.072467 37703.2 76.7 50.737362 38.3779 2441.9196 12828.0831 22394.8919
+    summary 0 clean 13043 2512.4 13.09208 37787.4 76.5 50.842645 36.9464 2389.1449 12838.0107 22523.4098
+    summary 0 clean 13066 2508 13.115703 37874.9 76.4 50.953148 37.5708 2391.6011 12981.3595 22464.4844
+    summary 1 clean 13052.8 2510.5 13.102093 37829.7 76.4 50.894984 36.9399 2387.9268 12855.3285 22549.6358
+    summary 1 clean 13015.4 2517.7 13.064871 37669 76.8 50.696751 37.1861 2398.4439 12854.4159 22379.0199
+    summary 0 clean 13006.5 2519.4 13.056795 37886.6 76.3 50.905365 38.1312 2381.8942 12961.0782 22505.5974
+    summary 0 clean 13085.7 2504.2 13.135944 40771.2 70.9 53.868944 38.3938 2390.4302 12871.1779 25471.3918
+    summary 1 clean 13054.4 2510.2 13.103159 37695.5 76.7 50.764587 36.7333 2399.0589 12853.1009 22409.2682
+
+    0 13035.25 2513.9 13.0849 38315.3833 75.5333 51.3629 37926.1 -1.016
+    1 13037.4667 2513.4667 13.0871 37739.15 76.6333 50.7893 37931.95 0.511
+
+    1/0 2.2167 3 -576.2333 6 -575.8027 6
+
+    28.98 14.55 12.46 12.26 4.80
+    29.00 14.83 12.18 11.98 4.79
+    29.01 14.83 12.20 11.99 4.81
+    29.02 14.61 12.42 12.22 4.80
+
+    regular 4 audit 37248.2 879.7 37.300713 13145.9 137.3 50.406355 40.3824 1822.94 6204.0144 5078.6873
+    regular 5 audit 37119.8 882.8 37.174081 13870.6 130.1 51.002487 42.2756 2191.61 6452.4705 5184.3255
+    regular 0 profile 13033.9 2514.1 13.082728 11249.4 160.5 24.29556 36.6526 1767.5549 5263.4216 4181.8557
+    regular 1 profile 13041.9 2512.6 13.092892 11332.3 159.3 24.386648 38.6999 1805.2675 5286.9594 4201.5287
+    regular 1 profile 13028.8 2515.1 13.076852 11229.9 160.7 24.27056 36.3853 1756.7423 5258.0877 4178.8784
+    regular 0 profile 12998.4 2521 13.048313 11355.7 159 24.36595 38.1548 1808.4482 5302.8577 4206.3312
+    regular 0 clean 13039.9 2513 13.088976 11304 159.7 24.356194 37.0286 1789.7637 5269.5208 4207.9337
+    regular 1 clean 13062.4 2508.6 13.117609 11334.1 159.3 24.409799 42.0511 1793.2189 5275.2363 4223.7351
+    regular 1 clean 13050.5 2510.9 13.098927 11251.4 160.4 24.314251 36.2069 1784.9754 5260.3093 4170.0402
+    regular 0 clean 13001.9 2520.3 13.051572 11292.1 159.8 24.306322 37.4078 1762.3653 5309.4682 4182.9165
+    regular 1 clean 13008.6 2519 13.062722 11318.2 159.5 24.339349 41.6742 1793.5869 5286.7443 4196.296
+    regular 0 clean 13046.4 2511.7 13.09643 11290.6 159.9 24.349351 37.8016 1778.4902 5285.5241 4188.9069
+    regular 0 clean 13018.5 2517.1 13.067265 11393.6 158.4 24.424304 36.6775 1867.0104 5300.3718 4189.6569
+    regular 1 clean 13069.9 2507.2 13.11889 11361.2 158.9 24.443377 36.7754 1778.7842 5296.491 4249.212
+    regular 1 clean 13030.2 2514.9 13.081535 11298.3 159.8 24.340773 39.1475 1782.409 5286.1345 4190.6945
+    regular 0 clean 13007.8 2519.2 13.057405 11299.2 159.7 24.319036 37.6793 1774.5208 5284.6359 4202.4742
+    regular 0 clean 13056.4 2509.8 13.106473 11325.8 159.4 24.394229 38.1368 1802.9024 5283.458 4201.3955
+    regular 1 clean 13017.7 2517.3 13.066543 11323.4 159.4 24.353529 36.4663 1796.4903 5306.7387 4183.7569
+
+    0 13028.4833 2515.1833 13.078 11317.55 159.4833 24.3582 11302.55 -0.133
+    1 13039.8833 2512.9833 13.091 11314.4333 159.55 24.3668 11281.1 -0.295
+
+    1/0 11.4 2 -3.1167 4 -4.4103 4
+
+    36.30 24.02 9.99 9.64 8.30
+    36.54 24.41 9.80 9.43 8.31
+    36.21 24.40 9.53 9.17 8.20
+    36.65 24.07 10.25 9.89 8.16
+
+Both pass CPU mechanism and TG screens. Observer mean
+overheads below 3%. Summary CPU -0.28/-0.23 ms/window,
+wait +0.28/+0.22, regular CPU -0.21/-0.72 and wait
++0.39/+0.33. These are overlapping pipeline effects.
+CPU is pool dispatch wall between c3 and c4 in generated
+expert_source.cpp, including worker completion.
+
+Summary generation saved 26.9/7.8/84.2/45.2/217.6/3075.7
+ms. Median 64.7 ms. Keep final control with 25471.3918 ms
+after T1024 versus 22458 to 22524 on other controls.
+Cause unresolved. Do not extrapolate the mean improvement.
+Regular median saving 1.65 ms. PP means slower 2.22
+and 11.4 ms, respectively, with three and two wins.
+PP ran unchanged before the CPU intervention. No PP
+selection or inferred causal effect. Regular DONE mean
+increased 8.6 ms. Retain mode 4 for matched CPU/GPU
+interaction experiments, no deployment selection.
+Investigate reducing verifier service before CPU join.
+
+Indexed f409f70efe. Verified aec7301ec2 sources and
+53cb30dd20 products, retired 16 files 176507763 bytes
+in /tmp/strata-row-engine-cxqiw0sr. Rebuild and pin for
+further trials. Retain G25 panel and overlay for verifier
+join work, opt reference and unified fallback. Physical
+context, agent, RESTORE and model qualification open.
