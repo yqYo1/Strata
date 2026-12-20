@@ -35306,3 +35306,21 @@ regular (low history on some non-exchange windows). No
 combination passed both parent tests. Take only 0/4 to
 the model. Recover this replay from 9f98b14081 and ed1d220528.
 Retire build after checks.
+
+##### Serial decode admission margin build
+
+Verified 9f98b14081 sources and recipe, full ed1d220528
+manifest including both executable identities above. Removed
+/tmp/strata-row-engine-32x4jt8r (19 products, 177052719 bytes)
+under lock after c2c6a01bf0. No routes remain. Restore controller
+and retire replay fixture. Test only the passing 0/4 policy in
+the private serial row-v1 path. Use the same acceptance history
+as decay. The worker captures its own copy of the margin.
+STRATA_ROW_FIXED_MARGIN=1 holds the 1.5 control, independent of
+decay and cap. Run Draft history transitions recipe at published
+HEAD with dependency digest
+66c1f339366e9e94ed12003f74c3c3c47004d84433f3a284412b83992d077578
+for updated host cases. Require startup and recovery plus fixed
+and disabled paths. Retire checked test after verification.
+Rebuild private G25 from published HEAD via engine.py. Review
+after comparison or on failure.

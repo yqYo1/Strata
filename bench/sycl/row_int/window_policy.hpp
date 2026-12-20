@@ -30,6 +30,10 @@ struct WindowPolicy {
         return automatic && !fixed && windows>=16 && !high ? 0.98f : configured;
     }
 
+    float decode_margin(bool fixed) const {
+        return automatic && !fixed && windows>=16 && !high ? 4.f : 1.5f;
+    }
+
     int update(int hits,int proposals,int interval,int cap,bool fixed_interval,bool fixed_cap,bool ready) {
         auto& slot=history[windows%16];
         recent_hits+=hits-slot.hits;

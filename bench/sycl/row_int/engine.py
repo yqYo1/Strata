@@ -321,6 +321,9 @@ def sources():
     group="int64_t gy, float* dst_buf) {"
     wait="    if (wait_failed(pos0, T, G, false, err)) return false;"
     elementwise=attention.with_name("elementwise.dp.cpp")
+    admission="""if (sycl_mirror_adapt() && a.first == b.first) return a.second < b.second; return a.first < b.first; });
+                for (size_t i = 0; i < nc; ++i) {
+                    if (cand[i].first < vict[i].first + 1.5f) break;"""
     return {
         elementwise:decode_ring_source(elementwise),
         attention:pv_heads.render(attention),
@@ -342,8 +345,9 @@ def sources():
                         }
                         int32_t lm_end = (int32_t)p.cache->slots();"""),
             ("auto adapt = [&](const std::vector<float>& usage_snap) -> bool {\n            if (!pending.empty()) return true;",
-             "auto adapt = [&](const std::vector<float>& usage_snap, int limit = -1) -> bool {"
+             "auto adapt = [&](const std::vector<float>& usage_snap, int limit = -1, float margin = 1.5f) -> bool {"
              " if (limit < 0) limit = o.adapt_swaps;\n            if (!pending.empty()) return true;"),
+            (admission,admission.replace("1.5f","margin")),
             ("if ((int) swaps.size() > o.adapt_swaps) swaps.resize((size_t) o.adapt_swaps);\n            static const bool decode_swaps",
              "if ((int) swaps.size() > limit) swaps.resize((size_t) limit);\n            static const bool decode_swaps"),
             ("    Options o;", "    Options o; bool fixed_interval=false, fixed_cap=false, fixed_decay=false;"),
@@ -377,11 +381,14 @@ def sources():
                     (ready_row && o.adapt_every>0 && ((rounds + 1) % o.adapt_every) == 0 ? o.adapt_swaps : 0);
                 if (row_limit) {
                     const float decay=row_policy.decode_decay(o.adapt_decay,fixed_decay);
+                    static const bool fixed_margin=std::getenv("STRATA_ROW_FIXED_MARGIN")!=nullptr;
+                    const float margin=row_policy.decode_margin(fixed_margin);
+                    if(row_policy.audit) std::fprintf(stderr,"ROWMARGIN %d %.1f\\n",row_policy.windows,double(margin));
                     if(row_policy.audit) std::fprintf(stderr,"ROWDECAY %d %.6f\\n",row_policy.windows,double(decay));
                     auto usnap = snapshot_usage(decay);
-                    if (sycl_mirror_adapt()) adapt_ok = adapt(usnap, row_limit);
-                    else adapt_thr = std::thread([&, row_limit, u = std::move(usnap)] {"""),
-            ("                        adapt_ok = adapt(u);","                        adapt_ok = adapt(u, row_limit);"),
+                    if (sycl_mirror_adapt()) adapt_ok = adapt(usnap, row_limit, margin);
+                    else adapt_thr = std::thread([&, row_limit, margin, u = std::move(usnap)] {"""),
+            ("                        adapt_ok = adapt(u);","                        adapt_ok = adapt(u, row_limit, margin);"),
             ("                if (first_window || head_only) T = 1;", """                bool row_extended = false;
                 if (row_policy.keep_first() && T == 1 && !first_window && !head_only &&
                     remaining >= 2 && p + 2 <= o.max_context && use_df2 && draft_on &&
@@ -505,9 +512,6 @@ def build():
         print("compiled",obj.name,flush=True)
 
     cpu=flags(CPU/"pool.cpp")
-    command([cpu[0],"-O3","-std=c++20","-march=znver3","-fp-model=precise",
-             "-ffp-contract=off",HERE/"usage_replay.cpp","-o",work/"usage_replay"],
-            BUILD,environment,120)
     compile_one(HERE/"engine_host.cpp",[cpu[0],*[f for f in cpu if f.startswith(("-I","-D"))],
         "-O3","-std=c++20","-march=znver3","-fp-model=precise","-ffp-contract=off","-pthread"])
     for stem in ("engine_device","sweep"):
