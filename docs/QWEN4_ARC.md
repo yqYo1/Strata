@@ -33532,3 +33532,23 @@ Next examine short-width verifier work before publication
 to reduce the wait for the next CPU dispatch. Physical contexts,
 RESTORE, independent drafters, mixed requests, agent, original
 1807 divergence and whole-model quality remain pending.
+
+##### Decode notification ordinal build
+
+In the G25 local resident-aware SYCL publisher, lane zero
+reads a mapped host sequence after the payload fence, then
+increments and publishes the tag, checksum and sequence.
+There are 40 such dependencies per single-group verification.
+The host waits for k+1 where layer=lb+k/G and group=k%G.
+Reconstruct this constant at graph recording, keeping the
+system fences, tags, checksum, miss shortcut and wait contract.
+No change to the PP path. Prior 14.7 ms/window notification
+wait includes other work. The mapped read latency is unknown.
+
+Use the pinned MIT Niko G25 SYCL resident publisher with a
+private specialization in engine.py. The ordinal is derived
+from the local verifier loop and matches the existing G25
+numbering. No changes to other backends or remote paths.
+Build once from published HEAD with engine.py, verify all
+objects and generated sources before measurement. Keep until
+the matched common comparison finishes or fails.
