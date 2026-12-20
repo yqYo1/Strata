@@ -32986,3 +32986,10 @@ gain from coverage in regular. Keep coverage for a denser
 trigger comparison to avoid premature fallback in English.
 Verifier window cost still dominates weak acceptance.
 No PP selection, production default or general TG claim.
+
+Indexed 99187d868b. Checked 0bd9043b84 sources and ae9d4284c7
+products against 653af7f17f, removed 18 files (176958765 bytes)
+in /tmp/strata-row-engine-vyxzefoi. Retain G25 panel and
+overlay for denser coverage trigger tests. Rebuild and pin.
+Opt reference, unified fallback, original 1807 localization,
+agent, RESTORE, physical context and quality holds remain.
