@@ -33682,3 +33682,22 @@ each required row bytewise before publication and independently
 check the selected set against the completed plan. Use published
 HEAD engine.py with pinned panel and overlay. Keep private build
 for the matched automatic trial then review on failure or completion.
+
+##### Decode CPU snapshot comparison
+
+52795ca9b9 private build 167411680 bytes SHA256
+3e90f197ddcf48ccee536777a3e94ceeeba5c85dac290dbfeb2c7efa822a1d8c.
+Use placement.py capacity common STRATA_ROW_COMPARE_SNAPSHOT=1,
+observer /tmp/strata-row-engine-dyfxzoc2, G25 overlay. Common arm
+3 and ordinal 1 both paths, original DFlash2, temperature zero,
+thinking enabled, 32769 fresh tokens, context 65536 and budget
+4096. Each round regular, summary, Japanese, independent processes.
+Audit 8 full then 9 sparse. Check all 40 snapshots per window
+for widths, masks, bytewise CPU input equality and identical
+required row sets. Clean order 01101001 (0 full, 1 sparse).
+Stop on any audit, mode, wait, prior output ID, work, policy
+or placement mismatch. Require lower mean generation and first
+T to DONE, at least three of four paired wins on each metric
+per input for general advancement. Keep PP independent and
+investigate consistent losses. No production qualification.
+Review private artifacts after completion or failure.
