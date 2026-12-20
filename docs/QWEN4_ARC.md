@@ -33425,3 +33425,23 @@ with the feature commit as argument. Keep the private products
 for the common automatic comparison only. Check the manifest
 on completion or inspect failure before retirement. No adoption
 from build success.
+
+##### Decode mixed join comparison
+
+fa8d0b4c91 private build 167429672 bytes SHA256
+35b445c21e163b6b6c98c9a8b2d0f63861d120e91d5c3a96bae3a3e50220968d.
+Use placement.py common, STRATA_ROW_COMPARE_JOIN=1, existing
+G25 overlay and observer /tmp/strata-row-engine-fo10jpvc.
+Common arm 3 automatic settings, original DFlash2, temperature
+zero, reasoning on, 32769 fresh tokens, 65536 context, 4096
+generation budget, no task switches. Regular, summary, Japanese
+per round. Audit 8 G22 then 9 plan bits. Clean 01101001
+independent processes (0 G22, 1 bits). Stop on any mismatch
+including plan ownership, nonfinite or changed join result,
+graph coverage, placement, work totals, original IDs or previous
+common audit checks. Compare clean generation and first T
+through DONE separately, lower means and >=3/4 paired wins
+for both on every task for general advancement. Report PP
+separately and investigate any consistent impact before use.
+Diagnostic only. No physical or server qualification. Review
+private build and temporary artifacts on failure or completion.
