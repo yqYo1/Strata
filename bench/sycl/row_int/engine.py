@@ -293,17 +293,49 @@ namespace strata::kernels {
 void b60_mtp_q8_multi_soa_probe(const void*,const void*,float*,int,int,int,void*);
 }
 namespace strata::core {
-static int decode_vocab_prefix() {
+static int decode_vocab_mode() {
     static const int width=[] {
         auto v=std::getenv("STRATA_ROW_VOCAB");
         if (!v) return 0;
-        if (*v<'0' || *v>'1' || v[1]) throw std::invalid_argument("draft vocabulary mode");
-        return *v=='0' ? 0 : 98304;
+        if (*v<'0' || *v>'2' || v[1]) throw std::invalid_argument("draft vocabulary mode");
+        return *v-'0';
     }();
     return width;
 }
 static constexpr int decode_vocab_tail=512;
+// Private one-request trial. Reject reuse or another drafter on this thread.
+struct DecodeCoverage {
+    const Dflash2Drafter* owner=nullptr;
+    int64_t last=-1, outside=-1;
+    bool full=false;
+    bool observe(const Dflash2Drafter* d,int64_t pos,int32_t anchor) {
+        if ((owner && owner!=d) || pos<=last || anchor<0 || anchor>=248320)
+            throw std::logic_error("draft coverage input");
+        owner=d;
+        last=pos;
+        if (full || anchor<98304 || anchor>=248320-decode_vocab_tail) return false;
+        full=outside>=0 && pos-outside<=32;
+        outside=pos;
+        return full;
+    }
+};
+static thread_local DecodeCoverage decode_coverage;
+static int decode_vocab_prefix() {
+    return decode_vocab_mode() && !decode_coverage.full ? 98304 : 0;
+}
 """),
+        ("    if (!exec_[n_new]) {",r"""    if (decode_vocab_mode()==2) {
+        const int64_t pos=pos0+n_new-1;
+        const bool change=decode_coverage.observe(this,pos,anchor);
+        if (change) {
+            cs_->wait_and_throw();
+            for (auto& e : exec_) { delete e; e=nullptr; }
+            std::fprintf(stderr,"ROWFULL %lld\n",(long long)pos);
+        }
+        if (std::getenv("STRATA_ROW_CHECK_VOCAB"))
+            std::fprintf(stderr,"ROWANCHOR %lld %d %d\n",(long long)pos,anchor,decode_vocab_prefix());
+    }
+    if (!exec_[n_new]) {"""),
         ("        qwen4_decode_head::project(route,",r"""        const int prefix=decode_vocab_prefix(), full=int(n_dvocab_);
         constexpr int tail=decode_vocab_tail;
         const int count=prefix+tail;

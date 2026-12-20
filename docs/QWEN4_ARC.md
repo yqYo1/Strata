@@ -32786,3 +32786,17 @@ and 3. Rebuild and repin before multilingual fallback
 testing with G25 panel and overlay. Keep opt and unified
 fallback. Original 1807 control localization, physical
 context, RESTORE, agent and model gates remain open.
+
+##### Decode vocabulary coverage build
+
+The previous smaller ranges added up to 47 verifier visits
+on regular. A Japanese explanation request includes common
+terms such as 処理 outside 98816. Test full, reduced and a
+one-way return to full when two committed anchor IDs outside
+the reduced set occur at most 32 positions apart. Count
+the recapture cost inside generation. Private single-request
+trial only, same thread and drafter. Independent host logic,
+same in-order queue, retain context and taps. No PP change.
+Use published HEAD engine.py G25 private build and existing
+pinned dependencies. Rebuild drafter and private objects.
+Review products at failure or after language comparisons.
