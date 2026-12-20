@@ -35027,3 +35027,14 @@ Test a bounded 0.98 decay only after the existing rolling
 acceptance policy has measured low reuse. Keep 0.7 during
 startup and high reuse. Require recovery and explicit overrides.
 Do not infer permanence of this pattern from three requests.
+
+##### Concurrent service closure
+
+Verified cffb52ead1 generated inputs and recipe, d92a75e664
+manifest and executable 53a47b229d73a851ad7e8a8d24c0104c3418dc4c9139b94843569854f5de0e3e.
+Removed /tmp/strata-row-engine-22p1_x0h under lock after 7ced2ffbaa
+(18 files, 176962422 bytes). No route dumps remain. Restore the
+five service and sweep paths to e0e18d9a9c. Preserve G25 panel
+and overlay for the dynamic placement comparison, opt and unified
+references for dispatch. Recheck at that decision. No production
+adoption.
