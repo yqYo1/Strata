@@ -39998,3 +39998,40 @@ integrity failure. Recompute double products in order from
 exact hex floats, history and accepted tokens per earlier
 build plan. Report differing work even with matching IDs.
 Skip first window for product margin. Retire after review.
+
+##### Buffered threshold first results
+
+6cff720820 MIXED PASS. Settings control and busy
+bf2f08df0aff4dd53ce7492b1850c39ade2affaf896bea11620236191884dea2
+248a1f477dcb2004591f327a1b0cbbc28c403534818bb1a02482434e0d6bf800.
+All eight 01101001 runs identical 1805 IDs, 235 decisions,
+1570/1584 and 534733/582080. Exact decision digest
+3e348d2be2149784a488dea258e034f99dffdec3a5f6a9c54e311a7e0f4faf05
+including 234 x 7 proposal IDs and probabilities. All
+widths, accepted prefixes and rolling decisions replayed.
+Minimum margin 0.002845279096338138 at zero-based window
+3 proposal 1 product 0.40284527909633816. Double rounding
+of the product alone cannot explain a flip on this trace.
+For identical [0,1] inputs even seven rounded products have
+absolute error below 2e-15. Earlier perturbations or state
+changes remain open. Missing failing trace precludes attribution.
+
+##### Buffered first-hit runs
+
+Reuse verified build for one matched grouped mixed pair
+before retirement. Same invocation, controls 0 then 1, full
+four positions. Apply same gates at each position and match
+bonus totals against Marginal second results. Stop on error.
+Natural T2 only excluding terminal. Score whether the second
+proposal would extend the prefix via output equality, as
+offline labels only. Compare cumulative joint successes
+with estimates conditioned on at least 1..8 consecutive
+previous windows accepting a first proposal. After 20
+natural examples use conditional if eligible and at least
+12 such historical examples, else cumulative. Never feed
+future IDs to a decision. Rank on Brier loss and realized
+extensions for estimates >=0.34, a conservative screening
+price from T3 vs T2 at 4.48/13.4 and 3.35/12.7. Require
+lower loss, >=12 actions and >34% success on both prose
+requests before consideration. No latency claim. Same
+prompts with identical histories count once.

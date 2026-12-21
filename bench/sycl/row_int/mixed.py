@@ -180,7 +180,7 @@ def diagnose(arm,expected,data,log,reference):
     d,=re.findall(rb"^DONE .+$",data,re.M)
     print("diagnostic",arm,hashlib.sha256(b",".join(ids)).hexdigest(),d,flush=True)
     d=d.split()
-    check(hashlib.sha256(b",".join(ids)).hexdigest()==expected and len(ids)==int(d[1])==1805
+    check(hashlib.sha256(b",".join(ids)).hexdigest()==expected and len(ids)==int(d[1])
           and d[2]==d[14]==b"32769" and d[8]==b"0" and d[5]==b"stop","reply")
     tokens=list(map(int,ids))
     raw=re.findall(rb"^ROWDECISION (.+)$",log,re.M)
@@ -219,7 +219,34 @@ def diagnose(arm,expected,data,log,reference):
         offered+=width-1
         accepted+=hits
     check((accepted,offered,320*(offered+len(raw)))==(int(d[6]),int(d[7]),int(d[10]))
-          and len(raw)+accepted in (1805,1806),"totals")
+          and len(raw)+accepted in (len(ids),len(ids)+1),"totals")
+    # Value of a hypothetical second proposal. Use future IDs only
+    # for retrospective scoring. Features use verified prefixes only.
+    counts=[[0,0] for _ in range(9)]
+    score=[[0,0,0.,0,0] for _ in counts]
+    run=0
+    for start,high,chosen,width,hits,forced,proposals,_ in history[1:-1]:
+        if chosen==2 and start+1<len(tokens):
+            label=int(proposals[:2]==tokens[start:start+2])
+            check((proposals[0]==tokens[start])==(hits==1),"first label")
+            for j,c in enumerate(counts):
+                if counts[0][0]>=20:
+                    use=c if run>=j and c[0]>=12 else counts[0]
+                    pred=use[1]/use[0]
+                    r=score[j]
+                    r[0]+=1
+                    r[1]+=label
+                    r[2]+=(pred-label)**2
+                    if pred>=0.34:
+                        r[3]+=1
+                        r[4]+=label
+            for j,c in enumerate(counts):
+                if run>=j:
+                    c[0]+=1
+                    c[1]+=label
+        run=run+1 if hits>=1 else 0
+    for j,(c,r) in enumerate(zip(counts,score)):
+        print("streak",j,*c,r[0],r[1],round(r[2]/max(1,r[0]),6),r[3],r[4],flush=True)
     prev=reference.setdefault("history",history)
     print("boundary",arm,len(raw),hashlib.sha256(b"\n".join(raw)).hexdigest(),min(closest),flush=True)
     for label,sub in (("prob",slice(7,8)),("ids",slice(6,7)),("work",slice(0,6))):
@@ -265,8 +292,8 @@ def run(api,tasks,paths,baseline,folder):
         captures=[{} for _ in range(4)]
         configs={}
         check(clean and not probe and not host,"diagnostic only")
-        reference={}
-        for arm in (0,1,1,0,1,0,0,1):
+        references=[{} for _ in range(4)]
+        for arm in (0,1):
             api.verify()
             check(stamp(paths)==baseline,"assets")
             route=None if clean else folder/"decisions"
@@ -295,7 +322,7 @@ def run(api,tasks,paths,baseline,folder):
                     for line in p.stdout:
                         if line.startswith(b"READY "): break
                     else: raise RuntimeError("no READY")
-                    for position,index in enumerate((0,)):
+                    for position,index in enumerate((0,1,2,0)):
                         label,wire,expected=tasks[index]
                         print("launch",arm,label,p.pid,flush=True)
                         signal.alarm(540)
@@ -333,7 +360,7 @@ def run(api,tasks,paths,baseline,folder):
                                 probe_check(api,captures[position],route,data,err,position,full,arm)
                             else:
                                 check(b"ROWPREFIX " not in err,"probe leakage")
-                            diagnose(arm,expected,data,err,reference)
+                            diagnose(arm,expected,data,err,references[position])
                         else:
                             audit(api,state,route,label,expected,data,err,references[label])
                     p.stdin.write(b"QUIT\n")
