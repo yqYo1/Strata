@@ -812,9 +812,9 @@ def replay_usage(state,log,jobs,reads,misses,payload):
         environment["STRATA_ROW_MIXED_AUDIT"]="1"
         data.extend(state["scores"])
     modes=()
-    if "scores" in state and state["span"]==35 and os.getenv("STRATA_ROW_GAIN_SCREEN")=="1":
-        modes=(102,104,106,108,112,116,202,204,206,208,212,216,302,304,306,308,312,316)
-        environment["STRATA_ROW_GAIN_SCREEN"]="1"
+    if "scores" in state and state["span"]==35 and os.getenv("STRATA_ROW_ADVANCE_SCREEN")=="1":
+        modes=(102,104,106,122,124,126,142,144,146,182,184,186,302,304,306,322,324,326,342,344,346,382,384,386,602,604,606,622,624,626,642,644,646,682,684,686,1202,1204,1206,1222,1224,1226,1242,1244,1246,1282,1284,1286)
+        environment["STRATA_ROW_ADVANCE_SCREEN"]="1"
         for mode in modes:
             data.extend(state.get(mode,state["startup"]+bytes(40960)))
     result=subprocess.run([WORK/"usage_replay"],input=data,cwd=WORK,env=environment,
@@ -833,9 +833,9 @@ def replay_usage(state,log,jobs,reads,misses,payload):
             values=list(map(int,line.split()))
             check(len(tail)>=81920 and len(values)==14 and values[:2]==[35,mode]
                   and min(values)>=0 and values[3]<=values[4]<=values[2]
-                  and values[8]<=values[6],"gain screen")
+                  and values[8]<=values[6],"advance screen")
             state[mode],tail=tail[:81920],tail[81920:]
-            print("gain",*values[1:],flush=True)
+            print("advance",*values[1:],flush=True)
         check(not tail,"extra replay output")
         return
     rows=result.stdout.decode().splitlines()

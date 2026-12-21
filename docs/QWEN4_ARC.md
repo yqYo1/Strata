@@ -36569,3 +36569,25 @@ byte on Japanese or leaves it flat. Combined 304 saves work
 and transfer on Japanese but adds 37 rounds. No live trial.
 Test moving work earlier within a bounded cumulative exchange
 budget. Retire this build and recover screen from Git.
+
+##### Bounded exchange advance screen
+
+After 85bc9aea9a verified a4681025f6 inputs and products under
+lock. Removed /tmp/strata-row-engine-3j0o59cm (19 products,
+177077004 bytes). Retain panel and overlay to test the cost
+of borrowing from later scheduled batches while early demand
+differs from the inherited placement.
+
+Build engine.py at published HEAD. Replay as Exchange gain
+audit with ADVANCE_SCREEN replacing GAIN_SCREEN. Mode 100b+10r+t
+permits up to 128b outstanding extra swaps over the scheduled
+16 on low windows 16..128 with gain >=t and hard batch cap 96.
+Later low batches trim at most r below-margin swaps and never
+more than the outstanding count. Unused budget pays down the
+count without banking surplus. Only scheduled low decisions
+with full history participate. Reset at request start. Compare
+b=1,3,6,12 and t=2,4,6 to control, r=2,4,8 to r=0. Same exact
+control checks, per-position workload gates and ranking as
+Decode exchange gain screen. Require repayment to improve
+weighted cost over matching r=0 and test that comparator
+separately if eligible. Stop on failure. Review at screen end.

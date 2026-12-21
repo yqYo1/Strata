@@ -33,6 +33,7 @@ void simulate(Table slots,const std::vector<Visit>& visits,int span,Scores usage
     std::vector<Choice> choices;
     long long payload=0,transfers=0;
     int jobs=0,reads=0,misses=0,swaps=0;
+    int advanced=0;
     int cross=0,split=0,whole=0;
     long long rounds=0,peak_sum=0;
     std::array<long long,layers> volume{};
@@ -95,16 +96,18 @@ void simulate(Table slots,const std::vector<Visit>& visits,int span,Scores usage
         std::sort(choices.begin(),choices.end(),[](auto a,auto b){return a.gain>b.gain;});
         int n=std::min(visit.limit,int(choices.size()));
         if(mode && low && visit.limit==16) {
-            // Shared-size swaps. Gain is decayed incoming demand less
-            // displaced demand per transferred expert. Never use future routes.
-            const int family=mode/100;
-            const float threshold=float(mode%100);
-            int qualified=0;
-            while(qualified<int(choices.size()) && qualified<96 &&
-                  choices[qualified].gain>=threshold) ++qualified;
-            if(family==1) n=std::min(n,qualified);
-            if(family==2) n=std::max(n,qualified);
-            if(family==3) n=qualified;
+            // Request-local advance in swaps over the scheduled 16.
+            const int ceiling=128*(mode/100), repay=(mode/10)%10;
+            const float margin=float(mode%10);
+            if(w<128) {
+                const int room=std::min(96,16+ceiling-advanced);
+                while(n<room && n<int(choices.size()) && choices[n].gain>=margin) ++n;
+            } else if(advanced && repay) {
+                const int floor=16-std::min(advanced,repay);
+                while(n>floor && choices[n-1].gain<margin) --n;
+            }
+            advanced=std::max(0,advanced+n-16);
+            check(advanced<=ceiling);
         }
         if(!mode && n!=int(visit.moves.size())) {
             std::fprintf(stderr,"move count %d got %d expected %zu\n",w,n,visit.moves.size());
@@ -163,7 +166,7 @@ int main() {
     const bool mixed=std::getenv("STRATA_ROW_MIXED_AUDIT")!=nullptr;
     if(mixed) check(std::fread(previous.data(),sizeof(float),previous.size(),stdin)==previous.size());
     simulate(initial,visits,span,previous,mixed);
-    if(mixed && span==35 && std::getenv("STRATA_ROW_GAIN_SCREEN")) {
+    if(mixed && span==35 && std::getenv("STRATA_ROW_ADVANCE_SCREEN")) {
         auto owners=[](Table slots) {
             for(auto& id:slots) if(id<0) id=-1;
             for(int first:{0,5*experts})
@@ -171,7 +174,7 @@ int main() {
             return slots;
         };
         const auto baseline=owners(initial);
-        for(int mode:{102,104,106,108,112,116,202,204,206,208,212,216,302,304,306,308,312,316}) {
+        for(int mode:{102,104,106,122,124,126,142,144,146,182,184,186,302,304,306,322,324,326,342,344,346,382,384,386,602,604,606,622,624,626,642,644,646,682,684,686,1202,1204,1206,1222,1224,1226,1242,1244,1246,1282,1284,1286}) {
             Table prior;
             for(auto& slot:prior) slot=read_word();
             check(owners(prior)==baseline);
