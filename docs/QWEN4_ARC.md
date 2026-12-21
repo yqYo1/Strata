@@ -37831,3 +37831,95 @@ request prompt and generation rates averaged within arm
 and position, replication separate. Retain G25 and overlay
 for the next verifier and CPU service comparison with opt
 reference and unified fallback.
+
+##### Marginal second proposal diagnostic
+
+Window cost observer results leave the second proposal unobserved
+on T2. For the serial greedy DFlash2 path compare the already
+computed second draft against the verifier bonus after a first
+hit, before the next draft. Count first misses as zero marginal
+hits. Require room for T3 and exclude terminal truncated prefixes.
+Cross-check against actual second acceptance on wider windows.
+Record only counts and binary outcomes. No policy, PP or TG math
+changes. Build private G25 via engine.py at published HEAD using
+the same row overlay and recipe as Three-row CPU. Review after
+the mixed audit or at failure. These observations cannot establish
+T3 rounding parity, execution time or downstream speed.
+
+##### Marginal second audit
+
+Build 9d3625050e9355be764251a50b716e5e4e098a04 167415856 8ba469741f1bb2d4eeabd3b975a614bd3839a87329faffeed48b26ef5b90fc80.
+Published HEAD, STRATA_ROW_MIXED_AUDIT=1 STRATA_ROW_OVERLAY=/home/yayoi/.local/share/strata-sycl/models/qwen4-35b-a3b/Unbound-Q4_K_M/row-mmap-bondn7mq STRATA_ROW_OBSERVER=/tmp/strata-row-engine-6ijejfp7 STRATA_ROW_CAPACITY=common STRATA_ROW_COMPARE_DECAY=1 STRATA_ROW_USAGE_REPLAY=1 /usr/bin/python3 -IB bench/sycl/row_int/placement.py $(git rev-parse HEAD).
+One mixed audit per placement in existing order 0 then 1.
+Require exact decisions, IDs, placement replay and matching
+bonus outcomes across repeated requests and placements. Stop
+on any failed check. Compare natural T2, forced T2 and wider
+controls. For each, forecast first hit and joint second hit
+using prior observations within that group and request only.
+Brier scores after 20 observations, cumulative then recent 20
+then a smoothed recent 20 (0.7 previous, 0.3 recent, seeded
+on first 20). Inspired by [CAS-Spec §4](https://arxiv.org/html/2510.26843v1)
+with a separate second endpoint. Lower is better. No oracle
+selection per task. No speed comparison. Review at stop or end.
+
+##### Marginal second results
+
+6eb3128688 passed all eight mixed requests (32769 prompt,
+C++, summary, Japanese, C++ per process). Each passed 2944
+PP checks, exact output, schedule, ownership and placement
+replay. All 28 count and score lines per placement matched.
+Count repeated C++ once. Each block starts with group 0.
+Bonus columns are group (0 natural T2, 1 forced T2, 2 wider),
+eligible windows, first hits and joint second hits. Brier
+columns are group, endpoint (0 first, 1 joint), scored count
+and the three scores in plan order. All wider checks matched.
+
+    bonus 0 3 2 0
+    bonus 1 0
+    bonus 2 230 229 228
+    brier 2 0 210 0.000223 0.000202 0.000214
+    brier 2 1 210 0.000894 0.000381 0.000459
+    bonus 0 322 195 55
+    brier 0 0 302 0.24096 0.248651 0.246433
+    brier 0 1 302 0.14637 0.152765 0.149433
+    bonus 1 148 36 16
+    brier 1 0 128 0.195929 0.205977 0.2042
+    brier 1 1 128 0.092658 0.094355 0.092638
+    bonus 2 637 547 411
+    brier 2 0 617 0.118557 0.121888 0.120746
+    brier 2 1 617 0.229569 0.238181 0.236055
+    bonus 0 347 197 56
+    brier 0 0 327 0.247898 0.262974 0.267599
+    brier 0 1 327 0.135207 0.139388 0.137452
+    bonus 1 226 49 13
+    brier 1 0 206 0.166378 0.167633 0.16512
+    brier 1 1 206 0.047824 0.047294 0.047648
+    bonus 2 565 458 357
+    brier 2 0 545 0.153117 0.157294 0.158285
+    brier 2 1 545 0.233421 0.235862 0.236958
+
+Natural T2 marginal rates 55/322 and 56/347 fall below the
+rough 0.37 and 0.27 break-even estimates from Window cost
+observer results. Forced rates are lower still. Do not widen
+T2 uniformly. Three C++ T2 observations are inconclusive.
+Cumulative history scores best on both natural prose endpoints.
+Recent wins on wider C++. Compare forecasts within group
+and endpoint only. These are selected histories with correlated
+observations, one drafter and three prompts. A stable cumulative
+rate can mask changes. For the next portable selector, test
+request-local cumulative estimates with a recent challenger
+scored before each update and independent recovery probes.
+Use accepted prefix length and verification cost alongside
+hit probability. No vocabulary features. No speed claim.
+Keep the current common policy unchanged and continue short
+verifier CPU service investigation. Independent drafter, agent,
+RESTORE, context, quality and prior divergence checks stay open.
+
+##### Marginal observer artifact review
+
+Verified the 9d3625050e recipe, generated inputs and products
+against 6eb3128688 after 72e761efe8. Removed 19 files totalling
+177071100 bytes under lock from /tmp/strata-row-engine-6ijejfp7.
+Keep the greedy audit observer and its manifest for the cumulative
+versus recent selector comparison. Repin on rebuild. Keep G25 and
+overlay for short verifier service, opt and unified fallback.

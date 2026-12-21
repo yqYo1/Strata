@@ -17,7 +17,7 @@ from observe import MODEL, PROFILE, WORK, assets, launch, request
 from run import ROOT, git
 from sweep import OVERLAY, READY, stamp
 
-REV="64e581435071b8f12f6607bfb2a7ad4b08383b20"
+REV="9d3625050e9355be764251a50b716e5e4e098a04"
 PRODUCTS={
   "elementwise.dp.cpp": [
     56917,
@@ -25,7 +25,7 @@ PRODUCTS={
   ],
   "elementwise.dp.o": [
     345216,
-    "434c48f320578055b99246bae63490b9b7865b1893d41ad02b3d88e7e9dca83a"
+    "3e45b50e9ee9a4b31dede890a18d71b841933abb44fc7959ed3e2251d01bbec2"
   ],
   "engine_device.o": [
     330368,
@@ -49,15 +49,15 @@ PRODUCTS={
   ],
   "expert_source.o": [
     477784,
-    "0d301eef48250922510b4ebaa2ff78a052c48ae5a7484bafbfba03d1d3c2aed9"
+    "88856043cda129077522154f1eaa296a40862c7d271f0bab5e86f7a2a812df39"
   ],
   "generate.cpp": [
-    1018690,
-    "1288484783034724da4aeb3779611dfd0d4efc0bde1bfa2aa0c79f32b6afb3e8"
+    1019706,
+    "29f32d6c70bb313872caaf3c2e75e520dba7d1c9d5b44682f836335c43a45d56"
   ],
   "generate.o": [
-    2386696,
-    "0e19153bd0a6ebe96d83e0ef42b0b2d5605ce7b913202f8ffaaae531bac429c4"
+    2388432,
+    "29dbf95efb9b81a99e1ad9638c41be6fb6401538b0dbe954c6d0ad03027b3fbf"
   ],
   "prefill.cpp": [
     509685,
@@ -65,7 +65,7 @@ PRODUCTS={
   ],
   "prefill.o": [
     1425696,
-    "c1a64bd59347ac27ff6ad2becdc74e68e4b4812f4c05f1d86841e102bcda4cc6"
+    "e97e53095f64c22b165e6361488f60732eb907f1e2e0055adffb54f7a6bc310c"
   ],
   "qsa_prompt_attn_esimd.dp.cpp": [
     47880,
@@ -73,11 +73,11 @@ PRODUCTS={
   ],
   "qsa_prompt_attn_esimd.dp.o": [
     724064,
-    "0e80fe427a0ea182e70b6f22ef814cef05af4c616d96b51a0a2ab04ff0558756"
+    "17dd0a501a692e8bdcec41bfc2ce24eb90659d77a4db92f1e2bb23bc0c622468"
   ],
   "strata": [
     167415856,
-    "0e64d0ff74fe29db2c1f863554fcb5c8cc01c7feefd0e99c010021d31006d3d9"
+    "8ba469741f1bb2d4eeabd3b975a614bd3839a87329faffeed48b26ef5b90fc80"
   ],
   "sweep.o": [
     588704,
@@ -93,7 +93,7 @@ PRODUCTS={
   ],
   "verify.o": [
     949432,
-    "ac3f7428e8296a2a5452f66846e13221b45fb9428051c0744c052caffdd7fd7b"
+    "31870b755106914d28cabedb4c5ab1d1b40d8a9e635e5be3ba5060d3c3b3c7f0"
   ]
 }
 

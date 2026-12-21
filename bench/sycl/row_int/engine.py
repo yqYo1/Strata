@@ -372,6 +372,21 @@ def sources():
                     if (sycl_mirror_adapt()) adapt_ok = adapt(usnap);
                     else adapt_thr = std::thread([&, u = std::move(usnap)] {""",
              """const bool ready_row = !drive.d.usage.empty() && !ajob && pending.empty();
+                // Observe before drafting the next window overwrites drafts[].
+                if (row_policy.audit && row_policy.automatic && T >= 2 &&
+                    S_mtp >= 3 && remaining >= 3 && p + 3 <= o.max_context) {
+                    if (!use_df2 || !draft_on || first_window || head_only || from_sfx ||
+                        chain_n || !fol.empty() || drafts.size() < 2 || drafts[0] != window[1])
+                        std::abort();
+                    // The second greedy output is on the committed prefix only
+                    // after a first hit. Exclude truncated prefixes at EOS.
+                    if (prefix.accepted == 0 || a >= 1) {
+                        const bool second = prefix.accepted >= 1 && drafts[1] == outv[1];
+                        std::fprintf(stderr,"ROWSECOND %d %d %d %d %d\\n",
+                            row_policy.windows+1, int(T), int(prefix.accepted),
+                            int(row_extended), int(second));
+                    }
+                }
                 const int row_limit = row_policy.setting ?
                     row_policy.decide(prefix.accepted, T-1, ready_row && use_df2 && !remote_opt &&
                                       o.adapt_every == 1 && o.adapt_swaps == 96) :
