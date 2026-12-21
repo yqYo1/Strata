@@ -27,13 +27,14 @@ bool active() {
 static constexpr size_t route_capacity=1u<<21;
 static uint32_t routes[route_capacity];
 static size_t used=0;
+static bool frozen=false;
 static const char* route_path() {
     static const char* path=std::getenv("STRATA_ROW_ROUTE_FILE");
     return path;
 }
 
 void decode_routes(int layer,int n,const int32_t* ids,const int32_t* kind,const int32_t* slots) {
-    if(!route_path()) return;
+    if(!route_path() || frozen) return;
     if(!slots || n<8 || n>64 || n%8 || layer<0 || layer>=40) std::abort();
     if(!used) {
         if(layer) std::abort();
@@ -50,12 +51,19 @@ void decode_routes(int layer,int n,const int32_t* ids,const int32_t* kind,const 
     }
 }
 
+// Called by the serial verifier only after the last callback returns.
+void freeze_decode_routes() {
+    if(!route_path() || !used || frozen) std::abort();
+    frozen=true;
+}
+
 void finish_decode_routes() {
     if(!route_path()) return;
     auto f=std::fopen(route_path(),"wbx");
     if(!f || !used || std::fwrite(routes,sizeof(uint32_t),used,f)!=used || std::fclose(f))
         std::abort();
     used=0;
+    frozen=false;
 }
 
 std::string root() {
