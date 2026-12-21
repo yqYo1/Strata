@@ -39561,3 +39561,21 @@ Restored original placement and replay controller. Indexed
 clean results by arm and request position. Keep G25 panel
 and overlay for CPU expert trials, opt reference and unified
 fallback.
+
+##### Decode M6 byte selection
+
+Marginal T3 CPU service of 3.361 / 2.331 ms motivates
+reducing AVX2 unpack work on M6 down in layers 5 through 39.
+Compute ceiling unknown. Reuse owned 67ec7cd2fa harness on
+unchanged projection. Arm bit 1 selects two bytes with a
+lane-local shuffle. Bit 2 widens after four M6 products.
+No PP, model or policy change. Run /usr/bin/python3 -IB
+bench/sycl/row_int/narrow.py with published revision. Require
+all scalar checks including each byte value in lane zero,
+all bitwise checks and two complete processes. Stop on error.
+180 real experts times three, four warmups, 32100123 twice
+then inverted arm order in second process. Layer zero is
+an unchanged control. Per row count require lower L5 mean
+in each process at both worker counts vs original and for
+combination vs both singles before live consideration.
+Retire verified products at completion. No model claims.
