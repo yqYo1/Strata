@@ -39853,3 +39853,16 @@ conditional clean timing. Review on failure or after timing.
 Require original IDs, CPU replay including changed jobs,
 bonus, placement state and PP checks. Reconcile layer and
 eligible job counts against routes. No adoption here.
+
+##### Six-job triple mixed audit
+
+e890404248761026d4e4155dc48b0917010d10d4 strata 167433056 ae436dd24756af59b1189478cf324de6d1b88e03af4abfb6c7991108e46eb275
+usage_replay 104120 b0f8f452d96fd68870ab94b7fb34f0cb6a230f0057469892ec18c6e2ec00ae7a
+STRATA_ROW_MIXED_AUDIT=1 STRATA_ROW_OVERLAY=/home/yayoi/.local/share/strata-sycl/models/qwen4-35b-a3b/Unbound-Q4_K_M/row-mmap-bondn7mq STRATA_ROW_OBSERVER=/tmp/strata-row-engine-o05mr7e4 STRATA_ROW_CAPACITY=common STRATA_ROW_COMPARE_DECAY=1 STRATA_ROW_USAGE_REPLAY=1 /usr/bin/python3 -IB bench/sycl/row_int/placement.py $(git rev-parse HEAD)
+
+Grouped reference then busy triples. C++, summary, Japanese,
+C++ in both processes. Same full audit as Concurrent decode
+job census. Require exact CPU reference, device, PP, position,
+draft, work, state and bonus results vs 9585b2b9a0. Reconcile
+each changed layer and eligible count. Require positive savings
+on both prose requests. Stop on error. Logical bytes only.

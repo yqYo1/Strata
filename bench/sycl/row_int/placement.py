@@ -17,7 +17,7 @@ from observe import MODEL, PROFILE, WORK, assets, launch, request
 from run import ROOT, git
 from sweep import OVERLAY, READY, stamp
 
-REV="2ff82e1a2191c489fa26f7cc0701af420ec685f1"
+REV="e890404248761026d4e4155dc48b0917010d10d4"
 PRODUCTS={
   "elementwise.dp.cpp": [
     56917,
@@ -25,15 +25,15 @@ PRODUCTS={
   ],
   "elementwise.dp.o": [
     345216,
-    "83a1ccfababa9914ac3261ae1e1303957c11d1bb0b9a2361c61fcc0d98273f77"
+    "3ee5000e9d9d8e6bf6b7a23975d6fa0466d695c0f0372962290b96e82c8fcb04"
   ],
   "engine_device.o": [
     330368,
     "b900e8ae989d825e1ed7c2a6835969df791935b493801efa1f113114834a3a94"
   ],
   "engine_host.o": [
-    96200,
-    "f4df61fc9c8b133a0e0a4ca438851a251048b12c0eb8f8d8f5e6a786e43273b6"
+    118160,
+    "5cd895e775090e864f1483c118a142f8db14821184126463208a9d829ae9ad14"
   ],
   "expert_layout.cpp": [
     29801,
@@ -49,7 +49,7 @@ PRODUCTS={
   ],
   "expert_source.o": [
     477784,
-    "30614c57928c01c6bd7665d7a4cc23aa6d63f70cce6ce94772030b4bef81ca62"
+    "38d8688f18764f19b2b510555bb303c2a2c63e7f75def7c1f5bf0014d5ec3c2c"
   ],
   "generate.cpp": [
     1021339,
@@ -57,7 +57,7 @@ PRODUCTS={
   ],
   "generate.o": [
     2392024,
-    "c5566e56741c7720fcdf309e1da8574188cd3cecc78affcc46bfd07881a95041"
+    "c3868b8b926325db4e92928d195a7ceefee23f6cb17e54efe96a45f7868a8d5a"
   ],
   "prefill.cpp": [
     509685,
@@ -65,7 +65,7 @@ PRODUCTS={
   ],
   "prefill.o": [
     1425696,
-    "14f0d75bacf2c8cf27c9c77f9fde29ccf53dc70b234c20bfeee4cf756e317b03"
+    "5eceb20a08952f0e1d741829bd3563176571eda2f71f59035b04f43d061c4c0c"
   ],
   "qsa_prompt_attn_esimd.dp.cpp": [
     47880,
@@ -73,11 +73,11 @@ PRODUCTS={
   ],
   "qsa_prompt_attn_esimd.dp.o": [
     724064,
-    "35109acc0d3188d66ed6caf2f8195b3c0d3cd0cb6da9a6551aa9574e1288c2b4"
+    "f312955876d4b467b20cff08064c97163090d1fe0941b4caa49dd414f3927691"
   ],
   "strata": [
-    167420064,
-    "9356c9a57d05188a5bc9d8e4b33272a24dd33746dceb23ff5d2eaf6145566ab4"
+    167433056,
+    "ae436dd24756af59b1189478cf324de6d1b88e03af4abfb6c7991108e46eb275"
   ],
   "sweep.o": [
     588704,
@@ -93,7 +93,7 @@ PRODUCTS={
   ],
   "verify.o": [
     949432,
-    "5fa403a9361d4a8e2a9bbc40129c8475f10c9f06f94e19e410d7e2a9e1aa6aa2"
+    "3e03a6aff997509f2045b716e58195e5a27550c900ec8ae8f7c400736ca7409c"
   ]
 }
 
@@ -323,6 +323,9 @@ def trial(profile,wire,cache=None,adapt=0,audit=False,native=False,swaps=96,prof
             child["STRATA_ROW_GROUPED_SLOTS"]="0"
         if launch_only:
             child["STRATA_ROW_MIXED_AUDIT"]="1"
+            child.pop("STRATA_ROW_GROUPED_SLOTS",None)
+            if adaptive:
+                child["STRATA_ROW_BUSY_THREE"]="1"
         if grouped_trial and record_path:
             child["STRATA_QWEN4_RES_CHECK"]="1"
         if adaptive is not None:
@@ -753,6 +756,7 @@ def check_decay(state,log):
     requests=hashlib.sha256(words[:i])
     misses=jobs=reads=payload=0
     hist=[]
+    triples=[]
     while i<len(words):
         layer,n=divmod(words[i],256)
         block=words[i+1:i+n+1]
@@ -764,6 +768,9 @@ def check_decay(state,log):
                 freq[v]=freq.get(v,0)+1
         if freq:
             hist.append((len(freq),len(freq),sum(freq.values())))
+            eligible=sum(k==3 for k in freq.values())
+            if len(freq)>=6 and eligible:
+                triples.append((layer,eligible))
             jobs+=len(freq)
             misses+=sum(freq.values())
             count=sum((r+1)//2 for r in freq.values())
@@ -772,6 +779,13 @@ def check_decay(state,log):
         i+=1+n
     observed=[tuple(map(int,m)) for m in re.findall(rb"^ROWPOOL (\d+) (\d+) (\d+)$",log,re.M)]
     check(hist==observed,"grouped CPU work")
+    if "triple" in state:
+        traced=[tuple(map(int,m)) for m in re.findall(rb"^ROWTHREE (\d+) (\d+)$",log,re.M)]
+        check(traced==(triples if state["triple"] else []) and (jobs<100000 or triples),
+              "three-row work")
+        skipped=sum(n for _,n in traced)
+        saved=sum(n*(1677312 if layer<5 else 1939456) for layer,n in traced)
+        print("three",len(traced),skipped,saved,reads-skipped,payload-saved,flush=True)
     state["demand"]=requests.hexdigest()
     print("demand",state["demand"],misses,jobs,reads,payload,flush=True)
     if os.getenv("STRATA_ROW_USAGE_REPLAY")=="1":
