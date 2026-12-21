@@ -36278,3 +36278,33 @@ and usage_replay
 104120 b0f8f452d96fd68870ab94b7fb34f0cb6a230f0057469892ec18c6e2ec00ae7a.
 Run Early cap live build audit once at published HEAD. Grouped
 control first, mode 2 second. Stop on any mismatch or fault.
+
+##### Early cap live audit results and timing plan
+
+49523505ec MIXED PASS. Both grouped control and early cap
+reproduced all 12 fields on all four positions from Mixed
+serial handoff results and Adaptation replay results mode 2.
+Same output IDs, drafts and PP checks. Control settings then
+candidate settings, followed by candidate final state digests.
+
+    6525c17c1691b868d4b3b4ce10c7b1ef5e5835c7e270cbac7835731bf68c567d
+    fdb4195a29cec3e97d73cc560420f03c2ad6f8abcd04240ccc6f7bcb15549dce
+    3237475f0740a08b9b13c2e435128483b2ce26d2b123c2477130eb02d169b8c4
+    1eeb4d43d456df65da6222a32e1a7f5b0f62c83eca6c2a2989bd2a00fea562f4
+    7d545a6d9a770db034fc3e1c72c2f5257e17acf6e048037ed5af9119b060eca1
+    f9dd8f7d0b308cc3629120d67564e30356813733802997e64e93d5d1752ae681
+
+Candidate changed retained owners 0,1123,1259,1269. Applied
+4460,5837,4788,4693. Pending 96,0,0,96. Readbacks 226,278,
+285,226. No timing inference from audit.
+
+Repeat Mixed serial timing order and all guards with this
+binary and STRATA_ROW_EARLY_TRIAL=1. Both grouped. Only arm
+1 raises automatic cap on low windows 16..128. Four independent
+pairs 01101001. Require lower mean generation and first T to
+DONE with at least three paired wins on both for summary and
+Japanese separately. C++ has identical work and schedule in
+both arms, require both mean intervals within 1% slowdown on
+each C++ position. Report PP separately and investigate any
+credible regression. Preserve all samples on timing loss,
+stop on guard failure. Review build after comparison.
