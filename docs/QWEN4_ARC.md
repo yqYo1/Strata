@@ -37445,3 +37445,32 @@ and first T through DONE separately. Require faster mean and
 at least 3/4 wins on both clocks in each low workload with
 at most 1% mean loss each on both regular positions. PP separate.
 No general qualification from this screen.
+
+##### Paired projection timing stop and route diagnostic
+
+5020c69c77 stopped at first candidate request, no speed
+qualification. Control then candidate settings and control
+samples in Short gate timing columns.
+
+    settings 3 1 b925bf84ca671a7673534920fac5e95d3d4c723ea1f4601a0c61e7de779d7f21
+    clean 0 0 regular 13083.9 10967.7 13.133264 10.930618 534733
+    clean 0 1 summary 12915.0 38855.1 12.943197 38.828719 889586
+    clean 0 2 ja 12955.1 35465.3 12.984606 35.437521 964722
+    clean 0 3 regular 12905.2 11125.5 12.935183 11.097294 528966
+    settings 3 1 dabcf70edca1da409ad83a54e404bb6418922d6582ed57566720e3b99fdc4941
+
+First candidate stderr 32769 fresh, PP 13091 ms, 1805 in
+10901 ms, 1570/1584, 235 windows, 225 high, 227 batches,
+534806/582080 instead of 534733/582080. Output digest was
+inside a combined guard and is unknown on this sample.
+No assumption that the prior 65-hit difference is the same.
+
+Same binary and invocation at pushed HEAD with in-memory
+ordered route recorder only, writing decisions after DONE.
+Child adds STRATA_ROW_ROUTE_FILE under the temporary folder
+after printing the base settings hash. Independent first
+regular only 01101001. Check every initial slot and routed
+word against 877cec2c4d, exact IDs and other prior guards.
+Stop at first mismatch and retain changed route bytes only
+for immediate divergence localization. If no reproduction,
+preserve original failure. No speed use. Review at end.

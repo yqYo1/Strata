@@ -86,6 +86,42 @@ def measure(arm,position,label,expected,data,log,begin,first,done):
           round(done-first,6),int(d[9]),flush=True)
 
 
+def check_first(api,ref,route,data):
+    raw=route.read_bytes()
+    check(40960<len(raw)<=4*(1<<21),"record size")
+    init=hashlib.sha256(raw[:40960]).hexdigest()
+    decisions=hashlib.sha256(raw[40960:]).hexdigest()
+    tokens=re.findall(rb"^T (\d+)$",data,re.M)
+    digest=hashlib.sha256(b",".join(tokens)).hexdigest()
+    print("first",digest,init,decisions,re.findall(rb"^DONE .+$",data,re.M),flush=True)
+    if (init!="49ce31d7a9e77001c34cb7310d5232382689fbbb1e984425d375b521fe25ef61" or
+        decisions!="e0b0054cae8fe051d188098a416fb8bbf5f5d6f19e55b32c249f182fd55aa613"):
+        from pathlib import Path
+        saved=Path(tempfile.mkdtemp(prefix="strata-row-divergence-"))
+        print("difference",saved,flush=True)
+        for name,content in (("original",ref.get("route_words",b"")),("observed",raw)):
+            if content:
+                (saved/name).write_bytes(content)
+                print(name,len(content),hashlib.sha256(content).hexdigest(),flush=True)
+        if "route_words" in ref:
+            old=memoryview(ref["route_words"]).cast("I")
+            new=memoryview(raw).cast("I")
+            print("initial changes",sum(a!=b for a,b in zip(old[:10240],new[:10240])))
+            i=10240
+            for visit in range(9400):
+                if i>=min(len(old),len(new)) or old[i]!=new[i]:
+                    print("width change",visit,flush=True)
+                    break
+                n=old[i]%256
+                a,b=old[i+1:i+1+n],new[i+1:i+1+n]
+                if a!=b:
+                    print("first changed IDs or slots",visit//40,visit%40,list(a),list(b),flush=True)
+                    break
+                i+=n+1
+        raise RuntimeError("ordered routes changed")
+    check(api.decode_route_check(route,ref)==(9400,582080,534733),"baseline work")
+
+
 def run(api,tasks,paths,baseline,folder):
     def timeout(*_):
         raise TimeoutError("mixed request")
@@ -96,17 +132,20 @@ def run(api,tasks,paths,baseline,folder):
     try:
         clean=os.getenv("STRATA_ROW_MIXED_SPEED")=="1"
         configs={}
+        replay={}
+        check(clean and trial,'first route audit')
         for arm in ((0,1,1,0,1,0,0,1) if clean else (0,1)):
             api.verify()
             check(stamp(paths)==baseline,"assets")
-            route=None if clean else folder/"decisions"
+            route=folder/"decisions"
             state={"span":35 if trial or arm else 1,"scores":bytes(40960),"captures":[]}
             args,child=api.trial(api.PROFILE,tasks[0][1],2447,4,swaps=96,profile_swaps=not clean,
                 profile_time=not clean,pool_mode=4,confidence="0.4",reuse=True,readback=not clean,pv=1 if clean else 2,
                 chunk_case=2,loans={},cap_ple=True,gate=2,report=1 if clean else 2,words=2,upload=2,
-                first_stage=2,extension=0,short=3,empty=7,server=(3,configs,None,1,route,arm),launch_only=True)
+                first_stage=2,extension=0,short=3,empty=7,server=(3,configs,None,1,None,arm),launch_only=True)
             check(child.get("STRATA_ROW_GROUPED_SLOTS")== (None if trial or arm else "0"),"selector")
             check(child.get("STRATA_ROW_PAIRED_GATE")==("1" if trial and arm else None),"gate selector")
+            child["STRATA_ROW_ROUTE_FILE"]=str(route)
             start=int(time.time())
             with tempfile.TemporaryFile() as log:
                 p=subprocess.Popen(args,env=child,cwd=SOURCE/"terminal",stdin=subprocess.PIPE,
@@ -117,7 +156,7 @@ def run(api,tasks,paths,baseline,folder):
                     for line in p.stdout:
                         if line.startswith(b"READY "): break
                     else: raise RuntimeError("no READY")
-                    for position,index in enumerate((0,1,2,0)):
+                    for position,index in enumerate((0,)):
                         label,wire,expected=tasks[index]
                         print("launch",arm,label,p.pid,flush=True)
                         signal.alarm(540)
@@ -144,6 +183,7 @@ def run(api,tasks,paths,baseline,folder):
                         else:
                             check(not paired,"unexpected pairing trace")
                         if clean:
+                            check_first(api,replay,route,data)
                             measure(arm,position,label,expected,data,err,begin,first,done)
                         else:
                             audit(api,state,route,label,expected,data,err,references[label])
