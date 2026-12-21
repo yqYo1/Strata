@@ -38515,3 +38515,22 @@ windows, orders, initial table and routes vs ffc231bfe9 audit.
 Report first T2/T3 and window containing zero-based offset 99.
 Stop at first difference. No speed evidence. Observer may mask
 timing differences. Review after four processes or failure.
+
+##### Mixed work group trace and margin check
+
+30baec0322 passed 16 requests. All ID and ordered route
+digests matched the original grouped audits. Window lists
+repeated per position. First short offset/width in position
+order 9/2, 5/3, 1/2, 9/2. Both C++ requests include offset
+99 at T2, accepted zero, committed one. Thus the changed
+path is reachable before and at the historical divergence.
+No evidence to attribute the failed run to this change.
+
+Repeat this diagnostic 0110 with the same build adding
+logprobs=2 to every request. Require two sorted scores and
+greedy agreement at six decimals, all trace gates, stop at
+first failure. Compare the first 100 gaps with offset 99,
+rank within the reply and count differing printed records
+against the first per position. Scores are diagnostic only,
+never control inputs. Inspect before retirement. No speed
+or fault classification from rounded scores.

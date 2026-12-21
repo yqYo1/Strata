@@ -199,6 +199,8 @@ def run(api,tasks,paths,baseline,folder):
                         first=done=None
                         before=after=None
                         begin=time.monotonic()
+                        check(wire.startswith(b"GEN 4096 temperature=0 "),"LP input")
+                        wire=wire.replace(b"temperature=0 ",b"temperature=0 logprobs=2 ",1)
                         p.stdin.write(wire.removesuffix(b"QUIT\n"))
                         p.stdin.flush()
                         data=bytearray()
@@ -223,6 +225,20 @@ def run(api,tasks,paths,baseline,folder):
                                 host_report(position,before,after,done-first)
                             record=history[position]
                             ids=re.findall(rb"^T (\d+)$",data,re.M)
+                            lp=re.findall(rb"^LP (.+)$",data,re.M)
+                            check(len(lp)==len(ids)>99,"LP coverage")
+                            gaps=[]
+                            for token,line in zip(ids,lp):
+                                value,one,two=line.split()
+                                top,x=one.split(b":")
+                                second,y=two.split(b":")
+                                check(top!=second and float(y)<=float(x)<=0 and x==value
+                                      and (top==token or x==y),"greedy LP")
+                                gaps.append(round(float(x)-float(y),6))
+                            ref=record.setdefault("lp",lp)
+                            print("margin",arm,position,len(lp),hashlib.sha256(b"\n".join(lp)).hexdigest(),
+                                  sum(a!=b for a,b in zip(ref,lp)),gaps[99],min(gaps[:100]),
+                                  gaps.index(min(gaps[:100])),sum(g<=gaps[99] for g in gaps),flush=True)
                             old=record.setdefault("ids",ids)
                             common=next((i for i,(a,b) in enumerate(zip(old,ids)) if a!=b),min(len(old),len(ids)))
                             windows=[tuple(map(int,m)) for m in re.findall(
