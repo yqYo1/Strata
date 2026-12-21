@@ -40035,3 +40035,51 @@ price from T3 vs T2 at 4.48/13.4 and 3.35/12.7. Require
 lower loss, >=12 actions and >34% success on both prose
 requests before consideration. No latency claim. Same
 prompts with identical histories count once.
+
+##### Buffered first-hit results
+
+95f8d82445 MIXED PASS. Settings and both C++ positions
+as Buffered threshold first results. Exact outputs and
+decision digests matched across workers, including unused
+draft proposals. Summary 1109 windows, 1784/2718, digest
+42d1d6649f331afd1923bf85448c87bb6cdf7c813f984ef97c4d5c27f05378c3
+closest product 0.3997988163759636 at (920,3). Japanese
+1139 windows, 1653/2608, digest
+da297b0db49a5511b8e45c35a1ef51067456e0390feea9b57672d17e536c987f
+closest product 0.4000921714398171 at (348,2). Indices
+zero based. Both products reproduce the width exactly.
+
+Natural T2 totals agree with Marginal second results.
+C++ 0/3, insufficient history to score. Summary then
+Japanese. Required prior streak, qualifying windows,
+joint successes, evaluation count and successes, Brier,
+predicted extensions and realized joint successes.
+Identical results on both arms.
+
+    streak 0 322 55 302 53 0.14637 0 0
+    streak 1 224 31 302 53 0.146331 0 0
+    streak 2 157 25 302 53 0.147246 0 0
+    streak 3 122 19 302 53 0.147217 0 0
+    streak 4 93 15 302 53 0.147331 0 0
+    streak 5 70 10 302 53 0.147172 0 0
+    streak 6 53 7 302 53 0.147047 0 0
+    streak 7 37 5 302 53 0.146634 0 0
+    streak 8 29 4 302 53 0.146594 0 0
+    streak 0 347 56 327 52 0.135207 0 0
+    streak 1 204 37 327 52 0.136321 0 0
+    streak 2 134 26 327 52 0.136099 2 0
+    streak 3 89 19 327 52 0.137438 4 0
+    streak 4 57 8 327 52 0.135756 0 0
+    streak 5 35 6 327 52 0.136038 0 0
+    streak 6 26 5 327 52 0.136274 2 0
+    streak 7 20 3 327 52 0.135282 0 0
+    streak 8 13 2 327 52 0.135214 0 0
+
+None qualifies. Summary never triggered. Japanese had at
+most four actions and none succeeded. No follow-up based
+on first-hit streak. No speed claim. Retain the earlier
+unexplained 1585 stop. Instrument first changing decision
+on future failures before changing the gate. No evidence
+of threshold multiplication error. Next test reducing
+short-window expert service without changing proposals,
+including four-row reuse where exact-three is ineligible.
