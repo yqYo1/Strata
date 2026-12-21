@@ -40105,3 +40105,17 @@ arms for diagnostics. Off during clean timing. Rebuild
 all private G25 units via engine.py at published HEAD.
 Retain for grouped mixed audit, conditional timing and
 failure localization. Review on failure or at comparison.
+
+##### Six-job quad mixed audit
+
+a6c2ade8b07293a2aab07ab9bbf4fd4a5dc91196 strata 167437304 f4f10ad8895def61fc6d03aa97908e76859e5d366ce6e08de6083da39a99b2ad
+usage_replay 104120 b0f8f452d96fd68870ab94b7fb34f0cb6a230f0057469892ec18c6e2ec00ae7a
+STRATA_ROW_MIXED_AUDIT=1 STRATA_ROW_OVERLAY=/home/yayoi/.local/share/strata-sycl/models/qwen4-35b-a3b/Unbound-Q4_K_M/row-mmap-bondn7mq STRATA_ROW_OBSERVER=/tmp/strata-row-engine-fkssv9lx STRATA_ROW_CAPACITY=common STRATA_ROW_COMPARE_DECAY=1 STRATA_ROW_USAGE_REPLAY=1 /usr/bin/python3 -IB bench/sycl/row_int/placement.py $(git rev-parse HEAD)
+
+Grouped reference then busy quads. C++, summary, Japanese,
+C++ in both processes. Same full audit as Concurrent decode
+job census. Require exact CPU reference, device, PP, position,
+draft, work, state and bonus results vs 9585b2b9a0. Reconcile
+each changed layer and eligible count. Require positive savings
+on both prose requests. Match buffered decision digests from
+95f8d82445 in both arms including proposals outside the width. Stop on error. Logical bytes only.
