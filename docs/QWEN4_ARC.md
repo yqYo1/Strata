@@ -38168,3 +38168,24 @@ Single expert keeps fixed order. Preserve the outer pool join.
 No PP change. Independently extend owned 3530d68e97. Use the
 same private G25 engine.py recipe at published HEAD. Review
 after the three-way mixed comparison or on failure.
+
+##### Completion order audit
+
+Build 5bc6a7353008be852722153a49d74bb2a23611ec 167416216 e8f98c02c448ff5a956033082c6c684139cac52242442aaf90986746a3c629a1.
+STRATA_ROW_MIXED_AUDIT=1 STRATA_ROW_OVERLAY=/home/yayoi/.local/share/strata-sycl/models/qwen4-35b-a3b/Unbound-Q4_K_M/row-mmap-bondn7mq STRATA_ROW_OBSERVER=/tmp/strata-row-engine-aqv25s0c STRATA_ROW_CAPACITY=common STRATA_ROW_COMPARE_DECAY=1 STRATA_ROW_USAGE_REPLAY=1 /usr/bin/python3 -IB bench/sycl/row_int/placement.py $(git rev-parse HEAD).
+Mixed grouped placement span 35 throughout. Default two
+ranges then STRATA_ROW_STAGED=1 fixed then 2 completion order.
+Require exact order coverage and some reordering on every arm 2
+request, none on controls. Require all twelve requests including PP checks, exact IDs, per-job whole
+replay, doorbell, draft, bonus and state gates and identical
+demand, work and final placement to grouped 6eb3128688.
+Stop at first failure. Only then repeat with prefix
+STRATA_ROW_MIXED_SPEED=1 and order 012210120021. Compare 2 vs 1 and 2 vs 0
+separately, also report 1 vs 0. Require lower
+mean generation and first T to DONE with at least three
+of four within-triple wins each on both prose requests and at
+most 1% mean regression on both C++ positions. Check mean
+prompt and first T within 1% regression per position.
+Separate independent processes from subsequent requests.
+Require both contrasts for advancement of 2.
+No adoption on a screening pass. Review at failure or end.
