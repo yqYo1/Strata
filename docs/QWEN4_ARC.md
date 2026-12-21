@@ -36269,3 +36269,12 @@ cap. STRATA_ROW_EARLY_TRIAL=1 in mixed controller keeps both
 arms grouped. Audit as 9f94af7873 without CAP_SCREEN. Require
 all previous guards plus exact control and simulated work vectors
 for every position. Review products on failure or after timing.
+
+##### Early cap live audit
+
+9e2a9d81b5 built /tmp/strata-row-engine-7jd6_0lm. Strata
+167415856 f56c811057b7965f7eb7160d434503d7d74ecd34c3a820165e5e46bb46bdd3aa
+and usage_replay
+104120 b0f8f452d96fd68870ab94b7fb34f0cb6a230f0057469892ec18c6e2ec00ae7a.
+Run Early cap live build audit once at published HEAD. Grouped
+control first, mode 2 second. Stop on any mismatch or fault.
