@@ -39536,3 +39536,115 @@ Marginal second results and Fourth proposal trial show
 why a shorter draft with a higher hit fraction can require
 more passes. Retest with a second same-architecture drafter
 before attributing portability. No vocabulary features.
+
+##### Concurrent decode job census build
+
+The one-worker M6 win does not imply a one-job win. The
+selected mode 4 already divides one to three jobs into
+six column tasks. At four or five jobs only, there are
+spare workers at dispatch. In larger batches a final
+pair can still run alone. Measure opportunities using
+the actual grouped mixed route, separating one-row and
+paired reads and excess sequential reads. Use unmodified
+G25 engine.py at this published revision with the panel
+and row-mmap-bondn7mq. Retain for one audited mixed census
+and review at completion or failure. No PP or policy edits.
+
+##### Concurrent decode job census audit
+
+c67eae6ee2 G25 strata 167420064 11786daa57efae6f70ebbac4de61f5208092fe78fa82c046158f032332714d4e
+usage_replay 104120 b0f8f452d96fd68870ab94b7fb34f0cb6a230f0057469892ec18c6e2ec00ae7a
+STRATA_ROW_MIXED_AUDIT=1 STRATA_ROW_OVERLAY=/home/yayoi/.local/share/strata-sycl/models/qwen4-35b-a3b/Unbound-Q4_K_M/row-mmap-bondn7mq STRATA_ROW_OBSERVER=/tmp/strata-row-engine-p23_vj6z STRATA_ROW_CAPACITY=common STRATA_ROW_COMPARE_DECAY=1 STRATA_ROW_USAGE_REPLAY=1 /usr/bin/python3 -IB bench/sycl/row_int/placement.py $(git rev-parse HEAD)
+
+One grouped audit only, C++ summary Japanese C++ in one
+process, same controls as Marginal second results. Stop on
+failure. Require exact IDs, PP and policy checks, bonus,
+placement replay and agreement with pool jobs. Count per
+layer calls by CPU jobs, reads beyond first per job,
+idle slots fillable by splitting at existing two-row read
+boundaries in four or five job calls and unequal read counts
+in two or three job calls. Count paired M6 records separately.
+No timing or adoption. Compare cumulative and last-block
+estimates against next acceptance fraction in consecutive
+16-window blocks excluding terminal and incomplete blocks.
+Report absolute errors and changes >=10 percentage points.
+No vocabulary, no decision changes. Review at exit.
+
+##### Concurrent decode job census results
+
+9585b2b9a0 MIXED PASS. C++, summary, Japanese and C++
+1805/2892/2791/1805 tokens. Output, bonus and PP checks,
+pool replay, all four grouped work vectors and next hashes
+match Marginal second and grouped mixed results (lines
+starting 1 regular 0 4460 through 1 regular 1267 4693).
+Settings and four blocks in request order. Jobs columns
+are CPU jobs per layer (6 includes higher), visits, jobs,
+single reads, paired reads, M6 pairs, extra reads, spare
+slots fillable by extras, unequal reads at 2/3 jobs and
+visits at verification width <=3. Logical reads count a
+split record once. History columns are full blocks, hits,
+offers, cumulative mean and max absolute prediction error,
+local mean and max, then cumulative and local counts of
+changes of at least 0.10. One fewer transition than blocks.
+
+    settings 3 2 1a1a2f359bb09530dba8237fbb6a010e831f858e3f158332990c9591751c7a59
+    jobs 0 1027 0 0 0 0 0 0 0 15
+    jobs 1 1700 1700 1625 86 83 11 0 0 43
+    jobs 2 1835 3670 3477 222 210 29 0 28 45
+    jobs 3 1441 4323 4068 284 264 29 0 28 50
+    jobs 4 927 3708 3486 255 229 33 33 0 42
+    jobs 5 605 3025 2781 287 257 43 35 0 25
+    jobs 6 1865 21906 18004 5819 5239 1917 0 0 140
+    history 14 1497 1507 0.021587 0.06135 0.006731 0.051355 0 0
+    jobs 0 2495 0 0 0 0 0 0 0 2239
+    jobs 1 4651 4651 3934 810 801 93 0 0 4013
+    jobs 2 5378 10756 9108 1880 1829 232 0 197 4394
+    jobs 3 5149 15447 13025 2849 2725 427 0 373 4005
+    jobs 4 4611 18444 15359 3718 3523 633 604 0 3350
+    jobs 5 3802 19010 15741 4055 3748 786 583 0 2590
+    jobs 6 18274 188964 153939 48662 41159 13637 0 0 8529
+    history 69 1778 2708 0.100905 0.246754 0.114919 0.419501 0 32
+    jobs 0 4234 0 0 0 0 0 0 0 4022
+    jobs 1 6983 6983 5979 1073 1038 69 0 0 6374
+    jobs 2 7517 15034 13045 2212 2089 223 0 197 6571
+    jobs 3 6451 19353 16586 3143 2947 376 0 327 5168
+    jobs 4 4952 19808 16988 3306 3047 486 471 0 3602
+    jobs 5 3841 19205 16326 3483 3173 604 467 0 2418
+    jobs 6 11582 107450 89148 24906 20761 6604 0 0 3725
+    history 71 1649 2601 0.126149 0.383237 0.134445 0.383152 0 43
+    jobs 0 1019 0 0 0 0 0 0 0 7
+    jobs 1 1665 1665 1593 83 80 11 0 0 30
+    jobs 2 1804 3608 3420 219 206 31 0 30 27
+    jobs 3 1404 4212 3967 276 251 31 0 29 34
+    jobs 4 909 3636 3414 251 233 29 29 0 32
+    jobs 5 601 3005 2768 271 241 34 28 0 38
+    jobs 6 1998 25698 20912 7420 6616 2634 0 0 192
+    history 14 1497 1507 0.021587 0.06135 0.006731 0.051355 0 0
+
+Summary and Japanese local rates move by >=10 points
+32/68 and 43/70 times while cumulative rates never do.
+Cumulative predicts the next block better on average on
+both, local wins on C++ (count once). This is observed
+variation including sampling and changes in offered width,
+so it cannot establish how quickly underlying skill changes.
+Do not switch on a single local dip or identify tasks.
+Keep accepted progress alongside the ratio. A distinct
+drafter and long-context checks remain outstanding.
+
+At 4/5 jobs only 1187/273080 and 938/196195 logical
+reads could use initially spare workers without splitting
+columns or pairs. At >=6 jobs 13637/15808 and 6604/8362
+extra reads compete with other jobs. Prefer reducing
+repeated traffic at high concurrency over single-worker
+specialization. Check reuse across three-row jobs under
+contention against the failed triple AVX2 screen before
+a live change. No throughput claims or policy edits.
+Preserve existing divergence, quality and context holds.
+
+##### Concurrent decode census closure
+
+Verified c67eae6ee2 inputs, recipe, generated sources and
+9585b2b9a0 manifest after 44fa5bf628. Retired 19 products
+(177081189 bytes) under lock in /tmp/strata-row-engine-p23_vj6z.
+Restore both controllers. Retain G25 panel and overlay for
+multi-row service, opt reference and unified fallback.
