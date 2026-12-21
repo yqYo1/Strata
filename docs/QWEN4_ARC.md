@@ -39346,3 +39346,29 @@ bytes) from /tmp/strata-row-engine-pgeedfy_ under lock.
 Restored uninstrumented verifier and prefix controller.
 No throughput milestone. Keep G25 panel and overlay for
 short-window expert work, opt reference and unified fallback.
+
+##### Accepted prefix placement replay build
+
+At T3 vs T2, CPU worker delta represents about 70–75%
+of marginal wall time. Current placement counts future
+discarded drafts and committed inputs equally. Compare
+their predictive value for CPU weight demand using our
+4fc900c479 mixed replay framework on the MIT G25 controls.
+All proposals still contribute to actual CPU cost. After
+a completed verification with anchor plus accepted drafts
+kept, adjust scores in original row order only in the
+existing low regime from window 16. Leave PP, current
+exchange schedule and all draft decisions unchanged.
+Mode 100*f+r uses change c=r/16-1, r in
+0,4,8,12,14,15,17,18,20,24,28,32. Apply c to
+1 all rejected, 2 only those after first rejection,
+3 first rejection alone. Family 4 adds c times kept
+fraction to discarded rows and subtracts c times rejected
+fraction on kept rows, conserving mass. At EOS use
+accepted plus anchor as in verifier accounting. Compare
+each to stock with same routes. Family 1 is also the
+joint test of 2 and 3. Independent placement and float
+scores carry across all requests per mode. No vocabulary
+or task features. Build engine.py at pushed HEAD with
+the G25 panel and overlay. Review at failure or after
+replay. No timing from audited runs.
