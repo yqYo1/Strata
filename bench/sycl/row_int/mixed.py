@@ -139,12 +139,12 @@ def measure(arm,position,label,expected,data,log,begin,first,done):
     line,=re.findall(rb"^DONE .+$",data,re.M)
     d=line.split()
     tokens=re.findall(rb"^T (\d+)$",data,re.M)
-    hits=(534733,889586,964722,528966)
+    hits=((530276,881228,957492,524499),(534733,889586,964722,528966))
     drafts={"regular":(1570,1584,582080),"summary":(1784,2718,1224640),"ja":(1653,2608,1199040)}
     digest=hashlib.sha256(b",".join(tokens)).hexdigest()
     print("result",arm,position,digest,line,flush=True)
     check(digest==expected and len(tokens)==int(d[1]) and d[5]==b"stop" and
-          d[2]==d[14]==b"32769" and d[8]==b"0" and int(d[9])==hits[position] and
+          d[2]==d[14]==b"32769" and d[8]==b"0" and int(d[9])==hits[arm][position] and
           tuple(int(d[j]) for j in (6,7,10))==drafts[label],"prior reply and work")
     check(re.findall(rb"^REUSED .+$",data,re.M)==[b"REUSED 0"] and
           b"Q4 prefill calls=1 begin=0 count=32768 route=layer width=32768 chunk=4096 slots=1206 capacity=2296516608 refilled=1206\n" in log,
@@ -169,13 +169,12 @@ def run(api,tasks,paths,baseline,folder):
             api.verify()
             check(stamp(paths)==baseline,"assets")
             route=None if clean else folder/"decisions"
-            state={"span":35,"scores":bytes(40960),"captures":[]}
+            state={"span":35 if arm else 1,"scores":bytes(40960),"captures":[]}
             args,child=api.trial(api.PROFILE,tasks[0][1],2447,4,swaps=96,profile_swaps=not clean,
                 profile_time=not clean,pool_mode=4,confidence="0.4",reuse=True,readback=not clean,pv=1 if clean else 2,
                 chunk_case=2,loans={},cap_ple=True,gate=2,report=1 if clean else 2,words=2,upload=2,
                 first_stage=2,extension=0,short=3,empty=7,server=(3,configs,None,1,route,arm),launch_only=True)
-            check(child.get("STRATA_ROW_GROUPED_SLOTS") is None and
-                  child.get("STRATA_ROW_STAGED")==("1" if arm else None),"selector")
+            check(child.get("STRATA_ROW_GROUPED_SLOTS")== (None if arm else "0"),"selector")
             start=int(time.time())
             with tempfile.TemporaryFile() as log:
                 p=subprocess.Popen(args,env=child,cwd=SOURCE/"terminal",stdin=subprocess.PIPE,

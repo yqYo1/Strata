@@ -38143,3 +38143,14 @@ cannot attribute the loss to that wait. Test ready-order
 work against this schedule and the original if timing
 supports it. Retain the original two ranges for tuning.
 No server adoption. All Marginal second results holds remain.
+
+##### Single range artifact review
+
+Verified 3530d68e97 original source, recipe, generated
+inputs and executable against 407992eed4 after 58ff4be25a.
+Removed 19 files (177072476 bytes) under lock from
+/tmp/strata-row-engine-gzzxj1vw. Retired the candidate and
+restored the prior controllers. Keep G25 panel and overlay
+for the next short verifier comparison, opt reference and
+unified fallback. CSV separates positions and arms using
+individual request rates.
