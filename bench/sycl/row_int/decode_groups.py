@@ -14,12 +14,16 @@ def render(text):
 
     change("int limit = -1)", "int limit = -1, bool grouped = false)")
     change("struct Swap { float gain; int32_t layer, in, out; };", """
-            if (grouped && (g.n_layers!=40 || g.n_expert!=256 || usage_snap.size()!=10240 ||
+            const bool eligible=!(g.n_layers!=40 || g.n_expert!=256 || usage_snap.size()!=10240 ||
                 host_res.size()!=10240 || !row_engine::active() || sycl_mirror_adapt() ||
                 src.complement_ready() || (srcp!=&arena_src && srcp!=&src) ||
                 multi_gpu || !stages.empty() || peer.valid() || drive.d.remote_count ||
                 remote_opt || ep_cache || adapt_fence || !xcache.slot_offsets() ||
-                xcache.slots()!=xcache.full_slots())) return false;
+                xcache.slots()!=xcache.full_slots());
+            const auto* setting=std::getenv("STRATA_ROW_GROUPED_SLOTS");
+            if (grouped && setting && std::string(setting)!="0" && std::string(setting)!="1")
+                return false;
+            grouped=grouped && eligible && (!setting || setting[0]=='1');
             struct Swap { float gain; int32_t layer, in, out, victim_layer=layer; };""")
     change("                cand.clear();\n                vict.clear();","""
                 if (!grouped || l==0 || l==5) {
@@ -58,5 +62,23 @@ def render(text):
     text=text[:start]+body+text[end:]
     call="adapt_ok = adapt(u, row_limit);"
     check(text.count(call)==1,call)
-    return text.replace(call,'''adapt_ok = adapt(u, row_limit, row_policy.automatic &&
-                            std::getenv("STRATA_ROW_GROUPED_SLOTS")!=nullptr);''')
+    text=text.replace(call,"adapt_ok = adapt(u, row_limit, row_policy.automatic);")
+    text,marker,other=text.partition("        auto apply_pending = [&](bool wait) {")
+    check(marker,"non-server generator boundary")
+    for anchor,replacement in (
+        ("        auto apply_pending = [&](bool wait, DecodeExchange", """
+        row_engine::SlotOwners row_owners(xcache,row_engine::active() &&
+            std::getenv("STRATA_ROW_PREFILL_CACHE") && g.n_layers==40 && g.n_expert==256 &&
+            !multi_gpu && !o.adapt_async && !o.batch && !sycl_mirror_adapt());
+        auto apply_pending = [&](bool wait, DecodeExchange"""),
+        ("                host_res[(size_t) i] = slot;\n                srcp->release(",
+         "                row_owners.publish(slot,i);\n                host_res[(size_t) i] = slot;\n                srcp->release("),
+        ("            strata::uc_probe(\"after-request\");",r'''            strata::uc_probe("after-request");
+            if (std::getenv("STRATA_ROW_MIXED_AUDIT")) {
+                std::fflush(stderr);
+                std::puts("ROWEND");
+                std::fflush(stdout);
+            }''')):
+        check(text.count(anchor)==1,anchor)
+        text=text.replace(anchor,replacement)
+    return text+marker+other

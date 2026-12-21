@@ -36017,3 +36017,21 @@ Removed /tmp/strata-row-engine-9ddcrdup, 19 products
 177063833 bytes. Keep G25 panel, overlay and independent
 replay for request transitions. Opt and unified controls
 remain for dispatch. Recheck at the mixed request decision.
+
+##### Mixed serial handoff build
+
+In the private serial file/arena route, apply_pending publishes
+host_res after the copy event. Only mirror updates xcache via
+replace. The next retained prefix check in cached_prefill still
+compared slot_of against the startup assignment. Track inverse
+ownership from startup through completed publications on the
+serial server thread. Keep the startup comparison as a count
+in the mixed audit and as fallback outside the tracked path.
+Preserve bounds, extent, occupancy, GPU and byte checks.
+Select equal-size groups by omission only where supported
+and keep explicit 0 layer-local. Rebuild private panel with
+engine.py as f16d8747f8, including all generated sources,
+the ownership header and stateful independent replay. Test
+both arms over consecutive fresh prompts, check exact order
+after a pending tail, confirmed residency, PP retained contents,
+restoration and draft history reset. Inspect on failure or end.
