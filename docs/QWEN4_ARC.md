@@ -36723,3 +36723,67 @@ candidate on generation and first T through DONE. Require
 lower mean and >=3/4 wins each on both low positions, <=1%
 mean slowdown on each C++ interval. Report PP separately.
 Stop on guard failure, finish all on speed loss. Review at end.
+
+##### Bounded timing results
+
+65a62c71df MIXED PASS but performance gate failed. No exclusions.
+Settings digests then Mixed serial timing results fields. Grouped
+control 0 vs bounded advance 1.
+
+    f2a948c30fcbb0d6c7b62e392f1c1f1362c59c877dc47a55f0819d5cba855032
+    f4937c485b14e75617189da6dfe3290f05da66b1049c9a5599a63306eca24a49
+
+    clean 0 0 regular 13090.5 10914.3 13.139763 10.877054 534733
+    clean 0 1 summary 12872.7 38499.2 12.900529 38.47316 889586
+    clean 0 2 ja 12910.7 35889.3 12.940061 35.86178 964722
+    clean 0 3 regular 12919.3 11087.9 12.949316 11.059676 528966
+    clean 1 0 regular 13088.8 10901.8 13.137028 10.866128 534733
+    clean 1 1 summary 12888.8 36505.0 12.916595 36.478727 957503
+    clean 1 2 ja 12905.0 35420.8 12.935032 35.392584 965633
+    clean 1 3 regular 12891.2 11073.5 12.920774 11.045705 528966
+    clean 1 0 regular 13090.5 10947.8 13.140087 10.911102 534733
+    clean 1 1 summary 12947.5 36486.3 12.975814 36.459821 957503
+    clean 1 2 ja 12890.2 35364.4 12.919997 35.336338 965633
+    clean 1 3 regular 12892.8 11115.1 12.922419 11.087291 528966
+    clean 0 0 regular 13055.9 10906.9 13.10567 10.870586 534733
+    clean 0 1 summary 12908.8 38617.8 12.942682 38.586001 889586
+    clean 0 2 ja 12901.2 35483.4 12.930984 35.45545 964722
+    clean 0 3 regular 12883.5 11104.1 12.913528 11.07584 528966
+    clean 1 0 regular 13175.4 10985.0 13.224604 10.948166 534733
+    clean 1 1 summary 12986.5 37101.3 13.035174 37.054137 957503
+    clean 1 2 ja 12885.0 35434.6 12.915892 35.406932 965633
+    clean 1 3 regular 12895.0 11118.1 12.924818 11.09012 528966
+    clean 0 0 regular 13104.2 10939.6 13.152377 10.903336 534733
+    clean 0 1 summary 12945.0 38796.4 12.973052 38.770479 889586
+    clean 0 2 ja 12897.3 35436.1 12.927926 35.408144 964722
+    clean 0 3 regular 12929.9 11073.4 12.95928 11.0458 528966
+    clean 0 0 regular 13094.5 10908.8 13.143077 10.873194 534733
+    clean 0 1 summary 12888.1 38732.1 12.928759 38.692871 889586
+    clean 0 2 ja 12916.1 35641.0 12.945434 35.613392 964722
+    clean 0 3 regular 12874.3 11077.1 12.903637 11.049372 528966
+    clean 1 0 regular 13105.6 10907.4 13.154377 10.8707 534733
+    clean 1 1 summary 12984.8 36301.6 13.013572 36.275062 957503
+    clean 1 2 ja 12900.8 35383.2 12.931338 35.355553 965633
+    clean 1 3 regular 12873.6 11521.7 12.903832 11.493296 528966
+
+Mean generation deltas +18.1, -2062.825, -211.7, +121.475 ms.
+First T through DONE +17.98, -2063.69, -211.84, +121.43 ms.
+Both low positions win 4/4 on both, but returning C++ exceeds
+1% on both. Returning generation pairs -14.4,+11,+44.7,+444.6
+ms. The logical work there matched but the initial placement
+and final state digest differ. No assumption of noise. Summary
+PP slower 4/4 by 48 ms on average, first C++ PP 2498.6 vs
+2504.1. No adoption.
+
+##### Bounded independent replication
+
+Resolve whether returning C++ delay and summary PP loss repeat
+on four additional independent pairs. Same build, controller
+and criteria as Bounded live audit results and timing plan,
+reverse arms 10010110 to balance last process. No exclusions,
+stop on failed guards, complete all on timing loss. Require
+the same live timing gates in the new set plus pooled means
+with all original samples included and >=6/8 low wins on both
+clocks for each low position. Check PP by position separately,
+hold adoption if a repeated loss remains (>=3/4 slower and
+slower mean in both sets). Review products after replication.
