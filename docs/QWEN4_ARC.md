@@ -36485,3 +36485,11 @@ for further policy work in Git. No production or model adoption.
 Physical context, RESTORE, agent, replacement drafter, quality
 and prior discrepancy checks remain as in Serial equal-size
 exchange results.
+
+##### Miss-gated artifact review
+
+Checked d0450bc051 inputs, recipe, rendered files and products
+under lock after 1f458b1c19. Removed /tmp/strata-row-engine-efg_pj6a
+19 products 177071059 bytes. Restore 0b900d7510 controls.
+Retain G25 and overlay for repeated-demand experiments, opt
+and unified for dispatch. Review at next admission decision.

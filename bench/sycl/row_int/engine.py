@@ -377,9 +377,7 @@ def sources():
                                       o.adapt_every == 1 && o.adapt_swaps == 96) :
                     row_policy.automatic ?
                     row_policy.update(prefix.accepted,T-1,o.adapt_every,o.adapt_swaps,
-                                      fixed_interval,fixed_cap,ready_row,
-                                      drive.d.cache_hits-decode_hits0,
-                                      drive.d.cache_admitted+drive.d.cache_refused-(decode_look0-decode_hits0)) :
+                                      fixed_interval,fixed_cap,ready_row) :
                     (ready_row && o.adapt_every>0 && ((rounds + 1) % o.adapt_every) == 0 ? o.adapt_swaps : 0);
                 if (row_limit) {
                     const float decay=row_policy.decode_decay(o.adapt_decay,fixed_decay);

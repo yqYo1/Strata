@@ -17,7 +17,7 @@ from observe import MODEL, PROFILE, WORK, assets, launch, request
 from run import ROOT, git
 from sweep import OVERLAY, READY, stamp
 
-REV="d0450bc0515b7cdfca975c68af990b9d80bc6652"
+REV="64e581435071b8f12f6607bfb2a7ad4b08383b20"
 PRODUCTS={
   "elementwise.dp.cpp": [
     56917,
@@ -25,7 +25,7 @@ PRODUCTS={
   ],
   "elementwise.dp.o": [
     345216,
-    "267035f73f3ce3cfc1b721fd20ff001af7e1938db38c6cda392b1e56ed4bba3f"
+    "434c48f320578055b99246bae63490b9b7865b1893d41ad02b3d88e7e9dca83a"
   ],
   "engine_device.o": [
     330368,
@@ -49,15 +49,15 @@ PRODUCTS={
   ],
   "expert_source.o": [
     477784,
-    "bca0b1e5fb92c77816476bbc32bac60ed5f0a300a274443337f475a68190e82a"
+    "0d301eef48250922510b4ebaa2ff78a052c48ae5a7484bafbfba03d1d3c2aed9"
   ],
   "generate.cpp": [
-    1018873,
-    "0301f0131a743459d8507624046001e23d257a60c7e518bfd926380c00f0afb8"
+    1018690,
+    "1288484783034724da4aeb3779611dfd0d4efc0bde1bfa2aa0c79f32b6afb3e8"
   ],
   "generate.o": [
-    2389224,
-    "79ed2107a9c63045c4a11f5e5d9391ccfa72958a6ace7d396677e4e38f4f1aee"
+    2386696,
+    "0e19153bd0a6ebe96d83e0ef42b0b2d5605ce7b913202f8ffaaae531bac429c4"
   ],
   "prefill.cpp": [
     509685,
@@ -65,7 +65,7 @@ PRODUCTS={
   ],
   "prefill.o": [
     1425696,
-    "7ce49ce975c43cae1f89c3ffa1335314cd36fbbc63dc814d1a4c7cd2a36e7440"
+    "c1a64bd59347ac27ff6ad2becdc74e68e4b4812f4c05f1d86841e102bcda4cc6"
   ],
   "qsa_prompt_attn_esimd.dp.cpp": [
     47880,
@@ -73,11 +73,11 @@ PRODUCTS={
   ],
   "qsa_prompt_attn_esimd.dp.o": [
     724064,
-    "4b1b04d2a9f4c4c9fbee5fc097780086a1b5f4708a0416a2a9b638e061b434ce"
+    "0e80fe427a0ea182e70b6f22ef814cef05af4c616d96b51a0a2ab04ff0558756"
   ],
   "strata": [
     167415856,
-    "3d33839ce5a14bfb1d820f5e3f8ae3573bcafff53a69e91de156c57d69264c2d"
+    "0e64d0ff74fe29db2c1f863554fcb5c8cc01c7feefd0e99c010021d31006d3d9"
   ],
   "sweep.o": [
     588704,
@@ -93,7 +93,7 @@ PRODUCTS={
   ],
   "verify.o": [
     949432,
-    "da0541cadd18fd38fa58dc14b82282be10ae46bb7b0c8804100a5cab423870b4"
+    "ac3f7428e8296a2a5452f66846e13221b45fb9428051c0744c052caffdd7fd7b"
   ]
 }
 
@@ -323,10 +323,6 @@ def trial(profile,wire,cache=None,adapt=0,audit=False,native=False,swaps=96,prof
             child["STRATA_ROW_GROUPED_SLOTS"]="0"
         if launch_only:
             child["STRATA_ROW_MIXED_AUDIT"]="1"
-            if os.getenv("STRATA_ROW_MISS_TRIAL")=="1":
-                child.pop("STRATA_ROW_GROUPED_SLOTS",None)
-                if adaptive:
-                    child["STRATA_ROW_MISS_CAP"]="1"
         if grouped_trial and record_path:
             child["STRATA_QWEN4_RES_CHECK"]="1"
         if adaptive is not None:
@@ -681,7 +677,7 @@ def regular(japanese=False):
 
 
 
-def verify_policy(log,windows,arm,n,report,loans,pressure=()):
+def verify_policy(log,windows,arm,n,report,loans):
     record,=re.findall(rb"^ROWAUTO (.+)$",log,re.M)
     print("auto",record.decode(),flush=True)
     steps=[tuple(map(int,v.split())) for v in re.findall(rb"^ROWRECENT (.+)$",log,re.M)]
@@ -699,7 +695,7 @@ def verify_policy(log,windows,arm,n,report,loans,pressure=()):
         h,t=map(sum,zip(*history[-16:]))
         high=i>=8 and h>=4*min(16,i) and h*20>=17*t
         every=1 if arm>=1 and high else 4
-        cap=96 if (arm>=2 and high) or (pressure and 16<=i<=128 and pressure[i-1]) else 16
+        cap=96 if arm>=2 and high else 16
         due=i%every==0
         high_count+=high
         scheduled+=due
