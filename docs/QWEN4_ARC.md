@@ -38667,3 +38667,106 @@ executable against e927ac4427 after 4a094c9675. Removed
 and prefix diagnostic. CSV separates positions and arms.
 Keep G25 panel and overlay for short verifier tuning,
 opt reference and unified fallback.
+
+##### Short decode plan handoff build
+
+For the private serial G25 row-v1 verifier at T2/T3 compare
+separate bounded wait and mapped plan load with one group
+doing both. Independent experiment using the MIT Niko
+doorbell primitives. Forty fewer submissions per window
+on the common short prose widths. The 12–14 ms notification
+interval also contains CPU work. Launch savings and physical
+bandwidth are unknown. Preserve the producer, timeout record,
+discard, PP, drafter feedback and other widths. Zero the plan
+on expiry. Exercise expiry, match, overshoot and guards before
+capture in audit. Build with published HEAD engine.py and
+retained overlay. Review on failure or after mixed comparison.
+
+##### Short decode plan handoff audit
+
+Build 7c2723c0a8285dad34f2e79747e25b0e3ccc7ac9 167436584 15a9c3d9c5518212844e440779f2521a6ea151aacf49eba8fe92c7ab732dac3a.
+STRATA_ROW_MIXED_AUDIT=1 STRATA_ROW_OVERLAY=/home/yayoi/.local/share/strata-sycl/models/qwen4-35b-a3b/Unbound-Q4_K_M/row-mmap-bondn7mq STRATA_ROW_OBSERVER=/tmp/strata-row-engine-vmlx3jpl STRATA_ROW_CAPACITY=common STRATA_ROW_COMPARE_DECAY=1 STRATA_ROW_USAGE_REPLAY=1 /usr/bin/python3 -IB bench/sycl/row_int/placement.py $(git rev-parse HEAD).
+Grouped placement both arms. Control then STRATA_ROW_PLAN_JOIN=1.
+Require all eight requests including PP checks, T2/3 capture,
+candidate-only join and all three device tests,
+exact packed and wide results, CPU replay, IDs, doorbell,
+draft, bonus, route and replay digests vs grouped 6eb3128688.
+Only then repeat 01 with STRATA_ROW_MIXED_SPEED=1 and
+STRATA_ROW_PREFIX_TEST=compare for both arms. Require
+all eight captures identical to f9e05da950. Only after both
+steps pass use STRATA_ROW_MIXED_SPEED=1 alone as prefix
+for clean 01101001. Require lower mean generation and
+first T to DONE and at least three of four adjacent wins
+each on both prose requests. Require at most 1% mean
+regression on both C++ positions for both clocks. Check
+prompt and first T mean regression within 1% per position.
+Stop at first error. Distinguish first and subsequent
+requests. Review on failure or end. No model adoption.
+
+##### Short decode plan handoff results
+
+371254fea2 passed eight audits including PP, CPU reference,
+packed output and reply checks. Captured widths 1..8 in both
+arms. Only candidate T2/T3 joined. Three synthetic flag cases
+passed. Demand, replay, routes, auto, bonus, Brier and within
+lines match grouped 6eb3128688. Eight probe records match
+f9e05da950 including score and route prefix. Audit then clean
+base settings per arm. Probe adds the prefix observer.
+Columns as Single range decode results. All 32 clean replies
+and placement checks passed.
+
+    settings 3 2 af1a1b88fe8e215ceef5492554574bd4fb40f3bd4e784aafac2faeec65e8549e
+    settings 3 2 a2a63f11a93f3795c630170811c2ba9656b173e73c1b5c75ff32ac327f62d2a4
+    settings 3 1 6f86abe391a1f10931029380cd9ec067b55e1b2dc6864d8e3cc40db5a914ef70
+    settings 3 1 8bc941f9238da9cc599dcd56f5097f88c335fc6520fecf288dc0e5d071ab2490
+    clean 0 0 regular 13096.8 10949.4 13.146429 10.912783 534733
+    clean 0 1 summary 12943.7 38608.1 12.972367 38.581308 889586
+    clean 0 2 ja 12932.6 35634.2 12.964718 35.6044 964722
+    clean 0 3 regular 12944.7 11102.5 12.974803 11.074382 528966
+    clean 1 0 regular 13056.1 10962.5 13.105396 10.925893 534733
+    clean 1 1 summary 12915.3 38738.9 12.943181 38.712584 889586
+    clean 1 2 ja 12894.8 35579.1 12.924443 35.551272 964722
+    clean 1 3 regular 12927.8 11131.5 12.958962 11.102058 528966
+    clean 1 0 regular 13123.5 11009.4 13.172687 10.971808 534733
+    clean 1 1 summary 12959.5 38793.3 12.988602 38.76677 889586
+    clean 1 2 ja 12892.6 35770.7 12.922432 35.74267 964722
+    clean 1 3 regular 12882.3 11113.3 12.912004 11.085261 528966
+    clean 0 0 regular 13085.5 10904.0 13.133264 10.868606 534733
+    clean 0 1 summary 12940.4 38672.2 12.9914 38.622925 889586
+    clean 0 2 ja 12909.4 35463.4 12.938618 35.435901 964722
+    clean 0 3 regular 12885.2 11149.3 12.915619 11.121212 528966
+    clean 1 0 regular 13060.6 10916.1 13.109664 10.878548 534733
+    clean 1 1 summary 12920.6 38914.8 12.948635 38.888497 889586
+    clean 1 2 ja 12893.4 35825.5 12.923316 35.797458 964722
+    clean 1 3 regular 12892.7 11100.7 12.923317 11.072108 528966
+    clean 0 0 regular 13093.8 10965.2 13.142746 10.928351 534733
+    clean 0 1 summary 12912.0 38880.8 12.939941 38.8548 889586
+    clean 0 2 ja 12890.5 35438.1 12.920814 35.409573 964722
+    clean 0 3 regular 12883.1 11117.0 12.912948 11.089202 528966
+    clean 0 0 regular 13087.8 10914.9 13.140249 10.875363 534733
+    clean 0 1 summary 12904.1 38759.6 12.931756 38.733624 889586
+    clean 0 2 ja 12917.2 35533.5 12.946803 35.505685 964722
+    clean 0 3 regular 12880.6 11136.9 12.912277 11.106963 528966
+    clean 1 0 regular 13074.9 10938.4 13.12336 10.902222 534733
+    clean 1 1 summary 12884.3 38622.2 12.912404 38.595906 889586
+    clean 1 2 ja 12923.0 35504.3 12.952671 35.476347 964722
+    clean 1 3 regular 12887.3 11119.8 12.917545 11.091413 528966
+
+Mean generation differences in ms +23.225, +37.125, +152.600,
+-10.100. First T through DONE +23.342, +42.775, +153.047,
+-10.230. Both clocks won 1/1/2/3 pairs. Prompt, first T and
+C++ guards pass. Both prose gates fail. Keep separate wait
+and copy. The launch count change alone does not establish
+the critical path. Preserve prior divergence and qualification
+holds. Next examine the accepted progress per verification
+with request-local forecast errors from Marginal second results.
+
+##### Short plan artifact review
+
+Verified 7c2723c0a8 source, recipe and products against
+371254fea2 after 5406189a67. Removed 19 verified files
+(177131063 bytes) under lock from /tmp/strata-row-engine-vmlx3jpl.
+Restored original plan path and probe controller. Indexed
+separate positions and arms. Keep G25 panel and overlay
+for acceptance feedback experiments, opt reference and
+unified fallback.
