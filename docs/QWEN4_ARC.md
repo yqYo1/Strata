@@ -37000,3 +37000,16 @@ overhead per position for interpretation. No throughput
 ranking. Analyze by width and prior completed acceptance
 (recent 16 and expanding, cold until 16). Only compare
 observed prefixes. Short offers censor longer tails.
+
+##### Window cost observer comparison
+
+9858fe171e56c97ce779526b4333867b52f8587c /tmp/strata-row-engine-z5iy_6sg
+strata 167420248 684850a5497968ea584a47d743adb4b6cd0c865702c5b727905c3c3e56133079
+usage_replay 104120 b0f8f452d96fd68870ab94b7fb34f0cb6a230f0057469892ec18c6e2ec00ae7a
+Run once at pushed HEAD under zsh. Stop on guard failure.
+Require recorded span within 1% of DONE generation and
+repeatable width/hits. Include first and EOS in totals,
+correct the final progress count. Check 55% and 75% prior
+acceptance bands for all widths and T2. No adoption.
+
+    STRATA_ROW_MIXED_SPEED=1 STRATA_ROW_MIXED_AUDIT=1 STRATA_ROW_OVERLAY=/home/yayoi/.local/share/strata-sycl/models/qwen4-35b-a3b/Unbound-Q4_K_M/row-mmap-bondn7mq STRATA_ROW_OBSERVER=/tmp/strata-row-engine-z5iy_6sg STRATA_ROW_CAPACITY=common STRATA_ROW_COMPARE_DECAY=1 STRATA_ROW_USAGE_REPLAY=1 /usr/bin/python3 -IB bench/sycl/row_int/placement.py $(git rev-parse HEAD)

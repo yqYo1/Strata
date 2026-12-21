@@ -66,6 +66,50 @@ def audit(api, state, route, label, expected, data, log, reference):
     check(ids==expected and reference.setdefault("drafts",windows)==windows,"IDs and draft decisions")
 
 
+def cost_report(position,data,log,observe,series):
+    d=re.findall(rb"^DONE .+$",data,re.M)[0].split()
+    rows=re.findall(rb"^ROWCOST (.+)$",log,re.M)
+    if not observe:
+        check(not rows,"cost observer leak")
+        return
+    n=int(re.findall(rb"^ROWAUTO (\d+) ",log,re.M)[0])
+    check(len(rows)==n,"cost coverage")
+    history=[]
+    bins={}
+    elapsed=0.
+    tail=n+int(d[6])-int(d[1])
+    check(tail in (0,1),"terminal correction")
+    for i,line in enumerate(rows):
+        t,h,*times=line.split()
+        t,h=int(t),int(h)
+        run,commit,post,total=map(float,times)
+        check(0<=h<t<=8 and run>0 and commit>=0 and post>=0 and
+              total+0.000003>=run+commit+post,"time decomposition")
+        elapsed+=total
+        progress=1+h-(tail if i+1==n else 0)
+        check(0<=progress<=t,"progress")
+        keys=[("width",t)]
+        if i>=16:
+            for name,start in (("recent",i-16),("all",0)):
+                hits,offers=map(sum,zip(*history[start:]))
+                band=-1 if not offers else 2 if hits*4>=3*offers else 1 if hits*20>=11*offers else 0
+                keys.append((name,band))
+                if t==2:
+                    keys.append((name+"2",band))
+        history.append((h,t-1))
+        for key in keys:
+            sums=bins.setdefault(key,[0]*8)
+            for j,value in enumerate((1,h,t-1,progress,run,commit,post,total)):
+                sums[j]+=value
+    residual=float(d[4])-elapsed
+    check(-0.06<=residual<=0.01*float(d[4]) and
+          tuple(map(sum,zip(*history)))==(int(d[6]),int(d[7])) and
+          series.setdefault(position,history)==history,"cost accounting")
+    print("residual",position,round(residual,4))
+    for key,sums in sorted(bins.items()):
+        print("bin",position,*key,*(round(x,4) for x in sums),flush=True)
+
+
 def measure(arm,position,label,expected,data,log,begin,first,done):
     line,=re.findall(rb"^DONE .+$",data,re.M)
     d=line.split()
@@ -81,7 +125,7 @@ def measure(arm,position,label,expected,data,log,begin,first,done):
           "fresh loan")
     check(not re.search(rb"^(ROWTRACE |ROWCOPY |ROWRECENT |ROWPOOL |Q4 residency checked |ROWPACK |ROWVICTIM )",log,re.M),"audit leakage")
     check(begin<first<done and float(d[3])>0 and float(d[4])>0,"timing")
-    print("clean",arm,position,label,float(d[3]),float(d[4]),round(first-begin,6),
+    print("clean",int(b"ROWCOST " in log),position,label,float(d[3]),float(d[4]),round(first-begin,6),
           round(done-first,6),int(d[9]),flush=True)
 
 
@@ -93,7 +137,8 @@ def run(api,tasks,paths,baseline,folder):
     try:
         clean=os.getenv("STRATA_ROW_MIXED_SPEED")=="1"
         configs={}
-        for arm in ((0,1,1,0,1,0,0,1) if clean else (0,1)):
+        series={}
+        for arm in ((0,1,1,0) if clean else (0,1)):
             api.verify()
             check(stamp(paths)==baseline,"assets")
             route=None if clean else folder/"decisions"
@@ -102,7 +147,7 @@ def run(api,tasks,paths,baseline,folder):
                 profile_time=not clean,pool_mode=4,confidence="0.4",reuse=True,readback=not clean,pv=1 if clean else 2,
                 chunk_case=2,loans={},cap_ple=True,gate=2,report=1 if clean else 2,words=2,upload=2,
                 first_stage=2,extension=0,short=3,empty=7,server=(3,configs,None,1,route,arm),launch_only=True)
-            check(child.get("STRATA_ROW_GROUPED_SLOTS")== (None if arm else "0"),"selector")
+            check(child.get("STRATA_ROW_GROUPED_SLOTS")== (None if arm or clean else "0"),"selector")
             start=int(time.time())
             with tempfile.TemporaryFile() as log:
                 p=subprocess.Popen(args,env=child,cwd=SOURCE/"terminal",stdin=subprocess.PIPE,
@@ -135,7 +180,8 @@ def run(api,tasks,paths,baseline,folder):
                         offset=end
                         check(not re.search(rb"validation.*error|checksum mismatch|device lost",err,re.I),"engine")
                         if clean:
-                            measure(arm,position,label,expected,data,err,begin,first,done)
+                            measure(1,position,label,expected,data,err,begin,first,done)
+                            cost_report(position,data,err,arm,series)
                         else:
                             audit(api,state,route,label,expected,data,err,references[label])
                     p.stdin.write(b"QUIT\n")
