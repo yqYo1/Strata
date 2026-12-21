@@ -39233,3 +39233,11 @@ queue before the pair and restore after each trial outside
 the timed region. This also drains preceding work. Build
 at pushed HEAD as in Same prefix verifier build. Repin
 and repeat unchanged comparison gates. Review at stop.
+
+##### Restored history pair comparison
+
+26c68846ffa5783ff327d995966ec35c1ca56f1a strata 167424360 ebde08996fe494c78ac4280fa859053df7a5c2affecec57005e0317e380cf95a
+STRATA_ROW_MIXED_SPEED=1 STRATA_ROW_MIXED_AUDIT=1 STRATA_ROW_OVERLAY=/home/yayoi/.local/share/strata-sycl/models/qwen4-35b-a3b/Unbound-Q4_K_M/row-mmap-bondn7mq STRATA_ROW_OBSERVER=/tmp/strata-row-engine-mv_qwk5m STRATA_ROW_CAPACITY=common STRATA_ROW_COMPARE_DECAY=1 STRATA_ROW_USAGE_REPLAY=1 /usr/bin/python3 -IB bench/sycl/row_int/placement.py $(git rev-parse HEAD)
+
+Repeat Same prefix comparison at pushed HEAD, same order,
+coverage, correctness and stopping rules. No speed claim.
