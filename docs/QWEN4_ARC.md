@@ -39669,3 +39669,23 @@ paired reads and excess sequential reads. Use unmodified
 G25 engine.py at this published revision with the panel
 and row-mmap-bondn7mq. Retain for one audited mixed census
 and review at completion or failure. No PP or policy edits.
+
+##### Concurrent decode job census audit
+
+c67eae6ee2 G25 strata 167420064 11786daa57efae6f70ebbac4de61f5208092fe78fa82c046158f032332714d4e
+usage_replay 104120 b0f8f452d96fd68870ab94b7fb34f0cb6a230f0057469892ec18c6e2ec00ae7a
+STRATA_ROW_MIXED_AUDIT=1 STRATA_ROW_OVERLAY=/home/yayoi/.local/share/strata-sycl/models/qwen4-35b-a3b/Unbound-Q4_K_M/row-mmap-bondn7mq STRATA_ROW_OBSERVER=/tmp/strata-row-engine-p23_vj6z STRATA_ROW_CAPACITY=common STRATA_ROW_COMPARE_DECAY=1 STRATA_ROW_USAGE_REPLAY=1 /usr/bin/python3 -IB bench/sycl/row_int/placement.py $(git rev-parse HEAD)
+
+One grouped audit only, C++ summary Japanese C++ in one
+process, same controls as Marginal second results. Stop on
+failure. Require exact IDs, PP and policy checks, bonus,
+placement replay and agreement with pool jobs. Count per
+layer calls by CPU jobs, reads beyond first per job,
+idle slots fillable by splitting at existing two-row read
+boundaries in four or five job calls and unequal read counts
+in two or three job calls. Count paired M6 records separately.
+No timing or adoption. Compare cumulative and last-block
+estimates against next acceptance fraction in consecutive
+16-window blocks excluding terminal and incomplete blocks.
+Report absolute errors and changes >=10 percentage points.
+No vocabulary, no decision changes. Review at exit.
