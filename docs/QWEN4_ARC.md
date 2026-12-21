@@ -37711,3 +37711,66 @@ positions each at most 1% loss on either clock). Report PP
 separately. Stop on same guards and review products after
 replication. No exemptions for unexplained delays. Keep
 prior route holds and model qualification separate.
+
+##### Three-row CPU replication results
+
+9942dfe8cf MIXED PASS. Same settings hashes and fields as
+Three-row CPU timing results. All output hashes and grouped
+work matched. No exclusions.
+
+    clean 1 0 regular 13095.6 10936.9 13.144158 10.900989 534733
+    clean 1 1 summary 12920.1 38500.9 12.960339 38.462376 889586
+    clean 1 2 ja 12889.4 35398.1 12.918958 35.370303 964722
+    clean 1 3 regular 12880.6 11356.8 12.909933 11.329117 528966
+    clean 0 0 regular 13056.0 11136.1 13.104322 11.100232 534733
+    clean 0 1 summary 12935.3 38560.9 12.962978 38.534828 889586
+    clean 0 2 ja 12913.4 36603.5 12.942922 36.575711 964722
+    clean 0 3 regular 12981.2 11428.6 13.014291 11.397269 528966
+    clean 0 0 regular 13142.2 13752.4 13.193733 13.713142 534733
+    clean 0 1 summary 12912.7 39013.5 12.944535 38.986586 889586
+    clean 0 2 ja 12884.0 35343.3 12.913754 35.315306 964722
+    clean 0 3 regular 12915.5 11085.0 12.944873 11.057381 528966
+    clean 1 0 regular 13069.0 10893.2 13.119265 10.856082 534733
+    clean 1 1 summary 12948.2 41027.0 12.976378 41.000388 889586
+    clean 1 2 ja 12911.0 42517.0 12.940101 42.48959 964722
+    clean 1 3 regular 12945.6 11362.6 12.975966 11.334054 528966
+    clean 0 0 regular 13083.3 11052.6 13.137549 11.010522 534733
+    clean 0 1 summary 12922.1 39947.2 12.950635 39.920415 889586
+    clean 0 2 ja 12956.3 37848.5 12.985652 37.82083 964722
+    clean 0 3 regular 12887.3 12144.5 12.916793 12.116733 528966
+    clean 1 0 regular 13072.7 12897.2 13.120771 12.860593 534733
+    clean 1 1 summary 12924.0 44436.7 12.963834 44.398498 889586
+    clean 1 2 ja 12886.0 37333.0 12.915492 37.305208 964722
+    clean 1 3 regular 12909.9 11114.2 12.93958 11.08617 528966
+    clean 1 0 regular 13072.9 10913.0 13.120783 10.876778 534733
+    clean 1 1 summary 12917.8 39042.6 12.94603 39.015953 889586
+    clean 1 2 ja 12897.6 39643.0 12.928007 39.614543 964722
+    clean 1 3 regular 12972.9 15491.2 13.013642 15.452152 528966
+    clean 0 0 regular 13134.6 13323.6 13.184451 13.285432 534733
+    clean 0 1 summary 12993.1 56145.6 13.0238 56.116651 889586
+    clean 0 2 ja 12989.8 43964.8 13.020872 43.935543 964722
+    clean 0 3 regular 13079.8 12552.5 13.111073 12.522983 528966
+
+Generation and first T through DONE mean differences in ms,
+both-clock wins. Replication then pooled with 79f81eae2f.
+
+    regular     -906.100  -903.722 3/4
+    summary    -2665.000 -2670.316 2/4
+    ja           282.750   283.063 3/4
+    returning    528.550   526.782 2/4
+    regular     -450.538  -449.304 5/8
+    summary    -1294.838 -1297.151 5/8
+    ja            55.963    56.332 6/8
+    returning    242.025   242.435 6/8
+
+First regular guards pass. Both replication and pooled fail
+summary wins, Japanese means and returning regular 1% guards.
+PP changes below 8 tok/s in replication. No PP selection.
+Reject general use. Retain long samples on both arms.
+At 09:59:39 UTC a read-only /proc snapshot of the final
+control PID 1449711 showed cumulative main runnable delay
+18.185 s, workers 0..4 20.289, 21.259, 16.849, 16.384,
+20.659 s, pinned to CPUs 0..5. Nine major faults at
+09:59:33. These cover process lifetime to observation.
+No per-request attribution or inference of a specific cause.
+Keep the same binary for a control-only scheduling diagnostic.
