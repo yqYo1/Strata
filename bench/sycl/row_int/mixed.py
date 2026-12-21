@@ -139,17 +139,17 @@ def measure(arm,position,label,expected,data,log,begin,first,done):
     line,=re.findall(rb"^DONE .+$",data,re.M)
     d=line.split()
     tokens=re.findall(rb"^T (\d+)$",data,re.M)
-    hits=(534733,889586,964722,528966)
+    hits=((530276,881228,957492,524499),(534733,889586,964722,528966))
     drafts={"regular":(1570,1584,582080),"summary":(1784,2718,1224640),"ja":(1653,2608,1199040)}
     digest=hashlib.sha256(b",".join(tokens)).hexdigest()
     print("result",arm,position,digest,line,flush=True)
     check(digest==expected and len(tokens)==int(d[1]) and d[5]==b"stop" and
-          d[2]==d[14]==b"32769" and d[8]==b"0" and int(d[9])==hits[position] and
+          d[2]==d[14]==b"32769" and d[8]==b"0" and int(d[9])==hits[arm][position] and
           tuple(int(d[j]) for j in (6,7,10))==drafts[label],"prior reply and work")
     check(re.findall(rb"^REUSED .+$",data,re.M)==[b"REUSED 0"] and
           b"Q4 prefill calls=1 begin=0 count=32768 route=layer width=32768 chunk=4096 slots=1206 capacity=2296516608 refilled=1206\n" in log,
           "fresh loan")
-    check(not re.search(rb"^(ROWSMALL |ROWSHORT |ROWTRACE |ROWCOPY |ROWRECENT |ROWPOOL |Q4 residency checked |ROWPACK |ROWVICTIM )",log,re.M),"audit leakage")
+    check(not re.search(rb"^(ROWTRACE |ROWCOPY |ROWRECENT |ROWPOOL |Q4 residency checked |ROWPACK |ROWVICTIM )",log,re.M),"audit leakage")
     check(begin<first<done and float(d[3])>0 and float(d[4])>0,"timing")
     print("clean",arm,position,label,float(d[3]),float(d[4]),round(first-begin,6),
           round(done-first,6),int(d[9]),flush=True)
@@ -165,27 +165,20 @@ def run(api,tasks,paths,baseline,folder):
         host=os.getenv("STRATA_ROW_HOST_DIAGNOSTIC")=="1"
         check(not host or clean,"use clean engine settings for host diagnostics")
         configs={}
-        history=[{} for _ in range(4)]
-        route_hashes=[["49ce31d7a9e77001c34cb7310d5232382689fbbb1e984425d375b521fe25ef61","e0b0054cae8fe051d188098a416fb8bbf5f5d6f19e55b32c249f182fd55aa613"],["997600d3fbaea0f473f2997f743488f93dd00d66a75f7098b1e2bddc3d7c2b56","495e2ab3849a6666099ed092558e7e8e09796f41fe55c8aa610e49e4ff6371c2"],["daf243a1eeb25c3378696592f0fdbc7d5e832ac29493c03349696cdb5ad8dbb1","e4db11602dcad21a9925e1e7b59a4e739657754704493fc5024f8f3c3ac4f62f"],["9a1f6ee7c10ad4e28b91709752e3d4e31f092633a99fceb33bcab11bcc139528","636ae98e9754f51db1437bdc4a9c16736534d06ee584576b056d9c8ca3b48afb"]]
-        check(clean and not host,"trace only")
-        for arm in ((0,1,1,0)):
+        for arm in ((0,1,1,0,1,0,0,1) if clean else (0,1)):
             api.verify()
             check(stamp(paths)==baseline,"assets")
             route=None if clean else folder/"decisions"
-            state={"span":35,"scores":bytes(40960),"captures":[]}
+            state={"span":35 if arm else 1,"scores":bytes(40960),"captures":[]}
             args,child=api.trial(api.PROFILE,tasks[0][1],2447,4,swaps=96,profile_swaps=not clean,
                 profile_time=not clean,pool_mode=4,confidence="0.4",reuse=True,readback=not clean,pv=1 if clean else 2,
                 chunk_case=2,loans={},cap_ple=True,gate=2,report=1 if clean else 2,words=2,upload=2,
                 first_stage=2,extension=0,short=3,empty=7,server=(3,configs,None,1,route,arm),launch_only=True)
-            check(child.get("STRATA_ROW_GROUPED_SLOTS") is None and
-                  child.get("STRATA_ROW_SMALL_GROUP")==(str(arm) if arm else None),"selector")
-            route=folder/"ordered"
-            child.update(STRATA_ROW_ROUTE_FILE=str(route),STRATA_TRACE="1",STRATA_QWEN4_DECODE_WINDOWS="1")
+            check(child.get("STRATA_ROW_GROUPED_SLOTS")== (None if arm else "0"),"selector")
             start=int(time.time())
             with tempfile.TemporaryFile() as log:
                 p=subprocess.Popen(args,env=child,cwd=SOURCE/"terminal",stdin=subprocess.PIPE,
                                    stdout=subprocess.PIPE,stderr=log)
-                shapes=set()
                 offset=0
                 try:
                     signal.alarm(540)
@@ -199,8 +192,6 @@ def run(api,tasks,paths,baseline,folder):
                         first=done=None
                         before=after=None
                         begin=time.monotonic()
-                        check(wire.startswith(b"GEN 4096 temperature=0 "),"LP input")
-                        wire=wire.replace(b"temperature=0 ",b"temperature=0 logprobs=2 ",1)
                         p.stdin.write(wire.removesuffix(b"QUIT\n"))
                         p.stdin.flush()
                         data=bytearray()
@@ -223,49 +214,9 @@ def run(api,tasks,paths,baseline,folder):
                         if clean:
                             if host:
                                 host_report(position,before,after,done-first)
-                            record=history[position]
-                            ids=re.findall(rb"^T (\d+)$",data,re.M)
-                            lp=re.findall(rb"^LP (.+)$",data,re.M)
-                            check(len(lp)==len(ids)>99,"LP coverage")
-                            gaps=[]
-                            for token,line in zip(ids,lp):
-                                value,one,two=line.split()
-                                top,x=one.split(b":")
-                                second,y=two.split(b":")
-                                check(top!=second and float(y)<=float(x)<=0 and x==value
-                                      and (top==token or x==y),"greedy LP")
-                                gaps.append(round(float(x)-float(y),6))
-                            ref=record.setdefault("lp",lp)
-                            print("margin",arm,position,len(lp),hashlib.sha256(b"\n".join(lp)).hexdigest(),
-                                  sum(a!=b for a,b in zip(ref,lp)),gaps[99],min(gaps[:100]),
-                                  gaps.index(min(gaps[:100])),sum(g<=gaps[99] for g in gaps),flush=True)
-                            old=record.setdefault("ids",ids)
-                            common=next((i for i,(a,b) in enumerate(zip(old,ids)) if a!=b),min(len(old),len(ids)))
-                            windows=[tuple(map(int,m)) for m in re.findall(
-                                rb"^strata qwen4 decode window: position=(\d+) generated=(\d+) width=(\d+) accepted=(\d+) committed=(\d+)$",err,re.M)]
-                            print("prefix",arm,position,common,hashlib.sha256(b",".join(ids)).hexdigest(),
-                                  next((w for w in windows if w[2] in (2,3)),None),
-                                  [w for w in windows if w[1]<=99<w[1]+w[4]],flush=True)
-                            raw=route.read_bytes()
-                            hashes=[hashlib.sha256(block).hexdigest() for block in (raw[:40960],raw[40960:])]
-                            print("observed",hashes,flush=True)
-                            visits,total,hits=api.decode_route_check(route,record)
-                            check(hashes==route_hashes[position] and visits==40*len(windows)
-                                  and sum(w[4] for w in windows)==len(ids) and
-                                  total==sum(w[2]*320 for w in windows),"audit parity")
-                            check(record.setdefault("windows",windows)==windows and old==ids,"trace parity")
                             measure(arm,position,label,expected,data,err,begin,first,done)
                         else:
-                            small=re.findall(rb"^ROWSMALL ([1-8]) ([0-3])$",err,re.M)
-                            short=re.findall(rb"^ROWSHORT ([1-8]) ([0-3])$",err,re.M)
-                            check([t for t,_ in small]==[t for t,_ in short],"group coverage")
-                            for t,v in small:
-                                check(int(v)==(arm if int(t) in (2,3) else 0),"group mask")
-                                shapes.add(int(t))
                             audit(api,state,route,label,expected,data,err,references[label])
-                    if not clean:
-                        print("groups",arm,sorted(shapes),flush=True)
-                        check({2,3}<=shapes,"width coverage")
                     p.stdin.write(b"QUIT\n")
                     p.stdin.close()
                     check(p.wait(timeout=60)==0,"server exit")

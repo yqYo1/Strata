@@ -38562,3 +38562,13 @@ Keep the original speed stop. Retire all four-way trial
 changes. Prior 65/73 hit, 1807 and model holds remain.
 Next localization needs a low-overhead record of the
 offset 99 score pair and route prefix on recurrence.
+
+##### Short work group artifact review
+
+Verified 637bc8e320 original and generated sources, recipe
+and executable against ffc231bfe9 after 43b8e22b07.
+Removed 19 files (177073868 bytes) under lock from
+/tmp/strata-row-engine-2164h_tx. Retired the trial and
+controllers. Incomplete comparison, no speed summary.
+Keep G25 panel and overlay for the next short verifier
+trial and recurrence investigation, opt and unified fallback.
