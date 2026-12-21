@@ -374,6 +374,9 @@ def sources():
                     // PLE advances in place even without verifier commit.
                     const size_t history_bytes=paired_hist.size()*sizeof(float);
                     ver.stream()->memcpy(paired_hist.data(),ss.ple.hist,history_bytes).wait_and_throw();
+                    for(int j=0;j<ss.qsa_alloc;++j)
+                        ver.stream()->memcpy(paired_tails.data()+j*tail_bytes,
+                                             ss.qsa_states[j].idx_tail,tail_bytes).wait_and_throw();
                     const auto slots=host_res;
                     const auto usage=d.usage;
                     const auto misses=d.cache_refused;
@@ -400,6 +403,9 @@ def sources():
                                      (long long)(after.misses-before.misses),(long long)(after.entries-before.entries));
                         std::copy(usage.begin(),usage.end(),d.usage.begin());
                         ver.stream()->memcpy(ss.ple.hist,paired_hist.data(),history_bytes).wait_and_throw();
+                        for(int j=0;j<ss.qsa_alloc;++j)
+                            ver.stream()->memcpy(ss.qsa_states[j].idx_tail,
+                                                 paired_tails.data()+j*tail_bytes,tail_bytes).wait_and_throw();
                         d.cache_hits=before.hits;
                         d.cache_refused=misses;
                         d.layers=0;
@@ -441,9 +447,15 @@ def sources():
                  throw std::logic_error("paired verifier requires serial T8");
              int visits[9]{};
              std::vector<float> paired_hist;
+             std::vector<uint8_t> paired_tails;
+             size_t tail_bytes=0;
              if(paired) {
                  if(!ss.ple.hist || ss.ple.hist!=ss.ple_hist || !ver.stream()->is_in_order())
                      throw std::logic_error("paired PLE history");
+                 tail_bytes=conv_state_sizes(g,ss).tail;
+                 if(!tail_bytes || ss.qsa_alloc!=10 || ss.qsa_ord0!=0)
+                     throw std::logic_error("paired tail layout");
+                 paired_tails.resize(ss.qsa_alloc*tail_bytes);
                  paired_hist.resize(strata::kernels::NG_HIST*strata::kernels::NG_HC_DIM);
              }
              const bool probe_prefix=std::getenv("STRATA_ROW_PREFIX_PROBE")!=nullptr;

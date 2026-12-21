@@ -39254,3 +39254,12 @@ verify.cpp before append and restores it in record_commit.
 The diagnostic skipped that restore between trials.
 Repeat with all ten tails and PLE restored. The two
 failures remain separate from production holds.
+
+##### Complete tail pair build
+
+Verified 26c68846ff source, recipe and products against
+b18983f445 after 052c6a7d2f. Removed 19 files (177099874
+bytes) from /tmp/strata-row-engine-mv_qwk5m under lock.
+Also preserve QSA raw tails using session checkpoint sizes.
+Repeat Restored history pair build and comparison with
+unchanged gates. Review on failure or completion.
