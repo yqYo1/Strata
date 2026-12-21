@@ -39768,3 +39768,26 @@ Verified c67eae6ee2 inputs, recipe, generated sources and
 (177081189 bytes) under lock in /tmp/strata-row-engine-p23_vj6z.
 Restore both controllers. Retain G25 panel and overlay for
 multi-row service, opt reference and unified fallback.
+
+##### Contended row group partitions
+
+At least six jobs accounted for 13637 and 6604 extra logical
+reads. Test our 43eb84828c triple specialization and existing
+four-row worker across lengths 3 through 8 separately under
+six-worker load before retrying a mixed model path. Prior
+exact-three model failure stands. No changes to split batches,
+PP, math or layout. Use 1b1b156042 owned harness with strided
+row gather/scatter, 180 real expert records twice per sample,
+layers 0 and 5. Bit 1 takes three when at least three remain
+except four. Bit 2 takes four first. Both prefer 3+2 over
+4+1 and use 4+3 at seven. Other cases use pairs then single.
+Require exact results vs original throughout. Four warmups
+then 32100123 twice and inverted in second process. Run
+/usr/bin/python3 -IB bench/sycl/row_int/narrow.py at published
+HEAD. Retire products on success. Stop on error. Per length
+and layer pool identical partitions within each process.
+Require lower mean and median than pairs in both processes.
+Choose smallest worst mean ratio among passing partitions.
+For length seven require combined to beat each single by
+the same gates. No live qualification or inference from
+these homogeneous jobs to mixed batches.
