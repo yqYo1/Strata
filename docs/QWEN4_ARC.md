@@ -36968,3 +36968,12 @@ on both selector packs. Do not select by task or assume independent
 token hits. Check recovery and startup with the same policy before
 changing the fixed confidence threshold. Independent training
 and server transfer remain unverified.
+
+##### Short gate artifact review
+
+Verified b7c700b87a source and build recipe against placement.py
+at 8cbd35d016 including generated products and final executable.
+After the screen removed 19 files (177124828 bytes) from
+/tmp/strata-row-engine-1ur27a5j and retired the trial changes.
+Keep G25 panel and overlay for draft length and verifier cost
+diagnostics, opt reference and unified fallback.

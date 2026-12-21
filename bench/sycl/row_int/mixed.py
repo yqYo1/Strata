@@ -71,7 +71,6 @@ def measure(arm,position,label,expected,data,log,begin,first,done):
     d=line.split()
     tokens=re.findall(rb"^T (\d+)$",data,re.M)
     hits=((530276,881228,957492,524499),(534733,889586,964722,528966))
-    if os.getenv("STRATA_ROW_EXPAND_TRIAL")=="1": hits=(hits[1],hits[1])
     drafts={"regular":(1570,1584,582080),"summary":(1784,2718,1224640),"ja":(1653,2608,1199040)}
     digest=hashlib.sha256(b",".join(tokens)).hexdigest()
     check(digest==expected and len(tokens)==int(d[1]) and d[5]==b"stop" and
@@ -91,8 +90,6 @@ def run(api,tasks,paths,baseline,folder):
         raise TimeoutError("mixed request")
     prior=signal.signal(signal.SIGALRM,timeout)
     references={label:{} for label,_,_ in tasks}
-    captures=set()
-    trial=os.getenv("STRATA_ROW_EXPAND_TRIAL")=="1"
     try:
         clean=os.getenv("STRATA_ROW_MIXED_SPEED")=="1"
         configs={}
@@ -100,13 +97,12 @@ def run(api,tasks,paths,baseline,folder):
             api.verify()
             check(stamp(paths)==baseline,"assets")
             route=None if clean else folder/"decisions"
-            state={"span":35 if trial or arm else 1,"scores":bytes(40960),"captures":[]}
+            state={"span":35 if arm else 1,"scores":bytes(40960),"captures":[]}
             args,child=api.trial(api.PROFILE,tasks[0][1],2447,4,swaps=96,profile_swaps=not clean,
                 profile_time=not clean,pool_mode=4,confidence="0.4",reuse=True,readback=not clean,pv=1 if clean else 2,
                 chunk_case=2,loans={},cap_ple=True,gate=2,report=1 if clean else 2,words=2,upload=2,
                 first_stage=2,extension=0,short=3,empty=7,server=(3,configs,None,1,route,arm),launch_only=True)
-            check(child.get("STRATA_ROW_GROUPED_SLOTS")== (None if trial or arm else "0"),"selector")
-            check(child.get("STRATA_ROW_EXPAND_GATE")==("1" if trial and arm else None),"gate selector")
+            check(child.get("STRATA_ROW_GROUPED_SLOTS")== (None if arm else "0"),"selector")
             start=int(time.time())
             with tempfile.TemporaryFile() as log:
                 p=subprocess.Popen(args,env=child,cwd=SOURCE/"terminal",stdin=subprocess.PIPE,
@@ -138,11 +134,6 @@ def run(api,tasks,paths,baseline,folder):
                         err=os.pread(log.fileno(),end-offset,offset)
                         offset=end
                         check(not re.search(rb"validation.*error|checksum mismatch|device lost",err,re.I),"engine")
-                        expanded=set(map(int,re.findall(rb"^ROWEXPAND (\d+)$",err,re.M)))
-                        if trial and arm and not clean:
-                            captures.update(expanded)
-                        else:
-                            check(not expanded,"unexpected expansion trace")
                         if clean:
                             measure(arm,position,label,expected,data,err,begin,first,done)
                         else:
@@ -171,6 +162,4 @@ def run(api,tasks,paths,baseline,folder):
             api.verify()
     finally:
         signal.signal(signal.SIGALRM,prior)
-    if trial and not clean:
-        check(captures=={2,3},"expanded gate captures")
     print("MIXED PASS",flush=True)

@@ -135,7 +135,7 @@ inline void prepare(sycl::queue& q, int batch, const float* input, const float* 
     });
 }
 
-template<bool down,bool six,int rows,int steps=1>
+template<bool down,bool six,int rows>
 SYCL_ESIMD_FUNCTION inline void tile(int first,int strip,int role,const uint8_t* base,
                                      Plan plan,Scratch mem,float* out) {
     constexpr int k=down?512:2048, groups=k/32;
@@ -152,35 +152,30 @@ SYCL_ESIMD_FUNCTION inline void tile(int first,int strip,int role,const uint8_t*
     auto tags=base+Layout::weights/2+(six?Layout::weights/4:0);
     auto units=reinterpret_cast<const uint16_t*>(tags+Layout::tag_bytes);
     Tile acc=0;
-    static_assert(groups%steps==0);
-    for(int block=0;block<groups;block+=steps) {
+    for(int t=0;t<groups;++t) {
+        int w=strip*groups+t;
+        esimd::simd<int32_t,8*rows> a;
+        esimd::simd<int32_t,rows> sums;
 #pragma unroll
-        for(int part=0;part<steps;++part) {
-            const int t=block+part;
-            int w=strip*groups+t;
-            esimd::simd<int32_t,8*rows> a;
-            esimd::simd<int32_t,rows> sums;
+        for(int m=0;m<rows;++m) {
+            a.template select<8,1>(8*m)=esimd::block_load<int32_t,8>(src[m]->a+8*t);
+            sums[m]=src[m]->sums[t];
+        }
+        auto tag=esimd::convert<int32_t>(esimd::block_load<uint8_t,16>(tags+16*w));
+        Row gain=tag>>3, b=((tag&7)^4)-4;
+        Row correction=six?Row(1-4*b):Row(-15-b);
+        auto lo=esimd::block_load<uint32_t,64>(low+64*w);
+        Tile dot=esimd::xmx::dpas<8,rows,int32_t,int32_t,uint32_t,int32_t,
+                                  Precision::u4,Precision::s8>(Tile(0),lo,a);
+        if constexpr(six) {
+            auto hi=esimd::block_load<uint32_t,32>(high+32*w);
+            dot+=16*esimd::xmx::dpas<8,rows,int32_t,int32_t,uint32_t,int32_t,
+                                      Precision::s2,Precision::s8>(Tile(0),hi,a);
+        }
 #pragma unroll
-            for(int m=0;m<rows;++m) {
-                a.template select<8,1>(8*m)=esimd::block_load<int32_t,8>(src[m]->a+8*t);
-                sums[m]=src[m]->sums[t];
-            }
-            auto tag=esimd::convert<int32_t>(esimd::block_load<uint8_t,16>(tags+16*w));
-            Row gain=tag>>3, b=((tag&7)^4)-4;
-            Row correction=six?Row(1-4*b):Row(-15-b);
-            auto lo=esimd::block_load<uint32_t,64>(low+64*w);
-            Tile dot=esimd::xmx::dpas<8,rows,int32_t,int32_t,uint32_t,int32_t,
-                                      Precision::u4,Precision::s8>(Tile(0),lo,a);
-            if constexpr(six) {
-                auto hi=esimd::block_load<uint32_t,32>(high+32*w);
-                dot+=16*esimd::xmx::dpas<8,rows,int32_t,int32_t,uint32_t,int32_t,
-                                          Precision::s2,Precision::s8>(Tile(0),hi,a);
-            }
-#pragma unroll
-            for(int m=0;m<rows;++m) {
-                Row v=dot.template select<16,1>(16*m);
-                acc.template select<16,1>(16*m)+=(2*v+correction*int32_t(sums[m]))*gain;
-            }
+        for(int m=0;m<rows;++m) {
+            Row v=dot.template select<16,1>(16*m);
+            acc.template select<16,1>(16*m)+=(2*v+correction*int32_t(sums[m]))*gain;
         }
     }
     auto unit=esimd::block_load<uint16_t,16>(units+strip*16);
@@ -195,7 +190,7 @@ SYCL_ESIMD_FUNCTION inline void tile(int first,int strip,int role,const uint8_t*
     }
 }
 
-template<bool down,bool six,bool wide,bool narrow=false,int steps=1>
+template<bool down,bool six,bool wide,bool narrow=false>
 inline void project_device(sycl::queue& q,int batch,Plan plan,Scratch mem,float* out) {
     constexpr int strips=down?128:32, work=down?strips:2*strips;
     q.parallel_for(sycl::nd_range<1>(batch*8*work,8),[=](sycl::nd_item<1> it) SYCL_ESIMD_KERNEL {
@@ -217,11 +212,11 @@ inline void project_device(sycl::queue& q,int batch,Plan plan,Scratch mem,float*
         // In short windows only a pair and a singleton are expected.
         // Still cover every entry if the plan repeats a token.
         while(i+2<=end) {
-            tile<down,six,2,steps>(i,strip,role,base,plan,mem,out);
+            tile<down,six,2>(i,strip,role,base,plan,mem,out);
             i+=2;
             if constexpr(!narrow) break;
         }
-        if(i<end) tile<down,six,1,steps>(i,strip,role,base,plan,mem,out);
+        if(i<end) tile<down,six,1>(i,strip,role,base,plan,mem,out);
     });
 }
 
@@ -230,7 +225,7 @@ inline void project_device(sycl::queue& q,int batch,Plan plan,Scratch mem,float*
 // empty). Keep scratch live and inspect x and active mid invalid flags.
 template<bool wide=false,bool parallel=false,bool report=false,bool parallel_down=parallel>
 inline void grouped(sycl::queue& q,int layer,int batch,Plan plan,bool staged,
-                    const float* signs,const float* input,Scratch mem,float* output,unsigned* status=nullptr,int short_mask=0,bool expand_gate=false) {
+                    const float* signs,const float* input,Scratch mem,float* output,unsigned* status=nullptr,int short_mask=0) {
     if(!q.is_in_order() || layer<0 || layer>=40 || batch<1 || batch>8 ||
        !plan.ptr || !plan.count || !plan.start || !plan.dst || !plan.tok ||
        !signs || !input || !mem.x || !mem.hit || !output)
@@ -241,12 +236,6 @@ inline void grouped(sycl::queue& q,int layer,int batch,Plan plan,bool staged,
     auto launch=[&]<bool down,bool six>() {
         if constexpr(report) {
             if((batch==2 || batch==3) && (short_mask & (down?2:1))) {
-                if constexpr(!down) {
-                    if(expand_gate) {
-                        project_device<false,false,wide,true,4>(q,batch,plan,mem,output);
-                        return;
-                    }
-                }
                 project_device<down,six,wide,true>(q,batch,plan,mem,output);
                 return;
             }
