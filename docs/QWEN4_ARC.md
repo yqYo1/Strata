@@ -37896,3 +37896,43 @@ mean on both prose positions, time wins on both pairs
 for each and at most 1% mean loss on each regular position.
 Measure any future internal implementation independently.
 Review products after the comparison or on error.
+
+##### Worker sibling diagnostic results
+
+8892dd68ae MIXED PASS. All original grouped replies and
+work. Control engine settings as in Three-row CPU timing
+results. Sibling flag, position, prompt and generation ms,
+direct first T and first T through DONE s, minor and major
+faults, observer calls ms, requester delay and maximum
+worker delay s. Four independent processes, 0110.
+
+    0 0 13088.3 10975.4 13.141281 10.934832 336 0 2.103482 0.273766 0.165975
+    0 1 12921.5 38726.6 12.949924 38.700311 773 0 1.857449 0.666193 0.309135
+    0 2 12921.2 35393.5 12.950506 35.365841 1022 0 1.868581 0.421587 0.298891
+    0 3 12917.2 11085.9 12.947709 11.05756 537 0 1.872698 0.264012 0.102492
+    1 0 13063.3 10934.7 13.111382 10.898807 953 0 2.221375 0.259128 0.110613
+    1 1 12909 38703.9 12.937641 38.67759 2944 0 2.058779 0.636564 0.242476
+    1 2 12899.1 35422.5 12.928437 35.394889 1002 0 1.8744 0.495829 0.270254
+    1 3 12922.1 11089 12.953119 11.059752 539 0 2.006209 0.234509 0.204106
+    1 0 13096.3 10937.6 13.144848 10.901216 3612 0 2.175396 0.250493 0.13712
+    1 1 12909.8 38630.3 12.940428 38.601562 2943 0 2.136343 0.579671 0.287547
+    1 2 12950.4 35358.3 12.980302 35.330213 1002 0 2.051034 0.346267 0.579537
+    1 3 12871.8 11078.7 12.901912 11.05095 537 0 1.897965 0.226482 0.136104
+    0 0 13092.7 10907.7 13.141273 10.871083 339 0 2.042007 0.319449 0.082371
+    0 1 12947.7 38575.5 12.975868 38.549186 1589 0 1.764694 0.504657 0.531239
+    0 2 12930.1 36291.8 12.95974 36.263896 1002 0 1.814717 1.178824 1.335327
+    0 3 12875.2 11101.3 12.904705 11.073454 539 0 1.724629 0.230911 0.113783
+
+All masks restored. Total observer calls under 2.23 ms per
+request. Mean maximum worker delays fell 36.9% on summary
+and 48.0% on Japanese. First T through DONE changed by
+-22.721/+52.376 and +29.048/-933.683 ms respectively.
+Regular positions both within 1%. Neither prose position
+won twice and summary mean increased. No internal affinity
+trial. The long delays of the preceding diagnostic did not
+recur at the same magnitude. Do not attribute all variation
+to scheduling or use pressure to discard any prior results.
+Retire the three-row and sibling experiments. Retain only
+opt-in Linux observation for the next short decode CPU
+service diagnostic. Keep device-notification waits, mixed
+route divergence and outstanding model qualification open.
