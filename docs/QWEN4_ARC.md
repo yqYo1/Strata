@@ -39474,3 +39474,22 @@ decisions before usage snapshot. Recompute independently
 from full routes. Keep PP, adaptation schedule, draft and
 all other service settings. Build published engine.py with
 retained overlay. Review at error or after timing.
+
+##### Rejected tail live comparison
+
+477443dd040120cf891e168e11e9303d366a13cf strata 167420232 99d78b45628a959fac3a6074e6036223b5dedf2abf6897ff3fab4d53418e8b2e
+usage_replay 104120 096b9b2e71b6eba3fd46035aee390790e47814cb0d3dadb5c5a37481dfa2d8df
+STRATA_ROW_MIXED_AUDIT=1 STRATA_ROW_OVERLAY=/home/yayoi/.local/share/strata-sycl/models/qwen4-35b-a3b/Unbound-Q4_K_M/row-mmap-bondn7mq STRATA_ROW_OBSERVER=/tmp/strata-row-engine-o1s8kbxt STRATA_ROW_CAPACITY=common STRATA_ROW_COMPARE_DECAY=1 STRATA_ROW_USAGE_REPLAY=1 /usr/bin/python3 -IB bench/sycl/row_int/placement.py $(git rev-parse HEAD)
+
+At pushed HEAD audit grouped control then STRATA_ROW_DISCOUNT=1.
+Require exact replies, draft behavior, PP checks, CPU and
+GPU checks, replayed placement transitions and all 14 work
+fields against grouped 7218920c7e control and mode 215
+respectively (mode identifier excluded). Only after pass
+prefix the command with STRATA_ROW_MIXED_SPEED=1. Clean
+order 01101001 with exact work and ID checks. Keep first
+and subsequent positions separate. Require lower mean and
+3/4 or more paired wins per prose task for generation and
+first T to DONE. C++ both clocks and prompt and first T at
+all positions within 1% mean regression. Stop on error.
+No deployment claim. Review at failure or completion.
