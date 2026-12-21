@@ -39159,3 +39159,13 @@ should measure the same prefix at both widths, refresh
 full costs and account for later verification work. No
 general claim about confidence, other draft models or
 long-context qualification. Prior divergence holds remain.
+
+##### Fourth proposal artifact review
+
+Verified 63832511fe source, recipe and products against
+ca8a1fddcd after cc570121b7. Removed 19 verified files
+(177084578 bytes) under lock from /tmp/strata-row-engine-8ufstn5a.
+Restored original policy and prefix controller. Index forecast
+diagnostics separately from live policy. Keep G25 panel
+and overlay for short verification cost experiments, opt
+reference and unified fallback.
