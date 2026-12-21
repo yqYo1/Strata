@@ -38060,3 +38060,21 @@ Compare fixed order first. Ready order is a separate decision.
 Private G25 engine.py at published HEAD as Marginal second
 proposal diagnostic. Review after mixed audit and matched
 comparison or on failure.
+
+##### Single range decode audit
+
+Build 3530d68e977addd1b9c3ef04e36a50fcd4db2694 167416144 4243e278cc806ed97ade65f9513ddacc4fe3cbb18e67abaf7ad36733b5f03afb.
+STRATA_ROW_MIXED_AUDIT=1 STRATA_ROW_OVERLAY=/home/yayoi/.local/share/strata-sycl/models/qwen4-35b-a3b/Unbound-Q4_K_M/row-mmap-bondn7mq STRATA_ROW_OBSERVER=/tmp/strata-row-engine-gzzxj1vw STRATA_ROW_CAPACITY=common STRATA_ROW_COMPARE_DECAY=1 STRATA_ROW_USAGE_REPLAY=1 /usr/bin/python3 -IB bench/sycl/row_int/placement.py $(git rev-parse HEAD).
+Mixed grouped placement span 35 throughout. Default two
+ranges then STRATA_ROW_STAGED=1 single range. Require all
+eight requests including PP checks, exact IDs, per-job whole
+replay, doorbell, draft, bonus and state gates and identical
+demand, work and final placement to grouped 6eb3128688.
+Stop at first failure. Only then repeat with prefix
+STRATA_ROW_MIXED_SPEED=1 and order 01101001. Require lower
+mean generation and first T to DONE with at least three
+of four adjacent wins each on both prose requests and at
+most 1% mean regression on both C++ positions. Check mean
+prompt and first T within 1% regression per position.
+Separate independent processes from subsequent requests.
+No adoption on a screening pass. Review at failure or end.
