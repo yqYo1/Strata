@@ -38393,3 +38393,24 @@ Local change to owned row-v1 decode only. Keep PP intact.
 Private G25 engine.py at pushed HEAD as Completion order
 build, including a rebuild of the device header consumer.
 Review on failure or after mixed comparison.
+
+##### Short decode work group audit
+
+Build 637bc8e3205886e3252095f4e8dc993aa8fa2c89 167416296 8261c728968f1ba334473e59aca85b3a5acede2619de6129cf12494b8f368b07.
+STRATA_ROW_MIXED_AUDIT=1 STRATA_ROW_OVERLAY=/home/yayoi/.local/share/strata-sycl/models/qwen4-35b-a3b/Unbound-Q4_K_M/row-mmap-bondn7mq STRATA_ROW_OBSERVER=/tmp/strata-row-engine-2164h_tx STRATA_ROW_CAPACITY=common STRATA_ROW_COMPARE_DECAY=1 STRATA_ROW_USAGE_REPLAY=1 /usr/bin/python3 -IB bench/sycl/row_int/placement.py $(git rev-parse HEAD).
+Mixed grouped placement span 35 throughout. STRATA_ROW_SMALL_GROUP
+omitted 0 then 1 gate/up, 2 down, 3 both. Require T2 and T3
+captures and exact wide projection and packed checks across all
+sixteen requests including PP checks, exact IDs, per-job whole
+replay, doorbell, draft, bonus and state gates and identical
+demand, work and final placement to grouped 6eb3128688.
+Stop at first failure. Only then repeat with prefix
+STRATA_ROW_MIXED_SPEED=1 and order 0132 1203 2310 3021. Compare 1/0,
+2/0 and 3/0 plus 3/1 and 3/2. Require lower
+mean generation and first T to DONE with at least three
+of four within-quartet wins each on both prose requests and at
+most 1% mean regression on both C++ positions. Check mean
+prompt and first T within 1% regression per position.
+Separate independent processes from subsequent requests.
+Combination must pass all three comparisons against 0, 1 and 2.
+No adoption on a screening pass. Review at failure or end.
