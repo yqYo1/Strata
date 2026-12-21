@@ -37601,3 +37601,16 @@ from routes. Keep paired reference reads in the usage replay.
 Stop on error or zero eligible jobs per low workload.
 Review products on failure or after paired model timing.
 Keep G25, overlay, opt and unified fallback.
+
+##### Three-row CPU audit
+
+43eb84828c92c2ab74fcb967075b4daa98fa2bdc /tmp/strata-row-engine-7lhagbke
+strata 167428848 174e5f24e835b3a5ba4111b8ed66894273cf56c3dc639dd9f0f85be78574197f
+usage_replay 104120 b0f8f452d96fd68870ab94b7fb34f0cb6a230f0057469892ec18c6e2ec00ae7a
+At pushed HEAD, grouped paired reference then triple worker.
+Check all profiles against prior grouped reference. Three
+rows report changed layer calls, three-entry jobs, bytes
+avoided and remaining logical reads and payload. Demand and
+replay use original paired counts on both arms.
+
+    STRATA_ROW_MIXED_AUDIT=1 STRATA_ROW_OVERLAY=/home/yayoi/.local/share/strata-sycl/models/qwen4-35b-a3b/Unbound-Q4_K_M/row-mmap-bondn7mq STRATA_ROW_OBSERVER=/tmp/strata-row-engine-7lhagbke STRATA_ROW_CAPACITY=common STRATA_ROW_COMPARE_DECAY=1 STRATA_ROW_USAGE_REPLAY=1 /usr/bin/python3 -IB bench/sycl/row_int/placement.py $(git rev-parse HEAD)
