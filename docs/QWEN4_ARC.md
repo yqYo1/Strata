@@ -36254,3 +36254,122 @@ under lock after 25877651e6. Removed /tmp/strata-row-engine-7jd6_0lm
 recover experimental inputs from Git. Keep panel and overlay for
 miss-based admission. Retain opt and unified dispatch controls.
 Review at next admission decision.
+
+##### Miss-gated admission build
+
+Following 0b900d7510, mode 6 cleared Adaptation replay results.
+Use 9e2a9d81b5 trial scaffolding with a completed-route miss
+fraction >=25% since the previous scheduled exchange, including
+the current verification. Only low acceptance windows 16..128,
+same schedule and bounds as mode 2. Read request-relative CPU
+cache counters after verification. No new device observation.
+Preserve explicit cap. Build with published engine.py including
+all generated sources. Audit STRATA_ROW_MISS_TRIAL=1 as Early
+cap live audit replacing EARLY_TRIAL. Both grouped. Candidate
+child STRATA_ROW_MISS_CAP=1. Require every block counter from
+independent route inspection, expected decisions, all prior
+guards and exact control and mode 6 work vectors before timing.
+Stop on mismatch or fault. Review after failure or timing.
+
+##### Miss-gated admission audit
+
+d0450bc051 built /tmp/strata-row-engine-efg_pj6a. Strata
+167415856 3d33839ce5a14bfb1d820f5e3f8ae3573bcafff53a69e91de156c57d69264c2d
+and usage_replay
+104120 b0f8f452d96fd68870ab94b7fb34f0cb6a230f0057469892ec18c6e2ec00ae7a.
+Run Miss-gated admission build audit once at published HEAD,
+grouped control then mode 6. No timing from audit.
+
+##### Miss-gated audit results and timing plan
+
+9bb21d2be7 MIXED PASS. All 5436 completed verification counters
+matched independent routes, all work vectors matched grouped
+control and mode 6 in Adaptation replay results. Same IDs,
+drafts and PP checks. Control and candidate settings followed
+by four candidate final state digests.
+
+    c62666bf669f54ec7c671ec7321ee16045ca37d16c4b6a68e6a45f35de9bc8a0
+    73b03473e4480ec69c3c11c5b20d420fccabe204308e352cb00f6ae5903dc539
+    3237475f0740a08b9b13c2e435128483b2ce26d2b123c2477130eb02d169b8c4
+    1e6b26fa0a77a6b9558491ab764aa67bcd7b68688951d6190769a526b289559e
+    35e49fb2e5f8da6726d6e0399a2ad5e5e835bdfdbefaf8034d91dee872a6a8ab
+    ba967383a21cf3d6588537a78172cbec4c28c84e6a67f7b2afa2e182d8554846
+
+Candidate changed retained owners 0,1123,1258,1269 and applied
+4460,5712,4627,4693. Pending 96,0,0,96. Readbacks 226,278,
+285,226. No timing inference from audit.
+
+Run same build and invocation plus STRATA_ROW_MIXED_SPEED=1
+using Early cap live audit results and timing plan unchanged
+except mode 6 replaces 2, MISS_TRIAL replaces EARLY_TRIAL.
+Order 01101001, compare against grouped control. Both generation
+and first T through DONE must improve in mean with >=3/4 wins
+each on each low acceptance position. Both C++ positions require
+<=1% mean slowdown on both intervals. Report PP separately.
+Stop on guard failure, finish all on speed loss. Review at end.
+
+##### Miss-gated timing results
+
+3945479ad9 MIXED PASS. No exclusions. Grouped control then mode 6
+settings digests, followed by the Mixed serial timing results fields.
+
+    d84e9483514873efb3e072b08d9ba5f8e260f0d11561d47576fd43ea82220d5f
+    997058dfc6ed83262e99d16c058e5bf738cb0ced0da9190bd3abe88dfb308c88
+
+    clean 0 0 regular 13045.6 10918.3 13.094385 10.881649 534733
+    clean 0 1 summary 12908.4 38597.9 12.936597 38.571516 889586
+    clean 0 2 ja 12891.7 35352.4 12.922233 35.32472 964722
+    clean 0 3 regular 12970.4 11071.6 13.000009 11.043824 528966
+    clean 1 0 regular 13067.4 10990.5 13.116533 10.954071 534733
+    clean 1 1 summary 12961.6 36646.2 12.990106 36.619796 961077
+    clean 1 2 ja 12918.5 35459.9 12.948436 35.43172 967286
+    clean 1 3 regular 12903.1 11122.9 12.936823 11.090899 528966
+    clean 1 0 regular 13074.2 10899.5 13.12328 10.863258 534733
+    clean 1 1 summary 12894.5 36551.5 12.922636 36.525001 961077
+    clean 1 2 ja 12884.4 35472.4 12.914911 35.443586 967286
+    clean 1 3 regular 12898.1 11093.8 12.927963 11.065747 528966
+    clean 0 0 regular 13057.8 10970.1 13.105943 10.934417 534733
+    clean 0 1 summary 12892.7 38745.5 12.922202 38.717493 889586
+    clean 0 2 ja 12886.3 35502.6 12.915475 35.475295 964722
+    clean 0 3 regular 12875.1 11086.8 12.904661 11.058968 528966
+    clean 1 0 regular 13082.0 10926.8 13.131221 10.890311 534733
+    clean 1 1 summary 12933.9 36801.5 12.961889 36.775111 961077
+    clean 1 2 ja 12927.5 36107.8 12.957169 36.079941 967286
+    clean 1 3 regular 12896.8 11189.7 12.927552 11.160998 528966
+    clean 0 0 regular 13060.9 10936.5 13.109709 10.900921 534733
+    clean 0 1 summary 12923.0 38646.8 12.951317 38.620402 889586
+    clean 0 2 ja 12884.2 35610.8 12.913958 35.58321 964722
+    clean 0 3 regular 12889.5 11121.8 12.920626 11.09242 528966
+    clean 0 0 regular 13150.6 10952.9 13.199412 10.91694 534733
+    clean 0 1 summary 12905.2 38686.4 12.934039 38.659304 889586
+    clean 0 2 ja 12878.8 35361.2 12.908514 35.33326 964722
+    clean 0 3 regular 12895.6 11090.1 12.92518 11.062347 528966
+    clean 1 0 regular 13101.1 10902.1 13.150609 10.864965 534733
+    clean 1 1 summary 12914.0 36558.7 12.94185 36.532767 961077
+    clean 1 2 ja 12893.9 35463.5 12.923588 35.435643 967286
+    clean 1 3 regular 12868.8 11072.5 12.898329 11.044675 528966
+
+Reject mode 6. Mean generation deltas by position in ms
+-14.725, -2029.675, +169.15, +27.15. First T through DONE
+-15.33, -2029.01, +168.60, +26.19. Both C++ positions within
+1% slowdown. Summary wins 4/4 and Japanese 1/4 on both.
+Japanese paired generation differences +107.5, -30.2, +497.0,
++102.3 ms. Even the median is positive. PP means 2506,2539,
+2543,2539 vs 2505,2535,2539,2542. No PP path changes.
+A transient miss fraction alone did not select profitable
+exchanges reliably. Next compare repeated demand per candidate
+against displaced demand and requested transfer on ordered
+routes, including the actual changes in usage across requests.
+Keep the independently verified cache accounting as reference
+for further policy work in Git. No production or model adoption.
+Physical context, RESTORE, agent, replacement drafter, quality
+and prior discrepancy checks remain as in Serial equal-size
+exchange results.
+
+##### Miss-gated artifact review
+
+Checked d0450bc051 inputs, recipe, rendered files and products
+under lock after 1f458b1c19. Removed /tmp/strata-row-engine-efg_pj6a
+19 products 177071059 bytes. Restore 0b900d7510 controls.
+Retain G25 and overlay for repeated-demand experiments, opt
+and unified for dispatch. Review at next admission decision.
