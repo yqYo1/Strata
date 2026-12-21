@@ -37965,3 +37965,19 @@ changes. Build private G25 via engine.py at published HEAD using
 the same row overlay and recipe as Three-row CPU. Review after
 the mixed audit or at failure. These observations cannot establish
 T3 rounding parity, execution time or downstream speed.
+
+##### Marginal second audit
+
+Build 9d3625050e9355be764251a50b716e5e4e098a04 167415856 8ba469741f1bb2d4eeabd3b975a614bd3839a87329faffeed48b26ef5b90fc80.
+Published HEAD, STRATA_ROW_MIXED_AUDIT=1 STRATA_ROW_OVERLAY=/home/yayoi/.local/share/strata-sycl/models/qwen4-35b-a3b/Unbound-Q4_K_M/row-mmap-bondn7mq STRATA_ROW_OBSERVER=/tmp/strata-row-engine-6ijejfp7 STRATA_ROW_CAPACITY=common STRATA_ROW_COMPARE_DECAY=1 STRATA_ROW_USAGE_REPLAY=1 /usr/bin/python3 -IB bench/sycl/row_int/placement.py $(git rev-parse HEAD).
+One mixed audit per placement in existing order 0 then 1.
+Require exact decisions, IDs, placement replay and matching
+bonus outcomes across repeated requests and placements. Stop
+on any failed check. Compare natural T2, forced T2 and wider
+controls. For each, forecast first hit and joint second hit
+using prior observations within that group and request only.
+Brier scores after 20 observations, cumulative then recent 20
+then a smoothed recent 20 (0.7 previous, 0.3 recent, seeded
+on first 20). Inspired by [CAS-Spec §4](https://arxiv.org/html/2510.26843v1)
+with a separate second endpoint. Lower is better. No oracle
+selection per task. No speed comparison. Review at stop or end.
