@@ -39958,3 +39958,12 @@ and decision history in a preallocated request-local buffer
 released after DONE without per-window logging, including
 the control. Check the first differing prefix before any
 further speed comparison. Preserve prior divergence holds.
+
+##### Six-job triple closure
+
+Verified e890404248 build inputs, recipe and products
+against fb53cfbc0a after dd5509906e. Retired 19 files,
+177116141 bytes under lock from /tmp/strata-row-engine-o05mr7e4.
+Restore worker, header and controllers. Retain G25 panel
+and overlay for buffered draft diagnostics, opt reference
+and unified fallback. Review after the diagnostic.
