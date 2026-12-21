@@ -25,8 +25,8 @@ int read_word() {
 void check(bool ok) { if(!ok) std::abort(); }
 int bytes(int l) { return l<5 ? 1677312 : 1939456; }
 
-void simulate(Table slots,const std::vector<Visit>& visits,int span,int delay) {
-    const bool baseline=span==1;
+void simulate(Table slots,const std::vector<Visit>& visits,int span) {
+
     std::array<float,layers*experts> usage{};
     using Ranked=std::pair<float,int>;
     struct Choice { float gain; int in,out; };
@@ -34,14 +34,13 @@ void simulate(Table slots,const std::vector<Visit>& visits,int span,int delay) {
     std::vector<Choice> choices;
     long long payload=0,transfers=0;
     int jobs=0,reads=0,misses=0,swaps=0;
-    int low_run=0,cross=0,split=0,whole=0;
+    int cross=0,split=0,whole=0;
     long long rounds=0,peak_sum=0;
     std::array<long long,layers> volume{};
     for(int w=0;w<int(visits.size());++w) {
         const auto& visit=visits[w];
         const bool low=w+1>=16 && !visit.high;
-        low_run=low ? low_run+1 : 0;
-        const int width=low_run>=delay ? span : 1;
+        const int width=span;
         int last=0;
         long long peak=0;
         choices.clear();
@@ -51,7 +50,7 @@ void simulate(Table slots,const std::vector<Visit>& visits,int span,int delay) {
             const int start_jobs=jobs;
             for(unsigned item:visit.routes[l]) {
                 const int e=item&255, key=l*experts+e;
-                if(baseline && int(item>>8)!=slots[key]+1) {
+                if(int(item>>8)!=slots[key]+1) {
                     std::fprintf(stderr,"slot mismatch %d %d %d\n",w,l,e);
                     std::abort();
                 }
@@ -96,7 +95,7 @@ void simulate(Table slots,const std::vector<Visit>& visits,int span,int delay) {
         peak_sum+=peak;
         std::sort(choices.begin(),choices.end(),[](auto a,auto b){return a.gain>b.gain;});
         const int n=std::min(visit.limit,int(choices.size()));
-        if(baseline && n!=int(visit.moves.size())) {
+        if(n!=int(visit.moves.size())) {
             std::fprintf(stderr,"move count %d got %d expected %zu\n",w,n,visit.moves.size());
             std::abort();
         }
@@ -105,9 +104,9 @@ void simulate(Table slots,const std::vector<Visit>& visits,int span,int delay) {
             const int l=in/experts;
             check(bytes(l)==bytes(out/experts));
             cross+=l!=out/experts;
-            if(baseline) {
+            {
                 auto m=visit.moves[i];
-                if(l!=m.layer || in%experts!=m.source || out%experts!=m.victim || slots[out]!=m.slot) {
+                if(l!=m.layer || in%experts!=m.source || out!=m.victim || slots[out]!=m.slot) {
                     std::fprintf(stderr,"move %d/%d gain %g got %d %d %d expected %d %d %d\n",
                                  w,i,gain,l,in,out,m.layer,m.source,m.victim);
                     std::abort();
@@ -120,11 +119,13 @@ void simulate(Table slots,const std::vector<Visit>& visits,int span,int delay) {
         }
     }
     std::printf("%d %d %d %d %d %lld %d %lld %d %d %d %lld %lld %lld\n",
-                span,delay,misses,jobs,reads,payload,swaps,transfers,cross,split,whole,
+                span,0,misses,jobs,reads,payload,swaps,transfers,cross,split,whole,
                 rounds,peak_sum,*std::max_element(volume.begin(),volume.end()));
 }
 }
 int main() {
+    int span=read_word();
+    check(span==1 || span==35);
     Table initial;
     for(auto& slot:initial) slot=read_word();
     int count=read_word();
@@ -144,7 +145,5 @@ int main() {
         }
     }
     check(std::getchar()==EOF && !std::ferror(stdin));
-    simulate(initial,visits,1,0);
-    for(int delay:{0,4}) for(int span:{2,4,8,35})
-        simulate(initial,visits,span,delay);
+    simulate(initial,visits,span);
 }

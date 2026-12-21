@@ -35880,3 +35880,20 @@ pending completion before publication, unique ownership,
 device readback and post-PP restoration. Reconstruct every
 move with both endpoints before timing. Tail swaps may still
 be pending at EOS. Keep other modes untouched.
+
+##### Serial equal-size exchange build
+
+After 7283787e06 verified 160198e0b4 sources, recipe, generated
+files and 8f497bc1ce products under lock. Removed 19 products
+177052863 bytes and /tmp/strata-row-engine-z29nvahw.
+Build private G25 via engine.py as at 160198e0b4. Keep
+overlay and panel. Compare fixed layer (1) against full size
+groups (35), no delay. Use only the serial automatic decode
+worker. The fixture can use the full arena or mapped source,
+never the resident complement. open_sized rounds to 256,
+both sizes are exact multiples. Check live slot capacity and
+both endpoint sizes before copies, no shrink, publish through
+unchanged apply_pending. Diagnostic victim layers let the
+host replay verify both endpoints against every observed move.
+Review generated code before launching. Stop on guard,
+driver, order, work or identity failure. Inspect at completion.

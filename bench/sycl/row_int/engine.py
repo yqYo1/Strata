@@ -321,7 +321,7 @@ def sources():
     group="int64_t gy, float* dst_buf) {"
     wait="    if (wait_failed(pos0, T, G, false, err)) return false;"
     elementwise=attention.with_name("elementwise.dp.cpp")
-    return {
+    rendered={
         elementwise:decode_ring_source(elementwise),
         attention:pv_heads.render(attention),
         PREFILL:gate_scratch(trace_chunks(timed_prefill(cached_prefill()))),
@@ -479,6 +479,11 @@ def sources():
         err="row GPU validity"; return false;
     }
 """)])}
+
+    import decode_groups
+    program=CORE.parent/"program/generate.cpp"
+    rendered[program]=decode_groups.render(rendered[program])
+    return rendered
 
 
 def manifest(work):
