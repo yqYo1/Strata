@@ -38682,3 +38682,19 @@ binary against f9e05da950 after 46cb15b18f. Removed 19 files
 Retain the source and controller for targeted divergence checks.
 Rebuild and pin before reuse. Keep G25 panel and overlay for
 short verifier tuning, opt reference and unified fallback.
+
+##### Short decode correction load build
+
+T2/T3 notification waits were 12.76 to 14.02 ms with
+overlapping GPU and host work. Each active short down
+projection has 128 output strips. Per row each strip
+references 16 contiguous int32 sums in the K loop. Read
+the 64 bytes once as an ESIMD vector before the loop,
+retaining the same index, order, packed A, DPAS and FP
+epilogue. Test whether fewer source-level loads outweigh
+extra live registers and indirect indexing. No assumption
+about physical traffic or saturation. Independently authored
+row-v1 decode only, no PP, gate/up or grid changes. Rebuild
+all private objects via G25 engine.py at published HEAD
+as Serial prefix probe build. Review at failure or after
+wide reference, prefix and clean paired checks.
