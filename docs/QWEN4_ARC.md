@@ -38562,3 +38562,108 @@ binary against f9e05da950 after 46cb15b18f. Removed 19 files
 Retain the source and controller for targeted divergence checks.
 Rebuild and pin before reuse. Keep G25 panel and overlay for
 short verifier tuning, opt reference and unified fallback.
+
+##### Short decode correction load build
+
+T2/T3 notification waits were 12.76 to 14.02 ms with
+overlapping GPU and host work. Each active short down
+projection has 128 output strips. Per row each strip
+references 16 contiguous int32 sums in the K loop. Read
+the 64 bytes once as an ESIMD vector before the loop,
+retaining the same index, order, packed A, DPAS and FP
+epilogue. Test whether fewer source-level loads outweigh
+extra live registers and indirect indexing. No assumption
+about physical traffic or saturation. Independently authored
+row-v1 decode only, no PP, gate/up or grid changes. Rebuild
+all private objects via G25 engine.py at published HEAD
+as Serial prefix probe build. Review at failure or after
+wide reference, prefix and clean paired checks.
+
+##### Short decode correction load audit
+
+Build e4ae8aadc88465f1481ac530a4f4a2fff5b881a1 167475200 402d84172a74d06cd054300f66f9d413b44b9330b5e7677fc82025e262b97214.
+STRATA_ROW_MIXED_AUDIT=1 STRATA_ROW_OVERLAY=/home/yayoi/.local/share/strata-sycl/models/qwen4-35b-a3b/Unbound-Q4_K_M/row-mmap-bondn7mq STRATA_ROW_OBSERVER=/tmp/strata-row-engine-ms7uyo9s STRATA_ROW_CAPACITY=common STRATA_ROW_COMPARE_DECAY=1 STRATA_ROW_USAGE_REPLAY=1 /usr/bin/python3 -IB bench/sycl/row_int/placement.py $(git rev-parse HEAD).
+Grouped placement both arms. Control then STRATA_ROW_DOWN_SUMS=1.
+Require all eight requests including PP checks, T2/3 capture,
+exact packed and wide results, CPU replay, IDs, doorbell,
+draft, bonus, route and replay digests vs grouped 6eb3128688.
+Only then repeat 01 with STRATA_ROW_MIXED_SPEED=1 and
+STRATA_ROW_PREFIX_TEST=compare for both arms. Require
+all eight captures identical to f9e05da950. Only after both
+steps pass use STRATA_ROW_MIXED_SPEED=1 alone as prefix
+for clean 01101001. Require lower mean generation and
+first T to DONE and at least three of four adjacent wins
+each on both prose requests. Require at most 1% mean
+regression on both C++ positions for both clocks. Check
+prompt and first T mean regression within 1% per position.
+Stop at first error. Distinguish first and subsequent
+requests. Review on failure or end. No model adoption.
+
+##### Short decode correction load results
+
+e927ac4427 passed all eight wide audits. Widths 1..8 captured
+on both arms. All PP, CPU reference, packed and output
+checks passed. Demand, replay, routes, auto and bonus matched
+grouped 6eb3128688. All eight probe records matched the
+f9e05da950 captures including raw top two scores and route
+prefixes. Audit then clean base settings per arm. Probe
+uses the latter plus the prefix route and score observer.
+Timing columns as Single range decode results. All 32 clean
+requests passed reply and placement guards.
+
+    settings 3 2 a134b1b3363ad7559d24e45113cd5c23c5742ed447546e4ddba5c5def5ec6d2e
+    settings 3 2 00be1395827b9e1ca8cee0f7087f19a250df2b77c7ae1ef18dd1e66dae417189
+    settings 3 1 2013d5c369133038d192d25d5078a393b1fba19b8d155ad9ede8d880b6dcedc1
+    settings 3 1 cd04bfdf3a14b99701f155b6c54c5b59c0420bb9a8a072ccc9549b0235e920d4
+    clean 0 0 regular 13085.5 10919.0 13.133576 10.882358 534733
+    clean 0 1 summary 12905.3 38787.5 12.933381 38.76132 889586
+    clean 0 2 ja 12938.3 35449.7 12.96778 35.42211 964722
+    clean 0 3 regular 12933.6 11168.9 12.963652 11.140514 528966
+    clean 1 0 regular 13075.4 10937.3 13.125507 10.89944 534733
+    clean 1 1 summary 12941.2 38729.0 12.968899 38.702798 889586
+    clean 1 2 ja 12966.3 35574.2 12.996424 35.546478 964722
+    clean 1 3 regular 12899.7 11102.5 12.929361 11.074606 528966
+    clean 1 0 regular 13085.0 10885.7 13.133194 10.849665 534733
+    clean 1 1 summary 12940.3 39059.5 12.970106 39.031664 889586
+    clean 1 2 ja 12918.3 36191.6 12.947644 36.164095 964722
+    clean 1 3 regular 12895.1 11067.1 12.925063 11.038854 528966
+    clean 0 0 regular 13043.5 10904.4 13.096214 10.86401 534733
+    clean 0 1 summary 12974.1 38756.1 13.001868 38.729868 889586
+    clean 0 2 ja 12973.1 35507.0 13.003154 35.478685 964722
+    clean 0 3 regular 12890.9 11089.7 12.920619 11.061763 528966
+    clean 1 0 regular 13096.9 11001.3 13.148798 10.964637 534733
+    clean 1 1 summary 12918.8 39377.5 12.947452 39.350717 889586
+    clean 1 2 ja 12909.6 35816.3 12.939535 35.78817 964722
+    clean 1 3 regular 12896.3 11177.5 12.927619 11.148099 528966
+    clean 0 0 regular 13105.5 10914.9 13.153777 10.878759 534733
+    clean 0 1 summary 12902.1 38765.9 12.930985 38.738914 889586
+    clean 0 2 ja 12882.7 35554.6 12.912093 35.526969 964722
+    clean 0 3 regular 12878.7 11145.9 12.908695 11.11785 528966
+    clean 0 0 regular 13115.5 11327.8 13.16402 11.291721 534733
+    clean 0 1 summary 12949.8 38488.8 12.978595 38.461817 889586
+    clean 0 2 ja 12900.4 35390.6 12.930152 35.362658 964722
+    clean 0 3 regular 12884.4 11063.9 12.914066 11.03595 528966
+    clean 1 0 regular 13073.7 10990.4 13.122304 10.954098 534733
+    clean 1 1 summary 12937.3 38614.6 12.969995 38.584042 889586
+    clean 1 2 ja 12896.9 35430.2 12.926481 35.402365 964722
+    clean 1 3 regular 12908.6 11147.2 12.938883 11.118631 528966
+
+Generation changes ms in request order -62.850, +245.575,
++277.600, +6.475. First T through DONE changes ms -62.252,
++244.326, +277.672, +6.028. Both clocks won 2/1/0/2 pairs.
+Prompt, first T and C++ guards pass. Both prose gates fail.
+Keep the 11327.8 ms C++ control and 39377.5/36191.6 ms
+prose trials. Retain original down projection. No physical
+traffic or register attribution. A future input reuse trial
+should measure load and compute overlap separately. Preserve
+the 1804 stop and other route, quality and model holds.
+
+##### Short correction artifact review
+
+Verified e4ae8aadc8 source, recipe, generated files and
+executable against e927ac4427 after 4a094c9675. Removed
+19 files (177191221 bytes) under lock from
+/tmp/strata-row-engine-ms7uyo9s. Restored original kernels
+and prefix diagnostic. CSV separates positions and arms.
+Keep G25 panel and overlay for short verifier tuning,
+opt reference and unified fallback.
