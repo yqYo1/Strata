@@ -17,7 +17,7 @@ from observe import MODEL, PROFILE, WORK, assets, launch, request
 from run import ROOT, git
 from sweep import OVERLAY, READY, stamp
 
-REV="f16d8747f8a0feabd5f1d7140b63a1ce146a6d03"
+REV="64e581435071b8f12f6607bfb2a7ad4b08383b20"
 PRODUCTS={
   "elementwise.dp.cpp": [
     56917,
@@ -25,7 +25,7 @@ PRODUCTS={
   ],
   "elementwise.dp.o": [
     345216,
-    "2757e4d28b7f2039ecbc17d99e61593ff2af36d9f5ac9a8c9e8281b20bd8941a"
+    "434c48f320578055b99246bae63490b9b7865b1893d41ad02b3d88e7e9dca83a"
   ],
   "engine_device.o": [
     330368,
@@ -49,23 +49,23 @@ PRODUCTS={
   ],
   "expert_source.o": [
     477784,
-    "910e26e7ee98ae4c93c5eaccf86779b3a3ceb5aeec1d544efe5c06e974254a44"
+    "0d301eef48250922510b4ebaa2ff78a052c48ae5a7484bafbfba03d1d3c2aed9"
   ],
   "generate.cpp": [
-    1017950,
-    "7c491dd85fd677300b5cd698b56605d4a593b36e3e28100b470ab8f564a1e624"
+    1018690,
+    "1288484783034724da4aeb3779611dfd0d4efc0bde1bfa2aa0c79f32b6afb3e8"
   ],
   "generate.o": [
-    2384648,
-    "5596fa49772760daed0c6abe011193b97997cfa18988a103783038bd4d7d77b4"
+    2386696,
+    "0e19153bd0a6ebe96d83e0ef42b0b2d5605ce7b913202f8ffaaae531bac429c4"
   ],
   "prefill.cpp": [
-    509326,
-    "8490bb5d4d9af5f0c419b5bda274359509cbff0e626dd61bf628db332866d07a"
+    509685,
+    "9243aae3154cd6ef753c775febeb70bd50929f1166961216a0f4adc0abc0a6f9"
   ],
   "prefill.o": [
-    1424608,
-    "a8ded96dff8ed9bdef8b0dd365a7e93cb74983ebf3c48ed9782655e1c80966df"
+    1425696,
+    "c1a64bd59347ac27ff6ad2becdc74e68e4b4812f4c05f1d86841e102bcda4cc6"
   ],
   "qsa_prompt_attn_esimd.dp.cpp": [
     47880,
@@ -73,19 +73,19 @@ PRODUCTS={
   ],
   "qsa_prompt_attn_esimd.dp.o": [
     724064,
-    "0762d23ae01e6288fc9288d64b0d215a4bf224c97d0c605b555d204febd905e1"
+    "0e80fe427a0ea182e70b6f22ef814cef05af4c616d96b51a0a2ab04ff0558756"
   ],
   "strata": [
-    167415704,
-    "002d55f4fbb652a6bcd4d7af0fd9c08b909aa6ea30a7954a325d029621cb68f2"
+    167415856,
+    "0e64d0ff74fe29db2c1f863554fcb5c8cc01c7feefd0e99c010021d31006d3d9"
   ],
   "sweep.o": [
     588704,
     "b4969db042f274011529495b1fbffeeab9c85c20ce45407093167f5792a69594"
   ],
   "usage_replay": [
-    103992,
-    "d781e09725fc672b201ee7a9d1f0ec0a093a1d8bcec1c081e52d62f844ead41f"
+    104120,
+    "b0f8f452d96fd68870ab94b7fb34f0cb6a230f0057469892ec18c6e2ec00ae7a"
   ],
   "verify.cpp": [
     278750,
@@ -93,7 +93,7 @@ PRODUCTS={
   ],
   "verify.o": [
     949432,
-    "a575ed1db306401fd7048b54af77628bf578abe43c9f151d9d4351f69fac560d"
+    "ac3f7428e8296a2a5452f66846e13221b45fb9428051c0744c052caffdd7fd7b"
   ]
 }
 
@@ -101,7 +101,7 @@ def verify():
     inputs()
     for name in [HERE.relative_to(ROOT),Path("include/strata/sycl")]:
         changes=git(ROOT,"diff","--name-only",REV,"HEAD","--",str(name)).decode().splitlines()
-        check(all(p=="bench/sycl/row_int/placement.py" for p in changes),changes)
+        check(all(p in ("bench/sycl/row_int/placement.py","bench/sycl/row_int/mixed.py") for p in changes),changes)
     check(manifest(WORK)==PRODUCTS,"build products")
     for path,text in sources().items():
         check((WORK/path.name).read_text()==text,path)
@@ -233,7 +233,7 @@ def compare_chunks(stderr,case,loans):
 
 def trial(profile,wire,cache=None,adapt=0,audit=False,native=False,swaps=96,profile_swaps=False,trace=None,
           pool_mode=0,profile_time=False,confidence="0.6",policy=0,
-          reuse=False,readback=False,clock=False,kv="int8",spans=False,pv=None,chunk_case=None,loans=None,cap_ple=False,gate=None,report=None,words=None,upload=None,first_stage=None,extension=None,short=None,empty=None,server=None):
+          reuse=False,readback=False,clock=False,kv="int8",spans=False,pv=None,chunk_case=None,loans=None,cap_ple=False,gate=None,report=None,words=None,upload=None,first_stage=None,extension=None,short=None,empty=None,server=None,launch_only=False):
     args,child=launch()
     args[args.index("--draft-conf")+1]=confidence
     args[args.index("--kv")+1]=kv
@@ -319,8 +319,10 @@ def trial(profile,wire,cache=None,adapt=0,audit=False,native=False,swaps=96,prof
     if server is not None:
         arm,configs,alternate,ordinal,record_path,adaptive=server
         grouped_trial=os.getenv("STRATA_ROW_USAGE_REPLAY")=="1"
-        if grouped_trial and adaptive:
-            child["STRATA_ROW_GROUPED_SLOTS"]="1"
+        if not (grouped_trial and adaptive):
+            child["STRATA_ROW_GROUPED_SLOTS"]="0"
+        if launch_only:
+            child["STRATA_ROW_MIXED_AUDIT"]="1"
         if grouped_trial and record_path:
             child["STRATA_QWEN4_RES_CHECK"]="1"
         if adaptive is not None:
@@ -351,6 +353,8 @@ def trial(profile,wire,cache=None,adapt=0,audit=False,native=False,swaps=96,prof
         from capture import BUILD
         args[0]=BUILD/"strata"
         del child["STRATA_ROW_SWEEP"],child["STRATA_ROW_OVERLAY"]
+    if launch_only:
+        return args,child
     start=int(time.time())
     try:
         r=timed(args,child,wire)
@@ -803,9 +807,21 @@ def replay_usage(state,log,jobs,reads,misses,payload):
         data.extend(words[start:p].cast("B"))
     check(p==len(words) and index==len(moves) and group==len(counts),"replay coverage")
     verify()
-    result=subprocess.run([WORK/"usage_replay"],input=data,cwd=WORK,env=env(),
+    environment=env()
+    if "scores" in state:
+        environment["STRATA_ROW_MIXED_AUDIT"]="1"
+        data.extend(state["scores"])
+    result=subprocess.run([WORK/"usage_replay"],input=data,cwd=WORK,env=environment,
                           stdout=subprocess.PIPE,timeout=120,check=True)
     verify()
+    if "scores" in state:
+        line,raw=result.stdout.split(b"\n",1)
+        fields=list(map(int,line.split()))
+        check(len(raw)==81920 and len(fields)==14 and fields[:8]==[
+            state["span"],0,misses,jobs,reads,payload,len(moves),sum(m[4] for m in moves)],"mixed replay")
+        state["after"],state["scores"]=raw[:40960],raw[40960:]
+        print("replayed",fields,"next",hashlib.sha256(raw).hexdigest(),flush=True)
+        return
     rows=result.stdout.decode().splitlines()
     settings=[(state["span"],0)]
     check(len(rows)==len(settings),"replay settings")
@@ -845,6 +861,10 @@ def common_series(paths,baseline,summary,folder):
             "a3cf5ae81cdad1e37b79b2919d5f847c1a79d8054551ba2b47d51ff9d552bf88",
             "885007b15ef04db56edf2119347a2395c8e3ffff94b251e82667cfa6c9aef256"]
     check([hashlib.sha256(w).hexdigest() for _,w,_ in tasks]==hashes,"common inputs")
+    if os.getenv("STRATA_ROW_MIXED_AUDIT")=="1":
+        import mixed
+        check(os.getenv("STRATA_ROW_USAGE_REPLAY")=="1","mixed replay enabled")
+        return mixed.run(sys.modules[__name__],tasks,paths,baseline,folder)
     states={label:{} for label,_,_ in tasks}
     alternate=None
     selector=os.getenv("STRATA_ROW_ALT")

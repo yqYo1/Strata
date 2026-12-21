@@ -36035,3 +36035,21 @@ the ownership header and stateful independent replay. Test
 both arms over consecutive fresh prompts, check exact order
 after a pending tail, confirmed residency, PP retained contents,
 restoration and draft history reset. Inspect on failure or end.
+
+##### Mixed serial comparison
+
+64e5814350 built /tmp/strata-row-engine-quc3r9bb. Strata
+167415856 0e64d0ff74fe29db2c1f863554fcb5c8cc01c7feefd0e99c010021d31006d3d9
+and usage_replay
+104120 b0f8f452d96fd68870ab94b7fb34f0cb6a230f0057469892ec18c6e2ec00ae7a.
+Use published placement.py as 85dcbf21ac with that observer
+and STRATA_ROW_MIXED_AUDIT=1. Independent process for fixed
+layer then omitted. Each runs regular, summary, Japanese,
+regular in order, prompt cache disabled. Same settings and
+32769 fresh tokens as audit 9 for all. The previous pending
+moves are included in the next expected owner map. Require
+matched prior output IDs, repeated draft decisions, exact
+grouped CPU work and move replay including carried usage,
+device table checks, matched per-prompt PP hashes, byte
+checks and full loan restoration. Stop on mismatch or fault.
+No timing inference. Inspect products on stop or end.
