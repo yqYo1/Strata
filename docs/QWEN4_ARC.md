@@ -38718,3 +38718,62 @@ regression on both C++ positions for both clocks. Check
 prompt and first T mean regression within 1% per position.
 Stop at first error. Distinguish first and subsequent
 requests. Review on failure or end. No model adoption.
+
+##### Short decode correction load results
+
+e927ac4427 passed all eight wide audits. Widths 1..8 captured
+on both arms. All PP, CPU reference, packed and output
+checks passed. Demand, replay, routes, auto and bonus matched
+grouped 6eb3128688. All eight probe records matched the
+f9e05da950 captures including raw top two scores and route
+prefixes. Audit then clean base settings per arm. Probe
+uses the latter plus the prefix route and score observer.
+Timing columns as Single range decode results. All 32 clean
+requests passed reply and placement guards.
+
+    settings 3 2 a134b1b3363ad7559d24e45113cd5c23c5742ed447546e4ddba5c5def5ec6d2e
+    settings 3 2 00be1395827b9e1ca8cee0f7087f19a250df2b77c7ae1ef18dd1e66dae417189
+    settings 3 1 2013d5c369133038d192d25d5078a393b1fba19b8d155ad9ede8d880b6dcedc1
+    settings 3 1 cd04bfdf3a14b99701f155b6c54c5b59c0420bb9a8a072ccc9549b0235e920d4
+    clean 0 0 regular 13085.5 10919.0 13.133576 10.882358 534733
+    clean 0 1 summary 12905.3 38787.5 12.933381 38.76132 889586
+    clean 0 2 ja 12938.3 35449.7 12.96778 35.42211 964722
+    clean 0 3 regular 12933.6 11168.9 12.963652 11.140514 528966
+    clean 1 0 regular 13075.4 10937.3 13.125507 10.89944 534733
+    clean 1 1 summary 12941.2 38729.0 12.968899 38.702798 889586
+    clean 1 2 ja 12966.3 35574.2 12.996424 35.546478 964722
+    clean 1 3 regular 12899.7 11102.5 12.929361 11.074606 528966
+    clean 1 0 regular 13085.0 10885.7 13.133194 10.849665 534733
+    clean 1 1 summary 12940.3 39059.5 12.970106 39.031664 889586
+    clean 1 2 ja 12918.3 36191.6 12.947644 36.164095 964722
+    clean 1 3 regular 12895.1 11067.1 12.925063 11.038854 528966
+    clean 0 0 regular 13043.5 10904.4 13.096214 10.86401 534733
+    clean 0 1 summary 12974.1 38756.1 13.001868 38.729868 889586
+    clean 0 2 ja 12973.1 35507.0 13.003154 35.478685 964722
+    clean 0 3 regular 12890.9 11089.7 12.920619 11.061763 528966
+    clean 1 0 regular 13096.9 11001.3 13.148798 10.964637 534733
+    clean 1 1 summary 12918.8 39377.5 12.947452 39.350717 889586
+    clean 1 2 ja 12909.6 35816.3 12.939535 35.78817 964722
+    clean 1 3 regular 12896.3 11177.5 12.927619 11.148099 528966
+    clean 0 0 regular 13105.5 10914.9 13.153777 10.878759 534733
+    clean 0 1 summary 12902.1 38765.9 12.930985 38.738914 889586
+    clean 0 2 ja 12882.7 35554.6 12.912093 35.526969 964722
+    clean 0 3 regular 12878.7 11145.9 12.908695 11.11785 528966
+    clean 0 0 regular 13115.5 11327.8 13.16402 11.291721 534733
+    clean 0 1 summary 12949.8 38488.8 12.978595 38.461817 889586
+    clean 0 2 ja 12900.4 35390.6 12.930152 35.362658 964722
+    clean 0 3 regular 12884.4 11063.9 12.914066 11.03595 528966
+    clean 1 0 regular 13073.7 10990.4 13.122304 10.954098 534733
+    clean 1 1 summary 12937.3 38614.6 12.969995 38.584042 889586
+    clean 1 2 ja 12896.9 35430.2 12.926481 35.402365 964722
+    clean 1 3 regular 12908.6 11147.2 12.938883 11.118631 528966
+
+Generation changes ms in request order -62.850, +245.575,
++277.600, +6.475. First T through DONE changes ms -62.252,
++244.326, +277.672, +6.028. Both clocks won 2/1/0/2 pairs.
+Prompt, first T and C++ guards pass. Both prose gates fail.
+Keep the 11327.8 ms C++ control and 39377.5/36191.6 ms
+prose trials. Retain original down projection. No physical
+traffic or register attribution. A future input reuse trial
+should measure load and compute overlap separately. Preserve
+the 1804 stop and other route, quality and model holds.
