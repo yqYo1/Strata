@@ -165,7 +165,10 @@ def run(api,tasks,paths,baseline,folder):
         host=os.getenv("STRATA_ROW_HOST_DIAGNOSTIC")=="1"
         check(not host or clean,"use clean engine settings for host diagnostics")
         configs={}
-        for arm in ((0,1,3,2,1,2,0,3,2,3,1,0,3,0,2,1) if clean else (0,1,2,3)):
+        history=[{} for _ in range(4)]
+        route_hashes=[["49ce31d7a9e77001c34cb7310d5232382689fbbb1e984425d375b521fe25ef61","e0b0054cae8fe051d188098a416fb8bbf5f5d6f19e55b32c249f182fd55aa613"],["997600d3fbaea0f473f2997f743488f93dd00d66a75f7098b1e2bddc3d7c2b56","495e2ab3849a6666099ed092558e7e8e09796f41fe55c8aa610e49e4ff6371c2"],["daf243a1eeb25c3378696592f0fdbc7d5e832ac29493c03349696cdb5ad8dbb1","e4db11602dcad21a9925e1e7b59a4e739657754704493fc5024f8f3c3ac4f62f"],["9a1f6ee7c10ad4e28b91709752e3d4e31f092633a99fceb33bcab11bcc139528","636ae98e9754f51db1437bdc4a9c16736534d06ee584576b056d9c8ca3b48afb"]]
+        check(clean and not host,"trace only")
+        for arm in ((0,1,1,0)):
             api.verify()
             check(stamp(paths)==baseline,"assets")
             route=None if clean else folder/"decisions"
@@ -176,6 +179,8 @@ def run(api,tasks,paths,baseline,folder):
                 first_stage=2,extension=0,short=3,empty=7,server=(3,configs,None,1,route,arm),launch_only=True)
             check(child.get("STRATA_ROW_GROUPED_SLOTS") is None and
                   child.get("STRATA_ROW_SMALL_GROUP")==(str(arm) if arm else None),"selector")
+            route=folder/"ordered"
+            child.update(STRATA_ROW_ROUTE_FILE=str(route),STRATA_TRACE="1",STRATA_QWEN4_DECODE_WINDOWS="1")
             start=int(time.time())
             with tempfile.TemporaryFile() as log:
                 p=subprocess.Popen(args,env=child,cwd=SOURCE/"terminal",stdin=subprocess.PIPE,
@@ -216,6 +221,23 @@ def run(api,tasks,paths,baseline,folder):
                         if clean:
                             if host:
                                 host_report(position,before,after,done-first)
+                            record=history[position]
+                            ids=re.findall(rb"^T (\d+)$",data,re.M)
+                            old=record.setdefault("ids",ids)
+                            common=next((i for i,(a,b) in enumerate(zip(old,ids)) if a!=b),min(len(old),len(ids)))
+                            windows=[tuple(map(int,m)) for m in re.findall(
+                                rb"^strata qwen4 decode window: position=(\d+) generated=(\d+) width=(\d+) accepted=(\d+) committed=(\d+)$",err,re.M)]
+                            print("prefix",arm,position,common,hashlib.sha256(b",".join(ids)).hexdigest(),
+                                  next((w for w in windows if w[2] in (2,3)),None),
+                                  [w for w in windows if w[1]<=99<w[1]+w[4]],flush=True)
+                            raw=route.read_bytes()
+                            hashes=[hashlib.sha256(block).hexdigest() for block in (raw[:40960],raw[40960:])]
+                            print("observed",hashes,flush=True)
+                            visits,total,hits=api.decode_route_check(route,record)
+                            check(hashes==route_hashes[position] and visits==40*len(windows)
+                                  and sum(w[4] for w in windows)==len(ids) and
+                                  total==sum(w[2]*320 for w in windows),"audit parity")
+                            check(record.setdefault("windows",windows)==windows and old==ids,"trace parity")
                             measure(arm,position,label,expected,data,err,begin,first,done)
                         else:
                             small=re.findall(rb"^ROWSMALL ([1-8]) ([0-3])$",err,re.M)
