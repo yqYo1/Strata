@@ -36787,3 +36787,62 @@ with all original samples included and >=6/8 low wins on both
 clocks for each low position. Check PP by position separately,
 hold adoption if a repeated loss remains (>=3/4 slower and
 slower mean in both sets). Review products after replication.
+
+##### Bounded replication results
+
+cf405ff80e MIXED PASS, performance failed. Same two settings
+digests and fields as Bounded timing results. No exclusions.
+
+    clean 1 0 regular 13063.9 10875.2 13.111317 10.839444 534733
+    clean 1 1 summary 12921.4 36425.8 12.951375 36.398247 957503
+    clean 1 2 ja 12876.2 35440.1 12.905793 35.412277 965633
+    clean 1 3 regular 12883.8 11066.6 12.913431 11.038833 528966
+    clean 0 0 regular 13113.4 10910.4 13.160782 10.874947 534733
+    clean 0 1 summary 12904.5 38632.1 12.93243 38.605771 889586
+    clean 0 2 ja 12905.8 35418.4 12.93527 35.390543 964722
+    clean 0 3 regular 12910.4 11072.4 12.941401 11.043134 528966
+    clean 0 0 regular 13158.3 10910.6 13.207734 10.873354 534733
+    clean 0 1 summary 12908.3 38670.7 12.936787 38.644253 889586
+    clean 0 2 ja 12894.3 35528.8 12.924219 35.50062 964722
+    clean 0 3 regular 12921.5 11123.9 12.951448 11.096039 528966
+    clean 1 0 regular 13081.0 10912.6 13.128834 10.877117 534733
+    clean 1 1 summary 12907.8 36302.0 12.935882 36.275726 957503
+    clean 1 2 ja 12890.5 35471.1 12.920533 35.442854 965633
+    clean 1 3 regular 12878.4 11084.9 12.90834 11.057026 528966
+    clean 0 0 regular 13078.5 10912.5 13.126247 10.877117 534733
+    clean 0 1 summary 12944.4 38629.6 12.974459 38.601333 889586
+    clean 0 2 ja 12911.0 35364.6 12.940625 35.336849 964722
+    clean 0 3 regular 12858.1 11078.8 12.888289 11.050491 528966
+    clean 1 0 regular 13042.4 10916.6 13.091245 10.88012 534733
+    clean 1 1 summary 12954.5 36423.4 12.982516 36.397167 957503
+    clean 1 2 ja 12955.1 35453.1 12.984566 35.425329 965633
+    clean 1 3 regular 12881.8 11096.1 12.934007 11.047087 528966
+    clean 1 0 regular 13057.0 11025.0 13.112504 10.982183 534733
+    clean 1 1 summary 12888.7 36343.0 12.917364 36.316894 957503
+    clean 1 2 ja 12886.6 36167.2 12.918255 36.137255 965633
+    clean 1 3 regular 12920.7 11105.1 12.950963 11.076559 528966
+    clean 0 0 regular 13044.5 10923.4 13.09316 10.886885 534733
+    clean 0 1 summary 12894.0 38530.1 12.921478 38.504241 889586
+    clean 0 2 ja 12905.3 35405.2 12.934361 35.37782 964722
+    clean 0 3 regular 12915.2 11081.9 12.945403 11.053933 528966
+
+Replication mean generation deltas +18.125,-2242.075,+203.625,
+-1.075 ms. First T through DONE +16.64,-2241.89,+202.97,
+-6.02 ms. Summary 4/4 wins on both but Japanese 1/4 on both.
+Japanese paired generation differences +21.7,-57.7,+88.5,
++762 ms. Return C++ meets both thresholds in replication.
+Summary PP slower twice in replication, mean +5.3 ms. No
+position meets the repeated PP loss condition.
+
+All eight pairs on both clocks retain the original failed set.
+Mean generation deltas +18.11,-2152.45,-4.04,+60.20 ms,
+first T through DONE +17.31,-2152.79,-4.43,+57.70 ms.
+Summary wins 8/8 on both, Japanese 5/8 on both, below 6/8.
+C++ mean slowdowns below 1% pooled. No adoption. Next
+isolate sustained excess demand for many profitable swaps
+from transient low-acceptance changes. Test whether a short
+fall in reuse can leave the incumbent schedule fully intact
+on independent routes. No task identifiers. Move beyond
+placement to verifier costs for the remaining gap to 150.
+Keep qualification and discrepancy holds in Miss-gated
+timing results. Retire this build.
