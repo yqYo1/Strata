@@ -38880,3 +38880,13 @@ and copy. The launch count change alone does not establish
 the critical path. Preserve prior divergence and qualification
 holds. Next examine the accepted progress per verification
 with request-local forecast errors from Marginal second results.
+
+##### Short plan artifact review
+
+Verified 7c2723c0a8 source, recipe and products against
+371254fea2 after 5406189a67. Removed 19 verified files
+(177131063 bytes) under lock from /tmp/strata-row-engine-vmlx3jpl.
+Restored original plan path and probe controller. Indexed
+separate positions and arms. Keep G25 panel and overlay
+for acceptance feedback experiments, opt reference and
+unified fallback.

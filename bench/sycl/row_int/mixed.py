@@ -189,7 +189,7 @@ def measure(selector,position,label,expected,data,log,begin,first,done,arm):
     check(re.findall(rb"^REUSED .+$",data,re.M)==[b"REUSED 0"] and
           b"Q4 prefill calls=1 begin=0 count=32768 route=layer width=32768 chunk=4096 slots=1206 capacity=2296516608 refilled=1206\n" in log,
           "fresh loan")
-    check(not re.search(rb"^(ROWPLANJOIN |ROWPLANTEST |ROWTRACE |ROWCOPY |ROWRECENT |ROWPOOL |Q4 residency checked |ROWPACK |ROWVICTIM )",log,re.M),"audit leakage")
+    check(not re.search(rb"^(ROWTRACE |ROWCOPY |ROWRECENT |ROWPOOL |Q4 residency checked |ROWPACK |ROWVICTIM )",log,re.M),"audit leakage")
     check(begin<first<done and float(d[3])>0 and float(d[4])>0,"timing")
     print("clean",arm,position,label,float(d[3]),float(d[4]),round(first-begin,6),
           round(done-first,6),int(d[9]),flush=True)
@@ -207,31 +207,30 @@ def run(api,tasks,paths,baseline,folder):
         probe=os.getenv("STRATA_ROW_PREFIX_TEST")
         full=probe=="full"
         if probe is not None:
-            check(probe=="compare" and clean and not host,"prefix settings")
+            check(probe in ("full","cost") and clean and not host,"prefix settings")
         captures=[{} for _ in range(4)]
         configs={}
-        for arm in ((0,1,1,0,1,0,0,1) if clean and not probe else (0,1)):
+        for arm in ((0,1,1,0,1,0,0,1) if clean and not full else (0,1)):
             api.verify()
             check(stamp(paths)==baseline,"assets")
             route=None if clean else folder/"decisions"
-            state={"span":35,"scores":bytes(40960),"captures":[]}
+            state={"span":35 if arm else 1,"scores":bytes(40960),"captures":[]}
             args,child=api.trial(api.PROFILE,tasks[0][1],2447,4,swaps=96,profile_swaps=not clean,
                 profile_time=not clean,pool_mode=4,confidence="0.4",reuse=True,readback=not clean,pv=1 if clean else 2,
                 chunk_case=2,loans={},cap_ple=True,gate=2,report=1 if clean else 2,words=2,upload=2,
-                first_stage=2,extension=0,short=3,empty=7,server=(3,configs,None,1,route,arm),launch_only=True)
-            check(child.get("STRATA_ROW_GROUPED_SLOTS") is None and
-                  child.get("STRATA_ROW_PLAN_JOIN")==("1" if arm else None),"selector")
-            if probe:
+                first_stage=2,extension=0,short=3,empty=7,server=(3,configs,None,1,route,1 if probe else arm),launch_only=True)
+            check(child.get("STRATA_ROW_GROUPED_SLOTS")== (None if arm or probe else "0"),"selector")
+            if probe and (arm or full):
                 route=folder/"prefix"
                 child["STRATA_ROW_ROUTE_FILE"]=str(route)
-                child["STRATA_ROW_PREFIX_PROBE"]="1"
+                if arm:
+                    child["STRATA_ROW_PREFIX_PROBE"]="1"
                 if full:
                     child.update(STRATA_TRACE="1",STRATA_QWEN4_DECODE_WINDOWS="1")
             start=int(time.time())
             with tempfile.TemporaryFile() as log:
                 p=subprocess.Popen(args,env=child,cwd=SOURCE/"terminal",stdin=subprocess.PIPE,
                                    stdout=subprocess.PIPE,stderr=log)
-                shapes=set(); joined=set()
                 offset=0
                 try:
                     signal.alarm(540)
@@ -272,20 +271,13 @@ def run(api,tasks,paths,baseline,folder):
                         if clean:
                             if host:
                                 host_report(position,before,after,done-first)
-                            if probe:
+                            if probe and (arm or full):
                                 probe_check(api,captures[position],route,data,err,position,full,arm)
                             else:
                                 check(b"ROWPREFIX " not in err,"probe leakage")
-                            measure(1,position,label,expected,data,err,begin,first,done,arm)
+                            measure(1 if probe else arm,position,label,expected,data,err,begin,first,done,arm)
                         else:
-                            seen=re.findall(rb"^ROWSHORT ([1-8]) ([0-3])$",err,re.M)
-                            shapes.update(int(t) for t,_ in seen)
-                            joined.update(map(int,re.findall(rb"^ROWPLANJOIN ([0-9]+)$",err,re.M)))
-                            check(err.count(b"ROWPLANTEST 3")==int(arm and position==0),"plan selftest")
                             audit(api,state,route,label,expected,data,err,references[label])
-                    if not clean:
-                        print("plans",arm,sorted(shapes),sorted(joined),flush=True)
-                        check({2,3}<=shapes and joined==({2,3} if arm else set()),"width coverage")
                     p.stdin.write(b"QUIT\n")
                     p.stdin.close()
                     check(p.wait(timeout=60)==0,"server exit")
