@@ -17,7 +17,7 @@ from observe import MODEL, PROFILE, WORK, assets, launch, request
 from run import ROOT, git
 from sweep import OVERLAY, READY, stamp
 
-REV="160198e0b4e283a0823fd1c633730af98d6bb9ec"
+REV="f16d8747f8a0feabd5f1d7140b63a1ce146a6d03"
 PRODUCTS={
   "elementwise.dp.cpp": [
     56917,
@@ -25,7 +25,7 @@ PRODUCTS={
   ],
   "elementwise.dp.o": [
     345216,
-    "f6b048cb1496e64283e8a86947ceb75f093f938bb584882ca03fb74a18a87caa"
+    "2757e4d28b7f2039ecbc17d99e61593ff2af36d9f5ac9a8c9e8281b20bd8941a"
   ],
   "engine_device.o": [
     330368,
@@ -49,15 +49,15 @@ PRODUCTS={
   ],
   "expert_source.o": [
     477784,
-    "1a8a0c72f3ce81a3a8e62261148453cdbfa4813dd0ba69c3248d5314d41baa49"
+    "910e26e7ee98ae4c93c5eaccf86779b3a3ceb5aeec1d544efe5c06e974254a44"
   ],
   "generate.cpp": [
-    1015948,
-    "cccd9af5bc846aea318f2010f2fa6c83fe7009fd46d6cab2d0afc3359c95861c"
+    1017950,
+    "7c491dd85fd677300b5cd698b56605d4a593b36e3e28100b470ab8f564a1e624"
   ],
   "generate.o": [
-    2379800,
-    "039ead45f8d2c494bb9b45f22aab62bf60562a188bd1ce8f1ca31f5b8cb3c90b"
+    2384648,
+    "5596fa49772760daed0c6abe011193b97997cfa18988a103783038bd4d7d77b4"
   ],
   "prefill.cpp": [
     509326,
@@ -65,7 +65,7 @@ PRODUCTS={
   ],
   "prefill.o": [
     1424608,
-    "8ac1c6e0fe77da2ea001d40f60d5cff2b9741f384110dddf99fb9d4695bf9171"
+    "a8ded96dff8ed9bdef8b0dd365a7e93cb74983ebf3c48ed9782655e1c80966df"
   ],
   "qsa_prompt_attn_esimd.dp.cpp": [
     47880,
@@ -73,19 +73,19 @@ PRODUCTS={
   ],
   "qsa_prompt_attn_esimd.dp.o": [
     724064,
-    "5de131c816095c9bf0bb0dcd35df8592e9c7fe51c6848dc9a1f567d446337082"
+    "0762d23ae01e6288fc9288d64b0d215a4bf224c97d0c605b555d204febd905e1"
   ],
   "strata": [
-    167411440,
-    "dfd47ad3a9b4c0b9750365df26342c5534eab63bd01054d5bd073c2b97ca4c80"
+    167415704,
+    "002d55f4fbb652a6bcd4d7af0fd9c08b909aa6ea30a7954a325d029621cb68f2"
   ],
   "sweep.o": [
     588704,
     "b4969db042f274011529495b1fbffeeab9c85c20ce45407093167f5792a69594"
   ],
   "usage_replay": [
-    104136,
-    "0b4337e337f15fa61a390879fcb85fa30a256c2b6ab4d6e1e97474465a27e5f5"
+    103992,
+    "d781e09725fc672b201ee7a9d1f0ec0a093a1d8bcec1c081e52d62f844ead41f"
   ],
   "verify.cpp": [
     278750,
@@ -93,7 +93,7 @@ PRODUCTS={
   ],
   "verify.o": [
     949432,
-    "2b519f2a051a1274c7f86b2ba4298afe1bd753794392d9e14fb3dfb0fb7359f4"
+    "a575ed1db306401fd7048b54af77628bf578abe43c9f151d9d4351f69fac560d"
   ]
 }
 
@@ -318,9 +318,14 @@ def trial(profile,wire,cache=None,adapt=0,audit=False,native=False,swaps=96,prof
                          UR_ENABLE_LAYERS="UR_LAYER_PARAMETER_VALIDATION")
     if server is not None:
         arm,configs,alternate,ordinal,record_path,adaptive=server
+        grouped_trial=os.getenv("STRATA_ROW_USAGE_REPLAY")=="1"
+        if grouped_trial and adaptive:
+            child["STRATA_ROW_GROUPED_SLOTS"]="1"
+        if grouped_trial and record_path:
+            child["STRATA_QWEN4_RES_CHECK"]="1"
         if adaptive is not None:
             check("--adapt-decay" not in args,"override")
-            if not adaptive:
+            if not adaptive and not grouped_trial:
                 args+=["--adapt-decay","0.7"]
         if record_path:
             child["STRATA_ROW_ROUTE_FILE"]=str(record_path)
@@ -358,6 +363,7 @@ def trial(profile,wire,cache=None,adapt=0,audit=False,native=False,swaps=96,prof
     if server and record_path:
         recorded=decode_route_check(record_path,loans)
         if adaptive is not None:
+            loans["span"]=35 if grouped_trial and adaptive else 1
             check_decay(loans,r.stderr)
     if "STRATA_ROW_TRACE_CHUNKS" in child:
         sb=[tuple(map(int,m)) for m in re.findall(rb"^ROWSB (\d+) (\d+) (\d+)$",r.stderr,re.M)]
@@ -383,9 +389,12 @@ def trial(profile,wire,cache=None,adapt=0,audit=False,native=False,swaps=96,prof
         moves=re.findall(rb"^Q4 swap (\d+) (\d+) (\d+) (\d+) (\d+)$",r.stderr,re.M)
         check(batches and max(batches)<=swaps and sum(batches)==len(moves)>0,"batches")
         requested=0
-        for entry in moves:
+        victims=list(map(int,re.findall(rb"^ROWVICTIM (\d+)$",r.stderr,re.M)))
+        check(len(victims)==len(moves),"victim coverage")
+        for entry,victim in zip(moves,victims):
             layer,src,dst,slot,size=map(int,entry)
-            check(layer<40 and src<256 and dst<256 and src!=dst and slot<2488 and
+            check(victim<40 and (victim<5)==(layer<5),"victim layer")
+            check(layer<40 and src<256 and dst<256 and (victim!=layer or src!=dst) and slot<2488 and
                   size==(1677312 if layer<5 else 1939456),"move")
             requested+=size
         print("moves",len(batches),len(moves),requested,"applied",exchange,flush=True)
@@ -567,7 +576,7 @@ def trial(profile,wire,cache=None,adapt=0,audit=False,native=False,swaps=96,prof
                     t=sum(e[2]-1 for e in last)
                     high=i>=8 and h>=4*len(last) and 20*h>=17*t
                     if high or i%4==0:
-                        expected_decay.append((i,0.98 if adaptive and i>=16 and not high else 0.70))
+                        expected_decay.append((i,0.98 if (adaptive or grouped_trial) and i>=16 and not high else 0.70))
                 events=[(int(i),float(v)) for i,v in re.findall(rb"^ROWDECAY (\d+) ([.\d]+)$",r.stderr,re.M)]
                 check(events==expected_decay,"decay decisions")
                 check(len(events)==sum(int(line.split()[-2])>0 for line in
@@ -617,7 +626,15 @@ def trial(profile,wire,cache=None,adapt=0,audit=False,native=False,swaps=96,prof
         if report==2 and pool_mode==4:
             work=[tuple(map(int,h)) for h in hist]
             freq=[sum(j==i for j,t,n in work) for i in (1,2,3)]
-            check(not tables and min(freq)>0 and all(1<=j==t<=n<=64 for j,t,n in work) and
+            if server and grouped_trial and record_path:
+                expected=sum(n>0 for n in batches)
+                check(expected>0 and set(tables)=={(b"10240",b"2488")} and
+                      len(tables) in ({expected,expected-1} if int(exchange)<len(moves) else {expected}),
+                      ("resident readbacks",len(tables),expected))
+                print("published",len(tables),flush=True)
+            else:
+                check(not tables,"unexpected residency")
+            check(min(freq)>0 and all(1<=j==t<=n<=64 for j,t,n in work) and
                   sum(n for j,t,n in work)==int(d[10])-int(d[9]),"split replay")
             print("split",len(work),*freq,sum(n for j,t,n in work if j<=3),flush=True)
         elif audit:
@@ -764,7 +781,10 @@ def replay_usage(state,log,jobs,reads,misses,payload):
     counts=list(map(int,re.findall(rb"^Q4 swaps (\d+)$",log,re.M)))
     moves=[tuple(map(int,m.split())) for m in re.findall(rb"^Q4 swap (.+)$",log,re.M)]
     p=40*256
-    data=bytearray(words[:p].cast("B"))
+    victims=list(map(int,re.findall(rb"^ROWVICTIM (\d+)$",log,re.M)))
+    check(len(victims)==len(moves),"victim trace")
+    data=bytearray(struct.pack("i",state["span"]))
+    data.extend(words[:p].cast("B"))
     data.extend(struct.pack("i",len(steps)))
     group=index=0
     for i,(_,_,_,high,_,_,limit,_) in enumerate(steps):
@@ -773,8 +793,8 @@ def replay_usage(state,log,jobs,reads,misses,payload):
             count=counts[group]
             group+=1
         data.extend(struct.pack("iii",high,limit,count))
-        for layer,source,victim,slot,size in moves[index:index+count]:
-            data.extend(struct.pack("iiii",layer,source,victim,slot))
+        for j,(layer,source,victim,slot,size) in enumerate(moves[index:index+count],index):
+            data.extend(struct.pack("iiii",layer,source,victims[j]*256+victim,slot))
         index+=count
         start=p
         for layer in range(40):
@@ -787,14 +807,14 @@ def replay_usage(state,log,jobs,reads,misses,payload):
                           stdout=subprocess.PIPE,timeout=120,check=True)
     verify()
     rows=result.stdout.decode().splitlines()
-    settings=[(1,0)]+[(span,delay) for delay in (0,4) for span in (2,4,8,35)]
+    settings=[(state["span"],0)]
     check(len(rows)==len(settings),"replay settings")
     prior={
         "cc176cfce80861c0af97f23b48bdc5fcfbf2a7ddf2bca727da0d1efe8f729856":(51804,42101,44284,84070473728,5140,9784778752,"8124e3a34f979638643ad1e23a5c086067ba44343bf4518eb9aed9f6b6b23b39"),
         "b554faf3904e22575bc8c622f9405a4df1e363856bc06d4ef37a76096615247f":(298877,234261,246597,466486949888,4204,8015060992,"4c465800689176cd676c10be9ee24be354dd5c4aae76a59379aa0e6dc4274153"),
         "dcde19588f6a38217f436e2c42bc075d5b5f62291d7f2c794dd23fbdca44f272":(292933,229018,241218,457485660160,4288,8176140288,"b2a3cb084b37e0e653eeebeb183126d6087f1d8a54718ca461daa583780b38eb"),
     }[state["demand"]]
-    check(hashlib.sha256(words[40*256:].cast("B")).hexdigest()==prior[-1],"prior ordered slots")
+    if state["span"]==1: check(hashlib.sha256(words[40*256:].cast("B")).hexdigest()==prior[-1],"prior ordered slots")
     for setting,row in zip(settings,rows):
         span,delay,*fields=map(int,row.split())
         check((span,delay)==setting and len(fields)==12 and min(fields)>=0,"replay row")
@@ -802,6 +822,17 @@ def replay_usage(state,log,jobs,reads,misses,payload):
         if span==1:
             check(fields[:6]==[misses,jobs,reads,payload,len(moves),sum(m[4] for m in moves)]
                   and tuple(fields[:6])==prior[:-1] and fields[6]==0,"baseline")
+        predicted={
+            (51804, 1): [51804, 42101, 44284, 84070473728, 5140, 9784778752, 0, 4365, 3976, 11383, 5899128832, 5432416256],
+            (51804, 35): [47347, 38332, 40394, 76719714304, 4556, 8637456384, 4299, 4976, 3397, 10886, 4333346816, 2465048576],
+            (298877, 1): [298877, 234261, 246597, 466486949888, 4204, 8015060992, 0, 16037, 24806, 58791, 27505862656, 22972856320],
+            (298877, 35): [291428, 227790, 240131, 453939873792, 4107, 7827982336, 3887, 16937, 24452, 58100, 24763105280, 19867760640],
+            (292933, 1): [292933, 229018, 241218, 457485660160, 4288, 8176140288, 0, 17424, 24162, 58489, 25579642880, 20794847232],
+            (292933, 35): [285449, 223564, 235398, 446240493568, 4270, 8141230080, 4080, 18543, 23517, 58069, 23405486080, 16609501184],
+        }
+        check(fields[:6]==[misses,jobs,reads,payload,len(moves),sum(m[4] for m in moves)]
+              and fields==predicted[prior[0],span],"live work and size-group simulation")
+        state["misses"]=misses
         print("cost",row,flush=True)
 
 
@@ -834,7 +865,7 @@ def common_series(paths,baseline,summary,folder):
     demand={}
     replay=os.getenv("STRATA_ROW_USAGE_REPLAY")=="1"
     check(not replay or screen,"common replay")
-    for code in ("9" if replay else "89011010011001" if screen else "8C" if compare_routes else "8901101001" if compare_ordinal else "B" if selector in ("1","0") else "89AB0132120323103021"):
+    for code in ("89011010011001" if screen else "8C" if compare_routes else "8901101001" if compare_ordinal else "B" if selector in ("1","0") else "89AB0132120323103021"):
         label_id=int(code,16)
         adaptive=label_id%2 if screen else None
         arm=3 if screen or compare_ordinal or compare_routes else label_id%8
@@ -857,13 +888,15 @@ def common_series(paths,baseline,summary,folder):
             if screen:
                 current=(data,drafts,total,len(gpu),state["demand"])
                 check(demand.setdefault(label,current)==current,"changed expert demand")
-                if not adaptive:
+                if replay:
+                    check(int(total)-hits==state["misses"],"repeated hits")
+                elif not adaptive:
                     check(hits=={"regular":530276,"summary":917363,"ja":898685}[label],"reference hits")
             record=(data,drafts,hits,total,len(gpu))
             check(data==expected and state.setdefault(("record",arm),record)==record and
                   stamp(paths)==baseline,"prior IDs and repeated work")
     verify()
-    check(len(config)==(1 if replay else 4 if screen else 2 if compare_routes else 4 if compare_ordinal else 1 if selector in ("1","0") else 8),"arms")
+    check(len(config)==(4 if screen else 2 if compare_routes else 4 if compare_ordinal else 1 if selector in ("1","0") else 8),"arms")
     print("COMMON PASS",flush=True)
 
 

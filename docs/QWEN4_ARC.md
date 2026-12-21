@@ -35897,3 +35897,25 @@ unchanged apply_pending. Diagnostic victim layers let the
 host replay verify both endpoints against every observed move.
 Review generated code before launching. Stop on guard,
 driver, order, work or identity failure. Inspect at completion.
+
+##### Serial equal-size exchange comparison
+
+f16d8747f8 built /tmp/strata-row-engine-9ddcrdup. Strata
+167415704 002d55f4fbb652a6bcd4d7af0fd9c08b909aa6ea30a7954a325d029621cb68f2
+and usage_replay
+103992 d781e09725fc672b201ee7a9d1f0ec0a093a1d8bcec1c081e52d62f844ead41f.
+Generated source reviewed. Both copy paths use the outgoing
+layer for invalidation and prefetch. apply_pending unchanged.
+Run as in 8f497bc1ce using placement.py at published HEAD,
+new observer, same overlay. Common settings and three tasks
+as Live admission comparison. Audit 8 within layer then 9
+grouped, both automatic decay. Require prior output IDs and
+ordered demands, CPU and PP checks, exact independent replay
+of worker demand, slots and moves and all predicted totals.
+Read back device residency after publication. Stop on mismatch.
+Then clean 011010011001 independent processes with identical
+output and repeated work. Compare means and adjacent pair
+wins on generation and first T through DONE. Require both
+lower and at least four wins in six for each affected task,
+including regular. Complete all on speed loss. Check PP
+separately. No server adoption. Review build after run.
