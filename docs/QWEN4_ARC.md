@@ -36884,3 +36884,21 @@ and usage_replay
 104120 b0f8f452d96fd68870ab94b7fb34f0cb6a230f0057469892ec18c6e2ec00ae7a.
 Run Short verifier gate loop build at published HEAD once.
 Grouped control then four-block gate. No timing from audit.
+
+##### Short gate audit results and speed plan
+
+ce1b436252 MIXED PASS. Captured T2/3, exact audit against
+the wide path including output, gate, up and packed rows.
+Both arms reproduced grouped work and state digests from
+Mixed serial handoff results at all positions. Same IDs,
+drafts and PP digests. Settings control then candidate.
+
+    911c07923a2b4e65f753b0e8d1fdc72ecba6b3c759505f88a6c9a9f457f25c9b
+    9ed68db8fb52f542c0d45b100bd6e25e88551fc6b8a3c713b639cd3a8c04f22f
+
+Same build and invocation plus STRATA_ROW_MIXED_SPEED=1.
+Order 01101001. Compare grouped control and four-block gate
+on generation and first T through DONE. Require lower means
+and >=3/4 wins each on both low positions, <=1% mean slowdown
+on each C++ interval. Report PP separately. Stop on guard
+failure, finish all on speed loss and review at end.
