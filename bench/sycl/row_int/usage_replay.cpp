@@ -25,9 +25,8 @@ int read_word() {
 void check(bool ok) { if(!ok) std::abort(); }
 int bytes(int l) { return l<5 ? 1677312 : 1939456; }
 
-void simulate(Table slots,const std::vector<Visit>& visits,int span) {
-
-    std::array<float,layers*experts> usage{};
+using Scores=std::array<float,layers*experts>;
+void simulate(Table slots,const std::vector<Visit>& visits,int span,Scores usage,bool mixed) {
     using Ranked=std::pair<float,int>;
     struct Choice { float gain; int in,out; };
     std::vector<Ranked> cold,hot;
@@ -121,6 +120,10 @@ void simulate(Table slots,const std::vector<Visit>& visits,int span) {
     std::printf("%d %d %d %d %d %lld %d %lld %d %d %d %lld %lld %lld\n",
                 span,0,misses,jobs,reads,payload,swaps,transfers,cross,split,whole,
                 rounds,peak_sum,*std::max_element(volume.begin(),volume.end()));
+    if(mixed) {
+        check(std::fwrite(slots.data(),sizeof(int32_t),slots.size(),stdout)==slots.size());
+        check(std::fwrite(usage.data(),sizeof(float),usage.size(),stdout)==usage.size());
+    }
 }
 }
 int main() {
@@ -144,6 +147,9 @@ int main() {
             for(int i=0;i<n;++i) route.push_back(read_word());
         }
     }
+    Scores previous{};
+    const bool mixed=std::getenv("STRATA_ROW_MIXED_AUDIT")!=nullptr;
+    if(mixed) check(std::fread(previous.data(),sizeof(float),previous.size(),stdin)==previous.size());
     check(std::getchar()==EOF && !std::ferror(stdin));
-    simulate(initial,visits,span);
+    simulate(initial,visits,span,previous,mixed);
 }
