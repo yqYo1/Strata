@@ -38257,3 +38257,198 @@ and binary against 980f462ddb after dfbba600ae. Removed
 experiments and restored the prior controllers. CSV separates
 each screen, position and arm. Keep panel G25 and overlay for
 short verifier investigation, opt and unified fallback.
+
+##### Short decode work group build
+
+Serial verifier attribution found 12.76 to 14.02 ms polling
+at widths 2 and 3 including GPU work either side of the CPU
+join. Short projection comparison showed shape sensitivity.
+For each resident expert, gate/up launches 64 ESIMD items
+and down 128. At local size 8 that is only 8 and 16 active
+groups per distinct expert. Empty items exit. Test doubling
+active groups by changing only local size to 4 on these
+widths. Work distribution is a hypothesis, no occupancy
+claim. Same global indices, integer dot order and memory.
+Local change to owned row-v1 decode only. Keep PP intact.
+Private G25 engine.py at pushed HEAD as Completion order
+build, including a rebuild of the device header consumer.
+Review on failure or after mixed comparison.
+
+##### Short decode work group audit
+
+Build 637bc8e3205886e3252095f4e8dc993aa8fa2c89 167416296 8261c728968f1ba334473e59aca85b3a5acede2619de6129cf12494b8f368b07.
+STRATA_ROW_MIXED_AUDIT=1 STRATA_ROW_OVERLAY=/home/yayoi/.local/share/strata-sycl/models/qwen4-35b-a3b/Unbound-Q4_K_M/row-mmap-bondn7mq STRATA_ROW_OBSERVER=/tmp/strata-row-engine-2164h_tx STRATA_ROW_CAPACITY=common STRATA_ROW_COMPARE_DECAY=1 STRATA_ROW_USAGE_REPLAY=1 /usr/bin/python3 -IB bench/sycl/row_int/placement.py $(git rev-parse HEAD).
+Mixed grouped placement span 35 throughout. STRATA_ROW_SMALL_GROUP
+omitted 0 then 1 gate/up, 2 down, 3 both. Require T2 and T3
+captures and exact wide projection and packed checks across all
+sixteen requests including PP checks, exact IDs, per-job whole
+replay, doorbell, draft, bonus and state gates and identical
+demand, work and final placement to grouped 6eb3128688.
+Stop at first failure. Only then repeat with prefix
+STRATA_ROW_MIXED_SPEED=1 and order 0132 1203 2310 3021. Compare 1/0,
+2/0 and 3/0 plus 3/1 and 3/2. Require lower
+mean generation and first T to DONE with at least three
+of four within-quartet wins each on both prose requests and at
+most 1% mean regression on both C++ positions. Check mean
+prompt and first T within 1% regression per position.
+Separate independent processes from subsequent requests.
+Combination must pass all three comparisons against 0, 1 and 2.
+No adoption on a screening pass. Review at failure or end.
+
+##### Short decode work group stop
+
+ffc231bfe9 passed sixteen audits with all widths 1..8 and
+the required short masks. PP, packed, projection and output
+checks passed. All demand, replay, routes, auto and bonus
+matched grouped 6eb3128688. Audit settings then clean in
+first occurrence order. Columns as Single range decode results.
+
+    settings 3 2 8f0e59b6a8c43bb51846e450376e4b018bea3a1fd7ace8fc658bf1b973abeef5
+    settings 3 2 97a6c49a5adfb6941ad3cca8c458de3ddb67c0a5ffbc5e647c8c2e592465558a
+    settings 3 2 a379797d19724d1df96ed3139bdcacdcfcd12b1f65bb2cd4c62f297252b0627e
+    settings 3 2 296eb438d45686cc059fbafb2428675818aaa168395fd79d526ef06dd7de215a
+    settings 3 1 7b3ae7d52988fae894b4cc2600be4f4cccfca19b326d6b4a56f0b953372e040c
+    settings 3 1 91246d95a775f48404ff84489551866e96238480fc862d7573b1f1dfdf7a278f
+    settings 3 1 c89b943b47dc3fe5e70416676b2faa0525554c42e14a6d5c5ad9945e39671edd
+    settings 3 1 aef138963cb87509421fa3921a0e720798004f385bf1f4d856b72afc6f7e3dbb
+    clean 0 0 regular 13088.5 10951.9 13.136672 10.915647 534733
+    clean 0 1 summary 12886.1 38594.4 12.913677 38.568596 889586
+    clean 0 2 ja 12939.0 35587.3 12.968638 35.559454 964722
+    clean 0 3 regular 12928.1 11098.4 12.958478 11.069791 528966
+    clean 1 0 regular 13094.0 10927.7 13.14353 10.890741 534733
+    clean 1 1 summary 12929.1 38597.3 12.95746 38.571062 889586
+    clean 1 2 ja 12937.8 35353.6 12.967889 35.325418 964722
+    clean 1 3 regular 12880.4 11114.8 12.909931 11.087001 528966
+    clean 3 0 regular 13105.5 10944.6 13.15432 10.908286 534733
+    clean 3 1 summary 12905.5 38687.3 12.933098 38.661381 889586
+    clean 3 2 ja 12897.3 35414.6 12.926874 35.386845 964722
+    clean 3 3 regular 12864.3 11071.7 12.893619 11.044103 528966
+    clean 2 0 regular 13037.5 10954.4 13.085713 10.918245 534733
+    clean 2 1 summary 12915.3 38796.3 12.943623 38.770134 889586
+    clean 2 2 ja 12899.0 35317.9 12.928217 35.290389 964722
+    clean 2 3 regular 12883.2 11136.5 12.913727 11.108403 528966
+    clean 1 0 regular 13105.4 10980.4 13.158355 10.940092 534733
+    clean 1 1 summary 12915.5 38745.8 12.943226 38.719592 889586
+    clean 1 2 ja 12940.9 35550.1 12.996539 35.49616 964722
+    clean 1 3 regular 12887.8 11328.9 12.917809 11.30058 528966
+    clean 2 0 regular 13046.0 11128.0 13.095455 11.090754 534733
+    clean 2 1 summary 12912.8 38689.8 12.941532 38.663139 889586
+    clean 2 2 ja 12915.2 35594.1 12.944641 35.566712 964722
+    clean 2 3 regular 12896.2 11145.5 12.92816 11.115661 528966
+    clean 0 0 regular 13106.2 10940.7 13.155595 10.903834 534733
+    clean 0 1 summary 12898.9 38794.2 12.928318 38.766253 889586
+    clean 0 2 ja 12997.9 35494.7 13.028462 35.466071 964722
+    clean 0 3 regular 12945.4 11088.9 12.97564 11.060484 528966
+    clean 3 0 regular 13075.5 10892.5 13.122977 10.856898 534733
+    clean 3 1 summary 12924.1 38837.9 12.952123 38.811691 889586
+    clean 3 2 ja 12913.2 35496.9 12.94217 35.469719 964722
+    clean 3 3 regular 12870.1 11194.3 12.8997 11.166476 528966
+    clean 2 0 regular 13135.3 10892.0 13.187176 10.855017 534733
+    clean 2 1 summary 12901.5 38797.5 12.951944 38.748868 889586
+    clean 2 2 ja 12952.8 36283.9 12.982387 36.256208 964722
+    clean 2 3 regular 12890.4 11134.7 12.920633 11.10612 528966
+    clean 3 0 regular 13155.4 10899.8 13.205674 10.8625 534733
+    clean 3 1 summary 12918.2 38741.1 12.946454 38.71477 889586
+    clean 3 2 ja 12894.0 35462.0 12.924214 35.433522 964722
+    clean 3 3 regular 12887.7 11127.0 12.930257 11.086162 528966
+    clean 1 0 regular 13114.0 10948.8 13.162817 10.912031 534733
+    clean 1 1 summary 12889.4 38804.9 12.9178 38.778745 889586
+    clean 1 2 ja 12911.6 35612.3 12.943289 35.583892 964722
+    clean 1 3 regular 12912.6 11117.9 12.942783 11.089475 528966
+    clean 0 0 regular 13100.0 10945.0 13.148616 10.908513 534733
+    clean 0 1 summary 12923.6 38800.5 12.951384 38.774316 889586
+    clean 0 2 ja 12921.7 35695.6 12.952171 35.667487 964722
+    clean 0 3 regular 12951.1 11210.8 12.981163 11.182633 528966
+    clean 3 0 regular 13052.2 11170.9 13.100346 11.13533 534733
+    clean 3 1 summary 12933.7 40567.4 12.961896 40.540777 889586
+    clean 3 2 ja 12886.4 35610.6 12.915937 35.582854 964722
+    clean 3 3 regular 12906.7 11108.3 12.936788 11.079884 528966
+    clean 0 0 regular 13068.6 10931.9 13.117009 10.895697 534733
+    clean 0 1 summary 12927.2 38956.8 12.956225 38.929626 889586
+    clean 0 2 ja 12939.2 35508.0 12.96965 35.479354 964722
+    clean 0 3 regular 12900.6 11099.2 12.930383 11.071021 528966
+    clean 2 0 regular 13063.3 10994.2 13.112575 10.956999 534733
+    clean 2 1 summary 12884.6 38745.9 12.918288 38.713801 889586
+    clean 2 2 ja 12902.7 35410.7 12.932054 35.382982 964722
+    clean 2 3 regular 12900.1 11104.7 12.929838 11.076736 528966
+    clean 1 0 regular 13075.9 10940.3 13.124035 10.904579 534733
+    clean 1 1 summary 12915.2 38673.2 12.942683 38.647178 889586
+    clean 1 2 ja 12883.6 35491.5 12.912703 35.463936 964722
+
+Stopped request 64 on arm 1 after successful first three
+requests in the same process. No speed qualification.
+
+    result 1 3 175e64b829d16eacabf54bce032326f3897cb4cac01057fb9d0268c566e18a5d b'DONE 1804 32769 12931.1 11503.1 stop 1569 1583 0 526498 581760 0 0 0.0 32769 0'
+
+The unexpected hash matches Inner chunk audit divergence
+arm 5 (99 common IDs, same decimal comma encoding). Current
+loan log still shows chunk 4096. The same output does not
+establish the cause. Keep all original checks.
+
+##### Mixed work group localization
+
+Same build and speed invocation at published HEAD, controller
+adds STRATA_ROW_ROUTE_FILE, STRATA_TRACE and
+STRATA_QWEN4_DECODE_WINDOWS after base settings. Order 0110,
+retain all four requests each time. Require exact output,
+windows, orders, initial table and routes vs ffc231bfe9 audit.
+Report first T2/T3 and window containing zero-based offset 99.
+Stop at first difference. No speed evidence. Observer may mask
+timing differences. Review after four processes or failure.
+
+##### Mixed work group trace and margin check
+
+30baec0322 passed 16 requests. All ID and ordered route
+digests matched the original grouped audits. Window lists
+repeated per position. First short offset/width in position
+order 9/2, 5/3, 1/2, 9/2. Both C++ requests include offset
+99 at T2, accepted zero, committed one. Thus the changed
+path is reachable before and at the historical divergence.
+No evidence to attribute the failed run to this change.
+
+Repeat this diagnostic 0110 with the same build adding
+logprobs=2 to every request. Require two sorted scores and
+greedy agreement at six decimals, all trace gates, stop at
+first failure. Compare the first 100 gaps with offset 99,
+rank within the reply and count differing printed records
+against the first per position. Scores are diagnostic only,
+never control inputs. Inspect before retirement. No speed
+or fault classification from rounded scores.
+
+##### Mixed work group margin results
+
+7dc3e7a47f passed 16 diagnostic requests. Same ordered
+route digests and reported window offsets as 30baec0322. Within each
+position all four LP records matched at every token to
+six decimals. Columns position, token count, LP digest,
+changed records, gap at 99, minimum over first 100,
+its offset and number of gaps no larger than gap 99.
+
+    0 1805 5e3d0a04ab5f0e44d40fd159113f05f7a1832222746ae2cf0a29f7fe38bd5c06 0 0.155292 0.155292 99 1
+    1 2892 ccc88c5b13adfd4fb6973077fb69e206ec71cc695eb1e584fd72f473ca48b6e1 0 14.337891 0.135242 52 2393
+    2 2791 fbde7f9c01a53d583e455d28f879cbb8bcf6d25740475d104ca1110149f069e5 0 12.956394 0.112332 27 2087
+    3 1805 5e3d0a04ab5f0e44d40fd159113f05f7a1832222746ae2cf0a29f7fe38bd5c06 0 0.155292 0.155292 99 1
+
+For the repeated C++ prefix, offset 99 is the unique
+minimum over the entire reply. On those logits a change
+of greedy winner requires a relative shift of at least
+about 0.15529 between the winner and a competitor. A
+final tie alone cannot explain it. Earlier accumulation,
+routing changes and timing faults remain open. No LP or
+route record exists for the failed request. Neither observer
+reproduced that failure. Do not infer interchangeability
+with the prior shape-dependent run from the output alone.
+Keep the original speed stop. Retire all four-way trial
+changes. Prior 65/73 hit, 1807 and model holds remain.
+Next localization needs a low-overhead record of the
+offset 99 score pair and route prefix on recurrence.
+
+##### Short work group artifact review
+
+Verified 637bc8e320 original and generated sources, recipe
+and executable against ffc231bfe9 after 43b8e22b07.
+Removed 19 files (177073868 bytes) under lock from
+/tmp/strata-row-engine-2164h_tx. Retired the trial and
+controllers. Incomplete comparison, no speed summary.
+Keep G25 panel and overlay for the next short verifier
+trial and recurrence investigation, opt and unified fallback.
