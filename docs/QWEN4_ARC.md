@@ -40300,3 +40300,17 @@ private G25 objects via engine.py at published revision.
 Retire component harness. Keep build for mixed audits
 and separately gated clean comparisons. Check on error
 or after comparisons. No PP selection or drafter change.
+
+##### Split register rotation audit
+
+Build a423f978d6e12b103e9c565b960b1ae537f6f18b strata 167424912 8ecb07d02fb1be24dbcf8a9fd81e10b3912edd3e2371d23b93b0b20255bf89c4
+usage_replay 104120 b0f8f452d96fd68870ab94b7fb34f0cb6a230f0057469892ec18c6e2ec00ae7a.
+Published HEAD STRATA_ROW_MIXED_AUDIT=1 STRATA_ROW_OVERLAY=/home/yayoi/.local/share/strata-sycl/models/qwen4-35b-a3b/Unbound-Q4_K_M/row-mmap-bondn7mq STRATA_ROW_OBSERVER=/tmp/strata-row-engine-eo15y57w STRATA_ROW_CAPACITY=common STRATA_ROW_COMPARE_DECAY=1 STRATA_ROW_USAGE_REPLAY=1 /usr/bin/python3 -IB bench/sycl/row_int/placement.py $(git rev-parse HEAD).
+One process per arm 0,1,2,3 in order. Fresh 32769 tokens each
+C++, summary, Japanese, C++ as in six-job audit. Fixed grouped
+slots and automatic policy. Require exact split work replay,
+rotations, scales, codes, whole worker, PP checks, generated IDs,
+decision digests vs 95f8d82445, placement replay and agreement
+on demand, publication, routes, bonus and Brier vs 9585b2b9a0.
+Stop on failed check. No speed claim. Review products on stop
+or after separately planned speed trials.
