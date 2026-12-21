@@ -191,9 +191,9 @@ SYCL_ESIMD_FUNCTION inline void tile(int first,int strip,int role,const uint8_t*
 }
 
 template<bool down,bool six,bool wide,bool narrow=false>
-inline void project_device(sycl::queue& q,int batch,Plan plan,Scratch mem,float* out) {
+inline void project_device(sycl::queue& q,int batch,Plan plan,Scratch mem,float* out,int local=8) {
     constexpr int strips=down?128:32, work=down?strips:2*strips;
-    q.parallel_for(sycl::nd_range<1>(batch*8*work,8),[=](sycl::nd_item<1> it) SYCL_ESIMD_KERNEL {
+    q.parallel_for(sycl::nd_range<1>(batch*8*work,local),[=](sycl::nd_item<1> it) SYCL_ESIMD_KERNEL {
         int id=it.get_global_linear_id(), e=id/work, strip=id%strips;
         if(e>=*plan.count) return;
         int role=down?2:(id%work)/strips;
@@ -225,7 +225,7 @@ inline void project_device(sycl::queue& q,int batch,Plan plan,Scratch mem,float*
 // empty). Keep scratch live and inspect x and active mid invalid flags.
 template<bool wide=false,bool parallel=false,bool report=false,bool parallel_down=parallel>
 inline void grouped(sycl::queue& q,int layer,int batch,Plan plan,bool staged,
-                    const float* signs,const float* input,Scratch mem,float* output,unsigned* status=nullptr,int short_mask=0) {
+                    const float* signs,const float* input,Scratch mem,float* output,unsigned* status=nullptr,int short_mask=0,int small_group_mask=0) {
     if(!q.is_in_order() || layer<0 || layer>=40 || batch<1 || batch>8 ||
        !plan.ptr || !plan.count || !plan.start || !plan.dst || !plan.tok ||
        !signs || !input || !mem.x || !mem.hit || !output)
@@ -236,7 +236,9 @@ inline void grouped(sycl::queue& q,int layer,int batch,Plan plan,bool staged,
     auto launch=[&]<bool down,bool six>() {
         if constexpr(report) {
             if((batch==2 || batch==3) && (short_mask & (down?2:1))) {
-                project_device<down,six,wide,true>(q,batch,plan,mem,output);
+                // Each ESIMD item owns a full strip. No inter-item reductions.
+                const int local=(small_group_mask & (down?2:1))?4:8;
+                project_device<down,six,wide,true>(q,batch,plan,mem,output,local);
                 return;
             }
         }

@@ -38377,3 +38377,19 @@ and binary against 980f462ddb after dfbba600ae. Removed
 experiments and restored the prior controllers. CSV separates
 each screen, position and arm. Keep panel G25 and overlay for
 short verifier investigation, opt and unified fallback.
+
+##### Short decode work group build
+
+Serial verifier attribution found 12.76 to 14.02 ms polling
+at widths 2 and 3 including GPU work either side of the CPU
+join. Short projection comparison showed shape sensitivity.
+For each resident expert, gate/up launches 64 ESIMD items
+and down 128. At local size 8 that is only 8 and 16 active
+groups per distinct expert. Empty items exit. Test doubling
+active groups by changing only local size to 4 on these
+widths. Work distribution is a hypothesis, no occupancy
+claim. Same global indices, integer dot order and memory.
+Local change to owned row-v1 decode only. Keep PP intact.
+Private G25 engine.py at pushed HEAD as Completion order
+build, including a rebuild of the device header consumer.
+Review on failure or after mixed comparison.
