@@ -37614,3 +37614,31 @@ avoided and remaining logical reads and payload. Demand and
 replay use original paired counts on both arms.
 
     STRATA_ROW_MIXED_AUDIT=1 STRATA_ROW_OVERLAY=/home/yayoi/.local/share/strata-sycl/models/qwen4-35b-a3b/Unbound-Q4_K_M/row-mmap-bondn7mq STRATA_ROW_OBSERVER=/tmp/strata-row-engine-7lhagbke STRATA_ROW_CAPACITY=common STRATA_ROW_COMPARE_DECAY=1 STRATA_ROW_USAGE_REPLAY=1 /usr/bin/python3 -IB bench/sycl/row_int/placement.py $(git rev-parse HEAD)
+
+##### Three-row CPU audit results and timing plan
+
+da02245dd2 MIXED PASS. Eight requests with exact CPU output
+replay, GPU audit, original PP, target IDs, grouped decision
+and state checks. Three-row CPU audit columns by position.
+No physical memory traffic or timing claim.
+
+    settings 3 2 cf00969996d311492b970cffcbb7c9d83699aaa964c80c4b06ad09a196bb9086
+    three 0 0 0 40394 76719714304
+    three 0 0 0 273080 516758781952
+    three 0 0 0 196195 371597101056
+    three 0 0 0 44594 84690317312
+    settings 3 2 606056d0824bbe09434a660e76fc956cd8b59c4bce623c9813dec08da8618a3a
+    three 649 1079 2071963648 39315 74647750656
+    three 6355 9584 18300436480 263496 498458345472
+    three 3662 5020 9547325440 191175 362049775616
+    three 758 1397 2678224896 43197 82012092416
+
+Logical CPU payload down 3.54% and 2.57% on low inputs.
+Use same binary and invocation plus STRATA_ROW_MIXED_SPEED=1
+at pushed HEAD. Independent 01101001, each fresh process
+runs all four positions. Require lower mean and at least
+3/4 wins in both generation and first T through DONE on
+each low workload. At most 1% mean loss on both clocks in
+each regular position. Keep PP separate. Finish on speed
+loss, stop on any guard failure and review products at end.
+No adoption without broader checks including route holds.
