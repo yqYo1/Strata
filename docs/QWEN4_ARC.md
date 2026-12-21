@@ -37871,3 +37871,28 @@ regular 13.153 vs 11.091 s with maximum worker delay 5.637
 vs 0.223 s. Concurrent delays do not directly measure
 critical-path impact. Keep 43eb84828c for one immediate
 worker scheduling diagnostic on the control path only.
+
+##### Worker sibling diagnostic
+
+Host scheduler observation suggests runnable contention.
+On this host each of cores 1..5 has sibling logical CPUs
+i and i+6. Test allowing either on the same physical core
+for each of the five persistent workers. Original single CPU
+mask on control, same get/set/verify calls in both. No
+change to requester, helpers, other processes or system.
+After first T only, restore and verify on DONE, terminate
+owned child on any error. No PP affinity changes. Use exact
+43eb84828c control and Host scheduler observation command
+under zsh at pushed HEAD. Four processes 0110, same engine
+settings. Keep identity, prior work and safety guards,
+require stable CPU topology, worker ownership and masks
+and total observer calls under 1%. Stop on guard failure.
+
+This is a diagnostic, no throughput qualification. Inspect
+each matched first T through DONE interval and maximum
+individual worker runnable delay. For an internal policy
+trial require lower mean time and maximum-worker-delay
+mean on both prose positions, time wins on both pairs
+for each and at most 1% mean loss on each regular position.
+Measure any future internal implementation independently.
+Review products after the comparison or on error.

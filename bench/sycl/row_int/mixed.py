@@ -67,6 +67,23 @@ def audit(api, state, route, label, expected, data, log, reference):
     check(ids==expected and reference.setdefault("drafts",windows)==windows,"IDs and draft decisions")
 
 
+def worker_mask(p,snapshot,enable,restore):
+    # Private serial diagnostic. All five pool workers live until QUIT.
+    start=time.monotonic_ns()
+    for i in range(5):
+        name=f"strata-pool-{i}"
+        tid=int(snapshot[1][name][0])
+        thread=Path("/proc")/str(p.pid)/"task"/str(tid)
+        check(p.poll() is None and (thread/"comm").read_text().strip()==name,"worker owner")
+        original={i+1}
+        allowed={i+1,i+7} if enable else original
+        old,new=(allowed,original) if restore else (original,allowed)
+        check(os.sched_getaffinity(tid)==old,"prior affinity")
+        os.sched_setaffinity(tid,new)
+        check(os.sched_getaffinity(tid)==new,"worker affinity")
+    return time.monotonic_ns()-start
+
+
 def host_snapshot(pid):
     """Read Linux counters without stopping the engine or touching its affinity."""
     started=time.monotonic_ns()
@@ -134,7 +151,13 @@ def run(api,tasks,paths,baseline,folder):
         check(not host or clean,"use clean engine settings for host diagnostics")
         configs={}
         check(host,"diagnostic only")
-        for arm in (0,0):
+        check(os.sched_getaffinity(0)==set(range(12)),"launch CPUs")
+        for i in range(1,6):
+            topology=Path(f"/sys/devices/system/cpu/cpu{i}/topology/thread_siblings_list")
+            check(topology.read_text().strip()==f"{i},{i+6}","core geometry")
+        for sibling in (0,1,1,0):
+            arm=0
+            print("siblings",sibling,flush=True)
             api.verify()
             check(stamp(paths)==baseline,"assets")
             route=None if clean else folder/"decisions"
@@ -169,10 +192,14 @@ def run(api,tasks,paths,baseline,folder):
                             if line==b"ROWEND\n": break
                             if line.startswith(b"T ") and first is None:
                                 first=time.monotonic()
-                                if host: before=host_snapshot(p.pid)
+                                before=host_snapshot(p.pid)
+                                set_ns=worker_mask(p,before,sibling,False)
                             if line.startswith(b"DONE "):
                                 done=time.monotonic()
-                                if host: after=host_snapshot(p.pid)
+                                after=host_snapshot(p.pid)
+                                reset_ns=worker_mask(p,after,sibling,True)
+                                print("mask",sibling,position,set_ns,reset_ns,flush=True)
+                                check(set_ns+reset_ns+before[2]+after[2]<(done-first)*1e7,"observer cost")
                             data.extend(line)
                             check(not line.startswith(b"ERR ") and len(data)<1<<22,"response")
                         else: raise RuntimeError(("no ROWEND",data[-300:]))
