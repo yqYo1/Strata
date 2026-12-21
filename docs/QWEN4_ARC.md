@@ -36121,3 +36121,59 @@ and first T through DONE and >=3/4 paired wins on both for
 each position for full mixed timing qualification. Complete
 even on speed loss. No change to first-request evidence.
 Review build after run.
+
+##### Mixed serial timing results
+
+010d91d0ca exited 0 with MIXED PASS on 64e5814350. No exclusions.
+Settings SHA256 in arm order (explicit 0, omission) were
+43a9e448a71a70b8ce5d73561f49cf3431b89088e9ad4200e88858253dbec0c7
+and 7dbadf6a4fc45a9f336f2ed38f60aecd86fdaa8dc56b0818974cd440b7120f76.
+Each group of four is one process. Fields are clean, arm, zero-based
+position, workload, PP ms, generation ms, direct first T seconds
+(not client TTFT), first T to DONE seconds and resident hits.
+
+    clean 0 0 regular 13069.1 11218.6 13.117258 11.182398 530276
+    clean 0 1 summary 12925.4 39107.4 12.955576 39.078997 881228
+    clean 0 2 ja 12905.5 37188.2 12.935417 37.160008 957492
+    clean 0 3 regular 12899.1 11390.6 12.929211 11.362323 524499
+    clean 1 0 regular 13071.5 10948.8 13.11973 10.912664 534733
+    clean 1 1 summary 12932.9 38637.0 12.961175 38.610624 889586
+    clean 1 2 ja 12891.8 35529.0 12.921761 35.501288 964722
+    clean 1 3 regular 12895.9 11088.1 12.925543 11.060338 528966
+    clean 1 0 regular 13111.9 10925.2 13.161219 10.888295 534733
+    clean 1 1 summary 12971.6 38650.3 12.999068 38.624502 889586
+    clean 1 2 ja 12871.2 35476.8 12.901399 35.448337 964722
+    clean 1 3 regular 12894.8 11072.6 12.924537 11.044557 528966
+    clean 0 0 regular 13054.6 11191.0 13.104325 11.153702 530276
+    clean 0 1 summary 12956.9 39017.2 12.98524 38.990457 881228
+    clean 0 2 ja 12888.7 35890.5 12.918462 35.86293 957492
+    clean 0 3 regular 12893.0 11400.0 12.923527 11.37209 524499
+    clean 1 0 regular 13238.8 11050.2 13.288935 11.012991 534733
+    clean 1 1 summary 12890.3 38627.5 12.918077 38.601392 889586
+    clean 1 2 ja 12925.2 35445.9 12.95474 35.418046 964722
+    clean 1 3 regular 12912.6 11137.8 12.94277 11.109495 528966
+    clean 0 0 regular 13053.4 11294.5 13.103116 11.257209 530276
+    clean 0 1 summary 12902.9 39191.4 12.930952 39.164854 881228
+    clean 0 2 ja 12937.9 35854.7 12.967297 35.826861 957492
+    clean 0 3 regular 12872.8 11415.2 12.902351 11.387396 524499
+    clean 0 0 regular 13105.3 11220.9 13.153688 11.184906 530276
+    clean 0 1 summary 12979.3 39227.7 13.008279 39.200609 881228
+    clean 0 2 ja 12919.0 35763.5 12.948551 35.73574 957492
+    clean 0 3 regular 12914.0 11380.3 12.943256 11.352739 524499
+    clean 1 0 regular 13044.7 10957.0 13.093093 10.920346 534733
+    clean 1 1 summary 12894.6 38892.1 12.923253 38.86534 889586
+    clean 1 2 ja 12892.4 36360.6 12.923923 36.330963 964722
+    clean 1 3 regular 12880.5 11110.1 12.911786 11.080574 528966
+
+In position order mean generation fell by 260.95, 434.20, 471.15
+and 294.375 ms. Mean first T through DONE fell by 261.0, 433.3,
+471.7 and 294.9 ms. Paired wins on both were 4, 4, 3 and 4 of
+four. Keep omission for eligible private serial placement.
+First PP averaged 2507.1 vs 2498.3 tok/s including the 13238.8 ms
+sample. Group exchanges start after first PP. Repeat cold PP
+separately before attributing the difference. Subsequent PP means
+exceeded 2500 in both arms. Low acceptance generation remains
+below 80 tok/s. Next replay early exchange caps against resident
+misses and completed draft acceptance during request transitions.
+No change to production defaults, fixed confidence or the outstanding
+qualification and discrepancy checks in Serial equal-size exchange results.
