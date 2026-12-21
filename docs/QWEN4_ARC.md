@@ -39460,3 +39460,17 @@ Retain first rejection in full. The two prose traces save
 before correction overhead. More aggressive discounting
 trades away final C++ or other guards. Test 215 alone
 against grouped baseline. No speed claim.
+
+##### Rejected tail live build
+
+Verified 61b60cd613 inputs, recipe and products against
+7218920c7e after 0ec6c7b1a2. Removed 19 files (177089845 bytes)
+under lock from /tmp/strata-row-engine-ciovqofy. Retired
+the offline sweep. Independent host trial in MIT G25
+serial decode only. Capture potential tail IDs in the
+synchronous callback for T>=3 from window 16. Subtract
+1/16 for each occurrence after first rejection on low
+decisions before usage snapshot. Recompute independently
+from full routes. Keep PP, adaptation schedule, draft and
+all other service settings. Build published engine.py with
+retained overlay. Review at error or after timing.

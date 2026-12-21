@@ -33,7 +33,15 @@ static const char* route_path() {
     return path;
 }
 
+thread_local DecodeTail decode_tail{};
 void decode_routes(int layer,int n,const int32_t* ids,const int32_t* kind,const int32_t* slots) {
+    if(decode_tail.width) {
+        auto* tail=&decode_tail;
+        if(layer!=tail->layers || layer>=40 || n!=tail->width*8) std::abort();
+        // Rows 0 and 1 can never follow a rejected proposal.
+        for(int i=16;i<n;++i) tail->ids[layer][i-16]=uint8_t(ids[i]);
+        ++tail->layers;
+    }
     if(!route_path() || frozen) return;
     if(!slots || n<8 || n>64 || n%8 || layer<0 || layer>=40) std::abort();
     if(!used) {
