@@ -36104,3 +36104,20 @@ logical bytes 516758781952 vs isolated 453939873792, Japanese
 371597101056 vs 446240493568. Check the impact of prior
 placement on future cap and decay work. Keep this build for
 the immediate mixed speed comparison.
+
+##### Mixed serial timing
+
+After 2ac5ba136f keep the same binary, overlay and invocation
+as Mixed serial comparison with STRATA_ROW_MIXED_SPEED=1.
+Controller only. Clean report 1, PV 1, no detailed trace,
+replay or readback. Both retain the ROWEND delimiter and
+prefix owner count. Eight independent processes in 01101001
+order, 0 fixed, 1 omission. Four prompts each in previous
+order. Check previous IDs, hits, drafts, fresh input, loan
+and common settings. Stop on mismatch or fault. Separate
+first C++ from subsequent summary, Japanese and C++. Report
+all samples and PP independently. Require lower mean generation
+and first T through DONE and >=3/4 paired wins on both for
+each position for full mixed timing qualification. Complete
+even on speed loss. No change to first-request evidence.
+Review build after run.
