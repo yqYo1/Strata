@@ -39034,3 +39034,19 @@ Savings estimates 3.091 and 5.226 ms summary, 9.386 and
 run variation. Selecting by past loss scored worse than
 expanding alone at this edge. Do not claim a speedup or
 generalize across drafters. Keep other widths unchanged.
+
+##### Fourth proposal trial build
+
+Verified 04233a7cba source, recipe, products and 7ac2e9c1d7
+manifest after 88b9b6d3dc. Retired 19 files (177085233 bytes)
+under lock from /tmp/strata-row-engine-huwy21m6. Restore
+original prefix controller for repinning. Implement the one
+qualifying edge from Adjacent width forecast results as
+independent host code in the MIT G25 private serial path.
+Keep all PP choices, task settings and default policy.
+Compare estimated cost saved with foregone progress at
+observed price. Score both predictors online even on trimmed
+windows via verified fourth matches. Keep prior full width
+cost until next full verification. Limited recovery if costs
+shift without new full samples. Build at pushed HEAD with
+engine.py and retained overlay. Review on error or after trial.

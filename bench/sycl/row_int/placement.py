@@ -17,7 +17,7 @@ from observe import MODEL, PROFILE, WORK, assets, launch, request
 from run import ROOT, git
 from sweep import OVERLAY, READY, stamp
 
-REV="04233a7cbaf6a4babd053ed34eabc80d0b3b4d59"
+REV="2ff82e1a2191c489fa26f7cc0701af420ec685f1"
 PRODUCTS={
   "elementwise.dp.cpp": [
     56917,
@@ -25,7 +25,7 @@ PRODUCTS={
   ],
   "elementwise.dp.o": [
     345216,
-    "c25e7a8eb209305068484113ddbcec02dcebbc1c6ed2bf92673360decb2b4541"
+    "83a1ccfababa9914ac3261ae1e1303957c11d1bb0b9a2361c61fcc0d98273f77"
   ],
   "engine_device.o": [
     330368,
@@ -49,15 +49,15 @@ PRODUCTS={
   ],
   "expert_source.o": [
     477784,
-    "e88a1b6198ad3fda2e542d74fa2e99885c55c65b3b9add8366272e0b3becc35e"
+    "30614c57928c01c6bd7665d7a4cc23aa6d63f70cce6ce94772030b4bef81ca62"
   ],
   "generate.cpp": [
-    1022727,
-    "1dbfcf16bf4adf2a68d7269d72e7b8a2f9e43783d310aa8ac575f30d6fbcb5ca"
+    1021339,
+    "e2c3f94d122b9c748d51ad36957c8d3721e27beaeb68f4c8cb3394c46f0932a5"
   ],
   "generate.o": [
-    2394384,
-    "3e1e03f1afcd5d1ba833c81c9fe7b142638ef6642f8f95813ad1196a3d3ba5aa"
+    2392024,
+    "c5566e56741c7720fcdf309e1da8574188cd3cecc78affcc46bfd07881a95041"
   ],
   "prefill.cpp": [
     509685,
@@ -65,7 +65,7 @@ PRODUCTS={
   ],
   "prefill.o": [
     1425696,
-    "cb4efa1eec6e711131be7eb297b9cdc3052b11aa9e36e15bacb33f6c48daa199"
+    "14f0d75bacf2c8cf27c9c77f9fde29ccf53dc70b234c20bfeee4cf756e317b03"
   ],
   "qsa_prompt_attn_esimd.dp.cpp": [
     47880,
@@ -73,11 +73,11 @@ PRODUCTS={
   ],
   "qsa_prompt_attn_esimd.dp.o": [
     724064,
-    "32ced6b2e0dd6013924a15e18f2291bbaca5ed95d8573ce5064e10232ad8a5e8"
+    "35109acc0d3188d66ed6caf2f8195b3c0d3cd0cb6da9a6551aa9574e1288c2b4"
   ],
   "strata": [
-    167420360,
-    "71e9ee64662776b3a57b62b093135cfe8565df28b3dd7352144a70b4368b6dcd"
+    167420064,
+    "9356c9a57d05188a5bc9d8e4b33272a24dd33746dceb23ff5d2eaf6145566ab4"
   ],
   "sweep.o": [
     588704,
@@ -93,7 +93,7 @@ PRODUCTS={
   ],
   "verify.o": [
     949432,
-    "44aecb2e68500fe872b3e9b74ae6db7a37046c0abd9c919bf1a5f35d601954ce"
+    "5fa403a9361d4a8e2a9bbc40129c8475f10c9f06f94e19e410d7e2a9e1aa6aa2"
   ]
 }
 
@@ -323,9 +323,6 @@ def trial(profile,wire,cache=None,adapt=0,audit=False,native=False,swaps=96,prof
             child["STRATA_ROW_GROUPED_SLOTS"]="0"
         if launch_only:
             child["STRATA_ROW_MIXED_AUDIT"]="1"
-            child.pop("STRATA_ROW_GROUPED_SLOTS",None)
-            if adaptive:
-                child["STRATA_ROW_FORECAST"]="1"
         if grouped_trial and record_path:
             child["STRATA_QWEN4_RES_CHECK"]="1"
         if adaptive is not None:

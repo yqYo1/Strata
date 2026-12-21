@@ -74,3 +74,40 @@ struct WindowPolicy {
     }
 };
 }
+
+namespace row_engine {
+// Request-local fourth proposal trial. A shortened verification still
+// provides the greedy target for the omitted proposal after three hits.
+struct DecodeFourth {
+    int seen=0, hits=0, recent=0, history[20]{};
+    double expanding_loss=0, recent_loss=0;
+    long long time[9]{}, total=0;
+    int count[9]{}, progress=0, trims=0;
+
+    bool prefer_recent() const { return recent_loss<expanding_loss; }
+
+    bool shorten() const {
+        if(count[4]<20 || count[5]<20) return false;
+        double rate=prefer_recent() ? recent/20. : double(hits)/seen;
+        return double(time[5])/count[5]-double(time[4])/count[4] > rate*total/progress;
+    }
+
+    void finish(int natural,int width,int accepted,bool fourth,long long ns) {
+        ++count[width];
+        time[width]+=ns;
+        total+=ns;
+        progress+=1+accepted;
+        if(natural!=5) return;
+        trims+=width==4;
+        if(seen>=20) {
+            double a=double(hits)/seen-fourth, b=recent/20.-fourth;
+            expanding_loss+=a*a;
+            recent_loss+=b*b;
+        }
+        recent+=int(fourth)-history[seen%20];
+        history[seen%20]=fourth;
+        hits+=fourth;
+        ++seen;
+    }
+};
+}

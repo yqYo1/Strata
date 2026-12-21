@@ -175,75 +175,6 @@ def probe_check(api,record,route,data,log,position,full,arm):
     api.decode_route_check(route,record)
 
 
-
-def forecast(position,data,log,observe,series):
-    rows=re.findall(rb"^ROWFORECAST (.+)$",log,re.M)
-    if not observe:
-        check(not rows,"forecast leak")
-        return
-    d=re.findall(rb"^DONE .+$",data,re.M)[0].split()
-    n,_,_,forced,hits=map(int,re.findall(rb"^ROWAUTO (.+)$",log,re.M)[0].split())
-    check(n==len(rows) and n>1,"coverage")
-    samples=[]
-    for i,row in enumerate(rows):
-        w,h,f,x,ms=row.split()
-        w,h,f,x=map(int,(w,h,f,x))
-        check(0<=h<w<=8 and f in (0,1) and (not f or w==2) and float(ms)>0,"sample")
-        if i<n-1:
-            check((x==-1 if w in (1,8) else 0<=x<=int(h==w-1)),"adjacent prefix")
-        samples.append((w,h,f,x,float(ms)))
-    sequence=[s[:4] for s in samples]
-    residual=float(d[4])-sum(s[-1] for s in samples)
-    check(-0.1<=residual<=float(d[4])*.01 and series.setdefault(position,sequence)==sequence,
-          "time or schedule")
-    check(sum(w-1 for w,h,f,x in sequence)==int(d[7]) and
-          sum(h for w,h,f,x in sequence)==int(d[6]) and
-          0<=n+int(d[6])-int(d[1])<=1 and sum(f for w,h,f,x in sequence)==forced and
-          sum(h*f for w,h,f,x in sequence)==hits,"totals")
-    print("span",position,n,round(residual,4),hashlib.sha256(str(sequence).encode()).hexdigest(),flush=True)
-
-    # Score the current endpoint only after selecting from prior losses.
-    # The last proposal is lost on a trim only if all proposals hit.
-    cost=[0.]*9
-    count=[0]*9
-    progress=0
-    histories={}
-    losses={}
-    decisions={}
-    for w,h,f,x,ms in samples[:-1]:
-        for direction,hit in ((-1,int(h==w-1)),(1,x)):
-            alt=w+direction
-            if w<2 or alt<2 or alt>8:
-                continue
-            key=(w,f,direction)
-            history=histories.setdefault(key,[])
-            loss=losses.setdefault(key,[0.,0.,0.])
-            if len(history)>=20:
-                cumulative=sum(history)/len(history)
-                recent=sum(history[-20:])/20
-                use_recent=loss[1]<loss[0]
-                best=recent if use_recent else cumulative
-                if count[alt]>=20:
-                    # Positive saved time per choice at the past delivered rate.
-                    price=sum(cost)/progress
-                    delta=cost[alt]/count[alt]-cost[w]/count[w]
-                    stats=decisions.setdefault(key,[0]*6)
-                    take=direction*best*price>delta
-                    for j,value in enumerate((1,use_recent,take,take*hit,
-                                              take*delta,take*(direction*hit*price-delta))):
-                        stats[j]+=value
-                for j,p in enumerate((cumulative,recent,best)):
-                    loss[j]+=(p-hit)**2
-            history.append(hit)
-        count[w]+=1
-        cost[w]+=ms
-        progress+=h+1
-    for key,history in sorted(histories.items()):
-        scores=[round(v/(len(history)-20),6) for v in losses[key]] if len(history)>20 else []
-        print("edge",position,*key,len(history),sum(history),*scores,flush=True)
-        if key in decisions:
-            print("choice",position,*key,*(round(v,3) for v in decisions[key]),flush=True)
-
 def measure(selector,position,label,expected,data,log,begin,first,done,arm):
     line,=re.findall(rb"^DONE .+$",data,re.M)
     d=line.split()
@@ -279,9 +210,7 @@ def run(api,tasks,paths,baseline,folder):
             check(probe in ("full","cost") and clean and not host,"prefix settings")
         captures=[{} for _ in range(4)]
         configs={}
-        check(clean and not host and probe is None,"forecast comparison")
-        series={}
-        for arm in (0,1,1,0):
+        for arm in ((0,1,1,0,1,0,0,1) if clean and not full else (0,1)):
             api.verify()
             check(stamp(paths)==baseline,"assets")
             route=None if clean else folder/"decisions"
@@ -290,8 +219,7 @@ def run(api,tasks,paths,baseline,folder):
                 profile_time=not clean,pool_mode=4,confidence="0.4",reuse=True,readback=not clean,pv=1 if clean else 2,
                 chunk_case=2,loans={},cap_ple=True,gate=2,report=1 if clean else 2,words=2,upload=2,
                 first_stage=2,extension=0,short=3,empty=7,server=(3,configs,None,1,route,1 if probe else arm),launch_only=True)
-            check(child.get("STRATA_ROW_GROUPED_SLOTS") is None and
-                  child.get("STRATA_ROW_FORECAST")==("1" if arm else None),"selector")
+            check(child.get("STRATA_ROW_GROUPED_SLOTS")== (None if arm or probe else "0"),"selector")
             if probe and (arm or full):
                 route=folder/"prefix"
                 child["STRATA_ROW_ROUTE_FILE"]=str(route)
@@ -347,8 +275,7 @@ def run(api,tasks,paths,baseline,folder):
                                 probe_check(api,captures[position],route,data,err,position,full,arm)
                             else:
                                 check(b"ROWPREFIX " not in err,"probe leakage")
-                            measure(1,position,label,expected,data,err,begin,first,done,arm)
-                            forecast(position,data,err,arm,series)
+                            measure(1 if probe else arm,position,label,expected,data,err,begin,first,done,arm)
                         else:
                             audit(api,state,route,label,expected,data,err,references[label])
                     p.stdin.write(b"QUIT\n")
