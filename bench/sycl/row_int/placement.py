@@ -323,6 +323,10 @@ def trial(profile,wire,cache=None,adapt=0,audit=False,native=False,swaps=96,prof
             child["STRATA_ROW_GROUPED_SLOTS"]="0"
         if launch_only:
             child["STRATA_ROW_MIXED_AUDIT"]="1"
+            if os.getenv("STRATA_ROW_EARLY_TRIAL")=="1":
+                child.pop("STRATA_ROW_GROUPED_SLOTS",None)
+                if adaptive:
+                    child["STRATA_ROW_EARLY_CAP"]="1"
         if grouped_trial and record_path:
             child["STRATA_QWEN4_RES_CHECK"]="1"
         if adaptive is not None:
@@ -677,7 +681,7 @@ def regular(japanese=False):
 
 
 
-def verify_policy(log,windows,arm,n,report,loans):
+def verify_policy(log,windows,arm,n,report,loans,early=False):
     record,=re.findall(rb"^ROWAUTO (.+)$",log,re.M)
     print("auto",record.decode(),flush=True)
     steps=[tuple(map(int,v.split())) for v in re.findall(rb"^ROWRECENT (.+)$",log,re.M)]
@@ -695,7 +699,7 @@ def verify_policy(log,windows,arm,n,report,loans):
         h,t=map(sum,zip(*history[-16:]))
         high=i>=8 and h>=4*min(16,i) and h*20>=17*t
         every=1 if arm>=1 and high else 4
-        cap=96 if arm>=2 and high else 16
+        cap=96 if (arm>=2 and high) or (early and 16<=i<=128) else 16
         due=i%every==0
         high_count+=high
         scheduled+=due
@@ -811,32 +815,16 @@ def replay_usage(state,log,jobs,reads,misses,payload):
     if "scores" in state:
         environment["STRATA_ROW_MIXED_AUDIT"]="1"
         data.extend(state["scores"])
-    modes=()
-    if "scores" in state and state["span"]==35 and os.getenv("STRATA_ROW_CAP_SCREEN")=="1":
-        modes=(1,2,3,6,7)
-        environment["STRATA_ROW_CAP_SCREEN"]="1"
-        for mode in modes:
-            data.extend(state.get(mode,state["startup"]+bytes(40960)))
     result=subprocess.run([WORK/"usage_replay"],input=data,cwd=WORK,env=environment,
                           stdout=subprocess.PIPE,timeout=120,check=True)
     verify()
     if "scores" in state:
         line,raw=result.stdout.split(b"\n",1)
         fields=list(map(int,line.split()))
-        tail,raw=raw[81920:],raw[:81920]
         check(len(raw)==81920 and len(fields)==14 and fields[:8]==[
             state["span"],0,misses,jobs,reads,payload,len(moves),sum(m[4] for m in moves)],"mixed replay")
         state["after"],state["scores"]=raw[:40960],raw[40960:]
         print("replayed",fields,"next",hashlib.sha256(raw).hexdigest(),flush=True)
-        for mode in modes:
-            line,tail=tail.split(b"\n",1)
-            values=list(map(int,line.split()))
-            check(len(tail)>=81920 and len(values)==14 and values[:2]==[35,mode]
-                  and min(values)>=0 and values[3]<=values[4]<=values[2]
-                  and values[8]<=values[6],"cap screen")
-            state[mode],tail=tail[:81920],tail[81920:]
-            print("cap",*values[1:],flush=True)
-        check(not tail,"extra replay output")
         return
     rows=result.stdout.decode().splitlines()
     settings=[(state["span"],0)]

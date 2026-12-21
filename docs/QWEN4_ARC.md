@@ -36256,3 +36256,16 @@ work savings on both to reduce transfer. Adding reset to 2 or
 Select 2 for first live verification, reserve 6 to investigate
 transfer tradeoffs. No speed inference. Retire ce480429d0 and
 recover the simulation from Git for any later extension.
+
+##### Early cap live build
+
+Verified ce480429d0 source, rendered files and products after
+b7120fba1e under lock. Retired /tmp/strata-row-engine-zpia8j1e
+19 products 177077004 bytes. G25, overlay, opt and unified
+consumers unchanged. Restore exact replay from 368bd6cecb.
+Build engine.py as above with mode 2 in private serial automatic
+decode only, opt in STRATA_ROW_EARLY_CAP=1. Preserve explicit
+cap. STRATA_ROW_EARLY_TRIAL=1 in mixed controller keeps both
+arms grouped. Audit as 9f94af7873 without CAP_SCREEN. Require
+all previous guards plus exact control and simulated work vectors
+for every position. Review products on failure or after timing.

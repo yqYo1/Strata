@@ -18,6 +18,8 @@ struct WindowPolicy {
     int recent_hits=0, recent_proposals=0;
     bool high=false;
     const bool automatic;
+    const bool early_cap=std::getenv("STRATA_ROW_EARLY_CAP") &&
+                         std::getenv("STRATA_ROW_EARLY_CAP")[0]=='1';
     const bool audit=std::getenv("STRATA_ROW_CHECK_POLICY")!=nullptr;
 
     explicit WindowPolicy(bool eligible) : automatic(eligible && !setting) {}
@@ -40,7 +42,7 @@ struct WindowPolicy {
         high=size>=8 && recent_hits>=4*size && 20*recent_hits>=17*recent_proposals;
         wide+=high;
         if (!fixed_interval && interval>0) interval=high?1:4;
-        if (!fixed_cap && cap>0) cap=high?96:16;
+        if (!fixed_cap && cap>0) cap=(high || (early_cap && windows>=16 && windows<=128))?96:16;
         const int limit=ready && interval>0 && cap>0 && windows%interval==0 ? cap:0;
         batches+=limit!=0;
         if (audit) std::fprintf(stderr,"ROWRECENT %d %d %d %d %d %d %d %d\n",
