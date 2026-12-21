@@ -40091,3 +40091,17 @@ manifest after ca49e58f30. Retired 19 files (177125953 bytes)
 under lock from /tmp/strata-row-engine-ftkll0bk. Restore
 private trial changes. Retain G25 panel and overlay for
 four-row service, opt reference and unified fallback.
+
+##### Four-row busy decode build
+
+Contended row group results showed worst mean ratios
+0.8566 and 0.8433 for four vs two pairs. Evaluate exactly
+four uses of one CPU expert in a layer with at least six
+jobs. Reuse owned e890404248 dispatch around existing
+decode::expert<4>. No triple, PP, layout, drafter, GPU
+or other job changes. STRATA_ROW_BUSY_FOUR is private A/B
+only. Restore optional ab14d34785 decision buffer on both
+arms for diagnostics. Off during clean timing. Rebuild
+all private G25 units via engine.py at published HEAD.
+Retain for grouped mixed audit, conditional timing and
+failure localization. Review on failure or at comparison.
