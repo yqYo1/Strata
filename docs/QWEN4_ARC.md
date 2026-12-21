@@ -36427,3 +36427,61 @@ and first T through DONE must improve in mean with >=3/4 wins
 each on each low acceptance position. Both C++ positions require
 <=1% mean slowdown on both intervals. Report PP separately.
 Stop on guard failure, finish all on speed loss. Review at end.
+
+##### Miss-gated timing results
+
+3945479ad9 MIXED PASS. No exclusions. Grouped control then mode 6
+settings digests, followed by the Mixed serial timing results fields.
+
+    d84e9483514873efb3e072b08d9ba5f8e260f0d11561d47576fd43ea82220d5f
+    997058dfc6ed83262e99d16c058e5bf738cb0ced0da9190bd3abe88dfb308c88
+
+    clean 0 0 regular 13045.6 10918.3 13.094385 10.881649 534733
+    clean 0 1 summary 12908.4 38597.9 12.936597 38.571516 889586
+    clean 0 2 ja 12891.7 35352.4 12.922233 35.32472 964722
+    clean 0 3 regular 12970.4 11071.6 13.000009 11.043824 528966
+    clean 1 0 regular 13067.4 10990.5 13.116533 10.954071 534733
+    clean 1 1 summary 12961.6 36646.2 12.990106 36.619796 961077
+    clean 1 2 ja 12918.5 35459.9 12.948436 35.43172 967286
+    clean 1 3 regular 12903.1 11122.9 12.936823 11.090899 528966
+    clean 1 0 regular 13074.2 10899.5 13.12328 10.863258 534733
+    clean 1 1 summary 12894.5 36551.5 12.922636 36.525001 961077
+    clean 1 2 ja 12884.4 35472.4 12.914911 35.443586 967286
+    clean 1 3 regular 12898.1 11093.8 12.927963 11.065747 528966
+    clean 0 0 regular 13057.8 10970.1 13.105943 10.934417 534733
+    clean 0 1 summary 12892.7 38745.5 12.922202 38.717493 889586
+    clean 0 2 ja 12886.3 35502.6 12.915475 35.475295 964722
+    clean 0 3 regular 12875.1 11086.8 12.904661 11.058968 528966
+    clean 1 0 regular 13082.0 10926.8 13.131221 10.890311 534733
+    clean 1 1 summary 12933.9 36801.5 12.961889 36.775111 961077
+    clean 1 2 ja 12927.5 36107.8 12.957169 36.079941 967286
+    clean 1 3 regular 12896.8 11189.7 12.927552 11.160998 528966
+    clean 0 0 regular 13060.9 10936.5 13.109709 10.900921 534733
+    clean 0 1 summary 12923.0 38646.8 12.951317 38.620402 889586
+    clean 0 2 ja 12884.2 35610.8 12.913958 35.58321 964722
+    clean 0 3 regular 12889.5 11121.8 12.920626 11.09242 528966
+    clean 0 0 regular 13150.6 10952.9 13.199412 10.91694 534733
+    clean 0 1 summary 12905.2 38686.4 12.934039 38.659304 889586
+    clean 0 2 ja 12878.8 35361.2 12.908514 35.33326 964722
+    clean 0 3 regular 12895.6 11090.1 12.92518 11.062347 528966
+    clean 1 0 regular 13101.1 10902.1 13.150609 10.864965 534733
+    clean 1 1 summary 12914.0 36558.7 12.94185 36.532767 961077
+    clean 1 2 ja 12893.9 35463.5 12.923588 35.435643 967286
+    clean 1 3 regular 12868.8 11072.5 12.898329 11.044675 528966
+
+Reject mode 6. Mean generation deltas by position in ms
+-14.725, -2029.675, +169.15, +27.15. First T through DONE
+-15.33, -2029.01, +168.60, +26.19. Both C++ positions within
+1% slowdown. Summary wins 4/4 and Japanese 1/4 on both.
+Japanese paired generation differences +107.5, -30.2, +497.0,
++102.3 ms. Even the median is positive. PP means 2506,2539,
+2543,2539 vs 2505,2535,2539,2542. No PP path changes.
+A transient miss fraction alone did not select profitable
+exchanges reliably. Next compare repeated demand per candidate
+against displaced demand and requested transfer on ordered
+routes, including the actual changes in usage across requests.
+Keep the independently verified cache accounting as reference
+for further policy work in Git. No production or model adoption.
+Physical context, RESTORE, agent, replacement drafter, quality
+and prior discrepancy checks remain as in Serial equal-size
+exchange results.
