@@ -371,6 +371,9 @@ def sources():
                     if(d.layers || d.experts || d.failed || d.usage.size()!=10240 ||
                        host_res.size()!=10240 || d.host_res!=host_res.data() || !pending.empty() ||
                        from_sfx || chain_n || !fol.empty() || !draft_on) throw std::logic_error("paired setup");
+                    // PLE advances in place even without verifier commit.
+                    const size_t history_bytes=paired_hist.size()*sizeof(float);
+                    ver.stream()->memcpy(paired_hist.data(),ss.ple.hist,history_bytes).wait_and_throw();
                     const auto slots=host_res;
                     const auto usage=d.usage;
                     const auto misses=d.cache_refused;
@@ -396,6 +399,7 @@ def sources():
                                      after.pool-before.pool,after.run-before.run,
                                      (long long)(after.misses-before.misses),(long long)(after.entries-before.entries));
                         std::copy(usage.begin(),usage.end(),d.usage.begin());
+                        ver.stream()->memcpy(ss.ple.hist,paired_hist.data(),history_bytes).wait_and_throw();
                         d.cache_hits=before.hits;
                         d.cache_refused=misses;
                         d.layers=0;
@@ -436,6 +440,12 @@ def sources():
                 (*paired!='0' && *paired!='1') || paired[1] || std::getenv("STRATA_ROW_ROUTE_FILE")))
                  throw std::logic_error("paired verifier requires serial T8");
              int visits[9]{};
+             std::vector<float> paired_hist;
+             if(paired) {
+                 if(!ss.ple.hist || ss.ple.hist!=ss.ple_hist || !ver.stream()->is_in_order())
+                     throw std::logic_error("paired PLE history");
+                 paired_hist.resize(strata::kernels::NG_HIST*strata::kernels::NG_HC_DIM);
+             }
              const bool probe_prefix=std::getenv("STRATA_ROW_PREFIX_PROBE")!=nullptr;
              if(probe_prefix && (!row_policy.automatic || !std::getenv("STRATA_ROW_ROUTE_FILE")))
                  throw std::logic_error("prefix probe requires serial row routes");

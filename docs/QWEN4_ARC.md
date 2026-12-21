@@ -39222,3 +39222,14 @@ history advance in verify.cpp 1245. Normal commit selects
 hist_snap_ at 2592. Extra uncommitted trials need explicit
 history restoration. Rebuild after fix and repeat both arms.
 No conclusion about normal decoding or earlier discrepancies.
+
+##### Restored history pair build
+
+Verified d98856a241 recipe and products against fa197a52d1
+after 621591ab7d. Retired 19 files (177097407 bytes) from
+/tmp/strata-row-engine-ny803h4b under lock. Save the
+complete normalized PLE history on the serial verifier
+queue before the pair and restore after each trial outside
+the timed region. This also drains preceding work. Build
+at pushed HEAD as in Same prefix verifier build. Repin
+and repeat unchanged comparison gates. Review at stop.
