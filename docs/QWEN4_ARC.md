@@ -39493,3 +39493,61 @@ and subsequent positions separate. Require lower mean and
 first T to DONE. C++ both clocks and prompt and first T at
 all positions within 1% mean regression. Stop on error.
 No deployment claim. Review at failure or completion.
+
+##### Rejected tail live results
+
+d8a8430c0a passed eight audits. All control and 215 vectors
+match 7218920c7e, every swap replayed, prior replies and
+draft decisions matched. All PP (2944 each), CPU and packed
+checks passed. Audit then clean settings per arm. Columns
+as Single range decode results. All 32 clean ID, residency
+and work checks passed.
+
+    settings 3 2 9330d04e39f3e6b0005c2d48a4b36a309c8d1118436f1c891ae6c7781ae7f396
+    settings 3 2 26cfd771f5d06d60b1612ab01182f5e5810b77be6e31b1f2837737b642764471
+    settings 3 1 f663ea8b200da83b64064e91a93102681437f4722df78cc82208a35f7461dd01
+    settings 3 1 6e37be08fb485acafd83ce8d0b037a28ac63e2840a657449f494bb4f1a6c8c84
+    clean 0 0 regular 13090.0 10987.6 13.139146 10.950817 534733
+    clean 0 1 summary 12982.3 38993.3 13.010347 38.9669 889586
+    clean 0 2 ja 12903.0 35621.2 12.932825 35.593075 964722
+    clean 0 3 regular 12908.9 11234.7 12.947194 11.198169 528966
+    clean 1 0 regular 13123.7 11113.0 13.17447 11.074715 534733
+    clean 1 1 summary 12931.8 39053.0 12.960091 39.02632 889644
+    clean 1 2 ja 12914.2 36035.0 12.944844 36.006154 964739
+    clean 1 3 regular 12900.2 11154.4 12.930481 11.126137 528981
+    clean 1 0 regular 13073.0 10931.9 13.121068 10.896158 534733
+    clean 1 1 summary 12903.2 39094.4 12.93098 39.06823 889644
+    clean 1 2 ja 12933.4 35460.3 12.963194 35.432302 964739
+    clean 1 3 regular 12896.7 11121.0 12.927279 11.092928 528981
+    clean 0 0 regular 13145.6 10968.2 13.194852 10.931461 534733
+    clean 0 1 summary 12964.8 39146.0 12.992804 39.119653 889586
+    clean 0 2 ja 12906.8 35821.6 12.938187 35.793604 964722
+    clean 0 3 regular 12891.4 11189.7 12.923862 11.160229 528966
+    clean 1 0 regular 13119.7 10951.9 13.168681 10.915581 534733
+    clean 1 1 summary 12948.9 39075.2 12.976621 39.049282 889644
+    clean 1 2 ja 12888.5 35604.7 12.919833 35.57586 964739
+    clean 1 3 regular 12899.7 11144.8 12.930438 11.115846 528981
+    clean 0 0 regular 13065.9 10987.8 13.113669 10.95244 534733
+    clean 0 1 summary 12911.4 40027.3 12.954797 39.986116 889586
+    clean 0 2 ja 12913.5 35922.8 12.946725 35.892479 964722
+    clean 0 3 regular 12897.9 11185.2 12.928164 11.15665 528966
+    clean 0 0 regular 13087.3 10932.7 13.13652 10.89529 534733
+    clean 0 1 summary 12921.4 38662.3 12.949456 38.636141 889586
+    clean 0 2 ja 12910.7 35556.3 12.95205 35.516757 964722
+    clean 0 3 regular 12919.0 11144.2 12.949409 11.115536 528966
+    clean 1 0 regular 13090.7 10940.6 13.140087 10.903895 534733
+    clean 1 1 summary 12925.2 38973.0 12.954133 38.946305 889644
+    clean 1 2 ja 12919.9 35525.7 12.949848 35.497482 964739
+    clean 1 3 regular 12938.1 11158.0 12.983407 11.114421 528981
+
+Mean generation differences ms +15.275, -158.325, -74.050,
+-43.900 with 2/2/3/3 wins. First T through DONE +15.085,
+-154.668, -71.029, -45.313 with 2/2/3/4 wins. Prompt,
+first T and C++ guards pass. Japanese passes. Summary fails.
+Its 40027.3 ms control vs 39075.2 trial pair saves more
+than the aggregate of all four pairs. Retain every sample.
+The 0.016% logical byte reduction alone does not explain
+the observed mean. No general speed claim. Keep current
+equal row weighting. Next address CPU work per expert.
+Preserve prior
+divergence, quality, context and model qualification holds.
