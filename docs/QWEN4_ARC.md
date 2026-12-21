@@ -36902,3 +36902,69 @@ on generation and first T through DONE. Require lower means
 and >=3/4 wins each on both low positions, <=1% mean slowdown
 on each C++ interval. Report PP separately. Stop on guard
 failure, finish all on speed loss and review at end.
+
+##### Short gate timing results
+
+4b30fe912f MIXED PASS. No exclusions. Settings digests then
+Mixed serial timing results fields. Arm 0 grouped control,
+arm 1 four-block short gate.
+
+    e39f63d776ff13a83fc38426196566f96db48700255aeafe2850127c3e6255d0
+    9006f186404558f9746bcd74ab964781510bb6bc79fdb9780bca16a88bbdd4f9
+
+    clean 0 0 regular 13045.0 10967.4 13.093388 10.930537 534733
+    clean 0 1 summary 12901.3 38642.1 12.930021 38.61511 889586
+    clean 0 2 ja 12889.4 35413.7 12.923854 35.381136 964722
+    clean 0 3 regular 12926.3 11155.8 12.957042 11.126889 528966
+    clean 1 0 regular 13043.7 10958.2 13.092123 10.921506 534733
+    clean 1 1 summary 12888.3 38548.8 12.916967 38.522252 889586
+    clean 1 2 ja 12891.1 35397.1 12.920199 35.369769 964722
+    clean 1 3 regular 12898.1 11106.3 12.928027 11.078347 528966
+    clean 1 0 regular 13099.9 10944.4 13.148792 10.908029 534733
+    clean 1 1 summary 12924.2 38597.3 12.952514 38.570858 889586
+    clean 1 2 ja 12887.1 35397.4 12.917502 35.368905 964722
+    clean 1 3 regular 12887.9 11067.8 12.917701 11.039775 528966
+    clean 0 0 regular 13073.8 10896.9 13.122749 10.860281 534733
+    clean 0 1 summary 12917.0 38586.1 12.947766 38.560188 889586
+    clean 0 2 ja 12897.3 35444.9 12.927105 35.416822 964722
+    clean 0 3 regular 12888.3 11059.6 12.91937 11.031233 528966
+    clean 1 0 regular 13086.5 10981.2 13.135186 10.94484 534733
+    clean 1 1 summary 12894.1 38654.4 12.92207 38.628644 889586
+    clean 1 2 ja 12907.5 36394.1 12.937185 36.366662 964722
+    clean 1 3 regular 12906.3 11080.5 12.935959 11.052624 528966
+    clean 0 0 regular 13102.4 10924.0 13.150756 10.88749 534733
+    clean 0 1 summary 12927.9 38593.3 12.955739 38.567278 889586
+    clean 0 2 ja 12899.5 35378.8 12.92885 35.351275 964722
+    clean 0 3 regular 12880.7 11118.4 12.910825 11.090331 528966
+    clean 0 0 regular 13087.9 10948.1 13.136852 10.911486 534733
+    clean 0 1 summary 12909.4 38589.5 12.936923 38.563502 889586
+    clean 0 2 ja 12890.5 35413.6 12.921808 35.386113 964722
+    clean 0 3 regular 12887.7 11070.8 12.91892 11.042007 528966
+    clean 1 0 regular 13083.7 10931.7 13.132524 10.895279 534733
+    clean 1 1 summary 12947.8 38523.0 12.975918 38.496704 889586
+    clean 1 2 ja 12877.9 35344.5 12.921848 35.302358 964722
+    clean 1 3 regular 12873.7 11085.9 12.903306 11.057944 528966
+
+Mean candidate minus control generation ms, first T to DONE ms,
+wins on each clock in position order.
+
+    regular   +19.775  +19.965  2/4
+    summary   -21.875  -21.905  2/4
+    ja       +220.525 +218.087  3/4
+    returning -16.025  -15.442  2/4
+
+Both regular guards passed. Summary failed reproducibility,
+Japanese failed both means including a 1015.3 ms loss in pair
+three with unchanged work counts. Cause unresolved. Reject the
+unroll. PP means within 1 tok/s at each position, no PP selection.
+Same qualification holds as Miss-gated timing results.
+
+Next examine short verifier cost per committed token. Compare
+cumulative and recent acceptance on completed verifications,
+stratifying by offered length to check censoring from short
+proposals. The Common server policy comparison forecast errors
+favor cumulative for both prose inputs and recent for regular
+on both selector packs. Do not select by task or assume independent
+token hits. Check recovery and startup with the same policy before
+changing the fixed confidence threshold. Independent training
+and server transfer remain unverified.
