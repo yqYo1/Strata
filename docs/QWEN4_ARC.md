@@ -38043,3 +38043,20 @@ against 6eb3128688 after 72e761efe8. Removed 19 files totalling
 Keep the greedy audit observer and its manifest for the cumulative
 versus recent selector comparison. Repin on rebuild. Keep G25 and
 overlay for short verifier service, opt and unified fallback.
+
+##### Single range decode build
+
+Short verifier attribution shows 8.50/12.05 ms CPU service
+on summary T2/T3. The last grouped audit (6eb3128688)
+had 15178/20951 split calls on summary/Japanese. Test one
+range per split batch to remove one pool publication and
+global join. No assumption that barriers dominate. G16 used
+different weights and tasks. Independently authored row-v1
+decode only, with the existing MIT Niko pool's ascending
+mode 8 claims. Preserve outer parked waits, completion before
+doorbell, all FP order and PP. Six producers then six consumers
+with per-expert acquire/release and bounded stall failure.
+Compare fixed order first. Ready order is a separate decision.
+Private G25 engine.py at published HEAD as Marginal second
+proposal diagnostic. Review after mixed audit and matched
+comparison or on failure.
