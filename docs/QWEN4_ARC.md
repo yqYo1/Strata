@@ -38534,3 +38534,31 @@ rank within the reply and count differing printed records
 against the first per position. Scores are diagnostic only,
 never control inputs. Inspect before retirement. No speed
 or fault classification from rounded scores.
+
+##### Mixed work group margin results
+
+7dc3e7a47f passed 16 diagnostic requests. Same ordered
+route digests and reported window offsets as 30baec0322. Within each
+position all four LP records matched at every token to
+six decimals. Columns position, token count, LP digest,
+changed records, gap at 99, minimum over first 100,
+its offset and number of gaps no larger than gap 99.
+
+    0 1805 5e3d0a04ab5f0e44d40fd159113f05f7a1832222746ae2cf0a29f7fe38bd5c06 0 0.155292 0.155292 99 1
+    1 2892 ccc88c5b13adfd4fb6973077fb69e206ec71cc695eb1e584fd72f473ca48b6e1 0 14.337891 0.135242 52 2393
+    2 2791 fbde7f9c01a53d583e455d28f879cbb8bcf6d25740475d104ca1110149f069e5 0 12.956394 0.112332 27 2087
+    3 1805 5e3d0a04ab5f0e44d40fd159113f05f7a1832222746ae2cf0a29f7fe38bd5c06 0 0.155292 0.155292 99 1
+
+For the repeated C++ prefix, offset 99 is the unique
+minimum over the entire reply. On those logits a change
+of greedy winner requires a relative shift of at least
+about 0.15529 between the winner and a competitor. A
+final tie alone cannot explain it. Earlier accumulation,
+routing changes and timing faults remain open. No LP or
+route record exists for the failed request. Neither observer
+reproduced that failure. Do not infer interchangeability
+with the prior shape-dependent run from the output alone.
+Keep the original speed stop. Retire all four-way trial
+changes. Prior 65/73 hit, 1807 and model holds remain.
+Next localization needs a low-overhead record of the
+offset 99 score pair and route prefix on recurrence.
