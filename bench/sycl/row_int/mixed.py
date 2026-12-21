@@ -175,58 +175,6 @@ def probe_check(api,record,route,data,log,position,full,arm):
     api.decode_route_check(route,record)
 
 
-
-
-
-def paired(position,log,arm,series):
-    from statistics import mean,median
-    rows=re.findall(rb"^ROWPAIR (.+)$",log,re.M)
-    checks=re.findall(rb"^ROWMATCH (.+)$",log,re.M)
-    counts=({3:4,5:1,8:222},{3:257,5:95,8:60},{3:223,5:64,8:84})[position%3]
-    check(len(rows)==len(checks)==2*sum(counts.values()),"probe coverage")
-    bins={t:[] for t in counts}
-    order=[]
-    for j in range(0,len(rows),2):
-        pair=[]
-        for k in range(2):
-            f=rows[j+k].split()
-            p,t,step,w=map(int,f[:4])
-            if not k:
-                order.append((p,t))
-            check((p,t)==order[-1] and t in counts and step==k and
-                  w==t-1+(k^((len(bins[t])+arm)%2)),"probe order")
-            wall,wait,pool,run=map(float,f[4:8])
-            jobs,entries=map(int,f[8:])
-            check(0<run<=pool+.01 and 0<wait and wait+pool<=wall+.01 and
-                  0<jobs<=entries<=w*320,"probe accounting")
-            pair.append((w,wall,wait,pool,run,jobs,entries))
-            mp,mt,mw,diff,sets,out=map(int,checks[j+k].split())
-            check((mp,mt,mw)==(p,t,t-1+k) and 0<=sets<=diff<=40*mw and 0<=out<=mw,"match coverage")
-            if diff or out:
-                print("divergence",position,arm,mp,mt,mw,diff,sets,out,flush=True)
-            check(not out and not sets and (not k or not diff),"routing or output")
-        bins[t].append(pair)
-    check(all(a[0]<b[0] for a,b in zip(order,order[1:])) and
-          series.setdefault(("order",position),order)==order,"position coverage")
-    print("positions",position,arm,len(order),hashlib.sha256(str(order).encode()).hexdigest(),flush=True)
-    for t,items in sorted(bins.items()):
-        check(len(items)==counts[t],"width count")
-        if not arm:
-            series[position,t]=items
-            continue
-        other=series[position,t]
-        for step in range(2):
-            deltas=[]
-            for a,b in zip(other,items):
-                short,long=sorted((a[step],b[step]))
-                check(short[0]+1==long[0]==t and
-                      sorted(a)[0][-2:]==sorted(b)[0][-2:] and
-                      sorted(a)[1][-2:]==sorted(b)[1][-2:],"matched jobs")
-                deltas.append([short[1],long[1],*(y-x for x,y in zip(short[1:],long[1:]))])
-            print("paired",position,t,step,len(items),
-                  *(round(mean(v),5) for v in zip(*deltas)),
-                  round(median(r[2] for r in deltas),5),sum(r[2]>0 for r in deltas),flush=True)
-
 def measure(selector,position,label,expected,data,log,begin,first,done,arm):
     line,=re.findall(rb"^DONE .+$",data,re.M)
     d=line.split()
@@ -262,9 +210,7 @@ def run(api,tasks,paths,baseline,folder):
             check(probe in ("full","cost") and clean and not host,"prefix settings")
         captures=[{} for _ in range(4)]
         configs={}
-        check(clean and not host and probe is None,"pair comparison")
-        series={}
-        for arm in (0,1):
+        for arm in ((0,1,1,0,1,0,0,1) if clean and not full else (0,1)):
             api.verify()
             check(stamp(paths)==baseline,"assets")
             route=None if clean else folder/"decisions"
@@ -273,8 +219,7 @@ def run(api,tasks,paths,baseline,folder):
                 profile_time=not clean,pool_mode=4,confidence="0.4",reuse=True,readback=not clean,pv=1 if clean else 2,
                 chunk_case=2,loans={},cap_ple=True,gate=2,report=1 if clean else 2,words=2,upload=2,
                 first_stage=2,extension=0,short=3,empty=7,server=(3,configs,None,1,route,1 if probe else arm),launch_only=True)
-            check(child.get("STRATA_ROW_GROUPED_SLOTS") is None and
-                  child.get("STRATA_ROW_PAIRED")==str(arm),"selector")
+            check(child.get("STRATA_ROW_GROUPED_SLOTS")== (None if arm or probe else "0"),"selector")
             if probe and (arm or full):
                 route=folder/"prefix"
                 child["STRATA_ROW_ROUTE_FILE"]=str(route)
@@ -330,8 +275,7 @@ def run(api,tasks,paths,baseline,folder):
                                 probe_check(api,captures[position],route,data,err,position,full,arm)
                             else:
                                 check(b"ROWPREFIX " not in err,"probe leakage")
-                            measure(1,position,label,expected,data,err,begin,first,done,arm)
-                            paired(position,err,arm,series)
+                            measure(1 if probe else arm,position,label,expected,data,err,begin,first,done,arm)
                         else:
                             audit(api,state,route,label,expected,data,err,references[label])
                     p.stdin.write(b"QUIT\n")

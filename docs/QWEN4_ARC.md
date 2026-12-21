@@ -39337,3 +39337,12 @@ the fourth. T3 minus T2 costs 4.482/3.345 ms, of which
 No DRAM or GPU saturation inference. Prioritize reducing
 CPU expert work per short verification and compare clean
 generation separately. No change to open qualification holds.
+
+##### Same prefix artifact review
+
+Verified e5f9d2364d source, recipe and products against
+a655b8b658 after eb81a8324f. Removed 19 files (177093802
+bytes) from /tmp/strata-row-engine-pgeedfy_ under lock.
+Restored uninstrumented verifier and prefix controller.
+No throughput milestone. Keep G25 panel and overlay for
+short-window expert work, opt reference and unified fallback.
