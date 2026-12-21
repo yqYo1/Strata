@@ -123,20 +123,6 @@ static void whole(void* data,int i) noexcept {
     rows(b,{i,0,b.jobs[i].nt});
 }
 
-// Decode-only whole jobs. Keep the reference worker for the pool audit.
-static void decode_triple(void* data,int i) noexcept {
-    auto& b=*static_cast<Batch*>(data);
-    auto& j=b.jobs[i];
-    if(j.nt!=3) return whole(data,i);
-    try {
-        decode::Workspace w;
-        float x[3*2048],y[3*2048];
-        for(int t=0;t<3;++t) std::memcpy(x+t*2048,j.nact[t],2048*sizeof(float));
-        decode::expert<3>({j.blob,Layout::stride(b.layer)},b.layer,rotations,x,y,w);
-        for(int t=0;t<3;++t) std::memcpy(j.out[t],y+t*2048,2048*sizeof(float));
-    } catch(...) { b.failed.store(true); }
-}
-
 static void scheduled(void* data,int i) noexcept {
     auto& b=*static_cast<Batch*>(data);
     rows(b,b.tasks[i]);
@@ -284,15 +270,7 @@ bool serve(cpu::ExpertPool& pool,int layer,cpu::ExpertJobMulti* jobs,int count) 
     batch.jobs=jobs;
     if(mode==4) {
         if(count<=3) split_columns(pool,batch,count,audit);
-        else {
-            static const bool triple=std::getenv("STRATA_ROW_TRIPLE")!=nullptr;
-            pool.run_range(count,triple?decode_triple:whole,&batch);
-            if(triple && audit) {
-                int width3=0;
-                for(int i=0;i<count;++i) width3+=jobs[i].nt==3;
-                if(width3) std::fprintf(stderr,"ROWTHREE %d %d\n",layer,width3);
-            }
-        }
+        else pool.run_range(count,whole,&batch);
         if(audit && !batch.failed.load()) {
             for(int i=0;i<count;++i) batch.tasks[i]={i,0,jobs[i].nt};
             if(!compare(pool,batch,count,count)) return false;

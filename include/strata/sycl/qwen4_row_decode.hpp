@@ -151,9 +151,9 @@ struct alignas(64) Workspace {
 template<int rows>
 inline void project_rows(const Projection& p, Workspace& w, float* output,
                          const int8_t* a, const float* steps) {
-    static_assert(rows >= 1 && rows <= 4);
-    if constexpr(rows==2 || rows==3) {
-        auto fn = p.bits==6 ? project<true,true,rows> : project<false,true,rows>;
+    static_assert(rows == 1 || rows == 2 || rows == 4);
+    if constexpr(rows==2) {
+        auto fn = p.bits==6 ? project<true,true,2> : project<false,true,2>;
         fn(p.k,p.n,p.low,p.high,p.tags,a,w.dot);
     } else {
         auto fn = rows==4 ? decode_four : decode_packed;
@@ -216,7 +216,7 @@ inline void prepared_expert(std::span<const uint8_t> record, int layer, std::spa
 template<int rows>
 inline void expert(std::span<const uint8_t> record, int layer, std::span<const float> signs,
                    std::span<const float> input, std::span<float> output, Workspace& work) {
-    static_assert(rows == 1 || rows == 3 || rows == 4);
+    static_assert(rows == 1 || rows == 4);
     if(layer<0 || layer>=Layout::layers || signs.size()!=Layout::sign_count || input.size()!=rows*2048 || output.size()!=rows*2048)
         throw std::invalid_argument("row-v1 decode shape");
     const auto* s=signs.data()+layer*(2048+512);

@@ -37936,3 +37936,18 @@ Retire the three-row and sibling experiments. Retain only
 opt-in Linux observation for the next short decode CPU
 service diagnostic. Keep device-notification waits, mixed
 route divergence and outstanding model qualification open.
+
+##### Three-row CPU artifact review
+
+Verified 43eb84828c source, recipe, generated files and
+binary against the placement manifest at e1c051690c.
+Removed 19 files (177103212 bytes) under lock from
+/tmp/strata-row-engine-7lhagbke. Reverted all CPU engine
+changes and diagnostic affinity code. Retain the scheduler
+observer from 4cb23cf3ed in mixed.py for future attribution
+with STRATA_ROW_HOST_DIAGNOSTIC=1 on the five-worker Linux
+fixture. Keep it off for speed comparisons. CSV uses per
+request prompt and generation rates averaged within arm
+and position, replication separate. Retain G25 and overlay
+for the next verifier and CPU service comparison with opt
+reference and unified fallback.
