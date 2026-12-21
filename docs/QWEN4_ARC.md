@@ -36399,3 +36399,31 @@ and usage_replay
 104120 b0f8f452d96fd68870ab94b7fb34f0cb6a230f0057469892ec18c6e2ec00ae7a.
 Run Miss-gated admission build audit once at published HEAD,
 grouped control then mode 6. No timing from audit.
+
+##### Miss-gated audit results and timing plan
+
+9bb21d2be7 MIXED PASS. All 5436 completed verification counters
+matched independent routes, all work vectors matched grouped
+control and mode 6 in Adaptation replay results. Same IDs,
+drafts and PP checks. Control and candidate settings followed
+by four candidate final state digests.
+
+    c62666bf669f54ec7c671ec7321ee16045ca37d16c4b6a68e6a45f35de9bc8a0
+    73b03473e4480ec69c3c11c5b20d420fccabe204308e352cb00f6ae5903dc539
+    3237475f0740a08b9b13c2e435128483b2ce26d2b123c2477130eb02d169b8c4
+    1e6b26fa0a77a6b9558491ab764aa67bcd7b68688951d6190769a526b289559e
+    35e49fb2e5f8da6726d6e0399a2ad5e5e835bdfdbefaf8034d91dee872a6a8ab
+    ba967383a21cf3d6588537a78172cbec4c28c84e6a67f7b2afa2e182d8554846
+
+Candidate changed retained owners 0,1123,1258,1269 and applied
+4460,5712,4627,4693. Pending 96,0,0,96. Readbacks 226,278,
+285,226. No timing inference from audit.
+
+Run same build and invocation plus STRATA_ROW_MIXED_SPEED=1
+using Early cap live audit results and timing plan unchanged
+except mode 6 replaces 2, MISS_TRIAL replaces EARLY_TRIAL.
+Order 01101001, compare against grouped control. Both generation
+and first T through DONE must improve in mean with >=3/4 wins
+each on each low acceptance position. Both C++ positions require
+<=1% mean slowdown on both intervals. Report PP separately.
+Stop on guard failure, finish all on speed loss. Review at end.
