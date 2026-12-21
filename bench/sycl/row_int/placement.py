@@ -17,7 +17,7 @@ from observe import MODEL, PROFILE, WORK, assets, launch, request
 from run import ROOT, git
 from sweep import OVERLAY, READY, stamp
 
-REV="26c68846ffa5783ff327d995966ec35c1ca56f1a"
+REV="e5f9d2364db2cda319a6e0c59aee26b0eeb4fb14"
 PRODUCTS={
   "elementwise.dp.cpp": [
     56917,
@@ -25,7 +25,7 @@ PRODUCTS={
   ],
   "elementwise.dp.o": [
     345216,
-    "7e3ecc38fc992c1cd05f9f7e9e79a73f0b758a2498b13df46f9790060d531e84"
+    "862c37d3849648bed39d523f851df913468f8612b066defddfce53bb0fe88549"
   ],
   "engine_device.o": [
     330368,
@@ -49,15 +49,15 @@ PRODUCTS={
   ],
   "expert_source.o": [
     477784,
-    "b2b3fd98b0d1dfbb270277c7fce94b2cc3af6d675ea313ad1bf0dc863336fe4f"
+    "486cafb0e69d48fd83f2e68824229a567a5769226f84c60d5766096928911ad8"
   ],
   "generate.cpp": [
-    1026208,
-    "abed2ead6d1d2a99f18c4696c66bb3b776e41f9254e31d2e11f58e05e5190ad2"
+    1027024,
+    "8f8bb467084e169ddbf992d3e40292c778c8aced5c263160d489e267ccf104e9"
   ],
   "generate.o": [
-    2401416,
-    "36352852f15d22dc69bd519100f2d941b52e3748d7c1d1b0ea18172984abab20"
+    2398624,
+    "846cd483738c2cee7b059213aa3ace3ebf73c3e3992063657196eb5cdb501026"
   ],
   "prefill.cpp": [
     509685,
@@ -65,7 +65,7 @@ PRODUCTS={
   ],
   "prefill.o": [
     1425696,
-    "c87c062e1f1f4ae54bc9eebe6fe579904acba0eec9e315c18cbd5c4ed2310a65"
+    "31a697e08a9bba404cd6a5937aacb826fa10f39690204d83ab4eca68a5b4187d"
   ],
   "qsa_prompt_attn_esimd.dp.cpp": [
     47880,
@@ -73,11 +73,11 @@ PRODUCTS={
   ],
   "qsa_prompt_attn_esimd.dp.o": [
     724064,
-    "e67cc8867fc291e68db653c3e0ce7e2d58d3bf1b76d9e834127671af6ad2521b"
+    "f8187eeb1f82d8660d799fb888f013d2f3d27e3ebefe141641667e4e1fff456b"
   ],
   "strata": [
-    167424360,
-    "ebde08996fe494c78ac4280fa859053df7a5c2affecec57005e0317e380cf95a"
+    167420264,
+    "8d339c32860a0d263ed749bb37761d86c1e24ce6264d78ec7351fc9c096161fd"
   ],
   "sweep.o": [
     588704,
@@ -93,7 +93,7 @@ PRODUCTS={
   ],
   "verify.o": [
     949432,
-    "daea57be14e11da426d9822aae949f4c9b1e6f48188dd07b12f8f5517f0b3d8b"
+    "e433d0af8515da5e51ba51a627dce3d09792fb6c96a2b8c81602442b44eb25cf"
   ]
 }
 

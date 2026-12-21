@@ -39263,3 +39263,11 @@ bytes) from /tmp/strata-row-engine-mv_qwk5m under lock.
 Also preserve QSA raw tails using session checkpoint sizes.
 Repeat Restored history pair build and comparison with
 unchanged gates. Review on failure or completion.
+
+##### Complete tail pair comparison
+
+e5f9d2364db2cda319a6e0c59aee26b0eeb4fb14 strata 167420264 8d339c32860a0d263ed749bb37761d86c1e24ce6264d78ec7351fc9c096161fd
+STRATA_ROW_MIXED_SPEED=1 STRATA_ROW_MIXED_AUDIT=1 STRATA_ROW_OVERLAY=/home/yayoi/.local/share/strata-sycl/models/qwen4-35b-a3b/Unbound-Q4_K_M/row-mmap-bondn7mq STRATA_ROW_OBSERVER=/tmp/strata-row-engine-pgeedfy_ STRATA_ROW_CAPACITY=common STRATA_ROW_COMPARE_DECAY=1 STRATA_ROW_USAGE_REPLAY=1 /usr/bin/python3 -IB bench/sycl/row_int/placement.py $(git rev-parse HEAD)
+
+Repeat Same prefix comparison at pushed HEAD, same order,
+coverage, correctness and stopping rules. No speed claim.
