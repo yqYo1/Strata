@@ -37474,3 +37474,28 @@ word against 877cec2c4d, exact IDs and other prior guards.
 Stop at first mismatch and retain changed route bytes only
 for immediate divergence localization. If no reproduction,
 preserve original failure. No speed use. Review at end.
+
+##### First route results and independent paired replication
+
+69e7a6752c MIXED PASS 01101001. Every run gave the same
+IDs, initial table and decisions below, 9400 layer calls,
+534733/582080, 1805 generated, 1570/1584. No divergent file.
+
+    9b3a1eb322ee68b23b719413ead6962de3a8a4da319722b23886a732eba34f6a
+    49ce31d7a9e77001c34cb7310d5232382689fbbb1e984425d375b521fe25ef61
+    e0b0054cae8fe051d188098a416fb8bbf5f5d6f19e55b32c249f182fd55aa613
+
+Usage accumulation in expert_source.cpp uses ordered CPU
+increments from mapped IDs. Serial adaptation snapshots usage,
+joins before advancing and applies pending tables before
+verification. Recorder timing may mask a difference. No
+evidence to classify 73 hits as rounding, race or a kernel
+effect. Original failure stands. Preserve 65-hit and 1807
+holds too. Capture first differing route on recurrence.
+
+Independent replication of 5020c69c77 once, same binary,
+invocation, exact work and speed gates, 01101001, no recorder.
+Always log digest and DONE in the controller after the last
+response timestamp before its combined guard. Stop on failure.
+No adoption while the discrepancy is unresolved even if
+replication passes. Keep separate from stopped trial.
