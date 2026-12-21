@@ -39837,3 +39837,19 @@ one. Both 43 comparisons passed vs each single. L5 44
 process two includes 143.77766 us. Retain that excursion.
 No mixed throughput claim. Retire standalone harness and
 move only to a separate decode dispatch trial.
+
+##### Six-job triple decode build
+
+Use the isolated 43eb84828c owned CPU worker and matching
+header from Contended row group results. Restrict to CPU
+layers with >=6 distinct jobs at dispatch and individual
+experts at exactly three entries. Keep four and five jobs,
+split dispatch, other row counts, placement, GPU and PP
+unchanged. Previous unrestricted failure stands. Switch
+STRATA_ROW_BUSY_THREE only for private A/B. Include actual
+selection and fallback. Rebuild G25 engine.py at published
+HEAD. Keep for grouped mixed audit of both arms then
+conditional clean timing. Review on failure or after timing.
+Require original IDs, CPU replay including changed jobs,
+bonus, placement state and PP checks. Reconcile layer and
+eligible job counts against routes. No adoption here.
