@@ -39188,3 +39188,22 @@ worker time, CPU jobs and entries. No PP changes or speed
 claim. Cache warming and first-use costs require separate
 order analysis. Build engine.py from pushed HEAD and G25
 overlay. Review on error or after paired comparison.
+
+##### Same prefix comparison
+
+d98856a241b8d84af924528fec0b61332fcc55af strata 167424360 0f71d5d08a521c06dbfc1b882e417c3b8e2adf6dcd21f79f64d99a633c932349
+STRATA_ROW_MIXED_SPEED=1 STRATA_ROW_MIXED_AUDIT=1 STRATA_ROW_OVERLAY=/home/yayoi/.local/share/strata-sycl/models/qwen4-35b-a3b/Unbound-Q4_K_M/row-mmap-bondn7mq STRATA_ROW_OBSERVER=/tmp/strata-row-engine-ny803h4b STRATA_ROW_CAPACITY=common STRATA_ROW_COMPARE_DECAY=1 STRATA_ROW_USAGE_REPLAY=1 /usr/bin/python3 -IB bench/sycl/row_int/placement.py $(git rev-parse HEAD)
+
+At published HEAD grouped mixed settings both processes,
+STRATA_ROW_PAIRED 0 then 1. Require prior target IDs,
+canonical work, counts and all position pairs. Require
+full repeat order, shared router sets, equal argmaxes
+and matching job counts at equal widths across orders.
+Report short order-only differences separately. Stop at
+first failed request. At each step compare T minus T-1
+on matched positions across processes. Keep means, wall
+medians and direction counts per request, width and step.
+First probe and immediate repeat are distinct. Check job,
+entry and time accounting. Do not infer cold costs from
+second probes, or deployment speeds from either. Review
+on failure or end. Preserve fallback and prior holds.
