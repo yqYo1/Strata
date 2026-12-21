@@ -42,61 +42,6 @@ def marginal(log,windows,reference):
             print("brier",j,k,len(values)-20,*[round(e/(len(values)-20),6) for e in errors],flush=True)
 
 
-def census(raw,windows):
-    # Reconstruct jobs from ordered routes and cross-check against pool replay.
-    from collections import Counter
-    words=memoryview(raw).cast("I")
-    at=40*256
-    groups=[[0]*9 for _ in range(7)]
-    for _,_,width,_,_ in windows:
-        for layer in range(40):
-            check(words[at]==layer*256+width*8,"census layer")
-            counts=Counter(v for v in words[at+1:at+1+width*8] if v<256)
-            at+=1+width*8
-            jobs=len(counts)
-            check(all(1<=n<=width for n in counts.values()),"job length")
-            singles=sum(n%2 for n in counts.values())
-            pairs=sum(n//2 for n in counts.values())
-            reads=singles+pairs
-            extra=reads-jobs
-            # Only whole jobs can be partitioned without changing column dispatch.
-            spare=min(6-jobs,extra) if jobs in (4,5) else 0
-            times=[(n+1)//2 for n in counts.values()]
-            skew=int(jobs in (2,3) and min(times)!=max(times))
-            group=groups[min(jobs,6)]
-            for j,n in enumerate((1,jobs,singles,pairs,pairs if layer>=5 else 0,
-                                  extra,spare,skew,int(width<=3))):
-                group[j]+=n
-    check(at==len(words) and sum(g[0] for g in groups)==40*len(windows),"visit coverage")
-    for i,g in enumerate(groups):
-        print("jobs",i,*g,flush=True)
-
-    # Non-overlapping completed windows. Compare expanding and local histories
-    # at the same boundaries. Never feed the target block to its own forecast.
-    blocks=[]
-    for i in range(0,len(windows)-16,16):
-        chunk=windows[i:i+16]
-        blocks.append((sum(w[3] for w in chunk),sum(w[2]-1 for w in chunk)))
-    check(len(blocks)>=3 and all(n>0 for _,n in blocks),"forecast coverage")
-    hits=offers=0
-    recent=prior=None
-    errors=[[],[]]
-    steps=[[],[]]
-    for h,n in blocks:
-        if recent is not None:
-            for j,p in enumerate((prior,recent)):
-                errors[j].append(abs(p-h/n))
-        hits+=h
-        offers+=n
-        if recent is not None:
-            steps[0].append(abs(prior-hits/offers))
-            steps[1].append(abs(recent-h/n))
-        prior,recent=hits/offers,h/n
-    print("history",len(blocks),hits,offers,
-          *[round(v,6) for a in errors for v in (sum(a)/len(a),max(a))],
-          *[sum(d>=0.1 for d in a) for a in steps],flush=True)
-
-
 def audit(api, state, route, label, expected, data, log, reference):
     done,=re.findall(rb"^DONE .+$",data,re.M)
     d=done.split()
@@ -150,7 +95,6 @@ def audit(api, state, route, label, expected, data, log, reference):
     check(gpu==list(range(base+1,base+len(windows)+1)) and len(rows)==len(gpu)
           and rows[-1]==state.get("hits",0)+hits,"device counters")
     state.update(visits=gpu[-1],hits=rows[-1])
-    census(state["route_words"],windows)
     state["captures"].append((state.pop("route_words"),log))
     check(ids==expected and reference.setdefault("drafts",windows)==windows,"IDs and draft decisions")
 
@@ -266,7 +210,7 @@ def run(api,tasks,paths,baseline,folder):
             check(probe in ("full","cost") and clean and not host,"prefix settings")
         captures=[{} for _ in range(4)]
         configs={}
-        for arm in ((0,1,1,0,1,0,0,1) if clean and not full else (0,1) if clean else (1,)):
+        for arm in ((0,1,1,0,1,0,0,1) if clean and not full else (0,1)):
             api.verify()
             check(stamp(paths)==baseline,"assets")
             route=None if clean else folder/"decisions"

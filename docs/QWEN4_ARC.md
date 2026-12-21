@@ -39760,3 +39760,11 @@ specialization. Check reuse across three-row jobs under
 contention against the failed triple AVX2 screen before
 a live change. No throughput claims or policy edits.
 Preserve existing divergence, quality and context holds.
+
+##### Concurrent decode census closure
+
+Verified c67eae6ee2 inputs, recipe, generated sources and
+9585b2b9a0 manifest after 44fa5bf628. Retired 19 products
+(177081189 bytes) under lock in /tmp/strata-row-engine-p23_vj6z.
+Restore both controllers. Retain G25 panel and overlay for
+multi-row service, opt reference and unified fallback.
