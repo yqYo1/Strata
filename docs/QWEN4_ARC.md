@@ -39207,3 +39207,18 @@ First probe and immediate repeat are distinct. Check job,
 entry and time accounting. Do not infer cold costs from
 second probes, or deployment speeds from either. Review
 on failure or end. Preserve fallback and prior holds.
+
+##### Same prefix initial failure
+
+fa197a52d1 stopped at first C++ reply, arm 0 settings
+bd75d68ce72950fa24cd4f4dc35e2e9693a605a0f58a84079b4930c5c43c65bf.
+1807 instead of 1805, 1571/1590, 530845/584640, 237 windows.
+Output 2d3b171ede54a6a996df1e2f087a4d0dc420db1c4d88c90445c95baad683935c
+matches the earlier HC replay but the work differs. At
+34531 even full T8 repeat differed on 288 ordered router
+rows and 206 sets. At 34571 full repeat changed one argmax.
+Reject attribution. The diagnostic missed an in-place PLE
+history advance in verify.cpp 1245. Normal commit selects
+hist_snap_ at 2592. Extra uncommitted trials need explicit
+history restoration. Rebuild after fix and repeat both arms.
+No conclusion about normal decoding or earlier discrepancies.
