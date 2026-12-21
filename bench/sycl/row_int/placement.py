@@ -323,6 +323,10 @@ def trial(profile,wire,cache=None,adapt=0,audit=False,native=False,swaps=96,prof
             child["STRATA_ROW_GROUPED_SLOTS"]="0"
         if launch_only:
             child["STRATA_ROW_MIXED_AUDIT"]="1"
+            if os.getenv("STRATA_ROW_EXPAND_TRIAL")=="1":
+                child.pop("STRATA_ROW_GROUPED_SLOTS",None)
+                if adaptive:
+                    child["STRATA_ROW_EXPAND_GATE"]="1"
         if grouped_trial and record_path:
             child["STRATA_QWEN4_RES_CHECK"]="1"
         if adaptive is not None:

@@ -36855,3 +36855,23 @@ products after e687158da0 under lock. Retired
 Restore 4f03bb3a94 controls. Retain panel and overlay for
 verifier and sustained demand checks. Retain opt and unified
 dispatch controls. Review at next verifier decision.
+
+##### Short verifier gate loop build
+
+Queue 3 summary recorded 470 T2 and 257 T3 windows. Short
+projection results isolated T2/3 gate/up and down. On this
+route each gate/up strip issues 64 K blocks with input,
+sum, tag and 256 weight bytes per block. Test exposing four
+successive blocks to the compiler at once. Preserve ascending
+int32 order, loads, correction, scale, output and grid. No
+claim of hardware saturation. New local implementation on
+our row-v1 ESIMD path only. No PP or down selection changes.
+Use private G25 engine.py at published HEAD. Rebuild all
+private units. STRATA_ROW_EXPAND_TRIAL=1 instead of
+ADVANCE_TRIAL in Bounded live audit with both arms grouped.
+Candidate STRATA_ROW_EXPAND_GATE=1. Require both captured
+widths and existing per-entry gate/up, integer packing, mid
+and output checks against wide projection. Require all work
+vectors and state digests identical to grouped control on
+both arms. Stop on mismatch or fault. Review on failure or
+after paired speed. Retain G25 and overlay as references.
