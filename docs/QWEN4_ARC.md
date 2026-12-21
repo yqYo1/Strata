@@ -36875,3 +36875,12 @@ and output checks against wide projection. Require all work
 vectors and state digests identical to grouped control on
 both arms. Stop on mismatch or fault. Review on failure or
 after paired speed. Retain G25 and overlay as references.
+
+##### Short gate loop audit
+
+b7c700b87a built /tmp/strata-row-engine-1ur27a5j. Strata
+167445928 0ee096e91490e5b53e73e88d4bac49c09a7fe80184923aaeed00b4435f7a1fc7
+and usage_replay
+104120 b0f8f452d96fd68870ab94b7fb34f0cb6a230f0057469892ec18c6e2ec00ae7a.
+Run Short verifier gate loop build at published HEAD once.
+Grouped control then four-block gate. No timing from audit.

@@ -17,7 +17,7 @@ from observe import MODEL, PROFILE, WORK, assets, launch, request
 from run import ROOT, git
 from sweep import OVERLAY, READY, stamp
 
-REV="64e581435071b8f12f6607bfb2a7ad4b08383b20"
+REV="b7c700b87a1cdb9ef6ed5f35cc83cdd61151f9bc"
 PRODUCTS={
   "elementwise.dp.cpp": [
     56917,
@@ -25,11 +25,11 @@ PRODUCTS={
   ],
   "elementwise.dp.o": [
     345216,
-    "434c48f320578055b99246bae63490b9b7865b1893d41ad02b3d88e7e9dca83a"
+    "cd9ebef90cfabee23c8a5b34c9716760f764fe753d8858a54b84e4edc760859f"
   ],
   "engine_device.o": [
-    330368,
-    "b900e8ae989d825e1ed7c2a6835969df791935b493801efa1f113114834a3a94"
+    356776,
+    "7e6132f3d1e515d420419c9d6864ff10e6037b3e1d75bd3a5b6af52839774bb3"
   ],
   "engine_host.o": [
     95544,
@@ -49,7 +49,7 @@ PRODUCTS={
   ],
   "expert_source.o": [
     477784,
-    "0d301eef48250922510b4ebaa2ff78a052c48ae5a7484bafbfba03d1d3c2aed9"
+    "fecd1ba75f08e1aa073ff468e4a126fcc4b8fda1a1f460e5db1c4224eaa9b274"
   ],
   "generate.cpp": [
     1018690,
@@ -57,7 +57,7 @@ PRODUCTS={
   ],
   "generate.o": [
     2386696,
-    "0e19153bd0a6ebe96d83e0ef42b0b2d5605ce7b913202f8ffaaae531bac429c4"
+    "2bd7057f04a3c03c0d4547639f68d2f8355a66c8a6a102b36af47b43d22689b7"
   ],
   "prefill.cpp": [
     509685,
@@ -65,7 +65,7 @@ PRODUCTS={
   ],
   "prefill.o": [
     1425696,
-    "c1a64bd59347ac27ff6ad2becdc74e68e4b4812f4c05f1d86841e102bcda4cc6"
+    "10c3e1ece8bbcebb3b505449c356ed38f8d47e676a08e6edc602a5bf11e4ce3e"
   ],
   "qsa_prompt_attn_esimd.dp.cpp": [
     47880,
@@ -73,11 +73,11 @@ PRODUCTS={
   ],
   "qsa_prompt_attn_esimd.dp.o": [
     724064,
-    "0e80fe427a0ea182e70b6f22ef814cef05af4c616d96b51a0a2ab04ff0558756"
+    "ab830412f204327b49d3cc8e4d470b1a7436828b00542cd7bcc9ee5603f21765"
   ],
   "strata": [
-    167415856,
-    "0e64d0ff74fe29db2c1f863554fcb5c8cc01c7feefd0e99c010021d31006d3d9"
+    167445928,
+    "0ee096e91490e5b53e73e88d4bac49c09a7fe80184923aaeed00b4435f7a1fc7"
   ],
   "sweep.o": [
     588704,
@@ -93,7 +93,7 @@ PRODUCTS={
   ],
   "verify.o": [
     949432,
-    "ac3f7428e8296a2a5452f66846e13221b45fb9428051c0744c052caffdd7fd7b"
+    "c72686f3abaf4fc6d6acb66651e715acbbd5a3aca55128a1a4de128529dc5ee5"
   ]
 }
 
