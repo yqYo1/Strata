@@ -37191,3 +37191,39 @@ usage_replay 104120 b0f8f452d96fd68870ab94b7fb34f0cb6a230f0057469892ec18c6e2ec00
 Run once at pushed HEAD under zsh as specified above.
 
     STRATA_ROW_MIXED_AUDIT=1 STRATA_ROW_OVERLAY=/home/yayoi/.local/share/strata-sycl/models/qwen4-35b-a3b/Unbound-Q4_K_M/row-mmap-bondn7mq STRATA_ROW_OBSERVER=/tmp/strata-row-engine-7f1yrxql STRATA_ROW_CAPACITY=common STRATA_ROW_COMPARE_DECAY=1 STRATA_ROW_USAGE_REPLAY=1 /usr/bin/python3 -IB bench/sycl/row_int/placement.py $(git rev-parse HEAD)
+
+##### Second draft shadow results
+
+196d83e9af MIXED PASS. All four grouped control IDs, work,
+placement and replay state matched. Settings then label,
+forced first, product band 0..2, observations, first hit,
+joint hit. No speed evidence.
+
+    settings 3 2 d26e2815691552ffb65f82fcae5db07e25ba1a03d4e4d520f4107143a69be0ab
+    shadow regular 0 1 1 1 0
+    shadow regular 0 2 2 1 0
+    shadow summary 0 0 74 45 3
+    shadow summary 0 1 118 73 23
+    shadow summary 0 2 130 77 29
+    shadow summary 1 0 97 18 5
+    shadow summary 1 1 38 12 7
+    shadow summary 1 2 13 6 4
+    shadow ja 0 0 104 46 7
+    shadow ja 0 1 138 78 20
+    shadow ja 0 2 105 73 29
+    shadow ja 1 0 170 31 3
+    shadow ja 1 1 39 13 8
+    shadow ja 1 2 17 5 2
+    shadow regular 0 1 1 1 0
+    shadow regular 0 2 2 1 0
+
+In the top band 33/143 (23.1%) and 31/122 (25.4%) are below
+the 37% and 27% estimates. Across all T2 only 71/470 and
+69/573. Do not widen on this rule. Numerical disagreement in
+a real T3 path remains untested. Next target the verifier
+itself. At fixed work T2 and T3 consume over half the prose
+time, and even eliminating these two widths' entire elapsed
+cost would leave only a small margin on summary. Separate
+verifier wait for CPU misses from GPU work by width before
+changing scheduling. Retain qualification holds from Short
+gate timing results and no production selection.
