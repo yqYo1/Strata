@@ -35663,3 +35663,237 @@ for dispatch. Recheck at next placement decision. Physical
 context, RESTORE, model quality, 65-hit and 1807-token
 discrepancies, agent, replacement drafter and mixed-server
 qualification remain open as in Admission trial closure.
+
+##### Equal-size slot replay
+
+The serial host loop in SYCL generate.cpp at 9461 ranks within
+one layer. Preserve score, admission, decay, maximum transfers,
+initial placement and demand from Paired scoring live results.
+Recover the 1b216cf8fe controller build and extend baseline
+replay with adjacent groups of 2, 4, 8 or 35 layers starting
+at 0 and 5, clipped at record size boundaries. Test always
+then only after four consecutive completed low decisions with
+full history, using the current decision for the following
+exchange. Moved slots persist across recovery. For each width
+compare against 1 and compare gated to ungated. Verify all
+baseline slots, moves, work, previous routes and IDs first.
+Require unchanged regular work or no additional logical
+payload, jobs or requested transfers. On both prose traces
+require reduced logical bytes and jobs, <=5% additional
+requested transfer bytes, no increase in summed ceil(jobs/6)
+per layer-window, and <=5% increase in summed window peak
+layer bytes. Rank passing cases by combined prose payload
+then requested bytes. Six-way rounds and peak demand are
+proxies only. Record split and whole layer counts and largest
+single-layer total. No actual cross-layer writes until slot
+layout, cache ownership and handoff are validated. Build
+private G25 as at 1b216cf8fe on published HEAD, pin prior
+to audit and review products on failure or completion.
+
+##### Equal-size slot audit
+
+160198e0b4 built /tmp/strata-row-engine-z29nvahw. Strata
+167411440 dfd47ad3a9b4c0b9750365df26342c5534eab63bd01054d5bd073c2b97ca4c80
+and usage_replay
+104136 0b4337e337f15fa61a390879fcb85fa30a256c2b6ab4d6e1e97474465a27e5f5.
+Use published HEAD placement.py as for 10bdc66db6
+STRATA_ROW_CAPACITY=common STRATA_ROW_COMPARE_DECAY=1
+STRATA_ROW_USAGE_REPLAY=1 with the above observer and same
+overlay. Independent 9 audits in regular, summary and Japanese
+order. Apply Equal-size slot replay criteria. Stop on mismatch.
+
+##### Equal-size slot results
+
+8f497bc1ce COMMON PASS. Three independent model audits, same
+settings b0bcc9f485ab07823c34be3167e11dbcd98938d788a59f04b307b2a76fec6626.
+Control demand and slot hashes, ordered moves, work, IDs and
+drafts all matched. Simulated alternatives on fixed demand only.
+Regular, summary, Japanese blocks. Width, low delay, misses, jobs,
+record reads, logical bytes, swaps, requested bytes, cross-layer
+moves, split and whole layer calls, six-job rounds, summed peak
+layer bytes per window, largest per-layer total bytes.
+
+    1 0 51804 42101 44284 84070473728 5140 9784778752 0 4365 3976 11383 5899128832 5432416256
+    2 0 50520 40993 43126 81965092864 5072 9636380672 2283 4562 3828 11208 5757771776 5432416256
+    4 0 49505 40127 42244 80264978432 4970 9437507584 3548 4643 3780 11098 4699230208 3481323520
+    8 0 48371 39200 41281 78437914624 4752 9017327616 3983 4800 3596 10980 4566773760 3477444608
+    35 0 47347 38332 40394 76719714304 4556 8637456384 4299 4976 3397 10886 4333346816 2465048576
+    2 4 51804 42101 44284 84070473728 5140 9784778752 0 4365 3976 11383 5899128832 5432416256
+    4 4 51804 42101 44284 84070473728 5140 9784778752 0 4365 3976 11383 5899128832 5432416256
+    8 4 51804 42101 44284 84070473728 5140 9784778752 0 4365 3976 11383 5899128832 5432416256
+    35 4 51804 42101 44284 84070473728 5140 9784778752 0 4365 3976 11383 5899128832 5432416256
+    1 0 298877 234261 246597 466486949888 4204 8015060992 0 16037 24806 58791 27505862656 22972856320
+    2 0 296984 232661 245004 463376687104 4173 7948384256 1971 16379 24614 58669 27283261440 22705211392
+    4 0 294025 229910 242291 458098427904 4169 7946655744 3046 16676 24537 58288 25766707200 20320634880
+    8 0 292382 228784 241082 455783510016 4165 7938635776 3488 16768 24510 58146 25246179328 19871115264
+    35 0 291428 227790 240131 453939873792 4107 7827982336 3887 16937 24452 58100 24763105280 19867760640
+    2 4 296610 232416 244729 462851725312 4172 7946706944 1975 16368 24611 58632 27247720448 22732363776
+    4 4 293363 229446 241794 457159421952 4168 7944716288 2984 16722 24493 58240 25712824320 20313925632
+    8 4 292256 228723 240987 455605028864 4163 7935019008 3480 16768 24509 58162 25244659712 19845955584
+    35 4 290806 227359 239649 453014231040 4107 7827458048 3841 16996 24385 58059 24747118592 19844278272
+    1 0 292933 229018 241218 457485660160 4288 8176140288 0 17424 24162 58489 25579642880 20794847232
+    2 0 290919 227738 239762 454692745216 4270 8143589376 2018 17629 23982 58349 25743712256 22059372544
+    4 0 290402 227090 239180 453567389696 4260 8124194816 3115 17704 23999 58271 24747853824 20013246464
+    8 0 289234 226120 238191 451649529856 4277 8155592704 3671 17910 23935 58175 24071952384 17786750976
+    35 0 285449 223564 235398 446240493568 4270 8141230080 4080 18543 23517 58069 23405486080 16609501184
+    2 4 291124 227823 239890 454958034944 4272 8147992576 1948 17632 23981 58344 25778524160 22030280704
+    4 4 290409 227083 239175 453556643840 4260 8124194816 2968 17693 24007 58258 24842684416 19989972992
+    8 4 289423 226279 238351 451955648512 4277 8155592704 3507 17886 23967 58163 24137166848 17685899264
+    35 4 286191 224070 235956 447313534976 4269 8139814912 3886 18517 23547 58148 23476412416 16526104576
+
+All eight pass. Delay four keeps regular identical for every
+width. Ungated width 35 wins prose bytes 900180367360 vs
+900327766016 delayed. Combined savings 23792242688 bytes
+and 11925 jobs vs control. Ungated regular also saves
+7350759424 bytes and 3769 jobs. Peak sums down 26.54%,
+9.97%, 8.50% respectively. Requested copies fall 11.73%,
+2.33%, 0.43%. No inference timing claim.
+
+For the next live trial isolate the private single GPU serial
+file-backed path. SYCL generate.cpp adapt near 9461 uses a
+single layer field for both endpoints. Separate victim layer
+for host_res invalidation, diagnostics and source prefetch.
+Reject complement staging (resident_stage_swaps near 387),
+mirror, remote, pipeline, multi-device and helper ownership.
+Validate actual slot offset capacity and equal blob sizes,
+pending completion before publication, unique ownership,
+device readback and post-PP restoration. Reconstruct every
+move with both endpoints before timing. Tail swaps may still
+be pending at EOS. Keep other modes untouched.
+
+##### Serial equal-size exchange build
+
+After 7283787e06 verified 160198e0b4 sources, recipe, generated
+files and 8f497bc1ce products under lock. Removed 19 products
+177052863 bytes and /tmp/strata-row-engine-z29nvahw.
+Build private G25 via engine.py as at 160198e0b4. Keep
+overlay and panel. Compare fixed layer (1) against full size
+groups (35), no delay. Use only the serial automatic decode
+worker. The fixture can use the full arena or mapped source,
+never the resident complement. open_sized rounds to 256,
+both sizes are exact multiples. Check live slot capacity and
+both endpoint sizes before copies, no shrink, publish through
+unchanged apply_pending. Diagnostic victim layers let the
+host replay verify both endpoints against every observed move.
+Review generated code before launching. Stop on guard,
+driver, order, work or identity failure. Inspect at completion.
+
+##### Serial equal-size exchange comparison
+
+f16d8747f8 built /tmp/strata-row-engine-9ddcrdup. Strata
+167415704 002d55f4fbb652a6bcd4d7af0fd9c08b909aa6ea30a7954a325d029621cb68f2
+and usage_replay
+103992 d781e09725fc672b201ee7a9d1f0ec0a093a1d8bcec1c081e52d62f844ead41f.
+Generated source reviewed. Both copy paths use the outgoing
+layer for invalidation and prefetch. apply_pending unchanged.
+Run as in 8f497bc1ce using placement.py at published HEAD,
+new observer, same overlay. Common settings and three tasks
+as Live admission comparison. Audit 8 within layer then 9
+grouped, both automatic decay. Require prior output IDs and
+ordered demands, CPU and PP checks, exact independent replay
+of worker demand, slots and moves and all predicted totals.
+Read back device residency after publication. Stop on mismatch.
+Then clean 011010011001 independent processes with identical
+output and repeated work. Compare means and adjacent pair
+wins on generation and first T through DONE. Require both
+lower and at least four wins in six for each affected task,
+including regular. Complete all on speed loss. Check PP
+separately. No server adoption. Review build after run.
+
+##### Serial equal-size exchange results
+
+85dcbf21ac COMMON PASS. Independent 6 audits and 36 clean
+first requests. Settings digests audit 8,9 and clean 0,1
+
+7b6d1d11636d714c12abda877711640db35409b94969f98c00e44cfa88bb22b2
+3f562b856f4ecad2644818518246941934a28aa152a79fad946206014e42ea71
+fd4633c343e51c688deef14f653e7fa1610d3391095aa6a235fdfc99b75165b8
+5ac3647621e52d93e8d44a241b18495d11d4327582c59794cbbe0be3f87d6125
+
+Demand, every move including outgoing layer and expert, every
+slot, work and layer pressure totals reproduced. ID sequences,
+drafts, PP and CPU checks passed. Published device tables match
+host with 2488 distinct occupied slots each. Last 96 regular
+moves pending at EOS in each arm. Usage decay work results
+columns with publication readbacks appended, then timing columns
+as Dynamic usage retention results.
+
+    regular 8 51804 42101 44284 84070473728 227 5140 9784778752 5044 530276 8124e3a34f979638643ad1e23a5c086067ba44343bf4518eb9aed9f6b6b23b39 226
+    summary 8 298877 234261 246597 466486949888 277 4204 8015060992 4204 925763 4c465800689176cd676c10be9ee24be354dd5c4aae76a59379aa0e6dc4274153 277
+    ja 8 292933 229018 241218 457485660160 285 4288 8176140288 4288 906107 b2a3cb084b37e0e653eeebeb183126d6087f1d8a54718ca461daa583780b38eb 285
+    regular 9 47347 38332 40394 76719714304 227 4556 8637456384 4460 534733 e0b0054cae8fe051d188098a416fb8bbf5f5d6f19e55b32c249f182fd55aa613 226
+    summary 9 291428 227790 240131 453939873792 277 4107 7827982336 4107 933212 2bc9d9561bf528d05f304960279371d2555282bcd53c2b6f9fd2d4e6cc76a0e7 277
+    ja 9 285449 223564 235398 446240493568 285 4270 8141230080 4270 913591 07e63181a93209640ef10f0d04f137a3e6a19f5effba0953e7b2f6d87cb003e8 285
+
+    regular 8 audit 37631.2 870.8 37.684261 14140.7 127.6 51.784568 40.6361 2412.814 6481.3473 5206.1461
+    summary 8 audit 37903.6 864.5 37.958729 47601.5 60.8 85.517628 42.7557 3413.1379 16362.3162 27783.4455
+    ja 8 audit 37682 869.6 37.73893 47142.3 59.2 84.837182 44.1224 2795.0873 15213.0538 29090.111
+    regular 9 audit 37631.1 870.8 37.684927 13630.9 132.4 51.274605 41.2999 2264.4189 6305.739 5019.5199
+    summary 9 audit 37569.1 872.2 37.622652 46306.4 62.5 83.888302 40.857 3284.3207 16032.4971 26948.8318
+    ja 9 audit 37720.6 868.7 37.77653 46358.2 60.2 84.091015 43.7888 2784.2832 15009.1352 28521.0664
+    regular 0 clean 13057.5 2509.6 13.105307 11234 160.7 24.303048 36.3283 1745.4578 5284.2465 4168.0374
+    summary 0 clean 13102.8 2500.9 13.150854 37671.6 76.8 50.786344 36.1884 2416.8088 12812.716 22405.9651
+    ja 0 clean 13090.4 2503.3 13.141076 37841.6 73.8 50.944075 38.7154 2135.1184 11737.9395 23929.9405
+    regular 1 clean 13084.3 2504.5 13.132017 10967.2 164.6 24.063724 35.6154 1729.038 5145.08 4057.5886
+    summary 1 clean 13110.2 2499.5 13.159884 37430.3 77.3 50.55269 37.5766 2473.0027 12812.1175 22107.6863
+    ja 1 clean 13056.5 2509.8 13.107308 37359.9 74.7 50.429248 38.0425 2115.8392 11693.7464 23512.354
+    regular 1 clean 13078.1 2505.6 13.127121 10914 165.4 24.004393 36.8008 1710.8696 5115.2759 4051.1272
+    summary 1 clean 13066.4 2507.9 13.116858 37057 78 50.137065 36.9239 2403.8422 12713.2207 21903.1443
+    ja 1 clean 13046.5 2511.7 13.097347 37245.8 74.9 50.304295 38.9404 2084.7268 11606.5718 23515.6495
+    regular 0 clean 13127.9 2496.1 13.176441 11219.3 160.9 24.359439 36.4132 1710.2999 5313.0206 4159.6778
+    summary 0 clean 13127.5 2496.2 13.181834 37489.9 77.1 50.630858 41.0053 2404.5483 12772.997 22271.4786
+    ja 0 clean 13093.4 2502.7 13.144159 37510.2 74.4 50.615973 38.4377 2086.6128 11651.2428 23733.9588
+    regular 1 clean 13075.6 2506.1 13.124407 11285.7 159.9 24.373437 36.749 1742.2987 5145.6389 4361.0923
+    summary 1 clean 13088.8 2503.6 13.138098 37331.9 77.5 50.433271 36.8574 2407.3378 12751.308 22136.5273
+    ja 1 clean 13084.8 2504.4 13.136017 37218.1 75 50.316284 37.9149 2133.1374 11581.526 23465.6034
+    regular 0 clean 13094.9 2502.4 13.144321 11192 161.3 24.299748 36.6353 1718.7685 5279.9467 4156.7116
+    summary 0 clean 13110.3 2499.5 13.174789 37564.3 77 50.687044 52.134 2406.8247 12756.4034 22349.0273
+    ja 0 clean 13098.7 2501.7 13.148867 37644.6 74.1 50.755388 38.1844 2096.2277 11663.6264 23846.6669
+    regular 0 clean 13080.9 2505.1 13.128629 11172.1 161.6 24.264581 36.2562 1707.2142 5269.037 4159.7005
+    summary 0 clean 13066.2 2507.9 13.114935 37568.3 77 50.646506 36.8471 2420.3856 12841.2602 22269.9248
+    ja 0 clean 13084 2504.5 13.134515 37573.8 74.3 50.670092 38.2908 2113.6033 11681.3537 23740.6202
+    regular 1 clean 13090.6 2503.2 13.139556 11208.7 161 24.311984 36.4085 1991.817 5136.4814 4044.1301
+    summary 1 clean 13054 2510.3 13.103315 37148.6 77.8 50.21529 36.6946 2405.1025 12761.1064 21945.7669
+    ja 1 clean 13093.3 2502.7 13.228852 38358.3 72.8 51.463907 123.3765 2929.19 11834.8412 23471.0242
+    regular 1 clean 13093.9 2502.6 13.144138 10890.3 165.7 23.996769 37.8124 1703.7648 5124.5697 4024.2964
+    summary 1 clean 13102.7 2500.9 13.153 37076.2 78 50.19109 38.2467 2406.6549 12703.575 21927.8608
+    ja 1 clean 13053.4 2510.4 13.102856 37284.3 74.9 50.349473 37.7579 2088.3006 11660.4655 23497.8508
+    regular 0 clean 13087.5 2503.8 13.1362 11271.3 160.1 24.371014 36.632 1718.9436 5342.1587 4173.7107
+    summary 0 clean 13065.6 2508 13.11329 37514.6 77.1 50.591782 36.245 2433.6453 12791.1719 22253.6754
+    ja 0 clean 13105.9 2500.3 13.157858 37576 74.3 50.694248 39.6578 2080.0465 11689.5245 23766.8188
+    regular 0 clean 13219.3 2478.9 13.268734 11211.3 161 24.443014 37.1197 1721.3381 5276.0994 4176.842
+    summary 0 clean 13057.3 2509.6 13.107738 37508 77.1 50.577586 38.2807 2421.8983 12783.1386 22264.8109
+    ja 0 clean 13092.3 2502.9 13.144064 37473.6 74.5 50.578547 39.2067 2089.8212 11629.1239 23715.5377
+    regular 1 clean 13087.1 2503.9 13.136367 10884.3 165.8 23.984023 36.7756 1705.2503 5116.7868 4025.6186
+    summary 1 clean 13107.9 2500 13.15719 37179.2 77.8 50.299064 37.3715 2432.6054 12737.9146 21971.354
+    ja 1 clean 13043.6 2512.3 13.0933 37297.2 74.8 50.352935 37.6535 2089.3695 11615.4031 23554.8624
+
+Grouped minus control mean generation / first T through DONE
+in ms and paired wins on both. Regular -191.63 / -191.75
+4/6, summary -348.92 / -346.09 6/6, Japanese -142.70 /
+-156.22 5/6. No exclusions. The fourth grouped Japanese
+sample includes 123.38 ms to first T within generation
+versus 37.65 to 38.94 in the other five. Cause unknown.
+Mean PP regular 2499.32 to 2504.32, summary 2503.68 to
+2503.70, Japanese 2502.57 to 2508.55. No PP change or
+speed attribution. Corresponding TG 160.93 to 163.73,
+77.02 to 77.73, 74.23 to 74.52. All local gates passed.
+
+Keep width 35 for the next private row-v1 serial comparison.
+No task selector. Rebuild with omission selecting eligible
+equal-size groups and explicit control retaining layer-local
+exchange. Check repeated mixed requests, tail drain and PP
+loan restoration before serving. No production adoption or
+general context claim. Prior physical context, RESTORE,
+model quality, agent, replacement drafter, 65-hit and
+1807-token discrepancy holds remain open. Retire this
+comparison build after verification.
+
+##### Serial equal-size exchange artifact review
+
+After c0c5f5eeea checked f16d8747f8 sources and recipe,
+rendered sources and 85dcbf21ac products under lock.
+Removed /tmp/strata-row-engine-9ddcrdup, 19 products
+177063833 bytes. Keep G25 panel, overlay and independent
+replay for request transitions. Opt and unified controls
+remain for dispatch. Recheck at the mixed request decision.
