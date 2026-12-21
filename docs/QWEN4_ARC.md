@@ -36493,3 +36493,32 @@ under lock after 1f458b1c19. Removed /tmp/strata-row-engine-efg_pj6a
 19 products 177071059 bytes. Restore 0b900d7510 controls.
 Retain G25 and overlay for repeated-demand experiments, opt
 and unified for dispatch. Review at next admission decision.
+
+##### Decode exchange gain screen
+
+After 4f03bb3a94 recover ce480429d0 independent replay plumbing.
+Prior early and miss policies improved summary but both lost on
+Japanese. Instead use the existing difference in decayed usage
+between incoming and displaced experts. Each same-size exchange
+costs one incoming blob, so the difference estimates the gross
+read advantage in units of transfer size before CPU grouping.
+This is a historical proxy. Measure realized jobs and bytes.
+On every scheduled low window from 16 onward, compare thresholds
+2,4,6,8,12,16. Mode 100+t trims the existing top 16 to gain >=t,
+200+t keeps those 16 and adds qualified extras up to 96, 300+t
+combines the two rules. Preserve ordering, prior usage, explicit
+overrides, high policy and all PP work. Compare each to control
+and combined to both components at equal threshold.
+
+Build published engine.py and run Adaptation audit inputs with
+GAIN_SCREEN replacing CAP_SCREEN. Require exact work vectors
+and digests on all eight controls. For live eligibility require
+fewer jobs and logical bytes on both low requests and no more
+six-way rounds, plus either no additional requested transfer
+or >=12 logical bytes saved per extra requested byte on each
+low request (between the observed useful 32 and losing 5).
+Require no extra jobs, payload or transfer on either C++.
+Rank eligible policies by combined low payload plus 12 times
+requested bytes. Only advance a combination when both parts
+contribute relative to each other. Stop on mismatch or fault.
+No speed inference. Review build after screen.
