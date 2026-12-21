@@ -40119,3 +40119,35 @@ draft, work, state and bonus results vs 9585b2b9a0. Reconcile
 each changed layer and eligible count. Require positive savings
 on both prose requests. Match buffered decision digests from
 95f8d82445 in both arms including proposals outside the width. Stop on error. Logical bytes only.
+
+##### Six-job quad audit results and clean comparison
+
+01ae061a2b MIXED PASS. Both arms passed exact CPU and
+device checks. All eight outputs and PP checks matched.
+All recorded draft decisions matched 95f8d82445 including
+probabilities. Ordered route, replay, bonus, Brier, demand
+and publication records matched grouped 9585b2b9a0.
+Settings, changed layer calls, jobs, avoided logical bytes,
+remaining logical reads and bytes in request order.
+
+    settings 3 2 2e1a093d163e80a2d6e475a1ef89af0485452caae8c4c7420e251fb6f3f126b0
+    four 0 0 0 40394 76719714304
+    four 0 0 0 273080 516758781952
+    four 0 0 0 196195 371597101056
+    four 0 0 0 44594 84690317312
+    settings 3 2 9b35e053c7b8caa9f681983e92ad1e5836f06992b8b101daf639fc9ffeb9b5e2
+    four 252 327 626337792 40067 76093376512
+    four 1903 2487 4748978176 270593 512009803776
+    four 994 1244 2368643072 194951 369228457984
+    four 312 464 886013952 44130 83804303360
+
+Logical bytes down 0.92% on summary, 0.64% on Japanese.
+Same pinned invocation with STRATA_ROW_MIXED_SPEED=1 at
+published HEAD. No observers. Order 01101001 fresh processes,
+four serial positions per process, pair adjacent processes.
+Require exact output and work. Stop on guard failure, finish
+all on speed loss. Require lower mean and >=3/4 wins on
+both generation and first T to DONE for each prose request,
+<=1% mean loss on both clocks at both C++ positions. Require
+mean PP time and direct first T loss <=1% at each position.
+Review after timing or error. No throughput qualification.
