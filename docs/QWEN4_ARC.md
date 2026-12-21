@@ -38770,3 +38770,282 @@ Restored original plan path and probe controller. Indexed
 separate positions and arms. Keep G25 panel and overlay
 for acceptance feedback experiments, opt reference and
 unified fallback.
+
+##### Adjacent width forecast build
+
+The T2 bonus rate was below estimated break-even. T3 through
+T8 actual marginal hits remain unknown. At 21 s in T2 and
+T3 and 83–85% verifier time, extra accepted progress needs
+to cover the cost of longer windows. Extend our 9858fe171e
+timing and marginal second diagnostics on MIT G25. Before
+redrafting record one extra match on full prefixes only,
+otherwise zero. Skip terminal windows in forecasts. Neither
+tokens nor probabilities enter the predictor. Keep PP and
+TG decisions unchanged. Build private engine.py from pushed
+HEAD with retained overlay. Review on error or after study.
+Compare grouped off/on/on/off with prior cost accounting,
+3% observer overhead guard and exact outputs. No adoption.
+
+##### Adjacent width forecast comparison
+
+04233a7cbaf6a4babd053ed34eabc80d0b3b4d59 strata 167420360 71e9ee64662776b3a57b62b093135cfe8565df28b3dd7352144a70b4368b6dcd
+STRATA_ROW_MIXED_SPEED=1 STRATA_ROW_MIXED_AUDIT=1 STRATA_ROW_OVERLAY=/home/yayoi/.local/share/strata-sycl/models/qwen4-35b-a3b/Unbound-Q4_K_M/row-mmap-bondn7mq STRATA_ROW_OBSERVER=/tmp/strata-row-engine-huwy21m6 STRATA_ROW_CAPACITY=common STRATA_ROW_COMPARE_DECAY=1 STRATA_ROW_USAGE_REPLAY=1 /usr/bin/python3 -IB bench/sycl/row_int/placement.py $(git rev-parse HEAD)
+
+Run once at pushed HEAD. Stop at first error. Four independent
+servers with four requests each. Require exact prior grouped
+outputs, work and ownership counts. Repeat width, hit and
+extra sequences across observations, elapsed within 1% of
+generation. Check mean generation overhead per position within
+3% for cost interpretation. Ignore last window in forecasts.
+For each width and forced status, score full and extra hits
+separately with Brier loss after 20 observations. Choose the
+lower cumulative past loss between expanding and recent 20,
+ties to expanding. Require 20 observations of adjacent cost.
+Estimate net savings using prior elapsed per committed token
+times expected progress change less the difference between
+prior width mean costs. For positive choices score using
+realized progress. Treat directions separately. Different
+prefixes and changed future placement confound the estimate.
+Only consider directions with positive estimates in both
+prose repeats and no loss on C++ for a live speed trial.
+Review on failure or end. No change to current acceptance.
+
+##### Adjacent width forecast results
+
+7ac2e9c1d7 passed all 16. Mean generation overhead below
+0.2% absolute for each position. Settings off/on. Clean
+columns as Single range decode results, span position,
+windows, residual ms and schedule hash. Edge position,
+width, forced, direction, count, hits, optional Brier
+scores expanding, recent, selected. Identical sequences
+shown once. Nonempty choices in run order with same first
+four keys then eligible, recent selections, actions, hits
+on actions, estimated cost difference and net saved ms.
+
+    settings 3 1 31005ae78687f4e5ed6c7b8b84a2b2e2fe58b0779085dd31723062115350e060
+    settings 3 1 3ece4d45d9269383a34248a363e0e7a555e5b2b43cd8aedbca4c07da2ed172d1
+    clean 0 0 regular 13095.5 10957.6 13.144464 10.921092 534733
+    clean 0 1 summary 12954.5 38642.9 12.982863 38.616549 889586
+    clean 0 2 ja 12885.0 35575.9 12.914872 35.547711 964722
+    clean 0 3 regular 12901.0 11103.5 12.931637 11.074549 528966
+    clean 1 0 regular 13079.9 10910.6 13.127715 10.875188 534733
+    span 0 235 -0.0096 43740bc01870fec3c5ff3e9f0419fc2025267280ddbb42a98134ce5a421817cb
+    clean 1 1 summary 12930.2 38588.1 12.958006 38.56423 889586
+    span 1 1109 -0.0413 8acf09419d3da09308cd8522f8e641f19a3a6e688b5ea3ed16c965f673ac3fda
+    clean 1 2 ja 12894.7 35540.9 12.924226 35.51528 964722
+    span 2 1139 0.0035 eed01f2996a06ae5e4a705309bf10d3b20c71a90b37c125b0ac0143c4285fc40
+    clean 1 3 regular 12952.1 11100.6 12.98222 11.07249 528966
+    span 3 235 -0.0174 43740bc01870fec3c5ff3e9f0419fc2025267280ddbb42a98134ce5a421817cb
+    clean 1 0 regular 13079.1 10923.5 13.128555 10.88701 534733
+    span 0 235 0.0024 43740bc01870fec3c5ff3e9f0419fc2025267280ddbb42a98134ce5a421817cb
+    clean 1 1 summary 12921.0 38622.5 12.949221 38.597959 889586
+    span 1 1109 -0.0169 8acf09419d3da09308cd8522f8e641f19a3a6e688b5ea3ed16c965f673ac3fda
+    clean 1 2 ja 12892.0 35451.0 12.921712 35.425101 964722
+    span 2 1139 0.013 eed01f2996a06ae5e4a705309bf10d3b20c71a90b37c125b0ac0143c4285fc40
+    clean 1 3 regular 12882.1 11082.1 12.91183 11.054455 528966
+    span 3 235 0.0517 43740bc01870fec3c5ff3e9f0419fc2025267280ddbb42a98134ce5a421817cb
+    clean 0 0 regular 13091.8 10905.0 13.14094 10.86824 534733
+    clean 0 1 summary 12931.2 38656.1 12.958859 38.630101 889586
+    clean 0 2 ja 12964.0 35491.6 12.99377 35.463583 964722
+    clean 0 3 regular 12878.0 11107.4 12.90773 11.079377 528966
+    edge 0 2 0 1 3 0
+    edge 0 3 0 -1 4 2
+    edge 0 3 0 1 4 2
+    edge 0 4 0 -1 1 1
+    edge 0 4 0 1 1 1
+    edge 0 5 0 -1 1 1
+    edge 0 5 0 1 1 0
+    edge 0 7 0 -1 2 1
+    edge 0 7 0 1 2 0
+    edge 0 8 0 -1 221 220 0.000233 8.7e-05 9.2e-05
+    edge 1 2 0 1 322 55 0.14637 0.152765 0.146602
+    edge 1 2 1 1 148 16 0.092658 0.094355 0.093269
+    edge 1 3 0 -1 257 123 0.253006 0.254272 0.263714
+    edge 1 3 0 1 257 37 0.124161 0.131624 0.125143
+    edge 1 4 0 -1 122 54 0.250857 0.253162 0.262734
+    edge 1 4 0 1 122 20 0.157199 0.167304 0.157951
+    edge 1 5 0 -1 94 48 0.255839 0.264155 0.26529
+    edge 1 5 0 1 94 17 0.156793 0.162534 0.158322
+    edge 1 6 0 -1 56 27 0.256724 0.272431 0.256724
+    edge 1 6 0 1 56 7 0.101839 0.104167 0.105118
+    edge 1 7 0 -1 48 22 0.256758 0.272321 0.263628
+    edge 1 7 0 1 48 10 0.173181 0.184464 0.173181
+    edge 1 8 0 -1 60 34 0.251448 0.257125 0.266223
+    edge 2 2 0 1 347 56 0.135207 0.139388 0.135388
+    edge 2 2 1 1 226 13 0.047824 0.047294 0.047553
+    edge 2 3 0 -1 223 100 0.250312 0.255985 0.253815
+    edge 2 3 0 1 223 28 0.113192 0.115862 0.114202
+    edge 2 4 0 -1 125 52 0.250211 0.260452 0.253886
+    edge 2 4 0 1 125 16 0.135334 0.137429 0.138784
+    edge 2 5 0 -1 64 31 0.257486 0.274943 0.258287
+    edge 2 5 0 1 64 13 0.167091 0.171364 0.168845
+    edge 2 6 0 -1 43 20 0.26519 0.26587 0.270346
+    edge 2 6 0 1 43 8 0.12429 0.132826 0.12429
+    edge 2 7 0 -1 25 15 0.250864 0.265 0.250864
+    edge 2 7 0 1 25 9 0.200765 0.217 0.210642
+    edge 2 8 0 -1 84 48 0.27734 0.252852 0.260147
+    choice 1 3 0 -1 237 100 76 35 -535.908 -59.73
+    choice 1 4 0 -1 102 9 3 3 -13.691 -32.073
+    choice 1 5 0 -1 69 14 5 2 -33.897 3.091
+    choice 1 5 0 1 65 4 1 0 4.186 -4.186
+    choice 2 2 0 1 322 0 25 4 64.959 -12.501
+    choice 2 2 1 1 206 195 1 0 2.296 -2.296
+    choice 2 3 0 -1 203 11 1 1 -3.456 -9.073
+    choice 2 4 0 -1 105 3 26 14 -116.553 -45.843
+    choice 2 5 0 -1 44 2 29 14 -175.427 9.386
+    choice 2 6 0 -1 23 7 6 3 -29.317 -8.094
+    choice 2 7 0 1 5 1 5 1 19.802 -7.278
+    choice 2 8 0 -1 13 13 7 2 -27.922 3.026
+    choice 1 3 0 -1 237 100 83 36 -615.829 -5.762
+    choice 1 4 0 -1 102 9 3 3 -12.848 -33.013
+    choice 1 5 0 -1 69 14 5 2 -36.089 5.226
+    choice 1 5 0 1 65 4 1 0 3.91 -3.91
+    choice 2 2 0 1 322 0 17 4 47.927 4.33
+    choice 2 3 0 -1 203 11 1 1 -3.482 -9.017
+    choice 2 4 0 -1 105 3 15 8 -66.017 -26.841
+    choice 2 5 0 -1 44 2 28 13 -167.357 13.381
+    choice 2 6 0 -1 23 7 7 3 -34.84 -2.495
+    choice 2 7 0 1 5 1 5 1 16.853 -4.355
+    choice 2 8 0 -1 13 13 2 1 -6.728 -5.655
+
+No C++ choices. Only 5 to 4 qualifies in both prose repeats.
+Savings estimates 3.091 and 5.226 ms summary, 9.386 and
+13.381 ms Japanese. Substantial uncertainty relative to
+run variation. Selecting by past loss scored worse than
+expanding alone at this edge. Do not claim a speedup or
+generalize across drafters. Keep other widths unchanged.
+
+##### Fourth proposal trial build
+
+Verified 04233a7cba source, recipe, products and 7ac2e9c1d7
+manifest after 88b9b6d3dc. Retired 19 files (177085233 bytes)
+under lock from /tmp/strata-row-engine-huwy21m6. Restore
+original prefix controller for repinning. Implement the one
+qualifying edge from Adjacent width forecast results as
+independent host code in the MIT G25 private serial path.
+Keep all PP choices, task settings and default policy.
+Compare estimated cost saved with foregone progress at
+observed price. Score both predictors online even on trimmed
+windows via verified fourth matches. Keep prior full width
+cost until next full verification. Limited recovery if costs
+shift without new full samples. Build at pushed HEAD with
+engine.py and retained overlay. Review on error or after trial.
+
+##### Fourth proposal live comparison
+
+63832511fe6170334517485fd5a7b63cc627fca5 strata 167420360 43fd992eb5e867b52bc9c3487f453e41fbb2b0595ab74d80d88ae5132c1e296c
+STRATA_ROW_MIXED_AUDIT=1 STRATA_ROW_OVERLAY=/home/yayoi/.local/share/strata-sycl/models/qwen4-35b-a3b/Unbound-Q4_K_M/row-mmap-bondn7mq STRATA_ROW_OBSERVER=/tmp/strata-row-engine-8ufstn5a STRATA_ROW_CAPACITY=common STRATA_ROW_COMPARE_DECAY=1 STRATA_ROW_USAGE_REPLAY=1 /usr/bin/python3 -IB bench/sycl/row_int/placement.py $(git rev-parse HEAD)
+
+At pushed HEAD compare grouped control and STRATA_ROW_TRIM=1
+in that order. Require exact prior target IDs, PP checks,
+packed and CPU reference, exchange and placement replay,
+and independent past-only policy replay including time and
+hit totals. Dynamic schedules allow changed prose drafts
+and downstream residency. Keep other settings identical.
+Audit times include validation overhead so zero trims there
+do not disqualify clean tests. Only after audit passes run
+the same command prefixed STRATA_ROW_MIXED_SPEED=1 in order
+01101001. Require actual trims on both prose workloads,
+lower mean and at least 3/4 paired wins on each for both
+generation and first T through DONE. Guard both clocks for
+C++ and prompt and first T for each position within 1% mean
+regression. Preserve individual draft and residency totals.
+Stop on any error. No adoption. Review on failure or end.
+
+##### Fourth proposal live results
+
+ca8a1fddcd passed eight audits. Each 2944 prompt checks,
+packed and wide, placement, usage replay, policy decisions
+and target IDs passed. Audit settings and candidate totals,
+then clean settings and all 32 timings. Clean as Single
+range decode results. Trim position, natural T5, shortened,
+fourth hits, progress including terminal, elapsed ns,
+accepted/offered, resident/total. Control accepted/offered
+1570/1584, 1784/2718, 1653/2608, 1570/1584 and total rows
+582080, 1224640, 1199040, 582080. All IDs matched.
+
+    settings 3 2 e5e81415fabfeda5feaed9b8bbf3ed1b6558f667261b4d56559c750e2d59c5cb
+    settings 3 2 f5fef23659e5c90bad31aa3dc5318233dc0a59150cebdf420d685c58f204f1a4
+    trim 0 1 0 1 1805 13676733507 1570 1584 534733 582080
+    trim 1 94 61 47 2893 49394043447 1771 2700 887732 1223040
+    trim 2 61 40 31 2792 43536157232 1644 2577 959207 1192000
+    trim 3 1 0 1 1805 13976789376 1570 1584 528994 582080
+    settings 3 1 3c2a8351ae5a7bb58a2f570c8b959a43cf1861785584b643abd22c25d3aa6dff
+    settings 3 1 25228b79d135a33b234fe3d813ef3aa67fa7c1d65ba4f4724f7e23c3106c79f2
+    clean 0 0 regular 13101.2 10909.8 13.150465 10.873018 534733
+    clean 0 1 summary 12890.6 38699.2 12.918571 38.672953 889586
+    clean 0 2 ja 12983.5 35435.4 13.013102 35.40757 964722
+    clean 0 3 regular 12916.4 11112.0 12.94657 11.083907 528966
+    trim 0 1 0 1 1805 11364319255 1570 1584 534733 582080
+    clean 1 0 regular 13071.6 11364.3 13.120542 11.328743 534733
+    trim 1 94 60 47 2893 38885452566 1771 2701 888003 1223360
+    clean 1 1 summary 12939.9 38885.5 12.968141 38.859198 888003
+    trim 2 63 14 31 2792 35496726624 1651 2595 961659 1195520
+    clean 1 2 ja 12890.4 35496.7 12.91967 35.46918 961659
+    trim 3 1 0 1 1805 11143162242 1570 1584 529008 582080
+    clean 1 3 regular 12898.5 11143.2 12.928599 11.114805 529008
+    trim 0 1 0 1 1805 10926500983 1570 1584 534733 582080
+    clean 1 0 regular 13056.4 10926.5 13.105055 10.890896 534733
+    trim 1 94 60 47 2893 38916634194 1771 2701 888003 1223360
+    clean 1 1 summary 12906.6 38916.6 12.934397 38.890535 888003
+    trim 2 62 38 31 2792 35506806082 1645 2579 959272 1192320
+    clean 1 2 ja 12898.0 35506.8 12.931034 35.475452 959272
+    trim 3 1 0 1 1805 11093749135 1570 1584 528953 582080
+    clean 1 3 regular 12921.4 11093.8 12.95086 11.065991 528953
+    clean 0 0 regular 13056.3 10943.7 13.105051 10.907257 534733
+    clean 0 1 summary 12915.7 38930.7 12.94361 38.904522 889586
+    clean 0 2 ja 12883.1 35488.0 12.91342 35.460142 964722
+    clean 0 3 regular 12881.4 11116.3 12.91127 11.088145 528966
+    trim 0 1 0 1 1805 10963929150 1570 1584 534733 582080
+    clean 1 0 regular 13105.9 10963.9 13.15574 10.926891 534733
+    trim 1 94 60 47 2893 38972663013 1771 2701 888003 1223360
+    clean 1 1 summary 12922.7 38972.7 12.983863 38.913276 888003
+    trim 2 61 40 31 2792 35646857814 1644 2577 959207 1192000
+    clean 1 2 ja 12908.2 35646.9 12.937656 35.619319 959207
+    trim 3 1 0 1 1805 11149462794 1570 1584 528994 582080
+    clean 1 3 regular 12903.1 11149.5 12.932597 11.121731 528994
+    clean 0 0 regular 13085.0 10926.6 13.133319 10.890534 534733
+    clean 0 1 summary 12905.5 38676.6 12.938767 38.645056 889586
+    clean 0 2 ja 12907.9 35440.9 12.938399 35.41213 964722
+    clean 0 3 regular 12896.0 11125.9 12.925582 11.098028 528966
+    clean 0 0 regular 13066.0 10943.0 13.114759 10.906845 534733
+    clean 0 1 summary 12904.0 38647.7 12.932535 38.620966 889586
+    clean 0 2 ja 12912.6 35495.3 12.942546 35.467382 964722
+    clean 0 3 regular 12928.7 11074.6 12.958696 11.046437 528966
+    trim 0 1 0 1 1805 10904583650 1570 1584 534733 582080
+    clean 1 0 regular 13093.8 10904.6 13.143367 10.868386 534733
+    trim 1 94 60 47 2893 39055959182 1771 2701 888003 1223360
+    clean 1 1 summary 12947.8 39056.0 12.976238 39.02907 888003
+    trim 2 62 39 31 2792 35500976634 1645 2578 958986 1192000
+    clean 1 2 ja 12990.4 35501.0 13.021714 35.472647 958986
+    trim 3 1 0 1 1805 11077864635 1570 1584 528953 582080
+    clean 1 3 regular 12911.9 11077.9 12.94197 11.050013 528953
+
+Mean generation changes ms +109.05, +219.15, +72.95, +8.90.
+First T through DONE +109.316, +212.146, +72.344, +9.006.
+Both clocks won 2/1/0/1 pairs. Both prose gates fail.
+Prompt and first T pass. First C++ generation +0.998%
+but first T to DONE +1.0034% fails. Retain 11364.3 ms
+sample. No C++ trim so its change cannot be attributed to
+shorter widths. Repeated C++ guards pass.
+
+Summary shortened 60 of 94 vs predicted 5. Fewer full
+observations change the cost estimates. Summary needed
+1122 vs 1109 windows each time. Japanese shortened 14–40,
+1141–1148 vs 1139 windows. Width costs on differently
+selected prefixes poorly predicted net savings here.
+Keep existing automatic settings. Future cost comparisons
+should measure the same prefix at both widths, refresh
+full costs and account for later verification work. No
+general claim about confidence, other draft models or
+long-context qualification. Prior divergence holds remain.
+
+##### Fourth proposal artifact review
+
+Verified 63832511fe source, recipe and products against
+ca8a1fddcd after cc570121b7. Removed 19 verified files
+(177084578 bytes) under lock from /tmp/strata-row-engine-8ufstn5a.
+Restored original policy and prefix controller. Index forecast
+diagnostics separately from live policy. Keep G25 panel
+and overlay for short verification cost experiments, opt
+reference and unified fallback.
