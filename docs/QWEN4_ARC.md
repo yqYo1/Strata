@@ -37565,3 +37565,14 @@ of correction or change to the 65-hit, 1807 or qualification
 holds. Next examine CPU expert service for short windows
 with more than three missed experts. Whole jobs currently
 leave the tail of a pool batch dependent on job order.
+
+##### Paired projection artifact review
+
+After 879b660bc9 verified a26c002899 recipe, generated files
+and executable against placement under lock. Retired 19 files
+(177120732 bytes) in /tmp/strata-row-engine-ht3tzlen and
+the unused pairing trial. Preserve controller output digest
+before the clean guard. Retain G25 panel and overlay for CPU
+service comparison, opt reference and unified fallback.
+CSV for attribution and replication uses per-request means
+as in Second draft artifact review. Neither qualifies adoption.

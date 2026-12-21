@@ -117,19 +117,11 @@ void grouped(sycl::queue& q,int layer,int n,const unsigned long long* gp,const i
             if(*v<'0' || *v>'3' || v[1]) throw std::runtime_error("short projection mask");
             return *v-'0';
         }();
-        static const bool paired=[] {
-            auto v=std::getenv("STRATA_ROW_PAIRED_GATE");
-            if(!v) return false;
-            if(v[0]!='1' || v[1] || mask!=3) throw std::runtime_error("gate pairing");
-            return true;
-        }();
-        if(!layer && audit_words() && paired && (n==2 || n==3))
-            std::fprintf(stderr,"ROWPAIRED %d\n",n);
         if(!layer && audit_words())
             std::fprintf(stderr,"ROWSHORT %d %d\n",n,(n==2 || n==3)?mask:0);
         auto run=[&]<bool input_words,bool down_words>() {
             decode::grouped<true,input_words,true,down_words>(
-                q,layer,n,plan,staged,b->signs,x,mem,out,b->status,mask,paired);
+                q,layer,n,plan,staged,b->signs,x,mem,out,b->status,mask);
         };
         switch(decode_words()) {
         case 0: run.operator()<false,false>(); break;
