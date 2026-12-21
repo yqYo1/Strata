@@ -36308,3 +36308,60 @@ both arms, require both mean intervals within 1% slowdown on
 each C++ position. Report PP separately and investigate any
 credible regression. Preserve all samples on timing loss,
 stop on guard failure. Review build after comparison.
+
+##### Early cap timing results
+
+04f46d8c96 MIXED PASS, no exclusions. Grouped control then early
+settings digests. All samples in Mixed serial timing results
+format. Arm 0 uses the previous grouped policy, arm 1 adds mode 2.
+
+    95f537add65b72196bec5ef4dcc954cd568a75b3640075961b57f964e3e61d53
+    e7bfab98a2b066bfe2beb4db20a23ee7aa39efefe4e24f34d71043f2e206dfc8
+
+    clean 0 0 regular 13127.6 10918.7 13.182133 10.87675 534733
+    clean 0 1 summary 12942.8 38567.6 12.972931 38.539222 889586
+    clean 0 2 ja 12886.4 35371.4 12.916235 35.343617 964722
+    clean 0 3 regular 12889.9 11132.3 12.91959 11.104394 528966
+    clean 1 0 regular 13047.0 10918.3 13.095508 10.882177 534733
+    clean 1 1 summary 12931.1 36560.1 12.959482 36.533655 961541
+    clean 1 2 ja 12916.6 35469.6 12.9469 35.441404 968387
+    clean 1 3 regular 12889.6 11080.7 12.919492 11.052691 528966
+    clean 1 0 regular 13060.7 10990.2 13.108312 10.954796 534733
+    clean 1 1 summary 12925.8 37166.5 12.953939 37.140114 961541
+    clean 1 2 ja 12898.0 35693.1 12.927889 35.665036 968387
+    clean 1 3 regular 12906.3 11188.9 12.941769 11.159795 528966
+    clean 0 0 regular 13093.2 10938.2 13.141891 10.901708 534733
+    clean 0 1 summary 12911.9 38453.7 12.939799 38.427364 889586
+    clean 0 2 ja 12887.3 35567.5 12.916913 35.539778 964722
+    clean 0 3 regular 12917.2 11175.5 12.947593 11.146883 528966
+    clean 1 0 regular 13129.3 11002.1 13.179002 10.964799 534733
+    clean 1 1 summary 12905.9 36916.5 12.93501 36.888945 961541
+    clean 1 2 ja 12925.2 35413.4 12.95508 35.385378 968387
+    clean 1 3 regular 12916.9 11165.6 12.947633 11.136641 528966
+    clean 0 0 regular 13102.4 10949.1 13.150222 10.91334 534733
+    clean 0 1 summary 12922.0 38586.3 12.949453 38.560578 889586
+    clean 0 2 ja 12919.7 35378.0 12.949094 35.350402 964722
+    clean 0 3 regular 12915.8 11127.8 12.945581 11.099794 528966
+    clean 0 0 regular 13061.6 10934.9 13.110194 10.898571 534733
+    clean 0 1 summary 12913.3 38519.0 12.941068 38.493041 889586
+    clean 0 2 ja 12900.7 35350.5 12.930121 35.32286 964722
+    clean 0 3 regular 12950.8 11158.8 12.980705 11.130717 528966
+    clean 1 0 regular 13033.6 10916.1 13.082466 10.87962 534733
+    clean 1 1 summary 12892.4 36563.7 12.921055 36.536951 961541
+    clean 1 2 ja 12885.7 35423.5 12.915159 35.395908 968387
+    clean 1 3 regular 12872.5 11083.8 12.902336 11.05575 528966
+
+Reject unconditional early widening on low acceptance. Mean
+generation deltas in position order +21.45, -1729.95, +83.05,
+-18.85 ms and first T through DONE +22.76, -1730.13, +82.77,
+-19.23 ms. C++ both within 1% on both intervals. Summary wins
+4/4 on both. Japanese loses 4/4 on both despite fewer CPU jobs.
+PP means 2502/2536/2541/2537 vs 2508/2538/2539/2541 tok/s.
+No PP selection changes. Logical CPU bytes saved per extra
+requested byte about 32 for summary vs 5 for Japanese. These
+ratios do not establish hardware saturation or actual bus bytes.
+Next test mode 6 using completed cache misses and lookups
+since the last scheduled exchange without new GPU readbacks.
+Require route-level agreement before speed. Keep qualification
+and discrepancy holds from Serial equal-size exchange results.
+No deployment or confidence change.
