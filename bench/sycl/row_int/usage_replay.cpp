@@ -13,7 +13,7 @@ constexpr int layers=40, experts=256;
 using Table=std::array<int32_t,layers*experts>;
 struct Move { int layer, source, victim, slot; };
 struct Visit {
-    int high,limit,keep;
+    int high,limit;
     std::array<std::vector<unsigned>,layers> routes;
     std::vector<Move> moves;
 };
@@ -33,7 +33,6 @@ void simulate(Table slots,const std::vector<Visit>& visits,int span,Scores usage
     std::vector<Choice> choices;
     long long payload=0,transfers=0;
     int jobs=0,reads=0,misses=0,swaps=0;
-    const bool discount=std::getenv("STRATA_ROW_DISCOUNT")!=nullptr;
     int cross=0,split=0,whole=0;
     long long rounds=0,peak_sum=0;
     std::array<long long,layers> volume{};
@@ -62,12 +61,6 @@ void simulate(Table slots,const std::vector<Visit>& visits,int span,Scores usage
                     if(prev%2==0) { ++reads; payload+=bytes(l); }
                 }
             }
-            const int rows=int(visit.routes[l].size()/8);
-            check(visit.keep>0 && visit.keep<=rows);
-            if(discount && low)
-                for(int t=visit.keep+1;t<rows;++t)
-                    for(int i=0;i<8;++i)
-                        usage[l*experts+(visit.routes[l][8*t+i]&255)]-=1.f/16;
             const int work=jobs-start_jobs;
             split+=work>=1 && work<=3;
             whole+=work>=4;
@@ -144,7 +137,6 @@ int main() {
     for(auto& v:visits) {
         v.high=read_word();
         v.limit=read_word();
-        v.keep=read_word();
         int moves=read_word();
         check(moves>=0 && moves<=v.limit && v.limit<=96);
         for(int i=0;i<moves;++i) v.moves.push_back({read_word(),read_word(),read_word(),read_word()});

@@ -17,7 +17,7 @@ from observe import MODEL, PROFILE, WORK, assets, launch, request
 from run import ROOT, git
 from sweep import OVERLAY, READY, stamp
 
-REV="477443dd040120cf891e168e11e9303d366a13cf"
+REV="2ff82e1a2191c489fa26f7cc0701af420ec685f1"
 PRODUCTS={
   "elementwise.dp.cpp": [
     56917,
@@ -25,15 +25,15 @@ PRODUCTS={
   ],
   "elementwise.dp.o": [
     345216,
-    "a28b509e083036d0cfc263b02b4b6ad471cbfa51789ff4a4f3087a0c036a0619"
+    "83a1ccfababa9914ac3261ae1e1303957c11d1bb0b9a2361c61fcc0d98273f77"
   ],
   "engine_device.o": [
     330368,
     "b900e8ae989d825e1ed7c2a6835969df791935b493801efa1f113114834a3a94"
   ],
   "engine_host.o": [
-    97080,
-    "3ac2d6042fea71e234fda71512eb39f4c7cf15b377aacf6567aef709ef3af68a"
+    96200,
+    "f4df61fc9c8b133a0e0a4ca438851a251048b12c0eb8f8d8f5e6a786e43273b6"
   ],
   "expert_layout.cpp": [
     29801,
@@ -49,15 +49,15 @@ PRODUCTS={
   ],
   "expert_source.o": [
     477784,
-    "14d4ed6577793086d404887d7471f9dbdfecbe96799b7de910c0d6fef8fe8c07"
+    "30614c57928c01c6bd7665d7a4cc23aa6d63f70cce6ce94772030b4bef81ca62"
   ],
   "generate.cpp": [
-    1022341,
-    "bc58a7df97a5436e41f25d0b05e08d077fdc2a6d54323bcac00b6d606fcabae3"
+    1021339,
+    "e2c3f94d122b9c748d51ad36957c8d3721e27beaeb68f4c8cb3394c46f0932a5"
   ],
   "generate.o": [
-    2392168,
-    "5d43534f31d769724216ac78b55cf7276f569c0edf1b3e13c80c6fcfbfb813d7"
+    2392024,
+    "c5566e56741c7720fcdf309e1da8574188cd3cecc78affcc46bfd07881a95041"
   ],
   "prefill.cpp": [
     509685,
@@ -65,7 +65,7 @@ PRODUCTS={
   ],
   "prefill.o": [
     1425696,
-    "bedafdae835003ecb529fe020c809ad9eff467fea48a11a91328805045d90154"
+    "14f0d75bacf2c8cf27c9c77f9fde29ccf53dc70b234c20bfeee4cf756e317b03"
   ],
   "qsa_prompt_attn_esimd.dp.cpp": [
     47880,
@@ -73,11 +73,11 @@ PRODUCTS={
   ],
   "qsa_prompt_attn_esimd.dp.o": [
     724064,
-    "29b80cdfae3cbc5d3b1814d443a2b01ff92c090a55d7b2c1678137906ceae9e0"
+    "35109acc0d3188d66ed6caf2f8195b3c0d3cd0cb6da9a6551aa9574e1288c2b4"
   ],
   "strata": [
-    167420232,
-    "99d78b45628a959fac3a6074e6036223b5dedf2abf6897ff3fab4d53418e8b2e"
+    167420064,
+    "9356c9a57d05188a5bc9d8e4b33272a24dd33746dceb23ff5d2eaf6145566ab4"
   ],
   "sweep.o": [
     588704,
@@ -85,7 +85,7 @@ PRODUCTS={
   ],
   "usage_replay": [
     104120,
-    "096b9b2e71b6eba3fd46035aee390790e47814cb0d3dadb5c5a37481dfa2d8df"
+    "b0f8f452d96fd68870ab94b7fb34f0cb6a230f0057469892ec18c6e2ec00ae7a"
   ],
   "verify.cpp": [
     278750,
@@ -93,7 +93,7 @@ PRODUCTS={
   ],
   "verify.o": [
     949432,
-    "a5c7509f25ceada2dc3404e526fec9fd4d6333ff7205568c2815a58410419df3"
+    "5fa403a9361d4a8e2a9bbc40129c8475f10c9f06f94e19e410d7e2a9e1aa6aa2"
   ]
 }
 
@@ -323,9 +323,6 @@ def trial(profile,wire,cache=None,adapt=0,audit=False,native=False,swaps=96,prof
             child["STRATA_ROW_GROUPED_SLOTS"]="0"
         if launch_only:
             child["STRATA_ROW_MIXED_AUDIT"]="1"
-            child.pop("STRATA_ROW_GROUPED_SLOTS",None)
-            if adaptive:
-                child["STRATA_ROW_DISCOUNT"]="1"
         if grouped_trial and record_path:
             child["STRATA_QWEN4_RES_CHECK"]="1"
         if adaptive is not None:
@@ -794,13 +791,12 @@ def replay_usage(state,log,jobs,reads,misses,payload):
     data.extend(words[:p].cast("B"))
     data.extend(struct.pack("i",len(steps)))
     group=index=0
-    for i,(_,accepted,offers,high,_,_,limit,_) in enumerate(steps):
+    for i,(_,_,_,high,_,_,limit,_) in enumerate(steps):
         count=0
         if limit:
             count=counts[group]
             group+=1
-        check(0<=accepted<=offers<=7 and words[p]%256==8*(offers+1),"prefix width")
-        data.extend(struct.pack("iiii",high,limit,1+accepted,count))
+        data.extend(struct.pack("iii",high,limit,count))
         for j,(layer,source,victim,slot,size) in enumerate(moves[index:index+count],index):
             data.extend(struct.pack("iiii",layer,source,victims[j]*256+victim,slot))
         index+=count
@@ -815,8 +811,6 @@ def replay_usage(state,log,jobs,reads,misses,payload):
     if "scores" in state:
         environment["STRATA_ROW_MIXED_AUDIT"]="1"
         data.extend(state["scores"])
-        if state.get("discount"):
-            environment["STRATA_ROW_DISCOUNT"]="1"
     result=subprocess.run([WORK/"usage_replay"],input=data,cwd=WORK,env=environment,
                           stdout=subprocess.PIPE,timeout=120,check=True)
     verify()

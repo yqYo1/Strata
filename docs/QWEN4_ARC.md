@@ -39551,3 +39551,13 @@ the observed mean. No general speed claim. Keep current
 equal row weighting. Next address CPU work per expert.
 Preserve prior
 divergence, quality, context and model qualification holds.
+
+##### Rejected tail artifact review
+
+Verified 477443dd04 source, recipe and products against
+d8a8430c0a after 7ac74c31ef. Removed 19 files (177083383
+bytes) under lock from /tmp/strata-row-engine-o1s8kbxt.
+Restored original placement and replay controller. Indexed
+clean results by arm and request position. Keep G25 panel
+and overlay for CPU expert trials, opt reference and unified
+fallback.

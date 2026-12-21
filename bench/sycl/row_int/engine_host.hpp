@@ -10,11 +10,6 @@ class ExpertPool;
 namespace row_engine {
 namespace cpu = strata::kernels::cpu;
 bool active();
-struct DecodeTail {
-    int width, layers;
-    uint8_t ids[40][48];
-};
-extern thread_local DecodeTail decode_tail;
 void decode_routes(int,int,const int32_t*,const int32_t*,const int32_t*);
 void freeze_decode_routes();
 void finish_decode_routes();
