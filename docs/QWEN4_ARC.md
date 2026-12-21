@@ -37951,3 +37951,17 @@ request prompt and generation rates averaged within arm
 and position, replication separate. Retain G25 and overlay
 for the next verifier and CPU service comparison with opt
 reference and unified fallback.
+
+##### Marginal second proposal diagnostic
+
+Window cost observer results leave the second proposal unobserved
+on T2. For the serial greedy DFlash2 path compare the already
+computed second draft against the verifier bonus after a first
+hit, before the next draft. Count first misses as zero marginal
+hits. Require room for T3 and exclude terminal truncated prefixes.
+Cross-check against actual second acceptance on wider windows.
+Record only counts and binary outcomes. No policy, PP or TG math
+changes. Build private G25 via engine.py at published HEAD using
+the same row overlay and recipe as Three-row CPU. Review after
+the mixed audit or at failure. These observations cannot establish
+T3 rounding parity, execution time or downstream speed.
