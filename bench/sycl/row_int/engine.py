@@ -366,6 +366,12 @@ def sources():
             ("int64_t draft_offered = 0, draft_accepted = 0;",
              """row_engine::WindowPolicy row_policy(row_engine::active() && use_df2 && !remote_opt &&
                  !o.adapt_async && !o.suffix_draft && !o.lookup_chain && !o.batch && o.pipeline_windows<=0);
+             const bool forecast=std::getenv("STRATA_ROW_FORECAST")!=nullptr;
+             if(forecast && !row_policy.automatic) throw std::logic_error("forecast requires serial DFlash2");
+             struct DecodeSample { int width,hits,forced,extra; double elapsed; };
+             std::vector<DecodeSample> samples;
+             Clock::time_point previous_end{};
+             if(forecast) samples.reserve(4096);
              const bool probe_prefix=std::getenv("STRATA_ROW_PREFIX_PROBE")!=nullptr;
              if(probe_prefix && (!row_policy.automatic || !std::getenv("STRATA_ROW_ROUTE_FILE")))
                  throw std::logic_error("prefix probe requires serial row routes");
@@ -385,6 +391,14 @@ def sources():
                     probe_logits.resize(ver.vocab());
                     if(!ver.copy_logits(probe_row,probe_logits.data()))
                         throw std::runtime_error("prefix logits");
+                }
+                int extra=-1;
+                if(forecast && T>=2 && T<S_mtp && remaining>T && p+T<o.max_context) {
+                    if(!draft_on || from_sfx || chain_n || !fol.empty() || dfr_lookup ||
+                       drafts.size()<size_t(T) || drafts[0]!=window[1]) std::abort();
+                    // Only a full prefix makes the next greedy output usable.
+                    if(prefix.accepted<T-1) extra=0;
+                    else if(a==T-1) extra=int(outv[T-1]==drafts[T-1]);
                 }
                 // Observe before drafting the next window overwrites drafts[].
                 if (row_policy.audit && row_policy.automatic && T >= 2 &&
@@ -424,6 +438,11 @@ def sources():
                 }
                 if (first_window || head_only) T = 1;"""),
             ("++dec_windows; dec_T += T;", """++dec_windows; dec_T += T;
+                    if(forecast) {
+                        samples.push_back({T,int(prefix.accepted),int(row_extended),extra,
+                                           msd(samples.empty()?tw0:previous_end,tw3)});
+                        previous_end=tw3;
+                    }
                     if (row_extended) {
                         if (T != 2 || from_sfx || chain_n || prefix.accepted > 1) std::abort();
                         ++row_policy.extended;
@@ -447,7 +466,11 @@ def sources():
                     next,double(probe_logits[next]));
             }
             if (q4_report_plan)"""),
-            ("// DONE <generated> <prompt> <prompt ms>", "row_policy.report();\n            // DONE <generated> <prompt> <prompt ms>")]),
+            ("// DONE <generated> <prompt> <prompt ms>", r"""row_policy.report();
+            for(const auto& v:samples)
+                std::fprintf(stderr,"ROWFORECAST %d %d %d %d %.6f\n",
+                             v.width,v.hits,v.forced,v.extra,v.elapsed);
+            // DONE <generated> <prompt> <prompt ms>""")]),
         layout:patch(layout,"engine_host.hpp",[
             (load,"    if (row_engine::active()) row_engine::configure(L);\n"+load)]),
         arena:patch(arena,"engine_host.hpp",[

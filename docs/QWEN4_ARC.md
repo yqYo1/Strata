@@ -38890,3 +38890,18 @@ Restored original plan path and probe controller. Indexed
 separate positions and arms. Keep G25 panel and overlay
 for acceptance feedback experiments, opt reference and
 unified fallback.
+
+##### Adjacent width forecast build
+
+The T2 bonus rate was below estimated break-even. T3 through
+T8 actual marginal hits remain unknown. At 21 s in T2 and
+T3 and 83–85% verifier time, extra accepted progress needs
+to cover the cost of longer windows. Extend our 9858fe171e
+timing and marginal second diagnostics on MIT G25. Before
+redrafting record one extra match on full prefixes only,
+otherwise zero. Skip terminal windows in forecasts. Neither
+tokens nor probabilities enter the predictor. Keep PP and
+TG decisions unchanged. Build private engine.py from pushed
+HEAD with retained overlay. Review on error or after study.
+Compare grouped off/on/on/off with prior cost accounting,
+3% observer overhead guard and exact outputs. No adoption.
