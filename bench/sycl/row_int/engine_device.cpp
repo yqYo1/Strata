@@ -65,6 +65,7 @@ void init(sycl::queue& q,void* ptr) {
     q.memset(b->reference,0,sizeof(b->reference)).wait_and_throw();
     q.memset(b->status,0,sizeof(b->status)).wait_and_throw();
     if(reporting()==2) {
+        if(std::getenv("STRATA_ROW_PLAN_JOIN")) strata::kernels::decode_test_plan(q);
         // Forced edge cases before capture. Work group zero must count
         // staged groups even when the active range starts at row 1.
         int* meta=sycl::malloc_device<int>(3,q);

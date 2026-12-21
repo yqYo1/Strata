@@ -308,6 +308,66 @@ def decode_ring_source(path):
     wrapper=wrapper.replace("void* stream) {","uint32_t ordinal, void* stream) {").replace(
         "fl, plain, pair);","fl, plain, pair, ordinal);")
     variant=(kernel+wrapper).replace("doorbell_publish_res","decode_publish_ordinal")
+    variant+=r"""
+static void decode_plan_kernel(sycl::queue& q, const uint32_t* flag, uint32_t want,
+                               uint32_t* rec, int32_t* dst, const volatile int32_t* src,
+                               int n, uint32_t spins) {
+    q.parallel_for(sycl::nd_range<1>(128,128), [=](sycl::nd_item<1> it) {
+        uint32_t ok=0;
+        if (!it.get_local_linear_id()) {
+            ok=strata::core::bounded_wait(flag,spins,rec,strata::core::kWaitPlan,want,
+                DoorbellLoad{},DoorbellStore{},DoorbellPause{},[want](uint32_t v){return v>=want;});
+            sycl::atomic_fence(sycl::memory_order::acq_rel,sycl::memory_scope::system);
+        }
+        ok=sycl::group_broadcast(it.get_group(),ok,0);
+        sycl::group_barrier(it.get_group());
+        if (ok) {
+            sycl::atomic_fence(sycl::memory_order::acq_rel,sycl::memory_scope::system);
+            for(int i=it.get_local_linear_id();i<n;i+=128) dst[i]=src[i];
+        } else {
+            for(int i=it.get_local_linear_id();i<n;i+=128) dst[i]=0;
+        }
+    });
+    check_launch("decode_plan_kernel");
+}
+
+void decode_wait_plan(const uint32_t* flag,uint32_t want,void* stream,uint32_t* rec,
+                      int32_t* dst,const int32_t* src,int n) {
+    auto& q=*strata::q_of(stream);
+    decode_plan_kernel(q,flag,want,rec,dst,src,n,strata::spin_max(q));
+}
+
+void decode_test_plan(sycl::queue& q) {
+    using namespace strata::core;
+    constexpr int n=513;
+    auto flag=sycl::malloc_host<uint32_t>(1+kWaitWords,q);
+    auto src=sycl::malloc_host<int32_t>(n,q);
+    auto dst=sycl::malloc_device<int32_t>(n+2,q);
+    if(!flag || !src || !dst) throw std::bad_alloc();
+    auto rec=flag+1;
+    for(uint32_t value=6;value<=8;++value) {
+        for(int i=0;i<n;++i) src[i]=int(value)*i-777;
+        *flag=value;
+        wait_record_arm(rec,42);
+        q.fill(dst,int32_t(-17),n+2);
+        decode_plan_kernel(q,flag,7,rec,dst+1,src,n,16);
+        int32_t out[n+2];
+        q.memcpy(out,dst,sizeof(out)).wait_and_throw();
+        auto r=wait_record_read(rec);
+        bool expired=value<7;
+        if(r.epoch!=42 || r.count!=unsigned(expired) || r.site!=(expired?kWaitPlan:kWaitNone) ||
+           r.step!=(expired?7u:0u) || out[0]!=-17 || out[n+1]!=-17)
+            throw std::runtime_error("plan record or guard");
+        for(int i=0;i<n;++i) if(out[i+1]!=(expired?0:src[i]))
+            throw std::runtime_error("plan contents");
+    }
+    sycl::free(dst,q);
+    sycl::free(src,q);
+    sycl::free(flag,q);
+    std::fprintf(stderr,"ROWPLANTEST 3\n");
+}
+
+"""
     return text.replace("bool doorbell_payload_ready(",variant+"bool doorbell_payload_ready(")
 
 
@@ -474,6 +534,16 @@ def sources():
                 }
             } else """+dispatch)]),
         verify:patch(verify,"engine_device.hpp",[
+            ('''wait_flag_ge(m_flagA_, ring, cs, m_wrec_, kWaitPlan);   // the pool published this group's GPU plan
+                copy_i32_from_mapped(pl, m_plan_ + (size_t) grp * (size_t) plan_i32_, plan_i32_, cs);''',r'''if ((T==2 || T==3) && row_engine::active() && std::getenv("STRATA_ROW_PLAN_JOIN")) {
+                    if (G!=1 || grp || lb_ || batch_rec_ || ar_on() || ep_on() || remote_opt_ ||
+                        !m_wrec_ || !cs->is_in_order()) throw std::logic_error("unsupported plan join");
+                    if (!l && std::getenv("STRATA_ROW_POOL_CHECK")) std::fprintf(stderr,"ROWPLANJOIN %d\n",int(T));
+                    strata::kernels::decode_wait_plan(m_flagA_,ring,cs,m_wrec_,pl,m_plan_,plan_i32_);
+                } else {
+                    wait_flag_ge(m_flagA_, ring, cs, m_wrec_, kWaitPlan);
+                    copy_i32_from_mapped(pl, m_plan_ + (size_t) grp * (size_t) plan_i32_, plan_i32_, cs);
+                }'''),
             ("                doorbell_publish_res(xm,",r"""                static const bool direct=[] {
                     auto v=std::getenv("STRATA_ROW_ORDINAL");
                     if (!v) return false;

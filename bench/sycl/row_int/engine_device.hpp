@@ -11,6 +11,8 @@ bool verify(sycl::queue&,void*);
 }
 
 namespace strata::kernels {
+void decode_wait_plan(const uint32_t*, uint32_t, void*, uint32_t*, int32_t*, const int32_t*, int);
+void decode_test_plan(sycl::queue&);
 void decode_publish_ordinal(const float*, const int32_t*, const int32_t*, int,
                             int64_t, int64_t, float*, int32_t*, uint32_t*, uint32_t, void*);
 }

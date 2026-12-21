@@ -38787,3 +38787,17 @@ executable against e927ac4427 after 4a094c9675. Removed
 and prefix diagnostic. CSV separates positions and arms.
 Keep G25 panel and overlay for short verifier tuning,
 opt reference and unified fallback.
+
+##### Short decode plan handoff build
+
+For the private serial G25 row-v1 verifier at T2/T3 compare
+separate bounded wait and mapped plan load with one group
+doing both. Independent experiment using the MIT Niko
+doorbell primitives. Forty fewer submissions per window
+on the common short prose widths. The 12–14 ms notification
+interval also contains CPU work. Launch savings and physical
+bandwidth are unknown. Preserve the producer, timeout record,
+discard, PP, drafter feedback and other widths. Zero the plan
+on expiry. Exercise expiry, match, overshoot and guards before
+capture in audit. Build with published HEAD engine.py and
+retained overlay. Review on failure or after mixed comparison.
