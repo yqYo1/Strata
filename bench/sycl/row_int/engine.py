@@ -366,12 +366,26 @@ def sources():
             ("int64_t draft_offered = 0, draft_accepted = 0;",
              """row_engine::WindowPolicy row_policy(row_engine::active() && use_df2 && !remote_opt &&
                  !o.adapt_async && !o.suffix_draft && !o.lookup_chain && !o.batch && o.pipeline_windows<=0);
+             const bool probe_prefix=std::getenv("STRATA_ROW_PREFIX_PROBE")!=nullptr;
+             if(probe_prefix && (!row_policy.automatic || !std::getenv("STRATA_ROW_ROUTE_FILE")))
+                 throw std::logic_error("prefix probe requires serial row routes");
+             std::vector<float> probe_logits;
+             int probe_chosen=-1,probe_width=0,probe_row=-1;
              int64_t draft_offered = 0, draft_accepted = 0;"""),
             ("""if (!drive.d.usage.empty() && !ajob && pending.empty() && ((rounds + 1) % o.adapt_every) == 0) {
                     auto usnap = snapshot_usage();
                     if (sycl_mirror_adapt()) adapt_ok = adapt(usnap);
                     else adapt_thr = std::thread([&, u = std::move(usnap)] {""",
              """const bool ready_row = !drive.d.usage.empty() && !ajob && pending.empty();
+                if(probe_prefix && produced_n<=99 && produced_n+a>=99) {
+                    probe_row=int(99-produced_n);
+                    probe_width=int(T);
+                    probe_chosen=outv[probe_row];
+                    row_engine::freeze_decode_routes();
+                    probe_logits.resize(ver.vocab());
+                    if(!ver.copy_logits(probe_row,probe_logits.data()))
+                        throw std::runtime_error("prefix logits");
+                }
                 // Observe before drafting the next window overwrites drafts[].
                 if (row_policy.audit && row_policy.automatic && T >= 2 &&
                     S_mtp >= 3 && remaining >= 3 && p + 3 <= o.max_context) {
@@ -416,7 +430,23 @@ def sources():
                         row_policy.extra_hits += prefix.accepted;
                     }"""),
             ("            std::fflush(stdout);\n            if (q4_report_plan)",
-             "            std::fflush(stdout);\n            row_engine::finish_decode_routes();\n            if (q4_report_plan)"),
+             r"""            std::fflush(stdout);
+            row_engine::finish_decode_routes();
+            if(!probe_logits.empty()) {
+                int best=-1,next=-1;
+                for(int i=0;i<int(probe_logits.size());++i) {
+                    if(!std::isfinite(probe_logits[i])) throw std::runtime_error("prefix nonfinite");
+                    if(best<0 || probe_logits[i]>probe_logits[best]) {
+                        next=best;
+                        best=i;
+                    } else if(next<0 || probe_logits[i]>probe_logits[next]) next=i;
+                }
+                if(next<0) throw std::runtime_error("prefix vocab");
+                std::fprintf(stderr,"ROWPREFIX %d %d %d %d %a %d %a\n",
+                    probe_width,probe_row,probe_chosen,best,double(probe_logits[best]),
+                    next,double(probe_logits[next]));
+            }
+            if (q4_report_plan)"""),
             ("// DONE <generated> <prompt> <prompt ms>", "row_policy.report();\n            // DONE <generated> <prompt> <prompt ms>")]),
         layout:patch(layout,"engine_host.hpp",[
             (load,"    if (row_engine::active()) row_engine::configure(L);\n"+load)]),

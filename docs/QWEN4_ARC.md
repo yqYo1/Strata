@@ -38452,3 +38452,113 @@ Removed 19 files (177073868 bytes) under lock from
 controllers. Incomplete comparison, no speed summary.
 Keep G25 panel and overlay for the next short verifier
 trial and recurrence investigation, opt and unified fallback.
+
+##### Serial prefix probe build
+
+Mixed work group margin results localized the unique minimum
+C++ gap to offset 99. Full LP readback adds a host copy and
+vocabulary scan for every token. Add a private diagnostic
+STRATA_ROW_PREFIX_PROBE with the existing serial route recorder.
+Stop recording after the verifier containing offset 99, copy
+one row only after greedy selection and compute its top two
+after DONE. No control input or PP change. Rebuild engine_host,
+generate and all private consumers via G25 engine.py at pushed
+HEAD with the same overlay. Retain for matched prefix validation
+and cost check. Review on failure or after both.
+
+##### Serial prefix probe validation
+
+Build 2ff82e1a2191c489fa26f7cc0701af420ec685f1 167420064 9356c9a57d05188a5bc9d8e4b33272a24dd33746dceb23ff5d2eaf6145566ab4.
+STRATA_ROW_PREFIX_TEST=full STRATA_ROW_MIXED_SPEED=1 STRATA_ROW_MIXED_AUDIT=1 STRATA_ROW_OVERLAY=/home/yayoi/.local/share/strata-sycl/models/qwen4-35b-a3b/Unbound-Q4_K_M/row-mmap-bondn7mq STRATA_ROW_OBSERVER=/tmp/strata-row-engine-xxv7nlhs STRATA_ROW_CAPACITY=common STRATA_ROW_COMPARE_DECAY=1 STRATA_ROW_USAGE_REPLAY=1 /usr/bin/python3 -IB bench/sycl/row_int/placement.py $(git rev-parse HEAD).
+Use grouped slots for both arms. Full routes and LP2 then
+bounded routes plus LP2, both with decode window tracing.
+One mixed sequence each. Require every bounded route byte
+to match through the containing verification, selected row
+and width, winner and second ID, and logit gap within
+1.01e-6 of the difference of rounded log probabilities.
+Require prior output and work checks, reset across requests,
+stop on any failure. Only after success use cost in place
+of full with no LP or window tracing, off/on 01101001.
+Require same capture hashes and scores as validation and
+mean generation and first T to DONE overhead within 3%
+per position. Include file and observer tail separately.
+No speed attribution. Review after both or on failure.
+
+##### Serial prefix probe results
+
+f9e05da950 passed eight full validation requests then 32 cost
+requests. Base settings before the documented observer flags
+70b17c64009f5b4021f1dd33cac6ff7b862d071247bd61f63fee04b5b35eefe1.
+All full route prefixes and selected rows matched. Each cost
+capture repeated exactly four times per position including
+these reference digests and FP32 values. Columns position,
+bytes, route digest, width, row, chosen, winner, score,
+runner-up, score and first 100 token digest.
+
+    capture 0 182240 47ace6b501221579e5003c2c5ecd73ff9905da862e45c88c556d106e39d32c1e 2 0 3165 3165 0x1.d20ab4p+4 6707 0x1.cf8eap+4 b2f6f4e419bebf906d82f5802aa438ade51a36a83b743084d30d0654e8866d01
+    capture 1 267360 12972625603eaadac8eb99882b314b84112310d8ba4ce54dfef27407323da742 8 0 22838 22838 0x1.0f1eb4p+5 26289 0x1.38d568p+4 e5ebf92eca599b2983691272b57a0e5a1e61700689479a5e5b0df75771ea47cb
+    capture 2 223680 e9a7171cad688f902c302c362f7d6014b3683b8d3e90b5acd5b4198c427e5a6e 8 3 15 15 0x1.7862bcp+4 17 0x1.522abp+3 ec2bec9dffb47cfc6f9197f4a817024149371fff1533e19a32eabc898be78f68
+    capture 3 182240 efb0d643f7e6bf6e68bfc1596be8ae93d74d35bb052045e7fd7c442198ce7e8f 2 0 3165 3165 0x1.d20ab4p+4 6707 0x1.cf8eap+4 b2f6f4e419bebf906d82f5802aa438ade51a36a83b743084d30d0654e8866d01
+
+The C++ requests differed in initial slot table and resident
+count (18425 vs 15466 of 34560 through 19 windows), yet
+had identical captured logits. No recurrence. Cost columns
+observer, position, generation ms, first T through DONE
+seconds and observed DONE to ROWEND microseconds. These
+are diagnostic samples only. Positions 0 and 3 are first
+and repeated C++, 1 summary, 2 Japanese. Each position 0
+starts a fresh process.
+
+    0 0 10944.1 10.897457 10
+    0 1 38683.6 38.657495 4
+    0 2 35399.2 35.371687 6
+    0 3 11199.2 11.152703 5
+    1 0 10969.3 10.933085 307
+    1 1 38770.6 38.744509 746
+    1 2 35390.4 35.363285 3
+    1 3 11127.4 11.099385 313
+    1 0 10970.8 10.934097 312
+    1 1 39914.2 39.88814 404
+    1 2 35434.0 35.406344 342
+    1 3 11070.5 11.042524 332
+    0 0 10934.9 10.897523 8
+    0 1 38646.4 38.619909 3
+    0 2 35433.8 35.405983 3
+    0 3 11068.4 11.040663 6
+    1 0 10924.6 10.888928 325
+    1 1 38778.0 38.749031 395
+    1 2 35415.8 35.387732 338
+    1 3 11090.1 11.054472 310
+    0 0 10937.7 10.901727 5
+    0 1 38643.8 38.617451 5
+    0 2 35495.2 35.454774 6
+    0 3 11127.5 11.097114 11
+    0 0 10919.5 10.883529 8
+    0 1 38606.5 38.579487 5
+    0 2 35462.5 35.434173 5
+    0 3 11107.9 11.073014 10
+    1 0 10910.8 10.874359 324
+    1 1 38623.2 38.596886 3
+    1 2 35349.9 35.322316 353
+    1 3 11081.7 11.053487 309
+
+Mean generation changes +0.090%, +0.974%, -0.141%, -0.300%.
+First T through DONE +0.115%, +0.974%, -0.132%, -0.256%.
+Both clocks meet the 3% observer limit at each position,
+including the 39914.2 ms summary. Negative differences
+are not speed evidence. Mean observed tails with probe
+317/387/259/316 us, including stdout buffering and host
+scheduling. These intervals do not isolate file writes.
+Keep the opt-in probe for the next short verifier change
+and offset 99 recurrence. Default off for clean timing.
+A matching digest cannot rule out a timing fault. Preserve
+the failed 1804 screen, other route holds and model gates.
+
+##### Serial prefix probe artifact review
+
+Verified 2ff82e1a21 original and generated inputs, recipe and
+binary against f9e05da950 after 46cb15b18f. Removed 19 files
+(177081189 bytes) under lock from /tmp/strata-row-engine-xxv7nlhs.
+Retain the source and controller for targeted divergence checks.
+Rebuild and pin before reuse. Keep G25 panel and overlay for
+short verifier tuning, opt reference and unified fallback.
