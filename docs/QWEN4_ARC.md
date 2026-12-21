@@ -38929,3 +38929,108 @@ prefixes and changed future placement confound the estimate.
 Only consider directions with positive estimates in both
 prose repeats and no loss on C++ for a live speed trial.
 Review on failure or end. No change to current acceptance.
+
+##### Adjacent width forecast results
+
+7ac2e9c1d7 passed all 16. Mean generation overhead below
+0.2% absolute for each position. Settings off/on. Clean
+columns as Single range decode results, span position,
+windows, residual ms and schedule hash. Edge position,
+width, forced, direction, count, hits, optional Brier
+scores expanding, recent, selected. Identical sequences
+shown once. Nonempty choices in run order with same first
+four keys then eligible, recent selections, actions, hits
+on actions, estimated cost difference and net saved ms.
+
+    settings 3 1 31005ae78687f4e5ed6c7b8b84a2b2e2fe58b0779085dd31723062115350e060
+    settings 3 1 3ece4d45d9269383a34248a363e0e7a555e5b2b43cd8aedbca4c07da2ed172d1
+    clean 0 0 regular 13095.5 10957.6 13.144464 10.921092 534733
+    clean 0 1 summary 12954.5 38642.9 12.982863 38.616549 889586
+    clean 0 2 ja 12885.0 35575.9 12.914872 35.547711 964722
+    clean 0 3 regular 12901.0 11103.5 12.931637 11.074549 528966
+    clean 1 0 regular 13079.9 10910.6 13.127715 10.875188 534733
+    span 0 235 -0.0096 43740bc01870fec3c5ff3e9f0419fc2025267280ddbb42a98134ce5a421817cb
+    clean 1 1 summary 12930.2 38588.1 12.958006 38.56423 889586
+    span 1 1109 -0.0413 8acf09419d3da09308cd8522f8e641f19a3a6e688b5ea3ed16c965f673ac3fda
+    clean 1 2 ja 12894.7 35540.9 12.924226 35.51528 964722
+    span 2 1139 0.0035 eed01f2996a06ae5e4a705309bf10d3b20c71a90b37c125b0ac0143c4285fc40
+    clean 1 3 regular 12952.1 11100.6 12.98222 11.07249 528966
+    span 3 235 -0.0174 43740bc01870fec3c5ff3e9f0419fc2025267280ddbb42a98134ce5a421817cb
+    clean 1 0 regular 13079.1 10923.5 13.128555 10.88701 534733
+    span 0 235 0.0024 43740bc01870fec3c5ff3e9f0419fc2025267280ddbb42a98134ce5a421817cb
+    clean 1 1 summary 12921.0 38622.5 12.949221 38.597959 889586
+    span 1 1109 -0.0169 8acf09419d3da09308cd8522f8e641f19a3a6e688b5ea3ed16c965f673ac3fda
+    clean 1 2 ja 12892.0 35451.0 12.921712 35.425101 964722
+    span 2 1139 0.013 eed01f2996a06ae5e4a705309bf10d3b20c71a90b37c125b0ac0143c4285fc40
+    clean 1 3 regular 12882.1 11082.1 12.91183 11.054455 528966
+    span 3 235 0.0517 43740bc01870fec3c5ff3e9f0419fc2025267280ddbb42a98134ce5a421817cb
+    clean 0 0 regular 13091.8 10905.0 13.14094 10.86824 534733
+    clean 0 1 summary 12931.2 38656.1 12.958859 38.630101 889586
+    clean 0 2 ja 12964.0 35491.6 12.99377 35.463583 964722
+    clean 0 3 regular 12878.0 11107.4 12.90773 11.079377 528966
+    edge 0 2 0 1 3 0
+    edge 0 3 0 -1 4 2
+    edge 0 3 0 1 4 2
+    edge 0 4 0 -1 1 1
+    edge 0 4 0 1 1 1
+    edge 0 5 0 -1 1 1
+    edge 0 5 0 1 1 0
+    edge 0 7 0 -1 2 1
+    edge 0 7 0 1 2 0
+    edge 0 8 0 -1 221 220 0.000233 8.7e-05 9.2e-05
+    edge 1 2 0 1 322 55 0.14637 0.152765 0.146602
+    edge 1 2 1 1 148 16 0.092658 0.094355 0.093269
+    edge 1 3 0 -1 257 123 0.253006 0.254272 0.263714
+    edge 1 3 0 1 257 37 0.124161 0.131624 0.125143
+    edge 1 4 0 -1 122 54 0.250857 0.253162 0.262734
+    edge 1 4 0 1 122 20 0.157199 0.167304 0.157951
+    edge 1 5 0 -1 94 48 0.255839 0.264155 0.26529
+    edge 1 5 0 1 94 17 0.156793 0.162534 0.158322
+    edge 1 6 0 -1 56 27 0.256724 0.272431 0.256724
+    edge 1 6 0 1 56 7 0.101839 0.104167 0.105118
+    edge 1 7 0 -1 48 22 0.256758 0.272321 0.263628
+    edge 1 7 0 1 48 10 0.173181 0.184464 0.173181
+    edge 1 8 0 -1 60 34 0.251448 0.257125 0.266223
+    edge 2 2 0 1 347 56 0.135207 0.139388 0.135388
+    edge 2 2 1 1 226 13 0.047824 0.047294 0.047553
+    edge 2 3 0 -1 223 100 0.250312 0.255985 0.253815
+    edge 2 3 0 1 223 28 0.113192 0.115862 0.114202
+    edge 2 4 0 -1 125 52 0.250211 0.260452 0.253886
+    edge 2 4 0 1 125 16 0.135334 0.137429 0.138784
+    edge 2 5 0 -1 64 31 0.257486 0.274943 0.258287
+    edge 2 5 0 1 64 13 0.167091 0.171364 0.168845
+    edge 2 6 0 -1 43 20 0.26519 0.26587 0.270346
+    edge 2 6 0 1 43 8 0.12429 0.132826 0.12429
+    edge 2 7 0 -1 25 15 0.250864 0.265 0.250864
+    edge 2 7 0 1 25 9 0.200765 0.217 0.210642
+    edge 2 8 0 -1 84 48 0.27734 0.252852 0.260147
+    choice 1 3 0 -1 237 100 76 35 -535.908 -59.73
+    choice 1 4 0 -1 102 9 3 3 -13.691 -32.073
+    choice 1 5 0 -1 69 14 5 2 -33.897 3.091
+    choice 1 5 0 1 65 4 1 0 4.186 -4.186
+    choice 2 2 0 1 322 0 25 4 64.959 -12.501
+    choice 2 2 1 1 206 195 1 0 2.296 -2.296
+    choice 2 3 0 -1 203 11 1 1 -3.456 -9.073
+    choice 2 4 0 -1 105 3 26 14 -116.553 -45.843
+    choice 2 5 0 -1 44 2 29 14 -175.427 9.386
+    choice 2 6 0 -1 23 7 6 3 -29.317 -8.094
+    choice 2 7 0 1 5 1 5 1 19.802 -7.278
+    choice 2 8 0 -1 13 13 7 2 -27.922 3.026
+    choice 1 3 0 -1 237 100 83 36 -615.829 -5.762
+    choice 1 4 0 -1 102 9 3 3 -12.848 -33.013
+    choice 1 5 0 -1 69 14 5 2 -36.089 5.226
+    choice 1 5 0 1 65 4 1 0 3.91 -3.91
+    choice 2 2 0 1 322 0 17 4 47.927 4.33
+    choice 2 3 0 -1 203 11 1 1 -3.482 -9.017
+    choice 2 4 0 -1 105 3 15 8 -66.017 -26.841
+    choice 2 5 0 -1 44 2 28 13 -167.357 13.381
+    choice 2 6 0 -1 23 7 7 3 -34.84 -2.495
+    choice 2 7 0 1 5 1 5 1 16.853 -4.355
+    choice 2 8 0 -1 13 13 2 1 -6.728 -5.655
+
+No C++ choices. Only 5 to 4 qualifies in both prose repeats.
+Savings estimates 3.091 and 5.226 ms summary, 9.386 and
+13.381 ms Japanese. Substantial uncertainty relative to
+run variation. Selecting by past loss scored worse than
+expanding alone at this edge. Do not claim a speedup or
+generalize across drafters. Keep other widths unchanged.
