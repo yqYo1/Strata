@@ -33,7 +33,13 @@ static const char* route_path() {
     return path;
 }
 
+DecodeRouteProbe* decode_probe=nullptr;
 void decode_routes(int layer,int n,const int32_t* ids,const int32_t* kind,const int32_t* slots) {
+    if(auto* probe=decode_probe) {
+        if(layer!=probe->layers || layer>=40 || n!=8*probe->width) std::abort();
+        std::memcpy(probe->ids[layer],ids,n*sizeof(int32_t));
+        ++probe->layers;
+    }
     if(!route_path() || frozen) return;
     if(!slots || n<8 || n>64 || n%8 || layer<0 || layer>=40) std::abort();
     if(!used) {

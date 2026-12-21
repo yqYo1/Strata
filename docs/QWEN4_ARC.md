@@ -39169,3 +39169,22 @@ Restored original policy and prefix controller. Index forecast
 diagnostics separately from live policy. Keep G25 panel
 and overlay for short verification cost experiments, opt
 reference and unified fallback.
+
+##### Same prefix verifier build
+
+Fourth proposal live results expose selection bias in
+cross-width cost estimates. Independent private MIT G25
+diagnostic using existing verifier and counters. For natural
+T3, T5 and T8 after pending placement, time two uncommitted
+runs on identical input prefixes at T-1 and T. Alternate
+order by occurrence and reverse in a second process.
+Restore usage, hit and refusal counts before the canonical
+run. Only the latter commits. All widths at least two to
+avoid single-row self-commit. The canonical run overwrites
+all provisional rows. Compare ordered experts, expert sets
+and greedy outputs for every common row against canonical.
+Report wall, nested notification wait and pool including
+worker time, CPU jobs and entries. No PP changes or speed
+claim. Cache warming and first-use costs require separate
+order analysis. Build engine.py from pushed HEAD and G25
+overlay. Review on error or after paired comparison.

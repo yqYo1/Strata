@@ -363,9 +363,79 @@ def sources():
              '{ fixed_interval=true; o.adapt_every = std::atoi(next("--adapt-every")); }'),
             ('o.adapt_swaps = std::atoi(next("--adapt-swaps"));',
              '{ fixed_cap=true; o.adapt_swaps = std::atoi(next("--adapt-swaps")); }'),
+            ("                const Clock::time_point tw0 = Clock::now();",r"""                const bool sample=paired && (T==3 || T==5 || T==8);
+                row_engine::DecodeRouteProbe paths[3];
+                int32_t result[2][8];
+                if(sample) {
+                    auto& d=drive.d;
+                    if(d.layers || d.experts || d.failed || d.usage.size()!=10240 ||
+                       host_res.size()!=10240 || d.host_res!=host_res.data() || !pending.empty() ||
+                       from_sfx || chain_n || !fol.empty() || !draft_on) throw std::logic_error("paired setup");
+                    const auto slots=host_res;
+                    const auto usage=d.usage;
+                    const auto misses=d.cache_refused;
+                    const bool reverse=((*paired-'0')+visits[T]++)%2;
+                    for(int step=0;step<2;++step) {
+                        const int index=step^int(reverse);
+                        const int width=T-1+index;
+                        paths[index].width=width;
+                        paths[index].layers=0;
+                        row_engine::decode_probe=&paths[index];
+                        const auto before=dec_snap();
+                        const auto start=Clock::now();
+                        if(!ver.run(width,window.data(),p,win_pool_fn,win_pool_user,result[index],err) || d.failed)
+                            throw std::runtime_error("paired verifier "+err);
+                        const double elapsed=std::chrono::duration<double,std::milli>(Clock::now()-start).count();
+                        const auto after=dec_snap();
+                        row_engine::decode_probe=nullptr;
+                        if(paths[index].layers!=40 || d.layers!=40 || d.experts!=320*width || slots!=host_res ||
+                           after.hits-before.hits+d.cache_refused-misses!=320*width ||
+                           after.entries-before.entries!=d.cache_refused-misses) throw std::logic_error("paired work");
+                        std::fprintf(stderr,"ROWPAIR %lld %d %d %d %.6f %.6f %.6f %.6f %lld %lld\n",
+                                     (long long)p,T,step,width,elapsed,after.wait-before.wait,
+                                     after.pool-before.pool,after.run-before.run,
+                                     (long long)(after.misses-before.misses),(long long)(after.entries-before.entries));
+                        std::copy(usage.begin(),usage.end(),d.usage.begin());
+                        d.cache_hits=before.hits;
+                        d.cache_refused=misses;
+                        d.layers=0;
+                        d.experts=0;
+                    }
+                    paths[2].width=T;
+                    paths[2].layers=0;
+                    row_engine::decode_probe=&paths[2];
+                }
+                const Clock::time_point tw0 = Clock::now();"""),
+            ("                int32_t fol_tgt[16];",r"""                if(sample) {
+                    row_engine::decode_probe=nullptr;
+                    if(paths[2].layers!=40) std::abort();
+                    for(int index=0;index<2;++index) {
+                        const int width=paths[index].width;
+                        int order=0,sets=0,outputs=0;
+                        for(int t=0;t<width;++t) {
+                            outputs+=outv[t]!=result[index][t];
+                            for(int l=0;l<40;++l) {
+                                auto a=paths[index].ids[l]+8*t;
+                                auto b=paths[2].ids[l]+8*t;
+                                if(!std::equal(a,a+8,b)) {
+                                    ++order;
+                                    sets+=!std::is_permutation(a,a+8,b);
+                                }
+                            }
+                        }
+                        std::fprintf(stderr,"ROWMATCH %lld %d %d %d %d %d\n",
+                                     (long long)p,T,width,order,sets,outputs);
+                    }
+                }
+                int32_t fol_tgt[16];"""),
             ("int64_t draft_offered = 0, draft_accepted = 0;",
              """row_engine::WindowPolicy row_policy(row_engine::active() && use_df2 && !remote_opt &&
                  !o.adapt_async && !o.suffix_draft && !o.lookup_chain && !o.batch && o.pipeline_windows<=0);
+             const char* paired=std::getenv("STRATA_ROW_PAIRED");
+             if(paired && (!row_policy.automatic || S_mtp!=8 || row_policy.audit ||
+                (*paired!='0' && *paired!='1') || paired[1] || std::getenv("STRATA_ROW_ROUTE_FILE")))
+                 throw std::logic_error("paired verifier requires serial T8");
+             int visits[9]{};
              const bool probe_prefix=std::getenv("STRATA_ROW_PREFIX_PROBE")!=nullptr;
              if(probe_prefix && (!row_policy.automatic || !std::getenv("STRATA_ROW_ROUTE_FILE")))
                  throw std::logic_error("prefix probe requires serial row routes");
