@@ -36373,3 +36373,365 @@ under lock after 1f458b1c19. Removed /tmp/strata-row-engine-efg_pj6a
 19 products 177071059 bytes. Restore 0b900d7510 controls.
 Retain G25 and overlay for repeated-demand experiments, opt
 and unified for dispatch. Review at next admission decision.
+
+##### Decode exchange gain screen
+
+After 4f03bb3a94 recover ce480429d0 independent replay plumbing.
+Prior early and miss policies improved summary but both lost on
+Japanese. Instead use the existing difference in decayed usage
+between incoming and displaced experts. Each same-size exchange
+costs one incoming blob, so the difference estimates the gross
+read advantage in units of transfer size before CPU grouping.
+This is a historical proxy. Measure realized jobs and bytes.
+On every scheduled low window from 16 onward, compare thresholds
+2,4,6,8,12,16. Mode 100+t trims the existing top 16 to gain >=t,
+200+t keeps those 16 and adds qualified extras up to 96, 300+t
+combines the two rules. Preserve ordering, prior usage, explicit
+overrides, high policy and all PP work. Compare each to control
+and combined to both components at equal threshold.
+
+Build published engine.py and run Adaptation audit inputs with
+GAIN_SCREEN replacing CAP_SCREEN. Require exact work vectors
+and digests on all eight controls. For live eligibility require
+fewer jobs and logical bytes on both low requests and no more
+six-way rounds, plus either no additional requested transfer
+or >=12 logical bytes saved per extra requested byte on each
+low request (between the observed useful 32 and losing 5).
+Require no extra jobs, payload or transfer on either C++.
+Rank eligible policies by combined low payload plus 12 times
+requested bytes. Only advance a combination when both parts
+contribute relative to each other. Stop on mismatch or fault.
+No speed inference. Review build after screen.
+
+##### Exchange gain audit
+
+a4681025f6 built /tmp/strata-row-engine-3j0o59cm. Strata
+167415856 4eeabe7cdd3a934a4edb8adb66926447e7317ff9de60ea6169c702017f407a3b
+and usage_replay
+112776 af6da4cd015342821df764c294e5dfb4c79dc30ea99db7a98eaf9c03a0a95031.
+Run Decode exchange gain screen once at published HEAD,
+local then grouped. No timing from audit.
+
+##### Exchange gain screen results
+
+2022ae2286 MIXED PASS. Local and grouped settings
+5b816f9ce35dd1be367c4632291713df653295a49091feaf64fb4810427ef3b8
+4c6bb6161f235e1fe6a50dddb04545ce6ecee9a40192b46621f476433edd1bab.
+All eight control vectors and digests matched Mixed serial
+handoff results. Each initial C++ work vector unchanged.
+Mode, gate, weighted delta, then changes in CPU jobs, logical
+bytes, requested bytes and six-way rounds for summary, Japanese
+and returning C++ respectively. Negative is less.
+
+    102 false -5708310528 175 369491968 -238080000 15 235 461379584 -306851840 45 -8 -15882240 -1677312 0
+    104 false -22622543872 912 1873088512 -984819712 130 1759 3550031872 -1352318976 322 5 30298112 0 3
+    106 false -31982061568 1805 3690561536 -1457520640 250 3407 6917019648 -2091616256 566 39 124178432 4141056 4
+    108 false -37855672320 2671 5466097664 -1801379840 365 5407 10914635776 -2718320640 885 -4 27310080 5818368 2
+    112 false -40823230464 4246 8586043392 -2310144000 653 10567 21516029952 -3600297984 1611 -123 -265494528 -7757824 -17
+    116 false -37737897984 6322 12890202112 -2616000512 958 15604 31754633216 -4249227264 2360 -284 -716548096 -17192960 -47
+    202 false -41378621440 -51864 -108032616448 4201525248 -8031 -3363 -7546552320 1981853696 -478 0 0 0 0
+    204 false -59343921152 -50820 -105887637504 3417464832 -7886 -2152 -4906803200 870078464 -308 0 0 0 0
+    206 false -65705625600 -50091 -104389545984 2947698688 -7755 -1283 -2944604160 521345024 -192 0 0 0 0
+    208 false -68071802880 -49272 -102734673920 2710247424 -7635 -701 -1636052992 314662912 -91 0 0 0 0
+    212 false -70886248448 -47777 -99696969728 2336458752 -7418 -152 -364038144 94771200 -11 0 0 0 0
+    216 false -69261418496 -43810 -91515797504 1854531584 -6838 0 0 0 0 0 0 0 0
+    302 false -49293867008 -51569 -107432906752 3819192320 -8002 -3057 -6939609088 1604028416 -412 -8 -15882240 -1677312 0
+    304 false -88610863104 -49488 -103230435328 1845516288 -7710 -129 -884910080 -553476096 37 -6 -2672640 -262144 1
+    306 false -106294067200 -47582 -99343570944 711254016 -7388 2579 4784936960 -1689206784 433 39 124178432 4141056 4
+    308 false -116226097152 -45706 -95517880320 -41199616 -7113 5046 9937784832 -2512633856 829 -4 27310080 5818368 2
+    312 false -122147997696 -41582 -87210897408 -1165344768 -6514 10416 21029701632 -3498555392 1602 -123 -265494528 -7757824 -17
+    316 false -114716471296 -34610 -72992802816 -1920681984 -5494 15625 31736551424 -4201003008 2350 -285 -720427008 -17192960 -47
+
+No candidate qualifies. Trimming alone increases both low
+payloads at every threshold. Expansion alone always saves
+summary work but saves under 12 bytes per extra requested
+byte on Japanese or leaves it flat. Combined 304 saves work
+and transfer on Japanese but adds 37 rounds. No live trial.
+Test moving work earlier within a bounded cumulative exchange
+budget. Retire this build and recover screen from Git.
+
+##### Bounded exchange advance screen
+
+After 85bc9aea9a verified a4681025f6 inputs and products under
+lock. Removed /tmp/strata-row-engine-3j0o59cm (19 products,
+177077004 bytes). Retain panel and overlay to test the cost
+of borrowing from later scheduled batches while early demand
+differs from the inherited placement.
+
+Build engine.py at published HEAD. Replay as Exchange gain
+audit with ADVANCE_SCREEN replacing GAIN_SCREEN. Mode 100b+10r+t
+permits up to 128b outstanding extra swaps over the scheduled
+16 on low windows 16..128 with gain >=t and hard batch cap 96.
+Later low batches trim at most r below-margin swaps and never
+more than the outstanding count. Unused budget pays down the
+count without banking surplus. Only scheduled low decisions
+with full history participate. Reset at request start. Compare
+b=1,3,6,12 and t=2,4,6 to control, r=2,4,8 to r=0. Same exact
+control checks, per-position workload gates and ranking as
+Decode exchange gain screen. Require repayment to improve
+weighted cost over matching r=0 and test that comparator
+separately if eligible. Stop on failure. Review at screen end.
+
+##### Bounded exchange audit
+
+a48218755f built /tmp/strata-row-engine-v50ssf5r. Strata
+167415856 66191b6d6e3c0f48c67c0b0ac1bb4dd922c6a4265f57c34e9289cd676d5cc87b
+and usage_replay
+112776 20a507ae4f2bf0bfa2f38b80fea43deb50a8961aeda292826104f411c81f31e8.
+Run Bounded exchange advance screen at published HEAD once.
+Local then grouped. No timing from audit.
+
+##### Bounded exchange results
+
+4fc900c479 MIXED PASS. Settings local and grouped
+b92d6e6ce2352103915ce868ace738b510dd93db4c774fb06f35ea0a1e04f705
+1b200bc3f5b32fe3dc1cc44987c97ab0cbabba05b277cae7ffd5883dcee097dd.
+All eight control work vectors and digests matched Mixed
+serial handoff results. First C++ unchanged. Columns as in
+Exchange gain screen results, using advance modes.
+
+    102 false -14055522304 -8330 -18601115648 230742016 -1326 -440 -1168965632 245471232 -53 0 0 0 0
+    104 false -14700517376 -8330 -18601115648 230742016 -1326 -716 -1677465600 234096640 -99 0 0 0 0
+    106 false -14626764800 -8330 -18601115648 230742016 -1326 -683 -1560311808 230479872 -95 0 0 0 0
+    122 false -14979954688 -8270 -18473740288 174393344 -1321 -411 -1111830528 209408000 -44 0 0 0 0
+    124 true -17705611264 -8213 -18357006336 103682048 -1323 -357 -958873600 30507008 -14 0 0 0 0
+    126 true -18307629056 -8147 -18227693568 72650752 -1317 -445 -1064966144 9435136 -33 0 0 0 0
+    142 false -15545802752 -8238 -18416500736 145039360 -1322 -379 -1046151168 181364736 -40 0 0 0 0
+    144 true -18920650752 -8138 -18210762752 40204288 -1318 -497 -1221904384 2463744 -48 0 0 0 0
+    146 true -18475264000 -7978 -17889181696 24950784 -1285 -405 -989276160 8648704 -48 0 0 0 0
+    182 false -15926351872 -8239 -18406803456 126693376 -1325 -349 -989802496 162494464 -38 0 0 0 0
+    184 true -18782320640 -8039 -18005233664 24688640 -1306 -430 -1085933568 1048576 -29 0 0 0 0
+    186 true -18500898816 -7986 -17911302144 12527616 -1294 -326 -846858240 8910848 -35 0 0 0 0
+    302 false -32579696640 -21209 -45907986432 686512128 -3343 -1420 -3234164736 693692416 -210 0 0 0 0
+    304 false -35294859264 -21209 -45907986432 686512128 -3343 -1583 -3500599296 489631744 -231 0 0 0 0
+    306 false -36431372288 -21209 -45907986432 686512128 -3343 -1017 -2253166592 290969600 -144 0 0 0 0
+    322 false -33776754688 -21152 -45793558528 610244608 -3343 -1320 -3041058816 644577280 -182 -1 -1939456 0 0
+    324 false -39462100992 -21035 -45546985472 493406208 -3333 -1096 -2513053696 223088640 -134 0 0 0 0
+    326 true -41166872576 -21014 -45524918272 447383552 -3338 -489 -1190453248 14991360 -33 0 0 0 0
+    342 false -34896132096 -21052 -45583783936 555677696 -3337 -1272 -2949275648 580732928 -169 0 0 0 0
+    344 true -43169751040 -20762 -44982450176 251289600 -3296 -821 -1939343360 61380608 -96 0 0 0 0
+    346 true -43701313536 -20489 -44418279424 172453888 -3236 -614 -1426700288 6184960 -70 0 0 0 0
+    382 false -37037223936 -21061 -45592274944 466515968 -3334 -1282 -2983503872 495030272 -175 0 0 0 0
+    384 true -44291848192 -20566 -44605986816 145563648 -3256 -634 -1562828800 10850304 -63 0 0 0 0
+    386 true -44541784064 -20431 -44344373248 75218944 -3230 -488 -1197531136 8124416 -42 0 0 0 0
+    602 false -55779072000 -36820 -77797298176 1365528576 -5870 -2147 -4709033984 861743104 -325 0 0 0 0
+    604 false -59035973632 -36820 -77797298176 1365528576 -5870 -1583 -3500599296 489631744 -231 0 0 0 0
+    606 false -60172486656 -36820 -77797298176 1365528576 -5870 -1017 -2253166592 290969600 -144 0 0 0 0
+    622 false -57102981120 -36767 -77688688640 1279563776 -5868 -2083 -4587268096 818184192 -300 -1 -1939456 0 0
+    624 false -63428296704 -36633 -77406576640 1145532416 -5858 -1086 -2491719680 226967552 -129 0 0 0 0
+    626 true -65155710976 -36586 -77317414912 1090598912 -5856 -459 -1128652800 16930816 -34 0 0 0 0
+    642 false -58596986880 -36655 -77438971904 1211420672 -5861 -2014 -4450877440 729651200 -284 5 27676672 0 1
+    644 true -68145299456 -36266 -76644323328 802197504 -5798 -809 -1913606144 65521664 -89 0 0 0 0
+    646 true -69455419392 -35937 -75975946240 649033728 -5740 -585 -1368516608 8386560 -65 0 0 0 0
+    682 false -61338257408 -36627 -77362651136 1086457856 -5855 -1937 -4310870016 608147456 -264 -1 -1939456 0 0
+    684 true -72441325568 -35935 -76006819840 416509952 -5746 -634 -1562828800 10850304 -63 0 0 0 0
+    686 true -73608931328 -35364 -74868312064 196618240 -5655 -488 -1197531136 8124416 -42 0 0 0 0
+    1202 false -63421024256 -49148 -102457122816 2783684608 -7633 -2147 -4709033984 861743104 -325 0 0 0 0
+    1204 false -66677925888 -49148 -102457122816 2783684608 -7633 -1583 -3500599296 489631744 -231 0 0 0 0
+    1206 false -68600283136 -49536 -103233529856 2782898176 -7678 -1017 -2253166592 290969600 -144 0 0 0 0
+    1222 false -64696709120 -49082 -102323562496 2699659264 -7627 -2083 -4587268096 818184192 -300 -1 -1939456 0 0
+    1224 false -71152437248 -48925 -101998258176 2551160832 -7610 -1086 -2491719680 226967552 -129 0 0 0 0
+    1226 true -74516695040 -49190 -102528198656 2411415552 -7627 -459 -1128652800 16930816 -34 0 0 0 0
+    1242 false -66222217216 -48968 -102085220352 2629838848 -7619 -2014 -4450877440 729651200 -284 5 27676672 0 1
+    1244 true -76084508672 -48560 -101244758016 2190632960 -7544 -809 -1913606144 65521664 -89 0 0 0 0
+    1246 true -79564296192 -48503 -101092378624 1899663360 -7497 -585 -1368516608 8386560 -65 0 0 0 0
+    1282 false -68968728576 -48938 -101994012672 2503198720 -7611 -1937 -4310870016 608147456 -264 -1 -1939456 0 0
+    1284 true -82527608832 -48091 -100330962944 1591658496 -7479 -587 -1456316416 13314048 -55 0 0 0 0
+    1286 true -89466640384 -47490 -99091914752 886904832 -7367 -451 -1121368064 8648704 -39 0 0 0 0
+
+21 eligible, including repayment cost comparison. No r=0
+candidate qualifies. Best 1286, cost delta -89466640384 vs
+1206 at -68600283136. Require both sides of the outstanding
+swap count in the live candidate. Track actual transfers and
+all work fields against these mode 1286 predictions, same
+order and units as Adaptation replay results.
+
+    1286 47347 38332 40394 76719714304 4556 8637456384 4299 4976 3397 10886 4333346816 2465048576
+    1286 267137 209782 221148 417666867200 4597 8764160000 4358 18569 22351 55375 23234684928 17876791296
+    1286 233407 187382 195606 370475732992 4271 8138975232 4053 21010 20333 52311 20684171264 13745571840
+    1286 53114 41824 44594 84690317312 4789 9081747456 4512 4873 3508 11475 4645548032 2994520064
+
+No timing inference. Retire simulation build after verification.
+
+##### Bounded live build
+
+Verified a48218755f recipe, generated inputs and products after
+c62a255994 under lock. Removed /tmp/strata-row-engine-v50ssf5r
+19 products 177077004 bytes. Retain panel and overlay for
+the immediate live comparison. Restore 9e2a9d81b5 scaffolding
+and implement 1286 only for grouped automatic serial exchanges,
+explicit cap preserved. Keep the normal scheduled limit as
+the base budget. Recompute final count from all qualified
+pairs independently in replay. Test as Early cap live build
+using ADVANCE_TRIAL in place of EARLY_TRIAL and child
+STRATA_ROW_ADVANCE=1 for candidate. Require all control
+and Bounded exchange results work vectors and all prior
+checks including exact moves. Build with committed engine.py.
+Stop on failure. Review after fault or timing.
+
+##### Bounded live audit
+
+eaaa624a31 built /tmp/strata-row-engine-4l1hcuwq. Strata
+167416288 3e54885c0edbc4d8975bb55ead65e45be69ff9a6941654c5918664f74218d5de
+and usage_replay
+108216 564bbaae8f9ff051dc73912f00f02d3f553bb4021af81691623b918f7d002b96.
+Run Bounded live build at published HEAD once.
+Grouped control then 1286. No timing from audit.
+
+##### Bounded live audit results and timing plan
+
+444a5ed68d MIXED PASS. All eight work vectors and ordered
+swaps matched grouped control and Bounded exchange results
+mode 1286 with independent final-count calculation. Same IDs,
+drafts and PP checks. Settings then final candidate digests.
+
+    9c98d2ea68a940e57a27ecb7d345aa780e8f89449b413e924b42c4516e5bfda2
+    c89302e1c2e2f2e337a80ab2047c0fb57d7b84a18f4a0c74d57bbcd52ff7f5a5
+    3237475f0740a08b9b13c2e435128483b2ce26d2b123c2477130eb02d169b8c4
+    e4e8a031e86b6f0a5cb1dd5112a9a88d077c59a4da2a09781a219a6dbb598c89
+    9e7d17d89df2b61e4d9a1db0340d67f4db5a009e90c828554aa0a0fca87393f2
+    e76e2fa1c81b1740253ee990a37780ef32d6685ed1d0a39efcc32c0564cbf52d
+
+Candidate changed retained owners 0,1123,1257,1269 and applied
+4460,4597,4271,4693. Pending 96,0,0,96. Readbacks 226,278,
+285,226. No timing inference from audit.
+
+Same build and invocation plus STRATA_ROW_MIXED_SPEED=1.
+As Miss-gated audit results and timing plan but ADVANCE_TRIAL
+and mode 1286. Order 01101001. Compare grouped control and
+candidate on generation and first T through DONE. Require
+lower mean and >=3/4 wins each on both low positions, <=1%
+mean slowdown on each C++ interval. Report PP separately.
+Stop on guard failure, finish all on speed loss. Review at end.
+
+##### Bounded timing results
+
+65a62c71df MIXED PASS but performance gate failed. No exclusions.
+Settings digests then Mixed serial timing results fields. Grouped
+control 0 vs bounded advance 1.
+
+    f2a948c30fcbb0d6c7b62e392f1c1f1362c59c877dc47a55f0819d5cba855032
+    f4937c485b14e75617189da6dfe3290f05da66b1049c9a5599a63306eca24a49
+
+    clean 0 0 regular 13090.5 10914.3 13.139763 10.877054 534733
+    clean 0 1 summary 12872.7 38499.2 12.900529 38.47316 889586
+    clean 0 2 ja 12910.7 35889.3 12.940061 35.86178 964722
+    clean 0 3 regular 12919.3 11087.9 12.949316 11.059676 528966
+    clean 1 0 regular 13088.8 10901.8 13.137028 10.866128 534733
+    clean 1 1 summary 12888.8 36505.0 12.916595 36.478727 957503
+    clean 1 2 ja 12905.0 35420.8 12.935032 35.392584 965633
+    clean 1 3 regular 12891.2 11073.5 12.920774 11.045705 528966
+    clean 1 0 regular 13090.5 10947.8 13.140087 10.911102 534733
+    clean 1 1 summary 12947.5 36486.3 12.975814 36.459821 957503
+    clean 1 2 ja 12890.2 35364.4 12.919997 35.336338 965633
+    clean 1 3 regular 12892.8 11115.1 12.922419 11.087291 528966
+    clean 0 0 regular 13055.9 10906.9 13.10567 10.870586 534733
+    clean 0 1 summary 12908.8 38617.8 12.942682 38.586001 889586
+    clean 0 2 ja 12901.2 35483.4 12.930984 35.45545 964722
+    clean 0 3 regular 12883.5 11104.1 12.913528 11.07584 528966
+    clean 1 0 regular 13175.4 10985.0 13.224604 10.948166 534733
+    clean 1 1 summary 12986.5 37101.3 13.035174 37.054137 957503
+    clean 1 2 ja 12885.0 35434.6 12.915892 35.406932 965633
+    clean 1 3 regular 12895.0 11118.1 12.924818 11.09012 528966
+    clean 0 0 regular 13104.2 10939.6 13.152377 10.903336 534733
+    clean 0 1 summary 12945.0 38796.4 12.973052 38.770479 889586
+    clean 0 2 ja 12897.3 35436.1 12.927926 35.408144 964722
+    clean 0 3 regular 12929.9 11073.4 12.95928 11.0458 528966
+    clean 0 0 regular 13094.5 10908.8 13.143077 10.873194 534733
+    clean 0 1 summary 12888.1 38732.1 12.928759 38.692871 889586
+    clean 0 2 ja 12916.1 35641.0 12.945434 35.613392 964722
+    clean 0 3 regular 12874.3 11077.1 12.903637 11.049372 528966
+    clean 1 0 regular 13105.6 10907.4 13.154377 10.8707 534733
+    clean 1 1 summary 12984.8 36301.6 13.013572 36.275062 957503
+    clean 1 2 ja 12900.8 35383.2 12.931338 35.355553 965633
+    clean 1 3 regular 12873.6 11521.7 12.903832 11.493296 528966
+
+Mean generation deltas +18.1, -2062.825, -211.7, +121.475 ms.
+First T through DONE +17.98, -2063.69, -211.84, +121.43 ms.
+Both low positions win 4/4 on both, but returning C++ exceeds
+1% on both. Returning generation pairs -14.4,+11,+44.7,+444.6
+ms. The logical work there matched but the initial placement
+and final state digest differ. No assumption of noise. Summary
+PP slower 4/4 by 48 ms on average, first C++ PP 2498.6 vs
+2504.1. No adoption.
+
+##### Bounded independent replication
+
+Resolve whether returning C++ delay and summary PP loss repeat
+on four additional independent pairs. Same build, controller
+and criteria as Bounded live audit results and timing plan,
+reverse arms 10010110 to balance last process. No exclusions,
+stop on failed guards, complete all on timing loss. Require
+the same live timing gates in the new set plus pooled means
+with all original samples included and >=6/8 low wins on both
+clocks for each low position. Check PP by position separately,
+hold adoption if a repeated loss remains (>=3/4 slower and
+slower mean in both sets). Review products after replication.
+
+##### Bounded replication results
+
+cf405ff80e MIXED PASS, performance failed. Same two settings
+digests and fields as Bounded timing results. No exclusions.
+
+    clean 1 0 regular 13063.9 10875.2 13.111317 10.839444 534733
+    clean 1 1 summary 12921.4 36425.8 12.951375 36.398247 957503
+    clean 1 2 ja 12876.2 35440.1 12.905793 35.412277 965633
+    clean 1 3 regular 12883.8 11066.6 12.913431 11.038833 528966
+    clean 0 0 regular 13113.4 10910.4 13.160782 10.874947 534733
+    clean 0 1 summary 12904.5 38632.1 12.93243 38.605771 889586
+    clean 0 2 ja 12905.8 35418.4 12.93527 35.390543 964722
+    clean 0 3 regular 12910.4 11072.4 12.941401 11.043134 528966
+    clean 0 0 regular 13158.3 10910.6 13.207734 10.873354 534733
+    clean 0 1 summary 12908.3 38670.7 12.936787 38.644253 889586
+    clean 0 2 ja 12894.3 35528.8 12.924219 35.50062 964722
+    clean 0 3 regular 12921.5 11123.9 12.951448 11.096039 528966
+    clean 1 0 regular 13081.0 10912.6 13.128834 10.877117 534733
+    clean 1 1 summary 12907.8 36302.0 12.935882 36.275726 957503
+    clean 1 2 ja 12890.5 35471.1 12.920533 35.442854 965633
+    clean 1 3 regular 12878.4 11084.9 12.90834 11.057026 528966
+    clean 0 0 regular 13078.5 10912.5 13.126247 10.877117 534733
+    clean 0 1 summary 12944.4 38629.6 12.974459 38.601333 889586
+    clean 0 2 ja 12911.0 35364.6 12.940625 35.336849 964722
+    clean 0 3 regular 12858.1 11078.8 12.888289 11.050491 528966
+    clean 1 0 regular 13042.4 10916.6 13.091245 10.88012 534733
+    clean 1 1 summary 12954.5 36423.4 12.982516 36.397167 957503
+    clean 1 2 ja 12955.1 35453.1 12.984566 35.425329 965633
+    clean 1 3 regular 12881.8 11096.1 12.934007 11.047087 528966
+    clean 1 0 regular 13057.0 11025.0 13.112504 10.982183 534733
+    clean 1 1 summary 12888.7 36343.0 12.917364 36.316894 957503
+    clean 1 2 ja 12886.6 36167.2 12.918255 36.137255 965633
+    clean 1 3 regular 12920.7 11105.1 12.950963 11.076559 528966
+    clean 0 0 regular 13044.5 10923.4 13.09316 10.886885 534733
+    clean 0 1 summary 12894.0 38530.1 12.921478 38.504241 889586
+    clean 0 2 ja 12905.3 35405.2 12.934361 35.37782 964722
+    clean 0 3 regular 12915.2 11081.9 12.945403 11.053933 528966
+
+Replication mean generation deltas +18.125,-2242.075,+203.625,
+-1.075 ms. First T through DONE +16.64,-2241.89,+202.97,
+-6.02 ms. Summary 4/4 wins on both but Japanese 1/4 on both.
+Japanese paired generation differences +21.7,-57.7,+88.5,
++762 ms. Return C++ meets both thresholds in replication.
+Summary PP slower twice in replication, mean +5.3 ms. No
+position meets the repeated PP loss condition.
+
+All eight pairs on both clocks retain the original failed set.
+Mean generation deltas +18.11,-2152.45,-4.04,+60.20 ms,
+first T through DONE +17.31,-2152.79,-4.43,+57.70 ms.
+Summary wins 8/8 on both, Japanese 5/8 on both, below 6/8.
+C++ mean slowdowns below 1% pooled. No adoption. Next
+isolate sustained excess demand for many profitable swaps
+from transient low-acceptance changes. Test whether a short
+fall in reuse can leave the incumbent schedule fully intact
+on independent routes. No task identifiers. Move beyond
+placement to verifier costs for the remaining gap to 150.
+Keep qualification and discrepancy holds in Miss-gated
+timing results. Retire this build.
+
+##### Bounded exchange artifact review
+
+Verified eaaa624a31 build inputs, generated sources and exact
+products after e687158da0 under lock. Retired
+/tmp/strata-row-engine-4l1hcuwq (19 products 177074767 bytes).
+Restore 4f03bb3a94 controls. Retain panel and overlay for
+verifier and sustained demand checks. Retain opt and unified
+dispatch controls. Review at next verifier decision.
