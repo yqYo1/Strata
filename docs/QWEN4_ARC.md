@@ -36390,3 +36390,12 @@ child STRATA_ROW_MISS_CAP=1. Require every block counter from
 independent route inspection, expected decisions, all prior
 guards and exact control and mode 6 work vectors before timing.
 Stop on mismatch or fault. Review after failure or timing.
+
+##### Miss-gated admission audit
+
+d0450bc051 built /tmp/strata-row-engine-efg_pj6a. Strata
+167415856 3d33839ce5a14bfb1d820f5e3f8ae3573bcafff53a69e91de156c57d69264c2d
+and usage_replay
+104120 b0f8f452d96fd68870ab94b7fb34f0cb6a230f0057469892ec18c6e2ec00ae7a.
+Run Miss-gated admission build audit once at published HEAD,
+grouped control then mode 6. No timing from audit.
