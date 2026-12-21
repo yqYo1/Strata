@@ -37265,3 +37265,13 @@ wall time. Instrumentation includes timer overhead. No device
 service, bus traffic or saturation inference. Require 40 or 80
 signals, disjoint intervals, CPU entries plus hits equal all
 routed entries, no PCIe expert, repeatable per-window work.
+
+##### Serial verifier attribution comparison
+
+c3a9a8319a7531bee0abbb348b3c22be40736397 /tmp/strata-row-engine-1vjk8te0
+strata 167420696 bdd1e4c094d85d4e0aa4a426909c3668e20ebc4b065f944da7d709f95334aaa5
+usage_replay 104120 b0f8f452d96fd68870ab94b7fb34f0cb6a230f0057469892ec18c6e2ec00ae7a
+Run once at pushed HEAD under zsh as specified above.
+Use 3 ns rounding tolerance for sums of printed clock fields.
+
+    STRATA_ROW_MIXED_SPEED=1 STRATA_ROW_MIXED_AUDIT=1 STRATA_ROW_OVERLAY=/home/yayoi/.local/share/strata-sycl/models/qwen4-35b-a3b/Unbound-Q4_K_M/row-mmap-bondn7mq STRATA_ROW_OBSERVER=/tmp/strata-row-engine-1vjk8te0 STRATA_ROW_CAPACITY=common STRATA_ROW_COMPARE_DECAY=1 STRATA_ROW_USAGE_REPLAY=1 /usr/bin/python3 -IB bench/sycl/row_int/placement.py $(git rev-parse HEAD)

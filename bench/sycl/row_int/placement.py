@@ -17,7 +17,7 @@ from observe import MODEL, PROFILE, WORK, assets, launch, request
 from run import ROOT, git
 from sweep import OVERLAY, READY, stamp
 
-REV="64e581435071b8f12f6607bfb2a7ad4b08383b20"
+REV="c3a9a8319a7531bee0abbb348b3c22be40736397"
 PRODUCTS={
   "elementwise.dp.cpp": [
     56917,
@@ -25,7 +25,7 @@ PRODUCTS={
   ],
   "elementwise.dp.o": [
     345216,
-    "434c48f320578055b99246bae63490b9b7865b1893d41ad02b3d88e7e9dca83a"
+    "92a82fb7a020502d122e9b1a010f5de2124aad9fcc48c6b3eebd2c0ac1565d26"
   ],
   "engine_device.o": [
     330368,
@@ -49,15 +49,15 @@ PRODUCTS={
   ],
   "expert_source.o": [
     477784,
-    "0d301eef48250922510b4ebaa2ff78a052c48ae5a7484bafbfba03d1d3c2aed9"
+    "41222d91f1a35e3c24832836a324f1d6acc0b361ad834ae391496268cbc52ba4"
   ],
   "generate.cpp": [
-    1018690,
-    "1288484783034724da4aeb3779611dfd0d4efc0bde1bfa2aa0c79f32b6afb3e8"
+    1020995,
+    "dfacced55558400e97405ee91aae484ac09a76be2b777b6a0e6e6d1f5c0797af"
   ],
   "generate.o": [
-    2386696,
-    "0e19153bd0a6ebe96d83e0ef42b0b2d5605ce7b913202f8ffaaae531bac429c4"
+    2392176,
+    "ea702e08857bfe7a642dc2d180783e42d0b64e4021a0da888ae8023b23f99c92"
   ],
   "prefill.cpp": [
     509685,
@@ -65,7 +65,7 @@ PRODUCTS={
   ],
   "prefill.o": [
     1425696,
-    "c1a64bd59347ac27ff6ad2becdc74e68e4b4812f4c05f1d86841e102bcda4cc6"
+    "be10486e417a6c6de844e281c31992510a112f4de0fd9886c41bd073daecbcbc"
   ],
   "qsa_prompt_attn_esimd.dp.cpp": [
     47880,
@@ -73,11 +73,11 @@ PRODUCTS={
   ],
   "qsa_prompt_attn_esimd.dp.o": [
     724064,
-    "0e80fe427a0ea182e70b6f22ef814cef05af4c616d96b51a0a2ab04ff0558756"
+    "c7c88740e68c603adb0972a217e78fd63ef8324e6c7b3dc94fdc461a081c6e4c"
   ],
   "strata": [
-    167415856,
-    "0e64d0ff74fe29db2c1f863554fcb5c8cc01c7feefd0e99c010021d31006d3d9"
+    167420696,
+    "bdd1e4c094d85d4e0aa4a426909c3668e20ebc4b065f944da7d709f95334aaa5"
   ],
   "sweep.o": [
     588704,
@@ -88,12 +88,12 @@ PRODUCTS={
     "b0f8f452d96fd68870ab94b7fb34f0cb6a230f0057469892ec18c6e2ec00ae7a"
   ],
   "verify.cpp": [
-    278750,
-    "8f1bfcedeb80fb55ae671efa4b4eccb0647c6af5e6c87af513e1c5116fe2b97a"
+    279464,
+    "a95b7fef87a515ff677143aeeda41d54c027b07a3c889399942e3e3c63957d4b"
   ],
   "verify.o": [
-    949432,
-    "ac3f7428e8296a2a5452f66846e13221b45fb9428051c0744c052caffdd7fd7b"
+    951616,
+    "6c0e32eeece403eee8b03091c1a6506e196e637f7ae9cfad4fac8fce129d0910"
   ]
 }
 
@@ -346,6 +346,10 @@ def trial(profile,wire,cache=None,adapt=0,audit=False,native=False,swaps=96,prof
             i=args.index("--adapt-swaps")
             del args[i:i+2]
         check(wire.startswith(b"GEN 4096 temperature=0 ") and wire.endswith(b"\nQUIT\n") and wire.count(b"\n")==2,"wire settings")
+        if launch_only and os.getenv("STRATA_ROW_MIXED_SPEED")=="1":
+            if adaptive:
+                child["STRATA_ROW_WINDOW_COST"]="1"
+            child.pop("STRATA_ROW_GROUPED_SLOTS",None)
         sig=hashlib.sha256(json.dumps([list(map(str,args)),child,"GEN 4096 temperature=0"],sort_keys=True).encode()).hexdigest()
         check(configs.setdefault((arm,ordinal,report,bool(record_path),adaptive),sig)==sig,"inconsistent server settings")
         print("settings",arm,report,sig,flush=True)
