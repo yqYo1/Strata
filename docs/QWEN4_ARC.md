@@ -37499,3 +37499,69 @@ Always log digest and DONE in the controller after the last
 response timestamp before its combined guard. Stop on failure.
 No adoption while the discrepancy is unresolved even if
 replication passes. Keep separate from stopped trial.
+
+##### Paired short projection replication results
+
+fe2dfe0ae1 MIXED PASS, no exclusions. All 32 matched
+expected IDs and grouped control work. Same settings
+digests as the stopped timing run. In regular, summary
+and Japanese order the checked output hashes were
+
+    9b3a1eb322ee68b23b719413ead6962de3a8a4da319722b23886a732eba34f6a
+    f48aa02018febb951c8ca7ded301b94a3f2237f16e49bf77be519a21e90c8415
+    b98bd25e5f9f159a0fecc443df0be647ae337c2ad569f24b6a3791e4c3585d09
+
+Short gate timing columns, control 0, paired 1.
+
+    clean 0 0 regular 13075.3 11430.5 13.12571 11.392996 534733
+    clean 0 1 summary 12898.9 38585.2 12.926336 38.559371 889586
+    clean 0 2 ja 12920.8 35451.3 12.950379 35.423391 964722
+    clean 0 3 regular 12874.9 11098.5 12.904387 11.070764 528966
+    clean 1 0 regular 13052.6 10941.3 13.101095 10.905347 534733
+    clean 1 1 summary 12902.6 38652.6 12.930302 38.626476 889586
+    clean 1 2 ja 12926.0 35442.8 12.955349 35.414945 964722
+    clean 1 3 regular 12867.1 11106.4 12.896716 11.078479 528966
+    clean 1 0 regular 13047.4 10956.4 13.099937 10.92001 534733
+    clean 1 1 summary 12897.4 38480.0 12.924777 38.454301 889586
+    clean 1 2 ja 12923.0 35458.7 12.95233 35.431139 964722
+    clean 1 3 regular 12887.0 11081.4 12.916756 11.053431 528966
+    clean 0 0 regular 13092.1 10989.3 13.142237 10.95231 534733
+    clean 0 1 summary 12914.6 38522.5 12.942997 38.495914 889586
+    clean 0 2 ja 12883.7 35565.8 12.914374 35.537029 964722
+    clean 0 3 regular 12898.4 11120.4 12.929138 11.091487 528966
+    clean 1 0 regular 13139.3 10937.6 13.192211 10.897112 534733
+    clean 1 1 summary 12894.6 38659.6 12.928453 38.627335 889586
+    clean 1 2 ja 12882.0 35414.5 12.911393 35.386851 964722
+    clean 1 3 regular 12874.1 11061.0 12.903859 11.032939 528966
+    clean 0 0 regular 13105.4 10877.9 13.155038 10.841426 534733
+    clean 0 1 summary 12909.0 38686.0 12.937027 38.659558 889586
+    clean 0 2 ja 12871.9 35374.0 12.90125 35.346418 964722
+    clean 0 3 regular 12901.0 11150.1 12.931723 11.120967 528966
+    clean 0 0 regular 13065.9 10918.6 13.115576 10.881594 534733
+    clean 0 1 summary 12925.7 38545.9 12.953781 38.51964 889586
+    clean 0 2 ja 12944.2 35420.4 12.974556 35.392259 964722
+    clean 0 3 regular 12907.9 11075.6 12.937558 11.047655 528966
+    clean 1 0 regular 13094.5 10905.8 13.152087 10.861473 534733
+    clean 1 1 summary 12892.8 39381.3 12.92135 39.355412 889586
+    clean 1 2 ja 12884.3 35430.6 12.91406 35.402826 964722
+    clean 1 3 regular 12879.7 11102.4 12.909132 11.074578 528966
+
+Paired minus control mean generation ms and first T to
+DONE ms, wins for both clocks in position order.
+
+    regular   -118.800 -121.096   3/4
+    summary   +208.475 +207.260   2/4
+    ja         -16.225  -15.834   2/4
+    returning  -23.350  -22.862   2/4
+
+Both regular guards pass. The first control 11430.5 ms and
+last candidate summary 39381.3 ms influence means. Cause
+unknown. Neither low workload passes reproducibility and
+summary fails both means. Retire pairing. No PP change.
+The earlier 73-hit difference remains unresolved. Preserve
+the output receipt before the guard on future clean tests.
+Keep the route recorder available for recurrence. No claim
+of correction or change to the 65-hit, 1807 or qualification
+holds. Next examine CPU expert service for short windows
+with more than three missed experts. Whole jobs currently
+leave the tail of a pool batch dependent on job order.
