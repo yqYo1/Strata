@@ -40151,3 +40151,69 @@ both generation and first T to DONE for each prose request,
 <=1% mean loss on both clocks at both C++ positions. Require
 mean PP time and direct first T loss <=1% at each position.
 Review after timing or error. No throughput qualification.
+
+##### Six-job quad clean results
+
+a822eddc71 MIXED PASS. All 32 exact outputs and work
+counts passed, no driver or observer errors. G25 serial
+Unbound INT8 KV, DFlash2, confidence 0.4, automatic
+placement and extension, grouped slots. Settings then
+arm, position, task, prompt and generation ms, first
+T and first T to DONE seconds, expert hits. 32769 fresh
+tokens at 65536 context, thinking, 4096 limit.
+Generated 1805/2892/2791/1805 tokens with 1570/1584,
+1784/2718,1653/2608,1570/1584 accepted/offered.
+
+    settings 3 1 04b0af2611f689c2dca2e3a8bc9aa3ad46b028733660931a63f91e3f875bbdfc
+    settings 3 1 d59f8ff8377b3ebd127e285612e6d13d1a58157a185bdda96e421812675abe4b
+    clean 0 0 regular 13049.8 11073.4 13.120031 11.014813 534733
+    clean 0 1 summary 12915.7 38767.4 12.944296 38.74073 889586
+    clean 0 2 ja 12901.4 35447.0 12.930809 35.419613 964722
+    clean 0 3 regular 12902.7 11100.8 12.932704 11.072827 528966
+    clean 1 0 regular 13086.7 10983.6 13.135737 10.946454 534733
+    clean 1 1 summary 12877.5 38781.1 12.905979 38.754305 889586
+    clean 1 2 ja 12884.3 35507.3 12.915132 35.478235 964722
+    clean 1 3 regular 12927.5 11095.3 12.957403 11.067091 528966
+    clean 1 0 regular 13110.3 10990.3 13.158775 10.954152 534733
+    clean 1 1 summary 12919.3 38853.2 12.949796 38.824555 889586
+    clean 1 2 ja 12887.6 35575.7 12.918736 35.546932 964722
+    clean 1 3 regular 12906.6 11139.3 12.96723 11.080755 528966
+    clean 0 0 regular 13059.9 10932.8 13.107948 10.896994 534733
+    clean 0 1 summary 12908.3 39769.6 12.936461 39.743085 889586
+    clean 0 2 ja 12960.2 35524.1 12.990466 35.495587 964722
+    clean 0 3 regular 12890.2 11246.0 12.920485 11.217776 528966
+    clean 1 0 regular 13077.1 10962.5 13.125337 10.926836 534733
+    clean 1 1 summary 12916.8 38673.8 12.944272 38.647884 889586
+    clean 1 2 ja 12892.8 35386.7 12.922511 35.358692 964722
+    clean 1 3 regular 12925.8 11141.2 12.955557 11.113101 528966
+    clean 0 0 regular 13081.9 10980.4 13.129518 10.944438 534733
+    clean 0 1 summary 12944.5 38795.2 12.972326 38.769131 889586
+    clean 0 2 ja 12903.8 35690.0 12.933715 35.661748 964722
+    clean 0 3 regular 12897.4 11108.6 12.927248 11.080494 528966
+    clean 0 0 regular 13081.0 10947.6 13.146299 10.89487 534733
+    clean 0 1 summary 12905.1 38831.9 12.932875 38.805767 889586
+    clean 0 2 ja 12911.6 35489.1 12.940759 35.461731 964722
+    clean 0 3 regular 12935.8 11117.0 12.975552 11.078949 528966
+    clean 1 0 regular 13100.7 10905.7 13.149464 10.869581 534733
+    clean 1 1 summary 12972.5 38621.5 13.000649 38.595241 889586
+    clean 1 2 ja 12896.2 35450.9 12.92616 35.423003 964722
+    clean 1 3 regular 12907.3 11111.1 12.937276 11.082953 528966
+
+Candidate minus control ms by position. Prompt +25.550,
++3.125, -29.025, +10.275. First T +16.379, +3.685,
+-28.302, +15.369. Generation -23.025, -308.625,
+-57.400, -21.375 with 3/3/2/3 wins. First T to DONE
+-13.523, -309.182, -57.954, -26.536 with 3/3/2/2 wins.
+PP, first T and C++ guards pass. Summary passes with
+916.4 ms of 1234.5 ms savings in one pair. Japanese
+fails both win counts despite lower means. Keep all
+samples and existing default. Command completion does
+not qualify speed. No claim of target attainment.
+
+Prioritize the more frequent short-window service.
+In Concurrent decode job census at least 12412 summary
+and 18113 Japanese short visits ran split columns with
+one to three jobs. Revisit their repeated activation
+preparation across slices without a new barrier and
+measure separately from whole jobs. Preserve earlier
+proposal variation, divergence and full-model holds.
