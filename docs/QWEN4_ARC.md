@@ -38367,3 +38367,13 @@ runs and no explanation inferred from prior delays. Neither
 single range schedule qualifies. Retain two ranges and move
 to short verifier service outside the split join. Preserve
 Marginal second results holds and failed screens.
+
+##### Completion order artifact review
+
+Verified 5bc6a73530 recipe, original and generated inputs
+and binary against 980f462ddb after dfbba600ae. Removed
+19 files (177073492 bytes) under lock from
+/tmp/strata-row-engine-aqv25s0c. Retired both single range
+experiments and restored the prior controllers. CSV separates
+each screen, position and arm. Keep panel G25 and overlay for
+short verifier investigation, opt and unified fallback.

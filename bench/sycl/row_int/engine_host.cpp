@@ -3,8 +3,6 @@
 #include "strata/kernels/cpu/pool.hpp"
 #include "../../../include/strata/sycl/qwen4_row_decode.hpp"
 #include <atomic>
-#include <chrono>
-#include <immintrin.h>
 #include <cstdio>
 #include <cstring>
 #include <cstdlib>
@@ -196,90 +194,15 @@ static void column_worker(void* data,int i) noexcept {
     } catch(...) { g.batch.failed.store(true); }
 }
 
-struct DecodeStages {
-    Columns& group;
-    std::atomic<int> completed[3]{};
-    std::atomic<int> order[3]{};
-};
-
-template<bool ByCompletion>
-static void decode_stage(void* data,int task) noexcept {
-    auto& stages=*static_cast<DecodeStages*>(data);
-    auto& g=stages.group;
-    const int i=task%6;
-    auto& ready=stages.completed[i/g.slices];
-    if(task<6) {
-        column_worker<false>(&g,i);
-        // Chain every hidden slice and failure flag through the last RMW.
-        const int finished=ready.fetch_add(1,std::memory_order_acq_rel)+1;
-        if constexpr(ByCompletion) {
-            if(finished==g.slices) {
-                // Only the last producer publishes. Claim and publish in
-                // one operation so a descheduled thread leaves no hole.
-                for(auto& slot:stages.order) {
-                    int empty=0;
-                    if(slot.compare_exchange_strong(empty,1+i/g.slices,
-                            std::memory_order_release,std::memory_order_relaxed)) return;
-                }
-                g.batch.failed.store(true);
-            }
-        }
-        return;
-    }
-    // The pool claims tasks in increasing order. All producers have been
-    // claimed before any consumer waits, even with a single drainer.
-    unsigned spins=0;
-    using Clock=std::chrono::steady_clock;
-    Clock::time_point start{};
-    int target=i;
-    for(;;) {
-        if constexpr(ByCompletion) {
-            const int entry=stages.order[i/g.slices].load(std::memory_order_acquire);
-            if(entry) {
-                target=(entry-1)*g.slices+i%g.slices;
-                break;
-            }
-        } else if(ready.load(std::memory_order_acquire)==g.slices) break;
-        _mm_pause();
-        if(++spins%1024) continue;
-        if(g.batch.failed.load()) return;
-        if(spins==1024) start=Clock::now();
-        else if(Clock::now()-start>std::chrono::seconds(2)) {
-            g.batch.failed.store(true);
-            return;
-        }
-    }
-    if(!g.batch.failed.load()) column_worker<true>(&g,target);
-}
-
 static void split_columns(cpu::ExpertPool& pool,Batch& batch,int count,bool audit) {
-    // Both stages must finish before the doorbell advances.
+    // run_range waits for all workers before the hidden transform reads
+    // across columns. Both phases must finish before the doorbell advances.
     Columns group{batch,6/count};
     if(audit) {
         std::memset(group.hidden,255,sizeof(group.hidden));
         for(int i=0;i<count;++i)
             for(int t=0;t<batch.jobs[i].nt;++t)
                 std::memset(batch.jobs[i].out[t],255,2048*sizeof(float));
-    }
-    static const char* staged=std::getenv("STRATA_ROW_STAGED");
-    if(staged) {
-        DecodeStages stages{group};
-        if((staged[0]!='1' && staged[0]!='2') || staged[1]) { batch.failed.store(true); return; }
-        if(count>1 && staged[0]=='2') pool.run_range(12,decode_stage<true>,&stages);
-        else pool.run_range(12,decode_stage<false>,&stages);
-        if(audit && count>1 && staged[0]=='2') {
-            unsigned seen=0;
-            bool changed=false;
-            for(int i=0;i<count;++i) {
-                const int entry=stages.order[i].load();
-                if(entry<1 || entry>count) { batch.failed.store(true); return; }
-                seen|=1u<<(entry-1);
-                changed|=entry!=i+1;
-            }
-            if(seen!=(1u<<count)-1) batch.failed.store(true);
-            std::fprintf(stderr,"ROWORDER %d %d\n",count,int(changed));
-        }
-        return;
     }
     pool.run_range(6,column_worker<false>,&group);
     if(!batch.failed.load()) pool.run_range(6,column_worker<true>,&group);
