@@ -39071,3 +39071,91 @@ generation and first T through DONE. Guard both clocks for
 C++ and prompt and first T for each position within 1% mean
 regression. Preserve individual draft and residency totals.
 Stop on any error. No adoption. Review on failure or end.
+
+##### Fourth proposal live results
+
+ca8a1fddcd passed eight audits. Each 2944 prompt checks,
+packed and wide, placement, usage replay, policy decisions
+and target IDs passed. Audit settings and candidate totals,
+then clean settings and all 32 timings. Clean as Single
+range decode results. Trim position, natural T5, shortened,
+fourth hits, progress including terminal, elapsed ns,
+accepted/offered, resident/total. Control accepted/offered
+1570/1584, 1784/2718, 1653/2608, 1570/1584 and total rows
+582080, 1224640, 1199040, 582080. All IDs matched.
+
+    settings 3 2 e5e81415fabfeda5feaed9b8bbf3ed1b6558f667261b4d56559c750e2d59c5cb
+    settings 3 2 f5fef23659e5c90bad31aa3dc5318233dc0a59150cebdf420d685c58f204f1a4
+    trim 0 1 0 1 1805 13676733507 1570 1584 534733 582080
+    trim 1 94 61 47 2893 49394043447 1771 2700 887732 1223040
+    trim 2 61 40 31 2792 43536157232 1644 2577 959207 1192000
+    trim 3 1 0 1 1805 13976789376 1570 1584 528994 582080
+    settings 3 1 3c2a8351ae5a7bb58a2f570c8b959a43cf1861785584b643abd22c25d3aa6dff
+    settings 3 1 25228b79d135a33b234fe3d813ef3aa67fa7c1d65ba4f4724f7e23c3106c79f2
+    clean 0 0 regular 13101.2 10909.8 13.150465 10.873018 534733
+    clean 0 1 summary 12890.6 38699.2 12.918571 38.672953 889586
+    clean 0 2 ja 12983.5 35435.4 13.013102 35.40757 964722
+    clean 0 3 regular 12916.4 11112.0 12.94657 11.083907 528966
+    trim 0 1 0 1 1805 11364319255 1570 1584 534733 582080
+    clean 1 0 regular 13071.6 11364.3 13.120542 11.328743 534733
+    trim 1 94 60 47 2893 38885452566 1771 2701 888003 1223360
+    clean 1 1 summary 12939.9 38885.5 12.968141 38.859198 888003
+    trim 2 63 14 31 2792 35496726624 1651 2595 961659 1195520
+    clean 1 2 ja 12890.4 35496.7 12.91967 35.46918 961659
+    trim 3 1 0 1 1805 11143162242 1570 1584 529008 582080
+    clean 1 3 regular 12898.5 11143.2 12.928599 11.114805 529008
+    trim 0 1 0 1 1805 10926500983 1570 1584 534733 582080
+    clean 1 0 regular 13056.4 10926.5 13.105055 10.890896 534733
+    trim 1 94 60 47 2893 38916634194 1771 2701 888003 1223360
+    clean 1 1 summary 12906.6 38916.6 12.934397 38.890535 888003
+    trim 2 62 38 31 2792 35506806082 1645 2579 959272 1192320
+    clean 1 2 ja 12898.0 35506.8 12.931034 35.475452 959272
+    trim 3 1 0 1 1805 11093749135 1570 1584 528953 582080
+    clean 1 3 regular 12921.4 11093.8 12.95086 11.065991 528953
+    clean 0 0 regular 13056.3 10943.7 13.105051 10.907257 534733
+    clean 0 1 summary 12915.7 38930.7 12.94361 38.904522 889586
+    clean 0 2 ja 12883.1 35488.0 12.91342 35.460142 964722
+    clean 0 3 regular 12881.4 11116.3 12.91127 11.088145 528966
+    trim 0 1 0 1 1805 10963929150 1570 1584 534733 582080
+    clean 1 0 regular 13105.9 10963.9 13.15574 10.926891 534733
+    trim 1 94 60 47 2893 38972663013 1771 2701 888003 1223360
+    clean 1 1 summary 12922.7 38972.7 12.983863 38.913276 888003
+    trim 2 61 40 31 2792 35646857814 1644 2577 959207 1192000
+    clean 1 2 ja 12908.2 35646.9 12.937656 35.619319 959207
+    trim 3 1 0 1 1805 11149462794 1570 1584 528994 582080
+    clean 1 3 regular 12903.1 11149.5 12.932597 11.121731 528994
+    clean 0 0 regular 13085.0 10926.6 13.133319 10.890534 534733
+    clean 0 1 summary 12905.5 38676.6 12.938767 38.645056 889586
+    clean 0 2 ja 12907.9 35440.9 12.938399 35.41213 964722
+    clean 0 3 regular 12896.0 11125.9 12.925582 11.098028 528966
+    clean 0 0 regular 13066.0 10943.0 13.114759 10.906845 534733
+    clean 0 1 summary 12904.0 38647.7 12.932535 38.620966 889586
+    clean 0 2 ja 12912.6 35495.3 12.942546 35.467382 964722
+    clean 0 3 regular 12928.7 11074.6 12.958696 11.046437 528966
+    trim 0 1 0 1 1805 10904583650 1570 1584 534733 582080
+    clean 1 0 regular 13093.8 10904.6 13.143367 10.868386 534733
+    trim 1 94 60 47 2893 39055959182 1771 2701 888003 1223360
+    clean 1 1 summary 12947.8 39056.0 12.976238 39.02907 888003
+    trim 2 62 39 31 2792 35500976634 1645 2578 958986 1192000
+    clean 1 2 ja 12990.4 35501.0 13.021714 35.472647 958986
+    trim 3 1 0 1 1805 11077864635 1570 1584 528953 582080
+    clean 1 3 regular 12911.9 11077.9 12.94197 11.050013 528953
+
+Mean generation changes ms +109.05, +219.15, +72.95, +8.90.
+First T through DONE +109.316, +212.146, +72.344, +9.006.
+Both clocks won 2/1/0/1 pairs. Both prose gates fail.
+Prompt and first T pass. First C++ generation +0.998%
+but first T to DONE +1.0034% fails. Retain 11364.3 ms
+sample. No C++ trim so its change cannot be attributed to
+shorter widths. Repeated C++ guards pass.
+
+Summary shortened 60 of 94 vs predicted 5. Fewer full
+observations change the cost estimates. Summary needed
+1122 vs 1109 windows each time. Japanese shortened 14–40,
+1141–1148 vs 1139 windows. Width costs on differently
+selected prefixes poorly predicted net savings here.
+Keep existing automatic settings. Future cost comparisons
+should measure the same prefix at both widths, refresh
+full costs and account for later verification work. No
+general claim about confidence, other draft models or
+long-context qualification. Prior divergence holds remain.
