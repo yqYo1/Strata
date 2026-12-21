@@ -39847,3 +39847,127 @@ against fb53cfbc0a after dd5509906e. Retired 19 files,
 Restore worker, header and controllers. Retain G25 panel
 and overlay for buffered draft diagnostics, opt reference
 and unified fallback. Review after the diagnostic.
+
+##### Buffered draft decision build
+
+Reapply only the owned e890404248 busy worker and matching
+header. Private G25 serial diagnostic, same grouped mixed
+settings as 16647074a2. Allocate one record per possible
+window before generation. Copy seven draft IDs and float
+probabilities at the raw width decision, then actual width,
+accepted prefix and forced flag before the next draft.
+Report after DONE. IDs serve equality checks only. No route
+capture or per-step printing. Test both workers. Require
+exact output, independent width reconstruction and accepted
+prefix, including first and terminal exceptions. Compare
+each against first control and report first pre-decision
+difference, closest tested product to threshold and first
+work change. No inference from observed timing. Build
+engine.py at pushed HEAD. Review on failure or after probe.
+
+##### Buffered threshold audit
+
+ab14d3478563e09b80468e445d475aa3604b3227 strata 167437304 d7fd158d66d7b6aaea691c7b62dd6ff84d08c6e51a4e2b4506f3b3236bbc3058
+usage_replay 104120 b0f8f452d96fd68870ab94b7fb34f0cb6a230f0057469892ec18c6e2ec00ae7a
+STRATA_ROW_MIXED_SPEED=1 STRATA_ROW_MIXED_AUDIT=1 STRATA_ROW_OVERLAY=/home/yayoi/.local/share/strata-sycl/models/qwen4-35b-a3b/Unbound-Q4_K_M/row-mmap-bondn7mq STRATA_ROW_OBSERVER=/tmp/strata-row-engine-ftkll0bk STRATA_ROW_CAPACITY=common STRATA_ROW_COMPARE_DECAY=1 STRATA_ROW_USAGE_REPLAY=1 /usr/bin/python3 -IB bench/sycl/row_int/placement.py $(git rev-parse HEAD)
+
+Eight first C++ requests in fresh processes 01101001,
+same controls as 71090625b3 except the buffered diagnostic
+replaces per-window trace and route collection. Stop on
+integrity failure. Recompute double products in order from
+exact hex floats, history and accepted tokens per earlier
+build plan. Report differing work even with matching IDs.
+Skip first window for product margin. Retire after review.
+
+##### Buffered threshold first results
+
+6cff720820 MIXED PASS. Settings control and busy
+bf2f08df0aff4dd53ce7492b1850c39ade2affaf896bea11620236191884dea2
+248a1f477dcb2004591f327a1b0cbbc28c403534818bb1a02482434e0d6bf800.
+All eight 01101001 runs identical 1805 IDs, 235 decisions,
+1570/1584 and 534733/582080. Exact decision digest
+3e348d2be2149784a488dea258e034f99dffdec3a5f6a9c54e311a7e0f4faf05
+including 234 x 7 proposal IDs and probabilities. All
+widths, accepted prefixes and rolling decisions replayed.
+Minimum margin 0.002845279096338138 at zero-based window
+3 proposal 1 product 0.40284527909633816. Double rounding
+of the product alone cannot explain a flip on this trace.
+For identical [0,1] inputs even seven rounded products have
+absolute error below 2e-15. Earlier perturbations or state
+changes remain open. Missing failing trace precludes attribution.
+
+##### Buffered first-hit runs
+
+Reuse verified build for one matched grouped mixed pair
+before retirement. Same invocation, controls 0 then 1, full
+four positions. Apply same gates at each position and match
+bonus totals against Marginal second results. Stop on error.
+Natural T2 only excluding terminal. Score whether the second
+proposal would extend the prefix via output equality, as
+offline labels only. Compare cumulative joint successes
+with estimates conditioned on at least 1..8 consecutive
+previous windows accepting a first proposal. After 20
+natural examples use conditional if eligible and at least
+12 such historical examples, else cumulative. Never feed
+future IDs to a decision. Rank on Brier loss and realized
+extensions for estimates >=0.34, a conservative screening
+price from T3 vs T2 at 4.48/13.4 and 3.35/12.7. Require
+lower loss, >=12 actions and >34% success on both prose
+requests before consideration. No latency claim. Same
+prompts with identical histories count once.
+
+##### Buffered first-hit results
+
+95f8d82445 MIXED PASS. Settings and both C++ positions
+as Buffered threshold first results. Exact outputs and
+decision digests matched across workers, including unused
+draft proposals. Summary 1109 windows, 1784/2718, digest
+42d1d6649f331afd1923bf85448c87bb6cdf7c813f984ef97c4d5c27f05378c3
+closest product 0.3997988163759636 at (920,3). Japanese
+1139 windows, 1653/2608, digest
+da297b0db49a5511b8e45c35a1ef51067456e0390feea9b57672d17e536c987f
+closest product 0.4000921714398171 at (348,2). Indices
+zero based. Both products reproduce the width exactly.
+
+Natural T2 totals agree with Marginal second results.
+C++ 0/3, insufficient history to score. Summary then
+Japanese. Required prior streak, qualifying windows,
+joint successes, evaluation count and successes, Brier,
+predicted extensions and realized joint successes.
+Identical results on both arms.
+
+    streak 0 322 55 302 53 0.14637 0 0
+    streak 1 224 31 302 53 0.146331 0 0
+    streak 2 157 25 302 53 0.147246 0 0
+    streak 3 122 19 302 53 0.147217 0 0
+    streak 4 93 15 302 53 0.147331 0 0
+    streak 5 70 10 302 53 0.147172 0 0
+    streak 6 53 7 302 53 0.147047 0 0
+    streak 7 37 5 302 53 0.146634 0 0
+    streak 8 29 4 302 53 0.146594 0 0
+    streak 0 347 56 327 52 0.135207 0 0
+    streak 1 204 37 327 52 0.136321 0 0
+    streak 2 134 26 327 52 0.136099 2 0
+    streak 3 89 19 327 52 0.137438 4 0
+    streak 4 57 8 327 52 0.135756 0 0
+    streak 5 35 6 327 52 0.136038 0 0
+    streak 6 26 5 327 52 0.136274 2 0
+    streak 7 20 3 327 52 0.135282 0 0
+    streak 8 13 2 327 52 0.135214 0 0
+
+None qualifies. Summary never triggered. Japanese had at
+most four actions and none succeeded. No follow-up based
+on first-hit streak. No speed claim. Retain the earlier
+unexplained 1585 stop. Instrument first changing decision
+on future failures before changing the gate. No evidence
+of threshold multiplication error. Next test reducing
+short-window expert service without changing proposals,
+including four-row reuse where exact-three is ineligible.
+
+##### Buffered diagnostic closure
+
+Verified ab14d34785 recipe, inputs, products and 6cff720820
+manifest after ca49e58f30. Retired 19 files (177125953 bytes)
+under lock from /tmp/strata-row-engine-ftkll0bk. Restore
+private trial changes. Retain G25 panel and overlay for
+four-row service, opt reference and unified fallback.
