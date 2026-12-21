@@ -37182,3 +37182,12 @@ even from Window cost observer results for both low inputs.
 No speed ranking. Only advance that band on both estimates
 with at least 30 observations per low input. Preserve exact
 live output and paired speed requirements separately.
+
+##### Second draft shadow audit
+
+418381d3cc3fc9bfaf943bc81e9fb92a3c35faba /tmp/strata-row-engine-7f1yrxql
+strata 167415856 a3a0c02ba8e359c95a74630b1c1708807fe9639e527c06af747a605d58bcf813
+usage_replay 104120 b0f8f452d96fd68870ab94b7fb34f0cb6a230f0057469892ec18c6e2ec00ae7a
+Run once at pushed HEAD under zsh as specified above.
+
+    STRATA_ROW_MIXED_AUDIT=1 STRATA_ROW_OVERLAY=/home/yayoi/.local/share/strata-sycl/models/qwen4-35b-a3b/Unbound-Q4_K_M/row-mmap-bondn7mq STRATA_ROW_OBSERVER=/tmp/strata-row-engine-7f1yrxql STRATA_ROW_CAPACITY=common STRATA_ROW_COMPARE_DECAY=1 STRATA_ROW_USAGE_REPLAY=1 /usr/bin/python3 -IB bench/sycl/row_int/placement.py $(git rev-parse HEAD)
