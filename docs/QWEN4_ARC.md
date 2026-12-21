@@ -36065,3 +36065,42 @@ perform move and carried state checks in order after clean
 exit and before the next arm. Keep live reply, ownership,
 device and history checks. Repeat the full plan from scratch
 with the same 64e5814350 build and product manifest.
+
+##### Mixed serial handoff results
+
+7b401b15ea MIXED PASS. Each process ran C++, summary, Japanese
+and C++ again. Control explicit 0, grouped omitted. Settings
+
+a0ecfaca8ab2009586f670e87fc882be9cccc2cfbebfd4f1d27e283e04edb388
+b97dc27ac56991f08101ba70da8e5c038c5f28a0a5aa4889ebe283d22f79f11e
+
+All eight prior ID sequences and draft totals matched, as did
+the repeated windows, PP digests (2944 per prompt), retained
+byte checks, 1206-slot restoration, residency and grouped CPU
+work. The independent replay carried its own float usage scores
+through requests and matched every observed move and subsequent
+initial slot. Each process drained 96 outstanding slots from
+request one before the second prompt. The last 96 of request
+four have no following prompt. Columns arm, input, changed
+retained slots of 1282 vs startup, applied, pending, device
+table readbacks, Equal-size slot results fields starting at
+misses, SHA256 of predicted final table and scores.
+
+    0 regular 0 5044 96 226 51804 42101 44284 84070473728 5140 9784778752 0 4365 3976 11383 5899128832 5432416256 0d5628d963df882b00109ee9eaad3c195b381c6bf1e225e574d6e3692d3ce20f
+    0 summary 1119 4235 0 278 343412 264155 280151 530403731456 4235 8074135552 0 14371 26985 63583 29484032000 25205170176 ebec56e0e88b018e24c2714205d16f461e067f5ef7a712f410e14d61cb37c5dd
+    0 ja 1252 4273 0 285 241548 193445 202056 382911823872 4273 8144689152 0 19820 20943 52799 23428009984 18595504128 2b9b2fb748fa242377f49b3f5a31ca4158da91e04cc01f74b6ac865d642bf190
+    0 regular 1261 5259 96 226 57581 45525 48463 92008998912 5355 10197043200 0 4293 4077 11966 6164727808 5612785664 aaf069936f70b5330cc69aa47bfb7439fb089c54e36ff013a3887866cdd6ed9b
+    1 regular 0 4460 96 226 47347 38332 40394 76719714304 4556 8637456384 4299 4976 3397 10886 4333346816 2465048576 3237475f0740a08b9b13c2e435128483b2ce26d2b123c2477130eb02d169b8c4
+    1 summary 1123 4132 0 278 335054 257272 273080 516758781952 4132 7877255168 3917 15178 26687 62742 26664140800 20602423296 6da3bf05201e01ef513db1f5173fe14bd92415ef1de4d03f30081884e82e71e6
+    1 ja 1255 4266 0 285 234318 187833 196195 371597101056 4266 8130326528 4037 20951 20375 52350 20709275648 13740539904 457da2bf514bf92a3246b7e9bcf442c19e915d843eb535590dc3ea723149c990
+    1 regular 1267 4693 96 226 53114 41824 44594 84690317312 4789 9081747456 4512 4873 3508 11475 4645548032 2994520064 d02d0a7f77f7e36351318069f7a4832625017d9743918cd83860d094c02b18e7
+
+Even within-layer placement had 1119 changed retained owners
+before summary. Startup slot_of would have failed identity.
+Across four requests CPU jobs 545226 to 525261, logical bytes
+1089395027968 to 1049765914624, requested bytes 36200646656
+to 33726785536. No bus or speed inference. Grouped summary
+logical bytes 516758781952 vs isolated 453939873792, Japanese
+371597101056 vs 446240493568. Check the impact of prior
+placement on future cap and decay work. Keep this build for
+the immediate mixed speed comparison.
