@@ -39866,3 +39866,33 @@ job census. Require exact CPU reference, device, PP, position,
 draft, work, state and bonus results vs 9585b2b9a0. Reconcile
 each changed layer and eligible count. Require positive savings
 on both prose requests. Stop on error. Logical bytes only.
+
+##### Six-job triple audit results and speed gate
+
+fb53cfbc0a MIXED PASS. All eight output, PP, CPU and device
+checks passed. Both sets of route digests, replay fields and
+next state hashes, bonus counts, forecast scores, demand
+and publication counters exactly match 9585b2b9a0. Settings
+then changed calls, changed jobs, logical bytes avoided,
+remaining reads and bytes in request order.
+
+    settings 3 2 33f3312ad6c35e8d0948b2ea96a840f662042656bc11a9e7937ecf68ec7888a4
+    three 0 0 0 40394 76719714304
+    three 0 0 0 273080 516758781952
+    three 0 0 0 196195 371597101056
+    three 0 0 0 44594 84690317312
+    settings 3 2 bd5676cee220842033b9dd4eefd18f5e785b91d870ff22b0ffde4a016da3c96c
+    three 595 1022 1962201088 39372 74757513216
+    three 5457 8520 16247341056 264560 500511440896
+    three 2917 4157 7887468544 192038 363709632512
+    three 709 1343 2574018560 43251 82116298752
+
+Same pinned engine and invocation with STRATA_ROW_MIXED_SPEED=1
+at published HEAD. Run 01101001, four adjacent independent
+process pairs, same four serial requests each. Keep all samples.
+Require lower mean and >=3/4 wins for both generation and
+first T to DONE on each prose position. Allow at most 1%
+mean loss on each clock on both C++ positions. Require PP
+time and direct first T mean loss <=1% per position.
+Stop on correctness failure. Finish timing even if slower.
+Keep separate from overall targets. Review products at exit.
