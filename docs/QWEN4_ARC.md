@@ -38905,3 +38905,27 @@ TG decisions unchanged. Build private engine.py from pushed
 HEAD with retained overlay. Review on error or after study.
 Compare grouped off/on/on/off with prior cost accounting,
 3% observer overhead guard and exact outputs. No adoption.
+
+##### Adjacent width forecast comparison
+
+04233a7cbaf6a4babd053ed34eabc80d0b3b4d59 strata 167420360 71e9ee64662776b3a57b62b093135cfe8565df28b3dd7352144a70b4368b6dcd
+STRATA_ROW_MIXED_SPEED=1 STRATA_ROW_MIXED_AUDIT=1 STRATA_ROW_OVERLAY=/home/yayoi/.local/share/strata-sycl/models/qwen4-35b-a3b/Unbound-Q4_K_M/row-mmap-bondn7mq STRATA_ROW_OBSERVER=/tmp/strata-row-engine-huwy21m6 STRATA_ROW_CAPACITY=common STRATA_ROW_COMPARE_DECAY=1 STRATA_ROW_USAGE_REPLAY=1 /usr/bin/python3 -IB bench/sycl/row_int/placement.py $(git rev-parse HEAD)
+
+Run once at pushed HEAD. Stop at first error. Four independent
+servers with four requests each. Require exact prior grouped
+outputs, work and ownership counts. Repeat width, hit and
+extra sequences across observations, elapsed within 1% of
+generation. Check mean generation overhead per position within
+3% for cost interpretation. Ignore last window in forecasts.
+For each width and forced status, score full and extra hits
+separately with Brier loss after 20 observations. Choose the
+lower cumulative past loss between expanding and recent 20,
+ties to expanding. Require 20 observations of adjacent cost.
+Estimate net savings using prior elapsed per committed token
+times expected progress change less the difference between
+prior width mean costs. For positive choices score using
+realized progress. Treat directions separately. Different
+prefixes and changed future placement confound the estimate.
+Only consider directions with positive estimates in both
+prose repeats and no loss on C++ for a live speed trial.
+Review on failure or end. No change to current acceptance.
