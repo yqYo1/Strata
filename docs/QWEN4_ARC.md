@@ -37238,3 +37238,30 @@ for width-specific verifier attribution, opt and unified fallback.
 Window cost CSV averages per-request 32769000/prompt ms and
 1000 times generated tokens divided by generation ms. Direct
 first T is relative to wire send. No API speed qualification.
+
+##### Serial verifier attribution by width
+
+Window cost observer results show T2 and T3 together over
+21 seconds on both low requests. Extend our 9858fe171e
+clock observer against the pinned MIT G25 source. Private
+engine.py build at pushed HEAD, rebuild all private objects.
+No PP change. Same grouped serial two independent pairs as
+Window cost observer comparison, off/on then on/off, with
+the same checks including 3% mean generation overhead bound
+per position. Stop on guard failure. Review products on
+failure or completion. No throughput selection.
+
+Within tw0..1 partition wall time into ms_wait (a..b before
+sequence receipt), ms_pool (b through publication, includes
+payload validation and possible PLE), remainder including
+graph submission and final join. Subdivide pool using c0..4
+in expert_source.cpp into plan, activation interval, job
+preparation, job execution with worker barriers and residual.
+Do not add overlapping ms_host or attribute busy waiting
+to CPU arithmetic. Separately measure the polling thread's
+CPU clock inside each sequence wait with two clock_gettime
+calls bracketing progress and polling, and first signal wait
+wall time. Instrumentation includes timer overhead. No device
+service, bus traffic or saturation inference. Require 40 or 80
+signals, disjoint intervals, CPU entries plus hits equal all
+routed entries, no PCIe expert, repeatable per-window work.
