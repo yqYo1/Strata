@@ -39967,3 +39967,20 @@ against fb53cfbc0a after dd5509906e. Retired 19 files,
 Restore worker, header and controllers. Retain G25 panel
 and overlay for buffered draft diagnostics, opt reference
 and unified fallback. Review after the diagnostic.
+
+##### Buffered draft decision build
+
+Reapply only the owned e890404248 busy worker and matching
+header. Private G25 serial diagnostic, same grouped mixed
+settings as 16647074a2. Allocate one record per possible
+window before generation. Copy seven draft IDs and float
+probabilities at the raw width decision, then actual width,
+accepted prefix and forced flag before the next draft.
+Report after DONE. IDs serve equality checks only. No route
+capture or per-step printing. Test both workers. Require
+exact output, independent width reconstruction and accepted
+prefix, including first and terminal exceptions. Compare
+each against first control and report first pre-decision
+difference, closest tested product to threshold and first
+work change. No inference from observed timing. Build
+engine.py at pushed HEAD. Review on failure or after probe.
