@@ -37456,3 +37456,378 @@ before the clean guard. Retain G25 panel and overlay for CPU
 service comparison, opt reference and unified fallback.
 CSV for attribution and replication uses per-request means
 as in Second draft artifact review. Neither qualifies adoption.
+
+##### Three-row CPU decode build
+
+Serial verifier attribution measured 12.054 and 7.868 ms
+of host expert execution per T3 on summary and Japanese.
+Paired short projection audit saw 273080 and 196195 logical
+expert reads for 257272 and 187833 jobs respectively. The
+difference bounds opportunities from odd tails and larger
+jobs. No inference of measured DDR bandwidth. Whole longest
+first previously passed only regular generation. Instead
+test one traversal for exactly three entries of a single
+CPU expert when more than three jobs are dispatched, for
+all decode widths. No sorting or split-column change.
+Local AVX2 specialization of our existing row-v1 projection
+and full expert on G25. No layout, math, GPU or PP change.
+Use engine.py at pushed HEAD rebuilding all private objects.
+
+Grouped mixed audit once per arm as in paired projection
+audit. Require exact per-entry worker replay against pair
+plus singleton and GPU checks, IDs and grouped work and
+state. Reconstruct eligible counts and logical byte savings
+from routes. Keep paired reference reads in the usage replay.
+Stop on error or zero eligible jobs per low workload.
+Review products on failure or after paired model timing.
+Keep G25, overlay, opt and unified fallback.
+
+##### Three-row CPU audit
+
+43eb84828c92c2ab74fcb967075b4daa98fa2bdc /tmp/strata-row-engine-7lhagbke
+strata 167428848 174e5f24e835b3a5ba4111b8ed66894273cf56c3dc639dd9f0f85be78574197f
+usage_replay 104120 b0f8f452d96fd68870ab94b7fb34f0cb6a230f0057469892ec18c6e2ec00ae7a
+At pushed HEAD, grouped paired reference then triple worker.
+Check all profiles against prior grouped reference. Three
+rows report changed layer calls, three-entry jobs, bytes
+avoided and remaining logical reads and payload. Demand and
+replay use original paired counts on both arms.
+
+    STRATA_ROW_MIXED_AUDIT=1 STRATA_ROW_OVERLAY=/home/yayoi/.local/share/strata-sycl/models/qwen4-35b-a3b/Unbound-Q4_K_M/row-mmap-bondn7mq STRATA_ROW_OBSERVER=/tmp/strata-row-engine-7lhagbke STRATA_ROW_CAPACITY=common STRATA_ROW_COMPARE_DECAY=1 STRATA_ROW_USAGE_REPLAY=1 /usr/bin/python3 -IB bench/sycl/row_int/placement.py $(git rev-parse HEAD)
+
+##### Three-row CPU audit results and timing plan
+
+da02245dd2 MIXED PASS. Eight requests with exact CPU output
+replay, GPU audit, original PP, target IDs, grouped decision
+and state checks. Three-row CPU audit columns by position.
+No physical memory traffic or timing claim.
+
+    settings 3 2 cf00969996d311492b970cffcbb7c9d83699aaa964c80c4b06ad09a196bb9086
+    three 0 0 0 40394 76719714304
+    three 0 0 0 273080 516758781952
+    three 0 0 0 196195 371597101056
+    three 0 0 0 44594 84690317312
+    settings 3 2 606056d0824bbe09434a660e76fc956cd8b59c4bce623c9813dec08da8618a3a
+    three 649 1079 2071963648 39315 74647750656
+    three 6355 9584 18300436480 263496 498458345472
+    three 3662 5020 9547325440 191175 362049775616
+    three 758 1397 2678224896 43197 82012092416
+
+Logical CPU payload down 3.54% and 2.57% on low inputs.
+Use same binary and invocation plus STRATA_ROW_MIXED_SPEED=1
+at pushed HEAD. Independent 01101001, each fresh process
+runs all four positions. Require lower mean and at least
+3/4 wins in both generation and first T through DONE on
+each low workload. At most 1% mean loss on both clocks in
+each regular position. Keep PP separate. Finish on speed
+loss, stop on any guard failure and review products at end.
+No adoption without broader checks including route holds.
+
+##### Three-row CPU timing results
+
+79f81eae2f MIXED PASS. All replies and grouped work matched.
+Control then triple settings and Short gate timing columns.
+No exclusions.
+
+    settings 3 1 0d0980673a02e0b9a2074902a8098993870b99542824070e111e55309652cf66
+    settings 3 1 418b71099e271621f946a52dd22c481bd9a0fa3e555b08087313a194f1f9c5e2
+
+    clean 0 0 regular 13097.1 10907.8 13.146111 10.870961 534733
+    clean 0 1 summary 12883.3 38762.7 12.912308 38.735786 889586
+    clean 0 2 ja 12899.9 35602.5 12.930364 35.574651 964722
+    clean 0 3 regular 12919.1 11142.5 12.948585 11.114728 528966
+    clean 1 0 regular 13069.3 10901.7 13.117946 10.865236 534733
+    clean 1 1 summary 12968.3 38548.1 12.996864 38.521533 889586
+    clean 1 2 ja 12878.5 35234.7 12.907988 35.206916 964722
+    clean 1 3 regular 12936.8 11084.6 12.969338 11.05379 528966
+    clean 1 0 regular 13136.0 10922.7 13.185736 10.885997 534733
+    clean 1 1 summary 12940.7 39374.6 12.968121 39.348836 889586
+    clean 1 2 ja 12900.0 35251.1 12.929169 35.2237 964722
+    clean 1 3 regular 12887.4 11073.6 12.917849 11.044785 528966
+    clean 0 0 regular 13067.7 10945.6 13.116899 10.908907 534733
+    clean 0 1 summary 12912.3 38619.0 12.940298 38.59259 889586
+    clean 0 2 ja 12903.7 35439.7 12.93531 35.409961 964722
+    clean 0 3 regular 12916.1 11078.0 12.946025 11.049762 528966
+    clean 1 0 regular 13037.6 10898.6 13.087509 10.861007 534733
+    clean 1 1 summary 12896.4 38427.4 12.924668 38.4007 889586
+    clean 1 2 ja 12888.3 35315.3 12.917778 35.287583 964722
+    clean 1 3 regular 12931.8 11078.7 12.961764 11.050404 528966
+    clean 0 0 regular 13067.0 10866.7 13.116248 10.829688 534733
+    clean 0 1 summary 12908.6 38511.7 12.938138 38.483726 889586
+    clean 0 2 ja 12910.3 35498.8 12.939585 35.471176 964722
+    clean 0 3 regular 12889.1 11097.8 12.934103 11.054954 528966
+    clean 0 0 regular 13075.4 10911.6 13.124999 10.874288 534733
+    clean 0 1 summary 12964.2 38662.1 12.992272 38.635727 889586
+    clean 0 2 ja 12896.4 35325.2 12.925718 35.297666 964722
+    clean 0 3 regular 12883.5 11230.5 12.912991 11.20277 528966
+    clean 1 0 regular 13118.9 10928.8 13.168047 10.89206 534733
+    clean 1 1 summary 12937.1 38506.7 12.965313 38.480814 889586
+    clean 1 2 ja 12925.5 35381.8 12.955867 35.353654 964722
+    clean 1 3 regular 12885.0 11133.9 12.915207 11.105585 528966
+
+Generation and first T through DONE candidate minus control
+mean ms and paired wins on both clocks, position order.
+
+    regular      5.025     5.114    2
+    summary     75.325    76.014    3
+    ja        -170.825  -170.400    3
+    returning  -44.500   -41.913    4
+
+Both regular guards and Japanese passed. Summary failed the
+mean gate including +755.6 ms in the second pair. PP means
+differ by fewer than 4 tok/s. No change to PP selection.
+No claim that the 39374.6 ms interval is unrelated to the
+candidate. Keep this failure.
+
+##### Three-row CPU independent replication
+
+With 3/4 wins on both prose inputs repeat the isolated model
+screen once with inverted order 10010110 at pushed HEAD.
+Same command and build. No wider rollout. Require the same
+individual workload gates independently on the four new
+pairs and on all eight pairs pooled (at least six wins,
+lower means on both low inputs on both clocks, regular
+positions each at most 1% loss on either clock). Report PP
+separately. Stop on same guards and review products after
+replication. No exemptions for unexplained delays. Keep
+prior route holds and model qualification separate.
+
+##### Three-row CPU replication results
+
+9942dfe8cf MIXED PASS. Same settings hashes and fields as
+Three-row CPU timing results. All output hashes and grouped
+work matched. No exclusions.
+
+    clean 1 0 regular 13095.6 10936.9 13.144158 10.900989 534733
+    clean 1 1 summary 12920.1 38500.9 12.960339 38.462376 889586
+    clean 1 2 ja 12889.4 35398.1 12.918958 35.370303 964722
+    clean 1 3 regular 12880.6 11356.8 12.909933 11.329117 528966
+    clean 0 0 regular 13056.0 11136.1 13.104322 11.100232 534733
+    clean 0 1 summary 12935.3 38560.9 12.962978 38.534828 889586
+    clean 0 2 ja 12913.4 36603.5 12.942922 36.575711 964722
+    clean 0 3 regular 12981.2 11428.6 13.014291 11.397269 528966
+    clean 0 0 regular 13142.2 13752.4 13.193733 13.713142 534733
+    clean 0 1 summary 12912.7 39013.5 12.944535 38.986586 889586
+    clean 0 2 ja 12884.0 35343.3 12.913754 35.315306 964722
+    clean 0 3 regular 12915.5 11085.0 12.944873 11.057381 528966
+    clean 1 0 regular 13069.0 10893.2 13.119265 10.856082 534733
+    clean 1 1 summary 12948.2 41027.0 12.976378 41.000388 889586
+    clean 1 2 ja 12911.0 42517.0 12.940101 42.48959 964722
+    clean 1 3 regular 12945.6 11362.6 12.975966 11.334054 528966
+    clean 0 0 regular 13083.3 11052.6 13.137549 11.010522 534733
+    clean 0 1 summary 12922.1 39947.2 12.950635 39.920415 889586
+    clean 0 2 ja 12956.3 37848.5 12.985652 37.82083 964722
+    clean 0 3 regular 12887.3 12144.5 12.916793 12.116733 528966
+    clean 1 0 regular 13072.7 12897.2 13.120771 12.860593 534733
+    clean 1 1 summary 12924.0 44436.7 12.963834 44.398498 889586
+    clean 1 2 ja 12886.0 37333.0 12.915492 37.305208 964722
+    clean 1 3 regular 12909.9 11114.2 12.93958 11.08617 528966
+    clean 1 0 regular 13072.9 10913.0 13.120783 10.876778 534733
+    clean 1 1 summary 12917.8 39042.6 12.94603 39.015953 889586
+    clean 1 2 ja 12897.6 39643.0 12.928007 39.614543 964722
+    clean 1 3 regular 12972.9 15491.2 13.013642 15.452152 528966
+    clean 0 0 regular 13134.6 13323.6 13.184451 13.285432 534733
+    clean 0 1 summary 12993.1 56145.6 13.0238 56.116651 889586
+    clean 0 2 ja 12989.8 43964.8 13.020872 43.935543 964722
+    clean 0 3 regular 13079.8 12552.5 13.111073 12.522983 528966
+
+Generation and first T through DONE mean differences in ms,
+both-clock wins. Replication then pooled with 79f81eae2f.
+
+    regular     -906.100  -903.722 3/4
+    summary    -2665.000 -2670.316 2/4
+    ja           282.750   283.063 3/4
+    returning    528.550   526.782 2/4
+    regular     -450.538  -449.304 5/8
+    summary    -1294.838 -1297.151 5/8
+    ja            55.963    56.332 6/8
+    returning    242.025   242.435 6/8
+
+First regular guards pass. Both replication and pooled fail
+summary wins, Japanese means and returning regular 1% guards.
+PP changes below 8 tok/s in replication. No PP selection.
+Reject general use. Retain long samples on both arms.
+At 09:59:39 UTC a read-only /proc snapshot of the final
+control PID 1449711 showed cumulative main runnable delay
+18.185 s, workers 0..4 20.289, 21.259, 16.849, 16.384,
+20.659 s, pinned to CPUs 0..5. Nine major faults at
+09:59:33. These cover process lifetime to observation.
+No per-request attribution or inference of a specific cause.
+Keep the same binary for a control-only scheduling diagnostic.
+
+##### Host scheduler observation
+
+After 601afee604 use 43eb84828c and the exact replication
+command plus STRATA_ROW_HOST_DIAGNOSTIC=1 under zsh at
+published HEAD, two independent grouped control processes,
+four serial requests each. No candidate or speed ranking.
+Record process minor and major faults and per-thread Linux
+schedstat runtime, runnable delay and slice counts between
+first T and DONE, request and five pool workers. Require
+stable identities, no counter regression, direct snapshot
+cost below 1% of the interval, prior work, IDs and safety
+checks. Stop on failure. No summing concurrent delays into
+wall time. This cannot attribute waiting to another process,
+or distinguish spin from useful work. Preserve original
+unobserved results. Review build at completion or failure.
+
+##### Host scheduler observation results
+
+4cb23cf3ed MIXED PASS, control settings as in Three-row
+CPU timing results. Host fields position, minor and major
+faults, first and last read costs ns. Sched fields position,
+name, CPU runtime and runnable delay ns, slices. Clean
+engine output columns as before, with host observer.
+
+    host 0 5087 0 827129 612405
+    sched 0 request 12489729199 1004779546 5375
+    sched 0 strata-pool-0 9600098659 3108516937 2615
+    sched 0 strata-pool-1 11462762268 1125433100 1222
+    sched 0 strata-pool-2 8744824226 3989466982 2850
+    sched 0 strata-pool-3 10958911976 1780301177 1461
+    sched 0 strata-pool-4 10805425548 1800573576 1349
+    clean 0 0 regular 13201.4 13553.9 13.252144 13.516146 534733
+    host 1 2949 0 679731 730086
+    sched 1 request 43978795374 3128521422 18066
+    sched 1 strata-pool-0 41467484513 4413273981 5292
+    sched 1 strata-pool-1 39638987608 6263637726 6538
+    sched 1 strata-pool-2 39889484754 6142919926 3812
+    sched 1 strata-pool-3 43934486699 1914641060 2246
+    sched 1 strata-pool-4 41375584397 4601032357 4392
+    clean 0 1 summary 12872.4 47147.9 12.900973 47.12121 889586
+    host 2 1002 0 622914 683107
+    sched 2 request 35057692786 1174366849 16862
+    sched 2 strata-pool-0 35052407830 1111383820 4315
+    sched 2 strata-pool-1 35864146074 298477829 1067
+    sched 2 strata-pool-2 35625618864 538677022 2443
+    sched 2 strata-pool-3 35782531984 379929293 1121
+    sched 2 strata-pool-4 36051427964 111440139 724
+    clean 0 2 ja 12893.3 36268.6 12.924093 36.239666 964722
+    host 3 539 0 601623 612144
+    sched 3 request 12464703104 682140269 5864
+    sched 3 strata-pool-0 9732704159 2806617321 1685
+    sched 3 strata-pool-1 6748677325 5636730849 2157
+    sched 3 strata-pool-2 11817164249 668006595 829
+    sched 3 strata-pool-3 10831663085 1577829224 1030
+    sched 3 strata-pool-4 11545303567 852815842 749
+    clean 0 3 regular 12986.5 13187.1 13.021949 13.153329 528966
+    host 0 953 0 806810 618625
+    sched 0 request 10644906246 249706641 5593
+    sched 0 strata-pool-0 10557983950 4957150 173
+    sched 0 strata-pool-1 10460087669 118953783 188
+    sched 0 strata-pool-2 10324387016 237963184 2182
+    sched 0 strata-pool-3 10493957292 68344419 547
+    sched 0 strata-pool-4 10523450930 38323156 342
+    clean 0 0 regular 13098.0 10947.3 13.147457 10.910051 534733
+    host 1 2944 0 815597 600762
+    sched 1 request 38234380146 609288830 15442
+    sched 1 strata-pool-0 38439829142 412020640 2992
+    sched 1 strata-pool-1 38539419659 311429983 2310
+    sched 1 strata-pool-2 38484579519 366270884 2895
+    sched 1 strata-pool-3 38742392518 108457605 835
+    sched 1 strata-pool-4 38579384794 271465098 2143
+    clean 0 1 summary 12887.5 38880.0 12.917788 38.8515 889586
+    host 2 1002 0 630889 611873
+    sched 2 request 34989340683 633090269 15918
+    sched 2 strata-pool-0 35338572838 251948584 2673
+    sched 2 strata-pool-1 35214306124 392088998 2089
+    sched 2 strata-pool-2 35454847701 135086758 1400
+    sched 2 strata-pool-3 35389779726 198987848 1444
+    sched 2 strata-pool-4 35308257852 280670375 2420
+    clean 0 2 ja 12887.2 35657.4 12.916757 35.629664 964722
+    host 3 539 0 795319 660505
+    sched 3 request 10834794870 252247039 4897
+    sched 3 strata-pool-0 10496011484 223137600 1911
+    sched 3 strata-pool-1 10686327842 33007024 377
+    sched 3 strata-pool-2 10645969083 72917601 687
+    sched 3 strata-pool-3 10711464535 7696071 98
+    sched 3 strata-pool-4 10645488007 73197829 748
+    clean 0 3 regular 12906.3 11119.0 12.936725 11.090545 528966
+
+No major faults. Both snapshots together under 1.5 ms for
+each request. Summary first T through DONE 47.121 vs 38.852 s.
+Maximum individual worker delay 6.264 vs 0.412 s. Returning
+regular 13.153 vs 11.091 s with maximum worker delay 5.637
+vs 0.223 s. Concurrent delays do not directly measure
+critical-path impact. Keep 43eb84828c for one immediate
+worker scheduling diagnostic on the control path only.
+
+##### Worker sibling diagnostic
+
+Host scheduler observation suggests runnable contention.
+On this host each of cores 1..5 has sibling logical CPUs
+i and i+6. Test allowing either on the same physical core
+for each of the five persistent workers. Original single CPU
+mask on control, same get/set/verify calls in both. No
+change to requester, helpers, other processes or system.
+After first T only, restore and verify on DONE, terminate
+owned child on any error. No PP affinity changes. Use exact
+43eb84828c control and Host scheduler observation command
+under zsh at pushed HEAD. Four processes 0110, same engine
+settings. Keep identity, prior work and safety guards,
+require stable CPU topology, worker ownership and masks
+and total observer calls under 1%. Stop on guard failure.
+
+This is a diagnostic, no throughput qualification. Inspect
+each matched first T through DONE interval and maximum
+individual worker runnable delay. For an internal policy
+trial require lower mean time and maximum-worker-delay
+mean on both prose positions, time wins on both pairs
+for each and at most 1% mean loss on each regular position.
+Measure any future internal implementation independently.
+Review products after the comparison or on error.
+
+##### Worker sibling diagnostic results
+
+8892dd68ae MIXED PASS. All original grouped replies and
+work. Control engine settings as in Three-row CPU timing
+results. Sibling flag, position, prompt and generation ms,
+direct first T and first T through DONE s, minor and major
+faults, observer calls ms, requester delay and maximum
+worker delay s. Four independent processes, 0110.
+
+    0 0 13088.3 10975.4 13.141281 10.934832 336 0 2.103482 0.273766 0.165975
+    0 1 12921.5 38726.6 12.949924 38.700311 773 0 1.857449 0.666193 0.309135
+    0 2 12921.2 35393.5 12.950506 35.365841 1022 0 1.868581 0.421587 0.298891
+    0 3 12917.2 11085.9 12.947709 11.05756 537 0 1.872698 0.264012 0.102492
+    1 0 13063.3 10934.7 13.111382 10.898807 953 0 2.221375 0.259128 0.110613
+    1 1 12909 38703.9 12.937641 38.67759 2944 0 2.058779 0.636564 0.242476
+    1 2 12899.1 35422.5 12.928437 35.394889 1002 0 1.8744 0.495829 0.270254
+    1 3 12922.1 11089 12.953119 11.059752 539 0 2.006209 0.234509 0.204106
+    1 0 13096.3 10937.6 13.144848 10.901216 3612 0 2.175396 0.250493 0.13712
+    1 1 12909.8 38630.3 12.940428 38.601562 2943 0 2.136343 0.579671 0.287547
+    1 2 12950.4 35358.3 12.980302 35.330213 1002 0 2.051034 0.346267 0.579537
+    1 3 12871.8 11078.7 12.901912 11.05095 537 0 1.897965 0.226482 0.136104
+    0 0 13092.7 10907.7 13.141273 10.871083 339 0 2.042007 0.319449 0.082371
+    0 1 12947.7 38575.5 12.975868 38.549186 1589 0 1.764694 0.504657 0.531239
+    0 2 12930.1 36291.8 12.95974 36.263896 1002 0 1.814717 1.178824 1.335327
+    0 3 12875.2 11101.3 12.904705 11.073454 539 0 1.724629 0.230911 0.113783
+
+All masks restored. Total observer calls under 2.23 ms per
+request. Mean maximum worker delays fell 36.9% on summary
+and 48.0% on Japanese. First T through DONE changed by
+-22.721/+52.376 and +29.048/-933.683 ms respectively.
+Regular positions both within 1%. Neither prose position
+won twice and summary mean increased. No internal affinity
+trial. The long delays of the preceding diagnostic did not
+recur at the same magnitude. Do not attribute all variation
+to scheduling or use pressure to discard any prior results.
+Retire the three-row and sibling experiments. Retain only
+opt-in Linux observation for the next short decode CPU
+service diagnostic. Keep device-notification waits, mixed
+route divergence and outstanding model qualification open.
+
+##### Three-row CPU artifact review
+
+Verified 43eb84828c source, recipe, generated files and
+binary against the placement manifest at e1c051690c.
+Removed 19 files (177103212 bytes) under lock from
+/tmp/strata-row-engine-7lhagbke. Reverted all CPU engine
+changes and diagnostic affinity code. Retain the scheduler
+observer from 4cb23cf3ed in mixed.py for future attribution
+with STRATA_ROW_HOST_DIAGNOSTIC=1 on the five-worker Linux
+fixture. Keep it off for speed comparisons. CSV uses per
+request prompt and generation rates averaged within arm
+and position, replication separate. Retain G25 and overlay
+for the next verifier and CPU service comparison with opt
+reference and unified fallback.
