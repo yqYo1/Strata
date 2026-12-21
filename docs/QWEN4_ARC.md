@@ -38154,3 +38154,17 @@ restored the prior controllers. Keep G25 panel and overlay
 for the next short verifier comparison, opt reference and
 unified fallback. CSV separates positions and arms using
 individual request rates.
+
+##### Completion order build
+
+Single range decode results lost all four summary pairs with
+fixed consumers. The grouped trace has 15178 summary and 20951
+Japanese split batches. Test publishing complete experts in
+arrival order to avoid waiting for slow producers when another
+expert can run. Keep six slices and identical arithmetic. Each
+last producer publishes its one-based job once via release CAS.
+Acquire the slot before reading any of that expert's slices.
+Single expert keeps fixed order. Preserve the outer pool join.
+No PP change. Independently extend owned 3530d68e97. Use the
+same private G25 engine.py recipe at published HEAD. Review
+after the three-way mixed comparison or on failure.
