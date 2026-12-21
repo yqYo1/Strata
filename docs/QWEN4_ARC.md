@@ -39241,3 +39241,16 @@ STRATA_ROW_MIXED_SPEED=1 STRATA_ROW_MIXED_AUDIT=1 STRATA_ROW_OVERLAY=/home/yayoi
 
 Repeat Same prefix comparison at pushed HEAD, same order,
 coverage, correctness and stopping rules. No speed claim.
+
+##### PLE restoration alone
+
+b18983f445 stopped at first C++ request. Settings
+69d5c49da6d88f190c2821a4607c050ca78f14902ad12042b60572483e112d25.
+Restored 1805 IDs and 1570/1584 but 534907/582080 vs
+534733/582080. T8 repeat at 34529 changed two router
+sets. Short at 34537 changed 20 rows including 13 sets.
+No speed evidence. Each QSA layer snapshots idx_tail in
+verify.cpp before append and restores it in record_commit.
+The diagnostic skipped that restore between trials.
+Repeat with all ten tails and PLE restored. The two
+failures remain separate from production holds.
