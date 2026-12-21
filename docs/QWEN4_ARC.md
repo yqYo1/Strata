@@ -37418,3 +37418,12 @@ both arms grouped. Require exact wide intermediate, packed
 and output checks and grouped control work vectors and
 replay states in all eight requests. Stop on mismatch.
 Review products on error or after comparison.
+
+##### Paired short projection audit
+
+a26c00289921189b2f69137e26ba93a339687b51 /tmp/strata-row-engine-ht3tzlen
+strata 167445024 eb59218dce274e38d426743ad3cb60e9ad4dfb76d81489d1826271e0d39f8acf
+usage_replay 104120 b0f8f452d96fd68870ab94b7fb34f0cb6a230f0057469892ec18c6e2ec00ae7a
+At pushed HEAD, control then paired kernel.
+
+    STRATA_ROW_PAIRED_TRIAL=1 STRATA_ROW_MIXED_AUDIT=1 STRATA_ROW_OVERLAY=/home/yayoi/.local/share/strata-sycl/models/qwen4-35b-a3b/Unbound-Q4_K_M/row-mmap-bondn7mq STRATA_ROW_OBSERVER=/tmp/strata-row-engine-ht3tzlen STRATA_ROW_CAPACITY=common STRATA_ROW_COMPARE_DECAY=1 STRATA_ROW_USAGE_REPLAY=1 /usr/bin/python3 -IB bench/sycl/row_int/placement.py $(git rev-parse HEAD)
