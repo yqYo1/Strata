@@ -94,7 +94,7 @@ def run(api,tasks,paths,baseline,folder):
     try:
         clean=os.getenv("STRATA_ROW_MIXED_SPEED")=="1"
         configs={}
-        for arm in ((0,1,1,0,1,0,0,1) if clean else (0,1)):
+        for arm in ((1,0,0,1,0,1,1,0) if clean else (0,1)):
             api.verify()
             check(stamp(paths)==baseline,"assets")
             route=None if clean else folder/"decisions"

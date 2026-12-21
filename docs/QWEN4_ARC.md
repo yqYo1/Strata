@@ -37642,3 +37642,72 @@ each low workload. At most 1% mean loss on both clocks in
 each regular position. Keep PP separate. Finish on speed
 loss, stop on any guard failure and review products at end.
 No adoption without broader checks including route holds.
+
+##### Three-row CPU timing results
+
+79f81eae2f MIXED PASS. All replies and grouped work matched.
+Control then triple settings and Short gate timing columns.
+No exclusions.
+
+    settings 3 1 0d0980673a02e0b9a2074902a8098993870b99542824070e111e55309652cf66
+    settings 3 1 418b71099e271621f946a52dd22c481bd9a0fa3e555b08087313a194f1f9c5e2
+
+    clean 0 0 regular 13097.1 10907.8 13.146111 10.870961 534733
+    clean 0 1 summary 12883.3 38762.7 12.912308 38.735786 889586
+    clean 0 2 ja 12899.9 35602.5 12.930364 35.574651 964722
+    clean 0 3 regular 12919.1 11142.5 12.948585 11.114728 528966
+    clean 1 0 regular 13069.3 10901.7 13.117946 10.865236 534733
+    clean 1 1 summary 12968.3 38548.1 12.996864 38.521533 889586
+    clean 1 2 ja 12878.5 35234.7 12.907988 35.206916 964722
+    clean 1 3 regular 12936.8 11084.6 12.969338 11.05379 528966
+    clean 1 0 regular 13136.0 10922.7 13.185736 10.885997 534733
+    clean 1 1 summary 12940.7 39374.6 12.968121 39.348836 889586
+    clean 1 2 ja 12900.0 35251.1 12.929169 35.2237 964722
+    clean 1 3 regular 12887.4 11073.6 12.917849 11.044785 528966
+    clean 0 0 regular 13067.7 10945.6 13.116899 10.908907 534733
+    clean 0 1 summary 12912.3 38619.0 12.940298 38.59259 889586
+    clean 0 2 ja 12903.7 35439.7 12.93531 35.409961 964722
+    clean 0 3 regular 12916.1 11078.0 12.946025 11.049762 528966
+    clean 1 0 regular 13037.6 10898.6 13.087509 10.861007 534733
+    clean 1 1 summary 12896.4 38427.4 12.924668 38.4007 889586
+    clean 1 2 ja 12888.3 35315.3 12.917778 35.287583 964722
+    clean 1 3 regular 12931.8 11078.7 12.961764 11.050404 528966
+    clean 0 0 regular 13067.0 10866.7 13.116248 10.829688 534733
+    clean 0 1 summary 12908.6 38511.7 12.938138 38.483726 889586
+    clean 0 2 ja 12910.3 35498.8 12.939585 35.471176 964722
+    clean 0 3 regular 12889.1 11097.8 12.934103 11.054954 528966
+    clean 0 0 regular 13075.4 10911.6 13.124999 10.874288 534733
+    clean 0 1 summary 12964.2 38662.1 12.992272 38.635727 889586
+    clean 0 2 ja 12896.4 35325.2 12.925718 35.297666 964722
+    clean 0 3 regular 12883.5 11230.5 12.912991 11.20277 528966
+    clean 1 0 regular 13118.9 10928.8 13.168047 10.89206 534733
+    clean 1 1 summary 12937.1 38506.7 12.965313 38.480814 889586
+    clean 1 2 ja 12925.5 35381.8 12.955867 35.353654 964722
+    clean 1 3 regular 12885.0 11133.9 12.915207 11.105585 528966
+
+Generation and first T through DONE candidate minus control
+mean ms and paired wins on both clocks, position order.
+
+    regular      5.025     5.114    2
+    summary     75.325    76.014    3
+    ja        -170.825  -170.400    3
+    returning  -44.500   -41.913    4
+
+Both regular guards and Japanese passed. Summary failed the
+mean gate including +755.6 ms in the second pair. PP means
+differ by fewer than 4 tok/s. No change to PP selection.
+No claim that the 39374.6 ms interval is unrelated to the
+candidate. Keep this failure.
+
+##### Three-row CPU independent replication
+
+With 3/4 wins on both prose inputs repeat the isolated model
+screen once with inverted order 10010110 at pushed HEAD.
+Same command and build. No wider rollout. Require the same
+individual workload gates independently on the four new
+pairs and on all eight pairs pooled (at least six wins,
+lower means on both low inputs on both clocks, regular
+positions each at most 1% loss on either clock). Report PP
+separately. Stop on same guards and review products after
+replication. No exemptions for unexplained delays. Keep
+prior route holds and model qualification separate.
