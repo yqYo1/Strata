@@ -35897,3 +35897,171 @@ Removed /tmp/strata-row-engine-9ddcrdup, 19 products
 177063833 bytes. Keep G25 panel, overlay and independent
 replay for request transitions. Opt and unified controls
 remain for dispatch. Recheck at the mixed request decision.
+
+##### Mixed serial handoff build
+
+In the private serial file/arena route, apply_pending publishes
+host_res after the copy event. Only mirror updates xcache via
+replace. The next retained prefix check in cached_prefill still
+compared slot_of against the startup assignment. Track inverse
+ownership from startup through completed publications on the
+serial server thread. Keep the startup comparison as a count
+in the mixed audit and as fallback outside the tracked path.
+Preserve bounds, extent, occupancy, GPU and byte checks.
+Select equal-size groups by omission only where supported
+and keep explicit 0 layer-local. Rebuild private panel with
+engine.py as f16d8747f8, including all generated sources,
+the ownership header and stateful independent replay. Test
+both arms over consecutive fresh prompts, check exact order
+after a pending tail, confirmed residency, PP retained contents,
+restoration and draft history reset. Inspect on failure or end.
+
+##### Mixed serial comparison
+
+64e5814350 built /tmp/strata-row-engine-quc3r9bb. Strata
+167415856 0e64d0ff74fe29db2c1f863554fcb5c8cc01c7feefd0e99c010021d31006d3d9
+and usage_replay
+104120 b0f8f452d96fd68870ab94b7fb34f0cb6a230f0057469892ec18c6e2ec00ae7a.
+Use published placement.py as 85dcbf21ac with that observer
+and STRATA_ROW_MIXED_AUDIT=1. Independent process for fixed
+layer then omitted. Each runs regular, summary, Japanese,
+regular in order, prompt cache disabled. Same settings and
+32769 fresh tokens as audit 9 for all. The previous pending
+moves are included in the next expected owner map. Require
+matched prior output IDs, repeated draft decisions, exact
+grouped CPU work and move replay including carried usage,
+device table checks, matched per-prompt PP hashes, byte
+checks and full loan restoration. Stop on mismatch or fault.
+No timing inference. Inspect products on stop or end.
+
+##### Mixed serial replay scheduling
+
+de49aa1c21 stopped after regular control (1805 IDs, 5044
+applied, 96 pending, 226 publications). The independent
+replay requires no live strata, including its own waiting
+server. The controller closed PID 24856. Preserve that guard.
+Buffer four bounded route/log pairs per arm in memory,
+perform move and carried state checks in order after clean
+exit and before the next arm. Keep live reply, ownership,
+device and history checks. Repeat the full plan from scratch
+with the same 64e5814350 build and product manifest.
+
+##### Mixed serial handoff results
+
+7b401b15ea MIXED PASS. Each process ran C++, summary, Japanese
+and C++ again. Control explicit 0, grouped omitted. Settings
+
+a0ecfaca8ab2009586f670e87fc882be9cccc2cfbebfd4f1d27e283e04edb388
+b97dc27ac56991f08101ba70da8e5c038c5f28a0a5aa4889ebe283d22f79f11e
+
+All eight prior ID sequences and draft totals matched, as did
+the repeated windows, PP digests (2944 per prompt), retained
+byte checks, 1206-slot restoration, residency and grouped CPU
+work. The independent replay carried its own float usage scores
+through requests and matched every observed move and subsequent
+initial slot. Each process drained 96 outstanding slots from
+request one before the second prompt. The last 96 of request
+four have no following prompt. Columns arm, input, changed
+retained slots of 1282 vs startup, applied, pending, device
+table readbacks, Equal-size slot results fields starting at
+misses, SHA256 of predicted final table and scores.
+
+    0 regular 0 5044 96 226 51804 42101 44284 84070473728 5140 9784778752 0 4365 3976 11383 5899128832 5432416256 0d5628d963df882b00109ee9eaad3c195b381c6bf1e225e574d6e3692d3ce20f
+    0 summary 1119 4235 0 278 343412 264155 280151 530403731456 4235 8074135552 0 14371 26985 63583 29484032000 25205170176 ebec56e0e88b018e24c2714205d16f461e067f5ef7a712f410e14d61cb37c5dd
+    0 ja 1252 4273 0 285 241548 193445 202056 382911823872 4273 8144689152 0 19820 20943 52799 23428009984 18595504128 2b9b2fb748fa242377f49b3f5a31ca4158da91e04cc01f74b6ac865d642bf190
+    0 regular 1261 5259 96 226 57581 45525 48463 92008998912 5355 10197043200 0 4293 4077 11966 6164727808 5612785664 aaf069936f70b5330cc69aa47bfb7439fb089c54e36ff013a3887866cdd6ed9b
+    1 regular 0 4460 96 226 47347 38332 40394 76719714304 4556 8637456384 4299 4976 3397 10886 4333346816 2465048576 3237475f0740a08b9b13c2e435128483b2ce26d2b123c2477130eb02d169b8c4
+    1 summary 1123 4132 0 278 335054 257272 273080 516758781952 4132 7877255168 3917 15178 26687 62742 26664140800 20602423296 6da3bf05201e01ef513db1f5173fe14bd92415ef1de4d03f30081884e82e71e6
+    1 ja 1255 4266 0 285 234318 187833 196195 371597101056 4266 8130326528 4037 20951 20375 52350 20709275648 13740539904 457da2bf514bf92a3246b7e9bcf442c19e915d843eb535590dc3ea723149c990
+    1 regular 1267 4693 96 226 53114 41824 44594 84690317312 4789 9081747456 4512 4873 3508 11475 4645548032 2994520064 d02d0a7f77f7e36351318069f7a4832625017d9743918cd83860d094c02b18e7
+
+Even within-layer placement had 1119 changed retained owners
+before summary. Startup slot_of would have failed identity.
+Across four requests CPU jobs 545226 to 525261, logical bytes
+1089395027968 to 1049765914624, requested bytes 36200646656
+to 33726785536. No bus or speed inference. Grouped summary
+logical bytes 516758781952 vs isolated 453939873792, Japanese
+371597101056 vs 446240493568. Check the impact of prior
+placement on future cap and decay work. Keep this build for
+the immediate mixed speed comparison.
+
+##### Mixed serial timing
+
+After 2ac5ba136f keep the same binary, overlay and invocation
+as Mixed serial comparison with STRATA_ROW_MIXED_SPEED=1.
+Controller only. Clean report 1, PV 1, no detailed trace,
+replay or readback. Both retain the ROWEND delimiter and
+prefix owner count. Eight independent processes in 01101001
+order, 0 fixed, 1 omission. Four prompts each in previous
+order. Check previous IDs, hits, drafts, fresh input, loan
+and common settings. Stop on mismatch or fault. Separate
+first C++ from subsequent summary, Japanese and C++. Report
+all samples and PP independently. Require lower mean generation
+and first T through DONE and >=3/4 paired wins on both for
+each position for full mixed timing qualification. Complete
+even on speed loss. No change to first-request evidence.
+Review build after run.
+
+##### Mixed serial timing results
+
+010d91d0ca exited 0 with MIXED PASS on 64e5814350. No exclusions.
+Settings SHA256 in arm order (explicit 0, omission) were
+43a9e448a71a70b8ce5d73561f49cf3431b89088e9ad4200e88858253dbec0c7
+and 7dbadf6a4fc45a9f336f2ed38f60aecd86fdaa8dc56b0818974cd440b7120f76.
+Each group of four is one process. Fields are clean, arm, zero-based
+position, workload, PP ms, generation ms, direct first T seconds
+(not client TTFT), first T to DONE seconds and resident hits.
+
+    clean 0 0 regular 13069.1 11218.6 13.117258 11.182398 530276
+    clean 0 1 summary 12925.4 39107.4 12.955576 39.078997 881228
+    clean 0 2 ja 12905.5 37188.2 12.935417 37.160008 957492
+    clean 0 3 regular 12899.1 11390.6 12.929211 11.362323 524499
+    clean 1 0 regular 13071.5 10948.8 13.11973 10.912664 534733
+    clean 1 1 summary 12932.9 38637.0 12.961175 38.610624 889586
+    clean 1 2 ja 12891.8 35529.0 12.921761 35.501288 964722
+    clean 1 3 regular 12895.9 11088.1 12.925543 11.060338 528966
+    clean 1 0 regular 13111.9 10925.2 13.161219 10.888295 534733
+    clean 1 1 summary 12971.6 38650.3 12.999068 38.624502 889586
+    clean 1 2 ja 12871.2 35476.8 12.901399 35.448337 964722
+    clean 1 3 regular 12894.8 11072.6 12.924537 11.044557 528966
+    clean 0 0 regular 13054.6 11191.0 13.104325 11.153702 530276
+    clean 0 1 summary 12956.9 39017.2 12.98524 38.990457 881228
+    clean 0 2 ja 12888.7 35890.5 12.918462 35.86293 957492
+    clean 0 3 regular 12893.0 11400.0 12.923527 11.37209 524499
+    clean 1 0 regular 13238.8 11050.2 13.288935 11.012991 534733
+    clean 1 1 summary 12890.3 38627.5 12.918077 38.601392 889586
+    clean 1 2 ja 12925.2 35445.9 12.95474 35.418046 964722
+    clean 1 3 regular 12912.6 11137.8 12.94277 11.109495 528966
+    clean 0 0 regular 13053.4 11294.5 13.103116 11.257209 530276
+    clean 0 1 summary 12902.9 39191.4 12.930952 39.164854 881228
+    clean 0 2 ja 12937.9 35854.7 12.967297 35.826861 957492
+    clean 0 3 regular 12872.8 11415.2 12.902351 11.387396 524499
+    clean 0 0 regular 13105.3 11220.9 13.153688 11.184906 530276
+    clean 0 1 summary 12979.3 39227.7 13.008279 39.200609 881228
+    clean 0 2 ja 12919.0 35763.5 12.948551 35.73574 957492
+    clean 0 3 regular 12914.0 11380.3 12.943256 11.352739 524499
+    clean 1 0 regular 13044.7 10957.0 13.093093 10.920346 534733
+    clean 1 1 summary 12894.6 38892.1 12.923253 38.86534 889586
+    clean 1 2 ja 12892.4 36360.6 12.923923 36.330963 964722
+    clean 1 3 regular 12880.5 11110.1 12.911786 11.080574 528966
+
+In position order mean generation fell by 260.95, 434.20, 471.15
+and 294.375 ms. Mean first T through DONE fell by 261.0, 433.3,
+471.7 and 294.9 ms. Paired wins on both were 4, 4, 3 and 4 of
+four. Keep omission for eligible private serial placement.
+First PP averaged 2507.1 vs 2498.3 tok/s including the 13238.8 ms
+sample. Group exchanges start after first PP. Repeat cold PP
+separately before attributing the difference. Subsequent PP means
+exceeded 2500 in both arms. Low acceptance generation remains
+below 80 tok/s. Next replay early exchange caps against resident
+misses and completed draft acceptance during request transitions.
+No change to production defaults, fixed confidence or the outstanding
+qualification and discrepancy checks in Serial equal-size exchange results.
+
+##### Mixed serial artifact review
+
+After 60eb3082e4 verified 64e5814350 source and recipe, generated
+files and executable under lock. Retired /tmp/strata-row-engine-quc3r9bb
+(19 products, 177068348 bytes). Keep G25 panel, row overlay and
+stateful replay for cap comparisons. Retain opt and unified for
+dispatch checks. Review again at the cap decision.

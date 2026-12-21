@@ -106,18 +106,22 @@ def cached_prefill():
         while (first<slots && first<=1425 && m.cache->device_slot(first)!=m.row_loan) ++first;
         if (first<128 || first>1425 || first>=slots) throw std::runtime_error("row loan boundary");
         bool seen[1425]{};
+        const bool mixed_audit=std::getenv("STRATA_ROW_MIXED_AUDIT")!=nullptr;
+        int changed=0;
         const uint8_t* kept[40*256]{};
         for (int i=0;i<40*256;++i) {
             int slot=m.host_res[i];
             if (slot<0) continue;
-            if (slot>=first || seen[slot] || m.cache->slot_of(i/256,i%256)!=slot ||
+            if (slot>=first || seen[slot] || !row_engine::SlotOwners::matches(m.cache,slot,i) ||
                 m.cache->slot_room(slot)<size_t(i/256<5?1677312:1939456))
                 throw std::runtime_error("row slot identity or extent");
+            if(mixed_audit && m.cache->slot_of(i/256,i%256)!=slot) ++changed;
             seen[slot]=true;
             kept[i]=m.cache->device_slot(slot);
         }
         for(int i=0;i<first;++i)
             if(!seen[i]) throw std::runtime_error("missing kept slot");
+        if(mixed_audit) std::fprintf(stderr,"ROWOWNERS %d %d\\n",first,changed);
         row_prefill_trial::bind_cache(*row_trial,kept,first);
     }""")
 
@@ -483,6 +487,8 @@ def sources():
     import decode_groups
     program=CORE.parent/"program/generate.cpp"
     rendered[program]=decode_groups.render(rendered[program])
+    for path in (program,PREFILL):
+        rendered[path]='#include "'+str(HERE/"slot_owners.hpp")+'"\n'+rendered[path]
     return rendered
 
 
