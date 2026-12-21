@@ -39896,3 +39896,39 @@ mean loss on each clock on both C++ positions. Require PP
 time and direct first T mean loss <=1% per position.
 Stop on correctness failure. Finish timing even if slower.
 Keep separate from overall targets. Review products at exit.
+
+##### Six-job triple speed stop
+
+16647074a2 stopped at process 3 request 1. Control and
+candidate settings then clean samples in Three-row CPU
+timing format. Incomplete comparison. No speed decision.
+
+    settings 3 1 3f2823d63a8597bb5df866f5361dbd517bbe0eed73c67ad766ee540549476e27
+    clean 0 0 regular 13066.5 10902.1 13.114736 10.86614 534733
+    clean 0 1 summary 12914.4 38665.3 12.942648 38.639199 889586
+    clean 0 2 ja 12882.8 35529.8 12.913361 35.501019 964722
+    clean 0 3 regular 12903.4 11074.6 12.933802 11.045927 528966
+    settings 3 1 717e94111714b0dccb0b171d967a90496d580b3e1e808e5d5d1e1ca883e8784e
+    clean 1 0 regular 13131.8 10900.6 13.181108 10.864013 534733
+    clean 1 1 summary 12933.8 38645.8 12.961519 38.619992 889586
+    clean 1 2 ja 12934.0 35462.5 12.963357 35.434981 964722
+    clean 1 3 regular 12890.5 11079.1 12.920397 11.050916 528966
+    settings 3 1 717e94111714b0dccb0b171d967a90496d580b3e1e808e5d5d1e1ca883e8784e
+
+Process 3 candidate C++ ID digest unchanged 9b3a1eb322ee68b23b719413ead6962de3a8a4da319722b23886a732eba34f6a
+1805 tokens, PP 13094.3 ms generation 10888.6 ms. Same
+1570 accepted and 235 windows but 1585 offered vs 1584,
+535515/582400 hits vs 534733/582080. ROWAUTO 235 225
+227 0 0 rules out a forced extra proposal on this run.
+One net additional row explains 320 additional lookups,
+not which decision differed. More hits than additional
+lookups implies other differences. Preserve failure.
+
+Same command with STRATA_ROW_MIXED_SPEED=1 at new pushed
+HEAD, identical binary, 01101001 first C++ request only.
+Add ordered routes and ROWRECENT to both after initial
+settings hash. Require exact IDs, initial slots, counts,
+layer and width coverage. Report any work difference,
+first window, layer and word (zero is width header),
+first changed history rows. Stop on integrity error.
+No speed claims. Review products on completion.

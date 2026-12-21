@@ -175,6 +175,39 @@ def probe_check(api,record,route,data,log,position,full,arm):
     api.decode_route_check(route,record)
 
 
+def diagnose(api,route,arm,expected,data,log,reference):
+    ids=re.findall(rb"^T (\d+)$",data,re.M)
+    d,=re.findall(rb"^DONE .+$",data,re.M)
+    print("diagnostic",arm,hashlib.sha256(b",".join(ids)).hexdigest(),d,flush=True)
+    d=d.split()
+    check(hashlib.sha256(b",".join(ids)).hexdigest()==expected and len(ids)==int(d[1])==1805
+          and d[2]==d[14]==b"32769" and d[8]==b"0" and d[5]==b"stop","reply")
+    capture={}
+    visits,total,hits=api.decode_route_check(route,capture)
+    check((hits,total)==(int(d[9]),int(d[10])),"route totals")
+    steps=[tuple(map(int,m.split())) for m in re.findall(rb"^ROWRECENT (.+)$",log,re.M)]
+    check(len(steps)*40==visits and sum(s[1] for s in steps)==int(d[6])
+          and sum(s[2] for s in steps)==int(d[7]),"history")
+    words=memoryview(capture["route_words"]).cast("I")
+    ref=memoryview(reference.setdefault("raw",capture["route_words"])).cast("I")
+    history=reference.setdefault("steps",steps)
+    at=40*256
+    check(words[:at]==ref[:at],"initial owners")
+    first=None
+    for w,step in enumerate(steps):
+        check(step[0]==w+1 and 0<=step[1]<=step[2]<=7,"window")
+        for l in range(40):
+            n=(step[2]+1)*8
+            check(words[at]==256*l+n,"width")
+            if first is None and words[at:at+n+1]!=ref[at:at+n+1]:
+                j=next(j for j in range(n+1) if at+j>=len(ref) or words[at+j]!=ref[at+j])
+                first=(w+1,l,j,ref[at+j] if at+j<len(ref) else None,words[at+j])
+            at+=n+1
+    check(at==len(words),"route coverage")
+    diff=[(a,b) for a,b in zip(history,steps) if a!=b]
+    print("first",arm,first,len(history),len(steps),len(diff),diff[:2],flush=True)
+
+
 def measure(selector,position,label,expected,data,log,begin,first,done,arm):
     line,=re.findall(rb"^DONE .+$",data,re.M)
     d=line.split()
@@ -210,7 +243,9 @@ def run(api,tasks,paths,baseline,folder):
             check(probe in ("full","cost") and clean and not host,"prefix settings")
         captures=[{} for _ in range(4)]
         configs={}
-        for arm in ((0,1,1,0,1,0,0,1) if clean and not full else (0,1)):
+        check(clean and not probe and not host,"diagnostic only")
+        reference={}
+        for arm in (0,1,1,0,1,0,0,1):
             api.verify()
             check(stamp(paths)==baseline,"assets")
             route=None if clean else folder/"decisions"
@@ -228,6 +263,8 @@ def run(api,tasks,paths,baseline,folder):
                     child["STRATA_ROW_PREFIX_PROBE"]="1"
                 if full:
                     child.update(STRATA_TRACE="1",STRATA_QWEN4_DECODE_WINDOWS="1")
+            route=folder/"diagnostic"
+            child.update(STRATA_ROW_ROUTE_FILE=str(route),STRATA_ROW_CHECK_POLICY="1")
             start=int(time.time())
             with tempfile.TemporaryFile() as log:
                 p=subprocess.Popen(args,env=child,cwd=SOURCE/"terminal",stdin=subprocess.PIPE,
@@ -238,7 +275,7 @@ def run(api,tasks,paths,baseline,folder):
                     for line in p.stdout:
                         if line.startswith(b"READY "): break
                     else: raise RuntimeError("no READY")
-                    for position,index in enumerate((0,1,2,0)):
+                    for position,index in enumerate((0,)):
                         label,wire,expected=tasks[index]
                         print("launch",arm,label,p.pid,flush=True)
                         signal.alarm(540)
@@ -276,7 +313,7 @@ def run(api,tasks,paths,baseline,folder):
                                 probe_check(api,captures[position],route,data,err,position,full,arm)
                             else:
                                 check(b"ROWPREFIX " not in err,"probe leakage")
-                            measure(1,position,label,expected,data,err,begin,first,done,arm)
+                            diagnose(api,route,arm,expected,data,err,reference)
                         else:
                             audit(api,state,route,label,expected,data,err,references[label])
                     p.stdin.write(b"QUIT\n")
