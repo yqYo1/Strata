@@ -11,6 +11,37 @@ from capture import SOURCE, check
 from sweep import stamp
 
 
+def marginal(log,windows,reference):
+    rows=[tuple(map(int,m.split())) for m in re.findall(rb"^ROWSECOND (.+)$",log,re.M)]
+    check([r[0] for r in rows]==[i for i,(_,n,w,a,c) in enumerate(windows,1)
+                                if w>=2 and n<=4093 and (a==0 or c>=2)],"bonus coverage")
+    check(reference.setdefault("bonus",rows)==rows,"bonus repeat")
+    groups=[[],[],[]]
+    for i,w,h,forced,second in rows:
+        check((w,h)==windows[i-1][2:4] and forced in (0,1) and (not forced or w==2)
+              and 0<=second<=int(h>0) and (w==2 or second==int(h>=2)),"second hit")
+        groups[2 if w>2 else forced].append((int(h>0),second))
+    for j,group in enumerate(groups):
+        if not group:
+            print("bonus",j,0,flush=True)
+            continue
+        first,second=zip(*group)
+        print("bonus",j,len(group),sum(first),sum(second),flush=True)
+        if len(group)<=20:
+            continue
+        for k,values in enumerate((first,second)):
+            errors=[0.]*3
+            ema=sum(values[:20])/20
+            total=sum(values[:20])
+            for i in range(20,len(values)):
+                recent=sum(values[i-20:i])/20
+                ema=0.7*ema+0.3*recent
+                for r,prob in enumerate((total/i,recent,ema)):
+                    errors[r]+=(prob-values[i])**2
+                total+=values[i]
+            print("brier",j,k,len(values)-20,*[round(e/(len(values)-20),6) for e in errors],flush=True)
+
+
 def audit(api, state, route, label, expected, data, log, reference):
     done,=re.findall(rb"^DONE .+$",data,re.M)
     d=done.split()
@@ -44,6 +75,7 @@ def audit(api, state, route, label, expected, data, log, reference):
         offered+=width-1
     check((emitted,accepted,offered)==(len(tokens),int(d[6]),int(d[7])),"draft totals")
     api.verify_policy(log,windows,3,len(windows),2,{})
+    marginal(log,windows,reference)
     steps=[tuple(map(int,v.split())) for v in re.findall(rb"^ROWRECENT (.+)$",log,re.M)]
     decay=[(int(i),float(v)) for i,v in re.findall(rb"^ROWDECAY (\d+) ([.\d]+)$",log,re.M)]
     check(decay==[(i,0.98 if i>=16 and not high else 0.7)
