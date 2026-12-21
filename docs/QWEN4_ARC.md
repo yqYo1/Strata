@@ -36688,3 +36688,12 @@ STRATA_ROW_ADVANCE=1 for candidate. Require all control
 and Bounded exchange results work vectors and all prior
 checks including exact moves. Build with committed engine.py.
 Stop on failure. Review after fault or timing.
+
+##### Bounded live audit
+
+eaaa624a31 built /tmp/strata-row-engine-4l1hcuwq. Strata
+167416288 3e54885c0edbc4d8975bb55ead65e45be69ff9a6941654c5918664f74218d5de
+and usage_replay
+108216 564bbaae8f9ff051dc73912f00f02d3f553bb4021af81691623b918f7d002b96.
+Run Bounded live build at published HEAD once.
+Grouped control then 1286. No timing from audit.

@@ -17,7 +17,7 @@ from observe import MODEL, PROFILE, WORK, assets, launch, request
 from run import ROOT, git
 from sweep import OVERLAY, READY, stamp
 
-REV="64e581435071b8f12f6607bfb2a7ad4b08383b20"
+REV="eaaa624a315f837a8368e4d38bd65b9018c46fff"
 PRODUCTS={
   "elementwise.dp.cpp": [
     56917,
@@ -25,7 +25,7 @@ PRODUCTS={
   ],
   "elementwise.dp.o": [
     345216,
-    "434c48f320578055b99246bae63490b9b7865b1893d41ad02b3d88e7e9dca83a"
+    "3f9a008e59d8259a4e290e83ba1a01bb0dd1045a4cc428b642d038489e846fb4"
   ],
   "engine_device.o": [
     330368,
@@ -49,15 +49,15 @@ PRODUCTS={
   ],
   "expert_source.o": [
     477784,
-    "0d301eef48250922510b4ebaa2ff78a052c48ae5a7484bafbfba03d1d3c2aed9"
+    "e5e0ef8af70bff056c49b508a8afc2aea57c6371bb4cb63ace014877d1c386c7"
   ],
   "generate.cpp": [
-    1018690,
-    "1288484783034724da4aeb3779611dfd0d4efc0bde1bfa2aa0c79f32b6afb3e8"
+    1019541,
+    "ade205cc47cf634c788f7f54e903dea7cffbe14681a4cc0a188980120b2f3ce6"
   ],
   "generate.o": [
-    2386696,
-    "0e19153bd0a6ebe96d83e0ef42b0b2d5605ce7b913202f8ffaaae531bac429c4"
+    2387736,
+    "3fd93e0fbc517d052432bd681ac259b474e7edb402d7d0ddcb24f52cb2fde135"
   ],
   "prefill.cpp": [
     509685,
@@ -65,7 +65,7 @@ PRODUCTS={
   ],
   "prefill.o": [
     1425696,
-    "c1a64bd59347ac27ff6ad2becdc74e68e4b4812f4c05f1d86841e102bcda4cc6"
+    "494ecc44ac04c12c94b9223602fe040e9d70e25b2a86ce116d2a0dea025b3641"
   ],
   "qsa_prompt_attn_esimd.dp.cpp": [
     47880,
@@ -73,19 +73,19 @@ PRODUCTS={
   ],
   "qsa_prompt_attn_esimd.dp.o": [
     724064,
-    "0e80fe427a0ea182e70b6f22ef814cef05af4c616d96b51a0a2ab04ff0558756"
+    "2267dea6a2cebb7a522694188716a7577bd3b3fd6e33f86abb59248b15024003"
   ],
   "strata": [
-    167415856,
-    "0e64d0ff74fe29db2c1f863554fcb5c8cc01c7feefd0e99c010021d31006d3d9"
+    167416288,
+    "3e54885c0edbc4d8975bb55ead65e45be69ff9a6941654c5918664f74218d5de"
   ],
   "sweep.o": [
     588704,
     "b4969db042f274011529495b1fbffeeab9c85c20ce45407093167f5792a69594"
   ],
   "usage_replay": [
-    104120,
-    "b0f8f452d96fd68870ab94b7fb34f0cb6a230f0057469892ec18c6e2ec00ae7a"
+    108216,
+    "564bbaae8f9ff051dc73912f00f02d3f553bb4021af81691623b918f7d002b96"
   ],
   "verify.cpp": [
     278750,
@@ -93,7 +93,7 @@ PRODUCTS={
   ],
   "verify.o": [
     949432,
-    "ac3f7428e8296a2a5452f66846e13221b45fb9428051c0744c052caffdd7fd7b"
+    "bc52c774c820087dd58d9ce57837e339ece6d488d58fa4845641d2396fa7c023"
   ]
 }
 
