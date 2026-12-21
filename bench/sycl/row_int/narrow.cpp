@@ -115,8 +115,8 @@ static void measure(Bytes file,Floats signs,int layer,Floats input,int workers,b
         CPU_ZERO(&mask);
         CPU_SET((id+2)%6,&mask);
         require(!pthread_setaffinity_np(pthread_self(),sizeof(mask),&mask));
-        for(int s=0;s<20;++s) {
-            int mode=(s%8<4?s%8:7-s%8)^(reverse?3:0);
+        for(int s=0;s<28;++s) {
+            int mode=(s%4==1 || s%4==2)^reverse;
             sync.arrive_and_wait();
             for(int p=0;p<passes;++p) run(mode,id,workers,out);
             sync.arrive_and_wait();
@@ -124,7 +124,7 @@ static void measure(Bytes file,Floats signs,int layer,Floats input,int workers,b
     });
     using Clock=std::chrono::steady_clock;
     std::printf("us %d %d %d",layer,rows,workers);
-    for(int s=0;s<20;++s) {
+    for(int s=0;s<28;++s) {
         std::fill(out.begin(),out.end(),-12345.f);
         auto start=Clock::now();
         sync.arrive_and_wait();
@@ -162,7 +162,7 @@ int main(int argc,char** argv) {
         seed=seed*1664525u+1013904223u;
         v=(int(seed>>16)-32768)*0x1p-16f;
     }
-    for(int l:{0,5}) for(int rows:{1,2}) for(int workers:{1,5})
+    for(int l:{5,39}) for(int rows:{2}) for(int workers:{1,5})
         (rows==1?measure<1>:measure<2>)(file,signs,l,x,workers,argv[2][0]=='1');
     require(!munmap(p,Layout::total_bytes));
     std::puts("PASS");

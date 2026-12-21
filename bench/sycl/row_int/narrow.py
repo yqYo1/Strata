@@ -72,12 +72,12 @@ def main():
         log=command([target,MODEL,str(order)],work,environment,240)
         print(log,flush=True)
         lines=iter(log.splitlines())
-        for layer in (0,5):
-            for rows in (1,2):
+        for layer in (5,39):
+            for rows in (2,):
                 for workers in (1,5):
                     fields=next(lines).split()
                     check(fields[:4]==["us",str(layer),str(rows),str(workers)] and
-                          len(fields)==20 and all(0<float(v)<1e6 for v in fields[4:]),"sample")
+                          len(fields)==28 and all(0<float(v)<1e6 for v in fields[4:]),"sample")
         check(list(lines)==["PASS"],"receipt")
     verify()
     check(identity()==record,"retire")
