@@ -18,6 +18,9 @@ struct WindowPolicy {
     int recent_hits=0, recent_proposals=0;
     bool high=false;
     const bool automatic;
+    long long last_hits=0, last_misses=0;
+    const bool miss_cap=std::getenv("STRATA_ROW_MISS_CAP") &&
+                         std::getenv("STRATA_ROW_MISS_CAP")[0]=='1';
     const bool audit=std::getenv("STRATA_ROW_CHECK_POLICY")!=nullptr;
 
     explicit WindowPolicy(bool eligible) : automatic(eligible && !setting) {}
@@ -30,7 +33,8 @@ struct WindowPolicy {
         return automatic && !fixed && windows>=16 && !high ? 0.98f : configured;
     }
 
-    int update(int hits,int proposals,int interval,int cap,bool fixed_interval,bool fixed_cap,bool ready) {
+    int update(int hits,int proposals,int interval,int cap,bool fixed_interval,bool fixed_cap,bool ready,
+               long long cache_hits=0,long long cache_misses=0) {
         auto& slot=history[windows%16];
         recent_hits+=hits-slot.hits;
         recent_proposals+=proposals-slot.proposals;
@@ -40,8 +44,15 @@ struct WindowPolicy {
         high=size>=8 && recent_hits>=4*size && 20*recent_hits>=17*recent_proposals;
         wide+=high;
         if (!fixed_interval && interval>0) interval=high?1:4;
-        if (!fixed_cap && cap>0) cap=high?96:16;
+        // Count complete routes since the last scheduled batch, even if
+        // that batch found no profitable swaps. CPU counters are request-relative.
+        const auto resident=cache_hits-last_hits, missed=cache_misses-last_misses;
+        const bool pressure=missed>0 && resident>=0 && 3*missed>=resident;
+        const bool widen=miss_cap && pressure && windows>=16 && windows<=128;
+        if (!fixed_cap && cap>0) cap=(high || widen)?96:16;
         const int limit=ready && interval>0 && cap>0 && windows%interval==0 ? cap:0;
+        if (audit) std::fprintf(stderr,"ROWCACHE %d %lld %lld\n",windows,resident,missed);
+        if (limit) { last_hits=cache_hits; last_misses=cache_misses; }
         batches+=limit!=0;
         if (audit) std::fprintf(stderr,"ROWRECENT %d %d %d %d %d %d %d %d\n",
             windows,hits,proposals,int(high),interval,cap,limit,int(keep_first()));

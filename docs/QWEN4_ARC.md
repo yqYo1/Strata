@@ -36374,3 +36374,19 @@ under lock after 25877651e6. Removed /tmp/strata-row-engine-7jd6_0lm
 recover experimental inputs from Git. Keep panel and overlay for
 miss-based admission. Retain opt and unified dispatch controls.
 Review at next admission decision.
+
+##### Miss-gated admission build
+
+Following 0b900d7510, mode 6 cleared Adaptation replay results.
+Use 9e2a9d81b5 trial scaffolding with a completed-route miss
+fraction >=25% since the previous scheduled exchange, including
+the current verification. Only low acceptance windows 16..128,
+same schedule and bounds as mode 2. Read request-relative CPU
+cache counters after verification. No new device observation.
+Preserve explicit cap. Build with published engine.py including
+all generated sources. Audit STRATA_ROW_MISS_TRIAL=1 as Early
+cap live audit replacing EARLY_TRIAL. Both grouped. Candidate
+child STRATA_ROW_MISS_CAP=1. Require every block counter from
+independent route inspection, expected decisions, all prior
+guards and exact control and mode 6 work vectors before timing.
+Stop on mismatch or fault. Review after failure or timing.

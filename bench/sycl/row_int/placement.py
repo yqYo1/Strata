@@ -323,6 +323,10 @@ def trial(profile,wire,cache=None,adapt=0,audit=False,native=False,swaps=96,prof
             child["STRATA_ROW_GROUPED_SLOTS"]="0"
         if launch_only:
             child["STRATA_ROW_MIXED_AUDIT"]="1"
+            if os.getenv("STRATA_ROW_MISS_TRIAL")=="1":
+                child.pop("STRATA_ROW_GROUPED_SLOTS",None)
+                if adaptive:
+                    child["STRATA_ROW_MISS_CAP"]="1"
         if grouped_trial and record_path:
             child["STRATA_QWEN4_RES_CHECK"]="1"
         if adaptive is not None:
@@ -677,7 +681,7 @@ def regular(japanese=False):
 
 
 
-def verify_policy(log,windows,arm,n,report,loans):
+def verify_policy(log,windows,arm,n,report,loans,pressure=()):
     record,=re.findall(rb"^ROWAUTO (.+)$",log,re.M)
     print("auto",record.decode(),flush=True)
     steps=[tuple(map(int,v.split())) for v in re.findall(rb"^ROWRECENT (.+)$",log,re.M)]
@@ -695,7 +699,7 @@ def verify_policy(log,windows,arm,n,report,loans):
         h,t=map(sum,zip(*history[-16:]))
         high=i>=8 and h>=4*min(16,i) and h*20>=17*t
         every=1 if arm>=1 and high else 4
-        cap=96 if arm>=2 and high else 16
+        cap=96 if (arm>=2 and high) or (pressure and 16<=i<=128 and pressure[i-1]) else 16
         due=i%every==0
         high_count+=high
         scheduled+=due
