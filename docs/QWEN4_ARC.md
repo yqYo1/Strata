@@ -38078,3 +38078,68 @@ most 1% mean regression on both C++ positions. Check mean
 prompt and first T within 1% regression per position.
 Separate independent processes from subsequent requests.
 No adoption on a screening pass. Review at failure or end.
+
+##### Single range decode results
+
+407992eed4 passed both mixed audits. All eight requests
+matched grouped 6eb3128688 exactly for demand, replay including
+next map digest, routes, auto, bonus and PP checks. Per-job
+reference and output IDs passed. Ordered C++, summary,
+Japanese and C++ with 1805, 2892, 2791 and 1805 generated.
+Audit settings then speed settings, two ranges then single.
+
+    settings 3 2 7c1c3ad9d2250ea0b0b19b4797f13ee140dea8cf6ad64f9083e13ffcbe250b70
+    settings 3 2 4420264fb2affd33999e4177391289d85f41496abcb58eb09a60a9c4742635e5
+    settings 3 1 83fc1ca9904fd46d74f0de9613f052abf62dd8c0b1d701fc49498ce1b262d100
+    settings 3 1 d369a1927a61c9ccde4117cff87907e02d73d1484592f4ca85ebceb0a4aa050f
+
+All 32 clean replies matched IDs, placement hits, draft
+and loan checks. Columns are arm, position, request, prompt
+and generation ms, direct first T and first T to DONE seconds,
+GPU hits. Each position zero starts an independent process.
+
+    clean 0 0 regular 13066.3 10893.0 13.115404 10.856444 534733
+    clean 0 1 summary 12900.9 38670.3 12.956203 38.617043 889586
+    clean 0 2 ja 12961.1 35410.6 12.990352 35.383038 964722
+    clean 0 3 regular 12894.2 11347.9 12.92886 11.315053 528966
+    clean 1 0 regular 13078.6 10934.7 13.128295 10.898277 534733
+    clean 1 1 summary 12901.9 39614.8 12.929727 39.588835 889586
+    clean 1 2 ja 12901.4 35330.1 12.930723 35.302601 964722
+    clean 1 3 regular 12861.3 11072.8 12.891301 11.044561 528966
+    clean 1 0 regular 13061.6 10942.7 13.110268 10.906145 534733
+    clean 1 1 summary 12895.7 38745.5 12.923752 38.719092 889586
+    clean 1 2 ja 12883.8 35499.0 12.913296 35.471265 964722
+    clean 1 3 regular 12882.2 11084.4 12.912402 11.056008 528966
+    clean 0 0 regular 13096.4 10887.0 13.145842 10.850688 534733
+    clean 0 1 summary 12904.5 38560.6 12.93243 38.534312 889586
+    clean 0 2 ja 12927.8 35445.6 12.957078 35.418053 964722
+    clean 0 3 regular 12876.3 11098.0 12.906836 11.069158 528966
+    clean 1 0 regular 13032.5 10923.5 13.081671 10.887686 534733
+    clean 1 1 summary 12971.6 38753.7 12.999279 38.727669 889586
+    clean 1 2 ja 12883.8 35449.3 12.913179 35.421661 964722
+    clean 1 3 regular 12937.5 11111.9 12.967685 11.083412 528966
+    clean 0 0 regular 13058.9 10931.1 13.108576 10.893871 534733
+    clean 0 1 summary 12897.0 38554.8 12.924834 38.528557 889586
+    clean 0 2 ja 12892.8 35497.1 12.921895 35.469739 964722
+    clean 0 3 regular 12929.4 11100.7 12.959012 11.072768 528966
+    clean 0 0 regular 13048.1 10900.5 13.097778 10.863702 534733
+    clean 0 1 summary 12991.7 38539.8 13.025585 38.507487 889586
+    clean 0 2 ja 12899.8 35443.6 12.929349 35.415821 964722
+    clean 0 3 regular 12885.2 11091.2 12.915104 11.063115 528966
+    clean 1 0 regular 13049.7 10924.0 13.099148 10.887447 534733
+    clean 1 1 summary 12900.5 38612.1 12.930097 38.584393 889586
+    clean 1 2 ja 12888.4 35461.8 12.919282 35.433185 964722
+    clean 1 3 regular 12927.9 11139.7 12.958352 11.110965 528966
+
+Mean generation changes in position order +28.325, +350.150,
+-14.175 and -57.250 ms. First T to DONE changes +28.713,
++358.148, -14.485 and -56.287 ms. Wins 1/0/2/2 on both.
+Both C++ guards and prompt and first T guards pass. Both
+prose gates fail. Retain the 39614.8 ms summary. All four
+summary comparisons lost. Removing the intermediate join
+alone is insufficient. Fixed-order consumers may wait on
+busy experts even while other work is ready. This comparison
+cannot attribute the loss to that wait. Test ready-order
+work against this schedule and the original if timing
+supports it. Retain the original two ranges for tuning.
+No server adoption. All Marginal second results holds remain.
