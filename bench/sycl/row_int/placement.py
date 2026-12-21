@@ -17,7 +17,7 @@ from observe import MODEL, PROFILE, WORK, assets, launch, request
 from run import ROOT, git
 from sweep import OVERLAY, READY, stamp
 
-REV="a48218755f261cd3007f4612622f1e361e5bbaad"
+REV="64e581435071b8f12f6607bfb2a7ad4b08383b20"
 PRODUCTS={
   "elementwise.dp.cpp": [
     56917,
@@ -25,7 +25,7 @@ PRODUCTS={
   ],
   "elementwise.dp.o": [
     345216,
-    "7c035f82993ae893fc63243eb128afa485582e25fb12dbb96dc3a8982f679b31"
+    "434c48f320578055b99246bae63490b9b7865b1893d41ad02b3d88e7e9dca83a"
   ],
   "engine_device.o": [
     330368,
@@ -49,7 +49,7 @@ PRODUCTS={
   ],
   "expert_source.o": [
     477784,
-    "94727664a42a006199981beab7dfb1471c9d4dcaf7aceed488d0ffd72dbfca10"
+    "0d301eef48250922510b4ebaa2ff78a052c48ae5a7484bafbfba03d1d3c2aed9"
   ],
   "generate.cpp": [
     1018690,
@@ -57,7 +57,7 @@ PRODUCTS={
   ],
   "generate.o": [
     2386696,
-    "b07578b6380eccebc4a544a937462e54d685eb75561c3f82196ba656ad33a9e2"
+    "0e19153bd0a6ebe96d83e0ef42b0b2d5605ce7b913202f8ffaaae531bac429c4"
   ],
   "prefill.cpp": [
     509685,
@@ -65,7 +65,7 @@ PRODUCTS={
   ],
   "prefill.o": [
     1425696,
-    "dff2006597ae8220791fba3987c536e854b443a64d9dbfa3277bc217e578b31b"
+    "c1a64bd59347ac27ff6ad2becdc74e68e4b4812f4c05f1d86841e102bcda4cc6"
   ],
   "qsa_prompt_attn_esimd.dp.cpp": [
     47880,
@@ -73,19 +73,19 @@ PRODUCTS={
   ],
   "qsa_prompt_attn_esimd.dp.o": [
     724064,
-    "ac3e00e59d03a050256e69ff55174ab50522f470dbbedee0c504b209ce4692b3"
+    "0e80fe427a0ea182e70b6f22ef814cef05af4c616d96b51a0a2ab04ff0558756"
   ],
   "strata": [
     167415856,
-    "66191b6d6e3c0f48c67c0b0ac1bb4dd922c6a4265f57c34e9289cd676d5cc87b"
+    "0e64d0ff74fe29db2c1f863554fcb5c8cc01c7feefd0e99c010021d31006d3d9"
   ],
   "sweep.o": [
     588704,
     "b4969db042f274011529495b1fbffeeab9c85c20ce45407093167f5792a69594"
   ],
   "usage_replay": [
-    112776,
-    "20a507ae4f2bf0bfa2f38b80fea43deb50a8961aeda292826104f411c81f31e8"
+    104120,
+    "b0f8f452d96fd68870ab94b7fb34f0cb6a230f0057469892ec18c6e2ec00ae7a"
   ],
   "verify.cpp": [
     278750,
@@ -93,7 +93,7 @@ PRODUCTS={
   ],
   "verify.o": [
     949432,
-    "df8262035f0b65905fffa364f9152b7fa814c30d2c90934829a000fa10421129"
+    "ac3f7428e8296a2a5452f66846e13221b45fb9428051c0744c052caffdd7fd7b"
   ]
 }
 
@@ -323,6 +323,10 @@ def trial(profile,wire,cache=None,adapt=0,audit=False,native=False,swaps=96,prof
             child["STRATA_ROW_GROUPED_SLOTS"]="0"
         if launch_only:
             child["STRATA_ROW_MIXED_AUDIT"]="1"
+            if os.getenv("STRATA_ROW_ADVANCE_TRIAL")=="1":
+                child.pop("STRATA_ROW_GROUPED_SLOTS",None)
+                if adaptive:
+                    child["STRATA_ROW_ADVANCE"]="1"
         if grouped_trial and record_path:
             child["STRATA_QWEN4_RES_CHECK"]="1"
         if adaptive is not None:
@@ -811,32 +815,18 @@ def replay_usage(state,log,jobs,reads,misses,payload):
     if "scores" in state:
         environment["STRATA_ROW_MIXED_AUDIT"]="1"
         data.extend(state["scores"])
-    modes=()
-    if "scores" in state and state["span"]==35 and os.getenv("STRATA_ROW_ADVANCE_SCREEN")=="1":
-        modes=(102,104,106,122,124,126,142,144,146,182,184,186,302,304,306,322,324,326,342,344,346,382,384,386,602,604,606,622,624,626,642,644,646,682,684,686,1202,1204,1206,1222,1224,1226,1242,1244,1246,1282,1284,1286)
-        environment["STRATA_ROW_ADVANCE_SCREEN"]="1"
-        for mode in modes:
-            data.extend(state.get(mode,state["startup"]+bytes(40960)))
+        if state.get("advance"):
+            environment["STRATA_ROW_ADVANCE"]="1"
     result=subprocess.run([WORK/"usage_replay"],input=data,cwd=WORK,env=environment,
                           stdout=subprocess.PIPE,timeout=120,check=True)
     verify()
     if "scores" in state:
         line,raw=result.stdout.split(b"\n",1)
         fields=list(map(int,line.split()))
-        tail,raw=raw[81920:],raw[:81920]
         check(len(raw)==81920 and len(fields)==14 and fields[:8]==[
             state["span"],0,misses,jobs,reads,payload,len(moves),sum(m[4] for m in moves)],"mixed replay")
         state["after"],state["scores"]=raw[:40960],raw[40960:]
         print("replayed",fields,"next",hashlib.sha256(raw).hexdigest(),flush=True)
-        for mode in modes:
-            line,tail=tail.split(b"\n",1)
-            values=list(map(int,line.split()))
-            check(len(tail)>=81920 and len(values)==14 and values[:2]==[35,mode]
-                  and min(values)>=0 and values[3]<=values[4]<=values[2]
-                  and values[8]<=values[6],"advance screen")
-            state[mode],tail=tail[:81920],tail[81920:]
-            print("advance",*values[1:],flush=True)
-        check(not tail,"extra replay output")
         return
     rows=result.stdout.decode().splitlines()
     settings=[(state["span"],0)]

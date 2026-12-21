@@ -36672,3 +36672,19 @@ order and units as Adaptation replay results.
     1286 53114 41824 44594 84690317312 4789 9081747456 4512 4873 3508 11475 4645548032 2994520064
 
 No timing inference. Retire simulation build after verification.
+
+##### Bounded live build
+
+Verified a48218755f recipe, generated inputs and products after
+c62a255994 under lock. Removed /tmp/strata-row-engine-v50ssf5r
+19 products 177077004 bytes. Retain panel and overlay for
+the immediate live comparison. Restore 9e2a9d81b5 scaffolding
+and implement 1286 only for grouped automatic serial exchanges,
+explicit cap preserved. Keep the normal scheduled limit as
+the base budget. Recompute final count from all qualified
+pairs independently in replay. Test as Early cap live build
+using ADVANCE_TRIAL in place of EARLY_TRIAL and child
+STRATA_ROW_ADVANCE=1 for candidate. Require all control
+and Bounded exchange results work vectors and all prior
+checks including exact moves. Build with committed engine.py.
+Stop on failure. Review after fault or timing.

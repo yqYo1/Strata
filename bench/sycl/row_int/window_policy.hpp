@@ -18,6 +18,13 @@ struct WindowPolicy {
     int recent_hits=0, recent_proposals=0;
     bool high=false;
     const bool automatic;
+    // Only the joined serial adaptation worker mutates this request-local count.
+    int advanced=0;
+    const char* advance_setting=std::getenv("STRATA_ROW_ADVANCE");
+    bool advance(bool fixed_cap) const {
+        return automatic && !fixed_cap && !high && windows>=16 &&
+               advance_setting && advance_setting[0]=='1';
+    }
     const bool audit=std::getenv("STRATA_ROW_CHECK_POLICY")!=nullptr;
 
     explicit WindowPolicy(bool eligible) : automatic(eligible && !setting) {}

@@ -12,7 +12,7 @@ def render(text):
         check(body.count(before)==n,before)
         body=body.replace(before,after)
 
-    change("int limit = -1)", "int limit = -1, bool grouped = false)")
+    change("int limit = -1)", "int limit = -1, bool grouped = false, row_engine::WindowPolicy* budget = nullptr)")
     change("struct Swap { float gain; int32_t layer, in, out; };", """
             const bool eligible=!(g.n_layers!=40 || g.n_expert!=256 || usage_snap.size()!=10240 ||
                 host_res.size()!=10240 || !row_engine::active() || sycl_mirror_adapt() ||
@@ -39,6 +39,22 @@ def render(text):
                         const int in=cand[i].second, out=vict[i].second;
                         swaps.push_back({cand[i].first-vict[i].first,in/256,in%256,out%256,out/256});
                     } else swaps.push_back({cand[i].first""")
+    change("if ((int) swaps.size() > limit) swaps.resize((size_t) limit);", """
+            if (grouped && budget && limit==16) {
+                // Move work into early low-acceptance windows only when
+                // incoming demand exceeds displaced demand by six or more.
+                int n=std::min(16,int(swaps.size()));
+                if (budget->windows<=128) {
+                    const int room=std::min(96,16+1536-budget->advanced);
+                    while (n<room && n<int(swaps.size()) && swaps[n].gain>=6.f) ++n;
+                } else {
+                    const int floor=16-std::min(budget->advanced,8);
+                    while (n>floor && swaps[n-1].gain<6.f) --n;
+                }
+                budget->advanced=std::max(0,budget->advanced+n-16);
+                limit=n;
+            }
+            if ((int) swaps.size() > limit) swaps.resize((size_t) limit);""")
     change("s.layer * g.n_expert + s.out", "s.victim_layer * g.n_expert + s.out",4)
     change("srcp->prefetch(s.layer, s.out);","srcp->prefetch(s.victim_layer, s.out);",2)
     change("            static const bool decode_swaps", """
@@ -62,7 +78,7 @@ def render(text):
     text=text[:start]+body+text[end:]
     call="adapt_ok = adapt(u, row_limit);"
     check(text.count(call)==1,call)
-    text=text.replace(call,"adapt_ok = adapt(u, row_limit, row_policy.automatic);")
+    text=text.replace(call,"adapt_ok = adapt(u, row_limit, row_policy.automatic, row_policy.advance(fixed_cap) ? &row_policy : nullptr);")
     text,marker,other=text.partition("        auto apply_pending = [&](bool wait) {")
     check(marker,"non-server generator boundary")
     for anchor,replacement in (
