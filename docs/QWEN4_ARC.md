@@ -36697,3 +36697,29 @@ and usage_replay
 108216 564bbaae8f9ff051dc73912f00f02d3f553bb4021af81691623b918f7d002b96.
 Run Bounded live build at published HEAD once.
 Grouped control then 1286. No timing from audit.
+
+##### Bounded live audit results and timing plan
+
+444a5ed68d MIXED PASS. All eight work vectors and ordered
+swaps matched grouped control and Bounded exchange results
+mode 1286 with independent final-count calculation. Same IDs,
+drafts and PP checks. Settings then final candidate digests.
+
+    9c98d2ea68a940e57a27ecb7d345aa780e8f89449b413e924b42c4516e5bfda2
+    c89302e1c2e2f2e337a80ab2047c0fb57d7b84a18f4a0c74d57bbcd52ff7f5a5
+    3237475f0740a08b9b13c2e435128483b2ce26d2b123c2477130eb02d169b8c4
+    e4e8a031e86b6f0a5cb1dd5112a9a88d077c59a4da2a09781a219a6dbb598c89
+    9e7d17d89df2b61e4d9a1db0340d67f4db5a009e90c828554aa0a0fca87393f2
+    e76e2fa1c81b1740253ee990a37780ef32d6685ed1d0a39efcc32c0564cbf52d
+
+Candidate changed retained owners 0,1123,1257,1269 and applied
+4460,4597,4271,4693. Pending 96,0,0,96. Readbacks 226,278,
+285,226. No timing inference from audit.
+
+Same build and invocation plus STRATA_ROW_MIXED_SPEED=1.
+As Miss-gated audit results and timing plan but ADVANCE_TRIAL
+and mode 1286. Order 01101001. Compare grouped control and
+candidate on generation and first T through DONE. Require
+lower mean and >=3/4 wins each on both low positions, <=1%
+mean slowdown on each C++ interval. Report PP separately.
+Stop on guard failure, finish all on speed loss. Review at end.
