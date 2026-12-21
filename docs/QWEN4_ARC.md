@@ -37158,3 +37158,27 @@ committed tokens to pay that difference. Test marginal
 second hits on the same eligible prefixes before widening.
 No use of language or token identity in control. Preserve
 independent verifier speed work and all Short gate holds.
+
+##### Second draft shadow build
+
+After dbe3aa39bc verified 9858fe171e recipe, generated
+inputs and binary against placement under lock and removed
+19 products (177078044 bytes) from /tmp/strata-row-engine-z5iy_6sg.
+Retire the clock observer. Use the same G25 build procedure
+at pushed HEAD for an independent local decode diagnostic.
+At T2 after first acceptance compare already computed draft
+two with target row 1 before the next draft. A failed first
+proposal contributes zero. This measures the observed T2
+prefix, not a T3 run. No token values in policy or logs.
+No PP or draft selection change. Review at failure or study end.
+
+Run mixed grouped once with the existing policy audit. Check
+each T2 offset and first acceptance against the window log,
+forced extension and probability ranges, all grouped IDs and
+work, including returning C++. Report joint hits by forced
+extension and product bands below .2, .2 to below .3 and
+.3 to below .4. Compare the upper band with estimated break
+even from Window cost observer results for both low inputs.
+No speed ranking. Only advance that band on both estimates
+with at least 30 observations per low input. Preserve exact
+live output and paired speed requirements separately.

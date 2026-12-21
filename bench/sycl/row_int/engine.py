@@ -366,11 +366,6 @@ def sources():
             ("int64_t draft_offered = 0, draft_accepted = 0;",
              """row_engine::WindowPolicy row_policy(row_engine::active() && use_df2 && !remote_opt &&
                  !o.adapt_async && !o.suffix_draft && !o.lookup_chain && !o.batch && o.pipeline_windows<=0);
-             const bool row_cost = std::getenv("STRATA_ROW_WINDOW_COST") != nullptr;
-             struct DecodeCost { int t,h; double verify,commit,tail,elapsed; };
-             std::vector<DecodeCost> row_costs;
-             Clock::time_point row_last{};
-             if (row_cost) row_costs.reserve(4096);
              int64_t draft_offered = 0, draft_accepted = 0;"""),
             ("""if (!drive.d.usage.empty() && !ajob && pending.empty() && ((rounds + 1) % o.adapt_every) == 0) {
                     auto usnap = snapshot_usage();
@@ -399,12 +394,18 @@ def sources():
                     row_extended = true;
                 }
                 if (first_window || head_only) T = 1;"""),
+            ("                draft_accepted += prefix.accepted;", r"""                draft_accepted += prefix.accepted;
+                if (T == 2 && std::getenv("STRATA_ROW_SHADOW")) {
+                    if (!row_policy.automatic || S_mtp != 8 || drafts.size()<2 || dprob.size()<2 ||
+                        from_sfx || chain_n || dfr_lookup || remaining<3 || p+3>o.max_context ||
+                        window[1]!=drafts[0] || prefix.accepted!=(outv[0]==drafts[0])) std::abort();
+                    // When the first proposal matches, row 1 predicts the next token.
+                    const int both=prefix.accepted && a==1 && outv[1]==drafts[1];
+                    std::fprintf(stderr,"ROWSHADOW %lld %d %d %d %a %a\n",
+                        (long long)produced_n,int(prefix.accepted),both,int(row_extended),
+                        double(dprob[0]),double(dprob[1]));
+                }"""),
             ("++dec_windows; dec_T += T;", """++dec_windows; dec_T += T;
-                    if (row_cost) {
-                        row_costs.push_back({T,int(prefix.accepted),msd(tw0,tw1),msd(tw1,tw2),
-                                             msd(tw2,tw3),msd(row_costs.empty()?tw0:row_last,tw3)});
-                        row_last=tw3;
-                    }
                     if (row_extended) {
                         if (T != 2 || from_sfx || chain_n || prefix.accepted > 1) std::abort();
                         ++row_policy.extended;
@@ -412,11 +413,7 @@ def sources():
                     }"""),
             ("            std::fflush(stdout);\n            if (q4_report_plan)",
              "            std::fflush(stdout);\n            row_engine::finish_decode_routes();\n            if (q4_report_plan)"),
-            ("// DONE <generated> <prompt> <prompt ms>", r"""row_policy.report();
-            for (const auto& v: row_costs)
-                std::fprintf(stderr,"ROWCOST %d %d %.6f %.6f %.6f %.6f\n",
-                             v.t,v.h,v.verify,v.commit,v.tail,v.elapsed);
-            // DONE <generated> <prompt> <prompt ms>""")]),
+            ("// DONE <generated> <prompt> <prompt ms>", "row_policy.report();\n            // DONE <generated> <prompt> <prompt ms>")]),
         layout:patch(layout,"engine_host.hpp",[
             (load,"    if (row_engine::active()) row_engine::configure(L);\n"+load)]),
         arena:patch(arena,"engine_host.hpp",[
