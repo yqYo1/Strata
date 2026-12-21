@@ -38801,3 +38801,24 @@ discard, PP, drafter feedback and other widths. Zero the plan
 on expiry. Exercise expiry, match, overshoot and guards before
 capture in audit. Build with published HEAD engine.py and
 retained overlay. Review on failure or after mixed comparison.
+
+##### Short decode plan handoff audit
+
+Build 7c2723c0a8285dad34f2e79747e25b0e3ccc7ac9 167436584 15a9c3d9c5518212844e440779f2521a6ea151aacf49eba8fe92c7ab732dac3a.
+STRATA_ROW_MIXED_AUDIT=1 STRATA_ROW_OVERLAY=/home/yayoi/.local/share/strata-sycl/models/qwen4-35b-a3b/Unbound-Q4_K_M/row-mmap-bondn7mq STRATA_ROW_OBSERVER=/tmp/strata-row-engine-vmlx3jpl STRATA_ROW_CAPACITY=common STRATA_ROW_COMPARE_DECAY=1 STRATA_ROW_USAGE_REPLAY=1 /usr/bin/python3 -IB bench/sycl/row_int/placement.py $(git rev-parse HEAD).
+Grouped placement both arms. Control then STRATA_ROW_PLAN_JOIN=1.
+Require all eight requests including PP checks, T2/3 capture,
+candidate-only join and all three device tests,
+exact packed and wide results, CPU replay, IDs, doorbell,
+draft, bonus, route and replay digests vs grouped 6eb3128688.
+Only then repeat 01 with STRATA_ROW_MIXED_SPEED=1 and
+STRATA_ROW_PREFIX_TEST=compare for both arms. Require
+all eight captures identical to f9e05da950. Only after both
+steps pass use STRATA_ROW_MIXED_SPEED=1 alone as prefix
+for clean 01101001. Require lower mean generation and
+first T to DONE and at least three of four adjacent wins
+each on both prose requests. Require at most 1% mean
+regression on both C++ positions for both clocks. Check
+prompt and first T mean regression within 1% per position.
+Stop at first error. Distinguish first and subsequent
+requests. Review on failure or end. No model adoption.
