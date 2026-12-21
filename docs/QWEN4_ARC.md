@@ -36522,3 +36522,12 @@ Rank eligible policies by combined low payload plus 12 times
 requested bytes. Only advance a combination when both parts
 contribute relative to each other. Stop on mismatch or fault.
 No speed inference. Review build after screen.
+
+##### Exchange gain audit
+
+a4681025f6 built /tmp/strata-row-engine-3j0o59cm. Strata
+167415856 4eeabe7cdd3a934a4edb8adb66926447e7317ff9de60ea6169c702017f407a3b
+and usage_replay
+112776 af6da4cd015342821df764c294e5dfb4c79dc30ea99db7a98eaf9c03a0a95031.
+Run Decode exchange gain screen once at published HEAD,
+local then grouped. No timing from audit.
