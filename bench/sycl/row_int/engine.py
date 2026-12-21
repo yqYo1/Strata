@@ -394,17 +394,6 @@ def sources():
                     row_extended = true;
                 }
                 if (first_window || head_only) T = 1;"""),
-            ("                draft_accepted += prefix.accepted;", r"""                draft_accepted += prefix.accepted;
-                if (T == 2 && std::getenv("STRATA_ROW_SHADOW")) {
-                    if (!row_policy.automatic || S_mtp != 8 || drafts.size()<2 || dprob.size()<2 ||
-                        from_sfx || chain_n || dfr_lookup || remaining<3 || p+3>o.max_context ||
-                        window[1]!=drafts[0] || prefix.accepted!=(outv[0]==drafts[0])) std::abort();
-                    // When the first proposal matches, row 1 predicts the next token.
-                    const int both=prefix.accepted && a==1 && outv[1]==drafts[1];
-                    std::fprintf(stderr,"ROWSHADOW %lld %d %d %d %a %a\n",
-                        (long long)produced_n,int(prefix.accepted),both,int(row_extended),
-                        double(dprob[0]),double(dprob[1]));
-                }"""),
             ("++dec_windows; dec_T += T;", """++dec_windows; dec_T += T;
                     if (row_extended) {
                         if (T != 2 || from_sfx || chain_n || prefix.accepted > 1) std::abort();

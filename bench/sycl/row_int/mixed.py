@@ -44,31 +44,6 @@ def audit(api, state, route, label, expected, data, log, reference):
     check((emitted,accepted,offered)==(len(tokens),int(d[6]),int(d[7])),"draft totals")
     api.verify_policy(log,windows,3,len(windows),2,{})
     steps=[tuple(map(int,v.split())) for v in re.findall(rb"^ROWRECENT (.+)$",log,re.M)]
-    short=[(n,a) for _,n,w,a,_ in windows if w==2]
-    observed=re.findall(rb"^ROWSHADOW (.+)$",log,re.M)
-    check(len(short)==len(observed),"shadow coverage")
-    bands={}
-    for expected_row,line in zip(short,observed):
-        n,a,b,forced,x,y=line.decode().split()
-        x,y=float.fromhex(x),float.fromhex(y)
-        a,b,forced=int(a),int(b),int(forced)
-        check((int(n),a)==expected_row and 0<=b<=a and forced==int(x<0.4)
-              and 0<=x<=1 and 0<=y<=1 and x*y<0.4,"shadow prefix")
-        key=(forced,2 if x*y>=0.3 else 1 if x*y>=0.2 else 0)
-        v=bands.setdefault(key,[0,0,0])
-        v[0]+=1
-        v[1]+=a
-        v[2]+=b
-    totals=list(map(int,re.findall(rb"^ROWAUTO (.+)$",log,re.M)[0].split()))
-    check([sum(v[j] for (f,_),v in bands.items() if f) for j in (0,1)]==totals[3:],
-          "forced accounting")
-    for key,v in sorted(bands.items()):
-        print("shadow",label,*key,*v,flush=True)
-    pos=len(state["captures"])
-    check(int(d[9])==(534733,889586,964722,528966)[pos] and
-          tuple(int(d[j]) for j in (6,7,10))=={
-              "regular":(1570,1584,582080),"summary":(1784,2718,1224640),
-              "ja":(1653,2608,1199040)}[label],"grouped control")
     decay=[(int(i),float(v)) for i,v in re.findall(rb"^ROWDECAY (\d+) ([.\d]+)$",log,re.M)]
     check(decay==[(i,0.98 if i>=16 and not high else 0.7)
                   for i,_,_,high,_,_,limit,_ in steps if limit],"usage policy")
@@ -118,8 +93,7 @@ def run(api,tasks,paths,baseline,folder):
     try:
         clean=os.getenv("STRATA_ROW_MIXED_SPEED")=="1"
         configs={}
-        check(not clean,"shadow audit only")
-        for arm in (1,):
+        for arm in ((0,1,1,0,1,0,0,1) if clean else (0,1)):
             api.verify()
             check(stamp(paths)==baseline,"assets")
             route=None if clean else folder/"decisions"

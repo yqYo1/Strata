@@ -37227,3 +37227,14 @@ cost would leave only a small margin on summary. Separate
 verifier wait for CPU misses from GPU work by width before
 changing scheduling. Retain qualification holds from Short
 gate timing results and no production selection.
+
+##### Second draft artifact review
+
+Checked 418381d3cc generated inputs and executable against
+the recipe and manifest at 84e1a19d5a under lock. Removed
+19 files (177070925 bytes) in /tmp/strata-row-engine-7f1yrxql
+and retired the shadow observer. Retain G25 panel and overlay
+for width-specific verifier attribution, opt and unified fallback.
+Window cost CSV averages per-request 32769000/prompt ms and
+1000 times generated tokens divided by generation ms. Direct
+first T is relative to wire send. No API speed qualification.
