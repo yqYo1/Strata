@@ -37013,3 +37013,148 @@ correct the final progress count. Check 55% and 75% prior
 acceptance bands for all widths and T2. No adoption.
 
     STRATA_ROW_MIXED_SPEED=1 STRATA_ROW_MIXED_AUDIT=1 STRATA_ROW_OVERLAY=/home/yayoi/.local/share/strata-sycl/models/qwen4-35b-a3b/Unbound-Q4_K_M/row-mmap-bondn7mq STRATA_ROW_OBSERVER=/tmp/strata-row-engine-z5iy_6sg STRATA_ROW_CAPACITY=common STRATA_ROW_COMPARE_DECAY=1 STRATA_ROW_USAGE_REPLAY=1 /usr/bin/python3 -IB bench/sycl/row_int/placement.py $(git rev-parse HEAD)
+
+##### Window cost observer results
+
+e7301df89a MIXED PASS. All 16, no exclusions. Short gate
+timing columns, arm 0 off, arm 1 observer. Residual is DONE
+generation minus recorded span ms. Each bin gives position,
+group, key, window count, hits, offers, committed, verify,
+commit, post-commit and elapsed ms sums. Width includes
+anchor. For T2, prior expanding (all2) and trailing 16
+(recent2) after warmup, keys 0 below 55%, 1 below 75% but
+at least 55%, 2 otherwise. Omit empty bins.
+
+    settings 3 1 53ac12d44300afcdb7863d3c364e2ca698829857a46a517bcbde48ca71ebe0f9
+    clean 0 0 regular 13085.0 10919.6 13.134651 10.88289 534733
+    clean 0 1 summary 12913.8 38605.8 12.941691 38.57965 889586
+    clean 0 2 ja 12884.3 35392.0 12.915185 35.362796 964722
+    clean 0 3 regular 12896.7 11071.5 12.9263 11.043606 528966
+    settings 3 1 9fac8f5908ae4eda556102e866954264c2e34e7c022c6aab318cb03c420ffcc0
+    clean 1 0 regular 13044.7 10920.5 13.09209 10.885397 534733
+    residual 0 -0.0336
+    bin 0 width 1 2 0 0 2 54.9834 0.021 6.643 72.0247
+    bin 0 width 2 3 2 3 5 87.3023 0.6998 15.312 117.0786
+    bin 0 width 3 4 5 8 9 132.5026 1.6203 20.6534 173.8526
+    bin 0 width 4 1 3 3 4 53.744 1.0699 7.9774 62.7935
+    bin 0 width 5 1 4 4 5 58.8642 0.3697 7.372 87.269
+    bin 0 width 7 2 10 12 12 105.6265 4.349 37.4175 191.0062
+    bin 0 width 8 222 1546 1554 1768 8048.694 152.5379 1633.5166 10216.509
+    clean 1 1 summary 12911.0 38473.1 12.939225 38.449387 889586
+    residual 1 0.039
+    bin 1 all2 0 17 8 17 25 595.5214 5.5462 77.5819 682.1213
+    bin 1 all2 1 452 222 452 674 10241.8819 147.2698 2026.3498 12503.0274
+    bin 1 recent2 0 88 47 88 135 2065.4374 29.4833 393.7177 2507.7131
+    bin 1 recent2 1 283 127 283 410 6591.8144 93.9731 1281.211 8019.3538
+    bin 1 recent2 2 98 56 98 154 2180.1516 29.3595 429.003 2658.0817
+    bin 1 width 1 1 0 0 1 26.4231 0.0057 3.3614 29.7901
+    bin 1 width 2 470 231 470 701 10874.5081 152.919 2107.7568 13226.1836
+    bin 1 width 3 257 330 514 587 7164.6518 98.61 1211.4504 8518.0605
+    bin 1 width 4 122 243 366 365 3730.9135 42.3737 566.8254 4350.608
+    bin 1 width 5 95 281 380 375 3457.6458 36.567 448.9095 3969.1621
+    bin 1 width 6 56 188 280 244 2322.1691 15.8583 249.4722 2593.7471
+    bin 1 width 7 48 204 288 252 2131.988 17.9808 224.5812 2382.8159
+    bin 1 width 8 60 307 420 367 3082.7197 20.8235 287.5528 3402.6936
+    clean 1 2 ja 12908.0 35371.2 12.960173 35.323073 964722
+    residual 2 -0.0196
+    bin 2 all2 1 565 240 565 805 11674.4765 186.6448 2537.7488 14481.541
+    bin 2 recent2 0 197 83 197 280 3989.4172 66.0269 884.8851 4977.0878
+    bin 2 recent2 1 285 118 285 403 5919.8247 94.7858 1281.0918 7320.3648
+    bin 2 recent2 2 83 39 83 122 1765.2346 25.8321 371.7719 2184.0884
+    bin 2 width 1 1 0 0 1 50.4563 0.0057 3.352 53.814
+    bin 2 width 2 573 246 573 819 11886.1389 190.314 2577.4459 14739.4317
+    bin 2 width 3 223 261 446 484 5345.8638 82.0438 1037.0324 6507.2822
+    bin 2 width 4 125 229 375 354 3472.632 46.3327 584.0003 4132.7577
+    bin 2 width 5 64 182 256 246 2113.6081 28.9668 319.4308 2478.9935
+    bin 2 width 6 44 146 220 189 1717.8897 11.8535 196.872 1930.8557
+    bin 2 width 7 25 126 150 151 1072.6894 7.0832 114.7275 1195.4433
+    bin 2 width 8 84 463 588 547 3881.6943 29.8636 405.7467 4332.6415
+    clean 1 3 regular 12961.2 11078.8 12.990788 11.051455 528966
+    residual 3 -0.0085
+    bin 3 width 1 2 0 0 2 47.7727 0.0116 6.6402 63.3705
+    bin 3 width 2 3 2 3 5 79.6116 2.4034 25.8016 148.8354
+    bin 3 width 3 4 5 8 9 134.5349 4.8445 45.4615 216.6036
+    bin 3 width 4 1 3 3 4 44.5195 1.1763 7.7409 53.439
+    bin 3 width 5 1 4 4 5 44.944 1.9407 17.4265 68.2069
+    bin 3 width 7 2 10 12 12 102.9258 3.4473 27.489 161.5693
+    bin 3 width 8 222 1546 1554 1768 8179.7969 138.3047 1553.5992 10366.7838
+    settings 3 1 9fac8f5908ae4eda556102e866954264c2e34e7c022c6aab318cb03c420ffcc0
+    clean 1 0 regular 13102.0 10923.2 13.1506 10.887516 534733
+    residual 0 -0.0256
+    bin 0 width 1 2 0 0 2 55.5247 0.0243 6.6443 72.2626
+    bin 0 width 2 3 2 3 5 87.0693 1.9134 21.9351 142.6534
+    bin 0 width 3 4 5 8 9 130.5724 1.4568 20.344 165.5513
+    bin 0 width 4 1 3 3 4 52.4811 0.998 8.0208 61.5019
+    bin 0 width 5 1 4 4 5 55.592 1.1411 11.8161 81.7286
+    bin 0 width 7 2 10 12 12 108.536 4.1092 37.6906 173.5723
+    bin 0 width 8 222 1546 1554 1768 8061.9207 123.4005 1548.8319 10225.9556
+    clean 1 1 summary 12912.5 38479.2 12.941541 38.454863 889586
+    residual 1 0.0244
+    bin 1 all2 0 17 8 17 25 592.6825 5.442 75.7348 674.2848
+    bin 1 all2 1 452 222 452 674 10284.9939 148.129 2018.286 12544.6352
+    bin 1 recent2 0 88 47 88 135 2082.9813 30.6513 393.4471 2529.76
+    bin 1 recent2 1 283 127 283 410 6611.5868 93.2081 1266.8952 8024.2199
+    bin 1 recent2 2 98 56 98 154 2183.1082 29.7115 433.6785 2664.94
+    bin 1 width 1 1 0 0 1 26.6386 0.0068 3.339 29.9843
+    bin 1 width 2 470 231 470 701 10914.603 153.6751 2097.8441 13259.776
+    bin 1 width 3 257 330 514 587 7135.74 97.1933 1203.0335 8492.3533
+    bin 1 width 4 122 243 366 365 3752.482 40.9357 562.0864 4367.2512
+    bin 1 width 5 95 281 380 375 3450.5635 35.4474 450.3577 3950.0499
+    bin 1 width 6 56 188 280 244 2305.7135 16.681 254.1676 2589.9625
+    bin 1 width 7 48 204 288 252 2134.1944 17.6888 230.7211 2384.219
+    bin 1 width 8 60 307 420 367 3079.7188 21.0278 289.2988 3405.5795
+    clean 1 2 ja 12894.8 35390.2 12.924743 35.364712 964722
+    residual 2 0.0259
+    bin 2 all2 1 565 240 565 805 11699.028 190.4556 2525.9531 14521.1694
+    bin 2 recent2 0 197 83 197 280 4013.8449 66.8338 882.0337 4997.8826
+    bin 2 recent2 1 285 118 285 403 5915.1029 95.4305 1273.9074 7333.2281
+    bin 2 recent2 2 83 39 83 122 1770.0802 28.1913 370.0119 2190.0587
+    bin 2 width 1 1 0 0 1 27.837 0.0065 3.3471 31.1906
+    bin 2 width 2 573 246 573 819 11909.3039 194.8636 2567.6539 14777.6817
+    bin 2 width 3 223 261 446 484 5347.1853 83.1269 1035.716 6512.7303
+    bin 2 width 4 125 229 375 354 3477.2443 45.5807 580.6561 4136.3019
+    bin 2 width 5 64 182 256 246 2127.3801 28.5209 316.0717 2484.7851
+    bin 2 width 6 44 146 220 189 1706.2848 12.4022 194.7123 1917.25
+    bin 2 width 7 25 126 150 151 1062.891 6.8966 112.2456 1183.7692
+    bin 2 width 8 84 463 588 547 3897.8485 29.6324 402.2772 4346.4653
+    clean 1 3 regular 12901.5 11139.2 12.931925 11.110948 528966
+    residual 3 -0.0095
+    bin 3 width 1 2 0 0 2 48.6264 0.0118 6.6523 63.8847
+    bin 3 width 2 3 2 3 5 80.8151 3.6496 31.2883 144.053
+    bin 3 width 3 4 5 8 9 135.1081 4.9052 44.8352 211.9283
+    bin 3 width 4 1 3 3 4 43.8803 1.1881 7.7217 52.792
+    bin 3 width 5 1 4 4 5 44.9148 1.3001 13.7181 80.1656
+    bin 3 width 7 2 10 12 12 103.8256 5.675 50.0151 175.6432
+    bin 3 width 8 222 1546 1554 1768 8232.0453 139.9334 1603.0766 10410.7426
+    settings 3 1 53ac12d44300afcdb7863d3c364e2ca698829857a46a517bcbde48ca71ebe0f9
+    clean 0 0 regular 13105.3 10917.8 13.154482 10.881501 534733
+    clean 0 1 summary 12944.2 38508.4 12.972481 38.481855 889586
+    clean 0 2 ja 12880.4 36480.9 12.909654 36.45335 964722
+    clean 0 3 regular 12885.2 11096.1 12.915999 11.068103 528966
+
+Generation observer differences +0.029%, -0.210%, -1.547%,
++0.227% meet the 3% ceiling. Japanese off repeats differ
+by 1088.9 ms. An analogous long sample occurred on the
+opposite arm in Short gate timing results. No causal
+attribution or claim that observation accelerates execution.
+
+For summary and Japanese respectively, mean T2 elapsed
+28.18/25.76 ms and verifier interval 23.18/20.76 ms. T2
+accounted for 470/573 windows and 18.89/18.02 ms per committed
+token. Combined T2+3 elapsed 21.75/21.27 seconds. All-width
+verifier intervals account for 85.2/83.5% of generation,
+including waits. Neither CPU nor GPU saturation established.
+At unchanged work, even eliminating everything outside these
+intervals would fall short of 150 tok/s on both requests.
+
+T2 prior recent bands accepted 47/88, 127/283, 56/98 on
+summary and 83/197, 118/285, 39/83 on Japanese. Expanding
+history put 452/469 and 565/565 into the middle band. Little
+support for a monotone recent-only adjustment. No observed
+second proposal on T2. T3 costs 4.92/3.44 ms more per window
+on different positions. At mean request cost per token,
+a second proposal would need roughly 0.37/0.27 additional
+committed tokens to pay that difference. Test marginal
+second hits on the same eligible prefixes before widening.
+No use of language or token identity in control. Preserve
+independent verifier speed work and all Short gate holds.
