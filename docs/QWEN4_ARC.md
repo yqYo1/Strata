@@ -40227,3 +40227,29 @@ private controllers and worker. Indexed both arms by position.
 Keep panel and overlay for split service, opt reference and
 unified fallback. Check Shared CPU split input results before
 any preparation changes.
+
+##### Decode rotation register tiles
+
+The serial shared-input trial lost on summary. Earlier
+27fdbd5a69 lane exchange improved both prose inputs in
+replication but lacked generality. Keep every split worker
+independent. Test six simultaneous local FWHT and A8
+preparations, K=2048 and 512 separately. Arm 0 current
+prepare specialized at K. Arm 1 original first8 arithmetic
+with explicit AVX remaining stages, 2 retains six initial
+levels in registers, 3 retains last three, 4 both. Endpoint
+levels remove two intermediate read/write passes apiece.
+No hardware bandwidth claim. No PP or scheduling change.
+
+Use /usr/bin/python3 -IB bench/sycl/row_int/rotation.py
+with published revision, precise pinned Zen 3 build.
+Require exact rotated FP32, A8 and step bits across seeded
+inputs, signed zero, tiny and impulse cases and every
+timed sample. Six pinned workers, 8192 iterations each,
+five warmups then 4321001234 three times, invert order
+in second process. Stop on error, retire after validation.
+Per K require lower mean and median than arm 0 in both
+processes. Require same vs 1 for either endpoint and vs
+both endpoints for combined. Rank by worst mean ratio vs
+0. Only split-worker integration eligible. Component times
+exclude dispatch of experts and cannot qualify inference.
