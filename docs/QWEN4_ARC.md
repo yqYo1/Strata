@@ -38673,3 +38673,12 @@ Keep the opt-in probe for the next short verifier change
 and offset 99 recurrence. Default off for clean timing.
 A matching digest cannot rule out a timing fault. Preserve
 the failed 1804 screen, other route holds and model gates.
+
+##### Serial prefix probe artifact review
+
+Verified 2ff82e1a21 original and generated inputs, recipe and
+binary against f9e05da950 after 46cb15b18f. Removed 19 files
+(177081189 bytes) under lock from /tmp/strata-row-engine-xxv7nlhs.
+Retain the source and controller for targeted divergence checks.
+Rebuild and pin before reuse. Keep G25 panel and overlay for
+short verifier tuning, opt reference and unified fallback.
