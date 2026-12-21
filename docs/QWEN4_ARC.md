@@ -38034,3 +38034,12 @@ hit probability. No vocabulary features. No speed claim.
 Keep the current common policy unchanged and continue short
 verifier CPU service investigation. Independent drafter, agent,
 RESTORE, context, quality and prior divergence checks stay open.
+
+##### Marginal observer artifact review
+
+Verified the 9d3625050e recipe, generated inputs and products
+against 6eb3128688 after 72e761efe8. Removed 19 files totalling
+177071100 bytes under lock from /tmp/strata-row-engine-6ijejfp7.
+Keep the greedy audit observer and its manifest for the cumulative
+versus recent selector comparison. Repin on rebuild. Keep G25 and
+overlay for short verifier service, opt and unified fallback.
