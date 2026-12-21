@@ -39372,3 +39372,23 @@ scores carry across all requests per mode. No vocabulary
 or task features. Build engine.py at pushed HEAD with
 the G25 panel and overlay. Review at failure or after
 replay. No timing from audited runs.
+
+##### Accepted prefix placement audit
+
+61b60cd613b8b58dc07c61133b89bdbd0804ef49 strata 167420064 0ffa533170f7aa0803ea0348418191d3d64a2f69b4a9a70af14c824a96a76fd3
+usage_replay 112776 e01d3157c14d35bfc38e74a998cf76094626113eeb5c6a943659f0c25d91eb83
+STRATA_ROW_PREFIX_WEIGHT=1 STRATA_ROW_MIXED_AUDIT=1 STRATA_ROW_OVERLAY=/home/yayoi/.local/share/strata-sycl/models/qwen4-35b-a3b/Unbound-Q4_K_M/row-mmap-bondn7mq STRATA_ROW_OBSERVER=/tmp/strata-row-engine-ciovqofy STRATA_ROW_CAPACITY=common STRATA_ROW_COMPARE_DECAY=1 STRATA_ROW_USAGE_REPLAY=1 /usr/bin/python3 -IB bench/sycl/row_int/placement.py $(git rev-parse HEAD)
+
+Run once at pushed HEAD. Local then grouped. Require all
+eight control work vectors and state hashes vs 6eb3128688,
+same target IDs, PP checks and policy replay. Run all
+48 modes against grouped demand. Stop on error. For live
+eligibility require fewer jobs and logical bytes on each
+prose trace, no more six-way rounds, and at least 12 bytes
+saved per extra requested transfer byte as in Exchange
+gain screen. Require no more jobs, logical bytes or transfer
+on both C++ traces. Rank by combined prose logical bytes
+plus 12 times requested transfers, ties to lower mode.
+For family 1 require improvement on that combined cost vs
+2 and 3 at equal r. No speed or quality inference. Review
+products at stop or after all traces.

@@ -17,7 +17,7 @@ from observe import MODEL, PROFILE, WORK, assets, launch, request
 from run import ROOT, git
 from sweep import OVERLAY, READY, stamp
 
-REV="2ff82e1a2191c489fa26f7cc0701af420ec685f1"
+REV="61b60cd613b8b58dc07c61133b89bdbd0804ef49"
 PRODUCTS={
   "elementwise.dp.cpp": [
     56917,
@@ -25,7 +25,7 @@ PRODUCTS={
   ],
   "elementwise.dp.o": [
     345216,
-    "83a1ccfababa9914ac3261ae1e1303957c11d1bb0b9a2361c61fcc0d98273f77"
+    "595247e2ee1e5555b591006e89c91c1885f61dd08735df5ce6aef6b629eecf91"
   ],
   "engine_device.o": [
     330368,
@@ -49,7 +49,7 @@ PRODUCTS={
   ],
   "expert_source.o": [
     477784,
-    "30614c57928c01c6bd7665d7a4cc23aa6d63f70cce6ce94772030b4bef81ca62"
+    "2f3d42b43b023ad22cff4b6b5ea408efe0fce2bb156df1f9cc3325ee4a505cc2"
   ],
   "generate.cpp": [
     1021339,
@@ -57,7 +57,7 @@ PRODUCTS={
   ],
   "generate.o": [
     2392024,
-    "c5566e56741c7720fcdf309e1da8574188cd3cecc78affcc46bfd07881a95041"
+    "3258eeda204813e649b1e2e686636a36c87bda93917eaa09c6b6eca5f5e65815"
   ],
   "prefill.cpp": [
     509685,
@@ -65,7 +65,7 @@ PRODUCTS={
   ],
   "prefill.o": [
     1425696,
-    "14f0d75bacf2c8cf27c9c77f9fde29ccf53dc70b234c20bfeee4cf756e317b03"
+    "67ff6a89ed549c0614c5c5f5be3c0ddab0e3c9b6e7089891dae840515df6bd01"
   ],
   "qsa_prompt_attn_esimd.dp.cpp": [
     47880,
@@ -73,19 +73,19 @@ PRODUCTS={
   ],
   "qsa_prompt_attn_esimd.dp.o": [
     724064,
-    "35109acc0d3188d66ed6caf2f8195b3c0d3cd0cb6da9a6551aa9574e1288c2b4"
+    "3e9837ef42650ca5b70b672294e712422b7628b9c72061a2941f8728071b5f33"
   ],
   "strata": [
     167420064,
-    "9356c9a57d05188a5bc9d8e4b33272a24dd33746dceb23ff5d2eaf6145566ab4"
+    "0ffa533170f7aa0803ea0348418191d3d64a2f69b4a9a70af14c824a96a76fd3"
   ],
   "sweep.o": [
     588704,
     "b4969db042f274011529495b1fbffeeab9c85c20ce45407093167f5792a69594"
   ],
   "usage_replay": [
-    104120,
-    "b0f8f452d96fd68870ab94b7fb34f0cb6a230f0057469892ec18c6e2ec00ae7a"
+    112776,
+    "e01d3157c14d35bfc38e74a998cf76094626113eeb5c6a943659f0c25d91eb83"
   ],
   "verify.cpp": [
     278750,
@@ -93,7 +93,7 @@ PRODUCTS={
   ],
   "verify.o": [
     949432,
-    "5fa403a9361d4a8e2a9bbc40129c8475f10c9f06f94e19e410d7e2a9e1aa6aa2"
+    "01765037bfd2606d9ac4692e58fe03da73e00c328c6a0d6e7dfa81a20221dd42"
   ]
 }
 
@@ -791,12 +791,13 @@ def replay_usage(state,log,jobs,reads,misses,payload):
     data.extend(words[:p].cast("B"))
     data.extend(struct.pack("i",len(steps)))
     group=index=0
-    for i,(_,_,_,high,_,_,limit,_) in enumerate(steps):
+    for i,(_,accepted,offers,high,_,_,limit,_) in enumerate(steps):
         count=0
         if limit:
             count=counts[group]
             group+=1
-        data.extend(struct.pack("iii",high,limit,count))
+        check(0<=accepted<=offers<=7 and words[p]%256==8*(offers+1),"prefix width")
+        data.extend(struct.pack("iiii",high,limit,1+accepted,count))
         for j,(layer,source,victim,slot,size) in enumerate(moves[index:index+count],index):
             data.extend(struct.pack("iiii",layer,source,victims[j]*256+victim,slot))
         index+=count
@@ -811,16 +812,32 @@ def replay_usage(state,log,jobs,reads,misses,payload):
     if "scores" in state:
         environment["STRATA_ROW_MIXED_AUDIT"]="1"
         data.extend(state["scores"])
+    modes=()
+    if "scores" in state and state["span"]==35 and os.getenv("STRATA_ROW_PREFIX_WEIGHT")=="1":
+        modes=[100*f+r for f in range(1,5) for r in (0,4,8,12,14,15,17,18,20,24,28,32)]
+        environment["STRATA_ROW_PREFIX_WEIGHT"]="1"
+        for mode in modes:
+            data.extend(state.get(mode,state["startup"]+bytes(40960)))
     result=subprocess.run([WORK/"usage_replay"],input=data,cwd=WORK,env=environment,
                           stdout=subprocess.PIPE,timeout=120,check=True)
     verify()
     if "scores" in state:
         line,raw=result.stdout.split(b"\n",1)
         fields=list(map(int,line.split()))
+        tail,raw=raw[81920:],raw[:81920]
         check(len(raw)==81920 and len(fields)==14 and fields[:8]==[
             state["span"],0,misses,jobs,reads,payload,len(moves),sum(m[4] for m in moves)],"mixed replay")
         state["after"],state["scores"]=raw[:40960],raw[40960:]
         print("replayed",fields,"next",hashlib.sha256(raw).hexdigest(),flush=True)
+        for mode in modes:
+            line,tail=tail.split(b"\n",1)
+            values=list(map(int,line.split()))
+            check(len(tail)>=81920 and len(values)==14 and values[:2]==[35,mode]
+                  and min(values)>=0 and values[3]<=values[4]<=values[2]
+                  and values[8]<=values[6],"weighted screen")
+            state[mode],tail=tail[:81920],tail[81920:]
+            print("weighted",*values[1:],flush=True)
+        check(not tail,"extra replay output")
         return
     rows=result.stdout.decode().splitlines()
     settings=[(state["span"],0)]
