@@ -39932,3 +39932,29 @@ layer and width coverage. Report any work difference,
 first window, layer and word (zero is width header),
 first changed history rows. Stop on integrity error.
 No speed claims. Review products on completion.
+
+##### Six-job triple ordered diagnostic
+
+71090625b3 MIXED PASS. Eight independent first C++ requests
+01101001. Both base settings digests match 16647074a2 before
+the two diagnostic switches. Every run has the same 1805
+IDs, 235 policy entries, 1570/1584, 9400 layer calls and
+534733/582080. All entries and ordered routes match the
+first control, with owner and route hashes
+49ce31d7a9e77001c34cb7310d5232382689fbbb1e984425d375b521fe25ef61
+e0b0054cae8fe051d188098a416fb8bbf5f5d6f19e55b32c249f182fd55aa613.
+Same hashes as first grouped C++ in 9585b2b9a0.
+
+Failure did not recur. In generated generate.cpp, policy
+extension follows choose_window. With no forced extension
+and the same accepted total, one plausible cause is a
+changed product of draft probabilities crossing 0.4
+(window_rule.hpp). Other changes to earlier decisions or
+state remain possible. Ordered history is absent for the
+failure. The same output does not prove the same taps.
+No rounding attribution, bug exclusion or adoption. Preserve
+the speed stop. Next capture pre-selection probabilities
+and decision history in a preallocated request-local buffer
+released after DONE without per-window logging, including
+the control. Check the first differing prefix before any
+further speed comparison. Preserve prior divergence holds.
