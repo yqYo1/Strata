@@ -321,7 +321,7 @@ def sources():
     group="int64_t gy, float* dst_buf) {"
     wait="    if (wait_failed(pos0, T, G, false, err)) return false;"
     elementwise=attention.with_name("elementwise.dp.cpp")
-    return {
+    rendered={
         elementwise:decode_ring_source(elementwise),
         attention:pv_heads.render(attention),
         PREFILL:gate_scratch(trace_chunks(timed_prefill(cached_prefill()))),
@@ -480,6 +480,11 @@ def sources():
     }
 """)])}
 
+    import decode_groups
+    program=CORE.parent/"program/generate.cpp"
+    rendered[program]=decode_groups.render(rendered[program])
+    return rendered
+
 
 def manifest(work):
     return {p.name:[p.stat().st_size,digest(p)] for p in sorted(work.iterdir())}
@@ -505,6 +510,9 @@ def build():
         print("compiled",obj.name,flush=True)
 
     cpu=flags(CPU/"pool.cpp")
+    command([cpu[0],"-O3","-std=c++20","-march=znver3","-fp-model=precise",
+             "-ffp-contract=off",HERE/"usage_replay.cpp","-o",work/"usage_replay"],
+            BUILD,environment,120)
     compile_one(HERE/"engine_host.cpp",[cpu[0],*[f for f in cpu if f.startswith(("-I","-D"))],
         "-O3","-std=c++20","-march=znver3","-fp-model=precise","-ffp-contract=off","-pthread"])
     for stem in ("engine_device","sweep"):
