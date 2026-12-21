@@ -40083,3 +40083,11 @@ on future failures before changing the gate. No evidence
 of threshold multiplication error. Next test reducing
 short-window expert service without changing proposals,
 including four-row reuse where exact-three is ineligible.
+
+##### Buffered diagnostic closure
+
+Verified ab14d34785 recipe, inputs, products and 6cff720820
+manifest after ca49e58f30. Retired 19 files (177125953 bytes)
+under lock from /tmp/strata-row-engine-ftkll0bk. Restore
+private trial changes. Retain G25 panel and overlay for
+four-row service, opt reference and unified fallback.
