@@ -39656,3 +39656,16 @@ Marginal second results and Fourth proposal trial show
 why a shorter draft with a higher hit fraction can require
 more passes. Retest with a second same-architecture drafter
 before attributing portability. No vocabulary features.
+
+##### Concurrent decode job census build
+
+The one-worker M6 win does not imply a one-job win. The
+selected mode 4 already divides one to three jobs into
+six column tasks. At four or five jobs only, there are
+spare workers at dispatch. In larger batches a final
+pair can still run alone. Measure opportunities using
+the actual grouped mixed route, separating one-row and
+paired reads and excess sequential reads. Use unmodified
+G25 engine.py at this published revision with the panel
+and row-mmap-bondn7mq. Retain for one audited mixed census
+and review at completion or failure. No PP or policy edits.
