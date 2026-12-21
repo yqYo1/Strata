@@ -37118,3 +37118,341 @@ for width-specific verifier attribution, opt and unified fallback.
 Window cost CSV averages per-request 32769000/prompt ms and
 1000 times generated tokens divided by generation ms. Direct
 first T is relative to wire send. No API speed qualification.
+
+##### Serial verifier attribution by width
+
+Window cost observer results show T2 and T3 together over
+21 seconds on both low requests. Extend our 9858fe171e
+clock observer against the pinned MIT G25 source. Private
+engine.py build at pushed HEAD, rebuild all private objects.
+No PP change. Same grouped serial two independent pairs as
+Window cost observer comparison, off/on then on/off, with
+the same checks including 3% mean generation overhead bound
+per position. Stop on guard failure. Review products on
+failure or completion. No throughput selection.
+
+Within tw0..1 partition wall time into ms_wait (a..b before
+sequence receipt), ms_pool (b through publication, includes
+payload validation and possible PLE), remainder including
+graph submission and final join. Subdivide pool using c0..4
+in expert_source.cpp into plan, activation interval, job
+preparation, job execution with worker barriers and residual.
+Do not add overlapping ms_host or attribute busy waiting
+to CPU arithmetic. Separately measure the polling thread's
+CPU clock inside each sequence wait with two clock_gettime
+calls bracketing progress and polling, and first signal wait
+wall time. Instrumentation includes timer overhead. No device
+service, bus traffic or saturation inference. Require 40 or 80
+signals, disjoint intervals, CPU entries plus hits equal all
+routed entries, no PCIe expert, repeatable per-window work.
+
+##### Serial verifier attribution comparison
+
+c3a9a8319a7531bee0abbb348b3c22be40736397 /tmp/strata-row-engine-1vjk8te0
+strata 167420696 bdd1e4c094d85d4e0aa4a426909c3668e20ebc4b065f944da7d709f95334aaa5
+usage_replay 104120 b0f8f452d96fd68870ab94b7fb34f0cb6a230f0057469892ec18c6e2ec00ae7a
+Run once at pushed HEAD under zsh as specified above.
+Use 3 ns rounding tolerance for sums of printed clock fields.
+
+    STRATA_ROW_MIXED_SPEED=1 STRATA_ROW_MIXED_AUDIT=1 STRATA_ROW_OVERLAY=/home/yayoi/.local/share/strata-sycl/models/qwen4-35b-a3b/Unbound-Q4_K_M/row-mmap-bondn7mq STRATA_ROW_OBSERVER=/tmp/strata-row-engine-1vjk8te0 STRATA_ROW_CAPACITY=common STRATA_ROW_COMPARE_DECAY=1 STRATA_ROW_USAGE_REPLAY=1 /usr/bin/python3 -IB bench/sycl/row_int/placement.py $(git rev-parse HEAD)
+
+##### Serial verifier attribution results
+
+f864b31d4f MIXED PASS. All 16 responses, grouped work
+and time checks passed. Same clean and residual fields as
+Window cost observer results. Wall rows by position and
+width sum windows, committed, CPU jobs, CPU entries, GPU
+entries, signals, verify ms, wait, pool, plan, activation,
+job prep, worker execution, first wait, polling thread CPU
+ms and elapsed ms. First and CPU clocks are diagnostics
+within wait. Pool includes plan through execution.
+
+    settings 3 1 1d7ecf77befef1a25612bde372a664dbf39336a23c9e0f3501fd00daab507974
+    clean 0 0 regular 13070.9 10902.9 13.118797 10.866604 534733
+    clean 0 1 summary 12950.8 38631.3 12.981382 38.602306 889586
+    clean 0 2 ja 12909.9 35340.2 12.939864 35.311946 964722
+    clean 0 3 regular 12886.0 11104.0 12.915853 11.075852 528966
+    settings 3 1 cb429b79859ffed8c054a0ca4f75da03544a442ac05e3730ca75a5fdeb067f9b
+    clean 1 0 regular 13091.6 10970.9 13.141003 10.935168 534733
+    residual 0 0.0458
+    wall 0 1 2 2 150 150 490 80 56.206 27.8429 8.9178 0.0547 0.0016 0.0186 8.6692 0.8235 27.8065 68.3253
+    wall 0 2 3 5 579 745 1175 120 86.4883 36.8118 33.3498 0.1432 0.0025 0.045 32.824 1.0001 36.769 134.9385
+    wall 0 3 4 9 1047 1411 2429 160 132.4079 53.4829 60.223 0.2643 0.0034 0.0761 59.3511 1.3637 53.4459 180.4084
+    wall 0 4 1 4 465 732 548 40 58.4801 14.473 27.1754 0.0951 0.0008 0.0356 26.8829 0.356 14.4577 67.5901
+    wall 0 5 1 5 463 577 1023 40 54.9283 16.3193 24.9237 0.1171 0.0008 0.0294 24.6115 0.3876 16.2967 93.6577
+    wall 0 7 2 12 938 1437 3043 80 108.3274 39.4541 53.2391 0.3659 0.0018 0.0897 52.2915 0.9032 39.451 174.5278
+    wall 0 8 222 1768 34690 42295 526025 8880 8099.1328 5511.0502 2104.5744 40.724 0.193 4.1003 2010.229 102.7107 5490.6856 10251.4064
+    clean 1 1 summary 12910.6 38697.6 12.941263 38.674997 889586
+    residual 1 0.0228
+    wall 1 1 1 1 203 203 117 40 28.1983 14.1331 12.21 0.0296 0.0008 0.0132 12.0709 0.3657 12.5332 31.5386
+    wall 1 2 470 701 71711 82547 218253 18800 10966.95 5994.3609 4084.1414 21.7885 0.4056 5.7265 4001.3917 141.7666 5939.5867 13328.0469
+    wall 1 3 257 587 54929 69897 176823 10280 7244.3054 3586.7136 3171.0522 16.8827 0.221 4.1242 3115.7754 83.2188 3521.2921 8608.5054
+    wall 1 4 122 365 29950 39769 116391 4880 3742.0496 1792.542 1716.6761 10.798 0.1051 2.2763 1684.3284 40.9124 1783.1364 4358.3956
+    wall 1 5 95 375 29683 41959 110041 3800 3481.0779 1580.4595 1716.713 10.5998 0.0817 2.2884 1686.6544 36.6226 1567.4523 3952.1778
+    wall 1 6 56 244 21313 30230 77290 2240 2328.1792 993.1689 1215.2449 7.5308 0.0486 1.6316 1195.3283 22.7335 980.5082 2608.3107
+    wall 1 7 48 252 19260 26695 80825 1920 2144.9727 960.3906 1090.4826 7.3787 0.0413 1.4437 1071.1908 21.2355 952.26 2410.9288
+    wall 1 8 60 367 30223 43754 109846 2400 3073.5548 1269.2617 1685.6321 10.7479 0.0518 2.253 1658.5851 27.3406 1261.5225 3399.6734
+    clean 1 2 ja 12931.2 35549.8 12.960915 35.52712 964722
+    residual 2 -0.0329
+    wall 2 1 1 1 229 229 91 40 27.8884 12.9646 13.0678 0.0282 0.0009 0.0129 12.9282 0.3672 12.9609 31.2486
+    wall 2 2 573 819 57925 65642 301078 22920 11968.1679 7510.5876 3377.2712 26.7042 0.4961 5.7891 3274.3997 179.1427 7409.8179 14866.2566
+    wall 2 3 223 484 30520 37406 176674 8920 5360.9853 3133.1028 1802.8922 14.6883 0.1918 2.863 1754.0459 70.3928 3095.2457 6533.3454
+    wall 2 4 125 354 23926 30381 129619 5000 3492.7089 1842.1524 1412.2669 11.308 0.1077 2.1325 1379.4281 41.8384 1818.2901 4132.8244
+    wall 2 5 64 246 16159 20917 81483 2560 2133.9879 1063.4946 945.7051 7.3818 0.0555 1.3576 925.7741 24.2024 1052.7573 2496.1791
+    wall 2 6 44 189 14867 21113 63367 1760 1731.9605 786.6688 860.0478 6.0219 0.0382 1.193 844.0695 17.4257 777.2188 1942.5787
+    wall 2 7 25 151 9300 12510 43490 1000 1074.88 494.5954 531.3895 4.0647 0.0218 0.7327 520.988 10.8649 487.2426 1188.3697
+    wall 2 8 84 547 34907 46120 168920 3360 3917.3197 1767.5575 1981.6409 15.8834 0.083 2.7633 1941.7105 39.0264 1749.0771 4359.0304
+    clean 1 3 regular 12884.6 11096.6 12.914506 11.069538 528966
+    residual 3 0.006
+    wall 3 1 2 2 307 307 333 80 48.0762 26.7509 17.6187 0.0505 0.0017 0.02 17.3741 0.7374 26.736 76.771
+    wall 3 2 3 5 674 824 1096 120 82.1838 36.4497 40.1261 0.1437 0.0025 0.0471 39.6047 0.9814 36.2062 139.9145
+    wall 3 3 4 9 1325 1820 2020 160 137.2041 53.6886 76.0165 0.2617 0.0034 0.0863 75.1452 1.3438 53.517 207.276
+    wall 3 4 1 4 505 791 489 40 43.9675 14.5586 27.5183 0.0784 0.0008 0.0294 27.2479 0.3388 14.5536 52.8945
+    wall 3 5 1 5 500 620 980 40 45.5743 16.2818 27.3629 0.1143 0.0008 0.0291 27.0485 0.3997 16.2773 95.2233
+    wall 3 7 2 12 1088 1647 2833 80 102.8404 39.6261 59.2328 0.2774 0.0017 0.0766 58.4496 0.8784 39.6135 149.48
+    wall 3 8 222 1768 37425 47105 521215 8880 8194.2507 5523.0224 2199.0884 37.707 0.1975 4.0448 2109.8913 102.6881 5516.9762 10375.0348
+    settings 3 1 cb429b79859ffed8c054a0ca4f75da03544a442ac05e3730ca75a5fdeb067f9b
+    clean 1 0 regular 13139.2 10927.8 13.189688 10.89103 534733
+    residual 0 0.0375
+    wall 0 1 2 2 150 150 490 80 57.419 27.748 9.2348 0.0561 0.0017 0.0179 8.9709 0.753 27.7409 74.5003
+    wall 0 2 3 5 579 745 1175 120 88.6618 36.7566 34.977 0.1519 0.0026 0.0443 34.4398 1.0064 36.714 137.7368
+    wall 0 3 4 9 1047 1411 2429 160 134.9957 53.3873 62.2261 0.2767 0.0035 0.0797 61.3257 1.3202 53.2787 177.2191
+    wall 0 4 1 4 465 732 548 40 54.2429 14.4876 27.026 0.0974 0.0009 0.033 26.7346 0.3583 14.4841 63.2939
+    wall 0 5 1 5 463 577 1023 40 54.5916 16.3068 25.0565 0.1213 0.0008 0.0305 24.7303 0.3853 16.2624 96.3405
+    wall 0 7 2 12 938 1437 3043 80 108.201 39.4501 54.0209 0.3076 0.0017 0.0757 53.1785 0.9093 39.3809 184.1253
+    wall 0 8 222 1768 34690 42295 526025 8880 8049.2278 5524.0849 2041.8898 38.4426 0.1899 3.8697 1953.1774 102.7444 5514.5897 10194.5466
+    clean 1 1 summary 12886.7 38656.5 12.914585 38.635437 889586
+    residual 1 -0.0004
+    wall 1 1 1 1 203 203 117 40 26.2356 12.9265 11.458 0.026 0.0009 0.0127 11.3296 0.3692 12.7749 29.6116
+    wall 1 2 470 701 71711 82547 218253 18800 10945.6952 5997.5477 4068.9446 21.6049 0.4052 5.5096 3986.1279 143.6508 5949.9094 13286.4626
+    wall 1 3 257 587 54929 69897 176823 10280 7176.3697 3556.0332 3134.4177 16.8749 0.2214 4.0553 3079.9181 83.7723 3528.2435 8534.2566
+    wall 1 4 122 365 29950 39769 116391 4880 3752.2357 1792.087 1728.3069 10.4871 0.1054 2.2734 1697.3145 41.0683 1785.3816 4363.7447
+    wall 1 5 95 375 29683 41959 110041 3800 3498.7001 1578.9174 1737.3542 10.2284 0.0818 2.2702 1708.6553 38.4295 1571.2234 4003.505
+    wall 1 6 56 244 21313 30230 77290 2240 2324.9941 985.6149 1220.4807 7.3208 0.0488 1.5757 1200.9074 21.9507 982.2806 2602.1531
+    wall 1 7 48 252 19260 26695 80825 1920 2158.0212 970.997 1092.0259 7.4349 0.0416 1.4716 1072.7246 20.7359 952.7172 2428.1148
+    wall 1 8 60 367 30223 43754 109846 2400 3089.3358 1274.5178 1695.6387 11.0293 0.0528 2.3155 1668.4449 27.2415 1262.6932 3408.652
+    clean 1 2 ja 12893.5 35372.1 12.930882 35.342032 964722
+    residual 2 0.0029
+    wall 2 1 1 1 229 229 91 40 35.2627 12.956 20.2726 0.031 0.0009 0.0155 20.12 0.3654 12.8853 38.6105
+    wall 2 2 573 819 57925 65642 301078 22920 11893.6709 7461.2287 3358.6741 24.6651 0.4906 5.2819 3268.8795 174.7944 7446.3655 14780.0026
+    wall 2 3 223 484 30520 37406 176674 8920 5341.7762 3120.1226 1800.6244 14.1695 0.1917 2.8089 1755.1152 70.6023 3112.2631 6514.2805
+    wall 2 4 125 354 23926 30381 129619 5000 3476.155 1831.6334 1407.9587 10.7512 0.1074 1.9686 1376.8111 42.0734 1824.9435 4123.5359
+    wall 2 5 64 246 16159 20917 81483 2560 2109.8621 1053.9049 933.437 6.8012 0.0549 1.2474 914.2968 23.9635 1050.5626 2468.597
+    wall 2 6 44 189 14867 21113 63367 1760 1712.5974 773.4179 854.0898 5.8385 0.0381 1.1427 838.479 17.2237 771.1601 1926.2399
+    wall 2 7 25 151 9300 12510 43490 1000 1073.6164 492.7543 532.2027 3.9571 0.0221 0.726 522.3828 10.7939 492.1511 1192.4026
+    wall 2 8 84 547 34907 46120 168920 3360 3896.7575 1760.4326 1968.3789 15.1839 0.0727 2.6544 1931.5912 38.1998 1757.156 4328.4279
+    clean 1 3 regular 12925.8 11120.5 12.955238 11.093734 528966
+    residual 3 0.0412
+    wall 3 1 2 2 307 307 333 80 47.6864 26.7172 17.2724 0.0509 0.0017 0.021 17.0167 0.7349 26.6992 74.4189
+    wall 3 2 3 5 674 824 1096 120 79.337 36.4733 37.2856 0.1334 0.0026 0.0446 36.774 0.9762 36.4593 136.2593
+    wall 3 3 4 9 1325 1820 2020 160 135.2788 53.6339 74.1556 0.2538 0.0035 0.0851 73.2799 1.2987 53.6182 190.3768
+    wall 3 4 1 4 505 791 489 40 43.9221 14.5212 27.4957 0.0845 0.0008 0.0348 27.2098 0.3304 14.5211 52.8379
+    wall 3 5 1 5 500 620 980 40 45.8267 16.2835 27.6086 0.1215 0.0009 0.0311 27.2746 0.4025 16.2778 84.5554
+    wall 3 7 2 12 1088 1647 2833 80 105.5691 39.6425 61.9001 0.301 0.0017 0.0827 61.0664 0.8991 39.5004 166.6475
+    wall 3 8 222 1768 37425 47105 521215 8880 8210.0966 5524.029 2215.8304 39.5416 0.1925 4.1757 2123.0583 104.6248 5516.9155 10415.3631
+    settings 3 1 1d7ecf77befef1a25612bde372a664dbf39336a23c9e0f3501fd00daab507974
+    clean 0 0 regular 13042.1 10911.5 13.090322 10.875358 534733
+    clean 0 1 summary 12909.9 38521.2 12.937679 38.495141 889586
+    clean 0 2 ja 12954.0 35407.2 12.983332 35.37961 964722
+    clean 0 3 regular 12932.0 11087.0 12.961618 11.059048 528966
+
+Observer generation overhead in order 0.386%, 0.261%,
+0.247%, 0.118%. All pass the 3% limit. Mean ms per window
+from both instrumented runs, verify, wait, host pool, nested
+execution, first wait, poll CPU and full elapsed.
+
+    summary T2 23.311 12.757  8.673  8.497 .304 12.648 28.313
+    summary T3 28.056 13.896 12.267 12.054 .325 13.715 33.352
+    ja      T2 20.822 13.064  5.878  5.710 .309 12.964 25.869
+    ja      T3 23.997 14.021  8.080  7.868 .316 13.918 29.255
+
+Over 98% of wait wall time also appears as CPU time in
+polling. This does not mean the host computes during the
+wait. First signal accounts for about 0.3 ms. Each T2 or
+T3 has 40 signals. Subsequent waits span the rest of the
+previous layer and progress toward the next notification,
+with GPU activity also possible during worker execution.
+Plan and job setup are small. Do not infer GPU saturation
+or the share of any one kernel from these wall samples.
+Target short GPU projections first and retain CPU service
+as a separate opportunity. No adoption or change to holds.
+
+##### Paired short decode projections
+
+After fdea19f514 verified c3a9a8319a recipe, generated inputs
+and executable under lock. Removed 19 products (177083871
+bytes) from /tmp/strata-row-engine-1vjk8te0.
+Test a new local ESIMD gate/up pair using the same layout and
+integer formula as our row-v1 short decode. Serial verifier
+attribution found 12.76 to 14.02 ms notification waits at
+T2/3. Earlier short projection results give evidence of
+sensitivity to projection shape. Each 16-column pair now
+shares 64 activation loads and sums per input row, trading
+half the grid and more live registers for less input traffic.
+No assumption about physical bytes or GPU bottleneck.
+Only the T2/3 gate and up projection changes. No PP or down
+change. Preserve baseline kernel and pinned G25 fallback.
+Build private objects via engine.py at pushed HEAD. Reuse
+Short gate loop audit with PAIRED instead of EXPAND and
+both arms grouped. Require exact wide intermediate, packed
+and output checks and grouped control work vectors and
+replay states in all eight requests. Stop on mismatch.
+Review products on error or after comparison.
+
+##### Paired short projection audit
+
+a26c00289921189b2f69137e26ba93a339687b51 /tmp/strata-row-engine-ht3tzlen
+strata 167445024 eb59218dce274e38d426743ad3cb60e9ad4dfb76d81489d1826271e0d39f8acf
+usage_replay 104120 b0f8f452d96fd68870ab94b7fb34f0cb6a230f0057469892ec18c6e2ec00ae7a
+At pushed HEAD, control then paired kernel.
+
+    STRATA_ROW_PAIRED_TRIAL=1 STRATA_ROW_MIXED_AUDIT=1 STRATA_ROW_OVERLAY=/home/yayoi/.local/share/strata-sycl/models/qwen4-35b-a3b/Unbound-Q4_K_M/row-mmap-bondn7mq STRATA_ROW_OBSERVER=/tmp/strata-row-engine-ht3tzlen STRATA_ROW_CAPACITY=common STRATA_ROW_COMPARE_DECAY=1 STRATA_ROW_USAGE_REPLAY=1 /usr/bin/python3 -IB bench/sycl/row_int/placement.py $(git rev-parse HEAD)
+
+##### Paired projection audit results and timing plan
+
+877cec2c4d MIXED PASS. Both short widths captured. All eight
+requests matched grouped work and replay states including
+target IDs, PP checks, short versus wide intermediate and
+output bits. Audit settings control and candidate.
+
+    bca48f09f468f3043cf8c27b86fa49cfc9ed55c953c80993ba3cb5af2c80fa39
+    9315921d4ab6201d43b2cae23edbffa4bdd633c600a5d3d42e30ae8bd403e3fd
+
+Same binary and command plus STRATA_ROW_MIXED_SPEED=1 at
+pushed HEAD. Same Short gate timing order 01101001, stop on
+guard failure. Complete all on timing loss. Compare generation
+and first T through DONE separately. Require faster mean and
+at least 3/4 wins on both clocks in each low workload with
+at most 1% mean loss each on both regular positions. PP separate.
+No general qualification from this screen.
+
+##### Paired projection timing stop and route diagnostic
+
+5020c69c77 stopped at first candidate request, no speed
+qualification. Control then candidate settings and control
+samples in Short gate timing columns.
+
+    settings 3 1 b925bf84ca671a7673534920fac5e95d3d4c723ea1f4601a0c61e7de779d7f21
+    clean 0 0 regular 13083.9 10967.7 13.133264 10.930618 534733
+    clean 0 1 summary 12915.0 38855.1 12.943197 38.828719 889586
+    clean 0 2 ja 12955.1 35465.3 12.984606 35.437521 964722
+    clean 0 3 regular 12905.2 11125.5 12.935183 11.097294 528966
+    settings 3 1 dabcf70edca1da409ad83a54e404bb6418922d6582ed57566720e3b99fdc4941
+
+First candidate stderr 32769 fresh, PP 13091 ms, 1805 in
+10901 ms, 1570/1584, 235 windows, 225 high, 227 batches,
+534806/582080 instead of 534733/582080. Output digest was
+inside a combined guard and is unknown on this sample.
+No assumption that the prior 65-hit difference is the same.
+
+Same binary and invocation at pushed HEAD with in-memory
+ordered route recorder only, writing decisions after DONE.
+Child adds STRATA_ROW_ROUTE_FILE under the temporary folder
+after printing the base settings hash. Independent first
+regular only 01101001. Check every initial slot and routed
+word against 877cec2c4d, exact IDs and other prior guards.
+Stop at first mismatch and retain changed route bytes only
+for immediate divergence localization. If no reproduction,
+preserve original failure. No speed use. Review at end.
+
+##### First route results and independent paired replication
+
+69e7a6752c MIXED PASS 01101001. Every run gave the same
+IDs, initial table and decisions below, 9400 layer calls,
+534733/582080, 1805 generated, 1570/1584. No divergent file.
+
+    9b3a1eb322ee68b23b719413ead6962de3a8a4da319722b23886a732eba34f6a
+    49ce31d7a9e77001c34cb7310d5232382689fbbb1e984425d375b521fe25ef61
+    e0b0054cae8fe051d188098a416fb8bbf5f5d6f19e55b32c249f182fd55aa613
+
+Usage accumulation in expert_source.cpp uses ordered CPU
+increments from mapped IDs. Serial adaptation snapshots usage,
+joins before advancing and applies pending tables before
+verification. Recorder timing may mask a difference. No
+evidence to classify 73 hits as rounding, race or a kernel
+effect. Original failure stands. Preserve 65-hit and 1807
+holds too. Capture first differing route on recurrence.
+
+Independent replication of 5020c69c77 once, same binary,
+invocation, exact work and speed gates, 01101001, no recorder.
+Always log digest and DONE in the controller after the last
+response timestamp before its combined guard. Stop on failure.
+No adoption while the discrepancy is unresolved even if
+replication passes. Keep separate from stopped trial.
+
+##### Paired short projection replication results
+
+fe2dfe0ae1 MIXED PASS, no exclusions. All 32 matched
+expected IDs and grouped control work. Same settings
+digests as the stopped timing run. In regular, summary
+and Japanese order the checked output hashes were
+
+    9b3a1eb322ee68b23b719413ead6962de3a8a4da319722b23886a732eba34f6a
+    f48aa02018febb951c8ca7ded301b94a3f2237f16e49bf77be519a21e90c8415
+    b98bd25e5f9f159a0fecc443df0be647ae337c2ad569f24b6a3791e4c3585d09
+
+Short gate timing columns, control 0, paired 1.
+
+    clean 0 0 regular 13075.3 11430.5 13.12571 11.392996 534733
+    clean 0 1 summary 12898.9 38585.2 12.926336 38.559371 889586
+    clean 0 2 ja 12920.8 35451.3 12.950379 35.423391 964722
+    clean 0 3 regular 12874.9 11098.5 12.904387 11.070764 528966
+    clean 1 0 regular 13052.6 10941.3 13.101095 10.905347 534733
+    clean 1 1 summary 12902.6 38652.6 12.930302 38.626476 889586
+    clean 1 2 ja 12926.0 35442.8 12.955349 35.414945 964722
+    clean 1 3 regular 12867.1 11106.4 12.896716 11.078479 528966
+    clean 1 0 regular 13047.4 10956.4 13.099937 10.92001 534733
+    clean 1 1 summary 12897.4 38480.0 12.924777 38.454301 889586
+    clean 1 2 ja 12923.0 35458.7 12.95233 35.431139 964722
+    clean 1 3 regular 12887.0 11081.4 12.916756 11.053431 528966
+    clean 0 0 regular 13092.1 10989.3 13.142237 10.95231 534733
+    clean 0 1 summary 12914.6 38522.5 12.942997 38.495914 889586
+    clean 0 2 ja 12883.7 35565.8 12.914374 35.537029 964722
+    clean 0 3 regular 12898.4 11120.4 12.929138 11.091487 528966
+    clean 1 0 regular 13139.3 10937.6 13.192211 10.897112 534733
+    clean 1 1 summary 12894.6 38659.6 12.928453 38.627335 889586
+    clean 1 2 ja 12882.0 35414.5 12.911393 35.386851 964722
+    clean 1 3 regular 12874.1 11061.0 12.903859 11.032939 528966
+    clean 0 0 regular 13105.4 10877.9 13.155038 10.841426 534733
+    clean 0 1 summary 12909.0 38686.0 12.937027 38.659558 889586
+    clean 0 2 ja 12871.9 35374.0 12.90125 35.346418 964722
+    clean 0 3 regular 12901.0 11150.1 12.931723 11.120967 528966
+    clean 0 0 regular 13065.9 10918.6 13.115576 10.881594 534733
+    clean 0 1 summary 12925.7 38545.9 12.953781 38.51964 889586
+    clean 0 2 ja 12944.2 35420.4 12.974556 35.392259 964722
+    clean 0 3 regular 12907.9 11075.6 12.937558 11.047655 528966
+    clean 1 0 regular 13094.5 10905.8 13.152087 10.861473 534733
+    clean 1 1 summary 12892.8 39381.3 12.92135 39.355412 889586
+    clean 1 2 ja 12884.3 35430.6 12.91406 35.402826 964722
+    clean 1 3 regular 12879.7 11102.4 12.909132 11.074578 528966
+
+Paired minus control mean generation ms and first T to
+DONE ms, wins for both clocks in position order.
+
+    regular   -118.800 -121.096   3/4
+    summary   +208.475 +207.260   2/4
+    ja         -16.225  -15.834   2/4
+    returning  -23.350  -22.862   2/4
+
+Both regular guards pass. The first control 11430.5 ms and
+last candidate summary 39381.3 ms influence means. Cause
+unknown. Neither low workload passes reproducibility and
+summary fails both means. Retire pairing. No PP change.
+The earlier 73-hit difference remains unresolved. Preserve
+the output receipt before the guard on future clean tests.
+Keep the route recorder available for recurrence. No claim
+of correction or change to the 65-hit, 1807 or qualification
+holds. Next examine CPU expert service for short windows
+with more than three missed experts. Whole jobs currently
+leave the tail of a pool batch dependent on job order.
+
+##### Paired projection artifact review
+
+After 879b660bc9 verified a26c002899 recipe, generated files
+and executable against placement under lock. Retired 19 files
+(177120732 bytes) in /tmp/strata-row-engine-ht3tzlen and
+the unused pairing trial. Preserve controller output digest
+before the clean guard. Retain G25 panel and overlay for CPU
+service comparison, opt reference and unified fallback.
+CSV for attribution and replication uses per-request means
+as in Second draft artifact review. Neither qualifies adoption.

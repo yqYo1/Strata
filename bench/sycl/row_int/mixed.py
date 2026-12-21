@@ -73,6 +73,7 @@ def measure(arm,position,label,expected,data,log,begin,first,done):
     hits=((530276,881228,957492,524499),(534733,889586,964722,528966))
     drafts={"regular":(1570,1584,582080),"summary":(1784,2718,1224640),"ja":(1653,2608,1199040)}
     digest=hashlib.sha256(b",".join(tokens)).hexdigest()
+    print("result",arm,position,digest,line,flush=True)
     check(digest==expected and len(tokens)==int(d[1]) and d[5]==b"stop" and
           d[2]==d[14]==b"32769" and d[8]==b"0" and int(d[9])==hits[arm][position] and
           tuple(int(d[j]) for j in (6,7,10))==drafts[label],"prior reply and work")
