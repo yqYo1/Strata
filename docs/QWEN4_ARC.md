@@ -39984,3 +39984,17 @@ each against first control and report first pre-decision
 difference, closest tested product to threshold and first
 work change. No inference from observed timing. Build
 engine.py at pushed HEAD. Review on failure or after probe.
+
+##### Buffered threshold audit
+
+ab14d3478563e09b80468e445d475aa3604b3227 strata 167437304 d7fd158d66d7b6aaea691c7b62dd6ff84d08c6e51a4e2b4506f3b3236bbc3058
+usage_replay 104120 b0f8f452d96fd68870ab94b7fb34f0cb6a230f0057469892ec18c6e2ec00ae7a
+STRATA_ROW_MIXED_SPEED=1 STRATA_ROW_MIXED_AUDIT=1 STRATA_ROW_OVERLAY=/home/yayoi/.local/share/strata-sycl/models/qwen4-35b-a3b/Unbound-Q4_K_M/row-mmap-bondn7mq STRATA_ROW_OBSERVER=/tmp/strata-row-engine-ftkll0bk STRATA_ROW_CAPACITY=common STRATA_ROW_COMPARE_DECAY=1 STRATA_ROW_USAGE_REPLAY=1 /usr/bin/python3 -IB bench/sycl/row_int/placement.py $(git rev-parse HEAD)
+
+Eight first C++ requests in fresh processes 01101001,
+same controls as 71090625b3 except the buffered diagnostic
+replaces per-window trace and route collection. Stop on
+integrity failure. Recompute double products in order from
+exact hex floats, history and accepted tokens per earlier
+build plan. Report differing work even with matching IDs.
+Skip first window for product margin. Retire after review.

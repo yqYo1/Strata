@@ -175,6 +175,60 @@ def probe_check(api,record,route,data,log,position,full,arm):
     api.decode_route_check(route,record)
 
 
+def diagnose(arm,expected,data,log,reference):
+    ids=re.findall(rb"^T (\d+)$",data,re.M)
+    d,=re.findall(rb"^DONE .+$",data,re.M)
+    print("diagnostic",arm,hashlib.sha256(b",".join(ids)).hexdigest(),d,flush=True)
+    d=d.split()
+    check(hashlib.sha256(b",".join(ids)).hexdigest()==expected and len(ids)==int(d[1])==1805
+          and d[2]==d[14]==b"32769" and d[8]==b"0" and d[5]==b"stop","reply")
+    tokens=list(map(int,ids))
+    raw=re.findall(rb"^ROWDECISION (.+)$",log,re.M)
+    check(raw and b"ROWRECENT " not in log and b"ROWTHREE " not in log,"capture")
+    offered=accepted=0
+    history=[]
+    closest=[]
+    for i,line in enumerate(raw):
+        fields=line.split()
+        w,start,high,chosen,width,hits,forced=map(int,fields[:7])
+        proposals=list(map(int,fields[7::2]))
+        probs=[float.fromhex(v.decode()) for v in fields[8::2]]
+        check(len(fields)==21 and w==i and start==i+accepted and 0<=hits<width<=8
+              and all(0<=p<=1 for p in probs),("record",i,line))
+        recent=history[-16:]
+        h=sum(v[4] for v in recent)
+        a=sum(v[3]-1 for v in recent)
+        check(high==int(i>=8 and h>=4*len(recent) and 20*h>=17*a),"high")
+        if not i:
+            check((width,hits,forced)==(1,0,0),"first")
+        else:
+            chain=1.
+            predicted=1
+            for j,p in enumerate(probs):
+                chain*=p
+                closest.append((abs(chain-0.4),i,j,chain))
+                if chain<0.4:
+                    break
+                predicted+=1
+            check(chosen==predicted and forced==int(not high and predicted==1)
+                  and width==chosen+forced,("decision",i,line,predicted))
+        check(proposals[:hits]==tokens[start:start+hits],"accepted prefix")
+        if hits<width-1 and start+hits<len(tokens):
+            check(proposals[hits]!=tokens[start+hits],("rejected",i))
+        history.append((start,high,chosen,width,hits,forced,proposals,probs))
+        offered+=width-1
+        accepted+=hits
+    check((accepted,offered,320*(offered+len(raw)))==(int(d[6]),int(d[7]),int(d[10]))
+          and len(raw)+accepted in (1805,1806),"totals")
+    prev=reference.setdefault("history",history)
+    print("boundary",arm,len(raw),hashlib.sha256(b"\n".join(raw)).hexdigest(),min(closest),flush=True)
+    for label,sub in (("prob",slice(7,8)),("ids",slice(6,7)),("work",slice(0,6))):
+        diff=[i for i,(x,y) in enumerate(zip(prev,history)) if x[sub]!=y[sub]]
+        if diff:
+            k=diff[0]
+            print("diff",label,len(diff),k,prev[k],history[k],flush=True)
+
+
 def measure(selector,position,label,expected,data,log,begin,first,done,arm):
     line,=re.findall(rb"^DONE .+$",data,re.M)
     d=line.split()
@@ -189,7 +243,7 @@ def measure(selector,position,label,expected,data,log,begin,first,done,arm):
     check(re.findall(rb"^REUSED .+$",data,re.M)==[b"REUSED 0"] and
           b"Q4 prefill calls=1 begin=0 count=32768 route=layer width=32768 chunk=4096 slots=1206 capacity=2296516608 refilled=1206\n" in log,
           "fresh loan")
-    check(not re.search(rb"^(ROWTRACE |ROWCOPY |ROWRECENT |ROWPOOL |Q4 residency checked |ROWPACK |ROWVICTIM )",log,re.M),"audit leakage")
+    check(not re.search(rb"^(ROWTHREE |ROWTRACE |ROWCOPY |ROWRECENT |ROWPOOL |Q4 residency checked |ROWPACK |ROWVICTIM )",log,re.M),"audit leakage")
     check(begin<first<done and float(d[3])>0 and float(d[4])>0,"timing")
     print("clean",arm,position,label,float(d[3]),float(d[4]),round(first-begin,6),
           round(done-first,6),int(d[9]),flush=True)
@@ -210,16 +264,19 @@ def run(api,tasks,paths,baseline,folder):
             check(probe in ("full","cost") and clean and not host,"prefix settings")
         captures=[{} for _ in range(4)]
         configs={}
-        for arm in ((0,1,1,0,1,0,0,1) if clean and not full else (0,1)):
+        check(clean and not probe and not host,"diagnostic only")
+        reference={}
+        for arm in (0,1,1,0,1,0,0,1):
             api.verify()
             check(stamp(paths)==baseline,"assets")
             route=None if clean else folder/"decisions"
-            state={"span":35 if arm else 1,"scores":bytes(40960),"captures":[]}
+            state={"triple":arm,"span":35,"scores":bytes(40960),"captures":[]}
             args,child=api.trial(api.PROFILE,tasks[0][1],2447,4,swaps=96,profile_swaps=not clean,
                 profile_time=not clean,pool_mode=4,confidence="0.4",reuse=True,readback=not clean,pv=1 if clean else 2,
                 chunk_case=2,loans={},cap_ple=True,gate=2,report=1 if clean else 2,words=2,upload=2,
                 first_stage=2,extension=0,short=3,empty=7,server=(3,configs,None,1,route,1 if probe else arm),launch_only=True)
-            check(child.get("STRATA_ROW_GROUPED_SLOTS")== (None if arm or probe else "0"),"selector")
+            check(not probe and not host and child.get("STRATA_ROW_GROUPED_SLOTS") is None,"selector")
+            check(child.get("STRATA_ROW_BUSY_THREE")==("1" if arm else None),"busy triples")
             if probe and (arm or full):
                 route=folder/"prefix"
                 child["STRATA_ROW_ROUTE_FILE"]=str(route)
@@ -227,6 +284,7 @@ def run(api,tasks,paths,baseline,folder):
                     child["STRATA_ROW_PREFIX_PROBE"]="1"
                 if full:
                     child.update(STRATA_TRACE="1",STRATA_QWEN4_DECODE_WINDOWS="1")
+            check(child.get("STRATA_ROW_DECISIONS")=="1" and "STRATA_ROW_ROUTE_FILE" not in child,"buffer")
             start=int(time.time())
             with tempfile.TemporaryFile() as log:
                 p=subprocess.Popen(args,env=child,cwd=SOURCE/"terminal",stdin=subprocess.PIPE,
@@ -237,7 +295,7 @@ def run(api,tasks,paths,baseline,folder):
                     for line in p.stdout:
                         if line.startswith(b"READY "): break
                     else: raise RuntimeError("no READY")
-                    for position,index in enumerate((0,1,2,0)):
+                    for position,index in enumerate((0,)):
                         label,wire,expected=tasks[index]
                         print("launch",arm,label,p.pid,flush=True)
                         signal.alarm(540)
@@ -275,7 +333,7 @@ def run(api,tasks,paths,baseline,folder):
                                 probe_check(api,captures[position],route,data,err,position,full,arm)
                             else:
                                 check(b"ROWPREFIX " not in err,"probe leakage")
-                            measure(1 if probe else arm,position,label,expected,data,err,begin,first,done,arm)
+                            diagnose(arm,expected,data,err,reference)
                         else:
                             audit(api,state,route,label,expected,data,err,references[label])
                     p.stdin.write(b"QUIT\n")
