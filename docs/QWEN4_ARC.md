@@ -38287,3 +38287,83 @@ for each contrast. Check fixed vs original reproducibility
 independently as well as completion vs both. Require agreement
 across both screens on this build for any further qualification.
 No change to prior decisions. Retire on failure or end.
+
+##### Completion order replication results
+
+dc69f7d7a9 passed all 48 clean reply and work checks.
+Same setting digests and columns as Completion order results.
+
+    clean 2 0 regular 13109.8 11972.9 13.161808 11.93289 534733
+    clean 2 1 summary 12909.5 38515.5 12.937191 38.489554 889586
+    clean 2 2 ja 12912.7 35489.9 12.942117 35.462486 964722
+    clean 2 3 regular 12892.4 11090.6 12.922793 11.062498 528966
+    clean 1 0 regular 13077.0 10958.7 13.124955 10.922914 534733
+    clean 1 1 summary 12950.6 38477.0 12.978267 38.450937 889586
+    clean 1 2 ja 12912.5 35374.8 12.959606 35.329447 964722
+    clean 1 3 regular 12888.0 11108.2 12.917968 11.079991 528966
+    clean 0 0 regular 13135.8 10939.4 13.193973 10.893502 534733
+    clean 0 1 summary 12891.4 38754.7 12.919554 38.72818 889586
+    clean 0 2 ja 12888.2 35585.9 12.917455 35.558418 964722
+    clean 0 3 regular 12920.5 11105.4 12.950633 11.077091 528966
+    clean 0 0 regular 13060.2 10928.8 13.107901 10.893183 534733
+    clean 0 1 summary 12895.5 38646.6 12.923915 38.619828 889586
+    clean 0 2 ja 12895.1 35690.5 12.925021 35.662661 964722
+    clean 0 3 regular 12889.3 11087.0 12.919103 11.059041 528966
+    clean 1 0 regular 13078.3 10936.1 13.128768 10.898143 534733
+    clean 1 1 summary 12905.4 38553.9 12.93329 38.527771 889586
+    clean 1 2 ja 12903.5 35484.7 12.934479 35.455627 964722
+    clean 1 3 regular 12883.8 11128.0 12.914273 11.099822 528966
+    clean 2 0 regular 13080.0 10935.2 13.129053 10.898601 534733
+    clean 2 1 summary 12963.9 38755.3 12.99152 38.729398 889586
+    clean 2 2 ja 12929.1 35588.6 12.963987 35.555476 964722
+    clean 2 3 regular 12917.9 11157.0 12.948231 11.128834 528966
+    clean 0 0 regular 13078.1 10951.6 13.126285 10.915783 534733
+    clean 0 1 summary 12900.4 38605.9 12.928044 38.580033 889586
+    clean 0 2 ja 12895.5 35475.0 12.924988 35.447302 964722
+    clean 0 3 regular 12895.1 11083.2 12.925198 11.054754 528966
+    clean 2 0 regular 13091.3 10955.3 13.140638 10.918202 534733
+    clean 2 1 summary 12902.4 40038.3 12.93032 40.012212 889586
+    clean 2 2 ja 12917.2 35480.6 12.947584 35.452119 964722
+    clean 2 3 regular 12892.2 11106.7 12.923001 11.077945 528966
+    clean 1 0 regular 13086.6 10923.9 13.135736 10.887289 534733
+    clean 1 1 summary 12913.0 38729.7 12.941229 38.703343 889586
+    clean 1 2 ja 12921.6 35593.9 12.952866 35.564311 964722
+    clean 1 3 regular 12918.5 11104.5 12.948282 11.076435 528966
+    clean 1 0 regular 13070.1 10896.6 13.122923 10.856019 534733
+    clean 1 1 summary 12902.0 39043.2 12.929674 39.017104 889586
+    clean 1 2 ja 12950.0 35720.9 12.979573 35.693073 964722
+    clean 1 3 regular 12932.7 11127.1 12.962876 11.099021 528966
+    clean 2 0 regular 13107.4 11017.3 13.157574 10.979806 534733
+    clean 2 1 summary 12919.3 38835.1 12.958767 38.797516 889586
+    clean 2 2 ja 12907.0 35674.3 12.936855 35.64645 964722
+    clean 2 3 regular 12886.8 11701.5 12.917296 11.672759 528966
+    clean 0 0 regular 13044.2 10911.2 13.092697 10.874876 534733
+    clean 0 1 summary 12931.4 38865.2 12.960057 38.838723 889586
+    clean 0 2 ja 12925.1 43073.4 13.013785 42.986439 964722
+    clean 0 3 regular 12917.1 11131.4 12.947276 11.102981 528966
+
+    0 2 0 287.425 0 288.039 0 0.134 0.130
+    0 2 1 291.350 1 291.284 0 0.146 0.146
+    0 1 0 -3.925 2 -3.245 2 -0.012 -0.016
+    1 2 0 317.950 2 315.479 2 0.148 0.167
+    1 2 1 335.100 1 332.381 1 0.047 0.068
+    1 1 0 -17.150 2 -16.902 2 0.101 0.098
+    2 2 0 -1897.850 3 -1884.572 3 0.120 0.018
+    2 2 1 14.775 2 18.518 2 -0.042 -0.069
+    2 1 0 -1912.625 3 -1903.091 3 0.162 0.087
+    3 2 0 162.200 1 162.042 1 -0.063 -0.060
+    3 2 1 147.000 1 146.692 1 -0.065 -0.062
+    3 1 0 15.200 1 15.350 1 0.002 0.002
+
+Fixed vs original wins only two summary pairs. Completion
+vs original wins two summary pairs and loses both C++ mean
+guards. Completion vs fixed wins only one summary pair and
+two Japanese pairs and loses both C++ mean guards. All
+prompt and first T guards pass. Keep the 43073.4 ms Japanese
+control, 40038.3 ms summary and 11972.9/11701.5 ms C++
+completion samples. The long Japanese control accounts for
+most of the mean difference. No scheduler counters in these
+runs and no explanation inferred from prior delays. Neither
+single range schedule qualifies. Retain two ranges and move
+to short verifier service outside the split join. Preserve
+Marginal second results holds and failed screens.
