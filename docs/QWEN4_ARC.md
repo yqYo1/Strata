@@ -36977,3 +36977,26 @@ After the screen removed 19 files (177124828 bytes) from
 /tmp/strata-row-engine-1ur27a5j and retired the trial changes.
 Keep G25 panel and overlay for draft length and verifier cost
 diagnostics, opt reference and unified fallback.
+
+##### Decode window cost build
+
+The 16-window 0.3/0.5 adjustment in Adaptive confidence results
+added 210 ms on summary. Short gate timing results leave the
+cost of each width unresolved. Use a new local diagnostic on
+the MIT G25 serial row path. Record existing tw0..3 timestamps
+in memory and emit after decoding. Inter-end elapsed includes
+the prior exchange join, current preparation and verifier,
+commit and post-commit work. First starts at tw0. Neither
+post-commit nor preparation isolates deferred draft service.
+No kernel or policy change. Build private units with engine.py
+at pushed HEAD as in Short verifier gate loop build. Preserve
+panel and overlay. Review on error or after cost study.
+
+Use mixed serial grouped control only with Short gate timing
+settings. Two independent pairs observer off/on then on/off.
+Require identical target hashes, hits and draft totals, full
+time and row accounting. Allow 3% mean observer generation
+overhead per position for interpretation. No throughput
+ranking. Analyze by width and prior completed acceptance
+(recent 16 and expanding, cold until 16). Only compare
+observed prefixes. Short offers censor longer tails.
