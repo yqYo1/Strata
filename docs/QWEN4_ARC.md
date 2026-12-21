@@ -36591,3 +36591,12 @@ control checks, per-position workload gates and ranking as
 Decode exchange gain screen. Require repayment to improve
 weighted cost over matching r=0 and test that comparator
 separately if eligible. Stop on failure. Review at screen end.
+
+##### Bounded exchange audit
+
+a48218755f built /tmp/strata-row-engine-v50ssf5r. Strata
+167415856 66191b6d6e3c0f48c67c0b0ac1bb4dd922c6a4265f57c34e9289cd676d5cc87b
+and usage_replay
+112776 20a507ae4f2bf0bfa2f38b80fea43deb50a8961aeda292826104f411c81f31e8.
+Run Bounded exchange advance screen at published HEAD once.
+Local then grouped. No timing from audit.
