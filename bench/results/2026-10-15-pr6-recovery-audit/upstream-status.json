@@ -1,32 +1,32 @@
 {
   "schema": "strata-upstream-status-v3",
-  "queried_utc": "2026-12-19T06:20:37+00:00",
+  "queried_utc": "2026-12-21T06:16:45+00:00",
   "sole_upstream": "Niko1221/Strata",
   "skill": ".claude/skills/strata-upstream-sync/SKILL.md",
   "previous_observation": {
-    "queried_utc": "2026-12-17T06:32:07+00:00",
-    "observed_sha": "4f07a6b1821ddb9f367ed113d68341d7761b1ceb",
-    "status_commit": "8773422eeff6cb78b4994f36e7f51b2b3122c3f9"
+    "queried_utc": "2026-12-19T06:20:37+00:00",
+    "observed_sha": "eb6613fa60b2cf8ce565bd240950988ff67baf22",
+    "status_commit": "79e940e020e47ca99474ea70d6f0b17c427f7af7"
   },
-  "observed_sha": "eb6613fa60b2cf8ce565bd240950988ff67baf22",
+  "observed_sha": "69332f62ec804194c8c32070e49c8bf4610a96a8",
   "changed_since_previous_observation": true,
   "source_fetched": true,
   "fetch_command": "git fetch origin main",
   "remote_check": {
-    "command": "git ls-remote --symref origin HEAD refs/heads/main refs/tags/v0.2.34 'refs/tags/v0.2.34^{}'",
-    "observed_sha": "eb6613fa60b2cf8ce565bd240950988ff67baf22",
+    "command": "git ls-remote --symref origin HEAD refs/heads/main 'refs/tags/v0.2.36*'",
+    "observed_sha": "69332f62ec804194c8c32070e49c8bf4610a96a8",
     "matches_fetched_origin_main": true,
-    "checked_utc": "2026-12-19T06:20:37+00:00",
-    "tag": "v0.2.34",
-    "tag_object": "dcfc26ac607f8c44bc1d4879bd8611eaa8d5c231",
-    "peeled_tag_commit": "eb6613fa60b2cf8ce565bd240950988ff67baf22",
-    "commits_after_release_tag": 0,
+    "checked_utc": "2026-12-21T06:16:45+00:00",
+    "tag": "v0.2.36",
+    "tag_object": "b802dafd8f8e14648b9ee7516c162f3a3c2aac74",
+    "peeled_tag_commit": "498e83443241ed51e7054ce5c89dcd90406aa10f",
+    "commits_after_release_tag": 5,
     "latest_published_release_confirmed_by": "gh api repos/Niko1221/Strata/releases/latest",
-    "published_utc": "2026-12-18T07:00:04Z",
+    "published_utc": "2026-12-20T20:52:12Z",
     "previous_release": {
-      "tag": "v0.2.33",
-      "tag_object": "a3b36b2abbf273b4f13967bb8f6c8a4b9074c892",
-      "peeled_tag_commit": "4f07a6b1821ddb9f367ed113d68341d7761b1ceb"
+      "tag": "v0.2.34",
+      "tag_object": "dcfc26ac607f8c44bc1d4879bd8611eaa8d5c231",
+      "peeled_tag_commit": "eb6613fa60b2cf8ce565bd240950988ff67baf22"
     }
   },
   "new_interval": {
@@ -209,8 +209,8 @@
   "current_engine_source_commit": "59411e1de2edcf76739205b54ca2cfd7a6681339",
   "current_engine_sha256": "1b56f94c7434cc332ada4092bf6bb69b677bde1df10c049867e7c0884462c5d2",
   "current_engine_changed_by_check": false,
-  "next_check_utc": "2026-12-21T06:20:37+00:00",
-  "pending": "Review 316 commits and 375 paths from a88dd186 to 4f07a6b1 including the control and launcher changes. Check grouped expert layout eligibility before any trial. Review 170 commits and 310 paths since 7db50583, including follow-up cache replay, model downloads, explicit draft taps and settings. Keep the five SYCL changes separate from the pinned 0178 evaluation. Review 156 commits and 482 paths since v0.2.29, including terminal setup, CLI, web, settings and Qwen4 packaging. Benchmark unmodified SYCL and assess Q4S prefill and decode independently. Reconcile pending non-inference and per-component review through v0.2.29, preserving earlier incomplete results. The separate Qwen4 bring-up does not change or qualify the Flash-Next engine.",
+  "next_check_utc": "2026-12-23T06:16:45+00:00",
+  "pending": "Review 671 commits and 424 paths since v0.2.34 including service tiers, prompt cache keys and cancellation. Preserve open v0.2.34 GDN and service reviews. Review 316 commits and 375 paths from a88dd186 to 4f07a6b1 including the control and launcher changes. Check grouped expert layout eligibility before any trial. Review 170 commits and 310 paths since 7db50583, including follow-up cache replay, model downloads, explicit draft taps and settings. Keep the five SYCL changes separate from the pinned 0178 evaluation. Review 156 commits and 482 paths since v0.2.29, including terminal setup, CLI, web, settings and Qwen4 packaging. Benchmark unmodified SYCL and assess Q4S prefill and decode independently. Reconcile pending non-inference and per-component review through v0.2.29, preserving earlier incomplete results. The separate Qwen4 bring-up does not change or qualify the Flash-Next engine.",
   "legacy_upstream_clone_root": "Preserved the existing main checkout at 99f3dbd0b. Only remote-tracking refs were advanced.",
   "function_review": {
     "fork_revision": "21ad950a4cde54f57ab5f78d9318cca57631df91",
@@ -1016,8 +1016,7 @@
     "origin",
     "HEAD",
     "refs/heads/main",
-    "refs/tags/v0.2.34",
-    "refs/tags/v0.2.34^{}"
+    "refs/tags/v0.2.36*"
   ],
   "earlier_pending_intervals": [
     {

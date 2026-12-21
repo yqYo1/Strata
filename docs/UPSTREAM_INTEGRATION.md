@@ -16,14 +16,23 @@ records actual fetch and remote-ref observations, separately from integration.
 
 | Item | Recorded state |
 | --- | --- |
-| Last actual check | 2026-12-19 06:20:37 UTC / December 19 15:20:37 JST. Fetched main and verified HEAD, main and the release tag. |
-| Observed upstream | `eb6613fa60b2cf8ce565bd240950988ff67baf22` |
-| Published release at that check | v0.2.34 at `eb6613fa60b2cf8ce565bd240950988ff67baf22` |
-| Next check at the approximate 48-hour cadence | 2026-12-21 06:20 UTC / December 21 15:20 JST |
+| Last actual check | 2026-12-21 06:16:45 UTC / December 21 15:16:45 JST. Fetched main and verified HEAD, main and both tags. |
+| Observed upstream | `69332f62ec804194c8c32070e49c8bf4610a96a8` |
+| Published release at that check | v0.2.36 at `498e83443241ed51e7054ce5c89dcd90406aa10f`, five commits behind main |
+| Next check at the approximate 48-hour cadence | 2026-12-23 06:16 UTC / December 23 15:16 JST |
 | Current upstream Python/setup/control/server/API/CLI/Web import | Partial import from `146df3c4` plus individually tested ports, including GPU-list ordering, three server/Web fixes and offline DFlash2 pack readiness. Service and app changes remain open. |
 | Complete native function ledger and required-function port | Incomplete |
 | Unmodified, hardware-tuned upstream performance evaluation | Incomplete |
 | New inference adoption from this check | None |
+
+Since v0.2.34, 671 commits changed 424 paths without rename detection,
+including 181 engine, 103 terminal and 82 app paths. The v0.2.36.1
+tag peels to 5e99cab09dee, one commit behind main. The release API
+still returned v0.2.36. The engine/sycl tree remains 95cf0dd6b181.
+Keep NemoChonk outside scope. Review terminal service tier validation
+and standard usage reporting, prompt_cache_key routing removal,
+cancellation and memory notifications, settings and app changes.
+No ports or speed comparison in this check.
 
 The v0.2.33 to v0.2.34 interval has 247 commits and 382 paths
 without rename detection, including 124 engine, 139 terminal
