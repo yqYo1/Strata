@@ -37427,3 +37427,21 @@ usage_replay 104120 b0f8f452d96fd68870ab94b7fb34f0cb6a230f0057469892ec18c6e2ec00
 At pushed HEAD, control then paired kernel.
 
     STRATA_ROW_PAIRED_TRIAL=1 STRATA_ROW_MIXED_AUDIT=1 STRATA_ROW_OVERLAY=/home/yayoi/.local/share/strata-sycl/models/qwen4-35b-a3b/Unbound-Q4_K_M/row-mmap-bondn7mq STRATA_ROW_OBSERVER=/tmp/strata-row-engine-ht3tzlen STRATA_ROW_CAPACITY=common STRATA_ROW_COMPARE_DECAY=1 STRATA_ROW_USAGE_REPLAY=1 /usr/bin/python3 -IB bench/sycl/row_int/placement.py $(git rev-parse HEAD)
+
+##### Paired projection audit results and timing plan
+
+877cec2c4d MIXED PASS. Both short widths captured. All eight
+requests matched grouped work and replay states including
+target IDs, PP checks, short versus wide intermediate and
+output bits. Audit settings control and candidate.
+
+    bca48f09f468f3043cf8c27b86fa49cfc9ed55c953c80993ba3cb5af2c80fa39
+    9315921d4ab6201d43b2cae23edbffa4bdd633c600a5d3d42e30ae8bd403e3fd
+
+Same binary and command plus STRATA_ROW_MIXED_SPEED=1 at
+pushed HEAD. Same Short gate timing order 01101001, stop on
+guard failure. Complete all on timing loss. Compare generation
+and first T through DONE separately. Require faster mean and
+at least 3/4 wins on both clocks in each low workload with
+at most 1% mean loss each on both regular positions. PP separate.
+No general qualification from this screen.
