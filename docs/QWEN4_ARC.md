@@ -36177,3 +36177,11 @@ below 80 tok/s. Next replay early exchange caps against resident
 misses and completed draft acceptance during request transitions.
 No change to production defaults, fixed confidence or the outstanding
 qualification and discrepancy checks in Serial equal-size exchange results.
+
+##### Mixed serial artifact review
+
+After 60eb3082e4 verified 64e5814350 source and recipe, generated
+files and executable under lock. Retired /tmp/strata-row-engine-quc3r9bb
+(19 products, 177068348 bytes). Keep G25 panel, row overlay and
+stateful replay for cap comparisons. Retain opt and unified for
+dispatch checks. Review again at the cap decision.
