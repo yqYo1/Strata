@@ -36205,3 +36205,12 @@ requests, no increase on first or returning C++, and at most
 test. Isolate any losing mechanisms. No speed or route invariance
 claim from simulation. Stop on guard failure. Review products
 after screen or failure.
+
+##### Adaptation audit inputs
+
+ce480429d0 built /tmp/strata-row-engine-zpia8j1e. Strata
+167415856 af86c3a915d0d609878d7c8070036b80a1e3dbe353fe5f3804e0230fb1cd793e
+and usage_replay
+112776 5df732a9c585c29d2f4304022fb85dde918281ad963b7d2a53fd1ce966adbf58.
+Run Mixed request adaptation screen once at published HEAD
+with this manifest. Same control conditions as 7b401b15ea.
