@@ -37790,3 +37790,84 @@ checks. Stop on failure. No summing concurrent delays into
 wall time. This cannot attribute waiting to another process,
 or distinguish spin from useful work. Preserve original
 unobserved results. Review build at completion or failure.
+
+##### Host scheduler observation results
+
+4cb23cf3ed MIXED PASS, control settings as in Three-row
+CPU timing results. Host fields position, minor and major
+faults, first and last read costs ns. Sched fields position,
+name, CPU runtime and runnable delay ns, slices. Clean
+engine output columns as before, with host observer.
+
+    host 0 5087 0 827129 612405
+    sched 0 request 12489729199 1004779546 5375
+    sched 0 strata-pool-0 9600098659 3108516937 2615
+    sched 0 strata-pool-1 11462762268 1125433100 1222
+    sched 0 strata-pool-2 8744824226 3989466982 2850
+    sched 0 strata-pool-3 10958911976 1780301177 1461
+    sched 0 strata-pool-4 10805425548 1800573576 1349
+    clean 0 0 regular 13201.4 13553.9 13.252144 13.516146 534733
+    host 1 2949 0 679731 730086
+    sched 1 request 43978795374 3128521422 18066
+    sched 1 strata-pool-0 41467484513 4413273981 5292
+    sched 1 strata-pool-1 39638987608 6263637726 6538
+    sched 1 strata-pool-2 39889484754 6142919926 3812
+    sched 1 strata-pool-3 43934486699 1914641060 2246
+    sched 1 strata-pool-4 41375584397 4601032357 4392
+    clean 0 1 summary 12872.4 47147.9 12.900973 47.12121 889586
+    host 2 1002 0 622914 683107
+    sched 2 request 35057692786 1174366849 16862
+    sched 2 strata-pool-0 35052407830 1111383820 4315
+    sched 2 strata-pool-1 35864146074 298477829 1067
+    sched 2 strata-pool-2 35625618864 538677022 2443
+    sched 2 strata-pool-3 35782531984 379929293 1121
+    sched 2 strata-pool-4 36051427964 111440139 724
+    clean 0 2 ja 12893.3 36268.6 12.924093 36.239666 964722
+    host 3 539 0 601623 612144
+    sched 3 request 12464703104 682140269 5864
+    sched 3 strata-pool-0 9732704159 2806617321 1685
+    sched 3 strata-pool-1 6748677325 5636730849 2157
+    sched 3 strata-pool-2 11817164249 668006595 829
+    sched 3 strata-pool-3 10831663085 1577829224 1030
+    sched 3 strata-pool-4 11545303567 852815842 749
+    clean 0 3 regular 12986.5 13187.1 13.021949 13.153329 528966
+    host 0 953 0 806810 618625
+    sched 0 request 10644906246 249706641 5593
+    sched 0 strata-pool-0 10557983950 4957150 173
+    sched 0 strata-pool-1 10460087669 118953783 188
+    sched 0 strata-pool-2 10324387016 237963184 2182
+    sched 0 strata-pool-3 10493957292 68344419 547
+    sched 0 strata-pool-4 10523450930 38323156 342
+    clean 0 0 regular 13098.0 10947.3 13.147457 10.910051 534733
+    host 1 2944 0 815597 600762
+    sched 1 request 38234380146 609288830 15442
+    sched 1 strata-pool-0 38439829142 412020640 2992
+    sched 1 strata-pool-1 38539419659 311429983 2310
+    sched 1 strata-pool-2 38484579519 366270884 2895
+    sched 1 strata-pool-3 38742392518 108457605 835
+    sched 1 strata-pool-4 38579384794 271465098 2143
+    clean 0 1 summary 12887.5 38880.0 12.917788 38.8515 889586
+    host 2 1002 0 630889 611873
+    sched 2 request 34989340683 633090269 15918
+    sched 2 strata-pool-0 35338572838 251948584 2673
+    sched 2 strata-pool-1 35214306124 392088998 2089
+    sched 2 strata-pool-2 35454847701 135086758 1400
+    sched 2 strata-pool-3 35389779726 198987848 1444
+    sched 2 strata-pool-4 35308257852 280670375 2420
+    clean 0 2 ja 12887.2 35657.4 12.916757 35.629664 964722
+    host 3 539 0 795319 660505
+    sched 3 request 10834794870 252247039 4897
+    sched 3 strata-pool-0 10496011484 223137600 1911
+    sched 3 strata-pool-1 10686327842 33007024 377
+    sched 3 strata-pool-2 10645969083 72917601 687
+    sched 3 strata-pool-3 10711464535 7696071 98
+    sched 3 strata-pool-4 10645488007 73197829 748
+    clean 0 3 regular 12906.3 11119.0 12.936725 11.090545 528966
+
+No major faults. Both snapshots together under 1.5 ms for
+each request. Summary first T through DONE 47.121 vs 38.852 s.
+Maximum individual worker delay 6.264 vs 0.412 s. Returning
+regular 13.153 vs 11.091 s with maximum worker delay 5.637
+vs 0.223 s. Concurrent delays do not directly measure
+critical-path impact. Keep 43eb84828c for one immediate
+worker scheduling diagnostic on the control path only.
