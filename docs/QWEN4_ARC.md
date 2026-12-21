@@ -40314,3 +40314,28 @@ decision digests vs 95f8d82445, placement replay and agreement
 on demand, publication, routes, bonus and Brier vs 9585b2b9a0.
 Stop on failed check. No speed claim. Review products on stop
 or after separately planned speed trials.
+
+##### Split register rotation audit results and clean plan
+
+89102fddb4 MIXED PASS. Each arm matched all four requests
+on decisions, work, generated IDs, PP and CPU checks. Exact
+agreement with 9585b2b9a0 on 4 routes, 4 replay records,
+4 demand, 4 publication, 12 bonus and 16 Brier lines per arm.
+Split calls in request order 4976 15178 20951 4873 per arm.
+
+    settings 3 2 fed480cccc88b6092fa009e9a1b20a35b9bdf7cb757e7867305a173cd1f16671
+    settings 3 2 0db7f2a1c6bdc02e26f3aec79f7c4565aa5a36a249485e107f1b9ce8133deb9e
+    settings 3 2 216ea61c9785e88c7f4aa6e2d99a658354672191897820e8b0ea88b7fb78e3a0
+    settings 3 2 31d3f94f212f9233e0b1559c259474bbbd488fb09d89b372ebc9eabcee0cb3eb
+
+Same invocation at published HEAD plus STRATA_ROW_MIXED_SPEED=1.
+No observers. Blocks 0132 1203 2310 3021, independent processes,
+same four serial requests. Stop on guard failure including output
+or work, finish all on speed loss. Match within each block.
+Compare 1,2,3 to 0 and 3 to each individual. Require lower
+mean and >=3/4 wins on both generation and first T to DONE
+for each prose request, <=1% mean loss on both clocks at
+both C++ positions. Mean PP time and direct first T loss
+<=1% at each position. Advance a combined arm only if it also
+passes against both singles. Review after timing or error.
+No throughput qualification.
