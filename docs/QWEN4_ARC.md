@@ -38698,3 +38698,23 @@ row-v1 decode only, no PP, gate/up or grid changes. Rebuild
 all private objects via G25 engine.py at published HEAD
 as Serial prefix probe build. Review at failure or after
 wide reference, prefix and clean paired checks.
+
+##### Short decode correction load audit
+
+Build e4ae8aadc88465f1481ac530a4f4a2fff5b881a1 167475200 402d84172a74d06cd054300f66f9d413b44b9330b5e7677fc82025e262b97214.
+STRATA_ROW_MIXED_AUDIT=1 STRATA_ROW_OVERLAY=/home/yayoi/.local/share/strata-sycl/models/qwen4-35b-a3b/Unbound-Q4_K_M/row-mmap-bondn7mq STRATA_ROW_OBSERVER=/tmp/strata-row-engine-ms7uyo9s STRATA_ROW_CAPACITY=common STRATA_ROW_COMPARE_DECAY=1 STRATA_ROW_USAGE_REPLAY=1 /usr/bin/python3 -IB bench/sycl/row_int/placement.py $(git rev-parse HEAD).
+Grouped placement both arms. Control then STRATA_ROW_DOWN_SUMS=1.
+Require all eight requests including PP checks, T2/3 capture,
+exact packed and wide results, CPU replay, IDs, doorbell,
+draft, bonus, route and replay digests vs grouped 6eb3128688.
+Only then repeat 01 with STRATA_ROW_MIXED_SPEED=1 and
+STRATA_ROW_PREFIX_TEST=compare for both arms. Require
+all eight captures identical to f9e05da950. Only after both
+steps pass use STRATA_ROW_MIXED_SPEED=1 alone as prefix
+for clean 01101001. Require lower mean generation and
+first T to DONE and at least three of four adjacent wins
+each on both prose requests. Require at most 1% mean
+regression on both C++ positions for both clocks. Check
+prompt and first T mean regression within 1% per position.
+Stop at first error. Distinguish first and subsequent
+requests. Review on failure or end. No model adoption.
