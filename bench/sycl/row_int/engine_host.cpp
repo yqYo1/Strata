@@ -131,20 +131,6 @@ static void whole(void* data,int i) noexcept {
     rows(b,{i,0,b.jobs[i].nt});
 }
 
-// Decode-only whole jobs. Keep the reference worker for the pool audit.
-static void decode_quad(void* data,int i) noexcept {
-    auto& b=*static_cast<Batch*>(data);
-    auto& j=b.jobs[i];
-    if(j.nt!=4) return whole(data,i);
-    try {
-        decode::Workspace w;
-        float x[4*2048],y[4*2048];
-        for(int t=0;t<4;++t) std::memcpy(x+t*2048,j.nact[t],2048*sizeof(float));
-        decode::expert<4>({j.blob,Layout::stride(b.layer)},b.layer,rotations,x,y,w);
-        for(int t=0;t<4;++t) std::memcpy(j.out[t],y+t*2048,2048*sizeof(float));
-    } catch(...) { b.failed.store(true); }
-}
-
 static void scheduled(void* data,int i) noexcept {
     auto& b=*static_cast<Batch*>(data);
     rows(b,b.tasks[i]);
@@ -292,16 +278,7 @@ bool serve(cpu::ExpertPool& pool,int layer,cpu::ExpertJobMulti* jobs,int count) 
     batch.jobs=jobs;
     if(mode==4) {
         if(count<=3) split_columns(pool,batch,count,audit);
-        else if(count<6) pool.run_range(count,whole,&batch);
-        else {
-            static const bool quad=std::getenv("STRATA_ROW_BUSY_FOUR")!=nullptr;
-            pool.run_range(count,quad?decode_quad:whole,&batch);
-            if(quad && audit) {
-                int width4=0;
-                for(int i=0;i<count;++i) width4+=jobs[i].nt==4;
-                if(width4) std::fprintf(stderr,"ROWFOUR %d %d\n",layer,width4);
-            }
-        }
+        else pool.run_range(count,whole,&batch);
         if(audit && !batch.failed.load()) {
             for(int i=0;i<count;++i) batch.tasks[i]={i,0,jobs[i].nt};
             if(!compare(pool,batch,count,count)) return false;

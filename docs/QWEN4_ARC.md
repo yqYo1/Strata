@@ -40217,3 +40217,13 @@ one to three jobs. Revisit their repeated activation
 preparation across slices without a new barrier and
 measure separately from whole jobs. Preserve earlier
 proposal variation, divergence and full-model holds.
+
+##### Four-row comparison closure
+
+Verified a6c2ade8b0 inputs, recipe, products and 01ae061a2b
+manifest after 9cedad1814. Retired 19 files (177127993 bytes)
+under lock from /tmp/strata-row-engine-fkssv9lx. Restored
+private controllers and worker. Indexed both arms by position.
+Keep panel and overlay for split service, opt reference and
+unified fallback. Check Shared CPU split input results before
+any preparation changes.
