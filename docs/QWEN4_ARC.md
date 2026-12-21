@@ -36053,3 +36053,15 @@ grouped CPU work and move replay including carried usage,
 device table checks, matched per-prompt PP hashes, byte
 checks and full loan restoration. Stop on mismatch or fault.
 No timing inference. Inspect products on stop or end.
+
+##### Mixed serial replay scheduling
+
+de49aa1c21 stopped after regular control (1805 IDs, 5044
+applied, 96 pending, 226 publications). The independent
+replay requires no live strata, including its own waiting
+server. The controller closed PID 24856. Preserve that guard.
+Buffer four bounded route/log pairs per arm in memory,
+perform move and carried state checks in order after clean
+exit and before the next arm. Keep live reply, ownership,
+device and history checks. Repeat the full plan from scratch
+with the same 64e5814350 build and product manifest.

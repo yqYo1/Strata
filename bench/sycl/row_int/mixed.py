@@ -30,7 +30,6 @@ def audit(api, state, route, label, expected, data, log, reference):
     check((visits,total,hits)==(40*len(windows),int(d[10]),int(d[9])),"decoded route")
     initial=state["route_words"][:40960]
     startup=state.setdefault("startup",initial)
-    check(initial==state.get("after",startup),"prior pending exchanges and prompt refill")
     owners=lambda raw:{slot:i for i,slot in enumerate(memoryview(raw).cast("i")) if 0<=slot<first}
     old,current=owners(startup),owners(initial)
     check(changed==sum(old[i]!=current[i] for i in range(first)),"changed owners")
@@ -63,8 +62,7 @@ def audit(api, state, route, label, expected, data, log, reference):
     check(gpu==list(range(base+1,base+len(windows)+1)) and len(rows)==len(gpu)
           and rows[-1]==state.get("hits",0)+hits,"device counters")
     state.update(visits=gpu[-1],hits=rows[-1])
-    api.check_decay(state,log)
-    state.pop("route_words")
+    state["captures"].append((state.pop("route_words"),log))
     check(ids==expected and reference.setdefault("drafts",windows)==windows,"IDs and draft decisions")
 
 
@@ -78,7 +76,7 @@ def run(api,tasks,paths,baseline,folder):
             api.verify()
             check(stamp(paths)==baseline,"assets")
             route=folder/"decisions"
-            state={"span":35 if arm else 1,"scores":bytes(40960)}
+            state={"span":35 if arm else 1,"scores":bytes(40960),"captures":[]}
             args,child=api.trial(api.PROFILE,tasks[0][1],2447,4,swaps=96,profile_swaps=True,
                 profile_time=True,pool_mode=4,confidence="0.4",reuse=True,readback=True,pv=2,
                 chunk_case=2,loans={},cap_ple=True,gate=2,report=2,words=2,upload=2,
@@ -129,6 +127,11 @@ def run(api,tasks,paths,baseline,folder):
                     check(not re.search(r"gpu hang|gpu reset|devcoredump|xe 0000:05:00.0:.*(reset|wedged|\*error\*)",journal,re.I),"driver")
             api.verify()
             check(stamp(paths)==baseline,"assets")
+            for words,err in state.pop("captures"):
+                check(words[:40960]==state.get("after",state["startup"]),"prior pending exchanges and prompt refill")
+                state["route_words"]=words
+                api.check_decay(state,err)
+            api.verify()
     finally:
         signal.signal(signal.SIGALRM,prior)
     print("MIXED PASS",flush=True)
