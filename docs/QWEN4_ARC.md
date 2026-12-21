@@ -39717,3 +39717,133 @@ one. Both 43 comparisons passed vs each single. L5 44
 process two includes 143.77766 us. Retain that excursion.
 No mixed throughput claim. Retire standalone harness and
 move only to a separate decode dispatch trial.
+
+##### Six-job triple decode build
+
+Use the isolated 43eb84828c owned CPU worker and matching
+header from Contended row group results. Restrict to CPU
+layers with >=6 distinct jobs at dispatch and individual
+experts at exactly three entries. Keep four and five jobs,
+split dispatch, other row counts, placement, GPU and PP
+unchanged. Previous unrestricted failure stands. Switch
+STRATA_ROW_BUSY_THREE only for private A/B. Include actual
+selection and fallback. Rebuild G25 engine.py at published
+HEAD. Keep for grouped mixed audit of both arms then
+conditional clean timing. Review on failure or after timing.
+Require original IDs, CPU replay including changed jobs,
+bonus, placement state and PP checks. Reconcile layer and
+eligible job counts against routes. No adoption here.
+
+##### Six-job triple mixed audit
+
+e890404248761026d4e4155dc48b0917010d10d4 strata 167433056 ae436dd24756af59b1189478cf324de6d1b88e03af4abfb6c7991108e46eb275
+usage_replay 104120 b0f8f452d96fd68870ab94b7fb34f0cb6a230f0057469892ec18c6e2ec00ae7a
+STRATA_ROW_MIXED_AUDIT=1 STRATA_ROW_OVERLAY=/home/yayoi/.local/share/strata-sycl/models/qwen4-35b-a3b/Unbound-Q4_K_M/row-mmap-bondn7mq STRATA_ROW_OBSERVER=/tmp/strata-row-engine-o05mr7e4 STRATA_ROW_CAPACITY=common STRATA_ROW_COMPARE_DECAY=1 STRATA_ROW_USAGE_REPLAY=1 /usr/bin/python3 -IB bench/sycl/row_int/placement.py $(git rev-parse HEAD)
+
+Grouped reference then busy triples. C++, summary, Japanese,
+C++ in both processes. Same full audit as Concurrent decode
+job census. Require exact CPU reference, device, PP, position,
+draft, work, state and bonus results vs 9585b2b9a0. Reconcile
+each changed layer and eligible count. Require positive savings
+on both prose requests. Stop on error. Logical bytes only.
+
+##### Six-job triple audit results and speed gate
+
+fb53cfbc0a MIXED PASS. All eight output, PP, CPU and device
+checks passed. Both sets of route digests, replay fields and
+next state hashes, bonus counts, forecast scores, demand
+and publication counters exactly match 9585b2b9a0. Settings
+then changed calls, changed jobs, logical bytes avoided,
+remaining reads and bytes in request order.
+
+    settings 3 2 33f3312ad6c35e8d0948b2ea96a840f662042656bc11a9e7937ecf68ec7888a4
+    three 0 0 0 40394 76719714304
+    three 0 0 0 273080 516758781952
+    three 0 0 0 196195 371597101056
+    three 0 0 0 44594 84690317312
+    settings 3 2 bd5676cee220842033b9dd4eefd18f5e785b91d870ff22b0ffde4a016da3c96c
+    three 595 1022 1962201088 39372 74757513216
+    three 5457 8520 16247341056 264560 500511440896
+    three 2917 4157 7887468544 192038 363709632512
+    three 709 1343 2574018560 43251 82116298752
+
+Same pinned engine and invocation with STRATA_ROW_MIXED_SPEED=1
+at published HEAD. Run 01101001, four adjacent independent
+process pairs, same four serial requests each. Keep all samples.
+Require lower mean and >=3/4 wins for both generation and
+first T to DONE on each prose position. Allow at most 1%
+mean loss on each clock on both C++ positions. Require PP
+time and direct first T mean loss <=1% per position.
+Stop on correctness failure. Finish timing even if slower.
+Keep separate from overall targets. Review products at exit.
+
+##### Six-job triple speed stop
+
+16647074a2 stopped at process 3 request 1. Control and
+candidate settings then clean samples in Three-row CPU
+timing format. Incomplete comparison. No speed decision.
+
+    settings 3 1 3f2823d63a8597bb5df866f5361dbd517bbe0eed73c67ad766ee540549476e27
+    clean 0 0 regular 13066.5 10902.1 13.114736 10.86614 534733
+    clean 0 1 summary 12914.4 38665.3 12.942648 38.639199 889586
+    clean 0 2 ja 12882.8 35529.8 12.913361 35.501019 964722
+    clean 0 3 regular 12903.4 11074.6 12.933802 11.045927 528966
+    settings 3 1 717e94111714b0dccb0b171d967a90496d580b3e1e808e5d5d1e1ca883e8784e
+    clean 1 0 regular 13131.8 10900.6 13.181108 10.864013 534733
+    clean 1 1 summary 12933.8 38645.8 12.961519 38.619992 889586
+    clean 1 2 ja 12934.0 35462.5 12.963357 35.434981 964722
+    clean 1 3 regular 12890.5 11079.1 12.920397 11.050916 528966
+    settings 3 1 717e94111714b0dccb0b171d967a90496d580b3e1e808e5d5d1e1ca883e8784e
+
+Process 3 candidate C++ ID digest unchanged 9b3a1eb322ee68b23b719413ead6962de3a8a4da319722b23886a732eba34f6a
+1805 tokens, PP 13094.3 ms generation 10888.6 ms. Same
+1570 accepted and 235 windows but 1585 offered vs 1584,
+535515/582400 hits vs 534733/582080. ROWAUTO 235 225
+227 0 0 rules out a forced extra proposal on this run.
+One net additional row explains 320 additional lookups,
+not which decision differed. More hits than additional
+lookups implies other differences. Preserve failure.
+
+Same command with STRATA_ROW_MIXED_SPEED=1 at new pushed
+HEAD, identical binary, 01101001 first C++ request only.
+Add ordered routes and ROWRECENT to both after initial
+settings hash. Require exact IDs, initial slots, counts,
+layer and width coverage. Report any work difference,
+first window, layer and word (zero is width header),
+first changed history rows. Stop on integrity error.
+No speed claims. Review products on completion.
+
+##### Six-job triple ordered diagnostic
+
+71090625b3 MIXED PASS. Eight independent first C++ requests
+01101001. Both base settings digests match 16647074a2 before
+the two diagnostic switches. Every run has the same 1805
+IDs, 235 policy entries, 1570/1584, 9400 layer calls and
+534733/582080. All entries and ordered routes match the
+first control, with owner and route hashes
+49ce31d7a9e77001c34cb7310d5232382689fbbb1e984425d375b521fe25ef61
+e0b0054cae8fe051d188098a416fb8bbf5f5d6f19e55b32c249f182fd55aa613.
+Same hashes as first grouped C++ in 9585b2b9a0.
+
+Failure did not recur. In generated generate.cpp, policy
+extension follows choose_window. With no forced extension
+and the same accepted total, one plausible cause is a
+changed product of draft probabilities crossing 0.4
+(window_rule.hpp). Other changes to earlier decisions or
+state remain possible. Ordered history is absent for the
+failure. The same output does not prove the same taps.
+No rounding attribution, bug exclusion or adoption. Preserve
+the speed stop. Next capture pre-selection probabilities
+and decision history in a preallocated request-local buffer
+released after DONE without per-window logging, including
+the control. Check the first differing prefix before any
+further speed comparison. Preserve prior divergence holds.
+
+##### Six-job triple closure
+
+Verified e890404248 build inputs, recipe and products
+against fb53cfbc0a after dd5509906e. Retired 19 files,
+177116141 bytes under lock from /tmp/strata-row-engine-o05mr7e4.
+Restore worker, header and controllers. Retain G25 panel
+and overlay for buffered draft diagnostics, opt reference
+and unified fallback. Review after the diagnostic.
