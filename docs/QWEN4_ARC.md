@@ -38585,3 +38585,21 @@ after DONE. No control input or PP change. Rebuild engine_host,
 generate and all private consumers via G25 engine.py at pushed
 HEAD with the same overlay. Retain for matched prefix validation
 and cost check. Review on failure or after both.
+
+##### Serial prefix probe validation
+
+Build 2ff82e1a2191c489fa26f7cc0701af420ec685f1 167420064 9356c9a57d05188a5bc9d8e4b33272a24dd33746dceb23ff5d2eaf6145566ab4.
+STRATA_ROW_PREFIX_TEST=full STRATA_ROW_MIXED_SPEED=1 STRATA_ROW_MIXED_AUDIT=1 STRATA_ROW_OVERLAY=/home/yayoi/.local/share/strata-sycl/models/qwen4-35b-a3b/Unbound-Q4_K_M/row-mmap-bondn7mq STRATA_ROW_OBSERVER=/tmp/strata-row-engine-xxv7nlhs STRATA_ROW_CAPACITY=common STRATA_ROW_COMPARE_DECAY=1 STRATA_ROW_USAGE_REPLAY=1 /usr/bin/python3 -IB bench/sycl/row_int/placement.py $(git rev-parse HEAD).
+Use grouped slots for both arms. Full routes and LP2 then
+bounded routes plus LP2, both with decode window tracing.
+One mixed sequence each. Require every bounded route byte
+to match through the containing verification, selected row
+and width, winner and second ID, and logit gap within
+1.01e-6 of the difference of rounded log probabilities.
+Require prior output and work checks, reset across requests,
+stop on any failure. Only after success use cost in place
+of full with no LP or window tracing, off/on 01101001.
+Require same capture hashes and scores as validation and
+mean generation and first T to DONE overhead within 3%
+per position. Include file and observer tail separately.
+No speed attribution. Review after both or on failure.

@@ -135,7 +135,47 @@ def host_report(position,before,after,seconds):
         print("sched",position,name,*delta,flush=True)
 
 
-def measure(arm,position,label,expected,data,log,begin,first,done):
+def probe_check(api,record,route,data,log,position,full,arm):
+    """Compare one post-selection readback against the original greedy trace."""
+    ids=re.findall(rb"^T (\d+)$",data,re.M)
+    check(len(ids)>99,"prefix length")
+    raw=route.read_bytes()
+    if full:
+        windows=[tuple(map(int,m)) for m in re.findall(
+            rb"^strata qwen4 decode window: position=(\d+) generated=(\d+) width=(\d+) accepted=(\d+) committed=(\d+)$",log,re.M)]
+        lp=re.findall(rb"^LP (.+)$",data,re.M)
+        check(len(lp)==len(ids)==sum(w[4] for w in windows),"logit coverage")
+        j,=[i for i,w in enumerate(windows) if w[1]<=99<w[1]+w[4]]
+        end=40960+160*sum(1+8*w[2] for w in windows[:j+1])
+        _,first,other=lp[99].split()
+        best,x=first.split(b":")
+        runner,y=other.split(b":")
+        check(best==ids[99] and best!=runner and float(x)>float(y),"rank")
+        expected=(windows[j][2],99-windows[j][1],best,runner)
+        check(record.setdefault("expected",expected)==expected and
+              record.setdefault("lp",lp[99])==lp[99],"LP repeat")
+        record["gap"]=float(x)-float(y)
+        if not arm:
+            check(b"ROWPREFIX " not in log,"unexpected probe")
+            visits,entries,hits=api.decode_route_check(route,{})
+            check(visits==40*len(windows) and entries==sum(w[2]*320 for w in windows),"full routes")
+            record["prefix"]=raw[:end]
+            return
+        check(end==len(raw),"bounded length")
+    row,=re.findall(rb"^ROWPREFIX (.+)$",log,re.M)
+    width,index,chosen,best,x,runner,y=row.split()
+    gap=float.fromhex(x.decode())-float.fromhex(y.decode())
+    print("capture",position,len(raw),hashlib.sha256(raw).hexdigest(),row.decode(),
+          hashlib.sha256(b",".join(ids[:100])).hexdigest(),flush=True)
+    check(chosen==best==ids[99] and runner!=best and gap>0,"greedy winner")
+    if full:
+        check(expected==(int(width),int(index),best,runner) and
+              abs(gap-record["gap"])<=1.01e-6,"reference scores")
+        check(record["prefix"]==raw,"reference routes")
+    api.decode_route_check(route,record)
+
+
+def measure(selector,position,label,expected,data,log,begin,first,done,arm):
     line,=re.findall(rb"^DONE .+$",data,re.M)
     d=line.split()
     tokens=re.findall(rb"^T (\d+)$",data,re.M)
@@ -144,7 +184,7 @@ def measure(arm,position,label,expected,data,log,begin,first,done):
     digest=hashlib.sha256(b",".join(tokens)).hexdigest()
     print("result",arm,position,digest,line,flush=True)
     check(digest==expected and len(tokens)==int(d[1]) and d[5]==b"stop" and
-          d[2]==d[14]==b"32769" and d[8]==b"0" and int(d[9])==hits[arm][position] and
+          d[2]==d[14]==b"32769" and d[8]==b"0" and int(d[9])==hits[selector][position] and
           tuple(int(d[j]) for j in (6,7,10))==drafts[label],"prior reply and work")
     check(re.findall(rb"^REUSED .+$",data,re.M)==[b"REUSED 0"] and
           b"Q4 prefill calls=1 begin=0 count=32768 route=layer width=32768 chunk=4096 slots=1206 capacity=2296516608 refilled=1206\n" in log,
@@ -164,8 +204,13 @@ def run(api,tasks,paths,baseline,folder):
         clean=os.getenv("STRATA_ROW_MIXED_SPEED")=="1"
         host=os.getenv("STRATA_ROW_HOST_DIAGNOSTIC")=="1"
         check(not host or clean,"use clean engine settings for host diagnostics")
+        probe=os.getenv("STRATA_ROW_PREFIX_TEST")
+        full=probe=="full"
+        if probe is not None:
+            check(probe in ("full","cost") and clean and not host,"prefix settings")
+        captures=[{} for _ in range(4)]
         configs={}
-        for arm in ((0,1,1,0,1,0,0,1) if clean else (0,1)):
+        for arm in ((0,1,1,0,1,0,0,1) if clean and not full else (0,1)):
             api.verify()
             check(stamp(paths)==baseline,"assets")
             route=None if clean else folder/"decisions"
@@ -173,8 +218,15 @@ def run(api,tasks,paths,baseline,folder):
             args,child=api.trial(api.PROFILE,tasks[0][1],2447,4,swaps=96,profile_swaps=not clean,
                 profile_time=not clean,pool_mode=4,confidence="0.4",reuse=True,readback=not clean,pv=1 if clean else 2,
                 chunk_case=2,loans={},cap_ple=True,gate=2,report=1 if clean else 2,words=2,upload=2,
-                first_stage=2,extension=0,short=3,empty=7,server=(3,configs,None,1,route,arm),launch_only=True)
-            check(child.get("STRATA_ROW_GROUPED_SLOTS")== (None if arm else "0"),"selector")
+                first_stage=2,extension=0,short=3,empty=7,server=(3,configs,None,1,route,1 if probe else arm),launch_only=True)
+            check(child.get("STRATA_ROW_GROUPED_SLOTS")== (None if arm or probe else "0"),"selector")
+            if probe and (arm or full):
+                route=folder/"prefix"
+                child["STRATA_ROW_ROUTE_FILE"]=str(route)
+                if arm:
+                    child["STRATA_ROW_PREFIX_PROBE"]="1"
+                if full:
+                    child.update(STRATA_TRACE="1",STRATA_QWEN4_DECODE_WINDOWS="1")
             start=int(time.time())
             with tempfile.TemporaryFile() as log:
                 p=subprocess.Popen(args,env=child,cwd=SOURCE/"terminal",stdin=subprocess.PIPE,
@@ -191,6 +243,9 @@ def run(api,tasks,paths,baseline,folder):
                         signal.alarm(540)
                         first=done=None
                         before=after=None
+                        if full:
+                            check(wire.startswith(b"GEN 4096 temperature=0 "),"prefix wire")
+                            wire=wire.replace(b"temperature=0 ",b"temperature=0 logprobs=2 ",1)
                         begin=time.monotonic()
                         p.stdin.write(wire.removesuffix(b"QUIT\n"))
                         p.stdin.flush()
@@ -206,6 +261,8 @@ def run(api,tasks,paths,baseline,folder):
                             data.extend(line)
                             check(not line.startswith(b"ERR ") and len(data)<1<<22,"response")
                         else: raise RuntimeError(("no ROWEND",data[-300:]))
+                        if probe:
+                            print("tail",arm,position,round((time.monotonic()-done)*1e6),flush=True)
                         end=log.tell()
                         check(0<end-offset<1<<24,"log size")
                         err=os.pread(log.fileno(),end-offset,offset)
@@ -214,7 +271,11 @@ def run(api,tasks,paths,baseline,folder):
                         if clean:
                             if host:
                                 host_report(position,before,after,done-first)
-                            measure(arm,position,label,expected,data,err,begin,first,done)
+                            if probe and (arm or full):
+                                probe_check(api,captures[position],route,data,err,position,full,arm)
+                            else:
+                                check(b"ROWPREFIX " not in err,"probe leakage")
+                            measure(1 if probe else arm,position,label,expected,data,err,begin,first,done,arm)
                         else:
                             audit(api,state,route,label,expected,data,err,references[label])
                     p.stdin.write(b"QUIT\n")
