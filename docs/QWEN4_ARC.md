@@ -37774,3 +37774,19 @@ control PID 1449711 showed cumulative main runnable delay
 09:59:33. These cover process lifetime to observation.
 No per-request attribution or inference of a specific cause.
 Keep the same binary for a control-only scheduling diagnostic.
+
+##### Host scheduler observation
+
+After 601afee604 use 43eb84828c and the exact replication
+command plus STRATA_ROW_HOST_DIAGNOSTIC=1 under zsh at
+published HEAD, two independent grouped control processes,
+four serial requests each. No candidate or speed ranking.
+Record process minor and major faults and per-thread Linux
+schedstat runtime, runnable delay and slice counts between
+first T and DONE, request and five pool workers. Require
+stable identities, no counter regression, direct snapshot
+cost below 1% of the interval, prior work, IDs and safety
+checks. Stop on failure. No summing concurrent delays into
+wall time. This cannot attribute waiting to another process,
+or distinguish spin from useful work. Preserve original
+unobserved results. Review build at completion or failure.

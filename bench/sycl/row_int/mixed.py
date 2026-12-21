@@ -6,6 +6,7 @@ import signal
 import subprocess
 import tempfile
 import time
+from pathlib import Path
 from capture import SOURCE, check
 from sweep import stamp
 
@@ -66,6 +67,42 @@ def audit(api, state, route, label, expected, data, log, reference):
     check(ids==expected and reference.setdefault("drafts",windows)==windows,"IDs and draft decisions")
 
 
+def host_snapshot(pid):
+    """Read Linux counters without stopping the engine or touching its affinity."""
+    started=time.monotonic_ns()
+    proc=Path("/proc")/str(pid)
+    # Fields after comm begin at state (3). minflt and majflt are 10 and 12.
+    fields=(proc/"stat").read_text().rsplit(")",1)[1].split()
+    faults=(int(fields[7]),int(fields[9]))
+    counters={}
+    for directory in (proc/"task").iterdir():
+        try:
+            name=(directory/"comm").read_text().strip()
+        except FileNotFoundError:
+            continue  # transient exchange thread
+        if directory.name==str(pid):
+            name="request"
+        elif not name.startswith("strata-pool-"):
+            continue
+        check(name not in counters,"duplicate pool name")
+        run,delay,slices=map(int,(directory/"schedstat").read_text().split())
+        counters[name]=(directory.name,run,delay,slices)
+    check(set(counters)=={"request",*(f"strata-pool-{i}" for i in range(5))},"pool coverage")
+    return faults,counters,time.monotonic_ns()-started
+
+
+def host_report(position,before,after,seconds):
+    faults=[b-a for a,b in zip(before[0],after[0])]
+    check(min(faults)>=0,"process counter regression")
+    print("host",position,*faults,before[2],after[2],flush=True)
+    check(before[2]+after[2]<seconds*1e7,"host read cost above 1%")
+    for name,old in sorted(before[1].items()):
+        new=after[1][name]
+        delta=[b-a for a,b in zip(old[1:],new[1:])]
+        check(old[0]==new[0] and min(delta)>=0,"thread identity or counter regression")
+        print("sched",position,name,*delta,flush=True)
+
+
 def measure(arm,position,label,expected,data,log,begin,first,done):
     line,=re.findall(rb"^DONE .+$",data,re.M)
     d=line.split()
@@ -93,8 +130,11 @@ def run(api,tasks,paths,baseline,folder):
     references={label:{} for label,_,_ in tasks}
     try:
         clean=os.getenv("STRATA_ROW_MIXED_SPEED")=="1"
+        host=os.getenv("STRATA_ROW_HOST_DIAGNOSTIC")=="1"
+        check(not host or clean,"use clean engine settings for host diagnostics")
         configs={}
-        for arm in ((1,0,0,1,0,1,1,0) if clean else (0,1)):
+        check(host,"diagnostic only")
+        for arm in (0,0):
             api.verify()
             check(stamp(paths)==baseline,"assets")
             route=None if clean else folder/"decisions"
@@ -120,14 +160,19 @@ def run(api,tasks,paths,baseline,folder):
                         print("launch",arm,label,p.pid,flush=True)
                         signal.alarm(540)
                         first=done=None
+                        before=after=None
                         begin=time.monotonic()
                         p.stdin.write(wire.removesuffix(b"QUIT\n"))
                         p.stdin.flush()
                         data=bytearray()
                         for line in p.stdout:
                             if line==b"ROWEND\n": break
-                            if line.startswith(b"T ") and first is None: first=time.monotonic()
-                            if line.startswith(b"DONE "): done=time.monotonic()
+                            if line.startswith(b"T ") and first is None:
+                                first=time.monotonic()
+                                if host: before=host_snapshot(p.pid)
+                            if line.startswith(b"DONE "):
+                                done=time.monotonic()
+                                if host: after=host_snapshot(p.pid)
                             data.extend(line)
                             check(not line.startswith(b"ERR ") and len(data)<1<<22,"response")
                         else: raise RuntimeError(("no ROWEND",data[-300:]))
@@ -137,6 +182,8 @@ def run(api,tasks,paths,baseline,folder):
                         offset=end
                         check(not re.search(rb"validation.*error|checksum mismatch|device lost",err,re.I),"engine")
                         if clean:
+                            if host:
+                                host_report(position,before,after,done-first)
                             measure(arm,position,label,expected,data,err,begin,first,done)
                         else:
                             audit(api,state,route,label,expected,data,err,references[label])
