@@ -39050,3 +39050,24 @@ windows via verified fourth matches. Keep prior full width
 cost until next full verification. Limited recovery if costs
 shift without new full samples. Build at pushed HEAD with
 engine.py and retained overlay. Review on error or after trial.
+
+##### Fourth proposal live comparison
+
+63832511fe6170334517485fd5a7b63cc627fca5 strata 167420360 43fd992eb5e867b52bc9c3487f453e41fbb2b0595ab74d80d88ae5132c1e296c
+STRATA_ROW_MIXED_AUDIT=1 STRATA_ROW_OVERLAY=/home/yayoi/.local/share/strata-sycl/models/qwen4-35b-a3b/Unbound-Q4_K_M/row-mmap-bondn7mq STRATA_ROW_OBSERVER=/tmp/strata-row-engine-8ufstn5a STRATA_ROW_CAPACITY=common STRATA_ROW_COMPARE_DECAY=1 STRATA_ROW_USAGE_REPLAY=1 /usr/bin/python3 -IB bench/sycl/row_int/placement.py $(git rev-parse HEAD)
+
+At pushed HEAD compare grouped control and STRATA_ROW_TRIM=1
+in that order. Require exact prior target IDs, PP checks,
+packed and CPU reference, exchange and placement replay,
+and independent past-only policy replay including time and
+hit totals. Dynamic schedules allow changed prose drafts
+and downstream residency. Keep other settings identical.
+Audit times include validation overhead so zero trims there
+do not disqualify clean tests. Only after audit passes run
+the same command prefixed STRATA_ROW_MIXED_SPEED=1 in order
+01101001. Require actual trims on both prose workloads,
+lower mean and at least 3/4 paired wins on each for both
+generation and first T through DONE. Guard both clocks for
+C++ and prompt and first T for each position within 1% mean
+regression. Preserve individual draft and residency totals.
+Stop on any error. No adoption. Review on failure or end.
