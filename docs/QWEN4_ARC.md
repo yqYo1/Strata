@@ -38777,3 +38777,13 @@ prose trials. Retain original down projection. No physical
 traffic or register attribution. A future input reuse trial
 should measure load and compute overlap separately. Preserve
 the 1804 stop and other route, quality and model holds.
+
+##### Short correction artifact review
+
+Verified e4ae8aadc8 source, recipe, generated files and
+executable against e927ac4427 after 4a094c9675. Removed
+19 files (177191221 bytes) under lock from
+/tmp/strata-row-engine-ms7uyo9s. Restored original kernels
+and prefix diagnostic. CSV separates positions and arms.
+Keep G25 panel and overlay for short verifier tuning,
+opt reference and unified fallback.

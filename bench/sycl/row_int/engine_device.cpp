@@ -117,15 +117,11 @@ void grouped(sycl::queue& q,int layer,int n,const unsigned long long* gp,const i
             if(*v<'0' || *v>'3' || v[1]) throw std::runtime_error("short projection mask");
             return *v-'0';
         }();
-        static const bool preload=std::getenv("STRATA_ROW_DOWN_SUMS")!=nullptr;
-        if(preload && !(mask&2)) throw std::runtime_error("short down required");
-        if(!layer && audit_words())
-            std::fprintf(stderr,"ROWSUMS %d %d\n",n,int(preload && (n==2 || n==3)));
         if(!layer && audit_words())
             std::fprintf(stderr,"ROWSHORT %d %d\n",n,(n==2 || n==3)?mask:0);
         auto run=[&]<bool input_words,bool down_words>() {
             decode::grouped<true,input_words,true,down_words>(
-                q,layer,n,plan,staged,b->signs,x,mem,out,b->status,mask,preload);
+                q,layer,n,plan,staged,b->signs,x,mem,out,b->status,mask);
         };
         switch(decode_words()) {
         case 0: run.operator()<false,false>(); break;
