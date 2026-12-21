@@ -42,7 +42,7 @@ def audit(api, state, route, label, expected, data, log, reference):
         accepted+=a
         offered+=width-1
     check((emitted,accepted,offered)==(len(tokens),int(d[6]),int(d[7])),"draft totals")
-    api.verify_policy(log,windows,3,len(windows),2,{},early=state["early"])
+    api.verify_policy(log,windows,3,len(windows),2,{})
     steps=[tuple(map(int,v.split())) for v in re.findall(rb"^ROWRECENT (.+)$",log,re.M)]
     decay=[(int(i),float(v)) for i,v in re.findall(rb"^ROWDECAY (\d+) ([.\d]+)$",log,re.M)]
     check(decay==[(i,0.98 if i>=16 and not high else 0.7)
@@ -71,8 +71,6 @@ def measure(arm,position,label,expected,data,log,begin,first,done):
     d=line.split()
     tokens=re.findall(rb"^T (\d+)$",data,re.M)
     hits=((530276,881228,957492,524499),(534733,889586,964722,528966))
-    if os.getenv("STRATA_ROW_EARLY_TRIAL")=="1":
-        hits=(hits[1],(534733,961541,968387,528966))
     drafts={"regular":(1570,1584,582080),"summary":(1784,2718,1224640),"ja":(1653,2608,1199040)}
     digest=hashlib.sha256(b",".join(tokens)).hexdigest()
     check(digest==expected and len(tokens)==int(d[1]) and d[5]==b"stop" and
@@ -99,14 +97,12 @@ def run(api,tasks,paths,baseline,folder):
             api.verify()
             check(stamp(paths)==baseline,"assets")
             route=None if clean else folder/"decisions"
-            trial=os.getenv("STRATA_ROW_EARLY_TRIAL")=="1"
-            state={"span":35 if arm or trial else 1,"early":bool(arm and trial),"scores":bytes(40960),"captures":[]}
+            state={"span":35 if arm else 1,"scores":bytes(40960),"captures":[]}
             args,child=api.trial(api.PROFILE,tasks[0][1],2447,4,swaps=96,profile_swaps=not clean,
                 profile_time=not clean,pool_mode=4,confidence="0.4",reuse=True,readback=not clean,pv=1 if clean else 2,
                 chunk_case=2,loans={},cap_ple=True,gate=2,report=1 if clean else 2,words=2,upload=2,
                 first_stage=2,extension=0,short=3,empty=7,server=(3,configs,None,1,route,arm),launch_only=True)
-            check(child.get("STRATA_ROW_GROUPED_SLOTS")== (None if arm or trial else "0"),"selector")
-            check(child.get("STRATA_ROW_EARLY_CAP")==("1" if state["early"] else None),"early cap")
+            check(child.get("STRATA_ROW_GROUPED_SLOTS")== (None if arm else "0"),"selector")
             start=int(time.time())
             with tempfile.TemporaryFile() as log:
                 p=subprocess.Popen(args,env=child,cwd=SOURCE/"terminal",stdin=subprocess.PIPE,

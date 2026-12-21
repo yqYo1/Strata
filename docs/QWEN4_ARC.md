@@ -36365,3 +36365,12 @@ since the last scheduled exchange without new GPU readbacks.
 Require route-level agreement before speed. Keep qualification
 and discrepancy holds from Serial equal-size exchange results.
 No deployment or confidence change.
+
+##### Early cap artifact review
+
+Verified 9e2a9d81b5 recipe, generated sources and manifest
+under lock after 25877651e6. Removed /tmp/strata-row-engine-7jd6_0lm
+19 products 177068476 bytes. Restore 368bd6cecb controls and
+recover experimental inputs from Git. Keep panel and overlay for
+miss-based admission. Retain opt and unified dispatch controls.
+Review at next admission decision.

@@ -17,7 +17,7 @@ from observe import MODEL, PROFILE, WORK, assets, launch, request
 from run import ROOT, git
 from sweep import OVERLAY, READY, stamp
 
-REV="9e2a9d81b5d3ecdde0f4914a0c0ae6eeab39a448"
+REV="64e581435071b8f12f6607bfb2a7ad4b08383b20"
 PRODUCTS={
   "elementwise.dp.cpp": [
     56917,
@@ -25,7 +25,7 @@ PRODUCTS={
   ],
   "elementwise.dp.o": [
     345216,
-    "04bc05f8fd68508efb662b6e1e770398179d88a1dabe4b93aa5697238e8c2625"
+    "434c48f320578055b99246bae63490b9b7865b1893d41ad02b3d88e7e9dca83a"
   ],
   "engine_device.o": [
     330368,
@@ -49,15 +49,15 @@ PRODUCTS={
   ],
   "expert_source.o": [
     477784,
-    "20652f54e59ca8a36e289a4364d242d05f88c9df54d39fd8735631f2a3ccfac4"
+    "0d301eef48250922510b4ebaa2ff78a052c48ae5a7484bafbfba03d1d3c2aed9"
   ],
   "generate.cpp": [
     1018690,
     "1288484783034724da4aeb3779611dfd0d4efc0bde1bfa2aa0c79f32b6afb3e8"
   ],
   "generate.o": [
-    2386824,
-    "873a17a19e7400892433b3fa14bd15c7cca0cbd2bf3ade0cb7a5cba31c692df0"
+    2386696,
+    "0e19153bd0a6ebe96d83e0ef42b0b2d5605ce7b913202f8ffaaae531bac429c4"
   ],
   "prefill.cpp": [
     509685,
@@ -65,7 +65,7 @@ PRODUCTS={
   ],
   "prefill.o": [
     1425696,
-    "31d87357efd191f13cdf9f3af7dd751ed3d00f0e0f4c065d8135d9ffc4351d5f"
+    "c1a64bd59347ac27ff6ad2becdc74e68e4b4812f4c05f1d86841e102bcda4cc6"
   ],
   "qsa_prompt_attn_esimd.dp.cpp": [
     47880,
@@ -73,11 +73,11 @@ PRODUCTS={
   ],
   "qsa_prompt_attn_esimd.dp.o": [
     724064,
-    "02af5a2e1d3b68b2fbf37121fa36c19722466b39a2769d4026b168bb19742f8f"
+    "0e80fe427a0ea182e70b6f22ef814cef05af4c616d96b51a0a2ab04ff0558756"
   ],
   "strata": [
     167415856,
-    "f56c811057b7965f7eb7160d434503d7d74ecd34c3a820165e5e46bb46bdd3aa"
+    "0e64d0ff74fe29db2c1f863554fcb5c8cc01c7feefd0e99c010021d31006d3d9"
   ],
   "sweep.o": [
     588704,
@@ -93,7 +93,7 @@ PRODUCTS={
   ],
   "verify.o": [
     949432,
-    "301eb71442b56ac2eed771fb6df57919aaf0908d61e28b19389765e2dcbc5205"
+    "ac3f7428e8296a2a5452f66846e13221b45fb9428051c0744c052caffdd7fd7b"
   ]
 }
 
@@ -323,10 +323,6 @@ def trial(profile,wire,cache=None,adapt=0,audit=False,native=False,swaps=96,prof
             child["STRATA_ROW_GROUPED_SLOTS"]="0"
         if launch_only:
             child["STRATA_ROW_MIXED_AUDIT"]="1"
-            if os.getenv("STRATA_ROW_EARLY_TRIAL")=="1":
-                child.pop("STRATA_ROW_GROUPED_SLOTS",None)
-                if adaptive:
-                    child["STRATA_ROW_EARLY_CAP"]="1"
         if grouped_trial and record_path:
             child["STRATA_QWEN4_RES_CHECK"]="1"
         if adaptive is not None:
@@ -681,7 +677,7 @@ def regular(japanese=False):
 
 
 
-def verify_policy(log,windows,arm,n,report,loans,early=False):
+def verify_policy(log,windows,arm,n,report,loans):
     record,=re.findall(rb"^ROWAUTO (.+)$",log,re.M)
     print("auto",record.decode(),flush=True)
     steps=[tuple(map(int,v.split())) for v in re.findall(rb"^ROWRECENT (.+)$",log,re.M)]
@@ -699,7 +695,7 @@ def verify_policy(log,windows,arm,n,report,loans,early=False):
         h,t=map(sum,zip(*history[-16:]))
         high=i>=8 and h>=4*min(16,i) and h*20>=17*t
         every=1 if arm>=1 and high else 4
-        cap=96 if (arm>=2 and high) or (early and 16<=i<=128) else 16
+        cap=96 if arm>=2 and high else 16
         due=i%every==0
         high_count+=high
         scheduled+=due
