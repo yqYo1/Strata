@@ -39271,3 +39271,69 @@ STRATA_ROW_MIXED_SPEED=1 STRATA_ROW_MIXED_AUDIT=1 STRATA_ROW_OVERLAY=/home/yayoi
 
 Repeat Same prefix comparison at pushed HEAD, same order,
 coverage, correctness and stopping rules. No speed claim.
+
+##### Complete tail pair results
+
+a655b8b658 passed all eight requests. All prior target IDs,
+draft and canonical residency totals matched. Across 1237
+positions in each process, no differing common argmax, expert
+set or order, and job counts matched across orders. Both
+history restores fixed this diagnostic. This does not establish
+full state equality, or explain previous production differences.
+Additional calls and drains preclude throughput interpretation.
+
+Positions give request, arm, count, ordered position/width
+digest. Paired rows give request, natural T, step (0 first,
+1 immediate repeat), count, mean wall ms shorter and full,
+then mean full minus shorter for wall, notification wait,
+pool, worker interval within pool, CPU jobs and CPU entries,
+then median wall delta and number of positive wall deltas.
+Never sum worker and pool. The first probes include cold
+graph effects. C++ T3/T5 have only four/one observations.
+
+    settings 3 1 c02398bef1a7b5276b940eccf6e2c086d900bef41198caffa5a2d46bb52f5139
+    positions 0 0 227 44c2be39989cebc0a246cfdf6ed8960c46cf25d5201ffda055fa2c0094390cb3
+    positions 1 0 412 4559c126b6ffff6da0ad07ef97fc5cafe431b17a7a182b27654a5cfdb3a16906
+    positions 2 0 371 f2c2935981faa047a77d3baf7a6fa2aad155e6c337e525281900270a6886bd0f
+    positions 3 0 227 44c2be39989cebc0a246cfdf6ed8960c46cf25d5201ffda055fa2c0094390cb3
+    settings 3 1 9bd3cd95b3509c206d0cee07dd915eeae46d89a7b64ee8abda16ca590242880b
+    positions 0 1 227 44c2be39989cebc0a246cfdf6ed8960c46cf25d5201ffda055fa2c0094390cb3
+    paired 0 3 0 4 25.1538 52.34085 27.18706 17.68391 4.04373 3.98478 69.75 121.25 5.70873 4
+    paired 0 3 1 4 25.31063 32.78074 7.47011 0.93551 3.81924 3.77447 69.75 121.25 5.63494 4
+    paired 0 5 0 1 36.66935 51.71906 15.04971 2.05893 4.48651 4.4813 94 132 15.04971 1
+    paired 0 5 1 1 35.76194 53.40658 17.64464 2.00489 5.05459 4.96104 94 132 17.64464 1
+    paired 0 8 0 222 34.01889 36.2315 2.21261 1.23195 0.95996 0.92136 17.27928 24.54505 2.01252 221
+    paired 0 8 1 222 33.92666 36.26596 2.33929 1.22812 1.06962 1.03137 17.27928 24.54505 2.02277 220
+    positions 1 1 412 4559c126b6ffff6da0ad07ef97fc5cafe431b17a7a182b27654a5cfdb3a16906
+    paired 1 3 0 257 23.48213 27.96407 4.48194 1.05351 3.4039 3.36146 58.11284 88.94163 3.8308 256
+    paired 1 3 1 257 23.41306 27.91969 4.50663 1.07522 3.41825 3.37483 58.11284 88.94163 3.63224 257
+    paired 1 5 0 95 31.82529 36.48271 4.65742 1.919 2.75348 2.70547 48.85263 86.13684 4.30933 94
+    paired 1 5 1 95 31.61111 36.58075 4.96964 2.01988 2.92487 2.86297 48.85263 86.13684 4.52909 94
+    paired 1 8 0 60 48.5475 51.64157 3.09406 1.26921 1.80483 1.75718 42.33333 82.86667 3.19053 57
+    paired 1 8 1 60 47.82227 52.10153 4.27926 1.28193 2.96957 2.92917 42.33333 82.86667 3.74012 60
+    positions 2 1 371 f2c2935981faa047a77d3baf7a6fa2aad155e6c337e525281900270a6886bd0f
+    paired 2 3 0 223 20.68302 24.0282 3.34518 0.95017 2.37332 2.33066 39.07623 56.26457 3.21856 222
+    paired 2 3 1 223 20.68434 23.9883 3.30396 0.94277 2.35667 2.31334 39.07623 56.26457 3.09257 222
+    paired 2 5 0 64 28.8522 33.07817 4.22597 1.83236 2.36749 2.31915 40.625 63 4.03228 63
+    paired 2 5 1 64 28.64506 33.12777 4.48271 1.87276 2.57839 2.52758 40.625 63 4.15919 64
+    paired 2 8 0 84 43.13597 46.43513 3.29916 1.24155 2.05374 2.00328 36.15476 59.95238 3.17819 84
+    paired 2 8 1 84 43.14149 46.40123 3.25973 1.29468 1.9263 1.88677 36.15476 59.95238 3.00754 84
+    positions 3 1 227 44c2be39989cebc0a246cfdf6ed8960c46cf25d5201ffda055fa2c0094390cb3
+    paired 3 3 0 4 27.81265 33.93955 6.12689 1.10024 5.01092 4.96811 85.5 163.5 5.68225 4
+    paired 3 3 1 4 27.84139 35.01624 7.17485 1.10912 6.03278 5.98762 85.5 163.5 7.61889 4
+    paired 3 5 0 1 38.22522 44.84659 6.62137 1.99759 4.58564 4.55317 108 146 6.62137 1
+    paired 3 5 1 1 37.33332 45.92235 8.58903 1.97987 6.58168 6.54276 108 146 8.58903 1
+    paired 3 8 0 222 34.67006 36.98612 2.31606 1.28132 1.01223 0.97376 18.08559 26.94595 2.05334 220
+    paired 3 8 1 222 34.59251 36.87639 2.28388 1.22863 1.04446 0.99843 18.08559 26.94595 2.0407 219
+
+At natural T5 first probes, removing a proposal saves
+4.657/4.226 ms on summary/Japanese vs unmatched elapsed
+differences around 6.0/5.6 ms. The latter also include
+non-verifier time. At 48/94 and 31/64 full hits excluding
+termination, losing a proposal at prior 13.4/12.7 ms per
+token costs roughly 6.8/6.2 ms. Consistent with retaining
+the fourth. T3 minus T2 costs 4.482/3.345 ms, of which
+3.361/2.331 ms in CPU execution with 58/39 extra CPU jobs.
+No DRAM or GPU saturation inference. Prioritize reducing
+CPU expert work per short verification and compare clean
+generation separately. No change to open qualification holds.
