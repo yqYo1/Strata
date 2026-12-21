@@ -36846,3 +36846,12 @@ on independent routes. No task identifiers. Move beyond
 placement to verifier costs for the remaining gap to 150.
 Keep qualification and discrepancy holds in Miss-gated
 timing results. Retire this build.
+
+##### Bounded exchange artifact review
+
+Verified eaaa624a31 build inputs, generated sources and exact
+products after e687158da0 under lock. Retired
+/tmp/strata-row-engine-4l1hcuwq (19 products 177074767 bytes).
+Restore 4f03bb3a94 controls. Retain panel and overlay for
+verifier and sustained demand checks. Retain opt and unified
+dispatch controls. Review at next verifier decision.

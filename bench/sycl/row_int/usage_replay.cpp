@@ -33,8 +33,6 @@ void simulate(Table slots,const std::vector<Visit>& visits,int span,Scores usage
     std::vector<Choice> choices;
     long long payload=0,transfers=0;
     int jobs=0,reads=0,misses=0,swaps=0;
-    const bool advance=mixed && span==35 && std::getenv("STRATA_ROW_ADVANCE");
-    int balance=0;
     int cross=0,split=0,whole=0;
     long long rounds=0,peak_sum=0;
     std::array<long long,layers> volume{};
@@ -95,15 +93,7 @@ void simulate(Table slots,const std::vector<Visit>& visits,int span,Scores usage
         }
         peak_sum+=peak;
         std::sort(choices.begin(),choices.end(),[](auto a,auto b){return a.gain>b.gain;});
-        int n=std::min(visit.limit,int(choices.size()));
-        if(advance && low && visit.limit==16) {
-            int qualified=0;
-            for(const auto& c:choices) qualified+=c.gain>=6.f;
-            if(w<128) n=std::max(n,std::min({qualified,96,1552-balance}));
-            else n=std::min(n,std::max(qualified,16-std::min(8,balance)));
-            balance=std::max(0,balance+n-16);
-            check(balance<=1536);
-        }
+        const int n=std::min(visit.limit,int(choices.size()));
         if(n!=int(visit.moves.size())) {
             std::fprintf(stderr,"move count %d got %d expected %zu\n",w,n,visit.moves.size());
             std::abort();
@@ -148,8 +138,7 @@ int main() {
         v.high=read_word();
         v.limit=read_word();
         int moves=read_word();
-        const bool flexible=span==35 && v.limit==16 && std::getenv("STRATA_ROW_ADVANCE");
-        check(moves>=0 && moves<=(flexible ? 96 : v.limit) && v.limit<=96);
+        check(moves>=0 && moves<=v.limit && v.limit<=96);
         for(int i=0;i<moves;++i) v.moves.push_back({read_word(),read_word(),read_word(),read_word()});
         int layer=0;
         for(auto& route:v.routes) {
