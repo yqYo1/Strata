@@ -40253,3 +40253,50 @@ processes. Require same vs 1 for either endpoint and vs
 both endpoints for combined. Rank by worst mean ratio vs
 0. Only split-worker integration eligible. Component times
 exclude dispatch of experts and cannot qualify inference.
+
+##### Register tiles component results
+
+8ed5605aa8 both processes passed bit checks. Verified then
+retired /tmp/strata-rotate-d8sgv8pv/component (137480 bytes
+41908c954eb779aaaef2b183a56c885010bae92664e79937e3ded38685860dc5).
+K, arm, rounded mean and median, individual ns per synchronized
+group of six transforms, ordered within arm. Process one
+then two. Synthetic inputs only.
+
+    2048 0 3307 3318 3057.2959 3554.1808 3081.597 2963.8519 3590.3207 3596.1104
+    2048 1 1543 1487 1490.7756 1951.4412 1483.4364 1413.5868 1489.944 1429.673
+    2048 2 1215 1180 1211.7965 1367.5601 1180.9742 1178.4867 1179.5801 1174.5266
+    2048 3 1383 1368 1538.8925 1378.7323 1311.5781 1374.9678 1336.2817 1360.1818
+    2048 4 1091 1084 1103.5188 1093.1049 1070.1918 1058.3751 1074.9493 1148.0375
+    512 0 912 911 1088.455 821.064 1033.2411 1000.0952 799.2955 727.5992
+    512 1 439 444 464.5155 431.1163 457.0956 431.3878 468.2225 383.4619
+    512 2 279 277 277.8453 275.3944 294.5015 275.1486 301.3333 250.7203
+    512 3 311 319 321.3429 334.7079 330.7478 307.3418 317.1356 257.2242
+    512 4 256 253 241.774 264.8424 261.4032 244.9539 245.147 277.5776
+    2048 0 3124 3034 3617.6328 3001.896 3019.0769 3067.234 2988.4111 3048.1564
+    2048 1 1457 1437 1660.3861 1433.7517 1387.2798 1443.7657 1379.5969 1439.5255
+    2048 2 1222 1212 1266.6179 1244.3567 1213.9098 1199.1543 1210.3682 1200.5192
+    2048 3 1368 1338 1449.0416 1328.6979 1348.0507 1328.0264 1450.8933 1300.7031
+    2048 4 1072 1066 1045.4884 1081.0619 1015.4695 1087.7444 1051.5201 1149.8231
+    512 0 869 838 751.7927 730.3816 654.1478 1083.9054 1068.3683 925.1505
+    512 1 407 430 424.8914 309.4259 380.4362 455.9789 435.5327 434.5652
+    512 2 286 288 243.4899 332.4172 250.1931 287.4032 313.7224 288.038
+    512 3 294 299 281.8654 251.4871 264.8131 317.0844 319.4178 327.7283
+    512 4 240 242 235.5758 229.062 244.9282 247.439 241.8033 243.0973
+
+Arm 4 fastest for both K by worst mean ratio, passing
+all individual and combined gates. K2048 mean ratios
+0.330/0.343, K512 0.281/0.276. No DDR or model claim.
+
+##### Split register rotation integration
+
+Use arm 4 with project-relative include. Independent
+STRATA_ROW_ROTATION bits 1 gate/up input and 2 down
+input. Split CPU decode jobs only. Same original whole
+worker as reference in both arms. Compare rotated floats,
+steps, codes and complete outputs at audit. Reuse optional
+ab14d34785 decision buffer in audits only. Rebuild all
+private G25 objects via engine.py at published revision.
+Retire component harness. Keep build for mixed audits
+and separately gated clean comparisons. Check on error
+or after comparisons. No PP selection or drafter change.

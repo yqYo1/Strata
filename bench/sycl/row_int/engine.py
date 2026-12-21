@@ -369,6 +369,17 @@ def sources():
              const bool probe_prefix=std::getenv("STRATA_ROW_PREFIX_PROBE")!=nullptr;
              if(probe_prefix && (!row_policy.automatic || !std::getenv("STRATA_ROW_ROUTE_FILE")))
                  throw std::logic_error("prefix probe requires serial row routes");
+             struct DraftDecision {
+                 int raw, actual, accepted, extended, start, high;
+                 float prob[7];
+                 int ids[7];
+             };
+             std::vector<DraftDecision> decisions;
+             if(std::getenv("STRATA_ROW_DECISIONS")) {
+                 if(!row_policy.automatic || max_new!=4096 || o.draft_conf!=0.4)
+                     throw std::logic_error("unexpected decision setup");
+                 decisions.resize(max_new);
+             }
              std::vector<float> probe_logits;
              int probe_chosen=-1,probe_width=0,probe_row=-1;
              int64_t draft_offered = 0, draft_accepted = 0;"""),
@@ -385,6 +396,12 @@ def sources():
                     probe_logits.resize(ver.vocab());
                     if(!ver.copy_logits(probe_row,probe_logits.data()))
                         throw std::runtime_error("prefix logits");
+                }
+                if(!decisions.empty()) {
+                    auto& rec=decisions.at(row_policy.windows);
+                    rec.actual=T;
+                    rec.accepted=prefix.accepted;
+                    rec.extended=row_extended;
                 }
                 // Observe before drafting the next window overwrites drafts[].
                 if (row_policy.audit && row_policy.automatic && T >= 2 &&
@@ -415,7 +432,19 @@ def sources():
                     if (sycl_mirror_adapt()) adapt_ok = adapt(usnap, row_limit);
                     else adapt_thr = std::thread([&, row_limit, u = std::move(usnap)] {"""),
             ("                        adapt_ok = adapt(u);","                        adapt_ok = adapt(u, row_limit);"),
-            ("                if (first_window || head_only) T = 1;", """                bool row_extended = false;
+            ("                if (first_window || head_only) T = 1;", """                if(!decisions.empty()) {
+                    if(S_mtp!=8 || !draft_on || !use_df2 || head_only || dfr_lookup ||
+                       dprob.size()<7 || drafts.size()<7) std::abort();
+                    auto& rec=decisions.at(row_policy.windows);
+                    rec.start=static_cast<int>(produced_n);
+                    rec.high=row_policy.high;
+                    rec.raw=T;
+                    if(!first_window) {
+                        std::copy_n(dprob.data(),7,rec.prob);
+                        std::copy_n(drafts.data(),7,rec.ids);
+                    }
+                }
+                bool row_extended = false;
                 if (row_policy.keep_first() && T == 1 && !first_window && !head_only &&
                     remaining >= 2 && p + 2 <= o.max_context && use_df2 && draft_on &&
                     S_mtp >= 2 && !dfr_lookup && !o.suffix_draft && !o.lookup_chain) {
@@ -432,6 +461,15 @@ def sources():
             ("            std::fflush(stdout);\n            if (q4_report_plan)",
              r"""            std::fflush(stdout);
             row_engine::finish_decode_routes();
+            if(!decisions.empty()) {
+                for(int i=0;i<row_policy.windows;++i) {
+                    const auto& r=decisions.at(i);
+                    std::fprintf(stderr,"ROWDECISION %d %d %d %d %d %d %d",i,r.start,r.high,
+                                 r.raw,r.actual,r.accepted,r.extended);
+                    for(int j=0;j<7;++j) std::fprintf(stderr," %d %a",r.ids[j],double(r.prob[j]));
+                    std::fputc('\n',stderr);
+                }
+            }
             if(!probe_logits.empty()) {
                 int best=-1,next=-1;
                 for(int i=0;i<int(probe_logits.size());++i) {

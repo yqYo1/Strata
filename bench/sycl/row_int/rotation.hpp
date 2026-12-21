@@ -1,5 +1,5 @@
 #pragma once
-#include "qwen4_row_decode.hpp"
+#include "../../../include/strata/sycl/qwen4_row_decode.hpp"
 
 namespace row_engine::decode_rotation {
 // First three levels from our 27fdbd5a69 AVX2 path.
