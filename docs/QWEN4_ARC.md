@@ -36185,3 +36185,23 @@ files and executable under lock. Retired /tmp/strata-row-engine-quc3r9bb
 (19 products, 177068348 bytes). Keep G25 panel, row overlay and
 stateful replay for cap comparisons. Retain opt and unified for
 dispatch checks. Review again at the cap decision.
+
+##### Mixed request adaptation screen
+
+After 368bd6cecb build engine.py as Mixed serial handoff build,
+only replay and controller changed. Private serial audit as
+7b401b15ea plus STRATA_ROW_CAP_SCREEN=1. Check the two live
+controls against Mixed serial handoff results including all
+state digests before interpreting counterfactuals. On grouped
+requests replay all ordered routes with independent evolving
+placement and scores per mode. Bit 1 resets usage at request
+start, bit 2 increases existing low-acceptance scheduled cap
+16 to 96 from window 16 through 128 inclusive, bit 4 restricts
+the increase to at least 25% misses since last scheduled batch.
+Compare 1,2,6 to 0, 6 to 2 and combined 3,7 to constituents.
+Require fewer CPU jobs and logical bytes on both low acceptance
+requests, no increase on first or returning C++, and at most
+20% extra requested transfer across four to advance to a live
+test. Isolate any losing mechanisms. No speed or route invariance
+claim from simulation. Stop on guard failure. Review products
+after screen or failure.
