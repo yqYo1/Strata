@@ -36008,3 +36008,12 @@ general context claim. Prior physical context, RESTORE,
 model quality, agent, replacement drafter, 65-hit and
 1807-token discrepancy holds remain open. Retire this
 comparison build after verification.
+
+##### Serial equal-size exchange artifact review
+
+After c0c5f5eeea checked f16d8747f8 sources and recipe,
+rendered sources and 85dcbf21ac products under lock.
+Removed /tmp/strata-row-engine-9ddcrdup, 19 products
+177063833 bytes. Keep G25 panel, overlay and independent
+replay for request transitions. Opt and unified controls
+remain for dispatch. Recheck at the mixed request decision.
