@@ -165,7 +165,7 @@ def run(api,tasks,paths,baseline,folder):
         host=os.getenv("STRATA_ROW_HOST_DIAGNOSTIC")=="1"
         check(not host or clean,"use clean engine settings for host diagnostics")
         configs={}
-        for arm in ((0,1,2,2,1,0,1,2,0,0,2,1) if clean else (0,1,2)):
+        for arm in ((2,1,0,0,1,2,0,2,1,1,2,0) if clean else (0,1,2)):
             api.verify()
             check(stamp(paths)==baseline,"assets")
             route=None if clean else folder/"decisions"

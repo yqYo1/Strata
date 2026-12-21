@@ -38189,3 +38189,101 @@ prompt and first T within 1% regression per position.
 Separate independent processes from subsequent requests.
 Require both contrasts for advancement of 2.
 No adoption on a screening pass. Review at failure or end.
+
+##### Completion order results
+
+980f462ddb passed 12 audits and 48 clean requests. All
+audit demand, replay and placement, PP checks, routes, auto
+and bonus results matched grouped 6eb3128688. Eligible and
+reordered batches in audit position order 3276/1801,
+10527/6468, 13968/8542 and 3208/1756. All permutations
+valid. Audit then clean settings 0 original, 1 fixed,
+2 completion. Columns as Single range decode results.
+
+    settings 3 2 435738fe102c05099f39b1449f576acd6d848859889c92f99326235ee4decda1
+    settings 3 2 fdfced4f0d465e65df70832d44aab4c6e2c409e6e4d56f15f1004c99761e1d0a
+    settings 3 2 f47b012234f70fd5a54a2d64752c80bddd53f7758a41a914a8968e488c04e87e
+    settings 3 1 bc63ecb7e2fdc96daaf032f698ce7d5607df790fde70d31b95cc21f160025f1c
+    settings 3 1 5aae465ee829f95463d43c4affb2a5643008bab857b0e499abb776b67f0973b6
+    settings 3 1 4d3980d86725042dc4bcc4c4ca2cb2db1cf812f432fe4a02149321ca394dcf06
+
+    clean 0 0 regular 13048.4 10906.2 13.097957 10.869165 534733
+    clean 0 1 summary 12886.8 38721.9 12.914496 38.695957 889586
+    clean 0 2 ja 12901.2 35555.6 12.930851 35.527704 964722
+    clean 0 3 regular 12888.6 11127.4 12.918944 11.098699 528966
+    clean 1 0 regular 13051.7 11004.3 13.099663 10.968308 534733
+    clean 1 1 summary 12895.5 38584.3 12.923363 38.557983 889586
+    clean 1 2 ja 12892.9 35413.0 12.941385 35.366276 964722
+    clean 1 3 regular 12966.4 11184.2 12.997882 11.154504 528966
+    clean 2 0 regular 13084.4 10935.7 13.133841 10.898421 534733
+    clean 2 1 summary 12902.9 38598.7 12.93174 38.57182 889586
+    clean 2 2 ja 12879.2 35548.9 12.908774 35.521555 964722
+    clean 2 3 regular 12886.2 11149.9 12.944115 11.093877 528966
+    clean 2 0 regular 13047.4 10903.3 13.096129 10.867312 534733
+    clean 2 1 summary 12927.8 38628.3 12.956563 38.601192 889586
+    clean 2 2 ja 12884.7 35594.5 12.914062 35.566889 964722
+    clean 2 3 regular 12901.8 11094.7 12.931902 11.066377 528966
+    clean 1 0 regular 13054.8 10936.9 13.103411 10.900728 534733
+    clean 1 1 summary 12913.1 38621.0 12.941498 38.594267 889586
+    clean 1 2 ja 12889.3 35355.1 12.920078 35.327056 964722
+    clean 1 3 regular 12881.5 11092.9 12.91309 11.063093 528966
+    clean 0 0 regular 13086.6 10966.0 13.134544 10.930357 534733
+    clean 0 1 summary 12926.8 38686.8 12.955055 38.660162 889586
+    clean 0 2 ja 12900.8 35621.0 12.930788 35.5928 964722
+    clean 0 3 regular 12918.2 11048.7 12.947876 11.020707 528966
+    clean 1 0 regular 13075.5 10903.0 13.124586 10.8658 534733
+    clean 1 1 summary 12919.1 38717.2 12.946656 38.691212 889586
+    clean 1 2 ja 12905.1 35322.2 12.934643 35.294545 964722
+    clean 1 3 regular 12928.6 11081.9 12.959217 11.053534 528966
+    clean 2 0 regular 13045.9 10901.8 13.095081 10.865659 534733
+    clean 2 1 summary 12897.9 38512.7 12.925451 38.486719 889586
+    clean 2 2 ja 12924.8 35467.0 12.954883 35.439148 964722
+    clean 2 3 regular 12898.2 11103.4 12.928069 11.075142 528966
+    clean 0 0 regular 13068.1 10992.6 13.119377 10.954371 534733
+    clean 0 1 summary 12903.4 38849.6 12.932027 38.823426 889586
+    clean 0 2 ja 12888.2 35567.1 12.918008 35.539097 964722
+    clean 0 3 regular 12989.7 11121.8 13.020217 11.093589 528966
+    clean 0 0 regular 13150.2 10946.9 13.1992 10.909647 534733
+    clean 0 1 summary 12917.7 38669.6 12.946223 38.642913 889586
+    clean 0 2 ja 12892.1 35459.3 12.927393 35.426404 964722
+    clean 0 3 regular 12892.9 11066.6 12.922594 11.03883 528966
+    clean 2 0 regular 13112.6 10938.3 13.160184 10.902311 534733
+    clean 2 1 summary 12901.5 38664.9 12.929656 38.63842 889586
+    clean 2 2 ja 12887.7 35393.1 12.917363 35.365446 964722
+    clean 2 3 regular 12868.7 11082.5 12.898261 11.054682 528966
+    clean 1 0 regular 13049.7 10995.5 13.098819 10.95948 534733
+    clean 1 1 summary 12914.9 38641.3 12.9427 38.615135 889586
+    clean 1 2 ja 12890.8 35352.0 12.920458 35.323992 964722
+    clean 1 3 regular 12882.4 11299.5 12.912131 11.271451 528966
+
+Position, arm, comparator, mean generation difference ms
+and wins, first T to DONE difference ms and wins, prompt
+and direct first T mean changes in percent.
+
+    0 2 0 -33.150 3 -32.459 3 -0.120 -0.125
+    0 2 1 -40.150 4 -40.153 4 0.112 0.112
+    0 1 0 7.000 2 7.694 2 -0.232 -0.237
+    1 2 0 -130.825 4 -131.077 4 -0.009 -0.008
+    1 2 1 -39.800 1 -40.112 1 -0.024 -0.021
+    1 1 0 -91.025 4 -90.965 4 0.015 0.012
+    2 2 0 -49.875 4 -48.242 4 -0.011 -0.023
+    2 2 1 140.300 0 145.292 0 -0.003 -0.042
+    2 1 0 -190.175 4 -193.534 4 -0.008 0.018
+    3 2 0 16.500 1 9.563 2 -0.260 -0.207
+    3 2 1 -57.000 2 -63.126 2 -0.201 -0.154
+    3 1 0 73.500 1 72.689 1 -0.059 -0.053
+
+2 beats 0 on both prose requests but fails against 1.
+1 beats 0 on both, reversing Single range decode results.
+All guards pass. No advancement of 2. Keep the original
+negative screen. Different builds, no attribution to order.
+
+##### Completion order replication
+
+Same executable, inputs and clean recipe as 980f462ddb with
+published controller HEAD, four more triples reversing
+each triple to 210012021120. Same gates and stopping rules
+for each contrast. Check fixed vs original reproducibility
+independently as well as completion vs both. Require agreement
+across both screens on this build for any further qualification.
+No change to prior decisions. Retire on failure or end.
