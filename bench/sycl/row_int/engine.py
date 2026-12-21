@@ -366,13 +366,6 @@ def sources():
             ("int64_t draft_offered = 0, draft_accepted = 0;",
              """row_engine::WindowPolicy row_policy(row_engine::active() && use_df2 && !remote_opt &&
                  !o.adapt_async && !o.suffix_draft && !o.lookup_chain && !o.batch && o.pipeline_windows<=0);
-             const bool row_cost = std::getenv("STRATA_ROW_WINDOW_COST") != nullptr;
-             struct DecodeCost { int t,h; double verify,commit,tail,elapsed;
-                 double wait,pool,plan,act,jobs,run,first,cpu;
-                 long long misses,entries,hits,signals; };
-             std::vector<DecodeCost> row_costs;
-             Clock::time_point row_last{};
-             if (row_cost) row_costs.reserve(4096);
              int64_t draft_offered = 0, draft_accepted = 0;"""),
             ("""if (!drive.d.usage.empty() && !ajob && pending.empty() && ((rounds + 1) % o.adapt_every) == 0) {
                     auto usnap = snapshot_usage();
@@ -401,24 +394,7 @@ def sources():
                     row_extended = true;
                 }
                 if (first_window || head_only) T = 1;"""),
-            ("                const Clock::time_point tw0 = Clock::now();",
-             """                if (row_cost) row_wait::reset();
-                const auto row_start=row_cost?dec_snap():DecSnap{};
-                const Clock::time_point tw0 = Clock::now();"""),
             ("++dec_windows; dec_T += T;", """++dec_windows; dec_T += T;
-                    if (row_cost) {
-                        const auto end=dec_snap();
-                        if (end.pcie!=row_start.pcie || drive.d.failed) std::abort();
-                        row_costs.push_back({T,int(prefix.accepted),msd(tw0,tw1),msd(tw1,tw2),
-                                             msd(tw2,tw3),msd(row_costs.empty()?tw0:row_last,tw3),
-                                             end.wait-row_start.wait,end.pool-row_start.pool,
-                                             end.plan-row_start.plan,end.actq-row_start.actq,
-                                             end.jobs-row_start.jobs,end.run-row_start.run,
-                                             row_wait::first,row_wait::cpu,
-                                             end.misses-row_start.misses,end.entries-row_start.entries,
-                                             end.hits-row_start.hits,row_wait::signals});
-                        row_last=tw3;
-                    }
                     if (row_extended) {
                         if (T != 2 || from_sfx || chain_n || prefix.accepted > 1) std::abort();
                         ++row_policy.extended;
@@ -426,14 +402,7 @@ def sources():
                     }"""),
             ("            std::fflush(stdout);\n            if (q4_report_plan)",
              "            std::fflush(stdout);\n            row_engine::finish_decode_routes();\n            if (q4_report_plan)"),
-            ("// DONE <generated> <prompt> <prompt ms>", r"""row_policy.report();
-            for (const auto& v: row_costs)
-                std::fprintf(stderr,"ROWCOST %d %d %.6f %.6f %.6f %.6f "
-                                    "%.6f %.6f %.6f %.6f %.6f %.6f %.6f %.6f %lld %lld %lld %lld\n",
-                             v.t,v.h,v.verify,v.commit,v.tail,v.elapsed,
-                             v.wait,v.pool,v.plan,v.act,v.jobs,v.run,v.first,v.cpu,
-                             v.misses,v.entries,v.hits,v.signals);
-            // DONE <generated> <prompt> <prompt ms>""")]),
+            ("// DONE <generated> <prompt> <prompt ms>", "row_policy.report();\n            // DONE <generated> <prompt> <prompt ms>")]),
         layout:patch(layout,"engine_host.hpp",[
             (load,"    if (row_engine::active()) row_engine::configure(L);\n"+load)]),
         arena:patch(arena,"engine_host.hpp",[
@@ -460,17 +429,6 @@ def sources():
                 }
             } else """+dispatch)]),
         verify:patch(verify,"engine_device.hpp",[
-            ('        progress_at("verify window: waiting for the GPU to reach layer", l);',
-             """        static const bool row_clock=std::getenv("STRATA_ROW_WINDOW_COST")!=nullptr;
-        const auto row_poll=row_clock?row_wait::stamp():0;
-        progress_at("verify window: waiting for the GPU to reach layer", l);"""),
-            ('        if (g_trace) trace_ev("RANG", k, l,',
-             """        if (row_clock) {
-            row_wait::cpu+=double(row_wait::stamp()-row_poll)*1.e-6;
-            if (!k) row_wait::first=std::chrono::duration<double,std::milli>(b-a).count();
-            ++row_wait::signals;
-        }
-        if (g_trace) trace_ev("RANG", k, l,"""),
             ("                doorbell_publish_res(xm,",r"""                static const bool direct=[] {
                     auto v=std::getenv("STRATA_ROW_ORDINAL");
                     if (!v) return false;
@@ -531,22 +489,6 @@ def sources():
     rendered[program]=decode_groups.render(rendered[program])
     for path in (program,PREFILL):
         rendered[path]='#include "'+str(HERE/"slot_owners.hpp")+'"\n'+rendered[path]
-    clocks="""
-#include <time.h>
-#include <cstdlib>
-namespace row_wait {
-inline thread_local double first, cpu;
-inline thread_local long long signals;
-inline void reset() { first=cpu=0; signals=0; }
-inline long long stamp() {
-    timespec t{};
-    if (clock_gettime(CLOCK_THREAD_CPUTIME_ID,&t)) std::abort();
-    return t.tv_sec*1000000000LL+t.tv_nsec;
-}
-}
-"""
-    for path in (program,verify):
-        rendered[path]=clocks+rendered[path]
     return rendered
 
 

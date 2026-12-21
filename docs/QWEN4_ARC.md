@@ -37396,3 +37396,25 @@ Plan and job setup are small. Do not infer GPU saturation
 or the share of any one kernel from these wall samples.
 Target short GPU projections first and retain CPU service
 as a separate opportunity. No adoption or change to holds.
+
+##### Paired short decode projections
+
+After fdea19f514 verified c3a9a8319a recipe, generated inputs
+and executable under lock. Removed 19 products (177083871
+bytes) from /tmp/strata-row-engine-1vjk8te0.
+Test a new local ESIMD gate/up pair using the same layout and
+integer formula as our row-v1 short decode. Serial verifier
+attribution found 12.76 to 14.02 ms notification waits at
+T2/3. Earlier short projection results give evidence of
+sensitivity to projection shape. Each 16-column pair now
+shares 64 activation loads and sums per input row, trading
+half the grid and more live registers for less input traffic.
+No assumption about physical bytes or GPU bottleneck.
+Only the T2/3 gate and up projection changes. No PP or down
+change. Preserve baseline kernel and pinned G25 fallback.
+Build private objects via engine.py at pushed HEAD. Reuse
+Short gate loop audit with PAIRED instead of EXPAND and
+both arms grouped. Require exact wide intermediate, packed
+and output checks and grouped control work vectors and
+replay states in all eight requests. Stop on mismatch.
+Review products on error or after comparison.

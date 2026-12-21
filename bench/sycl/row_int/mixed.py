@@ -66,56 +66,12 @@ def audit(api, state, route, label, expected, data, log, reference):
     check(ids==expected and reference.setdefault("drafts",windows)==windows,"IDs and draft decisions")
 
 
-def cost_report(position,data,log,observe,series):
-    d=re.findall(rb"^DONE .+$",data,re.M)[0].split()
-    rows=re.findall(rb"^ROWCOST (.+)$",log,re.M)
-    if not observe:
-        check(not rows,"cost observer leak")
-        return
-    n=int(re.findall(rb"^ROWAUTO (\d+) ",log,re.M)[0])
-    check(len(rows)==n,"cost coverage")
-    history=[]
-    work=[]
-    bins={}
-    elapsed=0.
-    tail=n+int(d[6])-int(d[1])
-    check(tail in (0,1),"terminal correction")
-    for i,line in enumerate(rows):
-        t,h,*parts=line.split()
-        t,h=int(t),int(h)
-        run,commit,post,total,wait,pool,plan,act,jobs,cpu,first,spin=map(float,parts[:-4])
-        misses,entries,hits,signals=map(int,parts[-4:])
-        check(0<=h<t<=8 and run>0 and commit>=0 and post>=0 and
-              total+0.000003>=run+commit+post,"time decomposition")
-        check(0<=first<=wait and wait+pool<=run+0.000003 and
-              min(plan,act,jobs,cpu,spin)>=0 and plan+act+jobs+cpu<=pool+0.000003,
-              ("nested clocks",line))
-        check(0<=misses<=entries<=320*t and entries+hits==320*t and
-              signals in (40,80),("layer work",line))
-        elapsed+=total
-        progress=1+h-(tail if i+1==n else 0)
-        check(0<=progress<=t,"progress")
-        history.append((h,t-1))
-        work.append((t,h,misses,entries,hits,signals))
-        values=(1,progress,misses,entries,hits,signals,run,wait,pool,plan,act,jobs,cpu,first,spin,total)
-        sums=bins.setdefault(t,[0]*len(values))
-        for j,value in enumerate(values):
-            sums[j]+=value
-    residual=float(d[4])-elapsed
-    check(-0.06<=residual<=0.01*float(d[4]) and
-          tuple(map(sum,zip(*history)))==(int(d[6]),int(d[7])) and
-          sum(v[4] for v in work)==int(d[9]) and
-          series.setdefault(position,work)==work,"cost accounting")
-    print("residual",position,round(residual,4))
-    for key,sums in sorted(bins.items()):
-        print("wall",position,key,*(round(x,4) for x in sums),flush=True)
-
-
 def measure(arm,position,label,expected,data,log,begin,first,done):
     line,=re.findall(rb"^DONE .+$",data,re.M)
     d=line.split()
     tokens=re.findall(rb"^T (\d+)$",data,re.M)
     hits=((530276,881228,957492,524499),(534733,889586,964722,528966))
+    if os.getenv("STRATA_ROW_PAIRED_TRIAL")=="1": hits=(hits[1],hits[1])
     drafts={"regular":(1570,1584,582080),"summary":(1784,2718,1224640),"ja":(1653,2608,1199040)}
     digest=hashlib.sha256(b",".join(tokens)).hexdigest()
     check(digest==expected and len(tokens)==int(d[1]) and d[5]==b"stop" and
@@ -126,7 +82,7 @@ def measure(arm,position,label,expected,data,log,begin,first,done):
           "fresh loan")
     check(not re.search(rb"^(ROWTRACE |ROWCOPY |ROWRECENT |ROWPOOL |Q4 residency checked |ROWPACK |ROWVICTIM )",log,re.M),"audit leakage")
     check(begin<first<done and float(d[3])>0 and float(d[4])>0,"timing")
-    print("clean",int(b"ROWCOST " in log),position,label,float(d[3]),float(d[4]),round(first-begin,6),
+    print("clean",arm,position,label,float(d[3]),float(d[4]),round(first-begin,6),
           round(done-first,6),int(d[9]),flush=True)
 
 
@@ -135,20 +91,22 @@ def run(api,tasks,paths,baseline,folder):
         raise TimeoutError("mixed request")
     prior=signal.signal(signal.SIGALRM,timeout)
     references={label:{} for label,_,_ in tasks}
+    captures=set()
+    trial=os.getenv("STRATA_ROW_PAIRED_TRIAL")=="1"
     try:
         clean=os.getenv("STRATA_ROW_MIXED_SPEED")=="1"
         configs={}
-        series={}
-        for arm in ((0,1,1,0) if clean else (0,1)):
+        for arm in ((0,1,1,0,1,0,0,1) if clean else (0,1)):
             api.verify()
             check(stamp(paths)==baseline,"assets")
             route=None if clean else folder/"decisions"
-            state={"span":35 if arm else 1,"scores":bytes(40960),"captures":[]}
+            state={"span":35 if trial or arm else 1,"scores":bytes(40960),"captures":[]}
             args,child=api.trial(api.PROFILE,tasks[0][1],2447,4,swaps=96,profile_swaps=not clean,
                 profile_time=not clean,pool_mode=4,confidence="0.4",reuse=True,readback=not clean,pv=1 if clean else 2,
                 chunk_case=2,loans={},cap_ple=True,gate=2,report=1 if clean else 2,words=2,upload=2,
                 first_stage=2,extension=0,short=3,empty=7,server=(3,configs,None,1,route,arm),launch_only=True)
-            check(child.get("STRATA_ROW_GROUPED_SLOTS")== (None if arm or clean else "0"),"selector")
+            check(child.get("STRATA_ROW_GROUPED_SLOTS")== (None if trial or arm else "0"),"selector")
+            check(child.get("STRATA_ROW_PAIRED_GATE")==("1" if trial and arm else None),"gate selector")
             start=int(time.time())
             with tempfile.TemporaryFile() as log:
                 p=subprocess.Popen(args,env=child,cwd=SOURCE/"terminal",stdin=subprocess.PIPE,
@@ -180,9 +138,13 @@ def run(api,tasks,paths,baseline,folder):
                         err=os.pread(log.fileno(),end-offset,offset)
                         offset=end
                         check(not re.search(rb"validation.*error|checksum mismatch|device lost",err,re.I),"engine")
+                        paired=set(map(int,re.findall(rb"^ROWPAIRED (\d+)$",err,re.M)))
+                        if trial and arm and not clean:
+                            captures.update(paired)
+                        else:
+                            check(not paired,"unexpected pairing trace")
                         if clean:
-                            measure(1,position,label,expected,data,err,begin,first,done)
-                            cost_report(position,data,err,arm,series)
+                            measure(arm,position,label,expected,data,err,begin,first,done)
                         else:
                             audit(api,state,route,label,expected,data,err,references[label])
                     p.stdin.write(b"QUIT\n")
@@ -209,4 +171,6 @@ def run(api,tasks,paths,baseline,folder):
             api.verify()
     finally:
         signal.signal(signal.SIGALRM,prior)
+    if trial and not clean:
+        check(captures=={2,3},"paired gate captures")
     print("MIXED PASS",flush=True)

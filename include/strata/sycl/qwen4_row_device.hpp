@@ -220,12 +220,80 @@ inline void project_device(sycl::queue& q,int batch,Plan plan,Scratch mem,float*
     });
 }
 
+// Short decode only. A single strip owns both output projections.
+// Consume each packed activation and its block sum once per K step.
+template<int rows>
+SYCL_ESIMD_FUNCTION inline void paired_tile(int first,int strip,const uint8_t* gate,
+                                            Plan plan,Scratch mem) {
+    using Row=esimd::simd<int32_t,16>;
+    using Tile=esimd::simd<int32_t,16*rows>;
+    const Packed<2048>* src[rows];
+#pragma unroll
+    for(int m=0;m<rows;++m) src[m]=mem.x+plan.tok[first+m];
+
+    Tile acc[2];
+    acc[0]=0;
+    acc[1]=0;
+    constexpr int groups=2048/32;
+    for(int t=0;t<groups;++t) {
+        int w=strip*groups+t;
+        esimd::simd<int32_t,8*rows> a;
+        esimd::simd<int32_t,rows> sums;
+#pragma unroll
+        for(int m=0;m<rows;++m) {
+            a.template select<8,1>(8*m)=esimd::block_load<int32_t,8>(src[m]->a+8*t);
+            sums[m]=src[m]->sums[t];
+        }
+#pragma unroll
+        for(int role=0;role<2;++role) {
+            const auto base=gate+role*Layout::gate_bytes;
+            const auto tags=base+Layout::weights/2;
+            auto lo=esimd::block_load<uint32_t,64>(reinterpret_cast<const uint32_t*>(base)+64*w);
+            auto tag=esimd::convert<int32_t>(esimd::block_load<uint8_t,16>(tags+16*w));
+            Row gain=tag>>3, b=((tag&7)^4)-4;
+            Row correction=-15-b;
+            Tile dot=esimd::xmx::dpas<8,rows,int32_t,int32_t,uint32_t,int32_t,
+                                      Precision::u4,Precision::s8>(Tile(0),lo,a);
+#pragma unroll
+            for(int m=0;m<rows;++m) {
+                Row v=dot.template select<16,1>(16*m);
+                acc[role].template select<16,1>(16*m)+=(2*v+correction*int32_t(sums[m]))*gain;
+            }
+        }
+    }
+#pragma unroll
+    for(int role=0;role<2;++role) {
+        auto units=gate+role*Layout::gate_bytes+Layout::weights/2+Layout::tag_bytes;
+        auto unit=esimd::block_load<uint16_t,16>(reinterpret_cast<const uint16_t*>(units)+strip*16);
+        auto scale=esimd::convert<float>(unit.template bit_cast_view<sycl::half>().read());
+#pragma unroll
+        for(int m=0;m<rows;++m) {
+            Row v=acc[role].template select<16,1>(16*m);
+            esimd::simd<float,16> y=(esimd::convert<float>(v)*scale)*src[m]->step;
+            auto& hit=mem.hit[first+m];
+            esimd::block_store<float,16>((role?hit.up:hit.gate)+strip*16,y);
+        }
+    }
+}
+
+inline void paired_gate(sycl::queue& q,int batch,Plan plan,Scratch mem) {
+    constexpr int strips=512/16;
+    q.parallel_for(sycl::nd_range<1>(batch*8*strips,8),[=](sycl::nd_item<1> it) SYCL_ESIMD_KERNEL {
+        int id=it.get_global_linear_id(),e=id/strips,strip=id%strips;
+        if(e>=*plan.count) return;
+        auto gate=reinterpret_cast<const uint8_t*>(plan.ptr[e]);
+        int i=plan.start[e],end=plan.start[e+1];
+        for(;i+2<=end;i+=2) paired_tile<2>(i,strip,gate,plan,mem);
+        if(i<end) paired_tile<1>(i,strip,gate,plan,mem);
+    });
+}
+
 // Trusted device plan: 0..8*batch entries, monotone offsets, valid token,
 // destination and record addresses. Always issue resident first (even if
 // empty). Keep scratch live and inspect x and active mid invalid flags.
 template<bool wide=false,bool parallel=false,bool report=false,bool parallel_down=parallel>
 inline void grouped(sycl::queue& q,int layer,int batch,Plan plan,bool staged,
-                    const float* signs,const float* input,Scratch mem,float* output,unsigned* status=nullptr,int short_mask=0) {
+                    const float* signs,const float* input,Scratch mem,float* output,unsigned* status=nullptr,int short_mask=0,bool paired=false) {
     if(!q.is_in_order() || layer<0 || layer>=40 || batch<1 || batch>8 ||
        !plan.ptr || !plan.count || !plan.start || !plan.dst || !plan.tok ||
        !signs || !input || !mem.x || !mem.hit || !output)
@@ -236,6 +304,12 @@ inline void grouped(sycl::queue& q,int layer,int batch,Plan plan,bool staged,
     auto launch=[&]<bool down,bool six>() {
         if constexpr(report) {
             if((batch==2 || batch==3) && (short_mask & (down?2:1))) {
+                if constexpr(!down && !six) {
+                    if(paired) {
+                        paired_gate(q,batch,plan,mem);
+                        return;
+                    }
+                }
                 project_device<down,six,wide,true>(q,batch,plan,mem,output);
                 return;
             }
