@@ -37576,3 +37576,28 @@ before the clean guard. Retain G25 panel and overlay for CPU
 service comparison, opt reference and unified fallback.
 CSV for attribution and replication uses per-request means
 as in Second draft artifact review. Neither qualifies adoption.
+
+##### Three-row CPU decode build
+
+Serial verifier attribution measured 12.054 and 7.868 ms
+of host expert execution per T3 on summary and Japanese.
+Paired short projection audit saw 273080 and 196195 logical
+expert reads for 257272 and 187833 jobs respectively. The
+difference bounds opportunities from odd tails and larger
+jobs. No inference of measured DDR bandwidth. Whole longest
+first previously passed only regular generation. Instead
+test one traversal for exactly three entries of a single
+CPU expert when more than three jobs are dispatched, for
+all decode widths. No sorting or split-column change.
+Local AVX2 specialization of our existing row-v1 projection
+and full expert on G25. No layout, math, GPU or PP change.
+Use engine.py at pushed HEAD rebuilding all private objects.
+
+Grouped mixed audit once per arm as in paired projection
+audit. Require exact per-entry worker replay against pair
+plus singleton and GPU checks, IDs and grouped work and
+state. Reconstruct eligible counts and logical byte savings
+from routes. Keep paired reference reads in the usage replay.
+Stop on error or zero eligible jobs per low workload.
+Review products on failure or after paired model timing.
+Keep G25, overlay, opt and unified fallback.
