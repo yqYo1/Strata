@@ -38572,3 +38572,16 @@ Removed 19 files (177073868 bytes) under lock from
 controllers. Incomplete comparison, no speed summary.
 Keep G25 panel and overlay for the next short verifier
 trial and recurrence investigation, opt and unified fallback.
+
+##### Serial prefix probe build
+
+Mixed work group margin results localized the unique minimum
+C++ gap to offset 99. Full LP readback adds a host copy and
+vocabulary scan for every token. Add a private diagnostic
+STRATA_ROW_PREFIX_PROBE with the existing serial route recorder.
+Stop recording after the verifier containing offset 99, copy
+one row only after greedy selection and compute its top two
+after DONE. No control input or PP change. Rebuild engine_host,
+generate and all private consumers via G25 engine.py at pushed
+HEAD with the same overlay. Retain for matched prefix validation
+and cost check. Review on failure or after both.
