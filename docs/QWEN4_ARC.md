@@ -40695,3 +40695,188 @@ Verified 1a422e2126 inputs, recipe and products against
 Restored private controllers and kernel. Indexed both arms.
 Keep panel and overlay for short verification attribution,
 opt reference and unified fallback.
+
+##### Sparse serial graph timing build
+
+Short verification 20.82..28.06 ms including 12.76..14.02 ms
+notification waits. Full profile in 1318c091da changed overlap
+and added 92% verify time on a different route. B570 inventory
+reports ext_oneapi_clock_device=0. Instrument the private G25
+row-v1 serial verifier with existing Niko MIT gpu_stamp (mapped
+steady host clock). Keep the shared branch and graph enabled.
+Only T2 and T3, layers 16 and 19 at cuts 0,16,17,19,20,23,24
+and final head 0,1. Compare against host receipt and publication
+on those layers. Include writer, graph changes, logging and
+extra readback in overhead. No physical kernel time claim.
+Build all private translation units via engine.py at published
+HEAD with same panel, toolchain and overlay. Retain for off/on
+mixed observation and review at error or completion.
+
+##### Sparse serial graph comparison
+
+Build debcba6549a426885a013ca795f0e921fdd75e7c strata 167420120 8b4d552a9c3f0a7d5da4748b6c6d7e093234c2a5e164e8defddbb60de9de3f06
+usage_replay 104120 b0f8f452d96fd68870ab94b7fb34f0cb6a230f0057469892ec18c6e2ec00ae7a.
+Published HEAD STRATA_ROW_MIXED_SPEED=1 STRATA_ROW_MIXED_AUDIT=1 STRATA_ROW_OVERLAY=/home/yayoi/.local/share/strata-sycl/models/qwen4-35b-a3b/Unbound-Q4_K_M/row-mmap-bondn7mq STRATA_ROW_OBSERVER=/tmp/strata-row-engine-z_xl7070 STRATA_ROW_CAPACITY=common STRATA_ROW_COMPARE_DECAY=1 STRATA_ROW_USAGE_REPLAY=1 /usr/bin/python3 -IB bench/sycl/row_int/placement.py $(git rev-parse HEAD).
+Independent processes 0110 off/on, four fresh 32769 requests
+each in mixed order. Keep current shared execution setting
+(ROWPATH expects fork off in this serial configuration).
+Stop on output, work, graph path, clock record, zero, reversal
+or width count failure. T2/3 counts per e7301df89a. Separate
+host bracket failure or CPU return lag >50 us from ties. For
+attribution require >=95% valid per prose width and process,
+mean generation time within 5% per position, else exploratory.
+Require same direction across runs for any ordering claim.
+Report mean and median paired intervals without adding nested
+work. Include clocks on both sides of host pool. No throughput
+or hardware saturation claim. Review at error or completion.
+
+##### Sparse serial graph results
+
+869db7b97d MIXED PASS on outputs and work, attribution failed.
+All four captures saw widths 1..8 with shared fork off. T2+T3
+per observed process 7/727/796/7. Zero valid intervals. All
+failed the combined host bracket or publication check except
+two ties in second summary T3. The aggregate does not isolate
+the failing endpoint. Mean generation inflation by position
+76.56%, 102.68%, 105.93%, 80.54%. Even C++ with only seven
+observed windows slowed. Writer contention possible but not
+established. Do not interpret stage times. Same timing columns
+as M6 seeded down clean results, arm 1 with observer.
+
+    settings 3 1 c0b9634a9818b5df3ef433bc67a767a1b7a03c323881f6fd4a25aa8c6b7a6c74
+    clean 0 0 regular 13071.5 10963.2 13.123595 10.923384 534733
+    clean 0 1 summary 12886.8 38821.3 12.915578 38.794283 889586
+    clean 0 2 ja 12895.5 35410.2 12.925052 35.382431 964722
+    clean 0 3 regular 12909.4 11103.1 12.94027 11.074405 528966
+    settings 3 1 8f3d67d137de207e4a7d3f861fa8a254e27ffc48184b0afb1e4292a734ee9ea4
+    clean 1 0 regular 13042.5 19424.1 13.091441 19.387799 534733
+    clean 1 1 summary 14300.8 78657.6 14.355671 78.605181 889586
+    clean 1 2 ja 14290.5 73170.1 14.348423 73.114218 964722
+    clean 1 3 regular 14358.9 19690.2 14.416652 19.634748 528966
+    settings 3 1 8f3d67d137de207e4a7d3f861fa8a254e27ffc48184b0afb1e4292a734ee9ea4
+    clean 1 0 regular 13058.3 19328.2 13.106283 19.292944 534733
+    clean 1 1 summary 14329.6 78462.6 14.382913 78.411668 889586
+    clean 1 2 ja 14322.5 72828.6 14.379341 72.773665 964722
+    clean 1 3 regular 14343.9 20440.0 14.405717 20.380423 528966
+    settings 3 1 c0b9634a9818b5df3ef433bc67a767a1b7a03c323881f6fd4a25aa8c6b7a6c74
+    clean 0 0 regular 13074.9 10984.7 13.12356 10.947671 534733
+    clean 0 1 summary 12904.3 38699.3 12.935143 38.670372 889586
+    clean 0 2 ja 12901.8 35486.8 12.932018 35.458422 964722
+    clean 0 3 regular 12981.4 11124.8 13.012529 11.096724 528966
+
+Return to passive host clocks to separate notification waits
+leading to QSA vs GDN and the final join. Prior holds unchanged.
+
+##### Host notification timing build
+
+Verified debcba6549 build and 869db7b97d manifest after
+57fe4fe564. Retired 19 files (177086246 bytes) under lock
+from /tmp/strata-row-engine-z_xl7070. Restore GPU sources.
+Use existing serial poll endpoints around every layer and
+measure through CPU publication plus separate final join.
+Thread CPU inside polling and final join only. T2/3 only.
+No writer, queue or GPU change. Include observer overhead
+in matched control comparison. Rebuild via published private
+engine.py as Sparse serial graph timing build. Retain through
+host comparison or error. No saturation claim.
+
+##### Host notification timing comparison
+
+Build ed04214056e98f2fbec8752bae1095d5725987ad strata 167420480 1cc4ed5ddd17fe5aafade2303bed5b3905b6c198ceec279186231e2d3d68cef5
+usage_replay 104120 b0f8f452d96fd68870ab94b7fb34f0cb6a230f0057469892ec18c6e2ec00ae7a.
+Published HEAD STRATA_ROW_MIXED_SPEED=1 STRATA_ROW_MIXED_AUDIT=1 STRATA_ROW_OVERLAY=/home/yayoi/.local/share/strata-sycl/models/qwen4-35b-a3b/Unbound-Q4_K_M/row-mmap-bondn7mq STRATA_ROW_OBSERVER=/tmp/strata-row-engine-gyw9r5ke STRATA_ROW_CAPACITY=common STRATA_ROW_COMPARE_DECAY=1 STRATA_ROW_USAGE_REPLAY=1 /usr/bin/python3 -IB bench/sycl/row_int/placement.py $(git rev-parse HEAD).
+Independent processes 0110 off/on, four fresh 32769 requests
+each in mixed order. Require fork off, T2 and T3 captures,
+exact replies, work and e7301df89a counts, 40 notification
+and service records per observed window, nonnegative residual.
+Stop on guard failure. Require mean generation time within
+3% per position and mean residual <1% of launch to completion
+in each prose bin. Check ordering across both on processes.
+Distinguish thread CPU inside waits from worker computation.
+Compare first, PLE, subsequent mod 4 groups and join. Host
+notification includes preceding layer tail, no kernel timing
+or hardware saturation claim. Review products on stop or end.
+
+##### Host notification timing results
+
+5275c13135 MIXED PASS. Four processes all captured widths
+1..8, fork off. All 3074 T2/T3 windows passed. Mean position
+generation change -0.987%, -1.139%, +0.304%, +0.253%.
+Prose mean residual at most 3.49 us (<0.017%). No exclusions.
+Clean format as above. Interval position, width, statistic,
+count, then us from launch through sync, entry, wait, service,
+join, residual, thread CPU nested within wait and join.
+Then six notification and six service values (L0, L1, then
+per-window mean per layer in residue classes 0,1,2,3 mod 4
+excluding L0/1). Service is receipt through publication including
+pool, preparation and possible PLE, not summed worker CPU.
+Entry includes submission. Join includes the last layer tail
+and output head. Layers rows are mean waits L0 through L39.
+
+    settings 3 1 e9ef2e4fb1b58e4de981b98e0e3a4f0e741cb4fb2b30e63e31075a85de2adbdd
+    clean 0 0 regular 13093.1 10970.9 13.142607 10.933525 534733
+    clean 0 1 summary 12903.4 38523.5 12.932214 38.497283 889586
+    clean 0 2 ja 12965.0 35420.4 12.997789 35.389371 964722
+    clean 0 3 regular 12887.3 11073.2 12.917591 11.044589 528966
+    settings 3 1 d96cf9ea7bb90bf5ba8666d8e3ce876bcf58a5589b3ec4dbdee56adff0782dcd
+    clean 1 0 regular 13050.0 10918.2 13.098779 10.881376 534733
+    interval 1 2 mean 470 23061.34 57.98 12722.25 8640.33 1637.68 3.09 12696.23 1636.62 311.89 482.55 278.68 279.86 276.65 413.45 380.56 294.85 192.13 203.3 241.29 199.32
+    interval 1 2 median 470 21262.1 55.95 12525.44 7013.5 1619.86 3.04 12515.28 1620.42 300.78 480.43 272.85 272.87 269.32 407.63 372.95 268.65 160.43 164.53 193.03 165.19
+    layers 1 2 311.89 482.55 263.76 398.57 265.94 263.24 270.15 414.4 274.43 276.51 274.49 413.44 277.44 280.75 276.43 409.2 276.45 274.05 269.0 405.97 283.1 277.93 272.63 421.26 278.48 287.95 283.15 412.29 283.18 288.58 282.6 426.63 286.62 284.21 285.77 424.13 282.51 285.53 288.48 408.54
+    interval 1 3 mean 257 27682.77 58.16 13787.14 12183.21 1651.08 3.18 13749.43 1648.05 319.64 601.98 292.54 294.15 291.88 466.65 558.98 408.59 269.58 287.11 333.38 287.16
+    interval 1 3 median 257 25074.74 55.7 13548.13 9887.54 1636.2 3.08 13487.3 1634.29 316.0 600.69 283.49 286.9 284.97 459.83 506.61 394.21 219.02 243.8 263.91 244.97
+    layers 1 3 319.64 601.98 275.56 450.34 278.88 276.44 283.84 463.51 287.06 293.06 289.15 468.45 290.91 299.59 290.22 462.98 290.68 284.0 286.03 461.02 297.06 295.07 289.99 479.09 293.16 304.85 308.81 466.26 298.32 300.06 295.17 485.28 299.82 296.03 298.58 472.3 296.94 298.29 301.48 457.24
+    clean 1 1 summary 12906.8 38598.7 12.937598 38.569483 889586
+    interval 2 2 mean 573 20731.04 59.39 13073.19 5951.14 1644.22 3.09 12897.38 1626.72 305.83 489.29 287.52 290.34 285.98 421.75 232.1 184.2 138.79 140.83 162.22 139.6
+    interval 2 2 median 573 19925.64 56.83 12997.28 5204.84 1615.62 2.96 12825.95 1615.88 300.29 478.33 281.5 285.42 283.4 417.54 196.33 160.63 124.08 126.35 136.71 128.05
+    layers 2 2 305.83 489.29 271.81 406.72 273.31 271.77 276.88 416.43 280.91 287.22 285.52 422.71 289.38 289.55 291.11 418.14 286.36 278.78 286.38 417.02 292.14 282.37 285.9 417.87 292.33 303.17 285.62 428.98 290.28 295.63 283.29 428.26 292.5 309.48 294.43 431.0 290.48 295.14 298.83 430.41
+    interval 2 3 mean 223 23974.2 58.93 14056.2 8194.53 1661.31 3.22 13893.08 1631.92 330.56 601.71 299.31 302.87 297.18 473.25 347.17 264.18 188.9 196.98 219.61 191.42
+    interval 2 3 median 223 23264.78 57.02 13933.06 7582.89 1631.97 3.01 13672.24 1631.26 316.01 596.77 292.97 295.79 291.37 467.0 307.44 241.85 175.03 177.6 200.19 175.03
+    layers 2 3 330.56 601.71 278.77 453.62 277.87 283.49 286.13 467.42 289.88 300.8 300.83 474.17 301.75 311.53 301.71 465.81 306.77 297.18 299.67 471.09 310.05 296.1 293.24 482.91 301.14 314.34 303.98 482.56 300.55 306.41 292.32 473.75 305.83 311.18 304.08 478.52 299.95 304.81 311.09 482.62
+    clean 1 2 ja 12891.0 35630.5 12.930401 35.592797 964722
+    clean 1 3 regular 12893.6 11106.4 12.923656 11.078022 528966
+    settings 3 1 d96cf9ea7bb90bf5ba8666d8e3ce876bcf58a5589b3ec4dbdee56adff0782dcd
+    clean 1 0 regular 13076.2 10895.2 13.123843 10.859236 534733
+    interval 1 2 mean 470 23200.63 58.6 12728.91 8772.56 1637.07 3.49 12659.88 1629.08 307.47 485.18 278.88 280.01 277.17 413.45 387.79 305.69 195.5 206.26 242.74 203.59
+    interval 1 2 median 470 21375.88 56.35 12519.41 7018.85 1619.87 3.0 12451.83 1619.9 299.88 480.35 272.98 273.34 269.84 407.05 379.05 268.89 160.69 164.72 194.15 166.39
+    layers 1 2 307.47 485.18 261.86 399.88 266.78 264.33 270.22 414.33 275.11 277.05 274.46 414.38 276.49 282.54 280.0 407.81 275.8 274.08 268.46 405.74 282.8 278.44 273.4 420.67 279.0 288.18 285.05 413.1 284.88 285.91 284.09 427.12 286.3 283.73 285.99 422.5 282.8 285.86 288.14 408.98
+    interval 1 3 mean 257 27766.03 59.69 13785.9 12263.52 1653.76 3.17 13728.21 1639.58 322.12 601.88 292.8 293.89 291.71 466.46 555.66 407.8 271.12 288.4 336.03 290.41
+    interval 1 3 median 257 25192.61 56.85 13515.61 9981.82 1635.71 3.06 13464.15 1635.77 315.95 600.34 283.51 286.1 284.16 459.3 509.33 397.34 217.92 237.59 263.17 250.61
+    layers 1 3 322.12 601.88 275.89 450.46 281.47 275.64 282.92 463.71 288.13 292.37 289.16 468.2 290.75 300.28 289.81 465.09 290.63 284.38 286.2 461.24 295.79 295.08 288.24 474.01 293.23 304.03 309.59 467.08 298.45 299.93 294.42 485.61 299.99 294.73 298.95 472.38 296.72 298.59 301.96 456.79
+    clean 1 1 summary 13012.1 38799.1 13.039972 38.77277 889586
+    interval 2 2 mean 573 20712.4 60.44 13057.29 5945.62 1645.91 3.13 12912.11 1625.37 303.09 485.97 286.92 288.34 286.48 422.61 232.58 187.11 140.21 141.2 159.99 139.34
+    interval 2 2 median 573 19974.68 57.39 12994.93 5263.61 1616.61 2.95 12793.56 1616.01 299.55 478.29 282.04 285.0 283.95 417.73 198.05 159.58 121.57 122.69 135.13 129.23
+    layers 2 2 303.09 485.97 271.24 405.15 272.61 273.54 277.22 417.51 281.52 284.27 285.19 423.11 287.84 288.68 291.92 418.36 285.6 280.08 283.61 416.67 293.31 281.16 288.81 417.84 288.76 302.47 288.58 432.15 288.3 294.72 284.82 427.64 294.66 295.5 294.04 431.95 289.73 294.6 299.37 435.7
+    interval 2 3 mean 223 23946.97 61.23 14014.1 8211.64 1656.88 3.11 13878.48 1643.12 316.4 601.96 298.75 302.28 296.74 471.9 344.27 276.37 187.72 194.06 222.72 192.77
+    interval 2 3 median 223 23216.22 58.29 13804.02 7636.15 1631.85 3.01 13663.71 1631.17 315.03 596.63 294.15 297.1 290.74 467.15 307.59 230.64 179.12 178.9 205.47 178.51
+    layers 2 3 316.4 601.96 277.88 451.92 280.12 286.63 288.11 467.97 290.89 302.1 296.25 474.32 301.76 304.95 302.27 466.93 302.1 297.24 299.65 465.37 312.85 299.97 292.35 475.12 295.3 313.96 300.28 486.3 301.34 305.53 294.56 473.23 305.37 304.81 303.68 477.84 299.04 305.31 312.42 480.03
+    clean 1 2 ja 12891.6 35601.9 12.920797 35.574361 964722
+    clean 1 3 regular 12938.5 11173.5 12.974419 11.139336 528966
+    settings 3 1 e9ef2e4fb1b58e4de981b98e0e3a4f0e741cb4fb2b30e63e31075a85de2adbdd
+    clean 0 0 regular 13064.0 11059.9 13.112941 11.023932 534733
+    clean 0 1 summary 12917.4 39766.0 12.981018 39.704118 889586
+    clean 0 2 ja 12886.6 35596.0 12.915943 35.56866 964722
+    clean 0 3 regular 12908.7 11150.5 12.939397 11.121543 528966
+
+For both processes and prose requests QSA-bound waits average
+413..423 us at T2 and 466..474 at T3. Other groups excluding
+L0/1 are 276..291 and 291..303. L1 with PLE is 482..490 and
+601..603. Thread CPU in wait exceeds 98% of wait wall time
+in all prose means. These are polling intervals, not CPU
+computation or evidence of GPU arithmetic saturation. The
+preceding layer tail is included. Target the repeated QSA path
+next. Comparing QSA to the preceding mod 4 class gives about
+1.35 ms T2 and 1.75 ms T3 difference over ten layers, not a
+claim of recoverable gain. Mean join 1.63..1.67 ms is another
+target. Earlier quality, divergence and context holds remain.
+
+##### Notification attribution closure
+
+Verified ed04214056 inputs, recipe and products against
+5275c13135 manifest after 718b4aeb1b. Retired 19 files
+(177088991 bytes) under lock from /tmp/strata-row-engine-gyw9r5ke.
+Restored private controllers. No speed candidate or CSV
+milestone. Keep panel and overlay for short QSA comparison,
+opt reference and unified fallback. Inspect non-batch
+qsa_block_scores, qsa_block_topk and qsa_decode_attn_batch
+paths for the grouped INT8 verifier.
