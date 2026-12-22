@@ -87,8 +87,9 @@ matching engine from the model file supplied at startup rather than a
 compile-time geometry switch (`-DSTRATA_GEOMETRY`). Keep model configurations
 and optimized engine paths isolated internally so neither model regresses the
 other.
-Delegate simple or mechanical implementation and read-only research to
-subagents: prefer Claude **Sonnet** whenever explicit model selection is
+Actively delegate independent research to the user's existing Orca
+Antigravity (agy) advisor under Parallel research. For other eligible
+mechanical work prefer Claude **Sonnet** whenever explicit model selection is
 available (such as in a `/swarm` session), and fall back to a cheaper Gemini
 model (`hydrogen` / `flash` / `flash_lite`) only when Sonnet hits a rate or
 quota limit (or when the tool schema only exposes tier aliases
@@ -592,6 +593,15 @@ integration and testing.
 
 ### Parallel research
 
+- Keep the existing Orca agy advisor supplied with bounded independent
+  investigations during tuning. Check the live terminal, unfinished assignment
+  and quota before sending a new brief. On rate limiting check the actual
+  reset time, revisit near recovery and resume the same unfinished assignment
+  once capacity returns. Do not duplicate a live task, bypass quotas or switch
+  accounts. This existing advisor uses named local reports in `.aget-notes/`
+  with read-only source access. Main retains implementation, Git, builds and
+  measurement. Apply the report review rules below. For new workers follow
+  the separate launch and isolation requirements below.
 - Create research workers through **Orca**, using its bundled `orchestration`
   and `orca-cli` guides, rather than Codex's built-in subagent tools. Repeat
   bounded, independent **gpt-6-luna** tasks throughout tuning while Main
