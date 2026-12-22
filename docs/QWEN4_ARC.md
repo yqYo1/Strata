@@ -40727,3 +40727,22 @@ PP and CPU checks, generated IDs, draft decisions vs 95f8d82445,
 demand, placement replay, publication, routes, bonus and Brier
 vs 9585b2b9a0. Stop on error. Review build after failure or
 separately gated clean speed trial. No timing claim.
+
+##### M6 seeded down audit results and clean plan
+
+24b00d37cd MIXED PASS. All widths 1..8 both processes.
+Exact packed, projection, PP, CPU, output and draft checks.
+Per arm all 4 demand, replay, publication and route records,
+12 bonus and 16 Brier lines matched 9585b2b9a0.
+
+    settings 3 2 5008c441369c5e67cbaeadd8c76865b3397030ab4c6b311b3b27e7d745c68ad6
+    settings 3 2 3ed44702db80154b6707cb0bc688355f8b87be389de5e7ce60638e3efac23d9b
+
+Same invocation at published HEAD plus STRATA_ROW_MIXED_SPEED=1.
+No observers. Order 01101001 fresh processes, same four requests.
+Pair adjacent processes. Stop on guard failure including output
+or work, finish all on speed loss. Require lower mean and >=3/4
+wins on generation and first T to DONE for each prose request,
+<=1% mean loss on both at both C++ positions. Mean PP time and
+direct first T loss <=1% at each position. Review after timing
+or error. No throughput qualification.
