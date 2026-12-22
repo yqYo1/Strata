@@ -174,7 +174,6 @@ def main():
         env["STRATA_FOLLOW"] = str(opt.out.resolve() / "continuation.ids")
         env["STRATA_DECODE_TIMING"] = "1"
     env.setdefault("STRATA_COPY_ENGINE", "0")
-    env["STRATA_QWEN4_BENCH_FRESH"] = "0" if opt.case == "agent" else "1"
     env.pop("STRATA_TRACE", None)
     if opt.case == "chunk" or opt.trace_layer_major:
         env["STRATA_TRACE"] = "1"
