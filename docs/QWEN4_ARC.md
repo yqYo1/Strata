@@ -42924,3 +42924,79 @@ prose position on generation and first T to DONE. Both C++
 positions on both clocks and all four PP and first T means
 within 1% regression. No deployment claim. Review after
 comparison or error.
+
+##### Live pressure results
+
+8527a748ab830be1861d0eea9d8caeea2bbd555b passed both execution
+checks. Eight audits matched the prior outputs, windows, CPU/GPU
+checks and all projected work and placement fields. Next state hashes
+in request order for control then pressure 720
+
+    3237475f0740a08b9b13c2e435128483b2ce26d2b123c2477130eb02d169b8c4
+    6da3bf05201e01ef513db1f5173fe14bd92415ef1de4d03f30081884e82e71e6
+    457da2bf514bf92a3246b7e9bcf442c19e915d843eb535590dc3ea723149c990
+    d02d0a7f77f7e36351318069f7a4832625017d9743918cd83860d094c02b18e7
+    3237475f0740a08b9b13c2e435128483b2ce26d2b123c2477130eb02d169b8c4
+    01dac6170a07143c8de7e438ebecdd80304a62067aeddeb9ada11328d5d2ef3f
+    03384c0aa97513b113a0e60d1e7f15fbb4887e987654aabe779f7daa00fcca12
+    7ca3f2ed70f62be373428644145d7a85f83a6526c44e765a9fe3df0d1238678a
+
+All 32 clean requests matched their expected tokens and work.
+Arm, position, task, prompt and generation ms, direct first T
+and first T to DONE seconds, expert hits
+
+    clean 0 0 regular 13315.6 10850.2 13.363803 10.814534 534733
+    clean 0 1 summary 13086.2 38003.0 13.114087 37.976667 889586
+    clean 0 2 ja 12921.9 35084.7 12.952472 35.055955 964722
+    clean 0 3 regular 12883.4 10978.3 12.913093 10.950312 528966
+    clean 1 0 regular 13317.1 11148.2 13.365528 11.111825 534733
+    clean 1 1 summary 13061.0 39207.2 13.088334 39.181478 889925
+    clean 1 2 ja 12880.1 34788.5 12.910064 34.760297 965099
+    clean 1 3 regular 12870.5 10986.0 12.899496 10.958968 528938
+    clean 1 0 regular 13295.7 10849.3 13.343861 10.813201 534733
+    clean 1 1 summary 12886.4 37891.8 12.914458 37.865598 889925
+    clean 1 2 ja 12865.8 34838.4 12.894476 34.811477 965099
+    clean 1 3 regular 12867.8 11021.5 12.898044 10.993258 528938
+    clean 0 0 regular 13110.1 10842.6 13.158605 10.806679 534733
+    clean 0 1 summary 12877.5 37972.3 12.905146 37.946381 889586
+    clean 0 2 ja 12917.8 34965.9 12.946842 34.938703 964722
+    clean 0 3 regular 13248.4 10973.8 13.27753 10.946416 528966
+    clean 1 0 regular 13325.6 10839.3 13.373306 10.804072 534733
+    clean 1 1 summary 13074.4 37842.2 13.101975 37.816477 889925
+    clean 1 2 ja 13025.9 34964.1 13.055118 34.936698 965099
+    clean 1 3 regular 13021.4 11004.7 13.052263 10.975803 528938
+    clean 0 0 regular 13368.1 10841.6 13.416297 10.805428 534733
+    clean 0 1 summary 13041.0 37922.5 13.069769 37.895544 889586
+    clean 0 2 ja 13057.5 35529.7 13.087876 35.501085 964722
+    clean 0 3 regular 13092.3 11003.4 13.122718 10.974739 528966
+    clean 0 0 regular 13393.9 10839.0 13.442475 10.803105 534733
+    clean 0 1 summary 13027.8 38080.8 13.055231 38.054939 889586
+    clean 0 2 ja 12949.5 35653.3 12.97875 35.626078 964722
+    clean 0 3 regular 12881.7 11082.7 12.911224 11.054948 528966
+    clean 1 0 regular 13351.3 10851.3 13.39873 10.816064 534733
+    clean 1 1 summary 13051.0 38035.4 13.078688 38.009576 889925
+    clean 1 2 ja 13076.8 35105.2 13.106163 35.077783 965099
+    clean 1 3 regular 13041.9 11040.2 13.071902 11.011948 528938
+
+Position, arm, mean PP and TG tok/s, mean time deltas (%) for
+prompt, first T, generation and first T to DONE, then paired
+generation and first T to DONE wins against control
+
+    0 0 2464.58 166.46 0.000 0.000 0.000 0.000 0 0
+    0 1 2459.69 165.29 0.192 0.188 0.726 0.730 1 1
+    1 0 2519.21 76.12 0.000 0.000 0.000 0.000 0 0
+    1 1 2517.26 75.64 0.077 0.075 0.657 0.658 3 3
+    2 0 2528.19 79.05 0.000 0.000 0.000 0.000 0 0
+    2 1 2528.18 79.92 0.004 -0.000 -1.089 -1.088 4 4
+    3 0 2515.92 163.95 0.000 0.000 0.000 0.000 0 0
+    3 1 2530.45 163.90 -0.584 -0.580 0.032 0.031 1 1
+
+PP unchanged in code and within gate, as were first T and both
+C++ generation clocks. Japanese passed both speed tests. Summary
+won three pairs but missed both means including 39207.2 ms.
+Process CPU by phase unavailable here. Preserve every observation
+and leave cause open. No adoption. Recheck the decode candidate
+with process CPU accounting given the repeated Japanese gain and
+mixed summary evidence. CPU result availability remains the main
+observed short-window wait. No hardware saturation or full route
+qualification inferred.
