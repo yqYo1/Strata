@@ -99,8 +99,11 @@ def quant_q4_0(w):
     return out.tobytes()
 
 
-def pack(st_path, cfg_path, out_path, say=print, q4=False, q4_selector=False):
+def pack(st_path, cfg_path, out_path, say=print, q4=False, q4_selector=False, *,
+         source="incoai/Qwen3.8-Flash-Next-DFlash2 a22a1744"):
     """Write the engine's runtime file for the drafter in `st_path` (+ its config.json). Returns the number of bytes written."""
+    if not source.strip() or not source.isprintable():
+        raise ValueError("Expected a single printable drafter source")
     with open(cfg_path, encoding="utf-8") as fh:
         cfg = json.load(fh)
     dc = cfg["dflash_config"]
@@ -151,7 +154,7 @@ def pack(st_path, cfg_path, out_path, say=print, q4=False, q4_selector=False):
         "head_dim": cfg["head_dim"], "inter": cfg["intermediate_size"], "window": cfg["sliding_window"], "rope_theta": cfg["rope_parameters"]["rope_theta"],
         "eps": cfg["rms_norm_eps"], "block": dc["block_size"], "conv_group": dc["conv_group_size"], "conv_kernel": dc["conv_kernel_size"],
         "mask_token": dc["mask_token_id"], "rank": dc["selector_rank"], "top_k": dc["selector_top_k"], "taps": dc["target_layer_ids"],
-        "vocab": cfg["vocab_size"], "source": "incoai/Qwen3.8-Flash-Next-DFlash2 a22a1744",
+        "vocab": cfg["vocab_size"], "source": source,
     }
     # offsets: relative to the end of the (padded) index; 256-byte aligned
     off = 0

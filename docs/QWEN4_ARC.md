@@ -41464,3 +41464,13 @@ and different payload vs stock before retaining incoai-c5a9152602.q4_0-selq4.pac
 alongside stock for a common-policy correctness comparison.
 Stop on mismatch or identical weights. Review at conversion and
 after comparison. No engine or default change.
+
+Before conversion, source inspection found the CLI would mark
+the input Qwen3.8. Use the same environment and files above
+with tools/dflash2_pack.py SHA256
+07bae7205eb2bb1b50f0462310b8c0714efeb882debdb92cde7ac7d7ede9cc50
+via Python -IB runpy.run_path and call pack(st, cfg, output,
+q4=True, q4_selector=True, source="incoai/Qwen4-35B-A3B-DFlash2@c5a9152602").
+Require identical non-source index entries including offsets,
+different tensor payload, exact source, legacy default and
+rejection of line breaks. Same review and stopping conditions.
