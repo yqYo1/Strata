@@ -43828,3 +43828,26 @@ key and value reads are up to seven extra copies of 17 and
 8 MiB each, subject to actual kernel grouping and caches.
 Use published HEAD engine.py G25 recipe. Reject unconfirmed
 routing and verify output and work before timing.
+
+##### Decode PLE plan
+
+Build bf0db5155797701289ddda36e3f200d7d06a1bca strata 167420936 b076f916cf799cf174df221e07382fc029f8d11af83b46b9a1fe498f3308ebcb
+usage_replay 104120 b0f8f452d96fd68870ab94b7fb34f0cb6a230f0057469892ec18c6e2ec00ae7a.
+Published HEAD invocation
+
+    STRATA_ROW_OVERLAY=/home/yayoi/.local/share/strata-sycl/models/qwen4-35b-a3b/Unbound-Q4_K_M/row-mmap-bondn7mq STRATA_ROW_OBSERVER=/tmp/strata-row-engine-c_azuu5a STRATA_ROW_CAPACITY=common STRATA_ROW_MIXED_AUDIT=1 STRATA_ROW_COMPARE_DECAY=1 STRATA_ROW_USAGE_REPLAY=1 /usr/bin/python3 -IB bench/sycl/row_int/placement.py $(git rev-parse HEAD)
+
+Audit 0123. Bit 1 batches keys, bit 2 values. Keep grouped
+slots and original refill fixed. Require live multi-row graph
+selection, scalar T1, native key type 8, identical tokens,
+window decisions, placement replay and checks as 070c7001c8
+on all four fresh requests per process. Stop on error.
+After audit only, prefix STRATA_ROW_MIXED_SPEED=1 at same
+HEAD. Four balanced process blocks 0132 1203 2310 3021.
+Compare 1/0, 2/0, 3/1, 3/2 and 3/0 per position. Require
+lower mean generation and first T to DONE and at least 3/4
+paired wins on both at a benefiting position before repeat.
+Check other positions within 1%, PP body, prompt and first T
+separately within 1%. Combined path must beat the singles.
+Finish on speed loss. No task-dependent dispatch or claim of
+exact intermediate arithmetic from output identity alone.

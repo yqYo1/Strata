@@ -238,20 +238,23 @@ def run(api,tasks,paths,baseline,folder):
         configs={}
         calibrate=os.getenv("STRATA_ROW_CPU_CONTROL")=="1"
         check(not calibrate or (clean and not host and probe is None),"process control settings")
-        order=(0,1,1,0,1,0,0,1) if clean and not full else (0,1)
-        for arm in ((0,1,1,0) if calibrate else order):
-            selector=1 if probe or calibrate else arm
+        check(not calibrate and not host and probe is None,"PLE settings")
+        order=(0,1,3,2,1,2,0,3,2,3,1,0,3,0,2,1) if clean else (0,1,2,3)
+        for arm in order:
+            selector=1
             api.verify()
             check(stamp(paths)==baseline,"assets")
             route=None if clean else folder/"decisions"
-            state={"span":35 if arm else 1,"scores":bytes(40960),"captures":[]}
+            state={"span":35,"scores":bytes(40960),"captures":[]}
             args,child=api.trial(api.PROFILE,tasks[0][1],2447,4,swaps=96,profile_swaps=not clean,
                 profile_time=not clean,pool_mode=4,confidence="0.4",reuse=True,readback=not clean,pv=1 if clean else 2,
                 chunk_case=2,loans={},cap_ple=True,gate=2,report=1 if clean else 2,words=2,upload=2,
                 first_stage=2,extension=0,short=3,empty=7,server=(3,configs,None,1,route,selector),launch_only=True)
             check(child.get("STRATA_ROW_GROUPED_SLOTS")== (None if selector else "0"),"selector")
             check("STRATA_ROW_PROCESS_CPU" not in child,"unexpected process override")
-            observe_cpu=not calibrate or arm==1
+            check("STRATA_ROW_DECODE_PLE" not in child and "STRATA_PLE_BATCH" not in child,"PLE override")
+            child["STRATA_ROW_DECODE_PLE"]=str(arm)
+            observe_cpu=True
             if observe_cpu:
                 child["STRATA_ROW_PROCESS_CPU"]="1"
             if probe and (arm or full):
@@ -302,6 +305,13 @@ def run(api,tasks,paths,baseline,folder):
                         err=os.pread(log.fileno(),end-offset,offset)
                         offset=end
                         check(not re.search(rb"validation.*error|checksum mismatch|device lost",err,re.I),"engine")
+                        groups=[tuple(map(int,m.split())) for m in re.findall(rb"^ROWPLE (.+)$",err,re.M)]
+                        if groups or not position:
+                            print("ple",arm,position,sorted(set(groups)),flush=True)
+                        check(position or any(n>1 for _,_,n,_,_ in groups),"missing PLE graph")
+                        for width,tb,n,key,value in groups:
+                            check(0<=tb<tb+n<=width<=8 and key==int(n>1 and bool(arm&1)) and
+                                  value==int(n>1 and bool(arm&2)),"PLE graph")
                         process_report(err,data,arm,position,observe_cpu)
                         if clean:
                             if host:
