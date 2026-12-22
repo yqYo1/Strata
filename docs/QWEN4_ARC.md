@@ -41324,3 +41324,152 @@ Verified 7fb62c7b07 inputs, recipe and products against
 Restored private controllers and kernel. Indexed both trials.
 Keep panel and overlay for host delay attribution, opt
 reference and unified fallback.
+
+##### Replacement drafter input check
+
+Selector admission results changed selector precision. For a
+weight change at fixed precision use the Apache-2.0 long-context
+[IncoAI fine-tune](https://huggingface.co/incoai/Qwen4-35B-A3B-DFlash2/tree/c5a9152602aa9af9165e518f1df3aa09688217fe).
+Acquire model.safetensors 790326328 bytes SHA256
+9b707b7f542bedc150929ccaa303f1d9a86214d9ea8dabdb24f09189373881a1
+and config.json 62812584d0cb5a1824a8141d7996cd546a97df952fe785a8e6e0c07e96a0801f
+under /data/llm_models/incoai/Qwen4-35B-A3B-DFlash2/c5a9152602.
+Use a0203b1d8e tools/dflash2_pack.py SHA256
+df61fd3b6b28f85a8322cc2b9a750296c73d6f6aa687dd605c3a84d81911bec0
+with uv 0.13.13 run --no-project --isolated --python /usr/bin/python3
+--with numpy==2.2.6 python -IB tools/dflash2_pack.py
+model.safetensors config.json output --q4_0-selector (absolute paths,
+3.12.3, OPENBLAS_NUM_THREADS=1). Check 222655488 bytes, metadata
+and different payload vs stock before retaining incoai-c5a9152602.q4_0-selq4.pack
+alongside stock for a common-policy correctness comparison.
+Stop on mismatch or identical weights. Review at conversion and
+after comparison. No engine or default change.
+
+Before conversion, source inspection found the CLI would mark
+the input Qwen3.8. Use the same environment and files above
+with tools/dflash2_pack.py SHA256
+07bae7205eb2bb1b50f0462310b8c0714efeb882debdb92cde7ac7d7ede9cc50
+via Python -IB runpy.run_path and call pack(st, cfg, output,
+q4=True, q4_selector=True, source="incoai/Qwen4-35B-A3B-DFlash2@c5a9152602").
+Require identical non-source index entries including offsets,
+different tensor payload, exact source, legacy default and
+rejection of line breaks. Same review and stopping conditions.
+
+##### Replacement drafter parity build
+
+e5dfffdfab passed the input check. 81 tensors, 222655488 bytes.
+All entries except source match, payload hashes differ.
+IncoAI pack SHA256 a47a7908e320d86e8b3541710ffd02cb5bbde9e89783925cc45d2bc64049dbb2.
+Keep for same-policy parity versus stock. Retain /data source
+until pack consumer review. No throughput evidence.
+
+Rebuild all private objects from the restored serial source
+at pushed HEAD with STRATA_ROW_OVERLAY=/home/yayoi/.local/share/strata-sycl/models/qwen4-35b-a3b/Unbound-Q4_K_M/row-mmap-bondn7mq
+and /usr/bin/python3 -IB bench/sycl/row_int/engine.py followed
+by full HEAD. No change to PP, verification, acceptance
+policy or kernels. Review on failure or after both audits.
+
+##### Replacement drafter audit
+
+fb4a3f898600b020546874dadc3bafacf8d4e715 strata 167420064 cd3ef5e186a1dbade9b02283041c57cc90768690be998fd6171dd878101e9714
+At published controller HEAD set STRATA_ROW_ALT=2 then 0 separately with
+STRATA_ROW_OVERLAY=/home/yayoi/.local/share/strata-sycl/models/qwen4-35b-a3b/Unbound-Q4_K_M/row-mmap-bondn7mq STRATA_ROW_OBSERVER=/tmp/strata-row-engine-9vp10pm1 STRATA_ROW_CAPACITY=common /usr/bin/python3 -IB bench/sycl/row_int/placement.py $(git rev-parse HEAD)
+One independent launch per C++, summary and Japanese in order.
+Same selector precision and settings including confidence 0.4 and
+common arm 3, vary only pack path. Require exact target tokens,
+2488 slots, upload bytes, PP checks, state and per-window policy
+replay. Report acceptance, accepted progress and next-16 absolute
+errors in percentage points for cumulative, recent and exponential
+history. No pooling by vocabulary. Stop on first failure. Diagnostic
+only. Review both packs and build after stop or completion.
+
+##### Replacement drafter audit results
+
+53301ce358 both COMMON PASS. All six matched target IDs,
+PP, replay, geometry and 17076375552 upload bytes. Per-pack
+settings hashes 2 c9cebb369bd7a5595997b2ab635916496679f0c56feb5472d4ea35e8665aff19
+and 0 ad90d5a297b5681f8de34fb13c43f8f0236ba635cadad8f33f007019e17ef614.
+Pack, workload, output count and SHA256, accepted, offered,
+windows, accepted percent, accepted/window, GPU and total
+jobs, high windows, scheduled, extensions, extension hits,
+scored blocks and three forecast errors in plan order.
+
+     2 cpp 1805 9b3a1eb322ee68b23b719413ead6962de3a8a4da319722b23886a732eba34f6a 1569 1596 236 98.308 6.6483 522547 586240 210 216 1 0 13 4.396 1.2658 1.1886
+     2 summary 2892 f48aa02018febb951c8ca7ded301b94a3f2237f16e49bf77be519a21e90c8415 1851 3210 1042 57.664 1.7764 1023104 1360640 0 260 95 23 64 8.9858 13.251 12.4783
+     2 ja 2791 b98bd25e5f9f159a0fecc443df0be647ae337c2ad569f24b6a3791e4c3585d09 1706 2865 1086 59.546 1.5709 945289 1264320 0 271 178 36 66 12.5129 14.7869 12.7669
+     0 cpp 1805 9b3a1eb322ee68b23b719413ead6962de3a8a4da319722b23886a732eba34f6a 1570 1584 235 99.116 6.6809 530276 582080 225 227 0 0 13 2.1587 0.6731 0.7878
+     0 summary 2892 f48aa02018febb951c8ca7ded301b94a3f2237f16e49bf77be519a21e90c8415 1784 2718 1109 65.636 1.6087 925763 1224640 0 277 148 36 68 10.0905 11.4919 11.9322
+     0 ja 2791 b98bd25e5f9f159a0fecc443df0be647ae337c2ad569f24b6a3791e4c3585d09 1653 2608 1139 63.382 1.4513 906107 1199040 1 285 226 49 70 12.6149 13.4445 13.449
+
+Summary and Japanese both take fewer checks with IncoAI
+despite lower hit fractions. Higher work per verification
+can offset that saving. No speed inference. Both packs
+favor cumulative forecasts on prose and shorter memory on
+C++. Related checkpoints only. No task labels in decisions.
+
+##### Online history comparison
+
+Repeat Replacement drafter audit on same 19 verified products
+at new published HEAD. Identical gates plus repeat all above
+counts and forecasts. Before each next 16-window block, select
+the predictor with lower summed absolute error on the last
+eight scored blocks in this request, cumulative on ties or
+startup. Score accepted/offered and accepted/window separately.
+Require lower mean absolute error than both fixed rules averaged
+equally across six requests for each endpoint and no regression
+over cumulative on either pack mean. No policy change or timing.
+Stop on first mismatch. Review at stop or end.
+
+##### Online history results
+
+edc1c9a1bb both COMMON PASS, all six repeated settings,
+geometry, output hashes, work counts, decisions and forecasts
+matched 53301ce358. Pack 2 IncoAI, 0 RadixArk. C++, summary,
+Japanese in order. Endpoint 0 acceptance fraction, 1 accepted
+per verification. Counts of scored blocks and selections of
+recent history followed by MAE cumulative, recent, online.
+Means omit counts. Pack 3 denotes equal weight over all six.
+
+    2 0 13 11 0.0439604 0.0126582 0.0145463
+    2 1 13 11 0.8905316 0.2211538 0.2524038
+    2 0 64 2 0.0898579 0.1325102 0.089826
+    2 1 64 21 0.4486303 0.5009766 0.52037
+    2 0 66 8 0.1251286 0.1478689 0.1253638
+    2 1 66 31 0.7205791 0.6287879 0.6268616
+    0 0 13 11 0.0215867 0.0067308 0.0086696
+    0 1 13 11 0.7778341 0.1875 0.2043269
+    0 0 68 25 0.1009046 0.1149191 0.1019686
+    0 1 68 18 0.4066073 0.515625 0.4300876
+    0 0 70 15 0.1261494 0.1344446 0.1243452
+    0 1 70 36 0.6656654 0.6348214 0.587982
+    mean 2 0 0.0863156 0.0976791 0.0765787
+    mean 2 1 0.6865803 0.4503061 0.4665451
+    mean 0 0 0.0828802 0.0853648 0.0783278
+    mean 0 1 0.6167023 0.4459821 0.4074655
+    mean 3 0 0.0845979 0.0915220 0.0774533
+    mean 3 1 0.6516413 0.4481441 0.4370053
+
+Both endpoints pass the forecast comparison including the
+per-pack cumulative guards. Online progress still loses to recent
+on IncoAI overall and to both predictors on IncoAI summary.
+This is an in-sample diagnostic from related drafters, three
+prompts, fixed confidence 0.4 and observed proposals only.
+Unknown acceptance beyond the verified prefix prevents inferring
+the best width. No speed or model adoption. Preserve automatic
+expert scheduling and extension decisions unchanged. Test these
+forecasts against held-out request histories and elapsed time
+per committed token before using them to change decisions.
+Keep agent, RESTORE, divergence, full quality and physical
+context checks open.
+
+##### Replacement comparison closure
+
+Verified fb4a3f8986 recipe, generated sources and all 19
+products against edc1c9a1bb after f5308bef1b. Retired
+177081189 bytes under lock from /tmp/strata-row-engine-9vp10pm1.
+Restored the private controller. Retrieve its original
+forecast calculation from edc1c9a1bb.
+Keep the pack and /data weights for held-out replay and
+conversion reproducibility until that check. Keep G25 panel
+and overlay for CPU wait attribution, opt reference and
+unified fallback. No speed records from these audits.
