@@ -10,7 +10,7 @@ struct Buffer {
     decode::Packed<2048> x[8];
     decode::Hidden hit[64];
     unsigned reference[42];
-    unsigned status[42]; // invalid, nonempty GPU groups, then visits by layer
+    unsigned status[42+40*4]; // invalid, nonempty GPU groups, then visits by layer
 };
 
 static int reporting() {
@@ -176,9 +176,27 @@ void grouped(sycl::queue& q,int layer,int n,const unsigned long long* gp,const i
     });
 }
 
-bool verify(sycl::queue& q,void* ptr) {
-    unsigned s[42];
-    q.memcpy(s,static_cast<Buffer*>(ptr)->status,sizeof(s)).wait_and_throw();
+bool decode_observe(int width) {
+    static const bool enabled=std::getenv("STRATA_ROW_POLL")!=nullptr;
+    return enabled && (width==2 || width==3);
+}
+
+unsigned* decode_counts(void* ptr,int layer) {
+    return static_cast<Buffer*>(ptr)->status+42+4*layer;
+}
+
+bool verify(sycl::queue& q,void* ptr,int width) {
+    unsigned s[42+40*4];
+    const bool observe=decode_observe(width);
+    q.memcpy(s,static_cast<Buffer*>(ptr)->status,observe?sizeof(s):42*sizeof(unsigned)).wait_and_throw();
+    if(observe) {
+        std::fprintf(stderr,"ROWPOLL %d",width);
+        for(int i=42;i<42+40*4;i+=4) {
+            if(s[i+2]>unsigned(width*8) || s[i+3]!=s[45] || !s[45] || (s[45]&1)) return false;
+            std::fprintf(stderr," %u %u %u",s[i],s[i+1],s[i+2]);
+        }
+        std::fprintf(stderr," %u\n",s[45]/2);
+    }
     if(s[0] || !s[1] || !s[2]) return false;
     for(int l=1;l<40;++l) if(s[l+2]!=s[2]) return false;
     std::fprintf(stderr,"ROWGPU visits=%u groups=%u\n",s[2],s[1]);

@@ -42599,3 +42599,18 @@ against b83622ac57 products after cca5e537b1. Removed 19 files
 Restored controllers. No throughput milestone from diagnostics.
 Keep panel and overlay for expert boundary timing and opt
 and unified fallback.
+
+##### Decode GPU rendezvous build
+
+Host notification results leave about 13 ms of CPU polling
+per short window including preceding tails. Count failed GPU
+predicate checks in the existing plan and CPU row waits
+separately at T2/3. Track resident row count at the latter.
+Private G25 serial decode only. Use Niko 3c18849d1e MIT
+bounded_wait, system accesses, record, pause and fence.
+Own wrapper, no timestamp launches, one in-order writer per
+site, read on existing status copy. Count repeated loads,
+never convert to time or assume that zero retries implies
+the preceding work finished early by any specific amount.
+Build from published HEAD engine.py under standard guards.
+Retain through matched observer comparison or error review.
