@@ -325,17 +325,7 @@ def sources():
     group="int64_t gy, float* dst_buf) {"
     wait="    if (wait_failed(pos0, T, G, false, err)) return false;"
     elementwise=attention.with_name("elementwise.dp.cpp")
-    waits=attention.with_name("verify_kernels.dp.cpp")
-    def poll(flag,site,hits):
-        call=f"wait_flag_ge({flag}, ring, cs, m_wrec_, {site});"
-        return (call,f"""if (row_engine::decode_observe(T)) {{
-                    if (G!=1 || grp || n!=T || l<0 || l>=40 || ring!=l+1 || !row_engine::active())
-                        throw std::logic_error("decode poll shape");
-                    strata::kernels::decode_poll({flag},ring,cs,m_wrec_,{site},
-                        row_engine::decode_counts(hit_scratch_,int(l)),{hits});
-                }} else {call}""")
     rendered={
-        waits:waits.read_text()+(HERE/"decode_poll.inc").read_text(),
         elementwise:decode_ring_source(elementwise),
         attention:pv_heads.render(attention),
         PREFILL:gate_scratch(trace_chunks(timed_prefill(cached_prefill()))),
@@ -523,8 +513,6 @@ def sources():
                 if (row_engine::active() && l == 0 && grp == 0)
                     std::fprintf(stderr,"ROWPATH %d %d %d\n",T,int(omit),int(sh_fork));
                 if (!omit)"""),
-            poll("m_flagA_","kWaitPlan","nullptr"),
-            poll("m_flag_","kWaitRows","p_counts+1"),
             ("hit_scratch_ = b.take<uint8_t>(","hit_scratch_ = b.take<uint8_t>(row_engine::active() ? row_engine::scratch_bytes() : "),
             ("    if (ep_on() && !ep_init(err))","    if (row_engine::active()) row_engine::init(*cs_,hit_scratch_);\n    if (ep_on() && !ep_init(err))"),
             (group,group+"""
@@ -536,7 +524,7 @@ def sources():
                 return;
             }"""),
             (wait,wait+"""
-    if (row_engine::active() && !row_engine::verify(*cs_,hit_scratch_,T)) {
+    if (row_engine::active() && !row_engine::verify(*cs_,hit_scratch_)) {
         err="row GPU validity"; return false;
     }
 """)])}

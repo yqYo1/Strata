@@ -26,7 +26,7 @@ void check(bool ok) { if(!ok) std::abort(); }
 int bytes(int l) { return l<5 ? 1677312 : 1939456; }
 
 using Scores=std::array<float,layers*experts>;
-void simulate(Table slots,const std::vector<Visit>& visits,int span,Scores usage,bool mixed) {
+void simulate(Table slots,const std::vector<Visit>& visits,int span,Scores usage,bool mixed,int mode=0) {
     using Ranked=std::pair<float,int>;
     struct Choice { float gain; int in,out; };
     std::vector<Ranked> cold,hot;
@@ -34,6 +34,7 @@ void simulate(Table slots,const std::vector<Visit>& visits,int span,Scores usage
     long long payload=0,transfers=0;
     int jobs=0,reads=0,misses=0,swaps=0;
     int cross=0,split=0,whole=0;
+    long long excess=0,heavy=0;
     long long rounds=0,peak_sum=0;
     std::array<long long,layers> volume{};
     for(int w=0;w<int(visits.size());++w) {
@@ -46,10 +47,10 @@ void simulate(Table slots,const std::vector<Visit>& visits,int span,Scores usage
         for(int l=0;l<layers;++l) {
             int counts[experts]{};
             const auto before=payload;
-            const int start_jobs=jobs;
+            const int start_jobs=jobs, start_misses=misses;
             for(unsigned item:visit.routes[l]) {
                 const int e=item&255, key=l*experts+e;
-                if(int(item>>8)!=slots[key]+1) {
+                if(!mode && int(item>>8)!=slots[key]+1) {
                     std::fprintf(stderr,"slot mismatch %d %d %d\n",w,l,e);
                     std::abort();
                 }
@@ -59,6 +60,20 @@ void simulate(Table slots,const std::vector<Visit>& visits,int span,Scores usage
                     ++misses;
                     jobs+=prev==0;
                     if(prev%2==0) { ++reads; payload+=bytes(l); }
+                }
+            }
+            const int demand=misses-start_misses;
+            const int rows=int(visit.routes[l].size())/8;
+            if(rows==2 || rows==3) {
+                excess+=std::max(0,demand-2);
+                heavy+=std::max(0,demand-8);
+                // Only completed short verifications affect future ranking.
+                // The cold/hot sets must reflect this simulation's own slots.
+                if(low && mode) {
+                    const int threshold=mode/100;
+                    const float increment=(mode%100-16)/16.f;
+                    if((increment<0 && demand<=threshold) || (increment>0 && demand>=threshold))
+                        for(unsigned item:visit.routes[l]) usage[l*experts+(item&255)]+=increment;
                 }
             }
             const int work=jobs-start_jobs;
@@ -94,7 +109,7 @@ void simulate(Table slots,const std::vector<Visit>& visits,int span,Scores usage
         peak_sum+=peak;
         std::sort(choices.begin(),choices.end(),[](auto a,auto b){return a.gain>b.gain;});
         const int n=std::min(visit.limit,int(choices.size()));
-        if(n!=int(visit.moves.size())) {
+        if(!mode && n!=int(visit.moves.size())) {
             std::fprintf(stderr,"move count %d got %d expected %zu\n",w,n,visit.moves.size());
             std::abort();
         }
@@ -103,7 +118,7 @@ void simulate(Table slots,const std::vector<Visit>& visits,int span,Scores usage
             const int l=in/experts;
             check(bytes(l)==bytes(out/experts));
             cross+=l!=out/experts;
-            {
+            if(!mode) {
                 auto m=visit.moves[i];
                 if(l!=m.layer || in%experts!=m.source || out!=m.victim || slots[out]!=m.slot) {
                     std::fprintf(stderr,"move %d/%d gain %g got %d %d %d expected %d %d %d\n",
@@ -117,9 +132,9 @@ void simulate(Table slots,const std::vector<Visit>& visits,int span,Scores usage
             transfers+=bytes(l);
         }
     }
-    std::printf("%d %d %d %d %d %lld %d %lld %d %d %d %lld %lld %lld\n",
-                span,0,misses,jobs,reads,payload,swaps,transfers,cross,split,whole,
-                rounds,peak_sum,*std::max_element(volume.begin(),volume.end()));
+    std::printf("%d %d %d %d %d %lld %d %lld %d %d %d %lld %lld %lld %lld %lld\n",
+                span,mode,misses,jobs,reads,payload,swaps,transfers,cross,split,whole,
+                rounds,peak_sum,*std::max_element(volume.begin(),volume.end()),excess,heavy);
     if(mixed) {
         check(std::fwrite(slots.data(),sizeof(int32_t),slots.size(),stdout)==slots.size());
         check(std::fwrite(usage.data(),sizeof(float),usage.size(),stdout)==usage.size());
@@ -150,6 +165,24 @@ int main() {
     Scores previous{};
     const bool mixed=std::getenv("STRATA_ROW_MIXED_AUDIT")!=nullptr;
     if(mixed) check(std::fread(previous.data(),sizeof(float),previous.size(),stdin)==previous.size());
-    check(std::getchar()==EOF && !std::ferror(stdin));
     simulate(initial,visits,span,previous,mixed);
+    if(mixed && span==35 && std::getenv("STRATA_ROW_PRESSURE")) {
+        auto owners=[](Table slots) {
+            for(auto& id:slots) if(id<0) id=-1;
+            for(int first:{0,5*experts})
+                std::sort(slots.begin()+first,first ? slots.end() : slots.begin()+5*experts);
+            return slots;
+        };
+        const auto baseline=owners(initial);
+        for(int family:{1,2,3,5,7,9}) for(int weight:{8,12,14,15,17,18,20,24}) {
+            const int mode=100*family+weight;
+            Table prior;
+            for(auto& slot:prior) slot=read_word();
+            check(owners(prior)==baseline);
+            Scores scores;
+            check(std::fread(scores.data(),sizeof(float),scores.size(),stdin)==scores.size());
+            simulate(prior,visits,span,scores,true,mode);
+        }
+    }
+    check(std::getchar()==EOF && !std::ferror(stdin));
 }

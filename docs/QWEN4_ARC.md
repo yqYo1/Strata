@@ -42780,3 +42780,20 @@ Try weighting placement by excess CPU routes beyond the
 2-3 usually hidden by device work. Check actual excess, bytes
 and transfer tradeoffs before timing. Preserve quality, agent,
 drafter, divergence, RESTORE and physical context holds.
+
+##### Decode GPU rendezvous closure and pressure replay build
+
+Verified 722e93c712, G25 recipe, generated products and manifest
+3621d489ad after 784d3005c9. Retired 21 files (177917881 bytes)
+from /tmp/strata-row-engine-k0d12emv under lock. Restore controls.
+Use owned replay framework 61b60cd613 with each candidate's
+own slot history. Increment usage for every route as usual.
+Only on low regime completed T2/T3 windows from 16, adjust
+the increment to r/16 on every route of a layer with CPU row
+count <=t for r below 16, >=t for r above 16. Independent
+trials 100*t+r for t=1,2,3,5,7,9 and r=8,12,14,15,17,18,20,24.
+No layer, token, task or model IDs in policy. Keep exchanges
+and scheduling unchanged otherwise. Report excess CPU rows
+beyond two and beyond eight per layer summed over short
+windows. Both are workload proxies. Build via published HEAD
+engine.py on pinned G25. Review after mixed audit or error.

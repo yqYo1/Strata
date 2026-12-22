@@ -175,31 +175,6 @@ def probe_check(api,record,route,data,log,position,full,arm):
     api.decode_route_check(route,record)
 
 
-def polls(log,position,seen,reference):
-    rows=[list(map(int,line.split())) for line in re.findall(rb"^ROWPOLL (.+)$",log,re.M)]
-    check([sum(r[0]==w for r in rows) for w in (2,3)]==
-          [[3,4],[470,257],[573,223],[3,4]][position],"width coverage")
-    bins={}
-    ordered=[]
-    for i,r in enumerate(rows,seen+1):
-        w=r[0]
-        check(w in (2,3) and len(r)==122 and r[-1]==i,"poll coverage")
-        ordered.append((w,*r[3:121:3]))
-        for l in range(40):
-            plan,result,hits=r[3*l+1:3*l+4]
-            misses=w*8-hits
-            check(0<=misses<=w*8 and min(plan,result)>=0,"plan and rows")
-            for group in ("all",str(min(misses,9)),"l"+str(l)):
-                bins.setdefault((w,group),[]).append((plan,result))
-    check(reference.setdefault(position,ordered)==ordered,"ordered resident counts")
-    for (w,g),values in sorted(bins.items()):
-        def summary(x):
-            return sum(v>0 for v in x),sum(x),sorted(x)[(95*len(x)-1)//100],max(x)
-        a,b=zip(*values)
-        print("poll",position,w,g,len(a),*summary(a),*summary(b),flush=True)
-    return seen+len(rows)
-
-
 def measure(selector,position,label,expected,data,log,begin,first,done,arm):
     line,=re.findall(rb"^DONE .+$",data,re.M)
     d=line.split()
@@ -235,10 +210,7 @@ def run(api,tasks,paths,baseline,folder):
             check(probe in ("full","cost") and clean and not host,"prefix settings")
         captures=[{} for _ in range(4)]
         configs={}
-        check(clean and not host and probe is None,"poll settings")
-        reference={}
-        for arm in (0,1,1,0):
-            seen=0
+        for arm in ((0,1,1,0,1,0,0,1) if clean and not full else (0,1)):
             api.verify()
             check(stamp(paths)==baseline,"assets")
             route=None if clean else folder/"decisions"
@@ -246,9 +218,8 @@ def run(api,tasks,paths,baseline,folder):
             args,child=api.trial(api.PROFILE,tasks[0][1],2447,4,swaps=96,profile_swaps=not clean,
                 profile_time=not clean,pool_mode=4,confidence="0.4",reuse=True,readback=not clean,pv=1 if clean else 2,
                 chunk_case=2,loans={},cap_ple=True,gate=2,report=1 if clean else 2,words=2,upload=2,
-                first_stage=2,extension=0,short=3,empty=7,server=(3,configs,None,1,route,1),launch_only=True)
-            check("STRATA_ROW_GROUPED_SLOTS" not in child and "STRATA_ROW_POLL" not in child,"selector")
-            if arm: child["STRATA_ROW_POLL"]="1"
+                first_stage=2,extension=0,short=3,empty=7,server=(3,configs,None,1,route,1 if probe else arm),launch_only=True)
+            check(child.get("STRATA_ROW_GROUPED_SLOTS")== (None if arm or probe else "0"),"selector")
             if probe and (arm or full):
                 route=folder/"prefix"
                 child["STRATA_ROW_ROUTE_FILE"]=str(route)
@@ -304,9 +275,7 @@ def run(api,tasks,paths,baseline,folder):
                                 probe_check(api,captures[position],route,data,err,position,full,arm)
                             else:
                                 check(b"ROWPREFIX " not in err,"probe leakage")
-                            if arm: seen=polls(err,position,seen,reference)
-                            else: check(b"ROWPOLL" not in err,"poll leak")
-                            measure(1,position,label,expected,data,err,begin,first,done,arm)
+                            measure(1 if probe else arm,position,label,expected,data,err,begin,first,done,arm)
                         else:
                             audit(api,state,route,label,expected,data,err,references[label])
                     p.stdin.write(b"QUIT\n")
