@@ -94,6 +94,10 @@ def audit(api, state, route, label, expected, data, log, reference):
     base=state.get("visits",0)
     check(gpu==list(range(base+1,base+len(windows)+1)) and len(rows)==len(gpu)
           and rows[-1]==state.get("hits",0)+hits,"device counters")
+    local=[tuple(map(int,m)) for m in re.findall(rb"^ROWLOCAL (\d+) (\d+)$",log,re.M)]
+    check(all(a==state["local"] and n in (2,3) for a,n in local),"local dispatch")
+    state["widths"].extend(n for a,n in local)
+    print("local",state["local"],len(local),sorted(set(local)),flush=True)
     state.update(visits=gpu[-1],hits=rows[-1])
     state["captures"].append((state.pop("route_words"),log))
     check(ids==expected and reference.setdefault("drafts",windows)==windows,"IDs and draft decisions")
@@ -189,7 +193,7 @@ def measure(selector,position,label,expected,data,log,begin,first,done,arm):
     check(re.findall(rb"^REUSED .+$",data,re.M)==[b"REUSED 0"] and
           b"Q4 prefill calls=1 begin=0 count=32768 route=layer width=32768 chunk=4096 slots=1206 capacity=2296516608 refilled=1206\n" in log,
           "fresh loan")
-    check(not re.search(rb"^(ROWTRACE |ROWCOPY |ROWRECENT |ROWPOOL |Q4 residency checked |ROWPACK |ROWVICTIM )",log,re.M),"audit leakage")
+    check(not re.search(rb"^(ROWLOCAL |ROWTRACE |ROWCOPY |ROWRECENT |ROWPOOL |Q4 residency checked |ROWPACK |ROWVICTIM )",log,re.M),"audit leakage")
     check(begin<first<done and float(d[3])>0 and float(d[4])>0,"timing")
     print("clean",arm,position,label,float(d[3]),float(d[4]),round(first-begin,6),
           round(done-first,6),int(d[9]),flush=True)
@@ -214,12 +218,13 @@ def run(api,tasks,paths,baseline,folder):
             api.verify()
             check(stamp(paths)==baseline,"assets")
             route=None if clean else folder/"decisions"
-            state={"span":35 if arm else 1,"scores":bytes(40960),"captures":[]}
+            state={"span":35,"local":arm,"widths":[],"scores":bytes(40960),"captures":[]}
             args,child=api.trial(api.PROFILE,tasks[0][1],2447,4,swaps=96,profile_swaps=not clean,
                 profile_time=not clean,pool_mode=4,confidence="0.4",reuse=True,readback=not clean,pv=1 if clean else 2,
                 chunk_case=2,loans={},cap_ple=True,gate=2,report=1 if clean else 2,words=2,upload=2,
-                first_stage=2,extension=0,short=3,empty=7,server=(3,configs,None,1,route,1 if probe else arm),launch_only=True)
-            check(child.get("STRATA_ROW_GROUPED_SLOTS")== (None if arm or probe else "0"),"selector")
+                first_stage=2,extension=0,short=3,empty=7,server=(3,configs,None,1,route,1),launch_only=True)
+            check("STRATA_ROW_GROUPED_SLOTS" not in child and probe is None and not host,"local comparison")
+            child["STRATA_ROW_LOCAL"]=str(arm)
             if probe and (arm or full):
                 route=folder/"prefix"
                 child["STRATA_ROW_ROUTE_FILE"]=str(route)
@@ -275,7 +280,7 @@ def run(api,tasks,paths,baseline,folder):
                                 probe_check(api,captures[position],route,data,err,position,full,arm)
                             else:
                                 check(b"ROWPREFIX " not in err,"probe leakage")
-                            measure(1 if probe else arm,position,label,expected,data,err,begin,first,done,arm)
+                            measure(1,position,label,expected,data,err,begin,first,done,arm)
                         else:
                             audit(api,state,route,label,expected,data,err,references[label])
                     p.stdin.write(b"QUIT\n")
@@ -295,6 +300,8 @@ def run(api,tasks,paths,baseline,folder):
                     check(not re.search(r"gpu hang|gpu reset|devcoredump|xe 0000:05:00.0:.*(reset|wedged|\*error\*)",journal,re.I),"driver")
             api.verify()
             check(stamp(paths)==baseline,"assets")
+            if not clean:
+                check(sorted(state["widths"])==[2]*10+[3]*10,"local coverage")
             for words,err in state.pop("captures"):
                 check(words[:40960]==state.get("after",state["startup"]),"prior pending exchanges and prompt refill")
                 state["route_words"]=words

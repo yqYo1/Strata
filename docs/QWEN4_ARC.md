@@ -42221,3 +42221,15 @@ on identical inputs and compare every attention output bit
 and finiteness before gating. Private rebuild using published
 HEAD engine.py and guarded G25 dependencies. Review on failure
 or after the matched comparison. No standalone kernel claims.
+
+##### Short QSA local fence audit
+
+Build 90a458f88fc792aaf6c7d4f68797a9672726a597 strata 167529096 636b4ba3a3416b35e7e12f0b7fb3e1f0a06c718f6ca4267110671891c16524e3
+usage_replay 104120 b0f8f452d96fd68870ab94b7fb34f0cb6a230f0057469892ec18c6e2ec00ae7a.
+Published HEAD STRATA_ROW_OVERLAY=/home/yayoi/.local/share/strata-sycl/models/qwen4-35b-a3b/Unbound-Q4_K_M/row-mmap-bondn7mq STRATA_ROW_OBSERVER=/tmp/strata-row-engine-ec0d96s1 STRATA_ROW_CAPACITY=common STRATA_ROW_MIXED_AUDIT=1 STRATA_ROW_COMPARE_DECAY=1 STRATA_ROW_USAGE_REPLAY=1 /usr/bin/python3 -IB bench/sycl/row_int/placement.py $(git rev-parse HEAD).
+Separate processes 0 then 1. C++, summary, Japanese, C++
+32769 fresh input each. Require ten layer captures each T2
+and T3 per process and identical finite attention bits on
+every replay. Require matching PP, outputs, windows, packed
+results, grouped placement, owner, pool and work checks.
+Stop on first error. No timing, review at error or clean plan.
