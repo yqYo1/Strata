@@ -45013,3 +45013,34 @@ All 926 slots returned each turn. Same eight outputs (SHA256 prefix
 0cab92d157ca5e15), live 24584, active fields and 30 GDN hashes matched.
 Repeat V1 once with the exact 32769 interrupted input including first ID,
 unchanged 150 s diagnostic watchdog and all checks. No V2 until exact pass.
+
+### Ordinary row-v1 STOP and HTTP checks at 3d55a1e2da
+
+V1 passed with the exact inputs. Initial 32769, 128 generated,
+78/151 accepted, 12 table checks and 4 sweep readbacks.
+Continuation 41089 reused 32896, 67 changed kept owners, 33 generated
+before cancellation, 23/30 accepted. Interrupted at 16384 of 32769,
+zero output, two readbacks. Each request returned all 926 loaned slots.
+Recovery 24577 reused 16384 and read 8193. Fresh process read 24577.
+Both emitted eight IDs (5/5 accepted) with SHA256
+0cab92d157ca5e1560baf66df5b1c358fb7a708f8b70903811fa34e43a0c5677,
+live 24584 and matching active fields and 30 layer fingerprints.
+After-token seconds 63.742, 79.680, 47.711, 47.673. No kernel fault.
+These include diagnostic copies. Avoid per-page fingerprints on timed runs.
+
+V2 passed on the feature branch G25 service with patch 09. One worker,
+four HTTP requests, no cache directives. Counts in request order.
+
+| Prompt | Reused | Completion | Reasoning | Draft hits/offered | Cumulative worker CPU s |
+|---:|---:|---:|---:|---:|---:|
+|4580|0|18|8|14/20|49.35|
+|4613|4576|22|12|14/15|54.07|
+|4651|4609|24|24|11/18|59.64|
+|4662|4647|24|24|10/17|63.57|
+
+All four ended on length. First two returned visible answers after two
+closure IDs. Last two exhausted the combined cap in reasoning. No device
+faults. These are correctness diagnostics, with no speed or quality claim.
+Retain the ordinary worker for the next paired PP transfer control.
+Keep the G25 HTTP controller and its patch together on feature/sycl
+pending integration with the default branch's different source pin.
