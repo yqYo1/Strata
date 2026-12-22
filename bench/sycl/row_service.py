@@ -16,9 +16,27 @@ sys.path.insert(0, str(HERE))
 import row_context as context
 from row_context import LOCK, ROOT, SOURCE, check, digest, git, route
 
+ARENA = os.environ.get("STRATA_ROW_SERVICE_ARENA")
+ARENA_REV = "d2ddeb7f63a71b82ed89f93c9555cd8aad9d5013"
+ARENA_PRODUCTS = {}
+
 
 def verify():
-    context.verify()
+    if ARENA is None:
+        context.verify()
+    else:
+        check(ARENA in ("screen","replay") and ARENA_PRODUCTS and
+              "STRATA_ROW_SERVICE_SMOKE" not in os.environ and Path(sys.argv[0]).resolve()==Path(__file__).resolve(),
+              "unverified arena worker")
+        route.inputs()
+        git(ROOT,"merge-base","--is-ancestor",ARENA_REV,sys.argv[1])
+        git(ROOT,"diff","--exit-code",ARENA_REV,sys.argv[1],"--",
+            "bench/sycl/row_int","include/strata/sycl","tools/sycl/qwen4_row_pack.py")
+        check(git(ROOT,"show",f"{sys.argv[1]}:{context.SELF}")==Path(context.__file__).read_bytes(),
+              "context helper")
+        check(route.manifest(route.WORK)==ARENA_PRODUCTS,"arena product mismatch")
+        for path, text in route.sources().items():
+            check((route.WORK/path.name).read_text()==text,path)
     name = (HERE / "row_service.py").relative_to(ROOT)
     check(git(ROOT, "show", f"{sys.argv[1]}:{name}") == (ROOT/name).read_bytes(), name)
 
@@ -76,6 +94,21 @@ def turn(session, label, ids, limit, resume, stop=None):
     swaps = re.findall(rb"^ROWVICTIM (\d+)\nQ4 swap (\d+) \d+ \d+ \d+ \d+$",log,re.M)
     cross = sum(src!=dst for src,dst in swaps)
     copies = log.count(b"ROWCOPY checked=19524485120\n")
+    if ARENA:
+        spans = [tuple(map(int,rec)) for rec in re.findall(rb"^ROWPPARENA (\d+) (\d+) (\d+)$",log,re.M)]
+        print(label,"arena",spans,flush=True)
+        if label in ("staged","direct","fallback"):
+            kept,loan = {8193:(516,926),4097:(612,830)}[len(ids)]
+            check(plan==(str(loan).encode(),)*2 and owners==[(kept,0)],"screen placement")
+        if label=="staged":
+            check(not spans,"unexpected arena")
+        else:
+            check(len(spans)==copies and all(on==int(peak<=19) for on,_,peak in spans),"arena dispatch")
+            if label in ("initial","reference","direct"):
+                check(spans==[(1,529,19)]*copies and plan==(b"926",b"926")
+                      and owners==[(516,0)]*copies,"initial arena")
+            if label=="fallback":
+                check(spans==[(0,617,23)],"missing fallback")
     extent = re.findall(rb"^strata serve: STATE_HASH L=(\d+) ",log,re.M)
     cpu = re.findall(rb"^ROWPROCESS (pp|refill|gap|tg) (\d+) (\d+) (\d+) \d+ \d+$",log,re.M)
     print(label, "done", done, "owners", owners, "loan/refill", plan, "copies", copies,
@@ -117,7 +150,8 @@ def turn(session, label, ids, limit, resume, stop=None):
             offered += width-1
             accepted += hits
         check((emitted,accepted,offered)==(len(out),int(done[6]),int(done[7])),"decode totals")
-        check(b"ROWRECENT " in log and 0<=int(done[6])<=int(done[7]) and int(done[7])>0,
+        check(b"ROWRECENT " in log and 0<=int(done[6])<=int(done[7])
+              and (limit==2 or int(done[7])>0),
               "automatic draft policy")
     if label=="initial":
         # Swap selection is logged before publication. Exclude the final batch,
@@ -158,6 +192,13 @@ def run():
     check(len(root)==32769,"STOP fixture including initial ID")
     initial = list(map(int,route.request().splitlines()[0].split()[-1].split(b",")))
     check(len(initial)==32769,"summary fixture")
+    if ARENA=="screen":
+        for length,label in ((8193,"direct"),(4097,"fallback")):
+            control=exercise(paths,baseline,initial[:length],root,screen="staged")
+            candidate=exercise(paths,baseline,initial[:length],root,screen=label)
+            check(control==candidate,"arena changed output or state")
+        print("ROW ARENA PASS",flush=True)
+        return
     if os.environ.get("STRATA_ROW_SERVICE_SMOKE") == "1":
         control = exercise(paths,baseline,initial,root,False)
         check(control == exercise(paths,baseline,initial,root,True), "fingerprint changed output")
@@ -169,8 +210,10 @@ def run():
     print("ROW SERVICE PASS",flush=True)
 
 
-def exercise(paths, baseline, initial, root, fingerprint=None):
+def exercise(paths, baseline, initial, root, fingerprint=None,screen=None):
     args, child = options()
+    if ARENA:
+        child["STRATA_ROW_PP_ARENA"]="0" if screen=="staged" else "1"
     if fingerprint is None:
         # Ordinary four-cell KV page hashing alone can exceed 60 s at 32K.
         child["STRATA_WATCHDOG_S"] = "150"
@@ -192,7 +235,9 @@ def exercise(paths, baseline, initial, root, fingerprint=None):
             free = int(re.search(rb"(\d+) MiB of VRAM free with everything loaded",boot)[1])
             check(free>=512,"VRAM")
             print("ready",ready,free,flush=True)
-            if fingerprint is not None:
+            if screen:
+                result=turn(session,screen,initial,2,0)
+            elif fingerprint is not None:
                 lines, result = exchange(proc, initial[:4097], 2, None)
                 frame = session.frame()
                 check(lines[-1].startswith(b"DONE 2 4097 ") and len(result)==2,"smoke extent")

@@ -45178,3 +45178,12 @@ exceeds 19. Then repeat the exact V1 STOP and recovery gate on the
 candidate, recording changed layouts and any fallback separately.
 Stop on any fault, mismatch or lack of initial direct coverage.
 Qualify timings separately after correctness. No adoption here.
+
+For row_service.py, select STRATA_ROW_SERVICE_ARENA=screen and then
+replay only after screen passes. Both same-build screen arms must show
+the exact intended placement. The 4097 control returns 830 slots,
+keeps 612, predicts 617 spans with peak 23 and must fall back.
+At GEN 2 budget 3 can leave no draft opportunities. Check all actual
+window counters and IDs without requiring a positive offer count on
+these two-token probes. Keep the positive requirement in V1.
+Pin the separately built product manifest before execution.
