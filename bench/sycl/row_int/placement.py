@@ -338,7 +338,7 @@ def trial(profile,wire,cache=None,adapt=0,audit=False,native=False,swaps=96,prof
             child["STRATA_ROW_ORDINAL"]=str(ordinal)
         if alternate:
             args[args.index("--draft-model")+1]=alternate
-        child["STRATA_QWEN4_DECODE_BUDGET"]="3" if os.getenv("STRATA_ROW_HELD")=="1" else "2"
+        child["STRATA_QWEN4_DECODE_BUDGET"]="3"
         if report==2:
             child.update(STRATA_TRACE="1",STRATA_QWEN4_DECODE_WINDOWS="1",STRATA_ROW_CHECK_POLICY="1")
         if arm>=1:
@@ -559,7 +559,7 @@ def trial(profile,wire,cache=None,adapt=0,audit=False,native=False,swaps=96,prof
         check(paths and all(1<=t<=8 and skip==1 and fork==0 for t,skip,fork in paths),"graph")
         check(int(d[10])==(int(d[7])+len(gpu))*320 and int(d[6])+len(gpu) in (len(tokens),len(tokens)+1),"verifier work")
         if server is not None:
-            check(r.stderr.count(b"strata: Qwen4 serial decode budget "+child["STRATA_QWEN4_DECODE_BUDGET"].encode()+b"\n")==1,"EOS mode")
+            check(r.stderr.count(b"strata: Qwen4 serial decode budget 3\n")==1,"EOS mode")
             windows=[tuple(map(int,m)) for m in re.findall(
                 rb"^strata qwen4 decode window: position=(\d+) generated=(\d+) width=(\d+) accepted=(\d+) committed=(\d+)$",r.stderr,re.M)]
             if report==2:
