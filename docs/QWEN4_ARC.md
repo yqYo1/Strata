@@ -41444,3 +41444,23 @@ Verified 7fb62c7b07 inputs, recipe and products against
 Restored private controllers and kernel. Indexed both trials.
 Keep panel and overlay for host delay attribution, opt
 reference and unified fallback.
+
+##### Replacement drafter input check
+
+Selector admission results changed selector precision. For a
+weight change at fixed precision use the Apache-2.0 long-context
+[IncoAI fine-tune](https://huggingface.co/incoai/Qwen4-35B-A3B-DFlash2/tree/c5a9152602aa9af9165e518f1df3aa09688217fe).
+Acquire model.safetensors 790326328 bytes SHA256
+9b707b7f542bedc150929ccaa303f1d9a86214d9ea8dabdb24f09189373881a1
+and config.json 62812584d0cb5a1824a8141d7996cd546a97df952fe785a8e6e0c07e96a0801f
+under /data/llm_models/incoai/Qwen4-35B-A3B-DFlash2/c5a9152602.
+Use a0203b1d8e tools/dflash2_pack.py SHA256
+df61fd3b6b28f85a8322cc2b9a750296c73d6f6aa687dd605c3a84d81911bec0
+with uv 0.13.13 run --no-project --isolated --python /usr/bin/python3
+--with numpy==2.2.6 python -IB tools/dflash2_pack.py
+model.safetensors config.json output --q4_0-selector (absolute paths,
+3.12.3, OPENBLAS_NUM_THREADS=1). Check 222655488 bytes, metadata
+and different payload vs stock before retaining incoai-c5a9152602.q4_0-selq4.pack
+alongside stock for a common-policy correctness comparison.
+Stop on mismatch or identical weights. Review at conversion and
+after comparison. No engine or default change.
