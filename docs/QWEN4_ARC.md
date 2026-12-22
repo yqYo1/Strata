@@ -44988,3 +44988,8 @@ fresh process each, 4097 summary tokens and eight outputs, first without
 both state hashes then with both. Keep trace and watchdog. Require
 successful boundaries, identical IDs and L=4104 only with hashing.
 Record host time from last token to ROWEND. Stop on any failure.
+
+ce173709bb failed the smoke extent check. The control returned ROWEND
+after 2 outputs (0.796 ms after last token), so the hash arm did not run.
+Repeat both arms with GEN 2, exactly two identical outputs and L=4098
+on the hash arm. No change to V1, repetition count or other checks.

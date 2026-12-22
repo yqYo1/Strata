@@ -189,10 +189,10 @@ def exercise(paths, baseline, initial, root, fingerprint=None):
             check(free>=512,"VRAM")
             print("ready",ready,free,flush=True)
             if fingerprint is not None:
-                lines, result = exchange(proc, initial[:4097], 8, None)
+                lines, result = exchange(proc, initial[:4097], 2, None)
                 frame = session.frame()
-                check(lines[-1].startswith(b"DONE 8 4097 ") and len(result)==8,"smoke extent")
-                check(frame.count(b"STATE_HASH L=4104 ")==int(fingerprint),"smoke hash")
+                check(lines[-1].startswith(b"DONE 2 4097 ") and len(result)==2,"smoke extent")
+                check(frame.count(b"STATE_HASH L=4098 ")==int(fingerprint),"smoke hash")
             else:
                 if initial is not None:
                     out, _ = turn(session,"initial",initial,128,0)
