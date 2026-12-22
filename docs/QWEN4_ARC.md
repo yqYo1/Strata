@@ -40577,3 +40577,121 @@ Verified b2873b102a inputs, recipe and products against
 Restored private workers and controllers. Indexed both
 experiments separately. Retain panel and overlay for short
 verification, opt reference and unified fallback.
+
+##### M6 seeded down build
+
+Short T2/T3 notification waits at 12.76..14.02 ms overlap
+GPU execution and host polling. Test one local change to
+row-v1 ESIMD down for layers 5..39 on these widths. Pass
+16 times the signed two-bit dot into the unsigned four-bit
+DPAS accumulator. Each 32-product seed magnitude <=131072
+and low contribution <=61440 even at activation -128. This
+removes an explicit vector addition but serializes the dots.
+No hardware saturation or instruction count claim. No PP,
+weight, grid, floating-point or automatic policy changes.
+Private STRATA_ROW_SEED_DOWN. Rebuild all private objects
+via published G25 engine.py with same pinned inputs. Keep
+ab14d34785 decision observer for audit only. Review after
+mixed trials or failure. No default adoption on screen.
+
+##### M6 seeded down comparison
+
+Build 1a422e2126b31bc41b357fd691c24760cd7913f7 strata 167454384 3bcc9212df9e4eabfd79e21ed0dd0defeff9abe974b4b5864c995e593418d529
+usage_replay 104120 b0f8f452d96fd68870ab94b7fb34f0cb6a230f0057469892ec18c6e2ec00ae7a.
+Published HEAD STRATA_ROW_MIXED_AUDIT=1 STRATA_ROW_OVERLAY=/home/yayoi/.local/share/strata-sycl/models/qwen4-35b-a3b/Unbound-Q4_K_M/row-mmap-bondn7mq STRATA_ROW_OBSERVER=/tmp/strata-row-engine-hvlu3czx STRATA_ROW_CAPACITY=common STRATA_ROW_COMPARE_DECAY=1 STRATA_ROW_USAGE_REPLAY=1 /usr/bin/python3 -IB bench/sycl/row_int/placement.py $(git rev-parse HEAD).
+One process each control then seed. Fresh 32769 tokens each
+C++, summary, Japanese, C++. Same grouped placement and policy.
+Check capture widths 1..8 at layer 5, selector only at 2,3.
+Require exact wide projection, packed values, final outputs,
+PP and CPU checks, generated IDs, draft decisions vs 95f8d82445,
+demand, placement replay, publication, routes, bonus and Brier
+vs 9585b2b9a0. Stop on error. Review build after failure or
+separately gated clean speed trial. No timing claim.
+
+##### M6 seeded down audit results and clean plan
+
+24b00d37cd MIXED PASS. All widths 1..8 both processes.
+Exact packed, projection, PP, CPU, output and draft checks.
+Per arm all 4 demand, replay, publication and route records,
+12 bonus and 16 Brier lines matched 9585b2b9a0.
+
+    settings 3 2 5008c441369c5e67cbaeadd8c76865b3397030ab4c6b311b3b27e7d745c68ad6
+    settings 3 2 3ed44702db80154b6707cb0bc688355f8b87be389de5e7ce60638e3efac23d9b
+
+Same invocation at published HEAD plus STRATA_ROW_MIXED_SPEED=1.
+No observers. Order 01101001 fresh processes, same four requests.
+Pair adjacent processes. Stop on guard failure including output
+or work, finish all on speed loss. Require lower mean and >=3/4
+wins on generation and first T to DONE for each prose request,
+<=1% mean loss on both at both C++ positions. Mean PP time and
+direct first T loss <=1% at each position. Review after timing
+or error. No throughput qualification.
+
+##### M6 seeded down clean results
+
+aa8b88b9b5 MIXED PASS all 32 on 1a422e2126. Grouped placement,
+exact prior tokens, accepted/offered, work and hits.
+Arm, position, workload, PP and generation ms, direct first T
+and remaining seconds, hits. First position cold within process.
+
+    clean 0 0 regular 13079.4 10964.5 13.127023 10.929098 534733
+    clean 0 1 summary 12903.0 38832.3 12.9313 38.805777 889586
+    clean 0 2 ja 12914.6 35362.0 12.944111 35.33423 964722
+    clean 0 3 regular 12888.9 11093.5 12.91952 11.065241 528966
+    clean 1 0 regular 13041.9 10904.7 13.090668 10.869116 534733
+    clean 1 1 summary 12923.9 38798.5 12.953385 38.771694 889586
+    clean 1 2 ja 12891.9 35522.5 12.921329 35.494886 964722
+    clean 1 3 regular 12905.2 11098.4 12.935755 11.069918 528966
+    clean 1 0 regular 13076.8 10937.6 13.125117 10.901579 534733
+    clean 1 1 summary 12907.9 38584.4 12.935687 38.558426 889586
+    clean 1 2 ja 12886.4 35458.5 12.929512 35.41696 964722
+    clean 1 3 regular 12891.0 11152.1 12.920463 11.124342 528966
+    clean 0 0 regular 13091.8 10895.4 13.142633 10.858029 534733
+    clean 0 1 summary 12922.6 38671.6 12.951408 38.644927 889586
+    clean 0 2 ja 12925.9 35666.7 12.95581 35.638624 964722
+    clean 0 3 regular 12940.7 11175.2 12.973182 11.145123 528966
+    clean 1 0 regular 13082.7 10924.2 13.132045 10.887482 534733
+    clean 1 1 summary 12899.5 38725.3 12.927703 38.698995 889586
+    clean 1 2 ja 12969.2 35686.6 12.999653 35.658133 964722
+    clean 1 3 regular 12876.1 11084.9 12.905613 11.057133 528966
+    clean 0 0 regular 13095.6 10918.8 13.145964 10.881419 534733
+    clean 0 1 summary 12954.8 38559.1 12.982915 38.533136 889586
+    clean 0 2 ja 12882.5 35419.4 12.911775 35.392093 964722
+    clean 0 3 regular 12890.0 11086.0 12.920781 11.056985 528966
+    clean 0 0 regular 13060.4 10987.5 13.111409 10.951125 534733
+    clean 0 1 summary 12908.2 38643.9 12.936214 38.617667 889586
+    clean 0 2 ja 12927.4 35548.7 12.958097 35.520247 964722
+    clean 0 3 regular 12935.2 11216.9 12.965042 11.188934 528966
+    clean 1 0 regular 13047.7 10951.3 13.09647 10.914605 534733
+    clean 1 1 summary 12905.7 38719.6 12.933184 38.693761 889586
+    clean 1 2 ja 12914.7 35353.4 12.944501 35.325781 964722
+    clean 1 3 regular 12901.6 11133.0 12.934309 11.102153 528966
+
+Position, arm, control, mean PP and TG tok/s, percent time
+changes (PP, direct first T, generation, first T to DONE),
+wins on the latter two clocks. Negative time changes faster.
+
+    0 0 0 2504.93 164.97 0.000 0.000 0.000 0.000 0 0
+    0 1 0 2508.68 165.15 -0.149 -0.157 -0.111 -0.107 2 2
+    1 0 0 2535.88 74.77 0.000 0.000 0.000 0.000 0 0
+    1 1 0 2538.41 74.72 -0.100 -0.100 0.078 0.079 2 2
+    2 0 0 2537.76 78.62 0.000 0.000 0.000 0.000 0 0
+    2 1 0 2537.19 78.61 0.023 0.049 0.017 0.007 2 2
+    3 0 0 2537.55 161.99 0.000 0.000 0.000 0.000 0 0
+    3 1 0 2541.52 162.36 -0.157 -0.159 -0.232 -0.231 3 2
+
+Reject. Summary and Japanese generation both lose on mean
+and win only two pairs each. No inference about compiled
+instruction count or stalls. Investigate graph timing to
+separate short verification costs before further DPAS changes.
+Prior divergence, quality, agent, context, RESTORE and independent
+drafter checks remain open.
+
+##### M6 seeded down closure
+
+Verified 1a422e2126 inputs, recipe and products against
+24b00d37cd manifest after a073e9c54c. Retired 19 files
+(177151401 bytes) under lock from /tmp/strata-row-engine-hvlu3czx.
+Restored private controllers and kernel. Indexed both arms.
+Keep panel and overlay for short verification attribution,
+opt reference and unified fallback.
