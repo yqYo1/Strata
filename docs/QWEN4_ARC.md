@@ -41042,3 +41042,23 @@ regex capture as integers instead of splitting the four fields.
 Fix only that parser. Restart both arms from scratch at published
 HEAD under the same comparison and product checks. No engine,
 recipe or selection change. Review on error or after timing.
+
+##### Short selection audit results and clean plan
+
+8d9e4039ab MIXED PASS. Each process captured 10 layers at
+each of T2 and T3, stride 16386 and cap 2051. Ordered ID,
+range, PP, packed, CPU, GPU, output and draft checks passed.
+Per arm 4 demand, replay, publication and route records,
+12 bonus and 16 Brier lines matched 9585b2b9a0.
+
+    settings 3 2 ccdac3a60d8cf6f5ff7e4c907327908df07256c112323c9d27073847e47e3b63
+    settings 3 2 6db8f433a703baee9150a51c201406815cc1ae4f6f4b948603ba6fe69629dea2
+
+Same invocation at published HEAD plus STRATA_ROW_MIXED_SPEED=1.
+No observers. Order 01101001 fresh processes, same four requests.
+Pair adjacent processes. Stop on guard failure including output
+or work, finish all on speed loss. Require lower mean and >=3/4
+wins on generation and first T to DONE for each prose request,
+<=1% mean loss on both at both C++ positions. Mean PP time and
+direct first T loss <=1% at each position. Review after timing
+or error. No throughput qualification.
