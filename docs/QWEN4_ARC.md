@@ -42205,3 +42205,19 @@ and overlay for short verifier and request-local hit prediction,
 opt and unified fallback. Same pending independent drafter,
 agent, RESTORE, physical contexts through 1M, model quality
 and placement divergence checks as before.
+
+##### Short QSA local fence build
+
+For the 413..474 us QSA receipt groups (Host notification
+timing results), test one synchronization policy for T2/T3
+serial INT8 verification. G25 pinned Niko MIT 3c18849d1e
+chunk_vector_codes_kernel, owned decode wrapper. All three
+barriers retain workgroup rendezvous. Only sq/srow/sp cross
+threads between them. The next kernel consumes partial sums
+and maxima after completion. Keep FP operations, merge,
+prefill, settings and wider windows. Include wrapper dispatch
+in both arms. In audit execute the opposite implementation
+on identical inputs and compare every attention output bit
+and finiteness before gating. Private rebuild using published
+HEAD engine.py and guarded G25 dependencies. Review on failure
+or after the matched comparison. No standalone kernel claims.
