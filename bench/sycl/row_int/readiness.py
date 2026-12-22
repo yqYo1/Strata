@@ -51,12 +51,25 @@ def verify():
         check((WORK/path.name).read_text()==text, path)
 
 
-def prompts():
+CONTEXT = 1048576
+TAIL = CONTEXT - 8 - 8
+TURN = TAIL - 66
+
+
+def prompts(tail=False):
     wire = request()
     check(hashlib.sha256(wire).hexdigest()=="28c36909aa72d1221232be2e7a1e528f077760432937eaa93b97410e3985b16d", "fixture")
     raw = list(map(int,wire.splitlines()[0].split()[-1].split(b",")))
     body = [i for i in raw if i<248045]
     check(len(body)>32000, "fixture body")
+    if tail:
+        ids = (body * ((TAIL + len(body) - 1) // len(body)))[:TAIL]
+        ids[TURN] = 248045
+        ids[-2:] = [101, 102]
+        yield "limit", ids
+        yield "alternate", ids[:-2] + [103, 104]
+        yield "return", ids
+        return
     # Different first tokens prevent accidental cross-case hits. The final
     # turn marker creates a real checkpoint followed by a 65-token segment.
     for count in (1,64,65,2047,2048,2049,4095,4096,4097,32767,32768,32769):
@@ -96,6 +109,14 @@ def check_case(label, ids, lines, log):
         check(segments==[(0,4097,b"layer"),(4097,4162,b"verify")], "handoff")
     if label=="branch":
         check(reused==4097 and segments==[(4097,4162,b"verify")], "checkpoint")
+    if label in ("limit", "alternate", "return"):
+        expected = [(TURN, TAIL-1, b"verify")]
+        if label == "limit":
+            expected.insert(0, (0, TURN, b"layer"))
+        check(reused == expected[0][0] and segments == expected, "tail route")
+        check(len(ids)==TAIL and len(out)==8 and done[5]==b"length", "incomplete tail")
+        check(all(0 <= t < 248320 for t in out), "invalid tail token")
+        print("tail accepted/offered", int(done[6]), int(done[7]), flush=True)
     return out, layers
 
 
@@ -108,7 +129,10 @@ def main():
     assets()
     for name,h in files.items():
         check(digest(OVERLAY/name)==h,name)
-    cases=list(prompts())
+    mode = os.environ.get("STRATA_ROW_READINESS", "routes")
+    check(mode in ("routes", "tail"), "readiness mode")
+    tail = mode=="tail"
+    cases=list(prompts(tail))
     args,child=launch()
     args[args.index("--max-context")+1]="1048576"
     args[args.index("--prefill")+1]="2048"
@@ -139,7 +163,8 @@ def main():
             results={}
             last=0
             for label,ids in cases:
-                signal.alarm(300)
+                signal.alarm(7200 if label=="limit" else 300)
+                print("begin", label, len(ids), flush=True)
                 p.stdin.write(("GEN 8 temperature=0 "+",".join(map(str,ids))+"\n").encode())
                 p.stdin.flush()
                 lines=[]
@@ -153,8 +178,18 @@ def main():
                 end=log.tell()
                 results[label]=check_case(label,ids,lines,os.pread(log.fileno(),end-last,last))
                 last=end
-            check(results["branch"][0]==results["replay"][0],"branch repeat")
-            check(results["32769"][1]==32769,"multiple macro-windows")
+            if tail:
+                check(results["limit"][0]==results["return"][0], "tail replay")
+                signal.alarm(60)
+                p.stdin.write(("GEN 9 temperature=0 "+",".join(map(str,ids))+"\n").encode())
+                p.stdin.flush()
+                error = p.stdout.readline()
+                check(error == f"ERR prompt ({TAIL} tokens) + max_new (9) exceeds the context ({CONTEXT})\n".encode(),
+                      error[:200])
+                print("guard", error.strip(), flush=True)
+            else:
+                check(results["branch"][0]==results["replay"][0],"branch repeat")
+                check(results["32769"][1]==32769,"multiple macro-windows")
             p.stdin.write(b"QUIT\n")
             p.stdin.flush()
             check(p.wait(timeout=60)==0,"exit")
@@ -172,7 +207,7 @@ def main():
                     p.wait()
     verify()
     check(stamp(paths)==baseline,"assets")
-    print("ROUTE COVERAGE PASS")
+    print("GEN TAIL PASS" if tail else "ROUTE COVERAGE PASS")
 
 
 if __name__=="__main__":

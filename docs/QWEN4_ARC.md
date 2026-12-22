@@ -44571,3 +44571,22 @@ CLI flags described above require the feature/sycl source recipe
 including patches 07 and 09. Hold that recipe and CLI on feature/sycl
 until native integration and strict phase boundaries are verified.
 The main 0178-opt recipe and the idle Q4_K_M survey remain unchanged.
+
+##### Row-v1 ordinary GEN at the 1M output boundary
+
+After the current Harbor task releases the GPU, run readiness.py once
+with STRATA_ROW_READINESS=tail on the same pinned build and settings
+as the routing check. No binary change. Keep caching on. Repeat the
+pinned fixture body without special IDs, insert the turn at 1048494
+and read 65 more prefix positions through the verifier. The last input
+token starts generation. Require all fresh layer sweeps and one full
+handoff, then two warm branches at that turn changing and restoring
+the final two IDs. For each request require 1048560 input, eight
+in-vocabulary output tokens and length termination. Compare the
+original and restored outputs exactly. Reject nine outputs with the
+specific context error and exit cleanly. Stop at first failure or
+7200 s for the cold request and 300 s per warm request. Keep only
+compact routing counts, IDs, draft counts, and the guard result.
+This checks the largest ordinary eight-output GEN with its eight
+reserved positions. Full physical FILL, process RESTORE, unrestricted
+API generation, quality and performance remain separate gates.
