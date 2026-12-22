@@ -481,8 +481,9 @@ integration and testing.
   workloads for the active drafter. Confirm the classification from observed
   acceptance. A short prefill-only output does not qualify decode performance.
   Keep the near-perfect repeated C++ draft case as an upper-end diagnostic.
-  Use a small, preselected coding benchmark through a common agent harness
-  with a selectable API and rootless containers for practical coding evidence.
+  Use a small, preselected Terminal-Bench subset through Harbor with Pi,
+  a selectable API and rootless Podman. Use existing benchmark environments
+  and verifiers without creating our own test containers.
   Report test outcomes and actual draft counts, including failures. Do not
   select tasks by acceptance or generalize a ceiling case to everyday coding.
 - Compare matched configurations and workloads, recording actual read/reused

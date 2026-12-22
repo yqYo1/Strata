@@ -44170,3 +44170,39 @@ This pilot checks whether the proposed harness exercises real
 edits and a different acceptance distribution.
 
     /usr/bin/python3 -IB bench/sycl/pi_polyglot.py $(git rev-parse HEAD) --panel
+
+##### Harbor and Pi coding pilot
+
+725ac4c89e interrupted at user direction during first task.
+No usable sample. Retire the custom runner and use Harbor's
+own Pi adapter, Podman backend, tasks and verifier throughout.
+The API helper only guards the G25 launch and samples server
+metrics. Keep the pinned native, executable and serve.json
+from the preceding plan. Dedicated session key. Use the user
+network namespace only, via socat to the loopback API.
+
+Harbor 0.31.0, Podman 4.9.3, podman-compose 1.0.6.
+Use uv venv with CPython 3.12, uv pip install harbor==0.31.0.
+Frozen package listing SHA256
+354df0d5424cd336a0aaf3cee74c5d766610362dcceb64886af22fd03580a2ce.
+Fetch with harbor download terminal-bench@2.0 -o tb.
+One trial each in this order, with task SHA256 over sorted
+relative sha256sum output including ./ prefixes.
+
+    cancel-async-tasks ce189f4e3fd5638bed9a210d488beb26cbdbfed2be3c1dc7f2b9a196278dd896
+    log-summary-date-ranges f449e844471ece3423e256eb7f12d2aa51b4e6f1ac6def5d48c3792ab34d3930
+    regex-log d9fe0d505179ff4a014e79326ecd09a3368645ff2446a633b1dce7db95e7c975
+
+    /usr/bin/python3 -IB "$repo/bench/sycl/panel_api.py" "$revision"
+    socat UNIX-LISTEN:api.sock,fork TCP4:127.0.0.1:18084
+    podman unshare --rootless-netns socat TCP4-LISTEN:18085,bind=10.0.2.100,reuseaddr,fork UNIX-CONNECT:api.sock
+    OPENAI_API_KEY=$(cat panel.key) harbor run -p "tb/terminal-bench/$task" -e podman -a pi -m openai/qwen4-35b-a3b-unbound-q4_k_m --ak version=1.10.0 --ak model_api=openai-completions --ak context_window=65536 --ak max_output_tokens=4096 --api-key-name OPENAI_API_KEY --base-url http://10.0.2.100:18085/v1 -n 1 -r 0 --job-name "$job" --quiet
+
+Run inside a private work directory. First check end-to-end
+delivery and official grading on cancel-async-tasks. The nop
+environment check returned reward zero with six failed tests.
+Proceed on model failures. Stop and record infrastructure
+failures before changing setup. No uploads. Keep first and
+later requests separate, record server CPU snapshots, failures
+and draft numerators and denominators. No adoption from this
+single pilot. The spin comparison remains pending separately.

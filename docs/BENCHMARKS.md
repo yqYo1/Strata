@@ -99,13 +99,14 @@ if the requested pair is not confirmed. Never relabel an unconfirmed case as
 strong or weak. Task correctness and MTP speedup are separate, unqualified
 questions; speed attribution needs a matched no-MTP arm.
 
-For practical coding, keep the repeated C++ fixture separate as a ceiling
-diagnostic. Complement the fixed prompts with a preselected subset of
-[Aider Polyglot](https://github.com/Aider-AI/polyglot-benchmark) through Pi
-and a selectable OpenAI-compatible API in rootless Podman. Report per-task
-unit tests, tool use, wall time and accepted/offered counts. Preserve failed
-and low-acceptance tasks. This subset uses a different agent and protocol
-from the official leaderboard. Short agent turns cannot qualify 32K prefill.
+For practical coding, use the official Terminal-Bench 2.0 tasks and
+verifiers through [Harbor](https://docs.harborframework.com/) with Pi
+and rootless Podman. Keep the repeated C++ case as a ceiling diagnostic.
+Use unmodified task environments and scoring. Do not build a local test
+container or substitute custom tests. Select tasks before measuring draft
+acceptance and retain failures. Report reward, wall time, tool calls, actual
+draft counts and engine timing separately. A small subset does not qualify
+a leaderboard score, everyday usage distribution or long-input throughput.
 
 For screening the new prompts alone:
 
