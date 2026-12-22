@@ -311,23 +311,6 @@ def decode_ring_source(path):
     return text.replace("bool doorbell_payload_ready(",variant+"bool doorbell_payload_ready(")
 
 
-def decode_selector(path):
-    # Isolate the Niko MIT G25 function in the generated source so the
-    # original dispatch and every prefill specialization stay untouched.
-    text=path.read_text()
-    signature="__dpct_inline__ void block_topk_reg_kernel("
-    check(text.count(signature)==1,"register selector")
-    start=text.index(signature)
-    end=text.index("\n}\n",start)+3
-    body=text[start:end]
-    begin=body.index("        if (t == 0) {\n            int cum = above, d = 255;")
-    after=body.index("            s_above = cum;\n        }\n",begin)+len("            s_above = cum;\n        }\n")
-    candidate=body[:begin]+(HERE/"decode_digit.inc").read_text()+body[after:]
-    candidate=candidate.replace("block_topk_reg_kernel","decode_parallel_digit_kernel")
-    return (text[:end]+"\ntemplate <int PER>\n"+candidate+text[end:]+
-            (HERE/"decode_select.inc").read_text())
-
-
 def sources():
     import pv_heads
     attention=CORE.parent/"kernels/cuda/qsa_prompt_attn_esimd.dp.cpp"
@@ -342,9 +325,7 @@ def sources():
     group="int64_t gy, float* dst_buf) {"
     wait="    if (wait_failed(pos0, T, G, false, err)) return false;"
     elementwise=attention.with_name("elementwise.dp.cpp")
-    selector=attention.with_name("qsa_select.dp.cpp")
     rendered={
-        selector:decode_selector(selector),
         elementwise:decode_ring_source(elementwise),
         attention:pv_heads.render(attention),
         PREFILL:gate_scratch(trace_chunks(timed_prefill(cached_prefill()))),
@@ -388,17 +369,6 @@ def sources():
              const bool probe_prefix=std::getenv("STRATA_ROW_PREFIX_PROBE")!=nullptr;
              if(probe_prefix && (!row_policy.automatic || !std::getenv("STRATA_ROW_ROUTE_FILE")))
                  throw std::logic_error("prefix probe requires serial row routes");
-             struct DraftDecision {
-                 int raw, actual, accepted, extended, start, high;
-                 float prob[7];
-                 int ids[7];
-             };
-             std::vector<DraftDecision> decisions;
-             if(std::getenv("STRATA_ROW_DECISIONS")) {
-                 if(!row_policy.automatic || max_new!=4096 || o.draft_conf!=0.4)
-                     throw std::logic_error("unexpected decision setup");
-                 decisions.resize(max_new);
-             }
              std::vector<float> probe_logits;
              int probe_chosen=-1,probe_width=0,probe_row=-1;
              int64_t draft_offered = 0, draft_accepted = 0;"""),
@@ -415,12 +385,6 @@ def sources():
                     probe_logits.resize(ver.vocab());
                     if(!ver.copy_logits(probe_row,probe_logits.data()))
                         throw std::runtime_error("prefix logits");
-                }
-                if(!decisions.empty()) {
-                    auto& rec=decisions.at(row_policy.windows);
-                    rec.actual=T;
-                    rec.accepted=prefix.accepted;
-                    rec.extended=row_extended;
                 }
                 // Observe before drafting the next window overwrites drafts[].
                 if (row_policy.audit && row_policy.automatic && T >= 2 &&
@@ -451,19 +415,7 @@ def sources():
                     if (sycl_mirror_adapt()) adapt_ok = adapt(usnap, row_limit);
                     else adapt_thr = std::thread([&, row_limit, u = std::move(usnap)] {"""),
             ("                        adapt_ok = adapt(u);","                        adapt_ok = adapt(u, row_limit);"),
-            ("                if (first_window || head_only) T = 1;", """                if(!decisions.empty()) {
-                    if(S_mtp!=8 || !draft_on || !use_df2 || head_only || dfr_lookup ||
-                       dprob.size()<7 || drafts.size()<7) std::abort();
-                    auto& rec=decisions.at(row_policy.windows);
-                    rec.start=static_cast<int>(produced_n);
-                    rec.high=row_policy.high;
-                    rec.raw=T;
-                    if(!first_window) {
-                        std::copy_n(dprob.data(),7,rec.prob);
-                        std::copy_n(drafts.data(),7,rec.ids);
-                    }
-                }
-                bool row_extended = false;
+            ("                if (first_window || head_only) T = 1;", """                bool row_extended = false;
                 if (row_policy.keep_first() && T == 1 && !first_window && !head_only &&
                     remaining >= 2 && p + 2 <= o.max_context && use_df2 && draft_on &&
                     S_mtp >= 2 && !dfr_lookup && !o.suffix_draft && !o.lookup_chain) {
@@ -480,15 +432,6 @@ def sources():
             ("            std::fflush(stdout);\n            if (q4_report_plan)",
              r"""            std::fflush(stdout);
             row_engine::finish_decode_routes();
-            if(!decisions.empty()) {
-                for(int i=0;i<row_policy.windows;++i) {
-                    const auto& r=decisions.at(i);
-                    std::fprintf(stderr,"ROWDECISION %d %d %d %d %d %d %d",i,r.start,r.high,
-                                 r.raw,r.actual,r.accepted,r.extended);
-                    for(int j=0;j<7;++j) std::fprintf(stderr," %d %a",r.ids[j],double(r.prob[j]));
-                    std::fputc('\n',stderr);
-                }
-            }
             if(!probe_logits.empty()) {
                 int best=-1,next=-1;
                 for(int i=0;i<int(probe_logits.size());++i) {
@@ -531,14 +474,6 @@ def sources():
                 }
             } else """+dispatch)]),
         verify:patch(verify,"engine_device.hpp",[
-            ("""                qsa_block_topk(scores_ + (size_t) tb * max_blocks_, step_ + tb * kStepCount, n, max_blocks_, cap_, s,
-                               sel_ + (size_t) tb * cap_, cs);""",
-             """                if (row_engine::active() && (T==2 || T==3) && G==1 && !batch_rec_)
-                    decode_select_short(scores_+size_t(tb)*max_blocks_,step_+tb*kStepCount,n,max_blocks_,cap_,s,
-                                        sel_+size_t(tb)*cap_,cs,row_engine::decode_selection_check(hit_scratch_),
-                                        row_engine::decode_status(hit_scratch_));
-                else qsa_block_topk(scores_ + (size_t) tb * max_blocks_, step_ + tb * kStepCount, n, max_blocks_, cap_, s,
-                                    sel_ + (size_t) tb * cap_, cs);"""),
             ("                doorbell_publish_res(xm,",r"""                static const bool direct=[] {
                     auto v=std::getenv("STRATA_ROW_ORDINAL");
                     if (!v) return false;

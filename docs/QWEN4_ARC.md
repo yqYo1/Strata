@@ -41435,3 +41435,12 @@ GPU changes. Keep same request-local draft history policy
 and compare another same-architecture drafter when available.
 Agent, RESTORE, 64K through 1M, route divergence and full
 quality checks remain open. No production qualification.
+
+##### Parallel digit closure
+
+Verified 7fb62c7b07 inputs, recipe and products against
+5a9fce36e9 manifest after b878494603. Retired 21 files
+(177821527 bytes) under lock from /tmp/strata-row-engine-g4vqs444.
+Restored private controllers and kernel. Indexed both trials.
+Keep panel and overlay for host delay attribution, opt
+reference and unified fallback.

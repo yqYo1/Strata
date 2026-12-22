@@ -74,13 +74,6 @@ def audit(api, state, route, label, expected, data, log, reference):
         accepted+=a
         offered+=width-1
     check((emitted,accepted,offered)==(len(tokens),int(d[6]),int(d[7])),"draft totals")
-    decisions=re.findall(rb"^ROWDECISION (.+)$",log,re.M)
-    expected_digest={"regular":"3e348d2be2149784a488dea258e034f99dffdec3a5f6a9c54e311a7e0f4faf05",
-                     "summary":"42d1d6649f331afd1923bf85448c87bb6cdf7c813f984ef97c4d5c27f05378c3",
-                     "ja":"da297b0db49a5511b8e45c35a1ef51067456e0390feea9b57672d17e536c987f"}
-    digest=hashlib.sha256(b"\n".join(decisions)).hexdigest()
-    print("decisions",label,len(decisions),digest,flush=True)
-    check(len(decisions)==len(windows) and digest==expected_digest[label],"buffered draft decisions")
     api.verify_policy(log,windows,3,len(windows),2,{})
     marginal(log,windows,reference)
     steps=[tuple(map(int,v.split())) for v in re.findall(rb"^ROWRECENT (.+)$",log,re.M)]
@@ -101,11 +94,6 @@ def audit(api, state, route, label, expected, data, log, reference):
     base=state.get("visits",0)
     check(gpu==list(range(base+1,base+len(windows)+1)) and len(rows)==len(gpu)
           and rows[-1]==state.get("hits",0)+hits,"device counters")
-    dispatch=[tuple(map(int,m.split())) for m in re.findall(rb"^ROWSELECT (.+)$",log,re.M)]
-    check(all(bit==state["selection"] and t in (2,3) and 16384<stride<=17408 and cap==2051
-              for bit,t,stride,cap in dispatch),"selection capture")
-    state.setdefault("widths",[]).extend(dispatch)
-    print("selection",len(dispatch),sorted(set(dispatch)),flush=True)
     state.update(visits=gpu[-1],hits=rows[-1])
     state["captures"].append((state.pop("route_words"),log))
     check(ids==expected and reference.setdefault("drafts",windows)==windows,"IDs and draft decisions")
@@ -201,7 +189,7 @@ def measure(selector,position,label,expected,data,log,begin,first,done,arm):
     check(re.findall(rb"^REUSED .+$",data,re.M)==[b"REUSED 0"] and
           b"Q4 prefill calls=1 begin=0 count=32768 route=layer width=32768 chunk=4096 slots=1206 capacity=2296516608 refilled=1206\n" in log,
           "fresh loan")
-    check(not re.search(rb"^(ROWDECISION |ROWSELECT |ROWTRACE |ROWCOPY |ROWRECENT |ROWPOOL |Q4 residency checked |ROWPACK |ROWVICTIM )",log,re.M),"audit leakage")
+    check(not re.search(rb"^(ROWTRACE |ROWCOPY |ROWRECENT |ROWPOOL |Q4 residency checked |ROWPACK |ROWVICTIM )",log,re.M),"audit leakage")
     check(begin<first<done and float(d[3])>0 and float(d[4])>0,"timing")
     print("clean",arm,position,label,float(d[3]),float(d[4]),round(first-begin,6),
           round(done-first,6),int(d[9]),flush=True)
@@ -222,17 +210,16 @@ def run(api,tasks,paths,baseline,folder):
             check(probe in ("full","cost") and clean and not host,"prefix settings")
         captures=[{} for _ in range(4)]
         configs={}
-        for arm in (tuple(map(int,"1001011001101001")) if clean and not full else (0,1)):
+        for arm in ((0,1,1,0,1,0,0,1) if clean and not full else (0,1)):
             api.verify()
             check(stamp(paths)==baseline,"assets")
             route=None if clean else folder/"decisions"
-            state={"selection":arm,"span":35,"scores":bytes(40960),"captures":[]}
+            state={"span":35 if arm else 1,"scores":bytes(40960),"captures":[]}
             args,child=api.trial(api.PROFILE,tasks[0][1],2447,4,swaps=96,profile_swaps=not clean,
                 profile_time=not clean,pool_mode=4,confidence="0.4",reuse=True,readback=not clean,pv=1 if clean else 2,
                 chunk_case=2,loans={},cap_ple=True,gate=2,report=1 if clean else 2,words=2,upload=2,
                 first_stage=2,extension=0,short=3,empty=7,server=(3,configs,None,1,route,1 if probe else arm),launch_only=True)
-            check(not probe and not host and child.get("STRATA_ROW_GROUPED_SLOTS") is None,"selector")
-            check(child.get("STRATA_ROW_PARALLEL_DIGIT")==str(arm),"selection")
+            check(child.get("STRATA_ROW_GROUPED_SLOTS")== (None if arm or probe else "0"),"selector")
             if probe and (arm or full):
                 route=folder/"prefix"
                 child["STRATA_ROW_ROUTE_FILE"]=str(route)
@@ -288,7 +275,7 @@ def run(api,tasks,paths,baseline,folder):
                                 probe_check(api,captures[position],route,data,err,position,full,arm)
                             else:
                                 check(b"ROWPREFIX " not in err,"probe leakage")
-                            measure(1,position,label,expected,data,err,begin,first,done,arm)
+                            measure(1 if probe else arm,position,label,expected,data,err,begin,first,done,arm)
                         else:
                             audit(api,state,route,label,expected,data,err,references[label])
                     p.stdin.write(b"QUIT\n")
@@ -308,8 +295,6 @@ def run(api,tasks,paths,baseline,folder):
                     check(not re.search(r"gpu hang|gpu reset|devcoredump|xe 0000:05:00.0:.*(reset|wedged|\*error\*)",journal,re.I),"driver")
             api.verify()
             check(stamp(paths)==baseline,"assets")
-            if not clean:
-                check(all(sum(r[1]==w for r in state["widths"])==10 for w in (2,3)),"selection coverage")
             for words,err in state.pop("captures"):
                 check(words[:40960]==state.get("after",state["startup"]),"prior pending exchanges and prompt refill")
                 state["route_words"]=words
