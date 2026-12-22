@@ -41255,3 +41255,23 @@ in-range IDs vs opposite implementation, PP, CPU, wide, packed,
 generated IDs, decisions vs 95f8d82445, demand, replay,
 publication, routes, bonus and Brier vs 9585b2b9a0. Stop on
 error. No timing claims. Review on failure or after speed test.
+
+##### Parallel radix digit audit results and clean plan
+
+5a9fce36e9 MIXED PASS all eight. Captures each arm 10 per
+short width, stride 16386 cap 2051. Ordered ID and bounds,
+PP, CPU, wide, packed, output and draft checks passed. All
+4 demand, replay, publication and route records, 12 bonus and
+16 Brier lines per arm matched 9585b2b9a0.
+
+    settings 3 2 f6f8c168f077f8331acadebc8feb4fb96e391939879d7c4f32e764248f11b53b
+    settings 3 2 27cbdc6e8351a03d2ca6f97f2987f74a03d1ec35a511f8ad0e034ff7a2754d98
+
+Same invocation at published HEAD plus STRATA_ROW_MIXED_SPEED=1.
+Order 01101001 independent processes, four fresh serial requests.
+Pair adjacent processes. Stop on guard failure including output
+or work, finish on speed loss. Require lower mean and >=3/4
+wins on generation and first T to DONE for each prose request,
+<=1% mean loss on both at both C++ positions. Mean PP time and
+direct first T loss <=1% at each position. Review after timing
+or error. No throughput qualification.
