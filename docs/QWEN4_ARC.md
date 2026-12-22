@@ -41811,3 +41811,23 @@ Retired interval and held-out instrumentation. Recover from
 dd701d8c19 for marginal cost replay on both packs. Keep
 the two installed packs, /data source weights, G25 panel
 and overlay for that comparison, opt and unified fallback.
+
+##### Low first draft cost build
+
+Second draft shadow results count 18/97 and 31/170 first
+hits for forced T2 with two-proposal product below .2.
+That is not the conditional rate for a low first score.
+Test a narrower hypothesis in the private serial path. Only
+consider forced T2 when first confidence is below .25.
+Use the request-local observed first hits in this group,
+including greedy row 0 matches on skipped extensions. After
+16 observations, skip if the rate with two hits in eight
+prior observations times elapsed ns per verified progress
+is below 3 ms. Same prefix probes (T3 vs T2) cost 3.35
+to 4.48 ms, mostly CPU worker service. 3 ms is a test
+proxy, not a measured T2 vs T1 cost. T1 self-commit and
+downstream work require a live comparison. No task labels,
+vocabulary, PP changes or override of fixed extension settings.
+Restore only our ca8a1fddcd host trial scaffolding on G25.
+Rebuild all private objects at pushed HEAD using Replacement
+drafter parity build recipe. Review after error or comparison.
