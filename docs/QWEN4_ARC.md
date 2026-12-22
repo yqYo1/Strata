@@ -44757,3 +44757,92 @@ state 262144 262143 262144 eecc0849d7abbdb2 8d8b300921cc9d3e cff1711f48609bff 21
 physical reuse 262127 routes [] sweeps 0 ids [198, 1032, 328, 1929, 697, 765, 7244, 6251]
 state 262128 262127 262135 6242d27e81b8a48c e20b87dd28d3a76d f128c315f2d32b52 28c39ae0ffe09d61 0ecfe7962abc1322 765,7244
 ```
+
+##### Physical row replay at 1048576
+
+Controller a90943f69adfec7466792d112d36ef93e2f4ab5c on feature/sycl.
+Gate build 1e398e99bb. Exit 0. Both processes rejected normal
+GEN at capacity. All nine FILL extents matched the original on
+warm and fresh RESTORE, including all 30 GDN layer checks.
+The independent eight-output requests had draft offers and
+matched in IDs. Live extents differed. Snapshot removed on exit.
+Counts and hashes below show input, free MiB, first read,
+saved bytes and SHA256, then each extent once (input, resume,
+live, GDN, PLE, index tail, pooled, KV, previous PLE IDs).
+Last three lines give their common output and warm then fresh states. No speed claim.
+
+```
+input 2b46f18c1fd0fe915ed503fa43e6559fb98b8dce1cc22a2560c3b4b77b6d9a9e
+ready 1048576 2252
+saved 7522544980 bdf621237482886f656bd66044b0a36abbf2932b103b5e08b89a386a81fdc8c1
+ready 1048576 2253
+physical reuse 0 routes [(0, 1048558, b'layer')] sweeps 128 ids [198]
+state 1048559 0 1048559 79f502600b7a41a0 88d32acbf20eddc6 f8afd0acb6f3a84c e04fb52054bf6afb 9c44b66d8e108ee0 13,101
+state 1048568 1048559 1048568 77607a192c044e5d a1a66aad22a4c152 a5af6801b406922a 697452524d303ddb e0fe8af556bf0439 102,102
+state 1048569 1048568 1048569 f5ccc5cfa438e579 1336e280c869c643 48a328199f99d44f 697452524d303ddb c6895b57ec4c4c06 102,102
+state 1048570 1048569 1048570 4c79bca9586767f9 f142f81eca70af3d 4afb49b28a55652e 697452524d303ddb 9379eafd59de4ddd 102,102
+state 1048571 1048570 1048571 eba86617f314cd1b f25ce4138d0b8c15 f3d41ca6226e3be4 697452524d303ddb d0673c4d5e9d325e 102,102
+state 1048572 1048571 1048572 aa0d24ac06643d52 a6779b41a91841db f3d41ca6226e3be4 b6854438170d7477 a918a0e828994c47 102,102
+state 1048573 1048572 1048573 00fe31a14e348a9f de3327a5e821680a 26630349f35b7702 b6854438170d7477 0b202de9a3bab15e 102,102
+state 1048574 1048573 1048574 5646bed369624530 45468e6a23383d47 2fba4cf698dd197f b6854438170d7477 f25a43330828d3f1 102,102
+state 1048575 1048574 1048575 66b18cf9c3805901 b9e9eba1d8611860 66dfd9ee5b7f5225 b6854438170d7477 5a86318a50a352e1 102,102
+state 1048576 1048575 1048576 8fddbd6441d3a83a fbea992bead68529 66dfd9ee5b7f5225 9b4afca3bd15779c 5d49661ea9126fbd 102,102
+physical reuse 1048559 routes [] sweeps 0 ids [320, 19481, 3559, 424, 369, 264, 3566, 26]
+state 1048560 1048559 1048568 f8fad826d74c1917 2e8eb6d95656daf1 ccffe4ffeb7e580a e815d53ccaf7164d 82aa380691b21ed5 3566,26
+state 1048560 1048559 1048567 5c69d06f0f6945b4 3e64b447ccf673ec ccffe4ffeb7e580a af97fd7347388421 72208aa5a31887b0 264,3566
+```
+
+##### Output control checks and decode boundary discrepancy
+
+At 1e398e99bb the virtual environment under ~/.local/share/strata-sycl
+ran python -B -m unittest on serve.test_server.ThinkingBudget,
+serve.test_server.MaxTokens and serve.test_server.ForcedToolChoice.
+G25 temporary terminal/serve with patch 09 applied passed 65/65 in
+32.302 s. The shared checkout passed 58/58 in 29.436 s. Both used
+the test engine. Real HTTP generation, long independent limits and
+ordinary cache continuation still require validation. Keep patch 09
+on feature/sycl for the G25 source it targets.
+
+
+The original gate passed its declared FILL and draft-offer checks.
+Do not adopt the observed GEN state. With a prompt of 1048560,
+eight outputs consume the last prompt ID and seven output IDs,
+so the expected live length is 1048567. Warm included the eighth
+ID (26), fresh ended with 3566. Hashing these different extents
+cannot diagnose a floating point discrepancy. The prior controller
+omitted the serial budget used by row_int/placement.py. At default
+mode zero, Budget::constrain returns without clipping. The generator
+appends all a+1 verified inputs before its output loop enforces
+max_new (generated source a0162fd4152e lines 13789-13799). This
+explains how overcommit is possible. The earlier trace did not
+capture window widths or establish which draft history caused it.
+
+Recheck the same physical fixtures at 32768, 262144 and 1048576
+in order, stopping on the first failed gate. Keep the previous
+resource limits and all FILL checks. Use the existing serial
+budget 3 for both processes, as in the placement trial. Enable
+window trace only for attribution. Require startup confirmation,
+width within remaining output, exact positions, accepted and
+offered totals, live length prompt + outputs - 1, identical IDs
+and target state including all layer hashes across processes.
+The fixture requires length termination without EOS. Draft widths
+may differ. Keep /tmp/strata-row-gate-7hi3u0qf and the retained
+row objects for this comparison and review retirement on closure.
+No speed measurement. Native server adoption remains pending.
+
+##### Reviewed decision support for the next row checks
+
+Local advisor notes of December 23, reviewed against source. These
+are unmeasured proposals. No code imported.
+
+|Task|SHA256 prefix|Decision|
+|---|---|---|
+|weak-policy-09|5a82d6932e3c|Measure joint prefix hits above 0.4 by width before adjusting any threshold.|
+|long-pp-10|f3fe89dbdee1|Separate staging, index scoring and selection over long windows.|
+|short-pp-11|167ed4ea008c|Compare single chunk PP at the observed crossover and preserve TG.|
+|session-id-12|aa65de38baab|Bind the overlay signs, manifest and arithmetic settings to saved sessions.|
+|selector-13|0dc9244b0155|Confirm actual dispatch. Long XMX scoring requires disabling the GEMM override. Streamed counts need separate diagnostics.|
+|row-api-14|1e64f8f3a10f|Check effective child arguments and remove audit-only protocol output before HTTP.|
+|row-reloan-15|23614f6d59f6|Check pending exchange at DONE, loan return after STOP and refilled bytes.|
+|draft-lineage-16|92c6c7af6acb|Test equal text with changed control vectors. Matching target state does not cover drafter history.|
+|row-span-17|5646613b0ba6|Check host USM allocation and extent before any direct span. Keep the staged path for mapped inputs.|

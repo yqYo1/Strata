@@ -76,7 +76,9 @@ def options(work, size):
                  STRATA_ROW_MIXED_AUDIT="1", STRATA_ROW_PROCESS_CPU="1", STRATA_ROW_POOL="4",
                  STRATA_SH_STREAM="0", STRATA_ROW_SKIP_Q8="1", STRATA_ROW_PLANES="7",
                  STRATA_QWEN4_LM_MAX_W="8192", STRATA_DOORBELL_CHECK="1",
-                 STRATA_STATE_HASH="1", STRATA_STATE_HASH_GDN="1")
+                 STRATA_STATE_HASH="1", STRATA_STATE_HASH_GDN="1",
+                 STRATA_QWEN4_DECODE_BUDGET="3", STRATA_TRACE="1",
+                 STRATA_QWEN4_DECODE_WINDOWS="1")
     check(args[args.index("--prompt-cache")+1]=="2", "cache")
     return args, child
 
@@ -122,7 +124,20 @@ class Session:
             check(layers==(n-1 if not resume else 0), "fresh layer work")
             check(all(0<=t<248320 for t in tokens), "vocabulary")
             if outputs>1:
+                check(done[0][5]==b"length", "unexpected stop")
                 check(int(done[0][7])>0, "no draft offers")
+                windows = [tuple(map(int,row)) for row in re.findall(
+                    rb"^strata qwen4 decode window: position=(\d+) generated=(\d+) width=(\d+) "
+                    rb"accepted=(\d+) committed=(\d+)$", log, re.M)]
+                print("windows", windows, flush=True)
+                produced = 0
+                for pos, count, width, accepted, committed in windows:
+                    check(pos==n-1+produced and count==produced and
+                          1<=committed<=width<=min(8,outputs-produced) and
+                          accepted==committed-1, "decode boundary")
+                    produced += committed
+                check(produced==outputs and sum(w[2]-1 for w in windows)==int(done[0][7])
+                      and sum(w[3] for w in windows)==int(done[0][6]), "decode totals")
         else:
             check(not done and len(fills)==1 and not any(l.startswith(b"T ") for l in lines), "FILL output")
             check(list(map(int, fills[0][1:]))==[n,resume,n-resume], "FILL extent")
@@ -130,8 +145,7 @@ class Session:
             tokens = []
         fields, = re.findall(rb"^strata serve: STATE_HASH L=(.*)$", log, re.M)
         extent, values = fields.split(maxsplit=1)
-        if outputs<=1:
-            check(int(extent)==n, "state extent")
+        check(int(extent)==n+max(0,outputs-1), "state extent")
         states = dict(v.split(b"=",1) for v in values.split())
         layers, = re.findall(rb"^strata serve: STATE_HASH_GDN (.*)$", log, re.M)
         check(len(layers.split())==30, "GDN layers")
@@ -142,7 +156,7 @@ class Session:
         return tokens, (key, layers)
 
 
-def exercise(work, size, path, ids, saved=None, expected=None):
+def exercise(work, size, path, ids, saved=None, expected=None, generation=None):
     args, child = options(work, size)
     available = int(re.search(r"MemAvailable:\s+(\d+)", Path("/proc/meminfo").read_text())[1])
     check(available >= (62 if size==route.CONTEXT else 48) * 1024**2, "RAM")
@@ -154,6 +168,7 @@ def exercise(work, size, path, ids, saved=None, expected=None):
             session = Session(proc, log)
             _, ready = session.read(b"READY")
             boot = session.frame()
+            check(b"Qwen4 serial decode budget 3" in boot, "decode budget")
             check(int(ready[1])==size and b"DFlash2 drafter on" in boot and
                   b"selector codebooks: Q4_0 rows" in boot and b"PLE table locked in RAM" in boot and
                   f"KV streaming: 20480 of {size} cells".encode() in boot, "placement")
@@ -188,12 +203,14 @@ def exercise(work, size, path, ids, saved=None, expected=None):
             restore()
             check(replay()==expected, "restored target state")
             restore()
-            session.step(ids[:size-16],cut,8)
+            reply = session.step(ids[:size-16],cut,8)
+            if generation is not None:
+                check(reply==generation, "fresh generation IDs or committed target state")
             proc.stdin.write(b"QUIT\n")
             proc.stdin.flush()
             check(proc.wait(timeout=60)==0, "worker exit")
             session.frame()
-            return saved, expected
+            return saved, expected, reply
         except BaseException:
             print(os.pread(log.fileno(),1800,max(0,log.tell()-1800)), flush=True)
             raise
