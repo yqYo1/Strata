@@ -42905,3 +42905,22 @@ before any timing. Restore replay checks on all decisions
 and slots. Rebuild all private objects under the pinned G25
 recipe via published HEAD engine.py. Review on failure or
 after the matched automatic policy comparison.
+
+##### Live pressure comparison
+
+Build 8bf74aa0eed18da29d55631993b06b7825ad531d strata 167420240 d393f223af5157e088dd38cc23cb9dcb045202cd8b82bd90239f499a1b2662cd
+usage_replay 108216 63543ddb51679179bad3262ab65952126784c81b0eedca97e97bc4f2f705ebbe.
+Published HEAD STRATA_ROW_OVERLAY=/home/yayoi/.local/share/strata-sycl/models/qwen4-35b-a3b/Unbound-Q4_K_M/row-mmap-bondn7mq STRATA_ROW_OBSERVER=/tmp/strata-row-engine-tj1qbwse STRATA_ROW_CAPACITY=common STRATA_ROW_MIXED_AUDIT=1 STRATA_ROW_COMPARE_DECAY=1 STRATA_ROW_USAGE_REPLAY=1 /usr/bin/python3 -IB bench/sycl/row_int/placement.py $(git rev-parse HEAD).
+Audit grouped 0 then pressure 1 on fresh 32769 tokens C++,
+summary, Japanese, C++ within each independent process.
+Require exact decisions, tokens, PP checks, host and GPU
+checks, slot replay and 16 work fields per 3f280519a1.
+Only after pass prefix invocation with STRATA_ROW_MIXED_SPEED=1
+at same published HEAD. Clean 01101001 independent processes
+with same four requests. Require prior answers, counts and
+work, stop on errors and complete on speed loss. Compare
+adjacent pairs. Require lower means and >=3/4 wins in each
+prose position on generation and first T to DONE. Both C++
+positions on both clocks and all four PP and first T means
+within 1% regression. No deployment claim. Review after
+comparison or error.
