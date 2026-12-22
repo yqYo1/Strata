@@ -17,7 +17,7 @@ from observe import MODEL, PROFILE, WORK, assets, launch, request
 from run import ROOT, git
 from sweep import OVERLAY, READY, stamp
 
-REV="2ff82e1a2191c489fa26f7cc0701af420ec685f1"
+REV="722e93c7125ae2dc9a9b75bcef1a3cd2bf1f92ff"
 PRODUCTS={
   "elementwise.dp.cpp": [
     56917,
@@ -25,11 +25,11 @@ PRODUCTS={
   ],
   "elementwise.dp.o": [
     345216,
-    "83a1ccfababa9914ac3261ae1e1303957c11d1bb0b9a2361c61fcc0d98273f77"
+    "d3e4a3aa3d67f53a6451fecf73dcb1b1442b1077725c5c92562dd59f657896d7"
   ],
   "engine_device.o": [
-    330368,
-    "b900e8ae989d825e1ed7c2a6835969df791935b493801efa1f113114834a3a94"
+    332048,
+    "3a29aac07204c8c464d8614b4b04768dade058fee403923e0dc672564fc4f4d9"
   ],
   "engine_host.o": [
     96200,
@@ -49,7 +49,7 @@ PRODUCTS={
   ],
   "expert_source.o": [
     477784,
-    "30614c57928c01c6bd7665d7a4cc23aa6d63f70cce6ce94772030b4bef81ca62"
+    "d565bc9d3a63ef2c984347691cbaa7c138c017d29289c185db848ae14192dd8b"
   ],
   "generate.cpp": [
     1021339,
@@ -57,7 +57,7 @@ PRODUCTS={
   ],
   "generate.o": [
     2392024,
-    "c5566e56741c7720fcdf309e1da8574188cd3cecc78affcc46bfd07881a95041"
+    "e2cf6868dd3eea7fb79c8c5e30c873aebbfb165d98b675beab0a6cd50a6fbc09"
   ],
   "prefill.cpp": [
     509685,
@@ -65,7 +65,7 @@ PRODUCTS={
   ],
   "prefill.o": [
     1425696,
-    "14f0d75bacf2c8cf27c9c77f9fde29ccf53dc70b234c20bfeee4cf756e317b03"
+    "f86c9107e75216fb570aa54c7b96f6bb929a35ac0c231c7eba3dd8976ca633e2"
   ],
   "qsa_prompt_attn_esimd.dp.cpp": [
     47880,
@@ -73,11 +73,11 @@ PRODUCTS={
   ],
   "qsa_prompt_attn_esimd.dp.o": [
     724064,
-    "35109acc0d3188d66ed6caf2f8195b3c0d3cd0cb6da9a6551aa9574e1288c2b4"
+    "2ec1515ba0c689b648943172ba51e190921ecd04ffe7fad06e48076a02a5a54f"
   ],
   "strata": [
-    167420064,
-    "9356c9a57d05188a5bc9d8e4b33272a24dd33746dceb23ff5d2eaf6145566ab4"
+    167427696,
+    "76fe720be7ce6be5a8432200d3b59227b9f9e1325aec9f460dac87501d609062"
   ],
   "sweep.o": [
     588704,
@@ -88,12 +88,20 @@ PRODUCTS={
     "b0f8f452d96fd68870ab94b7fb34f0cb6a230f0057469892ec18c6e2ec00ae7a"
   ],
   "verify.cpp": [
-    278750,
-    "8f1bfcedeb80fb55ae671efa4b4eccb0647c6af5e6c87af513e1c5116fe2b97a"
+    279542,
+    "4188a114cdd426d6bfb76109c1d080fa2b5c96a303d72a720751654c69c85da3"
   ],
   "verify.o": [
-    949432,
-    "5fa403a9361d4a8e2a9bbc40129c8475f10c9f06f94e19e410d7e2a9e1aa6aa2"
+    950488,
+    "c7934c0e58422ac57603b08be7e0f1f5912ee1e6ceb41ce0a9632c8fb8433535"
+  ],
+  "verify_kernels.dp.cpp": [
+    148092,
+    "f77dd658a9bcd225f236c5c62dff3dd3e940bbcbebb55c8f8627d26e485b32f0"
+  ],
+  "verify_kernels.dp.o": [
+    677440,
+    "daaf07e4a02111e1b6ffd710d6e672a5e76b3f74ff9348e967349d0a99d90f64"
   ]
 }
 

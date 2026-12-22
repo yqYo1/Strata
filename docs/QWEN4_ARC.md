@@ -42614,3 +42614,20 @@ never convert to time or assume that zero retries implies
 the preceding work finished early by any specific amount.
 Build from published HEAD engine.py under standard guards.
 Retain through matched observer comparison or error review.
+
+##### Decode GPU rendezvous comparison
+
+Build 722e93c7125ae2dc9a9b75bcef1a3cd2bf1f92ff strata 167427696 76fe720be7ce6be5a8432200d3b59227b9f9e1325aec9f460dac87501d609062
+usage_replay 104120 b0f8f452d96fd68870ab94b7fb34f0cb6a230f0057469892ec18c6e2ec00ae7a.
+Published HEAD STRATA_ROW_MIXED_SPEED=1 STRATA_ROW_OVERLAY=/home/yayoi/.local/share/strata-sycl/models/qwen4-35b-a3b/Unbound-Q4_K_M/row-mmap-bondn7mq STRATA_ROW_OBSERVER=/tmp/strata-row-engine-k0d12emv STRATA_ROW_CAPACITY=common STRATA_ROW_MIXED_AUDIT=1 STRATA_ROW_COMPARE_DECAY=1 STRATA_ROW_USAGE_REPLAY=1 /usr/bin/python3 -IB bench/sycl/row_int/placement.py $(git rev-parse HEAD).
+Independent processes 0110 off/on. Four fresh 32769 inputs
+C++, summary, Japanese, C++ per process. Verify prior grouped
+work and IDs, T2/3 counts per e7301df89a, sequential visits
+across requests and same ordered resident row counts on both
+observations. Stop on failure. Record plan and row retries,
+overall and by layer and number of CPU routes (9 includes
+higher, no PCIe share). Require mean generation times within
+5% per position and same direction in both observed processes
+for attribution, else exploratory. Compare nonzero fractions
+and total failed predicates separately. Not a speed trial.
+Review on stop or end.
