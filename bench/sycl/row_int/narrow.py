@@ -34,7 +34,10 @@ def variant(mode):
         code=code.replace(spread,"""h=_mm256_or_si256(_mm256_slli_epi16(h,4),_mm256_slli_epi16(h,8));
                     u |= h&fill(0x30303030);
                     v |= _mm256_srli_epi16(h,2)&fill(0x30303030);""")
-    return code
+    host=(HERE/"engine_host.cpp").read_text()
+    body=host[host.index("struct Columns {"):host.index("static void split_columns(")]
+    check(body.count("static void column_worker(")==1,"column kernel")
+    return code+f"\nnamespace split{mode} {{\n"+body.replace("decode::",f"arm{mode}::")+"}\n"
 
 
 def main():
@@ -73,11 +76,11 @@ def main():
         log=command([target,MODEL,str(order)],work,environment,240)
         print(log,flush=True)
         lines=iter(log.splitlines())
-        for layer in (0,5):
+        for layer in (5,39):
             for rows in (1,2):
-                for workers in (1,5):
+                for batch in (1,2,3):
                     fields=next(lines).split()
-                    check(fields[:4]==["us",str(layer),str(rows),str(workers)] and
+                    check(fields[:4]==["us",str(layer),str(rows),str(batch)] and
                           len(fields)==20 and all(0<float(v)<1e6 for v in fields[4:]),"sample")
         check(list(lines)==["PASS"],"receipt")
     verify()
