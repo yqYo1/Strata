@@ -42479,3 +42479,412 @@ against b83622ac57 products after cca5e537b1. Removed 19 files
 Restored controllers. No throughput milestone from diagnostics.
 Keep panel and overlay for expert boundary timing and opt
 and unified fallback.
+
+##### Decode GPU rendezvous build
+
+Host notification results leave about 13 ms of CPU polling
+per short window including preceding tails. Count failed GPU
+predicate checks in the existing plan and CPU row waits
+separately at T2/3. Track resident row count at the latter.
+Private G25 serial decode only. Use Niko 3c18849d1e MIT
+bounded_wait, system accesses, record, pause and fence.
+Own wrapper, no timestamp launches, one in-order writer per
+site, read on existing status copy. Count repeated loads,
+never convert to time or assume that zero retries implies
+the preceding work finished early by any specific amount.
+Build from published HEAD engine.py under standard guards.
+Retain through matched observer comparison or error review.
+
+##### Decode GPU rendezvous comparison
+
+Build 722e93c7125ae2dc9a9b75bcef1a3cd2bf1f92ff strata 167427696 76fe720be7ce6be5a8432200d3b59227b9f9e1325aec9f460dac87501d609062
+usage_replay 104120 b0f8f452d96fd68870ab94b7fb34f0cb6a230f0057469892ec18c6e2ec00ae7a.
+Published HEAD STRATA_ROW_MIXED_SPEED=1 STRATA_ROW_OVERLAY=/home/yayoi/.local/share/strata-sycl/models/qwen4-35b-a3b/Unbound-Q4_K_M/row-mmap-bondn7mq STRATA_ROW_OBSERVER=/tmp/strata-row-engine-k0d12emv STRATA_ROW_CAPACITY=common STRATA_ROW_MIXED_AUDIT=1 STRATA_ROW_COMPARE_DECAY=1 STRATA_ROW_USAGE_REPLAY=1 /usr/bin/python3 -IB bench/sycl/row_int/placement.py $(git rev-parse HEAD).
+Independent processes 0110 off/on. Four fresh 32769 inputs
+C++, summary, Japanese, C++ per process. Verify prior grouped
+work and IDs, T2/3 counts per e7301df89a, sequential visits
+across requests and same ordered resident row counts on both
+observations. Stop on failure. Record plan and row retries,
+overall and by layer and number of CPU routes (9 includes
+higher, no PCIe share). Require mean generation times within
+5% per position and same direction in both observed processes
+for attribution, else exploratory. Compare nonzero fractions
+and total failed predicates separately. Not a speed trial.
+Review on stop or end.
+
+##### Decode GPU rendezvous results
+
+3621d489ad MIXED PASS 16 requests, all counts, prior outputs
+and ordered residency checks. Same settings before poll flag
+fd62bee0f90fd9b74589627dbf6d524a2217f07d5ba4a30b9b512a7e76cfd55a.
+Clean fields as Short QSA local fence results. Poll position,
+width, CPU routes (9 or more pooled), visits, then nonzero,
+total, p95, max for failed plan reads then failed row reads.
+
+    clean 0 0 regular 13331.0 10944.3 13.378914 10.908457 534733
+    clean 0 1 summary 13049.8 37816.6 13.07805 37.789893 889586
+    clean 0 2 ja 12904.5 34870.9 12.933683 34.843732 964722
+    clean 0 3 regular 12925.7 11126.4 12.954903 11.099312 528966
+    poll 0 2 all 120 0 0 0 0 96 9706 198 297
+    poll 0 3 all 160 0 0 0 0 138 18740 274 333
+    clean 1 0 regular 13004.5 10820.2 13.051185 10.78524 534733
+    poll 1 2 0 1721 3 61 0 40 0 0 0 0
+    poll 1 2 1 2490 6 181 0 52 7 1265 0 765
+    poll 1 2 2 2738 6 450 0 298 242 3831 3 771
+    poll 1 2 3 2450 7 520 0 266 1994 40348 32 1100
+    poll 1 2 4 2026 9 489 0 129 1988 72484 55 819
+    poll 1 2 5 1648 4 138 0 77 1648 97115 83 1270
+    poll 1 2 6 1306 5 476 0 224 1306 105763 114 772
+    poll 1 2 7 1008 5 176 0 70 1008 110562 155 780
+    poll 1 2 8 771 4 133 0 67 771 98936 171 229
+    poll 1 2 9 2642 11 1076 0 586 2642 515338 302 1006
+    poll 1 2 all 18800 60 3700 0 586 11606 1045642 205 1270
+    poll 1 3 0 518 0 0 0 0 0 0 0 0
+    poll 1 3 1 893 2 98 0 64 1 246 0 246
+    poll 1 3 2 1028 3 113 0 54 6 88 0 39
+    poll 1 3 3 1031 1 36 0 36 497 6519 18 1066
+    poll 1 3 4 976 3 113 0 86 883 18862 41 299
+    poll 1 3 5 862 1 15 0 15 849 35271 69 171
+    poll 1 3 6 717 0 0 0 0 717 46266 97 172
+    poll 1 3 7 667 4 631 0 482 667 60883 138 226
+    poll 1 3 8 526 1 43 0 43 526 59256 151 791
+    poll 1 3 9 3062 18 1082 0 544 3062 647870 377 1150
+    poll 1 3 all 10280 33 2131 0 544 7208 875261 297 1150
+    clean 1 1 summary 12922.5 37885.7 12.949743 37.860493 889586
+    poll 2 2 0 3363 4 91 0 54 0 0 0 0
+    poll 2 2 1 4264 7 402 0 126 19 1453 0 666
+    poll 2 2 2 4536 4 49 0 21 534 5289 5 429
+    poll 2 2 3 3421 1 6 0 6 2779 57223 34 367
+    poll 2 2 4 2501 3 250 0 111 2441 90532 59 172
+    poll 2 2 5 1692 7 165 0 70 1692 100735 85 841
+    poll 2 2 6 1203 4 102 0 52 1203 97695 112 869
+    poll 2 2 7 787 1 29 0 29 787 90282 157 4703
+    poll 2 2 8 455 0 0 0 0 455 57723 172 501
+    poll 2 2 9 698 1 3 0 3 698 115150 234 951
+    poll 2 2 all 22920 32 1097 0 126 10608 616082 128 4703
+    poll 2 3 0 659 0 0 0 0 0 0 0 0
+    poll 2 3 1 1159 0 0 0 0 3 175 0 73
+    poll 2 3 2 1326 2 21 0 18 23 1205 0 659
+    poll 2 3 3 1300 1 139 0 139 713 8671 21 677
+    poll 2 3 4 1109 3 118 0 68 995 22590 44 176
+    poll 2 3 5 878 1 16 0 16 863 35946 70 244
+    poll 2 3 6 708 3 127 0 70 706 44604 94 184
+    poll 2 3 7 508 3 65 0 51 508 44846 138 416
+    poll 2 3 8 356 2 130 0 71 356 38939 151 204
+    poll 2 3 9 917 2 52 0 41 917 145750 251 895
+    poll 2 3 all 8920 17 668 0 139 5084 342726 153 895
+    clean 1 2 ja 12877.2 34891.9 12.906709 34.86455 964722
+    poll 3 2 all 120 0 0 0 0 104 12115 257 370
+    poll 3 3 all 160 0 0 0 0 146 25433 351 460
+    clean 1 3 regular 12904.3 11005.6 12.933086 10.97847 528966
+    poll 0 2 all 120 0 0 0 0 97 9217 175 282
+    poll 0 3 all 160 1 2 0 2 137 18449 257 338
+    clean 1 0 regular 13301.5 10810.3 13.348364 10.775175 534733
+    poll 1 2 0 1721 10 534 0 176 0 0 0 0
+    poll 1 2 1 2490 11 297 0 74 6 248 0 87
+    poll 1 2 2 2738 14 1687 0 745 242 3520 3 850
+    poll 1 2 3 2450 16 652 0 254 1988 39823 33 216
+    poll 1 2 4 2026 9 181 0 43 1987 70849 56 811
+    poll 1 2 5 1648 6 1975 0 1946 1648 94750 82 507
+    poll 1 2 6 1306 10 1839 0 787 1306 103373 111 212
+    poll 1 2 7 1008 4 90 0 53 1008 109434 151 941
+    poll 1 2 8 771 2 47 0 36 771 97506 165 293
+    poll 1 2 9 2642 28 1981 0 757 2642 518462 303 5574
+    poll 1 2 all 18800 110 9283 0 1946 11598 1037965 203 5574
+    poll 1 3 0 518 2 19 0 12 0 0 0 0
+    poll 1 3 1 893 6 128 0 38 1 32 0 32
+    poll 1 3 2 1028 3 22 0 11 10 359 0 93
+    poll 1 3 3 1031 0 0 0 0 517 5326 18 128
+    poll 1 3 4 976 3 51 0 38 870 18094 42 75
+    poll 1 3 5 862 5 143 0 96 847 37133 70 961
+    poll 1 3 6 717 5 974 0 889 717 51558 101 4330
+    poll 1 3 7 667 7 365 0 160 667 61085 135 884
+    poll 1 3 8 526 1 642 0 642 526 59820 156 715
+    poll 1 3 9 3062 22 1251 0 449 3062 678432 384 10745
+    poll 1 3 all 10280 54 3595 0 889 7217 911839 302 10745
+    clean 1 1 summary 12868.6 38406.3 12.895491 38.381089 889586
+    poll 2 2 0 3363 10 124 0 33 0 0 0 0
+    poll 2 2 1 4264 10 4378 0 3816 12 580 0 133
+    poll 2 2 2 4536 13 662 0 210 510 5348 5 850
+    poll 2 2 3 3421 8 227 0 154 2761 58193 33 1481
+    poll 2 2 4 2501 4 126 0 86 2435 90273 57 837
+    poll 2 2 5 1692 2 86 0 84 1692 100330 85 782
+    poll 2 2 6 1203 0 0 0 0 1203 96842 114 699
+    poll 2 2 7 787 0 0 0 0 787 87531 156 1719
+    poll 2 2 8 455 3 449 0 427 455 57413 168 214
+    poll 2 2 9 698 0 0 0 0 698 113745 240 349
+    poll 2 2 all 22920 50 6052 0 3816 10553 610255 128 1719
+    poll 2 3 0 659 2 16 0 10 0 0 0 0
+    poll 2 3 1 1159 2 155 0 79 1 65 0 65
+    poll 2 3 2 1326 0 0 0 0 13 152 0 56
+    poll 2 3 3 1300 1 20 0 20 721 9315 20 871
+    poll 2 3 4 1109 3 83 0 57 999 23646 45 666
+    poll 2 3 5 878 0 0 0 0 861 35908 67 651
+    poll 2 3 6 708 1 8 0 8 704 44916 95 172
+    poll 2 3 7 508 0 0 0 0 508 45923 138 1306
+    poll 2 3 8 356 0 0 0 0 356 39785 153 225
+    poll 2 3 9 917 0 0 0 0 917 146249 248 423
+    poll 2 3 all 8920 9 282 0 79 5080 345959 154 1306
+    clean 1 2 ja 12907.2 34923.1 12.936167 34.896096 964722
+    poll 3 2 all 120 0 0 0 0 104 12439 273 335
+    poll 3 3 all 160 0 0 0 0 146 26949 356 463
+    clean 1 3 regular 12935.9 11007.8 12.970503 10.974846 528966
+    clean 0 0 regular 13036.8 11068.0 13.08448 11.032895 534733
+    clean 0 1 summary 12870.8 39329.7 12.898302 39.303858 889586
+    clean 0 2 ja 12932.1 34907.7 12.980263 34.864625 964722
+    clean 0 3 regular 12867.1 10991.8 12.896163 10.964394 528966
+
+Position and width, five largest row retry totals per process
+as layer/count. Do not pool process samples or double count
+all and route bins.
+
+    0  2  14/563 18/511 38/413 23/396 22/395  14/554 18/510 22/396 23/388 38/388
+    0  3  18/795 0/728 14/706 38/663 8/661  14/729 18/698 0/689 38/657 16/656
+    1  2  0/58862 14/52259 18/42044 1/40932 2/38078  0/56972 14/52806 1/45297 18/41784 2/36502
+    1  3  0/47194 14/38603 2/33117 18/32785 1/32715  0/48340 14/38454 38/36848 18/33300 1/33171
+    2  2  0/32042 14/31030 2/22573 1/21388 4/21287  0/32376 14/30892 2/22806 4/22154 1/21401
+    2  3  0/20195 14/18391 2/15315 1/13192 4/12052  0/20434 14/17355 2/15186 1/13033 4/11958
+    3  2  26/837 39/786 38/701 0/689 37/607  39/834 0/815 26/797 38/745 37/634
+    3  3  26/1221 39/1191 0/1180 38/1159 35/982  0/1336 39/1297 38/1226 26/1165 35/1117
+
+Observed/control generation time ratios 0.9827, 0.9889,
+1.0005 and 0.9953. All within 5%. For both prose positions
+and widths in both processes, row readiness required retries
+far more often and more total retries than plan readiness.
+Plans can be late. Preserve both safety waits. At least 9
+CPU routes account for about half the summary T2 retries and
+most summary T3 retries. L0 and L14 lead both prose workloads for
+both widths. This identifies opportunities for better work
+distribution, not cycle counts or a reason to hardcode layers.
+Try weighting placement by excess CPU routes beyond the
+2-3 usually hidden by device work. Check actual excess, bytes
+and transfer tradeoffs before timing. Preserve quality, agent,
+drafter, divergence, RESTORE and physical context holds.
+
+##### Decode GPU rendezvous closure and pressure replay build
+
+Verified 722e93c712, G25 recipe, generated products and manifest
+3621d489ad after 784d3005c9. Retired 21 files (177917881 bytes)
+from /tmp/strata-row-engine-k0d12emv under lock. Restore controls.
+Use owned replay framework 61b60cd613 with each candidate's
+own slot history. Increment usage for every route as usual.
+Only on low regime completed T2/T3 windows from 16, adjust
+the increment to r/16 on every route of a layer with CPU row
+count <=t for r below 16, >=t for r above 16. Independent
+trials 100*t+r for t=1,2,3,5,7,9 and r=8,12,14,15,17,18,20,24.
+No layer, token, task or model IDs in policy. Keep exchanges
+and scheduling unchanged otherwise. Report excess CPU rows
+beyond two and beyond eight per layer summed over short
+windows. Both are workload proxies. Build via published HEAD
+engine.py on pinned G25. Review after mixed audit or error.
+
+##### Decode pressure replay audit
+
+Build 540b0c821fe98ef02e7cb7f794dca7aee1849c03 strata 167420064 dc7e7504c31041672c6965b11a251efd5bc9bd43ec5bf363b287c4daa50d21ef
+usage_replay 112776 41d8a734ca8f161053d50f4ee8e6773c7846fc763a3b334866b7dfee31fdb854.
+Published HEAD STRATA_ROW_PRESSURE=1 STRATA_ROW_OVERLAY=/home/yayoi/.local/share/strata-sycl/models/qwen4-35b-a3b/Unbound-Q4_K_M/row-mmap-bondn7mq STRATA_ROW_OBSERVER=/tmp/strata-row-engine-klpmha86 STRATA_ROW_CAPACITY=common STRATA_ROW_MIXED_AUDIT=1 STRATA_ROW_COMPARE_DECAY=1 STRATA_ROW_USAGE_REPLAY=1 /usr/bin/python3 -IB bench/sycl/row_int/placement.py $(git rev-parse HEAD).
+One grouped audit. Same fresh C++, summary, Japanese, C++
+32769 prompts as 569a375b3b. Match all four prior control
+work vectors and next digests, moves and slots, PP, tokens,
+hardware and controller guards. Stop on error. Replay all
+48 variants on fixed routes with independent placements and
+scores across requests, first C++ unchanged. For live trial
+require fewer excess rows beyond two on both prose positions
+and no increase beyond eight, no increase in logical payload
+plus 12 times requested bytes on each. Returning C++ jobs,
+payload and requested bytes each within 0.5% loss. Rank by
+combined excess beyond two on prose. No time conversion or
+speed claim. Review at stop or end.
+
+##### Decode pressure replay results
+
+3f280519a1 MIXED PASS. 2944 PP checks each, all four controls
+match prior work, placement and outputs. Ordered replay vectors
+for grouped and best eligible alternative (span and mode, CPU
+routes, jobs, logical reads, bytes, swaps, requested bytes,
+cross layer swaps, split, whole, rounds, peak sum, largest
+layer volume and excess beyond two and eight respectively).
+
+    replayed [35, 0, 47347, 38332, 40394, 76719714304, 4556, 8637456384, 4299, 4976, 3397, 10886, 4333346816, 2465048576, 1621, 518] next 3237475f0740a08b9b13c2e435128483b2ce26d2b123c2477130eb02d169b8c4
+    35 720 47347 38332 40394 76719714304 4556 8637456384 4299 4976 3397 10886 4333346816 2465048576 1621 518
+    replayed [35, 0, 335054, 257272, 273080, 516758781952, 4132, 7877255168, 3917, 15178, 26687, 62742, 26664140800, 20602423296, 102145, 26657] next 6da3bf05201e01ef513db1f5173fe14bd92415ef1de4d03f30081884e82e71e6
+    35 720 334715 256677 272611 515896363008 4155 7913474048 3948 15244 26625 62688 26483400704 20454819840 101154 26112
+    replayed [35, 0, 234318, 187833, 196195, 371597101056, 4266, 8130326528, 4037, 20951, 20375, 52350, 20709275648, 13740539904, 52835, 4509] next 457da2bf514bf92a3246b7e9bcf442c19e915d843eb535590dc3ea723149c990
+    35 720 233941 187524 195890 371025752064 4281 8157059072 4069 21032 20330 52354 20589133824 13660028928 52242 4332
+    replayed [35, 0, 53114, 41824, 44594, 84690317312, 4789, 9081747456, 4512, 4873, 3508, 11475, 4645548032, 2994520064, 2102, 835] next d02d0a7f77f7e36351318069f7a4832625017d9743918cd83860d094c02b18e7
+    35 720 53142 41838 44612 84725227520 4790 9083949056 4509 4874 3507 11478 4668821504 3017793536 2105 839
+
+Mode, eligible, prose excess delta beyond two. Summary and
+Japanese deltas each beyond two, beyond eight, logical bytes
+and requested bytes. Return C++ jobs, bytes and requested
+bytes changes. First C++ unchanged for all.
+
+    224 0 -4739 -2330 -610 -1813383168 180996096 -2409 -297 -2343901184 338302976 327 747892736 -3616768
+    124 0 -4708 -2233 -586 -1493899264 164169728 -2475 -282 -2129774592 324464640 477 1079853056 -21334016
+    324 0 -4425 -2193 -632 -1539815424 195987456 -2232 -300 -2171549696 302868480 190 402251776 8019968
+    524 0 -3742 -2056 -769 -1416366080 120557568 -1686 -367 -1471197184 160817152 47 91887616 2201600
+    120 0 -2611 -1235 -374 -808540160 168101888 -1376 -178 -1367048192 210089984 246 557250560 3616768
+    220 0 -2602 -1270 -404 -1038077952 174286848 -1332 -169 -1474293760 211138560 202 452939776 17192960
+    724 0 -2569 -1540 -829 -853868544 58861568 -1029 -326 -591159296 60385280 1 -8124416 4403200
+    320 0 -2541 -1259 -424 -1112510464 148025344 -1282 -201 -1440954368 184352768 116 263712768 9959424
+    520 0 -2192 -1154 -484 -896075776 119404544 -1038 -234 -1141544960 68562944 31 74747904 4403200
+    924 0 -1680 -1191 -937 -429279232 50423808 -489 -210 -118773760 30873600 9 19918848 -1677312
+    720 1 -1584 -991 -545 -862418944 36218880 -593 -177 -571348992 26732544 14 34910208 2201600
+    218 0 -1416 -731 -240 -693274624 117047296 -685 -98 -753135616 115685376 91 217952256 524288
+    118 0 -1379 -743 -236 -691544064 107874304 -636 -69 -585138176 118149120 110 265285632 -1415168
+    318 0 -1368 -728 -255 -711251968 87693312 -640 -113 -597035008 95399936 48 112226304 4665344
+    518 1 -1218 -681 -287 -719480832 28094464 -537 -124 -595619840 17455104 6 18241536 -1415168
+    920 0 -894 -665 -527 -326709248 18135040 -229 -111 -56975360 15253504 -3 -3354624 -3616768
+    718 1 -870 -595 -303 -539424768 15462400 -275 -93 -161445888 -9068544 -1 262144 0
+    217 0 -805 -439 -175 -428933120 45602816 -366 -46 -381128704 42143744 32 80670720 2201600
+    317 0 -763 -428 -171 -441565184 30349312 -335 -51 -324884480 40466432 2 6866944 -1677312
+    117 0 -755 -408 -150 -391454720 34228224 -347 -37 -379975680 51316736 69 157462528 8019968
+    517 1 -604 -390 -173 -457867264 16615424 -214 -54 -222093312 8648704 -8 -16406528 -1939456
+    918 0 -556 -465 -311 -476366848 -7286784 -91 -37 38842368 4141056 -1 0 -3616768
+    717 1 -460 -324 -174 -411475968 12894208 -136 -45 -12685312 -2725888 0 262144 0
+    917 0 -263 -259 -185 -314556416 3983360 -4 -13 71813120 786432 1 1677312 0
+    115 0 5 -3 -6 3250176 21334016 8 -10 -14624768 23535616 -12 -26103808 3878912
+    114 0 35 -16 -6 -42563584 32446464 51 1 6447104 36483072 -36 -69400576 4141056
+    112 0 44 -10 -20 -131883008 36063232 54 -25 -170096640 29878272 -47 -96710656 16668672
+    108 0 48 -66 -41 -342392832 61904896 114 -20 -167370752 154632192 -128 -269897728 27414528
+    215 0 62 8 -4 55562240 12527616 54 -15 112435200 -262144 -22 -38631424 5818368
+    214 0 70 3 -6 -17297408 1677312 67 -19 62638080 1677312 -40 -78731264 12789760
+    315 0 105 10 -19 4718592 11898880 95 -9 173031424 -10063872 -27 -52469760 13051904
+    212 0 199 57 -19 47124480 24164352 142 -21 -59652096 2306048 -138 -292542464 22487040
+    314 0 210 49 -34 57608192 11636736 161 -17 228069376 -42510336 -71 -140898304 18608128
+    515 0 248 65 -20 113590272 -6604800 183 -19 167630848 -44974080 -36 -68247552 13051904
+    208 0 408 111 -67 251344896 60751872 297 -80 268900352 39364608 -209 -442560512 25212928
+    312 0 413 102 -69 235251712 23744512 311 -57 270684160 -69033984 -162 -343805952 32184320
+    715 0 413 124 -38 151017472 -16302080 289 8 418344960 -55562240 -42 -84811776 12527616
+    514 0 446 165 -61 238501888 -5451776 281 -40 97968128 -91521024 -98 -205266944 18608128
+    915 0 517 144 -57 87959552 -28043264 373 7 515264512 -47804416 -40 -80932864 14467072
+    714 0 796 276 -127 517836800 -1048576 520 -27 469977088 -102213632 -116 -238237696 20023296
+    308 0 855 157 -203 323264512 41461760 698 -130 981518336 -29878272 -284 -601018368 25475072
+    512 0 1034 294 -173 513384448 -19814400 740 -67 832915456 -142837760 -180 -378820608 28305408
+    914 0 1169 435 -98 562655232 -14204928 734 20 852465664 -99645440 -115 -235511808 22224896
+    712 0 2071 663 -202 1017643008 -51054592 1408 15 1776220160 -169361408 -204 -445286400 31922176
+    508 0 2589 688 -321 1354637312 -52051968 1901 -103 2720212992 -278075392 -476 -1007515648 786432
+    912 0 2695 1032 -183 1439813632 -72022016 1663 73 1995847680 -224294912 -203 -448012288 29982720
+    708 0 4929 1632 -386 2995468288 -100276224 3297 89 4753326080 -383643648 -493 -992679936 1310720
+    908 0 6529 2313 -371 3818057728 -163176448 4216 278 6160050176 -453201920 -533 -1110200320 -2830336
+
+Five eligible. Advance 720 only. Short excess -991 and -593
+with -595 and -309 jobs, despite 23 and 15 more transfers.
+Returning C++ adds 14 jobs. The largest excess gain 224
+fails transfer and return guards. No speed inference.
+
+##### Live pressure build
+
+Verified 540b0c821f build and recipe against 3f280519a1
+after 920cfd0ec8, removed 19 products (177089845 bytes)
+from /tmp/strata-row-engine-klpmha86 under lock. Implement
+only 720 in serial automatic decode, using owned 477443dd04
+route capture pattern. No PP change, no drafter input or
+configuration change. Require the exact projected live work
+before any timing. Restore replay checks on all decisions
+and slots. Rebuild all private objects under the pinned G25
+recipe via published HEAD engine.py. Review on failure or
+after the matched automatic policy comparison.
+
+##### Live pressure comparison
+
+Build 8bf74aa0eed18da29d55631993b06b7825ad531d strata 167420240 d393f223af5157e088dd38cc23cb9dcb045202cd8b82bd90239f499a1b2662cd
+usage_replay 108216 63543ddb51679179bad3262ab65952126784c81b0eedca97e97bc4f2f705ebbe.
+Published HEAD STRATA_ROW_OVERLAY=/home/yayoi/.local/share/strata-sycl/models/qwen4-35b-a3b/Unbound-Q4_K_M/row-mmap-bondn7mq STRATA_ROW_OBSERVER=/tmp/strata-row-engine-tj1qbwse STRATA_ROW_CAPACITY=common STRATA_ROW_MIXED_AUDIT=1 STRATA_ROW_COMPARE_DECAY=1 STRATA_ROW_USAGE_REPLAY=1 /usr/bin/python3 -IB bench/sycl/row_int/placement.py $(git rev-parse HEAD).
+Audit grouped 0 then pressure 1 on fresh 32769 tokens C++,
+summary, Japanese, C++ within each independent process.
+Require exact decisions, tokens, PP checks, host and GPU
+checks, slot replay and 16 work fields per 3f280519a1.
+Only after pass prefix invocation with STRATA_ROW_MIXED_SPEED=1
+at same published HEAD. Clean 01101001 independent processes
+with same four requests. Require prior answers, counts and
+work, stop on errors and complete on speed loss. Compare
+adjacent pairs. Require lower means and >=3/4 wins in each
+prose position on generation and first T to DONE. Both C++
+positions on both clocks and all four PP and first T means
+within 1% regression. No deployment claim. Review after
+comparison or error.
+
+##### Live pressure results
+
+8527a748ab830be1861d0eea9d8caeea2bbd555b passed both execution
+checks. Eight audits matched the prior outputs, windows, CPU/GPU
+checks and all projected work and placement fields. Next state hashes
+in request order for control then pressure 720
+
+    3237475f0740a08b9b13c2e435128483b2ce26d2b123c2477130eb02d169b8c4
+    6da3bf05201e01ef513db1f5173fe14bd92415ef1de4d03f30081884e82e71e6
+    457da2bf514bf92a3246b7e9bcf442c19e915d843eb535590dc3ea723149c990
+    d02d0a7f77f7e36351318069f7a4832625017d9743918cd83860d094c02b18e7
+    3237475f0740a08b9b13c2e435128483b2ce26d2b123c2477130eb02d169b8c4
+    01dac6170a07143c8de7e438ebecdd80304a62067aeddeb9ada11328d5d2ef3f
+    03384c0aa97513b113a0e60d1e7f15fbb4887e987654aabe779f7daa00fcca12
+    7ca3f2ed70f62be373428644145d7a85f83a6526c44e765a9fe3df0d1238678a
+
+All 32 clean requests matched their expected tokens and work.
+Arm, position, task, prompt and generation ms, direct first T
+and first T to DONE seconds, expert hits
+
+    clean 0 0 regular 13315.6 10850.2 13.363803 10.814534 534733
+    clean 0 1 summary 13086.2 38003.0 13.114087 37.976667 889586
+    clean 0 2 ja 12921.9 35084.7 12.952472 35.055955 964722
+    clean 0 3 regular 12883.4 10978.3 12.913093 10.950312 528966
+    clean 1 0 regular 13317.1 11148.2 13.365528 11.111825 534733
+    clean 1 1 summary 13061.0 39207.2 13.088334 39.181478 889925
+    clean 1 2 ja 12880.1 34788.5 12.910064 34.760297 965099
+    clean 1 3 regular 12870.5 10986.0 12.899496 10.958968 528938
+    clean 1 0 regular 13295.7 10849.3 13.343861 10.813201 534733
+    clean 1 1 summary 12886.4 37891.8 12.914458 37.865598 889925
+    clean 1 2 ja 12865.8 34838.4 12.894476 34.811477 965099
+    clean 1 3 regular 12867.8 11021.5 12.898044 10.993258 528938
+    clean 0 0 regular 13110.1 10842.6 13.158605 10.806679 534733
+    clean 0 1 summary 12877.5 37972.3 12.905146 37.946381 889586
+    clean 0 2 ja 12917.8 34965.9 12.946842 34.938703 964722
+    clean 0 3 regular 13248.4 10973.8 13.27753 10.946416 528966
+    clean 1 0 regular 13325.6 10839.3 13.373306 10.804072 534733
+    clean 1 1 summary 13074.4 37842.2 13.101975 37.816477 889925
+    clean 1 2 ja 13025.9 34964.1 13.055118 34.936698 965099
+    clean 1 3 regular 13021.4 11004.7 13.052263 10.975803 528938
+    clean 0 0 regular 13368.1 10841.6 13.416297 10.805428 534733
+    clean 0 1 summary 13041.0 37922.5 13.069769 37.895544 889586
+    clean 0 2 ja 13057.5 35529.7 13.087876 35.501085 964722
+    clean 0 3 regular 13092.3 11003.4 13.122718 10.974739 528966
+    clean 0 0 regular 13393.9 10839.0 13.442475 10.803105 534733
+    clean 0 1 summary 13027.8 38080.8 13.055231 38.054939 889586
+    clean 0 2 ja 12949.5 35653.3 12.97875 35.626078 964722
+    clean 0 3 regular 12881.7 11082.7 12.911224 11.054948 528966
+    clean 1 0 regular 13351.3 10851.3 13.39873 10.816064 534733
+    clean 1 1 summary 13051.0 38035.4 13.078688 38.009576 889925
+    clean 1 2 ja 13076.8 35105.2 13.106163 35.077783 965099
+    clean 1 3 regular 13041.9 11040.2 13.071902 11.011948 528938
+
+Position, arm, mean PP and TG tok/s, mean time deltas (%) for
+prompt, first T, generation and first T to DONE, then paired
+generation and first T to DONE wins against control
+
+    0 0 2464.58 166.46 0.000 0.000 0.000 0.000 0 0
+    0 1 2459.69 165.29 0.192 0.188 0.726 0.730 1 1
+    1 0 2519.21 76.12 0.000 0.000 0.000 0.000 0 0
+    1 1 2517.26 75.64 0.077 0.075 0.657 0.658 3 3
+    2 0 2528.19 79.05 0.000 0.000 0.000 0.000 0 0
+    2 1 2528.18 79.92 0.004 -0.000 -1.089 -1.088 4 4
+    3 0 2515.92 163.95 0.000 0.000 0.000 0.000 0 0
+    3 1 2530.45 163.90 -0.584 -0.580 0.032 0.031 1 1
+
+PP unchanged in code and within gate, as were first T and both
+C++ generation clocks. Japanese passed both speed tests. Summary
+won three pairs but missed both means including 39207.2 ms.
+Process CPU by phase unavailable here. Preserve every observation
+and leave cause open. No adoption. Recheck the decode candidate
+with process CPU accounting given the repeated Japanese gain and
+mixed summary evidence. CPU result availability remains the main
+observed short-window wait. No hardware saturation or full route
+qualification inferred.
+
+##### Live pressure closure
+
+Verified 8bf74aa0ee inputs, generated sources and G25 recipe
+against 8527a748ab after 169a932867. Removed 19 files
+(177088457 bytes) from /tmp/strata-row-engine-tj1qbwse under lock.
+Restored private sources. Keep panel and overlay for CPU
+accounting and opt and unified fallback.
