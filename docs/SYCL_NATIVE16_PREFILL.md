@@ -12605,7 +12605,10 @@ state transitions before server adoption. Use the three Unbound workloads
 in docs/BENCHMARKS.md with prompt caching enabled except for necessary
 historical comparisons that cannot use prior samples. Isolate summary,
 Japanese and the combined coding session from each other. Automatically
-save eligible prefixes without requiring API cache-write fields.
+save eligible prefixes without requiring API cache-write fields. Gate speed
+trials on native 1M context support for custom quantizations, unrestricted
+output within the context and independent reasoning and answer caps as
+specified in docs/BENCHMARKS.md. Fixed-shape prototypes remain diagnostic.
 Default every task-sensitive choice
 to metric-driven internal adaptation, including future options, draft computation,
 proposal selection and expert exchange frequency and limits. Distinguish omission

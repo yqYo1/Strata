@@ -85,7 +85,7 @@ def long_requests(cfg, child):
 
 
 @contextlib.contextmanager
-def panel(key, suite):
+def panel(key, suite, *, idle=False):
     sys.path.insert(0, str(ROOT / "bench/sycl/row_int"))
     from capture import STATE, SOURCE, LOCK, digest, env, inputs
     with LOCK.open("r") as lock, tempfile.TemporaryDirectory(prefix="strata-api-") as tmp:
@@ -97,6 +97,14 @@ def panel(key, suite):
         config = STATE / "serve.json"
         require(digest(config) == "d1072d5d8ce7fe4cdf54acd9a44103e1ddcf2a2ab18ed7dbb5b317ca8f71a8da", config)
         cfg = cached_config(config)
+        if idle:
+            require(not suite, "idle survey uses a separate server")
+            args = cfg["args"]
+            for flag, value in (("--max-context", "1048576"), ("--prefill", "2048")):
+                require(args.count(flag) == 1, flag)
+                args[args.index(flag)+1] = value
+            args.extend(["--kv-resident", "20480"])
+            cfg.update(answer_room=False, reasoning_budget_tokens=0)
         config = Path(tmp) / "serve.json"
         config.write_text(json.dumps(cfg))
         print("cached configuration", digest(config), flush=True)
@@ -110,6 +118,10 @@ def panel(key, suite):
         py = Path.home() / ".local/share/strata-sycl/venv/bin/python"
         cmd = [py, "-B", SOURCE / "engine/sycl/serve/server_intel.py", "--engine", "strata",
                "--config", config, "--host", "127.0.0.1", "--port", str(PORT), "--offline"]
+        if idle:
+            child["STRATA_ROPE_TABLE"] = "1"
+            child["SURVEY_LIMITS"] = os.environ["SURVEY_LIMITS"]
+            cmd[2:2] = [ROOT / "bench/sycl/terminal_idle.py", "server"]
         with tempfile.TemporaryFile() as log:
             server = sp.Popen(cmd, cwd=SOURCE / "terminal", env=child, stdout=log,
                               stderr=sp.STDOUT, start_new_session=True)

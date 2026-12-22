@@ -101,7 +101,15 @@ questions; speed attribution needs a matched no-MTP arm.
 
 Enable prompt caching during measurements. Use old settings only for a
 necessary comparison with historical results when existing samples cannot
-answer the question. Do not schedule routine cache-off runs. For Unbound run three
+answer the question. Do not schedule routine cache-off runs.
+Before Unbound performance measurements, verify the actual serving path,
+including custom quantizations, through 1,048,576 tokens with variable input
+and cached suffix lengths. Support uncapped output within remaining context.
+Use the [model card](https://huggingface.co/Qwen/Qwen4-35B-A3B) limits of
+262,144 reasoning tokens and 131,072 final response tokens independently.
+Unused thinking allowance cannot increase the answer limit. Check effective
+limits through the harness, API and engine. A fixed 4,096-token test or a
+single combined output limit cannot qualify this path. For Unbound run three
 independent workloads with identical engine settings. Use the 32769-token
 summary, the 32769-token Japanese explanation and one Terminal-Bench session
 in the order cancel-async-tasks, log-summary-date-ranges, regex-log. Start
@@ -110,6 +118,14 @@ the server between the three Harbor jobs. No explicit client write is needed.
 Report total reused / total input, PP over actually read tokens, TG over
 generated tokens and accepted / offered across the whole coding session,
 with per-task details. Keep the older C++ fixture out of the suite.
+
+The separate idle GPU survey uses standard Unbound Q4_K_M and the available
+Terminal-Bench 2.0 tasks, one fresh server and Harbor trial per task. Use
+1,048,576 context with total cap 0 and no phase caps. Keep prompt caching
+on. Preserve official timeouts. Record skips, infrastructure errors, agent
+timeouts, scores and performance separately. Wait for the current task to
+finish before using the GPU elsewhere. This survey is independent of the
+three-workload comparison and its model-card budgets.
 
 For practical coding, use the official Terminal-Bench 2.0 tasks and
 verifiers through [Harbor](https://docs.harborframework.com/) with Pi

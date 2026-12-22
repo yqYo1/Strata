@@ -44374,3 +44374,34 @@ Use total newly read tokens for PP. Retain individual calls
 and grouped rates, rewards and CPU snapshots. Stop on faults,
 incomplete metrics or configuration drift. No default speed
 claim, RESTORE or row-v1 qualification from a single suite.
+
+##### Idle Q4_K_M Terminal-Bench survey
+
+Separate from the model-card suite. Run the pinned G25 server and
+Harbor 0.31.0, Pi 1.10.0 and quiet rootless Podman setup above.
+Run one task per fresh server in lexical order, one attempt, no retries.
+terminal_tasks.json pins downloaded Terminal-Bench 2.0 file trees. Null
+entries are excluded from execution and scoring for safety or project scope.
+No extrapolation to all 89. Preserve official timeouts and failures. Stop
+on missing evidence, engine faults, config drift or infrastructure errors.
+Keep per-trial rewards, verifier and elapsed times, generated, accepted,
+offered, input, reused, new and durations, process CPU and effective limits.
+Aggregate PP and TG by duration. Include failures separately. No adoption.
+
+Keep the pinned executable, model, draft and reserve, enable prompt cache
+2 and 1M RoPE with 20480 resident NVFP4 cells and chunk 2048. The dedicated
+loopback server passes 0 to Service.prepare and checks remaining context
+minus eight tokens because Pi requires a positive advertised model maximum.
+Disable the automatic thinking reserve. This does not change production API
+request precedence. Specific authority for this survey is the uncapped
+Q4_K_M request. Keep the running controller isolated in a pinned worktree.
+From the private Harbor directory run with the same STRATA_ROW_OVERLAY
+as the cache diagnostics, on the published survey revision.
+
+    /usr/bin/python3 -IB "$repo/bench/sycl/terminal_idle.py" "$revision"
+
+The queue holds the GPU lock for one trial. Create survey/pause and
+check survey/active.json, the process and lock before other GPU work.
+Resume only after removing the pause marker. Preserve interrupted trials
+for review. Compact results before retiring the private Harbor jobs,
+controller checkout and pinned panel dependencies at survey closure.
