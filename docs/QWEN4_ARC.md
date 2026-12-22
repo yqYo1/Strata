@@ -40815,3 +40815,19 @@ Verified 1a422e2126 inputs, recipe and products against
 Restored private controllers and kernel. Indexed both arms.
 Keep panel and overlay for short verification attribution,
 opt reference and unified fallback.
+
+##### Sparse serial graph timing build
+
+Short verification 20.82..28.06 ms including 12.76..14.02 ms
+notification waits. Full profile in 1318c091da changed overlap
+and added 92% verify time on a different route. B570 inventory
+reports ext_oneapi_clock_device=0. Instrument the private G25
+row-v1 serial verifier with existing Niko MIT gpu_stamp (mapped
+steady host clock). Keep the shared branch and graph enabled.
+Only T2 and T3, layers 16 and 19 at cuts 0,16,17,19,20,23,24
+and final head 0,1. Compare against host receipt and publication
+on those layers. Include writer, graph changes, logging and
+extra readback in overhead. No physical kernel time claim.
+Build all private translation units via engine.py at published
+HEAD with same panel, toolchain and overlay. Retain for off/on
+mixed observation and review at error or completion.

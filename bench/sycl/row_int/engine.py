@@ -474,6 +474,42 @@ def sources():
                 }
             } else """+dispatch)]),
         verify:patch(verify,"engine_device.hpp",[
+            ("        if (!prof_on_ || grp != 0) return;",r"""        if (row_engine::active() && (T==2 || T==3) && std::getenv("STRATA_ROW_SPARSE_CLOCK")) {
+            if (prof_on_ || eager || grp || G!=1 || batch_rec_ || trace_m_ || g.n_layers!=40)
+                throw std::logic_error("unsupported sparse clock graph");
+            int slot=-1;
+            if (l==16 || l==19) {
+                constexpr int cuts[]={0,16,17,19,20,23,24};
+                for (int j=0;j<7;++j) if (i==cuts[j]) slot=(l==16?0:7)+j;
+            } else if (l==40 && (i==0 || i==1)) slot=14+i;
+            if (slot>=0) gpu_stamp(row_engine::decode_stamps(hit_scratch_),slot,cs);
+        }
+        if (!prof_on_ || grp != 0) return;"""),
+            ("    const Clock::time_point t_launch = Clock::now();",r"""    const bool sparse_clock=row_engine::active() && (T==2 || T==3) &&
+        std::getenv("STRATA_ROW_SPARSE_CLOCK");
+    Clock::time_point sampled_host[4]{};
+    const Clock::time_point t_launch = Clock::now();"""),
+            ("        if (!(test_stall && k + 1 == steps)) *flag = want;",r"""        if (!(test_stall && k + 1 == steps)) *flag = want;
+        if (sparse_clock && (l==16 || l==19)) {
+            int at=l==16?0:2;
+            sampled_host[at]=b;
+            sampled_host[at+1]=Clock::now();
+        }"""),
+            (wait,wait+r"""
+    if (sparse_clock) {
+        unsigned long long cuts[16];
+        cs_->memcpy(cuts,row_engine::decode_stamps(hit_scratch_),sizeof cuts).wait_and_throw();
+        auto ns=[](Clock::time_point t) {
+            return (long long)std::chrono::duration_cast<std::chrono::nanoseconds>(t.time_since_epoch()).count();
+        };
+        std::fprintf(stderr,"ROWCUT %d %lld %lld",T,ns(t_launch),ns(t_done));
+        for (auto t:sampled_host) std::fprintf(stderr," %lld",ns(t));
+        for (auto t:cuts) std::fprintf(stderr," %llu",t);
+        std::fprintf(stderr,"\n");
+    }
+    if (row_engine::active() && !row_engine::verify(*cs_,hit_scratch_)) {
+        err="row GPU validity"; return false;
+    }"""),
             ("                doorbell_publish_res(xm,",r"""                static const bool direct=[] {
                     auto v=std::getenv("STRATA_ROW_ORDINAL");
                     if (!v) return false;
@@ -523,11 +559,7 @@ def sources():
                 row_engine::grouped(*cs,l,n,gp,gs,gn,p_dst,p_tok,gy!=0,mixed_+tb*N,hit_scratch_,dst_buf);
                 return;
             }"""),
-            (wait,wait+"""
-    if (row_engine::active() && !row_engine::verify(*cs_,hit_scratch_)) {
-        err="row GPU validity"; return false;
-    }
-""")])}
+        ])}
 
     import decode_groups
     program=CORE.parent/"program/generate.cpp"

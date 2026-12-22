@@ -3,6 +3,7 @@
 #include <sycl/sycl.hpp>
 
 namespace row_engine {
+unsigned long long* decode_stamps(void*);
 size_t scratch_bytes();
 void init(sycl::queue&,void*);
 void grouped(sycl::queue&,int,int,const unsigned long long*,const int*,const int*,
