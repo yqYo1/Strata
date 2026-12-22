@@ -74,27 +74,3 @@ struct WindowPolicy {
     }
 };
 }
-
-namespace row_engine {
-// Private serial decode experiment. Count a possible first hit even when
-// we verify just the anchor. Its greedy target remains available in row 0.
-struct DecodeFirstCost {
-    int seen=0, hits=0, trims=0, progress=0;
-    long long elapsed=0;
-
-    bool skip() const {
-        // Conservative 3 ms proxy from adjacent short verifier rows.
-        // Seed with two hits in eight observations and wait for 16 real ones.
-        return seen>=16 && (hits+2)*elapsed < 3000000LL*(seen+8)*progress;
-    }
-
-    void update(bool eligible, bool matched, int width, int accepted, long long ns) {
-        elapsed+=ns;
-        progress+=1+accepted;
-        if (!eligible) return;
-        ++seen;
-        hits+=matched;
-        trims+=width==1;
-    }
-};
-}

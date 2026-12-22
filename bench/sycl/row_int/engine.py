@@ -366,10 +366,6 @@ def sources():
             ("int64_t draft_offered = 0, draft_accepted = 0;",
              """row_engine::WindowPolicy row_policy(row_engine::active() && use_df2 && !remote_opt &&
                  !o.adapt_async && !o.suffix_draft && !o.lookup_chain && !o.batch && o.pipeline_windows<=0);
-             const bool trim=std::getenv("STRATA_ROW_TRIM")!=nullptr;
-             if(trim && (!row_policy.automatic || row_policy.keep || S_mtp!=8)) throw std::logic_error("serial T8 required");
-             row_engine::DecodeFirstCost first_cost;
-             Clock::time_point previous_end{};
              const bool probe_prefix=std::getenv("STRATA_ROW_PREFIX_PROBE")!=nullptr;
              if(probe_prefix && (!row_policy.automatic || !std::getenv("STRATA_ROW_ROUTE_FILE")))
                  throw std::logic_error("prefix probe requires serial row routes");
@@ -390,9 +386,6 @@ def sources():
                     if(!ver.copy_logits(probe_row,probe_logits.data()))
                         throw std::runtime_error("prefix logits");
                 }
-                const bool first_match=low_first && drafts[0]==outv[0];
-                if(low_first && (from_sfx || chain_n || !fol.empty() || dfr_lookup ||
-                   (T==2 && first_match!=(prefix.accepted==1)))) std::abort();
                 // Observe before drafting the next window overwrites drafts[].
                 if (row_policy.audit && row_policy.automatic && T >= 2 &&
                     S_mtp >= 3 && remaining >= 3 && p + 3 <= o.max_context) {
@@ -430,23 +423,7 @@ def sources():
                     row_extended = true;
                 }
                 if (first_window || head_only) T = 1;"""),
-            ("                const int T_mtp = T;", """                const float forced_score=trim && row_extended && T==2 ? dprob[0] : -1.f;
-                const bool low_first=forced_score>=0.f && forced_score<0.25f;
-                if(low_first && first_cost.skip()) {
-                    T=1;
-                    row_extended=false;
-                }
-                const int T_mtp = T;"""),
             ("++dec_windows; dec_T += T;", """++dec_windows; dec_T += T;
-                    if(trim) {
-                        const long long ns=std::chrono::duration_cast<std::chrono::nanoseconds>(
-                            tw3-(dec_windows==1?tw0:previous_end)).count();
-                        first_cost.update(low_first,first_match,T,prefix.accepted,ns);
-                        previous_end=tw3;
-                        if(row_policy.audit)
-                            std::fprintf(stderr,"ROWFIRSTCOST %a %d %d %d %lld\\n",
-                                         double(forced_score),T,int(prefix.accepted),int(first_match),ns);
-                    }
                     if (row_extended) {
                         if (T != 2 || from_sfx || chain_n || prefix.accepted > 1) std::abort();
                         ++row_policy.extended;
@@ -470,10 +447,7 @@ def sources():
                     next,double(probe_logits[next]));
             }
             if (q4_report_plan)"""),
-            ("// DONE <generated> <prompt> <prompt ms>", r"""row_policy.report();
-            if(trim) std::fprintf(stderr,"ROWTRIM %d %d %d %d %lld\n",
-                                first_cost.seen,first_cost.trims,first_cost.hits,first_cost.progress,first_cost.elapsed);
-            // DONE <generated> <prompt> <prompt ms>""")]),
+            ("// DONE <generated> <prompt> <prompt ms>", "row_policy.report();\n            // DONE <generated> <prompt> <prompt ms>")]),
         layout:patch(layout,"engine_host.hpp",[
             (load,"    if (row_engine::active()) row_engine::configure(L);\n"+load)]),
         arena:patch(arena,"engine_host.hpp",[

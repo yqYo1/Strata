@@ -41961,3 +41961,11 @@ No production adoption. Target the cost of the underlying
 short CPU verifier. Review the earlier narrow integer and
 M6 results before choosing a kernel. Keep prior model,
 divergence, replacement, RESTORE and context gates open.
+
+##### Low first closure
+
+Verified feefa53e05 recipe, inputs and products against the
+4a578e48ae manifest after feb6331266. Retired 19 files
+(177083632 bytes) under lock from /tmp/strata-row-engine-0csghvs2.
+Restored private sources and controllers. Keep G25 and overlay
+for short verifier CPU work, opt and unified fallback.

@@ -75,8 +75,7 @@ def audit(api, state, route, label, expected, data, log, reference):
         offered+=width-1
     check((emitted,accepted,offered)==(len(tokens),int(d[6]),int(d[7])),"draft totals")
     api.verify_policy(log,windows,3,len(windows),2,{})
-    schedule=reference.setdefault(state["trim"],{})
-    marginal(log,windows,schedule)
+    marginal(log,windows,reference)
     steps=[tuple(map(int,v.split())) for v in re.findall(rb"^ROWRECENT (.+)$",log,re.M)]
     decay=[(int(i),float(v)) for i,v in re.findall(rb"^ROWDECAY (\d+) ([.\d]+)$",log,re.M)]
     check(decay==[(i,0.98 if i>=16 and not high else 0.7)
@@ -97,7 +96,7 @@ def audit(api, state, route, label, expected, data, log, reference):
           and rows[-1]==state.get("hits",0)+hits,"device counters")
     state.update(visits=gpu[-1],hits=rows[-1])
     state["captures"].append((state.pop("route_words"),log))
-    check(ids==expected and schedule.setdefault("drafts",windows)==windows,"IDs and draft decisions")
+    check(ids==expected and reference.setdefault("drafts",windows)==windows,"IDs and draft decisions")
 
 
 def host_snapshot(pid):
@@ -176,47 +175,6 @@ def probe_check(api,record,route,data,log,position,full,arm):
     api.decode_route_check(route,record)
 
 
-
-def trim_check(data,log,arm,position,audit_mode):
-    totals=re.findall(rb"^ROWTRIM (.+)$",log,re.M)
-    rows=re.findall(rb"^ROWFIRSTCOST (.+)$",log,re.M)
-    check(len(totals)==arm,"trim coverage")
-    if not arm:
-        check(not rows,"trim leak")
-        return
-    d=re.findall(rb"^DONE .+$",data,re.M)[0].split()
-    n=int(re.findall(rb"^ROWAUTO ([0-9]+) ",log,re.M)[0])
-    seen,trims,hits,progress,elapsed=map(int,totals[0].split())
-    print("trim",position,seen,trims,hits,progress,elapsed,*map(int,(d[6],d[7],d[9],d[10])),flush=True)
-    check(0<=trims<=max(0,seen-16) and 0<=hits<=seen<=n and
-          progress==n+int(d[6]) and 0<=progress-int(d[1])<=1 and
-          int(d[10])==320*(n+int(d[7])) and 0<=int(d[9])<=int(d[10]) and
-          abs(elapsed/1e6-float(d[4]))<.01*float(d[4]),"trim accounting")
-    if not audit_mode:
-        check(not rows,"observer leak")
-        return
-    records=re.findall(rb"^ROWRECENT ([0-9]+) ([0-9]+) ([0-9]+) ",log,re.M)
-    check(len(rows)==len(records)==n,"first trace")
-    saved=spent=committed=count=matches=missed=0
-    for i,(row,record) in enumerate(zip(rows,records),1):
-        score,w,h,y,ns=row.split()
-        score=float.fromhex(score.decode())
-        w,h,y,ns=map(int,(w,h,y,ns))
-        check((score==-1 or 0<=score<=1) and ns>0 and (i,h,w-1)==tuple(map(int,record)),"record")
-        if 0<=score<.25:
-            cut=count>=16 and (matches+2)*spent<3000000*(count+8)*committed
-            check(w==2-int(cut) and y in (0,1) and (cut or y==h),"past-only first")
-            saved+=cut
-            missed+=cut*y
-            matches+=y
-            count+=1
-        else:
-            check(not y and (score==-1 or w==2),"other outcome")
-        spent+=ns
-        committed+=1+h
-    check((saved,count,matches,spent,committed)==(trims,seen,hits,elapsed,progress),"replay totals")
-    print("omitted hits",position,missed,flush=True)
-
 def measure(selector,position,label,expected,data,log,begin,first,done,arm):
     line,=re.findall(rb"^DONE .+$",data,re.M)
     d=line.split()
@@ -226,9 +184,8 @@ def measure(selector,position,label,expected,data,log,begin,first,done,arm):
     digest=hashlib.sha256(b",".join(tokens)).hexdigest()
     print("result",arm,position,digest,line,flush=True)
     check(digest==expected and len(tokens)==int(d[1]) and d[5]==b"stop" and
-          d[2]==d[14]==b"32769" and d[8]==b"0" and (arm and position>0 or int(d[9])==hits[selector][position]) and
-          (arm and position in (1,2) or
-          tuple(int(d[j]) for j in (6,7,10))==drafts[label]),"prior reply and work")
+          d[2]==d[14]==b"32769" and d[8]==b"0" and int(d[9])==hits[selector][position] and
+          tuple(int(d[j]) for j in (6,7,10))==drafts[label],"prior reply and work")
     check(re.findall(rb"^REUSED .+$",data,re.M)==[b"REUSED 0"] and
           b"Q4 prefill calls=1 begin=0 count=32768 route=layer width=32768 chunk=4096 slots=1206 capacity=2296516608 refilled=1206\n" in log,
           "fresh loan")
@@ -257,13 +214,12 @@ def run(api,tasks,paths,baseline,folder):
             api.verify()
             check(stamp(paths)==baseline,"assets")
             route=None if clean else folder/"decisions"
-            state={"trim":arm,"span":35,"scores":bytes(40960),"captures":[]}
+            state={"span":35 if arm else 1,"scores":bytes(40960),"captures":[]}
             args,child=api.trial(api.PROFILE,tasks[0][1],2447,4,swaps=96,profile_swaps=not clean,
                 profile_time=not clean,pool_mode=4,confidence="0.4",reuse=True,readback=not clean,pv=1 if clean else 2,
                 chunk_case=2,loans={},cap_ple=True,gate=2,report=1 if clean else 2,words=2,upload=2,
                 first_stage=2,extension=0,short=3,empty=7,server=(3,configs,None,1,route,1 if probe else arm),launch_only=True)
-            check(child.get("STRATA_ROW_GROUPED_SLOTS") is None and
-                  child.get("STRATA_ROW_TRIM")==("1" if arm else None),"selector")
+            check(child.get("STRATA_ROW_GROUPED_SLOTS")== (None if arm or probe else "0"),"selector")
             if probe and (arm or full):
                 route=folder/"prefix"
                 child["STRATA_ROW_ROUTE_FILE"]=str(route)
@@ -312,7 +268,6 @@ def run(api,tasks,paths,baseline,folder):
                         err=os.pread(log.fileno(),end-offset,offset)
                         offset=end
                         check(not re.search(rb"validation.*error|checksum mismatch|device lost",err,re.I),"engine")
-                        trim_check(data,err,arm,position,not clean)
                         if clean:
                             if host:
                                 host_report(position,before,after,done-first)
@@ -320,7 +275,7 @@ def run(api,tasks,paths,baseline,folder):
                                 probe_check(api,captures[position],route,data,err,position,full,arm)
                             else:
                                 check(b"ROWPREFIX " not in err,"probe leakage")
-                            measure(1,position,label,expected,data,err,begin,first,done,arm)
+                            measure(1 if probe else arm,position,label,expected,data,err,begin,first,done,arm)
                         else:
                             audit(api,state,route,label,expected,data,err,references[label])
                     p.stdin.write(b"QUIT\n")
