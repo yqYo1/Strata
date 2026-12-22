@@ -1,6 +1,7 @@
 #include "sweep.hpp"
 #include "strata/sycl/native_copy_list.hpp"
 #include "../../../include/strata/sycl/qwen4_row_prefill.hpp"
+#include <algorithm>
 #include <chrono>
 #include <cstring>
 #include <future>
@@ -17,7 +18,6 @@ namespace row_prefill_trial {
 using namespace strata::sycl_backend::qwen4_row;
 namespace native = strata::sycl_backend::native_copy;
 namespace pp = strata::sycl_backend::qwen4_row::prefill;
-constexpr int n=32768, hits=n*8;
 constexpr size_t tail_bytes=256*Layout::stride(39);
 static_assert(Layout::offset(39)+tail_bytes==Layout::total_bytes);
 
@@ -78,6 +78,7 @@ struct Sweep {
         }
     }
     sycl::queue& q;
+    const int n,hits;  // only the current layer-major window
     int mode,layer=-1,offset=hits;
     size_t sent=0,allocated=0;
     std::vector<void*> owned;
@@ -119,7 +120,7 @@ struct Sweep {
     int* bad;
     uint32_t* scratch=nullptr;
 
-    explicit Sweep(sycl::queue& queue,int route):q(queue),mode(route),signs(Layout::sign_count),
+    explicit Sweep(sycl::queue& queue,int route,int rows):q(queue),n(rows),hits(8*rows),mode(route),signs(Layout::sign_count),
         plan(hits),last(n,-1) { owned.reserve(9); }
     ~Sweep() {
         if(pending.valid()) pending.wait();
@@ -190,14 +191,14 @@ struct Sweep {
 
 std::shared_ptr<Sweep> open(sycl::queue& q,const Resident& resident,int64_t rows,int64_t layers,int64_t width,int64_t k,int64_t experts) {
     auto route=std::getenv("STRATA_ROW_SWEEP");
-    if(!route || !*route || route[1] || *route<'0' || *route>'8' || rows!=n || layers!=40 ||
+    if(!route || !*route || route[1] || *route<'0' || *route>'8' || rows<1 || rows>1048576 || layers!=40 ||
        width!=2048 || k!=8 || experts!=256 || !q.is_in_order() ||
        q.get_device().get_info<sycl::info::device::name>().find("B570")==std::string::npos)
         throw std::runtime_error("unsupported row sweep");
     if(*route=='0') return {};
     auto root=std::getenv("STRATA_ROW_OVERLAY");
     if(!root) throw std::runtime_error("missing row overlay");
-    auto state=std::make_shared<Sweep>(q,*route-'0');
+    auto state=std::make_shared<Sweep>(q,*route-'0',int(rows));
     if(bool(resident)!=(*route>='7') || (resident &&
        sycl::get_pointer_type(resident.get(),q.get_context())!=sycl::usm::alloc::device))
         throw std::runtime_error("row cache missing or wrong context");
@@ -240,7 +241,7 @@ void bind_cache(Sweep& s,const uint8_t* const* kept,int first_slot) {
 }
 
 void begin(Sweep& s,int layer,const uint16_t* x) {
-    if(s.offset!=hits || layer!=s.layer+1 || layer>=40 || !x) throw std::runtime_error("layer order");
+    if(s.offset!=s.hits || layer!=s.layer+1 || layer>=40 || !x) throw std::runtime_error("layer order");
     s.layer=layer;
     s.offset=0;
     auto stride=Layout::stride(layer);
@@ -301,15 +302,15 @@ void begin(Sweep& s,int layer,const uint16_t* x) {
             if(std::memcmp(back.data(),src+i,length)) throw std::runtime_error("weight copy mismatch");
         }
     }
-    for(int r=0;r<n;r+=2048)
-        pp::prepare_bank(s.q,layer,2048,x+size_t(r)*2048,s.device_signs,s.bank+r);
+    for(int r=0;r<s.n;r+=2048)
+        pp::prepare_bank(s.q,layer,std::min(2048,s.n-r),x+size_t(r)*2048,s.device_signs,s.bank+r);
 }
 
 // The engine waits on the same queue at the next routing download.
 // Keep plan storage stable through that barrier, including split experts.
 void group(Sweep& s,int first,int rows,int count,const int* ids,const int* sizes,
            const int* tok,const float* weight,int* dt,float* dw,float* y,float* acc) {
-    if(first!=s.offset || rows<=0 || rows>8192 || first+rows>hits || count<1 || count>16)
+    if(first!=s.offset || rows<=0 || rows>8192 || first+rows>s.hits || count<1 || count>16)
         throw std::runtime_error("row group");
     pp::Group g;
     for(int i=0;i<count;++i) {
@@ -318,7 +319,7 @@ void group(Sweep& s,int first,int rows,int count,const int* ids,const int* sizes
     }
     if(g.offset[count]!=rows) throw std::runtime_error("row coverage");
     for(int i=0;i<rows;++i)
-        if(tok[i]<0 || tok[i]>=n || !std::isfinite(weight[i]) || weight[i]<0)
+        if(tok[i]<0 || tok[i]>=s.n || !std::isfinite(weight[i]) || weight[i]<0)
             throw std::runtime_error("row input");
     s.offset+=rows;
     auto& q=s.q;
@@ -362,7 +363,7 @@ void group(Sweep& s,int first,int rows,int count,const int* ids,const int* sizes
     pp::link_rows(rows,tok,s.last.data(),plan);
     q.memcpy(s.links,plan,rows*sizeof(pp::Link));
     pp::accumulate<4>(q,rows,s.links,dw,y,acc);
-    if(s.upload_mode==2 && s.offset==hits && s.layer<39) {
+    if(s.upload_mode==2 && s.offset==s.hits && s.layer<39) {
         // The next layer can use the slab only after the final reader
         // and the host packer both complete. No next-layer compute here
         // reads it until begin() has joined this transfer.
@@ -374,7 +375,7 @@ void group(Sweep& s,int first,int rows,int count,const int* ids,const int* sizes
                 s.publish(next);
             });
     }
-    if(s.profile && s.offset==hits) {
+    if(s.profile && s.offset==s.hits) {
         q.wait_and_throw();
         s.work_ms+=Sweep::ms(s.projected);
     }
@@ -382,7 +383,7 @@ void group(Sweep& s,int first,int rows,int count,const int* ids,const int* sizes
 void finish(Sweep& s) {
     int bad=0;
     s.q.memcpy(&bad,s.bad,4).wait_and_throw();
-    if(bad || s.layer!=39 || s.offset!=hits || (s.cache.empty() && s.reused!=(s.resident?tail_bytes:0)) ||
+    if(bad || s.layer!=39 || s.offset!=s.hits || (s.cache.empty() && s.reused!=(s.resident?tail_bytes:0)) ||
        s.sent+s.reused!=Layout::total_bytes)
         throw std::runtime_error("invalid row sweep");
     if(s.direct && (s.published!=39 || s.direct_bytes!=s.sent || s.pending.valid()))
@@ -391,7 +392,7 @@ void finish(Sweep& s) {
     if(s.direct && !s.cache.empty()) std::fprintf(stderr,"ROWFIRST %d %d %zu\n",
         s.first_mode,s.cache[0].count,s.cache[0].count*Layout::stride(0));
     std::fprintf(stderr,"ROWUPLOAD %d %d %zu\n",s.upload_mode,s.published+1,s.direct_bytes);
-    std::fprintf(stderr,"ROWPLANES %d %d\n",s.planes,hits*40);
+    std::fprintf(stderr,"ROWPLANES %d %d\n",s.planes,s.hits*40);
     if(s.profile) std::fprintf(stderr,"ROWCLOCK prep_ms=%.3f h2d_ms=%.3f work_ms=%.3f\n",
                                s.prepare_ms,s.copy_ms,s.work_ms);
     if(s.check_copy) std::fprintf(stderr,"ROWCOPY checked=%zu\n",s.sent+s.reused);

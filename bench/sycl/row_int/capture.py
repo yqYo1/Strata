@@ -58,7 +58,7 @@ def rendered():
 
 SWEEP = r"""
             if (row_trial) {
-                if (W_mw != 32768 || max_exp_rows != 8192 || T_c != 2048 || ledger || probe || projections)
+                if (max_exp_rows != 8192 || T_c != 2048 || ledger || probe || projections)
                     throw std::runtime_error("unsupported row trial layout");
                 row_prefill_trial::begin(*row_trial, int(l), m.lm.x_ffn_h);
                 for (const auto& gp : grps) {
@@ -85,8 +85,8 @@ def sweep_source():
         ("struct Prefill::Impl {", "    row_prefill_trial::Resident row_resident;", False),
         ("    m.T = chunk; m.cs = strata::q_of(stream); m.stats = &stats_;",
          "    m.row_resident = row_prefill_trial::preload(*m.cs);", False),
-        ("    for (int64_t mw_off = 0; mw_off < n;) {",
-         "    auto row_trial = row_prefill_trial::open(*cs, m.row_resident, n, L, N, K, NEr);", True),
+        ("        const int64_t W_mw = std::min(W_cap, n - mw_off);",
+         "        auto row_trial = row_prefill_trial::open(*cs, m.row_resident, W_mw, L, N, K, NEr);", False),
         ("            const bool had_gu = lay.native && lay.fmt[(size_t) l].had_gu;", SWEEP, True),
         ("        if (ledger) ledger->report();", "        if (row_trial) row_prefill_trial::finish(*row_trial);", True)
     ]
