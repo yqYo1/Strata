@@ -41017,3 +41017,18 @@ and bounds before KV resolution. Scratch only in audit. Compare
 full original call vs 17 including dispatch in clean runs.
 Rebuild all private objects and selector from published engine.py
 with pinned G25 inputs. Review on error or after matched trials.
+
+##### Short decode selection audit
+
+Build 07f3aed96edb7e1d7e371af75c2d8d85901720cd strata 167585120 de6cd82a6521c97937a1e06315463545afb22585cd63271509a132f75a76841f
+usage_replay 104120 b0f8f452d96fd68870ab94b7fb34f0cb6a230f0057469892ec18c6e2ec00ae7a.
+Published HEAD STRATA_ROW_MIXED_AUDIT=1 STRATA_ROW_OVERLAY=/home/yayoi/.local/share/strata-sycl/models/qwen4-35b-a3b/Unbound-Q4_K_M/row-mmap-bondn7mq STRATA_ROW_OBSERVER=/tmp/strata-row-engine-u2oufppk STRATA_ROW_CAPACITY=common STRATA_ROW_COMPARE_DECAY=1 STRATA_ROW_USAGE_REPLAY=1 /usr/bin/python3 -IB bench/sycl/row_int/placement.py $(git rev-parse HEAD).
+Control then 17 in independent processes. Fresh 32769 tokens
+C++, summary, Japanese, C++. Require ten QSA captures per
+short width per process, stride 16385..17408 and cap 2051.
+Check selected IDs against opposite implementation and
+ascending in-range condition at replay. Require exact PP, CPU,
+packed and wide checks, outputs, decisions vs 95f8d82445,
+demand, replay, publication, routes, bonus and Brier vs
+9585b2b9a0. Stop on error. No timing claims. Review after
+error or separate clean trial.
