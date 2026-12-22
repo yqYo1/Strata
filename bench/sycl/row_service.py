@@ -9,6 +9,7 @@ import signal
 import subprocess
 import sys
 import tempfile
+import time
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
@@ -47,10 +48,13 @@ def exchange(proc, ids, limit, stop):
         check(len(lines)<100000 and 0<len(line)<1<<20, "protocol bound")
         if line == b"ROWEND\n":
             check(sent == bool(stop), "STOP not exercised")
+            if out:
+                print("last token to ROWEND s", time.monotonic()-last, flush=True)
             return lines, out
         check(not line.startswith((b"ERR",b"FATAL",b"SERR")), line[:160])
         lines.append(line)
         if line.startswith(b"T "):
+            last = time.monotonic()
             out.append(int(line.split()[1]))
         if not sent and ((stop=="decode" and len(out)>=32) or
                          (stop=="prefill" and line.startswith(b"PP ") and
@@ -153,14 +157,21 @@ def run():
     root = dict(route.prompts())["32769"]
     initial = list(map(int,route.request().splitlines()[0].split()[-1].split(b",")))
     check(len(initial)==32769,"summary fixture")
+    if os.environ.get("STRATA_ROW_SERVICE_SMOKE") == "1":
+        control = exercise(paths,baseline,initial,root,False)
+        check(control == exercise(paths,baseline,initial,root,True), "fingerprint changed output")
+        print("ROW SMOKE PASS",flush=True)
+        return
     recovered = exercise(paths,baseline,initial,root)
     reference = exercise(paths,baseline,None,root)
     check(recovered==reference,"post-STOP reply or target state")
     print("ROW SERVICE PASS",flush=True)
 
 
-def exercise(paths, baseline, initial, root):
+def exercise(paths, baseline, initial, root, fingerprint=None):
     args, child = options()
+    if fingerprint is False:
+        del child["STRATA_STATE_HASH"], child["STRATA_STATE_HASH_GDN"]
     verify()
     check(route.stamp(paths)==baseline,"assets")
     check(int(re.search(r"MemAvailable:\s+(\d+)",Path("/proc/meminfo").read_text())[1])>=62*1024**2,"RAM")
@@ -177,22 +188,28 @@ def exercise(paths, baseline, initial, root):
             free = int(re.search(rb"(\d+) MiB of VRAM free with everything loaded",boot)[1])
             check(free>=512,"VRAM")
             print("ready",ready,free,flush=True)
-            if initial is not None:
-                out, _ = turn(session,"initial",initial,128,0)
-                more = initial+out+root[8193:16385]
-                turn(session,"continuation",more,512,len(initial)+len(out)-1,"decode")
-                turn(session,"interrupted",[50017]+root[1:],8,0,"prefill")
-            # Diverge immediately after the periodic checkpoint. Never allow
-            # the interrupted request's later positions to count as reusable.
-            branch = [50017]+root[1:16384]+[50018]+root[16385:24577]
-            check(root[16384]!=branch[16384],"fixture branch")
-            result = turn(session,"recovery" if initial else "reference",branch,8,16384 if initial else 0)
+            if fingerprint is not None:
+                lines, result = exchange(proc, initial[:4097], 8, None)
+                frame = session.frame()
+                check(lines[-1].startswith(b"DONE 8 4097 ") and len(result)==8,"smoke extent")
+                check(frame.count(b"STATE_HASH L=4104 ")==int(fingerprint),"smoke hash")
+            else:
+                if initial is not None:
+                    out, _ = turn(session,"initial",initial,128,0)
+                    more = initial+out+root[8193:16385]
+                    turn(session,"continuation",more,512,len(initial)+len(out)-1,"decode")
+                    turn(session,"interrupted",[50017]+root[1:],8,0,"prefill")
+                # Diverge immediately after the periodic checkpoint. Never allow
+                # the interrupted request's later positions to count as reusable.
+                branch = [50017]+root[1:16384]+[50018]+root[16385:24577]
+                check(root[16384]!=branch[16384],"fixture branch")
+                result = turn(session,"recovery" if initial else "reference",branch,8,16384 if initial else 0)
             proc.stdin.write(b"QUIT\n")
             proc.stdin.flush()
             check(proc.wait(timeout=60)==0,"exit")
             session.frame()
         except BaseException:
-            print(os.pread(log.fileno(),1600,max(0,log.tell()-1600)),flush=True)
+            print(os.pread(log.fileno(),4096,max(0,log.tell()-4096)),flush=True)
             raise
         finally:
             if proc.poll() is None:

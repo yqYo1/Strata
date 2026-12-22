@@ -44971,3 +44971,20 @@ phases then inherited limits with a 24-token total. Require reasoning,
 automatic reuse after the first request, matching API and engine usage
 and no device faults. This checks configuration and continuation,
 not long-generation throughput or a full 262144-token thinking turn.
+
+At 61cf0933ba shared 59/59 and patched G25 66/66 tests passed.
+V1 failed on the initial request (2254 MiB free, last verify position
+32895, 40 flags served, host idle 62864 ms, GPU drain 0 ms, no ROWEND).
+Worker and controller exited. No corresponding xe fault or reset in
+the kernel journal. No V2 or timing qualification. A possible cause is
+the ordinary diagnostic reading 8224 complete KV pages, two heads and
+four planes on ten layers in 657920 synchronous host copies, after
+commit and queue drain. The streamed identity pools remain live,
+indices are within 1M, with a bounded 64 KiB destination and no
+collective or graph replay in the hash loop. No reset or timeout change.
+
+Isolate first with STRATA_ROW_SERVICE_SMOKE=1 under the V1 invocation,
+fresh process each, 4097 summary tokens and eight outputs, first without
+both state hashes then with both. Keep trace and watchdog. Require
+successful boundaries, identical IDs and L=4104 only with hashing.
+Record host time from last token to ROWEND. Stop on any failure.
