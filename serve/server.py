@@ -6289,6 +6289,7 @@ class Service:
         detok, n, finish = Detokenizer(self.tok), 0, "length"
         run_tok, run_len, repeated = None, 0, False     # #606: the current run of one repeated token
         answer_count = 0
+        separate = answer_cap is not None and type(parser) is OutputParser
         thinking_n = 0                                  # tokens written while thinking (Responses' reasoning_tokens)
         stop_list = stop_strings(sampling)
         stops = StopMatcher(stop_list) if stop_list else None
@@ -6436,6 +6437,7 @@ class Service:
                         gen = self.engine.generate(prompt, max_new - n, sampling, cancel, embeddings=emb) if emb \
                             else self.engine.generate(prompt, max_new - n, sampling, cancel)
                         recover_prompt = None
+                        complete = 0
                         seg, wrap, leaving = [], False, False   # this pass's tokens; the budget is reached; closed
                         nonfinite = False               # #879: the engine ended this pass on non-finite logits
                         opens = False                   # the thinking is over: write the forced call's opening
@@ -6505,6 +6507,22 @@ class Service:
                                 if answer_cap and answer_count >= answer_cap:
                                     finish = "length"
                                     break
+                                if separate and budget and parser.state in ("reasoning", "rcall"):
+                                    thought += 1
+                                    if not detok.pending():
+                                        complete = len(seg)
+                                    if thought >= budget:
+                                        # A partial UTF-8 suffix hasn't been emitted. Continue from the
+                                        # last complete character without sampling past the reasoning cap.
+                                        if complete < len(seg):
+                                            suffix = self.tok.decode(seg[complete:], errors="ignore")
+                                            repaired = self.tok.encode(suffix)
+                                            if len(repaired) > len(seg) - complete:
+                                                break  # the replacement would exceed the remaining context
+                                            seg[complete:] = repaired
+                                            detok = Detokenizer(self.tok)
+                                        wrap = True
+                                        break
                                 if (self.reasoning_loop_recovery and not recovery_count and parser.state == "reasoning"
                                         and n >= next_loop_check and not parser.buf and not parser.pending
                                         and not detok.pending()):
@@ -6518,7 +6536,7 @@ class Service:
                                             recover_prompt = focused_recovery_prompt(self.tok, ids, raw_ids)
                                             if recover_prompt is not None:
                                                 break
-                                if budget and parser.state == "reasoning":
+                                if not separate and budget and parser.state == "reasoning":
                                     thought += 1
                                     # at a clean point: no tag held back, no character split across tokens
                                     if thought >= budget and parser.clean and not detok.pending():
@@ -6636,8 +6654,21 @@ class Service:
                             text = (REASONING_CLOSE if answer_cap is not None else REASONING_WRAP_UP) + (force or "")
                         else:
                             text = "\n" * (2 - (len(tail) - len(tail.rstrip("\n")))) + force
+                        if separate and wrap:
+                            # A closing tag held for quote lookahead needs only the delimiter.
+                            text = ("" if parser.buf == THINK_END else THINK_END) + "\n\n" + (force or "")
+                        opening_ids = []
+                        if separate and answer_cap and force:
+                            # A call opened after reasoning is output. Do not inject half an
+                            # opener or start another pass with no room for its arguments.
+                            opening_ids = self.tok.encode(force, parse_special=True)
+                            if answer_count + len(opening_ids) >= answer_cap:
+                                finish = "length"
+                                break
+                            answer_count += len(opening_ids)
+                            text = text[:-len(force)]
                         force = None
-                        extra = self.tok.encode(text, parse_special=True)
+                        extra = self.tok.encode(text, parse_special=True) + opening_ids
                         if max_new - n - len(extra) < 1:
                             break                       # no room left to answer: "length", as without a budget
                         if wrap:
@@ -6646,7 +6677,8 @@ class Service:
                         for t in extra:
                             n += 1
                             raw_ids.append(t)
-                            thinking_n += parser.state in ("reasoning", "rcall")
+                            if not separate:
+                                thinking_n += parser.state in ("reasoning", "rcall")
                             evs = cut(parser.feed(detok.push(t)))
                             self._note(n, evs, st, rate)
                             for ev in evs:
