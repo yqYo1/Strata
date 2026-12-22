@@ -1,6 +1,7 @@
 #include "sweep.hpp"
 #include "strata/sycl/native_copy_list.hpp"
 #include "../../../include/strata/sycl/qwen4_row_prefill.hpp"
+#include <algorithm>
 #include <chrono>
 #include <cstring>
 #include <future>

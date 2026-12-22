@@ -44501,3 +44501,28 @@ the edited tree. Test the pinned SYCL patch on the exact replay,
 including streaming, natural and forced transitions, and verify
 effective native invocation before comparisons. The idle survey
 stays on the unchanged G25 process with the separate zero-cap adapter.
+
+##### Row-v1 prompt dispatch readiness gate
+
+Use the G25 fallback and build the one private comparison candidate
+with engine.py as above. G25 is also consumed by the independent idle
+survey. The retained 0178-opt and unified builds keep their existing
+qualification holds. No older private row build present. Preserve the
+G25 manifests, generated sources and full new build manifest. Retire
+this comparison at route qualification closure after matching inputs.
+No shared class definition changes. Sweep is private to sweep.cpp.
+
+G25 defaults to verifier reads through 64, ordinary reads up to the
+configured chunk, and may fall back to ordinary if a loan cannot fit.
+Only the row-aware verifier and layer-major sweep support these weights.
+Keep the selected layer plan or refill before verification. Reject any
+unexpected ordinary dispatch. No change to the generation loop.
+Run readiness.py once on this build with committed product hashes,
+using its deterministic Unbound fixture slices, NVFP4 1M configuration,
+cache 2, 2048 chunk, 8192 maximum window and fixed placement. Eight
+greedy IDs are a bounded routing check only. Verify READY, segment
+coverage, 40-layer coverage per sweep, weights, automatic turn reuse,
+branch replay and exit. Stop at the first failure. A missing layer plan
+on the split or long case does not qualify long prefill. This diagnostic
+cannot establish full context, numerical quality, or speed. Keep the
+output limit tests independent. Do not interrupt the running Harbor job.

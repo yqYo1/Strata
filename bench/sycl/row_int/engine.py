@@ -106,7 +106,7 @@ def timed_prefill(text):
 def cached_prefill():
     text=sweep_source()
     for anchor,replacement in (
-        ("T_c != 2048 || ledger", "(T_c != 2048 && T_c != 4096) || ledger"),
+        ("T_c != 2048 || ledger", "(T_c < 256 || T_c > 4096 || (T_c & (T_c-1))) || ledger"),
         ("    row_prefill_trial::Resident row_resident;",
          "    row_prefill_trial::Resident row_resident;\n    void* row_loan=nullptr;"),
         ("    m.lm.T_c = T_c;", "    m.row_loan=borrow;\n    m.lm.T_c = T_c;")):
@@ -330,6 +330,60 @@ def decode_ring_source(path):
     return text.replace("bool doorbell_payload_ready(",variant+"bool doorbell_payload_ready(")
 
 
+def prefill_routes(text):
+    # Only the layer-major sweep and the verifier understand the row overlay.
+    # Decide before the ordinary layout borrows any slots. A cache hit can
+    # leave a suffix of any length, even after an earlier layer-major segment.
+    for old,new in (
+        ("auto lend = [&](int64_t tokens, std::string& e) -> bool {",
+         """auto lend = [&](int64_t tokens, std::string& e, bool& use_windows) -> bool {
+                if (row_engine::active() && (pf_parts.empty() || tokens <= o.prefill_chunk)) {
+                    use_windows = true;
+                    return true;
+                }"""),
+        ("                // what this segment needs, capped by the configured chunk:",
+         """                if (row_engine::active()) {
+                    // No layer-major plan fits. Restore any prior loan before verification.
+                    use_windows = true;
+                    return true;
+                }
+                // what this segment needs, capped by the configured chunk:"""),
+        ("                const bool win = windows_ok(at, to);",
+         r"""                if (row_engine::active() && (multi_gpu || piped || o.batch > 0 ||
+                    o.ep_device >= 0 || !req_imgs.empty() || sp.embd_rows != nullptr)) {
+                    std::puts("ERR row prefill requires single-device text");
+                    return 1;
+                }
+                bool win = windows_ok(at, to);"""),
+        (r"""                if (win && !refill(err)) {
+                    std::printf("ERR refilling a lent slot failed: %s\n", err.c_str());
+                    return 1;
+                }
+                if (!win && !lend(to - at, err)) {
+                    std::printf("ERR lending the prompt path its slots failed: %s\n", err.c_str());""",
+         r"""                if (!win && !lend(to - at, err, win)) {
+                    std::printf("ERR lending the prompt path its slots failed: %s\n", err.c_str());
+                    return 1;
+                }
+                if (win && !refill(err)) {
+                    std::printf("ERR refilling a lent slot failed: %s\n", err.c_str());"""),
+        ("                const bool sp_ok = win ? read_windows(at, to, err) : read_part(at, to, err);",
+         r"""                const bool sp_ok = win ? read_windows(at, to, err) : read_part(at, to, err);
+                if (sp_ok && row_engine::active() && std::getenv("STRATA_ROW_MIXED_AUDIT"))
+                    std::fprintf(stderr, "ROWREAD %lld %lld %s\n", (long long)at, (long long)to,
+                                 win ? "verify" : "layer");"""),
+        ("                    const bool window = !qwen4_lm && ss.bmg_window_device && !piped;",
+         """                    if (row_engine::active() && !qwen4_lm) {
+                        e = "row prefill lost its layer-major layout";
+                        return false;
+                    }
+                    const bool window = !qwen4_lm && ss.bmg_window_device && !piped;"""),
+    ):
+        check(text.count(old)==1,old)
+        text=text.replace(old,new)
+    return text
+
+
 def sources():
     import pv_heads
     attention=CORE.parent/"kernels/cuda/qsa_prompt_attn_esimd.dp.cpp"
@@ -550,7 +604,7 @@ def sources():
 
     import decode_groups
     program=CORE.parent/"program/generate.cpp"
-    rendered[program]=decode_groups.render(rendered[program])
+    rendered[program]=prefill_routes(decode_groups.render(rendered[program]))
     rendered[program]=process_cpu(rendered[program])
     for path in (program,PREFILL):
         rendered[path]='#include "'+str(HERE/"slot_owners.hpp")+'"\n'+rendered[path]
