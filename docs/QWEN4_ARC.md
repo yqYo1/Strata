@@ -41786,3 +41786,18 @@ Require all eight original IDs and work, PP, state, policy,
 route and driver checks. Stop at first failure. No throughput
 claim. Review on stop or completion. This does not qualify
 production dispatch or saved state.
+
+##### Common serial bound result
+
+1afa5b4c8c MIXED PASS. Both placements passed 2944
+PP checks per request, exact target IDs, window decisions,
+ownership and route replay. In request order (C++, summary,
+Japanese, C++ repeat), emitted/accepted/offered/windows were
+1805/1570/1584/235, 2892/1784/2718/1109, 2791/1653/2608/1139,
+1805/1570/1584/235 in both processes. Resident counts
+530276 881228 957492 524499 and 534733 889586 964722 528966
+respectively. Keep budget 3 for the common serial fixture.
+This is a private controller correction. Revalidate on
+the production route including RESTORE before promotion.
+Agent, model quality, divergence and 64K through 1M remain
+open. No change to PP, confidence selection or drafter.
