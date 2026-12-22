@@ -18,8 +18,7 @@
 +        if value is not None and (type(value) is not int or value < 0):
 +            raise ValueError("answer_budget_tokens must be a nonnegative integer (0: unlimited)")
 +        return value
--
-+
+
      def reasoning_budget(self, req, announce: bool = False) -> int | None:
 @@ -6498,7 +6508,9 @@
          # (the request's or the answer room's) applies to every request: the parser reports the hidden block (`reasoning_now`)
@@ -39,13 +38,20 @@
 +        if answer_cap is None and budget and max_new and max_new > 0:
              # #984: a budget at or near max_tokens never fires before the reply is cut off while still thinking, so
              # it has no answer.  Close the thinking early enough to leave room for one.
-@@ -6533,4 +6545,5 @@
+@@ -6533,4 +6545,6 @@
          detok, n, finish = Detokenizer(self.tok), 0, "length"
          run_tok, run_len, repeated = None, 0, False     # #606: the current run of one repeated token
 +        answer_count = 0
++        separate = answer_cap is not None and type(parser) is OutputParser
          thinking_n = 0                                  # tokens written while thinking (Responses' reasoning_tokens)
          stop_list = stop_strings(sampling)
-@@ -6761,5 +6774,6 @@
+@@ -6726,4 +6740,5 @@
+                             else self.engine.generate(prompt, max_new - n, pass_sampling, cancel)
+                         recover_prompt = None
++                        complete = 0
+                         seg, wrap, leaving = [], False, False   # this pass's tokens; the budget is reached; closed
+                         nonfinite = False               # #879: the engine ended this pass on non-finite logits
+@@ -6761,5 +6776,6 @@
                                  raw_ids.append(t)
                                  seg.append(t)
 -                                thinking_n += (parser.state in ("reasoning", "rcall") or getattr(parser, "reasoning_now", False))
@@ -53,10 +59,9 @@
 +                                thinking_n += in_thought
                                  run_len = run_len + 1 if t == run_tok else 1
                                  run_tok = t
-@@ -6788,4 +6802,12 @@
-                                 if stops is not None and stops.hit is not None:
+@@ -6789,4 +6805,28 @@
                                      finish = "stop"         # gen.close() below STOPs the engine, as for a stop token
-+                                    break
+                                     break
 +                                # The parser discards separator newlines after </think>.
 +                                # Count generated answer and tool tokens, including partial UTF-8.
 +                                if answer_cap and not in_thought and not (
@@ -64,28 +69,78 @@
 +                                    answer_count += 1
 +                                if answer_cap and answer_count >= answer_cap:
 +                                    finish = "length"
-                                     break
++                                    break
++                                if separate and budget and parser.state in ("reasoning", "rcall"):
++                                    thought += 1
++                                    if not detok.pending():
++                                        complete = len(seg)
++                                    if thought >= budget:
++                                        # A partial UTF-8 suffix hasn't been emitted. Continue from the
++                                        # last complete character without sampling past the reasoning cap.
++                                        if complete < len(seg):
++                                            suffix = self.tok.decode(seg[complete:], errors="ignore")
++                                            repaired = self.tok.encode(suffix)
++                                            if len(repaired) > len(seg) - complete:
++                                                break  # the replacement would exceed the remaining context
++                                            seg[complete:] = repaired
++                                            detok = Detokenizer(self.tok)
++                                        wrap = True
++                                        break
                                  if (self.reasoning_loop_recovery and not recovery_count and parser.state == "reasoning"
-@@ -7014,5 +7036,5 @@
+                                         and n >= next_loop_check and not parser.buf and not parser.pending
+@@ -6802,5 +6842,5 @@
+                                             if recover_prompt is not None:
+                                                 break
+-                                if budget and (parser.state == "reasoning" or getattr(parser, "reasoning_now", False)):
++                                if not separate and budget and (parser.state == "reasoning" or getattr(parser, "reasoning_now", False)):
+                                     thought += 1
+                                     # at a clean point: no tag held back, no character split across tokens
+@@ -7014,9 +7054,22 @@
                              else:
                                  budget = st["thinking_budget"] = None
 -                            text = (getattr(parser, "wrap_up", None) or REASONING_WRAP_UP.replace(THINK_END, self.think_end)) + opener + (force or "")
 +                            text = (getattr(parser, "wrap_up", None) or (REASONING_CLOSE if answer_cap is not None else REASONING_WRAP_UP).replace(THINK_END, self.think_end)) + opener + (force or "")
                          else:
                              text = "\n" * (2 - (len(tail) - len(tail.rstrip("\n")))) + force
-@@ -8901,4 +8923,5 @@
++                        if separate and wrap:
++                            # A closing tag held for quote lookahead needs only the delimiter.
++                            text = ("" if parser.buf == THINK_END else THINK_END) + "\n\n" + (force or "")
++                        opening_ids = []
++                        if separate and answer_cap and force:
++                            # A call opened after reasoning is output. Do not inject half an
++                            # opener or start another pass with no room for its arguments.
++                            opening_ids = self.tok.encode(force, parse_special=True)
++                            if answer_count + len(opening_ids) >= answer_cap:
++                                finish = "length"
++                                break
++                            answer_count += len(opening_ids)
++                            text = text[:-len(force)]
+                         force = None
+-                        extra = self.tok.encode(text, parse_special=True)
++                        extra = self.tok.encode(text, parse_special=True) + opening_ids
+                         short = getattr(parser, "wrap_up_short", None)
+                         if wrap and short and max_new - n - len(extra) < max(8, (max_new - n) // 2):
+@@ -7031,5 +7084,6 @@
+                             n += 1
+                             raw_ids.append(t)
+-                            thinking_n += (parser.state in ("reasoning", "rcall") or getattr(parser, "reasoning_now", False))
++                            if not separate:
++                                thinking_n += (parser.state in ("reasoning", "rcall") or getattr(parser, "reasoning_now", False))
+                             evs = cut(parser.feed(detok.push(t)))
+                             self._note(n, evs, st, rate)
+@@ -8901,4 +8955,5 @@
                  raise ValueError("count_tokens requires text and static tools")
              self._openai_limits(req)
 +            svc.answer_budget(req)
              svc.reasoning_budget(req)
              stop_strings(req)
-@@ -8953,4 +8976,5 @@
+@@ -8953,4 +9008,5 @@
              if force and use_mcp:
                  raise ValueError("a forced tool_choice with MCP tools is not supported")
 +            svc.answer_budget(req)
              svc.reasoning_budget(req)                         # a bad value is a 400 before anything is sent
              stop_strings(req)                                 # ... and so is a bad stop / stop_sequences
-@@ -9190,4 +9214,8 @@
+@@ -9190,4 +9246,8 @@
                  req = {**req, "max_output_tokens": svc.shared["max_tokens"]}
              try:
 +                svc.answer_budget(req)
@@ -94,13 +149,13 @@
 +            try:
                  svc.reasoning_budget(req)                    # a bad value is a 400 before anything is sent
              except ValueError as e:
-@@ -9260,4 +9288,5 @@
+@@ -9260,4 +9320,5 @@
              force = svc.force_text(forced_call(req.get("tool_choice"), tools, callable_tools))   # "any" / {"type": "tool", "name": N}
              max_new = token_limit(req.get("max_tokens"), "max_tokens") or 0   # 0/-1: the rest of the context
 +            svc.answer_budget(req)
              svc.reasoning_budget(req)                         # a bad value is a 400 before anything is sent
              stop_strings(req)                                 # ... and so is a bad stop / stop_sequences
-@@ -10314,4 +10343,5 @@
+@@ -10314,4 +10375,5 @@
          svc.requested_slots = per_replica * len(groups) if groups else per_replica
      svc.answer_room = cfg.get("answer_room") is not False
 +    svc.answer_budget_tokens = svc.answer_budget(cfg)
@@ -108,10 +163,9 @@
          svc.inkling_cfg = cfg
 --- a/terminal/serve/test_server.py
 +++ b/terminal/serve/test_server.py
-@@ -4985,4 +4985,21 @@
+@@ -4985,4 +4985,49 @@
          self.assertEqual(len(self.engine.prompts), 1)
--
-+
+
 +    def test_separate_answer_budget(self):
 +        for reasoning in (20, 262144):
 +            with self.subTest(reasoning=reasoning):
@@ -129,5 +183,49 @@
 +        for value in (-1, False, "2", 2.5):
 +            self.assertEqual(self.openai(answer_budget_tokens=value)[0], 400)
 +
++    def test_separate_stream_boundaries(self):
++        self.engine.THOUGHT = "A日本語"
++        for cap, expected in ((2, "A"), (4, "A日"), (262144, self.engine.THOUGHT)):
++            with self.subTest(cap=cap):
++                status, raw = self.post("/v1/messages", {
++                    "model": "m", "max_tokens": 400, "stream": True,
++                    "reasoning_budget_tokens": cap, "answer_budget_tokens": 5,
++                    "messages": [{"role": "user", "content": "2+2?"}]})
++                self.assertEqual(status, 200, raw)
++                events = [json.loads(line[6:]) for line in raw.splitlines() if line.startswith("data: {")]
++                deltas = [e["delta"] for e in events if e["type"] == "content_block_delta"]
++                self.assertEqual("".join(d.get("thinking", "") for d in deltas), expected)
++                self.assertEqual("".join(d.get("text", "") for d in deltas), ThinkingEngine.ANSWER[:5])
++                self.assertEqual(events[-2]["delta"]["stop_reason"], "max_tokens")
++
++    def test_separate_budget_does_not_extend_a_partial_character_or_tag(self):
++        for thought, prefix in (("A日本語", "A"), ("A</tool", "A<")):
++            with self.subTest(thought=thought):
++                self.engine.THOUGHT = thought
++                self.engine.prompts.clear()
++                status, b = self.openai(reasoning_budget_tokens=2, answer_budget_tokens=5)
++                self.assertEqual(status, 200, b)
++                msg = b["choices"][0]["message"]
++                self.assertEqual(msg["reasoning_content"], prefix)
++                self.assertEqual(msg["content"], ThinkingEngine.ANSWER[:5])
++                self.assertEqual(self.engine.prompts[1], self.engine.prompts[0] +
++                                 self.tok.encode(prefix + "</think>\n\n", parse_special=True))
++
      def test_the_budget_wraps_up_the_thinking(self):
          from serve.server import REASONING_WRAP_UP
+@@ -5533,4 +5578,15 @@
+                     opening = "<tool_call>\n" + ("<function=search>\n" if choice == self.NAMED else "")
+                     self.assertTrue(self.tok.decode(self.engine.prompts[0]).endswith("</think>\n\n" + opening))
++
++    def test_separate_answer_limit_includes_forced_tool_opening(self):
++        for budget in (20, 262144):
++            with self.subTest(budget=budget):
++                self.engine.prompts.clear()
++                code, b = self.openai(tool_choice="required", reasoning_budget_tokens=budget,
++                                      answer_budget_tokens=5)
++                self.assertEqual(code, 200, b)
++                self.assertEqual(len(self.engine.prompts), 1)
++                self.assertEqual(b["choices"][0]["finish_reason"], "length")
++                self.assertFalse(b["choices"][0]["message"].get("tool_calls"))
+
+     def test_the_budget_wrap_up_opens_the_call(self):

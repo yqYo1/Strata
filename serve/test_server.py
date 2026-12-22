@@ -4372,6 +4372,34 @@ class ThinkingBudget(unittest.TestCase):
         for value in (-1, False, "2", 2.5):
             self.assertEqual(self.openai(answer_budget_tokens=value)[0], 400)
 
+    def test_separate_stream_boundaries(self):
+        self.engine.THOUGHT = "A日本語"
+        for cap, expected in ((2, "A"), (4, "A日"), (262144, self.engine.THOUGHT)):
+            with self.subTest(cap=cap):
+                status, raw = self.post("/v1/messages", {
+                    "model": "m", "max_tokens": 400, "stream": True,
+                    "reasoning_budget_tokens": cap, "answer_budget_tokens": 5,
+                    "messages": [{"role": "user", "content": "2+2?"}]})
+                self.assertEqual(status, 200, raw)
+                events = [json.loads(line[6:]) for line in raw.splitlines() if line.startswith("data: {")]
+                deltas = [e["delta"] for e in events if e["type"] == "content_block_delta"]
+                self.assertEqual("".join(d.get("thinking", "") for d in deltas), expected)
+                self.assertEqual("".join(d.get("text", "") for d in deltas), ThinkingEngine.ANSWER[:5])
+                self.assertEqual(events[-2]["delta"]["stop_reason"], "max_tokens")
+
+    def test_separate_budget_does_not_extend_a_partial_character_or_tag(self):
+        for thought, prefix in (("A日本語", "A"), ("A</tool", "A<")):
+            with self.subTest(thought=thought):
+                self.engine.THOUGHT = thought
+                self.engine.prompts.clear()
+                status, b = self.openai(reasoning_budget_tokens=2, answer_budget_tokens=5)
+                self.assertEqual(status, 200, b)
+                msg = b["choices"][0]["message"]
+                self.assertEqual(msg["reasoning_content"], prefix)
+                self.assertEqual(msg["content"], ThinkingEngine.ANSWER[:5])
+                self.assertEqual(self.engine.prompts[1], self.engine.prompts[0] +
+                                 self.tok.encode(prefix + "</think>\n\n", parse_special=True))
+
     def test_the_budget_wraps_up_the_thinking(self):
         from serve.server import REASONING_WRAP_UP
         code, b = self.openai(reasoning_budget_tokens=20)
@@ -4862,6 +4890,17 @@ class ForcedToolChoice(unittest.TestCase):
                     self.assertEqual(len(self.engine.prompts), 1)
                     opening = "<tool_call>\n" + ("<function=search>\n" if choice == self.NAMED else "")
                     self.assertTrue(self.tok.decode(self.engine.prompts[0]).endswith("</think>\n\n" + opening))
+
+    def test_separate_answer_limit_includes_forced_tool_opening(self):
+        for budget in (20, 262144):
+            with self.subTest(budget=budget):
+                self.engine.prompts.clear()
+                code, b = self.openai(tool_choice="required", reasoning_budget_tokens=budget,
+                                      answer_budget_tokens=5)
+                self.assertEqual(code, 200, b)
+                self.assertEqual(len(self.engine.prompts), 1)
+                self.assertEqual(b["choices"][0]["finish_reason"], "length")
+                self.assertFalse(b["choices"][0]["message"].get("tool_calls"))
 
     def test_the_budget_wrap_up_opens_the_call(self):
         from serve.server import REASONING_WRAP_UP

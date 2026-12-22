@@ -44623,3 +44623,18 @@ layer predicts 529 spans instead of 40 packed transfers. Compare
 direct copies from the existing per-layer host USM slabs after
 qualification. Preserve the original resident pointers and byte
 readback oracle, include enqueue overhead and check TG separately.
+
+##### Independent limits at parser boundaries
+
+Before native measurements, run ThinkingBudget, ForcedToolChoice and
+MaxTokens on both the shared service and the isolated G25 service
+with patch 09. Require all tests, including streamed Japanese,
+partial UTF-8, partially buffered tags and forced call openings.
+For an explicit answer budget (including zero) the Qwen XML parser
+must stop sampling reasoning at its cap. Omit any unfinished bytes
+from the continuation, keep the sampled count and inject just the
+protocol delimiter. Charge an injected forced tool opening to the
+answer. A tool opening already supplied in the input remains input.
+No change to the ordinary legacy wrap-up for omitted answer limits.
+Stop on any service failure. Hold native deployment and comparisons
+until the actual engine continuation and cache accounting are checked.
