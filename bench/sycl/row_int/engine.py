@@ -330,6 +330,88 @@ def decode_ring_source(path):
     return text.replace("bool doorbell_payload_ready(",variant+"bool doorbell_payload_ready(")
 
 
+def handoff_source(text):
+    anchor="                return refill_issue(p, e) && refill_wait(p, e);"
+    check(text.count(anchor)==1,"serial refill")
+    body=r"""
+                if (std::getenv("STRATA_ROW_REFILL_CONTROL")) {
+                    const char* mode=std::getenv("STRATA_ROW_REFILL_CONTROL");
+                    if (!row_engine::active() || srcp!=&arena_src || multi_gpu || o.batch ||
+                        n_stages!=1 || p.lent.size()!=1206 || refill_blocking() ||
+                        mode[0]<'0' || mode[0]>'2' || mode[1] || row_trial::handoff ||
+                        dpct::strata_common_async_failed.load())
+                        throw std::logic_error("serial arena refill only");
+                    const strata::core::OnDevice on(p.dev);
+                    auto& queue=dpct::get_in_order_queue();
+                    if (!queue.is_in_order()) throw std::logic_error("unordered refill");
+                    queue.wait_and_throw();
+                    if (dpct::strata_common_async_failed.load()) return false;
+                    const auto setup=Clock::now();
+                    namespace nc=row_trial::copy;
+                    std::unique_ptr<nc::NativeCopyList> direct;
+                    if (*mode!='0') {
+                        auto config=nc::copy_config(queue,*mode-'1');
+                        config.flags|=ZE_COMMAND_QUEUE_FLAG_EXPLICIT_ONLY;
+                        direct=std::make_unique<nc::NativeCopyList>(
+                            sycl::get_native<nc::backend>(queue.get_context()),
+                            sycl::get_native<nc::backend>(queue.get_device()),config);
+                    }
+                    for (const auto& [i,slot]:p.lent) {
+                        const auto* source=srcp->blob(i/g.n_expert,i%g.n_expert);
+                        auto* dest=p.cache->device_slot(slot);
+                        if (!source || !dest) throw std::logic_error("missing refill endpoint");
+                        if (direct) direct->validate_endpoints(queue,dest,source);
+                        else if (sycl::get_pointer_type(source,queue.get_context())!=sycl::usm::alloc::host ||
+                                 sycl::get_pointer_type(dest,queue.get_context())!=sycl::usm::alloc::device)
+                            throw std::logic_error("refill requires host to device USM");
+                    }
+                    row_trial::Handoff state{direct.get()};
+                    row_trial::handoff=&state;
+                    const auto submit=Clock::now();
+                    bool issued=false;
+                    try {
+                        issued=refill_issue(p,e);
+                    } catch (...) {
+                        row_trial::handoff=nullptr;
+                        state.drain(queue);
+                        throw;
+                    }
+                    row_trial::handoff=nullptr;
+                    // Finish before publishing placement or releasing the loan.
+                    state.drain(queue);
+                    const auto complete=Clock::now();
+                    if (!issued || dpct::strata_common_async_failed.load() ||
+                        state.copies!=p.lent.size()) {
+                        e="incomplete row refill"; return false;
+                    }
+                    size_t checked=0;
+                    if (std::getenv("STRATA_QWEN4_RES_CHECK")) {
+                        for (const auto& [i,slot]:p.lent) {
+                            const auto layer=i/g.n_expert;
+                            const auto* src_blob=srcp->blob(layer,i%g.n_expert);
+                            const auto bytes=strata::kernels::cpu::expert_layout().blob_bytes(layer);
+                            if (!src_blob || !p.cache->verify_slot(slot,src_blob,e,bytes)) return false;
+                            ++checked;
+                        }
+                        queue.wait_and_throw();
+                        if (dpct::strata_common_async_failed.load()) { e="refill readback"; return false; }
+                    }
+                    auto ns=[](auto dt) {return (long long)std::chrono::duration_cast<std::chrono::nanoseconds>(dt).count();};
+                    std::fprintf(stderr,"ROWREFILL %s %u %zu %zu %lld %lld %lld\n",mode,
+                        state.copies,checked,state.bytes,ns(submit-setup),
+                        ns(complete-submit)-state.drain_ns,state.drain_ns);
+                    return refill_wait(p,e);
+                }
+"""
+    sync="if (!refill_blocking() && ++queued % 256 == 0 && !p.cache->sync_queued(e)) return false;"
+    check(text.count(sync)==1,"refill drain")
+    text=text.replace(sync,"""if (!refill_blocking() && ++queued % 256 == 0) {
+                        if (row_trial::handoff) row_trial::handoff->drain(dpct::get_in_order_queue());
+                        else if (!p.cache->sync_queued(e)) return false;
+                    }""")
+    return '#include "'+str(HERE/"refill.hpp")+'"\n'+text.replace(anchor,body+anchor)
+
+
 def sources():
     import pv_heads
     attention=CORE.parent/"kernels/cuda/qsa_prompt_attn_esimd.dp.cpp"
@@ -552,6 +634,23 @@ def sources():
     program=CORE.parent/"program/generate.cpp"
     rendered[program]=decode_groups.render(rendered[program])
     rendered[program]=process_cpu(rendered[program])
+    rendered[program]=handoff_source(rendered[program])
+    cache=CORE/"expert_cache.cpp"
+    src=cache.read_text()
+    start=src.index("bool ExpertCache::fill_slot_queued(")
+    end=src.index("bool ExpertCache::sync_queued(",start)
+    original="DPCT_CHECK_ERROR(dpct::get_in_order_queue().memcpy(dst, host_blob, n).wait());"
+    check(src[start:end].count(original)==1,"queued fill")
+    copy="""DPCT_CHECK_ERROR(([&] {
+            if (auto* state=row_trial::handoff) {
+                if (state->list) state->list->append(dst,host_blob,n);
+                else dpct::get_in_order_queue().memcpy(dst,host_blob,n);
+                ++state->copies;
+                state->bytes+=n;
+            } else dpct::get_in_order_queue().memcpy(dst,host_blob,n).wait();
+        })());"""
+    rendered[cache]=('#include "'+str(HERE/"refill.hpp")+'"\n'+src[:start]+
+                     src[start:end].replace(original,copy)+src[end:])
     for path in (program,PREFILL):
         rendered[path]='#include "'+str(HERE/"slot_owners.hpp")+'"\n'+rendered[path]
     return rendered
@@ -592,7 +691,8 @@ def build():
     for path,text in rendered.items():
         src=work/path.name
         src.write_text(text)
-        compile_one(src,flags(path)+["-iquote",path.parent])
+        extra=["-idirafter",str(HERE.parents[2]/"include")] if path.name in ("generate.cpp","expert_cache.cpp") else []
+        compile_one(src,flags(path)+["-iquote",path.parent]+extra)
     link=shlex.split(lines[-1])[2:-2]
     check(link[link.index("-o")+1]=="strata","link")
     link[link.index("-o")+1]=work/"strata"

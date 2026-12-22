@@ -43577,3 +43577,24 @@ against 5296eaa158 after 115328de2f. Removed 21 files
 (177388484 bytes) from /tmp/strata-row-engine-f7e_ztxp under lock.
 Restored private sources. Keep panel and overlay for
 handoff staging, opt and unified fallback.
+
+##### Handoff queue build
+
+Prior faster d64a25941a deferred refill requested about
+2.30 GB per request. Even the 365 ms group is only about
+6.3 GB/s requested. Test direct issue and queue selection
+separately on the actual arena. Reuse owned a7a218af56
+NativeCopyList with validated host USM to local device
+endpoints, in-order explicit lists, single device and bounded
+native drains. Require each source to be admitted before
+issue. No host staging until this direct path is measured.
+Arm 0 deferred SYCL, 1 separate Level Zero compute list,
+2 Level Zero copy-only list. Compare 1/0 (interface and
+dedicated list together), 2/1 (queue group) and 2/0.
+Hold the 256-copy drains, source lifetime, grouped placement,
+publication, PP and TG fixed. Include setup and teardown
+in total refill. Break out endpoint checks and list setup,
+issue loop excluding explicit drains and drain wall times.
+Use published HEAD engine.py on pinned G25 with generated
+expert_cache and generate including the same private header.
+Review on failure or after model comparison.
