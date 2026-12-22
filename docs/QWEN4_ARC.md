@@ -40713,3 +40713,17 @@ Private STRATA_ROW_SEED_DOWN. Rebuild all private objects
 via published G25 engine.py with same pinned inputs. Keep
 ab14d34785 decision observer for audit only. Review after
 mixed trials or failure. No default adoption on screen.
+
+##### M6 seeded down comparison
+
+Build 1a422e2126b31bc41b357fd691c24760cd7913f7 strata 167454384 3bcc9212df9e4eabfd79e21ed0dd0defeff9abe974b4b5864c995e593418d529
+usage_replay 104120 b0f8f452d96fd68870ab94b7fb34f0cb6a230f0057469892ec18c6e2ec00ae7a.
+Published HEAD STRATA_ROW_MIXED_AUDIT=1 STRATA_ROW_OVERLAY=/home/yayoi/.local/share/strata-sycl/models/qwen4-35b-a3b/Unbound-Q4_K_M/row-mmap-bondn7mq STRATA_ROW_OBSERVER=/tmp/strata-row-engine-hvlu3czx STRATA_ROW_CAPACITY=common STRATA_ROW_COMPARE_DECAY=1 STRATA_ROW_USAGE_REPLAY=1 /usr/bin/python3 -IB bench/sycl/row_int/placement.py $(git rev-parse HEAD).
+One process each control then seed. Fresh 32769 tokens each
+C++, summary, Japanese, C++. Same grouped placement and policy.
+Check capture widths 1..8 at layer 5, selector only at 2,3.
+Require exact wide projection, packed values, final outputs,
+PP and CPU checks, generated IDs, draft decisions vs 95f8d82445,
+demand, placement replay, publication, routes, bonus and Brier
+vs 9585b2b9a0. Stop on error. Review build after failure or
+separately gated clean speed trial. No timing claim.
