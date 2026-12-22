@@ -42546,3 +42546,47 @@ on both prose positions, lower means for first T to DONE and
 maximum individual worker delay on both, two time wins each,
 C++ time means within 1% loss. No throughput qualification.
 Review after measurement or error.
+
+##### Temporary sibling results
+
+004f232ece MIXED PASS, all outputs and work matched. Columns
+enable, position, PP and generation ms, first T and first T
+to DONE seconds, pressure triggers, starts, restorations,
+observer ms, request and maximum worker delay ms, worker ID.
+
+    0 0 13035.8 10815.5 13.083526 10.779441 2 0 0 62.805 251.312 120.629 2
+    0 1 12882.8 38009.0 12.916655 37.976857 1 0 0 95.875 853.796 295.311 3
+    0 2 12910.4 34932.0 12.938882 34.904979 3 0 0 93.287 613.734 669.116 1
+    0 3 12861.5 11010.4 12.890549 10.983041 1 0 0 64.752 253.590 137.456 3
+    1 0 13011.4 10863.2 13.059225 10.827147 1 1 1 64.080 288.706 144.466 0
+    1 1 12897.0 38097.2 12.92522 38.070846 0 0 0 97.899 1317.126 150.903 2
+    1 2 12870.7 34909.7 12.899607 34.882902 2 2 2 95.626 551.325 631.374 3
+    1 3 12875.1 11039.7 12.904298 11.012347 1 1 1 62.187 258.084 196.392 1
+    1 0 13049.4 10817.0 13.097118 10.781263 0 0 0 61.284 217.268 131.088 3
+    1 1 12880.3 37897.5 12.907568 37.872129 6 4 4 96.341 345.200 530.280 1
+    1 2 12872.0 35005.5 12.90075 34.978501 1 1 1 93.750 809.275 515.231 0
+    1 3 12869.2 10982.8 12.898044 10.955703 0 0 0 61.495 220.364 128.303 3
+    0 0 13071.4 10865.1 13.119228 10.829254 0 0 0 66.507 233.847 121.013 3
+    0 1 12846.5 37892.6 12.876621 37.864665 3 0 0 95.750 473.982 674.509 0
+    0 2 12860.4 34880.6 12.889192 34.853519 0 0 0 94.143 497.582 311.885 2
+    0 3 12887.5 11042.2 12.917155 11.014527 3 0 0 61.610 227.735 229.497 0
+
+Position, mean first T to DONE delta ms, mean max worker
+delay delta ms, paired time wins.
+
+    0 -0.143 16.956 1
+    1 50.726 -144.319 0
+    2 51.452 82.802 1
+    3 -14.759 -21.129 1
+
+All nine mask changes restored. C++ means within 1%.
+First observed adaptive summary had no transitions. Summary
+loses both comparisons despite lower average maximum worker
+delay. Japanese loses one comparison and its mean worker
+delay rises. Earlier multi-second contention did not recur.
+No internal adoption. Keep the tight masks and avoid reacting
+to isolated waits. Long delays can amplify variance but do
+not account for baseline generation near 38/35 seconds.
+Next isolate the recurrent cost of waiting on both CPU and
+GPU at each expert boundary. Retain the independent drafter,
+divergence, agent, RESTORE, quality and physical context holds.
