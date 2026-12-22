@@ -363,21 +363,9 @@ def sources():
              '{ fixed_interval=true; o.adapt_every = std::atoi(next("--adapt-every")); }'),
             ('o.adapt_swaps = std::atoi(next("--adapt-swaps"));',
              '{ fixed_cap=true; o.adapt_swaps = std::atoi(next("--adapt-swaps")); }'),
-            ("                const Clock::time_point tw0 = Clock::now();", """                if(pressure && (T==2 || T==3) && row_policy.windows>=15) {
-                    if(T>8 || pressure_rows.width) std::abort();
-                    pressure_rows.layers=0;
-                    pressure_rows.width=T;
-                }
-                const Clock::time_point tw0 = Clock::now();"""),
-            ("                int32_t fol_tgt[16];","""                if(pressure) pressure_rows.width=0;
-                int32_t fol_tgt[16];"""),
             ("int64_t draft_offered = 0, draft_accepted = 0;",
              """row_engine::WindowPolicy row_policy(row_engine::active() && use_df2 && !remote_opt &&
                  !o.adapt_async && !o.suffix_draft && !o.lookup_chain && !o.batch && o.pipeline_windows<=0);
-             const bool pressure=std::getenv("STRATA_ROW_PRESSURE")!=nullptr;
-             if(pressure && (!row_policy.automatic || S_mtp!=8 || sycl_mirror_adapt()))
-                 throw std::logic_error("serial row pressure");
-             auto& pressure_rows=row_engine::decode_pressure;
              const bool probe_prefix=std::getenv("STRATA_ROW_PREFIX_PROBE")!=nullptr;
              if(probe_prefix && (!row_policy.automatic || !std::getenv("STRATA_ROW_ROUTE_FILE")))
                  throw std::logic_error("prefix probe requires serial row routes");
@@ -420,14 +408,6 @@ def sources():
                     row_policy.update(prefix.accepted,T-1,o.adapt_every,o.adapt_swaps,
                                       fixed_interval,fixed_cap,ready_row) :
                     (ready_row && o.adapt_every>0 && ((rounds + 1) % o.adapt_every) == 0 ? o.adapt_swaps : 0);
-                if(pressure && (T==2 || T==3) && row_policy.windows>=16 && !row_policy.high) {
-                    auto& usage=drive.d.usage;
-                    if(usage.size()!=10240 || pressure_rows.layers!=40) std::abort();
-                    for(int layer=0;layer<40;++layer)
-                        if(pressure_rows.misses[layer]>=7)
-                            for(int i=0;i<8*T;++i)
-                                usage[256*layer+pressure_rows.ids[layer][i]]+=0.25f;
-                }
                 if (row_limit) {
                     const float decay=row_policy.decode_decay(o.adapt_decay,fixed_decay);
                     if(row_policy.audit) std::fprintf(stderr,"ROWDECAY %d %.6f\\n",row_policy.windows,double(decay));

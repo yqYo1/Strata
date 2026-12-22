@@ -43000,3 +43000,11 @@ with process CPU accounting given the repeated Japanese gain and
 mixed summary evidence. CPU result availability remains the main
 observed short-window wait. No hardware saturation or full route
 qualification inferred.
+
+##### Live pressure closure
+
+Verified 8bf74aa0ee inputs, generated sources and G25 recipe
+against 8527a748ab after 169a932867. Removed 19 files
+(177088457 bytes) from /tmp/strata-row-engine-tj1qbwse under lock.
+Restored private sources. Keep panel and overlay for CPU
+accounting and opt and unified fallback.
