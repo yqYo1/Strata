@@ -101,7 +101,7 @@ def audit(api, state, route, label, expected, data, log, reference):
     base=state.get("visits",0)
     check(gpu==list(range(base+1,base+len(windows)+1)) and len(rows)==len(gpu)
           and rows[-1]==state.get("hits",0)+hits,"device counters")
-    dispatch=[tuple(map(int,m)) for m in re.findall(rb"^ROWSELECT (.+)$",log,re.M)]
+    dispatch=[tuple(map(int,m.split())) for m in re.findall(rb"^ROWSELECT (.+)$",log,re.M)]
     check(all(bit==state["selection"] and t in (2,3) and 16384<stride<=17408 and cap==2051
               for bit,t,stride,cap in dispatch),"selection capture")
     state.setdefault("widths",[]).extend(dispatch)

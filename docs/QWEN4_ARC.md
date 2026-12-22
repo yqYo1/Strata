@@ -41032,3 +41032,13 @@ packed and wide checks, outputs, decisions vs 95f8d82445,
 demand, replay, publication, routes, bonus and Brier vs
 9585b2b9a0. Stop on error. No timing claims. Review after
 error or separate clean trial.
+
+##### Short selection parser stop
+
+c237e7d226 stopped after first control C++ reply, 1805 tokens,
+1570/1584, 534733 hits, prior IDs and decision digest. No
+audit pass or timing. Controller iterated bytes of the single
+regex capture as integers instead of splitting the four fields.
+Fix only that parser. Restart both arms from scratch at published
+HEAD under the same comparison and product checks. No engine,
+recipe or selection change. Review on error or after timing.
