@@ -41801,3 +41801,13 @@ This is a private controller correction. Revalidate on
 the production route including RESTORE before promotion.
 Agent, model quality, divergence and 64K through 1M remain
 open. No change to PP, confidence selection or drafter.
+
+##### Held-out history closure
+
+Verified 4294d67050 recipe, inputs and products against
+1afa5b4c8c manifest after 8a6f0eefb2. Removed 19 files
+(177082821 bytes) from /tmp/strata-row-engine-_2ernd4d under lock.
+Retired interval and held-out instrumentation. Recover from
+dd701d8c19 for marginal cost replay on both packs. Keep
+the two installed packs, /data source weights, G25 panel
+and overlay for that comparison, opt and unified fallback.
