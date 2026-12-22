@@ -238,20 +238,24 @@ def run(api,tasks,paths,baseline,folder):
         configs={}
         calibrate=os.getenv("STRATA_ROW_CPU_CONTROL")=="1"
         check(not calibrate or (clean and not host and probe is None),"process control settings")
-        order=(0,1,1,0,1,0,0,1) if clean and not full else (0,1)
+        order=(0,1,2,1,2,0,2,0,1) if clean else (0,1,2)
         for arm in ((0,1,1,0) if calibrate else order):
-            selector=1 if probe or calibrate else arm
+            check(not calibrate and not host and probe is None,"refill settings")
+            selector=1
             api.verify()
             check(stamp(paths)==baseline,"assets")
             route=None if clean else folder/"decisions"
-            state={"span":35 if arm else 1,"scores":bytes(40960),"captures":[]}
+            state={"span":35,"scores":bytes(40960),"captures":[]}
             args,child=api.trial(api.PROFILE,tasks[0][1],2447,4,swaps=96,profile_swaps=not clean,
                 profile_time=not clean,pool_mode=4,confidence="0.4",reuse=True,readback=not clean,pv=1 if clean else 2,
                 chunk_case=2,loans={},cap_ple=True,gate=2,report=1 if clean else 2,words=2,upload=2,
                 first_stage=2,extension=0,short=3,empty=7,server=(3,configs,None,1,route,selector),launch_only=True)
             check(child.get("STRATA_ROW_GROUPED_SLOTS")== (None if selector else "0"),"selector")
             check("STRATA_ROW_PROCESS_CPU" not in child,"unexpected process override")
-            observe_cpu=not calibrate or arm==1
+            check(not any(k in child for k in ("STRATA_REFILL_BLOCKING","STRATA_ROW_REFILL_CONTROL",
+                                                "STRATA_ROW_DEFER_REFILL")),"refill overrides")
+            child["STRATA_ROW_REFILL_CONTROL"]=str(arm)
+            observe_cpu=True
             if observe_cpu:
                 child["STRATA_ROW_PROCESS_CPU"]="1"
             if probe and (arm or full):
@@ -302,6 +306,15 @@ def run(api,tasks,paths,baseline,folder):
                         err=os.pread(log.fileno(),end-offset,offset)
                         offset=end
                         check(not re.search(rb"validation.*error|checksum mismatch|device lost",err,re.I),"engine")
+                        refill=re.findall(rb"^ROWREFILL .+$",err,re.M)
+                        row,=refill
+                        check(row.split()[1:5]==[str(arm).encode(),b"1206",b"0" if clean else b"1206",
+                                                b"2296516608"],row)
+                        setup,issue,drain=map(int,row.split()[5:])
+                        sample,=re.findall(rb"^ROWPROCESS refill (.+)$",err,re.M)
+                        check(min(setup,issue,drain)>0 and setup+issue+drain<=int(sample.split()[0])*1000+1000,
+                              "refill clock coverage")
+                        print("queue",arm,position,setup,issue,drain,flush=True)
                         process_report(err,data,arm,position,observe_cpu)
                         if clean:
                             if host:

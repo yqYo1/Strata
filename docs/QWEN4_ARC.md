@@ -43598,3 +43598,23 @@ issue loop excluding explicit drains and drain wall times.
 Use published HEAD engine.py on pinned G25 with generated
 expert_cache and generate including the same private header.
 Review on failure or after model comparison.
+
+##### Handoff queue plan
+
+Build 7046131a28736a2e267c35e2c5ebb2b2ff7d49b7 strata 167428856 12bc00e7cae0a91b71f6c82212a079cd056e92dceeb9a4ea5d190fa6c97afbbe
+usage_replay 104120 b0f8f452d96fd68870ab94b7fb34f0cb6a230f0057469892ec18c6e2ec00ae7a.
+Published HEAD invocation
+
+    STRATA_ROW_OVERLAY=/home/yayoi/.local/share/strata-sycl/models/qwen4-35b-a3b/Unbound-Q4_K_M/row-mmap-bondn7mq STRATA_ROW_OBSERVER=/tmp/strata-row-engine-0r4r33xa STRATA_ROW_CAPACITY=common STRATA_ROW_MIXED_AUDIT=1 STRATA_ROW_COMPARE_DECAY=1 STRATA_ROW_USAGE_REPLAY=1 /usr/bin/python3 -IB bench/sycl/row_int/placement.py $(git rev-parse HEAD)
+
+Audit 012. Same four fresh requests and grouped exact checks
+as 9e571449cb. Require 1206 restored slots, 2296516608 bytes
+and every byte checked in each audit, same work and clocks.
+On pass add STRATA_ROW_MIXED_SPEED=1 to invocation at same
+revision. No readback. Independent processes 012120201. Stop
+on errors, complete on slowdowns. For 1/0, 2/1 and 2/0 require
+lower mean refill and at least two of three within-triple wins
+at every position for mechanism. Report legacy prompt and first
+T separately. Require mean PP body and both generation clocks
+within 1% at every position for preservation. No adoption
+without repeat and comparison with current production fallback.
