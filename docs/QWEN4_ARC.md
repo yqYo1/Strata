@@ -44341,3 +44341,36 @@ clean columns as Decode PLE results, plus timeout setting.
     clean 1 2 ja 12905.9 35056.0 12.93488 35.028905 964722
     process 1 3 12425252 9506258 2826029 150 54121 440278 399105 38904 0 1221 102 102 0 0 0 11038356 51746297 474655 4092 12056 12956
     clean 1 3 regular 12865.5 11038.4 12.895292 11.010374 528966
+
+##### Three cache-enabled workloads
+
+Retired 19 products (177085814 bytes) from the superseded
+tfqhzvxv build under lock after checking d3879c346e inputs,
+manifest and rendered sources. The old timeout controller
+was restored to baseline before enabling prompt caching.
+
+Use the preceding G25 build, assets, serve.json hash, Harbor
+tasks, quiet Compose setup and order. Set --prompt-cache 2
+in a private copy of the verified config. Two entries allow
+a root and recent turn, in addition to live continuation.
+Keep conversation-cache-mib 0 to isolate prompt reuse.
+G25 generate.cpp defaults req_ckpt to 1 and the turn token
+248045 matches Unbound. No API cache-write hint required.
+Only an explicit strata_checkpoint false suppresses normal
+turn saving. Do not repeat the earlier cache-off pilot.
+
+    STRATA_ROW_OVERLAY=/home/yayoi/.local/share/strata-sycl/models/qwen4-35b-a3b/Unbound-Q4_K_M/row-mmap-bondn7mq /usr/bin/python3 -IB "$repo/bench/sycl/panel_api.py" "$revision" --suite
+
+The first two measurements use the original exact GEN streams
+with 4096 output limit and temperature zero. Launch separate
+fresh native processes, require no input reuse, 32769 tokens
+read, valid stop or length, nonzero offers and no engine errors.
+Keep prompt and generation times separate. Third, start an
+empty HTTP server for one combined Terminal-Bench session.
+Run the same three official Harbor jobs once in order on this
+one process, including failures. Check a cold first request,
+positive automatic reuse on continuations and input accounting.
+Use total newly read tokens for PP. Retain individual calls
+and grouped rates, rewards and CPU snapshots. Stop on faults,
+incomplete metrics or configuration drift. No default speed
+claim, RESTORE or row-v1 qualification from a single suite.

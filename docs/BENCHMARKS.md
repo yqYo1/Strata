@@ -99,7 +99,9 @@ if the requested pair is not confirmed. Never relabel an unconfirmed case as
 strong or weak. Task correctness and MTP speedup are separate, unqualified
 questions; speed attribution needs a matched no-MTP arm.
 
-Always enable prompt caching during measurements. For Unbound run three
+Enable prompt caching during measurements. Use old settings only for a
+necessary comparison with historical results when existing samples cannot
+answer the question. Do not schedule routine cache-off runs. For Unbound run three
 independent workloads with identical engine settings. Use the 32769-token
 summary, the 32769-token Japanese explanation and one Terminal-Bench session
 in the order cancel-async-tasks, log-summary-date-ranges, regex-log. Start

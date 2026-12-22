@@ -480,7 +480,10 @@ integration and testing.
   tokens**, including thinking. Include both strong and weak draft-acceptance
   workloads for the active drafter. Confirm the classification from observed
   acceptance. A short prefill-only output does not qualify decode performance.
-  Always measure with prompt caching enabled. The three Unbound performance
+  Measure with prompt caching enabled. Only repeat a legacy configuration
+  when a specific historical comparison needs it. Reuse existing evidence
+  when sufficient and never run a cache-off control routinely.
+  The three Unbound performance
   workloads are summary, Japanese explanation and one combined Terminal-Bench
   session (cancel-async-tasks, log-summary-date-ranges, regex-log in order).
   Start a new inference process with empty cache for each workload. Keep the

@@ -12602,7 +12602,8 @@ acceptance and working set to adapt internally. Workload
 labels and manually selected task presets cannot drive dispatch. Label prior
 task-specific winners as diagnostics. Verify mixed successive requests and
 state transitions before server adoption. Use the three Unbound workloads
-in docs/BENCHMARKS.md with prompt caching always enabled. Isolate summary,
+in docs/BENCHMARKS.md with prompt caching enabled except for necessary
+historical comparisons that cannot use prior samples. Isolate summary,
 Japanese and the combined coding session from each other. Automatically
 save eligible prefixes without requiring API cache-write fields.
 Default every task-sensitive choice

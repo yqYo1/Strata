@@ -1,8 +1,11 @@
 """Launch the verified G25 API and print Strata counters for external clients."""
 import contextlib
 import fcntl
+import hashlib
 import json
 import os
+import re
+import resource
 from pathlib import Path
 import secrets
 import signal
@@ -44,8 +47,45 @@ def cpu_seconds(server):
     return samples
 
 
+def cached_config(path):
+    cfg = json.loads(path.read_text())
+    args = cfg["args"]
+    require(args.count("--prompt-cache") == 1, "ambiguous prompt cache")
+    args[args.index("--prompt-cache") + 1] = "2"
+    return cfg
+
+
+def long_requests(cfg, child):
+    # Keep the exact native token streams used by the long-input controls.
+    from placement import regular, request, timed
+    cases = [
+        ("summary", request().replace(b"GEN 8 ", b"GEN 4096 ", 1),
+         "a3cf5ae81cdad1e37b79b2919d5f847c1a79d8054551ba2b47d51ff9d552bf88"),
+        ("ja", regular(True)[0],
+         "885007b15ef04db56edf2119347a2395c8e3ffff94b251e82667cfa6c9aef256"),
+    ]
+    for label, wire, expected in cases:
+        require(hashlib.sha256(wire).hexdigest() == expected, label)
+        print("cold process", label, expected, flush=True)
+        before = resource.getrusage(resource.RUSAGE_CHILDREN)
+        result = timed([cfg["exe"], "--serve", *cfg["args"]], child, wire)
+        after = resource.getrusage(resource.RUSAGE_CHILDREN)
+        done, = re.findall(rb"^DONE .+$", result.stdout, re.M)
+        fields = done.split()
+        tokens = re.findall(rb"^T (\d+)", result.stdout, re.M)
+        print(label, done.decode(), "ids", hashlib.sha256(b",".join(tokens)).hexdigest(),
+              "process_cpu_s", after.ru_utime + after.ru_stime - before.ru_utime - before.ru_stime,
+              flush=True)
+        require(result.returncode == 0 and b"ERR " not in result.stdout and
+                fields[2] == fields[14] == b"32769" and fields[8] == b"0" and
+                len(tokens) == int(fields[1]) and fields[5] in (b"length", b"stop") and
+                0 <= int(fields[6]) <= int(fields[7]) and int(fields[7]) > 0, label)
+        require(not re.search(rb"validation.*error|checksum mismatch|device lost", result.stderr, re.I),
+                "engine fault")
+
+
 @contextlib.contextmanager
-def panel(key):
+def panel(key, suite):
     sys.path.insert(0, str(ROOT / "bench/sycl/row_int"))
     from capture import STATE, SOURCE, LOCK, digest, env, inputs
     with LOCK.open("r") as lock, tempfile.TemporaryDirectory(prefix="strata-api-") as tmp:
@@ -56,11 +96,17 @@ def panel(key):
         assets()
         config = STATE / "serve.json"
         require(digest(config) == "d1072d5d8ce7fe4cdf54acd9a44103e1ddcf2a2ab18ed7dbb5b317ca8f71a8da", config)
+        cfg = cached_config(config)
+        config = Path(tmp) / "serve.json"
+        config.write_text(json.dumps(cfg))
+        print("cached configuration", digest(config), flush=True)
         with socket.socket() as probe:
             probe.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
             probe.bind(("127.0.0.1", PORT))
         child = env()
         child.update(STRATA_KEEP_LEFTOVERS="1", STRATA_QWEN4_LAYER_MAJOR="1", HOME=tmp, STRATA_API_KEY=key)
+        if suite:
+            long_requests(cfg, child)
         py = Path.home() / ".local/share/strata-sycl/venv/bin/python"
         cmd = [py, "-B", SOURCE / "engine/sycl/serve/server_intel.py", "--engine", "strata",
                "--config", config, "--host", "127.0.0.1", "--port", str(PORT), "--offline"]
@@ -72,7 +118,7 @@ def panel(key):
                 while True:
                     require(server.poll() is None and time.monotonic() < deadline, "server startup")
                     try:
-                        metrics(key)
+                        require(metrics(key)["totals"]["requests"] == 0, "nonempty server")
                         break
                     except OSError:
                         time.sleep(1)
@@ -92,11 +138,14 @@ def panel(key):
 
 
 def main():
-    require(len(sys.argv) == 2, "published revision required")
+    suite = sys.argv[2:] == ["--suite"]
+    require(len(sys.argv) == 2 or suite, "published revision and optional --suite required")
+    if suite:
+        sys.argv.pop()
     original = sp.check_output(["git", "-C", ROOT, "show", sys.argv[1] + ":bench/sycl/panel_api.py"])
     require(original == Path(__file__).read_bytes(), "controller")
     key = secrets.token_hex(32)
-    with panel(key) as server:
+    with panel(key, suite) as server:
         keyfile = Path.cwd() / "panel.key"
         with open(keyfile, "x", opener=lambda path, flags: os.open(path, flags, 0o600)) as handle:
             handle.write(key)
@@ -107,7 +156,9 @@ def main():
                 snapshot = metrics(key)
                 records = snapshot["requests"][::-1]
                 require(len(records) >= count, "history truncated")
-                for record in records[count:]:
+                for index, record in enumerate(records[count:], start=count):
+                    if index == 0:
+                        require(record["reused"] == 0, "cross-workload cache reuse")
                     fields = ("prompt_tokens", "prompt_read", "reused", "output_tokens",
                               "prompt_ms", "decode_ms", "drafts_accepted", "drafts_offered",
                               "first_engine_token_s", "finish")

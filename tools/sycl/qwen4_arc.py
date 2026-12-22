@@ -361,8 +361,8 @@ def main(opt) -> None:
         if not dv.is_file():
             raise ValueError(f"draft vocab not found: {dv}")
         args += ["--mtp-draft-vocab", str(dv)]
-    if os.getenv("STRATA_QWEN4_BENCH_FRESH") == "1":
-        args += ["--prompt-cache", "0", "--conversation-cache-mib", "0"]
+    # Cache completed turn prefixes even when the API client sends no hints.
+    set_or_append_flag(args, "--prompt-cache", "2")
     args[args.index("--prefill") + 1] = str(d.prefill_chunk)
     args[args.index("--vram-reserve-mib") + 1] = str(d.vram_reserve_mib)
     cfg = {"exe": str(exe), "args": args, "cwd": str(terminal),
