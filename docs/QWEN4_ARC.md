@@ -41969,3 +41969,24 @@ Verified feefa53e05 recipe, inputs and products against the
 (177083632 bytes) under lock from /tmp/strata-row-engine-0csghvs2.
 Restored private sources and controllers. Keep G25 and overlay
 for short verifier CPU work, opt and unified fallback.
+
+##### Zen 3 constant projection width
+
+Short T3 marginal worker intervals (3.361/2.331 ms)
+and weak five-worker replication in Two row shuffle
+confirmation motivate testing whole-job throughput across
+concurrency levels. Reuse our 67ec7cd2fa standalone harness.
+Keep current AVX2 layout, integer and floating order. Give
+the compiler constant reduction bounds in prepared one and
+two row calls, retaining runtime fallback. Bit 1 specializes
+K2048 gate/up, bit 2 K512 down. No PP or engine changes.
+
+Run /usr/bin/python3 -IB bench/sycl/row_int/narrow.py at pushed
+HEAD with full revision. Real L0 and L5, one/two rows, one/five
+workers. 180 experts, three passes, four warmups, 32100123 twice
+and inverted in second process. Require scalar extreme limits
+at both K and exact full outputs each run. Compare 1/0, 2/0,
+3/0, 3/1 and 3/2. Per layer and row count require lower means
+in both orders at both worker counts before replication.
+Combination must also beat singles. No model claims. Stop on
+error. Verify products and retire after both processes.
