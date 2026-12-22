@@ -99,9 +99,19 @@ if the requested pair is not confirmed. Never relabel an unconfirmed case as
 strong or weak. Task correctness and MTP speedup are separate, unqualified
 questions; speed attribution needs a matched no-MTP arm.
 
+Always enable prompt caching during measurements. For Unbound run three
+independent workloads with identical engine settings. Use the 32769-token
+summary, the 32769-token Japanese explanation and one Terminal-Bench session
+in the order cancel-async-tasks, log-summary-date-ranges, regex-log. Start
+a fresh inference process with empty cache for each workload. Do not reset
+the server between the three Harbor jobs. No explicit client write is needed.
+Report total reused / total input, PP over actually read tokens, TG over
+generated tokens and accepted / offered across the whole coding session,
+with per-task details. Keep the older C++ fixture out of the suite.
+
 For practical coding, use the official Terminal-Bench 2.0 tasks and
 verifiers through [Harbor](https://docs.harborframework.com/) with Pi
-and rootless Podman. Keep the repeated C++ case as a ceiling diagnostic.
+and rootless Podman.
 Use unmodified task environments and scoring. Do not build a local test
 container or substitute custom tests. Select tasks before measuring draft
 acceptance and retain failures. Report reward, wall time, tool calls, actual

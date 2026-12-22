@@ -480,8 +480,14 @@ integration and testing.
   tokens**, including thinking. Include both strong and weak draft-acceptance
   workloads for the active drafter. Confirm the classification from observed
   acceptance. A short prefill-only output does not qualify decode performance.
-  Keep the near-perfect repeated C++ draft case as an upper-end diagnostic.
-  Use a small, preselected Terminal-Bench subset through Harbor with Pi,
+  Always measure with prompt caching enabled. The three Unbound performance
+  workloads are summary, Japanese explanation and one combined Terminal-Bench
+  session (cancel-async-tasks, log-summary-date-ranges, regex-log in order).
+  Start a new inference process with empty cache for each workload. Keep the
+  same process and cache throughout all three coding tasks. The server caches
+  eligible requests automatically without a client cache-write directive.
+  Keep repeated C++ results as historical ceiling evidence only.
+  Run Terminal-Bench through Harbor with Pi,
   a selectable API and rootless Podman. Use existing benchmark environments
   and verifiers without creating our own test containers.
   Report test outcomes and actual draft counts, including failures. Do not
