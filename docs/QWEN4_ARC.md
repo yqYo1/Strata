@@ -43803,3 +43803,11 @@ advisor-20261223 notes. No external code imported.
   lifetime and state equality. Test identical slot counts
   before expanded residency. No proven capacity or quality
   gain. Keep these local notes until their respective screens.
+
+##### Handoff queue closure
+
+Verified 7046131a28 inputs, generated sources and G25 recipe
+against 0bfc663298 after 0d2b8c266d. Removed 21 files
+(177422850 bytes) from /tmp/strata-row-engine-0r4r33xa under lock.
+Restored private sources. Keep panel and overlay for
+PLE testing, opt and unified fallback.
