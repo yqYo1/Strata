@@ -43307,3 +43307,24 @@ the arena before ownership publication. Use pinned G25
 engine.py recipe including expert_cache.cpp from the same
 source tree. No class definition changes. Review on error
 or after the paired speed check.
+
+##### Serial handoff comparison
+
+Build d64a25941aeb6fffead08a526ec36b48232da362 strata 167420728 18dea5e61b23d1c51c700b145a965fcffe0813a4a50d20ca025a19ed0abfadfa
+usage_replay 104120 b0f8f452d96fd68870ab94b7fb34f0cb6a230f0057469892ec18c6e2ec00ae7a.
+Published HEAD invocation
+
+    STRATA_ROW_OVERLAY=/home/yayoi/.local/share/strata-sycl/models/qwen4-35b-a3b/Unbound-Q4_K_M/row-mmap-bondn7mq STRATA_ROW_OBSERVER=/tmp/strata-row-engine-f7e_ztxp STRATA_ROW_CAPACITY=common STRATA_ROW_MIXED_AUDIT=1 STRATA_ROW_COMPARE_DECAY=1 STRATA_ROW_USAGE_REPLAY=1 /usr/bin/python3 -IB bench/sycl/row_int/placement.py $(git rev-parse HEAD)
+
+Audit 01 using grouped controls for both arms and all four
+fresh 32769-token requests per 070c7001c8. Require all 1206
+byte checks per request, exact output, work, slot replay,
+CPU/GPU checks and process clocks. Then prefix invocation
+with STRATA_ROW_MIXED_SPEED=1 at same HEAD. Clean 01101001
+independent processes. No readback. Require same work and
+output per grouped arm. Stop on errors. Complete on slowdowns.
+For mechanism require lower mean refill times and 3/4 wins
+per position. Check legacy prompt and first T means separately
+for improvement. Require PP body, generation and first T to
+DONE mean times within 1% at each position for preservation.
+Keep all process records. No model qualification.
