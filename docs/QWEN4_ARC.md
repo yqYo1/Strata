@@ -41000,3 +41000,20 @@ milestone. Keep panel and overlay for short QSA comparison,
 opt reference and unified fallback. Inspect non-batch
 qsa_block_scores, qsa_block_topk and qsa_decode_attn_batch
 paths for the grouped INT8 verifier.
+
+##### Short decode selection capacity build
+
+Host notification results found 413..474 us before QSA layer
+receipt vs 276..303 at ordinary layers. No per-kernel attribution.
+G20 warning for 33 keys estimated spills, not measured traffic.
+At 65536 capacity the serial score stride is 16386, so each
+of 1024 lanes needs at most 17 keys. Use an independent private
+wrapper around Niko MIT 3c18849d1e G25 qsa_select.dp.cpp
+block_topk_reg_kernel. G25 selector changes only add PP dispatch
+accounting. Only serial row-v1 decode T2/3 within allocation
+bound. Same radix order, tail weights and scan. No PP change.
+Both audit arms compare all selected IDs in order, validity
+and bounds before KV resolution. Scratch only in audit. Compare
+full original call vs 17 including dispatch in clean runs.
+Rebuild all private objects and selector from published engine.py
+with pinned G25 inputs. Review on error or after matched trials.
