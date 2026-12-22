@@ -40697,3 +40697,19 @@ Verified b2873b102a inputs, recipe and products against
 Restored private workers and controllers. Indexed both
 experiments separately. Retain panel and overlay for short
 verification, opt reference and unified fallback.
+
+##### M6 seeded down build
+
+Short T2/T3 notification waits at 12.76..14.02 ms overlap
+GPU execution and host polling. Test one local change to
+row-v1 ESIMD down for layers 5..39 on these widths. Pass
+16 times the signed two-bit dot into the unsigned four-bit
+DPAS accumulator. Each 32-product seed magnitude <=131072
+and low contribution <=61440 even at activation -128. This
+removes an explicit vector addition but serializes the dots.
+No hardware saturation or instruction count claim. No PP,
+weight, grid, floating-point or automatic policy changes.
+Private STRATA_ROW_SEED_DOWN. Rebuild all private objects
+via published G25 engine.py with same pinned inputs. Keep
+ab14d34785 decision observer for audit only. Review after
+mixed trials or failure. No default adoption on screen.

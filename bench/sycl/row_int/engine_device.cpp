@@ -117,11 +117,19 @@ void grouped(sycl::queue& q,int layer,int n,const unsigned long long* gp,const i
             if(*v<'0' || *v>'3' || v[1]) throw std::runtime_error("short projection mask");
             return *v-'0';
         }();
+        static const bool seed=[] {
+            auto v=std::getenv("STRATA_ROW_SEED_DOWN");
+            if(!v) return false;
+            if((*v!='0' && *v!='1') || v[1]) throw std::runtime_error("M6 seed selector");
+            return *v=='1';
+        }();
+        if(layer==5 && audit_words())
+            std::fprintf(stderr,"ROWSEED %d %d\n",n,seed && (mask&2) && (n==2 || n==3));
         if(!layer && audit_words())
             std::fprintf(stderr,"ROWSHORT %d %d\n",n,(n==2 || n==3)?mask:0);
         auto run=[&]<bool input_words,bool down_words>() {
             decode::grouped<true,input_words,true,down_words>(
-                q,layer,n,plan,staged,b->signs,x,mem,out,b->status,mask);
+                q,layer,n,plan,staged,b->signs,x,mem,out,b->status,mask,seed);
         };
         switch(decode_words()) {
         case 0: run.operator()<false,false>(); break;
