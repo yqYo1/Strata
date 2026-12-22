@@ -40474,3 +40474,16 @@ Use local split implementation and ab14d34785 buffered decisions
 only for audit. Rebuild private G25 engine.py at published HEAD
 with same overlay and pins. Review on failure or after separate
 mixed audit and clean comparisons. No default change.
+
+##### Six-worker flat audit
+
+Build b2873b102a533812ed88ed1cb680beaa769a8d7b strata 167425472 3794995fd7eae68dcc11f23a3b7fb2da9e6ba9952586a8600702bfa7b0c37a7b
+usage_replay 104120 b0f8f452d96fd68870ab94b7fb34f0cb6a230f0057469892ec18c6e2ec00ae7a.
+Published HEAD STRATA_ROW_MIXED_AUDIT=1 STRATA_ROW_OVERLAY=/home/yayoi/.local/share/strata-sycl/models/qwen4-35b-a3b/Unbound-Q4_K_M/row-mmap-bondn7mq STRATA_ROW_OBSERVER=/tmp/strata-row-engine-uhlhequ6 STRATA_ROW_CAPACITY=common STRATA_ROW_COMPARE_DECAY=1 STRATA_ROW_USAGE_REPLAY=1 /usr/bin/python3 -IB bench/sycl/row_int/placement.py $(git rev-parse HEAD).
+One process per arm 0,1,2,3 in order. Fresh 32769 tokens each
+C++, summary, Japanese, C++. Same grouped placement and policy.
+Require exact flat work replay, poisoned output checks against
+whole worker, PP checks, generated IDs, decision digests vs
+95f8d82445, demand, placement replay, publication, routes,
+bonus and Brier vs 9585b2b9a0. Stop on failed check. No timing
+claim. Review on failure or after clean comparison.
