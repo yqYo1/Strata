@@ -474,44 +474,6 @@ def sources():
                 }
             } else """+dispatch)]),
         verify:patch(verify,"engine_device.hpp",[
-            ("    const Clock::time_point t_launch = Clock::now();",r"""    static const bool cuts=std::getenv("STRATA_ROW_HOST_CUTS")!=nullptr;
-    const bool observe=cuts && (T==2 || T==3);
-    auto thread_ns=[]() -> long long {
-        timespec t{};
-        if(clock_gettime(CLOCK_THREAD_CPUTIME_ID,&t)) throw std::runtime_error("host clock");
-        return 1000000000LL*t.tv_sec+t.tv_nsec;
-    };
-    auto ns=[](auto dt) { return (long long)std::chrono::duration_cast<std::chrono::nanoseconds>(dt).count(); };
-    long long host_samples[40][3],entered=0;
-    int received=0;
-    const Clock::time_point t_launch = Clock::now();"""),
-            ('        auto last_flush = a;\n        uint32_t spins = 0;\n        progress_at("verify window: waiting for the GPU to reach layer", l);',r"""        if (observe) {
-            if (G!=1 || l!=received || l<0 || l>=40) throw std::logic_error("host sample layer");
-            if (!l) entered=ns(a-t_launch);
-            host_samples[l][2]=thread_ns();
-        }
-        auto last_flush = a;
-        uint32_t spins = 0;
-        progress_at("verify window: waiting for the GPU to reach layer", l);"""),
-            ('        if (g_trace) trace_ev("RANG", k, l,',r"""        if (observe) {
-            host_samples[l][0]=ns(b-a);
-            host_samples[l][2]=thread_ns()-host_samples[l][2];
-        }
-        if (g_trace) trace_ev("RANG", k, l,"""),
-            ("        if (!(test_stall && k + 1 == steps)) *flag = want;",r"""        if (!(test_stall && k + 1 == steps)) *flag = want;
-        if (observe) host_samples[received++][1]=ns(Clock::now()-b);"""),
-            ('    trace_ev("SYNC", -1, -1, 0);',r"""    const auto join_cpu=observe?thread_ns():0;
-    const auto joining=observe?Clock::now():Clock::time_point{};
-    trace_ev("SYNC", -1, -1, 0);"""),
-            ("    const Clock::time_point t_done = Clock::now();",r"""    const Clock::time_point t_done = Clock::now();
-    if(observe) {
-        const auto joined=thread_ns();
-        if(received!=40) throw std::logic_error("host sample count");
-        std::fprintf(stderr,"ROWHOSTCUT %d %lld %lld %lld %lld",T,ns(t_done-t_launch),entered,
-                     ns(t_done-joining),joined-join_cpu);
-        for(auto& sample:host_samples) std::fprintf(stderr," %lld %lld %lld",sample[0],sample[1],sample[2]);
-        std::fprintf(stderr,"\n");
-    }"""),
             ("                doorbell_publish_res(xm,",r"""                static const bool direct=[] {
                     auto v=std::getenv("STRATA_ROW_ORDINAL");
                     if (!v) return false;

@@ -40989,3 +40989,14 @@ next. Comparing QSA to the preceding mod 4 class gives about
 1.35 ms T2 and 1.75 ms T3 difference over ten layers, not a
 claim of recoverable gain. Mean join 1.63..1.67 ms is another
 target. Earlier quality, divergence and context holds remain.
+
+##### Notification attribution closure
+
+Verified ed04214056 inputs, recipe and products against
+5275c13135 manifest after 718b4aeb1b. Retired 19 files
+(177088991 bytes) under lock from /tmp/strata-row-engine-gyw9r5ke.
+Restored private controllers. No speed candidate or CSV
+milestone. Keep panel and overlay for short QSA comparison,
+opt reference and unified fallback. Inspect non-batch
+qsa_block_scores, qsa_block_topk and qsa_decode_attn_batch
+paths for the grouped INT8 verifier.
