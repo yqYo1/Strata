@@ -41488,3 +41488,17 @@ at pushed HEAD with STRATA_ROW_OVERLAY=/home/yayoi/.local/share/strata-sycl/mode
 and /usr/bin/python3 -IB bench/sycl/row_int/engine.py followed
 by full HEAD. No change to PP, verification, acceptance
 policy or kernels. Review on failure or after both audits.
+
+##### Replacement drafter audit
+
+fb4a3f898600b020546874dadc3bafacf8d4e715 strata 167420064 cd3ef5e186a1dbade9b02283041c57cc90768690be998fd6171dd878101e9714
+At published controller HEAD set STRATA_ROW_ALT=2 then 0 separately with
+STRATA_ROW_OVERLAY=/home/yayoi/.local/share/strata-sycl/models/qwen4-35b-a3b/Unbound-Q4_K_M/row-mmap-bondn7mq STRATA_ROW_OBSERVER=/tmp/strata-row-engine-9vp10pm1 STRATA_ROW_CAPACITY=common /usr/bin/python3 -IB bench/sycl/row_int/placement.py $(git rev-parse HEAD)
+One independent launch per C++, summary and Japanese in order.
+Same selector precision and settings including confidence 0.4 and
+common arm 3, vary only pack path. Require exact target tokens,
+2488 slots, upload bytes, PP checks, state and per-window policy
+replay. Report acceptance, accepted progress and next-16 absolute
+errors in percentage points for cumulative, recent and exponential
+history. No pooling by vocabulary. Stop on first failure. Diagnostic
+only. Review both packs and build after stop or completion.
