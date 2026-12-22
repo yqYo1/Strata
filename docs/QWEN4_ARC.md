@@ -43100,3 +43100,11 @@ the distinction when comparing placement changes.
 Retain the observer source for the pressure recheck and future
 mixed runs. Recover the build from pinned source, retire this
 binary before the new decode candidate. No inference changes.
+
+##### Process CPU closure
+
+Verified 719fb66a2d recipe, generated sources and inputs
+against 070c7001c8 after faa7e6613b. Retired 19 files
+(177085814 bytes) under lock from /tmp/strata-row-engine-ztl251up.
+Keep panel and overlay for the pressure recheck, opt and
+unified fallback.
