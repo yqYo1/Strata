@@ -170,6 +170,9 @@ def run():
 
 def exercise(paths, baseline, initial, root, fingerprint=None):
     args, child = options()
+    if fingerprint is None:
+        # Ordinary four-cell KV page hashing alone can exceed 60 s at 32K.
+        child["STRATA_WATCHDOG_S"] = "150"
     if fingerprint is False:
         del child["STRATA_STATE_HASH"], child["STRATA_STATE_HASH_GDN"]
     verify()

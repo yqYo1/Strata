@@ -44993,3 +44993,11 @@ ce173709bb failed the smoke extent check. The control returned ROWEND
 after 2 outputs (0.796 ms after last token), so the hash arm did not run.
 Repeat both arms with GEN 2, exactly two identical outputs and L=4098
 on the hash arm. No change to V1, repetition count or other checks.
+
+a2c8fb6f7e smoke passed. Both boots had 2254 MiB free, identical
+outputs and correct hash presence. Control 0.697 ms vs hash 8082.363 ms
+to ROWEND. Linear page-count extrapolation suggests 65 s at 32896
+and 81 s near 41K. Repeat V1 once with the same executable and all
+original checks, extending the diagnostic watchdog to 150 s per step
+only inside V1. Keep the controller deadline, smoke and HTTP unchanged.
+Compare post-token delays against the extrapolation before attribution.
