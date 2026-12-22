@@ -44111,3 +44111,34 @@ against de030fdd18 after 512de1308929eea935c8894e949d59457e222422. Removed 19 fi
 (177089914 bytes) from /tmp/strata-row-engine-c_azuu5a under lock.
 Restored private sources. Keep panel and overlay for
 decode comparisons, opt and unified fallback.
+
+##### Decode pool timeout screen
+
+Use G25's existing idle deadline to test CPU pressure identified
+in PLE. The 20 ms default can spin through a multi-ms gap
+between windows. A 2 ms timeout could free workers during
+draft but delay the next layer. No new pool synchronization.
+Build d3879c346ee15099c93435bc25044eb47832acab strata 167420392 01ed4c33472ff08c9ee5eb915d05878317754091aae6255be9fb84a680df3fbe
+usage_replay 104120 b0f8f452d96fd68870ab94b7fb34f0cb6a230f0057469892ec18c6e2ec00ae7a.
+Pinned panel engine recipe and controller commands
+
+    STRATA_ROW_OVERLAY=/home/yayoi/.local/share/strata-sycl/models/qwen4-35b-a3b/Unbound-Q4_K_M/row-mmap-bondn7mq /usr/bin/python3 -IB bench/sycl/row_int/engine.py $(git rev-parse HEAD)
+    STRATA_ROW_OVERLAY=/home/yayoi/.local/share/strata-sycl/models/qwen4-35b-a3b/Unbound-Q4_K_M/row-mmap-bondn7mq STRATA_ROW_OBSERVER=/tmp/strata-row-engine-tfqhzvxv STRATA_ROW_CAPACITY=common STRATA_ROW_MIXED_AUDIT=1 STRATA_ROW_COMPARE_DECAY=1 STRATA_ROW_USAGE_REPLAY=1 /usr/bin/python3 -IB bench/sycl/row_int/placement.py $(git rev-parse HEAD)
+
+Audit 01 with scalar PLE and grouped slots on both. Arm 0
+leaves STRATA_POOL_SPIN_US unset. Arm 1 supplies 2000 at
+process creation. Both retain process counters. Require all
+four fresh requests to match the PLE scalar output, work,
+window and placement replay checks. Stop on failure.
+Only after audit, prefix STRATA_ROW_MIXED_SPEED=1 on the
+second command. Run independent processes 01 10 10 01 on
+one unchanged host configuration. Compare position means
+and paired wins by process pair. Require lower generation
+and first T through DONE means with at least 3/4 wins each
+at a benefiting position and other positions within 1%.
+PP body, reported PP and direct first T means must stay
+within 1%. Separately assess TG user plus system seconds
+and switches. Even consistent CPU savings alone do not
+advance speed. Preserve all samples. Require replication
+and controlled load testing before default use. No separate
+task-specific settings or change to expert assignment.
