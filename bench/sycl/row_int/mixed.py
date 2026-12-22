@@ -105,15 +105,7 @@ def host_snapshot(pid):
     proc=Path("/proc")/str(pid)
     # Fields after comm begin at state (3). minflt and majflt are 10 and 12.
     fields=(proc/"stat").read_text().rsplit(")",1)[1].split()
-    # Aggregate user already includes guest. Compare system and process
-    # ticks over the same interval, separate from the exact TG CPU clock.
-    total=Path("/proc/stat").read_text().splitlines()[0].split()
-    check(total[0]=="cpu" and os.sysconf("SC_CLK_TCK")==100,"CPU ticks")
-    busy=sum(int(total[i]) for i in (1,2,3,6,7))
-    psi=Path("/proc/pressure/cpu").read_text().splitlines()[0]
-    check(psi.startswith("some "),"CPU PSI")
-    faults=(int(fields[7]),int(fields[9]),busy,int(fields[11])+int(fields[12]),
-            int(psi.split("total=")[1]))
+    faults=(int(fields[7]),int(fields[9]))
     counters={}
     for directory in (proc/"task").iterdir():
         try:
@@ -246,25 +238,20 @@ def run(api,tasks,paths,baseline,folder):
         configs={}
         calibrate=os.getenv("STRATA_ROW_CPU_CONTROL")=="1"
         check(not calibrate or (clean and not host and probe is None),"process control settings")
-        order=(1,0,0,1) if host else (1,0,0,1,0,1,1,0) if clean else (0,1)
+        order=(0,1,1,0,1,0,0,1) if clean and not full else (0,1)
         for arm in ((0,1,1,0) if calibrate else order):
-            check(not calibrate and probe is None,"refill settings")
-            selector=1
+            selector=1 if probe or calibrate else arm
             api.verify()
             check(stamp(paths)==baseline,"assets")
             route=None if clean else folder/"decisions"
-            state={"span":35,"scores":bytes(40960),"captures":[]}
+            state={"span":35 if arm else 1,"scores":bytes(40960),"captures":[]}
             args,child=api.trial(api.PROFILE,tasks[0][1],2447,4,swaps=96,profile_swaps=not clean,
                 profile_time=not clean,pool_mode=4,confidence="0.4",reuse=True,readback=not clean,pv=1 if clean else 2,
                 chunk_case=2,loans={},cap_ple=True,gate=2,report=1 if clean else 2,words=2,upload=2,
                 first_stage=2,extension=0,short=3,empty=7,server=(3,configs,None,1,route,selector),launch_only=True)
             check(child.get("STRATA_ROW_GROUPED_SLOTS")== (None if selector else "0"),"selector")
             check("STRATA_ROW_PROCESS_CPU" not in child,"unexpected process override")
-            check(not any(k in child for k in ("STRATA_REFILL_BLOCKING","STRATA_ROW_REFILL_CONTROL",
-                                                "STRATA_ROW_DEFER_REFILL")),"refill overrides")
-            child["STRATA_ROW_REFILL_CONTROL"]="1"
-            if arm: child["STRATA_ROW_DEFER_REFILL"]="1"
-            observe_cpu=True
+            observe_cpu=not calibrate or arm==1
             if observe_cpu:
                 child["STRATA_ROW_PROCESS_CPU"]="1"
             if probe and (arm or full):
@@ -315,8 +302,6 @@ def run(api,tasks,paths,baseline,folder):
                         err=os.pread(log.fileno(),end-offset,offset)
                         offset=end
                         check(not re.search(rb"validation.*error|checksum mismatch|device lost",err,re.I),"engine")
-                        refill=re.findall(rb"^ROWREFILL .+$",err,re.M)
-                        check(refill==[f"ROWREFILL 1206 {1206*arm} {0 if clean else 1206}".encode()],refill)
                         process_report(err,data,arm,position,observe_cpu)
                         if clean:
                             if host:

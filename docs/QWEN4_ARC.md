@@ -43569,3 +43569,11 @@ assuming that lower CPU time means higher PCIe throughput.
 Keep decode placement and kernels fixed. Separate agent,
 quality, long generation, RESTORE and physical context holds
 remain.
+
+##### Serial handoff closure
+
+Verified d64a25941a inputs, generated sources and G25 recipe
+against 5296eaa158 after 115328de2f. Removed 21 files
+(177388484 bytes) from /tmp/strata-row-engine-f7e_ztxp under lock.
+Restored private sources. Keep panel and overlay for
+handoff staging, opt and unified fallback.
