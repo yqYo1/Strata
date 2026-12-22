@@ -17,7 +17,7 @@ from observe import MODEL, PROFILE, WORK, assets, launch, request
 from run import ROOT, git
 from sweep import OVERLAY, READY, stamp
 
-REV="bf0db5155797701289ddda36e3f200d7d06a1bca"
+REV="719fb66a2d68e9bfe81511e2bb17933e3b0739f8"
 PRODUCTS={
   "elementwise.dp.cpp": [
     56917,
@@ -25,7 +25,7 @@ PRODUCTS={
   ],
   "elementwise.dp.o": [
     345216,
-    "a234b3e5a8da366426beab2dcf1b688344aab80f9dc23e204283a3c5e8bb49db"
+    "c90979388eac9aa9ddbc0ce9a579ca1280dd2ac3bd9c851eacb43c36850c111e"
   ],
   "engine_device.o": [
     330368,
@@ -49,7 +49,7 @@ PRODUCTS={
   ],
   "expert_source.o": [
     477784,
-    "404b1794b22f9c4ae2f8fa70ccc22047af87d6a5c79b09294508d965a6cdb117"
+    "b868e0818602c11424c941e05c0f4c2ffa1abb8d370ae44f5c221c547e5ed13c"
   ],
   "generate.cpp": [
     1021628,
@@ -57,7 +57,7 @@ PRODUCTS={
   ],
   "generate.o": [
     2396032,
-    "b6744eeadef0ae0b93ec1d2e1e22ba431d6d9beecadd6e7d52ace21cc8cc56ed"
+    "77ac8fdab31d79a5c0a5560496e6f93b05eb3a184aaded35f7a41a66184ca7ce"
   ],
   "prefill.cpp": [
     509685,
@@ -65,7 +65,7 @@ PRODUCTS={
   ],
   "prefill.o": [
     1425696,
-    "061a886c8dd6a2a2db601c300ca14feece62d9406186d9005751cb0562e74740"
+    "cc2c883db623dabf0f0b3fda920668208b5f07624bf91d9620369f9eb5a2fc51"
   ],
   "qsa_prompt_attn_esimd.dp.cpp": [
     47880,
@@ -73,11 +73,11 @@ PRODUCTS={
   ],
   "qsa_prompt_attn_esimd.dp.o": [
     724064,
-    "fe16c2faf7845c84a2f51d06d6ba921ac25ef6c85cb05c643e5f32a908703929"
+    "ce6a0a94e69b828defa3e401e95ecb8f770f9a9bc1f44640883de26f1747c054"
   ],
   "strata": [
-    167420936,
-    "b076f916cf799cf174df221e07382fc029f8d11af83b46b9a1fe498f3308ebcb"
+    167420392,
+    "544bb3e745674775fa4acf88175e3b5169b31747fd5bfc3d2a145d2225b2e025"
   ],
   "sweep.o": [
     588704,
@@ -88,12 +88,12 @@ PRODUCTS={
     "b0f8f452d96fd68870ab94b7fb34f0cb6a230f0057469892ec18c6e2ec00ae7a"
   ],
   "verify.cpp": [
-    279978,
-    "bfb4b79bf484ffc477537e34f3f8f53b8a80a3f1d4ccba79322583c2cc342c4d"
+    278750,
+    "8f1bfcedeb80fb55ae671efa4b4eccb0647c6af5e6c87af513e1c5116fe2b97a"
   ],
   "verify.o": [
-    951760,
-    "97934179aee84691bb68af5bacd2ad6d6d308aef50dcd49cae96ca6a6b7756d4"
+    949432,
+    "c1ebd8bb22c052fc626ad2d345df80876b99a95964e0895c5b9d4d6cd033e61c"
   ]
 }
 

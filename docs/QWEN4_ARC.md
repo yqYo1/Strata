@@ -44103,3 +44103,11 @@ suffix of advisor-20261223-*.md in .aget-notes follow.
   race with the next real job. Keep idle time, CPU saved and
   generation latency distinct. Check the layer route and
   preceding request effects independently.
+
+##### Decode PLE closure
+
+Verified bf0db51557 inputs, generated sources and G25 recipe
+against de030fdd18 after 512de1308929eea935c8894e949d59457e222422. Removed 19 files
+(177089914 bytes) from /tmp/strata-row-engine-c_azuu5a under lock.
+Restored private sources. Keep panel and overlay for
+decode comparisons, opt and unified fallback.

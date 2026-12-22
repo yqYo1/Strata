@@ -493,36 +493,6 @@ def sources():
                 }
             } else """+dispatch)]),
         verify:patch(verify,"engine_device.hpp",[
-            ("            if (ple_batch_kv) {\n                try {",r"""            // PLE projections are independent of the serial history update.
-            // Select only in the private decode verifier. Do not change PP.
-            static const int decode_ple=[] {
-                const char* v=std::getenv("STRATA_ROW_DECODE_PLE");
-                if (!v) return -1;
-                if (!row_engine::active() || std::getenv("STRATA_PLE_BATCH") ||
-                    v[0]<'0' || v[0]>'3' || v[1]) throw std::logic_error("decode PLE mode");
-                return v[0]-'0';
-            }();
-            const bool batch_key=decode_ple<0 ? batched : n>1 && (decode_ple&1);
-            const bool batch_value=decode_ple<0 ? batched : n>1 && (decode_ple&2);
-            if (decode_ple>=0) {
-                if (!nkey || pw.key_native_type!=8 || !pw.value_bf16 || !ple_native_bf16_enabled() ||
-                    ple_batch_kv || !ple_key_ || !ple_val_ || !xq_ || pw.pre_key || pw.pre_value)
-                    throw std::logic_error("decode PLE requires Q8_0 key and BF16 value");
-                std::fprintf(stderr,"ROWPLE %d %d %d %d %d\n",int(T),tb,n,int(batch_key),int(batch_value));
-            }
-            if (ple_batch_kv) {
-                try {"""),
-            ("} else if (batched) {\n                try {\n                    if (pw.key_bf16 != nullptr)",
-             """} else if (batch_key || batch_value) {
-                try {
-                    if (batch_key && pw.key_bf16 != nullptr)"""),
-            ("else {\n                        native_quantize_q8_1(ple_ + tb * N,",
-             "else if (batch_key) {\n                        native_quantize_q8_1(ple_ + tb * N,"),
-            ("bf16_gemv_fp32_mmvf_multi(ple_ + tb * N, N, pw.value_bf16,",
-             "if (batch_value) bf16_gemv_fp32_mmvf_multi(ple_ + tb * N, N, pw.value_bf16,"),
-            ("if (batched) { pw.pre_key = ple_key_ + (size_t) t * NG_HC_DIM; pw.pre_value = ple_val_ + t * N; }",
-             """if (batch_key) pw.pre_key = ple_key_ + (size_t) t * NG_HC_DIM;
-                if (batch_value) pw.pre_value = ple_val_ + t * N;"""),
             ("                doorbell_publish_res(xm,",r"""                static const bool direct=[] {
                     auto v=std::getenv("STRATA_ROW_ORDINAL");
                     if (!v) return false;
