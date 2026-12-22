@@ -42233,3 +42233,22 @@ and T3 per process and identical finite attention bits on
 every replay. Require matching PP, outputs, windows, packed
 results, grouped placement, owner, pool and work checks.
 Stop on first error. No timing, review at error or clean plan.
+
+##### Short QSA local fence audit results and speed plan
+
+569a375b3b MIXED PASS. Each process captured 10 layers at each
+width 2 and 3. All finite bit checks and 2944 PP checks per
+request passed. Both orders match on all 56 lines covering
+PP, routes, demand, replay, publication, bonus, Brier, ownership
+and automatic policy counts. Tokens 1805/2892/2791/1805, windows
+235/1109/1139/235. Both settings signatures before adding
+STRATA_ROW_LOCAL were 9fa03e9fc8962c939178e8f533618e62a6f52b4c2876c017ede2433c5b7f0c7e.
+
+Same published invocation plus STRATA_ROW_MIXED_SPEED=1,
+no observers. Independent processes 01101001, same four
+requests. Pair adjacent processes. Stop on guard failure
+including output or work. Finish on speed loss. Require
+lower mean and >=3/4 wins on generation and first T to DONE
+for each prose request, <=1% mean loss on both at both C++
+positions. Mean PP time and direct first T loss <=1% at each
+position. Review on error or after timing. Private comparison.
