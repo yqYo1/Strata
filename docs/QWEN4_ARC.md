@@ -40449,3 +40449,13 @@ stage improvement does not reliably shorten mixed generation.
 Revisit CPU weight traffic and short-window cost with dynamic
 acceptance controls. Preserve prior divergence, replacement
 drafter, context, agent, RESTORE and quality checks.
+
+##### Split rotation closure
+
+Verified a423f978d6 build and inputs against 89102fddb4
+manifest after caaf1759a4. Retired 19 files (177097297 bytes)
+under lock from /tmp/strata-row-engine-eo15y57w. Restored
+private worker and controllers. Indexed all arms by position.
+Keep panel and overlay for short-window CPU service, opt
+reference and unified fallback. Check adjacent width tests
+before further draft policy changes.

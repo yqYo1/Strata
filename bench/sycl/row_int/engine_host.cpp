@@ -1,5 +1,4 @@
 #include "engine_host.hpp"
-#include "rotation.hpp"
 #include "strata/kernels/cpu/expert_layout.hpp"
 #include "strata/kernels/cpu/pool.hpp"
 #include "../../../include/strata/sycl/qwen4_row_decode.hpp"
@@ -142,8 +141,6 @@ static void scheduled(void* data,int i) noexcept {
 struct Columns {
     Batch& batch;
     int slices;
-    int rotation=0;
-    bool audit=false;
     alignas(64) float hidden[3][8][512];
     Columns(Batch& b,int n):batch(b),slices(n) {}
 };
@@ -161,24 +158,6 @@ static Projection slice(Projection p,int index,int slices,int& first) {
     return p;
 }
 
-template<int K>
-static void split_prepare(const Columns& group,const float* x,const float* sign,
-                          float* rotated,int8_t* a,float* step) {
-    const float norm=float(1./std::sqrt(double(K)));
-    if(!(group.rotation & (K==2048 ? 1 : 2))) {
-        decode::decode_prepare(K,x,sign,norm,rotated,a,step);
-        return;
-    }
-    decode_rotation::prepare<K,true,true>(x,sign,norm,rotated,a,step);
-    if(group.audit) {
-        alignas(64) float ref[K],d;
-        alignas(64) int8_t codes[K];
-        decode::decode_prepare(K,x,sign,norm,ref,codes,&d);
-        if(std::memcmp(ref,rotated,sizeof ref) || std::memcmp(codes,a,sizeof codes) ||
-           std::memcmp(&d,step,sizeof d)) throw std::range_error("split rotation mismatch");
-    }
-}
-
 template<int N,bool Down>
 static void columns(Columns& group,int job,int index,int t,decode::Workspace& w) {
     const int layer=group.batch.layer;
@@ -190,8 +169,8 @@ static void columns(Columns& group,int job,int index,int t,decode::Workspace& w)
         auto gate=slice(Layout::projection(blob,layer,0),index,group.slices,first);
         auto up=slice(Layout::projection(blob,layer,1),index,group.slices,first);
         for(int r=0;r<N;++r)
-            split_prepare<2048>(group,static_cast<const float*>(j.nact[t+r]),sign,
-                w.rotated,w.a+r*2048,&w.step[r]);
+            decode::decode_prepare(2048,static_cast<const float*>(j.nact[t+r]),sign,
+                float(1./std::sqrt(2048.)),w.rotated,w.a+r*2048,&w.step[r]);
         decode::project_rows<N>(gate,w,w.gate,w.a,w.step);
         decode::project_rows<N>(up,w,w.up,w.a,w.step);
         for(int i=0;i<N*gate.n;++i)
@@ -201,8 +180,8 @@ static void columns(Columns& group,int job,int index,int t,decode::Workspace& w)
     } else {
         auto down=slice(Layout::projection(blob,layer,2),index,group.slices,first);
         for(int r=0;r<N;++r)
-            split_prepare<512>(group,group.hidden[job][t+r],sign+2048,
-                w.rotated,w.a+r*512,&w.step[r]);
+            decode::decode_prepare(512,group.hidden[job][t+r],sign+2048,
+                float(1./std::sqrt(512.)),w.rotated,w.a+r*512,&w.step[r]);
         float result[N*2048];
         decode::project_rows<N>(down,w,result,w.a,w.step);
         for(int r=0;r<N;++r)
@@ -227,15 +206,6 @@ static void split_columns(cpu::ExpertPool& pool,Batch& batch,int count,bool audi
     // run_range waits for all workers before the hidden transform reads
     // across columns. Both phases must finish before the doorbell advances.
     Columns group{batch,6/count};
-    static const int rotation=[] {
-        const char* v=std::getenv("STRATA_ROW_ROTATION");
-        if(!v) return 0;
-        if(*v<'0' || *v>'3' || v[1]) std::abort();
-        return *v-'0';
-    }();
-    group.rotation=rotation;
-    group.audit=audit;
-    if(audit) std::fprintf(stderr,"ROWSPLIT %d %d %d\n",rotation,batch.layer,count);
     if(audit) {
         std::memset(group.hidden,255,sizeof(group.hidden));
         for(int i=0;i<count;++i)
