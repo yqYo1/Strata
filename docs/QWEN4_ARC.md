@@ -41652,3 +41652,19 @@ same 19 products. Change both output limits to 12288,
 require the original cases prefix. Confirmed both wire
 hashes reproduce on reverting only the output limit.
 Review on first failure or end.
+
+##### Held-out output boundary stop
+
+931e69496f failed first stock cases work gate. 12288 tokens
+without thinking end. SHA256 5281e3aeabf1cf30b63afa73605b728e5cdd2791f2215c3e981c84f1d5745bdc.
+9702 hits, 12082 offers, 2590 windows, 3584439/4695040
+resident/total jobs. PP checks passed. No forecast or speed
+eligibility. Budget 2 in G25 qwen4_decode_budget.hpp handles
+EOS only. generate.cpp counts the full verified prefix while
+the output loop enforces max_new. Final ROWCOST width 8 hits 7,
+four excess rows. Check mode 3 using the same verified build,
+same command at published HEAD plus STRATA_ROW_CAP_CHECK=1.
+Stock cases audit only. Require identical 12288 IDs, width 4
+and three hits at end, contiguous commits and exact counts.
+No answer or performance qualification. Stop on any failure.
+Review before replacing the runaway request for forecasting.
