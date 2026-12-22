@@ -44526,3 +44526,48 @@ branch replay and exit. Stop at the first failure. A missing layer plan
 on the split or long case does not qualify long prefill. This diagnostic
 cannot establish full context, numerical quality, or speed. Keep the
 output limit tests independent. Do not interrupt the running Harbor job.
+
+##### Row-v1 dispatch results and output control status
+
+B570, build 6e6366ec8967594c5f5a7d4c21d6e235d5955a5d,
+controller b4455d6cd0575d34f79c4b4dde94c2dbc46a6715 on feature/sycl.
+The private comparison executable (167420336 bytes, SHA256
+1b66bb4709aede30feb8eccadc21f0b0a5b9f4a7085822820acf8613f0d75a37)
+and generated inputs matched readiness.py. Run with STRATA_ROW_OBSERVER
+pointing at the build and STRATA_ROW_OVERLAY at the pinned Unbound overlay,
+using /usr/bin/python3 -IB bench/sycl/row_int/readiness.py HEAD_SHA.
+READY 1048576, all 16 cases passed, clean exit. Numeric labels count
+prefix tokens before the final decode input. Through 2048 all used
+verify, from 2049 all used layer. Split and replay used layer [0,4097)
+then verify [4097,4162). Branch restored 4097 and ran just the latter.
+Cold-branch used verify [0,8). Each sweep covered all 40 layers.
+Replay and branch produced the same eight greedy IDs.
+
+```
+1 reuse 0 sweeps 0 ids [2129,1767,1,198,1,16,15,15]
+64 reuse 0 sweeps 0 ids [387,17,782,21,16622,25,198,320]
+65 reuse 0 sweeps 0 ids [25,198,320,256,220,16,13,8625]
+2047 reuse 0 sweeps 0 ids [524,958,279,1412,13513,13,1061,1970]
+2048 reuse 0 sweeps 0 ids [958,279,1412,1970,13,198,262,561]
+2049 reuse 0 sweeps 1 ids [279,1412,1970,13,198,262,1394,1189]
+4095 reuse 0 sweeps 1 ids [348,220,16,15,17,19,13,15]
+4096 reuse 0 sweeps 1 ids [220,16,15,17,19,13,15,5722]
+4097 reuse 0 sweeps 1 ids [16,15,17,19,13,15,5722,198]
+32767 reuse 0 sweeps 4 ids [1919,369,264,3349,351,992,42903,5404]
+32768 reuse 0 sweeps 4 ids [59987,411,42903,1970,13,198,198,198]
+32769 reuse 0 sweeps 5 ids [411,42903,1970,13,198,74455,198,248068]
+split reuse 0 sweeps 1 ids [11,321,279,1118,1957,303,411,2313]
+branch reuse 4097 sweeps 0 ids [198,320,3067,47101,11,321,279,1118]
+cold-branch reuse 0 sweeps 0 ids [198,464,7586,198,464,7586,19294,430]
+replay reuse 0 sweeps 1 ids [198,320,3067,47101,11,321,279,1118]
+ROUTE COVERAGE PASS
+```
+
+Keep this comparison for physical 1M tail, streaming KV, and matched
+cross-route checks. No speed or long-generation qualification.
+ThinkingBudget and MaxTokens passed 37/37 on the shared server and
+42/42 on a temporary G25 server copy with patch 09. The 0178-opt
+CLI flags described above require the feature/sycl source recipe
+including patches 07 and 09. Hold that recipe and CLI on feature/sycl
+until native integration and strict phase boundaries are verified.
+The main 0178-opt recipe and the idle Q4_K_M survey remain unchanged.
