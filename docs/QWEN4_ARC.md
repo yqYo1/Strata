@@ -44296,3 +44296,11 @@ timestamps, not from the process CPU clock.
     pi04b 9 11559 11559 0 1182 9832.9 16394.6 833 965 9.86 stop 1919.73
     pi04b 10 13350 13350 0 844 10807.5 12001.1 573 687 10.839 stop 1996.32
     pi04b 11 14463 14463 0 613 11416.3 8198.2 447 514 11.441 stop 2050.99
+
+Pilot closure. Reconciled all 25 calls against task totals
+and official reward records. Retired the session key, relays,
+server, trial directories and logs. Keep Harbor venv, quiet
+Compose provider and unmodified tasks in /tmp/strata-harbor-9c4RmEtM
+for the matched cache-on pilot, review after that comparison.
+Retain the G25 panel for it. The worker timeout speed screen
+remains separate on feature/sycl with its original build.
