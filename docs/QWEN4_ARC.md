@@ -44724,3 +44724,36 @@ state 32768 32767 32768 fc62f9777ab06155 df472517ff4bcd4a f960985611822899 dc153
 physical reuse 32751 routes [] sweeps 0 ids [320, 10977, 279, 10125, 6297, 579, 35160, 25165]
 state 32752 32751 32759 e633945b2486dbf2 de8aa6ae6b8aee67 3f940ae6dbe19655 2247b9569dd263b7 9c6bf1291494b816 579,35160
 ```
+
+##### Physical row replay at 262144
+
+Controller 2f31b1c877964a157ae4b0dac1fd125618c2412d on feature/sycl.
+Gate build 1e398e99bb. Exit 0. Both processes rejected normal
+GEN at capacity. All nine FILL extents matched the original on
+warm and fresh RESTORE, including all 30 GDN layer checks.
+The independent eight-output requests had draft offers and
+matched in IDs and live state. Snapshot removed on exit.
+Counts and hashes below show input, free MiB, first read,
+saved bytes and SHA256, then each extent once (input, resume,
+live, GDN, PLE, index tail, pooled, KV, previous PLE IDs).
+Last two lines apply to both generation replays. No speed claim.
+
+```
+input 615414c9cc06196b2241ece0616e72000b8d223ed396b39f6bf15f40925992dd
+ready 262144 3422
+saved 1979772244 9678f022a142972ce9a520b5b9526e20f2179ec3ec4060f6f2981a48a924edbf
+ready 262144 3422
+physical reuse 0 routes [(0, 262126, b'layer')] sweeps 32 ids [13]
+state 262127 0 262127 2e7c79612a9be823 6f27841fa450bae2 8479647ff91d6306 c267d1436280985e a5c4f5dc804b1e9e 42903,1970
+state 262136 262127 262136 d200a0751acfffa9 5d017f93b6a28630 b1819136a34ae0d0 8cd7d6478a3b05da 74a980bd99886f07 88150,6251
+state 262137 262136 262137 233b769206a4dd14 a9d264cdd92ca123 3261f25cbf8f588b 8cd7d6478a3b05da 69ea1f53daba451a 6251,1
+state 262138 262137 262138 daaa03d54dc04ca4 92e647aeb317a21e 26ed700671876bfd 8cd7d6478a3b05da b561f2c9eae04011 1,198
+state 262139 262138 262139 6ade6216e47849b8 cdeededac799b167 ed56175badb83e72 8cd7d6478a3b05da 2d5a23a108849d03 198,1389
+state 262140 262139 262140 970a342c2ccdc351 8d3e6056a92cac11 ed56175badb83e72 60a5bdaaf156ca17 7e15ed996e54bdd1 1389,30715
+state 262141 262140 262141 4c32e587801547d7 ba39f15de0555ec4 87e5d1fd6006403b 60a5bdaaf156ca17 a9d35e920cfd2ce5 30715,1123
+state 262142 262141 262142 1d56d420d0cc35e6 50e551661246c2ee 4794d22078058dc7 60a5bdaaf156ca17 cb71f1c2d9ba6af8 1123,74145
+state 262143 262142 262143 99c4b22e04c7ce0b 403e1ca2692da0f5 cff1711f48609bff 60a5bdaaf156ca17 bbe75681229e2ca9 74145,51765
+state 262144 262143 262144 eecc0849d7abbdb2 8d8b300921cc9d3e cff1711f48609bff 21f5ed5290fb2082 8437d9f6f0e486f6 51765,10362
+physical reuse 262127 routes [] sweeps 0 ids [198, 1032, 328, 1929, 697, 765, 7244, 6251]
+state 262128 262127 262135 6242d27e81b8a48c e20b87dd28d3a76d f128c315f2d32b52 28c39ae0ffe09d61 0ecfe7962abc1322 765,7244
+```
