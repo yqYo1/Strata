@@ -40831,3 +40831,21 @@ extra readback in overhead. No physical kernel time claim.
 Build all private translation units via engine.py at published
 HEAD with same panel, toolchain and overlay. Retain for off/on
 mixed observation and review at error or completion.
+
+##### Sparse serial graph comparison
+
+Build debcba6549a426885a013ca795f0e921fdd75e7c strata 167420120 8b4d552a9c3f0a7d5da4748b6c6d7e093234c2a5e164e8defddbb60de9de3f06
+usage_replay 104120 b0f8f452d96fd68870ab94b7fb34f0cb6a230f0057469892ec18c6e2ec00ae7a.
+Published HEAD STRATA_ROW_MIXED_SPEED=1 STRATA_ROW_MIXED_AUDIT=1 STRATA_ROW_OVERLAY=/home/yayoi/.local/share/strata-sycl/models/qwen4-35b-a3b/Unbound-Q4_K_M/row-mmap-bondn7mq STRATA_ROW_OBSERVER=/tmp/strata-row-engine-z_xl7070 STRATA_ROW_CAPACITY=common STRATA_ROW_COMPARE_DECAY=1 STRATA_ROW_USAGE_REPLAY=1 /usr/bin/python3 -IB bench/sycl/row_int/placement.py $(git rev-parse HEAD).
+Independent processes 0110 off/on, four fresh 32769 requests
+each in mixed order. Keep current shared execution setting
+(ROWPATH expects fork off in this serial configuration).
+Stop on output, work, graph path, clock record, zero, reversal
+or width count failure. T2/3 counts per e7301df89a. Separate
+host bracket failure or CPU return lag >50 us from ties. For
+attribution require >=95% valid per prose width and process,
+mean generation time within 5% per position, else exploratory.
+Require same direction across runs for any ordering claim.
+Report mean and median paired intervals without adding nested
+work. Include clocks on both sides of host pool. No throughput
+or hardware saturation claim. Review at error or completion.

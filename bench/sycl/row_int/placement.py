@@ -17,7 +17,7 @@ from observe import MODEL, PROFILE, WORK, assets, launch, request
 from run import ROOT, git
 from sweep import OVERLAY, READY, stamp
 
-REV="2ff82e1a2191c489fa26f7cc0701af420ec685f1"
+REV="debcba6549a426885a013ca795f0e921fdd75e7c"
 PRODUCTS={
   "elementwise.dp.cpp": [
     56917,
@@ -25,11 +25,11 @@ PRODUCTS={
   ],
   "elementwise.dp.o": [
     345216,
-    "83a1ccfababa9914ac3261ae1e1303957c11d1bb0b9a2361c61fcc0d98273f77"
+    "c3ff2c91fb002b2a603d0efdd01e04daf816d6c9dcea27315d605c0e9eb47ee4"
   ],
   "engine_device.o": [
-    330368,
-    "b900e8ae989d825e1ed7c2a6835969df791935b493801efa1f113114834a3a94"
+    330536,
+    "896377a6768d6aff5ecb4a3bc3cca0e4717ccc955a1828632598e50abb9c73ee"
   ],
   "engine_host.o": [
     96200,
@@ -49,7 +49,7 @@ PRODUCTS={
   ],
   "expert_source.o": [
     477784,
-    "30614c57928c01c6bd7665d7a4cc23aa6d63f70cce6ce94772030b4bef81ca62"
+    "cbd9ff07e4a6f04a9b4170d735e4c0f26db886171b57d81ab0f81a3a720074b4"
   ],
   "generate.cpp": [
     1021339,
@@ -57,7 +57,7 @@ PRODUCTS={
   ],
   "generate.o": [
     2392024,
-    "c5566e56741c7720fcdf309e1da8574188cd3cecc78affcc46bfd07881a95041"
+    "9e754adcc9b6fa457e178ddcbda27ceb82f9fb0e7b17a983a70cc7d723d4e89e"
   ],
   "prefill.cpp": [
     509685,
@@ -65,7 +65,7 @@ PRODUCTS={
   ],
   "prefill.o": [
     1425696,
-    "14f0d75bacf2c8cf27c9c77f9fde29ccf53dc70b234c20bfeee4cf756e317b03"
+    "cce981972fcc31d482ab3fc130c1d15c5fe938c1ec84e756b6f1c91df6bcd1d5"
   ],
   "qsa_prompt_attn_esimd.dp.cpp": [
     47880,
@@ -73,11 +73,11 @@ PRODUCTS={
   ],
   "qsa_prompt_attn_esimd.dp.o": [
     724064,
-    "35109acc0d3188d66ed6caf2f8195b3c0d3cd0cb6da9a6551aa9574e1288c2b4"
+    "34f62af4e6a1dba9e0ec433205d7b43b5d7efa7e0c6cbf1a241e63a6f388d351"
   ],
   "strata": [
-    167420064,
-    "9356c9a57d05188a5bc9d8e4b33272a24dd33746dceb23ff5d2eaf6145566ab4"
+    167420120,
+    "8b4d552a9c3f0a7d5da4748b6c6d7e093234c2a5e164e8defddbb60de9de3f06"
   ],
   "sweep.o": [
     588704,
@@ -88,12 +88,12 @@ PRODUCTS={
     "b0f8f452d96fd68870ab94b7fb34f0cb6a230f0057469892ec18c6e2ec00ae7a"
   ],
   "verify.cpp": [
-    278750,
-    "8f1bfcedeb80fb55ae671efa4b4eccb0647c6af5e6c87af513e1c5116fe2b97a"
+    280255,
+    "263b49d86940744615918e3612595bcdb4118628378005b04faa98272d44cb4a"
   ],
   "verify.o": [
-    949432,
-    "5fa403a9361d4a8e2a9bbc40129c8475f10c9f06f94e19e410d7e2a9e1aa6aa2"
+    952760,
+    "b75ff2a9aaa5b71c676e50638ac52417e230e987ebe34ce6314687a903d29083"
   ]
 }
 
@@ -319,7 +319,9 @@ def trial(profile,wire,cache=None,adapt=0,audit=False,native=False,swaps=96,prof
     if server is not None:
         arm,configs,alternate,ordinal,record_path,adaptive=server
         grouped_trial=os.getenv("STRATA_ROW_USAGE_REPLAY")=="1"
-        if not (grouped_trial and adaptive):
+        if launch_only and adaptive:
+            child["STRATA_ROW_SPARSE_CLOCK"]="1"
+        if not (grouped_trial and (adaptive or launch_only)):
             child["STRATA_ROW_GROUPED_SLOTS"]="0"
         if launch_only:
             child["STRATA_ROW_MIXED_AUDIT"]="1"
