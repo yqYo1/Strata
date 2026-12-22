@@ -45074,3 +45074,11 @@ both processes retain >=97% of contiguous bandwidth and add <=250 us
 submission per layer. Use 32 to bound fragmentation separately by the
 same rule. No inference or traffic overlap claim. Keep individual clean
 samples, retire fixture executable after analysis.
+
+3baa8ef66e product 125880 B SHA256
+5048d2a0d973241b5ec65ab37327e76cf9d6c0af62a12e268b719114bdf4533b.
+Small trace passed, full validation process exited zero but controller
+rejected samples before printing. The chained upper bound was 10000 us,
+requiring >47 GB/s, outside PCIe capacity. No clean phases ran. Convert
+submit us to ms before the 10000 ms sanity bound and print rows first.
+Repeat once from build with all prior performance and safety gates.
