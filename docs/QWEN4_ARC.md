@@ -44503,3 +44503,226 @@ layer predicts 529 spans instead of 40 packed transfers. Compare
 direct copies from the existing per-layer host USM slabs after
 qualification. Preserve the original resident pointers and byte
 readback oracle, include enqueue overhead and check TG separately.
+
+##### Independent limits at parser boundaries
+
+Before native measurements, run ThinkingBudget, ForcedToolChoice and
+MaxTokens on both the shared service and the isolated G25 service
+with patch 09. Require all tests, including streamed Japanese,
+partial UTF-8, partially buffered tags and forced call openings.
+For an explicit answer budget (including zero) the Qwen XML parser
+must stop sampling reasoning at its cap. Omit any unfinished bytes
+from the continuation, keep the sampled count and inject just the
+protocol delimiter. Charge an injected forced tool opening to the
+answer. A tool opening already supplied in the input remains input.
+No change to the ordinary legacy wrap-up for omitted answer limits.
+Stop on any service failure. Hold native deployment and comparisons
+until the actual engine continuation and cache accounting are checked.
+
+##### Physical row-v1 replay gate
+
+Use bench/sycl/row_context.py on the retained 6e6366ec89 objects.
+Source basis is the independently maintained row engine, G25 Niko
+SYCL with the fork's existing test-only STRATA_Q4_CONTEXT_GATE,
+and the local session protocol checks at 6e812a9261. No external
+code. Build only the private generator with that define and relink
+in engine.py order. No shared definitions change. Its only other
+conditional code is a constexpr test in qwen4_decode_budget.hpp
+included by this generator alone. Keep this companion until replay
+finishes, then review both manifests before retiring the comparison.
+The G25 fallback remains in use by the isolated Harbor survey.
+
+Use STRATA_ROW_OBSERVER and STRATA_ROW_OVERLAY as above, with
+STRATA_ROW_EXTENT=build /usr/bin/python3 -IB bench/sycl/row_context.py
+HEAD_SHA. Pin both outputs before supplying STRATA_ROW_GATE and
+running sizes 32768, 262144, 1048576 in order via STRATA_ROW_EXTENT.
+Require the prior size to pass before advancing. Use the same NVFP4
+streaming path at all sizes, 20480 VRAM cells, no adaptive placement.
+Require 512 MiB free after startup, 48 GiB available RAM before
+each process (62 at 1M), 24 GiB free storage, one temporary snapshot
+up to 14 GiB, at most 64 MiB log per process and aggregate timeouts
+1800, 5400, 21600 seconds. Stop on fault, timeout or failed check.
+
+Require a full-length GEN refusal. Generate one ID at N-17, save,
+fill N-8 through N inclusively using FILL one extent at a time.
+Verify no output escapes and every live length, exact reuse and
+fresh read count. Repeat after RESTORE and again after fresh-process
+RESTORE. Require matching live KV, GDN, PLE including previous IDs,
+index tail and completed pooled index hashes across all three passes.
+Exclude stale storage, draft ring and unused pooled spare. Restore
+and require ordinary eight-token generation with actual draft offers
+in both processes. This does not validate draft ring parity, HTTP
+session sharing, task quality or performance. Preserve hashes and
+counts with the decision before attempting clean comparisons.
+
+##### Physical gate admission correction
+
+Private build 1e398e99bb, generator and executable pinned in
+2e468e2f6a. Controller 2e468e2f6a failed at 32768 on input
+85619e3df4860d8f206ca9f1f6cce16f75b7a04c701c1617f849c10877b25aa0.
+3130 MiB free, RESUME 0, verify [0,32750), zero sweeps, first ID 271,
+then "fresh layer work" failed. No SAVE or FILL. The generator line
+2580 defaults to disabling borrowing through 32768. The startup log
+confirmed own buffers, which leave the row path with no loan and
+therefore verifier-only reads. No long prompt claim for this route.
+
+Repeat from 32768 with explicit --prefill-borrow on the private
+B570 worker for every size. Same executable, fixtures, thresholds,
+order, prior-size and stop conditions. Require layer work and reject
+fallback as before. Preserve this choice internally when wiring row
+launches. It is independent of user task or vocabulary.
+
+##### Physical row replay at 32768
+
+Controller f4bf67a212e088e445923b8325724d438ddeb24f on feature/sycl.
+Gate build 1e398e99bb. Exit 0. Both processes rejected normal
+GEN at capacity. All nine FILL extents matched the original on
+warm and fresh RESTORE, including all 30 GDN layer checks.
+The independent eight-output requests had draft offers and
+matched in IDs and live state. Snapshot removed on exit.
+Counts and hashes below show input, free MiB, first read,
+saved bytes and SHA256, then each extent once (input, resume,
+live, GDN, PLE, index tail, pooled, KV, previous PLE IDs).
+Last two lines apply to both generation replays. No speed claim.
+
+```
+input 85619e3df4860d8f206ca9f1f6cce16f75b7a04c701c1617f849c10877b25aa0
+ready 32768 3783
+saved 363130196 0082e19450715b825b07f7e96a96e11bce48b056bb678f912f5c6dee0c70eae6
+ready 32768 3783
+physical reuse 0 routes [(0, 32750, b'layer')] sweeps 4 ids [271]
+state 32751 0 32751 eb82da840133c200 20d041a6d1590877 a9002f95f353513d 3adbce155ff4df14 ab191ccc8c3f5231 434,4325
+state 32760 32751 32760 7c7160d9491181eb 9ddb0b25c2d4d656 e59405e66cd4c89f bdd5b3572d0e34b3 c4d583ede82d55b8 653,16
+state 32761 32760 32761 3728749cdbfe018b 48f2d872caa0ea62 69788367560e5040 bdd5b3572d0e34b3 8dc61410bb4b2716 16,198
+state 32762 32761 32762 e8091254ed697148 cf9ff61e1f587120 b5003eca42398282 bdd5b3572d0e34b3 4009c8210e16694f 198,198
+state 32763 32762 32763 9c7cfe38d008b7dd 8cd645e15cb32fd3 6e4913c1c330b18b bdd5b3572d0e34b3 304978b5051acf39 198,74455
+state 32764 32763 32764 0b9fd26b0e0f9d74 2cf5202fb0e26eda 6e4913c1c330b18b 59a6f60604f072ca 9e8910d1df99924f 74455,198
+state 32765 32764 32765 7d3c6cbd39b4a52b 3e1997a4498f1fac 48ea83123fde251a 59a6f60604f072ca f9627a0b06818a3c 198,198
+state 32766 32765 32766 7a01f819156c00b8 23805397b9c44ce5 a2b74eec95c84253 59a6f60604f072ca 334efbf5b2abf467 198,846
+state 32767 32766 32767 dc44ad983c14f6c5 8ce28cb6d1659d76 f960985611822899 59a6f60604f072ca f9476c65613e3897 846,198
+state 32768 32767 32768 fc62f9777ab06155 df472517ff4bcd4a f960985611822899 dc153bc8a2095e12 3b46c20429856a2a 198,5328
+physical reuse 32751 routes [] sweeps 0 ids [320, 10977, 279, 10125, 6297, 579, 35160, 25165]
+state 32752 32751 32759 e633945b2486dbf2 de8aa6ae6b8aee67 3f940ae6dbe19655 2247b9569dd263b7 9c6bf1291494b816 579,35160
+```
+
+##### Physical row replay at 262144
+
+Controller 2f31b1c877964a157ae4b0dac1fd125618c2412d on feature/sycl.
+Gate build 1e398e99bb. Exit 0. Both processes rejected normal
+GEN at capacity. All nine FILL extents matched the original on
+warm and fresh RESTORE, including all 30 GDN layer checks.
+The independent eight-output requests had draft offers and
+matched in IDs and live state. Snapshot removed on exit.
+Counts and hashes below show input, free MiB, first read,
+saved bytes and SHA256, then each extent once (input, resume,
+live, GDN, PLE, index tail, pooled, KV, previous PLE IDs).
+Last two lines apply to both generation replays. No speed claim.
+
+```
+input 615414c9cc06196b2241ece0616e72000b8d223ed396b39f6bf15f40925992dd
+ready 262144 3422
+saved 1979772244 9678f022a142972ce9a520b5b9526e20f2179ec3ec4060f6f2981a48a924edbf
+ready 262144 3422
+physical reuse 0 routes [(0, 262126, b'layer')] sweeps 32 ids [13]
+state 262127 0 262127 2e7c79612a9be823 6f27841fa450bae2 8479647ff91d6306 c267d1436280985e a5c4f5dc804b1e9e 42903,1970
+state 262136 262127 262136 d200a0751acfffa9 5d017f93b6a28630 b1819136a34ae0d0 8cd7d6478a3b05da 74a980bd99886f07 88150,6251
+state 262137 262136 262137 233b769206a4dd14 a9d264cdd92ca123 3261f25cbf8f588b 8cd7d6478a3b05da 69ea1f53daba451a 6251,1
+state 262138 262137 262138 daaa03d54dc04ca4 92e647aeb317a21e 26ed700671876bfd 8cd7d6478a3b05da b561f2c9eae04011 1,198
+state 262139 262138 262139 6ade6216e47849b8 cdeededac799b167 ed56175badb83e72 8cd7d6478a3b05da 2d5a23a108849d03 198,1389
+state 262140 262139 262140 970a342c2ccdc351 8d3e6056a92cac11 ed56175badb83e72 60a5bdaaf156ca17 7e15ed996e54bdd1 1389,30715
+state 262141 262140 262141 4c32e587801547d7 ba39f15de0555ec4 87e5d1fd6006403b 60a5bdaaf156ca17 a9d35e920cfd2ce5 30715,1123
+state 262142 262141 262142 1d56d420d0cc35e6 50e551661246c2ee 4794d22078058dc7 60a5bdaaf156ca17 cb71f1c2d9ba6af8 1123,74145
+state 262143 262142 262143 99c4b22e04c7ce0b 403e1ca2692da0f5 cff1711f48609bff 60a5bdaaf156ca17 bbe75681229e2ca9 74145,51765
+state 262144 262143 262144 eecc0849d7abbdb2 8d8b300921cc9d3e cff1711f48609bff 21f5ed5290fb2082 8437d9f6f0e486f6 51765,10362
+physical reuse 262127 routes [] sweeps 0 ids [198, 1032, 328, 1929, 697, 765, 7244, 6251]
+state 262128 262127 262135 6242d27e81b8a48c e20b87dd28d3a76d f128c315f2d32b52 28c39ae0ffe09d61 0ecfe7962abc1322 765,7244
+```
+
+##### Physical row replay at 1048576
+
+Controller a90943f69adfec7466792d112d36ef93e2f4ab5c on feature/sycl.
+Gate build 1e398e99bb. Exit 0. Both processes rejected normal
+GEN at capacity. All nine FILL extents matched the original on
+warm and fresh RESTORE, including all 30 GDN layer checks.
+The independent eight-output requests had draft offers and
+matched in IDs. Live extents differed. Snapshot removed on exit.
+Counts and hashes below show input, free MiB, first read,
+saved bytes and SHA256, then each extent once (input, resume,
+live, GDN, PLE, index tail, pooled, KV, previous PLE IDs).
+Last three lines give their common output and warm then fresh states. No speed claim.
+
+```
+input 2b46f18c1fd0fe915ed503fa43e6559fb98b8dce1cc22a2560c3b4b77b6d9a9e
+ready 1048576 2252
+saved 7522544980 bdf621237482886f656bd66044b0a36abbf2932b103b5e08b89a386a81fdc8c1
+ready 1048576 2253
+physical reuse 0 routes [(0, 1048558, b'layer')] sweeps 128 ids [198]
+state 1048559 0 1048559 79f502600b7a41a0 88d32acbf20eddc6 f8afd0acb6f3a84c e04fb52054bf6afb 9c44b66d8e108ee0 13,101
+state 1048568 1048559 1048568 77607a192c044e5d a1a66aad22a4c152 a5af6801b406922a 697452524d303ddb e0fe8af556bf0439 102,102
+state 1048569 1048568 1048569 f5ccc5cfa438e579 1336e280c869c643 48a328199f99d44f 697452524d303ddb c6895b57ec4c4c06 102,102
+state 1048570 1048569 1048570 4c79bca9586767f9 f142f81eca70af3d 4afb49b28a55652e 697452524d303ddb 9379eafd59de4ddd 102,102
+state 1048571 1048570 1048571 eba86617f314cd1b f25ce4138d0b8c15 f3d41ca6226e3be4 697452524d303ddb d0673c4d5e9d325e 102,102
+state 1048572 1048571 1048572 aa0d24ac06643d52 a6779b41a91841db f3d41ca6226e3be4 b6854438170d7477 a918a0e828994c47 102,102
+state 1048573 1048572 1048573 00fe31a14e348a9f de3327a5e821680a 26630349f35b7702 b6854438170d7477 0b202de9a3bab15e 102,102
+state 1048574 1048573 1048574 5646bed369624530 45468e6a23383d47 2fba4cf698dd197f b6854438170d7477 f25a43330828d3f1 102,102
+state 1048575 1048574 1048575 66b18cf9c3805901 b9e9eba1d8611860 66dfd9ee5b7f5225 b6854438170d7477 5a86318a50a352e1 102,102
+state 1048576 1048575 1048576 8fddbd6441d3a83a fbea992bead68529 66dfd9ee5b7f5225 9b4afca3bd15779c 5d49661ea9126fbd 102,102
+physical reuse 1048559 routes [] sweeps 0 ids [320, 19481, 3559, 424, 369, 264, 3566, 26]
+state 1048560 1048559 1048568 f8fad826d74c1917 2e8eb6d95656daf1 ccffe4ffeb7e580a e815d53ccaf7164d 82aa380691b21ed5 3566,26
+state 1048560 1048559 1048567 5c69d06f0f6945b4 3e64b447ccf673ec ccffe4ffeb7e580a af97fd7347388421 72208aa5a31887b0 264,3566
+```
+
+##### Output control checks and decode boundary discrepancy
+
+At 1e398e99bb the virtual environment under ~/.local/share/strata-sycl
+ran python -B -m unittest on serve.test_server.ThinkingBudget,
+serve.test_server.MaxTokens and serve.test_server.ForcedToolChoice.
+G25 temporary terminal/serve with patch 09 applied passed 65/65 in
+32.302 s. The shared checkout passed 58/58 in 29.436 s. Both used
+the test engine. Real HTTP generation, long independent limits and
+ordinary cache continuation still require validation. Keep patch 09
+on feature/sycl for the G25 source it targets.
+
+
+The original gate passed its declared FILL and draft-offer checks.
+Do not adopt the observed GEN state. With a prompt of 1048560,
+eight outputs consume the last prompt ID and seven output IDs,
+so the expected live length is 1048567. Warm included the eighth
+ID (26), fresh ended with 3566. Hashing these different extents
+cannot diagnose a floating point discrepancy. The prior controller
+omitted the serial budget used by row_int/placement.py. At default
+mode zero, Budget::constrain returns without clipping. The generator
+appends all a+1 verified inputs before its output loop enforces
+max_new (generated source a0162fd4152e lines 13789-13799). This
+explains how overcommit is possible. The earlier trace did not
+capture window widths or establish which draft history caused it.
+
+Recheck the same physical fixtures at 32768, 262144 and 1048576
+in order, stopping on the first failed gate. Keep the previous
+resource limits and all FILL checks. Use the existing serial
+budget 3 for both processes, as in the placement trial. Enable
+window trace only for attribution. Require startup confirmation,
+width within remaining output, exact positions, accepted and
+offered totals, live length prompt + outputs - 1, identical IDs
+and target state including all layer hashes across processes.
+The fixture requires length termination without EOS. Draft widths
+may differ. Keep /tmp/strata-row-gate-7hi3u0qf and the retained
+row objects for this comparison and review retirement on closure.
+No speed measurement. Native server adoption remains pending.
+
+##### Reviewed decision support for the next row checks
+
+Local advisor notes of December 23, reviewed against source. These
+are unmeasured proposals. No code imported.
+
+|Task|SHA256 prefix|Decision|
+|---|---|---|
+|weak-policy-09|5a82d6932e3c|Measure joint prefix hits above 0.4 by width before adjusting any threshold.|
+|long-pp-10|f3fe89dbdee1|Separate staging, index scoring and selection over long windows.|
+|short-pp-11|167ed4ea008c|Compare single chunk PP at the observed crossover and preserve TG.|
+|session-id-12|aa65de38baab|Bind the overlay signs, manifest and arithmetic settings to saved sessions.|
+|selector-13|0dc9244b0155|Confirm actual dispatch. Long XMX scoring requires disabling the GEMM override. Streamed counts need separate diagnostics.|
+|row-api-14|1e64f8f3a10f|Check effective child arguments and remove audit-only protocol output before HTTP.|
+|row-reloan-15|23614f6d59f6|Check pending exchange at DONE, loan return after STOP and refilled bytes.|
+|draft-lineage-16|92c6c7af6acb|Test equal text with changed control vectors. Matching target state does not cover drafter history.|
+|row-span-17|5646613b0ba6|Check host USM allocation and extent before any direct span. Keep the staged path for mapped inputs.|
