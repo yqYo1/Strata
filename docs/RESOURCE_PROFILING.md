@@ -4,6 +4,20 @@ Measure which resource limits the dependency path before selecting an optimizati
 Stage times alone do not identify PCIe, RAM, VRAM, matrix arithmetic, local memory,
 synchronization or CPU submission as the limiting resource.
 
+Measure the engine process across all threads, including helpers. Take monotonic
+wall and process user/system CPU snapshots at request phase boundaries (Linux
+`getrusage(RUSAGE_SELF)`). Keep prefill body, restoration of decode placement,
+other handoff work and decode disjoint. Reconcile against the original timers
+and state which intervals they include. Validate coverage and observer cost
+against matched controls. Flag missing counters rather than substituting zero.
+
+Divide user plus system CPU time by elapsed time for average cores scheduled.
+This includes polling and parallel work. Never subtract it from wall time to
+estimate waiting. Compare identical work and placement with per-thread runnable
+delay, CPU inside GPU waits, context switches and concurrent system load before
+assigning a slowdown to another application. Keep slower samples in the record.
+Do not feed one phase's counters into the other phase's tuning decisions.
+
 For each fixed long-input case, record source/binary/runtime/driver, actual tokens,
 chunk/context, precision, KV format, placement and effective pre-exec environment.
 Use the official benchmark workload and keep instrumented profiles separate from

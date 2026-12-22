@@ -449,6 +449,11 @@ integration and testing.
   the actual layer operations, tensor shapes, precision and data movement.
   Device-specific compiler flags and binaries are allowed for this PC; record
   them with the measured source and build recipe.
+- For engine timings record process-wide user and system CPU deltas alongside
+  elapsed time separately for prefill, handoff and decode. Keep phase selection,
+  metrics and adoption independent. Identify any handoff already included in
+  reported PP or TG. Check runnable delay and matched work before attributing
+  slowdowns to competing applications. See [resource profiling](docs/RESOURCE_PROFILING.md).
 - For host-side attribution, use disjoint accounting regions and report CPU
   time inside GPU waits, transfer preparation, submission and unclassified
   time separately. Check nesting, completeness and exception/error counts;
