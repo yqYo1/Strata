@@ -1,4 +1,5 @@
 """Validate serial row-v1 request transitions in one persistent server."""
+import csv, datetime, json, math, statistics
 import hashlib
 import os
 import re
@@ -9,6 +10,115 @@ import time
 from pathlib import Path
 from capture import SOURCE, check
 from sweep import stamp
+
+
+SMI = Path("/usr/bin/xpu-smi")
+SHA = "69f232bdabc7c786464103f5217d30ceea5b24a8a3cd11bdc116095b90cf0cc5"
+BDF = "0000:05:00.0"
+FIELDS = ["clocks.current.graphics","clocks.current.memory","memory.read.bandwidth",
+          "memory.write.bandwidth","utilization.gpu","power.draw","clocks.throttle.reason"]
+REASON = FIELDS[-1]
+COUNT = 220
+NS = 1_000_000_000
+
+
+def identity():
+    check(os.geteuid() != 0 and SMI.stat().st_size == 1965472 and hashlib.sha256(SMI.read_bytes()).hexdigest() == SHA,
+            "unexpected user or sampler")
+
+
+def offset():
+    a = time.monotonic_ns()
+    epoch = time.time_ns()
+    b = time.monotonic_ns()
+    check(b - a < 20_000_000, "clock pairing latency")
+    return epoch - (a + b) // 2
+
+
+def parse(text, start, end, delta, count, fields=FIELDS):
+    rows = list(csv.reader(text.splitlines(), skipinitialspace=True))
+    check(len(rows) == count + 1 and rows[0][:2] == ["Timestamp", "DeviceId"], "sampling count")
+    labels = rows[0][2:]
+    check([field.split()[0] for field in labels] == fields, "metric order")
+    values = []
+    # xpu-smi 2.4 reports UTC time of day. Resolve the day relative to
+    # launch and validate every point against the sampler lifetime.
+    day = (start + delta) // (86400 * NS) * 86400 * NS
+    previous = None
+    for row in rows[1:]:
+        check(len(row) == len(labels) + 2 and row[1] == "0", "device or columns")
+        t = datetime.datetime.strptime(row[0], "%H:%M:%S.%f")
+        stamp = day + ((t.hour * 60 + t.minute) * 60 + t.second) * NS + t.microsecond * 1000 - delta
+        if stamp < start - NS:
+            stamp += 86400 * NS
+        check(start - NS <= stamp <= end + NS, "sample outside run")
+        if previous is not None:
+            check(.75 * NS <= stamp - previous <= 2 * NS, "sample interval")
+        previous = stamp
+        data = []
+        for label, item in zip(labels, row[2:], strict=True):
+            if label == REASON:
+                check(item.strip() and len(item) <= 128, "empty or invalid clock reason")
+                data.append(None if item == "N/A" else item)
+                continue
+            value = None if item == "N/A" else float(item)
+            if value is not None:
+                check(math.isfinite(value) and value >= 0, (label, item))
+                if "(%)" in label:
+                    check(value <= 100, (label, item))
+                if label.startswith("temperature.") and value == 0:
+                    value = None
+            data.append(value)
+        values.append((stamp, data))
+    return labels, values
+
+
+def start_device():
+    identity()
+    device,=json.loads(subprocess.check_output([SMI,"discovery","-j"],timeout=20))["device_list"]
+    check(device["pci_bdf_address"]==BDF and device["device_id"]==0 and "B570" in device["device_name"],"GPU")
+    delta=offset()
+    start=time.monotonic_ns()
+    output=tempfile.TemporaryFile(mode='w+t')
+    proc=subprocess.Popen([SMI,"dump","--device","0","--metrics",",".join(FIELDS),
+                           "--interval","1","--number",str(COUNT)],
+                          env={"PATH":"/usr/bin:/bin","LANG":"C","TZ":"UTC"},
+                          stdout=output,stderr=subprocess.PIPE,text=True)
+    return proc,start,delta,output
+
+
+def finish_device(device,ranges):
+    proc,start,delta,output=device
+    out,err=proc.communicate(timeout=max(1,260-(time.monotonic_ns()-start)/NS))
+    end=time.monotonic_ns()
+    identity()
+    check(proc.returncode==0 and not err and abs(offset()-delta)<=50_000_000,"device timing")
+    output.seek(0)
+    out=output.read(262145)
+    check(len(out)<=262144,'sampler output')
+    labels,samples=parse(out,start,end,delta,COUNT)
+    print("metrics",labels,round((end-start)/NS,3),flush=True)
+    for position,points in enumerate(ranges):
+        first,last=points[0][0],points[-1][0]
+        inside=[(t,d) for (a,_),(t,d) in zip(samples,samples[1:]) if first+NS<a and t<last-NS]
+        check(len(inside)>=5 and samples[0][0]<first and samples[-1][0]>=last-NS,"GT coverage")
+        check(all(d[0] is not None for _,d in inside),"missing graphics clock")
+        for j,label in enumerate(labels):
+            col=[d[j] for _,d in inside if d[j] is not None]
+            print("gt",position,j,len(inside),len(col),
+                  (sorted(set(col)) if j==len(labels)-1 else
+                   [min(col),statistics.median(col),max(col)]) if col else None)
+        check(sum(p[2][2] for p in points)<(last-first)*0.01,"observer overhead")
+        for (a,i,old),(b,k,new) in zip(points,points[1:]):
+            delays=[]
+            for name,prior in sorted(old[1].items()):
+                now=new[1][name]
+                check(now[0]==prior[0] and all(y>=x for x,y in zip(prior[1:],now[1:])),"thread consistency")
+                delays.append((now[2]-prior[2])/1e6)
+            clocks=[d[0] for t,d in inside if a<=t<b]
+            print("span",position,i,k,round((b-a)/1e6,3),round(delays[0],3),
+                  round(max(delays[1:]),3),delays.index(max(delays[1:]),1)-1,
+                  min(clocks) if clocks else "-",flush=True)
 
 
 def marginal(log,windows,reference):
@@ -210,7 +320,12 @@ def run(api,tasks,paths,baseline,folder):
             check(probe in ("full","cost") and clean and not host,"prefix settings")
         captures=[{} for _ in range(4)]
         configs={}
-        for arm in ((0,1,1,0,1,0,0,1) if clean and not full else (0,1)):
+        check(clean and not host and probe is None,"variance mode")
+        arm=1
+        for host in (False,True,True,False):
+            print("observed",int(host),flush=True)
+            device=None
+            ranges=[]
             api.verify()
             check(stamp(paths)==baseline,"assets")
             route=None if clean else folder/"decisions"
@@ -237,12 +352,15 @@ def run(api,tasks,paths,baseline,folder):
                     for line in p.stdout:
                         if line.startswith(b"READY "): break
                     else: raise RuntimeError("no READY")
+                    if host: device=start_device()
                     for position,index in enumerate((0,1,2,0)):
                         label,wire,expected=tasks[index]
                         print("launch",arm,label,p.pid,flush=True)
                         signal.alarm(540)
                         first=done=None
                         before=after=None
+                        points=[]
+                        tokens=0
                         if full:
                             check(wire.startswith(b"GEN 4096 temperature=0 "),"prefix wire")
                             wire=wire.replace(b"temperature=0 ",b"temperature=0 logprobs=2 ",1)
@@ -252,6 +370,10 @@ def run(api,tasks,paths,baseline,folder):
                         data=bytearray()
                         for line in p.stdout:
                             if line==b"ROWEND\n": break
+                            if host and line.startswith(b"T "):
+                                tokens+=1
+                                if tokens>1 and (tokens-1)%128==0:
+                                    points.append((time.monotonic_ns(),tokens,host_snapshot(p.pid)))
                             if line.startswith(b"T ") and first is None:
                                 first=time.monotonic()
                                 if host: before=host_snapshot(p.pid)
@@ -271,6 +393,7 @@ def run(api,tasks,paths,baseline,folder):
                         if clean:
                             if host:
                                 host_report(position,before,after,done-first)
+                                ranges.append([(round(first*NS),1,before),*points,(round(done*NS),tokens,after)])
                             if probe and (arm or full):
                                 probe_check(api,captures[position],route,data,err,position,full,arm)
                             else:
@@ -281,11 +404,16 @@ def run(api,tasks,paths,baseline,folder):
                     p.stdin.write(b"QUIT\n")
                     p.stdin.close()
                     check(p.wait(timeout=60)==0,"server exit")
+                    if host: finish_device(device,ranges)
                 except BaseException:
                     print("failure",os.pread(log.fileno(),2000,max(0,log.tell()-2000)),flush=True)
                     raise
                 finally:
                     signal.alarm(0)
+                    if device and device[0].poll() is None:
+                        device[0].kill()
+                        device[0].communicate(timeout=20)
+                    if device: device[3].close()
                     if p.poll() is None:
                         p.kill()
                         p.wait(timeout=30)

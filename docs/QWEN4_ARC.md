@@ -42336,3 +42336,26 @@ interval attribution from published HEAD engine.py, pinned G25
 panel inputs and row overlay. Keep opt and unified fallback.
 No affinity or policy change. Review on error or after scheduler
 and GT observations and any immediate scheduling comparison.
+
+##### Concurrent host and device observation
+
+Build 94d45d624a0b31f99a6c35e4aa08d69a70576c64 strata 167420064 837a6eb19b6807fde6671b362fb696210009c9103a65d5601947c86056efc3f9
+usage_replay 104120 b0f8f452d96fd68870ab94b7fb34f0cb6a230f0057469892ec18c6e2ec00ae7a.
+At published HEAD STRATA_ROW_MIXED_SPEED=1 STRATA_ROW_OVERLAY=/home/yayoi/.local/share/strata-sycl/models/qwen4-35b-a3b/Unbound-Q4_K_M/row-mmap-bondn7mq STRATA_ROW_OBSERVER=/tmp/strata-row-engine-lj3agp9y STRATA_ROW_CAPACITY=common STRATA_ROW_MIXED_AUDIT=1 STRATA_ROW_COMPARE_DECAY=1 STRATA_ROW_USAGE_REPLAY=1 /usr/bin/python3 -IB bench/sycl/row_int/placement.py $(git rev-parse HEAD).
+Independent processes 0110. Same grouped control 32769 fresh
+tokens C++, summary, Japanese, C++ each. 0 without observers.
+1 samples request and five pool threads at first T, every 128
+tokens and DONE, plus unprivileged B570 xpu-smi 2.4.0 every
+second 220 times (parser from owned bdcc6abfdd). Direct
+snapshot time <1%, drift <=50 ms, exclude first/last second
+and require preceding tick inside, at least five per generation.
+Check IDs, counts, prior grouped work, safety, stable threads
+and monotone counters. Stop on guard failure. Flag overhead
+inconclusive per position if control time ratio >1.05 or mean
+observed/control outside 0.95..1.05. Compare corresponding full
+128-token spans between observed processes, count >=50 ms
+wall differences and how often the slower span also has
+>=25 ms extra max single worker or request runnable delay.
+Check interior actual GT MHz minima separately. No summing
+concurrent delays, causal inference, exclusions or speed claims.
+Review on failure or completion.
