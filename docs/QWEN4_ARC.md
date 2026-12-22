@@ -40688,3 +40688,12 @@ jobs above three. Revisit short GPU verification cost since
 more CPU parallelism did not deliver reliable gains. Prior
 divergence, quality, agent, context, RESTORE and independent
 drafter checks remain open.
+
+##### Six-worker flat closure
+
+Verified b2873b102a inputs, recipe and products against
+1c45453c6a manifest after a21c640f75. Retired 19 files
+(177101201 bytes) under lock from /tmp/strata-row-engine-uhlhequ6.
+Restored private workers and controllers. Indexed both
+experiments separately. Retain panel and overlay for short
+verification, opt reference and unified fallback.
