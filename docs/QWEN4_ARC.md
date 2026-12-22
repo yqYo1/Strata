@@ -44726,3 +44726,201 @@ are unmeasured proposals. No code imported.
 |row-reloan-15|23614f6d59f6|Check pending exchange at DONE, loan return after STOP and refilled bytes.|
 |draft-lineage-16|92c6c7af6acb|Test equal text with changed control vectors. Matching target state does not cover drafter history.|
 |row-span-17|5646613b0ba6|Check host USM allocation and extent before any direct span. Keep the staged path for mapped inputs.|
+
+##### Serial budget 3 physical replay
+
+At a301c749c4 the same generator and model were used throughout.
+
+32768 passed. First read and nine FILL fingerprints match the original.
+Both restored GEN replies and target hashes match at prompt + 7.
+Window tuples give position, emitted before, width, accepted, committed.
+
+```
+input 85619e3df4860d8f206ca9f1f6cce16f75b7a04c701c1617f849c10877b25aa0
+ready 32768 3783
+saved 363130196 0082e19450715b825b07f7e96a96e11bce48b056bb678f912f5c6dee0c70eae6
+windows [(32751, 0, 1, 0, 1), (32752, 1, 2, 0, 1), (32753, 2, 2, 1, 2), (32755, 4, 2, 0, 1), (32756, 5, 2, 0, 1), (32757, 6, 2, 1, 2)]
+ready 32768 3783
+windows [(32751, 0, 1, 0, 1), (32752, 1, 2, 0, 1), (32753, 2, 2, 0, 1), (32754, 3, 2, 0, 1), (32755, 4, 2, 0, 1), (32756, 5, 2, 0, 1), (32757, 6, 2, 1, 2)]
+physical reuse 32751 routes [] sweeps 0 ids [320, 10977, 279, 10125, 6297, 579, 35160, 25165]
+state 32752 32751 32759 e633945b2486dbf2 de8aa6ae6b8aee67 3f940ae6dbe19655 2247b9569dd263b7 9c6bf1291494b816 579,35160
+```
+
+262144 passed. First read and nine FILL fingerprints match the original.
+Both restored GEN replies and target hashes match at prompt + 7.
+Window tuples give position, emitted before, width, accepted, committed.
+
+```
+input 615414c9cc06196b2241ece0616e72000b8d223ed396b39f6bf15f40925992dd
+ready 262144 3422
+saved 1979772244 9678f022a142972ce9a520b5b9526e20f2179ec3ec4060f6f2981a48a924edbf
+windows [(262127, 0, 1, 0, 1), (262128, 1, 2, 1, 2), (262130, 3, 2, 0, 1), (262131, 4, 2, 0, 1), (262132, 5, 2, 0, 1), (262133, 6, 2, 0, 1), (262134, 7, 1, 0, 1)]
+ready 262144 3422
+windows [(262127, 0, 1, 0, 1), (262128, 1, 2, 0, 1), (262129, 2, 2, 0, 1), (262130, 3, 2, 0, 1), (262131, 4, 2, 0, 1), (262132, 5, 2, 0, 1), (262133, 6, 2, 0, 1), (262134, 7, 1, 0, 1)]
+physical reuse 262127 routes [] sweeps 0 ids [198, 1032, 328, 1929, 697, 765, 7244, 6251]
+state 262128 262127 262135 6242d27e81b8a48c e20b87dd28d3a76d f128c315f2d32b52 28c39ae0ffe09d61 0ecfe7962abc1322 765,7244
+```
+
+1048576 passed. First read and nine FILL fingerprints match the original.
+Both restored GEN replies and target hashes match at prompt + 7.
+Window tuples give position, emitted before, width, accepted, committed.
+
+```
+input 2b46f18c1fd0fe915ed503fa43e6559fb98b8dce1cc22a2560c3b4b77b6d9a9e
+ready 1048576 2288
+saved 7522544980 bdf621237482886f656bd66044b0a36abbf2932b103b5e08b89a386a81fdc8c1
+windows [(1048559, 0, 1, 0, 1), (1048560, 1, 3, 2, 3), (1048563, 4, 3, 2, 3), (1048566, 7, 1, 0, 1)]
+ready 1048576 2254
+windows [(1048559, 0, 1, 0, 1), (1048560, 1, 3, 2, 3), (1048563, 4, 3, 2, 3), (1048566, 7, 1, 0, 1)]
+physical reuse 1048559 routes [] sweeps 0 ids [320, 19481, 3559, 424, 369, 264, 3566, 26]
+state 1048560 1048559 1048567 5c69d06f0f6945b4 3e64b447ccf673ec ccffe4ffeb7e580a af97fd7347388421 72208aa5a31887b0 264,3566
+```
+
+The 1M warm and fresh final windows both clipped to width one
+with seven tokens already emitted. The live length now matches
+the prior fresh process at 1048567. This addresses the observed
+overcommit. It does not show identical drafter history, as the
+32K and 262K traces illustrate. Preserve the ordinary GEN reserve.
+
+The three physical lengths close the consumer for the two files in
+/tmp/strata-row-gate-7hi3u0qf. Retire only the following outputs after
+publication of this record and an idle lock check.
+
+|File|Bytes|SHA256|
+|---|---:|---|
+|generate.o|2400816|61c6d4bc33efca97c09a1a4abafeaa943e002dd36ec8b9f1e5ecd9de94f06fba|
+|q4_context_gate|167428920|3fb7dd5b599153f0d25c9d95f6097c31f8fc0fb570253d467b0321e2a3df488b|
+
+The build function from 1e398e99bb matches the final controller.
+Only the product pins and explicit prefill borrowing changed. The
+controller rechecked the generated sources, 6e6366ec89 manifest and
+companion before and after the trial. Retain the 19 row products
+for ordinary GEN with automatic exchange, reuse and cancellation.
+G25 continues to serve the isolated Q4_K_M idle survey. No changes
+to the 0178-opt or unified fallback holds.
+
+Retire /tmp/strata-row-budget-mMSNIV2D/replay.log
+(SHA256 f1a8b2ea7c9271615b07a69225ee27164d6edb14afa257bd30e1911db2ba663e)
+with the private gate. All repeated states were compared and
+the unique fingerprints, window data and decision are above.
+
+##### Serial service gates after decode clipping
+
+Use the current committed controller revision and the same Unbound
+6e6366ec89 ordinary row-v1 build. Retain its original product checks
+in readiness.py. No CUDA/HIP or external implementation. The fork's
+existing G25, row_context and panel API paths supply the interfaces.
+Local static reviews of api-limit-18 (460b99e0fd0e) and reloan-check-19
+(e6075bc122d4) motivated these checks. The paired-key precedence is
+explicit, max_completion_tokens takes precedence even at zero.
+
+Run the same three parser suites on the shared service and isolated
+G25 plus patch 09. Require all tests, including omitted and null vs
+explicit zero and -1 with shared defaults. Then use STRATA_ROW_OBSERVER
+and STRATA_ROW_OVERLAY as in the physical trial, /usr/bin/python3 -IB
+bench/sycl/row_service.py HEAD_SHA, followed on success by row_http.py
+with the same invocation. One pass each for correctness, 1800 seconds
+each, 64 MiB log limit per process. Stop at any failed check or fault.
+These are diagnostics. Keep the public server and idle survey unchanged.
+
+V1 uses serial single-device text, NVFP4, context 1048576, KV 20480,
+cache 2, 1420 expert profile budget, DFlash2 cap 8 and confidence 0.4
+as in mixed.py, automatic exchange, serial budget 3, macro-window 8192.
+Require exchanges across layers, publication readbacks, changed kept
+owners and exact mapped expert bytes during the following prompt.
+Request 128 tokens on the 32769 summary, append all emitted IDs and
+8192 further input tokens. Require reuse ending just before the last
+emission. Send STOP after at least 32 new tokens. On an unrelated
+32769 prompt send STOP from the 16384 progress notification. Require
+cancel, balanced loans, complete sweep readbacks and the next request
+to resume at exactly 16384 after changing the following ID. Compare
+its eight outputs and active target state to an independent process
+reading the same 24577 tokens from scratch. Check process CPU records
+and decode windows. The mapped-byte check covers the prompt, not every
+refilled decode slot. Cancellation can finish a macro-window. This test
+does not establish a bound on cancellation latency.
+
+V2 uses a temporary copy of the Intel service with the feature branch
+patch 09 and the same ordinary worker. Configure reasoning 262144 and
+answer 131072. Start on loopback with authentication, validate effective
+child configuration, keep the same worker and omit cache hints. Test
+small forced reasoning/answer limits (8/8 and 12/8) with zero total,
+including conflicting legacy total 9 in the second request. Require
+two protocol tokens and a visible answer. Check explicit unbounded
+phases then inherited limits with a 24-token total. Require reasoning,
+automatic reuse after the first request, matching API and engine usage
+and no device faults. This checks configuration and continuation,
+not long-generation throughput or a full 262144-token thinking turn.
+
+At 61cf0933ba shared 59/59 and patched G25 66/66 tests passed.
+V1 failed on the initial request (2254 MiB free, last verify position
+32895, 40 flags served, host idle 62864 ms, GPU drain 0 ms, no ROWEND).
+Worker and controller exited. No corresponding xe fault or reset in
+the kernel journal. No V2 or timing qualification. A possible cause is
+the ordinary diagnostic reading 8224 complete KV pages, two heads and
+four planes on ten layers in 657920 synchronous host copies, after
+commit and queue drain. The streamed identity pools remain live,
+indices are within 1M, with a bounded 64 KiB destination and no
+collective or graph replay in the hash loop. No reset or timeout change.
+
+Isolate first with STRATA_ROW_SERVICE_SMOKE=1 under the V1 invocation,
+fresh process each, 4097 summary tokens and eight outputs, first without
+both state hashes then with both. Keep trace and watchdog. Require
+successful boundaries, identical IDs and L=4104 only with hashing.
+Record host time from last token to ROWEND. Stop on any failure.
+
+ce173709bb failed the smoke extent check. The control returned ROWEND
+after 2 outputs (0.796 ms after last token), so the hash arm did not run.
+Repeat both arms with GEN 2, exactly two identical outputs and L=4098
+on the hash arm. No change to V1, repetition count or other checks.
+
+a2c8fb6f7e smoke passed. Both boots had 2254 MiB free, identical
+outputs and correct hash presence. Control 0.697 ms vs hash 8082.363 ms
+to ROWEND. Linear page-count extrapolation suggests 65 s at 32896
+and 81 s near 41K. Repeat V1 once with the same executable and all
+original checks, extending the diagnostic watchdog to 150 s per step
+only inside V1. Keep the controller deadline, smoke and HTTP unchanged.
+Compare post-token delays against the extrapolation before attribution.
+
+8ad5276eac passed the protocol checks but missed the planned interrupted
+input length by one. readiness.prompts prefixes its count as an extra ID.
+Initial, continuation, recovery and reference post-token seconds were
+63.893, 79.673, 47.650 and 47.737, consistent with the fingerprint
+causing the timeout. Initial 128 outputs, 78/151 accepted, 12 table checks.
+Continuation reused 32896, changed 67 kept owners, cancelled after 33.
+Interrupted at 16384 of 32770, then reused 16384 of 24577 vs zero cold.
+All 926 slots returned each turn. Same eight outputs (SHA256 prefix
+0cab92d157ca5e15), live 24584, active fields and 30 GDN hashes matched.
+Repeat V1 once with the exact 32769 interrupted input including first ID,
+unchanged 150 s diagnostic watchdog and all checks. No V2 until exact pass.
+
+### Ordinary row-v1 STOP and HTTP checks at 3d55a1e2da
+
+V1 passed with the exact inputs. Initial 32769, 128 generated,
+78/151 accepted, 12 table checks and 4 sweep readbacks.
+Continuation 41089 reused 32896, 67 changed kept owners, 33 generated
+before cancellation, 23/30 accepted. Interrupted at 16384 of 32769,
+zero output, two readbacks. Each request returned all 926 loaned slots.
+Recovery 24577 reused 16384 and read 8193. Fresh process read 24577.
+Both emitted eight IDs (5/5 accepted) with SHA256
+0cab92d157ca5e1560baf66df5b1c358fb7a708f8b70903811fa34e43a0c5677,
+live 24584 and matching active fields and 30 layer fingerprints.
+After-token seconds 63.742, 79.680, 47.711, 47.673. No kernel fault.
+These include diagnostic copies. Avoid per-page fingerprints on timed runs.
+
+V2 passed on the feature branch G25 service with patch 09. One worker,
+four HTTP requests, no cache directives. Counts in request order.
+
+| Prompt | Reused | Completion | Reasoning | Draft hits/offered | Cumulative worker CPU s |
+|---:|---:|---:|---:|---:|---:|
+|4580|0|18|8|14/20|49.35|
+|4613|4576|22|12|14/15|54.07|
+|4651|4609|24|24|11/18|59.64|
+|4662|4647|24|24|10/17|63.57|
+
+All four ended on length. First two returned visible answers after two
+closure IDs. Last two exhausted the combined cap in reasoning. No device
+faults. These are correctness diagnostics, with no speed or quality claim.
+Retain the ordinary worker for the next paired PP transfer control.
+Keep the G25 HTTP controller and its patch together on feature/sycl
+pending integration with the default branch's different source pin.
