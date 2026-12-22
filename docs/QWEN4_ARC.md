@@ -43122,3 +43122,27 @@ Then run a separate host diagnostic with request and worker
 scheduler counters between first T and DONE. Keep clean timings
 separate with process snapshots in both arms. Do not discard
 outliers or adjust wall times by CPU seconds. No PP change.
+
+##### Decode pressure CPU plan
+
+Build edd776ac34e7195d0909dc4a2495834ada2a0d72 strata 167420576 bfd98b20410178d154afb8a865cd16bbba4108734b8569e28f24ecdc5ab76d8a
+usage_replay 108216 63543ddb51679179bad3262ab65952126784c81b0eedca97e97bc4f2f705ebbe.
+Published HEAD audit invocation
+
+    STRATA_ROW_OVERLAY=/home/yayoi/.local/share/strata-sycl/models/qwen4-35b-a3b/Unbound-Q4_K_M/row-mmap-bondn7mq STRATA_ROW_OBSERVER=/tmp/strata-row-engine-q35ijj7g STRATA_ROW_CAPACITY=common STRATA_ROW_MIXED_AUDIT=1 STRATA_ROW_COMPARE_DECAY=1 STRATA_ROW_USAGE_REPLAY=1 /usr/bin/python3 -IB bench/sycl/row_int/placement.py $(git rev-parse HEAD)
+
+Audit 01 exactly as 8527a748ab. After pass prefix the same
+invocation with STRATA_ROW_MIXED_SPEED=1 and
+STRATA_ROW_HOST_DIAGNOSTIC=1 for 0110 diagnostics. Require
+stable request and five pool threads, monotonic deltas, host
+read cost <1% of first T to DONE. Record faults, system busy
+and process ticks (100 Hz) and system CPU some pressure us.
+System minus process is approximate other activity including
+interrupts. Neither pressure nor switches prove interference.
+Then use STRATA_ROW_MIXED_SPEED=1 alone for 10010110 clean
+processes. All stages require process snapshots per faa7e6613b
+and the same four requests, exact checks and stopping rules
+as 8527a748ab. Same per-position mean and paired win gates.
+Reverse order from the earlier series. Report PP body and
+refill separately. No manual task settings. Review on failure
+or after the clean comparison.
