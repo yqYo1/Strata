@@ -18,8 +18,8 @@ from capture import BUILD, SOURCE, LOCK, check, command, digest, env
 from run import ROOT, git
 
 # Fail closed until the diagnostic's two products are pinned after build.
-GATE_REV = ""
-GATE_PRODUCTS = {}
+GATE_REV = "1e398e99bbf11d00a895df9fc28b637d5701f194"
+GATE_PRODUCTS = {"generate.o":[2400816,"61c6d4bc33efca97c09a1a4abafeaa943e002dd36ec8b9f1e5ecd9de94f06fba"],"q4_context_gate":[167428920,"3fb7dd5b599153f0d25c9d95f6097c31f8fc0fb570253d467b0321e2a3df488b"]}
 STATE = Path.home() / ".local/state/strata-sycl"
 SELF = Path(__file__).resolve().relative_to(ROOT)
 
