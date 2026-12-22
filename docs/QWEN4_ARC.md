@@ -44674,3 +44674,20 @@ and require ordinary eight-token generation with actual draft offers
 in both processes. This does not validate draft ring parity, HTTP
 session sharing, task quality or performance. Preserve hashes and
 counts with the decision before attempting clean comparisons.
+
+##### Physical gate admission correction
+
+Private build 1e398e99bb, generator and executable pinned in
+2e468e2f6a. Controller 2e468e2f6a failed at 32768 on input
+85619e3df4860d8f206ca9f1f6cce16f75b7a04c701c1617f849c10877b25aa0.
+3130 MiB free, RESUME 0, verify [0,32750), zero sweeps, first ID 271,
+then "fresh layer work" failed. No SAVE or FILL. The generator line
+2580 defaults to disabling borrowing through 32768. The startup log
+confirmed own buffers, which leave the row path with no loan and
+therefore verifier-only reads. No long prompt claim for this route.
+
+Repeat from 32768 with explicit --prefill-borrow on the private
+B570 worker for every size. Same executable, fixtures, thresholds,
+order, prior-size and stop conditions. Require layer work and reject
+fallback as before. Preserve this choice internally when wiring row
+launches. It is independent of user task or vocabulary.

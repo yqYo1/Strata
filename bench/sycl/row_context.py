@@ -70,7 +70,7 @@ def options(work, size):
     args[0] = work/"q4_context_gate"
     args[args.index("--max-context")+1] = str(size)
     args[args.index("--prefill")+1] = "2048"
-    args += ["--kv-resident","20480","--pcie-frac","0","--adapt-async","0"]
+    args += ["--prefill-borrow","--kv-resident","20480","--pcie-frac","0","--adapt-async","0"]
     child.update(STRATA_ROPE_TABLE="1", STRATA_ROW_SWEEP="5", STRATA_ROW_OVERLAY=str(route.OVERLAY),
                  STRATA_ROW_REPORT="1", STRATA_ROW_WORDS="2", STRATA_ROW_PREFILL_CACHE="1",
                  STRATA_ROW_MIXED_AUDIT="1", STRATA_ROW_PROCESS_CPU="1", STRATA_ROW_POOL="4",
