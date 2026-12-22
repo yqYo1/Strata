@@ -41831,3 +41831,26 @@ vocabulary, PP changes or override of fixed extension settings.
 Restore only our ca8a1fddcd host trial scaffolding on G25.
 Rebuild all private objects at pushed HEAD using Replacement
 drafter parity build recipe. Review after error or comparison.
+
+##### Low first audit and clean comparison
+
+Build feefa53e0527f410769f75565f06b57eb17ec64d strata 167420064 3d044dd37f8db22c6dab3967b7944df752c5eda8b59a25da85a1ca21c620c4ce
+Use our ca8a1fddcd grouped mixed comparison with budget 3.
+At published HEAD under zsh
+
+    STRATA_ROW_OVERLAY=/home/yayoi/.local/share/strata-sycl/models/qwen4-35b-a3b/Unbound-Q4_K_M/row-mmap-bondn7mq STRATA_ROW_OBSERVER=/tmp/strata-row-engine-0csghvs2 STRATA_ROW_CAPACITY=common STRATA_ROW_MIXED_AUDIT=1 STRATA_ROW_COMPARE_DECAY=1 STRATA_ROW_USAGE_REPLAY=1 /usr/bin/python3 -IB bench/sycl/row_int/placement.py $(git rev-parse HEAD)
+
+Run arms 0 then 1 (STRATA_ROW_TRIM=1). C++, summary,
+Japanese, returning C++ each process. Require all original
+IDs, PP, cost and past-only decision replay, route and
+placement checks. Record omitted hits. Diagnostics include
+validation costs so clean decisions can differ. After
+audit success only, same invocation prefixed by
+STRATA_ROW_MIXED_SPEED=1 for independent 01101001 order.
+Keep all samples. Require actual skips in both prose tasks,
+lower means and at least three of four wins each on generation
+and first T to DONE. Guard both C++ generation clocks and
+PP and first T per position within 1% mean regression.
+No change in C++ draft work. Retain actual prose counts and
+dependent residency changes. Stop on any check error.
+Review at stop or after comparison. No production adoption.
