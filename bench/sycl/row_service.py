@@ -1,0 +1,217 @@
+"""Exercise the ordinary row-v1 worker across cache loans and STOP. No timing gate."""
+import fcntl
+import hashlib
+import json
+import os
+from pathlib import Path
+import re
+import signal
+import subprocess
+import sys
+import tempfile
+
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+import row_context as context
+from row_context import LOCK, ROOT, SOURCE, check, digest, git, route
+
+
+def verify():
+    context.verify()
+    name = (HERE / "row_service.py").relative_to(ROOT)
+    check(git(ROOT, "show", f"{sys.argv[1]}:{name}") == (ROOT/name).read_bytes(), name)
+
+
+def options():
+    args, child = context.options(route.WORK, route.CONTEXT)
+    args[0] = route.WORK / "strata"
+    # Same DFlash2 setting as the row-v1 multi-request path in mixed.py.
+    args[args.index("--draft-conf")+1] = "0.4"
+    at = args.index("--adapt-every")
+    check(args[at+1]=="0" and "--adapt-swaps" not in args, "automatic exchange")
+    del args[at:at+2]
+    child.update(STRATA_ROW_CHECK_COPY="1", STRATA_QWEN4_RES_CHECK="1",
+                 STRATA_ROW_CHECK_POLICY="1", STRATA_QWEN4_DECODE_ROUTES="1")
+    check("STRATA_ROW_ROUTE_FILE" not in child, "single use route recorder")
+    return args, child
+
+
+def exchange(proc, ids, limit, stop):
+    def command(line):
+        proc.stdin.write((line+"\n").encode())
+        proc.stdin.flush()
+
+    command(f"GEN {limit} temperature=0 " + ",".join(map(str, ids)))
+    lines, out, sent = [], [], False
+    for line in proc.stdout:
+        check(len(lines)<100000 and 0<len(line)<1<<20, "protocol bound")
+        if line == b"ROWEND\n":
+            check(sent == bool(stop), "STOP not exercised")
+            return lines, out
+        check(not line.startswith((b"ERR",b"FATAL",b"SERR")), line[:160])
+        lines.append(line)
+        if line.startswith(b"T "):
+            out.append(int(line.split()[1]))
+        if not sent and ((stop=="decode" and len(out)>=32) or
+                         (stop=="prefill" and line.startswith(b"PP ") and
+                          16384<=int(line.split()[1])<len(ids)-1)):
+            command("STOP")
+            sent = True
+    raise RuntimeError("missing request boundary")
+
+
+def turn(session, label, ids, limit, resume, stop=None):
+    lines, out = exchange(session.proc, ids, limit, stop)
+    check(session.log.tell()<64<<20, "log limit")
+    log = session.frame()
+    done, = [line.split() for line in lines if line.startswith(b"DONE ")]
+    check(lines[-1].split()==done, "unexpected output after DONE")
+    owners = [(int(a),int(b)) for a,b in re.findall(rb"^ROWOWNERS (\d+) (\d+)$",log,re.M)]
+    plan, = re.findall(rb"^Q4 prefill calls=.* slots=(\d+) capacity=\d+ refilled=(\d+)$",log,re.M)
+    tables = re.findall(rb"^Q4 residency checked entries=(\d+) occupied=(\d+)$",log,re.M)
+    swaps = re.findall(rb"^ROWVICTIM (\d+)\nQ4 swap (\d+) \d+ \d+ \d+ \d+$",log,re.M)
+    cross = sum(src!=dst for src,dst in swaps)
+    copies = log.count(b"ROWCOPY checked=19524485120\n")
+    extent = re.findall(rb"^strata serve: STATE_HASH L=(\d+) ",log,re.M)
+    cpu = re.findall(rb"^ROWPROCESS (pp|refill|gap|tg) (\d+) (\d+) (\d+) \d+ \d+$",log,re.M)
+    print(label, "done", done, "owners", owners, "loan/refill", plan, "copies", copies,
+          "published tables", len(tables), "swaps/cross", len(swaps), cross, "live", extent,
+          "output", hashlib.sha256(",".join(map(str,out)).encode()).hexdigest(), flush=True)
+    print("wall/user/system us",cpu,flush=True)
+    check([v[0] for v in cpu]==[b"pp",b"refill",b"gap",b"tg"],"CPU accounting")
+    check(all(0<=token<248320 for token in out) and len(out)==int(done[1])<=limit, "output")
+    check(int(done[2])==len(ids) and int(done[8])==resume, "prompt")
+    for field in (b"REUSED",b"RESUME"):
+        check([int(s.split()[1]) for s in lines if s.startswith(field+b" ")]==[resume],field)
+    check(plan[0]==plan[1] and int(plan[0])>0, "loan return")
+    check(copies==len(owners) and copies>0, "expert bytes")
+    check(all(row==(b"10240",b"1442") for row in tables), "publication")
+    check(owners and all(0<=changed<=first<=1442 for first,changed in owners), "owners")
+    if stop:
+        check(done[5]==b"cancel" and len(out)<limit, "cancellation")
+    else:
+        check(done[5]==b"length" and len(out)==limit,"fixture length")
+    if stop=="prefill":
+        check(not out and 16384<=int(done[14])<len(ids)-1 and not extent, "prefill STOP")
+    else:
+        check(int(done[14])+resume==len(ids), "read")
+        check(extent==[str(len(ids)+len(out)-1).encode()], "decode commit extent")
+        visits = re.findall(rb"^ROWREAD (\d+) (\d+) (\w+)$",log,re.M)
+        pos = resume
+        for start,end,kind in visits:
+            check(int(start)==pos<int(end) and kind in (b"layer",b"verify"), "read interval")
+            pos = int(end)
+        check(pos==len(ids)-1, "prompt coverage")
+        windows = re.findall(rb"^strata qwen4 decode window: position=(\d+) generated=(\d+) width=(\d+) "
+                             rb"accepted=(\d+) committed=(\d+)$", log, re.M)
+        emitted = offered = accepted = 0
+        for row in windows:
+            p, n, width, hits, commit = map(int,row)
+            check(p==pos+emitted and n==emitted and 1<=commit<=width<=min(8,limit-emitted)
+                  and hits==commit-1, "decode interval")
+            emitted += commit
+            offered += width-1
+            accepted += hits
+        check((emitted,accepted,offered)==(len(out),int(done[6]),int(done[7])),"decode totals")
+        check(b"ROWRECENT " in log and 0<=int(done[6])<=int(done[7]) and int(done[7])>0,
+              "automatic draft policy")
+    if label=="initial":
+        # Swap selection is logged before publication. Exclude the final batch,
+        # which may remain pending until the following request.
+        counts = [int(v) for v in re.findall(rb"^Q4 swaps (\d+)$",log,re.M) if int(v)]
+        check(sum(counts)==len(swaps) and len(counts)-1<=len(tables)<=len(counts)
+              and tables and not any(n for _,n in owners), "exchange coverage")
+        check(any(src!=dst for src,dst in swaps[:sum(counts[:-1])]), "published cross-layer swap")
+    if label=="continuation":
+        check(tables and any(n for _,n in owners), "changed resident prefix and published swaps")
+    if stop == "prefill":
+        return out, None
+    row, = re.findall(rb"^strata serve: STATE_HASH L=([^\n]+)$", log, re.M)
+    layers, = re.findall(rb"^strata serve: STATE_HASH_GDN (.*)$", log, re.M)
+    check(len(layers.split())==30,"GDN layers")
+    fields = dict(entry.split(b"=",1) for entry in row.split()[1:])
+    state = tuple(fields[k] for k in (b"gdn",b"ple",b"tail",b"pooled",b"kv",b"ple_prev"))
+    print(label,"target",b" ".join(state),flush=True)
+    return out, (state,layers)
+
+
+def assets():
+    check(route.OVERLAY.parent==route.MODEL and digest(route.OVERLAY/"ready.json")==route.READY,
+          "overlay")
+    files = json.loads((route.OVERLAY/"ready.json").read_text())["files"]
+    paths = route.assets(True)+[route.OVERLAY/p for p in files]+[route.OVERLAY/"ready.json"]
+    baseline = route.stamp(paths)
+    route.assets()
+    for name,h in files.items():
+        check(digest(route.OVERLAY/name)==h, name)
+    return paths, baseline
+
+
+def run():
+    verify()
+    paths, baseline = assets()
+    root = dict(route.prompts())["32769"]
+    initial = list(map(int,route.request().splitlines()[0].split()[-1].split(b",")))
+    check(len(initial)==32769,"summary fixture")
+    recovered = exercise(paths,baseline,initial,root)
+    reference = exercise(paths,baseline,None,root)
+    check(recovered==reference,"post-STOP reply or target state")
+    print("ROW SERVICE PASS",flush=True)
+
+
+def exercise(paths, baseline, initial, root):
+    args, child = options()
+    verify()
+    check(route.stamp(paths)==baseline,"assets")
+    check(int(re.search(r"MemAvailable:\s+(\d+)",Path("/proc/meminfo").read_text())[1])>=62*1024**2,"RAM")
+    with tempfile.TemporaryFile() as log:
+        proc = subprocess.Popen(args,env=child,cwd=SOURCE/"terminal",stdin=subprocess.PIPE,
+                                stdout=subprocess.PIPE,stderr=log)
+        try:
+            session = context.Session(proc,log)
+            _, ready = session.read(b"READY")
+            boot = session.frame()
+            check(ready[1:]==[b"1048576",b"stop"] and b"Qwen4 serial decode budget 3" in boot
+                  and b"DFlash2 drafter on" in boot and b"KV streaming: 20480 of 1048576 cells" in boot
+                  and b"PLE table locked in RAM" in boot,"placement")
+            free = int(re.search(rb"(\d+) MiB of VRAM free with everything loaded",boot)[1])
+            check(free>=512,"VRAM")
+            print("ready",ready,free,flush=True)
+            if initial is not None:
+                out, _ = turn(session,"initial",initial,128,0)
+                more = initial+out+root[8193:16385]
+                turn(session,"continuation",more,512,len(initial)+len(out)-1,"decode")
+                turn(session,"interrupted",[50017]+root[1:],8,0,"prefill")
+            # Diverge immediately after the periodic checkpoint. Never allow
+            # the interrupted request's later positions to count as reusable.
+            branch = [50017]+root[1:16384]+[50018]+root[16385:24577]
+            check(root[16384]!=branch[16384],"fixture branch")
+            result = turn(session,"recovery" if initial else "reference",branch,8,16384 if initial else 0)
+            proc.stdin.write(b"QUIT\n")
+            proc.stdin.flush()
+            check(proc.wait(timeout=60)==0,"exit")
+            session.frame()
+        except BaseException:
+            print(os.pread(log.fileno(),1600,max(0,log.tell()-1600)),flush=True)
+            raise
+        finally:
+            if proc.poll() is None:
+                proc.terminate()
+                try:
+                    proc.wait(timeout=30)
+                except subprocess.TimeoutExpired:
+                    proc.kill()
+                    proc.wait()
+    verify()
+    check(route.stamp(paths)==baseline,"assets")
+    return result
+
+
+if __name__=="__main__":
+    def expired(*_):
+        raise TimeoutError("row service")
+    with LOCK.open("r") as lock:
+        fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
+        signal.signal(signal.SIGALRM,expired)
+        signal.alarm(1800)
+        run()
