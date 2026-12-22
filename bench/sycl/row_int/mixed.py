@@ -195,6 +195,32 @@ def measure(selector,position,label,expected,data,log,begin,first,done,arm):
           round(done-first,6),int(d[9]),flush=True)
 
 
+def process_report(log,data,arm,position,enabled):
+    rows=re.findall(rb"^ROWPROCESS(.*)$",log,re.M)
+    if not enabled:
+        check(not rows,"unexpected process observer")
+        return
+    check(len(rows)==5,"process observer coverage")
+    phase_us=[]
+    values=[]
+    for tag,row in zip((b"pp",b"refill",b"gap",b"tg"),rows):
+        name,*fields=row.split()
+        check(name==tag and len(fields)==5 and all(x.isdigit() for x in fields),row)
+        wall,user,system,voluntary,involuntary=map(int,fields)
+        phase_us.append(wall)
+        values.extend((wall,user,system,voluntary,involuntary))
+        if tag in (b"pp",b"tg"):
+            check(wall>0 and user+system>0,"empty process sample")
+    name,ns=rows[-1].split()
+    check(name==b"read_ns" and ns.isdigit() and 0<int(ns)<10*min(phase_us[0],phase_us[3]),
+          "process observer read cost")
+    line,=re.findall(rb"^DONE .+$",data,re.M)
+    # DONE rounds each duration to 0.1 ms. Allow for boundary sampling.
+    for ms,actual in zip(line.split()[3:5],(sum(phase_us[:2]),phase_us[3])):
+        check(abs(float(ms)*1000-actual)<=100+int(ns)/1000,"process clock mismatch")
+    print("process",arm,position,*values,int(ns),flush=True)
+
+
 def run(api,tasks,paths,baseline,folder):
     def timeout(*_):
         raise TimeoutError("mixed request")
@@ -210,7 +236,11 @@ def run(api,tasks,paths,baseline,folder):
             check(probe in ("full","cost") and clean and not host,"prefix settings")
         captures=[{} for _ in range(4)]
         configs={}
-        for arm in ((0,1,1,0,1,0,0,1) if clean and not full else (0,1)):
+        calibrate=os.getenv("STRATA_ROW_CPU_CONTROL")=="1"
+        check(not calibrate or (clean and not host and probe is None),"process control settings")
+        order=(0,1,1,0,1,0,0,1) if clean and not full else (0,1)
+        for arm in ((0,1,1,0) if calibrate else order):
+            selector=1 if probe or calibrate else arm
             api.verify()
             check(stamp(paths)==baseline,"assets")
             route=None if clean else folder/"decisions"
@@ -218,8 +248,12 @@ def run(api,tasks,paths,baseline,folder):
             args,child=api.trial(api.PROFILE,tasks[0][1],2447,4,swaps=96,profile_swaps=not clean,
                 profile_time=not clean,pool_mode=4,confidence="0.4",reuse=True,readback=not clean,pv=1 if clean else 2,
                 chunk_case=2,loans={},cap_ple=True,gate=2,report=1 if clean else 2,words=2,upload=2,
-                first_stage=2,extension=0,short=3,empty=7,server=(3,configs,None,1,route,1 if probe else arm),launch_only=True)
-            check(child.get("STRATA_ROW_GROUPED_SLOTS")== (None if arm or probe else "0"),"selector")
+                first_stage=2,extension=0,short=3,empty=7,server=(3,configs,None,1,route,selector),launch_only=True)
+            check(child.get("STRATA_ROW_GROUPED_SLOTS")== (None if selector else "0"),"selector")
+            check("STRATA_ROW_PROCESS_CPU" not in child,"unexpected process override")
+            observe_cpu=not calibrate or arm==1
+            if observe_cpu:
+                child["STRATA_ROW_PROCESS_CPU"]="1"
             if probe and (arm or full):
                 route=folder/"prefix"
                 child["STRATA_ROW_ROUTE_FILE"]=str(route)
@@ -268,6 +302,7 @@ def run(api,tasks,paths,baseline,folder):
                         err=os.pread(log.fileno(),end-offset,offset)
                         offset=end
                         check(not re.search(rb"validation.*error|checksum mismatch|device lost",err,re.I),"engine")
+                        process_report(err,data,arm,position,observe_cpu)
                         if clean:
                             if host:
                                 host_report(position,before,after,done-first)
@@ -275,7 +310,7 @@ def run(api,tasks,paths,baseline,folder):
                                 probe_check(api,captures[position],route,data,err,position,full,arm)
                             else:
                                 check(b"ROWPREFIX " not in err,"probe leakage")
-                            measure(1 if probe else arm,position,label,expected,data,err,begin,first,done,arm)
+                            measure(selector,position,label,expected,data,err,begin,first,done,arm)
                         else:
                             audit(api,state,route,label,expected,data,err,references[label])
                     p.stdin.write(b"QUIT\n")

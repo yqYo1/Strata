@@ -30,6 +30,25 @@ def patch(path,header,changes):
     return '#include "'+str(HERE/header)+'"\n'+text
 
 
+def process_cpu(text):
+    # The published prompt clock includes the final refill. Keep the original
+    # clocks intact and bracket both sides of the transition into generation.
+    for anchor,before,after in (
+        ("const Clock::time_point r0 = Clock::now();","row_trial::ProcessCpu cpu_usage; cpu_usage.mark();",""),
+        ("if (!refill(err)) {","cpu_usage.mark();",""),
+        ("const double prompt_ms = std::chrono::duration<double, std::milli>(Clock::now() - r0).count();",
+         "","cpu_usage.mark();"),
+        ("const Clock::time_point d0 = Clock::now();","cpu_usage.mark();",""),
+        ("const double decode_ms = std::chrono::duration<double, std::milli>(Clock::now() - d0).count();",
+         "","cpu_usage.mark(); cpu_usage.report();"),
+    ):
+        indent="            "
+        line=indent+anchor+"\n"
+        check(text.count(line)==1,anchor)
+        text=text.replace(line,"".join(indent+s+"\n" for s in (before,anchor,after) if s))
+    return '#include "'+str(HERE/"process_cpu.hpp")+'"\n'+text
+
+
 def timed_prefill(text):
     import re
     anchor="        if (probe) probe->begin();"
@@ -532,6 +551,7 @@ def sources():
     import decode_groups
     program=CORE.parent/"program/generate.cpp"
     rendered[program]=decode_groups.render(rendered[program])
+    rendered[program]=process_cpu(rendered[program])
     for path in (program,PREFILL):
         rendered[path]='#include "'+str(HERE/"slot_owners.hpp")+'"\n'+rendered[path]
     return rendered
