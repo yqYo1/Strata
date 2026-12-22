@@ -45082,3 +45082,39 @@ rejected samples before printing. The chained upper bound was 10000 us,
 requiring >47 GB/s, outside PCIe capacity. No clean phases ran. Convert
 submit us to ms before the 10000 ms sanity bound and print rows first.
 Repeat once from build with all prior performance and safety gates.
+
+704bb41710 passed trace, validation and clean processes. Same 125880 B
+product and hash as 3baa8ef66e. Process, queue (0 SYCL, 1 BCS), arm
+(0 contiguous, 1 fourteen, 2 thirty-two), three issue-us/wall-ms
+pairs, median issue us, median wall ms and requested GB/s.
+
+    2 0 0 26.48/72.7622 18.194/72.6459 20.98/72.6374 20.98 72.6459 6.495
+    2 0 1 146.887/72.7128 161.885/72.7303 137.84/72.7357 146.887 72.7303 6.488
+    2 0 2 293.924/72.9538 311.506/72.9364 298.241/73.0693 298.241 72.9538 6.468
+    2 1 0 19.697/73.1323 24.737/73.244 38.743/73.1773 24.737 73.1773 6.448
+    2 1 1 115.127/73.1207 107.322/73.1374 119.065/73.1703 115.127 73.1374 6.452
+    2 1 2 229.032/73.304 226.867/73.2772 229.121/73.3991 229.032 73.304 6.437
+    3 0 0 40.847/72.6536 23.724/72.6286 43.612/72.6895 40.847 72.6536 6.495
+    3 0 1 146.556/72.7616 155.653/72.8219 150.243/72.7989 150.243 72.7989 6.482
+    3 0 2 408.158/72.9197 295.757/73.0081 316.496/72.9567 316.496 72.9567 6.468
+    3 1 0 21.991/73.0851 20.138/73.0997 25.137/73.1193 21.991 73.0997 6.455
+    3 1 1 128.863/73.1703 110.237/73.3975 108.544/73.2801 110.237 73.2801 6.439
+    3 1 2 229.072/73.2891 235.092/73.327 227.398/73.3062 229.072 73.3062 6.437
+
+Both queues pass 14. SYCL 32 fails issue (+277.261/+275.649 us)
+despite good wall bandwidth. BCS passes 32. First 516 STRP entries,
+profile 0e0001755c04, give 529 runs, min 8 max 19, 12 layers above 14.
+Next use actual shape checks before selecting the SYCL per-layer limit.
+Review temporary products /tmp/strata-row-copy-uouu810k/component
+(3baa8ef66e) and /tmp/strata-row-copy-1ax_wsgs/component (704bb41710)
+for removal at the next free lock after checking original inputs.
+
+Second build-pov-ray preflight stopped too. Neither attempt created a
+Harbor job, agent turn or reward. Archive the second receipt like the
+first. For subsequent work 159ce6fca6 on perf/q4-idle pins the private
+Harbor 0.31.0 Podman provider after replacing only timeout=10 with
+timeout=60 at line 67 of harbor/environments/podman.py (original
+ab37fac37f011c8369f5f82930eaeba57cb645f4dd95b1ae576eee25a658cf41).
+Run the same serial queue from build-pov-ray, one trial per task,
+unchanged agent, verifier and environment timeouts. The preflight must
+still succeed. No change to the installed system or project containers.
