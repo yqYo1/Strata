@@ -480,6 +480,12 @@ integration and testing.
   tokens**, including thinking. Include both strong and weak draft-acceptance
   workloads for the active drafter. Confirm the classification from observed
   acceptance. A short prefill-only output does not qualify decode performance.
+  Keep the near-perfect repeated C++ draft case as an upper-end diagnostic.
+  Use a small, preselected Terminal-Bench subset through Harbor with Pi,
+  a selectable API and rootless Podman. Use existing benchmark environments
+  and verifiers without creating our own test containers.
+  Report test outcomes and actual draft counts, including failures. Do not
+  select tasks by acceptance or generalize a ceiling case to everyday coding.
 - Compare matched configurations and workloads, recording actual read/reused
   tokens, placement, chunk size, cache state and drafter behavior. Separate first-use
   cost from subsequent requests and independent process repetitions. Repeat
