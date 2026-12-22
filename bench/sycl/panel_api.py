@@ -97,7 +97,7 @@ def main():
     key = secrets.token_hex(32)
     with panel(key) as server:
         keyfile = Path.cwd() / "panel.key"
-        with keyfile.open("x", opener=lambda path, flags: os.open(path, flags, 0o600)) as handle:
+        with open(keyfile, "x", opener=lambda path, flags: os.open(path, flags, 0o600)) as handle:
             handle.write(key)
         try:
             count = 0

@@ -44206,3 +44206,7 @@ failures before changing setup. No uploads. Keep first and
 later requests separate, record server CPU snapshots, failures
 and draft numerators and denominators. No adoption from this
 single pilot. The spin comparison remains pending separately.
+
+c56506617d stopped before the first Harbor Pi trial because
+Path.open does not take opener. Use built-in open for the
+exclusive 0600 ephemeral key and repeat the unchanged plan.
