@@ -99,6 +99,14 @@ if the requested pair is not confirmed. Never relabel an unconfirmed case as
 strong or weak. Task correctness and MTP speedup are separate, unqualified
 questions; speed attribution needs a matched no-MTP arm.
 
+For practical coding, keep the repeated C++ fixture separate as a ceiling
+diagnostic. Complement the fixed prompts with a preselected subset of
+[Aider Polyglot](https://github.com/Aider-AI/polyglot-benchmark) through Pi
+and a selectable OpenAI-compatible API in rootless Podman. Report per-task
+unit tests, tool use, wall time and accepted/offered counts. Preserve failed
+and low-acceptance tasks. This subset uses a different agent and protocol
+from the official leaderboard. Short agent turns cannot qualify 32K prefill.
+
 For screening the new prompts alone:
 
 ```sh

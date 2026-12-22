@@ -44142,3 +44142,31 @@ and switches. Even consistent CPU savings alone do not
 advance speed. Preserve all samples. Require replication
 and controlled load testing before default use. No separate
 task-specific settings or change to expert assignment.
+
+##### Worker timeout audit and coding harness pilot
+
+e848c4c608 completed the 01 replay audit. All eight requests
+matched the four scalar PLE work and next-map records. The
+spin-phase-08 controller hashes match de030fdd18. The new
+comparison records both arms and retains span 35. Speed pending
+after the coding pilot. Keep /tmp/strata-row-engine-tfqhzvxv
+only for that comparison. Do not classify repeated C++ as
+representative coding.
+
+Use the retained G25 panel with its original serve.json
+(d1072d5d8ce7fe4cdf54acd9a44103e1ddcf2a2ab18ed7dbb5b317ca8f71a8da),
+build 09970d6eb1eca233f6eb221d78bc352e0ffdaaf4, native
+3c18849d1ec6a9d737c05a691b0f339f502da6e5 and strata
+165243984 5c9a603db8634e2b93b137be4bb4f51dff6a2abd85e30fdaad3af897cb19cbf0.
+Pi 1.10.0 single agent session per task, no test feedback.
+One shared server in order grade-school, phone-number, dominoes.
+Use read/edit/write, separate offline unittest containers and
+no cherry picking. Count a pass only with completed Pi, tool use
+and successful nonempty tests. Stop on infrastructure failure
+and retain failed attempts. Report request counts, timing,
+accepted/offered and solution hashes. No speed adoption,
+long-input, row-v1, everyday distribution or ranking claim.
+This pilot checks whether the proposed harness exercises real
+edits and a different acceptance distribution.
+
+    /usr/bin/python3 -IB bench/sycl/pi_polyglot.py $(git rev-parse HEAD) --panel

@@ -12601,7 +12601,10 @@ settings and record automatic decisions. Use engine metrics such as observed
 acceptance and working set to adapt internally. Workload
 labels and manually selected task presets cannot drive dispatch. Label prior
 task-specific winners as diagnostics. Verify mixed successive requests and
-state transitions before server adoption. Default every task-sensitive choice
+state transitions before server adoption. Use the practical agent workload
+in docs/BENCHMARKS.md for coding alongside the high-acceptance C++ ceiling
+fixture. Keep task selection independent of draft performance.
+Default every task-sensitive choice
 to metric-driven internal adaptation, including future options, draft computation,
 proposal selection and expert exchange frequency and limits. Distinguish omission
 from an explicit value or zero. Forward omission through server and CLI defaults.
