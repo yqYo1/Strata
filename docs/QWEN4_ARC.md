@@ -40849,3 +40849,40 @@ Require same direction across runs for any ordering claim.
 Report mean and median paired intervals without adding nested
 work. Include clocks on both sides of host pool. No throughput
 or hardware saturation claim. Review at error or completion.
+
+##### Sparse serial graph results
+
+869db7b97d MIXED PASS on outputs and work, attribution failed.
+All four captures saw widths 1..8 with shared fork off. T2+T3
+per observed process 7/727/796/7. Zero valid intervals. All
+failed the combined host bracket or publication check except
+two ties in second summary T3. The aggregate does not isolate
+the failing endpoint. Mean generation inflation by position
+76.56%, 102.68%, 105.93%, 80.54%. Even C++ with only seven
+observed windows slowed. Writer contention possible but not
+established. Do not interpret stage times. Same timing columns
+as M6 seeded down clean results, arm 1 with observer.
+
+    settings 3 1 c0b9634a9818b5df3ef433bc67a767a1b7a03c323881f6fd4a25aa8c6b7a6c74
+    clean 0 0 regular 13071.5 10963.2 13.123595 10.923384 534733
+    clean 0 1 summary 12886.8 38821.3 12.915578 38.794283 889586
+    clean 0 2 ja 12895.5 35410.2 12.925052 35.382431 964722
+    clean 0 3 regular 12909.4 11103.1 12.94027 11.074405 528966
+    settings 3 1 8f3d67d137de207e4a7d3f861fa8a254e27ffc48184b0afb1e4292a734ee9ea4
+    clean 1 0 regular 13042.5 19424.1 13.091441 19.387799 534733
+    clean 1 1 summary 14300.8 78657.6 14.355671 78.605181 889586
+    clean 1 2 ja 14290.5 73170.1 14.348423 73.114218 964722
+    clean 1 3 regular 14358.9 19690.2 14.416652 19.634748 528966
+    settings 3 1 8f3d67d137de207e4a7d3f861fa8a254e27ffc48184b0afb1e4292a734ee9ea4
+    clean 1 0 regular 13058.3 19328.2 13.106283 19.292944 534733
+    clean 1 1 summary 14329.6 78462.6 14.382913 78.411668 889586
+    clean 1 2 ja 14322.5 72828.6 14.379341 72.773665 964722
+    clean 1 3 regular 14343.9 20440.0 14.405717 20.380423 528966
+    settings 3 1 c0b9634a9818b5df3ef433bc67a767a1b7a03c323881f6fd4a25aa8c6b7a6c74
+    clean 0 0 regular 13074.9 10984.7 13.12356 10.947671 534733
+    clean 0 1 summary 12904.3 38699.3 12.935143 38.670372 889586
+    clean 0 2 ja 12901.8 35486.8 12.932018 35.458422 964722
+    clean 0 3 regular 12981.4 11124.8 13.012529 11.096724 528966
+
+Return to passive host clocks to separate notification waits
+leading to QSA vs GDN and the final join. Prior holds unchanged.
