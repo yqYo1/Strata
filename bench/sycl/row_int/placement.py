@@ -347,8 +347,9 @@ def trial(profile,wire,cache=None,adapt=0,audit=False,native=False,swaps=96,prof
         if arm>=2:
             i=args.index("--adapt-swaps")
             del args[i:i+2]
-        check(wire.startswith(b"GEN 4096 temperature=0 ") and wire.endswith(b"\nQUIT\n") and wire.count(b"\n")==2,"wire settings")
-        sig=hashlib.sha256(json.dumps([list(map(str,args)),child,"GEN 4096 temperature=0"],sort_keys=True).encode()).hexdigest()
+        command="GEN 12288 temperature=0" if os.getenv("STRATA_ROW_HELD")=="1" else "GEN 4096 temperature=0"
+        check(wire.startswith(command.encode()+b" ") and wire.endswith(b"\nQUIT\n") and wire.count(b"\n")==2,"wire settings")
+        sig=hashlib.sha256(json.dumps([list(map(str,args)),child,command],sort_keys=True).encode()).hexdigest()
         check(configs.setdefault((arm,ordinal,report,bool(record_path),adaptive),sig)==sig,"inconsistent server settings")
         print("settings",arm,report,sig,flush=True)
     if native:
@@ -476,8 +477,9 @@ def trial(profile,wire,cache=None,adapt=0,audit=False,native=False,swaps=96,prof
     done,=re.findall(rb"^DONE .+$",r.stdout,re.M)
     d=done.split()
     tokens=re.findall(rb"^T (\d+)$",r.stdout,re.M)
-    long=wire.startswith(b"GEN 4096 ")
-    complete=(32<=len(tokens)<=4096 and d[5] in (b"length",b"stop")) if long else (len(tokens)==32 and d[5]==b"length")
+    limit=12288 if os.getenv("STRATA_ROW_HELD")=="1" else 4096
+    long=wire.startswith(f"GEN {limit} ".encode())
+    complete=(32<=len(tokens)<=limit and d[5] in (b"length",b"stop")) if long else (len(tokens)==32 and d[5]==b"length")
     check(int(d[1])==len(tokens) and d[2]==b"32769" and complete and d[8]==b"0" and d[14]==b"32769" and
           0<int(d[9])<int(d[10]) and int(d[7])>0,"generation")
     if extension is not None:
@@ -866,7 +868,7 @@ def held_requests():
         end=tok.encode("\nEnd of source.\n"+task+"\n<|im_end|>\n<|im_start|>assistant\n<think>\n",parse_special=True)
         ids=start+tok.encode(source[begin:begin+180000])[:32769-len(start)-len(end)]+end
         check(len(ids)==32769 and min(ids)>=0 and max(ids)<248320,"held prompt")
-        wire=("GEN 4096 temperature=0 "+",".join(map(str,ids))+"\nQUIT\n").encode()
+        wire=("GEN 12288 temperature=0 "+",".join(map(str,ids))+"\nQUIT\n").encode()
         yield label,wire
 
 
@@ -919,8 +921,8 @@ def held_series(paths,baseline):
     check(alt.stat().st_size==222655488 and digest(alt)=="a47a7908e320d86e8b3541710ffd02cb5bbde9e89783925cc45d2bc64049dbb2","IncoAI")
     requests=list(held_requests())
     check([hashlib.sha256(w).hexdigest() for _,w in requests]==[
-        "aad9e7ddd7efd5b27dd3e795e06231524d7ba4ab523731aa7a965421e9cda225",
-        "e31e685928bb9a9f78e7a361f6320cfbe63a28cb24124631f3865a7fbb64cafc"],"held requests")
+        "77ef8a7c29d33b614f2b8f16eda9f89f6d02e4d3df24f40906b36a25097309c9",
+        "f92b7015603ec63e2612bec15c4c79e3f30623b87eee3c9c502419368b774fad"],"held requests")
     configs={}
     outputs={}
     traces={}
@@ -940,7 +942,10 @@ def held_series(paths,baseline):
                 traces[label]={("trace",1):state["trace",1]}
             sha=hashlib.sha256(b",".join(tokens)).hexdigest()
             print("held result",report,model,label,len(tokens),sha,*map(int,drafts),hits,int(total),len(gpu),flush=True)
-            check(0<tokens.index(b"248069")<len(tokens)-1 and 1024<=len(tokens)<=4096,"thinking and answer")
+            check(b"248069" in tokens and 0<tokens.index(b"248069")<len(tokens)-1 and 1024<=len(tokens)<=12288,"thinking and answer")
+            if label=="cases":
+                check(hashlib.sha256(b",".join(tokens[:4096])).hexdigest()==
+                      "5a3e16379937a1a49ad1c9df21c3b4095c0bee6d5fca74d0b142efce1cd0f6c2","prior prefix")
             check(outputs.setdefault(label,sha)==sha,"held token equality")
             sig=(state["path"],drafts,total,hits,len(gpu))
             check(signatures.setdefault((label,model),sig)==sig,"held repeated work")

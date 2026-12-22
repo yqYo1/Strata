@@ -41633,3 +41633,22 @@ than both fixed histories overall and no mean loss
 against cumulative per drafter. Judge service only on lower
 instrumentation. Inspect individual losses. No speed ranking
 or adoption. Review at stop or end.
+
+##### Held-out thought limit stop
+
+68ba9e4a77 first stock cases audit stopped after 4096
+thinking tokens without closing marker. PP and timing
+checks passed but no answer. No eligibility. Counts and
+diagnostic values before stop follow.
+    auto 935 101 305 54 11
+    span 2 935 53052.9412 53053.0 9a79ae523b2852b61baaaaf5c2c61441b89aa9b55aa0e20e86cad0327c43a2b3
+    held 2 0 57 3 0.0704144 0.0958003 0.0732094
+    held 2 1 57 20 0.7168166 0.8179825 0.7892736
+    held 2 2 57 -1 2.1253119 2.0687113 2.0902147
+    held result 2 0 cases 4096 5a3e16379937a1a49ad1c9df21c3b4095c0bee6d5fca74d0b142efce1cd0f6c2 3161 4058 1200155 1597760 935
+
+Retry same command and gates at published HEAD on these
+same 19 products. Change both output limits to 12288,
+require the original cases prefix. Confirmed both wire
+hashes reproduce on reverting only the output limit.
+Review on first failure or end.
