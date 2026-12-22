@@ -45147,3 +45147,34 @@ ff8912d9ed41a20a98b4836cc8aee5827e7396ba049a20e424d113600c580f5c
 with the previous two executables. Restore the original overlap driver
 and remove the two completed synthetic fixtures (4466 B at 561e112f5a)
 to retain the readiness source contract. No remaining fixture consumer.
+
+### PP-only in-order row-v1 arena candidate
+
+The three temporary span executables above were verified and removed.
+Keep the ordinary 6e6366ec89 worker as the fallback and use one new
+private worker for the following comparison only. Main authored the
+code from the owned sweep and G25 ArenaExpertSource, using the reviewed
+row-span-17 observation. A multi-slab USM source has base_ null, so
+mapped() is unsuitable. Inspect read-only device_alias endpoints and
+host type and allocation ID in the active queue context for every layer.
+First test the transfer route only. Keep stage allocation, borrowed
+slots, mapped file oracle, weights and all decode logic fixed.
+
+After the current idle trial, use the published full engine.py recipe
+at the same G25 panel and overlay as readiness, including sweep and
+generated prefill. Keep both receipts separate. Reject an unverified
+binary or route. STRATA_ROW_PP_ARENA=1 may use direct ordered spans
+only when every layer qualifies and peak runs <=19. Otherwise preserve
+staging for the entire window. No default change. No background host
+preparation on a direct window. The same queue orders all prior readers
+before writes and subsequent compute. Sweep drains before arena release.
+
+Use V1 placement, cache and draft settings. First compare off/on with
+the first 8193 summary IDs and GEN 2, fresh workers, validation, full
+mapped readbacks (19524485120 B), CPU counters, active state hashes
+and IDs. Require 516 kept, 926 returned, 529 spans and peak 19 on.
+Require same live extent and state. Test fallback on 4097 IDs if peak
+exceeds 19. Then repeat the exact V1 STOP and recovery gate on the
+candidate, recording changed layouts and any fallback separately.
+Stop on any fault, mismatch or lack of initial direct coverage.
+Qualify timings separately after correctness. No adoption here.
