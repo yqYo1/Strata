@@ -40880,3 +40880,228 @@ milestone. Keep panel and overlay for short QSA comparison,
 opt reference and unified fallback. Inspect non-batch
 qsa_block_scores, qsa_block_topk and qsa_decode_attn_batch
 paths for the grouped INT8 verifier.
+
+##### Short decode selection capacity build
+
+Host notification results found 413..474 us before QSA layer
+receipt vs 276..303 at ordinary layers. No per-kernel attribution.
+G20 warning for 33 keys estimated spills, not measured traffic.
+At 65536 capacity the serial score stride is 16386, so each
+of 1024 lanes needs at most 17 keys. Use an independent private
+wrapper around Niko MIT 3c18849d1e G25 qsa_select.dp.cpp
+block_topk_reg_kernel. G25 selector changes only add PP dispatch
+accounting. Only serial row-v1 decode T2/3 within allocation
+bound. Same radix order, tail weights and scan. No PP change.
+Both audit arms compare all selected IDs in order, validity
+and bounds before KV resolution. Scratch only in audit. Compare
+full original call vs 17 including dispatch in clean runs.
+Rebuild all private objects and selector from published engine.py
+with pinned G25 inputs. Review on error or after matched trials.
+
+##### Short decode selection audit
+
+Build 07f3aed96edb7e1d7e371af75c2d8d85901720cd strata 167585120 de6cd82a6521c97937a1e06315463545afb22585cd63271509a132f75a76841f
+usage_replay 104120 b0f8f452d96fd68870ab94b7fb34f0cb6a230f0057469892ec18c6e2ec00ae7a.
+Published HEAD STRATA_ROW_MIXED_AUDIT=1 STRATA_ROW_OVERLAY=/home/yayoi/.local/share/strata-sycl/models/qwen4-35b-a3b/Unbound-Q4_K_M/row-mmap-bondn7mq STRATA_ROW_OBSERVER=/tmp/strata-row-engine-u2oufppk STRATA_ROW_CAPACITY=common STRATA_ROW_COMPARE_DECAY=1 STRATA_ROW_USAGE_REPLAY=1 /usr/bin/python3 -IB bench/sycl/row_int/placement.py $(git rev-parse HEAD).
+Control then 17 in independent processes. Fresh 32769 tokens
+C++, summary, Japanese, C++. Require ten QSA captures per
+short width per process, stride 16385..17408 and cap 2051.
+Check selected IDs against opposite implementation and
+ascending in-range condition at replay. Require exact PP, CPU,
+packed and wide checks, outputs, decisions vs 95f8d82445,
+demand, replay, publication, routes, bonus and Brier vs
+9585b2b9a0. Stop on error. No timing claims. Review after
+error or separate clean trial.
+
+##### Short selection parser stop
+
+c237e7d226 stopped after first control C++ reply, 1805 tokens,
+1570/1584, 534733 hits, prior IDs and decision digest. No
+audit pass or timing. Controller iterated bytes of the single
+regex capture as integers instead of splitting the four fields.
+Fix only that parser. Restart both arms from scratch at published
+HEAD under the same comparison and product checks. No engine,
+recipe or selection change. Review on error or after timing.
+
+##### Short selection audit results and clean plan
+
+8d9e4039ab MIXED PASS. Each process captured 10 layers at
+each of T2 and T3, stride 16386 and cap 2051. Ordered ID,
+range, PP, packed, CPU, GPU, output and draft checks passed.
+Per arm 4 demand, replay, publication and route records,
+12 bonus and 16 Brier lines matched 9585b2b9a0.
+
+    settings 3 2 ccdac3a60d8cf6f5ff7e4c907327908df07256c112323c9d27073847e47e3b63
+    settings 3 2 6db8f433a703baee9150a51c201406815cc1ae4f6f4b948603ba6fe69629dea2
+
+Same invocation at published HEAD plus STRATA_ROW_MIXED_SPEED=1.
+No observers. Order 01101001 fresh processes, same four requests.
+Pair adjacent processes. Stop on guard failure including output
+or work, finish all on speed loss. Require lower mean and >=3/4
+wins on generation and first T to DONE for each prose request,
+<=1% mean loss on both at both C++ positions. Mean PP time and
+direct first T loss <=1% at each position. Review after timing
+or error. No throughput qualification.
+
+##### Short selection initial results
+
+e5e782d960 MIXED PASS all 32 on 07f3aed96e. Grouped placement,
+exact prior tokens, accepted/offered, work and hits.
+Arm, position, workload, PP and generation ms, direct first T
+and remaining seconds, hits. First position cold within process.
+
+    clean 0 0 regular 13065.2 10923.3 13.113538 10.887341 534733
+    clean 0 1 summary 12889.9 38662.8 12.917442 38.637142 889586
+    clean 0 2 ja 12959.3 35494.8 12.989124 35.466824 964722
+    clean 0 3 regular 12914.3 11177.8 12.971307 11.12336 528966
+    clean 1 0 regular 13063.8 10985.8 13.11283 10.949768 534733
+    clean 1 1 summary 12914.4 39693.5 12.988534 39.621127 889586
+    clean 1 2 ja 12905.3 35388.4 12.935832 35.36045 964722
+    clean 1 3 regular 12944.8 11163.0 12.97508 11.13454 528966
+    clean 1 0 regular 13062.2 10944.5 13.110343 10.908818 534733
+    clean 1 1 summary 12936.1 38640.0 12.96412 38.61377 889586
+    clean 1 2 ja 12912.8 35355.7 12.943044 35.327226 964722
+    clean 1 3 regular 12883.1 11115.2 12.91291 11.087124 528966
+    clean 0 0 regular 13126.8 10948.3 13.178646 10.908266 534733
+    clean 0 1 summary 12902.1 38680.4 12.930843 38.654055 889586
+    clean 0 2 ja 12882.5 35358.6 12.911825 35.331039 964722
+    clean 0 3 regular 12929.5 11239.0 12.959096 11.211095 528966
+    clean 1 0 regular 13086.5 10923.5 13.134121 10.887486 534733
+    clean 1 1 summary 12903.3 38555.7 12.939319 38.521631 889586
+    clean 1 2 ja 12911.3 35412.8 12.940371 35.385512 964722
+    clean 1 3 regular 12911.0 11525.3 12.940774 11.497216 528966
+    clean 0 0 regular 13055.7 10933.2 13.10636 10.895502 534733
+    clean 0 1 summary 12874.0 38708.4 12.901344 38.682558 889586
+    clean 0 2 ja 12929.0 35462.5 12.958605 35.434526 964722
+    clean 0 3 regular 12928.4 11106.0 12.957749 11.078372 528966
+    clean 0 0 regular 13091.7 10992.8 13.140074 10.957071 534733
+    clean 0 1 summary 12896.3 38724.6 12.923989 38.698533 889586
+    clean 0 2 ja 12923.0 35580.8 12.952557 35.553046 964722
+    clean 0 3 regular 12923.1 11152.2 12.95289 11.124127 528966
+    clean 1 0 regular 13101.4 10946.6 13.149594 10.910342 534733
+    clean 1 1 summary 12894.0 38533.7 12.937658 38.491819 889586
+    clean 1 2 ja 12968.9 35439.4 12.998705 35.411316 964722
+    clean 1 3 regular 12971.0 11128.8 13.001214 11.100264 528966
+
+Position, arm, control, mean PP and TG tok/s, percent time
+changes (PP, direct first T, generation, first T to DONE),
+wins on the latter two clocks. Negative time changes faster.
+
+    0 0 0 2504.36 164.85 0.000 0.000 0.000 0.000 0 0
+    0 1 0 2505.57 164.84 -0.049 -0.060 0.006 0.019 3 2
+    1 0 0 2542.09 74.74 0.000 0.000 0.000 0.000 0 0
+    1 1 0 2537.89 74.44 0.166 0.302 0.418 0.372 3 3
+    2 0 0 2535.63 78.68 0.000 0.000 0.000 0.000 0 0
+    2 1 0 2535.41 78.84 0.009 0.011 -0.212 -0.212 4 4
+    3 0 0 2535.55 161.61 0.000 0.000 0.000 0.000 0 0
+    3 1 0 2534.85 160.72 0.028 -0.021 0.576 0.634 3 2
+
+Failed summary mean despite 3/4 wins. Pair differences
++1030.7, -40.4, -152.7, -190.9 ms. Japanese wins 4/4.
+No exclusions or causal attribution. No advancement.
+
+##### Short selection independent repeat
+
+Keep same verified 21 products through an independent larger
+clean comparison. Same invocation at published HEAD. Pair
+adjacent processes 1001011001101001. Same guards and stop
+rules. Require lower means on both prose generation clocks
+and at least 6/8 wins each. Keep <=1% mean loss limits on
+C++ clocks, PP and first T per position. Report all samples
+and original failure separately. Review after error or end.
+
+##### Short selection repeat results
+
+c8c2a32f24 MIXED PASS all 64. Same columns, exact output
+and work checks as Short selection initial results.
+
+    clean 1 0 regular 13050.9 10944.0 13.098557 10.907783 534733
+    clean 1 1 summary 12890.4 38562.8 12.918171 38.536769 889586
+    clean 1 2 ja 12937.7 35426.2 12.96743 35.398304 964722
+    clean 1 3 regular 12893.6 11137.0 12.925462 11.107841 528966
+    clean 0 0 regular 13063.4 11036.0 13.111816 10.99973 534733
+    clean 0 1 summary 12888.2 38613.9 12.915956 38.588039 889586
+    clean 0 2 ja 12894.7 35389.7 12.925613 35.361622 964722
+    clean 0 3 regular 12900.8 11140.8 12.93114 11.112149 528966
+    clean 0 0 regular 13054.3 10948.2 13.102524 10.912439 534733
+    clean 0 1 summary 12927.1 38555.3 12.955734 38.529047 889586
+    clean 0 2 ja 12916.8 35451.6 12.94694 35.42331 964722
+    clean 0 3 regular 12933.3 11143.8 12.963143 11.115725 528966
+    clean 1 0 regular 13096.0 11003.9 13.14934 10.963099 534733
+    clean 1 1 summary 12910.5 38236.9 12.938372 38.210851 889586
+    clean 1 2 ja 12871.1 35709.5 12.899719 35.682706 964722
+    clean 1 3 regular 12901.7 10979.8 12.931403 10.952581 528966
+    clean 0 0 regular 13039.8 10838.8 13.086825 10.803535 534733
+    clean 0 1 summary 12909.1 37784.3 12.936262 37.758782 889586
+    clean 0 2 ja 12864.4 34809.3 12.893041 34.78244 964722
+    clean 0 3 regular 12916.5 10994.7 12.945166 10.967682 528966
+    clean 1 0 regular 13081.0 10836.9 13.127768 10.801863 534733
+    clean 1 1 summary 12871.9 37740.0 12.898787 37.714756 889586
+    clean 1 2 ja 12882.6 34723.7 12.911787 34.696199 964722
+    clean 1 3 regular 12908.9 10985.5 12.938585 10.957663 528966
+    clean 1 0 regular 13000.8 10840.5 13.049677 10.803758 534733
+    clean 1 1 summary 12882.6 37779.0 12.90968 37.753687 889586
+    clean 1 2 ja 12859.0 34715.3 12.887404 34.688399 964722
+    clean 1 3 regular 12862.0 10965.3 12.891049 10.937897 528966
+    clean 0 0 regular 13021.1 10815.0 13.069468 10.778629 534733
+    clean 0 1 summary 12894.5 37813.9 12.921629 37.788499 889586
+    clean 0 2 ja 12941.3 34801.8 12.969836 34.774933 964722
+    clean 0 3 regular 12898.9 11093.1 12.928663 11.065089 528966
+    clean 0 0 regular 13094.0 10827.6 13.14135 10.792497 534733
+    clean 0 1 summary 12855.6 37793.5 12.883369 37.768261 889586
+    clean 0 2 ja 12858.2 34846.3 12.88794 34.818329 964722
+    clean 0 3 regular 12858.1 10981.7 12.888261 10.953235 528966
+    clean 1 0 regular 13022.6 10854.0 13.074127 10.814657 534733
+    clean 1 1 summary 12914.6 37739.2 12.942072 37.713657 889586
+    clean 1 2 ja 12867.7 34869.6 12.896192 34.842889 964722
+    clean 1 3 regular 12864.0 11037.8 12.892907 11.010659 528966
+    clean 1 0 regular 13090.3 10829.2 13.136913 10.794303 534733
+    clean 1 1 summary 12890.4 37750.2 12.917715 37.724737 889586
+    clean 1 2 ja 12851.6 34727.8 12.880012 34.701047 964722
+    clean 1 3 regular 12896.1 11055.6 12.925046 11.028597 528966
+    clean 0 0 regular 13031.9 10870.5 13.079736 10.835241 534733
+    clean 0 1 summary 12868.7 37876.7 12.895659 37.851361 889586
+    clean 0 2 ja 12932.1 34792.0 12.961592 34.76424 964722
+    clean 0 3 regular 12887.6 10987.5 12.917127 10.959605 528966
+    clean 1 0 regular 13040.1 10826.3 13.087847 10.791659 534733
+    clean 1 1 summary 12919.7 37876.0 12.947096 37.850756 889586
+    clean 1 2 ja 12867.9 34714.8 12.89788 34.686639 964722
+    clean 1 3 regular 12876.8 11067.2 12.908383 11.039739 528966
+    clean 0 0 regular 13083.1 10836.9 13.129786 10.801973 534733
+    clean 0 1 summary 12838.8 37821.8 12.865616 37.796521 889586
+    clean 0 2 ja 12861.3 34790.8 12.890077 34.763719 964722
+    clean 0 3 regular 12873.2 10994.5 12.908174 10.961255 528966
+    clean 0 0 regular 13051.5 10824.1 13.099141 10.788583 534733
+    clean 0 1 summary 12937.4 37824.4 12.966117 37.797723 889586
+    clean 0 2 ja 12914.4 34811.7 12.944539 34.783514 964722
+    clean 0 3 regular 12902.8 11055.7 12.931796 11.028455 528966
+    clean 1 0 regular 13029.0 10821.9 13.076463 10.786703 534733
+    clean 1 1 summary 12862.6 37821.1 12.889671 37.795863 889586
+    clean 1 2 ja 12906.2 34799.1 12.935769 34.771485 964722
+    clean 1 3 regular 12871.0 10993.0 12.901016 10.964945 528966
+
+    0 0 0 2510.10 165.99 0.000 0.000 0.000 0.000 0 0
+    0 1 0 2510.79 166.07 -0.027 -0.019 -0.046 -0.056 5 5
+    1 0 0 2542.23 76.09 0.000 0.000 0.000 0.000 0 0
+    1 1 0 2541.65 76.23 0.023 0.021 -0.190 -0.190 7 7
+    2 0 0 2540.66 79.83 0.000 0.000 0.000 0.000 0 0
+    2 1 0 2544.09 79.84 -0.135 -0.139 -0.003 -0.002 5 5
+    3 0 0 2540.95 163.37 0.000 0.000 0.000 0.000 0 0
+    3 1 0 2543.34 163.68 -0.094 -0.096 -0.193 -0.185 5 5
+
+Do not advance. Summary wins 7/8 with 0.190% lower mean
+generation time. Japanese wins only 5/8 on both clocks with
+0.003% lower mean generation time. C++ and PP within guards.
+No per-task override. No measured spill or occupancy claim.
+Next inspect parallelism in the single-workgroup radix scan
+or the multi-query score grid. Prior divergence, replacement
+drafter, agent, RESTORE, quality and context holds remain.
+
+##### Short selection closure
+
+Verified 07f3aed96e inputs, recipe and products against
+8d9e4039ab manifest after 0872fc48bc. Retired 21 files
+(177781668 bytes) under lock from /tmp/strata-row-engine-u2oufppk.
+Restored private controllers and kernel. Indexed both trials.
+Keep panel and overlay for short QSA parallelism, opt
+reference and unified fallback.
