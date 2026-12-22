@@ -43032,3 +43032,9 @@ time below 1% of both. Stop on errors. Compare PP, first T,
 generation and first T to DONE mean times at each position.
 Investigate >1% slowdown on any clock before using as clean
 evidence. Keep all samples. This qualifies accounting only.
+
+Build 719fb66a2d68e9bfe81511e2bb17933e3b0739f8 strata 167420392 544bb3e745674775fa4acf88175e3b5169b31747fd5bfc3d2a145d2225b2e025
+usage_replay 104120 b0f8f452d96fd68870ab94b7fb34f0cb6a230f0057469892ec18c6e2ec00ae7a.
+Published controller invocation for the 0110 control
+
+    STRATA_ROW_CPU_CONTROL=1 STRATA_ROW_MIXED_SPEED=1 STRATA_ROW_OVERLAY=/home/yayoi/.local/share/strata-sycl/models/qwen4-35b-a3b/Unbound-Q4_K_M/row-mmap-bondn7mq STRATA_ROW_OBSERVER=/tmp/strata-row-engine-ztl251up STRATA_ROW_CAPACITY=common STRATA_ROW_MIXED_AUDIT=1 STRATA_ROW_COMPARE_DECAY=1 STRATA_ROW_USAGE_REPLAY=1 /usr/bin/python3 -IB bench/sycl/row_int/placement.py $(git rev-parse HEAD)
