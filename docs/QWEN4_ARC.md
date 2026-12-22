@@ -42324,3 +42324,15 @@ against 569a375b3b after c3929e7de8. Removed 21 products
 (178299015 bytes) from /tmp/strata-row-engine-ec0d96s1 under lock.
 Restored private sources. Keep panel and overlay for decode
 variance attribution, opt and unified fallback.
+
+##### Decode variability control build
+
+Short QSA local fence controls varied from 34.83 to 44.19 s
+on Japanese with identical draft counts, IDs and placement
+work. The older Host scheduler observation found seconds of
+runnable delay but lacked simultaneous GT clock samples. Rebuild
+the unchanged private serial grouped engine for generation
+interval attribution from published HEAD engine.py, pinned G25
+panel inputs and row overlay. Keep opt and unified fallback.
+No affinity or policy change. Review on error or after scheduler
+and GT observations and any immediate scheduling comparison.
