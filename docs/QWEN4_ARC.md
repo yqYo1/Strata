@@ -44451,3 +44451,55 @@ CLI flags described above require the feature/sycl source recipe
 including patches 07 and 09. Hold that recipe and CLI on feature/sycl
 until native integration and strict phase boundaries are verified.
 The main 0178-opt recipe and the idle Q4_K_M survey remain unchanged.
+
+##### Row-v1 ordinary GEN at the 1M output boundary
+
+After the current Harbor task releases the GPU, run readiness.py once
+with STRATA_ROW_READINESS=tail on the same pinned build and settings
+as the routing check. No binary change. Keep caching on. Repeat the
+pinned fixture body without special IDs, insert the turn at 1048494
+and read 65 more prefix positions through the verifier. The last input
+token starts generation. Require all fresh layer sweeps and one full
+handoff, then two warm branches at that turn changing and restoring
+the final two IDs. For each request require 1048560 input, eight
+in-vocabulary output tokens and length termination. Compare the
+original and restored outputs exactly. Reject nine outputs with the
+specific context error and exit cleanly. Stop at first failure or
+7200 s for the cold request and 300 s per warm request. Keep only
+compact routing counts, IDs, draft counts, and the guard result.
+This checks the largest ordinary eight-output GEN with its eight
+reserved positions. Full physical FILL, process RESTORE, unrestricted
+API generation, quality and performance remain separate gates.
+
+##### Ordinary GEN boundary result
+
+Controller 60d4f7bd13e88645cd61285b5727d1111cfca300 on feature/sycl,
+same 167420336-byte row build 6e6366ec89 and product checks as above.
+STRATA_ROW_READINESS=tail, exit 0, 2026-12-22 20:05:30–20:35:48 UTC
+including validation, initial load and all requests. The Harbor worker
+finished bn-fit-modify and released the lock first. build-cython-ext
+started after release. Diagnostic elapsed time is not a PP sample.
+
+|Request|Prompt|Restored|Layer range|Verifier range|Sweeps|Draft accepted/offered|Generated IDs|
+|---|---:|---:|---|---|---:|---|---|
+|limit|1048560|0|[0,1048494)|[1048494,1048559)|128|5/5|198 320 19481 3559 424 369 264 3566|
+|alternate|1048560|1048494|none|[1048494,1048559)|0|5/5|198 320 19481 3559 424 369 264 3566|
+|return|1048560|1048494|none|[1048494,1048559)|0|5/5|198 320 19481 3559 424 369 264 3566|
+
+All three ended by length. The same prompt plus nine outputs was
+refused for context overflow. Both changed and original suffixes yield
+the same greedy sequence, so IDs alone cannot establish correct suffix
+consumption. Keep the build for the physical state and RESTORE gate.
+No ordinary request consumed all eight reserved positions.
+
+At 8192 rows, 516 of 1442 slots kept, observed 18537357312 bytes
+requested and 987127808 reused per full sweep. First 84 sweeps were
+identical on these counters. With that placement 128 such uploads
+request 2372781735936 bytes. These are logical bytes, not measured
+bus traffic. The current worker repacks misses from an mmap into
+host USM on every sweep. For the first 516 entries of the STRP
+profile 0e0001755c04, coalescing missing consecutive expert IDs by
+layer predicts 529 spans instead of 40 packed transfers. Compare
+direct copies from the existing per-layer host USM slabs after
+qualification. Preserve the original resident pointers and byte
+readback oracle, include enqueue overhead and check TG separately.
