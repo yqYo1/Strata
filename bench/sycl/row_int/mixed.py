@@ -123,49 +123,6 @@ def host_snapshot(pid):
     return faults,counters,time.monotonic_ns()-started
 
 
-class TemporarySiblings:
-    def __init__(self,process,enabled,first):
-        self.p=process
-        self.enabled=enabled
-        self.last=first
-        self.cost=self.starts=self.ends=self.notifications=0
-        self.until=[0]*5
-        self.prior=None
-
-    def poll(self,tokens,stamp,restore=False):
-        started=time.monotonic_ns()
-        snapshot=host_snapshot(self.p.pid)
-        elapsed=round((stamp-self.last)*1e9)
-        for i in range(5):
-            name=f"strata-pool-{i}"
-            sample=snapshot[1][name]
-            tid=int(sample[0])
-            path=Path("/proc")/str(self.p.pid)/"task"/str(tid)
-            check(self.p.poll() is None and (path/"comm").read_text().strip()==name,"worker owner")
-            old=self.until[i]>0
-            if self.prior:
-                prior=self.prior[1][name]
-                check(prior[0]==sample[0] and all(a<=b for a,b in zip(prior[1:],sample[1:])),"worker counters")
-                delay=sample[2]-prior[2]
-                if not restore and delay>=25000000 and delay*20>=elapsed:
-                    self.notifications+=1
-                    if self.enabled: self.until[i]=tokens+128
-            if restore or self.until[i]<=tokens: self.until[i]=0
-            new=self.until[i]>0
-            single={i+1}
-            both={i+1,i+7}
-            check(os.sched_getaffinity(tid)==(both if old else single),"prior mask")
-            if old!=new:
-                os.sched_setaffinity(tid,both if new else single)
-                self.starts+=int(new)
-                self.ends+=int(old)
-            check(os.sched_getaffinity(tid)==(both if new else single),"new mask")
-        self.prior=snapshot
-        self.last=stamp
-        self.cost+=time.monotonic_ns()-started
-        return snapshot
-
-
 def host_report(position,before,after,seconds):
     faults=[b-a for a,b in zip(before[0],after[0])]
     check(min(faults)>=0,"process counter regression")
@@ -253,14 +210,7 @@ def run(api,tasks,paths,baseline,folder):
             check(probe in ("full","cost") and clean and not host,"prefix settings")
         captures=[{} for _ in range(4)]
         configs={}
-        check(clean and not host and probe is None and os.sched_getaffinity(0)==set(range(12)),"diagnostic")
-        for i in range(1,6):
-            topology=Path(f"/sys/devices/system/cpu/cpu{i}/topology/thread_siblings_list")
-            check(topology.read_text().strip()==f"{i},{i+6}","topology")
-        arm=1
-        host=True
-        for enable in (0,1,1,0):
-            print("adaptive",enable,flush=True)
+        for arm in ((0,1,1,0,1,0,0,1) if clean and not full else (0,1)):
             api.verify()
             check(stamp(paths)==baseline,"assets")
             route=None if clean else folder/"decisions"
@@ -293,7 +243,6 @@ def run(api,tasks,paths,baseline,folder):
                         signal.alarm(540)
                         first=done=None
                         before=after=None
-                        tokens=0
                         if full:
                             check(wire.startswith(b"GEN 4096 temperature=0 "),"prefix wire")
                             wire=wire.replace(b"temperature=0 ",b"temperature=0 logprobs=2 ",1)
@@ -303,19 +252,12 @@ def run(api,tasks,paths,baseline,folder):
                         data=bytearray()
                         for line in p.stdout:
                             if line==b"ROWEND\n": break
-                            if line.startswith(b"T "):
-                                tokens+=1
-                                if tokens>1 and (tokens-1)%32==0:
-                                    policy.poll(tokens,time.monotonic())
                             if line.startswith(b"T ") and first is None:
                                 first=time.monotonic()
-                                policy=TemporarySiblings(p,enable,first)
-                                before=policy.poll(tokens,first)
+                                if host: before=host_snapshot(p.pid)
                             if line.startswith(b"DONE "):
                                 done=time.monotonic()
-                                after=policy.poll(tokens,done,True)
-                                print("mask",position,policy.notifications,policy.starts,policy.ends,policy.cost,flush=True)
-                                check(policy.starts==policy.ends and policy.cost<(done-first)*1e7,"restore or overhead")
+                                if host: after=host_snapshot(p.pid)
                             data.extend(line)
                             check(not line.startswith(b"ERR ") and len(data)<1<<22,"response")
                         else: raise RuntimeError(("no ROWEND",data[-300:]))

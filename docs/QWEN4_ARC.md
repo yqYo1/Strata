@@ -42590,3 +42590,12 @@ not account for baseline generation near 38/35 seconds.
 Next isolate the recurrent cost of waiting on both CPU and
 GPU at each expert boundary. Retain the independent drafter,
 divergence, agent, RESTORE, quality and physical context holds.
+
+##### Decode variability closure
+
+Verified 94d45d624a inputs, generated sources and G25 recipe
+against b83622ac57 products after cca5e537b1. Removed 19 files
+(177081189 bytes) from /tmp/strata-row-engine-lj3agp9y under lock.
+Restored controllers. No throughput milestone from diagnostics.
+Keep panel and overlay for expert boundary timing and opt
+and unified fallback.
