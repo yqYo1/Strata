@@ -43291,3 +43291,19 @@ against 02b247a95f after 96d354c491. Removed 19 files
 (177093466 bytes) from /tmp/strata-row-engine-q35ijj7g under lock.
 Restored private sources. Keep panel and overlay for refill
 and opt and unified fallback.
+
+##### Serial handoff deferred copy build
+
+The mixed prompt borrows 1206 slots (2296516608 bytes).
+At 442 ms this is about 5.2 GB/s of requested copies with
+one event wait per slot in G25 SYCL. Check the serial
+arena source only. Same in-order queue, addresses, sizes,
+256-copy drains, accounting, placement publication and final
+wait. Add an explicit checked drain before handoff in both
+arms. Only the candidate defers the per-event wait. No
+change to PP or TG kernels. No deferred copy in any other
+cache path. During audit compare every restored byte with
+the arena before ownership publication. Use pinned G25
+engine.py recipe including expert_cache.cpp from the same
+source tree. No class definition changes. Review on error
+or after the paired speed check.
