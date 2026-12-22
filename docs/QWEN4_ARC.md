@@ -44463,3 +44463,23 @@ prompt and decode ms, accepted, offered, first engine token seconds
 For the separate uncapped idle survey use
 `python3 bench/sycl/terminal_report.py "$H/survey"` to export
 one CSV row per completed receipt, including zero rewards.
+
+##### Row-v1 variable prompt readiness
+
+Experimental only. Move the 40-layer sweep and binding inside
+the native macro-window loop. Size the links and activation
+bank by W_mw, prepare a short final tile, and constrain optional
+4096-row specializations to their matching shapes. Use the actual
+loan boundary for the seen map. Decode math is unchanged. No
+assumption that diagnostic clocks or scratch-layout experiments
+support arbitrary input sizes. Keep those experiments disabled.
+
+Before model speed trials, build from the pinned G25 inputs with
+the engine.py recipe, verify each window covers 8 routes per token
+at each layer, exercise single-row tails, 2047/2048/2049,
+4095/4096/4097, 32767/32768/32769 and multiple windows and check
+the short-read path actually uses row weights. Check partial reuse,
+DFlash2 taps, rollback, streaming KV and the 1M physical boundary.
+Reject fallback to different expert weights, invalid coverage or
+state/ownership errors. Verify single and repeated requests against
+a matched token oracle. No passing result implied by source rendering.

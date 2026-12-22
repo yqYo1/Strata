@@ -112,7 +112,7 @@ def cached_prefill():
         ("    m.lm.T_c = T_c;", "    m.row_loan=borrow;\n    m.lm.T_c = T_c;")):
         check(text.count(anchor)==1,anchor)
         text=text.replace(anchor,replacement)
-    anchor="auto row_trial = row_prefill_trial::open(*cs, m.row_resident, n, L, N, K, NEr);"
+    anchor="auto row_trial = row_prefill_trial::open(*cs, m.row_resident, W_mw, L, N, K, NEr);"
     check(text.count(anchor)==1,"prefill cache boundary")
     return text.replace(anchor,anchor+"""
     if (std::getenv("STRATA_ROW_PREFILL_CACHE")) {
@@ -122,9 +122,9 @@ def cached_prefill():
         // independently before handing immutable pointers to the prompt.
         int first=0;
         const auto slots=m.cache->slots();
-        while (first<slots && first<=1425 && m.cache->device_slot(first)!=m.row_loan) ++first;
-        if (first<128 || first>1425 || first>=slots) throw std::runtime_error("row loan boundary");
-        bool seen[1425]{};
+        while (first<slots && m.cache->device_slot(first)!=m.row_loan) ++first;
+        if (first>=slots || first>40*256) throw std::runtime_error("row loan boundary");
+        std::vector<unsigned char> seen(first,0);
         const bool mixed_audit=std::getenv("STRATA_ROW_MIXED_AUDIT")!=nullptr;
         int changed=0;
         const uint8_t* kept[40*256]{};
@@ -230,16 +230,16 @@ def trace_chunks(text):
         line,=[x for x in body.splitlines() if x.strip().startswith(start)]
         body=body.replace(line,replacement)
     replace_line("if (!bf16_proj(m.gemm, wd,",r"""
-                    if (std::getenv("STRATA_ROW_MATCH_GEMM")) {
-                        if (T!=4096 || m.xn16_lo || wd->ne0!=D || wd->ne1!=LR)
+                    if (T==4096 && std::getenv("STRATA_ROW_MATCH_GEMM")) {
+                        if (m.xn16_lo || wd->ne0!=D || wd->ne1!=LR)
                             throw std::runtime_error("HC shape");
                         for (int r : {0,2048})
                             if (!bf16_proj(m.gemm,wd,m.xn16+r*ldx,m.lo+r*LR,2048,sd,err,0,nullptr,ldx!=D?ldx:0))
                                 return false;
                     } else if (!bf16_proj(m.gemm,wd,m.xn16,m.lo,T,sd,err,0,m.xn16_lo,ldx!=D?ldx:0)) return false;""")
     replace_line("if (!bf16_proj(m.gemm, wr,",r"""
-                        if (std::getenv("STRATA_ROW_MATCH_GEMM")) {
-                            if (T!=4096 || m.mixed_bf_lo || wr->ne0!=N || wr->ne1!=NE)
+                        if (T==4096 && std::getenv("STRATA_ROW_MATCH_GEMM")) {
+                            if (m.mixed_bf_lo || wr->ne0!=N || wr->ne1!=NE)
                                 throw std::runtime_error("router shape");
                             for (int r : {0,2048})
                                 if (!bf16_proj(m.gemm,wr,m.mixed_bf+r*N,m.logits+r*NE,2048,
@@ -247,8 +247,8 @@ def trace_chunks(text):
                         } else if (!bf16_proj(m.gemm,wr,m.mixed_bf,m.logits,T,v.name("ffn_gate_inp.weight"),err,0,m.mixed_bf_lo)) return false;""")
     replace_line("const int64_t SB = std::min<int64_t>(T,",r"""
                         const int64_t SB=std::min<int64_t>(T,m.region_bytes/per_token);
-                        const bool match_ple=std::getenv("STRATA_ROW_MATCH_PLE")!=nullptr;
-                        if (match_ple && (T!=4096 || SB<1910)) throw std::runtime_error("PLE capacity");""")
+                        const bool match_ple=T==4096 && std::getenv("STRATA_ROW_MATCH_PLE")!=nullptr;
+                        if (match_ple && SB<1910) throw std::runtime_error("PLE capacity");""")
     replace_line("for (int64_t s0 = 0; s0 < T; s0 += SB)",r"""
                         for (int64_t s0=0,step=0;s0<T;s0+=step) {""")
     replace_line("const int64_t nb = std::min(SB, T - s0);",r"""
