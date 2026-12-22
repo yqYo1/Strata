@@ -154,7 +154,8 @@ def assets():
 def run():
     verify()
     paths, baseline = assets()
-    root = dict(route.prompts())["32769"]
+    root = dict(route.prompts())["32768"]
+    check(len(root)==32769,"STOP fixture including initial ID")
     initial = list(map(int,route.request().splitlines()[0].split()[-1].split(b",")))
     check(len(initial)==32769,"summary fixture")
     if os.environ.get("STRATA_ROW_SERVICE_SMOKE") == "1":

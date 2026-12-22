@@ -45001,3 +45001,15 @@ and 81 s near 41K. Repeat V1 once with the same executable and all
 original checks, extending the diagnostic watchdog to 150 s per step
 only inside V1. Keep the controller deadline, smoke and HTTP unchanged.
 Compare post-token delays against the extrapolation before attribution.
+
+8ad5276eac passed the protocol checks but missed the planned interrupted
+input length by one. readiness.prompts prefixes its count as an extra ID.
+Initial, continuation, recovery and reference post-token seconds were
+63.893, 79.673, 47.650 and 47.737, consistent with the fingerprint
+causing the timeout. Initial 128 outputs, 78/151 accepted, 12 table checks.
+Continuation reused 32896, changed 67 kept owners, cancelled after 33.
+Interrupted at 16384 of 32770, then reused 16384 of 24577 vs zero cold.
+All 926 slots returned each turn. Same eight outputs (SHA256 prefix
+0cab92d157ca5e15), live 24584, active fields and 30 GDN hashes matched.
+Repeat V1 once with the exact 32769 interrupted input including first ID,
+unchanged 150 s diagnostic watchdog and all checks. No V2 until exact pass.
