@@ -40806,3 +40806,12 @@ instruction count or stalls. Investigate graph timing to
 separate short verification costs before further DPAS changes.
 Prior divergence, quality, agent, context, RESTORE and independent
 drafter checks remain open.
+
+##### M6 seeded down closure
+
+Verified 1a422e2126 inputs, recipe and products against
+24b00d37cd manifest after a073e9c54c. Retired 19 files
+(177151401 bytes) under lock from /tmp/strata-row-engine-hvlu3czx.
+Restored private controllers and kernel. Indexed both arms.
+Keep panel and overlay for short verification attribution,
+opt reference and unified fallback.
