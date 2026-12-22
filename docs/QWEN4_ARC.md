@@ -41539,3 +41539,45 @@ Require lower mean absolute error than both fixed rules averaged
 equally across six requests for each endpoint and no regression
 over cumulative on either pack mean. No policy change or timing.
 Stop on first mismatch. Review at stop or end.
+
+##### Online history results
+
+edc1c9a1bb both COMMON PASS, all six repeated settings,
+geometry, output hashes, work counts, decisions and forecasts
+matched 53301ce358. Pack 2 IncoAI, 0 RadixArk. C++, summary,
+Japanese in order. Endpoint 0 acceptance fraction, 1 accepted
+per verification. Counts of scored blocks and selections of
+recent history followed by MAE cumulative, recent, online.
+Means omit counts. Pack 3 denotes equal weight over all six.
+
+    2 0 13 11 0.0439604 0.0126582 0.0145463
+    2 1 13 11 0.8905316 0.2211538 0.2524038
+    2 0 64 2 0.0898579 0.1325102 0.089826
+    2 1 64 21 0.4486303 0.5009766 0.52037
+    2 0 66 8 0.1251286 0.1478689 0.1253638
+    2 1 66 31 0.7205791 0.6287879 0.6268616
+    0 0 13 11 0.0215867 0.0067308 0.0086696
+    0 1 13 11 0.7778341 0.1875 0.2043269
+    0 0 68 25 0.1009046 0.1149191 0.1019686
+    0 1 68 18 0.4066073 0.515625 0.4300876
+    0 0 70 15 0.1261494 0.1344446 0.1243452
+    0 1 70 36 0.6656654 0.6348214 0.587982
+    mean 2 0 0.0863156 0.0976791 0.0765787
+    mean 2 1 0.6865803 0.4503061 0.4665451
+    mean 0 0 0.0828802 0.0853648 0.0783278
+    mean 0 1 0.6167023 0.4459821 0.4074655
+    mean 3 0 0.0845979 0.0915220 0.0774533
+    mean 3 1 0.6516413 0.4481441 0.4370053
+
+Both endpoints pass the forecast comparison including the
+per-pack cumulative guards. Online progress still loses to recent
+on IncoAI overall and to both predictors on IncoAI summary.
+This is an in-sample diagnostic from related drafters, three
+prompts, fixed confidence 0.4 and observed proposals only.
+Unknown acceptance beyond the verified prefix prevents inferring
+the best width. No speed or model adoption. Preserve automatic
+expert scheduling and extension decisions unchanged. Test these
+forecasts against held-out request histories and elapsed time
+per committed token before using them to change decisions.
+Keep agent, RESTORE, divergence, full quality and physical
+context checks open.
