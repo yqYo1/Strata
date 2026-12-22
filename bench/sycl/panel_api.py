@@ -57,6 +57,7 @@ def panel(key):
         config = STATE / "serve.json"
         require(digest(config) == "d1072d5d8ce7fe4cdf54acd9a44103e1ddcf2a2ab18ed7dbb5b317ca8f71a8da", config)
         with socket.socket() as probe:
+            probe.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
             probe.bind(("127.0.0.1", PORT))
         child = env()
         child.update(STRATA_KEEP_LEFTOVERS="1", STRATA_QWEN4_LAYER_MAJOR="1", HOME=tmp, STRATA_API_KEY=key)

@@ -44210,3 +44210,14 @@ single pilot. The spin comparison remains pending separately.
 c56506617d stopped before the first Harbor Pi trial because
 Path.open does not take opener. Use built-in open for the
 exclusive 0600 ephemeral key and repeat the unchanged plan.
+
+The initial 7a437f00b7 port check encountered TIME_WAIT.
+After it cleared, pi01 reached the official agent setup but
+podman-compose 1.0.6 status text contaminated package manager
+detection. No inference or score. Allow TIME_WAIT on the
+preflight bind while rejecting live listeners. Repeat with
+a job-scoped CONTAINERS_CONF_OVERRIDE pointing to an [engine]
+section with compose_warning_logs=false and compose_providers
+set to the absolute path to podman-compose 1.6.0 (isolated
+CPython 3.12 venv, python-dotenv 1.2.4, PyYAML 6.0.5).
+Same tasks, order, API, models and gates. No task edits.
