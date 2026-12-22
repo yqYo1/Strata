@@ -41854,3 +41854,110 @@ PP and first T per position within 1% mean regression.
 No change in C++ draft work. Retain actual prose counts and
 dependent residency changes. Stop on any check error.
 Review at stop or after comparison. No production adoption.
+
+##### Low first results
+
+4a578e48ae MIXED PASS both stages. All eight audits passed
+2944 PP checks each, exact IDs, placement, usage and decision
+replay. Trim columns position, eligible, skipped, possible hits,
+accepted plus windows (including matched EOS adjustment),
+elapsed ns, accepted, offered, resident and total jobs.
+Omitted hits are the row-zero matches among skipped proposals.
+
+    settings 3 2 23d35b58596959371eaff9124b3acd44ec958b188278ce9085dd781f55843a16
+    settings 3 2 8d3e2da6da68caa95c7a83803c89c5c1f8da7f177d780e4d2e15419898cf3262
+    trim 0 0 0 0 1805 13471334338 1570 1584 534733 582080
+    omitted hits 0 0
+    trim 1 35 19 5 2893 47576170364 1780 2707 887529 1222400
+    omitted hits 1 4
+    trim 2 74 58 8 2792 42516772950 1650 2559 951968 1184320
+    omitted hits 2 5
+    trim 3 0 0 0 1805 13783324780 1570 1584 529116 582080
+    omitted hits 3 0
+
+Clean 01101001. Settings, trims as above, clean arm, position,
+task, prompt and generation ms, engine first T and first T to
+DONE seconds, resident jobs. Controls same as common bound
+grouped counts. Exact output IDs on all 32.
+
+    settings 3 1 67874ac5e970775462742ab6c49278ab8b9670ffc5b852bb7ed79e14e1d7dcd2
+    clean 0 0 regular 13014.6 10836.3 13.062794 10.800303 534733
+    clean 0 1 summary 12876.3 37717.9 12.903321 37.692577 889586
+    clean 0 2 ja 12855.4 34831.0 12.90165 34.786481 964722
+    clean 0 3 regular 12866.5 10980.3 12.895689 10.952854 528966
+    settings 3 1 d7cb3cdd178d3b9e668e74676dc1dda1c987859ca5e16b75c3557c7a04aacd63
+    trim 0 0 0 0 1805 10966054047 1570 1584 534733 582080
+    clean 1 0 regular 13050.9 10966.1 13.098746 10.930662 534733
+    trim 1 35 19 5 2893 38040977046 1780 2707 887529 1222400
+    clean 1 1 summary 12856.0 38041.0 12.882997 38.015767 887529
+    trim 2 74 58 8 2792 34800794321 1650 2559 951968 1184320
+    clean 1 2 ja 12900.5 34800.8 12.929245 34.773799 951968
+    trim 3 0 0 0 1805 10954680368 1570 1584 529116 582080
+    clean 1 3 regular 12873.9 10954.7 12.902747 10.927532 529116
+    settings 3 1 d7cb3cdd178d3b9e668e74676dc1dda1c987859ca5e16b75c3557c7a04aacd63
+    trim 0 0 0 0 1805 10809943031 1570 1584 534733 582080
+    clean 1 0 regular 13012.0 10809.9 13.062823 10.774153 534733
+    trim 1 35 19 5 2893 37919577406 1780 2707 887529 1222400
+    clean 1 1 summary 12882.0 37919.6 12.911053 37.892813 887529
+    trim 2 74 58 8 2792 34803874973 1650 2559 951968 1184320
+    clean 1 2 ja 12906.5 34803.9 12.93491 34.777134 951968
+    trim 3 0 0 0 1805 11030832394 1570 1584 529116 582080
+    clean 1 3 regular 12873.9 11030.8 12.903144 11.00361 529116
+    settings 3 1 67874ac5e970775462742ab6c49278ab8b9670ffc5b852bb7ed79e14e1d7dcd2
+    clean 0 0 regular 12989.0 10828.2 13.037693 10.791717 534733
+    clean 0 1 summary 12903.8 37803.6 12.930998 37.778229 889586
+    clean 0 2 ja 12873.1 34927.0 12.901885 34.900264 964722
+    clean 0 3 regular 12916.8 10991.6 12.946306 10.964032 528966
+    settings 3 1 d7cb3cdd178d3b9e668e74676dc1dda1c987859ca5e16b75c3557c7a04aacd63
+    trim 0 0 0 0 1805 10828927684 1570 1584 534733 582080
+    clean 1 0 regular 13004.8 10828.9 13.051957 10.793744 534733
+    trim 1 35 19 5 2893 37995493180 1780 2707 887529 1222400
+    clean 1 1 summary 12870.1 37995.5 12.897501 37.969687 887529
+    trim 2 74 58 8 2792 35137823418 1650 2559 951968 1184320
+    clean 1 2 ja 12888.1 35137.8 12.916737 35.110723 951968
+    trim 3 0 0 0 1805 10984792682 1570 1584 529116 582080
+    clean 1 3 regular 12895.4 10984.8 12.924475 10.957422 529116
+    settings 3 1 67874ac5e970775462742ab6c49278ab8b9670ffc5b852bb7ed79e14e1d7dcd2
+    clean 0 0 regular 13020.6 10830.7 13.067998 10.79566 534733
+    clean 0 1 summary 12870.4 37902.2 12.897423 37.876723 889586
+    clean 0 2 ja 12861.7 34813.9 12.891215 34.78625 964722
+    clean 0 3 regular 12866.8 11007.1 12.896439 10.979541 528966
+    settings 3 1 67874ac5e970775462742ab6c49278ab8b9670ffc5b852bb7ed79e14e1d7dcd2
+    clean 0 0 regular 13074.8 10830.5 13.123284 10.794562 534733
+    clean 0 1 summary 12901.7 37884.7 12.928766 37.85955 889586
+    clean 0 2 ja 12880.6 34891.2 12.90908 34.86446 964722
+    clean 0 3 regular 12896.5 10967.7 12.925232 10.940658 528966
+    settings 3 1 d7cb3cdd178d3b9e668e74676dc1dda1c987859ca5e16b75c3557c7a04aacd63
+    trim 0 0 0 0 1805 10881972775 1570 1584 534733 582080
+    clean 1 0 regular 13019.8 10882.0 13.06801 10.846087 534733
+    trim 1 35 19 5 2893 37948301196 1780 2707 887529 1222400
+    clean 1 1 summary 12872.8 37948.3 12.899675 37.923037 887529
+    trim 2 74 58 8 2792 34860539631 1650 2559 951968 1184320
+    clean 1 2 ja 12893.4 34860.5 12.92217 34.833526 951968
+    trim 3 0 0 0 1805 11033663605 1570 1584 529116 582080
+    clean 1 3 regular 12886.3 11033.7 12.91575 11.00627 529116
+
+Position, arm, reference, mean PP/TG, mean time changes
+in percent for PP, first T, generation and first T to DONE,
+wins on both generation clocks.
+
+    0 0 0 2515.92 166.64 0.000 0.000 0.000 0.000 0 0
+    0 1 0 2516.46 166.03 -0.022 -0.020 0.372 0.376 2 2
+    1 0 0 2542.59 76.45 0.000 0.000 0.000 0.000 0 0
+    1 1 0 2546.11 76.15 -0.138 -0.134 0.394 0.393 0 0
+    2 0 0 2546.61 80.05 0.000 0.000 0.000 0.000 0 0
+    2 1 0 2540.80 79.97 0.229 0.192 0.100 0.113 3 3
+    3 0 0 2542.87 164.29 0.000 0.000 0.000 0.000 0 0
+    3 1 0 2543.71 164.08 -0.033 -0.034 0.130 0.132 2 2
+
+Fail both prose mean gates. Summary loses all four. Japanese
+wins three but the 35137.8 ms sample outweighs the gains.
+PP, first T, C++ work and time guards pass. Summary added
+four windows and Japanese three despite 2240 and 15680
+fewer lookups. Return C++ gains 150 resident jobs with
+identical draft counts, consistent with changed placement.
+Keep the ordinary extension policy. 3 ms remains a proxy.
+No production adoption. Target the cost of the underlying
+short CPU verifier. Review the earlier narrow integer and
+M6 results before choosing a kernel. Keep prior model,
+divergence, replacement, RESTORE and context gates open.
