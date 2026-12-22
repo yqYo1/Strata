@@ -40107,3 +40107,235 @@ private controllers and worker. Indexed both arms by position.
 Keep panel and overlay for split service, opt reference and
 unified fallback. Check Shared CPU split input results before
 any preparation changes.
+
+##### Decode rotation register tiles
+
+The serial shared-input trial lost on summary. Earlier
+27fdbd5a69 lane exchange improved both prose inputs in
+replication but lacked generality. Keep every split worker
+independent. Test six simultaneous local FWHT and A8
+preparations, K=2048 and 512 separately. Arm 0 current
+prepare specialized at K. Arm 1 original first8 arithmetic
+with explicit AVX remaining stages, 2 retains six initial
+levels in registers, 3 retains last three, 4 both. Endpoint
+levels remove two intermediate read/write passes apiece.
+No hardware bandwidth claim. No PP or scheduling change.
+
+Use /usr/bin/python3 -IB bench/sycl/row_int/rotation.py
+with published revision, precise pinned Zen 3 build.
+Require exact rotated FP32, A8 and step bits across seeded
+inputs, signed zero, tiny and impulse cases and every
+timed sample. Six pinned workers, 8192 iterations each,
+five warmups then 4321001234 three times, invert order
+in second process. Stop on error, retire after validation.
+Per K require lower mean and median than arm 0 in both
+processes. Require same vs 1 for either endpoint and vs
+both endpoints for combined. Rank by worst mean ratio vs
+0. Only split-worker integration eligible. Component times
+exclude dispatch of experts and cannot qualify inference.
+
+##### Register tiles component results
+
+8ed5605aa8 both processes passed bit checks. Verified then
+retired /tmp/strata-rotate-d8sgv8pv/component (137480 bytes
+41908c954eb779aaaef2b183a56c885010bae92664e79937e3ded38685860dc5).
+K, arm, rounded mean and median, individual ns per synchronized
+group of six transforms, ordered within arm. Process one
+then two. Synthetic inputs only.
+
+    2048 0 3307 3318 3057.2959 3554.1808 3081.597 2963.8519 3590.3207 3596.1104
+    2048 1 1543 1487 1490.7756 1951.4412 1483.4364 1413.5868 1489.944 1429.673
+    2048 2 1215 1180 1211.7965 1367.5601 1180.9742 1178.4867 1179.5801 1174.5266
+    2048 3 1383 1368 1538.8925 1378.7323 1311.5781 1374.9678 1336.2817 1360.1818
+    2048 4 1091 1084 1103.5188 1093.1049 1070.1918 1058.3751 1074.9493 1148.0375
+    512 0 912 911 1088.455 821.064 1033.2411 1000.0952 799.2955 727.5992
+    512 1 439 444 464.5155 431.1163 457.0956 431.3878 468.2225 383.4619
+    512 2 279 277 277.8453 275.3944 294.5015 275.1486 301.3333 250.7203
+    512 3 311 319 321.3429 334.7079 330.7478 307.3418 317.1356 257.2242
+    512 4 256 253 241.774 264.8424 261.4032 244.9539 245.147 277.5776
+    2048 0 3124 3034 3617.6328 3001.896 3019.0769 3067.234 2988.4111 3048.1564
+    2048 1 1457 1437 1660.3861 1433.7517 1387.2798 1443.7657 1379.5969 1439.5255
+    2048 2 1222 1212 1266.6179 1244.3567 1213.9098 1199.1543 1210.3682 1200.5192
+    2048 3 1368 1338 1449.0416 1328.6979 1348.0507 1328.0264 1450.8933 1300.7031
+    2048 4 1072 1066 1045.4884 1081.0619 1015.4695 1087.7444 1051.5201 1149.8231
+    512 0 869 838 751.7927 730.3816 654.1478 1083.9054 1068.3683 925.1505
+    512 1 407 430 424.8914 309.4259 380.4362 455.9789 435.5327 434.5652
+    512 2 286 288 243.4899 332.4172 250.1931 287.4032 313.7224 288.038
+    512 3 294 299 281.8654 251.4871 264.8131 317.0844 319.4178 327.7283
+    512 4 240 242 235.5758 229.062 244.9282 247.439 241.8033 243.0973
+
+Arm 4 fastest for both K by worst mean ratio, passing
+all individual and combined gates. K2048 mean ratios
+0.330/0.343, K512 0.281/0.276. No DDR or model claim.
+
+##### Split register rotation integration
+
+Use arm 4 with project-relative include. Independent
+STRATA_ROW_ROTATION bits 1 gate/up input and 2 down
+input. Split CPU decode jobs only. Same original whole
+worker as reference in both arms. Compare rotated floats,
+steps, codes and complete outputs at audit. Reuse optional
+ab14d34785 decision buffer in audits only. Rebuild all
+private G25 objects via engine.py at published revision.
+Retire component harness. Keep build for mixed audits
+and separately gated clean comparisons. Check on error
+or after comparisons. No PP selection or drafter change.
+
+##### Split register rotation audit
+
+Build a423f978d6e12b103e9c565b960b1ae537f6f18b strata 167424912 8ecb07d02fb1be24dbcf8a9fd81e10b3912edd3e2371d23b93b0b20255bf89c4
+usage_replay 104120 b0f8f452d96fd68870ab94b7fb34f0cb6a230f0057469892ec18c6e2ec00ae7a.
+Published HEAD STRATA_ROW_MIXED_AUDIT=1 STRATA_ROW_OVERLAY=/home/yayoi/.local/share/strata-sycl/models/qwen4-35b-a3b/Unbound-Q4_K_M/row-mmap-bondn7mq STRATA_ROW_OBSERVER=/tmp/strata-row-engine-eo15y57w STRATA_ROW_CAPACITY=common STRATA_ROW_COMPARE_DECAY=1 STRATA_ROW_USAGE_REPLAY=1 /usr/bin/python3 -IB bench/sycl/row_int/placement.py $(git rev-parse HEAD).
+One process per arm 0,1,2,3 in order. Fresh 32769 tokens each
+C++, summary, Japanese, C++ as in six-job audit. Fixed grouped
+slots and automatic policy. Require exact split work replay,
+rotations, scales, codes, whole worker, PP checks, generated IDs,
+decision digests vs 95f8d82445, placement replay and agreement
+on demand, publication, routes, bonus and Brier vs 9585b2b9a0.
+Stop on failed check. No speed claim. Review products on stop
+or after separately planned speed trials.
+
+##### Split register rotation audit results and clean plan
+
+89102fddb4 MIXED PASS. Each arm matched all four requests
+on decisions, work, generated IDs, PP and CPU checks. Exact
+agreement with 9585b2b9a0 on 4 routes, 4 replay records,
+4 demand, 4 publication, 12 bonus and 16 Brier lines per arm.
+Split calls in request order 4976 15178 20951 4873 per arm.
+
+    settings 3 2 fed480cccc88b6092fa009e9a1b20a35b9bdf7cb757e7867305a173cd1f16671
+    settings 3 2 0db7f2a1c6bdc02e26f3aec79f7c4565aa5a36a249485e107f1b9ce8133deb9e
+    settings 3 2 216ea61c9785e88c7f4aa6e2d99a658354672191897820e8b0ea88b7fb78e3a0
+    settings 3 2 31d3f94f212f9233e0b1559c259474bbbd488fb09d89b372ebc9eabcee0cb3eb
+
+Same invocation at published HEAD plus STRATA_ROW_MIXED_SPEED=1.
+No observers. Blocks 0132 1203 2310 3021, independent processes,
+same four serial requests. Stop on guard failure including output
+or work, finish all on speed loss. Match within each block.
+Compare 1,2,3 to 0 and 3 to each individual. Require lower
+mean and >=3/4 wins on both generation and first T to DONE
+for each prose request, <=1% mean loss on both clocks at
+both C++ positions. Mean PP time and direct first T loss
+<=1% at each position. Advance a combined arm only if it also
+passes against both singles. Review after timing or error.
+No throughput qualification.
+
+##### Split register rotation clean results
+
+7b20f9acdf MIXED PASS all 64 on a423f978d6. Same placement,
+exact prior tokens, accepted/offered, work and cache hits.
+Arm, position, workload, PP and generation ms, direct first T
+and remaining seconds, hits. First position cold within process.
+
+    clean 0 0 regular 13080.7 10961.8 13.13012 10.924932 534733
+    clean 0 1 summary 12886.7 40358.9 12.914542 40.332771 889586
+    clean 0 2 ja 12908.4 35578.0 12.938129 35.550037 964722
+    clean 0 3 regular 12892.8 11210.0 12.923301 11.18119 528966
+    clean 1 0 regular 13085.1 10932.8 13.13261 10.897397 534733
+    clean 1 1 summary 12928.8 38750.2 12.960354 38.721403 889586
+    clean 1 2 ja 12887.0 35504.9 12.917226 35.476524 964722
+    clean 1 3 regular 12920.0 11126.8 12.950078 11.09837 528966
+    clean 3 0 regular 13111.4 10983.6 13.161448 10.946571 534733
+    clean 3 1 summary 12908.2 39133.6 12.957234 39.086625 889586
+    clean 3 2 ja 12927.3 35688.2 12.957185 35.660099 964722
+    clean 3 3 regular 12913.7 11085.9 12.943578 11.05773 528966
+    clean 2 0 regular 13096.5 10901.0 13.144563 10.865221 534733
+    clean 2 1 summary 12902.0 38819.5 12.929896 38.793338 889586
+    clean 2 2 ja 12876.4 35542.5 12.906037 35.514618 964722
+    clean 2 3 regular 12894.0 11763.0 12.923751 11.734909 528966
+    clean 1 0 regular 13103.3 11040.4 13.152622 11.003794 534733
+    clean 1 1 summary 12915.6 38684.9 12.943468 38.659072 889586
+    clean 1 2 ja 12900.5 35615.7 12.960461 35.557561 964722
+    clean 1 3 regular 12893.8 11147.8 12.924471 11.11952 528966
+    clean 2 0 regular 13135.1 10907.8 13.185539 10.870298 534733
+    clean 2 1 summary 12907.4 38748.9 12.9361 38.722039 889586
+    clean 2 2 ja 12906.0 36020.2 12.938258 35.99011 964722
+    clean 2 3 regular 12931.3 11134.9 12.967208 11.100767 528966
+    clean 0 0 regular 13040.0 11020.8 13.088976 10.984133 534733
+    clean 0 1 summary 12904.7 38699.2 12.932672 38.672984 889586
+    clean 0 2 ja 12885.6 35396.6 12.916224 35.368265 964722
+    clean 0 3 regular 12944.1 11122.7 12.975792 11.094176 528966
+    clean 3 0 regular 13100.7 10955.7 13.151922 10.91705 534733
+    clean 3 1 summary 12900.0 39933.5 12.928512 39.906999 889586
+    clean 3 2 ja 12903.0 35488.7 12.943906 35.449668 964722
+    clean 3 3 regular 12910.6 11100.8 12.94083 11.072365 528966
+    clean 2 0 regular 13065.0 10961.2 13.127482 10.911857 534733
+    clean 2 1 summary 12890.0 38507.9 12.948958 38.450802 889586
+    clean 2 2 ja 12870.5 35196.0 12.899729 35.168419 964722
+    clean 2 3 regular 12902.7 11081.8 12.932214 11.054008 528966
+    clean 3 0 regular 13069.9 10874.0 13.1178 10.838125 534733
+    clean 3 1 summary 12966.3 38206.3 12.994144 38.180119 889586
+    clean 3 2 ja 12911.9 35282.8 12.941658 35.254775 964722
+    clean 3 3 regular 12874.7 11248.1 12.904347 11.220106 528966
+    clean 1 0 regular 13063.5 10868.4 13.111303 10.832488 534733
+    clean 1 1 summary 12950.1 38403.5 12.978212 38.377096 889586
+    clean 1 2 ja 12872.6 35410.3 12.902034 35.382823 964722
+    clean 1 3 regular 12866.8 11076.6 12.897331 11.047831 528966
+    clean 0 0 regular 13079.8 10897.2 13.127647 10.861092 534733
+    clean 0 1 summary 12942.9 38634.4 12.970581 38.608304 889586
+    clean 0 2 ja 12894.8 35431.8 12.924337 35.403945 964722
+    clean 0 3 regular 12878.0 11072.1 12.907627 11.044203 528966
+    clean 3 0 regular 13133.0 10919.5 13.184454 10.883302 534733
+    clean 3 1 summary 12919.5 39335.9 12.947546 39.309679 889586
+    clean 3 2 ja 12915.3 35788.2 12.945786 35.759473 964722
+    clean 3 3 regular 12906.5 11150.7 12.936636 11.12226 528966
+    clean 0 0 regular 13071.1 10949.8 13.119542 10.913555 534733
+    clean 0 1 summary 12922.5 38655.2 12.951487 38.627683 889586
+    clean 0 2 ja 12921.3 35518.3 12.951498 35.490481 964722
+    clean 0 3 regular 12948.5 11108.7 12.978477 11.080451 528966
+    clean 2 0 regular 13099.1 10996.1 13.148334 10.958777 534733
+    clean 2 1 summary 12898.9 38623.1 12.927887 38.59652 889586
+    clean 2 2 ja 12907.6 36219.6 12.936958 36.191985 964722
+    clean 2 3 regular 12931.6 11105.6 12.962237 11.076738 528966
+    clean 1 0 regular 13145.1 10961.8 13.195952 10.922831 534733
+    clean 1 1 summary 12930.2 38732.5 12.958676 38.705681 889586
+    clean 1 2 ja 12886.1 35507.5 12.91685 35.47838 964722
+    clean 1 3 regular 12960.4 11125.3 12.989947 11.097489 528966
+
+Position, arm, control, mean PP and TG tok/s, percent time
+changes (PP, direct first T, generation, first T to DONE),
+wins on the latter two clocks. Negative time changes faster.
+
+    0 0 0 2507.60 164.73 0.000 0.000 0.000 0.000 0 0
+    0 1 0 2501.61 164.83 0.240 0.241 -0.060 -0.062 2 2
+    0 2 0 2501.66 164.97 0.237 0.266 -0.145 -0.178 2 2
+    0 3 0 2500.74 165.10 0.274 0.285 -0.221 -0.226 3 3
+    0 3 1 2500.74 165.10 0.034 0.044 -0.161 -0.164 2 2
+    0 3 2 2500.74 165.10 0.037 0.018 -0.076 -0.048 2 2
+    1 0 0 2537.45 74.01 0.000 0.000 0.000 0.000 0 0
+    1 1 0 2534.11 74.84 0.131 0.138 -1.136 -1.138 3 3
+    1 2 0 2540.32 74.78 -0.113 -0.051 -1.054 -1.075 3 3
+    1 3 0 2535.62 73.88 0.072 0.112 0.167 0.155 2 2
+    1 3 1 2535.62 73.88 -0.059 -0.026 1.319 1.308 1 1
+    1 3 2 2535.62 73.88 0.185 0.163 1.235 1.243 1 1
+    2 0 0 2539.74 78.66 0.000 0.000 0.000 0.000 0 0
+    2 1 0 2542.89 78.60 -0.124 -0.065 0.080 0.058 3 3
+    2 2 0 2542.18 78.09 -0.096 -0.095 0.742 0.742 2 2
+    2 3 0 2537.41 78.49 0.092 0.113 0.228 0.220 1 1
+    2 3 1 2537.41 78.49 0.216 0.178 0.147 0.161 2 2
+    2 3 2 2537.41 78.49 0.188 0.208 -0.511 -0.519 2 2
+    3 0 0 2537.13 162.20 0.000 0.000 0.000 0.000 0 0
+    3 1 0 2538.23 162.33 -0.043 -0.045 -0.083 -0.083 1 1
+    3 2 0 2537.31 160.24 -0.007 0.000 1.285 1.276 1 1
+    3 3 0 2539.97 161.94 -0.112 -0.115 0.162 0.163 2 2
+    3 3 1 2539.97 161.94 -0.069 -0.070 0.245 0.246 2 2
+    3 3 2 2539.97 161.94 -0.105 -0.116 -1.109 -1.099 2 2
+
+None advance. Gate/up alone wins both prose requests 3/4 but
+Japanese mean generation rises 0.080%. Down alone misses on
+Japanese and repeat C++. Both fail prose versus control and
+each single. No PP implementation change. A small split CPU
+stage improvement does not reliably shorten mixed generation.
+Revisit CPU weight traffic and short-window cost with dynamic
+acceptance controls. Preserve prior divergence, replacement
+drafter, context, agent, RESTORE and quality checks.
+
+##### Split rotation closure
+
+Verified a423f978d6 build and inputs against 89102fddb4
+manifest after caaf1759a4. Retired 19 files (177097297 bytes)
+under lock from /tmp/strata-row-engine-eo15y57w. Restored
+private worker and controllers. Indexed all arms by position.
+Keep panel and overlay for short-window CPU service, opt
+reference and unified fallback. Check adjacent width tests
+before further draft policy changes.
