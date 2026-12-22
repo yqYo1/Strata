@@ -40487,3 +40487,32 @@ whole worker, PP checks, generated IDs, decision digests vs
 95f8d82445, demand, placement replay, publication, routes,
 bonus and Brier vs 9585b2b9a0. Stop on failed check. No timing
 claim. Review on failure or after clean comparison.
+
+##### Six-worker flat audit results and clean plan
+
+1c45453c6a MIXED PASS. Exact PP, CPU, output and draft checks.
+Per arm all 4 demand, replay, publication and route records,
+12 bonus and 16 Brier lines matched 9585b2b9a0. Dispatch
+counts per position, arms 0 through 3
+
+    0 0 0 0
+    927 4611 4952 909
+    605 3802 3841 601
+    1532 8413 8793 1510
+
+    settings 3 2 5d69e7d0b21d5249f6ed32085eb6795e81b1f341639fd8a647e635fcbda4c681
+    settings 3 2 475595540ab9a1f68405fbf68949feb1ab6abc23f697ad38fe6a5e27478d0e5d
+    settings 3 2 0fdca398eb6bbc27d3edab8a2b7f8d579786a649ae33934eca4269028ddc0ef2
+    settings 3 2 3016062e2dda3c0c6d3fe7413b84cc43922f1ae1895bbfb162827b6b2e769ac2
+
+Same invocation at published HEAD plus STRATA_ROW_MIXED_SPEED=1.
+Use Split register rotation audit results and clean plan timing
+protocol. No observers. Blocks 0132 1203 2310 3021, independent
+processes, same four serial requests. Stop on guard failure
+including output or work, finish all on speed loss. Match within
+each block. Compare 1,2,3 to 0 and 3 to each individual. Require
+lower mean and >=3/4 wins on generation and first T to DONE for
+each prose request, <=1% mean loss on both at both C++ positions.
+Mean PP time and direct first T loss <=1% at each position.
+Combined must also pass against both singles. Review after
+timing or error. No throughput qualification.
