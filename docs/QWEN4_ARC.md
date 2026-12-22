@@ -43811,3 +43811,20 @@ against 0bfc663298 after 0d2b8c266d. Removed 21 files
 (177422850 bytes) from /tmp/strata-row-engine-0r4r33xa under lock.
 Restored private sources. Keep panel and overlay for
 PLE testing, opt and unified fallback.
+
+##### Decode PLE projection build
+
+L1 is among the long waits in the rendezvous study.
+The configured --native G25 path enables native PLE and
+native BF16. Verify the live key type rather than assuming
+it from the pack. In pinned Niko verify.cpp the default
+multi-row fast path requires BF16 key and value. Separate
+the existing S25 batched Q8_0 key and BF16 value projections
+with a private decode selector. Keep PP policy unchanged
+and leave history advancement, snapshots and residual writes
+in order. Existing allocations cover T rows. T1 stays scalar.
+No new arithmetic proposed. For T8 the theoretical redundant
+key and value reads are up to seven extra copies of 17 and
+8 MiB each, subject to actual kernel grouping and caches.
+Use published HEAD engine.py G25 recipe. Reject unconfirmed
+routing and verify output and work before timing.
