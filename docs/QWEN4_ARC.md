@@ -41608,3 +41608,28 @@ width alone. PP and decode selection unchanged. Build using
 Replacement drafter parity build command at published HEAD.
 Retain through paired audits and time diagnostics. Review
 on stop or end.
+
+##### Held-out history and service plan
+
+Build 4294d670502754743429a0b8cc740c0a12523bfe strata 167420360 63056cbd7ffe51e461b8837a0921a78da63cf4d6c8a013f7d6cf1df48193b6fd
+Run at published HEAD under zsh
+
+    STRATA_ROW_OVERLAY=/home/yayoi/.local/share/strata-sycl/models/qwen4-35b-a3b/Unbound-Q4_K_M/row-mmap-bondn7mq STRATA_ROW_OBSERVER=/tmp/strata-row-engine-_2ernd4d STRATA_ROW_CAPACITY=common STRATA_ROW_HELD=1 /usr/bin/python3 -IB bench/sycl/row_int/placement.py $(git rev-parse HEAD)
+
+Use fixed arm 3 as Replacement drafter audit. Independent
+processes, new cases and handoff prompts from G25 prefill.cpp
+(32769 input, 4096 output cap, thinking on, require >=1024
+and answer). Detailed replay stock then IncoAI. Then low
+instrumentation with interval capture IncoAI then stock.
+Stop at any guard failure. Require matching target tokens,
+PP signatures between audits, exact repeated width, acceptance
+and work per pack, elapsed sum within 1% of generation time.
+Score only full nonterminal 16-window blocks. Same Online
+history comparison rules for both endpoints over four requests.
+Also compare predicted vs realized elapsed ms/committed token
+using the prior 16-window mean service divided by one plus
+each predicted progress. Require lower mean absolute error
+than both fixed histories overall and no mean loss
+against cumulative per drafter. Judge service only on lower
+instrumentation. Inspect individual losses. No speed ranking
+or adoption. Review at stop or end.

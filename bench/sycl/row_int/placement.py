@@ -17,7 +17,7 @@ from observe import MODEL, PROFILE, WORK, assets, launch, request
 from run import ROOT, git
 from sweep import OVERLAY, READY, stamp
 
-REV="2ff82e1a2191c489fa26f7cc0701af420ec685f1"
+REV="4294d670502754743429a0b8cc740c0a12523bfe"
 PRODUCTS={
   "elementwise.dp.cpp": [
     56917,
@@ -25,7 +25,7 @@ PRODUCTS={
   ],
   "elementwise.dp.o": [
     345216,
-    "83a1ccfababa9914ac3261ae1e1303957c11d1bb0b9a2361c61fcc0d98273f77"
+    "70367a1f2c3ec481d5aa85c10e749859aa6469e75733745d38b78bed7a92ba88"
   ],
   "engine_device.o": [
     330368,
@@ -49,15 +49,15 @@ PRODUCTS={
   ],
   "expert_source.o": [
     477784,
-    "30614c57928c01c6bd7665d7a4cc23aa6d63f70cce6ce94772030b4bef81ca62"
+    "d76c485671e777e76d0b954aab13161935e8dc95d4d1512330978acd699206ba"
   ],
   "generate.cpp": [
-    1021339,
-    "e2c3f94d122b9c748d51ad36957c8d3721e27beaeb68f4c8cb3394c46f0932a5"
+    1022131,
+    "8bdeb95900f4a6e9cad45f1a8c04f8cbc05303077e9c1efa9fd6d3075dd8fc1b"
   ],
   "generate.o": [
-    2392024,
-    "c5566e56741c7720fcdf309e1da8574188cd3cecc78affcc46bfd07881a95041"
+    2392568,
+    "ccfe4b638a40dc9a611f9afb8bbbfa44d8cee1de3f603e6b3180ad7bbb958a04"
   ],
   "prefill.cpp": [
     509685,
@@ -65,7 +65,7 @@ PRODUCTS={
   ],
   "prefill.o": [
     1425696,
-    "14f0d75bacf2c8cf27c9c77f9fde29ccf53dc70b234c20bfeee4cf756e317b03"
+    "44edc2308633b883d92ca42c05807d4a1a4f8426b95c827ac3f131d95b8b82f1"
   ],
   "qsa_prompt_attn_esimd.dp.cpp": [
     47880,
@@ -73,11 +73,11 @@ PRODUCTS={
   ],
   "qsa_prompt_attn_esimd.dp.o": [
     724064,
-    "35109acc0d3188d66ed6caf2f8195b3c0d3cd0cb6da9a6551aa9574e1288c2b4"
+    "e43681181b679f1bad261ab566a05ea3239dc21e2602ba2898d1f279796b711b"
   ],
   "strata": [
-    167420064,
-    "9356c9a57d05188a5bc9d8e4b33272a24dd33746dceb23ff5d2eaf6145566ab4"
+    167420360,
+    "63056cbd7ffe51e461b8837a0921a78da63cf4d6c8a013f7d6cf1df48193b6fd"
   ],
   "sweep.o": [
     588704,
@@ -93,7 +93,7 @@ PRODUCTS={
   ],
   "verify.o": [
     949432,
-    "5fa403a9361d4a8e2a9bbc40129c8475f10c9f06f94e19e410d7e2a9e1aa6aa2"
+    "39b1439ac27f3eda67c278a26a55ae71a9ebb9cebeb120414278ddc6a72812df"
   ]
 }
 
@@ -318,6 +318,8 @@ def trial(profile,wire,cache=None,adapt=0,audit=False,native=False,swaps=96,prof
                          UR_ENABLE_LAYERS="UR_LAYER_PARAMETER_VALIDATION")
     if server is not None:
         arm,configs,alternate,ordinal,record_path,adaptive=server
+        if os.getenv("STRATA_ROW_HELD")=="1":
+            child["STRATA_ROW_WINDOW_COST"]="1"
         grouped_trial=os.getenv("STRATA_ROW_USAGE_REPLAY")=="1"
         if not (grouped_trial and adaptive):
             child["STRATA_ROW_GROUPED_SLOTS"]="0"
@@ -458,7 +460,7 @@ def trial(profile,wire,cache=None,adapt=0,audit=False,native=False,swaps=96,prof
                 check(cap_bytes>2023368704 if chunk_case else
                       (sent,kept,cap_bytes)==(16803227648,2721257472,2023368704),"capacity")
                 print("geometry",chunk_case,*record,flush=True)
-            expected_slots=prefix+1206 if server and alternate else 2488
+            expected_slots=prefix+1206 if server and alternate and os.getenv("STRATA_ROW_HELD")!="1" else 2488
             check(list(map(int,loan[:4]))==[prefix,expected_slots,expected_slots,cap_bytes] and 0<int(loan[4])<=int(loan[3]),"loan")
         gpu=[int(x) for x in re.findall(rb"^ROWGPU visits=(\d+) groups=\d+$",r.stderr,re.M)]
         check(len(gpu)>=2 and all(a<b for a,b in zip(gpu,gpu[1:])) and b"ROWCPU layer=" in r.stderr,"mixed")
@@ -534,7 +536,7 @@ def trial(profile,wire,cache=None,adapt=0,audit=False,native=False,swaps=96,prof
         print("first layer",actual,missing,size,flush=True)
         check(actual==first_stage and 0<missing<=256 and size==missing*1677312
               and loans.setdefault("first_misses",missing)==missing,"first stage")
-        if upload and not (server and alternate):
+        if upload and not (server and alternate and os.getenv("STRATA_ROW_HELD")!="1"):
             check(sent==17076375552,"reference upload")
         check(re.findall(rb"^ROWUPLOAD (.+)$",r.stderr,re.M)==[f"{upload} 40 {sent}".encode() if upload else b"0 0 0"],"upload mode")
         check(re.findall(rb"^ROWWORDS (.+)$",r.stderr,re.M)==[str(words).encode()],"word mask")
@@ -572,6 +574,8 @@ def trial(profile,wire,cache=None,adapt=0,audit=False,native=False,swaps=96,prof
             else:
                 check(not windows,"unexpected trace")
             verify_policy(r.stderr,windows,arm,len(gpu),report,loans)
+            if os.getenv("STRATA_ROW_HELD")=="1":
+                loans["path"]=held_metrics(r.stderr,d,windows,report)
             if adaptive is not None:
                 expected_decay=[]
                 for i,(_,_,w,a,_) in enumerate(windows,1):
@@ -618,7 +622,7 @@ def trial(profile,wire,cache=None,adapt=0,audit=False,native=False,swaps=96,prof
         print("ordinal",ordinal,sorted(set(notices)),flush=True)
     result=(slots,tokens,d[6:8],d[10],gpu),int(d[9])
     if os.getenv("STRATA_ROW_CAPACITY") in ("summary","regular","common"):
-        expected_slots=prefix+1206 if server and alternate else 2488
+        expected_slots=prefix+1206 if server and alternate and os.getenv("STRATA_ROW_HELD")!="1" else 2488
         check(route.endswith(f" slots={expected_slots-prefix} capacity={cap_bytes} refilled={expected_slots-prefix}".encode()) and
               slots==expected_slots and gpu==list(range(1,len(gpu)+1)),"placement")
         hist=re.findall(rb"^ROWPOOL (\d+) (\d+) (\d+)$",r.stderr,re.M)
@@ -852,6 +856,99 @@ def replay_usage(state,log,jobs,reads,misses,payload):
         print("cost",row,flush=True)
 
 
+def held_requests():
+    _,tok=regular()
+    source=git(SOURCE,"show","HEAD:engine/sycl/src/prefill/prefill.cpp").decode()
+    for label,begin,task in (
+        ("cases",0,'Design a table of 80 distinct boundary tests for this C++ code. Write C++ initializer rows in the form {0, "short name", "expected result"}, numbered 0 through 79, in order. Give each test a concrete input condition. Include all rows.'),
+        ("handoff",190000,'このコードを保守するチーム向けに、メモリの確保と解放、非同期処理、境界条件、障害時の挙動を調査する手順書を日本語で作成してください。各項目で確認する変数、想定される失敗、切り分けの方法を具体的に示してください。本文は2000字程度とし、抜粋から断定できない点を明記してください。')):
+        start=tok.encode("<|im_start|>user\nReview this partial implementation.\n",parse_special=True)
+        end=tok.encode("\nEnd of source.\n"+task+"\n<|im_end|>\n<|im_start|>assistant\n<think>\n",parse_special=True)
+        ids=start+tok.encode(source[begin:begin+180000])[:32769-len(start)-len(end)]+end
+        check(len(ids)==32769 and min(ids)>=0 and max(ids)<248320,"held prompt")
+        wire=("GEN 4096 temperature=0 "+",".join(map(str,ids))+"\nQUIT\n").encode()
+        yield label,wire
+
+
+def held_metrics(log,d,windows,report):
+    import math
+    samples=[]
+    for line in re.findall(rb"^ROWCOST (.+)$",log,re.M):
+        t,h,a,b,c,delta=line.split()
+        t,h=int(t),int(h)
+        a,b,c,delta=map(float,(a,b,c,delta))
+        check(1<=t<=8 and 0<=h<t and all(math.isfinite(x) and x>=0 for x in (a,b,c,delta))
+              and 0<delta and a+b+c<=delta+0.00001,"clock fields")
+        samples.append((t,h,delta))
+    path=[(w,a) for w,a,_ in samples]
+    total=sum(x[2] for x in samples)
+    print("span",report,len(samples),round(total,4),d[4].decode(),hashlib.sha256(bytes(v for pair in path for v in pair)).hexdigest(),flush=True)
+    check(len(samples)==int(d[10])//320-int(d[7]) and sum(a for w,a in path)==int(d[6]) and
+          sum(w-1 for w,a in path)==int(d[7]) and abs(total/float(d[4])-1)<0.01,"clock totals")
+    if report==2:
+        check(path==[(w,a) for _,_,w,a,_ in windows],"clock replay")
+    # Exclude the partial final window, even when it ends a full block.
+    losses=[[],[]]
+    cost=[]
+    for i in range(16,len(samples)-16,16):
+        def block(seq):
+            return sum(t-1 for t,h,x in seq),sum(h for t,h,x in seq),sum(x for t,h,x in seq)
+        t,h,_=block(samples[:i])
+        rt,rh,elapsed=block(samples[i-16:i])
+        nt,nh,actual=block(samples[i:i+16])
+        check(min(t,rt,nt)>0,"empty history")
+        for past,values,target in ((losses[0],(h/t,rh/rt),nh/nt),(losses[1],(h/i,rh/16),nh/16)):
+            recent=sum(r[1]-r[0] for r in past[-8:])<0
+            predicted=values[recent]
+            past.append((abs(values[0]-target),abs(values[1]-target),abs(predicted-target),int(recent)))
+        # Hold the service estimate fixed so only progress forecasts vary.
+        cost.append(tuple(abs(elapsed/(16*(1+x))-actual/(16+nh)) for x in (h/i,rh/16,predicted)))
+    for j,rows in enumerate([*losses,cost]):
+        check(len(rows)>=4,"scored history")
+        print("held",report,j,len(rows),sum(r[3] for r in rows) if j<2 else -1,
+              *[round(sum(col)/len(rows),7) for col in list(zip(*rows))[:3]],flush=True)
+    return path
+
+
+def held_series(paths,baseline):
+    from observe import DRAFT
+    alt=DRAFT.with_name("incoai-c5a9152602.q4_0-selq4.pack")
+    check(stamp(paths)==baseline,"existing assets")
+    paths=[*paths,alt]
+    baseline=stamp(paths)
+    check(alt.stat().st_size==222655488 and digest(alt)=="a47a7908e320d86e8b3541710ffd02cb5bbde9e89783925cc45d2bc64049dbb2","IncoAI")
+    requests=list(held_requests())
+    check([hashlib.sha256(w).hexdigest() for _,w in requests]==[
+        "aad9e7ddd7efd5b27dd3e795e06231524d7ba4ab523731aa7a965421e9cda225",
+        "e31e685928bb9a9f78e7a361f6320cfbe63a28cb24124631f3865a7fbb64cafc"],"held requests")
+    configs={}
+    outputs={}
+    traces={}
+    signatures={}
+    for report,model in ((2,0),(2,2),(1,2),(1,0)):
+        audit=report==2
+        for label,wire in requests:
+            verify()
+            check(stamp(paths)==baseline,"held assets")
+            print("held launch",report,model,label,hashlib.sha256(wire).hexdigest(),flush=True)
+            state=dict(traces.get(label,{}))
+            (_,tokens,drafts,total,gpu),hits=trial(PROFILE,wire,2447,4,swaps=16,pool_mode=4,
+                confidence="0.4",reuse=True,readback=audit,pv=2 if audit else 1,chunk_case=2,
+                loans=state,cap_ple=True,gate=2,report=report,words=2,upload=2,
+                first_stage=2,extension=0,short=3,empty=7,server=(3,configs.setdefault(model,{}),alt if model else None,None,None,None))
+            if audit:
+                traces[label]={("trace",1):state["trace",1]}
+            sha=hashlib.sha256(b",".join(tokens)).hexdigest()
+            print("held result",report,model,label,len(tokens),sha,*map(int,drafts),hits,int(total),len(gpu),flush=True)
+            check(0<tokens.index(b"248069")<len(tokens)-1 and 1024<=len(tokens)<=4096,"thinking and answer")
+            check(outputs.setdefault(label,sha)==sha,"held token equality")
+            sig=(state["path"],drafts,total,hits,len(gpu))
+            check(signatures.setdefault((label,model),sig)==sig,"held repeated work")
+    verify()
+    check(stamp(paths)==baseline and all(len(c)==2 for c in configs.values()),"held settings")
+    print("HELD PASS",flush=True)
+
+
 def common_series(paths,baseline,summary,folder):
     config={}
     tasks=[("regular",regular()[0],"9b3a1eb322ee68b23b719413ead6962de3a8a4da319722b23886a732eba34f6a"),
@@ -932,6 +1029,8 @@ def main():
     wire=request().replace(b"GEN 8 ",b"GEN 32 ",1)
     check(hashlib.sha256(wire).hexdigest()=="749e6136d21226a053376d6488c7a803123c2609f814995edc1bd4386bfc5b7f","wire")
     mode=os.getenv("STRATA_ROW_CAPACITY")
+    if mode=="common" and os.getenv("STRATA_ROW_HELD")=="1":
+        return held_series(paths,baseline)
     if mode=="common":
         with tempfile.TemporaryDirectory(prefix="row-routes-") as folder:
             return common_series(paths,baseline,wire,Path(folder))
