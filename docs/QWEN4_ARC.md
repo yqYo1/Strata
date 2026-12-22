@@ -41473,3 +41473,221 @@ Keep the pack and /data weights for held-out replay and
 conversion reproducibility until that check. Keep G25 panel
 and overlay for CPU wait attribution, opt reference and
 unified fallback. No speed records from these audits.
+
+##### Held-out decode history build
+
+Online history results improve six-request forecast averages
+but the lower acceptance and fewer windows with higher work
+may move wall time either way. Restore only our 9858fe171e
+serial host window observer to the current private engine.
+Record elapsed intervals through tw3 including inter-window
+waits. Test forecasts on unseen prompts and associate errors
+with elapsed per committed token before changing any widths.
+No attribution of full interval to GPU or to the current
+width alone. PP and decode selection unchanged. Build using
+Replacement drafter parity build command at published HEAD.
+Retain through paired audits and time diagnostics. Review
+on stop or end.
+
+##### Held-out history and service plan
+
+Build 4294d670502754743429a0b8cc740c0a12523bfe strata 167420360 63056cbd7ffe51e461b8837a0921a78da63cf4d6c8a013f7d6cf1df48193b6fd
+Run at published HEAD under zsh
+
+    STRATA_ROW_OVERLAY=/home/yayoi/.local/share/strata-sycl/models/qwen4-35b-a3b/Unbound-Q4_K_M/row-mmap-bondn7mq STRATA_ROW_OBSERVER=/tmp/strata-row-engine-_2ernd4d STRATA_ROW_CAPACITY=common STRATA_ROW_HELD=1 /usr/bin/python3 -IB bench/sycl/row_int/placement.py $(git rev-parse HEAD)
+
+Use fixed arm 3 as Replacement drafter audit. Independent
+processes, new cases and handoff prompts from G25 prefill.cpp
+(32769 input, 4096 output cap, thinking on, require >=1024
+and answer). Detailed replay stock then IncoAI. Then low
+instrumentation with interval capture IncoAI then stock.
+Stop at any guard failure. Require matching target tokens,
+PP signatures between audits, exact repeated width, acceptance
+and work per pack, elapsed sum within 1% of generation time.
+Score only full nonterminal 16-window blocks. Same Online
+history comparison rules for both endpoints over four requests.
+Also compare predicted vs realized elapsed ms/committed token
+using the prior 16-window mean service divided by one plus
+each predicted progress. Require lower mean absolute error
+than both fixed histories overall and no mean loss
+against cumulative per drafter. Judge service only on lower
+instrumentation. Inspect individual losses. No speed ranking
+or adoption. Review at stop or end.
+
+##### Held-out thought limit stop
+
+68ba9e4a77 first stock cases audit stopped after 4096
+thinking tokens without closing marker. PP and timing
+checks passed but no answer. No eligibility. Counts and
+diagnostic values before stop follow.
+    auto 935 101 305 54 11
+    span 2 935 53052.9412 53053.0 9a79ae523b2852b61baaaaf5c2c61441b89aa9b55aa0e20e86cad0327c43a2b3
+    held 2 0 57 3 0.0704144 0.0958003 0.0732094
+    held 2 1 57 20 0.7168166 0.8179825 0.7892736
+    held 2 2 57 -1 2.1253119 2.0687113 2.0902147
+    held result 2 0 cases 4096 5a3e16379937a1a49ad1c9df21c3b4095c0bee6d5fca74d0b142efce1cd0f6c2 3161 4058 1200155 1597760 935
+
+Retry same command and gates at published HEAD on these
+same 19 products. Change both output limits to 12288,
+require the original cases prefix. Confirmed both wire
+hashes reproduce on reverting only the output limit.
+Review on first failure or end.
+
+##### Held-out output boundary stop
+
+931e69496f failed first stock cases work gate. 12288 tokens
+without thinking end. SHA256 5281e3aeabf1cf30b63afa73605b728e5cdd2791f2215c3e981c84f1d5745bdc.
+9702 hits, 12082 offers, 2590 windows, 3584439/4695040
+resident/total jobs. PP checks passed. No forecast or speed
+eligibility. Budget 2 in G25 qwen4_decode_budget.hpp handles
+EOS only. generate.cpp counts the full verified prefix while
+the output loop enforces max_new. Final ROWCOST width 8 hits 7,
+four excess rows. Check mode 3 using the same verified build,
+same command at published HEAD plus STRATA_ROW_CAP_CHECK=1.
+Stock cases audit only. Require identical 12288 IDs, width 4
+and three hits at end, contiguous commits and exact counts.
+No answer or performance qualification. Stop on any failure.
+Review before replacing the runaway request for forecasting.
+
+##### Output boundary replay and held-out replacement
+
+02c4837cc4 CAP PASS. All 12288 IDs identical, 2944 PP
+checks and contiguous windows. Last generated offset 12284,
+width 4, hits 3, committed 4. Counts 9698/12075 in 2590
+windows, 3582894/4692800 jobs. Mode 3 constrains each
+window near the limit, not only the last. Seven proposals
+removed overall. No timing claim or RESTORE inference.
+
+New comparison using Held-out history and service plan
+command and gates at published HEAD, same verified 19
+products. Set budget 3 and maximum output 12288 throughout.
+Use a new English review on the first excerpt in place of
+the nonterminating cases task. Keep handoff unchanged.
+Neither review nor handoff has been used to tune the rule.
+Retain original failed cases results separately. Check
+answer presence, exact tokens and same workload across
+observers. Stop on first failure. Review after stop or end.
+
+##### Held-out forecast results
+
+dd701d8c19 HELD PASS. Four 2944-check audits, exact target
+IDs, repeat histories and work. Thought ends 1919 review,
+5119 handoff. Auto fields as Replacement drafter audit.
+Span gives report (2 audit, 1 lower instrumentation), windows,
+total and DONE generation ms and width/hit SHA256. Held gives
+report, endpoint (0 fraction, 1 hits/window, 2 ms/committed),
+blocks, recent choices (-1 for derived time), absolute errors
+cumulative, recent and online. Result gives report, pack (0
+stock, 2 IncoAI), request, tokens, SHA256, hits, offers,
+resident jobs, total jobs, windows.
+
+    auto 1546 0 386 262 69
+    span 2 1546 62141.6135 62141.6 3797bf694a7de9852a30899edccbc11922501837782d19843bc9267acc46e2a8
+    held 2 0 95 12 0.099272 0.1374093 0.1019024
+    held 2 1 95 19 0.4388272 0.5375 0.4616617
+    held 2 2 95 -1 2.4382185 2.606426 2.5433698
+    held result 2 0 review 3849 df4e63afe3828b135c252523e70956f2d708e87b7f06d526cecf5748dd1b239b 2303 3496 1215163 1613440 1546
+    auto 2595 102 722 394 68
+    span 2 2595 106761.5 106761.5 5aadf8898f5ce8a208929bbec2a7c621ff76319f556800c3aeaf03e5190c630e
+    held 2 0 161 47 0.1325224 0.1591365 0.1357963
+    held 2 1 161 65 0.8339803 0.7853261 0.7074429
+    held 2 2 161 -1 4.472825 3.0892658 3.3380296
+    held result 2 0 handoff 7144 b00bf24a113beebbf3bf11acc8e95e98f2ffd3dfeef27766a62ea47ecf98b592 4550 6781 2403759 3000320 2595
+    auto 1484 0 371 146 28
+    span 2 1484 64664.3141 64664.3 ee26cd55cf5d70acc652b6d8ede91b5b502bdd2c5c2187bd9566b5875cb1947d
+    held 2 0 91 14 0.1068745 0.141393 0.1109144
+    held 2 1 91 13 0.4615327 0.5776099 0.4891142
+    held 2 2 91 -1 2.5814716 2.9269575 2.682514
+    held result 2 2 review 3849 df4e63afe3828b135c252523e70956f2d708e87b7f06d526cecf5748dd1b239b 2365 4059 1337267 1773760 1484
+    auto 2479 120 708 310 56
+    span 2 2479 105627.5861 105627.6 c446565b2b0ed341fb1bd3a20be33721cd93a2b01c20f4ee8609762f57356d12
+    held 2 0 153 41 0.130199 0.1434832 0.1221786
+    held 2 1 153 56 0.8689454 0.7892157 0.7292641
+    held 2 2 153 -1 4.4757743 3.1394443 3.1956169
+    held result 2 2 handoff 7144 b00bf24a113beebbf3bf11acc8e95e98f2ffd3dfeef27766a62ea47ecf98b592 4666 7366 2510482 3150400 2479
+    auto 1484 0 371 146 28
+    span 1 1484 51468.0412 51468.0 ee26cd55cf5d70acc652b6d8ede91b5b502bdd2c5c2187bd9566b5875cb1947d
+    held 1 0 91 14 0.1068745 0.141393 0.1109144
+    held 1 1 91 13 0.4615327 0.5776099 0.4891142
+    held 1 2 91 -1 2.0641692 2.3930093 2.1680006
+    held result 1 2 review 3849 df4e63afe3828b135c252523e70956f2d708e87b7f06d526cecf5748dd1b239b 2365 4059 1337267 1773760 1484
+    auto 2479 120 708 310 56
+    span 1 2479 86051.3059 86051.3 c446565b2b0ed341fb1bd3a20be33721cd93a2b01c20f4ee8609762f57356d12
+    held 1 0 153 41 0.130199 0.1434832 0.1221786
+    held 1 1 153 56 0.8689454 0.7892157 0.7292641
+    held 1 2 153 -1 3.6053687 2.6874013 2.6193703
+    held result 1 2 handoff 7144 b00bf24a113beebbf3bf11acc8e95e98f2ffd3dfeef27766a62ea47ecf98b592 4666 7366 2510482 3150400 2479
+    auto 1546 0 386 262 69
+    span 1 1546 51433.7852 51433.8 3797bf694a7de9852a30899edccbc11922501837782d19843bc9267acc46e2a8
+    held 1 0 95 12 0.099272 0.1374093 0.1019024
+    held 1 1 95 19 0.4388272 0.5375 0.4616617
+    held 1 2 95 -1 2.2549843 2.5121548 2.3809772
+    held result 1 0 review 3849 df4e63afe3828b135c252523e70956f2d708e87b7f06d526cecf5748dd1b239b 2303 3496 1215163 1613440 1546
+    auto 2595 102 722 394 68
+    span 1 2595 86396.8056 86396.8 5aadf8898f5ce8a208929bbec2a7c621ff76319f556800c3aeaf03e5190c630e
+    held 1 0 161 47 0.1325224 0.1591365 0.1357963
+    held 1 1 161 65 0.8339803 0.7853261 0.7074429
+    held 1 2 161 -1 3.4970139 2.6615322 2.6876356
+    held result 1 0 handoff 7144 b00bf24a113beebbf3bf11acc8e95e98f2ffd3dfeef27766a62ea47ecf98b592 4550 6781 2403759 3000320 2595
+
+Equal request means with report 1. Pack 3 combines both.
+Columns pack, endpoint, same three errors.
+
+    2 0 0.1185367 0.1424381 0.1165465
+    2 1 0.6652391 0.6834128 0.6091891
+    2 2 2.8347689 2.5402053 2.3936854
+    0 0 0.1158972 0.1482729 0.1188494
+    0 1 0.6364037 0.6614130 0.5845523
+    0 2 2.8759991 2.5868435 2.5343064
+    3 0 0.1172170 0.1453555 0.1176979
+    3 1 0.6508214 0.6724129 0.5968707
+    3 2 2.8553840 2.5635244 2.4639959
+
+Fraction fails overall and on stock. Progress and service
+pass their own gates, but both regress against cumulative
+on each review request. No joint adoption or speed evidence.
+Fewer checks on IncoAI review (1484 vs 1546) come with
+9.9% more jobs, about equal elapsed in this diagnostic.
+Next isolate shortening costly low-yield proposals by
+comparing realized price to marginal hits, with recovery
+and fixed controls. Do not infer marginal hits beyond a
+verified prefix. Keep confidence 0.4 in the control.
+
+##### Common serial output bound check
+
+Switch the private common server controller from EOS only
+to remaining rows plus EOS (3) as checked in Output boundary
+replay. Verify both placements on original mixed fixture
+using same 19 products. No window observer. Run at pushed HEAD
+
+    STRATA_ROW_OVERLAY=/home/yayoi/.local/share/strata-sycl/models/qwen4-35b-a3b/Unbound-Q4_K_M/row-mmap-bondn7mq STRATA_ROW_OBSERVER=/tmp/strata-row-engine-_2ernd4d STRATA_ROW_CAPACITY=common STRATA_ROW_MIXED_AUDIT=1 STRATA_ROW_COMPARE_DECAY=1 STRATA_ROW_USAGE_REPLAY=1 /usr/bin/python3 -IB bench/sycl/row_int/placement.py $(git rev-parse HEAD)
+
+Require all eight original IDs and work, PP, state, policy,
+route and driver checks. Stop at first failure. No throughput
+claim. Review on stop or completion. This does not qualify
+production dispatch or saved state.
+
+##### Common serial bound result
+
+1afa5b4c8c MIXED PASS. Both placements passed 2944
+PP checks per request, exact target IDs, window decisions,
+ownership and route replay. In request order (C++, summary,
+Japanese, C++ repeat), emitted/accepted/offered/windows were
+1805/1570/1584/235, 2892/1784/2718/1109, 2791/1653/2608/1139,
+1805/1570/1584/235 in both processes. Resident counts
+530276 881228 957492 524499 and 534733 889586 964722 528966
+respectively. Keep budget 3 for the common serial fixture.
+This is a private controller correction. Revalidate on
+the production route including RESTORE before promotion.
+Agent, model quality, divergence and 64K through 1M remain
+open. No change to PP, confidence selection or drafter.
+
+##### Held-out history closure
+
+Verified 4294d67050 recipe, inputs and products against
+1afa5b4c8c manifest after 8a6f0eefb2. Removed 19 files
+(177082821 bytes) from /tmp/strata-row-engine-_2ernd4d under lock.
+Retired interval and held-out instrumentation. Recover from
+dd701d8c19 for marginal cost replay on both packs. Keep
+the two installed packs, /data source weights, G25 panel
+and overlay for that comparison, opt and unified fallback.
