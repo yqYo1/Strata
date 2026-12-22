@@ -42797,3 +42797,21 @@ and scheduling unchanged otherwise. Report excess CPU rows
 beyond two and beyond eight per layer summed over short
 windows. Both are workload proxies. Build via published HEAD
 engine.py on pinned G25. Review after mixed audit or error.
+
+##### Decode pressure replay audit
+
+Build 540b0c821fe98ef02e7cb7f794dca7aee1849c03 strata 167420064 dc7e7504c31041672c6965b11a251efd5bc9bd43ec5bf363b287c4daa50d21ef
+usage_replay 112776 41d8a734ca8f161053d50f4ee8e6773c7846fc763a3b334866b7dfee31fdb854.
+Published HEAD STRATA_ROW_PRESSURE=1 STRATA_ROW_OVERLAY=/home/yayoi/.local/share/strata-sycl/models/qwen4-35b-a3b/Unbound-Q4_K_M/row-mmap-bondn7mq STRATA_ROW_OBSERVER=/tmp/strata-row-engine-klpmha86 STRATA_ROW_CAPACITY=common STRATA_ROW_MIXED_AUDIT=1 STRATA_ROW_COMPARE_DECAY=1 STRATA_ROW_USAGE_REPLAY=1 /usr/bin/python3 -IB bench/sycl/row_int/placement.py $(git rev-parse HEAD).
+One grouped audit. Same fresh C++, summary, Japanese, C++
+32769 prompts as 569a375b3b. Match all four prior control
+work vectors and next digests, moves and slots, PP, tokens,
+hardware and controller guards. Stop on error. Replay all
+48 variants on fixed routes with independent placements and
+scores across requests, first C++ unchanged. For live trial
+require fewer excess rows beyond two on both prose positions
+and no increase beyond eight, no increase in logical payload
+plus 12 times requested bytes on each. Returning C++ jobs,
+payload and requested bytes each within 0.5% loss. Rank by
+combined excess beyond two on prose. No time conversion or
+speed claim. Review at stop or end.
