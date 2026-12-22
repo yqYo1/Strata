@@ -105,7 +105,15 @@ def host_snapshot(pid):
     proc=Path("/proc")/str(pid)
     # Fields after comm begin at state (3). minflt and majflt are 10 and 12.
     fields=(proc/"stat").read_text().rsplit(")",1)[1].split()
-    faults=(int(fields[7]),int(fields[9]))
+    # Aggregate user already includes guest. Compare system and process
+    # ticks over the same interval, separate from the exact TG CPU clock.
+    total=Path("/proc/stat").read_text().splitlines()[0].split()
+    check(total[0]=="cpu" and os.sysconf("SC_CLK_TCK")==100,"CPU ticks")
+    busy=sum(int(total[i]) for i in (1,2,3,6,7))
+    psi=Path("/proc/pressure/cpu").read_text().splitlines()[0]
+    check(psi.startswith("some "),"CPU PSI")
+    faults=(int(fields[7]),int(fields[9]),busy,int(fields[11])+int(fields[12]),
+            int(psi.split("total=")[1]))
     counters={}
     for directory in (proc/"task").iterdir():
         try:
@@ -238,9 +246,9 @@ def run(api,tasks,paths,baseline,folder):
         configs={}
         calibrate=os.getenv("STRATA_ROW_CPU_CONTROL")=="1"
         check(not calibrate or (clean and not host and probe is None),"process control settings")
-        order=(0,1,1,0,1,0,0,1) if clean and not full else (0,1)
+        order=(1,0,0,1) if host else (1,0,0,1,0,1,1,0) if clean else (0,1)
         for arm in ((0,1,1,0) if calibrate else order):
-            check(not calibrate and not host and probe is None,"refill settings")
+            check(not calibrate and probe is None,"refill settings")
             selector=1
             api.verify()
             check(stamp(paths)==baseline,"assets")
