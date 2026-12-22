@@ -17,7 +17,7 @@ from observe import MODEL, PROFILE, WORK, assets, launch, request
 from run import ROOT, git
 from sweep import OVERLAY, READY, stamp
 
-REV="2ff82e1a2191c489fa26f7cc0701af420ec685f1"
+REV="719fb66a2d68e9bfe81511e2bb17933e3b0739f8"
 PRODUCTS={
   "elementwise.dp.cpp": [
     56917,
@@ -25,7 +25,7 @@ PRODUCTS={
   ],
   "elementwise.dp.o": [
     345216,
-    "83a1ccfababa9914ac3261ae1e1303957c11d1bb0b9a2361c61fcc0d98273f77"
+    "c90979388eac9aa9ddbc0ce9a579ca1280dd2ac3bd9c851eacb43c36850c111e"
   ],
   "engine_device.o": [
     330368,
@@ -49,15 +49,15 @@ PRODUCTS={
   ],
   "expert_source.o": [
     477784,
-    "30614c57928c01c6bd7665d7a4cc23aa6d63f70cce6ce94772030b4bef81ca62"
+    "b868e0818602c11424c941e05c0f4c2ffa1abb8d370ae44f5c221c547e5ed13c"
   ],
   "generate.cpp": [
-    1021339,
-    "e2c3f94d122b9c748d51ad36957c8d3721e27beaeb68f4c8cb3394c46f0932a5"
+    1021628,
+    "347838ee379cda8cf3a27645b530eed9d756948f38ba56060e777b863f87dc61"
   ],
   "generate.o": [
-    2392024,
-    "c5566e56741c7720fcdf309e1da8574188cd3cecc78affcc46bfd07881a95041"
+    2396032,
+    "77ac8fdab31d79a5c0a5560496e6f93b05eb3a184aaded35f7a41a66184ca7ce"
   ],
   "prefill.cpp": [
     509685,
@@ -65,7 +65,7 @@ PRODUCTS={
   ],
   "prefill.o": [
     1425696,
-    "14f0d75bacf2c8cf27c9c77f9fde29ccf53dc70b234c20bfeee4cf756e317b03"
+    "cc2c883db623dabf0f0b3fda920668208b5f07624bf91d9620369f9eb5a2fc51"
   ],
   "qsa_prompt_attn_esimd.dp.cpp": [
     47880,
@@ -73,11 +73,11 @@ PRODUCTS={
   ],
   "qsa_prompt_attn_esimd.dp.o": [
     724064,
-    "35109acc0d3188d66ed6caf2f8195b3c0d3cd0cb6da9a6551aa9574e1288c2b4"
+    "ce6a0a94e69b828defa3e401e95ecb8f770f9a9bc1f44640883de26f1747c054"
   ],
   "strata": [
-    167420064,
-    "9356c9a57d05188a5bc9d8e4b33272a24dd33746dceb23ff5d2eaf6145566ab4"
+    167420392,
+    "544bb3e745674775fa4acf88175e3b5169b31747fd5bfc3d2a145d2225b2e025"
   ],
   "sweep.o": [
     588704,
@@ -93,7 +93,7 @@ PRODUCTS={
   ],
   "verify.o": [
     949432,
-    "5fa403a9361d4a8e2a9bbc40129c8475f10c9f06f94e19e410d7e2a9e1aa6aa2"
+    "c1ebd8bb22c052fc626ad2d345df80876b99a95964e0895c5b9d4d6cd033e61c"
   ]
 }
 
