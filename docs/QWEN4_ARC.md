@@ -43038,3 +43038,65 @@ usage_replay 104120 b0f8f452d96fd68870ab94b7fb34f0cb6a230f0057469892ec18c6e2ec00
 Published controller invocation for the 0110 control
 
     STRATA_ROW_CPU_CONTROL=1 STRATA_ROW_MIXED_SPEED=1 STRATA_ROW_OVERLAY=/home/yayoi/.local/share/strata-sycl/models/qwen4-35b-a3b/Unbound-Q4_K_M/row-mmap-bondn7mq STRATA_ROW_OBSERVER=/tmp/strata-row-engine-ztl251up STRATA_ROW_CAPACITY=common STRATA_ROW_MIXED_AUDIT=1 STRATA_ROW_COMPARE_DECAY=1 STRATA_ROW_USAGE_REPLAY=1 /usr/bin/python3 -IB bench/sycl/row_int/placement.py $(git rev-parse HEAD)
+
+##### Process CPU results
+
+070c7001c8caff224c0890ae8a5e2ae13812c721 completed 16 requests.
+All outputs and work matched. No records in controls. All 8
+enabled requests had complete nonnegative deltas and reconciled
+clocks. Clean rows as above. Process rows list arm, position,
+then PP body, refill, gap, TG (elapsed, user, system in us,
+voluntary and involuntary switches per phase), then cumulative
+getrusage sampling ns.
+
+    clean 0 0 regular 13019.7 10831.9 13.06811 10.796246 534733
+    clean 0 1 summary 12927.4 39678.5 12.955177 39.652745 889586
+    clean 0 2 ja 12940.2 35248.5 12.968964 35.221535 964722
+    clean 0 3 regular 12884.1 11152.7 12.914573 11.123983 528966
+    process 1 0 12887859 9551164 2895581 475 54749 442206 401292 35991 2 1280 93 67 27 0 0 10853289 62540691 404515 2730 13082 15648
+    clean 1 0 regular 13330.1 10853.3 13.378184 10.817358 534733
+    process 1 1 12507225 9542767 2820621 179 54129 600478 561417 31876 1 1303 98 85 13 0 0 40253953 229983121 1428339 1425 36572 13755
+    clean 1 1 summary 13107.7 40254.0 13.139558 40.223924 889586
+    process 1 2 12462174 9598016 2827614 164 55192 440401 404251 33541 0 1219 89 84 5 0 0 35663648 209452883 915567 977 31233 12353
+    clean 1 2 ja 12902.6 35663.6 12.93111 35.636896 964722
+    process 1 3 12423621 9544120 2864980 155 52996 442030 404875 34792 0 1222 101 97 4 0 0 11030295 63355181 399387 2334 13307 12364
+    clean 1 3 regular 12865.6 11030.3 12.895932 11.001867 528966
+    process 1 0 12655002 9611280 2880658 479 56639 440082 408789 28622 2 1231 92 66 25 0 0 10826688 62280421 443222 2816 12763 14667
+    clean 1 0 regular 13095.1 10826.7 13.142628 10.791398 534733
+    process 1 1 12422308 9459047 2848003 171 55055 441216 400938 37864 0 1228 89 77 12 0 0 37927999 224937822 939189 902 30108 11711
+    clean 1 1 summary 12863.5 37928.0 12.890861 37.902312 889586
+    process 1 2 12442910 9530943 2840173 161 55800 441133 398591 38952 0 1221 96 91 5 0 0 35060637 207845511 924197 868 30143 13135
+    clean 1 2 ja 12884.0 35060.6 12.91269 35.033816 964722
+    process 1 3 12477183 9451358 2833307 155 56134 442261 396896 40915 0 1240 99 95 4 0 0 10981397 63186905 424370 2477 13163 13105
+    clean 1 3 regular 12919.4 10981.4 12.948266 10.954321 528966
+    clean 0 0 regular 13342.9 10807.4 13.390258 10.772451 534733
+    clean 0 1 summary 13058.8 37909.6 13.086176 37.883848 889586
+    clean 0 2 ja 12901.7 34950.8 12.930426 34.923914 964722
+    clean 0 3 regular 12900.2 10984.7 12.929223 10.957463 528966
+
+Same columns as live pressure results, arm 1 now observer on
+
+    0 0 2486.40 166.83 0.000 0.000 0.000 0.000 0 0
+    0 1 2480.33 166.51 0.237 0.236 0.188 0.186 0 0
+    1 0 2522.10 74.59 0.000 0.000 0.000 0.000 0 0
+    1 1 2523.71 74.05 -0.058 -0.042 0.765 0.760 0 0
+    2 0 2536.12 79.52 0.000 0.000 0.000 0.000 0 0
+    2 1 2541.55 78.93 -0.214 -0.215 0.748 0.749 0 0
+    3 0 2541.78 163.08 0.000 0.000 0.000 0.000 0 0
+    3 1 2541.72 164.00 0.003 0.002 -0.568 -0.567 2 2
+
+Sampling 11.711 to 15.648 us per request. All four clocks
+within 1% by position. Two pairs only, no claim of zero cost.
+Use by default for mixed serial runs. In summary at identical
+work, 40.254 vs 37.928 seconds correspond to 231.411 vs
+225.877 process CPU seconds and 36572 vs 30108 involuntary
+switches. Both reduced scheduled cores and increased CPU work
+(including polling) accompany the slowdown. External load
+causality unresolved. Inspect runnable delay alongside these
+records on recurrence. Restoration alone took 440.08 to 600.48 ms,
+included in reported prompt and excluded from decode. Preserve
+the distinction when comparing placement changes.
+
+Retain the observer source for the pressure recheck and future
+mixed runs. Recover the build from pinned source, retire this
+binary before the new decode candidate. No inference changes.
