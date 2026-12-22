@@ -45122,3 +45122,28 @@ still succeed. No change to the installed system or project containers.
 Repeat the screen once replacing 32 by 19, the maximum initial run
 count. Recheck both controls, same synthetic gaps and gates. Advance
 only passing shapes. Dynamic exchange may exceed the initial maximum.
+
+561e112f5a passed validation. Same columns, arm 2 now 19.
+
+    2 0 0 41.689/72.7318 20.098/72.6274 21.481/72.5961 21.481 72.6274 6.497
+    2 0 1 138.982/72.7621 144.602/72.7486 142.389/72.7279 142.389 72.7486 6.486
+    2 0 2 203.052/72.8435 189.316/72.7834 234.251/72.8199 203.052 72.8199 6.480
+    2 1 0 22.653/73.187 26.72/73.0992 21.39/73.1063 22.653 73.1063 6.454
+    2 1 1 125.566/73.2112 108.805/73.2292 117.731/73.2375 117.731 73.2292 6.444
+    2 1 2 149.792/73.195 142.688/73.2903 196.16/73.1847 149.792 73.195 6.447
+    3 0 0 19.988/72.6255 30.127/72.6659 15.509/72.5664 19.988 72.6255 6.497
+    3 0 1 151.695/72.792 195.158/72.773 136.837/72.7312 151.695 72.773 6.484
+    3 0 2 191.109/72.829 252.916/72.825 198.334/72.8299 198.334 72.829 6.479
+    3 1 0 19.747/73.0467 20.96/73.2131 28.444/73.221 20.96 73.2131 6.445
+    3 1 1 141.336/73.1952 115.116/73.4111 120.848/73.3117 120.848 73.3117 6.436
+    3 1 2 142.909/73.2182 94.508/73.255 157.868/73.2041 142.909 73.2182 6.445
+
+Both pass 14 and 19. Prioritize the in-order SYCL path up to 19
+(max median issue delta 181.571 us at 19, bandwidth 6.479-6.480 GB/s)
+for an opt-in test against staging. Keep a fallback for unsupported
+allocations and higher fragmentation. No PP speed claim yet.
+Retire /tmp/strata-row-copy-8ypzz30x/component, 125880 B SHA256
+ff8912d9ed41a20a98b4836cc8aee5827e7396ba049a20e424d113600c580f5c
+with the previous two executables. Restore the original overlap driver
+and remove the two completed synthetic fixtures (4466 B at 561e112f5a)
+to retain the readiness source contract. No remaining fixture consumer.
