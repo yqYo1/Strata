@@ -22,7 +22,7 @@ int main(int argc,char** argv) try {
     require(q.get_device().get_info<sycl::info::device::name>().find("B570")!=std::string::npos);
     auto desc=native::copy_config(q,1);
     desc.flags|=ZE_COMMAND_QUEUE_FLAG_EXPLICIT_ONLY;
-    auto src=sycl::aligned_alloc_host<uint32_t>(64,n+31*stride,q);
+    auto src=sycl::aligned_alloc_host<uint32_t>(64,n+18*stride,q);
     auto dst=sycl::aligned_alloc_device<uint32_t>(64,n+2*edge,q);
     require(src && dst);
     {
@@ -30,12 +30,12 @@ int main(int argc,char** argv) try {
             sycl::get_native<native::backend>(q.get_device()),desc);
         copy.validate_endpoints(q,dst+edge,src);
         std::vector<uint32_t> back(n+2*edge);
-        for(size_t i=0;i<n+31*stride;++i) src[i]=uint32_t(i)*2654435761u;
+        for(size_t i=0;i<n+18*stride;++i) src[i]=uint32_t(i)*2654435761u;
         for(int direct:{0,1}) {
             std::string order="012";
             if(mode>=2) order+=mode==2?"012120201":"102021210";
             for(char arm:order) {
-                const size_t spans=arm=='0'?1:arm=='1'?14:32;
+                const size_t spans=arm=='0'?1:arm=='1'?14:19;
                 q.memset(dst,0xa5,back.size()*4).wait_and_throw();
                 auto start=Clock::now();
                 try {

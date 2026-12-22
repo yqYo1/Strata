@@ -45118,3 +45118,7 @@ ab37fac37f011c8369f5f82930eaeba57cb645f4dd95b1ae576eee25a658cf41).
 Run the same serial queue from build-pov-ray, one trial per task,
 unchanged agent, verifier and environment timeouts. The preflight must
 still succeed. No change to the installed system or project containers.
+
+Repeat the screen once replacing 32 by 19, the maximum initial run
+count. Recheck both controls, same synthetic gaps and gates. Advance
+only passing shapes. Dynamic exchange may exceed the initial maximum.
