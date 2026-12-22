@@ -1,5 +1,5 @@
 // Decode-only projection screen. Templates are generated from the same owned
-// CPU header, changing only the specialization of the reduction width.
+// CPU header, changing M6 high bits and integer reduction.
 #include "arm0.hpp"
 #include "arm1.hpp"
 #include "arm2.hpp"
@@ -29,29 +29,46 @@ static void require(bool ok,int line=__builtin_LINE()) {
     }
 }
 
-// Check both actual widths against independent scalar sums.
+// Maximal bytes make the narrow lanes approach their signed limits.
 // 0xffff xor 0xaaaa gives high bits 01, so use 0x5555 to obtain 11.
 static void limits() {
-    uint32_t lo[4096],hi[2048];
-    uint8_t tags[1024];
-    int8_t x[2048];
+    uint32_t lo[64],hi[32];
+    uint8_t tags[16];
+    int8_t x[32];
     int32_t y[16];
-    std::fill_n(lo,4096,~0u);
-    std::fill_n(hi,2048,0x55555555u);
-    for(int k:{512,2048}) for(int tag=0;tag<256;++tag)
+    std::fill_n(lo,64,~0u);
+    std::fill_n(hi,32,0x55555555u);
+    for(int tag=0;tag<256;++tag)
     for(int a:{-128,-127,127}) for(int bits:{4,6}) {
-        std::fill_n(tags,1024,tag);
-        std::fill_n(x,k,a);
+        std::fill_n(tags,16,tag);
+        std::fill_n(x,32,a);
         int mode=0;
         for(auto fn:{arm0::decode_packed,arm1::decode_packed,arm2::decode_packed,arm3::decode_packed}) {
-            fn(bits,k,16,lo,hi,tags,x,y);
-            const int expected=(tag>>3)*((1<<bits)-1-(((tag&7)^4)-4)*(bits==6?4:1))*k*a;
+            fn(bits,32,16,lo,hi,tags,x,y);
+            const int expected=(tag>>3)*((1<<bits)-1-(((tag&7)^4)-4)*(bits==6?4:1))*32*a;
             for(int v:y) if(v!=expected) {
                 std::fprintf(stderr,"limit mode %d tag %d a %d bits %d got %d expected %d\n",
                              mode,tag,a,bits,v,expected);
                 require(false);
             }
             ++mode;
+        }
+    }
+    std::fill_n(tags,16,248);
+    for(int b=0;b<256;++b) {
+        for(int j=0;j<32;++j) hi[j]=0x01010101u*unsigned(b)+0x23456789u*j;
+        for(int j=0;j<64;++j) lo[j]=0x76543210u+0x13579bdfu*j;
+        for(int i=0;i<32;++i) {
+            std::fill_n(x,32,0);
+            x[i]=-127;
+            for(auto fn:{arm0::decode_packed,arm1::decode_packed,arm2::decode_packed,arm3::decode_packed}) {
+                fn(6,32,16,lo,hi,tags,x,y);
+                for(int j=0;j<16;++j) {
+                    int low=(lo[i/8*16+j]>>(4*(i%8)))&15;
+                    int high=((hi[i/16*16+j]>>(2*(i%16)))&3)^2;
+                    require(y[j]==-127*31*(2*(low+16*high)-63));
+                }
+            }
         }
     }
 }
@@ -98,8 +115,8 @@ static void measure(Bytes file,Floats signs,int layer,Floats input,int workers,b
         CPU_ZERO(&mask);
         CPU_SET((id+2)%6,&mask);
         require(!pthread_setaffinity_np(pthread_self(),sizeof(mask),&mask));
-        for(int s=0;s<28;++s) {
-            int mode=((s%4==1 || s%4==2)?2:0)^(reverse?2:0);
+        for(int s=0;s<20;++s) {
+            int mode=(s%8<4?s%8:7-s%8)^(reverse?3:0);
             sync.arrive_and_wait();
             for(int p=0;p<passes;++p) run(mode,id,workers,out);
             sync.arrive_and_wait();
@@ -107,7 +124,7 @@ static void measure(Bytes file,Floats signs,int layer,Floats input,int workers,b
     });
     using Clock=std::chrono::steady_clock;
     std::printf("us %d %d %d",layer,rows,workers);
-    for(int s=0;s<28;++s) {
+    for(int s=0;s<20;++s) {
         std::fill(out.begin(),out.end(),-12345.f);
         auto start=Clock::now();
         sync.arrive_and_wait();
@@ -145,7 +162,7 @@ int main(int argc,char** argv) {
         seed=seed*1664525u+1013904223u;
         v=(int(seed>>16)-32768)*0x1p-16f;
     }
-    for(int l:{5,39}) for(int rows:{1}) for(int workers:{1,5})
+    for(int l:{0,5}) for(int rows:{1,2}) for(int workers:{1,5})
         (rows==1?measure<1>:measure<2>)(file,signs,l,x,workers,argv[2][0]=='1');
     require(!munmap(p,Layout::total_bytes));
     std::puts("PASS");

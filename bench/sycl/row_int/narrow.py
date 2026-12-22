@@ -1,4 +1,4 @@
-"""Generate isolated AVX2 constant reduction width variants of the current decode projection."""
+"""Generate isolated AVX2 M6 unpack and reduction variants of the current decode projection."""
 import fcntl
 import json
 from pathlib import Path
@@ -15,29 +15,25 @@ HEADERS=ROOT/"include/strata/sycl"
 def variant(mode):
     code=(HEADERS/"qwen4_row_decode.hpp").read_text()
     code=code.replace("qwen4_row::decode",f"qwen4_row::arm{mode}")
-    if not mode:
-        return code
-    def change(old,new):
-        nonlocal code
-        check(code.count(old)==1,old)
-        code=code.replace(old,new)
-    change("int rows=1>","int rows=1,int width=0>")
-    change("void project(int k,", "void project(int runtime_k,")
-    change("    alignas(64) int packed", """    const int k=width ? width : runtime_k;
-    alignas(64) int packed""")
-    for k,bit in ((2048,1),(512,2)):
-        if not mode&bit: continue
-        for rows,anchor,call in (
-            (1,"    (bits==6?project<true,true>:","(k,n,lo,hi,meta,a,out)"),
-            (2,"        auto fn = p.bits==6 ? project<true,true,2>",None)):
-            fn=f"project<true,true,{rows},{k}>:project<false,true,{rows},{k}>"
-            if rows==1:
-                change(anchor,f"    if(k=={k}) return (bits==6?{fn}){call};\n"+anchor)
-            else:
-                change(anchor,f"        if(p.k=={k}) (p.bits==6?{fn})(p.k,p.n,p.low,p.high,p.tags,a,w.dot);\n        else {{\n"+anchor)
-                # Close only the newly added fallback block.
-                close="        fn(p.k,p.n,p.low,p.high,p.tags,a,w.dot);"
-                change(close,close+"\n        }")
+    split="""if(p&1) h=_mm256_srli_epi32(h,16);
+                    else h=h&fill(0xffff);
+                    h=(h|_mm256_slli_epi32(h,8))&fill(0x00ff00ff);"""
+    check(code.count(split)==1,"M6 unpack")
+    if mode&1:
+        code=code.replace(split,"""const auto pick=_mm256_setr_epi8(
+                        0,-1,1,-1,4,-1,5,-1,8,-1,9,-1,12,-1,13,-1,
+                        0,-1,1,-1,4,-1,5,-1,8,-1,9,-1,12,-1,13,-1);
+                    h=_mm256_shuffle_epi8(h,(p&1)?_mm256_add_epi8(pick,_mm256_set1_epi16(2)):pick);""")
+    if mode&2:
+        spread="""h=(h|_mm256_slli_epi32(h,4))&fill(0x0f0f0f0f);
+                    u |= _mm256_slli_epi32(h&fill(0x03030303),4);
+                    v |= _mm256_slli_epi32(h&fill(0x0c0c0c0c),2);"""
+        check(code.count(spread)==1,"M6 spread")
+        # Byte b occupies the low half of each word. Move its low nibble
+        # to bits 4..7 and high nibble to bits 12..15. Ignore overlap 8..11.
+        code=code.replace(spread,"""h=_mm256_or_si256(_mm256_slli_epi16(h,4),_mm256_slli_epi16(h,8));
+                    u |= h&fill(0x30303030);
+                    v |= _mm256_srli_epi16(h,2)&fill(0x30303030);""")
     return code
 
 
@@ -77,12 +73,12 @@ def main():
         log=command([target,MODEL,str(order)],work,environment,240)
         print(log,flush=True)
         lines=iter(log.splitlines())
-        for layer in (5,39):
-            for rows in (1,):
+        for layer in (0,5):
+            for rows in (1,2):
                 for workers in (1,5):
                     fields=next(lines).split()
                     check(fields[:4]==["us",str(layer),str(rows),str(workers)] and
-                          len(fields)==28 and all(0<float(v)<1e6 for v in fields[4:]),"sample")
+                          len(fields)==20 and all(0<float(v)<1e6 for v in fields[4:]),"sample")
         check(list(lines)==["PASS"],"receipt")
     verify()
     check(identity()==record,"retire")
