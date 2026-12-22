@@ -41502,3 +41502,40 @@ replay. Report acceptance, accepted progress and next-16 absolute
 errors in percentage points for cumulative, recent and exponential
 history. No pooling by vocabulary. Stop on first failure. Diagnostic
 only. Review both packs and build after stop or completion.
+
+##### Replacement drafter audit results
+
+53301ce358 both COMMON PASS. All six matched target IDs,
+PP, replay, geometry and 17076375552 upload bytes. Per-pack
+settings hashes 2 c9cebb369bd7a5595997b2ab635916496679f0c56feb5472d4ea35e8665aff19
+and 0 ad90d5a297b5681f8de34fb13c43f8f0236ba635cadad8f33f007019e17ef614.
+Pack, workload, output count and SHA256, accepted, offered,
+windows, accepted percent, accepted/window, GPU and total
+jobs, high windows, scheduled, extensions, extension hits,
+scored blocks and three forecast errors in plan order.
+
+     2 cpp 1805 9b3a1eb322ee68b23b719413ead6962de3a8a4da319722b23886a732eba34f6a 1569 1596 236 98.308 6.6483 522547 586240 210 216 1 0 13 4.396 1.2658 1.1886
+     2 summary 2892 f48aa02018febb951c8ca7ded301b94a3f2237f16e49bf77be519a21e90c8415 1851 3210 1042 57.664 1.7764 1023104 1360640 0 260 95 23 64 8.9858 13.251 12.4783
+     2 ja 2791 b98bd25e5f9f159a0fecc443df0be647ae337c2ad569f24b6a3791e4c3585d09 1706 2865 1086 59.546 1.5709 945289 1264320 0 271 178 36 66 12.5129 14.7869 12.7669
+     0 cpp 1805 9b3a1eb322ee68b23b719413ead6962de3a8a4da319722b23886a732eba34f6a 1570 1584 235 99.116 6.6809 530276 582080 225 227 0 0 13 2.1587 0.6731 0.7878
+     0 summary 2892 f48aa02018febb951c8ca7ded301b94a3f2237f16e49bf77be519a21e90c8415 1784 2718 1109 65.636 1.6087 925763 1224640 0 277 148 36 68 10.0905 11.4919 11.9322
+     0 ja 2791 b98bd25e5f9f159a0fecc443df0be647ae337c2ad569f24b6a3791e4c3585d09 1653 2608 1139 63.382 1.4513 906107 1199040 1 285 226 49 70 12.6149 13.4445 13.449
+
+Summary and Japanese both take fewer checks with IncoAI
+despite lower hit fractions. Higher work per verification
+can offset that saving. No speed inference. Both packs
+favor cumulative forecasts on prose and shorter memory on
+C++. Related checkpoints only. No task labels in decisions.
+
+##### Online history comparison
+
+Repeat Replacement drafter audit on same 19 verified products
+at new published HEAD. Identical gates plus repeat all above
+counts and forecasts. Before each next 16-window block, select
+the predictor with lower summed absolute error on the last
+eight scored blocks in this request, cumulative on ties or
+startup. Score accepted/offered and accepted/window separately.
+Require lower mean absolute error than both fixed rules averaged
+equally across six requests for each endpoint and no regression
+over cumulative on either pack mean. No policy change or timing.
+Stop on first mismatch. Review at stop or end.

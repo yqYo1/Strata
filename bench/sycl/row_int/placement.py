@@ -702,6 +702,8 @@ def verify_policy(log,windows,arm,n,report,loans):
         check(actual==(i,a,w-1,int(high),every,cap,cap if due else 0,int(arm<3 or not high)),"decision replay")
     check((high_count,scheduled)==(wide,batches),"replayed totals")
     errors=[]
+    # Choose the history separately for each quantity, before seeing the next block.
+    losses=[[],[]]
     h=t=eh=et=0
     for i,(a,b) in enumerate(history,1):
         h+=a
@@ -713,6 +715,15 @@ def verify_policy(log,windows,arm,n,report,loans):
             nh,nt=map(sum,zip(*history[i:i+16]))
             if rt and nt:
                 errors.append([abs(v-nh/nt) for v in (h/t,rh/rt,eh/et)])
+                for past,values,target in ((losses[0],(h/t,rh/rt),nh/nt),
+                                           (losses[1],(h/i,rh/16),nh/16)):
+                    recent=sum(r[1]-r[0] for r in past[-8:])<0
+                    cumulative_error,local_error=(abs(x-target) for x in values)
+                    past.append((cumulative_error,local_error,abs(values[recent]-target),int(recent)))
+    for j,past in enumerate(losses):
+        check(len(past)==len(errors)>1,"history coverage")
+        print("online",j,len(past),sum(r[3] for r in past),
+              *[round(sum(col)/len(past),7) for col in list(zip(*past))[:3]],flush=True)
     print("forecast",len(errors),*[round(100*sum(col)/len(errors),4) for col in zip(*errors)],flush=True)
 
 
