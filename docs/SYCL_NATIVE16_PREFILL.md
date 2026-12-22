@@ -12631,6 +12631,12 @@ which path is still reachable and whether the gain was recovered later.
 Measure transition work separately from prompt and sustained generation,
 retaining end-to-end timing and marking unavailable splits explicitly.
 
+Keep independent source audits and research moving through the existing
+Orca agy advisor alongside Main's serialized experiments. Check the current
+assignment and reported quota reset before resuming interrupted research.
+Keep static findings separate from measured evidence and give Main the
+source locations and counterexamples needed for a bounded test.
+
 When local separation cannot remove the effect, revisit the enclosing
 architecture: shared workspaces, weights and cache placement, initialization,
 runtime configuration, graph lifetime, scheduling and the state handoff.
