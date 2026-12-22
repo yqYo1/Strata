@@ -44405,3 +44405,61 @@ check survey/active.json, the process and lock before other GPU work.
 Resume only after removing the pause marker. Preserve interrupted trials
 for review. Compact results before retiring the private Harbor jobs,
 controller checkout and pinned panel dependencies at survey closure.
+
+##### G25 prompt cache diagnostic, interrupted suite
+
+6abbd13b37c1472656abfa9b703167b63508d8e2, cached config
+c83730395840be035f0b71aedae1490323bd2f6b0f61e0964981320870b0b72d.
+The newer output and context rules superseded this trial after
+the first Harbor task started. No other tasks launched on this
+configuration. Diagnostics only. No matched cache-off comparison.
+Native seconds from request to first token and DONE, then native
+DONE record, token hash and process CPU seconds including setup.
+
+    direct first and done seconds 21.883952 80.479648
+    summary DONE 2861 32769 21828.2 58638.1 stop 1568 1961 0 786256 1041920 0 0 0.0 32769 0 ids 2f4c7ad02e6f41740ec272d748ac6a8a9cf8d83b083fc32d72d1e7098af4f662 process_cpu_s 335.193653
+    direct first and done seconds 21.929448 90.982879
+    ja DONE 4096 32769 21873.2 69097.1 length 2608 3121 0 1151756 1476160 0 0 0.0 32769 0 ids 920ce877360234661fb5810ca1c0b4709694f85533db67f9adb07bdb7eb58668 process_cpu_s 391.919427
+
+Fresh HTTP process, prompt cache 2, NVFP4, DFlash2 width 8,
+confidence 0.6. Pi pc01 cancel-async-tasks elapsed 969.907 s,
+AgentTimeoutError at 900 s, 5/6 verifier tests passed, reward 0.
+Task checksum 283c70ca90688dc09a969d24e3ed137ba0f00d23018df68771bdf86526b82047.
+27 calls including the disconnect. Reused 536821/602789 with
+no explicit cache writes, read 65968 in 110955.1 ms, generated
+49434 in 812531.3 ms, accepted 28837/36934. New prompts also
+appear after compaction. Per call input, read, reused, output,
+prompt and decode ms, accepted, offered, first engine token seconds
+(not client TTFT), finish and cumulative sampled CPU seconds.
+
+    1551 1551 0 1753 4152.1 29724.9 948 1141 4.245 stop 185.12
+    3322 1775 1547 381 3911.1 7014.7 271 336 3.935 stop 226.3
+    3721 19 3702 562 209 8612.1 376 503 0.236 stop 274.72
+    4302 18 4284 209 201.7 4046 126 203 0.227 stop 296.36
+    4536 24 4512 116 259.5 2466.6 58 83 0.284 stop 308.52
+    5405 752 4653 3292 3424.5 53105.9 1901 2310 3.299 stop 604.7
+    9518 4117 5401 144 6166.3 2506.5 90 119 6.191 stop 624.67
+    9857 196 9661 3753 2171.1 58790.9 2222 2715 2.195 stop 957.96
+    13629 18 13611 3124 452.8 54369.1 1611 1979 0.245 stop 1246.16
+    17058 3433 13625 2554 5216.9 40044 1662 1956 5.243 stop 1468.67
+    19631 18 19613 485 204.1 10484.4 253 333 0.233 stop 1518.84
+    20645 528 20117 2735 3047.4 45849.4 1545 1925 3.124 stop 1771.2
+    23801 422 23379 89 2580 2082.6 43 74 2.608 stop 1785.36
+    24977 1088 23889 2884 3581.6 47482.3 1678 2053 3.615 stop 2045.26
+    28200 340 27860 3384 2828.1 55019.8 1940 2473 2.7 stop 2352.5
+    32401 4205 28196 3419 6329.4 56673.6 1847 2361 6.212 stop 2674.5
+    35877 3480 32397 97 5296.4 1933.7 53 74 5.329 stop 2690.01
+    36003 29 35974 3256 494.4 53094 1848 2352 0.339 stop 2987.74
+    39651 3652 35999 3854 5623.8 65179.3 2297 3374 5.655 stop 3356.67
+    43530 24 43506 514 284.9 8734 290 372 0.316 stop 3402.96
+    44719 674 44045 2762 3168.4 46890.4 1722 2645 3.2 stop 3666.33
+    47506 2791 44715 504 5088.5 8731.2 288 392 5.122 stop 3718.71
+    48796 786 48010 3494 8226.2 52138.5 2194 2732 3.345 stop 4015.71
+    9178 9178 0 791 8614.5 13305.2 466 590 8.645 stop 4096.69
+    22209 22209 0 1422 15757.4 22380.5 850 1031 15.791 stop 4237.23
+    24499 869 23630 3717 8155.4 59233.9 2186 2722 3.358 stop 4570.77
+    28267 3772 24495 139 5509.6 2637.8 72 86 5.544 disconnect 4590.54
+
+For the separate uncapped idle survey use
+`python3 bench/sycl/terminal_report.py "$H/survey"` to export
+one CSV row per completed receipt, including zero rewards.
