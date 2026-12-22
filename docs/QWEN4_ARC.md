@@ -41225,3 +41225,20 @@ Verified 07f3aed96e inputs, recipe and products against
 Restored private controllers and kernel. Indexed both trials.
 Keep panel and overlay for short QSA parallelism, opt
 reference and unified fallback.
+
+##### Parallel radix digit build
+
+Host notification timing results show 413..474 us per QSA-bound
+wait at T2/3, including previous tail. No kernel time attribution.
+For each of four radix passes the existing selector lets one
+lane scan up to 256 counters. Distribute descending ranges of
+eight bins across one SG32, integer exclusive scan of subtotals,
+one lane resolves the selected bin and publishes the count above
+it. Zero bins cannot win and an exact boundary selects the higher
+bin. Keep 33 keys, histogram, barriers, stable ID emission, and
+original PP and wider paths. New local logic applied only to a
+separate generated instantiation from Niko MIT 3c18849d1e
+G25 qsa_select.dp.cpp. Use our 07f3aed96e short verifier harness
+and audit scratch, now with STRATA_ROW_PARALLEL_DIGIT.
+Build all private objects via engine.py at published HEAD.
+Review on error or after ordered ID checks and mixed timing.
