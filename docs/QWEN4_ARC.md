@@ -44691,3 +44691,36 @@ B570 worker for every size. Same executable, fixtures, thresholds,
 order, prior-size and stop conditions. Require layer work and reject
 fallback as before. Preserve this choice internally when wiring row
 launches. It is independent of user task or vocabulary.
+
+##### Physical row replay at 32768
+
+Controller f4bf67a212e088e445923b8325724d438ddeb24f on feature/sycl.
+Gate build 1e398e99bb. Exit 0. Both processes rejected normal
+GEN at capacity. All nine FILL extents matched the original on
+warm and fresh RESTORE, including all 30 GDN layer checks.
+The independent eight-output requests had draft offers and
+matched in IDs and live state. Snapshot removed on exit.
+Counts and hashes below show input, free MiB, first read,
+saved bytes and SHA256, then each extent once (input, resume,
+live, GDN, PLE, index tail, pooled, KV, previous PLE IDs).
+Last two lines apply to both generation replays. No speed claim.
+
+```
+input 85619e3df4860d8f206ca9f1f6cce16f75b7a04c701c1617f849c10877b25aa0
+ready 32768 3783
+saved 363130196 0082e19450715b825b07f7e96a96e11bce48b056bb678f912f5c6dee0c70eae6
+ready 32768 3783
+physical reuse 0 routes [(0, 32750, b'layer')] sweeps 4 ids [271]
+state 32751 0 32751 eb82da840133c200 20d041a6d1590877 a9002f95f353513d 3adbce155ff4df14 ab191ccc8c3f5231 434,4325
+state 32760 32751 32760 7c7160d9491181eb 9ddb0b25c2d4d656 e59405e66cd4c89f bdd5b3572d0e34b3 c4d583ede82d55b8 653,16
+state 32761 32760 32761 3728749cdbfe018b 48f2d872caa0ea62 69788367560e5040 bdd5b3572d0e34b3 8dc61410bb4b2716 16,198
+state 32762 32761 32762 e8091254ed697148 cf9ff61e1f587120 b5003eca42398282 bdd5b3572d0e34b3 4009c8210e16694f 198,198
+state 32763 32762 32763 9c7cfe38d008b7dd 8cd645e15cb32fd3 6e4913c1c330b18b bdd5b3572d0e34b3 304978b5051acf39 198,74455
+state 32764 32763 32764 0b9fd26b0e0f9d74 2cf5202fb0e26eda 6e4913c1c330b18b 59a6f60604f072ca 9e8910d1df99924f 74455,198
+state 32765 32764 32765 7d3c6cbd39b4a52b 3e1997a4498f1fac 48ea83123fde251a 59a6f60604f072ca f9627a0b06818a3c 198,198
+state 32766 32765 32766 7a01f819156c00b8 23805397b9c44ce5 a2b74eec95c84253 59a6f60604f072ca 334efbf5b2abf467 198,846
+state 32767 32766 32767 dc44ad983c14f6c5 8ce28cb6d1659d76 f960985611822899 59a6f60604f072ca f9476c65613e3897 846,198
+state 32768 32767 32768 fc62f9777ab06155 df472517ff4bcd4a f960985611822899 dc153bc8a2095e12 3b46c20429856a2a 198,5328
+physical reuse 32751 routes [] sweeps 0 ids [320, 10977, 279, 10125, 6297, 579, 35160, 25165]
+state 32752 32751 32759 e633945b2486dbf2 de8aa6ae6b8aee67 3f940ae6dbe19655 2247b9569dd263b7 9c6bf1291494b816 579,35160
+```
