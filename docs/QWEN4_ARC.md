@@ -41581,3 +41581,15 @@ forecasts against held-out request histories and elapsed time
 per committed token before using them to change decisions.
 Keep agent, RESTORE, divergence, full quality and physical
 context checks open.
+
+##### Replacement comparison closure
+
+Verified fb4a3f8986 recipe, generated sources and all 19
+products against edc1c9a1bb after f5308bef1b. Retired
+177081189 bytes under lock from /tmp/strata-row-engine-9vp10pm1.
+Restored the private controller. Retrieve its original
+forecast calculation from edc1c9a1bb.
+Keep the pack and /data weights for held-out replay and
+conversion reproducibility until that check. Keep G25 panel
+and overlay for CPU wait attribution, opt reference and
+unified fallback. No speed records from these audits.

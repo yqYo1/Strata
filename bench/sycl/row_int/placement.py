@@ -17,7 +17,7 @@ from observe import MODEL, PROFILE, WORK, assets, launch, request
 from run import ROOT, git
 from sweep import OVERLAY, READY, stamp
 
-REV="fb4a3f898600b020546874dadc3bafacf8d4e715"
+REV="2ff82e1a2191c489fa26f7cc0701af420ec685f1"
 PRODUCTS={
   "elementwise.dp.cpp": [
     56917,
@@ -25,7 +25,7 @@ PRODUCTS={
   ],
   "elementwise.dp.o": [
     345216,
-    "1f76ef6e9c5523682b1f1ca2b0887d2ef047bf5ea094a4d1157badb823ff0095"
+    "83a1ccfababa9914ac3261ae1e1303957c11d1bb0b9a2361c61fcc0d98273f77"
   ],
   "engine_device.o": [
     330368,
@@ -49,7 +49,7 @@ PRODUCTS={
   ],
   "expert_source.o": [
     477784,
-    "6197d2b1336a157c391e6db559c92e703bd87cfdb4ae410581b97a7218041231"
+    "30614c57928c01c6bd7665d7a4cc23aa6d63f70cce6ce94772030b4bef81ca62"
   ],
   "generate.cpp": [
     1021339,
@@ -57,7 +57,7 @@ PRODUCTS={
   ],
   "generate.o": [
     2392024,
-    "3821a216c6e4ec416cec77f1b551d2059e8410a759dcdf976bdc5e235aff3df8"
+    "c5566e56741c7720fcdf309e1da8574188cd3cecc78affcc46bfd07881a95041"
   ],
   "prefill.cpp": [
     509685,
@@ -65,7 +65,7 @@ PRODUCTS={
   ],
   "prefill.o": [
     1425696,
-    "f865610d74c8be51cfc2532e2cb20e5940ac24e3f2e2462f8e231c0120650f69"
+    "14f0d75bacf2c8cf27c9c77f9fde29ccf53dc70b234c20bfeee4cf756e317b03"
   ],
   "qsa_prompt_attn_esimd.dp.cpp": [
     47880,
@@ -73,11 +73,11 @@ PRODUCTS={
   ],
   "qsa_prompt_attn_esimd.dp.o": [
     724064,
-    "bc8b9d8ba979b1aacd2e4fdc2354067e153f93a827e5a1f7292b7994664bb547"
+    "35109acc0d3188d66ed6caf2f8195b3c0d3cd0cb6da9a6551aa9574e1288c2b4"
   ],
   "strata": [
     167420064,
-    "cd3ef5e186a1dbade9b02283041c57cc90768690be998fd6171dd878101e9714"
+    "9356c9a57d05188a5bc9d8e4b33272a24dd33746dceb23ff5d2eaf6145566ab4"
   ],
   "sweep.o": [
     588704,
@@ -93,7 +93,7 @@ PRODUCTS={
   ],
   "verify.o": [
     949432,
-    "58d84f4ae91c2f845fd8bead7d960fae858da8036889eb3e07f50db532198c5f"
+    "5fa403a9361d4a8e2a9bbc40129c8475f10c9f06f94e19e410d7e2a9e1aa6aa2"
   ]
 }
 
@@ -458,7 +458,7 @@ def trial(profile,wire,cache=None,adapt=0,audit=False,native=False,swaps=96,prof
                 check(cap_bytes>2023368704 if chunk_case else
                       (sent,kept,cap_bytes)==(16803227648,2721257472,2023368704),"capacity")
                 print("geometry",chunk_case,*record,flush=True)
-            expected_slots=prefix+1206 if server and alternate and os.getenv("STRATA_ROW_ALT")!="2" else 2488
+            expected_slots=prefix+1206 if server and alternate else 2488
             check(list(map(int,loan[:4]))==[prefix,expected_slots,expected_slots,cap_bytes] and 0<int(loan[4])<=int(loan[3]),"loan")
         gpu=[int(x) for x in re.findall(rb"^ROWGPU visits=(\d+) groups=\d+$",r.stderr,re.M)]
         check(len(gpu)>=2 and all(a<b for a,b in zip(gpu,gpu[1:])) and b"ROWCPU layer=" in r.stderr,"mixed")
@@ -534,7 +534,7 @@ def trial(profile,wire,cache=None,adapt=0,audit=False,native=False,swaps=96,prof
         print("first layer",actual,missing,size,flush=True)
         check(actual==first_stage and 0<missing<=256 and size==missing*1677312
               and loans.setdefault("first_misses",missing)==missing,"first stage")
-        if upload and not (server and alternate and os.getenv("STRATA_ROW_ALT")!="2"):
+        if upload and not (server and alternate):
             check(sent==17076375552,"reference upload")
         check(re.findall(rb"^ROWUPLOAD (.+)$",r.stderr,re.M)==[f"{upload} 40 {sent}".encode() if upload else b"0 0 0"],"upload mode")
         check(re.findall(rb"^ROWWORDS (.+)$",r.stderr,re.M)==[str(words).encode()],"word mask")
@@ -618,7 +618,7 @@ def trial(profile,wire,cache=None,adapt=0,audit=False,native=False,swaps=96,prof
         print("ordinal",ordinal,sorted(set(notices)),flush=True)
     result=(slots,tokens,d[6:8],d[10],gpu),int(d[9])
     if os.getenv("STRATA_ROW_CAPACITY") in ("summary","regular","common"):
-        expected_slots=prefix+1206 if server and alternate and os.getenv("STRATA_ROW_ALT")!="2" else 2488
+        expected_slots=prefix+1206 if server and alternate else 2488
         check(route.endswith(f" slots={expected_slots-prefix} capacity={cap_bytes} refilled={expected_slots-prefix}".encode()) and
               slots==expected_slots and gpu==list(range(1,len(gpu)+1)),"placement")
         hist=re.findall(rb"^ROWPOOL (\d+) (\d+) (\d+)$",r.stderr,re.M)
@@ -702,8 +702,6 @@ def verify_policy(log,windows,arm,n,report,loans):
         check(actual==(i,a,w-1,int(high),every,cap,cap if due else 0,int(arm<3 or not high)),"decision replay")
     check((high_count,scheduled)==(wide,batches),"replayed totals")
     errors=[]
-    # Choose the history separately for each quantity, before seeing the next block.
-    losses=[[],[]]
     h=t=eh=et=0
     for i,(a,b) in enumerate(history,1):
         h+=a
@@ -715,15 +713,6 @@ def verify_policy(log,windows,arm,n,report,loans):
             nh,nt=map(sum,zip(*history[i:i+16]))
             if rt and nt:
                 errors.append([abs(v-nh/nt) for v in (h/t,rh/rt,eh/et)])
-                for past,values,target in ((losses[0],(h/t,rh/rt),nh/nt),
-                                           (losses[1],(h/i,rh/16),nh/16)):
-                    recent=sum(r[1]-r[0] for r in past[-8:])<0
-                    cumulative_error,local_error=(abs(x-target) for x in values)
-                    past.append((cumulative_error,local_error,abs(values[recent]-target),int(recent)))
-    for j,past in enumerate(losses):
-        check(len(past)==len(errors)>1,"history coverage")
-        print("online",j,len(past),sum(r[3] for r in past),
-              *[round(sum(col)/len(past),7) for col in list(zip(*past))[:3]],flush=True)
     print("forecast",len(errors),*[round(100*sum(col)/len(errors),4) for col in zip(*errors)],flush=True)
 
 
@@ -879,16 +868,11 @@ def common_series(paths,baseline,summary,folder):
     states={label:{} for label,_,_ in tasks}
     alternate=None
     selector=os.getenv("STRATA_ROW_ALT")
-    if selector in ("1","2"):
+    if selector=="1":
         from observe import DRAFT
-        if selector=="2":
-            alternate=DRAFT.with_name("incoai-c5a9152602.q4_0-selq4.pack")
-            check(alternate.stat().st_size==222655488 and
-                  digest(alternate)=="a47a7908e320d86e8b3541710ffd02cb5bbde9e89783925cc45d2bc64049dbb2","replacement")
-        else:
-            alternate=DRAFT.with_name("qwen4-35b-a3b-dflash2.q4_0.pack")
-            check(alternate.stat().st_size==405419008 and
-                  digest(alternate)=="0396fbc9a0569ec33e3890408491ccb1dc7e5c2fc5e771a58763293beed21d29","alternate")
+        alternate=DRAFT.with_name("qwen4-35b-a3b-dflash2.q4_0.pack")
+        check(alternate.stat().st_size==405419008 and
+              digest(alternate)=="0396fbc9a0569ec33e3890408491ccb1dc7e5c2fc5e771a58763293beed21d29","alternate")
         check(stamp(paths)==baseline,"prior assets")
         paths=[*paths,alternate]
         baseline=stamp(paths)
@@ -901,14 +885,14 @@ def common_series(paths,baseline,summary,folder):
     demand={}
     replay=os.getenv("STRATA_ROW_USAGE_REPLAY")=="1"
     check(not replay or screen,"common replay")
-    for code in ("89011010011001" if screen else "8C" if compare_routes else "8901101001" if compare_ordinal else "B" if selector in ("1","0","2") else "89AB0132120323103021"):
+    for code in ("89011010011001" if screen else "8C" if compare_routes else "8901101001" if compare_ordinal else "B" if selector in ("1","0") else "89AB0132120323103021"):
         label_id=int(code,16)
         adaptive=label_id%2 if screen else None
         arm=3 if screen or compare_ordinal or compare_routes else label_id%8
         trace=compare_routes and label_id>=12
         record_path=folder/"decisions" if (screen or compare_routes) and label_id>=8 else None
         # Keep the alternate-selector portability replay on its original path.
-        ordinal=label_id%8 if compare_ordinal else (None if selector in ("1","0","2") else 1)
+        ordinal=label_id%8 if compare_ordinal else (None if selector in ("1","0") else 1)
         audit=label_id>=8 and not trace
         for label,wire,expected in tasks:
             state=states[label].setdefault(adaptive,{}) if screen else states[label]
@@ -932,7 +916,7 @@ def common_series(paths,baseline,summary,folder):
             check(data==expected and state.setdefault(("record",arm),record)==record and
                   stamp(paths)==baseline,"prior IDs and repeated work")
     verify()
-    check(len(config)==(4 if screen else 2 if compare_routes else 4 if compare_ordinal else 1 if selector in ("1","0","2") else 8),"arms")
+    check(len(config)==(4 if screen else 2 if compare_routes else 4 if compare_ordinal else 1 if selector in ("1","0") else 8),"arms")
     print("COMMON PASS",flush=True)
 
 
