@@ -17,7 +17,7 @@ from observe import MODEL, PROFILE, WORK, assets, launch, request
 from run import ROOT, git
 from sweep import OVERLAY, READY, stamp
 
-REV="2ff82e1a2191c489fa26f7cc0701af420ec685f1"
+REV="7fb62c7b07ef59780df1386d4a62d3af23f67e4a"
 PRODUCTS={
   "elementwise.dp.cpp": [
     56917,
@@ -25,11 +25,11 @@ PRODUCTS={
   ],
   "elementwise.dp.o": [
     345216,
-    "83a1ccfababa9914ac3261ae1e1303957c11d1bb0b9a2361c61fcc0d98273f77"
+    "c67ddf04145048f323627f86092fe722f422f1873f9999d3f0b34a055e019594"
   ],
   "engine_device.o": [
-    330368,
-    "b900e8ae989d825e1ed7c2a6835969df791935b493801efa1f113114834a3a94"
+    330672,
+    "ccd00665dc93c54ce19f3f93010f24a1b0c7c640536845beff407197080aef45"
   ],
   "engine_host.o": [
     96200,
@@ -49,15 +49,15 @@ PRODUCTS={
   ],
   "expert_source.o": [
     477784,
-    "30614c57928c01c6bd7665d7a4cc23aa6d63f70cce6ce94772030b4bef81ca62"
+    "62473ee38ed379e0379292af7d9677164d3651c89c0eb4b5116a13224bef5131"
   ],
   "generate.cpp": [
-    1021339,
-    "e2c3f94d122b9c748d51ad36957c8d3721e27beaeb68f4c8cb3394c46f0932a5"
+    1023183,
+    "4cd8d64b416965001d216b3135c2a1535fcb3a63cc292b32485b53acdff66f59"
   ],
   "generate.o": [
-    2392024,
-    "c5566e56741c7720fcdf309e1da8574188cd3cecc78affcc46bfd07881a95041"
+    2395744,
+    "6d72036719f10d47b33de978d5cea446b2ab422ae8501fad67b8cf15df427158"
   ],
   "prefill.cpp": [
     509685,
@@ -65,7 +65,7 @@ PRODUCTS={
   ],
   "prefill.o": [
     1425696,
-    "14f0d75bacf2c8cf27c9c77f9fde29ccf53dc70b234c20bfeee4cf756e317b03"
+    "2f0939b9b262b03523b87a2b487d524d1a0f289c5353ccf2d0ee10fcb606d7bf"
   ],
   "qsa_prompt_attn_esimd.dp.cpp": [
     47880,
@@ -73,11 +73,19 @@ PRODUCTS={
   ],
   "qsa_prompt_attn_esimd.dp.o": [
     724064,
-    "35109acc0d3188d66ed6caf2f8195b3c0d3cd0cb6da9a6551aa9574e1288c2b4"
+    "c488c364a8329ac55b0f24b3e15013fdb094e21aa11371f3f18eea963b95f0be"
+  ],
+  "qsa_select.dp.cpp": [
+    132444,
+    "f2ee9fd71cde146f8a9e48ea12bdfd4100f420b8716883761873042b78d0721c"
+  ],
+  "qsa_select.dp.o": [
+    403144,
+    "9cedc38283fcf72d59350bad7aed7d206e942aab00e4caffb7afc5e6bf49b840"
   ],
   "strata": [
-    167420064,
-    "9356c9a57d05188a5bc9d8e4b33272a24dd33746dceb23ff5d2eaf6145566ab4"
+    167617936,
+    "3eb58827c5d112d89906f300ce1f1361bd41da0cb8ab44ccfcb3d3edddf412ba"
   ],
   "sweep.o": [
     588704,
@@ -88,12 +96,12 @@ PRODUCTS={
     "b0f8f452d96fd68870ab94b7fb34f0cb6a230f0057469892ec18c6e2ec00ae7a"
   ],
   "verify.cpp": [
-    278750,
-    "8f1bfcedeb80fb55ae671efa4b4eccb0647c6af5e6c87af513e1c5116fe2b97a"
+    279152,
+    "04ae291cde21bb0583394acd99d71fbf00a3866002d68aa742bc47bfc4786eb4"
   ],
   "verify.o": [
-    949432,
-    "5fa403a9361d4a8e2a9bbc40129c8475f10c9f06f94e19e410d7e2a9e1aa6aa2"
+    950040,
+    "5fc7f5fc4eea16705601de7eeac27d2ecdac583e2a2ff45b4f1ef884d1d2603a"
   ]
 }
 
@@ -323,6 +331,10 @@ def trial(profile,wire,cache=None,adapt=0,audit=False,native=False,swaps=96,prof
             child["STRATA_ROW_GROUPED_SLOTS"]="0"
         if launch_only:
             child["STRATA_ROW_MIXED_AUDIT"]="1"
+            child.pop("STRATA_ROW_GROUPED_SLOTS",None)
+            if report==2:
+                child["STRATA_ROW_DECISIONS"]="1"
+            child["STRATA_ROW_PARALLEL_DIGIT"]=str(adaptive)
         if grouped_trial and record_path:
             child["STRATA_QWEN4_RES_CHECK"]="1"
         if adaptive is not None:

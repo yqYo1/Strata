@@ -41242,3 +41242,16 @@ G25 qsa_select.dp.cpp. Use our 07f3aed96e short verifier harness
 and audit scratch, now with STRATA_ROW_PARALLEL_DIGIT.
 Build all private objects via engine.py at published HEAD.
 Review on error or after ordered ID checks and mixed timing.
+
+##### Parallel radix digit audit
+
+Build 7fb62c7b07ef59780df1386d4a62d3af23f67e4a strata 167617936 3eb58827c5d112d89906f300ce1f1361bd41da0cb8ab44ccfcb3d3edddf412ba
+usage_replay 104120 b0f8f452d96fd68870ab94b7fb34f0cb6a230f0057469892ec18c6e2ec00ae7a.
+Published HEAD STRATA_ROW_MIXED_AUDIT=1 STRATA_ROW_OVERLAY=/home/yayoi/.local/share/strata-sycl/models/qwen4-35b-a3b/Unbound-Q4_K_M/row-mmap-bondn7mq STRATA_ROW_OBSERVER=/tmp/strata-row-engine-g4vqs444 STRATA_ROW_CAPACITY=common STRATA_ROW_COMPARE_DECAY=1 STRATA_ROW_USAGE_REPLAY=1 /usr/bin/python3 -IB bench/sycl/row_int/placement.py $(git rev-parse HEAD).
+Use 8d9e4039ab comparison with control then parallel digit.
+Two processes, fresh 32769 tokens C++, summary, Japanese,
+C++ each. Check T2/3 capture at all ten layers, exact ordered
+in-range IDs vs opposite implementation, PP, CPU, wide, packed,
+generated IDs, decisions vs 95f8d82445, demand, replay,
+publication, routes, bonus and Brier vs 9585b2b9a0. Stop on
+error. No timing claims. Review on failure or after speed test.
