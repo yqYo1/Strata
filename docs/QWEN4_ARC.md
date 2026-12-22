@@ -40899,3 +40899,20 @@ No writer, queue or GPU change. Include observer overhead
 in matched control comparison. Rebuild via published private
 engine.py as Sparse serial graph timing build. Retain through
 host comparison or error. No saturation claim.
+
+##### Host notification timing comparison
+
+Build ed04214056e98f2fbec8752bae1095d5725987ad strata 167420480 1cc4ed5ddd17fe5aafade2303bed5b3905b6c198ceec279186231e2d3d68cef5
+usage_replay 104120 b0f8f452d96fd68870ab94b7fb34f0cb6a230f0057469892ec18c6e2ec00ae7a.
+Published HEAD STRATA_ROW_MIXED_SPEED=1 STRATA_ROW_MIXED_AUDIT=1 STRATA_ROW_OVERLAY=/home/yayoi/.local/share/strata-sycl/models/qwen4-35b-a3b/Unbound-Q4_K_M/row-mmap-bondn7mq STRATA_ROW_OBSERVER=/tmp/strata-row-engine-gyw9r5ke STRATA_ROW_CAPACITY=common STRATA_ROW_COMPARE_DECAY=1 STRATA_ROW_USAGE_REPLAY=1 /usr/bin/python3 -IB bench/sycl/row_int/placement.py $(git rev-parse HEAD).
+Independent processes 0110 off/on, four fresh 32769 requests
+each in mixed order. Require fork off, T2 and T3 captures,
+exact replies, work and e7301df89a counts, 40 notification
+and service records per observed window, nonnegative residual.
+Stop on guard failure. Require mean generation time within
+3% per position and mean residual <1% of launch to completion
+in each prose bin. Check ordering across both on processes.
+Distinguish thread CPU inside waits from worker computation.
+Compare first, PLE, subsequent mod 4 groups and join. Host
+notification includes preceding layer tail, no kernel timing
+or hardware saturation claim. Review products on stop or end.
