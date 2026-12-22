@@ -43991,3 +43991,196 @@ against de030fdd18 after 512de1308929eea935c8894e949d59457e222422. Removed 19 fi
 (177089914 bytes) from /tmp/strata-row-engine-c_azuu5a under lock.
 Restored private sources. Keep panel and overlay for
 decode comparisons, opt and unified fallback.
+
+##### Decode pool timeout screen
+
+Use G25's existing idle deadline to test CPU pressure identified
+in PLE. The 20 ms default can spin through a multi-ms gap
+between windows. A 2 ms timeout could free workers during
+draft but delay the next layer. No new pool synchronization.
+Build d3879c346ee15099c93435bc25044eb47832acab strata 167420392 01ed4c33472ff08c9ee5eb915d05878317754091aae6255be9fb84a680df3fbe
+usage_replay 104120 b0f8f452d96fd68870ab94b7fb34f0cb6a230f0057469892ec18c6e2ec00ae7a.
+Pinned panel engine recipe and controller commands
+
+    STRATA_ROW_OVERLAY=/home/yayoi/.local/share/strata-sycl/models/qwen4-35b-a3b/Unbound-Q4_K_M/row-mmap-bondn7mq /usr/bin/python3 -IB bench/sycl/row_int/engine.py $(git rev-parse HEAD)
+    STRATA_ROW_OVERLAY=/home/yayoi/.local/share/strata-sycl/models/qwen4-35b-a3b/Unbound-Q4_K_M/row-mmap-bondn7mq STRATA_ROW_OBSERVER=/tmp/strata-row-engine-tfqhzvxv STRATA_ROW_CAPACITY=common STRATA_ROW_MIXED_AUDIT=1 STRATA_ROW_COMPARE_DECAY=1 STRATA_ROW_USAGE_REPLAY=1 /usr/bin/python3 -IB bench/sycl/row_int/placement.py $(git rev-parse HEAD)
+
+Audit 01 with scalar PLE and grouped slots on both. Arm 0
+leaves STRATA_POOL_SPIN_US unset. Arm 1 supplies 2000 at
+process creation. Both retain process counters. Require all
+four fresh requests to match the PLE scalar output, work,
+window and placement replay checks. Stop on failure.
+Only after audit, prefix STRATA_ROW_MIXED_SPEED=1 on the
+second command. Run independent processes 01 10 10 01 on
+one unchanged host configuration. Compare position means
+and paired wins by process pair. Require lower generation
+and first T through DONE means with at least 3/4 wins each
+at a benefiting position and other positions within 1%.
+PP body, reported PP and direct first T means must stay
+within 1%. Separately assess TG user plus system seconds
+and switches. Even consistent CPU savings alone do not
+advance speed. Preserve all samples. Require replication
+and controlled load testing before default use. No separate
+task-specific settings or change to expert assignment.
+
+##### Worker timeout audit and coding harness pilot
+
+e848c4c608 completed the 01 replay audit. All eight requests
+matched the four scalar PLE work and next-map records. The
+spin-phase-08 controller hashes match de030fdd18. The new
+comparison records both arms and retains span 35. Speed pending
+after the coding pilot. Keep /tmp/strata-row-engine-tfqhzvxv
+only for that comparison. Do not classify repeated C++ as
+representative coding.
+
+Use the retained G25 panel with its original serve.json
+(d1072d5d8ce7fe4cdf54acd9a44103e1ddcf2a2ab18ed7dbb5b317ca8f71a8da),
+build 09970d6eb1eca233f6eb221d78bc352e0ffdaaf4, native
+3c18849d1ec6a9d737c05a691b0f339f502da6e5 and strata
+165243984 5c9a603db8634e2b93b137be4bb4f51dff6a2abd85e30fdaad3af897cb19cbf0.
+Pi 1.10.0 single agent session per task, no test feedback.
+One shared server in order grade-school, phone-number, dominoes.
+Use read/edit/write, separate offline unittest containers and
+no cherry picking. Count a pass only with completed Pi, tool use
+and successful nonempty tests. Stop on infrastructure failure
+and retain failed attempts. Report request counts, timing,
+accepted/offered and solution hashes. No speed adoption,
+long-input, row-v1, everyday distribution or ranking claim.
+This pilot checks whether the proposed harness exercises real
+edits and a different acceptance distribution.
+
+    /usr/bin/python3 -IB bench/sycl/pi_polyglot.py $(git rev-parse HEAD) --panel
+
+##### Harbor and Pi coding pilot
+
+725ac4c89e interrupted at user direction during first task.
+No usable sample. Retire the custom runner and use Harbor's
+own Pi adapter, Podman backend, tasks and verifier throughout.
+The API helper only guards the G25 launch and samples server
+metrics. Keep the pinned native, executable and serve.json
+from the preceding plan. Dedicated session key. Use the user
+network namespace only, via socat to the loopback API.
+
+Harbor 0.31.0, Podman 4.9.3, podman-compose 1.0.6.
+Use uv venv with CPython 3.12, uv pip install harbor==0.31.0.
+Frozen package listing SHA256
+354df0d5424cd336a0aaf3cee74c5d766610362dcceb64886af22fd03580a2ce.
+Fetch with harbor download terminal-bench@2.0 -o tb.
+One trial each in this order, with task SHA256 over sorted
+relative sha256sum output including ./ prefixes.
+
+    cancel-async-tasks ce189f4e3fd5638bed9a210d488beb26cbdbfed2be3c1dc7f2b9a196278dd896
+    log-summary-date-ranges f449e844471ece3423e256eb7f12d2aa51b4e6f1ac6def5d48c3792ab34d3930
+    regex-log d9fe0d505179ff4a014e79326ecd09a3368645ff2446a633b1dce7db95e7c975
+
+    /usr/bin/python3 -IB "$repo/bench/sycl/panel_api.py" "$revision"
+    socat UNIX-LISTEN:api.sock,fork TCP4:127.0.0.1:18084
+    podman unshare --rootless-netns socat TCP4-LISTEN:18085,bind=10.0.2.100,reuseaddr,fork UNIX-CONNECT:api.sock
+    OPENAI_API_KEY=$(cat panel.key) harbor run -p "tb/terminal-bench/$task" -e podman -a pi -m openai/qwen4-35b-a3b-unbound-q4_k_m --ak version=1.10.0 --ak model_api=openai-completions --ak context_window=65536 --ak max_output_tokens=4096 --api-key-name OPENAI_API_KEY --base-url http://10.0.2.100:18085/v1 -n 1 -r 0 --job-name "$job" --quiet
+
+Run inside a private work directory. First check end-to-end
+delivery and official grading on cancel-async-tasks. The nop
+environment check returned reward zero with six failed tests.
+Proceed on model failures. Stop and record infrastructure
+failures before changing setup. No uploads. Keep first and
+later requests separate, record server CPU snapshots, failures
+and draft numerators and denominators. No adoption from this
+single pilot. The spin comparison remains pending separately.
+
+c56506617d stopped before the first Harbor Pi trial because
+Path.open does not take opener. Use built-in open for the
+exclusive 0600 ephemeral key and repeat the unchanged plan.
+
+The initial 7a437f00b7 port check encountered TIME_WAIT.
+After it cleared, pi01 reached the official agent setup but
+podman-compose 1.0.6 status text contaminated package manager
+detection. No inference or score. Allow TIME_WAIT on the
+preflight bind while rejecting live listeners. Repeat with
+a job-scoped CONTAINERS_CONF_OVERRIDE pointing to an [engine]
+section with compose_warning_logs=false and compose_providers
+set to the absolute path to podman-compose 1.6.0 (isolated
+CPython 3.12 venv, python-dotenv 1.2.4, PyYAML 6.0.5).
+Same tasks, order, API, models and gates. No task edits.
+
+##### Terminal-Bench 2.0 Pi first coding pilot
+
+b9f5416ddcdae18418c45fade609ff7b8f0d3eae. Above panel and
+quiet compose plan. All tasks used Pi 1.10.0 on one G25
+Unbound server (Q4_K_M, DFlash2, 8, confidence 0.6, NVFP4,
+thinking on, low effort, 65536 context). The pi04 Podman
+info timeout occurred before job creation or inference.
+pi04b used the same settings. These are the first scored
+attempts. No generated code, task bodies or secrets retained
+in Git. The earlier nop control is excluded.
+
+Job, task, trial seconds including teardown, environment
+setup, agent setup, agent execution, verifier seconds,
+official reward, tool invocations, requests, input, read,
+reused, prompt ms, output, generation ms, accepted, offered,
+PP, TG, aggregate acceptance %, min and max request
+acceptance %, approximate engine CPU seconds.
+
+    pi02 cancel-async-tasks 386.058 10.628 19.732 324.768 17.499 0 10 11 78391 78391 0 81609.1 8725 147307 4877 6190 960.57 59.23 78.79 66.67 83.23 912.3
+    pi03 log-summary-date-ranges 81.557 12.418 19.849 31.29 4.774 1 2 3 11906 11906 0 16941.8 902 11389.6 688 777 702.76 79.2 88.55 83.72 92.11 79.01
+    pi04b regex-log 355.571 13.05 38.855 274.481 15.34 1 10 11 92146 92146 0 95334.5 11834 176506.7 7676 9078 966.55 67.05 84.56 76.6 92.1 1059.68
+
+The first task passed 5/6 tests. Cancellation above the
+concurrency limit failed. Log summary passed 2/2 and regex
+passed 1/1. Official task reward was 2/3 in total. The sum
+of trial durations was 823.186 s, excluding server startup,
+preflights and time between jobs. Across 25 requests the
+server reported 182443 input tokens, 193885.4 prompt ms,
+21461 output tokens, 335203.3 decode ms, 13241 accepted of
+16045 offered (82.52%). Divide total read or generated by
+corresponding total engine seconds (940.98 PP, 64.02 TG).
+Reused/input was zero throughout with prompt and conversation
+caches disabled. The 99.1% C++ diagnostic would overstate
+acceptance here. No inference from these short turns to 32K
+PP, user traffic, row-v1 performance or a population score.
+
+Each job header below gives the Harbor result task_checksum
+and tools. Per request in execution order, job, turn, input,
+read, reused, output, PP ms, TG ms, accepted, offered,
+first engine token seconds (client TTFT unavailable), finish
+and cumulative engine CPU seconds sampled after the request.
+CPU deltas above include startup on the first task and idle
+gaps on subsequent tasks. They include spin and are not
+phase attribution. Task timing comes from Harbor trial
+timestamps, not from the process CPU clock.
+
+    pi02 283c70ca90688dc09a969d24e3ed137ba0f00d23018df68771bdf86526b82047 {"write":1,"bash":9}
+    pi02 1 1551 1551 0 2221 3963.9 35355.3 1330 1598 4.012 stop 216.08
+    pi02 2 3790 3790 0 268 5388.1 4124.2 182 253 5.418 stop 243.31
+    pi02 3 4167 4167 0 366 5984.3 5866.5 237 296 6.013 stop 281.17
+    pi02 4 4639 4639 0 2297 6183.4 39733 1161 1453 6.209 stop 508.48
+    pi02 5 7264 7264 0 797 7635.9 14193.3 382 501 7.665 stop 595.92
+    pi02 6 8157 8157 0 668 8030.4 11698 338 453 8.057 stop 669.33
+    pi02 7 8864 8864 0 525 8450.7 9144.8 280 360 8.475 stop 728.63
+    pi02 8 9416 9416 0 126 8694.3 2534 68 102 8.719 stop 750.38
+    pi02 9 9686 9686 0 398 8818.2 6541.6 254 334 8.843 stop 794.67
+    pi02 10 10166 10166 0 483 9077.9 8043.1 296 362 9.104 stop 848.48
+    pi02 11 10691 10691 0 576 9382 10073.2 349 478 9.41 stop 912.3
+    pi03 fe600befce59ff43dd85cb1db864652d4e6fa4706c6dd8a1d82118c1a76561ae {"bash":2}
+    pi03 1 1808 1808 0 54 4115.8 1012.2 36 43 4.147 stop 922.08
+    pi03 2 4716 4716 0 484 6191.5 5773.5 372 430 6.216 stop 959.5
+    pi03 3 5382 5382 0 364 6634.5 4603.9 280 304 6.663 stop 991.31
+    pi04b 21c195b5984842dcef348132035504459514fc9ba31d1d813a82e59aa784dcc9 {"write":3,"bash":5,"edit":1,"read":1}
+    pi04b 1 1673 1673 0 3388 10249.9 53349.5 1983 2381 4.059 stop 1294.79
+    pi04b 2 5078 5078 0 512 6408.2 7559.4 337 417 6.44 stop 1342.44
+    pi04b 3 5623 5623 0 70 6664.9 1490.4 36 47 6.694 stop 1356.82
+    pi04b 4 5725 5725 0 575 6718.2 7315.6 443 481 6.741 stop 1403.52
+    pi04b 5 6552 6552 0 1165 7201.5 17111.3 775 895 7.234 stop 1503.78
+    pi04b 6 7736 7736 0 1864 7816 29366.1 1128 1332 7.846 stop 1673.66
+    pi04b 7 9619 9619 0 855 8803.3 12646.1 593 730 8.831 stop 1750.89
+    pi04b 8 10768 10768 0 766 9415.8 11074.4 528 629 9.463 stop 1819.81
+    pi04b 9 11559 11559 0 1182 9832.9 16394.6 833 965 9.86 stop 1919.73
+    pi04b 10 13350 13350 0 844 10807.5 12001.1 573 687 10.839 stop 1996.32
+    pi04b 11 14463 14463 0 613 11416.3 8198.2 447 514 11.441 stop 2050.99
+
+Pilot closure. Reconciled all 25 calls against task totals
+and official reward records. Retired the session key, relays,
+server, trial directories and logs. Keep Harbor venv, quiet
+Compose provider and unmodified tasks in /tmp/strata-harbor-9c4RmEtM
+for the matched cache-on pilot, review after that comparison.
+Retain the G25 panel for it. The worker timeout speed screen
+remains separate on feature/sycl with its original build.
