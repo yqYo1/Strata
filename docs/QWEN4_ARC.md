@@ -40630,3 +40630,61 @@ immediate confirmation, then review. Same published clean command,
 fresh process order 20020220. Compare adjacent pairs with identical
 gates as arm 2 vs 0 above, judged independently. Preserve original
 outcome. Stop on guard failure, finish on timing loss.
+
+##### Five-job replication results
+
+a69983056a MIXED PASS all 32. Same columns and exactness
+checks as Six-worker flat clean results.
+
+    clean 2 0 regular 13065.1 10915.8 13.123279 10.869549 534733
+    clean 2 1 summary 12938.7 38659.6 12.967855 38.631974 889586
+    clean 2 2 ja 12958.2 35466.4 12.989004 35.438335 964722
+    clean 2 3 regular 12921.7 11070.3 12.952321 11.042328 528966
+    clean 0 0 regular 13108.2 10908.6 13.157791 10.872065 534733
+    clean 0 1 summary 12899.4 38584.4 12.92759 38.557816 889586
+    clean 0 2 ja 12888.8 35526.6 12.918351 35.498743 964722
+    clean 0 3 regular 12931.8 11082.2 12.962437 11.053322 528966
+    clean 0 0 regular 13072.3 10902.6 13.1219 10.865173 534733
+    clean 0 1 summary 12889.0 39625.5 12.917546 39.598725 889586
+    clean 0 2 ja 12930.9 35675.9 12.970005 35.638649 964722
+    clean 0 3 regular 12928.8 11072.3 12.958181 11.044618 528966
+    clean 2 0 regular 13051.5 10947.0 13.099119 10.911426 534733
+    clean 2 1 summary 12897.9 38589.3 12.92652 38.562723 889586
+    clean 2 2 ja 12925.8 35518.2 12.955686 35.490052 964722
+    clean 2 3 regular 12914.0 11091.1 12.943503 11.063297 528966
+    clean 0 0 regular 13036.9 10945.7 13.085037 10.909688 534733
+    clean 0 1 summary 12886.5 38631.4 12.915081 38.605341 889586
+    clean 0 2 ja 12942.7 35435.7 12.977323 35.402685 964722
+    clean 0 3 regular 12876.1 11115.0 12.906614 11.08646 528966
+    clean 2 0 regular 13084.7 10949.8 13.134049 10.912698 534733
+    clean 2 1 summary 12903.9 38898.1 12.931934 38.871644 889586
+    clean 2 2 ja 12906.3 35570.9 12.935383 35.543563 964722
+    clean 2 3 regular 12923.7 11196.7 12.9542 11.168258 528966
+    clean 2 0 regular 13114.4 10971.3 13.16452 10.933724 534733
+    clean 2 1 summary 12902.2 38864.4 12.930285 38.838138 889586
+    clean 2 2 ja 12927.7 35526.2 12.957311 35.498387 964722
+    clean 2 3 regular 12955.8 11179.0 12.994627 11.141871 528966
+    clean 0 0 regular 13090.7 10927.5 13.139871 10.890469 534733
+    clean 0 1 summary 12921.9 38793.6 12.949712 38.767319 889586
+    clean 0 2 ja 12927.9 35614.3 12.957204 35.586672 964722
+    clean 0 3 regular 12890.9 11086.0 12.921896 11.056907 528966
+
+    0 0 0 2505.86 165.28 0.000 0.000 0.000 0.000 0 0
+    0 2 0 2505.49 164.90 0.015 0.031 0.228 0.207 0 1
+    1 0 0 2540.39 74.34 0.000 0.000 0.000 0.000 0 0
+    1 2 0 2538.14 74.63 0.089 0.090 -0.401 -0.402 1 1
+    2 0 0 2535.80 78.48 0.000 0.000 0.000 0.000 0 0
+    2 2 0 2534.44 78.57 0.054 0.028 -0.120 -0.110 3 3
+    3 0 0 2538.88 162.78 0.000 0.000 0.000 0.000 0 0
+    3 2 0 2534.58 162.12 0.170 0.185 0.409 0.394 1 1
+
+No advancement. Summary improves 0.401% in mean generation
+time but wins only one pair on both clocks. Generation deltas
+ms +75.2, -1036.2, +266.7, +70.8. No exclusion or causal
+claim. Japanese passes. Both C++ positions lose in mean
+within guard. Exact outputs and work throughout. Preserve
+the initial pass and failed repeat independently. Keep whole
+jobs above three. Revisit short GPU verification cost since
+more CPU parallelism did not deliver reliable gains. Prior
+divergence, quality, agent, context, RESTORE and independent
+drafter checks remain open.
