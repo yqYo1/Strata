@@ -17,8 +17,26 @@ from run import ROOT, git
 from observe import MODEL, WORK, launch, assets, request
 from sweep import OVERLAY, READY, stamp
 
-BUILD_REV = None
-PRODUCTS = None
+BUILD_REV = "6e6366ec8967594c5f5a7d4c21d6e235d5955a5d"
+PRODUCTS = {'elementwise.dp.cpp': [56917, 'bbe8ca9c853e78f0bcfc625c0c7d51ffa27584b06509037ba804af6a7e87eeae'],
+            'elementwise.dp.o': [345216, '27a865139a3da22fbc6bffe0718000633b99bb1b6b505bd1e4a1b1b9e142a27e'],
+            'engine_device.o': [330368, 'b900e8ae989d825e1ed7c2a6835969df791935b493801efa1f113114834a3a94'],
+            'engine_host.o': [96200, 'f4df61fc9c8b133a0e0a4ca438851a251048b12c0eb8f8d8f5e6a786e43273b6'],
+            'expert_layout.cpp': [29801, 'b40639278b3be7cb5bc24e157fb3d1da08f51323b8a245d74f1bc51462437370'],
+            'expert_layout.o': [90616, 'c93c69ed5b4a9ba9875a1a766190b37dce40ebcb2618f0c97cd67b9dac20628f'],
+            'expert_source.cpp': [192529, 'dc4ee502369e4e197ebdbbcaaf1c2eae80a6e6ba168a71d5abdebd7142002e59'],
+            'expert_source.o': [477784, 'fb7bfad2c78803b62cf6ed1f9854b3291d5912a0cbcda2252e694f6ce4e81a7b'],
+            'generate.cpp': [1022798, 'a0162fd4152ededb6c21dde91554040c2d73158489aba3d1b0e902845910ee6b'],
+            'generate.o': [2396864, 'fc514dd4f29b8d8b4f66cacf04f094b724bc4171494d1c5f6504bb1fcac24feb'],
+            'prefill.cpp': [509686, '9e3bb08664b9500a0c5ca9f55163b4ca539abba526b96ee5335886f6fedcdabe'],
+            'prefill.o': [1426640, '1bdc347794503cb2dbe3fa9f073af7b1aeb6db73f6afe2f407b015bf2d0e2812'],
+            'qsa_prompt_attn_esimd.dp.cpp': [47880, '8cb4f8d1ac0b070bb1c2d6dd0d6a9522dac7ed8174479b127de149fef550d0e3'],
+            'qsa_prompt_attn_esimd.dp.o': [724064, '2750d16f535b5c2380974bb61f7700d8d965988b9414b24a7b5e0e1e9b9fecb8'],
+            'strata': [167420336, '1b66bb4709aede30feb8eccadc21f0b0a5b9f4a7085822820acf8613f0d75a37'],
+            'sweep.o': [588872, '6bf2e407d2e3cf099a4a6aa9c7b2e41879d0e233724c9c84947699849523f198'],
+            'usage_replay': [104120, 'b0f8f452d96fd68870ab94b7fb34f0cb6a230f0057469892ec18c6e2ec00ae7a'],
+            'verify.cpp': [278750, '8f1bfcedeb80fb55ae671efa4b4eccb0647c6af5e6c87af513e1c5116fe2b97a'],
+            'verify.o': [949432, 'f3e511fee5bd389c3ac3a75795ea4e064f9e29a03fcf28663251c1f3d48fc59c']}
 
 
 def verify():
