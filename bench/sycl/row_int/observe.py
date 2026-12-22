@@ -79,7 +79,7 @@ def launch():
             "--expert-cache","1420","--prefill","4096","--vram-reserve-mib","1024","--kv","nvfp4",
             "--spec","8","--max-context","65536","--suffix-draft","0","--ple-io","ram","--draft","dflash2",
             "--draft-model",DRAFT,"--draft-tap","block-input","--draft-fallback","none","--draft-conf","0.6",
-            "--draft-cap","8","--adapt-every","0","--prompt-cache","0","--conversation-cache-mib","0"]
+            "--draft-cap","8","--adapt-every","0","--prompt-cache","2","--conversation-cache-mib","0"]
     child=env()
     child.update(STRATA_QWEN4_LAYER_MAJOR="1",
                  STRATA_QWEN4_LM_MAX_W="40960",STRATA_QWEN4_LM_SUBCHUNK="2048",

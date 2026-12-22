@@ -1,0 +1,205 @@
+"""Serial Harbor survey on a pinned Unbound G25 worktree. Run from the private Harbor directory."""
+import contextlib
+import datetime as dt
+import fcntl
+import hashlib
+import json
+import os
+from pathlib import Path
+import secrets
+import signal
+import subprocess as sp
+import sys
+import time
+import tomllib
+
+HERE = Path(__file__).resolve().parent
+HOME = Path.cwd()
+OUT = HOME / "survey"
+CTX = 1048576
+
+
+def require(ok, message):
+    if not ok:
+        raise RuntimeError(message)
+
+
+def server():
+    # Harbor requires positive model.maxTokens. Only this dedicated endpoint
+    # requests Strata's "all remaining room" mode, independently of Pi's cap.
+    import runpy
+    sys.argv = sys.argv[2:]
+    sys.path[:0] = [str(Path(sys.argv[0]).parent), str(HOME.parent / "engine"), str(HOME)]
+    import serve.server as api
+    prepare = api.Service.prepare
+
+    def remaining(self, messages, tools, kwargs, max_new=None, **kw):
+        ids, thinking, limit = prepare(self, messages, tools, kwargs, 0, **kw)
+        require(self.engine.max_context == CTX and limit == CTX - 8 - len(ids)
+                and not self.answer_room and not self.reasoning_budget_tokens, "limit drift")
+        with Path(os.environ["SURVEY_LIMITS"]).open("a") as log:
+            print(len(ids), max_new, limit, int(thinking), file=log)
+        return ids, thinking, limit
+
+    api.Service.prepare = remaining
+    runpy.run_path(sys.argv[0], run_name="__main__")
+
+
+def tree(task):
+    h = hashlib.sha256()
+    for path in sorted(task.rglob("*")):
+        require(not path.is_symlink(), path)
+        if path.is_file():
+            h.update(str(path.relative_to(task)).encode()+b"\0"+hashlib.sha256(path.read_bytes()).digest())
+    return h.hexdigest()
+
+
+@contextlib.contextmanager
+def relay(command):
+    proc = sp.Popen(command, start_new_session=True, stderr=sp.DEVNULL)
+    try:
+        time.sleep(1)
+        require(proc.poll() is None, "relay startup")
+        yield
+    finally:
+        if proc.poll() is None:
+            os.killpg(proc.pid, signal.SIGTERM)
+            proc.wait(10)
+
+
+def write(path, data):
+    tmp = path.with_suffix(".tmp")
+    tmp.write_text(json.dumps(data, sort_keys=True)+"\n")
+    tmp.replace(path)
+
+
+def collect(panel, key, process, rows):
+    snapshot = panel.metrics(key)
+    history = snapshot["requests"][::-1]
+    require(len(history) == snapshot["totals"]["requests"] >= len(rows), "missing history")
+    for item in history[len(rows):]:
+        fields = "prompt_tokens prompt_read reused output_tokens prompt_ms decode_ms drafts_accepted drafts_offered first_engine_token_s finish"
+        row = {k:item[k] for k in fields.split()}
+        require(row["prompt_tokens"] == row["prompt_read"]+row["reused"] and
+                (rows or not row["reused"]), "input accounting")
+        row["cpu"] = panel.cpu_seconds(process)
+        rows.append(row)
+    return snapshot
+
+
+def trial(panel, task, state):
+    name = task.name
+    key = secrets.token_hex(32)
+    limits = OUT/(name+".limits")
+    require(not limits.exists(), "review interrupted trial")
+    limits.touch(mode=0o600)
+    os.environ["SURVEY_LIMITS"] = str(limits)
+    job = "idle-"+name
+    require(not (HOME/"jobs"/job).exists(), "existing trial")
+    config = tomllib.loads((task/"task.toml").read_text())
+    seconds = sum(config[s][k] for s,k in (("environment","build_timeout_sec"),
+                  ("agent","timeout_sec"),("verifier","timeout_sec"))) + 1200
+    rows = []
+    with panel.panel(key, False, idle=True) as proc, \
+         relay(["socat","UNIX-LISTEN:api.sock,fork","TCP4:127.0.0.1:18084"]), \
+         relay(["podman","unshare","--rootless-netns","socat",
+                "TCP4-LISTEN:18085,bind=10.0.2.100,reuseaddr,fork","UNIX-CONNECT:api.sock"]):
+        deadline = time.monotonic()+240
+        while True:
+            snap = collect(panel,key,proc,rows)
+            pids = panel.cpu_seconds(proc)
+            if snap["engine"]["max_context"] == CTX and len(pids)==1:
+                break
+            require(time.monotonic()<deadline,"engine admission")
+            time.sleep(2)
+        pid, = pids
+        args = Path("/proc",pid,"cmdline").read_bytes().decode().split("\0")
+        for flag,value in (("--max-context","1048576"),("--prompt-cache","2"),("--kv","nvfp4"),
+                           ("--draft","dflash2"),("--kv-resident","20480"),("--spec","8"),("--draft-conf","0.6")):
+            require(args.count(flag)==1 and args[args.index(flag)+1]==value,flag)
+        require(sp.check_output(["podman","unshare","--rootless-netns","curl","-so","/dev/null",
+                    "--max-time","6","-w","%{http_code}","http://10.0.2.100:18085/v1/models"])==b"401","auth")
+        cmd = ["harbor","run","-p",str(task),"-e","podman","-a","pi","-m","openai/qwen4-35b-a3b-unbound-q4_k_m",
+               "--ak","version=1.10.0","--ak","model_api=openai-completions","--ak",f"context_window={CTX}",
+               "--ak",f"max_output_tokens={CTX}","--api-key-name","OPENAI_API_KEY",
+               "--base-url","http://10.0.2.100:18085/v1","-n","1","-r","0","--job-name",job,"--quiet"]
+        with (OUT/(name+".log")).open("xb") as log:
+            h = sp.Popen(cmd,stdout=log,stderr=sp.STDOUT,env=dict(os.environ,OPENAI_API_KEY=key))
+            end = time.monotonic()+seconds
+            state.update(harbor=h.pid,engine=pid,turns=rows)
+            try:
+                while h.poll() is None:
+                    snap = collect(panel,key,proc,rows)
+                    state["live"] = {k:snap["live"].get(k) for k in ("state","generated","max_tokens","reused")}
+                    write(OUT/"active.json",state)
+                    require(time.monotonic()<end and log.tell()<64<<20,"Harbor bounds")
+                    time.sleep(4)
+            finally:
+                if h.poll() is None:
+                    h.wait(timeout=max(1,end-time.monotonic()))
+            snap = collect(panel,key,proc,rows)
+            require(h.returncode==0 and snap["live"]["state"]=="idle","incomplete Harbor trial")
+        result, = (HOME/"jobs"/job).glob("*/result.json")
+        info = json.loads(result.read_text())
+        require(info["task_name"]==name,"task mismatch")
+        state.update(seconds=(dt.datetime.fromisoformat(info["finished_at"])-
+                    dt.datetime.fromisoformat(info["started_at"])).total_seconds(),
+                    reward=(info.get("verifier_result") or {}).get("rewards"),
+                    exception=(info.get("exception_info") or {}).get("exception_type"),
+                    checksum=info["task_checksum"],limits=limits.read_text().splitlines())
+        for phase in ("environment_setup","agent_setup","agent_execution","verifier"):
+            span = info.get(phase)
+            if span and span.get("finished_at") and span.get("started_at"):
+                state[phase] = (dt.datetime.fromisoformat(span["finished_at"])-
+                                dt.datetime.fromisoformat(span["started_at"])).total_seconds()
+        require(rows and len(state["limits"])==len(rows),"missing effective caps")
+        totals = snap["totals"]
+        for k in "prompt_tokens output_tokens reused prompt_ms decode_ms drafts_accepted drafts_offered".split():
+            require(abs(totals[k]-sum(r[k] for r in rows))<0.01,k)
+        state.update(totals=totals,read=totals["prompt_tokens"]-totals["reused"])
+        require(state["exception"] in (None,"AgentTimeoutError") and state["reward"] is not None,
+                "review infrastructure failure")
+    write(OUT/(name+".json"),state)
+
+
+def main():
+    sys.path.insert(0,str(HERE))
+    import panel_api as panel
+    os.umask(0o077)
+    OUT.mkdir(exist_ok=True,mode=0o700)
+    require(HOME.stat().st_mode & 0o077 == 0, "private working directory")
+    with (OUT/"queue.lock").open("w") as lock:
+        fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
+        rev, = sys.argv[1:]
+        for path in (Path(__file__),HERE/"panel_api.py",HERE/"terminal_tasks.json"):
+            original = sp.check_output(["git","-C",panel.ROOT,"show",rev+":"+str(path.relative_to(panel.ROOT))])
+            require(original==path.read_bytes(),path)
+        manifest = json.loads((HERE/"terminal_tasks.json").read_text())
+        os.environ["PATH"] = str(HOME/"venv/bin")+":"+os.environ["PATH"]
+        os.environ["CONTAINERS_CONF_OVERRIDE"] = str(HOME/"compose.conf")
+        for name,digest in sorted(manifest.items()):
+            if not digest or (OUT/(name+".json")).exists():
+                continue
+            while (OUT/"pause").exists():
+                time.sleep(5)
+            task = HOME/"tb/terminal-bench"/name
+            require(tree(task)==digest,name)
+            require(hashlib.sha256(Path("compose.conf").read_bytes()).hexdigest()==
+                    "46a9437c0293e9735ed26701115af5b76cab6773108ff7473d0d324180ad4623","compose")
+            freeze = sp.check_output(["uv","pip","freeze","--python","venv/bin/python"])
+            require(hashlib.sha256(freeze).hexdigest()=="354df0d5424cd336a0aaf3cee74c5d766610362dcceb64886af22fd03580a2ce","Harbor")
+            state = dict(task=name,revision=rev,controller=os.getpid(),started=time.time())
+            write(OUT/"active.json",state)
+            print("starting",name,flush=True)
+            trial(panel,task,state)
+            print("completed",name,state["reward"],flush=True)
+            write(OUT/"active.json",dict(idle=True,last=name))
+            time.sleep(15)
+        write(OUT/"active.json",dict(complete=True))
+
+
+if __name__=="__main__":
+    if sys.argv[1:2]==["server"]:
+        server()
+    else:
+        main()

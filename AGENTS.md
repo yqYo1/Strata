@@ -480,8 +480,28 @@ integration and testing.
   tokens**, including thinking. Include both strong and weak draft-acceptance
   workloads for the active drafter. Confirm the classification from observed
   acceptance. A short prefill-only output does not qualify decode performance.
-  Keep the near-perfect repeated C++ draft case as an upper-end diagnostic.
-  Use a small, preselected Terminal-Bench subset through Harbor with Pi,
+  Measure with prompt caching enabled. Only repeat a legacy configuration
+  when a specific historical comparison needs it. Reuse existing evidence
+  when sufficient and never run a cache-off control routinely.
+  Before performance runs, qualify custom quantizations through the native
+  1,048,576-token Qwen4 context, arbitrary prompt lengths and continuations,
+  including automatic cache reuse and generation without an extra output cap.
+  Use independent 262,144 reasoning and 131,072 final-answer token limits
+  for measurements. Reject narrower harness or client limits. Keep component
+  and readiness checks separate from performance evidence.
+  The three Unbound performance
+  workloads are summary, Japanese explanation and one combined Terminal-Bench
+  session (cancel-async-tasks, log-summary-date-ranges, regex-log in order).
+  Start a new inference process with empty cache for each workload. Keep the
+  same process and cache throughout all three coding tasks. The server caches
+  eligible requests automatically without a client cache-write directive.
+  Keep repeated C++ results as historical ceiling evidence only.
+  Separately run the eligible Terminal-Bench 2.0 set on Unbound Q4_K_M
+  in idle GPU time. One Harbor/Pi trial per task in sequence, native 1M,
+  total output cap zero, no added reasoning or answer caps. Preserve task
+  timeouts, performance and scores. Yield at task boundaries for other GPU
+  work, never preempt a trial. Continue independent implementation during it.
+  Run Terminal-Bench through Harbor with Pi,
   a selectable API and rootless Podman. Use existing benchmark environments
   and verifiers without creating our own test containers.
   Report test outcomes and actual draft counts, including failures. Do not

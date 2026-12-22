@@ -44184,3 +44184,162 @@ Compose provider and unmodified tasks in /tmp/strata-harbor-9c4RmEtM
 for the matched cache-on pilot, review after that comparison.
 Retain the G25 panel for it. The worker timeout speed screen
 remains separate on feature/sycl with its original build.
+
+##### Pool screen superseded by the cache-on suite
+
+Stopped controller ff782c0e36 by SIGINT after twelve requests
+when the user changed the benchmark protocol. Original audit
+e848c4c608 passed. The speed comparison is incomplete and
+ineligible. No change to the pool default. Any new comparison
+requires caching and independent workloads. Same process and
+clean columns as Decode PLE results, plus timeout setting.
+
+    spin_us 0 unset
+    process 0 0 12548918 9542370 2861931 466 56624 441339 393803 42684 1 1269 94 68 26 0 0 10836187 62471546 447729 2763 11901 14346
+    clean 0 0 regular 12990.3 10836.2 13.037664 10.801025 534733
+    process 0 1 12486630 9541436 2800479 161 58038 440671 400645 35837 0 1228 89 78 12 0 0 38028493 225712222 1009925 1026 28626 11793
+    clean 0 1 summary 12927.3 38028.5 12.954365 38.003178 889586
+    process 0 2 12446210 9567442 2788976 173 55800 442035 402345 35998 0 1234 96 90 5 0 0 34876797 206991527 998367 1029 27002 12544
+    clean 0 2 ja 12888.2 34876.8 12.916959 34.849871 964722
+    process 0 3 12495233 9566099 2829345 153 54338 440706 402169 35894 0 1227 97 97 0 0 0 11057797 63579771 434342 2420 12482 12703
+    clean 0 3 regular 12935.9 11057.8 12.964936 11.030533 528966
+    spin_us 1 2000
+    process 1 0 12581582 9617758 2852895 485 55521 440325 404342 33724 2 1221 94 67 27 0 0 10802538 50743684 426872 4781 11742 16031
+    clean 1 0 regular 13021.9 10802.5 13.071136 10.766968 534733
+    process 1 1 12497335 9560856 2772893 161 55101 441783 398550 38448 0 1236 92 79 14 0 0 38157375 195193266 1012674 7054 27884 13989
+    clean 1 1 summary 12939.1 38157.4 12.966112 38.132031 889586
+    process 1 2 12414577 9562643 2760804 154 53785 440299 404913 33114 0 1220 101 101 0 0 0 35051609 176274546 1072255 7211 27764 11572
+    clean 1 2 ja 12854.9 35051.6 12.88419 35.024043 964722
+    process 1 3 12460449 9505255 2812895 155 55596 440970 402825 35917 0 1220 89 85 4 0 0 10993866 51766445 454586 4322 12032 12584
+    clean 1 3 regular 12901.4 10993.9 12.930987 10.966321 528966
+    spin_us 1 2000
+    process 1 0 12560130 9603264 2852394 473 55867 439848 401349 36330 2 1220 100 100 0 0 0 10826156 50748595 433126 4827 11965 14386
+    clean 1 0 regular 13000.0 10826.2 13.047202 10.791063 534733
+    process 1 1 12435293 9525031 2808003 171 54397 441459 403107 36044 0 1219 93 79 13 0 0 38189826 194745765 956456 7020 28096 13095
+    clean 1 1 summary 12876.7 38189.8 12.905242 38.16321 889586
+    process 1 2 12466033 9473741 2849286 158 55863 439830 411428 26094 0 1225 89 84 6 0 0 35055968 176227973 1071514 7276 27517 12473
+    clean 1 2 ja 12905.9 35056.0 12.93488 35.028905 964722
+    process 1 3 12425252 9506258 2826029 150 54121 440278 399105 38904 0 1221 102 102 0 0 0 11038356 51746297 474655 4092 12056 12956
+    clean 1 3 regular 12865.5 11038.4 12.895292 11.010374 528966
+
+##### Three cache-enabled workloads
+
+Retired 19 products (177085814 bytes) from the superseded
+tfqhzvxv build under lock after checking d3879c346e inputs,
+manifest and rendered sources. The old timeout controller
+was restored to baseline before enabling prompt caching.
+
+Use the preceding G25 build, assets, serve.json hash, Harbor
+tasks, quiet Compose setup and order. Set --prompt-cache 2
+in a private copy of the verified config. Two entries allow
+a root and recent turn, in addition to live continuation.
+Keep conversation-cache-mib 0 to isolate prompt reuse.
+G25 generate.cpp defaults req_ckpt to 1 and the turn token
+248045 matches Unbound. No API cache-write hint required.
+Only an explicit strata_checkpoint false suppresses normal
+turn saving. Do not repeat the earlier cache-off pilot.
+
+    STRATA_ROW_OVERLAY=/home/yayoi/.local/share/strata-sycl/models/qwen4-35b-a3b/Unbound-Q4_K_M/row-mmap-bondn7mq /usr/bin/python3 -IB "$repo/bench/sycl/panel_api.py" "$revision" --suite
+
+The first two measurements use the original exact GEN streams
+with 4096 output limit and temperature zero. Launch separate
+fresh native processes, require no input reuse, 32769 tokens
+read, valid stop or length, nonzero offers and no engine errors.
+Keep prompt and generation times separate. Third, start an
+empty HTTP server for one combined Terminal-Bench session.
+Run the same three official Harbor jobs once in order on this
+one process, including failures. Check a cold first request,
+positive automatic reuse on continuations and input accounting.
+Use total newly read tokens for PP. Retain individual calls
+and grouped rates, rewards and CPU snapshots. Stop on faults,
+incomplete metrics or configuration drift. No default speed
+claim, RESTORE or row-v1 qualification from a single suite.
+
+##### Idle Q4_K_M Terminal-Bench survey
+
+Separate from the model-card suite. Run the pinned G25 server and
+Harbor 0.31.0, Pi 1.10.0 and quiet rootless Podman setup above.
+Run one task per fresh server in lexical order, one attempt, no retries.
+terminal_tasks.json pins downloaded Terminal-Bench 2.0 file trees. Null
+entries are excluded from execution and scoring for safety or project scope.
+No extrapolation to all 89. Preserve official timeouts and failures. Stop
+on missing evidence, engine faults, config drift or infrastructure errors.
+Keep per-trial rewards, verifier and elapsed times, generated, accepted,
+offered, input, reused, new and durations, process CPU and effective limits.
+Aggregate PP and TG by duration. Include failures separately. No adoption.
+
+Keep the pinned executable, model, draft and reserve, enable prompt cache
+2 and 1M RoPE with 20480 resident NVFP4 cells and chunk 2048. The dedicated
+loopback server passes 0 to Service.prepare and checks remaining context
+minus eight tokens because Pi requires a positive advertised model maximum.
+Disable the automatic thinking reserve. This does not change production API
+request precedence. Specific authority for this survey is the uncapped
+Q4_K_M request. Keep the running controller isolated in a pinned worktree.
+From the private Harbor directory run with the same STRATA_ROW_OVERLAY
+as the cache diagnostics, on the published survey revision.
+
+    /usr/bin/python3 -IB "$repo/bench/sycl/terminal_idle.py" "$revision"
+
+The queue holds the GPU lock for one trial. Create survey/pause and
+check survey/active.json, the process and lock before other GPU work.
+Resume only after removing the pause marker. Preserve interrupted trials
+for review. Compact results before retiring the private Harbor jobs,
+controller checkout and pinned panel dependencies at survey closure.
+
+##### G25 prompt cache diagnostic, interrupted suite
+
+6abbd13b37c1472656abfa9b703167b63508d8e2, cached config
+c83730395840be035f0b71aedae1490323bd2f6b0f61e0964981320870b0b72d.
+The newer output and context rules superseded this trial after
+the first Harbor task started. No other tasks launched on this
+configuration. Diagnostics only. No matched cache-off comparison.
+Native seconds from request to first token and DONE, then native
+DONE record, token hash and process CPU seconds including setup.
+
+    direct first and done seconds 21.883952 80.479648
+    summary DONE 2861 32769 21828.2 58638.1 stop 1568 1961 0 786256 1041920 0 0 0.0 32769 0 ids 2f4c7ad02e6f41740ec272d748ac6a8a9cf8d83b083fc32d72d1e7098af4f662 process_cpu_s 335.193653
+    direct first and done seconds 21.929448 90.982879
+    ja DONE 4096 32769 21873.2 69097.1 length 2608 3121 0 1151756 1476160 0 0 0.0 32769 0 ids 920ce877360234661fb5810ca1c0b4709694f85533db67f9adb07bdb7eb58668 process_cpu_s 391.919427
+
+Fresh HTTP process, prompt cache 2, NVFP4, DFlash2 width 8,
+confidence 0.6. Pi pc01 cancel-async-tasks elapsed 969.907 s,
+AgentTimeoutError at 900 s, 5/6 verifier tests passed, reward 0.
+Task checksum 283c70ca90688dc09a969d24e3ed137ba0f00d23018df68771bdf86526b82047.
+27 calls including the disconnect. Reused 536821/602789 with
+no explicit cache writes, read 65968 in 110955.1 ms, generated
+49434 in 812531.3 ms, accepted 28837/36934. New prompts also
+appear after compaction. Per call input, read, reused, output,
+prompt and decode ms, accepted, offered, first engine token seconds
+(not client TTFT), finish and cumulative sampled CPU seconds.
+
+    1551 1551 0 1753 4152.1 29724.9 948 1141 4.245 stop 185.12
+    3322 1775 1547 381 3911.1 7014.7 271 336 3.935 stop 226.3
+    3721 19 3702 562 209 8612.1 376 503 0.236 stop 274.72
+    4302 18 4284 209 201.7 4046 126 203 0.227 stop 296.36
+    4536 24 4512 116 259.5 2466.6 58 83 0.284 stop 308.52
+    5405 752 4653 3292 3424.5 53105.9 1901 2310 3.299 stop 604.7
+    9518 4117 5401 144 6166.3 2506.5 90 119 6.191 stop 624.67
+    9857 196 9661 3753 2171.1 58790.9 2222 2715 2.195 stop 957.96
+    13629 18 13611 3124 452.8 54369.1 1611 1979 0.245 stop 1246.16
+    17058 3433 13625 2554 5216.9 40044 1662 1956 5.243 stop 1468.67
+    19631 18 19613 485 204.1 10484.4 253 333 0.233 stop 1518.84
+    20645 528 20117 2735 3047.4 45849.4 1545 1925 3.124 stop 1771.2
+    23801 422 23379 89 2580 2082.6 43 74 2.608 stop 1785.36
+    24977 1088 23889 2884 3581.6 47482.3 1678 2053 3.615 stop 2045.26
+    28200 340 27860 3384 2828.1 55019.8 1940 2473 2.7 stop 2352.5
+    32401 4205 28196 3419 6329.4 56673.6 1847 2361 6.212 stop 2674.5
+    35877 3480 32397 97 5296.4 1933.7 53 74 5.329 stop 2690.01
+    36003 29 35974 3256 494.4 53094 1848 2352 0.339 stop 2987.74
+    39651 3652 35999 3854 5623.8 65179.3 2297 3374 5.655 stop 3356.67
+    43530 24 43506 514 284.9 8734 290 372 0.316 stop 3402.96
+    44719 674 44045 2762 3168.4 46890.4 1722 2645 3.2 stop 3666.33
+    47506 2791 44715 504 5088.5 8731.2 288 392 5.122 stop 3718.71
+    48796 786 48010 3494 8226.2 52138.5 2194 2732 3.345 stop 4015.71
+    9178 9178 0 791 8614.5 13305.2 466 590 8.645 stop 4096.69
+    22209 22209 0 1422 15757.4 22380.5 850 1031 15.791 stop 4237.23
+    24499 869 23630 3717 8155.4 59233.9 2186 2722 3.358 stop 4570.77
+    28267 3772 24495 139 5509.6 2637.8 72 86 5.544 disconnect 4590.54
+
+For the separate uncapped idle survey use
+`python3 bench/sycl/terminal_report.py "$H/survey"` to export
+one CSV row per completed receipt, including zero rewards.
