@@ -42359,3 +42359,190 @@ wall differences and how often the slower span also has
 Check interior actual GT MHz minima separately. No summing
 concurrent delays, causal inference, exclusions or speed claims.
 Review on failure or completion.
+
+##### Concurrent host and device results
+
+b83622ac57 MIXED PASS. Same workload, IDs and grouped work.
+Independent processes in order. Clean columns as for Short QSA
+local fence results (engine arm 1 throughout). Observed rows
+include direct snapshot cost below 1%, no major faults. Host
+delay ms by request thread then worker 0..4. GT rows per
+position give interior samples then min/median/max for graphics
+and memory MHz, read and write kB/s, GPU %, W, reason set.
+All readings available. 220 samples over 221.425 and 221.307 s.
+
+    observed 0
+    clean 1 0 regular 13018.3 10826.5 13.067403 10.790491 534733
+    clean 1 1 summary 12866.9 37924.8 12.893992 37.899465 889586
+    clean 1 2 ja 12867.5 34924.2 12.896947 34.896616 964722
+    clean 1 3 regular 12865.4 10967.2 12.894635 10.939877 528966
+    observed 1
+    delay 0 request 255.893
+    delay 0 strata-pool-0 330.548
+    delay 0 strata-pool-1 149.966
+    delay 0 strata-pool-2 252.734
+    delay 0 strata-pool-3 83.567
+    delay 0 strata-pool-4 124.279
+    clean 1 0 regular 13326.9 10966.0 13.365894 10.930037 534733
+    delay 1 request 841.519
+    delay 1 strata-pool-0 1273.254
+    delay 1 strata-pool-1 1573.827
+    delay 1 strata-pool-2 1415.341
+    delay 1 strata-pool-3 1284.766
+    delay 1 strata-pool-4 356.767
+    clean 1 1 summary 12907.8 39186.3 12.939874 39.156186 889586
+    delay 2 request 930.436
+    delay 2 strata-pool-0 475.470
+    delay 2 strata-pool-1 323.442
+    delay 2 strata-pool-2 163.514
+    delay 2 strata-pool-3 141.665
+    delay 2 strata-pool-4 290.724
+    clean 1 2 ja 12873.0 35196.5 12.902825 35.168477 964722
+    delay 3 request 249.389
+    delay 3 strata-pool-0 57.011
+    delay 3 strata-pool-1 50.370
+    delay 3 strata-pool-2 30.168
+    delay 3 strata-pool-3 140.543
+    delay 3 strata-pool-4 44.274
+    clean 1 3 regular 12874.9 10968.2 12.904813 10.941035 528966
+    metrics ['clocks.current.graphics (MHz)', 'clocks.current.memory (MHz)', 'memory.read.bandwidth (kB/s)', 'memory.write.bandwidth (kB/s)', 'utilization.gpu (%)', 'power.draw (W)', 'clocks.throttle.reason'] 221.425
+    gt 0 0 7 7 [2750.0, 2750.0, 2750.0]
+    gt 0 1 7 7 [9500.0, 9500.0, 9500.0]
+    gt 0 2 7 7 [102330529.84882379, 157463639.54110083, 167767575.94115728]
+    gt 0 3 7 7 [8148060.428974954, 9990879.752263743, 10321600.8499969]
+    gt 0 4 7 7 [98.97, 98.99, 99.26]
+    gt 0 5 7 7 [90.16, 104.68, 107.13]
+    gt 0 6 7 7 ['None']
+    gt 1 0 37 37 [2750.0, 2750.0, 2750.0]
+    gt 1 1 37 37 [9500.0, 9500.0, 9500.0]
+    gt 1 2 37 37 [80476091.1181663, 139323086.62001377, 168500303.19743675]
+    gt 1 3 37 37 [4420499.7932695765, 7035252.581883678, 8295967.622266005]
+    gt 1 4 37 37 [96.48, 98.91, 99.35]
+    gt 1 5 37 37 [77.45, 90.32, 98.16]
+    gt 1 6 37 37 ['None']
+    gt 2 0 33 33 [2750.0, 2750.0, 2750.0]
+    gt 2 1 33 33 [9500.0, 9500.0, 9500.0]
+    gt 2 2 33 33 [106969116.62135613, 154879906.66991547, 185420539.76551077]
+    gt 2 3 33 33 [6427862.934436581, 7623142.476629639, 8624979.047687463]
+    gt 2 4 33 33 [97.87, 98.81, 99.2]
+    gt 2 5 33 33 [87.1, 95.06, 99.54]
+    gt 2 6 33 33 ['None']
+    gt 3 0 8 8 [2750.0, 2750.0, 2750.0]
+    gt 3 1 8 8 [9500.0, 9500.0, 9500.0]
+    gt 3 2 8 8 [66485899.93499424, 159346262.15677828, 168020921.4021642]
+    gt 3 3 8 8 [6242149.5653586, 10080528.551020566, 10315918.98834865]
+    gt 3 4 8 8 [98.93, 99.07, 99.42]
+    gt 3 5 8 8 [77.96, 106.125, 108.42]
+    gt 3 6 8 8 ['None']
+    observed 1
+    delay 0 request 370.634
+    delay 0 strata-pool-0 110.562
+    delay 0 strata-pool-1 20.539
+    delay 0 strata-pool-2 15.116
+    delay 0 strata-pool-3 35.210
+    delay 0 strata-pool-4 12.409
+    clean 1 0 regular 13021.8 10828.5 13.060253 10.792822 534733
+    delay 1 request 863.888
+    delay 1 strata-pool-0 1006.967
+    delay 1 strata-pool-1 1137.782
+    delay 1 strata-pool-2 292.934
+    delay 1 strata-pool-3 1198.132
+    delay 1 strata-pool-4 503.361
+    clean 1 1 summary 12881.2 38881.5 12.908746 38.855994 889586
+    delay 2 request 1033.213
+    delay 2 strata-pool-0 152.155
+    delay 2 strata-pool-1 109.268
+    delay 2 strata-pool-2 59.125
+    delay 2 strata-pool-3 150.933
+    delay 2 strata-pool-4 132.925
+    clean 1 2 ja 12859.5 35110.1 12.8882 35.083227 964722
+    delay 3 request 264.435
+    delay 3 strata-pool-0 159.209
+    delay 3 strata-pool-1 206.837
+    delay 3 strata-pool-2 106.377
+    delay 3 strata-pool-3 3.524
+    delay 3 strata-pool-4 22.633
+    clean 1 3 regular 12899.0 11054.5 12.928684 11.026438 528966
+    metrics ['clocks.current.graphics (MHz)', 'clocks.current.memory (MHz)', 'memory.read.bandwidth (kB/s)', 'memory.write.bandwidth (kB/s)', 'utilization.gpu (%)', 'power.draw (W)', 'clocks.throttle.reason'] 221.307
+    gt 0 0 8 8 [2750.0, 2750.0, 2750.0]
+    gt 0 1 8 8 [9500.0, 9500.0, 9500.0]
+    gt 0 2 8 8 [75632131.43974812, 156629822.63520736, 167710100.32346937]
+    gt 0 3 8 8 [6860575.909199427, 10002117.123465255, 10359992.918798896]
+    gt 0 4 8 8 [98.9, 98.96000000000001, 99.33]
+    gt 0 5 8 8 [80.19, 103.78, 106.86]
+    gt 0 6 8 8 ['None']
+    gt 1 0 36 36 [2750.0, 2750.0, 2750.0]
+    gt 1 1 36 36 [9500.0, 9500.0, 9500.0]
+    gt 1 2 36 36 [82533875.58014363, 147260354.35059828, 169341165.27523932]
+    gt 1 3 36 36 [4434367.930725351, 7400222.803469838, 8337417.313195691]
+    gt 1 4 36 36 [96.46, 98.88499999999999, 99.3]
+    gt 1 5 36 36 [77.54, 93.265, 99.41]
+    gt 1 6 36 36 ['None']
+    gt 2 0 32 32 [2750.0, 2750.0, 2750.0]
+    gt 2 1 32 32 [9500.0, 9500.0, 9500.0]
+    gt 2 2 32 32 [102100411.93557894, 154298234.78353095, 186127667.44349924]
+    gt 2 3 32 32 [6191645.831564119, 7601352.396528453, 8283683.085622455]
+    gt 2 4 32 32 [98.02, 98.815, 99.29]
+    gt 2 5 32 32 [84.77, 95.355, 99.45]
+    gt 2 6 32 32 ['None']
+    gt 3 0 8 8 [2750.0, 2750.0, 2750.0]
+    gt 3 1 8 8 [9500.0, 9500.0, 9500.0]
+    gt 3 2 8 8 [66233276.89601684, 159561204.99018753, 168410897.47512338]
+    gt 3 3 8 8 [6626979.209159905, 10120678.421741547, 10326975.91826575]
+    gt 3 4 8 8 [98.85, 98.97999999999999, 99.45]
+    gt 3 5 8 8 [81.85, 106.535, 108.77]
+    gt 3 6 8 8 ['None']
+    observed 0
+    clean 1 0 regular 13044.1 10820.8 13.092918 10.784138 534733
+    clean 1 1 summary 12886.9 37857.1 12.913993 37.831702 889586
+    clean 1 2 ja 12889.6 34880.2 12.918804 34.853034 964722
+    clean 1 3 regular 12864.6 11023.4 12.894197 10.995673 528966
+
+Position, full matched spans, >=50 ms differences, either,
+request and worker flags, control ratio and observed/control
+mean first T to DONE ratio. Detail gives start, wall, request,
+max worker differences in ms (slower minus faster), worker
+index with greatest delay on slower side.
+
+    0 14 1 0 0 0 1.0006 1.0069
+        1 50.344 24.728 14.665 0
+    1 22 8 8 4 8 1.0018 1.0301
+        1 161.685 -25.542 129.074 3
+        257 154.93 1.658 154.855 1
+        641 728.633 143.649 654.653 1
+        769 105.067 3.388 195.713 3
+        897 201.504 119.732 180.6 1
+        1025 346.28 136.641 549.709 2
+        1153 193.214 0.845 235.094 1
+        1921 85.058 61.886 72.868 1
+    2 21 1 1 1 1 1.0013 1.0072
+        1153 62.788 42.917 57.791 0
+    3 14 1 1 0 1 1.0051 1.0015
+        1 52.861 8.336 94.801 0
+
+All overhead screens pass. 10/11 large differences coincide
+with at least 25 ms extra maximum worker delay. All eight
+such summary spans do. Graphics 2750 MHz throughout sampled
+interiors, no reported throttling. Short transients unresolved.
+Same token boundaries can bisect draft windows. Delay is
+concurrent, and these observations alone do not establish
+causation or explain the whole throughput gap.
+
+##### Temporary sibling eligibility diagnostic
+
+Unlike the earlier always-on Worker sibling diagnostic, target
+only an individual delayed worker after a 32-token interval
+with >=25 ms and >=5% runnable delay. Allow both siblings for
+128 tokens, renew on another trigger and restore on expiry or
+DONE. Restrict to the five known owned workers after first T.
+Same polls and mask checks in control, leave singleton there.
+No prefill changes. Use same b83622ac57 command at published
+HEAD and 94d45d624a build. No GPU sampler. Independent 0110,
+four requests each. Require topology, owner and mask checks,
+stable thread IDs, counter monotonicity, restoration, <1%
+direct observation time and previous output/work checks.
+Stop on error. For internal trial require actual transitions
+on both prose positions, lower means for first T to DONE and
+maximum individual worker delay on both, two time wins each,
+C++ time means within 1% loss. No throughput qualification.
+Review after measurement or error.
