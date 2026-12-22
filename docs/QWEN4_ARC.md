@@ -41275,3 +41275,70 @@ wins on generation and first T to DONE for each prose request,
 <=1% mean loss on both at both C++ positions. Mean PP time and
 direct first T loss <=1% at each position. Review after timing
 or error. No throughput qualification.
+
+##### Parallel digit initial results
+
+c6f97fa23d MIXED PASS all 32 on 7fb62c7b07. Grouped placement,
+exact prior tokens, accepted/offered, work and hits.
+Arm, position, workload, PP and generation ms, direct first T
+and remaining seconds, hits. First position cold within process.
+
+    clean 0 0 regular 13006.7 10827.6 13.054214 10.791878 534733
+    clean 0 1 summary 12895.5 37785.0 12.923289 37.758722 889586
+    clean 0 2 ja 12928.0 34795.2 12.956718 34.768228 964722
+    clean 0 3 regular 12877.4 10994.1 12.906537 10.966709 528966
+    clean 1 0 regular 13002.9 10852.2 13.050126 10.816978 534733
+    clean 1 1 summary 12862.2 37666.8 12.892308 37.638219 889586
+    clean 1 2 ja 12933.0 34640.8 12.961579 34.614064 964722
+    clean 1 3 regular 12873.4 11401.6 12.902375 11.374474 528966
+    clean 1 0 regular 13024.4 10844.4 13.071367 10.809234 534733
+    clean 1 1 summary 12905.0 37698.8 12.93193 37.673457 889586
+    clean 1 2 ja 12861.3 34712.1 12.890548 34.684908 964722
+    clean 1 3 regular 12885.8 10984.3 12.918707 10.953099 528966
+    clean 0 0 regular 13001.7 10818.1 13.049052 10.782409 534733
+    clean 0 1 summary 12870.3 37796.0 12.897954 37.769853 889586
+    clean 0 2 ja 12871.8 34852.9 12.910868 34.816364 964722
+    clean 0 3 regular 12869.3 10997.4 12.898502 10.969895 528966
+    clean 1 0 regular 13011.2 10832.9 13.058326 10.797575 534733
+    clean 1 1 summary 12896.5 37768.5 12.924672 37.742034 889586
+    clean 1 2 ja 12869.0 34687.8 12.897377 34.660998 964722
+    clean 1 3 regular 12918.5 10977.5 12.947843 10.949857 528966
+    clean 0 0 regular 13007.4 10824.6 13.055192 10.788827 534733
+    clean 0 1 summary 12923.5 37943.0 12.951916 37.916728 889586
+    clean 0 2 ja 12870.4 34849.0 12.899264 34.821898 964722
+    clean 0 3 regular 12862.5 10991.1 12.89154 10.963852 528966
+    clean 0 0 regular 13018.3 10850.1 13.066013 10.814143 534733
+    clean 0 1 summary 12868.2 37986.8 12.895441 37.961313 889586
+    clean 0 2 ja 12880.0 35385.0 12.908906 35.357846 964722
+    clean 0 3 regular 12904.4 11056.2 12.934566 11.028418 528966
+    clean 1 0 regular 13017.7 10830.1 13.065143 10.79446 534733
+    clean 1 1 summary 12897.0 37930.3 12.924058 37.904937 889586
+    clean 1 2 ja 12885.3 34912.8 12.913788 34.885996 964722
+    clean 1 3 regular 12862.3 10995.3 12.891868 10.967426 528966
+
+Position, arm, control, mean PP and TG tok/s, percent time
+changes (PP, direct first T, generation, first T to DONE),
+wins on the latter two clocks. Negative time changes faster.
+
+    0 0 0 2519.04 166.67 0.000 0.000 0.000 0.000 0 0
+    0 1 0 2517.97 166.51 0.042 0.039 0.090 0.095 1 1
+    1 0 0 2542.33 76.35 0.000 0.000 0.000 0.000 0 0
+    1 1 0 2542.17 76.58 0.006 0.008 -0.295 -0.296 4 4
+    2 0 0 2542.70 79.81 0.000 0.000 0.000 0.000 0 0
+    2 1 0 2542.78 80.34 -0.003 -0.024 -0.664 -0.657 4 4
+    3 0 0 2544.50 163.95 0.000 0.000 0.000 0.000 0 0
+    3 1 0 2543.20 162.81 0.051 0.057 0.726 0.719 3 3
+
+Initial pass. Both prose positions win all pairs on both
+clocks. Repeat C++ first pair loses 407.5 ms, retained.
+Mean losses within guards. No adoption.
+
+##### Parallel digit independent repeat
+
+Keep same verified 21 products for larger confirmation.
+Same clean invocation at published HEAD. Pair adjacent
+processes 1001011001101001. Same guards and stop rules.
+Require lower means on both prose generation clocks and
+at least 6/8 wins each. Keep <=1% mean loss limits on
+C++ clocks, PP and first T per position. Report all samples
+and original result separately. Review after error or end.
