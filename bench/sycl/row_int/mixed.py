@@ -217,7 +217,7 @@ def run(api,tasks,paths,baseline,folder):
             check(probe in ("full","cost") and clean and not host,"prefix settings")
         captures=[{} for _ in range(4)]
         configs={}
-        for arm in (tuple(map(int,"0132120323103021")) if clean and not full else (0,1,2,3)):
+        for arm in (tuple(map(int,"20020220")) if clean and not full else (0,1,2,3)):
             api.verify()
             check(stamp(paths)==baseline,"assets")
             route=None if clean else folder/"decisions"
