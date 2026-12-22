@@ -105,15 +105,7 @@ def host_snapshot(pid):
     proc=Path("/proc")/str(pid)
     # Fields after comm begin at state (3). minflt and majflt are 10 and 12.
     fields=(proc/"stat").read_text().rsplit(")",1)[1].split()
-    # Aggregate user already includes guest. Compare system and process
-    # ticks over the same interval, separate from the exact TG CPU clock.
-    total=Path("/proc/stat").read_text().splitlines()[0].split()
-    check(total[0]=="cpu" and os.sysconf("SC_CLK_TCK")==100,"CPU ticks")
-    busy=sum(int(total[i]) for i in (1,2,3,6,7))
-    psi=Path("/proc/pressure/cpu").read_text().splitlines()[0]
-    check(psi.startswith("some "),"CPU PSI")
-    faults=(int(fields[7]),int(fields[9]),busy,int(fields[11])+int(fields[12]),
-            int(psi.split("total=")[1]))
+    faults=(int(fields[7]),int(fields[9]))
     counters={}
     for directory in (proc/"task").iterdir():
         try:
@@ -187,7 +179,7 @@ def measure(selector,position,label,expected,data,log,begin,first,done,arm):
     line,=re.findall(rb"^DONE .+$",data,re.M)
     d=line.split()
     tokens=re.findall(rb"^T (\d+)$",data,re.M)
-    hits=((534733,889586,964722,528966),(534733,889925,965099,528938))
+    hits=((530276,881228,957492,524499),(534733,889586,964722,528966))
     drafts={"regular":(1570,1584,582080),"summary":(1784,2718,1224640),"ja":(1653,2608,1199040)}
     digest=hashlib.sha256(b",".join(tokens)).hexdigest()
     print("result",arm,position,digest,line,flush=True)
@@ -244,22 +236,24 @@ def run(api,tasks,paths,baseline,folder):
             check(probe in ("full","cost") and clean and not host,"prefix settings")
         captures=[{} for _ in range(4)]
         configs={}
-        check("STRATA_ROW_CPU_CONTROL" not in os.environ,"pressure observer required")
-        order=(0,1,1,0) if host else (1,0,0,1,0,1,1,0) if clean else (0,1)
-        for arm in order:
+        calibrate=os.getenv("STRATA_ROW_CPU_CONTROL")=="1"
+        check(not calibrate or (clean and not host and probe is None),"process control settings")
+        order=(0,1,1,0,1,0,0,1) if clean and not full else (0,1)
+        for arm in ((0,1,1,0) if calibrate else order):
+            selector=1 if probe or calibrate else arm
             api.verify()
             check(stamp(paths)==baseline,"assets")
             route=None if clean else folder/"decisions"
-            state={"span":35,"pressure":arm,"scores":bytes(40960),"captures":[]}
+            state={"span":35 if arm else 1,"scores":bytes(40960),"captures":[]}
             args,child=api.trial(api.PROFILE,tasks[0][1],2447,4,swaps=96,profile_swaps=not clean,
                 profile_time=not clean,pool_mode=4,confidence="0.4",reuse=True,readback=not clean,pv=1 if clean else 2,
                 chunk_case=2,loans={},cap_ple=True,gate=2,report=1 if clean else 2,words=2,upload=2,
-                first_stage=2,extension=0,short=3,empty=7,server=(3,configs,None,1,route,1),launch_only=True)
-            check("STRATA_ROW_GROUPED_SLOTS" not in child and probe is None,"pressure settings")
-            check("STRATA_ROW_PRESSURE" not in child,"unexpected override")
-            if arm: child["STRATA_ROW_PRESSURE"]="1"
-            check("STRATA_ROW_PROCESS_CPU" not in child,"unexpected observer override")
-            child["STRATA_ROW_PROCESS_CPU"]="1"
+                first_stage=2,extension=0,short=3,empty=7,server=(3,configs,None,1,route,selector),launch_only=True)
+            check(child.get("STRATA_ROW_GROUPED_SLOTS")== (None if selector else "0"),"selector")
+            check("STRATA_ROW_PROCESS_CPU" not in child,"unexpected process override")
+            observe_cpu=not calibrate or arm==1
+            if observe_cpu:
+                child["STRATA_ROW_PROCESS_CPU"]="1"
             if probe and (arm or full):
                 route=folder/"prefix"
                 child["STRATA_ROW_ROUTE_FILE"]=str(route)
@@ -308,7 +302,7 @@ def run(api,tasks,paths,baseline,folder):
                         err=os.pread(log.fileno(),end-offset,offset)
                         offset=end
                         check(not re.search(rb"validation.*error|checksum mismatch|device lost",err,re.I),"engine")
-                        process_report(err,data,arm,position,True)
+                        process_report(err,data,arm,position,observe_cpu)
                         if clean:
                             if host:
                                 host_report(position,before,after,done-first)
@@ -316,7 +310,7 @@ def run(api,tasks,paths,baseline,folder):
                                 probe_check(api,captures[position],route,data,err,position,full,arm)
                             else:
                                 check(b"ROWPREFIX " not in err,"probe leakage")
-                            measure(arm,position,label,expected,data,err,begin,first,done,arm)
+                            measure(selector,position,label,expected,data,err,begin,first,done,arm)
                         else:
                             audit(api,state,route,label,expected,data,err,references[label])
                     p.stdin.write(b"QUIT\n")

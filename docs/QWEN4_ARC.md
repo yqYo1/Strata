@@ -43283,3 +43283,11 @@ Keep the current placement. Test handoff only. The configured
 G25 SYCL expert_cache.cpp fill_slot_queued waits per slot.
 Check a deferred wait in the serial server refill scope only.
 Preserve all numerical, long context, agent and RESTORE holds.
+
+##### Decode pressure CPU closure
+
+Verified edd776ac34 inputs, generated sources and G25 recipe
+against 02b247a95f after 96d354c491. Removed 19 files
+(177093466 bytes) from /tmp/strata-row-engine-q35ijj7g under lock.
+Restored private sources. Keep panel and overlay for refill
+and opt and unified fallback.

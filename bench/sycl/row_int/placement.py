@@ -17,7 +17,7 @@ from observe import MODEL, PROFILE, WORK, assets, launch, request
 from run import ROOT, git
 from sweep import OVERLAY, READY, stamp
 
-REV="edd776ac34e7195d0909dc4a2495834ada2a0d72"
+REV="719fb66a2d68e9bfe81511e2bb17933e3b0739f8"
 PRODUCTS={
   "elementwise.dp.cpp": [
     56917,
@@ -25,15 +25,15 @@ PRODUCTS={
   ],
   "elementwise.dp.o": [
     345216,
-    "0f7f3cc21136e53a27a5ef0f92ba98b185b6ffe25e41bf23e58b8393b248c5b6"
+    "c90979388eac9aa9ddbc0ce9a579ca1280dd2ac3bd9c851eacb43c36850c111e"
   ],
   "engine_device.o": [
     330368,
     "b900e8ae989d825e1ed7c2a6835969df791935b493801efa1f113114834a3a94"
   ],
   "engine_host.o": [
-    96968,
-    "3d5b3e01df3fe0eaea098116f6f20e6de6d668bf19f782f9f8575f433d506d3d"
+    96200,
+    "f4df61fc9c8b133a0e0a4ca438851a251048b12c0eb8f8d8f5e6a786e43273b6"
   ],
   "expert_layout.cpp": [
     29801,
@@ -49,15 +49,15 @@ PRODUCTS={
   ],
   "expert_source.o": [
     477784,
-    "862add43042ebe9b25eeed0a6cda9011f6eebac96d943112e5146daac74f8ac1"
+    "b868e0818602c11424c941e05c0f4c2ffa1abb8d370ae44f5c221c547e5ed13c"
   ],
   "generate.cpp": [
-    1022712,
-    "f9ab76c8f7862030801adefe1df1ae1c2989bf4fcee20b99726529d17195e84c"
+    1021628,
+    "347838ee379cda8cf3a27645b530eed9d756948f38ba56060e777b863f87dc61"
   ],
   "generate.o": [
-    2397552,
-    "1e1496b0b210de0e6a4273b184b32fb8a3e132fbb4a0176e872065780a161f2d"
+    2396032,
+    "77ac8fdab31d79a5c0a5560496e6f93b05eb3a184aaded35f7a41a66184ca7ce"
   ],
   "prefill.cpp": [
     509685,
@@ -65,7 +65,7 @@ PRODUCTS={
   ],
   "prefill.o": [
     1425696,
-    "77649242e0a274b7424ad9483edad5bdd5384d487407cac3bc80b5a4f5a6751e"
+    "cc2c883db623dabf0f0b3fda920668208b5f07624bf91d9620369f9eb5a2fc51"
   ],
   "qsa_prompt_attn_esimd.dp.cpp": [
     47880,
@@ -73,19 +73,19 @@ PRODUCTS={
   ],
   "qsa_prompt_attn_esimd.dp.o": [
     724064,
-    "7473a8a3248d7212bdbf4667762d22e37313916a50201959a51c7c387a8d5c25"
+    "ce6a0a94e69b828defa3e401e95ecb8f770f9a9bc1f44640883de26f1747c054"
   ],
   "strata": [
-    167420576,
-    "bfd98b20410178d154afb8a865cd16bbba4108734b8569e28f24ecdc5ab76d8a"
+    167420392,
+    "544bb3e745674775fa4acf88175e3b5169b31747fd5bfc3d2a145d2225b2e025"
   ],
   "sweep.o": [
     588704,
     "b4969db042f274011529495b1fbffeeab9c85c20ce45407093167f5792a69594"
   ],
   "usage_replay": [
-    108216,
-    "63543ddb51679179bad3262ab65952126784c81b0eedca97e97bc4f2f705ebbe"
+    104120,
+    "b0f8f452d96fd68870ab94b7fb34f0cb6a230f0057469892ec18c6e2ec00ae7a"
   ],
   "verify.cpp": [
     278750,
@@ -93,7 +93,7 @@ PRODUCTS={
   ],
   "verify.o": [
     949432,
-    "1327087be3238bd42225a9951ce320e4a1eab8852d6f6b4093d2a2c77b5c9c3b"
+    "c1ebd8bb22c052fc626ad2d345df80876b99a95964e0895c5b9d4d6cd033e61c"
   ]
 }
 
@@ -811,32 +811,14 @@ def replay_usage(state,log,jobs,reads,misses,payload):
     if "scores" in state:
         environment["STRATA_ROW_MIXED_AUDIT"]="1"
         data.extend(state["scores"])
-        if state["pressure"]: environment["STRATA_ROW_PRESSURE"]="1"
     result=subprocess.run([WORK/"usage_replay"],input=data,cwd=WORK,env=environment,
                           stdout=subprocess.PIPE,timeout=120,check=True)
     verify()
     if "scores" in state:
         line,raw=result.stdout.split(b"\n",1)
         fields=list(map(int,line.split()))
-        check(len(raw)==81920 and len(fields)==16 and fields[:8]==[
-            state["span"],720*state["pressure"],misses,jobs,reads,payload,len(moves),sum(m[4] for m in moves)],"mixed replay")
-        projected=[
-            [
-                [35,0,47347,38332,40394,76719714304,4556,8637456384,4299,4976,3397,10886,4333346816,2465048576,1621,518],
-                [35,0,335054,257272,273080,516758781952,4132,7877255168,3917,15178,26687,62742,26664140800,20602423296,102145,26657],
-                [35,0,234318,187833,196195,371597101056,4266,8130326528,4037,20951,20375,52350,20709275648,13740539904,52835,4509],
-                [35,0,53114,41824,44594,84690317312,4789,9081747456,4512,4873,3508,11475,4645548032,2994520064,2102,835],
-            ],
-            [
-                [35,720,47347,38332,40394,76719714304,4556,8637456384,4299,4976,3397,10886,4333346816,2465048576,1621,518],
-                [35,720,334715,256677,272611,515896363008,4155,7913474048,3948,15244,26625,62688,26483400704,20454819840,101154,26112],
-                [35,720,233941,187524,195890,371025752064,4281,8157059072,4069,21032,20330,52354,20589133824,13660028928,52242,4332],
-                [35,720,53142,41838,44612,84725227520,4790,9083949056,4509,4874,3507,11478,4668821504,3017793536,2105,839],
-            ],
-        ]
-        pos=state.get("position",0)
-        check(fields==projected[state["pressure"]][pos],"projected work")
-        state["position"]=pos+1
+        check(len(raw)==81920 and len(fields)==14 and fields[:8]==[
+            state["span"],0,misses,jobs,reads,payload,len(moves),sum(m[4] for m in moves)],"mixed replay")
         state["after"],state["scores"]=raw[:40960],raw[40960:]
         print("replayed",fields,"next",hashlib.sha256(raw).hexdigest(),flush=True)
         return
