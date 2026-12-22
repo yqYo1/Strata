@@ -2,6 +2,7 @@
 #include "strata/kernels/cpu/expert_layout.hpp"
 #include "strata/kernels/cpu/pool.hpp"
 #include "../../../include/strata/sycl/qwen4_row_decode.hpp"
+#include <algorithm>
 #include <atomic>
 #include <cstdio>
 #include <cstring>
@@ -141,16 +142,17 @@ static void scheduled(void* data,int i) noexcept {
 struct Columns {
     Batch& batch;
     int slices;
-    alignas(64) float hidden[3][8][512];
+    int count=0;
+    alignas(64) float hidden[5][8][512];
     Columns(Batch& b,int n):batch(b),slices(n) {}
 };
 
-static Projection slice(Projection p,int index,int slices,int& first) {
+static Projection slice(Projection p,int index,int slices,int& first,int span=1) {
     const int tiles=p.n/16;
     const int start=tiles*index/slices;
     const int blocks=start*(p.k/32);
     first=start*16;
-    p.n=16*(tiles*(index+1)/slices-start);
+    p.n=16*(tiles*(index+span)/slices-start);
     p.low+=64*blocks;
     if(p.high) p.high+=32*blocks;
     p.tags+=16*blocks;
@@ -159,15 +161,15 @@ static Projection slice(Projection p,int index,int slices,int& first) {
 }
 
 template<int N,bool Down>
-static void columns(Columns& group,int job,int index,int t,decode::Workspace& w) {
+static void columns(Columns& group,int job,int index,int t,decode::Workspace& w,int span=1) {
     const int layer=group.batch.layer;
     auto& j=group.batch.jobs[job];
     const std::span<const uint8_t> blob(j.blob,Layout::stride(layer));
     const float* sign=rotations.data()+layer*(2048+512);
     int first;
     if constexpr(!Down) {
-        auto gate=slice(Layout::projection(blob,layer,0),index,group.slices,first);
-        auto up=slice(Layout::projection(blob,layer,1),index,group.slices,first);
+        auto gate=slice(Layout::projection(blob,layer,0),index,group.slices,first,span);
+        auto up=slice(Layout::projection(blob,layer,1),index,group.slices,first,span);
         for(int r=0;r<N;++r)
             decode::decode_prepare(2048,static_cast<const float*>(j.nact[t+r]),sign,
                 float(1./std::sqrt(2048.)),w.rotated,w.a+r*2048,&w.step[r]);
@@ -178,7 +180,7 @@ static void columns(Columns& group,int job,int index,int t,decode::Workspace& w)
         for(int r=0;r<N;++r)
             decode::decode_handoff(gate.n,w.gate+r*gate.n,w.up+r*gate.n,group.hidden[job][t+r]+first);
     } else {
-        auto down=slice(Layout::projection(blob,layer,2),index,group.slices,first);
+        auto down=slice(Layout::projection(blob,layer,2),index,group.slices,first,span);
         for(int r=0;r<N;++r)
             decode::decode_prepare(512,group.hidden[job][t+r],sign+2048,
                 float(1./std::sqrt(512.)),w.rotated,w.a+r*512,&w.step[r]);
@@ -202,18 +204,41 @@ static void column_worker(void* data,int i) noexcept {
     } catch(...) { g.batch.failed.store(true); }
 }
 
+// Divide count experts into six contiguous ranges of equal width.
+// Units are sixths of a projection. Round only at common tile boundaries.
+template<bool Down>
+static void decode_flat_worker(void* data,int i) noexcept {
+    auto& g=*static_cast<Columns*>(data);
+    try {
+        decode::Workspace w;
+        const int end=(i+1)*g.count;
+        for(int start=i*g.count;start<end;) {
+            const int job=start/6, index=start%6;
+            const int span=std::min(6-index,end-start);
+            const int n=g.batch.jobs[job].nt;
+            int t=0;
+            for(;t+1<n;t+=2) columns<2,Down>(g,job,index,t,w,span);
+            if(t<n) columns<1,Down>(g,job,index,t,w,span);
+            start+=span;
+        }
+    } catch(...) { g.batch.failed.store(true); }
+}
+
 static void split_columns(cpu::ExpertPool& pool,Batch& batch,int count,bool audit) {
     // run_range waits for all workers before the hidden transform reads
     // across columns. Both phases must finish before the doorbell advances.
-    Columns group{batch,6/count};
+    const bool flat=count>3;
+    Columns group{batch,flat?6:6/count};
+    group.count=count;
+    if(flat && audit) std::fprintf(stderr,"ROWFLAT %d %d\n",batch.layer,count);
     if(audit) {
         std::memset(group.hidden,255,sizeof(group.hidden));
         for(int i=0;i<count;++i)
             for(int t=0;t<batch.jobs[i].nt;++t)
                 std::memset(batch.jobs[i].out[t],255,2048*sizeof(float));
     }
-    pool.run_range(6,column_worker<false>,&group);
-    if(!batch.failed.load()) pool.run_range(6,column_worker<true>,&group);
+    pool.run_range(6,flat?decode_flat_worker<false>:column_worker<false>,&group);
+    if(!batch.failed.load()) pool.run_range(6,flat?decode_flat_worker<true>:column_worker<true>,&group);
 }
 
 static bool compare(cpu::ExpertPool& pool,Batch& b,int count,int tasks) {
@@ -277,7 +302,13 @@ bool serve(cpu::ExpertPool& pool,int layer,cpu::ExpertJobMulti* jobs,int count) 
     batch.layer=layer;
     batch.jobs=jobs;
     if(mode==4) {
-        if(count<=3) split_columns(pool,batch,count,audit);
+        static const int flat=[] {
+            const char* v=std::getenv("STRATA_ROW_FLAT");
+            if(!v) return 0;
+            if(*v<'0' || *v>'3' || v[1]) std::abort();
+            return *v-'0';
+        }();
+        if(count<=3 || (count==4 && (flat&1)) || (count==5 && (flat&2))) split_columns(pool,batch,count,audit);
         else pool.run_range(count,whole,&batch);
         if(audit && !batch.failed.load()) {
             for(int i=0;i<count;++i) batch.tasks[i]={i,0,jobs[i].nt};

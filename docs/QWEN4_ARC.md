@@ -40459,3 +40459,18 @@ private worker and controllers. Indexed all arms by position.
 Keep panel and overlay for short-window CPU service, opt
 reference and unified fallback. Check adjacent width tests
 before further draft policy changes.
+
+##### Six workers across four or five experts
+
+Concurrent decode job census results count 8413 summary and
+8793 Japanese visits with four or five CPU jobs. Whole jobs
+leave one or two physical workers without a projection at those
+visits. Actual DDR saturation unknown. Divide concatenated
+projections into six ranges, rounding shared boundaries down
+to 16 columns. Preserve K order, pairs, PP and layout. Compare
+including repeated preparation, unequal row counts and the
+extra barrier. Private STRATA_ROW_FLAT bits 1 four and 2 five.
+Use local split implementation and ab14d34785 buffered decisions
+only for audit. Rebuild private G25 engine.py at published HEAD
+with same overlay and pins. Review on failure or after separate
+mixed audit and clean comparisons. No default change.
