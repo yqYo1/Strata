@@ -44638,3 +44638,39 @@ answer. A tool opening already supplied in the input remains input.
 No change to the ordinary legacy wrap-up for omitted answer limits.
 Stop on any service failure. Hold native deployment and comparisons
 until the actual engine continuation and cache accounting are checked.
+
+##### Physical row-v1 replay gate
+
+Use bench/sycl/row_context.py on the retained 6e6366ec89 objects.
+Source basis is the independently maintained row engine, G25 Niko
+SYCL with the fork's existing test-only STRATA_Q4_CONTEXT_GATE,
+and the local session protocol checks at 6e812a9261. No external
+code. Build only the private generator with that define and relink
+in engine.py order. No shared definitions change. Its only other
+conditional code is a constexpr test in qwen4_decode_budget.hpp
+included by this generator alone. Keep this companion until replay
+finishes, then review both manifests before retiring the comparison.
+The G25 fallback remains in use by the isolated Harbor survey.
+
+Use STRATA_ROW_OBSERVER and STRATA_ROW_OVERLAY as above, with
+STRATA_ROW_EXTENT=build /usr/bin/python3 -IB bench/sycl/row_context.py
+HEAD_SHA. Pin both outputs before supplying STRATA_ROW_GATE and
+running sizes 32768, 262144, 1048576 in order via STRATA_ROW_EXTENT.
+Require the prior size to pass before advancing. Use the same NVFP4
+streaming path at all sizes, 20480 VRAM cells, no adaptive placement.
+Require 512 MiB free after startup, 48 GiB available RAM before
+each process (62 at 1M), 24 GiB free storage, one temporary snapshot
+up to 14 GiB, at most 64 MiB log per process and aggregate timeouts
+1800, 5400, 21600 seconds. Stop on fault, timeout or failed check.
+
+Require a full-length GEN refusal. Generate one ID at N-17, save,
+fill N-8 through N inclusively using FILL one extent at a time.
+Verify no output escapes and every live length, exact reuse and
+fresh read count. Repeat after RESTORE and again after fresh-process
+RESTORE. Require matching live KV, GDN, PLE including previous IDs,
+index tail and completed pooled index hashes across all three passes.
+Exclude stale storage, draft ring and unused pooled spare. Restore
+and require ordinary eight-token generation with actual draft offers
+in both processes. This does not validate draft ring parity, HTTP
+session sharing, task quality or performance. Preserve hashes and
+counts with the decision before attempting clean comparisons.
