@@ -41474,3 +41474,17 @@ q4=True, q4_selector=True, source="incoai/Qwen4-35B-A3B-DFlash2@c5a9152602").
 Require identical non-source index entries including offsets,
 different tensor payload, exact source, legacy default and
 rejection of line breaks. Same review and stopping conditions.
+
+##### Replacement drafter parity build
+
+e5dfffdfab passed the input check. 81 tensors, 222655488 bytes.
+All entries except source match, payload hashes differ.
+IncoAI pack SHA256 a47a7908e320d86e8b3541710ffd02cb5bbde9e89783925cc45d2bc64049dbb2.
+Keep for same-policy parity versus stock. Retain /data source
+until pack consumer review. No throughput evidence.
+
+Rebuild all private objects from the restored serial source
+at pushed HEAD with STRATA_ROW_OVERLAY=/home/yayoi/.local/share/strata-sycl/models/qwen4-35b-a3b/Unbound-Q4_K_M/row-mmap-bondn7mq
+and /usr/bin/python3 -IB bench/sycl/row_int/engine.py followed
+by full HEAD. No change to PP, verification, acceptance
+policy or kernels. Review on failure or after both audits.
