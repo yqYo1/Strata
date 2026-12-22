@@ -40339,3 +40339,241 @@ private worker and controllers. Indexed all arms by position.
 Keep panel and overlay for short-window CPU service, opt
 reference and unified fallback. Check adjacent width tests
 before further draft policy changes.
+
+##### Six workers across four or five experts
+
+Concurrent decode job census results count 8413 summary and
+8793 Japanese visits with four or five CPU jobs. Whole jobs
+leave one or two physical workers without a projection at those
+visits. Actual DDR saturation unknown. Divide concatenated
+projections into six ranges, rounding shared boundaries down
+to 16 columns. Preserve K order, pairs, PP and layout. Compare
+including repeated preparation, unequal row counts and the
+extra barrier. Private STRATA_ROW_FLAT bits 1 four and 2 five.
+Use local split implementation and ab14d34785 buffered decisions
+only for audit. Rebuild private G25 engine.py at published HEAD
+with same overlay and pins. Review on failure or after separate
+mixed audit and clean comparisons. No default change.
+
+##### Six-worker flat audit
+
+Build b2873b102a533812ed88ed1cb680beaa769a8d7b strata 167425472 3794995fd7eae68dcc11f23a3b7fb2da9e6ba9952586a8600702bfa7b0c37a7b
+usage_replay 104120 b0f8f452d96fd68870ab94b7fb34f0cb6a230f0057469892ec18c6e2ec00ae7a.
+Published HEAD STRATA_ROW_MIXED_AUDIT=1 STRATA_ROW_OVERLAY=/home/yayoi/.local/share/strata-sycl/models/qwen4-35b-a3b/Unbound-Q4_K_M/row-mmap-bondn7mq STRATA_ROW_OBSERVER=/tmp/strata-row-engine-uhlhequ6 STRATA_ROW_CAPACITY=common STRATA_ROW_COMPARE_DECAY=1 STRATA_ROW_USAGE_REPLAY=1 /usr/bin/python3 -IB bench/sycl/row_int/placement.py $(git rev-parse HEAD).
+One process per arm 0,1,2,3 in order. Fresh 32769 tokens each
+C++, summary, Japanese, C++. Same grouped placement and policy.
+Require exact flat work replay, poisoned output checks against
+whole worker, PP checks, generated IDs, decision digests vs
+95f8d82445, demand, placement replay, publication, routes,
+bonus and Brier vs 9585b2b9a0. Stop on failed check. No timing
+claim. Review on failure or after clean comparison.
+
+##### Six-worker flat audit results and clean plan
+
+1c45453c6a MIXED PASS. Exact PP, CPU, output and draft checks.
+Per arm all 4 demand, replay, publication and route records,
+12 bonus and 16 Brier lines matched 9585b2b9a0. Dispatch
+counts per position, arms 0 through 3
+
+    0 0 0 0
+    927 4611 4952 909
+    605 3802 3841 601
+    1532 8413 8793 1510
+
+    settings 3 2 5d69e7d0b21d5249f6ed32085eb6795e81b1f341639fd8a647e635fcbda4c681
+    settings 3 2 475595540ab9a1f68405fbf68949feb1ab6abc23f697ad38fe6a5e27478d0e5d
+    settings 3 2 0fdca398eb6bbc27d3edab8a2b7f8d579786a649ae33934eca4269028ddc0ef2
+    settings 3 2 3016062e2dda3c0c6d3fe7413b84cc43922f1ae1895bbfb162827b6b2e769ac2
+
+Same invocation at published HEAD plus STRATA_ROW_MIXED_SPEED=1.
+Use Split register rotation audit results and clean plan timing
+protocol. No observers. Blocks 0132 1203 2310 3021, independent
+processes, same four serial requests. Stop on guard failure
+including output or work, finish all on speed loss. Match within
+each block. Compare 1,2,3 to 0 and 3 to each individual. Require
+lower mean and >=3/4 wins on generation and first T to DONE for
+each prose request, <=1% mean loss on both at both C++ positions.
+Mean PP time and direct first T loss <=1% at each position.
+Combined must also pass against both singles. Review after
+timing or error. No throughput qualification.
+
+##### Six-worker flat clean results
+
+a0667c3340 MIXED PASS all 64 on b2873b102a. Grouped placement,
+exact prior tokens, accepted/offered, work and cache hits.
+Arm, position, workload, PP and generation ms, direct first T
+and remaining seconds, hits. First position cold within process.
+
+    clean 0 0 regular 13058.6 10928.9 13.107844 10.891702 534733
+    clean 0 1 summary 12928.6 38979.0 12.956335 38.952916 889586
+    clean 0 2 ja 12970.8 35954.4 13.005521 35.92149 964722
+    clean 0 3 regular 12912.5 11191.4 12.942974 11.162717 528966
+    clean 1 0 regular 13068.3 10968.0 13.116436 10.931534 534733
+    clean 1 1 summary 12991.6 39043.5 13.019536 39.017187 889586
+    clean 1 2 ja 12953.6 35762.9 12.983797 35.734511 964722
+    clean 1 3 regular 12901.6 11120.3 12.932321 11.092276 528966
+    clean 3 0 regular 13114.5 10980.3 13.162556 10.943803 534733
+    clean 3 1 summary 12900.6 39044.0 12.929667 39.017747 889586
+    clean 3 2 ja 12935.8 35865.7 12.965457 35.838152 964722
+    clean 3 3 regular 12923.0 11128.8 12.95392 11.099954 528966
+    clean 2 0 regular 13099.4 10981.9 13.150233 10.9438 534733
+    clean 2 1 summary 12888.4 38762.7 12.92182 38.730913 889586
+    clean 2 2 ja 12898.1 35724.3 12.927911 35.696156 964722
+    clean 2 3 regular 12952.5 11134.2 12.982579 11.105909 528966
+    clean 1 0 regular 13078.5 10989.2 13.12733 10.952814 534733
+    clean 1 1 summary 12923.1 39898.6 12.959037 39.864434 889586
+    clean 1 2 ja 12916.7 36062.9 12.95589 36.025674 964722
+    clean 1 3 regular 12979.8 11189.4 13.010426 11.16066 528966
+    clean 2 0 regular 13078.0 10967.8 13.127227 10.930895 534733
+    clean 2 1 summary 12975.6 39425.4 13.003812 39.398874 889586
+    clean 2 2 ja 12919.7 35780.9 12.949692 35.752719 964722
+    clean 2 3 regular 12890.2 11256.4 12.920746 11.227758 528966
+    clean 0 0 regular 13098.6 11047.8 13.14821 11.010785 534733
+    clean 0 1 summary 12944.6 39477.3 12.973328 39.450244 889586
+    clean 0 2 ja 12992.1 35852.1 13.022372 35.823581 964722
+    clean 0 3 regular 12971.9 11209.8 13.002506 11.180993 528966
+    clean 3 0 regular 13138.4 10947.5 13.189839 10.908508 534733
+    clean 3 1 summary 12981.1 39236.8 13.009283 39.210292 889586
+    clean 3 2 ja 12925.2 35925.1 12.955578 35.897138 964722
+    clean 3 3 regular 12901.1 11238.5 12.933916 11.207566 528966
+    clean 2 0 regular 13072.0 10985.0 13.125053 10.945068 534733
+    clean 2 1 summary 12927.1 39277.2 12.956177 39.25033 889586
+    clean 2 2 ja 12963.5 35921.9 12.993055 35.893925 964722
+    clean 2 3 regular 12896.5 11131.1 12.926793 11.102452 528966
+    clean 3 0 regular 13071.1 10978.7 13.119965 10.941644 534733
+    clean 3 1 summary 12931.1 39107.0 12.961756 39.080425 889586
+    clean 3 2 ja 12927.9 35757.8 12.958119 35.729377 964722
+    clean 3 3 regular 12911.4 11168.9 12.94165 11.14043 528966
+    clean 1 0 regular 13066.2 10937.7 13.113482 10.902142 534733
+    clean 1 1 summary 12937.9 39072.1 12.966979 39.044831 889586
+    clean 1 2 ja 12927.6 35712.0 12.958423 35.683137 964722
+    clean 1 3 regular 12954.2 11163.3 13.000621 11.118576 528966
+    clean 0 0 regular 13074.5 10968.1 13.124024 10.931351 534733
+    clean 0 1 summary 12904.4 38803.8 12.932984 38.776804 889586
+    clean 0 2 ja 12937.3 36309.4 12.967167 36.281448 964722
+    clean 0 3 regular 12890.1 11244.8 12.91958 11.217017 528966
+    clean 3 0 regular 13086.4 10914.2 13.135684 10.877826 534733
+    clean 3 1 summary 12912.0 38835.3 12.939701 38.809126 889586
+    clean 3 2 ja 12892.5 35583.2 12.922234 35.555276 964722
+    clean 3 3 regular 12927.4 11118.3 12.957338 11.090114 528966
+    clean 0 0 regular 13091.1 11015.4 13.140423 10.9789 534733
+    clean 0 1 summary 12941.3 38992.7 12.969439 38.966142 889586
+    clean 0 2 ja 12890.6 35576.8 12.920424 35.548669 964722
+    clean 0 3 regular 12877.8 11189.7 12.907684 11.161597 528966
+    clean 2 0 regular 13056.7 10890.6 13.105482 10.854086 534733
+    clean 2 1 summary 12900.7 38550.1 12.929173 38.523136 889586
+    clean 2 2 ja 12897.1 35398.2 12.926207 35.370649 964722
+    clean 2 3 regular 12889.5 11107.5 12.91904 11.079709 528966
+    clean 1 0 regular 13081.6 11176.6 13.130375 11.140806 534733
+    clean 1 1 summary 12899.6 38551.5 12.928431 38.52511 889586
+    clean 1 2 ja 12892.2 35429.1 12.937283 35.38587 964722
+    clean 1 3 regular 12921.9 11088.3 12.951242 11.060769 528966
+
+Position, arm, control, mean PP and TG tok/s, percent time
+changes (PP, direct first T, generation, first T to DONE),
+wins on the latter two clocks. Negative time changes faster.
+
+    0 0 0 2505.14 164.24 0.000 0.000 0.000 0.000 0 0
+    0 1 0 2506.49 163.84 -0.054 -0.063 0.253 0.261 2 2
+    0 2 0 2505.94 164.75 -0.032 -0.024 -0.307 -0.317 2 2
+    0 3 0 2500.96 164.76 0.167 0.167 -0.317 -0.322 2 2
+    0 3 1 2500.96 164.76 0.221 0.229 -0.569 -0.582 2 2
+    0 3 2 2500.96 164.76 0.199 0.191 -0.010 -0.005 3 2
+    1 0 0 2534.40 74.04 0.000 0.000 0.000 0.000 0 0
+    1 1 0 2532.78 73.90 0.064 0.081 0.200 0.196 1 1
+    1 2 0 2535.74 74.15 -0.052 -0.041 -0.152 -0.156 3 3
+    1 3 0 2534.12 74.05 0.011 0.016 -0.019 -0.018 2 2
+    1 3 1 2534.12 74.05 -0.053 -0.065 -0.219 -0.213 1 1
+    1 3 2 2534.12 74.05 0.064 0.057 0.133 0.137 2 2
+    2 0 0 2530.90 77.70 0.000 0.000 0.000 0.000 0 0
+    2 1 0 2535.81 78.09 -0.194 -0.154 -0.505 -0.520 3 3
+    2 2 0 2536.39 78.17 -0.217 -0.228 -0.604 -0.600 4 4
+    2 3 0 2536.24 78.00 -0.211 -0.220 -0.390 -0.387 2 2
+    2 3 1 2536.24 78.00 -0.017 -0.066 0.115 0.134 1 1
+    2 3 2 2536.24 78.00 0.006 0.009 0.215 0.215 1 1
+    3 0 0 2537.68 161.03 0.000 0.000 0.000 0.000 0 0
+    3 1 0 2532.52 162.03 0.204 0.235 -0.612 -0.649 4 4
+    3 2 0 2538.83 161.78 -0.046 -0.046 -0.461 -0.462 3 3
+    3 3 0 2537.14 161.69 0.021 0.027 -0.404 -0.412 3 3
+    3 3 1 2537.14 161.69 -0.183 -0.208 0.209 0.238 0 0
+    3 3 2 2537.14 161.69 0.066 0.073 0.057 0.050 2 2
+
+Only arm 2 passes. Four jobs misses on summary and combined
+misses both repeatability checks and both individual comparisons.
+Five jobs wins 3/4 summary and 4/4 Japanese on both clocks,
+all mean time changes favorable. Small gains need replication.
+
+##### Five-job replication plan
+
+Keep b2873b102a products and 1c45453c6a manifest through this
+immediate confirmation, then review. Same published clean command,
+fresh process order 20020220. Compare adjacent pairs with identical
+gates as arm 2 vs 0 above, judged independently. Preserve original
+outcome. Stop on guard failure, finish on timing loss.
+
+##### Five-job replication results
+
+a69983056a MIXED PASS all 32. Same columns and exactness
+checks as Six-worker flat clean results.
+
+    clean 2 0 regular 13065.1 10915.8 13.123279 10.869549 534733
+    clean 2 1 summary 12938.7 38659.6 12.967855 38.631974 889586
+    clean 2 2 ja 12958.2 35466.4 12.989004 35.438335 964722
+    clean 2 3 regular 12921.7 11070.3 12.952321 11.042328 528966
+    clean 0 0 regular 13108.2 10908.6 13.157791 10.872065 534733
+    clean 0 1 summary 12899.4 38584.4 12.92759 38.557816 889586
+    clean 0 2 ja 12888.8 35526.6 12.918351 35.498743 964722
+    clean 0 3 regular 12931.8 11082.2 12.962437 11.053322 528966
+    clean 0 0 regular 13072.3 10902.6 13.1219 10.865173 534733
+    clean 0 1 summary 12889.0 39625.5 12.917546 39.598725 889586
+    clean 0 2 ja 12930.9 35675.9 12.970005 35.638649 964722
+    clean 0 3 regular 12928.8 11072.3 12.958181 11.044618 528966
+    clean 2 0 regular 13051.5 10947.0 13.099119 10.911426 534733
+    clean 2 1 summary 12897.9 38589.3 12.92652 38.562723 889586
+    clean 2 2 ja 12925.8 35518.2 12.955686 35.490052 964722
+    clean 2 3 regular 12914.0 11091.1 12.943503 11.063297 528966
+    clean 0 0 regular 13036.9 10945.7 13.085037 10.909688 534733
+    clean 0 1 summary 12886.5 38631.4 12.915081 38.605341 889586
+    clean 0 2 ja 12942.7 35435.7 12.977323 35.402685 964722
+    clean 0 3 regular 12876.1 11115.0 12.906614 11.08646 528966
+    clean 2 0 regular 13084.7 10949.8 13.134049 10.912698 534733
+    clean 2 1 summary 12903.9 38898.1 12.931934 38.871644 889586
+    clean 2 2 ja 12906.3 35570.9 12.935383 35.543563 964722
+    clean 2 3 regular 12923.7 11196.7 12.9542 11.168258 528966
+    clean 2 0 regular 13114.4 10971.3 13.16452 10.933724 534733
+    clean 2 1 summary 12902.2 38864.4 12.930285 38.838138 889586
+    clean 2 2 ja 12927.7 35526.2 12.957311 35.498387 964722
+    clean 2 3 regular 12955.8 11179.0 12.994627 11.141871 528966
+    clean 0 0 regular 13090.7 10927.5 13.139871 10.890469 534733
+    clean 0 1 summary 12921.9 38793.6 12.949712 38.767319 889586
+    clean 0 2 ja 12927.9 35614.3 12.957204 35.586672 964722
+    clean 0 3 regular 12890.9 11086.0 12.921896 11.056907 528966
+
+    0 0 0 2505.86 165.28 0.000 0.000 0.000 0.000 0 0
+    0 2 0 2505.49 164.90 0.015 0.031 0.228 0.207 0 1
+    1 0 0 2540.39 74.34 0.000 0.000 0.000 0.000 0 0
+    1 2 0 2538.14 74.63 0.089 0.090 -0.401 -0.402 1 1
+    2 0 0 2535.80 78.48 0.000 0.000 0.000 0.000 0 0
+    2 2 0 2534.44 78.57 0.054 0.028 -0.120 -0.110 3 3
+    3 0 0 2538.88 162.78 0.000 0.000 0.000 0.000 0 0
+    3 2 0 2534.58 162.12 0.170 0.185 0.409 0.394 1 1
+
+No advancement. Summary improves 0.401% in mean generation
+time but wins only one pair on both clocks. Generation deltas
+ms +75.2, -1036.2, +266.7, +70.8. No exclusion or causal
+claim. Japanese passes. Both C++ positions lose in mean
+within guard. Exact outputs and work throughout. Preserve
+the initial pass and failed repeat independently. Keep whole
+jobs above three. Revisit short GPU verification cost since
+more CPU parallelism did not deliver reliable gains. Prior
+divergence, quality, agent, context, RESTORE and independent
+drafter checks remain open.
+
+##### Six-worker flat closure
+
+Verified b2873b102a inputs, recipe and products against
+1c45453c6a manifest after a21c640f75. Retired 19 files
+(177101201 bytes) under lock from /tmp/strata-row-engine-uhlhequ6.
+Restored private workers and controllers. Indexed both
+experiments separately. Retain panel and overlay for short
+verification, opt reference and unified fallback.
