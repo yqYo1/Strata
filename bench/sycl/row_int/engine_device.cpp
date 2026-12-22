@@ -9,7 +9,6 @@ struct Buffer {
     float signs[Layout::sign_count];
     decode::Packed<2048> x[8];
     decode::Hidden hit[64];
-    unsigned long long stamps[16];
     unsigned reference[42];
     unsigned status[42]; // invalid, nonempty GPU groups, then visits by layer
 };
@@ -55,8 +54,6 @@ static int decode_words() {
 }
 
 static bool audit_words() { return packing()==2 || reporting()==2; }
-
-unsigned long long* decode_stamps(void* ptr) { return static_cast<Buffer*>(ptr)->stamps; }
 
 size_t scratch_bytes() { return sizeof(Buffer)+(audit_words()?sizeof(Audit):0); }
 

@@ -40886,3 +40886,16 @@ as M6 seeded down clean results, arm 1 with observer.
 
 Return to passive host clocks to separate notification waits
 leading to QSA vs GDN and the final join. Prior holds unchanged.
+
+##### Host notification timing build
+
+Verified debcba6549 build and 869db7b97d manifest after
+57fe4fe564. Retired 19 files (177086246 bytes) under lock
+from /tmp/strata-row-engine-z_xl7070. Restore GPU sources.
+Use existing serial poll endpoints around every layer and
+measure through CPU publication plus separate final join.
+Thread CPU inside polling and final join only. T2/3 only.
+No writer, queue or GPU change. Include observer overhead
+in matched control comparison. Rebuild via published private
+engine.py as Sparse serial graph timing build. Retain through
+host comparison or error. No saturation claim.

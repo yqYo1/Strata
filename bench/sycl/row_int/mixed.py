@@ -175,39 +175,6 @@ def probe_check(api,record,route,data,log,position,full,arm):
     api.decode_route_check(route,record)
 
 
-def cuts(arm,position,log):
-    from statistics import mean,median
-    rows=[list(map(int,line.split())) for line in re.findall(rb"^ROWCUT (.+)$",log,re.M)]
-    expected=((3,4),(470,257),(573,223),(3,4))[position]
-    check(all(len(r)==23 and r[0] in (2,3) for r in rows),"clock record")
-    check(tuple(sum(r[0]==w for r in rows) for w in (2,3))==
-          (expected if arm else (0,0)),"clock coverage")
-    for width in (2,3):
-        if not arm: continue
-        sample=[]
-        stale=ties=0
-        for w,begin,end,*rest in rows:
-            if w!=width: continue
-            a,b,c,d,*g=rest
-            check(begin<a<b<c<d<end and all(g) and g==sorted(g),"clock order")
-            if begin>g[0] or end<g[-1] or g[5]<b-50000 or g[12]<d-50000:
-                stale+=1
-                continue
-            if len(set(g))!=16:
-                ties+=1
-                continue
-            values=[end-begin,g[15]-g[14]]
-            for offset,start,finish in ((0,a,b),(7,c,d)):
-                s=g[offset:offset+7]
-                values.extend(y-x for x,y in zip(s,s[1:]))
-                values.extend((finish-start,max(0,min(finish,s[4])-max(start,s[3])),
-                               max(0,finish-s[4]),s[6]-s[0]))
-            sample.append(values)
-        print("coverage",position,width,len(sample),stale,ties,flush=True)
-        for name,fn in (("mean",mean),("median",median)):
-            print("interval",position,width,name,*[round(fn(v)/1000,2) for v in zip(*sample)],flush=True)
-
-
 def measure(selector,position,label,expected,data,log,begin,first,done,arm):
     line,=re.findall(rb"^DONE .+$",data,re.M)
     d=line.split()
@@ -243,8 +210,7 @@ def run(api,tasks,paths,baseline,folder):
             check(probe in ("full","cost") and clean and not host,"prefix settings")
         captures=[{} for _ in range(4)]
         configs={}
-        check(clean and not probe and not host,"sparse observation")
-        for arm in (0,1,1,0):
+        for arm in ((0,1,1,0,1,0,0,1) if clean and not full else (0,1)):
             api.verify()
             check(stamp(paths)==baseline,"assets")
             route=None if clean else folder/"decisions"
@@ -253,8 +219,7 @@ def run(api,tasks,paths,baseline,folder):
                 profile_time=not clean,pool_mode=4,confidence="0.4",reuse=True,readback=not clean,pv=1 if clean else 2,
                 chunk_case=2,loans={},cap_ple=True,gate=2,report=1 if clean else 2,words=2,upload=2,
                 first_stage=2,extension=0,short=3,empty=7,server=(3,configs,None,1,route,1 if probe else arm),launch_only=True)
-            check(child.get("STRATA_ROW_GROUPED_SLOTS")is None,"selector")
-            check(child.get("STRATA_ROW_SPARSE_CLOCK")==("1" if arm else None),"clock setting")
+            check(child.get("STRATA_ROW_GROUPED_SLOTS")== (None if arm or probe else "0"),"selector")
             if probe and (arm or full):
                 route=folder/"prefix"
                 child["STRATA_ROW_ROUTE_FILE"]=str(route)
@@ -310,11 +275,7 @@ def run(api,tasks,paths,baseline,folder):
                                 probe_check(api,captures[position],route,data,err,position,full,arm)
                             else:
                                 check(b"ROWPREFIX " not in err,"probe leakage")
-                            paths_seen=re.findall(rb"^ROWPATH ([0-9]+) ([0-9]+) ([0-9]+)$",err,re.M)
-                            check(all(skip==b"1" and fork==b"0" for _,skip,fork in paths_seen),"graph path")
-                            state.setdefault("seen",set()).update(int(t) for t,_,_ in paths_seen)
-                            cuts(arm,position,err)
-                            measure(1,position,label,expected,data,err,begin,first,done,arm)
+                            measure(1 if probe else arm,position,label,expected,data,err,begin,first,done,arm)
                         else:
                             audit(api,state,route,label,expected,data,err,references[label])
                     p.stdin.write(b"QUIT\n")
@@ -334,8 +295,6 @@ def run(api,tasks,paths,baseline,folder):
                     check(not re.search(r"gpu hang|gpu reset|devcoredump|xe 0000:05:00.0:.*(reset|wedged|\*error\*)",journal,re.I),"driver")
             api.verify()
             check(stamp(paths)==baseline,"assets")
-            print("seen",sorted(state["seen"]),flush=True)
-            check({2,3}<=state["seen"],"short widths")
             for words,err in state.pop("captures"):
                 check(words[:40960]==state.get("after",state["startup"]),"prior pending exchanges and prompt refill")
                 state["route_words"]=words
