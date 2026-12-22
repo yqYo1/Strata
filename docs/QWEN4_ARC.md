@@ -45044,3 +45044,33 @@ faults. These are correctness diagnostics, with no speed or quality claim.
 Retain the ordinary worker for the next paired PP transfer control.
 Keep the G25 HTTP controller and its patch together on feature/sycl
 pending integration with the default branch's different source pin.
+
+### PP host USM span screen
+
+In the idle survey at f7e54e9664, build-pov-ray failed before Harbor
+created a job or made any request. The Podman preflight timed out
+(10 s limit, standalone 22.532 s, then 9.466 and 8.444 s). Preserve
+the empty limits, log and interrupted receipt outside the queue before
+retrying unchanged after preflight succeeds. No reward assigned.
+
+The W8192 sweep packs contiguous miss runs from the host map into a
+second host allocation before uploading. At 516 kept experts, roughly
+18.5 GB/window could skip that CPU copy if the arena is already host USM.
+First bound the cost of extra commands. Owned prefill_overlap fixture
+and native_copy_list, new independent span test by Main, no external
+code. Static row-span-17 motivated the shapes. From the clean published
+inputs run once under the existing lock and tools.sha256 pins.
+
+    timeout 760 /usr/bin/python3 -IB bench/sycl/row_int/prefill_spans.py HEAD_SHA
+
+Trace small then validate full then two fresh clean processes.
+240 records of 1920 KiB each, 1/14/32 spans skipping one record between
+runs (synthetic stress, not actual slot distribution). SYCL in-order
+then explicit BCS. Warm 012 per queue then 012120201 or 102021210.
+Require full payload and guard equality, clean runtime and driver.
+Stop on failure. Within each queue compare median submit us and
+start-through-drain ms excluding warmups. Advance 14 spans only if
+both processes retain >=97% of contiguous bandwidth and add <=250 us
+submission per layer. Use 32 to bound fragmentation separately by the
+same rule. No inference or traffic overlap claim. Keep individual clean
+samples, retire fixture executable after analysis.

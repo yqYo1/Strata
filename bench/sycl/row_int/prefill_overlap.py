@@ -20,7 +20,7 @@ def inputs():
           "91735cf4add345459ea48ddd3db60c87d3febf561699ae58945cb92173755c9b","ZE header")
 
 
-def main():
+def main(fixture="prefill_overlap",validate=None):
     inputs()
     environment=env()
     tmp=Path(tempfile.mkdtemp(prefix="strata-row-copy-"))
@@ -29,7 +29,7 @@ def main():
     command([IC+"/bin/icpx","-O3","-std=c++20","-march=znver3","-fsycl",
              "-fsycl-targets=spir64_gen","-fsycl-device-code-split=per_kernel",
              "-Xsycl-target-backend=spir64_gen","-device bmg-g21",
-             "-I"+str(ROOT/"include"),HERE/"prefill_overlap.cpp",
+             "-I"+str(ROOT/"include"),HERE/(fixture+".cpp"),
              "/usr/lib/x86_64-linux-gnu/libze_loader.so.1","-o",target],tmp,environment,240)
     record=(target.stat().st_size,digest(target))
     print("product",record,flush=True)
@@ -50,6 +50,9 @@ def main():
             journal=subprocess.check_output(["journalctl","-k","--since","@"+str(start),"--no-pager"],
                                             text=True,timeout=30)
             check(not re.search(r"gpu hang|gpu reset|devcoredump|xe 0000:05:00.0:.*(reset|wedged|\*error\*)",journal,re.I),"driver")
+        if validate is not None:
+            validate(log,mode,order)
+            continue
         rows=re.findall(r"^batch (\d+) (\d) ([.\d]+)$",log,re.M)
         print(mode,len(log),re.findall(r"^(?:queues|clock) .+$",log,re.M),rows,flush=True)
         check(not re.search("validation.*error|device lost|ZE_RESULT_ERROR",log,re.I),"validation")
@@ -57,7 +60,7 @@ def main():
         check(re.findall("^PASS$",log,re.M)==["PASS"] and
               [(int(i),arm) for i,arm,_ in rows]==list(enumerate("012"+order)) and
               all(0<float(v)<120000 and (int(i)<3 or float(v)>=100) for i,_,v in rows),"samples")
-    print("OVERLAP PASS")
+    print("OVERLAP PASS" if validate is None else "SPANS PASS")
 
 
 if __name__=="__main__":
