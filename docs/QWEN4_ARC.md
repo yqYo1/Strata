@@ -43108,3 +43108,17 @@ against 070c7001c8 after faa7e6613b. Retired 19 files
 (177085814 bytes) under lock from /tmp/strata-row-engine-ztl251up.
 Keep panel and overlay for the pressure recheck, opt and
 unified fallback.
+
+##### Decode pressure CPU recheck
+
+The four Japanese wins and three summary wins in 169a932867,
+along with the variable CPU seconds in faa7e6613b, warrant an
+independent repeat. Preserve the original summary failure.
+Reapply the owned 8527a748ab decode-only 720 adjustment and
+replay to af839d2bbe with the validated process snapshots.
+Use the same G25 recipe, overlay and grouped control. Recheck
+live placement and exact output against both projections first.
+Then run a separate host diagnostic with request and worker
+scheduler counters between first T and DONE. Keep clean timings
+separate with process snapshots in both arms. Do not discard
+outliers or adjust wall times by CPU seconds. No PP change.
