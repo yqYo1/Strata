@@ -41105,3 +41105,222 @@ Verified 07f3aed96e inputs, recipe and products against
 Restored private controllers and kernel. Indexed both trials.
 Keep panel and overlay for short QSA parallelism, opt
 reference and unified fallback.
+
+##### Parallel radix digit build
+
+Host notification timing results show 413..474 us per QSA-bound
+wait at T2/3, including previous tail. No kernel time attribution.
+For each of four radix passes the existing selector lets one
+lane scan up to 256 counters. Distribute descending ranges of
+eight bins across one SG32, integer exclusive scan of subtotals,
+one lane resolves the selected bin and publishes the count above
+it. Zero bins cannot win and an exact boundary selects the higher
+bin. Keep 33 keys, histogram, barriers, stable ID emission, and
+original PP and wider paths. New local logic applied only to a
+separate generated instantiation from Niko MIT 3c18849d1e
+G25 qsa_select.dp.cpp. Use our 07f3aed96e short verifier harness
+and audit scratch, now with STRATA_ROW_PARALLEL_DIGIT.
+Build all private objects via engine.py at published HEAD.
+Review on error or after ordered ID checks and mixed timing.
+
+##### Parallel radix digit audit
+
+Build 7fb62c7b07ef59780df1386d4a62d3af23f67e4a strata 167617936 3eb58827c5d112d89906f300ce1f1361bd41da0cb8ab44ccfcb3d3edddf412ba
+usage_replay 104120 b0f8f452d96fd68870ab94b7fb34f0cb6a230f0057469892ec18c6e2ec00ae7a.
+Published HEAD STRATA_ROW_MIXED_AUDIT=1 STRATA_ROW_OVERLAY=/home/yayoi/.local/share/strata-sycl/models/qwen4-35b-a3b/Unbound-Q4_K_M/row-mmap-bondn7mq STRATA_ROW_OBSERVER=/tmp/strata-row-engine-g4vqs444 STRATA_ROW_CAPACITY=common STRATA_ROW_COMPARE_DECAY=1 STRATA_ROW_USAGE_REPLAY=1 /usr/bin/python3 -IB bench/sycl/row_int/placement.py $(git rev-parse HEAD).
+Use 8d9e4039ab comparison with control then parallel digit.
+Two processes, fresh 32769 tokens C++, summary, Japanese,
+C++ each. Check T2/3 capture at all ten layers, exact ordered
+in-range IDs vs opposite implementation, PP, CPU, wide, packed,
+generated IDs, decisions vs 95f8d82445, demand, replay,
+publication, routes, bonus and Brier vs 9585b2b9a0. Stop on
+error. No timing claims. Review on failure or after speed test.
+
+##### Parallel radix digit audit results and clean plan
+
+5a9fce36e9 MIXED PASS all eight. Captures each arm 10 per
+short width, stride 16386 cap 2051. Ordered ID and bounds,
+PP, CPU, wide, packed, output and draft checks passed. All
+4 demand, replay, publication and route records, 12 bonus and
+16 Brier lines per arm matched 9585b2b9a0.
+
+    settings 3 2 f6f8c168f077f8331acadebc8feb4fb96e391939879d7c4f32e764248f11b53b
+    settings 3 2 27cbdc6e8351a03d2ca6f97f2987f74a03d1ec35a511f8ad0e034ff7a2754d98
+
+Same invocation at published HEAD plus STRATA_ROW_MIXED_SPEED=1.
+Order 01101001 independent processes, four fresh serial requests.
+Pair adjacent processes. Stop on guard failure including output
+or work, finish on speed loss. Require lower mean and >=3/4
+wins on generation and first T to DONE for each prose request,
+<=1% mean loss on both at both C++ positions. Mean PP time and
+direct first T loss <=1% at each position. Review after timing
+or error. No throughput qualification.
+
+##### Parallel digit initial results
+
+c6f97fa23d MIXED PASS all 32 on 7fb62c7b07. Grouped placement,
+exact prior tokens, accepted/offered, work and hits.
+Arm, position, workload, PP and generation ms, direct first T
+and remaining seconds, hits. First position cold within process.
+
+    clean 0 0 regular 13006.7 10827.6 13.054214 10.791878 534733
+    clean 0 1 summary 12895.5 37785.0 12.923289 37.758722 889586
+    clean 0 2 ja 12928.0 34795.2 12.956718 34.768228 964722
+    clean 0 3 regular 12877.4 10994.1 12.906537 10.966709 528966
+    clean 1 0 regular 13002.9 10852.2 13.050126 10.816978 534733
+    clean 1 1 summary 12862.2 37666.8 12.892308 37.638219 889586
+    clean 1 2 ja 12933.0 34640.8 12.961579 34.614064 964722
+    clean 1 3 regular 12873.4 11401.6 12.902375 11.374474 528966
+    clean 1 0 regular 13024.4 10844.4 13.071367 10.809234 534733
+    clean 1 1 summary 12905.0 37698.8 12.93193 37.673457 889586
+    clean 1 2 ja 12861.3 34712.1 12.890548 34.684908 964722
+    clean 1 3 regular 12885.8 10984.3 12.918707 10.953099 528966
+    clean 0 0 regular 13001.7 10818.1 13.049052 10.782409 534733
+    clean 0 1 summary 12870.3 37796.0 12.897954 37.769853 889586
+    clean 0 2 ja 12871.8 34852.9 12.910868 34.816364 964722
+    clean 0 3 regular 12869.3 10997.4 12.898502 10.969895 528966
+    clean 1 0 regular 13011.2 10832.9 13.058326 10.797575 534733
+    clean 1 1 summary 12896.5 37768.5 12.924672 37.742034 889586
+    clean 1 2 ja 12869.0 34687.8 12.897377 34.660998 964722
+    clean 1 3 regular 12918.5 10977.5 12.947843 10.949857 528966
+    clean 0 0 regular 13007.4 10824.6 13.055192 10.788827 534733
+    clean 0 1 summary 12923.5 37943.0 12.951916 37.916728 889586
+    clean 0 2 ja 12870.4 34849.0 12.899264 34.821898 964722
+    clean 0 3 regular 12862.5 10991.1 12.89154 10.963852 528966
+    clean 0 0 regular 13018.3 10850.1 13.066013 10.814143 534733
+    clean 0 1 summary 12868.2 37986.8 12.895441 37.961313 889586
+    clean 0 2 ja 12880.0 35385.0 12.908906 35.357846 964722
+    clean 0 3 regular 12904.4 11056.2 12.934566 11.028418 528966
+    clean 1 0 regular 13017.7 10830.1 13.065143 10.79446 534733
+    clean 1 1 summary 12897.0 37930.3 12.924058 37.904937 889586
+    clean 1 2 ja 12885.3 34912.8 12.913788 34.885996 964722
+    clean 1 3 regular 12862.3 10995.3 12.891868 10.967426 528966
+
+Position, arm, control, mean PP and TG tok/s, percent time
+changes (PP, direct first T, generation, first T to DONE),
+wins on the latter two clocks. Negative time changes faster.
+
+    0 0 0 2519.04 166.67 0.000 0.000 0.000 0.000 0 0
+    0 1 0 2517.97 166.51 0.042 0.039 0.090 0.095 1 1
+    1 0 0 2542.33 76.35 0.000 0.000 0.000 0.000 0 0
+    1 1 0 2542.17 76.58 0.006 0.008 -0.295 -0.296 4 4
+    2 0 0 2542.70 79.81 0.000 0.000 0.000 0.000 0 0
+    2 1 0 2542.78 80.34 -0.003 -0.024 -0.664 -0.657 4 4
+    3 0 0 2544.50 163.95 0.000 0.000 0.000 0.000 0 0
+    3 1 0 2543.20 162.81 0.051 0.057 0.726 0.719 3 3
+
+Initial pass. Both prose positions win all pairs on both
+clocks. Repeat C++ first pair loses 407.5 ms, retained.
+Mean losses within guards. No adoption.
+
+##### Parallel digit independent repeat
+
+Keep same verified 21 products for larger confirmation.
+Same clean invocation at published HEAD. Pair adjacent
+processes 1001011001101001. Same guards and stop rules.
+Require lower means on both prose generation clocks and
+at least 6/8 wins each. Keep <=1% mean loss limits on
+C++ clocks, PP and first T per position. Report all samples
+and original result separately. Review after error or end.
+
+##### Parallel digit repeat results
+
+5a0dab8e3f MIXED PASS all 64. Same columns, exact output
+and work checks as Parallel digit initial results.
+
+    clean 1 0 regular 13056.0 10846.5 13.103247 10.810958 534733
+    clean 1 1 summary 12862.9 37981.4 12.890293 37.955771 889586
+    clean 1 2 ja 12907.7 35714.9 12.936851 35.687485 964722
+    clean 1 3 regular 12894.7 11109.2 12.924591 11.08134 528966
+    clean 0 0 regular 13037.3 10876.4 13.085733 10.839857 534733
+    clean 0 1 summary 12866.7 39356.2 12.895152 39.329249 889586
+    clean 0 2 ja 12904.4 35287.0 12.933282 35.260097 964722
+    clean 0 3 regular 12893.4 11262.7 12.923325 11.234449 528966
+    clean 0 0 regular 13023.2 11210.2 13.070722 11.174858 534733
+    clean 0 1 summary 12901.7 42566.7 12.92911 42.541041 889586
+    clean 0 2 ja 12956.2 41527.3 12.986542 41.498726 964722
+    clean 0 3 regular 12874.5 11331.3 12.904485 11.30411 528966
+    clean 1 0 regular 13081.2 10899.6 13.129053 10.863856 534733
+    clean 1 1 summary 12903.4 39510.7 12.930927 39.485078 889586
+    clean 1 2 ja 12917.2 35339.1 12.945666 35.312368 964722
+    clean 1 3 regular 12864.3 11071.3 12.893821 11.043579 528966
+    clean 0 0 regular 13074.0 11280.3 13.1224 11.244269 534733
+    clean 0 1 summary 12868.2 47122.6 12.895734 47.09683 889586
+    clean 0 2 ja 12897.4 35943.6 12.925943 35.916669 964722
+    clean 0 3 regular 12858.9 11003.1 12.887904 10.975786 528966
+    clean 1 0 regular 13015.3 10835.4 13.063464 10.799525 534733
+    clean 1 1 summary 12887.7 38090.5 12.914984 38.065043 889586
+    clean 1 2 ja 12869.5 35057.7 12.899718 35.029376 964722
+    clean 1 3 regular 12880.0 10991.0 12.909253 10.963542 528966
+    clean 1 0 regular 13073.3 10892.6 13.120655 10.857143 534733
+    clean 1 1 summary 12935.0 50918.9 12.962509 50.893183 889586
+    clean 1 2 ja 12907.1 48375.6 12.94713 48.337564 964722
+    clean 1 3 regular 13021.0 14382.4 13.076413 14.328659 528966
+    clean 0 0 regular 13065.8 10825.8 13.11375 10.789977 534733
+    clean 0 1 summary 13038.2 39249.3 13.077065 39.21215 889586
+    clean 0 2 ja 12963.1 36452.4 12.992866 36.424839 964722
+    clean 0 3 regular 12856.4 10992.4 12.885218 10.965209 528966
+    clean 0 0 regular 13118.2 13914.1 13.173262 13.872057 534733
+    clean 0 1 summary 12881.5 45047.4 12.909057 45.021712 889586
+    clean 0 2 ja 12908.9 36477.1 12.943324 36.44442 964722
+    clean 0 3 regular 12886.4 11029.5 12.915849 11.001915 528966
+    clean 1 0 regular 13065.4 10902.7 13.112416 10.86772 534733
+    clean 1 1 summary 12908.0 43504.0 12.938054 43.475798 889586
+    clean 1 2 ja 12875.0 38563.6 12.904054 38.536516 964722
+    clean 1 3 regular 12908.5 11243.7 12.937796 11.21623 528966
+    clean 1 0 regular 13151.7 14364.7 13.200018 14.328533 534733
+    clean 1 1 summary 12907.6 45301.7 12.94612 45.264968 889586
+    clean 1 2 ja 12834.6 35323.0 12.863161 35.309959 964722
+    clean 1 3 regular 13189.9 13255.9 13.22728 13.221398 528966
+    clean 0 0 regular 13016.8 10994.5 13.064566 10.959458 534733
+    clean 0 1 summary 12867.8 38479.4 12.896071 38.452634 889586
+    clean 0 2 ja 12853.3 35312.8 12.882445 35.285318 964722
+    clean 0 3 regular 12930.8 11051.6 12.96046 11.02366 528966
+    clean 1 0 regular 13081.2 10812.8 13.129974 10.777005 534733
+    clean 1 1 summary 12863.1 37728.0 12.890454 37.702218 889586
+    clean 1 2 ja 12859.5 34877.1 12.888408 34.849944 964722
+    clean 1 3 regular 12867.7 11008.8 12.903163 10.975139 528966
+    clean 0 0 regular 13095.9 10820.8 13.143646 10.78487 534733
+    clean 0 1 summary 12883.9 38887.3 12.911086 38.861896 889586
+    clean 0 2 ja 12875.2 35216.2 12.904153 35.189259 964722
+    clean 0 3 regular 12859.6 10977.0 12.889025 10.949262 528966
+    clean 0 0 regular 13055.9 10806.1 13.103423 10.770888 534733
+    clean 0 1 summary 12871.2 38838.6 12.898252 38.813134 889586
+    clean 0 2 ja 12898.0 34856.5 12.926531 34.829826 964722
+    clean 0 3 regular 12868.2 10978.8 12.897686 10.951142 528966
+    clean 1 0 regular 13011.9 10834.7 13.059483 10.798992 534733
+    clean 1 1 summary 12861.5 37705.9 12.888596 37.680432 889586
+    clean 1 2 ja 12861.6 34731.5 12.890438 34.704451 964722
+    clean 1 3 regular 12900.1 10969.4 12.929501 10.94189 528966
+
+    0 0 0 2508.96 160.18 0.000 0.000 0.000 0.000 0 0
+    0 1 0 2507.79 161.13 0.047 0.039 -0.374 -0.368 5 5
+    1 0 0 2540.79 70.58 0.000 0.000 0.000 0.000 0 0
+    1 1 0 2541.99 70.72 -0.048 -0.048 0.362 0.363 6 6
+    2 0 0 2538.86 76.92 0.000 0.000 0.000 0.000 0 0
+    2 1 0 2544.38 75.78 -0.217 -0.212 2.374 2.379 4 4
+    3 0 0 2544.48 162.95 0.000 0.000 0.000 0.000 0 0
+    3 1 0 2532.39 155.06 0.483 0.521 6.099 6.070 4 4
+
+Failed independent repeat. Summary wins six pairs but both
+mean times increased. Mean per-request rates and mean times
+can move in the same direction under large spread. Japanese
+wins four with both means worse. Repeat C++ exceeds both
+1% generation guards. PP and first T guards pass. Large
+generation spikes in both arms, no exclusions. No scheduler
+or device attribution from these clean samples. Keep serial.
+Next isolate short verification CPU worker service versus
+runnable delay under variable load before interpreting small
+GPU changes. Keep same request-local draft history policy
+and compare another same-architecture drafter when available.
+Agent, RESTORE, 64K through 1M, route divergence and full
+quality checks remain open. No production qualification.
+
+##### Parallel digit closure
+
+Verified 7fb62c7b07 inputs, recipe and products against
+5a9fce36e9 manifest after b878494603. Retired 21 files
+(177821527 bytes) under lock from /tmp/strata-row-engine-g4vqs444.
+Restored private controllers and kernel. Indexed both trials.
+Keep panel and overlay for host delay attribution, opt
+reference and unified fallback.
