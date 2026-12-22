@@ -41593,3 +41593,18 @@ Keep the pack and /data weights for held-out replay and
 conversion reproducibility until that check. Keep G25 panel
 and overlay for CPU wait attribution, opt reference and
 unified fallback. No speed records from these audits.
+
+##### Held-out decode history build
+
+Online history results improve six-request forecast averages
+but the lower acceptance and fewer windows with higher work
+may move wall time either way. Restore only our 9858fe171e
+serial host window observer to the current private engine.
+Record elapsed intervals through tw3 including inter-window
+waits. Test forecasts on unseen prompts and associate errors
+with elapsed per committed token before changing any widths.
+No attribution of full interval to GPU or to the current
+width alone. PP and decode selection unchanged. Build using
+Replacement drafter parity build command at published HEAD.
+Retain through paired audits and time diagnostics. Review
+on stop or end.
