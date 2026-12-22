@@ -41216,3 +41216,12 @@ No per-task override. No measured spill or occupancy claim.
 Next inspect parallelism in the single-workgroup radix scan
 or the multi-query score grid. Prior divergence, replacement
 drafter, agent, RESTORE, quality and context holds remain.
+
+##### Short selection closure
+
+Verified 07f3aed96e inputs, recipe and products against
+8d9e4039ab manifest after 0872fc48bc. Retired 21 files
+(177781668 bytes) under lock from /tmp/strata-row-engine-u2oufppk.
+Restored private controllers and kernel. Indexed both trials.
+Keep panel and overlay for short QSA parallelism, opt
+reference and unified fallback.
