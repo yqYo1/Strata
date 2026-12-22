@@ -862,7 +862,7 @@ def held_requests():
     _,tok=regular()
     source=git(SOURCE,"show","HEAD:engine/sycl/src/prefill/prefill.cpp").decode()
     for label,begin,task in (
-        ("cases",0,'Design a table of 80 distinct boundary tests for this C++ code. Write C++ initializer rows in the form {0, "short name", "expected result"}, numbered 0 through 79, in order. Give each test a concrete input condition. Include all rows.'),
+        ("review",0,'Write a detailed engineering review of this excerpt for new maintainers. Explain how data moves between host and GPU, what assumptions about the memory layout and scheduling need to hold, and what to measure before changing them. Use concrete examples from the code and flag unknowns. Aim for 1100 words.'),
         ("handoff",190000,'このコードを保守するチーム向けに、メモリの確保と解放、非同期処理、境界条件、障害時の挙動を調査する手順書を日本語で作成してください。各項目で確認する変数、想定される失敗、切り分けの方法を具体的に示してください。本文は2000字程度とし、抜粋から断定できない点を明記してください。')):
         start=tok.encode("<|im_start|>user\nReview this partial implementation.\n",parse_special=True)
         end=tok.encode("\nEnd of source.\n"+task+"\n<|im_end|>\n<|im_start|>assistant\n<think>\n",parse_special=True)
@@ -921,7 +921,7 @@ def held_series(paths,baseline):
     check(alt.stat().st_size==222655488 and digest(alt)=="a47a7908e320d86e8b3541710ffd02cb5bbde9e89783925cc45d2bc64049dbb2","IncoAI")
     requests=list(held_requests())
     check([hashlib.sha256(w).hexdigest() for _,w in requests]==[
-        "77ef8a7c29d33b614f2b8f16eda9f89f6d02e4d3df24f40906b36a25097309c9",
+        "c86490643eabd8c8228f20a2730e77e23440f0a1473babc52773b450597f63d6",
         "f92b7015603ec63e2612bec15c4c79e3f30623b87eee3c9c502419368b774fad"],"held requests")
     configs={}
     outputs={}
@@ -942,18 +942,7 @@ def held_series(paths,baseline):
                 traces[label]={("trace",1):state["trace",1]}
             sha=hashlib.sha256(b",".join(tokens)).hexdigest()
             print("held result",report,model,label,len(tokens),sha,*map(int,drafts),hits,int(total),len(gpu),flush=True)
-            if os.getenv("STRATA_ROW_CAP_CHECK")=="1":
-                check((report,model,label)==(2,0,"cases") and len(tokens)==12288 and
-                      sha=="5281e3aeabf1cf30b63afa73605b728e5cdd2791f2215c3e981c84f1d5745bdc","cap IDs")
-                check(int(drafts[0])+len(gpu)==12288 and state["path"][-1]==(4,3),"cap work")
-                verify()
-                check(stamp(paths)==baseline,"cap assets")
-                print("CAP PASS",flush=True)
-                return
             check(b"248069" in tokens and 0<tokens.index(b"248069")<len(tokens)-1 and 1024<=len(tokens)<=12288,"thinking and answer")
-            if label=="cases":
-                check(hashlib.sha256(b",".join(tokens[:4096])).hexdigest()==
-                      "5a3e16379937a1a49ad1c9df21c3b4095c0bee6d5fca74d0b142efce1cd0f6c2","prior prefix")
             check(outputs.setdefault(label,sha)==sha,"held token equality")
             sig=(state["path"],drafts,total,hits,len(gpu))
             check(signatures.setdefault((label,model),sig)==sig,"held repeated work")

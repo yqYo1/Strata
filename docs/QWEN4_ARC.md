@@ -41668,3 +41668,22 @@ Stock cases audit only. Require identical 12288 IDs, width 4
 and three hits at end, contiguous commits and exact counts.
 No answer or performance qualification. Stop on any failure.
 Review before replacing the runaway request for forecasting.
+
+##### Output boundary replay and held-out replacement
+
+02c4837cc4 CAP PASS. All 12288 IDs identical, 2944 PP
+checks and contiguous windows. Last generated offset 12284,
+width 4, hits 3, committed 4. Counts 9698/12075 in 2590
+windows, 3582894/4692800 jobs. Mode 3 constrains each
+window near the limit, not only the last. Seven proposals
+removed overall. No timing claim or RESTORE inference.
+
+New comparison using Held-out history and service plan
+command and gates at published HEAD, same verified 19
+products. Set budget 3 and maximum output 12288 throughout.
+Use a new English review on the first excerpt in place of
+the nonterminating cases task. Keep handoff unchanged.
+Neither review nor handoff has been used to tune the rule.
+Retain original failed cases results separately. Check
+answer presence, exact tokens and same workload across
+observers. Stop on first failure. Review after stop or end.
