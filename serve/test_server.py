@@ -189,6 +189,22 @@ class MaxTokens(unittest.TestCase):
             return self.responses(text, **budget)
         return self.call(api, text, **budget)
 
+    def test_explicit_zero_overrides_shared_limit(self):
+        with mock.patch.object(self.svc, "shared", {"max_tokens": 32}):
+            for api in ("openai", "anthropic", "responses"):
+                for fields in ({}, {"max_tokens": None}, {"max_tokens": 0}, {"max_tokens": -1}):
+                    with self.subTest(api=api, fields=fields):
+                        status, body, pt, _ = self.call_any(api, **fields)
+                        self.assertEqual(status, 200, body)
+                        want = 32 if fields.get("max_tokens") is None else CTX - CTX_SLACK - pt
+                        self.assertEqual(self.engine.last_max_new, want)
+            for fields in ({"max_completion_tokens": 0}, {"max_completion_tokens": 0, "max_tokens": 9},
+                           {"max_completion_tokens": None, "max_tokens": 0}):
+                with self.subTest(fields=fields):
+                    status, body, pt, _ = self.call("openai", **fields)
+                    self.assertEqual(status, 200, body)
+                    self.assertEqual(self.engine.last_max_new, CTX - CTX_SLACK - pt)
+
     def test_explicit_budget_over_the_context_is_shortened_to_the_room_left(self):
         # Claude Code asks for max_tokens 32000 on every request: a prompt that fits must be answered, with the output
         # cap cut to what the context has left (less CTX_SLACK), not refused.
