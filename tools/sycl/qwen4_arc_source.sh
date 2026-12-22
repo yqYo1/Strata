@@ -10,6 +10,7 @@ qwen4_patches=(
     tools/sycl/patches/06-qwen4-prefill-ids.patch
     tools/sycl/patches/07-qwen4-openai-count.patch
     tools/sycl/patches/08-qwen4-prefill-launch.patch
+    tools/sycl/patches/09-qwen4-output-budgets.patch
 )
 
 # Compare the applied tree to an independent replay before recording it.

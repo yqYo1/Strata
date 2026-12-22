@@ -44483,3 +44483,21 @@ DFlash2 taps, rollback, streaming KV and the 1M physical boundary.
 Reject fallback to different expert weights, invalid coverage or
 state/ownership errors. Verify single and repeated requests against
 a matched token oracle. No passing result implied by source rendering.
+
+##### Independent output limits
+
+On a rebuilt 0178-opt serve path use --context 1048576
+--reasoning-budget-tokens 262144 --answer-budget-tokens 131072.
+The equivalent server fields are reasoning_budget_tokens and
+answer_budget_tokens. Zero for both and max_tokens 0 allow the
+remaining context after input and eight engine guard tokens.
+An explicit total cap still applies. A model closing its reasoning
+early does not donate its remaining thinking budget to the answer.
+The parser ignores separator newlines. The reasoning close waits
+for a clean parser and UTF-8 boundary. Check that boundary, forced
+tool calls and any injected tokens before treating this as a strict
+token limit. Original shared server ThinkingBudget suite 22/22 on
+the edited tree. Test the pinned SYCL patch on the exact replay,
+including streaming, natural and forced transitions, and verify
+effective native invocation before comparisons. The idle survey
+stays on the unchanged G25 process with the separate zero-cap adapter.

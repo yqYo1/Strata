@@ -1,0 +1,133 @@
+--- a/terminal/serve/server.py
++++ b/terminal/serve/server.py
+@@ -4706,4 +4706,5 @@
+         self.last_image_at = 0.0                         # when an image turn last ended (the elastic encoder's idle)
+         self.reasoning_loop_recovery = False
++        self.answer_budget_tokens = None  # omission keeps the legacy answer-room policy
+         self.reasoning_budget_configured = False         # the config named reasoning_budget_tokens (0 included): no family default
+         self.reasoning_budget_tokens = 0                 # #123: the config's default thinking budget (0: none)
+@@ -5084,4 +5085,13 @@
+                 word = None
+         return INKLING_BUDGET_BY_EFFORT.get(word or inkling_dialect.normalize_effort(None), INKLING_BUDGET_BY_EFFORT["low"])
++
++    def answer_budget(self, req) -> int | None:
++        """Limit final generation independently. Zero leaves the context and total limits."""
++        value = req.get("answer_budget_tokens") if isinstance(req, dict) else None
++        if value is None:
++            value = self.answer_budget_tokens
++        if value is not None and (type(value) is not int or value < 0):
++            raise ValueError("answer_budget_tokens must be a nonnegative integer (0: unlimited)")
++        return value
+-
++
+     def reasoning_budget(self, req, announce: bool = False) -> int | None:
+@@ -6498,7 +6508,9 @@
+         # (the request's or the answer room's) applies to every request: the parser reports the hidden block (`reasoning_now`)
+         think_budget = thinking or self.inkling
++        answer_cap = self.answer_budget(sampling)
++        auto_room = self.answer_room and answer_cap is None
+         budget = self.reasoning_budget(sampling, announce=True) if think_budget else None
+         room_cap = INKLING_ROOM_MIN_CAP if self.inkling else ANSWER_ROOM_MIN_CAP     # Inkling: whatever max_tokens, the answer keeps its share
+-        if think_budget and not budget and self.answer_room and max_new and max_new >= room_cap:
++        if think_budget and not budget and auto_room and max_new and max_new >= room_cap:
+             # 0.1.45: max_tokens counts the thinking too.  A client that caps the reply at 8192 (the desktop agent's
+             # harness sends max_completion_tokens: 8192 on every request) and a task the model thinks long about got
+@@ -6510,5 +6522,5 @@
+                 print(f"[strata] thinking limited to {budget} of max_tokens {max_new} so the answer has room "
+                       "(\"answer_room\": false in the config turns this off)", flush=True)
+-        if budget and max_new and max_new > 0:
++        if answer_cap is None and budget and max_new and max_new > 0:
+             # #984: a budget at or near max_tokens never fires before the reply is cut off while still thinking, so
+             # it has no answer.  Close the thinking early enough to leave room for one.
+@@ -6533,4 +6545,5 @@
+         detok, n, finish = Detokenizer(self.tok), 0, "length"
+         run_tok, run_len, repeated = None, 0, False     # #606: the current run of one repeated token
++        answer_count = 0
+         thinking_n = 0                                  # tokens written while thinking (Responses' reasoning_tokens)
+         stop_list = stop_strings(sampling)
+@@ -6761,5 +6774,6 @@
+                                 raw_ids.append(t)
+                                 seg.append(t)
+-                                thinking_n += (parser.state in ("reasoning", "rcall") or getattr(parser, "reasoning_now", False))
++                                in_thought = (parser.state in ("reasoning", "rcall") or getattr(parser, "reasoning_now", False))
++                                thinking_n += in_thought
+                                 run_len = run_len + 1 if t == run_tok else 1
+                                 run_tok = t
+@@ -6788,4 +6802,12 @@
+                                 if stops is not None and stops.hit is not None:
+                                     finish = "stop"         # gen.close() below STOPs the engine, as for a stop token
++                                    break
++                                # The parser discards separator newlines after </think>.
++                                # Count generated answer and tool tokens, including partial UTF-8.
++                                if answer_cap and not in_thought and not (
++                                        getattr(parser, "lead", False) and piece and not piece.strip("\n")):
++                                    answer_count += 1
++                                if answer_cap and answer_count >= answer_cap:
++                                    finish = "length"
+                                     break
+                                 if (self.reasoning_loop_recovery and not recovery_count and parser.state == "reasoning"
+@@ -7014,5 +7036,5 @@
+                             else:
+                                 budget = st["thinking_budget"] = None
+-                            text = (getattr(parser, "wrap_up", None) or REASONING_WRAP_UP.replace(THINK_END, self.think_end)) + opener + (force or "")
++                            text = (getattr(parser, "wrap_up", None) or (REASONING_CLOSE if answer_cap is not None else REASONING_WRAP_UP).replace(THINK_END, self.think_end)) + opener + (force or "")
+                         else:
+                             text = "\n" * (2 - (len(tail) - len(tail.rstrip("\n")))) + force
+@@ -8901,4 +8923,5 @@
+                 raise ValueError("count_tokens requires text and static tools")
+             self._openai_limits(req)
++            svc.answer_budget(req)
+             svc.reasoning_budget(req)
+             stop_strings(req)
+@@ -8953,4 +8976,5 @@
+             if force and use_mcp:
+                 raise ValueError("a forced tool_choice with MCP tools is not supported")
++            svc.answer_budget(req)
+             svc.reasoning_budget(req)                         # a bad value is a 400 before anything is sent
+             stop_strings(req)                                 # ... and so is a bad stop / stop_sequences
+@@ -9190,4 +9214,8 @@
+                 req = {**req, "max_output_tokens": svc.shared["max_tokens"]}
+             try:
++                svc.answer_budget(req)
++            except ValueError as e:
++                raise ResponsesError(str(e), "answer_budget_tokens") from None
++            try:
+                 svc.reasoning_budget(req)                    # a bad value is a 400 before anything is sent
+             except ValueError as e:
+@@ -9260,4 +9288,5 @@
+             force = svc.force_text(forced_call(req.get("tool_choice"), tools, callable_tools))   # "any" / {"type": "tool", "name": N}
+             max_new = token_limit(req.get("max_tokens"), "max_tokens") or 0   # 0/-1: the rest of the context
++            svc.answer_budget(req)
+             svc.reasoning_budget(req)                         # a bad value is a 400 before anything is sent
+             stop_strings(req)                                 # ... and so is a bad stop / stop_sequences
+@@ -10314,4 +10343,5 @@
+         svc.requested_slots = per_replica * len(groups) if groups else per_replica
+     svc.answer_room = cfg.get("answer_room") is not False
++    svc.answer_budget_tokens = svc.answer_budget(cfg)
+     if svc.inkling:                                     # #7043: a cap on the pictures the CPU picture reader gets (the reader the run config names, else CUDA and cpu), its own setting, 0 = off
+         svc.inkling_cfg = cfg
+--- a/terminal/serve/test_server.py
++++ b/terminal/serve/test_server.py
+@@ -4985,4 +4985,21 @@
+         self.assertEqual(len(self.engine.prompts), 1)
+-
++
++    def test_separate_answer_budget(self):
++        for reasoning in (20, 262144):
++            with self.subTest(reasoning=reasoning):
++                status, b = self.openai(reasoning_budget_tokens=reasoning, answer_budget_tokens=5)
++                self.assertEqual(status, 200, b)
++                c = b["choices"][0]
++                self.assertEqual(c["message"]["content"], ThinkingEngine.ANSWER[:5])
++                self.assertEqual(c["finish_reason"], "length")
++
++    def test_answer_budget_override(self):
++        self.svc.answer_budget_tokens = 5
++        status, b = self.openai(answer_budget_tokens=0, reasoning_budget_tokens=0, max_tokens=0)
++        self.assertEqual(status, 200, b)
++        self.assertEqual(b["choices"][0]["message"]["content"], ThinkingEngine.ANSWER)
++        for value in (-1, False, "2", 2.5):
++            self.assertEqual(self.openai(answer_budget_tokens=value)[0], 400)
++
+     def test_the_budget_wraps_up_the_thinking(self):
+         from serve.server import REASONING_WRAP_UP

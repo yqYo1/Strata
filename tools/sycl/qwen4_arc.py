@@ -370,6 +370,10 @@ def main(opt) -> None:
            "arch": qwen4.ARCH, "backend": "sycl", "drafting": "manual" if opt.mtp else "off", "port": PORT,
            "log": "/dev/stderr",
            **qwen4.effort_keys("low")}
+    if opt.reasoning_budget_tokens is not None:
+        cfg["reasoning_budget_tokens"] = opt.reasoning_budget_tokens
+    if opt.answer_budget_tokens is not None:
+        cfg["answer_budget_tokens"] = opt.answer_budget_tokens
     user_args = []
     if d.prefill_chunk >= 4096 or d.vram_reserve_mib != 1024:
         # Keep the safety margin when the upstream server fits a large chunk.
@@ -432,6 +436,10 @@ if __name__ == "__main__":
     parser.add_argument("--mtp", action="store_true")
     parser.add_argument("--engram", choices=("ssd", "ram"), default="ssd")
     parser.add_argument("--context", type=int)
+    parser.add_argument("--reasoning-budget-tokens", type=int,
+                        help="thinking tokens (model card 262144, 0 for no separate limit)")
+    parser.add_argument("--answer-budget-tokens", type=int,
+                        help="answer tokens (model card 131072, 0 for no separate limit)")
     parser.add_argument("--profile", choices=("uniform", "calibrated"), default=None)
     parser.add_argument("--profile-path", type=Path, default=None)
     parser.add_argument("--kv", choices=KV_CHOICES, default=None)
@@ -454,6 +462,12 @@ if __name__ == "__main__":
     prefill.add_argument("--fast-prefill", action="store_true",
                          help="use the 65,536-context long-input profile")
     opt = parser.parse_args()
+    budgets = (opt.reasoning_budget_tokens, opt.answer_budget_tokens)
+    if any(v is not None for v in budgets):
+        if opt.action != "serve" or infer_engine(opt.state, opt.engine) != "0178-opt":
+            parser.error("independent output budgets require serve with 0178-opt")
+        if any(v is not None and not 0 <= v <= MAX_CONTEXT for v in budgets):
+            parser.error(f"output budgets must be between 0 and {MAX_CONTEXT}")
     if opt.fast_prefill:
         if opt.context not in (None, 65536):
             parser.error("--fast-prefill selects a 65,536-token context")

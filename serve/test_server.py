@@ -4355,6 +4355,23 @@ class ThinkingBudget(unittest.TestCase):
         self.assertEqual((msg["reasoning_content"], msg["content"]), (ThinkingEngine.THOUGHT, ThinkingEngine.ANSWER))
         self.assertEqual(len(self.engine.prompts), 1)
 
+    def test_separate_answer_budget(self):
+        for reasoning in (20, 262144):
+            with self.subTest(reasoning=reasoning):
+                status, b = self.openai(reasoning_budget_tokens=reasoning, answer_budget_tokens=5)
+                self.assertEqual(status, 200, b)
+                c = b["choices"][0]
+                self.assertEqual(c["message"]["content"], ThinkingEngine.ANSWER[:5])
+                self.assertEqual(c["finish_reason"], "length")
+
+    def test_answer_budget_override(self):
+        self.svc.answer_budget_tokens = 5
+        status, b = self.openai(answer_budget_tokens=0, reasoning_budget_tokens=0, max_tokens=0)
+        self.assertEqual(status, 200, b)
+        self.assertEqual(b["choices"][0]["message"]["content"], ThinkingEngine.ANSWER)
+        for value in (-1, False, "2", 2.5):
+            self.assertEqual(self.openai(answer_budget_tokens=value)[0], 400)
+
     def test_the_budget_wraps_up_the_thinking(self):
         from serve.server import REASONING_WRAP_UP
         code, b = self.openai(reasoning_budget_tokens=20)
