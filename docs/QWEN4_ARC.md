@@ -43008,3 +43008,27 @@ against 8527a748ab after 169a932867. Removed 19 files
 (177088457 bytes) from /tmp/strata-row-engine-tj1qbwse under lock.
 Restored private sources. Keep panel and overlay for CPU
 accounting and opt and unified fallback.
+
+##### Process CPU controls
+
+Summary variation in 169a932867 and the short verifier's CPU
+waits warrant whole-process accounting. Original Linux observer
+in the private G25 build only. Use existing pinned engine.py G25
+recipe and row overlay. Five snapshots per serial GEN. No change
+to inference, launch policy or PP/TG clocks. Keep separate PP body,
+final refill through prompt clock end, setup gap and TG through
+decode clock end (before final asynchronous commit wait). First
+two intervals together correspond to the legacy prompt timer.
+Emit after TG and before DONE. Include helper threads. No extra
+GPU calls. Next consumer is the pressure recheck.
+
+After pinning products run grouped control fixed in both arms,
+independent off/on/on/off processes with the same four fresh
+32769-token requests as 8527a748ab. Require exact grouped
+outputs, work, no observer in off, all phase records in on,
+nonnegative deltas, positive CPU and elapsed on PP body and TG,
+clock agreement within read time plus 100 us and total read
+time below 1% of both. Stop on errors. Compare PP, first T,
+generation and first T to DONE mean times at each position.
+Investigate >1% slowdown on any clock before using as clean
+evidence. Keep all samples. This qualifies accounting only.
