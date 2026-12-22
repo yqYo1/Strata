@@ -42316,3 +42316,11 @@ and GPU clock observations before further small changes. No
 bandwidth saturation finding or throughput qualification.
 Independent drafter, agent, RESTORE, physical contexts, model
 quality and prior divergence checks remain open.
+
+##### Short QSA local fence closure
+
+Verified 90a458f88f source, G25 recipe and generated files
+against 569a375b3b after c3929e7de8. Removed 21 products
+(178299015 bytes) from /tmp/strata-row-engine-ec0d96s1 under lock.
+Restored private sources. Keep panel and overlay for decode
+variance attribution, opt and unified fallback.

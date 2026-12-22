@@ -29,7 +29,6 @@ struct Audit {
     decode::Hidden hit[64];
     float output[64*2048];
     unsigned rows;
-    float reference[3*16*256];
 };
 
 static int packing() {
@@ -55,11 +54,6 @@ static int decode_words() {
 }
 
 static bool audit_words() { return packing()==2 || reporting()==2; }
-
-float* decode_check(void* ptr) {
-    return audit_words()?reinterpret_cast<Audit*>(static_cast<Buffer*>(ptr)+1)->reference:nullptr;
-}
-unsigned* decode_status(void* ptr) { return static_cast<Buffer*>(ptr)->status; }
 
 size_t scratch_bytes() { return sizeof(Buffer)+(audit_words()?sizeof(Audit):0); }
 

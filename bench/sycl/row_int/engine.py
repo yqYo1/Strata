@@ -325,15 +325,7 @@ def sources():
     group="int64_t gy, float* dst_buf) {"
     wait="    if (wait_failed(pos0, T, G, false, err)) return false;"
     elementwise=attention.with_name("elementwise.dp.cpp")
-    decode=attention.with_name("qsa_decode_attn.dp.cpp")
-    source=decode.read_text()
-    at=source.index("chunk_vector_codes_kernel(const")
-    chunk=source[source.rindex("template <int KV_MODE>",0,at):source.index("template <int KV_MODE>",at)]
-    check(chunk.count("item_ct1.barrier();")==3,"decode fences")
-    chunk=chunk.replace("chunk_vector_codes_kernel","decode_local_chunk").replace(
-        "item_ct1.barrier();","item_ct1.barrier(sycl::access::fence_space::local_space);")
     rendered={
-        decode:source+(HERE/"decode_local.inc").read_text().replace("// DECODE_CHUNK",chunk),
         elementwise:decode_ring_source(elementwise),
         attention:pv_heads.render(attention),
         PREFILL:gate_scratch(trace_chunks(timed_prefill(cached_prefill()))),
@@ -521,12 +513,6 @@ def sources():
                 if (row_engine::active() && l == 0 && grp == 0)
                     std::fprintf(stderr,"ROWPATH %d %d %d\n",T,int(omit),int(sh_fork));
                 if (!omit)"""),
-            ("                qsa_decode_attn_batch(qcur_ + tb * NH * HD, pools, sel_ + (size_t) tb * cap_, step_ + tb * kStepCount, cap_,",
-             """                if (row_engine::active() && !batch_rec_ && (n==2 || n==3))
-                    decode_short_attention(qcur_+tb*NH*HD,pools,sel_+size_t(tb)*cap_,step_+tb*kStepCount,
-                        cap_,s,attn_scratch_+size_t(tb)*attn_scratch_floats_,attn_+tb*NH*HD,n,cs,
-                        row_engine::decode_check(hit_scratch_),row_engine::decode_status(hit_scratch_));
-                else qsa_decode_attn_batch(qcur_ + tb * NH * HD, pools, sel_ + (size_t) tb * cap_, step_ + tb * kStepCount, cap_,"""),
             ("hit_scratch_ = b.take<uint8_t>(","hit_scratch_ = b.take<uint8_t>(row_engine::active() ? row_engine::scratch_bytes() : "),
             ("    if (ep_on() && !ep_init(err))","    if (row_engine::active()) row_engine::init(*cs_,hit_scratch_);\n    if (ep_on() && !ep_init(err))"),
             (group,group+"""

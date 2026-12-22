@@ -17,7 +17,7 @@ from observe import MODEL, PROFILE, WORK, assets, launch, request
 from run import ROOT, git
 from sweep import OVERLAY, READY, stamp
 
-REV="90a458f88fc792aaf6c7d4f68797a9672726a597"
+REV="2ff82e1a2191c489fa26f7cc0701af420ec685f1"
 PRODUCTS={
   "elementwise.dp.cpp": [
     56917,
@@ -25,11 +25,11 @@ PRODUCTS={
   ],
   "elementwise.dp.o": [
     345216,
-    "598079a2cfd67083c2e0c9428bacf5d5db687fe646a1980bea64de4b86580cab"
+    "83a1ccfababa9914ac3261ae1e1303957c11d1bb0b9a2361c61fcc0d98273f77"
   ],
   "engine_device.o": [
-    330664,
-    "b6d22c555388985fd81265bf6d63aa4fc5bb5f73ef71d33e079f4d2b9eb6e2b1"
+    330368,
+    "b900e8ae989d825e1ed7c2a6835969df791935b493801efa1f113114834a3a94"
   ],
   "engine_host.o": [
     96200,
@@ -49,7 +49,7 @@ PRODUCTS={
   ],
   "expert_source.o": [
     477784,
-    "462073c7dd000f82e9af69ce06f014d77b18abee8b54f72134d5e733287d9955"
+    "30614c57928c01c6bd7665d7a4cc23aa6d63f70cce6ce94772030b4bef81ca62"
   ],
   "generate.cpp": [
     1021339,
@@ -57,7 +57,7 @@ PRODUCTS={
   ],
   "generate.o": [
     2392024,
-    "ac8e8e79a5baffa5850bc0c1c52f43a89a18f9a8ff341c488c56ab50c3854504"
+    "c5566e56741c7720fcdf309e1da8574188cd3cecc78affcc46bfd07881a95041"
   ],
   "prefill.cpp": [
     509685,
@@ -65,15 +65,7 @@ PRODUCTS={
   ],
   "prefill.o": [
     1425696,
-    "4d7ac88e15eff10bf1799aab10709287661365368f208b6f1f76ba6504fe009d"
-  ],
-  "qsa_decode_attn.dp.cpp": [
-    145125,
-    "cf49e5e0212c2790f7ddd215b2de750d267cb447fb4e587efdb5431b6278a7fd"
-  ],
-  "qsa_decode_attn.dp.o": [
-    962320,
-    "7382c570ee75b2c2a525843c913738e97ac591241b0f233d30b307751500fe44"
+    "14f0d75bacf2c8cf27c9c77f9fde29ccf53dc70b234c20bfeee4cf756e317b03"
   ],
   "qsa_prompt_attn_esimd.dp.cpp": [
     47880,
@@ -81,11 +73,11 @@ PRODUCTS={
   ],
   "qsa_prompt_attn_esimd.dp.o": [
     724064,
-    "74cee8dfea891431342481a5c8ba829c0fc01b2d249fee81484729c5c09164ed"
+    "35109acc0d3188d66ed6caf2f8195b3c0d3cd0cb6da9a6551aa9574e1288c2b4"
   ],
   "strata": [
-    167529096,
-    "636b4ba3a3416b35e7e12f0b7fb3e1f0a06c718f6ca4267110671891c16524e3"
+    167420064,
+    "9356c9a57d05188a5bc9d8e4b33272a24dd33746dceb23ff5d2eaf6145566ab4"
   ],
   "sweep.o": [
     588704,
@@ -96,12 +88,12 @@ PRODUCTS={
     "b0f8f452d96fd68870ab94b7fb34f0cb6a230f0057469892ec18c6e2ec00ae7a"
   ],
   "verify.cpp": [
-    279139,
-    "18f6a20b4db7885d497790579fea9c4436e9ec4058b217c5da15c744a64200d3"
+    278750,
+    "8f1bfcedeb80fb55ae671efa4b4eccb0647c6af5e6c87af513e1c5116fe2b97a"
   ],
   "verify.o": [
-    950096,
-    "d6f437c6ec1df1f1c75824f39362c59bd79d795b2f33a46da5f0778a05330d73"
+    949432,
+    "5fa403a9361d4a8e2a9bbc40129c8475f10c9f06f94e19e410d7e2a9e1aa6aa2"
   ]
 }
 
