@@ -42252,3 +42252,67 @@ lower mean and >=3/4 wins on generation and first T to DONE
 for each prose request, <=1% mean loss on both at both C++
 positions. Mean PP time and direct first T loss <=1% at each
 position. Review on error or after timing. Private comparison.
+
+##### Short QSA local fence results
+
+613eb8efe3 MIXED PASS all 32. Before STRATA_ROW_LOCAL,
+settings 3 1 6f05c325a2cbc1ad672800408051d9846aaa321908b9a6474a14cd275cb80a02.
+Arm, position, input, PP and generation ms, direct first T
+and first T to DONE seconds, hits. No exclusions.
+
+    clean 0 0 regular 13073.0 13243.9 13.127579 13.207279 534733
+    clean 0 1 summary 12924.1 38687.2 12.95655 38.656717 889586
+    clean 0 2 ja 12964.9 44189.6 12.998398 44.157974 964722
+    clean 0 3 regular 12905.0 11043.8 12.934061 11.01664 528966
+    clean 1 0 regular 13019.8 11020.9 13.067355 10.985215 534733
+    clean 1 1 summary 12882.4 39824.9 12.910173 39.798899 889586
+    clean 1 2 ja 12886.2 44282.5 12.916025 44.254467 964722
+    clean 1 3 regular 12919.9 13715.4 12.958556 13.678554 528966
+    clean 1 0 regular 13080.1 14132.8 13.138885 14.086293 534733
+    clean 1 1 summary 12931.5 49030.7 12.961095 49.002778 889586
+    clean 1 2 ja 12915.0 41142.4 12.987279 41.071827 964722
+    clean 1 3 regular 12928.9 11939.0 12.958066 11.911554 528966
+    clean 0 0 regular 13105.5 11116.4 13.152708 11.080884 534733
+    clean 0 1 summary 12905.4 38910.2 12.933804 38.883503 889586
+    clean 0 2 ja 12868.4 34955.4 12.897296 34.928259 964722
+    clean 0 3 regular 12868.6 11054.4 12.897662 11.027105 528966
+    clean 1 0 regular 13039.4 10809.6 13.088294 10.772752 534733
+    clean 1 1 summary 12868.7 38018.7 12.896373 37.993239 889586
+    clean 1 2 ja 12899.3 34891.3 12.928979 34.863526 964722
+    clean 1 3 regular 12937.9 11120.1 12.967943 11.091749 528966
+    clean 0 0 regular 13022.7 10850.9 13.070195 10.815256 534733
+    clean 0 1 summary 12875.5 38030.6 12.902749 38.004913 889586
+    clean 0 2 ja 12916.7 34830.0 12.945403 34.803246 964722
+    clean 0 3 regular 12879.0 10971.5 12.908722 10.943667 528966
+    clean 0 0 regular 13061.1 10850.2 13.108631 10.814601 534733
+    clean 0 1 summary 12902.5 38669.3 12.929547 38.644084 889586
+    clean 0 2 ja 12927.0 35524.7 12.955988 35.497912 964722
+    clean 0 3 regular 12900.9 11118.2 12.930358 11.090655 528966
+    clean 1 0 regular 13019.6 10889.4 13.066924 10.853923 534733
+    clean 1 1 summary 12873.9 37940.8 12.900782 37.915595 889586
+    clean 1 2 ja 12925.6 34900.6 12.955066 34.872859 964722
+    clean 1 3 regular 12911.4 11083.0 12.940808 11.055286 528966
+
+Position, arm, mean PP/TG, percent change in mean PP time,
+first T, generation and first T to DONE, paired generation
+and first T to DONE wins.
+
+    0 0 2508.05 157.84 0.000 0.000 0.000 0.000 0 0
+    0 1 2513.02 156.06 -0.198 -0.186 1.718 1.699 2 2
+    1 0 2539.87 74.98 0.000 0.000 0.000 0.000 0 0
+    1 1 2542.39 70.97 -0.099 -0.105 6.817 6.824 2 2
+    2 0 2536.47 75.43 0.000 0.000 0.000 0.000 0 0
+    2 1 2538.95 72.71 -0.098 -0.019 3.824 3.799 1 1
+    3 0 2542.53 163.40 0.000 0.000 0.000 0.000 0 0
+    3 1 2535.41 151.99 0.280 0.299 8.305 8.301 1 1
+
+Both prose mean and paired gates fail, both C++ generation
+guards fail. PP and direct first T pass. Substantial variation
+even within one arm (local summary 37.94..49.03 s). Do not
+attribute the entire difference to fence scope. Keep existing
+INT8 path. The 13 ms notification wait includes preceding work.
+Investigate long vs short decode windows with CPU scheduling
+and GPU clock observations before further small changes. No
+bandwidth saturation finding or throughput qualification.
+Independent drafter, agent, RESTORE, physical contexts, model
+quality and prior divergence checks remain open.
