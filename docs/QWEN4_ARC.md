@@ -42892,3 +42892,16 @@ Five eligible. Advance 720 only. Short excess -991 and -593
 with -595 and -309 jobs, despite 23 and 15 more transfers.
 Returning C++ adds 14 jobs. The largest excess gain 224
 fails transfer and return guards. No speed inference.
+
+##### Live pressure build
+
+Verified 540b0c821f build and recipe against 3f280519a1
+after 920cfd0ec8, removed 19 products (177089845 bytes)
+from /tmp/strata-row-engine-klpmha86 under lock. Implement
+only 720 in serial automatic decode, using owned 477443dd04
+route capture pattern. No PP change, no drafter input or
+configuration change. Require the exact projected live work
+before any timing. Restore replay checks on all decisions
+and slots. Rebuild all private objects under the pinned G25
+recipe via published HEAD engine.py. Review on failure or
+after the matched automatic policy comparison.

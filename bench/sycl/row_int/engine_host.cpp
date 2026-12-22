@@ -33,7 +33,21 @@ static const char* route_path() {
     return path;
 }
 
+thread_local DecodePressure decode_pressure{};
 void decode_routes(int layer,int n,const int32_t* ids,const int32_t* kind,const int32_t* slots) {
+    if(decode_pressure.width) {
+        auto* record=&decode_pressure;
+        if(layer!=record->layers || layer>=40 || n!=record->width*8) std::abort();
+        if(n>24 || !slots) std::abort();
+        int misses=0;
+        for(int i=0;i<n;++i) {
+            if(unsigned(ids[i])>=256) std::abort();
+            misses+=kind[i]!=0;
+            record->ids[layer][i]=uint8_t(ids[i]);
+        }
+        record->misses[layer]=uint8_t(misses);
+        ++record->layers;
+    }
     if(!route_path() || frozen) return;
     if(!slots || n<8 || n>64 || n%8 || layer<0 || layer>=40) std::abort();
     if(!used) {
