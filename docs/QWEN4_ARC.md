@@ -46971,3 +46971,42 @@ dispatch, transfer, CPU, paired PP/TTFT and mean TG gates
 as that comparison. Require matching copy totals per window.
 Stop at first fault. Retain candidate for coding, STOP and
 deep-context checks if successful. No change to TG or defaults.
+
+#### Arena BCS HTTP results
+
+9ead405c3464d65005787081dc8da2c490d89a7a on 4ee4f7986a.
+Eight fresh workers passed dispatch and exact output checks
+as in paired QK HTTP. Two windows per process, direct 0 or
+40 layers per window, same requested bytes as above. Mode 2
+wins all PP and client TTFT pairs, Japanese TG mean lower.
+Summary TG mean +64.85 ms (+0.20%), one pair +171.2, other
+-41.5 ms. Fails the TG screen. Keep PP separately for
+diagnosis. Process times include spin. PP nonvoluntary
+switches rise about 56k to 874k. No similar TG increase.
+
+    task mode pp_ms tg_ms ttft_s client_s then for PP and TG wall/user/sys us voluntary/involuntary switches
+    summary 0 22463.6 31776.9 22.538689 54.282575 22463567 18782068 3652096 430 55940 31776877 188441831 880046 1316 22622
+    summary 2 17151.2 31948.1 17.22465 49.140563 17151163 13356384 3771266 455 875074 31948086 189422253 829440 1219 23057
+    summary 2 17211 31804.6 17.285756 49.057505 17211017 13451317 3761915 440 879026 31804588 188569367 855520 1224 22693
+    summary 0 22490.1 31846.1 22.565028 54.37797 22490150 18729308 3671679 445 56969 31846139 188815455 931965 1162 22774
+    ja 2 17157.4 33470.3 17.242501 50.675505 17157355 13462393 3762385 524 871976 33470283 198544611 979188 1310 24500
+    ja 0 22423.6 33418.7 22.500421 55.88582 22423627 18798553 3658696 463 56064 33418661 198212211 992164 1423 24679
+    ja 0 22445 33576.5 22.540381 56.071639 22444990 18800609 3689327 468 56094 33576467 198797950 960369 1312 25609
+    ja 2 17066 33414.5 17.143546 50.524466 17065985 13339390 3754533 478 869560 33414535 198222710 920046 1298 25160
+
+Summary PP/TG 1457.900/65.228 to 1907.270/65.095.
+Japanese 1460.665/67.050 to 1915.006/67.160. No default.
+
+Diagnose summary 2002 under the same conditions. Record
+request and five pool threads via mixed.host_snapshot at
+start, first nonempty text, first delta reaching 2048 text
+bytes and completion. Client boundaries approximate engine
+phases. Include both reasoning and answer. Require snapshots
+under 1% per interval and exact output and dispatch as before.
+Stop on any failure. Compare both paired signs for early vs
+late time and runnable delay. Do not add concurrent delays or
+treat diagnostic timings as adoption evidence. Follow with
+a clean independent repeat 20020220 on summary, same gates,
+no samples pooled with 9ead405c34. Require both orders to
+show lower mean TG time and each pair to retain PP and TTFT.
+Keep the original failure regardless.

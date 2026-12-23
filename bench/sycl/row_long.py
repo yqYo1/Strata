@@ -64,13 +64,13 @@ PINS={
 }
 
 
-def stream(req,check):
+def stream(req,check,sample=None):
     # Measure client TTFT through the first non-empty text delta.
     started=time.monotonic()
     first=finish=usage=None
     thought=hashlib.sha256()
     answer=hashlib.sha256()
-    raw_size=0
+    raw_size=text_bytes=0
     with urllib.request.urlopen(req,timeout=1800) as response:
         for line in response:
             stamp=time.monotonic()
@@ -93,7 +93,14 @@ def stream(req,check):
                     if delta.get(attr):
                         if first is None:
                             first=stamp-started
-                        h.update(delta[attr].encode())
+                            if sample:
+                                sample("first",stamp)
+                        chunk=delta[attr].encode()
+                        if sample:
+                            if text_bytes<2048<=text_bytes+len(chunk):
+                                sample("2KiB",stamp)
+                            text_bytes+=len(chunk)
+                        h.update(chunk)
                 if choice.get("finish_reason"):
                     check(finish is None,"duplicate finish")
                     finish=choice["finish_reason"]
@@ -106,13 +113,26 @@ def stream(req,check):
                 thought=thought.hexdigest(),answer=answer.hexdigest(),usage=usage)
 
 
-def measure(api,route,check,proc,key,pid,model,task,*,qk=False):
+def measure(api,route,check,proc,key,pid,model,task,*,qk=False,handoff=False):
     data,sha,trim=fixture(task,model,None,route,check)
     check((sha,len(data))==PINS[task],"serialized prompt drift")
     req=urllib.request.Request(f"http://127.0.0.1:{api.PORT}/v1/chat/completions",data=data,
         headers={"Content-Type":"application/json","Authorization":"Bearer "+key})
     print("start",task,sha,trim,flush=True)
-    result=stream(req,check)
+    if handoff:
+        from mixed import host_snapshot,host_report
+        marks=[]
+        def sample(label, stamp):
+            marks.append((label,stamp,host_snapshot(pid)))
+        sample("start",time.monotonic())
+        result=stream(req,check,sample)
+        sample("done",time.monotonic())
+        check([m[0] for m in marks]==["start","first","2KiB","done"],"missing boundary")
+        for (_,start,a),(label,end,b) in zip(marks,marks[1:]):
+            print("interval",label,end-start,flush=True)
+            host_report(label,a,b,end-start)
+    else:
+        result=stream(req,check)
     print("client",json.dumps(result),flush=True)
     snap=api.metrics(key)
     row,=snap["requests"]

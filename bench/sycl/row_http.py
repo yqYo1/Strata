@@ -38,9 +38,12 @@ DECODE=os.environ.get("STRATA_ROW_LONG_DECODE")
 BUDGET=os.environ.get("STRATA_ROW_LONG_BUDGET")
 QK_MASK=os.environ.get("STRATA_ROW_LONG_QK")
 BCS_MODE=os.environ.get("STRATA_ROW_LONG_BCS")
+HANDOFF=os.environ.get("STRATA_ROW_BCS_HANDOFF")
 
 
 def verify():
+    if HANDOFF is not None:
+        check(HANDOFF=="1" and service.BCS and TASK=="summary","handoff scope")
     if BCS_MODE is not None or service.BCS is not None:
         check(service.BCS and BCS_MODE in ("0","2") and QK_MASK=="5","PP overlap scope")
     if QK_MASK is not None:
@@ -316,7 +319,8 @@ def run():
                 rows,trials=row_coding.run(PLAN,api,check,proc,pid,key,cfg["model_name"],identity)
             elif LONG:
                 import row_long
-                row=row_long.measure(api,route,check,proc,key,pid,cfg["model_name"],TASK,qk=bool(QK_MASK))
+                row=row_long.measure(api,route,check,proc,key,pid,cfg["model_name"],TASK,
+                                     qk=bool(QK_MASK),handoff=bool(HANDOFF))
             elif service.ARENA=="pin":
                 import row_long
                 row_long.pin(api,route,check,proc,key,pid,cfg["model_name"])
