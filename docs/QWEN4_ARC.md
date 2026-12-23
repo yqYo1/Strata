@@ -45712,3 +45712,14 @@ their respective summed times, separately reporting API input reuse
 and output. Count every native continuation. Report each task and the
 aggregate, elapsed time, process CPU, draft counts and reward. No
 claim about client TTFT from engine timestamps or adoption from one run.
+
+015b58be46 admission. Synthetic rolling history through 620 records,
+two native passes with 11 physical reads vs 8 API reads, and rejection
+of narrow cap and missing pass succeeded. Pilot failed in Harbor agent
+setup (NonZeroAgentExitCodeError 127 in the NVM/Node/Pi installer).
+No agent_execution, API requests or score. Truncated error output does
+not identify the failing subcommand. Distinguish setup errors before
+worker continuity. One new preflight under a new job name with unchanged
+installer and plan, no retries of started tasks. If setup fails again,
+isolate the installer before reserving the GPU. Preserve Harbor's own
+environment limits, applying the engine file limit only to the server.

@@ -4,6 +4,7 @@ import json
 import os
 from pathlib import Path
 import re
+import resource
 import secrets
 import shutil
 import signal
@@ -262,7 +263,14 @@ def run():
         with socket.socket() as probe:
             probe.setsockopt(socket.SOL_SOCKET,socket.SO_REUSEADDR,1)
             probe.bind(("127.0.0.1",api.PORT))
-        proc = sp.Popen(cmd,cwd=tmp/"terminal",env=child,stdout=log,stderr=sp.STDOUT,start_new_session=True)
+        limit = resource.getrlimit(resource.RLIMIT_FSIZE)
+        if CODING:
+            resource.setrlimit(resource.RLIMIT_FSIZE, (64 << 20, limit[1]))
+        try:
+            proc = sp.Popen(cmd,cwd=tmp/"terminal",env=child,stdout=log,stderr=sp.STDOUT,start_new_session=True)
+        finally:
+            if CODING:
+                resource.setrlimit(resource.RLIMIT_FSIZE, limit)
         try:
             pid = admission(proc,key,child,cfg)
             if CODING:

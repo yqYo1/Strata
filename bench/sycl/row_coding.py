@@ -150,8 +150,6 @@ def run(mode, api, check, proc, pid, key, model, revision):
                         h.wait(timeout=max(1,end-time.monotonic()))
             snap = api.metrics(key)
             collect(snap, rows, check)
-            check(h.returncode == 0 and snap["live"]["state"] == "idle" and
-                  list(api.cpu_seconds(proc)) == [pid] and len(rows) > first, "worker continuity")
             result, = (harbor.HOME/"jobs"/job).glob("*/result.json")
             info = json.loads(result.read_text())
             error = (info.get("exception_info") or {}).get("exception_type")
@@ -160,6 +158,9 @@ def run(mode, api, check, proc, pid, key, model, revision):
                          seconds=(dt.datetime.fromisoformat(info["finished_at"])-
                                   dt.datetime.fromisoformat(info["started_at"])).total_seconds())
             print("trial", trial, flush=True)
+            check(info.get("agent_execution") is not None, "Harbor setup failed before agent execution")
+            check(h.returncode == 0 and snap["live"]["state"] == "idle" and
+                  list(api.cpu_seconds(proc)) == [pid] and len(rows) > first, "worker continuity")
             check(info["task_name"] == task.name and error in (None, "AgentTimeoutError")
                   and reward is not None, "infrastructure failure")
             for k in ("prompt_tokens", "reused", "output_tokens", "prompt_ms", "decode_ms",
