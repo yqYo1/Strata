@@ -46085,3 +46085,32 @@ No threshold change.
 Ordinary Q4_K_M configure-git-webserver reward 1 after 220.541 s,
 10 requests, 27713/30154 reused, 2441 read in 14892.1 ms, 2257
 generated in 42213.3 ms, draft 1229/1676. Six points after 13.
+
+7ce7fea3b4 short_state passed with both prior distribution digests.
+Changed values, count, max absolute, relative L2 at window zero:
+
+    GDN first hashes 512/1024 [('0', '5d4e3734653e93e2'), ('1', 'e45d1ec8fcaf818d'), ('2', '7f4eeeac018c122f'), ('3', '48f0b83a743d0118')]
+    GDN first hashes 512/512 [('0', 'bf72f4d93425df79'), ('1', '71338f9cfa908bd3'), ('2', '5d6a05dbf84785e6'), ('3', '17926a9a1ed41edf')]
+    GDN difference 0 recurrent 214245 524288 4.109647125005722e-05 2.46911081896083e-05
+    GDN difference 0 conv 0 24576 0.0 0.0
+    GDN difference 1 recurrent 524278 524288 0.0002901926636695862 0.0009992386830702743
+    GDN difference 1 conv 24575 24576 0.006218910217285156 0.001076806265229344
+    GDN difference 2 recurrent 524286 524288 0.0014660097658634186 0.00586982103509273
+    GDN difference 2 conv 24576 24576 0.013790905475616455 0.002330953806235048
+    GDN difference 3 recurrent 524287 524288 0.0036768242716789246 0.013379649602096064
+    GDN difference 3 conv 24576 24576 0.08961772918701172 0.0107743160951323
+
+Equal final three QKV rows at GDN 0 do not certify earlier rows or
+alpha/beta. Shape-sensitive drift is visible before the first MoE
+in the first recurrent state. Both 512 and 1024 meet the same
+BMG tile threshold. Next short_state with STRATA_ROW_STATE_DET=2
+passes STRATA_SYCL_BF16_DET=2 to the existing arena worker. This
+extends the fixed reduction to wide eligible BF16 projections in
+Gemm::bf16. Keep the same TC1024 and TC512 inputs, run ABBA,
+compare all window-zero GDN hashes, first four raw states, target
+and both full LP records. Require repeat integrity per shape and
+stop on any failure. Record cross-shape differences even if the
+change only helps early states. No equality to prior arithmetic
+assumed. Diagnostic only. Do not switch decode or adopt the slow
+global override. If effective, isolate the projections needed for
+shape stability before considering a PP-only production solution.

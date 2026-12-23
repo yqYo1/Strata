@@ -19,6 +19,7 @@ import row_context as context
 from row_context import LOCK, ROOT, SOURCE, check, digest, git, route
 
 ARENA = os.environ.get("STRATA_ROW_SERVICE_ARENA")
+DET = os.environ.get("STRATA_ROW_STATE_DET")
 BRIDGE = os.environ.get("STRATA_ROW_BRIDGE_DIR")
 BRIDGE_REV = "05e4f7efc351a33427a41e652ea0cdb52a8551eb"
 PRIOR_LAYER = {
@@ -60,6 +61,7 @@ ARENA_PRODUCTS = {
 
 
 def verify():
+    check(DET is None or (DET=="2" and ARENA=="short_state"),"BF16 diagnostic scope")
     if BRIDGE is not None:
         check(ARENA in ("short","short_time","replay"),"bridge scope")
         git(ROOT,"merge-base","--is-ancestor",BRIDGE_REV,sys.argv[1])
@@ -404,11 +406,17 @@ def state_probe(paths,baseline,initial,root):
     rec=128*128*32
     size=rec+8192*3
     states=[]
-    for arm,sha in refs.items():
+    samples={}
+    order=list(refs)
+    for arm in (order+order[::-1] if DET else order):
+        sha=refs[arm]
         with tempfile.TemporaryDirectory(prefix="row-gdn-") as folder:
             work=Path(folder)
-            _,_,_,records=exercise(paths,baseline,initial[:2049],root,screen=arm,dump=work)
-            check(hashlib.sha256(records[0]).hexdigest()==sha,"state observer affected first LP")
+            out,state,layers,records=exercise(paths,baseline,initial[:2049],root,screen=arm,dump=work)
+            observed=hashlib.sha256(records[0]).hexdigest()
+            if not DET:
+                check(observed==sha,"state observer affected first LP")
+            print("state output",arm,out,observed,flush=True)
             hashes=re.findall(r"^0 gdn (\d+) ([a-f0-9]{16})$",(work/"hashes").read_text(),re.M)
             check([int(i) for i,_ in hashes]==list(range(30)),"window zero")
             fields=[]
@@ -422,7 +430,10 @@ def state_probe(paths,baseline,initial,root):
                 x=array.array("f",raw)
                 check(len(x)==size and all(map(math.isfinite,x)),"GDN data")
                 fields.append(x)
-            states.append(fields)
+            trial=(out,state,layers,records,hashes,fields)
+            check(samples.setdefault(arm,trial)==trial,"repeated state or distribution changed")
+            if len(states)<2:
+                states.append(fields)
             print("GDN first hashes",arm,hashes[:4],flush=True)
     for i,(x,y) in enumerate(zip(*states)):
         for name,region in (("recurrent",slice(None,rec)),("conv",slice(rec,None))):
@@ -432,6 +443,10 @@ def state_probe(paths,baseline,initial,root):
             diff=[abs(u-v) for u,v in zip(a,b)]
             print("GDN difference",i,name,sum(d>0 for d in diff),len(a),
                   max(diff),math.hypot(*diff)/norm,flush=True)
+    left,right=(samples[k] for k in order)
+    print("split metrics",divergence(*(distribution(r[3][0],r[0][0]) for r in (left,right))),
+          "GDN mismatch ordinals",[i for i,(x,y) in enumerate(zip(left[4],right[4])) if x!=y],
+          "same result",left==right,flush=True)
     print("ROW STATE PASS",flush=True)
 
 
@@ -548,6 +563,9 @@ def exercise(paths, baseline, initial, root, fingerprint=None,screen=None,bridge
     args, child = options()
     if ARENA=="short_state":
         check(dump and not any(dump.iterdir()),"private state output")
+        check("STRATA_SYCL_BF16_DET" not in child,"unexpected BF16 override")
+        if DET:
+            child["STRATA_SYCL_BF16_DET"]=DET
         child.update(STRATA_STATE_HASH_FILE=str(dump/"hashes"),STRATA_STATE_DUMP=str(dump/"before"))
     if BRIDGE:
         bridge = bridge or ARENA=="replay"
