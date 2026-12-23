@@ -46786,3 +46786,54 @@ no separate shared bucket. Same gates.
 Corrected the written mark counts by summing all ten bins as
 the gate does. Removed 169393832 bytes after reconstructing the
 13b09bb9dc source and matching the original three products.
+
+ea6f12a294 slmjul5m 167438120 bytes SHA256
+2a3c892944ecf9d56da65882fcd4aeccb130e54d77e4210fabc374d366491f7a,
+controller a5c7e192a7 passed. Each process filled 2018 with
+1227 MiB free, 32769 fresh, two windows sent 18027282432 bytes
+each, 1124 refilled, 128 output e44d41050f99, accepted 78/151.
+No timing adoption. PP and TG ms, phase process wall/user/sys us
+
+    23415.8 2615.1 [(pp, 23415791, 20921670, 1968703), (refill, 3, 2, 0), (gap, 82, 60, 22), (tg, 2615068, 15437683, 61800)]
+    23858.1 2688.2 [(pp, 23858109, 20998820, 2079165), (refill, 3, 2, 1), (gap, 91, 67, 23), (tg, 2688240, 15833623, 69251)]
+    23829.5 2616.4 [(pp, 23829516, 20982606, 2009802), (refill, 3, 2, 0), (gap, 91, 67, 24), (tg, 2616364, 15491344, 50603)]
+    23612.6 2687.3 [(pp, 23612644, 21113860, 1970471), (refill, 2, 2, 1), (gap, 84, 62, 22), (tg, 2687304, 15862772, 74006)]
+
+Mean absolute PP difference 1.404%. Per observed process combined
+windows below, ms. First line covered wall, thread CPU, control
+total, queue total. Second line host wall/CPU, third queue,
+both in declared order. Explicit waits include posted work
+through compute_ready and sweep_ready with final flag read.
+The latter includes host validation. All bins reconciled exactly.
+
+    22973.764 21911.896 2.647 22970.764
+    2541.199/1844.230 11.543/9.538 19366.947/19047.997 50.794/49.127 93.246/88.055 693.751/659.113 216.284/213.837
+    223.256 5240.798 1545.473 631.753 5982.498 0.000 15.115 350.441 5878.991 3102.440
+    22959.730 21871.952 2.419 22956.869
+    2507.169/1792.946 12.212/9.007 19395.724/19069.916 49.495/48.478 97.798/92.945 689.608/653.021 207.723/205.639
+    223.189 5233.832 1551.788 631.877 5985.827 0.000 15.111 347.800 5877.526 3089.918
+
+PP outside the two windows 884.34/869.79 ms plus rounding.
+Routing waits alone used 86.9/87.2 percent of measured main
+thread CPU. Total PP process CPU 23.078/22.992 s includes
+other threads and unmeasured regions. Sorting/planning about
+50 ms, post-route queue gap about 350 ms includes runtime
+handling. No GPU-idle inference. Attention about 5.98 s and
+weight upload plus bank preparation about 5.88 s, each far
+larger. Retain the bridge reference and retire this observer
+after matching build and source.
+
+#### Row-v1 paired QK PP screen
+
+Revisit the own G13 exact paired NVFP4 QK (980360 tiles)
+under G25 with guarded ID tails. G12 failure remains unresolved.
+Use 05e4f7efc3 bridge, not clock build, same 2018 summary
+as above. Only change PREFILL_QSA 4 to 5. Keep weighted
+selection, integer PV, TG, placement, automatic exchanges.
+Require Q4QSA reports for all rows. First compare 4/5 fresh
+with copy and state checks including 30 GDN hashes, six
+fields and identical IDs. Then fresh timing 4554, same
+128 IDs, draft counts and transfers as above. Stop on any
+fault. Advance PP if faster in both pairs with lower mean
+TG time or equal. A TG loss requires an independent handoff
+check, not a PP rejection. No defaults without full workloads.
