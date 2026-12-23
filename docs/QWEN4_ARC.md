@@ -45424,3 +45424,10 @@ hashes. Stop on first failure or 1800 s. If passed with fewer requested
 bytes, allow a separate public width comparison. No speed claim from
 the instrumented path. Keep W8192 for deep contexts pending watchdog,
 cancellation and checkpoint testing.
+
+5ae0f6cb8f stopped on W8192 before W16384. The check incorrectly
+assigned all 32768 pre-generation IDs to layer-major PP. With cache 2,
+generate.cpp splits at the final turn token. The plan reports 32764,
+width 8192, chunk 2048, slots and refill 926. Repeat the same diagnostic
+once deriving the split from ID 248045. Require ROWREAD layer [0,32764)
+then verify [32764,32768) and preserve the remaining gates.

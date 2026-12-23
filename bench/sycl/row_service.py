@@ -120,12 +120,14 @@ def turn(session, label, ids, limit, resume, stop=None):
         print(label,"arena",spans,flush=True)
         if ARENA=="wide":
             width={"base":8192,"wider":16384}[label]
-            count=32768//width
+            turn=max(i for i,tok in enumerate(ids) if tok==248045)
+            check(turn==32764,"fixture assistant header")
+            count=(turn+width-1)//width
             kept,_=owners[0]
             check(len(ids)==32769 and copies==count and owners==[(kept,0)]*count
                   and kept+int(plan[0])==1442 and 128<=kept<=516,"width placement")
             check(len(set(spans))==1 and spans[0][0]==1,"width direct path")
-            check(f"Q4 prefill calls=1 begin=0 count=32768 route=layer width={width} chunk=2048 ".encode()
+            check(f"Q4 prefill calls=1 begin=0 count={turn} route=layer width={width} chunk=2048 ".encode()
                   in log,"width dispatch")
             sizes=re.findall(rb"^ROWSWEEP mode=5 layers=40 sent=(\d+) reused=(\d+) allocated=(\d+) valid=1$",log,re.M)
             check(len(sizes)==count and len(set(sizes))==1 and
@@ -173,6 +175,10 @@ def turn(session, label, ids, limit, resume, stop=None):
         check(int(done[14])+resume==len(ids), "read")
         check(extent==[str(len(ids)+len(out)-1).encode()], "decode commit extent")
         visits = re.findall(rb"^ROWREAD (\d+) (\d+) (\w+)$",log,re.M)
+        if ARENA=="wide":
+            print(label,"prefill segments",visits,flush=True)
+            check(visits==[(b"0",b"32764",b"layer"),(b"32764",b"32768",b"verify")],
+                  "cache boundary")
         pos = resume
         for start,end,kind in visits:
             check(int(start)==pos<int(end) and kind in (b"layer",b"verify"), "read interval")
