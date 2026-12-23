@@ -46518,3 +46518,98 @@ eight tail IDs and full state agreement across all three restores.
 Compare prior IDs and target fingerprints for placement drift before
 advancing. Retain existing watchdogs, temporary file cleanup and
 deadlines. Diagnostic only. Keep both generations for this check.
+
+d657c3d1a8 (controller 7c883538a4) passed 32768, 262144 and
+1048576 with bridge 05e4f7efc3. Same inputs, prefix and three
+tail outputs, all six target fields as the prior 1442-slot cases.
+All 30 GDN layer hashes matched within each triple. Direct
+prefix 1088 kept / 930 lent, 17924911104 bytes sent per sweep.
+Tails reused the cut, read 4097, kept 1185, returned 833, direct
+760 runs peak 19 sent 17876424704 vs staged 1082 peak 36 sent
+17259784192. Free 1227 MiB except fresh staged 1M at 1222.
+Snapshots removed. Last token to ROWEND seconds in execution order
+
+    extent sweeps cut bytes SHA256 seconds
+    32768 4 28655 334277972 538f4fdbefb9e437be02afb3f773c838feaab732d387811373f739b9ecb368a5 57.780/66.295/66.571/66.275
+    262144 32 258031 1950920020 8fbee6379fcdef80058ad1d3a167b4cf8037b2a4b8e833a559f98c2c9aaf82d0 521.227/529.424/527.557/527.881
+    1048576 128 1044463 7493692756 70ed0588a6637db46ebab53b5e5f8c9fc324e1db0c5b74360e4e77156ad40f84 2171.418/2148.761/2127.348/2115.470
+
+Execution and recovery only. 1M tail PP excluding refill wall/user/system
+s 60.995/10.037/41.175, 19.118/11.317/7.302, 18.301/8.629/9.541.
+Investigate warm delay separately before attributing to placement.
+The physical fallback comparison is complete. Select ia7jeoky and
+its 16 link inputs as the public reference. Retire the 19 files
+of rcgxe82_ after retrieving 6e6366ec89 and b4455d6cd0
+and checking source reconstruction, linked inputs and ownership.
+Its private FILL gate already retired. No physical FILL claim for
+the replacement.
+
+#### Long PP CPU affinity
+
+During the 1M diagnostic, pidstat 3 s showed main 99.67 percent
+(35.67 user, 64 system), all five expert workers asleep. Host CPU
+0 and workers 1..5 confirmed. Across sweep counters 88 to 90,
+2 ms procfs sampling over 59 s (0.851 observer CPU s) caught 64
+new threads, peak eight, all restricted to CPU 0. Last observed
+schedstat sums 47.3 ms CPU and 176.2 ms runnable delay are partial,
+overlapping, and do not identify functions. Not an attribution
+or speed sample. Copy audit performs 10240 synchronous readbacks
+per sweep. Clean 48c4abb0de-era summary B1 also shows about one
+scheduled PP core and 5.96 TG cores including polling.
+
+Local G25 source shows the async layer-major PLE lookup calls
+gather_batch on a locked table, spawning seven more threads per
+chunk without changing inherited affinity. Build one PP candidate
+from row_pp/ple_build.py, the above selected reference and original
+G25 flags. Inside row-trial async PLE only, allow the child team
+on the existing permitted expert worker CPUs. Preserve host and
+TG placement and all math. No XeStrata inputs. Use the same
+binary off/on after pinning products. First compare fresh summary
+32769, 128 generated, 2018 slots W16384 GDN2 cache 2 as above.
+Require all 16 gather masks single CPU0 vs five excluding CPU0,
+host unchanged, transfers, IDs, six fields, 30 layers and admission.
+Then clean ABBA with masks and validation observers removed.
+Stop on any correctness fault. Require both PP pairs faster with
+TG preserved before further speed checks, otherwise retain the
+finding only. Retire the extra build after comparison.
+
+15d0184025 prefill-only build km391jif, 167438128 bytes
+d633b51ae0235cff5bc5492baa84564ce81ad5947d61ba8e2a598c8ec268d5fe.
+Prior retirement complete under the measurement lock, 177088873
+bytes in 19 files, 6e6366ec89 generated sources reconstructed
+and matched with b4455d6cd0 manifest and recipe. Keep the PP
+candidate through the two audits and four fresh timing processes
+only. Require 78/151 accepted, original 128 IDs, cold read and
+no changed initial owners for all samples. A 128-token screen
+does not qualify TG. Ordinary extract-moves-from-video scored
+0 after AgentTimeoutError in 2061.982392 seconds, 41 requests,
+1123598/1157232 reused, 33634 read in 113741.3 ms, 49735
+generated in 909091.7 ms, 26926/33935 accepted.
+
+ad4df7af18 completed all six processes on 15d0184025. Each
+had 1227 MiB free, 32769 fresh, two sweeps of 18027282432 B,
+1124 slots returned, original e44d41050f99 IDs, 128 output
+and 78/151. Audit A/B PP 37622.3/37720.9 ms, TG 2679.4/2663.6 ms.
+All 16 PLE submitters allowed only CPU0 in A and all five
+worker CPUs excluding CPU0 in B. This checks eligibility, not
+actual concurrent occupancy. Both kept CPU0 for the host. Six
+fields and 30 GDN hashes identical. Fresh timing samples
+
+    arm pp_ms tg_ms   PP wall/user/sys  refill  gap    TG wall/user/sys (us)
+    A 22913.9 2628.1 22913900/21040441/1942386 3/2/1 122/90/31 2628057/15483873/94504
+    B 22928.5 4304.4 22928533/21100455/1974780 3/2/0 103/1139/409 4304356/19682984/75945
+    B 23059.0 2606.9 23058969/21131068/2011192 2/1/1 96/5097/0 2606940/15452153/56579
+    A 22886.2 2624.3 22886187/20999670/1930652 3/2/1 92/68/24 2624351/15529452/64370
+
+PP +14.6 and +172.8 ms. Failed both speed pairs. No benefit
+shown from widening PLE placement. First B TG took 4.3044 s
+at 4.59 scheduled cores vs about 5.93 in the other three.
+No causal assignment without runnable delay and load data.
+Do not adopt. Keep ia7jeoky. Retire km391jif and its temporary
+controller after original recipe and manifest checks. Next separate
+queue waits from routing and submission CPU time in long PP.
+No general claim of CPU or GPU saturation.
+
+Retired all three km391jif files (169382355 bytes) under lock after
+matching the 15d0184025 recipe and reconstruction, ad4df7af18
+manifest and live inputs. Restored the d657c3d1a8 controller.
