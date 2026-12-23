@@ -130,9 +130,12 @@ def turn(session, label, ids, limit, resume, stop=None):
             check(f"Q4 prefill calls=1 begin=0 count={turn} route=layer width={width} chunk=2048 ".encode()
                   in log,"width dispatch")
             sizes=re.findall(rb"^ROWSWEEP mode=5 layers=40 sent=(\d+) reused=(\d+) allocated=(\d+) valid=1$",log,re.M)
-            check(len(sizes)==count and len(set(sizes))==1 and
+            print(label,"sweeps",sizes,flush=True)
+            check(len(sizes)==count and len({r[:2] for r in sizes})==1 and
                   sum(map(int,sizes[0][:2]))==19524485120,"window traffic")
-            print(label,"per sweep",sizes[0],flush=True)
+            # Sweep::bank has one 2368-byte Token per actual input row.
+            fixed={int(r[2])-2368*min(width,turn-i*width) for i,r in enumerate(sizes)}
+            check(len(fixed)==1 and min(fixed)>0,"window allocation")
         if label in ("staged","direct","fallback"):
             kept,loan = {8193:(516,926),4097:(612,830)}[len(ids)]
             check(plan==(str(loan).encode(),)*2 and owners==[(kept,0)],"screen placement")

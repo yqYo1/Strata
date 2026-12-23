@@ -45431,3 +45431,11 @@ generate.cpp splits at the final turn token. The plan reports 32764,
 width 8192, chunk 2048, slots and refill 926. Repeat the same diagnostic
 once deriving the split from ID 248045. Require ROWREAD layer [0,32764)
 then verify [32764,32768) and preserve the remaining gates.
+
+aa613e6b16 stopped on W8192 after confirming the plan. The traffic
+test also required identical total allocation including the per-row
+bank, incompatible with the final four-row deficit (2368 bytes per
+Token in qwen4_row_prefill.hpp). Individual sizes were not captured.
+Repeat once printing sweeps, checking constant sent and reused bytes
+and separately requiring a constant allocation after subtracting the
+actual bank extent. Keep all other conditions.
