@@ -45409,3 +45409,18 @@ if tested. Verify original resident slots separately. Prioritize W16384,
 which preserves the periodic checkpoint opportunity. W32768 dynamic
 stage sizing requires capacity guards, PLE chunk preservation and a
 solution for skipped STOP and checkpoint boundaries.
+
+#### Direct W16384 diagnostic
+
+The four W8192 sweeps request 74149429248 expert bytes. At 6.49 GB/s
+that alone represents 11.43 s of transfer service before overlap.
+Compare W8192 then W16384 once using row_service.py wide with the same
+verified 5c9d232d60 build, direct PP on, 1M and 2048 subchunks,
+initial 32769 native summary IDs, two outputs, independent processes.
+Require four then two sweeps, direct throughout, unchanged owner prefix
+within each arm, retained plus refilled 1442, copy oracle on all layers,
+full CPU and decode accounting, equal IDs and state including 30 GDN
+hashes. Stop on first failure or 1800 s. If passed with fewer requested
+bytes, allow a separate public width comparison. No speed claim from
+the instrumented path. Keep W8192 for deep contexts pending watchdog,
+cancellation and checkpoint testing.

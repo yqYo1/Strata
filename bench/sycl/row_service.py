@@ -46,7 +46,7 @@ def verify():
         context.verify()
     else:
         entry = HERE/"row_http.py" if ARENA in ("http","probe","edge","pin","long") else Path(__file__)
-        check(ARENA in ("screen","replay","http","probe","edge","pin","long") and ARENA_PRODUCTS and
+        check(ARENA in ("wide","screen","replay","http","probe","edge","pin","long") and ARENA_PRODUCTS and
               "STRATA_ROW_SERVICE_SMOKE" not in os.environ and Path(sys.argv[0]).resolve()==entry.resolve(),
               "unverified arena worker")
         route.inputs()
@@ -118,6 +118,19 @@ def turn(session, label, ids, limit, resume, stop=None):
     if ARENA:
         spans = [tuple(map(int,rec)) for rec in re.findall(rb"^ROWPPARENA (\d+) (\d+) (\d+)$",log,re.M)]
         print(label,"arena",spans,flush=True)
+        if ARENA=="wide":
+            width={"base":8192,"wider":16384}[label]
+            count=32768//width
+            kept,_=owners[0]
+            check(len(ids)==32769 and copies==count and owners==[(kept,0)]*count
+                  and kept+int(plan[0])==1442 and 128<=kept<=516,"width placement")
+            check(len(set(spans))==1 and spans[0][0]==1,"width direct path")
+            check(f"Q4 prefill calls=1 begin=0 count=32768 route=layer width={width} chunk=2048 ".encode()
+                  in log,"width dispatch")
+            sizes=re.findall(rb"^ROWSWEEP mode=5 layers=40 sent=(\d+) reused=(\d+) allocated=(\d+) valid=1$",log,re.M)
+            check(len(sizes)==count and len(set(sizes))==1 and
+                  sum(map(int,sizes[0][:2]))==19524485120,"window traffic")
+            print(label,"per sweep",sizes[0],flush=True)
         if label in ("staged","direct","fallback"):
             kept,loan = {8193:(516,926),4097:(612,830)}[len(ids)]
             check(plan==(str(loan).encode(),)*2 and owners==[(kept,0)],"screen placement")
@@ -218,6 +231,12 @@ def run():
     check(len(root)==32769,"STOP fixture including initial ID")
     initial = list(map(int,route.request().splitlines()[0].split()[-1].split(b",")))
     check(len(initial)==32769,"summary fixture")
+    if ARENA=="wide":
+        control=exercise(paths,baseline,initial,root,screen="base")
+        candidate=exercise(paths,baseline,initial,root,screen="wider")
+        check(control==candidate,"window changed output or state")
+        print("ROW WINDOW PASS",flush=True)
+        return
     if ARENA=="screen":
         for length,label in ((8193,"direct"),(4097,"fallback")):
             control=exercise(paths,baseline,initial[:length],root,screen="staged")
@@ -240,6 +259,8 @@ def exercise(paths, baseline, initial, root, fingerprint=None,screen=None):
     args, child = options()
     if ARENA:
         child["STRATA_ROW_PP_ARENA"]="0" if screen=="staged" else "1"
+    if screen=="wider":
+        child["STRATA_QWEN4_LM_MAX_W"]="16384"
     if fingerprint is None:
         # Ordinary four-cell KV page hashing alone can exceed 60 s at 32K.
         child["STRATA_WATCHDOG_S"] = "150"
