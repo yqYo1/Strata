@@ -46279,3 +46279,11 @@ transfer volume, refill and cold rank predictions. These counters
 check aggregate placement. They do not independently read each owner.
 If successful compare clean PP and TG separately in a later series.
 No speed selection on these three diagnostic samples.
+
+f301af838f stopped at control. HTTP Summary had 32769 read, 2075
+generated, 1170/1917 and matching hashes, 23212.6/34667.2 ms,
+two 351/17 windows, 1120 refilled. The audit expected the raw GEN
+32768 layer count and rejected the actual cached HTTP segment of
+32765. See generate.cpp 12450–12504 for the turn checkpoint split.
+Require exactly 32765 for this HTTP fixture and still 32769 total.
+Repeat the entire pilot from control with all other gates unchanged.

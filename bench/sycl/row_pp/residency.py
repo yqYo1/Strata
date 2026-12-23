@@ -83,7 +83,7 @@ def audit_http(path, budget, bridge, data, runs):
     boundary, = records(rb"^Q4 loan first=(\d+) end=(\d+) slots=(\d+) bytes=(\d+) need=(\d+)$")
     reports = records(rb"^ROWBRIDGE (\d+) (\d+)$")
     traffic = records(rb"^ROWSWEEP mode=5 layers=40 sent=(\d+) reused=(\d+) allocated=\d+ valid=1$")
-    refill, = records(rb"^Q4 prefill calls=1 begin=0 count=32768 route=layer width=16384 "
+    refill, = records(rb"^Q4 prefill calls=1 begin=0 count=32765 route=layer width=16384 "
                       rb"chunk=2048 slots=(\d+) capacity=(\d+) refilled=(\d+)$")
     print("cold", budget, filled, int(free), boundary, reports, traffic, refill, flush=True)
     require(filled == (slots, slots) and int(free) >= 1152, "cold admission")
