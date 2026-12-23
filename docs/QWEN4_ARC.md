@@ -45270,3 +45270,31 @@ refused 1048568 with HTTP 400 and read 32769 cold with four direct
 windows. The controller wrongly compared read + reused to 1048567
 even on probe. No repeat or edge admission. Correct the sum to the
 requested size. Repeat probe once then edge if passed, same criteria.
+
+4914ceeab4 passed probe and edge. Both on 5c9d232d60
+bfa1c3ca3e4c8a1ac8169faa6eee2978d77a136842cf3a97bba0a5fd29efffce
+and G25 plus patch 09. Public token counting returned exactly 1048568
+for the no-room probe, HTTP 400 with no admitted generation. No fresh
+kernel fault. Both pairs returned the same message within each pair,
+one generated token, length finish, API and worker counters matched.
+
+| Worker | Input | Reused | Fresh | Cumulative process CPU s | Direct sweeps |
+|---|---:|---:|---:|---:|---:|
+|3645768|32769|0|32769|67.45|4|
+|3645768|32769|32765|4|67.96|0|
+|3651044|1048567|0|1048567|1581.21|128|
+|3651044|1048567|1048563|4|1581.94|0|
+
+All direct windows had 529 runs, peak 19. This verifies the public
+1M configuration including its eight reserved cells. It does not
+test generation into those reserved cells or a full 262144-token
+reasoning pass. Retain the candidate for the paired HTTP controls
+and the ordinary reference for rollback. Next pin the template-adjusted
+32769 inputs and check actual independent budgets through the API and Pi.
+HTTP controller remains on feature/sycl with the G25-specific patch.
+
+Separate idle survey 159ce6fca6, caffe-cifar-10 AgentTimeoutError,
+1263.887 s including 8.392 s verification, reward zero. 31 calls,
+415983 input, 407891 reused (98.05%), 8092 fresh at 115.79 tok/s,
+14141 generated at 54.38 tok/s, 8076/10654 drafts accepted (75.80%).
+Final worker CPU sample 1507.80 s. No retries.
