@@ -46447,3 +46447,23 @@ no trial exceptions. Cumulative 9 points after 16 eligible tasks.
     constraints-scheduling 109.718755 4 16745 12805 3940 11483.9 2010 30528.6 1346/1673
     count-dataset-tokens 234.432809 17 221830 203082 18748 48552.4 4636 84854.9 2803/3648
     custom-memory-heap-crash 571.270338 22 412607 394575 18032 68067.6 19889 370542.9 10627/13742
+
+#### Short PP split with native dense kernels
+
+Final comparison on 5c9d232d60 before retiring the old arena control.
+Repeat short_state on the unchanged raw 2049 fixture with DET=2,
+TC1024/512/512/1024, then that same order with STRATA_ROW_STATE_DENSE=1.
+Verify both original 03f2186a2d control distribution digests. Same
+copy, owner, state, duplicate and LP gates. Stop on first failure.
+Niko G25 gemm.dp.cpp 835 and 1114 route native FP16 GEMMs through
+gemm_run. With STRATA_SYCL_BF16_DET=2 the aligned BF16 projections
+take their fixed path. STRATA_DENSE_XMX=1 replaces remaining gemm_run
+products with the existing xmxd::gemm_tn implementation in G25
+xmx_dense_gemm.dp.cpp (source lineage 736378524, 1109ad7b3,
+c5b43d08a, no imported code). This comparison tests a group of
+projections. Do not infer individual kernel dispatch from flags.
+Compare hashes, raw recurrent/conv states and full first distribution
+across shapes. Exact GDN and LP equality would resolve this fixture
+only. No timing, quality selection or decode change. Afterward retire
+the old executable, sweep object and duplicate usage replay on verified
+recovery. Retain the 16 shared bridge inputs.

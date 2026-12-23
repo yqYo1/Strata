@@ -21,6 +21,7 @@ from row_context import LOCK, ROOT, SOURCE, check, digest, git, route
 
 ARENA = os.environ.get("STRATA_ROW_SERVICE_ARENA")
 DET = os.environ.get("STRATA_ROW_STATE_DET")
+DENSE = os.environ.get("STRATA_ROW_STATE_DENSE")
 BRIDGE = os.environ.get("STRATA_ROW_BRIDGE_DIR")
 BRIDGE_REV = "05e4f7efc351a33427a41e652ea0cdb52a8551eb"
 PRIOR_LAYER = {
@@ -63,6 +64,7 @@ ARENA_PRODUCTS = {
 
 def verify():
     check(DET is None or (DET=="2" and ARENA=="short_state"),"BF16 diagnostic scope")
+    check(DENSE is None or (DENSE=="1" and DET=="2" and not BRIDGE),"dense state scope")
     if ARENA=="deep":
         check(BRIDGE and os.environ.get("STRATA_ROW_EXTENT") in ("32768","262144","1048576"),
               "deep scope")
@@ -433,6 +435,10 @@ def state_probe(paths,baseline,initial,root):
             observed=hashlib.sha256(records[0]).hexdigest()
             if not DET:
                 check(observed==sha,"state observer affected first LP")
+            elif not DENSE:
+                expected={"512/1024":"3dff63d81628163675413463f0f5efbc7784f33ebc0ab13e53795b62b0d0e9dc",
+                          "512/512":"ed89f7caf0fad6970a2909cd3c3766e04f3076c6bd1cb746d961148f20dcf0ba"}
+                check(observed==expected[arm],"fixed BF16 control")
             print("state output",arm,out,observed,flush=True)
             hashes=re.findall(r"^0 gdn (\d+) ([a-f0-9]{16})$",(work/"hashes").read_text(),re.M)
             check([int(i) for i,_ in hashes]==list(range(30)),"window zero")
@@ -623,6 +629,9 @@ def exercise(paths, baseline, initial, root, fingerprint=None,screen=None,bridge
         check("STRATA_SYCL_BF16_DET" not in child,"unexpected BF16 override")
         if DET:
             child["STRATA_SYCL_BF16_DET"]=DET
+        check(not any(key.startswith("STRATA_DENSE_") for key in child),"dense override")
+        if DENSE:
+            child["STRATA_DENSE_XMX"]="1"
         child.update(STRATA_STATE_HASH_FILE=str(dump/"hashes"),STRATA_STATE_DUMP=str(dump/"before"))
     if BRIDGE:
         bridge = bridge or ARENA=="replay"
