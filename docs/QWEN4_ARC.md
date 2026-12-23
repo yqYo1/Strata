@@ -45659,3 +45659,259 @@ Separate 58f58e2e97 survey cobol-modernization scored 0 on agent
 timeout (959.066 s). 18 requests, 354505/369039 reused (96.06%),
 14534 read at 281.22 tokens/s, 55451 output at 64.24 tokens/s,
 35162/41496 accepted (84.74%). 4 points after 10 of 77 eligible.
+
+#### Short PP dispatch screen
+
+After the 103-turn Pi session, test the existing admission lever before
+building a one-chunk kernel. Same 5c9d232d60 binary, row_service.py
+STRATA_ROW_SERVICE_ARENA=short, GDN2, W16384, cache2, 1M, automatic
+exchange, process CPU, first use each process. Change only --prefill
+2048 vs 512. G25 checks this threshold at lend and read, but selects
+layer-major subchunks independently by halving 2048 until below the
+segment length. The two arms are diagnostics for a future internal
+choice. No per-task launch changes for production.
+
+Use the existing summary prefixes, rows plus one input ID, two-token
+readiness only. In order, 512 and 2049 require unchanged routes and
+identical output and state, then 1550 (pilot first input), 513, 1024,
+2048 require verify vs layer. One pair each, stop on first failed
+protocol, dispatch, bytes, ownership, state extent or control equality.
+Require every layer-major sweep to validate the expert bytes and
+return every borrowed slot, no loans on verify. Record changed-route
+outputs and hashes for numerical investigation. The paths use different
+accumulation and activation precision. Neither parity nor speed is
+assumed. These audit timings include copy checks and cannot establish
+a speed benefit. Only after passing, compare clean PP separately.
+
+055c6328eb passed all six dispatch pairs. Cold audited PP ms,
+output SHA prefix, target hashes (GDN, PLE, tail, pooled, KV) and
+final PLE pair after the arm, output count and input count.
+
+    2048 2 513 5525.4 f1683c75747e c176ee52abcf3b9b d28df6709377a319 0efb891cb3173486 9e4ce97053cf5857 37f4d2a88cc80289 8412,16946
+    512 2 513 5572.8 f1683c75747e c176ee52abcf3b9b d28df6709377a319 0efb891cb3173486 9e4ce97053cf5857 37f4d2a88cc80289 8412,16946
+    2048 2 2050 12865.7 fa4ef1568597 2289a4b34fb4e889 a69a573bcafce1f5 3a6bee1686c539f1 f0598e52fa427fd4 2a13bce2e06c944e 958,1510
+    512 2 2050 12951.3 fa4ef1568597 2289a4b34fb4e889 a69a573bcafce1f5 3a6bee1686c539f1 f0598e52fa427fd4 2a13bce2e06c944e 958,1510
+    2048 1 1551 17323.6 94d900ff08ca 033563a4aa0debe8 d44ff454f5a98105 a2741329a7f54831 159ae392b434e987 2e889f96d733bfe7 1032,361
+    512 1 1551 12576.3 94d900ff08ca ba8319dbd4d93b1c c98b5998bf0aaed3 c8955b5ea5b22988 c010669119c8f451 7aac770bd80ec494 1032,361
+    2048 2 514 5544.6 e3fae409489a 3f71b13e407c4fba 26f414a7229133bc de34fd1a59dfe5bd 9e4ce97053cf5857 94c8514e0d3dced4 11198,6251
+    512 2 514 12014.8 e3fae409489a 7136e3338dd20753 f8cdd06be285805e 8095de83dff6e83a fb47fb96eba317d2 6176afd804bbead0 11198,6251
+    2048 2 1025 11281.6 b5af7a6843a7 ddae49e0363017e2 f079e2cd8d534324 9b34907e00760e57 b6f1d14c96daacea a2d39e8d0f482b9f 72626,697
+    512 2 1025 12324.3 b5af7a6843a7 2aa1bfb512b240e0 889db5316f5a69d8 a007f9a4b372caf4 8d5c61399c8da3a7 902b3ac128b53dc9 72626,697
+    2048 2 2049 22868.4 3d2457a54b2b 89e44b8c3a1bbd6b 7e26464864afcd9b fabd2007a0d45ab7 c9696aeafa73c3bb 4a357eee7e6f2a43 524,14
+    512 2 2049 12728.5 4df8e9bd77ed 72288bb9d7d7f1f6 6c215eb576700635 776ddad88657e9b7 278d4013b1c96ff8 81ac2fe7321cd99f 524,381
+
+No change at 512/2049 rows. All switched states differ. Only the
+2048-row pair changed emitted IDs. Layer runs all used staging
+(peak 23 at 2049, 26 on the four switched inputs). Every sweep
+verified 19524485120 bytes, with all lent slots refilled. Do not
+compare these times to normal traffic without removing copy checks.
+
+Next short_lp on the same 2049 IDs. Keep audits and logprobs=20.
+Run 2048, 512, 512 forced back to verify via --short-read 2048,
+then 512 again. Require identical first ID 524, finite and ordered
+top twenty, exact repeated route output, state and LPs. Stop on
+failure. Compare probability margins after the shared ID to isolate
+route effects from the changed launch threshold. This cannot certify
+the accuracy of either route.
+
+Separate 58f58e2e97 code-from-image score 0 after agent timeout,
+1264.546 s, 29 requests, 937621/997942 reused, 60321 read at 585.31,
+81078 output at 74.83, 56032/64069 accepted. 4 points after 11 of 77.
+
+Before launching fd4997bc86, checking the emitted SHA against the
+PLE pair disproved the assumed shared first output. PLE history
+contains committed inputs and excludes the final generated ID.
+Supersede the ID 524 check with exact reproduction of each original
+output SHA. Compare distributions only through the first divergence
+inclusive. Keep every other short_lp gate.
+
+2dbf20a211 short_lp passed. Verify and forced verify emitted 14,
+26189. Both layer runs emitted 381, 1916. The first distributions
+already disagree. Verify log probabilities for 14, 381 were -1.886901
+and -4.549422, layer -3.345032 and -2.696030. Top-two margins were
+1.394136 and 0.437517 respectively. Within each route the two output
+IDs, both top-20 records at printed precision, 30 recurrent hashes and
+full target hashes repeated exactly. The threshold by itself is not
+the cause. Do not attribute this scale of divergence to a final near
+tie. The first divergent internal step and quality relative to teacher
+remain open. No default change.
+
+Timing diagnostic short_time on the same executable and settings,
+2048/512/512/2048 independent processes. Remove copies of audit data,
+state hashes, LP, validation layer and per-window traces. Keep phase
+CPU and ROWREAD boundary markers. Compare fresh 1550 rows first,
+then subsequent 513, 1024 and 2048 rows with distinct first IDs
+50018, 50019, 50020 for zero reuse without disabling cache.
+Require original first-request EOS, repeated outputs per arm, full
+reads, dispatch, refill and process timing checks. Stop on first error.
+For each size require both paired reductions to advance its latency
+candidate. No quality, end-to-end TG or adoption claim.
+
+#### PP span packing host gate
+
+Four short layer inputs above exceeded the measured 19-copy limit.
+Main wrote bench/sycl/row_pp from the local row-v1 layout, using the
+internal-gap observation in advisor span-cost-22. No external engine
+source. For the same stride within a layer, copying the smallest
+internal gaps until at most 19 runs remain minimizes added bytes.
+The first and last transfers need no extension. The extra copies use
+only the pre-existing layer slab. Never change physical slot ownership
+or decode pointers. Test this host algorithm independently before
+any engine build. Keep both existing row binaries unchanged.
+
+Run /usr/bin/python3 -IB bench/sycl/row_pp/check.py HEAD_SHA under
+the owned lock after short_time. The standalone temporary executable
+is for this run alone. Require no UBSan errors, valid exact expert
+address maps and minimum copy counts against a position-based DP for
+all/missing/alternating, 10000 deterministic random layouts and 7
+measured STRP prefixes x 40 layers. Confirm recorded run counts and
+peaks. Reject any mismatch. Report extra requested bytes, without
+assuming PCIe throughput or claiming an engine speedup.
+
+e3cdc3ef0a host preflight stopped before compilation. dpkg-query
+emits libc6-dev:amd64 and libstdc++-13-dev:amd64. Correct those
+exact package names and repeat the same host gate. No hash or
+version changes. The separate short_time trial at e3cdc3ef0a
+completed using the unmodified 783b81a959 comparison inputs.
+
+#### Short timing results e3cdc3ef0a
+
+All controls passed. Columns are threshold, fresh rows excluding
+final input ID, route, PP ms including refill, refill us, user+system
+CPU us, slots refilled and generated IDs. Each 1550 is first use.
+
+    2048 1550 verify 17024.9 19 101107039 0 [248044]
+    2048 513 verify 5123.1 2 30522168 0 [6251, 1]
+    2048 1024 verify 10463.9 2 62325627 0 [697, 765]
+    2048 2048 verify 21060.7 3 125401134 0 [958, 279]
+    512 1550 layer 6534.5 246804 6493944 673 [248044]
+    512 513 layer 5892.9 220499 5912271 600 [6251, 1]
+    512 1024 layer 6293.8 226265 6306950 612 [697, 765]
+    512 2048 layer 6618.9 252138 6662475 685 [958, 279]
+    512 1550 layer 6540.7 247738 6482139 673 [248044]
+    512 513 layer 5864.9 220586 5920698 600 [6251, 1]
+    512 1024 layer 6225.3 224716 6278368 612 [697, 765]
+    512 2048 layer 6603.1 251628 6649975 685 [958, 279]
+    2048 1550 verify 16932.0 4 100678758 0 [248044]
+    2048 513 verify 5137.6 3 30605902 0 [6251, 1]
+    2048 1024 verify 10517.4 2 62574723 0 [697, 765]
+    2048 2048 verify 21110.2 2 125656278 0 [958, 279]
+
+Both pairs improved at 1024, 1550 and 2048, both lost at 513.
+Retain verify at the low end. The changed first IDs make these
+subsequent probes different from the audited prefixes above. Preserve
+the unresolved distribution change. No default selection yet.
+
+e5fb38a1c6 host gate passed with UBSan, all 10283 layouts and exact
+agreement on current run counts. Temporary 57280 B product SHA256
+e116d11a6492463873346048131d9528abd87af98fe5348a9ab673cf6537d0f5
+retired after the test. Kept, original spans/peak, new spans, extra
+experts and bytes requested from host across 40 layers:
+
+    516 529 19 529 0 0
+    612 617 23 607 10 19394560
+    661 660 23 647 13 25212928
+    757 738 26 688 50 96972800
+    769 749 26 695 54 104730624
+    830 801 26 722 79 152954880
+    842 808 26 726 82 158511104
+
+#### Direct arena bridge comparison
+
+PP only. Recompile the private sweep.cpp from 5c9d232d60 with
+bench/sycl/row_pp/build.py and the checked PP planner in bind_cache.
+No change to shared headers, class definitions or compile macros.
+All other objects and link order from the original arena build.
+Use the verified 19-product 7fztcr0e directory as both link input
+and unmodified reference. Preserve the older 6e6366ec89 physical
+context fallback for regression/restore. Temporary third generation
+only for the comparison below. Retire the candidate after comparison
+or replace the PP reference on qualification, before any further
+candidate build. No changes to the current launch defaults.
+
+Pin all three products before execution. Compare bridge off and on
+with the same binary at threshold 512, audited 1550, 513, 1024,
+2048, 2049 and 8192 rows. Validate every slot's bytes including
+bypassed residents, observed span counts, exact state, emitted IDs,
+full loan return and previous unmodified route hashes where available.
+Stop on first failure. If passed use short_time ABBA holding 512
+fixed for bridge off/on. Require both pairs faster by length and
+unchanged outputs. Validate auto swap/STOP/reloan and full context
+before considering adoption.
+
+Separate ordinary survey compile-compcert reward 1, 1686.319 s,
+43 requests, 445785/454617 reused, 8832 read at 103.63 tokens/s,
+16084 generated at 57.51, 9271/12003 accepted. 5 points after 12.
+
+05e4f7efc3 built /tmp/strata-row-bridge-ia7jeoky. Three products
+pinned individually in row_service.py. Use STRATA_ROW_BRIDGE_DIR
+for both short and short_time in that order with the original
+STRATA_ROW_OBSERVER as the verified link reference. In the audit,
+recheck original hashes at available precision, require all target
+fields and layer hashes equal across the pair and check the full
+direct path at 8192. In short_time use the same distinct first IDs as
+the earlier diagnostic and require every output pair equal.
+
+### Bounded PP transfers on short requests
+
+5e4a9418a2 controller, 05e4f7efc3 build. ROW BRIDGE PASS for all
+six independent off/on pairs in the committed order. With 512 as
+the prefill argument the 1550/513/1024/2048/2049/8192 row span
+totals changed from 749/808/801/738/660/529 to 695/726/722/688/647/529.
+Peak 19 on every candidate. Each sweep checked 19524485120 bytes
+against the mapped file and checked bypassed slots separately.
+Outputs, six state fields and 30 layer hashes matched within pairs.
+
+ROW SHORT TIMING PASS, fresh workers A B B A, first ID different
+on each turn to force zero reuse with prompt cache enabled. Columns
+after layer are prompt ms, refill us, PP process CPU us, loan slots
+and output IDs (see short_time for the exact source of each field).
+    bridge enabled False
+    short timing 512 1550 layer 6529.4 247057 6499179 673 [248044]
+    short timing 512 513 layer 5885.3 219966 5942818 600 [6251, 1]
+    short timing 512 1024 layer 6276.6 225786 6289980 612 [697, 765]
+    short timing 512 2048 layer 6624.9 251730 6622919 685 [958, 279]
+    bridge enabled True
+    short timing 512 1550 layer 4224.7 245113 4179234 673 [248044]
+    short timing 512 513 layer 3657.5 217904 3716495 600 [6251, 1]
+    short timing 512 1024 layer 3844.2 222074 3898586 612 [697, 765]
+    short timing 512 2048 layer 4409.4 248768 4427060 685 [958, 279]
+    bridge enabled True
+    short timing 512 1550 layer 4207.8 244646 4172052 673 [248044]
+    short timing 512 513 layer 3689.9 218592 3700391 600 [6251, 1]
+    short timing 512 1024 layer 3848.6 222914 3896808 612 [697, 765]
+    short timing 512 2048 layer 4448.7 248966 4425681 685 [958, 279]
+    bridge enabled False
+    short timing 512 1550 layer 6526.4 246754 6496098 673 [248044]
+    short timing 512 513 layer 5893.1 220778 5926003 600 [6251, 1]
+    short timing 512 1024 layer 6234.3 226632 6290553 612 [697, 765]
+    short timing 512 2048 layer 6604.6 253361 6653700 685 [958, 279]
+
+Both matched pairs faster at each size, outputs unchanged. Mean
+prompt ms fell 6527.9 to 4216.25, 5889.2 to 3673.7, 6255.45 to
+3846.4 and 6614.75 to 4429.05. This isolates avoiding staging
+with identical layer math. No threshold adoption given the separate
+2048 verify vs layer discrepancy. No sustained TG or client TTFT
+inference from these two-token probes.
+
+Next replay scope for this binary with bridge directory set only.
+Use V1 with a 4096-row continuation after 128 generated tokens to
+exercise a fragmented changed-owner prefix. Require actual bridging
+on continuation, direct spans and byte checks on every window,
+automatic exchanges, decode and PP cancellation, checkpoint recovery
+and equality to fresh reference. Stop on first failure. Preserve
+original replay without the directory. Physical 1M and subsequent
+production comparisons remain open before replacing the parent.
+
+450f3680ad bridge replay ROW SERVICE PASS. 32769 IDs, 128 output,
+12 table publications. Continuation reused 32896 and read 4097,
+77 changed of 612 kept. Additional 7757824 bytes, 612 spans
+with peak 19, 830 lent and returned. Decode STOP after 37 IDs.
+PP STOP at 16384 without output. Reused exactly 16384 on the
+24577-ID branch with 78 changed of 516 kept. All 11 windows used
+direct transfers and passed byte checks. Eight output IDs (digest
+0cab92d157ca5e1560baf66df5b1c358fb7a708f8b70903811fa34e43a0c5677),
+six target fields and 30 layer hashes matched fresh replay.
+Diagnostic only. Retain the three products in
+/tmp/strata-row-bridge-ia7jeoky for physical context comparison
+against the arena parent before retiring either generation.
