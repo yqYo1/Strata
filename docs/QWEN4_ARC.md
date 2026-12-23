@@ -45915,3 +45915,115 @@ six target fields and 30 layer hashes matched fresh replay.
 Diagnostic only. Retain the three products in
 /tmp/strata-row-bridge-ia7jeoky for physical context comparison
 against the arena parent before retiring either generation.
+
+### Short PP full-vocabulary diagnostic
+
+Isolate a numerical risk in switching the 2048-row prefix from
+21085 ms verify to the faster layer path. Use the 5c9d232d60
+arena parent, no bridge, short_dist with the unchanged first 2049
+summary IDs and 2 outputs as in short_lp. Fresh processes in order
+verify, layer TC1024, TC512, TC512, TC1024. Only the subchunk cap
+changes within layer. Check actual dispatch, full loan return and
+expert readbacks. Require the two existing controls to reproduce
+their IDs and first top LP, and both repeated pairs to reproduce
+output, state and full LP bytes. Stop on any failure.
+
+Use the native allowed list covering all 248320 IDs. Require every
+ID once including the separately returned chosen ID, finite log
+probabilities, greedy choice and unit mass within 6e-7 for printed
+six-place logs. After renormalization report both KL directions,
+JS in nats, total variation and held-out next ID LP at the first
+generation step only. Check metric order on an analytical pair.
+Discard LP arrays at exit. Equal layer runs across shapes would
+narrow the discrepancy to route differences not explained by this
+split. Any shape drift needs separate investigation. One position
+does not qualify quality, identify the correct route or substitute
+for teacher evaluation. No timing or adoption decision.
+
+2ce985a7ea ROW DISTRIBUTION PASS, repeat LP bytes and state exact.
+Observed ID 958 followed the prefix in the input file. First output
+pairs and log probability of 958 at position 2049 (zero based)
+were verify [14,26189] -6.316787, layer TC1024 [381,1916] -5.566078,
+layer TC512 [635,18987] -5.806714. KL forward/reverse, JS, TV:
+
+    distance 2048 512/1024 (0.32881418660146483, 0.3119839516709479, 0.07448047471158212, 0.3086697293868613) GDN changed 30
+    distance 2048 512/512 (0.39217358206174846, 0.281027656670131, 0.07396206049130494, 0.27521445720511517) GDN changed 30
+    distance 512/1024 512/512 (0.15572696356187765, 0.16497502247709636, 0.038711692789461113, 0.2305789513598246) GDN changed 30
+
+The same algorithm at two subchunk sizes already differs. This
+does not identify the more accurate route. Next short_state uses
+the same two layer cases TC1024 then TC512 once each. Require
+identical first distribution SHA to the previous trial and validate
+the four temporary FP32 files against window zero FNV and geometry.
+Compare 524288 recurrent and 24576 convolution elements per GDN
+ordinal before generation by changed count, max absolute and relative
+L2 against TC1024. Stop on failure and delete temporary dumps on
+scope exit. A convolution difference at ordinal zero already implicates
+the input projection or earlier work, independently of recurrence.
+No threshold change.
+
+Ordinary Q4_K_M configure-git-webserver reward 1 after 220.541 s,
+10 requests, 27713/30154 reused, 2441 read in 14892.1 ms, 2257
+generated in 42213.3 ms, draft 1229/1676. Six points after 13.
+
+7ce7fea3b4 short_state passed with both prior distribution digests.
+Changed values, count, max absolute, relative L2 at window zero:
+
+    GDN first hashes 512/1024 [('0', '5d4e3734653e93e2'), ('1', 'e45d1ec8fcaf818d'), ('2', '7f4eeeac018c122f'), ('3', '48f0b83a743d0118')]
+    GDN first hashes 512/512 [('0', 'bf72f4d93425df79'), ('1', '71338f9cfa908bd3'), ('2', '5d6a05dbf84785e6'), ('3', '17926a9a1ed41edf')]
+    GDN difference 0 recurrent 214245 524288 4.109647125005722e-05 2.46911081896083e-05
+    GDN difference 0 conv 0 24576 0.0 0.0
+    GDN difference 1 recurrent 524278 524288 0.0002901926636695862 0.0009992386830702743
+    GDN difference 1 conv 24575 24576 0.006218910217285156 0.001076806265229344
+    GDN difference 2 recurrent 524286 524288 0.0014660097658634186 0.00586982103509273
+    GDN difference 2 conv 24576 24576 0.013790905475616455 0.002330953806235048
+    GDN difference 3 recurrent 524287 524288 0.0036768242716789246 0.013379649602096064
+    GDN difference 3 conv 24576 24576 0.08961772918701172 0.0107743160951323
+
+Equal final three QKV rows at GDN 0 do not certify earlier rows or
+alpha/beta. Shape-sensitive drift is visible before the first MoE
+in the first recurrent state. Both 512 and 1024 meet the same
+BMG tile threshold. Next short_state with STRATA_ROW_STATE_DET=2
+passes STRATA_SYCL_BF16_DET=2 to the existing arena worker. This
+extends the fixed reduction to wide eligible BF16 projections in
+Gemm::bf16. Keep the same TC1024 and TC512 inputs, run ABBA,
+compare all window-zero GDN hashes, first four raw states, target
+and both full LP records. Require repeat integrity per shape and
+stop on any failure. Record cross-shape differences even if the
+change only helps early states. No equality to prior arithmetic
+assumed. Diagnostic only. Do not switch decode or adopt the slow
+global override. If effective, isolate the projections needed for
+shape stability before considering a PP-only production solution.
+
+03f2186a2d short_state DET=2 ABBA completed. Exact repetitions per
+shape including the full two LP lines and state. TC1024 produced
+[35,79], TC512 [12,198]. First LP SHA256 in order:
+
+    3dff63d81628163675413463f0f5efbc7784f33ebc0ab13e53795b62b0d0e9dc
+    ed89f7caf0fad6970a2909cd3c3766e04f3076c6bd1cb746d961148f20dcf0ba
+
+    GDN difference 0 recurrent 0 524288 0.0 0.0
+    GDN difference 0 conv 0 24576 0.0 0.0
+    GDN difference 1 recurrent 430369 524288 5.058944225311279e-06 1.839469584823558e-05
+    GDN difference 1 conv 3355 24576 4.76837158203125e-07 3.2150795581774295e-08
+    GDN difference 2 recurrent 524286 524288 0.0003421604633331299 0.0018687736970416052
+    GDN difference 2 conv 24576 24576 0.0070798397064208984 0.0013161491547071743
+    GDN difference 3 recurrent 524287 524288 0.0020474866032600403 0.011223155738038906
+    GDN difference 3 conv 24576 24576 0.05385994911193848 0.009393644078635755
+
+Window zero GDN hash matched at ordinal 0 only. Extending fixed
+BF16 reductions eliminated this first recurrent difference on the
+fixture. The next convolution history still differs by up to
+4.77e-7. First LP KL forward/reverse 1.081893/1.183857, JS 0.228703,
+TV 0.572847, worse split agreement than default. This measures
+sensitivity to shape, not accuracy against an independent teacher.
+Reject the global override as a solution. No release default changes.
+
+For the next numerical check isolate FP16 native projections between
+the first two GDN states with the same input and K order, including
+ssm_out, shared FFN and QKV. Also check MoE and PLE at that boundary
+before assigning the remaining cause. ROW_TRACE_CHUNKS currently
+requires 2048-row alignment, so it cannot cover these splits directly.
+The temporary dumps were removed after checksum validation. Retain
+the existing bridge for the pending physical comparison. Resolve
+generation retention before any further experimental build.
