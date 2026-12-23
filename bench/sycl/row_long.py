@@ -106,7 +106,7 @@ def stream(req,check):
                 thought=thought.hexdigest(),answer=answer.hexdigest(),usage=usage)
 
 
-def measure(api,route,check,proc,key,pid,model,task):
+def measure(api,route,check,proc,key,pid,model,task,*,qk=False):
     data,sha,trim=fixture(task,model,None,route,check)
     check((sha,len(data))==PINS[task],"serialized prompt drift")
     req=urllib.request.Request(f"http://127.0.0.1:{api.PORT}/v1/chat/completions",data=data,
@@ -124,6 +124,18 @@ def measure(api,route,check,proc,key,pid,model,task):
           row["reused"]==u["prompt_tokens_details"]["cached_tokens"]==0,"cold input")
     check(u["completion_tokens"]==row["output_tokens"]>=1000 and result["finish"]=="stop" and
           0<u["completion_tokens_details"]["reasoning_tokens"]<=262144,"complete generation")
+    if qk:
+        expected={
+            "summary":(2075,60,1170,1917,
+                "f615515d62155dceefcb2eee95d93155c243ddd42e209ef2d000bb28f5711b68",
+                "52a9dcff5fae98d102b8d47afc7a10f2d3f36bf816caccff77f7291718e8aa1b"),
+            "ja":(2246,608,1224,2002,
+                "faef15ed79d364a05167f37976d95819dbcac211c4d61ee7e3cadb26de5ac140",
+                "c3843f634e4f6366e342ff30b65111f821c4147d2d861de7d6197881fd92308e"),
+        }
+        check((row["output_tokens"],u["completion_tokens_details"]["reasoning_tokens"],
+               row["drafts_accepted"],row["drafts_offered"],result["thought"],
+               result["answer"])==expected[task],"PP QK output or draft drift")
     return row
 
 

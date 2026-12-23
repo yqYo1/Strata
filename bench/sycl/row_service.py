@@ -448,11 +448,11 @@ def turn(session, label, ids, limit, resume, stop=None, bridge=False):
     return out, (state,layers)
 
 
-def qk_report(log, mask):
+def qk_report(log, mask, tail=16380):
     reports=re.findall(rb"^Q4QSA mask=(\d+) check=0 rows=(\d+) select=(\d+) attn=(\d+) ",log,re.M)
     values=[tuple(map(int,r)) for r in reports]
     print("QK coverage",values,flush=True)
-    check(values==[(mask,n,n*10,n*10*(mask&1)) for n in (16384,16380)],"QK dispatch")
+    check(values==[(mask,n,n*10,n*10*(mask&1)) for n in (16384,tail)],"QK dispatch")
 
 
 def qk_time(session, ids):

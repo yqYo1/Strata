@@ -36,9 +36,13 @@ WIDTH=os.environ.get("STRATA_ROW_LONG_WIDTH","8192")
 GDN=os.environ.get("STRATA_ROW_LONG_GDN")
 DECODE=os.environ.get("STRATA_ROW_LONG_DECODE")
 BUDGET=os.environ.get("STRATA_ROW_LONG_BUDGET")
+QK_MASK=os.environ.get("STRATA_ROW_LONG_QK")
 
 
 def verify():
+    if QK_MASK is not None:
+        check(LONG and service.BRIDGE and ARM=="1" and WIDTH=="16384" and GDN=="2"
+              and BUDGET=="1984" and DECODE is None and QK_MASK in ("4","5"),"PP QK scope")
     if BUDGET is not None or ((LONG or CODING) and service.BRIDGE):
         check((LONG or (CODING and PLAN=="session")) and ARM=="1" and WIDTH=="16384" and GDN=="2" and
               BUDGET in ("1420","1984") and (service.BRIDGE or BUDGET=="1420"),"placement scope")
@@ -94,6 +98,9 @@ def setup(tmp, key):
                   "GDN override")
         if DECODE:
             child.update(STRATA_DECODE_TIMING="1",STRATA_QWEN4_DECODE_EXCHANGE="1")
+        if QK_MASK:
+            check(child["STRATA_QWEN4_PREFILL_QSA"]=="4","original QSA")
+            child.update(STRATA_QWEN4_PREFILL_QSA=QK_MASK,STRATA_QWEN4_QSA_REPORT="1")
         entry=terminal/"serve/server.py"
         check(digest(entry)=="5e915425547309b526de60e8bf0f77e40c53f8907c68328ba51c0e0aeec01c0a","patched service")
         anchor='            _debug_req("openai", req, messages, tools, max_new, thinking, len(ids))'
@@ -302,7 +309,7 @@ def run():
                 rows,trials=row_coding.run(PLAN,api,check,proc,pid,key,cfg["model_name"],identity)
             elif LONG:
                 import row_long
-                row=row_long.measure(api,route,check,proc,key,pid,cfg["model_name"],TASK)
+                row=row_long.measure(api,route,check,proc,key,pid,cfg["model_name"],TASK,qk=bool(QK_MASK))
             elif service.ARENA=="pin":
                 import row_long
                 row_long.pin(api,route,check,proc,key,pid,cfg["model_name"])
@@ -339,6 +346,8 @@ def run():
                                    int(BUDGET),bool(service.BRIDGE),data,runs)
                     else:
                         check(runs==expected,"long windows")
+                    if QK_MASK:
+                        service.qk_report(data,int(QK_MASK),tail=16381)
                     row_long.reconcile(data,row,check)
                     if DECODE:
                         row_long.decode_report(data,row,check)

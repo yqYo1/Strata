@@ -46843,3 +46843,33 @@ recipe, generated inputs and three product checks. Ordinary
 filter-js-from-html reward 0, 603.086299 s, 17 requests,
 312273/319099 reused, 6826 read in 35300.1 ms, 21998 output
 in 391824.1 ms, 12816/16640 accepted.
+
+65f73e122d with 1M, cache 2, 32769 read and zero reused.
+Both audits passed with PP/TG 38137.8/2738.6 and
+37675.5/2641.5 ms. Identical GDN hashes and state
+
+    6f122b8c1a897d4b dabdf1d8af8f8734 54ae5c1ddad0dbee 2b74bc8d49f2bb33 77caa0664e514017 14520,4716
+
+128 IDs e44d41050f9972d447ad548c4aab94026878859cee40218f742f72e70e2b139b,
+78/151, audit swaps 192 (180 cross). Both windows sent
+18027282432 B each, 1124 refilled. Selection 163840/163800,
+paired 0/0 for mask 4 and 163840/163800 for 5. Timing
+PP/TG ms and process (phase, wall, user, system) us
+
+    23581.9 2647.6 [(pp, 23581900, 21030943, 1975896), (refill, 3, 2, 1), (gap, 124, 517, 186), (tg, 2647632, 15656560, 54604)]
+    22979.7 2645.4 [(pp, 22979677, 20532411, 1924382), (refill, 3, 2, 1), (gap, 98, 5098, 0), (tg, 2645439, 15642346, 66669)]
+    23002.0 2637.5 [(pp, 23001985, 20479387, 1987902), (refill, 3, 2, 1), (gap, 95, 69, 25), (tg, 2637465, 15531208, 115632)]
+    23539.0 2657.6 [(pp, 23538961, 21014780, 1990863), (refill, 3, 2, 0), (gap, 94, 69, 25), (tg, 2657630, 15636847, 65414)]
+
+PP saves 602.2 and 537.0 ms, 1390.85 to 1425.31 tok/s
+from mean time. TG mean 2652.6 to 2641.45 ms. Advance
+to HTTP only. Use the same G25 bridge, W16384 GDN2
+2018 slots, NVFP4, automatic exchange, DFlash2 8/0.4,
+1M, cache 2, thinking/answer 262144/131072 and no
+additional output limit. First requests in fresh processes,
+summary 4554 then Japanese 5445. Check dispatch on 32765
+layer rows, placement, exact previous long hashes and counts,
+stop on any fault. Require faster PP and client TTFT in
+both pairs per task and no increase in mean TG time per task.
+Separate any handoff issue. No default before coding and
+remaining qualification.
