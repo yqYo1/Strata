@@ -29,10 +29,12 @@ PYTHON = Path.home()/".local/share/strata-sycl/venv/bin/python"
 LONG=service.ARENA=="long"
 ARM=os.environ.get("STRATA_ROW_LONG_ARM")
 TASK=os.environ.get("STRATA_ROW_LONG_TASK")
+WIDTH=os.environ.get("STRATA_ROW_LONG_WIDTH","8192")
 
 
 def verify():
     if LONG:
+        check(WIDTH=="8192" or (WIDTH=="16384" and ARM=="1"),"window comparison")
         check(ARM in ("0","1") and TASK in ("summary","ja"),"long comparison")
     service.verify()
     for p in (Path(__file__).resolve(), HERE/"panel_api.py", HERE/"row_long.py", PATCH):
@@ -53,7 +55,8 @@ def setup(tmp, key):
     if service.ARENA:
         child["STRATA_ROW_PP_ARENA"]="1"
     if LONG:
-        child.update(STRATA_ROW_PP_ARENA=ARM,STRATA_ROW_PROCESS_CPU="1")
+        child.update(STRATA_ROW_PP_ARENA=ARM,STRATA_ROW_PROCESS_CPU="1",
+                     STRATA_QWEN4_LM_MAX_W=WIDTH)
         entry=terminal/"serve/server.py"
         check(digest(entry)=="5e915425547309b526de60e8bf0f77e40c53f8907c68328ba51c0e0aeec01c0a","patched service")
         anchor='            _debug_req("openai", req, messages, tools, max_new, thinking, len(ids))'
@@ -259,7 +262,10 @@ def run():
                 runs=re.findall(rb"ROWPPARENA (\d+) (\d+) (\d+)",data)
                 print("HTTP arena",len(runs),sorted(set(runs)),flush=True)
                 if LONG:
-                    check(runs==[(b"1",b"529",b"19")]*(4 if ARM=="1" else 0),"long windows")
+                    expected=[(b"1",b"529",b"19")]*(4 if ARM=="1" else 0)
+                    if WIDTH=="16384":
+                        expected=[(b"1",b"351",b"17")]*2
+                    check(runs==expected,"long windows")
                     row_long.reconcile(data,row,check)
                 elif service.ARENA=="pin":
                     check(not runs,"unexpected prefill")

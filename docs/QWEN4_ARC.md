@@ -45439,3 +45439,32 @@ Token in qwen4_row_prefill.hpp). Individual sizes were not captured.
 Repeat once printing sweeps, checking constant sent and reused bytes
 and separately requiring a constant allocation after subtracting the
 actual bank extent. Keep all other conditions.
+
+00d445d95a passed both arms. Boot free 2254 MiB. Layer and verify
+segments as required. Both arms had 32770 live, identical two IDs
+(SHA256 96872b1caaae0e540adf8a34d86f935f01b125f063c2f98cc24918fd4cc26f63)
+and all 30 GDN hashes matched. Target gdn/ple/tail/pooled/kv/ple_prev
+1e3f351186029991 3079ed52867fb1ac ec824c845799356f 3871fa0b09f04b1f
+248a160a5f498c8f 198,8160. Each copy oracle checked 19524485120 B.
+
+    W count retained lent=refilled runs peak sent/window reused/window allocation full/last
+    8192 4 516 926 529 19 18537357312 987127808 639258628/639249156
+    16384 2 322 1120 351 17 18908631040 615854080 658657284/658647812
+
+The observed 1120 slots supersede the static 1117 estimate. Requested
+expert bytes fell to 37817262080. No advisory source imported.
+Reviewed phase-tail-24 (21931bc6) and deep-stop-25 (e230a1c9).
+Verifier capture can enter TG. Test first-use effects separately.
+Switching from wide to narrow can reuse an oversized layout. Restrict
+the following test to independent fresh processes. Retain W8192 for
+deployment pending loan, STOP and checkpoint validation.
+
+#### Public direct width comparison
+
+Repeat the 13b0b7c37c protocol with direct PP throughout. A now W8192,
+B W16384. Summary ABBA then Japanese BAAB. Same input digests,
+hardware, binary, process and cache independence, caps, CPU counters,
+hash and performance gates. Require W8192 four direct 529/19 sweeps
+or W16384 two 351/17 sweeps. Stop on any failed check or deviation
+from the corresponding 13b0b7c37c response hashes, lengths or draft
+counts. Record every sample. Do not enable automatic switching here.
