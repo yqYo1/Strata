@@ -45468,3 +45468,41 @@ hash and performance gates. Require W8192 four direct 529/19 sweeps
 or W16384 two 351/17 sweeps. Stop on any failed check or deviation
 from the corresponding 13b0b7c37c response hashes, lengths or draft
 counts. Record every sample. Do not enable automatic switching here.
+
+#### Public direct width results 2e9bd8e2fd
+
+Same Unbound row-v1 5c9d232d60, bfa1c3ca3e4c8a1ac8169faa6eee2978d77a136842cf3a97bba0a5fd29efffce.
+Use the preceding W8192 HTTP protocol and CPU field units. Eight
+independent processes, prompt cache 2 and zero reused, 1M configured
+and 32769 read per process. All prepared and native limits matched.
+Every streamed response hash, length, API usage and draft count matched
+13b0b7c37c, including natural stop. A used four 529/19 direct sweeps,
+B two 351/17. Clock fields include read overhead in ns separately.
+
+    task generated thinking accepted/offered
+    summary 2075 60 1170/1917
+    ja 2246 608 1224/2002
+
+    sample pp_ms pp_tps ttft_s tg_ms tg_tps client_s pp refill gap tg read_ns
+    summary-A0 30048.1 1090.551 30.124717 33624.2 61.712 63.714856 30048080/26480663/3522551/1104/68718 2/2/0/0/0 84/85/0/0/0 33624220/199743134/760946/1759/23232 13977
+    summary-B1 23689 1383.300 23.787234 33602.3 61.752 57.354549 23689004/19988226/3725106/1000/55421 3/2/1/0/0 133/93/41/0/0 33602306/199654547/740467/1801/22863 15168
+    summary-B2 23675.1 1384.112 23.753256 33483.1 61.972 57.201638 23675066/19917991/3793916/999/55268 2/2/1/0/0 84/59/26/0/0 33483075/198866566/780731/1758/22481 13405
+    summary-A3 30097.8 1088.751 30.176243 33441.9 62.048 63.583800 30097815/26576482/3472928/1075/67682 3/1/1/0/0 83/62/23/0/0 33441951/198595325/791408/1752/22617 15199
+    ja-B4 23681.1 1383.762 23.759218 34935.4 64.290 58.659708 23681074/19902711/3772214/1025/55604 3/3/0/0/0 84/84/0/0/0 34935434/207540709/834641/1762/24677 13736
+    ja-A5 30029.1 1091.241 30.109011 35019.5 64.136 65.093310 30029067/26449987/3533392/1082/68965 4/2/1/0/0 122/89/33/0/0 35019520/207248278/876160/1810/24902 18254
+    ja-A6 30074.2 1089.605 30.156662 34707.3 64.713 64.828816 30074235/26441869/3555905/1135/68655 2/2/0/0/0 106/77/29/0/0 34707305/206186220/798706/2003/24551 14106
+    ja-B7 23700.5 1382.629 23.780409 34763.8 64.607 58.509040 23700530/20059054/3660071/1024/54983 2/1/1/0/0 98/5111/0/1/0 34763832/206250278/945758/1840/23970 13716
+
+PP saves 6.359/6.423 s in summary and 6.348/6.374 s in Japanese.
+The 36.33 GB reduction at 6.49 GB/s represents about 5.60 s of
+transfer service, not a measurement of exposed bus time. TG changes
+by -21.9/+41.2 ms and -84.1/+56.5 ms respectively. Both PP comparisons
+pass. TG direction is mixed, requiring a separate repetition plan.
+Keep the wide PP path experimental. No claim for the three-task
+session, 1M depth or a server default. Preserve W8192 at deep positions.
+
+Advisor #26 4f2d4e86 and #27 53cfb4f1 reviewed by post517_review.
+The previous 65K and current 1M settings differ in KV mode, GDN,
+chunk size and placement. No isolated max-context time bound yet.
+Test register GDN mode 2 against 0 on actual layer-major tails and
+full prompts. Include handoff state, graph conditions and phase timings.
