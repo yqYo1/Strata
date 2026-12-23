@@ -167,8 +167,13 @@ def decode_report(data,row,check):
     check(match and b"OVERFLOW" not in kv,"decode intervals")
     w=int(match[1])
     width,tokens,wall,verify,commit,draft=map(float,match.groups()[1:])
-    check(w==n-accepted and abs(width-1-offered/w)<=0.0051 and
-          abs(tokens-n/w)<=0.0051 and abs(wall-row["decode_ms"]/w)<=0.0051,
+    # Budget bit 2 commits a matched EOS without a bonus token. Only
+    # the final window can lack its usual extra verifier token.
+    matched_eos=w-(n-accepted)
+    check(w>0 and 0<=accepted<=offered<=7*w and
+          (matched_eos==0 or (matched_eos==1 and accepted>0 and row["finish"]=="stop")) and
+          abs(width-1-offered/w)<=0.0051 and abs(tokens-n/w)<=0.0051 and
+          abs(wall-row["decode_ms"]/w)<=0.0051+1/w,
           "window accounting")
     slots,*spans=exchange.split()
     check(slots.isdigit() and len(spans)==6,"exchange fields")
@@ -180,8 +185,13 @@ def decode_report(data,row,check):
         clocks[name]=(count,elapsed)
     check(clocks[b"apply"][0]==w and clocks[b"worker"][0]==clocks[b"join"][0],
           "exchange coverage")
+    nested=[clocks[k] for k in (b"wait",b"publish",b"upload")]
+    check(len({count for count,_ in nested})==1 and
+          0<nested[0][0]<=min(int(slots),clocks[b"worker"][0]) and
+          sum(ns for _,ns in nested)<=clocks[b"apply"][1],"exchange nesting")
     # Wait/publish/upload nest in apply. Worker time may overlap draft.
     outer=sum(clocks[k][1] for k in (b"apply",b"join"))/1e6/w
     residual=row["decode_ms"]/w-verify-commit-draft-outer
-    check(residual>=-0.016,"overlapping outer regions")
+    print("inferred matched EOS",matched_eos,flush=True)
+    check(residual>=-(0.0151+1/w),"overlapping outer regions")
     print("ms/window apply+join",outer,"residual including rounding",residual,flush=True)

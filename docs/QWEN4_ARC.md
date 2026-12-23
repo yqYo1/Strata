@@ -45618,3 +45618,18 @@ treat GPU-reach wait as arithmetic time. KV totals include prompt work.
 Report ratios to clean samples. No speed or causal claims. If any TG
 wall changes by over 2% versus its two-run mean, mark that attribution
 as perturbed. Identify the next diagnostic from these results.
+
+Pre-launch correction to 9b0bf6f00a. Independent source check of
+Budget::prefix and the serial emit loop confirms advisor #31's EOS
+case. Under budget 3 a matched stop consumes one accepted proposal
+without a bonus token in the last window. Test both identities, require
+a stop and positive acceptance for the exception, and reconcile width,
+tokens/window, apply count and the three nested exchange intervals.
+Require actual exchange activity in these long automatic runs. Allow
+0.0151 ms/window for three rounded terms plus 1 ms/request for the API
+clock. Keep the same comparison order and gates. Commit/emit includes
+snapshot and thread startup. Final commit drain and KV counter reads
+are outside the printed TG time. The 15.29 ms/window target in #30
+assumes 905 windows. Recompute from observed windows, with 32,769 active
+input tokens and 1M capacity. Neither CPU service nor GPU wait alone
+establishes the time saved by removing that work.
