@@ -37,9 +37,12 @@ GDN=os.environ.get("STRATA_ROW_LONG_GDN")
 DECODE=os.environ.get("STRATA_ROW_LONG_DECODE")
 BUDGET=os.environ.get("STRATA_ROW_LONG_BUDGET")
 QK_MASK=os.environ.get("STRATA_ROW_LONG_QK")
+BCS_MODE=os.environ.get("STRATA_ROW_LONG_BCS")
 
 
 def verify():
+    if BCS_MODE is not None or service.BCS is not None:
+        check(service.BCS and BCS_MODE in ("0","2") and QK_MASK=="5","PP overlap scope")
     if QK_MASK is not None:
         check(LONG and service.BRIDGE and ARM=="1" and WIDTH=="16384" and GDN=="2"
               and BUDGET=="1984" and DECODE is None and QK_MASK in ("4","5"),"PP QK scope")
@@ -98,6 +101,10 @@ def setup(tmp, key):
                   "GDN override")
         if DECODE:
             child.update(STRATA_DECODE_TIMING="1",STRATA_QWEN4_DECODE_EXCHANGE="1")
+        if BCS_MODE is not None:
+            check(not any(k in child for k in ("STRATA_ROW_UPLOAD","STRATA_ROW_FIRST","STRATA_ROW_PP_BCS")),
+                  "BCS override")
+            child["STRATA_ROW_PP_BCS"]=BCS_MODE
         if QK_MASK:
             check(child["STRATA_QWEN4_PREFILL_QSA"]=="4","original QSA")
             child.update(STRATA_QWEN4_PREFILL_QSA=QK_MASK,STRATA_QWEN4_QSA_REPORT="1")
@@ -347,7 +354,8 @@ def run():
                     else:
                         check(runs==expected,"long windows")
                     if QK_MASK:
-                        service.qk_report(data,int(QK_MASK),tail=16381)
+                        service.qk_report(data,int(QK_MASK),tail=16381,
+                                          bcs=int(BCS_MODE) if service.BCS else None)
                     row_long.reconcile(data,row,check)
                     if DECODE:
                         row_long.decode_report(data,row,check)

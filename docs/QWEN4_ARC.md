@@ -46941,3 +46941,33 @@ Compare against mode 0 of the same executable as planned.
 Ordinary financial-document-processor reward 1 in 999.441569 s,
 45 requests, 1084144/1120523 reused, read 36379 in 122072.2 ms,
 34664 generated in 643419.8 ms, accepted 20259/25316.
+
+648767b952 passed. PP/TG audit ms 37142.4/2630.9,
+37170.6/2696.2, 31781.2/2698.4. All matched the 65f73e122d
+six fields, GDN, 192 swaps (180 cross) and 128 IDs e44d41050f99.
+Every run paired 163840 and 163800, 2018 slots, free 1227 MiB,
+894 kept, 1124 refilled, accepted 78/151. Each window reported
+40 direct uploads totaling 18027282432 B in 1 and 2, zero direct
+in 0, same total traffic requested. Clean PP/TG ms and process
+wall/user/system us in 012210 order
+
+    22476.3 2663.4 [(pp, 22476254, 20558455, 1916787), (refill, 2, 1, 0), (gap, 88, 66, 24), (tg, 2663409, 15706783, 67849)]
+    22478.4 2605.6 [(pp, 22478404, 19667985, 2851058), (refill, 3, 2, 1), (gap, 93, 67, 26), (tg, 2605574, 15437590, 74321)]
+    17266.7 2627.5 [(pp, 17266738, 15418893, 1804663), (refill, 2, 2, 0), (gap, 91, 65, 27), (tg, 2627487, 15530438, 60313)]
+    17234.4 2606.6 [(pp, 17234373, 15401039, 1852914), (refill, 3, 2, 1), (gap, 91, 64, 27), (tg, 2606590, 15492668, 39339)]
+    22572.7 2641.3 [(pp, 22572732, 19621800, 2878316), (refill, 3, 2, 1), (gap, 91, 65, 25), (tg, 2641325, 15628247, 58117)]
+    22416.9 2641.9 [(pp, 22416925, 20302328, 1982776), (refill, 3, 2, 1), (gap, 96, 71, 26), (tg, 2641904, 15567950, 68627)]
+
+PP means 22446.6/22525.55/17250.55 ms, TG means
+2652.65/2623.45/2617.05 ms. Serial direct loses both PP
+pairs vs SYCL. Advancing uploads wins both against serial
+and SYCL. 1459.865 to 1899.592 tok/s vs 0 (+30.1%).
+No TG speed claim. Continue with mode 2.
+
+Long HTTP on the same 4ee4f7986a executable, 5c530e30ee
+protocol with QK 5 fixed. Summary 0220 then Japanese 2002,
+one cold request per process. Same duration, exact output,
+dispatch, transfer, CPU, paired PP/TTFT and mean TG gates
+as that comparison. Require matching copy totals per window.
+Stop at first fault. Retain candidate for coding, STOP and
+deep-context checks if successful. No change to TG or defaults.

@@ -73,7 +73,9 @@ CONTROL_PRODUCTS = {**ARENA_PRODUCTS,
 
 def verify():
     if BCS is not None:
-        check(BCS and BCS_REV and BCS_PRODUCTS and QK=="1","unpinned PP BCS")
+        check(BCS and BRIDGE and BCS_REV and BCS_PRODUCTS and
+              (QK=="1" or (ARENA=="long" and os.environ.get("STRATA_ROW_LONG_BCS") in ("0","2"))),
+              "unpinned PP BCS")
         git(ROOT,"merge-base","--is-ancestor",BCS_REV,sys.argv[1])
         path=HERE/"row_pp/bcs_build.py"
         check(git(ROOT,"show",BCS_REV+":"+str(path.relative_to(ROOT)))==path.read_bytes(),path)
