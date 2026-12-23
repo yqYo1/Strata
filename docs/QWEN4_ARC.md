@@ -45187,3 +45187,12 @@ At GEN 2 budget 3 can leave no draft opportunities. Check all actual
 window counters and IDs without requiring a positive offer count on
 these two-token probes. Keep the positive requirement in V1.
 Pin the separately built product manifest before execution.
+
+5c9d232d60 build, 19 products pinned in row_service.py at d7f074efe6.
+First screen failed on the 4097 staged control after exact 8193
+off/on equality (529 spans, peak 19, 516 kept, live 8194, 926 restored,
+output b199d199f096d05e, full mapped bytes and state). The 4097 prefix
+produced exactly two IDs but the second ended generation. G25 generate
+sets stop before limit on EOS. The controller expected length. Repeat
+the entire screen once, requiring stop and the original control ID hash
+in both 4097 arms. Keep all other checks and replay unchanged.

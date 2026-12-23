@@ -146,6 +146,11 @@ def turn(session, label, ids, limit, resume, stop=None):
     check(owners and all(0<=changed<=first<=1442 for first,changed in owners), "owners")
     if stop:
         check(done[5]==b"cancel" and len(out)<limit, "cancellation")
+    elif ARENA=="screen" and len(ids)==4097:
+        check(done[5]==b"stop" and len(out)==limit==2 and
+              hashlib.sha256(",".join(map(str,out)).encode()).hexdigest()==
+              "ffa0e0314552c8c0731d98c60ee487948e153ca4e0139182dd42cf822fabdc83",
+              "fallback EOS fixture")
     else:
         check(done[5]==b"length" and len(out)==limit,"fixture length")
     if stop=="prefill":
