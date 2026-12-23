@@ -120,7 +120,7 @@ def tasks(mode, check):
     return paths
 
 
-def run(mode, api, check, proc, pid, key, model, revision):
+def run(mode, api, check, proc, pid, key, model, identity):
     rows, trials = [], []
     paths = tasks(mode, check)
     check(api.PORT == 18084 and not Path("api.sock").exists(), "relay configuration")
@@ -130,7 +130,7 @@ def run(mode, api, check, proc, pid, key, model, revision):
         harbor.check_auth()
         for task in paths:
             first = len(rows)
-            job = f"row-{revision[:12]}-{mode}-{task.name}"
+            job = f"row-{identity}-{mode}-{task.name}"
             check(not (harbor.HOME/"jobs"/job).exists(), "existing Harbor job")
             cfg = tomllib.loads((task/"task.toml").read_text())
             seconds = sum(cfg[s][k] for s, k in (("environment", "build_timeout_sec"),
@@ -190,4 +190,13 @@ def report(data, rows, trials, check):
         totals["native_read"] = sum(p["read"] for p in passes)
         totals["cpu_us"] = {k: sum(sum(p["cpu"][k][1:3]) for p in passes)
                             for k in ("pp", "refill", "gap", "tg")}
+        # Cache hits change the length distribution. Keep the number of
+        # passes and their actual CPU/wall cost by newly read suffix length.
+        for lower, upper in ((0,64),(65,511),(512,1024),(1025,2048),(2049,1048576)):
+            band = [p for p in passes if lower <= p["read"] <= upper]
+            if band:
+                def micros(start, stop):
+                    return sum(sum(p["cpu"][k][start:stop]) for p in band for k in ("pp","refill"))
+                print("suffix",trial["task"],lower,upper,len(band),sum(p["read"] for p in band),
+                      micros(0,1),micros(1,3),flush=True)
         print("coding", trial["task"], len(group), len(passes), json.dumps(totals), flush=True)

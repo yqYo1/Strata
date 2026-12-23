@@ -46364,3 +46364,31 @@ input set. Review retiring its unique executable and sweep.o after
 that comparison and splitting the manifest. Keep rcgxe82_ for
 physical FILL and ia7jeoky for 2018 repeat-use, coding and deep
 qualification. No further builds while all three remain.
+
+#### Coding placement screen
+
+Repeat the 26bca4bc99 Pi session protocol, unchanged task order,
+official images, provider, timeout and limits. Cold server per arm,
+cache 2 retained across all three tasks. Run row_http.py with
+STRATA_ROW_CODING=session, SERVICE_ARENA=coding, LONG_ARM=1,
+LONG_WIDTH=16384, LONG_GDN=2, LONG_BUDGET as below (STRATA_ROW_
+prefix), no LONG_TASK or LONG_DECODE. Same G25 worker manifests
+and executable pins as cold admission. Once each in this order:
+
+* O 1420 original arena, 1442 slots
+* A 1420 bridge enabled, 1442 slots
+* B 1984 bridge enabled, 2018 slots
+
+Require admission, 1152 MiB free, process continuity, prompt reuse,
+HTTP and native reconciliation and original score reporting for each.
+Stop at first infrastructure or accounting failure. No retries of
+started tasks. No speed selection from one session per arm. The
+agent's requests, outputs, hits and timeouts can change. Record
+per-task and combined native rates, score, time, cache and drafts,
+and physical read length bands with PP wall and process CPU us.
+No layer windows means no evidence for bridge performance. For
+multi-segment requests the printed slots count includes repeated
+loans while internal refill_one is not counted (generate.cpp 12163,
+12304). Flag these separately and do not infer full refill coverage.
+Require exact balance for zero or one segment. Check representative
+synthetic counter failures before launch. No new engine build.

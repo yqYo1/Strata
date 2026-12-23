@@ -73,20 +73,17 @@ class ColdProfile:
 def audit_http(path, budget, bridge, data, runs):
     import re
     profile = ColdProfile(path)
-    slots = profile.slots(budget)
 
     def records(pattern):
         return [tuple(map(int, row)) for row in re.findall(pattern, data, re.M)]
 
-    filled, = records(rb"pre-filled (\d+) of (\d+) slots from the profile")
-    free, = re.findall(rb"(\d+) MiB of VRAM free with everything loaded", data)
+    audit_admission(profile, budget, data)
     boundary, = records(rb"^Q4 loan first=(\d+) end=(\d+) slots=(\d+) bytes=(\d+) need=(\d+)$")
     reports = records(rb"^ROWBRIDGE (\d+) (\d+)$")
     traffic = records(rb"^ROWSWEEP mode=5 layers=40 sent=(\d+) reused=(\d+) allocated=\d+ valid=1$")
     refill, = records(rb"^Q4 prefill calls=1 begin=0 count=32765 route=layer width=16384 "
                       rb"chunk=2048 slots=(\d+) capacity=(\d+) refilled=(\d+)$")
-    print("cold", budget, filled, int(free), boundary, reports, traffic, refill, flush=True)
-    require(filled == (slots, slots) and int(free) >= 1152, "cold admission")
+    print("cold", budget, boundary, reports, traffic, refill, flush=True)
     require(len(runs) == 2, "two cold windows")
     if not bridge:
         require(not reports and budget == 1420, "original control")
@@ -135,6 +132,39 @@ def screen():
             slots=profile.slots(budget)
             delta=profile.offset[slots]-profile.offset[1442]
             print(budget,slots,delta,2254-(delta+1048575)//1048576,profile.plan(slots,wide))
+
+
+def audit_admission(profile, budget, data):
+    import re
+    slots = profile.slots(budget)
+    filled, = re.findall(rb"pre-filled (\d+) of (\d+) slots from the profile", data)
+    free, = re.findall(rb"(\d+) MiB of VRAM free with everything loaded", data)
+    print("session admission", budget, slots, filled, int(free), flush=True)
+    require(tuple(map(int, filled)) == (slots, slots) and int(free) >= 1152, "session admission")
+
+
+def audit_session(budget, bridge, data, runs):
+    """Owners change between requests. Only check aggregate conservation here."""
+    import re
+    reports = re.findall(rb"^ROWBRIDGE (\d+) (\d+)$", data, re.M)
+    traffic = re.findall(rb"^ROWSWEEP mode=5 layers=40 sent=(\d+) reused=(\d+) allocated=\d+ valid=1$", data, re.M)
+    loans = re.findall(rb"^Q4 prefill calls=(\d+) .* slots=(\d+) capacity=\d+ refilled=(\d+)$", data, re.M)
+    require(len(traffic) == len(runs) and len(reports) == (len(runs) if bridge else 0), "sweep coverage")
+    passes = re.findall(rb"^strata serve: prompt ", data, re.M)
+    require(len(loans) == len(passes) > 0, "missing plan")
+    # slots is counted per layer-major segment, including reused loans.
+    # refilled omits internal refill_one calls during layout changes.
+    for calls, lent, returned in loans:
+        c, a, b = map(int, (calls, lent, returned))
+        require((a == b == 0) if not c else (0 < b <= a and (c > 1 or a == b)), "loan balance")
+    print("multi-segment plans", [x for x in loans if int(x[0]) > 1], flush=True)
+    require(bool(runs) == any(int(a) for _,a,_ in loans), "missing sweep or workspace")
+    require(all(int(sent)+int(reused) == TOTAL for sent,reused in traffic), "transfer balance")
+    if bridge:
+        for (eligible, extra), (on, _, peak), (sent, _) in zip(reports, runs, traffic):
+            require(eligible == on == b"1" and int(peak) <= 19 and int(extra) <= int(sent), "bridge route")
+    print("session sweeps", budget, len(traffic), sum(int(s) for s,_ in traffic),
+          sum(int(x) for _,x in reports), sum(int(s) for _,s,_ in loans), flush=True)
 
 
 if __name__ == "__main__":

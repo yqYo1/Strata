@@ -39,8 +39,8 @@ BUDGET=os.environ.get("STRATA_ROW_LONG_BUDGET")
 
 
 def verify():
-    if BUDGET is not None or (LONG and service.BRIDGE):
-        check(LONG and ARM=="1" and WIDTH=="16384" and GDN=="2" and
+    if BUDGET is not None or ((LONG or CODING) and service.BRIDGE):
+        check((LONG or (CODING and PLAN=="session")) and ARM=="1" and WIDTH=="16384" and GDN=="2" and
               BUDGET in ("1420","1984") and (service.BRIDGE or BUDGET=="1420"),"placement scope")
         path=HERE/"row_pp/residency.py"
         check(git(ROOT,"show",f"{sys.argv[1]}:{path.relative_to(ROOT)}")==path.read_bytes(),path)
@@ -291,7 +291,15 @@ def run():
             pid = admission(proc,key,child,cfg)
             if CODING:
                 import row_coding
-                rows,trials=row_coding.run(PLAN,api,check,proc,pid,key,cfg["model_name"],sys.argv[1])
+                identity=sys.argv[1][:12]
+                if BUDGET:
+                    from row_pp.residency import ColdProfile, audit_admission
+                    worker=Path(cfg["log"])
+                    check(worker.stat().st_size<64<<20,"worker log limit")
+                    audit_admission(ColdProfile(SOURCE/"terminal/data/qwen4_strp_ranks.bin"),
+                                    int(BUDGET),worker.read_bytes())
+                    identity+=("-bridge-" if service.BRIDGE else "-arena-")+BUDGET
+                rows,trials=row_coding.run(PLAN,api,check,proc,pid,key,cfg["model_name"],identity)
             elif LONG:
                 import row_long
                 row=row_long.measure(api,route,check,proc,key,pid,cfg["model_name"],TASK)
@@ -317,6 +325,9 @@ def run():
                 print("HTTP arena",len(runs),sorted(set(runs)),flush=True)
                 if CODING:
                     check(all(int(on)==int(int(peak)<=19) for on,_,peak in runs),"coding dispatch")
+                    if BUDGET:
+                        from row_pp.residency import audit_session
+                        audit_session(int(BUDGET),bool(service.BRIDGE),data,runs)
                     row_coding.report(data,rows,trials,check)
                 elif LONG:
                     expected=[(b"1",b"529",b"19")]*(4 if ARM=="1" else 0)

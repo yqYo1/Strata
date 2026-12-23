@@ -67,7 +67,7 @@ def verify():
         check(BRIDGE and os.environ.get("STRATA_ROW_EXTENT") in ("32768","262144","1048576"),
               "deep scope")
     if BRIDGE is not None:
-        check(ARENA in ("short","short_time","replay","deep","long"),"bridge scope")
+        check(ARENA in ("short","short_time","replay","deep","long","coding"),"bridge scope")
         git(ROOT,"merge-base","--is-ancestor",BRIDGE_REV,sys.argv[1])
         for name in ("bridge.inc","build.py","spans.hpp"):
             path=HERE/"row_pp"/name
