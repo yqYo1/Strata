@@ -46904,3 +46904,33 @@ to 1.002 in PP and 5.951 to 5.960 in TG, including polling.
 Keep mask 5 for further PP tests. Coding, long-context
 dispatch, state handoff and adoption remain open. No default
 or target claim. Ordinary Q4_K_M idle survey released.
+
+#### PP direct arena copy list
+
+The measured upload plus bank interval above consumes about
+5.88 s for two 18.027 GB sweeps. At 6.47 GB/s the requested
+bytes alone would require 5.57 s. No bus saturation claim.
+The owned 202e66260b copy fixture and earlier staged overlap
+do not cover the 741 USM runs per window on the new bridge.
+Reuse the existing native list and last-reader barrier in
+the PP-only sweep. Host spans replace the packer. Validate
+all host allocations before list creation. Wait for publication
+before first read and join before retirement. Fall back to
+ordinary staging if arena admission fails. TG and placement
+unchanged. Local G25 and fork sources only, no XeStrata.
+
+Build one temporary sweep with row_pp/bcs_build.py using
+the unchanged pinned 05e4f7efc3 recipe, shared G25 arena
+objects and 16 inputs. Sweep is defined only in sweep.cpp.
+Keep the validated bridge. Review products after screen or
+fault. Same direct 32769 summary as 65f73e122d with paired
+QK 5 fixed. Mode 0 SYCL, 1 serialized direct BCS0,
+2 direct BCS0 with transfers 1..39 advanced after the final
+reader. First audit 012 with independent copy checks,
+equal six fields and all GDN hashes. Then time 012210,
+fresh processes throughout. Require same 128 IDs and
+78/151, placement and exact two-window upload reports.
+Stop on any fault. Compare 1/0, 2/1 and 2/0 independently.
+Advance a faster mode vs 0 to long HTTP if both PP pairs
+win and mean TG time does not increase. Otherwise separate
+any TG effect before adoption. No default change.

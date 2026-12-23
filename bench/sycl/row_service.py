@@ -24,6 +24,9 @@ DET = os.environ.get("STRATA_ROW_STATE_DET")
 DENSE = os.environ.get("STRATA_ROW_STATE_DENSE")
 REPLAY_WIDTH = os.environ.get("STRATA_ROW_REPLAY_WIDTH")
 QK = os.environ.get("STRATA_ROW_QK_TEST")
+BCS = os.environ.get("STRATA_ROW_BCS_DIR")
+BCS_REV = None
+BCS_PRODUCTS = {}
 BRIDGE = os.environ.get("STRATA_ROW_BRIDGE_DIR")
 BRIDGE_REV = "05e4f7efc351a33427a41e652ea0cdb52a8551eb"
 PRIOR_LAYER = {
@@ -69,6 +72,14 @@ CONTROL_PRODUCTS = {**ARENA_PRODUCTS,
 
 
 def verify():
+    if BCS is not None:
+        check(BCS and BCS_REV and BCS_PRODUCTS and QK=="1","unpinned PP BCS")
+        git(ROOT,"merge-base","--is-ancestor",BCS_REV,sys.argv[1])
+        path=HERE/"row_pp/bcs_build.py"
+        check(git(ROOT,"show",BCS_REV+":"+str(path.relative_to(ROOT)))==path.read_bytes(),path)
+        from row_pp.bcs_build import render as bcs_render
+        check(route.manifest(Path(BCS))==BCS_PRODUCTS and
+              (Path(BCS)/"sweep.cpp").read_text()==bcs_render(),"BCS manifest")
     if QK is not None:
         check(QK=="1" and ARENA=="replay" and REPLAY_WIDTH=="16384" and BRIDGE,"QK scope")
     if REPLAY_WIDTH is not None:
@@ -114,7 +125,7 @@ def verify():
 
 def options():
     args, child = context.options(route.WORK, route.CONTEXT)
-    args[0] = (Path(BRIDGE) if BRIDGE else route.WORK) / "strata"
+    args[0] = (Path(BCS or BRIDGE) if BRIDGE else route.WORK) / "strata"
     # Same DFlash2 setting as the row-v1 multi-request path in mixed.py.
     args[args.index("--draft-conf")+1] = "0.4"
     at = args.index("--adapt-every")
@@ -249,7 +260,7 @@ def turn(session, label, ids, limit, resume, stop=None, bridge=False):
     done, = [line.split() for line in lines if line.startswith(b"DONE ")]
     check(lines[-1].split()==done, "unexpected output after DONE")
     if QK:
-        qk_report(log,session.qk)
+        qk_report(log,session.qk,bcs=getattr(session,"bcs",None))
     owners = [(int(a),int(b)) for a,b in re.findall(rb"^ROWOWNERS (\d+) (\d+)$",log,re.M)]
     plan, = re.findall(rb"^Q4 prefill calls=.* slots=(\d+) capacity=\d+ refilled=(\d+)$",log,re.M)
     tables = re.findall(rb"^Q4 residency checked entries=(\d+) occupied=(\d+)$",log,re.M)
@@ -448,7 +459,13 @@ def turn(session, label, ids, limit, resume, stop=None, bridge=False):
     return out, (state,layers)
 
 
-def qk_report(log, mask, tail=16380):
+def qk_report(log, mask, tail=16380, bcs=None):
+    if BCS:
+        uploads=re.findall(rb"^ROWUPLOAD (\d+) (\d+) (\d+)$",log,re.M)
+        actual=[tuple(map(int,r)) for r in uploads]
+        print("PP uploads",actual,flush=True)
+        check(bcs in (0,1,2) and actual==[(bcs,40,18027282432) if bcs else (0,0,0)]*2,
+              "copy list dispatch")
     reports=re.findall(rb"^Q4QSA mask=(\d+) check=0 rows=(\d+) select=(\d+) attn=(\d+) ",log,re.M)
     values=[tuple(map(int,r)) for r in reports]
     print("QK coverage",values,flush=True)
@@ -463,7 +480,7 @@ def qk_time(session, ids):
           int(done[2])==int(done[14])==len(ids) and int(done[8])==0 and
           done[5:8]==[b"length",b"78",b"151"],"clean request")
     check(not any(tag in log for tag in (b"ROWPLE ",b"STATE_HASH ",b"ROWCOPY ")), "observer")
-    qk_report(log,session.qk)
+    qk_report(log,session.qk,bcs=getattr(session,"bcs",None))
     plan,=re.findall(rb"^Q4 prefill calls=.* slots=(\d+) capacity=\d+ refilled=(\d+)$",log,re.M)
     owners=re.findall(rb"^ROWOWNERS (\d+) (\d+)$",log,re.M)
     spans=re.findall(rb"^ROWPPARENA (\d+) (\d+) (\d+)$",log,re.M)
@@ -628,7 +645,11 @@ def run():
     check(len(initial)==32769,"summary fixture")
     if QK:
         expected=None
-        for arm in ("audit4","audit5","time4","time5","time5","time4"):
+        arms=("audit4","audit5","time4","time5","time5","time4")
+        if BCS:
+            arms=[phase+mode+"5" for phase,modes in (("audit","012"),("time","012210"))
+                  for mode in modes]
+        for arm in arms:
             print("QK arm",arm,flush=True)
             out,state=exercise(paths,baseline,initial,root,screen=arm)
             check(hashlib.sha256(",".join(map(str,out)).encode()).hexdigest()==
@@ -792,6 +813,11 @@ def exercise(paths, baseline, initial, root, fingerprint=None,screen=None,bridge
         child.update(STRATA_QWEN4_LM_MAX_W="16384",STRATA_QWEN4_PREFILL_GDN="2")
     if QK:
         check(child["STRATA_QWEN4_PREFILL_QSA"]=="4","original QSA")
+        if BCS:
+            check(screen[-2] in "012" and screen[-1]=="5" and
+                  not any(k in child for k in ("STRATA_ROW_UPLOAD","STRATA_ROW_FIRST","STRATA_ROW_PP_BCS")),
+                  "BCS controls")
+            child["STRATA_ROW_PP_BCS"]=screen[-2]
         child.update(STRATA_QWEN4_PREFILL_QSA=screen[-1],STRATA_QWEN4_QSA_REPORT="1")
     if ARENA=="short_time" or (QK and screen.startswith("time")):
         for name in ("STRATA_ROW_CHECK_COPY","STRATA_QWEN4_RES_CHECK","STRATA_ROW_CHECK_POLICY",
@@ -842,6 +868,8 @@ def exercise(paths, baseline, initial, root, fingerprint=None,screen=None,bridge
                 check(("STRATA_QWEN4_PREFILL_GDN="+screen[-1]).encode() in env,"GDN selection")
             if QK:
                 session.qk=int(screen[-1])
+                if BCS:
+                    session.bcs=int(screen[-2])
                 if screen.startswith("audit"):
                     result=turn(session,"initial",initial,128,0,bridge=True)
                 else:
