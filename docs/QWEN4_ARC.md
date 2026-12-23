@@ -46323,3 +46323,44 @@ pairs for each task separately. Advance each phase only if both
 pairs improve on both tasks. Mixed results stay unresolved.
 Report PP and TG from token totals divided by summed server times.
 Keep existing defaults pending coding, repeat-use and context gates.
+
+#### Cold placement results 8df31dd0a5
+
+Eight fresh row-v1 HTTP processes. G25 bridge 05e4f7efc3,
+e0b683283158a5da4021be24d02d3893574ccd0178b1be84e5a86a6faa211011.
+All passed, exact thought, answer, usage, stop and draft counts
+as public GDN. Summary 2075 incl 60 thinking, 1170/1917. Japanese
+2246 incl 608 thinking, 1224/2002. 32769 read at 1M, zero reuse
+with cache 2. Loan, runs, bytes, slots and refill as in the pilot.
+
+    task-arm pp_ms tg_ms ttft_s wall_s free_MiB pp/refill/gap/tg ROWPROCESS groups read_ns
+    summary-A0 23256.1 34614.7 23.332495 57.913240 2254 23256083/19522838/3716606/936/56105 2/1/1/0/0 83/58/26/0/0 34614683/205060698/921105/1882/22824 14849
+    summary-B1 22987.8 31928 23.067316 54.962215 1227 22987804/19147864/3764654/425/56342 2/1/0/0/0 83/58/26/0/0 31927955/189322499/867507/1255/23441 13475
+    summary-B2 23063.2 31825.2 23.142185 54.934633 1227 23063211/19140823/3806222/423/56779 2/1/1/0/0 83/58/26/0/0 31825187/188603251/968919/1379/23014 14668
+    summary-A3 23264.4 34612.6 23.382404 57.961385 2254 23264391/19637495/3646892/909/55726 3/1/1/0/0 113/5112/0/0/0 34612646/205313955/808831/1854/24086 14105
+    ja-B4 23067.3 33520.1 23.148966 56.635688 1227 23067336/19300017/3755701/519/56160 3/2/1/0/0 122/84/38/0/0 33520092/198720842/957088/1368/24765 14298
+    ja-A5 23303.4 35827 23.388710 59.173525 2254 23303415/19641207/3649176/977/56040 3/2/1/0/0 92/4371/722/0/0 35827000/212113853/978278/1997/25854 14337
+    ja-A6 23318.4 35872.3 23.402449 59.239653 2254 23318433/19589456/3731798/955/55588 3/2/1/0/0 102/71/32/0/0 35872337/212465492/1012170/1892/25261 15860
+    ja-B7 23054.1 33470.3 23.132249 56.569184 1227 23054111/19309718/3697973/448/56264 4/3/1/0/0 112/77/34/0/0 33470350/198246167/986825/1315/25666 19408
+
+    task arm n pp min max peak pp_s ttft_s tg min max
+    summary A 2075 1408.798 1408.547 1409.050 1409.050 23.260250 23.357450 59.947 59.946 59.949
+    summary B 2075 1423.161 1420.835 1425.495 1425.495 23.025500 23.104751 65.095 64.990 65.200
+    ja A 2246 1405.737 1405.285 1406.190 1406.190 23.310900 23.395580 62.651 62.611 62.690
+    ja B 2246 1420.989 1420.582 1421.396 1421.396 23.060700 23.140608 67.054 67.005 67.104
+
+All four adjacent B vs A pairs improve both phases. B reduces
+requested transfer by 1762697216 bytes per request. The pilot
+supports reduced CPU expert work as a TG mechanism. No evidence
+of compute saturation from GPU-reach alone. Compare only within
+this series. A is slower than the historical GDN screen.
+Advance 2018 as a candidate, without changing defaults or treating
+these cold-process results as the three-workload suite.
+
+Next compare the old arena vs bridge at 1442 in the shared coding
+session before testing 2018 there. Short requests may never invoke
+the bridge. Keep 7fztcr0e for this control and as the verified link
+input set. Review retiring its unique executable and sweep.o after
+that comparison and splitting the manifest. Keep rcgxe82_ for
+physical FILL and ia7jeoky for 2018 repeat-use, coding and deep
+qualification. No further builds while all three remain.
