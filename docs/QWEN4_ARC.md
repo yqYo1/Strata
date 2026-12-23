@@ -46577,3 +46577,23 @@ many positions. Investigate 2018-slot short reads and repeated
 loans before changing the 1M default. Retain ia7jeoky and the 16
 shared link inputs for those checks, rcgxe82_ for physical FILL.
 No additional build created here.
+
+#### 2018-slot cancellation and cache admission
+
+Use 05e4f7efc3 e0b68328 with the checked 16 arena inputs, bridge
+on, row_service.py replay, budget 1984 and cache 2 at 1M. Same
+DFlash2 and auto placement controls as 450f3680ad. Run
+STRATA_ROW_REPLAY_WIDTH=8192 once then 16384 once. First isolates
+the increased slots and must reproduce the original eight branch
+IDs by digest. Second checks the combined HTTP candidate including
+GDN2 and extends only the interrupted request to 49153 IDs so
+there is an additional window after the cancellation point.
+No speed claim. Keep the two-process reference in each case.
+Require actual 2018 fill, >=1152 MiB free, cold STRP geometry,
+byte checks for every completed sweep including bypassed slots,
+bounded replacement lengths, ownership bijection, exact loan returns,
+published cross-layer swaps, continuation bridging, both STOP types,
+checkpoint reuse 16384 and exact recovery vs fresh (IDs, six fields,
+30 GDN hashes). Stop on first failure. The engine checks kept
+copies and reloaded slabs, not every post-refill slot byte. No
+speed adoption or 1M deep replay claim.

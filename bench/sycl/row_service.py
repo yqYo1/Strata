@@ -22,6 +22,7 @@ from row_context import LOCK, ROOT, SOURCE, check, digest, git, route
 ARENA = os.environ.get("STRATA_ROW_SERVICE_ARENA")
 DET = os.environ.get("STRATA_ROW_STATE_DET")
 DENSE = os.environ.get("STRATA_ROW_STATE_DENSE")
+REPLAY_WIDTH = os.environ.get("STRATA_ROW_REPLAY_WIDTH")
 BRIDGE = os.environ.get("STRATA_ROW_BRIDGE_DIR")
 BRIDGE_REV = "05e4f7efc351a33427a41e652ea0cdb52a8551eb"
 PRIOR_LAYER = {
@@ -67,6 +68,10 @@ CONTROL_PRODUCTS = {**ARENA_PRODUCTS,
 
 
 def verify():
+    if REPLAY_WIDTH is not None:
+        check(ARENA=="replay" and BRIDGE and REPLAY_WIDTH in ("8192","16384"),"placement replay scope")
+        path=HERE/"row_pp/residency.py"
+        check(git(ROOT,"show",f"{sys.argv[1]}:{path.relative_to(ROOT)}")==path.read_bytes(),path)
     check(DET is None or (DET=="2" and ARENA=="short_state"),"BF16 diagnostic scope")
     check(DENSE is None or (DENSE=="1" and (ARENA=="short_state" or (BRIDGE and ARENA in ("short_time","short_dist")) )),"dense state scope")
     if ARENA=="deep":
@@ -114,6 +119,14 @@ def options():
     child.update(STRATA_ROW_CHECK_COPY="1", STRATA_QWEN4_RES_CHECK="1",
                  STRATA_ROW_CHECK_POLICY="1", STRATA_QWEN4_DECODE_ROUTES="1")
     check("STRATA_ROW_ROUTE_FILE" not in child, "single use route recorder")
+    if REPLAY_WIDTH:
+        ix=args.index("--expert-cache")+1
+        check(args[ix]=="1420" and args[args.index("--expert-profile")+1]==
+              SOURCE/"terminal/data/qwen4_strp_ranks.bin","replay profile")
+        args[ix]="1984"
+        child["STRATA_QWEN4_LM_MAX_W"]=REPLAY_WIDTH
+        if REPLAY_WIDTH=="16384":
+            child["STRATA_QWEN4_PREFILL_GDN"]="2"
     return args, child
 
 
@@ -188,6 +201,37 @@ def bridge_report(log, rows, on, loan):
     check(spans==[expected],("bridge spans",spans))
 
 
+def audit_replay(label, log, plan, owners, reports, spans, done, resume):
+    from row_pp.residency import ColdProfile, TOTAL, stride
+    profile=ColdProfile(SOURCE/"terminal/data/qwen4_strp_ranks.bin")
+    def matches(pattern):
+        return [tuple(map(int, row)) for row in re.findall(pattern,log,re.M)]
+    boundary,=matches(rb"^Q4 loan first=(\d+) end=(\d+) slots=(\d+) bytes=(\d+) need=(\d+)$")
+    first,end,slots,capacity,need=boundary
+    check(slots==end==profile.slots(1984)==2018,"replay placement")
+    layout=profile.plan(slots,need)
+    check(first==layout["first"] and capacity==layout["capacity"] and
+          tuple(map(int,plan))==(slots-first,slots-first),"replay workspace")
+    traffic=matches(rb"^ROWSWEEP mode=5 layers=40 sent=(\d+) reused=(\d+) allocated=\d+ valid=1$")
+    (begin,count,width,cap),=matches(rb"^Q4 prefill calls=1 begin=(\d+) count=(\d+) route=layer width=(\d+) chunk=2048 slots=\d+ capacity=(\d+) refilled=\d+$")
+    check(cap==capacity and begin==resume and width==min(count,int(REPLAY_WIDTH)),"replay shape")
+    read=int(done[14]) if label=="interrupted" else count
+    windows=(read+width-1)//width
+    check(len(owners)==len(traffic)==len(spans)==len(reports)==windows>0,"replay coverage")
+    check(all(f==first for f,_ in owners) and all(a==1 and 0<p<=19 for a,_,p in spans)
+          and all(s+r==TOTAL for s,r in traffic),"replay transfer")
+    parsed=[tuple(map(int,r)) for r in reports]
+    if label in ("initial","reference"):
+        check(not any(n for _,n in owners),"cold owners")
+        profile.audit(1984,boundary,parsed,spans,traffic)
+    else:
+        # Replacements can be smaller than their physical slots.
+        for (_,extra),(sent,reused) in zip(parsed,traffic):
+            check(extra<=sent and first*stride(0)<=reused+extra<=profile.offset[first],
+                  "dynamic byte bounds")
+    print("replay shape",label,boundary,count,width,traffic,flush=True)
+
+
 def turn(session, label, ids, limit, resume, stop=None, bridge=False):
     lines, out = exchange(session.proc, ids, limit, stop)
     check(session.log.tell()<64<<20, "log limit")
@@ -221,6 +265,8 @@ def turn(session, label, ids, limit, resume, stop=None, bridge=False):
             print(label,"bridge",reports,flush=True)
             check(len(reports)==copies and all(ok==b"1" for ok,_ in reports)
                   and all(active for active,_,_ in spans),"direct replay coverage")
+            if REPLAY_WIDTH:
+                audit_replay(label, log, plan, owners, reports, spans, done, resume)
             if label=="continuation":
                 check(any(int(extra)>0 for _,extra in reports),"no changed-owner bridging")
         if ARENA=="gdn":
@@ -254,7 +300,7 @@ def turn(session, label, ids, limit, resume, stop=None, bridge=False):
             check(not spans,"unexpected arena")
         else:
             check(len(spans)==copies and all(on==int(peak<=19) for on,_,peak in spans),"arena dispatch")
-            if label in ("initial","reference","direct"):
+            if not REPLAY_WIDTH and label in ("initial","reference","direct"):
                 check(spans==[(1,529,19)]*copies and plan==(b"926",b"926")
                       and owners==[(516,0)]*copies,"initial arena")
             if label=="fallback":
@@ -273,8 +319,9 @@ def turn(session, label, ids, limit, resume, stop=None, bridge=False):
     verify_only = ARENA in ("short","short_lp","short_dist","short_state") and (label=="forced" or len(ids)-1 <= int(label.split("/")[0]))
     check(plan[0]==plan[1] and (int(plan[0])==0 if verify_only else int(plan[0])>0), "loan return")
     check(copies==len(owners) and (copies==0 if verify_only else copies>0), "expert bytes")
-    check(all(row==(b"10240",b"1442") for row in tables), "publication")
-    check(all(0<=changed<=first<=1442 for first,changed in owners), "owners")
+    slots=2018 if REPLAY_WIDTH else 1442
+    check(all(row==(b"10240",str(slots).encode()) for row in tables), "publication")
+    check(all(0<=changed<=first<=slots for first,changed in owners), "owners")
     if stop:
         check(done[5]==b"cancel" and len(out)<limit, "cancellation")
     elif ARENA in ("gdn","short","short_lp","short_dist","short_state"):
@@ -649,6 +696,10 @@ def run():
     recovered = exercise(paths,baseline,initial,root)
     reference = exercise(paths,baseline,None,root)
     check(recovered==reference,"post-STOP reply or target state")
+    if REPLAY_WIDTH=="8192":
+        sha=hashlib.sha256(",".join(map(str,recovered[0])).encode()).hexdigest()
+        check(sha=="0cab92d157ca5e1560baf66df5b1c358fb7a708f8b70903811fa34e43a0c5677",
+              "original 1442-slot reply")
     print("ROW SERVICE PASS",flush=True)
 
 
@@ -722,6 +773,9 @@ def exercise(paths, baseline, initial, root, fingerprint=None,screen=None,bridge
                 env=Path(f"/proc/{proc.pid}/environ").read_bytes().split(b"\0")
                 check((b"STRATA_DENSE_XMX=1" in env)==(native_dense or ARENA=="short_state"),
                       "native dense selection")
+            if REPLAY_WIDTH:
+                from row_pp.residency import ColdProfile, audit_admission
+                audit_admission(ColdProfile(SOURCE/"terminal/data/qwen4_strp_ranks.bin"),1984,boot)
             if ARENA=="gdn":
                 env=Path(f"/proc/{proc.pid}/environ").read_bytes().split(b"\0")
                 check(("STRATA_QWEN4_PREFILL_GDN="+screen[-1]).encode() in env,"GDN selection")
@@ -741,7 +795,8 @@ def exercise(paths, baseline, initial, root, fingerprint=None,screen=None,bridge
                     out, _ = turn(session,"initial",initial,128,0)
                     more = initial+out+root[8193:12289 if BRIDGE else 16385]
                     turn(session,"continuation",more,512,len(initial)+len(out)-1,"decode")
-                    turn(session,"interrupted",[50017]+root[1:],8,0,"prefill")
+                    tail=root[1:16385] if REPLAY_WIDTH=="16384" else []
+                    turn(session,"interrupted",[50017]+root[1:]+tail,8,0,"prefill")
                 # Diverge immediately after the periodic checkpoint. Never allow
                 # the interrupted request's later positions to count as reusable.
                 branch = [50017]+root[1:16384]+[50018]+root[16385:24577]
