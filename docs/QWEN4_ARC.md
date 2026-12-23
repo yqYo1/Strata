@@ -45111,3 +45111,70 @@ at 491.19 tok/s, 21741 generated at 44.39 tok/s, 10413/14784 drafts
 (70.43%), final worker CPU sample 3149.30 s. Keep both preflight
 receipts for closure with the live private survey. This is the separate
 uncapped Q4_K_M survey, not the three-workload comparison.
+
+### Candidate HTTP admission at the public context edge
+
+Use the ordinary 5c9d232d60 arena worker verified in row_service.py.
+The G25 engine owns eight reserved cells. Keep that contract. After
+the active survey trial, run the same private authenticated loopback
+row_http.py and patch 09 at published HEAD with STRATA_ROW_OBSERVER
+and STRATA_ROW_OVERLAY as in the arena screen. Verify the live worker,
+effective configuration, 62 GiB available RAM, the settings and source
+pins on every launch. Use a separate private worker log, combined limit
+64 MiB. No new implementation source outside the existing HTTP harness.
+One fresh process per stage with STRATA_ROW_SERVICE_ARENA set in order.
+Stop at the first failed check, timeout or fault. Diagnostics only.
+
+* http repeats the four V2 budget and automatic cache checks, with
+  arena dispatch according to actual fragmentation. Timeout 1800 s.
+* probe uses chat/completions/count_tokens to construct exact user
+  tables, with the same endpoint rendering as generation. Require
+  HTTP 400 context refusal at 1048568 and zero admitted requests for
+  counts and refusal. Then send 32769 twice, GEN 1. Require four
+  direct 529-span sweeps, no extra sweep on repeat. Timeout 1800 s.
+* edge repeats refusal then sends 1048567 twice with total, reasoning
+  and answer caps set to zero. Expect exactly one output from remaining
+  room, 128 direct sweeps, peak 19. Timeout 21600 s. This is public
+  admission, separate from physical FILL to 1048576.
+
+For probe and edge require cold reuse zero, replay at the last chat
+turn checkpoint (1 to 32 fresh IDs), equal message, length finish and
+matching usage vs engine metrics on the same worker. The live session
+cannot match the whole identical prompt because the verifier must
+read the last ID. Keep PID and process CPU samples. No speed claims.
+
+99f6232dfd HTTP passed, PID 3635625, same four usage and draft
+counts as 3d55a1e2da, cumulative process CPU 49.14/54.00/59.35/63.29 s.
+606 runs, peak 22 triggered the expected staging fallback. Probe
+refused 1048568 with HTTP 400 and read 32769 cold with four direct
+windows. The controller wrongly compared read + reused to 1048567
+even on probe. No repeat or edge admission. Correct the sum to the
+requested size. Repeat probe once then edge if passed, same criteria.
+
+4914ceeab4 passed probe and edge. Both on 5c9d232d60
+bfa1c3ca3e4c8a1ac8169faa6eee2978d77a136842cf3a97bba0a5fd29efffce
+and G25 plus patch 09. Public token counting returned exactly 1048568
+for the no-room probe, HTTP 400 with no admitted generation. No fresh
+kernel fault. Both pairs returned the same message within each pair,
+one generated token, length finish, API and worker counters matched.
+
+| Worker | Input | Reused | Fresh | Cumulative process CPU s | Direct sweeps |
+|---|---:|---:|---:|---:|---:|
+|3645768|32769|0|32769|67.45|4|
+|3645768|32769|32765|4|67.96|0|
+|3651044|1048567|0|1048567|1581.21|128|
+|3651044|1048567|1048563|4|1581.94|0|
+
+All direct windows had 529 runs, peak 19. This verifies the public
+1M configuration including its eight reserved cells. It does not
+test generation into those reserved cells or a full 262144-token
+reasoning pass. Retain the candidate for the paired HTTP controls
+and the ordinary reference for rollback. Next pin the template-adjusted
+32769 inputs and check actual independent budgets through the API and Pi.
+HTTP controller remains on feature/sycl with the G25-specific patch.
+
+Separate idle survey 159ce6fca6, caffe-cifar-10 AgentTimeoutError,
+1263.887 s including 8.392 s verification, reward zero. 31 calls,
+415983 input, 407891 reused (98.05%), 8092 fresh at 115.79 tok/s,
+14141 generated at 54.38 tok/s, 8076/10654 drafts accepted (75.80%).
+Final worker CPU sample 1507.80 s. No retries.
