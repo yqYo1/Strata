@@ -47067,3 +47067,19 @@ Keep 2g78elmy for STOP/reloan and deep status before coding.
 Keep ia7jeoky as validated reference and controller dependency.
 Check retention again after these gates. No deployed change.
 Ordinary survey resumed.
+
+#### BCS replay and deep check
+
+Keep 4ee4f7986a on 2g78elmy and the verified 05e4f7efc3
+reference. Repeat 3a8cfb759c replay 8192 then 16384 once each
+with mode 2 and QSA 5. Keep 2018 slots and GDN 0/2 by width,
+cache 2, native 1M, residency/traffic and STOP gates. Require
+original branch IDs and six fields, all GDN layers vs fresh.
+Then repeat 7c883538a4 deep at 32768, 262144 and 1048576 in
+order with mode 2 and QSA 5, W8192 GDN0. Require direct BCS
+bytes match every completed sweep and no direct transfers in
+the staged tail, QK row coverage, exact previous prefix and
+tail IDs and tail fields, all 30 GDN layers across restores,
+same ownership, state checks, watchdog and temporary snapshot
+cleanup. Review saved sizes and digests against prior. Stop
+on any error. Diagnostic only. No deployment or timing claim.

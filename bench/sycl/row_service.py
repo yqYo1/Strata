@@ -74,7 +74,8 @@ CONTROL_PRODUCTS = {**ARENA_PRODUCTS,
 def verify():
     if BCS is not None:
         check(BCS and BRIDGE and BCS_REV and BCS_PRODUCTS and
-              (QK=="1" or (ARENA=="long" and os.environ.get("STRATA_ROW_LONG_BCS") in ("0","2"))),
+              ((ARENA in ("replay","deep") and REPLAY_WIDTH and QK is None) or
+               QK=="1" or (ARENA=="long" and os.environ.get("STRATA_ROW_LONG_BCS") in ("0","2"))),
               "unpinned PP BCS")
         git(ROOT,"merge-base","--is-ancestor",BCS_REV,sys.argv[1])
         path=HERE/"row_pp/bcs_build.py"
@@ -239,6 +240,14 @@ def audit_replay(label, log, plan, owners, reports, spans, done, resume, *, brid
     check(all(f==first for f,_ in owners) and
           (not bridge or all(a==1 and 0<p<=19 for a,_,p in spans))
           and all(s+r==TOTAL for s,r in traffic),"replay transfer")
+    if BCS:
+        uploads=matches(rb"^ROWUPLOAD (\d+) (\d+) (\d+)$")
+        check(uploads==[(2,40,sent) if bridge else (0,0,0) for sent,_ in traffic],
+              "replay copy dispatch")
+        rows=[min(width,read-at) for at in range(0,read,width)]
+        qsa=matches(rb"^Q4QSA mask=(\d+) check=0 rows=(\d+) select=(\d+) attn=(\d+) ")
+        check(qsa==[(5,n,10*n,10*n) for n in rows],"replay QK dispatch")
+        print("BCS coverage",label,len(uploads),sum(u[2] for u in uploads),sum(rows),flush=True)
     parsed=[tuple(map(int,r)) for r in reports]
     if not bridge:
         check(label=="staged tail" and layout["peak"]>19 and
@@ -602,7 +611,9 @@ def deep_turn(session,ids,path,saved,bridge):
     cut=len(ids)-4097
     if saved is None:
         check(bridge and not path.exists(),"prefix phase")
-        turn(session,"prefix",ids[:cut],1,0,bridge=True)
+        prefix,_=turn(session,"prefix",ids[:cut],1,0,bridge=True)
+        if BCS:
+            check(prefix==[DEEP_PRIOR[len(ids)+16][0]],"original prefix ID")
         _,reply=session.read(b"SAVED",f"SAVE {path}")
         size=path.stat().st_size
         check(int(reply[1])==cut and 0<size==int(reply[2])<=14<<30,"deep snapshot")
@@ -613,6 +624,17 @@ def deep_turn(session,ids,path,saved,bridge):
     check(list(map(int,reply[1:3]))==[cut,saved[0]],"deep restore")
     session.frame()
     return saved,turn(session,"direct tail" if bridge else "staged tail",ids,8,cut,bridge=bridge)
+
+
+# Prior public G25 replay, docs/QWEN4_ARC.md at f50cddd3d2.
+DEEP_PRIOR={
+    32768:(357,[320,10977,279,10125,6297,579,35160,25165],
+           b"6064aae8d451be85 22f18f22f6558303 7be8663ca5d6b0df 93b737b6c75c70aa c8f1d0da9fe3fe9a 579,35160"),
+    262144:(6681,[198,1032,328,1929,697,765,7244,6251],
+            b"d8e941dc2648c56e ab7c702b4f15a0b5 d9c808a29d0aab4a 1767a71b6a393910 987d13f5923cad35 765,7244"),
+    1048576:(26,[198,320,19481,3559,424,369,264,3566],
+             b"39f18961b32b3fe9 dbff3c76bb42a7cd b17b4bfd232e0502 21e7d0e9bb10eaf8 89ef0ef0659ba1ee 369,264"),
+}
 
 
 def deep_replay(paths,baseline):
@@ -633,6 +655,9 @@ def deep_replay(paths,baseline):
             if expected is None:
                 expected=value
             check(value==expected,"deep reply or state drift")
+            if BCS:
+                _,reply,state=DEEP_PRIOR[size]
+                check(value[0]==reply and b" ".join(value[1][0])==state,"original deep target")
     print("ROW DEEP PASS",size,flush=True)
 
 
@@ -777,7 +802,11 @@ def run():
     recovered = exercise(paths,baseline,initial,root)
     reference = exercise(paths,baseline,None,root)
     check(recovered==reference,"post-STOP reply or target state")
-    if REPLAY_WIDTH=="8192":
+    if BCS:
+        check(b" ".join(recovered[1][0])==(
+            b"761950b2fe61d27b 49e3a9bda47715a5 0f38f67878761fcd "
+            b"20e80dd6ba319bbe d3d88308483a1918 476,47833"),"original checkpoint target")
+    if REPLAY_WIDTH=="8192" or BCS:
         sha=hashlib.sha256(",".join(map(str,recovered[0])).encode()).hexdigest()
         check(sha=="0cab92d157ca5e1560baf66df5b1c358fb7a708f8b70903811fa34e43a0c5677",
               "original 1442-slot reply")
@@ -813,6 +842,11 @@ def exercise(paths, baseline, initial, root, fingerprint=None,screen=None,bridge
             check("--short-read" not in args,"existing override")
             args.extend(["--short-read","2048"])
         child.update(STRATA_QWEN4_LM_MAX_W="16384",STRATA_QWEN4_PREFILL_GDN="2")
+    if BCS and not QK:
+        check(child["STRATA_QWEN4_PREFILL_QSA"]=="4" and
+              not any(k in child for k in ("STRATA_ROW_UPLOAD","STRATA_ROW_FIRST","STRATA_ROW_PP_BCS")),
+              "replay settings")
+        child.update(STRATA_ROW_PP_BCS="2",STRATA_QWEN4_PREFILL_QSA="5",STRATA_QWEN4_QSA_REPORT="1")
     if QK:
         check(child["STRATA_QWEN4_PREFILL_QSA"]=="4","original QSA")
         if BCS:
