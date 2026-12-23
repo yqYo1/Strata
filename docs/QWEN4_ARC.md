@@ -45779,3 +45779,26 @@ Separate 58f58e2e97 survey cobol-modernization scored 0 on agent
 timeout (959.066 s). 18 requests, 354505/369039 reused (96.06%),
 14534 read at 281.22 tokens/s, 55451 output at 64.24 tokens/s,
 35162/41496 accepted (84.74%). 4 points after 10 of 77 eligible.
+
+#### Short PP dispatch screen
+
+After the 103-turn Pi session, test the existing admission lever before
+building a one-chunk kernel. Same 5c9d232d60 binary, row_service.py
+STRATA_ROW_SERVICE_ARENA=short, GDN2, W16384, cache2, 1M, automatic
+exchange, process CPU, first use each process. Change only --prefill
+2048 vs 512. G25 checks this threshold at lend and read, but selects
+layer-major subchunks independently by halving 2048 until below the
+segment length. The two arms are diagnostics for a future internal
+choice. No per-task launch changes for production.
+
+Use the existing summary prefixes, rows plus one input ID, two-token
+readiness only. In order, 512 and 2049 require unchanged routes and
+identical output and state, then 1550 (pilot first input), 513, 1024,
+2048 require verify vs layer. One pair each, stop on first failed
+protocol, dispatch, bytes, ownership, state extent or control equality.
+Require every layer-major sweep to validate the expert bytes and
+return every borrowed slot, no loans on verify. Record changed-route
+outputs and hashes for numerical investigation. The paths use different
+accumulation and activation precision. Neither parity nor speed is
+assumed. These audit timings include copy checks and cannot establish
+a speed benefit. Only after passing, compare clean PP separately.

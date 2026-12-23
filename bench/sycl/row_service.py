@@ -46,7 +46,7 @@ def verify():
         context.verify()
     else:
         entry = HERE/"row_http.py" if ARENA in ("http","probe","edge","pin","long","coding") else Path(__file__)
-        check(ARENA in ("gdn","wide","screen","replay","http","probe","edge","pin","long","coding") and ARENA_PRODUCTS and
+        check(ARENA in ("short","gdn","wide","screen","replay","http","probe","edge","pin","long","coding") and ARENA_PRODUCTS and
               "STRATA_ROW_SERVICE_SMOKE" not in os.environ and Path(sys.argv[0]).resolve()==entry.resolve(),
               "unverified arena worker")
         route.inputs()
@@ -165,13 +165,14 @@ def turn(session, label, ids, limit, resume, stop=None):
     check(int(done[2])==len(ids) and int(done[8])==resume, "prompt")
     for field in (b"REUSED",b"RESUME"):
         check([int(s.split()[1]) for s in lines if s.startswith(field+b" ")]==[resume],field)
-    check(plan[0]==plan[1] and int(plan[0])>0, "loan return")
-    check(copies==len(owners) and copies>0, "expert bytes")
+    verify_only = ARENA=="short" and len(ids)-1 <= int(label)
+    check(plan[0]==plan[1] and (int(plan[0])==0 if verify_only else int(plan[0])>0), "loan return")
+    check(copies==len(owners) and (copies==0 if verify_only else copies>0), "expert bytes")
     check(all(row==(b"10240",b"1442") for row in tables), "publication")
-    check(owners and all(0<=changed<=first<=1442 for first,changed in owners), "owners")
+    check(all(0<=changed<=first<=1442 for first,changed in owners), "owners")
     if stop:
         check(done[5]==b"cancel" and len(out)<limit, "cancellation")
-    elif ARENA=="gdn":
+    elif ARENA in ("gdn","short"):
         eos={248044,248046}
         check(limit==2 and out and not eos.intersection(out[:-1]) and
               ((done[5]==b"length" and len(out)==limit and out[-1] not in eos) or
@@ -191,6 +192,15 @@ def turn(session, label, ids, limit, resume, stop=None):
         check(int(done[14])+resume==len(ids), "read")
         check(extent==[str(len(ids)+len(out)-1).encode()], "decode commit extent")
         visits = re.findall(rb"^ROWREAD (\d+) (\d+) (\w+)$",log,re.M)
+        if ARENA=="short":
+            rows = len(ids)-1
+            check(visits==[(b"0", str(rows).encode(), b"verify" if verify_only else b"layer")],
+                  "short dispatch")
+            if not verify_only:
+                tc = 1 << ((rows-1).bit_length()-1)
+                expected = f"Q4 prefill calls=1 begin=0 count={rows} route=layer width={rows} chunk={tc} "
+                check(copies==1 and owners==[(1442-int(plan[0]),0)] and expected.encode() in log,
+                      "short layer loan")
         if ARENA=="wide":
             print(label,"prefill segments",visits,flush=True)
             check(visits==[(b"0",b"32764",b"layer"),(b"32764",b"32768",b"verify")],
@@ -255,6 +265,17 @@ def run():
     check(len(root)==32769,"STOP fixture including initial ID")
     initial = list(map(int,route.request().splitlines()[0].split()[-1].split(b",")))
     check(len(initial)==32769,"summary fixture")
+    if ARENA=="short":
+        check(248045 not in initial[1:2050],"unexpected turn")
+        for rows in (512, 2049, 1550, 513, 1024, 2048):
+            print("short rows",rows,flush=True)
+            a,b = [exercise(paths, baseline, initial[:rows+1], root, screen=arm)
+                   for arm in ("2048","512")]
+            print("short parity",rows,a[0]==b[0],a[1]==b[1],flush=True)
+            if rows in (512,2049):
+                check(a==b,"unchanged route diverged")
+        print("ROW SHORT PASS",flush=True)
+        return
     if ARENA=="gdn":
         # Keep the only user header at index zero for the synthetic tails.
         check(248045 not in initial[1:6144],"unexpected turn")
@@ -292,6 +313,10 @@ def exercise(paths, baseline, initial, root, fingerprint=None,screen=None):
     args, child = options()
     if ARENA:
         child["STRATA_ROW_PP_ARENA"]="0" if screen=="staged" else "1"
+    if ARENA=="short":
+        check(screen in ("512","2048"),"short boundary")
+        args[args.index("--prefill")+1]=screen
+        child.update(STRATA_QWEN4_LM_MAX_W="16384",STRATA_QWEN4_PREFILL_GDN="2")
     if ARENA=="gdn":
         child["STRATA_QWEN4_PREFILL_GDN"]={"gdn0":"0","gdn2":"2"}[screen]
         check(not any(k in child for k in ("STRATA_GDN_REC_HEADS","STRATA_QWEN4_PREFILL_PROBE")),
