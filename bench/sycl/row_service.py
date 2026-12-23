@@ -46,7 +46,7 @@ def verify():
         context.verify()
     else:
         entry = HERE/"row_http.py" if ARENA in ("http","probe","edge","pin","long") else Path(__file__)
-        check(ARENA in ("wide","screen","replay","http","probe","edge","pin","long") and ARENA_PRODUCTS and
+        check(ARENA in ("gdn","wide","screen","replay","http","probe","edge","pin","long") and ARENA_PRODUCTS and
               "STRATA_ROW_SERVICE_SMOKE" not in os.environ and Path(sys.argv[0]).resolve()==entry.resolve(),
               "unverified arena worker")
         route.inputs()
@@ -118,6 +118,12 @@ def turn(session, label, ids, limit, resume, stop=None):
     if ARENA:
         spans = [tuple(map(int,rec)) for rec in re.findall(rb"^ROWPPARENA (\d+) (\d+) (\d+)$",log,re.M)]
         print(label,"arena",spans,flush=True)
+        if ARENA=="gdn":
+            rows=32764 if len(ids)==32769 else len(ids)-1
+            width=min(rows,16384)
+            check(f"Q4 prefill calls=1 begin=0 count={rows} route=layer width={width} chunk=2048 ".encode()
+                  in log and copies==(rows+width-1)//width,"GDN layer coverage")
+            print(label,"GDN rows/tail",rows,rows%2048,flush=True)
         if ARENA=="wide":
             width={"base":8192,"wider":16384}[label]
             turn=max(i for i,tok in enumerate(ids) if tok==248045)
@@ -165,6 +171,8 @@ def turn(session, label, ids, limit, resume, stop=None):
     check(owners and all(0<=changed<=first<=1442 for first,changed in owners), "owners")
     if stop:
         check(done[5]==b"cancel" and len(out)<limit, "cancellation")
+    elif ARENA=="gdn":
+        check(done[5] in (b"length",b"stop") and len(out)==limit==2,"GDN output")
     elif ARENA=="screen" and len(ids)==4097:
         check(done[5]==b"stop" and len(out)==limit==2 and
               hashlib.sha256(",".join(map(str,out)).encode()).hexdigest()==
@@ -218,6 +226,8 @@ def turn(session, label, ids, limit, resume, stop=None):
     fields = dict(entry.split(b"=",1) for entry in row.split()[1:])
     state = tuple(fields[k] for k in (b"gdn",b"ple",b"tail",b"pooled",b"kv",b"ple_prev"))
     print(label,"target",b" ".join(state),flush=True)
+    if ARENA=="gdn":
+        return out,(state,layers,spans,owners,plan,done[5])
     return out, (state,layers)
 
 
@@ -240,6 +250,15 @@ def run():
     check(len(root)==32769,"STOP fixture including initial ID")
     initial = list(map(int,route.request().splitlines()[0].split()[-1].split(b",")))
     check(len(initial)==32769,"summary fixture")
+    if ARENA=="gdn":
+        # Keep the only user header at index zero for the synthetic tails.
+        check(248045 not in initial[1:6144],"unexpected turn")
+        for n in (4098,4160,4161,6144,32769):
+            control=exercise(paths,baseline,initial[:n],root,screen="gdn0")
+            candidate=exercise(paths,baseline,initial[:n],root,screen="gdn2")
+            check(control==candidate,("GDN output or state",n))
+        print("ROW GDN PASS",flush=True)
+        return
     if ARENA=="wide":
         control=exercise(paths,baseline,initial,root,screen="base")
         candidate=exercise(paths,baseline,initial,root,screen="wider")
@@ -268,7 +287,11 @@ def exercise(paths, baseline, initial, root, fingerprint=None,screen=None):
     args, child = options()
     if ARENA:
         child["STRATA_ROW_PP_ARENA"]="0" if screen=="staged" else "1"
-    if screen=="wider":
+    if ARENA=="gdn":
+        child["STRATA_QWEN4_PREFILL_GDN"]={"gdn0":"0","gdn2":"2"}[screen]
+        check(not any(k in child for k in ("STRATA_GDN_REC_HEADS","STRATA_QWEN4_PREFILL_PROBE")),
+              "GDN override")
+    if screen in ("wider","gdn0","gdn2"):
         child["STRATA_QWEN4_LM_MAX_W"]="16384"
     if fingerprint is None:
         # Ordinary four-cell KV page hashing alone can exceed 60 s at 32K.
@@ -291,6 +314,9 @@ def exercise(paths, baseline, initial, root, fingerprint=None,screen=None):
             free = int(re.search(rb"(\d+) MiB of VRAM free with everything loaded",boot)[1])
             check(free>=512,"VRAM")
             print("ready",ready,free,flush=True)
+            if ARENA=="gdn":
+                env=Path(f"/proc/{proc.pid}/environ").read_bytes().split(b"\0")
+                check(("STRATA_QWEN4_PREFILL_GDN="+screen[-1]).encode() in env,"GDN selection")
             if screen:
                 result=turn(session,screen,initial,2,0)
             elif fingerprint is not None:

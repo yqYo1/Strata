@@ -45506,3 +45506,26 @@ The previous 65K and current 1M settings differ in KV mode, GDN,
 chunk size and placement. No isolated max-context time bound yet.
 Test register GDN mode 2 against 0 on actual layer-major tails and
 full prompts. Include handoff state, graph conditions and phase timings.
+
+#### Register GDN tail diagnostic
+
+Compare automatic GDN 0 and explicit two-step 2, W16384 cap, 2048
+subchunk, same 5c9d232d60 row-v1 engine and wide configuration, one
+fresh process per arm per shape. Previous 65K gains do not establish
+a 1M benefit. Use row_service.py gdn with the first 4098, 4160,
+4161, 6144 then all 32769 IDs of the native summary fixture, in order.
+Require zero resume, actual layer route and 1/63/64/2047/2044 final
+rows respectively, environment selection, two returned IDs, all
+GDN hashes and other target state equal between arms, and copy,
+refill and CPU checks as in wide. Require consistent span selection
+per pair. Stop at first failure or 1800 s. Keep the automatic mode
+for all unrelated workloads. No performance or adoption decision.
+The existing G25 row path rejects PrefillProbe at prefill.cpp:7233,
+so use verified environment and actual route, without dispatch tags.
+Do not infer a kernel timing. Source at 8028 invokes prefill_gdn
+with the configured mode. Mode 2 calls variant 8.
+
+Reviewed kv-append-28 (20d4b1e0) with post517_review. A change of
+KV residency affects staging and attention too. Existing Probe::other
+cannot isolate writes. Separate the append interval and validate
+partially written pages before considering a DMA replacement.
