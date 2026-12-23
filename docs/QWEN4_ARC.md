@@ -45866,3 +45866,24 @@ Require original first-request EOS, repeated outputs per arm, full
 reads, dispatch, refill and process timing checks. Stop on first error.
 For each size require both paired reductions to advance its latency
 candidate. No quality, end-to-end TG or adoption claim.
+
+#### PP span packing host gate
+
+Four short layer inputs above exceeded the measured 19-copy limit.
+Main wrote bench/sycl/row_pp from the local row-v1 layout, using the
+internal-gap observation in advisor span-cost-22. No external engine
+source. For the same stride within a layer, copying the smallest
+internal gaps until at most 19 runs remain minimizes added bytes.
+The first and last transfers need no extension. The extra copies use
+only the pre-existing layer slab. Never change physical slot ownership
+or decode pointers. Test this host algorithm independently before
+any engine build. Keep both existing row binaries unchanged.
+
+Run /usr/bin/python3 -IB bench/sycl/row_pp/check.py HEAD_SHA under
+the owned lock after short_time. The standalone temporary executable
+is for this run alone. Require no UBSan errors, valid exact expert
+address maps and minimum copy counts against a position-based DP for
+all/missing/alternating, 10000 deterministic random layouts and 7
+measured STRP prefixes x 40 layers. Confirm recorded run counts and
+peaks. Reject any mismatch. Report extra requested bytes, without
+assuming PCIe throughput or claiming an engine speedup.
