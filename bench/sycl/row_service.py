@@ -23,6 +23,9 @@ ARENA = os.environ.get("STRATA_ROW_SERVICE_ARENA")
 DET = os.environ.get("STRATA_ROW_STATE_DET")
 DENSE = os.environ.get("STRATA_ROW_STATE_DENSE")
 REPLAY_WIDTH = os.environ.get("STRATA_ROW_REPLAY_WIDTH")
+TIMER_DIR = os.environ.get("STRATA_ROW_TIMER_DIR")
+TIMER_REV = "13b09bb9dce3fe95390969bc2705556b27b8ffc7"
+TIMER_PRODUCTS = {'prefill.cpp': [514488, '002ef444737b51510142c08836ae2fefd03d84b302ecde93f80f7c741f84daa1'], 'prefill.o': [1441224, '343553496ed91a3a9c66f5d0bccff4e5eae017d948147bb541a13da1e7a93bb3'], 'strata': [167438120, '2719632bdede1be614ba10a808b8d45b38cec9746b1a5ff8ae9773686d3cce60']}
 BRIDGE = os.environ.get("STRATA_ROW_BRIDGE_DIR")
 BRIDGE_REV = "05e4f7efc351a33427a41e652ea0cdb52a8551eb"
 PRIOR_LAYER = {
@@ -68,6 +71,16 @@ CONTROL_PRODUCTS = {**ARENA_PRODUCTS,
 
 
 def verify():
+    if TIMER_DIR:
+        check(ARENA=="replay" and REPLAY_WIDTH=="16384" and BRIDGE and
+              Path(sys.argv[0]).resolve()==Path(__file__).resolve(),"timer scope")
+        git(ROOT,"merge-base","--is-ancestor",TIMER_REV,sys.argv[1])
+        for name in ("clock_build.py","queue_clock.inc"):
+            path=HERE/"row_pp"/name
+            check(git(ROOT,"show",TIMER_REV+":"+str(path.relative_to(ROOT)))==path.read_bytes(),name)
+        from row_pp.clock_build import render as clock_source
+        check(route.manifest(Path(TIMER_DIR))==TIMER_PRODUCTS and
+              (Path(TIMER_DIR)/"prefill.cpp").read_text()==clock_source(),"timer products")
     if REPLAY_WIDTH is not None:
         check(BRIDGE and ((ARENA=="replay" and REPLAY_WIDTH in ("8192","16384")) or
                           (ARENA=="deep" and REPLAY_WIDTH=="8192")),"placement replay scope")
@@ -445,6 +458,48 @@ def turn(session, label, ids, limit, resume, stop=None, bridge=False):
     return out, (state,layers)
 
 
+def clock_time(session, ids, enabled):
+    lines,out=exchange(session.proc,ids,128,None)
+    log=session.frame()
+    done,=[s.split() for s in lines if s.startswith(b"DONE ")]
+    check(lines[-1].split()==done and int(done[1])==len(out)==128 and
+          int(done[2])==int(done[14])==len(ids) and int(done[8])==0 and
+          done[5:8]==[b"length",b"78",b"151"],"clean request")
+    check(not any(tag in log for tag in (b"ROWPLE ",b"STATE_HASH ",b"ROWCOPY ")), "observer")
+    plan,=re.findall(rb"^Q4 prefill calls=.* slots=(\d+) capacity=\d+ refilled=(\d+)$",log,re.M)
+    owners=re.findall(rb"^ROWOWNERS (\d+) (\d+)$",log,re.M)
+    spans=re.findall(rb"^ROWPPARENA (\d+) (\d+) (\d+)$",log,re.M)
+    reports=re.findall(rb"^ROWBRIDGE (\d+) (\d+)$",log,re.M)
+    audit_replay("initial",log,plan,[tuple(map(int,r)) for r in owners],reports,
+                 [tuple(map(int,r)) for r in spans],done,0)
+    clocks=re.findall(rb"^ROWPROCESS (pp|refill|gap|tg) (\d+) (\d+) (\d+) \d+ \d+$",log,re.M)
+    check([v[0] for v in clocks]==[b"pp",b"refill",b"gap",b"tg"] and
+          abs(sum(int(v[1]) for v in clocks[:2])/1000-float(done[3]))<1 and
+          abs(int(clocks[3][1])/1000-float(done[4]))<1,"phase clocks")
+    reports=re.findall(rb"^PPQUEUE (.*)$",log,re.M)
+    check(len(reports)==2*enabled,"timer coverage")
+    inside=thread=0
+    for rows,line in zip((16384,16380) if enabled else (),reports,strict=True):
+        fields=line.split()
+        print("clock",line.decode(),flush=True)
+        n,wall,cpu,control,span=map(int,fields[:5])
+        host=[tuple(map(int,r.split(b"/"))) for r in fields[5:12]]
+        queue=[tuple(map(int,r.split(b"/"))) for r in fields[12:]]
+        check(n==rows and wall>0 and cpu>0 and span>0 and control>0,"clock dimensions")
+        check([c for c,w,u in host]==[41,40,40,40,40,40,1] and
+              sum(w for c,w,u in host)==wall and sum(u for c,w,u in host)==cpu,"host partition")
+        check([c for c,w in queue]==[681,240,80,80,80,320,40,40,40,40] and
+              sum(w for c,w in queue)==span,"queue partition")
+        check(control*sum(c for c,w in queue)*200 < 32*span,"tag cost")
+        inside+=wall
+        thread+=cpu
+    if enabled:
+        check(inside<=1000*int(clocks[0][1]) and
+              thread<=1000*(int(clocks[0][2])+int(clocks[0][3])+10),"process bounds")
+    print("clock timing",*map(float,done[3:5]),clocks,flush=True)
+    return out,float(done[3])
+
+
 def short_time(session, arm, initial, bridge):
     outputs = []
     for i, rows in enumerate((1550, 513, 1024, 2048)):
@@ -593,6 +648,19 @@ def run():
     check(len(root)==32769,"STOP fixture including initial ID")
     initial = list(map(int,route.request().splitlines()[0].split()[-1].split(b",")))
     check(len(initial)==32769,"summary fixture")
+    if TIMER_DIR:
+        samples=[]
+        for arm in ("off","on","on","off"):
+            print("timer",arm,flush=True)
+            out,ms=exercise(paths,baseline,initial,root,screen=arm)
+            check(hashlib.sha256(",".join(map(str,out)).encode()).hexdigest()==
+                  "e44d41050f9972d447ad548c4aab94026878859cee40218f742f72e70e2b139b","initial IDs")
+            samples.append(ms)
+        a,b,c,d=samples
+        overhead=(abs(b/a-1)+abs(c/d-1))/2
+        print("timer paired difference",overhead,flush=True)
+        check(overhead<0.02,"observer gate")
+        return
     if ARENA=="short_state":
         return state_probe(paths,baseline,initial,root)
     if ARENA=="short_dist":
@@ -744,7 +812,11 @@ def exercise(paths, baseline, initial, root, fingerprint=None,screen=None,bridge
             check("--short-read" not in args,"existing override")
             args.extend(["--short-read","2048"])
         child.update(STRATA_QWEN4_LM_MAX_W="16384",STRATA_QWEN4_PREFILL_GDN="2")
-    if ARENA=="short_time":
+    if TIMER_DIR:
+        args[0]=Path(TIMER_DIR)/"strata"
+        if screen=="on":
+            child["STRATA_ROW_PP_QUEUE_CLOCK"]="1"
+    if ARENA=="short_time" or TIMER_DIR:
         for name in ("STRATA_ROW_CHECK_COPY","STRATA_QWEN4_RES_CHECK","STRATA_ROW_CHECK_POLICY",
                      "STRATA_QWEN4_DECODE_ROUTES","STRATA_STATE_HASH","STRATA_STATE_HASH_GDN",
                      "STRATA_TRACE","STRATA_QWEN4_DECODE_WINDOWS","UR_ENABLE_LAYERS","STRATA_DOORBELL_CHECK"):
@@ -791,7 +863,9 @@ def exercise(paths, baseline, initial, root, fingerprint=None,screen=None,bridge
             if ARENA=="gdn":
                 env=Path(f"/proc/{proc.pid}/environ").read_bytes().split(b"\0")
                 check(("STRATA_QWEN4_PREFILL_GDN="+screen[-1]).encode() in env,"GDN selection")
-            if ARENA=="deep":
+            if TIMER_DIR:
+                result=clock_time(session,initial,screen=="on")
+            elif ARENA=="deep":
                 result=deep_turn(session,initial,*snapshot,bridge)
             elif ARENA=="short_time":
                 result=short_time(session,screen,initial,bridge)
