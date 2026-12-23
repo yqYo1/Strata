@@ -58,6 +58,12 @@ struct Sweep {
         const uint8_t* records[256]{};
         int misses[256]{};
         int count=0;
+        const uint8_t* host=nullptr;
+        int run_end(int start) const {
+            int end=start+1;
+            while(end<count && misses[end]==misses[end-1]+1) ++end;
+            return end;
+        }
     };
     std::vector<Batch> cache;
     const uint8_t* record(int e) const {
@@ -72,8 +78,8 @@ struct Sweep {
         }
         const auto& batch=cache[l];
         for(int i=0;i<batch.count;) {
-            int first=i++;
-            while(i<batch.count && batch.misses[i]==batch.misses[i-1]+1) ++i;
+            int first=i;
+            i=batch.run_end(first);
             std::memcpy(stage+first*stride,src+batch.misses[first]*stride,(i-first)*stride);
         }
     }
@@ -212,7 +218,22 @@ std::shared_ptr<Sweep> open(sycl::queue& q,const Resident& resident,int64_t rows
     return state;
 }
 
-void bind_cache(Sweep& s,const uint8_t* const* kept,int first_slot) {
+// Session-owned host slabs outlive Sweep, including its queue drain.
+// Require both expert endpoints and the last byte in one host allocation.
+static bool prefill_host_layer(ze_context_handle_t ctx,const uint8_t* base,
+                               const uint8_t* tail,size_t stride) {
+    if(!base || !tail || uintptr_t(base)%256 || uintptr_t(tail)<uintptr_t(base) ||
+       uintptr_t(tail)-uintptr_t(base)!=255*stride) return false;
+    ze_memory_allocation_properties_t a{},b{};
+    a.stype=b.stype=ZE_STRUCTURE_TYPE_MEMORY_ALLOCATION_PROPERTIES;
+    return zeMemGetAllocProperties(ctx,base,&a,nullptr)==ZE_RESULT_SUCCESS &&
+           a.type==ZE_MEMORY_TYPE_HOST &&
+           zeMemGetAllocProperties(ctx,tail+stride-1,&b,nullptr)==ZE_RESULT_SUCCESS &&
+           b.type==ZE_MEMORY_TYPE_HOST && a.id==b.id;
+}
+
+void bind_cache(Sweep& s,const uint8_t* const* kept,int first_slot,
+                const uint8_t* const* bases,const uint8_t* const* tails) {
     if(s.mode!=5 || s.layer!=-1 || !s.cache.empty()) throw std::runtime_error("row cache mode");
     s.cache.resize(40);
     int total=0;
@@ -229,6 +250,22 @@ void bind_cache(Sweep& s,const uint8_t* const* kept,int first_slot) {
         }
     }
     if(total!=first_slot) throw std::runtime_error("row cache coverage");
+    if(const char* option=std::getenv("STRATA_ROW_PP_ARENA"); option && *option=='1') {
+        bool valid=!s.direct && !s.first_mode && s.q.get_backend()==native::backend;
+        auto ctx=valid?sycl::get_native<native::backend>(s.q.get_context()):nullptr;
+        int total_runs=0,peak=0;
+        for(int l=0;l<40;++l) {
+            const auto& b=s.cache[l];
+            int runs=0;
+            for(int i=0;i<b.count;i=b.run_end(i)) ++runs;
+            peak=std::max(peak,runs);
+            total_runs+=runs;
+            valid=valid && runs<=19 && prefill_host_layer(ctx,bases[l],tails[l],Layout::stride(l));
+        }
+        // All or none so the staging worker never races a direct reader.
+        if(valid) for(int l=0;l<40;++l) s.cache[l].host=bases[l];
+        std::fprintf(stderr,"ROWPPARENA %d %d %d\n",int(valid),total_runs,peak);
+    }
     if(s.first_mode) {
         // No previous readers at layer zero. Cache pointers and the
         // miss list are immutable until the worker has joined.
@@ -254,7 +291,8 @@ void begin(Sweep& s,int layer,const uint16_t* x) {
         start=Sweep::Clock::now();
     }
     const bool cached=s.resident && layer==39;
-    if(!cached && s.stage) {
+    const auto* host=s.cache.empty()?nullptr:s.cache[layer].host;
+    if(!cached && s.stage && !host) {
         if(s.mode>=5 && (layer>0 || s.early() || s.first_mode)) s.pending.get();
         else s.prepare(layer);
     }
@@ -271,6 +309,13 @@ void begin(Sweep& s,int layer,const uint16_t* x) {
                 s.publish(layer);
             }
             if(s.published!=layer) throw std::runtime_error("missing prefill upload");
+        } else if(host) {
+            const auto& b=s.cache[layer];
+            for(int i=0;i<b.count;) {
+                const int end=b.run_end(i);
+                uploaded=s.q.memcpy(s.weights+i*stride,host+b.misses[i]*stride,(end-i)*stride);
+                i=end;
+            }
         } else if(bytes) uploaded=s.q.memcpy(s.weights,s.stage?s.stage:src,bytes);
         s.sent+=bytes;
     }
@@ -281,7 +326,7 @@ void begin(Sweep& s,int layer,const uint16_t* x) {
     }
     // The worker owns the single pinned slab only after the prior H2D.
     // The device slab stays in order with all consumers on the same queue.
-    if(s.mode>=5 && layer<(s.resident?38:39)) {
+    if(!host && s.mode>=5 && layer<(s.resident?38:39)) {
         s.pending=std::async(std::launch::async,[&s,layer,uploaded,bytes]() mutable {
             if(bytes && !s.direct) uploaded.wait_and_throw();
             s.prepare(layer+1);

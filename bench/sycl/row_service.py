@@ -16,9 +16,47 @@ sys.path.insert(0, str(HERE))
 import row_context as context
 from row_context import LOCK, ROOT, SOURCE, check, digest, git, route
 
+ARENA = os.environ.get("STRATA_ROW_SERVICE_ARENA")
+ARENA_REV = "5c9d232d60fae385d67c1bb7210d8a2e91580857"
+ARENA_PRODUCTS = {
+    'elementwise.dp.cpp': [56917, 'bbe8ca9c853e78f0bcfc625c0c7d51ffa27584b06509037ba804af6a7e87eeae'],
+    'elementwise.dp.o': [345216, 'cc6a212d08160511b4451da05bd1595feed6265e320c77f1bdb7d88ce5bd1ee0'],
+    'engine_device.o': [330368, 'b900e8ae989d825e1ed7c2a6835969df791935b493801efa1f113114834a3a94'],
+    'engine_host.o': [96200, 'f4df61fc9c8b133a0e0a4ca438851a251048b12c0eb8f8d8f5e6a786e43273b6'],
+    'expert_layout.cpp': [29801, 'b40639278b3be7cb5bc24e157fb3d1da08f51323b8a245d74f1bc51462437370'],
+    'expert_layout.o': [90616, 'c93c69ed5b4a9ba9875a1a766190b37dce40ebcb2618f0c97cd67b9dac20628f'],
+    'expert_source.cpp': [192529, 'dc4ee502369e4e197ebdbbcaaf1c2eae80a6e6ba168a71d5abdebd7142002e59'],
+    'expert_source.o': [477784, '56e536a634fec5dd0f56f5033183939db4f47b5e90f712b96b36884ceb505d85'],
+    'generate.cpp': [1022798, 'a0162fd4152ededb6c21dde91554040c2d73158489aba3d1b0e902845910ee6b'],
+    'generate.o': [2396864, '23a7663886bd24d6c5d1e80bfd95f0b1f2650f19221f141f44fb14b92ab0f975'],
+    'prefill.cpp': [510370, 'c91795d086db168318dd5d015b3f97b3bc25d5d42c2384462432bc3ef07193c6'],
+    'prefill.o': [1427248, 'e90c0e104258f9b5960bdd3115382d7d7456e742949df571c87de0030430a887'],
+    'qsa_prompt_attn_esimd.dp.cpp': [47880, '8cb4f8d1ac0b070bb1c2d6dd0d6a9522dac7ed8174479b127de149fef550d0e3'],
+    'qsa_prompt_attn_esimd.dp.o': [724064, 'f41e657132b0e84cafe05500fe778c34c028a0059d05bac4624dd43f2e500919'],
+    'strata': [167424576, 'bfa1c3ca3e4c8a1ac8169faa6eee2978d77a136842cf3a97bba0a5fd29efffce'],
+    'sweep.o': [592512, '2a31e40a48536cd8b0c4ba5c2d51397bba7f9135c5c54505758543401d51d25d'],
+    'usage_replay': [104120, 'b0f8f452d96fd68870ab94b7fb34f0cb6a230f0057469892ec18c6e2ec00ae7a'],
+    'verify.cpp': [278750, '8f1bfcedeb80fb55ae671efa4b4eccb0647c6af5e6c87af513e1c5116fe2b97a'],
+    'verify.o': [949432, 'aa6fee5f3ebc04ed3458f76ae99244a879e94533ee364a3464219932e952ffe1'],
+}
+
 
 def verify():
-    context.verify()
+    if ARENA is None:
+        context.verify()
+    else:
+        check(ARENA in ("screen","replay") and ARENA_PRODUCTS and
+              "STRATA_ROW_SERVICE_SMOKE" not in os.environ and Path(sys.argv[0]).resolve()==Path(__file__).resolve(),
+              "unverified arena worker")
+        route.inputs()
+        git(ROOT,"merge-base","--is-ancestor",ARENA_REV,sys.argv[1])
+        git(ROOT,"diff","--exit-code",ARENA_REV,sys.argv[1],"--",
+            "bench/sycl/row_int","include/strata/sycl","tools/sycl/qwen4_row_pack.py")
+        check(git(ROOT,"show",f"{sys.argv[1]}:{context.SELF}")==Path(context.__file__).read_bytes(),
+              "context helper")
+        check(route.manifest(route.WORK)==ARENA_PRODUCTS,"arena product mismatch")
+        for path, text in route.sources().items():
+            check((route.WORK/path.name).read_text()==text,path)
     name = (HERE / "row_service.py").relative_to(ROOT)
     check(git(ROOT, "show", f"{sys.argv[1]}:{name}") == (ROOT/name).read_bytes(), name)
 
@@ -76,6 +114,21 @@ def turn(session, label, ids, limit, resume, stop=None):
     swaps = re.findall(rb"^ROWVICTIM (\d+)\nQ4 swap (\d+) \d+ \d+ \d+ \d+$",log,re.M)
     cross = sum(src!=dst for src,dst in swaps)
     copies = log.count(b"ROWCOPY checked=19524485120\n")
+    if ARENA:
+        spans = [tuple(map(int,rec)) for rec in re.findall(rb"^ROWPPARENA (\d+) (\d+) (\d+)$",log,re.M)]
+        print(label,"arena",spans,flush=True)
+        if label in ("staged","direct","fallback"):
+            kept,loan = {8193:(516,926),4097:(612,830)}[len(ids)]
+            check(plan==(str(loan).encode(),)*2 and owners==[(kept,0)],"screen placement")
+        if label=="staged":
+            check(not spans,"unexpected arena")
+        else:
+            check(len(spans)==copies and all(on==int(peak<=19) for on,_,peak in spans),"arena dispatch")
+            if label in ("initial","reference","direct"):
+                check(spans==[(1,529,19)]*copies and plan==(b"926",b"926")
+                      and owners==[(516,0)]*copies,"initial arena")
+            if label=="fallback":
+                check(spans==[(0,617,23)],"missing fallback")
     extent = re.findall(rb"^strata serve: STATE_HASH L=(\d+) ",log,re.M)
     cpu = re.findall(rb"^ROWPROCESS (pp|refill|gap|tg) (\d+) (\d+) (\d+) \d+ \d+$",log,re.M)
     print(label, "done", done, "owners", owners, "loan/refill", plan, "copies", copies,
@@ -93,6 +146,11 @@ def turn(session, label, ids, limit, resume, stop=None):
     check(owners and all(0<=changed<=first<=1442 for first,changed in owners), "owners")
     if stop:
         check(done[5]==b"cancel" and len(out)<limit, "cancellation")
+    elif ARENA=="screen" and len(ids)==4097:
+        check(done[5]==b"stop" and len(out)==limit==2 and
+              hashlib.sha256(",".join(map(str,out)).encode()).hexdigest()==
+              "ffa0e0314552c8c0731d98c60ee487948e153ca4e0139182dd42cf822fabdc83",
+              "fallback EOS fixture")
     else:
         check(done[5]==b"length" and len(out)==limit,"fixture length")
     if stop=="prefill":
@@ -117,7 +175,8 @@ def turn(session, label, ids, limit, resume, stop=None):
             offered += width-1
             accepted += hits
         check((emitted,accepted,offered)==(len(out),int(done[6]),int(done[7])),"decode totals")
-        check(b"ROWRECENT " in log and 0<=int(done[6])<=int(done[7]) and int(done[7])>0,
+        check(b"ROWRECENT " in log and 0<=int(done[6])<=int(done[7])
+              and (limit==2 or int(done[7])>0),
               "automatic draft policy")
     if label=="initial":
         # Swap selection is logged before publication. Exclude the final batch,
@@ -158,6 +217,13 @@ def run():
     check(len(root)==32769,"STOP fixture including initial ID")
     initial = list(map(int,route.request().splitlines()[0].split()[-1].split(b",")))
     check(len(initial)==32769,"summary fixture")
+    if ARENA=="screen":
+        for length,label in ((8193,"direct"),(4097,"fallback")):
+            control=exercise(paths,baseline,initial[:length],root,screen="staged")
+            candidate=exercise(paths,baseline,initial[:length],root,screen=label)
+            check(control==candidate,"arena changed output or state")
+        print("ROW ARENA PASS",flush=True)
+        return
     if os.environ.get("STRATA_ROW_SERVICE_SMOKE") == "1":
         control = exercise(paths,baseline,initial,root,False)
         check(control == exercise(paths,baseline,initial,root,True), "fingerprint changed output")
@@ -169,8 +235,10 @@ def run():
     print("ROW SERVICE PASS",flush=True)
 
 
-def exercise(paths, baseline, initial, root, fingerprint=None):
+def exercise(paths, baseline, initial, root, fingerprint=None,screen=None):
     args, child = options()
+    if ARENA:
+        child["STRATA_ROW_PP_ARENA"]="0" if screen=="staged" else "1"
     if fingerprint is None:
         # Ordinary four-cell KV page hashing alone can exceed 60 s at 32K.
         child["STRATA_WATCHDOG_S"] = "150"
@@ -192,7 +260,9 @@ def exercise(paths, baseline, initial, root, fingerprint=None):
             free = int(re.search(rb"(\d+) MiB of VRAM free with everything loaded",boot)[1])
             check(free>=512,"VRAM")
             print("ready",ready,free,flush=True)
-            if fingerprint is not None:
+            if screen:
+                result=turn(session,screen,initial,2,0)
+            elif fingerprint is not None:
                 lines, result = exchange(proc, initial[:4097], 2, None)
                 frame = session.frame()
                 check(lines[-1].startswith(b"DONE 2 4097 ") and len(result)==2,"smoke extent")
