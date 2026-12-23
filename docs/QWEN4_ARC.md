@@ -46692,3 +46692,16 @@ Then clean ABBA with masks and validation observers removed.
 Stop on any correctness fault. Require both PP pairs faster with
 TG preserved before further speed checks, otherwise retain the
 finding only. Retire the extra build after comparison.
+
+15d0184025 prefill-only build km391jif, 167438128 bytes
+d633b51ae0235cff5bc5492baa84564ce81ad5947d61ba8e2a598c8ec268d5fe.
+Prior retirement complete under the measurement lock, 177088873
+bytes in 19 files, 6e6366ec89 generated sources reconstructed
+and matched with b4455d6cd0 manifest and recipe. Keep the PP
+candidate through the two audits and four fresh timing processes
+only. Require 78/151 accepted, original 128 IDs, cold read and
+no changed initial owners for all samples. A 128-token screen
+does not qualify TG. Ordinary extract-moves-from-video scored
+0 after AgentTimeoutError in 2061.982392 seconds, 41 requests,
+1123598/1157232 reused, 33634 read in 113741.3 ms, 49735
+generated in 909091.7 ms, 26926/33935 accepted.
