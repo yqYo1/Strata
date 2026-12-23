@@ -45837,3 +45837,10 @@ the accuracy of either route.
 Separate 58f58e2e97 code-from-image score 0 after agent timeout,
 1264.546 s, 29 requests, 937621/997942 reused, 60321 read at 585.31,
 81078 output at 74.83, 56032/64069 accepted. 4 points after 11 of 77.
+
+Before launching fd4997bc86, checking the emitted SHA against the
+PLE pair disproved the assumed shared first output. PLE history
+contains committed inputs and excludes the final generated ID.
+Supersede the ID 524 check with exact reproduction of each original
+output SHA. Compare distributions only through the first divergence
+inclusive. Keep every other short_lp gate.

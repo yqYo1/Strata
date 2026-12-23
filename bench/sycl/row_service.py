@@ -245,7 +245,11 @@ def turn(session, label, ids, limit, resume, stop=None):
     print(label,"target",b" ".join(state),flush=True)
     if ARENA=="short_lp":
         records = [line.split()[1:] for line in lines if line.startswith(b"LP ")]
-        check(len(records)==len(out)==2 and out[0]==524,"matched first token")
+        expected = ("4df8e9bd77edb8ea132f8eae4dd1fd9a6315aadabf23d52c40240140b3c8f6b5" if label=="512"
+                    else "3d2457a54b2b81229de26b22711f1583b1d76537fd7d0d07e606adfaf64128c9")
+        check(len(records)==len(out)==2 and
+              hashlib.sha256(",".join(map(str,out)).encode()).hexdigest()==expected,
+              "original output without LP observer")
         for token, record in zip(out,records):
             ranked=[(int(i),float(v)) for i,v in (entry.split(b":") for entry in record[1:])]
             check(len(set(i for i,_ in ranked))==20 and ranked[0]==(token,float(record[0]))
