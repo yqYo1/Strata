@@ -17,8 +17,28 @@ import row_context as context
 from row_context import LOCK, ROOT, SOURCE, check, digest, git, route
 
 ARENA = os.environ.get("STRATA_ROW_SERVICE_ARENA")
-ARENA_REV = "d2ddeb7f63a71b82ed89f93c9555cd8aad9d5013"
-ARENA_PRODUCTS = {}
+ARENA_REV = "5c9d232d60fae385d67c1bb7210d8a2e91580857"
+ARENA_PRODUCTS = {
+    'elementwise.dp.cpp': [56917, 'bbe8ca9c853e78f0bcfc625c0c7d51ffa27584b06509037ba804af6a7e87eeae'],
+    'elementwise.dp.o': [345216, 'cc6a212d08160511b4451da05bd1595feed6265e320c77f1bdb7d88ce5bd1ee0'],
+    'engine_device.o': [330368, 'b900e8ae989d825e1ed7c2a6835969df791935b493801efa1f113114834a3a94'],
+    'engine_host.o': [96200, 'f4df61fc9c8b133a0e0a4ca438851a251048b12c0eb8f8d8f5e6a786e43273b6'],
+    'expert_layout.cpp': [29801, 'b40639278b3be7cb5bc24e157fb3d1da08f51323b8a245d74f1bc51462437370'],
+    'expert_layout.o': [90616, 'c93c69ed5b4a9ba9875a1a766190b37dce40ebcb2618f0c97cd67b9dac20628f'],
+    'expert_source.cpp': [192529, 'dc4ee502369e4e197ebdbbcaaf1c2eae80a6e6ba168a71d5abdebd7142002e59'],
+    'expert_source.o': [477784, '56e536a634fec5dd0f56f5033183939db4f47b5e90f712b96b36884ceb505d85'],
+    'generate.cpp': [1022798, 'a0162fd4152ededb6c21dde91554040c2d73158489aba3d1b0e902845910ee6b'],
+    'generate.o': [2396864, '23a7663886bd24d6c5d1e80bfd95f0b1f2650f19221f141f44fb14b92ab0f975'],
+    'prefill.cpp': [510370, 'c91795d086db168318dd5d015b3f97b3bc25d5d42c2384462432bc3ef07193c6'],
+    'prefill.o': [1427248, 'e90c0e104258f9b5960bdd3115382d7d7456e742949df571c87de0030430a887'],
+    'qsa_prompt_attn_esimd.dp.cpp': [47880, '8cb4f8d1ac0b070bb1c2d6dd0d6a9522dac7ed8174479b127de149fef550d0e3'],
+    'qsa_prompt_attn_esimd.dp.o': [724064, 'f41e657132b0e84cafe05500fe778c34c028a0059d05bac4624dd43f2e500919'],
+    'strata': [167424576, 'bfa1c3ca3e4c8a1ac8169faa6eee2978d77a136842cf3a97bba0a5fd29efffce'],
+    'sweep.o': [592512, '2a31e40a48536cd8b0c4ba5c2d51397bba7f9135c5c54505758543401d51d25d'],
+    'usage_replay': [104120, 'b0f8f452d96fd68870ab94b7fb34f0cb6a230f0057469892ec18c6e2ec00ae7a'],
+    'verify.cpp': [278750, '8f1bfcedeb80fb55ae671efa4b4eccb0647c6af5e6c87af513e1c5116fe2b97a'],
+    'verify.o': [949432, 'aa6fee5f3ebc04ed3458f76ae99244a879e94533ee364a3464219932e952ffe1'],
+}
 
 
 def verify():
