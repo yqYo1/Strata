@@ -60,7 +60,7 @@ ARENA_PRODUCTS = {
 
 def verify():
     if BRIDGE is not None:
-        check(ARENA in ("short","short_time"),"bridge scope")
+        check(ARENA in ("short","short_time","replay"),"bridge scope")
         git(ROOT,"merge-base","--is-ancestor",BRIDGE_REV,sys.argv[1])
         for name in ("bridge.inc","build.py","spans.hpp"):
             path=HERE/"row_pp"/name
@@ -155,6 +155,13 @@ def turn(session, label, ids, limit, resume, stop=None, bridge=False):
     if ARENA:
         spans = [tuple(map(int,rec)) for rec in re.findall(rb"^ROWPPARENA (\d+) (\d+) (\d+)$",log,re.M)]
         print(label,"arena",spans,flush=True)
+        if BRIDGE and ARENA=="replay":
+            reports=re.findall(rb"^ROWBRIDGE (\d+) (\d+)$",log,re.M)
+            print(label,"bridge",reports,flush=True)
+            check(len(reports)==copies and all(ok==b"1" for ok,_ in reports)
+                  and all(active for active,_,_ in spans),"direct replay coverage")
+            if label=="continuation":
+                check(any(int(extra)>0 for _,extra in reports),"no changed-owner bridging")
         if ARENA=="gdn":
             rows=32764 if len(ids)==32769 else len(ids)-1
             width=min(rows,16384)
@@ -280,7 +287,7 @@ def turn(session, label, ids, limit, resume, stop=None, bridge=False):
     fields = dict(entry.split(b"=",1) for entry in row.split()[1:])
     state = tuple(fields[k] for k in (b"gdn",b"ple",b"tail",b"pooled",b"kv",b"ple_prev"))
     print(label,"target",b" ".join(state),flush=True)
-    if BRIDGE:
+    if BRIDGE and ARENA=="short":
         rows=len(ids)-1
         sha=hashlib.sha256(",".join(map(str,out)).encode()).hexdigest()
         if rows in PRIOR_LAYER:
@@ -432,6 +439,7 @@ def run():
 def exercise(paths, baseline, initial, root, fingerprint=None,screen=None,bridge=False):
     args, child = options()
     if BRIDGE:
+        bridge = bridge or ARENA=="replay"
         child["STRATA_ROW_PP_BRIDGE"]=str(int(bridge))
     if ARENA:
         child["STRATA_ROW_PP_ARENA"]="0" if screen=="staged" else "1"
@@ -489,7 +497,7 @@ def exercise(paths, baseline, initial, root, fingerprint=None,screen=None,bridge
             else:
                 if initial is not None:
                     out, _ = turn(session,"initial",initial,128,0)
-                    more = initial+out+root[8193:16385]
+                    more = initial+out+root[8193:12289 if BRIDGE else 16385]
                     turn(session,"continuation",more,512,len(initial)+len(out)-1,"decode")
                     turn(session,"interrupted",[50017]+root[1:],8,0,"prefill")
                 # Diverge immediately after the periodic checkpoint. Never allow

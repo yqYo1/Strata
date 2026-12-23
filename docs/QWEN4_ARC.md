@@ -45971,3 +45971,54 @@ recheck original hashes at available precision, require all target
 fields and layer hashes equal across the pair and check the full
 direct path at 8192. In short_time use the same distinct first IDs as
 the earlier diagnostic and require every output pair equal.
+
+### Bounded PP transfers on short requests
+
+5e4a9418a2 controller, 05e4f7efc3 build. ROW BRIDGE PASS for all
+six independent off/on pairs in the committed order. With 512 as
+the prefill argument the 1550/513/1024/2048/2049/8192 row span
+totals changed from 749/808/801/738/660/529 to 695/726/722/688/647/529.
+Peak 19 on every candidate. Each sweep checked 19524485120 bytes
+against the mapped file and checked bypassed slots separately.
+Outputs, six state fields and 30 layer hashes matched within pairs.
+
+ROW SHORT TIMING PASS, fresh workers A B B A, first ID different
+on each turn to force zero reuse with prompt cache enabled. Columns
+after layer are prompt ms, refill us, PP process CPU us, loan slots
+and output IDs (see short_time for the exact source of each field).
+    bridge enabled False
+    short timing 512 1550 layer 6529.4 247057 6499179 673 [248044]
+    short timing 512 513 layer 5885.3 219966 5942818 600 [6251, 1]
+    short timing 512 1024 layer 6276.6 225786 6289980 612 [697, 765]
+    short timing 512 2048 layer 6624.9 251730 6622919 685 [958, 279]
+    bridge enabled True
+    short timing 512 1550 layer 4224.7 245113 4179234 673 [248044]
+    short timing 512 513 layer 3657.5 217904 3716495 600 [6251, 1]
+    short timing 512 1024 layer 3844.2 222074 3898586 612 [697, 765]
+    short timing 512 2048 layer 4409.4 248768 4427060 685 [958, 279]
+    bridge enabled True
+    short timing 512 1550 layer 4207.8 244646 4172052 673 [248044]
+    short timing 512 513 layer 3689.9 218592 3700391 600 [6251, 1]
+    short timing 512 1024 layer 3848.6 222914 3896808 612 [697, 765]
+    short timing 512 2048 layer 4448.7 248966 4425681 685 [958, 279]
+    bridge enabled False
+    short timing 512 1550 layer 6526.4 246754 6496098 673 [248044]
+    short timing 512 513 layer 5893.1 220778 5926003 600 [6251, 1]
+    short timing 512 1024 layer 6234.3 226632 6290553 612 [697, 765]
+    short timing 512 2048 layer 6604.6 253361 6653700 685 [958, 279]
+
+Both matched pairs faster at each size, outputs unchanged. Mean
+prompt ms fell 6527.9 to 4216.25, 5889.2 to 3673.7, 6255.45 to
+3846.4 and 6614.75 to 4429.05. This isolates avoiding staging
+with identical layer math. No threshold adoption given the separate
+2048 verify vs layer discrepancy. No sustained TG or client TTFT
+inference from these two-token probes.
+
+Next replay scope for this binary with bridge directory set only.
+Use V1 with a 4096-row continuation after 128 generated tokens to
+exercise a fragmented changed-owner prefix. Require actual bridging
+on continuation, direct spans and byte checks on every window,
+automatic exchanges, decode and PP cancellation, checkpoint recovery
+and equality to fresh reference. Stop on first failure. Preserve
+original replay without the directory. Physical 1M and subsequent
+production comparisons remain open before replacing the parent.
