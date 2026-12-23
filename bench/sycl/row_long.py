@@ -28,10 +28,16 @@ def fixture(label, model, count, route, check):
         question=sep+suffix
     text=tok.encode(source)
     cut=len(text)
-    for _ in range(12):
+    seen=set()
+    space=0
+    for _ in range(24):
         check(len(text)-96<=cut<=len(text),"template drift")
+        if (cut,space) in seen:
+            space+=1
+            check(space<=4,"no stable excerpt boundary")
+        seen.add((cut,space))
         try:
-            content=tok.decode(text[:cut],errors="strict")+question
+            content=tok.decode(text[:cut],errors="strict")+" "*space+question
         except UnicodeDecodeError:
             cut-=1
             continue
@@ -39,6 +45,7 @@ def fixture(label, model, count, route, check):
                   max_tokens=0,reasoning_budget_tokens=262144,answer_budget_tokens=131072,
                   stream=True,stream_options={"include_usage":True})
         n=count(body)
+        print("render",label,len(text)-cut,space,n,flush=True)
         if n==32769:
             payload=json.dumps(body,sort_keys=True,ensure_ascii=False).encode()
             return payload,hashlib.sha256(payload).hexdigest(),len(text)-cut

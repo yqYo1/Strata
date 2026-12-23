@@ -45310,3 +45310,10 @@ Require exactly 32769 tokens from the public count endpoint twice per
 payload, same worker, no generation, no sweep. Retain SHA256, adjustment
 and sizes for the two serialized bodies before timing. Stop on error.
 No task-specific engine options or server cache writes.
+
+6ef94d1911 pin failed before generation. Summary matched at trim 11
+(119657 bytes, SHA256 e5111593ad855616d3727ce7db37640f0af59c9cba4ce4970a8e6138bc42f035).
+The Japanese adjustment exhausted 12 attempts without a recorded count
+sequence. Repeat pin once with counts, detecting repeated offsets and
+varying trailing excerpt spaces from zero to four, at most 24 calls per
+search. Keep both count checks, sizes, SHA and all original stop conditions.
