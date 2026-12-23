@@ -45738,3 +45738,44 @@ prepare and first GEN, keep all other accounting gates and independently
 record tool calls from the official Harbor trajectory. Repeat synthetic
 checks and pilot under the new adapter before attempting the three tasks.
 The earlier pilot remains ineligible irrespective of its score.
+
+#### Row-v1 Pi session 26bca4bc99
+
+Synthetic gates passed again. Pilot 135.109 s, 5 requests, 4 calls,
+reward 1, 11764/14439 reused, 2675 read in 26387.1 ms, 2187 generated
+in 32497.4 ms, 1456/2127 accepted. Excluded from the session.
+
+New cold process, single PID throughout, service f17ddf9633b4c0e2c005c0a55ddf093c13a8c16eaae987f9bbe2ebff7d818769,
+Intel launcher 4cb21702bfa7c597e156b043f50e0bc0d9d477b7cab426776d05cc70090b3d57.
+Unbound 5c9d232d60, NVFP4 at 1M, 20480 KV resident, 1442 experts,
+auto exchange, cache 2, DFlash2 8 conf 0.4, direct W16384 GDN2
+available. No layer-major windows observed. All 103 requests were
+single passes, 1551 to 67467 input. Native and prepared limits agreed
+with remaining room, thinking enabled, separate 262144/131072 budgets.
+First Pi estimate 1042786, effective 1047017. No client TTFT measured.
+
+    task                    reward  seconds    req tools  input   reused  read   PP ms   generated API out  TG ms     accepted/offered
+    cancel-async-tasks        1     967.949225 91   87  3094641 3089542   5099   55230.6   62969    62963  842595.8  50278/59913
+    log-summary-date-ranges   1     110.675814  3    3     9168    5793   3375   37429.5    1128     1128   15637.3    878/1111
+    regex-log                 1     301.988913  9    8    83338   77814   5524   56424.8   12379    12379  172233.4   8675/11813
+    combined                  3    1380.613952 103  98  3187147 3173149  13998  149084.9   76476    76470 1030466.5  59831/72837
+
+    task order    PP t/s   TG t/s   reuse %  accept %  CPU us PP/refill/gap/TG
+    first         92.322   74.732    99.84    83.92   311120602/280/57520/4652770120
+    second        90.170   72.135    63.19    79.03   222064479/9/114/89326381
+    third         97.900   71.873    93.37    73.44   333562777/31/1134/1002698067
+    combined      93.893   74.215    99.56    82.14   866747858/320/58768/5744794568
+
+First task hit AgentTimeoutError but its official verifier awarded 1.
+Keep both facts. Durations sum Harbor trial intervals, excluding shared
+server startup and gaps. The native vs API count difference is confined
+to that task. Scores and cache ratios from one session dominated by
+91 calls to the API in one task cannot establish typical performance.
+The next PP comparison should time new suffixes through 2048 tokens.
+The G25 row lend guard directs these to verify windows. The observed
+93.893 is for new reads across cached turns, not long-prompt speed.
+
+Separate 58f58e2e97 survey cobol-modernization scored 0 on agent
+timeout (959.066 s). 18 requests, 354505/369039 reused (96.06%),
+14534 read at 281.22 tokens/s, 55451 output at 64.24 tokens/s,
+35162/41496 accepted (84.74%). 4 points after 10 of 77 eligible.
