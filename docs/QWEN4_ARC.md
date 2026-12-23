@@ -46733,3 +46733,33 @@ No general claim of CPU or GPU saturation.
 Retired all three km391jif files (169382355 bytes) under lock after
 matching the 15d0184025 recipe and reconstruction, ad4df7af18
 manifest and live inputs. Restored the d657c3d1a8 controller.
+
+#### Long PP host and in-order queue accounting
+
+Previous clean 32K summary PP used about one CPU for 23 s but
+the PLE placement trial failed. Separate explicit queue drains
+from submission and planning before trying more CPU parallelism.
+Use the same public bridge reference and PP-only build procedure
+as 15d0184025 with clock_build.py and queue_clock.inc (own code,
+G25 plus existing row references). Keep ia7jeoky with its shared
+16 link inputs, retire the clock variant after attribution. Do
+not reuse profiler rates for performance adoption.
+
+After pinning products, run four independent 32769 summary
+processes, clock off/on/on/off, 2018 slots W16384 GDN2
+1M cache2 auto DFlash2 128 generated as ad4df7af18 timing,
+no copy or state observers. Require original IDs, acceptance,
+routing, bytes and CPU phases. Stop on any fault. Clock on
+requires two windows, each with exact nonoverlapping host
+and queue totals separately. Host order is residual submission
+(includes hidden waits), route download calls, compute_ready
+drain, host route planning through next tag, begin, groups,
+final queue drain and check. Queue order of bins is remainder
+(including HC, residual and QSA output), GDN, QSA setup incl KV,
+score+select, attention, router+shared, route downloads, gap to
+next enqueue, weight transfers incl activation preparation, MoE.
+Expect 40 route barriers and group intervals per window, 30 GDN
+and 10 QSA per chunk. Validate control tag estimate under 0.5%
+and mean absolute paired PP difference under 2% before attribution.
+Do not add queue intervals to CPU or infer device idle from gaps.
+Report outside-window PP separately, compare process vs thread.

@@ -93,6 +93,8 @@ def verify():
         context.verify()
     else:
         entry = HERE/"row_http.py" if ARENA in ("http","probe","edge","pin","long","coding") else Path(__file__)
+        if ARENA=="replay" and REPLAY_WIDTH=="16384" and Path(sys.argv[0]).resolve()==HERE/"row_pp/clock_build.py":
+            entry=HERE/"row_pp/clock_build.py"
         check(ARENA in ("deep","short_state","short_dist","short_time","short_lp","short","gdn","wide","screen","replay","http","probe","edge","pin","long","coding") and ARENA_PRODUCTS and
               "STRATA_ROW_SERVICE_SMOKE" not in os.environ and Path(sys.argv[0]).resolve()==entry.resolve(),
               "unverified arena worker")
