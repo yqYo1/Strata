@@ -45317,3 +45317,10 @@ The Japanese adjustment exhausted 12 attempts without a recorded count
 sequence. Repeat pin once with counts, detecting repeated offsets and
 varying trailing excerpt spaces from zero to four, at most 24 calls per
 search. Keep both count checks, sizes, SHA and all original stop conditions.
+
+e9b37a1ee6 confirmed a 32768/32770 oscillation at trims 11/10
+for every space count 0..4 in Japanese. No generation. Model tokenizer
+shows trim 12 ends at the slash without the trailing space, so mark
+the truncation with " ..." before the preserved question. Repeat pin once
+with this fixed text and unchanged summary. Require both counts exactly
+32769 per body, same error stops, without any runtime search.
