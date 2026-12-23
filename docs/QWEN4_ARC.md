@@ -44924,3 +44924,190 @@ faults. These are correctness diagnostics, with no speed or quality claim.
 Retain the ordinary worker for the next paired PP transfer control.
 Keep the G25 HTTP controller and its patch together on feature/sycl
 pending integration with the default branch's different source pin.
+
+### PP host USM span screen
+
+In the idle survey at f7e54e9664, build-pov-ray failed before Harbor
+created a job or made any request. The Podman preflight timed out
+(10 s limit, standalone 22.532 s, then 9.466 and 8.444 s). Preserve
+the empty limits, log and interrupted receipt outside the queue before
+retrying unchanged after preflight succeeds. No reward assigned.
+
+The W8192 sweep packs contiguous miss runs from the host map into a
+second host allocation before uploading. At 516 kept experts, roughly
+18.5 GB/window could skip that CPU copy if the arena is already host USM.
+First bound the cost of extra commands. Owned prefill_overlap fixture
+and native_copy_list, new independent span test by Main, no external
+code. Static row-span-17 motivated the shapes. From the clean published
+inputs run once under the existing lock and tools.sha256 pins.
+
+    timeout 760 /usr/bin/python3 -IB bench/sycl/row_int/prefill_spans.py HEAD_SHA
+
+Trace small then validate full then two fresh clean processes.
+240 records of 1920 KiB each, 1/14/32 spans skipping one record between
+runs (synthetic stress, not actual slot distribution). SYCL in-order
+then explicit BCS. Warm 012 per queue then 012120201 or 102021210.
+Require full payload and guard equality, clean runtime and driver.
+Stop on failure. Within each queue compare median submit us and
+start-through-drain ms excluding warmups. Advance 14 spans only if
+both processes retain >=97% of contiguous bandwidth and add <=250 us
+submission per layer. Use 32 to bound fragmentation separately by the
+same rule. No inference or traffic overlap claim. Keep individual clean
+samples, retire fixture executable after analysis.
+
+3baa8ef66e product 125880 B SHA256
+5048d2a0d973241b5ec65ab37327e76cf9d6c0af62a12e268b719114bdf4533b.
+Small trace passed, full validation process exited zero but controller
+rejected samples before printing. The chained upper bound was 10000 us,
+requiring >47 GB/s, outside PCIe capacity. No clean phases ran. Convert
+submit us to ms before the 10000 ms sanity bound and print rows first.
+Repeat once from build with all prior performance and safety gates.
+
+704bb41710 passed trace, validation and clean processes. Same 125880 B
+product and hash as 3baa8ef66e. Process, queue (0 SYCL, 1 BCS), arm
+(0 contiguous, 1 fourteen, 2 thirty-two), three issue-us/wall-ms
+pairs, median issue us, median wall ms and requested GB/s.
+
+    2 0 0 26.48/72.7622 18.194/72.6459 20.98/72.6374 20.98 72.6459 6.495
+    2 0 1 146.887/72.7128 161.885/72.7303 137.84/72.7357 146.887 72.7303 6.488
+    2 0 2 293.924/72.9538 311.506/72.9364 298.241/73.0693 298.241 72.9538 6.468
+    2 1 0 19.697/73.1323 24.737/73.244 38.743/73.1773 24.737 73.1773 6.448
+    2 1 1 115.127/73.1207 107.322/73.1374 119.065/73.1703 115.127 73.1374 6.452
+    2 1 2 229.032/73.304 226.867/73.2772 229.121/73.3991 229.032 73.304 6.437
+    3 0 0 40.847/72.6536 23.724/72.6286 43.612/72.6895 40.847 72.6536 6.495
+    3 0 1 146.556/72.7616 155.653/72.8219 150.243/72.7989 150.243 72.7989 6.482
+    3 0 2 408.158/72.9197 295.757/73.0081 316.496/72.9567 316.496 72.9567 6.468
+    3 1 0 21.991/73.0851 20.138/73.0997 25.137/73.1193 21.991 73.0997 6.455
+    3 1 1 128.863/73.1703 110.237/73.3975 108.544/73.2801 110.237 73.2801 6.439
+    3 1 2 229.072/73.2891 235.092/73.327 227.398/73.3062 229.072 73.3062 6.437
+
+Both queues pass 14. SYCL 32 fails issue (+277.261/+275.649 us)
+despite good wall bandwidth. BCS passes 32. First 516 STRP entries,
+profile 0e0001755c04, give 529 runs, min 8 max 19, 12 layers above 14.
+Next use actual shape checks before selecting the SYCL per-layer limit.
+Review temporary products /tmp/strata-row-copy-uouu810k/component
+(3baa8ef66e) and /tmp/strata-row-copy-1ax_wsgs/component (704bb41710)
+for removal at the next free lock after checking original inputs.
+
+Second build-pov-ray preflight stopped too. Neither attempt created a
+Harbor job, agent turn or reward. Archive the second receipt like the
+first. For subsequent work 159ce6fca6 on perf/q4-idle pins the private
+Harbor 0.31.0 Podman provider after replacing only timeout=10 with
+timeout=60 at line 67 of harbor/environments/podman.py (original
+ab37fac37f011c8369f5f82930eaeba57cb645f4dd95b1ae576eee25a658cf41).
+Run the same serial queue from build-pov-ray, one trial per task,
+unchanged agent, verifier and environment timeouts. The preflight must
+still succeed. No change to the installed system or project containers.
+
+Repeat the screen once replacing 32 by 19, the maximum initial run
+count. Recheck both controls, same synthetic gaps and gates. Advance
+only passing shapes. Dynamic exchange may exceed the initial maximum.
+
+561e112f5a passed validation. Same columns, arm 2 now 19.
+
+    2 0 0 41.689/72.7318 20.098/72.6274 21.481/72.5961 21.481 72.6274 6.497
+    2 0 1 138.982/72.7621 144.602/72.7486 142.389/72.7279 142.389 72.7486 6.486
+    2 0 2 203.052/72.8435 189.316/72.7834 234.251/72.8199 203.052 72.8199 6.480
+    2 1 0 22.653/73.187 26.72/73.0992 21.39/73.1063 22.653 73.1063 6.454
+    2 1 1 125.566/73.2112 108.805/73.2292 117.731/73.2375 117.731 73.2292 6.444
+    2 1 2 149.792/73.195 142.688/73.2903 196.16/73.1847 149.792 73.195 6.447
+    3 0 0 19.988/72.6255 30.127/72.6659 15.509/72.5664 19.988 72.6255 6.497
+    3 0 1 151.695/72.792 195.158/72.773 136.837/72.7312 151.695 72.773 6.484
+    3 0 2 191.109/72.829 252.916/72.825 198.334/72.8299 198.334 72.829 6.479
+    3 1 0 19.747/73.0467 20.96/73.2131 28.444/73.221 20.96 73.2131 6.445
+    3 1 1 141.336/73.1952 115.116/73.4111 120.848/73.3117 120.848 73.3117 6.436
+    3 1 2 142.909/73.2182 94.508/73.255 157.868/73.2041 142.909 73.2182 6.445
+
+Both pass 14 and 19. Prioritize the in-order SYCL path up to 19
+(max median issue delta 181.571 us at 19, bandwidth 6.479-6.480 GB/s)
+for an opt-in test against staging. Keep a fallback for unsupported
+allocations and higher fragmentation. No PP speed claim yet.
+Retire /tmp/strata-row-copy-8ypzz30x/component, 125880 B SHA256
+ff8912d9ed41a20a98b4836cc8aee5827e7396ba049a20e424d113600c580f5c
+with the previous two executables. Restore the original overlap driver
+and remove the two completed synthetic fixtures (4466 B at 561e112f5a)
+to retain the readiness source contract. No remaining fixture consumer.
+
+### PP-only in-order row-v1 arena candidate
+
+The three temporary span executables above were verified and removed.
+Keep the ordinary 6e6366ec89 worker as the fallback and use one new
+private worker for the following comparison only. Main authored the
+code from the owned sweep and G25 ArenaExpertSource, using the reviewed
+row-span-17 observation. A multi-slab USM source has base_ null, so
+mapped() is unsuitable. Inspect read-only device_alias endpoints and
+host type and allocation ID in the active queue context for every layer.
+First test the transfer route only. Keep stage allocation, borrowed
+slots, mapped file oracle, weights and all decode logic fixed.
+
+After the current idle trial, use the published full engine.py recipe
+at the same G25 panel and overlay as readiness, including sweep and
+generated prefill. Keep both receipts separate. Reject an unverified
+binary or route. STRATA_ROW_PP_ARENA=1 may use direct ordered spans
+only when every layer qualifies and peak runs <=19. Otherwise preserve
+staging for the entire window. No default change. No background host
+preparation on a direct window. The same queue orders all prior readers
+before writes and subsequent compute. Sweep drains before arena release.
+
+Use V1 placement, cache and draft settings. First compare off/on with
+the first 8193 summary IDs and GEN 2, fresh workers, validation, full
+mapped readbacks (19524485120 B), CPU counters, active state hashes
+and IDs. Require 516 kept, 926 returned, 529 spans and peak 19 on.
+Require same live extent and state. Test fallback on 4097 IDs if peak
+exceeds 19. Then repeat the exact V1 STOP and recovery gate on the
+candidate, recording changed layouts and any fallback separately.
+Stop on any fault, mismatch or lack of initial direct coverage.
+Qualify timings separately after correctness. No adoption here.
+
+For row_service.py, select STRATA_ROW_SERVICE_ARENA=screen and then
+replay only after screen passes. Both same-build screen arms must show
+the exact intended placement. The 4097 control returns 830 slots,
+keeps 612, predicts 617 spans with peak 23 and must fall back.
+At GEN 2 budget 3 can leave no draft opportunities. Check all actual
+window counters and IDs without requiring a positive offer count on
+these two-token probes. Keep the positive requirement in V1.
+Pin the separately built product manifest before execution.
+
+5c9d232d60 build, 19 products pinned in row_service.py at d7f074efe6.
+First screen failed on the 4097 staged control after exact 8193
+off/on equality (529 spans, peak 19, 516 kept, live 8194, 926 restored,
+output b199d199f096d05e, full mapped bytes and state). The 4097 prefix
+produced exactly two IDs but the second ended generation. G25 generate
+sets stop before limit on EOS. The controller expected length. Repeat
+the entire screen once, requiring stop and the original control ID hash
+in both 4097 arms. Keep all other checks and replay unchanged.
+
+### Direct arena correctness and survey outcome
+
+6ac28dce4c screen and replay passed with 5c9d232d60 at
+/tmp/strata-row-engine-7fztcr0e, SHA256
+bfa1c3ca3e4c8a1ac8169faa6eee2978d77a136842cf3a97bba0a5fd29efffce.
+All 19 products checked at each process. The 8193 pair returned two
+identical IDs, live 8194 and equal target state with 529 spans, peak 19.
+The 4097 pair had 617 spans, peak 23, actual fallback, live 4098
+and the same two IDs including EOS. Both passed full byte readback.
+
+During replay all eleven sweeps used host USM with peak 19, 529 spans
+on initial, continuation and reference, 528 on interruption and recovery.
+Initial 128 outputs SHA256 e44d41050f9972d447ad548c4aab94026878859cee40218f742f72e70e2b139b,
+78/151 drafts, 12 residency publications. Continuation changed 67
+kept entries, reused 32896, 33 outputs (23/30) before STOP.
+Prefill stopped at 16384 of 32769 after 80 changed entries. Restored
+24577 request vs fresh read matched all eight IDs (0cab92d157ca5e15),
+live 24584, active target fields and all 30 layer hashes. Each loan of
+926 slots was returned. No driver fault. All boots had 2254 MiB free.
+
+These are correctness observations with synchronous full readback.
+Keep the candidate for API and full-context checks, then paired clean
+PP and separate TG comparisons. Keep original ordinary worker for
+the old route at cc93ccb67e, including its original readiness guard.
+No model throughput or default decision. The G25 HTTP controller
+still requires its feature-only service patch and a new build binding.
+
+At 159ce6fca6 after the two failed preflights, build-pov-ray completed
+once in 1199.403 s including 21.507 s verification, score 0, no exception.
+98 calls, 16267662 input, 16060290 reused (98.73%), 207372 newly read
+at 491.19 tok/s, 21741 generated at 44.39 tok/s, 10413/14784 drafts
+(70.43%), final worker CPU sample 3149.30 s. Keep both preflight
+receipts for closure with the live private survey. This is the separate
+uncapped Q4_K_M survey, not the three-workload comparison.

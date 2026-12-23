@@ -141,7 +141,20 @@ def cached_prefill():
         for(int i=0;i<first;++i)
             if(!seen[i]) throw std::runtime_error("missing kept slot");
         if(mixed_audit) std::fprintf(stderr,"ROWOWNERS %d %d\\n",first,changed);
-        row_prefill_trial::bind_cache(*row_trial,kept,first);
+        const uint8_t* bases[40]{};
+        const uint8_t* tails[40]{};
+        if(const char* option=std::getenv("STRATA_ROW_PP_ARENA")) {
+            if((*option!='0' && *option!='1') || option[1])
+                throw std::runtime_error("row PP arena option");
+            // A multi-slab host USM arena has no single mapped base.
+            // device_alias is read-only and does not increment blob counters.
+            if(*option=='1' && arena && arena->blobs()==40*256 && lay.native)
+                for(int l=0;l<40;++l) {
+                    bases[l]=arena->device_alias(l,0);
+                    tails[l]=arena->device_alias(l,255);
+                }
+        }
+        row_prefill_trial::bind_cache(*row_trial,kept,first,bases,tails);
     }""")
 
 
