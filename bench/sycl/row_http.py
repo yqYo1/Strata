@@ -12,6 +12,7 @@ import subprocess as sp
 import sys
 import tempfile
 import time
+import urllib.error
 import urllib.request
 
 HERE = Path(__file__).resolve().parent
@@ -42,6 +43,8 @@ def setup(tmp, key):
     shutil.copytree(SOURCE/"engine/sycl/serve",intel)
     sp.run(["git","apply",PATCH],cwd=tmp,check=True)
     args, child = service.options()
+    if service.ARENA:
+        child["STRATA_ROW_PP_ARENA"]="1"
     for name in ("STRATA_ROW_MIXED_AUDIT","STRATA_ROW_CHECK_COPY","STRATA_QWEN4_RES_CHECK",
                  "STRATA_ROW_CHECK_POLICY","STRATA_QWEN4_DECODE_ROUTES","STRATA_STATE_HASH",
                  "STRATA_STATE_HASH_GDN","STRATA_TRACE","STRATA_QWEN4_DECODE_WINDOWS",
@@ -51,6 +54,8 @@ def setup(tmp, key):
     check(args[1]=="--serve","entry")
     cfg.update(exe=str(args[0]),args=list(map(str,args[2:])),cwd=str(terminal),
                reasoning_budget_tokens=262144,answer_budget_tokens=131072)
+    if service.ARENA:
+        cfg["log"]=str(tmp/"worker.log")
     path = tmp/"serve.json"
     path.write_text(json.dumps(cfg))
     child.update(STRATA_KEEP_LEFTOVERS="1", HOME=str(tmp), STRATA_API_KEY=key)
@@ -131,9 +136,73 @@ def chat(proc, key, pid, model):
                          dict(role="user",content="Continue in twenty detailed sentences.")])
 
 
+def edge(proc,key,pid,model):
+    """Use the public tokenizer and require the worker's usage to agree."""
+    def post(body,count=False):
+        path="/v1/chat/completions"+("/count_tokens" if count else "")
+        req=urllib.request.Request(f"http://127.0.0.1:{api.PORT}"+path,
+            data=json.dumps(body).encode(),headers={"Content-Type":"application/json","Authorization":"Bearer "+key})
+        with urllib.request.urlopen(req,timeout=180 if count else 18000) as resp:
+            return json.load(resp)
+
+    def exact(size):
+        # Keep the last instruction intact while adjusting only the data.
+        table="".join(f"Room {i} has {i%11} visitors.\n" for i in range(size//13))
+        padding=0
+        for _ in range(4):
+            text=table+"Notes:"+" a"*padding+"\nDescribe the table in twenty detailed sentences."
+            body=dict(model=model,messages=[dict(role="user",content=text)],temperature=0,
+                      max_tokens=0,reasoning_budget_tokens=0,answer_budget_tokens=0)
+            count=post(body,True)["input_tokens"]
+            print("edge count",size,count,flush=True)
+            if count==size:
+                return body
+            padding+=size-count
+            check(0<=padding<=size,"token padding")
+        raise RuntimeError("unable to reach exact prompt length")
+
+    end=route.CONTEXT-8
+    full=exact(end)
+    try:
+        post(full)
+    except urllib.error.HTTPError as err:
+        message=json.load(err)["error"]["message"]
+        check(err.code==400 and str(end) in message and "context" in message.lower(),"context error")
+        print("edge refusal",err.code,end,flush=True)
+    else:
+        raise RuntimeError("server accepted no-room prompt")
+    # A repeated request reuses the turn checkpoint. The live state
+    # includes all input IDs and cannot itself reprocess the final ID.
+    size=32769 if service.ARENA=="probe" else end-1
+    body=exact(size)
+    if service.ARENA=="probe":
+        body["max_tokens"]=1
+    previous=None
+    for i in range(2):
+        reply=post(body)
+        usage=reply["usage"]
+        choice,=reply["choices"]
+        hit=usage["prompt_tokens_details"]["cached_tokens"]
+        snapshot=api.metrics(key)
+        row=snapshot["requests"][0]
+        cpu=api.cpu_seconds(proc)
+        print("edge reply",i,usage["prompt_tokens"],hit,row["prompt_read"],
+              usage["completion_tokens"],choice["finish_reason"],cpu,flush=True)
+        check(list(cpu)==[pid] and snapshot["totals"]["requests"]==i+1,"worker continuity")
+        check(usage["prompt_tokens"]==row["prompt_tokens"]==size and
+              hit==row["reused"] and row["prompt_read"]+hit==end-1,"edge input")
+        check(size-32<=hit<size if i else hit==0,"edge cache")
+        check(usage["completion_tokens"]==row["output_tokens"]==1 and
+              choice["finish_reason"]=="length","last output position")
+        if i:
+            check(choice["message"]==previous,"edge replay")
+        previous=choice["message"]
+
+
 def run():
     verify()
     paths, baseline = service.assets()
+    check(int(re.search(r"MemAvailable:\s+(\d+)",Path("/proc/meminfo").read_text())[1])>=62*1024**2,"RAM")
     key = secrets.token_hex(32)
     with tempfile.TemporaryDirectory(prefix="row-http-") as d, tempfile.TemporaryFile() as log:
         tmp = Path(d)
@@ -146,12 +215,37 @@ def run():
         proc = sp.Popen(cmd,cwd=tmp/"terminal",env=child,stdout=log,stderr=sp.STDOUT,start_new_session=True)
         try:
             pid = admission(proc,key,child,cfg)
-            chat(proc,key,pid,cfg["model_name"])
+            if service.ARENA in ("edge","probe"):
+                edge(proc,key,pid,cfg["model_name"])
+            else:
+                chat(proc,key,pid,cfg["model_name"])
             check(proc.poll() is None and log.tell()<64<<20,"server health")
             data = os.pread(log.fileno(),log.tell(),0)
+            if service.ARENA:
+                worker=Path(cfg["log"])
+                check(worker.stat().st_size+len(data)<64<<20,"worker log limit")
+                data+=worker.read_bytes()
             check(not re.search(rb"device lost|ZE_RESULT_ERROR|checksum mismatch|checkpoint .* skipped",
                                 data,re.I),"engine fault")
-            check(data.count(b"thinking budget reached")>=2,"forced continuations")
+            if service.ARENA not in ("edge","probe"):
+                check(data.count(b"thinking budget reached")>=2,"forced continuations")
+            if service.ARENA:
+                runs=re.findall(rb"ROWPPARENA (\d+) (\d+) (\d+)",data)
+                print("HTTP arena",len(runs),sorted(set(runs)),flush=True)
+                if service.ARENA in ("edge","probe"):
+                    windows=4 if service.ARENA=="probe" else 128
+                    check(runs==[(b"1",b"529",b"19")]*windows,"edge direct windows")
+                else:
+                    check(runs and all(int(on)==int(int(peak)<=19) for on,_,peak in runs),"HTTP dispatch")
+        except BaseException:
+            tail=os.pread(log.fileno(),16384,max(0,log.tell()-16384))
+            if service.ARENA and Path(cfg["log"]).is_file():
+                with Path(cfg["log"]).open("rb") as stream:
+                    tail+=os.pread(stream.fileno(),16384,max(0,os.fstat(stream.fileno()).st_size-16384))
+            for line in tail.splitlines():
+                if re.match(rb"^(ROWPPARENA |ROWSWEEP |Q4 prefill calls=|ROWPROCESS |strata serve: prompt |strata serve: watchdog)",line):
+                    print(line[:250],flush=True)
+            raise
         finally:
             if proc.poll() is None:
                 os.killpg(proc.pid,signal.SIGTERM)
@@ -171,5 +265,5 @@ if __name__=="__main__":
     with LOCK.open("r") as lock:
         fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
         signal.signal(signal.SIGALRM,expired)
-        signal.alarm(1800)
+        signal.alarm(21600 if service.ARENA=="edge" else 1800)
         run()

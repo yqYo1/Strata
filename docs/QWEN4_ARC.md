@@ -45231,3 +45231,34 @@ at 491.19 tok/s, 21741 generated at 44.39 tok/s, 10413/14784 drafts
 (70.43%), final worker CPU sample 3149.30 s. Keep both preflight
 receipts for closure with the live private survey. This is the separate
 uncapped Q4_K_M survey, not the three-workload comparison.
+
+### Candidate HTTP admission at the public context edge
+
+Use the ordinary 5c9d232d60 arena worker verified in row_service.py.
+The G25 engine owns eight reserved cells. Keep that contract. After
+the active survey trial, run the same private authenticated loopback
+row_http.py and patch 09 at published HEAD with STRATA_ROW_OBSERVER
+and STRATA_ROW_OVERLAY as in the arena screen. Verify the live worker,
+effective configuration, 62 GiB available RAM, the settings and source
+pins on every launch. Use a separate private worker log, combined limit
+64 MiB. No new implementation source outside the existing HTTP harness.
+One fresh process per stage with STRATA_ROW_SERVICE_ARENA set in order.
+Stop at the first failed check, timeout or fault. Diagnostics only.
+
+* http repeats the four V2 budget and automatic cache checks, with
+  arena dispatch according to actual fragmentation. Timeout 1800 s.
+* probe uses chat/completions/count_tokens to construct exact user
+  tables, with the same endpoint rendering as generation. Require
+  HTTP 400 context refusal at 1048568 and zero admitted requests for
+  counts and refusal. Then send 32769 twice, GEN 1. Require four
+  direct 529-span sweeps, no extra sweep on repeat. Timeout 1800 s.
+* edge repeats refusal then sends 1048567 twice with total, reasoning
+  and answer caps set to zero. Expect exactly one output from remaining
+  room, 128 direct sweeps, peak 19. Timeout 21600 s. This is public
+  admission, separate from physical FILL to 1048576.
+
+For probe and edge require cold reuse zero, replay at the last chat
+turn checkpoint (1 to 32 fresh IDs), equal message, length finish and
+matching usage vs engine metrics on the same worker. The live session
+cannot match the whole identical prompt because the verifier must
+read the last ID. Keep PID and process CPU samples. No speed claims.
