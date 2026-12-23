@@ -46114,3 +46114,36 @@ change only helps early states. No equality to prior arithmetic
 assumed. Diagnostic only. Do not switch decode or adopt the slow
 global override. If effective, isolate the projections needed for
 shape stability before considering a PP-only production solution.
+
+03f2186a2d short_state DET=2 ABBA completed. Exact repetitions per
+shape including the full two LP lines and state. TC1024 produced
+[35,79], TC512 [12,198]. First LP SHA256 in order:
+
+    3dff63d81628163675413463f0f5efbc7784f33ebc0ab13e53795b62b0d0e9dc
+    ed89f7caf0fad6970a2909cd3c3766e04f3076c6bd1cb746d961148f20dcf0ba
+
+    GDN difference 0 recurrent 0 524288 0.0 0.0
+    GDN difference 0 conv 0 24576 0.0 0.0
+    GDN difference 1 recurrent 430369 524288 5.058944225311279e-06 1.839469584823558e-05
+    GDN difference 1 conv 3355 24576 4.76837158203125e-07 3.2150795581774295e-08
+    GDN difference 2 recurrent 524286 524288 0.0003421604633331299 0.0018687736970416052
+    GDN difference 2 conv 24576 24576 0.0070798397064208984 0.0013161491547071743
+    GDN difference 3 recurrent 524287 524288 0.0020474866032600403 0.011223155738038906
+    GDN difference 3 conv 24576 24576 0.05385994911193848 0.009393644078635755
+
+Window zero GDN hash matched at ordinal 0 only. Extending fixed
+BF16 reductions eliminated this first recurrent difference on the
+fixture. The next convolution history still differs by up to
+4.77e-7. First LP KL forward/reverse 1.081893/1.183857, JS 0.228703,
+TV 0.572847, worse split agreement than default. This measures
+sensitivity to shape, not accuracy against an independent teacher.
+Reject the global override as a solution. No release default changes.
+
+For the next numerical check isolate FP16 native projections between
+the first two GDN states with the same input and K order, including
+ssm_out, shared FFN and QKV. Also check MoE and PLE at that boundary
+before assigning the remaining cause. ROW_TRACE_CHUNKS currently
+requires 2048-row alignment, so it cannot cover these splits directly.
+The temporary dumps were removed after checksum validation. Retain
+the existing bridge for the pending physical comparison. Resolve
+generation retention before any further experimental build.
