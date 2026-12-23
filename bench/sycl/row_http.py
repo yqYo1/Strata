@@ -30,10 +30,13 @@ LONG=service.ARENA=="long"
 ARM=os.environ.get("STRATA_ROW_LONG_ARM")
 TASK=os.environ.get("STRATA_ROW_LONG_TASK")
 WIDTH=os.environ.get("STRATA_ROW_LONG_WIDTH","8192")
+GDN=os.environ.get("STRATA_ROW_LONG_GDN")
 
 
 def verify():
     if LONG:
+        if GDN is not None:
+            check(GDN in ("0","2") and WIDTH=="16384" and ARM=="1","GDN comparison")
         check(WIDTH=="8192" or (WIDTH=="16384" and ARM=="1"),"window comparison")
         check(ARM in ("0","1") and TASK in ("summary","ja"),"long comparison")
     service.verify()
@@ -57,6 +60,10 @@ def setup(tmp, key):
     if LONG:
         child.update(STRATA_ROW_PP_ARENA=ARM,STRATA_ROW_PROCESS_CPU="1",
                      STRATA_QWEN4_LM_MAX_W=WIDTH)
+        if GDN is not None:
+            child["STRATA_QWEN4_PREFILL_GDN"]=GDN
+            check(not any(k in child for k in ("STRATA_GDN_REC_HEADS","STRATA_QWEN4_PREFILL_PROBE")),
+                  "GDN override")
         entry=terminal/"serve/server.py"
         check(digest(entry)=="5e915425547309b526de60e8bf0f77e40c53f8907c68328ba51c0e0aeec01c0a","patched service")
         anchor='            _debug_req("openai", req, messages, tools, max_new, thinking, len(ids))'

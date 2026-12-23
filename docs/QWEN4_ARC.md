@@ -45539,3 +45539,32 @@ maximum, requiring either exactly two non-EOS IDs or native stop on
 248044/248046 and no earlier EOS. Require [248044] for the one-row
 case, matching termination, all returned IDs, placement and full state
 in every pair. No throughput or acceptance claims. Other gates unchanged.
+
+287d774200 passed all five GDN pairs. Correct resume and layer path,
+placement and refill, identical IDs, termination and state hashes
+including all 30 GDN layers. First fixture native EOS 248044, all
+others two IDs. Direct transfer only on the full fixture. Untimed.
+
+    input tail lent=returned peak output_SHA256
+    4098 1 830 23 94d900ff08ca543320568025562e5131dfbc2b3952ebdddb7a99ed799ec6b42b
+    4160 63 831 23 98203545da9736b0a939f9e060dcba730ccfc3f33e2b6a7bfa70fb7e2914f724
+    4161 64 831 23 c5ab81bdf7e594c5abf33f1297e9afe4f862d5a9fdf378243acc4158f571b868
+    6144 2047 878 21 009c443fd27931d37fbdae579829bf5dead84547f3eebfe502bf7a5bbc37a86a
+    32769 2044 1120 17 96872b1caaae0e540adf8a34d86f935f01b125f063c2f98cc24918fd4cc26f63
+
+#### Public GDN comparison
+
+Repeat the 2e9bd8e2fd public protocol, W16384 and direct throughout.
+A explicit mode 0 and B explicit mode 2. Summary ABBA then Japanese
+BAAB, independent fresh processes. Keep all input, cache, CPU and
+output gates. Require mode in worker environment, two direct sweeps
+351/17 per process, same responses, lengths, acceptance and limits as
+13b0b7c37c. Stop on first mismatch. Require both PP pairs faster on
+each workload with no reproducible TG loss. Mixed TG direction needs
+additional checks. Test the whole selector including downstream changes,
+without claiming kernel-level timings or full-context qualification.
+
+Advisor row-clock-29 c8497cb7 reviewed by post517_review. Future
+profiling must distinguish queue intervals from CPU preparation,
+inter-queue dependencies and host callbacks, and account for the
+1200-event bound before adding subchunk markers.
