@@ -46287,3 +46287,39 @@ two 351/17 windows, 1120 refilled. The audit expected the raw GEN
 32765. See generate.cpp 12450–12504 for the turn checkpoint split.
 Require exactly 32765 for this HTTP fixture and still 32769 total.
 Repeat the entire pilot from control with all other gates unchanged.
+
+#### Cold admission b0cfc7a17c
+
+All three freshly launched processes passed. Same hashes as public
+Summary, 32769 read, 0 reused, 2075 generated including 60 thinking,
+stop, 1170/1917 drafts. 906 windows. Both bridge samples match
+the STRP projection for both windows including requested bytes,
+runs and peak. Actual workspace need 2135854080. Old and new 1442
+returned 1120 slots (2137587712 B), 2018 returned 1124 (2137481216 B).
+No independent confirmation of PCIe bus traffic. Diagnostic only.
+
+    arm slots free_MiB pp_ms tg_ms ttft_s wall_s pp_cpu_us tg_cpu_us
+    old 1442 2254 23225.9 34671.3 23.304295 57.939322 19502336 205379068
+    new 1442 2254 23295.9 34613.3 23.377421 57.950665 19468948 205015761
+    new 2018 1227 22981.8 31963.7 23.058318 54.989801 19217715 189381710
+
+    ms/window wall verify GPU-reach host CPU stage commit draft outer swaps CPU_exp/layer
+    old 38.27 33.13 14.85 16.24 16.06 0.04 0.37 4.64 0.1301 3046 7.40
+    new 38.20 33.08 14.77 16.26 16.07 0.04 0.37 4.63 0.1208 3046 7.40
+    new 35.28 30.06 15.01 13.00 12.81 0.04 0.38 4.69 0.1576 3355 5.83
+
+CPU is contained in host. GPU-reach includes submission and
+synchronization. Whole request KV 97.71% hit, 14511350 reads,
+731.1 MiB requested from RAM in all three.
+
+#### Cold placement comparison
+
+Same pilot worker and admission gates. Use only bridge 05e4f7efc3,
+unset LONG_DECODE, compare budget A=1420 against B=1984.
+Eight independent cold HTTP runs in order summary ABBA then
+ja BAAB. Require exact matching public GDN hashes, usage, finish,
+draft counts per task. Stop on first failure. Compare adjacent
+pairs for each task separately. Advance each phase only if both
+pairs improve on both tasks. Mixed results stay unresolved.
+Report PP and TG from token totals divided by summed server times.
+Keep existing defaults pending coding, repeat-use and context gates.
