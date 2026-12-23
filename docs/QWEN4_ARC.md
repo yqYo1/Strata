@@ -46392,3 +46392,58 @@ loans while internal refill_one is not counted (generate.cpp 12163,
 12304). Flag these separately and do not infer full refill coverage.
 Require exact balance for zero or one segment. Check representative
 synthetic counter failures before launch. No new engine build.
+
+#### Pi placement results 48c4abb0de
+
+All three processes passed accounting, with one GEN per request,
+native reads and outputs equal to API fresh reads and outputs.
+Service and launcher match 26bca4bc99. New server for each arm.
+No timeouts. No layer-major windows or expert loans in any arm.
+Free MiB O/A/B 2254/2254/1227. No client TTFT observation.
+Each combined seconds value sums the three Harbor trial durations.
+Suffix counters use physical reads and include refill. No API logs
+or task transcripts needed for this decision.
+
+    arm task reward seconds requests tools input reused read pp_ms output tg_ms drafts pp tg reuse_pct accept_pct CPU_us_pp/refill/gap/tg
+    O cancel-async-tasks 1 139.144561 6 5 19793 17551 2242 22939.6 2827 44366.8 1833/2790 97.735 63.719 88.67 65.70 134251936/18/206/262481067
+    O log-summary-date-ranges 1 99.771587 4 3 10286 7658 2628 29946.5 1083 15707.9 793/1050 87.756 68.946 74.45 75.52 176907235/13/112/90347469
+    O regex-log 0 194.188723 7 6 38377 36066 2311 25554.9 6498 92472.4 4353/6100 90.433 70.270 93.98 71.36 149995128/20/301/541421262
+    O combined 2 433.104871 17 14 68456 61275 7181 78441.0 10408 152547.1 6979/9940 91.547 68.228 89.51 70.21 461154299/51/619/894249798
+    A cancel-async-tasks 1 905.526997 26 30 728738 720332 8406 87255.4 51205 733977.4 32051/48580 96.338 69.764 98.85 65.98 511615418/5088/27327/4346409063
+    A log-summary-date-ranges 1 113.861576 5 4 13437 10816 2621 30447.2 1860 26279.2 1411/1830 86.083 70.778 80.49 77.10 178922682/14/146/149522644
+    A regex-log 0 393.044334 6 5 86615 83931 2684 30255.0 19206 287361.9 11703/17154 88.713 66.836 96.90 68.22 178033923/19/5450/1703420993
+    A combined 2 1412.432907 37 39 828790 815079 13711 147957.6 72271 1047618.5 45165/67564 92.668 68.986 98.35 66.85 868572023/5121/32923/6199352700
+    B cancel-async-tasks 1 106.980413 3 2 6538 4877 1661 15578.3 1396 20401.2 936/1430 106.623 68.427 74.59 65.45 91655802/7/101/120496473
+    B log-summary-date-ranges 1 107.626414 4 4 13558 9779 3779 41166.2 1106 14328.3 822/1101 91.799 77.190 72.13 74.66 242030596/12/153/82548287
+    B regex-log 1 223.324773 9 8 69362 66893 2469 25001.0 9873 125138.3 6843/9335 98.756 78.897 96.44 73.30 146277936/28/5427/733382700
+    B combined 3 437.931600 16 14 89458 81549 7909 81745.5 12375 159867.8 8601/11866 96.752 77.408 91.16 72.48 479964334/47/5681/936427460
+
+    arm suffix_min max passes tokens pp_wall_us pp_cpu_us
+    O 0 64 5 145 1672975 9007438
+    O 65 511 9 2004 20924944 122256690
+    O 1025 2048 3 5032 55842999 329890222
+    A 0 64 14 495 5804253 31432569
+    A 65 511 14 3838 41169797 240879444
+    A 512 1024 6 4346 45433548 267975244
+    A 1025 2048 3 5032 55549999 328289887
+    B 0 64 5 116 1361813 7158935
+    B 65 511 7 1289 11445866 66506734
+    B 1025 2048 4 6504 68937785 406298712
+
+Synthetic checks passed for zero and one window and rejected wrong
+slot count, low free memory, bad refill/traffic and missing reports.
+B scored 3/3. O and A failed regex-log. O vs A never executed
+the changed transfer path. The 6 vs 26 vs 3 API requests on the
+first task illustrate why elapsed time and acceptance cannot be
+attributed to the engine change. B spent 68.94 of 81.75 PP seconds
+on four 1025–2048 reads. These used verify windows. Resolve the
+short PP shape discrepancy before changing this boundary. Keep
+B for further testing, pending 2018-slot deep replay and STOP.
+
+Separate ordinary Q4_K_M survey 58f58e2e97, all three reward 1,
+no trial exceptions. Cumulative 9 points after 16 eligible tasks.
+
+    task seconds requests input reused read pp_ms output tg_ms drafts
+    constraints-scheduling 109.718755 4 16745 12805 3940 11483.9 2010 30528.6 1346/1673
+    count-dataset-tokens 234.432809 17 221830 203082 18748 48552.4 4636 84854.9 2803/3648
+    custom-memory-heap-crash 571.270338 22 412607 394575 18032 68067.6 19889 370542.9 10627/13742
