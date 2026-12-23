@@ -31,7 +31,7 @@ def verify(rev):
     check(digest(Path("/usr/bin/ld"))=="41e1b3cc98a1248d89ed85d25eb2b89cc198e6b84827d4ca0d11c08c57a90426","linker")
     versions = subprocess.check_output(["dpkg-query","-W","g++-13","libstdc++-13-dev","libc6-dev","binutils"],env=ENV)
     check(versions.decode().split()==["binutils","2.42-4ubuntu2.12","g++-13","13.3.0-6ubuntu2~24.04.2",
-          "libc6-dev","2.39-0ubuntu8.13","libstdc++-13-dev","13.3.0-6ubuntu2~24.04.2"],"toolchain")
+          "libc6-dev:amd64","2.39-0ubuntu8.13","libstdc++-13-dev:amd64","13.3.0-6ubuntu2~24.04.2"],"toolchain")
 
 
 def main(rev):

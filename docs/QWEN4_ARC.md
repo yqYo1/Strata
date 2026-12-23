@@ -45887,3 +45887,9 @@ all/missing/alternating, 10000 deterministic random layouts and 7
 measured STRP prefixes x 40 layers. Confirm recorded run counts and
 peaks. Reject any mismatch. Report extra requested bytes, without
 assuming PCIe throughput or claiming an engine speedup.
+
+e3cdc3ef0a host preflight stopped before compilation. dpkg-query
+emits libc6-dev:amd64 and libstdc++-13-dev:amd64. Correct those
+exact package names and repeat the same host gate. No hash or
+version changes. The separate short_time trial at e3cdc3ef0a
+completed using the unmodified 783b81a959 comparison inputs.
