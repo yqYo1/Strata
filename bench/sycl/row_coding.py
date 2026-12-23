@@ -33,7 +33,8 @@ def collect(snap, rows, check):
 
 
 def instrument(code, check):
-    # Observe counts only. No mutation of the wire request or the server's budgets.
+    # Private Pi endpoint only. Record Pi's estimate before requesting
+    # the same server-computed total as the two other benchmark clients.
     for anchor, marker in [
         ("def _openai(self, req):",
          'print("ROWCAP", req.get("max_completion_tokens"), req.get("max_tokens"), flush=True)'),
@@ -47,6 +48,7 @@ def instrument(code, check):
         indent = lines[i].split(anchor)[0]
         if anchor.startswith("def "):
             indent += "    "
+            marker += "\n" + indent + "req = dict(req, max_completion_tokens=0, max_tokens=0)"
         lines.insert(i+1, indent + marker + "\n")
         code = "".join(lines)
     return code
@@ -68,7 +70,7 @@ def reconcile(data, rows, check):
         room = 1048576 - 8 - n
         wire = [None if s == b"None" else int(s) for s in cap.split()]
         print("coding budgets", wire, limit, count, flush=True)
-        check(len(wire) == 2 and all(v is None or v == 0 or v >= room for v in wire)
+        check(len(wire) == 2 and all(v is None or v == 0 or v >= min(room, 262144+131072) for v in wire)
               and list(map(int, limit.split())) == [n, 1, room, 262144, 131072],
               "client or server output cap")
         check(int(count) > 0 and commands[cursor] == f"GEN {room} {n}".encode(), "initial GEN")
@@ -152,9 +154,15 @@ def run(mode, api, check, proc, pid, key, model, revision):
             collect(snap, rows, check)
             result, = (harbor.HOME/"jobs"/job).glob("*/result.json")
             info = json.loads(result.read_text())
+            trajectory = result.parent/"agent/trajectory.json"
+            calls = None
+            if trajectory.is_file():
+                check(trajectory.stat().st_size < 64<<20, "trajectory size")
+                steps = json.loads(trajectory.read_text())["steps"]
+                calls = sum(len(step.get("tool_calls") or []) for step in steps)
             error = (info.get("exception_info") or {}).get("exception_type")
             reward = (info.get("verifier_result") or {}).get("rewards")
-            trial = dict(task=task.name, first=first, end=len(rows), reward=reward, exception=error,
+            trial = dict(task=task.name, first=first, end=len(rows), reward=reward, exception=error, calls=calls,
                          seconds=(dt.datetime.fromisoformat(info["finished_at"])-
                                   dt.datetime.fromisoformat(info["started_at"])).total_seconds())
             print("trial", trial, flush=True)

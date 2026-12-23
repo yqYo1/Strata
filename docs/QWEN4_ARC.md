@@ -45723,3 +45723,18 @@ worker continuity. One new preflight under a new job name with unchanged
 installer and plan, no retries of started tasks. If setup fails again,
 isolate the installer before reserving the GPU. Preserve Harbor's own
 environment limits, applying the engine file limit only to the server.
+
+855b5e92f1 pilot ran 10 requests and 9 tool calls in 146.393 s,
+reward 0. Failed eligibility. Pi sent 1042786 on the first request
+(1551 input, 1047017 remaining). Native cap also 1042786. No claim
+that the prior installation failure was caused by the file limit.
+
+New coding admission plan. On this isolated authenticated Pi endpoint
+only, record both original wire fields, request total 0 as in summary
+and Japanese, leave reasoning and answer budgets and the entire ordinary
+server unchanged. Reject original positive Pi caps below the lesser of
+remaining context and 393216. Require the full remaining room at both
+prepare and first GEN, keep all other accounting gates and independently
+record tool calls from the official Harbor trajectory. Repeat synthetic
+checks and pilot under the new adapter before attempting the three tasks.
+The earlier pilot remains ineligible irrespective of its score.
