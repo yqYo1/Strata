@@ -46613,3 +46613,174 @@ No general claim of CPU or GPU saturation.
 Retired all three km391jif files (169382355 bytes) under lock after
 matching the 15d0184025 recipe and reconstruction, ad4df7af18
 manifest and live inputs. Restored the d657c3d1a8 controller.
+
+#### Long PP host and in-order queue accounting
+
+Previous clean 32K summary PP used about one CPU for 23 s but
+the PLE placement trial failed. Separate explicit queue drains
+from submission and planning before trying more CPU parallelism.
+Use the same public bridge reference and PP-only build procedure
+as 15d0184025 with clock_build.py and queue_clock.inc (own code,
+G25 plus existing row references). Keep ia7jeoky with its shared
+16 link inputs, retire the clock variant after attribution. Do
+not reuse profiler rates for performance adoption.
+
+After pinning products, run four independent 32769 summary
+processes, clock off/on/on/off, 2018 slots W16384 GDN2
+1M cache2 auto DFlash2 128 generated as ad4df7af18 timing,
+no copy or state observers. Require original IDs, acceptance,
+routing, bytes and CPU phases. Stop on any fault. Clock on
+requires two windows, each with exact nonoverlapping host
+and queue totals separately. Host order is residual submission
+(includes hidden waits), route download calls, compute_ready
+drain, host route planning through next tag, begin, groups,
+final queue drain and check. Queue order of bins is remainder
+(including HC, residual and QSA output), GDN, QSA setup incl KV,
+score+select, attention, router+shared, route downloads, gap to
+next enqueue, weight transfers incl activation preparation, MoE.
+Expect 40 route barriers and group intervals per window, 30 GDN
+and 10 QSA per chunk. Validate control tag estimate under 0.5%
+and mean absolute paired PP difference under 2% before attribution.
+Do not add queue intervals to CPU or infer device idle from gaps.
+Report outside-window PP separately, compare process vs thread.
+
+b568419490 rejected before compilation. Both drains exist but
+only one follows the routing OR chain, the other starts an if.
+Require exactly that distinction in the renderer. Empty build
+directory removed. Same plan, no model execution.
+
+13b09bb9dc clock build tu0wz04m 167438120 bytes
+2719632bdede1be614ba10a808b8d45b38cec9746b1a5ff8ae9773686d3cce60,
+controller 0a15de4154. Aborted on first instrumented window
+control 1211771 ns over 32 tags, 1641 marks over 11551133333 ns
+estimated 0.538% > 0.5%. No attribution. Off PP/TG ms
+23512.0/2634.6, on native rounded 24080/2604. On did not
+complete the output gate. Retire the three clock products after
+input checks. Repeat the original test with a sparser clock,
+dropping both HC marks and shared per chunk. Fold these into the
+next interval, leaving 681 marks per window. Retain GDN, QSA
+setup (both include preceding work), score/select, attention
+and MoE boundaries. Dense remainder now only 41 layer ends,
+no separate shared bucket. Same gates.
+
+Corrected the written mark counts by summing all ten bins as
+the gate does. Removed 169393832 bytes after reconstructing the
+13b09bb9dc source and matching the original three products.
+
+ea6f12a294 slmjul5m 167438120 bytes SHA256
+2a3c892944ecf9d56da65882fcd4aeccb130e54d77e4210fabc374d366491f7a,
+controller a5c7e192a7 passed. Each process filled 2018 with
+1227 MiB free, 32769 fresh, two windows sent 18027282432 bytes
+each, 1124 refilled, 128 output e44d41050f99, accepted 78/151.
+No timing adoption. PP and TG ms, phase process wall/user/sys us
+
+    23415.8 2615.1 [(pp, 23415791, 20921670, 1968703), (refill, 3, 2, 0), (gap, 82, 60, 22), (tg, 2615068, 15437683, 61800)]
+    23858.1 2688.2 [(pp, 23858109, 20998820, 2079165), (refill, 3, 2, 1), (gap, 91, 67, 23), (tg, 2688240, 15833623, 69251)]
+    23829.5 2616.4 [(pp, 23829516, 20982606, 2009802), (refill, 3, 2, 0), (gap, 91, 67, 24), (tg, 2616364, 15491344, 50603)]
+    23612.6 2687.3 [(pp, 23612644, 21113860, 1970471), (refill, 2, 2, 1), (gap, 84, 62, 22), (tg, 2687304, 15862772, 74006)]
+
+Mean absolute PP difference 1.404%. Per observed process combined
+windows below, ms. First line covered wall, thread CPU, control
+total, queue total. Second line host wall/CPU, third queue,
+both in declared order. Explicit waits include posted work
+through compute_ready and sweep_ready with final flag read.
+The latter includes host validation. All bins reconciled exactly.
+
+    22973.764 21911.896 2.647 22970.764
+    2541.199/1844.230 11.543/9.538 19366.947/19047.997 50.794/49.127 93.246/88.055 693.751/659.113 216.284/213.837
+    223.256 5240.798 1545.473 631.753 5982.498 0.000 15.115 350.441 5878.991 3102.440
+    22959.730 21871.952 2.419 22956.869
+    2507.169/1792.946 12.212/9.007 19395.724/19069.916 49.495/48.478 97.798/92.945 689.608/653.021 207.723/205.639
+    223.189 5233.832 1551.788 631.877 5985.827 0.000 15.111 347.800 5877.526 3089.918
+
+PP outside the two windows 884.34/869.79 ms plus rounding.
+Routing waits alone used 86.9/87.2 percent of measured main
+thread CPU. Total PP process CPU 23.078/22.992 s includes
+other threads and unmeasured regions. Sorting/planning about
+50 ms, post-route queue gap about 350 ms includes runtime
+handling. No GPU-idle inference. Attention about 5.98 s and
+weight upload plus bank preparation about 5.88 s, each far
+larger. Retain the bridge reference and retire this observer
+after matching build and source.
+
+#### Row-v1 paired QK PP screen
+
+Revisit the own G13 exact paired NVFP4 QK (980360 tiles)
+under G25 with guarded ID tails. G12 failure remains unresolved.
+Use 05e4f7efc3 bridge, not clock build, same 2018 summary
+as above. Only change PREFILL_QSA 4 to 5. Keep weighted
+selection, integer PV, TG, placement, automatic exchanges.
+Require Q4QSA reports for all rows. First compare 4/5 fresh
+with copy and state checks including 30 GDN hashes, six
+fields and identical IDs. Then fresh timing 4554, same
+128 IDs, draft counts and transfers as above. Stop on any
+fault. Advance PP if faster in both pairs with lower mean
+TG time or equal. A TG loss requires an independent handoff
+check, not a PP rejection. No defaults without full workloads.
+
+Retired 169393671 bytes in slmjul5m under lock after exact
+recipe, generated inputs and three product checks. Ordinary
+filter-js-from-html reward 0, 603.086299 s, 17 requests,
+312273/319099 reused, 6826 read in 35300.1 ms, 21998 output
+in 391824.1 ms, 12816/16640 accepted.
+
+65f73e122d with 1M, cache 2, 32769 read and zero reused.
+Both audits passed with PP/TG 38137.8/2738.6 and
+37675.5/2641.5 ms. Identical GDN hashes and state
+
+    6f122b8c1a897d4b dabdf1d8af8f8734 54ae5c1ddad0dbee 2b74bc8d49f2bb33 77caa0664e514017 14520,4716
+
+128 IDs e44d41050f9972d447ad548c4aab94026878859cee40218f742f72e70e2b139b,
+78/151, audit swaps 192 (180 cross). Both windows sent
+18027282432 B each, 1124 refilled. Selection 163840/163800,
+paired 0/0 for mask 4 and 163840/163800 for 5. Timing
+PP/TG ms and process (phase, wall, user, system) us
+
+    23581.9 2647.6 [(pp, 23581900, 21030943, 1975896), (refill, 3, 2, 1), (gap, 124, 517, 186), (tg, 2647632, 15656560, 54604)]
+    22979.7 2645.4 [(pp, 22979677, 20532411, 1924382), (refill, 3, 2, 1), (gap, 98, 5098, 0), (tg, 2645439, 15642346, 66669)]
+    23002.0 2637.5 [(pp, 23001985, 20479387, 1987902), (refill, 3, 2, 1), (gap, 95, 69, 25), (tg, 2637465, 15531208, 115632)]
+    23539.0 2657.6 [(pp, 23538961, 21014780, 1990863), (refill, 3, 2, 0), (gap, 94, 69, 25), (tg, 2657630, 15636847, 65414)]
+
+PP saves 602.2 and 537.0 ms, 1390.85 to 1425.31 tok/s
+from mean time. TG mean 2652.6 to 2641.45 ms. Advance
+to HTTP only. Use the same G25 bridge, W16384 GDN2
+2018 slots, NVFP4, automatic exchange, DFlash2 8/0.4,
+1M, cache 2, thinking/answer 262144/131072 and no
+additional output limit. First requests in fresh processes,
+summary 4554 then Japanese 5445. Check dispatch on 32765
+layer rows, placement, exact previous long hashes and counts,
+stop on any fault. Require faster PP and client TTFT in
+both pairs per task and no increase in mean TG time per task.
+Separate any handoff issue. No default before coding and
+remaining qualification.
+
+#### Paired QK HTTP results
+
+5c530e30eeee90c76a9974834817436169b86eb1 on the above
+05e4f7efc3 bridge. Eight cold processes passed. Each
+read 32769, reused zero, two checkpoints, 1015799 total
+room, 262144/131072. Same two 18027282432 B uploads and
+1124 refill. Selection 163840/163810, paired 0/0 for mask 4,
+163840/163810 for mask 5. Exact prior thought/answer hashes
+checked in row_long. Summary 2075 including 60 thought and
+1170/1917 accepted, Japanese 2246 including 608 and 1224/2002.
+
+    task mask pp_ms tg_ms client_ttft_s client_wall_s pp_wall_user_sys_us tg_wall_user_sys_us
+    summary 4 23462.8 32056 23.537997 55.560802 23462796 19192166 3764605 32055985 189868570 1030952
+    summary 5 23147.1 31920.6 23.22161 55.109419 23147089 18917481 3666096 31920636 189206145 891453
+    summary 5 23079.6 31719.6 23.154918 54.841741 23079558 18845769 3693116 31719609 188041239 849178
+    summary 4 23525.9 31939.4 23.601157 55.506514 23525853 19272922 3681523 31939391 189540411 823841
+    ja 5 22479.7 33446.9 22.56508 55.971547 22479744 18856158 3658518 33446900 198270685 947961
+    ja 4 23083.3 33492.7 23.167065 56.618804 23083336 19375133 3744581 33492732 198712645 947218
+    ja 4 22951.8 33614.1 23.03145 56.611761 22951773 19232150 3713320 33614077 199311097 932713
+    ja 5 22420.7 33443.5 22.498077 55.908279 22420709 18875944 3564603 33443527 197924277 926207
+
+PP and client TTFT lower in all four pairs. From mean times,
+summary PP 1394.761 to 1417.752, TG 64.848 to 65.210.
+Japanese PP 1423.653 to 1459.631, TG 66.938 to 67.155.
+No evidence of a TG loss in this screen. Do not attribute TG
+gains to the PP kernel. Process CPU per wall second 0.976
+to 1.002 in PP and 5.951 to 5.960 in TG, including polling.
+Keep mask 5 for further PP tests. Coding, long-context
+dispatch, state handoff and adoption remain open. No default
+or target claim. Ordinary Q4_K_M idle survey released.
