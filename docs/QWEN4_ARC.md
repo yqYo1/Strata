@@ -46705,3 +46705,27 @@ does not qualify TG. Ordinary extract-moves-from-video scored
 0 after AgentTimeoutError in 2061.982392 seconds, 41 requests,
 1123598/1157232 reused, 33634 read in 113741.3 ms, 49735
 generated in 909091.7 ms, 26926/33935 accepted.
+
+ad4df7af18 completed all six processes on 15d0184025. Each
+had 1227 MiB free, 32769 fresh, two sweeps of 18027282432 B,
+1124 slots returned, original e44d41050f99 IDs, 128 output
+and 78/151. Audit A/B PP 37622.3/37720.9 ms, TG 2679.4/2663.6 ms.
+All 16 PLE submitters allowed only CPU0 in A and all five
+worker CPUs excluding CPU0 in B. This checks eligibility, not
+actual concurrent occupancy. Both kept CPU0 for the host. Six
+fields and 30 GDN hashes identical. Fresh timing samples
+
+    arm pp_ms tg_ms   PP wall/user/sys  refill  gap    TG wall/user/sys (us)
+    A 22913.9 2628.1 22913900/21040441/1942386 3/2/1 122/90/31 2628057/15483873/94504
+    B 22928.5 4304.4 22928533/21100455/1974780 3/2/0 103/1139/409 4304356/19682984/75945
+    B 23059.0 2606.9 23058969/21131068/2011192 2/1/1 96/5097/0 2606940/15452153/56579
+    A 22886.2 2624.3 22886187/20999670/1930652 3/2/1 92/68/24 2624351/15529452/64370
+
+PP +14.6 and +172.8 ms. Failed both speed pairs. No benefit
+shown from widening PLE placement. First B TG took 4.3044 s
+at 4.59 scheduled cores vs about 5.93 in the other three.
+No causal assignment without runnable delay and load data.
+Do not adopt. Keep ia7jeoky. Retire km391jif and its temporary
+controller after original recipe and manifest checks. Next separate
+queue waits from routing and submission CPU time in long PP.
+No general claim of CPU or GPU saturation.
