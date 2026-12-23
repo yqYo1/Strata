@@ -46022,3 +46022,16 @@ automatic exchanges, decode and PP cancellation, checkpoint recovery
 and equality to fresh reference. Stop on first failure. Preserve
 original replay without the directory. Physical 1M and subsequent
 production comparisons remain open before replacing the parent.
+
+450f3680ad bridge replay ROW SERVICE PASS. 32769 IDs, 128 output,
+12 table publications. Continuation reused 32896 and read 4097,
+77 changed of 612 kept. Additional 7757824 bytes, 612 spans
+with peak 19, 830 lent and returned. Decode STOP after 37 IDs.
+PP STOP at 16384 without output. Reused exactly 16384 on the
+24577-ID branch with 78 changed of 516 kept. All 11 windows used
+direct transfers and passed byte checks. Eight output IDs (digest
+0cab92d157ca5e1560baf66df5b1c358fb7a708f8b70903811fa34e43a0c5677),
+six target fields and 30 layer hashes matched fresh replay.
+Diagnostic only. Retain the three products in
+/tmp/strata-row-bridge-ia7jeoky for physical context comparison
+against the arena parent before retiring either generation.
