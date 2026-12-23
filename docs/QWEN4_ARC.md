@@ -45262,3 +45262,11 @@ turn checkpoint (1 to 32 fresh IDs), equal message, length finish and
 matching usage vs engine metrics on the same worker. The live session
 cannot match the whole identical prompt because the verifier must
 read the last ID. Keep PID and process CPU samples. No speed claims.
+
+99f6232dfd HTTP passed, PID 3635625, same four usage and draft
+counts as 3d55a1e2da, cumulative process CPU 49.14/54.00/59.35/63.29 s.
+606 runs, peak 22 triggered the expected staging fallback. Probe
+refused 1048568 with HTTP 400 and read 32769 cold with four direct
+windows. The controller wrongly compared read + reused to 1048567
+even on probe. No repeat or edge admission. Correct the sum to the
+requested size. Repeat probe once then edge if passed, same criteria.

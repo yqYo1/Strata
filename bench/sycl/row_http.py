@@ -190,7 +190,7 @@ def edge(proc,key,pid,model):
               usage["completion_tokens"],choice["finish_reason"],cpu,flush=True)
         check(list(cpu)==[pid] and snapshot["totals"]["requests"]==i+1,"worker continuity")
         check(usage["prompt_tokens"]==row["prompt_tokens"]==size and
-              hit==row["reused"] and row["prompt_read"]+hit==end-1,"edge input")
+              hit==row["reused"] and row["prompt_read"]+hit==size,"edge input")
         check(size-32<=hit<size if i else hit==0,"edge cache")
         check(usage["completion_tokens"]==row["output_tokens"]==1 and
               choice["finish_reason"]=="length","last output position")
