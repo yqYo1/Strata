@@ -46243,3 +46243,22 @@ admission or speed evidence. For a subsequent fixed diagnostic
 prefer the largest screened budget leaving 1152 MiB or more,
 including the 1024 MiB reserve and 128 MiB margin. Check actual
 placement and compare PP and TG separately before any selection.
+
+d0c549739f passed all five host checks. Cold projections per W16384
+window, bytes include bridging. Free MiB subtracts the rounded-up
+increment in ranked payload only.
+
+    budget slots free kept loan runs extra_B sent_B
+    1420 1442 2254 322 1120 351 0 18908631040
+    1664 1691 1803 569 1122 572 11636736 18446989312
+    1792 1822 1565 700 1122 661 54304768 18240569344
+    1920 1953 1329 830 1123 722 152954880 18090498048
+    1984 2018 1211 894 1124 741 211767296 18027282432
+    2048 2084 1092 961 1123 754 294481920 17983723520
+    2112 2149 973 1026 1123 759 388204544 17953216512
+    2176 2213 856 1090 1123 760 481036288 17922971648
+
+Select 1984 for admission testing. It adds 576 decode slots and saves
+881348608 requested bytes per PP window, but more than doubles the
+number of copy spans. Verify the free space, actual cold owner map,
+copy counts, refill and output before comparing clean throughput.
