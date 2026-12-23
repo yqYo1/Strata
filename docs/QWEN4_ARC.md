@@ -46784,3 +46784,166 @@ to 1.002 in PP and 5.951 to 5.960 in TG, including polling.
 Keep mask 5 for further PP tests. Coding, long-context
 dispatch, state handoff and adoption remain open. No default
 or target claim. Ordinary Q4_K_M idle survey released.
+
+#### PP direct arena copy list
+
+The measured upload plus bank interval above consumes about
+5.88 s for two 18.027 GB sweeps. At 6.47 GB/s the requested
+bytes alone would require 5.57 s. No bus saturation claim.
+The owned 202e66260b copy fixture and earlier staged overlap
+do not cover the 741 USM runs per window on the new bridge.
+Reuse the existing native list and last-reader barrier in
+the PP-only sweep. Host spans replace the packer. Validate
+all host allocations before list creation. Wait for publication
+before first read and join before retirement. Fall back to
+ordinary staging if arena admission fails. TG and placement
+unchanged. Local G25 and fork sources only, no XeStrata.
+
+Build one temporary sweep with row_pp/bcs_build.py using
+the unchanged pinned 05e4f7efc3 recipe, shared G25 arena
+objects and 16 inputs. Sweep is defined only in sweep.cpp.
+Keep the validated bridge. Review products after screen or
+fault. Same direct 32769 summary as 65f73e122d with paired
+QK 5 fixed. Mode 0 SYCL, 1 serialized direct BCS0,
+2 direct BCS0 with transfers 1..39 advanced after the final
+reader. First audit 012 with independent copy checks,
+equal six fields and all GDN hashes. Then time 012210,
+fresh processes throughout. Require same 128 IDs and
+78/151, placement and exact two-window upload reports.
+Stop on any fault. Compare 1/0, 2/1 and 2/0 independently.
+Advance a faster mode vs 0 to long HTTP if both PP pairs
+win and mean TG time does not increase. Otherwise separate
+any TG effect before adoption. No default change.
+
+4ee4f7986a97a659bc4e5311e46658146e28fef3 built 2g78elmy,
+167437664 bytes 1dcd2d2eee5b574fab8dc697526e848ab4a26451853f04a8115df0d271d15071.
+Compare against mode 0 of the same executable as planned.
+Ordinary financial-document-processor reward 1 in 999.441569 s,
+45 requests, 1084144/1120523 reused, read 36379 in 122072.2 ms,
+34664 generated in 643419.8 ms, accepted 20259/25316.
+
+648767b952 passed. PP/TG audit ms 37142.4/2630.9,
+37170.6/2696.2, 31781.2/2698.4. All matched the 65f73e122d
+six fields, GDN, 192 swaps (180 cross) and 128 IDs e44d41050f99.
+Every run paired 163840 and 163800, 2018 slots, free 1227 MiB,
+894 kept, 1124 refilled, accepted 78/151. Each window reported
+40 direct uploads totaling 18027282432 B in 1 and 2, zero direct
+in 0, same total traffic requested. Clean PP/TG ms and process
+wall/user/system us in 012210 order
+
+    22476.3 2663.4 [(pp, 22476254, 20558455, 1916787), (refill, 2, 1, 0), (gap, 88, 66, 24), (tg, 2663409, 15706783, 67849)]
+    22478.4 2605.6 [(pp, 22478404, 19667985, 2851058), (refill, 3, 2, 1), (gap, 93, 67, 26), (tg, 2605574, 15437590, 74321)]
+    17266.7 2627.5 [(pp, 17266738, 15418893, 1804663), (refill, 2, 2, 0), (gap, 91, 65, 27), (tg, 2627487, 15530438, 60313)]
+    17234.4 2606.6 [(pp, 17234373, 15401039, 1852914), (refill, 3, 2, 1), (gap, 91, 64, 27), (tg, 2606590, 15492668, 39339)]
+    22572.7 2641.3 [(pp, 22572732, 19621800, 2878316), (refill, 3, 2, 1), (gap, 91, 65, 25), (tg, 2641325, 15628247, 58117)]
+    22416.9 2641.9 [(pp, 22416925, 20302328, 1982776), (refill, 3, 2, 1), (gap, 96, 71, 26), (tg, 2641904, 15567950, 68627)]
+
+PP means 22446.6/22525.55/17250.55 ms, TG means
+2652.65/2623.45/2617.05 ms. Serial direct loses both PP
+pairs vs SYCL. Advancing uploads wins both against serial
+and SYCL. 1459.865 to 1899.592 tok/s vs 0 (+30.1%).
+No TG speed claim. Continue with mode 2.
+
+Long HTTP on the same 4ee4f7986a executable, 5c530e30ee
+protocol with QK 5 fixed. Summary 0220 then Japanese 2002,
+one cold request per process. Same duration, exact output,
+dispatch, transfer, CPU, paired PP/TTFT and mean TG gates
+as that comparison. Require matching copy totals per window.
+Stop at first fault. Retain candidate for coding, STOP and
+deep-context checks if successful. No change to TG or defaults.
+
+#### Arena BCS HTTP results
+
+9ead405c3464d65005787081dc8da2c490d89a7a on 4ee4f7986a.
+Eight fresh workers passed dispatch and exact output checks
+as in paired QK HTTP. Two windows per process, direct 0 or
+40 layers per window, same requested bytes as above. Mode 2
+wins all PP and client TTFT pairs, Japanese TG mean lower.
+Summary TG mean +64.85 ms (+0.20%), one pair +171.2, other
+-41.5 ms. Fails the TG screen. Keep PP separately for
+diagnosis. Process times include spin. PP nonvoluntary
+switches rise about 56k to 874k. No similar TG increase.
+
+    task mode pp_ms tg_ms ttft_s client_s then for PP and TG wall/user/sys us voluntary/involuntary switches
+    summary 0 22463.6 31776.9 22.538689 54.282575 22463567 18782068 3652096 430 55940 31776877 188441831 880046 1316 22622
+    summary 2 17151.2 31948.1 17.22465 49.140563 17151163 13356384 3771266 455 875074 31948086 189422253 829440 1219 23057
+    summary 2 17211 31804.6 17.285756 49.057505 17211017 13451317 3761915 440 879026 31804588 188569367 855520 1224 22693
+    summary 0 22490.1 31846.1 22.565028 54.37797 22490150 18729308 3671679 445 56969 31846139 188815455 931965 1162 22774
+    ja 2 17157.4 33470.3 17.242501 50.675505 17157355 13462393 3762385 524 871976 33470283 198544611 979188 1310 24500
+    ja 0 22423.6 33418.7 22.500421 55.88582 22423627 18798553 3658696 463 56064 33418661 198212211 992164 1423 24679
+    ja 0 22445 33576.5 22.540381 56.071639 22444990 18800609 3689327 468 56094 33576467 198797950 960369 1312 25609
+    ja 2 17066 33414.5 17.143546 50.524466 17065985 13339390 3754533 478 869560 33414535 198222710 920046 1298 25160
+
+Summary PP/TG 1457.900/65.228 to 1907.270/65.095.
+Japanese 1460.665/67.050 to 1915.006/67.160. No default.
+
+Diagnose summary 2002 under the same conditions. Record
+request and five pool threads via mixed.host_snapshot at
+start, first nonempty text, first delta reaching 2048 text
+bytes and completion. Client boundaries approximate engine
+phases. Include both reasoning and answer. Require snapshots
+under 1% per interval and exact output and dispatch as before.
+Stop on any failure. Compare both paired signs for early vs
+late time and runnable delay. Do not add concurrent delays or
+treat diagnostic timings as adoption evidence. Follow with
+a clean independent repeat 20020220 on summary, same gates,
+no samples pooled with 9ead405c34. Require both orders to
+show lower mean TG time and each pair to retain PP and TTFT.
+Keep the original failure regardless.
+
+#### Arena BCS summary handoff and repeat
+
+d6bb6531bf752c3235be52169511278eb3602118, same 4ee4f7986a,
+1M cache 2 NVFP4 placement and output gates. Diagnostic
+order 2002. All thread checks passed. Per interval, client
+seconds, request run ns/delay ns/slices, pool 0..4 delays
+ns, minor/major faults, endpoint costs ns. Server line
+PP/TG ms and TG wall/user/system us.
+
+    0 first 17.196898 15120879663/2006238700/466946 696882/16261/11812/651116/826124 63101 0 626029 699789
+    0 2KiB 10.865013 10293889218/557240283/4268 868388172/686784178/237081694/896226265/424590855 1505 0 699789 672136
+    0 done 22.325514 21975839181/346809876/8597 292480010/123212637/93450580/75069925/190585132 908 0 672136 670424
+    0 server 17114.5 33230.9 33230888/192035952/995485
+    1 first 22.466351 22174862341/226908137/56275 395354/465005/129112/250019/210716 70571 0 604349 677126
+    1 2KiB 9.518001 9394556251/110791457/3394 63117029/76400141/13968095/163310724/91347123 9376 0 677126 740425
+    1 done 22.343897 21611483644/730694923/11279 64436926/51740422/2507532/5419464/135827711 907 0 740425 693677
+    1 server 22391 31895.2 31895171/189221896/828563
+    2 first 22.455229 22073635425/315153593/57155 269277/0/0/663068/324561 65134 0 604319 680782
+    2 2KiB 9.489250 9385727293/90851943/3329 46632913/119833184/167205340/10184607/25772593 3129 0 680782 680562
+    2 done 22.456598 22063173641/388729663/8847 112649200/114016017/460662750/34155149/37819171 907 0 680562 681754
+    2 server 22379.4 31978.4 31978380/189592689/873684
+    3 first 17.185559 15078101285/1977119749/465546 4879/423246/0/377239/130356 65673 0 622262 667377
+    3 2KiB 9.593308 9439246247/141648966/3747 14068233/220740993/45505944/26123511/162585135 3095 0 667377 721679
+    3 done 22.256792 21859783641/394527565/9439 28401938/348564287/22013722/24818962/175560012 907 0 721679 694518
+    3 server 17110.9 31882.6 31882652/188990428/879029
+
+Before first text, mode 2 main runnable delay 1.98..2.01 s
+vs 0.23..0.32 s despite shorter wall. The upload futures
+run concurrently with compute submission. Investigate their
+inherited affinity separately. First to 2 KiB takes longer
+in both mode 2 pairs. Slowest sample includes 0.237..0.896 s
+per pool worker runnable delay. Main delay also higher in
+both early pairs. Late client interval shorter in both, main
+delay mixed. Reads cost under 0.02% per interval. This does
+not identify a competing process or prove a TG regression.
+
+Clean repeat 20020220, same fields as 9ead405c34.
+
+    summary 2 17171.7 31869.4 17.297552 49.129299 17171684 13307951 3851605 516 879570 31869360 188797625 873911 1159 23392
+    summary 0 22469.4 31892.9 22.554976 54.406805 22469380 18750245 3715284 410 56814 31892933 189292346 821706 1313 22642
+    summary 0 22414.5 31873.6 22.534489 54.37539 22414545 18789445 3615618 432 56784 31873569 189150228 871046 1171 22237
+    summary 2 17231.6 31775.1 17.320809 49.063607 17231577 13386818 3812858 493 860303 31775113 188472816 895368 1315 22380
+    summary 0 22448.8 31956.7 22.556774 54.480481 22448843 18728040 3657622 490 56806 31956748 189675427 811488 1170 22639
+    summary 2 17124.6 31749.9 17.241088 48.958574 17124609 13312664 3744582 433 874198 31749942 188289660 872747 1322 22254
+    summary 2 17111.5 31858.2 17.185298 49.010212 17111465 13345769 3743088 442 880847 31858244 188785636 874004 1268 23116
+    summary 0 22495.9 31866.5 22.572506 54.40649 22495866 18790093 3638023 394 56726 31866476 188760042 882203 1250 22826
+
+Four PP and TTFT pairs faster. TG 2 minus 0 ms by pair
+-23.5, -98.5, -206.8, -8.3. Both orders pass. From mean
+times PP 1459.179 to 1909.632, TTFT 22.554686 to 17.261187 s,
+TG 65.052 to 65.225. Initial summary TG failure remains.
+No reproducible full TG loss established, no TG gain claim.
+Keep 2g78elmy for STOP/reloan and deep status before coding.
+Keep ia7jeoky as validated reference and controller dependency.
+Check retention again after these gates. No deployed change.
+Ordinary survey resumed.
