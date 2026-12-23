@@ -46327,3 +46327,133 @@ no trial exceptions. Cumulative 9 points after 16 eligible tasks.
     constraints-scheduling 109.718755 4 16745 12805 3940 11483.9 2010 30528.6 1346/1673
     count-dataset-tokens 234.432809 17 221830 203082 18748 48552.4 4636 84854.9 2803/3648
     custom-memory-heap-crash 571.270338 22 412607 394575 18032 68067.6 19889 370542.9 10627/13742
+
+#### Short PP split with native dense kernels
+
+Final comparison on 5c9d232d60 before retiring the old arena control.
+Repeat short_state on the unchanged raw 2049 fixture with DET=2,
+TC1024/512/512/1024, then that same order with STRATA_ROW_STATE_DENSE=1.
+Verify both original 03f2186a2d control distribution digests. Same
+copy, owner, state, duplicate and LP gates. Stop on first failure.
+Niko G25 gemm.dp.cpp 835 and 1114 route native FP16 GEMMs through
+gemm_run. With STRATA_SYCL_BF16_DET=2 the aligned BF16 projections
+take their fixed path. STRATA_DENSE_XMX=1 replaces remaining gemm_run
+products with the existing xmxd::gemm_tn implementation in G25
+xmx_dense_gemm.dp.cpp (source lineage 736378524, 1109ad7b3,
+c5b43d08a, no imported code). This comparison tests a group of
+projections. Do not infer individual kernel dispatch from flags.
+Compare hashes, raw recurrent/conv states and full first distribution
+across shapes. Exact GDN and LP equality would resolve this fixture
+only. No timing, quality selection or decode change. Afterward retire
+the old executable, sweep object and duplicate usage replay on verified
+recovery. Retain the 16 shared bridge inputs.
+
+31f277e0cf passed both orders. Original control reproduced both
+03f2186a2d LP hashes and differences. DENSE=1 and DET=2 returned
+[12,198] all four times, LP SHA ed89f7caf0fad6970a2909cd3c3766e04f3076c6bd1cb746d961148f20dcf0ba.
+All 30 window-zero hashes matched across shapes, all raw elements
+in the four audited states matched, end fields and both LP records
+equal, KL in both directions, JS and TV all zero. State fields:
+
+    5e3cfa69367fe2d3 5b9ab2b557fb08cd 62156db9619e76ac 6b203317d02352af 6a5cdc7df19ceb8e 524,12
+
+This isolates a shape-sensitive difference to the scope affected by
+gemm_run under fixed BF16. It does not prove which reduction is more
+accurate. No timing credit. Saved state files removed. Original
+control comparisons are now complete. Split the 16 required input
+files from the three original-only products. Verify the original
+19 using d7f074efe6 and recipe 5c9d232d60 before retiring those three.
+
+Next use the 05e4f7efc3 executable with bridge off, same staged
+738/778 spans, TC1024/512/512/1024. Require DET=2 with DENSE=1
+to reproduce the above digest, then run DENSE=1 without DET.
+Require within-shape repetitions, record cross-shape results separately,
+stop on first failure. A split match without DET is needed to take
+this route to clean short timing. No PP or TG adoption from this.
+
+Ordinary db-wal-recovery reward 1 in 134.110758 s, 9 requests,
+34082/38430 reused, 4348 read in 21623.1 ms, 2191 generated in
+39552.6 ms, 1307/1617 accepted. 10 points after 17 tasks.
+
+cf0ca985c9 both short_state orders passed. The new worker reproduced
+the DET=2 result. With DET unset and DENSE=1 both shapes returned
+[14,26189], first LP SHA 64c16e59880f2b00ab0eb04094ca18925e1db7d4cc91fc607d062a5a7c973b9b.
+All four raw state pairs, 30 GDN hashes, both LP records and end
+states matched, both KL directions, JS and TV zero. End fields:
+
+    6465bff7dc2c444c 6df4622b3989f242 eb76ee83c82a8e40 eb48892c66a08625 e491fd31380a6378 524,14
+
+Retired 168121208 bytes in 7fztcr0e under lock after matching
+the complete manifests, both original recipes, generated sources
+and tool inputs. Removed only strata, sweep.o and duplicate
+usage_replay, preserving the 16 checked bridge inputs, ia7jeoky and
+rcgxe82_. Retired completed Harbor row pilot/session jobs and logs
+through 48c4abb0de after verifying 15 trial outcomes in Git and
+the private inventory (236 files, 5596793 bytes). No ordinary
+survey data removed.
+
+#### Direct short dense comparison
+
+Use 05e4f7efc3 with STRATA_ROW_STATE_DENSE=1, DET unset. First
+short_dist runs verify and direct TC1024 in ABBA order on the same
+2049 IDs. Require prior verify top token pair and LP, new staged
+digest on direct, exact state and LP repeats, slot checks and
+full distributions. Compare first LP KL both ways, JS and TV.
+Do not equate equal top IDs with equal distributions. No quality
+selection. If it passes, run short_time at fixed 512 threshold with
+bridge enabled throughout. Four fresh processes in ABBA order A
+existing oneMKL dispatch, B native dense. Identical 1550/513/1024/2048
+series and CPU accounting as 5e4a9418a2. Require repeatable IDs
+within each arm, report cross-arm differences. Stop on first fault.
+Both adjacent pairs faster for a length to advance on speed there.
+This is separate from shape consistency and quality. No TG claims.
+
+6a06014a88 short_dist passed the direct vs staged SHA and control
+checks, 248320 IDs, ABBA exact within each arm. Both generated
+[14,26189] but changed all 30 GDN hashes across arms. Verify first
+LP SHA 430740cad30839fc967066435d53eaea2fa1e44fc904512e38d4ef7243c6398c,
+direct dense 64c16e59880f2b00ab0eb04094ca18925e1db7d4cc91fc607d062a5a7c973b9b.
+Verify vs direct first LP KL forward/reverse 0.44484734/0.50586245,
+JS 0.10648288, TV 0.38183075. Next observed ID 958 log probability
+-6.31678692 vs -7.42274902. This is not a negligible difference
+and a single position cannot decide accuracy. Keep the threshold
+unchanged. Split stability within the layer route is independent
+of disagreement with verifier arithmetic.
+
+6a06014a88 short_time passed accounting and repetitions. Actual
+read = rows+1, zero reuse, first length cold, then successive fresh
+reads per process. Order A B B A. Fields after layer are prompt ms,
+refill us, process CPU us including refill, loan count and IDs.
+
+    native dense False
+    short timing 512 1550 layer 4388.4 244270 4318165 673 [248044]
+    short timing 512 513 layer 3845.8 282030 3866290 600 [6251, 1]
+    short timing 512 1024 layer 3974.4 222254 4013218 612 [697, 765]
+    short timing 512 2048 layer 4543.0 251863 4569616 685 [958, 279]
+    native dense True
+    short timing 512 1550 layer 4312.4 266640 4279287 673 [248044]
+    short timing 512 513 layer 4078.7 218368 4097054 600 [6251, 1]
+    short timing 512 1024 layer 4137.0 222431 4157618 612 [697, 765]
+    short timing 512 2048 layer 4671.2 278705 4689277 685 [958, 279]
+    native dense True
+    short timing 512 1550 layer 4310.9 245544 4253586 673 [248044]
+    short timing 512 513 layer 3941.0 219974 3981052 600 [6251, 1]
+    short timing 512 1024 layer 4118.3 274666 4166144 612 [697, 765]
+    short timing 512 2048 layer 4633.9 305562 4653018 685 [958, 279]
+    native dense False
+    short timing 512 1550 layer 4398.6 244752 4303667 673 [248044]
+    short timing 512 513 layer 3808.7 268297 3866000 600 [6251, 1]
+    short timing 512 1024 layer 3959.3 222533 4012987 612 [697, 765]
+    short timing 512 2048 layer 4515.9 249088 4566262 685 [958, 279]
+
+Mean prompt ms A to B at 1550/513/1024/2048 rows respectively
+4393.50 to 4311.65, 3827.25 to 4009.85, 3966.85 to 4127.65,
+4529.45 to 4652.55. Matching IDs. Only first-use 1550 improved
+in both pairs. Length and first use are confounded. No general
+speed adoption. Retain native dense for split diagnosis. Next
+separate the cost of the short route from precision by testing
+the output distributions against the same independent teacher on
+many positions. Investigate 2018-slot short reads and repeated
+loans before changing the 1M default. Retain ia7jeoky and the 16
+shared link inputs for those checks, rcgxe82_ for physical FILL.
+No additional build created here.
