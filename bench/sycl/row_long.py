@@ -1,6 +1,8 @@
 """Pin the two 32769-token inputs after public chat rendering."""
 import hashlib
 import json
+import time
+import re
 import urllib.request
 
 
@@ -55,3 +57,98 @@ def pin(api,route,check,proc,key,pid,model):
         print("fixture",task,sha,trim,len(data),flush=True)
     check(list(api.cpu_seconds(proc))==[pid] and api.metrics(key)["totals"]["requests"]==0,
           "unexpected generation during token count")
+
+PINS={
+    "summary":("e5111593ad855616d3727ce7db37640f0af59c9cba4ce4970a8e6138bc42f035",119657),
+    "ja":("3d7119313cd9be518cc28805ce463dd61a0bbf4e661a0403cd1999deb1683008",119972),
+}
+
+
+def stream(req,check):
+    # Measure client TTFT through the first non-empty text delta.
+    started=time.monotonic()
+    first=finish=usage=None
+    thought=hashlib.sha256()
+    answer=hashlib.sha256()
+    raw_size=0
+    with urllib.request.urlopen(req,timeout=1800) as response:
+        for line in response:
+            stamp=time.monotonic()
+            raw_size+=len(line)
+            check(raw_size<512<<20,"stream byte bound")
+            if not line.strip() or line.startswith(b":"):
+                continue
+            check(line.startswith(b"data:"),"SSE")
+            data=line[5:].strip()
+            if data==b"[DONE]":
+                break
+            event=json.loads(data)
+            check("error" not in event,"server stream error")
+            if event.get("usage"):
+                check(usage is None,"duplicate usage")
+                usage=event["usage"]
+            for choice in event["choices"]:
+                delta=choice.get("delta",{})
+                for attr,h in (("reasoning_content",thought),("content",answer)):
+                    if delta.get(attr):
+                        if first is None:
+                            first=stamp-started
+                        h.update(delta[attr].encode())
+                if choice.get("finish_reason"):
+                    check(finish is None,"duplicate finish")
+                    finish=choice["finish_reason"]
+        else:
+            raise RuntimeError("incomplete SSE stream")
+    check(first and finish and usage,"missing stream evidence")
+    empty=hashlib.sha256().digest()
+    check(answer.digest()!=empty and thought.digest()!=empty,"missing answer or thought")
+    return dict(ttft=first,wall=time.monotonic()-started,finish=finish,
+                thought=thought.hexdigest(),answer=answer.hexdigest(),usage=usage)
+
+
+def measure(api,route,check,proc,key,pid,model,task):
+    data,sha,trim=fixture(task,model,None,route,check)
+    check((sha,len(data))==PINS[task],"serialized prompt drift")
+    req=urllib.request.Request(f"http://127.0.0.1:{api.PORT}/v1/chat/completions",data=data,
+        headers={"Content-Type":"application/json","Authorization":"Bearer "+key})
+    print("start",task,sha,trim,flush=True)
+    result=stream(req,check)
+    print("client",json.dumps(result),flush=True)
+    snap=api.metrics(key)
+    row,=snap["requests"]
+    fields="prompt_tokens reused prompt_read output_tokens engine_generated prompt_ms decode_ms drafts_accepted drafts_offered finish"
+    print("server",{k:row[k] for k in fields.split()},flush=True)
+    u=result["usage"]
+    check(list(api.cpu_seconds(proc))==[pid] and snap["totals"]["requests"]==1,"same worker")
+    check(row["prompt_tokens"]==row["prompt_read"]==u["prompt_tokens"]==32769 and
+          row["reused"]==u["prompt_tokens_details"]["cached_tokens"]==0,"cold input")
+    check(u["completion_tokens"]==row["output_tokens"]>=1000 and result["finish"]=="stop" and
+          0<u["completion_tokens_details"]["reasoning_tokens"]<=262144,"complete generation")
+    return row
+
+
+def reconcile(data,row,check):
+    limits=re.findall(rb"^ROWLIMIT (.+)$",data,re.M)
+    print("limits",limits,flush=True)
+    check(limits==[b"32769 1 1015799 262144 131072"],"effective budgets")
+    commands=re.findall(rb"^ROWGEN (.+)$",data,re.M)
+    print("commands",commands,flush=True)
+    check(commands==[b"GEN 1015799 32769"],"native limit")
+    passes=re.findall(rb"^strata serve: prompt (.+)$",data,re.M)
+    clocks=re.findall(rb"^ROWPROCESS (.+)$",data,re.M)
+    print("native",passes,"cpu",clocks,flush=True)
+    check(len(passes)==1 and len(clocks)==5,"single pass performance screen")
+    m=re.match(rb"32769 tokens = 0 reused \+ 32769 read in (\d+) ms .*?, (\d+) generated in (\d+) ms .*?, drafts accepted (\d+) of (\d+),",passes[0])
+    check(m,"native input")
+    pp,n,tg,a,o=map(int,m.groups())
+    check(abs(pp-row["prompt_ms"])<=1 and abs(tg-row["decode_ms"])<=1 and
+          (a,o)==(row["drafts_accepted"],row["drafts_offered"]) and
+          n==row["engine_generated"] and n-row["output_tokens"] in (0,1),"pass accounting")
+    times=[]
+    for phase,clock in zip((b"pp",b"refill",b"gap",b"tg"),clocks):
+        tag,*nums=clock.split()
+        check(tag==phase and len(nums)==5 and all(v.isdigit() for v in nums),"clock fields")
+        times.append(int(nums[0]))
+    tag,cost=clocks[4].split()
+    check(tag==b"read_ns" and 0<int(cost)<10*min(times[0],times[3]) and
+          abs(sum(times[:2])/1000-pp)<1 and abs(times[3]/1000-tg)<1,"CPU boundaries")

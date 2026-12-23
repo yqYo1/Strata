@@ -26,7 +26,14 @@ PATCH = ROOT/"tools/sycl/patches/09-qwen4-output-budgets.patch"
 PYTHON = Path.home()/".local/share/strata-sycl/venv/bin/python"
 
 
+LONG=service.ARENA=="long"
+ARM=os.environ.get("STRATA_ROW_LONG_ARM")
+TASK=os.environ.get("STRATA_ROW_LONG_TASK")
+
+
 def verify():
+    if LONG:
+        check(ARM in ("0","1") and TASK in ("summary","ja"),"long comparison")
     service.verify()
     for p in (Path(__file__).resolve(), HERE/"panel_api.py", HERE/"row_long.py", PATCH):
         check(git(ROOT,"show",f"{sys.argv[1]}:{p.relative_to(ROOT)}")==p.read_bytes(),p)
@@ -45,6 +52,19 @@ def setup(tmp, key):
     args, child = service.options()
     if service.ARENA:
         child["STRATA_ROW_PP_ARENA"]="1"
+    if LONG:
+        child.update(STRATA_ROW_PP_ARENA=ARM,STRATA_ROW_PROCESS_CPU="1")
+        entry=terminal/"serve/server.py"
+        check(digest(entry)=="5e915425547309b526de60e8bf0f77e40c53f8907c68328ba51c0e0aeec01c0a","patched service")
+        anchor='            _debug_req("openai", req, messages, tools, max_new, thinking, len(ids))'
+        code=entry.read_text()
+        check(code.count(anchor)==1,"OpenAI observer")
+        marker='            print("ROWLIMIT",len(ids),int(thinking),max_new,svc.reasoning_budget(req),svc.answer_budget(req),flush=True)'
+        code=code.replace(anchor,marker+"\n"+anchor)
+        wire='        line = f"{head} {'
+        check(code.count("\n"+wire)==1,"native observer")
+        emit='        print("ROWGEN",*head.split()[:2],len(ids),flush=True)'
+        entry.write_text(code.replace("\n"+wire,"\n"+emit+"\n"+wire))
     for name in ("STRATA_ROW_MIXED_AUDIT","STRATA_ROW_CHECK_COPY","STRATA_QWEN4_RES_CHECK",
                  "STRATA_ROW_CHECK_POLICY","STRATA_QWEN4_DECODE_ROUTES","STRATA_STATE_HASH",
                  "STRATA_STATE_HASH_GDN","STRATA_TRACE","STRATA_QWEN4_DECODE_WINDOWS",
@@ -215,7 +235,10 @@ def run():
         proc = sp.Popen(cmd,cwd=tmp/"terminal",env=child,stdout=log,stderr=sp.STDOUT,start_new_session=True)
         try:
             pid = admission(proc,key,child,cfg)
-            if service.ARENA=="pin":
+            if LONG:
+                import row_long
+                row=row_long.measure(api,route,check,proc,key,pid,cfg["model_name"],TASK)
+            elif service.ARENA=="pin":
                 import row_long
                 row_long.pin(api,route,check,proc,key,pid,cfg["model_name"])
             elif service.ARENA in ("edge","probe"):
@@ -230,12 +253,15 @@ def run():
                 data+=worker.read_bytes()
             check(not re.search(rb"device lost|ZE_RESULT_ERROR|checksum mismatch|checkpoint .* skipped",
                                 data,re.I),"engine fault")
-            if service.ARENA not in ("edge","probe","pin"):
+            if service.ARENA not in ("edge","probe","pin","long"):
                 check(data.count(b"thinking budget reached")>=2,"forced continuations")
             if service.ARENA:
                 runs=re.findall(rb"ROWPPARENA (\d+) (\d+) (\d+)",data)
                 print("HTTP arena",len(runs),sorted(set(runs)),flush=True)
-                if service.ARENA=="pin":
+                if LONG:
+                    check(runs==[(b"1",b"529",b"19")]*(4 if ARM=="1" else 0),"long windows")
+                    row_long.reconcile(data,row,check)
+                elif service.ARENA=="pin":
                     check(not runs,"unexpected prefill")
                 elif service.ARENA in ("edge","probe"):
                     windows=4 if service.ARENA=="probe" else 128
@@ -270,5 +296,5 @@ if __name__=="__main__":
     with LOCK.open("r") as lock:
         fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
         signal.signal(signal.SIGALRM,expired)
-        signal.alarm(21600 if service.ARENA=="edge" else 1800)
+        signal.alarm(21600 if LONG or service.ARENA=="edge" else 1800)
         run()

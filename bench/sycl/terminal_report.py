@@ -11,6 +11,10 @@ def ratio(n, d, factor):
 
 
 def record(task, receipt):
+    if receipt.get("status")=="partial_cpu_sampler":
+        # A verified score survives incomplete request sampling.
+        return [task,receipt["reward"]["reward"],receipt["status"],
+                round(receipt["seconds"],3)]+[""]*11
     t = receipt["totals"]
     prompt = t["prompt_tokens"]
     reused = t["reused"]

@@ -45324,3 +45324,40 @@ shows trim 12 ends at the slash without the trailing space, so mark
 the truncation with " ..." before the preserved question. Repeat pin once
 with this fixed text and unchanged summary. Require both counts exactly
 32769 per body, same error stops, without any runtime search.
+
+031bb36253 passed both 32769 counts twice, zero generations and sweeps.
+Summary as above. Japanese trim 12 plus truncation marker, 119972 bytes,
+SHA256 3d7119313cd9be518cc28805ce463dd61a0bbf4e661a0403cd1999deb1683008.
+
+Separate idle survey 159ce6fca6 cancel-async-tasks reward 1 in 270.138 s
+(Harbor result SHA256 52880904e7b58bdd86557b59e558a27c3d27b781e79fe9d656b5f2fb96f8a865).
+Transient /proc thread exit stopped CPU polling after five of ten requests.
+Exclude whole-task speeds. No retry. Resume next task on 58f58e2e97 with
+missing-thread handling, same queue and one required worker CPU sample.
+Simulated thread exit and permission error passed.
+
+Advisor pi-limit-20 (a6dd1b09, decision support, post517_review) confirms
+the idle shim cannot test client caps. API output and native generated
+counts can differ. The cited row_http matches 4914ceeab4 rather than
+the later review checkout. Actual G25 uses fit_floor. Verify Pi wire
+limits and each worker pass before the coding workload.
+
+### Public staged versus direct screen
+
+Use row_http.py long, same pinned G25 arena executable and effective
+options as probe. Compare only STRATA_ROW_PP_ARENA 0 (A) vs 1 (B).
+First summary ABBA then Japanese BAAB, independent fresh process each,
+cache 2, no inherited history. The first A doubles as instrumentation
+validation. Use the pinned inputs, 262144 thinking, 131072 answer,
+max_tokens zero, check prepared room and native GEN, 21600 s per run.
+Log only lengths and budgets at request boundaries plus ROWPROCESS.
+Require natural answer with thought and >=1000 tokens, single pass,
+prompt and draft accounting, worker and process times, four 529/19
+direct windows only for B. Stop on a failed check, response hash,
+length or draft count mismatch for a workload. Preserve all outcomes.
+Compare actual read / prompt time and engine generated / decode time,
+client TTFT and CPU by phase. Require faster PP both pairs per workload
+and no reproducible TG loss. Mixed directions require new repetition
+plan. No adoption without the independent three-task session, joint
+quality and phase gates. This screen measures PCIe preparation bypass
+at W8192. The long model targets remain PP >2500 and TG >150.
