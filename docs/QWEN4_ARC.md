@@ -46204,3 +46204,42 @@ Repeat the same 262K test once with the diagnostic-only watchdog
 fingerprints, total deadlines and gates intact. No inference or
 driver settings changed. Report observed delays and investigate
 if the estimate differs by over 20 percent.
+
+3ab60d7cac passed both deep replays with the original 05e4f7efc3
+executable. Warm direct / fresh staging / fresh direct each read
+4097 after RESTORE, 830 slots returned and all checks passed. All
+workers reported 2254 MiB free on boot. The last committed length
+excludes the last prediction. Recorded times are diagnostic only.
+
+    262144 input 65efda5dfa1e7438b5f689fe4422e0083d27debcae99246d4575ab5c93493f5f
+    32 sweeps, saved 258031 1950920020 8fbee6379fcdef80058ad1d3a167b4cf8037b2a4b8e833a559f98c2c9aaf82d0
+    prefix 6681, tail 198 1032 328 1929 697 765 7244 6251, draft 1/7 in all arms
+    262135 d8e941dc2648c56e ab7c702b4f15a0b5 d9c808a29d0aab4a 1767a71b6a393910 987d13f5923cad35 765,7244
+    post token seconds 494.266 / 502.592 / 501.059 / 502.588
+
+    1048576 input 75605829603190a79c987e00e9eaaeab05367e2f265b761bfc3f679c7e34934b
+    128 sweeps, saved 1044463 7493692756 70ed0588a6637db46ebab53b5e5f8c9fc324e1db0c5b74360e4e77156ad40f84
+    prefix 26, tail 198 320 19481 3559 424 369 264 3566, draft 5/5 in all arms
+    1048567 39f18961b32b3fe9 dbff3c76bb42a7cd b17b4bfd232e0502 21e7d0e9bb10eaf8 89ef0ef0659ba1ee 369,264
+    post token seconds 1996.089 / 2003.423 / 2009.418 / 2008.083
+
+Both delays within 2 percent of the page extrapolation. No retained
+snapshots. This qualifies the transfer at the public limit only.
+Keep the previous physical FILL fallback and the arena reference
+through the imminent cold placement comparison. Do not create
+another generation until selecting and retiring the superseded one.
+
+### Row profile and placement
+
+At 1442 slots the earlier 1M summary spent 15.62 ms/window in CPU
+service and 14.23 ms reaching GPU notifications. Test increased
+resident capacity with constant 1M configuration. First run
+/usr/bin/python3 -IB bench/sycl/row_pp/residency.py REV once.
+Require the measured 8192 loan (1766099968 needed from the 262K
+prefix), W16384 transfer and three prior bridge cases to match
+the independent STRP calculation. Stop if any disagree. Estimate
+free space from 2254 MiB at 1442 slots. Budget projections are not
+admission or speed evidence. For a subsequent fixed diagnostic
+prefer the largest screened budget leaving 1152 MiB or more,
+including the 1024 MiB reserve and 128 MiB margin. Check actual
+placement and compare PP and TG separately before any selection.

@@ -1,0 +1,114 @@
+"""Predict the cold row-v1 profile and independently check measured PP loans."""
+from bisect import bisect_right
+from itertools import accumulate, groupby
+import hashlib
+import struct
+
+RANK_SHA = "0e0001755c0483faeab341816dbc47e98e0cfc465b4e1d64530f6e43b8b5a628"
+MAX_SLOT = 1939456
+TOTAL = 19524485120
+
+
+def require(condition, detail):
+    if not condition:
+        raise ValueError(detail)
+
+
+def stride(layer):
+    return 1677312 if layer < 5 else MAX_SLOT
+
+
+class ColdProfile:
+    """For a fresh worker only. Runtime exchanges require actual owner IDs."""
+
+    def __init__(self, path):
+        data = path.read_bytes()
+        require(hashlib.sha256(data).hexdigest() == RANK_SHA, "STRP source")
+        require(struct.unpack_from("<4s5I", data) == (b"STRP", 1, 40, 256, 10240, 10240),
+                "STRP geometry")
+        self.ranks = list(struct.iter_unpack("<HH", data[24:24+40960]))
+        require(set(self.ranks) == {(l, e) for l in range(40) for e in range(256)}, "STRP pairs")
+        self.offset = list(accumulate((stride(l) for l, _ in self.ranks), initial=0))
+        require(self.offset[-1] == TOTAL, "overlay extent")
+
+    def slots(self, budget):
+        # The cap is in maximum-sized blobs. Confirm actual admission separately.
+        require(0 < budget <= len(self.ranks), "budget")
+        return bisect_right(self.offset, budget*MAX_SLOT)-1
+
+    def plan(self, slots, need):
+        require(0 < slots <= len(self.ranks) and 0 < need <= self.offset[slots], "loan extent")
+        first = bisect_right(self.offset, self.offset[slots]-need)-1
+        require(first >= 128 and (slots-first)*100 <= 85*slots, "conservative lend cap")
+        kept = set(self.ranks[:first])
+        runs = peak = added = 0
+        for layer in range(40):
+            lengths = [(resident, sum(1 for _ in part)) for resident, part in
+                       groupby((layer, e) in kept for e in range(256))]
+            # Only interior resident islands join two missed intervals.
+            inner = sorted(n for present, n in lengths[1:-1] if present)
+            spans = sum(not present for present, _ in lengths)
+            merge = max(0, spans-19)
+            require(len(inner) == max(0, spans-1), "island count")
+            added += stride(layer)*sum(inner[:merge])
+            runs += spans-merge
+            peak = max(peak, spans-merge)
+        return dict(first=first, loan=slots-first, capacity=self.offset[slots]-self.offset[first],
+                    runs=runs, peak=peak, extra=added, sent=TOTAL-self.offset[first]+added)
+
+    def audit(self, budget, boundary, reports, spans, traffic):
+        """Check one cold PP segment against actual cache, bridge and sweep reports."""
+        first, end, slots, capacity, need = boundary
+        require(end == slots == self.slots(budget), "cache admission")
+        expected = self.plan(slots, need)
+        require((first, capacity) == (expected["first"], expected["capacity"]), "workspace")
+        require(len(reports) == len(spans) == len(traffic) > 0, "window reports")
+        for bridge, arena, transfer in zip(reports, spans, traffic):
+            require(bridge == (1, expected["extra"]), "bridge bytes")
+            require(arena == (1, expected["runs"], expected["peak"]), "direct intervals")
+            require(transfer == (expected["sent"], TOTAL-expected["sent"]), "expert traffic")
+        return expected
+
+
+def screen():
+    import fcntl
+    from pathlib import Path
+    import subprocess
+    import sys
+    source = Path(__file__).resolve()
+    root = source.parents[3]
+    rev, = sys.argv[1:]
+    require(sys.flags.isolated and sys.dont_write_bytecode, "Python isolation")
+    def git(*args):
+        return subprocess.check_output(["git", *args],cwd=root,timeout=20)
+    for ref in ("HEAD","@{u}"):
+        require(git("rev-parse",ref).decode().strip() == rev,"revision")
+    require(git("show",f"{rev}:{source.relative_to(root)}") == source.read_bytes(),"controller")
+    home = Path.home()
+    lock = home/".local/state/strata-sycl/post-reboot-tuning-20261007/owned-v0141-measurement.lock"
+    ranks = home/"ghq/github.com/Niko1221/Strata/.worktree/qwen4-arc-0178-opt-panel/terminal/data/qwen4_strp_ranks.bin"
+    with lock.open("r") as handle:
+        fcntl.flock(handle, fcntl.LOCK_EX|fcntl.LOCK_NB)
+        profile = ColdProfile(ranks)
+        # 8192: actual loan report. 16384: derive the workspace increment
+        # from the FP32 bank size and check against measured sweep bytes.
+        need = 1766099968
+        ref = profile.audit(1420,(516,1442,1442,1766313984,need),
+                            [(1,0)],[(1,529,19)],[(18537357312,987127808)])
+        require(ref["loan"] == 926, "W8192")
+        wide = need+8192*45136
+        pred = profile.plan(1442,wide)
+        require((pred["first"],pred["runs"],pred["peak"],pred["sent"]) ==
+                (322,351,17,18908631040), "W16384")
+        for first,runs,extra in ((612,607,19394560),(769,695,104730624),(842,726,158511104)):
+            point = profile.plan(1442, profile.offset[1442]-profile.offset[first])
+            require((point["first"],point["runs"],point["extra"]) == (first,runs,extra),
+                    "bridge regression")
+        for budget in (1420,1664,1792,1920,1984,2048,2112,2176):
+            slots=profile.slots(budget)
+            delta=profile.offset[slots]-profile.offset[1442]
+            print(budget,slots,delta,2254-(delta+1048575)//1048576,profile.plan(slots,wide))
+
+
+if __name__ == "__main__":
+    screen()
