@@ -37,7 +37,7 @@ def render():
     start="                row_prefill_trial::begin(*row_trial, int(l), m.lm.x_ffn_h);"
     inject(start,"                qc.mark(QC::gap); qc.host(QC::upload);",True)
     inject(start,"                qc.mark(QC::transfer); qc.host(QC::groups);")
-    for name,phase in [("mix","dense"),("gd_out","gdn"),("shared","shared"),("experts","moe")]:
+    for name,phase in [("gd_out","gdn"),("experts","moe")]:
         inject("if (row_clock) row_clock->mark(RowClock::"+name+");","                qc.mark(QC::"+phase+");")
     inject("if (!lm_experts(l)) return false;","            qc.host(QC::submit);")
     inject("if (row_clock) row_clock->edge();","            qc.mark(QC::dense);")

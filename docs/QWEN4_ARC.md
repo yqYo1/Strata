@@ -46772,13 +46772,17 @@ directory removed. Same plan, no model execution.
 13b09bb9dc clock build tu0wz04m 167438120 bytes
 2719632bdede1be614ba10a808b8d45b38cec9746b1a5ff8ae9773686d3cce60,
 controller 0a15de4154. Aborted on first instrumented window
-control 1211771 ns over 32 tags, 1601 marks over 11551133333 ns
-estimated 0.525% > 0.5%. No attribution. Off PP/TG ms
+control 1211771 ns over 32 tags, 1641 marks over 11551133333 ns
+estimated 0.538% > 0.5%. No attribution. Off PP/TG ms
 23512.0/2634.6, on native rounded 24080/2604. On did not
 complete the output gate. Retire the three clock products after
 input checks. Repeat the original test with a sparser clock,
 dropping both HC marks and shared per chunk. Fold these into the
-next interval, leaving 641 marks per window. Retain GDN, QSA
+next interval, leaving 681 marks per window. Retain GDN, QSA
 setup (both include preceding work), score/select, attention
 and MoE boundaries. Dense remainder now only 41 layer ends,
 no separate shared bucket. Same gates.
+
+Corrected the written mark counts by summing all ten bins as
+the gate does. Removed 169393832 bytes after reconstructing the
+13b09bb9dc source and matching the original three products.

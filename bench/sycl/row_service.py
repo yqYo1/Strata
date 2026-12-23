@@ -488,7 +488,7 @@ def clock_time(session, ids, enabled):
         check(n==rows and wall>0 and cpu>0 and span>0 and control>0,"clock dimensions")
         check([c for c,w,u in host]==[41,40,40,40,40,40,1] and
               sum(w for c,w,u in host)==wall and sum(u for c,w,u in host)==cpu,"host partition")
-        check([c for c,w in queue]==[681,240,80,80,80,320,40,40,40,40] and
+        check([c for c,w in queue]==[41,240,80,80,80,0,40,40,40,40] and
               sum(w for c,w in queue)==span,"queue partition")
         check(control*sum(c for c,w in queue)*200 < 32*span,"tag cost")
         inside+=wall
