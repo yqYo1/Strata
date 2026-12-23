@@ -46837,3 +46837,9 @@ fields and identical IDs. Then fresh timing 4554, same
 fault. Advance PP if faster in both pairs with lower mean
 TG time or equal. A TG loss requires an independent handoff
 check, not a PP rejection. No defaults without full workloads.
+
+Retired 169393671 bytes in slmjul5m under lock after exact
+recipe, generated inputs and three product checks. Ordinary
+filter-js-from-html reward 0, 603.086299 s, 17 requests,
+312273/319099 reused, 6826 read in 35300.1 ms, 21998 output
+in 391824.1 ms, 12816/16640 accepted.
