@@ -45633,3 +45633,56 @@ are outside the printed TG time. The 15.29 ms/window target in #30
 assumes 905 windows. Recompute from observed windows, with 32,769 active
 input tokens and 1M capacity. Neither CPU service nor GPU wait alone
 establishes the time saved by removing that work.
+
+#### Public decode service diagnostic 7177f49c51
+
+Four independent cold processes on the GDN inputs above, in the
+predeclared order. All matched clean thought and answer hashes, API
+usage, engine generation and draft counts. All four inferred an accepted
+stop. Synthetic checks also accepted ordinary termination and rejected
+the missing bonus on length termination and nested time overrun.
+The budget implementation is in G25 engine/sycl/include/strata/spec/
+qwen4_decode_budget.hpp. The advisor #30 historical input is retrievable
+at b82bf417f7 (docs hash b75569e5), #31 reviewed the original controller
+at 9b0bf6f00a (8a36c9fd), before the observer correction.
+
+Same sample fields as the public runs above. Each second line lists
+applied slots and count, wall ns, thread CPU ns, errors per interval.
+
+    summary-A0 23635.5 1386.431 23.711444 33595.2 61.765 57.272733 23635476/19999886/3664227/934/55678 2/2/1/0/0 84/58/26/0/0 33595172/199563624/701764/1710/22456 13575
+    3046 apply=906,134217118,129804788,0 wait=226,110145202,107229213,0 publish=226,323816,326645,0 upload=226,21312806,20538397,0 join=226,3894437,358967,0 worker=226,372162014,195531962,0
+    summary-B1 22907.9 1430.467 23.026209 33497.6 61.945 56.489024 22907889/19268905/3652006/994/55952 3/2/1/0/0 114/80/35/0/0 33497614/198910087/842480/1790/22235 15950
+    3046 apply=906,99817133,98283244,0 wait=226,75527565,75245808,0 publish=226,333514,337937,0 upload=226,21604966,21002135,0 join=226,3478114,352766,0 worker=226,348635061,194538262,0
+    ja-B4 22963.7 1426.991 23.042833 34820.1 64.503 57.827612 22963658/19302079/3597484/1010/55842 3/2/1/0/0 101/71/31/0/0 34820139/206707606/911481/2062/24620 16781
+    3271 apply=1023,143582345,141256263,0 wait=255,115581827,115389865,0 publish=255,359864,361678,0 upload=255,24913021,23561399,0 join=255,2499295,392945,0 worker=255,448990540,215075498,0
+    ja-A5 23674.3 1384.159 23.753332 34790.8 64.557 58.508343 23674278/20011923/3708087/1045/54860 4/2/1/0/0 104/72/32/0/0 34790767/206558869/847509/1895/24318 16501
+    3271 apply=1023,91181807,89238616,0 wait=255,63958752,63755183,0 publish=255,353926,358708,0 upload=255,24092462,23204896,0 join=255,2487019,387051,0 worker=255,388529914,213809683,0
+
+    arm        windows  wall  verify  reach  host   CPU   stage  emit  draft  apply+join residual clean delta
+    summary-A0 906     37.08  32.08  14.22  15.90  15.71  0.04  0.32  4.52  0.1524    0.0084   +0.256%
+    summary-B1 906     36.97  31.98  14.23  15.80  15.62  0.04  0.32  4.55  0.1140    0.0091   -0.280%
+    ja-B4     1023     34.04  29.09  14.08  13.06  12.88  0.04  0.31  4.49  0.1428    0.0044   -0.142%
+    ja-A5     1023     34.01  29.07  14.10  12.98  12.81  0.04  0.32  4.53  0.0916   -0.0030   -0.276%
+
+All below the 2% observer threshold. Units ms/window. CPU is inside
+host. GPU hits may overlap host service. Per layer per window, summary
+had 7.40 CPU experts (9.50 entries), 15.43 hits and 0 offloaded,
+Japanese 6.05 (7.46), 16.20 and 0. Requested KV across the request
+was 731.1 MiB for both summary samples (14,511,350 block reads, 97.71%
+hit), Japanese 913.2/913.1 MiB (15,548,850 reads, 97.33% hit).
+No overflow. No claim about bus saturation or TG-only KV traffic.
+
+At unchanged generation per window, 150 tokens/s needs 15.269 ms
+(summary) or 14.637 ms (Japanese). Direct exchange delays alone are
+under 0.16 ms. This does not measure indirect contention. Prioritize
+CPU miss volume and GPU service together. Next compare resident slots
+at constant 1M capacity, with independent PP placement and unchanged
+verification math, and identify GPU wait composition separately.
+These diagnostic samples do not qualify GDN or a throughput gain.
+
+Ordinary Q4_K_M idle survey 58f58e2e97 circuit-fibsqrt scored 0
+(AgentTimeoutError, 3662.508 s). All eight requests recorded, including
+166097 outputs on final disconnect. 335033 input, 306794 reused
+(91.57%), 28239 read at 968.43 tokens/s, 240374 output at 67.00,
+165957/189156 proposals accepted (87.74%). Cumulative 4 points from
+9 scored of 77 eligible. This is separate from the row-v1 coding session.
