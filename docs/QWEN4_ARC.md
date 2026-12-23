@@ -45686,3 +45686,29 @@ Ordinary Q4_K_M idle survey 58f58e2e97 circuit-fibsqrt scored 0
 (91.57%), 28239 read at 968.43 tokens/s, 240374 output at 67.00,
 165957/189156 proposals accepted (87.74%). Cumulative 4 points from
 9 scored of 77 eligible. This is separate from the row-v1 coding session.
+
+#### Row coding admission and combined workload
+
+Use row_http.py with STRATA_ROW_SERVICE_ARENA=coding, LONG_ARM=1,
+LONG_WIDTH=16384 and LONG_GDN=2 (last three prefixed STRATA_ROW_),
+same row-v1 binary and GDN B configuration, unchanged budget patch
+09, no idle-survey cap shim. Run from private Harbor directory with
+its venv first in PATH. Reuse the existing Harbor 0.31.0 provider,
+rootless Podman, loopback API and Pi 1.10.0. Derived solely from the
+fork's own survey/controller. Pin fixtures and tools. Do not change
+the running ordinary survey worktree. Pause only between trials.
+
+First check rolling history and synthetic continuation accounting.
+Then STRATA_ROW_CODING=pilot runs cancel-async-tasks once to check
+actual Pi limits, prompt reuse and engine counters. A pilot cannot
+stand in for coding throughput. If it passes, session starts a new
+server and runs cancel-async-tasks, log-summary-date-ranges, regex-log
+once each in order without resetting that process or cache. No retries.
+Keep official timeouts and score failures. Stop on infrastructure,
+worker identity, budget, clock or accounting failure. Preserve partial
+results as diagnostics. Require positive reuse across the session.
+Use sums of physical prompt reads and engine-generated counts over
+their respective summed times, separately reporting API input reuse
+and output. Count every native continuation. Report each task and the
+aggregate, elapsed time, process CPU, draft counts and reward. No
+claim about client TTFT from engine timestamps or adoption from one run.

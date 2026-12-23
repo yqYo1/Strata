@@ -26,6 +26,8 @@ PATCH = ROOT/"tools/sycl/patches/09-qwen4-output-budgets.patch"
 PYTHON = Path.home()/".local/share/strata-sycl/venv/bin/python"
 
 
+CODING=service.ARENA=="coding"
+PLAN=os.environ.get("STRATA_ROW_CODING")
 LONG=service.ARENA=="long"
 ARM=os.environ.get("STRATA_ROW_LONG_ARM")
 TASK=os.environ.get("STRATA_ROW_LONG_TASK")
@@ -45,6 +47,12 @@ def verify():
     service.verify()
     for p in (Path(__file__).resolve(), HERE/"panel_api.py", HERE/"row_long.py", PATCH):
         check(git(ROOT,"show",f"{sys.argv[1]}:{p.relative_to(ROOT)}")==p.read_bytes(),p)
+    if CODING:
+        for name in ("row_coding.py","terminal_idle.py","terminal_tasks.json"):
+            path=HERE/name
+            check(git(ROOT,"show",f"{sys.argv[1]}:{path.relative_to(ROOT)}")==path.read_bytes(),name)
+        import row_coding
+        row_coding.tasks(PLAN,check)
     check(digest(PYTHON)=="6aadb2fdb67d93edade833a074619e6be6b060d25ef47b0cebb6f0aa952bd410","Python")
     check(digest(STATE/"serve.json")=="d1072d5d8ce7fe4cdf54acd9a44103e1ddcf2a2ab18ed7dbb5b317ca8f71a8da","config")
 
@@ -60,7 +68,7 @@ def setup(tmp, key):
     args, child = service.options()
     if service.ARENA:
         child["STRATA_ROW_PP_ARENA"]="1"
-    if LONG:
+    if LONG or CODING:
         child.update(STRATA_ROW_PP_ARENA=ARM,STRATA_ROW_PROCESS_CPU="1",
                      STRATA_QWEN4_LM_MAX_W=WIDTH)
         if GDN is not None:
@@ -73,6 +81,9 @@ def setup(tmp, key):
         check(digest(entry)=="5e915425547309b526de60e8bf0f77e40c53f8907c68328ba51c0e0aeec01c0a","patched service")
         anchor='            _debug_req("openai", req, messages, tools, max_new, thinking, len(ids))'
         code=entry.read_text()
+        if CODING:
+            import row_coding
+            code=row_coding.instrument(code,check)
         check(code.count(anchor)==1,"OpenAI observer")
         marker='            print("ROWLIMIT",len(ids),int(thinking),max_new,svc.reasoning_budget(req),svc.answer_budget(req),flush=True)'
         code=code.replace(anchor,marker+"\n"+anchor)
@@ -235,6 +246,10 @@ def edge(proc,key,pid,model):
 
 
 def run():
+    if CODING:
+        os.umask(0o077)
+        os.environ["CONTAINERS_CONF_OVERRIDE"]=str(Path.cwd()/"compose.conf")
+        check((ARM,WIDTH,GDN,DECODE,TASK)==("1","16384","2",None,None),"coding comparison")
     verify()
     paths, baseline = service.assets()
     check(int(re.search(r"MemAvailable:\s+(\d+)",Path("/proc/meminfo").read_text())[1])>=62*1024**2,"RAM")
@@ -250,7 +265,10 @@ def run():
         proc = sp.Popen(cmd,cwd=tmp/"terminal",env=child,stdout=log,stderr=sp.STDOUT,start_new_session=True)
         try:
             pid = admission(proc,key,child,cfg)
-            if LONG:
+            if CODING:
+                import row_coding
+                rows,trials=row_coding.run(PLAN,api,check,proc,pid,key,cfg["model_name"],sys.argv[1])
+            elif LONG:
                 import row_long
                 row=row_long.measure(api,route,check,proc,key,pid,cfg["model_name"],TASK)
             elif service.ARENA=="pin":
@@ -268,12 +286,15 @@ def run():
                 data+=worker.read_bytes()
             check(not re.search(rb"device lost|ZE_RESULT_ERROR|checksum mismatch|checkpoint .* skipped",
                                 data,re.I),"engine fault")
-            if service.ARENA not in ("edge","probe","pin","long"):
+            if service.ARENA not in ("edge","probe","pin","long","coding"):
                 check(data.count(b"thinking budget reached")>=2,"forced continuations")
             if service.ARENA:
                 runs=re.findall(rb"ROWPPARENA (\d+) (\d+) (\d+)",data)
                 print("HTTP arena",len(runs),sorted(set(runs)),flush=True)
-                if LONG:
+                if CODING:
+                    check(all(int(on)==int(int(peak)<=19) for on,_,peak in runs),"coding dispatch")
+                    row_coding.report(data,rows,trials,check)
+                elif LONG:
                     expected=[(b"1",b"529",b"19")]*(4 if ARM=="1" else 0)
                     if WIDTH=="16384":
                         expected=[(b"1",b"351",b"17")]*2
@@ -316,5 +337,5 @@ if __name__=="__main__":
     with LOCK.open("r") as lock:
         fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
         signal.signal(signal.SIGALRM,expired)
-        signal.alarm(21600 if LONG or service.ARENA=="edge" else 1800)
+        signal.alarm(21600 if CODING or LONG or service.ARENA=="edge" else 1800)
         run()

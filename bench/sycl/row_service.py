@@ -45,8 +45,8 @@ def verify():
     if ARENA is None:
         context.verify()
     else:
-        entry = HERE/"row_http.py" if ARENA in ("http","probe","edge","pin","long") else Path(__file__)
-        check(ARENA in ("gdn","wide","screen","replay","http","probe","edge","pin","long") and ARENA_PRODUCTS and
+        entry = HERE/"row_http.py" if ARENA in ("http","probe","edge","pin","long","coding") else Path(__file__)
+        check(ARENA in ("gdn","wide","screen","replay","http","probe","edge","pin","long","coding") and ARENA_PRODUCTS and
               "STRATA_ROW_SERVICE_SMOKE" not in os.environ and Path(sys.argv[0]).resolve()==entry.resolve(),
               "unverified arena worker")
         route.inputs()

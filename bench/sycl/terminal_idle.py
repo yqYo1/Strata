@@ -87,6 +87,33 @@ def collect(panel, key, process, rows):
     return snapshot
 
 
+def check_auth():
+    require(sp.check_output(["podman","unshare","--rootless-netns","curl","-so","/dev/null",
+                "--max-time","6","-w","%{http_code}","http://10.0.2.100:18085/v1/models"])==b"401","auth")
+
+
+def command(task, job):
+    return ["harbor","run","-p",str(task),"-e","podman","-a","pi","-m","openai/qwen4-35b-a3b-unbound-q4_k_m",
+           "--ak","version=1.10.0","--ak","model_api=openai-completions","--ak",f"context_window={CTX}",
+           "--ak",f"max_output_tokens={CTX}","--api-key-name","OPENAI_API_KEY",
+           "--base-url","http://10.0.2.100:18085/v1","-n","1","-r","0","--job-name",job,"--quiet"]
+
+
+def verify_task(task, digest):
+    name = task.name
+    require(tree(task)==digest,name)
+    require(hashlib.sha256(Path("compose.conf").read_bytes()).hexdigest()==
+            "46a9437c0293e9735ed26701115af5b76cab6773108ff7473d0d324180ad4623","compose")
+    # Private Harbor 0.31.0 venv. Only the Podman info preflight
+    # timeout changes from 10 to 60 seconds, before trial creation.
+    provider = HOME/"venv/lib/python3.12/site-packages/harbor/environments/podman.py"
+    require(hashlib.sha256(provider.read_bytes()).hexdigest() ==
+            "0e6d947ba7d27263bf9c5303338c86776b9de745ff168ffcff545c2ff64c9bde",
+            "Podman preflight")
+    freeze = sp.check_output(["uv","pip","freeze","--python","venv/bin/python"])
+    require(hashlib.sha256(freeze).hexdigest()=="354df0d5424cd336a0aaf3cee74c5d766610362dcceb64886af22fd03580a2ce","Harbor")
+
+
 def trial(panel, task, state):
     name = task.name
     key = secrets.token_hex(32)
@@ -117,12 +144,8 @@ def trial(panel, task, state):
         for flag,value in (("--max-context","1048576"),("--prompt-cache","2"),("--kv","nvfp4"),
                            ("--draft","dflash2"),("--kv-resident","20480"),("--spec","8"),("--draft-conf","0.6")):
             require(args.count(flag)==1 and args[args.index(flag)+1]==value,flag)
-        require(sp.check_output(["podman","unshare","--rootless-netns","curl","-so","/dev/null",
-                    "--max-time","6","-w","%{http_code}","http://10.0.2.100:18085/v1/models"])==b"401","auth")
-        cmd = ["harbor","run","-p",str(task),"-e","podman","-a","pi","-m","openai/qwen4-35b-a3b-unbound-q4_k_m",
-               "--ak","version=1.10.0","--ak","model_api=openai-completions","--ak",f"context_window={CTX}",
-               "--ak",f"max_output_tokens={CTX}","--api-key-name","OPENAI_API_KEY",
-               "--base-url","http://10.0.2.100:18085/v1","-n","1","-r","0","--job-name",job,"--quiet"]
+        check_auth()
+        cmd = command(task, job)
         with (OUT/(name+".log")).open("xb") as log:
             h = sp.Popen(cmd,stdout=log,stderr=sp.STDOUT,env=dict(os.environ,OPENAI_API_KEY=key))
             end = time.monotonic()+seconds
@@ -183,17 +206,7 @@ def main():
             while (OUT/"pause").exists():
                 time.sleep(5)
             task = HOME/"tb/terminal-bench"/name
-            require(tree(task)==digest,name)
-            require(hashlib.sha256(Path("compose.conf").read_bytes()).hexdigest()==
-                    "46a9437c0293e9735ed26701115af5b76cab6773108ff7473d0d324180ad4623","compose")
-            # Private Harbor 0.31.0 venv. Only the Podman info preflight
-            # timeout changes from 10 to 60 seconds, before trial creation.
-            provider = HOME/"venv/lib/python3.12/site-packages/harbor/environments/podman.py"
-            require(hashlib.sha256(provider.read_bytes()).hexdigest() ==
-                    "0e6d947ba7d27263bf9c5303338c86776b9de745ff168ffcff545c2ff64c9bde",
-                    "Podman preflight")
-            freeze = sp.check_output(["uv","pip","freeze","--python","venv/bin/python"])
-            require(hashlib.sha256(freeze).hexdigest()=="354df0d5424cd336a0aaf3cee74c5d766610362dcceb64886af22fd03580a2ce","Harbor")
+            verify_task(task, digest)
             state = dict(task=name,revision=rev,controller=os.getpid(),started=time.time())
             write(OUT/"active.json",state)
             print("starting",name,flush=True)
