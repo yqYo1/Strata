@@ -23,9 +23,6 @@ ARENA = os.environ.get("STRATA_ROW_SERVICE_ARENA")
 DET = os.environ.get("STRATA_ROW_STATE_DET")
 DENSE = os.environ.get("STRATA_ROW_STATE_DENSE")
 REPLAY_WIDTH = os.environ.get("STRATA_ROW_REPLAY_WIDTH")
-PLE_DIR = os.environ.get("STRATA_ROW_PLE_DIR")
-PLE_REV = "15d0184025f15982080fd8016258402b2746039d"
-PLE_PRODUCTS = {'prefill.cpp': [512099, '1969d3bd5a6919e8adf72e5970e76d005f6f1bdf36268a7a48c6b28da03ebec2'], 'prefill.o': [1432128, 'db5932e43b1be60a4a68d733721010f727dd38e64175f9412ac9f707c8fadf5d'], 'strata': [167438128, 'd633b51ae0235cff5bc5492baa84564ce81ad5947d61ba8e2a598c8ec268d5fe']}
 BRIDGE = os.environ.get("STRATA_ROW_BRIDGE_DIR")
 BRIDGE_REV = "05e4f7efc351a33427a41e652ea0cdb52a8551eb"
 PRIOR_LAYER = {
@@ -71,16 +68,6 @@ CONTROL_PRODUCTS = {**ARENA_PRODUCTS,
 
 
 def verify():
-    if PLE_DIR:
-        check(ARENA=="replay" and REPLAY_WIDTH=="16384" and BRIDGE and
-              Path(sys.argv[0]).resolve()==Path(__file__).resolve(),"PLE scope")
-        git(ROOT,"merge-base","--is-ancestor",PLE_REV,sys.argv[1])
-        for name in ("ple_build.py","ple.inc"):
-            path=HERE/"row_pp"/name
-            check(git(ROOT,"show",PLE_REV+":"+str(path.relative_to(ROOT)))==path.read_bytes(),name)
-        from row_pp.ple_build import render as ple_source
-        check(route.manifest(Path(PLE_DIR))==PLE_PRODUCTS and
-              (Path(PLE_DIR)/"prefill.cpp").read_text()==ple_source(),"PLE products")
     if REPLAY_WIDTH is not None:
         check(BRIDGE and ((ARENA=="replay" and REPLAY_WIDTH in ("8192","16384")) or
                           (ARENA=="deep" and REPLAY_WIDTH=="8192")),"placement replay scope")
@@ -106,8 +93,6 @@ def verify():
         context.verify()
     else:
         entry = HERE/"row_http.py" if ARENA in ("http","probe","edge","pin","long","coding") else Path(__file__)
-        if ARENA=="replay" and REPLAY_WIDTH=="16384" and Path(sys.argv[0]).resolve()==HERE/"row_pp/ple_build.py":
-            entry=HERE/"row_pp/ple_build.py"
         check(ARENA in ("deep","short_state","short_dist","short_time","short_lp","short","gdn","wide","screen","replay","http","probe","edge","pin","long","coding") and ARENA_PRODUCTS and
               "STRATA_ROW_SERVICE_SMOKE" not in os.environ and Path(sys.argv[0]).resolve()==entry.resolve(),
               "unverified arena worker")
@@ -259,11 +244,6 @@ def turn(session, label, ids, limit, resume, stop=None, bridge=False):
     check(session.log.tell()<64<<20, "log limit")
     log = session.frame()
     done, = [line.split() for line in lines if line.startswith(b"DONE ")]
-    if PLE_DIR:
-        target=(5,0) if session.distribute else (1,1)
-        records=[tuple(map(int,x)) for x in re.findall(rb"^ROWPLE (\d+) (\d+) (\d+)$",log,re.M)]
-        print("PLE masks",target,records,flush=True)
-        check(records==[(i,*target) for i in range(8)]*2,"PLE coverage")
     check(lines[-1].split()==done, "unexpected output after DONE")
     owners = [(int(a),int(b)) for a,b in re.findall(rb"^ROWOWNERS (\d+) (\d+)$",log,re.M)]
     plan, = re.findall(rb"^Q4 prefill calls=.* slots=(\d+) capacity=\d+ refilled=(\d+)$",log,re.M)
@@ -463,28 +443,6 @@ def turn(session, label, ids, limit, resume, stop=None, bridge=False):
     return out, (state,layers)
 
 
-def ple_time(session, ids):
-    lines,out=exchange(session.proc,ids,128,None)
-    log=session.frame()
-    done,=[s.split() for s in lines if s.startswith(b"DONE ")]
-    check(lines[-1].split()==done and int(done[1])==len(out)==128 and
-          int(done[2])==int(done[14])==len(ids) and int(done[8])==0 and
-          done[5:8]==[b"length",b"78",b"151"],"clean request")
-    check(not any(tag in log for tag in (b"ROWPLE ",b"STATE_HASH ",b"ROWCOPY ")), "observer")
-    plan,=re.findall(rb"^Q4 prefill calls=.* slots=(\d+) capacity=\d+ refilled=(\d+)$",log,re.M)
-    owners=re.findall(rb"^ROWOWNERS (\d+) (\d+)$",log,re.M)
-    spans=re.findall(rb"^ROWPPARENA (\d+) (\d+) (\d+)$",log,re.M)
-    reports=re.findall(rb"^ROWBRIDGE (\d+) (\d+)$",log,re.M)
-    audit_replay("initial",log,plan,[tuple(map(int,r)) for r in owners],reports,
-                 [tuple(map(int,r)) for r in spans],done,0)
-    clocks=re.findall(rb"^ROWPROCESS (pp|refill|gap|tg) (\d+) (\d+) (\d+) \d+ \d+$",log,re.M)
-    check([v[0] for v in clocks]==[b"pp",b"refill",b"gap",b"tg"] and
-          abs(sum(int(v[1]) for v in clocks[:2])/1000-float(done[3]))<1 and
-          abs(int(clocks[3][1])/1000-float(done[4]))<1,"phase clocks")
-    print("PLE timing",*map(float,done[3:5]),clocks,flush=True)
-    return out,None
-
-
 def short_time(session, arm, initial, bridge):
     outputs = []
     for i, rows in enumerate((1550, 513, 1024, 2048)):
@@ -633,19 +591,6 @@ def run():
     check(len(root)==32769,"STOP fixture including initial ID")
     initial = list(map(int,route.request().splitlines()[0].split()[-1].split(b",")))
     check(len(initial)==32769,"summary fixture")
-    if PLE_DIR:
-        expected=None
-        for arm in ("audit0","audit1","time0","time1","time1","time0"):
-            print("PLE arm",arm,flush=True)
-            out,state=exercise(paths,baseline,initial,root,screen=arm)
-            check(hashlib.sha256(",".join(map(str,out)).encode()).hexdigest()==
-                  "e44d41050f9972d447ad548c4aab94026878859cee40218f742f72e70e2b139b","initial IDs")
-            if arm.startswith("audit"):
-                if expected is None:
-                    expected=state
-                check(state==expected,"PLE state")
-        print("PLE CHECKS PASS",flush=True)
-        return
     if ARENA=="short_state":
         return state_probe(paths,baseline,initial,root)
     if ARENA=="short_dist":
@@ -797,13 +742,7 @@ def exercise(paths, baseline, initial, root, fingerprint=None,screen=None,bridge
             check("--short-read" not in args,"existing override")
             args.extend(["--short-read","2048"])
         child.update(STRATA_QWEN4_LM_MAX_W="16384",STRATA_QWEN4_PREFILL_GDN="2")
-    if PLE_DIR:
-        args[0]=Path(PLE_DIR)/"strata"
-        if screen.endswith("1"):
-            child["STRATA_ROW_PP_PLE_WORKERS"]="1"
-        if screen.startswith("audit"):
-            child["STRATA_ROW_PP_PLE_OBSERVE"]="1"
-    if ARENA=="short_time" or (PLE_DIR and screen.startswith("time")):
+    if ARENA=="short_time":
         for name in ("STRATA_ROW_CHECK_COPY","STRATA_QWEN4_RES_CHECK","STRATA_ROW_CHECK_POLICY",
                      "STRATA_QWEN4_DECODE_ROUTES","STRATA_STATE_HASH","STRATA_STATE_HASH_GDN",
                      "STRATA_TRACE","STRATA_QWEN4_DECODE_WINDOWS","UR_ENABLE_LAYERS","STRATA_DOORBELL_CHECK"):
@@ -850,15 +789,7 @@ def exercise(paths, baseline, initial, root, fingerprint=None,screen=None,bridge
             if ARENA=="gdn":
                 env=Path(f"/proc/{proc.pid}/environ").read_bytes().split(b"\0")
                 check(("STRATA_QWEN4_PREFILL_GDN="+screen[-1]).encode() in env,"GDN selection")
-            if PLE_DIR:
-                check(os.sched_getaffinity(proc.pid)=={0} and b"5 pool workers on logical processors 1,2,3,4,5," in boot,"host placement")
-                session.distribute=screen.endswith("1")
-                if screen.startswith("audit"):
-                    result=turn(session,"initial",initial,128,0,bridge=True)
-                else:
-                    result=ple_time(session,initial)
-                check(os.sched_getaffinity(proc.pid)=={0},"host changed")
-            elif ARENA=="deep":
+            if ARENA=="deep":
                 result=deep_turn(session,initial,*snapshot,bridge)
             elif ARENA=="short_time":
                 result=short_time(session,screen,initial,bridge)

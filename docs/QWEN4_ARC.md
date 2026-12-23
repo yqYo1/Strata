@@ -46729,3 +46729,7 @@ Do not adopt. Keep ia7jeoky. Retire km391jif and its temporary
 controller after original recipe and manifest checks. Next separate
 queue waits from routing and submission CPU time in long PP.
 No general claim of CPU or GPU saturation.
+
+Retired all three km391jif files (169382355 bytes) under lock after
+matching the 15d0184025 recipe and reconstruction, ad4df7af18
+manifest and live inputs. Restored the d657c3d1a8 controller.
