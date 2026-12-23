@@ -186,6 +186,12 @@ def main():
             require(tree(task)==digest,name)
             require(hashlib.sha256(Path("compose.conf").read_bytes()).hexdigest()==
                     "46a9437c0293e9735ed26701115af5b76cab6773108ff7473d0d324180ad4623","compose")
+            # Private Harbor 0.31.0 venv. Only the Podman info preflight
+            # timeout changes from 10 to 60 seconds, before trial creation.
+            provider = HOME/"venv/lib/python3.12/site-packages/harbor/environments/podman.py"
+            require(hashlib.sha256(provider.read_bytes()).hexdigest() ==
+                    "0e6d947ba7d27263bf9c5303338c86776b9de745ff168ffcff545c2ff64c9bde",
+                    "Podman preflight")
             freeze = sp.check_output(["uv","pip","freeze","--python","venv/bin/python"])
             require(hashlib.sha256(freeze).hexdigest()=="354df0d5424cd336a0aaf3cee74c5d766610362dcceb64886af22fd03580a2ce","Harbor")
             state = dict(task=name,revision=rev,controller=os.getpid(),started=time.time())
