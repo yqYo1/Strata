@@ -46527,3 +46527,53 @@ series and CPU accounting as 5e4a9418a2. Require repeatable IDs
 within each arm, report cross-arm differences. Stop on first fault.
 Both adjacent pairs faster for a length to advance on speed there.
 This is separate from shape consistency and quality. No TG claims.
+
+6a06014a88 short_dist passed the direct vs staged SHA and control
+checks, 248320 IDs, ABBA exact within each arm. Both generated
+[14,26189] but changed all 30 GDN hashes across arms. Verify first
+LP SHA 430740cad30839fc967066435d53eaea2fa1e44fc904512e38d4ef7243c6398c,
+direct dense 64c16e59880f2b00ab0eb04094ca18925e1db7d4cc91fc607d062a5a7c973b9b.
+Verify vs direct first LP KL forward/reverse 0.44484734/0.50586245,
+JS 0.10648288, TV 0.38183075. Next observed ID 958 log probability
+-6.31678692 vs -7.42274902. This is not a negligible difference
+and a single position cannot decide accuracy. Keep the threshold
+unchanged. Split stability within the layer route is independent
+of disagreement with verifier arithmetic.
+
+6a06014a88 short_time passed accounting and repetitions. Actual
+read = rows+1, zero reuse, first length cold, then successive fresh
+reads per process. Order A B B A. Fields after layer are prompt ms,
+refill us, process CPU us including refill, loan count and IDs.
+
+    native dense False
+    short timing 512 1550 layer 4388.4 244270 4318165 673 [248044]
+    short timing 512 513 layer 3845.8 282030 3866290 600 [6251, 1]
+    short timing 512 1024 layer 3974.4 222254 4013218 612 [697, 765]
+    short timing 512 2048 layer 4543.0 251863 4569616 685 [958, 279]
+    native dense True
+    short timing 512 1550 layer 4312.4 266640 4279287 673 [248044]
+    short timing 512 513 layer 4078.7 218368 4097054 600 [6251, 1]
+    short timing 512 1024 layer 4137.0 222431 4157618 612 [697, 765]
+    short timing 512 2048 layer 4671.2 278705 4689277 685 [958, 279]
+    native dense True
+    short timing 512 1550 layer 4310.9 245544 4253586 673 [248044]
+    short timing 512 513 layer 3941.0 219974 3981052 600 [6251, 1]
+    short timing 512 1024 layer 4118.3 274666 4166144 612 [697, 765]
+    short timing 512 2048 layer 4633.9 305562 4653018 685 [958, 279]
+    native dense False
+    short timing 512 1550 layer 4398.6 244752 4303667 673 [248044]
+    short timing 512 513 layer 3808.7 268297 3866000 600 [6251, 1]
+    short timing 512 1024 layer 3959.3 222533 4012987 612 [697, 765]
+    short timing 512 2048 layer 4515.9 249088 4566262 685 [958, 279]
+
+Mean prompt ms A to B at 1550/513/1024/2048 rows respectively
+4393.50 to 4311.65, 3827.25 to 4009.85, 3966.85 to 4127.65,
+4529.45 to 4652.55. Matching IDs. Only first-use 1550 improved
+in both pairs. Length and first use are confounded. No general
+speed adoption. Retain native dense for split diagnosis. Next
+separate the cost of the short route from precision by testing
+the output distributions against the same independent teacher on
+many positions. Investigate 2018-slot short reads and repeated
+loans before changing the 1M default. Retain ia7jeoky and the 16
+shared link inputs for those checks, rcgxe82_ for physical FILL.
+No additional build created here.
