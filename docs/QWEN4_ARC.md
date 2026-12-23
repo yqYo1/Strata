@@ -46147,3 +46147,31 @@ requires 2048-row alignment, so it cannot cover these splits directly.
 The temporary dumps were removed after checksum validation. Retain
 the existing bridge for the pending physical comparison. Resolve
 generation retention before any further experimental build.
+
+### Deep PP bridge under public GEN
+
+Only use the verified 05e4f7efc3 binary from 5e4a9418a2 with
+STRATA_ROW_SERVICE_ARENA=deep and STRATA_ROW_BRIDGE_DIR. Run
+STRATA_ROW_EXTENT 32768 then 262144 then 1048576 in order, advancing
+only on PASS. Hold max context at 1M, NVFP4 resident 20480, V1 auto
+policy, cache 2, W8192 and TC2048. Use the physical replay fixture
+through extent minus 16 IDs. Public GEN reserves eight tokens and
+asks for eight. This tests the public limit, not the private FILL
+of the last cells. Deadlines 1800/5400/21600 s respectively, stop
+on first failure. No speed comparison with readback enabled.
+
+Create one checked SAVE per extent after GEN 1 on extent minus
+4113 IDs. Restore it for warm direct, fresh staged and fresh direct
+in that order, once each. Check snapshot size and SHA before RESTORE.
+Require 4097 read including the verifier ID, 4096 layer rows, 830
+returned slots, 612 kept, 617 spans peak 23 in staging and 607 peak
+19 with 19394560 extra bytes for direct. Check every window against
+the mapped expert data, each output and window extent, actual draft
+offers on tails, six committed target fields and all thirty GDN
+hashes across arms. The prefix uses 516 kept with zero bridge bytes.
+Delete temporary snapshots on scope exit. Do not compare raw draft
+acceptance across different process histories as a speed result.
+
+Ordinary constraints-scheduling passed with reward 1 in 109.719 s,
+4 requests, 12805/16745 reused, 3940 read in 11483.9 ms and 2010
+output in 30528.6 ms, draft 1346/1673. Seven points after 14.

@@ -7,6 +7,7 @@ import math
 import os
 from pathlib import Path
 import re
+import shutil
 import signal
 import subprocess
 import sys
@@ -62,8 +63,11 @@ ARENA_PRODUCTS = {
 
 def verify():
     check(DET is None or (DET=="2" and ARENA=="short_state"),"BF16 diagnostic scope")
+    if ARENA=="deep":
+        check(BRIDGE and os.environ.get("STRATA_ROW_EXTENT") in ("32768","262144","1048576"),
+              "deep scope")
     if BRIDGE is not None:
-        check(ARENA in ("short","short_time","replay"),"bridge scope")
+        check(ARENA in ("short","short_time","replay","deep"),"bridge scope")
         git(ROOT,"merge-base","--is-ancestor",BRIDGE_REV,sys.argv[1])
         for name in ("bridge.inc","build.py","spans.hpp"):
             path=HERE/"row_pp"/name
@@ -75,7 +79,7 @@ def verify():
         context.verify()
     else:
         entry = HERE/"row_http.py" if ARENA in ("http","probe","edge","pin","long","coding") else Path(__file__)
-        check(ARENA in ("short_state","short_dist","short_time","short_lp","short","gdn","wide","screen","replay","http","probe","edge","pin","long","coding") and ARENA_PRODUCTS and
+        check(ARENA in ("deep","short_state","short_dist","short_time","short_lp","short","gdn","wide","screen","replay","http","probe","edge","pin","long","coding") and ARENA_PRODUCTS and
               "STRATA_ROW_SERVICE_SMOKE" not in os.environ and Path(sys.argv[0]).resolve()==entry.resolve(),
               "unverified arena worker")
         route.inputs()
@@ -191,6 +195,19 @@ def turn(session, label, ids, limit, resume, stop=None, bridge=False):
     if ARENA:
         spans = [tuple(map(int,rec)) for rec in re.findall(rb"^ROWPPARENA (\d+) (\d+) (\d+)$",log,re.M)]
         print(label,"arena",spans,flush=True)
+        if ARENA=="deep":
+            prefix=label=="prefix"
+            count=(len(ids)-resume-2)//8192+1
+            check(copies==count and copies>0 and prefix==(resume==0),"window count")
+            check(re.findall(rb"^ROWREAD (.*)$",log,re.M)==
+                  [f"{resume} {len(ids)-1} layer".encode()],"deep dispatch")
+            route.check_case("deep",ids,lines,log)
+            kept,expected,extra=(516,(1,529,19),0) if prefix else (
+                612,(1,607,19) if bridge else (0,617,23),19394560)
+            reports=re.findall(rb"^ROWBRIDGE (\d+) (\d+)$",log,re.M)
+            check(reports==([(b"1",str(extra).encode())]*count if bridge else []),"deep bridge")
+            check(spans==[expected]*count and owners==[(kept,0)]*count
+                  and plan==(str(1442-kept).encode(),)*2,"deep layout")
         if BRIDGE and ARENA=="replay":
             reports=re.findall(rb"^ROWBRIDGE (\d+) (\d+)$",log,re.M)
             print(label,"bridge",reports,flush=True)
@@ -306,7 +323,7 @@ def turn(session, label, ids, limit, resume, stop=None, bridge=False):
             accepted += hits
         check((emitted,accepted,offered)==(len(out),int(done[6]),int(done[7])),"decode totals")
         check(b"ROWRECENT " in log and 0<=int(done[6])<=int(done[7])
-              and (limit==2 or int(done[7])>0),
+              and (limit==2 or (ARENA=="deep" and label=="prefix" and limit==1) or int(done[7])>0),
               "automatic draft policy")
     if label=="initial":
         # Swap selection is logged before publication. Exclude the final batch,
@@ -450,9 +467,49 @@ def state_probe(paths,baseline,initial,root):
     print("ROW STATE PASS",flush=True)
 
 
+def deep_turn(session,ids,path,saved,bridge):
+    cut=len(ids)-4097
+    if saved is None:
+        check(bridge and not path.exists(),"prefix phase")
+        turn(session,"prefix",ids[:cut],1,0,bridge=True)
+        _,reply=session.read(b"SAVED",f"SAVE {path}")
+        size=path.stat().st_size
+        check(int(reply[1])==cut and 0<size==int(reply[2])<=14<<30,"deep snapshot")
+        saved=size,digest(path)
+        print("deep saved",cut,*saved,flush=True)
+    check((path.stat().st_size,digest(path))==saved,"snapshot identity")
+    _,reply=session.read(b"RESTORED",f"RESTORE {path}")
+    check(list(map(int,reply[1:3]))==[cut,saved[0]],"deep restore")
+    session.frame()
+    return saved,turn(session,"direct tail" if bridge else "staged tail",ids,8,cut,bridge=bridge)
+
+
+def deep_replay(paths,baseline):
+    size=int(os.environ["STRATA_ROW_EXTENT"])
+    signal.alarm({32768:1800,262144:5400,1048576:21600}[size])
+    _,ids=next(route.prompts(True))
+    ids[route.TURN]=101
+    ids=ids[:size-16]
+    check(len(ids)==size-16 and max(ids)<248045 and
+          shutil.disk_usage(context.STATE).free>=24<<30,"deep fixture")
+    print("deep input",size,hashlib.sha256(",".join(map(str,ids)).encode()).hexdigest(),flush=True)
+    with tempfile.TemporaryDirectory(prefix="row-deep-",dir=context.STATE) as tmp:
+        path=Path(tmp)/"prefix.bin"
+        saved=expected=None
+        for mode,on in (("warm",True),("fresh staged",False),("fresh direct",True)):
+            print("deep worker",mode,flush=True)
+            saved,value=exercise(paths,baseline,ids,None,bridge=on,snapshot=(path,saved))
+            if expected is None:
+                expected=value
+            check(value==expected,"deep reply or state drift")
+    print("ROW DEEP PASS",size,flush=True)
+
+
 def run():
     verify()
     paths, baseline = assets()
+    if ARENA=="deep":
+        return deep_replay(paths,baseline)
     root = dict(route.prompts())["32768"]
     check(len(root)==32769,"STOP fixture including initial ID")
     initial = list(map(int,route.request().splitlines()[0].split()[-1].split(b",")))
@@ -559,7 +616,7 @@ def run():
     print("ROW SERVICE PASS",flush=True)
 
 
-def exercise(paths, baseline, initial, root, fingerprint=None,screen=None,bridge=False,dump=None):
+def exercise(paths, baseline, initial, root, fingerprint=None,screen=None,bridge=False,dump=None,snapshot=None):
     args, child = options()
     if ARENA=="short_state":
         check(dump and not any(dump.iterdir()),"private state output")
@@ -619,7 +676,9 @@ def exercise(paths, baseline, initial, root, fingerprint=None,screen=None,bridge
             if ARENA=="gdn":
                 env=Path(f"/proc/{proc.pid}/environ").read_bytes().split(b"\0")
                 check(("STRATA_QWEN4_PREFILL_GDN="+screen[-1]).encode() in env,"GDN selection")
-            if ARENA=="short_time":
+            if ARENA=="deep":
+                result=deep_turn(session,initial,*snapshot,bridge)
+            elif ARENA=="short_time":
                 result=short_time(session,screen,initial,bridge)
             elif screen:
                 result=turn(session,screen,initial,2,0,bridge=bridge)
