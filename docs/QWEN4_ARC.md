@@ -45844,3 +45844,25 @@ contains committed inputs and excludes the final generated ID.
 Supersede the ID 524 check with exact reproduction of each original
 output SHA. Compare distributions only through the first divergence
 inclusive. Keep every other short_lp gate.
+
+2dbf20a211 short_lp passed. Verify and forced verify emitted 14,
+26189. Both layer runs emitted 381, 1916. The first distributions
+already disagree. Verify log probabilities for 14, 381 were -1.886901
+and -4.549422, layer -3.345032 and -2.696030. Top-two margins were
+1.394136 and 0.437517 respectively. Within each route the two output
+IDs, both top-20 records at printed precision, 30 recurrent hashes and
+full target hashes repeated exactly. The threshold by itself is not
+the cause. Do not attribute this scale of divergence to a final near
+tie. The first divergent internal step and quality relative to teacher
+remain open. No default change.
+
+Timing diagnostic short_time on the same executable and settings,
+2048/512/512/2048 independent processes. Remove copies of audit data,
+state hashes, LP, validation layer and per-window traces. Keep phase
+CPU and ROWREAD boundary markers. Compare fresh 1550 rows first,
+then subsequent 513, 1024 and 2048 rows with distinct first IDs
+50018, 50019, 50020 for zero reuse without disabling cache.
+Require original first-request EOS, repeated outputs per arm, full
+reads, dispatch, refill and process timing checks. Stop on first error.
+For each size require both paired reductions to advance its latency
+candidate. No quality, end-to-end TG or adoption claim.

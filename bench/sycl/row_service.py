@@ -47,7 +47,7 @@ def verify():
         context.verify()
     else:
         entry = HERE/"row_http.py" if ARENA in ("http","probe","edge","pin","long","coding") else Path(__file__)
-        check(ARENA in ("short_lp","short","gdn","wide","screen","replay","http","probe","edge","pin","long","coding") and ARENA_PRODUCTS and
+        check(ARENA in ("short_time","short_lp","short","gdn","wide","screen","replay","http","probe","edge","pin","long","coding") and ARENA_PRODUCTS and
               "STRATA_ROW_SERVICE_SMOKE" not in os.environ and Path(sys.argv[0]).resolve()==entry.resolve(),
               "unverified arena worker")
         route.inputs()
@@ -262,6 +262,34 @@ def turn(session, label, ids, limit, resume, stop=None):
     return out, (state,layers)
 
 
+def short_time(session, arm, initial):
+    outputs = []
+    for i, rows in enumerate((1550, 513, 1024, 2048)):
+        ids = initial[:rows+1]
+        if i:
+            ids[0] = 50017+i
+        lines, out = exchange(session.proc, ids, 2, None)
+        log = session.frame()
+        done, = [line.split() for line in lines if line.startswith(b"DONE ")]
+        check(lines[-1].split()==done and int(done[1])==len(out) and
+              int(done[2])==int(done[14])==len(ids) and int(done[8])==0, "fresh short segment")
+        check((len(out)==2 and done[5]==b"length") or
+              (0<len(out)<=2 and done[5]==b"stop" and out[-1] in (248044,248046)), "termination")
+        kind = b"layer" if rows>int(arm) else b"verify"
+        check(re.findall(rb"^ROWREAD (\d+) (\d+) (\w+)$",log,re.M)==
+              [(b"0",str(rows).encode(),kind)], "short routing")
+        (loan, refill), = re.findall(rb"^Q4 prefill calls=.* slots=(\d+) capacity=\d+ refilled=(\d+)$",log,re.M)
+        check(loan==refill and (int(loan)>0)==(kind==b"layer"), "short refill")
+        clocks = re.findall(rb"^ROWPROCESS (pp|refill|gap|tg) (\d+) (\d+) (\d+) \d+ \d+$",log,re.M)
+        check([v[0] for v in clocks]==[b"pp",b"refill",b"gap",b"tg"] and
+              abs(sum(int(v[1]) for v in clocks[:2])/1000-float(done[3]))<1, "PP clocks")
+        cpu = sum(int(v[2])+int(v[3]) for v in clocks[:2])
+        print("short timing",arm,rows,kind.decode(),float(done[3]),int(clocks[1][1]),cpu,
+              int(loan),out,flush=True)
+        outputs.append(out)
+    return outputs
+
+
 def assets():
     check(route.OVERLAY.parent==route.MODEL and digest(route.OVERLAY/"ready.json")==route.READY,
           "overlay")
@@ -281,6 +309,15 @@ def run():
     check(len(root)==32769,"STOP fixture including initial ID")
     initial = list(map(int,route.request().splitlines()[0].split()[-1].split(b",")))
     check(len(initial)==32769,"summary fixture")
+    if ARENA=="short_time":
+        check(248045 not in initial[1:2050],"unexpected turn")
+        previous={}
+        for arm in ("2048","512","512","2048"):
+            result=exercise(paths,baseline,initial,root,screen=arm)
+            check(result[0]==[248044],"pilot output")
+            check(previous.setdefault(arm,result)==result,"repeatability")
+        print("ROW SHORT TIMING PASS",flush=True)
+        return
     if ARENA=="short_lp":
         results={}
         for arm in ("2048","512","forced","512"):
@@ -339,13 +376,18 @@ def exercise(paths, baseline, initial, root, fingerprint=None,screen=None):
     args, child = options()
     if ARENA:
         child["STRATA_ROW_PP_ARENA"]="0" if screen=="staged" else "1"
-    if ARENA in ("short","short_lp"):
+    if ARENA in ("short","short_lp","short_time"):
         check(screen in ("512","2048","forced"),"short boundary")
         args[args.index("--prefill")+1]="512" if screen=="forced" else screen
         if screen=="forced":
             check("--short-read" not in args,"existing override")
             args.extend(["--short-read","2048"])
         child.update(STRATA_QWEN4_LM_MAX_W="16384",STRATA_QWEN4_PREFILL_GDN="2")
+    if ARENA=="short_time":
+        for name in ("STRATA_ROW_CHECK_COPY","STRATA_QWEN4_RES_CHECK","STRATA_ROW_CHECK_POLICY",
+                     "STRATA_QWEN4_DECODE_ROUTES","STRATA_STATE_HASH","STRATA_STATE_HASH_GDN",
+                     "STRATA_TRACE","STRATA_QWEN4_DECODE_WINDOWS","UR_ENABLE_LAYERS","STRATA_DOORBELL_CHECK"):
+            del child[name]
     if ARENA=="gdn":
         child["STRATA_QWEN4_PREFILL_GDN"]={"gdn0":"0","gdn2":"2"}[screen]
         check(not any(k in child for k in ("STRATA_GDN_REC_HEADS","STRATA_QWEN4_PREFILL_PROBE")),
@@ -376,7 +418,9 @@ def exercise(paths, baseline, initial, root, fingerprint=None,screen=None):
             if ARENA=="gdn":
                 env=Path(f"/proc/{proc.pid}/environ").read_bytes().split(b"\0")
                 check(("STRATA_QWEN4_PREFILL_GDN="+screen[-1]).encode() in env,"GDN selection")
-            if screen:
+            if ARENA=="short_time":
+                result=short_time(session,screen,initial)
+            elif screen:
                 result=turn(session,screen,initial,2,0)
             elif fingerprint is not None:
                 lines, result = exchange(proc, initial[:4097], 2, None)
