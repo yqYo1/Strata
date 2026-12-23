@@ -46027,3 +46027,118 @@ requires 2048-row alignment, so it cannot cover these splits directly.
 The temporary dumps were removed after checksum validation. Retain
 the existing bridge for the pending physical comparison. Resolve
 generation retention before any further experimental build.
+
+### Deep PP bridge under public GEN
+
+Only use the verified 05e4f7efc3 binary from 5e4a9418a2 with
+STRATA_ROW_SERVICE_ARENA=deep and STRATA_ROW_BRIDGE_DIR. Run
+STRATA_ROW_EXTENT 32768 then 262144 then 1048576 in order, advancing
+only on PASS. Hold max context at 1M, NVFP4 resident 20480, V1 auto
+policy, cache 2, W8192 and TC2048. Use the physical replay fixture
+through extent minus 16 IDs. Public GEN reserves eight tokens and
+asks for eight. This tests the public limit, not the private FILL
+of the last cells. Deadlines 1800/5400/21600 s respectively, stop
+on first failure. No speed comparison with readback enabled.
+
+Create one checked SAVE per extent after GEN 1 on extent minus
+4113 IDs. Restore it for warm direct, fresh staged and fresh direct
+in that order, once each. Check snapshot size and SHA before RESTORE.
+Require 4097 read including the verifier ID, 4096 layer rows, 830
+returned slots, 612 kept, 617 spans peak 23 in staging and 607 peak
+19 with 19394560 extra bytes for direct. Check every window against
+the mapped expert data, each output and window extent, actual draft
+offers on tails, six committed target fields and all thirty GDN
+hashes across arms. The prefix uses 516 kept with zero bridge bytes.
+Delete temporary snapshots on scope exit. Do not compare raw draft
+acceptance across different process histories as a speed result.
+
+Ordinary constraints-scheduling passed with reward 1 in 109.719 s,
+4 requests, 12805/16745 reused, 3940 read in 11483.9 ms and 2010
+output in 30528.6 ms, draft 1346/1673. Seven points after 14.
+
+36b7d0151e 32768 passed all three arms. Input
+1962139bb70384b1ba70379439a2d50c3213b25c6a0547c0e2f2ea7fd80714eb,
+28655 prefix, 4 sweeps, ID 357. Saved 334277972 bytes with SHA256
+538f4fdbefb9e437be02afb3f773c838feaab732d387811373f739b9ecb368a5.
+Direct warm, staged fresh and direct fresh each reused 28655, read
+4097, generated 320 10977 279 10125 6297 579 35160 25165, accepted
+2 of 5. State at 32759 across all three, GDN / PLE / tail / pooled /
+KV / PLE previous and all thirty per-layer checks equal:
+
+    6064aae8d451be85 22f18f22f6558303 7be8663ca5d6b0df 93b737b6c75c70aa c8f1d0da9fe3fe9a 579,35160
+
+262144 failed before SAVE. The prefix finished all 32 mapped-byte
+checks and ROWPROCESS recorded PP 509076618 us, refill 338585 us,
+TG 49501 us. No request boundary. Diagnostic watchdog terminated
+the worker after 150 s in decode -1, all 40 layers served, GPU
+waits released in 0 ms, no fresh GPU fault in available kernel log.
+The processes and lock closed. No 1M launch on this failure.
+
+The 32K post-token fingerprint took 55.102 s at 28655 and
+62.910/62.871/63.053 s at 32759. Only the retired private FILL
+generator hashes full pages in bulk. Public generate.cpp hash_cells
+submits 80 synchronous copies per four cells across 10 layers,
+predicting about 504 and 2016 s per boundary at 262K and 1M.
+Repeat the same 262K test once with the diagnostic-only watchdog
+780 s, then 1M only on success with 3120 s. Keep all four full
+fingerprints, total deadlines and gates intact. No inference or
+driver settings changed. Report observed delays and investigate
+if the estimate differs by over 20 percent.
+
+3ab60d7cac passed both deep replays with the original 05e4f7efc3
+executable. Warm direct / fresh staging / fresh direct each read
+4097 after RESTORE, 830 slots returned and all checks passed. All
+workers reported 2254 MiB free on boot. The last committed length
+excludes the last prediction. Recorded times are diagnostic only.
+
+    262144 input 65efda5dfa1e7438b5f689fe4422e0083d27debcae99246d4575ab5c93493f5f
+    32 sweeps, saved 258031 1950920020 8fbee6379fcdef80058ad1d3a167b4cf8037b2a4b8e833a559f98c2c9aaf82d0
+    prefix 6681, tail 198 1032 328 1929 697 765 7244 6251, draft 1/7 in all arms
+    262135 d8e941dc2648c56e ab7c702b4f15a0b5 d9c808a29d0aab4a 1767a71b6a393910 987d13f5923cad35 765,7244
+    post token seconds 494.266 / 502.592 / 501.059 / 502.588
+
+    1048576 input 75605829603190a79c987e00e9eaaeab05367e2f265b761bfc3f679c7e34934b
+    128 sweeps, saved 1044463 7493692756 70ed0588a6637db46ebab53b5e5f8c9fc324e1db0c5b74360e4e77156ad40f84
+    prefix 26, tail 198 320 19481 3559 424 369 264 3566, draft 5/5 in all arms
+    1048567 39f18961b32b3fe9 dbff3c76bb42a7cd b17b4bfd232e0502 21e7d0e9bb10eaf8 89ef0ef0659ba1ee 369,264
+    post token seconds 1996.089 / 2003.423 / 2009.418 / 2008.083
+
+Both delays within 2 percent of the page extrapolation. No retained
+snapshots. This qualifies the transfer at the public limit only.
+Keep the previous physical FILL fallback and the arena reference
+through the imminent cold placement comparison. Do not create
+another generation until selecting and retiring the superseded one.
+
+### Row profile and placement
+
+At 1442 slots the earlier 1M summary spent 15.62 ms/window in CPU
+service and 14.23 ms reaching GPU notifications. Test increased
+resident capacity with constant 1M configuration. First run
+/usr/bin/python3 -IB bench/sycl/row_pp/residency.py REV once.
+Require the measured 8192 loan (1766099968 needed from the 262K
+prefix), W16384 transfer and three prior bridge cases to match
+the independent STRP calculation. Stop if any disagree. Estimate
+free space from 2254 MiB at 1442 slots. Budget projections are not
+admission or speed evidence. For a subsequent fixed diagnostic
+prefer the largest screened budget leaving 1152 MiB or more,
+including the 1024 MiB reserve and 128 MiB margin. Check actual
+placement and compare PP and TG separately before any selection.
+
+d0c549739f passed all five host checks. Cold projections per W16384
+window, bytes include bridging. Free MiB subtracts the rounded-up
+increment in ranked payload only.
+
+    budget slots free kept loan runs extra_B sent_B
+    1420 1442 2254 322 1120 351 0 18908631040
+    1664 1691 1803 569 1122 572 11636736 18446989312
+    1792 1822 1565 700 1122 661 54304768 18240569344
+    1920 1953 1329 830 1123 722 152954880 18090498048
+    1984 2018 1211 894 1124 741 211767296 18027282432
+    2048 2084 1092 961 1123 754 294481920 17983723520
+    2112 2149 973 1026 1123 759 388204544 17953216512
+    2176 2213 856 1090 1123 760 481036288 17922971648
+
+Select 1984 for admission testing. It adds 576 decode slots and saves
+881348608 requested bytes per PP window, but more than doubles the
+number of copy spans. Verify the free space, actual cold owner map,
+copy counts, refill and output before comparing clean throughput.
