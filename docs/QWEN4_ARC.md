@@ -46638,3 +46638,57 @@ eight tail IDs and full state agreement across all three restores.
 Compare prior IDs and target fingerprints for placement drift before
 advancing. Retain existing watchdogs, temporary file cleanup and
 deadlines. Diagnostic only. Keep both generations for this check.
+
+d657c3d1a8 (controller 7c883538a4) passed 32768, 262144 and
+1048576 with bridge 05e4f7efc3. Same inputs, prefix and three
+tail outputs, all six target fields as the prior 1442-slot cases.
+All 30 GDN layer hashes matched within each triple. Direct
+prefix 1088 kept / 930 lent, 17924911104 bytes sent per sweep.
+Tails reused the cut, read 4097, kept 1185, returned 833, direct
+760 runs peak 19 sent 17876424704 vs staged 1082 peak 36 sent
+17259784192. Free 1227 MiB except fresh staged 1M at 1222.
+Snapshots removed. Last token to ROWEND seconds in execution order
+
+    extent sweeps cut bytes SHA256 seconds
+    32768 4 28655 334277972 538f4fdbefb9e437be02afb3f773c838feaab732d387811373f739b9ecb368a5 57.780/66.295/66.571/66.275
+    262144 32 258031 1950920020 8fbee6379fcdef80058ad1d3a167b4cf8037b2a4b8e833a559f98c2c9aaf82d0 521.227/529.424/527.557/527.881
+    1048576 128 1044463 7493692756 70ed0588a6637db46ebab53b5e5f8c9fc324e1db0c5b74360e4e77156ad40f84 2171.418/2148.761/2127.348/2115.470
+
+Execution and recovery only. 1M tail PP excluding refill wall/user/system
+s 60.995/10.037/41.175, 19.118/11.317/7.302, 18.301/8.629/9.541.
+Investigate warm delay separately before attributing to placement.
+The physical fallback comparison is complete. Select ia7jeoky and
+its 16 link inputs as the public reference. Retire the 19 files
+of rcgxe82_ after retrieving 6e6366ec89 and b4455d6cd0
+and checking source reconstruction, linked inputs and ownership.
+Its private FILL gate already retired. No physical FILL claim for
+the replacement.
+
+#### Long PP CPU affinity
+
+During the 1M diagnostic, pidstat 3 s showed main 99.67 percent
+(35.67 user, 64 system), all five expert workers asleep. Host CPU
+0 and workers 1..5 confirmed. Across sweep counters 88 to 90,
+2 ms procfs sampling over 59 s (0.851 observer CPU s) caught 64
+new threads, peak eight, all restricted to CPU 0. Last observed
+schedstat sums 47.3 ms CPU and 176.2 ms runnable delay are partial,
+overlapping, and do not identify functions. Not an attribution
+or speed sample. Copy audit performs 10240 synchronous readbacks
+per sweep. Clean 48c4abb0de-era summary B1 also shows about one
+scheduled PP core and 5.96 TG cores including polling.
+
+Local G25 source shows the async layer-major PLE lookup calls
+gather_batch on a locked table, spawning seven more threads per
+chunk without changing inherited affinity. Build one PP candidate
+from row_pp/ple_build.py, the above selected reference and original
+G25 flags. Inside row-trial async PLE only, allow the child team
+on the existing permitted expert worker CPUs. Preserve host and
+TG placement and all math. No XeStrata inputs. Use the same
+binary off/on after pinning products. First compare fresh summary
+32769, 128 generated, 2018 slots W16384 GDN2 cache 2 as above.
+Require all 16 gather masks single CPU0 vs five excluding CPU0,
+host unchanged, transfers, IDs, six fields, 30 layers and admission.
+Then clean ABBA with masks and validation observers removed.
+Stop on any correctness fault. Require both PP pairs faster with
+TG preserved before further speed checks, otherwise retain the
+finding only. Retire the extra build after comparison.
