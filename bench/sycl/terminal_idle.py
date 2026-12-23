@@ -83,6 +83,7 @@ def collect(panel, key, process, rows):
         require(row["prompt_tokens"] == row["prompt_read"]+row["reused"] and
                 (rows or not row["reused"]), "input accounting")
         row["cpu"] = panel.cpu_seconds(process)
+        require(len(row["cpu"])==1, "missing engine CPU sample")
         rows.append(row)
     return snapshot
 

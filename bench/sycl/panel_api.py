@@ -34,7 +34,13 @@ def metrics(key):
 
 def cpu_seconds(server):
     children = Path(f"/proc/{server.pid}/task").glob("*/children")
-    ids = {pid for path in children for pid in path.read_text().split()}
+    ids = set()
+    for path in children:
+        try:
+            ids.update(path.read_text().split())
+        except FileNotFoundError:
+            # Short-lived HTTP threads can exit between enumeration and read.
+            continue
     samples = {}
     for pid in ids:
         stat = Path(f"/proc/{pid}/stat")
