@@ -655,6 +655,11 @@ def exercise(paths, baseline, initial, root, fingerprint=None,screen=None,bridge
     if fingerprint is None:
         # Ordinary four-cell KV page hashing alone can exceed 60 s at 32K.
         child["STRATA_WATCHDOG_S"] = "150"
+        if ARENA=="deep":
+            # Public workers fingerprint KV one page/head at a time. Keep
+            # the total deadline and the same hashes even at deep positions.
+            child["STRATA_WATCHDOG_S"] = {"32768":"150","262144":"780","1048576":"3120"}[
+                os.environ["STRATA_ROW_EXTENT"]]
     if fingerprint is False:
         del child["STRATA_STATE_HASH"], child["STRATA_STATE_HASH_GDN"]
     verify()

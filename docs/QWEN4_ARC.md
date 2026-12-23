@@ -46175,3 +46175,32 @@ acceptance across different process histories as a speed result.
 Ordinary constraints-scheduling passed with reward 1 in 109.719 s,
 4 requests, 12805/16745 reused, 3940 read in 11483.9 ms and 2010
 output in 30528.6 ms, draft 1346/1673. Seven points after 14.
+
+36b7d0151e 32768 passed all three arms. Input
+1962139bb70384b1ba70379439a2d50c3213b25c6a0547c0e2f2ea7fd80714eb,
+28655 prefix, 4 sweeps, ID 357. Saved 334277972 bytes with SHA256
+538f4fdbefb9e437be02afb3f773c838feaab732d387811373f739b9ecb368a5.
+Direct warm, staged fresh and direct fresh each reused 28655, read
+4097, generated 320 10977 279 10125 6297 579 35160 25165, accepted
+2 of 5. State at 32759 across all three, GDN / PLE / tail / pooled /
+KV / PLE previous and all thirty per-layer checks equal:
+
+    6064aae8d451be85 22f18f22f6558303 7be8663ca5d6b0df 93b737b6c75c70aa c8f1d0da9fe3fe9a 579,35160
+
+262144 failed before SAVE. The prefix finished all 32 mapped-byte
+checks and ROWPROCESS recorded PP 509076618 us, refill 338585 us,
+TG 49501 us. No request boundary. Diagnostic watchdog terminated
+the worker after 150 s in decode -1, all 40 layers served, GPU
+waits released in 0 ms, no fresh GPU fault in available kernel log.
+The processes and lock closed. No 1M launch on this failure.
+
+The 32K post-token fingerprint took 55.102 s at 28655 and
+62.910/62.871/63.053 s at 32759. Only the retired private FILL
+generator hashes full pages in bulk. Public generate.cpp hash_cells
+submits 80 synchronous copies per four cells across 10 layers,
+predicting about 504 and 2016 s per boundary at 262K and 1M.
+Repeat the same 262K test once with the diagnostic-only watchdog
+780 s, then 1M only on success with 3120 s. Keep all four full
+fingerprints, total deadlines and gates intact. No inference or
+driver settings changed. Report observed delays and investigate
+if the estimate differs by over 20 percent.
