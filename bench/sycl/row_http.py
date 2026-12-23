@@ -28,7 +28,7 @@ PYTHON = Path.home()/".local/share/strata-sycl/venv/bin/python"
 
 def verify():
     service.verify()
-    for p in (Path(__file__).resolve(), HERE/"panel_api.py", PATCH):
+    for p in (Path(__file__).resolve(), HERE/"panel_api.py", HERE/"row_long.py", PATCH):
         check(git(ROOT,"show",f"{sys.argv[1]}:{p.relative_to(ROOT)}")==p.read_bytes(),p)
     check(digest(PYTHON)=="6aadb2fdb67d93edade833a074619e6be6b060d25ef47b0cebb6f0aa952bd410","Python")
     check(digest(STATE/"serve.json")=="d1072d5d8ce7fe4cdf54acd9a44103e1ddcf2a2ab18ed7dbb5b317ca8f71a8da","config")
@@ -215,7 +215,10 @@ def run():
         proc = sp.Popen(cmd,cwd=tmp/"terminal",env=child,stdout=log,stderr=sp.STDOUT,start_new_session=True)
         try:
             pid = admission(proc,key,child,cfg)
-            if service.ARENA in ("edge","probe"):
+            if service.ARENA=="pin":
+                import row_long
+                row_long.pin(api,route,check,proc,key,pid,cfg["model_name"])
+            elif service.ARENA in ("edge","probe"):
                 edge(proc,key,pid,cfg["model_name"])
             else:
                 chat(proc,key,pid,cfg["model_name"])
@@ -227,12 +230,14 @@ def run():
                 data+=worker.read_bytes()
             check(not re.search(rb"device lost|ZE_RESULT_ERROR|checksum mismatch|checkpoint .* skipped",
                                 data,re.I),"engine fault")
-            if service.ARENA not in ("edge","probe"):
+            if service.ARENA not in ("edge","probe","pin"):
                 check(data.count(b"thinking budget reached")>=2,"forced continuations")
             if service.ARENA:
                 runs=re.findall(rb"ROWPPARENA (\d+) (\d+) (\d+)",data)
                 print("HTTP arena",len(runs),sorted(set(runs)),flush=True)
-                if service.ARENA in ("edge","probe"):
+                if service.ARENA=="pin":
+                    check(not runs,"unexpected prefill")
+                elif service.ARENA in ("edge","probe"):
                     windows=4 if service.ARENA=="probe" else 128
                     check(runs==[(b"1",b"529",b"19")]*windows,"edge direct windows")
                 else:

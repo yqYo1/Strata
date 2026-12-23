@@ -45298,3 +45298,15 @@ Separate idle survey 159ce6fca6, caffe-cifar-10 AgentTimeoutError,
 415983 input, 407891 reused (98.05%), 8092 fresh at 115.79 tok/s,
 14141 generated at 54.38 tok/s, 8076/10654 drafts accepted (75.80%).
 Final worker CPU sample 1507.80 s. No retries.
+
+### Public workload pinning
+
+Use the same private HTTP diagnostic as 4914ceeab4 with
+STRATA_ROW_SERVICE_ARENA=pin. One process, no generation, 1800 s.
+Verify the prior summary and Japanese native wire hashes. Decode user
+text with the model tokenizer. Keep the instructions intact and adjust
+only the code excerpt ending for the Qwen4 effort header and template.
+Require exactly 32769 tokens from the public count endpoint twice per
+payload, same worker, no generation, no sweep. Retain SHA256, adjustment
+and sizes for the two serialized bodies before timing. Stop on error.
+No task-specific engine options or server cache writes.
