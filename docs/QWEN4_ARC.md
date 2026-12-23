@@ -46873,3 +46873,34 @@ stop on any fault. Require faster PP and client TTFT in
 both pairs per task and no increase in mean TG time per task.
 Separate any handoff issue. No default before coding and
 remaining qualification.
+
+#### Paired QK HTTP results
+
+5c530e30eeee90c76a9974834817436169b86eb1 on the above
+05e4f7efc3 bridge. Eight cold processes passed. Each
+read 32769, reused zero, two checkpoints, 1015799 total
+room, 262144/131072. Same two 18027282432 B uploads and
+1124 refill. Selection 163840/163810, paired 0/0 for mask 4,
+163840/163810 for mask 5. Exact prior thought/answer hashes
+checked in row_long. Summary 2075 including 60 thought and
+1170/1917 accepted, Japanese 2246 including 608 and 1224/2002.
+
+    task mask pp_ms tg_ms client_ttft_s client_wall_s pp_wall_user_sys_us tg_wall_user_sys_us
+    summary 4 23462.8 32056 23.537997 55.560802 23462796 19192166 3764605 32055985 189868570 1030952
+    summary 5 23147.1 31920.6 23.22161 55.109419 23147089 18917481 3666096 31920636 189206145 891453
+    summary 5 23079.6 31719.6 23.154918 54.841741 23079558 18845769 3693116 31719609 188041239 849178
+    summary 4 23525.9 31939.4 23.601157 55.506514 23525853 19272922 3681523 31939391 189540411 823841
+    ja 5 22479.7 33446.9 22.56508 55.971547 22479744 18856158 3658518 33446900 198270685 947961
+    ja 4 23083.3 33492.7 23.167065 56.618804 23083336 19375133 3744581 33492732 198712645 947218
+    ja 4 22951.8 33614.1 23.03145 56.611761 22951773 19232150 3713320 33614077 199311097 932713
+    ja 5 22420.7 33443.5 22.498077 55.908279 22420709 18875944 3564603 33443527 197924277 926207
+
+PP and client TTFT lower in all four pairs. From mean times,
+summary PP 1394.761 to 1417.752, TG 64.848 to 65.210.
+Japanese PP 1423.653 to 1459.631, TG 66.938 to 67.155.
+No evidence of a TG loss in this screen. Do not attribute TG
+gains to the PP kernel. Process CPU per wall second 0.976
+to 1.002 in PP and 5.951 to 5.960 in TG, including polling.
+Keep mask 5 for further PP tests. Coding, long-context
+dispatch, state handoff and adoption remain open. No default
+or target claim. Ordinary Q4_K_M idle survey released.
