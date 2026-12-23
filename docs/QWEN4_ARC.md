@@ -46035,3 +46035,27 @@ six target fields and 30 layer hashes matched fresh replay.
 Diagnostic only. Retain the three products in
 /tmp/strata-row-bridge-ia7jeoky for physical context comparison
 against the arena parent before retiring either generation.
+
+### Short PP full-vocabulary diagnostic
+
+Isolate a numerical risk in switching the 2048-row prefix from
+21085 ms verify to the faster layer path. Use the 5c9d232d60
+arena parent, no bridge, short_dist with the unchanged first 2049
+summary IDs and 2 outputs as in short_lp. Fresh processes in order
+verify, layer TC1024, TC512, TC512, TC1024. Only the subchunk cap
+changes within layer. Check actual dispatch, full loan return and
+expert readbacks. Require the two existing controls to reproduce
+their IDs and first top LP, and both repeated pairs to reproduce
+output, state and full LP bytes. Stop on any failure.
+
+Use the native allowed list covering all 248320 IDs. Require every
+ID once including the separately returned chosen ID, finite log
+probabilities, greedy choice and unit mass within 6e-7 for printed
+six-place logs. After renormalization report both KL directions,
+JS in nats, total variation and held-out next ID LP at the first
+generation step only. Check metric order on an analytical pair.
+Discard LP arrays at exit. Equal layer runs across shapes would
+narrow the discrepancy to route differences not explained by this
+split. Any shape drift needs separate investigation. One position
+does not qualify quality, identify the correct route or substitute
+for teacher evaluation. No timing or adoption decision.

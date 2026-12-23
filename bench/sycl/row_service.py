@@ -72,7 +72,7 @@ def verify():
         context.verify()
     else:
         entry = HERE/"row_http.py" if ARENA in ("http","probe","edge","pin","long","coding") else Path(__file__)
-        check(ARENA in ("short_time","short_lp","short","gdn","wide","screen","replay","http","probe","edge","pin","long","coding") and ARENA_PRODUCTS and
+        check(ARENA in ("short_dist","short_time","short_lp","short","gdn","wide","screen","replay","http","probe","edge","pin","long","coding") and ARENA_PRODUCTS and
               "STRATA_ROW_SERVICE_SMOKE" not in os.environ and Path(sys.argv[0]).resolve()==entry.resolve(),
               "unverified arena worker")
         route.inputs()
@@ -102,16 +102,49 @@ def options():
     return args, child
 
 
+VOCAB = 248320
+
+
+def distribution(line, token):
+    # The server omits the selected ID from allowed and emits its LP first.
+    tag, chosen, *rest = line.split()
+    check(tag==b"LP" and len(rest)==VOCAB-1 and 0<=token<VOCAB, "LP coverage")
+    values = [float(chosen)]
+    for i,entry in enumerate(rest):
+        index,lp = entry.split(b":")
+        check(int(index)==i+(i>=token), "LP order")
+        values.append(float(lp))
+    values.insert(token,values.pop(0))
+    check(all(math.isfinite(v) and v<=0 for v in values) and
+          max(values)==values[token], "LP range or greedy")
+    norm=math.fsum(map(math.exp,values))
+    check(abs(norm-1)<6e-7, "LP normalization")
+    correction=math.log(norm)
+    return [v-correction for v in values]
+
+
+def divergence(a,b):
+    p,q = list(map(math.exp,a)),list(map(math.exp,b))
+    mix = [max(u,v)+math.log1p(math.exp(-abs(u-v)))-math.log(2) for u,v in zip(a,b)]
+    def kl(prob,lp,lq):
+        return math.fsum(w*(x-y) for w,x,y in zip(prob,lp,lq))
+    return (kl(p,a,b),kl(q,b,a),(kl(p,a,mix)+kl(q,b,mix))/2,
+            math.fsum(abs(u-v) for u,v in zip(p,q))/2)
+
+
 def exchange(proc, ids, limit, stop):
     def command(line):
         proc.stdin.write((line+"\n").encode())
         proc.stdin.flush()
 
     lp = "logprobs=20 " if ARENA=="short_lp" else ""
+    if ARENA=="short_dist":
+        lp = "logprobs=1 allowed="+",".join(map(str,range(VOCAB)))+" "
     command(f"GEN {limit} temperature=0 " + lp + ",".join(map(str, ids)))
     lines, out, sent = [], [], False
     for line in proc.stdout:
-        check(len(lines)<100000 and 0<len(line)<1<<20, "protocol bound")
+        bound = 8<<20 if ARENA=="short_dist" and line.startswith(b"LP ") else 1<<20
+        check(len(lines)<100000 and 0<len(line)<bound, "protocol bound")
         if line == b"ROWEND\n":
             check(sent == bool(stop), "STOP not exercised")
             if out:
@@ -209,14 +242,14 @@ def turn(session, label, ids, limit, resume, stop=None, bridge=False):
     check(int(done[2])==len(ids) and int(done[8])==resume, "prompt")
     for field in (b"REUSED",b"RESUME"):
         check([int(s.split()[1]) for s in lines if s.startswith(field+b" ")]==[resume],field)
-    verify_only = ARENA in ("short","short_lp") and (label=="forced" or len(ids)-1 <= int(label))
+    verify_only = ARENA in ("short","short_lp","short_dist") and (label=="forced" or len(ids)-1 <= int(label.split("/")[0]))
     check(plan[0]==plan[1] and (int(plan[0])==0 if verify_only else int(plan[0])>0), "loan return")
     check(copies==len(owners) and (copies==0 if verify_only else copies>0), "expert bytes")
     check(all(row==(b"10240",b"1442") for row in tables), "publication")
     check(all(0<=changed<=first<=1442 for first,changed in owners), "owners")
     if stop:
         check(done[5]==b"cancel" and len(out)<limit, "cancellation")
-    elif ARENA in ("gdn","short","short_lp"):
+    elif ARENA in ("gdn","short","short_lp","short_dist"):
         eos={248044,248046}
         check(limit==2 and out and not eos.intersection(out[:-1]) and
               ((done[5]==b"length" and len(out)==limit and out[-1] not in eos) or
@@ -236,12 +269,14 @@ def turn(session, label, ids, limit, resume, stop=None, bridge=False):
         check(int(done[14])+resume==len(ids), "read")
         check(extent==[str(len(ids)+len(out)-1).encode()], "decode commit extent")
         visits = re.findall(rb"^ROWREAD (\d+) (\d+) (\w+)$",log,re.M)
-        if ARENA in ("short","short_lp"):
+        if ARENA in ("short","short_lp","short_dist"):
             rows = len(ids)-1
             check(visits==[(b"0", str(rows).encode(), b"verify" if verify_only else b"layer")],
                   "short dispatch")
             if not verify_only:
                 tc = min(2048,1 << ((rows-1).bit_length()-1))
+                if ARENA=="short_dist":
+                    tc = int(label.split("/")[1])
                 expected = f"Q4 prefill calls=1 begin=0 count={rows} route=layer width={rows} chunk={tc} "
                 check(copies==1 and owners==[(1442-int(plan[0]),0)] and expected.encode() in log,
                       "short layer loan")
@@ -294,6 +329,12 @@ def turn(session, label, ids, limit, resume, stop=None, bridge=False):
             check((sha[:12],b" ".join(state).decode())==PRIOR_LAYER[rows],"previous layer reference")
         else:
             check(rows==8192 and sha.startswith("b199d199f096d05e"),"direct control")
+    if ARENA=="short_dist":
+        records = [line for line in lines if line.startswith(b"LP ")]
+        check(len(out)==len(records)==2,"LP outputs")
+        for token,line in zip(out,records):
+            distribution(line,token)
+        return out,state,layers,records
     if ARENA=="short_lp":
         records = [line.split()[1:] for line in lines if line.startswith(b"LP ")]
         expected = ("4df8e9bd77edb8ea132f8eae4dd1fd9a6315aadabf23d52c40240140b3c8f6b5" if label=="512"
@@ -362,6 +403,32 @@ def run():
     check(len(root)==32769,"STOP fixture including initial ID")
     initial = list(map(int,route.request().splitlines()[0].split()[-1].split(b",")))
     check(len(initial)==32769,"summary fixture")
+    if ARENA=="short_dist":
+        check(248045 not in initial[1:2050],"unexpected turn")
+        results={}
+        # Check units and direction against a small analytical pair.
+        tiny = divergence(list(map(math.log,(0.5,0.5))),list(map(math.log,(0.25,0.75))))
+        expected = (0.14384103622589045,0.13081203594113697,0.033822075568605205,0.25)
+        check(max(abs(x-y) for x,y in zip(tiny,expected))<1e-12,"distribution self-check")
+        target=initial[2049]
+        for arm in ("2048","512/1024","512/512","512/512","512/1024"):
+            result=exercise(paths,baseline,initial[:2049],root,screen=arm)
+            out,state,layers,records=result
+            check(results.setdefault(arm,result)==result,"LP or state repeatability")
+            lp=distribution(records[0],out[0])
+            if arm=="2048":
+                check(out==[14,26189] and abs(lp[14]+1.886901)<6e-7,"verify control")
+            elif arm=="512/1024":
+                check(out==[381,1916] and abs(lp[381]+2.696030)<6e-7,"layer control")
+            print("distribution",arm,out,"first LP",lp[14],lp[381],"next",target,lp[target],
+                  hashlib.sha256(records[0]).hexdigest(),flush=True)
+        for left,right in (("2048","512/1024"),("2048","512/512"),("512/1024","512/512")):
+            a,b=results[left],results[right]
+            dist=divergence(*(distribution(r[3][0],r[0][0]) for r in (a,b)))
+            print("distance",left,right,dist,"GDN changed",
+                  sum(x!=y for x,y in zip(a[2].split(),b[2].split())),flush=True)
+        print("ROW DISTRIBUTION PASS",flush=True)
+        return
     if BRIDGE and ARENA=="short":
         check(248045 not in initial[1:8193],"turn split")
         for rows in LAYOUTS:
@@ -443,6 +510,11 @@ def exercise(paths, baseline, initial, root, fingerprint=None,screen=None,bridge
         child["STRATA_ROW_PP_BRIDGE"]=str(int(bridge))
     if ARENA:
         child["STRATA_ROW_PP_ARENA"]="0" if screen=="staged" else "1"
+    if ARENA=="short_dist":
+        check(screen in ("2048","512/1024","512/512"),"distribution arm")
+        args[args.index("--prefill")+1]=screen.split("/")[0]
+        child.update(STRATA_QWEN4_LM_MAX_W="16384",STRATA_QWEN4_PREFILL_GDN="2",
+                     STRATA_QWEN4_LM_SUBCHUNK="512" if screen=="512/512" else "2048")
     if ARENA in ("short","short_lp","short_time"):
         check(screen in ("512","2048","forced"),"short boundary")
         args[args.index("--prefill")+1]="512" if screen=="forced" else screen
