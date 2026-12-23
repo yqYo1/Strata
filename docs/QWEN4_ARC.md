@@ -45568,3 +45568,39 @@ Advisor row-clock-29 c8497cb7 reviewed by post517_review. Future
 profiling must distinguish queue intervals from CPU preparation,
 inter-queue dependencies and host callbacks, and account for the
 1200-event bound before adding subchunk markers.
+
+#### Public GDN results b82bf417f7
+
+Unbound row-v1 5c9d232d60, bfa1c3ca3e4c8a1ac8169faa6eee2978d77a136842cf3a97bba0a5fd29efffce.
+Use the 2e9bd8e2fd HTTP configuration at W16384 and the preceding
+CPU field units. All eight fresh 1M processes read 32769, reused zero,
+cache 2. Two direct 351/17 sweeps per request. Limits, thought, answer,
+termination, draft counts and usage match 13b0b7c37c throughout.
+A is mode 0, B mode 2. No separate dispatch tags or kernel times.
+
+    task generated thinking accepted/offered
+    summary 2075 60 1170/1917
+    ja 2246 608 1224/2002
+
+    sample pp_ms pp_tps ttft_s tg_ms tg_tps client_s pp refill gap tg read_ns
+    summary-A0 23662.5 1384.849 23.776116 33525 61.894 57.266909 23662543/20019832/3632006/919/56288 3/2/1/0/0 107/74/33/0/0 33525025/199109875/799834/1852/23255 13446
+    summary-B1 22972.1 1426.469 23.059180 33616.2 61.726 56.641156 22972109/19215115/3675748/927/56004 3/2/1/0/0 107/75/33/0/0 33616173/199478141/808223/1851/22912 16571
+    summary-B2 22938.5 1428.559 23.012666 33567.2 61.816 56.546868 22938546/19220678/3730163/958/55512 2/1/1/0/0 83/59/25/0/0 33567161/199305683/750810/1788/23052 19517
+    summary-A3 23646.9 1385.763 23.758938 33493.9 61.952 57.218803 23646917/20026311/3677481/989/55082 2/2/1/0/0 107/74/32/0/0 33493870/198992041/765220/1885/22675 13746
+    ja-B4 22914.8 1430.036 22.994638 34909.8 64.337 57.868995 22914808/19319121/3642610/1031/55089 3/1/1/0/0 92/65/28/0/0 34909813/207126946/869158/1856/24131 16580
+    ja-A5 23736.8 1380.515 23.816309 34801.9 64.537 58.582575 23736790/19973898/3754168/959/54938 3/2/1/0/0 84/58/26/0/0 34801920/206711500/814428/1764/24667 13837
+    ja-A6 23634 1386.519 23.712467 34972.6 64.222 58.649913 23634047/19879666/3770669/1009/56223 2/1/0/0/0 107/75/33/0/0 34972582/207660739/877148/1860/24747 15228
+    ja-B7 22878.7 1432.293 22.957461 34829.6 64.485 57.751639 22878669/19297747/3652422/1025/54969 3/2/1/0/0 111/5111/0/0/0 34829616/206694118/900522/1838/24174 16492
+
+PP saves 690.4/708.4 ms summary and 822.0/755.3 ms Japanese.
+TG durations change by +91.2/+73.3 ms summary, +107.9/-143.0 ms
+Japanese. Summary again fails the two-pair TG direction screen.
+Retain mode 2 for isolated PP development. Resolve TG timing and
+policy boundaries before any default switch. Neither public workload
+reaches the PP 2500 or TG 150 targets. The combined Pi comparison
+is still unqualified.
+
+Separate idle survey 58f58e2e97 chess-best-move reward 1 in 706.3 s.
+All 42 requests sampled after the thread-exit fix. Input 1040857,
+1024585 reused (98.44%), 16272 read at 188.81 tokens/s, 30683
+generated at 59.90 tokens/s, drafts 18564/22657 (81.93%).
