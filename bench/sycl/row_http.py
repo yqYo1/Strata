@@ -31,10 +31,13 @@ ARM=os.environ.get("STRATA_ROW_LONG_ARM")
 TASK=os.environ.get("STRATA_ROW_LONG_TASK")
 WIDTH=os.environ.get("STRATA_ROW_LONG_WIDTH","8192")
 GDN=os.environ.get("STRATA_ROW_LONG_GDN")
+DECODE=os.environ.get("STRATA_ROW_LONG_DECODE")
 
 
 def verify():
     if LONG:
+        if DECODE is not None:
+            check(DECODE=="1" and GDN in ("0","2"),"decode profile")
         if GDN is not None:
             check(GDN in ("0","2") and WIDTH=="16384" and ARM=="1","GDN comparison")
         check(WIDTH=="8192" or (WIDTH=="16384" and ARM=="1"),"window comparison")
@@ -64,6 +67,8 @@ def setup(tmp, key):
             child["STRATA_QWEN4_PREFILL_GDN"]=GDN
             check(not any(k in child for k in ("STRATA_GDN_REC_HEADS","STRATA_QWEN4_PREFILL_PROBE")),
                   "GDN override")
+        if DECODE:
+            child.update(STRATA_DECODE_TIMING="1",STRATA_QWEN4_DECODE_EXCHANGE="1")
         entry=terminal/"serve/server.py"
         check(digest(entry)=="5e915425547309b526de60e8bf0f77e40c53f8907c68328ba51c0e0aeec01c0a","patched service")
         anchor='            _debug_req("openai", req, messages, tools, max_new, thinking, len(ids))'
@@ -274,6 +279,8 @@ def run():
                         expected=[(b"1",b"351",b"17")]*2
                     check(runs==expected,"long windows")
                     row_long.reconcile(data,row,check)
+                    if DECODE:
+                        row_long.decode_report(data,row,check)
                 elif service.ARENA=="pin":
                     check(not runs,"unexpected prefill")
                 elif service.ARENA in ("edge","probe"):

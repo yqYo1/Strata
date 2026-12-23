@@ -45604,3 +45604,17 @@ Separate idle survey 58f58e2e97 chess-best-move reward 1 in 706.3 s.
 All 42 requests sampled after the thread-exit fix. Input 1040857,
 1024585 reused (98.44%), 16272 read at 188.81 tokens/s, 30683
 generated at 59.90 tokens/s, drafts 18564/22657 (81.93%).
+
+#### TG service diagnostic at 1M configuration
+
+Use b82bf417f7 summary A/B then Japanese B/A, once per arm, same
+5c9d232d60 binary and all public HTTP checks. Add only DECODE_TIMING
+and QWEN4_DECODE_EXCHANGE via STRATA_ROW_LONG_DECODE=1. Require
+matching hashes and counts, complete interval and exchange receipts,
+no counter errors, no negative outer residual beyond rounding. Stop
+on first failure. Treat apply and join as outside verify/commit/draft.
+Do not sum nested wait, publish or worker service with outer time or
+treat GPU-reach wait as arithmetic time. KV totals include prompt work.
+Report ratios to clean samples. No speed or causal claims. If any TG
+wall changes by over 2% versus its two-run mean, mark that attribution
+as perturbed. Identify the next diagnostic from these results.

@@ -152,3 +152,36 @@ def reconcile(data,row,check):
     tag,cost=clocks[4].split()
     check(tag==b"read_ns" and 0<int(cost)<10*min(times[0],times[3]) and
           abs(sum(times[:2])/1000-pp)<1 and abs(times[3]/1000-tg)<1,"CPU boundaries")
+
+
+def decode_report(data,row,check):
+    timing,=re.findall(rb"^strata decode timing: (.+)$",data,re.M)
+    exchange,=re.findall(rb"^Q4 decode exchange slots=(.+)$",data,re.M)
+    kv,=re.findall(rb"^strata serve: KV streaming: (.+)$",data,re.M)
+    print("decode",timing,"exchange",exchange,"request KV",kv,flush=True)
+    n=row["engine_generated"]
+    accepted=row["drafts_accepted"]
+    offered=row["drafts_offered"]
+    match=re.match(rb"(\d+) windows, avg T ([\d.]+), ([\d.]+) tokens/window, ([\d.]+) ms/window = "
+                   rb"verify ([\d.]+) .*?commit/emit ([\d.]+) \+ draft ([\d.]+);",timing)
+    check(match and b"OVERFLOW" not in kv,"decode intervals")
+    w=int(match[1])
+    width,tokens,wall,verify,commit,draft=map(float,match.groups()[1:])
+    check(w==n-accepted and abs(width-1-offered/w)<=0.0051 and
+          abs(tokens-n/w)<=0.0051 and abs(wall-row["decode_ms"]/w)<=0.0051,
+          "window accounting")
+    slots,*spans=exchange.split()
+    check(slots.isdigit() and len(spans)==6,"exchange fields")
+    clocks={}
+    for label,span in zip((b"apply",b"wait",b"publish",b"upload",b"join",b"worker"),spans):
+        name,values=span.split(b"=")
+        count,elapsed,cpu,errors=map(int,values.split(b","))
+        check(label==name and 0<=count<=w and min(elapsed,cpu)>=0 and errors==0,"exchange sample")
+        clocks[name]=(count,elapsed)
+    check(clocks[b"apply"][0]==w and clocks[b"worker"][0]==clocks[b"join"][0],
+          "exchange coverage")
+    # Wait/publish/upload nest in apply. Worker time may overlap draft.
+    outer=sum(clocks[k][1] for k in (b"apply",b"join"))/1e6/w
+    residual=row["decode_ms"]/w-verify-commit-draft-outer
+    check(residual>=-0.016,"overlapping outer regions")
+    print("ms/window apply+join",outer,"residual including rounding",residual,flush=True)
