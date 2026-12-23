@@ -46494,3 +46494,36 @@ this route to clean short timing. No PP or TG adoption from this.
 Ordinary db-wal-recovery reward 1 in 134.110758 s, 9 requests,
 34082/38430 reused, 4348 read in 21623.1 ms, 2191 generated in
 39552.6 ms, 1307/1617 accepted. 10 points after 17 tasks.
+
+cf0ca985c9 both short_state orders passed. The new worker reproduced
+the DET=2 result. With DET unset and DENSE=1 both shapes returned
+[14,26189], first LP SHA 64c16e59880f2b00ab0eb04094ca18925e1db7d4cc91fc607d062a5a7c973b9b.
+All four raw state pairs, 30 GDN hashes, both LP records and end
+states matched, both KL directions, JS and TV zero. End fields:
+
+    6465bff7dc2c444c 6df4622b3989f242 eb76ee83c82a8e40 eb48892c66a08625 e491fd31380a6378 524,14
+
+Retired 168121208 bytes in 7fztcr0e under lock after matching
+the complete manifests, both original recipes, generated sources
+and tool inputs. Removed only strata, sweep.o and duplicate
+usage_replay, preserving the 16 checked bridge inputs, ia7jeoky and
+rcgxe82_. Retired completed Harbor row pilot/session jobs and logs
+through 48c4abb0de after verifying 15 trial outcomes in Git and
+the private inventory (236 files, 5596793 bytes). No ordinary
+survey data removed.
+
+#### Direct short dense comparison
+
+Use 05e4f7efc3 with STRATA_ROW_STATE_DENSE=1, DET unset. First
+short_dist runs verify and direct TC1024 in ABBA order on the same
+2049 IDs. Require prior verify top token pair and LP, new staged
+digest on direct, exact state and LP repeats, slot checks and
+full distributions. Compare first LP KL both ways, JS and TV.
+Do not equate equal top IDs with equal distributions. No quality
+selection. If it passes, run short_time at fixed 512 threshold with
+bridge enabled throughout. Four fresh processes in ABBA order A
+existing oneMKL dispatch, B native dense. Identical 1550/513/1024/2048
+series and CPU accounting as 5e4a9418a2. Require repeatable IDs
+within each arm, report cross-arm differences. Stop on first fault.
+Both adjacent pairs faster for a length to advance on speed there.
+This is separate from shape consistency and quality. No TG claims.

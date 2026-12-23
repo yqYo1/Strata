@@ -68,12 +68,14 @@ CONTROL_PRODUCTS = {**ARENA_PRODUCTS,
 
 def verify():
     check(DET is None or (DET=="2" and ARENA=="short_state"),"BF16 diagnostic scope")
-    check(DENSE is None or (DENSE=="1" and ARENA=="short_state"),"dense state scope")
+    check(DENSE is None or (DENSE=="1" and (ARENA=="short_state" or (BRIDGE and ARENA in ("short_time","short_dist")) )),"dense state scope")
     if ARENA=="deep":
         check(BRIDGE and os.environ.get("STRATA_ROW_EXTENT") in ("32768","262144","1048576"),
               "deep scope")
+    if BRIDGE and ARENA=="short_dist":
+        check(DENSE=="1","dense comparison only")
     if BRIDGE is not None:
-        check(ARENA in ("short","short_time","short_state","replay","deep","long","coding"),"bridge scope")
+        check(ARENA in ("short","short_time","short_state","short_dist","replay","deep","long","coding"),"bridge scope")
         git(ROOT,"merge-base","--is-ancestor",BRIDGE_REV,sys.argv[1])
         for name in ("bridge.inc","build.py","spans.hpp"):
             path=HERE/"row_pp"/name
@@ -542,18 +544,28 @@ def run():
         expected = (0.14384103622589045,0.13081203594113697,0.033822075568605205,0.25)
         check(max(abs(x-y) for x,y in zip(tiny,expected))<1e-12,"distribution self-check")
         target=initial[2049]
-        for arm in ("2048","512/1024","512/512","512/512","512/1024"):
-            result=exercise(paths,baseline,initial[:2049],root,screen=arm)
+        order=("2048","512/1024","512/1024","2048") if DENSE else (
+            "2048","512/1024","512/512","512/512","512/1024")
+        for arm in order:
+            result=exercise(paths,baseline,initial[:2049],root,screen=arm,
+                            bridge=bool(DENSE and arm!="2048"),native_dense=bool(DENSE and arm!="2048"))
             out,state,layers,records=result
             check(results.setdefault(arm,result)==result,"LP or state repeatability")
             lp=distribution(records[0],out[0])
             if arm=="2048":
                 check(out==[14,26189] and abs(lp[14]+1.886901)<6e-7,"verify control")
+            elif DENSE:
+                check(out==[14,26189] and hashlib.sha256(records[0]).hexdigest()==
+                      "64c16e59880f2b00ab0eb04094ca18925e1db7d4cc91fc607d062a5a7c973b9b",
+                      "staged vs direct native dense")
             elif arm=="512/1024":
                 check(out==[381,1916] and abs(lp[381]+2.696030)<6e-7,"layer control")
             print("distribution",arm,out,"first LP",lp[14],lp[381],"next",target,lp[target],
                   hashlib.sha256(records[0]).hexdigest(),flush=True)
-        for left,right in (("2048","512/1024"),("2048","512/512"),("512/1024","512/512")):
+        pairs=[("2048","512/1024")]
+        if not DENSE:
+            pairs.extend([("2048","512/512"),("512/1024","512/512")])
+        for left,right in pairs:
             a,b=results[left],results[right]
             dist=divergence(*(distribution(r[3][0],r[0][0]) for r in (a,b)))
             print("distance",left,right,dist,"GDN changed",
@@ -573,6 +585,12 @@ def run():
         check(248045 not in initial[1:2050],"unexpected turn")
         previous={}
         for step,arm in enumerate(("2048","512","512","2048")):
+            if DENSE:
+                native=step in (1,2)
+                print("native dense",native,flush=True)
+                result=exercise(paths,baseline,initial,root,screen="512",bridge=True,native_dense=native)
+                check(previous.setdefault(native,result)==result,"dense repeatability")
+                continue
             on = bool(BRIDGE and step in (1,2))
             print("bridge enabled",on,flush=True)
             result=exercise(paths,baseline,initial,root,screen="512" if BRIDGE else arm,bridge=on)
@@ -634,17 +652,18 @@ def run():
     print("ROW SERVICE PASS",flush=True)
 
 
-def exercise(paths, baseline, initial, root, fingerprint=None,screen=None,bridge=False,dump=None,snapshot=None):
+def exercise(paths, baseline, initial, root, fingerprint=None,screen=None,bridge=False,dump=None,snapshot=None,native_dense=False):
     args, child = options()
     if ARENA=="short_state":
         check(dump and not any(dump.iterdir()),"private state output")
         check("STRATA_SYCL_BF16_DET" not in child,"unexpected BF16 override")
         if DET:
             child["STRATA_SYCL_BF16_DET"]=DET
-        check(not any(key.startswith("STRATA_DENSE_") for key in child),"dense override")
-        if DENSE:
-            child["STRATA_DENSE_XMX"]="1"
         child.update(STRATA_STATE_HASH_FILE=str(dump/"hashes"),STRATA_STATE_DUMP=str(dump/"before"))
+    if DENSE:
+        check(not any(key.startswith("STRATA_DENSE_") for key in child),"dense override")
+        if native_dense or ARENA=="short_state":
+            child["STRATA_DENSE_XMX"]="1"
     if BRIDGE:
         bridge = bridge or ARENA=="replay"
         child["STRATA_ROW_PP_BRIDGE"]=str(int(bridge))
@@ -699,6 +718,10 @@ def exercise(paths, baseline, initial, root, fingerprint=None,screen=None,bridge
             free = int(re.search(rb"(\d+) MiB of VRAM free with everything loaded",boot)[1])
             check(free>=512,"VRAM")
             print("ready",ready,free,flush=True)
+            if DENSE:
+                env=Path(f"/proc/{proc.pid}/environ").read_bytes().split(b"\0")
+                check((b"STRATA_DENSE_XMX=1" in env)==(native_dense or ARENA=="short_state"),
+                      "native dense selection")
             if ARENA=="gdn":
                 env=Path(f"/proc/{proc.pid}/environ").read_bytes().split(b"\0")
                 check(("STRATA_QWEN4_PREFILL_GDN="+screen[-1]).encode() in env,"GDN selection")
