@@ -45802,3 +45802,38 @@ outputs and hashes for numerical investigation. The paths use different
 accumulation and activation precision. Neither parity nor speed is
 assumed. These audit timings include copy checks and cannot establish
 a speed benefit. Only after passing, compare clean PP separately.
+
+055c6328eb passed all six dispatch pairs. Cold audited PP ms,
+output SHA prefix, target hashes (GDN, PLE, tail, pooled, KV) and
+final PLE pair after the arm, output count and input count.
+
+    2048 2 513 5525.4 f1683c75747e c176ee52abcf3b9b d28df6709377a319 0efb891cb3173486 9e4ce97053cf5857 37f4d2a88cc80289 8412,16946
+    512 2 513 5572.8 f1683c75747e c176ee52abcf3b9b d28df6709377a319 0efb891cb3173486 9e4ce97053cf5857 37f4d2a88cc80289 8412,16946
+    2048 2 2050 12865.7 fa4ef1568597 2289a4b34fb4e889 a69a573bcafce1f5 3a6bee1686c539f1 f0598e52fa427fd4 2a13bce2e06c944e 958,1510
+    512 2 2050 12951.3 fa4ef1568597 2289a4b34fb4e889 a69a573bcafce1f5 3a6bee1686c539f1 f0598e52fa427fd4 2a13bce2e06c944e 958,1510
+    2048 1 1551 17323.6 94d900ff08ca 033563a4aa0debe8 d44ff454f5a98105 a2741329a7f54831 159ae392b434e987 2e889f96d733bfe7 1032,361
+    512 1 1551 12576.3 94d900ff08ca ba8319dbd4d93b1c c98b5998bf0aaed3 c8955b5ea5b22988 c010669119c8f451 7aac770bd80ec494 1032,361
+    2048 2 514 5544.6 e3fae409489a 3f71b13e407c4fba 26f414a7229133bc de34fd1a59dfe5bd 9e4ce97053cf5857 94c8514e0d3dced4 11198,6251
+    512 2 514 12014.8 e3fae409489a 7136e3338dd20753 f8cdd06be285805e 8095de83dff6e83a fb47fb96eba317d2 6176afd804bbead0 11198,6251
+    2048 2 1025 11281.6 b5af7a6843a7 ddae49e0363017e2 f079e2cd8d534324 9b34907e00760e57 b6f1d14c96daacea a2d39e8d0f482b9f 72626,697
+    512 2 1025 12324.3 b5af7a6843a7 2aa1bfb512b240e0 889db5316f5a69d8 a007f9a4b372caf4 8d5c61399c8da3a7 902b3ac128b53dc9 72626,697
+    2048 2 2049 22868.4 3d2457a54b2b 89e44b8c3a1bbd6b 7e26464864afcd9b fabd2007a0d45ab7 c9696aeafa73c3bb 4a357eee7e6f2a43 524,14
+    512 2 2049 12728.5 4df8e9bd77ed 72288bb9d7d7f1f6 6c215eb576700635 776ddad88657e9b7 278d4013b1c96ff8 81ac2fe7321cd99f 524,381
+
+No change at 512/2049 rows. All switched states differ. Only the
+2048-row pair changed emitted IDs. Layer runs all used staging
+(peak 23 at 2049, 26 on the four switched inputs). Every sweep
+verified 19524485120 bytes, with all lent slots refilled. Do not
+compare these times to normal traffic without removing copy checks.
+
+Next short_lp on the same 2049 IDs. Keep audits and logprobs=20.
+Run 2048, 512, 512 forced back to verify via --short-read 2048,
+then 512 again. Require identical first ID 524, finite and ordered
+top twenty, exact repeated route output, state and LPs. Stop on
+failure. Compare probability margins after the shared ID to isolate
+route effects from the changed launch threshold. This cannot certify
+the accuracy of either route.
+
+Separate 58f58e2e97 code-from-image score 0 after agent timeout,
+1264.546 s, 29 requests, 937621/997942 reused, 60321 read at 585.31,
+81078 output at 74.83, 56032/64069 accepted. 4 points after 11 of 77.

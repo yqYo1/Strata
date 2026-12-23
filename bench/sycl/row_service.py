@@ -2,6 +2,7 @@
 import fcntl
 import hashlib
 import json
+import math
 import os
 from pathlib import Path
 import re
@@ -46,7 +47,7 @@ def verify():
         context.verify()
     else:
         entry = HERE/"row_http.py" if ARENA in ("http","probe","edge","pin","long","coding") else Path(__file__)
-        check(ARENA in ("short","gdn","wide","screen","replay","http","probe","edge","pin","long","coding") and ARENA_PRODUCTS and
+        check(ARENA in ("short_lp","short","gdn","wide","screen","replay","http","probe","edge","pin","long","coding") and ARENA_PRODUCTS and
               "STRATA_ROW_SERVICE_SMOKE" not in os.environ and Path(sys.argv[0]).resolve()==entry.resolve(),
               "unverified arena worker")
         route.inputs()
@@ -81,7 +82,8 @@ def exchange(proc, ids, limit, stop):
         proc.stdin.write((line+"\n").encode())
         proc.stdin.flush()
 
-    command(f"GEN {limit} temperature=0 " + ",".join(map(str, ids)))
+    lp = "logprobs=20 " if ARENA=="short_lp" else ""
+    command(f"GEN {limit} temperature=0 " + lp + ",".join(map(str, ids)))
     lines, out, sent = [], [], False
     for line in proc.stdout:
         check(len(lines)<100000 and 0<len(line)<1<<20, "protocol bound")
@@ -165,14 +167,14 @@ def turn(session, label, ids, limit, resume, stop=None):
     check(int(done[2])==len(ids) and int(done[8])==resume, "prompt")
     for field in (b"REUSED",b"RESUME"):
         check([int(s.split()[1]) for s in lines if s.startswith(field+b" ")]==[resume],field)
-    verify_only = ARENA=="short" and len(ids)-1 <= int(label)
+    verify_only = ARENA in ("short","short_lp") and (label=="forced" or len(ids)-1 <= int(label))
     check(plan[0]==plan[1] and (int(plan[0])==0 if verify_only else int(plan[0])>0), "loan return")
     check(copies==len(owners) and (copies==0 if verify_only else copies>0), "expert bytes")
     check(all(row==(b"10240",b"1442") for row in tables), "publication")
     check(all(0<=changed<=first<=1442 for first,changed in owners), "owners")
     if stop:
         check(done[5]==b"cancel" and len(out)<limit, "cancellation")
-    elif ARENA in ("gdn","short"):
+    elif ARENA in ("gdn","short","short_lp"):
         eos={248044,248046}
         check(limit==2 and out and not eos.intersection(out[:-1]) and
               ((done[5]==b"length" and len(out)==limit and out[-1] not in eos) or
@@ -192,7 +194,7 @@ def turn(session, label, ids, limit, resume, stop=None):
         check(int(done[14])+resume==len(ids), "read")
         check(extent==[str(len(ids)+len(out)-1).encode()], "decode commit extent")
         visits = re.findall(rb"^ROWREAD (\d+) (\d+) (\w+)$",log,re.M)
-        if ARENA=="short":
+        if ARENA in ("short","short_lp"):
             rows = len(ids)-1
             check(visits==[(b"0", str(rows).encode(), b"verify" if verify_only else b"layer")],
                   "short dispatch")
@@ -241,6 +243,16 @@ def turn(session, label, ids, limit, resume, stop=None):
     fields = dict(entry.split(b"=",1) for entry in row.split()[1:])
     state = tuple(fields[k] for k in (b"gdn",b"ple",b"tail",b"pooled",b"kv",b"ple_prev"))
     print(label,"target",b" ".join(state),flush=True)
+    if ARENA=="short_lp":
+        records = [line.split()[1:] for line in lines if line.startswith(b"LP ")]
+        check(len(records)==len(out)==2 and out[0]==524,"matched first token")
+        for token, record in zip(out,records):
+            ranked=[(int(i),float(v)) for i,v in (entry.split(b":") for entry in record[1:])]
+            check(len(set(i for i,_ in ranked))==20 and ranked[0]==(token,float(record[0]))
+                  and all(math.isfinite(v) and v<=0 for _,v in ranked)
+                  and ranked==sorted(ranked,key=lambda pair:-pair[1]),"logprob ranking")
+            print("short ranking",label,ranked,flush=True)
+        return out,state,layers,records
     if ARENA=="gdn":
         return out,(state,layers,spans,owners,plan,done[5])
     return out, (state,layers)
@@ -265,6 +277,16 @@ def run():
     check(len(root)==32769,"STOP fixture including initial ID")
     initial = list(map(int,route.request().splitlines()[0].split()[-1].split(b",")))
     check(len(initial)==32769,"summary fixture")
+    if ARENA=="short_lp":
+        results={}
+        for arm in ("2048","512","forced","512"):
+            value=exercise(paths,baseline,initial[:2049],root,screen=arm)
+            expected=results.get("2048" if arm=="forced" else arm)
+            if expected is not None:
+                check(value==expected,"same route repeatability")
+            results[arm]=value
+        print("ROW SHORT LP PASS",flush=True)
+        return
     if ARENA=="short":
         check(248045 not in initial[1:2050],"unexpected turn")
         for rows in (512, 2049, 1550, 513, 1024, 2048):
@@ -313,9 +335,12 @@ def exercise(paths, baseline, initial, root, fingerprint=None,screen=None):
     args, child = options()
     if ARENA:
         child["STRATA_ROW_PP_ARENA"]="0" if screen=="staged" else "1"
-    if ARENA=="short":
-        check(screen in ("512","2048"),"short boundary")
-        args[args.index("--prefill")+1]=screen
+    if ARENA in ("short","short_lp"):
+        check(screen in ("512","2048","forced"),"short boundary")
+        args[args.index("--prefill")+1]="512" if screen=="forced" else screen
+        if screen=="forced":
+            check("--short-read" not in args,"existing override")
+            args.extend(["--short-read","2048"])
         child.update(STRATA_QWEN4_LM_MAX_W="16384",STRATA_QWEN4_PREFILL_GDN="2")
     if ARENA=="gdn":
         child["STRATA_QWEN4_PREFILL_GDN"]={"gdn0":"0","gdn2":"2"}[screen]
