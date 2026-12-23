@@ -36,7 +36,7 @@ class ColdProfile:
         require(0 < budget <= len(self.ranks), "budget")
         return bisect_right(self.offset, budget*MAX_SLOT)-1
 
-    def plan(self, slots, need):
+    def plan(self, slots, need, *, bridge=True):
         require(0 < slots <= len(self.ranks) and 0 < need <= self.offset[slots], "loan extent")
         first = bisect_right(self.offset, self.offset[slots]-need)-1
         require(first >= 128 and (slots-first)*100 <= 85*slots, "conservative lend cap")
@@ -48,7 +48,7 @@ class ColdProfile:
             # Only interior resident islands join two missed intervals.
             inner = sorted(n for present, n in lengths[1:-1] if present)
             spans = sum(not present for present, _ in lengths)
-            merge = max(0, spans-19)
+            merge = max(0, spans-19) if bridge else 0
             require(len(inner) == max(0, spans-1), "island count")
             added += stride(layer)*sum(inner[:merge])
             runs += spans-merge

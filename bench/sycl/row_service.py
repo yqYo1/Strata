@@ -69,7 +69,8 @@ CONTROL_PRODUCTS = {**ARENA_PRODUCTS,
 
 def verify():
     if REPLAY_WIDTH is not None:
-        check(ARENA=="replay" and BRIDGE and REPLAY_WIDTH in ("8192","16384"),"placement replay scope")
+        check(BRIDGE and ((ARENA=="replay" and REPLAY_WIDTH in ("8192","16384")) or
+                          (ARENA=="deep" and REPLAY_WIDTH=="8192")),"placement replay scope")
         path=HERE/"row_pp/residency.py"
         check(git(ROOT,"show",f"{sys.argv[1]}:{path.relative_to(ROOT)}")==path.read_bytes(),path)
     check(DET is None or (DET=="2" and ARENA=="short_state"),"BF16 diagnostic scope")
@@ -201,7 +202,7 @@ def bridge_report(log, rows, on, loan):
     check(spans==[expected],("bridge spans",spans))
 
 
-def audit_replay(label, log, plan, owners, reports, spans, done, resume):
+def audit_replay(label, log, plan, owners, reports, spans, done, resume, *, bridge=True):
     from row_pp.residency import ColdProfile, TOTAL, stride
     profile=ColdProfile(SOURCE/"terminal/data/qwen4_strp_ranks.bin")
     def matches(pattern):
@@ -209,7 +210,7 @@ def audit_replay(label, log, plan, owners, reports, spans, done, resume):
     boundary,=matches(rb"^Q4 loan first=(\d+) end=(\d+) slots=(\d+) bytes=(\d+) need=(\d+)$")
     first,end,slots,capacity,need=boundary
     check(slots==end==profile.slots(1984)==2018,"replay placement")
-    layout=profile.plan(slots,need)
+    layout=profile.plan(slots,need,bridge=bridge)
     check(first==layout["first"] and capacity==layout["capacity"] and
           tuple(map(int,plan))==(slots-first,slots-first),"replay workspace")
     traffic=matches(rb"^ROWSWEEP mode=5 layers=40 sent=(\d+) reused=(\d+) allocated=\d+ valid=1$")
@@ -217,11 +218,17 @@ def audit_replay(label, log, plan, owners, reports, spans, done, resume):
     check(cap==capacity and begin==resume and width==min(count,int(REPLAY_WIDTH)),"replay shape")
     read=int(done[14]) if label=="interrupted" else count
     windows=(read+width-1)//width
-    check(len(owners)==len(traffic)==len(spans)==len(reports)==windows>0,"replay coverage")
-    check(all(f==first for f,_ in owners) and all(a==1 and 0<p<=19 for a,_,p in spans)
+    check(len(owners)==len(traffic)==len(spans)==windows>0 and
+          len(reports)==(windows if bridge else 0),"replay coverage")
+    check(all(f==first for f,_ in owners) and
+          (not bridge or all(a==1 and 0<p<=19 for a,_,p in spans))
           and all(s+r==TOTAL for s,r in traffic),"replay transfer")
     parsed=[tuple(map(int,r)) for r in reports]
-    if label in ("initial","reference"):
+    if not bridge:
+        check(label=="staged tail" and layout["peak"]>19 and
+              owners==[(first,0)]*windows and spans==[(0,layout["runs"],layout["peak"])]*windows
+              and traffic==[(layout["sent"],TOTAL-layout["sent"])]*windows,"staged transfer")
+    elif label in ("initial","reference","prefix","direct tail"):
         check(not any(n for _,n in owners),"cold owners")
         profile.audit(1984,boundary,parsed,spans,traffic)
     else:
@@ -254,12 +261,15 @@ def turn(session, label, ids, limit, resume, stop=None, bridge=False):
             check(re.findall(rb"^ROWREAD (.*)$",log,re.M)==
                   [f"{resume} {len(ids)-1} layer".encode()],"deep dispatch")
             route.check_case("deep",ids,lines,log)
-            kept,expected,extra=(516,(1,529,19),0) if prefix else (
-                612,(1,607,19) if bridge else (0,617,23),19394560)
             reports=re.findall(rb"^ROWBRIDGE (\d+) (\d+)$",log,re.M)
-            check(reports==([(b"1",str(extra).encode())]*count if bridge else []),"deep bridge")
-            check(spans==[expected]*count and owners==[(kept,0)]*count
-                  and plan==(str(1442-kept).encode(),)*2,"deep layout")
+            if REPLAY_WIDTH:
+                audit_replay(label,log,plan,owners,reports,spans,done,resume,bridge=bridge)
+            else:
+                kept,expected,extra=(516,(1,529,19),0) if prefix else (
+                    612,(1,607,19) if bridge else (0,617,23),19394560)
+                check(reports==([(b"1",str(extra).encode())]*count if bridge else []),"deep bridge")
+                check(spans==[expected]*count and owners==[(kept,0)]*count
+                      and plan==(str(1442-kept).encode(),)*2,"deep layout")
         if BRIDGE and ARENA=="replay":
             reports=re.findall(rb"^ROWBRIDGE (\d+) (\d+)$",log,re.M)
             print(label,"bridge",reports,flush=True)
