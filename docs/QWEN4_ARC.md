@@ -45196,3 +45196,38 @@ produced exactly two IDs but the second ended generation. G25 generate
 sets stop before limit on EOS. The controller expected length. Repeat
 the entire screen once, requiring stop and the original control ID hash
 in both 4097 arms. Keep all other checks and replay unchanged.
+
+### Direct arena correctness and survey outcome
+
+6ac28dce4c screen and replay passed with 5c9d232d60 at
+/tmp/strata-row-engine-7fztcr0e, SHA256
+bfa1c3ca3e4c8a1ac8169faa6eee2978d77a136842cf3a97bba0a5fd29efffce.
+All 19 products checked at each process. The 8193 pair returned two
+identical IDs, live 8194 and equal target state with 529 spans, peak 19.
+The 4097 pair had 617 spans, peak 23, actual fallback, live 4098
+and the same two IDs including EOS. Both passed full byte readback.
+
+During replay all eleven sweeps used host USM with peak 19, 529 spans
+on initial, continuation and reference, 528 on interruption and recovery.
+Initial 128 outputs SHA256 e44d41050f9972d447ad548c4aab94026878859cee40218f742f72e70e2b139b,
+78/151 drafts, 12 residency publications. Continuation changed 67
+kept entries, reused 32896, 33 outputs (23/30) before STOP.
+Prefill stopped at 16384 of 32769 after 80 changed entries. Restored
+24577 request vs fresh read matched all eight IDs (0cab92d157ca5e15),
+live 24584, active target fields and all 30 layer hashes. Each loan of
+926 slots was returned. No driver fault. All boots had 2254 MiB free.
+
+These are correctness observations with synchronous full readback.
+Keep the candidate for API and full-context checks, then paired clean
+PP and separate TG comparisons. Keep original ordinary worker for
+the old route at cc93ccb67e, including its original readiness guard.
+No model throughput or default decision. The G25 HTTP controller
+still requires its feature-only service patch and a new build binding.
+
+At 159ce6fca6 after the two failed preflights, build-pov-ray completed
+once in 1199.403 s including 21.507 s verification, score 0, no exception.
+98 calls, 16267662 input, 16060290 reused (98.73%), 207372 newly read
+at 491.19 tok/s, 21741 generated at 44.39 tok/s, 10413/14784 drafts
+(70.43%), final worker CPU sample 3149.30 s. Keep both preflight
+receipts for closure with the live private survey. This is the separate
+uncapped Q4_K_M survey, not the three-workload comparison.
