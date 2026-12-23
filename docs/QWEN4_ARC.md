@@ -46934,3 +46934,10 @@ Stop on any fault. Compare 1/0, 2/1 and 2/0 independently.
 Advance a faster mode vs 0 to long HTTP if both PP pairs
 win and mean TG time does not increase. Otherwise separate
 any TG effect before adoption. No default change.
+
+4ee4f7986a97a659bc4e5311e46658146e28fef3 built 2g78elmy,
+167437664 bytes 1dcd2d2eee5b574fab8dc697526e848ab4a26451853f04a8115df0d271d15071.
+Compare against mode 0 of the same executable as planned.
+Ordinary financial-document-processor reward 1 in 999.441569 s,
+45 requests, 1084144/1120523 reused, read 36379 in 122072.2 ms,
+34664 generated in 643419.8 ms, accepted 20259/25316.
