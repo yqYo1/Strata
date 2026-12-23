@@ -54,22 +54,26 @@ ARENA_PRODUCTS = {
     'prefill.o': [1427248, 'e90c0e104258f9b5960bdd3115382d7d7456e742949df571c87de0030430a887'],
     'qsa_prompt_attn_esimd.dp.cpp': [47880, '8cb4f8d1ac0b070bb1c2d6dd0d6a9522dac7ed8174479b127de149fef550d0e3'],
     'qsa_prompt_attn_esimd.dp.o': [724064, 'f41e657132b0e84cafe05500fe778c34c028a0059d05bac4624dd43f2e500919'],
+    'verify.cpp': [278750, '8f1bfcedeb80fb55ae671efa4b4eccb0647c6af5e6c87af513e1c5116fe2b97a'],
+    'verify.o': [949432, 'aa6fee5f3ebc04ed3458f76ae99244a879e94533ee364a3464219932e952ffe1'],
+}
+
+# Only an exact reconstruction of the original control needs these.
+CONTROL_PRODUCTS = {**ARENA_PRODUCTS,
     'strata': [167424576, 'bfa1c3ca3e4c8a1ac8169faa6eee2978d77a136842cf3a97bba0a5fd29efffce'],
     'sweep.o': [592512, '2a31e40a48536cd8b0c4ba5c2d51397bba7f9135c5c54505758543401d51d25d'],
     'usage_replay': [104120, 'b0f8f452d96fd68870ab94b7fb34f0cb6a230f0057469892ec18c6e2ec00ae7a'],
-    'verify.cpp': [278750, '8f1bfcedeb80fb55ae671efa4b4eccb0647c6af5e6c87af513e1c5116fe2b97a'],
-    'verify.o': [949432, 'aa6fee5f3ebc04ed3458f76ae99244a879e94533ee364a3464219932e952ffe1'],
 }
 
 
 def verify():
     check(DET is None or (DET=="2" and ARENA=="short_state"),"BF16 diagnostic scope")
-    check(DENSE is None or (DENSE=="1" and DET=="2" and not BRIDGE),"dense state scope")
+    check(DENSE is None or (DENSE=="1" and ARENA=="short_state"),"dense state scope")
     if ARENA=="deep":
         check(BRIDGE and os.environ.get("STRATA_ROW_EXTENT") in ("32768","262144","1048576"),
               "deep scope")
     if BRIDGE is not None:
-        check(ARENA in ("short","short_time","replay","deep","long","coding"),"bridge scope")
+        check(ARENA in ("short","short_time","short_state","replay","deep","long","coding"),"bridge scope")
         git(ROOT,"merge-base","--is-ancestor",BRIDGE_REV,sys.argv[1])
         for name in ("bridge.inc","build.py","spans.hpp"):
             path=HERE/"row_pp"/name
@@ -90,7 +94,7 @@ def verify():
             "bench/sycl/row_int","include/strata/sycl","tools/sycl/qwen4_row_pack.py")
         check(git(ROOT,"show",f"{sys.argv[1]}:{context.SELF}")==Path(context.__file__).read_bytes(),
               "context helper")
-        check(route.manifest(route.WORK)==ARENA_PRODUCTS,"arena product mismatch")
+        check(route.manifest(route.WORK)==(ARENA_PRODUCTS if BRIDGE else CONTROL_PRODUCTS),"arena product mismatch")
         for path, text in route.sources().items():
             check((route.WORK/path.name).read_text()==text,path)
     name = (HERE / "row_service.py").relative_to(ROOT)
@@ -302,7 +306,11 @@ def turn(session, label, ids, limit, resume, stop=None, bridge=False):
                 expected = f"Q4 prefill calls=1 begin=0 count={rows} route=layer width={rows} chunk={tc} "
                 check(copies==1 and owners==[(1442-int(plan[0]),0)] and expected.encode() in log,
                       "short layer loan")
-                if BRIDGE:
+                if ARENA=="short_state":
+                    expected=(757,738) if tc==1024 else (805,778)
+                    check((owners[0][0],spans[0][1])==expected and spans[0][::2]==(0,26)
+                          and b"ROWBRIDGE " not in log,"state comparison staging")
+                elif BRIDGE:
                     bridge_report(log,rows,bridge,plan[0])
         if ARENA=="wide":
             print(label,"prefill segments",visits,flush=True)
@@ -427,13 +435,17 @@ def state_probe(paths,baseline,initial,root):
     states=[]
     samples={}
     order=list(refs)
-    for arm in (order+order[::-1] if DET else order):
+    for arm in (order+order[::-1] if DET or DENSE else order):
         sha=refs[arm]
         with tempfile.TemporaryDirectory(prefix="row-gdn-") as folder:
             work=Path(folder)
             out,state,layers,records=exercise(paths,baseline,initial[:2049],root,screen=arm,dump=work)
             observed=hashlib.sha256(records[0]).hexdigest()
-            if not DET:
+            if DENSE:
+                if DET:
+                    check(observed=="ed89f7caf0fad6970a2909cd3c3766e04f3076c6bd1cb746d961148f20dcf0ba",
+                          "native dense fixed BF16 reference")
+            elif not DET:
                 check(observed==sha,"state observer affected first LP")
             elif not DENSE:
                 expected={"512/1024":"3dff63d81628163675413463f0f5efbc7784f33ebc0ab13e53795b62b0d0e9dc",

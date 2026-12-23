@@ -46467,3 +46467,30 @@ across shapes. Exact GDN and LP equality would resolve this fixture
 only. No timing, quality selection or decode change. Afterward retire
 the old executable, sweep object and duplicate usage replay on verified
 recovery. Retain the 16 shared bridge inputs.
+
+31f277e0cf passed both orders. Original control reproduced both
+03f2186a2d LP hashes and differences. DENSE=1 and DET=2 returned
+[12,198] all four times, LP SHA ed89f7caf0fad6970a2909cd3c3766e04f3076c6bd1cb746d961148f20dcf0ba.
+All 30 window-zero hashes matched across shapes, all raw elements
+in the four audited states matched, end fields and both LP records
+equal, KL in both directions, JS and TV all zero. State fields:
+
+    5e3cfa69367fe2d3 5b9ab2b557fb08cd 62156db9619e76ac 6b203317d02352af 6a5cdc7df19ceb8e 524,12
+
+This isolates a shape-sensitive difference to the scope affected by
+gemm_run under fixed BF16. It does not prove which reduction is more
+accurate. No timing credit. Saved state files removed. Original
+control comparisons are now complete. Split the 16 required input
+files from the three original-only products. Verify the original
+19 using d7f074efe6 and recipe 5c9d232d60 before retiring those three.
+
+Next use the 05e4f7efc3 executable with bridge off, same staged
+738/778 spans, TC1024/512/512/1024. Require DET=2 with DENSE=1
+to reproduce the above digest, then run DENSE=1 without DET.
+Require within-shape repetitions, record cross-shape results separately,
+stop on first failure. A split match without DET is needed to take
+this route to clean short timing. No PP or TG adoption from this.
+
+Ordinary db-wal-recovery reward 1 in 134.110758 s, 9 requests,
+34082/38430 reused, 4348 read in 21623.1 ms, 2191 generated in
+39552.6 ms, 1307/1617 accepted. 10 points after 17 tasks.
