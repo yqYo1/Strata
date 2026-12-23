@@ -172,7 +172,12 @@ def turn(session, label, ids, limit, resume, stop=None):
     if stop:
         check(done[5]==b"cancel" and len(out)<limit, "cancellation")
     elif ARENA=="gdn":
-        check(done[5] in (b"length",b"stop") and len(out)==limit==2,"GDN output")
+        eos={248044,248046}
+        check(limit==2 and out and not eos.intersection(out[:-1]) and
+              ((done[5]==b"length" and len(out)==limit and out[-1] not in eos) or
+               (done[5]==b"stop" and out[-1] in eos)), "GDN termination")
+        if len(ids)==4098:
+            check(out==[248044],"one-row tail control EOS")
     elif ARENA=="screen" and len(ids)==4097:
         check(done[5]==b"stop" and len(out)==limit==2 and
               hashlib.sha256(",".join(map(str,out)).encode()).hexdigest()==

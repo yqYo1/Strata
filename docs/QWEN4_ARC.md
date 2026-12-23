@@ -45529,3 +45529,13 @@ Reviewed kv-append-28 (20d4b1e0) with post517_review. A change of
 KV residency affects staging and attention too. Existing Probe::other
 cannot isolate writes. Separate the append interval and validate
 partially written pages before considering a DMA replacement.
+
+92bd8b5b9d stopped in the first control before mode 2. Layer route
+4097 rows, last T=1, 830/830 returned, stop after one ID with SHA256
+94d900ff08ca543320568025562e5131dfbc2b3952ebdddb7a99ed799ec6b42b
+(decimal 248044, a native EOS). The live extent was 4098. This is a
+truncated code shape fixture. Repeat once with the same two-token
+maximum, requiring either exactly two non-EOS IDs or native stop on
+248044/248046 and no earlier EOS. Require [248044] for the one-row
+case, matching termination, all returned IDs, placement and full state
+in every pair. No throughput or acceptance claims. Other gates unchanged.
