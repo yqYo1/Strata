@@ -18,6 +18,22 @@ import row_context as context
 from row_context import LOCK, ROOT, SOURCE, check, digest, git, route
 
 ARENA = os.environ.get("STRATA_ROW_SERVICE_ARENA")
+BRIDGE = os.environ.get("STRATA_ROW_BRIDGE_DIR")
+BRIDGE_REV = "05e4f7efc351a33427a41e652ea0cdb52a8551eb"
+PRIOR_LAYER = {
+    2049:("fa4ef1568597","2289a4b34fb4e889 a69a573bcafce1f5 3a6bee1686c539f1 f0598e52fa427fd4 2a13bce2e06c944e 958,1510"),
+    1550:("94d900ff08ca","ba8319dbd4d93b1c c98b5998bf0aaed3 c8955b5ea5b22988 c010669119c8f451 7aac770bd80ec494 1032,361"),
+    513:("e3fae409489a","7136e3338dd20753 f8cdd06be285805e 8095de83dff6e83a fb47fb96eba317d2 6176afd804bbead0 11198,6251"),
+    1024:("b5af7a6843a7","2aa1bfb512b240e0 889db5316f5a69d8 a007f9a4b372caf4 8d5c61399c8da3a7 902b3ac128b53dc9 72626,697"),
+    2048:("4df8e9bd77ed","72288bb9d7d7f1f6 6c215eb576700635 776ddad88657e9b7 278d4013b1c96ff8 81ac2fe7321cd99f 524,381"),
+}
+BRIDGE_PRODUCTS = {"strata": [167433144, "e0b683283158a5da4021be24d02d3893574ccd0178b1be84e5a86a6faa211011"], "sweep.cpp": [19761, "1f7da203be61619890324b2e267976714de69af7860a0c9d9d9f38a66be76cbf"], "sweep.o": [602288, "3a09b957fdd99fcf215475898c6ccf4f29a340ca2e9bf03e0988f1275cf9ebb5"]}
+# Kept slots, baseline spans and peak, bounded spans, additional bytes.
+LAYOUTS = {
+    1550:(769,749,26,695,104730624), 513:(842,808,26,726,158511104),
+    1024:(830,801,26,722,152954880), 2048:(757,738,26,688,96972800),
+    2049:(661,660,23,647,25212928), 8192:(516,529,19,529,0),
+}
 ARENA_REV = "5c9d232d60fae385d67c1bb7210d8a2e91580857"
 ARENA_PRODUCTS = {
     'elementwise.dp.cpp': [56917, 'bbe8ca9c853e78f0bcfc625c0c7d51ffa27584b06509037ba804af6a7e87eeae'],
@@ -43,6 +59,15 @@ ARENA_PRODUCTS = {
 
 
 def verify():
+    if BRIDGE is not None:
+        check(ARENA in ("short","short_time"),"bridge scope")
+        git(ROOT,"merge-base","--is-ancestor",BRIDGE_REV,sys.argv[1])
+        for name in ("bridge.inc","build.py","spans.hpp"):
+            path=HERE/"row_pp"/name
+            check(git(ROOT,"show",BRIDGE_REV+":"+str(path.relative_to(ROOT)))==path.read_bytes(),name)
+        from row_pp.build import render
+        check(route.manifest(Path(BRIDGE))==BRIDGE_PRODUCTS and
+              (Path(BRIDGE)/"sweep.cpp").read_text()==render(),"bridge manifest")
     if ARENA is None:
         context.verify()
     else:
@@ -65,7 +90,7 @@ def verify():
 
 def options():
     args, child = context.options(route.WORK, route.CONTEXT)
-    args[0] = route.WORK / "strata"
+    args[0] = (Path(BRIDGE) if BRIDGE else route.WORK) / "strata"
     # Same DFlash2 setting as the row-v1 multi-request path in mixed.py.
     args[args.index("--draft-conf")+1] = "0.4"
     at = args.index("--adapt-every")
@@ -105,7 +130,17 @@ def exchange(proc, ids, limit, stop):
     raise RuntimeError("missing request boundary")
 
 
-def turn(session, label, ids, limit, resume, stop=None):
+def bridge_report(log, rows, on, loan):
+    kept,base,peak,bounded,extra=LAYOUTS[rows]
+    check(int(loan)==1442-kept,"bridge loan")
+    reports=re.findall(rb"^ROWBRIDGE (\d+) (\d+)$",log,re.M)
+    check(reports==([(b"1",str(extra).encode())] if on else []),"bridge coverage")
+    spans=[tuple(map(int,x)) for x in re.findall(rb"^ROWPPARENA (\d+) (\d+) (\d+)$",log,re.M)]
+    expected=(1,bounded,19) if on else (int(peak<=19),base,peak)
+    check(spans==[expected],("bridge spans",spans))
+
+
+def turn(session, label, ids, limit, resume, stop=None, bridge=False):
     lines, out = exchange(session.proc, ids, limit, stop)
     check(session.log.tell()<64<<20, "log limit")
     log = session.frame()
@@ -199,10 +234,12 @@ def turn(session, label, ids, limit, resume, stop=None):
             check(visits==[(b"0", str(rows).encode(), b"verify" if verify_only else b"layer")],
                   "short dispatch")
             if not verify_only:
-                tc = 1 << ((rows-1).bit_length()-1)
+                tc = min(2048,1 << ((rows-1).bit_length()-1))
                 expected = f"Q4 prefill calls=1 begin=0 count={rows} route=layer width={rows} chunk={tc} "
                 check(copies==1 and owners==[(1442-int(plan[0]),0)] and expected.encode() in log,
                       "short layer loan")
+                if BRIDGE:
+                    bridge_report(log,rows,bridge,plan[0])
         if ARENA=="wide":
             print(label,"prefill segments",visits,flush=True)
             check(visits==[(b"0",b"32764",b"layer"),(b"32764",b"32768",b"verify")],
@@ -243,6 +280,13 @@ def turn(session, label, ids, limit, resume, stop=None):
     fields = dict(entry.split(b"=",1) for entry in row.split()[1:])
     state = tuple(fields[k] for k in (b"gdn",b"ple",b"tail",b"pooled",b"kv",b"ple_prev"))
     print(label,"target",b" ".join(state),flush=True)
+    if BRIDGE:
+        rows=len(ids)-1
+        sha=hashlib.sha256(",".join(map(str,out)).encode()).hexdigest()
+        if rows in PRIOR_LAYER:
+            check((sha[:12],b" ".join(state).decode())==PRIOR_LAYER[rows],"previous layer reference")
+        else:
+            check(rows==8192 and sha.startswith("b199d199f096d05e"),"direct control")
     if ARENA=="short_lp":
         records = [line.split()[1:] for line in lines if line.startswith(b"LP ")]
         expected = ("4df8e9bd77edb8ea132f8eae4dd1fd9a6315aadabf23d52c40240140b3c8f6b5" if label=="512"
@@ -262,7 +306,7 @@ def turn(session, label, ids, limit, resume, stop=None):
     return out, (state,layers)
 
 
-def short_time(session, arm, initial):
+def short_time(session, arm, initial, bridge):
     outputs = []
     for i, rows in enumerate((1550, 513, 1024, 2048)):
         ids = initial[:rows+1]
@@ -280,6 +324,8 @@ def short_time(session, arm, initial):
               [(b"0",str(rows).encode(),kind)], "short routing")
         (loan, refill), = re.findall(rb"^Q4 prefill calls=.* slots=(\d+) capacity=\d+ refilled=(\d+)$",log,re.M)
         check(loan==refill and (int(loan)>0)==(kind==b"layer"), "short refill")
+        if BRIDGE:
+            bridge_report(log,rows,bridge,loan)
         clocks = re.findall(rb"^ROWPROCESS (pp|refill|gap|tg) (\d+) (\d+) (\d+) \d+ \d+$",log,re.M)
         check([v[0] for v in clocks]==[b"pp",b"refill",b"gap",b"tg"] and
               abs(sum(int(v[1]) for v in clocks[:2])/1000-float(done[3]))<1, "PP clocks")
@@ -309,13 +355,24 @@ def run():
     check(len(root)==32769,"STOP fixture including initial ID")
     initial = list(map(int,route.request().splitlines()[0].split()[-1].split(b",")))
     check(len(initial)==32769,"summary fixture")
+    if BRIDGE and ARENA=="short":
+        check(248045 not in initial[1:8193],"turn split")
+        for rows in LAYOUTS:
+            print("bridge rows",rows,flush=True)
+            a,b = [exercise(paths,baseline,initial[:rows+1],root,screen="512",bridge=on)
+                   for on in (False,True)]
+            check(a==b,"bridge output or state drift")
+        print("ROW BRIDGE PASS",flush=True)
+        return
     if ARENA=="short_time":
         check(248045 not in initial[1:2050],"unexpected turn")
         previous={}
-        for arm in ("2048","512","512","2048"):
-            result=exercise(paths,baseline,initial,root,screen=arm)
+        for step,arm in enumerate(("2048","512","512","2048")):
+            on = bool(BRIDGE and step in (1,2))
+            print("bridge enabled",on,flush=True)
+            result=exercise(paths,baseline,initial,root,screen="512" if BRIDGE else arm,bridge=on)
             check(result[0]==[248044],"pilot output")
-            check(previous.setdefault(arm,result)==result,"repeatability")
+            check(previous.setdefault("512" if BRIDGE else arm,result)==result,"repeatability")
         print("ROW SHORT TIMING PASS",flush=True)
         return
     if ARENA=="short_lp":
@@ -372,8 +429,10 @@ def run():
     print("ROW SERVICE PASS",flush=True)
 
 
-def exercise(paths, baseline, initial, root, fingerprint=None,screen=None):
+def exercise(paths, baseline, initial, root, fingerprint=None,screen=None,bridge=False):
     args, child = options()
+    if BRIDGE:
+        child["STRATA_ROW_PP_BRIDGE"]=str(int(bridge))
     if ARENA:
         child["STRATA_ROW_PP_ARENA"]="0" if screen=="staged" else "1"
     if ARENA in ("short","short_lp","short_time"):
@@ -419,9 +478,9 @@ def exercise(paths, baseline, initial, root, fingerprint=None,screen=None):
                 env=Path(f"/proc/{proc.pid}/environ").read_bytes().split(b"\0")
                 check(("STRATA_QWEN4_PREFILL_GDN="+screen[-1]).encode() in env,"GDN selection")
             if ARENA=="short_time":
-                result=short_time(session,screen,initial)
+                result=short_time(session,screen,initial,bridge)
             elif screen:
-                result=turn(session,screen,initial,2,0)
+                result=turn(session,screen,initial,2,0,bridge=bridge)
             elif fingerprint is not None:
                 lines, result = exchange(proc, initial[:4097], 2, None)
                 frame = session.frame()

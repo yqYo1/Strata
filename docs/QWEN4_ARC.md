@@ -45962,3 +45962,12 @@ before considering adoption.
 Separate ordinary survey compile-compcert reward 1, 1686.319 s,
 43 requests, 445785/454617 reused, 8832 read at 103.63 tokens/s,
 16084 generated at 57.51, 9271/12003 accepted. 5 points after 12.
+
+05e4f7efc3 built /tmp/strata-row-bridge-ia7jeoky. Three products
+pinned individually in row_service.py. Use STRATA_ROW_BRIDGE_DIR
+for both short and short_time in that order with the original
+STRATA_ROW_OBSERVER as the verified link reference. In the audit,
+recheck original hashes at available precision, require all target
+fields and layer hashes equal across the pair and check the full
+direct path at 8192. In short_time use the same distinct first IDs as
+the earlier diagnostic and require every output pair equal.
