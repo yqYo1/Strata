@@ -45361,3 +45361,51 @@ and no reproducible TG loss. Mixed directions require new repetition
 plan. No adoption without the independent three-task session, joint
 quality and phase gates. This screen measures PCIe preparation bypass
 at W8192. The long model targets remain PP >2500 and TG >150.
+
+#### Public W8192 results 13b0b7c37c
+
+Unbound row-v1, 5c9d232d60, bfa1c3ca3e4c8a1ac8169faa6eee2978d77a136842cf3a97bba0a5fd29efffce.
+G25 HTTP with 09 and length markers f49bc9ce6b36dd581e5dbaceab467d0d62df9b8718eaf8dc6b340bd1abbd1419.
+DFlash2 Q4_0 cap 8 conf 0.4, automatic exchange, 1442 slots,
+NVFP4 20480 resident, context 1048576. All eight independent cold
+requests used cache 2, zero reused, GEN 1015799 on 32769 prompt IDs,
+separate 262144/131072 caps and one native pass. All completed naturally.
+B had four direct sweeps with 529 runs and peak 19, A had none.
+Native and API generated counts matched. Per task, identical SHA256
+of streamed UTF-8 thought and answer and identical draft counts.
+
+    task generated thinking accepted/offered thought answer
+    summary 2075 60 1170/1917 f615515d62155dceefcb2eee95d93155c243ddd42e209ef2d000bb28f5711b68 52a9dcff5fae98d102b8d47afc7a10f2d3f36bf816caccff77f7291718e8aa1b
+    ja 2246 608 1224/2002 faef15ed79d364a05167f37976d95819dbcac211c4d61ee7e3cadb26de5ac140 c3843f634e4f6366e342ff30b65111f821c4147d2d861de7d6197881fd92308e
+
+Per phase clock fields are wall/user/system microseconds and voluntary
+and involuntary switches. PP speed includes refill. TTFT includes thinking.
+
+    sample pp_ms pp_tps ttft_s tg_ms tg_tps client_s pp refill gap tg read_ns
+    summary-A0 35157.3 932.068 35.272695 33659.9 61.646 68.898464 35157327/25612412/9427918/1337/74765 3/3/1/0/0 104/69/36/0/0 33659928/199615982/907173/1852/23102 15238
+    summary-B1 30081.7 1089.333 30.157049 33801.5 61.388 63.923667 30081675/26543150/3461652/1084/68955 2/2/1/0/0 106/77/29/0/0 33801540/200656102/762222/1762/22504 13435
+    summary-B2 30103.6 1088.541 30.179583 33686.6 61.597 63.832295 30103572/26441993/3610661/1097/68198 2/2/1/0/0 88/5088/0/0/0 33686596/199801976/813682/1761/22630 12835
+    summary-A3 35080.2 934.117 35.156254 33644.8 61.674 68.766696 35080216/25664342/9336296/1322/74820 2/2/1/0/0 84/56/28/0/0 33644845/199794427/776998/1728/22823 14569
+    ja-B4 30129.3 1087.612 30.208705 34885.7 64.382 65.057924 30129257/26368247/3568982/1131/68309 2/2/0/0/0 108/295/0/0/1 34885740/207103631/884745/1818/24992 13916
+    ja-A5 35145.4 932.384 35.232604 34919.1 64.320 70.115753 35145447/25702910/9390558/1372/74141 3/1/1/0/0 88/59/30/0/0 34919088/207318974/916127/1896/24840 13865
+    ja-A6 35126.7 932.880 35.206130 34940.7 64.280 70.112048 35126719/25750375/9273162/1329/74190 2/2/1/0/0 108/72/37/0/0 34940660/207324293/849637/1821/24786 14678
+    ja-B7 30036.2 1090.984 30.117838 34916.5 64.325 64.999046 30036161/26474086/3503540/1037/69265 2/1/0/0/0 87/63/24/0/0 34916473/207316155/870492/1824/24375 14217
+
+PP saves 5.076/4.977 s summary and 5.016/5.091 s Japanese. System CPU
+time during PP falls from 9.27–9.43 to 3.46–3.61 s. TG takes 141.6
+and 41.8 ms longer in summary and 33.4 and 24.2 ms less in Japanese.
+Summary fails the two-pair TG direction screen. Retain direct PP for
+isolated experiments, no default change. The cause of the small TG
+difference remains open. Neither workload meets the throughput targets.
+The coding session is pending its own Pi wire and pass validation.
+
+Advisor decision support #21 7d86f247, #22 f31fef7a and #23 00fa70d9,
+reviewed by post517_review. No code imported. Adjacency invalidates
+the proposed kept-count lower bound on fragmentation. Recomputed on
+profile 0e0001755c04, first 612 entries give 617 runs and peak 23.
+Reducing to 19 per layer via shortest interior gaps would duplicate 10
+experts (19394560 B) in six layers. Rebuild both offsets and misses
+if tested. Verify original resident slots separately. Prioritize W16384,
+which preserves the periodic checkpoint opportunity. W32768 dynamic
+stage sizing requires capacity guards, PLE chunk preservation and a
+solution for skipped STOP and checkpoint boundaries.
