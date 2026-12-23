@@ -45893,3 +45893,72 @@ emits libc6-dev:amd64 and libstdc++-13-dev:amd64. Correct those
 exact package names and repeat the same host gate. No hash or
 version changes. The separate short_time trial at e3cdc3ef0a
 completed using the unmodified 783b81a959 comparison inputs.
+
+#### Short timing results e3cdc3ef0a
+
+All controls passed. Columns are threshold, fresh rows excluding
+final input ID, route, PP ms including refill, refill us, user+system
+CPU us, slots refilled and generated IDs. Each 1550 is first use.
+
+    2048 1550 verify 17024.9 19 101107039 0 [248044]
+    2048 513 verify 5123.1 2 30522168 0 [6251, 1]
+    2048 1024 verify 10463.9 2 62325627 0 [697, 765]
+    2048 2048 verify 21060.7 3 125401134 0 [958, 279]
+    512 1550 layer 6534.5 246804 6493944 673 [248044]
+    512 513 layer 5892.9 220499 5912271 600 [6251, 1]
+    512 1024 layer 6293.8 226265 6306950 612 [697, 765]
+    512 2048 layer 6618.9 252138 6662475 685 [958, 279]
+    512 1550 layer 6540.7 247738 6482139 673 [248044]
+    512 513 layer 5864.9 220586 5920698 600 [6251, 1]
+    512 1024 layer 6225.3 224716 6278368 612 [697, 765]
+    512 2048 layer 6603.1 251628 6649975 685 [958, 279]
+    2048 1550 verify 16932.0 4 100678758 0 [248044]
+    2048 513 verify 5137.6 3 30605902 0 [6251, 1]
+    2048 1024 verify 10517.4 2 62574723 0 [697, 765]
+    2048 2048 verify 21110.2 2 125656278 0 [958, 279]
+
+Both pairs improved at 1024, 1550 and 2048, both lost at 513.
+Retain verify at the low end. The changed first IDs make these
+subsequent probes different from the audited prefixes above. Preserve
+the unresolved distribution change. No default selection yet.
+
+e5fb38a1c6 host gate passed with UBSan, all 10283 layouts and exact
+agreement on current run counts. Temporary 57280 B product SHA256
+e116d11a6492463873346048131d9528abd87af98fe5348a9ab673cf6537d0f5
+retired after the test. Kept, original spans/peak, new spans, extra
+experts and bytes requested from host across 40 layers:
+
+    516 529 19 529 0 0
+    612 617 23 607 10 19394560
+    661 660 23 647 13 25212928
+    757 738 26 688 50 96972800
+    769 749 26 695 54 104730624
+    830 801 26 722 79 152954880
+    842 808 26 726 82 158511104
+
+#### Direct arena bridge comparison
+
+PP only. Recompile the private sweep.cpp from 5c9d232d60 with
+bench/sycl/row_pp/build.py and the checked PP planner in bind_cache.
+No change to shared headers, class definitions or compile macros.
+All other objects and link order from the original arena build.
+Use the verified 19-product 7fztcr0e directory as both link input
+and unmodified reference. Preserve the older 6e6366ec89 physical
+context fallback for regression/restore. Temporary third generation
+only for the comparison below. Retire the candidate after comparison
+or replace the PP reference on qualification, before any further
+candidate build. No changes to the current launch defaults.
+
+Pin all three products before execution. Compare bridge off and on
+with the same binary at threshold 512, audited 1550, 513, 1024,
+2048, 2049 and 8192 rows. Validate every slot's bytes including
+bypassed residents, observed span counts, exact state, emitted IDs,
+full loan return and previous unmodified route hashes where available.
+Stop on first failure. If passed use short_time ABBA holding 512
+fixed for bridge off/on. Require both pairs faster by length and
+unchanged outputs. Validate auto swap/STOP/reloan and full context
+before considering adoption.
+
+Separate ordinary survey compile-compcert reward 1, 1686.319 s,
+43 requests, 445785/454617 reused, 8832 read at 103.63 tokens/s,
+16084 generated at 57.51, 9271/12003 accepted. 5 points after 12.
