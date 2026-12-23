@@ -46457,3 +46457,64 @@ many positions. Investigate 2018-slot short reads and repeated
 loans before changing the 1M default. Retain ia7jeoky and the 16
 shared link inputs for those checks, rcgxe82_ for physical FILL.
 No additional build created here.
+
+#### 2018-slot cancellation and cache admission
+
+Use 05e4f7efc3 e0b68328 with the checked 16 arena inputs, bridge
+on, row_service.py replay, budget 1984 and cache 2 at 1M. Same
+DFlash2 and auto placement controls as 450f3680ad. Run
+STRATA_ROW_REPLAY_WIDTH=8192 once then 16384 once. First isolates
+the increased slots and must reproduce the original eight branch
+IDs by digest. Second checks the combined HTTP candidate including
+GDN2 and extends only the interrupted request to 49153 IDs so
+there is an additional window after the cancellation point.
+No speed claim. Keep the two-process reference in each case.
+Require actual 2018 fill, >=1152 MiB free, cold STRP geometry,
+byte checks for every completed sweep including bypassed slots,
+bounded replacement lengths, ownership bijection, exact loan returns,
+published cross-layer swaps, continuation bridging, both STOP types,
+checkpoint reuse 16384 and exact recovery vs fresh (IDs, six fields,
+30 GDN hashes). Stop on first failure. The engine checks kept
+copies and reloaded slabs, not every post-refill slot byte. No
+speed adoption or 1M deep replay claim.
+
+3a8cfb759c passed both runs. Four boots filled 2018/2018 with
+1227 MiB free. Each initial request read 32769, generated 128
+(78/151), published 12 tables, selected 192 replacements (180
+cross-layer). Continuation reused 32896, 111 changed owners, STOP
+at 37 (27/39), 32 selected (29 cross). PP STOP at 16384 with
+zero output. Below are per-window requested bytes, including
+the bridge subset. Every loan returned in full.
+
+    width phase       windows loan changed sent         bridge
+     8192 initial/ref 4/3      930       0 17924911104 479096832
+    16384 initial/ref 2/2     1124       0 18027282432 211767296
+     both continuation  1      833     111 17884444672 624660480
+     8192 interrupted   2      930     124 17936285696 490471424
+    16384 interrupted   1     1124     102 18042535936 227020800
+     both recovery      1      930     124 17936285696 490471424
+
+Both branches resumed 16384 and read 8193 vs cold 24577. All
+four outputs 5/5 accepted, same eight IDs (SHA256
+0cab92d157ca5e1560baf66df5b1c358fb7a708f8b70903811fa34e43a0c5677),
+30 layer checks matched within each pair. Common target at 24584
+
+    761950b2fe61d27b 49e3a9bda47715a5 0f38f67878761fcd 20e80dd6ba319bbe d3d88308483a1918 476,47833
+
+Separate Q4_K_M idle survey distribution-search reward 1, 199.942414 s,
+six requests, 43086 input, 40764 reused, 2322 read in 12380.5 ms,
+7241 output in 121143.1 ms, 4303/5272 accepted.
+
+#### 2018-slot deep placement check
+
+Same executable, overlay and admission as above. Repeat the
+3ab60d7cac public deep restore sequence once at 32768, 262144,
+1048576 in order, stopping on any failure. Set REPLAY_WIDTH 8192
+in deep mode and keep original GDN path to isolate placement.
+Require exact STRP-derived bytes and spans including the unmerged
+staged control, no changed owners before each sweep, admission,
+copy and refill checks, snapshot identity, committed positions,
+eight tail IDs and full state agreement across all three restores.
+Compare prior IDs and target fingerprints for placement drift before
+advancing. Retain existing watchdogs, temporary file cleanup and
+deadlines. Diagnostic only. Keep both generations for this check.
