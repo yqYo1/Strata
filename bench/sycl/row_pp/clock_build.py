@@ -31,7 +31,7 @@ def render():
             throw std::runtime_error("PP clock route");""")
     inject("auto lm_experts = [&](int64_t l) -> bool {","            qc.host(QC::route_copy);")
     old="                !restore.queues.compute_ready()) {"
-    check(text.count(old)==2,"queue waits")
+    check(text.count(old)==1 and text.count("!restore.queues.compute_ready()")==2,"queue waits")
     text=text.replace(old,"                ([&]{ qc.mark(QC::routing); qc.host(QC::route_wait); return !restore.queues.compute_ready(); })()) {",1)
     inject("// The routing wait also completed all input copies on cs.","            qc.host(QC::sort);")
     start="                row_prefill_trial::begin(*row_trial, int(l), m.lm.x_ffn_h);"

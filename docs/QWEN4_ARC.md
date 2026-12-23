@@ -46763,3 +46763,8 @@ and 10 QSA per chunk. Validate control tag estimate under 0.5%
 and mean absolute paired PP difference under 2% before attribution.
 Do not add queue intervals to CPU or infer device idle from gaps.
 Report outside-window PP separately, compare process vs thread.
+
+b568419490 rejected before compilation. Both drains exist but
+only one follows the routing OR chain, the other starts an if.
+Require exactly that distinction in the renderer. Empty build
+directory removed. Same plan, no model execution.
