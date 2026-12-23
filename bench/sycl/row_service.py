@@ -1,4 +1,5 @@
 """Exercise the ordinary row-v1 worker across cache loans and STOP. No timing gate."""
+import array
 import fcntl
 import hashlib
 import json
@@ -72,7 +73,7 @@ def verify():
         context.verify()
     else:
         entry = HERE/"row_http.py" if ARENA in ("http","probe","edge","pin","long","coding") else Path(__file__)
-        check(ARENA in ("short_dist","short_time","short_lp","short","gdn","wide","screen","replay","http","probe","edge","pin","long","coding") and ARENA_PRODUCTS and
+        check(ARENA in ("short_state","short_dist","short_time","short_lp","short","gdn","wide","screen","replay","http","probe","edge","pin","long","coding") and ARENA_PRODUCTS and
               "STRATA_ROW_SERVICE_SMOKE" not in os.environ and Path(sys.argv[0]).resolve()==entry.resolve(),
               "unverified arena worker")
         route.inputs()
@@ -138,12 +139,12 @@ def exchange(proc, ids, limit, stop):
         proc.stdin.flush()
 
     lp = "logprobs=20 " if ARENA=="short_lp" else ""
-    if ARENA=="short_dist":
+    if ARENA in ("short_dist","short_state"):
         lp = "logprobs=1 allowed="+",".join(map(str,range(VOCAB)))+" "
     command(f"GEN {limit} temperature=0 " + lp + ",".join(map(str, ids)))
     lines, out, sent = [], [], False
     for line in proc.stdout:
-        bound = 8<<20 if ARENA=="short_dist" and line.startswith(b"LP ") else 1<<20
+        bound = 8<<20 if ARENA in ("short_dist","short_state") and line.startswith(b"LP ") else 1<<20
         check(len(lines)<100000 and 0<len(line)<bound, "protocol bound")
         if line == b"ROWEND\n":
             check(sent == bool(stop), "STOP not exercised")
@@ -242,14 +243,14 @@ def turn(session, label, ids, limit, resume, stop=None, bridge=False):
     check(int(done[2])==len(ids) and int(done[8])==resume, "prompt")
     for field in (b"REUSED",b"RESUME"):
         check([int(s.split()[1]) for s in lines if s.startswith(field+b" ")]==[resume],field)
-    verify_only = ARENA in ("short","short_lp","short_dist") and (label=="forced" or len(ids)-1 <= int(label.split("/")[0]))
+    verify_only = ARENA in ("short","short_lp","short_dist","short_state") and (label=="forced" or len(ids)-1 <= int(label.split("/")[0]))
     check(plan[0]==plan[1] and (int(plan[0])==0 if verify_only else int(plan[0])>0), "loan return")
     check(copies==len(owners) and (copies==0 if verify_only else copies>0), "expert bytes")
     check(all(row==(b"10240",b"1442") for row in tables), "publication")
     check(all(0<=changed<=first<=1442 for first,changed in owners), "owners")
     if stop:
         check(done[5]==b"cancel" and len(out)<limit, "cancellation")
-    elif ARENA in ("gdn","short","short_lp","short_dist"):
+    elif ARENA in ("gdn","short","short_lp","short_dist","short_state"):
         eos={248044,248046}
         check(limit==2 and out and not eos.intersection(out[:-1]) and
               ((done[5]==b"length" and len(out)==limit and out[-1] not in eos) or
@@ -269,13 +270,13 @@ def turn(session, label, ids, limit, resume, stop=None, bridge=False):
         check(int(done[14])+resume==len(ids), "read")
         check(extent==[str(len(ids)+len(out)-1).encode()], "decode commit extent")
         visits = re.findall(rb"^ROWREAD (\d+) (\d+) (\w+)$",log,re.M)
-        if ARENA in ("short","short_lp","short_dist"):
+        if ARENA in ("short","short_lp","short_dist","short_state"):
             rows = len(ids)-1
             check(visits==[(b"0", str(rows).encode(), b"verify" if verify_only else b"layer")],
                   "short dispatch")
             if not verify_only:
                 tc = min(2048,1 << ((rows-1).bit_length()-1))
-                if ARENA=="short_dist":
+                if ARENA in ("short_dist","short_state"):
                     tc = int(label.split("/")[1])
                 expected = f"Q4 prefill calls=1 begin=0 count={rows} route=layer width={rows} chunk={tc} "
                 check(copies==1 and owners==[(1442-int(plan[0]),0)] and expected.encode() in log,
@@ -329,7 +330,7 @@ def turn(session, label, ids, limit, resume, stop=None, bridge=False):
             check((sha[:12],b" ".join(state).decode())==PRIOR_LAYER[rows],"previous layer reference")
         else:
             check(rows==8192 and sha.startswith("b199d199f096d05e"),"direct control")
-    if ARENA=="short_dist":
+    if ARENA in ("short_dist","short_state"):
         records = [line for line in lines if line.startswith(b"LP ")]
         check(len(out)==len(records)==2,"LP outputs")
         for token,line in zip(out,records):
@@ -396,6 +397,44 @@ def assets():
     return paths, baseline
 
 
+def state_probe(paths,baseline,initial,root):
+    # First verifier call follows the layer sweep, before consuming ID 2049.
+    refs={"512/1024":"cc8aae658c0fb75fc0a4e176729815a96cf8a3b6d27c887f67b297aa5717fc2f",
+          "512/512":"2a87894faed4011ca020dc513af592b96a4d3f1e6611ed908a586cfb7ee1bb1f"}
+    rec=128*128*32
+    size=rec+8192*3
+    states=[]
+    for arm,sha in refs.items():
+        with tempfile.TemporaryDirectory(prefix="row-gdn-") as folder:
+            work=Path(folder)
+            _,_,_,records=exercise(paths,baseline,initial[:2049],root,screen=arm,dump=work)
+            check(hashlib.sha256(records[0]).hexdigest()==sha,"state observer affected first LP")
+            hashes=re.findall(r"^0 gdn (\d+) ([a-f0-9]{16})$",(work/"hashes").read_text(),re.M)
+            check([int(i) for i,_ in hashes]==list(range(30)),"window zero")
+            fields=[]
+            for i,expected in hashes[:4]:
+                raw=(work/f"before_gdn{i}.bin").read_bytes()
+                check(len(raw)==size*4,"GDN dimensions")
+                h=1469598103934665603
+                for byte in raw:
+                    h=((h^byte)*1099511628211)&0xffffffffffffffff
+                check(f"{h:016x}"==expected,"GDN checksum")
+                x=array.array("f",raw)
+                check(len(x)==size and all(map(math.isfinite,x)),"GDN data")
+                fields.append(x)
+            states.append(fields)
+            print("GDN first hashes",arm,hashes[:4],flush=True)
+    for i,(x,y) in enumerate(zip(*states)):
+        for name,region in (("recurrent",slice(None,rec)),("conv",slice(rec,None))):
+            a,b=x[region],y[region]
+            norm=math.hypot(*a)
+            check(norm>0 and any(b),"empty state")
+            diff=[abs(u-v) for u,v in zip(a,b)]
+            print("GDN difference",i,name,sum(d>0 for d in diff),len(a),
+                  max(diff),math.hypot(*diff)/norm,flush=True)
+    print("ROW STATE PASS",flush=True)
+
+
 def run():
     verify()
     paths, baseline = assets()
@@ -403,6 +442,8 @@ def run():
     check(len(root)==32769,"STOP fixture including initial ID")
     initial = list(map(int,route.request().splitlines()[0].split()[-1].split(b",")))
     check(len(initial)==32769,"summary fixture")
+    if ARENA=="short_state":
+        return state_probe(paths,baseline,initial,root)
     if ARENA=="short_dist":
         check(248045 not in initial[1:2050],"unexpected turn")
         results={}
@@ -503,14 +544,17 @@ def run():
     print("ROW SERVICE PASS",flush=True)
 
 
-def exercise(paths, baseline, initial, root, fingerprint=None,screen=None,bridge=False):
+def exercise(paths, baseline, initial, root, fingerprint=None,screen=None,bridge=False,dump=None):
     args, child = options()
+    if ARENA=="short_state":
+        check(dump and not any(dump.iterdir()),"private state output")
+        child.update(STRATA_STATE_HASH_FILE=str(dump/"hashes"),STRATA_STATE_DUMP=str(dump/"before"))
     if BRIDGE:
         bridge = bridge or ARENA=="replay"
         child["STRATA_ROW_PP_BRIDGE"]=str(int(bridge))
     if ARENA:
         child["STRATA_ROW_PP_ARENA"]="0" if screen=="staged" else "1"
-    if ARENA=="short_dist":
+    if ARENA in ("short_dist","short_state"):
         check(screen in ("2048","512/1024","512/512"),"distribution arm")
         args[args.index("--prefill")+1]=screen.split("/")[0]
         child.update(STRATA_QWEN4_LM_MAX_W="16384",STRATA_QWEN4_PREFILL_GDN="2",

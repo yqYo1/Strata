@@ -46059,3 +46059,29 @@ narrow the discrepancy to route differences not explained by this
 split. Any shape drift needs separate investigation. One position
 does not qualify quality, identify the correct route or substitute
 for teacher evaluation. No timing or adoption decision.
+
+2ce985a7ea ROW DISTRIBUTION PASS, repeat LP bytes and state exact.
+Observed ID 958 followed the prefix in the input file. First output
+pairs and log probability of 958 at position 2049 (zero based)
+were verify [14,26189] -6.316787, layer TC1024 [381,1916] -5.566078,
+layer TC512 [635,18987] -5.806714. KL forward/reverse, JS, TV:
+
+    distance 2048 512/1024 (0.32881418660146483, 0.3119839516709479, 0.07448047471158212, 0.3086697293868613) GDN changed 30
+    distance 2048 512/512 (0.39217358206174846, 0.281027656670131, 0.07396206049130494, 0.27521445720511517) GDN changed 30
+    distance 512/1024 512/512 (0.15572696356187765, 0.16497502247709636, 0.038711692789461113, 0.2305789513598246) GDN changed 30
+
+The same algorithm at two subchunk sizes already differs. This
+does not identify the more accurate route. Next short_state uses
+the same two layer cases TC1024 then TC512 once each. Require
+identical first distribution SHA to the previous trial and validate
+the four temporary FP32 files against window zero FNV and geometry.
+Compare 524288 recurrent and 24576 convolution elements per GDN
+ordinal before generation by changed count, max absolute and relative
+L2 against TC1024. Stop on failure and delete temporary dumps on
+scope exit. A convolution difference at ordinal zero already implicates
+the input projection or earlier work, independently of recurrence.
+No threshold change.
+
+Ordinary Q4_K_M configure-git-webserver reward 1 after 220.541 s,
+10 requests, 27713/30154 reused, 2441 read in 14892.1 ms, 2257
+generated in 42213.3 ms, draft 1229/1676. Six points after 13.
