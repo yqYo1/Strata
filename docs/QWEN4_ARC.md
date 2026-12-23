@@ -46262,3 +46262,20 @@ Select 1984 for admission testing. It adds 576 decode slots and saves
 881348608 requested bytes per PP window, but more than doubles the
 number of copy spans. Verify the free space, actual cold owner map,
 copy counts, refill and output before comparing clean throughput.
+
+#### Cold HTTP admission pilot
+
+Run the 7177f49c51 Summary B1 diagnostic once each on the original
+arena 5c9d232d60 at 1420, bridge 05e4f7efc3 enabled at 1420, then
+the same bridge at 1984. Use row_http.py with the above executable
+pins, /usr/bin/python3 -IB, LONG_ARM=1, LONG_WIDTH=16384,
+LONG_GDN=2, LONG_TASK=summary, LONG_DECODE=1, LONG_BUDGET as
+listed (all STRATA_ROW_). Fresh process each, 64 MiB log cap,
+same effective settings and one pass gates. Stop at first fault,
+controller failure, admission below 1152 MiB free, placement mismatch,
+or disagreement in thought or answer SHA, finish, usage or draft
+counts. Verify the actual profile fill, workspace loan, two sweeps,
+transfer volume, refill and cold rank predictions. These counters
+check aggregate placement. They do not independently read each owner.
+If successful compare clean PP and TG separately in a later series.
+No speed selection on these three diagnostic samples.

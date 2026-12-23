@@ -35,9 +35,18 @@ TASK=os.environ.get("STRATA_ROW_LONG_TASK")
 WIDTH=os.environ.get("STRATA_ROW_LONG_WIDTH","8192")
 GDN=os.environ.get("STRATA_ROW_LONG_GDN")
 DECODE=os.environ.get("STRATA_ROW_LONG_DECODE")
+BUDGET=os.environ.get("STRATA_ROW_LONG_BUDGET")
 
 
 def verify():
+    if BUDGET is not None or (LONG and service.BRIDGE):
+        check(LONG and ARM=="1" and WIDTH=="16384" and GDN=="2" and
+              BUDGET in ("1420","1984") and (service.BRIDGE or BUDGET=="1420"),"placement scope")
+        path=HERE/"row_pp/residency.py"
+        check(git(ROOT,"show",f"{sys.argv[1]}:{path.relative_to(ROOT)}")==path.read_bytes(),path)
+        from row_pp.residency import ColdProfile
+        ColdProfile(SOURCE/"terminal/data/qwen4_strp_ranks.bin")
+
     if LONG:
         if DECODE is not None:
             check(DECODE=="1" and GDN in ("0","2"),"decode profile")
@@ -69,6 +78,13 @@ def setup(tmp, key):
     args, child = service.options()
     if service.ARENA:
         child["STRATA_ROW_PP_ARENA"]="1"
+    if BUDGET:
+        index=args.index("--expert-cache")+1
+        check(args[index]=="1420" and args[args.index("--expert-profile")+1]==
+              SOURCE/"terminal/data/qwen4_strp_ranks.bin","placement arguments")
+        args[index]=BUDGET
+        if service.BRIDGE:
+            child["STRATA_ROW_PP_BRIDGE"]="1"
     if LONG or CODING:
         child.update(STRATA_ROW_PP_ARENA=ARM,STRATA_ROW_PROCESS_CPU="1",
                      STRATA_QWEN4_LM_MAX_W=WIDTH)
@@ -306,7 +322,12 @@ def run():
                     expected=[(b"1",b"529",b"19")]*(4 if ARM=="1" else 0)
                     if WIDTH=="16384":
                         expected=[(b"1",b"351",b"17")]*2
-                    check(runs==expected,"long windows")
+                    if BUDGET:
+                        from row_pp.residency import audit_http
+                        audit_http(SOURCE/"terminal/data/qwen4_strp_ranks.bin",
+                                   int(BUDGET),bool(service.BRIDGE),data,runs)
+                    else:
+                        check(runs==expected,"long windows")
                     row_long.reconcile(data,row,check)
                     if DECODE:
                         row_long.decode_report(data,row,check)
@@ -323,7 +344,7 @@ def run():
                 with Path(cfg["log"]).open("rb") as stream:
                     tail+=os.pread(stream.fileno(),16384,max(0,os.fstat(stream.fileno()).st_size-16384))
             for line in tail.splitlines():
-                if re.match(rb"^(ROWPPARENA |ROWSWEEP |Q4 prefill calls=|ROWPROCESS |strata serve: prompt |strata serve: watchdog)",line):
+                if re.match(rb"^(ROWPPARENA |ROWBRIDGE |ROWSWEEP |Q4 loan |strata generate: pre-filled |strata serve: [0-9]+ MiB of VRAM |Q4 prefill calls=|ROWPROCESS |strata serve: prompt |strata serve: watchdog)",line):
                     print(line[:250],flush=True)
             raise
         finally:

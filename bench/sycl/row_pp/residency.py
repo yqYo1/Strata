@@ -70,6 +70,33 @@ class ColdProfile:
         return expected
 
 
+def audit_http(path, budget, bridge, data, runs):
+    import re
+    profile = ColdProfile(path)
+    slots = profile.slots(budget)
+
+    def records(pattern):
+        return [tuple(map(int, row)) for row in re.findall(pattern, data, re.M)]
+
+    filled, = records(rb"pre-filled (\d+) of (\d+) slots from the profile")
+    free, = re.findall(rb"(\d+) MiB of VRAM free with everything loaded", data)
+    boundary, = records(rb"^Q4 loan first=(\d+) end=(\d+) slots=(\d+) bytes=(\d+) need=(\d+)$")
+    reports = records(rb"^ROWBRIDGE (\d+) (\d+)$")
+    traffic = records(rb"^ROWSWEEP mode=5 layers=40 sent=(\d+) reused=(\d+) allocated=\d+ valid=1$")
+    refill, = records(rb"^Q4 prefill calls=1 begin=0 count=32768 route=layer width=16384 "
+                      rb"chunk=2048 slots=(\d+) capacity=(\d+) refilled=(\d+)$")
+    print("cold", budget, filled, int(free), boundary, reports, traffic, refill, flush=True)
+    require(filled == (slots, slots) and int(free) >= 1152, "cold admission")
+    require(len(runs) == 2, "two cold windows")
+    if not bridge:
+        require(not reports and budget == 1420, "original control")
+        # This executable has no bridge. Its predicted extra must be zero.
+        reports = [(1, 0)] * len(runs)
+    spans = [tuple(map(int, r)) for r in runs]
+    plan = profile.audit(budget, boundary, reports, spans, traffic)
+    require(refill == (plan["loan"], plan["capacity"], plan["loan"]), "refill")
+
+
 def screen():
     import fcntl
     from pathlib import Path
