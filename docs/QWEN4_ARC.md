@@ -49043,3 +49043,11 @@ is within 2% and the same costly groups recur. Report width
 and layer breakdowns separately. No throughput or GPU
 saturation conclusion. Retire after interpretation unless a
 specific follow-up on this build is needed.
+
+d867219f5e stopped on arm three (TG ms 30703, 30586.9,
+30584.2). Missing KV line after successful response.
+DONE at generated line 14198 precedes the KV counter readback
+and report at 14362-14366. Wait for a complete line up to
+five seconds outside client timing and retain all original
+checks. Repeat 0/1/1/0 from scratch on the same build. No
+partial attribution carried over.

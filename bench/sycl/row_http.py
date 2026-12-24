@@ -397,6 +397,19 @@ def run():
             data = os.pread(log.fileno(),log.tell(),0)
             if service.ARENA:
                 worker=Path(cfg["log"])
+                # DONE precedes the KV counter readback. Poll only after
+                # client timing ends, on this fresh single-request worker.
+                if DECODE:
+                    deadline=time.monotonic()+5
+                    while True:
+                        check(worker.stat().st_size+len(data)<64<<20,"worker log limit")
+                        with worker.open("rb") as f:
+                            end=f.seek(0,os.SEEK_END)
+                            last=os.pread(f.fileno(),65536,max(0,end-65536))
+                        if re.search(rb"^strata serve: KV streaming: [^\n]+\n",last,re.M):
+                            break
+                        check(proc.poll() is None and time.monotonic()<deadline,"late KV counters")
+                        time.sleep(0.01)
                 check(worker.stat().st_size+len(data)<64<<20,"worker log limit")
                 data+=worker.read_bytes()
             check(not re.search(rb"device lost|ZE_RESULT_ERROR|checksum mismatch|checkpoint .* skipped",
