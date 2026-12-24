@@ -48092,3 +48092,32 @@ to win, no higher mean C-A PP and TTFT or C-B TG. Assess original
 failure separately. No adoption from these tests. Retain bdnk2omh
 for this repeat. Review at completion. If the gate fails, identify
 the remaining phase cost before another candidate.
+
+#### Ordinary Unbound idle survey stop after mailman
+
+2026-12-24 JST, controller 32d856b6d6, G25 5c9a603db8.
+Harbor result 46c341883287886da1146d11ea82072bd2481facbe640ea986d9f284b3258c68
+reward 0 in 309.724626 s, no Harbor exception. Request 18 failed
+after 17 completed turns. Live 29732 input, 26678 reused, no
+generation, missing final read/reuse. Exclude speed. Last marker
+layer 32 from 28726 for 60 s and unchanged two seconds later.
+Previous verify 40/40 complete, five workers sleeping, no disk
+waiters or swap. Process CPU advanced 47.95 s in 48.03 s.
+Survey 22 points after 35 of 77 eligible, including failures.
+Keep pause and receipts. No repeat of the three stopped tasks.
+
+Kernel journal since Dec 23 00 UTC shows three Xe CCS resets
+(mask 1, GuC 6, state 0x289). Local reset and trial end times
+
+    gcode-to-text  12:33:26 12:33:44
+    gpt2-codegolf  13:41:44 13:42:09
+    mailman        21:30:33 21:31:00
+
+All three involved cached continuations with about 3–4K new
+tokens and the last marker in the second 2048-token subchunk.
+Timing alone cannot separate a reset during teardown from a
+cause of the stall. The marker covers several operations.
+Audit ordinary layer-major queue ordering and partial chunks,
+isolate the path and require bounded traced validation and
+fresh driver checks before resuming. Hold the independent
+row-v1 repeat pending the safety check.
