@@ -347,6 +347,8 @@ def run():
             if CODING:
                 import row_coding
                 identity=sys.argv[1][:12]
+                if service.TAIL:
+                    identity+="-tail"+service.TAIL_MODE
                 if BUDGET:
                     from row_pp.residency import ColdProfile, audit_admission
                     worker=Path(cfg["log"])
@@ -398,6 +400,8 @@ def run():
                             paired+=int(m[1])
                         print("coding BCS windows",len(sent),"paired rows",paired,flush=True)
                     row_coding.report(data,rows,trials,check)
+                    if service.TAIL:
+                        row_coding.tail_session(data,rows,service.TAIL_MODE,check)
                 elif LONG:
                     if service.TAIL:
                         service.tail_report(data,"long")

@@ -93,7 +93,7 @@ def reconcile(data, rows, check):
                 cpu[phase] = list(map(int, values))
             check(abs((cpu["pp"][0]+cpu["refill"][0])/1000-pp) <= 1 and
                   abs(cpu["tg"][0]/1000-tg) <= 1, "phase clocks")
-            passes.append(dict(read=read, generated=generated, hits=hits, offers=offers,
+            passes.append(dict(size=size, read=read, generated=generated, hits=hits, offers=offers,
                                pp=pp, tg=tg, cpu=cpu))
             cursor += 1
         for metric, field in (("engine_generated", "generated"), ("drafts_accepted", "hits"),
@@ -104,6 +104,27 @@ def reconcile(data, rows, check):
 
 
 TASKS = ("cancel-async-tasks", "log-summary-date-ranges", "regex-log")
+
+
+def tail_session(data, rows, mode, check):
+    reports = re.findall(rb"^ROWTAIL (.+)$", data, re.M)
+    passes = [p for row in rows for p in row["passes"]]
+    check(len(reports) == len(passes) > 0, "one tail record per GEN")
+    for i, (report, p) in enumerate(zip(reports, passes)):
+        arm, windows, active, size, hits, end, fill, clear = map(int, report.split())
+        check(str(arm) == mode and arm in (0, 1) and end == 130048, "coding tail mode")
+        delta = windows - (p["generated"] - p["hits"])
+        check(windows >= 0 and (delta == 0 or (delta == 1 and p["hits"] > 0)), "coding tail windows")
+        if not arm or windows <= 16:
+            check(not any((active, size, hits, fill, clear)), "unexpected tail upload")
+        elif p["size"] + p["generated"] + 8 <= end:
+            check(active == windows - 16, "missing coding tail windows")
+        if active:
+            check(0 < active <= windows - 16 and 600*1677312 <= size <= 600*1939456
+                  and hits >= 0 and fill > 0 and clear > 0, "coding tail release")
+        else:
+            check(not any((size, hits, fill, clear)), "unused tail transfer")
+        print("coding tail", i, p["size"], p["generated"], p["tg"], report, flush=True)
 
 
 def tasks(mode, check):

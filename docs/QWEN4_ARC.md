@@ -48482,3 +48482,22 @@ Using mean gross gain per active window and fill plus
 clear gives rough break-even 311 active windows here vs
 177 on summary. Neither extrapolation sets a policy.
 Keep 74adke1p for the combined Pi cost diagnostic.
+
+#### Decode index tail Pi transfer diagnostic
+
+Use the same d670ad80c9 binary and 1984 budget (2018 actual),
+BCS 2, GDN 2, QSA 5, 16384 and 1M. Run one 0 then one 1
+coding session, separate cold servers, each reusing automatic
+cache across the standard three Pi tasks with the same 262144
+and 131072 budgets. Require all existing API, process, score
+collection and dispatch checks plus one ROWTAIL per native GEN.
+Check synthetic multiple passes, accepted EOS and invalid records
+before launch. Stop on infrastructure, state or accounting failure.
+Record each reward, timing, CPU, cache and drafts plus activated
+passes, fill and clear costs and windows by length. Compare output
+work before interpreting time. Different trajectories preclude
+a paired speed claim. This is a transfer diagnostic only. Retain
+the binary for a matched short-turn follow-up if any active pass
+is shorter than 177 active windows or score falls, otherwise
+review the PP and handoff controls next. Retire raw jobs after
+preserving the compact results.

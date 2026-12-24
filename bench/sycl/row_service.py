@@ -84,7 +84,8 @@ def verify():
     if TAIL is not None or TAIL_MODE is not None:
         check(TAIL and BCS and not QK and not TC and TAIL_MODE in ("0","1","2") and
               ((ARENA=="replay" and REPLAY_WIDTH=="16384") or
-               (ARENA=="long" and TAIL_MODE!="2" and os.environ.get("STRATA_ROW_LONG_BCS")=="2" and
+               ((ARENA=="long" or (ARENA=="coding" and os.environ.get("STRATA_ROW_CODING")=="session"))
+                and TAIL_MODE!="2" and os.environ.get("STRATA_ROW_LONG_BCS")=="2" and
                 os.environ.get("STRATA_ROW_LONG_BUDGET")=="1984" and
                 "STRATA_ROW_ROPE_DIR" not in os.environ)), "index tail scope")
         from row_tg import index_tail
