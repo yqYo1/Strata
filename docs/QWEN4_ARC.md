@@ -48424,3 +48424,36 @@ Ordinary grouped merge-diff-arc-agi-task reward 1, 401.700811 s.
 19 requests, reused 164466 of 170088, 5622 read in 47824.6 ms,
 11914 generated in 200006.9 ms, 7370/8966 drafts accepted. No
 exception. Peak fresh 1775. 24 points through 39 attempts of 77.
+
+#### Decode index tail summary results
+
+0788f0d175 on d670ad80c9 74adke1p. All three serial replays
+passed. Each initial 50 windows, e44d41050f99 and six original
+fields, 0cab92d157ca after recovery. Extension, STOP, recovery
+and reference had 10/0/3/3 windows so no extra tier. Control
+inactive. Mode 2 used 13 windows, 742 extra expert groups,
+released before crossing 32848. Mode 1 used 34, 1671 groups.
+Both 1146634240 B verified by readback. Fill including audit
+501136/548800 us, release 1784/1776 us. 1227 MiB free on all.
+
+Clean cold HTTP summary A off, B on, balanced RoPE field order.
+Both keep 2018 normal slots, 894 during PP, 18027282432 B twice,
+1124 restored, same original reasoning and answer, 32769 fresh,
+2075 generated, 1170/1917. Each B activated 890 of 906 windows,
+17792 extra groups. Fill 1147420672 B in 182250/182138 us,
+clear 1782/1780 us, all included in TG.
+
+    A 17056.8 31908.9 17.136442 49.006632 17056810/13343660/3728621 3/2/1 110/73/37 31908890/189035146/873521 1304 23185 1227
+    B 17108 31159.4 17.184423 48.310317 17107990/13214949/3752792 2/1/0 106/71/37 31159366/183809479/880932 1293 23422 1227
+    B 17153.1 31145.2 17.229564 48.34212 17153148/13353942/3763998 2/1/1 86/57/29 31145243/183887672/881596 1276 23143 1227
+    A 17251.9 31882.1 17.325674 49.175364 17251944/13486536/3721109 2/2/1 85/56/29 31882132/188853374/890794 1272 23125 1227
+
+B-A TG -749.5/-736.9 ms (65.056 to 66.608 tok/s). Client total
+-696.315/-833.244 ms. Both pass. PP +51.2/-98.8 ms, first text
++47.981/-96.110 ms, direction unresolved. Independent PP replay,
+handoff, deep coverage and short-turn cost still open. No default.
+Keep 74adke1p for a Japanese 1/0/0/1 follow-up on identical
+settings, same gates including both TG and client pairs faster,
+PP separate, exact Japanese checks (2246, 608, 1224/2002,
+row_long.py reference hashes), stop at first failure. Review
+at this screen for the load threshold and combined Pi check.
