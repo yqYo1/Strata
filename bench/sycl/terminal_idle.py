@@ -6,6 +6,7 @@ import hashlib
 import json
 import os
 from pathlib import Path
+import re
 import secrets
 import signal
 import subprocess as sp
@@ -121,8 +122,13 @@ def trial(panel, task, state):
             require(time.monotonic()<deadline,"engine admission")
             time.sleep(2)
         pid, = pids
+        settings = Path("/proc",pid,"environ").read_bytes().split(b"\0")
+        for flag in (b"STRATA_QWEN4_LAYER_MAJOR=0", b"STRATA_SYCL_BMG_EXPERT_WINDOW=0",
+                     b"STRATA_QWEN4_PREFILL_REPORT=1", b"STRATA_ROPE_TABLE=1"):
+            require(settings.count(flag)==1, flag)
+        state["route_policy"] = "ordinary-2048"
         args = Path("/proc",pid,"cmdline").read_bytes().decode().split("\0")
-        for flag,value in (("--max-context","1048576"),("--prompt-cache","2"),("--kv","nvfp4"),
+        for flag,value in (("--prefill","2048"),("--max-context","1048576"),("--prompt-cache","2"),("--kv","nvfp4"),
                            ("--draft","dflash2"),("--kv-resident","20480"),("--spec","8"),("--draft-conf","0.6")):
             require(args.count(flag)==1 and args[args.index(flag)+1]==value,flag)
         require(sp.check_output(["podman","unshare","--rootless-netns","curl","-so","/dev/null",
@@ -164,6 +170,16 @@ def trial(panel, task, state):
                     h.wait(timeout=max(1,end-time.monotonic()))
             snap = sample()
             require(h.returncode==0 and snap["live"]["state"]=="idle","incomplete Harbor trial")
+        size = os.fstat(proc.route_fd).st_size
+        require(0 < size < 64<<20, "worker log size")
+        logs = os.pread(proc.route_fd, size, 0)
+        reports = re.findall(rb"Q4 prefill calls=(\d+) begin=\d+ count=(\d+) route=(\w+) width=(\d+) chunk=(\d+)", logs)
+        require(len(reports)==len(rows) and rows, "missing native PP report")
+        for row,(calls,count,route,width,chunk) in zip(rows,reports):
+            require(width==b"0" and ((int(calls)>0 and route==b"ordinary" and 0<int(chunk)<=2048
+                    and 0<int(count)<=row["prompt_read"]) or
+                    (calls==count==chunk==b"0" and route==b"none")), "unexpected PP route")
+            row["batched_tokens"] = int(count)
         result, = (HOME/"jobs"/job).glob("*/result.json")
         info = json.loads(result.read_text())
         require(info["task_name"]==name,"task mismatch")
