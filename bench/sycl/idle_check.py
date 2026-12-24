@@ -72,6 +72,8 @@ def main():
                   and trace.count(b"urEnqueueUSMMemcpy")>=16,"trace incomplete")
             return
         check(os.environ["IDLE_CHECK"]=="model","mode")
+        # Repeat only the three-request safety check after lost terminal output.
+        # Keep the original gates and emit a final receipt only after all pass.
         os.environ["STRATA_ROW_OBSERVER"]=str(STATE/"build")
         from observe import assets,request
         from panel_api import cached_config
@@ -100,6 +102,7 @@ def main():
             check(int(f[1])==1 and int(f[2])==n and int(f[8])+int(f[14])==n
                   and int(f[8])==prior and int(f[14])==n-prior
                   and f"begin={prior} count={n-prior-1} route=ordinary width=0".encode() in report,"continuation")
+        print("PASS model", rev, hashlib.sha256(wire).hexdigest(), flush=True)
 
 
 if __name__=="__main__":
