@@ -25,6 +25,7 @@ DENSE = os.environ.get("STRATA_ROW_STATE_DENSE")
 REPLAY_WIDTH = os.environ.get("STRATA_ROW_REPLAY_WIDTH")
 QK = os.environ.get("STRATA_ROW_QK_TEST")
 BCS = os.environ.get("STRATA_ROW_BCS_DIR")
+SHORT_BCS = bool(BCS and ARENA in ("short_time","short_dist"))
 BCS_REV = "4ee4f7986a97a659bc4e5311e46658146e28fef3"
 BCS_PRODUCTS = {"strata": [167437664, "1dcd2d2eee5b574fab8dc697526e848ab4a26451853f04a8115df0d271d15071"], "sweep.cpp": [21069, "7034bb8883cc777cac88cc8edf33569378433597265ced3be65340bc1b980437"], "sweep.o": [607152, "43f037a8aac43ad34c92bbcfaff7ec02fc9c10e0cae5c298c134d0c7a7245e32"]}
 BRIDGE = os.environ.get("STRATA_ROW_BRIDGE_DIR")
@@ -74,7 +75,8 @@ CONTROL_PRODUCTS = {**ARENA_PRODUCTS,
 def verify():
     if BCS is not None:
         check(BCS and BRIDGE and BCS_REV and BCS_PRODUCTS and
-              ((ARENA in ("replay","deep") and REPLAY_WIDTH and QK is None) or
+              ((SHORT_BCS and REPLAY_WIDTH=="16384" and not DENSE and not DET) or
+               (ARENA in ("replay","deep") and REPLAY_WIDTH and QK is None) or
                (ARENA=="coding" and os.environ.get("STRATA_ROW_LONG_BCS")=="2") or
                QK=="1" or (ARENA=="long" and os.environ.get("STRATA_ROW_LONG_BCS") in ("0","2"))),
               "unpinned PP BCS")
@@ -87,7 +89,7 @@ def verify():
     if QK is not None:
         check(QK=="1" and ARENA=="replay" and REPLAY_WIDTH=="16384" and BRIDGE,"QK scope")
     if REPLAY_WIDTH is not None:
-        check(BRIDGE and ((ARENA=="replay" and REPLAY_WIDTH in ("8192","16384")) or
+        check(BRIDGE and (SHORT_BCS or (ARENA=="replay" and REPLAY_WIDTH in ("8192","16384")) or
                           (ARENA=="deep" and REPLAY_WIDTH=="8192")),"placement replay scope")
         path=HERE/"row_pp/residency.py"
         check(git(ROOT,"show",f"{sys.argv[1]}:{path.relative_to(ROOT)}")==path.read_bytes(),path)
@@ -96,7 +98,7 @@ def verify():
     if ARENA=="deep":
         check(BRIDGE and os.environ.get("STRATA_ROW_EXTENT") in ("32768","262144","1048576"),
               "deep scope")
-    if BRIDGE and ARENA=="short_dist":
+    if BRIDGE and ARENA=="short_dist" and not SHORT_BCS:
         check(DENSE=="1","dense comparison only")
     if BRIDGE is not None:
         check(ARENA in ("short","short_time","short_state","short_dist","replay","deep","long","coding"),"bridge scope")
@@ -265,6 +267,31 @@ def audit_replay(label, log, plan, owners, reports, spans, done, resume, *, brid
     print("replay shape",label,boundary,count,width,traffic,flush=True)
 
 
+def short_bcs_report(log, rows, loan, mode, cold):
+    from row_pp.residency import ColdProfile, TOTAL
+    def records(pattern):
+        return [tuple(map(int,m)) for m in re.findall(pattern,log,re.M)]
+    traffic=records(rb"^ROWSWEEP mode=5 layers=40 sent=(\d+) reused=(\d+) allocated=\d+ valid=1$")
+    uploads=records(rb"^ROWUPLOAD (\d+) (\d+) (\d+)$")
+    spans=records(rb"^ROWPPARENA (\d+) (\d+) (\d+)$")
+    reports=records(rb"^ROWBRIDGE (\d+) (\d+)$")
+    qsa=records(rb"^Q4QSA mask=(\d+) check=0 rows=(\d+) select=(\d+) attn=(\d+) ")
+    if not int(loan):
+        check(not (traffic or uploads or spans or reports or qsa),"verify used layer kernels")
+        return
+    boundary,=records(rb"^Q4 loan first=(\d+) end=(\d+) slots=(\d+) bytes=(\d+) need=(\d+)$")
+    (sent,reused),=traffic
+    check(boundary[1:3]==(2018,2018) and boundary[0]+int(loan)==2018 and sent+reused==TOTAL,
+          "short placement")
+    check(uploads==[(2,40,sent) if mode==2 else (0,0,0)] and qsa==[(5,rows,10*rows,10*rows)],
+          "short BCS dispatch")
+    check(len(spans)==len(reports)==1 and spans[0][0]==reports[0][0]==1 and
+          0<spans[0][2]<=19 and reports[0][1]<=sent,"short bridge")
+    if cold:
+        ColdProfile(SOURCE/"terminal/data/qwen4_strp_ranks.bin").audit(1984,boundary,reports,spans,traffic)
+    print("short upload",mode,rows,sent,reports[0][1],spans[0],flush=True)
+
+
 def turn(session, label, ids, limit, resume, stop=None, bridge=False):
     lines, out = exchange(session.proc, ids, limit, stop)
     check(session.log.tell()<64<<20, "log limit")
@@ -391,14 +418,16 @@ def turn(session, label, ids, limit, resume, stop=None, bridge=False):
                 if ARENA in ("short_dist","short_state"):
                     tc = int(label.split("/")[1])
                 expected = f"Q4 prefill calls=1 begin=0 count={rows} route=layer width={rows} chunk={tc} "
-                check(copies==1 and owners==[(1442-int(plan[0]),0)] and expected.encode() in log,
+                check(copies==1 and owners==[(slots-int(plan[0]),0)] and expected.encode() in log,
                       "short layer loan")
                 if ARENA=="short_state":
                     expected=(757,738) if tc==1024 else (805,778)
                     check((owners[0][0],spans[0][1])==expected and spans[0][::2]==(0,26)
                           and b"ROWBRIDGE " not in log,"state comparison staging")
-                elif BRIDGE:
+                elif BRIDGE and not SHORT_BCS:
                     bridge_report(log,rows,bridge,plan[0])
+            if SHORT_BCS:
+                short_bcs_report(log,rows,plan[0],session.bcs,True)
         if ARENA=="wide":
             print(label,"prefill segments",visits,flush=True)
             check(visits==[(b"0",b"32764",b"layer"),(b"32764",b"32768",b"verify")],
@@ -525,7 +554,9 @@ def short_time(session, arm, initial, bridge):
               [(b"0",str(rows).encode(),kind)], "short routing")
         (loan, refill), = re.findall(rb"^Q4 prefill calls=.* slots=(\d+) capacity=\d+ refilled=(\d+)$",log,re.M)
         check(loan==refill and (int(loan)>0)==(kind==b"layer"), "short refill")
-        if BRIDGE:
+        if SHORT_BCS:
+            short_bcs_report(log,rows,loan,session.bcs,i==0)
+        elif BRIDGE:
             bridge_report(log,rows,bridge,loan)
         clocks = re.findall(rb"^ROWPROCESS (pp|refill|gap|tg) (\d+) (\d+) (\d+) \d+ \d+$",log,re.M)
         check([v[0] for v in clocks]==[b"pp",b"refill",b"gap",b"tg"] and
@@ -690,6 +721,26 @@ def run():
         return
     if ARENA=="short_state":
         return state_probe(paths,baseline,initial,root)
+    if SHORT_BCS:
+        previous={}
+        audit=ARENA=="short_dist"
+        for threshold,mode in (("2048",2),("512",0),("512",2),("512",2),("512",0),("2048",2)):
+            label="512/1024" if audit and threshold=="512" else threshold
+            print("short route",label,mode,flush=True)
+            result=exercise(paths,baseline,initial[:2049] if audit else initial,root,
+                            screen=label,bridge=True,short_upload=mode)
+            check(previous.setdefault(threshold,result)==result,"short output or transfer drift")
+            if audit:
+                expected={"2048":"430740cad30839fc967066435d53eaea2fa1e44fc904512e38d4ef7243c6398c",
+                          "512":"cc8aae658c0fb75fc0a4e176729815a96cf8a3b6d27c887f67b297aa5717fc2f"}
+                sha=hashlib.sha256(result[3][0]).hexdigest()
+                print("short distribution",result[0],sha,flush=True)
+                check(sha==expected[threshold],"historical distribution")
+        if audit:
+            print("short distance",divergence(*(distribution(r[3][0],r[0][0]) for r in previous.values())),
+                  flush=True)
+        print("SHORT BCS PASS",flush=True)
+        return
     if ARENA=="short_dist":
         check(248045 not in initial[1:2050],"unexpected turn")
         results={}
@@ -814,7 +865,7 @@ def run():
     print("ROW SERVICE PASS",flush=True)
 
 
-def exercise(paths, baseline, initial, root, fingerprint=None,screen=None,bridge=False,dump=None,snapshot=None,native_dense=False):
+def exercise(paths, baseline, initial, root, fingerprint=None,screen=None,bridge=False,dump=None,snapshot=None,native_dense=False,short_upload=None):
     args, child = options()
     if ARENA=="short_state":
         check(dump and not any(dump.iterdir()),"private state output")
@@ -848,6 +899,9 @@ def exercise(paths, baseline, initial, root, fingerprint=None,screen=None,bridge
               not any(k in child for k in ("STRATA_ROW_UPLOAD","STRATA_ROW_FIRST","STRATA_ROW_PP_BCS")),
               "replay settings")
         child.update(STRATA_ROW_PP_BCS="2",STRATA_QWEN4_PREFILL_QSA="5",STRATA_QWEN4_QSA_REPORT="1")
+        if SHORT_BCS:
+            check(short_upload in (0,2),"short transfer mode")
+            child["STRATA_ROW_PP_BCS"]=str(short_upload)
     if QK:
         check(child["STRATA_QWEN4_PREFILL_QSA"]=="4","original QSA")
         if BCS:
@@ -885,6 +939,8 @@ def exercise(paths, baseline, initial, root, fingerprint=None,screen=None,bridge
                                 stdout=subprocess.PIPE,stderr=log)
         try:
             session = context.Session(proc,log)
+            if SHORT_BCS:
+                session.bcs=short_upload
             _, ready = session.read(b"READY")
             boot = session.frame()
             check(ready[1:]==[b"1048576",b"stop"] and b"Qwen4 serial decode budget 3" in boot

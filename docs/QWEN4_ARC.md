@@ -47171,3 +47171,26 @@ the new upload path. Keep the prior distribution failures
 and require joint model quality checks before adoption.
 Keep 2g78elmy for the short PP comparison and ia7jeoky
 for its validated fallback and controller dependency.
+
+#### Short PP on the BCS candidate
+
+3428e1a864 showed 73.77 s at 1025..2048 read. Test on
+4ee4f7986a with current 2018 slots, bridge, QK5 GDN2,
+W16384 1M DFlash2 and cache 2. Reuse row_service.py
+short_dist then short_time at REPLAY_WIDTH=16384 and BCS_DIR,
+no DENSE, DET or QK_TEST. No rebuild. Each uses fresh
+workers A B C C B A. A prefill 2048 (verify) B prefill 512
+(layer) with in-order uploads C 512 with overlapped uploads.
+A has overlap enabled but must dispatch no layer uploads.
+Check transfer effects B vs C, route A vs C. Require prior
+verify and TC1024 first LP digests for 2049 IDs, exact full
+LP and state repeats including B vs C, and report cross-route
+KL in both directions, JS and TV. Stop on any fault.
+Then clean 1550/513/1024/2048 sequence per worker, rows+1
+fresh tokens, first length cold, subsequent requests no reuse,
+process CPU including refill. Require matching repeated IDs
+per route, admission, workspace and actual upload dispatch.
+Require both paired PP times lower to advance on speed for
+a length. No TG, quality or threshold adoption evidence.
+Compare against independent teacher before deciding accuracy.
+Previous Pi raw jobs and logs retired after score checks.
