@@ -49010,3 +49010,10 @@ Ordinary nginx-request-logging reward 1, no exception,
 111.926943 s, 7 requests, 16611/19479 cached, 2868
 read in 14770.8 ms, 2143 generated in 35060.8 ms, drafts
 1402/1711. Survey 27 points in 45 attempts.
+
+Retired bz792d_d (171569927 bytes) after comparison against
+d721abd688 sources, original recipe, rendered files and pinned
+hashes under the measurement lock. The validated bridge and
+its engine dependencies remain for the verifier wait study.
+Keep the reservation source on feature/sycl for the short
+request admission comparison. No new default engine setting.
