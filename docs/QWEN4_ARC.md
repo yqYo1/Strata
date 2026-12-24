@@ -48329,3 +48329,11 @@ Grouped ordinary f3a5336bb2 mcmc-sampling-stan reward 1 in
 read in 37882.5 ms, 5329 output in 99927.6 ms, 3192/4353
 drafts accepted. No exception. Peak fresh 1792 does not test
 the failing 2096 shape. 23 points through 38 of 77.
+
+Verified the abe8f8e940 source, recipe, regenerated inputs and
+all seven bdnk2omh products under lock. Removed 170008476 B.
+95fb1799fb built quq19kbt using row_pp/bcs_spans.py. Pinned the
+three products in row_service.py SPAN_PRODUCTS. Run the existing
+16384 replay with BCS_SPANS=32, then the planned HTTP pairs if
+passed. Original 19 control has no span override. Preserve idle
+survey pause and stop at the first fault or work mismatch.

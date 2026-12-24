@@ -36,7 +36,8 @@ class ColdProfile:
         require(0 < budget <= len(self.ranks), "budget")
         return bisect_right(self.offset, budget*MAX_SLOT)-1
 
-    def plan(self, slots, need, *, bridge=True):
+    def plan(self, slots, need, *, bridge=True, limit=19):
+        require(limit in (19, 32), "copy limit")
         require(0 < slots <= len(self.ranks) and 0 < need <= self.offset[slots], "loan extent")
         first = bisect_right(self.offset, self.offset[slots]-need)-1
         require(first >= 128 and (slots-first)*100 <= 85*slots, "conservative lend cap")
@@ -48,7 +49,7 @@ class ColdProfile:
             # Only interior resident islands join two missed intervals.
             inner = sorted(n for present, n in lengths[1:-1] if present)
             spans = sum(not present for present, _ in lengths)
-            merge = max(0, spans-19) if bridge else 0
+            merge = max(0, spans-limit) if bridge else 0
             require(len(inner) == max(0, spans-1), "island count")
             added += stride(layer)*sum(inner[:merge])
             runs += spans-merge
@@ -56,11 +57,11 @@ class ColdProfile:
         return dict(first=first, loan=slots-first, capacity=self.offset[slots]-self.offset[first],
                     runs=runs, peak=peak, extra=added, sent=TOTAL-self.offset[first]+added)
 
-    def audit(self, budget, boundary, reports, spans, traffic):
+    def audit(self, budget, boundary, reports, spans, traffic, *, limit=19):
         """Check one cold PP segment against actual cache, bridge and sweep reports."""
         first, end, slots, capacity, need = boundary
         require(end == slots == self.slots(budget), "cache admission")
-        expected = self.plan(slots, need)
+        expected = self.plan(slots, need, limit=limit)
         require((first, capacity) == (expected["first"], expected["capacity"]), "workspace")
         require(len(reports) == len(spans) == len(traffic) > 0, "window reports")
         for bridge, arena, transfer in zip(reports, spans, traffic):
@@ -70,7 +71,7 @@ class ColdProfile:
         return expected
 
 
-def audit_http(path, budget, bridge, data, runs, *, chunk=2048):
+def audit_http(path, budget, bridge, data, runs, *, chunk=2048, limit=19):
     import re
     profile = ColdProfile(path)
 
@@ -93,7 +94,7 @@ def audit_http(path, budget, bridge, data, runs, *, chunk=2048):
         # This executable has no bridge. Its predicted extra must be zero.
         reports = [(1, 0)] * len(runs)
     spans = [tuple(map(int, r)) for r in runs]
-    plan = profile.audit(budget, boundary, reports, spans, traffic)
+    plan = profile.audit(budget, boundary, reports, spans, traffic, limit=limit)
     require(refill == (plan["loan"], plan["capacity"], plan["loan"]), "refill")
     return plan["sent"]
 
