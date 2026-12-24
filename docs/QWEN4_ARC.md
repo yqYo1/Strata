@@ -48037,3 +48037,15 @@ layer.cpp, native_rope.dp.cpp and prefill.cpp, retain 2g78elmy
 and 7fztcr0e. Pin products before ABC comparisons (A original,
 B mapped 2149, C B with PP staging). Review after screen or
 fault.
+
+abe8f8e940 built bdnk2omh 167438200 bytes SHA256
+55dcca04221b9e55276ecde1732af7315dd0930804520f0ad3ce38bd60800cc4.
+Run 1486cc7baf summary HTTP with the updated controller, same
+placement, work and output guards. A device 1984, B mapped
+2112, C mapped 2112 with STRATA_ROW_STAGE_ROPE=1. Require
+the exact PP marker only for C. ABC with LONG_DECODE=1,
+then ABCCBA clean after all three pass with 906 windows each.
+Stop on first fault. Require both PP pairs faster for C vs B
+and both TG pairs faster for C vs A, no higher mean PP or TTFT
+vs A, no higher mean TG vs B. Keep original component outcomes
+regardless. No adoption from this summary screen alone.
