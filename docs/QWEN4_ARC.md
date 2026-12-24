@@ -48567,3 +48567,44 @@ including transfers, PP and CPU separately. If both TG pairs
 slow on any turn, hold eager loading there and measure a
 lower-overhead alternative. No Pi score attribution from
 this different prompt or production default from short output.
+
+#### Decode index tail short-turn results
+
+a0508dc03b on d670ad80c9. All four admitted with 1227 MiB free.
+Output caps did not bind. Each stopped early with the same IDs,
+drafts and cache positions. First turn ended after one token so
+it checks disabled placement only. Signatures then 0110 timings
+(cap, PP and TG ms, PP/refill/gap/TG CPU us) in execution order
+
+    turn signature 128 1551 0 1 b'stop' b'0' b'0' 19d4fed54ce56ffde6ed7821add93245af560cc26af49557c9ffa61cc92b95c2
+    turn signature 256 1616 1551 39 b'stop' b'14' b'35' 1cb6dbe56afa6232d46dfb2bb13819267bea919a49d077bc722bdf9e74af391a
+    turn signature 512 1719 1654 60 b'stop' b'29' b'66' a9a053d41581a174760e00fa3059396e42ae0cbd48261757711308728f99aafe
+    turn timing 128 16688.0 43.8 98907823 3 12 259820
+    turn timing 256 656.6 1092.1 3909369 2 9 6463488
+    turn timing 512 811.3 1469.6 4693301 3 11 8759314
+    turn timing 128 16754.5 45.3 99129192 3 9 257934
+    turn timing 256 653.2 1343.6 3890902 2 9 6887427
+    turn timing 512 664.7 1862.6 3965463 2 10 9894073
+    turn timing 128 16696.2 53.9 99036336 3 12 288621
+    turn timing 256 664.5 1276.1 3958225 2 10 6688526
+    turn timing 512 771.0 1594.5 4565378 1 10 8637488
+    turn timing 128 16727.8 50.1 99043676 3 15 265265
+    turn timing 256 664.1 1176.4 3962216 4 10 6945149
+    turn timing 512 667.8 1507.3 3977499 2 12 8975763
+
+Mode 1 active records (mode, windows, active, bytes, extra groups,
+cutoff, fill us, clear us). Mode 0 used zero, same 1/25/31 windows.
+
+    index tail 256 b'1 25 9 1144537088 373 130048 221717 1775'
+    index tail 512 b'1 31 15 1145847808 379 130048 187758 1780'
+    index tail 256 b'1 25 9 1144537088 373 130048 181629 1778'
+    index tail 512 b'1 31 15 1145847808 379 130048 181916 1785'
+
+TG penalties 251.5/99.7 ms for 39 tokens and 393.0/87.2 ms for
+60. Reject eager upload here. Retain 2g78elmy as validated PP
+reference including its original TG and 7fztcr0e dependencies.
+Retire 74adke1p after matching original recipe and products.
+Next test a TG-only incremental Level Zero copy list on the same
+short and long controls. Ordinary modernize-scientific-stack
+reward 1, 104.313304 s, 5 requests, 13661/16940 reused,
+10965 ms PP, 1362 output in 22691.6 ms, 921/1165 accepted.
