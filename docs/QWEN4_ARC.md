@@ -49117,3 +49117,35 @@ Stop on mismatch. Compare 1/0 and 3/2, 2/0 and 3/1, 3/0.
 Advance for isolated testing only when QSA wait and total
 TG both improve in both orders for the applicable pair and
 mean PP is within 1%. No speed claim with clocks enabled.
+
+#### Verifier QSA selection attribution results
+
+fa40f74775, 60ad11ea49 build. All eight diagnostic runs
+passed. Identical reference draft and text, 47780 extra hits.
+Times in ms except client wall and TG CPU seconds.
+
+| Mask | PP | TG | Client s | TG CPU s | Wait/w | QSA/w | L1/w | Host/w |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| 0 | 17986.7 | 35601.2 | 53.633851 | 207.2820 | 17.3154 | 6.2783 | 0.736 | 13.5192 |
+| 1 | 18002.5 | 35308 | 53.355899 | 207.0224 | 17.2637 | 6.1522 | 0.7483 | 13.2411 |
+| 3 | 18097.4 | 35314 | 53.474158 | 204.7621 | 17.0049 | 5.9718 | 0.7373 | 13.5189 |
+| 2 | 17989.1 | 35428.3 | 53.461652 | 206.4988 | 17.0346 | 5.9958 | 0.7372 | 13.5172 |
+| 2 | 18021.8 | 35095.7 | 53.162459 | 203.9782 | 17.0255 | 6.0153 | 0.7392 | 13.4398 |
+| 3 | 18077.5 | 34841.3 | 52.964957 | 203.0797 | 16.7926 | 5.8706 | 0.7348 | 13.3761 |
+| 1 | 18149.7 | 35169.8 | 53.367926 | 205.0317 | 17.015 | 6.1234 | 0.7145 | 13.4108 |
+| 0 | 17955.9 | 35294.7 | 53.294619 | 206.1963 | 17.3145 | 6.2557 | 0.7493 | 13.2119 |
+
+1/0, 3/2, 2/0, 3/0 each improved QSA destination wait
+and TG in both orders with mean PP within 1%. 3/1 reduced
+QSA waits but increased TG by 6 ms in the first block.
+Maximum mean PP spread across masks <1%. The joint gain
+in QSA destination wait was 0.3065/0.3851 ms per window.
+Earlier reach control had materially lower CPU service and
+PP time across the board, with the cause unmeasured. Compare
+only within this study. No clean or phase-specific speed
+conclusion. Isolate the eligible paths in a separate TG
+capture before repeating. Retire okdarag9 after verification.
+
+Ordinary overfull-hbox reward 1, no exception, 878.221534 s,
+24 requests, 504059/513794 reused, 9735 read in 71078 ms,
+29299 generated in 592067.3 ms, 17536/21929 drafts. 28/47.
