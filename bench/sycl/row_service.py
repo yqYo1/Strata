@@ -75,7 +75,7 @@ CONTROL_PRODUCTS = {**ARENA_PRODUCTS,
 
 def verify():
     if TEACHER is not None:
-        check(TEACHER=="1" and SHORT_BCS and ARENA=="short_dist","teacher scope")
+        check(TEACHER in ("1","prefix") and SHORT_BCS and ARENA=="short_dist","teacher scope")
         path=HERE/"row_pp/teacher.py"
         check(git(ROOT,"show",f"{sys.argv[1]}:{path.relative_to(ROOT)}")==path.read_bytes(),path)
     if BCS is not None:
@@ -761,14 +761,15 @@ def run():
         check(hashlib.sha256(wire).hexdigest()=="28c36909aa72d1221232be2e7a1e528f077760432937eaa93b97410e3985b16d"
               and initial==list(map(int,wire.splitlines()[0].split()[-1].split(b","))),"teacher fixture")
         packet=bytearray(wire)
-        for label in ("2048","512/1024"):
-            packet.extend(exercise(paths,baseline,initial,root,screen=label,bridge=True,short_upload=2))
+        if TEACHER=="1":
+            for label in ("2048","512/1024"):
+                packet.extend(exercise(paths,baseline,initial,root,screen=label,bridge=True,short_upload=2))
         verify()
         python=Path.home()/".local/share/strata-sycl/quality-venv/bin/python"
         check(digest(python)=="6aadb2fdb67d93edade833a074619e6be6b060d25ef47b0cebb6f0aa952bd410","python")
         env=dict(HOME=str(Path.home()),PATH="/usr/bin:/bin",LANG="C.UTF-8",
                  HF_HUB_OFFLINE="1",OPENBLAS_NUM_THREADS="1",NUMBA_NUM_THREADS="6",OMP_NUM_THREADS="6",
-                 ROW_PACKET_SHA=hashlib.sha256(packet).hexdigest())
+                 ROW_TEACHER_MODE=TEACHER,ROW_PACKET_SHA=hashlib.sha256(packet).hexdigest())
         print("packet",env["ROW_PACKET_SHA"],flush=True)
         signal.alarm(0)
         subprocess.run([python,"-IB",HERE/"row_pp/teacher.py",sys.argv[1]],

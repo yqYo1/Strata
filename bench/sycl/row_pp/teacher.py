@@ -36,7 +36,7 @@ def weights_guard():
     return stamps
 
 
-def predict(w, cfg, ids):
+def inputs(w, cfg, ids):
     embed = w.bf(LANG+"embed_tokens.weight")[ids].float()
     q = w.read("token_embd.weight", ids.flatten().numpy()).view_as(embed)
     w.audit("token_embd",embed,q)
@@ -46,6 +46,12 @@ def predict(w, cfg, ids):
                   attention_mask=hf.create_compression_mask(config=cfg, inputs_embeds=embed,
                                                            attention_mask=None, cache=None),
                   ple_input_ids=ids,cache=None)
+    return states,kwargs
+
+
+def predict(w, cfg, cases):
+    batches = [inputs(w,cfg,tokens) for tokens,_,_ in cases]
+    first = {}
     # Match full_model.decoder without its calibration and candidate encoding.
     for idx in range(40):
         with torch.device("meta"):
@@ -56,12 +62,26 @@ def predict(w, cfg, ids):
         layer.eval()
         for i, params in enumerate(w.dense(idx)):
             experts.arm = ("teacher","gguf")[i]
-            if layer.ple is not None:
-                layer.ple.ple_embedding.ngram_embedding.arm = experts.arm
             layer.load_state_dict(params,strict=True,assign=True)
-            states[i] = layer(states[i],**kwargs)
-            v.verify(torch.isfinite(states[i]).all() and experts.routes.shape==(ids.numel(),8),
-                     (idx,experts.arm))
+            for j, ((states,kwargs),(tokens,rows,name)) in enumerate(zip(batches,cases,strict=True)):
+                if layer.ple is not None:
+                    # A lookup cache is valid for only one ID sequence.
+                    layer.ple.ple_embedding.ngram_embedding = Lookup(w)
+                    layer.ple.ple_embedding.ngram_embedding.arm = experts.arm
+                states[i] = layer(states[i],**kwargs)
+                v.verify(torch.isfinite(states[i]).all() and experts.routes.shape==(tokens.numel(),8),
+                         (idx,experts.arm))
+                if j==0:
+                    reference = states[i]
+                    routes = experts.routes
+                    continue
+                end = rows[0]+1
+                delta = (reference[:,:end]-states[i][:,:end]).abs().max().item()
+                moved = (routes[:end].sort(-1).values!=experts.routes[:end].sort(-1).values).any(-1).sum().item()
+                for key,value in (("hidden",delta),("routes",moved)):
+                    if value and (i,j,key) not in first:
+                        first[i,j,key]=idx
+                        print("first",name,experts.arm,key,idx,value,flush=True)
         del layer, experts, params
         print("decoder",idx,flush=True)
 
@@ -82,9 +102,12 @@ def predict(w, cfg, ids):
     w.audit("lm_head",head,other)
     v.verify(len(head)==248320 and w.used==w.tensors.keys(),"trunk coverage")
     predictions = []
-    for state, params, matrix in zip(states,(bf,gg),(head,other),strict=True):
-        mixer.load_state_dict(params,strict=True,assign=True)
-        predictions.append(torch.nn.functional.linear(mixer(state[:,list(ROWS)])[0],matrix))
+    for (states,_),(_,rows,_) in zip(batches,cases,strict=True):
+        pair = []
+        for state, params, matrix in zip(states,(bf,gg),(head,other),strict=True):
+            mixer.load_state_dict(params,strict=True,assign=True)
+            pair.append(torch.nn.functional.linear(mixer(state[:,list(rows)])[0],matrix))
+        predictions.append(pair)
     return predictions
 
 
@@ -96,18 +119,45 @@ def evaluate():
     v.verify(hashlib.sha256(wire).hexdigest()=="28c36909aa72d1221232be2e7a1e528f077760432937eaa93b97410e3985b16d",
              "fixture")
     ids = torch.tensor(list(map(int,line.split()[-1].split(b","))))
-    native = torch.frombuffer(bytearray(data),dtype=torch.float64).reshape(2,len(ROWS),248320)
-    v.verify(native.logsumexp(-1).abs().max()<1e-9 and native[:,0].argmax(-1).tolist()==[14,381],
-             "LP layout")
+    prefix = os.environ["ROW_TEACHER_MODE"]=="prefix"
+    if prefix:
+        v.verify(not data,"unexpected native data")
+    else:
+        native = torch.frombuffer(bytearray(data),dtype=torch.float64).reshape(2,len(ROWS),248320)
+        v.verify(native.logsumexp(-1).abs().max()<1e-9 and native[:,0].argmax(-1).tolist()==[14,381],
+                 "LP layout")
     stamps = weights_guard()
     guard()
     cfg = hf.Qwen4MoeTextConfig(**json.loads((ROOT/"config.json").read_text())["text_config"])
     cfg._attn_implementation = cfg._experts_implementation = "eager"
     v.verify(cfg.num_hidden_layers==40 and cfg.hidden_act=="silu","geometry")
-    teacher,gguf = predict(Weights(),cfg,ids[:ROWS[0]+1].view(1,-1))
+    full = ids[:ROWS[0]+1].view(1,-1)
+    cases = [(full,ROWS,"base")]
+    if prefix:
+        v.verify(v.digest(Path(hf.create_compression_mask.__code__.co_filename))==
+                 "895d12a9c84700b7b1b9c85808630e412f3b4cd30421cd67d5c44d2dc591604a","mask source")
+        for length in (705,1569):
+            altered = full.clone()
+            altered[:,length:] = full[:,length:].flip(1)
+            v.verify(not torch.equal(altered,full),"suffix unchanged")
+            rows = (length-1,)*len(ROWS)  # hold head GEMM shape fixed
+            cases.extend(((altered,rows,f"reversed{length}"),(full[:,:length].clone(),rows,f"cut{length}")))
+    predictions = predict(Weights(),cfg,cases)
+    teacher,gguf = predictions[0]
     labels = ids[torch.tensor(ROWS)+1]
     scores = {}
-    for name,logits in zip(("bf16","gguf","verify","layer"),(teacher,gguf,*native),strict=True):
+    if prefix:
+        for (_,rows,name),pair in zip(cases[1:],predictions[1:],strict=True):
+            pos = ROWS.index(rows[0])
+            label = labels[pos:pos+1]
+            for ref,new,arm in zip(predictions[0],pair,("bf16","gguf"),strict=True):
+                diff = measures(ref[pos:pos+1],new[:1],label)[0]
+                print("prefix",name,arm,int(ref[pos].argmax()),int(new[0].argmax()),diff[:2].tolist(),flush=True)
+            print("paired",name,measures(pair[0][:1],pair[1][:1],label)[0].tolist(),flush=True)
+    arms = {"bf16":teacher,"gguf":gguf}
+    if not prefix:
+        arms.update(verify=native[0],layer=native[1])
+    for name,logits in arms.items():
         values = measures(teacher,logits,labels)
         scores[name] = summarize(values)
         print(name,"argmax",logits.argmax(-1).tolist(),"KL",values[:,0].tolist(),flush=True)
@@ -116,6 +166,8 @@ def evaluate():
         v.verify((old.st_ino,old.st_size,old.st_mtime_ns)==(new.st_ino,new.st_size,new.st_mtime_ns),path)
     guard()
     print("summary",json.dumps(scores),flush=True)
+    if prefix:
+        return
     for name in ("gguf","verify"):
         print("layer vs",name,gates(scores[name],scores["layer"]),flush=True)
 

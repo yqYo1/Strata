@@ -47330,3 +47330,20 @@ and reuse counts then broke the sampler. Saved 36 partial turns
 separately, excluded from task speeds, no retry. Survey resumed
 at git-multibranch on the same pinned worker. Investigate G25
 progress and missing-field handling before aggregating faults.
+
+#### Teacher prefix sensitivity
+
+Repeat the cbde43a503 CPU references only, same guarded controller
+with STRATA_ROW_SHORT_TEACHER=prefix and no native runs. Keep the
+2049-ID base and compare two variants each at lengths 705 and
+1569. Reverse all following IDs (fixed total length) or remove
+them. Same FP32 reference, same head matrix dimensions, separate
+Engram lookup per sequence, no calibration or weight changes.
+Require both base argmax arrays and per-position GGUF KL within
+1e-5 absolute of the preceding raw run for comparison. Record
+first differing hidden layer and first changed top-eight expert
+set in each shared prefix. Report KL and JS within arm and paired
+BF16 to GGUF. Investigate any changed argmax or within-arm KL
+above 0.01 before trusting the earlier quality attribution. The
+test cannot distinguish lookahead from shape-dependent roundoff
+on its own. No throughput or adoption gate. Stop on any fault.
