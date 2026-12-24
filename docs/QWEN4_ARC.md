@@ -48457,3 +48457,28 @@ settings, same gates including both TG and client pairs faster,
 PP separate, exact Japanese checks (2246, 608, 1224/2002,
 row_long.py reference hashes), stop at first failure. Review
 at this screen for the load threshold and combined Pi check.
+
+#### Decode index tail Japanese results
+
+6b13581b45 on d670ad80c9. Same fields and setup as summary.
+Each cold read 32769, generated 2246 including 608 reasoning,
+1224/2002 accepted, 1023 windows. Both hashes match row_long.py.
+Each B used 1007 windows, 13902 extra groups, 1146634240 B,
+fill 182025/219557 us, clear 1774/1775 us, included in TG.
+Both arms sent 18027282432 B twice during PP, restored 1124.
+
+    B 17185.3 33264.9 17.264323 50.495939 17185268/13456427/3692172 3/1/0 85/57/30 33264901/196198421/1046082 1365 26258 1227
+    A 17092.1 33606.8 17.169666 50.743026 17092087/13461568/3670242 2/2/0 100/283/147 33606830/198906763/1037232 1392 25727 1227
+    A 17047.7 33768 17.126477 50.859505 17047663/13325694/3737762 3/3/1 101/440/226 33768017/200012157/1019470 1423 24990 1227
+    B 17162.6 33204.1 17.238997 50.409728 17162648/13368102/3777123 2/1/1 107/4669/0 33204095/195636191/1057636 1401 25566 1227
+
+B-A TG -341.9/-563.9 ms (66.672 to 67.580 tok/s), client
+-247.087/-449.777 ms. Pass both TG and client pairs. PP
++93.2/+114.9 ms and first text +94.657/+112.520 ms both
+worse. The extra upload starts in TG after first text.
+Causality unresolved. Hold adoption pending independent
+PP and handoff controls, deep checks and short-turn costs.
+Using mean gross gain per active window and fill plus
+clear gives rough break-even 311 active windows here vs
+177 on summary. Neither extrapolation sets a policy.
+Keep 74adke1p for the combined Pi cost diagnostic.
