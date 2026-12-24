@@ -19,7 +19,7 @@ static void require(bool ok) {
 // Minimum copied records by dynamic programming over covered positions,
 // independent of the production algorithm's choice of gaps.
 static int minimum(const Mask& kept) {
-    constexpr int cap = 19;
+    constexpr int cap = PrefillSpans::limit;
     std::array<int,cap+1> skip, copy;
     skip.fill(999);
     copy.fill(999);
@@ -59,7 +59,7 @@ static std::array<int,3> run(const Mask& kept) {
             ++k;
         } else require(kept[e] && b.records[e]==slots+e);
     }
-    require(k==b.count && emitted==std::min(19,runs));
+    require(k==b.count && emitted==std::min(PrefillSpans::limit,runs));
     return {runs,emitted,plan.extra};
 }
 
@@ -85,7 +85,8 @@ int main(int argc, char** argv) {
         data.read(reinterpret_cast<char*>(&e),2);
         require(data && l<40 && e<256 && !kept[l][e]);
         kept[l][e]=true;
-        if (i!=516 && i!=612 && i!=661 && i!=757 && i!=769 && i!=830 && i!=842) continue;
+        if (i!=516 && i!=612 && i!=661 && i!=757 && i!=769 && i!=830 && i!=842 &&
+            i!=894 && i!=1026) continue;
         int total=0,peak=0,after=0,added=0,bytes=0;
         for (int layer=0;layer<40;++layer) {
             auto [before,now,extra]=run(kept[layer]);

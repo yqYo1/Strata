@@ -48266,3 +48266,30 @@ Check first grouped Harbor receipt before advancing. Keep
 the A D C C D A comparison above unchanged on the separate
 row-v1 route after survey pause. Merged idle-only controller
 changes 3e666464c8 do not select this route in row_http.
+
+#### BCS span budget plan
+
+Independent of the pending RoPE attribution. Earlier 704bb41710
+passed 32 spans on BCS in both processes, failed on SYCL. The
+19-span ceiling now rereads 211767296 B of resident experts per
+sweep at first=894, 388204544 B at 1026. Test 32 on BCS mode 2
+only. Keep the SYCL limit, ordering, buffers, decode placements
+and default configuration. First run row_pp/check.py original
+then bcs32 with the pinned G25 observer and overlay. Require
+UBSan, independent optimality and pointer checks on all masks
+and the same nine cold profiles. Predict 851 runs peak 27 and
+962 peak 31 with zero redundant bytes at those two boundaries.
+Stop on any failure. Review temporary CPU checks at exit.
+
+After retirement of bdnk2omh only, build row_pp/bcs_spans.py
+with the pinned bridge recipe and reference objects. Preserve
+2g78elmy and 7fztcr0e. Pin all candidate products before use.
+Compare 19 vs 32 with 2018 slots on the same device RoPE
+summary, 1M, QSA 5, GDN 2, W16384, T_c 2048, cache 2 and
+unchanged budgets. Require exact copy checks on replay, target
+state, refill and IDs, then HTTP 19/32/32/19 cold independent.
+Require 17815515136 B per sweep on 32 vs 18027282432 on 19,
+unchanged 2075 output, hashes, 1170/1917, 1152 MiB reserve
+and no faults. Advance PP only if both PP and first text improve
+in both pairs. Check TG independently for a mean increase and
+isolate handoff before adoption. Review build at this decision.
