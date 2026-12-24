@@ -47808,3 +47808,60 @@ handoff, independent of the first set. No additional diagnostic
 reruns. If either TG gate fails again retain 2048 while isolating
 the handoff. Even a pass requires a separate decision on the
 original disagreement and coding validation before adoption.
+
+#### Reverse HTTP results
+
+a01e702e483a4835ed25a84df13c906ba20dd4b1, all 16 independent
+processes passed the original work checks, same field definitions,
+admission, byte counts, acceptance and hashes as the first clean set.
+
+    ja 0 17151.1 34495.9 17.254283 51.690383 17151105/13506812/3646738 3/1/1 94/60/35 34495911/200469839/915137 1496 26730 1261
+    ja 2 16943.4 33465.4 17.026051 50.452095 16943441/13457628/3513830 3/1/1 122/77/45 33465385/198529328/942625 1242 24748 1261
+    ja 2 16909 33335.7 16.986085 50.288946 16909007/13496112/3422186 2/1/0 92/58/34 33335727/197653875/883898 1416 24565 1261
+    ja 0 17040.3 33481.3 17.116898 50.564134 17040297/13314444/3754880 2/1/1 92/58/35 33481276/198514788/888901 1356 24930 1261
+    ja 2 16930.4 33367.2 17.008436 50.342556 16930339/13387761/3482588 45/8/5 95/60/35 33367246/198077333/847438 1282 24557 1261
+    ja 0 17178 33334.1 17.255099 50.555867 17178002/13434972/3757983 2/1/1 92/58/35 33334132/197724319/920952 1223 24167 1261
+    ja 0 17106.3 33518.7 17.195576 50.671634 17106258/13289740/3780489 3/1/1 132/83/50 33518655/198817451/878704 1280 24840 1261
+    ja 2 16880.9 33446 16.961955 50.374613 16880859/13479883/3464778 3/2/0 102/5104/0 33446029/198122360/896029 1450 25129 1261
+    summary 2 16990.4 31720 17.064497 48.752017 16990380/13461250/3476520 2/1/1 95/60/35 31719979/188120626/791763 1169 23165 1261
+    summary 0 17054.2 31801 17.127761 48.896391 17054195/13303971/3751127 3/2/1 107/67/41 31801044/188625205/771870 1263 22808 1261
+    summary 0 17148 31860.9 17.281184 49.109238 17148008/13331018/3806148 3/1/1 90/57/34 31860931/188958422/843124 1287 22807 1261
+    summary 2 16968.1 32671 17.044284 49.681147 16968128/13370575/3559637 4/2/2 110/5109/0 32670992/192800979/1087342 1346 24340 1261
+    summary 0 17185.2 31746.3 17.259623 48.973654 17185211/13310620/3753175 2/1/1 95/60/36 31746264/188496593/742617 1302 22997 1261
+    summary 2 16909.2 31890.9 16.984104 48.842544 16909230/13521171/3446713 2/2/1 92/455/270 31890940/189254117/816365 1265 22705 1261
+    summary 2 17037.6 31815.8 17.119904 48.896107 17037577/13516461/3475214 3/2/0 105/106/0 31815785/188863496/700105 1207 23316 1261
+    summary 0 17208.3 31795 17.281928 49.044399 17208336/13442897/3745078 3/2/1 109/4482/0 31794985/188698538/763510 1144 23480 1261
+
+Mode 2 minus 0, ms, separate from the first set
+
+    ja PP -207.7 -131.3 -247.6 -225.4
+    ja TTFT -228.232 -130.813 -246.663 -233.621
+    ja TG -1030.5 -145.6 33.1 -72.7
+    summary PP -63.8 -179.9 -276.0 -170.7
+    summary TTFT -63.264 -236.900 -275.519 -162.024
+    summary TG -81.0 810.1 144.6 20.8
+
+PP and TTFT pass all pairs again. Japanese PP 1914.197 to
+1937.169, summary 1910.849 to 1930.276. Japanese TG passes
+(-303.925 overall, -551.6/-56.25 by 02/20), summary fails
+(+223.625, +477.35/-30.1). The slower summary order switched
+between tests. Keep 2048. No causality assigned.
+
+Ordinary large-scale-text-editing reward 1 in 1161.281287 s.
+72 requests, 1468127/1477502 reused, 9375 read in 63002 ms,
+27904 generated in 535742.9 ms, 15198/19456 accepted. 19/31.
+
+#### Matched decode cost breakdown
+
+Use wkuiaziz one last time for attribution on summary with
+LONG_DECODE=1 and BCS_HANDOFF=1 together. Same HTTP settings,
+fresh processes 0220. This measures verify, GPU reach, host,
+draft and exchange together with scheduler delay. Stop on any
+work or counter failure. Require 906 windows with matched EOS,
+CPU inside host, verify nesting within rounding, outer residual
+at most 0.05 ms/window. Keep each arm within 2% mean TG time
+of its own reverse clean reference to use for cost estimates.
+Name a possible source of slowdown only if the TG loss repeats
+in both pairs and the same interval accounts for at least half
+of each loss. No speed adoption. Review and retire wkuiaziz
+after the breakdown, preserving 2g78elmy and shared link inputs.

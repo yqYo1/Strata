@@ -186,7 +186,7 @@ def reconcile(data,row,check):
           abs(sum(times[:2])/1000-pp)<1 and abs(times[3]/1000-tg)<1,"CPU boundaries")
 
 
-def decode_report(data,row,check):
+def decode_report(data,row,check,*,subchunk=False):
     timing,=re.findall(rb"^strata decode timing: (.+)$",data,re.M)
     exchange,=re.findall(rb"^Q4 decode exchange slots=(.+)$",data,re.M)
     kv,=re.findall(rb"^strata serve: KV streaming: (.+)$",data,re.M)
@@ -227,3 +227,13 @@ def decode_report(data,row,check):
     print("inferred matched EOS",matched_eos,flush=True)
     check(residual>=-(0.0151+1/w),"overlapping outer regions")
     print("ms/window apply+join",outer,"residual including rounding",residual,flush=True)
+    if not subchunk:
+        return
+    check(w==906 and matched_eos==1 and residual<=0.05,"summary decode coverage")
+    m=re.search(rb"GPU-reach wait ([\d.]+) \+ per-layer host ([\d.]+) "
+                rb"\[plan [\d.]+ actq [\d.]+ jobs [\d.]+ CPU ([\d.]+)\] \+ stage ([\d.]+)\)",timing)
+    check(m,"subchunk verify counters")
+    reach,host,cpu,stage=map(float,m.groups())
+    check(0<cpu<=host and reach>0 and stage>=0,"subchunk host nesting")
+    check(reach+host+stage<=verify+0.0201,"subchunk verify nesting")
+    print("verify remainder ms/window",verify-reach-host-stage,flush=True)

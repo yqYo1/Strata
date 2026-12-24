@@ -53,7 +53,10 @@ def verify():
     if QK_MASK is not None:
         check((LONG or (CODING and PLAN=="session" and BCS_MODE=="2")) and
               service.BRIDGE and ARM=="1" and WIDTH=="16384" and GDN=="2"
-              and BUDGET=="1984" and DECODE is None and QK_MASK in ("4","5"),"PP QK scope")
+              and BUDGET=="1984" and QK_MASK in ("4","5"),"PP QK scope")
+        if DECODE is not None:
+            check(TC_MODE in ("0","2") and HANDOFF=="1" and TASK=="summary",
+                  "paired subchunk decode diagnostic")
     if BUDGET is not None or ((LONG or CODING) and service.BRIDGE):
         check((LONG or (CODING and PLAN=="session")) and ARM=="1" and WIDTH=="16384" and GDN=="2" and
               BUDGET in ("1420","1984") and (service.BRIDGE or BUDGET=="1420"),"placement scope")
@@ -389,7 +392,7 @@ def run():
                                           bcs=int(BCS_MODE) if service.BCS else None)
                     row_long.reconcile(data,row,check)
                     if DECODE:
-                        row_long.decode_report(data,row,check)
+                        row_long.decode_report(data,row,check,subchunk=TC_MODE is not None)
                 elif service.ARENA=="pin":
                     check(not runs,"unexpected prefill")
                 elif service.ARENA in ("edge","probe"):
