@@ -804,6 +804,11 @@ def deep_replay(paths,baseline):
 
 
 def run():
+    if os.environ.get("STRATA_ROW_ROPE_BUILD") is not None:
+        check(os.environ["STRATA_ROW_ROPE_BUILD"]=="1" and ARENA=="replay" and
+              REPLAY_WIDTH=="16384" and BCS and not QK and not TC,"rope build scope")
+        from row_pp import rope_build
+        return rope_build.build(sys.modules[__name__])
     verify()
     if os.environ.get("STRATA_ROW_TC_BUILD") is not None:
         check(ARENA=="replay" and REPLAY_WIDTH=="16384" and BCS and not QK, "TC build scope")

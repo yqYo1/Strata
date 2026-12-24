@@ -47918,3 +47918,27 @@ TC_PRODUCTS. Keep shared 7fztcr0e and 2g78elmy inputs for 2048.
 Verified original c9225c2047 recipe and regenerated both sources
 under lock. Matched all five products and shared manifests. Removed
 172795101 bytes and confirmed the comparison directory is gone.
+
+#### Common RoPE backing screen
+
+Earlier placement b0cfc7a17c cut observed CPU service from
+16.07 to 12.81 ms/window when moving from 1442 to 2018 slots.
+b5402b5cb8 still sees 12.66..12.74. Test moving the shared
+immutable 1M RoPE table (256 MiB) to the end of the owning
+QSA state's mapped host allocation. Keep every KV offset,
+angle calculation and table lookup unchanged. Session release
+already unregisters the table before freeing this allocation.
+The new table may cost PCIe latency in both phases. No BW claim.
+Projected free at budget 2112 with table moved is 973+256 MiB
+for 2149 slots. Check actual admission against 1152 MiB.
+
+Build one private G25 candidate with row_service.py, replay
+16384, BCS 2g78elmy, ROW_ROPE_BUILD=1 (STRATA_ prefix).
+Own renderer and pinned Niko G25 layer.cpp only. Same compiler,
+dependencies, flags, overlay and link inputs as the BCS reference,
+recompile layer.cpp without changing headers. Keep 2g78elmy and
+7fztcr0e as fallback and dependencies. Review after admission
+or failure. Pin all products before execution. First compare
+A device 1984, B host 1984 and C host 2112 for correctness,
+then speed if passed. The extra slots require B to keep the
+reserve. No independent 2112 device speed trial below reserve.
