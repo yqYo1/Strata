@@ -64,7 +64,7 @@ PINS={
 }
 
 
-def stream(req,check,sample=None):
+def stream(req,check,sample=None,*,diagnostic=None):
     # Measure client TTFT through the first non-empty text delta.
     started=time.monotonic()
     first=finish=usage=None
@@ -101,6 +101,8 @@ def stream(req,check,sample=None):
                                 sample("2KiB",stamp)
                             text_bytes+=len(chunk)
                         h.update(chunk)
+                        if diagnostic is not None and attr=="reasoning_content":
+                            diagnostic.extend(chunk)
                 if choice.get("finish_reason"):
                     check(finish is None,"duplicate finish")
                     finish=choice["finish_reason"]
@@ -131,6 +133,14 @@ def measure(api,route,check,proc,key,pid,model,task,*,qk=False,handoff=False,tra
         for (_,start,a),(label,end,b) in zip(marks,marks[1:]):
             print("interval",label,end-start,flush=True)
             host_report(label,a,b,end-start)
+    elif trace=="client":
+        received=bytearray()
+        result=stream(req,check,diagnostic=received)
+        check(hashlib.sha256(received).hexdigest()==result["thought"],"client digest")
+        # Calculate fingerprints after the response, independent of SSE framing.
+        print("diagnostic blocks",len(received),"".join(
+            hashlib.sha256(received[i:i+16]).hexdigest()[:16]
+            for i in range(0,len(received),16)),flush=True)
     else:
         result=stream(req,check)
     print("client",json.dumps(result),flush=True)

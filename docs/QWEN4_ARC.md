@@ -48741,3 +48741,19 @@ prefix length, first different ID and end hashes to distinguish
 placement from concurrent DMA vs intermittent divergence.
 With identical selections 4 and 3 differ by drain timing only.
 Do not qualify any speed or default from this trace.
+
+#### Japanese ID diagnostic and observer-free server plan
+
+345c47db45 completed 0/4/3/3/4/0. Every one of 2246 IDs
+identical across all six. All original reference checks match,
+including 1224/2002 and 608. Both incremental modes used
+1006 of 1023 windows and 11652 extra groups, 1146634240 B.
+Does not explain the earlier 2538. No speed claim.
+
+Next STRATA_ROW_TAIL_TRACE=client with the original temporary
+server (f49bc9ce6b36dd581e5dbaceab467d0d62df9b8718eaf8dc6b340bd1abbd1419).
+Collect 16-byte block digests of received reasoning only after
+response for prefix localization. Keep HTTP checks, same binary
+and setup, 0/3/4/4/3/0 twice. Account for every drift, stop
+on execution or accounting fault. If none, hold as intermittent,
+do not claim a causal fix. No reclassification of original failure.
