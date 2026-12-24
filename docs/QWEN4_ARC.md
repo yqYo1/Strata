@@ -47649,3 +47649,8 @@ Ordinary install-windows-3.11 reward 0 after AgentTimeoutError,
 3721.629607 s. 61 requests, 1656637/1685458 reused, 28821 read in
 137348.1 ms, 288637 generated in 3019368.7 ms, 226493/250153
 accepted. The final request accounts for 230593 generated tokens.
+
+b85b1825d2 stopped before the first engine launch. observe.launch
+sets the pinned baseline subchunk to 2048 explicitly. Require that
+exact value before selecting the arm. Repeat the original protocol
+from the beginning with no other change. Keep wkuiaziz for this retry.

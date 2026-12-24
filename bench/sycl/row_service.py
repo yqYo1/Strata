@@ -1088,7 +1088,8 @@ def exercise(paths, baseline, initial, root, fingerprint=None,screen=None,bridge
     if TC:
         check(screen[-3] in "012" and not any(k in child for k in
               ("STRATA_ROW_MATCH_GEMM","STRATA_ROW_MATCH_PLE","STRATA_ROW_MATCH_LOAN",
-               "STRATA_ROW_GATE","STRATA_ROW_PP_PARTITIONS","STRATA_QWEN4_LM_SUBCHUNK")), "TC overrides")
+               "STRATA_ROW_GATE","STRATA_ROW_PP_PARTITIONS")) and
+              child.get("STRATA_QWEN4_LM_SUBCHUNK")=="2048", "TC overrides")
         child["STRATA_QWEN4_LM_SUBCHUNK"]="2048" if screen[-3]=="0" else "4096"
         if screen[-3]=="1":
             child["STRATA_ROW_MATCH_LOAN"]="1"
