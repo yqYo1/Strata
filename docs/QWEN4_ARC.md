@@ -47390,3 +47390,29 @@ template round trip, full lengths and complete label coverage.
 No generated completion, TTFT, reasoning quality, task reward
 or speed claim. These three source files include text from
 earlier offline evaluations and are not held-out training data.
+
+84579c1dfe pinned 23499 bytes SHA256
+36c6f1da4e0d54745a6a1ba7a83ba0d2179810dae04aa6ea3bd76219aba4f806.
+Header and available token counts ja 35/2373 en 32/12183 py
+30/8417. Use STRATA_ROW_SHORT_TEACHER=answers. Same guards and
+products as cbde43a503. Run ja en py once each with fresh A
+then C processes, cache 2, descending prefixes and two-token
+limit to obtain the first LP only. Verify the initial short user
+message on both routes, require automatic checkpoint reuse from
+the assistant boundary on later turns. Check both PP segments,
+native LP coverage, loan and upload, 40-layer teacher and GGUF
+coverage with identical 48 labels, process and weight identity.
+Stop on any fault. No timings or candidate reranking. Report per
+domain and pooled KL, KL95, JS, top1, top5, NLL and PPL. Apply
+the existing six pooled gates vs both GGUF and verify before
+any larger confirmation. Never infer dispatch adoption from this
+diagnostic alone. Only in-memory LP samples to the CPU consumer.
+
+Separate ordinary 58f58e2e97 gpt2-codegolf reward 0, 450.147744 s,
+Harbor result eda6df494f2deee00c092fafef04abf1a907bdfcb6f6be218b963da1a48895fc.
+Request 27 of 27, 50401 input, 46369 reuse in last live sample,
+watchdog after 60 s with last label layer 18 chunk start 48417.
+SIGABRT, zero output and missing read and reuse counts. Keep the
+26 completed requests as partial only. No retry. Different final
+layer and page fault counts from gcode-to-text. Retain both failures
+for comparing the last active stage on the pinned G25 path.

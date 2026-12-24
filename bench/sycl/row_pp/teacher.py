@@ -8,6 +8,7 @@ import sys
 
 # Rows excludes the final input ID processed by the verifier.
 ROWS = tuple(range(2048, 512, -96))
+ANSWER_SHA = "36c6f1da4e0d54745a6a1ba7a83ba0d2179810dae04aa6ea3bd76219aba4f806"
 ANSWER_ROWS = tuple(range(1664, 703, -64))
 ANSWER_SOURCE = "725fa9c127752b4ff61a80bdf29d0f61209ee00a"
 ANSWERS = (
@@ -78,7 +79,7 @@ def inputs(w, cfg, ids):
     return states,kwargs
 
 
-def predict(w, cfg, cases):
+def predict(w, cfg, cases, compare_prefix=True):
     batches = [inputs(w,cfg,tokens) for tokens,_,_ in cases]
     first = {}
     # Match full_model.decoder without its calibration and candidate encoding.
@@ -100,6 +101,8 @@ def predict(w, cfg, cases):
                 states[i] = layer(states[i],**kwargs)
                 v.verify(torch.isfinite(states[i]).all() and experts.routes.shape==(tokens.numel(),8),
                          (idx,experts.arm))
+                if not compare_prefix:
+                    continue
                 if j==0:
                     reference = states[i]
                     routes = experts.routes
@@ -140,9 +143,52 @@ def predict(w, cfg, cases):
     return predictions
 
 
+def references():
+    stamps = weights_guard()
+    guard()
+    cfg = hf.Qwen4MoeTextConfig(**json.loads((ROOT/"config.json").read_text())["text_config"])
+    cfg._attn_implementation = cfg._experts_implementation = "eager"
+    v.verify(cfg.num_hidden_layers==40 and cfg.hidden_act=="silu","geometry")
+    return stamps,cfg
+
+
+def finish(stamps):
+    for path, old in stamps.items():
+        new = path.stat()
+        v.verify((old.st_ino,old.st_size,old.st_mtime_ns)==(new.st_ino,new.st_size,new.st_mtime_ns),path)
+    guard()
+
+
+def answers(packet):
+    header,data = packet.split(b"\n",1)
+    v.verify(hashlib.sha256(header+b"\n").hexdigest()==ANSWER_SHA,"answer inputs")
+    ids = json.loads(header)
+    v.verify(list(ids)==[a[0] for a in ANSWERS],"domain order")
+    native = torch.frombuffer(bytearray(data),dtype=torch.float64).reshape(len(ids),2,len(ANSWER_ROWS),248320)
+    v.verify(native.logsumexp(-1).abs().max()<1e-9,"answer LP layout")
+    stamps,cfg = references()
+    cases = [(torch.tensor(values[:-1]).view(1,-1),ANSWER_ROWS,key) for key,values in ids.items()]
+    pairs = predict(Weights(),cfg,cases,compare_prefix=False)
+    finish(stamps)
+    scores = {a:[] for a in ("bf16","gguf","verify","layer")}
+    for (key,values),pair,actual in zip(ids.items(),pairs,native,strict=True):
+        labels = torch.tensor(values)[torch.tensor(ANSWER_ROWS)+1]
+        for arm,logits in zip(scores,(*pair,*actual),strict=True):
+            data = measures(pair[0],logits,labels)
+            scores[arm].append(data)
+            print("positions",key,arm,json.dumps(data.tolist()),flush=True)
+        print("domain",key,json.dumps({a:summarize(vs[-1]) for a,vs in scores.items()}),flush=True)
+    total = {a:summarize(torch.cat(vs)) for a,vs in scores.items()}
+    print("summary",json.dumps(total),flush=True)
+    for ref in ("gguf","verify"):
+        print("layer vs",ref,gates(total[ref],total["layer"]),flush=True)
+
+
 def evaluate():
-    packet = sys.stdin.buffer.read(70<<20)
+    packet = sys.stdin.buffer.read(200<<20)
     v.verify(hashlib.sha256(packet).hexdigest()==os.environ["ROW_PACKET_SHA"],"packet")
+    if os.environ["ROW_TEACHER_MODE"]=="answers":
+        return answers(packet)
     line,quit_line,data = packet.split(b"\n",2)
     wire = line+b"\n"+quit_line+b"\n"
     v.verify(hashlib.sha256(wire).hexdigest()=="28c36909aa72d1221232be2e7a1e528f077760432937eaa93b97410e3985b16d",
@@ -155,11 +201,7 @@ def evaluate():
         native = torch.frombuffer(bytearray(data),dtype=torch.float64).reshape(2,len(ROWS),248320)
         v.verify(native.logsumexp(-1).abs().max()<1e-9 and native[:,0].argmax(-1).tolist()==[14,381],
                  "LP layout")
-    stamps = weights_guard()
-    guard()
-    cfg = hf.Qwen4MoeTextConfig(**json.loads((ROOT/"config.json").read_text())["text_config"])
-    cfg._attn_implementation = cfg._experts_implementation = "eager"
-    v.verify(cfg.num_hidden_layers==40 and cfg.hidden_act=="silu","geometry")
+    stamps,cfg = references()
     full = ids[:ROWS[0]+1].view(1,-1)
     cases = [(full,ROWS,"base")]
     if prefix:
@@ -190,10 +232,7 @@ def evaluate():
         values = measures(teacher,logits,labels)
         scores[name] = summarize(values)
         print(name,"argmax",logits.argmax(-1).tolist(),"KL",values[:,0].tolist(),flush=True)
-    for path, old in stamps.items():
-        new = path.stat()
-        v.verify((old.st_ino,old.st_size,old.st_mtime_ns)==(new.st_ino,new.st_size,new.st_mtime_ns),path)
-    guard()
+    finish(stamps)
     print("summary",json.dumps(scores),flush=True)
     if prefix:
         return

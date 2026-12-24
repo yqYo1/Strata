@@ -75,7 +75,7 @@ CONTROL_PRODUCTS = {**ARENA_PRODUCTS,
 
 def verify():
     if TEACHER is not None:
-        check(TEACHER in ("1","prefix","pin") and SHORT_BCS and ARENA=="short_dist","teacher scope")
+        check(TEACHER in ("1","prefix","pin","answers") and SHORT_BCS and ARENA=="short_dist","teacher scope")
         path=HERE/"row_pp/teacher.py"
         check(git(ROOT,"show",f"{sys.argv[1]}:{path.relative_to(ROOT)}")==path.read_bytes(),path)
     if BCS is not None:
@@ -542,27 +542,38 @@ def qk_time(session, ids):
 
 
 def short_predictions(session, screen, initial):
-    from row_pp.teacher import ROWS
+    from row_pp.teacher import ROWS, ANSWER_ROWS
+    answer = TEACHER=="answers"
+    boundary = initial.index(248045,1) if answer else 0
+    check(not answer or (initial.count(248045)==2 and 0<boundary<min(ANSWER_ROWS)-512),
+          "assistant boundary")
     verify_path = screen == "2048"
     kind = b"verify" if verify_path else b"layer"
     packet = bytearray()
-    for i,rows in enumerate(ROWS):
+    for i,rows in enumerate(ANSWER_ROWS if answer else ROWS):
+        resume = boundary if i else 0
         lines,out = exchange(session.proc,initial[:rows+1],2,None)
         log = session.frame()
         done, = [line.split() for line in lines if line.startswith(b"DONE ")]
         check(lines[-1].split()==done and int(done[1])==len(out) and
-              int(done[2])==int(done[14])==rows+1 and int(done[8])==0,"teacher fresh prefix")
+              int(done[2])==int(done[14])+resume==rows+1 and int(done[8])==resume,
+              ("teacher prefix",done,resume))
+        for field in (b"REUSED",b"RESUME"):
+            check([int(s.split()[1]) for s in lines if s.startswith(field+b" ")]==[resume],field)
         check((len(out)==2 and done[5]==b"length") or
               (0<len(out)<=2 and done[5]==b"stop" and out[-1] in (248044,248046)),"termination")
-        check(re.findall(rb"^ROWREAD (\d+) (\d+) (\w+)$",log,re.M)==
-              [(b"0",str(rows).encode(),kind)],"teacher dispatch")
+        head = str(boundary).encode()
+        visits = ([(b"0",head,b"verify")] if boundary and not i else [])
+        visits.append((head,str(rows).encode(),kind))
+        actual = re.findall(rb"^ROWREAD (\d+) (\d+) (\w+)$",log,re.M)
+        check(actual==visits,("teacher dispatch",actual,visits))
         (loan,refill), = re.findall(rb"^Q4 prefill calls=.* slots=(\d+) capacity=\d+ refilled=(\d+)$",log,re.M)
         check(loan==refill and (int(loan)==0)==verify_path,"teacher refill")
-        short_bcs_report(log,rows,loan,session.bcs,i==0)
+        short_bcs_report(log,rows-boundary,loan,session.bcs,i==0)
         records = [line for line in lines if line.startswith(b"LP ")]
         check(len(out)==len(records),"teacher coverage")
         sha=hashlib.sha256(records[0]).hexdigest()
-        if i==0:
+        if not answer and i==0:
             expected=("430740cad30839fc967066435d53eaea2fa1e44fc904512e38d4ef7243c6398c" if verify_path
                       else "cc8aae658c0fb75fc0a4e176729815a96cf8a3b6d27c887f67b297aa5717fc2f")
             check(sha==expected,"teacher anchor")
@@ -730,7 +741,7 @@ def deep_replay(paths,baseline):
 
 def run():
     verify()
-    if TEACHER=="pin":
+    if TEACHER in ("pin","answers"):
         from placement import regular
         from row_pp.teacher import answer_wire, ANSWER_SOURCE
         git(ROOT,"merge-base","--is-ancestor",ANSWER_SOURCE,sys.argv[1])
@@ -739,7 +750,11 @@ def run():
         wire=answer_wire(tok,lambda ref:git(ROOT,"show",ref),check)
         verify()
         print("answer fixture",len(wire),hashlib.sha256(wire).hexdigest(),flush=True)
-        return
+        if TEACHER=="pin":
+            return
+        from row_pp.teacher import ANSWER_SHA
+        check(hashlib.sha256(wire).hexdigest()==ANSWER_SHA,"answer ID drift")
+        answer_data=wire
     paths, baseline = assets()
     if ARENA=="deep":
         return deep_replay(paths,baseline)
@@ -770,7 +785,14 @@ def run():
         wire=route.request()
         check(hashlib.sha256(wire).hexdigest()=="28c36909aa72d1221232be2e7a1e528f077760432937eaa93b97410e3985b16d"
               and initial==list(map(int,wire.splitlines()[0].split()[-1].split(b","))),"teacher fixture")
-        packet=bytearray(wire)
+        if TEACHER=="answers":
+            packet=bytearray(answer_data)
+            for domain,tokens in json.loads(answer_data).items():
+                for label in ("2048","512/1024"):
+                    print("answer arm",domain,label,flush=True)
+                    packet.extend(exercise(paths,baseline,tokens,root,screen=label,bridge=True,short_upload=2))
+        else:
+            packet=bytearray(wire)
         if TEACHER=="1":
             for label in ("2048","512/1024"):
                 packet.extend(exercise(paths,baseline,initial,root,screen=label,bridge=True,short_upload=2))
@@ -1084,5 +1106,5 @@ if __name__=="__main__":
     with LOCK.open("r") as lock:
         fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
         signal.signal(signal.SIGALRM,expired)
-        signal.alarm(1800)
+        signal.alarm(5400 if TEACHER=="answers" else 1800)
         run()
