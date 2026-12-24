@@ -805,6 +805,13 @@ def deep_replay(paths,baseline):
 
 
 def run():
+    if "STRATA_ROW_TAIL_BUILD" in os.environ:
+        check(os.environ["STRATA_ROW_TAIL_BUILD"]=="1" and ARENA=="replay" and
+              REPLAY_WIDTH=="16384" and BCS and not QK and not TC and
+              not any(name in os.environ for name in ("STRATA_ROW_ROPE_BUILD","STRATA_ROW_TC_BUILD")),
+              "tail build scope")
+        from row_tg import index_tail
+        return index_tail.build(sys.modules[__name__])
     if os.environ.get("STRATA_ROW_ROPE_BUILD") is not None:
         check(os.environ["STRATA_ROW_ROPE_BUILD"] in ("1","stage") and ARENA=="replay" and
               REPLAY_WIDTH=="16384" and BCS and not QK and not TC,"rope build scope")

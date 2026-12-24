@@ -48377,3 +48377,39 @@ Keep the additional cold layout tests for future PP placement.
 Under the owned lock, matched all three quq19kbt products to the
 original 95fb1799fb recipe and regenerated sweep, removed 168068199 B
 and confirmed the directory is gone. Keep the two new layout checks.
+
+#### Decode expert cache in unused index rows
+
+After PR 555, C-D TG improved 622.45 ms on 2075 tokens with
+131 extra slots. b5402b5cb8 still measured 12.7 ms CPU work per
+window at 2018. Try 600 extra read-only experts without moving
+RoPE or changing PP placement. New host plan logic on the pinned
+G25 row sources, our own bridge link recipe. No changes to shared
+headers, GPU kernels, PP planner or ordinary slot ownership.
+
+The 1M session has ten FP32 index arrays of 262146 x 128. At
+positions through 130048 the index writer uses at most row
+32513 including the dead row. Borrow from row 32768 per array
+for 60 aligned records each. Limit access to serial single-GPU
+DFlash2 TG, after window 16, normal resident hits first, no PCIe
+experts. Do not publish extra slots to PP or adaptive exchange.
+Normal doorbells may still send input. Charge copies, commit
+drains and clearing to TG. Check p+T before every verification
+and clear before crossing, also at request completion. Checkpoints
+longer than the restored prompt are already discarded on this
+path. Proof is limited to this text route. No general deployment.
+
+Build row_service.py STRATA_ROW_TAIL_BUILD=1 replay width 16384
+with BCS 2g78elmy, G25 flags and unchanged 7fztcr0e dependencies.
+Keep both references. Pin products and generated sources before use.
+First 16384 replay tail modes 0/2/1 (off, forced 32848 boundary
+then natural 130048 boundary). Require all original checks,
+readback of every loaded record, actual extra hits, 2 deactivated
+before last initial window, 1 active through it, same initial
+IDs and state and original restored targets. Stop on fault.
+If passed, compare cold summary HTTP without extra observers,
+0/1/1/0 on the same executable with the BCS 19 settings from
+8e9af5f260. Same work and hash gates, free >=1152 MiB. Require
+both TG pairs and client total faster, report TTFT and PP
+separately. Require independent PP preservation before adoption.
+Review after replay or speed, keep the original 1M fallback.
