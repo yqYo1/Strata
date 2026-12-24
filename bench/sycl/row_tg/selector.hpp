@@ -9,10 +9,11 @@ inline thread_local Capture* active = nullptr;
 struct Capture {
     const int mask;
     int scores = 0, scans = 0;
-    explicit Capture(int mode): mask(mode) {
-        if (mode>=0) active=this;
+    Capture* const previous;
+    explicit Capture(int mode): mask(mode), previous(active) {
+        active=mode>=0 ? this : nullptr;
     }
-    ~Capture() { active=nullptr; }
+    ~Capture() { active=previous; }
     Capture(const Capture&)=delete;
     Capture& operator=(const Capture&)=delete;
 };
