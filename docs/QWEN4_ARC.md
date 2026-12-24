@@ -47627,3 +47627,25 @@ including 2044 at the end of the 32764 layer rows. The prior 1910
 PLE limit was workspace-specific. Verify actual partitions before
 timing. Keep W16384, checkpoints and decode unchanged. Review the
 extra generation after audit failure or the matched comparison.
+
+c9225c2047 passed BCS-only admission and reconstruction under lock.
+Retired all three ia7jeoky files, 168055193 bytes after original
+input, generated source, recipe, manifest and use checks. Retain
+2g78elmy and shared 7fztcr0e. Built wkuiaziz 167437664 bytes SHA256
+e8e6975b1be87e177c8ba0e333594692e4ef657819d60b5ec945888123fe8254.
+Same replay environment, TC_BUILD unset, STRATA_ROW_QK_TEST=1 and
+STRATA_ROW_TC_DIR pointing to wkuiaziz. Independent cold summary
+32769, cache 2, paired QK, GDN2, upload mode 2 and 2018 slots.
+Audit 012 then clean 012210. 0 original, 1 increased workspace,
+2 same workspace with matched 4096 compute. Preserve QK checks,
+full audit readback, all 16 PLE slices, six fields, 30 GDN hashes,
+128 IDs, cold ownership, matching loans and transfers 1/2.
+Stop on first failure. Report 1/0, 2/1 and 2/0, require both PP
+pairs faster for compute and combined to advance PP. Investigate
+any TG loss independently. This short output cannot qualify TG.
+Review the extra build at failure or comparison closure.
+
+Ordinary install-windows-3.11 reward 0 after AgentTimeoutError,
+3721.629607 s. 61 requests, 1656637/1685458 reused, 28821 read in
+137348.1 ms, 288637 generated in 3019368.7 ms, 226493/250153
+accepted. The final request accounts for 230593 generated tokens.

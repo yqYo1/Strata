@@ -23,6 +23,9 @@ ARENA = os.environ.get("STRATA_ROW_SERVICE_ARENA")
 DET = os.environ.get("STRATA_ROW_STATE_DET")
 DENSE = os.environ.get("STRATA_ROW_STATE_DENSE")
 REPLAY_WIDTH = os.environ.get("STRATA_ROW_REPLAY_WIDTH")
+TC = os.environ.get("STRATA_ROW_TC_DIR")
+TC_REV = "c9225c204716d326537d8368efab8a0d4dd76d9a"
+TC_PRODUCTS = {"generate.cpp": [1022798, "7dda44e1a4bee6d0bb780fef06c7e34958e95d1bcd53a0c96f76d3a70f8cc571"], "generate.o": [2396848, "d94de7aac33b2f6230b2391f76babf1f1daa75d14ed22c7b64332f730199f374"], "prefill.cpp": [510439, "bdb48aab59e145fea0a9b9b4b7f8ddd7fc0862ce7374f1838ec88d7a17def447"], "prefill.o": [1427352, "48f3a54efde2f89b10f8846b7df1e0cd906babbbc6463a1194ed3e41ea3b7f80"], "strata": [167437664, "e8e6975b1be87e177c8ba0e333594692e4ef657819d60b5ec945888123fe8254"]}
 QK = os.environ.get("STRATA_ROW_QK_TEST")
 BCS = os.environ.get("STRATA_ROW_BCS_DIR")
 SHORT_BCS = bool(BCS and ARENA in ("short_time","short_dist"))
@@ -91,6 +94,15 @@ def verify():
         from row_pp.bcs_build import render as bcs_render
         check(route.manifest(Path(BCS))==BCS_PRODUCTS and
               (Path(BCS)/"sweep.cpp").read_text()==bcs_render(),"BCS manifest")
+    if TC is not None:
+        check(TC and BCS and QK=="1" and "STRATA_ROW_TC_BUILD" not in os.environ,"TC scope")
+        path=HERE/"row_pp/tc_build.py"
+        check(git(ROOT,"show",TC_REV+":"+str(path.relative_to(ROOT)))==path.read_bytes(),"TC recipe")
+        git(ROOT,"merge-base","--is-ancestor",TC_REV,sys.argv[1])
+        from row_pp.tc_build import render as tc_render
+        check(route.manifest(Path(TC))==TC_PRODUCTS,"TC manifest")
+        for path,text in tc_render(route).items():
+            check((Path(TC)/path.name).read_text()==text,path)
     if QK is not None:
         check(QK=="1" and ARENA=="replay" and REPLAY_WIDTH=="16384" and BRIDGE,"QK scope")
     if REPLAY_WIDTH is not None:
@@ -139,7 +151,7 @@ def verify():
 
 def options():
     args, child = context.options(route.WORK, route.CONTEXT)
-    args[0] = (Path(BCS or BRIDGE) if BRIDGE else route.WORK) / "strata"
+    args[0] = (Path(TC or BCS or BRIDGE) if BRIDGE else route.WORK) / "strata"
     # Same DFlash2 setting as the row-v1 multi-request path in mixed.py.
     args[args.index("--draft-conf")+1] = "0.4"
     at = args.index("--adapt-every")
@@ -242,7 +254,9 @@ def audit_replay(label, log, plan, owners, reports, spans, done, resume, *, brid
     check(first==layout["first"] and capacity==layout["capacity"] and
           tuple(map(int,plan))==(slots-first,slots-first),"replay workspace")
     traffic=matches(rb"^ROWSWEEP mode=5 layers=40 sent=(\d+) reused=(\d+) allocated=\d+ valid=1$")
-    (begin,count,width,cap),=matches(rb"^Q4 prefill calls=1 begin=(\d+) count=(\d+) route=layer width=(\d+) chunk=2048 slots=\d+ capacity=(\d+) refilled=\d+$")
+    (begin,count,width,chunk,cap),=matches(rb"^Q4 prefill calls=1 begin=(\d+) count=(\d+) route=layer width=(\d+) chunk=(\d+) slots=\d+ capacity=(\d+) refilled=\d+$")
+    if not TC:
+        check(chunk==2048,"replay chunk")
     check(cap==capacity and begin==resume and width==min(count,int(REPLAY_WIDTH)),"replay shape")
     read=int(done[14]) if label=="interrupted" else count
     windows=(read+width-1)//width
@@ -307,6 +321,8 @@ def turn(session, label, ids, limit, resume, stop=None, bridge=False):
     done, = [line.split() for line in lines if line.startswith(b"DONE ")]
     check(lines[-1].split()==done, "unexpected output after DONE")
     if QK:
+        if TC:
+            tc_report(log,session)
         qk_report(log,session.qk,bcs=getattr(session,"bcs",None))
     owners = [(int(a),int(b)) for a,b in re.findall(rb"^ROWOWNERS (\d+) (\d+)$",log,re.M)]
     plan, = re.findall(rb"^Q4 prefill calls=.* slots=(\d+) capacity=\d+ refilled=(\d+)$",log,re.M)
@@ -508,12 +524,30 @@ def turn(session, label, ids, limit, resume, stop=None, bridge=False):
     return out, (state,layers)
 
 
+def tc_report(log,session):
+    arm = session.tc
+    plan, = re.findall(rb"^Q4 prefill calls=1 begin=0 count=32764 route=layer width=16384 chunk=(\d+) ",log,re.M)
+    check(int(plan)==(4096 if arm=="2" else 2048),"TC plan")
+    rows = [tuple(map(int,r)) for r in re.findall(rb"^ROWSB (\d+) (\d+) (\d+)$",log,re.M)]
+    print("TC partitions",arm,rows,flush=True)
+    expected = [(i,min(2048,w-i)) for w in (16384,16380) for i in range(0,w,2048)]
+    if session.audit:
+        check([(i,n) for i,n,_ in rows]==expected and all(n<=cap for _,n,cap in rows),"PLE slices")
+    else:
+        check(not rows,"clean TC trace")
+    loan, = re.findall(rb"^Q4 loan first=(\d+) end=2018 slots=2018 bytes=(\d+) need=(\d+)$",log,re.M)
+    traffic=re.findall(rb"^ROWSWEEP mode=5 layers=40 sent=(\d+) reused=",log,re.M)
+    check(len(traffic)==2 and traffic[0]==traffic[1],"TC traffic")
+    session.layout=tuple(map(int,loan))+(int(traffic[0]),)
+
+
 def qk_report(log, mask, tail=16380, bcs=None):
     if BCS:
         uploads=re.findall(rb"^ROWUPLOAD (\d+) (\d+) (\d+)$",log,re.M)
         actual=[tuple(map(int,r)) for r in uploads]
         print("PP uploads",actual,flush=True)
-        check(bcs in (0,1,2) and actual==[(bcs,40,18027282432) if bcs else (0,0,0)]*2,
+        sent = int(re.search(rb"^ROWSWEEP mode=5 layers=40 sent=(\d+) ",log,re.M)[1]) if TC else 18027282432
+        check(bcs in (0,1,2) and actual==[(bcs,40,sent) if bcs else (0,0,0)]*2,
               "copy list dispatch")
     reports=re.findall(rb"^Q4QSA mask=(\d+) check=0 rows=(\d+) select=(\d+) attn=(\d+) ",log,re.M)
     values=[tuple(map(int,r)) for r in reports]
@@ -529,6 +563,8 @@ def qk_time(session, ids):
           int(done[2])==int(done[14])==len(ids) and int(done[8])==0 and
           done[5:8]==[b"length",b"78",b"151"],"clean request")
     check(not any(tag in log for tag in (b"ROWPLE ",b"STATE_HASH ",b"ROWCOPY ")), "observer")
+    if TC:
+        tc_report(log,session)
     qk_report(log,session.qk,bcs=getattr(session,"bcs",None))
     plan,=re.findall(rb"^Q4 prefill calls=.* slots=(\d+) capacity=\d+ refilled=(\d+)$",log,re.M)
     owners=re.findall(rb"^ROWOWNERS (\d+) (\d+)$",log,re.M)
@@ -798,9 +834,24 @@ def run():
         if BCS:
             arms=[phase+mode+"5" for phase,modes in (("audit","012"),("time","012210"))
                   for mode in modes]
+        if TC:
+            arms=["audit"+a+"25" for a in "012"]+["time"+a+"25" for a in "012210"]
+            layouts={}
         for arm in arms:
             print("QK arm",arm,flush=True)
-            out,state=exercise(paths,baseline,initial,root,screen=arm)
+            result=exercise(paths,baseline,initial,root,screen=arm)
+            if TC:
+                result,layout=result
+                mode=arm[-3]
+                print("TC layout",arm,layout,flush=True)
+                check(layout==layouts.setdefault(mode,layout),"TC placement repeat")
+                if mode=="0":
+                    check(layout[0]==894 and layout[-1]==18027282432,"TC reference placement")
+                elif mode=="1":
+                    check(layout[0]<894 and layout[2]>layouts["0"][2],"TC larger reservation")
+                else:
+                    check(layout==layouts["1"],"TC matched reservation")
+            out,state=result
             check(hashlib.sha256(",".join(map(str,out)).encode()).hexdigest()==
                   "e44d41050f9972d447ad548c4aab94026878859cee40218f742f72e70e2b139b","initial IDs")
             if arm.startswith("audit"):
@@ -1034,6 +1085,17 @@ def exercise(paths, baseline, initial, root, fingerprint=None,screen=None,bridge
                   "BCS controls")
             child["STRATA_ROW_PP_BCS"]=screen[-2]
         child.update(STRATA_QWEN4_PREFILL_QSA=screen[-1],STRATA_QWEN4_QSA_REPORT="1")
+    if TC:
+        check(screen[-3] in "012" and not any(k in child for k in
+              ("STRATA_ROW_MATCH_GEMM","STRATA_ROW_MATCH_PLE","STRATA_ROW_MATCH_LOAN",
+               "STRATA_ROW_GATE","STRATA_ROW_PP_PARTITIONS","STRATA_QWEN4_LM_SUBCHUNK")), "TC overrides")
+        child["STRATA_QWEN4_LM_SUBCHUNK"]="2048" if screen[-3]=="0" else "4096"
+        if screen[-3]=="1":
+            child["STRATA_ROW_MATCH_LOAN"]="1"
+        if screen[-3]=="2":
+            child.update(STRATA_ROW_MATCH_GEMM="1",STRATA_ROW_MATCH_PLE="1")
+        if screen.startswith("audit"):
+            child["STRATA_ROW_PP_PARTITIONS"]="1"
     if TEACHER or ARENA=="short_time" or (QK and screen.startswith("time")):
         for name in ("STRATA_ROW_CHECK_COPY","STRATA_QWEN4_RES_CHECK","STRATA_ROW_CHECK_POLICY",
                      "STRATA_QWEN4_DECODE_ROUTES","STRATA_STATE_HASH","STRATA_STATE_HASH_GDN",
@@ -1089,12 +1151,17 @@ def exercise(paths, baseline, initial, root, fingerprint=None,screen=None,bridge
                 check(("STRATA_QWEN4_PREFILL_GDN="+screen[-1]).encode() in env,"GDN selection")
             if QK:
                 session.qk=int(screen[-1])
+                if TC:
+                    session.tc=screen[-3]
+                    session.audit=screen.startswith("audit")
                 if BCS:
                     session.bcs=int(screen[-2])
                 if screen.startswith("audit"):
                     result=turn(session,"initial",initial,128,0,bridge=True)
                 else:
                     result=qk_time(session,initial)
+                if TC:
+                    result=(result,session.layout)
             elif ARENA=="deep":
                 result=deep_turn(session,initial,*snapshot,bridge)
             elif TEACHER:
