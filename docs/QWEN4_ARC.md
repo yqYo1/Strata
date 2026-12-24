@@ -48948,3 +48948,36 @@ summary alone 6/5/5/6 on the identical build. Apply the same
 gates independently to this confirmation, keeping the original
 failed pair. No further repetition to select favorable samples.
 Retain bz792d_d for this test. Retire the forced control.
+
+#### Eager reservation confirmation
+
+b0160311b8 reverse summary order on the same controller
+inputs and executable as the original pairs. Both arms
+kept the exact text, acceptance, PP dispatch and cache gates.
+
+| Task | Mode | PP ms | TG ms | TTFT s | Client s | PP CPU s | TG CPU s | PP tok/s | TG tok/s |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| summary | 6 | 17133.2 | 31356.4 | 17.210089 | 48.530099 | 17.1321 | 184.4741 | 1912.602 | 66.175 |
+| summary | 5 | 17113.7 | 31241.7 | 17.187662 | 48.396333 | 17.1270 | 185.0654 | 1914.782 | 66.418 |
+| summary | 5 | 17220.6 | 31190.2 | 17.293992 | 48.450822 | 17.1280 | 184.8847 | 1902.895 | 66.527 |
+| summary | 6 | 17113.9 | 30450.6 | 17.199009 | 47.609564 | 17.1102 | 180.5493 | 1914.759 | 68.143 |
+
+The first confirmation pair lost 114.7 ms TG and 134 ms
+client. The second saved 739.6 and 841 ms. No consistent
+summary win. Combining every sample for reporting gives
+summary 66.581 to 67.296 tok/s, Japanese 67.295 to 68.987.
+PP mean times differ by -1.3 ms and +103.65 ms respectively,
+within the screen tolerance. Japanese PP was slower both
+times. Preserve PP unchanged and check the handoff separately
+before any adoption. No task-dependent configuration or default
+change. Japanese gains remain eligible for follow-up. The
+synchronous trials do not clear mode 3.
+
+Retain bz792d_d for one attribution comparison after the
+current ordinary survey task. Summary 5/6/6/5 with the existing
+decode timer and process clocks. Check CPU service, verifier
+wait and residual against distinct misses, including whether
+time saved moves to GPU work. Same output and admission
+gates. Diagnostic only. Retire this build after that comparison
+and keep the validated bridge. Short-request break-even and
+cache lifetime remain unqualified.
