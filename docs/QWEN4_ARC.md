@@ -48101,3 +48101,159 @@ AgentTimeoutError at 900.008 s, total 995.001986 s. 35 requests,
 in 745594.3 ms, 18317/24063 accepted. Six reads in 2049..4096.
 All dispatch reports reconciled. No new Xe resets. 22 points in
 36 attempts of 77. Continue with separate ordinary-2048 receipts.
+
+#### Fourth cached survey stop and grouped expert isolation
+
+35dd4d6aea, make-mips-interpreter, reward 0 after 185.241133 s.
+No Harbor exception. Partial engine watchdog after two turns,
+no speed claim or retry. Result SHA256
+d0fe5a58ab9a5de57af06484ab0b6bf1da1a16c0bb3173891f07ad7710ec39b6.
+22 points in 37 attempts. Request 3 reused 2591 of 4687, held
+the last token and stalled finishing the first 2048 of 2095.
+All five pool workers asleep, 64/64 complete. Process CPU grew
+55.83 s in 56.03 s. Xe CCS reset at 13:56:54 UTC Dec 24.
+No D waiters or swap. No manual reset. Ordinary PP also
+stalled with both layer-major and BMG expert window off.
+
+G25 prefill.cpp:4774 drains before experts, 6348 marks the end
+of the layer loop before the drain at 6430, taps and progress.
+Cannot identify a faulting kernel or infer reset direction.
+Ordinary and layer-major share per-expert FP16 GEMMs. Isolate
+these in the idle survey only with G25 grouped XMX, GU max
+2049 and stream-all off. Keep ordinary 2048, single in-order
+queue, 16 dequant slots and existing limits. Preserve prior
+series separately. Grouping may change rounding. No row-v1
+expert sweep or decode implementation change.
+
+f5b31249f4 original sparse FP16 fixture, B570 SG16, G25
+prefill library. Both products, 16 experts with 1..16 and
+97..112 rows. All 5554176 outputs and both guards passed,
+53112 B trace, 8 launch and 32 memcpy name occurrences.
+Temporary executable 692704 B SHA256
+d92313ee9902ca002007a4729604d083f2af74789ea5265015f972146bf202a6.
+First model terminal output unavailable, outcome unknown.
+f3a5336bb2 repeated only the three-request model check.
+Wire e2c36ef53f3d85915e1084dfd891eeb1d5b95a2237fa1ff25d25fecc53cee564.
+Exit 0, grouped dispatch confirmed, 7237 B stderr, child CPU
+15.69/31.95 s. Input/reused/batched/refilled per GEN 1
+
+    2591    0 2590 729
+    4687 2591 2095 729
+    7741 4687 3053 729
+
+No fresh Xe errors through 14:08:35 UTC. Safety screen only.
+Check first grouped Harbor receipt before advancing. Keep
+the A D C C D A comparison above unchanged on the separate
+row-v1 route after survey pause. Merged idle-only controller
+changes 3e666464c8 do not select this route in row_http.
+
+#### BCS span budget plan
+
+Independent of the pending RoPE attribution. Earlier 704bb41710
+passed 32 spans on BCS in both processes, failed on SYCL. The
+19-span ceiling now rereads 211767296 B of resident experts per
+sweep at first=894, 388204544 B at 1026. Test 32 on BCS mode 2
+only. Keep the SYCL limit, ordering, buffers, decode placements
+and default configuration. First run row_pp/check.py original
+then bcs32 with the pinned G25 observer and overlay. Require
+UBSan, independent optimality and pointer checks on all masks
+and the same nine cold profiles. Predict 851 runs peak 27 and
+962 peak 31 with zero redundant bytes at those two boundaries.
+Stop on any failure. Review temporary CPU checks at exit.
+
+After retirement of bdnk2omh only, build row_pp/bcs_spans.py
+with the pinned bridge recipe and reference objects. Preserve
+2g78elmy and 7fztcr0e. Pin all candidate products before use.
+Compare 19 vs 32 with 2018 slots on the same device RoPE
+summary, 1M, QSA 5, GDN 2, W16384, T_c 2048, cache 2 and
+unchanged budgets. Require exact copy checks on replay, target
+state, refill and IDs, then HTTP 19/32/32/19 cold independent.
+Require 17815515136 B per sweep on 32 vs 18027282432 on 19,
+unchanged 2075 output, hashes, 1170/1917, 1152 MiB reserve
+and no faults. Advance PP only if both PP and first text improve
+in both pairs. Check TG independently for a mean increase and
+isolate handoff before adoption. Review build at this decision.
+
+#### RoPE geometry attribution
+
+c3beca7e88 with abe8f8e940 bdnk2omh. Six fresh processes passed
+the same workload checks. Same fields as Balanced PP RoPE results.
+
+    A 17205.6 31867.6 17.278985 49.113833 17205585/13470426/3746790 3/1/1 84/53/32 31867580/189043137/839048 1298 23146 1261
+    D 17244.2 32009 17.316836 49.293312 17244210/13368496/3809144 2/1/1 93/59/35 32009001/189979344/778570 1339 22694 1517
+    C 17080.6 31318.6 17.158973 48.44262 17080590/13083530/3633576 3/2/0 84/85/0 31318579/185784972/849844 1242 22498 1279
+    C 17175.5 31349.1 17.249382 48.566242 17175455/13387990/3789285 2/1/1 83/53/31 31349113/185726858/923076 1240 23042 1279
+    D 17121.3 31903.6 17.20609 49.06644 17121296/13381043/3740151 2/1/1 86/55/32 31903595/189319026/738460 1170 22433 1517
+    A 17052.3 31870.1 17.126618 48.964306 17052290/13270479/3812611 3/2/1 97/61/36 31870089/189034251/733251 1291 23445 1261
+
+A and D first 894, same bytes and counts as balanced A. D and C
+both staged 8387840 B from the same 256 MiB host table. C matched
+balanced C. D-A PP +38.6/+69.0 ms, first text +37.851/+79.472 ms,
+TG +141.4/+33.5 ms. This screen assigns a cost to host backing
+with staging at fixed placement. C-D PP -163.6/+54.2 ms and first
+text -157.863/+43.292 ms remain unresolved. C-D TG -690.4/-554.5
+ms favors the additional slots. No adoption or pooling. Retire
+bdnk2omh after manifest checks. No new Xe events.
+
+c3beca7e88 check.py original and bcs32 passed independent DP,
+UBSan, 10000 random masks, empty/full/alternating and nine
+profiles. Temporary 57384/57376 B products expired, SHA256
+1cd53bf5c8fc71768e53158960f2ab23247ac07d02d5e147673c1bc2ce3da8ac
+and 300656f39f43c7934fba7610ebb538f0fc7cf18129a869bb827fbfae0476544c.
+At 894 and 1026 the old plan copied 110 and 203 extra experts.
+New cold runs 851/27 and 962/31 total/peak. No extra bytes on
+any of the nine profiles. Model speed untested.
+
+Grouped ordinary f3a5336bb2 mcmc-sampling-stan reward 1 in
+1189.037695 s with 23 requests. 123730/127636 reused, 3906
+read in 37882.5 ms, 5329 output in 99927.6 ms, 3192/4353
+drafts accepted. No exception. Peak fresh 1792 does not test
+the failing 2096 shape. 23 points through 38 of 77.
+
+Verified the abe8f8e940 source, recipe, regenerated inputs and
+all seven bdnk2omh products under lock. Removed 170008476 B.
+95fb1799fb built quq19kbt using row_pp/bcs_spans.py. Pinned the
+three products in row_service.py SPAN_PRODUCTS. Run the existing
+16384 replay with BCS_SPANS=32, then the planned HTTP pairs if
+passed. Original 19 control has no span override. Preserve idle
+survey pause and stop at the first fault or work mismatch.
+
+ce1b21219f replay stopped after initial, before speed. Both
+windows passed the specific cold audit (851 spans peak 27,
+zero extra and 17815515136 B each) but turn's second dispatch
+check still assumed 19 and rejected direct copies. Use the same
+verified limit in both checks and repeat full replay on unchanged
+quq19kbt. Keep all gates including exact copy and state checks.
+
+#### BCS span budget results
+
+8e9af5f260 on 95fb1799fb. Service replay passed all copy,
+checkpoint and state gates, free 1261/1227 MiB. Initial and
+reference each 2 x 851/27 runs/peak, 17815515136 B per sweep.
+Continuation 1080/32 with 11374592 extra, interrupted 855/27
+with 0, recovery 1012/32 with 3878912. Recovery and reference
+matched all six target fields and 0cab92d157ca IDs.
+
+HTTP same fields as balanced RoPE, A 19 (4ee4f7986a),
+B 32 (95fb1799fb). Same 2018 slots, 894 kept, 1124 refilled,
+32769 fresh, 2075 output, 1170/1917 and original hashes.
+
+    A 17093.5 32163.3 17.206697 49.337456 17093535/13296460/3779606 2/2/0 92/92/0 32163345/189716491/840452 1254 31679 1227
+    B 17149.7 32340.9 17.224746 49.532293 17149720/13376429/3782461 3/2/1 93/74/38 32340894/190660086/695322 1230 31792 1227
+    B 17185.7 33040.1 17.260432 50.267609 17185664/13286285/3760134 3/4/0 105/105/0 33040146/190671531/847466 1442 33077 1227
+    A 17119.1 32007.1 17.192704 49.167116 17119142/13390967/3725128 2/2/1 96/5095/0 32007137/188877470/893293 1335 27831 1227
+
+B requested 17815515136 vs 18027282432 B twice, saving
+423534592 B but increasing copies 741 to 851 each sweep.
+PP +56.2/+66.6 ms, first text +18.049/+67.728 ms fail.
+TG +177.6/+1033.0 ms also slower. TG process CPU B second
+191.519 s over 33.040 s (5.80 cores) vs A second 189.771 s
+over 32.007 s (5.93). Cannot assign delay to fragmentation,
+queue overlap or contention from these timings. Reject PP on
+its own results. Keep 2g78elmy and shared 7fztcr0e. Retire
+quq19kbt and the 32-only paths after source and manifest checks.
+Keep the additional cold layout tests for future PP placement.
+
+Under the owned lock, matched all three quq19kbt products to the
+original 95fb1799fb recipe and regenerated sweep, removed 168068199 B
+and confirmed the directory is gone. Keep the two new layout checks.
