@@ -48121,3 +48121,48 @@ Audit ordinary layer-major queue ordering and partial chunks,
 isolate the path and require bounded traced validation and
 fresh driver checks before resuming. Hold the independent
 row-v1 repeat pending the safety check.
+
+#### Isolate ordinary cached PP before resuming the survey
+
+Of 991 saved complete turns through mailman, 38 reused a prefix
+and read 2049 to 4096 tokens successfully. No deterministic
+length-only reproducer. In mailman the kernel reset at monotonic
+1261910.487 preceded the last live CPU sample at 1261911.430.
+The worker still accumulated CPU time. Initial cause unresolved.
+
+G25 source audit (5c9a603db8 build). generate.cpp 12077 drains
+pending swaps before lending. Layer-major prefill.cpp 7613 sets
+the last marker at the start of each subchunk, before the
+per-layer ids/weights download and compute_ready at 7070. The last
+marker therefore also covers lm_experts, its stage-slot copies,
+projections and scatter until another beat. Same in-order queue
+avoids cross-queue slot dependencies. This does not localize a
+particular kernel or prove completion. Isolate the entire path
+including its banks and grouped operations rather than reuse any
+suspect collective. Raising the target subchunk alone fails because
+3092 halves tc if W <= tc. Disable layer-major and BMG expert
+windows before startup for the ordinary survey. generate.cpp
+12226 then takes sp.run for batched segments. T is chunk-bounded,
+tap rows checked against tap_cap, queue/context and allocation
+owner unchanged, prompt chunks outside verify graph replay.
+Require native per-request reports and worker environment.
+Preserve the separate row-v1 controller and all survey limits.
+
+cf94c12507 temporary icpx fixture source 77a9ed789d08,
+114648 bytes 9960fe27161f83738509a9a6d74c250fdc3b6314d12df0668924f74076918b37.
+Trace 21423 bytes, 4 launch and 8 USM copy name occurrences.
+All 3053 integers correct, clean exit. Temporary products expired.
+G25 first model diagnostic dc5a36601d1e read 1665 then 4719,
+generated 8 then 6, both ordinary, no reuse. Failed continuation
+because generated history was missing. 35dd4d6aea af864d2c219a
+one prediction each passed. Second request reused 1665 of 4719,
+ordinary begin 1665 count 3053 chunk 2048, 688 slots refilled.
+Both exited 0, no fresh Xe faults from 12:39:25 through 12:43:34
+UTC Dec 24. Diagnostic only. Review first Harbor result before
+continuing. Separate subsequent timings from layer-major survey.
+
+Balanced repeat plan unchanged after safety closure with merged
+27e196023a helpers. panel_api idle-only configuration is unused
+by row_http. Require closed Harbor trial, no fresh driver faults
+and paused survey before serial measurements. Row-v1 retains its
+independent expert sweep, cold aligned 32K and no cached suffix.
