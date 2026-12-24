@@ -48293,3 +48293,39 @@ unchanged 2075 output, hashes, 1170/1917, 1152 MiB reserve
 and no faults. Advance PP only if both PP and first text improve
 in both pairs. Check TG independently for a mean increase and
 isolate handoff before adoption. Review build at this decision.
+
+#### RoPE geometry attribution
+
+c3beca7e88 with abe8f8e940 bdnk2omh. Six fresh processes passed
+the same workload checks. Same fields as Balanced PP RoPE results.
+
+    A 17205.6 31867.6 17.278985 49.113833 17205585/13470426/3746790 3/1/1 84/53/32 31867580/189043137/839048 1298 23146 1261
+    D 17244.2 32009 17.316836 49.293312 17244210/13368496/3809144 2/1/1 93/59/35 32009001/189979344/778570 1339 22694 1517
+    C 17080.6 31318.6 17.158973 48.44262 17080590/13083530/3633576 3/2/0 84/85/0 31318579/185784972/849844 1242 22498 1279
+    C 17175.5 31349.1 17.249382 48.566242 17175455/13387990/3789285 2/1/1 83/53/31 31349113/185726858/923076 1240 23042 1279
+    D 17121.3 31903.6 17.20609 49.06644 17121296/13381043/3740151 2/1/1 86/55/32 31903595/189319026/738460 1170 22433 1517
+    A 17052.3 31870.1 17.126618 48.964306 17052290/13270479/3812611 3/2/1 97/61/36 31870089/189034251/733251 1291 23445 1261
+
+A and D first 894, same bytes and counts as balanced A. D and C
+both staged 8387840 B from the same 256 MiB host table. C matched
+balanced C. D-A PP +38.6/+69.0 ms, first text +37.851/+79.472 ms,
+TG +141.4/+33.5 ms. This screen assigns a cost to host backing
+with staging at fixed placement. C-D PP -163.6/+54.2 ms and first
+text -157.863/+43.292 ms remain unresolved. C-D TG -690.4/-554.5
+ms favors the additional slots. No adoption or pooling. Retire
+bdnk2omh after manifest checks. No new Xe events.
+
+c3beca7e88 check.py original and bcs32 passed independent DP,
+UBSan, 10000 random masks, empty/full/alternating and nine
+profiles. Temporary 57384/57376 B products expired, SHA256
+1cd53bf5c8fc71768e53158960f2ab23247ac07d02d5e147673c1bc2ce3da8ac
+and 300656f39f43c7934fba7610ebb538f0fc7cf18129a869bb827fbfae0476544c.
+At 894 and 1026 the old plan copied 110 and 203 extra experts.
+New cold runs 851/27 and 962/31 total/peak. No extra bytes on
+any of the nine profiles. Model speed untested.
+
+Grouped ordinary f3a5336bb2 mcmc-sampling-stan reward 1 in
+1189.037695 s with 23 requests. 123730/127636 reused, 3906
+read in 37882.5 ms, 5329 output in 99927.6 ms, 3192/4353
+drafts accepted. No exception. Peak fresh 1792 does not test
+the failing 2096 shape. 23 points through 38 of 77.
