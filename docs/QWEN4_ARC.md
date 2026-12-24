@@ -48049,3 +48049,46 @@ Stop on first fault. Require both PP pairs faster for C vs B
 and both TG pairs faster for C vs A, no higher mean PP or TTFT
 vs A, no higher mean TG vs B. Keep original component outcomes
 regardless. No adoption from this summary screen alone.
+
+#### Separate PP RoPE results
+
+d7f570ea55 on abe8f8e940. A device 2018, B mapped 2149,
+C mapped 2149 plus prompt-only 8387840 B. All nine passed
+the original HTTP work checks, with exactly one staged segment
+in C only. Same summary and fields as the previous screen.
+
+    diagnostic
+    A 17193.5 31873.3 17.266898 49.107533 17193458/13396235/3721755 2/1/1 83/52/31 31873262/188978295/801723 1252 22355 1261
+    B 17299.9 32296 17.408883 49.672814 17299854/13501536/3762441 2/1/1 83/53/31 32295984/187802708/821267 1254 25455 1279
+    C 17085.5 31612 17.172767 48.743163 17085490/13312572/3796328 3/1/1 95/60/36 31611987/187509529/795363 1267 22877 1279
+
+    arm wall verify reach host CPU stage emit draft outer CPU_exp/layer hits/layer
+    A 35.18 29.95 15.03 12.87 12.68 0.04 0.38 4.70 0.1445 5.83 17.49
+    B 35.65 30.38 15.38 12.91 12.73 0.04 0.38 4.69 0.1954 5.52 17.90
+    C 34.89 29.67 15.37 12.25 12.06 0.04 0.37 4.67 0.1831 5.52 17.90
+
+    clean
+    A 17135 31864.6 17.219873 49.044156 17135010/13456963/3677458 4/4/0 115/103/12 31864559/189092117/798515 1233 22966 1261
+    B 17259.3 31423.1 17.331971 48.722521 17259336/13458309/3839567 2/1/1 94/59/35 31423098/186516307/712162 1258 22899 1279
+    C 17072.8 31544.8 17.149027 48.660591 17072811/13289779/3800866 3/2/2 95/60/36 31544811/187127352/849123 1297 22864 1279
+    C 17165.6 31371 17.238613 48.577118 17165569/13389003/3737001 3/1/1 98/5101/0 31370959/186156038/819754 1246 22303 1279
+    B 17286.7 31480.2 17.360856 48.808815 17286734/13501445/3758322 3/2/1 84/53/32 31480154/186747729/760960 1274 23019 1279
+    A 17059 31944.4 17.134364 49.045729 17058971/13317548/3742927 2/2/1 94/59/35 31944431/189282999/793232 1330 22947 1261
+
+B-A PP +124.3/+227.7 ms, TG -441.5/-464.2 ms. C-B PP
+-186.5/-121.1 ms passes, TG +121.7/-109.2 ms fails the mean
+by 6.25 ms. C-A TG -319.8/-573.4 ms passes, PP -62.2/+106.6
+and first text -70.846/+104.249 ms both fail the mean.
+PP gap down from 176.0 to 22.2 ms. Preserve this failed screen.
+
+#### Balanced PP RoPE repeat
+
+A/B/C unchanged, same cold process, controller, work checks and
+build. Summary clean only. Each arm occupies each position twice
+and precedes each other arm three times across six triples
+ABC BCA CAB CBA ACB BAC. Stop on any fault. Keep independent
+from the first series. Require all six C-B PP and C-A TG pairs
+to win, no higher mean C-A PP and TTFT or C-B TG. Assess original
+failure separately. No adoption from these tests. Retain bdnk2omh
+for this repeat. Review at completion. If the gate fails, identify
+the remaining phase cost before another candidate.
