@@ -73,6 +73,10 @@ def write(path, data):
     tmp.replace(path)
 
 
+class IncompleteRequest(RuntimeError):
+    pass
+
+
 def collect(panel, key, process, rows):
     snapshot = panel.metrics(key)
     history = snapshot["requests"][::-1]
@@ -80,6 +84,9 @@ def collect(panel, key, process, rows):
     for item in history[len(rows):]:
         fields = "prompt_tokens prompt_read reused output_tokens prompt_ms decode_ms drafts_accepted drafts_offered first_engine_token_s finish"
         row = {k:item[k] for k in fields.split()}
+        missing = [k for k in ("prompt_tokens","prompt_read","reused") if row[k] is None]
+        if missing or row["finish"]=="error":
+            raise IncompleteRequest((len(rows)+1,row["finish"],missing))
         require(row["prompt_tokens"] == row["prompt_read"]+row["reused"] and
                 (rows or not row["reused"]), "input accounting")
         row["cpu"] = panel.cpu_seconds(process)
@@ -128,9 +135,26 @@ def trial(panel, task, state):
             h = sp.Popen(cmd,stdout=log,stderr=sp.STDOUT,env=dict(os.environ,OPENAI_API_KEY=key))
             end = time.monotonic()+seconds
             state.update(harbor=h.pid,engine=pid,turns=rows)
+            def sample():
+                try:
+                    snap = collect(panel,key,proc,rows)
+                except IncompleteRequest as fault:
+                    state.update(status="incomplete_request",failure=fault.args[0])
+                    write(OUT/"active.json",state)
+                    raise
+                live = snap["live"]
+                if live.get("state")=="reading":
+                    # A bounded process-wide trace for a possible PP stall.
+                    # Preserve only the latest 20 samples in the active receipt.
+                    recent = state.setdefault("reading_cpu",[])
+                    recent.append((time.monotonic(), len(rows), live.get("reused"),
+                                   panel.cpu_seconds(proc).get(pid)))
+                    del recent[:-20]
+                return snap
+
             try:
                 while h.poll() is None:
-                    snap = collect(panel,key,proc,rows)
+                    snap = sample()
                     state["live"] = {k:snap["live"].get(k) for k in ("state","generated","max_tokens","reused")}
                     write(OUT/"active.json",state)
                     require(time.monotonic()<end and log.tell()<64<<20,"Harbor bounds")
@@ -138,7 +162,7 @@ def trial(panel, task, state):
             finally:
                 if h.poll() is None:
                     h.wait(timeout=max(1,end-time.monotonic()))
-            snap = collect(panel,key,proc,rows)
+            snap = sample()
             require(h.returncode==0 and snap["live"]["state"]=="idle","incomplete Harbor trial")
         result, = (HOME/"jobs"/job).glob("*/result.json")
         info = json.loads(result.read_text())
@@ -157,6 +181,7 @@ def trial(panel, task, state):
         totals = snap["totals"]
         for k in "prompt_tokens output_tokens reused prompt_ms decode_ms drafts_accepted drafts_offered".split():
             require(abs(totals[k]-sum(r[k] for r in rows))<0.01,k)
+        state.pop("reading_cpu",None)
         state.update(totals=totals,read=totals["prompt_tokens"]-totals["reused"])
         require(state["exception"] in (None,"AgentTimeoutError") and state["reward"] is not None,
                 "review infrastructure failure")
