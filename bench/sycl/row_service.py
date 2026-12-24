@@ -406,7 +406,7 @@ def turn(session, label, ids, limit, resume, stop=None, bridge=False):
         if label=="staged":
             check(not spans,"unexpected arena")
         else:
-            check(len(spans)==copies and all(on==int(peak<=19) for on,_,peak in spans),"arena dispatch")
+            check(len(spans)==copies and all(on==int(peak<=SPAN_LIMIT) for on,_,peak in spans),"arena dispatch")
             if not REPLAY_WIDTH and label in ("initial","reference","direct"):
                 check(spans==[(1,529,19)]*copies and plan==(b"926",b"926")
                       and owners==[(516,0)]*copies,"initial arena")

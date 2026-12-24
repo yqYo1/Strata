@@ -48337,3 +48337,10 @@ three products in row_service.py SPAN_PRODUCTS. Run the existing
 16384 replay with BCS_SPANS=32, then the planned HTTP pairs if
 passed. Original 19 control has no span override. Preserve idle
 survey pause and stop at the first fault or work mismatch.
+
+ce1b21219f replay stopped after initial, before speed. Both
+windows passed the specific cold audit (851 spans peak 27,
+zero extra and 17815515136 B each) but turn's second dispatch
+check still assumed 19 and rejected direct copies. Use the same
+verified limit in both checks and repeat full replay on unchanged
+quq19kbt. Keep all gates including exact copy and state checks.
