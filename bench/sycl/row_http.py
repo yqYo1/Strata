@@ -40,9 +40,23 @@ QK_MASK=os.environ.get("STRATA_ROW_LONG_QK")
 BCS_MODE=os.environ.get("STRATA_ROW_LONG_BCS")
 TC_MODE=os.environ.get("STRATA_ROW_LONG_TC")
 HANDOFF=os.environ.get("STRATA_ROW_BCS_HANDOFF")
+ROPE=os.environ.get("STRATA_ROW_ROPE_DIR")
+HOST_ROPE=os.environ.get("STRATA_ROW_HOST_ROPE")
+ROPE_REV="6a75bd8c86621e49ac9eb7cf6251524a74461e8b"
+ROPE_PRODUCTS={"layer.cpp":[123946,"416d678c27a05376dd4225fda79f4ec18495b22d952f8e6b066aa0683137532e"],"layer.o":[311096,"6f11c1645b8f8fb776ff13176e75b115000bd4e38e0a71614364bc37d6543da6"],"strata":[167437920,"43a02dd093271a0dc697140e8a4c11d1480d5a8bd2fb3c48fa31f7932911a227"]}
 
 
 def verify():
+    if ROPE is not None or HOST_ROPE is not None:
+        check(ROPE and HOST_ROPE in ("0","1") and LONG and service.BCS and BCS_MODE=="2"
+              and not service.TC and TC_MODE is None and HANDOFF is None and QK_MASK=="5"
+              and (BUDGET=="1984" or (BUDGET=="2112" and HOST_ROPE=="1")),"RoPE scope")
+        git(ROOT,"merge-base","--is-ancestor",ROPE_REV,sys.argv[1])
+        path=HERE/"row_pp/rope_build.py"
+        check(git(ROOT,"show",ROPE_REV+":"+str(path.relative_to(ROOT)))==path.read_bytes(),"RoPE recipe")
+        from row_pp.rope_build import render
+        check(route.manifest(Path(ROPE))==ROPE_PRODUCTS and
+              (Path(ROPE)/"layer.cpp").read_text()==render(),"RoPE products")
     if TC_MODE is not None or service.TC is not None:
         check(LONG and service.TC and TC_MODE in ("0","2") and BCS_MODE=="2"
               and service.QK is None, "long subchunk scope")
@@ -53,13 +67,13 @@ def verify():
     if QK_MASK is not None:
         check((LONG or (CODING and PLAN=="session" and BCS_MODE=="2")) and
               service.BRIDGE and ARM=="1" and WIDTH=="16384" and GDN=="2"
-              and BUDGET=="1984" and QK_MASK in ("4","5"),"PP QK scope")
-        if DECODE is not None:
+              and (BUDGET=="1984" or ROPE) and QK_MASK in ("4","5"),"PP QK scope")
+        if DECODE is not None and not ROPE:
             check(TC_MODE in ("0","2") and HANDOFF=="1" and TASK=="summary",
                   "paired subchunk decode diagnostic")
     if BUDGET is not None or ((LONG or CODING) and service.BRIDGE):
         check((LONG or (CODING and PLAN=="session")) and ARM=="1" and WIDTH=="16384" and GDN=="2" and
-              BUDGET in ("1420","1984") and (service.BRIDGE or BUDGET=="1420"),"placement scope")
+              (BUDGET in ("1420","1984") or ROPE) and (service.BRIDGE or BUDGET=="1420"),"placement scope")
         path=HERE/"row_pp/residency.py"
         check(git(ROOT,"show",f"{sys.argv[1]}:{path.relative_to(ROOT)}")==path.read_bytes(),path)
         from row_pp.residency import ColdProfile
@@ -94,6 +108,9 @@ def setup(tmp, key):
     shutil.copytree(SOURCE/"engine/sycl/serve",intel)
     sp.run(["git","apply",PATCH],cwd=tmp,check=True)
     args, child = service.options()
+    if ROPE:
+        args[0]=Path(ROPE)/"strata"
+        child["STRATA_ROW_HOST_ROPE"]=HOST_ROPE
     if service.ARENA:
         child["STRATA_ROW_PP_ARENA"]="1"
     if BUDGET:
@@ -377,6 +394,10 @@ def run():
                         print("coding BCS windows",len(sent),"paired rows",paired,flush=True)
                     row_coding.report(data,rows,trials,check)
                 elif LONG:
+                    if ROPE:
+                        backing=re.findall(rb"^ROWROPE (.+)$",data,re.M)
+                        print("RoPE",HOST_ROPE,backing,flush=True)
+                        check(backing==[b"host 603980800 268435456"]*int(HOST_ROPE),"RoPE placement")
                     expected=[(b"1",b"529",b"19")]*(4 if ARM=="1" else 0)
                     if WIDTH=="16384":
                         expected=[(b"1",b"351",b"17")]*2

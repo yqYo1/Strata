@@ -47942,3 +47942,24 @@ or failure. Pin all products before execution. First compare
 A device 1984, B host 1984 and C host 2112 for correctness,
 then speed if passed. The extra slots require B to keep the
 reserve. No independent 2112 device speed trial below reserve.
+
+6a75bd8c86 built gqh4dq34, 167437920 bytes, SHA256
+43a02dd093271a0dc697140e8a4c11d1480d5a8bd2fb3c48fa31f7932911a227.
+Use row_http.py as a01e702e48 with 2048 and summary. First
+ABC with LONG_DECODE=1. Require the same original reasoning
+and answer hashes, 1170/1917 accepted, 906 windows, streamed
+NVFP4, cache 2 and full 1M budget controls. Check 0/1/1 host
+table markers, original 603980800 B KV allocation before the
+table, exact predicted cold placement and refill, >=1152 MiB
+free in every arm and >=200 MiB more free in B than A. Stop
+at first fault. With passing diagnostics run ABCCBA clean
+with LONG_DECODE unset. Compare B-A, C-B and C-A separately.
+Require both C-A pairs faster for TG and no higher mean PP
+or first-text time before further qualification. Preserve PP
+and TG outcomes independently. No adoption without deep
+replay, Japanese and coding. Review build after this screen.
+
+Ordinary llm-inference-batching-scheduler earned 1 with
+AgentTimeoutError in 1856.724566 s. 19 requests, 760735/796605
+reused, 35870 read in 83704.6 ms, 54644 generated in 917019.9
+ms, 33451/40849 accepted. 21 points after 33 of 77 eligible.
