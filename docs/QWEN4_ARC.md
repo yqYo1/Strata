@@ -47194,3 +47194,59 @@ Require both paired PP times lower to advance on speed for
 a length. No TG, quality or threshold adoption evidence.
 Compare against independent teacher before deciding accuracy.
 Previous Pi raw jobs and logs retired after score checks.
+
+c740ed08c4 passed the two short diagnostics. All 12 workers
+admitted 2018 slots with 1227 MiB free. The first LP hashes
+match 430740ca (A, tokens 14 26189) and cc8aae65 (B and C,
+381 1916). B and C agree exactly including state and full LP.
+KL A to C 0.32881419, reverse 0.31198395, JS 0.07448047,
+TV 0.30866973. This difference predates copy overlap.
+The verify path is not an accuracy oracle. Require independent
+full-model teacher comparison before changing dispatch.
+
+    arm rows pp_ms_incl_refill refill_us process_cpu_us slots_returned
+    A 1550 16664.7 2 98837534 0
+    A 513 5024.8 2 29790964 0
+    A 1024 10296.1 3 61169853 0
+    A 2048 20737.9 3 123122788 0
+    B 1550 4344.4 244598 4241431 675
+    B 513 3830.9 263005 3853615 603
+    B 1024 3904.5 222539 3917355 615
+    B 2048 4513.9 250232 4498262 687
+    C 1550 4002.6 244631 3932732 675
+    C 513 3536.8 218241 3559900 603
+    C 1024 3763.6 222667 3812706 615
+    C 2048 3890.3 248898 3940613 687
+    C 1550 3945.9 244071 3909754 675
+    C 513 3527.7 217814 3499453 603
+    C 1024 3802.8 222522 3819709 615
+    C 2048 3900.1 249480 3942033 687
+    B 1550 4335.2 289824 4299588 675
+    B 513 3711.9 219867 3733900 603
+    B 1024 3941.5 222425 3993288 615
+    B 2048 4491.0 322986 4538520 687
+    A 1550 16660.7 3 98768778 0
+    A 513 4964.7 3 29560771 0
+    A 1024 10230.0 3 60830265 0
+    A 2048 20776.6 3 123446801 0
+
+B and C both sent 17798113280, 17763465216, 17769283584 and
+17805608960 bytes respectively by length in processing order.
+Both pairs faster for C vs B and C vs A at each length. Output
+IDs in order 248044 / 6251 1 / 697 765 / 958 279 on all arms
+with the modified later inputs. No long generation evidence.
+The first request used 5.93 scheduled cores in A vs 0.98..0.99
+in C including polling. More scheduled CPU does not predict
+faster PP. The upload future still inherits its submitter mask
+unless runtime placement changes it. Check worker placement and
+runnable delays separately before assigning the earlier 2 s
+delay to CPU contention. Retain both builds for teacher checks.
+
+Ordinary Q4_K_M idle survey 58f58e2e97 fix-ocaml-gc reward 1,
+2709.389402 s, 96 requests, 4360778/4405079 reused, 44301 read
+in 242527.3 ms, 39391 generated in 762790.2 ms, 21707/27903
+accepted. During turn 79 a two-second schedstat observation
+with generating status at both ends showed CPU milliseconds
+1857/1656/1667/1636/1650/1667 on host and workers 1..5.
+The status counter did not advance between polls. This is
+a scheduling observation only, not per-token attribution.
