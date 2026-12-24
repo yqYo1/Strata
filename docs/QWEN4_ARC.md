@@ -49149,3 +49149,31 @@ capture before repeating. Retire okdarag9 after verification.
 Ordinary overfull-hbox reward 1, no exception, 878.221534 s,
 24 requests, 504059/513794 reused, 9735 read in 71078 ms,
 29299 generated in 592067.3 ms, 17536/21929 drafts. 28/47.
+
+#### Decode-only QSA selector graphs
+
+Retired okdarag9 (172829099 bytes) after checking the original
+render and recipe at 60ad11ea496614500d735206f02406dba2485764.
+Keep bridge 2g78elmy and its engine dependencies for the next comparison.
+PR 560 measured a 0.31–0.39 ms/window QSA wait opportunity.
+Use G25 Niko SYCL qsa_select.dp.cpp with local host dispatch,
+two distinct serial graph slots for nonresident verification,
+and no change to PP selection. Freeze generate, expert_source,
+verify and selector objects with the controller. No XeStrata inputs.
+
+First exercise masks 0,1,2,3 in service replay with cancellation,
+refill readback, recovery and fresh reference. Require the controller
+state, admission and exact output checks, ten eligible score and
+ten selection calls per TG capture. Stop on error or device fault.
+For each summary and Japanese clean HTTP screen use independent
+cold 32769 input, 1M NVFP4 Unbound row-v1 DFlash2 RAM, cache 2,
+2018 slots, W16384 GDN2 QK5 BCS2 tail 6, standard thinking/answer
+limits, no reach timing. Order shared,0,1,3,2 then 2,3,1,0,shared.
+Shared is the legacy graph. Mask 0 isolates graph split alone,
+1 scan, 2 transposed scores, 3 both. Check PP width 3 separate
+from TG widths 1..8, reference IDs, draft totals, loan/refill
+and >=1152 MiB free. Include initial capture in TG. Compare 0/shared,
+1/0,2/0,3/1,3/2,3/0 and candidates against shared in both blocks.
+Require repeated TG and client gains and <=1% mean PP shift for
+advancement, otherwise confirm ambiguous pairs separately.
+No adoption before phase, short, cache, Pi and physical gates.

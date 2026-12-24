@@ -6,11 +6,17 @@ import subprocess
 import sys
 import tempfile
 
-from capture import BUILD, check, command, digest, env
+from capture import BUILD, SOURCE, check, command, digest, env
 
 HERE = Path(__file__).resolve().parent
+SELECT = SOURCE/"engine/sycl/src/kernels/cuda/qsa_select.dp.cpp"
 
 START = r'''
+            const char* select_mode = std::getenv("STRATA_ROW_TG_SELECT");
+            if (select_mode && (*select_mode<'0' || *select_mode>'3' || select_mode[1] ||
+                std::getenv("STRATA_QSA_TOPK_SCAN") || std::getenv("STRATA_QSA_SCORES_TRANSPOSED")))
+                throw std::logic_error("decode selector configuration");
+            const int decode_select = select_mode ? *select_mode-'0' : -1;
             row_tg::reach::Report reach_report;
             const bool observe_reach = std::getenv("STRATA_ROW_REACH") != nullptr;
             row_tg::Tail extra_cache;
@@ -79,6 +85,7 @@ WINDOW = r'''
                 }
                 {
                 row_tg::reach::Window observe(observe_reach ? &reach_report : nullptr);
+                row_tg::selector::Capture select_tg(decode_select);
 '''
 
 FINISH = r'''
@@ -101,6 +108,7 @@ HIT = r'''                } else if (row_tg::Tail::live && d.layers>=0 && d.laye
 
 def render(route):
     sources = {path.name: (path,text) for path,text in route.sources().items()}
+    sources[SELECT.name] = SELECT, SELECT.read_text()
     result = {}
     for name, changes in {
         "generate.cpp": [
@@ -111,6 +119,7 @@ def render(route):
              "\n            if (observe_reach) reach_report.print();"),
         ],
         "verify.cpp": [],
+        SELECT.name: [],
         "expert_source.cpp": [
             ("                } else if (d.peer != nullptr && d.peer->has(d.layers, e)) {", HIT, ""),
         ],
@@ -136,6 +145,37 @@ def render(route):
                 text=text.replace(old,new)
             text = '#include "strata/sycl/native_copy_list.hpp"\n#include <memory>\n' + text
         if name == "verify.cpp":
+            # exec_nr_ is unused for a permanently nonresident stage.
+            # Keep exec_ for PP and reuse the verifier's graph destruction.
+            key="ar_off_ ? exec_nr_[T] : exec_[T]"
+            check(text.count(key)==2,key)
+            text=text.replace(key,"(ar_off_ || row_tg::selector::active) ? exec_nr_[T] : exec_[T]")
+            prefix,text=text.split("bool Verifier::capture(int T,",1)
+            for old,new in (
+                ("    if (!capture(T, err) || !capture_commit(err)) return false;",
+                 """    if (row_tg::selector::active &&
+                    (all_resident_ || ar_off_ || ep_on() || batch_rec_ || device_plan_ ||
+                     g_stepped || verify_eager_on() || split_ || lb_!=0 || le_!=40 ||
+                     max_blocks_!=262146 || !row_engine::active())) {
+                    err="unsupported serial decode graph";
+                    return false;
+                }
+"""),
+                ("    const bool ok = record_window(T, cs_, rerr);",
+                 r"""    if (row_engine::active()) {
+        const auto* tg=row_tg::selector::active;
+        const int mode=tg ? tg->mask : -1;
+        std::fprintf(stderr,"ROWGRAPH %d %d\n",T,mode);
+    }
+"""),
+            ):
+                check(text.count(old)==1,old)
+                text=text.replace(old,new+old)
+            recorded="    const bool ok = record_window(T, cs_, rerr);"
+            text=text.replace(recorded,recorded+r"""
+    if (const auto* tg=row_tg::selector::active)
+        std::fprintf(stderr,"ROWSELECT %d %d %d %d\n",T,tg->mask,tg->scores,tg->scans);""")
+            text=prefix+"bool Verifier::capture(int T,"+text
             start = text.index("bool Verifier::run(int T,")
             end = text.index('trace_ev("SYNC",',start)
             body = text[start:end]
@@ -153,16 +193,28 @@ def render(route):
                 check(body.count(old)==1,old)
                 body=body.replace(old,new)
             text=text[:start]+body+text[end:]
-        if name != "verify.cpp":
+        if name == SELECT.name:
+            for old,new in (
+                ("scores_transposed_on() && early","early && row_tg::selector::transposed(scores_transposed_on())"),
+                ("topk_scan_on() && (reach > fit || (turing_wide && counted && reach > 22528))",
+                 "(reach > fit || (turing_wide && counted && reach > 22528)) && row_tg::selector::scan(topk_scan_on())"),
+            ):
+                check(text.count(old)==1,old)
+                text=text.replace(old,new)
+        if name in ("generate.cpp","expert_source.cpp"):
             text = '#include "' + str(HERE/"tail.hpp") + '"\n' + text
-        if name != "expert_source.cpp":
+        if name in ("generate.cpp","verify.cpp"):
             text = '#include "' + str(HERE/"reach.hpp") + '"\n' + text
+        if name != "expert_source.cpp":
+            text = '#include "' + str(HERE/"selector.hpp") + '"\n' + text
         result[path] = text
     return result
 
 
 def guard(service, rev):
-    for path in (HERE/"tail.hpp", HERE/"reach.hpp", HERE/"index_tail.py",
+    check(digest(SELECT)=="247bd9f9113d90b30d1067bc24480acf4bc7fddad49f77b1b0e4e7a47e1c7157",
+          "G25 selector")
+    for path in (HERE/"tail.hpp", HERE/"reach.hpp", HERE/"selector.hpp", HERE/"index_tail.py",
                  service.ROOT/"include/strata/sycl/native_copy_list.hpp",
                  service.ROOT/"include/strata/sycl/checked_cleanup.hpp"):
         rel = str(path.relative_to(service.ROOT))

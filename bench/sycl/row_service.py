@@ -30,8 +30,9 @@ QK = os.environ.get("STRATA_ROW_QK_TEST")
 BCS = os.environ.get("STRATA_ROW_BCS_DIR")
 TAIL = os.environ.get("STRATA_ROW_TAIL_DIR")
 TAIL_MODE = os.environ.get("STRATA_ROW_TG_TAIL")
-TAIL_REV = "60ad11ea496614500d735206f02406dba2485764"
-TAIL_PRODUCTS = {"expert_source.cpp":[193118,"7a01a1f86c270dc105d832945e3656181fe39c3b2dcb650b9562afc348f0c3c3"],"expert_source.o":[477888,"3cfb4e1f56ad11a4bf48a30e45c3a6abb301e6b0dbc60e5e0f08a124eedd8312"],"generate.cpp":[1028052,"be6a53e5f9b28c18af1aec6e82c6b8ede0ef8bfdf62374a39fb05e5fc81c0880"],"generate.o":[2444096,"c1a8a6d699297d8b82bca962609c98b45fd378c134cd4d6313cc470938f5c96e"],"strata":[167455584,"0029d7cba6fad1742977ff07e71f94ccbe0c820f1eb3c57bd002ed154c0aa239"],"verify.cpp":[279145,"915c7acd71d16ec0d417fc3dec10db848114741e52c9dca39d5b967560a64064"],"verify.o":[951216,"fe19514d9ccf76ced25d135cfd9ad10cc808a16cb5b8c398310ee14f6849d1d2"]}
+TG_SELECT = os.environ.get("STRATA_ROW_TG_SELECT")
+TAIL_REV = None
+TAIL_PRODUCTS = {}
 SHORT_BCS = bool(BCS and ARENA in ("short_time","short_dist"))
 TEACHER = os.environ.get("STRATA_ROW_SHORT_TEACHER")
 BCS_REV = "4ee4f7986a97a659bc4e5311e46658146e28fef3"
@@ -81,6 +82,9 @@ CONTROL_PRODUCTS = {**ARENA_PRODUCTS,
 
 
 def verify():
+    if TG_SELECT is not None:
+        check(TAIL and TAIL_MODE=="6" and ARENA in ("long","replay")
+              and TG_SELECT in ("0","1","2","3"),"TG graph scope")
     if TAIL is not None or TAIL_MODE is not None:
         check(TAIL and TAIL_REV and TAIL_PRODUCTS and BCS and not QK and not TC and TAIL_MODE in ("0","1","2","3","4","5","6","7") and
               ((ARENA=="replay" and REPLAY_WIDTH=="16384") or
@@ -175,6 +179,11 @@ def options():
     args[0] = (Path(TAIL or TC or BCS or BRIDGE) if BRIDGE else route.WORK) / "strata"
     if TAIL:
         child["STRATA_ROW_TG_TAIL"]=TAIL_MODE
+        if TG_SELECT is not None:
+            check(not set(child).intersection({"STRATA_ROW_TG_SELECT","STRATA_QSA_TOPK_SCAN",
+                      "STRATA_QSA_SCORES_TRANSPOSED","STRATA_TOPK_OLD","STRATA_SCORES_MULTI",
+                      "STRATA_QSA_EARLY_EXIT"}),"TG selector override")
+            child["STRATA_ROW_TG_SELECT"]=TG_SELECT
     # Same DFlash2 setting as the row-v1 multi-request path in mixed.py.
     args[args.index("--draft-conf")+1] = "0.4"
     at = args.index("--adapt-every")
@@ -338,6 +347,21 @@ def short_bcs_report(log, rows, loan, mode, cold):
 
 
 def tail_report(data, label):
+    if TG_SELECT is not None:
+        graphs = re.findall(rb"^ROWGRAPH (\d+) (-?\d+)$",data,re.M)
+        captures = re.findall(rb"^ROWSELECT (\d+) (\d+) (\d+) (\d+)$",data,re.M)
+        print("selector",label,graphs,captures,flush=True)
+        selected=TG_SELECT.encode()
+        check(all(mask in (b"-1",selected) for _,mask in graphs) and
+              [t for t,mask in graphs if mask==selected]==[t for t,_,_,_ in captures] and
+              all((mask,a,b)==(selected,b"10",b"10") for _,mask,a,b in captures),
+              "selector captures")
+        if label=="long":
+            check([t for t,m in graphs if m==b"-1"]==[b"3"] and
+                  sorted(int(t) for t,_,_,_ in captures)==list(range(1,9)),
+                  "PP and TG graphs")
+        if label=="initial":
+            check(captures,"missing decode capture")
     counts, = re.findall(rb"^ROWBATCH (\d+) (\d+)$",data,re.M)
     sent, visible = map(int,counts)
     check(sent==visible, "pending transfer on release")
