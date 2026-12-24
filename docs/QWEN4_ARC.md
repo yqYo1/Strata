@@ -48344,3 +48344,32 @@ zero extra and 17815515136 B each) but turn's second dispatch
 check still assumed 19 and rejected direct copies. Use the same
 verified limit in both checks and repeat full replay on unchanged
 quq19kbt. Keep all gates including exact copy and state checks.
+
+#### BCS span budget results
+
+8e9af5f260 on 95fb1799fb. Service replay passed all copy,
+checkpoint and state gates, free 1261/1227 MiB. Initial and
+reference each 2 x 851/27 runs/peak, 17815515136 B per sweep.
+Continuation 1080/32 with 11374592 extra, interrupted 855/27
+with 0, recovery 1012/32 with 3878912. Recovery and reference
+matched all six target fields and 0cab92d157ca IDs.
+
+HTTP same fields as balanced RoPE, A 19 (4ee4f7986a),
+B 32 (95fb1799fb). Same 2018 slots, 894 kept, 1124 refilled,
+32769 fresh, 2075 output, 1170/1917 and original hashes.
+
+    A 17093.5 32163.3 17.206697 49.337456 17093535/13296460/3779606 2/2/0 92/92/0 32163345/189716491/840452 1254 31679 1227
+    B 17149.7 32340.9 17.224746 49.532293 17149720/13376429/3782461 3/2/1 93/74/38 32340894/190660086/695322 1230 31792 1227
+    B 17185.7 33040.1 17.260432 50.267609 17185664/13286285/3760134 3/4/0 105/105/0 33040146/190671531/847466 1442 33077 1227
+    A 17119.1 32007.1 17.192704 49.167116 17119142/13390967/3725128 2/2/1 96/5095/0 32007137/188877470/893293 1335 27831 1227
+
+B requested 17815515136 vs 18027282432 B twice, saving
+423534592 B but increasing copies 741 to 851 each sweep.
+PP +56.2/+66.6 ms, first text +18.049/+67.728 ms fail.
+TG +177.6/+1033.0 ms also slower. TG process CPU B second
+191.519 s over 33.040 s (5.80 cores) vs A second 189.771 s
+over 32.007 s (5.93). Cannot assign delay to fragmentation,
+queue overlap or contention from these timings. Reject PP on
+its own results. Keep 2g78elmy and shared 7fztcr0e. Retire
+quq19kbt and the 32-only paths after source and manifest checks.
+Keep the additional cold layout tests for future PP placement.
