@@ -47604,3 +47604,26 @@ Survey resumed. Retain both bridge generations and the 16 shared
 inputs for long PP. Revisit the matched 4096 compute gain from
 d964f4b290 under the current BCS overlap and 1M placement. Check
 actual PLE partitions and loan isolation before speed comparison.
+
+#### Matched long PP subchunks on the 1M worker
+
+Select 2g78elmy as the retained comparison reference after BCS audit,
+HTTP, STOP/reloan, deep restore and Pi coverage. This selection for
+development does not qualify short layer dispatch. Use its own checked
+sweep and executable with the 16 shared inputs. The prior bridge
+executable was checked but never loaded in BCS mode. Remove that
+dependency, then verify admission under lock before retiring ia7jeoky
+after its original 05e4f7efc3 recipe, inputs and final manifest check.
+
+d964f4b290 saved 329 ms summary compute before the extra loan cost.
+Here overlap changes the exposed cost. Build a single comparison worker
+via row_service.py replay, REPLAY_WIDTH=16384, BCS_DIR=2g78elmy,
+no BRIDGE_DIR, STRATA_ROW_TC_BUILD=check then build. Same pinned G25
+toolchain, environment, flags and objects except recompile generate
+and prefill. No header changes. Local changes to the original owned
+matching probe only. Hold the 4096 reservation with 2048 computation
+in the loan control. Match PLE, HC down and router slices to 2048,
+including 2044 at the end of the 32764 layer rows. The prior 1910
+PLE limit was workspace-specific. Verify actual partitions before
+timing. Keep W16384, checkpoints and decode unchanged. Review the
+extra generation after audit failure or the matched comparison.

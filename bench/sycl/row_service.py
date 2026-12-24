@@ -29,7 +29,7 @@ SHORT_BCS = bool(BCS and ARENA in ("short_time","short_dist"))
 TEACHER = os.environ.get("STRATA_ROW_SHORT_TEACHER")
 BCS_REV = "4ee4f7986a97a659bc4e5311e46658146e28fef3"
 BCS_PRODUCTS = {"strata": [167437664, "1dcd2d2eee5b574fab8dc697526e848ab4a26451853f04a8115df0d271d15071"], "sweep.cpp": [21069, "7034bb8883cc777cac88cc8edf33569378433597265ced3be65340bc1b980437"], "sweep.o": [607152, "43f037a8aac43ad34c92bbcfaff7ec02fc9c10e0cae5c298c134d0c7a7245e32"]}
-BRIDGE = os.environ.get("STRATA_ROW_BRIDGE_DIR")
+BRIDGE = BCS or os.environ.get("STRATA_ROW_BRIDGE_DIR")
 BRIDGE_REV = "05e4f7efc351a33427a41e652ea0cdb52a8551eb"
 PRIOR_LAYER = {
     2049:("fa4ef1568597","2289a4b34fb4e889 a69a573bcafce1f5 3a6bee1686c539f1 f0598e52fa427fd4 2a13bce2e06c944e 958,1510"),
@@ -111,9 +111,12 @@ def verify():
         for name in ("bridge.inc","build.py","spans.hpp"):
             path=HERE/"row_pp"/name
             check(git(ROOT,"show",BRIDGE_REV+":"+str(path.relative_to(ROOT)))==path.read_bytes(),name)
-        from row_pp.build import render
-        check(route.manifest(Path(BRIDGE))==BRIDGE_PRODUCTS and
-              (Path(BRIDGE)/"sweep.cpp").read_text()==render(),"bridge manifest")
+        if BCS:
+            check("STRATA_ROW_BRIDGE_DIR" not in os.environ, "ambiguous bridge build")
+        else:
+            from row_pp.build import render
+            check(route.manifest(Path(BRIDGE))==BRIDGE_PRODUCTS and
+                  (Path(BRIDGE)/"sweep.cpp").read_text()==render(),"bridge manifest")
     if ARENA is None:
         context.verify()
     else:
@@ -764,6 +767,10 @@ def deep_replay(paths,baseline):
 
 def run():
     verify()
+    if os.environ.get("STRATA_ROW_TC_BUILD") is not None:
+        check(ARENA=="replay" and REPLAY_WIDTH=="16384" and BCS and not QK, "TC build scope")
+        from row_pp import tc_build
+        return tc_build.build(sys.modules[__name__])
     if TEACHER in ("pin","answers","xmx"):
         from placement import regular
         from row_pp.teacher import answer_wire, ANSWER_SOURCE
