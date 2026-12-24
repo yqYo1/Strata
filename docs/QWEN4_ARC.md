@@ -47083,3 +47083,49 @@ tail IDs and tail fields, all 30 GDN layers across restores,
 same ownership, state checks, watchdog and temporary snapshot
 cleanup. Review saved sizes and digests against prior. Stop
 on any error. Diagnostic only. No deployment or timing claim.
+
+cc0ef0ed78 passed both cancellation cases. Four boots at
+1227 MiB free. Decode STOP at 37 after reusing 32896, PP
+STOP after 16384 with zero output. Every sweep checked.
+Recovery read 8193 after checkpoint 16384, vs 24577 fresh.
+Same eight IDs, six state fields and all GDN hashes within
+each pair. Same branch digest and fields as 3a8cfb759c.
+Window counts and requested direct bytes by request
+
+    8192 initial 4 71699644416 32764
+    8192 continuation 1 17884444672 4096
+    8192 interrupted 2 35872571392 16384
+    8192 recovery 1 17936285696 8192
+    8192 reference 3 53774733312 24576
+    16384 initial 2 36054564864 32764
+    16384 continuation 1 17884444672 4096
+    16384 interrupted 1 18042535936 16384
+    16384 recovery 1 17936285696 8192
+    16384 reference 2 36054564864 24576
+
+Deep 8192 passed all three extents. All prior prefix IDs,
+eight tail IDs and six target fields reproduced. All 30 GDN
+hashes equal within each triple. Staged tail did not invoke
+BCS, direct tails sent 17876424704 B each. All read 4097.
+Saved byte counts and SHA256 identical to 7c883538a4 above.
+No snapshots remain. Free 1227 MiB. Last-token to ROWEND
+seconds including full KV fingerprint, no inference timing
+
+    32768 57.687 65.878 65.961 66.168
+    262144 519.351 528.416 527.438 526.403
+    1048576 2093.666 2111.453 2104.549 2105.421
+
+Highest checked position 1048567. This does not exercise
+the remaining nine positions. Ordinary fix-git reward 1,
+105.90881 s, eight requests, 19179/22149 reused, read 2970
+in 20664.8 ms, 1255 output in 24408.8 ms, accepted 695/901.
+
+#### BCS Pi screen
+
+Repeat the 48c4abb0de B session once on 4ee4f7986a with
+QSA 5 and direct upload mode 2 as in 9ead405c34. Same
+placement, 1M budget controls, Pi 1.10.0, shared cache
+within the three problems and cold start. Same gates and
+no retries. Check counts and bytes of any BCS windows and
+paired QK coverage. If there are none, report the actual
+short route only. No causal speed claim from one session.

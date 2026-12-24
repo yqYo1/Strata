@@ -75,6 +75,7 @@ def verify():
     if BCS is not None:
         check(BCS and BRIDGE and BCS_REV and BCS_PRODUCTS and
               ((ARENA in ("replay","deep") and REPLAY_WIDTH and QK is None) or
+               (ARENA=="coding" and os.environ.get("STRATA_ROW_LONG_BCS")=="2") or
                QK=="1" or (ARENA=="long" and os.environ.get("STRATA_ROW_LONG_BCS") in ("0","2"))),
               "unpinned PP BCS")
         git(ROOT,"merge-base","--is-ancestor",BCS_REV,sys.argv[1])

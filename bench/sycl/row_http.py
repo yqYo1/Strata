@@ -47,7 +47,8 @@ def verify():
     if BCS_MODE is not None or service.BCS is not None:
         check(service.BCS and BCS_MODE in ("0","2") and QK_MASK=="5","PP overlap scope")
     if QK_MASK is not None:
-        check(LONG and service.BRIDGE and ARM=="1" and WIDTH=="16384" and GDN=="2"
+        check((LONG or (CODING and PLAN=="session" and BCS_MODE=="2")) and
+              service.BRIDGE and ARM=="1" and WIDTH=="16384" and GDN=="2"
               and BUDGET=="1984" and DECODE is None and QK_MASK in ("4","5"),"PP QK scope")
     if BUDGET is not None or ((LONG or CODING) and service.BRIDGE):
         check((LONG or (CODING and PLAN=="session")) and ARM=="1" and WIDTH=="16384" and GDN=="2" and
@@ -346,6 +347,19 @@ def run():
                     if BUDGET:
                         from row_pp.residency import audit_session
                         audit_session(int(BUDGET),bool(service.BRIDGE),data,runs)
+                    if BCS_MODE:
+                        sent=re.findall(rb"^ROWSWEEP mode=5 layers=40 sent=(\d+) ",data,re.M)
+                        uploads=re.findall(rb"^ROWUPLOAD (.*)$",data,re.M)
+                        qsa=re.findall(rb"^Q4QSA (.*)$",data,re.M)
+                        check(len(sent)==len(qsa)==len(runs) and
+                              uploads==[b"2 40 "+count for count in sent],"coding upload dispatch")
+                        paired=0
+                        for record in qsa:
+                            m=re.match(rb"mask=5 check=0 rows=(\d+) select=(\d+) attn=(\d+) ",record)
+                            check(m and 0<int(m[1])<=16384 and int(m[1])*10==int(m[2])==int(m[3]),
+                                  "coding QK dispatch")
+                            paired+=int(m[1])
+                        print("coding BCS windows",len(sent),"paired rows",paired,flush=True)
                     row_coding.report(data,rows,trials,check)
                 elif LONG:
                     expected=[(b"1",b"529",b"19")]*(4 if ARM=="1" else 0)
