@@ -48501,3 +48501,51 @@ the binary for a matched short-turn follow-up if any active pass
 is shorter than 177 active windows or score falls, otherwise
 review the PP and handoff controls next. Retire raw jobs after
 preserving the compact results.
+
+#### Decode index tail Pi diagnostic results
+
+f222c81336 with d670ad80c9. Synthetic two-pass matched EOS
+and six negative cases passed. Both HTTP runs passed accounting,
+including one GEN per request. In task order, rewards, seconds,
+tool calls, no infrastructure exceptions
+
+    0 1/1/1 315.747843/89.958750/171.794439 9/2/4
+    1 0/1/1 137.948290/108.450400/344.303080 5/3/12
+
+Task, requests, input, reused, read, PP ms, output, TG ms,
+accepted/offered, PP and TG rates, reuse and acceptance percent,
+CPU us PP/refill/gap/TG. Following rows give active window
+range inclusive, passes, native TG ms, windows, active, bytes,
+extra groups, fill us and clear us. Last band aggregates active.
+
+    0
+    cancel-async-tasks 10 107637 100377 7260 68301.0 11257 150126.8 6875/10553 106.294 74.983 93.26 65.15 403663242/30/643/889457719
+    log-summary-date-ranges 3 11903 7057 4846 25478.0 919 12183 700/957 190.203 75.433 59.29 73.15 129978067/11/116/70990525
+    regex-log 5 26472 24091 2381 24196.4 5756 77708.2 3830/5413 98.403 74.072 91.01 70.76 142206075/13/356/455344846
+    combined 18 146012 131525 14487 117975.4 17932 240018 11405/16923 122.797 74.711 90.08 67.39 675847384/54/1115/1415793090
+    0 0 18 240020 6541 0 0 0 0 0
+    1
+    cancel-async-tasks 6 16921 14737 2184 20073.4 2314 33372.8 1583/2302 108.801 69.338 87.09 68.77 117373374/21/139/189463948
+    log-summary-date-ranges 4 13944 10011 3933 42135.1 998 14366.1 726/990 93.343 69.469 71.79 73.33 248880693/12/174/80162015
+    regex-log 13 205841 201913 3928 36443.2 18749 239262 12669/17714 107.784 78.362 98.09 71.52 213707732/39/5009/1384302246
+    combined 23 236706 226661 10045 98651.7 22061 287000.9 14978/21006 101.823 76.867 95.76 71.30 579961799/72/5322/1653928209
+    0 0 0 0 0 0 0 0 0 0
+    1 176 19 94467 1847 1543 21804400640 40569 3573502 35524
+    177 310 2 20827 482 450 2296152064 8590 364484 3552
+    311 99999 2 171705 4773 4741 2291695616 58427 386780 3555
+    1 99999 23 286999 7102 6734 26392248320 107586 4324766 42631
+
+Arm 0 ran a 2851-row paired PP window, arm 1 none.
+The first cancellation task failed only above max concurrency
+(0 of 2 cleanup lines, 5/6 passed). Identical user text and
+1551 tokens but no common first reasoning character. Each arm
+disables extra placement for 16 windows. Rendered inputs and
+sampling were not pinned equal. No attribution of score loss or
+speed to placement. A fixed greedy short response replay is
+required before a deployment decision. In 19/23 active passes
+below 177 windows of use, fill and clear alone consumed 3.609 s
+of 94.467 s. Keep 74adke1p for this follow-up. Retire the six
+Harbor job trees and logs once recorded. Ordinary survey task
+model-extraction-relu-logits reward 0 AgentTimeoutError,
+956.755906 s, 45 requests, reused 1422944 of 1438201, PP
+103351.8 ms, generated 47842 in 800170.8 ms, 29163/34821.
