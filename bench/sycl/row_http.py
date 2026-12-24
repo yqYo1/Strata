@@ -28,6 +28,7 @@ PYTHON = Path.home()/".local/share/strata-sycl/venv/bin/python"
 
 
 CODING=service.ARENA=="coding"
+TAIL_TRACE=os.environ.get("STRATA_ROW_TAIL_TRACE")
 PLAN=os.environ.get("STRATA_ROW_CODING")
 LONG=service.ARENA=="long"
 ARM=os.environ.get("STRATA_ROW_LONG_ARM")
@@ -48,6 +49,10 @@ ROPE_PRODUCTS={"layer.cpp":[123946,"416d678c27a05376dd4225fda79f4ec18495b22d952f
 
 
 def verify():
+    if TAIL_TRACE is not None:
+        check(TAIL_TRACE=="1" and LONG and TASK=="ja" and service.TAIL and
+              service.TAIL_MODE in ("0","3","4","5") and QK_MASK=="5" and
+              not HANDOFF and not DECODE, "diagnostic tail trace scope")
     if ROPE is not None or HOST_ROPE is not None or STAGE_ROPE is not None:
         check(ROPE and HOST_ROPE in ("0","1") and LONG and service.BCS and BCS_MODE=="2"
               and not service.TC and TC_MODE is None and HANDOFF is None and QK_MASK=="5"
@@ -162,6 +167,10 @@ def setup(tmp, key):
         wire='        line = f"{head} {'
         check(code.count("\n"+wire)==1,"native observer")
         emit='        print("ROWGEN",*head.split()[:2],len(ids),flush=True)'
+        if TAIL_TRACE:
+            token='                    t = int(line[2:])\n                    if want_lp:'
+            check(code.count(token)==1,"token observer")
+            code=code.replace(token,token.replace("if want_lp:",'print("ROWID",t,flush=True)\n                    if want_lp:'))
         entry.write_text(code.replace("\n"+wire,"\n"+emit+"\n"+wire))
     for name in ("STRATA_ROW_MIXED_AUDIT","STRATA_ROW_CHECK_COPY","STRATA_QWEN4_RES_CHECK",
                  "STRATA_ROW_CHECK_POLICY","STRATA_QWEN4_DECODE_ROUTES","STRATA_STATE_HASH",
@@ -360,7 +369,7 @@ def run():
             elif LONG:
                 import row_long
                 row=row_long.measure(api,route,check,proc,key,pid,cfg["model_name"],TASK,
-                                     qk=bool(QK_MASK),handoff=bool(HANDOFF))
+                                     qk=bool(QK_MASK),handoff=bool(HANDOFF),trace=bool(TAIL_TRACE))
             elif service.ARENA=="pin":
                 import row_long
                 row_long.pin(api,route,check,proc,key,pid,cfg["model_name"])
@@ -427,6 +436,11 @@ def run():
                         service.qk_report(data,int(QK_MASK),tail=16381,sent=sent,
                                           bcs=int(BCS_MODE) if service.BCS else None)
                     row_long.reconcile(data,row,check)
+                    if TAIL_TRACE:
+                        ids=list(map(int,re.findall(rb"^ROWID (\d+)$",data,re.M)))
+                        check(len(ids)==row["engine_generated"] and all(i<248320 for i in ids),
+                              "incomplete diagnostic trace")
+                        print("diagnostic IDs",",".join(map(str,ids)),flush=True)
                     if DECODE:
                         row_long.decode_report(data,row,check,subchunk=TC_MODE is not None)
                 elif service.ARENA=="pin":
@@ -455,7 +469,7 @@ def run():
                     proc.wait()
     verify()
     check(route.stamp(paths)==baseline,"assets")
-    print("ROW HTTP PASS",flush=True)
+    print("TRACE COLLECTED" if TAIL_TRACE else "ROW HTTP PASS",flush=True)
 
 
 if __name__=="__main__":

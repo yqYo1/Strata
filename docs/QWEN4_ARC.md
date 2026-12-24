@@ -48719,3 +48719,25 @@ settings and scope. Require original 2246, 608, 1224/2002,
 hashes and admission >=1152 MiB. Both TG and client pairs
 must improve, assess PP and TTFT separately, stop on fault.
 No adoption until short-turn, PP and deep coverage resolved.
+
+#### Incremental Japanese hold and token diagnosis
+
+c6e6f0e3b9, first arm 3 failed. No other speed arms run.
+32769 cold 0 reused PP 17168.6 ms first text 17.247282 s
+client 55.721108 s TG 38507.6 ms 2538 output 610 reasoning
+1318/2296 accepted. CPU us PP 13355753/3747342 TG
+227717124/1330348. Thought and answer hashes
+db93736957edee13aeb24d1080e248a2d0d98aeed536b422132ea5bbd9c3b2c9
+035c03f4ad2b870546338a70a1cbc939041b50f1ccf6ca4a0e914766847081d2.
+No throughput inference. The control is not a correctness oracle.
+
+Keep vf1jdq0w. Diagnostic only, STRATA_ROW_TAIL_TRACE=1
+on this Japanese fixture, same settings, mode 0/4/3/3/4/0,
+fresh each. Collect existing engine T records in the temporary
+HTTP service. Check accounting, limits and transfers, print
+the original quality verdict even for mismatch, never emit
+HTTP PASS. Stop on execution or accounting fault. Compare exact
+prefix length, first different ID and end hashes to distinguish
+placement from concurrent DMA vs intermittent divergence.
+With identical selections 4 and 3 differ by drain timing only.
+Do not qualify any speed or default from this trace.

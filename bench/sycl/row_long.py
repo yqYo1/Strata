@@ -113,7 +113,7 @@ def stream(req,check,sample=None):
                 thought=thought.hexdigest(),answer=answer.hexdigest(),usage=usage)
 
 
-def measure(api,route,check,proc,key,pid,model,task,*,qk=False,handoff=False):
+def measure(api,route,check,proc,key,pid,model,task,*,qk=False,handoff=False,trace=False):
     data,sha,trim=fixture(task,model,None,route,check)
     check((sha,len(data))==PINS[task],"serialized prompt drift")
     req=urllib.request.Request(f"http://127.0.0.1:{api.PORT}/v1/chat/completions",data=data,
@@ -153,9 +153,13 @@ def measure(api,route,check,proc,key,pid,model,task,*,qk=False,handoff=False):
                 "faef15ed79d364a05167f37976d95819dbcac211c4d61ee7e3cadb26de5ac140",
                 "c3843f634e4f6366e342ff30b65111f821c4147d2d861de7d6197881fd92308e"),
         }
-        check((row["output_tokens"],u["completion_tokens_details"]["reasoning_tokens"],
+        matches=(row["output_tokens"],u["completion_tokens_details"]["reasoning_tokens"],
                row["drafts_accepted"],row["drafts_offered"],result["thought"],
-               result["answer"])==expected[task],"PP QK output or draft drift")
+               result["answer"])==expected[task]
+        if trace:
+            print("diagnostic reference match",matches,flush=True)
+        else:
+            check(matches,"PP QK output or draft drift")
     return row
 
 
