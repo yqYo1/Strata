@@ -70,7 +70,7 @@ class ColdProfile:
         return expected
 
 
-def audit_http(path, budget, bridge, data, runs):
+def audit_http(path, budget, bridge, data, runs, *, chunk=2048):
     import re
     profile = ColdProfile(path)
 
@@ -81,8 +81,11 @@ def audit_http(path, budget, bridge, data, runs):
     boundary, = records(rb"^Q4 loan first=(\d+) end=(\d+) slots=(\d+) bytes=(\d+) need=(\d+)$")
     reports = records(rb"^ROWBRIDGE (\d+) (\d+)$")
     traffic = records(rb"^ROWSWEEP mode=5 layers=40 sent=(\d+) reused=(\d+) allocated=\d+ valid=1$")
-    refill, = records(rb"^Q4 prefill calls=1 begin=0 count=32765 route=layer width=16384 "
-                      rb"chunk=2048 slots=(\d+) capacity=(\d+) refilled=(\d+)$")
+    (actual_chunk, *refill_fields), = records(
+        rb"^Q4 prefill calls=1 begin=0 count=32765 route=layer width=16384 "
+        rb"chunk=(\d+) slots=(\d+) capacity=(\d+) refilled=(\d+)$")
+    require(actual_chunk==chunk, "HTTP subchunk")
+    refill = tuple(refill_fields)
     print("cold", budget, boundary, reports, traffic, refill, flush=True)
     require(len(runs) == 2, "two cold windows")
     if not bridge:

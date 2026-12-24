@@ -38,10 +38,14 @@ DECODE=os.environ.get("STRATA_ROW_LONG_DECODE")
 BUDGET=os.environ.get("STRATA_ROW_LONG_BUDGET")
 QK_MASK=os.environ.get("STRATA_ROW_LONG_QK")
 BCS_MODE=os.environ.get("STRATA_ROW_LONG_BCS")
+TC_MODE=os.environ.get("STRATA_ROW_LONG_TC")
 HANDOFF=os.environ.get("STRATA_ROW_BCS_HANDOFF")
 
 
 def verify():
+    if TC_MODE is not None or service.TC is not None:
+        check(LONG and service.TC and TC_MODE in ("0","2") and BCS_MODE=="2"
+              and service.QK is None, "long subchunk scope")
     if HANDOFF is not None:
         check(HANDOFF=="1" and service.BCS and TASK=="summary","handoff scope")
     if BCS_MODE is not None or service.BCS is not None:
@@ -109,6 +113,14 @@ def setup(tmp, key):
             check(not any(k in child for k in ("STRATA_ROW_UPLOAD","STRATA_ROW_FIRST","STRATA_ROW_PP_BCS")),
                   "BCS override")
             child["STRATA_ROW_PP_BCS"]=BCS_MODE
+        if TC_MODE:
+            check(child.get("STRATA_QWEN4_LM_SUBCHUNK")=="2048" and
+                  not any(k in child for k in ("STRATA_ROW_MATCH_GEMM","STRATA_ROW_MATCH_PLE",
+                      "STRATA_ROW_MATCH_LOAN","STRATA_ROW_GATE","STRATA_ROW_PP_PARTITIONS")),
+                  "long subchunk overrides")
+            if TC_MODE=="2":
+                child.update(STRATA_QWEN4_LM_SUBCHUNK="4096",STRATA_ROW_MATCH_GEMM="1",
+                             STRATA_ROW_MATCH_PLE="1")
         if QK_MASK:
             check(child["STRATA_QWEN4_PREFILL_QSA"]=="4","original QSA")
             child.update(STRATA_QWEN4_PREFILL_QSA=QK_MASK,STRATA_QWEN4_QSA_REPORT="1")
@@ -368,7 +380,8 @@ def run():
                     if BUDGET:
                         from row_pp.residency import audit_http
                         audit_http(SOURCE/"terminal/data/qwen4_strp_ranks.bin",
-                                   int(BUDGET),bool(service.BRIDGE),data,runs)
+                                   int(BUDGET),bool(service.BRIDGE),data,runs,
+                                   chunk=4096 if TC_MODE=="2" else 2048)
                     else:
                         check(runs==expected,"long windows")
                     if QK_MASK:

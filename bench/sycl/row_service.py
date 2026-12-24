@@ -95,7 +95,9 @@ def verify():
         check(route.manifest(Path(BCS))==BCS_PRODUCTS and
               (Path(BCS)/"sweep.cpp").read_text()==bcs_render(),"BCS manifest")
     if TC is not None:
-        check(TC and BCS and QK=="1" and "STRATA_ROW_TC_BUILD" not in os.environ,"TC scope")
+        check(TC and BCS and "STRATA_ROW_TC_BUILD" not in os.environ and
+              (QK=="1" or (ARENA=="long" and os.environ.get("STRATA_ROW_LONG_TC") in ("0","2"))),
+              "TC scope")
         path=HERE/"row_pp/tc_build.py"
         check(git(ROOT,"show",TC_REV+":"+str(path.relative_to(ROOT)))==path.read_bytes(),"TC recipe")
         git(ROOT,"merge-base","--is-ancestor",TC_REV,sys.argv[1])

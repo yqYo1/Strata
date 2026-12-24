@@ -47692,3 +47692,24 @@ Do not infer a cause or qualify TG from 128 tokens. Retain wkuiaziz
 alongside the 2g78elmy reference for a matched long-output
 handoff comparison, including scheduler delay if reproducible.
 Preserve the independent PP improvement. No default change.
+
+#### Long HTTP handoff with matched subchunks
+
+Use c9225c2047 wkuiaziz, both modes of the same executable, as in
+ebccdcb02a. Compare the combined PP change after isolating the
+loan and compute units there. HTTP differs by one layer row (32765
+vs 32764). Keep the original 32764-only loan control out of HTTP.
+Use row_http.py long with LONG_ARM=1, WIDTH=16384, GDN=2, BUDGET=1984,
+QK=5, BCS=2 and STRATA_ROW_LONG_TC 0 (2048) or 2 (matched 4096).
+Maintain 1M, cache 2, thought 262144, answer 131072 and original
+output, thought, draft, residency and clock checks. Actual worker
+options, plan chunk and both upload reports required. No build.
+
+Cold independent summary 02202002, Japanese 20020220. Stop on a
+failed check, different work or timeout. Preserve all pairs even
+on a speed loss. Per task require at least three of four PP and
+client TTFT wins each with lower means, and separately no higher
+mean generation time overall and within each order. If summary
+TG fails, run scheduler diagnostics with BCS_HANDOFF=1, summary
+2002 separately without pooling. Retain original outcomes either
+way. Any TG effect remains a separation issue. No adoption here.
