@@ -137,7 +137,9 @@ def panel(key, suite, *, idle=False):
         cmd = [py, "-B", SOURCE / "engine/sycl/serve/server_intel.py", "--engine", "strata",
                "--config", config, "--host", "127.0.0.1", "--port", str(PORT), "--offline"]
         if idle:
-            child["STRATA_ROPE_TABLE"] = "1"
+            # Isolate ordinary chunked PP from the cached layer-major stalls.
+            child.update(STRATA_ROPE_TABLE="1", STRATA_QWEN4_LAYER_MAJOR="0",
+                         STRATA_SYCL_BMG_EXPERT_WINDOW="0", STRATA_QWEN4_PREFILL_REPORT="1")
             child["SURVEY_LIMITS"] = os.environ["SURVEY_LIMITS"]
             cmd[2:2] = [ROOT / "bench/sycl/terminal_idle.py", "server"]
         with tempfile.TemporaryFile() as log:
@@ -157,6 +159,8 @@ def panel(key, suite, *, idle=False):
                         break
                     except OSError:
                         time.sleep(1)
+                if idle:
+                    server.route_fd = log.fileno()
                 yield server
             except Exception:
                 end = os.fstat(log.fileno()).st_size
