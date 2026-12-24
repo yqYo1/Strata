@@ -47129,3 +47129,45 @@ within the three problems and cold start. Same gates and
 no retries. Check counts and bytes of any BCS windows and
 paired QK coverage. If there are none, report the actual
 short route only. No causal speed claim from one session.
+
+#### BCS Pi results 3428e1a864
+
+Same service session and budgets. One GEN per request,
+physical reads and outputs match API. Score 3/3, each reward
+1, no exceptions. No client TTFT collected. 2018 slots and
+1227 MiB free. One layer-major window, 11860 paired rows
+plus four verify, 757 spans peak 19, direct 17962285056 B
+including 351250432 bridge, 1016 slots returned. No multi-
+segment plans. Earlier coding sessions had zero layer windows,
+so no causal speed comparison. Retire the three Harbor job
+directories and logs after committing these figures.
+
+    task seconds requests tools input reused read pp_ms output tg_ms accepted/offered pp tg reuse_pct accept_pct process_us_pp/refill/gap/tg
+    cancel-async-tasks 160.028375 8 7 32032 29567 2465 22582 4946 69204.2 3095/4689 109.158 71.470 92.30 66.01 132449727/30/285/408542955
+    log-summary-date-ranges 110.581075 5 4 15361 11963 3398 35895.3 1625 21292.8 1201/1617 94.664 76.317 77.88 74.27 211842406/14/166/123707396
+    regex-log 491.692779 12 11 260998 243726 17272 60511.8 27731 360892.5 18131/26250 285.432 76.840 93.38 69.07 321592010/39/839/2135602209
+    combined 762.302229 25 22 308391 285256 23135 118989.1 34302 451389.5 22427/32556 194.430 75.992 92.50 68.89 665884143/83/1290/2667852560
+
+    task lower upper requests read pp_wall_us pp_cpu_us
+    cancel-async-tasks 0 64 4 158 1591769 8729725
+    cancel-async-tasks 65 511 3 756 6614235 38669175
+    cancel-async-tasks 1025 2048 1 1551 14375860 85050857
+    log-summary-date-ranges 65 511 3 923 8841640 51858142
+    log-summary-date-ranges 512 1024 1 667 7349387 43358494
+    log-summary-date-ranges 1025 2048 1 1808 19704254 116625784
+    regex-log 0 64 2 57 689019 3592764
+    regex-log 65 511 6 1362 13035904 76183773
+    regex-log 1025 2048 3 3989 39694061 234647247
+    regex-log 2049 1048576 1 11864 7092691 7168265
+    combined 0 64 6 215 2280788 12322489
+    combined 65 511 12 3041 28491779 166711090
+    combined 512 1024 1 667 7349387 43358494
+    combined 1025 2048 5 7348 73774175 436323888
+    combined 2049 1048576 1 11864 7092691 7168265
+
+The 1025..2048 group used 62% of all PP time on 32% of
+physical reads. Revisit shorter layer-major dispatch with
+the new upload path. Keep the prior distribution failures
+and require joint model quality checks before adoption.
+Keep 2g78elmy for the short PP comparison and ia7jeoky
+for its validated fallback and controller dependency.
