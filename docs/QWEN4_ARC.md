@@ -47478,3 +47478,25 @@ headless-terminal. Merged into feature/sycl at 9f8530ab1d.
 Retain perf/q4-idle at its pin for the ongoing serialized jobs.
 Review at the next fault or survey closure. No change to the
 G25 binary or the 60 s watchdog.
+
+#### Cached assistant margin isolation
+
+Use the preceding pinned answers recipe with STRATA_ROW_SHORT_TEACHER=margin
+and the same BCS build 4ee4f7986a. Native diagnostic only. For ja then en,
+fresh worker per arm and the same 1664, 1600 and 1536 prefixes in that
+order, prompt cache 2, 2018 slots, two output IDs at most. Require all
+twelve original A/C first LP hashes, matching checkpoints, dispatch,
+coverage, subchunks, transfers and admission. Stop on any harness or
+safety failure. Preserve numerical differences for analysis.
+
+A verify. C layer TC1024. D layer TC512. E/F repeat C/D with the native
+dense XMX preference. G adds mixed BF16 activation residuals to C
+(PREFILL_BF16X2=2), H extends G to HC (=1), including layout effects.
+No changes to weight storage. Compare C/D, E/F for split sensitivity
+and C/E, D/F for GEMM selection. Compare C/G, G/H, C/H for activation
+rounding. Use the actual LP digest at each position and at 1536 record
+both greedy ranks and margins, label LP, bidirectional KL, JS and TV.
+Check whether any selection restores both A choices and whether split
+changes vanish. This selected sample cannot reverse the pooled failure,
+qualify a speedup or change defaults. Independent local controller
+using only the existing G25 paths. No new build or XeStrata inputs.
