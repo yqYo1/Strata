@@ -47358,3 +47358,82 @@ headless-terminal. Merged into feature/sycl at 9f8530ab1d.
 Retain perf/q4-idle at its pin for the ongoing serialized jobs.
 Review at the next fault or survey closure. No change to the
 G25 binary or the 60 s watchdog.
+
+#### Cached assistant margin isolation
+
+Use the preceding pinned answers recipe with STRATA_ROW_SHORT_TEACHER=margin
+and the same BCS build 4ee4f7986a. Native diagnostic only. For ja then en,
+fresh worker per arm and the same 1664, 1600 and 1536 prefixes in that
+order, prompt cache 2, 2018 slots, two output IDs at most. Require all
+twelve original A/C first LP hashes, matching checkpoints, dispatch,
+coverage, subchunks, transfers and admission. Stop on any harness or
+safety failure. Preserve numerical differences for analysis.
+
+A verify. C layer TC1024. D layer TC512. E/F repeat C/D with the native
+dense XMX preference. G adds mixed BF16 activation residuals to C
+(PREFILL_BF16X2=2), H extends G to HC (=1), including layout effects.
+No changes to weight storage. Compare C/D, E/F for split sensitivity
+and C/E, D/F for GEMM selection. Compare C/G, G/H, C/H for activation
+rounding. Use the actual LP digest at each position and at 1536 record
+both greedy ranks and margins, label LP, bidirectional KL, JS and TV.
+Check whether any selection restores both A choices and whether split
+changes vanish. This selected sample cannot reverse the pooled failure,
+qualify a speedup or change defaults. Independent local controller
+using only the existing G25 paths. No new build or XeStrata inputs.
+
+5d9af2ec88 passed all 42 native requests, including exact reproduction
+of the twelve anchors and the two cached spans 1508 and 1511. First
+table gives LP SHA256 prefixes at 1664/1600/1536 then, at 1536 only,
+top ID, first minus second LP, ranks of A winner, C winner and label,
+label ID and label LP. Second gives KL forward, reverse, JS, TV.
+
+    ja A 36427d48d920 2e9fc1e4cc45 1300a3676dc3 99188 0.224300 1 2 3 15303 -2.356515
+    ja C 7df9584615a0 6e14dcc2a39b bc826b43516c 8998 0.283266 2 1 3 15303 -1.631279
+    ja D ca71f8cb88c1 0c29cadbcad7 48904f84b66d 99188 0.326046 1 2 3 15303 -2.189123
+    ja E f004a488882b 9948e64613d4 c34bbcaf19fe 99188 0.053505 1 2 3 15303 -1.933064
+    ja F f004a488882b 9948e64613d4 c34bbcaf19fe 99188 0.053505 1 2 3 15303 -1.933064
+    ja G 5e1405e0abbb f56f09c0fbf8 07457ab65c3c 8998 0.991859 2 1 3 15303 -2.012265
+    ja H 042c943468ec 508202774e9a 62e2ddffd716 8998 0.448583 2 1 3 15303 -2.049353
+    en A 431464c6b7ee a41dd58943ec da80ab5ce3e8 2564 0.703590 1 2 2 1902 -1.732384
+    en C bd49406cf1c8 876c8a08dd9a 9a6f9e1cf0e0 1902 0.020533 2 1 1 1902 -1.427229
+    en D f4c9aec2037f 90f85c25922d 6b454aa40191 2564 0.327862 1 2 2 1902 -1.929371
+    en E 9f953f322447 b720a4ce3a0c 4ce99372c16f 2564 1.040655 1 2 2 1902 -1.948273
+    en F 9f953f322447 b720a4ce3a0c 4ce99372c16f 2564 1.040655 1 2 2 1902 -1.948273
+    en G a629dace5f95 4125e34e4328 e864573e7573 2564 0.346971 1 3 3 1902 -1.923791
+    en H aff4cffacca1 348cbb8aa084 80db580568d7 2564 0.431692 1 2 2 1902 -1.790334
+
+    ja AC 0.095233 0.100906 0.023984 0.180524
+    ja CD 0.141724 0.128027 0.032585 0.202660
+    ja CE 0.056783 0.059252 0.013986 0.128806
+    ja DF 0.079987 0.101622 0.021688 0.157389
+    ja EF 0.000000 0.000000 0.000000 0.000000
+    ja CG 0.103518 0.106599 0.025461 0.204041
+    ja GH 0.053441 0.047989 0.012272 0.117358
+    ja CH 0.086355 0.071296 0.019119 0.158736
+    en AC 0.052892 0.053375 0.013132 0.145220
+    en CD 0.100111 0.120785 0.026628 0.182685
+    en CE 0.120773 0.108080 0.027434 0.193861
+    en DF 0.319049 0.212870 0.057539 0.255203
+    en EF 0.000000 0.000000 0.000000 0.000000
+    en CG 0.083004 0.081484 0.019966 0.152436
+    en GH 0.013236 0.013083 0.003242 0.060971
+    en CH 0.045583 0.045085 0.011219 0.122139
+
+All six E/F full LP hashes matched across splits. All six C/D differed.
+D, E and F recovered both A winners. G and H recovered only English.
+The preferred GEMM path therefore affects split sensitivity even at
+fixed weights. This does not identify the first differing operation
+or establish an implementation error. C correctly predicts the actual
+English continuation here, A and E do not. Stability alone cannot
+decide quality. Preserve the earlier six-gate failure and 6a06014a88
+timing outcome. No speed claim. Next compare native dense against
+both quality references on the complete three-domain grid with the
+same cached prefixes, using E/F as reproduction controls. Retain
+2g78elmy, ia7jeoky and their shared sources for this check.
+
+Ordinary Q4_K_M survey 32d856b6d6 headless-terminal scored 1 in
+669.123273 s, no exception. All 24 caps and CPU observations present,
+no rolling stall history retained in the receipt, totals reconciled.
+320755/330718 reused, 9963 read in 58071.6 ms, 21006 generated in
+369897.8 ms, 12239/15860 drafts accepted. Released the survey after
+the margin diagnostic. Keep perf/q4-idle pinned for pending tasks.
