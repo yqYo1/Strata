@@ -38,7 +38,7 @@ def scores(tmp, mode, check):
     ref = Path(os.environ["STRATA_ROW_SCORE_REFERENCE"])
     if not ref.exists():
         check(mode=="0" and ref.parent.stat().st_mode & 0o077 == 0, "private control first")
-        with ref.open("xb") as f:
+        with ref.open("x",encoding="ascii") as f:
             for lp,best,_ in values:
                 print(lp,best,file=f)
     baseline = [s.split() for s in ref.read_bytes().splitlines()]
@@ -79,6 +79,11 @@ def report(tmp,data,mode,source,check):
     victims = records(b"ROWVICTIM")
     swaps = records(b"Q4 swap")
     (arm,windows,active,size,hits,_,_,_), = records(b"ROWTAIL")
+    # The prompt's final three inputs before the root use Verifier too.
+    rows, = re.findall(rb"^Q4 prefill calls=1 begin=0 count=(\d+) route=layer ",data,re.M)
+    check(int(rows)==32765 and len(steps)==windows+1 and len(steps[0])==40
+          and all(len(layer)==24 for layer in steps[0]),"verify prefill remainder")
+    steps = steps[1:]
     check(str(arm)==mode and windows==len(steps)>166 and len(victims)==len(swaps)>0 and
           active==(windows-(16 if arm==5 else 17) if arm else 0) and
           all(len(s) in (40,41) for s in steps), "window coverage")

@@ -48818,3 +48818,10 @@ route observer. Attribute promotions between layer 39 and
 the next layer 0. Require 40 layers per window, all placement
 flags and the distinct extra hit count to agree with replay.
 Compare routed ID digests as well. Other gates unchanged.
+
+1b388574ec control completed with 2246 targets and draft
+1224/2002 but the host writer attempted text on a binary
+stream. No usable control file. Use exclusive ASCII output
+and separate the three verifier-prefill rows following the
+observed 32765 layer-major inputs before counting TG windows.
+Restart the same six-arm diagnostic with the same gates.
