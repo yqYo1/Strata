@@ -48221,3 +48221,48 @@ AgentTimeoutError at 900.008 s, total 995.001986 s. 35 requests,
 in 745594.3 ms, 18317/24063 accepted. Six reads in 2049..4096.
 All dispatch reports reconciled. No new Xe resets. 22 points in
 36 attempts of 77. Continue with separate ordinary-2048 receipts.
+
+#### Fourth cached survey stop and grouped expert isolation
+
+35dd4d6aea, make-mips-interpreter, reward 0 after 185.241133 s.
+No Harbor exception. Partial engine watchdog after two turns,
+no speed claim or retry. Result SHA256
+d0fe5a58ab9a5de57af06484ab0b6bf1da1a16c0bb3173891f07ad7710ec39b6.
+22 points in 37 attempts. Request 3 reused 2591 of 4687, held
+the last token and stalled finishing the first 2048 of 2095.
+All five pool workers asleep, 64/64 complete. Process CPU grew
+55.83 s in 56.03 s. Xe CCS reset at 13:56:54 UTC Dec 24.
+No D waiters or swap. No manual reset. Ordinary PP also
+stalled with both layer-major and BMG expert window off.
+
+G25 prefill.cpp:4774 drains before experts, 6348 marks the end
+of the layer loop before the drain at 6430, taps and progress.
+Cannot identify a faulting kernel or infer reset direction.
+Ordinary and layer-major share per-expert FP16 GEMMs. Isolate
+these in the idle survey only with G25 grouped XMX, GU max
+2049 and stream-all off. Keep ordinary 2048, single in-order
+queue, 16 dequant slots and existing limits. Preserve prior
+series separately. Grouping may change rounding. No row-v1
+expert sweep or decode implementation change.
+
+f5b31249f4 original sparse FP16 fixture, B570 SG16, G25
+prefill library. Both products, 16 experts with 1..16 and
+97..112 rows. All 5554176 outputs and both guards passed,
+53112 B trace, 8 launch and 32 memcpy name occurrences.
+Temporary executable 692704 B SHA256
+d92313ee9902ca002007a4729604d083f2af74789ea5265015f972146bf202a6.
+First model terminal output unavailable, outcome unknown.
+f3a5336bb2 repeated only the three-request model check.
+Wire e2c36ef53f3d85915e1084dfd891eeb1d5b95a2237fa1ff25d25fecc53cee564.
+Exit 0, grouped dispatch confirmed, 7237 B stderr, child CPU
+15.69/31.95 s. Input/reused/batched/refilled per GEN 1
+
+    2591    0 2590 729
+    4687 2591 2095 729
+    7741 4687 3053 729
+
+No fresh Xe errors through 14:08:35 UTC. Safety screen only.
+Check first grouped Harbor receipt before advancing. Keep
+the A D C C D A comparison above unchanged on the separate
+row-v1 route after survey pause. Merged idle-only controller
+changes 3e666464c8 do not select this route in row_http.
