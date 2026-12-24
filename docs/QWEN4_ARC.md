@@ -47210,3 +47210,48 @@ and reuse counts then broke the sampler. Saved 36 partial turns
 separately, excluded from task speeds, no retry. Survey resumed
 at git-multibranch on the same pinned worker. Investigate G25
 progress and missing-field handling before aggregating faults.
+
+#### Teacher prefix sensitivity
+
+Repeat the cbde43a503 CPU references only, same guarded controller
+with STRATA_ROW_SHORT_TEACHER=prefix and no native runs. Keep the
+2049-ID base and compare two variants each at lengths 705 and
+1569. Reverse all following IDs (fixed total length) or remove
+them. Same FP32 reference, same head matrix dimensions, separate
+Engram lookup per sequence, no calibration or weight changes.
+Require both base argmax arrays and per-position GGUF KL within
+1e-5 absolute of the preceding raw run for comparison. Record
+first differing hidden layer and first changed top-eight expert
+set in each shared prefix. Report KL and JS within arm and paired
+BF16 to GGUF. Investigate any changed argmax or within-arm KL
+above 0.01 before trusting the earlier quality attribution. The
+test cannot distinguish lookahead from shape-dependent roundoff
+on its own. No throughput or adoption gate. Stop on any fault.
+
+f8b94f3866 completed 40 layers on five sequences for both
+references. Both base argmax and GGUF KL arrays reproduced
+the full printed precision at all 16 positions. All eight
+comparisons first differed at decoder 0 in the shared hidden
+prefix. Max absolute there was 5.96046e-8 for suffix reversal,
+1.19209e-7 for cuts. The first different top-eight set affected
+one token at zero-based layer 21 for BF16 cut1569 and two/one
+tokens at layer 36 for GGUF reversed/cut1569. No set differences
+elsewhere among the other five comparisons. No endpoint argmax
+changed. The table reports within-weight KL and JS against the
+base, then the paired BF16 to GGUF KL and JS under each change.
+
+    case           BF16_KL    BF16_JS    GGUF_KL    GGUF_JS    pair_KL   pair_JS
+    reversed705    8.2725e-10 2.0681e-10 8.3794e-12 2.0957e-12 9.7266101 0.6177621
+    cut705         1.4750e-11 3.6823e-12 3.0313e-11 7.5759e-12 9.7264885 0.6177525
+    reversed1569   1.7770e-11 4.4422e-12 1.7670e-09 4.4176e-10 5.2338425 0.6303865
+    cut1569        2.8239e-07 7.0559e-08 1.3890e-09 3.4725e-10 5.2339763 0.6304065
+
+Below the 0.01 investigation threshold. Reference length effects
+observed here do not explain the large paired differences. No
+proof of native correctness. Keep short dispatch unchanged.
+Next measure assistant continuations with matched prefixes on
+independent texts using the retained BCS and bridge manifests.
+
+Ordinary 58f58e2e97 git-multibranch reward 1 in 177.778277 s,
+11 requests, 34234/37346 reused, 3112 read in 20791.4 ms,
+2692 generated in 49001.9 ms, 1564/2098 drafts accepted.
