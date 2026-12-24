@@ -48981,3 +48981,32 @@ time saved moves to GPU work. Same output and admission
 gates. Diagnostic only. Retire this build after that comparison
 and keep the validated bridge. Short-request break-even and
 cache lifetime remain unqualified.
+
+#### Eager reservation attribution
+
+1d2ba645db on d721abd688. Diagnostic summary only. All
+four requests passed output, admission, PP and clock checks.
+Each covered 906 windows. Durations in ms per window except
+TG CPU (total process seconds). CPU is nested in host.
+Jobs are distinct CPU experts per layer-window. Apply plus
+join excludes already nested subintervals.
+
+| Mode | Wall | Verify | Reach wait | Host | CPU | Draft | Apply+join | Residual | Jobs | TG CPU s |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| 5 | 34.48 | 29.28 | 15.08 | 11.94 | 11.74 | 4.65 | .1734 | .0007 | 5.34 | 184.9634 |
+| 6 | 33.57 | 28.42 | 15.21 | 10.99 | 10.79 | 4.62 | .1721 | .0090 | 4.92 | 180.3457 |
+| 6 | 33.71 | 28.55 | 15.30 | 11.01 | 10.82 | 4.65 | .1421 | -.0010 | 4.92 | 181.1150 |
+| 5 | 34.44 | 29.23 | 15.08 | 11.90 | 11.71 | 4.70 | .1291 | .0023 | 5.34 | 184.9566 |
+
+CPU service fell 0.92 ms/window. Reach wait increased 0.175 ms.
+No evidence of compute saturation follows from this wait.
+Normal promotions dropped from 3355 to 3251. Retain the
+placement finding for future decode work. This does not
+override the clean screen. Next investigate verifier waiting
+and the fixed cost of short requests independently. Retire
+the diagnostic build after checking the historical inputs.
+
+Ordinary nginx-request-logging reward 1, no exception,
+111.926943 s, 7 requests, 16611/19479 cached, 2868
+read in 14770.8 ms, 2143 generated in 35060.8 ms, drafts
+1402/1711. Survey 27 points in 45 attempts.
