@@ -48897,3 +48897,135 @@ hashes under the measurement lock. The validated bridge and
 its engine dependencies remain for the verifier wait study.
 Keep the reservation source on feature/sycl for the short
 request admission comparison. No new default engine setting.
+
+#### Decode verifier reach study
+
+The reservation screen left 15.21 to 15.30 ms/window
+in GPU-reach wait. Use a diagnostic generation of the
+same mode 6 with the committed G25 recipe. Compile generate,
+verify and expert_source together. Keep the validated bridge
+and original PP inputs. The observer runs only around serial
+decode ver.run. Reuse the original a/b timestamps. Bracket
+these with CLOCK_THREAD_CPUTIME_ID and retain the existing
+per-layer host interval. Classify widths and layers, count
+waits >=2 ms and retain maxima. No per-layer logging or device
+synchronization. CPU time includes polling. The current
+layer interval can include work from the preceding layer.
+
+Run summary on the previous cold profile with decode timers
+on both arms, layer observer 0/1/1/0. Require driver, output,
+PP uploads, placement (>=1152 MiB free), draft and process
+clock gates as before. Validate 40 layers per width, 906
+windows, offered total, no clock errors, and agreement to
+printed rounding with wait and service totals. Stop on any
+failure. Use only for prioritization if mean TG overhead
+is within 2% and the same costly groups recur. Report width
+and layer breakdowns separately. No throughput or GPU
+saturation conclusion. Retire after interpretation unless a
+specific follow-up on this build is needed.
+
+d867219f5e stopped on arm three (TG ms 30703, 30586.9,
+30584.2). Missing KV line after successful response.
+DONE at generated line 14198 precedes the KV counter readback
+and report at 14362-14366. Wait for a complete line up to
+five seconds outside client timing and retain all original
+checks. Repeat 0/1/1/0 from scratch on the same build. No
+partial attribution carried over.
+
+#### Serial verifier reach results
+
+21d33ff4c5 on 60ad11ea49, executable SHA256
+0029d7cba6fad1742977ff07e71f94ccbe0c820f1eb3c57bd002ed154c0aa239.
+Summary, all output, dispatch and timing gates passed. 0/1/1/0
+TG ms 30605.9/30477.0/30533.7/30439.3. Relative observer
+difference -0.057%, no speed inference. 906 windows each,
+width counts 1/413/226/127/69/40/15/15 from T=1 to 8.
+Each observed run reconciled 36240 layer visits. Values in
+ms/window. Each row's first five layer buckets partition
+waits by destination. 0 in T denotes all widths. Slow counts
+waits >=2 ms. Thread CPU % includes clock reads bracketing
+the wall interval and can slightly exceed 100.
+
+| Run | T | Windows | Wait | L0 | L1 | QSA | Immediately after QSA | Remaining | Thread CPU % | Slow | Max ms |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| 1 | 0 | 906 | 15.2117 | 0.3589 | 0.645 | 5.4387 | 2.8051 | 5.9641 | 99.1823 | 64 | 18.6138 |
+| 1 | 1 | 1 | 14.2694 | 0.3686 | 0.4162 | 4.8544 | 2.7909 | 5.8392 | 99.4628 | 0 | 0.5555 |
+| 1 | 2 | 413 | 13.7461 | 0.3355 | 0.5109 | 4.6772 | 2.6306 | 5.5919 | 99.2945 | 11 | 7.0942 |
+| 1 | 3 | 226 | 15.1126 | 0.3504 | 0.6268 | 5.4489 | 2.785 | 5.9015 | 98.771 | 10 | 18.6138 |
+| 1 | 4 | 127 | 16.0147 | 0.3834 | 0.7326 | 5.848 | 2.886 | 6.1648 | 99.2729 | 16 | 3.0703 |
+| 1 | 5 | 69 | 17.5715 | 0.3985 | 0.8733 | 6.6396 | 3.0714 | 6.5888 | 99.6199 | 8 | 2.4605 |
+| 1 | 6 | 40 | 18.9099 | 0.4359 | 1.0387 | 7.243 | 3.2816 | 6.9106 | 99.5309 | 9 | 3.1835 |
+| 1 | 7 | 15 | 21.6247 | 0.4335 | 1.1504 | 8.723 | 3.6639 | 7.654 | 98.9334 | 3 | 3.5906 |
+| 1 | 8 | 15 | 23.1932 | 0.4598 | 1.2767 | 9.2041 | 3.8748 | 8.3778 | 98.7985 | 7 | 2.9298 |
+| 2 | 0 | 906 | 15.1638 | 0.3529 | 0.6478 | 5.3865 | 2.8205 | 5.9561 | 100.0468 | 51 | 3.5043 |
+| 2 | 1 | 1 | 14.5015 | 0.3585 | 0.4167 | 4.8477 | 2.7879 | 6.0908 | 98.6056 | 0 | 0.5556 |
+| 2 | 2 | 413 | 13.7213 | 0.3275 | 0.5073 | 4.6376 | 2.6462 | 5.6028 | 100.0572 | 7 | 2.6343 |
+| 2 | 3 | 226 | 15.0695 | 0.3398 | 0.6202 | 5.3728 | 2.7948 | 5.9418 | 100.0246 | 14 | 2.8488 |
+| 2 | 4 | 127 | 15.6771 | 0.3672 | 0.7312 | 5.734 | 2.8259 | 6.0189 | 100.08 | 7 | 2.5928 |
+| 2 | 5 | 69 | 18.0869 | 0.4183 | 0.9541 | 6.9458 | 3.2293 | 6.5394 | 100.0824 | 16 | 3.5043 |
+| 2 | 6 | 40 | 19.0013 | 0.4434 | 0.9967 | 7.1204 | 3.4084 | 7.0325 | 100.0016 | 4 | 2.8552 |
+| 2 | 7 | 15 | 20.9861 | 0.4822 | 1.2721 | 8.1655 | 3.4933 | 7.573 | 99.9621 | 1 | 3.0405 |
+| 2 | 8 | 15 | 22.4991 | 0.4549 | 1.2785 | 8.7332 | 3.8434 | 8.189 | 100.0124 | 2 | 2.0352 |
+
+Both runs show polling occupies almost a full thread during
+the wait. No logical CPU identification. QSA destinations
+account for about 5.4 ms across ten layers, about 0.23 ms
+more per layer than the other non-entry layers. Intervals
+include the previous layer's exposed GPU work. L1 includes
+PLE. No individual kernel time established. Reviewed #37
+flags against current controller. DECODE_COMBINE already
+requested. A prior 65K ordinal result merits independent
+1M revalidation. No inference selection from this profile.
+
+Ordinary openssl-selfsigned-cert reward 0 in 132.708912 s,
+no exception. 12 requests, 40014/44010 reused, 3996 read
+in 28839 ms, 2486 generated in 43597.7 ms, drafts 1622/2195.
+27 points in 46 attempts.
+
+#### Verifier QSA selection attribution
+
+Keep okdarag9 for a matched factorial on the same summary
+protocol with reach on. G25 Niko existing switches. Bit 1
+parallel integer digit scan, bit 2 transposed multi-query
+scores. SYCL cluster dispatch returns false. The 1M capacity
+selects wide top-k. The layer-major PP selection stays on
+QSA5. Three prompt remainder rows also use the verifier,
+so treat the switches as diagnostic only. Require separate
+phase dispatch before adoption. Run 0/1/3/2 then 2/3/1/0.
+Keep all prior checks plus dispatch notices in every arm.
+Stop on mismatch. Compare 1/0 and 3/2, 2/0 and 3/1, 3/0.
+Advance for isolated testing only when QSA wait and total
+TG both improve in both orders for the applicable pair and
+mean PP is within 1%. No speed claim with clocks enabled.
+
+#### Verifier QSA selection attribution results
+
+fa40f74775, 60ad11ea49 build. All eight diagnostic runs
+passed. Identical reference draft and text, 47780 extra hits.
+Times in ms except client wall and TG CPU seconds.
+
+| Mask | PP | TG | Client s | TG CPU s | Wait/w | QSA/w | L1/w | Host/w |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| 0 | 17986.7 | 35601.2 | 53.633851 | 207.2820 | 17.3154 | 6.2783 | 0.736 | 13.5192 |
+| 1 | 18002.5 | 35308 | 53.355899 | 207.0224 | 17.2637 | 6.1522 | 0.7483 | 13.2411 |
+| 3 | 18097.4 | 35314 | 53.474158 | 204.7621 | 17.0049 | 5.9718 | 0.7373 | 13.5189 |
+| 2 | 17989.1 | 35428.3 | 53.461652 | 206.4988 | 17.0346 | 5.9958 | 0.7372 | 13.5172 |
+| 2 | 18021.8 | 35095.7 | 53.162459 | 203.9782 | 17.0255 | 6.0153 | 0.7392 | 13.4398 |
+| 3 | 18077.5 | 34841.3 | 52.964957 | 203.0797 | 16.7926 | 5.8706 | 0.7348 | 13.3761 |
+| 1 | 18149.7 | 35169.8 | 53.367926 | 205.0317 | 17.015 | 6.1234 | 0.7145 | 13.4108 |
+| 0 | 17955.9 | 35294.7 | 53.294619 | 206.1963 | 17.3145 | 6.2557 | 0.7493 | 13.2119 |
+
+1/0, 3/2, 2/0, 3/0 each improved QSA destination wait
+and TG in both orders with mean PP within 1%. 3/1 reduced
+QSA waits but increased TG by 6 ms in the first block.
+Maximum mean PP spread across masks <1%. The joint gain
+in QSA destination wait was 0.3065/0.3851 ms per window.
+Earlier reach control had materially lower CPU service and
+PP time across the board, with the cause unmeasured. Compare
+only within this study. No clean or phase-specific speed
+conclusion. Isolate the eligible paths in a separate TG
+capture before repeating. Retire okdarag9 after verification.
+
+Ordinary overfull-hbox reward 1, no exception, 878.221534 s,
+24 requests, 504059/513794 reused, 9735 read in 71078 ms,
+29299 generated in 592067.3 ms, 17536/21929 drafts. 28/47.
