@@ -48668,3 +48668,84 @@ Host CPU activity does not exclude a device stall. No new Xe
 reset observed. Score kept separately from performance and no
 retry. The partial receipt and official result were checked
 before resuming with mteb-retrieve. 25 points in 42 attempts.
+
+#### Forced Japanese placement diagnostic
+
+Use the 345c47db45 Japanese trace control ID sequence, ASCII
+space-separated without a newline, SHA256
+7b102721a4ae7ce0459838bfbc4db521f4de75f409785815f6ff7179af55c194.
+Repeat its cold cache-enabled single-request configuration on
+ca0fbf550f in order 0/3/4/5/3/0. Follow the same 2246 targets
+and score each against the unforced logits. Compare the printed
+nine-decimal target log probabilities to the first control,
+top ID changes, smallest top-two margins and complete score
+digests. Matching forced text has no evidential value. Stop
+on execution, driver, length or accounting failure. Compare
+window/slot exchange histories and count promotions overlapping
+visible, pending and future entries separately. Exclude final
+unpublished promotions. Mode 0 overlap is hypothetical. Hold
+any unexplained difference for investigation. Equal scores
+under instrumentation cannot clear the prior Japanese failure.
+No speed eligibility. Keep compact results in this section and
+retire temporary reference scores after comparison.
+
+9714de0fa7 stopped on a stream error in the first control.
+No comparison or new Xe reset. Its policy observer necessarily
+aborts on an eligible second-draft observation with a forced
+prefix (generated generate.cpp lines 13774-13778). Keep that
+guard intact. Restart the entire order above with only the
+route observer. Attribute promotions between layer 39 and
+the next layer 0. Require 40 layers per window, all placement
+flags and the distinct extra hit count to agree with replay.
+Compare routed ID digests as well. Other gates unchanged.
+
+1b388574ec control completed with 2246 targets and draft
+1224/2002 but the host writer attempted text on a binary
+stream. No usable control file. Use exclusive ASCII output
+and separate the three verifier-prefill rows following the
+observed 32765 layer-major inputs before counting TG windows.
+Restart the same six-arm diagnostic with the same gates.
+
+#### Forced Japanese placement result
+
+fc153c9020 on ca0fbf550f, executable SHA256
+93b3d27f699397358bffabd934412503bf6aa739be2dfa2bcb90c77ac63ef905.
+All six cold runs completed. Each matched all 2246 greedy IDs
+and the reference thought, answer and drafts (1224/2002).
+All 1023 windows per run passed route and ownership checks.
+The six score files including top two and target log probabilities
+had identical SHA256
+7a36159c678da0c30ffdfd7311165139b21bf0f7133242709dbe6849d296e3c5.
+Minimum printed log probability gap about 0.0165353 at
+zero-based position 1772. Routed ID SHA256
+2868d6491b39c0aa3169c573d6e6de2c29714160338f7ff90c0a54a0d08235d5,
+exchange SHA256
+69760f758e1a2cbb9a1147bf70e844d68dff5592b56cd3914f77d1a39563bf9a
+for all six. These are printed scores and selected IDs only.
+
+| Mode | Active windows | Extra hits | Visible / pending / future promotions | Duplicate slot-windows | Peak duplicates |
+|---|---:|---:|---:|---:|---:|
+| 0 hypothetical incremental | 0 | 0 | 211 / 0 / 25 | 92162 | 128 |
+| 3 | 1006 | 11652 | 211 / 0 / 25 | 92162 | 128 |
+| 4 | 1006 | 11652 | 211 / 0 / 25 | 92162 | 128 |
+| 5 | 1007 | 13902 | 236 / 0 / 0 | 93703 | 128 |
+| 3 | 1006 | 11652 | 211 / 0 / 25 | 92162 | 128 |
+| 0 hypothetical incremental | 0 | 0 | 211 / 0 / 25 | 92162 | 128 |
+
+3465 normal exchanges per run. Each enabled run requested
+1146634240 extra bytes. Incremental duplicates reached 21.3%
+of the 600 slots. Test reservation against the same synchronous
+eager control first to isolate placement. Preserve usage and
+expire exclusions before resuming normal deep placement.
+The earlier clean Japanese divergence remains open. The
+observer synchronizes every window. Reviewed static note
+tail-numerics-35 cannot isolate visibility or rule out other
+scheduling effects. No speed or adoption claim. Retire the
+temporary score control now. Keep vf1jdq0w only until its
+source comparison before the reservation build.
+
+Ordinary f3a5336bb2 mteb-retrieve reward 0, no exception,
+288.965658 s including agent execution 64.499146 s. Four
+requests, 6236/8170 cached, 1934 read in 10862.7 ms,
+868 generated in 16809.6 ms, drafts 505/628. Survey 25 points
+in 43 attempts. Independent of row-v1 diagnostics.
