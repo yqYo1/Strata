@@ -106,6 +106,7 @@ struct Tail {
         for (int i=0; i<submitted; i+=per_layer)
             q.memset(base[i/per_layer],0,std::min(per_layer,submitted-i)*stride);
         q.wait_and_throw();
+        records.fill(nullptr);
         filled = false;
     }
 };

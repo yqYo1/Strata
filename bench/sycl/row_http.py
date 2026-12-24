@@ -51,7 +51,7 @@ ROPE_PRODUCTS={"layer.cpp":[123946,"416d678c27a05376dd4225fda79f4ec18495b22d952f
 def verify():
     if TAIL_TRACE is not None:
         check(TAIL_TRACE in ("1","client","forced") and LONG and TASK=="ja" and service.TAIL and
-              service.TAIL_MODE in ("0","3","4","5") and QK_MASK=="5" and
+              service.TAIL_MODE in ("0","3","4","5","6") and QK_MASK=="5" and
               not HANDOFF and not DECODE, "diagnostic tail trace scope")
         if TAIL_TRACE=="forced":
             path=HERE/"row_tg/placement_audit.py"

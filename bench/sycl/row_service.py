@@ -30,8 +30,8 @@ QK = os.environ.get("STRATA_ROW_QK_TEST")
 BCS = os.environ.get("STRATA_ROW_BCS_DIR")
 TAIL = os.environ.get("STRATA_ROW_TAIL_DIR")
 TAIL_MODE = os.environ.get("STRATA_ROW_TG_TAIL")
-TAIL_REV = "ca0fbf550f264781ff6212411a827c17202054b0"
-TAIL_PRODUCTS = {"expert_source.cpp":[193118,"7a01a1f86c270dc105d832945e3656181fe39c3b2dcb650b9562afc348f0c3c3"],"expert_source.o":[477888,"5eb493b9ed7f0d78c646782f80b46b72ca38120cc2f12b51858d09d6425df143"],"generate.cpp":[1027367,"9d52673744885a4090ccb8287242455cbf3e6ce6571fd5635d9ffb855da295fc"],"generate.o":[2427992,"f92fd4ead5485b0a9c87051d175a17ff8b165d87fdbd9c4b1f4f012d76431e88"],"strata":[167442600,"93b3d27f699397358bffabd934412503bf6aa739be2dfa2bcb90c77ac63ef905"]}
+TAIL_REV = None
+TAIL_PRODUCTS = {}
 SHORT_BCS = bool(BCS and ARENA in ("short_time","short_dist"))
 TEACHER = os.environ.get("STRATA_ROW_SHORT_TEACHER")
 BCS_REV = "4ee4f7986a97a659bc4e5311e46658146e28fef3"
@@ -82,12 +82,12 @@ CONTROL_PRODUCTS = {**ARENA_PRODUCTS,
 
 def verify():
     if TAIL is not None or TAIL_MODE is not None:
-        check(TAIL and TAIL_REV and TAIL_PRODUCTS and BCS and not QK and not TC and TAIL_MODE in ("0","1","2","3","4","5") and
+        check(TAIL and TAIL_REV and TAIL_PRODUCTS and BCS and not QK and not TC and TAIL_MODE in ("0","1","2","3","4","5","6","7") and
               ((ARENA=="replay" and REPLAY_WIDTH=="16384") or
-               (ARENA=="short_time" and REPLAY_WIDTH=="16384" and TAIL_MODE!="2") or
+               (ARENA=="short_time" and REPLAY_WIDTH=="16384" and TAIL_MODE not in ("2","7")) or
                ((ARENA=="long" or (ARENA=="coding" and TAIL_MODE in ("0","1") and
                                    os.environ.get("STRATA_ROW_CODING")=="session"))
-                and TAIL_MODE!="2" and os.environ.get("STRATA_ROW_LONG_BCS")=="2" and
+                and TAIL_MODE not in ("2","7") and os.environ.get("STRATA_ROW_LONG_BCS")=="2" and
                 os.environ.get("STRATA_ROW_LONG_BUDGET")=="1984" and
                 "STRATA_ROW_ROPE_DIR" not in os.environ)), "index tail scope")
         from row_tg import index_tail
@@ -344,8 +344,8 @@ def tail_report(data, label):
     report, = re.findall(rb"^ROWTAIL (.+)$",data,re.M)
     mode,windows,active,size,hits,end,fill,clear = map(int,report.split())
     print("index tail",label,report,flush=True)
-    check(str(mode)==TAIL_MODE and end==(32848 if mode==2 else 130048),"tail mode")
-    if not mode or windows<=16 or (mode==2 and label=="continuation"):
+    check(str(mode)==TAIL_MODE and end==(32848 if mode in (2,7) else 130048),"tail mode")
+    if not mode or windows<=16 or (mode in (2,7) and label=="continuation"):
         check(not any((active,size,hits,fill,clear,sent)), "tail disabled")
         return
     if mode in (2,3,4):
@@ -358,7 +358,7 @@ def tail_report(data, label):
     check(sent==600,"eager placement")
     check(600*1677312<=size<=600*1939456 and hits>0 and fill>0 and clear>0,
           "extra experts unused")
-    check((0<active<windows-16 if mode==2 else active==windows-16), "index handoff")
+    check((0<active<windows-16 if mode==7 else active==windows-16), "index handoff")
 
 
 def turn(session, label, ids, limit, resume, stop=None, bridge=False):

@@ -48869,3 +48869,36 @@ Ordinary f3a5336bb2 mteb-retrieve reward 0, no exception,
 requests, 6236/8170 cached, 1934 read in 10862.7 ms,
 868 generated in 16809.6 ms, drafts 505/628. Survey 25 points
 in 43 attempts. Independent of row-v1 diagnostics.
+
+#### Eager decode reservation screen
+
+Use the same G25 recipe as ca0fbf550f, regenerating and
+recompiling both consumers of tail.hpp. The old build
+vf1jdq0w is retired after checking its 5 products (171568965
+bytes) against the pinned generation and original rendering.
+The PP bridge and engine objects remain inputs. Ordinary
+multi-source-data-merger reward 1, 142.97243 s, no exception,
+8 requests, 31351/34736 reused, 3385 read in 20387 ms, 3553
+generated in 53430.6 ms, drafts 2499/2992. 26/44 so far.
+
+Independent implementation from the owned grouped admission
+and #33 decision support. Compare 5 (synchronous initial
+transfer) to 6 (exclude those 600 visible experts from the
+normal promotion candidate list). The serial decode worker
+gets the borrowed view explicitly, joined before release.
+Keep usage history. No global pointer or PP change. Mode 7
+tests early release with the same exclusion at a lower cutoff.
+
+Require service replay 5/7/6 including readback, cancellation,
+recovery and slot ownership. Then forced Japanese 0/5/6 using
+the same protocol as fc153c9020. Require matching targets,
+greedy scores, routes and zero overlap in 6. If successful,
+clean cold HTTP 5/6/6/5 summary then Japanese using that
+same placement, cache and budgets without trace. Stop on
+driver, admission (<1152 MiB), PP dispatch, state, text,
+draft or accounting failure. Compare TG and end-to-end time
+in each pair and mean PP separately. Advance as a candidate
+only with repeated within-task improvement and stable PP
+(within 1% mean or require a new confirmation). Record
+task differences without selecting by task. No claim on
+short requests, Pi, asynchronous mode or deep contexts.

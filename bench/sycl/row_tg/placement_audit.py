@@ -85,7 +85,7 @@ def report(tmp,data,mode,source,check):
           and all(len(layer)==24 for layer in steps[0]),"verify prefill remainder")
     steps = steps[1:]
     check(str(arm)==mode and windows==len(steps)>166 and len(victims)==len(swaps)>0 and
-          active==(windows-(16 if arm==5 else 17) if arm else 0) and
+          active==(windows-(16 if arm in (5,6) else 17) if arm else 0) and
           all(len(s) in (40,41) for s in steps), "window coverage")
     cursor = extra = duplicate = pending = future = shadow = maximum = 0
     index = {}
@@ -96,8 +96,8 @@ def report(tmp,data,mode,source,check):
         if w==17:
             index = {pair:i for i,pair in enumerate([p for p in ranks if p not in resident][:600])}
             check(not arm or sum(stride(l) for l,_ in index)==size,"initial placement")
-        visible = 600 if arm==5 else min(600,max(0,4*(w-17)))
-        submitted = 600 if arm==5 else min(600,max(0,4*(w-16)))
+        visible = 600 if arm in (5,6) else min(600,max(0,4*(w-17)))
+        submitted = 600 if arm in (5,6) else min(600,max(0,4*(w-16)))
         overlap = sum(i<visible and p in resident for p,i in index.items())
         shadow += overlap
         maximum = max(maximum,overlap)
@@ -117,6 +117,7 @@ def report(tmp,data,mode,source,check):
         for j in range(cursor,cursor+count):
             l,e,out,slot,n = swaps[j]
             incoming, old = (l,e),(victims[j][0],out)
+            check(arm!=6 or incoming not in index,"reserved promotion")
             check(old in resident and incoming not in resident and 0<=slot<2018
                   and owners.get(slot,old)==old
                   and n==stride(l)==stride(old[0]),"exchange ownership")
@@ -131,5 +132,6 @@ def report(tmp,data,mode,source,check):
                 future += i>=submitted
         cursor += count
     check(cursor==len(swaps) and extra==hits,"exchange trace")
+    check(arm!=6 or shadow==0,"reserved overlap")
     print("forced routes",extra,routing.hexdigest(),flush=True)
     print("forced swaps",cursor,duplicate,pending,future,shadow,maximum,timeline.hexdigest(),flush=True)

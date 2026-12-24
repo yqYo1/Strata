@@ -14,7 +14,8 @@ START = r'''
             row_tg::Tail extra_cache;
             const char* tail_mode = std::getenv("STRATA_ROW_TG_TAIL");
             if (!tail_mode || !*tail_mode || tail_mode[1] ||
-                *tail_mode<'0' || *tail_mode>'5' ||
+                *tail_mode<'0' || *tail_mode>'7' ||
+                (*tail_mode>='6' && (o.adapt_async || ajob || sycl_mirror_adapt())) ||
                 !row_policy.automatic || !row_engine::active() || multi_gpu || piped ||
                 srcp!=&arena_src || !d_res || host_res.size()!=40*256 ||
                 drive.d.pcie_num || std::getenv("STRATA_ROW_ROUTE_FILE") ||
@@ -22,8 +23,9 @@ START = r'''
                 strata::core::qsa_shapes(g).idx_block!=4)
                 throw std::logic_error("decode tail scope");
             const bool tail_audit = std::getenv("STRATA_ROW_CHECK_COPY") != nullptr;
-            if (*tail_mode=='2' && !tail_audit) throw std::logic_error("test cutoff");
-            const int tail_end = *tail_mode=='2' ? 32848 : row_tg::Tail::cutoff;
+            const bool short_test = *tail_mode=='2' || *tail_mode=='7';
+            if (short_test && !tail_audit) throw std::logic_error("test cutoff");
+            const int tail_end = short_test ? 32848 : row_tg::Tail::cutoff;
             namespace tg_copy = strata::sycl_backend::native_copy;
             std::unique_ptr<tg_copy::NativeCopyList> transfers;
             const bool incremental = *tail_mode>='2' && *tail_mode<='4';
@@ -112,6 +114,20 @@ def render(route):
             check(text.count(anchor)==1,(name,anchor))
             text = text.replace(anchor,before+anchor+after)
         if name == "generate.cpp":
+            # Only serial decode passes a view. The adaptation thread joins
+            # before the next publish or release. Both reserved modes wait
+            # for the entire list before exposing the view.
+            for old,new in (
+                ("int limit = -1, bool grouped = false) -> bool",
+                 "int limit = -1, bool grouped = false, const row_tg::Tail* reserved = nullptr) -> bool"),
+                ("if (r[e] < 0) { if (u[e] >= 2.0f && !(peer.valid()",
+                 "if (r[e] < 0) { if (u[e] >= 2.0f && !(reserved && reserved->records[l*256+e]) && !(peer.valid()"),
+                ("adapt_ok = adapt(u, row_limit, row_policy.automatic);",
+                 "adapt_ok = adapt(u, row_limit, row_policy.automatic, "
+                 "*tail_mode>='6' && extra_cache.filled ? &extra_cache : nullptr);"),
+            ):
+                check(text.count(old)==1,old)
+                text=text.replace(old,new)
             text = '#include "strata/sycl/native_copy_list.hpp"\n#include <memory>\n' + text
         result[path] = '#include "' + str(HERE/"tail.hpp") + '"\n' + text
     return result
