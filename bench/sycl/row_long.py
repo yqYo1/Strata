@@ -251,3 +251,33 @@ def decode_report(data,row,check,*,subchunk=False):
     check(0<cpu<=host and reach>0 and stage>=0,"subchunk host nesting")
     check(reach+host+stage<=verify+0.0201,"subchunk verify nesting")
     print("verify remainder ms/window",verify-reach-host-stage,flush=True)
+
+
+def reach_report(data,row,check):
+    """Validate every layer against the verifier's independent window counters."""
+    check(re.findall(rb"^ROWREACH_END (.*)$",data,re.M)==[b"0"],"reach clock error")
+    (windows,wait,host),=re.findall(
+        rb"^strata decode timing: (\d+) windows, .*?GPU-reach wait ([\d.]+) "
+        rb"\+ per-layer host ([\d.]+) ",data,re.M)
+    windows=int(windows)
+    cells={}
+    for line in re.findall(rb"^ROWREACH (.*)$",data,re.M):
+        t,l,count,wall,cpu,served,slow,worst=map(int,line.split())
+        check(1<=t<=8 and 0<=l<40 and 0<count<=windows and (t,l) not in cells and
+              0<=slow<=count and 0<worst<=wall<=count*worst and
+              0<cpu<=wall+10000*count and served>0,"reach cell")
+        cells[t,l]=(count,wall,cpu,served,slow,worst)
+    widths={t:c[0] for (t,l),c in cells.items() if l==0}
+    check(len(cells)==40*len(widths) and sum(widths.values())==windows==906 and
+          sum((t-1)*n for t,n in widths.items())==row["drafts_offered"],"widths")
+    totals=[]
+    for l in range(40):
+        entries=[cells[t,l] for t in widths]
+        check([x[0] for x in entries]==list(widths.values()),"layer counts")
+        totals.append([sum(x[k] for x in entries) for k in range(1,6)])
+    for k,expected in ((0,wait),(2,host)):
+        check(abs(sum(x[k] for x in totals)/1e6/windows-float(expected))<=0.0051,
+              "window time reconciliation")
+    print("reach widths",widths,flush=True)
+    for t in widths:
+        print("reach rows",t,[cells[t,l][1:] for l in range(40)],flush=True)

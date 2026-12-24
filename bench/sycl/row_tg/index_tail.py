@@ -11,6 +11,8 @@ from capture import BUILD, check, command, digest, env
 HERE = Path(__file__).resolve().parent
 
 START = r'''
+            row_tg::reach::Report reach_report;
+            const bool observe_reach = std::getenv("STRATA_ROW_REACH") != nullptr;
             row_tg::Tail extra_cache;
             const char* tail_mode = std::getenv("STRATA_ROW_TG_TAIL");
             if (!tail_mode || !*tail_mode || tail_mode[1] ||
@@ -75,6 +77,8 @@ WINDOW = r'''
                     ++extra_cache.active;
                     row_tg::Tail::live = &extra_cache;
                 }
+                {
+                row_tg::reach::Window observe(observe_reach ? &reach_report : nullptr);
 '''
 
 FINISH = r'''
@@ -102,9 +106,11 @@ def render(route):
         "generate.cpp": [
             ("            const Clock::time_point d0 = Clock::now();", "", START),
             ("                if (!ver.run(T, window.data(), p, win_pool_fn, win_pool_user, outv.data(), err) || drive.d.failed) {", WINDOW, ""),
-            ("                int32_t fol_tgt[16];", "                row_tg::Tail::live = nullptr;\n", ""),
-            ("            const double decode_ms = std::chrono::duration<double, std::milli>(Clock::now() - d0).count();", FINISH, ""),
+            ("                int32_t fol_tgt[16];", "                }\n                row_tg::Tail::live = nullptr;\n", ""),
+            ("            const double decode_ms = std::chrono::duration<double, std::milli>(Clock::now() - d0).count();", FINISH,
+             "\n            if (observe_reach) reach_report.print();"),
         ],
+        "verify.cpp": [],
         "expert_source.cpp": [
             ("                } else if (d.peer != nullptr && d.peer->has(d.layers, e)) {", HIT, ""),
         ],
@@ -129,12 +135,34 @@ def render(route):
                 check(text.count(old)==1,old)
                 text=text.replace(old,new)
             text = '#include "strata/sycl/native_copy_list.hpp"\n#include <memory>\n' + text
-        result[path] = '#include "' + str(HERE/"tail.hpp") + '"\n' + text
+        if name == "verify.cpp":
+            start = text.index("bool Verifier::run(int T,")
+            end = text.index('trace_ev("SYNC",',start)
+            body = text[start:end]
+            for old,new in (
+                ("        const Clock::time_point a = Clock::now();\n        auto last_flush = a;",
+                 "        const auto reach_start = row_tg::reach::current ? row_tg::reach::cpu_ns() : 0;\n"
+                 "        const Clock::time_point a = Clock::now();\n        auto last_flush = a;"),
+                ('        if (g_trace) trace_ev("RANG",',
+                 '        const auto reach_cpu = row_tg::reach::current ? row_tg::reach::cpu_ns()-reach_start : 0;\n'
+                 '        if (g_trace) trace_ev("RANG",'),
+                ("        ms_pool += ms_since(b);",
+                 "        const double served_ms=ms_since(b);\n        ms_pool += served_ms;\n"
+                 "        if (row_tg::reach::current) row_tg::reach::record(T,l,G,b-a,reach_cpu,served_ms);"),
+            ):
+                check(body.count(old)==1,old)
+                body=body.replace(old,new)
+            text=text[:start]+body+text[end:]
+        if name != "verify.cpp":
+            text = '#include "' + str(HERE/"tail.hpp") + '"\n' + text
+        if name != "expert_source.cpp":
+            text = '#include "' + str(HERE/"reach.hpp") + '"\n' + text
+        result[path] = text
     return result
 
 
 def guard(service, rev):
-    for path in (HERE/"tail.hpp", HERE/"index_tail.py",
+    for path in (HERE/"tail.hpp", HERE/"reach.hpp", HERE/"index_tail.py",
                  service.ROOT/"include/strata/sycl/native_copy_list.hpp",
                  service.ROOT/"include/strata/sycl/checked_cleanup.hpp"):
         rel = str(path.relative_to(service.ROOT))

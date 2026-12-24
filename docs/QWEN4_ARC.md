@@ -49017,3 +49017,29 @@ hashes under the measurement lock. The validated bridge and
 its engine dependencies remain for the verifier wait study.
 Keep the reservation source on feature/sycl for the short
 request admission comparison. No new default engine setting.
+
+#### Decode verifier reach study
+
+The reservation screen left 15.21 to 15.30 ms/window
+in GPU-reach wait. Use a diagnostic generation of the
+same mode 6 with the committed G25 recipe. Compile generate,
+verify and expert_source together. Keep the validated bridge
+and original PP inputs. The observer runs only around serial
+decode ver.run. Reuse the original a/b timestamps. Bracket
+these with CLOCK_THREAD_CPUTIME_ID and retain the existing
+per-layer host interval. Classify widths and layers, count
+waits >=2 ms and retain maxima. No per-layer logging or device
+synchronization. CPU time includes polling. The current
+layer interval can include work from the preceding layer.
+
+Run summary on the previous cold profile with decode timers
+on both arms, layer observer 0/1/1/0. Require driver, output,
+PP uploads, placement (>=1152 MiB free), draft and process
+clock gates as before. Validate 40 layers per width, 906
+windows, offered total, no clock errors, and agreement to
+printed rounding with wait and service totals. Stop on any
+failure. Use only for prioritization if mean TG overhead
+is within 2% and the same costly groups recur. Report width
+and layer breakdowns separately. No throughput or GPU
+saturation conclusion. Retire after interpretation unless a
+specific follow-up on this build is needed.

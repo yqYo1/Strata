@@ -36,6 +36,7 @@ TASK=os.environ.get("STRATA_ROW_LONG_TASK")
 WIDTH=os.environ.get("STRATA_ROW_LONG_WIDTH","8192")
 GDN=os.environ.get("STRATA_ROW_LONG_GDN")
 DECODE=os.environ.get("STRATA_ROW_LONG_DECODE")
+REACH=os.environ.get("STRATA_ROW_LONG_REACH")
 BUDGET=os.environ.get("STRATA_ROW_LONG_BUDGET")
 QK_MASK=os.environ.get("STRATA_ROW_LONG_QK")
 BCS_MODE=os.environ.get("STRATA_ROW_LONG_BCS")
@@ -49,6 +50,9 @@ ROPE_PRODUCTS={"layer.cpp":[123946,"416d678c27a05376dd4225fda79f4ec18495b22d952f
 
 
 def verify():
+    if REACH is not None:
+        check(REACH in ("0","1") and LONG and service.TAIL and service.TAIL_MODE=="6"
+              and DECODE=="1" and QK_MASK=="5" and TASK=="summary","layer wait scope")
     if TAIL_TRACE is not None:
         check(TAIL_TRACE in ("1","client","forced") and LONG and TASK=="ja" and service.TAIL and
               service.TAIL_MODE in ("0","3","4","5","6") and QK_MASK=="5" and
@@ -146,6 +150,8 @@ def setup(tmp, key):
                   "GDN override")
         if DECODE:
             child.update(STRATA_DECODE_TIMING="1",STRATA_QWEN4_DECODE_EXCHANGE="1")
+            if REACH=="1":
+                child["STRATA_ROW_REACH"]="1"
         if BCS_MODE is not None:
             check(not any(k in child for k in ("STRATA_ROW_UPLOAD","STRATA_ROW_FIRST","STRATA_ROW_PP_BCS")),
                   "BCS override")
@@ -456,6 +462,10 @@ def run():
                         print("diagnostic IDs",",".join(map(str,ids)),flush=True)
                     if DECODE:
                         row_long.decode_report(data,row,check,subchunk=TC_MODE is not None)
+                        if REACH=="1":
+                            row_long.reach_report(data,row,check)
+                        else:
+                            check(b"ROWREACH" not in data,"unexpected layer observer")
                 elif service.ARENA=="pin":
                     check(not runs,"unexpected prefill")
                 elif service.ARENA in ("edge","probe"):
