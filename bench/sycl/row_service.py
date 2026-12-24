@@ -30,8 +30,8 @@ QK = os.environ.get("STRATA_ROW_QK_TEST")
 BCS = os.environ.get("STRATA_ROW_BCS_DIR")
 TAIL = os.environ.get("STRATA_ROW_TAIL_DIR")
 TAIL_MODE = os.environ.get("STRATA_ROW_TG_TAIL")
-TAIL_REV = "d670ad80c943b828cf15f7ee4639908658e6f816"
-TAIL_PRODUCTS = {"expert_source.cpp":[193118,"7a01a1f86c270dc105d832945e3656181fe39c3b2dcb650b9562afc348f0c3c3"],"expert_source.o":[477888,"e51ac25138ec5a73e00206b6476c84959e547da59bdb14e2d9e9c378d21bdb69"],"generate.cpp":[1025527,"b7ba756c25e2beb8ece51521726c10ccbbbe5800bb71563fa0e03d3f3fecbcaf"],"generate.o":[2405312,"c43cacbf3bd688474bb1459e4b4adf338f5c232395134429c90b6eb65eadaa86"],"strata":[167441944,"84023d825669a28b1455160e4e3343d355d4d1aa6d526782aed0993276bc24df"]}
+TAIL_REV = None
+TAIL_PRODUCTS = {}
 SHORT_BCS = bool(BCS and ARENA in ("short_time","short_dist"))
 TEACHER = os.environ.get("STRATA_ROW_SHORT_TEACHER")
 BCS_REV = "4ee4f7986a97a659bc4e5311e46658146e28fef3"
@@ -82,10 +82,11 @@ CONTROL_PRODUCTS = {**ARENA_PRODUCTS,
 
 def verify():
     if TAIL is not None or TAIL_MODE is not None:
-        check(TAIL and BCS and not QK and not TC and TAIL_MODE in ("0","1","2") and
+        check(TAIL and TAIL_REV and TAIL_PRODUCTS and BCS and not QK and not TC and TAIL_MODE in ("0","1","2","3","4","5") and
               ((ARENA=="replay" and REPLAY_WIDTH=="16384") or
                (ARENA=="short_time" and REPLAY_WIDTH=="16384" and TAIL_MODE!="2") or
-               ((ARENA=="long" or (ARENA=="coding" and os.environ.get("STRATA_ROW_CODING")=="session"))
+               ((ARENA=="long" or (ARENA=="coding" and TAIL_MODE in ("0","1") and
+                                   os.environ.get("STRATA_ROW_CODING")=="session"))
                 and TAIL_MODE!="2" and os.environ.get("STRATA_ROW_LONG_BCS")=="2" and
                 os.environ.get("STRATA_ROW_LONG_BUDGET")=="1984" and
                 "STRATA_ROW_ROPE_DIR" not in os.environ)), "index tail scope")
@@ -337,13 +338,24 @@ def short_bcs_report(log, rows, loan, mode, cold):
 
 
 def tail_report(data, label):
+    counts, = re.findall(rb"^ROWBATCH (\d+) (\d+)$",data,re.M)
+    sent, visible = map(int,counts)
+    check(sent==visible, "pending transfer on release")
     report, = re.findall(rb"^ROWTAIL (.+)$",data,re.M)
     mode,windows,active,size,hits,end,fill,clear = map(int,report.split())
     print("index tail",label,report,flush=True)
     check(str(mode)==TAIL_MODE and end==(32848 if mode==2 else 130048),"tail mode")
     if not mode or windows<=16 or (mode==2 and label=="continuation"):
-        check(not any((active,size,hits,fill,clear)), "tail disabled")
+        check(not any((active,size,hits,fill,clear,sent)), "tail disabled")
         return
+    if mode in (2,3,4):
+        expected = windows-17
+        check((0<active<expected if mode==2 else active==expected) and
+              sent==min(600,4*(active+1)) and sent*1677312<=size<=sent*1939456 and
+              (hits>0 if active>=16 or mode==2 else hits>=0) and fill>0 and clear>0,
+              "partial index handoff")
+        return
+    check(sent==600,"eager placement")
     check(600*1677312<=size<=600*1939456 and hits>0 and fill>0 and clear>0,
           "extra experts unused")
     check((0<active<windows-16 if mode==2 else active==windows-16), "index handoff")

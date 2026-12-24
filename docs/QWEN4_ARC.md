@@ -48608,3 +48608,35 @@ Next test a TG-only incremental Level Zero copy list on the same
 short and long controls. Ordinary modernize-scientific-stack
 reward 1, 104.313304 s, 5 requests, 13661/16940 reused,
 10965 ms PP, 1362 output in 22691.6 ms, 921/1165 accepted.
+
+#### Incremental decode transfer plan
+
+Under lock d670ad80c9 sources, generator, recipe, five products
+and active consumers checked. Removed 74adke1p (171543789 B).
+Keep 2g78elmy and dependent 7fztcr0e. Build one replacement
+with the original recipe plus our include fallback for the
+previously validated native copy list, both affected TUs.
+No shared class edits outside the two generated trial TUs.
+Pin before use. Compare modes on one binary. Same 1M cold
+summary, placement, process accounting and short-turn fixture.
+
+0 off, 1 full SYCL, 5 full BCS synchronous, 4 BCS synchronous
+four per window with visibility delayed one window, 3 same
+with copy overlapping verification, 2 mode 3 with forced cutoff
+32848 for replay. Batches use fixed disjoint positions. Both
+incremental modes publish identical groups only after a drain.
+The last batch is checked then cleared even on cancellation.
+Fill timing measures exposed host work and waits. Release includes
+last drain. Account both in TG. Record actual traffic. No PP edits.
+
+First replay 0/2/3/4/5/1 with copy audit, cancellation, recovery,
+state and IDs as d670ad80c9 plus sent==published at release and
+partial batch counts. Stop on any fault. Then short 0154334510,
+require exact a0508dc03b signatures and same limits. Compare
+0:1:5:4:3 per turn, including 0:3 and 1:3. Advance to cold
+summary in the same order if 3 cuts uploaded bytes and aggregate
+TG time on the two active turns in both pairs vs 1. Assess each
+unit separately. For long responses require both TG and client
+pairs faster vs off, compare vs eager, and keep PP and TTFT
+separate. Review for shorter warm turns and held-out Japanese,
+no defaults. Retire trial on failure after preserving evidence.
