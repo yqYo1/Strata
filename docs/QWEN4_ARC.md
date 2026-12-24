@@ -47654,3 +47654,41 @@ b85b1825d2 stopped before the first engine launch. observe.launch
 sets the pinned baseline subchunk to 2048 explicitly. Require that
 exact value before selecting the arm. Repeat the original protocol
 from the beginning with no other change. Keep wkuiaziz for this retry.
+
+#### Matched BCS subchunk result
+
+ebccdcb02a passed the three audits and completed six clean processes.
+Each arm admitted 2018 slots. Each audit checked two expert readbacks,
+16 PLE calls (15 by 2048 and one 2044), matching six fields and all
+30 GDN hashes. Target 6f122b8c1a897d4b dabdf1d8af8f8734 54ae5c1ddad0dbee
+2b74bc8d49f2bb33 77caa0664e514017 14520,4716. All nine returned
+the original 128 IDs e44d41050f99, 78/151 accepted. Two windows
+16384 and 16380, then four verify rows. Mode 0 kept 894 slots,
+reserved 2137481216 B for 2135854080 B needed, requested 18027282432 B
+per window. Modes 1 and 2 kept 701, reserved 2506291200 B for
+2505075712 B needed, requested 18238629888 B each window. All
+returned the full loan. These counts are requested bytes, not
+measured bus traffic. Fields after arm/mode/25 (BCS2 QSA5) are
+free MiB, prompt ms, generation ms, then four groups of wall/user/sys
+us for PP, refill, gap, TG. Audit 0 has high system CPU. All audits
+are excluded from speed.
+
+    audit025 1234 63112.3 2661.9 63112284 22731630 38652836 5 2 2 93 43 51 2661915 15742710 69529
+    audit125 1236 31890.9 2659.4 31890936 21116929 10799089 6 3 2 129 81 48 2659450 15731957 56965
+    audit225 1202 31911.8 2680.2 31911810 21305988 10592803 4 3 1 92 59 34 2680187 15862857 69003
+    time025 1205 17159.3 2628.8 17159273 15315269 1869615 3 2 1 91 63 28 2628838 15537329 80236
+    time125 1210 17270.6 2660.4 17270593 15403913 1855499 3 2 1 95 67 30 2660373 15721810 64897
+    time225 1213 16989.6 2649.9 16989584 15559420 1474545 2 2 0 103 103 0 2649891 15655749 60365
+    time225 1217 16963.9 2682.8 16963928 15522343 1461820 3 2 1 90 63 27 2682809 15839413 59584
+    time125 1221 17145.7 2607.4 17145712 15411926 1791210 2 2 1 90 63 28 2607406 15392122 100391
+    time025 1224 17238.1 2628.5 17238150 15373931 1805097 3 1 1 93 66 28 2628515 15573496 58621
+
+Cold mean PP 17198.70 / 17208.15 / 16976.75 ms (1905.318 /
+1904.272 / 1930.228 tok/s). Loan alone +111.3 and -92.4 ms,
+compute -281.0 and -181.8 ms, combined -169.7 and -274.2 ms.
+Both PP gates pass. Mean TG 2628.65 / 2633.90 / 2666.35 ms.
+Combined TG +21.1 and +54.3 ms, compute -10.5 and +75.4 ms.
+Do not infer a cause or qualify TG from 128 tokens. Retain wkuiaziz
+alongside the 2g78elmy reference for a matched long-output
+handoff comparison, including scheduler delay if reproducible.
+Preserve the independent PP improvement. No default change.
