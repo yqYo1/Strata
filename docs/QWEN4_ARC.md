@@ -47798,3 +47798,101 @@ TC_PRODUCTS. Keep shared 7fztcr0e and 2g78elmy inputs for 2048.
 Verified original c9225c2047 recipe and regenerated both sources
 under lock. Matched all five products and shared manifests. Removed
 172795101 bytes and confirmed the comparison directory is gone.
+
+#### Common RoPE backing screen
+
+Earlier placement b0cfc7a17c cut observed CPU service from
+16.07 to 12.81 ms/window when moving from 1442 to 2018 slots.
+b5402b5cb8 still sees 12.66..12.74. Test moving the shared
+immutable 1M RoPE table (256 MiB) to the end of the owning
+QSA state's mapped host allocation. Keep every KV offset,
+angle calculation and table lookup unchanged. Session release
+already unregisters the table before freeing this allocation.
+The new table may cost PCIe latency in both phases. No BW claim.
+Projected free at budget 2112 with table moved is 973+256 MiB
+for 2149 slots. Check actual admission against 1152 MiB.
+
+Build one private G25 candidate with row_service.py, replay
+16384, BCS 2g78elmy, ROW_ROPE_BUILD=1 (STRATA_ prefix).
+Own renderer and pinned Niko G25 layer.cpp only. Same compiler,
+dependencies, flags, overlay and link inputs as the BCS reference,
+recompile layer.cpp without changing headers. Keep 2g78elmy and
+7fztcr0e as fallback and dependencies. Review after admission
+or failure. Pin all products before execution. First compare
+A device 1984, B host 1984 and C host 2112 for correctness,
+then speed if passed. The extra slots require B to keep the
+reserve. No independent 2112 device speed trial below reserve.
+
+6a75bd8c86 built gqh4dq34, 167437920 bytes, SHA256
+43a02dd093271a0dc697140e8a4c11d1480d5a8bd2fb3c48fa31f7932911a227.
+Use row_http.py as a01e702e48 with 2048 and summary. First
+ABC with LONG_DECODE=1. Require the same original reasoning
+and answer hashes, 1170/1917 accepted, 906 windows, streamed
+NVFP4, cache 2 and full 1M budget controls. Check 0/1/1 host
+table markers, original 603980800 B KV allocation before the
+table, exact predicted cold placement and refill, >=1152 MiB
+free in every arm and >=200 MiB more free in B than A. Stop
+at first fault. With passing diagnostics run ABCCBA clean
+with LONG_DECODE unset. Compare B-A, C-B and C-A separately.
+Require both C-A pairs faster for TG and no higher mean PP
+or first-text time before further qualification. Preserve PP
+and TG outcomes independently. No adoption without deep
+replay, Japanese and coding. Review build after this screen.
+
+Ordinary llm-inference-batching-scheduler earned 1 with
+AgentTimeoutError in 1856.724566 s. 19 requests, 760735/796605
+reused, 35870 read in 83704.6 ms, 54644 generated in 917019.9
+ms, 33451/40849 accepted. 21 points after 33 of 77 eligible.
+
+8f77d56ba3 stopped on C. A/B passed, free 1261/1517 MiB,
+PP 17165.4/17385.6 ms, TG 32026.8/32036.0 ms. C filled 2149
+with 1279 MiB free, PP 17278.7 ms and TG 31485.1 ms. Both
+17953216512 B uploads matched the independent STRP audit but
+qk_report still required 18027282432 B for non-TC. Use the
+independent placement prediction in both HTTP checks. No speed
+decision. Restart ABC then ABCCBA on the original build, order
+and gates, without pooling.
+
+#### RoPE placement and residency results
+
+1486cc7bafff877e846c6fe60ac8ec09c1169672. All nine summary
+processes passed, 32769 fresh, 1M cache 2, 2075 generated with
+the original 60 reasoning tokens and thought/answer SHA, stop,
+1170/1917. A/B each kept 894, sent 18027282432 B twice and
+refilled 1124. C kept 1026, sent 17953216512 twice and refilled
+1123. A 2018 device, B 2018 host, C 2149 host. Same fields as
+Matched HTTP subchunk results with the arm replacing task/mode.
+
+    diagnostic
+    A 17052.7 31957.6 17.135776 49.053086 17052668/13413291/3679364 3/2/1 116/73/43 31957637/189707846/639201 1223 22014 1261
+    B 17439.9 31927.6 17.512945 49.408404 17439888/13540540/3856614 3/1/1 92/58/35 31927613/189450051/798750 1279 22816 1517
+    C 17355.8 31544.1 17.430094 48.941832 17355827/13549247/3759811 2/2/1 103/64/38 31544126/186851986/957308 1252 22868 1279
+
+    ms/window over 906 windows
+    arm wall verify reach host CPU stage emit draft outer CPU_exp/layer hits/layer
+    A 35.27 30.07 15.14 12.88 12.70 0.04 0.37 4.70 0.1380 5.83 17.49
+    B 35.24 29.99 15.14 12.83 12.65 0.04 0.38 4.69 0.1550 5.83 17.49
+    C 34.82 29.57 15.25 12.29 12.10 0.04 0.38 4.67 0.1926 5.52 17.90
+
+    clean
+    A 17139.4 32031.8 17.214559 49.213077 17139382/13400833/3798160 2/1/1 92/57/34 32031834/189984008/776828 1301 23442 1261
+    B 17273.2 32113.1 17.34785 49.428221 17273164/13492602/3764125 4/2/1 105/66/40 32113053/190416627/801207 1184 22950 1517
+    C 17328.8 31543.7 17.413354 48.917192 17329039/13595478/3753864 2/1/1 93/59/35 31543735/186938148/822470 1313 22592 1279
+    C 17358.3 31470.2 17.43696 48.873483 17358284/13589855/3762564 2/2/1 92/58/34 31470241/186736552/829020 1362 22497 1279
+    B 17372.1 31978.9 17.450383 49.396707 17372140/13629043/3746852 2/1/1 92/58/35 31978879/189718313/795138 1211 22820 1517
+    A 17077.9 31926.8 17.159964 49.048032 17077857/13389142/3718575 3/2/1 125/4625/0 31926846/189335157/799702 1263 23076 1261
+
+Clean pair deltas in ms (first half, reversed half)
+
+    B-A PP +133.8 +294.2 TG +81.3 +52.1
+    C-B PP +55.6 -13.8 TG -569.4 -508.7
+    C-A PP +189.4 +280.4 TG -488.1 -456.6
+
+B releases 256 MiB exactly. C uses 238 MiB for 131 more experts.
+TG improves 64.886 to 65.858 tok/s. PP falls from 1915.347 to
+1889.406 and client TTFT rises from 17.1873 to 17.4252 s.
+Combined gate failed. Keep the TG candidate for phase separation.
+No adoption. Retire /tmp/strata-row-rope-gqh4dq34 (layer.cpp,
+layer.o, strata, hashes in 1486cc7baf row_http.py ROPE_PRODUCTS)
+before building a replacement with separate PP table staging.
+Keep 2g78elmy and 7fztcr0e as fallback and dependencies.
