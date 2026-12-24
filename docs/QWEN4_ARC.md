@@ -48749,3 +48749,151 @@ Ordinary f3a5336bb2 mteb-retrieve reward 0, no exception,
 requests, 6236/8170 cached, 1934 read in 10862.7 ms,
 868 generated in 16809.6 ms, drafts 505/628. Survey 25 points
 in 43 attempts. Independent of row-v1 diagnostics.
+
+#### Eager decode reservation screen
+
+Use the same G25 recipe as ca0fbf550f, regenerating and
+recompiling both consumers of tail.hpp. The old build
+vf1jdq0w is retired after checking its 5 products (171568965
+bytes) against the pinned generation and original rendering.
+The PP bridge and engine objects remain inputs. Ordinary
+multi-source-data-merger reward 1, 142.97243 s, no exception,
+8 requests, 31351/34736 reused, 3385 read in 20387 ms, 3553
+generated in 53430.6 ms, drafts 2499/2992. 26/44 so far.
+
+Independent implementation from the owned grouped admission
+and #33 decision support. Compare 5 (synchronous initial
+transfer) to 6 (exclude those 600 visible experts from the
+normal promotion candidate list). The serial decode worker
+gets the borrowed view explicitly, joined before release.
+Keep usage history. No global pointer or PP change. Mode 7
+tests early release with the same exclusion at a lower cutoff.
+
+Require service replay 5/7/6 including readback, cancellation,
+recovery and slot ownership. Then forced Japanese 0/5/6 using
+the same protocol as fc153c9020. Require matching targets,
+greedy scores, routes and zero overlap in 6. If successful,
+clean cold HTTP 5/6/6/5 summary then Japanese using that
+same placement, cache and budgets without trace. Stop on
+driver, admission (<1152 MiB), PP dispatch, state, text,
+draft or accounting failure. Compare TG and end-to-end time
+in each pair and mean PP separately. Advance as a candidate
+only with repeated within-task improvement and stable PP
+(within 1% mean or require a new confirmation). Record
+task differences without selecting by task. No claim on
+short requests, Pi, asynchronous mode or deep contexts.
+
+#### Eager reservation results
+
+d721abd688 host units, 0ac3ca0293 controller, SHA256
+a436101faff80d5d857705a013f425dd54defdbc0e33c3e71ddac571f75454fa.
+Replay 5/7/6 passed including cancellation, checkpoint recovery
+and readback. Initial 50 windows, active 34/13/34, extra
+distinct layer-window hits 1671/758/1735. All recovery and
+fresh reference target signatures matched. Forced Japanese
+0/5/6 matched fc153c9020 score and routed ID digests in every
+arm. Modes 5/6 went from 3465 to 3381 promotions, 236 to zero
+visible duplicates, 93703 to zero duplicate slot-windows and
+13902 to 35760 extra hits. Mode 6 exchange SHA256
+847972459e919538bd55813d2ea8df65ea0051d79f4446345fcb79e7f899a231.
+The hits include reclassification from normal slots.
+
+Cold, independent, 32769 read, zero reused. Same verified
+output and DFlash2 drafts in each task, 2075 and 1170/1917
+for summary, 2246 and 1224/2002 for Japanese. Prompt cache
+enabled. PP requested 18027282432 bytes twice each. The
+additional 600 copies use profile order after normal exclusions.
+Japanese requested 65 small plus 535 large records (1146634240
+bytes), summary 1147420672 bytes. The 300/300 split suggested
+in review of #36 does not apply. The copy count and observed
+hits do not establish a break-even length. Initial upload plus
+clear took about 184 ms. PP and TG CPU are process user plus
+system time, including waits.
+
+| Task | Mode | PP ms | TG ms | TTFT s | Client s | PP CPU s | TG CPU s | PP tok/s | TG tok/s |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| summary | 5 | 17097.4 | 31097.9 | 17.170908 | 48.236018 | 17.0685 | 184.4481 | 1916.607 | 66.725 |
+| summary | 6 | 17100.4 | 30377.7 | 17.173441 | 47.518490 | 17.0550 | 180.1852 | 1916.271 | 68.307 |
+| summary | 6 | 17207 | 31151.1 | 17.282532 | 48.399587 | 17.1068 | 180.6595 | 1904.399 | 66.611 |
+| summary | 5 | 17128 | 31130.4 | 17.204567 | 48.302445 | 17.1291 | 184.6761 | 1913.183 | 66.655 |
+| ja | 5 | 17060 | 33010.1 | 17.138163 | 50.114704 | 17.1063 | 195.8821 | 1920.809 | 68.040 |
+| ja | 6 | 17208.8 | 32563.7 | 17.284774 | 49.815004 | 17.2551 | 193.3222 | 1904.200 | 68.973 |
+| ja | 6 | 17108.7 | 32550.4 | 17.192010 | 49.708917 | 17.1013 | 193.0439 | 1915.341 | 69.001 |
+| ja | 5 | 17050.2 | 33740.7 | 17.126464 | 50.834237 | 17.0856 | 196.5689 | 1921.913 | 66.566 |
+
+Japanese improved both pairs. Summary lost the second pair by
+20.7 ms TG and 97 ms client despite lower process CPU time.
+Both tasks within the 1% mean PP guard. Hold summary. Retest
+summary alone 6/5/5/6 on the identical build. Apply the same
+gates independently to this confirmation, keeping the original
+failed pair. No further repetition to select favorable samples.
+Retain bz792d_d for this test. Retire the forced control.
+
+#### Eager reservation confirmation
+
+b0160311b8 reverse summary order on the same controller
+inputs and executable as the original pairs. Both arms
+kept the exact text, acceptance, PP dispatch and cache gates.
+
+| Task | Mode | PP ms | TG ms | TTFT s | Client s | PP CPU s | TG CPU s | PP tok/s | TG tok/s |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| summary | 6 | 17133.2 | 31356.4 | 17.210089 | 48.530099 | 17.1321 | 184.4741 | 1912.602 | 66.175 |
+| summary | 5 | 17113.7 | 31241.7 | 17.187662 | 48.396333 | 17.1270 | 185.0654 | 1914.782 | 66.418 |
+| summary | 5 | 17220.6 | 31190.2 | 17.293992 | 48.450822 | 17.1280 | 184.8847 | 1902.895 | 66.527 |
+| summary | 6 | 17113.9 | 30450.6 | 17.199009 | 47.609564 | 17.1102 | 180.5493 | 1914.759 | 68.143 |
+
+The first confirmation pair lost 114.7 ms TG and 134 ms
+client. The second saved 739.6 and 841 ms. No consistent
+summary win. Combining every sample for reporting gives
+summary 66.581 to 67.296 tok/s, Japanese 67.295 to 68.987.
+PP mean times differ by -1.3 ms and +103.65 ms respectively,
+within the screen tolerance. Japanese PP was slower both
+times. Preserve PP unchanged and check the handoff separately
+before any adoption. No task-dependent configuration or default
+change. Japanese gains remain eligible for follow-up. The
+synchronous trials do not clear mode 3.
+
+Retain bz792d_d for one attribution comparison after the
+current ordinary survey task. Summary 5/6/6/5 with the existing
+decode timer and process clocks. Check CPU service, verifier
+wait and residual against distinct misses, including whether
+time saved moves to GPU work. Same output and admission
+gates. Diagnostic only. Retire this build after that comparison
+and keep the validated bridge. Short-request break-even and
+cache lifetime remain unqualified.
+
+#### Eager reservation attribution
+
+1d2ba645db on d721abd688. Diagnostic summary only. All
+four requests passed output, admission, PP and clock checks.
+Each covered 906 windows. Durations in ms per window except
+TG CPU (total process seconds). CPU is nested in host.
+Jobs are distinct CPU experts per layer-window. Apply plus
+join excludes already nested subintervals.
+
+| Mode | Wall | Verify | Reach wait | Host | CPU | Draft | Apply+join | Residual | Jobs | TG CPU s |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| 5 | 34.48 | 29.28 | 15.08 | 11.94 | 11.74 | 4.65 | .1734 | .0007 | 5.34 | 184.9634 |
+| 6 | 33.57 | 28.42 | 15.21 | 10.99 | 10.79 | 4.62 | .1721 | .0090 | 4.92 | 180.3457 |
+| 6 | 33.71 | 28.55 | 15.30 | 11.01 | 10.82 | 4.65 | .1421 | -.0010 | 4.92 | 181.1150 |
+| 5 | 34.44 | 29.23 | 15.08 | 11.90 | 11.71 | 4.70 | .1291 | .0023 | 5.34 | 184.9566 |
+
+CPU service fell 0.92 ms/window. Reach wait increased 0.175 ms.
+No evidence of compute saturation follows from this wait.
+Normal promotions dropped from 3355 to 3251. Retain the
+placement finding for future decode work. This does not
+override the clean screen. Next investigate verifier waiting
+and the fixed cost of short requests independently. Retire
+the diagnostic build after checking the historical inputs.
+
+Ordinary nginx-request-logging reward 1, no exception,
+111.926943 s, 7 requests, 16611/19479 cached, 2868
+read in 14770.8 ms, 2143 generated in 35060.8 ms, drafts
+1402/1711. Survey 27 points in 45 attempts.
+
+Retired bz792d_d (171569927 bytes) after comparison against
+d721abd688 sources, original recipe, rendered files and pinned
+hashes under the measurement lock. The validated bridge and
+its engine dependencies remain for the verifier wait study.
+Keep the reservation source on feature/sycl for the short
+request admission comparison. No new default engine setting.
