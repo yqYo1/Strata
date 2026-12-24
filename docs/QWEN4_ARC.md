@@ -46947,3 +46947,107 @@ Keep 2g78elmy for STOP/reloan and deep status before coding.
 Keep ia7jeoky as validated reference and controller dependency.
 Check retention again after these gates. No deployed change.
 Ordinary survey resumed.
+
+#### BCS replay and deep check
+
+Keep 4ee4f7986a on 2g78elmy and the verified 05e4f7efc3
+reference. Repeat 3a8cfb759c replay 8192 then 16384 once each
+with mode 2 and QSA 5. Keep 2018 slots and GDN 0/2 by width,
+cache 2, native 1M, residency/traffic and STOP gates. Require
+original branch IDs and six fields, all GDN layers vs fresh.
+Then repeat 7c883538a4 deep at 32768, 262144 and 1048576 in
+order with mode 2 and QSA 5, W8192 GDN0. Require direct BCS
+bytes match every completed sweep and no direct transfers in
+the staged tail, QK row coverage, exact previous prefix and
+tail IDs and tail fields, all 30 GDN layers across restores,
+same ownership, state checks, watchdog and temporary snapshot
+cleanup. Review saved sizes and digests against prior. Stop
+on any error. Diagnostic only. No deployment or timing claim.
+
+cc0ef0ed78 passed both cancellation cases. Four boots at
+1227 MiB free. Decode STOP at 37 after reusing 32896, PP
+STOP after 16384 with zero output. Every sweep checked.
+Recovery read 8193 after checkpoint 16384, vs 24577 fresh.
+Same eight IDs, six state fields and all GDN hashes within
+each pair. Same branch digest and fields as 3a8cfb759c.
+Window counts and requested direct bytes by request
+
+    8192 initial 4 71699644416 32764
+    8192 continuation 1 17884444672 4096
+    8192 interrupted 2 35872571392 16384
+    8192 recovery 1 17936285696 8192
+    8192 reference 3 53774733312 24576
+    16384 initial 2 36054564864 32764
+    16384 continuation 1 17884444672 4096
+    16384 interrupted 1 18042535936 16384
+    16384 recovery 1 17936285696 8192
+    16384 reference 2 36054564864 24576
+
+Deep 8192 passed all three extents. All prior prefix IDs,
+eight tail IDs and six target fields reproduced. All 30 GDN
+hashes equal within each triple. Staged tail did not invoke
+BCS, direct tails sent 17876424704 B each. All read 4097.
+Saved byte counts and SHA256 identical to 7c883538a4 above.
+No snapshots remain. Free 1227 MiB. Last-token to ROWEND
+seconds including full KV fingerprint, no inference timing
+
+    32768 57.687 65.878 65.961 66.168
+    262144 519.351 528.416 527.438 526.403
+    1048576 2093.666 2111.453 2104.549 2105.421
+
+Highest checked position 1048567. This does not exercise
+the remaining nine positions. Ordinary fix-git reward 1,
+105.90881 s, eight requests, 19179/22149 reused, read 2970
+in 20664.8 ms, 1255 output in 24408.8 ms, accepted 695/901.
+
+#### BCS Pi screen
+
+Repeat the 48c4abb0de B session once on 4ee4f7986a with
+QSA 5 and direct upload mode 2 as in 9ead405c34. Same
+placement, 1M budget controls, Pi 1.10.0, shared cache
+within the three problems and cold start. Same gates and
+no retries. Check counts and bytes of any BCS windows and
+paired QK coverage. If there are none, report the actual
+short route only. No causal speed claim from one session.
+
+#### BCS Pi results 3428e1a864
+
+Same service session and budgets. One GEN per request,
+physical reads and outputs match API. Score 3/3, each reward
+1, no exceptions. No client TTFT collected. 2018 slots and
+1227 MiB free. One layer-major window, 11860 paired rows
+plus four verify, 757 spans peak 19, direct 17962285056 B
+including 351250432 bridge, 1016 slots returned. No multi-
+segment plans. Earlier coding sessions had zero layer windows,
+so no causal speed comparison. Retire the three Harbor job
+directories and logs after committing these figures.
+
+    task seconds requests tools input reused read pp_ms output tg_ms accepted/offered pp tg reuse_pct accept_pct process_us_pp/refill/gap/tg
+    cancel-async-tasks 160.028375 8 7 32032 29567 2465 22582 4946 69204.2 3095/4689 109.158 71.470 92.30 66.01 132449727/30/285/408542955
+    log-summary-date-ranges 110.581075 5 4 15361 11963 3398 35895.3 1625 21292.8 1201/1617 94.664 76.317 77.88 74.27 211842406/14/166/123707396
+    regex-log 491.692779 12 11 260998 243726 17272 60511.8 27731 360892.5 18131/26250 285.432 76.840 93.38 69.07 321592010/39/839/2135602209
+    combined 762.302229 25 22 308391 285256 23135 118989.1 34302 451389.5 22427/32556 194.430 75.992 92.50 68.89 665884143/83/1290/2667852560
+
+    task lower upper requests read pp_wall_us pp_cpu_us
+    cancel-async-tasks 0 64 4 158 1591769 8729725
+    cancel-async-tasks 65 511 3 756 6614235 38669175
+    cancel-async-tasks 1025 2048 1 1551 14375860 85050857
+    log-summary-date-ranges 65 511 3 923 8841640 51858142
+    log-summary-date-ranges 512 1024 1 667 7349387 43358494
+    log-summary-date-ranges 1025 2048 1 1808 19704254 116625784
+    regex-log 0 64 2 57 689019 3592764
+    regex-log 65 511 6 1362 13035904 76183773
+    regex-log 1025 2048 3 3989 39694061 234647247
+    regex-log 2049 1048576 1 11864 7092691 7168265
+    combined 0 64 6 215 2280788 12322489
+    combined 65 511 12 3041 28491779 166711090
+    combined 512 1024 1 667 7349387 43358494
+    combined 1025 2048 5 7348 73774175 436323888
+    combined 2049 1048576 1 11864 7092691 7168265
+
+The 1025..2048 group used 62% of all PP time on 32% of
+physical reads. Revisit shorter layer-major dispatch with
+the new upload path. Keep the prior distribution failures
+and require joint model quality checks before adoption.
+Keep 2g78elmy for the short PP comparison and ia7jeoky
+for its validated fallback and controller dependency.
