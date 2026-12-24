@@ -47437,3 +47437,50 @@ no rolling stall history retained in the receipt, totals reconciled.
 320755/330718 reused, 9963 read in 58071.6 ms, 21006 generated in
 369897.8 ms, 12239/15860 drafts accepted. Released the survey after
 the margin diagnostic. Keep perf/q4-idle pinned for pending tasks.
+
+#### Native XMX assistant continuation quality
+
+Repeat a8e9c615af in the same order with STRATA_ROW_SHORT_TEACHER=xmx
+on 4ee4f7986a. Fresh A then native dense layer per domain, same 48
+labels and full causal references. Only the layer worker selects
+STRATA_DENSE_XMX=1. Use the 2048 subchunk ceiling, require actual
+TC1024 above 1024 rows and TC512 below, checking actual spans after
+cache reuse. Check the six E/F hashes, and compare A and reference
+samples with a8e9c615af. Stop on execution or reproduction failure.
+Use the same six pooled gates against both GGUF and A. Report domain
+tails and position changes. This tests the accuracy of the stable
+split option, not the speed decision or independent generalization.
+Keep all prior failures. No threshold change. Retire the completed
+margin-only driver, preserved at 5d9af2ec88 on feature/sycl. No new
+build, assets, teacher code or external inputs.
+
+075cd10eab executed successfully. Six processes each admitted 2018
+slots with 1261 MiB free. All 48 A first LP records reproduced by
+SHA256, as did the six E/F controls. 96 native observations, 38
+weight checks and 40 decoder layers, same CPU reference fallbacks.
+Packet ed3ee31b90582ba03abbafb6ebc51e8dcc15e4b2c440a3e9a19c170cfbdaff0e.
+BF16, GGUF and A per-position measures reproduced a8e9c615af exactly.
+Native dense layer results in the same order of metrics
+
+    domain KL KL95 JS top1 top5 NLL PPL
+    ja 0.1120125 0.3248405 0.0249788 0.6875000 1.0000000 4.9388703 139.6124450
+    en 0.0214995 0.0756698 0.0052681 0.9375000 1.0000000 1.1299430 3.0954800
+    py 0.0210822 0.0958780 0.0048942 1.0000000 1.0000000 0.4311785 1.5390702
+    all 0.0515314 0.1842608 0.0117137 0.8750000 1.0000000 2.1666639 8.7291146
+
+Passes all six pooled gates against GGUF. Fails top1 alone against A
+(42 vs 43 of 48). No change of winner in English or Python. Japanese
+A to XMX changes at 1344 (198 to 166607), 1280 (166607 to 115515),
+1152 (17 to 16). Only 1280 lost agreement with BF16, KL 0.110899
+to 0.255685, NLL 9.441727 to 9.514024. Neither route matched the
+teacher at the other two positions. English KL95 improved versus C,
+Japanese and Python KL95 worsened. The split-stable route remains
+unqualified. Do not tune dispatch per domain or relax the gate.
+
+Ordinary 32d856b6d6 hf-model-inference reward 1, no exception,
+231.811899 seconds. Seven requests, 15294/17440 reused, 2146 read
+in 12140.3 ms, 1469 generated in 24548.7 ms, 1003/1330 accepted.
+Survey resumed. Retain both bridge generations and the 16 shared
+inputs for long PP. Revisit the matched 4096 compute gain from
+d964f4b290 under the current BCS overlap and 1M placement. Check
+actual PLE partitions and loan isolation before speed comparison.
