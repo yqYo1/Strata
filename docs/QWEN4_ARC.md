@@ -47713,3 +47713,8 @@ mean generation time overall and within each order. If summary
 TG fails, run scheduler diagnostics with BCS_HANDOFF=1, summary
 2002 separately without pooling. Retain original outcomes either
 way. Any TG effect remains a separation issue. No adoption here.
+
+403a647f9d stopped before launch. zsh passed the entire summary
+order as a single TC value and the scope guard rejected it. No
+samples. Restart from the beginning in Bash with an explicit
+array per task and one TC value per process. Same plan and gates.
