@@ -47430,3 +47430,51 @@ worker lines. Require test_terminal_idle.py under /usr/bin/python3
 -IB before resuming the next unattempted task. Verify unchanged
 receipt accounting on the first successful task and inspect the
 first fault if any. No throughput claim across this change.
+
+a8e9c615af passed execution checks, not all quality gates.
+Six cold workers admitted 2018 slots, free MiB 1232 1256 1261
+1261 1261 1261. Each verified the user prefix then made 15
+automatic checkpoint restores. Assistant boundaries ja 28,
+en 25, py 23. All 96 full LP observations passed the dispatch,
+refill and input checks. In-memory packet SHA256
+933e4180eb3fe42f69f3b9dff5c2cd2b80b99512dc86ec9f8cf4e326fccd08c9.
+Both 40-layer CPU references completed, same PyTorch fallbacks.
+
+    domain arm KL KL95 JS top1 top5 NLL PPL
+    ja bf16 0 0 0 1.0000000 1.0000000 5.0705388 159.2601187
+    ja gguf 0.1709927 0.7464507 0.0394246 0.6250000 1.0000000 4.8295145 125.1501886
+    ja verify 0.1173229 0.2772170 0.0255563 0.7500000 1.0000000 5.0374179 154.0716697
+    ja layer 0.1025002 0.2394916 0.0231567 0.6875000 1.0000000 4.8016275 121.7083363
+    en bf16 0 0 0 1.0000000 1.0000000 1.1304940 3.0971861
+    en gguf 0.0274867 0.0905477 0.0065568 0.9375000 1.0000000 1.1554895 3.1755775
+    en verify 0.0236226 0.0859305 0.0058612 0.9375000 1.0000000 1.1077262 3.0274666
+    en layer 0.0293660 0.1638820 0.0072459 0.8750000 1.0000000 1.0967515 2.9944229
+    py bf16 0 0 0 1.0000000 1.0000000 0.3895965 1.4763850
+    py gguf 0.0145810 0.0876205 0.0028773 1.0000000 1.0000000 0.5280250 1.6955802
+    py verify 0.0233175 0.1384702 0.0059604 1.0000000 1.0000000 0.4472504 1.5640059
+    py layer 0.0120660 0.0415202 0.0025153 1.0000000 1.0000000 0.3939643 1.4828476
+    all bf16 0 0 0 1.0000000 1.0000000 2.1968765 8.9968675
+    all gguf 0.0710201 0.2509587 0.0162862 0.8541667 1.0000000 2.1710097 8.7671315
+    all verify 0.0547543 0.2681772 0.0124593 0.8958333 1.0000000 2.1974648 9.0021624
+    all layer 0.0479774 0.1958088 0.0109726 0.8541667 1.0000000 2.0974478 8.1453547
+
+Against GGUF C passes all six pooled gates. Against A it fails
+top1 alone, 41 vs 43 matches out of 48. Both changes occurred
+at row 1536 (ja 99188 to 8998, en 2564 to 1902), actual layer
+spans 1508 and 1511, not a common 1536-row kernel. Python kept
+1628 there. C minus A KL at those two changes was -0.123753
+and +0.092637. Label NLL changed by -0.725236 and -0.305155.
+C reduced KL on 9/16 ja, 6/16 en, 10/16 py. English mean and
+tail KL worsened. Do not select by domain or treat these
+sparse positions as independent trials. Preserve the original
+failure and keep the short threshold unchanged. Next isolate
+activation and weight rounding at those matched prefixes,
+including ranks and margins, before any broader confirmation.
+Keep 2g78elmy and ia7jeoky as its required dependency.
+
+Survey controller 32d856b6d6 passed both offline checks for
+incomplete counts and bounded stall extraction before resuming
+headless-terminal. Merged into feature/sycl at 9f8530ab1d.
+Retain perf/q4-idle at its pin for the ongoing serialized jobs.
+Review at the next fault or survey closure. No change to the
+G25 binary or the 60 s watchdog.
