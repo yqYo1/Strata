@@ -75,7 +75,7 @@ CONTROL_PRODUCTS = {**ARENA_PRODUCTS,
 
 def verify():
     if TEACHER is not None:
-        check(TEACHER in ("1","prefix","pin","answers","margin") and SHORT_BCS and ARENA=="short_dist","teacher scope")
+        check(TEACHER in ("1","prefix","pin","answers","xmx") and SHORT_BCS and ARENA=="short_dist","teacher scope")
         path=HERE/"row_pp/teacher.py"
         check(git(ROOT,"show",f"{sys.argv[1]}:{path.relative_to(ROOT)}")==path.read_bytes(),path)
     if BCS is not None:
@@ -541,56 +541,24 @@ def qk_time(session, ids):
     return out,None
 
 
-# Original a8e9c615af answer runs, first three (cold, cached, cached).
-MARGIN_ANCHORS = {
-    "ja 2048": (
-        "36427d48d920ec383f7eb9bf66b66d1e3481df31162468066610a282470c3f81",
-        "2e9fc1e4cc45b17a56e048776a9d7fc83918f82c86b95cfe7dfb684032668afb",
-        "1300a3676dc324910a5c9844c5834fccace1071893d980ecef77465202290982",),
-    "ja 512/1024": (
-        "7df9584615a07e5dc7202947a5715fb28fd05cb3bf689ec8071aa5a837bdfbbc",
-        "6e14dcc2a39b1b0ce45dc33a014b4a8be809da9b876b80b27639ae5c9c8e025e",
-        "bc826b43516c6d469a17d08e637d2dd2b627f0f2868ff440c525d97d0989ac93",),
-    "en 2048": (
-        "431464c6b7ee013c18edeee3077fd3ca0547062d82a1775835f869281046b5c9",
-        "a41dd58943eca69052b8047d530ca2b49cc999829fc847328930f488ec3c0267",
-        "da80ab5ce3e832e8e95ff169650b751d0bc4c2c30dee9311793fd2a5059a7229",),
-    "en 512/1024": (
-        "bd49406cf1c8853a80d2135dd9bd0e5c7c67c01fe58ea0ee7f4c57f0cff3d152",
-        "876c8a08dd9aeaf04d09964f46501db74a6adb238cd13f0cf91f46c9ac6c9f80",
-        "9a6f9e1cf0e030704d83b591f0fd1d503803062e6f2a1186e4e3d9b619c3043f",),
+# Cached native XMX distributions from 5d9af2ec88 at 1664, 1600, 1536.
+XMX_ANCHORS = {
+    "ja": (
+        "f004a488882bb7f5c54ebdfbca5e44bca8cafc8f69331a2f1328f01ac09a3aa1",
+        "9948e64613d4ed05d4e319084beca1d9dad759507f9e3c4955f3de0841c968ab",
+        "c34bbcaf19fe57f4c32e1fe11986bffcd4f91745eb0eca48967bc2067f2ca8ce",
+    ),
+    "en": (
+        "9f953f322447c6c4ef4bf34b7e257579694f50f5949cfeda7ae396e335566534",
+        "b720a4ce3a0cb0c8e6efd466d66b1904605ce265e1e004b8a7693b3d1a7f8e6b",
+        "4ce99372c16fcf1e281494b642ffe1fe7b31503257e0c85127c2a7f479aff868",
+    ),
 }
-
-
-def margins(paths, baseline, root, data):
-    import heapq
-    for domain in ("ja", "en"):
-        tokens = data[domain]
-        results = {}
-        for name, screen, dense, low in (
-                ("A", "2048", False, None), ("C", "512/1024", False, None),
-                ("D", "512/512", False, None), ("E", "512/1024", True, None),
-                ("F", "512/512", True, None), ("G", "512/1024", False, "2"),
-                ("H", "512/1024", False, "1")):
-            print("margin arm", domain, name, screen, dense, low, flush=True)
-            raw = exercise(paths, baseline, tokens, root, screen=screen, bridge=True,
-                           short_upload=2, native_dense=dense, low=low,
-                           anchors=MARGIN_ANCHORS.get(domain+" "+screen) if name in ("A","C") else None)
-            check(len(raw)==3*VOCAB*8, "margin packet")
-            results[name] = memoryview(raw[-VOCAB*8:]).cast("d")
-        ids = [max(range(VOCAB), key=results[k].__getitem__) for k in ("A","C")]
-        ids.append(tokens[1537])
-        for name, lp in results.items():
-            top = heapq.nlargest(5, range(VOCAB), key=lp.__getitem__)
-            print("margin", domain, name, [(j, lp[j]) for j in top],
-                  [(j, 1+sum(x>lp[j] for x in lp), lp[j]) for j in ids], flush=True)
-        for a,b in ("AC","CD","CE","DF","EF","CG","GH","CH"):
-            print("distance", domain, a+b, divergence(results[a], results[b]), flush=True)
 
 
 def short_predictions(session, screen, initial, anchors=None):
     from row_pp.teacher import ROWS, ANSWER_ROWS
-    answer = TEACHER in ("answers","margin")
+    answer = TEACHER in ("answers","xmx")
     boundary = initial.index(248045,1) if answer else 0
     check(not answer or (initial.count(248045)==2 and 0<boundary<min(ANSWER_ROWS)-512),
           "assistant boundary")
@@ -598,9 +566,6 @@ def short_predictions(session, screen, initial, anchors=None):
     kind = b"verify" if verify_path else b"layer"
     packet = bytearray()
     positions = ANSWER_ROWS if answer else ROWS
-    if TEACHER=="margin":
-        positions = positions[:3]
-        check(positions==(1664,1600,1536), "margin positions")
     for i,rows in enumerate(positions):
         resume = boundary if i else 0
         lines,out = exchange(session.proc,initial[:rows+1],2,None)
@@ -624,13 +589,13 @@ def short_predictions(session, screen, initial, anchors=None):
         records = [line for line in lines if line.startswith(b"LP ")]
         check(len(out)==len(records),"teacher coverage")
         sha=hashlib.sha256(records[0]).hexdigest()
-        if anchors is not None:
-            check(sha==anchors[i], ("margin anchor",screen,rows,sha))
-        if TEACHER=="margin" and not verify_path:
-            tc = int(screen.split("/")[1])
+        if anchors is not None and i<len(anchors):
+            check(sha==anchors[i], ("XMX anchor",screen,rows,sha))
+        if TEACHER=="xmx" and not verify_path:
             span = rows-boundary
+            tc = 1024 if span>1024 else 512
             expected = f"Q4 prefill calls=1 begin={boundary} count={span} route=layer width={span} chunk={tc} "
-            check(expected.encode() in log, ("margin shape",expected,re.findall(rb"^Q4 prefill calls=.*$",log,re.M)))
+            check(expected.encode() in log, ("XMX shape",expected,re.findall(rb"^Q4 prefill calls=.*$",log,re.M)))
         if not answer and i==0:
             expected=("430740cad30839fc967066435d53eaea2fa1e44fc904512e38d4ef7243c6398c" if verify_path
                       else "cc8aae658c0fb75fc0a4e176729815a96cf8a3b6d27c887f67b297aa5717fc2f")
@@ -799,7 +764,7 @@ def deep_replay(paths,baseline):
 
 def run():
     verify()
-    if TEACHER in ("pin","answers","margin"):
+    if TEACHER in ("pin","answers","xmx"):
         from placement import regular
         from row_pp.teacher import answer_wire, ANSWER_SOURCE
         git(ROOT,"merge-base","--is-ancestor",ANSWER_SOURCE,sys.argv[1])
@@ -843,17 +808,15 @@ def run():
         wire=route.request()
         check(hashlib.sha256(wire).hexdigest()=="28c36909aa72d1221232be2e7a1e528f077760432937eaa93b97410e3985b16d"
               and initial==list(map(int,wire.splitlines()[0].split()[-1].split(b","))),"teacher fixture")
-        if TEACHER=="margin":
-            margins(paths,baseline,root,json.loads(answer_data))
-            verify()
-            print("MARGIN CHECKS PASS",flush=True)
-            return
-        if TEACHER=="answers":
+        if TEACHER in ("answers","xmx"):
             packet=bytearray(answer_data)
             for domain,tokens in json.loads(answer_data).items():
                 for label in ("2048","512/1024"):
                     print("answer arm",domain,label,flush=True)
-                    packet.extend(exercise(paths,baseline,tokens,root,screen=label,bridge=True,short_upload=2))
+                    native = TEACHER=="xmx" and label!="2048"
+                    packet.extend(exercise(paths,baseline,tokens,root,screen=label,bridge=True,
+                                           short_upload=2,native_dense=native,
+                                           anchors=XMX_ANCHORS.get(domain) if native else None))
         else:
             packet=bytearray(wire)
         if TEACHER=="1":
@@ -864,7 +827,7 @@ def run():
         check(digest(python)=="6aadb2fdb67d93edade833a074619e6be6b060d25ef47b0cebb6f0aa952bd410","python")
         env=dict(HOME=str(Path.home()),PATH="/usr/bin:/bin",LANG="C.UTF-8",
                  HF_HUB_OFFLINE="1",OPENBLAS_NUM_THREADS="1",NUMBA_NUM_THREADS="6",OMP_NUM_THREADS="6",
-                 ROW_TEACHER_MODE=TEACHER,ROW_PACKET_SHA=hashlib.sha256(packet).hexdigest())
+                 ROW_TEACHER_MODE="answers" if TEACHER=="xmx" else TEACHER,ROW_PACKET_SHA=hashlib.sha256(packet).hexdigest())
         print("packet",env["ROW_PACKET_SHA"],flush=True)
         signal.alarm(0)
         subprocess.run([python,"-IB",HERE/"row_pp/teacher.py",sys.argv[1]],
@@ -1016,7 +979,7 @@ def run():
     print("ROW SERVICE PASS",flush=True)
 
 
-def exercise(paths, baseline, initial, root, fingerprint=None,screen=None,bridge=False,dump=None,snapshot=None,native_dense=False,short_upload=None,low=None,anchors=None):
+def exercise(paths, baseline, initial, root, fingerprint=None,screen=None,bridge=False,dump=None,snapshot=None,native_dense=False,short_upload=None,anchors=None):
     args, child = options()
     if ARENA=="short_state":
         check(dump and not any(dump.iterdir()),"private state output")
@@ -1024,12 +987,10 @@ def exercise(paths, baseline, initial, root, fingerprint=None,screen=None,bridge
         if DET:
             child["STRATA_SYCL_BF16_DET"]=DET
         child.update(STRATA_STATE_HASH_FILE=str(dump/"hashes"),STRATA_STATE_DUMP=str(dump/"before"))
-    if TEACHER=="margin":
-        check(low in (None,"1","2") and "STRATA_PREFILL_BF16X2" not in child
+    if TEACHER=="xmx":
+        check("STRATA_PREFILL_BF16X2" not in child
               and "STRATA_SYCL_BF16_DET" not in child, "precision override")
-        if low:
-            child["STRATA_PREFILL_BF16X2"]=low
-    if DENSE or TEACHER=="margin":
+    if DENSE or TEACHER=="xmx":
         check(not any(key.startswith("STRATA_DENSE_") for key in child),"dense override")
         if native_dense or ARENA=="short_state":
             child["STRATA_DENSE_XMX"]="1"
@@ -1105,13 +1066,13 @@ def exercise(paths, baseline, initial, root, fingerprint=None,screen=None,bridge
             free = int(re.search(rb"(\d+) MiB of VRAM free with everything loaded",boot)[1])
             check(free>=512,"VRAM")
             print("ready",ready,free,flush=True)
-            if DENSE or TEACHER=="margin":
+            if DENSE or TEACHER=="xmx":
                 env=Path(f"/proc/{proc.pid}/environ").read_bytes().split(b"\0")
                 check((b"STRATA_DENSE_XMX=1" in env)==(native_dense or ARENA=="short_state"),
                       "native dense selection")
-                if TEACHER=="margin":
+                if TEACHER=="xmx":
                     key=b"STRATA_PREFILL_BF16X2="
-                    check([v for v in env if v.startswith(key)]==([key+low.encode()] if low else []),
+                    check([v for v in env if v.startswith(key)]==[],
                           "residual selection")
             if REPLAY_WIDTH:
                 from row_pp.residency import ColdProfile, audit_admission
@@ -1178,5 +1139,5 @@ if __name__=="__main__":
     with LOCK.open("r") as lock:
         fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
         signal.signal(signal.SIGALRM,expired)
-        signal.alarm(5400 if TEACHER=="answers" else 1800)
+        signal.alarm(5400 if TEACHER in ("answers","xmx") else 1800)
         run()

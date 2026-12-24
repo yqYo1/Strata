@@ -47557,3 +47557,19 @@ no rolling stall history retained in the receipt, totals reconciled.
 320755/330718 reused, 9963 read in 58071.6 ms, 21006 generated in
 369897.8 ms, 12239/15860 drafts accepted. Released the survey after
 the margin diagnostic. Keep perf/q4-idle pinned for pending tasks.
+
+#### Native XMX assistant continuation quality
+
+Repeat a8e9c615af in the same order with STRATA_ROW_SHORT_TEACHER=xmx
+on 4ee4f7986a. Fresh A then native dense layer per domain, same 48
+labels and full causal references. Only the layer worker selects
+STRATA_DENSE_XMX=1. Use the 2048 subchunk ceiling, require actual
+TC1024 above 1024 rows and TC512 below, checking actual spans after
+cache reuse. Check the six E/F hashes, and compare A and reference
+samples with a8e9c615af. Stop on execution or reproduction failure.
+Use the same six pooled gates against both GGUF and A. Report domain
+tails and position changes. This tests the accuracy of the stable
+split option, not the speed decision or independent generalization.
+Keep all prior failures. No threshold change. Retire the completed
+margin-only driver, preserved at 5d9af2ec88 on feature/sycl. No new
+build, assets, teacher code or external inputs.
