@@ -50,9 +50,12 @@ ROPE_PRODUCTS={"layer.cpp":[123946,"416d678c27a05376dd4225fda79f4ec18495b22d952f
 
 def verify():
     if TAIL_TRACE is not None:
-        check(TAIL_TRACE in ("1","client") and LONG and TASK=="ja" and service.TAIL and
+        check(TAIL_TRACE in ("1","client","forced") and LONG and TASK=="ja" and service.TAIL and
               service.TAIL_MODE in ("0","3","4","5") and QK_MASK=="5" and
               not HANDOFF and not DECODE, "diagnostic tail trace scope")
+        if TAIL_TRACE=="forced":
+            path=HERE/"row_tg/placement_audit.py"
+            check(git(ROOT,"show",f"{sys.argv[1]}:{path.relative_to(ROOT)}")==path.read_bytes(),path)
     if ROPE is not None or HOST_ROPE is not None or STAGE_ROPE is not None:
         check(ROPE and HOST_ROPE in ("0","1") and LONG and service.BCS and BCS_MODE=="2"
               and not service.TC and TC_MODE is None and HANDOFF is None and QK_MASK=="5"
@@ -177,6 +180,9 @@ def setup(tmp, key):
                  "STRATA_STATE_HASH_GDN","STRATA_TRACE","STRATA_QWEN4_DECODE_WINDOWS",
                  "UR_ENABLE_LAYERS","STRATA_DOORBELL_CHECK"):
         del child[name]
+    if TAIL_TRACE=="forced":
+        from row_tg.placement_audit import prepare
+        prepare(tmp,child,check)
     cfg = api.cached_config(STATE/"serve.json")
     check(args[1]=="--serve","entry")
     cfg.update(exe=str(args[0]),args=list(map(str,args[2:])),cwd=str(terminal),
@@ -436,6 +442,9 @@ def run():
                         service.qk_report(data,int(QK_MASK),tail=16381,sent=sent,
                                           bcs=int(BCS_MODE) if service.BCS else None)
                     row_long.reconcile(data,row,check)
+                    if TAIL_TRACE=="forced":
+                        from row_tg.placement_audit import report
+                        report(tmp,data,service.TAIL_MODE,SOURCE,check)
                     if TAIL_TRACE=="1":
                         ids=list(map(int,re.findall(rb"^ROWID (\d+)$",data,re.M)))
                         check(len(ids)==row["engine_generated"] and all(i<248320 for i in ids),

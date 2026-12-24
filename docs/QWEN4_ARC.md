@@ -48788,3 +48788,23 @@ Host CPU activity does not exclude a device stall. No new Xe
 reset observed. Score kept separately from performance and no
 retry. The partial receipt and official result were checked
 before resuming with mteb-retrieve. 25 points in 42 attempts.
+
+#### Forced Japanese placement diagnostic
+
+Use the 345c47db45 Japanese trace control ID sequence, ASCII
+space-separated without a newline, SHA256
+7b102721a4ae7ce0459838bfbc4db521f4de75f409785815f6ff7179af55c194.
+Repeat its cold cache-enabled single-request configuration on
+ca0fbf550f in order 0/3/4/5/3/0. Follow the same 2246 targets
+and score each against the unforced logits. Compare the printed
+nine-decimal target log probabilities to the first control,
+top ID changes, smallest top-two margins and complete score
+digests. Matching forced text has no evidential value. Stop
+on execution, driver, length or accounting failure. Compare
+window/slot exchange histories and count promotions overlapping
+visible, pending and future entries separately. Exclude final
+unpublished promotions. Mode 0 overlap is hypothetical. Hold
+any unexplained difference for investigation. Equal scores
+under instrumentation cannot clear the prior Japanese failure.
+No speed eligibility. Keep compact results in this section and
+retire temporary reference scores after comparison.
