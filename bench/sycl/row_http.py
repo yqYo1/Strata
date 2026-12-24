@@ -414,7 +414,7 @@ def run():
                         from row_pp.residency import audit_http
                         sent=audit_http(SOURCE/"terminal/data/qwen4_strp_ranks.bin",
                                         int(BUDGET),bool(service.BRIDGE),data,runs,
-                                        chunk=4096 if TC_MODE=="2" else 2048, limit=service.SPAN_LIMIT)
+                                        chunk=4096 if TC_MODE=="2" else 2048)
                     else:
                         check(runs==expected,"long windows")
                     if QK_MASK:

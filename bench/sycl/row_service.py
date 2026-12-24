@@ -28,9 +28,6 @@ TC_REV = "c9225c204716d326537d8368efab8a0d4dd76d9a"
 TC_PRODUCTS = {"generate.cpp": [1022798, "7dda44e1a4bee6d0bb780fef06c7e34958e95d1bcd53a0c96f76d3a70f8cc571"], "generate.o": [2396848, "d94de7aac33b2f6230b2391f76babf1f1daa75d14ed22c7b64332f730199f374"], "prefill.cpp": [510439, "bdb48aab59e145fea0a9b9b4b7f8ddd7fc0862ce7374f1838ec88d7a17def447"], "prefill.o": [1427352, "48f3a54efde2f89b10f8846b7df1e0cd906babbbc6463a1194ed3e41ea3b7f80"], "strata": [167437664, "e8e6975b1be87e177c8ba0e333594692e4ef657819d60b5ec945888123fe8254"]}
 QK = os.environ.get("STRATA_ROW_QK_TEST")
 BCS = os.environ.get("STRATA_ROW_BCS_DIR")
-SPAN_LIMIT = 32 if os.environ.get("STRATA_ROW_BCS_SPANS") == "32" else 19
-SPAN_REV = "95fb1799fb0b2546be32465bc02165e705cd0769"
-SPAN_PRODUCTS = {"strata":[167437664,"8877a344255c47cfbc322bcbe46e414944fe195655be6e64fb9c7ca5846ff6f4"],"sweep.cpp":[23343,"dbd9e3e47f207a041b5e0dedfdf96ebd9e0e0b64c5efc89223db73fbc7ccb322"],"sweep.o":[607192,"e81b0056ffb505958b9e6f268b5d6efc10da858c8baa583c90f3215611da7fd9"]}
 SHORT_BCS = bool(BCS and ARENA in ("short_time","short_dist"))
 TEACHER = os.environ.get("STRATA_ROW_SHORT_TEACHER")
 BCS_REV = "4ee4f7986a97a659bc4e5311e46658146e28fef3"
@@ -80,12 +77,6 @@ CONTROL_PRODUCTS = {**ARENA_PRODUCTS,
 
 
 def verify():
-    if "STRATA_ROW_BCS_SPANS" in os.environ:
-        check(SPAN_LIMIT==32 and BCS and not TC and not QK and
-              ((ARENA=="replay" and REPLAY_WIDTH=="16384") or
-               (ARENA=="long" and os.environ.get("STRATA_ROW_LONG_BCS")=="2" and
-                os.environ.get("STRATA_ROW_LONG_BUDGET")=="1984" and
-                "STRATA_ROW_ROPE_DIR" not in os.environ)), "32-span scope")
     if TEACHER is not None:
         check(TEACHER in ("1","prefix","pin","answers","xmx") and SHORT_BCS and ARENA=="short_dist","teacher scope")
         path=HERE/"row_pp/teacher.py"
@@ -101,14 +92,7 @@ def verify():
         path=HERE/"row_pp/bcs_build.py"
         check(git(ROOT,"show",BCS_REV+":"+str(path.relative_to(ROOT)))==path.read_bytes(),path)
         from row_pp.bcs_build import render as bcs_render
-        products = BCS_PRODUCTS
-        if SPAN_LIMIT==32:
-            git(ROOT,"merge-base","--is-ancestor",SPAN_REV,sys.argv[1])
-            from row_pp import bcs_spans
-            bcs_spans.guard(SPAN_REV)
-            bcs_render = bcs_spans.render
-            products = SPAN_PRODUCTS
-        check(route.manifest(Path(BCS))==products and
+        check(route.manifest(Path(BCS))==BCS_PRODUCTS and
               (Path(BCS)/"sweep.cpp").read_text()==bcs_render(),"BCS manifest")
     if TC is not None:
         check(TC and BCS and "STRATA_ROW_TC_BUILD" not in os.environ and
@@ -268,7 +252,7 @@ def audit_replay(label, log, plan, owners, reports, spans, done, resume, *, brid
     boundary,=matches(rb"^Q4 loan first=(\d+) end=(\d+) slots=(\d+) bytes=(\d+) need=(\d+)$")
     first,end,slots,capacity,need=boundary
     check(slots==end==profile.slots(1984)==2018,"replay placement")
-    layout=profile.plan(slots,need,bridge=bridge,limit=SPAN_LIMIT)
+    layout=profile.plan(slots,need,bridge=bridge)
     check(first==layout["first"] and capacity==layout["capacity"] and
           tuple(map(int,plan))==(slots-first,slots-first),"replay workspace")
     traffic=matches(rb"^ROWSWEEP mode=5 layers=40 sent=(\d+) reused=(\d+) allocated=\d+ valid=1$")
@@ -281,7 +265,7 @@ def audit_replay(label, log, plan, owners, reports, spans, done, resume, *, brid
     check(len(owners)==len(traffic)==len(spans)==windows>0 and
           len(reports)==(windows if bridge else 0),"replay coverage")
     check(all(f==first for f,_ in owners) and
-          (not bridge or all(a==1 and 0<p<=SPAN_LIMIT for a,_,p in spans))
+          (not bridge or all(a==1 and 0<p<=19 for a,_,p in spans))
           and all(s+r==TOTAL for s,r in traffic),"replay transfer")
     if BCS:
         uploads=matches(rb"^ROWUPLOAD (\d+) (\d+) (\d+)$")
@@ -298,7 +282,7 @@ def audit_replay(label, log, plan, owners, reports, spans, done, resume, *, brid
               and traffic==[(layout["sent"],TOTAL-layout["sent"])]*windows,"staged transfer")
     elif label in ("initial","reference","prefix","direct tail"):
         check(not any(n for _,n in owners),"cold owners")
-        profile.audit(1984,boundary,parsed,spans,traffic,limit=SPAN_LIMIT)
+        profile.audit(1984,boundary,parsed,spans,traffic)
     else:
         # Replacements can be smaller than their physical slots.
         for (_,extra),(sent,reused) in zip(parsed,traffic):
@@ -406,7 +390,7 @@ def turn(session, label, ids, limit, resume, stop=None, bridge=False):
         if label=="staged":
             check(not spans,"unexpected arena")
         else:
-            check(len(spans)==copies and all(on==int(peak<=SPAN_LIMIT) for on,_,peak in spans),"arena dispatch")
+            check(len(spans)==copies and all(on==int(peak<=19) for on,_,peak in spans),"arena dispatch")
             if not REPLAY_WIDTH and label in ("initial","reference","direct"):
                 check(spans==[(1,529,19)]*copies and plan==(b"926",b"926")
                       and owners==[(516,0)]*copies,"initial arena")

@@ -48373,3 +48373,7 @@ queue overlap or contention from these timings. Reject PP on
 its own results. Keep 2g78elmy and shared 7fztcr0e. Retire
 quq19kbt and the 32-only paths after source and manifest checks.
 Keep the additional cold layout tests for future PP placement.
+
+Under the owned lock, matched all three quq19kbt products to the
+original 95fb1799fb recipe and regenerated sweep, removed 168068199 B
+and confirmed the directory is gone. Keep the two new layout checks.
