@@ -49051,3 +49051,69 @@ and report at 14362-14366. Wait for a complete line up to
 five seconds outside client timing and retain all original
 checks. Repeat 0/1/1/0 from scratch on the same build. No
 partial attribution carried over.
+
+#### Serial verifier reach results
+
+21d33ff4c5 on 60ad11ea49, executable SHA256
+0029d7cba6fad1742977ff07e71f94ccbe0c820f1eb3c57bd002ed154c0aa239.
+Summary, all output, dispatch and timing gates passed. 0/1/1/0
+TG ms 30605.9/30477.0/30533.7/30439.3. Relative observer
+difference -0.057%, no speed inference. 906 windows each,
+width counts 1/413/226/127/69/40/15/15 from T=1 to 8.
+Each observed run reconciled 36240 layer visits. Values in
+ms/window. Each row's first five layer buckets partition
+waits by destination. 0 in T denotes all widths. Slow counts
+waits >=2 ms. Thread CPU % includes clock reads bracketing
+the wall interval and can slightly exceed 100.
+
+| Run | T | Windows | Wait | L0 | L1 | QSA | Immediately after QSA | Remaining | Thread CPU % | Slow | Max ms |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| 1 | 0 | 906 | 15.2117 | 0.3589 | 0.645 | 5.4387 | 2.8051 | 5.9641 | 99.1823 | 64 | 18.6138 |
+| 1 | 1 | 1 | 14.2694 | 0.3686 | 0.4162 | 4.8544 | 2.7909 | 5.8392 | 99.4628 | 0 | 0.5555 |
+| 1 | 2 | 413 | 13.7461 | 0.3355 | 0.5109 | 4.6772 | 2.6306 | 5.5919 | 99.2945 | 11 | 7.0942 |
+| 1 | 3 | 226 | 15.1126 | 0.3504 | 0.6268 | 5.4489 | 2.785 | 5.9015 | 98.771 | 10 | 18.6138 |
+| 1 | 4 | 127 | 16.0147 | 0.3834 | 0.7326 | 5.848 | 2.886 | 6.1648 | 99.2729 | 16 | 3.0703 |
+| 1 | 5 | 69 | 17.5715 | 0.3985 | 0.8733 | 6.6396 | 3.0714 | 6.5888 | 99.6199 | 8 | 2.4605 |
+| 1 | 6 | 40 | 18.9099 | 0.4359 | 1.0387 | 7.243 | 3.2816 | 6.9106 | 99.5309 | 9 | 3.1835 |
+| 1 | 7 | 15 | 21.6247 | 0.4335 | 1.1504 | 8.723 | 3.6639 | 7.654 | 98.9334 | 3 | 3.5906 |
+| 1 | 8 | 15 | 23.1932 | 0.4598 | 1.2767 | 9.2041 | 3.8748 | 8.3778 | 98.7985 | 7 | 2.9298 |
+| 2 | 0 | 906 | 15.1638 | 0.3529 | 0.6478 | 5.3865 | 2.8205 | 5.9561 | 100.0468 | 51 | 3.5043 |
+| 2 | 1 | 1 | 14.5015 | 0.3585 | 0.4167 | 4.8477 | 2.7879 | 6.0908 | 98.6056 | 0 | 0.5556 |
+| 2 | 2 | 413 | 13.7213 | 0.3275 | 0.5073 | 4.6376 | 2.6462 | 5.6028 | 100.0572 | 7 | 2.6343 |
+| 2 | 3 | 226 | 15.0695 | 0.3398 | 0.6202 | 5.3728 | 2.7948 | 5.9418 | 100.0246 | 14 | 2.8488 |
+| 2 | 4 | 127 | 15.6771 | 0.3672 | 0.7312 | 5.734 | 2.8259 | 6.0189 | 100.08 | 7 | 2.5928 |
+| 2 | 5 | 69 | 18.0869 | 0.4183 | 0.9541 | 6.9458 | 3.2293 | 6.5394 | 100.0824 | 16 | 3.5043 |
+| 2 | 6 | 40 | 19.0013 | 0.4434 | 0.9967 | 7.1204 | 3.4084 | 7.0325 | 100.0016 | 4 | 2.8552 |
+| 2 | 7 | 15 | 20.9861 | 0.4822 | 1.2721 | 8.1655 | 3.4933 | 7.573 | 99.9621 | 1 | 3.0405 |
+| 2 | 8 | 15 | 22.4991 | 0.4549 | 1.2785 | 8.7332 | 3.8434 | 8.189 | 100.0124 | 2 | 2.0352 |
+
+Both runs show polling occupies almost a full thread during
+the wait. No logical CPU identification. QSA destinations
+account for about 5.4 ms across ten layers, about 0.23 ms
+more per layer than the other non-entry layers. Intervals
+include the previous layer's exposed GPU work. L1 includes
+PLE. No individual kernel time established. Reviewed #37
+flags against current controller. DECODE_COMBINE already
+requested. A prior 65K ordinal result merits independent
+1M revalidation. No inference selection from this profile.
+
+Ordinary openssl-selfsigned-cert reward 0 in 132.708912 s,
+no exception. 12 requests, 40014/44010 reused, 3996 read
+in 28839 ms, 2486 generated in 43597.7 ms, drafts 1622/2195.
+27 points in 46 attempts.
+
+#### Verifier QSA selection attribution
+
+Keep okdarag9 for a matched factorial on the same summary
+protocol with reach on. G25 Niko existing switches. Bit 1
+parallel integer digit scan, bit 2 transposed multi-query
+scores. SYCL cluster dispatch returns false. The 1M capacity
+selects wide top-k. The layer-major PP selection stays on
+QSA5. Three prompt remainder rows also use the verifier,
+so treat the switches as diagnostic only. Require separate
+phase dispatch before adoption. Run 0/1/3/2 then 2/3/1/0.
+Keep all prior checks plus dispatch notices in every arm.
+Stop on mismatch. Compare 1/0 and 3/2, 2/0 and 3/1, 3/0.
+Advance for isolated testing only when QSA wait and total
+TG both improve in both orders for the applicable pair and
+mean PP is within 1%. No speed claim with clocks enabled.
