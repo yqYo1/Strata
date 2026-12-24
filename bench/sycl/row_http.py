@@ -399,6 +399,8 @@ def run():
                         print("coding BCS windows",len(sent),"paired rows",paired,flush=True)
                     row_coding.report(data,rows,trials,check)
                 elif LONG:
+                    if service.TAIL:
+                        service.tail_report(data,"long")
                     if ROPE:
                         backing=re.findall(rb"^ROWROPE (.+)$",data,re.M)
                         print("RoPE",HOST_ROPE,backing,flush=True)

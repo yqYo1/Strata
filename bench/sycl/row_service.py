@@ -28,6 +28,10 @@ TC_REV = "c9225c204716d326537d8368efab8a0d4dd76d9a"
 TC_PRODUCTS = {"generate.cpp": [1022798, "7dda44e1a4bee6d0bb780fef06c7e34958e95d1bcd53a0c96f76d3a70f8cc571"], "generate.o": [2396848, "d94de7aac33b2f6230b2391f76babf1f1daa75d14ed22c7b64332f730199f374"], "prefill.cpp": [510439, "bdb48aab59e145fea0a9b9b4b7f8ddd7fc0862ce7374f1838ec88d7a17def447"], "prefill.o": [1427352, "48f3a54efde2f89b10f8846b7df1e0cd906babbbc6463a1194ed3e41ea3b7f80"], "strata": [167437664, "e8e6975b1be87e177c8ba0e333594692e4ef657819d60b5ec945888123fe8254"]}
 QK = os.environ.get("STRATA_ROW_QK_TEST")
 BCS = os.environ.get("STRATA_ROW_BCS_DIR")
+TAIL = os.environ.get("STRATA_ROW_TAIL_DIR")
+TAIL_MODE = os.environ.get("STRATA_ROW_TG_TAIL")
+TAIL_REV = "d670ad80c943b828cf15f7ee4639908658e6f816"
+TAIL_PRODUCTS = {"expert_source.cpp":[193118,"7a01a1f86c270dc105d832945e3656181fe39c3b2dcb650b9562afc348f0c3c3"],"expert_source.o":[477888,"e51ac25138ec5a73e00206b6476c84959e547da59bdb14e2d9e9c378d21bdb69"],"generate.cpp":[1025527,"b7ba756c25e2beb8ece51521726c10ccbbbe5800bb71563fa0e03d3f3fecbcaf"],"generate.o":[2405312,"c43cacbf3bd688474bb1459e4b4adf338f5c232395134429c90b6eb65eadaa86"],"strata":[167441944,"84023d825669a28b1455160e4e3343d355d4d1aa6d526782aed0993276bc24df"]}
 SHORT_BCS = bool(BCS and ARENA in ("short_time","short_dist"))
 TEACHER = os.environ.get("STRATA_ROW_SHORT_TEACHER")
 BCS_REV = "4ee4f7986a97a659bc4e5311e46658146e28fef3"
@@ -77,6 +81,18 @@ CONTROL_PRODUCTS = {**ARENA_PRODUCTS,
 
 
 def verify():
+    if TAIL is not None or TAIL_MODE is not None:
+        check(TAIL and BCS and not QK and not TC and TAIL_MODE in ("0","1","2") and
+              ((ARENA=="replay" and REPLAY_WIDTH=="16384") or
+               (ARENA=="long" and TAIL_MODE!="2" and os.environ.get("STRATA_ROW_LONG_BCS")=="2" and
+                os.environ.get("STRATA_ROW_LONG_BUDGET")=="1984" and
+                "STRATA_ROW_ROPE_DIR" not in os.environ)), "index tail scope")
+        from row_tg import index_tail
+        git(ROOT,"merge-base","--is-ancestor",TAIL_REV,sys.argv[1])
+        index_tail.guard(sys.modules[__name__], TAIL_REV)
+        check(route.manifest(Path(TAIL))==TAIL_PRODUCTS, "tail manifest")
+        for path,text in index_tail.render(route).items():
+            check((Path(TAIL)/path.name).read_text()==text,path)
     if TEACHER is not None:
         check(TEACHER in ("1","prefix","pin","answers","xmx") and SHORT_BCS and ARENA=="short_dist","teacher scope")
         path=HERE/"row_pp/teacher.py"
@@ -153,7 +169,9 @@ def verify():
 
 def options():
     args, child = context.options(route.WORK, route.CONTEXT)
-    args[0] = (Path(TC or BCS or BRIDGE) if BRIDGE else route.WORK) / "strata"
+    args[0] = (Path(TAIL or TC or BCS or BRIDGE) if BRIDGE else route.WORK) / "strata"
+    if TAIL:
+        child["STRATA_ROW_TG_TAIL"]=TAIL_MODE
     # Same DFlash2 setting as the row-v1 multi-request path in mixed.py.
     args[args.index("--draft-conf")+1] = "0.4"
     at = args.index("--adapt-every")
@@ -316,12 +334,27 @@ def short_bcs_report(log, rows, loan, mode, cold):
     print("short upload",mode,rows,sent,reports[0][1],spans[0],flush=True)
 
 
+def tail_report(data, label):
+    report, = re.findall(rb"^ROWTAIL (.+)$",data,re.M)
+    mode,windows,active,size,hits,end,fill,clear = map(int,report.split())
+    print("index tail",label,report,flush=True)
+    check(str(mode)==TAIL_MODE and end==(32848 if mode==2 else 130048),"tail mode")
+    if not mode or windows<=16 or (mode==2 and label=="continuation"):
+        check(not any((active,size,hits,fill,clear)), "tail disabled")
+        return
+    check(600*1677312<=size<=600*1939456 and hits>0 and fill>0 and clear>0,
+          "extra experts unused")
+    check((0<active<windows-16 if mode==2 else active==windows-16), "index handoff")
+
+
 def turn(session, label, ids, limit, resume, stop=None, bridge=False):
     lines, out = exchange(session.proc, ids, limit, stop)
     check(session.log.tell()<64<<20, "log limit")
     log = session.frame()
     done, = [line.split() for line in lines if line.startswith(b"DONE ")]
     check(lines[-1].split()==done, "unexpected output after DONE")
+    if TAIL:
+        tail_report(log,label)
     if QK:
         if TC:
             tc_report(log,session)
@@ -494,6 +527,11 @@ def turn(session, label, ids, limit, resume, stop=None, bridge=False):
     fields = dict(entry.split(b"=",1) for entry in row.split()[1:])
     state = tuple(fields[k] for k in (b"gdn",b"ple",b"tail",b"pooled",b"kv",b"ple_prev"))
     print(label,"target",b" ".join(state),flush=True)
+    if TAIL and label=="initial":
+        sha=hashlib.sha256(",".join(map(str,out)).encode()).hexdigest()
+        check(sha=="e44d41050f9972d447ad548c4aab94026878859cee40218f742f72e70e2b139b"
+              and b" ".join(state)==b"6f122b8c1a897d4b dabdf1d8af8f8734 54ae5c1ddad0dbee 2b74bc8d49f2bb33 77caa0664e514017 14520,4716",
+              "original initial reply and state")
     if BRIDGE and ARENA=="short":
         rows=len(ids)-1
         sha=hashlib.sha256(",".join(map(str,out)).encode()).hexdigest()

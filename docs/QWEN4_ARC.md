@@ -48413,3 +48413,14 @@ If passed, compare cold summary HTTP without extra observers,
 both TG pairs and client total faster, report TTFT and PP
 separately. Require independent PP preservation before adoption.
 Review after replay or speed, keep the original 1M fallback.
+
+d670ad80c9 built 74adke1p. Pin TAIL_PRODUCTS in row_service.py,
+require mode/position gates, copy volume, nonzero extra hits and
+the prior initial state plus original checkpoint targets. Keep
+the 0/2/1 replay and 0/1/1/0 HTTP order. Readback outside clean
+speed only. Stop on any failure, retain control.
+
+Ordinary grouped merge-diff-arc-agi-task reward 1, 401.700811 s.
+19 requests, reused 164466 of 170088, 5622 read in 47824.6 ms,
+11914 generated in 200006.9 ms, 7370/8966 drafts accepted. No
+exception. Peak fresh 1775. 24 points through 39 attempts of 77.
