@@ -47130,3 +47130,83 @@ with generating status at both ends showed CPU milliseconds
 1857/1656/1667/1636/1650/1667 on host and workers 1..5.
 The status counter did not advance between polls. This is
 a scheduling observation only, not per-token attribution.
+
+#### Short PP teacher diagnostic
+
+The preceding 2049-ID A vs C divergence remains unresolved.
+Use row_service.py as for c740ed08c4 short_dist with
+STRATA_ROW_SHORT_TEACHER=1. No new build. Two fresh processes,
+A then C with short_time observers removed and full LP enabled.
+One descending sweep per worker, 2048 through 608 rows by -96
+of the pinned summary plus one final input ID. Require zero
+reuse with cache on, correct dispatch, refill, LP normalization,
+complete 248320 IDs and both original first LP hashes. Stop on
+any fault. No speed claims. No output sampling after the first
+prediction contributes to any metric.
+
+Use only in-memory packets for the next comparison under the
+same lock. Independently run the existing Unbound BF16 source
+and original Q4_K_M in quality-venv with verify_full pins,
+eager FP32 math, true Engram lookups and all 40 layers. Local
+teacher.py follows full_model.py without candidate calibration,
+using one causal forward per reference at 2049 IDs and reading
+the same 16 positions. KL, KL95, JS, teacher top1 and top5
+agreement, actual next-token NLL and PPL. Report existing
+distributions.gates against each of original GGUF and A, with
+no adoption decision from one document. Native includes row
+weights, KV and execution math. A gap to GGUF alone does not
+isolate these effects. Teacher and native use different batch
+shapes. Inspect positional outliers and check prefix sensitivity
+before broader comparisons. All new code local, no XeStrata.
+
+cbde43a503 completed both 2018-slot processes, 32 fresh LP
+observations, the 38 file checks and 40 reference layers.
+Packet SHA256 2ded05ad58f93804e41a50ad648d43aa92cb8b836027a9c19c3df0041a5027d7.
+Reference CPU used the PyTorch convolution and delta fallbacks.
+Top5 means the teacher argmax appears among five predictions.
+
+    arm KL KL95 JS top1 top5 NLL PPL
+    bf16 0.000000 0.000000 -0.000000 1.000000 1.000000 6.493242 660.661485
+    gguf 1.822516 6.357037 0.196948 0.687500 0.812500 6.699084 811.662184
+    verify 2.059273 11.220443 0.169501 0.687500 0.875000 6.169989 478.180711
+    layer 1.995700 9.439138 0.168166 0.750000 0.812500 5.863167 351.836591
+
+    rows top1(BF16 GGUF verify layer) KL(GGUF verify layer)
+    2048 13 799 14 381 4.9533368 0.3505460 0.2420668
+    1952 70 70 70 70 0.0000693 0.0001120 0.0000314
+    1856 369 369 369 369 0.0946025 0.0693066 0.0759541
+    1760 198 198 198 198 0.0176208 0.0065860 0.0119022
+    1664 3646 3646 592 3646 0.2224380 1.1123550 0.3355010
+    1568 248044 1957 351 351 5.2338856 9.9074950 7.8278057
+    1472 248044 248044 248044 248044 2.6363121 2.4854196 2.1276753
+    1376 834 834 834 834 0.0062117 0.0155728 0.0090917
+    1280 485 485 485 485 0.0330311 0.0645646 0.1399882
+    1184 248044 16 248044 248044 4.2253871 0.4675135 2.3438858
+    1088 476 476 476 476 0.0248646 0.0109435 0.0194834
+    992 6251 6251 6251 6251 0.0459114 0.0930410 0.0753969
+    896 70 70 70 70 0.0125853 0.0619935 0.0165535
+    800 248044 248044 248044 248044 0.3387677 1.5939664 1.4713811
+    704 898 18232 248044 248044 9.7264912 15.1592877 14.2731362
+    608 21563 248044 248044 248044 1.5887374 1.5496726 2.9613501
+
+Layer failed KL and KL95 vs GGUF and top5 vs verify.
+At 2048 rows it is closer to BF16 in KL than either comparison.
+Rows 704 and 1568 account for over 69% of layer KL. These
+positions are inside the user message, before the assistant
+header. Do not infer chat PPL or a general speed policy from
+them. Check the same-prefix teacher with changed suffix and
+different sequence length. Preserve both builds for a separate
+assistant continuation comparison before considering dispatch.
+
+Ordinary G25 idle survey 58f58e2e97 gcode-to-text reward 0 in
+600.886194 s, Harbor result SHA256
+4be73ba55452398edf45bc2fa9452c8b232dc4b2134fbb0f0f056485d20f0c6a.
+Request 37 of 37 had 53634 input IDs and no output. Its last
+progress label was layer 36, chunk start 52095, then SIGABRT
+from the 60 s watchdog. No D-state threads in that report.
+G25 prefill.cpp:7590,7613 updates per group and subchunk. The
+label does not identify which operation stalled. Missing read
+and reuse counts then broke the sampler. Saved 36 partial turns
+separately, excluded from task speeds, no retry. Survey resumed
+at git-multibranch on the same pinned worker. Investigate G25
+progress and missing-field handling before aggregating faults.
