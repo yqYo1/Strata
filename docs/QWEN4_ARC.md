@@ -47416,3 +47416,17 @@ SIGABRT, zero output and missing read and reuse counts. Keep the
 26 completed requests as partial only. No retry. Different final
 layer and page fault counts from gcode-to-text. Retain both failures
 for comparing the last active stage on the pinned G25 path.
+
+Survey observer adjustment after 58f58e2e97 stopped on missing
+input counts for gcode-to-text and gpt2-codegolf. Both original
+attempts retain reward zero and partial-only speed records.
+No retries. Keep the pinned G25 settings, order, one attempt
+and stop-on-fault rule. Record an incomplete request before
+any arithmetic on missing counts and retain at most twenty
+four-second reading samples of process CPU on failures. Keep
+the last stall report counters separate from the server tail.
+Use append mode on the shared stderr file to avoid overwriting
+worker lines. Require test_terminal_idle.py under /usr/bin/python3
+-IB before resuming the next unattempted task. Verify unchanged
+receipt accounting on the first successful task and inspect the
+first fault if any. No throughput claim across this change.
