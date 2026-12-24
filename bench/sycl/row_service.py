@@ -543,12 +543,13 @@ def tc_report(log,session):
     session.layout=tuple(map(int,loan))+(int(traffic[0]),)
 
 
-def qk_report(log, mask, tail=16380, bcs=None):
+def qk_report(log, mask, tail=16380, bcs=None, *, sent=None):
     if BCS:
         uploads=re.findall(rb"^ROWUPLOAD (\d+) (\d+) (\d+)$",log,re.M)
         actual=[tuple(map(int,r)) for r in uploads]
         print("PP uploads",actual,flush=True)
-        sent = int(re.search(rb"^ROWSWEEP mode=5 layers=40 sent=(\d+) ",log,re.M)[1]) if TC else 18027282432
+        if sent is None:
+            sent = int(re.search(rb"^ROWSWEEP mode=5 layers=40 sent=(\d+) ",log,re.M)[1]) if TC else 18027282432
         check(bcs in (0,1,2) and actual==[(bcs,40,sent) if bcs else (0,0,0)]*2,
               "copy list dispatch")
     reports=re.findall(rb"^Q4QSA mask=(\d+) check=0 rows=(\d+) select=(\d+) attn=(\d+) ",log,re.M)

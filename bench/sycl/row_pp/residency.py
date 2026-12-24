@@ -95,6 +95,7 @@ def audit_http(path, budget, bridge, data, runs, *, chunk=2048):
     spans = [tuple(map(int, r)) for r in runs]
     plan = profile.audit(budget, boundary, reports, spans, traffic)
     require(refill == (plan["loan"], plan["capacity"], plan["loan"]), "refill")
+    return plan["sent"]
 
 
 def screen():

@@ -401,15 +401,16 @@ def run():
                     expected=[(b"1",b"529",b"19")]*(4 if ARM=="1" else 0)
                     if WIDTH=="16384":
                         expected=[(b"1",b"351",b"17")]*2
+                    sent=None
                     if BUDGET:
                         from row_pp.residency import audit_http
-                        audit_http(SOURCE/"terminal/data/qwen4_strp_ranks.bin",
-                                   int(BUDGET),bool(service.BRIDGE),data,runs,
-                                   chunk=4096 if TC_MODE=="2" else 2048)
+                        sent=audit_http(SOURCE/"terminal/data/qwen4_strp_ranks.bin",
+                                        int(BUDGET),bool(service.BRIDGE),data,runs,
+                                        chunk=4096 if TC_MODE=="2" else 2048)
                     else:
                         check(runs==expected,"long windows")
                     if QK_MASK:
-                        service.qk_report(data,int(QK_MASK),tail=16381,
+                        service.qk_report(data,int(QK_MASK),tail=16381,sent=sent,
                                           bcs=int(BCS_MODE) if service.BCS else None)
                     row_long.reconcile(data,row,check)
                     if DECODE:

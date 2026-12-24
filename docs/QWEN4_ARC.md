@@ -47963,3 +47963,12 @@ Ordinary llm-inference-batching-scheduler earned 1 with
 AgentTimeoutError in 1856.724566 s. 19 requests, 760735/796605
 reused, 35870 read in 83704.6 ms, 54644 generated in 917019.9
 ms, 33451/40849 accepted. 21 points after 33 of 77 eligible.
+
+8f77d56ba3 stopped on C. A/B passed, free 1261/1517 MiB,
+PP 17165.4/17385.6 ms, TG 32026.8/32036.0 ms. C filled 2149
+with 1279 MiB free, PP 17278.7 ms and TG 31485.1 ms. Both
+17953216512 B uploads matched the independent STRP audit but
+qk_report still required 18027282432 B for non-TC. Use the
+independent placement prediction in both HTTP checks. No speed
+decision. Restart ABC then ABCCBA on the original build, order
+and gates, without pooling.
