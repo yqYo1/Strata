@@ -48808,3 +48808,13 @@ any unexplained difference for investigation. Equal scores
 under instrumentation cannot clear the prior Japanese failure.
 No speed eligibility. Keep compact results in this section and
 retire temporary reference scores after comparison.
+
+9714de0fa7 stopped on a stream error in the first control.
+No comparison or new Xe reset. Its policy observer necessarily
+aborts on an eligible second-draft observation with a forced
+prefix (generated generate.cpp lines 13774-13778). Keep that
+guard intact. Restart the entire order above with only the
+route observer. Attribute promotions between layer 39 and
+the next layer 0. Require 40 layers per window, all placement
+flags and the distinct extra hit count to agree with replay.
+Compare routed ID digests as well. Other gates unchanged.

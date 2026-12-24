@@ -17,7 +17,7 @@ def prepare(tmp, child, check):
     (tmp/"target").write_bytes(wire)
     (tmp/"forced").write_bytes(wire)
     child.update(STRATA_FOLLOW=str(tmp/"forced"), STRATA_FOLLOW_LOGPOS=str(tmp/"scores"),
-                 STRATA_LOGPOS_TOPK="2", STRATA_QWEN4_DECODE_ROUTES="1", STRATA_ROW_CHECK_POLICY="1")
+                 STRATA_LOGPOS_TOPK="2", STRATA_QWEN4_DECODE_ROUTES="1")
 
 
 def scores(tmp, mode, check):
@@ -62,20 +62,32 @@ def report(tmp,data,mode,source,check):
     check(profile.slots(1984)==2018,"initial slot count")
     ranks = profile.ranks
     resident = set(ranks[:2018])
-    steps = records(b"ROWRECENT")
-    counts = records(b"Q4 swaps")
+    # ROWSECOND explicitly forbids teacher forcing. The adaptive thread
+    # starts after layer 39 and joins before the next window's layer 0.
+    steps = []
+    for tag, fields in re.findall(rb"^Q4 (routes|swaps) (.+)$",data,re.M):
+        if tag==b"swaps":
+            check(steps and len(steps[-1])==40,"promotion boundary")
+            steps[-1].append(int(fields))
+            continue
+        layer,width,*entries = fields.split()
+        if int(layer)==0:
+            steps.append([])
+        check(steps and len(steps[-1])==int(layer)<40 and
+              len(entries)==8*int(width) and 1<=int(width)<=8,"layer coverage")
+        steps[-1].append([int(e,16) for e in entries])
     victims = records(b"ROWVICTIM")
     swaps = records(b"Q4 swap")
-    (arm,windows,active,size,_,_,_,_), = records(b"ROWTAIL")
+    (arm,windows,active,size,hits,_,_,_), = records(b"ROWTAIL")
     check(str(arm)==mode and windows==len(steps)>166 and len(victims)==len(swaps)>0 and
           active==(windows-(16 if arm==5 else 17) if arm else 0) and
-          sum(n for n, in counts)==len(swaps), "window coverage")
-    cursor = group = duplicate = pending = future = shadow = maximum = 0
+          all(len(s) in (40,41) for s in steps), "window coverage")
+    cursor = extra = duplicate = pending = future = shadow = maximum = 0
     index = {}
     owners = {}
     timeline = hashlib.sha256()
+    routing = hashlib.sha256()
     for w,step in enumerate(steps,1):
-        check(len(step)==8 and step[0]==w,"window order")
         if w==17:
             index = {pair:i for i,pair in enumerate([p for p in ranks if p not in resident][:600])}
             check(not arm or sum(stride(l) for l,_ in index)==size,"initial placement")
@@ -84,11 +96,19 @@ def report(tmp,data,mode,source,check):
         overlap = sum(i<visible and p in resident for p,i in index.items())
         shadow += overlap
         maximum = max(maximum,overlap)
-        if not step[6]:
+        for l,entries in enumerate(step[:40]):
+            check(len(entries)==len(step[0]),"width")
+            routing.update(bytes(e&255 for e in entries))
+            for e in set(entries):
+                pair = l,e&255
+                normal = pair in resident
+                tail = bool(arm and index.get(pair,600)<visible)
+                check(e>>8==int(normal or tail),("placement",w,l,e))
+                extra += tail and not normal
+        if len(step)==40:
             continue
-        count, = counts[group]
-        group += 1
-        check(count<=step[6],"exchange limit")
+        count = step[40]
+        check(0<=count<=96,"exchange limit")
         for j in range(cursor,cursor+count):
             l,e,out,slot,n = swaps[j]
             incoming, old = (l,e),(victims[j][0],out)
@@ -105,5 +125,6 @@ def report(tmp,data,mode,source,check):
                 pending += visible<=i<submitted
                 future += i>=submitted
         cursor += count
-    check(cursor==len(swaps) and group==len(counts),"exchange trace")
+    check(cursor==len(swaps) and extra==hits,"exchange trace")
+    print("forced routes",extra,routing.hexdigest(),flush=True)
     print("forced swaps",cursor,duplicate,pending,future,shadow,maximum,timeline.hexdigest(),flush=True)
