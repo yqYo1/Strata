@@ -78,7 +78,11 @@ def verify():
         check((LONG or (CODING and PLAN=="session" and BCS_MODE=="2")) and
               service.BRIDGE and ARM=="1" and WIDTH=="16384" and GDN=="2"
               and (BUDGET=="1984" or ROPE) and QK_MASK in ("4","5"),"PP QK scope")
-        if DECODE is not None and not ROPE:
+        if DECODE is not None and service.TAIL:
+            check(service.TAIL_MODE in ("5","6") and TASK=="summary" and
+                  not HANDOFF and not TAIL_TRACE and TC_MODE is None,
+                  "eager reservation attribution")
+        elif DECODE is not None and not ROPE:
             check(TC_MODE in ("0","2") and HANDOFF=="1" and TASK=="summary",
                   "paired subchunk decode diagnostic")
     if BUDGET is not None or ((LONG or CODING) and service.BRIDGE):
