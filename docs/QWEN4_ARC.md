@@ -47972,3 +47972,47 @@ qk_report still required 18027282432 B for non-TC. Use the
 independent placement prediction in both HTTP checks. No speed
 decision. Restart ABC then ABCCBA on the original build, order
 and gates, without pooling.
+
+#### RoPE placement and residency results
+
+1486cc7bafff877e846c6fe60ac8ec09c1169672. All nine summary
+processes passed, 32769 fresh, 1M cache 2, 2075 generated with
+the original 60 reasoning tokens and thought/answer SHA, stop,
+1170/1917. A/B each kept 894, sent 18027282432 B twice and
+refilled 1124. C kept 1026, sent 17953216512 twice and refilled
+1123. A 2018 device, B 2018 host, C 2149 host. Same fields as
+Matched HTTP subchunk results with the arm replacing task/mode.
+
+    diagnostic
+    A 17052.7 31957.6 17.135776 49.053086 17052668/13413291/3679364 3/2/1 116/73/43 31957637/189707846/639201 1223 22014 1261
+    B 17439.9 31927.6 17.512945 49.408404 17439888/13540540/3856614 3/1/1 92/58/35 31927613/189450051/798750 1279 22816 1517
+    C 17355.8 31544.1 17.430094 48.941832 17355827/13549247/3759811 2/2/1 103/64/38 31544126/186851986/957308 1252 22868 1279
+
+    ms/window over 906 windows
+    arm wall verify reach host CPU stage emit draft outer CPU_exp/layer hits/layer
+    A 35.27 30.07 15.14 12.88 12.70 0.04 0.37 4.70 0.1380 5.83 17.49
+    B 35.24 29.99 15.14 12.83 12.65 0.04 0.38 4.69 0.1550 5.83 17.49
+    C 34.82 29.57 15.25 12.29 12.10 0.04 0.38 4.67 0.1926 5.52 17.90
+
+    clean
+    A 17139.4 32031.8 17.214559 49.213077 17139382/13400833/3798160 2/1/1 92/57/34 32031834/189984008/776828 1301 23442 1261
+    B 17273.2 32113.1 17.34785 49.428221 17273164/13492602/3764125 4/2/1 105/66/40 32113053/190416627/801207 1184 22950 1517
+    C 17328.8 31543.7 17.413354 48.917192 17329039/13595478/3753864 2/1/1 93/59/35 31543735/186938148/822470 1313 22592 1279
+    C 17358.3 31470.2 17.43696 48.873483 17358284/13589855/3762564 2/2/1 92/58/34 31470241/186736552/829020 1362 22497 1279
+    B 17372.1 31978.9 17.450383 49.396707 17372140/13629043/3746852 2/1/1 92/58/35 31978879/189718313/795138 1211 22820 1517
+    A 17077.9 31926.8 17.159964 49.048032 17077857/13389142/3718575 3/2/1 125/4625/0 31926846/189335157/799702 1263 23076 1261
+
+Clean pair deltas in ms (first half, reversed half)
+
+    B-A PP +133.8 +294.2 TG +81.3 +52.1
+    C-B PP +55.6 -13.8 TG -569.4 -508.7
+    C-A PP +189.4 +280.4 TG -488.1 -456.6
+
+B releases 256 MiB exactly. C uses 238 MiB for 131 more experts.
+TG improves 64.886 to 65.858 tok/s. PP falls from 1915.347 to
+1889.406 and client TTFT rises from 17.1873 to 17.4252 s.
+Combined gate failed. Keep the TG candidate for phase separation.
+No adoption. Retire /tmp/strata-row-rope-gqh4dq34 (layer.cpp,
+layer.o, strata, hashes in 1486cc7baf row_http.py ROPE_PRODUCTS)
+before building a replacement with separate PP table staging.
+Keep 2g78elmy and 7fztcr0e as fallback and dependencies.
