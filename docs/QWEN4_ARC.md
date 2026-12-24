@@ -48757,3 +48757,34 @@ response for prefix localization. Keep HTTP checks, same binary
 and setup, 0/3/4/4/3/0 twice. Account for every drift, stop
 on execution or accounting fault. If none, hold as intermittent,
 do not claim a causal fix. No reclassification of original failure.
+
+#### Japanese client diagnosis and disposition
+
+bcec308643, both 034430 passes completed on the original
+f49bc9ce6b server. All 12 met the original hashes, length,
+draft and API accounting checks. No differing received block.
+Each 3/4 used 1146634240 B and 1006 of 1023 windows, 11652
+extra groups except the first 3 with 11642. Hits are placement
+sensitive even for equal output. The prior 2538-token failure
+remains unexplained. No attribution to rounding or copy races.
+Do not enable the trial by default. Keep vf1jdq0w only for
+a forced-prefix placement and overlap audit before replacement.
+The static tail-swaps-33 suggestion needs explicit lifetime and
+publication, treatment of submitted but invisible slots and
+a pre-clear overlap counter. Retain normal usage history.
+For layer-major cold 32769, resolve counters apply to TG
+including the first window. Verify-PP or cache reuse needs
+separate phase deltas. Counts do not measure bus traffic.
+
+f3a5336bb2 ordinary mteb-leaderboard reward 0, AgentTimeoutError,
+3787.755378 s overall. Official result SHA256
+0ce5b349550fd12744aa096b95a46d3619070bac8837c8f6869828b57e9ba0ec.
+Partial telemetry only. All 267 completed requests matched
+effective input lengths, 39984102 of 40215819 reused, 231717 read,
+1024396.1 ms PP, 111378 generated in 1918906.4 ms, 80797/94169.
+Request 268 still reading 253531 tokens with zero reused when
+Harbor finished, causing the non-idle guard to stop the queue.
+Host CPU activity does not exclude a device stall. No new Xe
+reset observed. Score kept separately from performance and no
+retry. The partial receipt and official result were checked
+before resuming with mteb-retrieve. 25 points in 42 attempts.
