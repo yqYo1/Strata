@@ -47250,3 +47250,31 @@ with generating status at both ends showed CPU milliseconds
 1857/1656/1667/1636/1650/1667 on host and workers 1..5.
 The status counter did not advance between polls. This is
 a scheduling observation only, not per-token attribution.
+
+#### Short PP teacher diagnostic
+
+The preceding 2049-ID A vs C divergence remains unresolved.
+Use row_service.py as for c740ed08c4 short_dist with
+STRATA_ROW_SHORT_TEACHER=1. No new build. Two fresh processes,
+A then C with short_time observers removed and full LP enabled.
+One descending sweep per worker, 2048 through 608 rows by -96
+of the pinned summary plus one final input ID. Require zero
+reuse with cache on, correct dispatch, refill, LP normalization,
+complete 248320 IDs and both original first LP hashes. Stop on
+any fault. No speed claims. No output sampling after the first
+prediction contributes to any metric.
+
+Use only in-memory packets for the next comparison under the
+same lock. Independently run the existing Unbound BF16 source
+and original Q4_K_M in quality-venv with verify_full pins,
+eager FP32 math, true Engram lookups and all 40 layers. Local
+teacher.py follows full_model.py without candidate calibration,
+using one causal forward per reference at 2049 IDs and reading
+the same 16 positions. KL, KL95, JS, teacher top1 and top5
+agreement, actual next-token NLL and PPL. Report existing
+distributions.gates against each of original GGUF and A, with
+no adoption decision from one document. Native includes row
+weights, KV and execution math. A gap to GGUF alone does not
+isolate these effects. Teacher and native use different batch
+shapes. Inspect positional outliers and check prefix sensitivity
+before broader comparisons. All new code local, no XeStrata.

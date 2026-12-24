@@ -26,6 +26,7 @@ REPLAY_WIDTH = os.environ.get("STRATA_ROW_REPLAY_WIDTH")
 QK = os.environ.get("STRATA_ROW_QK_TEST")
 BCS = os.environ.get("STRATA_ROW_BCS_DIR")
 SHORT_BCS = bool(BCS and ARENA in ("short_time","short_dist"))
+TEACHER = os.environ.get("STRATA_ROW_SHORT_TEACHER")
 BCS_REV = "4ee4f7986a97a659bc4e5311e46658146e28fef3"
 BCS_PRODUCTS = {"strata": [167437664, "1dcd2d2eee5b574fab8dc697526e848ab4a26451853f04a8115df0d271d15071"], "sweep.cpp": [21069, "7034bb8883cc777cac88cc8edf33569378433597265ced3be65340bc1b980437"], "sweep.o": [607152, "43f037a8aac43ad34c92bbcfaff7ec02fc9c10e0cae5c298c134d0c7a7245e32"]}
 BRIDGE = os.environ.get("STRATA_ROW_BRIDGE_DIR")
@@ -73,6 +74,10 @@ CONTROL_PRODUCTS = {**ARENA_PRODUCTS,
 
 
 def verify():
+    if TEACHER is not None:
+        check(TEACHER=="1" and SHORT_BCS and ARENA=="short_dist","teacher scope")
+        path=HERE/"row_pp/teacher.py"
+        check(git(ROOT,"show",f"{sys.argv[1]}:{path.relative_to(ROOT)}")==path.read_bytes(),path)
     if BCS is not None:
         check(BCS and BRIDGE and BCS_REV and BCS_PRODUCTS and
               ((SHORT_BCS and REPLAY_WIDTH=="16384" and not DENSE and not DET) or
@@ -536,6 +541,36 @@ def qk_time(session, ids):
     return out,None
 
 
+def short_predictions(session, screen, initial):
+    from row_pp.teacher import ROWS
+    verify_path = screen == "2048"
+    kind = b"verify" if verify_path else b"layer"
+    packet = bytearray()
+    for i,rows in enumerate(ROWS):
+        lines,out = exchange(session.proc,initial[:rows+1],2,None)
+        log = session.frame()
+        done, = [line.split() for line in lines if line.startswith(b"DONE ")]
+        check(lines[-1].split()==done and int(done[1])==len(out) and
+              int(done[2])==int(done[14])==rows+1 and int(done[8])==0,"teacher fresh prefix")
+        check((len(out)==2 and done[5]==b"length") or
+              (0<len(out)<=2 and done[5]==b"stop" and out[-1] in (248044,248046)),"termination")
+        check(re.findall(rb"^ROWREAD (\d+) (\d+) (\w+)$",log,re.M)==
+              [(b"0",str(rows).encode(),kind)],"teacher dispatch")
+        (loan,refill), = re.findall(rb"^Q4 prefill calls=.* slots=(\d+) capacity=\d+ refilled=(\d+)$",log,re.M)
+        check(loan==refill and (int(loan)==0)==verify_path,"teacher refill")
+        short_bcs_report(log,rows,loan,session.bcs,i==0)
+        records = [line for line in lines if line.startswith(b"LP ")]
+        check(len(out)==len(records),"teacher coverage")
+        sha=hashlib.sha256(records[0]).hexdigest()
+        if i==0:
+            expected=("430740cad30839fc967066435d53eaea2fa1e44fc904512e38d4ef7243c6398c" if verify_path
+                      else "cc8aae658c0fb75fc0a4e176729815a96cf8a3b6d27c887f67b297aa5717fc2f")
+            check(sha==expected,"teacher anchor")
+        packet.extend(array.array("d",distribution(records[0],out[0])).tobytes())
+        print("prediction",screen,rows,out[0],sha,flush=True)
+    return packet
+
+
 def short_time(session, arm, initial, bridge):
     outputs = []
     for i, rows in enumerate((1550, 513, 1024, 2048)):
@@ -721,6 +756,26 @@ def run():
         return
     if ARENA=="short_state":
         return state_probe(paths,baseline,initial,root)
+    if TEACHER:
+        wire=route.request()
+        check(hashlib.sha256(wire).hexdigest()=="28c36909aa72d1221232be2e7a1e528f077760432937eaa93b97410e3985b16d"
+              and initial==list(map(int,wire.splitlines()[0].split()[-1].split(b","))),"teacher fixture")
+        packet=bytearray(wire)
+        for label in ("2048","512/1024"):
+            packet.extend(exercise(paths,baseline,initial,root,screen=label,bridge=True,short_upload=2))
+        verify()
+        python=Path.home()/".local/share/strata-sycl/quality-venv/bin/python"
+        check(digest(python)=="6aadb2fdb67d93edade833a074619e6be6b060d25ef47b0cebb6f0aa952bd410","python")
+        env=dict(HOME=str(Path.home()),PATH="/usr/bin:/bin",LANG="C.UTF-8",
+                 HF_HUB_OFFLINE="1",OPENBLAS_NUM_THREADS="1",NUMBA_NUM_THREADS="6",OMP_NUM_THREADS="6",
+                 ROW_PACKET_SHA=hashlib.sha256(packet).hexdigest())
+        print("packet",env["ROW_PACKET_SHA"],flush=True)
+        signal.alarm(0)
+        subprocess.run([python,"-IB",HERE/"row_pp/teacher.py",sys.argv[1]],
+                       env=env,input=bytes(packet),check=True,timeout=7200)
+        verify()
+        print("SHORT TEACHER PASS",flush=True)
+        return
     if SHORT_BCS:
         previous={}
         audit=ARENA=="short_dist"
@@ -910,7 +965,7 @@ def exercise(paths, baseline, initial, root, fingerprint=None,screen=None,bridge
                   "BCS controls")
             child["STRATA_ROW_PP_BCS"]=screen[-2]
         child.update(STRATA_QWEN4_PREFILL_QSA=screen[-1],STRATA_QWEN4_QSA_REPORT="1")
-    if ARENA=="short_time" or (QK and screen.startswith("time")):
+    if TEACHER or ARENA=="short_time" or (QK and screen.startswith("time")):
         for name in ("STRATA_ROW_CHECK_COPY","STRATA_QWEN4_RES_CHECK","STRATA_ROW_CHECK_POLICY",
                      "STRATA_QWEN4_DECODE_ROUTES","STRATA_STATE_HASH","STRATA_STATE_HASH_GDN",
                      "STRATA_TRACE","STRATA_QWEN4_DECODE_WINDOWS","UR_ENABLE_LAYERS","STRATA_DOORBELL_CHECK"):
@@ -969,6 +1024,8 @@ def exercise(paths, baseline, initial, root, fingerprint=None,screen=None,bridge
                     result=qk_time(session,initial)
             elif ARENA=="deep":
                 result=deep_turn(session,initial,*snapshot,bridge)
+            elif TEACHER:
+                result=short_predictions(session,screen,initial)
             elif ARENA=="short_time":
                 result=short_time(session,screen,initial,bridge)
             elif screen:
