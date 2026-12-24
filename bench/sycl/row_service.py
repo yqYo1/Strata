@@ -75,7 +75,7 @@ CONTROL_PRODUCTS = {**ARENA_PRODUCTS,
 
 def verify():
     if TEACHER is not None:
-        check(TEACHER in ("1","prefix") and SHORT_BCS and ARENA=="short_dist","teacher scope")
+        check(TEACHER in ("1","prefix","pin") and SHORT_BCS and ARENA=="short_dist","teacher scope")
         path=HERE/"row_pp/teacher.py"
         check(git(ROOT,"show",f"{sys.argv[1]}:{path.relative_to(ROOT)}")==path.read_bytes(),path)
     if BCS is not None:
@@ -730,6 +730,16 @@ def deep_replay(paths,baseline):
 
 def run():
     verify()
+    if TEACHER=="pin":
+        from placement import regular
+        from row_pp.teacher import answer_wire, ANSWER_SOURCE
+        git(ROOT,"merge-base","--is-ancestor",ANSWER_SOURCE,sys.argv[1])
+        route.assets()
+        _,tok=regular(True)
+        wire=answer_wire(tok,lambda ref:git(ROOT,"show",ref),check)
+        verify()
+        print("answer fixture",len(wire),hashlib.sha256(wire).hexdigest(),flush=True)
+        return
     paths, baseline = assets()
     if ARENA=="deep":
         return deep_replay(paths,baseline)

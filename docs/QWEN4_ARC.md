@@ -47375,3 +47375,18 @@ independent texts using the retained BCS and bridge manifests.
 Ordinary 58f58e2e97 git-multibranch reward 1 in 177.778277 s,
 11 requests, 34234/37346 reused, 3112 read in 20791.4 ms,
 2692 generated in 49001.9 ms, 1564/2098 drafts accepted.
+
+#### Assistant continuation inputs
+
+c740ed08c4 reduced 1550-row PP wall from 16.66 s to about
+4 s. cbde43a503 sampled inside a user message. Pin a separate
+answer-side comparison with STRATA_ROW_SHORT_TEACHER=pin in
+the same guarded environment. No native execution at this step.
+Use the original project passages at 725fa9c127, the existing
+Unbound tokenizer, fixed user questions and an empty closed
+thinking block before a supplied assistant answer. Use rows
+1664 to 704 by -64 within each answer-bearing sequence. Require
+template round trip, full lengths and complete label coverage.
+No generated completion, TTFT, reasoning quality, task reward
+or speed claim. These three source files include text from
+earlier offline evaluations and are not held-out training data.

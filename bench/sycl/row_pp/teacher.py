@@ -8,6 +8,35 @@ import sys
 
 # Rows excludes the final input ID processed by the verifier.
 ROWS = tuple(range(2048, 512, -96))
+ANSWER_ROWS = tuple(range(1664, 703, -64))
+ANSWER_SOURCE = "725fa9c127752b4ff61a80bdf29d0f61209ee00a"
+ANSWERS = (
+    ("ja","bench/results/2026-10-15-pr6-recovery-audit/gdn-current-contract-next-v1.ja.md",
+     "# 現在のGDN","GDNの最適化を評価するため、比較条件と検証手順を日本語の技術メモにまとめてください。"),
+    ("en","docs/DETAILS.md","## Using it\n",
+     "Write a practical guide for a new Strata user. Explain the interfaces and how to use them."),
+    ("py","serve/responses.py","def error_body(",
+     "Implement the Python helpers for mapping Responses API requests onto the chat service. Return Python only."),
+)
+
+
+def answer_wire(tokenizer, read, check):
+    """Pin the same continuations for every arm, including the next-ID labels."""
+    result = {}
+    for domain,path,marker,request in ANSWERS:
+        text = read(ANSWER_SOURCE+":"+path).decode()
+        start = text.index(marker)
+        opening = ("<|im_start|>user\n"+request+"<|im_end|>\n"
+                   "<|im_start|>assistant\n<think>\n\n</think>\n\n")
+        header = tokenizer.encode(opening,parse_special=True)
+        check(tokenizer.decode(header,errors="strict")==opening and len(header)<min(ANSWER_ROWS),
+              "answer template")
+        ids = header + tokenizer.encode(text[start:])
+        size = ANSWER_ROWS[0]+2
+        check(len(ids)>=size and max(ids[:size])<248320 and min(ids[:size])>=0,domain)
+        result[domain] = ids[:size]
+        print("fixture",domain,len(header),len(ids),hashlib.sha256(text.encode()).hexdigest(),flush=True)
+    return json.dumps(result,separators=(",",":")).encode()+b"\n"
 HERE = Path(__file__).resolve().parent
 QUANT = HERE.parent/"unbound_quant"
 
