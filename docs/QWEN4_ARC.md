@@ -48902,3 +48902,49 @@ only with repeated within-task improvement and stable PP
 (within 1% mean or require a new confirmation). Record
 task differences without selecting by task. No claim on
 short requests, Pi, asynchronous mode or deep contexts.
+
+#### Eager reservation results
+
+d721abd688 host units, 0ac3ca0293 controller, SHA256
+a436101faff80d5d857705a013f425dd54defdbc0e33c3e71ddac571f75454fa.
+Replay 5/7/6 passed including cancellation, checkpoint recovery
+and readback. Initial 50 windows, active 34/13/34, extra
+distinct layer-window hits 1671/758/1735. All recovery and
+fresh reference target signatures matched. Forced Japanese
+0/5/6 matched fc153c9020 score and routed ID digests in every
+arm. Modes 5/6 went from 3465 to 3381 promotions, 236 to zero
+visible duplicates, 93703 to zero duplicate slot-windows and
+13902 to 35760 extra hits. Mode 6 exchange SHA256
+847972459e919538bd55813d2ea8df65ea0051d79f4446345fcb79e7f899a231.
+The hits include reclassification from normal slots.
+
+Cold, independent, 32769 read, zero reused. Same verified
+output and DFlash2 drafts in each task, 2075 and 1170/1917
+for summary, 2246 and 1224/2002 for Japanese. Prompt cache
+enabled. PP requested 18027282432 bytes twice each. The
+additional 600 copies use profile order after normal exclusions.
+Japanese requested 65 small plus 535 large records (1146634240
+bytes), summary 1147420672 bytes. The 300/300 split suggested
+in review of #36 does not apply. The copy count and observed
+hits do not establish a break-even length. Initial upload plus
+clear took about 184 ms. PP and TG CPU are process user plus
+system time, including waits.
+
+| Task | Mode | PP ms | TG ms | TTFT s | Client s | PP CPU s | TG CPU s | PP tok/s | TG tok/s |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| summary | 5 | 17097.4 | 31097.9 | 17.170908 | 48.236018 | 17.0685 | 184.4481 | 1916.607 | 66.725 |
+| summary | 6 | 17100.4 | 30377.7 | 17.173441 | 47.518490 | 17.0550 | 180.1852 | 1916.271 | 68.307 |
+| summary | 6 | 17207 | 31151.1 | 17.282532 | 48.399587 | 17.1068 | 180.6595 | 1904.399 | 66.611 |
+| summary | 5 | 17128 | 31130.4 | 17.204567 | 48.302445 | 17.1291 | 184.6761 | 1913.183 | 66.655 |
+| ja | 5 | 17060 | 33010.1 | 17.138163 | 50.114704 | 17.1063 | 195.8821 | 1920.809 | 68.040 |
+| ja | 6 | 17208.8 | 32563.7 | 17.284774 | 49.815004 | 17.2551 | 193.3222 | 1904.200 | 68.973 |
+| ja | 6 | 17108.7 | 32550.4 | 17.192010 | 49.708917 | 17.1013 | 193.0439 | 1915.341 | 69.001 |
+| ja | 5 | 17050.2 | 33740.7 | 17.126464 | 50.834237 | 17.0856 | 196.5689 | 1921.913 | 66.566 |
+
+Japanese improved both pairs. Summary lost the second pair by
+20.7 ms TG and 97 ms client despite lower process CPU time.
+Both tasks within the 1% mean PP guard. Hold summary. Retest
+summary alone 6/5/5/6 on the identical build. Apply the same
+gates independently to this confirmation, keeping the original
+failed pair. No further repetition to select favorable samples.
+Retain bz792d_d for this test. Retire the forced control.
