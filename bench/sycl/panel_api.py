@@ -139,6 +139,7 @@ def panel(key, suite, *, idle=False):
         if idle:
             # Isolate ordinary chunked PP from the cached layer-major stalls.
             child.update(STRATA_ROPE_TABLE="1", STRATA_QWEN4_LAYER_MAJOR="0",
+                         STRATA_PF_XMX="1", STRATA_PF_XMX_GU_MAX="2049", STRATA_PREFILL_STREAM_ALL="0",
                          STRATA_SYCL_BMG_EXPERT_WINDOW="0", STRATA_QWEN4_PREFILL_REPORT="1")
             child["SURVEY_LIMITS"] = os.environ["SURVEY_LIMITS"]
             cmd[2:2] = [ROOT / "bench/sycl/terminal_idle.py", "server"]

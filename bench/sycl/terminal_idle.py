@@ -151,9 +151,10 @@ def trial(panel, task, state):
         pid, = pids
         settings = Path("/proc",pid,"environ").read_bytes().split(b"\0")
         for flag in (b"STRATA_QWEN4_LAYER_MAJOR=0", b"STRATA_SYCL_BMG_EXPERT_WINDOW=0",
+                     b"STRATA_PF_XMX=1", b"STRATA_PF_XMX_GU_MAX=2049", b"STRATA_PREFILL_STREAM_ALL=0",
                      b"STRATA_QWEN4_PREFILL_REPORT=1", b"STRATA_ROPE_TABLE=1"):
             require(settings.count(flag)==1, flag)
-        state["route_policy"] = "ordinary-2048"
+        state["route_policy"] = "ordinary-grouped-2048"
         args = Path("/proc",pid,"cmdline").read_bytes().decode().split("\0")
         for flag,value in (("--prefill","2048"),("--max-context","1048576"),("--prompt-cache","2"),("--kv","nvfp4"),
                            ("--draft","dflash2"),("--kv-resident","20480"),("--spec","8"),("--draft-conf","0.6")):
@@ -196,6 +197,7 @@ def trial(panel, task, state):
         size = os.fstat(proc.route_fd).st_size
         require(0 < size < 64<<20, "worker log size")
         logs = os.pread(proc.route_fd, size, 0)
+        require(logs.count(b"prompt experts on the grouped XMX GEMM")==1, "grouped XMX dispatch")
         reports = re.findall(rb"Q4 prefill calls=(\d+) begin=\d+ count=(\d+) route=(\w+) width=(\d+) chunk=(\d+)", logs)
         require(len(reports)==len(rows) and rows, "missing native PP report")
         for row,(calls,count,route,width,chunk) in zip(rows,reports):
