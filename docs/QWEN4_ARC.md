@@ -47896,3 +47896,208 @@ No adoption. Retire /tmp/strata-row-rope-gqh4dq34 (layer.cpp,
 layer.o, strata, hashes in 1486cc7baf row_http.py ROPE_PRODUCTS)
 before building a replacement with separate PP table staging.
 Keep 2g78elmy and 7fztcr0e as fallback and dependencies.
+
+Removed gqh4dq34 (167872962 bytes) under lock after checking
+the 6a75bd8c86 renderer and source, product hashes, and BCS and
+shared inputs. Ordinary log-summary-date-ranges reward 1 in
+82.713787 s, 4 requests, 8151/10885 reused, 2734 fresh in
+12288.4 ms, 990 generated in 14660 ms, 718/869 accepted. 22/34.
+
+#### Separate PP RoPE table
+
+B-A cost +214 ms PP. Test a PP launch-thread view of the
+original angles copied once into temporary device memory for
+text layer-major segments ending within 65536 positions.
+At 32765 copy 8387840 bytes. Keep the generic mapped table
+for deeper reads, vision and TG. No changes to the session
+registry or headers. Release after the PP queue guard drains.
+Build one replacement via ROW_ROPE_BUILD=stage with the same
+G25 and BCS inputs. Own code in rope_stage.py. Recompile
+layer.cpp, native_rope.dp.cpp and prefill.cpp, retain 2g78elmy
+and 7fztcr0e. Pin products before ABC comparisons (A original,
+B mapped 2149, C B with PP staging). Review after screen or
+fault.
+
+abe8f8e940 built bdnk2omh 167438200 bytes SHA256
+55dcca04221b9e55276ecde1732af7315dd0930804520f0ad3ce38bd60800cc4.
+Run 1486cc7baf summary HTTP with the updated controller, same
+placement, work and output guards. A device 1984, B mapped
+2112, C mapped 2112 with STRATA_ROW_STAGE_ROPE=1. Require
+the exact PP marker only for C. ABC with LONG_DECODE=1,
+then ABCCBA clean after all three pass with 906 windows each.
+Stop on first fault. Require both PP pairs faster for C vs B
+and both TG pairs faster for C vs A, no higher mean PP or TTFT
+vs A, no higher mean TG vs B. Keep original component outcomes
+regardless. No adoption from this summary screen alone.
+
+#### Separate PP RoPE results
+
+d7f570ea55 on abe8f8e940. A device 2018, B mapped 2149,
+C mapped 2149 plus prompt-only 8387840 B. All nine passed
+the original HTTP work checks, with exactly one staged segment
+in C only. Same summary and fields as the previous screen.
+
+    diagnostic
+    A 17193.5 31873.3 17.266898 49.107533 17193458/13396235/3721755 2/1/1 83/52/31 31873262/188978295/801723 1252 22355 1261
+    B 17299.9 32296 17.408883 49.672814 17299854/13501536/3762441 2/1/1 83/53/31 32295984/187802708/821267 1254 25455 1279
+    C 17085.5 31612 17.172767 48.743163 17085490/13312572/3796328 3/1/1 95/60/36 31611987/187509529/795363 1267 22877 1279
+
+    arm wall verify reach host CPU stage emit draft outer CPU_exp/layer hits/layer
+    A 35.18 29.95 15.03 12.87 12.68 0.04 0.38 4.70 0.1445 5.83 17.49
+    B 35.65 30.38 15.38 12.91 12.73 0.04 0.38 4.69 0.1954 5.52 17.90
+    C 34.89 29.67 15.37 12.25 12.06 0.04 0.37 4.67 0.1831 5.52 17.90
+
+    clean
+    A 17135 31864.6 17.219873 49.044156 17135010/13456963/3677458 4/4/0 115/103/12 31864559/189092117/798515 1233 22966 1261
+    B 17259.3 31423.1 17.331971 48.722521 17259336/13458309/3839567 2/1/1 94/59/35 31423098/186516307/712162 1258 22899 1279
+    C 17072.8 31544.8 17.149027 48.660591 17072811/13289779/3800866 3/2/2 95/60/36 31544811/187127352/849123 1297 22864 1279
+    C 17165.6 31371 17.238613 48.577118 17165569/13389003/3737001 3/1/1 98/5101/0 31370959/186156038/819754 1246 22303 1279
+    B 17286.7 31480.2 17.360856 48.808815 17286734/13501445/3758322 3/2/1 84/53/32 31480154/186747729/760960 1274 23019 1279
+    A 17059 31944.4 17.134364 49.045729 17058971/13317548/3742927 2/2/1 94/59/35 31944431/189282999/793232 1330 22947 1261
+
+B-A PP +124.3/+227.7 ms, TG -441.5/-464.2 ms. C-B PP
+-186.5/-121.1 ms passes, TG +121.7/-109.2 ms fails the mean
+by 6.25 ms. C-A TG -319.8/-573.4 ms passes, PP -62.2/+106.6
+and first text -70.846/+104.249 ms both fail the mean.
+PP gap down from 176.0 to 22.2 ms. Preserve this failed screen.
+
+#### Balanced PP RoPE repeat
+
+A/B/C unchanged, same cold process, controller, work checks and
+build. Summary clean only. Each arm occupies each position twice
+and precedes each other arm three times across six triples
+ABC BCA CAB CBA ACB BAC. Stop on any fault. Keep independent
+from the first series. Require all six C-B PP and C-A TG pairs
+to win, no higher mean C-A PP and TTFT or C-B TG. Assess original
+failure separately. No adoption from these tests. Retain bdnk2omh
+for this repeat. Review at completion. If the gate fails, identify
+the remaining phase cost before another candidate.
+
+#### Ordinary Unbound idle survey stop after mailman
+
+2026-12-24 JST, controller 32d856b6d6, G25 5c9a603db8.
+Harbor result 46c341883287886da1146d11ea82072bd2481facbe640ea986d9f284b3258c68
+reward 0 in 309.724626 s, no Harbor exception. Request 18 failed
+after 17 completed turns. Live 29732 input, 26678 reused, no
+generation, missing final read/reuse. Exclude speed. Last marker
+layer 32 from 28726 for 60 s and unchanged two seconds later.
+Previous verify 40/40 complete, five workers sleeping, no disk
+waiters or swap. Process CPU advanced 47.95 s in 48.03 s.
+Survey 22 points after 35 of 77 eligible, including failures.
+Keep pause and receipts. No repeat of the three stopped tasks.
+
+Kernel journal since Dec 23 00 UTC shows three Xe CCS resets
+(mask 1, GuC 6, state 0x289). Local reset and trial end times
+
+    gcode-to-text  12:33:26 12:33:44
+    gpt2-codegolf  13:41:44 13:42:09
+    mailman        21:30:33 21:31:00
+
+All three involved cached continuations with about 3–4K new
+tokens and the last marker in the second 2048-token subchunk.
+Timing alone cannot separate a reset during teardown from a
+cause of the stall. The marker covers several operations.
+Audit ordinary layer-major queue ordering and partial chunks,
+isolate the path and require bounded traced validation and
+fresh driver checks before resuming. Hold the independent
+row-v1 repeat pending the safety check.
+
+#### Isolate ordinary cached PP before resuming the survey
+
+Of 991 saved complete turns through mailman, 38 reused a prefix
+and read 2049 to 4096 tokens successfully. No deterministic
+length-only reproducer. In mailman the kernel reset at monotonic
+1261910.487 preceded the last live CPU sample at 1261911.430.
+The worker still accumulated CPU time. Initial cause unresolved.
+
+G25 source audit (5c9a603db8 build). generate.cpp 12077 drains
+pending swaps before lending. Layer-major prefill.cpp 7613 sets
+the last marker at the start of each subchunk, before the
+per-layer ids/weights download and compute_ready at 7070. The last
+marker therefore also covers lm_experts, its stage-slot copies,
+projections and scatter until another beat. Same in-order queue
+avoids cross-queue slot dependencies. This does not localize a
+particular kernel or prove completion. Isolate the entire path
+including its banks and grouped operations rather than reuse any
+suspect collective. Raising the target subchunk alone fails because
+3092 halves tc if W <= tc. Disable layer-major and BMG expert
+windows before startup for the ordinary survey. generate.cpp
+12226 then takes sp.run for batched segments. T is chunk-bounded,
+tap rows checked against tap_cap, queue/context and allocation
+owner unchanged, prompt chunks outside verify graph replay.
+Require native per-request reports and worker environment.
+Preserve the separate row-v1 controller and all survey limits.
+
+cf94c12507 temporary icpx fixture source 77a9ed789d08,
+114648 bytes 9960fe27161f83738509a9a6d74c250fdc3b6314d12df0668924f74076918b37.
+Trace 21423 bytes, 4 launch and 8 USM copy name occurrences.
+All 3053 integers correct, clean exit. Temporary products expired.
+G25 first model diagnostic dc5a36601d1e read 1665 then 4719,
+generated 8 then 6, both ordinary, no reuse. Failed continuation
+because generated history was missing. 35dd4d6aea af864d2c219a
+one prediction each passed. Second request reused 1665 of 4719,
+ordinary begin 1665 count 3053 chunk 2048, 688 slots refilled.
+Both exited 0, no fresh Xe faults from 12:39:25 through 12:43:34
+UTC Dec 24. Diagnostic only. Review first Harbor result before
+continuing. Separate subsequent timings from layer-major survey.
+
+Balanced repeat plan unchanged after safety closure with merged
+27e196023a helpers. panel_api idle-only configuration is unused
+by row_http. Require closed Harbor trial, no fresh driver faults
+and paused survey before serial measurements. Row-v1 retains its
+independent expert sweep, cold aligned 32K and no cached suffix.
+
+#### Balanced PP RoPE results
+
+3057040a37 on abe8f8e940, bdnk2omh. All 18 fresh summary
+processes passed workload checks. Same fields as Separate PP
+RoPE results. No driver errors. No exclusions or pooling.
+
+    A 17229 31702 17.303521 48.972181 17228978/13459817/3749017 2/2/1 100/59/41 31702051/188132038/796971 1283 22839 1261
+    B 17409.6 31377.4 17.484351 48.829167 17409616/13667644/3736649 3/2/1 83/52/31 31377434/186276203/775860 1183 22808 1279
+    C 17103.9 31504 17.179027 48.650657 17103942/13377626/3713570 2/2/1 102/64/38 31504051/186760717/821162 1341 22847 1279
+    B 17277.2 31557.6 17.353443 48.878223 17277223/13527166/3788449 3/3/0 93/94/0 31557641/187291891/775334 1326 22839 1279
+    C 17251.5 31364.2 17.325438 48.65687 17251505/13366395/3802113 2/1/1 94/4725/0 31364243/186155506/764174 1241 22619 1279
+    A 17091.5 32011.2 17.165683 49.14468 17091537/13308475/3755637 2/1/1 94/59/35 32011240/189886449/819762 1140 22318 1261
+    C 17142 31431.1 17.232762 48.630423 17142010/13304118/3801625 3/2/1 123/4771/0 31431106/186449894/876603 1233 22670 1279
+    A 17077.9 31917 17.157942 49.037551 17077866/13392143/3756195 3/1/1 117/5119/0 31917046/189441182/781473 1295 22715 1261
+    B 17333.2 31500.4 17.412914 48.877146 17333195/13535264/3784316 2/2/1 97/61/36 31500370/186711261/824147 1363 23295 1279
+    C 17135 31396.2 17.218036 48.572179 17134982/13399853/3747010 2/2/0 85/53/33 31396225/186359158/834340 1149 22402 1279
+    B 17245.2 31349.5 17.319879 48.637503 17245164/13491913/3742534 3/2/1 84/53/31 31349546/185884619/879795 1160 22549 1279
+    A 17230.9 31851.9 17.308172 49.127596 17230861/13425729/3757815 2/1/0 84/53/32 31851877/188782320/963520 1291 22848 1261
+    A 17117.7 32021.6 17.191571 49.180508 17117716/13317571/3722625 3/1/1 95/60/36 32021617/189891011/780916 1192 23720 1261
+    C 17205 31337.5 17.27877 48.583841 17204963/13294100/3812719 2/2/1 100/63/38 31337521/185992485/751426 1103 22686 1279
+    B 17357.5 31385.4 17.431054 48.784552 17357462/13545364/3801071 2/2/1 85/53/32 31385385/186260328/769792 1180 22652 1279
+    B 17283.4 31581.1 17.356944 48.905744 17283370/13495852/3732743 2/1/0 91/57/34 31581134/187333635/668567 1361 22905 1279
+    A 17213.3 31795.3 17.290065 49.052364 17213270/13378532/3823158 2/2/1 93/58/36 31795255/188629227/777989 1250 22666 1261
+    C 17158.3 31548.4 17.232822 48.748442 17158298/13362858/3751795 2/1/1 94/59/35 31548396/187135135/800522 1190 22487 1279
+
+C-B PP ms -305.7 -25.7 -191.2 -110.2 -152.5 -125.1, mean
+-151.733. C-A TG -198 -647 -485.9 -455.7 -684.1 -246.9,
+mean -452.933. Both six of six. C-B TG mean -28.333 passes.
+C-A PP -125.1 +160 +64.1 -95.9 +87.3 -55, mean +5.9 ms.
+C-A first text mean +8.317 ms. Both fail. Preserve the two
+component gains. No combined adoption. Mean PP 1909.61,
+1892.23, 1908.95 and TG 65.08, 65.96, 66.02 for A/B/C.
+
+A kept 894 and sent 18027282432 bytes twice, 1124 refilled.
+C kept 1026 and sent 17953216512 twice, 1123 refilled. Bridge
+bytes per sweep rose from 211767296 to 388204544. This changes
+PP access patterns even though total transfer fell 148131840
+bytes. Separate this change from the mapped table and stage.
+Keep bdnk2omh for one attribution series A D C C D A on the
+same summary with D = host plus PP stage, budget 1984 (2018).
+Same work, no observer, minimum 1152 MiB free, stop on any
+fault or mismatched work. Require matching A/D placement and
+transfer totals, same D/C staging. Compare each adjacent
+triple for D-A and C-D PP and TTFT, report TG independently.
+Assign a cost direction only for same-sign pairs and mean
+magnitude above the observed 5.9 ms PP gap. Otherwise leave
+unresolved. No adoption. Retire the candidate after this check.
+
+Ordinary survey 35dd4d6aea make-doom-for-mips reward 0,
+AgentTimeoutError at 900.008 s, total 995.001986 s. 35 requests,
+1357118/1419128 cached, 62010 read in 196507 ms, 37544 generated
+in 745594.3 ms, 18317/24063 accepted. Six reads in 2049..4096.
+All dispatch reports reconciled. No new Xe resets. 22 points in
+36 attempts of 77. Continue with separate ordinary-2048 receipts.
