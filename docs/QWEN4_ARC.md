@@ -48549,3 +48549,21 @@ Harbor job trees and logs once recorded. Ordinary survey task
 model-extraction-relu-logits reward 0 AgentTimeoutError,
 956.755906 s, 45 requests, reused 1422944 of 1438201, PP
 103351.8 ms, generated 47842 in 800170.8 ms, 29163/34821.
+
+#### Decode index tail short-turn plan
+
+All six completed f222c81336 Harbor jobs and logs retired after
+checking durable results and ownership (1602065 file bytes).
+Use the same binary and placement, row_service.py short_time
+with BCS, REPLAY_WIDTH=16384, verify threshold 2048. Fresh
+workers 0/1/1/0. First 1551 summary fixture IDs then two
+cache continuations of all generated IDs plus the same 64
+fixture IDs. Greedy caps 128/256/512 only for this diagnostic.
+Pin first control IDs by digest, finish, drafts and actual reuse
+for each next process. Require same per-turn signatures, no
+layer sweep, same admission floor, release and phase clocks.
+Stop on first fault or mismatch. Compare TG pairs per turn
+including transfers, PP and CPU separately. If both TG pairs
+slow on any turn, hold eager loading there and measure a
+lower-overhead alternative. No Pi score attribution from
+this different prompt or production default from short output.

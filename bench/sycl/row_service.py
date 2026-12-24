@@ -84,6 +84,7 @@ def verify():
     if TAIL is not None or TAIL_MODE is not None:
         check(TAIL and BCS and not QK and not TC and TAIL_MODE in ("0","1","2") and
               ((ARENA=="replay" and REPLAY_WIDTH=="16384") or
+               (ARENA=="short_time" and REPLAY_WIDTH=="16384" and TAIL_MODE!="2") or
                ((ARENA=="long" or (ARENA=="coding" and os.environ.get("STRATA_ROW_CODING")=="session"))
                 and TAIL_MODE!="2" and os.environ.get("STRATA_ROW_LONG_BCS")=="2" and
                 os.environ.get("STRATA_ROW_LONG_BUDGET")=="1984" and
@@ -686,6 +687,33 @@ def short_predictions(session, screen, initial, anchors=None):
     return packet
 
 
+def tail_turns(session, initial):
+    ids = initial[:1551]
+    resume = 0
+    for limit in (128, 256, 512):
+        lines, out = exchange(session.proc, ids, limit, None)
+        log = session.frame()
+        done, = [line.split() for line in lines if line.startswith(b"DONE ")]
+        check(lines[-1].split()==done and int(done[1])==len(out) and
+              int(done[2])==len(ids) and int(done[8])==resume and
+              int(done[14])==len(ids)-resume, "tail turn cache")
+        check((done[5]==b"length" and len(out)==limit) or
+              (done[5]==b"stop" and 0<len(out)<=limit), "tail turn length")
+        check(not re.search(rb"^ROW(SWEEP|UPLOAD|PPARENA) ",log,re.M), "unexpected sweep")
+        tail_report(log, str(limit))
+        clocks = re.findall(rb"^ROWPROCESS (pp|refill|gap|tg) (\d+) (\d+) (\d+) \d+ \d+$",log,re.M)
+        check([v[0] for v in clocks]==[b"pp",b"refill",b"gap",b"tg"] and
+              abs(sum(int(v[1]) for v in clocks[:2])/1000-float(done[3]))<1 and
+              abs(int(clocks[3][1])/1000-float(done[4]))<1, "tail turn clocks")
+        digest = hashlib.sha256(array.array("i",out).tobytes()).hexdigest()
+        print("turn signature",limit,len(ids),resume,len(out),*done[5:8],digest,flush=True)
+        print("turn timing",limit,float(done[3]),float(done[4]),
+              *(int(v[2])+int(v[3]) for v in clocks),flush=True)
+        ids.extend(out)
+        resume = len(ids)-1
+        ids.extend(initial[1551:1615])
+
+
 def short_time(session, arm, initial, bridge):
     outputs = []
     for i, rows in enumerate((1550, 513, 1024, 2048)):
@@ -949,6 +977,10 @@ def run():
                        env=env,input=bytes(packet),check=True,timeout=7200)
         verify()
         print("SHORT TEACHER PASS",flush=True)
+        return
+    if TAIL and ARENA=="short_time":
+        exercise(paths,baseline,initial,root,screen="2048",bridge=True,short_upload=2)
+        print("TAIL TURNS PASS",flush=True)
         return
     if SHORT_BCS:
         previous={}
@@ -1224,6 +1256,9 @@ def exercise(paths, baseline, initial, root, fingerprint=None,screen=None,bridge
                 result=deep_turn(session,initial,*snapshot,bridge)
             elif TEACHER:
                 result=short_predictions(session,screen,initial,anchors)
+            elif TAIL and ARENA=="short_time":
+                check(free>=1152, "tail admission")
+                result=tail_turns(session,initial)
             elif ARENA=="short_time":
                 result=short_time(session,screen,initial,bridge)
             elif screen:
