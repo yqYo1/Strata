@@ -47484,3 +47484,91 @@ Survey resumed. Retain both bridge generations and the 16 shared
 inputs for long PP. Revisit the matched 4096 compute gain from
 d964f4b290 under the current BCS overlap and 1M placement. Check
 actual PLE partitions and loan isolation before speed comparison.
+
+#### Matched long PP subchunks on the 1M worker
+
+Select 2g78elmy as the retained comparison reference after BCS audit,
+HTTP, STOP/reloan, deep restore and Pi coverage. This selection for
+development does not qualify short layer dispatch. Use its own checked
+sweep and executable with the 16 shared inputs. The prior bridge
+executable was checked but never loaded in BCS mode. Remove that
+dependency, then verify admission under lock before retiring ia7jeoky
+after its original 05e4f7efc3 recipe, inputs and final manifest check.
+
+d964f4b290 saved 329 ms summary compute before the extra loan cost.
+Here overlap changes the exposed cost. Build a single comparison worker
+via row_service.py replay, REPLAY_WIDTH=16384, BCS_DIR=2g78elmy,
+no BRIDGE_DIR, STRATA_ROW_TC_BUILD=check then build. Same pinned G25
+toolchain, environment, flags and objects except recompile generate
+and prefill. No header changes. Local changes to the original owned
+matching probe only. Hold the 4096 reservation with 2048 computation
+in the loan control. Match PLE, HC down and router slices to 2048,
+including 2044 at the end of the 32764 layer rows. The prior 1910
+PLE limit was workspace-specific. Verify actual partitions before
+timing. Keep W16384, checkpoints and decode unchanged. Review the
+extra generation after audit failure or the matched comparison.
+
+c9225c2047 passed BCS-only admission and reconstruction under lock.
+Retired all three ia7jeoky files, 168055193 bytes after original
+input, generated source, recipe, manifest and use checks. Retain
+2g78elmy and shared 7fztcr0e. Built wkuiaziz 167437664 bytes SHA256
+e8e6975b1be87e177c8ba0e333594692e4ef657819d60b5ec945888123fe8254.
+Same replay environment, TC_BUILD unset, STRATA_ROW_QK_TEST=1 and
+STRATA_ROW_TC_DIR pointing to wkuiaziz. Independent cold summary
+32769, cache 2, paired QK, GDN2, upload mode 2 and 2018 slots.
+Audit 012 then clean 012210. 0 original, 1 increased workspace,
+2 same workspace with matched 4096 compute. Preserve QK checks,
+full audit readback, all 16 PLE slices, six fields, 30 GDN hashes,
+128 IDs, cold ownership, matching loans and transfers 1/2.
+Stop on first failure. Report 1/0, 2/1 and 2/0, require both PP
+pairs faster for compute and combined to advance PP. Investigate
+any TG loss independently. This short output cannot qualify TG.
+Review the extra build at failure or comparison closure.
+
+Ordinary install-windows-3.11 reward 0 after AgentTimeoutError,
+3721.629607 s. 61 requests, 1656637/1685458 reused, 28821 read in
+137348.1 ms, 288637 generated in 3019368.7 ms, 226493/250153
+accepted. The final request accounts for 230593 generated tokens.
+
+b85b1825d2 stopped before the first engine launch. observe.launch
+sets the pinned baseline subchunk to 2048 explicitly. Require that
+exact value before selecting the arm. Repeat the original protocol
+from the beginning with no other change. Keep wkuiaziz for this retry.
+
+#### Matched BCS subchunk result
+
+ebccdcb02a passed the three audits and completed six clean processes.
+Each arm admitted 2018 slots. Each audit checked two expert readbacks,
+16 PLE calls (15 by 2048 and one 2044), matching six fields and all
+30 GDN hashes. Target 6f122b8c1a897d4b dabdf1d8af8f8734 54ae5c1ddad0dbee
+2b74bc8d49f2bb33 77caa0664e514017 14520,4716. All nine returned
+the original 128 IDs e44d41050f99, 78/151 accepted. Two windows
+16384 and 16380, then four verify rows. Mode 0 kept 894 slots,
+reserved 2137481216 B for 2135854080 B needed, requested 18027282432 B
+per window. Modes 1 and 2 kept 701, reserved 2506291200 B for
+2505075712 B needed, requested 18238629888 B each window. All
+returned the full loan. These counts are requested bytes, not
+measured bus traffic. Fields after arm/mode/25 (BCS2 QSA5) are
+free MiB, prompt ms, generation ms, then four groups of wall/user/sys
+us for PP, refill, gap, TG. Audit 0 has high system CPU. All audits
+are excluded from speed.
+
+    audit025 1234 63112.3 2661.9 63112284 22731630 38652836 5 2 2 93 43 51 2661915 15742710 69529
+    audit125 1236 31890.9 2659.4 31890936 21116929 10799089 6 3 2 129 81 48 2659450 15731957 56965
+    audit225 1202 31911.8 2680.2 31911810 21305988 10592803 4 3 1 92 59 34 2680187 15862857 69003
+    time025 1205 17159.3 2628.8 17159273 15315269 1869615 3 2 1 91 63 28 2628838 15537329 80236
+    time125 1210 17270.6 2660.4 17270593 15403913 1855499 3 2 1 95 67 30 2660373 15721810 64897
+    time225 1213 16989.6 2649.9 16989584 15559420 1474545 2 2 0 103 103 0 2649891 15655749 60365
+    time225 1217 16963.9 2682.8 16963928 15522343 1461820 3 2 1 90 63 27 2682809 15839413 59584
+    time125 1221 17145.7 2607.4 17145712 15411926 1791210 2 2 1 90 63 28 2607406 15392122 100391
+    time025 1224 17238.1 2628.5 17238150 15373931 1805097 3 1 1 93 66 28 2628515 15573496 58621
+
+Cold mean PP 17198.70 / 17208.15 / 16976.75 ms (1905.318 /
+1904.272 / 1930.228 tok/s). Loan alone +111.3 and -92.4 ms,
+compute -281.0 and -181.8 ms, combined -169.7 and -274.2 ms.
+Both PP gates pass. Mean TG 2628.65 / 2633.90 / 2666.35 ms.
+Combined TG +21.1 and +54.3 ms, compute -10.5 and +75.4 ms.
+Do not infer a cause or qualify TG from 128 tokens. Retain wkuiaziz
+alongside the 2g78elmy reference for a matched long-output
+handoff comparison, including scheduler delay if reproducible.
+Preserve the independent PP improvement. No default change.
