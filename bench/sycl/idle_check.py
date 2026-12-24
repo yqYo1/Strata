@@ -98,7 +98,7 @@ def main():
         source=request().replace(b"GEN 8 ",b"GEN 4096 ",1)
         check(hashlib.sha256(source).hexdigest()=="a3cf5ae81cdad1e37b79b2919d5f847c1a79d8054551ba2b47d51ff9d552bf88","source")
         ids=source.splitlines()[0].split()[-1].split(b",")
-        wire=b"".join(b"GEN 8 temperature=0 "+b",".join(ids[:n])+b"\n" for n in (1665,4719))+b"QUIT\n"
+        wire=b"".join(b"GEN 1 temperature=0 "+b",".join(ids[:n])+b"\n" for n in (1665,4719))+b"QUIT\n"
         print(rev,hashlib.sha256(wire).hexdigest(),flush=True)
         check(digest(Path(cfg["exe"]))=="5c9a603db8634e2b93b137be4bb4f51dff6a2abd85e30fdaad3af897cb19cbf0","G25")
         out,trace=bounded([cfg["exe"],"--serve",*args,"--kv-resident","20480"],child,wire,300)
@@ -108,9 +108,9 @@ def main():
         check(len(done)==len(reports)==2 and b"ERR " not in out,"requests")
         for n,line,report in zip((1665,4719),done,reports):
             f=line.split()
-            check(int(f[1])==8 and int(f[2])==n and int(f[8])+int(f[14])==n
-                  and (int(f[8])==0 if n==1665 else 2048<int(f[14])<=4096)
-                  and b"route=ordinary width=0" in report,"continuation")
+            check(int(f[1])==1 and int(f[2])==n and int(f[8])+int(f[14])==n
+                  and (int(f[8])==0 if n==1665 else int(f[8])==1665 and int(f[14])==3054)
+                  and b"route=ordinary width=0" in report and (n==1665 or b"begin=1665 count=3053 " in report),"continuation")
 
 
 if __name__=="__main__":
