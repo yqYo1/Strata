@@ -48016,3 +48016,24 @@ No adoption. Retire /tmp/strata-row-rope-gqh4dq34 (layer.cpp,
 layer.o, strata, hashes in 1486cc7baf row_http.py ROPE_PRODUCTS)
 before building a replacement with separate PP table staging.
 Keep 2g78elmy and 7fztcr0e as fallback and dependencies.
+
+Removed gqh4dq34 (167872962 bytes) under lock after checking
+the 6a75bd8c86 renderer and source, product hashes, and BCS and
+shared inputs. Ordinary log-summary-date-ranges reward 1 in
+82.713787 s, 4 requests, 8151/10885 reused, 2734 fresh in
+12288.4 ms, 990 generated in 14660 ms, 718/869 accepted. 22/34.
+
+#### Separate PP RoPE table
+
+B-A cost +214 ms PP. Test a PP launch-thread view of the
+original angles copied once into temporary device memory for
+text layer-major segments ending within 65536 positions.
+At 32765 copy 8387840 bytes. Keep the generic mapped table
+for deeper reads, vision and TG. No changes to the session
+registry or headers. Release after the PP queue guard drains.
+Build one replacement via ROW_ROPE_BUILD=stage with the same
+G25 and BCS inputs. Own code in rope_stage.py. Recompile
+layer.cpp, native_rope.dp.cpp and prefill.cpp, retain 2g78elmy
+and 7fztcr0e. Pin products before ABC comparisons (A original,
+B mapped 2149, C B with PP staging). Review after screen or
+fault.
