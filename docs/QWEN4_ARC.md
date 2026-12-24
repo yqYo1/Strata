@@ -48362,3 +48362,309 @@ Using mean gross gain per active window and fill plus
 clear gives rough break-even 311 active windows here vs
 177 on summary. Neither extrapolation sets a policy.
 Keep 74adke1p for the combined Pi cost diagnostic.
+
+#### Decode index tail Pi transfer diagnostic
+
+Use the same d670ad80c9 binary and 1984 budget (2018 actual),
+BCS 2, GDN 2, QSA 5, 16384 and 1M. Run one 0 then one 1
+coding session, separate cold servers, each reusing automatic
+cache across the standard three Pi tasks with the same 262144
+and 131072 budgets. Require all existing API, process, score
+collection and dispatch checks plus one ROWTAIL per native GEN.
+Check synthetic multiple passes, accepted EOS and invalid records
+before launch. Stop on infrastructure, state or accounting failure.
+Record each reward, timing, CPU, cache and drafts plus activated
+passes, fill and clear costs and windows by length. Compare output
+work before interpreting time. Different trajectories preclude
+a paired speed claim. This is a transfer diagnostic only. Retain
+the binary for a matched short-turn follow-up if any active pass
+is shorter than 177 active windows or score falls, otherwise
+review the PP and handoff controls next. Retire raw jobs after
+preserving the compact results.
+
+#### Decode index tail Pi diagnostic results
+
+f222c81336 with d670ad80c9. Synthetic two-pass matched EOS
+and six negative cases passed. Both HTTP runs passed accounting,
+including one GEN per request. In task order, rewards, seconds,
+tool calls, no infrastructure exceptions
+
+    0 1/1/1 315.747843/89.958750/171.794439 9/2/4
+    1 0/1/1 137.948290/108.450400/344.303080 5/3/12
+
+Task, requests, input, reused, read, PP ms, output, TG ms,
+accepted/offered, PP and TG rates, reuse and acceptance percent,
+CPU us PP/refill/gap/TG. Following rows give active window
+range inclusive, passes, native TG ms, windows, active, bytes,
+extra groups, fill us and clear us. Last band aggregates active.
+
+    0
+    cancel-async-tasks 10 107637 100377 7260 68301.0 11257 150126.8 6875/10553 106.294 74.983 93.26 65.15 403663242/30/643/889457719
+    log-summary-date-ranges 3 11903 7057 4846 25478.0 919 12183 700/957 190.203 75.433 59.29 73.15 129978067/11/116/70990525
+    regex-log 5 26472 24091 2381 24196.4 5756 77708.2 3830/5413 98.403 74.072 91.01 70.76 142206075/13/356/455344846
+    combined 18 146012 131525 14487 117975.4 17932 240018 11405/16923 122.797 74.711 90.08 67.39 675847384/54/1115/1415793090
+    0 0 18 240020 6541 0 0 0 0 0
+    1
+    cancel-async-tasks 6 16921 14737 2184 20073.4 2314 33372.8 1583/2302 108.801 69.338 87.09 68.77 117373374/21/139/189463948
+    log-summary-date-ranges 4 13944 10011 3933 42135.1 998 14366.1 726/990 93.343 69.469 71.79 73.33 248880693/12/174/80162015
+    regex-log 13 205841 201913 3928 36443.2 18749 239262 12669/17714 107.784 78.362 98.09 71.52 213707732/39/5009/1384302246
+    combined 23 236706 226661 10045 98651.7 22061 287000.9 14978/21006 101.823 76.867 95.76 71.30 579961799/72/5322/1653928209
+    0 0 0 0 0 0 0 0 0 0
+    1 176 19 94467 1847 1543 21804400640 40569 3573502 35524
+    177 310 2 20827 482 450 2296152064 8590 364484 3552
+    311 99999 2 171705 4773 4741 2291695616 58427 386780 3555
+    1 99999 23 286999 7102 6734 26392248320 107586 4324766 42631
+
+Arm 0 ran a 2851-row paired PP window, arm 1 none.
+The first cancellation task failed only above max concurrency
+(0 of 2 cleanup lines, 5/6 passed). Identical user text and
+1551 tokens but no common first reasoning character. Each arm
+disables extra placement for 16 windows. Rendered inputs and
+sampling were not pinned equal. No attribution of score loss or
+speed to placement. A fixed greedy short response replay is
+required before a deployment decision. In 19/23 active passes
+below 177 windows of use, fill and clear alone consumed 3.609 s
+of 94.467 s. Keep 74adke1p for this follow-up. Retire the six
+Harbor job trees and logs once recorded. Ordinary survey task
+model-extraction-relu-logits reward 0 AgentTimeoutError,
+956.755906 s, 45 requests, reused 1422944 of 1438201, PP
+103351.8 ms, generated 47842 in 800170.8 ms, 29163/34821.
+
+#### Decode index tail short-turn plan
+
+All six completed f222c81336 Harbor jobs and logs retired after
+checking durable results and ownership (1602065 file bytes).
+Use the same binary and placement, row_service.py short_time
+with BCS, REPLAY_WIDTH=16384, verify threshold 2048. Fresh
+workers 0/1/1/0. First 1551 summary fixture IDs then two
+cache continuations of all generated IDs plus the same 64
+fixture IDs. Greedy caps 128/256/512 only for this diagnostic.
+Pin first control IDs by digest, finish, drafts and actual reuse
+for each next process. Require same per-turn signatures, no
+layer sweep, same admission floor, release and phase clocks.
+Stop on first fault or mismatch. Compare TG pairs per turn
+including transfers, PP and CPU separately. If both TG pairs
+slow on any turn, hold eager loading there and measure a
+lower-overhead alternative. No Pi score attribution from
+this different prompt or production default from short output.
+
+#### Decode index tail short-turn results
+
+a0508dc03b on d670ad80c9. All four admitted with 1227 MiB free.
+Output caps did not bind. Each stopped early with the same IDs,
+drafts and cache positions. First turn ended after one token so
+it checks disabled placement only. Signatures then 0110 timings
+(cap, PP and TG ms, PP/refill/gap/TG CPU us) in execution order
+
+    turn signature 128 1551 0 1 b'stop' b'0' b'0' 19d4fed54ce56ffde6ed7821add93245af560cc26af49557c9ffa61cc92b95c2
+    turn signature 256 1616 1551 39 b'stop' b'14' b'35' 1cb6dbe56afa6232d46dfb2bb13819267bea919a49d077bc722bdf9e74af391a
+    turn signature 512 1719 1654 60 b'stop' b'29' b'66' a9a053d41581a174760e00fa3059396e42ae0cbd48261757711308728f99aafe
+    turn timing 128 16688.0 43.8 98907823 3 12 259820
+    turn timing 256 656.6 1092.1 3909369 2 9 6463488
+    turn timing 512 811.3 1469.6 4693301 3 11 8759314
+    turn timing 128 16754.5 45.3 99129192 3 9 257934
+    turn timing 256 653.2 1343.6 3890902 2 9 6887427
+    turn timing 512 664.7 1862.6 3965463 2 10 9894073
+    turn timing 128 16696.2 53.9 99036336 3 12 288621
+    turn timing 256 664.5 1276.1 3958225 2 10 6688526
+    turn timing 512 771.0 1594.5 4565378 1 10 8637488
+    turn timing 128 16727.8 50.1 99043676 3 15 265265
+    turn timing 256 664.1 1176.4 3962216 4 10 6945149
+    turn timing 512 667.8 1507.3 3977499 2 12 8975763
+
+Mode 1 active records (mode, windows, active, bytes, extra groups,
+cutoff, fill us, clear us). Mode 0 used zero, same 1/25/31 windows.
+
+    index tail 256 b'1 25 9 1144537088 373 130048 221717 1775'
+    index tail 512 b'1 31 15 1145847808 379 130048 187758 1780'
+    index tail 256 b'1 25 9 1144537088 373 130048 181629 1778'
+    index tail 512 b'1 31 15 1145847808 379 130048 181916 1785'
+
+TG penalties 251.5/99.7 ms for 39 tokens and 393.0/87.2 ms for
+60. Reject eager upload here. Retain 2g78elmy as validated PP
+reference including its original TG and 7fztcr0e dependencies.
+Retire 74adke1p after matching original recipe and products.
+Next test a TG-only incremental Level Zero copy list on the same
+short and long controls. Ordinary modernize-scientific-stack
+reward 1, 104.313304 s, 5 requests, 13661/16940 reused,
+10965 ms PP, 1362 output in 22691.6 ms, 921/1165 accepted.
+
+#### Incremental decode transfer plan
+
+Under lock d670ad80c9 sources, generator, recipe, five products
+and active consumers checked. Removed 74adke1p (171543789 B).
+Keep 2g78elmy and dependent 7fztcr0e. Build one replacement
+with the original recipe plus our include fallback for the
+previously validated native copy list, both affected TUs.
+No shared class edits outside the two generated trial TUs.
+Pin before use. Compare modes on one binary. Same 1M cold
+summary, placement, process accounting and short-turn fixture.
+
+0 off, 1 full SYCL, 5 full BCS synchronous, 4 BCS synchronous
+four per window with visibility delayed one window, 3 same
+with copy overlapping verification, 2 mode 3 with forced cutoff
+32848 for replay. Batches use fixed disjoint positions. Both
+incremental modes publish identical groups only after a drain.
+The last batch is checked then cleared even on cancellation.
+Fill timing measures exposed host work and waits. Release includes
+last drain. Account both in TG. Record actual traffic. No PP edits.
+
+First replay 0/2/3/4/5/1 with copy audit, cancellation, recovery,
+state and IDs as d670ad80c9 plus sent==published at release and
+partial batch counts. Stop on any fault. Then short 0154334510,
+require exact a0508dc03b signatures and same limits. Compare
+0:1:5:4:3 per turn, including 0:3 and 1:3. Advance to cold
+summary in the same order if 3 cuts uploaded bytes and aggregate
+TG time on the two active turns in both pairs vs 1. Assess each
+unit separately. For long responses require both TG and client
+pairs faster vs off, compare vs eager, and keep PP and TTFT
+separate. Review for shorter warm turns and held-out Japanese,
+no defaults. Retire trial on failure after preserving evidence.
+
+#### Incremental decode transfer results
+
+ca0fbf550f, pinned ccd5b02c5d, vf1jdq0w 167442600 bytes
+93b3d27f699397358bffabd934412503bf6aa739be2dfa2bcb90c77ac63ef905.
+All six replay modes passed initial IDs, byte checks, cancellation
+and recovery to 0cab92d1, first target 6f122b8c and restored
+761950b2. Initial active/bytes/groups by mode, no transfer
+on the ten-window continuation
+
+    index tail initial b'0 50 0 0 0 130048 0 0'
+    index tail initial b'2 50 12 99803136 11 32848 40477 2850'
+    index tail initial b'3 50 33 259833856 123 130048 86343 3998'
+    index tail initial b'4 50 33 259833856 123 130048 126247 3590'
+    index tail initial b'5 50 34 1146634240 1671 130048 502370 1780'
+    index tail initial b'1 50 34 1146634240 1671 130048 512161 1768'
+
+All ten short workers matched all a0508dc03b signatures.
+1227 MiB free. In track order mode then three groups of
+PP ms, TG ms, PP CPU us, TG CPU us, exposed fill and clear us.
+Last column sums TG ms for the two continuations.
+
+    0 16611.1 57.8 98442779 288289 0 0 785.5 1141.6 4507584 6752704 0 0 735.2 1488.1 4302303 8834580 0 0 2629.7
+    1 16784.3 45 99144115 265660 0 0 673.9 1284 4007494 6770477 181606 1774 747.4 1600.3 4393493 8670366 181837 1833 2884.3
+    5 16846.6 60.4 99533057 311188 0 0 694.7 1261.4 4078051 6622853 182316 1783 762.2 1637.3 4485781 8876365 181823 1824 2898.7
+    4 16664.4 56.4 98704155 283342 0 0 693.8 1119.4 4116954 6632075 12860 178 781 1456.1 4561816 8671708 19811 246 2575.5
+    3 16746.9 43.7 99217035 254019 0 0 655 1146.9 3900135 6768156 1877 189 727.5 1464.5 4284926 8720577 1456 244 2611.4
+    3 16703.1 44.3 98945726 257708 0 0 670 1219.2 3988420 7152658 2527 186 665.2 1540.4 3960767 9151396 1531 245 2759.6
+    4 16758.2 55.9 99135081 286428 0 0 705 1109.3 4136471 6589169 12503 177 790.1 1475.7 4595488 8778119 19902 243 2585
+    5 16780 43.8 99305662 259403 0 0 658.6 1318.7 3926860 6902930 182356 1797 779.5 1661 4547818 8990086 181843 1780 2979.7
+    1 16608.2 42.6 98247034 254590 0 0 736.2 1375.3 4344974 6985670 181670 1777 666.7 1714.4 3963808 9268383 181889 1774 3089.7
+    0 16657.2 53.9 98603113 279274 0 0 745.1 1082.5 4380043 6433947 0 0 680 1505.5 4041559 8913223 0 0 2588
+
+Short 1/5 transferred 1144537088 and 1145847808 B for 373/379
+groups. 4/3 used 67723264 and 114532352 B for zero groups.
+Mode 3 vs 1 -272.9/-330.1 ms, passes screen. 5 vs 1 mixed,
+4 vs 5 faster both, 3 vs 4 slower both despite lower exposed
+wait. 3 vs 0 -18.3/+171.6 ms. No short gain established.
+Avoid early placement on such short continuations.
+
+Cold HTTP summary 32769 fresh, 2075 output, 1170/1917 accepted,
+both digests as before, 906 windows, same columns as d670ad80c9.
+All PP uploads 2x18027282432 B. Tail records in same order.
+
+    0 17115.4 32039.3 17.189627 49.196066 17115374/13340547/3732946 2/1/1 84/56/29 32039345/189582125/1043466 1290 25563 1227
+    1 17147.2 31786.4 17.219743 48.973441 17147237/13338304/3817029 4/3/1 96/63/33 31786353/183935171/864417 1219 26829 1227
+    5 17046.2 31141.8 17.120389 48.229576 17046207/13227475/3845196 2/2/1 84/55/29 31141753/183648365/933780 1349 24044 1227
+    4 17172 31428.9 17.247993 48.641653 17172035/13347321/3826409 2/1/1 87/58/30 31428918/186296098/989581 1164 24423 1227
+    3 17144.7 31301.4 17.217631 48.486042 17144653/13268303/3841174 4/3/2 94/62/32 31301419/185607389/872524 1321 24557 1227
+    3 17064.7 31259.3 17.140208 48.366681 17064721/13322675/3726727 2/2/1 86/57/30 31259284/185133959/909802 1246 23938 1227
+    4 17121.2 32377.5 17.196409 49.540884 17121178/13329027/3784414 2/1/1 86/57/30 32377459/187593528/908943 1377 27030 1227
+    5 17151.2 31364.8 17.228931 48.560629 17151173/13274306/3825015 3/1/1 85/56/30 31364828/184676033/924419 1396 24524 1227
+    1 17155.4 31262.6 17.230298 48.460111 17155387/13258111/3772448 2/1/1 88/5087/0 31262625/183950296/1028130 1406 24031 1227
+    0 17281.6 31819.9 17.355628 49.142727 17281624/13427130/3775344 4/2/1 99/5098/0 31819931/188605215/990927 1337 24194 1227
+    index tail long b'0 906 0 0 0 130048 0 0'
+    index tail long b'1 906 890 1147420672 17792 130048 182114 1797'
+    index tail long b'5 906 890 1147420672 17792 130048 182324 1782'
+    index tail long b'4 906 889 1147420672 14258 130048 207554 1786'
+    index tail long b'3 906 889 1147420672 14258 130048 10250 1782'
+    index tail long b'3 906 889 1147420672 14258 130048 10000 1787'
+    index tail long b'4 906 889 1147420672 14258 130048 208996 1788'
+    index tail long b'5 906 890 1147420672 17792 130048 182268 1788'
+    index tail long b'1 906 890 1147420672 17792 130048 220114 1779'
+    index tail long b'0 906 0 0 0 130048 0 0'
+
+3 vs 0 TG -737.9/-560.6 ms, client -710.024/-776.046 ms,
+64.987 to 66.336 tok/s. Both pairs pass. PP +29.3/-216.9 ms
+and first text +28.004/-215.420 ms unresolved. 1 vs 0 faster,
+5 vs 1 mixed, 4 vs 5 slower both. 3 vs 4 faster both but second
+4 took 32377.5 ms. 3 vs 1 -485.0/-3.3 ms. No repeatable
+advantage over 5. 3 vs 4 host submission plus drain reduced
+by ~198 ms, not a measure of bus bandwidth. Both incremental
+modes lost 3534 extra groups from later visibility.
+
+Keep vf1jdq0w for Japanese held-out 3/0/0/3 with identical
+settings and scope. Require original 2246, 608, 1224/2002,
+hashes and admission >=1152 MiB. Both TG and client pairs
+must improve, assess PP and TTFT separately, stop on fault.
+No adoption until short-turn, PP and deep coverage resolved.
+
+#### Incremental Japanese hold and token diagnosis
+
+c6e6f0e3b9, first arm 3 failed. No other speed arms run.
+32769 cold 0 reused PP 17168.6 ms first text 17.247282 s
+client 55.721108 s TG 38507.6 ms 2538 output 610 reasoning
+1318/2296 accepted. CPU us PP 13355753/3747342 TG
+227717124/1330348. Thought and answer hashes
+db93736957edee13aeb24d1080e248a2d0d98aeed536b422132ea5bbd9c3b2c9
+035c03f4ad2b870546338a70a1cbc939041b50f1ccf6ca4a0e914766847081d2.
+No throughput inference. The control is not a correctness oracle.
+
+Keep vf1jdq0w. Diagnostic only, STRATA_ROW_TAIL_TRACE=1
+on this Japanese fixture, same settings, mode 0/4/3/3/4/0,
+fresh each. Collect existing engine T records in the temporary
+HTTP service. Check accounting, limits and transfers, print
+the original quality verdict even for mismatch, never emit
+HTTP PASS. Stop on execution or accounting fault. Compare exact
+prefix length, first different ID and end hashes to distinguish
+placement from concurrent DMA vs intermittent divergence.
+With identical selections 4 and 3 differ by drain timing only.
+Do not qualify any speed or default from this trace.
+
+#### Japanese ID diagnostic and observer-free server plan
+
+345c47db45 completed 0/4/3/3/4/0. Every one of 2246 IDs
+identical across all six. All original reference checks match,
+including 1224/2002 and 608. Both incremental modes used
+1006 of 1023 windows and 11652 extra groups, 1146634240 B.
+Does not explain the earlier 2538. No speed claim.
+
+Next STRATA_ROW_TAIL_TRACE=client with the original temporary
+server (f49bc9ce6b36dd581e5dbaceab467d0d62df9b8718eaf8dc6b340bd1abbd1419).
+Collect 16-byte block digests of received reasoning only after
+response for prefix localization. Keep HTTP checks, same binary
+and setup, 0/3/4/4/3/0 twice. Account for every drift, stop
+on execution or accounting fault. If none, hold as intermittent,
+do not claim a causal fix. No reclassification of original failure.
+
+#### Japanese client diagnosis and disposition
+
+bcec308643, both 034430 passes completed on the original
+f49bc9ce6b server. All 12 met the original hashes, length,
+draft and API accounting checks. No differing received block.
+Each 3/4 used 1146634240 B and 1006 of 1023 windows, 11652
+extra groups except the first 3 with 11642. Hits are placement
+sensitive even for equal output. The prior 2538-token failure
+remains unexplained. No attribution to rounding or copy races.
+Do not enable the trial by default. Keep vf1jdq0w only for
+a forced-prefix placement and overlap audit before replacement.
+The static tail-swaps-33 suggestion needs explicit lifetime and
+publication, treatment of submitted but invisible slots and
+a pre-clear overlap counter. Retain normal usage history.
+For layer-major cold 32769, resolve counters apply to TG
+including the first window. Verify-PP or cache reuse needs
+separate phase deltas. Counts do not measure bus traffic.
+
+f3a5336bb2 ordinary mteb-leaderboard reward 0, AgentTimeoutError,
+3787.755378 s overall. Official result SHA256
+0ce5b349550fd12744aa096b95a46d3619070bac8837c8f6869828b57e9ba0ec.
+Partial telemetry only. All 267 completed requests matched
+effective input lengths, 39984102 of 40215819 reused, 231717 read,
+1024396.1 ms PP, 111378 generated in 1918906.4 ms, 80797/94169.
+Request 268 still reading 253531 tokens with zero reused when
+Harbor finished, causing the non-idle guard to stop the queue.
+Host CPU activity does not exclude a device stall. No new Xe
+reset observed. Score kept separately from performance and no
+retry. The partial receipt and official result were checked
+before resuming with mteb-retrieve. 25 points in 42 attempts.
