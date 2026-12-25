@@ -49927,3 +49927,27 @@ plan and gates with H excluded, A/C/G only per domain, 144 LP
 rows, 12 C/G prefixes plus prior aggregate reproduction. Stop on
 any mismatch. Retain probe for this trial then review. No change
 to the 2g78elmy fallback or survey.
+
+09aed901d2 executed all 144 requests and both 40-layer references.
+Failed reproduction. BF16, GGUF and A pooled results matched, as
+did all twelve C/G anchors. C diverged in Japanese (KL 0.1037865
+vs 0.1025002, English and Python matched at recorded resolution).
+Comparing all 48 Japanese native LP digests to fd27ab02ff across
+A/C/G, only C at 1408 changed (374ba197e758 to 86dc1761011b,
+same ID 5205). The failure-only diagnostic relink and independent
+process are confounded. No attribution to rounding or transfers.
+
+    domain arm KL KL95 JS top1 top5 NLL PPL
+    all C 0.0484062 0.1958088 0.0110761 41/48 48/48 2.1049467 8.2066659
+    all G 0.0607880 0.2702500 0.0138705 42/48 48/48 2.1476906 8.5650552
+    ja G 0.1306058 0.3647811 0.0295147 11/16 16/16 4.8890629 132.8290464
+    en G 0.0274894 0.0909183 0.0069205 15/16 16/16 1.1539373 3.1706522
+    py G 0.0242689 0.1220298 0.0051763 16/16 16/16 0.4000715 1.4919313
+
+G restored the English 1536 teacher match and missed Japanese
+1536. G failed GGUF KL95 and A KL, JS and top1. C passed GGUF
+and failed A top1. These are diagnostic outcomes only. The 48
+nested positions are not independent. No default or speed trial.
+Keep 5j5jva7d for the next 1408 same-binary replay with and
+without BCS, then review. Preserve 2g78elmy control and 7fztcr0e
+dependencies. H remains blocked on intermittent invalid routing.
