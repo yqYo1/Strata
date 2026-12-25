@@ -21,10 +21,10 @@ void compare(sycl::queue& q, const Tile* src, const std::uint16_t* ref,
     constexpr int n = T * 8192;
     auto sweep = [&](int mode) {
         for (int i = 0; i < matrices; ++i) {
-            if (mode == 3) up<T, true, true>(q, src + i * tiles, nullptr, x, y + n * i);
-            else if (mode == 2) up<T, false, true>(q, nullptr, ref + i * elements, x, y + n * i);
-            else if (mode == 1) up<T, true, false>(q, src + i * tiles, nullptr, x, y + n * i);
-            else up<T, false, false>(q, nullptr, ref + i * elements, x, y + n * i);
+            if (mode == 3) split_up<T, true>(q, src + i * tiles, nullptr, x, y + n * i);
+            else if (mode == 2) split_up<T, false>(q, nullptr, ref + i * elements, x, y + n * i);
+            else if (mode == 1) up<T, true>(q, src + i * tiles, nullptr, x, y + n * i);
+            else up<T, false>(q, nullptr, ref + i * elements, x, y + n * i);
         }
     };
     std::vector<float> a(n * matrices), b(a.size());

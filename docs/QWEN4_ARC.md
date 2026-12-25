@@ -50343,3 +50343,14 @@ more work-items per 16 rows.
 Retire /tmp/strata-row-hc-hecxqvwv/component after source
 and product review. 977152 bytes, SHA256
 675a479a590215a828ac566a03452268ff60b3627ac0bc26abece7e61a2c21cf.
+
+Retired hecxqvwv after matching inputs. Repeat up factorial
+protocol with default registers throughout and modes 2/3
+now split BF16/Q8. At 512 work-items per projection in 0/1,
+more parallelism may hide the cost of the dependent FMA
+chains. Use 2048 work-items, four per 16 rows, same add
+tree, 512/1024 B shared per group for T2/4, one barrier
+before lane-specific final sums. Extra scale reads, changed
+load granularity and synchronization are inherent in the
+four-way K split. Same 0132 2301 3210 1023, same gates,
+test split vs default and format within schedule separately.
