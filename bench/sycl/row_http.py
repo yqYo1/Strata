@@ -1,5 +1,6 @@
 """Loopback row-v1 budget and cache checks on the isolated G25 service."""
 import fcntl
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -29,6 +30,7 @@ PYTHON = Path.home()/".local/share/strata-sycl/venv/bin/python"
 
 CODING=service.ARENA=="coding"
 TAIL_TRACE=os.environ.get("STRATA_ROW_TAIL_TRACE")
+RANK=os.environ.get("STRATA_ROW_TAIL_RANK")
 PLAN=os.environ.get("STRATA_ROW_CODING")
 LONG=service.ARENA=="long"
 ARM=os.environ.get("STRATA_ROW_LONG_ARM")
@@ -50,6 +52,10 @@ ROPE_PRODUCTS={"layer.cpp":[123946,"416d678c27a05376dd4225fda79f4ec18495b22d952f
 
 
 def verify():
+    if RANK is not None:
+        check(RANK=="1" and LONG and service.TAIL and service.TAIL_MODE in ("6","8","9")
+              and BUDGET=="1984" and QK_MASK=="5" and not (TAIL_TRACE or DECODE or HANDOFF),
+              "tail rank diagnostic scope")
     if REACH is not None:
         check(REACH in ("0","1") and LONG and service.TAIL and service.TAIL_MODE=="6"
               and DECODE=="1" and QK_MASK=="5" and TASK=="summary","layer wait scope")
@@ -115,6 +121,58 @@ def verify():
         row_coding.tasks(PLAN,check)
     check(digest(PYTHON)=="6aadb2fdb67d93edade833a074619e6be6b060d25ef47b0cebb6f0aa952bd410","Python")
     check(digest(STATE/"serve.json")=="d1072d5d8ce7fe4cdf54acd9a44103e1ddcf2a2ab18ed7dbb5b317ca8f71a8da","config")
+
+
+def rank_report(data):
+    """Count distinct expert requests on the same suffix, independently of elapsed time."""
+    from row_pp.residency import ColdProfile, stride
+    profile = ColdProfile(SOURCE/"terminal/data/qwen4_strp_ranks.bin")
+    order = [256*l+e for l,e in profile.ranks]
+    snapshots = re.findall(rb"^ROWMAIN (\d+) ([01]+)$",data,re.M)
+    check([int(n) for n,_ in snapshots]==[1,17,65] and
+          all(len(s)==10240 and s.count(b"1")==2018 for _,s in snapshots),"main snapshots")
+    initial,early,late = [{i for i,x in enumerate(s) if x==49} for _,s in snapshots]
+    check(initial==set(order[:2018]),"initial profile")
+    mode = service.TAIL_MODE
+    start = 17 if mode=="6" else 65
+    current = early if start==17 else late
+    excluded = current | initial if mode=="9" else current
+    picks, = re.findall(rb"^ROWPICKS (.+)$",data,re.M)
+    ids = list(map(int,picks.split()))
+    check(ids==[x for x in order if x not in excluded][:600],"tail rank order")
+    selected = set(ids)
+    check(not selected & late,"unexpected promotion into main cache")
+    tail, = re.findall(rb"^ROWTAIL (.+)$",data,re.M)
+    _,windows,_,size,hits,*_ = map(int,tail.split())
+    check(sum(stride(i//256) for i in ids)==size,"transfer size")
+    routes = re.findall(rb"^Q4 routes (.+)$",data,re.M)
+    check(len(routes)==windows*40,"decode coverage")
+    digest = hashlib.sha256()
+    pool = requested = before = recaptured = other = 0
+    used = set()
+    for j,row in enumerate(routes):
+        w,l = j//40+1,j%40
+        layer,width,*entries = row.split()
+        codes = [int(v,16) for v in entries]
+        check(int(layer)==l and 1<=int(width)<=8 and len(codes)==int(width)*8 and
+              all(0<=v<512 for v in codes),"decode routes")
+        digest.update(bytes([int(width),*(v & 255 for v in codes)]))
+        if w<start:
+            continue
+        cpu = {256*l+v for v in codes if v<256}
+        check(not cpu & selected,"tail miss")
+        found = {256*l+(v & 255) for v in codes} & selected
+        if w<65:
+            before += len(found)
+        else:
+            recaptured += len(found & initial)
+            other += len(found - initial)
+            pool += len(cpu)
+            requested += len(cpu)*stride(l)
+            used.update(found)
+    check(before+recaptured+other==hits,"tail hit reconciliation")
+    print("rank audit",mode,digest.hexdigest(),len(initial-current),len(selected & initial),
+          before,recaptured,other,len(used),pool,requested,flush=True)
 
 
 def setup(tmp, key):
@@ -190,6 +248,8 @@ def setup(tmp, key):
                  "STRATA_STATE_HASH_GDN","STRATA_TRACE","STRATA_QWEN4_DECODE_WINDOWS",
                  "UR_ENABLE_LAYERS","STRATA_DOORBELL_CHECK"):
         del child[name]
+    if RANK:
+        child.update(STRATA_ROW_TAIL_RANK="1",STRATA_QWEN4_DECODE_ROUTES="1")
     if TAIL_TRACE=="forced":
         from row_tg.placement_audit import prepare
         prepare(tmp,child,check)
@@ -465,6 +525,8 @@ def run():
                         service.qk_report(data,int(QK_MASK),tail=16381,sent=sent,
                                           bcs=int(BCS_MODE) if service.BCS else None)
                     row_long.reconcile(data,row,check)
+                    if RANK:
+                        rank_report(data)
                     if TAIL_TRACE=="forced":
                         from row_tg.placement_audit import report
                         report(tmp,data,service.TAIL_MODE,SOURCE,check)

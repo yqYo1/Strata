@@ -49683,3 +49683,32 @@ Retired all nine 3gaxo6ii products (173329275 bytes) under lock
 after checking the committed recipe, rendered files and product
 hashes against 86af33c48b and c34fdb8f7b. Evidence is retained
 at 97290d36ae on feature/sycl.
+
+##### Initial-owner exclusion at delayed fill
+
+Test the 31462/20290 hit shortfall. Mode 9 changes only mode 8
+selection at window 65. Skip any expert in the actual main table at
+the first verification window, retaining prior rank order among
+remaining nonresidents. This does not exclude experts promoted and
+evicted entirely within the first 64 windows or guarantee future
+promotion. Independent local implementation using G25 host_res and
+native route encoding. Advisor #42 suggested testing recapture.
+No external source imported.
+
+Rebuild the four units with the prior recipe. Use the previous
+1M cold configuration, BCS2, no split selector, same cache and
+workloads. Retain for the following comparisons only. First require
+mode 9 replay matching 97290d36ae's 256 IDs, draft totals, initial
+and restored state, transfers, STOP and subsequent owner checks.
+For each of summary and Japanese run diagnostic 6/8/9 with
+STRATA_ROW_TAIL_RANK=1, verifying identical routed IDs and widths,
+actual main ownership at windows 1/17/65, all selected IDs and
+bytes against profile and runtime hit totals. Separate hits before
+65 from common suffix hits on initial owners and other experts.
+Compare suffix CPU jobs and requested weights. Only if 9 increases
+suffix hits and reduces CPU requested bytes vs 8 on both tasks,
+time fresh 6/8/9/9/8/6 HTTP per task without route logging. Require
+both orders faster TG and client vs 8, no consistent regression
+vs 6 and mean PP within 1% or better. Stop on error, fault,
+numerical or guard failure. No adoption before independent short
+and Pi validation and resolution of PP placement effects.

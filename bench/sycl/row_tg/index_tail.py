@@ -27,7 +27,7 @@ START = r'''
             row_tg::Tail extra_cache;
             const char* tail_mode = std::getenv("STRATA_ROW_TG_TAIL");
             if (!tail_mode || !*tail_mode || tail_mode[1] ||
-                *tail_mode<'0' || *tail_mode>'8' ||
+                *tail_mode<'0' || *tail_mode>'9' ||
                 (*tail_mode>='6' && (o.adapt_async || ajob || sycl_mirror_adapt())) ||
                 !row_policy.automatic || !row_engine::active() || multi_gpu || piped ||
                 srcp!=&arena_src || !d_res || host_res.size()!=40*256 ||
@@ -42,7 +42,11 @@ START = r'''
             namespace tg_copy = strata::sycl_backend::native_copy;
             std::unique_ptr<tg_copy::NativeCopyList> transfers;
             // Count completed verification windows independently for each request.
-            const int tail_warmup = *tail_mode=='8' ? 64 : 16;
+            const int tail_warmup = *tail_mode>='8' ? 64 : 16;
+            // Mode 9 keeps recently evicted main-cache entries out of the
+            // auxiliary allocation. Snapshot actual ownership even on reuse.
+            std::array<bool,row_tg::Tail::entry_count> initial_slots;
+            const bool trace_rank = std::getenv("STRATA_ROW_TAIL_RANK") != nullptr;
             const bool incremental = *tail_mode>='2' && *tail_mode<='4';
             long long fill_us = 0, clear_us = 0;
             auto release_tail = [&] {
@@ -58,13 +62,29 @@ START = r'''
 WINDOW = r'''
                 // Called after prior swaps land, before verification starts.
                 ++extra_cache.windows;
+                if (*tail_mode=='9' && extra_cache.windows==1)
+                    for (int id=0; id<row_tg::Tail::entry_count; ++id)
+                        initial_slots[id] = host_res[id]>=0;
+                if (trace_rank && (extra_cache.windows==1 || extra_cache.windows==17 ||
+                                   extra_cache.windows==65)) {
+                    std::string owners;
+                    for (int id=0; id<row_tg::Tail::entry_count; ++id)
+                        owners += host_res[id]>=0 ? '1' : '0';
+                    std::fprintf(stderr,"ROWMAIN %d %s\n",extra_cache.windows,owners.c_str());
+                }
                 const bool covered = row_tg::Tail::covers(p,T,tail_end);
                 if (!covered && extra_cache.filled) release_tail();
                 if (covered && extra_cache.windows==tail_warmup+1 && *tail_mode!='0') {
                     const auto start = Clock::now();
                     if (!ver.wait_commit(err)) throw std::runtime_error(err);
                     extra_cache.prepare(ss,arena_src,profile,strata::kernels::cpu::expert_layout(),
-                                        host_res.data());
+                                        host_res.data(),*tail_mode=='9' ? initial_slots.data() : nullptr);
+                    if (trace_rank && extra_cache.filled) {
+                        std::string selected;
+                        for (const auto& copy : extra_cache.copies)
+                            selected += " " + std::to_string(copy.id);
+                        std::fprintf(stderr,"ROWPICKS%s\n",selected.c_str());
+                    }
                     if (extra_cache.filled && *tail_mode!='1') {
                         auto config = tg_copy::copy_config(*main_stream,1);
                         config.flags |= ZE_COMMAND_QUEUE_FLAG_EXPLICIT_ONLY;

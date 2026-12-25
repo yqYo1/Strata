@@ -34,8 +34,8 @@ GRAPH_MEMORY = os.environ.get("STRATA_ROW_GRAPH_MEMORY")
 SHORT_SPLIT = os.environ.get("STRATA_ROW_SHORT_SPLIT")
 SHORT_ROUTES = os.environ.get("STRATA_ROW_SHORT_ROUTES")
 TG_SELECT = os.environ.get("STRATA_ROW_TG_SELECT")
-TAIL_REV = "86af33c48b611440c7a882b6f04d7a3a11721a1b"
-TAIL_PRODUCTS = {"expert_source.cpp":[193118,"7a01a1f86c270dc105d832945e3656181fe39c3b2dcb650b9562afc348f0c3c3"],"expert_source.o":[477888,"b5510da52f0775149c95b1a54815a8ee6d079f56f07f0d91ad6fe034a2f445cd"],"generate.cpp":[1028943,"6258038d87085583b102255217faf4cd98c2016a516006fc1ce3f975737cc8a5"],"generate.o":[2445512,"f7580c82a3e4504b861ff1b6293fedeab360b5cded7b5b987a0e8c5f3094914a"],"qsa_select.dp.cpp":[123635,"fec27873935f5a30723701bdb8fca8f3472751aa14e0295e241e6336a1febbe1"],"qsa_select.dp.o":[373592,"a48e76b926c31f181eb5a6d1eb7cc83aa3dd040edd2e75b552bd369966274cca"],"strata":[167455648,"04cb6df06e32af255ba8432ccb3f02f0e6810c040fc94ebdb82b44965d11459d"],"verify.cpp":[280003,"cdbbd43f2a63f537bf3a599822c67536abc7cc9b33ff8146ff5a7a7ae760fb2b"],"verify.o":[950936,"aa2b0f8d6d9ed368e136c01730207c1c0853efafcbe27d5e0a6a4f977224e22c"]}
+TAIL_REV = None
+TAIL_PRODUCTS = {}
 SHORT_BCS = bool(BCS and ARENA in ("short_time","short_dist"))
 TEACHER = os.environ.get("STRATA_ROW_SHORT_TEACHER")
 BCS_REV = "4ee4f7986a97a659bc4e5311e46658146e28fef3"
@@ -86,7 +86,7 @@ CONTROL_PRODUCTS = {**ARENA_PRODUCTS,
 
 def verify():
     if SHORT_ROUTES is not None:
-        check(SHORT_ROUTES=="1" and TAIL and TAIL_MODE in ("0","6","8") and
+        check(SHORT_ROUTES=="1" and TAIL and TAIL_MODE in ("0","6","8","9") and
               ARENA=="short_time" and not (SHORT_SPLIT or GRAPH_MEMORY or TG_SELECT),
               "short placement diagnostic scope")
     if SHORT_SPLIT is not None:
@@ -101,7 +101,7 @@ def verify():
         check(TAIL and TAIL_MODE=="6" and ARENA in ("long","replay","short_time")
               and TG_SELECT in ("0","1","2","3"),"TG graph scope")
     if TAIL is not None or TAIL_MODE is not None:
-        check(TAIL and TAIL_REV and TAIL_PRODUCTS and BCS and not QK and not TC and TAIL_MODE in ("0","1","2","3","4","5","6","7","8") and
+        check(TAIL and TAIL_REV and TAIL_PRODUCTS and BCS and not QK and not TC and TAIL_MODE in ("0","1","2","3","4","5","6","7","8","9") and
               ((ARENA=="replay" and REPLAY_WIDTH=="16384") or
                (ARENA=="short_time" and REPLAY_WIDTH=="16384" and TAIL_MODE not in ("2","7")) or
                ((ARENA=="long" or (ARENA=="coding" and TAIL_MODE in ("0","1") and
@@ -384,8 +384,8 @@ def tail_report(data, label):
     mode,windows,active,size,hits,end,fill,clear = map(int,report.split())
     print("index tail",label,report,flush=True)
     check(str(mode)==TAIL_MODE and end==(32848 if mode in (2,7) else 130048),"tail mode")
-    warmup = 64 if mode==8 else 16
-    if mode==8 and label in ("initial","long"):
+    warmup = 64 if mode in (8,9) else 16
+    if mode in (8,9) and label in ("initial","long"):
         check(windows>warmup,"deferred placement not reached")
     if not mode or windows<=warmup or (mode in (2,7) and label=="continuation"):
         check(not any((active,size,hits,fill,clear,sent)), "tail disabled")
@@ -836,7 +836,7 @@ def tail_turns(session, initial):
         tail_report(log, str(limit))
         if SHORT_ROUTES and resume:
             check(len(ids)-resume==65,"expected 64 PP rows and one decode input")
-            short_pp_routes(log,limit,int(re.search(rb"^ROWTAIL [068] ([0-9]+) ",log,re.M)[1]))
+            short_pp_routes(log,limit,int(re.search(rb"^ROWTAIL [0689] ([0-9]+) ",log,re.M)[1]))
         clocks = re.findall(rb"^ROWPROCESS (pp|refill|gap|tg) (\d+) (\d+) (\d+) \d+ \d+$",log,re.M)
         check([v[0] for v in clocks]==[b"pp",b"refill",b"gap",b"tg"] and
               abs(sum(int(v[1]) for v in clocks[:2])/1000-float(done[3]))<1 and
@@ -1468,7 +1468,7 @@ def exercise(paths, baseline, initial, root, fingerprint=None,screen=None,bridge
                 check(frame.count(b"STATE_HASH L=4098 ")==int(fingerprint),"smoke hash")
             else:
                 if initial is not None:
-                    out, _ = turn(session,"initial",initial,256 if TAIL_MODE in ("0","6","8") else 128,0)
+                    out, _ = turn(session,"initial",initial,256 if TAIL_MODE in ("0","6","8","9") else 128,0)
                     more = initial+out+root[8193:12289 if BRIDGE else 16385]
                     turn(session,"continuation",more,512,len(initial)+len(out)-1,"decode")
                     tail=root[1:16385] if REPLAY_WIDTH=="16384" else []

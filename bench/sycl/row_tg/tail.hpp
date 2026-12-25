@@ -39,7 +39,7 @@ struct Tail {
 
     template<class Session, class Source, class Profile, class Layout>
     void prepare(Session& ss, Source& src, const Profile& profile, const Layout& layout,
-                 const int* resident) {
+                 const int* resident, const bool* initial) {
         if (live || filled || !resident || ss.max_cells != 1048576 ||
             ss.qsa_alloc != layers || ss.qsa_ord0 != 0 || profile.size() != entry_count)
             throw std::logic_error("decode tail geometry");
@@ -55,7 +55,7 @@ struct Tail {
         for (auto [l,e] : profile) {
             if (unsigned(l)>=40 || unsigned(e)>=256) throw std::logic_error("decode tail ID");
             const int id = l*256 + e;
-            if (resident[id]>=0) continue;
+            if (resident[id]>=0 || (initial && initial[id])) continue;
             const int size = l<5 ? 1677312 : stride;
             const auto* from = src.device_alias(l,e);
             if (!from || src.blob(l,e)!=from) return; // no upload before the entire source is available
