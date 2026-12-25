@@ -50428,3 +50428,53 @@ T3 PP, all TG graphs, 80 or 81 HC calls (head path may differ)
 per eligible width and exactly the selected splits. Stop at
 first failure. No speed decision until repeated. Review build
 after diagnostics for paired comparison or closure.
+
+be619e485f B570 check.py, same data and offset table.
+PP exact. TG comparisons and wall/process CPU ms per batch:
+
+    equal 2 1 1310720
+    equal 2 2 1310720
+    equal 2 3 1310720
+    batch 2 0 81.1927 76.007
+    batch 2 1 62.3686 59.253
+    batch 2 3 29.452 26.356
+    batch 2 2 40.9903 36.907
+    batch 2 2 40.8261 36.642
+    batch 2 3 32.1825 27.118
+    batch 2 0 70.7708 65.666
+    batch 2 1 62.7224 58.356
+    batch 2 3 32.6698 27.277
+    batch 2 2 43.5614 38.388
+    batch 2 1 62.6636 57.52
+    batch 2 0 71.2899 68.014
+    batch 2 1 62.5709 59.324
+    batch 2 0 71.6071 67.556
+    batch 2 2 40.8624 36.286
+    batch 2 3 29.7704 25.656
+    equal 4 1 2621440
+    equal 4 2 2621440
+    equal 4 3 2621440
+    batch 4 0 131.565 120.882
+    batch 4 1 86.8877 83.292
+    batch 4 3 29.4915 25.429
+    batch 4 2 42.9944 38.411
+    batch 4 2 42.822 38.68
+    batch 4 3 29.7222 25.571
+    batch 4 0 131.188 127.057
+    batch 4 1 87.5404 83.479
+    batch 4 3 30.645 26.434
+    batch 4 2 66.6102 62.336
+    batch 4 1 87.3516 84.195
+    batch 4 0 132.753 128.665
+    batch 4 1 86.503 82.088
+    batch 4 0 131.955 127.858
+    batch 4 2 43.2686 39.205
+    batch 4 3 29.3581 25.172
+
+Pointer adapter passed. Median ms modes 0..3 T2 2.2328,
+1.9568, 1.2789, 0.9680. T4 4.1175, 2.7225, 1.3479,
+0.9252. 4/4 wins every comparison including the slower
+T4 split BF16 third sample. Proceed to model dispatch.
+Retire /tmp/strata-row-hc-9ryouol8/component after source
+and product review. 756616 bytes, SHA256
+1f3a8339517a44130d78c43ab82cdd52cfac831777e3d3e717df004bc08022da.
