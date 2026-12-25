@@ -49807,3 +49807,7 @@ selection metadata off the short TG path. Inspect the 16.7 s
 first PP for 1551 tokens separately from the 64-row continuations.
 Keep the validated bridge and engine objects for that comparison.
 Retire the diagnostic build after source verification.
+
+Removed nine j_pfd06f products (173337073 bytes) under lock
+after matching 4015b95047 source and recipe, generated inputs
+and 3c421ba8b4 hashes. Results retained through dd5f1dc1ac.
