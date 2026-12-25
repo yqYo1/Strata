@@ -50768,3 +50768,38 @@ tasks before running the combined arms (run both tasks for
 each arm before changing arms). Compare combined to each
 single projection on both tasks. Diagnostic only. Retain
 canonical reference and 1M operational gates.
+
+### Narrow load results, December 26 JST
+
+Build c4899fb58e8e6bb3f8272ab72527a1dd98050f14, products and HTTP runner
+79b038d19c1dd0f50d022d2effc330f40049ee41, /tmp/strata-row-tail-esiwtw_q/strata
+168062512 bytes SHA256 282242f2eee981c5dcf6dab60da9d7f9da22600afa245cd4a306c7fdddf9a5f9. All eight cold
+samples passed. Same settings, units and columns as HC storage,
+second field 0 restore, 1 down, 2 up, 3 both. Both pairs
+passed the down gate before starting 2 and 3. Each selected
+projection recorded 80 uses per width at T1..4, zero outside.
+Thought and answer hashes, stop and draft counts matched
+canonical in all cases (1170/1917 and 1224/2002).
+
+```
+summary 0 17226.1 45668.6 17.319214 62.93735 17.31927 271.551531 1902.288 45.436
+ja 0 17168 49856.8 17.267986 67.07036 17.275748 296.631538 1908.726 45.049
+summary 1 17190.5 39313.1 17.290822 56.549205 17.267889 233.55177 1906.227 52.781
+ja 1 17191.3 42437.9 17.293676 59.672724 17.402887 252.238017 1906.139 52.924
+summary 2 17298.2 39069.6 17.379336 56.409195 17.259628 232.057615 1894.359 53.11
+ja 2 17151.6 42133.7 17.236735 59.329699 17.213361 250.456901 1910.551 53.306
+summary 3 17347.5 32259.1 17.426422 49.654012 17.399789 190.804507 1888.975 64.323
+ja 3 17235.4 34047.7 17.351613 51.367423 17.316046 201.835627 1901.261 65.966
+```
+
+Combined beats each single arm. Against earlier canonical
+storage it still takes 1.808/1.416 s longer for TG. These
+single samples do not qualify speed, including PP. No default
+change. Test wide TG reads separately at fixed placement
+before spending the 268 MiB on extra residency. Preserve the
+cold, sequential, restore and full context checks. Retire
+this generation before the next changed-kernel build.
+
+Idle Q4_K_M 810d636a28 reshard-c4-data reward 1 in 1428.177 s,
+36 requests, 1489499 input, 1465052 reused, 24447 read in
+118.4559 s, 57593 generated in 1032.0539 s, 33821/42289 accepted.
