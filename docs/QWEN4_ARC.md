@@ -51274,3 +51274,33 @@ original renderer and build recipe, three products (168066822
 bytes), ownership checks and exact source regeneration. Recover
 the experiment from a3c408e36c/a2caa9b731. Keep 2g78elmy and
 7fztcr0e for the PP output tile control.
+
+### Paired PP output strips
+
+The 32-row XMX loop in the owned qwen4_row_prefill.hpp
+reloads each activation stripe 64 times for gate/up and
+128 times for down. Per padded row, this issues 131072 and
+65536 activation bytes. Count padded rows per window.
+Pairing adjacent strips halves source-level loads. Cache
+reuse, spills and occupancy can erase that gain. No DRAM
+or overlap claim. Static suggestion agy moe-work-54
+f3b891cfcd95e4b76b3ba0145367a1a8b0ce846094225ab537552d7474d33d76,
+reviewed independently. Ignore its build.py pin and traffic
+estimates. Use our existing checked BCS recipe and local
+row-v1 product only. No external code or XeStrata. Keep the
+same expansion, SwiGLU, checks and two panel fields. No fusion
+trial here. Two strips require 128 GRFs just for the accumulators
+so 256 GRFs is part of each new tile. No change to TG.
+
+Recompile only sweep.cpp through tile_build.py. One binary,
+same paired QK replay as the first upload check but original
+BCS2 timing and no early first upload. Control 0, gate/up 1,
+down 2, both 3. Audit 0123 with planes 8 (direct comparison
+of every group output, finite and invalid checks), original
+six fields, all GDN hashes, IDs, acceptance and copy checks.
+Then clean planes 7 order 01233210. Stop on first fault or
+mismatch. Require both forward and reverse PP wins against
+0 for individual selection, combined must also beat both
+singles twice. Record conditional effects. No TG qualification
+at 128 tokens. Test winner with long HTTP as in the prior
+comparison only after passing this screen.
