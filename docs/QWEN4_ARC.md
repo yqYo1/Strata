@@ -51107,3 +51107,37 @@ Delay is summed runnable wait, not elapsed wall or proof
 of external interference. Other threads including transient
 exchange threads are outside the six-thread sample. Local
 instrumentation follows row_int/prompt_clock.hpp and mixed.py.
+
+### Readiness observer rejected
+
+Build 586a9605201a2ae81223243e5d790d2736f8a953 with controller
+87ba51c7bf92f60d145a6c8b1ed1c2540eafbb8e, /tmp/strata-row-tail-iyh6elma/strata
+169091240 bytes SHA256 7836eedf639559a9ff536e64ab207d348923561ca408e74fb5fcf97f5ba778fb. First two regular cold
+arms passed. Early summary stopped at the observer gate.
+Retain as failed evidence only. Same units as previous
+HTTP measurements, followed by diagnostic records in order.
+Each window gives control, initial, rest, grouping wall and
+CPU ns, complete count and status query ns. Thread tuples
+are run ns, delay ns and slices. Final fields are boundary
+read costs in ns and aggregate busy ticks with tick frequency.
+
+```
+summary 0 17272 29995.2 17.346679 47.310895 17.323217 177.483508 1897.233 69.178
+ja 0 17274.5 31768.7 17.356135 49.090776 17.334859 188.661045 1896.958 70.699
+summary 1 failed pp/tg ms 17178.228 30873.311 CPU s 17.302743 180.712490
+HC intervals [(1164688, 960000, 15686508, 17253303, 17144664, -1, 0), (1211511, 473906, 15649323, 17477094, 17325250, -1, 0)] [(request, 29509151545, 466892386, 12606), (p0, 29573667304, 155813684, 1436), (p1, 29395685383, 334166092, 2107), (p2, 29512606104, 215841940, 1523), (p3, 29657116077, 71758981, 512), (p4, 29611825701, 116975328, 808)] [296488, 231225] (21306, 100)
+HC intervals [(1148385, 1213698, 15626463, 17454114, 17365134, -1, 0), (1184010, 483594, 15671609, 17117201, 16750805, -1, 0)] [(request, 30969124782, 778830173, 16795), (p0, 31508320342, 83545304, 886), (p1, 31557513241, 34074513, 627), (p2, 31284697917, 306890857, 1984), (p3, 31569534806, 22025397, 165), (p4, 31542472866, 49154703, 407)] [302058, 232858] (22243, 100)
+HC intervals [(2445209, 894270, 18512450, 18630033, 18477603, 39, 19150098), (1124427, 452969, 18783387, 18098841, 18021664, 39, 17531981)] [(request, 30320400641, 529381577, 12608), (p0, 29889627416, 770719763, 5775), (p1, 30456658504, 198401704, 484), (p2, 30186206075, 471876045, 1891), (p3, 29641309673, 1013843697, 3863), (p4, 29992438214, 442137230, 1476)] [345641, 276451] (24952, 100)
+```
+
+Early status queries alone consumed 19.150/17.532 ms,
+above 10 ms per window. All 39 returned complete in each,
+possibly after waiting. Do not infer overlap. Retire the
+probe after source and manifest checks. Next measure gaps
+with a third tag after grouping and read only after the
+existing wait. Keep identical host scheduling observations.
+
+Idle survey 810d636a28 schemelike-metacircular-eval reward 1,
+801.275 seconds, 31 requests, 1272972 input, 1228746 reused,
+44226 read in 138.2538 s, 26736 output in 514.0677 s,
+13401/17712 accepted.
