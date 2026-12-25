@@ -18,7 +18,10 @@ START = r'''
                 std::getenv("STRATA_TOPK_OLD") || std::getenv("STRATA_QSA_TOPK_SCAN") ||
                 std::getenv("STRATA_QSA_SCORES_TRANSPOSED")))
                 throw std::logic_error("decode selector configuration");
-            const int decode_select = select_mode && !fill_context ? *select_mode-'0' : -1;
+#if defined(STRATA_Q4_CONTEXT_GATE)
+            if (fill_context) select_mode = nullptr;
+#endif
+            const int decode_select = select_mode ? *select_mode-'0' : -1;
             row_tg::reach::Report reach_report;
             const bool observe_reach = std::getenv("STRATA_ROW_REACH") != nullptr;
             row_tg::Tail extra_cache;

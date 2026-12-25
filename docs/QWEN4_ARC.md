@@ -49177,3 +49177,9 @@ and >=1152 MiB free. Include initial capture in TG. Compare 0/shared,
 Require repeated TG and client gains and <=1% mean PP shift for
 advancement, otherwise confirm ambiguous pairs separately.
 No adoption before phase, short, cache, Pi and physical gates.
+
+Build af2b43c991 stopped before the first object. The physical
+fill variable is compiled only under STRATA_Q4_CONTEXT_GATE.
+Match that guard in the generated code. No change in plan.
+Retire _2yrm_72's sole generated input after matching its
+1028787 bytes and SHA256 5aa40054af91d32fd6109c523f051dd4f45165bb33bb721a90d2e82ea763580a.
