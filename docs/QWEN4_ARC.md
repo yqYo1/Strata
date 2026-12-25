@@ -51079,3 +51079,7 @@ Keep direct TG as a candidate. Before testing another PP
 overlap, time the restoration itself against the available
 CPU grouping interval. Check per-thread scheduling delay
 and host CPU demand at TG boundaries independently of PP.
+
+Retired kciuy91z at 197dfb95ec after matching original source,
+recipe, all 13 products (180526925 bytes) and ownership. Retain
+observer and bridge as inputs to PP interval attribution.
