@@ -313,7 +313,7 @@ def guard(service, rev):
           "G25 selector")
     hc = HERE.parent/"row_hc"
     check(digest(GR)=="b0a5e57477b1e488e130bb77bd5e240c5d1ea847d00223385d61c49ecded81cc","G25 HC")
-    for path in (hc/"wide.py",hc/"render.py",hc/"prefill.hpp",hc/"storage.hpp",hc/"owner.hpp",hc/"decode.hpp",
+    for path in (hc/"interval.hpp",hc/"scheduler.hpp",hc/"wide.py",hc/"render.py",hc/"prefill.hpp",hc/"storage.hpp",hc/"owner.hpp",hc/"decode.hpp",
                  HERE/"tail.hpp", HERE/"reach.hpp", HERE/"selector.hpp", HERE/"index_tail.py",
                  service.ROOT/"include/strata/sycl/native_copy_list.hpp",
                  service.ROOT/"include/strata/sycl/checked_cleanup.hpp"):

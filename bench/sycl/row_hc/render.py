@@ -65,7 +65,13 @@ def render(name, text):
     if name=="generate.cpp":
         before("    const std::set<std::string> skip_base = skip;", START)
         before('    strata::uc_probe("native-dense");',LOAD)
-        return f'#include "{HERE}/owner.hpp"\n'+text
+        before("            cpu_usage.mark();\n            const Clock::time_point d0 = Clock::now();",
+               "            row_hc::decode::Scheduler hc_sched; hc_sched.snapshot(false);\n")
+        marker="            cpu_usage.mark(); cpu_usage.report();"
+        if text.count(marker)!=1:
+            raise ValueError("HC TG end")
+        text=text.replace(marker,"            cpu_usage.mark(); hc_sched.snapshot(true); cpu_usage.report();")
+        return f'#include "{HERE}/owner.hpp"\n#include "{HERE}/scheduler.hpp"\n'+text
     if name=="verify.cpp":
         before("        // the previous layer's FFN write, folded into this layer's first read", VERIFY)
         before("            return fused_gr_read_multi(fa, n,", '''
@@ -88,18 +94,23 @@ def render(name, text):
         const char* early_mode=std::getenv("STRATA_ROW_HC_PP_EARLY");
         const bool early_hc=row_hc::live && row_trial && early_mode && *early_mode=='1';
         int prepared_hc=-1;
+        row_hc::prefill::Interval hc_interval(*m.cs,early_hc);
 ''')
         before("            // The routing wait also completed all input copies on cs.", '''
             // All HC readers for l have completed. Enqueue the next weights
             // on the same in-order queue while the host groups routed rows.
             if (early_hc && l+1<L) {
-                row_hc::prefill::prepare_layer(*m.cs,l+1);
+                hc_interval.restore(l+1);
                 prepared_hc=l+1;
             }
+            hc_interval.begin_group(l);
 ''')
+        before("                row_prefill_trial::begin(*row_trial, int(l), m.lm.x_ffn_h);",
+               "                hc_interval.end_group(l);\n")
+        before("        if (row_clock) row_clock->finish();","        hc_interval.report();\n")
         before('                workload_trace::Scope layer_trace("prefill.lm_layer", cs, W_mw);',
                '''                if (row_hc::live) {
-                    if (!early_hc || l==0) row_hc::prefill::prepare_layer(*m.cs,l);
+                    if (!early_hc || l==0) hc_interval.restore(l);
                     else if (prepared_hc!=l) throw std::logic_error("HC PP preparation order");
                     if (early_mode && l==L-1) std::fprintf(stderr,"ROWHCEARLY %d\\n",prepared_hc);
                     if (l==0) std::fprintf(stderr,"ROWHCLM %lld\\n",(long long)W_mw);
@@ -115,4 +126,5 @@ def render(name, text):
                 if (row_hc::live) hc_views.bind(wd,wu,row_hc::live->pp,half);''')
     else:
         return text
-    return f'#include "{HERE}/storage.hpp"\n'+text
+    interval = f'#include "{HERE}/interval.hpp"\n' if name=="prefill.cpp" else ""
+    return f'#include "{HERE}/storage.hpp"\n'+interval+text

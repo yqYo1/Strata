@@ -51083,3 +51083,27 @@ and host CPU demand at TG boundaries independently of PP.
 Retired kciuy91z at 197dfb95ec after matching original source,
 recipe, all 13 products (180526925 bytes) and ownership. Retain
 observer and bridge as inputs to PP interval attribution.
+
+### HC interval and scheduler diagnosis
+
+Same 2018-slot 1M cold HTTP controls as 8c87136bdc, rebuilt
+with timing switches in the replay recipe. One summary and
+one Japanese per arm in order regular restoration timed,
+early timed, early untimed. Keep direct TG fixed. Retain
+prior exact hash, acceptance, preparation and graph checks.
+Stop at first invalid sample. Diagnostic only. Observe PP
+queue tag duration (includes submission gaps) around each
+restoration after 32 control intervals. Separate layer zero.
+Measure host wall and thread CPU while grouping layers 0..38,
+after any early submission. Count early end tags already
+complete at group exit. No extra drains or subtraction of
+unrelated clocks. Require all 40 intervals per macro window.
+Bound extrapolated tag and status query overhead to 10 ms
+per window, TG boundary reads to 10 ms combined. If early
+timed PP differs from untimed by over 1%, withhold clean
+extrapolation. Compare scheduler deltas on the same main and
+five pool TIDs over TG, process CPU and total host busy ticks.
+Delay is summed runnable wait, not elapsed wall or proof
+of external interference. Other threads including transient
+exchange threads are outside the six-thread sample. Local
+instrumentation follows row_int/prompt_clock.hpp and mixed.py.

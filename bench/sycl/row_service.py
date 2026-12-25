@@ -37,6 +37,7 @@ HC_BANK = os.environ.get("STRATA_ROW_HC_BANK")
 HC_UP = os.environ.get("STRATA_ROW_HC_UP")
 HC_DOWN = os.environ.get("STRATA_ROW_HC_DOWN")
 HC_EARLY = os.environ.get("STRATA_ROW_HC_PP_EARLY")
+HC_INTERVAL = os.environ.get("STRATA_ROW_HC_INTERVAL")
 TG_SELECT = os.environ.get("STRATA_ROW_TG_SELECT")
 TAIL_REV = "8d0c38f6376f686df6719c42d3e3a467b0792ec7"
 TAIL_PRODUCTS = {"expert_source.cpp":[193118,"7a01a1f86c270dc105d832945e3656181fe39c3b2dcb650b9562afc348f0c3c3"],"expert_source.o":[477888,"7ef1e1797a56ded08810a0efb8030487bc11a55173aa76dd1c3c793ffa58a137"],"fused_gr.dp.cpp":[228323,"d5f724457a643ab99c16d2e38041a7400a2c426a87630677f023d4db67e001e9"],"fused_gr.dp.o":[3256112,"67b271b6e7e5365f109ad22b27c649ee1ebd3ef33570a96d618fa45c96060060"],"generate.cpp":[1031847,"c3fda9f08bc93f636ebc2b9eec45625f899d5bde96f1d4409442eaa281154e15"],"generate.o":[2474816,"93271dc3e5f6e7b207bdaf82223937a1b96e9e0981f31dc983174a6e8d8d5b4e"],"prefill.cpp":[511758,"20dde7ab8bd582b0ec1e5c1cfc4b79cfa0492c9a4f090a20066eac668cabfb6f"],"prefill.o":[1460272,"bb2554012333eeb55dfe4c41fd4f9f418bebe33acbcc0dccff36b15643454841"],"qsa_select.dp.cpp":[123635,"fec27873935f5a30723701bdb8fca8f3472751aa14e0295e241e6336a1febbe1"],"qsa_select.dp.o":[373592,"868ecabb66a8048ed546d1f19e59be2b6781fd0bf3cd812977b06dd0d69777ea"],"strata":[169071744,"7fe2a029b948b92a90db163aff2538c1a2351b701b3b97c8cfed104fe9a6c955"],"verify.cpp":[282388,"1fd54a7d876f4c1d79bd9cb8a99c163e5713d385634050812e4bb485b07fb362"],"verify.o":[1041432,"e4fa9aa044712f46640e17044d2e380731e4bad288821ef75a39b48f19fa9faa"]}
@@ -107,6 +108,8 @@ def verify():
               and TG_SELECT in (None,"1"),"memory scope")
         check(git(ROOT,"show",sys.argv[1]+":bench/sycl/client_resources.py")==
               (HERE/"client_resources.py").read_bytes(),"memory observer")
+    if HC_INTERVAL is not None:
+        check(HC_EARLY is not None and HC_INTERVAL=="1","HC interval scope")
     if HC_EARLY is not None:
         check(HC_EARLY in ("0","1") and HC_DOWN==HC_UP=="2" and not hc_capacity_trial(),
               "HC PP overlap scope")
@@ -220,6 +223,8 @@ def options():
             child["STRATA_ROW_TG_SELECT"]=TG_SELECT
             if HC_BANK is not None:
                 child["STRATA_ROW_HC_BANK"]=HC_BANK
+                if HC_INTERVAL is not None:
+                    child["STRATA_ROW_HC_INTERVAL"]=HC_INTERVAL
                 if HC_EARLY is not None:
                     child["STRATA_ROW_HC_PP_EARLY"]=HC_EARLY
                 if HC_UP is not None:
@@ -419,6 +424,21 @@ def tail_report(data, label):
                 early = re.findall(rb"^ROWHCEARLY (-?\d+)$",data,re.M)
                 print("HC early",early,flush=True)
                 check(early==[b"39" if HC_EARLY=="1" else b"-1"]*2,"HC prepared layers")
+            if HC_INTERVAL:
+                ns = [tuple(map(int,x.split())) for x in re.findall(rb"^ROWHCNS (.+)$",data,re.M)]
+                sched = re.findall(rb"^ROWHCSCHED (\S+) (\d+) (\d+) (\d+)$",data,re.M)
+                cost = list(map(int,re.findall(rb"^ROWHCOST (\d+)$",data,re.M)))
+                busy, = re.findall(rb"^ROWHCBUSY (\d+) (\d+)$",data,re.M)
+                print("HC intervals",ns,sched,cost,tuple(map(int,busy)),flush=True)
+                check(min(map(int,busy))>0,"HC host counters")
+                check(len(ns)==2 and len(cost)==2 and sum(cost)<10000000 and
+                      len(sched)==6 and {s[0] for s in sched}==
+                      {b"request",*(f"strata-pool-{i}".encode() for i in range(5))},
+                      "HC interval coverage")
+                for control,initial,rest,wall,cpu,ready,poll in ns:
+                    check(min(initial,rest,wall,cpu)>0 and control*80/32+poll<10000000
+                          and (0<=ready<=39 if HC_EARLY=="1" else ready==-1 and poll==0),
+                          "HC interval cost or readiness")
             if HC_UP is not None:
                 up = re.findall(rb"^ROWHCUP (\d+) (\d+)$",data,re.M)
                 print("HC up",HC_UP,up,flush=True)
