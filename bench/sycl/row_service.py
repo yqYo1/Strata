@@ -27,6 +27,7 @@ TC = os.environ.get("STRATA_ROW_TC_DIR")
 TC_REV = "c9225c204716d326537d8368efab8a0d4dd76d9a"
 TC_PRODUCTS = {"generate.cpp": [1022798, "7dda44e1a4bee6d0bb780fef06c7e34958e95d1bcd53a0c96f76d3a70f8cc571"], "generate.o": [2396848, "d94de7aac33b2f6230b2391f76babf1f1daa75d14ed22c7b64332f730199f374"], "prefill.cpp": [510439, "bdb48aab59e145fea0a9b9b4b7f8ddd7fc0862ce7374f1838ec88d7a17def447"], "prefill.o": [1427352, "48f3a54efde2f89b10f8846b7df1e0cd906babbbc6463a1194ed3e41ea3b7f80"], "strata": [167437664, "e8e6975b1be87e177c8ba0e333594692e4ef657819d60b5ec945888123fe8254"]}
 QK = os.environ.get("STRATA_ROW_QK_TEST")
+ROUTES = os.environ.get("STRATA_ROW_ROUTE_PROBE")
 BCS = os.environ.get("STRATA_ROW_BCS_DIR")
 TAIL = os.environ.get("STRATA_ROW_TAIL_DIR")
 TAIL_MODE = os.environ.get("STRATA_ROW_TG_TAIL")
@@ -115,8 +116,19 @@ def verify():
         check(route.manifest(Path(TAIL))==TAIL_PRODUCTS, "tail manifest")
         for path,text in index_tail.render(route).items():
             check((Path(TAIL)/path.name).read_text()==text,path)
+    if ROUTES is not None or TEACHER=="routes":
+        check(ROUTES and TEACHER=="routes" and not (TAIL or TC or DENSE or QK),"route scope")
+        from row_pp import route_probe
+        rev="49c9a3756abd44fa2a4d79bd06e3ae789c6b16a9"
+        git(ROOT,"merge-base","--is-ancestor",rev,sys.argv[1])
+        for name,ref in (("route_probe",rev),("tc_build",TC_REV)):
+            path=HERE/"row_pp"/(name+".py")
+            check(git(ROOT,"show",ref+":"+str(path.relative_to(ROOT)))==path.read_bytes(),path)
+        check(route.manifest(Path(ROUTES))=={"prefill.cpp": [511925, "5d548a753b27bfb06ae7c5f7afa46c33964fc9ccd0844e3009fc8070cdb36730"], "prefill.o": [1430744, "6b813929f2899638863b1ef23af5a8e2da98f1386275ec41f84e98b83e416d73"], "strata": [167437720, "dcd77cbdef1cc12815be7867c0daadbdb8b59a02ed2e4273cbeb83b6bdadfb44"]}, "route build")
+        for path,text in route_probe.render(route).items():
+            check((Path(ROUTES)/path.name).read_text()==text,path)
     if TEACHER is not None:
-        check(TEACHER in ("1","prefix","pin","answers","xmx","tc512") and SHORT_BCS and ARENA=="short_dist","teacher scope")
+        check(TEACHER in ("1","prefix","pin","answers","xmx","tc512","routes") and SHORT_BCS and ARENA=="short_dist","teacher scope")
         path=HERE/"row_pp/teacher.py"
         check(git(ROOT,"show",f"{sys.argv[1]}:{path.relative_to(ROOT)}")==path.read_bytes(),path)
     if BCS is not None:
@@ -191,7 +203,7 @@ def verify():
 
 def options():
     args, child = context.options(route.WORK, route.CONTEXT)
-    args[0] = (Path(TAIL or TC or BCS or BRIDGE) if BRIDGE else route.WORK) / "strata"
+    args[0] = (Path(ROUTES or TAIL or TC or BCS or BRIDGE) if BRIDGE else route.WORK) / "strata"
     if TAIL:
         child["STRATA_ROW_TG_TAIL"]=TAIL_MODE
         if TG_SELECT is not None:
@@ -701,9 +713,33 @@ XMX_ANCHORS = {
 }
 
 
+def compare_routes(seen,base,packet,base_lp):
+    changed=False
+    for i,(raw,ref) in enumerate(zip(seen,base,strict=True)):
+        width=len(raw)//80
+        stride=248320*8
+        same=packet[i*stride:(i+1)*stride]==base_lp[i*stride:(i+1)*stride]
+        print("route digest",i,hashlib.sha256(raw).hexdigest(),same,flush=True)
+        changed |= not same or raw!=ref
+        if raw==ref:
+            continue
+        for part,label in enumerate(("id","weight")):
+            for layer in range(40):
+                start=(2*layer+part)*width
+                a=memoryview(ref)[start:start+width].cast("I")
+                b=memoryview(raw)[start:start+width].cast("I")
+                indices=[j for j,(x,y) in enumerate(zip(a,b,strict=True)) if x!=y]
+                if indices:
+                    j=indices[0]
+                    print("first route delta",i,label,layer,j//8,j%8,
+                          hex(a[j]),hex(b[j]),len(indices),indices[-1]//8,flush=True)
+                    break
+    return changed
+
+
 def short_predictions(session, screen, initial, anchors=None):
     from row_pp.teacher import ROWS, ANSWER_ROWS
-    answer = TEACHER in ("answers","xmx","tc512")
+    answer = TEACHER in ("answers","xmx","tc512","routes")
     boundary = initial.index(248045,1) if answer else 0
     check(not answer or (initial.count(248045)==2 and 0<boundary<min(ANSWER_ROWS)-512),
           "assistant boundary")
@@ -711,6 +747,8 @@ def short_predictions(session, screen, initial, anchors=None):
     kind = b"verify" if verify_path else b"layer"
     packet = bytearray()
     positions = ANSWER_ROWS if answer else ROWS
+    if ROUTES:
+        positions=positions[:5]
     for i,rows in enumerate(positions):
         resume = boundary if i else 0
         lines,out = exchange(session.proc,initial[:rows+1],2,None)
@@ -731,6 +769,11 @@ def short_predictions(session, screen, initial, anchors=None):
         (loan,refill), = re.findall(rb"^Q4 prefill calls=.* slots=(\d+) capacity=\d+ refilled=(\d+)$",log,re.M)
         check(loan==refill and (int(loan)==0)==verify_path,"teacher refill")
         short_bcs_report(log,rows-boundary,loan,session.bcs,i==0)
+        if ROUTES:
+            data=session.snapshot.read_bytes()
+            check(len(data)==40*2*8*(rows-boundary)*4,"route words")
+            session.snapshot.unlink()
+            session.observed.append(data)
         records = [line for line in lines if line.startswith(b"LP ")]
         check(len(out)==len(records),"teacher coverage")
         sha=hashlib.sha256(records[0]).hexdigest()
@@ -738,9 +781,9 @@ def short_predictions(session, screen, initial, anchors=None):
             check(sha.startswith(anchors[i]), ("TC512 anchor",screen,rows,sha))
         elif anchors is not None and i<len(anchors):
             check(sha==anchors[i], ("XMX anchor",screen,rows,sha))
-        if TEACHER in ("xmx","tc512") and not verify_path:
+        if TEACHER in ("xmx","tc512","routes") and not verify_path:
             span = rows-boundary
-            tc = 1024 if span>1024 and TEACHER=="xmx" else 512
+            tc = 1024 if span>1024 and TEACHER!="tc512" else 512
             expected = f"Q4 prefill calls=1 begin={boundary} count={span} route=layer width={span} chunk={tc} "
             check(expected.encode() in log, ("layer shape",expected,re.findall(rb"^Q4 prefill calls=.*$",log,re.M)))
         if not answer and i==0:
@@ -1092,7 +1135,7 @@ def run():
             return route_probe.build(sys.modules[__name__])
         from row_pp import tc_build
         return tc_build.build(sys.modules[__name__])
-    if TEACHER in ("pin","answers","xmx","tc512"):
+    if TEACHER in ("pin","answers","xmx","tc512","routes"):
         from placement import regular
         from row_pp.teacher import answer_wire, ANSWER_SOURCE
         git(ROOT,"merge-base","--is-ancestor",ANSWER_SOURCE,sys.argv[1])
@@ -1151,7 +1194,22 @@ def run():
         wire=route.request()
         check(hashlib.sha256(wire).hexdigest()=="28c36909aa72d1221232be2e7a1e528f077760432937eaa93b97410e3985b16d"
               and initial==list(map(int,wire.splitlines()[0].split()[-1].split(b","))),"teacher fixture")
-        if TEACHER in ("answers","xmx","tc512"):
+        if TEACHER in ("answers","xmx","tc512","routes"):
+            if ROUTES:
+                tokens=json.loads(answer_data)["ja"]
+                check(tokens.index(248045,1)==28,"checkpoint")
+                for attempt in range(6):
+                    print("route attempt",attempt,flush=True)
+                    packet,seen=exercise(paths,baseline,tokens,root,screen="512/1024",
+                                         bridge=True,short_upload=2)
+                    check(len(seen)==5 and len(packet)==5*248320*8,"route coverage")
+                    if not attempt:
+                        base_lp,base=packet,seen
+                    if compare_routes(seen,base,packet,base_lp):
+                        print("route variation",attempt,flush=True)
+                        return
+                print("six matching route runs",flush=True)
+                return
             packet=bytearray(answer_data)
             for domain,tokens in json.loads(answer_data).items():
                 layer_label = "512/512" if TEACHER=="tc512" else "512/1024"
@@ -1174,7 +1232,7 @@ def run():
         check(digest(python)=="6aadb2fdb67d93edade833a074619e6be6b060d25ef47b0cebb6f0aa952bd410","python")
         env=dict(HOME=str(Path.home()),PATH="/usr/bin:/bin",LANG="C.UTF-8",
                  HF_HUB_OFFLINE="1",OPENBLAS_NUM_THREADS="1",NUMBA_NUM_THREADS="6",OMP_NUM_THREADS="6",
-                 ROW_TEACHER_MODE="answers" if TEACHER in ("xmx","tc512") else TEACHER,ROW_PACKET_SHA=hashlib.sha256(packet).hexdigest())
+                 ROW_TEACHER_MODE="answers" if TEACHER in ("xmx","tc512","routes") else TEACHER,ROW_PACKET_SHA=hashlib.sha256(packet).hexdigest())
         print("packet",env["ROW_PACKET_SHA"],flush=True)
         signal.alarm(0)
         subprocess.run([python,"-IB",HERE/"row_pp/teacher.py",sys.argv[1]],
@@ -1338,10 +1396,10 @@ def exercise(paths, baseline, initial, root, fingerprint=None,screen=None,bridge
         if DET:
             child["STRATA_SYCL_BF16_DET"]=DET
         child.update(STRATA_STATE_HASH_FILE=str(dump/"hashes"),STRATA_STATE_DUMP=str(dump/"before"))
-    if TEACHER in ("xmx","tc512"):
+    if TEACHER in ("xmx","tc512","routes"):
         check("STRATA_PREFILL_BF16X2" not in child
               and "STRATA_SYCL_BF16_DET" not in child, "precision override")
-    if DENSE or TEACHER in ("xmx","tc512"):
+    if DENSE or TEACHER in ("xmx","tc512","routes"):
         check(not any(key.startswith("STRATA_DENSE_") for key in child),"dense override")
         if native_dense or ARENA=="short_state":
             child["STRATA_DENSE_XMX"]="1"
@@ -1419,6 +1477,9 @@ def exercise(paths, baseline, initial, root, fingerprint=None,screen=None,bridge
     check(route.stamp(paths)==baseline,"assets")
     check(int(re.search(r"MemAvailable:\s+(\d+)",Path("/proc/meminfo").read_text())[1])>=62*1024**2,"RAM")
     with tempfile.TemporaryFile() as log, tempfile.TemporaryDirectory() as scratch:
+        if ROUTES:
+            snapshot=Path(scratch)/"routes"
+            child["STRATA_ROW_PP_SNAPSHOT"]=str(snapshot)
         if SHORT_SPLIT=="2":
             layers = Path(scratch)/"layers"
             child.update(STRATA_LAYER_HASH_FILE=str(layers), STRATA_DOORBELL_CHECK="1",
@@ -1427,6 +1488,9 @@ def exercise(paths, baseline, initial, root, fingerprint=None,screen=None,bridge
                                 stdout=subprocess.PIPE,stderr=log)
         try:
             session = context.Session(proc,log)
+            if ROUTES:
+                session.snapshot=snapshot
+                session.observed=[]
             if SHORT_BCS:
                 session.bcs=short_upload
             _, ready = session.read(b"READY")
@@ -1437,11 +1501,11 @@ def exercise(paths, baseline, initial, root, fingerprint=None,screen=None,bridge
             free = int(re.search(rb"(\d+) MiB of VRAM free with everything loaded",boot)[1])
             check(free>=512,"VRAM")
             print("ready",ready,free,flush=True)
-            if DENSE or TEACHER in ("xmx","tc512"):
+            if DENSE or TEACHER in ("xmx","tc512","routes"):
                 env=Path(f"/proc/{proc.pid}/environ").read_bytes().split(b"\0")
                 check((b"STRATA_DENSE_XMX=1" in env)==(native_dense or ARENA=="short_state"),
                       "native dense selection")
-                if TEACHER in ("xmx","tc512"):
+                if TEACHER in ("xmx","tc512","routes"):
                     key=b"STRATA_PREFILL_BF16X2="
                     check([v for v in env if v.startswith(key)]==[],
                           "residual selection")
@@ -1468,6 +1532,8 @@ def exercise(paths, baseline, initial, root, fingerprint=None,screen=None,bridge
                 result=deep_turn(session,initial,*snapshot,bridge)
             elif TEACHER:
                 result=short_predictions(session,screen,initial,anchors)
+                if ROUTES:
+                    result=result,session.observed
             elif TAIL and ARENA=="short_time":
                 check(free>=1152, "tail admission")
                 result=graph_memory(session,initial) if GRAPH_MEMORY else tail_turns(session,initial)
@@ -1522,5 +1588,5 @@ if __name__=="__main__":
     with LOCK.open("r") as lock:
         fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
         signal.signal(signal.SIGALRM,expired)
-        signal.alarm(5400 if TEACHER in ("answers","xmx","tc512") else 1800)
+        signal.alarm(5400 if TEACHER in ("answers","xmx","tc512","routes") else 1800)
         run()
