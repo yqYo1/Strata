@@ -50250,3 +50250,33 @@ and gp_tree_pair, same file and SHA as down). Finite FP32,
 final commutative pair operands in canonical even/odd order.
 Each width judged separately. Retain down loader for model
 integration. Check speed independently of the VRAM saving.
+
+5716e6f5d0 B570 check.py, same data and offset table.
+PP exact. TG comparisons and wall/process CPU ms per batch:
+
+    equal 2 1310720
+    batch 2 0 73.7768 68.83
+    batch 2 1 62.579 58.459
+    batch 2 1 62.5355 58.464
+    batch 2 0 71.1575 67.057
+    batch 2 1 62.367 59.018
+    batch 2 0 71.1865 67.152
+    batch 2 0 71.0841 67.033
+    batch 2 1 62.5171 58.333
+    equal 4 2621440
+    batch 4 0 131.285 127.285
+    batch 4 1 86.9979 82.9
+    batch 4 1 88.21 84.148
+    batch 4 0 132.658 128.608
+    batch 4 1 87.2074 82.88
+    batch 4 0 131.136 124.907
+    batch 4 0 131.279 124.996
+    batch 4 1 86.9492 83.028
+
+Up passed both widths (4/4 paired wins each). Median sweep
+T2 2.2241 to 1.9539 ms (-12.15%), T4 4.1026 to 2.7220 ms
+(-33.65%). Width growth at identical bytes warrants a GRF
+control on both paths. No spill attribution from wall alone.
+Retire /tmp/strata-row-hc-5wjfhfg8/component after source
+and product review. 572992 bytes, SHA256
+7679cbf8c7f116587bc8669ea3508ad4d698748281af7036ac8c348950a18a81.
