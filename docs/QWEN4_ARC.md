@@ -51348,3 +51348,20 @@ Retired bdf7za4d at 8ef9f14623 after regenerating the source
 from the pinned recipe and matching ownership and three
 products (168423240 bytes). Retain 2g78elmy and 7fztcr0e
 for the separate panel traffic comparison.
+
+### PP panel sums
+
+Keep 16 columns. The two-plane byte product already folds the
+bias into the weights. Only the older direct product reads
+Panel::sum. Across the last 10803296 padded rows, the gather
+copies 256 B per row to those fields plus live source loads.
+Down pack computes three XOR reductions per active lane and
+stores 64 B per padded row. Test eliminating each independently.
+Keep bank preparation, layout, direct oracle and TG unchanged.
+Derived solely from this fork's row-v1 pack/gather code.
+
+Same controls and gates as paired output strips, new sweep via
+sumless_build.py. Mask 1 skips gather sums, 2 skips Down sums,
+3 skips both, 0 unchanged. Use the same planes 8 audit 0123
+and clean 01233210 order, PP comparisons, state and output
+gates. Stop on first error. Long HTTP only for a passing mask.
