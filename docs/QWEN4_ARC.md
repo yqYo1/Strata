@@ -49456,3 +49456,110 @@ Retired all nine _kubidbm products (173328862 bytes) under
 lock after matching 4ceea45d34 source, original recipe, rendered
 files and hashes. Keep 2g78elmy and dependent 7fztcr0e for
 the automatic deferral comparison.
+
+##### Decode transfer deferral by completed windows
+
+The preceding short screen exposed a 202–268 ms TG penalty for
+roughly 1.14 GB of extra expert uploads. Test one change to mode 6.
+Mode 8 waits for 64 completed verification windows instead of 16,
+beyond the observed short responses, without using future output
+length, vocabulary or task. It keeps the same reservation, transfer
+and release. Mode 0 disables extra placement. No selector override.
+Independent local experiment, same four-unit G25 rebuild and
+verified bridge dependencies. Keep the new build through replay,
+short turns and long controls, then review for retirement.
+
+Use the preceding 1M Unbound row-v1 NVFP4 20480, 2018 slots,
+W16384 GDN2 QSA5 BCS2, DFlash2 auto exchange, cache 2 setup.
+First run direct audited replay 0/6/8 with 256 generated to cross
+both thresholds. Require original 128-ID prefix, identical full
+IDs, state and draft totals across arms, active hits after admission,
+STOP and restored reference agreement. Compare short_time in fresh
+processes 0/6/8/8/6/0 with identical signatures and no uploads in
+8 through 64 windows. Require lower TG than 6 both orders on turns
+2 and 3 and no repeated >1% PP or TG loss vs 0 per turn. Report PP
+vs 6 independently and hold any unresolved regression. Independently
+screen clean HTTP summary and Japanese each 0/6/8/8/6/0 with
+32769 cold input and prior output gates. Require faster TG and
+client vs 0 both orders, mean PP within 1% or better and no
+consistent regression vs 6. Retain individual process CPU and wall
+samples. Repeat ambiguous pairs under a separate plan. Stop on
+fault, guard or correctness failure. No adoption pending separation,
+combined Pi session, context and quality gates.
+
+Before short timing add one diagnostic 0/6/8 pass with
+STRATA_ROW_SHORT_ROUTES=1. Use the existing G25 expert_source
+placement log for the first eight width-8 windows per continuation.
+Compare router IDs separately from device assignments, CPU entries,
+distinct jobs and requested weight bytes by window. Require same
+short PP routing and placement in 0 and 8. A difference vs 6 may
+explain work differences, not elapsed time. Exclude instrumented
+timings. Independent controller based on local G25 source, the
+existing native_trace route encoding and row_pp/residency stride.
+
+##### Window deferral result, December 25
+
+Source 86af33c48b611440c7a882b6f04d7a3a11721a1b, controller c34fdb8f7b88bac3678f51ba9361359eafc4d27a,
+strata 04cb6df06e32af255ba8432ccb3f02f0e6810c040fc94ebdb82b44965d11459d.
+All three 256-token replays matched (SHA256
+ed132626a0b853b14a78210545c5072b922a22210c3dd59503c070fbc5501357,
+148/285 drafts, 108 windows, all six state fields equal). Modes
+0/6/8 had 0/92/44 active windows and 0/4666/1424 extra hits.
+STOP and restored state matched the direct reference in each.
+
+Short diagnostic: identical router IDs, and identical PP device
+choices in 0 and 8 on both continuations. Turn 2 had 14997 CPU
+entries, 8945 jobs and 17067939840 requested bytes in all arms.
+Turn 3 had 13872/9291/17730865152 in 0 and 8 but
+13849/9284/17717288960 in 6. Prior TG placement did change PP
+work. The 0.077% requested byte difference alone does not account
+for the latency spread. These are logical weights, not bus traffic.
+
+Clean short samples in order. Each turn gives PP/TG wall ms
+then PP/TG process CPU us. Original signatures matched throughout.
+
+    0 16654.9 42.4 98787537 249334 | 742.2 1108.5 4389293 6588443 | 675.1 1517.6 4023243 8985413
+    6 16716.1 45.3 98866487 259290 | 808.9 1317.9 4647746 6754265 | 665.4 1688.8 3968553 9165480
+    8 16777.8 44.0 99513981 258235 | 656.6 1086.9 3911275 6467484 | 768.3 1467.0 4550681 8730232
+    8 16783.8 48.7 99371454 260887 | 669.2 1115.4 3987458 6626552 | 768.6 1432.9 4556826 8536420
+    6 16761.5 46.5 99274377 260053 | 649.6 1354.1 3876652 7103154 | 661.8 1702.0 3943217 9047724
+    0 16796.6 44.4 99472684 257954 | 665.6 1091.3 3962194 6485655 | 768.1 1470.7 4517133 8750131
+
+Mode 8 avoided both 1.14 GB transfers, saving 231.0/238.7 ms
+and 221.8/269.1 ms TG vs 6. Turn 3 PP was 102.9/106.8 ms
+slower vs 6. Even 0 varied by 93 ms there. First TG vs 0
+failed the 1% guard twice (+1.6/+4.3 ms), despite neither
+arm transferring. The cause remains open.
+
+Independent cold HTTP samples. Summary 2075 generated, 1170/1917,
+Japanese 2246 generated, 1224/2002 throughout, two checkpoints.
+
+| Task | Mode | PP ms | TG ms | TTFT s | Client s | PP CPU s | TG CPU s | PP tok/s | TG tok/s |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| summary | 0 | 17121.9 | 32047.6 | 17.209189 | 49.209911 | 17.0850 | 190.6262 | 1913.865 | 64.747 |
+| summary | 6 | 17161.1 | 30644.7 | 17.239287 | 47.847891 | 17.1368 | 181.6632 | 1909.493 | 67.712 |
+| summary | 8 | 17101.2 | 31271.6 | 17.176282 | 48.415250 | 17.0657 | 185.2756 | 1916.181 | 66.354 |
+| summary | 8 | 17120.1 | 31095.4 | 17.196168 | 48.258909 | 17.0651 | 184.2577 | 1914.066 | 66.730 |
+| summary | 6 | 17126 | 30625.5 | 17.209087 | 47.793081 | 17.1111 | 181.4835 | 1913.407 | 67.754 |
+| summary | 0 | 17314.8 | 32080.2 | 17.390425 | 49.437992 | 17.2760 | 190.8335 | 1892.543 | 64.682 |
+| ja | 0 | 17086.4 | 33692.6 | 17.202765 | 50.863606 | 17.1250 | 200.5033 | 1917.841 | 66.662 |
+| ja | 6 | 17112.5 | 32597.1 | 17.188963 | 49.752387 | 17.1323 | 193.1377 | 1914.916 | 68.902 |
+| ja | 8 | 17093.8 | 32898.8 | 17.168969 | 50.034467 | 17.1083 | 195.0263 | 1917.011 | 68.270 |
+| ja | 8 | 17099.9 | 33187.7 | 17.222450 | 50.368956 | 17.1962 | 196.3643 | 1916.327 | 67.676 |
+| ja | 6 | 17279.5 | 32551.1 | 17.355981 | 49.873351 | 17.2493 | 193.0102 | 1896.409 | 68.999 |
+| ja | 0 | 17211.7 | 33624.6 | 17.286293 | 50.878185 | 17.1427 | 200.4579 | 1903.879 | 66.796 |
+
+Mode 8 improved TG and client vs 0 but lost TG to 6 on all four
+pairs. Summary extra hits fell from 47780/890 active windows to
+31462/842 and Japanese from 35760/1007 to 20290/959. The delayed
+fill still paid for 600 experts. Do not adopt or promote to Pi.
+No new speed record. Next isolate placement choice from the
+48-window delay by comparing selected IDs with initial residency,
+actual evictions and reuse over common windows. A zero usage
+counter alone does not establish eviction. Retire 3gaxo6ii after
+source verification. Keep bridge and engine objects for that test.
+
+Retired all nine 3gaxo6ii products (173329275 bytes) under lock
+after checking the committed recipe, rendered files and product
+hashes against 86af33c48b and c34fdb8f7b. Evidence is retained
+at 97290d36ae on feature/sycl.
