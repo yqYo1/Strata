@@ -50963,3 +50963,120 @@ and host CPU demand at TG boundaries independently of PP.
 Retired kciuy91z at 197dfb95ec after matching original source,
 recipe, all 13 products (180526925 bytes) and ownership. Retain
 observer and bridge as inputs to PP interval attribution.
+
+### HC interval and scheduler diagnosis
+
+Same 2018-slot 1M cold HTTP controls as 8c87136bdc, rebuilt
+with timing switches in the replay recipe. One summary and
+one Japanese per arm in order regular restoration timed,
+early timed, early untimed. Keep direct TG fixed. Retain
+prior exact hash, acceptance, preparation and graph checks.
+Stop at first invalid sample. Diagnostic only. Observe PP
+queue tag duration (includes submission gaps) around each
+restoration after 32 control intervals. Separate layer zero.
+Measure host wall and thread CPU while grouping layers 0..38,
+after any early submission. Count early end tags already
+complete at group exit. No extra drains or subtraction of
+unrelated clocks. Require all 40 intervals per macro window.
+Bound extrapolated tag and status query overhead to 10 ms
+per window, TG boundary reads to 10 ms combined. If early
+timed PP differs from untimed by over 1%, withhold clean
+extrapolation. Compare scheduler deltas on the same main and
+five pool TIDs over TG, process CPU and total host busy ticks.
+Delay is summed runnable wait, not elapsed wall or proof
+of external interference. Other threads including transient
+exchange threads are outside the six-thread sample. Local
+instrumentation follows row_int/prompt_clock.hpp and mixed.py.
+
+### Readiness observer rejected
+
+Build 586a9605201a2ae81223243e5d790d2736f8a953 with controller
+87ba51c7bf92f60d145a6c8b1ed1c2540eafbb8e, /tmp/strata-row-tail-iyh6elma/strata
+169091240 bytes SHA256 7836eedf639559a9ff536e64ab207d348923561ca408e74fb5fcf97f5ba778fb. First two regular cold
+arms passed. Early summary stopped at the observer gate.
+Retain as failed evidence only. Same units as previous
+HTTP measurements, followed by diagnostic records in order.
+Each window gives control, initial, rest, grouping wall and
+CPU ns, complete count and status query ns. Thread tuples
+are run ns, delay ns and slices. Final fields are boundary
+read costs in ns and aggregate busy ticks with tick frequency.
+
+```
+summary 0 17272 29995.2 17.346679 47.310895 17.323217 177.483508 1897.233 69.178
+ja 0 17274.5 31768.7 17.356135 49.090776 17.334859 188.661045 1896.958 70.699
+summary 1 failed pp/tg ms 17178.228 30873.311 CPU s 17.302743 180.712490
+HC intervals [(1164688, 960000, 15686508, 17253303, 17144664, -1, 0), (1211511, 473906, 15649323, 17477094, 17325250, -1, 0)] [(request, 29509151545, 466892386, 12606), (p0, 29573667304, 155813684, 1436), (p1, 29395685383, 334166092, 2107), (p2, 29512606104, 215841940, 1523), (p3, 29657116077, 71758981, 512), (p4, 29611825701, 116975328, 808)] [296488, 231225] (21306, 100)
+HC intervals [(1148385, 1213698, 15626463, 17454114, 17365134, -1, 0), (1184010, 483594, 15671609, 17117201, 16750805, -1, 0)] [(request, 30969124782, 778830173, 16795), (p0, 31508320342, 83545304, 886), (p1, 31557513241, 34074513, 627), (p2, 31284697917, 306890857, 1984), (p3, 31569534806, 22025397, 165), (p4, 31542472866, 49154703, 407)] [302058, 232858] (22243, 100)
+HC intervals [(2445209, 894270, 18512450, 18630033, 18477603, 39, 19150098), (1124427, 452969, 18783387, 18098841, 18021664, 39, 17531981)] [(request, 30320400641, 529381577, 12608), (p0, 29889627416, 770719763, 5775), (p1, 30456658504, 198401704, 484), (p2, 30186206075, 471876045, 1891), (p3, 29641309673, 1013843697, 3863), (p4, 29992438214, 442137230, 1476)] [345641, 276451] (24952, 100)
+```
+
+Early status queries alone consumed 19.150/17.532 ms,
+above 10 ms per window. All 39 returned complete in each,
+possibly after waiting. Do not infer overlap. Retire the
+probe after source and manifest checks. Next measure gaps
+with a third tag after grouping and read only after the
+existing wait. Keep identical host scheduling observations.
+
+Idle survey 810d636a28 schemelike-metacircular-eval reward 1,
+801.275 seconds, 31 requests, 1272972 input, 1228746 reused,
+44226 read in 138.2538 s, 26736 output in 514.0677 s,
+13401/17712 accepted.
+
+Retired iyh6elma at 03654eefa1 after matching source, recipe,
+13 products (180578490 bytes) and ownership. Repeat all six
+planned diagnostic arms from scratch with the same gates,
+replacing the status query by one additional queue tag after
+each early grouping. Read all tags after sweep_ready only.
+Account for all 119 early or 80 regular measurement tags in
+the overhead estimate. Report the sum of 39 queue gaps from
+the end of restoration to the post-grouping tag. This may
+include submission delay and may be small if work is batched.
+It cannot prove simultaneous execution. No throughput claim.
+
+### Deferred interval observations
+
+Source da7aea55d5a7ae4feb72e75bbdb2715720c5f419, runner
+0b51d1ef275bb9203e407d38cd3ee6726e7dbb61, /tmp/strata-row-tail-taq1aimy/strata
+169091240 bytes SHA256 549b857782a117f157e0df2d5e7d665ee984c8188adb1216084e17a3f43030a1.
+Six HTTP checks passed with matching reference hashes and
+1170/1917 and 1224/2002 acceptance. Same units as above.
+Arms 0 regular timed, 1 early timed and 2 early untimed.
+Last field per window is now the sum of 39 queue gaps in ns.
+After the four interval records, CPU/wall, six-thread run,
+delay and remainder in seconds, approximate additional host
+busy cores in the same order.
+
+```
+summary 0 17234.1 29820.8 17.306695 47.097129 17.234577 176.739645 1901.405 69.582
+ja 0 17307.3 31928.6 17.381826 49.279079 17.320673 189.153594 1893.363 70.344
+summary 1 17276.8 29929 17.375574 47.273512 17.302285 177.446168 1896.705 69.331
+ja 1 17304.5 32713 17.406547 50.086063 17.373199 189.866789 1893.669 68.658
+summary 2 17090.9 29789.9 17.163535 46.923014 17.160215 176.705187 1917.336 69.654
+ja 2 17184.3 32838.4 17.259331 50.065859 17.245412 190.540991 1906.915 68.396
+HC intervals [(1146719, 1049010, 15667393, 17911174, 17829194, 0), (1134427, 506146, 15619529, 17136704, 16994909, 0)] [(request, 29253919813, 546496758, 14012), (p0, 29454775193, 182985469, 1340), (p1, 29364839456, 272947947, 1904), (p2, 29431219343, 211430785, 543), (p3, 29591582565, 46013058, 449), (p4, 29421384743, 216378736, 1236)] [268746, 221497] (20968, 100)
+HC intervals [(1107344, 1335729, 15680522, 17439321, 17369971, 0), (1152604, 418698, 15677606, 16552761, 16488400, 0)] [(request, 31235200179, 675461267, 15869), (p0, 31582564932, 120384714, 942), (p1, 31638234203, 56638523, 558), (p2, 31491591382, 202759613, 1168), (p3, 31443406792, 252526749, 1220), (p4, 31530599526, 165292617, 906)] [262345, 239761] (22514, 100)
+HC intervals [(1407187, 1061719, 19152085, 17093448, 16889952, 5526824), (1205833, 481979, 18700990, 16736342, 16670429, 5283599)] [(request, 29340729519, 567975847, 13911), (p0, 29607385276, 135219230, 932), (p1, 29378114020, 353472285, 2234), (p2, 29627727946, 100101153, 704), (p3, 29559771758, 167674193, 1318), (p4, 29712363536, 15647637, 451)] [247135, 239952] (21104, 100)
+HC intervals [(1178541, 1326979, 18760471, 17226636, 17159487, 5498903), (1184166, 453489, 18616458, 17217503, 17154409, 5612186)] [(request, 32206321052, 488901304, 13891), (p0, 31517958319, 862620967, 2313), (p1, 31499127256, 893647783, 1826), (p2, 31713080736, 665966077, 2132), (p3, 31687596672, 707956846, 949), (p4, 31009391544, 1451718994, 1002)] [270289, 238930] (22832, 100)
+5.927 176.518 1.476 0.931 1.105
+5.924 188.922 1.473 1.177 1.127
+5.929 177.226 1.340 1.008 1.122
+5.804 189.633 5.071 1.574 1.175
+```
+
+Peak extrapolated tag cost 5.24 ms per window and combined
+TG snapshot cost below 0.51 ms pass. Early timed vs untimed
+PP +1.088% summary fails, +0.699% Japanese passes. Withhold
+clean extrapolation. Observed restoration intervals total
+32.84/33.11 ms regular and 39.40/39.16 ms early, with early
+gaps 10.81/11.11 ms. No overlap conclusion. Deprioritize
+further HC timing changes relative to the ~4 s PP shortfall.
+Japanese runnable delay grew by 3.60 core seconds distributed
+across workers. The 4.289-core episode did not recur here.
+Remainder includes sleep and sampling skew. No speed adoption.
+Retire this build after verification. Next test reducing
+repeated layer transfers subject to checkpoint and STOP cadence.
+
+Retired taq1aimy at 0a543c9a05 after matching original
+source, recipe, 13 products (180578282 bytes) and ownership.
+Retain the arena and BCS bridge for the transfer comparison,
+and scheduler instrumentation for recurring TG delay checks.
