@@ -49781,3 +49781,29 @@ no repeat >1% PP or TG loss per turn vs 0. Report PP separately
 against 6. If signatures differ or guards fail stop. Retain the
 short comparison independently of long throughput. No adoption
 while the earlier short PP and first TG effects are open.
+
+##### Initial-owner short validation
+
+01f378e2ab with the same binary. Columns follow the window
+deferral result, PP/TG wall ms and PP/TG CPU us by turn.
+
+    0 16704.9 43.4 99007612 255720 | 674.5 1147.3 4016451 6809969 | 694.8 1452.3 4131609 8620754
+    9 16714.7 43.0 98938811 254581 | 667.0 1193.4 3973641 6985664 | 673.2 1522.8 4007018 9061325
+    6 16580.7 50.7 98384929 266109 | 766.3 1300.9 4413711 6789146 | 666.7 1702.9 3974598 9180464
+    6 16766.6 48.6 99307318 264921 | 676.2 1334.0 4029977 6841290 | 666.9 1679.2 3966350 9120693
+    9 16738.8 53.7 99179170 247729 | 670.7 1113.5 3984879 6556919 | 759.8 1454.7 4493357 8648156
+    0 16724.8 43.3 99076369 254372 | 660.7 1082.5 3936689 6445906 | 806.8 1432.2 4757731 8535380
+
+All signatures matched. No 0 or 9 uploads, 6 transferred
+1144537088 and 1145847808 bytes on turns 2 and 3. Against 6
+mode 9 saved 107.5/220.5 and 180.1/224.5 ms TG. PP changed by
+-99.3/-5.5 ms and +6.5/+92.9 ms. Against 0 mode 9 lost TG
+46.1/31.0 ms and 70.5/22.5 ms on those same turns. Failed
+the repeated loss guard. Even without transfers these pairs
+can differ in CPU service and waiting. Do not attribute the
+loss to weight placement without further evidence. Hold mode 9
+and Pi adoption. Next isolate snapshot overhead by moving
+selection metadata off the short TG path. Inspect the 16.7 s
+first PP for 1551 tokens separately from the 64-row continuations.
+Keep the validated bridge and engine objects for that comparison.
+Retire the diagnostic build after source verification.
