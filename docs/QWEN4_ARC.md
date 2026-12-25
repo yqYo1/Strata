@@ -51268,3 +51268,9 @@ Ordinary Q4_K_M idle 810d636a28 sparql-university reward 0,
 683.577478 s, 50 requests, 1220882 input, 1200857 reused,
 20025 read in 108.743 s, 27415 generated in 489.8211 s,
 16677/21983 accepted.
+
+Retired cpf3vx57 at ce08982d5e after comparison with the
+original renderer and build recipe, three products (168066822
+bytes), ownership checks and exact source regeneration. Recover
+the experiment from a3c408e36c/a2caa9b731. Keep 2g78elmy and
+7fztcr0e for the PP output tile control.
