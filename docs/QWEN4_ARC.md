@@ -50858,3 +50858,108 @@ Retired 9yneox_b at dcb3b2aa02 after original source, build,
 manifest (13 files, 180627462 bytes) and ownership checks.
 Removed the rejected store trial. Bridge and observer remain
 inputs for PP scheduling.
+
+### Early PP restoration
+
+All consumers of PP HC layer l precede the existing routing
+download wait in lm_experts. Submit restoration of l+1 on
+that same in-order queue immediately after successful wait,
+before CPU grouping of up to 131072 routes. No second queue,
+allocation, extra layer or change in arithmetic. Layer zero
+always reloads on macro window entry. Keep verification PP
+and TG unchanged. Test whether CPU grouping hides enough of
+the 1960 MiB logical PP traffic to remove the PP regression.
+
+Rebuild replay as for d237dc6344, same cold 2018-slot direct
+HTTP protocol. HC_PP_EARLY 0,1,1,0 with summary then Japanese
+each. Require l+1 preparation through 39 in each early window,
+all preceding capture, hash and acceptance checks. Stop on
+errors. Require both adjacent PP wins for each task and no
+mean TG loss before a fresh canonical comparison. No adoption.
+
+### Early HC results
+
+8d0c38f6376f686df6719c42d3e3a467b0792ec7 build, b574663d9c7bd24e34c338d9c5319676ed9c8694
+runner and manifest, /tmp/strata-row-tail-kciuy91z/strata
+169071744 bytes SHA256 7fe2a029b948b92a90db163aff2538c1a2351b701b3b97c8cfed104fe9a6c955. Same columns as preceding,
+second field selects early. All eight output hashes, counts,
+preparation order through layer 39 twice and TG captures passed.
+
+```
+summary 0 17243.8 29826.6 17.317621 47.113147 17.281868 176.891533 1900.335 69.569
+ja 0 17182.5 32616.5 17.259713 49.842868 17.260261 190.607323 1907.115 68.861
+summary 1 17097.6 30933.8 17.183087 48.072646 17.154932 179.459441 1916.585 67.079
+ja 1 17120.1 34087.2 17.196759 51.252721 17.190001 192.217366 1914.066 65.89
+summary 1 17195.7 32033 17.271026 49.272773 17.073881 179.835492 1905.651 64.777
+ja 1 17252.4 31864.2 17.326131 49.158975 17.354262 188.958088 1899.388 70.487
+summary 0 17241.2 38582.4 17.318907 55.865879 17.167133 189.461082 1900.622 53.781
+ja 0 17390.4 43295.1 17.515893 60.741103 16.900476 205.550301 1884.315 51.877
+```
+
+PP won 146.2/45.5 ms summary and 62.4/138.0 ms Japanese.
+Mean TG gate passed but the last controls had only 4.91
+and 4.75 CPU seconds per wall second (first 5.93/5.84).
+Do not attribute a TG gain. Keep those samples intact.
+
+Fresh canonical screen on kciuy91z, same HTTP checks. Reverse
+the order to early direct, canonical, canonical, early direct.
+Summary then Japanese each time. Record TG process CPU/wall
+and involuntary switches. If any TG CPU/wall <5.7, report
+the complete series as load-sensitive and withhold a speed
+decision. Otherwise require both adjacent TG wins and mean
+PP wall no higher per task. Stop on any invalid result.
+Review generation after this screen. No default change.
+
+Idle Q4_K_M 810d636a28 sanitize-git-repo reward 0 in 406.706 s,
+19 requests, 704855 input, 666722 reused, 38133 read in
+117.6665 s, 10387 generated in 213.4709 s, 5235/6855 accepted.
+
+2aeb77e490 canonical screen, same columns plus TG CPU/wall
+and involuntary context switches. All eight HTTP, preparation
+and output checks passed. 1 early direct, 0 canonical.
+
+```
+summary 1 17314.1 44887.2 17.402537 62.252224 17.251751 192.515281 1892.619 46.227 4.289 43532
+ja 1 17212.5 41899.5 17.338935 59.194264 17.252605 196.408459 1903.791 53.604 4.688 55199
+summary 0 17095 35506.8 17.227296 52.680001 17.142922 185.883171 1916.876 58.44 5.235 39772
+ja 0 17055.4 32942.4 17.194902 50.104037 16.986602 193.911955 1921.327 68.18 5.886 28866
+summary 0 17116.5 35688.3 17.208587 52.847035 16.956701 184.488641 1914.468 58.142 5.169 41816
+ja 0 17145.9 32603.1 17.223402 49.792432 17.13814 193.314789 1911.186 68.889 5.929 26535
+summary 1 17174.6 30631.5 17.247282 47.847636 17.212512 177.586233 1907.992 67.741 5.798 26249
+ja 1 17115.7 31762.8 17.19951 48.920821 17.234056 188.232768 1914.558 70.712 5.926 26513
+```
+
+Four below 5.7. Load-sensitive, speed decision withheld.
+First pair slower and second faster for TG in both workloads.
+No inference of external cause. Keep kciuy91z for exactly
+one fresh reversed 0,1,1,0 series using the same controller
+and gates. Preserve all samples and stop on any invalid
+result. Review and retire this generation after the reverse.
+
+8c87136bdc reversed with the same columns, executable and
+admission. Eight HTTP passes with the same thought and answer
+hashes, acceptance counts and expected graph coverage.
+
+```
+summary 0 17092.8 30472.6 17.169522 47.609138 17.106335 180.538522 1917.123 68.094 5.925 25101
+ja 0 17158.2 32504.8 17.23621 49.707907 17.19475 192.728742 1909.816 69.097 5.929 26283
+summary 1 17174.3 29870.7 17.251059 47.09121 17.254169 176.950155 1908.025 69.466 5.924 24438
+ja 1 17081 32065.1 17.156369 49.189964 17.205705 189.829036 1918.447 70.045 5.920 26241
+summary 1 17271.3 29957.2 17.342727 47.269138 17.293878 177.53047 1897.309 69.265 5.926 24026
+ja 1 17277.2 33872.8 17.363119 51.198147 17.210532 192.187566 1896.661 66.307 5.674 28126
+summary 0 17253.1 30447.3 17.327177 47.741803 17.232684 180.58412 1899.311 68.151 5.931 22007
+ja 0 17225.7 32435 17.301326 49.702919 17.221739 192.518801 1902.332 69.246 5.936 24079
+```
+
+Japanese early second TG 5.674 CPU/wall fails the 5.7 floor.
+Withhold speed decision on the series. Summary TG won both
+pairs but mean PP wall rose 49.85 ms. Japanese TG mixed and
+mean PP fell 12.85 ms. No default change. Retire kciuy91z.
+Keep direct TG as a candidate. Before testing another PP
+overlap, time the restoration itself against the available
+CPU grouping interval. Check per-thread scheduling delay
+and host CPU demand at TG boundaries independently of PP.
+
+Retired kciuy91z at 197dfb95ec after matching original source,
+recipe, all 13 products (180526925 bytes) and ownership. Retain
+observer and bridge as inputs to PP interval attribution.
