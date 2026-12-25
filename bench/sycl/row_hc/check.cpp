@@ -19,10 +19,12 @@ void compare(sycl::queue& q, const Tile* src, const std::uint16_t* ref,
              const float* x, float* y) {
     using namespace row_hc::decode;
     constexpr int n = T * 8192;
+    Inputs<T> inputs;
+    for (int i = 0; i < T; ++i) inputs.row[i] = x + i * 256;
     auto sweep = [&](int mode) {
         for (int i = 0; i < matrices; ++i) {
-            if (mode == 3) split_up<T, true>(q, src + i * tiles, nullptr, x, y + n * i);
-            else if (mode == 2) split_up<T, false>(q, nullptr, ref + i * elements, x, y + n * i);
+            if (mode == 3) split_up<T, true>(q, src + i * tiles, nullptr, inputs, y + n * i);
+            else if (mode == 2) split_up<T, false>(q, nullptr, ref + i * elements, inputs, y + n * i);
             else if (mode == 1) up<T, true>(q, src + i * tiles, nullptr, x, y + n * i);
             else up<T, false>(q, nullptr, ref + i * elements, x, y + n * i);
         }

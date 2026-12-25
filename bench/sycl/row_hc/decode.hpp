@@ -159,11 +159,16 @@ inline void up(sycl::queue& q, const prefill::Tile* src, const std::uint16_t* re
     q.parallel_for(grid, body);
 }
 
+template<int T>
+struct Inputs {
+    const float* row[T];
+};
+
 // One work-item per residue modulo four in the eight-column tree.
 // Leaves are disjoint. Preserve the three inner tree levels independently.
 template<int T, bool Packed, int Start, int Step>
 SYCL_ESIMD_FUNCTION inline es::simd<float, T * 16>
-quarter(const prefill::Tile* src, const std::uint16_t* ref, const float* x, int row, int lane) {
+quarter(const prefill::Tile* src, const std::uint16_t* ref, Inputs<T> x, int row, int lane) {
 #pragma clang fp contract(off)
     if constexpr (Step < 32) {
         auto a = quarter<T, Packed, Start, Step * 2>(src, ref, x, row, lane);
@@ -185,7 +190,7 @@ quarter(const prefill::Tile* src, const std::uint16_t* ref, const float* x, int 
         F dot[T];
 #pragma unroll
         for (int t = 0; t < T; ++t) {
-            a[t] = es::block_load<float, 8>(x + t * 256 + 8 * (Start + lane));
+            a[t] = es::block_load<float, 8>(x.row[t] + 8 * (Start + lane));
             dot[t] = 0.f;
         }
 #pragma unroll
@@ -214,7 +219,7 @@ quarter(const prefill::Tile* src, const std::uint16_t* ref, const float* x, int 
 
 template<int T, bool Packed>
 inline void split_up(sycl::queue& q, const prefill::Tile* src, const std::uint16_t* ref,
-                     const float* x, float* out) {
+                     Inputs<T> x, float* out) {
     static_assert(T >= 1 && T <= 4);
     q.parallel_for(sycl::nd_range<1>(512 * 4, 4), [=](sycl::nd_item<1> item) SYCL_ESIMD_KERNEL {
 #pragma clang fp contract(off)

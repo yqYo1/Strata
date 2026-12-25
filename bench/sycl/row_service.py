@@ -33,6 +33,7 @@ TAIL_MODE = os.environ.get("STRATA_ROW_TG_TAIL")
 GRAPH_MEMORY = os.environ.get("STRATA_ROW_GRAPH_MEMORY")
 SHORT_SPLIT = os.environ.get("STRATA_ROW_SHORT_SPLIT")
 SHORT_ROUTES = os.environ.get("STRATA_ROW_SHORT_ROUTES")
+HC_SPLIT = os.environ.get("STRATA_ROW_HC_SPLIT")
 TG_SELECT = os.environ.get("STRATA_ROW_TG_SELECT")
 TAIL_REV = "4015b950477cebc0a13f60c5969d40ac5fae1d90"
 TAIL_PRODUCTS = {"expert_source.cpp":[193118,"7a01a1f86c270dc105d832945e3656181fe39c3b2dcb650b9562afc348f0c3c3"],"expert_source.o":[477888,"a1e49d8446188c2ec72615a71bcc079200200557dd98dbfe91ca2c04468b4f4c"],"generate.cpp":[1030277,"435aca05dd3ff2cc35364a3439fc4de37bb94f0a0b4b9a6acbf5565787fe30dc"],"generate.o":[2447712,"284bf9d769570c715d7d302b1f854e0fde7f1603dc0e547ce0aa62c26ebfeea6"],"qsa_select.dp.cpp":[123635,"fec27873935f5a30723701bdb8fca8f3472751aa14e0295e241e6336a1febbe1"],"qsa_select.dp.o":[373592,"5077bfd8e5735d1ddea01b83281f7cb8c1cd8f196a36e01052a85392d93c6491"],"strata":[167459912,"6e9a1aac5abc848f5c2ebaa236bf2edd0ccdc387d3db02a8ed205dc27e82b2cb"],"verify.cpp":[280003,"cdbbd43f2a63f537bf3a599822c67536abc7cc9b33ff8146ff5a7a7ae760fb2b"],"verify.o":[950936,"b77dd4d9c7ac567130b8c884acdf068f998eb6d9aa9f2ab5c931c4e0605059e3"]}
@@ -97,6 +98,8 @@ def verify():
               and TG_SELECT in (None,"1"),"memory scope")
         check(git(ROOT,"show",sys.argv[1]+":bench/sycl/client_resources.py")==
               (HERE/"client_resources.py").read_bytes(),"memory observer")
+    if HC_SPLIT is not None:
+        check(ARENA=="long" and TG_SELECT=="1" and HC_SPLIT in ("0","2","4","6"),"HC scope")
     if TG_SELECT is not None:
         check(TAIL and TAIL_MODE=="6" and ARENA in ("long","replay","short_time")
               and TG_SELECT in ("0","1","2","3"),"TG graph scope")
@@ -199,6 +202,8 @@ def options():
                       "STRATA_QSA_SCORES_TRANSPOSED","STRATA_TOPK_OLD","STRATA_SCORES_MULTI",
                       "STRATA_QSA_EARLY_EXIT"}),"TG selector override")
             child["STRATA_ROW_TG_SELECT"]=TG_SELECT
+            if HC_SPLIT is not None:
+                child["STRATA_ROW_HC_SPLIT"]=HC_SPLIT
     # Same DFlash2 setting as the row-v1 multi-request path in mixed.py.
     args[args.index("--draft-conf")+1] = "0.4"
     at = args.index("--adapt-every")
@@ -375,6 +380,14 @@ def tail_report(data, label):
             check([t for t,m in graphs if m==b"-1"]==[b"3"] and
                   sorted(int(t) for t,_,_,_ in captures)==list(range(1,9)),
                   "PP and TG graphs")
+        if HC_SPLIT is not None:
+            hc = re.findall(rb"^ROWHC (\d+) (\d+) (\d+)$",data,re.M)
+            print("HC",HC_SPLIT,hc,flush=True)
+            check(label=="long" and [r[0] for r in hc]==[r[0] for r in captures],"HC captures")
+            for width,calls,split in hc:
+                t=int(width)
+                check((int(calls) in (80,81) if t in (2,4) else not int(calls)) and
+                      int(split)==(int(calls) if int(HC_SPLIT)&t else 0),"HC coverage")
         if label=="initial":
             check(captures,"missing decode capture")
     counts, = re.findall(rb"^ROWBATCH (\d+) (\d+)$",data,re.M)

@@ -50406,3 +50406,25 @@ dispatch evidence. Try split BF16 TG separately before Q8.
 Retire /tmp/strata-row-hc-zxfdfdb8/component after source
 and product review. 743432 bytes, SHA256
 1d61ecd6501f7aa99eddbf87c6c001731830cc1587f528f35f3133b70d913b25.
+
+### HC up split, serial TG integration screen
+
+Retired zxfdfdb8 after source, recipe and product comparison.
+Adapt split input addressing to the verifier's per-token lo
+pointers. First repeat the bd2e5ab33d component test and
+gates with this adapter. Require exact data, split BF16
+faster at both widths and no GPU fault before model runs.
+
+Use G25 index_tail build recipe in row_service replay 16384,
+recompile every selector consumer plus fused_gr.dp.cpp. Same
+1M Unbound cold 32769 HTTP configuration as 8d768dce50,
+including cache, caps, W16384 TC2048 BCS2 QK5 GDN2,
+TG selector 1 and eager tail 6. Keep HC BF16. Select only
+during serial TG capture for T2 and T4, respective mask bits
+2/4. No PP graph, weights, cache or release changes.
+Cold summary diagnostic masks 0,2,4,6 in independent processes.
+Require all prior execution/acceptance/output checks, separate
+T3 PP, all TG graphs, 80 or 81 HC calls (head path may differ)
+per eligible width and exactly the selected splits. Stop at
+first failure. No speed decision until repeated. Review build
+after diagnostics for paired comparison or closure.
