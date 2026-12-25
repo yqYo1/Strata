@@ -50116,3 +50116,37 @@ both reverse pairs faster on TG and client and no mean PP
 loss above 1% per task. For pooled evidence require at least
 three of four TG and client wins per task and PP mean within
 1% or faster. Otherwise hold. Review build at completion.
+
+8d768dce50 reverse confirmation, same build and independent
+cold requests. All eight passed the HTTP and token checks.
+Mode 1 covered one group for each width 1..8 on every run,
+mode 0 reported none. Same columns as above.
+
+    summary 1 17068.2 30659.4 17.145156 47.771256 17.045577 181.775272 1919.886 67.679
+    summary 0 17126.6 30746.3 17.204559 47.918107 17.130959 181.757456 1913.339 67.488
+    summary 0 17159.6 31373.6 17.235165 48.575517 17.184247 182.266501 1909.66 66.138
+    summary 1 17134.7 30475.1 17.209874 47.652878 17.093228 180.492729 1912.435 68.088
+    ja 1 17153 32502.6 17.231708 49.69881 17.193606 192.413728 1910.395 69.102
+    ja 0 17106.6 32952.8 17.18597 50.105459 17.16204 192.368984 1915.576 68.158
+    ja 0 17312.5 32462.4 17.390577 49.819382 17.245354 192.57205 1892.794 69.188
+    ja 1 17259.1 32492.4 17.388163 49.846984 17.240155 192.611414 1898.651 69.124
+
+Summary TG -86.9/-898.5 ms, client -146.851/-922.639 ms.
+Japanese TG -450.2/+30.0 ms, client -406.649/+27.602 ms.
+Mean PP -41.65/-3.50 ms respectively, reversing the initial
+direction. Pooled PP +0.058%/+0.488%. Pooled TG wins 3/4
+for both tasks, client wins 3/4 summary but 2/4 Japanese.
+The slowest summary control also used less CPU per wall
+second (182.267/31.374 vs 180.493/30.475). Keep that sample.
+External contention is possible, attribution unresolved.
+Hold ordinal. Japanese failed reverse TG and client and
+pooled client. No change to defaults or Pi qualification.
+
+Retired /tmp/strata-row-tail-s9nq0sd1 after confirmation.
+Nine files, 173337141 bytes, exact manifest in 876b95c9dc
+row_service.py. Compared 57f5b4c5af recipe, rendered sources,
+base manifests and products under lock. Restored pre-screen
+controller and generator. Keep 7fztcr0e and 2g78elmy for
+the next row-v1 comparison. Check HC weight traffic next,
+including whether a layer-local buffer is safe across queue
+completion and workspace reassignment before any reuse.
