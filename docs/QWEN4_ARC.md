@@ -49750,3 +49750,84 @@ Ordinary Q4_K_M survey e196ac2fab prove-plus-comm reward 1,
 160.142556 seconds, 12 requests, 39132/42250 reused, 3118
 read in 20879.5 ms, 3474 generated in 57026 ms, 2228/2750
 drafts accepted. Survey resumed with pypi-server.
+
+##### Short PP activation residual check
+
+Run the 73e2a2211d cached grid with STRATA_ROW_SHORT_TEACHER=residual.
+The 1551-token layer route took about 4 s vs 16.7 s in verify.
+TC512 missed three gates. Return to ordinary dense TC1024 (512 on
+shorter spans) to isolate the existing G25 BF16 remainder option.
+For Japanese, English and Python in order use fresh processes A
+(verify), C (layer), G (layer with PREFILL_BF16X2=2 for mixed and
+PLE projections), H (1 to include HC). No XMX override or new
+engine. Compare C to G then G to H including workspace effects.
+Do not ascribe the difference solely to rounding.
+
+Same pinned 2g78elmy BCS2, GDN2 QSA5, 2018 slots, 1M, prompt
+cache 2, 16 descending prefixes, at most two generated IDs per
+request. Require 192 full first distributions, all 18 retained
+C/G/H LP prefixes and actual shapes, upload, refill, precision
+environment, cache and 40-layer reference checks. Feed all four
+arms to one offline BF16/GGUF evaluation in memory, bounded to
+400 MiB of wire data. Stop on any guard or reproduction failure.
+Require previous A/C and reference aggregate reproduction. Apply
+unchanged pooled gates against GGUF and A to G and H independently.
+Report domains and any top1 change. No speed comparison on failed
+units and no inference adoption. Keep previous failures.
+
+fd27ab02ff failed during Japanese H at 1600, after A/C/G each
+completed 16 predictions and H reproduced 042c943468ec at 1664.
+The worker threw "row input" after ROWKEEP (1331 slots kept).
+No teacher comparison or adoption. The earlier 5d9af2ec88 H
+1600 passed. No GPU fault recorded. Do not count a later clean
+replay as resolution.
+
+Build row_pp/input_probe.py with the same pinned BCS dependencies
+and flags as 4ee4f7986a, private temporary sweep and executable
+for failure classification only. Keep 2g78elmy and 7fztcr0e.
+Record the first invalid token index or weight and layer without
+introducing any synchronization on success. With pinned products
+repeat just Japanese H 1664/1600/1536 in three fresh processes
+with the identical checkpoint schedule, all nine LP prefixes
+and prior route checks required. Stop at first failure. No timing
+or acceptance claim. Review diagnostic retention after this test.
+
+Survey e196ac2fab pypi-server complete, reward 1, 123.727951 s,
+12 requests, 36609 input, 33450 reused, 3159 read in 22891.1 ms,
+1668 generated in 27489.8 ms, 1099/1359 accepted.
+
+f6470203b4 on 0b9f35d73b (5j5jva7d, manifest in row_service)
+passed all three independent cached H replays. Each produced
+95835/5205/8998 and LP 042c943468ec/508202774e9a/62e2ddffd716.
+No guard fired. Cause unresolved, keep H out of qualification.
+
+Separate mixed trial using the same failure-only probe for all
+arms so guard recurrence gives the layer and value. Same residual
+plan and gates with H excluded, A/C/G only per domain, 144 LP
+rows, 12 C/G prefixes plus prior aggregate reproduction. Stop on
+any mismatch. Retain probe for this trial then review. No change
+to the 2g78elmy fallback or survey.
+
+09aed901d2 executed all 144 requests and both 40-layer references.
+Failed reproduction. BF16, GGUF and A pooled results matched, as
+did all twelve C/G anchors. C diverged in Japanese (KL 0.1037865
+vs 0.1025002, English and Python matched at recorded resolution).
+Comparing all 48 Japanese native LP digests to fd27ab02ff across
+A/C/G, only C at 1408 changed (374ba197e758 to 86dc1761011b,
+same ID 5205). The failure-only diagnostic relink and independent
+process are confounded. No attribution to rounding or transfers.
+
+    domain arm KL KL95 JS top1 top5 NLL PPL
+    all C 0.0484062 0.1958088 0.0110761 41/48 48/48 2.1049467 8.2066659
+    all G 0.0607880 0.2702500 0.0138705 42/48 48/48 2.1476906 8.5650552
+    ja G 0.1306058 0.3647811 0.0295147 11/16 16/16 4.8890629 132.8290464
+    en G 0.0274894 0.0909183 0.0069205 15/16 16/16 1.1539373 3.1706522
+    py G 0.0242689 0.1220298 0.0051763 16/16 16/16 0.4000715 1.4919313
+
+G restored the English 1536 teacher match and missed Japanese
+1536. G failed GGUF KL95 and A KL, JS and top1. C passed GGUF
+and failed A top1. These are diagnostic outcomes only. The 48
+nested positions are not independent. No default or speed trial.
+Keep 5j5jva7d for the next 1408 same-binary replay with and
+without BCS, then review. Preserve 2g78elmy control and 7fztcr0e
+dependencies. H remains blocked on intermittent invalid routing.
