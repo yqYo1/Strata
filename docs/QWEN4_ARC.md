@@ -50978,3 +50978,21 @@ Retired 9yneox_b at dcb3b2aa02 after original source, build,
 manifest (13 files, 180627462 bytes) and ownership checks.
 Removed the rejected store trial. Bridge and observer remain
 inputs for PP scheduling.
+
+### Early PP restoration
+
+All consumers of PP HC layer l precede the existing routing
+download wait in lm_experts. Submit restoration of l+1 on
+that same in-order queue immediately after successful wait,
+before CPU grouping of up to 131072 routes. No second queue,
+allocation, extra layer or change in arithmetic. Layer zero
+always reloads on macro window entry. Keep verification PP
+and TG unchanged. Test whether CPU grouping hides enough of
+the 1960 MiB logical PP traffic to remove the PP regression.
+
+Rebuild replay as for d237dc6344, same cold 2018-slot direct
+HTTP protocol. HC_PP_EARLY 0,1,1,0 with summary then Japanese
+each. Require l+1 preparation through 39 in each early window,
+all preceding capture, hash and acceptance checks. Stop on
+errors. Require both adjacent PP wins for each task and no
+mean TG loss before a fresh canonical comparison. No adoption.

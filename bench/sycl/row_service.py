@@ -36,6 +36,7 @@ SHORT_ROUTES = os.environ.get("STRATA_ROW_SHORT_ROUTES")
 HC_BANK = os.environ.get("STRATA_ROW_HC_BANK")
 HC_UP = os.environ.get("STRATA_ROW_HC_UP")
 HC_DOWN = os.environ.get("STRATA_ROW_HC_DOWN")
+HC_EARLY = os.environ.get("STRATA_ROW_HC_PP_EARLY")
 TG_SELECT = os.environ.get("STRATA_ROW_TG_SELECT")
 TAIL_REV = "7698c415af774ca18c9781bfbb0eac856f52049d"
 TAIL_PRODUCTS = {"expert_source.cpp":[193118,"7a01a1f86c270dc105d832945e3656181fe39c3b2dcb650b9562afc348f0c3c3"],"expert_source.o":[477888,"12bda275b69b5f360a216b2c2ba4bfc33eed378bbe4e4a7f4ead309c08ff1291"],"fused_gr.dp.cpp":[228323,"d5f724457a643ab99c16d2e38041a7400a2c426a87630677f023d4db67e001e9"],"fused_gr.dp.o":[3256112,"512c48e35c87f0f5ad2e268ad8eb0e6df44e4e8da1ec899dff0d92969f9aa74d"],"generate.cpp":[1031847,"c3fda9f08bc93f636ebc2b9eec45625f899d5bde96f1d4409442eaa281154e15"],"generate.o":[2474816,"11c8514a9a3c447509b6723512c95917305b244f2d913464d96dda96e2f79cc9"],"prefill.cpp":[511055,"3d46ae28c8552393dd48dee561ef518bf7398c6e3b8e1244af222cfbd64a9947"],"prefill.o":[1459432,"c0effa65a185ef2afe3f776a9c2f1a7f9715e9bcb408b030a41234fae3de15c0"],"qsa_select.dp.cpp":[123635,"fec27873935f5a30723701bdb8fca8f3472751aa14e0295e241e6336a1febbe1"],"qsa_select.dp.o":[373592,"a8357e76931cc7a8e1bfcf2b0c231952cedad5aec38dc5a0c251fdae495c636d"],"strata":[169071744,"3a5af19bf69cf26543b7e251ad34500a6abf75586078d3b848cf441df770f3df"],"verify.cpp":[282388,"1fd54a7d876f4c1d79bd9cb8a99c163e5713d385634050812e4bb485b07fb362"],"verify.o":[1041432,"ebee61d1f9db4a5635583b6a82486fe4cb8d770121bb6d0e4a358bb2f051c7f8"]}
@@ -106,6 +107,9 @@ def verify():
               and TG_SELECT in (None,"1"),"memory scope")
         check(git(ROOT,"show",sys.argv[1]+":bench/sycl/client_resources.py")==
               (HERE/"client_resources.py").read_bytes(),"memory observer")
+    if HC_EARLY is not None:
+        check(HC_EARLY in ("0","1") and HC_DOWN==HC_UP=="2" and not hc_capacity_trial(),
+              "HC PP overlap scope")
     if HC_DOWN is not None:
         check(HC_UP is not None and HC_DOWN in ("0","1","2"),"HC down selection")
     if HC_UP is not None:
@@ -216,6 +220,8 @@ def options():
             child["STRATA_ROW_TG_SELECT"]=TG_SELECT
             if HC_BANK is not None:
                 child["STRATA_ROW_HC_BANK"]=HC_BANK
+                if HC_EARLY is not None:
+                    child["STRATA_ROW_HC_PP_EARLY"]=HC_EARLY
                 if HC_UP is not None:
                     child["STRATA_ROW_HC_UP"]=HC_UP
                     if HC_DOWN is not None:
@@ -409,6 +415,10 @@ def tail_report(data, label):
                   pp==[b"16384",b"16381"]*enabled and
                   seen==[(t,b"1" if mask==selected else b"0") for t,mask in graphs]*enabled,
                   "HC load or capture coverage")
+            if HC_EARLY is not None:
+                early = re.findall(rb"^ROWHCEARLY (-?\d+)$",data,re.M)
+                print("HC early",early,flush=True)
+                check(early==[b"39" if HC_EARLY=="1" else b"-1"]*2,"HC prepared layers")
             if HC_UP is not None:
                 up = re.findall(rb"^ROWHCUP (\d+) (\d+)$",data,re.M)
                 print("HC up",HC_UP,up,flush=True)

@@ -84,9 +84,24 @@ def render(name, text):
             } hc_scope{hc};
 ''')
     elif name=="prefill.cpp":
+        before("        auto lm_experts = [&](int64_t l) -> bool {", '''
+        const char* early_mode=std::getenv("STRATA_ROW_HC_PP_EARLY");
+        const bool early_hc=row_hc::live && row_trial && early_mode && *early_mode=='1';
+        int prepared_hc=-1;
+''')
+        before("            // The routing wait also completed all input copies on cs.", '''
+            // All HC readers for l have completed. Enqueue the next weights
+            // on the same in-order queue while the host groups routed rows.
+            if (early_hc && l+1<L) {
+                row_hc::prefill::prepare_layer(*m.cs,l+1);
+                prepared_hc=l+1;
+            }
+''')
         before('                workload_trace::Scope layer_trace("prefill.lm_layer", cs, W_mw);',
                '''                if (row_hc::live) {
-                    row_hc::prefill::prepare_layer(*m.cs,l);
+                    if (!early_hc || l==0) row_hc::prefill::prepare_layer(*m.cs,l);
+                    else if (prepared_hc!=l) throw std::logic_error("HC PP preparation order");
+                    if (early_mode && l==L-1) std::fprintf(stderr,"ROWHCEARLY %d\\n",prepared_hc);
                     if (l==0) std::fprintf(stderr,"ROWHCLM %lld\\n",(long long)W_mw);
                 }
 ''')
