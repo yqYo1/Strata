@@ -50478,3 +50478,28 @@ T4 split BF16 third sample. Proceed to model dispatch.
 Retire /tmp/strata-row-hc-9ryouol8/component after source
 and product review. 756616 bytes, SHA256
 1f3a8339517a44130d78c43ab82cdd52cfac831777e3d3e717df004bc08022da.
+
+73c9c3ab18 model build /tmp/strata-row-tail-_qm4pgaz
+(11 file manifest in 9aeabe40e6), HTTP 9aeabe40e6, summary
+diagnostic. All four passed, 2075 generated, 1170/1917.
+T3 PP separate. TG captures T2 and T4 each 81 calls,
+81 split iff selected, all other widths zero.
+
+    Task mask PP_ms TG_ms TTFT_s client_s PP_CPU_s TG_CPU_s PP_tps TG_tps
+    summary 0 17208.9 30582.3 17.287531 47.836569 17.153942 181.320334 1904.189 67.85
+    summary 2 17184.5 30544.8 17.263481 47.7765 17.173429 181.052919 1906.893 67.933
+    summary 4 17078.1 30496 17.15597 47.619593 17.089808 180.723205 1918.773 68.042
+    summary 6 17164.4 30331.8 17.239963 47.538886 17.141102 179.877697 1909.126 68.41
+
+Keep _qm4pgaz for matched speed. Same independent cold HTTP
+processes, 81/81 required, summary then ja, order 0246 6420
+4602 2064 per task. Each mask once per position. Require all
+prior checks and stop on first failure. Compare masks 2 and
+4 to 0 individually, 6 to 0 and to both individual arms.
+Each comparison per task needs lower median TG and client,
+at least 3/4 within-block wins for both, mean PP no more
+than 1% slower. Do not adopt a combination from aggregate
+performance alone. If no width passes both tasks, hold and
+investigate high-frequency widths and placement separately.
+No implication for Pi or model qualification. Review build
+at end of comparison.
