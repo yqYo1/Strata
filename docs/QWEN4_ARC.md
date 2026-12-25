@@ -50894,3 +50894,30 @@ exchange. Stop on any invalid sample. Inspect PP upload and
 TG differences separately. This is a placement diagnostic,
 with PP and TG residency coupled. Independent phase controls
 and a canonical comparison remain required.
+
+### HC capacity results
+
+3b6cb61338 same columns with budget as second field. All eight
+independent cold samples matched outputs and acceptance.
+
+```
+summary 1984 17293.7 30501.1 17.365121 47.83535 17.341462 177.453737 1894.852 68.03
+ja 1984 17248.5 31785.8 17.33511 49.089383 17.313879 188.228516 1899.817 70.66
+summary 2112 17327.5 29411.8 17.42816 46.782095 17.438063 174.45924 1891.156 70.55
+ja 2112 17141.5 32180.6 17.216018 49.36545 17.252046 187.852298 1911.676 69.794
+summary 2112 17253.7 29367.3 17.333316 46.663021 17.29339 174.141998 1899.245 70.657
+ja 2112 17130.4 31311.1 17.206682 48.486732 17.220667 185.901298 1912.915 71.732
+summary 1984 17167.7 29810 17.280164 47.059607 17.211159 176.900309 1908.759 69.608
+ja 1984 17295.6 32218.3 17.369256 49.555861 17.371249 189.93282 1894.644 69.712
+```
+
+2018 -> 2149 slots and 1529 -> 1291 MiB free. PP kept
+894 -> 1026, refilled 1124 -> 1123. Extra bridging bytes
+211767296 -> 388204544 per window absorb most extra residency.
+Requested PP uploads 18027282432 -> 17953216512 per window.
+TG savings summary 1089.3/442.7 ms, Japanese -394.8/+907.2 ms.
+PP mean wall summary +59.9 ms, Japanese -136.1 ms. Failed
+summary PP and Japanese TG repeat. Keep the fixed 2018-slot
+comparison and test PP recovery independently. Retire u8eil8lp
+before rebuilding. The eight most recent controls and treatments
+are specific to this cold request envelope.
