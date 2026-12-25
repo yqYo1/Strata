@@ -50030,3 +50030,487 @@ controller and generator. Keep 7fztcr0e and 2g78elmy for
 the next row-v1 comparison. Check HC weight traffic next,
 including whether a layer-local buffer is safe across queue
 completion and workspace reassignment before any reuse.
+
+### HC Q8 storage, layer-local PP prerequisite
+
+Unbound native trunk Q8_0 vs pack BF16, 160 HC matrices.
+Saving 300 MiB could help TG expert residency and reduce
+weight traffic. This first step only tests preserving the
+existing PP inputs. Independent SYCL implementation from
+the local GGUF geometry, pack and Niko G25 16-row SoA
+layout. No third-party proposal code. One dispatch per
+layer writes 16 MiB. Dedicated destination in this fixture.
+No aliases with live TG or borrowed memory. Do not assume
+the same workspace lifetime on short PP or recovery paths.
+
+Run /usr/bin/python3 -IB bench/sycl/row_hc/check.py HEAD
+with HEAD expanded, under the usual lock after survey idle.
+One exhaustive pass in layer order, attn then FFN, down
+then up. Require finite scales, nonoverlapping spans and
+all 335544320 BF16 words equal including signed zero.
+Stop at first discrepancy, fault or validation error.
+No speed evidence. Review fixture at result commit.
+Next if exact, test native TG loads separately before
+any shared placement change or model comparison.
+
+7a91cbb4c2 exact on Intel Arc B570, all 335544320 words,
+40 layers and 160 matrices. The committed check.py recipe
+and data hashes produced offset table SHA256
+e24d15ee425e732c16ab3c3a5707356938e07fd1b67c35e8041b447a72bdb6e5.
+No validation or GPU errors. No model placement claim.
+Retire /tmp/strata-row-hc-qk7dzijn/component (151392 B,
+fb6df73bed48fc91af6c2a9a650a5502b4f6d408879fa78b94591a8bdfb64e39)
+after source and identity review. The next TG fixture will
+also run this full reconstruction before testing slab loads.
+
+Ordinary Q4_K_M Pi survey on perf/q4-idle. 1801bbfd41
+query-optimize exhausted both 900 s timeouts, no reward.
+810d636a28 quarantined that attempt without retry and ran
+raman-fitting, reward 0, no exception, 948.801825 s, 34 calls,
+953282 prompt tokens including 929929 reused, 108200.9 ms PP,
+46707 generated in 760229.3 ms, drafts 29626/35455.
+Single survey observations, separate from row-v1 gates.
+
+### TG HC down slab diagnostic
+
+Retired qk7dzijn after matching the committed recipe, source
+and product. Extend the same check.py invocation. Repeat PP
+parity then compare T=2 and 4 down slabs from the 80 Unbound
+HC down matrices. Local SYCL component based on Niko G25
+gf_down_2d (fused_gr.dp.cpp b0a5e57477b1e488e130bb77bd5e240c5d1ea847d00223385d61c49ecded81cc).
+Keep 128-column slabs, FP32 FMA order and four-way reduction.
+Exclude inject, final reduction, graph, router and up. Both
+arms use dense contiguous slab outputs and synthetic fixed
+FP32 activations. This tests the trade of 320 to 170 MiB
+requested per sweep for extra ALU. No engine throughput claim.
+One complete sweep per arm to warm and compare all partials
+bitwise, then 01101001 (0 BF16 2D, 1 Q8 SoA RNE), 32 sweeps
+per batch, one drain, report wall and process CPU ms. Require
+1000 clock reads within 1 ms, batches >=10 ms and stop on
+errors or mismatch. Advance a width as a speed candidate only
+if at least three paired wins and lower median. Slower paths
+require separate capacity evidence. Review build on result.
+
+aea612e333 B570 check.py, same data and offset table.
+PP exact. TG comparisons and wall/process CPU ms per batch:
+
+    equal 2 2621440
+    batch 2 0 48.3251 44.144
+    batch 2 1 31.2133 27.022
+    batch 2 1 30.3599 27.194
+    batch 2 0 48.2561 43.182
+    batch 2 1 40.3678 36.1
+    batch 2 0 50.2744 46.018
+    batch 2 0 49.7864 45.591
+    batch 2 1 39.711 35.251
+    equal 4 5242880
+    batch 4 0 49.6298 45.317
+    batch 4 1 38.7542 34.303
+    batch 4 1 38.8454 34.505
+    batch 4 0 55.2238 50.864
+    batch 4 1 38.3778 35.103
+    batch 4 0 46.6844 42.438
+    batch 4 0 43.9445 39.864
+    batch 4 1 31.1769 27.071
+
+Down slab screen passed both widths, 4/4 paired wins each.
+Median ms/sweep T2 1.5330 to 1.1082 (-27.71%), T4 1.5049
+to 1.2052 (-19.92%). Substantial within-arm spread. This
+excludes the injection branch and production graph. Test
+the up projection independently before selecting a layout.
+Retire /tmp/strata-row-hc-ed875fgx/component after source
+and product review. 286392 bytes, SHA256
+4128636478612d659f1d7148a39265bb4d1d68e41b7eb68ddde29c9c78bb02a7.
+
+Retired ed875fgx after verification. Repeat the TG slab
+protocol and thresholds unchanged on the 80 up matrices
+instead. Reuse the first T*256 activation values. Compare
+every output after the 16-row pair tree (Niko G25 gp_leaf_pair
+and gp_tree_pair, same file and SHA as down). Finite FP32,
+final commutative pair operands in canonical even/odd order.
+Each width judged separately. Retain down loader for model
+integration. Check speed independently of the VRAM saving.
+
+5716e6f5d0 B570 check.py, same data and offset table.
+PP exact. TG comparisons and wall/process CPU ms per batch:
+
+    equal 2 1310720
+    batch 2 0 73.7768 68.83
+    batch 2 1 62.579 58.459
+    batch 2 1 62.5355 58.464
+    batch 2 0 71.1575 67.057
+    batch 2 1 62.367 59.018
+    batch 2 0 71.1865 67.152
+    batch 2 0 71.0841 67.033
+    batch 2 1 62.5171 58.333
+    equal 4 2621440
+    batch 4 0 131.285 127.285
+    batch 4 1 86.9979 82.9
+    batch 4 1 88.21 84.148
+    batch 4 0 132.658 128.608
+    batch 4 1 87.2074 82.88
+    batch 4 0 131.136 124.907
+    batch 4 0 131.279 124.996
+    batch 4 1 86.9492 83.028
+
+Up passed both widths (4/4 paired wins each). Median sweep
+T2 2.2241 to 1.9539 ms (-12.15%), T4 4.1026 to 2.7220 ms
+(-33.65%). Width growth at identical bytes warrants a GRF
+control on both paths. No spill attribution from wall alone.
+Retire /tmp/strata-row-hc-5wjfhfg8/component after source
+and product review. 572992 bytes, SHA256
+7679cbf8c7f116587bc8669ea3508ad4d698748281af7036ac8c348950a18a81.
+
+Retired 5wjfhfg8 after source/product check. Up factorial
+screen on same data, compiler, invocation and timer gates.
+At each T compare mode 0 BF16 default, 1 Q8 default,
+2 BF16 GRF256 and 3 Q8 GRF256. Warm and match 1/2/3 to 0
+then four blocks 0132 2301 3210 1023. Compare 2 vs 0 and
+3 vs 1 for GRF, 1 vs 0 and 3 vs 2 for storage, and fastest
+median of each storage across register modes. Require 3/4
+within-block wins plus lower median per comparison. Retain
+the original setting for any failed GRF comparison.
+
+6b8ba1f034 B570 check.py, same data and offset table.
+PP exact. TG comparisons and wall/process CPU ms per batch:
+
+    equal 2 1 1310720
+    equal 2 2 1310720
+    equal 2 3 1310720
+    batch 2 0 72.7795 68.51
+    batch 2 1 61.9855 59.078
+    batch 2 3 62.4048 58.186
+    batch 2 2 71.2977 67.123
+    batch 2 2 71.217 67.056
+    batch 2 3 62.4873 57.879
+    batch 2 0 73.6693 68.378
+    batch 2 1 62.4452 58.313
+    batch 2 3 62.4816 58.373
+    batch 2 2 71.1959 67.206
+    batch 2 1 62.1885 58.058
+    batch 2 0 71.0983 67.032
+    batch 2 1 62.5395 58.957
+    batch 2 0 71.3444 68.085
+    batch 2 2 71.0397 66.941
+    batch 2 3 62.689 58.558
+    equal 4 1 2621440
+    equal 4 2 2621440
+    equal 4 3 2621440
+    batch 4 0 135.909 131.781
+    batch 4 1 94.3869 90.058
+    batch 4 3 89.7924 85.317
+    batch 4 2 133.037 128.732
+    batch 4 2 132.841 128.584
+    batch 4 3 89.2413 85.266
+    batch 4 0 131.898 126.64
+    batch 4 1 86.3821 82.242
+    batch 4 3 89.4399 85.769
+    batch 4 2 131.371 127.251
+    batch 4 1 88.8478 84.098
+    batch 4 0 133.655 127.254
+    batch 4 1 86.54 81.661
+    batch 4 0 132.144 127.845
+    batch 4 2 132.162 127.733
+    batch 4 3 87.0696 82.73
+
+Up ms/sweep mode 0/1/2/3 median T2 2.2519/1.9474/2.2252/1.9526,
+T4 4.1531/2.7404/4.1407/2.7919. GRF256 vs default BF16 3/4
+then 2/4 wins, Q8 0/4 then 1/4. Keep Q8 default. BF16 T2
+eligible only. Storage Q8 wins 4/4 at both register settings
+and 4/4 comparing best medians (-12.48% and -33.82%).
+No register spill conclusion. Investigate width scaling with
+more work-items per 16 rows.
+Retire /tmp/strata-row-hc-hecxqvwv/component after source
+and product review. 977152 bytes, SHA256
+675a479a590215a828ac566a03452268ff60b3627ac0bc26abece7e61a2c21cf.
+
+Retired hecxqvwv after matching inputs. Repeat up factorial
+protocol with default registers throughout and modes 2/3
+now split BF16/Q8. At 512 work-items per projection in 0/1,
+more parallelism may hide the cost of the dependent FMA
+chains. Use 2048 work-items, four per 16 rows, same add
+tree, 512/1024 B shared per group for T2/4, one barrier
+before lane-specific final sums. Extra scale reads, changed
+load granularity and synchronization are inherent in the
+four-way K split. Same 0132 2301 3210 1023, same gates,
+test split vs default and format within schedule separately.
+
+bd2e5ab33d B570 check.py, same data and offset table.
+PP exact. TG comparisons and wall/process CPU ms per batch:
+
+    equal 2 1 1310720
+    equal 2 2 1310720
+    equal 2 3 1310720
+    batch 2 0 73.3736 68.27
+    batch 2 1 62.3887 58.116
+    batch 2 3 30.3616 26.1
+    batch 2 2 40.8321 36.745
+    batch 2 2 42.3819 38.768
+    batch 2 3 30.4019 27.32
+    batch 2 0 73.6008 69.46
+    batch 2 1 62.6093 58.322
+    batch 2 3 29.8174 26.542
+    batch 2 2 40.7511 36.664
+    batch 2 1 62.7065 58.604
+    batch 2 0 70.7984 66.655
+    batch 2 1 77.709 74.298
+    batch 2 0 94.2376 89.73
+    batch 2 2 73.9511 69.663
+    batch 2 3 63.4975 58.187
+    equal 4 1 2621440
+    equal 4 2 2621440
+    equal 4 3 2621440
+    batch 4 0 136.427 131.362
+    batch 4 1 86.1061 82.043
+    batch 4 3 36.7659 32.306
+    batch 4 2 42.862 39.571
+    batch 4 2 42.8473 37.796
+    batch 4 3 32.7472 28.481
+    batch 4 0 131.313 125.66
+    batch 4 1 86.7421 82.571
+    batch 4 3 29.5044 24.959
+    batch 4 2 42.9327 39.376
+    batch 4 1 86.9475 82.764
+    batch 4 0 132.143 128.12
+    batch 4 1 86.3424 83.289
+    batch 4 0 131.97 127.842
+    batch 4 2 42.8566 38.788
+    batch 4 3 30.3576 26.222
+
+Up ms/sweep median modes 0/1/2/3 T2 2.2965/1.9581/1.3002/
+0.9494, T4 4.1268/2.7044/1.3394/0.9860. All four comparisons
+won 4/4 at both widths, including the slow T2 block. Q8
+vs BF16 under split -26.98%/-26.38%. Real packed weights
+with synthetic activations. Component eligible, no production
+dispatch evidence. Try split BF16 TG separately before Q8.
+Retire /tmp/strata-row-hc-zxfdfdb8/component after source
+and product review. 743432 bytes, SHA256
+1d61ecd6501f7aa99eddbf87c6c001731830cc1587f528f35f3133b70d913b25.
+
+### HC up split, serial TG integration screen
+
+Retired zxfdfdb8 after source, recipe and product comparison.
+Adapt split input addressing to the verifier's per-token lo
+pointers. First repeat the bd2e5ab33d component test and
+gates with this adapter. Require exact data, split BF16
+faster at both widths and no GPU fault before model runs.
+
+Use G25 index_tail build recipe in row_service replay 16384,
+recompile every selector consumer plus fused_gr.dp.cpp. Same
+1M Unbound cold 32769 HTTP configuration as 8d768dce50,
+including cache, caps, W16384 TC2048 BCS2 QK5 GDN2,
+TG selector 1 and eager tail 6. Keep HC BF16. Select only
+during serial TG capture for T2 and T4, respective mask bits
+2/4. No PP graph, weights, cache or release changes.
+Cold summary diagnostic masks 0,2,4,6 in independent processes.
+Require all prior execution/acceptance/output checks, separate
+T3 PP, all TG graphs, 80 or 81 HC calls (head path may differ)
+per eligible width and exactly the selected splits. Stop at
+first failure. No speed decision until repeated. Review build
+after diagnostics for paired comparison or closure.
+
+be619e485f B570 check.py, same data and offset table.
+PP exact. TG comparisons and wall/process CPU ms per batch:
+
+    equal 2 1 1310720
+    equal 2 2 1310720
+    equal 2 3 1310720
+    batch 2 0 81.1927 76.007
+    batch 2 1 62.3686 59.253
+    batch 2 3 29.452 26.356
+    batch 2 2 40.9903 36.907
+    batch 2 2 40.8261 36.642
+    batch 2 3 32.1825 27.118
+    batch 2 0 70.7708 65.666
+    batch 2 1 62.7224 58.356
+    batch 2 3 32.6698 27.277
+    batch 2 2 43.5614 38.388
+    batch 2 1 62.6636 57.52
+    batch 2 0 71.2899 68.014
+    batch 2 1 62.5709 59.324
+    batch 2 0 71.6071 67.556
+    batch 2 2 40.8624 36.286
+    batch 2 3 29.7704 25.656
+    equal 4 1 2621440
+    equal 4 2 2621440
+    equal 4 3 2621440
+    batch 4 0 131.565 120.882
+    batch 4 1 86.8877 83.292
+    batch 4 3 29.4915 25.429
+    batch 4 2 42.9944 38.411
+    batch 4 2 42.822 38.68
+    batch 4 3 29.7222 25.571
+    batch 4 0 131.188 127.057
+    batch 4 1 87.5404 83.479
+    batch 4 3 30.645 26.434
+    batch 4 2 66.6102 62.336
+    batch 4 1 87.3516 84.195
+    batch 4 0 132.753 128.665
+    batch 4 1 86.503 82.088
+    batch 4 0 131.955 127.858
+    batch 4 2 43.2686 39.205
+    batch 4 3 29.3581 25.172
+
+Pointer adapter passed. Median ms modes 0..3 T2 2.2328,
+1.9568, 1.2789, 0.9680. T4 4.1175, 2.7225, 1.3479,
+0.9252. 4/4 wins every comparison including the slower
+T4 split BF16 third sample. Proceed to model dispatch.
+Retire /tmp/strata-row-hc-9ryouol8/component after source
+and product review. 756616 bytes, SHA256
+1f3a8339517a44130d78c43ab82cdd52cfac831777e3d3e717df004bc08022da.
+
+73c9c3ab18 model build /tmp/strata-row-tail-_qm4pgaz
+(11 file manifest in 9aeabe40e6), HTTP 9aeabe40e6, summary
+diagnostic. All four passed, 2075 generated, 1170/1917.
+T3 PP separate. TG captures T2 and T4 each 81 calls,
+81 split iff selected, all other widths zero.
+
+    Task mask PP_ms TG_ms TTFT_s client_s PP_CPU_s TG_CPU_s PP_tps TG_tps
+    summary 0 17208.9 30582.3 17.287531 47.836569 17.153942 181.320334 1904.189 67.85
+    summary 2 17184.5 30544.8 17.263481 47.7765 17.173429 181.052919 1906.893 67.933
+    summary 4 17078.1 30496 17.15597 47.619593 17.089808 180.723205 1918.773 68.042
+    summary 6 17164.4 30331.8 17.239963 47.538886 17.141102 179.877697 1909.126 68.41
+
+Keep _qm4pgaz for matched speed. Same independent cold HTTP
+processes, 81/81 required, summary then ja, order 0246 6420
+4602 2064 per task. Each mask once per position. Require all
+prior checks and stop on first failure. Compare masks 2 and
+4 to 0 individually, 6 to 0 and to both individual arms.
+Each comparison per task needs lower median TG and client,
+at least 3/4 within-block wins for both, mean PP no more
+than 1% slower. Do not adopt a combination from aggregate
+performance alone. If no width passes both tasks, hold and
+investigate high-frequency widths and placement separately.
+No implication for Pi or model qualification. Review build
+at end of comparison.
+
+5dbf4a507c balanced HC up split on 73c9c3ab18. All 32
+requests passed, including the 81-call graph checks.
+Summary 2075 and 1170/1917, ja 2246 and 1224/2002.
+No cache reuse across cold requests. All samples retained.
+
+    Task mask PP_ms TG_ms TTFT_s client_s PP_CPU_s TG_CPU_s PP_tps TG_tps
+    summary 0 17249.6 30432 17.325064 47.72406 17.202745 180.546236 1899.696 68.185
+    summary 2 17124.3 30443.4 17.207445 47.610761 17.101999 180.602069 1913.596 68.159
+    summary 4 17104.2 30340.8 17.18274 47.491214 17.086704 179.889107 1915.845 68.39
+    summary 6 17147.5 30467.1 17.225081 47.657353 17.10258 180.675213 1911.007 68.106
+    summary 6 17174.6 30422.9 17.250549 47.641224 17.162304 180.305861 1907.992 68.205
+    summary 4 17286.7 30340.1 17.408522 47.71594 17.256007 179.948542 1895.619 68.391
+    summary 2 17175.8 30379.7 17.250539 47.597319 17.112002 180.050088 1907.859 68.302
+    summary 0 17086.9 30504.3 17.16318 47.634749 17.108383 180.680589 1917.785 68.023
+    summary 4 17136 30457.5 17.208931 47.633567 17.051329 180.646678 1912.29 68.128
+    summary 6 17135.3 30369.8 17.209556 47.546436 17.135319 179.999859 1912.368 68.324
+    summary 0 17130.4 30365.6 17.204178 47.537319 17.069683 179.884462 1912.915 68.334
+    summary 2 17158.2 30422.3 17.234633 47.623437 17.127273 180.341885 1909.816 68.207
+    summary 2 17348.1 30542.9 17.422099 47.932382 17.266922 180.739396 1888.91 67.937
+    summary 0 17201.6 30544.2 17.279475 47.791131 17.244029 181.055791 1904.997 67.934
+    summary 6 17108.6 30287.2 17.18183 47.436437 17.075221 179.675 1915.353 68.511
+    summary 4 17099.2 30529.7 17.18021 47.67191 17.068097 181.041795 1916.405 67.967
+    ja 0 17165.4 32496.8 17.245567 49.709384 17.204926 192.77218 1909.015 69.114
+    ja 2 17049.1 32597.7 17.134623 49.690696 17.165201 193.47003 1922.037 68.901
+    ja 4 17194 32418 17.269907 49.654327 17.168757 192.140828 1905.839 69.282
+    ja 6 17080.8 32486.5 17.175759 49.613119 17.133339 192.556945 1918.47 69.136
+    ja 6 17219.3 32402.1 17.310852 49.669009 17.133379 192.182086 1903.039 69.316
+    ja 4 17030.4 32519.5 17.123198 49.600635 17.120191 192.855998 1924.147 69.066
+    ja 2 17201.5 32371 17.279411 49.61677 17.224851 192.055849 1905.008 69.383
+    ja 0 17135.2 32509.8 17.212149 49.688609 17.104542 192.674597 1912.379 69.087
+    ja 4 17106.2 32528.8 17.189423 49.679251 17.179133 192.562638 1915.621 69.047
+    ja 6 17207.4 32365.8 17.283946 49.616935 17.259894 192.072059 1904.355 69.394
+    ja 0 17122.8 32579.1 17.199298 49.744684 17.081887 193.346236 1913.764 68.94
+    ja 2 17214 32551.8 17.297385 49.812671 17.186209 193.130107 1903.625 68.998
+    ja 2 17175.3 32432 17.251779 49.650078 17.122882 192.336329 1907.914 69.253
+    ja 0 17092.5 33462.8 17.216679 50.645841 17.076164 194.191537 1917.157 67.119
+    ja 6 17192.3 32444.3 17.267734 49.678911 17.226593 192.493411 1906.028 69.226
+    ja 4 17059.5 32524.7 17.143864 49.627404 17.148522 192.825831 1920.865 69.055
+
+Within-block wins of four, median time differences and
+mean PP differences (negative is faster).
+
+    Task mask ref TGwins TG_ms clientWins client_s PP_percent
+    summary 2 0 2 -35.3 2 -0.062306 0.201
+    summary 4 0 3 -69 2 -0.026666 -0.062
+    summary 6 0 2 -71.8 2 -0.085575 -0.149
+    summary 6 2 2 -36.5 2 -0.023269 -0.349
+    summary 6 4 2 -2.8 3 -0.058909 -0.088
+    ja 2 0 3 -52.55 3 -0.056647 0.181
+    ja 4 0 3 -22.35 4 -0.086168 -0.184
+    ja 6 0 4 -121.25 4 -0.084062 0.268
+    ja 6 2 2 -68.7 2 -0.027415 0.087
+    ja 6 4 3 -98.9 2 0.002106 0.453
+
+Hold. Summary passes none of the five comparisons. Japanese
+passes 2/0, 4/0 and 6/0 but not 6 vs either single width.
+Keep ja block four control despite 33.463 s TG and lower CPU
+per wall second. No automatic workload-specific setting.
+The measured component savings did not reliably shorten
+the HTTP critical path. Q8 placement remains untested.
+
+Retire /tmp/strata-row-tail-_qm4pgaz after checking 11
+products (176665899 bytes, manifest 9aeabe40e6), sources and
+consumer closure. Restore pre-screen controller. Keep the
+row_hc component fixture for the T1/T3 up screen and Q8
+placement path, 7fztcr0e/2g78elmy for the next model build.
+
+Retired _qm4pgaz after matching all eleven products to
+9aeabe40e6 and recovering 73c9c3ab18 inputs. Repeat the
+be619e485f up component with T1 and T3. T3 writes 32+16
+floats to the same disjoint 192 bytes per work-item before
+the shared barrier. Same 4-mode order, validation, timing
+and passing criteria. Keep PP and production TG unchanged.
+
+d7961f840b B570 check.py, same data and offset table.
+PP exact. TG comparisons and wall/process CPU ms per batch:
+
+    equal 1 1 655360
+    equal 1 2 655360
+    equal 1 3 655360
+    batch 1 0 56.0702 50.455
+    batch 1 1 39.7944 36.519
+    batch 1 3 31.6647 26.785
+    batch 1 2 50.4755 43.385
+    batch 1 2 39.947 35.394
+    batch 1 3 30.0388 26.848
+    batch 1 0 53.8732 49.214
+    batch 1 1 50.6141 47.055
+    batch 1 3 36.8176 32.389
+    batch 1 2 40.2041 37.49
+    batch 1 1 39.7656 35.669
+    batch 1 0 53.7991 49.291
+    batch 1 1 42.4684 38.313
+    batch 1 0 53.9952 49.244
+    batch 1 2 42.6865 38.574
+    batch 1 3 39.2281 34.684
+    equal 3 1 1966080
+    equal 3 2 1966080
+    equal 3 3 1966080
+    batch 3 0 108.825 104.576
+    batch 3 1 80.1705 76.019
+    batch 3 3 36.8665 32.524
+    batch 3 2 41.9101 37.537
+    batch 3 2 41.7341 37.626
+    batch 3 3 30.5612 27.444
+    batch 3 0 106.057 101.994
+    batch 3 1 80.0393 75.996
+    batch 3 3 30.028 25.929
+    batch 3 2 41.7682 37.609
+    batch 3 1 82.5618 78.254
+    batch 3 0 108.216 103.588
+    batch 3 1 80.3009 76.566
+    batch 3 0 108.178 103.784
+    batch 3 2 41.75 37.658
+    batch 3 3 30.7389 27.595
+
+Up ms/sweep median modes 0/1/2/3 T1 1.6854/1.2854/1.2952/
+1.0700, T3 3.3812/2.5074/1.3050/0.9578. Every comparison
+won 4/4. No validation errors. Eligible for the next
+Q8 integration screen, not model parity or deployment.
+Retire /tmp/strata-row-hc-ezxjr9xc/component after source
+and product review. 650120 bytes, SHA256
+85a685424d78b4e26182093e54d4ed4133a92c1872b2006ae18e8ef589e7b6d0.
+
+Retired ezxjr9xc after original input and product review.
+CSV indexes split Q8 vs split BF16 adapter results from
+be619e485f and d7961f840b. Each interval is the median of
+four batch wall times divided by 32 sweeps. Preserve these
+prototypes for testing Q8 residency with independent PP and
+TG loads. No production behavior change at this boundary.
