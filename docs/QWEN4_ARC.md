@@ -50084,3 +50084,35 @@ for each task. Keep first-use paired results. Require both
 pairs faster TG and client per task and mean PP within 1%
 or faster. Mixed signs require separate confirmation. Record
 TTFT and process CPU. No Pi or physical context adoption.
+
+876b95c9dc on 57f5b4c5af (s9nq0sd1) passed checksum screens
+8/9 for summary and Japanese. All eight TG widths, one group
+each. PP T3 separate. Both cold 32769 responses as expected,
+2075 tokens and 1170/1917, 2246 and 1224/2002. All eight
+clean executions passed correctness. Independent samples:
+
+    Task mode PP_ms TG_ms TTFT_s client_s PP_CPU_s TG_CPU_s PP_tps TG_tps
+    summary 0 17073.8 30615.6 17.15092 47.732816 17.055052 181.47677 1919.256 67.776
+    summary 1 17159.4 30425.7 17.235351 47.627925 17.144064 180.313615 1909.682 68.199
+    summary 1 17152.4 30609.7 17.231983 47.808515 17.13167 181.330317 1910.462 67.789
+    summary 0 17115 30415.4 17.189514 47.571646 17.133747 180.192015 1914.636 68.222
+    ja 0 17089 32641.2 17.168907 49.776114 17.118247 193.280759 1917.549 68.809
+    ja 1 17230.6 32429.6 17.310611 49.704624 17.29578 192.445642 1901.791 69.258
+    ja 1 17297.6 32426.1 17.37615 49.769141 17.254849 192.379192 1894.425 69.265
+    ja 0 17097.3 32591.4 17.172811 49.730074 17.119464 193.235794 1916.618 68.914
+
+Performance failed. Summary TG -189.9/+194.3 ms and client
+-104.891/+236.869 ms. Japanese TG -211.6/-165.3 ms but
+client -71.490/+39.067 ms. PP slower all four pairs. Japanese
+mean PP +170.95 ms (just over 1% from displayed API times).
+The long PP never captures the ordinal path, so separate order
+effects before attributing this to the implementation.
+
+Keep s9nq0sd1 for one independent confirmation. Same pinned
+HTTP settings, checks and tasks, reverse order 1/0/0/1 per
+task without checksums. Preserve the failed first result.
+Stop on any execution, dispatch or output failure. Require
+both reverse pairs faster on TG and client and no mean PP
+loss above 1% per task. For pooled evidence require at least
+three of four TG and client wins per task and PP mean within
+1% or faster. Otherwise hold. Review build at completion.
