@@ -50003,3 +50003,25 @@ source, dependencies and all three hashes. Drop only the closed
 probe (one file, 1196 bytes at 57959a523e) and the associated
 controller modes. Both controllers match ac7ecb415e. No change
 to inference or the open numerical investigation.
+
+#### Short PP layer diagnostic
+
+Build STRATA_ROW_BUILD_ROUTES=1 with the pinned c9225c2047
+TC procedure, STRATA_ROW_TC_BUILD=build, replay/16384, original
+BCS 2g78elmy and arena 7fztcr0e. Recompile only generated
+prefill.cpp. Independent local host instrumentation after
+compute_ready, no extra device work. Check ID and weight bits
+before sorting. Write one private file (<5 MiB per request)
+after sweep completion. Remove immediately after comparison.
+Retain only summaries in Git. No timing or adoption.
+
+Same C fixture as 57959a523e, BCS2, 2018 slots, 1M cache 2,
+five Japanese positions 1664 through 1408, checkpoint 28,
+at most two generated IDs. Six fresh processes, compare
+against first at each position. Require all prior dispatch
+checks, 40 complete layers and all routes. Stop on first
+invalid value or harness failure. Stop after completing the
+first worker with a different LP or routing data. Compare
+layers, rows, IDs and weight bits separately. A difference
+only localizes the first observed routing change. Uniform
+results do not clear the issue. Review build after six trials.

@@ -1087,6 +1087,9 @@ def run():
     verify()
     if os.environ.get("STRATA_ROW_TC_BUILD") is not None:
         check(ARENA=="replay" and REPLAY_WIDTH=="16384" and BCS and not QK, "TC build scope")
+        if os.environ.get("STRATA_ROW_BUILD_ROUTES")=="1":
+            from row_pp import route_probe
+            return route_probe.build(sys.modules[__name__])
         from row_pp import tc_build
         return tc_build.build(sys.modules[__name__])
     if TEACHER in ("pin","answers","xmx","tc512"):
