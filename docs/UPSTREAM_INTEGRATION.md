@@ -16,14 +16,26 @@ records actual fetch and remote-ref observations, separately from integration.
 
 | Item | Recorded state |
 | --- | --- |
-| Last actual check | 2026-12-23 06:18:16 UTC / December 23 15:18:16 JST. Fetched main and verified HEAD, main and the release tag. |
-| Observed upstream | `715c2c3b1d19d4b87b1a930e20a3286d25765d11` |
-| Published release at that check | v0.2.40 at the observed main commit |
-| Next check at the approximate 48-hour cadence | 2026-12-25 06:18 UTC / December 25 15:18 JST |
+| Last actual check | 2026-12-25 06:18:23 UTC / December 25 15:18:23 JST. Fetched main and verified HEAD, main and the release tag. |
+| Observed upstream | `64056e7d70b1a39ab2a69bb5bb33896e881a7bfd` |
+| Published release at that check | v0.2.42 at the observed main commit |
+| Next check at the approximate 48-hour cadence | 2026-12-27 06:18 UTC / December 27 15:18 JST |
 | Current upstream Python/setup/control/server/API/CLI/Web import | Partial import from `146df3c4` plus individually tested ports, including GPU-list ordering, three server/Web fixes and offline DFlash2 pack readiness. Service and app changes remain open. |
 | Complete native function ledger and required-function port | Incomplete |
 | Unmodified, hardware-tuned upstream performance evaluation | Incomplete |
 | New inference adoption from this check | None |
+
+Since v0.2.40, 170 commits changed 420 paths without rename
+detection, including 180 engine (21 SYCL), 149 terminal and 51 app.
+SYCL tree 4e2adf155a2b. Review borrowed staging tracking (4e8b80807)
+for Flash-Next and Alchemist compatibility (29bc7cd2e). Check
+lineage before evaluating packed expert and projection changes
+(8708b59b1, a6a17df05) and Wave-2 (0dbc5b13d). Keep the earlier
+community provenance hold. Test unmodified tuned upstream separately
+from the G25 work. Pending service and app review includes SSE framing
+and abort drain, XML tool argument preservation, reasoning boundaries,
+pinned package detection, proxy and long answer timeouts and chat
+deletion. No port, benchmark or inference adoption in this check.
 
 From 69332f62 to v0.2.40, 121 commits changed 1209 paths
 without rename detection. Of these, 804 are engine paths (101 SYCL),
