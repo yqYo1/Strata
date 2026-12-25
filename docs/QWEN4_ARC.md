@@ -50940,3 +50940,36 @@ and T3 verification), same output, TG graph and acceptance.
 Stop on failure. Require lower PP time in both pairs per task
 and no mean TG loss before advancing. Diagnostic only. This
 preserves scalar TG fallback and all reduction orders.
+
+### Aligned PP store results
+
+bff19681af5046219ace96fa252cf63955932116 build, runner and manifest
+d9371659cde5f6b24715a9e46301d951ad2ba2db, /tmp/strata-row-tail-9yneox_b/strata
+169123176 bytes SHA256 be428d9416ed18a6b5dc440ca90f5e536ad3dc25b7fe66638a9c2e915cadf533. Same columns, second field
+selects aligned writes. All eight cold outputs, acceptance,
+three PP selections and TG graph checks matched the plan.
+
+```
+summary 0 17119.9 32044.1 17.192672 49.206232 17.190186 181.642158 1914.088 64.755
+ja 0 17284.6 31735.7 17.380273 49.08393 17.468321 188.222593 1895.849 70.772
+summary 1 17171.4 29745.3 17.242791 46.957251 17.169618 176.429422 1908.348 69.759
+ja 1 17249.3 31817.8 17.322958 49.108926 17.33052 188.784916 1899.729 70.589
+summary 1 17360.2 29867.6 17.432243 47.269173 17.343097 177.009267 1887.593 69.473
+ja 1 17110 31932.7 17.183072 49.084513 17.157148 189.461395 1915.196 70.335
+summary 0 17353.5 29919.7 17.42785 47.316349 17.358933 177.567126 1888.322 69.352
+ja 0 17178.2 31813 17.267781 49.039702 17.368951 188.854744 1907.592 70.6
+```
+
+PP differences summary +51.5/+6.7 ms, Japanese -35.3/-68.2 ms.
+Japanese TG increased 82.1/119.7 ms. Summary scalar first
+TG 32.0441 s and 181.642158 process CPU s differs markedly
+from the last control (29.9197/177.567126). No attribution
+to external interference. Reject aligned stores and remove
+the isolated trial after build verification. Preserve TG
+direct loads for PP scheduling and session qualification.
+Next compare overlapping PP layer restoration with independent
+work on the preceding layer, guarding workspace lifetime.
+
+Idle Q4_K_M 810d636a28 sam-cell-seg reward 0 in 935.605 s,
+38 requests, 576955 input, 564086 reused, 12869 read in
+89.7912 s, 25677 generated in 478.8885 s, 15284/19717 accepted.
