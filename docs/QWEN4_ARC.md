@@ -50687,3 +50687,121 @@ Idle Q4_K_M 810d636a28 reshard-c4-data reward 1 in 1428.177 s,
 Retired esiwtw_q at ed3a84c64f after matching generated source,
 recipe and all 13 products (179448434 bytes) with no active
 consumer. Keep bridge and observer for wide-path testing.
+
+### Wide serial decode HC reads
+
+Keep the 79b038d19c HTTP protocol and placements, same replay
+recipe with the local wide.py transformation of pinned Niko G25
+gr_down_sliced_kernel and gr_up_multi_kernel. No advisor code.
+Only replace weight reads using the existing SoA indexing and
+BF16 rounding. Keep SG32, activation reuse, reductions and output.
+Run summary then Japanese in each arm. Start with narrow direct
+both, then extend down only, then up only. Each enabled wide
+projection needs 80 calls per T5..8 and all narrow checks.
+Stop on failure. Require both wide singles to lower TG time on
+both tasks over narrow before combining. If eligible run both
+wide then canonical storage in the same binary. Compare TG to
+both singles and canonical. All arms remain cold diagnostics,
+one sample per task. Require same output, acceptance and PP
+route, inspect process CPU and PP separately. Keep earlier
+session, repeated timing and capacity requirements.
+
+### All-width HC diagnostic, December 26 JST
+
+Build 7698c415af774ca18c9781bfbb0eac856f52049d, products and HTTP runner
+d237dc634413d1d752170eeb112a5774ea727a86, /tmp/strata-row-tail-u8eil8lp/strata
+169071744 bytes SHA256 3a5af19bf69cf26543b7e251ad34500a6abf75586078d3b848cf441df770f3df. Same units as HC
+storage. Second field 0 narrow, 1 extend down, 2 extend up,
+3 extend both, 4 canonical. Both singles reduced TG wall
+on both tasks before combining. All ten checks passed with
+matching hashes and counts. Each extension captured exactly
+80 calls in each additional width. 2018 slots, admission
+free 1529 vs canonical 1261 MiB.
+
+```
+summary 0 17188.3 32109.7 17.265973 49.338206 17.289991 190.536133 1906.471 64.622
+ja 0 17147.2 34197.8 17.22033 51.386732 17.24265 202.846738 1911.041 65.677
+summary 1 17280.7 31249.6 17.354551 48.571695 17.39317 185.19826 1896.277 66.401
+ja 1 17220.4 32875.9 17.295725 50.140306 17.310435 195.021894 1902.917 68.318
+summary 2 17221.4 30999.7 17.300281 48.263294 17.262473 184.02207 1902.807 66.936
+ja 2 17224.4 33177.3 17.298894 50.444809 17.297774 196.655233 1902.476 67.697
+summary 3 17130.3 29939.1 17.211133 47.112057 17.239747 177.186034 1912.926 69.307
+ja 3 17259.2 31786.2 17.335386 49.089986 17.316609 188.564097 1898.64 70.66
+summary 4 17175.7 30499.1 17.250496 47.716469 17.184603 180.987305 1907.87 68.035
+ja 4 17092.6 32622.2 17.171112 49.759453 17.103774 193.423159 1917.145 68.849
+```
+
+Both beat canonical TG but Japanese PP took 166.6 ms more.
+Retain u8eil8lp for fresh 4,3,3,4 cold repetitions (summary
+then Japanese per arm). Same HTTP checks and outputs, stop
+at first failure. Require TG wins in both adjacent pairs per
+task, mean PP wall no higher and report each PP difference.
+No adoption from these repeats. If mean PP rises, separate
+PP restoration cost from TG before any promotion. Next
+capacity diagnostic on this generation only after review.
+
+Idle Q4_K_M 810d636a28 rstan-to-pystan reward 0 in 1677.597 s,
+37 requests, 765974 input, 740105 reused, 25869 read in
+123.9376 s, 28500 generated in 497.2676 s, 17706/21992 accepted.
+
+Fresh 6cf23de141 same executable and columns, all eight
+hash, admission, capture and acceptance checks passed.
+
+```
+summary 4 17134.6 30438.9 17.244927 47.651066 17.117644 180.537222 1912.446 68.169
+ja 4 17104.3 32608.7 17.180609 49.756149 17.147796 193.331208 1915.834 68.877
+summary 3 17282.3 29822.5 17.37321 47.146468 17.326388 176.904519 1896.102 69.578
+ja 3 17315.6 31976.9 17.392351 49.336036 17.323461 189.635761 1892.455 70.238
+summary 3 17160.9 29812 17.246249 47.020032 17.264493 176.94962 1909.515 69.603
+ja 3 17177.4 31836.1 17.254699 49.059416 17.236418 188.701257 1907.681 70.549
+summary 4 17215.9 30394.9 17.290229 47.652747 17.18188 180.256663 1903.415 68.268
+ja 4 17127 32515.1 17.22025 49.690363 17.161731 193.141175 1913.295 69.076
+```
+
+TG wins 616.4/582.9 ms summary and 631.8/679.0 ms Japanese.
+PP differences +147.7/-55.0 ms and +211.3/+50.4 ms fail
+both mean gates. Preserve independent TG gains for testing.
+No promotion. PP may pay for the two 40-layer restorations.
+
+Capacity screen using u8eil8lp, same 1M protocol. Hold
+direct reads fixed and change only the main cache budget
+from 1984 to 2112 (less than the freed 268 MiB). Keep
+the 1152 MiB admission floor, exact profile, H2D and refill
+checks. Summary then Japanese each, 1984/2112/2112/1984.
+Require both adjacent pairs per task to lower TG time,
+mean PP wall no higher, exact preceding outputs and automatic
+exchange. Stop on any invalid sample. Inspect PP upload and
+TG differences separately. This is a placement diagnostic,
+with PP and TG residency coupled. Independent phase controls
+and a canonical comparison remain required.
+
+### HC capacity results
+
+3b6cb61338 same columns with budget as second field. All eight
+independent cold samples matched outputs and acceptance.
+
+```
+summary 1984 17293.7 30501.1 17.365121 47.83535 17.341462 177.453737 1894.852 68.03
+ja 1984 17248.5 31785.8 17.33511 49.089383 17.313879 188.228516 1899.817 70.66
+summary 2112 17327.5 29411.8 17.42816 46.782095 17.438063 174.45924 1891.156 70.55
+ja 2112 17141.5 32180.6 17.216018 49.36545 17.252046 187.852298 1911.676 69.794
+summary 2112 17253.7 29367.3 17.333316 46.663021 17.29339 174.141998 1899.245 70.657
+ja 2112 17130.4 31311.1 17.206682 48.486732 17.220667 185.901298 1912.915 71.732
+summary 1984 17167.7 29810 17.280164 47.059607 17.211159 176.900309 1908.759 69.608
+ja 1984 17295.6 32218.3 17.369256 49.555861 17.371249 189.93282 1894.644 69.712
+```
+
+2018 -> 2149 slots and 1529 -> 1291 MiB free. PP kept
+894 -> 1026, refilled 1124 -> 1123. Extra bridging bytes
+211767296 -> 388204544 per window absorb most extra residency.
+Requested PP uploads 18027282432 -> 17953216512 per window.
+TG savings summary 1089.3/442.7 ms, Japanese -394.8/+907.2 ms.
+PP mean wall summary +59.9 ms, Japanese -136.1 ms. Failed
+summary PP and Japanese TG repeat. Keep the fixed 2018-slot
+comparison and test PP recovery independently. Retire u8eil8lp
+before rebuilding. The eight most recent controls and treatments
+are specific to this cold request envelope.
+
+Retired u8eil8lp at e67265d3ba after verifying source, recipe,
+manifest (13 files, 180525382 bytes) and ownership. Keep the
+bridge and observer for the PP restoration trial.
