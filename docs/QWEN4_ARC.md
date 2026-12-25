@@ -50280,3 +50280,13 @@ control on both paths. No spill attribution from wall alone.
 Retire /tmp/strata-row-hc-5wjfhfg8/component after source
 and product review. 572992 bytes, SHA256
 7679cbf8c7f116587bc8669ea3508ad4d698748281af7036ac8c348950a18a81.
+
+Retired 5wjfhfg8 after source/product check. Up factorial
+screen on same data, compiler, invocation and timer gates.
+At each T compare mode 0 BF16 default, 1 Q8 default,
+2 BF16 GRF256 and 3 Q8 GRF256. Warm and match 1/2/3 to 0
+then four blocks 0132 2301 3210 1023. Compare 2 vs 0 and
+3 vs 1 for GRF, 1 vs 0 and 3 vs 2 for storage, and fastest
+median of each storage across register modes. Require 3/4
+within-block wins plus lower median per comparison. Retain
+the original setting for any failed GRF comparison.

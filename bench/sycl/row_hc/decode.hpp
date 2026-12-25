@@ -140,10 +140,10 @@ pair_sum(const prefill::Tile* src, const std::uint16_t* ref, const float* x, int
     }
 }
 
-template<int T, bool Packed>
+template<int T, bool Packed, bool Wide>
 inline void up(sycl::queue& q, const prefill::Tile* src, const std::uint16_t* ref,
                const float* x, float* out) {
-    q.parallel_for(sycl::nd_range<1>(512, 4), [=](sycl::nd_item<1> item) SYCL_ESIMD_KERNEL {
+    auto body = [=](sycl::nd_item<1> item) SYCL_ESIMD_KERNEL {
 #pragma clang fp contract(off)
         const int row = item.get_global_id(0);
         auto a = pair_sum<T, Packed, 0, 4>(src, ref, x, row);
@@ -154,6 +154,11 @@ inline void up(sycl::queue& q, const prefill::Tile* src, const std::uint16_t* re
             F odd = a.template select<16, 1>(16 * (t + T)) + b.template select<16, 1>(16 * (t + T));
             es::block_store<float, 16>(out + t * 8192 + row * 16, even + odd);
         }
-    });
+    };
+    const sycl::nd_range<1> grid(512, 4);
+    if constexpr (Wide) {
+        q.parallel_for(grid, sycl::ext::oneapi::experimental::properties{
+            sycl::ext::intel::experimental::grf_size<256>}, body);
+    } else q.parallel_for(grid, body);
 }
 }

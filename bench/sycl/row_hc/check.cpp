@@ -19,33 +19,38 @@ void compare(sycl::queue& q, const Tile* src, const std::uint16_t* ref,
              const float* x, float* y) {
     using namespace row_hc::decode;
     constexpr int n = T * 8192;
-    auto sweep = [&](bool packed) {
+    auto sweep = [&](int mode) {
         for (int i = 0; i < matrices; ++i) {
-            if (packed) up<T, true>(q, src + i * tiles, nullptr, x, y + n * i);
-            else up<T, false>(q, nullptr, ref + i * elements, x, y + n * i);
+            if (mode == 3) up<T, true, true>(q, src + i * tiles, nullptr, x, y + n * i);
+            else if (mode == 2) up<T, false, true>(q, nullptr, ref + i * elements, x, y + n * i);
+            else if (mode == 1) up<T, true, false>(q, src + i * tiles, nullptr, x, y + n * i);
+            else up<T, false, false>(q, nullptr, ref + i * elements, x, y + n * i);
         }
     };
     std::vector<float> a(n * matrices), b(a.size());
-    auto read = [&](bool packed, auto& host) {
+    auto read = [&](int mode, auto& host) {
         q.memset(y, 255, host.size() * sizeof(float));
-        sweep(packed);
+        sweep(mode);
         q.memcpy(host.data(), y, host.size() * sizeof(float));
         q.wait_and_throw();
     };
-    read(false, a);
-    read(true, b);
-    for (size_t i = 0; i < a.size(); ++i) {
-        if (!std::isfinite(a[i]) || std::memcmp(&a[i], &b[i], sizeof(float))) {
-            std::cerr << "TG mismatch " << T << ' ' << i << ' ' << a[i] << ' ' << b[i] << std::endl;
-            throw std::runtime_error("up mismatch");
+    read(0, a);
+    for (int mode = 1; mode < 4; ++mode) {
+        read(mode, b);
+        for (size_t i = 0; i < a.size(); ++i) {
+            if (!std::isfinite(a[i]) || std::memcmp(&a[i], &b[i], sizeof(float))) {
+                std::cerr << "TG mismatch " << T << ' ' << mode << ' ' << i << ' '
+                          << a[i] << ' ' << b[i] << std::endl;
+                throw std::runtime_error("up mismatch");
+            }
         }
+        std::cout << "equal " << T << ' ' << mode << ' ' << a.size() << std::endl;
     }
-    std::cout << "equal " << T << ' ' << a.size() << std::endl;
-    for (char mode : std::string("01101001")) {
+    for (char mode : std::string("0132230132101023")) {
         using Clock = std::chrono::steady_clock;
         auto cpu = std::clock();
         auto begin = Clock::now();
-        for (int r = 0; r < 32; ++r) sweep(mode == '1');
+        for (int r = 0; r < 32; ++r) sweep(mode - '0');
         q.wait_and_throw();
         auto elapsed = std::chrono::duration<double, std::milli>(Clock::now() - begin).count();
         std::cout << "batch " << T << ' ' << mode << ' ' << elapsed << ' '
