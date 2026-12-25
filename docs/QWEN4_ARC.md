@@ -51033,3 +51033,25 @@ Review generation after this screen. No default change.
 Idle Q4_K_M 810d636a28 sanitize-git-repo reward 0 in 406.706 s,
 19 requests, 704855 input, 666722 reused, 38133 read in
 117.6665 s, 10387 generated in 213.4709 s, 5235/6855 accepted.
+
+2aeb77e490 canonical screen, same columns plus TG CPU/wall
+and involuntary context switches. All eight HTTP, preparation
+and output checks passed. 1 early direct, 0 canonical.
+
+```
+summary 1 17314.1 44887.2 17.402537 62.252224 17.251751 192.515281 1892.619 46.227 4.289 43532
+ja 1 17212.5 41899.5 17.338935 59.194264 17.252605 196.408459 1903.791 53.604 4.688 55199
+summary 0 17095 35506.8 17.227296 52.680001 17.142922 185.883171 1916.876 58.44 5.235 39772
+ja 0 17055.4 32942.4 17.194902 50.104037 16.986602 193.911955 1921.327 68.18 5.886 28866
+summary 0 17116.5 35688.3 17.208587 52.847035 16.956701 184.488641 1914.468 58.142 5.169 41816
+ja 0 17145.9 32603.1 17.223402 49.792432 17.13814 193.314789 1911.186 68.889 5.929 26535
+summary 1 17174.6 30631.5 17.247282 47.847636 17.212512 177.586233 1907.992 67.741 5.798 26249
+ja 1 17115.7 31762.8 17.19951 48.920821 17.234056 188.232768 1914.558 70.712 5.926 26513
+```
+
+Four below 5.7. Load-sensitive, speed decision withheld.
+First pair slower and second faster for TG in both workloads.
+No inference of external cause. Keep kciuy91z for exactly
+one fresh reversed 0,1,1,0 series using the same controller
+and gates. Preserve all samples and stop on any invalid
+result. Review and retire this generation after the reverse.
