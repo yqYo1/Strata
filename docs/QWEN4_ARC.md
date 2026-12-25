@@ -50354,3 +50354,55 @@ before lane-specific final sums. Extra scale reads, changed
 load granularity and synchronization are inherent in the
 four-way K split. Same 0132 2301 3210 1023, same gates,
 test split vs default and format within schedule separately.
+
+bd2e5ab33d B570 check.py, same data and offset table.
+PP exact. TG comparisons and wall/process CPU ms per batch:
+
+    equal 2 1 1310720
+    equal 2 2 1310720
+    equal 2 3 1310720
+    batch 2 0 73.3736 68.27
+    batch 2 1 62.3887 58.116
+    batch 2 3 30.3616 26.1
+    batch 2 2 40.8321 36.745
+    batch 2 2 42.3819 38.768
+    batch 2 3 30.4019 27.32
+    batch 2 0 73.6008 69.46
+    batch 2 1 62.6093 58.322
+    batch 2 3 29.8174 26.542
+    batch 2 2 40.7511 36.664
+    batch 2 1 62.7065 58.604
+    batch 2 0 70.7984 66.655
+    batch 2 1 77.709 74.298
+    batch 2 0 94.2376 89.73
+    batch 2 2 73.9511 69.663
+    batch 2 3 63.4975 58.187
+    equal 4 1 2621440
+    equal 4 2 2621440
+    equal 4 3 2621440
+    batch 4 0 136.427 131.362
+    batch 4 1 86.1061 82.043
+    batch 4 3 36.7659 32.306
+    batch 4 2 42.862 39.571
+    batch 4 2 42.8473 37.796
+    batch 4 3 32.7472 28.481
+    batch 4 0 131.313 125.66
+    batch 4 1 86.7421 82.571
+    batch 4 3 29.5044 24.959
+    batch 4 2 42.9327 39.376
+    batch 4 1 86.9475 82.764
+    batch 4 0 132.143 128.12
+    batch 4 1 86.3424 83.289
+    batch 4 0 131.97 127.842
+    batch 4 2 42.8566 38.788
+    batch 4 3 30.3576 26.222
+
+Up ms/sweep median modes 0/1/2/3 T2 2.2965/1.9581/1.3002/
+0.9494, T4 4.1268/2.7044/1.3394/0.9860. All four comparisons
+won 4/4 at both widths, including the slow T2 block. Q8
+vs BF16 under split -26.98%/-26.38%. Real packed weights
+with synthetic activations. Component eligible, no production
+dispatch evidence. Try split BF16 TG separately before Q8.
+Retire /tmp/strata-row-hc-zxfdfdb8/component after source
+and product review. 743432 bytes, SHA256
+1d61ecd6501f7aa99eddbf87c6c001731830cc1587f528f35f3133b70d913b25.
