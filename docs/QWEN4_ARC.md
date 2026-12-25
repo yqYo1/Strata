@@ -49563,3 +49563,131 @@ Retired all nine 3gaxo6ii products (173329275 bytes) under lock
 after checking the committed recipe, rendered files and product
 hashes against 86af33c48b and c34fdb8f7b. Evidence is retained
 at 97290d36ae on feature/sycl.
+
+##### Initial-owner exclusion at delayed fill
+
+Test the 31462/20290 hit shortfall. Mode 9 changes only mode 8
+selection at window 65. Skip any expert in the actual main table at
+the first verification window, retaining prior rank order among
+remaining nonresidents. This does not exclude experts promoted and
+evicted entirely within the first 64 windows or guarantee future
+promotion. Independent local implementation using G25 host_res and
+native route encoding. Advisor #42 suggested testing recapture.
+No external source imported.
+
+Rebuild the four units with the prior recipe. Use the previous
+1M cold configuration, BCS2, no split selector, same cache and
+workloads. Retain for the following comparisons only. First require
+mode 9 replay matching 97290d36ae's 256 IDs, draft totals, initial
+and restored state, transfers, STOP and subsequent owner checks.
+For each of summary and Japanese run diagnostic 6/8/9 with
+STRATA_ROW_TAIL_RANK=1, verifying identical routed IDs and widths,
+actual main ownership at windows 1/17/65, all selected IDs and
+bytes against profile and runtime hit totals. Separate hits before
+65 from common suffix hits on initial owners and other experts.
+Compare suffix CPU jobs and requested weights. Only if 9 increases
+suffix hits and reduces CPU requested bytes vs 8 on both tasks,
+time fresh 6/8/9/9/8/6 HTTP per task without route logging. Require
+both orders faster TG and client vs 8, no consistent regression
+vs 6 and mean PP within 1% or better. Stop on error, fault,
+numerical or guard failure. No adoption before independent short
+and Pi validation and resolution of PP placement effects.
+
+4015b95047 built, pinned at 3c421ba8b4. Mode 9 replay matched
+the 256-token reference, 148/285 drafts, all six state fields,
+STOP and recovery. It used 1146109952 bytes and had 2181 hits in
+44 active windows. First summary mode 6 diagnostic stopped at
+decode coverage. The controller counted the entire worker log,
+including verify PP after 32765 layer-major inputs. See the
+earlier forced Japanese placement check. Split at ROWMAIN 1,
+require exactly one T=3 PP window of 40 layers before it and
+all TG layers after it. Restart diagnostic 6/8/9 on both tasks,
+same binary and gates. Keep the paired scan estimate separate
+from one logical blob per CPU job and from physical traffic.
+
+##### Initial-owner comparison and short validation plan
+
+fb3c829ef8 on 4015b95047, executable SHA256
+6e9a1aac5abc848f5c2ebaa236bf2edd0ccdc387d3db02a8ed205dc27e82b2cb.
+Six diagnostic passes confirmed the PP suffix and all TG layers.
+For summary then Japanese, columns are mode, routed ID and width
+digest prefix, displaced initial owners, picked from displaced,
+early hits, suffix hits on displaced, suffix hits on others,
+distinct picks used on suffix, CPU jobs, logical bytes once per
+job and logical bytes including token pair passes. The last two
+are estimates from actual routes and row_pool=4, not DRAM counters.
+
+    6 82bdc2bd6ec8 64 64 2404 3070 42306 548 157423 297727223808 311138361344
+    8 82bdc2bd6ec8 256 256 0 7122 24340 517 165139 312234887168 326643318784
+    9 82bdc2bd6ec8 256 0 0 0 41621 552 158119 299154679808 312731457536
+    6 716cea87b004 64 64 1881 2016 31863 532 143414 271483015168 278535634944
+    8 716cea87b004 255 255 0 3270 17020 497 149742 283335413760 290832533504
+    9 716cea87b004 255 0 0 0 28375 535 143986 272597364736 279675721728
+
+Mode 8 filled 256/255 of 600 slots from evicted initial owners.
+Mode 9 raised common suffix hits by 10159/8085, reducing CPU jobs
+by 7020/5756. The difference between hits and avoided jobs matters
+because the main cache also adapts. The suffix still required
+696/572 more CPU jobs than the early fill. Both gates vs 8 passed.
+
+Fresh clean timings, 32769 cold input. 2075 generated, 1170/1917
+drafts for summary and 2246, 1224/2002 for Japanese throughout.
+
+| Task | Mode | PP ms | TG ms | TTFT s | Client s | PP CPU s | TG CPU s | PP tok/s | TG tok/s |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| summary | 6 | 17234.2 | 30632.8 | 17.322525 | 47.908918 | 17.1851 | 180.8335 | 1901.394 | 67.738 |
+| summary | 8 | 17085.6 | 31192.7 | 17.161254 | 48.321658 | 17.1126 | 184.3678 | 1917.931 | 66.522 |
+| summary | 9 | 17114.5 | 30760.3 | 17.192136 | 47.918273 | 17.1011 | 182.2210 | 1914.692 | 67.457 |
+| summary | 9 | 17258.2 | 30734.2 | 17.331080 | 48.032616 | 17.2465 | 182.1204 | 1898.750 | 67.514 |
+| summary | 8 | 17077.7 | 31227.6 | 17.152365 | 48.347305 | 17.0836 | 185.0913 | 1918.818 | 66.448 |
+| summary | 6 | 17187.2 | 31041.2 | 17.280486 | 48.271823 | 17.3836 | 181.9328 | 1906.593 | 66.847 |
+| ja | 6 | 17232.6 | 32776.7 | 17.319921 | 50.055464 | 17.2436 | 194.0967 | 1901.570 | 68.524 |
+| ja | 8 | 17119.4 | 32957 | 17.197227 | 50.120841 | 17.0900 | 195.5461 | 1914.144 | 68.149 |
+| ja | 9 | 17129.7 | 32714.5 | 17.204510 | 49.885418 | 17.0440 | 193.9088 | 1912.993 | 68.655 |
+| ja | 9 | 17176.3 | 32657.1 | 17.254143 | 49.877854 | 17.2573 | 193.7263 | 1907.803 | 68.775 |
+| ja | 8 | 17126.1 | 33007.5 | 17.202944 | 50.177206 | 17.0260 | 195.4055 | 1913.395 | 68.045 |
+| ja | 6 | 17206 | 32507.9 | 17.281039 | 49.755786 | 17.1464 | 192.9220 | 1904.510 | 69.091 |
+
+vs 8 TG saved 432.4/493.4 and 242.5/350.4 ms respectively,
+with client wins throughout. PP mean cost rose 0.61%/0.18%,
+within the screen but not proof of independence. Against 6
+both orders disagreed on TG and client in each task. No claim of
+a long win over 6. No speed record.
+
+Next on this build, run fresh short_time 0/9/6/6/9/0 to change
+the previous order, matching previous short signatures, zero
+uploads for 0/9, faster TG on turns 2 and 3 than 6 both orders,
+no repeat >1% PP or TG loss per turn vs 0. Report PP separately
+against 6. If signatures differ or guards fail stop. Retain the
+short comparison independently of long throughput. No adoption
+while the earlier short PP and first TG effects are open.
+
+##### Initial-owner short validation
+
+01f378e2ab with the same binary. Columns follow the window
+deferral result, PP/TG wall ms and PP/TG CPU us by turn.
+
+    0 16704.9 43.4 99007612 255720 | 674.5 1147.3 4016451 6809969 | 694.8 1452.3 4131609 8620754
+    9 16714.7 43.0 98938811 254581 | 667.0 1193.4 3973641 6985664 | 673.2 1522.8 4007018 9061325
+    6 16580.7 50.7 98384929 266109 | 766.3 1300.9 4413711 6789146 | 666.7 1702.9 3974598 9180464
+    6 16766.6 48.6 99307318 264921 | 676.2 1334.0 4029977 6841290 | 666.9 1679.2 3966350 9120693
+    9 16738.8 53.7 99179170 247729 | 670.7 1113.5 3984879 6556919 | 759.8 1454.7 4493357 8648156
+    0 16724.8 43.3 99076369 254372 | 660.7 1082.5 3936689 6445906 | 806.8 1432.2 4757731 8535380
+
+All signatures matched. No 0 or 9 uploads, 6 transferred
+1144537088 and 1145847808 bytes on turns 2 and 3. Against 6
+mode 9 saved 107.5/220.5 and 180.1/224.5 ms TG. PP changed by
+-99.3/-5.5 ms and +6.5/+92.9 ms. Against 0 mode 9 lost TG
+46.1/31.0 ms and 70.5/22.5 ms on those same turns. Failed
+the repeated loss guard. Even without transfers these pairs
+can differ in CPU service and waiting. Do not attribute the
+loss to weight placement without further evidence. Hold mode 9
+and Pi adoption. Next isolate snapshot overhead by moving
+selection metadata off the short TG path. Inspect the 16.7 s
+first PP for 1551 tokens separately from the 64-row continuations.
+Keep the validated bridge and engine objects for that comparison.
+Retire the diagnostic build after source verification.
+
+Removed nine j_pfd06f products (173337073 bytes) under lock
+after matching 4015b95047 source and recipe, generated inputs
+and 3c421ba8b4 hashes. Results retained through dd5f1dc1ac.
