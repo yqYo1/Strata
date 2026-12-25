@@ -49571,3 +49571,8 @@ windows, including an independent comparison at long length.
 No sustained performance row for these short diagnostics.
 Retire _kubidbm after checking original source and dependencies.
 Keep the validated bridge and engine objects.
+
+Retired all nine _kubidbm products (173328862 bytes) under
+lock after matching 4ceea45d34 source, original recipe, rendered
+files and hashes. Keep 2g78elmy and dependent 7fztcr0e for
+the automatic deferral comparison.
