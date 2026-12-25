@@ -50577,3 +50577,53 @@ be619e485f up component with T1 and T3. T3 writes 32+16
 floats to the same disjoint 192 bytes per work-item before
 the shared barrier. Same 4-mode order, validation, timing
 and passing criteria. Keep PP and production TG unchanged.
+
+d7961f840b B570 check.py, same data and offset table.
+PP exact. TG comparisons and wall/process CPU ms per batch:
+
+    equal 1 1 655360
+    equal 1 2 655360
+    equal 1 3 655360
+    batch 1 0 56.0702 50.455
+    batch 1 1 39.7944 36.519
+    batch 1 3 31.6647 26.785
+    batch 1 2 50.4755 43.385
+    batch 1 2 39.947 35.394
+    batch 1 3 30.0388 26.848
+    batch 1 0 53.8732 49.214
+    batch 1 1 50.6141 47.055
+    batch 1 3 36.8176 32.389
+    batch 1 2 40.2041 37.49
+    batch 1 1 39.7656 35.669
+    batch 1 0 53.7991 49.291
+    batch 1 1 42.4684 38.313
+    batch 1 0 53.9952 49.244
+    batch 1 2 42.6865 38.574
+    batch 1 3 39.2281 34.684
+    equal 3 1 1966080
+    equal 3 2 1966080
+    equal 3 3 1966080
+    batch 3 0 108.825 104.576
+    batch 3 1 80.1705 76.019
+    batch 3 3 36.8665 32.524
+    batch 3 2 41.9101 37.537
+    batch 3 2 41.7341 37.626
+    batch 3 3 30.5612 27.444
+    batch 3 0 106.057 101.994
+    batch 3 1 80.0393 75.996
+    batch 3 3 30.028 25.929
+    batch 3 2 41.7682 37.609
+    batch 3 1 82.5618 78.254
+    batch 3 0 108.216 103.588
+    batch 3 1 80.3009 76.566
+    batch 3 0 108.178 103.784
+    batch 3 2 41.75 37.658
+    batch 3 3 30.7389 27.595
+
+Up ms/sweep median modes 0/1/2/3 T1 1.6854/1.2854/1.2952/
+1.0700, T3 3.3812/2.5074/1.3050/0.9578. Every comparison
+won 4/4. No validation errors. Eligible for the next
+Q8 integration screen, not model parity or deployment.
+Retire /tmp/strata-row-hc-ezxjr9xc/component after source
+and product review. 650120 bytes, SHA256
+85a685424d78b4e26182093e54d4ed4133a92c1872b2006ae18e8ef589e7b6d0.
