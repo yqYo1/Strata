@@ -49951,3 +49951,17 @@ nested positions are not independent. No default or speed trial.
 Keep 5j5jva7d for the next 1408 same-binary replay with and
 without BCS, then review. Preserve 2g78elmy control and 7fztcr0e
 dependencies. H remains blocked on intermittent invalid routing.
+
+#### Cached 1408 reproducibility
+
+Use 09aed901d2 mixed settings on 5j5jva7d for C only, no teacher
+or change to arithmetic. Four cold processes BCS 2/0/0/2. Same
+Japanese five decreasing positions 1664 to 1408 in each with
+checkpoint 28 after cold request. Record complete first LP SHA,
+ID, differing log probabilities and max absolute LP change vs
+first process per position. Stop for any dispatch, placement,
+coverage, invalid distribution or safety failure. Differences
+are observations. Within-mode variation disproves a pure fixed
+mode effect. Stable between-mode difference triggers copy audit.
+All equal leaves intermittent failure open. Neither adoption nor
+timing. Preserve failed C and H results separately.

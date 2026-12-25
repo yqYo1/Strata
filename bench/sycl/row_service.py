@@ -38,7 +38,7 @@ TAIL_REV = "4015b950477cebc0a13f60c5969d40ac5fae1d90"
 TAIL_PRODUCTS = {"expert_source.cpp":[193118,"7a01a1f86c270dc105d832945e3656181fe39c3b2dcb650b9562afc348f0c3c3"],"expert_source.o":[477888,"a1e49d8446188c2ec72615a71bcc079200200557dd98dbfe91ca2c04468b4f4c"],"generate.cpp":[1030277,"435aca05dd3ff2cc35364a3439fc4de37bb94f0a0b4b9a6acbf5565787fe30dc"],"generate.o":[2447712,"284bf9d769570c715d7d302b1f854e0fde7f1603dc0e547ce0aa62c26ebfeea6"],"qsa_select.dp.cpp":[123635,"fec27873935f5a30723701bdb8fca8f3472751aa14e0295e241e6336a1febbe1"],"qsa_select.dp.o":[373592,"5077bfd8e5735d1ddea01b83281f7cb8c1cd8f196a36e01052a85392d93c6491"],"strata":[167459912,"6e9a1aac5abc848f5c2ebaa236bf2edd0ccdc387d3db02a8ed205dc27e82b2cb"],"verify.cpp":[280003,"cdbbd43f2a63f537bf3a599822c67536abc7cc9b33ff8146ff5a7a7ae760fb2b"],"verify.o":[950936,"b77dd4d9c7ac567130b8c884acdf068f998eb6d9aa9f2ab5c931c4e0605059e3"]}
 SHORT_BCS = bool(BCS and ARENA in ("short_time","short_dist"))
 TEACHER = os.environ.get("STRATA_ROW_SHORT_TEACHER")
-PRECISION_TEST = TEACHER in ("xmx","tc512","residual","input","mixed")
+PRECISION_TEST = TEACHER in ("xmx","tc512","residual","input","mixed","repeat")
 ANSWER_TEST = TEACHER=="answers" or PRECISION_TEST
 BCS_REV = "4ee4f7986a97a659bc4e5311e46658146e28fef3"
 BCS_PRODUCTS = {"strata": [167437664, "1dcd2d2eee5b574fab8dc697526e848ab4a26451853f04a8115df0d271d15071"], "sweep.cpp": [21069, "7034bb8883cc777cac88cc8edf33569378433597265ced3be65340bc1b980437"], "sweep.o": [607152, "43f037a8aac43ad34c92bbcfaff7ec02fc9c10e0cae5c298c134d0c7a7245e32"]}
@@ -133,7 +133,7 @@ def verify():
         check(git(ROOT,"show",BCS_REV+":"+str(path.relative_to(ROOT)))==path.read_bytes(),path)
         from row_pp.bcs_build import render as bcs_render
         expected=BCS_PRODUCTS
-        if TEACHER in ("input","mixed"):
+        if TEACHER in ("input","mixed","repeat"):
             probe="0b9f35d73b56d971aa473dfbe8144912c4a2afbe"
             git(ROOT,"merge-base","--is-ancestor",probe,sys.argv[1])
             path=HERE/"row_pp/input_probe.py"
@@ -730,6 +730,8 @@ def short_predictions(session, screen, initial, anchors=None):
     positions = ANSWER_ROWS if answer else ROWS
     if TEACHER=="input":
         positions=positions[:3]
+    if TEACHER=="repeat":
+        positions=positions[:5]
     for i,rows in enumerate(positions):
         resume = boundary if i else 0
         lines,out = exchange(session.proc,initial[:rows+1],2,None)
@@ -1168,6 +1170,24 @@ def run():
         check(hashlib.sha256(wire).hexdigest()=="28c36909aa72d1221232be2e7a1e528f077760432937eaa93b97410e3985b16d"
               and initial==list(map(int,wire.splitlines()[0].split()[-1].split(b","))),"teacher fixture")
         if ANSWER_TEST:
+            if TEACHER=="repeat":
+                tokens=json.loads(answer_data)["ja"]
+                check(tokens.index(248045,1)==28,"repeat checkpoint")
+                first=None
+                for mode in (2,0,0,2):
+                    print("repeat upload",mode,flush=True)
+                    data=exercise(paths,baseline,tokens,root,screen="512/1024",bridge=True,
+                                  short_upload=mode,native_dense=False)
+                    check(len(data)==5*248320*8,"repeat packet")
+                    if first is None:
+                        first=data
+                    for i in range(5):
+                        span=slice(i*248320*8,(i+1)*248320*8)
+                        a=memoryview(first)[span].cast("d")
+                        b=memoryview(data)[span].cast("d")
+                        print("repeat LP",mode,i,sum(x!=y for x,y in zip(a,b)),
+                              max(abs(x-y) for x,y in zip(a,b)),flush=True)
+                return
             if TEACHER=="input":
                 tokens=json.loads(answer_data)["ja"]
                 anchors=RESIDUAL_ANCHORS["1"]["ja"].split()
