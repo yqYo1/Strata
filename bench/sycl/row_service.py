@@ -739,7 +739,9 @@ def graph_memory(session, initial):
     def report(label):
         nonlocal client_id
         check(proc.poll() is None, "memory target exited")
-        client, = xe.snapshot(target,"0000:05:00.0")["clients"]
+        sample = xe.snapshot(target,"0000:05:00.0")
+        client, = sample["clients"]
+        print("graph rss",label,sample["process"]["rss_pages"]*os.sysconf("SC_PAGE_SIZE"),flush=True)
         check(client_id in (None,client["client_id"]), "Xe client changed")
         client_id = client["client_id"]
         total,resident,shared = (client["memory_bytes"]["drm-"+key+"-vram0"]

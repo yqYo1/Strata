@@ -49308,3 +49308,8 @@ clocks, record PP and TG separately by turn. Hold if either phase
 slows in both pairs by more than 1% on any turn. First turn
 includes initial capture and has only one generated token.
 This is a regression screen, never a sustained TG result.
+
+Also record native process RSS at the same four boundaries using
+the verified snapshot. This is diagnostic, with no change to
+the residency criteria. The measured graph set covers the
+verifier only. DFlash2 and commit can retain additional graphs.
