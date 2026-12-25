@@ -49183,3 +49183,74 @@ fill variable is compiled only under STRATA_Q4_CONTEXT_GATE.
 Match that guard in the generated code. No change in plan.
 Retire _2yrm_72's sole generated input after matching its
 1028787 bytes and SHA256 5aa40054af91d32fd6109c523f051dd4f45165bb33bb721a90d2e82ea763580a.
+
+Rebuilt at 4ceea45d3475293e636e5c4b516b0bbe79177189, pinned and run at
+381992d1dcdb0f550fac6bde3a4f37c499d37ad2. Binary 167455648 bytes
+62dbb1138bde85cb8ee581efb1b625ab453810d90edd05bc423ebd3d7f3edf53. Removed the failed
+build's only input. #38 static review applies to 3eb94bd6de.
+af2b43c991 and the rebuild exclude FILL, reject growing KV and
+restore outer selection. Only one mask per process. Worst-case
+retention of 16 graphs and all-resident dispatch remain outside
+this test. No default change.
+
+All four direct replays passed including cancellation and readback.
+Each initial capture had PP T=4 and TG T=1..8. All recovery and
+fresh reference targets matched
+761950b2fe61d27b 49e3a9bda47715a5 0f38f67878761fcd 20e80dd6ba319bbe d3d88308483a1918 476,47833.
+The 20 clean runs admitted with 1227 MiB, read 32769 fresh,
+returned 1124 slots after two uploads of 18027282432 bytes each
+and made two checkpoints. PP T=3 and separate TG T=1..8 in
+the split arms. Same thought and answer hashes per task, summary
+2075 generated and 1170/1917 drafts, Japanese 2246 and 1224/2002.
+n denotes shared. CPU columns are process user plus system.
+
+| Task | Mode | PP ms | TG ms | TTFT s | Client s | PP CPU s | TG CPU s | PP tok/s | TG tok/s |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| summary | n | 17101.9 | 30561.5 | 17.223154 | 47.751907 | 17.0492 | 180.9776 | 1916.103 | 67.896 |
+| summary | 0 | 17198.4 | 30644.1 | 17.278383 | 47.889935 | 17.1975 | 181.6565 | 1905.352 | 67.713 |
+| summary | 1 | 17109.8 | 30499.8 | 17.183199 | 47.650107 | 17.0645 | 180.7861 | 1915.218 | 68.033 |
+| summary | 3 | 17094 | 30442.2 | 17.169422 | 47.578919 | 17.0934 | 180.4183 | 1916.988 | 68.162 |
+| summary | 2 | 17168.1 | 30544.2 | 17.261100 | 47.763483 | 17.1827 | 181.1285 | 1908.714 | 67.934 |
+| summary | 2 | 17204.6 | 30338 | 17.284782 | 47.590737 | 17.1598 | 179.6934 | 1904.665 | 68.396 |
+| summary | 3 | 17246.8 | 30418.9 | 17.321135 | 47.706071 | 17.2569 | 180.0415 | 1900.005 | 68.214 |
+| summary | 1 | 17070.2 | 30345.8 | 17.144826 | 47.457469 | 17.0636 | 179.9940 | 1919.661 | 68.378 |
+| summary | 0 | 17123.1 | 30530.4 | 17.198042 | 47.695853 | 17.1175 | 181.0926 | 1913.731 | 67.965 |
+| summary | n | 17099.4 | 30512.5 | 17.172435 | 47.651931 | 17.0888 | 180.4494 | 1916.383 | 68.005 |
+| ja | n | 17197.2 | 33013.7 | 17.281279 | 50.259887 | 17.1961 | 194.8773 | 1905.485 | 68.032 |
+| ja | 0 | 17152.1 | 32720.5 | 17.233638 | 49.917392 | 17.1866 | 193.9245 | 1910.495 | 68.642 |
+| ja | 1 | 17155.2 | 32493.5 | 17.286576 | 49.741214 | 17.1937 | 192.7221 | 1910.150 | 69.122 |
+| ja | 3 | 17178.8 | 32408.4 | 17.260023 | 49.630394 | 17.1638 | 192.1157 | 1907.526 | 69.303 |
+| ja | 2 | 17180.1 | 32443.6 | 17.293416 | 49.703536 | 17.2114 | 192.2043 | 1907.381 | 69.228 |
+| ja | 2 | 17220.2 | 32614.8 | 17.299779 | 49.879134 | 17.2788 | 192.9054 | 1902.940 | 68.864 |
+| ja | 3 | 17222.8 | 32350 | 17.344546 | 49.660434 | 17.1647 | 191.8080 | 1902.652 | 69.428 |
+| ja | 1 | 17130 | 32479.2 | 17.252578 | 49.698441 | 17.1559 | 192.7051 | 1912.960 | 69.152 |
+| ja | 0 | 17184.3 | 32560.9 | 17.279018 | 49.805595 | 17.1989 | 193.0721 | 1906.915 | 68.978 |
+| ja | n | 18074.5 | 32894.3 | 18.197905 | 51.058999 | 17.7373 | 194.7003 | 1812.996 | 68.279 |
+
+Scan 1 vs split 0 reduced TG by 144.3/184.6 and 227.0/81.7 ms
+respectively, with lower client time and PP within tolerance.
+Transposed 2 vs 0 lost the second Japanese pair. Both together
+beat 1 and 2 on Japanese but lost both second summary comparisons.
+3 vs 0 also lost second summary client time. Split 0 vs shared
+lost summary twice. Summary 1 vs shared passed both orders, 2
+and 3 each lost one client comparison. All Japanese arms improved
+TG and client against shared but failed the PP guard due to
+the 18074.5 ms shared sample. Cause unknown. Keep that result.
+
+Confirm the single cross-task candidate 1 against shared in
+a new n,1,1,n block per task with the same settings, controller,
+binary, checks, stop rule and timing criteria. Check both pairs
+and PP tolerance independently for each task. Hold any mixed
+result. No additional search within these samples.
+
+Ordinary survey path-tracing at f3a5336bb2 scored zero after
+AgentTimeoutError in 1879.521744 s. Score 28/48. The original
+native plan check failed. The private active snapshot has
+29 stopped turns (1378680/1451497 reused, 72817 read in
+239749.6 ms, 84092 generated in 1551745.3 ms, 55914/65684)
+and one cancelled PP (146470 reused, 8192 read, 1987 unread).
+Only diagnostic sums. Native log no longer available to identify
+the failing row or verify routing. Quarantined partial receipt,
+no retry. Follow-up controller e196ac2fab separates a final
+timed-out PP from completed turns and checks the requested
+bound. Three offline tests passed.
