@@ -50514,3 +50514,176 @@ be619e485f and d7961f840b. Each interval is the median of
 four batch wall times divided by 32 sweeps. Preserve these
 prototypes for testing Q8 residency with independent PP and
 TG loads. No production behavior change at this boundary.
+
+### HC storage in the Unbound row-v1 model
+
+Capacity and correctness prerequisite for direct packed HC
+reads. G25 native dense keeps its existing handling. A private
+serial trial skips the 160 canonical matrices via WeightTable,
+loads the original Q8_0 tensors into one 16-row SoA bank and
+binds local BF16 views to existing kernels. No second resident
+BF16 copy. Independent PP and TG addresses and kernel types.
+Each queue is in order. Only one active request, one group.
+Lifetime covers graph replay. Keep injection and head unchanged.
+PP restores once per layer per macro window. TG currently
+restores each layer every window. Expect a large TG expense
+from the extra reads and stores. No speed eligibility claim.
+Limit to known cold row-v1 HTTP entrypoint pending other
+cache and worker tests. The 640 MiB arena saving less 340 MiB
+source and two 16 MiB destinations predicts 268 MiB net before
+allocator overhead. No claim about driver memory or slots.
+
+Build with committed index_tail replay W16384 recipe, rebuilding
+generate, verify, prefill and previous graph trial units, then
+pin products. Run one cold summary HTTP per arm HC_BANK 0,1
+and Japanese 0,1 in that order with the prior 73c9c3ab18
+1M settings (TG selector 1, tail 6, 2018 slots fixed).
+Require exact arena difference, bank sizes, two layer windows,
+separate PP T3, all eight serial TG captures, all prior output,
+acceptance and safety checks. Stop at first failure. Only use
+as a correctness gate and cost diagnostic. Review generation
+before the next direct packed load trial. Local implementation
+based on the pinned Niko G25 sources and the tested row_hc
+loader geometry. No advisor code incorporated.
+
+### HC storage diagnostic, 2026-12-25
+
+Built 4c004b5da49fdcaae9a20d1eb94e3eea2496e188 with the above
+replay recipe. Manifest and HTTP runner 5d74967202abf48d471b541528a1c44980e35311,
+/tmp/strata-row-tail-utaba9hh/strata 167557072 B SHA256 2e97081240e220e8d3b09954d2df40c69afab74531a3244d06434ba9d4f04f83.
+Retire this comparison generation after recording the four cold
+samples. Keep the bridge and observer inputs for direct TG loads.
+
+All four passed in order. NVFP4, DFlash2, 1M configured, 32769
+read, 0 reused with automatic caching, two checkpoints, limits
+262144/131072. Each pair matched both thought and answer hashes,
+stop, output and acceptance (summary 2075, 1170/1917, 906 windows,
+Japanese 2246, 1224/2002, 1023 windows). Each process used 2018
+slots. Entries give task, bank, PP/TG ms, TTFT/client seconds,
+PP/TG process CPU seconds and PP/TG tok/s.
+
+```
+summary 0 17099.6 30451 17.181902 47.592065 17.116916 180.282073 1916.361 68.142
+summary 1 17118.1 45710.8 17.208642 62.869615 17.208847 271.477511 1914.29 45.394
+ja 0 17176.4 32632.1 17.25652 49.85392 17.173675 193.498269 1907.792 68.828
+ja 1 17186.2 49811.5 17.289011 67.042067 17.272831 296.049953 1906.704 45.09
+```
+
+Arena 776098304 -> 105009664 bytes, 160 tensors in 356515840
+bytes and two independent 16777216-byte buffers. Reported free
+1261 -> 1529 MiB in both pairs. PP windows 16384/16381, PP
+verify T3 and all TG widths captured separately. Full restoration
+costs about 16.8 ms/window extra in both tasks. It adds at least
+980 MiB of logical loads and stores per window. Saturation is
+unproven. Reject full TG restoration for speed. Preserve as a
+storage control for direct packed TG load comparisons. PP timings
+are single samples. Serial cold evidence only. Still require warm,
+FILL, SAVE/RESTORE and ownership checks before route adoption.
+
+Idle Q4_K_M survey 810d636a28 regex-chess completed with reward 0,
+AgentTimeoutError at 3600 s, total 3656.906 s. Eleven requests,
+329634 input, 297312 reused, 32322 read in 90.0829 s, 274151
+output in 3527.1852 s, 207875/224928 accepted. Separate from
+the three-workload performance protocol.
+
+Retired the 11-file utaba9hh comparison (175468647 bytes) after
+matching original recipe, generated sources, hashes, ownership
+and dependencies at e7b6c4e3fa. Retained both prerequisites.
+
+### Direct decode HC up screen
+
+Same G25 replay build as above plus fused_gr.dp.cpp, rebuilding
+all selector users. Bind the locally tested split4 Q8 RNE
+implementation only inside serial TG block HC reads T1..4.
+Restore down only there. Keep PP, head and wide TG unchanged.
+Compare HC_BANK=1 HC_UP 0 then 1 for summary, then 0 then 1
+for Japanese, same cold HTTP recipe as storage diagnostic.
+Check all prior gates and exactly 80 direct reads in each
+enabled T1..4 capture and zero elsewhere. Stop on error.
+Look for lower TG wall in both pairs than full restoration
+before combining with direct down. These are diagnostics.
+Comparison to canonical storage, repeats, independent wide
+path and full context qualification remain separate.
+
+### Direct HC up diagnostic, December 26 JST
+
+b82c9e937c4f2e5bc16875ffc065f11293434847 build, products and runner
+fe7db103c30a2e4ed65394f2aea8382bb3711869, /tmp/strata-row-tail-ti6k4oq1/strata
+167798264 bytes SHA256 a27432a531ad1c2656940f0f526c399a4b3e83d1dd78541bf6ecd1a08bf44107.
+All four runs passed the storage checks. Exact thought and
+answer hashes and acceptance matched both preceding arms.
+T1..4 each took 80 direct reads on enabled captures, T5..8
+and controls took none. Same columns as storage diagnostic,
+second field selects HC_UP with HC_BANK fixed at 1.
+
+```
+summary 0 17559.5 45725.8 17.670175 63.342937 17.388414 271.801952 1866.169 45.379
+summary 1 17386.6 38937 17.467141 56.364281 17.392419 231.317337 1884.727 53.291
+ja 0 17259.4 49881 17.361044 67.184692 17.374691 296.435544 1898.618 45.027
+ja 1 17334.6 42369.5 17.42332 59.752038 17.37466 251.571138 1890.381 53.01
+```
+
+TG saved 6788.8/7511.5 ms vs full restoration, qualifying for
+a combined diagnostic. Still slower than canonical storage.
+Retire this comparison before rebuilding with direct down.
+
+Idle survey 810d636a28 regex-log reward 1 in 577.936 s,
+eight requests, 203391 input, 198741 reused, 4650 read in
+17.9934 s, 30622 generated in 491.947 s, 19479/23261 accepted.
+
+Retired ti6k4oq1 (13 files, 179068091 bytes) after source,
+build, manifest and ownership checks at b36d2ea0fc.
+
+### Narrow HC down and combined loads
+
+Same replay recipe. Reuse the exact aea612e333 down tile
+arithmetic with G25 scatter layout and existing injection
+tile. Preserve all PP and T5..8 paths. Full restoration vs
+direct down vs direct up vs both, in that order, each on summary
+then Japanese. Keep HC_BANK=1. Require all preceding cold
+HTTP checks plus 80 captures per enabled projection at each
+T1..4, none elsewhere. Stop on any failure. Compare down to
+full restoration first and require lower TG time on both
+tasks before running the combined arms (run both tasks for
+each arm before changing arms). Compare combined to each
+single projection on both tasks. Diagnostic only. Retain
+canonical reference and 1M operational gates.
+
+### Narrow load results, December 26 JST
+
+Build c4899fb58e8e6bb3f8272ab72527a1dd98050f14, products and HTTP runner
+79b038d19c1dd0f50d022d2effc330f40049ee41, /tmp/strata-row-tail-esiwtw_q/strata
+168062512 bytes SHA256 282242f2eee981c5dcf6dab60da9d7f9da22600afa245cd4a306c7fdddf9a5f9. All eight cold
+samples passed. Same settings, units and columns as HC storage,
+second field 0 restore, 1 down, 2 up, 3 both. Both pairs
+passed the down gate before starting 2 and 3. Each selected
+projection recorded 80 uses per width at T1..4, zero outside.
+Thought and answer hashes, stop and draft counts matched
+canonical in all cases (1170/1917 and 1224/2002).
+
+```
+summary 0 17226.1 45668.6 17.319214 62.93735 17.31927 271.551531 1902.288 45.436
+ja 0 17168 49856.8 17.267986 67.07036 17.275748 296.631538 1908.726 45.049
+summary 1 17190.5 39313.1 17.290822 56.549205 17.267889 233.55177 1906.227 52.781
+ja 1 17191.3 42437.9 17.293676 59.672724 17.402887 252.238017 1906.139 52.924
+summary 2 17298.2 39069.6 17.379336 56.409195 17.259628 232.057615 1894.359 53.11
+ja 2 17151.6 42133.7 17.236735 59.329699 17.213361 250.456901 1910.551 53.306
+summary 3 17347.5 32259.1 17.426422 49.654012 17.399789 190.804507 1888.975 64.323
+ja 3 17235.4 34047.7 17.351613 51.367423 17.316046 201.835627 1901.261 65.966
+```
+
+Combined beats each single arm. Against earlier canonical
+storage it still takes 1.808/1.416 s longer for TG. These
+single samples do not qualify speed, including PP. No default
+change. Test wide TG reads separately at fixed placement
+before spending the 268 MiB on extra residency. Preserve the
+cold, sequential, restore and full context checks. Retire
+this generation before the next changed-kernel build.
+
+Idle Q4_K_M 810d636a28 reshard-c4-data reward 1 in 1428.177 s,
+36 requests, 1489499 input, 1465052 reused, 24447 read in
+118.4559 s, 57593 generated in 1032.0539 s, 33821/42289 accepted.
+
+Retired esiwtw_q at ed3a84c64f after matching generated source,
+recipe and all 13 products (179448434 bytes) with no active
+consumer. Keep bridge and observer for wide-path testing.
