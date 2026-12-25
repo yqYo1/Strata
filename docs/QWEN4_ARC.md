@@ -49724,3 +49724,60 @@ require exactly one T=3 PP window of 40 layers before it and
 all TG layers after it. Restart diagnostic 6/8/9 on both tasks,
 same binary and gates. Keep the paired scan estimate separate
 from one logical blob per CPU job and from physical traffic.
+
+##### Initial-owner comparison and short validation plan
+
+fb3c829ef8 on 4015b95047, executable SHA256
+6e9a1aac5abc848f5c2ebaa236bf2edd0ccdc387d3db02a8ed205dc27e82b2cb.
+Six diagnostic passes confirmed the PP suffix and all TG layers.
+For summary then Japanese, columns are mode, routed ID and width
+digest prefix, displaced initial owners, picked from displaced,
+early hits, suffix hits on displaced, suffix hits on others,
+distinct picks used on suffix, CPU jobs, logical bytes once per
+job and logical bytes including token pair passes. The last two
+are estimates from actual routes and row_pool=4, not DRAM counters.
+
+    6 82bdc2bd6ec8 64 64 2404 3070 42306 548 157423 297727223808 311138361344
+    8 82bdc2bd6ec8 256 256 0 7122 24340 517 165139 312234887168 326643318784
+    9 82bdc2bd6ec8 256 0 0 0 41621 552 158119 299154679808 312731457536
+    6 716cea87b004 64 64 1881 2016 31863 532 143414 271483015168 278535634944
+    8 716cea87b004 255 255 0 3270 17020 497 149742 283335413760 290832533504
+    9 716cea87b004 255 0 0 0 28375 535 143986 272597364736 279675721728
+
+Mode 8 filled 256/255 of 600 slots from evicted initial owners.
+Mode 9 raised common suffix hits by 10159/8085, reducing CPU jobs
+by 7020/5756. The difference between hits and avoided jobs matters
+because the main cache also adapts. The suffix still required
+696/572 more CPU jobs than the early fill. Both gates vs 8 passed.
+
+Fresh clean timings, 32769 cold input. 2075 generated, 1170/1917
+drafts for summary and 2246, 1224/2002 for Japanese throughout.
+
+| Task | Mode | PP ms | TG ms | TTFT s | Client s | PP CPU s | TG CPU s | PP tok/s | TG tok/s |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| summary | 6 | 17234.2 | 30632.8 | 17.322525 | 47.908918 | 17.1851 | 180.8335 | 1901.394 | 67.738 |
+| summary | 8 | 17085.6 | 31192.7 | 17.161254 | 48.321658 | 17.1126 | 184.3678 | 1917.931 | 66.522 |
+| summary | 9 | 17114.5 | 30760.3 | 17.192136 | 47.918273 | 17.1011 | 182.2210 | 1914.692 | 67.457 |
+| summary | 9 | 17258.2 | 30734.2 | 17.331080 | 48.032616 | 17.2465 | 182.1204 | 1898.750 | 67.514 |
+| summary | 8 | 17077.7 | 31227.6 | 17.152365 | 48.347305 | 17.0836 | 185.0913 | 1918.818 | 66.448 |
+| summary | 6 | 17187.2 | 31041.2 | 17.280486 | 48.271823 | 17.3836 | 181.9328 | 1906.593 | 66.847 |
+| ja | 6 | 17232.6 | 32776.7 | 17.319921 | 50.055464 | 17.2436 | 194.0967 | 1901.570 | 68.524 |
+| ja | 8 | 17119.4 | 32957 | 17.197227 | 50.120841 | 17.0900 | 195.5461 | 1914.144 | 68.149 |
+| ja | 9 | 17129.7 | 32714.5 | 17.204510 | 49.885418 | 17.0440 | 193.9088 | 1912.993 | 68.655 |
+| ja | 9 | 17176.3 | 32657.1 | 17.254143 | 49.877854 | 17.2573 | 193.7263 | 1907.803 | 68.775 |
+| ja | 8 | 17126.1 | 33007.5 | 17.202944 | 50.177206 | 17.0260 | 195.4055 | 1913.395 | 68.045 |
+| ja | 6 | 17206 | 32507.9 | 17.281039 | 49.755786 | 17.1464 | 192.9220 | 1904.510 | 69.091 |
+
+vs 8 TG saved 432.4/493.4 and 242.5/350.4 ms respectively,
+with client wins throughout. PP mean cost rose 0.61%/0.18%,
+within the screen but not proof of independence. Against 6
+both orders disagreed on TG and client in each task. No claim of
+a long win over 6. No speed record.
+
+Next on this build, run fresh short_time 0/9/6/6/9/0 to change
+the previous order, matching previous short signatures, zero
+uploads for 0/9, faster TG on turns 2 and 3 than 6 both orders,
+no repeat >1% PP or TG loss per turn vs 0. Report PP separately
+against 6. If signatures differ or guards fail stop. Retain the
+short comparison independently of long throughput. No adoption
+while the earlier short PP and first TG effects are open.
