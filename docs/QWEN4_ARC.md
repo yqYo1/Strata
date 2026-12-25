@@ -50570,3 +50570,10 @@ products (176665899 bytes, manifest 9aeabe40e6), sources and
 consumer closure. Restore pre-screen controller. Keep the
 row_hc component fixture for the T1/T3 up screen and Q8
 placement path, 7fztcr0e/2g78elmy for the next model build.
+
+Retired _qm4pgaz after matching all eleven products to
+9aeabe40e6 and recovering 73c9c3ab18 inputs. Repeat the
+be619e485f up component with T1 and T3. T3 writes 32+16
+floats to the same disjoint 192 bytes per work-item before
+the shared barrier. Same 4-mode order, validation, timing
+and passing criteria. Keep PP and production TG unchanged.

@@ -134,8 +134,8 @@ int main(int argc, char** argv) try {
     const auto start = Clock::now();
     for (int i = 0; i < 1000; ++i) (void)Clock::now();
     if (Clock::now() - start > std::chrono::milliseconds(1)) return 7;
-    compare<2>(q, bank, base, x, y);
-    compare<4>(q, bank, base, x, y);
+    compare<1>(q, bank, base, x, y);
+    compare<3>(q, bank, base, x, y);
     sycl::free(bank, q);
     sycl::free(base, q);
     sycl::free(x, q);

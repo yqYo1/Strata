@@ -11,25 +11,6 @@ from capture import BUILD, SOURCE, check, command, digest, env
 HERE = Path(__file__).resolve().parent
 SELECT = SOURCE/"engine/sycl/src/kernels/cuda/qsa_select.dp.cpp"
 
-GR = SELECT.with_name("fused_gr.dp.cpp")
-HC = HERE.parent/"row_hc"
-UP = r"""
- static_assert(D==8192 && LR==256);
- if constexpr (E==2 || E==4) {
-    if (auto* capture=row_tg::selector::active) {
-        ++capture->hc_calls;
-        const char* mask=std::getenv("STRATA_ROW_HC_SPLIT");
-        if (mask && (std::atoi(mask) & E)) {
-            row_hc::decode::Inputs<E> inputs;
-            for (int t=0; t<E; ++t) inputs.row[t]=m.a[t].lo;
-            row_hc::decode::split_up<E,false>(*st,nullptr,m.a[0].w_up,inputs,m.xn);
-            ++capture->hc_split;
-            return;
-        }
-    }
- }
-"""
-
 START = r'''
             const char* select_mode = std::getenv("STRATA_ROW_TG_SELECT");
             if (select_mode && (*select_mode<'0' || *select_mode>'3' || select_mode[1] ||
@@ -153,7 +134,6 @@ HIT = r'''                } else if (row_tg::Tail::live && d.layers>=0 && d.laye
 
 def render(route):
     sources = {path.name: (path,text) for path,text in route.sources().items()}
-    sources[GR.name] = GR, GR.read_text()
     sources[SELECT.name] = SELECT, SELECT.read_text()
     result = {}
     for name, changes in {
@@ -166,7 +146,6 @@ def render(route):
         ],
         "verify.cpp": [],
         SELECT.name: [],
-        GR.name: [("template<int E>void gp_launch_compute_pair(dpct::queue_ptr st,GrMulti m){","",UP)],
         "expert_source.cpp": [
             ("                } else if (d.peer != nullptr && d.peer->has(d.layers, e)) {", HIT, ""),
         ],
@@ -175,10 +154,6 @@ def render(route):
         for anchor,before,after in changes:
             check(text.count(anchor)==1,(name,anchor))
             text = text.replace(anchor,before+anchor+after)
-        if name == GR.name:
-            marker='#include <sycl/ext/intel/experimental/esimd/math.hpp>'
-            check(text.count(marker)==1,marker)
-            text=text.replace(marker,marker+f'\n#include "{HC}/prefill.hpp"\n#include "{HC}/decode.hpp"')
         if name == "generate.cpp":
             # Only serial decode passes a view. The adaptation thread joins
             # before the next publish or release. Both reserved modes wait
@@ -225,9 +200,7 @@ def render(route):
             recorded="    const bool ok = record_window(T, cs_, rerr);"
             text=text.replace(recorded,recorded+r"""
     if (const auto* tg=row_tg::selector::active)
-        std::fprintf(stderr,"ROWSELECT %d %d %d %d\n",T,tg->mask,tg->scores,tg->scans);
-    if (const auto* tg=row_tg::selector::active)
-        std::fprintf(stderr,"ROWHC %d %d %d\n",T,tg->hc_calls,tg->hc_split);""")
+        std::fprintf(stderr,"ROWSELECT %d %d %d %d\n",T,tg->mask,tg->scores,tg->scans);""")
             text=prefix+"bool Verifier::capture(int T,"+text
             start = text.index("bool Verifier::run(int T,")
             end = text.index('trace_ev("SYNC",',start)
@@ -267,8 +240,7 @@ def render(route):
 def guard(service, rev):
     check(digest(SELECT)=="247bd9f9113d90b30d1067bc24480acf4bc7fddad49f77b1b0e4e7a47e1c7157",
           "G25 selector")
-    check(digest(GR)=="b0a5e57477b1e488e130bb77bd5e240c5d1ea847d00223385d61c49ecded81cc","G25 HC")
-    for path in (HC/"prefill.hpp", HC/"decode.hpp", HERE/"tail.hpp", HERE/"reach.hpp", HERE/"selector.hpp", HERE/"index_tail.py",
+    for path in (HERE/"tail.hpp", HERE/"reach.hpp", HERE/"selector.hpp", HERE/"index_tail.py",
                  service.ROOT/"include/strata/sycl/native_copy_list.hpp",
                  service.ROOT/"include/strata/sycl/checked_cleanup.hpp"):
         rel = str(path.relative_to(service.ROOT))

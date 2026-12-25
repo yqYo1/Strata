@@ -227,7 +227,10 @@ inline void split_up(sycl::queue& q, const prefill::Tile* src, const std::uint16
         const int row = item.get_group(0);
         const int lane = item.get_local_id(0);
         auto part = quarter<T, Packed, 0, 4>(src, ref, x, row, lane);
-        es::slm_block_store<float, T * 16>(lane * T * 64, part);
+        if constexpr (T == 3) {
+            es::slm_block_store<float, 32>(lane * T * 64, part.template select<32, 1>(0));
+            es::slm_block_store<float, 16>(lane * T * 64 + 128, part.template select<16, 1>(32));
+        } else es::slm_block_store<float, T * 16>(lane * T * 64, part);
         es::barrier();
         if (lane < T) {
             F a = es::slm_block_load<float, 16>(lane * 64);
