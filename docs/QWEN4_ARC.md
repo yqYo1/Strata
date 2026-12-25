@@ -50925,3 +50925,18 @@ are specific to this cold request envelope.
 Retired u8eil8lp at e67265d3ba after verifying source, recipe,
 manifest (13 files, 180525382 bytes) and ownership. Keep the
 bridge and observer for the PP restoration trial.
+
+### PP HC aligned store screen
+
+At fixed 2018 slots with direct TG reads, the PP restoration
+writes 1280 MiB in two LM windows. Adjacent lanes write
+different rows with strides 512 or 16384 bytes. Test explicit
+aligned 16-byte copies per lane in place of scalar stores.
+Compiler transaction widths and effective bandwidth are unknown.
+Same u8eil8lp recipe rebuilt from committed source. Repeat the
+cold HTTP protocol with HC_PP_STORE 0,1,1,0 and summary then
+Japanese in each. Require three PP selections (two LM windows
+and T3 verification), same output, TG graph and acceptance.
+Stop on failure. Require lower PP time in both pairs per task
+and no mean TG loss before advancing. Diagnostic only. This
+preserves scalar TG fallback and all reduction orders.
