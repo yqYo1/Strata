@@ -49678,3 +49678,8 @@ No new speed record. Next isolate placement choice from the
 actual evictions and reuse over common windows. A zero usage
 counter alone does not establish eviction. Retire 3gaxo6ii after
 source verification. Keep bridge and engine objects for that test.
+
+Retired all nine 3gaxo6ii products (173329275 bytes) under lock
+after checking the committed recipe, rendered files and product
+hashes against 86af33c48b and c34fdb8f7b. Evidence is retained
+at 97290d36ae on feature/sycl.
