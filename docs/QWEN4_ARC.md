@@ -50665,3 +50665,43 @@ as a correctness gate and cost diagnostic. Review generation
 before the next direct packed load trial. Local implementation
 based on the pinned Niko G25 sources and the tested row_hc
 loader geometry. No advisor code incorporated.
+
+### HC storage diagnostic, 2026-12-25
+
+Built 4c004b5da49fdcaae9a20d1eb94e3eea2496e188 with the above
+replay recipe. Manifest and HTTP runner 5d74967202abf48d471b541528a1c44980e35311,
+/tmp/strata-row-tail-utaba9hh/strata 167557072 B SHA256 2e97081240e220e8d3b09954d2df40c69afab74531a3244d06434ba9d4f04f83.
+Retire this comparison generation after recording the four cold
+samples. Keep the bridge and observer inputs for direct TG loads.
+
+All four passed in order. NVFP4, DFlash2, 1M configured, 32769
+read, 0 reused with automatic caching, two checkpoints, limits
+262144/131072. Each pair matched both thought and answer hashes,
+stop, output and acceptance (summary 2075, 1170/1917, 906 windows,
+Japanese 2246, 1224/2002, 1023 windows). Each process used 2018
+slots. Entries give task, bank, PP/TG ms, TTFT/client seconds,
+PP/TG process CPU seconds and PP/TG tok/s.
+
+```
+summary 0 17099.6 30451 17.181902 47.592065 17.116916 180.282073 1916.361 68.142
+summary 1 17118.1 45710.8 17.208642 62.869615 17.208847 271.477511 1914.29 45.394
+ja 0 17176.4 32632.1 17.25652 49.85392 17.173675 193.498269 1907.792 68.828
+ja 1 17186.2 49811.5 17.289011 67.042067 17.272831 296.049953 1906.704 45.09
+```
+
+Arena 776098304 -> 105009664 bytes, 160 tensors in 356515840
+bytes and two independent 16777216-byte buffers. Reported free
+1261 -> 1529 MiB in both pairs. PP windows 16384/16381, PP
+verify T3 and all TG widths captured separately. Full restoration
+costs about 16.8 ms/window extra in both tasks. It adds at least
+980 MiB of logical loads and stores per window. Saturation is
+unproven. Reject full TG restoration for speed. Preserve as a
+storage control for direct packed TG load comparisons. PP timings
+are single samples. Serial cold evidence only. Still require warm,
+FILL, SAVE/RESTORE and ownership checks before route adoption.
+
+Idle Q4_K_M survey 810d636a28 regex-chess completed with reward 0,
+AgentTimeoutError at 3600 s, total 3656.906 s. Eleven requests,
+329634 input, 297312 reused, 32322 read in 90.0829 s, 274151
+output in 3527.1852 s, 207875/224928 accepted. Separate from
+the three-workload performance protocol.
