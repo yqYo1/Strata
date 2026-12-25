@@ -120,7 +120,23 @@ def validate_plan(rows, reports, limits, exception):
             row["batched_tokens"] = int(count)
 
 
-def reviewed_setup_failure(name):
+def reviewed_unscored_trial(name):
+    if name=="query-optimize":
+        # Harbor reports the earlier agent timeout even when verification
+        # times out too. Pin both observations before advancing the queue.
+        result,=(HOME/"jobs"/("idle-"+name)).glob("*/result.json")
+        for path, digest in (
+            (result, "e08bfb0011ec8ea47dbce6054f9ac623c743bcf0857873281cb60cf62ac2ba35"),
+            (result.with_name("trial.log"), "42685fcb1edc377f3fb5e47dc3a82d959eb90cd923e2088a2071c1aa199214ff"),
+            (OUT/(name+".unscored"), "ce69f3f0acf19f3beba28b6760116f8e6e6c0c350eb263906c4213d53521c64e"),
+        ):
+            require(hashlib.sha256(path.read_bytes()).hexdigest()==digest, "unreviewed timeout")
+        info=json.loads(result.read_bytes())
+        require(info["task_name"]==name and info["verifier_result"] is None and
+                info["exception_info"]["exception_type"]=="AgentTimeoutError" and
+                b"VerifierTimeoutError: Verifier execution timed out" in result.with_name("trial.log").read_bytes(),
+                "not the reviewed dual timeout")
+        return True
     if name!="qemu-alpine-ssh":
         return False
     result,=(HOME/"jobs"/("idle-"+name)).glob("*/result.json")
@@ -278,7 +294,7 @@ def main():
         for name,digest in sorted(manifest.items()):
             if not digest or (OUT/(name+".json")).exists():
                 continue
-            if reviewed_setup_failure(name):
+            if reviewed_unscored_trial(name):
                 continue
             partial = OUT/(name+".partial.json")
             if partial.exists():

@@ -44431,3 +44431,12 @@ with a read-only sources.list replacing only that mirror in
 Harbor's Podman settings. Preflight installed curl 7.74.0. No
 task, verifier, Pi or engine edit. Test offline accounting and
 inspect the next receipt. Stop on any further setup failure.
+
+1801bbfd41 query-optimize, 1846.429248 s. Agent and verifier
+each timed out at 900 s. Missing reward, no retry. Seven stopped
+requests in query-optimize.unscored are diagnostic only. Prompt
+33561, reused 30332, read 3229 in 14037.9 ms, generation 3242
+in 55256.7 ms, drafts 2028/2470. Preserve the private receipt,
+trial log and result through survey close for exact skip checks.
+Run offline accounting, confirm the specific skip and resume at
+raman-fitting under the same settings. Stop on any new failure.
