@@ -50051,3 +50051,36 @@ no score or throughput. No retry. 1801bbfd41 pins the failure
 and a read-only Debian archive mirror list for qemu-startup
 only. Same official prebuilt image and packages. Standalone
 Podman install and three offline accounting tests passed.
+
+Removed three ae5orhdw products after recipe, generated source,
+dependency and product verification. Remove only the closed
+probe (2694 bytes at 242ded0cf8) and its worker modes. Survey
+1801bbfd41 qemu-startup reward 1, 129.693196 s, 5 requests,
+10783 input, 8996 reused, 1787 read in 8268.1 ms, 1265 generated
+in 23748.3 ms, 688/858 accepted. No exception.
+
+#### Serial TG notification at native context capacity
+
+65K ordinal 97374d2ea8 saved 148.35 ms median paired Japanese
+TG. GPU notification waits remain about 15 ms/window at 1M
+capacity. Remove one mapped sequence read per layer and TG
+window by using the fixed serial publication order. This tests
+the cost of a dependency, not PCIe bandwidth saturation.
+Use row_tg/index_tail.py via replay/16384 STRATA_ROW_TAIL_BUILD=1
+on BCS 2g78elmy and arena 7fztcr0e. Only the split TG graph can
+use the ordinal kernel. Preserve PP including its 3-row verifier
+graph. Keep until the paired decision.
+
+Use 5f825cbf13 serial scan 1 and reservation 6 on both arms,
+2018 slots, BCS2 QSA5 GDN2 W16384, 32769 cold HTTP input,
+cache 2, DFlash2, native 1M NVFP4 KV20480. For summary then
+Japanese check notifications with payload checksums 8 then 9
+(control then ordinal) before timing. Require PP graph T3 and
+all eight TG graph widths, exactly one group for each ordinal
+capture only, previous complete replies, thought and draft
+counts, placement and admission checks. Stop on first fault
+or mismatch. Fresh independent processes in 0/1/1/0 order
+for each task. Keep first-use paired results. Require both
+pairs faster TG and client per task and mean PP within 1%
+or faster. Mixed signs require separate confirmation. Record
+TTFT and process CPU. No Pi or physical context adoption.

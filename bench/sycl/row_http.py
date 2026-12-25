@@ -33,6 +33,7 @@ TAIL_TRACE=os.environ.get("STRATA_ROW_TAIL_TRACE")
 RANK=os.environ.get("STRATA_ROW_TAIL_RANK")
 PLAN=os.environ.get("STRATA_ROW_CODING")
 LONG=service.ARENA=="long"
+ORDINAL=os.environ.get("STRATA_ROW_LONG_ORDINAL")
 ARM=os.environ.get("STRATA_ROW_LONG_ARM")
 TASK=os.environ.get("STRATA_ROW_LONG_TASK")
 WIDTH=os.environ.get("STRATA_ROW_LONG_WIDTH","8192")
@@ -52,6 +53,11 @@ ROPE_PRODUCTS={"layer.cpp":[123946,"416d678c27a05376dd4225fda79f4ec18495b22d952f
 
 
 def verify():
+    if ORDINAL is not None:
+        check(ORDINAL in ("0","1","8","9") and LONG and service.BCS and
+              BCS_MODE=="2" and BUDGET=="1984" and service.TAIL_MODE=="6" and
+              service.TG_SELECT=="1" and not any((ROPE,
+              TC_MODE,DECODE,HANDOFF,TAIL_TRACE,RANK)), "notification scope")
     if RANK is not None:
         check(RANK=="1" and LONG and service.TAIL and service.TAIL_MODE in ("6","8","9")
               and BUDGET=="1984" and QK_MASK=="5" and not (TAIL_TRACE or DECODE or HANDOFF),
@@ -254,6 +260,11 @@ def setup(tmp, key):
                  "STRATA_STATE_HASH_GDN","STRATA_TRACE","STRATA_QWEN4_DECODE_WINDOWS",
                  "UR_ENABLE_LAYERS","STRATA_DOORBELL_CHECK"):
         del child[name]
+    if ORDINAL is not None:
+        check("STRATA_ROW_ORDINAL" not in child,"inherited ordinal")
+        child["STRATA_ROW_ORDINAL"]=str(int(ORDINAL)&1)
+        if int(ORDINAL)>=8:
+            child["STRATA_DOORBELL_CHECK"]="1"
     if RANK:
         child.update(STRATA_ROW_TAIL_RANK="1",STRATA_QWEN4_DECODE_ROUTES="1")
     if TAIL_TRACE=="forced":
@@ -531,6 +542,13 @@ def run():
                         service.qk_report(data,int(QK_MASK),tail=16381,sent=sent,
                                           bcs=int(BCS_MODE) if service.BCS else None)
                     row_long.reconcile(data,row,check)
+                    if ORDINAL is not None:
+                        captures=re.findall(rb"^ROWGRAPH (\d+) (-?\d+)$",data,re.M)
+                        notices=re.findall(rb"^ROWORDINAL (\d+) (\d+)$",data,re.M)
+                        expected=[(t,b"1") for t,m in captures if m==b"1"]
+                        check(notices==(expected if int(ORDINAL)&1 else []),
+                              ("notification coverage",captures,notices))
+                        print("ordinal",ORDINAL,notices,flush=True)
                     if RANK:
                         rank_report(data)
                     if TAIL_TRACE=="forced":

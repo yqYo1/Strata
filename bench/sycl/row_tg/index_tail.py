@@ -171,6 +171,11 @@ def render(route):
                 text=text.replace(old,new)
             text = '#include "strata/sycl/native_copy_list.hpp"\n#include <memory>\n' + text
         if name == "verify.cpp":
+            # The PP tail can capture T=3 before the decode loop.
+            # Retain its original publication kernel even in the ordinal arm.
+            marker="                if (direct) {\n                    if (lb_!=0"
+            check(text.count(marker)==1,"decode publication branch")
+            text=text.replace(marker,marker.replace("if (direct)", "if (direct && row_tg::selector::active)"))
             # exec_nr_ is unused for a permanently nonresident stage.
             # Keep exec_ for PP and reuse the verifier's graph destruction.
             key="ar_off_ ? exec_nr_[T] : exec_[T]"
