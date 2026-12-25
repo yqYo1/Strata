@@ -50627,3 +50627,10 @@ Q8 integration screen, not model parity or deployment.
 Retire /tmp/strata-row-hc-ezxjr9xc/component after source
 and product review. 650120 bytes, SHA256
 85a685424d78b4e26182093e54d4ed4133a92c1872b2006ae18e8ef589e7b6d0.
+
+Retired ezxjr9xc after original input and product review.
+CSV indexes split Q8 vs split BF16 adapter results from
+be619e485f and d7961f840b. Each interval is the median of
+four batch wall times divided by 32 sweeps. Preserve these
+prototypes for testing Q8 residency with independent PP and
+TG loads. No production behavior change at this boundary.
