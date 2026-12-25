@@ -44419,3 +44419,15 @@ worker lines. Require test_terminal_idle.py under /usr/bin/python3
 -IB before resuming the next unattempted task. Verify unchanged
 receipt accounting on the first successful task and inspect the
 first fault if any. No throughput claim across this change.
+
+Idle setup failure e196ac2fab, qemu-alpine-ssh. 45.396911 s
+through Harbor failure, Pi dependency install apt exit 100.
+No agent execution, request, draft, score or performance. No retry.
+Pin that result and require empty limits. In a disposable instance
+of the official image the security mirror returned 404 for curl,
+libcurl4 and libnghttp2. The signed Debian archive served all three.
+For qemu-startup only, pin the identical prebuilt image tested
+with a read-only sources.list replacing only that mirror in
+Harbor's Podman settings. Preflight installed curl 7.74.0. No
+task, verifier, Pi or engine edit. Test offline accounting and
+inspect the next receipt. Stop on any further setup failure.

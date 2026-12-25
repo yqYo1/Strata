@@ -120,6 +120,35 @@ def validate_plan(rows, reports, limits, exception):
             row["batched_tokens"] = int(count)
 
 
+def reviewed_setup_failure(name):
+    if name!="qemu-alpine-ssh":
+        return False
+    result,=(HOME/"jobs"/("idle-"+name)).glob("*/result.json")
+    raw=result.read_bytes()
+    require(hashlib.sha256(raw).hexdigest()=="bb43be6fe0eb4a2e972df559ff7b3e942e2c4663f5b4fe886b750faf3e39a6e4",
+            "unreviewed setup result")
+    info=json.loads(raw)
+    require(info["task_name"]==name and not info["agent_execution"] and not info["verifier"]
+            and info["exception_info"]["exception_type"]=="NonZeroAgentExitCodeError"
+            and (OUT/(name+".limits")).read_bytes()==b"", "not a setup failure")
+    return True
+
+
+def harbor_config(name):
+    if name!="qemu-startup":
+        return HOME/"compose.conf"
+    # Same prebuilt task, signed package versions and installer. Only the
+    # retired bullseye-security mirror changes in the read-only APT list.
+    conf=HOME/"bullseye.Fq28SkUH"
+    for file,sha in (("compose.conf","53f9634653407d4464d3ca961de20a8f113ebb3980a226db4eba450f95510e71"),
+                     ("sources.list","78130dfebc8580944f2f4b73327bb6912732702c7f763025ccccecfcc00b2a09")):
+        require(hashlib.sha256((conf/file).read_bytes()).hexdigest()==sha,file)
+    image=sp.check_output(["podman","image","inspect","--format","{{.Id}}",
+                           "docker.io/alexgshaw/qemu-startup:20251031"],text=True).strip()
+    require(image=="7feacb1ee3f271a6a99b1ab8a04f0872411d651ef9319b5d6da2eb11b61bc210","QEMU image")
+    return conf/"compose.conf"
+
+
 def trial(panel, task, state):
     name = task.name
     key = secrets.token_hex(32)
@@ -163,7 +192,8 @@ def trial(panel, task, state):
                "--ak",f"max_output_tokens={CTX}","--api-key-name","OPENAI_API_KEY",
                "--base-url","http://10.0.2.100:18085/v1","-n","1","-r","0","--job-name",job,"--quiet"]
         with (OUT/(name+".log")).open("xb") as log:
-            h = sp.Popen(cmd,stdout=log,stderr=sp.STDOUT,env=dict(os.environ,OPENAI_API_KEY=key))
+            h = sp.Popen(cmd,stdout=log,stderr=sp.STDOUT,env=dict(os.environ,OPENAI_API_KEY=key,
+                     CONTAINERS_CONF_OVERRIDE=str(harbor_config(name))))
             end = time.monotonic()+seconds
             state.update(harbor=h.pid,engine=pid,turns=rows)
             def sample():
@@ -248,6 +278,8 @@ def main():
         for name,digest in sorted(manifest.items()):
             if not digest or (OUT/(name+".json")).exists():
                 continue
+            if reviewed_setup_failure(name):
+                continue
             partial = OUT/(name+".partial.json")
             if partial.exists():
                 prior = json.loads(partial.read_text())
@@ -269,6 +301,7 @@ def main():
                     "Podman preflight")
             freeze = sp.check_output(["uv","pip","freeze","--python","venv/bin/python"])
             require(hashlib.sha256(freeze).hexdigest()=="354df0d5424cd336a0aaf3cee74c5d766610362dcceb64886af22fd03580a2ce","Harbor")
+            harbor_config(name)
             state = dict(task=name,revision=rev,controller=os.getpid(),started=time.time())
             write(OUT/"active.json",state)
             print("starting",name,flush=True)
