@@ -51055,3 +51055,27 @@ No inference of external cause. Keep kciuy91z for exactly
 one fresh reversed 0,1,1,0 series using the same controller
 and gates. Preserve all samples and stop on any invalid
 result. Review and retire this generation after the reverse.
+
+8c87136bdc reversed with the same columns, executable and
+admission. Eight HTTP passes with the same thought and answer
+hashes, acceptance counts and expected graph coverage.
+
+```
+summary 0 17092.8 30472.6 17.169522 47.609138 17.106335 180.538522 1917.123 68.094 5.925 25101
+ja 0 17158.2 32504.8 17.23621 49.707907 17.19475 192.728742 1909.816 69.097 5.929 26283
+summary 1 17174.3 29870.7 17.251059 47.09121 17.254169 176.950155 1908.025 69.466 5.924 24438
+ja 1 17081 32065.1 17.156369 49.189964 17.205705 189.829036 1918.447 70.045 5.920 26241
+summary 1 17271.3 29957.2 17.342727 47.269138 17.293878 177.53047 1897.309 69.265 5.926 24026
+ja 1 17277.2 33872.8 17.363119 51.198147 17.210532 192.187566 1896.661 66.307 5.674 28126
+summary 0 17253.1 30447.3 17.327177 47.741803 17.232684 180.58412 1899.311 68.151 5.931 22007
+ja 0 17225.7 32435 17.301326 49.702919 17.221739 192.518801 1902.332 69.246 5.936 24079
+```
+
+Japanese early second TG 5.674 CPU/wall fails the 5.7 floor.
+Withhold speed decision on the series. Summary TG won both
+pairs but mean PP wall rose 49.85 ms. Japanese TG mixed and
+mean PP fell 12.85 ms. No default change. Retire kciuy91z.
+Keep direct TG as a candidate. Before testing another PP
+overlap, time the restoration itself against the available
+CPU grouping interval. Check per-thread scheduling delay
+and host CPU demand at TG boundaries independently of PP.
