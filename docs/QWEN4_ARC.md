@@ -51080,3 +51080,77 @@ Retired taq1aimy at 0a543c9a05 after matching original
 source, recipe, 13 products (180578282 bytes) and ownership.
 Retain the arena and BCS bridge for the transfer comparison,
 and scheduler instrumentation for recurring TG delay checks.
+
+### Layer zero transfer on the PP arena
+
+4ee4f7986a hid most of the two 18.027 GB uploads (about
+5.2 s saved), but both first transfers still start at the
+route barrier. The earlier staged path improved all twelve
+paired prompts when advancing the first upload. Reuse that
+local fork scheduling on validated USM spans only. No pack,
+additional buffer or TG change. Same total requested bytes.
+Keep the existing checkpoint interval and STOP checks.
+
+Use prime_build.py with the original BCS recipe, arena objects
+and PP-only sweep. Retain 2g78elmy as fallback. After pinning,
+compare first mode 0 then 2 in the same new executable via
+QK audit, width 16384, TC2048, 2018 slots, 1M, BCS2 GDN2 QSA5.
+Require both windows on the intended path, original 128 IDs,
+78/151 accepted, copy checks, six state fields and all 30
+GDN hashes equal. Stop at first error. Then cold long HTTP
+as 9ead405c34 with first upload arms 0110 summary and 1001
+Japanese. Same cache, CPU, output, acceptance, duration and
+safety checks. Require PP and client TTFT wins in both pairs
+per task and no mean TG slowdown for advancement. Preserve
+phase results independently. No default change. Record first
+upload bytes separately as part of the existing sweep total.
+
+#### First arena upload result
+
+Source a3c408e36cd5d9cd2d322961196c0be5e1901a27, runner
+a2caa9b73190c1b723b194da4aa0881777014bec, /tmp/strata-row-bridge-cpf3vx57/strata
+167437664 bytes SHA256 aff0870f1928f57fb06391c64170bef081dc32532274d106f0b5bc750d2a22a4.
+Both audits matched 65f73e122d IDs, six state fields, 30 GDN
+hashes and 78/151, swaps 192 (180 cross). Two sweeps checked
+per request. Audit PP/TG ms 122044.4/2675.4 and 32125.0/2651.4.
+PP user/system s 23.063/38.669 and 21.029/11.058. First audit
+has large unexplained non-CPU time. Exclude both from speed.
+
+Each first transfer 238 experts (399200256 B) included in
+18027282432 B per window. Long HTTP read 32769 new, 0 reused,
+two checkpoints, 2075 generated (1170/1917) summary and 2246
+(1224/2002) Japanese with matching thought and answer hashes.
+Task, advance, PP/TG ms, client TTFT/wall s, process PP/TG CPU s,
+PP/TG tok/s.
+
+```
+summary 0 17176.5 31997 17.252353 49.216838 17.17361 190.85591 1907.781 64.85
+summary 1 17082.3 32553.6 17.156274 49.677197 17.017339 190.657797 1918.301 63.741
+summary 1 17112.5 31925.5 17.193292 49.080971 17.080821 190.180282 1914.916 64.995
+summary 0 17134.3 31935.7 17.210226 49.11359 17.165154 190.253045 1912.48 64.974
+ja 1 17201.2 33533.7 17.277099 50.778049 17.144296 199.92154 1905.042 66.977
+ja 0 17115.8 33585.3 17.203108 50.744136 17.169645 200.250352 1914.547 66.874
+ja 0 17201.8 34532.5 17.277677 51.776922 17.20524 201.645234 1904.975 65.04
+ja 1 17159.4 33569.5 17.240929 50.775946 17.039574 200.102419 1909.682 66.906
+```
+
+Summary PP -94.2/-21.8 ms and TTFT -96/-17 ms pass. Mean TG
++273.2 ms fails, worst TG process ratio 5.857. Japanese PP
++85.4/-42.4 ms and TTFT +74/-37 ms fail independently, mean
+TG -507.3 ms with slow control at 5.839 cores. No adoption.
+No TG kernel or placement edit. Preserve summary improvement
+for future retest. Retire this build and isolate the next PP
+test in byte_product, reusing activations across output strips.
+The 32K single-window proposal remains held on STOP latency
+and actual 16K checkpoint capture. Neither proposal is qualified.
+
+Ordinary Q4_K_M idle 810d636a28 sparql-university reward 0,
+683.577478 s, 50 requests, 1220882 input, 1200857 reused,
+20025 read in 108.743 s, 27415 generated in 489.8211 s,
+16677/21983 accepted.
+
+Retired cpf3vx57 at ce08982d5e after comparison with the
+original renderer and build recipe, three products (168066822
+bytes), ownership checks and exact source regeneration. Recover
+the experiment from a3c408e36c/a2caa9b731. Keep 2g78elmy and
+7fztcr0e for the PP output tile control.
