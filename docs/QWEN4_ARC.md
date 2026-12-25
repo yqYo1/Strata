@@ -51195,3 +51195,8 @@ across workers. The 4.289-core episode did not recur here.
 Remainder includes sleep and sampling skew. No speed adoption.
 Retire this build after verification. Next test reducing
 repeated layer transfers subject to checkpoint and STOP cadence.
+
+Retired taq1aimy at 0a543c9a05 after matching original
+source, recipe, 13 products (180578282 bytes) and ownership.
+Retain the arena and BCS bridge for the transfer comparison,
+and scheduler instrumentation for recurring TG delay checks.
