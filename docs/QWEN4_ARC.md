@@ -50996,3 +50996,40 @@ each. Require l+1 preparation through 39 in each early window,
 all preceding capture, hash and acceptance checks. Stop on
 errors. Require both adjacent PP wins for each task and no
 mean TG loss before a fresh canonical comparison. No adoption.
+
+### Early HC results
+
+8d0c38f6376f686df6719c42d3e3a467b0792ec7 build, b574663d9c7bd24e34c338d9c5319676ed9c8694
+runner and manifest, /tmp/strata-row-tail-kciuy91z/strata
+169071744 bytes SHA256 7fe2a029b948b92a90db163aff2538c1a2351b701b3b97c8cfed104fe9a6c955. Same columns as preceding,
+second field selects early. All eight output hashes, counts,
+preparation order through layer 39 twice and TG captures passed.
+
+```
+summary 0 17243.8 29826.6 17.317621 47.113147 17.281868 176.891533 1900.335 69.569
+ja 0 17182.5 32616.5 17.259713 49.842868 17.260261 190.607323 1907.115 68.861
+summary 1 17097.6 30933.8 17.183087 48.072646 17.154932 179.459441 1916.585 67.079
+ja 1 17120.1 34087.2 17.196759 51.252721 17.190001 192.217366 1914.066 65.89
+summary 1 17195.7 32033 17.271026 49.272773 17.073881 179.835492 1905.651 64.777
+ja 1 17252.4 31864.2 17.326131 49.158975 17.354262 188.958088 1899.388 70.487
+summary 0 17241.2 38582.4 17.318907 55.865879 17.167133 189.461082 1900.622 53.781
+ja 0 17390.4 43295.1 17.515893 60.741103 16.900476 205.550301 1884.315 51.877
+```
+
+PP won 146.2/45.5 ms summary and 62.4/138.0 ms Japanese.
+Mean TG gate passed but the last controls had only 4.91
+and 4.75 CPU seconds per wall second (first 5.93/5.84).
+Do not attribute a TG gain. Keep those samples intact.
+
+Fresh canonical screen on kciuy91z, same HTTP checks. Reverse
+the order to early direct, canonical, canonical, early direct.
+Summary then Japanese each time. Record TG process CPU/wall
+and involuntary switches. If any TG CPU/wall <5.7, report
+the complete series as load-sensitive and withhold a speed
+decision. Otherwise require both adjacent TG wins and mean
+PP wall no higher per task. Stop on any invalid result.
+Review generation after this screen. No default change.
+
+Idle Q4_K_M 810d636a28 sanitize-git-repo reward 0 in 406.706 s,
+19 requests, 704855 input, 666722 reused, 38133 read in
+117.6665 s, 10387 generated in 213.4709 s, 5235/6855 accepted.
