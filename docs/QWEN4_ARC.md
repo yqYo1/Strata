@@ -50172,3 +50172,21 @@ Stop at first discrepancy, fault or validation error.
 No speed evidence. Review fixture at result commit.
 Next if exact, test native TG loads separately before
 any shared placement change or model comparison.
+
+7a91cbb4c2 exact on Intel Arc B570, all 335544320 words,
+40 layers and 160 matrices. The committed check.py recipe
+and data hashes produced offset table SHA256
+e24d15ee425e732c16ab3c3a5707356938e07fd1b67c35e8041b447a72bdb6e5.
+No validation or GPU errors. No model placement claim.
+Retire /tmp/strata-row-hc-qk7dzijn/component (151392 B,
+fb6df73bed48fc91af6c2a9a650a5502b4f6d408879fa78b94591a8bdfb64e39)
+after source and identity review. The next TG fixture will
+also run this full reconstruction before testing slab loads.
+
+Ordinary Q4_K_M Pi survey on perf/q4-idle. 1801bbfd41
+query-optimize exhausted both 900 s timeouts, no reward.
+810d636a28 quarantined that attempt without retry and ran
+raman-fitting, reward 0, no exception, 948.801825 s, 34 calls,
+953282 prompt tokens including 929929 reused, 108200.9 ms PP,
+46707 generated in 760229.3 ms, drafts 29626/35455.
+Single survey observations, separate from row-v1 gates.
