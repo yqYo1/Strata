@@ -52,6 +52,11 @@ ROPE_PRODUCTS={"layer.cpp":[123946,"416d678c27a05376dd4225fda79f4ec18495b22d952f
 
 
 def verify():
+    hc_capacity = service.hc_capacity_trial()
+    if hc_capacity:
+        check(LONG and QK_MASK=="5" and BCS_MODE=="2" and not
+              (ROPE or RANK or REACH or TAIL_TRACE or DECODE or HANDOFF or TC_MODE),
+              "HC capacity scope")
     if RANK is not None:
         check(RANK=="1" and LONG and service.TAIL and service.TAIL_MODE in ("6","8","9")
               and BUDGET=="1984" and QK_MASK=="5" and not (TAIL_TRACE or DECODE or HANDOFF),
@@ -87,7 +92,7 @@ def verify():
     if QK_MASK is not None:
         check((LONG or (CODING and PLAN=="session" and BCS_MODE=="2")) and
               service.BRIDGE and ARM=="1" and WIDTH=="16384" and GDN=="2"
-              and (BUDGET=="1984" or ROPE) and QK_MASK in ("4","5"),"PP QK scope")
+              and (BUDGET=="1984" or ROPE or hc_capacity) and QK_MASK in ("4","5"),"PP QK scope")
         if DECODE is not None and service.TAIL:
             check(service.TAIL_MODE in ("5","6") and TASK=="summary" and
                   not HANDOFF and not TAIL_TRACE and TC_MODE is None,
@@ -97,7 +102,8 @@ def verify():
                   "paired subchunk decode diagnostic")
     if BUDGET is not None or ((LONG or CODING) and service.BRIDGE):
         check((LONG or (CODING and PLAN=="session")) and ARM=="1" and WIDTH=="16384" and GDN=="2" and
-              (BUDGET in ("1420","1984") or ROPE) and (service.BRIDGE or BUDGET=="1420"),"placement scope")
+              (BUDGET in ("1420","1984") or ROPE or hc_capacity) and
+              (service.BRIDGE or BUDGET=="1420"),"placement scope")
         path=HERE/"row_pp/residency.py"
         check(git(ROOT,"show",f"{sys.argv[1]}:{path.relative_to(ROOT)}")==path.read_bytes(),path)
         from row_pp.residency import ColdProfile

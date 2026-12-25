@@ -87,6 +87,12 @@ CONTROL_PRODUCTS = {**ARENA_PRODUCTS,
 }
 
 
+def hc_capacity_trial():
+    return (os.environ.get("STRATA_ROW_LONG_BUDGET")=="2112" and ARENA=="long"
+            and TAIL and TAIL_MODE=="6" and TG_SELECT=="1" and HC_BANK=="1"
+            and HC_DOWN==HC_UP=="2")
+
+
 def verify():
     if SHORT_ROUTES is not None:
         check(SHORT_ROUTES=="1" and TAIL and TAIL_MODE in ("0","6","8","9") and
@@ -116,7 +122,7 @@ def verify():
                ((ARENA=="long" or (ARENA=="coding" and TAIL_MODE in ("0","1") and
                                    os.environ.get("STRATA_ROW_CODING")=="session"))
                 and TAIL_MODE not in ("2","7") and os.environ.get("STRATA_ROW_LONG_BCS")=="2" and
-                os.environ.get("STRATA_ROW_LONG_BUDGET")=="1984" and
+                (os.environ.get("STRATA_ROW_LONG_BUDGET")=="1984" or hc_capacity_trial()) and
                 "STRATA_ROW_ROPE_DIR" not in os.environ)), "index tail scope")
         from row_tg import index_tail
         git(ROOT,"merge-base","--is-ancestor",TAIL_REV,sys.argv[1])

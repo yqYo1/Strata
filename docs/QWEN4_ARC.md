@@ -50863,3 +50863,34 @@ capacity diagnostic on this generation only after review.
 Idle Q4_K_M 810d636a28 rstan-to-pystan reward 0 in 1677.597 s,
 37 requests, 765974 input, 740105 reused, 25869 read in
 123.9376 s, 28500 generated in 497.2676 s, 17706/21992 accepted.
+
+Fresh 6cf23de141 same executable and columns, all eight
+hash, admission, capture and acceptance checks passed.
+
+```
+summary 4 17134.6 30438.9 17.244927 47.651066 17.117644 180.537222 1912.446 68.169
+ja 4 17104.3 32608.7 17.180609 49.756149 17.147796 193.331208 1915.834 68.877
+summary 3 17282.3 29822.5 17.37321 47.146468 17.326388 176.904519 1896.102 69.578
+ja 3 17315.6 31976.9 17.392351 49.336036 17.323461 189.635761 1892.455 70.238
+summary 3 17160.9 29812 17.246249 47.020032 17.264493 176.94962 1909.515 69.603
+ja 3 17177.4 31836.1 17.254699 49.059416 17.236418 188.701257 1907.681 70.549
+summary 4 17215.9 30394.9 17.290229 47.652747 17.18188 180.256663 1903.415 68.268
+ja 4 17127 32515.1 17.22025 49.690363 17.161731 193.141175 1913.295 69.076
+```
+
+TG wins 616.4/582.9 ms summary and 631.8/679.0 ms Japanese.
+PP differences +147.7/-55.0 ms and +211.3/+50.4 ms fail
+both mean gates. Preserve independent TG gains for testing.
+No promotion. PP may pay for the two 40-layer restorations.
+
+Capacity screen using u8eil8lp, same 1M protocol. Hold
+direct reads fixed and change only the main cache budget
+from 1984 to 2112 (less than the freed 268 MiB). Keep
+the 1152 MiB admission floor, exact profile, H2D and refill
+checks. Summary then Japanese each, 1984/2112/2112/1984.
+Require both adjacent pairs per task to lower TG time,
+mean PP wall no higher, exact preceding outputs and automatic
+exchange. Stop on any invalid sample. Inspect PP upload and
+TG differences separately. This is a placement diagnostic,
+with PP and TG residency coupled. Independent phase controls
+and a canonical comparison remain required.
