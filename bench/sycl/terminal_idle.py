@@ -96,6 +96,30 @@ def collect(panel, key, process, rows):
     return snapshot
 
 
+def validate_plan(rows, reports, limits, exception):
+    require(len(reports)==len(rows)==len(limits) and rows, "missing PP report or effective cap")
+    for i,(row,report,limit) in enumerate(zip(rows,reports,limits)):
+        calls,count,route,width,chunk = report
+        planned = int(limit.split()[0])
+        read = row["prompt_read"]
+        if planned != row["prompt_tokens"]:
+            # The engine reports the reached position on STOP, but the
+            # native PP plan covers the entire requested segment.
+            require(i==len(rows)-1 and exception=="AgentTimeoutError" and
+                    row["finish"]=="cancel" and row["output_tokens"]==0 and
+                    row["decode_ms"]==0 and row["first_engine_token_s"] is None and
+                    row["drafts_accepted"]==row["drafts_offered"]==0 and
+                    row["prompt_tokens"] < planned <= CTX-8, "unexpected input mismatch")
+            read = planned-row["reused"]
+            row["unread_tokens"] = planned-row["prompt_tokens"]
+        require(width==b"0" and ((int(calls)>0 and route==b"ordinary" and 0<int(chunk)<=2048
+                and 0<int(count)<=read) or
+                (calls==count==chunk==b"0" and route==b"none")), ("unexpected PP route",i,report))
+        row["planned_batched_tokens"] = int(count)
+        if "unread_tokens" not in row:
+            row["batched_tokens"] = int(count)
+
+
 def trial(panel, task, state):
     name = task.name
     key = secrets.token_hex(32)
@@ -176,12 +200,6 @@ def trial(panel, task, state):
         logs = os.pread(proc.route_fd, size, 0)
         require(logs.count(b"prompt experts on the grouped XMX GEMM")==1, "grouped XMX dispatch")
         reports = re.findall(rb"Q4 prefill calls=(\d+) begin=\d+ count=(\d+) route=(\w+) width=(\d+) chunk=(\d+)", logs)
-        require(len(reports)==len(rows) and rows, "missing native PP report")
-        for row,(calls,count,route,width,chunk) in zip(rows,reports):
-            require(width==b"0" and ((int(calls)>0 and route==b"ordinary" and 0<int(chunk)<=2048
-                    and 0<int(count)<=row["prompt_read"]) or
-                    (calls==count==chunk==b"0" and route==b"none")), "unexpected PP route")
-            row["batched_tokens"] = int(count)
         result, = (HOME/"jobs"/job).glob("*/result.json")
         info = json.loads(result.read_text())
         require(info["task_name"]==name,"task mismatch")
@@ -195,7 +213,7 @@ def trial(panel, task, state):
             if span and span.get("finished_at") and span.get("started_at"):
                 state[phase] = (dt.datetime.fromisoformat(span["finished_at"])-
                                 dt.datetime.fromisoformat(span["started_at"])).total_seconds()
-        require(rows and len(state["limits"])==len(rows),"missing effective caps")
+        validate_plan(rows,reports,state["limits"],state["exception"])
         totals = snap["totals"]
         for k in "prompt_tokens output_tokens reused prompt_ms decode_ms drafts_accepted drafts_offered".split():
             require(abs(totals[k]-sum(r[k] for r in rows))<0.01,k)
@@ -203,7 +221,13 @@ def trial(panel, task, state):
         state.update(totals=totals,read=totals["prompt_tokens"]-totals["reused"])
         require(state["exception"] in (None,"AgentTimeoutError") and state["reward"] is not None,
                 "review infrastructure failure")
-    write(OUT/(name+".json"),state)
+    if "unread_tokens" in rows[-1]:
+        state["interrupted_turn"] = rows.pop()
+        state["total_scope"] = "completed plus interrupted"
+        state["performance_complete"] = False
+        write(OUT/(name+".partial.json"),state)
+    else:
+        write(OUT/(name+".json"),state)
 
 
 def main():
@@ -223,6 +247,13 @@ def main():
         os.environ["CONTAINERS_CONF_OVERRIDE"] = str(HOME/"compose.conf")
         for name,digest in sorted(manifest.items()):
             if not digest or (OUT/(name+".json")).exists():
+                continue
+            partial = OUT/(name+".partial.json")
+            if partial.exists():
+                prior = json.loads(partial.read_text())
+                require(prior["task"]==name and prior["performance_complete"] is False and
+                        prior["exception"]=="AgentTimeoutError" and prior["reward"] is not None and
+                        prior["interrupted_turn"]["finish"]=="cancel", "invalid partial receipt")
                 continue
             while (OUT/"pause").exists():
                 time.sleep(5)
