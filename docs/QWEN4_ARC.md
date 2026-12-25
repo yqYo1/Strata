@@ -50210,3 +50210,34 @@ per batch, one drain, report wall and process CPU ms. Require
 errors or mismatch. Advance a width as a speed candidate only
 if at least three paired wins and lower median. Slower paths
 require separate capacity evidence. Review build on result.
+
+aea612e333 B570 check.py, same data and offset table.
+PP exact. TG comparisons and wall/process CPU ms per batch:
+
+    equal 2 2621440
+    batch 2 0 48.3251 44.144
+    batch 2 1 31.2133 27.022
+    batch 2 1 30.3599 27.194
+    batch 2 0 48.2561 43.182
+    batch 2 1 40.3678 36.1
+    batch 2 0 50.2744 46.018
+    batch 2 0 49.7864 45.591
+    batch 2 1 39.711 35.251
+    equal 4 5242880
+    batch 4 0 49.6298 45.317
+    batch 4 1 38.7542 34.303
+    batch 4 1 38.8454 34.505
+    batch 4 0 55.2238 50.864
+    batch 4 1 38.3778 35.103
+    batch 4 0 46.6844 42.438
+    batch 4 0 43.9445 39.864
+    batch 4 1 31.1769 27.071
+
+Down slab screen passed both widths, 4/4 paired wins each.
+Median ms/sweep T2 1.5330 to 1.1082 (-27.71%), T4 1.5049
+to 1.2052 (-19.92%). Substantial within-arm spread. This
+excludes the injection branch and production graph. Test
+the up projection independently before selecting a layout.
+Retire /tmp/strata-row-hc-ed875fgx/component after source
+and product review. 286392 bytes, SHA256
+4128636478612d659f1d7148a39265bb4d1d68e41b7eb68ddde29c9c78bb02a7.
