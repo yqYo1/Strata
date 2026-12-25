@@ -49490,3 +49490,40 @@ default change. Retire _kubidbm after this screen and keep
 Ordinary polyglot-c-py reward 0, no exception, 442.06293 s,
 13 requests, 104332/108492 reused, 4160 read in 22141.2 ms,
 17596 generated in 337841.8 ms, 8666/10974. Score 28/50.
+
+ab88699157 stopped on final arm turn 2. Process CPU observer
+read time 3193907 ns across marks, gap 1502 us, PP 682685 us,
+refill 122 us, TG 1184911 us. Failed the 1 ms clock guard.
+The calls straddle internal phase boundaries. Scheduling during
+getrusage can move a midpoint. Exact cause unproven. Preserve
+the original failed screen. Prior completed turns in order
+
+    GRAPH_ARM 0
+    index tail 128 b'0 1 0 0 0 130048 0 0'
+    turn timing 128 16713.8 42.6 99062688 3 10 249515
+    index tail 256 b'0 25 0 0 0 130048 0 0'
+    turn timing 256 668.4 1094.5 3977294 3 10 6510165
+    index tail 512 b'0 31 0 0 0 130048 0 0'
+    turn timing 512 748.1 1482.3 4441618 2 9 8814912
+    GRAPH_ARM 6
+    index tail 128 b'6 1 0 0 0 130048 0 0'
+    turn timing 128 16589.6 42.8 98401498 3 15 253247
+    index tail 256 b'6 25 9 1144537088 378 130048 182288 1789'
+    turn timing 256 753.6 1274.1 4449311 2 9 6670523
+    index tail 512 b'6 31 15 1145847808 415 130048 181889 1788'
+    turn timing 512 675.5 1692.8 4030079 3 10 9133644
+    GRAPH_ARM 6
+    index tail 128 b'6 1 0 0 0 130048 0 0'
+    turn timing 128 16772.2 42.8 99238589 3 11 246732
+    index tail 256 b'6 25 9 1144537088 378 130048 182247 1793'
+    turn timing 256 670.2 1305.6 3975731 2 10 6880271
+    index tail 512 b'6 31 15 1145847808 415 130048 181910 1783'
+    turn timing 512 726.9 1597.6 4301084 2 10 8667666
+    GRAPH_ARM 0
+    index tail 128 b'0 1 0 0 0 130048 0 0'
+    turn timing 128 16816.2 43.8 99678813 2 9 258443
+    index tail 256 b'0 25 0 0 0 130048 0 0'
+
+Repeat the full 0,6,6,0 short isolation once with the same
+plan, same guards including 1 ms, independent processes.
+No pooling across attempts. Stop on first failure.
