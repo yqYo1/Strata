@@ -49831,3 +49831,55 @@ nested positions are not independent. No default or speed trial.
 Keep 5j5jva7d for the next 1408 same-binary replay with and
 without BCS, then review. Preserve 2g78elmy control and 7fztcr0e
 dependencies. H remains blocked on intermittent invalid routing.
+
+#### Cached 1408 reproducibility
+
+Use 09aed901d2 mixed settings on 5j5jva7d for C only, no teacher
+or change to arithmetic. Four cold processes BCS 2/0/0/2. Same
+Japanese five decreasing positions 1664 to 1408 in each with
+checkpoint 28 after cold request. Record complete first LP SHA,
+ID, differing log probabilities and max absolute LP change vs
+first process per position. Stop for any dispatch, placement,
+coverage, invalid distribution or safety failure. Differences
+are observations. Within-mode variation disproves a pure fixed
+mode effect. Stable between-mode difference triggers copy audit.
+All equal leaves intermittent failure open. Neither adoption nor
+timing. Preserve failed C and H results separately.
+
+57959a523e passed all 20 requests with 5j5jva7d. BCS 2/0/0/2
+each returned these first IDs and full LP SHA256 digests.
+
+    1664 95835 7df9584615a07e5dc7202947a5715fb28fd05cb3bf689ec8071aa5a837bdfbbc
+    1600 5205 6e14dcc2a39b1b0ce45dc33a014b4a8be809da9b876b80b27639ae5c9c8e025e
+    1536 8998 bc826b43516c6d469a17d08e637d2dd2b627f0f2868ff440c525d97d0989ac93
+    1472 101180 127970eff43dcf74040c1c99a7b7e609430544892f11a08c55c621c7f5b4cd5f
+    1408 5205 374ba197e7585112c3d604f8918a855b6a18aab316d64a5cb4081b89de81d494
+
+All 15 comparisons to the first process differed at 0 of
+248320 LP entries (max absolute difference 0). The same
+diagnostic binary and BCS 2 also produced 86dc1761011b on
+09aed901d2 at 1408. Transfer mode alone cannot explain this.
+No proof of a fix, no change to prefill dispatch. Next isolate
+the first divergent layer without inserting per-layer waits.
+H guard and C drift may have independent causes.
+
+Survey e196ac2fab pytorch-model-cli complete, reward 1, 290.067498 s,
+18 requests, 149073 input, 141870 reused, 7203 read in 39515.1 ms,
+6620 generated in 105715.2 ms, 4416/5350 accepted.
+
+Retire /tmp/strata-row-bridge-5j5jva7d (three files, SHA256 and
+sizes in 57959a523e bench/sycl/row_service.py input manifest)
+after pytorch-model-recovery releases the GPU and source and
+product checks pass. Last consumer 57959a523e finished. Recover
+probe from 0b9f35d73b, trials from f6470203b4, 09aed901d2 and
+57959a523e. Keep original BCS and arena for the layer diagnostic.
+
+Survey e196ac2fab pytorch-model-recovery complete, reward 1,
+320.521511 s, 11 requests, 66082 input, 62077 reused, 4005 read
+in 23702.3 ms, 5394 generated in 92334.3 ms, 3280/4045 accepted.
+
+5j5jva7d retired after matching original recipe, regenerated
+source, dependencies and all three hashes. Drop only the closed
+probe (one file, 1196 bytes at 57959a523e) and the associated
+controller modes. Both controllers match ac7ecb415e. No change
+to inference or the open numerical investigation.
