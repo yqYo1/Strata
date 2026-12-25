@@ -50190,3 +50190,23 @@ raman-fitting, reward 0, no exception, 948.801825 s, 34 calls,
 953282 prompt tokens including 929929 reused, 108200.9 ms PP,
 46707 generated in 760229.3 ms, drafts 29626/35455.
 Single survey observations, separate from row-v1 gates.
+
+### TG HC down slab diagnostic
+
+Retired qk7dzijn after matching the committed recipe, source
+and product. Extend the same check.py invocation. Repeat PP
+parity then compare T=2 and 4 down slabs from the 80 Unbound
+HC down matrices. Local SYCL component based on Niko G25
+gf_down_2d (fused_gr.dp.cpp b0a5e57477b1e488e130bb77bd5e240c5d1ea847d00223385d61c49ecded81cc).
+Keep 128-column slabs, FP32 FMA order and four-way reduction.
+Exclude inject, final reduction, graph, router and up. Both
+arms use dense contiguous slab outputs and synthetic fixed
+FP32 activations. This tests the trade of 320 to 170 MiB
+requested per sweep for extra ALU. No engine throughput claim.
+One complete sweep per arm to warm and compare all partials
+bitwise, then 01101001 (0 BF16 2D, 1 Q8 SoA RNE), 32 sweeps
+per batch, one drain, report wall and process CPU ms. Require
+1000 clock reads within 1 ms, batches >=10 ms and stop on
+errors or mismatch. Advance a width as a speed candidate only
+if at least three paired wins and lower median. Slower paths
+require separate capacity evidence. Review build on result.

@@ -6,6 +6,54 @@
 
 using namespace row_hc::prefill;
 
+#include "decode.hpp"
+#include <chrono>
+#include <ctime>
+#include <cmath>
+
+constexpr int matrices = 80;
+constexpr int tiles = elements / 512;
+
+template<int T>
+void compare(sycl::queue& q, const Tile* src, const std::uint16_t* ref,
+             const float* x, float* y) {
+    using namespace row_hc::decode;
+    constexpr int n = T * 64 * 256;
+    auto sweep = [&](bool packed) {
+        for (int i = 0; i < matrices; ++i) {
+            if (packed) down<T, true>(q, src + i * tiles, nullptr, x, y + n * i);
+            else down<T, false>(q, nullptr, ref + i * elements, x, y + n * i);
+        }
+    };
+    std::vector<float> a(n * matrices), b(a.size());
+    auto read = [&](bool packed, auto& host) {
+        q.memset(y, 255, host.size() * sizeof(float));
+        sweep(packed);
+        q.memcpy(host.data(), y, host.size() * sizeof(float));
+        q.wait_and_throw();
+    };
+    read(false, a);
+    read(true, b);
+    for (size_t i = 0; i < a.size(); ++i) {
+        if (!std::isfinite(a[i]) || std::memcmp(&a[i], &b[i], sizeof(float))) {
+            std::cerr << "TG mismatch " << T << ' ' << i << ' ' << a[i] << ' ' << b[i] << std::endl;
+            throw std::runtime_error("slab mismatch");
+        }
+    }
+    std::cout << "equal " << T << ' ' << a.size() << std::endl;
+    for (char mode : std::string("01101001")) {
+        using Clock = std::chrono::steady_clock;
+        auto cpu = std::clock();
+        auto begin = Clock::now();
+        for (int r = 0; r < 32; ++r) sweep(mode == '1');
+        q.wait_and_throw();
+        auto elapsed = std::chrono::duration<double, std::milli>(Clock::now() - begin).count();
+        std::cout << "batch " << T << ' ' << mode << ' ' << elapsed << ' '
+                  << (std::clock() - cpu) * 1000. / CLOCKS_PER_SEC << std::endl;
+        if (elapsed < 10) throw std::runtime_error("short timing batch");
+    }
+}
+
 int main(int argc, char** argv) try {
     if (argc != 3) return 2;
     std::ifstream trunk(argv[1], std::ios::binary), dense(argv[2], std::ios::binary);
@@ -18,7 +66,11 @@ int main(int argc, char** argv) try {
     std::cout << name << std::endl;
     if (name.find("B570") == std::string::npos || q.get_backend() != sycl::backend::ext_oneapi_level_zero)
         return 3;
-    constexpr int tiles = elements / 512;
+    auto* bank = sycl::aligned_alloc_device<Tile>(64, matrices * tiles, q);
+    auto* base = sycl::aligned_alloc_device<std::uint16_t>(64, matrices * elements, q);
+    auto* x = sycl::malloc_device<float>(4 * 8192, q);
+    auto* y = sycl::malloc_device<float>(4 * 64 * 256 * matrices, q);
+    if (!bank || !base || !x || !y) throw std::bad_alloc();
     std::vector<Tile> soa(4 * tiles);
     std::vector<char> raw(tiles * sizeof(Tile));
     std::vector<std::uint16_t> ref(4 * elements), out(ref.size());
@@ -46,6 +98,11 @@ int main(int argc, char** argv) try {
             }
             layer.matrix[m] = src + m * tiles;
         }
+        for (int m : {0, 2}) {
+            int i = l * 2 + m / 2;
+            q.memcpy(bank + i * tiles, soa.data() + m * tiles, tiles * sizeof(Tile));
+            q.memcpy(base + i * elements, ref.data() + m * elements, elements * 2);
+        }
         q.memcpy(src, soa.data(), soa.size() * sizeof(Tile));
         q.memset(dst, 0xff, out.size() * 2);
         expand(q, layer, dst);
@@ -62,6 +119,20 @@ int main(int argc, char** argv) try {
     sycl::free(src, q);
     sycl::free(dst, q);
     std::cout << "exact " << 40 * out.size() << std::endl;
+    std::vector<float> host(4 * 8192);
+    for (int i = 0; i < int(host.size()); ++i)
+        host[i] = (int((unsigned(i) * 2654435761u) >> 12) - 524288) / 262144.f;
+    q.memcpy(x, host.data(), host.size() * sizeof(float)).wait_and_throw();
+    using Clock = std::chrono::steady_clock;
+    const auto start = Clock::now();
+    for (int i = 0; i < 1000; ++i) (void)Clock::now();
+    if (Clock::now() - start > std::chrono::milliseconds(1)) return 7;
+    compare<2>(q, bank, base, x, y);
+    compare<4>(q, bank, base, x, y);
+    sycl::free(bank, q);
+    sycl::free(base, q);
+    sycl::free(x, q);
+    sycl::free(y, q);
 } catch (const std::exception& e) {
     std::cerr << e.what() << std::endl;
     return 1;

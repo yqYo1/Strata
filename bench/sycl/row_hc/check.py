@@ -23,7 +23,7 @@ DATA = {
 
 def inputs():
     guard(overlay=True)
-    for p in [HERE/"check.py", HERE/"check.cpp", HERE/"prefill.hpp", ROOT/"tools/gguf_reader.py"]:
+    for p in [HERE/"check.py", HERE/"check.cpp", HERE/"prefill.hpp", HERE/"decode.hpp", ROOT/"tools/gguf_reader.py"]:
         check(git(ROOT, "show", sys.argv[1]+":"+str(p.relative_to(ROOT))) == p.read_bytes(), p)
 
 
