@@ -85,7 +85,7 @@ CONTROL_PRODUCTS = {**ARENA_PRODUCTS,
 
 def verify():
     if SHORT_SPLIT is not None:
-        check(SHORT_SPLIT=="1" and not GRAPH_MEMORY and TAIL and TAIL_MODE=="6"
+        check(SHORT_SPLIT in ("1","2") and not GRAPH_MEMORY and TAIL and TAIL_MODE=="6"
               and ARENA=="short_time" and TG_SELECT in (None,"0","1"),"split timing scope")
     if GRAPH_MEMORY is not None:
         check(GRAPH_MEMORY=="1" and TAIL and TAIL_MODE=="6" and ARENA=="short_time"
@@ -805,11 +805,36 @@ def tail_turns(session, initial):
               abs(int(clocks[3][1])/1000-float(done[4]))<1, "tail turn clocks")
         digest = hashlib.sha256(array.array("i",out).tobytes()).hexdigest()
         print("turn signature",limit,len(ids),resume,len(out),*done[5:8],digest,flush=True)
+        if SHORT_SPLIT=="2":
+            steps = [tuple(map(int,r)) for r in re.findall(rb"^ROWRECENT (\d+) (\d+) (\d+) ",log,re.M)]
+            check([s[0] for s in steps]==list(range(1,len(steps)+1)) and
+                  sum(s[1] for s in steps)==int(done[6]) and
+                  sum(s[2] for s in steps)==int(done[7]),"policy coverage")
+            print("policy",limit," ".join(f"{h}/{p}" for _,h,p in steps),flush=True)
         print("turn timing",limit,float(done[3]),float(done[4]),
               *(int(v[2])+int(v[3]) for v in clocks),flush=True)
         ids.extend(out)
         resume = len(ids)-1
         ids.extend(initial[1551:1615])
+
+
+def short_layers(path):
+    check(0<path.stat().st_size<2<<20,"layer trace size")
+    records = path.read_bytes().splitlines()
+    check(len(records)==267*40,"layer trace coverage")
+    for window in range(267):
+        data = []
+        for layer in range(40):
+            row = records[40*window+layer].split()
+            check(len(row)==7 and int(row[0])==window and int(row[1])==layer and
+                  1<=int(row[2])<=8 and all(re.fullmatch(rb"[0-9a-f]{16}",h) for h in row[3:]),
+                  "layer trace shape")
+            # CPU result storage can contain stale rows for GPU hits.
+            data.append(row[2:6])
+        widths,activations,ids,weights = zip(*data)
+        check(len(set(widths))==1,"layer widths")
+        print("layer inputs",window,int(widths[0]),
+              *(hashlib.sha256(b"".join(fields)).hexdigest() for fields in (activations,ids,weights)))
 
 
 def short_split_report(log):
@@ -1339,7 +1364,11 @@ def exercise(paths, baseline, initial, root, fingerprint=None,screen=None,bridge
     verify()
     check(route.stamp(paths)==baseline,"assets")
     check(int(re.search(r"MemAvailable:\s+(\d+)",Path("/proc/meminfo").read_text())[1])>=62*1024**2,"RAM")
-    with tempfile.TemporaryFile() as log:
+    with tempfile.TemporaryFile() as log, tempfile.TemporaryDirectory() as scratch:
+        if SHORT_SPLIT=="2":
+            layers = Path(scratch)/"layers"
+            child.update(STRATA_LAYER_HASH_FILE=str(layers), STRATA_DOORBELL_CHECK="1",
+                         STRATA_ROW_CHECK_POLICY="1")
         proc = subprocess.Popen(args,env=child,cwd=SOURCE/"terminal",stdin=subprocess.PIPE,
                                 stdout=subprocess.PIPE,stderr=log)
         try:
@@ -1415,6 +1444,8 @@ def exercise(paths, baseline, initial, root, fingerprint=None,screen=None,bridge
             session.frame()
             if SHORT_SPLIT:
                 short_split_report(log)
+                if SHORT_SPLIT=="2":
+                    short_layers(layers)
         except BaseException:
             print(os.pread(log.fileno(),4096,max(0,log.tell()-4096)),flush=True)
             raise

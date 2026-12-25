@@ -49406,3 +49406,44 @@ switches and residual. Attribute a repeat loss only if the same
 interval accounts for most of it in both directions. No speed
 credit. If mixed, keep the failure and isolate by request history
 or remove the extra work on short requests before new speed tests.
+
+Stopped the 34c2521168 diagnostic after shared, 0 and 1.
+The split scan third reply still had 60 identical tokens and
+29 accepts but 63 offers vs 66, 31 windows each. Tail bytes
+1145585664 vs 1145847808. No reverse block and no speed
+conclusion. Third-turn PP was +203.602 ms vs shared, of
+which +148.576 in service and +47.119 in notification wait.
+The altered offer count occurs after that PP. The common cause
+is unknown. Data by turn, PP wall/user/system us, voluntary
+and involuntary switches, cumulative windows and per-window
+wait/service/staging/commit ms, TG windows and per-window
+wait/service/staging, calculated PP wait/service/staging,
+residual and per-component rounding bound in ms.
+
+    GRAPH_ARM n
+    short split 0 16912002 100107432 125656 329 9371 195 22.125 61.192 0.059 0.119 1 12.37 11.97 0.03 4302.005 11920.47 11.475 689.527 0.1025
+    short split 1 657619 3908397 11847 0 395 228 21.196 56.968 0.057 0.149 25 13.90 23.77 0.04 170.813 462.014 0.491 24.792 0.3365
+    short split 2 674962 4009607 5316 0 393 267 20.340 53.461 0.055 0.176 31 13.87 25.91 0.04 168.122 482.173 0.449 24.667 0.4025
+    GRAPH_ARM 0
+    short split 0 16774887 99180765 262867 323 9398 195 21.519 61.118 0.059 0.137 1 12.40 11.79 0.03 4183.805 11906.22 11.475 684.862 0.1025
+    short split 1 661312 3924234 7136 1 426 228 20.564 56.784 0.056 0.162 25 12.92 22.53 0.04 169.387 465.492 0.263 26.433 0.3365
+    short split 2 677234 4013736 13355 1 403 267 19.847 53.420 0.054 0.189 31 14.31 26.80 0.04 166.947 485.588 0.41 24.699 0.4025
+    GRAPH_ARM 1
+    short split 0 16669700 98568767 225838 322 9435 195 21.570 60.617 0.060 0.123 1 12.40 11.44 0.03 4193.75 11808.875 11.67 667.075 0.1025
+    short split 1 657097 3909420 5928 1 429 228 20.557 56.301 0.057 0.156 25 12.40 22.18 0.03 170.846 461.813 0.546 24.438 0.3365
+    short split 2 878564 5024170 15131 1 559 267 20.001 53.391 0.056 0.191 31 14.13 25.42 0.04 215.241 630.749 0.716 32.574 0.4025
+
+##### Short proposal divergence check
+
+Use the same fixed executable with checksum payload publication,
+window policy reporting and layer hashes added to the diagnostic.
+Compare shared,0,1,1,0,shared. Require 267 x 40 consecutive
+layer records and original tokens, accepted and committed counts,
+positions and runtime guards. Treat offered widths as observations
+here. Compare activation, expert-ID and weight hashes per window
+up to the first differing width. Ignore CPU output scratch with
+potentially stale GPU hit rows. Inspect any first differing
+window and stop on different committed IDs or runtime failure.
+No clean comparison from these runs or retroactive acceptance
+of the prior failed gate. Temporary layer files only for in-run
+reduction. Persist compact digests and first divergence.
