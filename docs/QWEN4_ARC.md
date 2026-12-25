@@ -50150,3 +50150,25 @@ controller and generator. Keep 7fztcr0e and 2g78elmy for
 the next row-v1 comparison. Check HC weight traffic next,
 including whether a layer-local buffer is safe across queue
 completion and workspace reassignment before any reuse.
+
+### HC Q8 storage, layer-local PP prerequisite
+
+Unbound native trunk Q8_0 vs pack BF16, 160 HC matrices.
+Saving 300 MiB could help TG expert residency and reduce
+weight traffic. This first step only tests preserving the
+existing PP inputs. Independent SYCL implementation from
+the local GGUF geometry, pack and Niko G25 16-row SoA
+layout. No third-party proposal code. One dispatch per
+layer writes 16 MiB. Dedicated destination in this fixture.
+No aliases with live TG or borrowed memory. Do not assume
+the same workspace lifetime on short PP or recovery paths.
+
+Run /usr/bin/python3 -IB bench/sycl/row_hc/check.py HEAD
+with HEAD expanded, under the usual lock after survey idle.
+One exhaustive pass in layer order, attn then FFN, down
+then up. Require finite scales, nonoverlapping spans and
+all 335544320 BF16 words equal including signed zero.
+Stop at first discrepancy, fault or validation error.
+No speed evidence. Review fixture at result commit.
+Next if exact, test native TG loads separately before
+any shared placement change or model comparison.
