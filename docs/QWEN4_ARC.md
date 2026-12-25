@@ -51343,3 +51343,8 @@ panel traffic next without widening the accumulators.
 Idle sqlite-db-truncate 810d636a28 reward 1, 256.958691 s,
 8 requests, 53498 input, 47980 reused, 5518 read in 26.8806 s,
 10924 generated in 174.9052 s, accepted 6840/8176.
+
+Retired bdf7za4d at 8ef9f14623 after regenerating the source
+from the pinned recipe and matching ownership and three
+products (168423240 bytes). Retain 2g78elmy and 7fztcr0e
+for the separate panel traffic comparison.
