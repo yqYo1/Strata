@@ -50025,3 +50025,29 @@ first worker with a different LP or routing data. Compare
 layers, rows, IDs and weight bits separately. A difference
 only localizes the first observed routing change. Uniform
 results do not clear the issue. Review build after six trials.
+
+242ded0cf8 on 49c9a3756a completed six processes and 30 requests.
+All five first LP hashes matched 57959a523e every time.
+All IDs and FP32 route weights matched by bytes across all 40
+layers. Route SHA256 in prefix order, 1664 down to 1408:
+
+    c8756cf0a4210c1300da5f413a6979ef6b40f445dcc3b3c178f6d5ada668ffcc
+    a662b0d6bd43c0e1f2403a27d82c89e89aa05300faee7fcc26c05f96347445b6
+    0f4c774296a8a9754a4a105a03ba79f8457d89e9dd0d0cfbfc685e078b5236eb
+    59c5fe5e6db2b99ac8d2d2302b52ebf8ad08eda2131e7d3f554437a3ca4f603c
+    4ee346056ef801a6481cba5bebb00835fbb4a0de64309b773ba227fcb06ff70f
+
+No localization of the intermittent fault. Leave short layer
+dispatch disabled, retain its diagnostic evidence and return
+to decode critical path work. Review the first divergent layer
+if this recurs. Remove /tmp/strata-row-tc-ae5orhdw after checking
+the three product hashes and sizes pinned in 242ded0cf8 against
+the original 49c9a3756a recipe. No further consumer. Keep BCS
+and arena for the next model comparison.
+
+Survey e196ac2fab stopped on qemu-alpine-ssh during apt install
+of curl, 45.396911 seconds through failure, zero inference calls,
+no score or throughput. No retry. 1801bbfd41 pins the failure
+and a read-only Debian archive mirror list for qemu-startup
+only. Same official prebuilt image and packages. Standalone
+Podman install and three offline accounting tests passed.
