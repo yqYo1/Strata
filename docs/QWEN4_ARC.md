@@ -49254,3 +49254,28 @@ the failing row or verify routing. Quarantined partial receipt,
 no retry. Follow-up controller e196ac2fab separates a final
 timed-out PP from completed turns and checks the requested
 bound. Three offline tests passed.
+
+##### Serial TG scan confirmation
+
+Controller 5f825cbf1333609a593933436824306d639c5cd6, same binary and
+admission (1227 MiB), uploads, checkpoints, output and drafts.
+
+| Task | Mode | PP ms | TG ms | TTFT s | Client s | PP CPU s | TG CPU s | PP tok/s | TG tok/s |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| summary | n | 17145.2 | 30541.5 | 17.220699 | 47.729587 | 17.1143 | 181.0300 | 1911.264 | 67.940 |
+| summary | 1 | 17215.9 | 30448.4 | 17.291265 | 47.707125 | 17.1286 | 180.6380 | 1903.415 | 68.148 |
+| summary | 1 | 17070.9 | 30428 | 17.152667 | 47.541533 | 17.0932 | 180.4176 | 1919.582 | 68.194 |
+| summary | n | 17228.8 | 30732.2 | 17.306564 | 48.006197 | 17.1883 | 182.1305 | 1901.990 | 67.519 |
+| ja | n | 17206.2 | 32767.1 | 17.284723 | 50.017719 | 17.1636 | 194.2717 | 1904.488 | 68.544 |
+| ja | 1 | 17072.6 | 32613.6 | 17.151219 | 49.730938 | 17.1334 | 193.2268 | 1919.391 | 68.867 |
+| ja | 1 | 17078.5 | 32483.2 | 17.202302 | 49.651598 | 17.1049 | 192.5761 | 1918.728 | 69.143 |
+| ja | n | 17125.3 | 32668.2 | 17.204620 | 49.839397 | 17.1161 | 193.8103 | 1913.485 | 68.752 |
+
+TG shorter by 93.1/304.2 ms on summary and 153.5/185.0 ms
+on Japanese. Client shorter by 22.5/464.7 and 286.8/187.8 ms.
+Mean PP shifts -0.25% and -0.53%. This passes the confirmation
+screen only. Keep _kubidbm for the imminent short-prefix and
+post-capture memory check. Before promotion also check Pi, physical
+context and repeated cache histories. The exposed wait in PR 560
+is not a measurement of selector bandwidth. The measured gain
+leaves most of the target gap open.
