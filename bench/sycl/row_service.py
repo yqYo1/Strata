@@ -386,7 +386,7 @@ def tail_report(data, label):
             check(label=="long" and [r[0] for r in hc]==[r[0] for r in captures],"HC captures")
             for width,calls,split in hc:
                 t=int(width)
-                check((int(calls) in (80,81) if t in (2,4) else not int(calls)) and
+                check((int(calls)==81 if t in (2,4) else not int(calls)) and
                       int(split)==(int(calls) if int(HC_SPLIT)&t else 0),"HC coverage")
         if label=="initial":
             check(captures,"missing decode capture")
