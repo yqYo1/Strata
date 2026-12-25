@@ -18,11 +18,11 @@ template<int T>
 void compare(sycl::queue& q, const Tile* src, const std::uint16_t* ref,
              const float* x, float* y) {
     using namespace row_hc::decode;
-    constexpr int n = T * 64 * 256;
+    constexpr int n = T * 8192;
     auto sweep = [&](bool packed) {
         for (int i = 0; i < matrices; ++i) {
-            if (packed) down<T, true>(q, src + i * tiles, nullptr, x, y + n * i);
-            else down<T, false>(q, nullptr, ref + i * elements, x, y + n * i);
+            if (packed) up<T, true>(q, src + i * tiles, nullptr, x, y + n * i);
+            else up<T, false>(q, nullptr, ref + i * elements, x, y + n * i);
         }
     };
     std::vector<float> a(n * matrices), b(a.size());
@@ -37,7 +37,7 @@ void compare(sycl::queue& q, const Tile* src, const std::uint16_t* ref,
     for (size_t i = 0; i < a.size(); ++i) {
         if (!std::isfinite(a[i]) || std::memcmp(&a[i], &b[i], sizeof(float))) {
             std::cerr << "TG mismatch " << T << ' ' << i << ' ' << a[i] << ' ' << b[i] << std::endl;
-            throw std::runtime_error("slab mismatch");
+            throw std::runtime_error("up mismatch");
         }
     }
     std::cout << "equal " << T << ' ' << a.size() << std::endl;
@@ -98,7 +98,7 @@ int main(int argc, char** argv) try {
             }
             layer.matrix[m] = src + m * tiles;
         }
-        for (int m : {0, 2}) {
+        for (int m : {1, 3}) {
             int i = l * 2 + m / 2;
             q.memcpy(bank + i * tiles, soa.data() + m * tiles, tiles * sizeof(Tile));
             q.memcpy(base + i * elements, ref.data() + m * elements, elements * 2);

@@ -82,3 +82,78 @@ inline void down(sycl::queue& q, const prefill::Tile* src, const std::uint16_t* 
     });
 }
 }
+
+namespace row_hc::decode {
+// Reduce every fourth group of eight, pairing groups separated by
+// 16, then 8, then 4. Each leaf consumes two adjacent groups.
+template<int T, bool Packed, int Start, int Step>
+SYCL_ESIMD_FUNCTION inline es::simd<float, T * 32>
+pair_sum(const prefill::Tile* src, const std::uint16_t* ref, const float* x, int row) {
+#pragma clang fp contract(off)
+    if constexpr (Step < 32) {
+        auto a = pair_sum<T, Packed, Start, Step * 2>(src, ref, x, row);
+        auto b = pair_sum<T, Packed, Start + Step, Step * 2>(src, ref, x, row);
+        return a + b;
+    } else {
+        es::simd<std::uint32_t, 128> words;
+        F scale;
+        if constexpr (Packed) {
+            const auto* tile = src + row * 8 + Start / 4;
+            scale = es::block_load<sycl::half, 16>(tile->scale);
+            words.select<64, 1>(0) = es::block_load<std::uint32_t, 64>(
+                reinterpret_cast<const std::uint32_t*>(tile->values + (Start % 4) * 2));
+        } else {
+            words = es::load_2d<std::uint32_t, 8, 16, 1, true, false>(
+                reinterpret_cast<const std::uint32_t*>(ref), 511, 8191, 511, Start * 4, row * 16);
+        }
+        es::simd<float, T * 32> result;
+#pragma unroll
+        for (int p = 0; p < 2; ++p) {
+            es::simd<float, 8> a[T];
+            F dot[T];
+#pragma unroll
+            for (int t = 0; t < T; ++t) {
+                a[t] = es::block_load<float, 8>(x + t * 256 + 8 * (Start + p));
+                dot[t] = 0.f;
+            }
+#pragma unroll
+            for (int c = 0; c < 8; ++c) {
+                F w;
+                if constexpr (Packed) {
+                    U v = words.select<16, 1>((p * 2 + c / 4) * 16);
+                    es::simd<int, 16> s = v << (24 - 8 * (c % 4));
+                    F value = s >> 24;
+                    w = round_weight(value * scale);
+                } else {
+                    U pair = words.select<16, 1>((p * 4 + c / 2) * 16);
+                    U bits = (c & 1) ? (pair & 0xffff0000u) : (pair << 16);
+                    w = bits.bit_cast_view<float>();
+                }
+#pragma unroll
+                for (int t = 0; t < T; ++t) dot[t] = math::fma(w, F(a[t][c]), dot[t]);
+            }
+#pragma unroll
+            for (int t = 0; t < T; ++t)
+                result.template select<16, 1>((p * T + t) * 16) = dot[t];
+        }
+        return result;
+    }
+}
+
+template<int T, bool Packed>
+inline void up(sycl::queue& q, const prefill::Tile* src, const std::uint16_t* ref,
+               const float* x, float* out) {
+    q.parallel_for(sycl::nd_range<1>(512, 4), [=](sycl::nd_item<1> item) SYCL_ESIMD_KERNEL {
+#pragma clang fp contract(off)
+        const int row = item.get_global_id(0);
+        auto a = pair_sum<T, Packed, 0, 4>(src, ref, x, row);
+        auto b = pair_sum<T, Packed, 2, 4>(src, ref, x, row);
+#pragma unroll
+        for (int t = 0; t < T; ++t) {
+            F even = a.template select<16, 1>(16 * t) + b.template select<16, 1>(16 * t);
+            F odd = a.template select<16, 1>(16 * (t + T)) + b.template select<16, 1>(16 * (t + T));
+            es::block_store<float, 16>(out + t * 8192 + row * 16, even + odd);
+        }
+    });
+}
+}

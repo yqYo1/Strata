@@ -50241,3 +50241,12 @@ the up projection independently before selecting a layout.
 Retire /tmp/strata-row-hc-ed875fgx/component after source
 and product review. 286392 bytes, SHA256
 4128636478612d659f1d7148a39265bb4d1d68e41b7eb68ddde29c9c78bb02a7.
+
+Retired ed875fgx after verification. Repeat the TG slab
+protocol and thresholds unchanged on the 80 up matrices
+instead. Reuse the first T*256 activation values. Compare
+every output after the 16-row pair tree (Niko G25 gp_leaf_pair
+and gp_tree_pair, same file and SHA as down). Finite FP32,
+final commutative pair operands in canonical even/odd order.
+Each width judged separately. Retain down loader for model
+integration. Check speed independently of the VRAM saving.
