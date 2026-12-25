@@ -49870,3 +49870,27 @@ Ordinary Q4_K_M survey e196ac2fab prove-plus-comm reward 1,
 160.142556 seconds, 12 requests, 39132/42250 reused, 3118
 read in 20879.5 ms, 3474 generated in 57026 ms, 2228/2750
 drafts accepted. Survey resumed with pypi-server.
+
+##### Short PP activation residual check
+
+Run the 73e2a2211d cached grid with STRATA_ROW_SHORT_TEACHER=residual.
+The 1551-token layer route took about 4 s vs 16.7 s in verify.
+TC512 missed three gates. Return to ordinary dense TC1024 (512 on
+shorter spans) to isolate the existing G25 BF16 remainder option.
+For Japanese, English and Python in order use fresh processes A
+(verify), C (layer), G (layer with PREFILL_BF16X2=2 for mixed and
+PLE projections), H (1 to include HC). No XMX override or new
+engine. Compare C to G then G to H including workspace effects.
+Do not ascribe the difference solely to rounding.
+
+Same pinned 2g78elmy BCS2, GDN2 QSA5, 2018 slots, 1M, prompt
+cache 2, 16 descending prefixes, at most two generated IDs per
+request. Require 192 full first distributions, all 18 retained
+C/G/H LP prefixes and actual shapes, upload, refill, precision
+environment, cache and 40-layer reference checks. Feed all four
+arms to one offline BF16/GGUF evaluation in memory, bounded to
+400 MiB of wire data. Stop on any guard or reproduction failure.
+Require previous A/C and reference aggregate reproduction. Apply
+unchanged pooled gates against GGUF and A to G and H independently.
+Report domains and any top1 change. No speed comparison on failed
+units and no inference adoption. Keep previous failures.
