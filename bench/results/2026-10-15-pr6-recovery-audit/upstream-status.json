@@ -1,32 +1,32 @@
 {
   "schema": "strata-upstream-status-v3",
-  "queried_utc": "2026-12-23T06:18:16+00:00",
+  "queried_utc": "2026-12-25T06:18:23+00:00",
   "sole_upstream": "Niko1221/Strata",
   "skill": ".claude/skills/strata-upstream-sync/SKILL.md",
   "previous_observation": {
-    "queried_utc": "2026-12-21T06:16:45+00:00",
-    "observed_sha": "69332f62ec804194c8c32070e49c8bf4610a96a8",
-    "status_commit": "5f61fe5efe5b2b8c2c29ce047bc60ef4ebde63f7"
+    "queried_utc": "2026-12-23T06:18:16+00:00",
+    "observed_sha": "715c2c3b1d19d4b87b1a930e20a3286d25765d11",
+    "status_commit": "b21687a35b2e93aeea9f6ec0ea2c73be1272af17"
   },
-  "observed_sha": "715c2c3b1d19d4b87b1a930e20a3286d25765d11",
+  "observed_sha": "64056e7d70b1a39ab2a69bb5bb33896e881a7bfd",
   "changed_since_previous_observation": true,
   "source_fetched": true,
-  "fetch_command": "git fetch origin main",
+  "fetch_command": "git fetch origin main:refs/remotes/origin/main --tags",
   "remote_check": {
-    "command": "git ls-remote --symref origin HEAD refs/heads/main 'refs/tags/v0.2.40*'",
-    "observed_sha": "715c2c3b1d19d4b87b1a930e20a3286d25765d11",
+    "command": "git ls-remote --symref origin HEAD refs/heads/main 'refs/tags/v0.2.42*'",
+    "observed_sha": "64056e7d70b1a39ab2a69bb5bb33896e881a7bfd",
     "matches_fetched_origin_main": true,
-    "checked_utc": "2026-12-23T06:18:16+00:00",
-    "tag": "v0.2.40",
-    "tag_object": "c4420c0d60253c891ad3d13ab69b87800eade227",
-    "peeled_tag_commit": "715c2c3b1d19d4b87b1a930e20a3286d25765d11",
+    "checked_utc": "2026-12-25T06:18:23+00:00",
+    "tag": "v0.2.42",
+    "tag_object": "99af048709674af862accd53094f3141828220f8",
+    "peeled_tag_commit": "64056e7d70b1a39ab2a69bb5bb33896e881a7bfd",
     "commits_after_release_tag": 0,
     "latest_published_release_confirmed_by": "gh api repos/Niko1221/Strata/releases/latest",
-    "published_utc": "2026-12-23T02:47:16Z",
+    "published_utc": "2026-12-24T20:43:27Z",
     "previous_release": {
-      "tag": "v0.2.36",
-      "tag_object": "b802dafd8f8e14648b9ee7516c162f3a3c2aac74",
-      "peeled_tag_commit": "498e83443241ed51e7054ce5c89dcd90406aa10f"
+      "tag": "v0.2.40",
+      "tag_object": "c4420c0d60253c891ad3d13ab69b87800eade227",
+      "peeled_tag_commit": "715c2c3b1d19d4b87b1a930e20a3286d25765d11"
     }
   },
   "new_interval": {
@@ -209,8 +209,8 @@
   "current_engine_source_commit": "59411e1de2edcf76739205b54ca2cfd7a6681339",
   "current_engine_sha256": "1b56f94c7434cc332ada4092bf6bb69b677bde1df10c049867e7c0884462c5d2",
   "current_engine_changed_by_check": false,
-  "next_check_utc": "2026-12-25T06:18:16+00:00",
-  "pending": "Review 121 commits and 1209 paths from 69332f62 to v0.2.40. Check provenance before SYCL evaluation, Qwen4 vision controls, local GGUF offers, trained context, Web and settings. Review 671 commits and 424 paths since v0.2.34 including service tiers, prompt cache keys and cancellation. Preserve open v0.2.34 GDN and service reviews. Review 316 commits and 375 paths from a88dd186 to 4f07a6b1 including the control and launcher changes. Check grouped expert layout eligibility before any trial. Review 170 commits and 310 paths since 7db50583, including follow-up cache replay, model downloads, explicit draft taps and settings. Keep the five SYCL changes separate from the pinned 0178 evaluation. Review 156 commits and 482 paths since v0.2.29, including terminal setup, CLI, web, settings and Qwen4 packaging. Benchmark unmodified SYCL and assess Q4S prefill and decode independently. Reconcile pending non-inference and per-component review through v0.2.29, preserving earlier incomplete results. The separate Qwen4 bring-up does not change or qualify the Flash-Next engine.",
+  "next_check_utc": "2026-12-27T06:18:23+00:00",
+  "pending": "Review 170 commits and 420 paths since v0.2.40, especially borrowed slot tracking, BMG projections, packed experts and Wave-2 provenance, SSE, tool arguments, package selection and app timeouts. Review 121 commits and 1209 paths from 69332f62 to v0.2.40. Check provenance before SYCL evaluation, Qwen4 vision controls, local GGUF offers, trained context, Web and settings. Review 671 commits and 424 paths since v0.2.34 including service tiers, prompt cache keys and cancellation. Preserve open v0.2.34 GDN and service reviews. Review 316 commits and 375 paths from a88dd186 to 4f07a6b1 including the control and launcher changes. Check grouped expert layout eligibility before any trial. Review 170 commits and 310 paths since 7db50583, including follow-up cache replay, model downloads, explicit draft taps and settings. Keep the five SYCL changes separate from the pinned 0178 evaluation. Review 156 commits and 482 paths since v0.2.29, including terminal setup, CLI, web, settings and Qwen4 packaging. Benchmark unmodified SYCL and assess Q4S prefill and decode independently. Reconcile pending non-inference and per-component review through v0.2.29, preserving earlier incomplete results. The separate Qwen4 bring-up does not change or qualify the Flash-Next engine.",
   "legacy_upstream_clone_root": "Preserved the existing main checkout at 99f3dbd0b. Only remote-tracking refs were advanced.",
   "function_review": {
     "fork_revision": "21ad950a4cde54f57ab5f78d9318cca57631df91",
@@ -1016,7 +1016,7 @@
     "origin",
     "HEAD",
     "refs/heads/main",
-    "refs/tags/v0.2.40*"
+    "refs/tags/v0.2.42*"
   ],
   "earlier_pending_intervals": [
     {
