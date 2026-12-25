@@ -31,6 +31,7 @@ BCS = os.environ.get("STRATA_ROW_BCS_DIR")
 TAIL = os.environ.get("STRATA_ROW_TAIL_DIR")
 TAIL_MODE = os.environ.get("STRATA_ROW_TG_TAIL")
 GRAPH_MEMORY = os.environ.get("STRATA_ROW_GRAPH_MEMORY")
+SHORT_SPLIT = os.environ.get("STRATA_ROW_SHORT_SPLIT")
 TG_SELECT = os.environ.get("STRATA_ROW_TG_SELECT")
 TAIL_REV = "4ceea45d3475293e636e5c4b516b0bbe79177189"
 TAIL_PRODUCTS = {"expert_source.cpp":[193118,"7a01a1f86c270dc105d832945e3656181fe39c3b2dcb650b9562afc348f0c3c3"],"expert_source.o":[477888,"03fbe80f6febaf213cc1e4848ab1e0f7ef48d02c7b97bcb3ef6be26c7a01b7fc"],"generate.cpp":[1028866,"63418123b351b1b5b421b33bb492204e5c3bd032ddfb28206f717356ec784dbe"],"generate.o":[2445176,"2b6059603b1b5ea7d891fff8987e8eab4bb1226a5bf48a04467b09132beebac7"],"qsa_select.dp.cpp":[123635,"fec27873935f5a30723701bdb8fca8f3472751aa14e0295e241e6336a1febbe1"],"qsa_select.dp.o":[373592,"f5c083d629bfba296ece957010631437151286b6963326cdc82ea501f1602ca8"],"strata":[167455648,"62dbb1138bde85cb8ee581efb1b625ab453810d90edd05bc423ebd3d7f3edf53"],"verify.cpp":[280003,"cdbbd43f2a63f537bf3a599822c67536abc7cc9b33ff8146ff5a7a7ae760fb2b"],"verify.o":[950936,"6537edb7624b6dcecd01a456cb455eef5ec3e2e6d9ba51b46261317b4fe2ad3d"]}
@@ -83,6 +84,9 @@ CONTROL_PRODUCTS = {**ARENA_PRODUCTS,
 
 
 def verify():
+    if SHORT_SPLIT is not None:
+        check(SHORT_SPLIT=="1" and not GRAPH_MEMORY and TAIL and TAIL_MODE=="6"
+              and ARENA=="short_time" and TG_SELECT in (None,"0","1"),"split timing scope")
     if GRAPH_MEMORY is not None:
         check(GRAPH_MEMORY=="1" and TAIL and TAIL_MODE=="6" and ARENA=="short_time"
               and TG_SELECT in (None,"1"),"memory scope")
@@ -808,6 +812,35 @@ def tail_turns(session, initial):
         ids.extend(initial[1551:1615])
 
 
+def short_split_report(log):
+    # The cumulative stage line follows ROWEND. Read the complete log
+    # after QUIT so each stage is paired with the right request.
+    size = os.fstat(log.fileno()).st_size
+    check(0<size<64<<20, "stage log size")
+    data = os.pread(log.fileno(),size,0)
+    stages = re.findall(rb"^strata serve: stage 0: (\d+) windows; per window: wait for the GPU ([\d.]+) ms, "
+                        rb"pool \+ plan ([\d.]+) ms, host staging ([\d.]+) ms, commit ([\d.]+) ms$",data,re.M)
+    tg = re.findall(rb"^strata decode timing: (\d+) windows, .*?GPU-reach wait ([\d.]+) "
+                    rb"\+ per-layer host ([\d.]+) \[.+?\] \+ stage ([\d.]+)\)",data,re.M)
+    phases = re.findall(rb"^ROWPROCESS pp (\d+) (\d+) (\d+) (\d+) (\d+)$",data,re.M)
+    check(len(stages)==len(tg)==len(phases)==3,"stage coverage")
+    prev = (0,0.,0.,0.)
+    for i,(whole,decode,pp) in enumerate(zip(stages,tg,phases)):
+        w,d = int(whole[0]),int(decode[0])
+        check(w-prev[0]-d==(194,8,8)[i] and d==(1,25,31)[i],"window coverage")
+        totals = [w*float(v) for v in whole[1:4]]
+        diff = [a-b-d*float(c) for a,b,c in zip(totals,prev[1:],decode[1:])]
+        error = (w+prev[0])*.0005+d*.005
+        check(all(-error<=v<=int(pp[0])/1000+error for v in diff),"component bounds")
+        # Host staging can overlap the pool interval during PLE. Never
+        # sum it into the two disjoint host wait and service intervals.
+        other = int(pp[0])/1000-sum(diff[:2])
+        check(other>=-2*error,"PP accounting")
+        print("short split",i,*(int(v) for v in pp),*whole,*decode,
+              *(round(v,4) for v in (*diff,other,error)),flush=True)
+        prev = (w,*totals)
+
+
 def short_time(session, arm, initial, bridge):
     outputs = []
     for i, rows in enumerate((1550, 513, 1024, 2048)):
@@ -1299,6 +1332,8 @@ def exercise(paths, baseline, initial, root, fingerprint=None,screen=None,bridge
             # the total deadline and the same hashes even at deep positions.
             child["STRATA_WATCHDOG_S"] = {"32768":"150","262144":"780","1048576":"3120"}[
                 os.environ["STRATA_ROW_EXTENT"]]
+    if SHORT_SPLIT:
+        child.update(STRATA_SPLIT_TIMING="1",STRATA_DECODE_TIMING="1")
     if fingerprint is False:
         del child["STRATA_STATE_HASH"], child["STRATA_STATE_HASH_GDN"]
     verify()
@@ -1378,6 +1413,8 @@ def exercise(paths, baseline, initial, root, fingerprint=None,screen=None,bridge
             proc.stdin.flush()
             check(proc.wait(timeout=60)==0,"exit")
             session.frame()
+            if SHORT_SPLIT:
+                short_split_report(log)
         except BaseException:
             print(os.pread(log.fileno(),4096,max(0,log.tell()-4096)),flush=True)
             raise

@@ -49313,3 +49313,96 @@ Also record native process RSS at the same four boundaries using
 the verified snapshot. This is diagnostic, with no change to
 the residency criteria. The measured graph set covers the
 verifier only. DFlash2 and commit can retain additional graphs.
+
+At bcdf1a9a36963f817c0199ccefa571e12d3acf54 both memory arms admitted at
+1227 MiB. All 17 replies, draft counts and reuse positions
+matched. First reply 128 tokens, 78/151, SHA256
+72646869cfb1757b230a795b94bb4abf9716b9f79983809a861bd6183a9b53f9.
+Shared captured all eight widths in the first request.
+Split captured PP 4 and TG 1..8, then the other seven PP
+widths. No recapture on repeat. RSS in bytes, Xe counters
+in order client ID, total, resident, shared bytes.
+
+    GRAPH_ARM n
+    graph rss ready 14629990400
+    graph bytes ready 139851 9131683840 9131683840 0
+    graph rss 0 15104446464
+    graph bytes 0 139851 9178697728 9178697728 0
+    graph rss 8 15105757184
+    graph bytes 8 139851 9178697728 9178697728 0
+    graph rss 16 15105757184
+    graph bytes 16 139851 9178763264 9178763264 0
+    GRAPH_ARM 1
+    graph rss ready 14510673920
+    graph bytes ready 139855 9131683840 9131683840 0
+    graph rss 0 15113269248
+    graph bytes 0 139855 9181257728 9181257728 0
+    graph rss 8 15169761280
+    graph bytes 8 139855 9195376640 9195376640 0
+    graph rss 16 15170940928
+    graph bytes 16 139855 9195442176 9195442176 0
+
+After readiness adjustment the split increment at full coverage
+was 16678912 bytes (15.90625 MiB), another 65536 bytes per arm
+on repeat. Memory screen passed. RSS baselines differ, so avoid
+assigning RSS growth solely to graphs.
+
+Short turns at the same revision, 1227 MiB on all four.
+Signatures, positions, offered and accepted drafts match the
+three original rows under Decode index tail short-turn results.
+Same timing columns there. Detailed tail rows include load and
+clear microseconds as their last two fields.
+
+    GRAPH_ARM n
+    index tail 128 b'6 1 0 0 0 130048 0 0'
+    turn timing 128 16646.9 48.3 98581663 2 10 256141
+    index tail 256 b'6 25 9 1144537088 378 130048 182461 1796'
+    turn timing 256 772.0 1246.9 4549626 3 13 6562873
+    index tail 512 b'6 31 15 1145847808 415 130048 181935 1789'
+    turn timing 512 668.3 1749.0 3978113 3 11 9331530
+    GRAPH_ARM 1
+    index tail 128 b'6 1 0 0 0 130048 0 0'
+    turn timing 128 16757.3 43.3 99185889 1 13 254651
+    index tail 256 b'6 25 9 1144537088 378 130048 185132 1791'
+    turn timing 256 659.0 1310.3 3918570 2 10 6888012
+    index tail 512 b'6 31 15 1145847808 415 130048 184755 1792'
+    turn timing 512 739.3 1633.8 4374553 4 10 8871136
+    GRAPH_ARM 1
+    index tail 128 b'6 1 0 0 0 130048 0 0'
+    turn timing 128 16611.4 84.2 98480231 3 13 405938
+    index tail 256 b'6 25 9 1144537088 378 130048 185185 1792'
+    turn timing 256 743.3 1264.8 4296552 2 11 6635382
+    index tail 512 b'6 31 15 1145847808 415 130048 184912 1787'
+    turn timing 512 764.3 1602.8 4547203 3 11 8664448
+    GRAPH_ARM n
+    index tail 128 b'6 1 0 0 0 130048 0 0'
+    turn timing 128 16766.4 44.7 99376242 3 12 263998
+    index tail 256 b'6 25 9 1144537088 378 130048 222398 1788'
+    turn timing 256 661.2 1342.3 3930462 3 11 6865530
+    index tail 512 b'6 31 15 1145847808 415 130048 181936 1785'
+    turn timing 512 672.5 1703.3 4004969 2 11 9256782
+
+Hold split scan. Third turn PP lost 71.0 and 91.8 ms despite TG
+improving 115.2 and 100.5 ms. Second turn PP moved in opposite
+directions. Both split processes reused PP width 8. No causal
+assignment. Loading over 1.14 GB to serve only 9 or 15 active
+windows still costs at least 181 ms even after reservation.
+Ordinary path-tracing-reverse reward 0 after AgentTimeoutError,
+1868.178581 s, 38 requests, 2791086/2861438 reused, 70352 read
+in 210317.3 ms, 98804 generated in 1609123.2 ms, 63534/75082.
+28/49 including the prior quarantined score.
+
+##### Short PP attribution
+
+Use the same short fixture and executable with split and decode
+timing enabled, shared/0/1/1/0/shared. Stop on runtime, signature,
+window coverage or accounting failure. Require 194/8/8 PP windows
+and 1/25/31 TG windows. Difference cumulative verifier totals
+then subtract decode per request. Bound rounding by 0.0005 ms
+per cumulative window on both sides plus 0.005 ms per TG window.
+Compare wait and service deltas separately for 0/shared and 1/0
+and 1/shared. Treat host staging as overlapping. Record PP CPU,
+switches and residual. Attribute a repeat loss only if the same
+interval accounts for most of it in both directions. No speed
+credit. If mixed, keep the failure and isolate by request history
+or remove the extra work on short requests before new speed tests.
