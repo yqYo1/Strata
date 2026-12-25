@@ -49915,3 +49915,15 @@ or acceptance claim. Review diagnostic retention after this test.
 Survey e196ac2fab pypi-server complete, reward 1, 123.727951 s,
 12 requests, 36609 input, 33450 reused, 3159 read in 22891.1 ms,
 1668 generated in 27489.8 ms, 1099/1359 accepted.
+
+f6470203b4 on 0b9f35d73b (5j5jva7d, manifest in row_service)
+passed all three independent cached H replays. Each produced
+95835/5205/8998 and LP 042c943468ec/508202774e9a/62e2ddffd716.
+No guard fired. Cause unresolved, keep H out of qualification.
+
+Separate mixed trial using the same failure-only probe for all
+arms so guard recurrence gives the layer and value. Same residual
+plan and gates with H excluded, A/C/G only per domain, 144 LP
+rows, 12 C/G prefixes plus prior aggregate reproduction. Stop on
+any mismatch. Retain probe for this trial then review. No change
+to the 2g78elmy fallback or survey.

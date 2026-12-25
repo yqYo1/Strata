@@ -38,7 +38,7 @@ TAIL_REV = "4015b950477cebc0a13f60c5969d40ac5fae1d90"
 TAIL_PRODUCTS = {"expert_source.cpp":[193118,"7a01a1f86c270dc105d832945e3656181fe39c3b2dcb650b9562afc348f0c3c3"],"expert_source.o":[477888,"a1e49d8446188c2ec72615a71bcc079200200557dd98dbfe91ca2c04468b4f4c"],"generate.cpp":[1030277,"435aca05dd3ff2cc35364a3439fc4de37bb94f0a0b4b9a6acbf5565787fe30dc"],"generate.o":[2447712,"284bf9d769570c715d7d302b1f854e0fde7f1603dc0e547ce0aa62c26ebfeea6"],"qsa_select.dp.cpp":[123635,"fec27873935f5a30723701bdb8fca8f3472751aa14e0295e241e6336a1febbe1"],"qsa_select.dp.o":[373592,"5077bfd8e5735d1ddea01b83281f7cb8c1cd8f196a36e01052a85392d93c6491"],"strata":[167459912,"6e9a1aac5abc848f5c2ebaa236bf2edd0ccdc387d3db02a8ed205dc27e82b2cb"],"verify.cpp":[280003,"cdbbd43f2a63f537bf3a599822c67536abc7cc9b33ff8146ff5a7a7ae760fb2b"],"verify.o":[950936,"b77dd4d9c7ac567130b8c884acdf068f998eb6d9aa9f2ab5c931c4e0605059e3"]}
 SHORT_BCS = bool(BCS and ARENA in ("short_time","short_dist"))
 TEACHER = os.environ.get("STRATA_ROW_SHORT_TEACHER")
-PRECISION_TEST = TEACHER in ("xmx","tc512","residual","input")
+PRECISION_TEST = TEACHER in ("xmx","tc512","residual","input","mixed")
 ANSWER_TEST = TEACHER=="answers" or PRECISION_TEST
 BCS_REV = "4ee4f7986a97a659bc4e5311e46658146e28fef3"
 BCS_PRODUCTS = {"strata": [167437664, "1dcd2d2eee5b574fab8dc697526e848ab4a26451853f04a8115df0d271d15071"], "sweep.cpp": [21069, "7034bb8883cc777cac88cc8edf33569378433597265ced3be65340bc1b980437"], "sweep.o": [607152, "43f037a8aac43ad34c92bbcfaff7ec02fc9c10e0cae5c298c134d0c7a7245e32"]}
@@ -133,7 +133,7 @@ def verify():
         check(git(ROOT,"show",BCS_REV+":"+str(path.relative_to(ROOT)))==path.read_bytes(),path)
         from row_pp.bcs_build import render as bcs_render
         expected=BCS_PRODUCTS
-        if TEACHER=="input":
+        if TEACHER in ("input","mixed"):
             probe="0b9f35d73b56d971aa473dfbe8144912c4a2afbe"
             git(ROOT,"merge-base","--is-ancestor",probe,sys.argv[1])
             path=HERE/"row_pp/input_probe.py"
@@ -753,7 +753,7 @@ def short_predictions(session, screen, initial, anchors=None):
         records = [line for line in lines if line.startswith(b"LP ")]
         check(len(out)==len(records),"teacher coverage")
         sha=hashlib.sha256(records[0]).hexdigest()
-        if TEACHER in ("tc512","residual","input") and not verify_path and anchors and i<len(anchors):
+        if TEACHER in ("tc512","residual","input","mixed") and not verify_path and anchors and i<len(anchors):
             check(sha.startswith(anchors[i]), ("layer anchor",screen,rows,sha))
         elif anchors is not None and i<len(anchors):
             check(sha==anchors[i], ("XMX anchor",screen,rows,sha))
@@ -1181,15 +1181,17 @@ def run():
             for domain,tokens in json.loads(answer_data).items():
                 layer_label = "512/512" if TEACHER=="tc512" else "512/1024"
                 arms = [("2048",None),(layer_label,None)]
+                if TEACHER in ("mixed","residual"):
+                    arms.append((layer_label,"2"))
                 if TEACHER=="residual":
-                    arms.extend([(layer_label,"2"),(layer_label,"1")])
+                    arms.append((layer_label,"1"))
                 for label,low in arms:
                     print("answer arm",domain,label,low,flush=True)
                     native = TEACHER=="xmx" and label!="2048"
                     anchors = XMX_ANCHORS.get(domain) if native else None
                     if TEACHER=="tc512" and label==layer_label:
                         anchors = TC512_ANCHORS.get(domain)
-                    if TEACHER=="residual" and label==layer_label:
+                    if TEACHER in ("mixed","residual") and label==layer_label:
                         anchors = RESIDUAL_ANCHORS[low].get(domain,"").split()
                     packet.extend(exercise(paths,baseline,tokens,root,screen=label,bridge=True,
                                            short_upload=2,native_dense=native,
@@ -1372,7 +1374,7 @@ def exercise(paths, baseline, initial, root, fingerprint=None,screen=None,bridge
         check("STRATA_PREFILL_BF16X2" not in child
               and "STRATA_SYCL_BF16_DET" not in child, "precision override")
     if low is not None:
-        check(TEACHER in ("residual","input") and screen=="512/1024" and low in ("1","2"),"residual scope")
+        check(TEACHER in ("residual","input","mixed") and screen=="512/1024" and low in ("1","2"),"residual scope")
         child["STRATA_PREFILL_BF16X2"]=low
     if DENSE or PRECISION_TEST:
         check(not any(key.startswith("STRATA_DENSE_") for key in child),"dense override")

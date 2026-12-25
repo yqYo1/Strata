@@ -159,12 +159,12 @@ def finish(stamps):
     guard()
 
 
-def answers(packet, residual=False):
+def answers(packet, mode):
     header,data = packet.split(b"\n",1)
     v.verify(hashlib.sha256(header+b"\n").hexdigest()==ANSWER_SHA,"answer inputs")
     ids = json.loads(header)
     v.verify(list(ids)==[a[0] for a in ANSWERS],"domain order")
-    candidates = ("layer","mixed","hc") if residual else ("layer",)
+    candidates = {"answers":("layer",), "mixed":("layer","mixed"), "residual":("layer","mixed","hc")}[mode]
     native = torch.frombuffer(bytearray(data),dtype=torch.float64).reshape(
         len(ids),1+len(candidates),len(ANSWER_ROWS),248320)
     v.verify(native.logsumexp(-1).abs().max()<1e-9,"answer LP layout")
@@ -188,11 +188,11 @@ def answers(packet, residual=False):
 
 
 def evaluate():
-    residual = os.environ["ROW_TEACHER_MODE"]=="residual"
-    packet = sys.stdin.buffer.read((400 if residual else 200)<<20)
+    mode = os.environ["ROW_TEACHER_MODE"]
+    packet = sys.stdin.buffer.read((400 if mode in ("mixed","residual") else 200)<<20)
     v.verify(hashlib.sha256(packet).hexdigest()==os.environ["ROW_PACKET_SHA"],"packet")
-    if residual or os.environ["ROW_TEACHER_MODE"]=="answers":
-        return answers(packet,residual)
+    if mode in ("answers","residual","mixed"):
+        return answers(packet,mode)
     line,quit_line,data = packet.split(b"\n",2)
     wire = line+b"\n"+quit_line+b"\n"
     v.verify(hashlib.sha256(wire).hexdigest()=="28c36909aa72d1221232be2e7a1e528f077760432937eaa93b97410e3985b16d",
