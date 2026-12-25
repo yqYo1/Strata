@@ -51304,3 +51304,42 @@ mismatch. Require both forward and reverse PP wins against
 singles twice. Record conditional effects. No TG qualification
 at 128 tokens. Test winner with long HTTP as in the prior
 comparison only after passing this screen.
+
+#### Paired output result
+
+Source ed7f25110b9ad9bf6c64e900d484ed435165f984, runner
+38d4e08a5e251964a5e92d3b5b9c5d082b718b58, /tmp/strata-row-bridge-bdf7za4d/strata
+167665544 bytes SHA256 878ab9cf3f87516af767a1309815f1cc3d08d34b282c0c550fbe149de47e40b7. All four
+planes 8 checks passed, including group outputs, original
+65f73e122d state, GDN and 128 IDs. All twelve had 78/151
+accepted and 5402976/5400320 padded rows across the two
+windows with 18027282432 B transferred per window. Phase,
+mask and wall/user/system microseconds for PP, refill, gap, TG.
+
+```
+audit 0 41276778 27009356 12115025 5 3 1 86 56 31 2648571 15626565 70234
+audit 1 41048950 29003744 11934047 5 3 2 81 54 27 2700759 15921063 61095
+audit 2 40033230 27971415 12028587 5 3 2 86 57 30 2642720 15616211 81101
+audit 3 41902461 29753927 12050742 5 3 2 86 57 29 2695456 15922958 75050
+time 0 17116494 15384976 1750222 2 1 1 82 58 25 2618417 15516887 51895
+time 1 18941632 17080414 1872912 3 2 1 88 63 26 2644255 15513318 74504
+time 2 18067874 16299053 1808650 3 2 1 86 61 25 2625532 15554587 62957
+time 3 19923581 18126086 1833845 3 1 0 81 59 24 2610943 15469897 62194
+time 3 20001367 18130383 1873323 2 2 1 81 58 23 2636417 15643249 73224
+time 2 18017045 16236549 1835613 3 2 0 86 61 26 2665321 15707367 65163
+time 1 19101442 17334628 1816128 3 1 1 122 87 35 2654452 15697741 62974
+time 0 17159259 15374047 1773150 2 2 1 81 57 24 2616347 15526868 49355
+```
+
+Planes 7 mean PP ms 17137.9 / 19021.5 / 18042.45 / 19962.5.
+Gate/up +1825.1/+1942.1 ms alone, +1855.7/+1984.4 with down.
+Down +951.4/+857.7 alone, +982.0/+900.0 with gate/up. Both
+directions fail every PP comparison. No long TG trial. Larger
+register footprint and occupancy remain hypotheses. The
+source-level read reduction alone did not improve PP. Retire
+the tile build and restore the 16-column path. Isolate the
+panel traffic next without widening the accumulators.
+
+Idle sqlite-db-truncate 810d636a28 reward 1, 256.958691 s,
+8 requests, 53498 input, 47980 reused, 5518 read in 26.8806 s,
+10924 generated in 174.9052 s, accepted 6840/8176.
