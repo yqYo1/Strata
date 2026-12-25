@@ -50290,3 +50290,56 @@ then four blocks 0132 2301 3210 1023. Compare 2 vs 0 and
 median of each storage across register modes. Require 3/4
 within-block wins plus lower median per comparison. Retain
 the original setting for any failed GRF comparison.
+
+6b8ba1f034 B570 check.py, same data and offset table.
+PP exact. TG comparisons and wall/process CPU ms per batch:
+
+    equal 2 1 1310720
+    equal 2 2 1310720
+    equal 2 3 1310720
+    batch 2 0 72.7795 68.51
+    batch 2 1 61.9855 59.078
+    batch 2 3 62.4048 58.186
+    batch 2 2 71.2977 67.123
+    batch 2 2 71.217 67.056
+    batch 2 3 62.4873 57.879
+    batch 2 0 73.6693 68.378
+    batch 2 1 62.4452 58.313
+    batch 2 3 62.4816 58.373
+    batch 2 2 71.1959 67.206
+    batch 2 1 62.1885 58.058
+    batch 2 0 71.0983 67.032
+    batch 2 1 62.5395 58.957
+    batch 2 0 71.3444 68.085
+    batch 2 2 71.0397 66.941
+    batch 2 3 62.689 58.558
+    equal 4 1 2621440
+    equal 4 2 2621440
+    equal 4 3 2621440
+    batch 4 0 135.909 131.781
+    batch 4 1 94.3869 90.058
+    batch 4 3 89.7924 85.317
+    batch 4 2 133.037 128.732
+    batch 4 2 132.841 128.584
+    batch 4 3 89.2413 85.266
+    batch 4 0 131.898 126.64
+    batch 4 1 86.3821 82.242
+    batch 4 3 89.4399 85.769
+    batch 4 2 131.371 127.251
+    batch 4 1 88.8478 84.098
+    batch 4 0 133.655 127.254
+    batch 4 1 86.54 81.661
+    batch 4 0 132.144 127.845
+    batch 4 2 132.162 127.733
+    batch 4 3 87.0696 82.73
+
+Up ms/sweep mode 0/1/2/3 median T2 2.2519/1.9474/2.2252/1.9526,
+T4 4.1531/2.7404/4.1407/2.7919. GRF256 vs default BF16 3/4
+then 2/4 wins, Q8 0/4 then 1/4. Keep Q8 default. BF16 T2
+eligible only. Storage Q8 wins 4/4 at both register settings
+and 4/4 comparing best medians (-12.48% and -33.82%).
+No register spill conclusion. Investigate width scaling with
+more work-items per 16 rows.
+Retire /tmp/strata-row-hc-hecxqvwv/component after source
+and product review. 977152 bytes, SHA256
+675a479a590215a828ac566a03452268ff60b3627ac0bc26abece7e61a2c21cf.
