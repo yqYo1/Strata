@@ -49894,3 +49894,24 @@ Require previous A/C and reference aggregate reproduction. Apply
 unchanged pooled gates against GGUF and A to G and H independently.
 Report domains and any top1 change. No speed comparison on failed
 units and no inference adoption. Keep previous failures.
+
+fd27ab02ff failed during Japanese H at 1600, after A/C/G each
+completed 16 predictions and H reproduced 042c943468ec at 1664.
+The worker threw "row input" after ROWKEEP (1331 slots kept).
+No teacher comparison or adoption. The earlier 5d9af2ec88 H
+1600 passed. No GPU fault recorded. Do not count a later clean
+replay as resolution.
+
+Build row_pp/input_probe.py with the same pinned BCS dependencies
+and flags as 4ee4f7986a, private temporary sweep and executable
+for failure classification only. Keep 2g78elmy and 7fztcr0e.
+Record the first invalid token index or weight and layer without
+introducing any synchronization on success. With pinned products
+repeat just Japanese H 1664/1600/1536 in three fresh processes
+with the identical checkpoint schedule, all nine LP prefixes
+and prior route checks required. Stop at first failure. No timing
+or acceptance claim. Review diagnostic retention after this test.
+
+Survey e196ac2fab pypi-server complete, reward 1, 123.727951 s,
+12 requests, 36609 input, 33450 reused, 3159 read in 22891.1 ms,
+1668 generated in 27489.8 ms, 1099/1359 accepted.
