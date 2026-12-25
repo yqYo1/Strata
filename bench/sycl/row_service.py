@@ -101,9 +101,9 @@ def verify():
         check(git(ROOT,"show",sys.argv[1]+":bench/sycl/client_resources.py")==
               (HERE/"client_resources.py").read_bytes(),"memory observer")
     if HC_DOWN is not None:
-        check(HC_UP is not None and HC_DOWN in ("0","1"),"HC down selection")
+        check(HC_UP is not None and HC_DOWN in ("0","1","2"),"HC down selection")
     if HC_UP is not None:
-        check(HC_BANK=="1" and HC_UP in ("0","1"),"HC up requires bank")
+        check(HC_BANK=="1" and HC_UP in ("0","1","2"),"HC up requires bank")
     if HC_BANK is not None:
         check(ARENA=="long" and TG_SELECT=="1" and HC_BANK in ("0","1"),"HC storage scope")
     if TG_SELECT is not None:
@@ -406,12 +406,12 @@ def tail_report(data, label):
             if HC_UP is not None:
                 up = re.findall(rb"^ROWHCUP (\d+) (\d+)$",data,re.M)
                 print("HC up",HC_UP,up,flush=True)
-                check(up==[(t,b"80" if int(t)<=4 and HC_UP=="1" else b"0")
+                check(up==[(t,b"80" if HC_UP=="2" or (int(t)<=4 and HC_UP=="1") else b"0")
                            for t,_,_,_ in captures],"HC up coverage")
             if HC_DOWN is not None:
                 down = re.findall(rb"^ROWHCDOWN (\d+) (\d+)$",data,re.M)
                 print("HC down",HC_DOWN,down,flush=True)
-                check(down==[(t,b"80" if int(t)<=4 and HC_DOWN=="1" else b"0")
+                check(down==[(t,b"80" if HC_DOWN=="2" or (int(t)<=4 and HC_DOWN=="1") else b"0")
                              for t,_,_,_ in captures],"HC down coverage")
         if label=="initial":
             check(captures,"missing decode capture")

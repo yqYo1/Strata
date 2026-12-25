@@ -50807,3 +50807,21 @@ Idle Q4_K_M 810d636a28 reshard-c4-data reward 1 in 1428.177 s,
 Retired esiwtw_q at ed3a84c64f after matching generated source,
 recipe and all 13 products (179448434 bytes) with no active
 consumer. Keep bridge and observer for wide-path testing.
+
+### Wide serial decode HC reads
+
+Keep the 79b038d19c HTTP protocol and placements, same replay
+recipe with the local wide.py transformation of pinned Niko G25
+gr_down_sliced_kernel and gr_up_multi_kernel. No advisor code.
+Only replace weight reads using the existing SoA indexing and
+BF16 rounding. Keep SG32, activation reuse, reductions and output.
+Run summary then Japanese in each arm. Start with narrow direct
+both, then extend down only, then up only. Each enabled wide
+projection needs 80 calls per T5..8 and all narrow checks.
+Stop on failure. Require both wide singles to lower TG time on
+both tasks over narrow before combining. If eligible run both
+wide then canonical storage in the same binary. Compare TG to
+both singles and canonical. All arms remain cold diagnostics,
+one sample per task. Require same output, acceptance and PP
+route, inspect process CPU and PP separately. Keep earlier
+session, repeated timing and capacity requirements.

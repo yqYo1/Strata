@@ -182,10 +182,10 @@ HIT = r'''                } else if (row_tg::Tail::live && d.layers>=0 && d.laye
 
 
 def render(route):
-    from row_hc import render as hc
+    from row_hc import render as hc, wide
     sources = {path.name: (path,text) for path,text in route.sources().items()}
     sources[SELECT.name] = SELECT, SELECT.read_text()
-    sources[GR.name] = GR, GR.read_text()
+    sources[GR.name] = GR, wide.render(GR.read_text())
     result = {}
     for name, changes in {
         "generate.cpp": [
@@ -261,12 +261,12 @@ def render(route):
         const char* direct=std::getenv("STRATA_ROW_HC_UP");
         if (const char* down=std::getenv("STRATA_ROW_HC_DOWN")) {
             std::fprintf(stderr,"ROWHCDOWN %d %d\n",T,tg->down_count);
-            if (tg->down_count!=(T<=4 && *down=='1' ? 80 : 0))
+            if (tg->down_count!=((*down=='2' || (T<=4 && *down=='1')) ? 80 : 0))
                 throw std::logic_error("HC down coverage");
         }
         if (direct) {
             std::fprintf(stderr,"ROWHCUP %d %d\n",T,tg->up_count);
-            if (tg->up_count!=(T<=4 && *direct=='1' ? 80 : 0))
+            if (tg->up_count!=((*direct=='2' || (T<=4 && *direct=='1')) ? 80 : 0))
                 throw std::logic_error("HC direct coverage");
         }
     }
@@ -313,7 +313,7 @@ def guard(service, rev):
           "G25 selector")
     hc = HERE.parent/"row_hc"
     check(digest(GR)=="b0a5e57477b1e488e130bb77bd5e240c5d1ea847d00223385d61c49ecded81cc","G25 HC")
-    for path in (hc/"render.py",hc/"prefill.hpp",hc/"storage.hpp",hc/"owner.hpp",hc/"decode.hpp",
+    for path in (hc/"wide.py",hc/"render.py",hc/"prefill.hpp",hc/"storage.hpp",hc/"owner.hpp",hc/"decode.hpp",
                  HERE/"tail.hpp", HERE/"reach.hpp", HERE/"selector.hpp", HERE/"index_tail.py",
                  service.ROOT/"include/strata/sycl/native_copy_list.hpp",
                  service.ROOT/"include/strata/sycl/checked_cleanup.hpp"):

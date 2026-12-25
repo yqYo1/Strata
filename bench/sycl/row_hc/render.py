@@ -42,9 +42,9 @@ VERIFY = r'''
                 throw std::logic_error("HC storage requires one serial group");
             if (tg) {
                 const char* mode = std::getenv("STRATA_ROW_HC_UP");
-                hc_direct = T<=4 && mode && std::string(mode)=="1";
+                hc_direct = mode && (*mode=='2' || (T<=4 && *mode=='1'));
                 const char* down = std::getenv("STRATA_ROW_HC_DOWN");
-                hc_down = T<=4 && down && std::string(down)=="1";
+                hc_down = down && (*down=='2' || (T<=4 && *down=='1'));
                 row_hc::decode::prepare_layer(*cs,l,hc_direct,hc_down);
             }
             else row_hc::prefill::prepare_layer(*cs,l);
