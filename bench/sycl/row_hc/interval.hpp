@@ -13,8 +13,8 @@ class Interval {
     sycl::queue& q;
     std::vector<sycl::event> tags;
     Clock::time_point start;
-    long long cpu_start = 0, wall = 0, cpu = 0, poll = 0;
-    int groups = 0, ready = 0;
+    long long cpu_start = 0, wall = 0, cpu = 0;
+    int groups = 0;
     const bool early;
     static constexpr int controls = 32;
 
@@ -38,12 +38,13 @@ public:
         if (!q.is_in_order() || !q.get_device().has(sycl::aspect::ext_oneapi_queue_profiling_tag) ||
             q.ext_oneapi_get_state()!=sycl::ext::oneapi::experimental::queue_state::executing)
             throw std::runtime_error("HC timing queue");
-        tags.reserve(controls+81);
+        tags.reserve(controls+120);
         for (int i=0;i<=controls;++i) stamp();
     }
     void restore(int layer) {
         if (tags.empty()) return prepare_layer(q,layer);
-        if (tags.size()!=controls+1+2*layer) throw std::logic_error("HC interval order");
+        const int gaps = early && layer>0 ? layer-1 : 0;
+        if (tags.size()!=controls+1+2*layer+gaps) throw std::logic_error("HC interval order");
         stamp();
         prepare_layer(q,layer);
         stamp();
@@ -58,17 +59,14 @@ public:
         if (tags.empty() || layer==39) return;
         cpu+=thread_ns()-cpu_start;
         wall+=elapsed(start);
-        if (early) {
-            auto t=Clock::now();
-            ready+=complete(tags.back());
-            poll+=elapsed(t);
-        }
+        if (early) stamp();
         ++groups;
     }
     void report() const {
         if (tags.empty()) return;
-        if (groups!=39 || tags.size()!=controls+81) throw std::logic_error("HC interval coverage");
-        unsigned long long first=0, prev=0, control=0, initial=0, rest=0;
+        if (groups!=39 || tags.size()!=controls+81+(early ? 39 : 0))
+            throw std::logic_error("HC interval coverage");
+        unsigned long long first=0, prev=0, control=0, initial=0, rest=0, gap=0;
         for (size_t i=0;i<tags.size();++i) {
             if (!complete(tags[i])) throw std::runtime_error("HC interval pending");
             auto t=tags[i].get_profiling_info<sycl::info::event_profiling::command_end>();
@@ -76,11 +74,15 @@ public:
             if (i==0) first=t;
             if (i==controls) control=t-first;
             if (i==controls+2) initial=t-prev;
-            if (i>controls+2 && i%2==0) rest+=t-prev;
+            if (i>controls+2) {
+                const int edge=(i-controls-3)%(early ? 3 : 2);
+                if (edge==1) rest+=t-prev;
+                if (edge==2) gap+=t-prev;
+            }
             prev=t;
         }
-        std::fprintf(stderr,"ROWHCNS %llu %llu %llu %lld %lld %d %lld\n",
-                     control,initial,rest,wall,cpu,early ? ready : -1,poll);
+        std::fprintf(stderr,"ROWHCGAP %llu %llu %llu %lld %lld %llu\n",
+                     control,initial,rest,wall,cpu,gap);
     }
 };
 }

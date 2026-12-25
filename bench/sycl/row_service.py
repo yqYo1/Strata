@@ -425,7 +425,7 @@ def tail_report(data, label):
                 print("HC early",early,flush=True)
                 check(early==[b"39" if HC_EARLY=="1" else b"-1"]*2,"HC prepared layers")
             if HC_INTERVAL:
-                ns = [tuple(map(int,x.split())) for x in re.findall(rb"^ROWHCNS (.+)$",data,re.M)]
+                ns = [tuple(map(int,x.split())) for x in re.findall(rb"^ROWHCGAP (.+)$",data,re.M)]
                 sched = re.findall(rb"^ROWHCSCHED (\S+) (\d+) (\d+) (\d+)$",data,re.M)
                 cost = list(map(int,re.findall(rb"^ROWHCOST (\d+)$",data,re.M)))
                 busy, = re.findall(rb"^ROWHCBUSY (\d+) (\d+)$",data,re.M)
@@ -435,10 +435,11 @@ def tail_report(data, label):
                       len(sched)==6 and {s[0] for s in sched}==
                       {b"request",*(f"strata-pool-{i}".encode() for i in range(5))},
                       "HC interval coverage")
-                for control,initial,rest,wall,cpu,ready,poll in ns:
-                    check(min(initial,rest,wall,cpu)>0 and control*80/32+poll<10000000
-                          and (0<=ready<=39 if HC_EARLY=="1" else ready==-1 and poll==0),
-                          "HC interval cost or readiness")
+                for control,initial,rest,wall,cpu,gap in ns:
+                    tags = 119 if HC_EARLY=="1" else 80
+                    check(min(initial,rest,wall,cpu)>0 and control*tags/32<10000000
+                          and (gap>0 if HC_EARLY=="1" else gap==0),
+                          "HC interval cost or gap")
             if HC_UP is not None:
                 up = re.findall(rb"^ROWHCUP (\d+) (\d+)$",data,re.M)
                 print("HC up",HC_UP,up,flush=True)

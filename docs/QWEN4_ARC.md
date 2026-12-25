@@ -51141,3 +51141,14 @@ Idle survey 810d636a28 schemelike-metacircular-eval reward 1,
 801.275 seconds, 31 requests, 1272972 input, 1228746 reused,
 44226 read in 138.2538 s, 26736 output in 514.0677 s,
 13401/17712 accepted.
+
+Retired iyh6elma at 03654eefa1 after matching source, recipe,
+13 products (180578490 bytes) and ownership. Repeat all six
+planned diagnostic arms from scratch with the same gates,
+replacing the status query by one additional queue tag after
+each early grouping. Read all tags after sweep_ready only.
+Account for all 119 early or 80 regular measurement tags in
+the overhead estimate. Report the sum of 39 queue gaps from
+the end of restoration to the post-grouping tag. This may
+include submission delay and may be small if work is batched.
+It cannot prove simultaneous execution. No throughput claim.
