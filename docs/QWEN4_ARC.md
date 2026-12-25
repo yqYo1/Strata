@@ -51152,3 +51152,46 @@ the overhead estimate. Report the sum of 39 queue gaps from
 the end of restoration to the post-grouping tag. This may
 include submission delay and may be small if work is batched.
 It cannot prove simultaneous execution. No throughput claim.
+
+### Deferred interval observations
+
+Source da7aea55d5a7ae4feb72e75bbdb2715720c5f419, runner
+0b51d1ef275bb9203e407d38cd3ee6726e7dbb61, /tmp/strata-row-tail-taq1aimy/strata
+169091240 bytes SHA256 549b857782a117f157e0df2d5e7d665ee984c8188adb1216084e17a3f43030a1.
+Six HTTP checks passed with matching reference hashes and
+1170/1917 and 1224/2002 acceptance. Same units as above.
+Arms 0 regular timed, 1 early timed and 2 early untimed.
+Last field per window is now the sum of 39 queue gaps in ns.
+After the four interval records, CPU/wall, six-thread run,
+delay and remainder in seconds, approximate additional host
+busy cores in the same order.
+
+```
+summary 0 17234.1 29820.8 17.306695 47.097129 17.234577 176.739645 1901.405 69.582
+ja 0 17307.3 31928.6 17.381826 49.279079 17.320673 189.153594 1893.363 70.344
+summary 1 17276.8 29929 17.375574 47.273512 17.302285 177.446168 1896.705 69.331
+ja 1 17304.5 32713 17.406547 50.086063 17.373199 189.866789 1893.669 68.658
+summary 2 17090.9 29789.9 17.163535 46.923014 17.160215 176.705187 1917.336 69.654
+ja 2 17184.3 32838.4 17.259331 50.065859 17.245412 190.540991 1906.915 68.396
+HC intervals [(1146719, 1049010, 15667393, 17911174, 17829194, 0), (1134427, 506146, 15619529, 17136704, 16994909, 0)] [(request, 29253919813, 546496758, 14012), (p0, 29454775193, 182985469, 1340), (p1, 29364839456, 272947947, 1904), (p2, 29431219343, 211430785, 543), (p3, 29591582565, 46013058, 449), (p4, 29421384743, 216378736, 1236)] [268746, 221497] (20968, 100)
+HC intervals [(1107344, 1335729, 15680522, 17439321, 17369971, 0), (1152604, 418698, 15677606, 16552761, 16488400, 0)] [(request, 31235200179, 675461267, 15869), (p0, 31582564932, 120384714, 942), (p1, 31638234203, 56638523, 558), (p2, 31491591382, 202759613, 1168), (p3, 31443406792, 252526749, 1220), (p4, 31530599526, 165292617, 906)] [262345, 239761] (22514, 100)
+HC intervals [(1407187, 1061719, 19152085, 17093448, 16889952, 5526824), (1205833, 481979, 18700990, 16736342, 16670429, 5283599)] [(request, 29340729519, 567975847, 13911), (p0, 29607385276, 135219230, 932), (p1, 29378114020, 353472285, 2234), (p2, 29627727946, 100101153, 704), (p3, 29559771758, 167674193, 1318), (p4, 29712363536, 15647637, 451)] [247135, 239952] (21104, 100)
+HC intervals [(1178541, 1326979, 18760471, 17226636, 17159487, 5498903), (1184166, 453489, 18616458, 17217503, 17154409, 5612186)] [(request, 32206321052, 488901304, 13891), (p0, 31517958319, 862620967, 2313), (p1, 31499127256, 893647783, 1826), (p2, 31713080736, 665966077, 2132), (p3, 31687596672, 707956846, 949), (p4, 31009391544, 1451718994, 1002)] [270289, 238930] (22832, 100)
+5.927 176.518 1.476 0.931 1.105
+5.924 188.922 1.473 1.177 1.127
+5.929 177.226 1.340 1.008 1.122
+5.804 189.633 5.071 1.574 1.175
+```
+
+Peak extrapolated tag cost 5.24 ms per window and combined
+TG snapshot cost below 0.51 ms pass. Early timed vs untimed
+PP +1.088% summary fails, +0.699% Japanese passes. Withhold
+clean extrapolation. Observed restoration intervals total
+32.84/33.11 ms regular and 39.40/39.16 ms early, with early
+gaps 10.81/11.11 ms. No overlap conclusion. Deprioritize
+further HC timing changes relative to the ~4 s PP shortfall.
+Japanese runnable delay grew by 3.60 core seconds distributed
+across workers. The 4.289-core episode did not recur here.
+Remainder includes sleep and sampling skew. No speed adoption.
+Retire this build after verification. Next test reducing
+repeated layer transfers subject to checkpoint and STOP cadence.
