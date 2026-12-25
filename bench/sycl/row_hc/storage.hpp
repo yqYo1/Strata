@@ -2,8 +2,6 @@
 #include "prefill.hpp"
 #include "strata/core/weights.hpp"
 #include <stdexcept>
-#include <cstdlib>
-#include <cstdio>
 
 namespace row_hc {
 // Private, serial row-v1 trial. The main session owns the source and
@@ -48,12 +46,7 @@ namespace prefill {
 struct LayerExpansion {};
 inline void prepare_layer(sycl::queue& q, int layer) {
     if (!q.is_in_order()) throw std::logic_error("HC PP queue");
-    const auto* mode = std::getenv("STRATA_ROW_HC_PP_STORE");
-    if (layer==0 && mode) std::fprintf(stderr,"ROWHCPPSTORE %s\n",mode);
-    if (mode && *mode=='1') {
-        if (reinterpret_cast<std::uintptr_t>(live->pp)%64) throw std::logic_error("HC PP alignment");
-        expand<LayerExpansion,false,false,true>(q, live->layer(layer), live->pp);
-    } else expand<LayerExpansion>(q, live->layer(layer), live->pp);
+    expand<LayerExpansion>(q, live->layer(layer), live->pp);
 }
 }
 

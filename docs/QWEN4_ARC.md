@@ -50973,3 +50973,8 @@ work on the preceding layer, guarding workspace lifetime.
 Idle Q4_K_M 810d636a28 sam-cell-seg reward 0 in 935.605 s,
 38 requests, 576955 input, 564086 reused, 12869 read in
 89.7912 s, 25677 generated in 478.8885 s, 15284/19717 accepted.
+
+Retired 9yneox_b at dcb3b2aa02 after original source, build,
+manifest (13 files, 180627462 bytes) and ownership checks.
+Removed the rejected store trial. Bridge and observer remain
+inputs for PP scheduling.
