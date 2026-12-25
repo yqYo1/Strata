@@ -50750,3 +50750,21 @@ Retire this comparison before rebuilding with direct down.
 Idle survey 810d636a28 regex-log reward 1 in 577.936 s,
 eight requests, 203391 input, 198741 reused, 4650 read in
 17.9934 s, 30622 generated in 491.947 s, 19479/23261 accepted.
+
+Retired ti6k4oq1 (13 files, 179068091 bytes) after source,
+build, manifest and ownership checks at b36d2ea0fc.
+
+### Narrow HC down and combined loads
+
+Same replay recipe. Reuse the exact aea612e333 down tile
+arithmetic with G25 scatter layout and existing injection
+tile. Preserve all PP and T5..8 paths. Full restoration vs
+direct down vs direct up vs both, in that order, each on summary
+then Japanese. Keep HC_BANK=1. Require all preceding cold
+HTTP checks plus 80 captures per enabled projection at each
+T1..4, none elsewhere. Stop on any failure. Compare down to
+full restoration first and require lower TG time on both
+tasks before running the combined arms (run both tasks for
+each arm before changing arms). Compare combined to each
+single projection on both tasks. Diagnostic only. Retain
+canonical reference and 1M operational gates.

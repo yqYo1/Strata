@@ -16,12 +16,10 @@ SYCL_ESIMD_FUNCTION inline F round_weight(F x) {
 
 // One 128-column slab of sixteen HC down rows. Follow the G25
 // accumulation tree, including the four interleaved 8-column sums.
-template<int T, bool Packed>
-inline void down(sycl::queue& q, const prefill::Tile* src, const std::uint16_t* ref,
-                 const float* x, float* out) {
-    q.parallel_for(sycl::nd_range<1>(64 * 16, 4), [=](sycl::nd_item<1> item) SYCL_ESIMD_KERNEL {
+template<int T, bool Packed, int Pitch = 256, int Slots = T>
+SYCL_ESIMD_FUNCTION inline void down_tile(const prefill::Tile* src, const std::uint16_t* ref,
+                                          const float* x, float* out, int id) {
 #pragma clang fp contract(off)
-        const int id = item.get_global_id(0);
         const int slab = id / 16, row = id % 16;
         es::simd<float, 128> a[T];
         F sums[T][4];
@@ -77,8 +75,20 @@ inline void down(sycl::queue& q, const prefill::Tile* src, const std::uint16_t* 
 #pragma unroll
         for (int t = 0; t < T; ++t) {
             F s = (sums[t][0] + sums[t][1]) + (sums[t][2] + sums[t][3]);
-            es::block_store<float, 16>(out + (id * T + t) * 16, s);
+            if constexpr (Pitch == 256)
+                es::block_store<float, 16>(out + (id * T + t) * 16, s);
+            else {
+                U rows(row * 16, 1);
+                es::scatter<float,16>(out, (rows + (slab * Slots + t) * Pitch) * 4u, s);
+            }
         }
+}
+
+template<int T, bool Packed>
+inline void down(sycl::queue& q, const prefill::Tile* src, const std::uint16_t* ref,
+                 const float* x, float* out) {
+    q.parallel_for(sycl::nd_range<1>(64 * 16, 4), [=](sycl::nd_item<1> item) SYCL_ESIMD_KERNEL {
+        down_tile<T,Packed>(src,ref,x,out,item.get_global_id(0));
     });
 }
 }

@@ -54,9 +54,11 @@ namespace decode {
 struct VerifyExpansion {};
 // Reference for storage-only experiments. Keep the full restoration
 // separate from the direct packed reads used in the TG load trial.
-inline void prepare_layer(sycl::queue& q, int layer, bool packed_up) {
+inline void prepare_layer(sycl::queue& q, int layer, bool packed_up, bool packed_down) {
     if (!q.is_in_order()) throw std::logic_error("HC TG queue");
-    if (packed_up) prefill::expand<VerifyExpansion,true>(q, live->layer(layer), live->tg);
+    if (packed_up && packed_down) return;
+    if (packed_down) prefill::expand<VerifyExpansion,false,true>(q, live->layer(layer), live->tg);
+    else if (packed_up) prefill::expand<VerifyExpansion,true>(q, live->layer(layer), live->tg);
     else prefill::expand<VerifyExpansion>(q, live->layer(layer), live->tg);
 }
 }

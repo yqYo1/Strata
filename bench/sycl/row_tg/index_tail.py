@@ -13,6 +13,30 @@ SELECT = SOURCE/"engine/sycl/src/kernels/cuda/qsa_select.dp.cpp"
 GR = SELECT.with_name("fused_gr.dp.cpp")
 HC = HERE.parent/"row_hc"
 
+DOWN = r"""
+    static_assert(D==8192 && LR==256 && GRS_ROWS==260 && GRS_SLICES==64);
+    auto* capture=row_tg::selector::active;
+    if (capture && capture->down_layer>=0) {
+        const auto* bank=row_hc::live;
+        const int matrix=2*(capture->down_count%2);
+        if (!bank || E!=m.T || !m.xn || !m.part2 || capture->down_count/2!=capture->down_layer)
+            throw std::logic_error("HC down dispatch");
+        for (int t=0; t<E; ++t)
+            if (m.a[t].w_down!=bank->tg+matrix*row_hc::prefill::elements)
+                throw std::logic_error("HC down view");
+        auto* src=bank->layer(capture->down_layer).matrix[matrix];
+        st->parallel_for(sycl::nd_range<1>(GRS_SLICES*24,8),[=](sycl::nd_item<1>it) SYCL_ESIMD_KERNEL {
+            const int id=int(it.get_global_id(0)), sl=id/24, tile=id%24;
+            if (tile<16)
+                row_hc::decode::down_tile<E,true,GRS_ROWS,kFusedGrMaxT>(
+                    src,nullptr,m.xn,m.part2,sl*16+tile);
+            else if (tile==16) gf_down_2d<E>(m,sl,tile);
+        });
+        ++capture->down_count;
+        return;
+    }
+"""
+
 UP = r"""
     static_assert(D==8192 && LR==256);
     if constexpr (E>=1 && E<=4) {
@@ -174,7 +198,8 @@ def render(route):
         "verify.cpp": [],
         "prefill.cpp": [],
         SELECT.name: [],
-        GR.name: [("template<int E>void gp_launch_compute_pair(dpct::queue_ptr st,GrMulti m){","",UP)],
+        GR.name: [("template<int E>void gp_launch_compute_pair(dpct::queue_ptr st,GrMulti m){","",UP),
+                  ("template<int E>void gf_launch_down_2d(dpct::queue_ptr st,GrMulti m){","",DOWN)],
         "expert_source.cpp": [
             ("                } else if (d.peer != nullptr && d.peer->has(d.layers, e)) {", HIT, ""),
         ],
@@ -234,6 +259,11 @@ def render(route):
             text=text.replace(recorded,recorded+r"""
     if (const auto* tg=row_tg::selector::active) {
         const char* direct=std::getenv("STRATA_ROW_HC_UP");
+        if (const char* down=std::getenv("STRATA_ROW_HC_DOWN")) {
+            std::fprintf(stderr,"ROWHCDOWN %d %d\n",T,tg->down_count);
+            if (tg->down_count!=(T<=4 && *down=='1' ? 80 : 0))
+                throw std::logic_error("HC down coverage");
+        }
         if (direct) {
             std::fprintf(stderr,"ROWHCUP %d %d\n",T,tg->up_count);
             if (tg->up_count!=(T<=4 && *direct=='1' ? 80 : 0))
