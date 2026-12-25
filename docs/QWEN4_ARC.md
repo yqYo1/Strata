@@ -50825,3 +50825,41 @@ both singles and canonical. All arms remain cold diagnostics,
 one sample per task. Require same output, acceptance and PP
 route, inspect process CPU and PP separately. Keep earlier
 session, repeated timing and capacity requirements.
+
+### All-width HC diagnostic, December 26 JST
+
+Build 7698c415af774ca18c9781bfbb0eac856f52049d, products and HTTP runner
+d237dc634413d1d752170eeb112a5774ea727a86, /tmp/strata-row-tail-u8eil8lp/strata
+169071744 bytes SHA256 3a5af19bf69cf26543b7e251ad34500a6abf75586078d3b848cf441df770f3df. Same units as HC
+storage. Second field 0 narrow, 1 extend down, 2 extend up,
+3 extend both, 4 canonical. Both singles reduced TG wall
+on both tasks before combining. All ten checks passed with
+matching hashes and counts. Each extension captured exactly
+80 calls in each additional width. 2018 slots, admission
+free 1529 vs canonical 1261 MiB.
+
+```
+summary 0 17188.3 32109.7 17.265973 49.338206 17.289991 190.536133 1906.471 64.622
+ja 0 17147.2 34197.8 17.22033 51.386732 17.24265 202.846738 1911.041 65.677
+summary 1 17280.7 31249.6 17.354551 48.571695 17.39317 185.19826 1896.277 66.401
+ja 1 17220.4 32875.9 17.295725 50.140306 17.310435 195.021894 1902.917 68.318
+summary 2 17221.4 30999.7 17.300281 48.263294 17.262473 184.02207 1902.807 66.936
+ja 2 17224.4 33177.3 17.298894 50.444809 17.297774 196.655233 1902.476 67.697
+summary 3 17130.3 29939.1 17.211133 47.112057 17.239747 177.186034 1912.926 69.307
+ja 3 17259.2 31786.2 17.335386 49.089986 17.316609 188.564097 1898.64 70.66
+summary 4 17175.7 30499.1 17.250496 47.716469 17.184603 180.987305 1907.87 68.035
+ja 4 17092.6 32622.2 17.171112 49.759453 17.103774 193.423159 1917.145 68.849
+```
+
+Both beat canonical TG but Japanese PP took 166.6 ms more.
+Retain u8eil8lp for fresh 4,3,3,4 cold repetitions (summary
+then Japanese per arm). Same HTTP checks and outputs, stop
+at first failure. Require TG wins in both adjacent pairs per
+task, mean PP wall no higher and report each PP difference.
+No adoption from these repeats. If mean PP rises, separate
+PP restoration cost from TG before any promotion. Next
+capacity diagnostic on this generation only after review.
+
+Idle Q4_K_M 810d636a28 rstan-to-pystan reward 0 in 1677.597 s,
+37 requests, 765974 input, 740105 reused, 25869 read in
+123.9376 s, 28500 generated in 497.2676 s, 17706/21992 accepted.
