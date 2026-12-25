@@ -49576,3 +49576,33 @@ Retired all nine _kubidbm products (173328862 bytes) under
 lock after matching 4ceea45d34 source, original recipe, rendered
 files and hashes. Keep 2g78elmy and dependent 7fztcr0e for
 the automatic deferral comparison.
+
+##### Decode transfer deferral by completed windows
+
+The preceding short screen exposed a 202–268 ms TG penalty for
+roughly 1.14 GB of extra expert uploads. Test one change to mode 6.
+Mode 8 waits for 64 completed verification windows instead of 16,
+beyond the observed short responses, without using future output
+length, vocabulary or task. It keeps the same reservation, transfer
+and release. Mode 0 disables extra placement. No selector override.
+Independent local experiment, same four-unit G25 rebuild and
+verified bridge dependencies. Keep the new build through replay,
+short turns and long controls, then review for retirement.
+
+Use the preceding 1M Unbound row-v1 NVFP4 20480, 2018 slots,
+W16384 GDN2 QSA5 BCS2, DFlash2 auto exchange, cache 2 setup.
+First run direct audited replay 0/6/8 with 256 generated to cross
+both thresholds. Require original 128-ID prefix, identical full
+IDs, state and draft totals across arms, active hits after admission,
+STOP and restored reference agreement. Compare short_time in fresh
+processes 0/6/8/8/6/0 with identical signatures and no uploads in
+8 through 64 windows. Require lower TG than 6 both orders on turns
+2 and 3 and no repeated >1% PP or TG loss vs 0 per turn. Report PP
+vs 6 independently and hold any unresolved regression. Independently
+screen clean HTTP summary and Japanese each 0/6/8/8/6/0 with
+32769 cold input and prior output gates. Require faster TG and
+client vs 0 both orders, mean PP within 1% or better and no
+consistent regression vs 6. Retain individual process CPU and wall
+samples. Repeat ambiguous pairs under a separate plan. Stop on
+fault, guard or correctness failure. No adoption pending separation,
+combined Pi session, context and quality gates.

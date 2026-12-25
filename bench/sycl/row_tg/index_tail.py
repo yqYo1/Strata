@@ -27,7 +27,7 @@ START = r'''
             row_tg::Tail extra_cache;
             const char* tail_mode = std::getenv("STRATA_ROW_TG_TAIL");
             if (!tail_mode || !*tail_mode || tail_mode[1] ||
-                *tail_mode<'0' || *tail_mode>'7' ||
+                *tail_mode<'0' || *tail_mode>'8' ||
                 (*tail_mode>='6' && (o.adapt_async || ajob || sycl_mirror_adapt())) ||
                 !row_policy.automatic || !row_engine::active() || multi_gpu || piped ||
                 srcp!=&arena_src || !d_res || host_res.size()!=40*256 ||
@@ -41,6 +41,8 @@ START = r'''
             const int tail_end = short_test ? 32848 : row_tg::Tail::cutoff;
             namespace tg_copy = strata::sycl_backend::native_copy;
             std::unique_ptr<tg_copy::NativeCopyList> transfers;
+            // Count completed verification windows independently for each request.
+            const int tail_warmup = *tail_mode=='8' ? 64 : 16;
             const bool incremental = *tail_mode>='2' && *tail_mode<='4';
             long long fill_us = 0, clear_us = 0;
             auto release_tail = [&] {
@@ -55,11 +57,10 @@ START = r'''
 
 WINDOW = r'''
                 // Called after prior swaps land, before verification starts.
-                // Allow the first 16 windows to complete without a cold upload.
                 ++extra_cache.windows;
                 const bool covered = row_tg::Tail::covers(p,T,tail_end);
                 if (!covered && extra_cache.filled) release_tail();
-                if (covered && extra_cache.windows==17 && *tail_mode!='0') {
+                if (covered && extra_cache.windows==tail_warmup+1 && *tail_mode!='0') {
                     const auto start = Clock::now();
                     if (!ver.wait_commit(err)) throw std::runtime_error(err);
                     extra_cache.prepare(ss,arena_src,profile,strata::kernels::cpu::expert_layout(),

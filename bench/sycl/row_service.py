@@ -33,8 +33,8 @@ TAIL_MODE = os.environ.get("STRATA_ROW_TG_TAIL")
 GRAPH_MEMORY = os.environ.get("STRATA_ROW_GRAPH_MEMORY")
 SHORT_SPLIT = os.environ.get("STRATA_ROW_SHORT_SPLIT")
 TG_SELECT = os.environ.get("STRATA_ROW_TG_SELECT")
-TAIL_REV = "4ceea45d3475293e636e5c4b516b0bbe79177189"
-TAIL_PRODUCTS = {"expert_source.cpp":[193118,"7a01a1f86c270dc105d832945e3656181fe39c3b2dcb650b9562afc348f0c3c3"],"expert_source.o":[477888,"03fbe80f6febaf213cc1e4848ab1e0f7ef48d02c7b97bcb3ef6be26c7a01b7fc"],"generate.cpp":[1028866,"63418123b351b1b5b421b33bb492204e5c3bd032ddfb28206f717356ec784dbe"],"generate.o":[2445176,"2b6059603b1b5ea7d891fff8987e8eab4bb1226a5bf48a04467b09132beebac7"],"qsa_select.dp.cpp":[123635,"fec27873935f5a30723701bdb8fca8f3472751aa14e0295e241e6336a1febbe1"],"qsa_select.dp.o":[373592,"f5c083d629bfba296ece957010631437151286b6963326cdc82ea501f1602ca8"],"strata":[167455648,"62dbb1138bde85cb8ee581efb1b625ab453810d90edd05bc423ebd3d7f3edf53"],"verify.cpp":[280003,"cdbbd43f2a63f537bf3a599822c67536abc7cc9b33ff8146ff5a7a7ae760fb2b"],"verify.o":[950936,"6537edb7624b6dcecd01a456cb455eef5ec3e2e6d9ba51b46261317b4fe2ad3d"]}
+TAIL_REV = None
+TAIL_PRODUCTS = {}
 SHORT_BCS = bool(BCS and ARENA in ("short_time","short_dist"))
 TEACHER = os.environ.get("STRATA_ROW_SHORT_TEACHER")
 BCS_REV = "4ee4f7986a97a659bc4e5311e46658146e28fef3"
@@ -96,7 +96,7 @@ def verify():
         check(TAIL and TAIL_MODE=="6" and ARENA in ("long","replay","short_time")
               and TG_SELECT in ("0","1","2","3"),"TG graph scope")
     if TAIL is not None or TAIL_MODE is not None:
-        check(TAIL and TAIL_REV and TAIL_PRODUCTS and BCS and not QK and not TC and TAIL_MODE in ("0","1","2","3","4","5","6","7") and
+        check(TAIL and TAIL_REV and TAIL_PRODUCTS and BCS and not QK and not TC and TAIL_MODE in ("0","1","2","3","4","5","6","7","8") and
               ((ARENA=="replay" and REPLAY_WIDTH=="16384") or
                (ARENA=="short_time" and REPLAY_WIDTH=="16384" and TAIL_MODE not in ("2","7")) or
                ((ARENA=="long" or (ARENA=="coding" and TAIL_MODE in ("0","1") and
@@ -379,7 +379,10 @@ def tail_report(data, label):
     mode,windows,active,size,hits,end,fill,clear = map(int,report.split())
     print("index tail",label,report,flush=True)
     check(str(mode)==TAIL_MODE and end==(32848 if mode in (2,7) else 130048),"tail mode")
-    if not mode or windows<=16 or (mode in (2,7) and label=="continuation"):
+    warmup = 64 if mode==8 else 16
+    if mode==8 and label in ("initial","long"):
+        check(windows>warmup,"deferred placement not reached")
+    if not mode or windows<=warmup or (mode in (2,7) and label=="continuation"):
         check(not any((active,size,hits,fill,clear,sent)), "tail disabled")
         return
     if mode in (2,3,4):
@@ -392,7 +395,7 @@ def tail_report(data, label):
     check(sent==600,"eager placement")
     check(600*1677312<=size<=600*1939456 and hits>0 and fill>0 and clear>0,
           "extra experts unused")
-    check((0<active<windows-16 if mode==7 else active==windows-16), "index handoff")
+    check((0<active<windows-16 if mode==7 else active==windows-warmup), "index handoff")
 
 
 def turn(session, label, ids, limit, resume, stop=None, bridge=False):
@@ -575,7 +578,11 @@ def turn(session, label, ids, limit, resume, stop=None, bridge=False):
     fields = dict(entry.split(b"=",1) for entry in row.split()[1:])
     state = tuple(fields[k] for k in (b"gdn",b"ple",b"tail",b"pooled",b"kv",b"ple_prev"))
     print(label,"target",b" ".join(state),flush=True)
-    if TAIL and label=="initial":
+    if TAIL and label=="initial" and limit==256:
+        check(hashlib.sha256(",".join(map(str,out[:128])).encode()).hexdigest()==
+              "e44d41050f9972d447ad548c4aab94026878859cee40218f742f72e70e2b139b",
+              "original initial prefix")
+    elif TAIL and label=="initial":
         sha=hashlib.sha256(",".join(map(str,out)).encode()).hexdigest()
         check(sha=="e44d41050f9972d447ad548c4aab94026878859cee40218f742f72e70e2b139b"
               and b" ".join(state)==b"6f122b8c1a897d4b dabdf1d8af8f8734 54ae5c1ddad0dbee 2b74bc8d49f2bb33 77caa0664e514017 14520,4716",
@@ -1428,7 +1435,7 @@ def exercise(paths, baseline, initial, root, fingerprint=None,screen=None,bridge
                 check(frame.count(b"STATE_HASH L=4098 ")==int(fingerprint),"smoke hash")
             else:
                 if initial is not None:
-                    out, _ = turn(session,"initial",initial,128,0)
+                    out, _ = turn(session,"initial",initial,256 if TAIL_MODE in ("0","6","8") else 128,0)
                     more = initial+out+root[8193:12289 if BRIDGE else 16385]
                     turn(session,"continuation",more,512,len(initial)+len(out)-1,"decode")
                     tail=root[1:16385] if REPLAY_WIDTH=="16384" else []
