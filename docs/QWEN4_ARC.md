@@ -50803,3 +50803,7 @@ this generation before the next changed-kernel build.
 Idle Q4_K_M 810d636a28 reshard-c4-data reward 1 in 1428.177 s,
 36 requests, 1489499 input, 1465052 reused, 24447 read in
 118.4559 s, 57593 generated in 1032.0539 s, 33821/42289 accepted.
+
+Retired esiwtw_q at ed3a84c64f after matching generated source,
+recipe and all 13 products (179448434 bytes) with no active
+consumer. Keep bridge and observer for wide-path testing.
