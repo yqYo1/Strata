@@ -32,6 +32,7 @@ TAIL = os.environ.get("STRATA_ROW_TAIL_DIR")
 TAIL_MODE = os.environ.get("STRATA_ROW_TG_TAIL")
 GRAPH_MEMORY = os.environ.get("STRATA_ROW_GRAPH_MEMORY")
 SHORT_SPLIT = os.environ.get("STRATA_ROW_SHORT_SPLIT")
+SHORT_ROUTES = os.environ.get("STRATA_ROW_SHORT_ROUTES")
 TG_SELECT = os.environ.get("STRATA_ROW_TG_SELECT")
 TAIL_REV = None
 TAIL_PRODUCTS = {}
@@ -84,6 +85,10 @@ CONTROL_PRODUCTS = {**ARENA_PRODUCTS,
 
 
 def verify():
+    if SHORT_ROUTES is not None:
+        check(SHORT_ROUTES=="1" and TAIL and TAIL_MODE in ("0","6","8") and
+              ARENA=="short_time" and not (SHORT_SPLIT or GRAPH_MEMORY or TG_SELECT),
+              "short placement diagnostic scope")
     if SHORT_SPLIT is not None:
         check(SHORT_SPLIT in ("1","2") and not GRAPH_MEMORY and TAIL and TAIL_MODE=="6"
               and ARENA=="short_time" and TG_SELECT in (None,"0","1"),"split timing scope")
@@ -792,6 +797,29 @@ def graph_memory(session, initial):
     check(graphs=={(t,m) for m in expected for t in range(1,9)},"graph coverage")
 
 
+def short_pp_routes(log, limit, windows):
+    from row_pp.residency import stride
+    routes = re.findall(rb"^Q4 routes (.+)$",log,re.M)
+    check(len(routes)==40*(8+windows),"PP and TG route coverage")
+    ids, placement = hashlib.sha256(), hashlib.sha256()
+    for w in range(8):
+        jobs = entries = requested = 0
+        for layer in range(40):
+            row = routes[40*w+layer].split()
+            check(len(row)==66 and int(row[0])==layer and row[1]==b"8","PP route order")
+            codes = [int(v,16) for v in row[2:]]
+            check(all(0<=v<512 for v in codes),"unexpected PP device")
+            ids.update(bytes(v & 255 for v in codes))
+            placement.update(bytes(v >> 8 for v in codes))
+            cpu = [v for v in codes if v<256]
+            count = len(set(cpu))
+            entries += len(cpu)
+            jobs += count
+            requested += count*stride(layer)
+        print("PP routes",limit,w,entries,jobs,requested,flush=True)
+    print("PP fingerprints",limit,ids.hexdigest(),placement.hexdigest(),flush=True)
+
+
 def tail_turns(session, initial):
     ids = initial[:1551]
     resume = 0
@@ -806,6 +834,9 @@ def tail_turns(session, initial):
               (done[5]==b"stop" and 0<len(out)<=limit), "tail turn length")
         check(not re.search(rb"^ROW(SWEEP|UPLOAD|PPARENA) ",log,re.M), "unexpected sweep")
         tail_report(log, str(limit))
+        if SHORT_ROUTES and resume:
+            check(len(ids)-resume==65,"expected 64 PP rows and one decode input")
+            short_pp_routes(log,limit,int(re.search(rb"^ROWTAIL [068] ([0-9]+) ",log,re.M)[1]))
         clocks = re.findall(rb"^ROWPROCESS (pp|refill|gap|tg) (\d+) (\d+) (\d+) \d+ \d+$",log,re.M)
         check([v[0] for v in clocks]==[b"pp",b"refill",b"gap",b"tg"] and
               abs(sum(int(v[1]) for v in clocks[:2])/1000-float(done[3]))<1 and
@@ -1366,6 +1397,8 @@ def exercise(paths, baseline, initial, root, fingerprint=None,screen=None,bridge
                 os.environ["STRATA_ROW_EXTENT"]]
     if SHORT_SPLIT:
         child.update(STRATA_SPLIT_TIMING="1",STRATA_DECODE_TIMING="1")
+    if SHORT_ROUTES:
+        child["STRATA_QWEN4_DECODE_ROUTES"]="1"
     if fingerprint is False:
         del child["STRATA_STATE_HASH"], child["STRATA_STATE_HASH_GDN"]
     verify()

@@ -49606,3 +49606,13 @@ consistent regression vs 6. Retain individual process CPU and wall
 samples. Repeat ambiguous pairs under a separate plan. Stop on
 fault, guard or correctness failure. No adoption pending separation,
 combined Pi session, context and quality gates.
+
+Before short timing add one diagnostic 0/6/8 pass with
+STRATA_ROW_SHORT_ROUTES=1. Use the existing G25 expert_source
+placement log for the first eight width-8 windows per continuation.
+Compare router IDs separately from device assignments, CPU entries,
+distinct jobs and requested weight bytes by window. Require same
+short PP routing and placement in 0 and 8. A difference vs 6 may
+explain work differences, not elapsed time. Exclude instrumented
+timings. Independent controller based on local G25 source, the
+existing native_trace route encoding and row_pp/residency stride.
