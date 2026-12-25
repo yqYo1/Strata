@@ -50634,3 +50634,34 @@ be619e485f and d7961f840b. Each interval is the median of
 four batch wall times divided by 32 sweeps. Preserve these
 prototypes for testing Q8 residency with independent PP and
 TG loads. No production behavior change at this boundary.
+
+### HC storage in the Unbound row-v1 model
+
+Capacity and correctness prerequisite for direct packed HC
+reads. G25 native dense keeps its existing handling. A private
+serial trial skips the 160 canonical matrices via WeightTable,
+loads the original Q8_0 tensors into one 16-row SoA bank and
+binds local BF16 views to existing kernels. No second resident
+BF16 copy. Independent PP and TG addresses and kernel types.
+Each queue is in order. Only one active request, one group.
+Lifetime covers graph replay. Keep injection and head unchanged.
+PP restores once per layer per macro window. TG currently
+restores each layer every window. Expect a large TG expense
+from the extra reads and stores. No speed eligibility claim.
+Limit to known cold row-v1 HTTP entrypoint pending other
+cache and worker tests. The 640 MiB arena saving less 340 MiB
+source and two 16 MiB destinations predicts 268 MiB net before
+allocator overhead. No claim about driver memory or slots.
+
+Build with committed index_tail replay W16384 recipe, rebuilding
+generate, verify, prefill and previous graph trial units, then
+pin products. Run one cold summary HTTP per arm HC_BANK 0,1
+and Japanese 0,1 in that order with the prior 73c9c3ab18
+1M settings (TG selector 1, tail 6, 2018 slots fixed).
+Require exact arena difference, bank sizes, two layer windows,
+separate PP T3, all eight serial TG captures, all prior output,
+acceptance and safety checks. Stop at first failure. Only use
+as a correctness gate and cost diagnostic. Review generation
+before the next direct packed load trial. Local implementation
+based on the pinned Niko G25 sources and the tested row_hc
+loader geometry. No advisor code incorporated.

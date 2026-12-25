@@ -1,0 +1,78 @@
+"""Bind the compact HC bank only in the serial G25 row-v1 trial."""
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+
+START = r'''
+    const char* hc_mode = std::getenv("STRATA_ROW_HC_BANK");
+    const bool hc_bank = hc_mode && std::string(hc_mode)=="1";
+    if (hc_mode && ((!hc_bank && std::string(hc_mode)!="0") ||
+            !o.serve || o.batch || !o.layer_split.empty() || o.peer_device>=0 ||
+            o.remote_expert_opt || o.keep_canonical || o.no_fused_gr || !native_pack ||
+            o.max_context!=1048576 || !row_engine::active() ||
+            o.native_dense_gguf.size()!=1 || o.draft!="dflash2" ||
+            !std::getenv("STRATA_ROW_TG_SELECT") || std::getenv("STRATA_HC_Q8")))
+        throw std::runtime_error("unsupported HC storage configuration");
+    row_hc::Owner hc_owner(dpct::get_in_order_queue());
+    uint64_t hc_original=0;
+    if (hc_mode && !strata::core::WeightTable::pool_bytes(o.pack,hc_original,err,&skip))
+        throw std::runtime_error(err);
+    if (hc_bank) row_hc::Owner::skip(skip);
+'''
+
+LOAD = r'''
+    if (hc_mode) {
+        if (hc_original != pool_bytes + (hc_bank ? (640ull<<20) : 0ull))
+            throw std::runtime_error("HC canonical accounting");
+        if (hc_bank) hc_owner.load(o.native_dense_gguf.front(),wt);
+        std::fprintf(stderr,"ROWHCPOOL %llu %llu\n",
+            (unsigned long long)hc_original,(unsigned long long)pool_bytes);
+    }
+'''
+
+VERIFY = r'''
+        row_hc::Views hc_views[2];
+        if (row_hc::live) {
+            const bool tg = row_tg::selector::active != nullptr;
+            if (grp!=0 || tb!=0 || te!=T || batch_rec_ || split_ || lb_!=0 || le_!=40)
+                throw std::logic_error("HC storage requires one serial group");
+            if (tg) row_hc::decode::prepare_layer(*cs,l);
+            else row_hc::prefill::prepare_layer(*cs,l);
+            if (l==0) std::fprintf(stderr,"ROWHCVERIFY %d %d\n",T,int(tg));
+            for (int h=0;h<2;++h)
+                hc_views[h].bind(wd[h],wu[h],tg ? row_hc::live->tg : row_hc::live->pp,h);
+        }
+'''
+
+
+def render(name, text):
+    def before(marker, code):
+        nonlocal text
+        if text.count(marker)!=1:
+            raise ValueError((name,marker))
+        text=text.replace(marker,code+marker)
+
+    if name=="generate.cpp":
+        before("    const std::set<std::string> skip_base = skip;", START)
+        before('    strata::uc_probe("native-dense");',LOAD)
+        return f'#include "{HERE}/owner.hpp"\n'+text
+    if name=="verify.cpp":
+        before("        // the previous layer's FFN write, folded into this layer's first read", VERIFY)
+    elif name=="prefill.cpp":
+        before('                workload_trace::Scope layer_trace("prefill.lm_layer", cs, W_mw);',
+               '''                if (row_hc::live) {
+                    row_hc::prefill::prepare_layer(*m.cs,l);
+                    if (l==0) std::fprintf(stderr,"ROWHCLM %lld\\n",(long long)W_mw);
+                }
+''')
+        before('                // ---- the hyper-connection read of this half',
+               '                if (row_hc::live && half==0) row_hc::prefill::prepare_layer(*m.cs,l);\n')
+        marker='if (!wn || !wd || !wu || !wi) return false;'
+        if text.count(marker)!=2:
+            raise ValueError("HC readers")
+        text=text.replace(marker, marker+'''
+                row_hc::Views hc_views;
+                if (row_hc::live) hc_views.bind(wd,wu,row_hc::live->pp,half);''')
+    else:
+        return text
+    return f'#include "{HERE}/storage.hpp"\n'+text

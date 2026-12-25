@@ -16,6 +16,7 @@ struct Layer {
     const Tile* matrix[4];
 };
 
+template<class Phase = void>
 inline void expand(sycl::queue& queue, Layer layer, std::uint16_t* dst) {
     queue.parallel_for(sycl::range<1>(4 * elements / 32), [=](sycl::id<1> id) {
         const int g = id[0];

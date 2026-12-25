@@ -133,6 +133,7 @@ HIT = r'''                } else if (row_tg::Tail::live && d.layers>=0 && d.laye
 
 
 def render(route):
+    from row_hc import render as hc
     sources = {path.name: (path,text) for path,text in route.sources().items()}
     sources[SELECT.name] = SELECT, SELECT.read_text()
     result = {}
@@ -145,6 +146,7 @@ def render(route):
              "\n            if (observe_reach) reach_report.print();"),
         ],
         "verify.cpp": [],
+        "prefill.cpp": [],
         SELECT.name: [],
         "expert_source.cpp": [
             ("                } else if (d.peer != nullptr && d.peer->has(d.layers, e)) {", HIT, ""),
@@ -233,14 +235,16 @@ def render(route):
             text = '#include "' + str(HERE/"reach.hpp") + '"\n' + text
         if name != "expert_source.cpp":
             text = '#include "' + str(HERE/"selector.hpp") + '"\n' + text
-        result[path] = text
+        result[path] = hc.render(name,text)
     return result
 
 
 def guard(service, rev):
     check(digest(SELECT)=="247bd9f9113d90b30d1067bc24480acf4bc7fddad49f77b1b0e4e7a47e1c7157",
           "G25 selector")
-    for path in (HERE/"tail.hpp", HERE/"reach.hpp", HERE/"selector.hpp", HERE/"index_tail.py",
+    hc = HERE.parent/"row_hc"
+    for path in (hc/"render.py",hc/"prefill.hpp",hc/"storage.hpp",hc/"owner.hpp",
+                 HERE/"tail.hpp", HERE/"reach.hpp", HERE/"selector.hpp", HERE/"index_tail.py",
                  service.ROOT/"include/strata/sycl/native_copy_list.hpp",
                  service.ROOT/"include/strata/sycl/checked_cleanup.hpp"):
         rel = str(path.relative_to(service.ROOT))
