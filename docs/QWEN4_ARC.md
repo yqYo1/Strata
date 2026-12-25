@@ -49159,3 +49159,300 @@ post-capture memory check. Before promotion also check Pi, physical
 context and repeated cache histories. The exposed wait in PR 560
 is not a measurement of selector bandwidth. The measured gain
 leaves most of the target gap open.
+
+##### Serial graph memory and short histories
+
+Use the same pinned 4ceea45d34 binary and 1M row-v1 settings
+as the confirmation. Recheck all rendered sources and objects.
+Use the fork's client_resources.py Xe fdinfo reader against
+the owned process on 0000:05:00.0, with PID, SID, start ticks
+and single client identity checks. Compare shared then split
+scan in separate fresh processes. Read total, resident and shared
+client bytes at ready, after 32769 summary and 128 generated,
+and after each of two cached 1..8 PP width sweeps. Each step
+appends the previous output and width new prompt IDs and emits
+one token. Require exact signatures across arms, expected cache
+positions, no short layer sweep, all 8 shared or 16 split graph
+slots, no new capture on repeat, no device fault and >=1152 MiB
+at admission. Hold on resident growth >64 MiB split vs shared
+after subtracting readiness, or >16 MiB repeat growth. These
+diagnostic limits leave margin against the 75 MiB admission
+surplus. Client bytes do not establish device free memory or
+peak allocation. Stop on failed guard.
+
+Then use independent shared, split scan, split scan, shared
+short_time workers with the three original short-turn signatures
+in Decode index tail short-turn results. Keep tail 6 throughout.
+No memory sampling. Require same tokens, acceptance, cache and
+clocks, record PP and TG separately by turn. Hold if either phase
+slows in both pairs by more than 1% on any turn. First turn
+includes initial capture and has only one generated token.
+This is a regression screen, never a sustained TG result.
+
+Also record native process RSS at the same four boundaries using
+the verified snapshot. This is diagnostic, with no change to
+the residency criteria. The measured graph set covers the
+verifier only. DFlash2 and commit can retain additional graphs.
+
+At bcdf1a9a36963f817c0199ccefa571e12d3acf54 both memory arms admitted at
+1227 MiB. All 17 replies, draft counts and reuse positions
+matched. First reply 128 tokens, 78/151, SHA256
+72646869cfb1757b230a795b94bb4abf9716b9f79983809a861bd6183a9b53f9.
+Shared captured all eight widths in the first request.
+Split captured PP 4 and TG 1..8, then the other seven PP
+widths. No recapture on repeat. RSS in bytes, Xe counters
+in order client ID, total, resident, shared bytes.
+
+    GRAPH_ARM n
+    graph rss ready 14629990400
+    graph bytes ready 139851 9131683840 9131683840 0
+    graph rss 0 15104446464
+    graph bytes 0 139851 9178697728 9178697728 0
+    graph rss 8 15105757184
+    graph bytes 8 139851 9178697728 9178697728 0
+    graph rss 16 15105757184
+    graph bytes 16 139851 9178763264 9178763264 0
+    GRAPH_ARM 1
+    graph rss ready 14510673920
+    graph bytes ready 139855 9131683840 9131683840 0
+    graph rss 0 15113269248
+    graph bytes 0 139855 9181257728 9181257728 0
+    graph rss 8 15169761280
+    graph bytes 8 139855 9195376640 9195376640 0
+    graph rss 16 15170940928
+    graph bytes 16 139855 9195442176 9195442176 0
+
+After readiness adjustment the split increment at full coverage
+was 16678912 bytes (15.90625 MiB), another 65536 bytes per arm
+on repeat. Memory screen passed. RSS baselines differ, so avoid
+assigning RSS growth solely to graphs.
+
+Short turns at the same revision, 1227 MiB on all four.
+Signatures, positions, offered and accepted drafts match the
+three original rows under Decode index tail short-turn results.
+Same timing columns there. Detailed tail rows include load and
+clear microseconds as their last two fields.
+
+    GRAPH_ARM n
+    index tail 128 b'6 1 0 0 0 130048 0 0'
+    turn timing 128 16646.9 48.3 98581663 2 10 256141
+    index tail 256 b'6 25 9 1144537088 378 130048 182461 1796'
+    turn timing 256 772.0 1246.9 4549626 3 13 6562873
+    index tail 512 b'6 31 15 1145847808 415 130048 181935 1789'
+    turn timing 512 668.3 1749.0 3978113 3 11 9331530
+    GRAPH_ARM 1
+    index tail 128 b'6 1 0 0 0 130048 0 0'
+    turn timing 128 16757.3 43.3 99185889 1 13 254651
+    index tail 256 b'6 25 9 1144537088 378 130048 185132 1791'
+    turn timing 256 659.0 1310.3 3918570 2 10 6888012
+    index tail 512 b'6 31 15 1145847808 415 130048 184755 1792'
+    turn timing 512 739.3 1633.8 4374553 4 10 8871136
+    GRAPH_ARM 1
+    index tail 128 b'6 1 0 0 0 130048 0 0'
+    turn timing 128 16611.4 84.2 98480231 3 13 405938
+    index tail 256 b'6 25 9 1144537088 378 130048 185185 1792'
+    turn timing 256 743.3 1264.8 4296552 2 11 6635382
+    index tail 512 b'6 31 15 1145847808 415 130048 184912 1787'
+    turn timing 512 764.3 1602.8 4547203 3 11 8664448
+    GRAPH_ARM n
+    index tail 128 b'6 1 0 0 0 130048 0 0'
+    turn timing 128 16766.4 44.7 99376242 3 12 263998
+    index tail 256 b'6 25 9 1144537088 378 130048 222398 1788'
+    turn timing 256 661.2 1342.3 3930462 3 11 6865530
+    index tail 512 b'6 31 15 1145847808 415 130048 181936 1785'
+    turn timing 512 672.5 1703.3 4004969 2 11 9256782
+
+Hold split scan. Third turn PP lost 71.0 and 91.8 ms despite TG
+improving 115.2 and 100.5 ms. Second turn PP moved in opposite
+directions. Both split processes reused PP width 8. No causal
+assignment. Loading over 1.14 GB to serve only 9 or 15 active
+windows still costs at least 181 ms even after reservation.
+Ordinary path-tracing-reverse reward 0 after AgentTimeoutError,
+1868.178581 s, 38 requests, 2791086/2861438 reused, 70352 read
+in 210317.3 ms, 98804 generated in 1609123.2 ms, 63534/75082.
+28/49 including the prior quarantined score.
+
+##### Short PP attribution
+
+Use the same short fixture and executable with split and decode
+timing enabled, shared/0/1/1/0/shared. Stop on runtime, signature,
+window coverage or accounting failure. Require 194/8/8 PP windows
+and 1/25/31 TG windows. Difference cumulative verifier totals
+then subtract decode per request. Bound rounding by 0.0005 ms
+per cumulative window on both sides plus 0.005 ms per TG window.
+Compare wait and service deltas separately for 0/shared and 1/0
+and 1/shared. Treat host staging as overlapping. Record PP CPU,
+switches and residual. Attribute a repeat loss only if the same
+interval accounts for most of it in both directions. No speed
+credit. If mixed, keep the failure and isolate by request history
+or remove the extra work on short requests before new speed tests.
+
+Stopped the 34c2521168 diagnostic after shared, 0 and 1.
+The split scan third reply still had 60 identical tokens and
+29 accepts but 63 offers vs 66, 31 windows each. Tail bytes
+1145585664 vs 1145847808. No reverse block and no speed
+conclusion. Third-turn PP was +203.602 ms vs shared, of
+which +148.576 in service and +47.119 in notification wait.
+The altered offer count occurs after that PP. The common cause
+is unknown. Data by turn, PP wall/user/system us, voluntary
+and involuntary switches, cumulative windows and per-window
+wait/service/staging/commit ms, TG windows and per-window
+wait/service/staging, calculated PP wait/service/staging,
+residual and per-component rounding bound in ms.
+
+    GRAPH_ARM n
+    short split 0 16912002 100107432 125656 329 9371 195 22.125 61.192 0.059 0.119 1 12.37 11.97 0.03 4302.005 11920.47 11.475 689.527 0.1025
+    short split 1 657619 3908397 11847 0 395 228 21.196 56.968 0.057 0.149 25 13.90 23.77 0.04 170.813 462.014 0.491 24.792 0.3365
+    short split 2 674962 4009607 5316 0 393 267 20.340 53.461 0.055 0.176 31 13.87 25.91 0.04 168.122 482.173 0.449 24.667 0.4025
+    GRAPH_ARM 0
+    short split 0 16774887 99180765 262867 323 9398 195 21.519 61.118 0.059 0.137 1 12.40 11.79 0.03 4183.805 11906.22 11.475 684.862 0.1025
+    short split 1 661312 3924234 7136 1 426 228 20.564 56.784 0.056 0.162 25 12.92 22.53 0.04 169.387 465.492 0.263 26.433 0.3365
+    short split 2 677234 4013736 13355 1 403 267 19.847 53.420 0.054 0.189 31 14.31 26.80 0.04 166.947 485.588 0.41 24.699 0.4025
+    GRAPH_ARM 1
+    short split 0 16669700 98568767 225838 322 9435 195 21.570 60.617 0.060 0.123 1 12.40 11.44 0.03 4193.75 11808.875 11.67 667.075 0.1025
+    short split 1 657097 3909420 5928 1 429 228 20.557 56.301 0.057 0.156 25 12.40 22.18 0.03 170.846 461.813 0.546 24.438 0.3365
+    short split 2 878564 5024170 15131 1 559 267 20.001 53.391 0.056 0.191 31 14.13 25.42 0.04 215.241 630.749 0.716 32.574 0.4025
+
+##### Short proposal divergence check
+
+Use the same fixed executable with checksum payload publication,
+window policy reporting and layer hashes added to the diagnostic.
+Compare shared,0,1,1,0,shared. Require 267 x 40 consecutive
+layer records and original tokens, accepted and committed counts,
+positions and runtime guards. Treat offered widths as observations
+here. Compare activation, expert-ID and weight hashes per window
+up to the first differing width. Ignore CPU output scratch with
+potentially stale GPU hit rows. Inspect any first differing
+window and stop on different committed IDs or runtime failure.
+No clean comparison from these runs or retroactive acceptance
+of the prior failed gate. Temporary layer files only for in-run
+reduction. Persist compact digests and first divergence.
+
+All six a33c87a5ef checks passed with all three original
+signatures, 1227 MiB free and the same policy sequence. Each
+process covered 10680 layers. The 267 newline-terminated
+layer inputs records match across all arms, SHA256
+a42e60e08fc63b35eac8395003dfd4bc6f2e4fcf415b34422953eee01bf077b8.
+No first differing layer observed. Third-turn accept/offer
+sequence in all six
+
+    policy 512 0/0 0/1 0/3 0/2 1/1 4/4 3/6 1/6 0/2 0/1 0/1 0/1 1/1 1/2 1/2 1/2 1/4 1/2 1/4 1/2 1/2 1/1 1/2 1/2 1/2 1/1 1/2 1/2 2/2 1/2 1/1
+
+Diagnostics only. Third PP wall/user/system us and switches,
+cumulative and TG counters, derived PP fields as above
+
+    short split 2 936992 5554932 10582 2 490 267 20.406 72.159 0.053 0.163 31 13.93 34.09 0.04 213.752 694.931 0.371 28.309 0.4025
+    short split 2 837435 4986647 10319 1 379 267 20.383 71.728 0.052 0.173 31 13.87 34.72 0.04 168.431 644.684 0.332 24.32 0.4025
+    short split 2 984614 5845224 13913 1 456 267 20.561 72.241 0.052 0.253 31 13.99 34.46 0.04 242.561 709.003 0.332 33.05 0.4025
+    short split 2 932585 5510078 12309 1 503 267 20.410 71.628 0.053 0.184 31 13.41 35.37 0.04 204.72 701.802 0.371 26.063 0.4025
+    short split 2 945073 5551410 19185 1 707 267 20.386 72.007 0.054 0.156 31 13.24 34.06 0.04 206.09 707.717 0.638 31.266 0.4025
+    short split 2 930365 5515910 9777 1 519 267 20.889 76.776 0.053 0.180 31 13.19 33.80 0.03 203.773 698.62 0.681 27.972 0.4025
+
+These checks add expensive reads and do not exclude a timing
+issue. The original proposal difference remains open. The two
+directions do not identify a consistent split-only cost.
+
+##### Short eager reservation isolation
+
+Close the hash experiment. Test shared with tail disabled vs
+reservation 6 in order 0,6,6,0 using the same executable, cold
+short_time and two continuations. This is the alternative of
+deferring transfer beyond the observed 31 windows. No selector,
+layer checksums or split timing. Hold on any signature, draft,
+runtime or admission failure. Compare TG and PP pairs separately
+per turn. Require both TG pairs better without transfer on turns
+2 and 3 for a short-request deferral candidate. The one-token
+first turn never loads a tail. Timing is diagnostic for deciding
+a later automatic policy, with no fixed task configuration or
+default change. Retire _kubidbm after this screen and keep
+2g78elmy with 7fztcr0e for the next build.
+
+Ordinary polyglot-c-py reward 0, no exception, 442.06293 s,
+13 requests, 104332/108492 reused, 4160 read in 22141.2 ms,
+17596 generated in 337841.8 ms, 8666/10974. Score 28/50.
+
+ab88699157 stopped on final arm turn 2. Process CPU observer
+read time 3193907 ns across marks, gap 1502 us, PP 682685 us,
+refill 122 us, TG 1184911 us. Failed the 1 ms clock guard.
+The calls straddle internal phase boundaries. Scheduling during
+getrusage can move a midpoint. Exact cause unproven. Preserve
+the original failed screen. Prior completed turns in order
+
+    GRAPH_ARM 0
+    index tail 128 b'0 1 0 0 0 130048 0 0'
+    turn timing 128 16713.8 42.6 99062688 3 10 249515
+    index tail 256 b'0 25 0 0 0 130048 0 0'
+    turn timing 256 668.4 1094.5 3977294 3 10 6510165
+    index tail 512 b'0 31 0 0 0 130048 0 0'
+    turn timing 512 748.1 1482.3 4441618 2 9 8814912
+    GRAPH_ARM 6
+    index tail 128 b'6 1 0 0 0 130048 0 0'
+    turn timing 128 16589.6 42.8 98401498 3 15 253247
+    index tail 256 b'6 25 9 1144537088 378 130048 182288 1789'
+    turn timing 256 753.6 1274.1 4449311 2 9 6670523
+    index tail 512 b'6 31 15 1145847808 415 130048 181889 1788'
+    turn timing 512 675.5 1692.8 4030079 3 10 9133644
+    GRAPH_ARM 6
+    index tail 128 b'6 1 0 0 0 130048 0 0'
+    turn timing 128 16772.2 42.8 99238589 3 11 246732
+    index tail 256 b'6 25 9 1144537088 378 130048 182247 1793'
+    turn timing 256 670.2 1305.6 3975731 2 10 6880271
+    index tail 512 b'6 31 15 1145847808 415 130048 181910 1783'
+    turn timing 512 726.9 1597.6 4301084 2 10 8667666
+    GRAPH_ARM 0
+    index tail 128 b'0 1 0 0 0 130048 0 0'
+    turn timing 128 16816.2 43.8 99678813 2 9 258443
+    index tail 256 b'0 25 0 0 0 130048 0 0'
+
+Repeat the full 0,6,6,0 short isolation once with the same
+plan, same guards including 1 ms, independent processes.
+No pooling across attempts. Stop on first failure.
+
+5d985f6a36 repeat, four passes, all 1227 MiB at ready and
+the same three signatures, positions, clock and transfer guards.
+
+    GRAPH_ARM 0
+    index tail 128 b'0 1 0 0 0 130048 0 0'
+    turn timing 128 16801.5 46.1 99379783 3 10 257418
+    index tail 256 b'0 25 0 0 0 130048 0 0'
+    turn timing 256 659.6 1080.8 3925473 3 11 6439091
+    index tail 512 b'0 31 0 0 0 130048 0 0'
+    turn timing 512 762.0 1430.1 4481081 3 10 8525263
+    GRAPH_ARM 6
+    index tail 128 b'6 1 0 0 0 130048 0 0'
+    turn timing 128 16690.2 43.4 98694440 2 10 254314
+    index tail 256 b'6 25 9 1144537088 378 130048 182522 1790'
+    turn timing 256 739.6 1282.9 4381196 2 15 6673697
+    index tail 512 b'6 31 15 1145847808 415 130048 181848 1781'
+    turn timing 512 669.3 1691.7 3983358 3 11 9166419
+    GRAPH_ARM 6
+    index tail 128 b'6 1 0 0 0 130048 0 0'
+    turn timing 128 16789.6 43.2 99281928 2 13 253355
+    index tail 256 b'6 25 9 1144537088 378 130048 219813 1790'
+    turn timing 256 650.6 1355.1 3876460 3 7 6907961
+    index tail 512 b'6 31 15 1145847808 415 130048 181846 1786'
+    turn timing 512 660.9 1701.8 3935583 2 10 9256639
+    GRAPH_ARM 0
+    index tail 128 b'0 1 0 0 0 130048 0 0'
+    turn timing 128 16792.2 49.3 99441720 2 16 268200
+    index tail 256 b'0 25 0 0 0 130048 0 0'
+    turn timing 256 653.5 1087.5 3897543 2 8 6449707
+    index tail 512 b'0 31 0 0 0 130048 0 0'
+    turn timing 512 811.8 1450.5 4712875 2 10 8606522
+
+Without upload TG improved 202.1/267.6 ms on 39 generated
+and 261.6/251.3 ms on 60 generated. Both orders pass the TG
+deferral screen. Turn 2 PP -80.0/+2.9 ms and turn 3 PP
++92.7/+150.9 ms. The prior turn's swap candidates may differ with
+reservation and can affect PP residency. Attribution is open.
+Do not adopt. Next separate PP residency from adaptive TG
+placement and test delaying transfer based on completed
+windows, including an independent comparison at long length.
+No sustained performance row for these short diagnostics.
+Retire _kubidbm after checking original source and dependencies.
+Keep the validated bridge and engine objects.
+
+Retired all nine _kubidbm products (173328862 bytes) under
+lock after matching 4ceea45d34 source, original recipe, rendered
+files and hashes. Keep 2g78elmy and dependent 7fztcr0e for
+the automatic deferral comparison.
