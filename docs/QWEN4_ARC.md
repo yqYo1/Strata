@@ -49527,3 +49527,47 @@ the original failed screen. Prior completed turns in order
 Repeat the full 0,6,6,0 short isolation once with the same
 plan, same guards including 1 ms, independent processes.
 No pooling across attempts. Stop on first failure.
+
+5d985f6a36 repeat, four passes, all 1227 MiB at ready and
+the same three signatures, positions, clock and transfer guards.
+
+    GRAPH_ARM 0
+    index tail 128 b'0 1 0 0 0 130048 0 0'
+    turn timing 128 16801.5 46.1 99379783 3 10 257418
+    index tail 256 b'0 25 0 0 0 130048 0 0'
+    turn timing 256 659.6 1080.8 3925473 3 11 6439091
+    index tail 512 b'0 31 0 0 0 130048 0 0'
+    turn timing 512 762.0 1430.1 4481081 3 10 8525263
+    GRAPH_ARM 6
+    index tail 128 b'6 1 0 0 0 130048 0 0'
+    turn timing 128 16690.2 43.4 98694440 2 10 254314
+    index tail 256 b'6 25 9 1144537088 378 130048 182522 1790'
+    turn timing 256 739.6 1282.9 4381196 2 15 6673697
+    index tail 512 b'6 31 15 1145847808 415 130048 181848 1781'
+    turn timing 512 669.3 1691.7 3983358 3 11 9166419
+    GRAPH_ARM 6
+    index tail 128 b'6 1 0 0 0 130048 0 0'
+    turn timing 128 16789.6 43.2 99281928 2 13 253355
+    index tail 256 b'6 25 9 1144537088 378 130048 219813 1790'
+    turn timing 256 650.6 1355.1 3876460 3 7 6907961
+    index tail 512 b'6 31 15 1145847808 415 130048 181846 1786'
+    turn timing 512 660.9 1701.8 3935583 2 10 9256639
+    GRAPH_ARM 0
+    index tail 128 b'0 1 0 0 0 130048 0 0'
+    turn timing 128 16792.2 49.3 99441720 2 16 268200
+    index tail 256 b'0 25 0 0 0 130048 0 0'
+    turn timing 256 653.5 1087.5 3897543 2 8 6449707
+    index tail 512 b'0 31 0 0 0 130048 0 0'
+    turn timing 512 811.8 1450.5 4712875 2 10 8606522
+
+Without upload TG improved 202.1/267.6 ms on 39 generated
+and 261.6/251.3 ms on 60 generated. Both orders pass the TG
+deferral screen. Turn 2 PP -80.0/+2.9 ms and turn 3 PP
++92.7/+150.9 ms. The prior turn's swap candidates may differ with
+reservation and can affect PP residency. Attribution is open.
+Do not adopt. Next separate PP residency from adaptive TG
+placement and test delaying transfer based on completed
+windows, including an independent comparison at long length.
+No sustained performance row for these short diagnostics.
+Retire _kubidbm after checking original source and dependencies.
+Keep the validated bridge and engine objects.
