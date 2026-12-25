@@ -30,6 +30,7 @@ QK = os.environ.get("STRATA_ROW_QK_TEST")
 BCS = os.environ.get("STRATA_ROW_BCS_DIR")
 TAIL = os.environ.get("STRATA_ROW_TAIL_DIR")
 TAIL_MODE = os.environ.get("STRATA_ROW_TG_TAIL")
+GRAPH_MEMORY = os.environ.get("STRATA_ROW_GRAPH_MEMORY")
 TG_SELECT = os.environ.get("STRATA_ROW_TG_SELECT")
 TAIL_REV = "4ceea45d3475293e636e5c4b516b0bbe79177189"
 TAIL_PRODUCTS = {"expert_source.cpp":[193118,"7a01a1f86c270dc105d832945e3656181fe39c3b2dcb650b9562afc348f0c3c3"],"expert_source.o":[477888,"03fbe80f6febaf213cc1e4848ab1e0f7ef48d02c7b97bcb3ef6be26c7a01b7fc"],"generate.cpp":[1028866,"63418123b351b1b5b421b33bb492204e5c3bd032ddfb28206f717356ec784dbe"],"generate.o":[2445176,"2b6059603b1b5ea7d891fff8987e8eab4bb1226a5bf48a04467b09132beebac7"],"qsa_select.dp.cpp":[123635,"fec27873935f5a30723701bdb8fca8f3472751aa14e0295e241e6336a1febbe1"],"qsa_select.dp.o":[373592,"f5c083d629bfba296ece957010631437151286b6963326cdc82ea501f1602ca8"],"strata":[167455648,"62dbb1138bde85cb8ee581efb1b625ab453810d90edd05bc423ebd3d7f3edf53"],"verify.cpp":[280003,"cdbbd43f2a63f537bf3a599822c67536abc7cc9b33ff8146ff5a7a7ae760fb2b"],"verify.o":[950936,"6537edb7624b6dcecd01a456cb455eef5ec3e2e6d9ba51b46261317b4fe2ad3d"]}
@@ -82,8 +83,13 @@ CONTROL_PRODUCTS = {**ARENA_PRODUCTS,
 
 
 def verify():
+    if GRAPH_MEMORY is not None:
+        check(GRAPH_MEMORY=="1" and TAIL and TAIL_MODE=="6" and ARENA=="short_time"
+              and TG_SELECT in (None,"1"),"memory scope")
+        check(git(ROOT,"show",sys.argv[1]+":bench/sycl/client_resources.py")==
+              (HERE/"client_resources.py").read_bytes(),"memory observer")
     if TG_SELECT is not None:
-        check(TAIL and TAIL_MODE=="6" and ARENA in ("long","replay")
+        check(TAIL and TAIL_MODE=="6" and ARENA in ("long","replay","short_time")
               and TG_SELECT in ("0","1","2","3"),"TG graph scope")
     if TAIL is not None or TAIL_MODE is not None:
         check(TAIL and TAIL_REV and TAIL_PRODUCTS and BCS and not QK and not TC and TAIL_MODE in ("0","1","2","3","4","5","6","7") and
@@ -723,6 +729,56 @@ def short_predictions(session, screen, initial, anchors=None):
     return packet
 
 
+def graph_memory(session, initial):
+    import client_resources as xe
+    proc = session.proc
+    identity = xe.process_stat(Path(f"/proc/{proc.pid}/stat"))
+    target = dict(pid=proc.pid, start_ticks=identity["start_ticks"], sid=identity["sid"])
+    client_id = None
+
+    def report(label):
+        nonlocal client_id
+        check(proc.poll() is None, "memory target exited")
+        client, = xe.snapshot(target,"0000:05:00.0")["clients"]
+        check(client_id in (None,client["client_id"]), "Xe client changed")
+        client_id = client["client_id"]
+        total,resident,shared = (client["memory_bytes"]["drm-"+key+"-vram0"]
+                                 for key in ("total","resident","shared"))
+        check(0<resident<=total and 0<=shared<=total, "Xe memory counters")
+        print("graph bytes",label,client_id,total,resident,shared,flush=True)
+
+    report("ready")
+    ids = initial.copy()
+    graphs = set()
+    for i,width in enumerate([0]+list(range(1,9))*2):
+        resume = len(ids)-1 if i else 0
+        ids.extend(initial[100:100+width])
+        limit = 1 if i else 128
+        lines,out = exchange(proc,ids,limit,None)
+        log = session.frame()
+        done, = [line.split() for line in lines if line.startswith(b"DONE ")]
+        check(lines[-1].split()==done and len(out)==int(done[1])==limit and
+              done[5] in (b"length",b"stop") and
+              int(done[2])==len(ids) and int(done[8])==resume and
+              int(done[14])==len(ids)-resume,"graph history")
+        tail_report(log,"initial" if not i else str(i))
+        new = re.findall(rb"^ROWGRAPH (\d+) (-?\d+)$",log,re.M)
+        for t,m in new:
+            key = (int(t),int(m))
+            check(key not in graphs and 1<=key[0]<=8,"duplicate graph")
+            graphs.add(key)
+        if i:
+            check(not re.search(rb"^ROW(SWEEP|UPLOAD|PPARENA) ",log,re.M),"short PP sweep")
+            check((width,-1) in graphs and (i<=8 or not new),"PP graph reuse")
+        print("graph reply",i,resume,*done[5:8],hashlib.sha256(array.array("i",out).tobytes()).hexdigest(),flush=True)
+        ids.extend(out)
+        if i in (0,8,16):
+            report(i)
+            print("graph set",i,sorted(graphs),flush=True)
+    expected = {-1,1} if TG_SELECT else {-1}
+    check(graphs=={(t,m) for m in expected for t in range(1,9)},"graph coverage")
+
+
 def tail_turns(session, initial):
     ids = initial[:1551]
     resume = 0
@@ -1294,7 +1350,7 @@ def exercise(paths, baseline, initial, root, fingerprint=None,screen=None,bridge
                 result=short_predictions(session,screen,initial,anchors)
             elif TAIL and ARENA=="short_time":
                 check(free>=1152, "tail admission")
-                result=tail_turns(session,initial)
+                result=graph_memory(session,initial) if GRAPH_MEMORY else tail_turns(session,initial)
             elif ARENA=="short_time":
                 result=short_time(session,screen,initial,bridge)
             elif screen:

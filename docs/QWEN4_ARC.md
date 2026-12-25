@@ -49279,3 +49279,32 @@ post-capture memory check. Before promotion also check Pi, physical
 context and repeated cache histories. The exposed wait in PR 560
 is not a measurement of selector bandwidth. The measured gain
 leaves most of the target gap open.
+
+##### Serial graph memory and short histories
+
+Use the same pinned 4ceea45d34 binary and 1M row-v1 settings
+as the confirmation. Recheck all rendered sources and objects.
+Use the fork's client_resources.py Xe fdinfo reader against
+the owned process on 0000:05:00.0, with PID, SID, start ticks
+and single client identity checks. Compare shared then split
+scan in separate fresh processes. Read total, resident and shared
+client bytes at ready, after 32769 summary and 128 generated,
+and after each of two cached 1..8 PP width sweeps. Each step
+appends the previous output and width new prompt IDs and emits
+one token. Require exact signatures across arms, expected cache
+positions, no short layer sweep, all 8 shared or 16 split graph
+slots, no new capture on repeat, no device fault and >=1152 MiB
+at admission. Hold on resident growth >64 MiB split vs shared
+after subtracting readiness, or >16 MiB repeat growth. These
+diagnostic limits leave margin against the 75 MiB admission
+surplus. Client bytes do not establish device free memory or
+peak allocation. Stop on failed guard.
+
+Then use independent shared, split scan, split scan, shared
+short_time workers with the three original short-turn signatures
+in Decode index tail short-turn results. Keep tail 6 throughout.
+No memory sampling. Require same tokens, acceptance, cache and
+clocks, record PP and TG separately by turn. Hold if either phase
+slows in both pairs by more than 1% on any turn. First turn
+includes initial capture and has only one generated token.
+This is a regression screen, never a sustained TG result.
