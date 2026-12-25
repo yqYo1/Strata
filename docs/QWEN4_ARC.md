@@ -51200,3 +51200,27 @@ Retired taq1aimy at 0a543c9a05 after matching original
 source, recipe, 13 products (180578282 bytes) and ownership.
 Retain the arena and BCS bridge for the transfer comparison,
 and scheduler instrumentation for recurring TG delay checks.
+
+### Layer zero transfer on the PP arena
+
+4ee4f7986a hid most of the two 18.027 GB uploads (about
+5.2 s saved), but both first transfers still start at the
+route barrier. The earlier staged path improved all twelve
+paired prompts when advancing the first upload. Reuse that
+local fork scheduling on validated USM spans only. No pack,
+additional buffer or TG change. Same total requested bytes.
+Keep the existing checkpoint interval and STOP checks.
+
+Use prime_build.py with the original BCS recipe, arena objects
+and PP-only sweep. Retain 2g78elmy as fallback. After pinning,
+compare first mode 0 then 2 in the same new executable via
+QK audit, width 16384, TC2048, 2018 slots, 1M, BCS2 GDN2 QSA5.
+Require both windows on the intended path, original 128 IDs,
+78/151 accepted, copy checks, six state fields and all 30
+GDN hashes equal. Stop at first error. Then cold long HTTP
+as 9ead405c34 with first upload arms 0110 summary and 1001
+Japanese. Same cache, CPU, output, acceptance, duration and
+safety checks. Require PP and client TTFT wins in both pairs
+per task and no mean TG slowdown for advancement. Preserve
+phase results independently. No default change. Record first
+upload bytes separately as part of the existing sweep total.
