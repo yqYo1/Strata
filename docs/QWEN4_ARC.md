@@ -50724,3 +50724,29 @@ Look for lower TG wall in both pairs than full restoration
 before combining with direct down. These are diagnostics.
 Comparison to canonical storage, repeats, independent wide
 path and full context qualification remain separate.
+
+### Direct HC up diagnostic, December 26 JST
+
+b82c9e937c4f2e5bc16875ffc065f11293434847 build, products and runner
+fe7db103c30a2e4ed65394f2aea8382bb3711869, /tmp/strata-row-tail-ti6k4oq1/strata
+167798264 bytes SHA256 a27432a531ad1c2656940f0f526c399a4b3e83d1dd78541bf6ecd1a08bf44107.
+All four runs passed the storage checks. Exact thought and
+answer hashes and acceptance matched both preceding arms.
+T1..4 each took 80 direct reads on enabled captures, T5..8
+and controls took none. Same columns as storage diagnostic,
+second field selects HC_UP with HC_BANK fixed at 1.
+
+```
+summary 0 17559.5 45725.8 17.670175 63.342937 17.388414 271.801952 1866.169 45.379
+summary 1 17386.6 38937 17.467141 56.364281 17.392419 231.317337 1884.727 53.291
+ja 0 17259.4 49881 17.361044 67.184692 17.374691 296.435544 1898.618 45.027
+ja 1 17334.6 42369.5 17.42332 59.752038 17.37466 251.571138 1890.381 53.01
+```
+
+TG saved 6788.8/7511.5 ms vs full restoration, qualifying for
+a combined diagnostic. Still slower than canonical storage.
+Retire this comparison before rebuilding with direct down.
+
+Idle survey 810d636a28 regex-log reward 1 in 577.936 s,
+eight requests, 203391 input, 198741 reused, 4650 read in
+17.9934 s, 30622 generated in 491.947 s, 19479/23261 accepted.
