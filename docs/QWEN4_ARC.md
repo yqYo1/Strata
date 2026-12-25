@@ -49447,3 +49447,46 @@ window and stop on different committed IDs or runtime failure.
 No clean comparison from these runs or retroactive acceptance
 of the prior failed gate. Temporary layer files only for in-run
 reduction. Persist compact digests and first divergence.
+
+All six a33c87a5ef checks passed with all three original
+signatures, 1227 MiB free and the same policy sequence. Each
+process covered 10680 layers. The 267 newline-terminated
+layer inputs records match across all arms, SHA256
+a42e60e08fc63b35eac8395003dfd4bc6f2e4fcf415b34422953eee01bf077b8.
+No first differing layer observed. Third-turn accept/offer
+sequence in all six
+
+    policy 512 0/0 0/1 0/3 0/2 1/1 4/4 3/6 1/6 0/2 0/1 0/1 0/1 1/1 1/2 1/2 1/2 1/4 1/2 1/4 1/2 1/2 1/1 1/2 1/2 1/2 1/1 1/2 1/2 2/2 1/2 1/1
+
+Diagnostics only. Third PP wall/user/system us and switches,
+cumulative and TG counters, derived PP fields as above
+
+    short split 2 936992 5554932 10582 2 490 267 20.406 72.159 0.053 0.163 31 13.93 34.09 0.04 213.752 694.931 0.371 28.309 0.4025
+    short split 2 837435 4986647 10319 1 379 267 20.383 71.728 0.052 0.173 31 13.87 34.72 0.04 168.431 644.684 0.332 24.32 0.4025
+    short split 2 984614 5845224 13913 1 456 267 20.561 72.241 0.052 0.253 31 13.99 34.46 0.04 242.561 709.003 0.332 33.05 0.4025
+    short split 2 932585 5510078 12309 1 503 267 20.410 71.628 0.053 0.184 31 13.41 35.37 0.04 204.72 701.802 0.371 26.063 0.4025
+    short split 2 945073 5551410 19185 1 707 267 20.386 72.007 0.054 0.156 31 13.24 34.06 0.04 206.09 707.717 0.638 31.266 0.4025
+    short split 2 930365 5515910 9777 1 519 267 20.889 76.776 0.053 0.180 31 13.19 33.80 0.03 203.773 698.62 0.681 27.972 0.4025
+
+These checks add expensive reads and do not exclude a timing
+issue. The original proposal difference remains open. The two
+directions do not identify a consistent split-only cost.
+
+##### Short eager reservation isolation
+
+Close the hash experiment. Test shared with tail disabled vs
+reservation 6 in order 0,6,6,0 using the same executable, cold
+short_time and two continuations. This is the alternative of
+deferring transfer beyond the observed 31 windows. No selector,
+layer checksums or split timing. Hold on any signature, draft,
+runtime or admission failure. Compare TG and PP pairs separately
+per turn. Require both TG pairs better without transfer on turns
+2 and 3 for a short-request deferral candidate. The one-token
+first turn never loads a tail. Timing is diagnostic for deciding
+a later automatic policy, with no fixed task configuration or
+default change. Retire _kubidbm after this screen and keep
+2g78elmy with 7fztcr0e for the next build.
+
+Ordinary polyglot-c-py reward 0, no exception, 442.06293 s,
+13 requests, 104332/108492 reused, 4160 read in 22141.2 ms,
+17596 generated in 337841.8 ms, 8666/10974. Score 28/50.
