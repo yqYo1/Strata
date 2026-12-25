@@ -50921,3 +50921,7 @@ summary PP and Japanese TG repeat. Keep the fixed 2018-slot
 comparison and test PP recovery independently. Retire u8eil8lp
 before rebuilding. The eight most recent controls and treatments
 are specific to this cold request envelope.
+
+Retired u8eil8lp at e67265d3ba after verifying source, recipe,
+manifest (13 files, 180525382 bytes) and ownership. Keep the
+bridge and observer for the PP restoration trial.
