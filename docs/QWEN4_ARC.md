@@ -49993,3 +49993,13 @@ after pytorch-model-recovery releases the GPU and source and
 product checks pass. Last consumer 57959a523e finished. Recover
 probe from 0b9f35d73b, trials from f6470203b4, 09aed901d2 and
 57959a523e. Keep original BCS and arena for the layer diagnostic.
+
+Survey e196ac2fab pytorch-model-recovery complete, reward 1,
+320.521511 s, 11 requests, 66082 input, 62077 reused, 4005 read
+in 23702.3 ms, 5394 generated in 92334.3 ms, 3280/4045 accepted.
+
+5j5jva7d retired after matching original recipe, regenerated
+source, dependencies and all three hashes. Drop only the closed
+probe (one file, 1196 bytes at 57959a523e) and the associated
+controller modes. Both controllers match ac7ecb415e. No change
+to inference or the open numerical investigation.

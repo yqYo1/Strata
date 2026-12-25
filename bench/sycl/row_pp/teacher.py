@@ -159,20 +159,18 @@ def finish(stamps):
     guard()
 
 
-def answers(packet, mode):
+def answers(packet):
     header,data = packet.split(b"\n",1)
     v.verify(hashlib.sha256(header+b"\n").hexdigest()==ANSWER_SHA,"answer inputs")
     ids = json.loads(header)
     v.verify(list(ids)==[a[0] for a in ANSWERS],"domain order")
-    candidates = {"answers":("layer",), "mixed":("layer","mixed"), "residual":("layer","mixed","hc")}[mode]
-    native = torch.frombuffer(bytearray(data),dtype=torch.float64).reshape(
-        len(ids),1+len(candidates),len(ANSWER_ROWS),248320)
+    native = torch.frombuffer(bytearray(data),dtype=torch.float64).reshape(len(ids),2,len(ANSWER_ROWS),248320)
     v.verify(native.logsumexp(-1).abs().max()<1e-9,"answer LP layout")
     stamps,cfg = references()
     cases = [(torch.tensor(values[:-1]).view(1,-1),ANSWER_ROWS,key) for key,values in ids.items()]
     pairs = predict(Weights(),cfg,cases,compare_prefix=False)
     finish(stamps)
-    scores = {a:[] for a in ("bf16","gguf","verify",*candidates)}
+    scores = {a:[] for a in ("bf16","gguf","verify","layer")}
     for (key,values),pair,actual in zip(ids.items(),pairs,native,strict=True):
         labels = torch.tensor(values)[torch.tensor(ANSWER_ROWS)+1]
         for arm,logits in zip(scores,(*pair,*actual),strict=True):
@@ -182,17 +180,15 @@ def answers(packet, mode):
         print("domain",key,json.dumps({a:summarize(vs[-1]) for a,vs in scores.items()}),flush=True)
     total = {a:summarize(torch.cat(vs)) for a,vs in scores.items()}
     print("summary",json.dumps(total),flush=True)
-    for candidate in candidates:
-        for ref in ("gguf","verify"):
-            print(candidate,"vs",ref,gates(total[ref],total[candidate]),flush=True)
+    for ref in ("gguf","verify"):
+        print("layer vs",ref,gates(total[ref],total["layer"]),flush=True)
 
 
 def evaluate():
-    mode = os.environ["ROW_TEACHER_MODE"]
-    packet = sys.stdin.buffer.read((400 if mode in ("mixed","residual") else 200)<<20)
+    packet = sys.stdin.buffer.read(200<<20)
     v.verify(hashlib.sha256(packet).hexdigest()==os.environ["ROW_PACKET_SHA"],"packet")
-    if mode in ("answers","residual","mixed"):
-        return answers(packet,mode)
+    if os.environ["ROW_TEACHER_MODE"]=="answers":
+        return answers(packet)
     line,quit_line,data = packet.split(b"\n",2)
     wire = line+b"\n"+quit_line+b"\n"
     v.verify(hashlib.sha256(wire).hexdigest()=="28c36909aa72d1221232be2e7a1e528f077760432937eaa93b97410e3985b16d",

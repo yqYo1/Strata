@@ -38,8 +38,6 @@ TAIL_REV = "4015b950477cebc0a13f60c5969d40ac5fae1d90"
 TAIL_PRODUCTS = {"expert_source.cpp":[193118,"7a01a1f86c270dc105d832945e3656181fe39c3b2dcb650b9562afc348f0c3c3"],"expert_source.o":[477888,"a1e49d8446188c2ec72615a71bcc079200200557dd98dbfe91ca2c04468b4f4c"],"generate.cpp":[1030277,"435aca05dd3ff2cc35364a3439fc4de37bb94f0a0b4b9a6acbf5565787fe30dc"],"generate.o":[2447712,"284bf9d769570c715d7d302b1f854e0fde7f1603dc0e547ce0aa62c26ebfeea6"],"qsa_select.dp.cpp":[123635,"fec27873935f5a30723701bdb8fca8f3472751aa14e0295e241e6336a1febbe1"],"qsa_select.dp.o":[373592,"5077bfd8e5735d1ddea01b83281f7cb8c1cd8f196a36e01052a85392d93c6491"],"strata":[167459912,"6e9a1aac5abc848f5c2ebaa236bf2edd0ccdc387d3db02a8ed205dc27e82b2cb"],"verify.cpp":[280003,"cdbbd43f2a63f537bf3a599822c67536abc7cc9b33ff8146ff5a7a7ae760fb2b"],"verify.o":[950936,"b77dd4d9c7ac567130b8c884acdf068f998eb6d9aa9f2ab5c931c4e0605059e3"]}
 SHORT_BCS = bool(BCS and ARENA in ("short_time","short_dist"))
 TEACHER = os.environ.get("STRATA_ROW_SHORT_TEACHER")
-PRECISION_TEST = TEACHER in ("xmx","tc512","residual","input","mixed","repeat")
-ANSWER_TEST = TEACHER=="answers" or PRECISION_TEST
 BCS_REV = "4ee4f7986a97a659bc4e5311e46658146e28fef3"
 BCS_PRODUCTS = {"strata": [167437664, "1dcd2d2eee5b574fab8dc697526e848ab4a26451853f04a8115df0d271d15071"], "sweep.cpp": [21069, "7034bb8883cc777cac88cc8edf33569378433597265ced3be65340bc1b980437"], "sweep.o": [607152, "43f037a8aac43ad34c92bbcfaff7ec02fc9c10e0cae5c298c134d0c7a7245e32"]}
 BRIDGE = BCS or os.environ.get("STRATA_ROW_BRIDGE_DIR")
@@ -118,7 +116,7 @@ def verify():
         for path,text in index_tail.render(route).items():
             check((Path(TAIL)/path.name).read_text()==text,path)
     if TEACHER is not None:
-        check((TEACHER in ("1","prefix","pin") or ANSWER_TEST) and SHORT_BCS and ARENA=="short_dist","teacher scope")
+        check(TEACHER in ("1","prefix","pin","answers","xmx","tc512") and SHORT_BCS and ARENA=="short_dist","teacher scope")
         path=HERE/"row_pp/teacher.py"
         check(git(ROOT,"show",f"{sys.argv[1]}:{path.relative_to(ROOT)}")==path.read_bytes(),path)
     if BCS is not None:
@@ -132,15 +130,7 @@ def verify():
         path=HERE/"row_pp/bcs_build.py"
         check(git(ROOT,"show",BCS_REV+":"+str(path.relative_to(ROOT)))==path.read_bytes(),path)
         from row_pp.bcs_build import render as bcs_render
-        expected=BCS_PRODUCTS
-        if TEACHER in ("input","mixed","repeat"):
-            probe="0b9f35d73b56d971aa473dfbe8144912c4a2afbe"
-            git(ROOT,"merge-base","--is-ancestor",probe,sys.argv[1])
-            path=HERE/"row_pp/input_probe.py"
-            check(git(ROOT,"show",probe+":"+str(path.relative_to(ROOT)))==path.read_bytes(),path)
-            from row_pp.input_probe import render as bcs_render
-            expected={"strata": [167437664, "626ee8e057a07186e36be4793bb41c5c0e347fdecb24ca250a78aa80faa8b273"], "sweep.cpp": [21255, "ac6a0431893cf9591999d75ebf5784d2c13fd0631a6ce8aa35d52341d95d8c63"], "sweep.o": [607400, "fcf01c960ee30e19fcba060b3e8814bc6be0d49717a6a0a845d829b2bb2418c7"]}
-        check(route.manifest(Path(BCS))==expected and
+        check(route.manifest(Path(BCS))==BCS_PRODUCTS and
               (Path(BCS)/"sweep.cpp").read_text()==bcs_render(),"BCS manifest")
     if TC is not None:
         check(TC and BCS and "STRATA_ROW_TC_BUILD" not in os.environ and
@@ -691,13 +681,6 @@ def qk_time(session, ids):
     return out,None
 
 
-# Fresh workers per arm, matched to the original margin diagnostic.
-RESIDUAL_ANCHORS = {
-    None: {"ja": "7df9584615a0 6e14dcc2a39b bc826b43516c", "en": "bd49406cf1c8 876c8a08dd9a 9a6f9e1cf0e0"},
-    "2": {"ja": "5e1405e0abbb f56f09c0fbf8 07457ab65c3c", "en": "a629dace5f95 4125e34e4328 e864573e7573"},
-    "1": {"ja": "042c943468ec 508202774e9a 62e2ddffd716", "en": "aff4cffacca1 348cbb8aa084 80db580568d7"},
-}
-
 # LP prefixes retained in the 5d9af2ec88 cached margin comparison (D).
 TC512_ANCHORS = {
     "ja": ("ca71f8cb88c1","0c29cadbcad7","48904f84b66d"),
@@ -720,7 +703,7 @@ XMX_ANCHORS = {
 
 def short_predictions(session, screen, initial, anchors=None):
     from row_pp.teacher import ROWS, ANSWER_ROWS
-    answer = ANSWER_TEST
+    answer = TEACHER in ("answers","xmx","tc512")
     boundary = initial.index(248045,1) if answer else 0
     check(not answer or (initial.count(248045)==2 and 0<boundary<min(ANSWER_ROWS)-512),
           "assistant boundary")
@@ -728,10 +711,6 @@ def short_predictions(session, screen, initial, anchors=None):
     kind = b"verify" if verify_path else b"layer"
     packet = bytearray()
     positions = ANSWER_ROWS if answer else ROWS
-    if TEACHER=="input":
-        positions=positions[:3]
-    if TEACHER=="repeat":
-        positions=positions[:5]
     for i,rows in enumerate(positions):
         resume = boundary if i else 0
         lines,out = exchange(session.proc,initial[:rows+1],2,None)
@@ -755,13 +734,13 @@ def short_predictions(session, screen, initial, anchors=None):
         records = [line for line in lines if line.startswith(b"LP ")]
         check(len(out)==len(records),"teacher coverage")
         sha=hashlib.sha256(records[0]).hexdigest()
-        if TEACHER in ("tc512","residual","input","mixed") and not verify_path and anchors and i<len(anchors):
-            check(sha.startswith(anchors[i]), ("layer anchor",screen,rows,sha))
+        if TEACHER=="tc512" and not verify_path and anchors and i<len(anchors):
+            check(sha.startswith(anchors[i]), ("TC512 anchor",screen,rows,sha))
         elif anchors is not None and i<len(anchors):
             check(sha==anchors[i], ("XMX anchor",screen,rows,sha))
-        if PRECISION_TEST and not verify_path:
+        if TEACHER in ("xmx","tc512") and not verify_path:
             span = rows-boundary
-            tc = 1024 if span>1024 and TEACHER!="tc512" else 512
+            tc = 1024 if span>1024 and TEACHER=="xmx" else 512
             expected = f"Q4 prefill calls=1 begin={boundary} count={span} route=layer width={span} chunk={tc} "
             check(expected.encode() in log, ("layer shape",expected,re.findall(rb"^Q4 prefill calls=.*$",log,re.M)))
         if not answer and i==0:
@@ -1110,7 +1089,7 @@ def run():
         check(ARENA=="replay" and REPLAY_WIDTH=="16384" and BCS and not QK, "TC build scope")
         from row_pp import tc_build
         return tc_build.build(sys.modules[__name__])
-    if TEACHER=="pin" or ANSWER_TEST:
+    if TEACHER in ("pin","answers","xmx","tc512"):
         from placement import regular
         from row_pp.teacher import answer_wire, ANSWER_SOURCE
         git(ROOT,"merge-base","--is-ancestor",ANSWER_SOURCE,sys.argv[1])
@@ -1169,53 +1148,19 @@ def run():
         wire=route.request()
         check(hashlib.sha256(wire).hexdigest()=="28c36909aa72d1221232be2e7a1e528f077760432937eaa93b97410e3985b16d"
               and initial==list(map(int,wire.splitlines()[0].split()[-1].split(b","))),"teacher fixture")
-        if ANSWER_TEST:
-            if TEACHER=="repeat":
-                tokens=json.loads(answer_data)["ja"]
-                check(tokens.index(248045,1)==28,"repeat checkpoint")
-                first=None
-                for mode in (2,0,0,2):
-                    print("repeat upload",mode,flush=True)
-                    data=exercise(paths,baseline,tokens,root,screen="512/1024",bridge=True,
-                                  short_upload=mode,native_dense=False)
-                    check(len(data)==5*248320*8,"repeat packet")
-                    if first is None:
-                        first=data
-                    for i in range(5):
-                        span=slice(i*248320*8,(i+1)*248320*8)
-                        a=memoryview(first)[span].cast("d")
-                        b=memoryview(data)[span].cast("d")
-                        print("repeat LP",mode,i,sum(x!=y for x,y in zip(a,b)),
-                              max(abs(x-y) for x,y in zip(a,b)),flush=True)
-                return
-            if TEACHER=="input":
-                tokens=json.loads(answer_data)["ja"]
-                anchors=RESIDUAL_ANCHORS["1"]["ja"].split()
-                check(len(anchors)==3,"probe anchors")
-                for attempt in range(3):
-                    print("input replay",attempt,flush=True)
-                    exercise(paths,baseline,tokens,root,screen="512/1024",bridge=True,
-                             short_upload=2,native_dense=False,anchors=anchors,low="1")
-                return
+        if TEACHER in ("answers","xmx","tc512"):
             packet=bytearray(answer_data)
             for domain,tokens in json.loads(answer_data).items():
                 layer_label = "512/512" if TEACHER=="tc512" else "512/1024"
-                arms = [("2048",None),(layer_label,None)]
-                if TEACHER in ("mixed","residual"):
-                    arms.append((layer_label,"2"))
-                if TEACHER=="residual":
-                    arms.append((layer_label,"1"))
-                for label,low in arms:
-                    print("answer arm",domain,label,low,flush=True)
+                for label in ("2048",layer_label):
+                    print("answer arm",domain,label,flush=True)
                     native = TEACHER=="xmx" and label!="2048"
                     anchors = XMX_ANCHORS.get(domain) if native else None
                     if TEACHER=="tc512" and label==layer_label:
                         anchors = TC512_ANCHORS.get(domain)
-                    if TEACHER in ("mixed","residual") and label==layer_label:
-                        anchors = RESIDUAL_ANCHORS[low].get(domain,"").split()
                     packet.extend(exercise(paths,baseline,tokens,root,screen=label,bridge=True,
                                            short_upload=2,native_dense=native,
-                                           anchors=anchors,low=low))
+                                           anchors=anchors))
         else:
             packet=bytearray(wire)
         if TEACHER=="1":
@@ -1382,7 +1327,7 @@ def run():
     print("ROW SERVICE PASS",flush=True)
 
 
-def exercise(paths, baseline, initial, root, fingerprint=None,screen=None,bridge=False,dump=None,snapshot=None,native_dense=False,short_upload=None,anchors=None,low=None):
+def exercise(paths, baseline, initial, root, fingerprint=None,screen=None,bridge=False,dump=None,snapshot=None,native_dense=False,short_upload=None,anchors=None):
     args, child = options()
     if ARENA=="short_state":
         check(dump and not any(dump.iterdir()),"private state output")
@@ -1390,13 +1335,10 @@ def exercise(paths, baseline, initial, root, fingerprint=None,screen=None,bridge
         if DET:
             child["STRATA_SYCL_BF16_DET"]=DET
         child.update(STRATA_STATE_HASH_FILE=str(dump/"hashes"),STRATA_STATE_DUMP=str(dump/"before"))
-    if PRECISION_TEST:
+    if TEACHER in ("xmx","tc512"):
         check("STRATA_PREFILL_BF16X2" not in child
               and "STRATA_SYCL_BF16_DET" not in child, "precision override")
-    if low is not None:
-        check(TEACHER in ("residual","input","mixed") and screen=="512/1024" and low in ("1","2"),"residual scope")
-        child["STRATA_PREFILL_BF16X2"]=low
-    if DENSE or PRECISION_TEST:
+    if DENSE or TEACHER in ("xmx","tc512"):
         check(not any(key.startswith("STRATA_DENSE_") for key in child),"dense override")
         if native_dense or ARENA=="short_state":
             child["STRATA_DENSE_XMX"]="1"
@@ -1492,13 +1434,13 @@ def exercise(paths, baseline, initial, root, fingerprint=None,screen=None,bridge
             free = int(re.search(rb"(\d+) MiB of VRAM free with everything loaded",boot)[1])
             check(free>=512,"VRAM")
             print("ready",ready,free,flush=True)
-            if DENSE or PRECISION_TEST:
+            if DENSE or TEACHER in ("xmx","tc512"):
                 env=Path(f"/proc/{proc.pid}/environ").read_bytes().split(b"\0")
                 check((b"STRATA_DENSE_XMX=1" in env)==(native_dense or ARENA=="short_state"),
                       "native dense selection")
-                if PRECISION_TEST:
+                if TEACHER in ("xmx","tc512"):
                     key=b"STRATA_PREFILL_BF16X2="
-                    check([v for v in env if v.startswith(key)]==([key+low.encode()] if low else []),
+                    check([v for v in env if v.startswith(key)]==[],
                           "residual selection")
             if REPLAY_WIDTH:
                 from row_pp.residency import ColdProfile, audit_admission
@@ -1577,5 +1519,5 @@ if __name__=="__main__":
     with LOCK.open("r") as lock:
         fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
         signal.signal(signal.SIGALRM,expired)
-        signal.alarm(5400 if ANSWER_TEST else 1800)
+        signal.alarm(5400 if TEACHER in ("answers","xmx","tc512") else 1800)
         run()
