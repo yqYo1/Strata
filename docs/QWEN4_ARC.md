@@ -49883,3 +49883,150 @@ source, dependencies and all three hashes. Drop only the closed
 probe (one file, 1196 bytes at 57959a523e) and the associated
 controller modes. Both controllers match ac7ecb415e. No change
 to inference or the open numerical investigation.
+
+#### Short PP layer diagnostic
+
+Build STRATA_ROW_BUILD_ROUTES=1 with the pinned c9225c2047
+TC procedure, STRATA_ROW_TC_BUILD=build, replay/16384, original
+BCS 2g78elmy and arena 7fztcr0e. Recompile only generated
+prefill.cpp. Independent local host instrumentation after
+compute_ready, no extra device work. Check ID and weight bits
+before sorting. Write one private file (<5 MiB per request)
+after sweep completion. Remove immediately after comparison.
+Retain only summaries in Git. No timing or adoption.
+
+Same C fixture as 57959a523e, BCS2, 2018 slots, 1M cache 2,
+five Japanese positions 1664 through 1408, checkpoint 28,
+at most two generated IDs. Six fresh processes, compare
+against first at each position. Require all prior dispatch
+checks, 40 complete layers and all routes. Stop on first
+invalid value or harness failure. Stop after completing the
+first worker with a different LP or routing data. Compare
+layers, rows, IDs and weight bits separately. A difference
+only localizes the first observed routing change. Uniform
+results do not clear the issue. Review build after six trials.
+
+242ded0cf8 on 49c9a3756a completed six processes and 30 requests.
+All five first LP hashes matched 57959a523e every time.
+All IDs and FP32 route weights matched by bytes across all 40
+layers. Route SHA256 in prefix order, 1664 down to 1408:
+
+    c8756cf0a4210c1300da5f413a6979ef6b40f445dcc3b3c178f6d5ada668ffcc
+    a662b0d6bd43c0e1f2403a27d82c89e89aa05300faee7fcc26c05f96347445b6
+    0f4c774296a8a9754a4a105a03ba79f8457d89e9dd0d0cfbfc685e078b5236eb
+    59c5fe5e6db2b99ac8d2d2302b52ebf8ad08eda2131e7d3f554437a3ca4f603c
+    4ee346056ef801a6481cba5bebb00835fbb4a0de64309b773ba227fcb06ff70f
+
+No localization of the intermittent fault. Leave short layer
+dispatch disabled, retain its diagnostic evidence and return
+to decode critical path work. Review the first divergent layer
+if this recurs. Remove /tmp/strata-row-tc-ae5orhdw after checking
+the three product hashes and sizes pinned in 242ded0cf8 against
+the original 49c9a3756a recipe. No further consumer. Keep BCS
+and arena for the next model comparison.
+
+Survey e196ac2fab stopped on qemu-alpine-ssh during apt install
+of curl, 45.396911 seconds through failure, zero inference calls,
+no score or throughput. No retry. 1801bbfd41 pins the failure
+and a read-only Debian archive mirror list for qemu-startup
+only. Same official prebuilt image and packages. Standalone
+Podman install and three offline accounting tests passed.
+
+Removed three ae5orhdw products after recipe, generated source,
+dependency and product verification. Remove only the closed
+probe (2694 bytes at 242ded0cf8) and its worker modes. Survey
+1801bbfd41 qemu-startup reward 1, 129.693196 s, 5 requests,
+10783 input, 8996 reused, 1787 read in 8268.1 ms, 1265 generated
+in 23748.3 ms, 688/858 accepted. No exception.
+
+#### Serial TG notification at native context capacity
+
+65K ordinal 97374d2ea8 saved 148.35 ms median paired Japanese
+TG. GPU notification waits remain about 15 ms/window at 1M
+capacity. Remove one mapped sequence read per layer and TG
+window by using the fixed serial publication order. This tests
+the cost of a dependency, not PCIe bandwidth saturation.
+Use row_tg/index_tail.py via replay/16384 STRATA_ROW_TAIL_BUILD=1
+on BCS 2g78elmy and arena 7fztcr0e. Only the split TG graph can
+use the ordinal kernel. Preserve PP including its 3-row verifier
+graph. Keep until the paired decision.
+
+Use 5f825cbf13 serial scan 1 and reservation 6 on both arms,
+2018 slots, BCS2 QSA5 GDN2 W16384, 32769 cold HTTP input,
+cache 2, DFlash2, native 1M NVFP4 KV20480. For summary then
+Japanese check notifications with payload checksums 8 then 9
+(control then ordinal) before timing. Require PP graph T3 and
+all eight TG graph widths, exactly one group for each ordinal
+capture only, previous complete replies, thought and draft
+counts, placement and admission checks. Stop on first fault
+or mismatch. Fresh independent processes in 0/1/1/0 order
+for each task. Keep first-use paired results. Require both
+pairs faster TG and client per task and mean PP within 1%
+or faster. Mixed signs require separate confirmation. Record
+TTFT and process CPU. No Pi or physical context adoption.
+
+876b95c9dc on 57f5b4c5af (s9nq0sd1) passed checksum screens
+8/9 for summary and Japanese. All eight TG widths, one group
+each. PP T3 separate. Both cold 32769 responses as expected,
+2075 tokens and 1170/1917, 2246 and 1224/2002. All eight
+clean executions passed correctness. Independent samples:
+
+    Task mode PP_ms TG_ms TTFT_s client_s PP_CPU_s TG_CPU_s PP_tps TG_tps
+    summary 0 17073.8 30615.6 17.15092 47.732816 17.055052 181.47677 1919.256 67.776
+    summary 1 17159.4 30425.7 17.235351 47.627925 17.144064 180.313615 1909.682 68.199
+    summary 1 17152.4 30609.7 17.231983 47.808515 17.13167 181.330317 1910.462 67.789
+    summary 0 17115 30415.4 17.189514 47.571646 17.133747 180.192015 1914.636 68.222
+    ja 0 17089 32641.2 17.168907 49.776114 17.118247 193.280759 1917.549 68.809
+    ja 1 17230.6 32429.6 17.310611 49.704624 17.29578 192.445642 1901.791 69.258
+    ja 1 17297.6 32426.1 17.37615 49.769141 17.254849 192.379192 1894.425 69.265
+    ja 0 17097.3 32591.4 17.172811 49.730074 17.119464 193.235794 1916.618 68.914
+
+Performance failed. Summary TG -189.9/+194.3 ms and client
+-104.891/+236.869 ms. Japanese TG -211.6/-165.3 ms but
+client -71.490/+39.067 ms. PP slower all four pairs. Japanese
+mean PP +170.95 ms (just over 1% from displayed API times).
+The long PP never captures the ordinal path, so separate order
+effects before attributing this to the implementation.
+
+Keep s9nq0sd1 for one independent confirmation. Same pinned
+HTTP settings, checks and tasks, reverse order 1/0/0/1 per
+task without checksums. Preserve the failed first result.
+Stop on any execution, dispatch or output failure. Require
+both reverse pairs faster on TG and client and no mean PP
+loss above 1% per task. For pooled evidence require at least
+three of four TG and client wins per task and PP mean within
+1% or faster. Otherwise hold. Review build at completion.
+
+8d768dce50 reverse confirmation, same build and independent
+cold requests. All eight passed the HTTP and token checks.
+Mode 1 covered one group for each width 1..8 on every run,
+mode 0 reported none. Same columns as above.
+
+    summary 1 17068.2 30659.4 17.145156 47.771256 17.045577 181.775272 1919.886 67.679
+    summary 0 17126.6 30746.3 17.204559 47.918107 17.130959 181.757456 1913.339 67.488
+    summary 0 17159.6 31373.6 17.235165 48.575517 17.184247 182.266501 1909.66 66.138
+    summary 1 17134.7 30475.1 17.209874 47.652878 17.093228 180.492729 1912.435 68.088
+    ja 1 17153 32502.6 17.231708 49.69881 17.193606 192.413728 1910.395 69.102
+    ja 0 17106.6 32952.8 17.18597 50.105459 17.16204 192.368984 1915.576 68.158
+    ja 0 17312.5 32462.4 17.390577 49.819382 17.245354 192.57205 1892.794 69.188
+    ja 1 17259.1 32492.4 17.388163 49.846984 17.240155 192.611414 1898.651 69.124
+
+Summary TG -86.9/-898.5 ms, client -146.851/-922.639 ms.
+Japanese TG -450.2/+30.0 ms, client -406.649/+27.602 ms.
+Mean PP -41.65/-3.50 ms respectively, reversing the initial
+direction. Pooled PP +0.058%/+0.488%. Pooled TG wins 3/4
+for both tasks, client wins 3/4 summary but 2/4 Japanese.
+The slowest summary control also used less CPU per wall
+second (182.267/31.374 vs 180.493/30.475). Keep that sample.
+External contention is possible, attribution unresolved.
+Hold ordinal. Japanese failed reverse TG and client and
+pooled client. No change to defaults or Pi qualification.
+
+Retired /tmp/strata-row-tail-s9nq0sd1 after confirmation.
+Nine files, 173337141 bytes, exact manifest in 876b95c9dc
+row_service.py. Compared 57f5b4c5af recipe, rendered sources,
+base manifests and products under lock. Restored pre-screen
+controller and generator. Keep 7fztcr0e and 2g78elmy for
+the next row-v1 comparison. Check HC weight traffic next,
+including whether a layer-local buffer is safe across queue
+completion and workspace reassignment before any reuse.
