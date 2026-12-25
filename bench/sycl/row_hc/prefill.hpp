@@ -16,11 +16,12 @@ struct Layer {
     const Tile* matrix[4];
 };
 
-template<class Phase = void>
+template<class Phase = void, bool DownOnly = false>
 inline void expand(sycl::queue& queue, Layer layer, std::uint16_t* dst) {
-    queue.parallel_for(sycl::range<1>(4 * elements / 32), [=](sycl::id<1> id) {
+    constexpr int matrices = DownOnly ? 2 : 4;
+    queue.parallel_for(sycl::range<1>(matrices * elements / 32), [=](sycl::id<1> id) {
         const int g = id[0];
-        const int m = g / (elements / 32);
+        const int m = (g / (elements / 32)) * (DownOnly ? 2 : 1);
         const int block = g % (elements / 32);
         const int stride = (m & 1) ? 8 : 256;
         const int lane = block & 15;

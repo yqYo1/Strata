@@ -35,11 +35,16 @@ LOAD = r'''
 
 VERIFY = r'''
         row_hc::Views hc_views[2];
+        bool hc_direct = false;
         if (row_hc::live) {
             const bool tg = row_tg::selector::active != nullptr;
             if (grp!=0 || tb!=0 || te!=T || batch_rec_ || split_ || lb_!=0 || le_!=40)
                 throw std::logic_error("HC storage requires one serial group");
-            if (tg) row_hc::decode::prepare_layer(*cs,l);
+            if (tg) {
+                const char* mode = std::getenv("STRATA_ROW_HC_UP");
+                hc_direct = T<=4 && mode && std::string(mode)=="1";
+                row_hc::decode::prepare_layer(*cs,l,hc_direct);
+            }
             else row_hc::prefill::prepare_layer(*cs,l);
             if (l==0) std::fprintf(stderr,"ROWHCVERIFY %d %d\n",T,int(tg));
             for (int h=0;h<2;++h)
@@ -61,6 +66,18 @@ def render(name, text):
         return f'#include "{HERE}/owner.hpp"\n'+text
     if name=="verify.cpp":
         before("        // the previous layer's FFN write, folded into this layer's first read", VERIFY)
+        before("            return fused_gr_read_multi(fa, n,", '''
+            auto* hc = hc_direct ? row_tg::selector::active : nullptr;
+            if (hc) {
+                if (hc->up_layer!=-1 || hc->up_count!=2*l+half)
+                    throw std::logic_error("HC capture order");
+                hc->up_layer=l;
+            }
+            struct Scope {
+                row_tg::selector::Capture* capture;
+                ~Scope() { if (capture) capture->up_layer=-1; }
+            } hc_scope{hc};
+''')
     elif name=="prefill.cpp":
         before('                workload_trace::Scope layer_trace("prefill.lm_layer", cs, W_mw);',
                '''                if (row_hc::live) {

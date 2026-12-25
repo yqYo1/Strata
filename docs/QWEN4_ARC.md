@@ -50705,3 +50705,22 @@ AgentTimeoutError at 3600 s, total 3656.906 s. Eleven requests,
 329634 input, 297312 reused, 32322 read in 90.0829 s, 274151
 output in 3527.1852 s, 207875/224928 accepted. Separate from
 the three-workload performance protocol.
+
+Retired the 11-file utaba9hh comparison (175468647 bytes) after
+matching original recipe, generated sources, hashes, ownership
+and dependencies at e7b6c4e3fa. Retained both prerequisites.
+
+### Direct decode HC up screen
+
+Same G25 replay build as above plus fused_gr.dp.cpp, rebuilding
+all selector users. Bind the locally tested split4 Q8 RNE
+implementation only inside serial TG block HC reads T1..4.
+Restore down only there. Keep PP, head and wide TG unchanged.
+Compare HC_BANK=1 HC_UP 0 then 1 for summary, then 0 then 1
+for Japanese, same cold HTTP recipe as storage diagnostic.
+Check all prior gates and exactly 80 direct reads in each
+enabled T1..4 capture and zero elsewhere. Stop on error.
+Look for lower TG wall in both pairs than full restoration
+before combining with direct down. These are diagnostics.
+Comparison to canonical storage, repeats, independent wide
+path and full context qualification remain separate.

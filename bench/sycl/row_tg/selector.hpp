@@ -9,6 +9,7 @@ inline thread_local Capture* active = nullptr;
 struct Capture {
     const int mask;
     int scores = 0, scans = 0;
+    int up_layer = -1, up_count = 0;
     Capture* const previous;
     explicit Capture(int mode): mask(mode), previous(active) {
         active=mode>=0 ? this : nullptr;

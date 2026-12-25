@@ -28,7 +28,8 @@ struct Views {
     using Ref = strata::core::WeightRef;
     Ref down{}, up{};
     void bind(const Ref*& wd, const Ref*& wu, const std::uint16_t* data, int half) {
-        if (wd->data || wu->data || wd->resident || wu->resident ||
+        if (!wd || !wu || !data || half < 0 || half > 1 ||
+            wd->data || wu->data || wd->resident || wu->resident ||
             wd->ne0 != 8192 || wd->ne1 != 256 || wu->ne0 != 256 || wu->ne1 != 8192)
             throw std::logic_error("HC canonical weights not skipped");
         down = *wd;
@@ -53,9 +54,10 @@ namespace decode {
 struct VerifyExpansion {};
 // Reference for storage-only experiments. Keep the full restoration
 // separate from the direct packed reads used in the TG load trial.
-inline void prepare_layer(sycl::queue& q, int layer) {
+inline void prepare_layer(sycl::queue& q, int layer, bool packed_up) {
     if (!q.is_in_order()) throw std::logic_error("HC TG queue");
-    prefill::expand<VerifyExpansion>(q, live->layer(layer), live->tg);
+    if (packed_up) prefill::expand<VerifyExpansion,true>(q, live->layer(layer), live->tg);
+    else prefill::expand<VerifyExpansion>(q, live->layer(layer), live->tg);
 }
 }
 }

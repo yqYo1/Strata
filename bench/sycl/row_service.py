@@ -34,6 +34,7 @@ GRAPH_MEMORY = os.environ.get("STRATA_ROW_GRAPH_MEMORY")
 SHORT_SPLIT = os.environ.get("STRATA_ROW_SHORT_SPLIT")
 SHORT_ROUTES = os.environ.get("STRATA_ROW_SHORT_ROUTES")
 HC_BANK = os.environ.get("STRATA_ROW_HC_BANK")
+HC_UP = os.environ.get("STRATA_ROW_HC_UP")
 TG_SELECT = os.environ.get("STRATA_ROW_TG_SELECT")
 TAIL_REV = "4c004b5da49fdcaae9a20d1eb94e3eea2496e188"
 TAIL_PRODUCTS = {"expert_source.cpp":[193118,"7a01a1f86c270dc105d832945e3656181fe39c3b2dcb650b9562afc348f0c3c3"],"expert_source.o":[477888,"e3b0bf7387b39890ed05676fcef14f3903d2d1ce7fe93af2feb29e2616af6d91"],"generate.cpp":[1031847,"c3fda9f08bc93f636ebc2b9eec45625f899d5bde96f1d4409442eaa281154e15"],"generate.o":[2469728,"c68cc26cb31110547144d9814a2b65e588a48391c4b96c88a3437123a64eccab"],"prefill.cpp":[511055,"3d46ae28c8552393dd48dee561ef518bf7398c6e3b8e1244af222cfbd64a9947"],"prefill.o":[1454112,"0bc0fa2640da78bde339eb2da2f7002d6ccc8e1371c74782bb7426ae2855cdba"],"qsa_select.dp.cpp":[123635,"fec27873935f5a30723701bdb8fca8f3472751aa14e0295e241e6336a1febbe1"],"qsa_select.dp.o":[373592,"a7a50eee1e083f9ab567a401c87975f775b4bef80e3dfb5f0ab948cd44f3e7c2"],"strata":[167557072,"2e97081240e220e8d3b09954d2df40c69afab74531a3244d06434ba9d4f04f83"],"verify.cpp":[280704,"d26b70364a787c872675396e1600b13bdbeeaaec01275b43a29803837d46af80"],"verify.o":[995896,"a4977d548c2169c75c7c86f2256b2f8d451c62751d40aa04d33c2bb289c78738"]}
@@ -98,6 +99,8 @@ def verify():
               and TG_SELECT in (None,"1"),"memory scope")
         check(git(ROOT,"show",sys.argv[1]+":bench/sycl/client_resources.py")==
               (HERE/"client_resources.py").read_bytes(),"memory observer")
+    if HC_UP is not None:
+        check(HC_BANK=="1" and HC_UP in ("0","1"),"HC up requires bank")
     if HC_BANK is not None:
         check(ARENA=="long" and TG_SELECT=="1" and HC_BANK in ("0","1"),"HC storage scope")
     if TG_SELECT is not None:
@@ -204,6 +207,8 @@ def options():
             child["STRATA_ROW_TG_SELECT"]=TG_SELECT
             if HC_BANK is not None:
                 child["STRATA_ROW_HC_BANK"]=HC_BANK
+                if HC_UP is not None:
+                    child["STRATA_ROW_HC_UP"]=HC_UP
     # Same DFlash2 setting as the row-v1 multi-request path in mixed.py.
     args[args.index("--draft-conf")+1] = "0.4"
     at = args.index("--adapt-every")
@@ -393,6 +398,11 @@ def tail_report(data, label):
                   pp==[b"16384",b"16381"]*enabled and
                   seen==[(t,b"1" if mask==selected else b"0") for t,mask in graphs]*enabled,
                   "HC load or capture coverage")
+            if HC_UP is not None:
+                up = re.findall(rb"^ROWHCUP (\d+) (\d+)$",data,re.M)
+                print("HC up",HC_UP,up,flush=True)
+                check(up==[(t,b"80" if int(t)<=4 and HC_UP=="1" else b"0")
+                           for t,_,_,_ in captures],"HC up coverage")
         if label=="initial":
             check(captures,"missing decode capture")
     counts, = re.findall(rb"^ROWBATCH (\d+) (\d+)$",data,re.M)

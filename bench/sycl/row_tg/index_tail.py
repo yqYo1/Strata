@@ -10,6 +10,31 @@ from capture import BUILD, SOURCE, check, command, digest, env
 
 HERE = Path(__file__).resolve().parent
 SELECT = SOURCE/"engine/sycl/src/kernels/cuda/qsa_select.dp.cpp"
+GR = SELECT.with_name("fused_gr.dp.cpp")
+HC = HERE.parent/"row_hc"
+
+UP = r"""
+    static_assert(D==8192 && LR==256);
+    if constexpr (E>=1 && E<=4) {
+        auto* capture=row_tg::selector::active;
+        if (capture && capture->up_layer>=0) {
+            const auto* bank=row_hc::live;
+            const int matrix=2*(capture->up_count%2)+1;
+            if (!bank || E!=m.T || !m.xn || capture->up_count/2!=capture->up_layer)
+                throw std::logic_error("HC up dispatch");
+            row_hc::decode::Inputs<E> inputs;
+            for (int t=0; t<E; ++t) {
+                if (!m.a[t].lo || m.a[t].w_up!=bank->tg+matrix*row_hc::prefill::elements)
+                    throw std::logic_error("HC up view");
+                inputs.row[t]=m.a[t].lo;
+            }
+            auto* src=bank->layer(capture->up_layer).matrix[matrix];
+            row_hc::decode::split_up<E,true>(*st,src,nullptr,inputs,m.xn);
+            ++capture->up_count;
+            return;
+        }
+    }
+"""
 
 START = r'''
             const char* select_mode = std::getenv("STRATA_ROW_TG_SELECT");
@@ -136,6 +161,7 @@ def render(route):
     from row_hc import render as hc
     sources = {path.name: (path,text) for path,text in route.sources().items()}
     sources[SELECT.name] = SELECT, SELECT.read_text()
+    sources[GR.name] = GR, GR.read_text()
     result = {}
     for name, changes in {
         "generate.cpp": [
@@ -148,6 +174,7 @@ def render(route):
         "verify.cpp": [],
         "prefill.cpp": [],
         SELECT.name: [],
+        GR.name: [("template<int E>void gp_launch_compute_pair(dpct::queue_ptr st,GrMulti m){","",UP)],
         "expert_source.cpp": [
             ("                } else if (d.peer != nullptr && d.peer->has(d.layers, e)) {", HIT, ""),
         ],
@@ -156,6 +183,10 @@ def render(route):
         for anchor,before,after in changes:
             check(text.count(anchor)==1,(name,anchor))
             text = text.replace(anchor,before+anchor+after)
+        if name == GR.name:
+            marker='#include <sycl/ext/intel/experimental/esimd/math.hpp>'
+            check(text.count(marker)==1,marker)
+            text=text.replace(marker,marker+f'\n#include "{HC}/storage.hpp"\n#include "{HC}/decode.hpp"')
         if name == "generate.cpp":
             # Only serial decode passes a view. The adaptation thread joins
             # before the next publish or release. Both reserved modes wait
@@ -201,6 +232,14 @@ def render(route):
                 text=text.replace(old,new+old)
             recorded="    const bool ok = record_window(T, cs_, rerr);"
             text=text.replace(recorded,recorded+r"""
+    if (const auto* tg=row_tg::selector::active) {
+        const char* direct=std::getenv("STRATA_ROW_HC_UP");
+        if (direct) {
+            std::fprintf(stderr,"ROWHCUP %d %d\n",T,tg->up_count);
+            if (tg->up_count!=(T<=4 && *direct=='1' ? 80 : 0))
+                throw std::logic_error("HC direct coverage");
+        }
+    }
     if (const auto* tg=row_tg::selector::active)
         std::fprintf(stderr,"ROWSELECT %d %d %d %d\n",T,tg->mask,tg->scores,tg->scans);""")
             text=prefix+"bool Verifier::capture(int T,"+text
@@ -243,7 +282,8 @@ def guard(service, rev):
     check(digest(SELECT)=="247bd9f9113d90b30d1067bc24480acf4bc7fddad49f77b1b0e4e7a47e1c7157",
           "G25 selector")
     hc = HERE.parent/"row_hc"
-    for path in (hc/"render.py",hc/"prefill.hpp",hc/"storage.hpp",hc/"owner.hpp",
+    check(digest(GR)=="b0a5e57477b1e488e130bb77bd5e240c5d1ea847d00223385d61c49ecded81cc","G25 HC")
+    for path in (hc/"render.py",hc/"prefill.hpp",hc/"storage.hpp",hc/"owner.hpp",hc/"decode.hpp",
                  HERE/"tail.hpp", HERE/"reach.hpp", HERE/"selector.hpp", HERE/"index_tail.py",
                  service.ROOT/"include/strata/sycl/native_copy_list.hpp",
                  service.ROOT/"include/strata/sycl/checked_cleanup.hpp"):
