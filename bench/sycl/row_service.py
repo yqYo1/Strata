@@ -116,7 +116,7 @@ def verify():
         for path,text in index_tail.render(route).items():
             check((Path(TAIL)/path.name).read_text()==text,path)
     if TEACHER is not None:
-        check(TEACHER in ("1","prefix","pin","answers","xmx") and SHORT_BCS and ARENA=="short_dist","teacher scope")
+        check(TEACHER in ("1","prefix","pin","answers","xmx","tc512") and SHORT_BCS and ARENA=="short_dist","teacher scope")
         path=HERE/"row_pp/teacher.py"
         check(git(ROOT,"show",f"{sys.argv[1]}:{path.relative_to(ROOT)}")==path.read_bytes(),path)
     if BCS is not None:
@@ -681,6 +681,11 @@ def qk_time(session, ids):
     return out,None
 
 
+# LP prefixes retained in the 5d9af2ec88 cached margin comparison (D).
+TC512_ANCHORS = {
+    "ja": ("ca71f8cb88c1","0c29cadbcad7","48904f84b66d"),
+    "en": ("f4c9aec2037f","90f85c25922d","6b454aa40191"),
+}
 # Cached native XMX distributions from 5d9af2ec88 at 1664, 1600, 1536.
 XMX_ANCHORS = {
     "ja": (
@@ -698,7 +703,7 @@ XMX_ANCHORS = {
 
 def short_predictions(session, screen, initial, anchors=None):
     from row_pp.teacher import ROWS, ANSWER_ROWS
-    answer = TEACHER in ("answers","xmx")
+    answer = TEACHER in ("answers","xmx","tc512")
     boundary = initial.index(248045,1) if answer else 0
     check(not answer or (initial.count(248045)==2 and 0<boundary<min(ANSWER_ROWS)-512),
           "assistant boundary")
@@ -729,13 +734,15 @@ def short_predictions(session, screen, initial, anchors=None):
         records = [line for line in lines if line.startswith(b"LP ")]
         check(len(out)==len(records),"teacher coverage")
         sha=hashlib.sha256(records[0]).hexdigest()
-        if anchors is not None and i<len(anchors):
+        if TEACHER=="tc512" and not verify_path and anchors and i<len(anchors):
+            check(sha.startswith(anchors[i]), ("TC512 anchor",screen,rows,sha))
+        elif anchors is not None and i<len(anchors):
             check(sha==anchors[i], ("XMX anchor",screen,rows,sha))
-        if TEACHER=="xmx" and not verify_path:
+        if TEACHER in ("xmx","tc512") and not verify_path:
             span = rows-boundary
-            tc = 1024 if span>1024 else 512
+            tc = 1024 if span>1024 and TEACHER=="xmx" else 512
             expected = f"Q4 prefill calls=1 begin={boundary} count={span} route=layer width={span} chunk={tc} "
-            check(expected.encode() in log, ("XMX shape",expected,re.findall(rb"^Q4 prefill calls=.*$",log,re.M)))
+            check(expected.encode() in log, ("layer shape",expected,re.findall(rb"^Q4 prefill calls=.*$",log,re.M)))
         if not answer and i==0:
             expected=("430740cad30839fc967066435d53eaea2fa1e44fc904512e38d4ef7243c6398c" if verify_path
                       else "cc8aae658c0fb75fc0a4e176729815a96cf8a3b6d27c887f67b297aa5717fc2f")
@@ -1082,7 +1089,7 @@ def run():
         check(ARENA=="replay" and REPLAY_WIDTH=="16384" and BCS and not QK, "TC build scope")
         from row_pp import tc_build
         return tc_build.build(sys.modules[__name__])
-    if TEACHER in ("pin","answers","xmx"):
+    if TEACHER in ("pin","answers","xmx","tc512"):
         from placement import regular
         from row_pp.teacher import answer_wire, ANSWER_SOURCE
         git(ROOT,"merge-base","--is-ancestor",ANSWER_SOURCE,sys.argv[1])
@@ -1141,15 +1148,19 @@ def run():
         wire=route.request()
         check(hashlib.sha256(wire).hexdigest()=="28c36909aa72d1221232be2e7a1e528f077760432937eaa93b97410e3985b16d"
               and initial==list(map(int,wire.splitlines()[0].split()[-1].split(b","))),"teacher fixture")
-        if TEACHER in ("answers","xmx"):
+        if TEACHER in ("answers","xmx","tc512"):
             packet=bytearray(answer_data)
             for domain,tokens in json.loads(answer_data).items():
-                for label in ("2048","512/1024"):
+                layer_label = "512/512" if TEACHER=="tc512" else "512/1024"
+                for label in ("2048",layer_label):
                     print("answer arm",domain,label,flush=True)
                     native = TEACHER=="xmx" and label!="2048"
+                    anchors = XMX_ANCHORS.get(domain) if native else None
+                    if TEACHER=="tc512" and label==layer_label:
+                        anchors = TC512_ANCHORS.get(domain)
                     packet.extend(exercise(paths,baseline,tokens,root,screen=label,bridge=True,
                                            short_upload=2,native_dense=native,
-                                           anchors=XMX_ANCHORS.get(domain) if native else None))
+                                           anchors=anchors))
         else:
             packet=bytearray(wire)
         if TEACHER=="1":
@@ -1160,7 +1171,7 @@ def run():
         check(digest(python)=="6aadb2fdb67d93edade833a074619e6be6b060d25ef47b0cebb6f0aa952bd410","python")
         env=dict(HOME=str(Path.home()),PATH="/usr/bin:/bin",LANG="C.UTF-8",
                  HF_HUB_OFFLINE="1",OPENBLAS_NUM_THREADS="1",NUMBA_NUM_THREADS="6",OMP_NUM_THREADS="6",
-                 ROW_TEACHER_MODE="answers" if TEACHER=="xmx" else TEACHER,ROW_PACKET_SHA=hashlib.sha256(packet).hexdigest())
+                 ROW_TEACHER_MODE="answers" if TEACHER in ("xmx","tc512") else TEACHER,ROW_PACKET_SHA=hashlib.sha256(packet).hexdigest())
         print("packet",env["ROW_PACKET_SHA"],flush=True)
         signal.alarm(0)
         subprocess.run([python,"-IB",HERE/"row_pp/teacher.py",sys.argv[1]],
@@ -1324,10 +1335,10 @@ def exercise(paths, baseline, initial, root, fingerprint=None,screen=None,bridge
         if DET:
             child["STRATA_SYCL_BF16_DET"]=DET
         child.update(STRATA_STATE_HASH_FILE=str(dump/"hashes"),STRATA_STATE_DUMP=str(dump/"before"))
-    if TEACHER=="xmx":
+    if TEACHER in ("xmx","tc512"):
         check("STRATA_PREFILL_BF16X2" not in child
               and "STRATA_SYCL_BF16_DET" not in child, "precision override")
-    if DENSE or TEACHER=="xmx":
+    if DENSE or TEACHER in ("xmx","tc512"):
         check(not any(key.startswith("STRATA_DENSE_") for key in child),"dense override")
         if native_dense or ARENA=="short_state":
             child["STRATA_DENSE_XMX"]="1"
@@ -1423,11 +1434,11 @@ def exercise(paths, baseline, initial, root, fingerprint=None,screen=None,bridge
             free = int(re.search(rb"(\d+) MiB of VRAM free with everything loaded",boot)[1])
             check(free>=512,"VRAM")
             print("ready",ready,free,flush=True)
-            if DENSE or TEACHER=="xmx":
+            if DENSE or TEACHER in ("xmx","tc512"):
                 env=Path(f"/proc/{proc.pid}/environ").read_bytes().split(b"\0")
                 check((b"STRATA_DENSE_XMX=1" in env)==(native_dense or ARENA=="short_state"),
                       "native dense selection")
-                if TEACHER=="xmx":
+                if TEACHER in ("xmx","tc512"):
                     key=b"STRATA_PREFILL_BF16X2="
                     check([v for v in env if v.startswith(key)]==[],
                           "residual selection")
@@ -1508,5 +1519,5 @@ if __name__=="__main__":
     with LOCK.open("r") as lock:
         fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
         signal.signal(signal.SIGALRM,expired)
-        signal.alarm(5400 if TEACHER in ("answers","xmx") else 1800)
+        signal.alarm(5400 if TEACHER in ("answers","xmx","tc512") else 1800)
         run()

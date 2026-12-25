@@ -49811,3 +49811,29 @@ Retire the diagnostic build after source verification.
 Removed nine j_pfd06f products (173337073 bytes) under lock
 after matching 4015b95047 source and recipe, generated inputs
 and 3c421ba8b4 hashes. Results retained through dd5f1dc1ac.
+
+##### Short prefill with 512-row subchunks on cached continuations
+
+The last fresh 1551-token turn took 16.58–16.77 s through
+verify. c740ed08c4 used about 4 s layer-major with BCS2 on
+the same length, but the 48-position C and E screens missed
+verify top1. D (ordinary dense with the 512 subchunk ceiling)
+reproduced the two verify choices in the margin diagnostic.
+Test that previously unqualified execution shape on all 48
+positions. This is a development sample with known overlaps.
+
+Repeat the 075cd10eab teacher protocol with the retained
+2g78elmy bridge, 2018 slots, cache 2, 1M, short_dist,
+REPLAY_WIDTH=16384, STRATA_ROW_SHORT_TEACHER=tc512. Same
+GDN2 QSA5 BCS2. No engine rebuild or change to decode.
+Japanese, English then Python, fresh verify then D workers,
+16 descending assistant prefixes per worker. Check six D
+LP hash prefixes from 5d9af2ec88, actual 512 subchunks and
+cache boundaries, upload, refill and all 40 reference layers.
+Require reproduction of the earlier BF16, GGUF and verify
+aggregates. Stop on any fault or reproduction failure. Apply
+the unchanged six pooled gates against GGUF and verify
+independently, reporting domains and tails. No speed or
+dispatch qualification. Keep existing failures. Reference
+inputs are shared with ongoing model quality evaluation,
+LP samples consumed in memory only.
