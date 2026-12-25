@@ -49,6 +49,7 @@ struct Owner {
             const auto* w = table.find(key);
             const unsigned cols = i % 2 ? 256 : 8192;
             if (!w || w->data || w->resident || w->ne0 != cols || w->ne1 != elements / cols ||
+                w->kind != strata::core::WeightKind::Bf16InF32 || w->bytes != elements * 2 ||
                 !t || t->type != 8 || t->shape.size() != 2 || t->shape[0] != cols ||
                 t->shape[1] != elements / cols || gguf.data_start() > gguf.file_size() ||
                 t->offset > gguf.file_size() - gguf.data_start() ||

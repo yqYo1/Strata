@@ -9,6 +9,9 @@ START = r'''
     if (hc_mode && ((!hc_bank && std::string(hc_mode)!="0") ||
             !o.serve || o.batch || !o.layer_split.empty() || o.peer_device>=0 ||
             o.remote_expert_opt || o.keep_canonical || o.no_fused_gr || !native_pack ||
+            o.ep_device>=0 || o.spec_split || o.pipeline_windows>0 || o.vision ||
+            std::getenv("STRATA_VERIFY_EAGER") || std::getenv("STRATA_VERIFY_STEPPED") ||
+            std::getenv("STRATA_PRIVATE_GR_SOA_CACHE") ||
             o.max_context!=1048576 || !row_engine::active() ||
             o.native_dense_gguf.size()!=1 || o.draft!="dflash2" ||
             !std::getenv("STRATA_ROW_TG_SELECT") || std::getenv("STRATA_HC_Q8")))
