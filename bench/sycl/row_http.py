@@ -145,8 +145,12 @@ def rank_report(data):
     tail, = re.findall(rb"^ROWTAIL (.+)$",data,re.M)
     _,windows,_,size,hits,*_ = map(int,tail.split())
     check(sum(stride(i//256) for i in ids)==size,"transfer size")
-    routes = re.findall(rb"^Q4 routes (.+)$",data,re.M)
-    check(len(routes)==windows*40,"decode coverage")
+    pp,decode = data.split(b"ROWMAIN 1 ")
+    prefix = re.findall(rb"^Q4 routes (.+)$",pp,re.M)
+    check(len(prefix)==40 and all(row.split()[:2]==[str(l).encode(),b"3"] and
+          len(row.split())==26 for l,row in enumerate(prefix)),("verify PP",len(prefix)))
+    routes = re.findall(rb"^Q4 routes (.+)$",decode,re.M)
+    check(len(routes)==windows*40,("decode coverage",len(routes),windows))
     digest = hashlib.sha256()
     pool = requested = scan_bytes = before = recaptured = other = 0
     used = set()

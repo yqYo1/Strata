@@ -49712,3 +49712,15 @@ both orders faster TG and client vs 8, no consistent regression
 vs 6 and mean PP within 1% or better. Stop on error, fault,
 numerical or guard failure. No adoption before independent short
 and Pi validation and resolution of PP placement effects.
+
+4015b95047 built, pinned at 3c421ba8b4. Mode 9 replay matched
+the 256-token reference, 148/285 drafts, all six state fields,
+STOP and recovery. It used 1146109952 bytes and had 2181 hits in
+44 active windows. First summary mode 6 diagnostic stopped at
+decode coverage. The controller counted the entire worker log,
+including verify PP after 32765 layer-major inputs. See the
+earlier forced Japanese placement check. Split at ROWMAIN 1,
+require exactly one T=3 PP window of 40 layers before it and
+all TG layers after it. Restart diagnostic 6/8/9 on both tasks,
+same binary and gates. Keep the paired scan estimate separate
+from one logical blob per CPU job and from physical traffic.
