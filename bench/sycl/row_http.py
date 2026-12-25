@@ -148,7 +148,7 @@ def rank_report(data):
     routes = re.findall(rb"^Q4 routes (.+)$",data,re.M)
     check(len(routes)==windows*40,"decode coverage")
     digest = hashlib.sha256()
-    pool = requested = before = recaptured = other = 0
+    pool = requested = scan_bytes = before = recaptured = other = 0
     used = set()
     for j,row in enumerate(routes):
         w,l = j//40+1,j%40
@@ -169,10 +169,12 @@ def rank_report(data):
             other += len(found - initial)
             pool += len(cpu)
             requested += len(cpu)*stride(l)
+            # row_pool=4 processes up to two tokens per weight scan.
+            scan_bytes += sum((codes.count(i%256)+1)//2 for i in cpu)*stride(l)
             used.update(found)
     check(before+recaptured+other==hits,"tail hit reconciliation")
     print("rank audit",mode,digest.hexdigest(),len(initial-current),len(selected & initial),
-          before,recaptured,other,len(used),pool,requested,flush=True)
+          before,recaptured,other,len(used),pool,requested,scan_bytes,flush=True)
 
 
 def setup(tmp, key):
