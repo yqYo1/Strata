@@ -195,7 +195,7 @@ SYCL_ESIMD_FUNCTION inline GuFloat gu_activation(GuFloat g,GuFloat u) {
             if(row==9) up=std::numeric_limits<float>::quiet_NaN();
             if(row==10) { gate=-std::numeric_limits<float>::infinity(); up=0.f; }
             if(row==11) { gate=-110.f; up=-std::numeric_limits<float>::infinity(); }
-            pp::esimd::block_store<float,16>(panels->gate+id[0]*16,pp::gu_activation(gate,up));
+            pp::esimd::block_store<float,16>(panels[row/8].gate+(id[0]%256)*16,pp::gu_activation(gate,up));
         });
         q.parallel_for(sycl::range<1>(32),[=](sycl::id<1> i) {
             panels[i[0]/8].invalid[i[0]%8]=i[0]==4;
@@ -205,7 +205,8 @@ SYCL_ESIMD_FUNCTION inline GuFloat gu_activation(GuFloat g,GuFloat u) {
             int j=i[0];
             bool invalid=j<5 || (j>=8 && j<=11);
             auto& panel=panels[j/8];
-            bool mismatch=panel.invalid[j%8]!=int(invalid) || (invalid && panel.step[j%8]!=0);
+            bool mismatch=panel.invalid[j%8]!=int(invalid) || (invalid && j!=4 && panel.step[j%8]!=0);
+            if(j==4) mismatch|=!(panel.step[4]>0);
             if(j>=5 && j<=7) {
                 float gate=j==5?-110.f:(j==6?-80.f:80.f);
                 mismatch|=sycl::bit_cast<uint32_t>(panel.gate[(j%8)*512])!=

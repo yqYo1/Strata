@@ -51683,3 +51683,9 @@ Sentinel bits decode to rows 4 and 8..11. Row 4 inherited
 invalid via OR but its local inputs are valid so step need
 not vanish. Extended sample incorrectly wrote panel 0 Up
 instead of panel 1 Gate for rows 8..11. No speed evidence.
+
+Retired lsxc48ys at 56bd599854, matched recipe, ownership,
+source and 168931121 bytes. Correct panel index, require
+positive step plus inherited invalid on row 4 and zero step
+for locally invalid inputs. Repeat full 3012 audit and only
+on success 01233210 timing and HTTP under original gates.
