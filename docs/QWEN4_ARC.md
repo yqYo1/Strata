@@ -54471,3 +54471,106 @@ ownership group. Verified 41 indexed reports retained, nine
 redundant or out-of-budget reports retired with disposable control
 files and pinned source views (1350 files, 343125158 bytes).
 No source proposal is integrated by retaining a research entry.
+
+#### Pilot for short cached PP
+
+The diagnostic recipe is 5b2b882b65565e67b809598c8c16c3e9a829379b. The pinned
+generator and relink at 01b5b10306e5457cb3b00c15ecb582c70d6e7cda
+passed the independent label-reader test. The serial worker at
+/tmp/strata-row-suffix-ttxw5obt used the retained
+dual object subset and the G25 dependency and compiler checks of
+the capacity trial. The only new translation unit was generate.cpp.
+The compiled input and products in bytes and SHA256 follow.
+
+    generate.cpp 1034706 6713472e712aab409d91d7e10b278fabee2a0669fae704f8adc47b0f0d80bbf1
+    generate.o 2424080 3d4f419271e2599f4f65daa5a2fc4035859d470084a9cde0a98bac48a4abb1b7
+    strata 167971184 1ef8c19d76179a8c11c23750542b9ddf020e1beb3f381606c9511eb7fe832b33
+
+The pilot controller at 8c5540d3b5b0627e239dcc7ab849fed8f43618df used
+the original row-v1 with the public 1M limit. Its input digest is
+facc7e40678cacd1020a7db8b0f27a34d9697992e270af20bc4ad02064101a4d.
+The first four workers each executed five single-label requests.
+The first used a fresh prompt and the next four each restored
+28 tokens. At each length the full first-row FP32 logits matched
+byte for byte. The committed-state and full state digests and
+window records also matched. Values below are prefix length, state
+digest prefix and raw score SHA256. This score is before token
+forcing or log-softmax, so its digest cannot be compared directly
+to the old log probability hash.
+
+    1664 99154b45ce33c0b2 6d6d67eeb1d9d50b663b49d66170faf3dae6bc7e8d4682e124be67ba2d5714c6
+    1600 a36aa90e91e028bc 00c560847ce4cbce5e1fda3694c3b8fe29b9ecf339359a463f2ca1ab69927964
+    1536 55e3861a2131f377 07d7f645d3128cd9a0ce9a0fef507daab4daddf87047e3d33f3240227fe7545a
+    1472 1933db8791581a50 ecb3be9aee971405d30c36e2a7169b88d4feaa6b4382d6bc20afddc45c82b212
+    1408 2ca217cfba380b59 cea262497ad7eb053ee8f0d6d253665a4dafdd62cca282fe1c6199b0172a0fa7
+
+Diagnostic PP wall, PP process CPU, then refill wall in us.
+Each group lists four independent workers in execution order,
+and columns follow the five prefix lengths above.
+
+    4999396 4207592 4273357 4140437 4147581
+    4698293 4227604 4130171 4166878 4129493
+    4670257 4178149 4215540 4127775 4102274
+    4720415 4191967 4179322 4176686 4195301
+
+    6254547 4158128 4154227 4089202 4096272
+    6407623 4174722 4060918 4081803 4077520
+    6235527 4122688 4157797 4079707 4046847
+    6288833 4145532 4120461 4088077 4151033
+
+    310947 313773 275014 308895 313187
+    311237 276593 310807 305418 308189
+    314263 315361 308754 316874 306399
+    310504 277621 312168 304557 303013
+
+The earlier 1408 discrepancy did not recur. These observations
+do not identify its cause or exclude a rare fault. Keep the
+old failing observation. If a mismatch recurs, localize the
+first changed layer with the route diagnostic before promotion.
+
+The next four workers passed all six shapes each. Both modes
+matched their own GEN 1 initial logit bytes against the first row
+of GEN 4. These are within-mode comparisons. The complete pilot
+had 60 requests including 16 twelve-token cache primers. Below,
+each row gives the main segment length, prompt length, reuse,
+then four pairs of PP wall and process CPU in us including
+refill. Order is short route 1 and 4 labels, then existing
+verifier 1 and 4. The short trailing segment used the verifier.
+
+    1025 1052 12 4648516 5420660 4666180 5373985 15730707 86535691 14341741 81972856
+    1027 1047 0 4651480 5626410 4660259 5802201 14383458 78852821 14250931 79397037
+    1055 1076 0 4748537 5951324 4667661 5812808 16282973 87111036 14232209 80634703
+    1293 1323 12 4665777 5628605 4769022 5694055 19132660 106433963 17885542 102093765
+    1551 1587 12 4734484 6048128 4711820 5980476 21591468 120912623 20244671 116314681
+    2048 2076 12 4837860 5618192 4800744 5555298 30772934 168043201 27889185 160858764
+
+Total wall time for the six main requests changed from 117.894200
+to 28.286654 seconds at one label, and from 108.844279 to 28.275686
+at four. Process CPU was 647.889335 to 34.293319 and 621.271806
+to 34.218823 seconds. This is a directional diagnostic.
+Swaps were off, score transfer and state checks on, and route
+order fixed, with one worker for each combination. It qualifies
+the checkpoint and label checks to proceed, with no TG claim
+or production throughput credit.
+
+##### First slot audit and controlled rerun
+
+At 8c5540d3b5b0627e239dcc7ab849fed8f43618df the controller exited
+1 on its first cold 1024 then 1025 pair in mode 1. The engine
+completed all four forced positions, kept the 1024 checkpoint
+and reported a 663-slot loan with 1,258,858,496 bytes. The rank
+negative control and upload check passed. The combined owner
+and readback predicate rejected this request. Its single-field
+parser unconditionally treated the digits of each ROWKEPT and
+ROWCOPY count as byte values. In particular 1355 decodes as
+(49,51,53,53). The failure excerpt lacks the individual readback
+counters. This run gives no readback or restore pass. Its 200,973 ms
+prompt includes diagnostic demand paging and comparisons.
+
+Repeat the complete checkpoint and loan plan from the first pair
+with the same pinned binary, inputs, order, timeout and predicates.
+Read captures via match groups irrespective of arity. Verify a
+single value, repeated values, a byte total above 32 bits, a pair
+and a changed digit before launching. Report the individual
+observed and expected values on failure. No change to the engine
+or label pilot. Stop at the first discrepancy again.

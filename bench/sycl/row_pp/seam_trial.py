@@ -41,6 +41,11 @@ def matches_keys(data, profile, count):
     )
 
 
+def counters(data, pattern):
+    # findall returns bytes for one capture and a tuple for several.
+    return [tuple(map(int, match.groups())) for match in re.finditer(pattern, data, re.M)]
+
+
 def validate(data, profile, reads):
     events = re.findall(rb"^ROWCP (\w+) (\d+)$", data, re.M)
     start = reads[0][0]
@@ -65,7 +70,7 @@ def validate(data, profile, reads):
         return
 
     def rows(p):
-        return live.numbers(data, p)
+        return counters(data, p)
 
     qsa = rows(rb"^Q4QSA mask=(\d+) check=0 rows=(\d+) select=(\d+) attn=(\d+) ")
     check(qsa == [(5, n, n * 10, n * 10) for _, n in layer], "one sweep for each admitted interval")
@@ -100,13 +105,14 @@ def validate(data, profile, reads):
         owners.append((current[0], 0))
         slots += config["loan"]
         capacity += config["capacity"]
-    check(
-        rows(rb"^ROWOWNERS (\d+) (\d+)$") == owners
-        and rows(rb"^ROWKEPT (\d+)$") == [(x[0],) for x in boundaries]
-        and rows(rb"^ROWREFILL (\d+) (\d+)$") == [(x[1] - x[0], x[3]) for x in boundaries]
-        and rows(rb"^ROWCOPY checked=(\d+)$") == [(profile.total,)] * len(layer),
-        "unexpected owners or incomplete expert readback",
-    )
+    for pattern, expected in (
+        (rb"^ROWOWNERS (\d+) (\d+)$", owners),
+        (rb"^ROWKEPT (\d+)$", [(x[0],) for x in boundaries]),
+        (rb"^ROWREFILL (\d+) (\d+)$", [(x[1] - x[0], x[3]) for x in boundaries]),
+        (rb"^ROWCOPY checked=(\d+)$", [(profile.total,)] * len(layer)),
+    ):
+        observed = rows(pattern)
+        check(observed == expected, ("slot or file audit", pattern, observed, expected))
     (report,) = re.findall(trial.PP, data, re.M)
     # slots/capacity count each use. A retained allocation is refilled once.
     want = (len(layer), layer[-1][0], sum(n for _, n in layer), width, chunk, slots, capacity, refilled)
@@ -156,6 +162,14 @@ def main():
         )
 
     verify()
+    trace = b"ROWKEPT 1355\nROWREFILL 663 1258858496\nROWCOPY checked=19524485120\nROWKEPT 0\n"
+    check(
+        counters(trace, rb"^ROWKEPT (\d+)$") == [(1355,), (0,)]
+        and counters(trace, rb"^ROWREFILL (\d+) (\d+)$") == [(663, 1258858496)]
+        and counters(trace, rb"^ROWCOPY checked=(\d+)$") == [(19524485120,)]
+        and counters(trace.replace(b"1355", b"1356"), rb"^ROWKEPT (\d+)$") != [(1355,), (0,)],
+        "single and paired slot counters",
+    )
     items = [fixed(pair, i) for i, pair in enumerate(PAIRS)]
     wire = json.dumps([items, FORCE], separators=(",", ":")).encode()
     actual = hashlib.sha256(wire).hexdigest()
