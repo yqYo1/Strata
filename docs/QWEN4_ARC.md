@@ -52808,3 +52808,12 @@ exception. The chain calls prepare on mem.x, replacing the once-uploaded
 standalone TG fixture before layer 1, while its CPU oracle still reads
 the original inputs. Separate the chain scratch from the fixed fixture
 and add assertion line numbers. Repeat all checks and thresholds.
+
+43a6a7690eb178ad31d6376dc56566fcc3f6cd6e passed the complete
+40-layer screen. Host object unchanged from b0adcf3817, component
+1234528 bytes SHA256 21d732784dfe6ab7841c6d62fd98919292d8c1036d40e4a99c04f8f5b86d122b.
+1,440 TG and 7,560 PP rows matched AVX2 exactly including PP accumulation.
+No executable retained. Retire the superseded synthetic main functions
+and timing controllers (recover from f258a326a3 and 36e6bbd7b4).
+Repeat run_mixed.py unchanged on the extracted parity headers, same
+gates, before publishing the physical checks.

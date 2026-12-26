@@ -1,5 +1,4 @@
-#define MIXED_PARITY
-#include "prefill.cpp"
+#include "mixed_prefill.hpp"
 #include "mixed_layout.hpp"
 #include <fstream>
 
