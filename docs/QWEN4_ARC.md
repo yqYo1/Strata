@@ -51942,3 +51942,7 @@ Ordinary Unbound Q4_K_M idle survey video-processing, 2017.0057 s,
 reward 0, no exception, 61 requests. Read 239581 of 10658451,
 10418870 reused, 639067.3 ms prompt. Generated 57500 in 1219602.3 ms,
 31952 of 40232 accepted. Distinct from row-v1 comparisons.
+
+Retired sbifogw5 after checking source, original recipe, complete
+manifest and ownership (169304685 bytes). Use 7fztcr0e and 2g78elmy
+for TG service attribution. Survey resumed winning-avg-corewars.
