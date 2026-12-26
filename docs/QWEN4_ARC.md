@@ -51651,3 +51651,14 @@ products by 0.35/(1-0.35)<1. Use div_ieee as in first screen.
 Repeat same 3012 audit, compare all three arithmetic counters.
 Require zero exp and div_ieee mismatches and existing exact
 gates before clean 01233210. Same HTTP decision as original.
+
+#### Separate exp steps restore sampled scalar agreement
+
+Source 855f52b77dd374cc72c11a214f0375da49bfa1cc runner 72cb49acbb74199354b32f03ce0c8062a527bfb1
+/tmp/strata-row-bridge-vgy97l_9/strata 167915992 bytes SHA256 9e63f88c25038f776c823bee8c60211cfdaa40a474fbd5921b5dbb55a03cdbd0.
+Mode 3 invalid row sweep at 5402976 again. First 4096 now
+match scalar exp and div_ieee activation exactly. Ordinary
+division still differs 977 times. First gate/up bf3a336b
+3e42b44a, IEEE and scalar bd388b07, ordinary bd388b06,
+both exp 4004740c. No speed data. Separate sentinel, input,
+activation and Down discrepancies before attribution.
