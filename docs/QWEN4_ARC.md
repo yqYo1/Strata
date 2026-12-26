@@ -51446,3 +51446,169 @@ Retired g0tbmig5 at 4b24299ac0 after source, recipe, ownership
 and product checks (168428475 bytes). Recover from fabb413670.
 Keep 2g78elmy and 7fztcr0e for Gate/Up tests. Ordinary survey
 resumed train-fasttext.
+
+### Gate and Up in a single 16-column PP product
+
+Use the owned integer row header and BCS recipe. Decision support
+gu16-56 92ccfe3111d802187f94325d87e76fde6be6243ba481f6fd3089385c22437cff
+suggested folding each high plane into the low accumulator. Use
+multiplication by 256. Even the sum of absolute contributions is
+bounded by (255+256*8)*127*2048 < INT32_MAX. One 32x16 thread
+can then hold two outputs in the original 64 accumulator GRFs.
+Test whether sharing A (one 256 B read per 4 DPAS vs two)
+helps despite extra integer arithmetic, two weight tiles and half
+the thread count. Actual spills and cache effects unknown. The
+last variant additionally eliminates one FP32 intermediate round
+trip (~20 GiB logical per window). Consumer reads fused result
+once. Invalid gate propagates through NaN, prior invalid retained.
+Panel ABI, Down, scheduling, TG, placement unchanged.
+
+Same G25 build and QK replay as fabb413670 via gu_build.py.
+Arm 0 original. 1 incremental folding. 2 folds and pairs products.
+3 adds SwiGLU and corresponding pack consumer. Pairing needs
+both accumulators live and in-register activation needs both
+products. Planes 8 audit 0123 including invalid sentinel test
+in 3. Require exact direct results, state and IDs, original
+padding, uploads and 78/151. Stop on error. Then planes 7
+cold 01233210. Compare each arm with its prerequisite and 0.
+Advance lowest mean (tie lower arm) winning both paired PP
+comparisons vs 0 and each simpler arm. HTTP summary 0AA0
+and Japanese A00A under a3c408e36c PP, TTFT and TG gates.
+These are screens only. No resource or model qualification.
+
+#### Gate and Up initial audit
+
+Source 1b005b4e4e1aadfc5892281585f4d84299a56a62 runner d4ad77e4dab586657c53e704ab993d022f398e9f
+/tmp/strata-row-bridge-6modod0d/strata 167830736 bytes SHA256 f92a63a7be32efce13f058a48826074b16a4109920b3c9ffe9bdc802fb4457ef.
+The added checks include poisoning stale Up, testing invalid
+inputs, step zeroing and three scalar branch boundaries.
+0,1,2 match 65f73e122d state, IDs, direct and 78/151 with
+5402976/5400320 padded. Clocks in prior order.
+
+```
+0 42492370 28421601 13952182 6 4 2 116 73 44 3195533 18567769 68920
+1 42859115 28748402 13957041 8 4 2 91 58 34 3329881 18986347 106479
+2 42629922 28597963 13971470 5 3 2 157 5157 0 3119095 18146714 96566
+```
+
+3 stopped in the first window with invalid row sweep and
+5403648 padded instead of 5402976. No timing. Investigate
+division vs exponential evaluation on identical operand pairs.
+Idle train-fasttext a75178b443 AgentTimeoutError reward 0,
+3686.383748 s. 19 requests 128662 prompt 122002 reused 6660
+read in 49.4496 s and 9562 output in 165.2739 s with 5923/7379
+accepted.
+
+Retired 6modod0d at 321950cd60 after original recipe,
+ownership, source and three product checks (168690419 bytes).
+Rebuild the same comparison with ordinary ESIMD division in
+place of div_ieee to test the source-level operator in scalar
+row_swiglu. First group per window compare div_ieee and
+ordinary output and intermediate exp against scalar SYCL on
+identical finite first-expert operands within |gate|<80.
+Use original gates, audit order 3012 to fail fast, original
+01233210 speed order only on success. No criteria relaxed.
+
+#### Division diagnostic
+
+Source f72e2fd9e0a57f0142cb84d986983b5fc2d5b71e runner fd0ac3048e0b482320d03f4ee3451bd97fa2c764
+/tmp/strata-row-bridge-5f843it6/strata 167899608 bytes SHA256 33f3133edda893d028e2c371174499ddf6bea842a18c299e2117e401e2c5dc74.
+Mode 3 failed invalid row sweep again (5402976 padded). On 4096
+pairs 177 div_ieee and 1091 ordinary SwiGLU differences vs
+scalar, 384 exp differences. First g/u be63d5c6/bd03a2ef,
+all outputs 3b50593f, vector exp 3f9fe573 vs scalar 3f9fe574.
+At x=0.2224951684474945, n=0, binary64 exp 1.2491897841100412
+rounds to 3f9fe573. Binary32 Horner with fused steps gives
+3f9fe573, separate steps 3f9fe574. This example favors fused
+accuracy. No claim about generated instructions. No timing.
+
+Retired 5f843it6 at cb35cdfd51 after matching original recipe,
+source, ownership and all 168821889 bytes. Test explicit product
+rounding boundaries by min with unreachable upper bounds in
+range reduction and Horner. |x|<=80 implies |x*log2(e)|<116,
+|n*ln2_lo|<0.001, |r|<0.35. Coefficients <=1 bound all partial
+products by 0.35/(1-0.35)<1. Use div_ieee as in first screen.
+Repeat same 3012 audit, compare all three arithmetic counters.
+Require zero exp and div_ieee mismatches and existing exact
+gates before clean 01233210. Same HTTP decision as original.
+
+#### Separate exp steps restore sampled scalar agreement
+
+Source 855f52b77dd374cc72c11a214f0375da49bfa1cc runner 72cb49acbb74199354b32f03ce0c8062a527bfb1
+/tmp/strata-row-bridge-vgy97l_9/strata 167915992 bytes SHA256 9e63f88c25038f776c823bee8c60211cfdaa40a474fbd5921b5dbb55a03cdbd0.
+Mode 3 invalid row sweep at 5402976 again. First 4096 now
+match scalar exp and div_ieee activation exactly. Ordinary
+division still differs 977 times. First gate/up bf3a336b
+3e42b44a, IEEE and scalar bd388b07, ordinary bd388b06,
+both exp 4004740c. No speed data. Separate sentinel, input,
+activation and Down discrepancies before attribution.
+
+Retired vgy97l_9 at 99178a421c with original source, recipe,
+ownership and 168844505 bytes verified. Repeat 3012, previous
+gates plus full live activation equality for mode 3. Record
+one discrepancy in spare diagnostic words using a single
+atomic owner. Retain reference scalar, gate and up in the
+otherwise unused 2048-float Down scratch per compact row,
+only before Down writes. Flag 2 invalid, 4 Down, sentinel
+bits 3..26. No change to clean mathematical operations.
+
+#### Isolate the remaining failure to the synthetic check
+
+Source 7780997775d06a9c8793cd4f98efa0171907b31b runner 3a76efc666d517cad4fa9a3d257870caa6c07a63
+/tmp/strata-row-bridge-lsxc48ys/strata 167975040 bytes SHA256 a33e61ce878ff196795ea647ef27c1535375350fd0712029ac58924af5bd7692.
+First 16K window GUFLAGS 7880 0, 5402976 padded, 4096
+arithmetic counts 0/977/0. All real activation and Down
+comparisons passed in that window, no invalid real rows.
+Sentinel bits decode to rows 4 and 8..11. Row 4 inherited
+invalid via OR but its local inputs are valid so step need
+not vanish. Extended sample incorrectly wrote panel 0 Up
+instead of panel 1 Gate for rows 8..11. No speed evidence.
+
+Retired lsxc48ys at 56bd599854, matched recipe, ownership,
+source and 168931121 bytes. Correct panel index, require
+positive step plus inherited invalid on row 4 and zero step
+for locally invalid inputs. Repeat full 3012 audit and only
+on success 01233210 timing and HTTP under original gates.
+
+#### Gate and Up matched performance and arithmetic result
+
+Source f78c3a1bfe2f43c1918c3aada9f012423584c881 runner d9bff23d8cbe08c271ec760f1c81c9227eacce2f
+/tmp/strata-row-bridge-ki7ddckc/strata 167975040 bytes SHA256 c9f6abe1cbb9aa694c8e4b0c6d359c241b638af59d83f7b7d6d8b65bde5a08e6.
+Both windows match all real FP32 activation bits, direct Down,
+state and IDs. Original 78/151, 5402976/5400320 padded,
+18027282432 B per upload. GUFLAGS all zero both windows.
+Of 4096 each, scalar vs ESIMD exp and div_ieee mismatch counts
+zero. Ordinary division mismatches 977/966. First window as
+before. Second example 3cc89fc3 be3c6c78, IEEE and scalar
+bb157934, ordinary bb157933, both exp 3f79ce80. Same clocks
+as prior screens in execution order.
+
+```
+audit 3 43025600 28839493 14102911 7 4 3 132 83 49 3124671 18177725 97355
+audit 0 42660926 28640725 13848310 5 3 2 92 57 35 3459039 19513325 50407
+audit 1 42868497 28803791 13983124 5 3 2 113 71 42 3272489 18833868 100259
+audit 2 42610376 28656616 13912135 5 3 2 128 4952 0 3324532 19004194 96366
+time 0 17996907 15901273 2151067 3 2 1 83 56 27 3082879 18036299 79658
+time 1 18167735 16104303 2122833 3 2 1 134 90 44 3121311 18210815 75109
+time 2 18200210 16142264 2134558 2 2 1 84 57 27 3205210 18447848 60600
+time 3 18045150 15920652 2167795 2 1 1 83 56 27 3234835 18499319 76291
+time 3 18038492 15936178 2147987 2 1 0 82 56 27 3089910 18026405 86714
+time 2 18233189 16084623 2169749 5 2 1 96 5101 0 3212532 18346879 73106
+time 1 18175359 16076923 2126670 3 2 1 134 90 44 3053425 17865877 98572
+time 0 18046078 15942214 2126041 2 1 1 99 68 32 3245482 18603460 67799
+```
+
+PP paired delta ms vs original 1 +170.828/+129.281,
+2 +203.303/+187.111, 3 +48.243/-7.586. Pairing 2 vs 1
++32.475/+57.830. Fusion 3 vs 2 -155.060/-194.697 and
+vs 1 -122.585/-136.867. No arm beats 0 twice. No HTTP
+advancement or TG conclusion. Fusion merits separate testing
+without the high-plane fold cost. Compare wider register file
+vs fewer rows per thread using separate high accumulators.
+Actual register and bandwidth ceilings unresolved.
+
+Retired ki7ddckc at 06ffc785b0 after verifying recipe, source,
+ownership and 168931304 bytes. Recover comparison from f78c3a1bfe
+and corrected checks from d9bff23d8c. Preserve 2g78elmy and
+7fztcr0e for independent accumulator trials. Idle survey resumed
+tune-mjcf.
