@@ -64,11 +64,11 @@ SYCL_ESIMD_FUNCTION inline void compact_tile(int first,int strip,int role,const 
 }
 
 template<int mask,int M>
-void launch(sycl::queue& q,const uint8_t* data,Plan plan,Scratch mem) {
+void launch(sycl::queue& q,const uint8_t* data,Plan plan,Scratch mem,size_t stride=0) {
     constexpr int g=mask&1?compact:normal, u=mask&2?compact:normal;
     q.parallel_for(sycl::nd_range<1>(batch*64,8),[=](sycl::nd_item<1> it) SYCL_ESIMD_KERNEL {
         int id=it.get_global_linear_id(), e=id/64, strip=id%32, role=(id/32)&1;
-        auto base=data+e*(g+u)+role*g;
+        auto base=data+e*(stride?stride:g+u)+role*g;
         if(mask&(1<<role)) compact_tile<M>(e*M,strip,role,base,plan,mem);
         else tile<false,false,M>(e*M,strip,role,base,plan,mem,nullptr);
     });

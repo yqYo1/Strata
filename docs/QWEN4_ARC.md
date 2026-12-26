@@ -52732,3 +52732,28 @@ Require 8192 exact packed projection and unit checks, 10240 record extents,
 ready. No quality inference from export. Retain only the signed-off overlay
 for the upcoming CPU/GPU real-record comparison and mixed ownership check.
 Review retention after that check, keeping the row-v1 reference separately.
+
+309dbe01c4d2b04000a5b8b253a1eef78dec5630 passed all export checks.
+Retain row-lut-kxv8911m beside row-v1 for physical parity and subsequent
+direct quality evaluation. Payload 19,256,049,664 bytes, saving 256 MiB.
+Ready SHA256 d0d57c50c354ec6b36eb2b842e570c64c24b71c2af84409ee8100c4fbb31d848.
+Expert SHA256 dca14704581442eeee53e41e9d25901da181bf55f836e4247b70a1cd59d3b96f.
+
+#### Mixed physical checks
+
+Use run_mixed.py from published HEAD with the same lock and guard as
+the PP probe. Require both payload hashes and byte equality on every
+unchanged portion, G25 source rendering with stride checks, legacy and
+mixed group partitions, short-slot rejection and 4-slot ownership checks
+against all layers. Check Gate and Up on experts 0,17,...,255 for each
+layer at M=1,2,4 with repeated and extreme A8. Require B570 match AVX2
+bitwise and scalar int64 match AVX2 integers on both end experts.
+PP compares all independent output rows on a 7-expert 9-block tail plus
+1,084 panels at layers 15 and 16 with zero padding. Include scratch
+and panel sentinels. Stop at any mismatch or fault. No performance
+claim or inference eligibility. The generated private G25 server still
+uses row-v1, dynamic resizing is excluded from tracked ownership.
+Original code based on this fork's row headers and private renderer.
+Advisor notes 65, 67 and 68 supplied risk analysis, no imported code.
+Temporary objects for this check only. Full exchange/loan and actual
+Down and routing parity remain outside this component test.

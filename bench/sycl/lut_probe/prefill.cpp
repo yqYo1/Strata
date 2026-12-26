@@ -143,6 +143,7 @@ void screen(Device& d,const Fixture& f,int rows,bool parity,uint8_t* data,
     std::printf("us %d %d %.6f %.6f\n",mask,rows,us/reps,cpu/reps);
 }
 
+#ifndef MIXED_PARITY
 int main(int argc,char** argv) {
     if(argc!=2) return 2;
     int order=std::stoi(argv[1]);
@@ -182,3 +183,4 @@ int main(int argc,char** argv) {
         }
     }
 }
+#endif
