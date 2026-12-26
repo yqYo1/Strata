@@ -114,11 +114,20 @@ def validate(data, profile, reads):
         observed = rows(pattern)
         check(observed == expected, ("slot or file audit", pattern, observed, expected))
     (report,) = re.findall(trial.PP, data, re.M)
+    # The fixture has at most two consecutive layer intervals. Relayout
+    # calls refill_one directly, so the outer refill trace and Q4 plan
+    # include only the final loan (including a return before verify).
+    check(len(reads) <= 2 and 1 <= calls == len(boundaries) <= len(layer), "seam shape")
+    first, end, *_ = boundaries[-1]
+    outer = end - first
+    internal = sum(b[1] - b[0] for b in boundaries[:-1])
+    trace = rows(rb"^strata trace: refilled (\d+) slots on (\d+) stage\(s\) in ")
+    check(trace == [(outer, 1)] and refilled == outer + internal, ("refill trace", trace, outer))
+    print("physical slots", refilled, "relayout", internal, "outer", outer, flush=True)
     # slots/capacity count each use. A retained allocation is refilled once.
-    want = (len(layer), layer[-1][0], sum(n for _, n in layer), width, chunk, slots, capacity, refilled)
+    want = (len(layer), layer[-1][0], sum(n for _, n in layer), width, chunk, slots, capacity, outer)
     check(
-        calls == len(boundaries)
-        and report[3] == b"layer"
+        report[3] == b"layer"
         and tuple(map(int, report[:3] + report[4:])) == want,
         ("placement", report, want),
     )

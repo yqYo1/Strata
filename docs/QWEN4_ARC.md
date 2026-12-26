@@ -54574,3 +54574,36 @@ single value, repeated values, a byte total above 32 bits, a pair
 and a changed digit before launching. Report the individual
 observed and expected values on failure. No change to the engine
 or label pilot. Stop at the first discrepancy again.
+
+##### Nested loan diagnostic
+
+The parser correction at daee89be3671ac79900ebf181470b64ff987f1cd
+passed the counter fixture and the two short admission cases in
+both directions at 1024 and 1025. The two triples used positions
+1024 and 1025 respectively. Restored vs initial logits, all-state
+and committed-state digests and window histories were identical
+per triple, and each alternate yielded different logits and state.
+Four single loans of 663 slots each covered 78,097,940,480 bytes
+of file comparisons, of which 71,176,937,472 were sent. This
+instrumented partial run gives no timing or promotion evidence.
+
+The next cold pair failed the summary predicate, exit 1. For
+2048 and 2049, two loans used 1471 slots, 2,793,957,376 bytes.
+The ordered independent ownership, kept, refill byte/count and
+full file checks passed. The controller expected 1471 in the
+Q4 prefill refilled field. The worker printed 784. In the pinned
+generator, lend returns 687 via refill_one when the next interval
+needs a different subchunk. Only the outer refill function adds
+to q4_plan.refilled, after returning the last 784. Both returns
+are covered by ROWREFILL. The in-PP relayout is inside the PP
+clock. Count the final phase too to include every return.
+
+Retry the whole same plan, same executable and input digest from
+the beginning. Keep the checks on every actual loan and the exact
+ordered byte comparisons. Additionally check the one outer refill
+trace against the last loan for these at-most-two segments. Compare
+the summary field to that scope and record the full physical count
+and internal returns separately. Stop on any discrepancy. Track
+the summary undercount when using production metrics. Use physical
+loan records for totals even when slot uses, internal returns and
+outer returns differ. Do not infer missing uploads from the summary.
