@@ -6,6 +6,7 @@ import hashlib
 import json
 import os
 from pathlib import Path
+import re
 import secrets
 import signal
 import subprocess as sp
@@ -73,6 +74,10 @@ def write(path, data):
     tmp.replace(path)
 
 
+class IncompleteRequest(RuntimeError):
+    pass
+
+
 def collect(panel, key, process, rows):
     snapshot = panel.metrics(key)
     history = snapshot["requests"][::-1]
@@ -80,11 +85,42 @@ def collect(panel, key, process, rows):
     for item in history[len(rows):]:
         fields = "prompt_tokens prompt_read reused output_tokens prompt_ms decode_ms drafts_accepted drafts_offered first_engine_token_s finish"
         row = {k:item[k] for k in fields.split()}
+        missing = [k for k in ("prompt_tokens","prompt_read","reused") if row[k] is None]
+        if missing or row["finish"]=="error":
+            raise IncompleteRequest((len(rows)+1,row["finish"],missing))
         require(row["prompt_tokens"] == row["prompt_read"]+row["reused"] and
                 (rows or not row["reused"]), "input accounting")
         row["cpu"] = panel.cpu_seconds(process)
+        require(len(row["cpu"])==1, "missing engine CPU sample")
         rows.append(row)
     return snapshot
+
+
+def check_auth():
+    require(sp.check_output(["podman","unshare","--rootless-netns","curl","-so","/dev/null",
+                "--max-time","6","-w","%{http_code}","http://10.0.2.100:18085/v1/models"])==b"401","auth")
+
+
+def command(task, job):
+    return ["harbor","run","-p",str(task),"-e","podman","-a","pi","-m","openai/qwen4-35b-a3b-unbound-q4_k_m",
+           "--ak","version=1.10.0","--ak","model_api=openai-completions","--ak",f"context_window={CTX}",
+           "--ak",f"max_output_tokens={CTX}","--api-key-name","OPENAI_API_KEY",
+           "--base-url","http://10.0.2.100:18085/v1","-n","1","-r","0","--job-name",job,"--quiet"]
+
+
+def verify_task(task, digest):
+    name = task.name
+    require(tree(task)==digest,name)
+    require(hashlib.sha256(Path("compose.conf").read_bytes()).hexdigest()==
+            "46a9437c0293e9735ed26701115af5b76cab6773108ff7473d0d324180ad4623","compose")
+    # Private Harbor 0.31.0 venv. Only the Podman info preflight
+    # timeout changes from 10 to 60 seconds, before trial creation.
+    provider = HOME/"venv/lib/python3.12/site-packages/harbor/environments/podman.py"
+    require(hashlib.sha256(provider.read_bytes()).hexdigest() ==
+            "0e6d947ba7d27263bf9c5303338c86776b9de745ff168ffcff545c2ff64c9bde",
+            "Podman preflight")
+    freeze = sp.check_output(["uv","pip","freeze","--python","venv/bin/python"])
+    require(hashlib.sha256(freeze).hexdigest()=="354df0d5424cd336a0aaf3cee74c5d766610362dcceb64886af22fd03580a2ce","Harbor")
 
 
 def trial(panel, task, state):
@@ -113,23 +149,42 @@ def trial(panel, task, state):
             require(time.monotonic()<deadline,"engine admission")
             time.sleep(2)
         pid, = pids
+        settings = Path("/proc",pid,"environ").read_bytes().split(b"\0")
+        for flag in (b"STRATA_QWEN4_LAYER_MAJOR=0", b"STRATA_SYCL_BMG_EXPERT_WINDOW=0",
+                     b"STRATA_PF_XMX=1", b"STRATA_PF_XMX_GU_MAX=2049", b"STRATA_PREFILL_STREAM_ALL=0",
+                     b"STRATA_QWEN4_PREFILL_REPORT=1", b"STRATA_ROPE_TABLE=1"):
+            require(settings.count(flag)==1, flag)
+        state["route_policy"] = "ordinary-grouped-2048"
         args = Path("/proc",pid,"cmdline").read_bytes().decode().split("\0")
-        for flag,value in (("--max-context","1048576"),("--prompt-cache","2"),("--kv","nvfp4"),
+        for flag,value in (("--prefill","2048"),("--max-context","1048576"),("--prompt-cache","2"),("--kv","nvfp4"),
                            ("--draft","dflash2"),("--kv-resident","20480"),("--spec","8"),("--draft-conf","0.6")):
             require(args.count(flag)==1 and args[args.index(flag)+1]==value,flag)
-        require(sp.check_output(["podman","unshare","--rootless-netns","curl","-so","/dev/null",
-                    "--max-time","6","-w","%{http_code}","http://10.0.2.100:18085/v1/models"])==b"401","auth")
-        cmd = ["harbor","run","-p",str(task),"-e","podman","-a","pi","-m","openai/qwen4-35b-a3b-unbound-q4_k_m",
-               "--ak","version=1.10.0","--ak","model_api=openai-completions","--ak",f"context_window={CTX}",
-               "--ak",f"max_output_tokens={CTX}","--api-key-name","OPENAI_API_KEY",
-               "--base-url","http://10.0.2.100:18085/v1","-n","1","-r","0","--job-name",job,"--quiet"]
+        check_auth()
+        cmd = command(task, job)
         with (OUT/(name+".log")).open("xb") as log:
             h = sp.Popen(cmd,stdout=log,stderr=sp.STDOUT,env=dict(os.environ,OPENAI_API_KEY=key))
             end = time.monotonic()+seconds
             state.update(harbor=h.pid,engine=pid,turns=rows)
+            def sample():
+                try:
+                    snap = collect(panel,key,proc,rows)
+                except IncompleteRequest as fault:
+                    state.update(status="incomplete_request",failure=fault.args[0])
+                    write(OUT/"active.json",state)
+                    raise
+                live = snap["live"]
+                if live.get("state")=="reading":
+                    # A bounded process-wide trace for a possible PP stall.
+                    # Preserve only the latest 20 samples in the active receipt.
+                    recent = state.setdefault("reading_cpu",[])
+                    recent.append((time.monotonic(), len(rows), live.get("reused"),
+                                   panel.cpu_seconds(proc).get(pid)))
+                    del recent[:-20]
+                return snap
+
             try:
                 while h.poll() is None:
-                    snap = collect(panel,key,proc,rows)
+                    snap = sample()
                     state["live"] = {k:snap["live"].get(k) for k in ("state","generated","max_tokens","reused")}
                     write(OUT/"active.json",state)
                     require(time.monotonic()<end and log.tell()<64<<20,"Harbor bounds")
@@ -137,8 +192,19 @@ def trial(panel, task, state):
             finally:
                 if h.poll() is None:
                     h.wait(timeout=max(1,end-time.monotonic()))
-            snap = collect(panel,key,proc,rows)
+            snap = sample()
             require(h.returncode==0 and snap["live"]["state"]=="idle","incomplete Harbor trial")
+        size = os.fstat(proc.route_fd).st_size
+        require(0 < size < 64<<20, "worker log size")
+        logs = os.pread(proc.route_fd, size, 0)
+        require(logs.count(b"prompt experts on the grouped XMX GEMM")==1, "grouped XMX dispatch")
+        reports = re.findall(rb"Q4 prefill calls=(\d+) begin=\d+ count=(\d+) route=(\w+) width=(\d+) chunk=(\d+)", logs)
+        require(len(reports)==len(rows) and rows, "missing native PP report")
+        for row,(calls,count,route,width,chunk) in zip(rows,reports):
+            require(width==b"0" and ((int(calls)>0 and route==b"ordinary" and 0<int(chunk)<=2048
+                    and 0<int(count)<=row["prompt_read"]) or
+                    (calls==count==chunk==b"0" and route==b"none")), "unexpected PP route")
+            row["batched_tokens"] = int(count)
         result, = (HOME/"jobs"/job).glob("*/result.json")
         info = json.loads(result.read_text())
         require(info["task_name"]==name,"task mismatch")
@@ -156,6 +222,7 @@ def trial(panel, task, state):
         totals = snap["totals"]
         for k in "prompt_tokens output_tokens reused prompt_ms decode_ms drafts_accepted drafts_offered".split():
             require(abs(totals[k]-sum(r[k] for r in rows))<0.01,k)
+        state.pop("reading_cpu",None)
         state.update(totals=totals,read=totals["prompt_tokens"]-totals["reused"])
         require(state["exception"] in (None,"AgentTimeoutError") and state["reward"] is not None,
                 "review infrastructure failure")
@@ -183,17 +250,7 @@ def main():
             while (OUT/"pause").exists():
                 time.sleep(5)
             task = HOME/"tb/terminal-bench"/name
-            require(tree(task)==digest,name)
-            require(hashlib.sha256(Path("compose.conf").read_bytes()).hexdigest()==
-                    "46a9437c0293e9735ed26701115af5b76cab6773108ff7473d0d324180ad4623","compose")
-            # Private Harbor 0.31.0 venv. Only the Podman info preflight
-            # timeout changes from 10 to 60 seconds, before trial creation.
-            provider = HOME/"venv/lib/python3.12/site-packages/harbor/environments/podman.py"
-            require(hashlib.sha256(provider.read_bytes()).hexdigest() ==
-                    "0e6d947ba7d27263bf9c5303338c86776b9de745ff168ffcff545c2ff64c9bde",
-                    "Podman preflight")
-            freeze = sp.check_output(["uv","pip","freeze","--python","venv/bin/python"])
-            require(hashlib.sha256(freeze).hexdigest()=="354df0d5424cd336a0aaf3cee74c5d766610362dcceb64886af22fd03580a2ce","Harbor")
+            verify_task(task, digest)
             state = dict(task=name,revision=rev,controller=os.getpid(),started=time.time())
             write(OUT/"active.json",state)
             print("starting",name,flush=True)
