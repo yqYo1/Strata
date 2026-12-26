@@ -53258,3 +53258,44 @@ no open consumer and a second file-level hash check, removed only
 Removed the 4033-byte recovery helper and the pair-only QK mode,
 recoverable together from `69e508734b`. The retained comparator
 still needs mixed physical context, API, quality and phase gates.
+
+#### Mixed physical capacity gate
+
+This is a correctness gate before measuring throughput. The earlier
+original-format extent probe does not cover the mixed strides.
+Rebuild only the generated main TU on the retained dual comparator,
+using its recorded flags, pinned source resolver and unmodified other
+objects. Only this TU uses the private context macro and the conditional
+header adds prefix checks. Run extent_build.py once under the row lock
+with 2100 s outer timeout. Bind STRATA_ROW_DUAL and STRATA_ROW_OBSERVER
+to /tmp/strata-row-dual-o_bcso90 and keep the original OVERLAY setting
+for input verification. Execute only with a committed manifest of all
+three generated products. The new executable is a temporary third
+generation alongside the independent G25 fallback and the dual
+public-protocol comparator. Retire it after capacity checks and before
+the next specialization. Build and tests use our own code against the
+pinned Niko base. Static advisor findings 84, 89, 90 and 93 informed
+window counts, coverage checks, fingerprint notices and timeout cleanup.
+
+At each size 32768, 262144, 1048576 in that order run extent.py once
+with STRATA_ROW_EXTENT and STRATA_ROW_GATE. Outer timeouts 1920, 5520,
+21720 s. No concurrent builds or benchmarks. Use cold processes,
+one GPU, cache 2, NVFP4 host KV with 20480 resident, 1984 requested
+expert budget (2048 mixed slots), 8192 layer windows, 2048 subchunks,
+GDN 2, QSA 5, BCS2, plane 7 and the same automatic swaps, DF2 conf
+0.4 and budget 3. Keep at least 62 GiB host memory available before
+worker launch and 512 MiB device headroom at startup. Bound file-backed
+snapshots to 14 GiB each, two temporary files. The causal fixture
+uses the readiness body without turn markers. First confirm an
+oversized public request is rejected, then read through S-17 with
+GEN 1, check coverage and save. Commit to S-8 through S with private
+FILL. Compare all nine targets before and after RESTORE and in a new
+worker including GDN by layer and spare row state. In the fresh worker
+also compare every byte by re-saving immediately. Compare GEN 8 from
+the restored state in both processes by committed tokens and target
+state. Check positions, read progress, session phases, coverage of
+all layer work and actual route tables, policy, draft bounds, identities,
+resource admissions, process and device errors. The number of proposed
+tokens may vary across RESTORE. Stop on first failed gate. Unplanned
+EOS leaves the length probe incomplete. FILL does not lift the public
+eight-token reserve or establish API or performance eligibility.
