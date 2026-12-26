@@ -52817,3 +52817,10 @@ No executable retained. Retire the superseded synthetic main functions
 and timing controllers (recover from f258a326a3 and 36e6bbd7b4).
 Repeat run_mixed.py unchanged on the extracted parity headers, same
 gates, before publishing the physical checks.
+
+f26e7b2970cca96f9f3d7385382ffb77f96a3a98 repeated all checks successfully.
+Same host object as 43a6a7690e, temporary 1234408-byte component SHA256
+0229e0955b5288ccad87a85484bb748e3ecefc109cd8c415541371de8c804d1e.
+Keep the parity harness and mixed overlay for private dispatcher integration.
+Next compare the actual live plan, TG combine, exchanges and loan/refill
+against this component. Keep row-v1 as the fallback. No production change.
