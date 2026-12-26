@@ -178,7 +178,7 @@ class RowScaled:
     def linear(self, routed, part, e, x):
         if routed.arm == 'gguf':
             return torch.nn.functional.linear(x, routed.source[part][1][e])
-        check(routed.arm in ('row','ordered'), 'unknown arm')
+        check(routed.arm in ('row','ordered','uniform4','lut4'), 'unknown arm')
         k = x.size(1)
         sign = self.signs[k]
         key = (part, e)

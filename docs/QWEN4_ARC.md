@@ -52321,3 +52321,25 @@ Vs row-v1, six-core median reductions 5.8-12.3% linear and
 4.7-11.3% LUT. Keep the initial shorter failures. This is a
 component result only. Next check whole-model quality before GPU
 implementation. Retire the component harness at this revision.
+
+#### Whole-model check for both row codebooks
+
+Run quality-venv/bin/python -IB bench/sycl/unbound_quant/verify_full.py
+HEAD_SHA --tag-free once under measurement lock, timeout 14400 s.
+HF_HUB_OFFLINE=1 OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=6 NUMBA_NUM_THREADS=6.
+Use verify_full hashes, 48 packed-check passages at 725fa9c127
+(5328 labels across 24 documents), common BF16 source with FP32
+eager computation, Engram on, no KV compression, all 40 layers
+independently routed. GGUF baseline. Retain row-v1 down from verified
+overlay in both arms. Use identical signs, A8, ordered SiLU, four
+least-squares scale iterations per gate/up row, FP16 stored scales,
+one reverse rank-eight correction sweep from the existing separate
+calibration set. Same two codebooks as the longer screen. No runtime
+or packed deployment claim. Count sign bytes and exclude Engram.
+Retain window, domain and aggregate results. Stop on integrity or
+arithmetic failure. Require all six existing distribution gates
+vs Q4_K_M per arm (KL, KL95, JS <=1.05x, PPL <=1.01x,
+top1/top5 agreement with teacher within 1 percentage point or
+better) for a B570 prototype. These are reused technical passages,
+not an unseen evaluation. Review tail and independent held-out
+quality before model qualification.
