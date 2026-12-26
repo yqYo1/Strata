@@ -51228,3 +51228,63 @@ Retired bdf7za4d at 8ef9f14623 after regenerating the source
 from the pinned recipe and matching ownership and three
 products (168423240 bytes). Retain 2g78elmy and 7fztcr0e
 for the separate panel traffic comparison.
+
+### PP panel sums
+
+Keep 16 columns. The two-plane byte product already folds the
+bias into the weights. Only the older direct product reads
+Panel::sum. Across the last 10803296 padded rows, the gather
+copies 256 B per row to those fields plus live source loads.
+Down pack computes three XOR reductions per active lane and
+stores 64 B per padded row. Test eliminating each independently.
+Keep bank preparation, layout, direct oracle and TG unchanged.
+Derived solely from this fork's row-v1 pack/gather code.
+
+Same controls and gates as paired output strips, new sweep via
+sumless_build.py. Mask 1 skips gather sums, 2 skips Down sums,
+3 skips both, 0 unchanged. Use the same planes 8 audit 0123
+and clean 01233210 order, PP comparisons, state and output
+gates. Stop on first error. Long HTTP only for a passing mask.
+
+#### PP panel sums result
+
+Source d9b3e1434441df9028458c406dc5d6eae4e322eb, runner
+7ca7748e47dd7d444073616d480eeed80df72bf6, /tmp/strata-row-bridge-ov2sl3lj/strata
+167491920 bytes SHA256 16ea0d333aed6597e6992c3d73d23d0685da83b63d39494b2280ea5a3287a0c7.
+Four group audits match original IDs, GDN hashes and state.
+All arms 78/151, same 5402976/5400320 padded rows and BCS
+traffic as paired output. Same phase clock units and order.
+
+```
+audit 0 39233703 27107072 11957514 4 3 1 82 53 29 2661500 15719143 78187
+audit 1 39214961 27163000 11874943 6 3 2 86 56 30 2666022 15755017 89828
+audit 2 39134349 27091058 11969780 5 3 2 81 53 29 2650973 15725054 70847
+audit 3 39162106 27033959 12057970 5 3 2 92 5092 0 2743231 16107804 92214
+time 0 17146846 15377206 1842055 3 2 1 89 62 27 2616943 15496474 67771
+time 1 17176905 15515229 1811108 3 1 1 87 61 26 2628504 15542558 69760
+time 2 17227819 15326712 1891482 2 2 1 81 57 25 2634044 15509466 101037
+time 3 17030709 15343051 1783241 3 2 1 115 81 35 2662472 15707921 88895
+time 3 17113427 15292228 1817951 3 2 2 87 61 26 2632055 15573984 68423
+time 2 17136461 15331041 1805282 3 2 1 87 61 26 2634425 15543146 71500
+time 1 17062209 15332477 1815016 3 2 1 82 58 25 2734864 15817844 60731
+time 0 17132422 15332100 1839449 3 2 1 93 65 29 2693142 15881542 64888
+```
+
+Gather alone +30.1/-70.2 ms. Down +81.0/+4.1 ms.
+Both -116.1/-19.0 ms against control, -146.2/+51.2 ms
+against gather alone and -197.1/-23.1 ms against Down.
+Mean PP 17139.6/17119.55/17182.15/17072.05 ms. Combined
+beats control twice but misses the second comparison against
+gather. No passing arm for long HTTP. Retain the sign of the
+combined effect for an independent higher-repeat screen.
+No adoption or TG conclusion. Remove unused trial products.
+
+Ordinary sqlite-with-gcov 810d636a28 AgentTimeoutError, reward
+1 despite timeout, 970.819602 s, 28 requests, 210905 input,
+203981 reused, 6924 read in 66.8794 s, 7006 generated in
+133.8941 s, accepted 3786/5072.
+
+Retired ov2sl3lj at 0c1ca03c20 after ownership checks and
+matching original recipe, source and three products (168155501
+bytes). Keep BCS 2g78elmy and arena 7fztcr0e for independent
+PP panel comparisons. Recover candidates from d9b3e14344.
