@@ -16,7 +16,7 @@ from suffix_trial import LOCK, ROOT, live, git, check
 
 PAIRS = ((1024, 1025), (1025, 1024), (2048, 2049), (2049, 2048), (1551, 1293), (1293, 1551))
 FORCE = [17, 42, 7, 8]
-WIRE = None
+WIRE = "a10f82c0ffe6c29758928670344b2f23fe59f9291de83e68f851bc5a6d6aca07"
 
 
 def fixed(pair, index):

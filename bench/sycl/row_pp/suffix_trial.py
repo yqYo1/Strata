@@ -22,7 +22,7 @@ from placement import regular
 
 REVISION = None
 PRODUCTS = None
-WIRE = None
+WIRE = "facc7e40678cacd1020a7db8b0f27a34d9697992e270af20bc4ad02064101a4d"
 V = 248320
 STRIDE = V * 4
 WINDOW = (
