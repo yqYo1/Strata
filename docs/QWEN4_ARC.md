@@ -53654,3 +53654,66 @@ runs do not promote the model, API defaults or any kernel. The
 mixed file still needs quality checks on additional text. Resolve
 the measured cold DF2 context gap separately from target-state
 restoration.
+
+#### Six-bit host Down projection for short decode groups
+
+Check the decode-only AVX2 projection independently of expert
+placement, PP and GPU dispatch. Existing independent work on this
+fork's 6-bit rows and the reviewed Zen 3 projection and caller
+audits motivate two changes. In the matched b5402b5cb8 screen,
+the 2048 controls spent 12.72 and 12.74 ms/window on CPU work
+inside the host phase. GPU reach wait took 15.06 and 15.00 ms.
+Saving arithmetic can expose GPU wait, so measure the projection
+before committing to a pool integration. Down accounts for
+823296 bytes of each expert at layers 5 through 39. Two 16-bit
+pair sums can accumulate four signed A8 times unsigned six-bit
+products safely. Their range is -32256 through 32004. Apply 2 in
+the widening multiply. Never add a third sum before widening.
+Separately, duplicate high bits with a lane-local byte shuffle
+before masking them into the even and odd streams. The B570
+consumer still sees precisely the same bytes. The measured host
+path includes int8 packing and block sums. It excludes the initial
+FP32 to A8 conversion, selection, transfers and other projections.
+The hypothesized gain is fewer vector instructions, with no DRAM
+traffic reduction. Compare repeated and streaming working sets.
+
+Run bench/sycl/row_cpu/host_down.py with /usr/bin/python3 -IB
+and the pushed HEAD under the row_int guard and measurement lock.
+Allow 2100 s total, 120 s compile and 360 s for the component
+with the pinned icpx using -O3 -std=c++20 -march=znver3
+-fp-model=precise -ffp-contract=off -pthread. Record the ELF size
+and SHA before and after execution. Use the existing original
+and mixed overlay hashes, require the same six physical cores,
+put the coordinator on logical 6 and the workers on 0 through 5.
+The temporary program expires after this comparison.
+
+1. Require exact int32 and final FP32 results against a scalar
+   int64 implementation at M1 and M2 on 192 physical projections
+   and every two-, three- and six-way slice of the first 35.
+   Check the write guards, all tags, eight boundary codes, seven
+   activation patterns including mixed extreme signs, both rows.
+2. Compare current project_rows (0), pair alone (1), shuffle
+   alone (2), both (3). At each shape use 32 empty measurements
+   of the barriers and clocks after two discarded empty calls.
+   Warm all four and run the four cyclic orders then reverse
+   the entire sequence for eight observations per arm. Set the
+   minimum batch to max(5 ms, 100 times median empty wall).
+   Record all samples. No overhead subtraction or outlier removal.
+3. In M1 then M2 order run the six slices of a single repeated
+   expert (96 passes of 32 full projections), six hot experts
+   and 192 streamed experts (16 passes of 192). Repeat streaming
+   for 48 passes in reverse M order. Divide wall by completed
+   whole projections. Record process CPU and per-worker work
+   intervals. Distinguish barrier cost, start and end skew,
+   runnable delay and signed residual. Scheduler accounting can
+   lag and includes observer calls, so the residual is not an
+   estimate of sleeping. These fixed assignments isolate the
+   projection and do not model the pool's dynamic work stealing.
+4. For each shape require a lower median and at least six of
+   eight corresponding observations faster for a promising arm.
+   Show 1 and 2 against 0 and 3 against both. Require both stream
+   durations for a streaming win at that M. Keep shape-local
+   results separate. No model promotion without matching pool
+   workloads, B570 parity and full service checks. Stop on a
+   source, safety, correctness or eligibility failure. No hardware
+   throughput claim or new decode policy from this test alone.
