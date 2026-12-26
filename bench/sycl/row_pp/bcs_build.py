@@ -21,7 +21,7 @@ def render():
     replace("            direct->append(weights,stage,bytes);", """
             const auto& batch=cache[l];
             if (batch.host) {
-                const size_t stride=Layout::stride(l);
+                const size_t stride=format.stride(l);
                 for (int i=0;i<batch.count;) {
                     const int end=batch.run_end(i);
                     direct->append(weights+i*stride,batch.host+batch.misses[i]*stride,(end-i)*stride);

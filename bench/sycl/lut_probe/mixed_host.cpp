@@ -1,4 +1,4 @@
-#include "mixed_cpu.hpp"
+#include "qwen4_row_decode.hpp"
 #include "../row_int/slot_owners.hpp"
 #include <fstream>
 #include <sstream>
@@ -13,10 +13,10 @@ struct Geometry {
 };
 struct Slots {
     int layer[4]={4,15,16,32};
-    bool short_slot=false;
+    int change=0;
     int slots() const { return 4; }
     size_t slot_room(int slot) const {
-        return MixedLayout::stride(layer[slot])-(short_slot && slot==2?256:0);
+        return size_t(int(MixedLayout::stride(layer[slot]))+(slot==2 ? change : 0));
     }
     int slot_of(int l,int e) const {
         for(int i=0;i<4;i++) if(layer[i]==l && e==0) return i;
@@ -58,9 +58,11 @@ void placement(const std::string& root) {
             require((id[l]==id[j])==(g.blob_bytes(l)==g.blob_bytes(j)));
     }
     Slots slots;
-    slots.short_slot=true;
-    reject([&]{row_engine::SlotOwners bad(slots,true,Geometry{true});});
-    slots.short_slot=false;
+    for(int delta:{-256,65536}) {
+        slots.change=delta;
+        reject([&]{row_engine::SlotOwners bad(slots,true,Geometry{true});});
+    }
+    slots.change=0;
     row_engine::SlotOwners owners(slots,true,Geometry{true});
     for(int i=0;i<4;i++) {
         int key=slots.layer[i]*256;
@@ -80,8 +82,7 @@ void placement(const std::string& root) {
 template<int M>
 static void cpu_impl(const Projection& p,const int8_t* a,const float* steps,float* y,bool oracle) {
     decode::Workspace work;
-    if(!p.tags) decode::compact_rows<M>(p,work,y,a,steps);
-    else decode::project_rows<M>(p,work,y,a,steps);
+    decode::project_rows<M>(p,work,y,a,steps);
     if(!oracle) return;
     constexpr int lut[]={-22,-16,-12,-9,-7,-5,-3,-1,1,3,5,7,9,12,16,22};
     for(int i=0;i<M;i++) for(int r=0;r<512;r++) {
@@ -122,6 +123,10 @@ void cpu_chain(const uint8_t* bytes,int layer,const float* signs,const float* in
     decode::decode_prepare(512,work.gate,rotations+2048,float(1./std::sqrt(512.)),work.rotated,work.a,work.step);
     auto p=MixedLayout::projection({bytes,MixedLayout::stride(layer)},layer,2);
     decode::project_rows<1>(p,work,output,work.a,work.step);
+    float whole[2048];
+    decode::expert<1,MixedLayout>({bytes,MixedLayout::stride(layer)},layer,
+                                  {signs,Layout::sign_count},{input,2048},whole,work);
+    require(!std::memcmp(output,whole,sizeof whole));
     for(int i=0;i<2048;i++) {
         require(std::isfinite(output[i]));
         accum[i]=std::fma(weight,output[i],accum[i]);

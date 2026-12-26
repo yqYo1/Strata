@@ -1,4 +1,4 @@
-"""Build a private G25 verifier with row-v1 weights in both phases."""
+"""Build a private G25 verifier with row-v1 or row-lut-v1 weights."""
 import fcntl
 import json
 from pathlib import Path
@@ -132,7 +132,7 @@ def cached_prefill():
             int slot=m.host_res[i];
             if (slot<0) continue;
             if (slot>=first || seen[slot] || !row_engine::SlotOwners::matches(m.cache,slot,i) ||
-                m.cache->slot_room(slot)<size_t(lay.blob_bytes(i/256)))
+                m.cache->slot_room(slot)!=size_t(lay.blob_bytes(i/256)))
                 throw std::runtime_error("row slot identity or extent");
             if(mixed_audit && m.cache->slot_of(i/256,i%256)!=slot) ++changed;
             seen[slot]=true;
@@ -416,6 +416,36 @@ def sources():
         attention:pv_heads.render(attention),
         PREFILL:gate_scratch(trace_chunks(timed_prefill(cached_prefill()))),
         CORE.parent/"program/generate.cpp":patch(CORE.parent/"program/generate.cpp","window_policy.hpp",[
+            ('if (srcp == nullptr) files.push_back({"pack experts.bin", o.pack + "/experts.bin", true});',
+             '''if (!row_engine::active() && srcp == nullptr)
+                        files.push_back({"pack experts.bin", o.pack + "/experts.bin", true});
+                }
+                if (row_engine::active()) {
+                    const auto overlay=row_engine::root()+"/";
+                    if (!srcp) files.push_back({"row experts.bin",overlay+"experts.bin"});
+                    // The normal large-file fingerprint samples just the ends.
+                    // ready.json also binds the digest of the middle layers.
+                    for(const char* name:{"native_experts.txt","row-signs.bin","ready.json"})
+                        files.push_back({std::string("row ")+name,overlay+name});'''),
+            ("config_fp = strata::core::session_config_fingerprint(c);",
+             '''if (row_engine::active()) {
+                    c.backend="sycl-row";
+                    for(const char* key:{"STRATA_ROW_PLANES","STRATA_ROPE_TABLE",
+                            "STRATA_QWEN4_LM_R_BF16","STRATA_PREFILL_BF16X2",
+                            "STRATA_QWEN4_PREFILL_QSA","STRATA_QWEN4_PREFILL_GDN",
+                            "STRATA_QWEN4_LM_MAX_W","STRATA_SYCL_BF16_DET","STRATA_ROW_PV"}) {
+                        const char* val=std::getenv(key);
+                        c.switches.emplace_back(key,val ? std::atoll(val) : int64_t(-1));
+                    }
+                }
+                config_fp = strata::core::session_config_fingerprint(c);'''),
+            ("if (cap > 0 && !spill.open(root, cap, why,",
+             '''if (cap > 0 && row_engine::active()) {
+                // The upstream cleanup removes siblings of other fingerprints.
+                root /= "sycl-row";
+                if(persist_id) root /= std::to_string(persist_id->model);
+            }
+            if (cap > 0 && !spill.open(root, cap, why,'''),
             ("drive.d.pcie_num = std::max(0, std::min(256, (int) (req_pcie_frac * 256.0 + 0.5)));",
              """if (std::getenv("STRATA_ROW_EMPTY") &&
                 (req_pcie_frac != 0.0 || o.pcie_frac != 0.0 || o.pcie_frac_auto ||
@@ -450,7 +480,9 @@ def sources():
             ('o.adapt_swaps = std::atoi(next("--adapt-swaps"));',
              '{ fixed_cap=true; o.adapt_swaps = std::atoi(next("--adapt-swaps")); }'),
             ("int64_t draft_offered = 0, draft_accepted = 0;",
-             """row_engine::WindowPolicy row_policy(row_engine::active() && use_df2 && !remote_opt &&
+             """const char* row_logits_fd=row_engine::active() ? std::getenv("STRATA_ROW_CHECK_LOGITS_FD") : nullptr;
+             int row_logit_count=0;
+             row_engine::WindowPolicy row_policy(row_engine::active() && use_df2 && !remote_opt &&
                  !o.adapt_async && !o.suffix_draft && !o.lookup_chain && !o.batch && o.pipeline_windows<=0);
              const bool probe_prefix=std::getenv("STRATA_ROW_PREFIX_PROBE")!=nullptr;
              if(probe_prefix && (!row_policy.automatic || !std::getenv("STRATA_ROW_ROUTE_FILE")))
@@ -458,6 +490,23 @@ def sources():
              std::vector<float> probe_logits;
              int probe_chosen=-1,probe_width=0,probe_row=-1;
              int64_t draft_offered = 0, draft_accepted = 0;"""),
+            ("                int32_t fol_tgt[16];",r'''                if (row_logits_fd) {
+                    // Single short diagnostic request, memory-backed FD owned by the reader.
+                    const int fd=std::atoi(row_logits_fd);
+                    if(fd<3 || ver.vocab()!=248320 || T<1 || T>8 || (row_logit_count+=T)>48)
+                        throw std::logic_error("row logit coverage");
+                    std::vector<float> scores(ver.vocab());
+                    const auto bytes=scores.size()*sizeof(float);
+                    for(int i=0;i<T;++i) {
+                        if(!ver.copy_logits(i,scores.data()))
+                            throw std::runtime_error("row logit copy");
+                        for(auto v:scores) if(!std::isfinite(v))
+                            throw std::runtime_error("row logit nonfinite");
+                        if(::write(fd,scores.data(),bytes)!=ssize_t(bytes))
+                            throw std::runtime_error("row logit sink");
+                    }
+                }
+                int32_t fol_tgt[16];'''),
             ("""if (!drive.d.usage.empty() && !ajob && pending.empty() && ((rounds + 1) % o.adapt_every) == 0) {
                     auto usnap = snapshot_usage();
                     if (sycl_mirror_adapt()) adapt_ok = adapt(usnap);
@@ -538,10 +587,26 @@ def sources():
             (load,"    if (row_engine::active()) row_engine::configure(L);\n"+load)]),
         arena:patch(arena,"engine_host.hpp",[
             (path,'const std::string path = (row_engine::active() ? row_engine::root() : pack_dir) + "/experts.bin";'),
-            ("P.counts[2] = fetches;", """if (row_engine::active() && (d.pcie_num || fetches) &&
+            ("P.counts[2] = fetches;", r'''if (row_engine::active() && (d.pcie_num || fetches) &&
             std::getenv("STRATA_ROW_EMPTY")) std::abort();
+        static const bool check_row_plans=std::getenv("STRATA_ROW_CHECK_SLOTS")!=nullptr;
+        if (check_row_plans && row_engine::active()) {
+            int cpu=0, local=0, staged=0;
+            for(int i=0;i<n;++i) {
+                cpu+=kind[i]==-1;
+                local+=kind[i]==0;
+                staged+=kind[i]==1;
+            }
+            if (P.pcie_mode!=2 || cpu+local+staged!=n || groups+nmiss!=nd ||
+                fetches>nmiss || staged+local!=entries || local!=P.start2[0]) {
+                d.failed=true; d.fail="row plan accounting"; return;
+            }
+            std::fprintf(stderr,"ROWPLAN %d %d %d %d %d %d %d %d %d %llu\n",
+                         int(d.layers),int(n),nd,groups,fetches,local,staged,cpu,
+                         d.pcie_num,(unsigned long long)bb);
+        }
         if (row_engine::active() && d.n_expert==256) row_engine::decode_routes(d.layers,n,ids,kind,d.host_res);
-        P.counts[2] = fetches;"""),
+        P.counts[2] = fetches;'''),
             (single,'if (row_engine::active()) { d.failed=true; d.fail="row single dispatch"; return; }\n    '+single),
             (plan+"\n    if (native && d.nact_multi",plan+"""
     float row_copy[8*2048];
@@ -628,11 +693,11 @@ def manifest(work):
     return {p.name:[p.stat().st_size,digest(p)] for p in sorted(work.iterdir())}
 
 
-def build():
-    inputs()
+def build(*, sweep_renderer=None, validate=inputs):
+    validate()
     rendered=sources()
-    work=Path(tempfile.mkdtemp(prefix="strata-row-engine-"))
-    print(work,flush=True)
+    work=Path(tempfile.mkdtemp(prefix="strata-row-engine-" if not sweep_renderer else "strata-row-dual-"))
+    print(sys.argv[1],work,flush=True)
     lines=subprocess.check_output(["/usr/bin/ninja","-t","commands","strata"],cwd=BUILD,text=True).splitlines()
 
     def flags(path):
@@ -648,14 +713,20 @@ def build():
         print("compiled",obj.name,flush=True)
 
     cpu=flags(CPU/"pool.cpp")
-    command([cpu[0],"-O3","-std=c++20","-march=znver3","-fp-model=precise",
-             "-ffp-contract=off",HERE/"usage_replay.cpp","-o",work/"usage_replay"],
-            BUILD,environment,120)
+    if not sweep_renderer:
+        command([cpu[0],"-O3","-std=c++20","-march=znver3","-fp-model=precise",
+                 "-ffp-contract=off",HERE/"usage_replay.cpp","-o",work/"usage_replay"],
+                BUILD,environment,120)
     compile_one(HERE/"engine_host.cpp",[cpu[0],*[f for f in cpu if f.startswith(("-I","-D"))],
         "-O3","-std=c++20","-march=znver3","-fp-model=precise","-ffp-contract=off","-pthread"])
     for stem in ("engine_device","sweep"):
         extra=["-idirafter",str(HERE.parents[2]/"include")] if stem=="sweep" else []
-        compile_one(HERE/(stem+".cpp"),flags(PREFILL)+["-ffp-contract=off"]+extra)
+        src=HERE/(stem+".cpp")
+        if stem=="sweep" and sweep_renderer:
+            src=work/src.name
+            src.write_text(sweep_renderer())
+            extra+=["-iquote",HERE.parent/"row_pp","-iquote",HERE]
+        compile_one(src,flags(PREFILL)+["-ffp-contract=off"]+extra)
     for path,text in rendered.items():
         src=work/path.name
         src.write_text(text)
@@ -665,10 +736,16 @@ def build():
     link[link.index("-o")+1]=work/"strata"
     link.remove("CMakeFiles/strata.dir/src/program/generate.cpp.o")
     at=link.index("libstrata_engine.a")
+    def check_rendered():
+        validate()
+        for path,text in sources().items():
+            check((work/path.name).read_text()==text,path)
+        if sweep_renderer:
+            check((work/"sweep.cpp").read_text()==sweep_renderer(),"rendered sweep")
+
+    check_rendered()
     command(link[:at]+objects+link[at:],BUILD,environment,900)
-    inputs()
-    for path,text in sources().items():
-        check((work/path.name).read_text()==text,path)
+    check_rendered()
     print(json.dumps(manifest(work)),flush=True)
 
 

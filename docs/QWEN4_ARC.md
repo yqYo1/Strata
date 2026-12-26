@@ -52849,3 +52849,167 @@ with seed 570, percentile 95% interval. This describes the sample, not a
 population guarantee. Keep the earlier Japanese KL result regardless.
 Use the measurements to distinguish the contribution of the middle
 layers from the row-v1 baseline. No endpoint qualification from this test.
+
+d9c13c7376cf7306ec5f793038ee08be168fe800 completed the registered
+--japanese run. Token SHA256 17e9e5b14cd4d66d3832dadc171489cce7a417f8c99fe871929e9d2ea661cc37.
+The preflight, both input guards, 40 layers and exact 0..15 prefix
+checks passed. Source includes japanese.txt and its genre ordering.
+Teacher uses FP32 computation with BF16 weights. GGUF, ordered (row-v1)
+and mid_both (row-lut-v1) have independent hidden states and routes.
+Engram is enabled and matched. This CPU check excludes KV compression
+and native runtime rounding. The units for uncertainty are documents.
+
+Each genre has 888 labels. Columns after arm are mean KL, KL p95,
+JS (all in nats), label PPL, top-1 and top-5 agreement with the
+teacher argmax. The final block pools 2664 labels.
+
+    narrative teacher 0.00000000 0.00000000 0.00000000 27.81320029 1.00000000 1.00000000
+    narrative gguf 0.13454285 0.47831634 0.02851108 33.49442315 0.82207207 0.99324324
+    narrative ordered 0.12872054 0.44881649 0.02722678 33.31662149 0.84234234 0.99211712
+    narrative mid_both 0.13217803 0.41546797 0.02804285 33.08667622 0.83108108 0.98986486
+    dialogue teacher 0.00000000 0.00000000 0.00000000 29.44175125 1.00000000 1.00000000
+    dialogue gguf 0.11151517 0.33295063 0.02478883 33.98112536 0.83220721 0.99436937
+    dialogue ordered 0.11710227 0.40550071 0.02595723 34.47052893 0.84684685 0.98536036
+    dialogue mid_both 0.11880521 0.35957541 0.02645824 34.59817149 0.83671171 0.99211712
+    technical teacher 0.00000000 0.00000000 0.00000000 20.41401463 1.00000000 1.00000000
+    technical gguf 0.12132674 0.41513500 0.02683903 23.80404196 0.83896396 0.99211712
+    technical ordered 0.13073195 0.48169745 0.02857656 23.59620415 0.82995495 0.98761261
+    technical mid_both 0.13341202 0.47399072 0.02890375 23.82527179 0.83108108 0.98986486
+    total teacher 0.00000000 0.00000000 0.00000000 25.56903522 1.00000000 1.00000000
+    total gguf 0.12246159 0.41541017 0.02671298 30.03449419 0.83108108 0.99324324
+    total ordered 0.12551825 0.45027624 0.02725352 30.03657082 0.83971471 0.98836336
+    total mid_both 0.12813175 0.42576828 0.02780161 30.10103190 0.83295796 0.99061562
+
+Per-document mean KL for paired follow-up on these same passages
+(GGUF, ordered, mid_both in that order)
+
+    0 0.1463914 0.1290276 0.1164401
+    1 0.1053837 0.1314846 0.1448197
+    2 0.1482932 0.1424608 0.1569625
+    3 0.1625159 0.1549370 0.1429027
+    4 0.1469324 0.1511155 0.1361980
+    5 0.1370583 0.0938833 0.0955224
+    6 0.0902430 0.0892673 0.0902504
+    7 0.1395250 0.1375883 0.1743285
+    8 0.0974750 0.1080923 0.1028249
+    9 0.1033045 0.1023777 0.1150859
+    10 0.1016350 0.0963117 0.1120231
+    11 0.0800401 0.0986379 0.0964406
+    12 0.1453612 0.1416645 0.1219661
+    13 0.1343459 0.1350247 0.1361031
+    14 0.1143152 0.1248287 0.1448143
+    15 0.1156444 0.1298805 0.1211837
+    16 0.1365811 0.1534339 0.1503769
+    17 0.1098004 0.1147348 0.1225554
+    18 0.1724404 0.1668515 0.1825482
+    19 0.1114831 0.1446911 0.1347058
+    20 0.0990393 0.1044145 0.1121729
+    21 0.0871731 0.0726570 0.0745029
+    22 0.1145460 0.1203907 0.1177185
+    23 0.1395504 0.1686821 0.1727155
+
+    paired KL difference gguf 0.00567016808630631 [-0.0019080367514298473, 0.013477224576464768] lower 6 of 24
+    paired KL difference ordered 0.0026134999992013536 [-0.0023155016691451154, 0.007854037854130335] lower 10 of 24
+
+The predeclared mixed vs GGUF result is a pass on all six metrics.
+Relative changes vs GGUF are +4.6302% KL, +2.4935% KL95, +4.0753%
+JS, +0.2215% PPL, +0.1877/-0.2628 percentage points top1/top5.
+The ordered control misses KL95. Relative to ordered, mixed raises
+KL 2.0822% and lowers KL95 5.4429%. Both paired intervals for KL
+include zero. The interval measures the mean difference. It gives no
+ratio bound. The earlier Japanese warning is still pertinent.
+Technical KL relative to GGUF is +9.961% (+2.05% vs ordered),
+technical KL95 +14.177%. Dialogue KL is +6.537%, PPL +1.816%.
+Narrative KL is -1.758%. Keep these as warnings. Revisit error
+compensation on both the original and changed layers. Permit private
+integrity checks. No adoption.
+
+#### Physical mixed kernels in the private Unbound dispatcher
+
+Consolidate the four owned component headers from f26e7b2970 in the
+row headers. Remove the copies from lut_probe. Rebuild all consumers.
+Use the original layout unless native_experts.txt selects row-lut-v1.
+On compact layers the PP producer expands one signed plane per group
+and reuses the existing Down packing and accumulator. TG uses a separate
+AVX2 lookup or an in-register B570 lookup and s8 DPAS. A direct PP
+reference reads the original nibbles in scalar K order. Preserve the
+pre-existing tagged paths. No default release switch.
+
+The CPU experiment covers only L16..31 Gate and Up. A 32 B traversal
+per eight output columns revisits the other half of each cache line in
+a second pass. The maximum biased byte is 44. Two pairs of signed A8
+products fit int16 even with -128 (22528). Three pairs do not. The
+16-column variant aims to reduce broadcasts and the second traversal.
+Memory traffic outside cache and CPU/GPU overlap may hide both changes.
+Keep the original schedule in the dispatcher pending separate evidence.
+
+Use /usr/bin/python3 -IB bench/sycl/lut_probe/<controller> HEAD_SHA
+with committed row_int tools, clean oneAPI 2026.2 environment and
+measurement lock. Keep the observer /tmp/strata-row-engine-7fztcr0e
+and original row-mmap-bondn7mq overlay in STRATA_ROW_OBSERVER and
+STRATA_ROW_OVERLAY. Preserve the validated G25 base, observer inputs
+and direct BCS2 reference 2g78elmy for the dispatcher comparison.
+The observer retains objects, no duplicate executable. Treat the new
+worker as a temporary third generation with G25 TG and the BCS2 PP
+reference. Close at failed parity or the matched dual comparison.
+Retire the nonselected generation before another engine build, keeping
+the G25 library and validation inputs used by the selected worker.
+Use temporary components only. Stop on an input, coverage, runtime,
+numerical or device error. Recommit fixes before a retry.
+
+1. host_strips.py once (900 s). Require scalar sums and scaled floats
+   to match bit for bit on 192 mapped projections, 11 extra split
+   ranges each, and 112 extreme patterns, including trailing canaries.
+   Six distinct cores, M=1,2, repeated 80-column slices, repeated full
+   projections and 192 full projections per streaming pass. Five warmups
+   then ten balanced samples per arm in forward and reverse order.
+   Compare 0 original, 1 word accumulation, 2 full line, 3 both, and
+   4 tagged row-v1 for context. Save individual amortized wall us per
+   projection call and process CPU/wall. Require lower median vs 0
+   for M=1 and 2 in both full shapes for a broad follow-up. Record
+   the marginal effect of each change. No production latency inference.
+2. run_mixed.py once (1000 s). Same 40 physical layers, host sums
+   and scales, actual AVX2 and B570 PP and TG. Require all 40 records
+   and exact chain outputs. Include poisoned scratch, non-contiguous
+   destinations, empty and populated staged groups and maximum
+   64-expert plans. Include both layout slot classes and rejection
+   of oversized and undersized rooms. Use independent scalar Gate/Up
+   and AVX2 output comparisons. No model speed claim.
+3. On component parity, build_dual.py once (7200 s) for the private
+   G25 text worker, then bind its generated sources, object hashes,
+   executable and build revision before any use. Run live_mixed.py
+   once (2400 s) as an integrity test only. Cold 1M, 4101 chat IDs from the frozen
+   summary, layer-major 4096 and verify 4, automatic exchange, borrowed
+   cache, BCS2, NVFP4, QSA5, GDN2, DFlash2 with 0.4 and cap 8, max
+   eight generated tokens. Compare proof (PP reference and dual TG),
+   ordinary, PCIe kernel fraction 0.5 proof and ordinary, and staged
+   PP. Require equal raw target logits for every evaluated TG row,
+   commit hashes, token IDs and placement-independent route counts.
+   Require actual middle-layer staged TG, full loan and retained-byte
+   readbacks and direct H2D where requested. Check original row-v1
+   separately under proof. Keep all six workers independent.
+4. Only after the above, live_session.py (once, 3600 s) tests a 64-token generation
+   and second 4096+4 PP from a live prefix. Compare grouped and
+   same-layer placement, require replay of actual publications and
+   nonzero middle-layer swaps, no size crossings, cross-layer changes
+   only in grouped mode, renewed loan, adjacent readbacks and exact
+   committed IDs and state. Test SAVE and fresh RESTORE with a smaller
+   placement for both overlays. Reject the opposite model in both
+   directions and altered PP configuration without losing live state.
+   Compare target state and continuation IDs without assuming identical
+   speculative drafts across worker restarts. No timing gate here.
+
+This is readiness work. The physical last slot, STOP, long continuation,
+API budgets and model performance remain separate gates. Static advice
+73..78, 80 and 82 on staging, ownership, cache lines and
+session identity
+was checked against owned and Niko sources. No external implementation,
+test or diagnostic imported.
+
+The source of the session commands is the G25 checkout resolved by
+row_int/capture.py. The worker accepts SWAIT and SESSION progress
+before the terminal reply. Require a real exchange before the second
+loan, and recompute spans and bytes from published owners. Coverage
+failure is inconclusive about numerical correctness. The 64-bit state
+hashes and truncated GDN hashes are diagnostics in addition to the
+token and logit comparisons. They do not prove full memory equality.

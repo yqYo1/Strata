@@ -148,10 +148,72 @@ struct alignas(64) Workspace {
     int32_t dot[4*2048];
 };
 
+// A8 is signed, so use unsigned table values biased by 22 in maddubs.
+// A pair fits int16, and two pairs still fit (4*44*128=22528).
+// Do not combine a third pair before widening to 32 bits.
+// Subtract the bias once per result, after all 64 blocks.
+template<int rows,unsigned schedule=0>
+inline void compact_rows(const Projection& p, Workspace& work, float* out,
+                         const int8_t* input, const float* steps) {
+    static_assert(rows==1 || rows==2 || rows==4);
+    static_assert(schedule<4);
+    static_assert(!(schedule&2) || rows<=2);
+    constexpr int halves=(schedule&2)?2:1;
+    if(p.tags || p.high || p.k!=2048 || p.n<=0 || p.n>512 || p.n%16)
+        throw std::invalid_argument("compact projection");
+    const auto table=_mm256_setr_epi8(0,6,10,13,15,17,19,21,23,25,27,29,31,34,38,44,
+                                      0,6,10,13,15,17,19,21,23,25,27,29,31,34,38,44);
+    const auto order=_mm256_setr_epi8(0,2,4,6,1,3,5,7,8,10,12,14,9,11,13,15,
+                                      0,2,4,6,1,3,5,7,8,10,12,14,9,11,13,15);
+    alignas(32) int packed[rows][512];
+    int correction[rows];
+    for(int m=0;m<rows;m++) {
+        V sums={};
+        for(int i=0;i<64;i++) {
+            auto a=_mm256_loadu_si256(reinterpret_cast<const __m256i_u*>(input+2048*m+i*32));
+            _mm256_store_si256(reinterpret_cast<__m256i*>(packed[m]+8*i),_mm256_shuffle_epi8(a,order));
+            sums+=_mm256_madd_epi16(_mm256_maddubs_epi16(_mm256_set1_epi8(22),a),
+                                    _mm256_set1_epi16(1));
+        }
+        correction[m]=0;
+        for(int i=0;i<8;i++) correction[m]+=sums[i];
+    }
+    for(int r=0;r<p.n;r+=8*halves) {
+        V acc[halves][rows]={};
+        auto src=p.low+r/16*4096+r%16;
+        for(int i=0;i<256;i++) {
+            V lhs[rows],rhs[rows];
+            for(int m=0;m<rows;m++) {
+                lhs[m]=fill(packed[m][2*i]);
+                rhs[m]=fill(packed[m][2*i+1]);
+            }
+            for(int h=0;h<halves;h++) {
+                auto code=load(src+i*16+8*h);
+                V even=_mm256_shuffle_epi8(table,code&fill(0x0f0f0f0f));
+                V odd=_mm256_shuffle_epi8(table,_mm256_srli_epi32(code,4)&fill(0x0f0f0f0f));
+                for(int m=0;m<rows;m++) {
+                    auto a=_mm256_maddubs_epi16(even,lhs[m]);
+                    auto b=_mm256_maddubs_epi16(odd,rhs[m]);
+                    if constexpr(schedule&1) {
+                        acc[h][m]+=_mm256_madd_epi16(_mm256_add_epi16(a,b),_mm256_set1_epi16(1));
+                    } else acc[h][m]+=_mm256_madd_epi16(a,_mm256_set1_epi16(1))+
+                                      _mm256_madd_epi16(b,_mm256_set1_epi16(1));
+                }
+            }
+        }
+        for(int h=0;h<halves;h++) for(int m=0;m<rows;m++)
+            _mm256_storeu_si256(reinterpret_cast<__m256i_u*>(work.dot+p.n*m+r+8*h),
+                                acc[h][m]-fill(correction[m]));
+    }
+    for(int m=0;m<rows;m++)
+        decode_finish(p.n,work.dot+p.n*m,p.unit,steps[m],out+p.n*m);
+}
+
 template<int rows>
 inline void project_rows(const Projection& p, Workspace& w, float* output,
                          const int8_t* a, const float* steps) {
     static_assert(rows == 1 || rows == 2 || rows == 4);
+    if(!p.tags) return compact_rows<rows>(p,w,output,a,steps);
     if constexpr(rows==2) {
         auto fn = p.bits==6 ? project<true,true,2> : project<false,true,2>;
         fn(p.k,p.n,p.low,p.high,p.tags,a,w.dot);
@@ -185,12 +247,12 @@ inline void prepare(Input<rows>& input, int layer, std::span<const float> signs,
                        input.a+2048*r,&input.step[r]);
 }
 
-template<int rows>
+template<int rows,class Format=Layout>
 inline void project_expert(std::span<const uint8_t> record, int layer, const float* signs,
                            const int8_t* a, const float* steps, float* output, Workspace& work) {
-    auto gate=Layout::projection(record,layer,0);
-    auto up=Layout::projection(record,layer,1);
-    auto down=Layout::projection(record,layer,2);
+    auto gate=Format::projection(record,layer,0);
+    auto up=Format::projection(record,layer,1);
+    auto down=Format::projection(record,layer,2);
     const auto* s=signs+layer*(2048+512);
     project_rows<rows>(gate,work,work.gate,a,steps);
     project_rows<rows>(up,work,work.up,a,steps);
@@ -203,17 +265,17 @@ inline void project_expert(std::span<const uint8_t> record, int layer, const flo
     project_rows<rows>(down,work,output,work.a,work.step);
 }
 
-template<int rows>
+template<int rows,class Format=Layout>
 inline void prepared_expert(std::span<const uint8_t> record, int layer, std::span<const float> signs,
                             const Input<rows>& input, std::span<float> output, Workspace& work) {
     if(input.layer!=layer || signs.size()!=Layout::sign_count || output.size()!=rows*2048)
         throw std::invalid_argument("row-v1 prepared shape");
-    project_expert<rows>(record,layer,signs.data(),input.a,input.step,output.data(),work);
+    project_expert<rows,Format>(record,layer,signs.data(),input.a,input.step,output.data(),work);
 }
 
 // One nonresident expert. Inputs and outputs are contiguous row-major FP32.
 // The scheduler owns row gather and weighted reduction across experts.
-template<int rows>
+template<int rows,class Format=Layout>
 inline void expert(std::span<const uint8_t> record, int layer, std::span<const float> signs,
                    std::span<const float> input, std::span<float> output, Workspace& work) {
     static_assert(rows == 1 || rows == 4);
@@ -223,7 +285,7 @@ inline void expert(std::span<const uint8_t> record, int layer, std::span<const f
     for(int r=0;r<rows;++r)
         decode_prepare(2048,input.data()+2048*r,s,float(1./std::sqrt(2048.)),work.rotated,
                        work.a+2048*r,&work.step[r]);
-    project_expert<rows>(record,layer,signs.data(),work.a,work.step,output.data(),work);
+    project_expert<rows,Format>(record,layer,signs.data(),work.a,work.step,output.data(),work);
 }
 
 }  // namespace strata::sycl_backend::qwen4_row::decode

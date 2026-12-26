@@ -1,4 +1,4 @@
-"""Predict the cold row-v1 profile and independently check measured PP loans."""
+"""Predict cold row-v1 and row-lut-v1 profiles and audit measured PP loans."""
 from bisect import bisect_right
 from itertools import accumulate, groupby
 import hashlib
@@ -14,33 +14,43 @@ def require(condition, detail):
         raise ValueError(detail)
 
 
-def stride(layer):
+def stride(layer, mixed=False):
+    if mixed and 16 <= layer < 32:
+        return 1873920
     return 1677312 if layer < 5 else MAX_SLOT
 
 
 class ColdProfile:
-    """For a fresh worker only. Runtime exchanges require actual owner IDs."""
+    """Predict cold placement. Replay exchanges with the published owner IDs."""
 
-    def __init__(self, path):
+    def __init__(self, path, *, mixed=False):
         data = path.read_bytes()
         require(hashlib.sha256(data).hexdigest() == RANK_SHA, "STRP source")
         require(struct.unpack_from("<4s5I", data) == (b"STRP", 1, 40, 256, 10240, 10240),
                 "STRP geometry")
         self.ranks = list(struct.iter_unpack("<HH", data[24:24+40960]))
         require(set(self.ranks) == {(l, e) for l in range(40) for e in range(256)}, "STRP pairs")
-        self.offset = list(accumulate((stride(l) for l, _ in self.ranks), initial=0))
-        require(self.offset[-1] == TOTAL, "overlay extent")
+        self.total = 19256049664 if mixed else TOTAL
+        self.sizes = [stride(l, mixed) for l in range(40)]
+        self.offset = list(accumulate((self.sizes[l] for l, _ in self.ranks), initial=0))
+        require(self.offset[-1] == self.total, "overlay extent")
 
     def slots(self, budget):
         # The cap is in maximum-sized blobs. Confirm actual admission separately.
         require(0 < budget <= len(self.ranks), "budget")
         return bisect_right(self.offset, budget*MAX_SLOT)-1
 
-    def plan(self, slots, need, *, bridge=True):
+    def plan(self, slots, need, *, bridge=True, owners=None):
         require(0 < slots <= len(self.ranks) and 0 < need <= self.offset[slots], "loan extent")
         first = bisect_right(self.offset, self.offset[slots]-need)-1
         require(first >= 128 and (slots-first)*100 <= 85*slots, "conservative lend cap")
-        kept = set(self.ranks[:first])
+        if owners is None:
+            kept = set(self.ranks[:first])
+        else:
+            require(len(owners) == len(set(owners)) == slots, "published owner count")
+            require(all(0 <= e < 10240 and self.sizes[e//256] == self.offset[i+1]-self.offset[i]
+                        for i, e in enumerate(owners)), "published owner stride")
+            kept = {divmod(e, 256) for e in owners[:first]}
         runs = peak = added = 0
         for layer in range(40):
             lengths = [(resident, sum(1 for _ in part)) for resident, part in
@@ -50,11 +60,11 @@ class ColdProfile:
             spans = sum(not present for present, _ in lengths)
             merge = max(0, spans-19) if bridge else 0
             require(len(inner) == max(0, spans-1), "island count")
-            added += stride(layer)*sum(inner[:merge])
+            added += self.sizes[layer]*sum(inner[:merge])
             runs += spans-merge
             peak = max(peak, spans-merge)
         return dict(first=first, loan=slots-first, capacity=self.offset[slots]-self.offset[first],
-                    runs=runs, peak=peak, extra=added, sent=TOTAL-self.offset[first]+added)
+                    runs=runs, peak=peak, extra=added, sent=self.total-self.offset[first]+added)
 
     def audit(self, budget, boundary, reports, spans, traffic):
         """Check one cold PP segment against actual cache, bridge and sweep reports."""
@@ -66,7 +76,7 @@ class ColdProfile:
         for bridge, arena, transfer in zip(reports, spans, traffic):
             require(bridge == (1, expected["extra"]), "bridge bytes")
             require(arena == (1, expected["runs"], expected["peak"]), "direct intervals")
-            require(transfer == (expected["sent"], TOTAL-expected["sent"]), "expert traffic")
+            require(transfer == (expected["sent"], self.total-expected["sent"]), "expert traffic")
         return expected
 
 
