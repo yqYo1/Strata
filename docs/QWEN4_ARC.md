@@ -54285,3 +54285,28 @@ cannot be converted to a proportional latency gain.
 Neither absolute target was reached. All rates here are specific
 to this single-card CPU-assisted setup, the measured inputs and
 the actual caching policy. No extrapolation to a warm 1M session.
+
+##### Serial comparison retention
+
+Raw Harbor output has no remaining scoring or attribution consumer
+after the checked answers and timeout record in 6581b598f1. Retire
+only jobs/row-93d38602f3b4-cap-{a,b,c,d}{1,2}-session-{cancel-async-tasks,log-summary-date-ranges,regex-log}
+and the matching top-level .log files in /tmp/strata-harbor-9c4RmEtM.
+The pre-deletion path, length and SHA256 list has 385 files,
+7452664 bytes and digest 1e40912303e07e670f0945c86e6a3fe04e74b336c71884abbfe1cd652ea9421d.
+Keep the harness, tasks and images for further controls.
+
+The full-context binary reuses all dual-format objects except
+generate.o. After completed suite checks retire just
+/tmp/strata-row-dual-o_bcso90/{generate.o,strata} from
+c5bf26601892834a43594bcab868b3ced659371d. Ordered sizes and hashes
+are recorded in bench/sycl/lut_probe/live_mixed.py and verified
+against the generated files. 2409152 B
+aa8b5eb2576ff4b5602f5e4b3afee7d6bf31e813f78784d9eca6543587af140a
+and 167962520 B
+b68d6aacd69e02aeb5ba5a9d8e37331c42c47c311f8cc9e5608455f60ffa5fb5.
+Keep all generated sources and remaining objects for verifying
+the capacity worker and linking PP/TG experiments. Rebuild the
+old executable from the original recipe for any future legacy
+replay. STRATA_ROW_LINK_OBJECTS=1 explicitly checks the smaller
+set and prevents a standalone run on the retired binary.
