@@ -52824,3 +52824,28 @@ Same host object as 43a6a7690e, temporary 1234408-byte component SHA256
 Keep the parity harness and mixed overlay for private dispatcher integration.
 Next compare the actual live plan, TG combine, exchanges and loan/refill
 against this component. Keep row-v1 as the fallback. No production change.
+
+#### Independent Japanese check for row-lut-v1
+
+Use the same pinned CPU offline environment, interpreter, lock and checks
+as the whole-model codebook screen. Run verify_full.py HEAD_SHA --japanese
+once with a 14400 s timeout. The new japanese.txt consists of 24 original
+documents written for this test, eight each of narrative, dialogue or Q&A,
+and technical writing. Score 111 next-token labels per document from its
+first 112 tokens. Reject any 32-token overlap across samples, calibration,
+windows, heldout or the 48 earlier packed passages. Do not replace documents
+after seeing results. All 40 layers, same teacher and Engram contract as
+--physical, no KV compression. Use four independent forward paths in order
+of BF16 teacher, GGUF, physical row-v1, physical row-lut-v1. Each overlay
+has its own reader and weight cache. Require bit-identical hidden states
+and routes between the last two through layer 15. Stop on integrity,
+refit, nonfinite or prefix failure. No speed interpretation.
+
+Require all six existing gates against GGUF on these 2664 labels for
+mixed quality eligibility. Keep row-v1 as the diagnostic paired control.
+Report genre results separately. Estimate the paired mean KL difference
+against each reference by resampling documents within genre, 10000 draws
+with seed 570, percentile 95% interval. This describes the sample, not a
+population guarantee. Keep the earlier Japanese KL result regardless.
+Use the measurements to distinguish the contribution of the middle
+layers from the row-v1 baseline. No endpoint qualification from this test.

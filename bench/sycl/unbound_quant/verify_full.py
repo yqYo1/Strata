@@ -27,7 +27,8 @@ def guard():
     rev = git("rev-parse", "HEAD").decode().strip()
     verify(sys.argv[1:] in ([rev], [rev, "--prefix"], [rev, "--wait-shards"], [rev, "--promotions"],
                            [rev, "--row-prefix"], [rev, "--row"], [rev, "--row-packet"], [rev, "--row-export"],
-                           [rev, "--packed-check"], [rev, "--tag-free"], [rev, "--mixed-lut"], [rev, "--mixed-export"], [rev, "--physical"]),
+                           [rev, "--packed-check"], [rev, "--tag-free"], [rev, "--mixed-lut"], [rev, "--mixed-export"],
+                           [rev, "--physical"], [rev, "--japanese"]),
            "expected source revision and valid evaluation mode")
     verify(sys.flags.isolated and sys.dont_write_bytecode, "use -IB")
     paths = git("ls-files", "--", str(HERE.relative_to(REPO)), "tools/gguf_reader.py",
@@ -79,7 +80,8 @@ if __name__ == "__main__":
         verify(len(lengths)==12 and min(lengths)>=112, "heldout lengths")
     expanded = None
     tag_free = sys.argv[-1] in ("--tag-free", "--mixed-lut")
-    physical = sys.argv[-1]=="--physical"
+    japanese = sys.argv[-1]=="--japanese"
+    physical = japanese or sys.argv[-1]=="--physical"
     if tag_free or physical or sys.argv[-1] in ("--packed-check", "--mixed-export"):
         from tokenizers import Tokenizer
         from row_recheck import passages, preflight, OVERLAY, READY
@@ -90,7 +92,11 @@ if __name__ == "__main__":
         prior = []
         for name in ("windows", "heldout", "calibration"):
             prior.extend((HERE/(name+".txt")).read_text().strip().split("\n---\n"))
-        expanded = passages(Tokenizer.from_file(str(vocab)), prior)
+        tok = Tokenizer.from_file(str(vocab))
+        expanded = passages(tok, prior)
+        if japanese:
+            from row_recheck import japanese_passages
+            expanded = japanese_passages(tok, prior, expanded)
         ready = OVERLAY/"ready.json"
         verify(digest(ready)==READY,"ready")
         checks[ready] = READY
@@ -138,7 +144,8 @@ if __name__ == "__main__":
         export = Export(sys.argv[1])
     writer = evaluate(prefix, promoted, physical or tag_free or sys.argv[-1] in ("--row-prefix", "--row", "--row-packet", "--row-export", "--packed-check"),
              capture, export, expanded, tag_free=tag_free, mixed=sys.argv[-1] == "--mixed-lut",
-             mixed_export=sys.argv[1] if sys.argv[-1]=="--mixed-export" else None, physical=physical)
+             mixed_export=sys.argv[1] if sys.argv[-1]=="--mixed-export" else None,
+             physical=physical, japanese=japanese)
     for path, stamp in stamps.items():
         s = path.stat()
         verify((s.st_ino, s.st_size, s.st_mtime_ns) == stamp, path)
