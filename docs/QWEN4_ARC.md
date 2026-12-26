@@ -51628,3 +51628,16 @@ ordinary output and intermediate exp against scalar SYCL on
 identical finite first-expert operands within |gate|<80.
 Use original gates, audit order 3012 to fail fast, original
 01233210 speed order only on success. No criteria relaxed.
+
+#### Division diagnostic
+
+Source f72e2fd9e0a57f0142cb84d986983b5fc2d5b71e runner fd0ac3048e0b482320d03f4ee3451bd97fa2c764
+/tmp/strata-row-bridge-5f843it6/strata 167899608 bytes SHA256 33f3133edda893d028e2c371174499ddf6bea842a18c299e2117e401e2c5dc74.
+Mode 3 failed invalid row sweep again (5402976 padded). On 4096
+pairs 177 div_ieee and 1091 ordinary SwiGLU differences vs
+scalar, 384 exp differences. First g/u be63d5c6/bd03a2ef,
+all outputs 3b50593f, vector exp 3f9fe573 vs scalar 3f9fe574.
+At x=0.2224951684474945, n=0, binary64 exp 1.2491897841100412
+rounds to 3f9fe573. Binary32 Horner with fused steps gives
+3f9fe573, separate steps 3f9fe574. This example favors fused
+accuracy. No claim about generated instructions. No timing.
