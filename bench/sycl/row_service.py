@@ -739,6 +739,7 @@ def tc_report(log,session):
 def qk_report(log, mask, tail=16380, bcs=None, *, sent=None, gu=GU):
     if GU is not None:
         entries=re.findall(rb"^ROWGU (.*)$",log,re.M)
+        print("GU arithmetic",re.findall(rb"^GU(?:FIRST|DIAG) .+$",log,re.M),flush=True)
         print("PP sweeps",gu,entries,flush=True)
         check(len(entries)==2, "PP gu windows")
         for line,n in zip(entries,(16384,tail)):
@@ -1221,7 +1222,7 @@ def run():
             arms=[phase+mode+"5" for phase,modes in (("audit","012"),("time","012210"))
                   for mode in modes]
         if GU is not None:
-            arms=[GU+m+"25" for m in ("0123" if GU=="audit" else "01233210")]
+            arms=[GU+m+"25" for m in ("3012" if GU=="audit" else "01233210")]
         if TC:
             arms=["audit"+a+"25" for a in "012"]+["time"+a+"25" for a in "012210"]
             layouts={}

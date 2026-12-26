@@ -87,6 +87,7 @@ def render():
 """+product[b:]
     activation = """
 using GuFloat=esimd::simd<float,16>;
+template<int variant=1>
 SYCL_ESIMD_FUNCTION inline GuFloat gu_activation(GuFloat g,GuFloat u) {
     using F=GuFloat;
     using I=esimd::simd<int32_t,16>;
@@ -110,7 +111,10 @@ SYCL_ESIMD_FUNCTION inline GuFloat gu_activation(GuFloat g,GuFloat u) {
     p=p*r+1.f;
     I bits=(n+127)<<23;
     F ex=bits.template bit_cast_view<float>().read()*p;
-    F y=esimd::div_ieee(g,F(1.f+ex));
+    if constexpr(variant==2) return ex;
+    F y;
+    if constexpr(variant==0) y=esimd::div_ieee(g,F(1.f+ex));
+    else y=g/(1.f+ex);
     y.merge(g,g>=80.f);
     y.merge((g*ex)*ex,g<=-80.f);
     y.merge(-0.f,g<=-110.f);
@@ -196,6 +200,44 @@ SYCL_ESIMD_FUNCTION inline GuFloat gu_activation(GuFloat g,GuFloat u) {
                                    s.scratch,pp::byte_scratch_words);
             };
             if(s.gu==3 && s.reference) {
+                if(!s.layer && !first) {
+                    // After the format-0 group, gate and up still contain its
+                    // two separate FP32 projections. Compare the same 8 rows.
+                    q.parallel_for(sycl::range<1>(256),[=](sycl::id<1> id) SYCL_ESIMD_KERNEL {
+                        int i=id[0]*16;
+                        auto g=pp::esimd::block_load<float,16>(panels->gate+i);
+                        auto u=pp::esimd::block_load<float,16>(panels->up+i);
+                        pp::esimd::block_store<float,16>(y+i,pp::gu_activation<0>(g,u));
+                        pp::esimd::block_store<float,16>(y+i+4096,pp::gu_activation<1>(g,u));
+                        pp::esimd::block_store<float,16>(y+i+8192,pp::gu_activation<2>(g,u));
+                    });
+                    q.parallel_for(sycl::range<1>(4096),[=](sycl::id<1> id) {
+                        int i=id[0];
+                        float g=panels->gate[i],u=panels->up[i];
+                        y[i+12288]=row_swiglu(g,u);
+                        y[i+16384]=sycl::fabs(g)<80?row_exp_reduced(-g):0.f;
+                        y[i+20480]=g;
+                        y[i+24576]=u;
+                    });
+                    std::vector<float> values(7*4096);
+                    q.memcpy(values.data(),y,values.size()*4).wait_and_throw();
+                    int seen=0,ieee=0,plain=0,exp=0;
+                    for(int i=0;i<4096;++i) {
+                        auto v=[&](int n){return values[4096*n+i];};
+                        auto bits=[&](int n){return std::bit_cast<uint32_t>(v(n));};
+                        if(std::fabs(v(5))>=80 || i/512>=g.offset[1]) continue;
+                        ++seen;
+                        if(bits(0)!=bits(3) || bits(1)!=bits(3) || bits(2)!=bits(4)) {
+                            if(!ieee && !plain && !exp)
+                                std::fprintf(stderr,"GUFIRST %08x %08x %08x %08x %08x %08x %08x\\n",
+                                             bits(5),bits(6),bits(0),bits(1),bits(3),bits(2),bits(4));
+                        }
+                        ieee+=bits(0)!=bits(3);
+                        plain+=bits(1)!=bits(3);
+                        exp+=bits(2)!=bits(4);
+                    }
+                    std::fprintf(stderr,"GUDIAG %d %d %d %d\\n",seen,ieee,plain,exp);
+                }
                 q.parallel_for(sycl::range<1>(g.padded[count]*512),[=](sycl::id<1> i) {
                     panels[i[0]/4096].up[i[0]%4096]=std::numeric_limits<float>::quiet_NaN();
                 });

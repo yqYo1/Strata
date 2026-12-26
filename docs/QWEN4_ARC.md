@@ -51618,3 +51618,13 @@ Idle train-fasttext a75178b443 AgentTimeoutError reward 0,
 3686.383748 s. 19 requests 128662 prompt 122002 reused 6660
 read in 49.4496 s and 9562 output in 165.2739 s with 5923/7379
 accepted.
+
+Retired 6modod0d at 321950cd60 after original recipe,
+ownership, source and three product checks (168690419 bytes).
+Rebuild the same comparison with ordinary ESIMD division in
+place of div_ieee to test the source-level operator in scalar
+row_swiglu. First group per window compare div_ieee and
+ordinary output and intermediate exp against scalar SYCL on
+identical finite first-expert operands within |gate|<80.
+Use original gates, audit order 3012 to fail fast, original
+01233210 speed order only on success. No criteria relaxed.
