@@ -51561,3 +51561,8 @@ extra launches, check register use and preserve invalid flags.
 Idle ordinary torch-tensor-parallelism a75178b443 reward 1,
 354.093308 s, 9 requests 93006 input 89661 reused 3345 read
 in 14.2536 s, 11402 output in 193.4628 s, 6911/8468 accepted.
+
+Retired g0tbmig5 at 4b24299ac0 after source, recipe, ownership
+and product checks (168428475 bytes). Recover from fabb413670.
+Keep 2g78elmy and 7fztcr0e for Gate/Up tests. Ordinary survey
+resumed train-fasttext.
