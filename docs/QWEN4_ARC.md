@@ -51823,3 +51823,37 @@ first correctness or safety failure. No model qualification.
 Idle tune-mjcf a75178b443 reward 1 despite AgentTimeoutError,
 991.340233 s, 22 requests 266724 input 253474 reused 13250
 read in 74.4781 s, 11963 generated in 280.865 s, 5878/7841.
+
+#### Independent accumulator HTTP replication
+
+Source 416abd9e1e306219edacf51963e110a654a04e82 runner 50654367dbc9c2f91b038de9bc87a41c048ffc06
+/tmp/strata-row-bridge-_gbaaf39/strata 168244960 bytes SHA256 0fec609d760027b6b4a13b56e952db344d8cd2fa987a68618c53c0e654355796.
+Repeat plan df76d99c69. All eight same HTTP checks, text
+hashes, acceptance, placement, CPU floor and finish passed.
+Same columns as first series.
+
+```
+summary 3 17382.8 33706.2 17.463878 51.13195 17.416811 200.453695 1885.139 61.561 5.9471 23520
+summary 0 17508.2 33577.2 17.590316 51.128427 17.53762 200.121206 1871.637 61.798 5.9600 22777
+summary 0 17479.2 33650.6 17.55659 51.171714 17.487354 200.234728 1874.743 61.663 5.9504 23543
+summary 3 17331.7 33643.9 17.413124 51.019414 17.353815 199.878481 1890.697 61.675 5.9410 23842
+ja 0 17530.6 35171.4 17.610256 52.745222 17.509004 209.576989 1869.246 63.859 5.9587 24725
+ja 3 17514.7 35278.4 17.597048 52.838875 17.600727 209.473628 1870.943 63.665 5.9377 24376
+ja 3 17401.9 35126.4 17.485696 52.573471 17.315721 209.088419 1883.07 63.941 5.9525 24997
+ja 0 17507.1 35423.1 17.591152 52.974182 17.50678 210.086858 1871.755 63.405 5.9308 25075
+```
+
+PP and TTFT again win every pair. Mean TG delta summary
++61.15 ms fails and Japanese -89.75 ms passes. Across all
+16 requests, four per arm per workload, mean PP wall changes
+17516.65 to 17400.425 ms and 17495.825 to 17407.25 ms.
+TTFT -113.14 and -85.69 ms. Mean TG time +292.15 ms and
+-47.575 ms. Mean client total +175.87 and -133.69 ms.
+Keep 3 as a separately demonstrated PP gain (all eight pairs),
+not a joint adoption. CPU/wall alone does not exclude contention.
+Revisit at matched prompt handoff with identical TG graph
+warmth and six-thread scheduling data. Preserve 4 as an
+independent PP candidate. Current next larger PP cost to
+isolate on reference 0 is repeated QSA address lookup.
+Prior attention 5.98 s on older path, not a measured current
+BCS2 component cost. No physical bandwidth inference.
