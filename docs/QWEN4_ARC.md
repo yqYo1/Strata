@@ -52149,3 +52149,31 @@ Do not use these figures for a single-setting speed comparison.
 All measured CSV counters checked against their receipts, reporter
 tests passed. Retain idle inputs for verification of the seven partial
 and three unscored tasks at the next survey review.
+
+#### Zen 3 expert gate/up projection cost
+
+CPU service ~11-14 ms per window warrants checking packed-byte
+throughput at K2048 N512, M=1,2 before any further model conversion.
+Includes or derived from FITQ by Morrowmake (https://github.com/Morrowmake/fitq),
+Apache-2.0 / CC-BY-4.0. Copyright 2026 Morrowmake.
+Spec FORMAT.md (CC BY 4.0, https://creativecommons.org/licenses/by/4.0/)
+and circular state interpretation checked against check_spec_20.py
+(Apache-2.0) at ee2a20dc321319ad942fbe9fa86219058e3b3c4d.
+Independent AVX2 implementation with changed outer tile order,
+whole-token A8 and doubled integer centering. No external code copied.
+This tests the integer projection, excluding common final row scaling,
+rotation, activation quantization and model quality. No block-A8,
+file reader, GPU speed or model equivalence claim.
+
+Run /usr/bin/python3 -IB bench/sycl/fit_cpu/run_cpu.py HEAD_SHA
+with row_int pinned tools and environment. Disposable component for
+the two orders only. Verify scalar int32 on random and extreme
+inputs before timing, stop on error or drift. Compare row-v1 (0),
+same bytes with late widening (1), fq4 (2). Deterministic synthetic
+192 matrices exceeding L3, each worker scans a distinct range,
+one and six physical cores. Three warmups then 012210 twice,
+reverse order in second process. Record wall us per matrix and
+process user/system totals. Advance a faster arm to production
+dispatch testing only if median improves in both processes at six
+cores for both M and one-core means regress by at most 2%.
+Keep marginal or slower alternatives separate. No engine change.
