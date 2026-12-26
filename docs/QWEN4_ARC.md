@@ -53549,3 +53549,108 @@ Stop at the first failed assertion, safety check, process or device
 error. Keep the failed case and commit any changed plan before retry.
 Record timing only to identify executed phases. Real workload timing,
 long reasoning and quality remain separate.
+
+#### Full-room server results
+
+Native source 43131dc02b8df3c52ee4423d2af48984f098ec98, controller
+819a48758c72f98e25f2f050e75d525793c23d3a. The serial relink in
+/tmp/strata-row-capacity-v_oqf1bn produced strata
+167962520 bytes, SHA256
+1b9bb2cd251d41731369be09141e23f9b8622101439170d15916f29030a998bb.
+The other products and the three server hashes are pinned in dual_http.py.
+This uses the G25 fallback link inputs and the audited dual object set.
+The compiler still diagnoses a possibly uninitialized Swap::layer
+during vector growth. Both candidate producers initialize it and the
+resize site only shrinks. The patched offline runner passed 70 server
+tests in 35.591 s. This only covers the patched server and handshake.
+
+The native 32768 pilot completed on row-lut-v1. After processing
+32750 PP rows and one output the saved prefix had a 363130196-byte
+snapshot with SHA256
+09f9df3ae9aac6f47031f38f8e9b3c61a30ae8da7337b542ea75fa12dc98569b.
+Both the live process and a fresh one after RESTORE rejected a request
+for nine outputs from 32760 input IDs. Both then reused 32751 and
+generated the remaining eight, IDs 19 17 21 25 279 4560 579 1765.
+The last consumed input was at 32766 and the final sampled ID fills
+the request. The earlier physical FILL exercises the last KV slot.
+The state checks matched, including the 30-layer GDN digest
+2f69ff046942302c8612f39121841490f37114ddf2c5aa00329752a2b29936bf
+and full pooled digest 2357ec2f0010d1f2. The drafter reported
+0 rebuilt and 0 missing rows live versus 0 rebuilt and 2038
+missing after restart. Four windows (widths 1,2,3,2) became five
+(1,2,3,2,1). This supports checking an optional DF2 history extension.
+A cold restart did not rebuild those missing rows.
+
+Each HTTP smoke test had four turns and six native passes. The first
+4576 rows used a 2048 subchunk and one loan. The next three turns
+reused 4576, 4609 and 4647 IDs of 4613, 4651 and 4662. Initial
+input was 4580 and reuse zero. With total cap zero the first two
+initial GEN limits were 1043996 and 1043963. Both enforced 8/8
+and 12/8 with a second pass. The two 24-token requests used
+unlimited component caps then the server defaults. In each layout
+the four output counts were 18, 22, 24, 24 with 8, 12, 24, 24
+reasoning tokens. Forced limits are intentional here.
+
+    layout    slots free_MiB kept lent submitted_B  accepted/offered by turn
+    row-lut    2048     1254 1191  857 17628725248  14/23 14/15 12/17 12/18
+    row-v1     2018     1258 1173  845 17882243072  14/20 14/15 11/18 10/17
+
+Process counters by native pass in microseconds, PP inclusive of
+refill. CPU includes user and system time on all threads and
+includes spin. Per-thread accounting can post CPU time across a
+boundary, so sub-millisecond gaps cannot resolve instantaneous load.
+The initial PP used 1.03 cores on average and TG
+across all six passes used 5.85 and 5.86. These are readiness
+diagnostics. They cannot establish an arithmetic or memory ceiling.
+
+    layout pass   PP_wall  PP_CPU  gap_wall gap_CPU TG_wall TG_CPU
+    row-lut   1 4864672 5005353      41      41  306431 1724143
+    row-lut   2  215243 1051634      32      32  213669 1212097
+    row-lut   3  467047 2420196      70      45  176731 1049177
+    row-lut   4   52378  230268      43      42  160596  953110
+    row-lut   5  509005 2707054      19      19  468658 2782364
+    row-lut   6  229941 1107027      27      27  428275 2537902
+    row-v1    1 4941801 5092264      49    5048  268569 1507744
+    row-v1    2  205083 1006799      34      35  236142 1397791
+    row-v1    3  516217 2687547      29      29  192966 1129871
+    row-v1    4   33346  194682      32      33  165142  980467
+    row-v1    5  491734 2628362      20      21  482657 2869365
+    row-v1    6  240057 1136789      43      30  479768 2805238
+
+The separate HTTP edge comparison completed on both layouts. Each
+rejected a 1048576-token prompt with HTTP 400. Both then generated
+one token with 1048575 input tokens, max_tokens zero and no component
+cap. Repeating the same request in the same worker produced the same
+message on each layout, with automatic prefix writes. The two layouts
+had independent workers. Of 1048571 layer rows in the first request,
+127 full macro windows each used 8192, followed by 8187. The four
+other input IDs are outside the layer-major count. Repeats ran no
+layer-major sweep. Cache residency was 20480 KV cells. All 128
+windows used 40-layer BCS2 and QSA5. Submitted expert bytes are
+logical transfers. Durations below are microseconds, CPU sums
+user and system time and PP includes refill. One generated token
+checks admission only. These first-use and warm trials establish capacity.
+Timing comparisons require matched workloads.
+
+    layout slots expert_bytes free_MiB sent warm_reused warm_read cold_PP PP_CPU TG TG_CPU warm_PP PP_CPU TG TG_CPU
+    row-lut 2048 19256049664 1258 2261820899328 1048571 4 1374505406 1354940564 58881 332342 81832 383896 35949 214843
+    row-v1 2018 19524485120 1261 2294388621312 1048571 4 1379196954 1364554290 53625 308398 90368 401641 39565 236026
+
+    layout first loan bytes runs peak extra_bytes bytes_per_sweep
+    row-lut 1104 944 1767276544 760 19 494964736 17670475776
+    row-v1 1088 930 1767780352 760 19 479096832 17924911104
+
+    layout cold_gap_wall cold_gap_CPU warm_gap_wall warm_gap_CPU
+    row-lut 2890 17897 3215 18232
+    row-v1 3407 18401 3361 18305
+
+The active candidate passes the serial capacity and budget checks.
+The existing G25 fallback is unchanged. Keep the capacity worker
+for the matched workload screen, and dual source and object inputs
+for worker verification and the independent PP relink. Revisit
+the dual executable after the workload screen once its verifier
+can check link objects separately. The isolated native and HTTP
+runs do not promote the model, API defaults or any kernel. The
+mixed file still needs quality checks on additional text. Resolve
+the measured cold DF2 context gap separately from target-state
+restoration.
