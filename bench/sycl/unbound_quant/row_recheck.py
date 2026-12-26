@@ -132,9 +132,12 @@ class Packed(RowScaled):
             check(np.array_equal(codes,ref) and np.array_equal(unit,scale), "conversion mismatch")
         return codes, unit, None, 6 if six else 4
 
+    def tail_reference(self, routed, part, e):
+        return super().encode(routed, part, e)
+
     def linear(self, routed, part, e, x):
         y = super().linear(routed, part, e, x)
-        if routed.arm != "ordered" or part != "gate":
+        if routed.arm not in ("ordered", "mid_gate", "mid_up", "mid_both") or part != "gate":
             return y
         gate = y.numpy()
         check(np.isfinite(gate).all(), "nonfinite gate")
@@ -142,7 +145,7 @@ class Packed(RowScaled):
         if len(extreme):
             from row_scaled import rotate
             codes, scales = self.cache[part, e]
-            ref, units, _, _ = super().encode(routed,part,e)
+            ref, units, _, _ = self.tail_reference(routed,part,e)
             check(np.array_equal(codes,ref) and np.array_equal(scales,units), "tail encoding")
             for row, col in extreme:
                 data = x[int(row)].numpy()
@@ -157,7 +160,7 @@ class Packed(RowScaled):
                 v = data.astype("d")
                 base = [float(v @ weight[e,int(col)].numpy().astype("d")) for weight in (w,g)]
                 position = int(self.positions[row])
-                print("outlier", routed.index, int(e), position//111, position%111, int(col),
+                print("outlier", routed.arm, routed.index, int(e), position//111, position%111, int(col),
                       float(value), *base, flush=True)
         return y
 

@@ -102,7 +102,7 @@ class Routed(nn.Module):
         for e in indices.unique(sorted=True).tolist():
             slot, rows = torch.where(indices.T == e)
             v = x[rows]
-            if self.arm in ("ordered", "uniform4", "lut4"):
+            if self.arm in ("ordered", "uniform4", "lut4", "mid_gate", "mid_up", "mid_both"):
                 self.promotions.positions = rows
                 h = self.promotions.handoff(self.linear("gate", e, v), self.linear("up", e, v))
             else:
@@ -176,7 +176,7 @@ def decoder(weights, cfg, idx, states, kwargs, cal_state, cal_kwargs, arms=ARMS,
     for arm, x in zip(arms, states, strict=True):
         # The last gate changes only at layer 39. Reuse an identical
         # prefix only after checking the full input state bitwise.
-        if promotions is not None and idx < 39 and len(result) >= 5:
+        if promotions is not None and arms[-1] == "trunk" and idx < 39 and len(result) >= 5:
             src = len(result)-4
             check(torch.equal(x.view(torch.int32), states[src].view(torch.int32)), "prefix")
             result.append(result[src].clone())
@@ -237,7 +237,7 @@ def finish(weights, cfg, states, labels, arms=ARMS):
 
 
 @torch.inference_mode()
-def evaluate(prefix=False, promoted=False, row=False, capture=None, export=None, expanded=None, tag_free=False):
+def evaluate(prefix=False, promoted=False, row=False, capture=None, export=None, expanded=None, tag_free=False, mixed=False):
     torch.set_num_threads(6)
     cfg = hf.Qwen4MoeTextConfig(**json.loads((ROOT/"config.json").read_text())["text_config"])
     cfg._attn_implementation = "eager"
@@ -248,8 +248,13 @@ def evaluate(prefix=False, promoted=False, row=False, capture=None, export=None,
     if tag_free:
         from tag_free import TagFree
         check(expanded is not None and row and not prefix and not export and not capture, "tag-free scope")
-        arms = ("teacher", "gguf", "uniform4", "lut4")
-        promotions = TagFree(w)
+        if mixed:
+            from tag_free import Mixed
+            promotions = Mixed(w)
+            arms = ("teacher", "gguf", *Mixed.parts)
+        else:
+            arms = ("teacher", "gguf", "uniform4", "lut4")
+            promotions = TagFree(w)
     elif expanded is not None:
         from row_recheck import Packed
         arms = ("teacher","gguf","ordered")
@@ -274,10 +279,24 @@ def evaluate(prefix=False, promoted=False, row=False, capture=None, export=None,
     kwargs = arguments(ids, states[0][:, :, :cfg.hidden_size])
     cal_kwargs = arguments(cal_ids, cal_state[:, :, :cfg.hidden_size])
     for idx in range(6 if capture is not None else 1 if prefix else 40):
-        states, routes, cal_state = decoder(w, cfg, idx, states, kwargs, cal_state, cal_kwargs, arms, promotions)
+        # All four expert policies are identical until the first changed layer.
+        if mixed and idx < promotions.start:
+            check(all(torch.equal(h.view(torch.int32), states[2].view(torch.int32))
+                      for h in states[3:]), "common input")
+            states, routes, cal_state = decoder(w, cfg, idx, states[:3], kwargs, cal_state, cal_kwargs,
+                                                arms[:3], promotions)
+            states.extend([states[2].clone() for _ in arms[3:]])
+            routes.extend([routes[2].clone() for _ in arms[3:]])
+        else:
+            states, routes, cal_state = decoder(w, cfg, idx, states, kwargs, cal_state, cal_kwargs, arms, promotions)
         if row:
             check(promotions.checked == set(PARTS), "row coverage")
-        if tag_free:
+        if mixed:
+            active = arms[2:3] if idx < promotions.start else arms[2:]
+            check(all(promotions.seen[a] == set(PARTS) for a in active), "mixed coverage")
+            check(bool(promotions.banks[True]) == (promotions.start <= idx < promotions.stop), "mixed layer")
+            print("gate by arm", idx, {a: promotions.maxima[a] for a in active}, flush=True)
+        elif tag_free:
             check(all(s == set(PARTS) for s in promotions.seen.values()), "book coverage")
         if export or expanded is not None:
             print("max gate", idx, promotions.max_gate, flush=True)
