@@ -51900,3 +51900,45 @@ The writer uses two separate fprintf calls. Validate full batches,
 strict alternation and exact counts independently of other threads'
 diagnostics and print intervening lines. Restart complete 0123 on
 same binary with all gates unchanged. Stop on any missing record.
+
+#### NVFP4 QSA tile outcome
+
+Source c6fb0e654c4763884baae5dcbe32a041c0790627 runner eda71d3db402e9850da7f92bf98531b4e8a1923e
+/tmp/strata-row-qsa-sbifogw5/strata 168438144 bytes SHA256 cf73cb031c486dcec3a11d9032ab6b71823fb8fe158fbbc7b9e30760cb3b9639
+All four audits pass finite and exact for 160 calls and 327640
+query rows each. Original state, 128 IDs and 78/151, 12 tables,
+192 swaps (180 cross) each. Interleaving did not recur, original
+failure unresolved. Two uploads of 18027282432 B per request.
+Phase triples in us wall/user/system for PP, refill, gap and TG.
+
+```
+audit 0 46451159 21114104 25267905 5 3 3 91 47 44 2814999 16580437 74503
+audit 1 47098536 21258962 25774848 4 3 2 81 42 39 2854214 16682672 98158
+audit 2 46349830 21089302 25214447 5 3 2 139 71 66 2873813 16890978 62437
+audit 3 46799079 21330512 25421183 5 2 2 81 42 39 2822871 16610233 95674
+time 0 17536650 15666163 1897660 3 2 1 126 87 39 2787903 16458456 88537
+time 1 18361202 16450016 1905784 3 1 1 93 65 29 2768756 16333932 91209
+time 2 17544681 15674121 1955598 3 2 1 92 64 28 2876846 16875115 77806
+time 3 17991800 16132087 1928123 3 2 1 85 59 27 2909133 16824820 49394
+time 3 17992295 16115960 1947159 2 2 1 92 64 28 2806998 16524037 79471
+time 2 17553710 15684381 1882571 3 2 1 133 93 41 2774632 16419764 71564
+time 1 18426966 16396338 1912692 2 2 0 82 58 26 2775220 16379312 74254
+time 0 17463271 15620798 1889613 3 2 1 93 64 29 2761426 16325744 71153
+```
+
+Mean PP ms 17499.96 / 18394.08 / 17549.20 / 17992.05.
+Each change loses both comparisons to baseline. Combined beats
+sharing alone but loses to V alone. No HTTP advancement. Extra
+SLM allocation and longer V register lifetime are possible costs,
+not measured hardware limits. Keep the independent batch validator.
+Next isolate TG waiting and CPU service with unchanged baseline.
+QSA Q reuse over independent K tiles remains a separate PP lead.
+FITQ 2.0 fq4 (Morrowmake, github.com/Morrowmake/fitq/blob/main/FORMAT.md)
+is an untested candidate. Check AVX2 and XMX unpack-inclusive cost,
+row scale calibration, non-Engram effective bpw and whole model loss
+before selection. No imported implementation or vectors.
+
+Ordinary Unbound Q4_K_M idle survey video-processing, 2017.0057 s,
+reward 0, no exception, 61 requests. Read 239581 of 10658451,
+10418870 reused, 639067.3 ms prompt. Generated 57500 in 1219602.3 ms,
+31952 of 40232 accepted. Distinct from row-v1 comparisons.
