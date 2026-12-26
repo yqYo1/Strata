@@ -187,6 +187,7 @@ void test(Device& d,const Fixture& f,const uint8_t* data,Plan plan,Scratch mem,b
     std::printf("us %d %d %.6f %.6f\n",mask,M,us/reps,cpu/reps);
 }
 
+#ifndef LUT_FIXTURE_ONLY
 int main(int argc,char** argv) {
     if(argc!=2) return 2;
     int order=std::stoi(argv[1]);
@@ -221,3 +222,4 @@ int main(int argc,char** argv) {
         }
     }
 }
+#endif

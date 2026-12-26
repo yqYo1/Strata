@@ -52666,3 +52666,23 @@ unknown. No retained executable. Recover TG harness from f258a326a3 for
 comparison with the mixed dispatcher after independent PP screening.
 Before adoption verify Japanese quality independently, slot bounds at
 layers 15/16 and 31/32, and cache-enabled full-model operation.
+
+#### Independent PP mixed projections
+
+Compare row-v1 byte_product<false,false,2> expansion and two-plane
+product to compact gate, up, both in the same mask orders as the TG
+probe. Reducing two planes to one signed byte removes half the DPAS
+instructions per affected role and 512 KiB scratch writes per projection.
+Retain the 64 MiB scratch capacity for tagged layers. Own implementation
+based on the row PP header, advisor #64 layout risks, no external code.
+Use run_pp.py with the same pinned environment, lock, guard and failure
+rules. Seeded fixtures shared with TG, 16 experts each with 31/127/511
+rows, one extra active test lane per expert to exercise padded writes.
+Rotate four inputs and check all outputs including padding on banks
+0 and 7 vs int64 and ordered scales. No routing, pack or Down. Include
+expansion every submission, 16 warm launches, 512/256/128 repetitions
+respectively per sample across eight banks. First parity, then both
+independent orders. Within each order require lower mean wall at 127
+and 511 vs control and no >2% regression at 31. Both must satisfy these
+criteria against singles as well. Record process CPU separately.
+A win only supports PP follow-up. No TG path or model adoption.
