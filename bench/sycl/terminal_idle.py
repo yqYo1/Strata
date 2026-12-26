@@ -121,15 +121,24 @@ def validate_plan(rows, reports, limits, exception):
 
 
 def reviewed_unscored_trial(name):
-    if name=="query-optimize":
+    timeouts = {
+        "query-optimize": (
+            "e08bfb0011ec8ea47dbce6054f9ac623c743bcf0857873281cb60cf62ac2ba35",
+            "42685fcb1edc377f3fb5e47dc3a82d959eb90cd923e2088a2071c1aa199214ff",
+            "ce69f3f0acf19f3beba28b6760116f8e6e6c0c350eb263906c4213d53521c64e",
+        ),
+        "torch-pipeline-parallelism": (
+            "50c33505bdeee9cc84c4454cf943d7102b04413d6cdd975975ef55bdde968005",
+            "60c8947344a823770abdbc2c115032654f29909ab30f80f35e98440d583f3434",
+            "202fbc72a913a69798c64cb360cdff406e1a40626a7a5804c40308e4dba072f7",
+        ),
+    }
+    if name in timeouts:
         # Harbor reports the earlier agent timeout even when verification
         # times out too. Pin both observations before advancing the queue.
         result,=(HOME/"jobs"/("idle-"+name)).glob("*/result.json")
-        for path, digest in (
-            (result, "e08bfb0011ec8ea47dbce6054f9ac623c743bcf0857873281cb60cf62ac2ba35"),
-            (result.with_name("trial.log"), "42685fcb1edc377f3fb5e47dc3a82d959eb90cd923e2088a2071c1aa199214ff"),
-            (OUT/(name+".unscored"), "ce69f3f0acf19f3beba28b6760116f8e6e6c0c350eb263906c4213d53521c64e"),
-        ):
+        paths = result,result.with_name("trial.log"),OUT/(name+".unscored")
+        for path,digest in zip(paths,timeouts[name],strict=True):
             require(hashlib.sha256(path.read_bytes()).hexdigest()==digest, "unreviewed timeout")
         info=json.loads(result.read_bytes())
         require(info["task_name"]==name and info["verifier_result"] is None and
