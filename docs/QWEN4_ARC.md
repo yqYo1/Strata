@@ -51689,3 +51689,40 @@ source and 168931121 bytes. Correct panel index, require
 positive step plus inherited invalid on row 4 and zero step
 for locally invalid inputs. Repeat full 3012 audit and only
 on success 01233210 timing and HTTP under original gates.
+
+#### Gate and Up matched performance and arithmetic result
+
+Source f78c3a1bfe2f43c1918c3aada9f012423584c881 runner d9bff23d8cbe08c271ec760f1c81c9227eacce2f
+/tmp/strata-row-bridge-ki7ddckc/strata 167975040 bytes SHA256 c9f6abe1cbb9aa694c8e4b0c6d359c241b638af59d83f7b7d6d8b65bde5a08e6.
+Both windows match all real FP32 activation bits, direct Down,
+state and IDs. Original 78/151, 5402976/5400320 padded,
+18027282432 B per upload. GUFLAGS all zero both windows.
+Of 4096 each, scalar vs ESIMD exp and div_ieee mismatch counts
+zero. Ordinary division mismatches 977/966. First window as
+before. Second example 3cc89fc3 be3c6c78, IEEE and scalar
+bb157934, ordinary bb157933, both exp 3f79ce80. Same clocks
+as prior screens in execution order.
+
+```
+audit 3 43025600 28839493 14102911 7 4 3 132 83 49 3124671 18177725 97355
+audit 0 42660926 28640725 13848310 5 3 2 92 57 35 3459039 19513325 50407
+audit 1 42868497 28803791 13983124 5 3 2 113 71 42 3272489 18833868 100259
+audit 2 42610376 28656616 13912135 5 3 2 128 4952 0 3324532 19004194 96366
+time 0 17996907 15901273 2151067 3 2 1 83 56 27 3082879 18036299 79658
+time 1 18167735 16104303 2122833 3 2 1 134 90 44 3121311 18210815 75109
+time 2 18200210 16142264 2134558 2 2 1 84 57 27 3205210 18447848 60600
+time 3 18045150 15920652 2167795 2 1 1 83 56 27 3234835 18499319 76291
+time 3 18038492 15936178 2147987 2 1 0 82 56 27 3089910 18026405 86714
+time 2 18233189 16084623 2169749 5 2 1 96 5101 0 3212532 18346879 73106
+time 1 18175359 16076923 2126670 3 2 1 134 90 44 3053425 17865877 98572
+time 0 18046078 15942214 2126041 2 1 1 99 68 32 3245482 18603460 67799
+```
+
+PP paired delta ms vs original 1 +170.828/+129.281,
+2 +203.303/+187.111, 3 +48.243/-7.586. Pairing 2 vs 1
++32.475/+57.830. Fusion 3 vs 2 -155.060/-194.697 and
+vs 1 -122.585/-136.867. No arm beats 0 twice. No HTTP
+advancement or TG conclusion. Fusion merits separate testing
+without the high-plane fold cost. Compare wider register file
+vs fewer rows per thread using separate high accumulators.
+Actual register and bandwidth ceilings unresolved.
