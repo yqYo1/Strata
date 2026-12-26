@@ -54,7 +54,8 @@ def instrument(code, check):
     return code
 
 
-def reconcile(data, rows, check):
+def reconcile(data, rows, check, *, reserve=8):
+    check(reserve in (0, 8), "worker reserve")
     def records(name):
         return re.findall(rb"^" + name + rb" (.+)$", data, re.M)
 
@@ -67,7 +68,7 @@ def reconcile(data, rows, check):
     cursor = 0
     for row, cap, limit, count in zip(rows, caps, limits, counts):
         n = row["prompt_tokens"]
-        room = 1048576 - 8 - n
+        room = 1048576 - reserve - n
         wire = [None if s == b"None" else int(s) for s in cap.split()]
         print("coding budgets", wire, limit, count, flush=True)
         check(len(wire) == 2 and all(v is None or v == 0 or v >= min(room, 262144+131072) for v in wire)
@@ -91,8 +92,11 @@ def reconcile(data, rows, check):
                 check(name.decode() == phase and len(values) == (1 if k == 4 else 5)
                       and all(v.isdigit() for v in values), "process counters")
                 cpu[phase] = list(map(int, values))
-            check(abs((cpu["pp"][0]+cpu["refill"][0])/1000-pp) <= 1 and
-                  abs(cpu["tg"][0]/1000-tg) <= 1, "phase clocks")
+            delta = max(abs((cpu["pp"][0]+cpu["refill"][0])/1000-pp),
+                        abs(cpu["tg"][0]/1000-tg))
+            check(delta <= (10 if reserve == 0 else 1), "phase clocks")
+            if delta > 1:
+                print("coding clock difference ms", cursor, delta, flush=True)
             passes.append(dict(size=size, read=read, generated=generated, hits=hits, offers=offers,
                                pp=pp, tg=tg, cpu=cpu))
             cursor += 1
@@ -199,9 +203,16 @@ def run(mode, api, check, proc, pid, key, model, identity):
     return rows, trials
 
 
-def report(data, rows, trials, check):
-    reconcile(data, rows, check)
+def report(data, rows, trials, check, *, reserve=8):
+    reconcile(data, rows, check, reserve=reserve)
     check(any(r["reused"] for r in rows), "no prompt reuse")
+    outcomes = []
+    for trial in trials:
+        value = trial["reward"].get("reward")
+        check(value in (0, 1), "Terminal-Bench reward")
+        outcomes.append((trial["task"], value, trial["exception"]))
+    print("coding outcomes", outcomes, "solved",
+          sum(value == 1 and error is None for _, value, error in outcomes), len(trials), flush=True)
     for trial in trials + [dict(task="combined", first=0, end=len(rows))]:
         group = rows[trial["first"]:trial["end"]]
         passes = [p for r in group for p in r["passes"]]

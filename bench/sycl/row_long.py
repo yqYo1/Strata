@@ -115,7 +115,8 @@ def stream(req,check,sample=None,*,diagnostic=None):
                 thought=thought.hexdigest(),answer=answer.hexdigest(),usage=usage)
 
 
-def measure(api,route,check,proc,key,pid,model,task,*,qk=False,handoff=False,trace=False):
+def measure(api,route,check,proc,key,pid,model,task,*,qk=False,handoff=False,trace=False,
+            fingerprints=None,model_id=None):
     data,sha,trim=fixture(task,model,None,route,check)
     check((sha,len(data))==PINS[task],"serialized prompt drift")
     req=urllib.request.Request(f"http://127.0.0.1:{api.PORT}/v1/chat/completions",data=data,
@@ -154,6 +155,11 @@ def measure(api,route,check,proc,key,pid,model,task,*,qk=False,handoff=False,tra
           row["reused"]==u["prompt_tokens_details"]["cached_tokens"]==0,"cold input")
     check(u["completion_tokens"]==row["output_tokens"]>=1000 and result["finish"]=="stop" and
           0<u["completion_tokens_details"]["reasoning_tokens"]<=262144,"complete generation")
+    actual=(row["output_tokens"],u["completion_tokens_details"]["reasoning_tokens"],
+            row["drafts_accepted"],row["drafts_offered"],result["thought"],result["answer"])
+    if fingerprints is not None:
+        check(model_id and fingerprints.setdefault((model_id,task),actual)==actual,
+              ("repeat output or draft drift",model_id,task,actual))
     if qk:
         expected={
             "summary":(2075,60,1170,1917,
@@ -163,9 +169,7 @@ def measure(api,route,check,proc,key,pid,model,task,*,qk=False,handoff=False,tra
                 "faef15ed79d364a05167f37976d95819dbcac211c4d61ee7e3cadb26de5ac140",
                 "c3843f634e4f6366e342ff30b65111f821c4147d2d861de7d6197881fd92308e"),
         }
-        matches=(row["output_tokens"],u["completion_tokens_details"]["reasoning_tokens"],
-               row["drafts_accepted"],row["drafts_offered"],result["thought"],
-               result["answer"])==expected[task]
+        matches=actual==expected[task]
         if trace:
             print("diagnostic reference match",matches,flush=True)
         else:
@@ -173,13 +177,15 @@ def measure(api,route,check,proc,key,pid,model,task,*,qk=False,handoff=False,tra
     return row
 
 
-def reconcile(data,row,check):
+def reconcile(data,row,check,*,reserve=8):
+    check(reserve in (0,8),"worker reserve")
+    room=1048576-reserve-32769
     limits=re.findall(rb"^ROWLIMIT (.+)$",data,re.M)
     print("limits",limits,flush=True)
-    check(limits==[b"32769 1 1015799 262144 131072"],"effective budgets")
+    check(limits==[f"32769 1 {room} 262144 131072".encode()],"effective budgets")
     commands=re.findall(rb"^ROWGEN (.+)$",data,re.M)
     print("commands",commands,flush=True)
-    check(commands==[b"GEN 1015799 32769"],"native limit")
+    check(commands==[f"GEN {room} 32769".encode()],"native limit")
     passes=re.findall(rb"^strata serve: prompt (.+)$",data,re.M)
     clocks=re.findall(rb"^ROWPROCESS (.+)$",data,re.M)
     print("native",passes,"cpu",clocks,flush=True)
@@ -196,8 +202,12 @@ def reconcile(data,row,check):
         check(tag==phase and len(nums)==5 and all(v.isdigit() for v in nums),"clock fields")
         times.append(int(nums[0]))
     tag,cost=clocks[4].split()
+    pp_delta=sum(times[:2])/1000-pp
+    tg_delta=times[3]/1000-tg
+    if reserve==0:
+        print("clock deltas ms",pp_delta,tg_delta,flush=True)
     check(tag==b"read_ns" and 0<int(cost)<10*min(times[0],times[3]) and
-          abs(sum(times[:2])/1000-pp)<1 and abs(times[3]/1000-tg)<1,"CPU boundaries")
+          max(abs(pp_delta),abs(tg_delta))<(10 if reserve==0 else 1),"CPU boundaries")
 
 
 def decode_report(data,row,check,*,subchunk=False):

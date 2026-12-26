@@ -53868,3 +53868,99 @@ uncertainty without a multiple-selection correction. No runtime
 claim and no extra tolerance for regression relative to the
 existing mixed file. Full independent quality, deterministic
 export and matched model speeds remain necessary.
+
+#### LUT fit implementation check
+
+Source 2ee7e442a10e81dd558086ad65bbfb7bffbd32a7 passed the
+committed --refit-check with the source guard before and after.
+Dense FP64 and exhaustive reference checks passed. Repacked wire
+SHA256 6a9b5bb978fd8d7481a8f8b586cf9f12db9ed9465751d0c47e99d7a6c0ff0a51.
+The 129 document-resampling checks passed. No model estimate is
+implied. The two full offline screens remain conditional on the
+mixed representation's service cost.
+
+#### Matched serial HTTP comparison of shallow PP and the mixed format
+
+Gate on the successful public smoke and both complete HTTP edge
+checks above. Keep this a private Unbound screening comparison.
+The small Japanese quality margin still needs resolving and the
+comparison cannot qualify a production default or a new model.
+Use the existing capacity worker, G25 server, budget 1984, automatic
+exchange and DFlash2 policy, NVFP4, host Engram, chunk 2048, cache
+2 and 1M context. Compare these arms without changing settings
+between tasks. Width here means a PP macro-window upper bound.
+
+| Arm | Layout | PP limit | Test |
+| --- | --- | ---: | --- |
+| A | row-v1 | 8192 | Control with full output room |
+| B | row-v1 | adaptive up to 16384 | B/A isolates shallow PP |
+| C | row-lut-v1 | adaptive up to 16384 | C/B changes format. C/D isolates shallow PP |
+| D | row-lut-v1 | 8192 | D/A changes format. C/A measures both |
+
+The format includes the corresponding slot count, CPU, GPU and
+transfer layout. Its byte representation must agree on all these
+paths. The earlier independent tests of the component projections
+are separate from this system comparison. Less frequent layer
+upload and re-expansion are the expected PP mechanism. Check the
+executed window counts and transfer bytes before interpreting
+time. Fewer submitted bytes do not imply bus saturation. Smaller
+expert strides may increase retained slots. The session result
+also includes the different model's output and draft behavior.
+
+Use bench/sycl/row_pp/dual_suite.py and the recorded worker inputs
+with the same identity, port, memory, process, fault and observer
+checks as the public trial. Use the existing rootless Podman Harbor
+environment and pinned Pi tasks. Set STRATA_ROW_CAPACITY to the
+recorded public build, STRATA_ROW_DUAL and STRATA_ROW_OBSERVER to
+the dual base, STRATA_ROW_OVERLAY to the original overlay. Use
+/usr/bin/python3 -IB, the committed revision, 54000 s controller
+and 54120 s outer limits. This global stop can expire before
+all tasks finish if they use their individual timeouts.
+Before each session require the nominal 1800 s long stream allowance
+or the sum of the three official task budgets including setup bounds
+and client margins (10800 s), plus 300 s to start. Treat any budget
+stop as incomplete. Do not compare a subset as the full schedule.
+Verify staged patches 09 and 10 via room_test.validate, stage and
+the service digests in dual_http. Verify clients and workload fixtures
+before each run. Record both independent observations of each arm
+in order A B C D D C B A. Start a fresh server for each of the
+three workloads in docs/BENCHMARKS.md. No benchmark-specific engine
+switches. Keep one worker, implicit cache writes and no cache reset
+between coding tasks. Require the 262144 thinking and 131072 answer
+limits, no tighter client limit and no reserved output tail.
+
+* Check long prompts at 32769 actual IDs and zero reused. Require
+  separate nonempty thought and answer with natural completion,
+  at least 1000 output tokens, engine pass accounting, same answer,
+  thought and counts on each repetition of a layout and exact prior
+  row-v1 signatures. Check every PP sweep and generation dispatch.
+* Preserve client TTFT and wall, native PP with refill, separate TG,
+  accepted/offered and process CPU by phase. Record the machine
+  ticks as an external load indicator only. Require long PP and TG
+  each at least 1 s and observer clock read cost below 1 percent
+  of both. Apply the cost limit to coding totals over all passes.
+  Distinct samples bracket the integer-ms engine timers, so allow
+  up to 10 ms per phase for elapsed clock differences including
+  descheduling. Report differences above 1 ms.
+  A clock residual outside the declared allowance, shape mismatch,
+  changed output within a layout, missing coverage, infrastructure
+  or engine failure stops comparison. Keep the failed sample. Investigate
+  unexpected numerical divergence before ranking candidates. Resolve its origin before changing a gate.
+* Record each Pi problem and the combined session, including wall,
+  score, exceptions and tool calls. Keep the official timeout. An
+  agent timeout with a complete reward is a task outcome and never
+  a success. An interrupted pass or missing idle boundary is not
+  timing evidence. Check server usage against every native pass.
+  Use the sums of native reads and engine generation over the
+  respective summed times. Preserve API reads separately. Report
+  aggregate prefix reuse and draft acceptance as ratios of sums.
+  Do not substitute server first-token time for client TTFT.
+* Compare the two matched directions for each pair by workload.
+  A promising long-input change lowers PP time or raises TG rate
+  in both directions on both matched texts. Show median, spread and
+  any discordance or opposite-phase change. Assess coding service,
+  score, acceptance and cache lengths separately. Different task
+  paths, wait CPU and throughput require separate attribution.
+  Evaluate adoption for each phase independently. Keep PP gains isolated and resolve any TG handoff
+  effect before adoption. Require independent confirmation before
+  promotion. PP above 2500 and TG above 150 are separate goals.
