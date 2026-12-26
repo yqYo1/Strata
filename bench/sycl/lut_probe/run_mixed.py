@@ -80,9 +80,11 @@ def main():
     generator = rendered[engine.CORE.parent/"program/generate.cpp"]
     for marker in ("groups.init(", "groups.first(ix)", "groups.last(ix)",
                    "row_owners.publish(slot,i)", "layout.blob_bytes(s.victim_layer)!=size",
-                   "row ownership requires a fixed slot table"):
+                   "row ownership requires a fixed slot table", "ROWPUBLISHED ", "ROWREFILL ",
+                   "ROWKEPT ", "ROWADJACENT ", "row logit sink", "c.backend=\"sycl-row\""):
         check(generator.count(marker)==1, marker)
-    check(rendered[engine.PREFILL].count("slot_room(slot)<size_t(lay.blob_bytes(i/256))")==1,
+    check(rendered[engine.CORE/"expert_source.cpp"].count("ROWPLAN ")==1, "row plan producer")
+    check(rendered[engine.PREFILL].count("slot_room(slot)!=size_t(lay.blob_bytes(i/256))")==1,
           "prefill slot room")
     stamps = inputs()
     environment = env()

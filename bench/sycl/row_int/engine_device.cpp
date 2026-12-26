@@ -1,4 +1,5 @@
 #include "engine_device.hpp"
+#include "overlay_layout.hpp"
 #include "../../../include/strata/sycl/qwen4_row_device.hpp"
 #include <cstdio>
 #include <cstdlib>
@@ -110,6 +111,17 @@ void grouped(sycl::queue& q,int layer,int n,const unsigned long long* gp,const i
     auto b=static_cast<Buffer*>(ptr);
     decode::Plan plan{gp,gs,gn,dst,tok};
     decode::Scratch mem{b->x,b->hit};
+    // Capture the selected layer format in both the live and audit graphs.
+    // Each staged invocation reuses the resident input in this same buffer.
+    const bool compact=overlay_layout().compact(layer);
+    auto project=[&]<bool input_words,bool down_words,bool report>(decode::Scratch scratch,float* result,int mask=0) {
+        if(compact)
+            decode::grouped<true,input_words,report,down_words,true>(
+                q,layer,n,plan,staged,b->signs,x,scratch,result,b->status,mask);
+        else
+            decode::grouped<true,input_words,report,down_words>(
+                q,layer,n,plan,staged,b->signs,x,scratch,result,b->status,mask);
+    };
     if(reporting()) {
         static const int mask=[] {
             auto v=std::getenv("STRATA_ROW_SHORT");
@@ -120,8 +132,7 @@ void grouped(sycl::queue& q,int layer,int n,const unsigned long long* gp,const i
         if(!layer && audit_words())
             std::fprintf(stderr,"ROWSHORT %d %d\n",n,(n==2 || n==3)?mask:0);
         auto run=[&]<bool input_words,bool down_words>() {
-            decode::grouped<true,input_words,true,down_words>(
-                q,layer,n,plan,staged,b->signs,x,mem,out,b->status,mask);
+            project.template operator()<input_words,down_words,true>(mem,out,mask);
         };
         switch(decode_words()) {
         case 0: run.operator()<false,false>(); break;
@@ -130,11 +141,11 @@ void grouped(sycl::queue& q,int layer,int n,const unsigned long long* gp,const i
         case 3: run.operator()<true,true>(); break;
         }
     }
-    else if(packing()) decode::grouped<true,true>(q,layer,n,plan,staged,b->signs,x,mem,out);
-    else decode::grouped<true>(q,layer,n,plan,staged,b->signs,x,mem,out);
+    else if(packing()) project.operator()<true,true,false>(mem,out);
+    else project.operator()<false,false,false>(mem,out);
     if(audit_words()) {
         auto a=reinterpret_cast<Audit*>(b+1);
-        decode::grouped<true>(q,layer,n,plan,staged,b->signs,x,{a->x,a->hit},a->output);
+        project.operator()<false,false,false>({a->x,a->hit},a->output);
         q.parallel_for(sycl::range<1>(n*8*2048),[=](sycl::id<1> idx) {
             int j=idx[0]/2048,k=idx[0]%2048;
             auto same=[](float u,float v) {

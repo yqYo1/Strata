@@ -52704,3 +52704,437 @@ Same host object as 43a6a7690e, temporary 1234408-byte component SHA256
 Keep the parity harness and mixed overlay for private dispatcher integration.
 Next compare the actual live plan, TG combine, exchanges and loan/refill
 against this component. Keep row-v1 as the fallback. No production change.
+
+#### Independent Japanese check for row-lut-v1
+
+Use the same pinned CPU offline environment, interpreter, lock and checks
+as the whole-model codebook screen. Run verify_full.py HEAD_SHA --japanese
+once with a 14400 s timeout. The new japanese.txt consists of 24 original
+documents written for this test, eight each of narrative, dialogue or Q&A,
+and technical writing. Score 111 next-token labels per document from its
+first 112 tokens. Reject any 32-token overlap across samples, calibration,
+windows, heldout or the 48 earlier packed passages. Do not replace documents
+after seeing results. All 40 layers, same teacher and Engram contract as
+--physical, no KV compression. Use four independent forward paths in order
+of BF16 teacher, GGUF, physical row-v1, physical row-lut-v1. Each overlay
+has its own reader and weight cache. Require bit-identical hidden states
+and routes between the last two through layer 15. Stop on integrity,
+refit, nonfinite or prefix failure. No speed interpretation.
+
+Require all six existing gates against GGUF on these 2664 labels for
+mixed quality eligibility. Keep row-v1 as the diagnostic paired control.
+Report genre results separately. Estimate the paired mean KL difference
+against each reference by resampling documents within genre, 10000 draws
+with seed 570, percentile 95% interval. This describes the sample, not a
+population guarantee. Keep the earlier Japanese KL result regardless.
+Use the measurements to distinguish the contribution of the middle
+layers from the row-v1 baseline. No endpoint qualification from this test.
+
+d9c13c7376cf7306ec5f793038ee08be168fe800 completed the registered
+--japanese run. Token SHA256 17e9e5b14cd4d66d3832dadc171489cce7a417f8c99fe871929e9d2ea661cc37.
+The preflight, both input guards, 40 layers and exact 0..15 prefix
+checks passed. Source includes japanese.txt and its genre ordering.
+Teacher uses FP32 computation with BF16 weights. GGUF, ordered (row-v1)
+and mid_both (row-lut-v1) have independent hidden states and routes.
+Engram is enabled and matched. This CPU check excludes KV compression
+and native runtime rounding. The units for uncertainty are documents.
+
+Each genre has 888 labels. Columns after arm are mean KL, KL p95,
+JS (all in nats), label PPL, top-1 and top-5 agreement with the
+teacher argmax. The final block pools 2664 labels.
+
+    narrative teacher 0.00000000 0.00000000 0.00000000 27.81320029 1.00000000 1.00000000
+    narrative gguf 0.13454285 0.47831634 0.02851108 33.49442315 0.82207207 0.99324324
+    narrative ordered 0.12872054 0.44881649 0.02722678 33.31662149 0.84234234 0.99211712
+    narrative mid_both 0.13217803 0.41546797 0.02804285 33.08667622 0.83108108 0.98986486
+    dialogue teacher 0.00000000 0.00000000 0.00000000 29.44175125 1.00000000 1.00000000
+    dialogue gguf 0.11151517 0.33295063 0.02478883 33.98112536 0.83220721 0.99436937
+    dialogue ordered 0.11710227 0.40550071 0.02595723 34.47052893 0.84684685 0.98536036
+    dialogue mid_both 0.11880521 0.35957541 0.02645824 34.59817149 0.83671171 0.99211712
+    technical teacher 0.00000000 0.00000000 0.00000000 20.41401463 1.00000000 1.00000000
+    technical gguf 0.12132674 0.41513500 0.02683903 23.80404196 0.83896396 0.99211712
+    technical ordered 0.13073195 0.48169745 0.02857656 23.59620415 0.82995495 0.98761261
+    technical mid_both 0.13341202 0.47399072 0.02890375 23.82527179 0.83108108 0.98986486
+    total teacher 0.00000000 0.00000000 0.00000000 25.56903522 1.00000000 1.00000000
+    total gguf 0.12246159 0.41541017 0.02671298 30.03449419 0.83108108 0.99324324
+    total ordered 0.12551825 0.45027624 0.02725352 30.03657082 0.83971471 0.98836336
+    total mid_both 0.12813175 0.42576828 0.02780161 30.10103190 0.83295796 0.99061562
+
+Per-document mean KL for paired follow-up on these same passages
+(GGUF, ordered, mid_both in that order)
+
+    0 0.1463914 0.1290276 0.1164401
+    1 0.1053837 0.1314846 0.1448197
+    2 0.1482932 0.1424608 0.1569625
+    3 0.1625159 0.1549370 0.1429027
+    4 0.1469324 0.1511155 0.1361980
+    5 0.1370583 0.0938833 0.0955224
+    6 0.0902430 0.0892673 0.0902504
+    7 0.1395250 0.1375883 0.1743285
+    8 0.0974750 0.1080923 0.1028249
+    9 0.1033045 0.1023777 0.1150859
+    10 0.1016350 0.0963117 0.1120231
+    11 0.0800401 0.0986379 0.0964406
+    12 0.1453612 0.1416645 0.1219661
+    13 0.1343459 0.1350247 0.1361031
+    14 0.1143152 0.1248287 0.1448143
+    15 0.1156444 0.1298805 0.1211837
+    16 0.1365811 0.1534339 0.1503769
+    17 0.1098004 0.1147348 0.1225554
+    18 0.1724404 0.1668515 0.1825482
+    19 0.1114831 0.1446911 0.1347058
+    20 0.0990393 0.1044145 0.1121729
+    21 0.0871731 0.0726570 0.0745029
+    22 0.1145460 0.1203907 0.1177185
+    23 0.1395504 0.1686821 0.1727155
+
+    paired KL difference gguf 0.00567016808630631 [-0.0019080367514298473, 0.013477224576464768] lower 6 of 24
+    paired KL difference ordered 0.0026134999992013536 [-0.0023155016691451154, 0.007854037854130335] lower 10 of 24
+
+The predeclared mixed vs GGUF result is a pass on all six metrics.
+Relative changes vs GGUF are +4.6302% KL, +2.4935% KL95, +4.0753%
+JS, +0.2215% PPL, +0.1877/-0.2628 percentage points top1/top5.
+The ordered control misses KL95. Relative to ordered, mixed raises
+KL 2.0822% and lowers KL95 5.4429%. Both paired intervals for KL
+include zero. The interval measures the mean difference. It gives no
+ratio bound. The earlier Japanese warning is still pertinent.
+Technical KL relative to GGUF is +9.961% (+2.05% vs ordered),
+technical KL95 +14.177%. Dialogue KL is +6.537%, PPL +1.816%.
+Narrative KL is -1.758%. Keep these as warnings. Revisit error
+compensation on both the original and changed layers. Permit private
+integrity checks. No adoption.
+
+#### Physical mixed kernels in the private Unbound dispatcher
+
+Consolidate the four owned component headers from f26e7b2970 in the
+row headers. Remove the copies from lut_probe. Rebuild all consumers.
+Use the original layout unless native_experts.txt selects row-lut-v1.
+On compact layers the PP producer expands one signed plane per group
+and reuses the existing Down packing and accumulator. TG uses a separate
+AVX2 lookup or an in-register B570 lookup and s8 DPAS. A direct PP
+reference reads the original nibbles in scalar K order. Preserve the
+pre-existing tagged paths. No default release switch.
+
+The CPU experiment covers only L16..31 Gate and Up. A 32 B traversal
+per eight output columns revisits the other half of each cache line in
+a second pass. The maximum biased byte is 44. Two pairs of signed A8
+products fit int16 even with -128 (22528). Three pairs do not. The
+16-column variant aims to reduce broadcasts and the second traversal.
+Memory traffic outside cache and CPU/GPU overlap may hide both changes.
+Keep the original schedule in the dispatcher pending separate evidence.
+
+Use /usr/bin/python3 -IB bench/sycl/lut_probe/<controller> HEAD_SHA
+with committed row_int tools, clean oneAPI 2026.2 environment and
+measurement lock. Keep the observer /tmp/strata-row-engine-7fztcr0e
+and original row-mmap-bondn7mq overlay in STRATA_ROW_OBSERVER and
+STRATA_ROW_OVERLAY. Preserve the validated G25 base, observer inputs
+and direct BCS2 reference 2g78elmy for the dispatcher comparison.
+The observer retains objects, no duplicate executable. Treat the new
+worker as a temporary third generation with G25 TG and the BCS2 PP
+reference. Close at failed parity or the matched dual comparison.
+Retire the nonselected generation before another engine build, keeping
+the G25 library and validation inputs used by the selected worker.
+Use temporary components only. Stop on an input, coverage, runtime,
+numerical or device error. Recommit fixes before a retry.
+
+1. host_strips.py once (900 s). Require scalar sums and scaled floats
+   to match bit for bit on 192 mapped projections, 11 extra split
+   ranges each, and 112 extreme patterns, including trailing canaries.
+   Six distinct cores, M=1,2, repeated 80-column slices, repeated full
+   projections and 192 full projections per streaming pass. Five warmups
+   then ten balanced samples per arm in forward and reverse order.
+   Compare 0 original, 1 word accumulation, 2 full line, 3 both, and
+   4 tagged row-v1 for context. Save individual amortized wall us per
+   projection call and process CPU/wall. Require lower median vs 0
+   for M=1 and 2 in both full shapes for a broad follow-up. Record
+   the marginal effect of each change. No production latency inference.
+2. run_mixed.py once (1000 s). Same 40 physical layers, host sums
+   and scales, actual AVX2 and B570 PP and TG. Require all 40 records
+   and exact chain outputs. Include poisoned scratch, non-contiguous
+   destinations, empty and populated staged groups and maximum
+   64-expert plans. Include both layout slot classes and rejection
+   of oversized and undersized rooms. Use independent scalar Gate/Up
+   and AVX2 output comparisons. No model speed claim.
+3. On component parity, build_dual.py once (7200 s) for the private
+   G25 text worker, then bind its generated sources, object hashes,
+   executable and build revision before any use. Run live_mixed.py
+   once (2400 s) as an integrity test only. Cold 1M, 4101 chat IDs from the frozen
+   summary, layer-major 4096 and verify 4, automatic exchange, borrowed
+   cache, BCS2, NVFP4, QSA5, GDN2, DFlash2 with 0.4 and cap 8, max
+   eight generated tokens. Compare proof (PP reference and dual TG),
+   ordinary, PCIe kernel fraction 0.5 proof and ordinary, and staged
+   PP. Require equal raw target logits for every evaluated TG row,
+   commit hashes, token IDs and placement-independent route counts.
+   Require actual middle-layer staged TG, full loan and retained-byte
+   readbacks and direct H2D where requested. Check original row-v1
+   separately under proof. Keep all six workers independent.
+4. Only after the above, live_session.py (once, 3600 s) tests a 64-token generation
+   and second 4096+4 PP from a live prefix. Compare grouped and
+   same-layer placement, require replay of actual publications and
+   nonzero middle-layer swaps, no size crossings, cross-layer changes
+   only in grouped mode, renewed loan, adjacent readbacks and exact
+   committed IDs and state. Test SAVE and fresh RESTORE with a smaller
+   placement for both overlays. Reject the opposite model in both
+   directions and altered PP configuration without losing live state.
+   Compare target state and continuation IDs without assuming identical
+   speculative drafts across worker restarts. No timing gate here.
+
+This is readiness work. The physical last slot, STOP, long continuation,
+API budgets and model performance remain separate gates. Static advice
+73..78, 80 and 82 on staging, ownership, cache lines and
+session identity
+was checked against owned and Niko sources. No external implementation,
+test or diagnostic imported.
+
+The source of the session commands is the G25 checkout resolved by
+row_int/capture.py. The worker accepts SWAIT and SESSION progress
+before the terminal reply. Require a real exchange before the second
+loan, and recompute spans and bytes from published owners. Coverage
+failure is inconclusive about numerical correctness. The 64-bit state
+hashes and truncated GDN hashes are diagnostics in addition to the
+token and logit comparisons. They do not prove full memory equality.
+
+6e1743818436e086217b743820f8f8176361e38c stopped on the CPU parity
+screen before the parity marker. Component 155216 B SHA256
+edc74daf648a8c92de1b02712c43247313c380edc7e92b1176fd0b4128a69ddf
+returned SIGABRT. The controller released its temporary directory.
+No timings, GPU or engine trial from this revision. The original
+f26e7b2970 operator added two V vectors (eight int lanes). The new
+loop used + on two __m256i results. The pinned compiler declares
+four long long lanes in avxintrin.h line 36. A carry from a negative
+low dot can reach an adjacent column. The abort alone cannot identify
+the exact failure site.
+
+Repeat the same four-step plan once after using explicit add_epi32,
+retaining all sample counts, criteria and limits. First demonstrate
+the previous expression on two vectors of -2. Expect -4,-3 on the
+first pair and -4,-4 with independent adds. Require the witness and
+scalar checks. Log the source line and first mismatching dot on an
+error. The test changes no activation, scale or storage format.
+
+#### Compact AVX2 dispatch and lane check
+
+c5bf26601892834a43594bcab868b3ced659371d (155248, '07fcae5eabe27b6579668d9934b91c127e8dc4871bd4d53622954e5d6b017c17')
+passed. Previous expression -4,-3 and explicit 32-bit lanes -4,-4.
+The scalar reference, slices, all 112 extreme patterns and canaries
+passed. Sibling pairs 0/6 through 5/11. The temporary build was
+rechecked before and after execution and released. This fixes integer
+implementation behavior without changing the codebook. The two
+paths with full-line loads remain test-only.
+
+Each row has columns, stream flag, rows per projection, arm, ten
+wall us per projection, median and median process CPU/wall. Six
+threads in parallel. Warm slices use one expert, warm full jobs use
+six and streaming uses 192. Process time includes barrier overhead.
+The tagged cost reference reads 6.24% more bytes.
+
+    80 0 1 0 0.4987 0.4035 0.5567 0.5791 0.5106 0.6083 0.6461 0.4200 0.3767 0.4791 0.5047 4.927
+    80 0 1 1 0.4832 0.4090 0.4395 0.5880 0.5812 0.5755 0.7690 0.4208 0.3724 0.5265 0.5049 4.971
+    80 0 1 2 0.4276 0.5079 0.6464 0.5420 0.4863 0.4714 0.7806 0.3669 0.5104 0.6143 0.5091 4.946
+    80 0 1 3 0.3763 0.4574 0.5990 0.5930 0.5532 0.7686 0.4572 0.3241 0.4906 0.4255 0.4740 4.588
+    80 0 1 4 0.6142 0.4469 0.5802 0.4660 0.5606 0.5300 0.5717 0.4451 0.5225 0.4412 0.5262 5.462
+    80 0 2 0 0.6476 0.8198 1.1869 0.9040 0.8700 0.6304 0.7101 0.8444 1.0819 0.7565 0.8321 5.037
+    80 0 2 1 0.7923 0.8805 0.8756 0.8137 0.8630 0.6462 0.5603 0.9067 1.1600 0.7934 0.8383 4.786
+    80 0 2 2 0.5422 0.6650 0.7408 0.8812 0.6706 0.7824 0.5636 0.7659 1.1295 0.6239 0.7057 5.381
+    80 0 2 3 0.5026 0.5319 0.5212 0.7643 0.5461 0.6571 0.6893 0.6564 0.8923 0.6839 0.6567 4.993
+    80 0 2 4 0.6982 0.9418 0.9075 1.0415 1.0249 0.7071 0.9492 0.9781 1.3539 1.0419 0.9637 5.269
+    512 0 1 0 5.2901 2.8254 3.1372 3.3926 2.7935 3.4114 3.7394 2.8923 2.9140 2.7980 3.0256 5.318
+    512 0 1 1 10.9669 2.9502 3.9453 3.4989 2.5913 2.7970 2.6778 2.5208 3.2528 3.7267 3.1015 5.496
+    512 0 1 2 4.3389 2.5119 2.5510 2.8663 3.3451 2.7094 3.2899 3.2400 2.4718 3.0370 2.9516 5.734
+    512 0 1 3 2.7998 3.2413 2.2081 2.3235 3.2163 2.9938 2.7398 2.6850 2.7468 3.2197 2.7733 5.168
+    512 0 1 4 3.8441 3.5103 3.3270 3.0813 3.8519 3.3506 4.3718 3.7536 3.9125 3.4000 3.6319 5.108
+    512 0 2 0 6.0200 4.3584 5.3548 4.9556 4.9804 5.1797 4.1784 6.3696 35.2264 5.5733 5.2672 4.996
+    512 0 2 1 5.3837 3.9112 4.8156 7.4297 5.1618 4.6726 6.0375 4.2251 5.6081 4.9614 5.0616 5.430
+    512 0 2 2 4.5121 3.7371 5.2127 5.1788 4.2030 4.3888 4.7447 8.8390 5.4760 5.1852 4.9618 5.199
+    512 0 2 3 3.3872 4.8044 4.2970 3.7862 4.4891 4.3390 3.8424 4.2203 5.0083 4.6114 4.3180 5.283
+    512 0 2 4 4.7708 5.8311 5.5522 5.9451 4.9946 5.4603 5.9883 5.4300 6.8347 6.0855 5.6917 5.210
+    512 1 1 0 13.9666 17.1686 21.2668 26.7882 17.2342 16.2471 22.6988 17.5492 15.0717 13.5288 17.2014 3.876
+    512 1 1 1 14.1120 15.6049 29.9945 18.7940 13.7062 19.0139 19.7609 23.0107 16.1220 16.5100 17.6520 4.232
+    512 1 1 2 14.8168 15.2396 17.4700 24.3410 29.7161 33.0203 14.9495 12.8775 12.4814 15.7086 15.4741 4.327
+    512 1 1 3 15.1876 14.9650 28.6216 19.1941 16.2653 19.0537 17.2033 14.5223 14.9879 19.9139 16.7343 3.949
+    512 1 1 4 15.6144 19.2021 19.2761 27.8962 19.8609 16.0651 16.5962 16.3505 16.7567 39.5644 17.9794 4.325
+    512 1 2 0 14.2980 16.5319 12.9144 13.2067 13.7938 11.6527 12.8045 11.7198 11.1412 10.7742 12.8595 5.481
+    512 1 2 1 14.9520 14.7374 12.4336 11.9793 11.6277 11.0462 12.0153 11.6044 10.9064 10.8651 11.8035 5.426
+    512 1 2 2 13.3626 14.0578 13.4079 10.7876 10.9524 10.7811 13.0802 11.5762 10.7256 10.3164 11.2643 5.501
+    512 1 2 3 14.1955 13.3281 11.6636 11.9096 11.3535 11.9326 12.3254 12.6242 11.8604 11.6150 11.9211 5.604
+    512 1 2 4 15.0486 16.2442 13.2086 13.7578 13.7990 14.2828 13.6371 13.7670 13.2140 15.2121 13.7830 5.428
+
+The full-line arm 2 improves all four full-width medians vs 0, by
+2.44/5.80% warm and 10.04/12.40% streaming at M=1/2. The combined
+arm 3 improves them by 8.34/18.02% and 2.72/7.30%. Word sums alone
+fail the M=1 test. Arm 3 improves both warm shapes vs 2 but is
+slower on both streaming shapes. The streaming M=1 group shows
+appreciably lower CPU/wall than M=2 and large wall spread across
+arms. Keep 2 and 3 eligible for an independent, longer replication
+with host scheduling and fault coverage before selecting a dispatcher.
+These measurements exclude Down, GPU and end-to-end costs.
+
+#### Physical AVX2 and B570 mixed-chain replication
+
+c5bf26601892834a43594bcab868b3ced659371d passed run_mixed.py.
+Host object SHA256 0b83c816a89b4fcaf56f21f55b241b762d5adb825d87a86d603d88137578f39d.
+Component 1577048 B SHA256 04091a4c172d745656b2e726ed80b52e5de6c8ff9d9f76c02ec8c4fffe426287.
+The compiler warns that -ffp-contract=off overrides -ffp-model=precise.
+Both products were verified and the temporary directory released.
+No kernel error matched the controller checks.
+
+All 40 parity records matched the three strides. Sixteen mapped
+records per layer (IDs 0,17,...,255), 640 total. Full chain checks
+include the common Down and SWIGLU handoff. The additional split
+cases at L0/4/5/15/16/31/32/39 covered T1..8 and two variable group
+shapes, five resident/staged splits per shape, 400 cases total. The
+64-job case reuses 16 records with eight distinct experts per token.
+Canaries, CPU slots, poisoned inputs, visit counts and reduced outputs
+passed. This supports the integer and FP execution contract on those
+cases. Graph replay, live PCIe traffic, all-expert coverage, model
+quality with native rounding and end-to-end speed are separate.
+
+#### Dual worker integrity gate
+
+The same c5bf266018 build_dual.py rebuilt all ten changed units and
+linked /tmp/strata-row-dual-o_bcso90/strata (167962520 B, SHA256
+b68d6aacd69e02aeb5ba5a9d8e37331c42c47c311f8cc9e5608455f60ffa5fb5).
+All 19 file sizes and hashes independently rechecked before binding
+in live_mixed.py. G25 base and 2g78elmy retained for comparison.
+Proceed once with steps 3 and 4 above, same limits and order,
+STRATA_ROW_DUAL=/tmp/strata-row-dual-o_bcso90. Engine inputs remain
+at c5bf266018. Require the pinned model and component inputs again
+before worker launch. Do not combine these diagnostics with timings.
+
+#### Dual worker results and original-format control
+
+Both controllers at 48293c3cac exited 0 on the above c5bf266018 binary.
+Unbound, 1M configured, same cold 4101 IDs (bf014cb369a8), 4096
+layer-major and four verify rows, fresh processes. In order, mixed
+proof, mixed regular, mixed PCIe 0.5 proof, mixed PCIe 0.5 regular,
+mixed staging PP and original proof admitted 1256/1218/1238/1242/
+1210/1245 MiB free at startup. For mixed, 2048 slots, 1202 retained,
+846 borrowed (1582125056 B). Direct BCS2 sent 17623234560 B, staging
+16990359552 B. Each staged TG trial planned 833 fetches including all
+16 changed layers, zero for the rest. These are logical transfers.
+All five mixed trials matched every one of 12912640 target logit
+bytes (13 rows, 62d63a76cdb01abeac837f6370fd69abb71ef9c2cac1e793d7145350e6c4d3ab),
+five window tuples, eight confirmed tokens, placement-independent
+routes, six state hashes/fields and 30 GDN layer signatures.
+Original used 2018/1185/833 slots, 1581750272 B borrowed, 17876424704 B
+sent, four windows and 15 rows. Eight confirmed IDs matched across
+formats in this example, states and logits differed as expected.
+The proof route's resident, staged, CPU, pack and PP reference checks
+passed. Registering the same eight output IDs alone would have missed
+these differences.
+
+Grouped then same-layer session runs both generated 64 IDs in 24
+windows, published 80 swaps and had 16 pending. 41 published into
+the middle layers, 76 versus zero crossed layers. Same-process
+8265-ID requests reused 4164, borrowed again with 52 vs 47 changed
+retained owners, published another 16 (cumulative middle 51, cross
+89 vs 0), ended with 16 pending. Eight tokens in four windows. Both
+turns matched IDs, six committed state fields and 30 GDN signatures.
+Owner replay, size, adjacent slot, renewed PP transfer and refill
+checks passed. Pending is not counted as published.
+
+Fresh RESTORE at budget 1420 vs live 1984 passed for both 4101-ID
+snapshots, 161284524 B each, mixed SHA256 321794106f4f8786405243855fa2cdafdf80acf54384366bfa39dd817e3e0692
+and original 80e4333222dbb842cc1961056ca8144dd86a16435d202248781c0904c80389b4.
+Each continued for the same eight IDs and committed state within
+format, despite changing from 4 to 6 and 3 to 5 verification windows.
+Both opposite-format restores returned a model fingerprint error, and
+the modified configuration returned a config fingerprint error.
+Each refusal left the live prefix reusable at 4101 with matching
+continuation. Temporary files removed. The readback-heavy sessions
+have no speed interpretation. Full extent and API checks remain open.
+
+Next close the temporary third build by checking original-format
+continuity. The earlier 2g78elmy summary record lacks the 30 individual
+GDN signatures and full placement trace required here. One cold
+2g78elmy followed by one cold dual-o_bcso90, row-v1 only, identical
+1M/1984/20480, W16384, T_c2048, NVFP4, GDN2, QSA5, BCS2, cache 2,
+DFlash2 0.4 cap 8 and automatic exchange. Run row_pp/qk_trial.py
+with the same isolated interpreter, observer, overlay, dual and
+revision as above, STRATA_ROW_DUAL_CHECK=1 and STRATA_ROW_LEGACY
+pointing to /tmp/strata-row-bridge-2g78elmy, 2400 s total.
+Require recovery of the pinned sources, recipe, products and prompt,
+32769 actual input, earlier e44d41050f99 IDs, 78/151 over 50 windows,
+the earlier six fields, all 30 GDN signatures, 2040 layer visits,
+192 planned swaps (180 cross), 894 retained and 1124 refilled, two
+complete PP readbacks. Stop on any discrepancy, observer gap,
+device error or failed check. If equal retain dual for physical
+qualification and retire the older BCS2 and its superseded objects
+after dependency review. This diagnostic does not establish speed
+parity. The alternate QK build is a prospective PP-only experiment,
+unbound until its own committed plan. Advice 79, 83, 86, 88 informed
+coverage checks. Code and tests are original, using the owned G25
+and Niko sources. No external code imported.
+Also require 51 cumulative GPU visit records with all group totals
+derived from placements, 12 checked tables, 12 automatic exchange
+batches and both plane-7 row counts. Allow 10 ms clock residual for
+these untimed readbacks (1 ms for future clean probes). Maintain
+the 1152 MiB admission check for 2018 slots. Bound request handling
+at 2300 s inside the overall timeout. The worker helper verifies
+the requested context against READY and the actual KV configuration,
+defaulting to 1M. Advisor 92 identified coverage gaps. The controller
+verifies imported workload and recipe inputs through live.verify and
+the committed sources independently of the QK trial render.
+
+#### Original-format replay and comparator selection
+
+The single locked cold pair at `69e508734bc57a15cb60d404fcb3522eb7fd7dca`
+passed (exit 0). The recovered BCS2 control at `4ee4f7986a` with
+`1dcd2d2eee5b574fab8dc697526e848ab4a26451853f04a8115df0d271d15071`
+and dual at `c5bf266018` with
+`b68d6aacd69e02aeb5ba5a9d8e37331c42c47c311f8cc9e5608455f60ffa5fb5`
+both used the original overlay. Free MiB 1248 / 1247. Both admitted
+2018 slots, 894 retained and 1124 refilled, with 18,027,282,432 bytes
+submitted and 19,524,485,120 checked in each of two windows.
+The 32769-ID summary used 32764 layer rows and four verify rows.
+The 128 generated IDs matched `e44d41050f9972d447ad548c4aab94026878859cee40218f742f72e70e2b139b`,
+78/151 accepted over 50 decode windows. The six target fields at 32896
+matched BASE_STATE and all 30 GDN fields matched byte for byte
+(`7b331d2a4e203aa960adbe2a973361eb243bdf698b9eab10bcdaa034dd6d481e`).
+This comparison excludes spare index rows and raw logits.
+Both had 51 GPU reports, 2040 ordered placement records, 192 swaps,
+180 cross-layer, 12 batches and 12 checked publications. The controller
+compared the full tuples. SHA256 in order of windows, placements,
+victims, swaps and automatic policy follows.
+
+```
+8ef1301730f6dc165790f6604ff08ca87eeec73cc8ee07f7c49d3d11aa2d025c
+89f0b046d7467c9f6b2605aaf37974d9c1038d35b4aa93bd934ccb77b9e9574e
+e2e84e3539e639f5b522650f269686a93d636e02ad25d70e5c4bfadaad83d3a0
+edf4bef1c3382048c3ebfffe004ae12fca5900a7361d6b3162bdb200c90258ed
+7d2c33f0d44f8d1820f6b0ffde15420695c6a5f3057c1c41727f3842ca1ec73d
+```
+
+Audit-only process samples in control / dual order. Each tuple is wall,
+user, system in microseconds, voluntary and involuntary switches.
+The four phases are PP, refill, gap and TG. Synchronous readbacks
+and instrumentation preclude a speed comparison.
+
+```
+[(146183353, 25086492, 28661457, 317379, 119179), (5, 3, 3, 0, 0), (110, 53, 57, 0, 0), (3077687, 17907728, 6040, 493, 2411)]
+[(86981366, 23771296, 19272823, 129726, 113351), (6, 3, 3, 0, 0), (88, 49, 40, 0, 0), (3371960, 18926851, 35652, 496, 3387)]
+```
+
+Retain dual for native capacity and QK comparisons. Selection applies
+only to the original row dispatcher checks above and mixed component
+checks already recorded. The G25 service reference stays unchanged.
+Before releasing the superseded bridge and observer, run dual_unit.py
+once (300 s, same locked environment, observer and dual both bound
+to the retained directory) to check the complete dual manifest,
+its input revisions and the original-format launch path without the old
+observer directory. Stop on any discrepancy. No worker launch.
+
+The isolated launcher check `c7f47eecba` returned 0 with observer
+and dual set to `/tmp/strata-row-dual-o_bcso90`. No maintained
+caller requires a literal old path. Retain its 19 products
+(177,887,001 B) and the independent G25 fallback. Recovered
+`4ee4f7986a` through the pushed history including arena `5c9d232d60`
+and bridge `05e4f7efc3`. Rechecked 77 files, seven renders, sweep,
+and all 19 products against ARENA_PRODUCTS and BCS_PRODUCTS in
+`648767b952:bench/sycl/row_service.py`. After the last locked guard,
+no open consumer and a second file-level hash check, removed only
+`/tmp/strata-row-bridge-2g78elmy` (3 files, 168,065,885 B) and
+`/tmp/strata-row-engine-7fztcr0e` (16 files, 8,976,837 B).
+Removed the 4033-byte recovery helper and the pair-only QK mode,
+recoverable together from `69e508734b`. The retained comparator
+still needs mixed physical context, API, quality and phase gates.

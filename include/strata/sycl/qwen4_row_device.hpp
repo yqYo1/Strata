@@ -190,9 +190,68 @@ SYCL_ESIMD_FUNCTION inline void tile(int first,int strip,int role,const uint8_t*
     }
 }
 
+SYCL_ESIMD_FUNCTION inline esimd::simd<int8_t,256> decode_lut(esimd::simd<uint8_t,256> code) {
+    // The 8 magnitudes 1,3,5,7,9,12,16,22 differ from 2*m
+    // by 1,1,1,1,1,2,4,8. Store signed values for s8 DPAS.
+    esimd::simd<int16_t,256> u=esimd::convert<int16_t>(code)-8;
+    esimd::simd<int16_t,256> sign=u>>7, mag=u^sign;
+    esimd::simd<int16_t,256> power=esimd::max<int>(mag-4,0);
+    esimd::simd<int16_t,256> delta=esimd::simd<int16_t,256>(1)<<power;
+    esimd::simd<int16_t,256> value=((mag+mag+delta)^sign)-sign;
+    return esimd::convert<int8_t>(value);
+}
+
+template<int M>
+SYCL_ESIMD_FUNCTION inline void compact_tile(int first,int strip,int role,const uint8_t* base,
+                                             Plan plan,Scratch mem) {
+    constexpr int k=2048,blocks=k/32,payload=Layout::weights/2;
+    using Tile=esimd::simd<int32_t,16*M>;
+    const Packed<k>* src[M];
+#pragma unroll
+    for(int m=0;m<M;m++) src[m]=mem.x+plan.tok[first+m];
+    auto low=reinterpret_cast<const uint32_t*>(base);
+    Tile acc=0;
+    for(int t=0;t<blocks;t++) {
+        auto word=esimd::block_load<uint32_t,64>(low+64*(strip*blocks+t));
+        auto bytes=word.template bit_cast_view<uint8_t>().read();
+        esimd::simd<int8_t,512> weights;
+        weights.template select<256,1>(0)=decode_lut(bytes&15);
+        weights.template select<256,1>(256)=decode_lut(bytes>>4);
+        esimd::simd<int8_t,32*M> a;
+#pragma unroll
+        for(int m=0;m<M;m++) {
+            auto x=esimd::block_load<int32_t,8>(src[m]->a+8*t);
+            auto b=x.template bit_cast_view<int8_t>();
+            a.template select<16,1>(32*m)=b.template select<16,2>(0);
+            a.template select<16,1>(32*m+16)=b.template select<16,2>(1);
+        }
+        acc=esimd::xmx::dpas<8,M,int32_t,int32_t,uint32_t,int32_t,
+                    Precision::s8,Precision::s8>(acc,weights.template bit_cast_view<uint32_t>().read(),
+                                                 a.template bit_cast_view<int32_t>().read());
+    }
+    auto unit=esimd::block_load<uint16_t,16>(reinterpret_cast<const uint16_t*>(base+payload)+strip*16);
+    auto scale=esimd::convert<float>(unit.template bit_cast_view<sycl::half>().read());
+#pragma unroll
+    for(int m=0;m<M;m++) {
+        esimd::simd<int32_t,16> v=acc.template select<16,1>(16*m);
+        esimd::simd<float,16> y=(esimd::convert<float>(v)*scale)*src[m]->step;
+        auto& h=mem.hit[first+m];
+        esimd::block_store<float,16>((role?h.up:h.gate)+strip*16,y);
+    }
+}
+
+template<bool down,bool six,int rows,size_t gate_span>
+SYCL_ESIMD_FUNCTION inline void decode_tile(int first,int strip,int role,const uint8_t* base,
+                                            Plan plan,Scratch mem,float* out) {
+    if constexpr(!down && gate_span!=Layout::gate_bytes)
+        compact_tile<rows>(first,strip,role,base,plan,mem);
+    else
+        tile<down,six,rows>(first,strip,role,base,plan,mem,out);
+}
+
 template<bool down,bool six,bool wide,bool narrow=false,size_t gate_span=Layout::gate_bytes>
 inline void project_device(sycl::queue& q,int batch,Plan plan,Scratch mem,float* out) {
-    static_assert(down || gate_span==Layout::gate_bytes);
+    static_assert(gate_span==Layout::gate_bytes || gate_span==MixedLayout::compact_gate_bytes);
     constexpr int strips=down?128:32, work=down?strips:2*strips;
     q.parallel_for(sycl::nd_range<1>(batch*8*work,8),[=](sycl::nd_item<1> it) SYCL_ESIMD_KERNEL {
         int id=it.get_global_linear_id(), e=id/work, strip=id%strips;
@@ -202,29 +261,30 @@ inline void project_device(sycl::queue& q,int batch,Plan plan,Scratch mem,float*
         int i=plan.start[e], end=plan.start[e+1];
         if constexpr(wide && !narrow) {
             if(end-i==8) {
-                tile<down,six,8>(i,strip,role,base,plan,mem,out);
+                decode_tile<down,six,8,gate_span>(i,strip,role,base,plan,mem,out);
                 return;
             }
         }
         if constexpr(!narrow) {
             for(;i+4<=end;i+=4)
-                tile<down,six,4>(i,strip,role,base,plan,mem,out);
+                decode_tile<down,six,4,gate_span>(i,strip,role,base,plan,mem,out);
         }
         // In short windows only a pair and a singleton are expected.
         // Still cover every entry if the plan repeats a token.
         while(i+2<=end) {
-            tile<down,six,2>(i,strip,role,base,plan,mem,out);
+            decode_tile<down,six,2,gate_span>(i,strip,role,base,plan,mem,out);
             i+=2;
             if constexpr(!narrow) break;
         }
-        if(i<end) tile<down,six,1>(i,strip,role,base,plan,mem,out);
+        if(i<end) decode_tile<down,six,1,gate_span>(i,strip,role,base,plan,mem,out);
     });
 }
 
 // Trusted device plan: 0..8*batch entries, monotone offsets, valid token,
 // destination and record addresses. Always issue resident first (even if
 // empty). Keep scratch live and inspect x and active mid invalid flags.
-template<bool wide=false,bool parallel=false,bool report=false,bool parallel_down=parallel>
+template<bool wide=false,bool parallel=false,bool report=false,bool parallel_down=parallel,
+         bool compact=false>
 inline void grouped(sycl::queue& q,int layer,int batch,Plan plan,bool staged,
                     const float* signs,const float* input,Scratch mem,float* output,unsigned* status=nullptr,int short_mask=0) {
     if(!q.is_in_order() || layer<0 || layer>=40 || batch<1 || batch>8 ||
@@ -232,20 +292,24 @@ inline void grouped(sycl::queue& q,int layer,int batch,Plan plan,bool staged,
        !signs || !input || !mem.x || !mem.hit || !output)
         throw std::invalid_argument("row-v1 device arguments");
     if constexpr(report) if(!status) throw std::invalid_argument("row status");
+    if constexpr(compact)
+        if(!MixedLayout::compact(layer)) throw std::invalid_argument("compact decode layer");
+    constexpr size_t span=compact?MixedLayout::compact_gate_bytes:Layout::gate_bytes;
     auto sign=signs+layer*(2048+512);
     if(!staged) prepare<false,parallel>(q,batch,input,sign,mem,plan);
     auto launch=[&]<bool down,bool six>() {
         if constexpr(report) {
             if((batch==2 || batch==3) && (short_mask & (down?2:1))) {
-                project_device<down,six,wide,true>(q,batch,plan,mem,output);
+                project_device<down,six,wide,true,span>(q,batch,plan,mem,output);
                 return;
             }
         }
-        project_device<down,six,wide>(q,batch,plan,mem,output);
+        project_device<down,six,wide,false,span>(q,batch,plan,mem,output);
     };
     launch.template operator()<false,false>();
     prepare<true,parallel_down,report>(q,batch,input,sign+2048,mem,plan,status,staged?-1:layer);
-    if(layer<5) launch.template operator()<true,false>();
+    if constexpr(compact) launch.template operator()<true,true>();
+    else if(layer<5) launch.template operator()<true,false>();
     else launch.template operator()<true,true>();
 }
 

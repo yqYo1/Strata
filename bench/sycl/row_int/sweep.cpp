@@ -1,4 +1,5 @@
 #include "sweep.hpp"
+#include "overlay_layout.hpp"
 #include "strata/sycl/native_copy_list.hpp"
 #include "../../../include/strata/sycl/qwen4_row_prefill.hpp"
 #include <algorithm>
@@ -26,6 +27,7 @@ static_assert(Layout::offset(39)+tail_bytes==Layout::total_bytes);
 Resident preload(sycl::queue& q) {
     auto mode=std::getenv("STRATA_ROW_SWEEP");
     if(!mode || (*mode!='7' && *mode!='8')) return {};
+    if(row_engine::overlay_layout().mixed) throw std::runtime_error("LUT preload unsupported");
     auto start=std::chrono::steady_clock::now();
     auto root=std::getenv("STRATA_ROW_OVERLAY");
     if(!root || mode[1] || !q.is_in_order()) throw std::runtime_error("resident setup");
@@ -48,6 +50,7 @@ Resident preload(sycl::queue& q) {
 }
 
 struct Sweep {
+    const row_engine::OverlayLayout format=row_engine::overlay_layout();
     Resident resident;
     size_t reused=0;
     bool early() const { return mode==6 || mode==8; }
@@ -67,11 +70,11 @@ struct Sweep {
     };
     std::vector<Batch> cache;
     const uint8_t* record(int e) const {
-        return cache.empty()?current()+e*Layout::stride(layer):cache[layer].records[e];
+        return cache.empty()?current()+e*format.stride(layer):cache[layer].records[e];
     }
     void prepare(int l) {
-        const auto* src=map+Layout::offset(l);
-        auto stride=Layout::stride(l);
+        const auto* src=map+format.offset(l);
+        auto stride=format.stride(l);
         if(cache.empty()) {
             std::memcpy(stage,src,256*stride);
             return;
@@ -102,7 +105,7 @@ struct Sweep {
     size_t direct_bytes=0;
     void publish(int l) {
         if(l!=published+1 || cache.size()!=40) throw std::runtime_error("prefill upload order");
-        const size_t bytes=cache[l].count*Layout::stride(l);
+        const size_t bytes=cache[l].count*format.stride(l);
         if(bytes) {
             direct->append(weights,stage,bytes);
             direct->wait();
@@ -133,7 +136,7 @@ struct Sweep {
         direct.reset(); // checked drain precedes slab retirement
         q.wait();
         for(auto p:owned) sycl::free(p,q);
-        if(map) munmap(const_cast<uint8_t*>(map),Layout::total_bytes);
+        if(map) munmap(const_cast<uint8_t*>(map),format.bytes());
     }
     template<class T> T* allocate(size_t count) {
         auto p=sycl::aligned_alloc_device<T>(64,count,q);
@@ -147,10 +150,11 @@ struct Sweep {
         std::ifstream h(root/"native_experts.txt"),s(root/"row-signs.bin",std::ios::binary);
         if(!s.read(reinterpret_cast<char*>(signs.data()),signs.size()*4) || s.peek()!=EOF)
             throw std::runtime_error("row signs");
-        Layout::validate(h,std::filesystem::file_size(path),signs);
+        if(format.mixed && mode!=5) throw std::runtime_error("LUT requires the cached engine sweep");
+        format.validate(h,std::filesystem::file_size(path),signs);
         int fd=::open(path.c_str(),O_RDONLY);
         if(fd<0) throw std::runtime_error("row open");
-        auto p=mmap(nullptr,Layout::total_bytes,PROT_READ,MAP_PRIVATE,fd,0);
+        auto p=mmap(nullptr,format.bytes(),PROT_READ,MAP_PRIVATE,fd,0);
         ::close(fd);
         if(p==MAP_FAILED) throw std::runtime_error("row mmap");
         map=static_cast<const uint8_t*>(p);
@@ -244,7 +248,7 @@ void bind_cache(Sweep& s,const uint8_t* const* kept,int first_slot,
                 b.records[e]=ptr;
                 ++total;
             } else {
-                b.records[e]=s.weights+Layout::stride(l)*b.count;
+                b.records[e]=s.weights+s.format.stride(l)*b.count;
                 b.misses[b.count++]=e;
             }
         }
@@ -260,7 +264,7 @@ void bind_cache(Sweep& s,const uint8_t* const* kept,int first_slot,
             for(int i=0;i<b.count;i=b.run_end(i)) ++runs;
             peak=std::max(peak,runs);
             total_runs+=runs;
-            valid=valid && runs<=19 && prefill_host_layer(ctx,bases[l],tails[l],Layout::stride(l));
+            valid=valid && runs<=19 && prefill_host_layer(ctx,bases[l],tails[l],s.format.stride(l));
         }
         // All or none so the staging worker never races a direct reader.
         if(valid) for(int l=0;l<40;++l) s.cache[l].host=bases[l];
@@ -281,10 +285,10 @@ void begin(Sweep& s,int layer,const uint16_t* x) {
     if(s.offset!=s.hits || layer!=s.layer+1 || layer>=40 || !x) throw std::runtime_error("layer order");
     s.layer=layer;
     s.offset=0;
-    auto stride=Layout::stride(layer);
+    auto stride=s.format.stride(layer);
     auto bytes=(s.cache.empty()?256:s.cache[layer].count)*stride;
     s.reused+=256*stride-bytes;
-    auto src=s.map+Layout::offset(layer);
+    auto src=s.map+s.format.offset(layer);
     auto start=Sweep::Clock::time_point{};
     if(s.profile) {
         s.q.wait_and_throw();
@@ -380,16 +384,31 @@ void group(Sweep& s,int first,int rows,int count,const int* ids,const int* sizes
         });
     };
     if(s.mode==1 || s.mode==3 || s.planes==8) {
+        if(s.reference) {
+            q.memset(panels,255,(g.padded[count]/8)*sizeof(pp::Panel));
+            q.memset(s.reference,255,rows*2048*sizeof(float));
+        }
         auto direct=[&]<int tiles>() {
             pp::grouped<2,tiles,32,4,128>(q,s.layer,g,nullptr,dt,s.device_signs,panels,
                                            1088,s.reference?s.reference:y,s.bank);
         };
-        if(s.layer<5) direct.template operator()<4>();
+        if(s.format.compact(s.layer))
+            pp::prefill_lut_grouped<true>(q,s.layer,g,dt,s.device_signs,panels,1088,s.reference,
+                                          s.bank,s.scratch,pp::byte_scratch_words);
+        else if(s.layer<5) direct.template operator()<4>();
         else direct.template operator()<2>();
         flags();
     }
     auto run=[&]<int gate,int down,int wide>() {
-        pp::grouped_bytes<gate,down,wide>(q,s.layer,g,dt,s.device_signs,panels,1088,y,s.bank,
+        if(s.reference) {
+            // A missing write must not inherit the reference or the first product.
+            q.memset(panels,255,(g.padded[count]/8)*sizeof(pp::Panel));
+            q.memset(y,255,rows*2048*sizeof(float));
+        }
+        if(s.format.compact(s.layer))
+            pp::prefill_lut_grouped<false,wide>(q,s.layer,g,dt,s.device_signs,panels,1088,y,
+                                                s.bank,s.scratch,pp::byte_scratch_words);
+        else pp::grouped_bytes<gate,down,wide>(q,s.layer,g,dt,s.device_signs,panels,1088,y,s.bank,
                                           s.scratch,pp::byte_scratch_words);
         flags();
         if(auto ref=s.reference) {
@@ -429,7 +448,7 @@ void finish(Sweep& s) {
     int bad=0;
     s.q.memcpy(&bad,s.bad,4).wait_and_throw();
     if(bad || s.layer!=39 || s.offset!=s.hits || (s.cache.empty() && s.reused!=(s.resident?tail_bytes:0)) ||
-       s.sent+s.reused!=Layout::total_bytes)
+       s.sent+s.reused!=s.format.bytes())
         throw std::runtime_error("invalid row sweep");
     if(s.direct && (s.published!=39 || s.direct_bytes!=s.sent || s.pending.valid()))
         throw std::runtime_error("incomplete direct uploads");

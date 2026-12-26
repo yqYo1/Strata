@@ -195,8 +195,9 @@ inline void gather(sycl::queue& q,Group group,const int* tok,const Token* bank,P
     });
 }
 
-template<bool down,bool six,int reuse>
+template<bool down,bool six,int reuse,size_t gate_span=Layout::gate_bytes>
 inline void product(sycl::queue& q,Group group,Panel* panels,float* output) {
+    static_assert(down || gate_span==Layout::gate_bytes);
     static_assert(reuse==1 || reuse==2 || reuse==4);
     constexpr int strips=down?128:32, tasks=down?strips:2*strips;
     constexpr int groups=(down?512:2048)/32;
@@ -208,7 +209,7 @@ inline void product(sycl::queue& q,Group group,Panel* panels,float* output) {
         int j=id/tasks*8*reuse, e=group.owner(j);
         int r=j-group.padded[e]+group.offset[e];
         if(r>=group.offset[e+1]) return;
-        auto base=group.weight[e]+role*Layout::gate_bytes;
+        auto base=group.weight[e]+role*gate_span;
         auto p=panels+j/8;
         auto low=reinterpret_cast<const uint32_t*>(base);
         auto high=reinterpret_cast<const uint32_t*>(base+Layout::weights/2);
@@ -411,6 +412,108 @@ inline void byte_product(uint32_t* scratch,sycl::queue& q,Group group,Panel* pan
             }
         }
     });
+}
+
+// The PP path reuses one signed byte plane for all tokens assigned to
+// a record. Leave the original scratch slot pitch unchanged for Down.
+inline void prefill_lut_product(sycl::queue& q,Group group,Panel* panels,uint32_t* tmp) {
+    constexpr int gate=MixedLayout::compact_gate_bytes;
+    constexpr int words=Layout::weights/8;
+    q.parallel_for(sycl::range<1>(group.count*2*words),[=](sycl::id<1> ix) {
+        int id=ix[0], slot=id/words, i=id%words, role=slot%2;
+        auto base=group.weight[slot/2]+role*gate;
+        uint32_t packed=reinterpret_cast<const uint32_t*>(base)[i];
+        int w=i/64, lane=i%16, pack=i/16%4;
+        auto dst=tmp+4*words*slot;
+#pragma unroll
+        for(int h=0;h<2;h++) {
+            uint32_t lo=0;
+#pragma unroll
+            for(int j=0;j<4;j++) {
+                int pos=h*4+j, c=(packed>>(4*pos))&15;
+                int m=c<8?7-c:c-8;
+                int mag=2*m+(1<<(m>4?m-4:0));
+                uint32_t v=c<8?-mag:mag;
+                lo|=(v&255)<<(8*j);
+            }
+            dst[128*w+32*pack+16*h+lane]=lo;
+        }
+    });
+    using Tile=esimd::simd<int32_t,128>;
+    int total=group.padded[group.count]/32*64;
+    q.parallel_for(sycl::nd_range<1>(total,8),[=](sycl::nd_item<1> it) SYCL_ESIMD_KERNEL {
+        int id=it.get_global_linear_id(), chunk=id/512*512;
+        if(chunk+512<=total) id=chunk+id%8*64+id%512/8;
+        int strip=id%32, role=id/32%2, j=id/64*32, e=group.owner(j);
+        auto p=panels+j/8;
+        auto base=group.weight[e]+role*gate;
+        auto src=tmp+4*words*(2*e+role);
+        Tile acc[4]={Tile(0),Tile(0),Tile(0),Tile(0)};
+        for(int t=0;t<64;t++) {
+            auto lo=esimd::block_load<uint32_t,128>(src+128*(strip*64+t));
+#pragma unroll
+            for(int b=0;b<4;b++) {
+                auto a=esimd::block_load<int32_t,64>(p[b].a+64*t);
+                acc[b]=esimd::xmx::dpas<8,8,int32_t,int32_t,uint32_t,int32_t,
+                    Precision::s8,Precision::s8>(acc[b],lo,a);
+            }
+        }
+        auto units=reinterpret_cast<const uint16_t*>(base+Layout::weights/2);
+        auto u=esimd::block_load<uint16_t,16>(units+16*strip);
+        auto scale=esimd::convert<float>(u.template bit_cast_view<sycl::half>().read());
+#pragma unroll
+        for(int b=0;b<4;b++) {
+            auto step=esimd::block_load<float,8>(p[b].step);
+#pragma unroll
+            for(int m=0;m<8;m++) {
+                esimd::simd<int32_t,16> v=acc[b].template select<16,1>(m*16);
+                esimd::simd<float,16> y=(esimd::convert<float>(v)*scale)*float(step[m]);
+                esimd::block_store<float,16>((role?p[b].up:p[b].gate)+512*m+16*strip,y);
+            }
+        }
+    });
+}
+
+// Diagnostic only. Decode the nibbles in scalar K order, without using
+// the byte-plane conversion, its addressing or an XMX product.
+inline void prefill_lut_reference(sycl::queue& q,Group group,Panel* panels) {
+    q.parallel_for(sycl::range<1>(group.padded[group.count]*1024),[=](sycl::id<1> ix) {
+        int j=ix[0]/1024, role=ix[0]/512%2, r=ix[0]%512;
+        const auto* base=group.weight[group.owner(j)]+role*MixedLayout::compact_gate_bytes;
+        const auto* units=reinterpret_cast<const uint16_t*>(base+Layout::weights/2);
+        auto& panel=panels[j/8];
+        int m=j%8, sum=0;
+        constexpr int levels[16]={-22,-16,-12,-9,-7,-5,-3,-1,1,3,5,7,9,12,16,22};
+        for(int t=0;t<64;t++) {
+            auto* src=base+256*(64*(r/16)+t)+4*(r%16);
+            auto* a=reinterpret_cast<const uint8_t*>(panel.a+64*t+8*m);
+            for(int h=0;h<4;h++)
+                for(int b=0;b<4;b++) {
+                    unsigned code=src[64*h+b];
+                    sum+=levels[code&15]*sycl::bit_cast<int8_t>(a[8*h+2*b])
+                        +levels[code>>4]*sycl::bit_cast<int8_t>(a[8*h+2*b+1]);
+                }
+        }
+        float scale=float(sycl::bit_cast<sycl::half>(units[r]));
+        (role?panel.up:panel.gate)[512*m+r]=(float(sum)*scale)*panel.step[m];
+    });
+}
+
+template<bool reference=false,int wide=1>
+inline void prefill_lut_grouped(sycl::queue& q,int layer,Group group,const int* tok,const float* signs,
+                                Panel* panels,size_t capacity,float* output,const Token* bank,
+                                uint32_t* scratch,size_t words) {
+    if(!MixedLayout::compact(layer) || !q.is_in_order() || group.count<1 || group.count>16 ||
+       !tok || !signs || !panels || !output || !bank || !scratch || words<byte_scratch_words ||
+       capacity<size_t(group.padded[group.count]/8))
+        throw std::invalid_argument("row LUT prefill arguments");
+    gather<128>(q,group,tok,bank,panels);
+    if constexpr(reference) prefill_lut_reference(q,group,panels);
+    else prefill_lut_product(q,group,panels,scratch);
+    pack<true,32,4>(q,group,nullptr,tok,signs+layer*2560+2048,panels);
+    constexpr auto span=MixedLayout::compact_gate_bytes;
+    if constexpr(reference) product<true,true,2,span>(q,group,panels,output);
+    else byte_product<true,true,wide,span>(scratch,q,group,panels,output);
 }
 
 template<int gate=0,int down=0,int wide=0>

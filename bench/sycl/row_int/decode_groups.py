@@ -76,15 +76,76 @@ def render(text):
     for anchor,replacement in (
         ("        auto apply_pending = [&](bool wait, DecodeExchange", """
         if (row_engine::active() && std::getenv("STRATA_ROW_PREFILL_CACHE") &&
-            (kvg.on || xcache.segmented()))
+            (kvg.on || xcache.segmented() || !xcache.slot_offsets() || o.adapt_async ||
+             multi_gpu || o.batch || sycl_mirror_adapt()))
             throw std::logic_error("row ownership requires a fixed slot table");
         row_engine::SlotOwners row_owners(xcache,row_engine::active() &&
             std::getenv("STRATA_ROW_PREFILL_CACHE") && g.n_layers==40 && g.n_expert==256 &&
             !multi_gpu && !o.adapt_async && !o.batch && !sycl_mirror_adapt(),
             strata::kernels::cpu::expert_layout());
+        // Diagnostic readback only after the corresponding copy queue has drained.
+        const bool row_check_slots=row_engine::active() && std::getenv("STRATA_ROW_CHECK_SLOTS");
+        if(row_check_slots && (!std::getenv("STRATA_ROW_PREFILL_CACHE") || (srcp!=&src && srcp!=&arena_src) ||
+                              src.complement_ready() || g.n_layers!=40 || g.n_expert!=256))
+            throw std::logic_error("row slot audit requires serial, complete CPU weights");
+        auto row_check_slot = [&](strata::core::ExpertCache* c, int slot, int key) {
+            if(c!=&xcache || key<0 || key>=10240 || slot<0 || slot>=c->slots() ||
+               !row_engine::SlotOwners::matches(c,slot,key))
+                throw std::runtime_error("row readback owner");
+            const int64_t nb=strata::kernels::cpu::expert_layout().blob_bytes(key/256);
+            if(nb<=0 || c->slot_room(slot)!=uint64_t(nb))
+                throw std::runtime_error("row readback size");
+            const uint8_t* b=srcp->blob(key/256,key%256);
+            std::string reason;
+            if(!b || !c->verify_slot(slot,b,reason,nb))
+                throw std::runtime_error("row readback failed at slot "+std::to_string(slot)+" "+reason);
+            return nb;
+        };
         auto apply_pending = [&](bool wait, DecodeExchange"""),
         ("                host_res[(size_t) i] = slot;\n                srcp->release(",
-         "                row_owners.publish(slot,i);\n                host_res[(size_t) i] = slot;\n                srcp->release("),
+         r'''                row_owners.publish(slot,i);
+                if(row_check_slots)
+                    std::fprintf(stderr,"ROWPUBLISHED %d %d %lld\n",int(slot),int(i),
+                                 (long long)row_check_slot(&xcache,slot,i));
+                host_res[(size_t) i] = slot;
+                srcp->release('''),
+        ("            pending.clear();\n            pending_age = 0;",r'''            if(row_check_slots) {
+                // Check the successor only after the entire batch has been
+                // published. It may itself have received a new owner.
+                int adjacent=0;
+                for(const auto& item:pending) {
+                    const int next=item.second+1;
+                    if(next>=xcache.slots()) continue;
+                    const int key=row_owners.owner(next);
+                    if(host_res[key]!=next) throw std::runtime_error("row neighbor map");
+                    row_check_slot(&xcache,next,key);
+                    ++adjacent;
+                }
+                std::fprintf(stderr,"ROWADJACENT %zu %d\n",pending.size(),adjacent);
+            }
+            pending.clear();
+            pending_age = 0;'''),
+        ("                if (!p.cache->sync_queued(e)) return false;\n",
+         r'''                if (!p.cache->sync_queued(e)) return false;
+                if(row_check_slots && !p.lent.empty()) {
+                    int64_t bytes=0;
+                    for(const auto& [key,slot]:p.lent) {
+                        bytes+=row_check_slot(p.cache,slot,key);
+                        if(host_res[key]!=slot) throw std::runtime_error("row refill map");
+                    }
+                    // Bridge spans can deliberately ignore a resident slot.
+                    // Verify those untouched bytes too, before Decode reuse.
+                    int kept=int(p.cache->slots())-int(p.lent.size());
+                    if(kept<0) throw std::runtime_error("invalid loan");
+                    for(int slot=0;slot<kept;slot++) {
+                        int key=row_owners.owner(slot);
+                        if(host_res[key]!=slot) throw std::runtime_error("row kept map");
+                        row_check_slot(p.cache,slot,key);
+                    }
+                    std::fprintf(stderr,"ROWKEPT %d\n",kept);
+                    std::fprintf(stderr,"ROWREFILL %zu %lld\n",p.lent.size(),(long long)bytes);
+                }
+'''),
         ("            strata::uc_probe(\"after-request\");",r'''            strata::uc_probe("after-request");
             if (std::getenv("STRATA_ROW_MIXED_AUDIT")) {
                 std::fflush(stderr);

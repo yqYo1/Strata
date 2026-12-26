@@ -1,6 +1,42 @@
-#include "mixed_prefill.hpp"
-#include "mixed_layout.hpp"
+#include "qwen4_row_device.hpp"
+#include "qwen4_row_prefill.hpp"
+#include <cstdio>
+#include <cstring>
 #include <fstream>
+#include <random>
+#include <vector>
+
+using namespace strata::sycl_backend::qwen4_row;
+using namespace strata::sycl_backend::qwen4_row::decode;
+constexpr int n=512, k=2048, batch=16;
+constexpr int compact=MixedLayout::compact_gate_bytes;
+constexpr int normal=Layout::gate_bytes;
+namespace pp = strata::sycl_backend::qwen4_row::prefill;
+
+template<int mask,int M>
+void launch(sycl::queue& q,const uint8_t* data,Plan plan,Scratch mem,size_t stride) {
+    constexpr int g=mask&1?compact:normal;
+    q.parallel_for(sycl::nd_range<1>(batch*64,8),[=](sycl::nd_item<1> it) SYCL_ESIMD_KERNEL {
+        int id=it.get_global_linear_id(), e=id/64, strip=id%32, role=(id/32)&1;
+        auto base=data+e*stride+role*g;
+        if(mask&(1<<role)) compact_tile<M>(e*M,strip,role,base,plan,mem);
+        else tile<false,false,M>(e*M,strip,role,base,plan,mem,nullptr);
+    });
+}
+
+struct Device {
+    sycl::queue q{sycl::gpu_selector_v,[](sycl::exception_list errors) {
+        for(auto& err:errors) std::rethrow_exception(err);
+    },sycl::property::queue::in_order{}};
+    std::vector<void*> allocated;
+    template<class T> T* alloc(size_t count) {
+        auto ptr=sycl::aligned_alloc_device<T>(64,count,q);
+        if(!ptr) throw std::bad_alloc();
+        allocated.push_back(ptr);
+        return ptr;
+    }
+    ~Device() { q.wait(); for(auto p:allocated) sycl::free(p,q); }
+};
 
 void placement(const std::string&);
 void cpu(const uint8_t*,int,int,const int8_t*,const float*,float*,int,bool);
@@ -73,7 +109,7 @@ void check_pp(Device& d,int l,const uint8_t* h,uint8_t* data,pp::Panel* panels,
     d.q.memcpy(panels,host.data(),size);
     d.q.memset(scratch,255,pp::byte_scratch_words*4);
     if constexpr(mask==0) pp::byte_product<false,false,2>(scratch,d.q,group,panels,nullptr);
-    else project<mask>(d.q,group,panels,scratch);
+    else pp::prefill_lut_product(d.q,group,panels,scratch);
     std::vector<pp::Panel> out(count+1);
     d.q.memcpy(out.data(),panels,size).wait_and_throw();
     for(int i=0;i<count;i++) {
@@ -153,6 +189,11 @@ int main(int argc,char** argv) {
         else layer<0>(d,l,h,data,mem,plan,x,ids,panels,scratch);
         chain.check(d,l,h,data,chain_mem,panels,scratch);
         chain.check(d,l,h,data,chain_mem,panels,scratch,true);
+        if(l==0 || l==4 || l==5 || l==15 || l==16 || l==31 || l==32 || l==39) {
+            for(int width=1;width<=8;width++) chain.split(d,l,h,data,chain_mem,width);
+            chain.split(d,l,h,data,chain_mem,8,1);
+            chain.split(d,l,h,data,chain_mem,8,2);
+        }
         uint32_t guard[32];
         q.memcpy(guard,raw,64);
         q.memcpy(guard+16,scratch+pp::byte_scratch_words,64).wait_and_throw();
