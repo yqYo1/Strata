@@ -51595,3 +51595,26 @@ Advance lowest mean (tie lower arm) winning both paired PP
 comparisons vs 0 and each simpler arm. HTTP summary 0AA0
 and Japanese A00A under a3c408e36c PP, TTFT and TG gates.
 These are screens only. No resource or model qualification.
+
+#### Gate and Up initial audit
+
+Source 1b005b4e4e1aadfc5892281585f4d84299a56a62 runner d4ad77e4dab586657c53e704ab993d022f398e9f
+/tmp/strata-row-bridge-6modod0d/strata 167830736 bytes SHA256 f92a63a7be32efce13f058a48826074b16a4109920b3c9ffe9bdc802fb4457ef.
+The added checks include poisoning stale Up, testing invalid
+inputs, step zeroing and three scalar branch boundaries.
+0,1,2 match 65f73e122d state, IDs, direct and 78/151 with
+5402976/5400320 padded. Clocks in prior order.
+
+```
+0 42492370 28421601 13952182 6 4 2 116 73 44 3195533 18567769 68920
+1 42859115 28748402 13957041 8 4 2 91 58 34 3329881 18986347 106479
+2 42629922 28597963 13971470 5 3 2 157 5157 0 3119095 18146714 96566
+```
+
+3 stopped in the first window with invalid row sweep and
+5403648 padded instead of 5402976. No timing. Investigate
+division vs exponential evaluation on identical operand pairs.
+Idle train-fasttext a75178b443 AgentTimeoutError reward 0,
+3686.383748 s. 19 requests 128662 prompt 122002 reused 6660
+read in 49.4496 s and 9562 output in 165.2739 s with 5923/7379
+accepted.
