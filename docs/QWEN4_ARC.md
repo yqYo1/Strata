@@ -52632,3 +52632,37 @@ One repeat of both long orders at unchanged source and settings to resolve
 the initial sign reversal. Require identical build bytes to 4f9d766e5e,
 same numerical and performance gates in both new orders. A repeated pass
 permits only component follow-up. No model or mixed-layout qualification.
+
+Confirmed identical executable and all numerical checks. Both wins
+against all three alternatives in both orders at all widths. Neither
+single clears M1 in order 0. Relative to row-v1, both saves 3.55/7.98%
+at M1, 5.90/4.63% at M2 and 3.41/3.35% at M4. Same columns.
+
+f258a326a3481f374c093c208cd6cfcbb4b84f9f (524616, '8e9bc0982cf911dc48bc96db60eafad30c906a7f7a9a81ef57f46614e899b7df')
+
+    0 0 53.187/51.479 53.948/52.174 55.092/53.449
+    0 1 54.614/52.842 54.903/53.077 55.557/53.801
+    0 2 57.247/55.328 55.761/53.937 55.772/54.061
+    0 3 51.712/49.955 52.605/50.883 53.553/51.702
+    0 3 51.417/49.626 52.429/50.679 53.279/51.601
+    0 2 55.025/53.255 54.518/52.807 55.169/53.421
+    0 1 54.212/52.553 55.304/53.556 55.926/54.190
+    0 0 53.744/52.022 57.676/55.468 55.509/52.847
+    1 3 52.680/50.049 52.843/48.843 53.246/51.551
+    1 2 54.205/52.388 54.402/52.566 55.319/53.657
+    1 1 54.058/51.967 54.716/53.039 59.834/57.976
+    1 0 53.625/51.855 53.921/52.223 55.090/53.268
+    1 0 59.891/57.836 56.058/54.155 55.320/53.305
+    1 1 56.523/54.675 56.295/54.499 55.443/53.652
+    1 2 53.931/52.196 54.404/52.730 55.874/54.032
+    1 3 51.777/49.744 52.046/50.311 53.466/51.635
+
+This qualifies only the TG component for follow-up. Sixteen homogeneous
+jobs omit dynamic occupancy, routing and adaptation. At M1 in order 0
+the compact launch reads 16,809,984 logical weight bytes in 51.565 us,
+about 326 GB/s vs 334 GB/s for the control. Smaller transfers can win
+despite lower effective throughput. Physical traffic and saturation are
+unknown. No retained executable. Recover TG harness from f258a326a3 for
+comparison with the mixed dispatcher after independent PP screening.
+Before adoption verify Japanese quality independently, slot bounds at
+layers 15/16 and 31/32, and cache-enabled full-model operation.
