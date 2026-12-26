@@ -51975,3 +51975,61 @@ Only consider shorter wait for phase isolation if process TG
 CPU drops in each pair and mean TG wall does not increase on
 either workload. Check mean PP and TTFT separately. Otherwise
 use the attribution to target the largest exposed stage.
+
+#### Pool wait result
+
+Runner 131ddbcd2c5daa4dbbe8679169fb373f6819541c, original 2g78elmy/strata
+1dcd2d2eee5b574fab8dc697526e848ab4a26451853f04a8115df0d271d15071.
+All 12 requests matched reference user-visible text digests,
+lengths, acceptance, 32769 cold input, placement and transfers.
+0 unset, 1 2000 us. Task arm PP/TG ms TTFT/client seconds PP/TG
+process CPU seconds PP/TG tok/s TG CPU/wall involuntary switches.
+
+```
+diagnostic
+summary 0 17510.4 33616 17.594201 51.169694 17.550844 200.230387 1871.402 61.727 5.9564 22763
+summary 1 17464.8 33756.3 17.54163 51.264807 17.513559 170.436972 1876.288 61.47 5.0490 23501
+ja 1 17472.9 35232.7 17.555445 52.749867 17.461144 177.006229 1875.419 63.748 5.0239 26084
+ja 0 17528.2 35291.7 17.609104 52.866285 17.517602 209.935922 1869.502 63.641 5.9486 24391
+clean
+summary 0 17454.8 33462.5 17.540541 50.960877 17.52574 199.200773 1877.363 62.01 5.9530 22734
+summary 1 17446.2 33682.6 17.524838 51.172646 17.454036 170.146345 1878.289 61.605 5.0515 24803
+summary 1 17474.9 33733.2 17.557967 51.251664 17.447 170.820955 1875.204 61.512 5.0639 24205
+summary 0 17500 33628.9 17.579564 51.169282 17.448889 199.840433 1872.514 61.703 5.9425 23247
+ja 1 17434.1 35269.2 17.513348 52.748185 17.463858 177.309467 1879.592 63.682 5.0273 25733
+ja 0 17425.1 35546.9 17.505483 53.016872 17.464782 208.104212 1880.563 63.184 5.8544 27300
+ja 0 17499.5 35086 17.589767 52.632456 17.503342 209.086286 1872.568 64.014 5.9593 24135
+ja 1 17535.6 35305 17.628972 52.892728 17.529644 177.552212 1868.713 63.617 5.0291 25698
+diagnostic scheduler seconds through first, then 2 KiB, then end
+wall main-run main-delay pool-run pool-delay (sum of five)
+summary 0 | 17.5948 15.4219 2.0702 0.4182 0.0096 | 10.1520 9.7854 0.3476 50.5092 0.2170 | 23.4235 22.7345 0.6871 116.7165 0.3992
+summary 1 | 17.5423 15.4191 2.0580 0.3016 0.0534 | 10.1308 9.9731 0.1414 41.7209 0.8213 | 23.5924 23.3009 0.2905 95.0434 1.7178
+ja 1 | 17.5561 15.3596 2.0610 0.3249 0.0030 | 10.7546 10.5965 0.1450 44.1833 0.7164 | 24.4399 24.0842 0.3547 97.7204 1.4665
+ja 0 | 17.6098 15.4157 2.0519 0.3863 0.0025 | 10.6743 10.3262 0.3352 53.1648 0.1281 | 24.5829 23.7624 0.8194 122.2183 0.4708
+same order, ms per window W count, total, reach, host, CPU nested,
+verify other, commit, draft, apply+join, residual
+906 37.10 15.96 13.56 13.35 2.16 .42 4.78 .228 -.004
+906 37.26 15.74 13.87 13.68 2.15 .43 4.87 .195 .003
+1023 34.44 15.56 11.36 11.18 2.15 .42 4.77 .191 -.010
+1023 34.50 15.86 11.19 11.01 2.17 .41 4.69 .174 .005
+```
+
+All exchange clock errors zero, no KV overflow or major faults,
+each host read below 1 ms. Summary 5.83 CPU jobs per layer-window,
+ja 4.79 unchanged. Scheduler and native intervals differ. CPU 0
+runs the caller, five workers largely parked until first text,
+then scheduled nearly continuously in baseline including empty
+polling. Shorter spin cut TG CPU in all pairs but aggregate
+worker runnable delay rose from .616 to 2.539 s and .599 to
+2.183 s after first text. Not additive wall or proof of causation.
+Clean mean TG wall changed +162.2 and -29.35 ms. PP -16.85 and
++22.55 ms, TTFT -18.65 and +23.54 ms. Reject global timeout.
+Reach is largest exposed region and includes preceding work.
+At fixed acceptance 150 tok/s allows 15.27 and 14.64 ms/window,
+less than reach alone. Need overlap and fewer bytes on both sides.
+Keep baseline pair for next TG notification/CPU split experiment.
+
+Ordinary idle winning-avg-corewars AgentTimeoutError reward 0,
+3668.550259 s. 15 requests 329273 prompt 316829 reused 56496.9 ms,
+332597 generated 3567168.8 ms, 267033/288332 accepted. No claim of
+useful progress from high acceptance. Survey resumed write-compressor.
