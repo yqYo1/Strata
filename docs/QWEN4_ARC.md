@@ -51492,3 +51492,9 @@ including 943029 reused, 26089 read in 87.3832 s, 33905 generated
 in 625.053 s, 18710/24331 accepted. perf/q4-idle a75178b443
 checks both timeout receipts and the unscored snapshot before
 continuing. No retry or backfilled score.
+
+Retired a8ud6jwt at c97aee18f7 after verifying original source,
+recipe, three products (168400657 bytes) and ownership. Keep
+arena 7fztcr0e and BCS 2g78elmy for the Down output comparison.
+Recover grid candidate from 451548d4be. Idle queue resumed
+torch-tensor-parallelism at a75178b443.
