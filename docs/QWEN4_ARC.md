@@ -51726,3 +51726,9 @@ advancement or TG conclusion. Fusion merits separate testing
 without the high-plane fold cost. Compare wider register file
 vs fewer rows per thread using separate high accumulators.
 Actual register and bandwidth ceilings unresolved.
+
+Retired ki7ddckc at 06ffc785b0 after verifying recipe, source,
+ownership and 168931304 bytes. Recover comparison from f78c3a1bfe
+and corrected checks from d9bff23d8c. Preserve 2g78elmy and
+7fztcr0e for independent accumulator trials. Idle survey resumed
+tune-mjcf.
