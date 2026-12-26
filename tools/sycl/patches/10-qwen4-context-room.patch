@@ -1,0 +1,130 @@
+--- a/terminal/serve/server_parts/base.py
++++ b/terminal/serve/server_parts/base.py
+@@ -116,8 +116,10 @@
+
+
+-def fit_floor(ctx: int) -> int:
++def fit_floor(ctx: int, *, reserve=None) -> int:
+     """#5924: the least room fit_max_tokens shortens a max_tokens to: FIT_MIN_ROOM (thinking plus an answer or a tool
+     call), at most a quarter of a small context (test and tiny contexts keep their shortening)."""
+-    return max(1, min(FIT_MIN_ROOM, (ctx - CTX_SLACK) // 4))
++    if reserve is None:
++        reserve = CTX_SLACK
++    return max(1, min(FIT_MIN_ROOM, (ctx - reserve) // 4))
+
+
+@@ -219,5 +221,5 @@
+
+
+-CTX_SLACK = 8               # `strata --serve` rejects prompt + max_new + 8 > context: keep the same margin here
++CTX_SLACK = 8               # Default for engines without an explicit READY capability.
+
+
+@@ -227,5 +229,6 @@
+     `max_tokens` exceed context limit") then does what it does for Anthropic's own error (#4838)."""
+
+-    def __init__(self, text, *, prompt, context, max_new=None, min_room=None):
++    def __init__(self, text, *, prompt, context, max_new=None, min_room=None, reserve=CTX_SLACK):
++        self.reserve = reserve
+         super().__init__(text)
+         self.prompt, self.context, self.max_new, self.min_room = prompt, context, max_new, min_room
+@@ -233,8 +236,8 @@
+     def anthropic_text(self) -> str:
+         if self.min_room:              # #5924: room left, but less than an answer needs: the client should compact
+-            return f"prompt is too long: {self.prompt} tokens > {self.context - CTX_SLACK - self.min_room} maximum; {self}"
+-        if self.max_new is None or self.prompt > self.context - CTX_SLACK - 1:     # the prompt alone leaves no room: the largest one that still leaves a token
+-            return f"prompt is too long: {self.prompt} tokens > {self.context - CTX_SLACK - 1} maximum; {self}"
+-        return f"input length and `max_tokens` exceed context limit: {self.prompt} + {self.max_new} > {self.context - CTX_SLACK}; {self}"
++            return f"prompt is too long: {self.prompt} tokens > {self.context - self.reserve - self.min_room} maximum; {self}"
++        if self.max_new is None or self.prompt > self.context - self.reserve - 1:     # the prompt alone leaves no room: the largest one that still leaves a token
++            return f"prompt is too long: {self.prompt} tokens > {self.context - self.reserve - 1} maximum; {self}"
++        return f"input length and `max_tokens` exceed context limit: {self.prompt} + {self.max_new} > {self.context - self.reserve}; {self}"
+
+
+--- a/terminal/serve/server.py
++++ b/terminal/serve/server.py
+@@ -991,4 +991,5 @@
+                 f = line.split()
+                 self.max_context = int(f[1])
++                self.ctx_reserve = 0 if "ctx_reserve=0" in f[2:] else CTX_SLACK
+                 self.can_stop = "stop" in f[2:]
+                 self.can_hold = "hold" in f[2:]
+@@ -5054,9 +5055,9 @@
+     def output_cap(self) -> int:
+         """#6402: the most tokens one answer may run to, for a client that sizes a request from /v1/models.  That is
+-        the room the context itself leaves (ctx - CTX_SLACK, the margin prepare() enforces) - a request with no
++        the room the context itself leaves after the engine reserve - a request with no
+         max_tokens gets exactly that - lowered by the web app's Chat setting for max_tokens when that is smaller
+         (the server sends it for every request that carries none).  No prompt is counted here: a prompt shortens
+         the room at request time, and fit_max_tokens shortens a request to what is left."""
+-        room = max(0, self.reported_ctx() - CTX_SLACK)
++        room = max(0, self.reported_ctx() - getattr(self.engine, "ctx_reserve", CTX_SLACK))
+         shared = self.shared.get("max_tokens")
+         if isinstance(shared, int) and not isinstance(shared, bool) and shared > 0:
+@@ -6190,5 +6191,6 @@
+                 if ctx <= 0:
+                     raise EngineStarting("the engine is starting (a minute or two); try again shortly")
+-            room = ctx - CTX_SLACK - len(ids)
++            reserve = getattr(self.engine, "ctx_reserve", CTX_SLACK)
++            room = ctx - reserve - len(ids)
+             if max_new is None or max_new <= 0 or (self.fit_max_tokens and room < 1):
+                 if room < 1:
+@@ -6198,8 +6200,8 @@
+                     raise ContextOverflow("request exceeds the context window: "
+                                           f"prompt ({len(ids)} tokens) leaves no room to answer in the context "
+-                                          f"({ctx}); requests are never truncated", prompt=len(ids), context=ctx)
++                                          f"({ctx}); requests are never truncated", prompt=len(ids), context=ctx, reserve=reserve)
+                 max_new = room
+             elif max_new > room:
+-                floor = fit_floor(ctx)
++                floor = fit_floor(ctx, reserve=reserve)
+                 req_floor = req.get("strata_min_completion_tokens") if isinstance(req, dict) else None
+                 if isinstance(req_floor, int) and not isinstance(req_floor, bool) and req_floor > 0:
+@@ -6214,5 +6216,5 @@
+                                           f"context, fewer than the {floor} an answer needs; Strata never truncates "
+                                           f"requests. Shorten the conversation, or send max_tokens {max(0, room)} or less",
+-                                          prompt=len(ids), context=ctx, max_new=max_new, min_room=floor)
++                                          prompt=len(ids), context=ctx, reserve=reserve, max_new=max_new, min_room=floor)
+                 if not self.fit_max_tokens:
+                     self.forget_prompt(encoded_ids)
+@@ -6222,5 +6224,5 @@
+                                           f"max_tokens (at most {max(0, room)} here), or add \"fit_max_tokens\": true to the "
+                                           "model's strata-<model>.json to shorten it to the room left (#545)",
+-                                          prompt=len(ids), context=ctx, max_new=max_new)
++                                          prompt=len(ids), context=ctx, reserve=reserve, max_new=max_new)
+                 print(f"[strata] max_tokens {max_new} shortened to {max(1, room)}: the prompt ({len(ids)} tokens) leaves that much "
+                       f"of the context ({ctx}); \"fit_max_tokens\": false answers 400 instead", flush=True)
+--- a/terminal/serve/test_server.py
++++ b/terminal/serve/test_server.py
+@@ -324,4 +324,31 @@
+         finally:
+             self.svc.fit_max_tokens = True
++
++    def test_worker_context_reserve(self):
++        # Keep the default limit for older workers. The active engine owns
++        # its margin, even when another engine starts in this process.
++        before = self.svc.output_cap()
++        self.assertEqual(before, CTX - CTX_SLACK)
++        try:
++            for reserve in (0, CTX_SLACK, 0):
++                self.engine.ctx_reserve = reserve
++                self.assertEqual(self.svc.output_cap(), CTX - reserve)
++                for api in ("openai", "anthropic", "responses"):
++                    with self.subTest(api=api, reserve=reserve):
++                        s, b, pt, _ = self.call_any(api, max_tokens=1)
++                        self.assertEqual(s, 200, b)
++                        length = CTX - reserve - (pt - len("hi"))
++                        for left in (9, 8, 7, 1):
++                            s, b, used, _ = self.call_any(api, text="y" * (length - left), max_tokens=0)
++                            self.assertEqual(s, 200, b)
++                            self.assertEqual(used + left, CTX - reserve)
++                            self.assertEqual(self.engine.last_max_new, left)
++                        s, b, _, _ = self.call_any(api, text="y" * length, max_tokens=0)
++                        self.assertEqual(s, 400, b)
++                        if api == "anthropic":
++                            self.assertIn(f"> {CTX - reserve - 1} maximum", b["error"]["message"])
++        finally:
++            del self.engine.ctx_reserve
++        self.assertEqual(self.svc.output_cap(), before)
+
+     def test_unset_budget_with_a_near_full_prompt(self):
