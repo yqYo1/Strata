@@ -52599,3 +52599,108 @@ synthetic inputs repeat, so arbitrary token gathers and real row
 distributions remain untested. Next check mixed strides, real packed
 codes and domain quality before any model speed trial. No change
 to the serving defaults or the measured model reference.
+
+#### Physical mixed overlay
+
+Use --mixed-export with the e32d8b58c1 offline environment, lock and
+verified source inputs. Reuse the exact teacher calibration pass, fitting
+and code round trip. Copy row-v1 signs, all Down and non-selected
+projections. Changes apply to both roles on layers 16 through 31 only.
+New marker row-lut-v1 plus per-layer mask prevents row-v1 interpretation.
+Require 8192 exact packed projection and unit checks, 10240 record extents,
+40 layer digests on readback, unchanged input stamps and final guard before
+ready. No quality inference from export. Retain only the signed-off overlay
+for the upcoming CPU/GPU real-record comparison and mixed ownership check.
+Review retention after that check, keeping the row-v1 reference separately.
+
+309dbe01c4d2b04000a5b8b253a1eef78dec5630 passed all export checks.
+Retain row-lut-kxv8911m beside row-v1 for physical parity and subsequent
+direct quality evaluation. Payload 19,256,049,664 bytes, saving 256 MiB.
+Ready SHA256 d0d57c50c354ec6b36eb2b842e570c64c24b71c2af84409ee8100c4fbb31d848.
+Expert SHA256 dca14704581442eeee53e41e9d25901da181bf55f836e4247b70a1cd59d3b96f.
+
+#### Mixed physical checks
+
+Use run_mixed.py from published HEAD with the same lock and guard as
+the PP probe. Require both payload hashes and byte equality on every
+unchanged portion, G25 source rendering with stride checks, legacy and
+mixed group partitions, short-slot rejection and 4-slot ownership checks
+against all layers. Check Gate and Up on experts 0,17,...,255 for each
+layer at M=1,2,4 with repeated and extreme A8. Require B570 match AVX2
+bitwise and scalar int64 match AVX2 integers on both end experts.
+PP compares all independent output rows on a 7-expert 9-block tail plus
+1,084 panels at layers 15 and 16 with zero padding. Include scratch
+and panel sentinels. Stop at any mismatch or fault. No performance
+claim or inference eligibility. The generated private G25 server still
+uses row-v1, dynamic resizing is excluded from tracked ownership.
+Original code based on this fork's row headers and private renderer.
+Advisor notes 65, 67 and 68 supplied risk analysis, no imported code.
+Temporary objects for this check only. Full exchange/loan and actual
+Down and routing parity remain outside this component test.
+
+f7d3cdf654388336f8f826fee851e5cf70cc6cf0 passed all physical component
+checks, including both stride transitions, exact preservation of all
+unchanged bytes, 640 TG experts and PP irregular groups in every layer.
+Groups with 8192 live rows plus 480 padded rows passed at L15 and L16.
+Host object SHA256 bb6403461d038f18af545571ceda4076384a69e46c2573bf78d5886ee70d44cc.
+Temporary component 500400 bytes, SHA256
+0ded8aa76be99f57554bddda318295a45ede01267f205c737b39463a0c1b9f65.
+Private engine source rendering passed, no G25 server build or speed claim.
+
+#### Direct mixed quality replication
+
+Run --physical once with the export environment and same 6bacb6e12357
+48 passages and teacher, GGUF and mid_both only. Read all routed codes
+from the pinned physical overlay. Verify each layer's first encountered
+Gate/Up/Down against independent fitting and check extreme Gate outputs.
+Compare all six pooled metrics against e32d8b58c1 within absolute 0.00001,
+retain original quality thresholds and inspect each domain separately.
+Stop on parity failure. Independent Japanese quality review still required
+even on reproduction. No GPU or speed claim. Source is original reader
+logic for the owned format, informed by the static evidence gap in #69.
+
+f2047e1d769c8841b3599cbb807c236ecee75872 passed. For teacher, GGUF
+and mid_both, all 48 window metric records, three domain summaries
+and pooled records exactly reproduce the e32d8b58c1 screen at reported
+precision. All 40 top-eight overlap pairs also match. No proof of
+identity of unused experts or native GPU logits. Six pooled gates pass.
+Mixed vs GGUF KL 0.078084435 vs 0.074902976, PPL 28.78664 vs 29.17044.
+KL changes ja +7.976%, en +3.688%, py -7.233%. Japanese PPL -3.983%.
+Reproduction preserves the Japanese concern. Keep the mixed payload
+for full expert parity and independent domain review before adoption.
+
+#### Mixed expert chain
+
+Repeat run_mixed.py under its pinned guard. Add compact Down addressing
+via a compile-time gate span in independent PP and TG templates. Rebuild
+both probe TUs. No linking against retained objects. Compare AVX2 with
+B570 for the first eight sampled records in each layer at 1..8 hits,
+same representable FP16 inputs including zero, reversed TG destinations.
+Compare PP again on seven records with 1/31/33/64/3/4/17 hits.
+Include gather, rotation, quantization, SwiGLU, Down and PP weighted
+accumulation. Require exact FP32 outputs against ordered AVX2 including
+FMA accumulation, clear error flags, untouched sentinels, no GPU faults.
+Stop on first divergence. No TG combine, live swapping or model claim.
+Owned row kernels only, coverage extended after static review #70.
+
+b0adcf3817 failed after parity 0 with the generic mixed parity
+exception. The chain calls prepare on mem.x, replacing the once-uploaded
+standalone TG fixture before layer 1, while its CPU oracle still reads
+the original inputs. Separate the chain scratch from the fixed fixture
+and add assertion line numbers. Repeat all checks and thresholds.
+
+43a6a7690eb178ad31d6376dc56566fcc3f6cd6e passed the complete
+40-layer screen. Host object unchanged from b0adcf3817, component
+1234528 bytes SHA256 21d732784dfe6ab7841c6d62fd98919292d8c1036d40e4a99c04f8f5b86d122b.
+1,440 TG and 7,560 PP rows matched AVX2 exactly including PP accumulation.
+No executable retained. Retire the superseded synthetic main functions
+and timing controllers (recover from f258a326a3 and 36e6bbd7b4).
+Repeat run_mixed.py unchanged on the extracted parity headers, same
+gates, before publishing the physical checks.
+
+f26e7b2970cca96f9f3d7385382ffb77f96a3a98 repeated all checks successfully.
+Same host object as 43a6a7690e, temporary 1234408-byte component SHA256
+0229e0955b5288ccad87a85484bb748e3ecefc109cd8c415541371de8c804d1e.
+Keep the parity harness and mixed overlay for private dispatcher integration.
+Next compare the actual live plan, TG combine, exchanges and loan/refill
+against this component. Keep row-v1 as the fallback. No production change.
