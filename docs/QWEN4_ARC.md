@@ -51742,3 +51742,87 @@ Retired _gbaaf39 at d6365fd4db after matching original source,
 recipe, ownership and 169349825 bytes. Restore PP 3 for handoff
 work from 416abd9e1e and 50654367db. Keep 7fztcr0e and
 2g78elmy for QSA comparison. Idle survey resumed video-processing.
+
+#### NVFP4 prefill QSA tile screen
+
+Use the pinned G25 plus our row_int/engine.py and pv_heads
+source (rendered 8cb4f8d1ac0b070bb1c2d6dd0d6a9522dac7ed8174479b127de149fef550d0e3).
+Original local experiment on Niko MIT source. Decision support
+pp-cost-58 (676ab2cc2754b4e654590a68747032f9ae1f6d099d757f84ab777228ee90d164)
+suggests redundant address and load instructions. No external
+implementation or XeStrata. Older 5.98 s attention interval justifies
+testing instruction pressure. Physical DRAM traffic, throughput and
+current BCS2 attention contribution remain unknown. One TU overlay
+on 7fztcr0e and 2g78elmy. Retain until HTTP decision or failed screen.
+
+Keep previous independent-process summary replay settings, BCS2,
+1M, 2018 slots, W16384, TC2048 GDN2 QSA5, auto cache, unchanged TG.
+0 current, 1 share four K row vectors through existing barriers (+512 B
+SLM), 2 coalesce four FAST V loads into one per contiguous quartet,
+3 both. Audit 0123, require finite exact attention vs original after
+poisoning destination, 160 calls, original state and 128 output IDs.
+Time 01233210 without comparison reads, same markers in all arms.
+Stop on errors, mismatches, missing coverage or GPU faults. Both PP
+pairs must improve vs 0, combination also vs each constituent.
+Advance lowest mean eligible A to same long HTTP gate as previous
+series, summary 0AA0 and Japanese A00A, independent cold launches,
+original full IDs, acceptance and traffic checks, PP and client TTFT
+win each pair, mean TG wall no slower per workload. Record process
+CPU and wall separately. Screen only, no automatic adoption.
+
+Runner 4c0220d3d8 stopped in audit 2. Arms 0/1/2 reached
+160 calls each, 327640 query rows, same initial IDs, 78/151 and
+reported target hashes. PP diagnostic us 46681167/47150089/46331941,
+TG 2817147/2837824/2804117. Third audit had 12 published tables,
+only 191 adjacent victim/swap lines vs 192 in preceding arms.
+Original tail insufficient to establish interleaving. No speed trial.
+The writer uses two separate fprintf calls. Validate full batches,
+strict alternation and exact counts independently of other threads'
+diagnostics and print intervening lines. Restart complete 0123 on
+same binary with all gates unchanged. Stop on any missing record.
+
+#### NVFP4 QSA tile outcome
+
+Source c6fb0e654c4763884baae5dcbe32a041c0790627 runner eda71d3db402e9850da7f92bf98531b4e8a1923e
+/tmp/strata-row-qsa-sbifogw5/strata 168438144 bytes SHA256 cf73cb031c486dcec3a11d9032ab6b71823fb8fe158fbbc7b9e30760cb3b9639
+All four audits pass finite and exact for 160 calls and 327640
+query rows each. Original state, 128 IDs and 78/151, 12 tables,
+192 swaps (180 cross) each. Interleaving did not recur, original
+failure unresolved. Two uploads of 18027282432 B per request.
+Phase triples in us wall/user/system for PP, refill, gap and TG.
+
+```
+audit 0 46451159 21114104 25267905 5 3 3 91 47 44 2814999 16580437 74503
+audit 1 47098536 21258962 25774848 4 3 2 81 42 39 2854214 16682672 98158
+audit 2 46349830 21089302 25214447 5 3 2 139 71 66 2873813 16890978 62437
+audit 3 46799079 21330512 25421183 5 2 2 81 42 39 2822871 16610233 95674
+time 0 17536650 15666163 1897660 3 2 1 126 87 39 2787903 16458456 88537
+time 1 18361202 16450016 1905784 3 1 1 93 65 29 2768756 16333932 91209
+time 2 17544681 15674121 1955598 3 2 1 92 64 28 2876846 16875115 77806
+time 3 17991800 16132087 1928123 3 2 1 85 59 27 2909133 16824820 49394
+time 3 17992295 16115960 1947159 2 2 1 92 64 28 2806998 16524037 79471
+time 2 17553710 15684381 1882571 3 2 1 133 93 41 2774632 16419764 71564
+time 1 18426966 16396338 1912692 2 2 0 82 58 26 2775220 16379312 74254
+time 0 17463271 15620798 1889613 3 2 1 93 64 29 2761426 16325744 71153
+```
+
+Mean PP ms 17499.96 / 18394.08 / 17549.20 / 17992.05.
+Each change loses both comparisons to baseline. Combined beats
+sharing alone but loses to V alone. No HTTP advancement. Extra
+SLM allocation and longer V register lifetime are possible costs,
+not measured hardware limits. Keep the independent batch validator.
+Next isolate TG waiting and CPU service with unchanged baseline.
+QSA Q reuse over independent K tiles remains a separate PP lead.
+FITQ 2.0 fq4 (Morrowmake, github.com/Morrowmake/fitq/blob/main/FORMAT.md)
+is an untested candidate. Check AVX2 and XMX unpack-inclusive cost,
+row scale calibration, non-Engram effective bpw and whole model loss
+before selection. No imported implementation or vectors.
+
+Ordinary Unbound Q4_K_M idle survey video-processing, 2017.0057 s,
+reward 0, no exception, 61 requests. Read 239581 of 10658451,
+10418870 reused, 639067.3 ms prompt. Generated 57500 in 1219602.3 ms,
+31952 of 40232 accepted. Distinct from row-v1 comparisons.
+
+Retired sbifogw5 after checking source, original recipe, complete
+manifest and ownership (169304685 bytes). Use 7fztcr0e and 2g78elmy
+for TG service attribution. Survey resumed winning-avg-corewars.
