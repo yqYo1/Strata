@@ -152,8 +152,8 @@ SYCL_ESIMD_FUNCTION inline GuFloat gu_activation(GuFloat g,GuFloat u) {
     replace(marker, """
     if(s.gu==3 && s.reference && !s.layer && !first) {
         pp::Group sample;
-        sample.add(g.weight[0],8);
-        q.parallel_for(sycl::range<1>(256),[=](sycl::id<1> id) SYCL_ESIMD_KERNEL {
+        sample.add(g.weight[0],12);
+        q.parallel_for(sycl::range<1>(384),[=](sycl::id<1> id) SYCL_ESIMD_KERNEL {
             int row=id[0]/32;
             pp::GuFloat gate=float(row), up=1.f;
             if(row==0) gate=std::numeric_limits<float>::infinity();
@@ -163,6 +163,10 @@ SYCL_ESIMD_FUNCTION inline GuFloat gu_activation(GuFloat g,GuFloat u) {
             if(row==5) gate=-110.f;
             if(row==6) gate=-80.f;
             if(row==7) gate=80.f;
+            if(row==8) { gate=-110.f; up=std::numeric_limits<float>::infinity(); }
+            if(row==9) up=std::numeric_limits<float>::quiet_NaN();
+            if(row==10) { gate=-std::numeric_limits<float>::infinity(); up=0.f; }
+            if(row==11) { gate=-110.f; up=-std::numeric_limits<float>::infinity(); }
             pp::esimd::block_store<float,16>(panels->gate+id[0]*16,pp::gu_activation(gate,up));
         });
         q.parallel_for(sycl::range<1>(32),[=](sycl::id<1> i) {
@@ -170,7 +174,16 @@ SYCL_ESIMD_FUNCTION inline GuFloat gu_activation(GuFloat g,GuFloat u) {
         });
         pp::packed_activation<true,32,4>(q,sample,nullptr,dt,s.device_signs+2048,panels);
         q.parallel_for(sycl::range<1>(32),[=](sycl::id<1> i) {
-            if(panels[i[0]/8].invalid[i[0]%8]!=int(i[0]<5))
+            int j=i[0];
+            bool invalid=j<5 || (j>=8 && j<=11);
+            auto& panel=panels[j/8];
+            bool mismatch=panel.invalid[j%8]!=int(invalid) || (invalid && panel.step[j%8]!=0);
+            if(j>=5 && j<=7) {
+                float gate=j==5?-110.f:(j==6?-80.f:80.f);
+                mismatch|=sycl::bit_cast<uint32_t>(panel.gate[(j%8)*512])!=
+                          sycl::bit_cast<uint32_t>(row_swiglu(gate,1.f));
+            }
+            if(mismatch)
                 sycl::atomic_ref<int,sycl::memory_order::relaxed,sycl::memory_scope::device,
                     sycl::access::address_space::global_space>(*bad).store(1);
         });
@@ -182,6 +195,11 @@ SYCL_ESIMD_FUNCTION inline GuFloat gu_activation(GuFloat g,GuFloat u) {
                 pp::gu_bytes<mode>(q,s.layer,g,dt,s.device_signs,panels,1088,y,s.bank,
                                    s.scratch,pp::byte_scratch_words);
             };
+            if(s.gu==3 && s.reference) {
+                q.parallel_for(sycl::range<1>(g.padded[count]*512),[=](sycl::id<1> i) {
+                    panels[i[0]/4096].up[i[0]%4096]=std::numeric_limits<float>::quiet_NaN();
+                });
+            }
             if(s.gu==3) paired.template operator()<3>();
             else if(s.gu==2) paired.template operator()<2>();
             else if(s.gu==1) paired.template operator()<1>();
