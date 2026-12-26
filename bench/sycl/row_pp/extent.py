@@ -85,12 +85,16 @@ def audit_visits(session,frame,widths):
             total+=int(any(v>=256 for v in values))
         expected.append((start+k+1,total))
     visits=live.numbers(frame,rb"^ROWGPU visits=(\d+) groups=(\d+)$")
-    check(visits==expected and live.numbers(frame,rb"^ROWWORDS (\d+)$")==([(2,)] if not start else [])
-          and live.numbers(frame,rb"^ROWREPORT (\d+)$")==([(1,)] if not start else []),
-          ("verifier coverage",expected,visits))
+    # A single capture returns bytes, not a tuple of byte strings.
+    words=re.findall(rb"^ROWWORDS (.*)$",frame,re.M)
+    reports=re.findall(rb"^ROWREPORT (.*)$",frame,re.M)
+    check(visits==expected and words==([b"2"] if not start else [])
+          and reports==([b"1"] if not start else []),
+          ("verifier coverage",expected,visits,words,reports))
     session.counters=visits[-1]
     tables=live.numbers(frame,rb"^Q4 residency checked entries=(\d+) occupied=(\d+)$")
     check(all(t==(10240,2048) for t in tables),"placement table")
+    return len(tables)
 
 
 def audit_pp(frame,profile,count):
@@ -161,9 +165,16 @@ def step(session,profile,ids,resume,outputs=0):
     auto,=live.numbers(frame,rb"^ROWAUTO (\d+) (\d+) (\d+) (\d+) (\d+)$")
     check(auto[0]==len(windows)>0 and auto[1]==0 and auto[2]==len(windows)//4,
           ("exchange policy",auto,len(windows)))
-    audit_visits(session,frame,([fresh] if 0<fresh<=8 else [])+[w[2] for w in windows])
+    published=audit_visits(session,frame,([fresh] if 0<fresh<=8 else [])+[w[2] for w in windows])
+    phases=re.findall(rb"^ROWPROCESS (pp|refill|gap|tg) (\d+) (\d+) (\d+) (\d+) (\d+)$",frame,re.M)
+    check([phase for phase,*_ in phases]==[b"pp",b"refill",b"gap",b"tg"],"process accounting")
+    print("physical process us",n,[(int(w),int(u)+int(s),int(vol),int(inv))
+          for _,w,u,s,vol,inv in phases],"policy",auto,"tables",published,flush=True)
     if outputs<=1:
-        check(windows==[(n-1,0,1,0,1)],"single target step")
+        # The only audited table upload is apply_pending after an actual
+        # exchange. All one-token calls precede GEN 8 in each process.
+        check(windows==[(n-1,0,1,0,1)] and auto==(1,0,0,0,0) and not published,
+              ("single target step",windows,auto,published))
     if outputs:
         row,=done
         check(not fills and lines[-1].split()==row and int(row[1])==len(tokens)==outputs

@@ -53306,3 +53306,24 @@ returned 0. Source, object and executable at
 now bound in extent.py. q4_context_gate is 167,966,904 B,
 SHA256 `e61e8327ba5feea37413231e8c9968822768cbf3f7a3d6f933317b1118271e05`.
 Only the private protocol checks above consume it.
+
+The initial 32768 check at `62cfda89be` failed in the controller,
+after startup (2769 MiB free) and the initial GEN 1. The 32750-row
+PP passed all four 8192/8192/8192/8174 audits. Slots 1549 + 499,
+933120000 B for 932835584 needed, 760 spans (peak 19), 1096230912
+bridge bytes and 17437585408 submitted per window. Process tuples
+in the earlier order (wall/user/system/voluntary/involuntary)
+were 22760788/19356731/3114535/1199/96076, 226505/216452/9097/15/510,
+87/55/32/0/0 and 56895/228223/623/109/34. Visits and groups matched
+1/35 and ROWWORDS 2, ROWREPORT 1 were present. The tuple helper
+iterated each single bytes capture into integer byte values 50/49.
+No snapshot or full target check qualified. The worker exited and
+the lock was released.
+
+Repeat the same plan from 32768 with literal single-field checks.
+Also report phase wall and process CPU microseconds and switches.
+Check one-window policy fields and require zero first-phase
+exchange publications. In this generated source the diagnostic
+table readback is in apply_pending after the empty return, separate
+from res_upload itself. The helper, engine and all input hashes
+stay fixed. Stop on any failure.
