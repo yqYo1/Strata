@@ -23,11 +23,11 @@ struct Capture {
 inline bool transposed(bool original) {
     if (!active) return original;
     ++active->scores;
-    return active->mask & 2;
+    return active->mask < 4 && (active->mask & 2);
 }
 inline bool scan(bool original) {
     if (!active) return original;
     ++active->scans;
-    return active->mask & 1;
+    return active->mask >= 4 || (active->mask & 1);
 }
 }

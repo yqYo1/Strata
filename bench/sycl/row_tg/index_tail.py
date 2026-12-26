@@ -62,7 +62,7 @@ UP = r"""
 
 START = r'''
             const char* select_mode = std::getenv("STRATA_ROW_TG_SELECT");
-            if (select_mode && (*select_mode<'0' || *select_mode>'3' || select_mode[1] ||
+            if (select_mode && (*select_mode<'0' || *select_mode>'7' || select_mode[1] ||
                 kvg.on || std::getenv("STRATA_SCORES_MULTI") || std::getenv("STRATA_QSA_EARLY_EXIT") ||
                 std::getenv("STRATA_TOPK_OLD") || std::getenv("STRATA_QSA_TOPK_SCAN") ||
                 std::getenv("STRATA_QSA_SCORES_TRANSPOSED")))
@@ -179,6 +179,69 @@ HIT = r'''                } else if (row_tg::Tail::live && d.layers>=0 && d.laye
                     ptr = reinterpret_cast<unsigned long long>(row_tg::Tail::live->records[d.layers*256+e]);
                     ++row_tg::Tail::live->hits;
 '''
+
+
+def decode_prefix_scans(text):
+    """Wide top-k. Retain original PP and the full-group scan control."""
+    def change(before,after):
+        nonlocal text
+        check(text.count(before)==1,before)
+        text=text.replace(before,after)
+
+    change("class qsa_topk_wide_scan_k;", """class qsa_topk_wide_scan_k;
+template<int Mode> class decode_prefix_scan_k;""")
+    change("template <bool SCAN = false>", "template <bool SCAN = false, int Decode = 0>")
+    # The first subgroup covers the descending histogram in 32 ranges.
+    # Exactly one nonempty range contains the desired cell rank.
+    change("        if constexpr (SCAN) {", """        if constexpr (Decode & 1) {
+            if (warp == 0) {
+                const auto sg = item_ct1.get_sub_group();
+                int bins[8], total = 0;
+#pragma unroll
+                for (int j=0; j<8; ++j) {
+                    bins[j] = hist[0][255-8*lane-j];
+                    total += bins[j];
+                }
+                int before = above + sycl::exclusive_scan_over_group(sg,total,sycl::plus<int>());
+                if (before < width && before+total >= width) {
+                    int digit = 255-8*lane;
+#pragma unroll
+                    for (int j=0; j<7; ++j) {
+                        if (before+bins[j] >= width) break;
+                        before += bins[j];
+                        --digit;
+                    }
+                    s_digit = digit;
+                    s_above = before;
+                }
+            }
+        } else if constexpr (SCAN) {""")
+    # Strictly greater entries never consume the tie budget. Clipping
+    # the cumulative tied count equals summing clipped per-warp takes.
+    marker="    if (t == 0) {                                     // per warp: the selected cells"
+    change(marker, """    if constexpr (Decode & 2) {
+        static_assert(TK_T == 1024);
+        if (warp == 0) {
+            const auto sg = item_ct1.get_sub_group();
+            const int g_before = sycl::exclusive_scan_over_group(sg,int(s_gt[lane]),sycl::plus<int>());
+            const int e_before = sycl::exclusive_scan_over_group(sg,int(s_eq[lane]),sycl::plus<int>());
+            s_gt[lane] = g_before + sycl::min(e_before,eq_budget);
+            s_eq[lane] = e_before;
+        }
+    } else """+marker.lstrip())
+    start=text.index("        strata::kprof::kp",text.index("&& row_tg::selector::scan(topk_scan_on())"))
+    end=text.index("        return;",start)
+    launch=text[start:end]
+    check("block_topk_wide_kernel<true>" in launch and launch.count("qsa_topk_wide_scan_k")==1,"wide scan")
+    cases=[]
+    for n in range(1,4):
+        body=launch.replace("qsa_topk_wide_scan_k",f"decode_prefix_scan_k<{n}>").replace(
+            "block_topk_wide_kernel<true>",f"block_topk_wide_kernel<true,{n}>")
+        cases.append(f"        case {n}:\n"+body+"            break;\n")
+    return text[:start]+"""        auto* capture=row_tg::selector::active;
+        const int path=capture && capture->mask>=4 ? capture->mask-4 : 0;
+        switch (path) {
+"""+''.join(cases)+"        default:\n"+launch+"        }\n"+text[end:]
 
 
 def render(route):
@@ -298,6 +361,7 @@ def render(route):
             ):
                 check(text.count(old)==1,old)
                 text=text.replace(old,new)
+            text = decode_prefix_scans(text)
         if name in ("generate.cpp","expert_source.cpp"):
             text = '#include "' + str(HERE/"tail.hpp") + '"\n' + text
         if name in ("generate.cpp","verify.cpp"):

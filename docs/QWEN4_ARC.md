@@ -52033,3 +52033,29 @@ Ordinary idle winning-avg-corewars AgentTimeoutError reward 0,
 3668.550259 s. 15 requests 329273 prompt 316829 reused 56496.9 ms,
 332597 generated 3567168.8 ms, 267033/288332 accepted. No claim of
 useful progress from high acceptance. Survey resumed write-compressor.
+
+#### Decode wide Top-K subgroup trial
+
+Use row_service.py replay 16384 TAIL_BUILD=1, original G25 pinned
+Niko selector 247bd9f9113d90b30d1067bc24480acf4bc7fddad49f77b1b0e4e7a47e1c7157,
+local original subgroup arithmetic, no XeStrata inputs. Rebuild all
+selector.hpp consumers via index_tail. Keep 7fztcr0e and BCS2
+2g78elmy as inputs and fallback. Review new generation after tests.
+Earlier mode 6 reach 15.21 ms with 5.44 at QSA layers per window
+and approximately 0.3 ms gain from integer scan motivate targeting
+synchronization and the serial tie loop. Hardware limit unknown.
+
+Use mode 6 extra slots and separate TG capture for all arms.
+Mask 4 equivalent to prior 1, 5 first subgroup scans 32 groups of
+eight descending bins, 6 subgroup exclusive offsets including ties,
+7 both. No score, histogram or PP change. Direct replay 4567 first.
+Require original response, all widths, state, STOP, recovery vs fresh
+and slot checks. Then independent cold HTTP summary 45677654 and ja
+76544567, cache 2, 32769/1M, NVFP4, 2018 initial slots, W16384,
+GDN2 QSA5 BCS2 TC2048 same limits, placement, automatic draft and
+exchange as preceding. Full reference hashes and acceptance, 10 TG
+dispatches per width per operator, PP graph 3, unchanged traffic.
+Stop on mismatch, fault or incorrect path. Compare 5/4, 6/4, 7/4
+and both interactions 7/5, 7/6. Advance only with both TG wins per
+task, lower mean client wall and PP within 1 percent per task,
+combination also beating both singles. No adoption on this screen.

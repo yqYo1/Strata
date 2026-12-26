@@ -121,7 +121,9 @@ def verify():
         check(ARENA=="long" and TG_SELECT=="1" and HC_BANK in ("0","1"),"HC storage scope")
     if TG_SELECT is not None:
         check(TAIL and TAIL_MODE=="6" and ARENA in ("long","replay","short_time")
-              and TG_SELECT in ("0","1","2","3"),"TG graph scope")
+              and (TG_SELECT in ("0","1","2","3") or
+                   (TG_SELECT in ("4","5","6","7") and ARENA in ("long","replay")
+                    and HC_BANK is None)), "TG graph scope")
     if TAIL is not None or TAIL_MODE is not None:
         check(TAIL and TAIL_REV and TAIL_PRODUCTS and BCS and not QK and not TC and TAIL_MODE in ("0","1","2","3","4","5","6","7","8","9") and
               ((ARENA=="replay" and REPLAY_WIDTH=="16384") or
