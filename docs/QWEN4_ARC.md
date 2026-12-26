@@ -51889,3 +51889,14 @@ series, summary 0AA0 and Japanese A00A, independent cold launches,
 original full IDs, acceptance and traffic checks, PP and client TTFT
 win each pair, mean TG wall no slower per workload. Record process
 CPU and wall separately. Screen only, no automatic adoption.
+
+Runner 4c0220d3d8 stopped in audit 2. Arms 0/1/2 reached
+160 calls each, 327640 query rows, same initial IDs, 78/151 and
+reported target hashes. PP diagnostic us 46681167/47150089/46331941,
+TG 2817147/2837824/2804117. Third audit had 12 published tables,
+only 191 adjacent victim/swap lines vs 192 in preceding arms.
+Original tail insufficient to establish interleaving. No speed trial.
+The writer uses two separate fprintf calls. Validate full batches,
+strict alternation and exact counts independently of other threads'
+diagnostics and print intervening lines. Restart complete 0123 on
+same binary with all gates unchanged. Stop on any missing record.
