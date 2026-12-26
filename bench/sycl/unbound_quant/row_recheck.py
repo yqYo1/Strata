@@ -66,6 +66,12 @@ def japanese_passages(tokenizer, prior, previous):
     for text in prior:
         seen.update(chunks(tokenizer.encode(text, add_special_tokens=False).ids))
     texts = Path(__file__).with_name("japanese.txt").read_text().strip().split("\n---\n")
+    # Freeze membership and order for the stratified document bootstrap.
+    for i,sha in enumerate(("259e1a8304a66089d87a9dee14dfb928d86ea38147a03d04e997ca159e42419e",
+                            "d5f7492212f2c1185b99dfede0414c272c5abe94db06e181e29decb4f8de5938",
+                            "124117ae6d2759a164469c67dfd43446d00bd899a4d2adcf1ddd24b4c0244360")):
+        check(hashlib.sha256("\n---\n".join(texts[8*i:8*(i+1)]).encode()).hexdigest()==sha,
+              ("Japanese stratum", i))
     samples = []
     for i, text in enumerate(texts):
         ids = tokenizer.encode(text, add_special_tokens=False).ids[:112]
@@ -183,7 +189,8 @@ class Packed(RowScaled):
                 v = data.astype("d")
                 base = [float(v @ weight[e,int(col)].numpy().astype("d")) for weight in (w,g)]
                 position = int(self.positions[row])
-                print("outlier", routed.arm, routed.index, int(e), position//111, position%111, int(col),
+                print("outlier", getattr(self,"variant",routed.arm), routed.index, int(e),
+                      position//111, position%111, int(col),
                       float(value), *base, flush=True)
         return y
 

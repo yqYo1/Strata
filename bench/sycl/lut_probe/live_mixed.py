@@ -61,7 +61,15 @@ def prompt():
 
 def verify(work):
     check(REVISION and PRODUCTS, "unrecorded build")
-    dual.identity(work, REVISION, PRODUCTS)
+    objects_only = os.environ.get("STRATA_ROW_LINK_OBJECTS", "0")
+    check(objects_only in ("0","1"), "invalid link input mode")
+    required = PRODUCTS
+    if objects_only == "1":
+        # The public worker supersedes the original generator. The other
+        # objects and every rendered source must still match the dual build.
+        required = {name: v for name,v in PRODUCTS.items() if name not in ("strata","generate.o")}
+        check(len(required)+2 == len(PRODUCTS), "dual link subset")
+    dual.identity(work, REVISION, required)
     path = "bench/sycl/row_pp/residency.py"
     check(git(ROOT,"show",sys.argv[1]+":"+path)==(ROOT/path).read_bytes(),path)
 
@@ -265,6 +273,8 @@ def run_one(work, ids, overlay, *, proof=False, direct=True, fraction=0):
 
 def main(sessions=None):
     work=Path(os.environ["STRATA_ROW_DUAL"]).resolve(strict=True)
+    check(sessions or os.environ.get("STRATA_ROW_LINK_OBJECTS","0") == "0",
+          "the standalone dual proof requires its original executable")
     verify(work)
     stamps=packed.inputs()
     stamps.update({p:packed.stamp(p) for p in assets(check_only=True)})

@@ -53534,3 +53534,671 @@ runs do not promote the model, API defaults or any kernel. The
 mixed file still needs quality checks on additional text. Resolve
 the measured cold DF2 context gap separately from target-state
 restoration.
+
+#### Six-bit host Down projection for short decode groups
+
+Check the decode-only AVX2 projection independently of expert
+placement, PP and GPU dispatch. Existing independent work on this
+fork's 6-bit rows and the reviewed Zen 3 projection and caller
+audits motivate two changes. In the matched b5402b5cb8 screen,
+the 2048 controls spent 12.72 and 12.74 ms/window on CPU work
+inside the host phase. GPU reach wait took 15.06 and 15.00 ms.
+Saving arithmetic can expose GPU wait, so measure the projection
+before committing to a pool integration. Down accounts for
+823296 bytes of each expert at layers 5 through 39. Two 16-bit
+pair sums can accumulate four signed A8 times unsigned six-bit
+products safely. Their range is -32256 through 32004. Apply 2 in
+the widening multiply. Never add a third sum before widening.
+Separately, duplicate high bits with a lane-local byte shuffle
+before masking them into the even and odd streams. The B570
+consumer still sees precisely the same bytes. The measured host
+path includes int8 packing and block sums. It excludes the initial
+FP32 to A8 conversion, selection, transfers and other projections.
+The hypothesized gain is fewer vector instructions, with no DRAM
+traffic reduction. Compare repeated and streaming working sets.
+
+Run bench/sycl/row_cpu/host_down.py with /usr/bin/python3 -IB
+and the pushed HEAD under the row_int guard and measurement lock.
+Allow 2100 s total, 120 s compile and 360 s for the component
+with the pinned icpx using -O3 -std=c++20 -march=znver3
+-fp-model=precise -ffp-contract=off -pthread. Record the ELF size
+and SHA before and after execution. Use the existing original
+and mixed overlay hashes, require the same six physical cores,
+put the coordinator on logical 6 and the workers on 0 through 5.
+The temporary program expires after this comparison.
+
+1. Require exact int32 and final FP32 results against a scalar
+   int64 implementation at M1 and M2 on 192 physical projections
+   and every two-, three- and six-way slice of the first 35.
+   Check the write guards, all tags, eight boundary codes, seven
+   activation patterns including mixed extreme signs, both rows.
+2. Compare current project_rows (0), pair alone (1), shuffle
+   alone (2), both (3). At each shape use 32 empty measurements
+   of the barriers and clocks after two discarded empty calls.
+   Warm all four and run the four cyclic orders then reverse
+   the entire sequence for eight observations per arm. Set the
+   minimum batch to max(5 ms, 100 times median empty wall).
+   Record all samples. No overhead subtraction or outlier removal.
+3. In M1 then M2 order run the six slices of a single repeated
+   expert (96 passes of 32 full projections), six hot experts
+   and 192 streamed experts (16 passes of 192). Repeat streaming
+   for 48 passes in reverse M order. Divide wall by completed
+   whole projections. Record process CPU and per-worker work
+   intervals. Distinguish barrier cost, start and end skew,
+   runnable delay and signed residual. Scheduler accounting can
+   lag and includes observer calls, so the residual is not an
+   estimate of sleeping. These fixed assignments isolate the
+   projection and do not model the pool's dynamic work stealing.
+4. For each shape require a lower median and at least six of
+   eight corresponding observations faster for a promising arm.
+   Show 1 and 2 against 0 and 3 against both. Require both stream
+   durations for a streaming win at that M. Keep shape-local
+   results separate. No model promotion without matching pool
+   workloads, B570 parity and full service checks. Stop on a
+   source, safety, correctness or eligibility failure. No hardware
+   throughput claim or new decode policy from this test alone.
+
+#### Six-bit AVX2 Down component results
+
+Source and temporary executable identity in bytes and SHA256
+
+    a7272ad0fa881d072a0b07b7ca0dc4b6320d63c3 (150352, 'ea802ad5a72b83fba1aa198c349dae1b20717e0e6272c437653a9de62467840d')
+    CPU sibling lists ['0,6', '1,7', '2,8', '3,9', '4,10', '5,11', '0,6']
+
+The independent reference and all row and guard checks passed.
+No observer subtraction or discarded work samples. Shape is
+rows / placement / passes. Placement 0 is the single expert
+split six ways, 1 is six whole repeated experts and 2 streams
+192 different projections. Times are wall microseconds per
+whole projection at six workers. CPU ratio uses the process
+clock, including the coordinator. thread, barrier, skew, rq and
+remainder are worker core equivalents per wall second. The last
+four are a loss decomposition using schedstat, not additional
+projection time. Positive delay in the rq column is runnable time
+off CPU. Signed remainder includes timer and tick-boundary error.
+Empty controls give median and second highest ns and minimum
+allowed timed batch ns. Wins compare the same repetition index.
+
+    shape control_median control_31 floor
+    1/0/96 18229.5 976352 5000000
+    2/0/96 16055 19196 5000000
+    1/1/16 18900.5 26429 5000000
+    2/1/16 14863 16702 5000000
+    1/2/16 14808 16191 5000000
+    2/2/16 16165.5 25938 5000000
+    2/2/48 17954 121337 5000000
+    1/2/48 20583.5 44473 5000000
+
+    shape variant median CPU thread barrier skew rq remainder wins_vs_0/1/2/3 wall_us_samples
+    1/0/96 0 6.08097 5.58461 5.57579 0.00862 0.37538 0.01663 -0.00268 0/2/1/0 6.73717,5.99922,5.90979,6.19096,6.59583,6.16272,5.97116,5.87892
+    1/0/96 1 5.88309 5.5437 5.53519 0.00957 0.34182 0.03467 -0.00328 6/0/2/1 6.51216,5.77691,5.98927,6.51452,6.48909,4.9902,5.48587,5.60191
+    1/0/96 2 5.90309 5.31086 5.29993 0.00965 0.6647 0.0122 -0.00329 7/6/0/0 6.3705,5.40267,5.43081,6.19054,5.84617,5.96002,5.48132,6.15578
+    1/0/96 3 5.29241 5.6626 5.65268 0.01 0.31976 0.01783 -0.00335 8/7/8/0 6.16118,5.22709,4.41587,5.35773,5.44245,5.51248,4.68977,5.03817
+    2/0/96 0 8.49767 5.47651 5.47032 0.00609 0.44849 0.01414 -0.00203 0/2/2/2 9.83289,7.90686,8.4896,8.28074,8.85338,8.12171,9.36848,8.50574
+    2/0/96 1 8.18856 5.42312 5.4152 0.0071 0.43848 0.03801 -0.00201 6/0/3/2 8.58085,7.92792,8.55006,7.82691,7.49648,7.97128,8.59146,8.40585
+    2/0/96 2 8.11914 5.58849 5.58163 0.00635 0.32296 0.02088 -0.00238 6/5/0/2 7.93105,7.85425,7.53074,6.79159,8.396,8.52134,8.30724,9.32916
+    2/0/96 3 7.18955 5.57294 5.56474 0.00706 0.40204 0.02556 -0.00225 6/6/6/0 6.19052,7.22818,7.60598,7.13553,7.15092,8.23245,7.13822,9.14732
+    1/1/16 0 6.78427 5.62605 5.61629 0.00893 0.30808 0.02759 -0.00323 0/3/3/2 6.57834,7.1441,6.80089,6.71113,6.98874,6.88796,6.76764,6.31433
+    1/1/16 1 6.67176 5.4741 5.46326 0.00977 0.34378 0.05568 -0.00288 5/0/3/2 6.54775,7.33617,6.41862,6.71009,6.63343,7.4722,7.10002,6.29855
+    1/1/16 2 6.19822 5.38088 5.37121 0.03395 0.45198 0.02243 -0.00364 5/5/0/5 5.99478,7.49553,6.19552,6.03986,7.00189,6.20092,6.1513,6.43999
+    1/1/16 3 6.40332 5.0307 5.0182 0.02332 0.80956 0.07503 -0.00313 6/6/3/0 6.20736,6.30716,6.38424,5.75939,6.57688,9.87836,6.42239,11.95317
+    2/1/16 0 9.79364 5.13784 5.1318 0.00934 0.74009 0.01202 -0.00201 0/0/0/0 8.74057,13.8555,9.84044,10.86495,9.76432,9.82295,9.69753,8.55559
+    2/1/16 1 9.70878 5.11598 5.10968 0.0093 0.53859 0.04909 -0.00229 8/0/0/0 8.51785,9.734,9.78836,10.032,9.7637,9.68356,8.71775,8.14593
+    2/1/16 2 9.11627 5.33657 5.32933 0.00697 0.59264 0.03296 -0.00229 8/8/0/3 8.34516,9.10486,9.12769,9.39035,9.71042,9.60414,8.32532,7.72677
+    2/1/16 3 8.88393 5.22178 5.21405 0.01063 0.65992 0.03739 -0.00256 8/8/5/0 7.88988,9.29276,9.21367,9.20174,8.93057,8.8373,7.97054,8.10578
+    1/2/16 0 23.46159 5.27087 5.26588 0.00339 0.43792 0.26865 -0.0015 0/5/4/2 23.98247,23.0426,24.6045,24.53348,22.67521,23.24637,23.23413,23.67681
+    1/2/16 1 24.139 5.30751 5.30366 0.0957 0.34682 0.20634 -0.00145 3/0/3/3 23.08802,23.31753,24.26221,24.74078,25.85578,24.69979,22.65819,24.01578
+    1/2/16 2 23.81642 5.25094 5.24766 0.0186 0.39261 0.35333 -0.00127 4/5/0/4 22.78681,24.2155,24.11931,24.73722,26.67337,23.51352,23.17131,23.14868
+    1/2/16 3 23.55304 5.48415 5.48027 0.03007 0.2563 0.20806 -0.00126 6/5/4/0 24.99595,22.99306,24.56451,24.28435,22.48806,23.10551,23.93633,23.16976
+    2/2/16 0 23.50864 5.58941 5.586 0.0027 0.23867 0.20944 -0.00105 0/6/4/6 19.62518,25.96595,23.64356,25.75221,23.31216,22.70514,23.45734,23.55995
+    2/2/16 1 23.28088 5.42262 5.41926 0.00614 0.34437 0.23236 -0.00117 2/0/4/5 20.17931,28.34882,23.67184,26.64341,22.88991,22.80048,29.38498,22.44037
+    2/2/16 2 23.67635 5.17194 5.16791 0.00829 0.48986 0.27389 -0.00136 4/4/0/4 21.98172,24.60672,24.10403,23.06559,22.55978,25.51216,25.31175,23.24866
+    2/2/16 3 24.68663 5.38805 5.38483 0.16321 0.29989 0.19788 -0.00108 2/3/4/0 26.78511,24.56343,23.9327,24.99983,24.80983,22.99098,24.86689,24.52465
+    2/2/48 0 23.12898 5.60872 5.6075 0.02207 0.20635 0.18804 -0.00048 0/4/2/4 28.32005,20.28992,19.63811,22.7856,23.82912,22.92119,24.82061,23.33677
+    2/2/48 1 22.86251 5.5452 5.54335 0.01607 0.23984 0.21486 -0.00051 4/0/3/4 23.11078,21.27728,21.91815,18.98791,22.61424,23.14293,23.471,24.36588
+    2/2/48 2 22.72377 5.50693 5.50582 0.01198 0.30339 0.19758 -0.00047 6/5/0/4 22.45979,24.08779,18.98772,19.42183,22.15363,25.27626,22.98775,23.06679
+    2/2/48 3 22.79228 5.38949 5.38819 0.01129 0.38211 0.21068 -0.00042 4/4/4/0 21.25552,22.24328,19.85674,26.47447,23.22926,23.12704,23.91662,22.45752
+    1/2/48 0 22.80832 5.45455 5.45343 0.0099 0.34663 0.21864 -0.00048 0/6/5/4 24.36584,22.96004,22.78508,21.15771,19.20504,21.04924,26.17262,22.83155
+    1/2/48 1 23.04068 5.30901 5.30769 0.01383 0.32753 0.38866 -0.00043 2/0/4/2 24.63224,23.53389,24.19594,21.37528,23.43681,21.15855,19.4221,22.64456
+    1/2/48 2 22.85153 5.06213 5.06063 0.01816 0.49272 0.39273 -0.00049 3/4/0/2 24.08284,23.77054,21.65681,22.75174,22.71067,23.41307,19.09635,22.95131
+    1/2/48 3 22.17661 5.45087 5.44939 0.01695 0.31947 0.28244 -0.00046 4/6/6/0 23.82925,23.16928,19.09591,24.19648,19.85582,21.91761,19.42173,22.43561
+
+For one hot projection split six ways, both single changes pass
+at both M. Together they reduce medians from 6.081 to 5.292 us
+and 8.498 to 7.190 us. They win 8,7,8 and 6,6,6 paired samples
+against 0,1,2 respectively. Retain the combination for testing
+the split site under streaming weights and the real pool. Separate
+counts 1, 2 and 3 before extending the result to all column slices.
+
+For whole repeated experts neither single arm passes M1. Both
+pass M2 but 3 beats 2 in only five paired observations there.
+None of the changes qualifies over both stream durations at either
+M. Keep whole jobs unchanged. At M1 the stream control medians
+correspond to 35.1 and 36.1 GB/s of useful projection weights
+(823296 bytes per call). Those are requested throughput, not
+memory-controller counters. One and two rows take about the same
+time on the stream despite their different hot costs. This is
+compatible with a weight supply limit. Per-arm median process
+usage spans 5.03 to 5.66 cores. Worker start and finish imbalance
+matters more here than outer barrier latency. Runnable queue delay
+also rises in streaming. The fixed-slice harness does not measure
+how much of this is exposed behind GPU work. No change to PP,
+clean model performance, qualification or defaults. The temporary
+standalone build was removed on exit. Keep the source until the
+split-path comparison.
+
+#### Fixed-rate LUT compensation screen
+
+Measure error compensation without changing the number of stored
+bits or either inference kernel. The two existing Japanese and
+multilingual diagnostic sets are now development sets. They cannot
+qualify a selected method on new text. This screen is conditional
+on the existing LUT representation being useful on this machine.
+A regression in both speed paths ends its adoption bid.
+
+Use quality-venv/bin/python -IB on the pinned verify_full.py
+with the source SHA, HF_HUB_OFFLINE=1, OPENBLAS_NUM_THREADS=1,
+NUMBA_NUM_THREADS=6 and OMP_NUM_THREADS=6. Serialize with the
+same measurement lock. Run --refit-check (570 s) first. Check
+against a dense FP64 matrix and exhaustive legal FP16 units and
+16-level choices, including ties and extremes. Check wire bytes,
+FP16 scales and document resampling against direct label summaries. Then --refit-ja
+(24 documents of 111 labels) and --refit-multi (48 of 111),
+14400 s per dataset. Stop on any input, mathematical, structural
+or reference failure. Evaluate and disclose all four methods even
+if the first dataset rules out advancing one of them.
+
+Use the earlier 40-layer FP32 offline contract with the same
+BF16 teacher, GGUF, Q8_0 Engram in the quantized arms, separate
+original physical and mixed physical readers and their measured
+integer handoffs. Preserve routing and hidden state independence
+from layer 16. Prove original and mixed prefix identity through
+layer 15 and record calibration digests at every layer. Apply
+changes only to the two LUT projections of experts in layers
+16 through 31. Start each from the real stored codes and FP16
+unit. Use 256 calibration activations and the same randomized
+signs, orthogonal rotation and eight shared directions. Require
+bit equality in the physical pack round trip and an objective
+that cannot increase beyond FP64 tolerance on any fitted row.
+These candidates refit only the routed experts in memory.
+
+For residual e, minimize squared error plus the weighted sum of
+squared projections onto those directions. Compare the original
+mixed codes with (a) the closest normal stored FP16 unit to the
+quadratic optimum, (b) a forward coordinate pass with the old
+unit, (c) unit, forward, unit and (d) the same sequence with
+weights proportional to the eight eigenvalues, shrunk 25 percent
+toward equal weights. Keep their sum at 64. Compare (c) with
+both (a) and (b), (d) with (c) and every method with the stored
+controls. Never compare losses of different objectives or routed
+subsets as evidence of prediction quality. Report a common J8
+on the intersection of routed projections, plus the projection count
+and digest of all fitted bytes by layer and arm.
+
+Require all six original tests versus GGUF on each pooled set
+(KL, KL95 and JS ratios <=1.05, PPL <=1.01, top-1 and top-5
+agreement losses <=1 point). For further consideration require
+no mean KL increase over the physical LUT on either set, lower
+technical Japanese KL and no new domain gate failures versus
+that control. Report all per-domain metrics and direct deltas.
+Use 10000 paired whole-document resamples, stratified by domain
+(seed 570). Report 95 percent intervals for the four pooled
+ratios and both agreement differences. These intervals describe
+uncertainty without a multiple-selection correction. No runtime
+claim and no extra tolerance for regression relative to the
+existing mixed file. Full independent quality, deterministic
+export and matched model speeds remain necessary.
+
+#### LUT fit implementation check
+
+Source 2ee7e442a10e81dd558086ad65bbfb7bffbd32a7 passed the
+committed --refit-check with the source guard before and after.
+Dense FP64 and exhaustive reference checks passed. Repacked wire
+SHA256 6a9b5bb978fd8d7481a8f8b586cf9f12db9ed9465751d0c47e99d7a6c0ff0a51.
+The 129 document-resampling checks passed. No model estimate is
+implied. The two full offline screens remain conditional on the
+mixed representation's service cost.
+
+#### Matched serial HTTP comparison of shallow PP and the mixed format
+
+Gate on the successful public smoke and both complete HTTP edge
+checks above. Keep this a private Unbound screening comparison.
+The small Japanese quality margin still needs resolving and the
+comparison cannot qualify a production default or a new model.
+Use the existing capacity worker, G25 server, budget 1984, automatic
+exchange and DFlash2 policy, NVFP4, host Engram, chunk 2048, cache
+2 and 1M context. Compare these arms without changing settings
+between tasks. Width here means a PP macro-window upper bound.
+
+| Arm | Layout | PP limit | Test |
+| --- | --- | ---: | --- |
+| A | row-v1 | 8192 | Control with full output room |
+| B | row-v1 | adaptive up to 16384 | B/A isolates shallow PP |
+| C | row-lut-v1 | adaptive up to 16384 | C/B changes format. C/D isolates shallow PP |
+| D | row-lut-v1 | 8192 | D/A changes format. C/A measures both |
+
+The format includes the corresponding slot count, CPU, GPU and
+transfer layout. Its byte representation must agree on all these
+paths. The earlier independent tests of the component projections
+are separate from this system comparison. Less frequent layer
+upload and re-expansion are the expected PP mechanism. Check the
+executed window counts and transfer bytes before interpreting
+time. Fewer submitted bytes do not imply bus saturation. Smaller
+expert strides may increase retained slots. The session result
+also includes the different model's output and draft behavior.
+
+Use bench/sycl/row_pp/dual_suite.py and the recorded worker inputs
+with the same identity, port, memory, process, fault and observer
+checks as the public trial. Use the existing rootless Podman Harbor
+environment and pinned Pi tasks. Set STRATA_ROW_CAPACITY to the
+recorded public build, STRATA_ROW_DUAL and STRATA_ROW_OBSERVER to
+the dual base, STRATA_ROW_OVERLAY to the original overlay. Use
+/usr/bin/python3 -IB, the committed revision, 54000 s controller
+and 54120 s outer limits. This global stop can expire before
+all tasks finish if they use their individual timeouts.
+Before each session require the nominal 1800 s long stream allowance
+or the sum of the three official task budgets including setup bounds
+and client margins (10800 s), plus 300 s to start. Treat any budget
+stop as incomplete. Do not compare a subset as the full schedule.
+Verify staged patches 09 and 10 via room_test.validate, stage and
+the service digests in dual_http. Verify clients and workload fixtures
+before each run. Record both independent observations of each arm
+in order A B C D D C B A. Start a fresh server for each of the
+three workloads in docs/BENCHMARKS.md. No benchmark-specific engine
+switches. Keep one worker, implicit cache writes and no cache reset
+between coding tasks. Require the 262144 thinking and 131072 answer
+limits, no tighter client limit and no reserved output tail.
+
+* Check long prompts at 32769 actual IDs and zero reused. Require
+  separate nonempty thought and answer with natural completion,
+  at least 1000 output tokens, engine pass accounting, same answer,
+  thought and counts on each repetition of a layout and exact prior
+  row-v1 signatures. Check every PP sweep and generation dispatch.
+* Preserve client TTFT and wall, native PP with refill, separate TG,
+  accepted/offered and process CPU by phase. Record the machine
+  ticks as an external load indicator only. Require long PP and TG
+  each at least 1 s and observer clock read cost below 1 percent
+  of both. Apply the cost limit to coding totals over all passes.
+  Distinct samples bracket the integer-ms engine timers, so allow
+  up to 10 ms per phase for elapsed clock differences including
+  descheduling. Report differences above 1 ms.
+  A clock residual outside the declared allowance, shape mismatch,
+  changed output within a layout, missing coverage, infrastructure
+  or engine failure stops comparison. Keep the failed sample. Investigate
+  unexpected numerical divergence before ranking candidates. Resolve its origin before changing a gate.
+* Record each Pi problem and the combined session, including wall,
+  score, exceptions and tool calls. Keep the official timeout. An
+  agent timeout with a complete reward is a task outcome and never
+  a success. An interrupted pass or missing idle boundary is not
+  timing evidence. Check server usage against every native pass.
+  Use the sums of native reads and engine generation over the
+  respective summed times. Preserve API reads separately. Report
+  aggregate prefix reuse and draft acceptance as ratios of sums.
+  Do not substitute server first-token time for client TTFT.
+* Compare the two matched directions for each pair by workload.
+  A promising long-input change lowers PP time or raises TG rate
+  in both directions on both matched texts. Show median, spread and
+  any discordance or opposite-phase change. Assess coding service,
+  score, acceptance and cache lengths separately. Different task
+  paths, wait CPU and throughput require separate attribution.
+  Evaluate adoption for each phase independently. Keep PP gains isolated and resolve any TG handoff
+  effect before adoption. Require independent confirmation before
+  promotion. PP above 2500 and TG above 150 are separate goals.
+
+#### Serial full-room cache-on comparison results
+
+Executed 93d38602f3b44679ae298e75c68e86d91729fdcc on the serial capacity build 43131dc02b8df3c52ee4423d2af48984f098ec98 (167962520 B, SHA256 1b9bb2cd251d41731369be09141e23f9b8622101439170d15916f29030a998bb). Order A1 B1 C1 D1 D2 C2 B2 A2. Each arm has an independent server for each workload. Keep setup time separate. All 24 server trials reached their recorded end and all 24 problem records had a reward. A completed record can be a task failure. For each physical format and text the repeated length, acceptance, reasoning and answer fingerprints matched in both directions. Read-only CPU-limited research and unrelated host activity were possible throughout. No causal inference from system-wide utilization.
+
+One interrupted pass is retained for reconciliation only. A2
+regex-log ended in a disconnect after the 900 s agent allowance
+with zero tool calls. It had reward 0 and an idle server at collection.
+The worker produced 61342 tokens, the API accounted for 61341,
+and the one native pass reported 44063/59484 draft acceptance.
+The controller completed normally. Neither this interrupt nor
+the combined A2 coding row is a throughput observation.
+All A2 coding counters below are descriptive. Its two long
+requests ran on separate processes and both passed their checks.
+
+Service SHA256 for long, Pi and Intel entry respectively.
+
+    1610d4ae7f0516f137a7a709c74b7ac88f7404b8a1869f373a409bcf328545c4
+    39c851256474cf42c095b94db4993aa15c1b46f037281038fa428ee89a41e39a
+    4cb21702bfa7c597e156b043f50e0bc0d9d477b7cab426776d05cc70090b3d57
+
+Full output fingerprint per layout group and task. Output token count, thinking tokens, accepted, offered, reasoning SHA256 and answer SHA256.
+
+    original summary 2075 60 1170 1917 f615515d62155dceefcb2eee95d93155c243ddd42e209ef2d000bb28f5711b68 52a9dcff5fae98d102b8d47afc7a10f2d3f36bf816caccff77f7291718e8aa1b
+    original ja 2246 608 1224 2002 faef15ed79d364a05167f37976d95819dbcac211c4d61ee7e3cadb26de5ac140 c3843f634e4f6366e342ff30b65111f821c4147d2d861de7d6197881fd92308e
+    mixed summary 2464 62 1346 2316 53e7fce558b704ea28ffebc2db9b7af106391be1908ddf2abf9a1c1672dd60a4 afaa8162e1f01d2e549a06cf2c583e123814ee65d9f607cc81433cd5f5827cc7
+    mixed ja 2485 718 1318 2213 1886099c45710d8ec8a8e09a321152b014117c17a402bbd51f199e24deca35b4 2341030721ecdbd711b3c1961ef7ae5d77c0905d7a0c0039bc402bb3813733e9
+
+Independent client rows. Arm task read output thought PP_ms TG_ms pp tg first_s wall_s accept/offered. Each fresh prompt reused zero tokens.
+
+    a1 summary 32769 2075 60 24127.6 41351.8 1358.154 50.179 24.212865 65.527384 1170/1917
+    a1 ja 32769 2246 608 23837.1 37481.3 1374.706 59.923 23.925481 61.364518 1224/2002
+    b1 summary 32769 2075 60 18506.4 37817.9 1770.685 54.868 18.643183 56.421621 1170/1917
+    b1 ja 32769 2246 608 18003.7 39987.8 1820.126 56.167 18.101083 58.036996 1224/2002
+    c1 summary 32769 2464 62 17952.1 42567.2 1825.357 57.885 18.034092 60.562845 1346/2316
+    c1 ja 32769 2485 718 17842.3 41233.3 1836.591 60.267 17.933427 59.127209 1318/2213
+    d1 summary 32769 2464 62 23253.0 42997.1 1409.238 57.306 23.345687 66.300338 1346/2316
+    d1 ja 32769 2485 718 23505.0 40867.6 1394.129 60.806 23.591593 64.419575 1318/2213
+    d2 summary 32769 2464 62 23394.9 42500.0 1400.690 57.976 23.474452 65.940578 1346/2316
+    d2 ja 32769 2485 718 23303.8 40951.3 1406.166 60.682 23.395505 64.299922 1318/2213
+    c2 summary 32769 2464 62 17820.6 45889.6 1838.827 53.694 17.909071 63.757899 1346/2316
+    c2 ja 32769 2485 718 17801.2 41682.0 1840.831 59.618 17.940097 59.570637 1318/2213
+    b2 summary 32769 2075 60 18310.5 36005.0 1789.629 57.631 18.396370 54.362174 1170/1917
+    b2 ja 32769 2246 608 18322.0 43086.2 1788.506 52.128 18.412709 61.453941 1224/2002
+    a2 summary 32769 2075 60 23742.2 35718.6 1380.201 58.093 23.827664 59.505222 1170/1917
+    a2 ja 32769 2246 608 23442.4 38604.7 1397.852 58.179 23.529524 62.094120 1224/2002
+
+Thought and answer SHA-256 by layout and workload. Equal within each listed group.
+
+    a1/b1/b2/a2 summary f615515d62155dceefcb2eee95d93155c243ddd42e209ef2d000bb28f5711b68 52a9dcff5fae98d102b8d47afc7a10f2d3f36bf816caccff77f7291718e8aa1b
+    a1/b1/b2/a2 ja faef15ed79d364a05167f37976d95819dbcac211c4d61ee7e3cadb26de5ac140 c3843f634e4f6366e342ff30b65111f821c4147d2d861de7d6197881fd92308e
+    c1/d1/d2/c2 summary 53e7fce558b704ea28ffebc2db9b7af106391be1908ddf2abf9a1c1672dd60a4 afaa8162e1f01d2e549a06cf2c583e123814ee65d9f607cc81433cd5f5827cc7
+    c1/d1/d2/c2 ja 1886099c45710d8ec8a8e09a321152b014117c17a402bbd51f199e24deca35b4 2341030721ecdbd711b3c1961ef7ae5d77c0905d7a0c0039bc402bb3813733e9
+
+Long requests, ROWPROCESS in us wall/user/sys/voluntary/involuntary for PP, refill, gap and TG. Last field is read overhead in ns followed by clock residuals in ms.
+
+    a1 summary 24127634/19194695/4385063/680/587410 3/2/1/0/0 95/50/45/0/0 41351819/222386784/856326/1740/46564 17363 -0.363 -0.181
+    a1 ja 23837107/19257216/4236319/657/609194 2/1/2/0/0 94/51/43/0/0 37481335/220473954/795594/1324/32368 14588 0.109 0.335
+    b1 summary 18506449/14017071/3992388/413/798173 2/1/1/0/0 86/687/671/0/2 37817925/217605604/552478/1309/37916 15007 0.451 -0.075
+    b1 ja 18003715/14300888/3747989/423/829432 3/2/2/0/0 134/287/276/0/1 39987827/228345737/755990/1374/41010 14298 -0.282 -0.173
+    c1 summary 17952096/14176271/3812683/435/815634 2/2/0/0/0 84/84/0/0/0 42567194/250289407/1038080/1574/33225 15769 0.098 0.194
+    c1 ja 17842303/13955424/3854735/459/813430 3/1/1/0/0 113/5117/0/0/0 41233352/242512884/1137914/1652/32765 35199 0.306 0.352
+    d1 summary 23253005/18918565/4232383/644/594732 3/1/1/0/0 116/65/52/0/0 42997081/251914863/1174409/1623/35093 14016 0.008 0.081
+    d1 ja 23504965/19029440/4202016/691/593137 2/1/1/0/0 86/48/39/0/0 40867602/240926104/1169060/1811/31434 13768 -0.033 -0.398
+    d2 summary 23394944/19188518/4040585/673/604190 3/2/2/0/0 94/52/41/0/0 42499980/250794780/1111821/1646/31388 15788 -0.053 -0.020
+    d2 ja 23303815/18976788/4150372/694/597871 3/3/0/0/0 97/97/0/0/0 40951288/240584265/1150017/1583/32680 38913 -0.182 0.288
+    c2 summary 17820640/13912274/3947957/429/815783 2/1/2/0/0 84/44/40/0/0 45889564/258845718/1205408/1603/48457 13586 -0.358 -0.436
+    c2 ja 17801161/14041768/3847401/413/799503 3/3/0/0/0 86/86/0/0/0 41681978/243644970/1146245/1559/37511 15719 0.164 -0.022
+    b2 summary 18310530/14097043/3842523/422/825215 2/1/2/0/0 86/44/42/0/0 36005039/211294529/675785/1517/28813 13996 -0.468 0.039
+    b2 ja 18321951/14134356/3853520/420/805865 2/2/1/0/0 92/47/46/0/0 43086158/234531079/616531/1501/58643 21731 -0.047 0.158
+    a2 summary 23742235/19193278/4309543/679/601944 2/1/1/0/0 85/46/40/0/0 35718630/210441934/916918/1517/26796 13206 0.237 -0.370
+    a2 ja 23442349/19266592/4159618/644/602230 6/4492/516/0/0 96/52/44/0/0 38604667/221425626/886461/1602/31572 24035 0.355 -0.333
+
+All arms. Slots/model expert bytes/free MiB. PP native calls, layer segments, layer windows, submitted expert bytes, QSA rows. Process ticks, estimated outside ticks, system active and total ticks at 100 Hz. Logical CPU 0..11 activity in percent. Final field includes setup in s.
+
+    a1 summary 2018/19524485120/1261 1/1/4/71699644416/32765 24686/21211/45897/78214 97.4/74.5/73.1/70.7/70.2/72.0/30.5/43.7/41.4/41.6/42.1/44.3 193.71069
+    a1 ja 2018/19524485120/1261 1/1/4/71699644416/32765 24479/15701/40180/73084 98.4/74.5/71.7/70.6/68.9/69.4/23.6/31.6/32.6/38.7/37.2/38.7 174.22680
+    a1 coding 2018/19524485120/1261 25/1/1/17917153280/7594 227054/217907/444961/845967 72.6/70.1/68.1/66.8/64.9/65.7/30.5/37.4/36.7/38.0/38.2/40.7 850.98150
+    b1 summary 2018/19524485120/1261 1/1/2/36054564864/32765 23631/19032/42663/67820 98.4/78.3/79.3/76.8/76.8/77.6/35.3/46.9/42.7/42.2/49.1/48.2 182.02011
+    b1 ja 2018/19524485120/1261 1/1/2/36054564864/32765 24717/18797/43514/68925 98.9/81.1/79.1/80.4/77.2/77.4/31.4/42.8/44.0/44.9/47.9/48.7 173.62121
+    b1 coding 2018/19524485120/1261 23/0/0/0/0 253698/214266/467964/813887 77.6/76.4/74.5/73.4/71.8/72.4/33.8/40.5/39.5/41.4/42.3/44.6 847.08701
+    c1 summary 2048/19256049664/1260 1/1/2/35525382144/32765 26935/15473/42408/72642 98.2/79.4/78.1/76.3/75.6/76.3/26.9/34.4/36.4/36.0/37.7/40.9 166.40083
+    c1 ja 2048/19256049664/1260 1/1/2/35525382144/32765 26149/14927/41076/70490 98.7/79.5/78.6/76.6/76.0/75.8/24.7/35.9/34.3/36.9/38.5/40.1 158.25445
+    c1 coding 2048/19256049664/1260 23/2/2/35148527616/5776 158027/204943/362970/702820 68.6/66.8/64.3/62.9/60.1/61.2/35.8/40.9/37.5/39.7/39.2/41.8 710.70010
+    d1 summary 2048/19256049664/1260 1/1/4/70681903104/32765 27630/17313/44943/79220 98.2/77.2/74.3/74.1/72.0/73.1/24.4/35.4/35.3/35.4/37.5/40.3 168.47697
+    d1 ja 2048/19256049664/1260 1/1/4/70681903104/32765 26535/16202/42737/76507 99.0/76.5/75.1/73.1/71.0/71.5/23.4/32.1/32.8/36.7/36.3/39.0 190.10894
+    d1 coding 2048/19256049664/1260 30/2/4/70728962048/24360 610683/416624/1027307/1612905 87.1/84.7/83.7/83.2/82.2/82.6/34.6/41.6/41.7/44.8/46.2/49.4 1470.38991
+    d2 summary 2048/19256049664/1260 1/1/4/70681903104/32765 27515/17059/44574/79048 97.7/77.0/76.1/73.5/71.1/72.3/21.8/36.6/32.3/37.1/37.5/40.6 179.07302
+    d2 ja 2048/19256049664/1260 1/1/4/70681903104/32765 26492/16444/42936/76413 99.2/77.0/74.4/73.3/71.4/71.8/25.9/32.4/32.1/35.6/37.4/39.8 171.82980
+    d2 coding 2048/19256049664/1260 21/1/3/53054121984/24012 221799/212421/434220/799476 74.2/71.7/69.6/68.4/66.2/67.0/34.9/39.7/37.7/39.7/39.5/41.8 782.61477
+    c2 summary 2048/19256049664/1260 1/1/2/35525382144/32765 27794/20560/48354/76175 97.8/81.8/81.8/79.5/78.1/78.9/35.5/45.8/39.3/44.3/45.9/49.2 165.72580
+    c2 ja 2048/19256049664/1260 1/1/2/35525382144/32765 26270/16799/43069/70774 99.3/81.6/79.8/78.5/76.5/78.0/26.8/36.7/41.3/41.0/40.1/46.6 190.31845
+    c2 coding 2048/19256049664/1260 20/1/1/17630101504/6725 289261/227832/517093/902780 80.2/77.1/74.7/73.5/71.9/72.5/32.8/39.3/38.5/40.1/40.8/44.0 870.05299
+    b2 summary 2018/19524485120/1261 1/1/2/36054564864/32765 22994/15286/38280/65528 98.0/77.6/77.0/75.5/72.4/73.8/26.8/39.7/37.5/38.9/37.7/42.2 185.50291
+    b2 ja 2018/19524485120/1261 1/1/2/36054564864/32765 25316/25164/50480/72838 99.2/82.1/83.1/82.6/80.7/81.0/47.4/55.6/49.4/56.4/53.7/57.5 180.96740
+    b2 coding 2018/19524485120/1261 24/0/0/0/0 249428/236241/485669/866936 75.2/73.2/71.8/70.4/68.5/68.9/34.8/41.4/38.6/42.0/42.1/43.9 856.66237
+    a2 summary 2018/19524485120/1261 1/1/4/71699644416/32765 23487/15980/39467/71580 98.1/73.1/71.9/69.9/67.5/68.5/27.2/32.9/33.4/38.7/38.3/38.4 176.06773
+    a2 ja 2018/19524485120/1261 1/1/4/71699644416/32765 24585/16425/41010/73642 98.9/76.1/73.8/71.5/70.0/70.2/23.5/35.7/34.7/34.7/35.1/40.2 183.72699
+    a2 coding 2018/19524485120/1261 15/0/0/0/0 615061/424661/1039722/1561338 88.1/87.4/86.7/86.2/85.4/85.7/38.1/45.2/44.6/48.3/49.7/51.2 1432.37901
+
+Pi rows. C = cancel-async-tasks, L = log-summary-date-ranges, R = regex-log. Seconds exclude server startup. Reward, exception, calls, turns/passes, native reads/API reads/reused/input, engine/API outputs, accepted/offered, summed PP/TG ms, PP/TG rates, reuse/acceptance %, process PP including refill/TG microseconds. Sums are a separate view of the same samples.
+
+    a1 C 265.235292 1 - 14 15/15 4163/4163/87064/91227 7677/7677 4858/7508 53127.2 132629.0 78.359 57.883 95.437 64.704 276029121/713751117
+    a1 L 121.942687 1 - 4 5/5 9938/9938/34262/44200 1820/1820 1352/1817 36240.6 27631.0 274.223 65.868 77.516 74.408 176476570/154694889
+    a1 R 244.957698 1 - 4 5/5 3380/3380/32418/35798 8417/8417 5908/7764 44795.2 122371.0 75.455 68.783 90.558 76.095 250826917/696888844
+    a1 + 632.135677 3/3 - 22 25/25 17481/17481/153744/171225 17914/17914 12118/17089 134163.0 282631.0 130.297 63.383 89.791 70.911 703332608/1565334850
+    b1 C 238.658522 0 - 11 11/11 3329/3329/71924/75253 8291/8291 5185/8058 38882.2 133720.7 85.618 62.002 95.576 64.346 217616001/764978384
+    b1 L 106.277149 1 - 3 4/4 2687/2687/7898/10585 1055/1055 792/1068 34941.4 15606.9 76.900 67.598 74.615 74.157 201516292/88638613
+    b1 R 292.410565 1 - 7 8/8 5013/5013/74814/79827 11369/11369 8159/10750 58856.7 163471.6 85.173 69.547 93.720 75.898 340648383/921920867
+    b1 + 637.346236 2/3 - 21 23/23 11029/11029/154636/165665 20715/20715 14136/19876 132680.3 312799.2 83.125 66.225 93.343 71.121 759780676/1775537864
+    c1 C 232.956134 0 - 9 10/10 2372/2372/42158/44530 4562/4562 2912/4349 29258.0 77636.9 81.072 58.761 94.673 66.958 159164424/437091268
+    c1 L 116.477551 1 - 4 5/5 5970/5970/20183/26153 1098/1098 791/1103 36948.3 17931.7 161.577 61.232 77.173 71.714 184355133/98926862
+    c1 R 194.370676 0 - 7 8/8 4998/4998/33542/38540 6104/6104 4238/5787 36955.6 89311.2 135.243 68.345 87.032 73.233 188370731/510707053
+    c1 + 543.804361 1/3 - 20 23/23 13340/13340/95883/109223 11764/11764 7941/11239 103161.9 184879.8 129.311 63.631 87.786 70.656 531890288/1046725183
+    d1 C 584.674637 0 - 13 13/13 21949/21949/164980/186929 30905/30905 19700/29704 59157.7 448058.3 371.025 68.975 88.258 66.321 260114857/2610926833
+    d1 L 149.128519 1 - 4 5/5 4022/4022/15360/19382 1463/1463 1022/1437 54115.1 24093.7 74.323 60.721 79.249 71.120 305743092/136190841
+    d1 R 581.979968 1 - 11 12/12 10310/10310/136136/146446 30693/30693 21272/28055 55505.2 445779.5 185.748 68.852 92.960 75.822 283267884/2508384293
+    d1 + 1315.783124 2/3 - 28 30/30 36281/36281/316476/352757 63061/63061 41994/59196 168778.0 917931.5 214.963 68.699 89.715 70.941 849125833/5255501967
+    d2 C 273.415807 0 - 11 12/12 2347/2347/89644/91991 10345/10345 6490/9707 25421.3 157616.7 92.324 65.634 97.449 66.859 143837706/912244427
+    d2 L 119.143430 1 - 3 4/4 26100/26100/55319/81419 1250/1250 898/1286 42992.2 20331.1 607.087 61.482 67.944 69.829 166877871/114397194
+    d2 R 233.342337 1 - 4 5/5 1817/1817/34535/36352 8097/8097 5242/7417 28375.1 131583.0 64.035 61.535 95.002 70.675 150616336/728465578
+    d2 + 625.901574 2/3 - 18 21/21 30264/30264/179498/209762 19692/19692 12630/18410 96788.6 309530.8 312.681 63.619 85.572 68.604 461331913/1755107199
+    c2 C 132.231590 1 - 4 5/5 1652/1652/11666/13318 2332/2332 1456/2277 18225.4 37363.3 90.643 62.414 87.596 63.944 104862090/218917023
+    c2 L 126.310286 1 - 5 6/6 9324/9324/42412/51736 2243/2243 1606/2226 37414.3 34113.3 249.210 65.751 81.978 72.147 187781638/192189061
+    c2 R 455.759600 1 - 9 9/9 9094/9094/142215/151309 20078/20078 14942/19114 106777.2 281111.8 85.168 71.424 93.990 78.173 620915765/1566429884
+    c2 + 714.301476 3/3 - 18 20/20 20070/20070/196293/216363 24653/24653 18004/23617 162416.9 352588.4 123.571 69.920 90.724 76.233 913559493/1977535968
+    b2 C 170.198727 1 - 6 7/7 2176/2176/23995/26171 3662/3662 2390/3568 26328.6 62877.2 82.648 58.241 91.685 66.984 146515474/350651822
+    b2 L 120.835456 1 - 5 6/6 2630/2630/13995/16625 1553/1553 1126/1534 35988.2 23261.1 73.080 66.764 84.180 73.403 199868769/132253570
+    b2 R 367.207320 1 - 10 11/11 7869/7869/106491/114360 13877/13877 9857/13363 85783.4 206148.9 91.731 67.315 93.119 73.763 491772753/1171517817
+    b2 + 658.241503 3/3 - 21 24/24 12675/12675/144481/157156 19092/19092 13373/18465 148100.2 292287.2 85.584 65.319 91.935 72.424 838156996/1654423209
+    a2 C 156.335076 1 - 9 10/10 2312/2312/30958/33270 3328/3328 2070/3245 25322.0 56239.5 91.304 59.175 93.051 63.790 145453894/325250397
+    a2 L 126.510042 1 - 3 4/4 3399/3399/9570/12969 998/998 760/1034 49570.3 16279.0 68.569 61.306 73.791 73.501 273860518/90087402
+    a2 R 985.196515 0 AgentTimeoutError 0 1/1 1673/1673/0/1673 61342/61341 44063/59484 22326.7 900217.7 -- -- 0.000 74.075 125076513/5189873818
+    a2 + 1268.041633 2/3 - 12 15/15 7384/7384/40528/47912 65668/65667 46893/63763 97219.0 972736.2 -- -- 84.588 73.543 544390925/5605211617
+
+Pi by native read length. 1-64, 65-256, 257-512, 513-1024, 1025-2048, and longer. Passes/tokens/worker PP ms, including refill where measured. Worker times here are integer ms.
+
+    a1 8/211/2865 5/968/13135 7/2379/29198 0/0/0 4/6325/82548 1/7598/6416
+    b1 9/277/3383 5/712/8181 2/809/8514 2/1339/16226 5/7892/96378 0/0/0
+    c1 6/174/2170 10/1240/14304 1/274/3339 1/836/6857 3/5032/67118 2/5784/9374
+    d1 9/281/3498 8/1314/14894 5/1925/20884 2/1594/17330 4/6799/89656 2/24368/22516
+    d2 12/404/5142 4/497/5400 1/315/3178 0/0/0 3/5032/65674 1/24016/17397
+    c2 7/235/2880 3/550/6066 2/804/8560 0/0/0 7/11752/139133 1/6729/5778
+    b2 9/198/2676 5/541/6205 3/1174/14006 0/0/0 7/10762/125214 0/0/0
+    a2 8/226/2740 1/183/1994 2/568/6285 0/0/0 4/6407/86201 0/0/0
+Checks of host intervals. CPU seconds per wall second for PP including refill and TG, then estimated outside busy CPUs across the longer client envelope. The latter includes setup within that envelope and unrelated work. Clock observer ns and maximum PP or TG clock difference in ms. Coding rows additionally show how many native passes exceeded 1 ms.
+
+    a1 summary 0.977 5.399 3.254 17363 0.363 -
+    a1 ja 0.986 5.903 2.578 14588 0.335 -
+    a1 coding 5.242 5.538 3.091 426786 0.496 0
+    b1 summary 0.973 5.769 3.368 15007 0.451 -
+    b1 ja 1.003 5.729 3.273 14298 0.282 -
+    b1 coding 5.726 5.676 3.159 530992 0.488 0
+    c1 summary 1.002 5.904 2.556 15769 0.194 -
+    c1 ja 0.998 5.909 2.541 35199 0.352 -
+    c1 coding 5.156 5.662 3.499 708478 0.473 0
+    d1 summary 0.996 5.886 2.623 14016 0.081 -
+    d1 ja 0.988 5.924 2.541 13768 0.398 -
+    d1 coding 5.031 5.725 3.100 532683 0.496 0
+    d2 summary 0.993 5.927 2.590 15788 0.053 -
+    d2 ja 0.992 5.903 2.582 38913 0.288 -
+    d2 coding 4.766 5.670 3.188 3793177 1.514 1
+    c2 summary 1.002 5.667 3.239 13586 0.436 -
+    c2 ja 1.005 5.873 2.848 15719 0.164 -
+    c2 coding 5.625 5.609 3.028 413471 0.476 0
+    b2 summary 0.980 5.887 2.799 13996 0.468 -
+    b2 ja 0.982 5.458 4.146 21731 0.158 -
+    b2 coding 5.659 5.660 3.270 6113790 1.890 2
+    a2 summary 0.990 5.917 2.679 13206 0.370 -
+    a2 ja 1.000 5.759 2.676 24035 0.355 -
+    a2 coding 5.600 5.762 3.264 521552 0.501 0
+
+Pi zero-based native pass clock outliers in ms. d2[8]=1.514, b2[16]=1.209, b2[23]=1.890.
+Paired long requests. Per arm median/min/max PP and TG rates, TTFT and client wall (seconds). Two independent processes per arm.
+
+    summary a 1369.177/1358.154/1380.201 54.136/50.179/58.093 24.020/23.828/24.213 62.516/59.505/65.527
+    summary b 1780.157/1770.685/1789.629 56.250/54.868/57.631 18.520/18.396/18.643 55.392/54.362/56.422
+    summary c 1832.092/1825.357/1838.827 55.790/53.694/57.885 17.972/17.909/18.034 62.160/60.563/63.758
+    summary d 1404.964/1400.690/1409.238 57.641/57.306/57.976 23.410/23.346/23.474 66.120/65.941/66.300
+    ja a 1386.279/1374.706/1397.852 59.051/58.179/59.923 23.728/23.530/23.925 61.729/61.365/62.094
+    ja b 1804.316/1788.506/1820.126 54.148/52.128/56.167 18.257/18.101/18.413 59.745/58.037/61.454
+    ja c 1838.711/1836.591/1840.831 59.942/59.618/60.267 17.937/17.933/17.940 59.349/59.127/59.571
+    ja d 1400.147/1394.129/1406.166 60.744/60.682/60.806 23.494/23.396/23.592 64.360/64.300/64.420
+
+Directional differences for each contrast in forward and reverse order. First arm minus second. PP ms, TG tokens/s, submitted expert bytes, generated tokens.
+
+    summary ba -5621.200/-5431.700 +4.689/-0.462 -35645079552/-35645079552 0/0
+    summary cd -5300.900/-5574.300 +0.579/-4.282 -35156520960/-35156520960 0/0
+    summary cb -554.300/-489.900 +3.017/-3.937 -529182720/-529182720 389/389
+    summary da -874.600/-347.300 +7.127/-0.117 -1017741312/-1017741312 389/389
+    summary ca -6175.500/-5921.600 +7.706/-4.399 -36174262272/-36174262272 389/389
+    ja ba -5833.400/-5120.400 -3.756/-6.051 -35645079552/-35645079552 0/0
+    ja cd -5662.700/-5502.600 -0.539/-1.064 -35156520960/-35156520960 0/0
+    ja cb -161.400/-520.800 +4.100/+7.490 -529182720/-529182720 239/239
+    ja da -332.100/-138.600 +0.883/+2.502 -1017741312/-1017741312 239/239
+    ja ca -5994.800/-5641.200 +0.344/+1.439 -36174262272/-36174262272 239/239
+
+All four matched signs required. A lower PP wall time or higher TG rate in only some pairs is inconclusive.
+
+    ba pp 4/4 tg 1/4
+    cd pp 4/4 tg 1/4
+    cb pp 4/4 tg 3/4
+    da pp 4/4 tg 3/4
+    ca pp 4/4 tg 3/4
+
+Decode intervals. Wall s, user+system CPU s, six times wall minus CPU s, voluntary and involuntary context switches, involuntary switches per s, outside busy CPUs (full request), wall and CPU ms per generated token. The six-core reference is descriptive. CPU time includes spin waits and helper threads. Time off CPU includes blocking as well as preemption. No sample is discarded.
+
+    a1 summary 41.3518 223.2431 24.8678 1740 46564 1126.0448 3.2543 19.9286 107.587
+    a1 ja 37.4813 221.2695 3.6185 1324 32368 863.5765 2.578 16.688 98.5172
+    b1 summary 37.8179 218.1581 8.7495 1309 37916 1002.5933 3.3675 18.2255 105.1364
+    b1 ja 39.9878 229.1017 10.8252 1374 41010 1025.5621 3.2726 17.804 102.0043
+    c1 summary 42.5672 251.3275 4.0757 1574 33225 780.5307 2.556 17.2756 101.9998
+    c1 ja 41.2334 243.6508 3.7493 1652 32765 794.6237 2.5411 16.5929 98.0486
+    d1 summary 42.9971 253.0893 4.8932 1623 35093 816.1717 2.6225 17.4501 102.7148
+    d1 ja 40.8676 242.0952 3.1104 1811 31434 769.1667 2.5413 16.4457 97.4226
+    d2 summary 42.5 251.9066 3.0933 1646 31388 738.5415 2.5897 17.2484 102.2348
+    d2 ja 40.9513 241.7343 3.9734 1583 32680 798.0213 2.5824 16.4794 97.2774
+    c2 summary 45.8896 260.0511 15.2863 1603 48457 1055.9481 3.2389 18.624 105.5402
+    c2 ja 41.682 244.7912 5.3007 1559 37511 899.9333 2.8483 16.7734 98.5075
+    b2 summary 36.005 211.9703 4.0599 1517 28813 800.2491 2.7993 17.3518 102.1544
+    b2 ja 43.0862 235.1476 23.3693 1501 58643 1361.0636 4.1457 19.1835 104.6962
+    a2 summary 35.7186 211.3589 2.9529 1517 26796 750.1967 2.679 17.2138 101.8597
+    a2 ja 38.6047 222.3121 9.3159 1602 31572 817.8286 2.6765 17.1882 98.9813
+
+In the second mixed summary run, D to C, output and draft counts agreed at 2464 tokens and 1346 of 2316 accepted. TG wall grew 3.390 s and CPU grew 8.145 core s. The reference gap grew 12.193 core s. Involuntary switches rose from 31388 to 48457. The identity for wall time accounts for 2.032 s of the wall change via the gap and 1.357 s via added process time. This apportions time, with no causal attribution to either the larger PP macro-window or other processes. The outside estimate spans PP too. Check per-thread running, runnable and sleeping intervals and first capture costs with a separate same-input control.
+
+#### Interpreting the serial comparison
+
+The eight recorded Pi sessions include 181 API calls and 181 native
+passes. All shared one running server within a session. Observed
+scores by task were cancel-async-tasks 4/8, log-summary-date-ranges 8/8, regex-log 6/8.
+One agent timed out. Session output ranged from
+11764 to 65668 generated tokens.
+Cache reuse was 89.61% overall. These differences in work and the changing
+tool transcripts preclude ranking the arms by pooled rates or
+assigning a score change to quantization. Keep the three
+problems as one coding measurement, distinct from both long
+language tasks.
+
+On the measured tool workloads a short increment can still cost
+many seconds. Check the narrow 1025 to 2048 read range first.
+Smaller reads and the high end of layer PP need separate controls.
+The reduction of process CPU per wall second at larger sizes
+is consistent with the measured transition from CPU-assisted
+verification to layer PP. The counter includes time spent spinning.
+It cannot determine physical core affinity or productive compute.
+
+The following coding timing summaries exclude the entire interrupted
+three-task session. The seven other sessions are unbalanced
+across configurations. They cannot complete an eight-session
+timing comparison. Across the 24 attempts, A, B, C and D scored 5, 5, 4 and 4 out of 6
+including all attempts. None of these scores is a quality gate.
+
+
+Terminal-Bench. Each problem and scoring run followed its own tool transcript. The following rows pool by settings for descriptive rates. Each arm lists measured sessions, successes/attempts, agent exceptions, tool calls, elapsed trial s, requests, read, generated, PP and TG tok/s, reuse and acceptance %.
+
+    a 1 3/3 0 22 632.14 25 17481 17914 130.30 63.38 89.79 70.91
+    b 2 5/6 0 42 1295.59 47 23704 39807 84.42 65.79 92.66 71.75
+    c 2 4/6 0 38 1258.11 43 33410 36417 125.80 67.76 89.74 74.43
+    d 2 4/6 0 46 1941.68 51 66545 82753 250.58 67.42 88.17 70.39
+    all 7 16/21 0 148 5127.51 166 141140 176891 149.18 66.68 89.79 71.59
+
+
+Observed native passes sorted by read size, across live coding trajectories. Upper inclusive limit, pass count, new token reads (sum, including any pass-level rereads), PP seconds, PP rate, PP CPU/wall including refill, generation count, TG seconds, TG rate, TG CPU/wall and draft acceptance percent. Rates use summed times. Intra-pass checkpoint splits can mix execution routes.
+
+    64 60 1780 22.61 78.71 5.17 44342 664.44 66.74 5.62 72.69
+    256 40 5822 68.19 85.39 5.47 33002 489.45 67.43 5.54 75.29
+    512 21 7680 87.68 87.59 5.51 37112 546.94 67.85 5.76 67.18
+    1024 5 3769 40.41 93.26 5.75 1683 28.30 59.48 5.67 67.00
+    1536 6 7829 84.02 93.19 5.77 9493 140.70 67.47 5.74 72.60
+    2048 27 45765 581.71 78.67 5.68 47709 727.86 65.55 5.71 71.23
+    4096 2 5784 9.37 617.03 1.03 151 3.35 45.12 5.79 50.30
+    8192 3 20671 17.90 1154.74 1.01 1002 15.17 66.03 5.71 71.57
+    1048576 2 42040 34.21 1229.02 0.98 2397 36.45 65.77 5.53 76.30
+
+
+Pi passes with 1025 to 2048 new tokens. Columns give the reuse class, all and selected passes, min and max selected reads, selected PP s, all PP s, all TG s, the selected fraction of PP and PP+TG time in percent, and selected process CPU seconds during PP with refill.
+
+    all 166 33 1120 1874 665.7 946.1 2652.6 70.4 18.5 3789.9
+    fresh 21 21 1551 1808 455.7 455.7 648.6 100 41.3 2576
+    return 145 12 1120 1874 210 490.4 2004.1 42.8 8.4 1213.9
+
+These 33 passes accounted for 70.4% of native prompt time. Request length alone cannot prove the eligibility of a segment inside a pass. Turn boundaries and checkpoint splits matter. Even zero prompt time on this subset would remove at most 18.5% of the native PP+TG time here at unchanged transcripts and handoff. The estimate excludes setup, tools and external wait.
+
+All 16 long requests used the intended budgets and hardware profile.
+Within each layout, both texts had identical thinking and answer
+fingerprints and draft counts across the two PP policies and orders.
+Changing the weights changed the generated trajectories. Relative
+to original, the mixed summary and Japanese replies grew by 389
+and 239 tokens. These are different sequences. A gain in TG rate
+cannot be converted to a proportional latency gain.
+
+* Increasing the shallow PP limit passed all eight PP comparisons.
+  It removed two layer sweeps and 35.16 or 35.65 GB of expert upload
+  requests from each 32769-token input. At the historical 6.49 GB/s,
+  that amount alone corresponds to 5.42 or 5.49 seconds of isolated
+  transfer service. The observed wall reductions were 5.12 to 5.83 s.
+  This establishes the value of the scheduling change. Overlap,
+  attention, launches, refill and arithmetic shapes change too.
+  There are no matched bus counters here. Keep the PP candidate
+  and test a full 32K window with a real intermediate checkpoint.
+* TG improved in only one of four pairs for each within-layout PP
+  change. In particular, both orders on both Japanese arms were
+  slower at the higher PP limit. Check cold versus repeated input
+  and CPU exposure with fixed layout, then isolate capture and
+  handoff. Preserve the existing TG path. No deployment while the
+  opposite-phase risk remains open.
+* The mixed layout passes the PP direction check against original
+  at each limit. At 16K it requested 529182720 fewer expert bytes,
+  about 82 ms alone at the same reference rate, against 161 to 554
+  ms saved. It also admits thirty additional slots at the same
+  nominal budget. This includes placement, the new math and
+  changed routing. It does not isolate a single kernel. The 3/4
+  TG outcomes at each limit miss the four-pair rule. Retain the
+  independent PP signal. This meets the prerequisite for the
+  fixed-rate LUT compensation screen. Resolve the Japanese
+  quality issue and recheck TG independently before adoption.
+
+Neither absolute target was reached. All rates here are specific
+to this single-card CPU-assisted setup, the measured inputs and
+the actual caching policy. No extrapolation to a warm 1M session.
+
+##### Serial comparison retention
+
+Raw Harbor output has no remaining scoring or attribution consumer
+after the checked answers and timeout record in 6581b598f1. Retire
+only jobs/row-93d38602f3b4-cap-{a,b,c,d}{1,2}-session-{cancel-async-tasks,log-summary-date-ranges,regex-log}
+and the matching top-level .log files in /tmp/strata-harbor-9c4RmEtM.
+The pre-deletion path, length and SHA256 list has 385 files,
+7452664 bytes and digest 1e40912303e07e670f0945c86e6a3fe04e74b336c71884abbfe1cd652ea9421d.
+Keep the harness, tasks and images for further controls.
+
+The full-context binary reuses all dual-format objects except
+generate.o. After completed suite checks retire just
+/tmp/strata-row-dual-o_bcso90/{generate.o,strata} from
+c5bf26601892834a43594bcab868b3ced659371d. Ordered sizes and hashes
+are recorded in bench/sycl/lut_probe/live_mixed.py and verified
+against the generated files. 2409152 B
+aa8b5eb2576ff4b5602f5e4b3afee7d6bf31e813f78784d9eca6543587af140a
+and 167962520 B
+b68d6aacd69e02aeb5ba5a9d8e37331c42c47c311f8cc9e5608455f60ffa5fb5.
+Keep all generated sources and remaining objects for verifying
+the capacity worker and linking PP/TG experiments. Rebuild the
+old executable from the original recipe for any future legacy
+replay. STRATA_ROW_LINK_OBJECTS=1 explicitly checks the smaller
+set and prevents a standalone run on the retired binary.
+
+All 48 Harbor trees or log paths above are gone. The dual link
+set was revalidated before and after removing the two superseded
+products. The 17 remaining products total 7515329 B. Keep the
+G25 fallback and capacity worker for the outstanding PP and
+cross-phase controls. Historical advisor input
+.aget-notes/resave-96-extent.py, 13960 B, SHA256
+23f4c4b7f205912aeaa7e872f8506b78d69f92833f66b5269fbb3b8392e33179,
+was verified against 59a2ab7d72 and retired after review.
+A speculative rejected row can legitimately leave extra index
+data, so re-save equality remains a single-step check. No new
+claim for arbitrary speculative snapshots.
