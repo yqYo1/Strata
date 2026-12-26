@@ -51408,3 +51408,26 @@ Retired ov2sl3lj at 0c1ca03c20 after ownership checks and
 matching original recipe, source and three products (168155501
 bytes). Keep BCS 2g78elmy and arena 7fztcr0e for independent
 PP panel comparisons. Recover candidates from d9b3e14344.
+
+### Four row tiles by two output strips
+
+The local 3f345c0b8d traversal saved 3.6 ms per layer on the
+32K component by arranging eight threads along rows. The
+paired output experiment with extra accumulators regressed.
+Keep 32x16 per thread, change only the order in complete
+rectangles. With one expert, per K step, the current eight
+threads address eight distinct 1024-byte activation tiles and
+one 768/1024-byte weight tile. The new group addresses four
+activation tiles and two weight tiles. Other experts and cache
+behavior can change reuse. No bandwidth or occupancy claim.
+Preserve partial rectangles. Generated exclusively from the
+owned row header and BCS recipe. Keep TG and slots unchanged.
+
+Build grid_build.py with fixed G25 and BCS inputs as for
+d9b3e14344. Mask 0 original, 1 gate/up, 2 Down, 3 both.
+Same 1M QK replay with BCS2, planes 8 audit 0123, planes 7
+timing 01233210, exact checks and paired PP criteria as
+ed7f25110b. Stop on first error. Require PP wins both ways
+against 0 and for the combination also against both singles.
+Only passing arms eligible for long summary 0110 and Japanese
+1001 as in a3c408e36c with the same PP, TTFT and TG gates.
