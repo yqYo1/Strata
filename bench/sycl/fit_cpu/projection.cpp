@@ -16,7 +16,10 @@
 #include <sys/resource.h>
 
 using namespace strata::sycl_backend::qwen4_row;
-using namespace decode;
+using decode::V;
+using decode::load;
+using decode::fill;
+using decode::dot4;
 constexpr int K=2048,N=512,items=192;
 struct alignas(64) Matrix {
     uint32_t words[K*N/8];

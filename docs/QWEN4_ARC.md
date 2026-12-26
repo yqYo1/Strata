@@ -52177,3 +52177,6 @@ process user/system totals. Advance a faster arm to production
 dispatch testing only if median improves in both processes at six
 cores for both M and one-core means regress by at most 2%.
 Keep marginal or slower alternatives separate. No engine change.
+
+409953e510 failed to compile due to ambiguous Input. Limit imports
+to vector helpers. Same screen and gates, no samples collected.
