@@ -51732,3 +51732,28 @@ ownership and 168931304 bytes. Recover comparison from f78c3a1bfe
 and corrected checks from d9bff23d8c. Preserve 2g78elmy and
 7fztcr0e for independent accumulator trials. Idle survey resumed
 tune-mjcf.
+
+### Independent high accumulators for paired prefill projections
+
+Retain the ordered SwiGLU and full checks from d9bff23d8c.
+Folding cost 129..171 ms offset the 155..195 ms saved by
+fusion. Keep upper DPAS chains independent over K and combine
+once at the end. A 16-row paired product needs 64 accumulator
+GRFs and doubles weight requests compared to 32 rows. A
+32-row paired product needs 128 accumulator GRFs plus operands,
+so explicitly request 256, risking lower concurrency. Unmeasured
+physical traffic, occupancy and spill. Do not change Down, TG,
+transfer scheduling, resident slots or cache.
+
+Same G25 QK replay, controls and criteria as d9bff23d8c.
+Arm 0 original. Chain 1/2/3 uses 16 rows and 128 GRF.
+Chain 4/5/6 uses 32 rows and 256 GRF. In each chain compare
+separate products then paired then paired plus fused activation.
+Both products must be local to fuse. Compare row reduction alone
+and register increase alone vs original. Audit 3601245 with
+planes 8, all active FP32 and sentinel checks on 3 and 6, same
+state, padding, 78/151 and uploads, stop on error. Cold planes 7
+timing 01234566543210. Require PP wins both ways vs 0 and each
+earlier arm of the same chain. Advance lowest passing mean
+(tie lower arm) to summary 0AA0 and Japanese A00A under original
+a3c408e36c criteria. No qualification from these screens.
