@@ -51378,3 +51378,71 @@ recipe, three products (168400657 bytes) and ownership. Keep
 arena 7fztcr0e and BCS 2g78elmy for the Down output comparison.
 Recover grid candidate from 451548d4be. Idle queue resumed
 torch-tensor-parallelism at a75178b443.
+
+### Prefill Down output lifetime
+
+Keep the 8 by 1 traversal and 32 by 16 product. Test reducing
+the reuse distance for FP32 Down rows before ordered accumulation.
+One 16K window addresses 80 GiB of logical output writes and
+reads over 40 layers. Cache hits and physical traffic unknown.
+Extra launches, weight reads and repeated accumulator updates
+may cost more than the saving. Track the number of chains and
+submissions during audits. Local code from the owned header and
+BCS recipe, hypothesis from static panel-55 (7b590a6a7daaaa45b41b8d42f669e8f30cfeccd50d0931de283783989152a115).
+No change to TG, cache, packing or
+placement. Down indexing and local chain offsets must change
+together to reuse the same scratch base.
+
+Build slice_build.py on the same G25 dependencies as 451548d4be.
+0 whole group, 1 and 2 split at 512 and 1024 padded rows.
+Before GPU audit verify cut coverage on uneven expert sizes.
+Separate cold processes, same 1M BCS2 QK replay as 451548d4be.
+Planes 8 audit 012 with exact direct FP32 output per compact row,
+identical state, IDs, GDN, padding and uploads. Stop on error.
+Planes 7 timing 012210. Require faster PP in both pairs vs 0.
+Advance lowest mean qualifying time (tie smaller arm) to long
+HTTP summary 0AA0 and Japanese A00A under the same criteria as
+a3c408e36c including PP, TTFT and TG. Diagnostic only.
+
+#### Down lifetime result
+
+Source fabb413670fcfc3337a96638d19fabb22730384a runner 5aa568671fd81d865e1a9cf11de36790ad9c6bcd
+/tmp/strata-row-bridge-g0tbmig5/strata 167655096 bytes SHA256 cfaf7d881fa81397313d9dfe595c94c5552b2620dfdec63929c39514e9716db8.
+20000 cut checks (Random(55), 10000 groups with 1..16 experts
+including [1]*15+[8177], both widths) agree with compact overlaps.
+Planes 8 all match direct, 65f73e122d IDs and state, 78/151.
+Padded rows 5402976/5400320. Ordered chain heads and batches
+by window (counts checked on audit, batches repeated in timing)
+0 4536516/4507978 788/779
+1 5233793/5232298 10929/10914
+2 5205333/5200264 5653/5634
+Two 18027282432 B uploads each. As above wall/user/system us
+for PP, refill, gap, TG. Timing uses 128 outputs for diagnosis.
+
+```
+audit 0 39886175 27203876 12123772 5 3 2 85 55 30 2672295 15821213 78116
+audit 1 39518479 24874176 14035886 5 2 2 82 51 32 2682909 15868297 52472
+audit 2 39849963 26125530 13114674 5 3 2 89 55 34 2655413 15761511 56074
+time 0 17647203 15750576 1812000 2 1 1 94 4560 0 2665659 15717136 64828
+time 1 17657968 14515411 2902324 2 1 1 89 5090 0 2632107 15609142 63766
+time 2 17893739 14896939 2456342 2 1 1 88 61 28 2627974 15575379 61893
+time 2 17768930 15309428 2307219 2 1 1 81 57 25 2679721 15716230 73398
+time 1 17489055 14530554 2937269 2 2 0 82 55 27 2628046 15587891 55399
+time 0 17525495 15321409 1790865 2 2 1 82 57 25 2827398 16072668 70053
+```
+
+PP 512 +10.765/-36.440 ms and 1024 +246.536/+243.435 ms
+against whole. Neither wins twice. No HTTP advancement.
+More accumulator updates and higher system CPU time in both
+arms. Physical cache effect unresolved. Keep original whole
+groups. Next consider Gate/Up intermediate removal without
+extra launches, check register use and preserve invalid flags.
+
+Idle ordinary torch-tensor-parallelism a75178b443 reward 1,
+354.093308 s, 9 requests 93006 input 89661 reused 3345 read
+in 14.2536 s, 11402 output in 193.4628 s, 6911/8468 accepted.
+
+Retired g0tbmig5 at 4b24299ac0 after source, recipe, ownership
+and product checks (168428475 bytes). Recover from fabb413670.
+Keep 2g78elmy and 7fztcr0e for Gate/Up tests. Ordinary survey
+resumed train-fasttext.
