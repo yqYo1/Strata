@@ -51662,3 +51662,12 @@ division still differs 977 times. First gate/up bf3a336b
 3e42b44a, IEEE and scalar bd388b07, ordinary bd388b06,
 both exp 4004740c. No speed data. Separate sentinel, input,
 activation and Down discrepancies before attribution.
+
+Retired vgy97l_9 at 99178a421c with original source, recipe,
+ownership and 168844505 bytes verified. Repeat 3012, previous
+gates plus full live activation equality for mode 3. Record
+one discrepancy in spare diagnostic words using a single
+atomic owner. Retain reference scalar, gate and up in the
+otherwise unused 2048-float Down scratch per compact row,
+only before Down writes. Flag 2 invalid, 4 Down, sentinel
+bits 3..26. No change to clean mathematical operations.

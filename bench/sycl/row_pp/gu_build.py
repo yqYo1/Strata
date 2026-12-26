@@ -124,12 +124,36 @@ SYCL_ESIMD_FUNCTION inline GuFloat gu_activation(GuFloat g,GuFloat u) {
 """
     wrapper = src[split:src.index("// Build disjoint forward chains", split)]
     wrapper = wrapper.replace("int gate=0,int down=0,int wide=0", "int mode").replace(
-        "void grouped_bytes(", "void gu_bytes(").replace(
+        "void grouped_bytes(", "void gu_bytes(bool audit,int* bad,").replace(
         "byte_product<false,false,gate>", "gu_product<false,false,2,mode>").replace(
         "true,false,down>", "true,false,2>").replace("true,true,wide>", "true,true,1>")
     line = next(x for x in wrapper.splitlines() if "pack<true" in x)
     wrapper = wrapper.replace(line, "    if constexpr(mode==3) "+line.strip().replace(
         "pack<","packed_activation<")+"\n    else "+line.strip())
+    wrapper = wrapper.replace("    if constexpr(mode==3) packed", """
+    if constexpr(mode==3) if(audit) {
+        q.parallel_for(sycl::range<1>(group.padded[group.count]*512),[=](sycl::id<1> id) {
+            int j=id[0]/512, e=group.owner(j);
+            int r=group.offset[e]+j-group.padded[e];
+            if(r>=group.offset[e+1]) return;
+            auto got=panels[j/8].gate[id[0]%4096];
+            auto want=output[512*r+id[0]%512];
+            if(sycl::bit_cast<uint32_t>(got)!=sycl::bit_cast<uint32_t>(want)) {
+                sycl::atomic_ref<int,sycl::memory_order::relaxed,sycl::memory_scope::device,
+                    sycl::access::address_space::global_space> latch(bad[1]);
+                if(!latch.exchange(1)) {
+                    int pos=512*r+id[0]%512;
+                    bad[2]=layer;
+                    bad[3]=pos;
+                    bad[4]=sycl::bit_cast<int>(got);
+                    bad[5]=sycl::bit_cast<int>(want);
+                    bad[6]=sycl::bit_cast<int>(output[512*group.offset[group.count]+pos]);
+                    bad[7]=sycl::bit_cast<int>(output[1024*group.offset[group.count]+pos]);
+                }
+            }
+        });
+    }
+    if constexpr(mode==3) packed""")
     check("x=row_swiglu" not in pack and "int j=id/tasks" in product and
           "gu_product<false,false,2,mode>" in wrapper, "GU source")
     product = activation+pack+product
@@ -196,7 +220,7 @@ SYCL_ESIMD_FUNCTION inline GuFloat gu_activation(GuFloat g,GuFloat u) {
     call = "pp::grouped_bytes<gate,down,wide>(q,s.layer,g,dt,s.device_signs,panels,1088,y,s.bank,"
     replace(call, """if constexpr(gate==2) {
             auto paired=[&]<int mode>() {
-                pp::gu_bytes<mode>(q,s.layer,g,dt,s.device_signs,panels,1088,y,s.bank,
+                pp::gu_bytes<mode>(s.reference!=nullptr,bad,q,s.layer,g,dt,s.device_signs,panels,1088,y,s.bank,
                                    s.scratch,pp::byte_scratch_words);
             };
             if(s.gu==3 && s.reference) {
@@ -239,7 +263,16 @@ SYCL_ESIMD_FUNCTION inline GuFloat gu_activation(GuFloat g,GuFloat u) {
                     std::fprintf(stderr,"GUDIAG %d %d %d %d\\n",seen,ieee,plain,exp);
                 }
                 q.parallel_for(sycl::range<1>(g.padded[count]*512),[=](sycl::id<1> i) {
-                    panels[i[0]/4096].up[i[0]%4096]=std::numeric_limits<float>::quiet_NaN();
+                    int j=i[0]/512, e=g.owner(j),r=g.offset[e]+j-g.padded[e];
+                    auto& panel=panels[j/8];
+                    if(r<g.offset[e+1]) {
+                        int pos=512*r+i[0]%512;
+                        float a=panel.gate[i[0]%4096], b=panel.up[i[0]%4096];
+                        y[pos]=row_swiglu(a,b);
+                        y[pos+512*rows]=a;
+                        y[pos+1024*rows]=b;
+                    }
+                    panel.up[i[0]%4096]=std::numeric_limits<float>::quiet_NaN();
                 });
             }
             if(s.gu==3) paired.template operator()<3>();
@@ -250,6 +283,20 @@ SYCL_ESIMD_FUNCTION inline GuFloat gu_activation(GuFloat g,GuFloat u) {
         } else """+call)
     replace("    int bad=0;", r'''    std::fprintf(stderr,"ROWGU %d %d %lld\n",s.gu,s.planes,s.padded);
     int bad=0;''')
+    replace("bad=allocate<int>(1);","bad=allocate<int>(8);")
+    replace("q.memset(bad,0,4);","q.memset(bad,0,32);")
+    check(text.count("(*bad).store(1)")==3,"flag count")
+    for bit in ("(1<<(3+j%24))","2","4"):
+        text=text.replace("(*bad).store(1)","(*bad).fetch_or("+bit+")",1)
+    read="    s.q.memcpy(&bad,s.bad,4).wait_and_throw();"
+    replace(read,read+"""
+    if(s.reference && s.gu==3) {
+        int d[8];
+        s.q.memcpy(d,s.bad,32).wait_and_throw();
+        std::fprintf(stderr,"GUFLAGS %x %d %d %d %08x %08x %08x %08x\\n",
+                     d[0],d[1],d[2],d[3],d[4],d[5],d[6],d[7]);
+        bad|=d[1];
+    }""")
     return text
 
 

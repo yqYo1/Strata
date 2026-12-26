@@ -739,7 +739,7 @@ def tc_report(log,session):
 def qk_report(log, mask, tail=16380, bcs=None, *, sent=None, gu=GU):
     if GU is not None:
         entries=re.findall(rb"^ROWGU (.*)$",log,re.M)
-        print("GU arithmetic",re.findall(rb"^GU(?:FIRST|DIAG) .+$",log,re.M),flush=True)
+        print("GU arithmetic",re.findall(rb"^GU(?:FIRST|DIAG|FLAGS) .+$",log,re.M),flush=True)
         print("PP sweeps",gu,entries,flush=True)
         check(len(entries)==2, "PP gu windows")
         for line,n in zip(entries,(16384,tail)):
