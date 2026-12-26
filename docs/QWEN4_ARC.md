@@ -53195,3 +53195,51 @@ the requested context against READY and the actual KV configuration,
 defaulting to 1M. Advisor 92 identified coverage gaps. The controller
 verifies imported workload and recipe inputs through live.verify and
 the committed sources independently of the QK trial render.
+
+#### Original-format replay and comparator selection
+
+The single locked cold pair at `69e508734bc57a15cb60d404fcb3522eb7fd7dca`
+passed (exit 0). The recovered BCS2 control at `4ee4f7986a` with
+`1dcd2d2eee5b574fab8dc697526e848ab4a26451853f04a8115df0d271d15071`
+and dual at `c5bf266018` with
+`b68d6aacd69e02aeb5ba5a9d8e37331c42c47c311f8cc9e5608455f60ffa5fb5`
+both used the original overlay. Free MiB 1248 / 1247. Both admitted
+2018 slots, 894 retained and 1124 refilled, with 18,027,282,432 bytes
+submitted and 19,524,485,120 checked in each of two windows.
+The 32769-ID summary used 32764 layer rows and four verify rows.
+The 128 generated IDs matched `e44d41050f9972d447ad548c4aab94026878859cee40218f742f72e70e2b139b`,
+78/151 accepted over 50 decode windows. The six target fields at 32896
+matched BASE_STATE and all 30 GDN fields matched byte for byte
+(`7b331d2a4e203aa960adbe2a973361eb243bdf698b9eab10bcdaa034dd6d481e`).
+This comparison excludes spare index rows and raw logits.
+Both had 51 GPU reports, 2040 ordered placement records, 192 swaps,
+180 cross-layer, 12 batches and 12 checked publications. The controller
+compared the full tuples. SHA256 in order of windows, placements,
+victims, swaps and automatic policy follows.
+
+```
+8ef1301730f6dc165790f6604ff08ca87eeec73cc8ee07f7c49d3d11aa2d025c
+89f0b046d7467c9f6b2605aaf37974d9c1038d35b4aa93bd934ccb77b9e9574e
+e2e84e3539e639f5b522650f269686a93d636e02ad25d70e5c4bfadaad83d3a0
+edf4bef1c3382048c3ebfffe004ae12fca5900a7361d6b3162bdb200c90258ed
+7d2c33f0d44f8d1820f6b0ffde15420695c6a5f3057c1c41727f3842ca1ec73d
+```
+
+Audit-only process samples in control / dual order. Each tuple is wall,
+user, system in microseconds, voluntary and involuntary switches.
+The four phases are PP, refill, gap and TG. Synchronous readbacks
+and instrumentation preclude a speed comparison.
+
+```
+[(146183353, 25086492, 28661457, 317379, 119179), (5, 3, 3, 0, 0), (110, 53, 57, 0, 0), (3077687, 17907728, 6040, 493, 2411)]
+[(86981366, 23771296, 19272823, 129726, 113351), (6, 3, 3, 0, 0), (88, 49, 40, 0, 0), (3371960, 18926851, 35652, 496, 3387)]
+```
+
+Retain dual for native capacity and QK comparisons. Selection applies
+only to the original row dispatcher checks above and mixed component
+checks already recorded. The G25 service reference stays unchanged.
+Before releasing the superseded bridge and observer, run dual_unit.py
+once (300 s, same locked environment, observer and dual both bound
+to the retained directory) to check the complete dual manifest,
+its input revisions and the original-format launch path without the old
+observer directory. Stop on any discrepancy. No worker launch.

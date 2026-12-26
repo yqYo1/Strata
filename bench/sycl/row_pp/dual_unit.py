@@ -55,3 +55,17 @@ def relink(unit,render,prefix,*,options=(),binary="strata"):
     print(command(link[:at]+objects+link[at:],BUILD,environment,900),flush=True)
     check(src.read_text()==render() and sha==digest(obj),"single-unit input drift")
     print(json.dumps(manifest(work)),flush=True)
+
+
+
+if __name__=="__main__":
+    # Check the selected worker in isolation before retiring the old inputs.
+    import fcntl
+    with LOCK.open("r") as lock:
+        fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
+        check(live.context.route.WORK==BASE, "observer must be the selected worker")
+        validate([str(Path(__file__).resolve().relative_to(ROOT))])
+        args,child=live.options(BASE,live.packed.ORIGINAL,False,True)
+        check(args[0]==BASE/"strata" and child["STRATA_ROW_OVERLAY"]==str(live.packed.ORIGINAL),
+              "control launcher")
+        print("selected worker inputs verified",BASE,digest(args[0]),flush=True)
