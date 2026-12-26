@@ -51862,3 +51862,30 @@ Retired _gbaaf39 at d6365fd4db after matching original source,
 recipe, ownership and 169349825 bytes. Restore PP 3 for handoff
 work from 416abd9e1e and 50654367db. Keep 7fztcr0e and
 2g78elmy for QSA comparison. Idle survey resumed video-processing.
+
+#### NVFP4 prefill QSA tile screen
+
+Use the pinned G25 plus our row_int/engine.py and pv_heads
+source (rendered 8cb4f8d1ac0b070bb1c2d6dd0d6a9522dac7ed8174479b127de149fef550d0e3).
+Original local experiment on Niko MIT source. Decision support
+pp-cost-58 (676ab2cc2754b4e654590a68747032f9ae1f6d099d757f84ab777228ee90d164)
+suggests redundant address and load instructions. No external
+implementation or XeStrata. Older 5.98 s attention interval justifies
+testing instruction pressure. Physical DRAM traffic, throughput and
+current BCS2 attention contribution remain unknown. One TU overlay
+on 7fztcr0e and 2g78elmy. Retain until HTTP decision or failed screen.
+
+Keep previous independent-process summary replay settings, BCS2,
+1M, 2018 slots, W16384, TC2048 GDN2 QSA5, auto cache, unchanged TG.
+0 current, 1 share four K row vectors through existing barriers (+512 B
+SLM), 2 coalesce four FAST V loads into one per contiguous quartet,
+3 both. Audit 0123, require finite exact attention vs original after
+poisoning destination, 160 calls, original state and 128 output IDs.
+Time 01233210 without comparison reads, same markers in all arms.
+Stop on errors, mismatches, missing coverage or GPU faults. Both PP
+pairs must improve vs 0, combination also vs each constituent.
+Advance lowest mean eligible A to same long HTTP gate as previous
+series, summary 0AA0 and Japanese A00A, independent cold launches,
+original full IDs, acceptance and traffic checks, PP and client TTFT
+win each pair, mean TG wall no slower per workload. Record process
+CPU and wall separately. Screen only, no automatic adoption.

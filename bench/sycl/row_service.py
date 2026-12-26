@@ -28,6 +28,10 @@ TC_REV = "c9225c204716d326537d8368efab8a0d4dd76d9a"
 TC_PRODUCTS = {"generate.cpp": [1022798, "7dda44e1a4bee6d0bb780fef06c7e34958e95d1bcd53a0c96f76d3a70f8cc571"], "generate.o": [2396848, "d94de7aac33b2f6230b2391f76babf1f1daa75d14ed22c7b64332f730199f374"], "prefill.cpp": [510439, "bdb48aab59e145fea0a9b9b4b7f8ddd7fc0862ce7374f1838ec88d7a17def447"], "prefill.o": [1427352, "48f3a54efde2f89b10f8846b7df1e0cd906babbbc6463a1194ed3e41ea3b7f80"], "strata": [167437664, "e8e6975b1be87e177c8ba0e333594692e4ef657819d60b5ec945888123fe8254"]}
 QK = os.environ.get("STRATA_ROW_QK_TEST")
 BCS = os.environ.get("STRATA_ROW_BCS_DIR")
+QSA = os.environ.get("STRATA_ROW_QSA_ARM")
+QSA_DIR = os.environ.get("STRATA_ROW_QSA_DIR")
+QSA_REV = None
+QSA_PRODUCTS = None
 TAIL = os.environ.get("STRATA_ROW_TAIL_DIR")
 TAIL_MODE = os.environ.get("STRATA_ROW_TG_TAIL")
 GRAPH_MEMORY = os.environ.get("STRATA_ROW_GRAPH_MEMORY")
@@ -141,6 +145,12 @@ def verify():
         check(TEACHER in ("1","prefix","pin","answers","xmx","tc512") and SHORT_BCS and ARENA=="short_dist","teacher scope")
         path=HERE/"row_pp/teacher.py"
         check(git(ROOT,"show",f"{sys.argv[1]}:{path.relative_to(ROOT)}")==path.read_bytes(),path)
+    check((QSA is None)==(QSA_DIR is None),"QSA pair")
+    if QSA is not None:
+        check(QSA_DIR and BCS and QSA_REV and QSA_PRODUCTS and not (TAIL or TC) and
+              ((QSA in ("audit","time") and QK=="1" and ARENA=="replay" and REPLAY_WIDTH=="16384")
+              or (QSA in ("0","1","2","3") and ARENA=="long" and os.environ.get("STRATA_ROW_LONG_BCS")=="2")),
+              "PP tile scope")
     if BCS is not None:
         check(BCS and BRIDGE and BCS_REV and BCS_PRODUCTS and
               ((SHORT_BCS and REPLAY_WIDTH=="16384" and not DENSE and not DET) or
@@ -154,6 +164,14 @@ def verify():
         from row_pp.bcs_build import render as bcs_render
         check(route.manifest(Path(BCS))==BCS_PRODUCTS and
               (Path(BCS)/"sweep.cpp").read_text()==bcs_render(),"BCS manifest")
+        if QSA is not None:
+            git(ROOT,"merge-base","--is-ancestor",QSA_REV,sys.argv[1])
+            path=HERE/"row_pp/qsa_build.py"
+            check(git(ROOT,"show",QSA_REV+":"+str(path.relative_to(ROOT)))==path.read_bytes(),path)
+            from row_pp.qsa_build import render
+            check(route.manifest(Path(QSA_DIR))==QSA_PRODUCTS and
+                  all((Path(QSA_DIR)/p.name).read_text()==src for p,src in render(route).items()),
+                  "QSA manifest")
     if TC is not None:
         check(TC and BCS and "STRATA_ROW_TC_BUILD" not in os.environ and
               (QK=="1" or (ARENA=="long" and os.environ.get("STRATA_ROW_LONG_TC") in ("0","2"))),
@@ -213,7 +231,10 @@ def verify():
 
 def options():
     args, child = context.options(route.WORK, route.CONTEXT)
-    args[0] = (Path(TAIL or TC or BCS or BRIDGE) if BRIDGE else route.WORK) / "strata"
+    check("STRATA_ROW_QSA_TILE" not in child,"unexpected PP tile override")
+    if QSA in ("0","1","2","3"):
+        child["STRATA_ROW_QSA_TILE"]=QSA
+    args[0] = (Path(QSA_DIR or TAIL or TC or BCS or BRIDGE) if BRIDGE else route.WORK) / "strata"
     if TAIL:
         child["STRATA_ROW_TG_TAIL"]=TAIL_MODE
         if TG_SELECT is not None:
@@ -489,7 +510,7 @@ def turn(session, label, ids, limit, resume, stop=None, bridge=False):
     if QK:
         if TC:
             tc_report(log,session)
-        qk_report(log,session.qk,bcs=getattr(session,"bcs",None))
+        qk_report(log,session.qk,bcs=getattr(session,"bcs",None),tile=session.tile)
     owners = [(int(a),int(b)) for a,b in re.findall(rb"^ROWOWNERS (\d+) (\d+)$",log,re.M)]
     plan, = re.findall(rb"^Q4 prefill calls=.* slots=(\d+) capacity=\d+ refilled=(\d+)$",log,re.M)
     tables = re.findall(rb"^Q4 residency checked entries=(\d+) occupied=(\d+)$",log,re.M)
@@ -716,7 +737,13 @@ def tc_report(log,session):
     session.layout=tuple(map(int,loan))+(int(traffic[0]),)
 
 
-def qk_report(log, mask, tail=16380, bcs=None, *, sent=None):
+def qk_report(log, mask, tail=16380, bcs=None, *, sent=None, tile=QSA):
+    if QSA is not None:
+        entries=re.findall(rb"^ROWQSA (\S+) (\d+)$",log,re.M)
+        sizes=[int(n) for _,n in entries]
+        print("QSA tiles",tile,len(entries),sum(sizes),flush=True)
+        check(len(entries)==160 and all(m==tile.encode() for m,_ in entries)
+              and sum(sizes[:80])==163840 and sum(sizes[80:])==10*tail,"QSA coverage")
     if BCS:
         uploads=re.findall(rb"^ROWUPLOAD (\d+) (\d+) (\d+)$",log,re.M)
         actual=[tuple(map(int,r)) for r in uploads]
@@ -741,7 +768,7 @@ def qk_time(session, ids):
     check(not any(tag in log for tag in (b"ROWPLE ",b"STATE_HASH ",b"ROWCOPY ")), "observer")
     if TC:
         tc_report(log,session)
-    qk_report(log,session.qk,bcs=getattr(session,"bcs",None))
+    qk_report(log,session.qk,bcs=getattr(session,"bcs",None),tile=session.tile)
     plan,=re.findall(rb"^Q4 prefill calls=.* slots=(\d+) capacity=\d+ refilled=(\d+)$",log,re.M)
     owners=re.findall(rb"^ROWOWNERS (\d+) (\d+)$",log,re.M)
     spans=re.findall(rb"^ROWPPARENA (\d+) (\d+) (\d+)$",log,re.M)
@@ -1144,6 +1171,11 @@ def deep_replay(paths,baseline):
 
 
 def run():
+    if "STRATA_ROW_QSA_BUILD" in os.environ:
+        check(ARENA=="replay" and REPLAY_WIDTH=="16384" and BCS and
+              not (QK or QSA_DIR or TC or TAIL), "QSA build scope")
+        from row_pp import qsa_build
+        return qsa_build.build(sys.modules[__name__])
     if "STRATA_ROW_TAIL_BUILD" in os.environ:
         check(os.environ["STRATA_ROW_TAIL_BUILD"]=="1" and ARENA=="replay" and
               REPLAY_WIDTH=="16384" and BCS and not QK and not TC and
@@ -1191,6 +1223,8 @@ def run():
         if BCS:
             arms=[phase+mode+"5" for phase,modes in (("audit","012"),("time","012210"))
                   for mode in modes]
+        if QSA is not None:
+            arms=[QSA+m+"25" for m in ("0123" if QSA=="audit" else "01233210")]
         if TC:
             arms=["audit"+a+"25" for a in "012"]+["time"+a+"25" for a in "012210"]
             layouts={}
@@ -1212,6 +1246,10 @@ def run():
             check(hashlib.sha256(",".join(map(str,out)).encode()).hexdigest()==
                   "e44d41050f9972d447ad548c4aab94026878859cee40218f742f72e70e2b139b","initial IDs")
             if arm.startswith("audit"):
+                if QSA:
+                    check(b" ".join(state[0])==(
+                        b"6f122b8c1a897d4b dabdf1d8af8f8734 54ae5c1ddad0dbee "
+                        b"2b74bc8d49f2bb33 77caa0664e514017 14520,4716"),"original tile state")
                 if expected is None:
                     expected=state
                 check(state==expected,"QK state")
@@ -1444,6 +1482,9 @@ def exercise(paths, baseline, initial, root, fingerprint=None,screen=None,bridge
             child["STRATA_ROW_PP_BCS"]=str(short_upload)
     if QK:
         check(child["STRATA_QWEN4_PREFILL_QSA"]=="4","original QSA")
+        if QSA:
+            child["STRATA_ROW_QSA_TILE"]=screen[-3]+("a" if QSA=="audit" else "")
+            check(child.get("STRATA_ROW_PLANES")=="7","base planes")
         if BCS:
             check(screen[-2] in "012" and screen[-1]=="5" and
                   not any(k in child for k in ("STRATA_ROW_UPLOAD","STRATA_ROW_FIRST","STRATA_ROW_PP_BCS")),
@@ -1525,6 +1566,7 @@ def exercise(paths, baseline, initial, root, fingerprint=None,screen=None,bridge
                 check(("STRATA_QWEN4_PREFILL_GDN="+screen[-1]).encode() in env,"GDN selection")
             if QK:
                 session.qk=int(screen[-1])
+                session.tile=child.get("STRATA_ROW_QSA_TILE")
                 if TC:
                     session.tc=screen[-3]
                     session.audit=screen.startswith("audit")
