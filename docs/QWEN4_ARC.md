@@ -52122,3 +52122,30 @@ Retired 0a3377wi under the idle measurement lock, 13 files
 source contents, dependency manifests and original recipe against
 the pushed build and runner. No active users or further comparison.
 Restored the previous selector and controller. Both base builds remain.
+
+#### Ordinary Unbound Q4_K_M idle survey, closed queue
+
+[Task results](terminal-bench-unbound-q4km.csv) retain one row per
+manifest entry for coverage review and future matched comparisons.
+Harbor/Pi, rootless Podman, independent servers, automatic cache,
+1M context, no server output cap. The fixed three-task row-v1
+coding workload is separate. Reporter 5eba6f8fcc on the survey
+ending at a75178b443c58607c5f473085afad8e121cf6212.
+Of 89 entries, 12 excluded and 3 unscored (qemu-alpine-ssh setup,
+query-optimize and torch-pipeline-parallelism verifier timeouts).
+41/74 scored tasks succeeded, not an official suite score.
+Seven scored tasks lack complete performance data including one
+success. Missing metrics are blank. The path-tracing partial
+receipt was interrupted at agent timeout. 19 other agent timeouts
+have full inference counters.
+
+67 measured tasks, 1639 requests, 60488796/61900216 input tokens
+reused (97.72%). New input 1411420 in 5121941.2 ms (275.56 tok/s),
+2547549 output in 38112772.7 ms (66.84 tok/s), 1720688/2000675
+accepted (86.01%). Ratios of sums, seconds cover the Harbor trial.
+Short incremental reads dominate request count. Mixed route records
+(35 ordinary-grouped-2048, one ordinary-2048, 31 unspecified).
+Do not use these figures for a single-setting speed comparison.
+All measured CSV counters checked against their receipts, reporter
+tests passed. Retain idle inputs for verification of the seven partial
+and three unscored tasks at the next survey review.
