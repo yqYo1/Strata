@@ -53322,3 +53322,215 @@ verified the same three files (171411523 B). The second removed
 /tmp/strata-row-extent-zx_6_aol and absence was verified. The
 surviving public inputs are G25 and /tmp/strata-row-dual-o_bcso90.
 No qualified production default changed.
+
+
+#### Public context room for serial dual-format Qwen4
+
+The physical test uses a private entrypoint. Extend the **public**
+serial worker and HTTP front end to the actual context bound. Keep
+eight slots in reserve by default. Advertise zero reserved slots on
+READY only for the single-card row DF2 serial worker with budget
+flags 3 and none of the incompatible options named in capacity_build.
+Reject n + max_new above M without growing or resetting a session.
+At generation start p = n - 1. Each round checks p + T <= M.
+The existing output bound T <= max_new - emitted implies p + T <=
+n - 1 + max_new <= M - 1. Apply that bound and a defensive position
+limit together before attention or cache updates. No new target ops,
+draft format, weights, KV allocations or vocabulary policy. Preserve
+the fallback on the other routes. This work covers server admission.
+It does not extend the untested routes. Static advice 95 and the
+source audit motivated the narrow gate.
+
+PP selection stays independent of TG. Keep W <= 8192 on reads ending
+above 65536, or when existing checkpoint offsets would fall between
+wide windows. Otherwise cap the existing plan at W=16384. An existing
+larger loan must satisfy the new cap before reuse. No environment
+mutation. Retain the 8192 control in the same binary. Compare the
+PP decision on its own before attributing any throughput effect.
+The narrow and wide lengths come from the earlier cancellation,
+long-QSA and 32K cache-on observations. The 65536 boundary remains
+a hypothesis. It is not a universal performance threshold.
+
+1. Use room_test.py (900 s outer timeout) for G25 plus the existing
+   09 output budget patch and new 10 context patch, pinned Python
+   and dependencies. Run the thinking, maximum-token, forced-tool
+   and fitting suites offline. Require default-8 and explicit-0
+   behavior including 9/8/7/1/0 remaining for Chat, Responses and
+   Anthropic. Pin the resulting three source hashes before HTTP.
+2. With those passing, relink one generated generator TU for the
+   public path via capacity_build.py under the same identity checks,
+   lock, build flags, dual comparator and environment as extent_build
+   except for removal of the private macro. Use 2100 s outer timeout.
+   The separate G25 fallback and dual source/object set remain the
+   reference and link inputs. Only one additional build may be kept
+   for the public tests. Require zero exit, manifest and source
+   comparison before any use. Preserve failures and stop at the first
+   unmet requirement. No timing claims in these gates.
+
+At `43131dc02b8df3c52ee4423d2af48984f098ec98` all 70 offline tests
+passed in 35.591 s. In order, the service, base module and test
+source hashes are
+cff0b7fa9e0fd315dd97b7278d662d2c29bf92c9b381d3d1ea03cf5186078da9
+bedaf8f45825f531cfb355e930bc4df7a55ff0ac4510f6f8d013e351f147e5a2
+8c8ea10dd9f48652734d22293edc8b8e71c5328b825ec7e68758912a9d86e811
+The public rebuild at that same commit passed and the three-file
+manifest matches /tmp/strata-row-capacity-v_oqf1bn. The executable
+is 167962520 B, SHA256
+1b9bb2cd251d41731369be09141e23f9b8622101439170d15916f29030a998bb.
+The generated swap type produced an uninitialized-field warning
+on vector default construction. The only resize shrinks the vector
+when size exceeds the nonnegative limit. Both push sites supply the
+layer, grouped swaps also supply the victim layer explicitly. No
+default append executes in this policy. Keep the immutable build
+for the following checks. Its generator and executable retire or
+become the retained comparator after these tests.
+
+#### Public context checks on the capacity build
+
+This is a readiness trial. There is no speed gate here. Use
+`bench/sycl/row_pp/dual_http.py`, its committed worker and patched
+server hashes, the same host and runtime controls as the physical
+trials above, and the explicit STRATA_ROW_CAPACITY directory. Keep
+the 1984 budget and cache 2 for both layouts. Check the worker
+process, applied arguments and variables, file identities, cache
+admission, residency-dependent submitted and retained byte totals,
+macro counts, owner capacity, BCS2, plane 7, QSA5 and process CPU
+coverage. Reserve at least 62 GiB of free host memory and 512 MiB
+of device headroom at worker start. Keep request and native logs
+temporary, bounded at 64 MiB. Use new loopback servers with private
+authentication and no external network. Advice 94 informed dynamic
+layout checks. The compact server observer is shared with the
+existing HTTP client.
+
+1. STRATA_ROW_PUBLIC_CASE=smoke, 3720 s outer timeout. Start with
+   32768 on the mixed overlay, two native workers with W8192.
+   Recover the physical pilot and its 30 GDN checks, reject GEN 9
+   for 32760 IDs and process GEN 8 without losing the 32751-prefix
+   checkpoint. Compare live vs fresh RESTORE by all IDs and committed
+   state. Measure the missing DFlash2 history explicitly. A fresh
+   process has no saved tap ring. Require 2038 missing rows only on
+   that path, zero missing on the live path. The proposal sequences
+   are diagnostic. Then run one 1M HTTP session per layout, mixed
+   then original, four Chat requests with automatic cache reuse.
+   Check no total output cap, explicit zero over a positive value,
+   reasoning and answer budgets 8/8 and 12/8, explicit unlimited
+   component caps, 24-token total cap and 262144/131072 defaults.
+2. Only after smoke passes, STRATA_ROW_PUBLIC_CASE=deep, 42120 s
+   outer timeout. Use the same 1M HTTP sessions in the same order
+   but new processes and caches. Require HTTP 400 on a 1048576-ID
+   prompt with no output room. Require 1048575 input IDs, one output,
+   max_tokens zero and both internal caps disabled. Repeat the same
+   request in that server, reusing all but at most 32 IDs. Require
+   identical messages. Verify 128 windows capped at 8192 on the
+   first request and no layer-major call on the second. Use the
+   16384 configured PP maximum in both HTTP trials.
+
+Stop at the first failed assertion, safety check, process or device
+error. Keep the failed case and commit any changed plan before retry.
+Record timing only to identify executed phases. Real workload timing,
+long reasoning and quality remain separate.
+
+#### Full-room server results
+
+Native source 43131dc02b8df3c52ee4423d2af48984f098ec98, controller
+819a48758c72f98e25f2f050e75d525793c23d3a. The serial relink in
+/tmp/strata-row-capacity-v_oqf1bn produced strata
+167962520 bytes, SHA256
+1b9bb2cd251d41731369be09141e23f9b8622101439170d15916f29030a998bb.
+The other products and the three server hashes are pinned in dual_http.py.
+This uses the G25 fallback link inputs and the audited dual object set.
+The compiler still diagnoses a possibly uninitialized Swap::layer
+during vector growth. Both candidate producers initialize it and the
+resize site only shrinks. The patched offline runner passed 70 server
+tests in 35.591 s. This only covers the patched server and handshake.
+
+The native 32768 pilot completed on row-lut-v1. After processing
+32750 PP rows and one output the saved prefix had a 363130196-byte
+snapshot with SHA256
+09f9df3ae9aac6f47031f38f8e9b3c61a30ae8da7337b542ea75fa12dc98569b.
+Both the live process and a fresh one after RESTORE rejected a request
+for nine outputs from 32760 input IDs. Both then reused 32751 and
+generated the remaining eight, IDs 19 17 21 25 279 4560 579 1765.
+The last consumed input was at 32766 and the final sampled ID fills
+the request. The earlier physical FILL exercises the last KV slot.
+The state checks matched, including the 30-layer GDN digest
+2f69ff046942302c8612f39121841490f37114ddf2c5aa00329752a2b29936bf
+and full pooled digest 2357ec2f0010d1f2. The drafter reported
+0 rebuilt and 0 missing rows live versus 0 rebuilt and 2038
+missing after restart. Four windows (widths 1,2,3,2) became five
+(1,2,3,2,1). This supports checking an optional DF2 history extension.
+A cold restart did not rebuild those missing rows.
+
+Each HTTP smoke test had four turns and six native passes. The first
+4576 rows used a 2048 subchunk and one loan. The next three turns
+reused 4576, 4609 and 4647 IDs of 4613, 4651 and 4662. Initial
+input was 4580 and reuse zero. With total cap zero the first two
+initial GEN limits were 1043996 and 1043963. Both enforced 8/8
+and 12/8 with a second pass. The two 24-token requests used
+unlimited component caps then the server defaults. In each layout
+the four output counts were 18, 22, 24, 24 with 8, 12, 24, 24
+reasoning tokens. Forced limits are intentional here.
+
+    layout    slots free_MiB kept lent submitted_B  accepted/offered by turn
+    row-lut    2048     1254 1191  857 17628725248  14/23 14/15 12/17 12/18
+    row-v1     2018     1258 1173  845 17882243072  14/20 14/15 11/18 10/17
+
+Process counters by native pass in microseconds, PP inclusive of
+refill. CPU includes user and system time on all threads and
+includes spin. Per-thread accounting can post CPU time across a
+boundary, so sub-millisecond gaps cannot resolve instantaneous load.
+The initial PP used 1.03 cores on average and TG
+across all six passes used 5.85 and 5.86. These are readiness
+diagnostics. They cannot establish an arithmetic or memory ceiling.
+
+    layout pass   PP_wall  PP_CPU  gap_wall gap_CPU TG_wall TG_CPU
+    row-lut   1 4864672 5005353      41      41  306431 1724143
+    row-lut   2  215243 1051634      32      32  213669 1212097
+    row-lut   3  467047 2420196      70      45  176731 1049177
+    row-lut   4   52378  230268      43      42  160596  953110
+    row-lut   5  509005 2707054      19      19  468658 2782364
+    row-lut   6  229941 1107027      27      27  428275 2537902
+    row-v1    1 4941801 5092264      49    5048  268569 1507744
+    row-v1    2  205083 1006799      34      35  236142 1397791
+    row-v1    3  516217 2687547      29      29  192966 1129871
+    row-v1    4   33346  194682      32      33  165142  980467
+    row-v1    5  491734 2628362      20      21  482657 2869365
+    row-v1    6  240057 1136789      43      30  479768 2805238
+
+The separate HTTP edge comparison completed on both layouts. Each
+rejected a 1048576-token prompt with HTTP 400. Both then generated
+one token with 1048575 input tokens, max_tokens zero and no component
+cap. Repeating the same request in the same worker produced the same
+message on each layout, with automatic prefix writes. The two layouts
+had independent workers. Of 1048571 layer rows in the first request,
+127 full macro windows each used 8192, followed by 8187. The four
+other input IDs are outside the layer-major count. Repeats ran no
+layer-major sweep. Cache residency was 20480 KV cells. All 128
+windows used 40-layer BCS2 and QSA5. Submitted expert bytes are
+logical transfers. Durations below are microseconds, CPU sums
+user and system time and PP includes refill. One generated token
+checks admission only. These first-use and warm trials establish capacity.
+Timing comparisons require matched workloads.
+
+    layout slots expert_bytes free_MiB sent warm_reused warm_read cold_PP PP_CPU TG TG_CPU warm_PP PP_CPU TG TG_CPU
+    row-lut 2048 19256049664 1258 2261820899328 1048571 4 1374505406 1354940564 58881 332342 81832 383896 35949 214843
+    row-v1 2018 19524485120 1261 2294388621312 1048571 4 1379196954 1364554290 53625 308398 90368 401641 39565 236026
+
+    layout first loan bytes runs peak extra_bytes bytes_per_sweep
+    row-lut 1104 944 1767276544 760 19 494964736 17670475776
+    row-v1 1088 930 1767780352 760 19 479096832 17924911104
+
+    layout cold_gap_wall cold_gap_CPU warm_gap_wall warm_gap_CPU
+    row-lut 2890 17897 3215 18232
+    row-v1 3407 18401 3361 18305
+
+The active candidate passes the serial capacity and budget checks.
+The existing G25 fallback is unchanged. Keep the capacity worker
+for the matched workload screen, and dual source and object inputs
+for worker verification and the independent PP relink. Revisit
+the dual executable after the workload screen once its verifier
+can check link objects separately. The isolated native and HTTP
+runs do not promote the model, API defaults or any kernel. The
+mixed file still needs quality checks on additional text. Resolve
+the measured cold DF2 context gap separately from target-state
+restoration.

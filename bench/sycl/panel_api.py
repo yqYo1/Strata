@@ -34,7 +34,13 @@ def metrics(key):
 
 def cpu_seconds(server):
     children = Path(f"/proc/{server.pid}/task").glob("*/children")
-    ids = {pid for path in children for pid in path.read_text().split()}
+    ids = set()
+    for path in children:
+        try:
+            ids.update(path.read_text().split())
+        except FileNotFoundError:
+            # Short-lived HTTP threads can exit between enumeration and read.
+            continue
     samples = {}
     for pid in ids:
         stat = Path(f"/proc/{pid}/stat")
@@ -84,6 +90,18 @@ def long_requests(cfg, child):
                 "engine fault")
 
 
+def stall_lines(fd, end):
+    tail = os.pread(fd, 65536, max(0, end-65536)).splitlines()
+    starts = [i for i,line in enumerate(tail) if line.startswith(b"strata serve: stall report (engine ")]
+    if not starts:
+        return
+    for line in tail[starts[-1]:starts[-1]+24]:
+        if line.startswith((b"strata serve: stall report", b"  expert pool",
+                            b"  verify window", b"  threads waiting on the disk",
+                            b"  memory:", b"  2 s later:")):
+            yield line[:512].decode("utf-8","replace")
+
+
 @contextlib.contextmanager
 def panel(key, suite, *, idle=False):
     sys.path.insert(0, str(ROOT / "bench/sycl/row_int"))
@@ -119,10 +137,18 @@ def panel(key, suite, *, idle=False):
         cmd = [py, "-B", SOURCE / "engine/sycl/serve/server_intel.py", "--engine", "strata",
                "--config", config, "--host", "127.0.0.1", "--port", str(PORT), "--offline"]
         if idle:
-            child["STRATA_ROPE_TABLE"] = "1"
+            # Isolate ordinary chunked PP from the cached layer-major stalls.
+            child.update(STRATA_ROPE_TABLE="1", STRATA_QWEN4_LAYER_MAJOR="0",
+                         STRATA_PF_XMX="1", STRATA_PF_XMX_GU_MAX="2049", STRATA_PREFILL_STREAM_ALL="0",
+                         STRATA_SYCL_BMG_EXPERT_WINDOW="0", STRATA_QWEN4_PREFILL_REPORT="1")
             child["SURVEY_LIMITS"] = os.environ["SURVEY_LIMITS"]
             cmd[2:2] = [ROOT / "bench/sycl/terminal_idle.py", "server"]
         with tempfile.TemporaryFile() as log:
+            if idle:
+                # The worker separately opens /dev/stderr for append. Keep
+                # the server's writes from overwriting the worker's report.
+                flags = fcntl.fcntl(log, fcntl.F_GETFL)
+                fcntl.fcntl(log, fcntl.F_SETFL, flags | os.O_APPEND)
             server = sp.Popen(cmd, cwd=SOURCE / "terminal", env=child, stdout=log,
                               stderr=sp.STDOUT, start_new_session=True)
             try:
@@ -134,9 +160,15 @@ def panel(key, suite, *, idle=False):
                         break
                     except OSError:
                         time.sleep(1)
+                if idle:
+                    server.route_fd = log.fileno()
                 yield server
             except Exception:
-                print(os.pread(log.fileno(), 2000, max(0, log.tell()-2000)), flush=True)
+                end = os.fstat(log.fileno()).st_size
+                if idle:
+                    for line in stall_lines(log.fileno(), end):
+                        print(line, flush=True)
+                print(os.pread(log.fileno(), 2000, max(0, end-2000)), flush=True)
                 raise
             finally:
                 if server.poll() is None:
