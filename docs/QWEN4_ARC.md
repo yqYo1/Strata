@@ -52546,3 +52546,56 @@ unknown. No retained executable. Recover TG harness from f258a326a3 for
 comparison with the mixed dispatcher after independent PP screening.
 Before adoption verify Japanese quality independently, slot bounds at
 layers 15/16 and 31/32, and cache-enabled full-model operation.
+
+#### Independent PP mixed projections
+
+Compare row-v1 byte_product<false,false,2> expansion and two-plane
+product to compact gate, up, both in the same mask orders as the TG
+probe. Reducing two planes to one signed byte removes half the DPAS
+instructions per affected role and 512 KiB scratch writes per projection.
+Retain the 64 MiB scratch capacity for tagged layers. Own implementation
+based on the row PP header, advisor #64 layout risks, no external code.
+Use run_pp.py with the same pinned environment, lock, guard and failure
+rules. Seeded fixtures shared with TG, 16 experts each with 31/127/511
+rows, one extra active test lane per expert to exercise padded writes.
+Rotate four inputs and check all outputs including padding on banks
+0 and 7 vs int64 and ordered scales. No routing, pack or Down. Include
+expansion every submission, 16 warm launches, 512/256/128 repetitions
+respectively per sample across eight banks. First parity, then both
+independent orders. Within each order require lower mean wall at 127
+and 511 vs control and no >2% regression at 31. Both must satisfy these
+criteria against singles as well. Record process CPU separately.
+A win only supports PP follow-up. No TG path or model adoption.
+
+Passed all 12 scalar comparisons on both banks. All three PP changes
+pass the component timing gate. Both roles win vs either single at
+each shape and order. Compared to tagged, both reduces elapsed time
+by 27.5/27.9%, 21.0/21.4% and 13.0/12.9% respectively. At 511 rows
+the mean absolute saving is about 106 us per group (16 experts).
+This includes expansion. It cannot attribute the gain to DPAS alone.
+Below are order, mask and 31/127/511 wall/process CPU us per group.
+
+36e6bbd7b40f913fc29ff9d0a3a1031012e7e4d0 (441896, '01ef6967ea4467ed04bad767ce77636c8cac1b0983a90a5f350d2f1c98f72782')
+
+    0 0 390.881/383.951 458.671/452.102 813.129/809.039
+    0 1 344.698/340.488 417.142/412.746 762.703/759.070
+    0 2 343.859/340.266 415.573/412.090 760.535/756.031
+    0 3 283.574/278.564 360.176/350.277 706.403/703.156
+    0 3 283.083/279.793 364.633/361.305 706.341/702.953
+    0 2 343.804/339.281 415.821/412.293 758.876/755.547
+    0 1 345.144/341.176 417.231/413.938 760.495/757.156
+    0 0 390.731/387.262 458.497/455.230 811.618/806.477
+    1 3 283.011/277.912 360.493/352.926 708.730/705.406
+    1 2 345.624/341.572 416.183/412.285 757.155/751.852
+    1 1 344.319/340.520 416.724/412.273 759.404/755.516
+    1 0 394.061/390.055 458.635/455.074 812.793/809.492
+    1 0 390.670/384.924 458.728/454.391 812.930/775.867
+    1 1 344.100/340.283 416.756/412.176 760.112/756.195
+    1 2 344.750/339.615 416.458/412.465 757.484/754.070
+    1 3 283.052/278.260 360.295/356.777 706.786/704.492
+
+No executable retained. Recover probe at 36e6bbd7b4. The same four
+synthetic inputs repeat, so arbitrary token gathers and real row
+distributions remain untested. Next check mixed strides, real packed
+codes and domain quality before any model speed trial. No change
+to the serving defaults or the measured model reference.
