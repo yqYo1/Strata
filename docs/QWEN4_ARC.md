@@ -54310,3 +54310,15 @@ the capacity worker and linking PP/TG experiments. Rebuild the
 old executable from the original recipe for any future legacy
 replay. STRATA_ROW_LINK_OBJECTS=1 explicitly checks the smaller
 set and prevents a standalone run on the retired binary.
+
+All 48 Harbor trees or log paths above are gone. The dual link
+set was revalidated before and after removing the two superseded
+products. The 17 remaining products total 7515329 B. Keep the
+G25 fallback and capacity worker for the outstanding PP and
+cross-phase controls. Historical advisor input
+.aget-notes/resave-96-extent.py, 13960 B, SHA256
+23f4c4b7f205912aeaa7e872f8506b78d69f92833f66b5269fbb3b8392e33179,
+was verified against 59a2ab7d72 and retired after review.
+A speculative rejected row can legitimately leave extra index
+data, so re-save equality remains a single-step check. No new
+claim for arbitrary speculative snapshots.
