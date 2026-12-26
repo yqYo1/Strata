@@ -51498,3 +51498,28 @@ recipe, three products (168400657 bytes) and ownership. Keep
 arena 7fztcr0e and BCS 2g78elmy for the Down output comparison.
 Recover grid candidate from 451548d4be. Idle queue resumed
 torch-tensor-parallelism at a75178b443.
+
+### Prefill Down output lifetime
+
+Keep the 8 by 1 traversal and 32 by 16 product. Test reducing
+the reuse distance for FP32 Down rows before ordered accumulation.
+One 16K window addresses 80 GiB of logical output writes and
+reads over 40 layers. Cache hits and physical traffic unknown.
+Extra launches, weight reads and repeated accumulator updates
+may cost more than the saving. Track the number of chains and
+submissions during audits. Local code from the owned header and
+BCS recipe, hypothesis from static panel-55 (7b590a6a7daaaa45b41b8d42f669e8f30cfeccd50d0931de283783989152a115).
+No change to TG, cache, packing or
+placement. Down indexing and local chain offsets must change
+together to reuse the same scratch base.
+
+Build slice_build.py on the same G25 dependencies as 451548d4be.
+0 whole group, 1 and 2 split at 512 and 1024 padded rows.
+Before GPU audit verify cut coverage on uneven expert sizes.
+Separate cold processes, same 1M BCS2 QK replay as 451548d4be.
+Planes 8 audit 012 with exact direct FP32 output per compact row,
+identical state, IDs, GDN, padding and uploads. Stop on error.
+Planes 7 timing 012210. Require faster PP in both pairs vs 0.
+Advance lowest mean qualifying time (tie smaller arm) to long
+HTTP summary 0AA0 and Japanese A00A under the same criteria as
+a3c408e36c including PP, TTFT and TG. Diagnostic only.
