@@ -187,6 +187,26 @@ def rank_report(data):
           before,recaptured,other,len(used),pool,requested,scan_bytes,flush=True)
 
 
+def observe_requests(entry, *, coding=False, tokens=False):
+    """Record only the effective limits and the shape of each native pass."""
+    code=entry.read_text()
+    if coding:
+        import row_coding
+        code=row_coding.instrument(code,check)
+    anchor='            _debug_req("openai", req, messages, tools, max_new, thinking, len(ids))'
+    check(code.count(anchor)==1,"OpenAI observer")
+    marker='            print("ROWLIMIT",len(ids),int(thinking),max_new,svc.reasoning_budget(req),svc.answer_budget(req),flush=True)'
+    code=code.replace(anchor,marker+"\n"+anchor)
+    wire='        line = f"{head} {'
+    check(code.count("\n"+wire)==1,"native observer")
+    emit='        print("ROWGEN",*head.split()[:2],len(ids),flush=True)'
+    if tokens:
+        token='                    t = int(line[2:])\n                    if want_lp:'
+        check(code.count(token)==1,"token observer")
+        code=code.replace(token,token.replace("if want_lp:",'print("ROWID",t,flush=True)\n                    if want_lp:'))
+    entry.write_text(code.replace("\n"+wire,"\n"+emit+"\n"+wire))
+
+
 def setup(tmp, key):
     terminal = tmp/"terminal"
     shutil.copytree(SOURCE/"terminal/serve",terminal/"serve")
@@ -239,22 +259,7 @@ def setup(tmp, key):
             child.update(STRATA_QWEN4_PREFILL_QSA=QK_MASK,STRATA_QWEN4_QSA_REPORT="1")
         entry=terminal/"serve/server.py"
         check(digest(entry)=="5e915425547309b526de60e8bf0f77e40c53f8907c68328ba51c0e0aeec01c0a","patched service")
-        anchor='            _debug_req("openai", req, messages, tools, max_new, thinking, len(ids))'
-        code=entry.read_text()
-        if CODING:
-            import row_coding
-            code=row_coding.instrument(code,check)
-        check(code.count(anchor)==1,"OpenAI observer")
-        marker='            print("ROWLIMIT",len(ids),int(thinking),max_new,svc.reasoning_budget(req),svc.answer_budget(req),flush=True)'
-        code=code.replace(anchor,marker+"\n"+anchor)
-        wire='        line = f"{head} {'
-        check(code.count("\n"+wire)==1,"native observer")
-        emit='        print("ROWGEN",*head.split()[:2],len(ids),flush=True)'
-        if TAIL_TRACE=="1":
-            token='                    t = int(line[2:])\n                    if want_lp:'
-            check(code.count(token)==1,"token observer")
-            code=code.replace(token,token.replace("if want_lp:",'print("ROWID",t,flush=True)\n                    if want_lp:'))
-        entry.write_text(code.replace("\n"+wire,"\n"+emit+"\n"+wire))
+        observe_requests(entry,coding=CODING,tokens=TAIL_TRACE=="1")
     for name in ("STRATA_ROW_MIXED_AUDIT","STRATA_ROW_CHECK_COPY","STRATA_QWEN4_RES_CHECK",
                  "STRATA_ROW_CHECK_POLICY","STRATA_QWEN4_DECODE_ROUTES","STRATA_STATE_HASH",
                  "STRATA_STATE_HASH_GDN","STRATA_TRACE","STRATA_QWEN4_DECODE_WINDOWS",
@@ -351,7 +356,7 @@ def chat(proc, key, pid, model):
                          dict(role="user",content="Continue in twenty detailed sentences.")])
 
 
-def edge(proc,key,pid,model):
+def edge(proc,key,pid,model,*,reserve=8):
     """Use the public tokenizer and require the worker's usage to agree."""
     def post(body,count=False):
         path="/v1/chat/completions"+("/count_tokens" if count else "")
@@ -376,7 +381,8 @@ def edge(proc,key,pid,model):
             check(0<=padding<=size,"token padding")
         raise RuntimeError("unable to reach exact prompt length")
 
-    end=route.CONTEXT-8
+    check(reserve in (0,8),"declared worker margin")
+    end=route.CONTEXT-reserve
     full=exact(end)
     try:
         post(full)

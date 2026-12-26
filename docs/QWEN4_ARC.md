@@ -53486,3 +53486,66 @@ a hypothesis. It is not a universal performance threshold.
    for the public tests. Require zero exit, manifest and source
    comparison before any use. Preserve failures and stop at the first
    unmet requirement. No timing claims in these gates.
+
+At `43131dc02b8df3c52ee4423d2af48984f098ec98` all 70 offline tests
+passed in 35.591 s. In order, the service, base module and test
+source hashes are
+cff0b7fa9e0fd315dd97b7278d662d2c29bf92c9b381d3d1ea03cf5186078da9
+bedaf8f45825f531cfb355e930bc4df7a55ff0ac4510f6f8d013e351f147e5a2
+8c8ea10dd9f48652734d22293edc8b8e71c5328b825ec7e68758912a9d86e811
+The public rebuild at that same commit passed and the three-file
+manifest matches /tmp/strata-row-capacity-v_oqf1bn. The executable
+is 167962520 B, SHA256
+1b9bb2cd251d41731369be09141e23f9b8622101439170d15916f29030a998bb.
+The generated swap type produced an uninitialized-field warning
+on vector default construction. The only resize shrinks the vector
+when size exceeds the nonnegative limit. Both push sites supply the
+layer, grouped swaps also supply the victim layer explicitly. No
+default append executes in this policy. Keep the immutable build
+for the following checks. Its generator and executable retire or
+become the retained comparator after these tests.
+
+#### Public context checks on the capacity build
+
+This is a readiness trial. There is no speed gate here. Use
+`bench/sycl/row_pp/dual_http.py`, its committed worker and patched
+server hashes, the same host and runtime controls as the physical
+trials above, and the explicit STRATA_ROW_CAPACITY directory. Keep
+the 1984 budget and cache 2 for both layouts. Check the worker
+process, applied arguments and variables, file identities, cache
+admission, residency-dependent submitted and retained byte totals,
+macro counts, owner capacity, BCS2, plane 7, QSA5 and process CPU
+coverage. Reserve at least 62 GiB of free host memory and 512 MiB
+of device headroom at worker start. Keep request and native logs
+temporary, bounded at 64 MiB. Use new loopback servers with private
+authentication and no external network. Advice 94 informed dynamic
+layout checks. The compact server observer is shared with the
+existing HTTP client.
+
+1. STRATA_ROW_PUBLIC_CASE=smoke, 3720 s outer timeout. Start with
+   32768 on the mixed overlay, two native workers with W8192.
+   Recover the physical pilot and its 30 GDN checks, reject GEN 9
+   for 32760 IDs and process GEN 8 without losing the 32751-prefix
+   checkpoint. Compare live vs fresh RESTORE by all IDs and committed
+   state. Measure the missing DFlash2 history explicitly. A fresh
+   process has no saved tap ring. Require 2038 missing rows only on
+   that path, zero missing on the live path. The proposal sequences
+   are diagnostic. Then run one 1M HTTP session per layout, mixed
+   then original, four Chat requests with automatic cache reuse.
+   Check no total output cap, explicit zero over a positive value,
+   reasoning and answer budgets 8/8 and 12/8, explicit unlimited
+   component caps, 24-token total cap and 262144/131072 defaults.
+2. Only after smoke passes, STRATA_ROW_PUBLIC_CASE=deep, 42120 s
+   outer timeout. Use the same 1M HTTP sessions in the same order
+   but new processes and caches. Require HTTP 400 on a 1048576-ID
+   prompt with no output room. Require 1048575 input IDs, one output,
+   max_tokens zero and both internal caps disabled. Repeat the same
+   request in that server, reusing all but at most 32 IDs. Require
+   identical messages. Verify 128 windows capped at 8192 on the
+   first request and no layer-major call on the second. Use the
+   16384 configured PP maximum in both HTTP trials.
+
+Stop at the first failed assertion, safety check, process or device
+error. Keep the failed case and commit any changed plan before retry.
+Record timing only to identify executed phases. Real workload timing,
+long reasoning and quality remain separate.
