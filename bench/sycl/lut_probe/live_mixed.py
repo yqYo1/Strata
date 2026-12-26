@@ -199,7 +199,9 @@ def decode(profile, log, lines, ids, fraction, proof, logits):
 
 
 @contextmanager
-def worker(args,child,fds=()):
+def worker(args,child,fds=(),*,size=CONTEXT):
+    check(size in (32768,262144,CONTEXT) and
+          int(args[args.index("--max-context")+1])==size,"expected live context")
     available=int(re.search(r"MemAvailable:\s+(\d+)",Path("/proc/meminfo").read_text())[1])
     check(available>=62*1024**2,"RAM")
     with tempfile.TemporaryFile() as log:
@@ -209,9 +211,9 @@ def worker(args,child,fds=()):
             session=context.Session(proc,log)
             _,ready=session.read(b"READY")
             boot=session.frame()
-            check(int(ready[1])==CONTEXT and b"DFlash2 drafter on" in boot and
+            check(int(ready[1])==size and b"DFlash2 drafter on" in boot and
                   b"selector codebooks: Q4_0 rows" in boot and b"PLE table locked in RAM" in boot and
-                  b"KV streaming: 20480 of 1048576 cells" in boot and
+                  f"KV streaming: 20480 of {size} cells".encode() in boot and
                   b"Qwen4 serial decode budget 3" in boot, "configuration")
             free=int(re.search(rb"(\d+) MiB of VRAM free with everything loaded",boot)[1])
             check(free>=512,"VRAM")

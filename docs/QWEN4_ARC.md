@@ -53120,3 +53120,78 @@ Proceed once with steps 3 and 4 above, same limits and order,
 STRATA_ROW_DUAL=/tmp/strata-row-dual-o_bcso90. Engine inputs remain
 at c5bf266018. Require the pinned model and component inputs again
 before worker launch. Do not combine these diagnostics with timings.
+
+#### Dual worker results and original-format control
+
+Both controllers at 48293c3cac exited 0 on the above c5bf266018 binary.
+Unbound, 1M configured, same cold 4101 IDs (bf014cb369a8), 4096
+layer-major and four verify rows, fresh processes. In order, mixed
+proof, mixed regular, mixed PCIe 0.5 proof, mixed PCIe 0.5 regular,
+mixed staging PP and original proof admitted 1256/1218/1238/1242/
+1210/1245 MiB free at startup. For mixed, 2048 slots, 1202 retained,
+846 borrowed (1582125056 B). Direct BCS2 sent 17623234560 B, staging
+16990359552 B. Each staged TG trial planned 833 fetches including all
+16 changed layers, zero for the rest. These are logical transfers.
+All five mixed trials matched every one of 12912640 target logit
+bytes (13 rows, 62d63a76cdb01abeac837f6370fd69abb71ef9c2cac1e793d7145350e6c4d3ab),
+five window tuples, eight confirmed tokens, placement-independent
+routes, six state hashes/fields and 30 GDN layer signatures.
+Original used 2018/1185/833 slots, 1581750272 B borrowed, 17876424704 B
+sent, four windows and 15 rows. Eight confirmed IDs matched across
+formats in this example, states and logits differed as expected.
+The proof route's resident, staged, CPU, pack and PP reference checks
+passed. Registering the same eight output IDs alone would have missed
+these differences.
+
+Grouped then same-layer session runs both generated 64 IDs in 24
+windows, published 80 swaps and had 16 pending. 41 published into
+the middle layers, 76 versus zero crossed layers. Same-process
+8265-ID requests reused 4164, borrowed again with 52 vs 47 changed
+retained owners, published another 16 (cumulative middle 51, cross
+89 vs 0), ended with 16 pending. Eight tokens in four windows. Both
+turns matched IDs, six committed state fields and 30 GDN signatures.
+Owner replay, size, adjacent slot, renewed PP transfer and refill
+checks passed. Pending is not counted as published.
+
+Fresh RESTORE at budget 1420 vs live 1984 passed for both 4101-ID
+snapshots, 161284524 B each, mixed SHA256 321794106f4f8786405243855fa2cdafdf80acf54384366bfa39dd817e3e0692
+and original 80e4333222dbb842cc1961056ca8144dd86a16435d202248781c0904c80389b4.
+Each continued for the same eight IDs and committed state within
+format, despite changing from 4 to 6 and 3 to 5 verification windows.
+Both opposite-format restores returned a model fingerprint error, and
+the modified configuration returned a config fingerprint error.
+Each refusal left the live prefix reusable at 4101 with matching
+continuation. Temporary files removed. The readback-heavy sessions
+have no speed interpretation. Full extent and API checks remain open.
+
+Next close the temporary third build by checking original-format
+continuity. The earlier 2g78elmy summary record lacks the 30 individual
+GDN signatures and full placement trace required here. One cold
+2g78elmy followed by one cold dual-o_bcso90, row-v1 only, identical
+1M/1984/20480, W16384, T_c2048, NVFP4, GDN2, QSA5, BCS2, cache 2,
+DFlash2 0.4 cap 8 and automatic exchange. Run row_pp/qk_trial.py
+with the same isolated interpreter, observer, overlay, dual and
+revision as above, STRATA_ROW_DUAL_CHECK=1 and STRATA_ROW_LEGACY
+pointing to /tmp/strata-row-bridge-2g78elmy, 2400 s total.
+Require recovery of the pinned sources, recipe, products and prompt,
+32769 actual input, earlier e44d41050f99 IDs, 78/151 over 50 windows,
+the earlier six fields, all 30 GDN signatures, 2040 layer visits,
+192 planned swaps (180 cross), 894 retained and 1124 refilled, two
+complete PP readbacks. Stop on any discrepancy, observer gap,
+device error or failed check. If equal retain dual for physical
+qualification and retire the older BCS2 and its superseded objects
+after dependency review. This diagnostic does not establish speed
+parity. The alternate QK build is a prospective PP-only experiment,
+unbound until its own committed plan. Advice 79, 83, 86, 88 informed
+coverage checks. Code and tests are original, using the owned G25
+and Niko sources. No external code imported.
+Also require 51 cumulative GPU visit records with all group totals
+derived from placements, 12 checked tables, 12 automatic exchange
+batches and both plane-7 row counts. Allow 10 ms clock residual for
+these untimed readbacks (1 ms for future clean probes). Maintain
+the 1152 MiB admission check for 2018 slots. Bound request handling
+at 2300 s inside the overall timeout. The worker helper verifies
+the requested context against READY and the actual KV configuration,
+defaulting to 1M. Advisor 92 identified coverage gaps. The controller
+verifies imported workload and recipe inputs through live.verify and
+the committed sources independently of the QK trial render.
