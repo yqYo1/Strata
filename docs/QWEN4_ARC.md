@@ -53243,3 +53243,18 @@ once (300 s, same locked environment, observer and dual both bound
 to the retained directory) to check the complete dual manifest,
 its input revisions and the original-format launch path without the old
 observer directory. Stop on any discrepancy. No worker launch.
+
+The isolated launcher check `c7f47eecba` returned 0 with observer
+and dual set to `/tmp/strata-row-dual-o_bcso90`. No maintained
+caller requires a literal old path. Retain its 19 products
+(177,887,001 B) and the independent G25 fallback. Recovered
+`4ee4f7986a` through the pushed history including arena `5c9d232d60`
+and bridge `05e4f7efc3`. Rechecked 77 files, seven renders, sweep,
+and all 19 products against ARENA_PRODUCTS and BCS_PRODUCTS in
+`648767b952:bench/sycl/row_service.py`. After the last locked guard,
+no open consumer and a second file-level hash check, removed only
+`/tmp/strata-row-bridge-2g78elmy` (3 files, 168,065,885 B) and
+`/tmp/strata-row-engine-7fztcr0e` (16 files, 8,976,837 B).
+Removed the 4033-byte recovery helper and the pair-only QK mode,
+recoverable together from `69e508734b`. The retained comparator
+still needs mixed physical context, API, quality and phase gates.

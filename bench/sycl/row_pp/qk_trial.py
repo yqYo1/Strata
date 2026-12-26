@@ -37,11 +37,7 @@ def arguments(work, tiles, audit):
     child.pop("STRATA_ROW_CHECK_SLOTS")
     child["STRATA_WATCHDOG_S"]="150"
     check(not any(k.startswith("STRATA_ROW_PP_QK_") for k in child),"inherited QK")
-    if tiles is not None:
-        child["STRATA_ROW_PP_QK_TILES"]=str(tiles)
-    else:
-        check(audit and work in (build.BASE,Path(os.environ["STRATA_ROW_LEGACY"]).resolve(strict=True)),
-              "dispatcher control only")
+    child["STRATA_ROW_PP_QK_TILES"]=str(tiles)
     if audit and tiles:
         child["STRATA_ROW_PP_QK_AUDIT"]="1"
     if not audit:
@@ -88,7 +84,7 @@ def verify_route(profile,frame,tiles,audit):
     records=live.numbers(frame,rb"^ROWQTILES (\d+) (\d+) (\d+)$")
     visits=live.numbers(frame,rb"^ROWQVISITS (\d+) (\d+) (\d+) (\d+) (\d+) (\d+)$")
     chunks=[2048]*80+([2048]*7+[2044])*10
-    required=[] if tiles is None else [(tiles,n,int(audit and bool(tiles))) for n in chunks]
+    required=[(tiles,n,int(audit and bool(tiles))) for n in chunks]
     check(records==required,"chunks")
     if audit and tiles:
         check([(v,n) for v,n,*_ in visits]==[(tiles,n) for n in chunks] and
@@ -189,27 +185,13 @@ def sample(work,wire,tiles,audit):
 
 
 def main():
-    control=os.environ.get("STRATA_ROW_DUAL_CHECK")
-    if control is not None:
-        check(control=="1" and "STRATA_ROW_TILES" not in os.environ,"invalid dispatcher check")
-        work=build.BASE
-        legacy=Path(os.environ["STRATA_ROW_LEGACY"]).resolve(strict=True)
-        check(legacy!=work,"distinct executables required")
-    else:
-        work=Path(os.environ["STRATA_ROW_TILES"]).resolve(strict=True)
-        check(REVISION and PRODUCTS and work!=build.BASE,"unpinned trial")
+    work=Path(os.environ["STRATA_ROW_TILES"]).resolve(strict=True)
+    check(REVISION and PRODUCTS and work!=build.BASE,"unpinned trial")
 
     def verify():
         path=Path(__file__).resolve()
         check(path.read_bytes()==git(ROOT,"show",sys.argv[1]+":"+str(path.relative_to(ROOT))),"controller")
-        if control:
-            build.unit.validate((str(Path(build.__file__).relative_to(ROOT)),
-                                 str(Path(build.unit.__file__).relative_to(ROOT))))
-            old=HERE/"legacy_bcs.py"
-            check(old.read_bytes()==git(ROOT,"show",sys.argv[1]+":"+str(old.relative_to(ROOT))),"recovery guard")
-            subprocess.run([sys.executable,"-IB",old,sys.argv[1]],check=True,timeout=180)
-        else:
-            build.identity(work,REVISION,PRODUCTS)
+        build.identity(work,REVISION,PRODUCTS)
 
     verify()
     wire=request()
@@ -224,27 +206,18 @@ def main():
     expected=None
     visits=None
     pp={t:[] for t in (0,1,2,4)}
-    orders=((True,(None,None)),) if control else ((True,(0,1,2,4)),(False,(0,1,2,4,4,2,1,0)))
+    orders=((True,(0,1,2,4)),(False,(0,1,2,4,4,2,1,0)))
     for audit,series in orders:
         for t in series:
             guard()
             start=int(time.time())
-            selected=legacy if control and expected is None else work
-            result,count,elapsed=sample(selected,wire,t,audit)
+            result,count,elapsed=sample(work,wire,t,audit)
             guard()
             journal=subprocess.check_output(["journalctl","-k","--since",f"@{start}","--quiet","--no-pager"],
                                             text=True,timeout=30)
             check(len(journal)<8<<20 and not re.search(
                 r"Engine reset|GuC error|GPU (hang|reset|fault)|xe .*?(error|fault|hang|timeout)",journal,re.I),
                 "kernel events")
-            if control:
-                check(result and result[0]==BASE_STATE and not count,"dispatcher replay")
-                if expected is None:
-                    expected=result
-                    continue
-                check(result==expected,"dispatcher state or placement changed")
-                print("row-v1 dispatcher replay complete",flush=True)
-                return
             if audit:
                 if t==0:
                     expected=result
@@ -263,7 +236,7 @@ if __name__=="__main__":
     def expired(_signum,_frame):
         raise TimeoutError("bounded QK replay")
     signal.signal(signal.SIGALRM,expired)
-    signal.alarm(2300 if os.environ.get("STRATA_ROW_DUAL_CHECK") else 7100)
+    signal.alarm(7100)
     with LOCK.open("r") as lock:
         fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
         main()
