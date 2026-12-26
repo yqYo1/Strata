@@ -54322,3 +54322,131 @@ was verified against 59a2ab7d72 and retired after review.
 A speculative rejected row can legitimately leave extra index
 data, so re-save equality remains a single-step check. No new
 claim for arbitrary speculative snapshots.
+
+#### Short prompt segments at the 1M setting
+
+The first two 3-problem Pi sessions at 93d38602f3 had 4 and
+5 native PP segments of 1025 to 2048 read tokens. Those ranges
+accounted for 82.5 of 134.2 and 96.4 of 132.7 PP seconds. These
+are observations of different tool transcripts. They motivate
+a PP-only trial at this size, with a TG and checkpoint control.
+Reopen the earlier short PP dispute including the intermittent
+1408-position discrepancy. The earlier failed score still stands.
+
+Keep the validated G25 decode fallback and the 1M capacity worker
+for the pending matched PP policy and carryover check. The suffix
+trial is the bounded third generation with only a replacement
+generator and its own link. Close the short PP validation or first
+failed gate, record and verify its inputs and retire the extra
+generator, executable and temp tree before any new engine build.
+Keep no separate test executable after its reader check.
+
+Use suffix_build.py from the capacity recipe and the retained
+dual-format link inputs. The only change to inference is a short
+PP eligibility threshold for the serial row engine. Mode 0 leaves
+2048 unchanged. Mode 1 admits 1025 to 2048 into the same planner
+with the same 2048 chunk preference and the same PP configuration.
+The planner should choose two subchunks at a maximum 1024. It
+must still leave 1024 and smaller on verification and keep the
+previous route for longer segments. A separate forced-label guard
+in the diagnostic binary requires both a logit FD and a follow
+file setting. It must reject incomplete or corrupt label lists.
+Keep other engines, TG, placements and limits untouched.
+
+Pin the deterministic corpus with suffix_trial.py (pin). Lock the
+generated ID hash before running the engine. Workloads derive from
+30 distinct documents at the stated fork commit. Japanese explanations
+are original. No copied code is added to the product. The old Japanese
+assistant fixture is a separate reproduction diagnostic. Keep full
+precision tensors in private temporary files or process memory only.
+
+* Use the recorded serial worker setup, row-v1, 1M, budget 1984,
+  two automatic prompt cache entries, NVFP4 with 20480 resident
+  cells and the same DFlash2 configuration. For these short forced
+  labels only, freeze adaptive swaps at zero to prevent different
+  draft paths altering subsequent cache ownership. Check exact
+  transfer plan, slot loan and refill, reused lengths, subchunk,
+  worker flags, and per-phase wall and process CPU for each request.
+* Pilot before scoring. Four independent mode 1 workers each
+  replay the Japanese checkpoint at 1664, 1600, 1536, 1472 and 1408.
+  Compare state, full raw logits and window history at each equal
+  prefix. Run separate GEN 1 and GEN 4 workers for six shapes including
+  1, 3, 31 and 1024 tail rows, first mode 1 then 0. Require an identical
+  first score vector. Stop on any unexplained difference and locate
+  the first differing operation before advancing. The build
+  must first compile the exact label reader separately with the
+  same pinned icpx in host mode. Require replay of the legal
+  endpoints and refusal of missing, short, trailing, non-decimal,
+  reserved or out-of-range labels, including malformed boundaries.
+  Record its hash and delete the one-use executable on return.
+* Then run independent workers 1, 0, 0, 1 (labels). Each gets the same
+  30 documents with cache enabled, 20 cold and 10 live-prefix reads.
+  Inspect the actual four loaded and generated labels. Each window's
+  first accepted+1 raw rows see the intended prefix. Skip remaining
+  rejected rows. Require identical committed-state hashes, GDN layers,
+  window coverage and raw committed score vectors on same-arm repeat.
+  Stop on any nonfinite value, admission or controller failure, worker
+  fault, kernel reset, incomplete output or token/launch mismatch.
+* Score the first matched outputs with suffix_score.py and the existing
+  full 40-layer BF16-source and Q4_K_M GGUF CPU references. Include
+  Engram and all 248320 classes. Bind each native score row to its context digest,
+  sequence position, target ID and exact bytes. For each domain,
+  probe the references for future leakage at all four positions
+  using same-shape mutations. Add a trailing sentinel and a matched
+  control for row four. Check ordered coverage of all 40 layers,
+  8 GiB available RAM before each and four hours total for the CPU
+  child. All 120 observations belong to this screen. These references use FP32 calculations and
+  their own attention contract. They are diagnostic comparators.
+  Report per-domain and combined KL, KL95, JS, PPL and teacher argmax
+  top-1/top-5 agreement. Only the PPL target uses the four actual
+  continuation labels. Report 10000 paired stratified bootstrap samples
+  as intervals resampling documents, retaining the four positions
+  together, and list high-margin (>0.5 nat) top-1 reversals.
+  Require all six existing aggregate gates vs both GGUF and the
+  unchanged verifier (1.05 for KL, KL95 and JS, 1.01 for PPL,
+  -1 percentage point for each agreement). Report domain discordance
+  separately. Do not tune on this set or claim equivalence from an
+  underpowered sample. Do not promote a route from this diagnostic.
+  Advance only to a separately planned timing experiment after all
+  gates and attribution checks. Preserve final-token continuity and
+  long PP, TG, STOP, SAVE and RESTORE controls.
+
+##### Checkpoint and loan boundaries
+
+Use seam_trial.py to exercise ownership after the short PP pilot.
+Pin the compact JSON ID/adversarial branch digest first. No training
+or timing evidence. Hold the verified weights and swaps fixed as
+in the label probe. For short admission then old admission, use a
+fresh worker for each. Use a single turn checkpoint between each
+of the ordered segment pairs 1024/1025, 1025/1024, 2048/2049,
+2049/2048, 1551/1293 and 1293/1551. For each prompt, issue the
+original two segments, a same-length change immediately after the
+checkpoint, then the original prompt. Require zero initial reuse,
+then the exact checkpoint twice, with unchanged suffix geometry.
+Reconcile layer transfers for each segment from the static owners
+and both launch decisions. A smaller W with equal subchunk may
+reuse its existing loan until the end. Sum capacity and slots per
+use and refill per loan. Require identical forced raw target logits,
+accepted state and window history for original and recovered paths.
+Stop on any mismatch even if only a DF2 width changes. Resolve
+lineage separately from numerical drift. Inner 3900 s, outer 4020 s.
+STOP/recovery, a deep-position probe and adaptive exchange remain
+distinct follow-up gates. This trial cannot qualify the route alone.
+
+Require a retained checkpoint at the exact first turn and a successful
+in-memory restore at the same position on each fork. Reject a live hit,
+re-reading the prefix or an extra checkpoint. Report aggregate loan
+counts. Per-owner audit with live swaps and explicit SAVE and RESTORE
+across workers remain separate obligations.
+
+Enable expert-file readback and all slot checks in this proof only.
+Require a complete sweep byte check and an unchanged owner map per
+layer-major interval, and exact kept and refilled counts and byte
+totals per loan. A retained loan is read back on its final return.
+The independent rank model checks geometry and traffic. With no
+swaps, the direct slot checks also cover isolated bridge entries.
+Watchdog 3900 seconds. Stop on the first discrepancy.
+Before each loan and after each return, reconstruct the complete
+slot vector from host_res. Require equality to the independent
+STRP order. Swap the first two keys in the captured return record
+in memory and require the comparison to reject the corrupted copy.

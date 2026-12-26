@@ -1,0 +1,216 @@
+"""Score causal teacher-forced logits by document, using the two full trunk references."""
+
+import hashlib
+import json
+import os
+import re
+import resource
+import time
+from pathlib import Path
+import sys
+
+HERE = Path(__file__).resolve().parent
+sys.path[:0] = [str(HERE), str(HERE.parent / "unbound_quant"), str(HERE.parents[2] / "tools")]
+import teacher
+import verify_full as v
+from verify_full import verify
+
+
+def intervals(data, reference):
+    # One shared resampling plan. The four labels in a document travel together.
+    rng = torch.Generator().manual_seed(224814)
+    selected = torch.cat([torch.randint(10, (10000, 10), generator=rng) + 10 * i for i in range(3)], 1)
+
+    def metrics(name):
+        rows = data[name][selected].view(10000, 120, 5)
+        kl, js, top1, top5, nll = rows.mean(1).T
+        return torch.stack([kl, rows[:, :, 0].quantile(0.95, dim=1), js, nll.exp(), top1, top5])
+
+    baseline, layer = metrics(reference), metrics("layer")
+    verify(torch.all(baseline[:4] > 0), "undefined ratio")
+    comparison = torch.cat([layer[:4] / baseline[:4], layer[4:] - baseline[4:]])
+    names = ("kl_ratio", "kl95_ratio", "js_ratio", "ppl_ratio", "top1_gap", "top5_gap")
+    limits = comparison.quantile(torch.tensor([0.025, 0.975], dtype=torch.float64), dim=1).T
+    return dict(zip(names, limits.tolist(), strict=True))
+
+
+def score():
+    teacher.v = v
+    teacher.guard()
+    for name in ("suffix_score.py", "suffix_trial.py", "suffix_cases.py"):
+        import subprocess
+
+        path = HERE / name
+        verify(
+            subprocess.check_output(
+                ["git", "show", sys.argv[1] + ":" + str(path.relative_to(v.REPO))], cwd=v.REPO
+            )
+            == path.read_bytes(),
+            path,
+        )
+    raw = sys.stdin.buffer.read()
+    verify(hashlib.sha256(raw).hexdigest() == os.environ["ROW_PACKET_SHA"], "alignment")
+    wire, index, blob = raw.split(b"\n", 2)
+    verify(hashlib.sha256(wire).hexdigest() == os.environ["ROW_INPUT_SHA"], "fixture")
+    docs = json.loads(wire)
+    verify(
+        len(docs) == 30
+        and len(set(c["source"] for c in docs)) == 30
+        and [c["domain"] for c in docs] == [d for d in ("ja", "en", "py") for _ in range(10)],
+        "document layout",
+    )
+    ledger = json.loads(index)
+    verify(len(ledger) == 60 and len(blob) == 240 * 248320 * 4, "packet size")
+    for arm in range(2):
+        for i, doc in enumerate(docs):
+            key = 30 * arm + i
+            marks = []
+            for j, target in enumerate(doc["labels"]):
+                prefix = doc["ids"] + doc["labels"][:j]
+                encoded = json.dumps(prefix, separators=(",", ":")).encode()
+                offset = (key * 4 + j) * 248320 * 4
+                row = blob[offset : offset + 248320 * 4]
+                marks.append(
+                    [
+                        hashlib.sha256(encoded).hexdigest(),
+                        len(prefix) - 1,
+                        target,
+                        hashlib.sha256(row).hexdigest(),
+                    ]
+                )
+            verify(ledger[key] == [arm, i, marks], ("row alignment", arm, i))
+    native = torch.frombuffer(bytearray(blob), dtype=torch.float32).view(2, 30, 4, 248320)
+    verify(torch.isfinite(native).all(), "native values")
+    del raw, blob
+
+    # Exclude the fourth label from the decoder input. Position n-1 predicts
+    # the first label, position n+2 predicts the last after three forced IDs.
+    cases = []
+    for c in docs:
+        n = len(c["ids"])
+        verify(len(c["labels"]) == 4 and 1025 <= c["span"] <= 2048 and n > c["span"], "document")
+        tokens = torch.tensor(c["ids"] + c["labels"][:-1]).view(1, -1)
+        cases.append((tokens, tuple(range(n - 1, n + 3)), c["path"]))
+
+    # Test future-only mutations for each causal row, on both references.
+    # For the last row there is no further input, so compare two equally
+    # extended copies. A shape change itself can change reduction order.
+    probes = []
+    for idx in (1, 15, 29):
+        tokens, rows, name = cases[idx]
+        for j, row in enumerate(rows):
+            src, base = idx, tokens
+            if j == 3:
+                src = len(cases)
+                base = torch.cat([tokens, torch.tensor([[1729]])], dim=1)
+                cases.append((base, rows, name + "-sentinel"))
+            other = base.clone()
+            other[:, row + 1 :] = (base[:, row + 1 :] + 37) % 248000
+            verify(not torch.equal(base, other), "future perturbation missing")
+            probes.append((idx, j, src, len(cases)))
+            cases.append((other, rows, name + "-future-" + str(j)))
+
+    started = time.monotonic()
+    complete = []
+
+    def progress(stage):
+        available = int(re.search(r"MemAvailable:\s+(\d+)", Path("/proc/meminfo").read_text())[1])
+        peak = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
+        print(
+            "reference",
+            stage,
+            "wall",
+            round(time.monotonic() - started, 3),
+            "process",
+            round(time.process_time(), 3),
+            "available KiB",
+            available,
+            "peak KiB",
+            peak,
+            flush=True,
+        )
+        verify(available >= 8 * 1024**2, ("reference memory pressure", stage))
+
+    class Observed(teacher.Weights):
+        def dense(self, idx):
+            verify(idx == len(complete), "reference layer order")
+            progress(idx)
+            complete.append(idx)
+            return super().dense(idx)
+
+    progress("start")
+    stamps, cfg = teacher.references()
+    pairs = teacher.predict(Observed(), cfg, cases, compare_prefix=False)
+    progress("done")
+    verify(complete == list(range(40)), "decoder coverage")
+    teacher.finish(stamps)
+    verify(len(pairs) == len(cases) == 45, "reference coverage")
+    for idx, j, src, dst in probes:
+        for arm in range(2):
+            a, b = pairs[src][arm][: j + 1], pairs[dst][arm][: j + 1]
+            delta = (a - b).abs().max().item()
+            print("future check", idx, j, arm, delta, flush=True)
+            verify(torch.equal(a.view(torch.int32), b.view(torch.int32)), "reference causality")
+
+    results = {key: [] for key in ("bf16", "gguf", "verify", "layer")}
+    for i, c in enumerate(docs):
+        truth = torch.tensor(c["labels"])
+        bf, gguf = pairs[i]
+        for key, current in zip(results, (bf, gguf, *native[:, i]), strict=True):
+            results[key].append(measures(bf, current, truth))
+        first = bf.topk(2).values
+        margin = first[:, 0] - first[:, 1]
+        print(
+            "position",
+            i,
+            "margin",
+            margin.tolist(),
+            "predictions",
+            [z.argmax(-1).tolist() for z in (bf, gguf, *native[:, i])],
+            flush=True,
+        )
+    data = {key: torch.stack(parts) for key, parts in results.items()}
+    passed = []
+    for label, index in (
+        ("ja", slice(0, 10)),
+        ("en", slice(10, 20)),
+        ("py", slice(20, 30)),
+        ("all", slice(None)),
+    ):
+        table = {key: summarize(observed[index]) for key, observed in data.items()}
+        print("quality", label, json.dumps(table), flush=True)
+        for ref in ("gguf", "verify"):
+            test = gates(table[ref], table["layer"])
+            print("gates", label, ref, json.dumps(test), flush=True)
+            if label == "all":
+                verify(len(test) == 6 and table[ref]["count"] == 120, "gate coverage")
+                passed.extend(test.values())
+                print("paired intervals", ref, json.dumps(intervals(data, ref)), flush=True)
+    print(
+        "score complete",
+        sum(passed),
+        len(passed),
+        "peak KiB",
+        resource.getrusage(resource.RUSAGE_SELF).ru_maxrss,
+        flush=True,
+    )
+    verify(len(passed) == 12 and all(passed), "do not advance short PP")
+
+
+if __name__ == "__main__":
+    v.guard()
+    import torch
+    import full_weights
+    import full_model
+    from distributions import measures, summarize, gates
+
+    for module, names in (
+        (full_weights, ("ROOT", "SHARDS", "LANG", "Weights")),
+        (full_model, ("Routed", "Lookup", "hf")),
+    ):
+        for name in names:
+            setattr(teacher, name, getattr(module, name))
+    teacher.torch = torch
+    torch.set_num_threads(6)
+    with torch.inference_mode():
+        score()
