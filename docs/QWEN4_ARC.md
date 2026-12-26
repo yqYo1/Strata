@@ -51857,3 +51857,8 @@ independent PP candidate. Current next larger PP cost to
 isolate on reference 0 is repeated QSA address lookup.
 Prior attention 5.98 s on older path, not a measured current
 BCS2 component cost. No physical bandwidth inference.
+
+Retired _gbaaf39 at d6365fd4db after matching original source,
+recipe, ownership and 169349825 bytes. Restore PP 3 for handoff
+work from 416abd9e1e and 50654367db. Keep 7fztcr0e and
+2g78elmy for QSA comparison. Idle survey resumed video-processing.
