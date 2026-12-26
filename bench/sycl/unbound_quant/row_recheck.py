@@ -110,13 +110,14 @@ class Packed(RowScaled):
         check(np.array_equal(np.concatenate([self.signs[2048], self.signs[512]]),
                              self.table[layer]), "packed signs")
         self.stride = 3*(524288+32768)+6144+(262144 if layer>=5 else 0)
+        self.gate = GATE
         self.base = 256*(layer*(3*(524288+32768)+6144)+max(layer-5,0)*262144)
 
     def encode(self, routed, part, e):
         k = 512 if part=="down" else 2048
         n = 1048576//k
         six = k==512 and routed.index>=5
-        pos = self.base+int(e)*self.stride+PARTS.index(part)*GATE
+        pos = self.base+int(e)*self.stride+PARTS.index(part)*self.gate
         lo = self.data[pos:pos+524288].view("<u4")
         pos += 524288
         hi = self.data[pos:pos+(262144 if six else 0)].view("<u4")

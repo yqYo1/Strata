@@ -27,7 +27,7 @@ def guard():
     rev = git("rev-parse", "HEAD").decode().strip()
     verify(sys.argv[1:] in ([rev], [rev, "--prefix"], [rev, "--wait-shards"], [rev, "--promotions"],
                            [rev, "--row-prefix"], [rev, "--row"], [rev, "--row-packet"], [rev, "--row-export"],
-                           [rev, "--packed-check"], [rev, "--tag-free"], [rev, "--mixed-lut"], [rev, "--mixed-export"]),
+                           [rev, "--packed-check"], [rev, "--tag-free"], [rev, "--mixed-lut"], [rev, "--mixed-export"], [rev, "--physical"]),
            "expected source revision and valid evaluation mode")
     verify(sys.flags.isolated and sys.dont_write_bytecode, "use -IB")
     paths = git("ls-files", "--", str(HERE.relative_to(REPO)), "tools/gguf_reader.py",
@@ -79,7 +79,8 @@ if __name__ == "__main__":
         verify(len(lengths)==12 and min(lengths)>=112, "heldout lengths")
     expanded = None
     tag_free = sys.argv[-1] in ("--tag-free", "--mixed-lut")
-    if tag_free or sys.argv[-1] in ("--packed-check", "--mixed-export"):
+    physical = sys.argv[-1]=="--physical"
+    if tag_free or physical or sys.argv[-1] in ("--packed-check", "--mixed-export"):
         from tokenizers import Tokenizer
         from row_recheck import passages, preflight, OVERLAY, READY
         preflight()
@@ -97,6 +98,17 @@ if __name__ == "__main__":
         verify(set(manifest["files"])=={"experts.bin","native_experts.txt","row-signs.bin"}, "packed files")
         for name, sha in manifest["files"].items():
             checks[OVERLAY/name] = sha
+    if physical:
+        from mixed_export import MIXED_PATH, MIXED_READY
+        ready = MIXED_PATH/"ready.json"
+        verify(digest(ready)==MIXED_READY, "mixed ready")
+        checks[ready] = MIXED_READY
+        manifest = json.loads(ready.read_bytes())
+        verify(manifest["source"]==READY and manifest["revision"]=="309dbe01c4d2b04000a5b8b253a1eef78dec5630",
+               "mixed source")
+        verify(set(manifest["files"])=={"experts.bin","native_experts.txt","row-signs.bin"}, "mixed files")
+        for name, sha in manifest["files"].items():
+            checks[MIXED_PATH/name] = sha
     stamps = {}
     deadline = time.monotonic() + 7200
     # Verify already downloaded weights first. Never access a partial shard.
@@ -124,9 +136,9 @@ if __name__ == "__main__":
     if sys.argv[-1] == "--row-export":
         from row_export import Export
         export = Export(sys.argv[1])
-    writer = evaluate(prefix, promoted, tag_free or sys.argv[-1] in ("--row-prefix", "--row", "--row-packet", "--row-export", "--packed-check"),
+    writer = evaluate(prefix, promoted, physical or tag_free or sys.argv[-1] in ("--row-prefix", "--row", "--row-packet", "--row-export", "--packed-check"),
              capture, export, expanded, tag_free=tag_free, mixed=sys.argv[-1] == "--mixed-lut",
-             mixed_export=sys.argv[1] if sys.argv[-1]=="--mixed-export" else None)
+             mixed_export=sys.argv[1] if sys.argv[-1]=="--mixed-export" else None, physical=physical)
     for path, stamp in stamps.items():
         s = path.stat()
         verify((s.st_ino, s.st_size, s.st_mtime_ns) == stamp, path)

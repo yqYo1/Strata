@@ -52757,3 +52757,24 @@ Original code based on this fork's row headers and private renderer.
 Advisor notes 65, 67 and 68 supplied risk analysis, no imported code.
 Temporary objects for this check only. Full exchange/loan and actual
 Down and routing parity remain outside this component test.
+
+f7d3cdf654388336f8f826fee851e5cf70cc6cf0 passed all physical component
+checks, including both stride transitions, exact preservation of all
+unchanged bytes, 640 TG experts and PP irregular groups in every layer.
+Groups with 8192 live rows plus 480 padded rows passed at L15 and L16.
+Host object SHA256 bb6403461d038f18af545571ceda4076384a69e46c2573bf78d5886ee70d44cc.
+Temporary component 500400 bytes, SHA256
+0ded8aa76be99f57554bddda318295a45ede01267f205c737b39463a0c1b9f65.
+Private engine source rendering passed, no G25 server build or speed claim.
+
+#### Direct mixed quality replication
+
+Run --physical once with the export environment and same 6bacb6e12357
+48 passages and teacher, GGUF and mid_both only. Read all routed codes
+from the pinned physical overlay. Verify each layer's first encountered
+Gate/Up/Down against independent fitting and check extreme Gate outputs.
+Compare all six pooled metrics against e32d8b58c1 within absolute 0.00001,
+retain original quality thresholds and inspect each domain separately.
+Stop on parity failure. Independent Japanese quality review still required
+even on reproduction. No GPU or speed claim. Source is original reader
+logic for the owned format, informed by the static evidence gap in #69.

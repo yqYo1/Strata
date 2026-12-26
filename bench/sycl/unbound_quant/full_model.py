@@ -237,7 +237,7 @@ def finish(weights, cfg, states, labels, arms=ARMS):
 
 
 @torch.inference_mode()
-def evaluate(prefix=False, promoted=False, row=False, capture=None, export=None, expanded=None, tag_free=False, mixed=False, mixed_export=None):
+def evaluate(prefix=False, promoted=False, row=False, capture=None, export=None, expanded=None, tag_free=False, mixed=False, mixed_export=None, physical=False):
     torch.set_num_threads(6)
     cfg = hf.Qwen4MoeTextConfig(**json.loads((ROOT/"config.json").read_text())["text_config"])
     cfg._attn_implementation = "eager"
@@ -249,6 +249,11 @@ def evaluate(prefix=False, promoted=False, row=False, capture=None, export=None,
         from mixed_export import MixedWriter
         promotions = MixedWriter(w, mixed_export)
         arms = ("teacher",)
+    elif physical:
+        from mixed_export import Physical
+        check(row and expanded is not None, "physical quality scope")
+        promotions = Physical(w)
+        arms = ("teacher","gguf","mid_both")
     elif tag_free:
         from tag_free import TagFree
         check(expanded is not None and row and not prefix and not export and not capture, "tag-free scope")
