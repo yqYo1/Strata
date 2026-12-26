@@ -53442,3 +53442,47 @@ verified the same three files (171411523 B). The second removed
 /tmp/strata-row-extent-zx_6_aol and absence was verified. The
 surviving public inputs are G25 and /tmp/strata-row-dual-o_bcso90.
 No qualified production default changed.
+
+
+#### Public context room for serial dual-format Qwen4
+
+The physical test uses a private entrypoint. Extend the **public**
+serial worker and HTTP front end to the actual context bound. Keep
+eight slots in reserve by default. Advertise zero reserved slots on
+READY only for the single-card row DF2 serial worker with budget
+flags 3 and none of the incompatible options named in capacity_build.
+Reject n + max_new above M without growing or resetting a session.
+At generation start p = n - 1. Each round checks p + T <= M.
+The existing output bound T <= max_new - emitted implies p + T <=
+n - 1 + max_new <= M - 1. Apply that bound and a defensive position
+limit together before attention or cache updates. No new target ops,
+draft format, weights, KV allocations or vocabulary policy. Preserve
+the fallback on the other routes. This work covers server admission.
+It does not extend the untested routes. Static advice 95 and the
+source audit motivated the narrow gate.
+
+PP selection stays independent of TG. Keep W <= 8192 on reads ending
+above 65536, or when existing checkpoint offsets would fall between
+wide windows. Otherwise cap the existing plan at W=16384. An existing
+larger loan must satisfy the new cap before reuse. No environment
+mutation. Retain the 8192 control in the same binary. Compare the
+PP decision on its own before attributing any throughput effect.
+The narrow and wide lengths come from the earlier cancellation,
+long-QSA and 32K cache-on observations. The 65536 boundary remains
+a hypothesis. It is not a universal performance threshold.
+
+1. Use room_test.py (900 s outer timeout) for G25 plus the existing
+   09 output budget patch and new 10 context patch, pinned Python
+   and dependencies. Run the thinking, maximum-token, forced-tool
+   and fitting suites offline. Require default-8 and explicit-0
+   behavior including 9/8/7/1/0 remaining for Chat, Responses and
+   Anthropic. Pin the resulting three source hashes before HTTP.
+2. With those passing, relink one generated generator TU for the
+   public path via capacity_build.py under the same identity checks,
+   lock, build flags, dual comparator and environment as extent_build
+   except for removal of the private macro. Use 2100 s outer timeout.
+   The separate G25 fallback and dual source/object set remain the
+   reference and link inputs. Only one additional build may be kept
+   for the public tests. Require zero exit, manifest and source
+   comparison before any use. Preserve failures and stop at the first
+   unmet requirement. No timing claims in these gates.
