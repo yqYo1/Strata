@@ -52719,3 +52719,16 @@ synthetic inputs repeat, so arbitrary token gathers and real row
 distributions remain untested. Next check mixed strides, real packed
 codes and domain quality before any model speed trial. No change
 to the serving defaults or the measured model reference.
+
+#### Physical mixed overlay
+
+Use --mixed-export with the e32d8b58c1 offline environment, lock and
+verified source inputs. Reuse the exact teacher calibration pass, fitting
+and code round trip. Copy row-v1 signs, all Down and non-selected
+projections. Changes apply to both roles on layers 16 through 31 only.
+New marker row-lut-v1 plus per-layer mask prevents row-v1 interpretation.
+Require 8192 exact packed projection and unit checks, 10240 record extents,
+40 layer digests on readback, unchanged input stamps and final guard before
+ready. No quality inference from export. Retain only the signed-off overlay
+for the upcoming CPU/GPU real-record comparison and mixed ownership check.
+Review retention after that check, keeping the row-v1 reference separately.

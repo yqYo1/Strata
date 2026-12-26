@@ -139,7 +139,7 @@ def restore_lut(words, book, n, k):
     return result
 
 
-def roundtrip(codes, levels):
+def pack_lut(codes, levels):
     n,k = codes.shape
     check((n,k) == (512,2048), "lut shape")
     book = np.r_[-levels[::-1], levels]
@@ -150,7 +150,11 @@ def roundtrip(codes, levels):
     packed = np.ascontiguousarray(pairs.transpose(0,2,3,1,4)).view("<u4").ravel()
     decoded = restore_lut(packed, book, n, k)
     check(packed.nbytes == 524288 and np.array_equal(codes, decoded), "lut packed codes")
-    return decoded
+    return packed, decoded
+
+
+def roundtrip(codes, levels):
+    return pack_lut(codes, levels)[1]
 
 
 class Mixed(TagFree):

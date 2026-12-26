@@ -27,7 +27,7 @@ def guard():
     rev = git("rev-parse", "HEAD").decode().strip()
     verify(sys.argv[1:] in ([rev], [rev, "--prefix"], [rev, "--wait-shards"], [rev, "--promotions"],
                            [rev, "--row-prefix"], [rev, "--row"], [rev, "--row-packet"], [rev, "--row-export"],
-                           [rev, "--packed-check"], [rev, "--tag-free"], [rev, "--mixed-lut"]),
+                           [rev, "--packed-check"], [rev, "--tag-free"], [rev, "--mixed-lut"], [rev, "--mixed-export"]),
            "expected source revision and valid evaluation mode")
     verify(sys.flags.isolated and sys.dont_write_bytecode, "use -IB")
     paths = git("ls-files", "--", str(HERE.relative_to(REPO)), "tools/gguf_reader.py",
@@ -79,7 +79,7 @@ if __name__ == "__main__":
         verify(len(lengths)==12 and min(lengths)>=112, "heldout lengths")
     expanded = None
     tag_free = sys.argv[-1] in ("--tag-free", "--mixed-lut")
-    if tag_free or sys.argv[-1] == "--packed-check":
+    if tag_free or sys.argv[-1] in ("--packed-check", "--mixed-export"):
         from tokenizers import Tokenizer
         from row_recheck import passages, preflight, OVERLAY, READY
         preflight()
@@ -124,12 +124,16 @@ if __name__ == "__main__":
     if sys.argv[-1] == "--row-export":
         from row_export import Export
         export = Export(sys.argv[1])
-    evaluate(prefix, promoted, tag_free or sys.argv[-1] in ("--row-prefix", "--row", "--row-packet", "--row-export", "--packed-check"),
-             capture, export, expanded, tag_free=tag_free, mixed=sys.argv[-1] == "--mixed-lut")
+    writer = evaluate(prefix, promoted, tag_free or sys.argv[-1] in ("--row-prefix", "--row", "--row-packet", "--row-export", "--packed-check"),
+             capture, export, expanded, tag_free=tag_free, mixed=sys.argv[-1] == "--mixed-lut",
+             mixed_export=sys.argv[1] if sys.argv[-1]=="--mixed-export" else None)
     for path, stamp in stamps.items():
         s = path.stat()
         verify((s.st_ino, s.st_size, s.st_mtime_ns) == stamp, path)
     guard()
+    if sys.argv[-1]=="--mixed-export":
+        writer.finish()
+        sys.exit(0)
     if export is not None:
         export.finish()
     if capture is not None:

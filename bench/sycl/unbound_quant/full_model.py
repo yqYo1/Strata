@@ -237,7 +237,7 @@ def finish(weights, cfg, states, labels, arms=ARMS):
 
 
 @torch.inference_mode()
-def evaluate(prefix=False, promoted=False, row=False, capture=None, export=None, expanded=None, tag_free=False, mixed=False):
+def evaluate(prefix=False, promoted=False, row=False, capture=None, export=None, expanded=None, tag_free=False, mixed=False, mixed_export=None):
     torch.set_num_threads(6)
     cfg = hf.Qwen4MoeTextConfig(**json.loads((ROOT/"config.json").read_text())["text_config"])
     cfg._attn_implementation = "eager"
@@ -245,7 +245,11 @@ def evaluate(prefix=False, promoted=False, row=False, capture=None, export=None,
     check(cfg.num_hidden_layers == 40 and cfg.hidden_act == "silu", "geometry")
     w = Weights()
     print("size", w.size_report(), flush=True)
-    if tag_free:
+    if mixed_export:
+        from mixed_export import MixedWriter
+        promotions = MixedWriter(w, mixed_export)
+        arms = ("teacher",)
+    elif tag_free:
         from tag_free import TagFree
         check(expanded is not None and row and not prefix and not export and not capture, "tag-free scope")
         if mixed:
@@ -279,6 +283,14 @@ def evaluate(prefix=False, promoted=False, row=False, capture=None, export=None,
     kwargs = arguments(ids, states[0][:, :, :cfg.hidden_size])
     cal_kwargs = arguments(cal_ids, cal_state[:, :, :cfg.hidden_size])
     for idx in range(6 if capture is not None else 1 if prefix else 40):
+        if mixed_export:
+            # Only calibration participates in fitting. No evaluation passage
+            # is fed through the network or used to select expert codes.
+            _, _, cal_state = decoder(w, cfg, idx, [], kwargs, cal_state, cal_kwargs, (), promotions)
+            if idx == 39:
+                promotions.verify_files()
+                return promotions
+            continue
         # All four expert policies are identical until the first changed layer.
         if mixed and idx < promotions.start:
             check(all(torch.equal(h.view(torch.int32), states[2].view(torch.int32))
