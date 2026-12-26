@@ -110,3 +110,20 @@ void cpu(const uint8_t* bytes,int layer,int role,const int8_t* a,const float* st
         default: throw std::runtime_error("row count");
     }
 }
+
+void cpu_chain(const uint8_t* bytes,int layer,const float* signs,const float* input,
+               float* output,float* accum,float weight) {
+    decode::Workspace work;
+    auto rotations=signs+layer*2560;
+    decode::decode_prepare(2048,input,rotations,float(1./std::sqrt(2048.)),work.rotated,work.a,work.step);
+    cpu(bytes,layer,0,work.a,work.step,work.gate,1,false);
+    cpu(bytes,layer,1,work.a,work.step,work.up,1,false);
+    decode::decode_handoff(512,work.gate,work.up,work.gate);
+    decode::decode_prepare(512,work.gate,rotations+2048,float(1./std::sqrt(512.)),work.rotated,work.a,work.step);
+    auto p=MixedLayout::projection({bytes,MixedLayout::stride(layer)},layer,2);
+    decode::project_rows<1>(p,work,output,work.a,work.step);
+    for(int i=0;i<2048;i++) {
+        require(std::isfinite(output[i]));
+        accum[i]=std::fma(weight,output[i],accum[i]);
+    }
+}

@@ -52778,3 +52778,27 @@ retain original quality thresholds and inspect each domain separately.
 Stop on parity failure. Independent Japanese quality review still required
 even on reproduction. No GPU or speed claim. Source is original reader
 logic for the owned format, informed by the static evidence gap in #69.
+
+f2047e1d769c8841b3599cbb807c236ecee75872 passed. For teacher, GGUF
+and mid_both, all 48 window metric records, three domain summaries
+and pooled records exactly reproduce the e32d8b58c1 screen at reported
+precision. All 40 top-eight overlap pairs also match. No proof of
+identity of unused experts or native GPU logits. Six pooled gates pass.
+Mixed vs GGUF KL 0.078084435 vs 0.074902976, PPL 28.78664 vs 29.17044.
+KL changes ja +7.976%, en +3.688%, py -7.233%. Japanese PPL -3.983%.
+Reproduction preserves the Japanese concern. Keep the mixed payload
+for full expert parity and independent domain review before adoption.
+
+#### Mixed expert chain
+
+Repeat run_mixed.py under its pinned guard. Add compact Down addressing
+via a compile-time gate span in independent PP and TG templates. Rebuild
+both probe TUs. No linking against retained objects. Compare AVX2 with
+B570 for the first eight sampled records in each layer at 1..8 hits,
+same representable FP16 inputs including zero, reversed TG destinations.
+Compare PP again on seven records with 1/31/33/64/3/4/17 hits.
+Include gather, rotation, quantization, SwiGLU, Down and PP weighted
+accumulation. Require exact FP32 outputs against ordered AVX2 including
+FMA accumulation, clear error flags, untouched sentinels, no GPU faults.
+Stop on first divergence. No TG combine, live swapping or model claim.
+Owned row kernels only, coverage extended after static review #70.
