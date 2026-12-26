@@ -52116,3 +52116,9 @@ the row-v1 comparison, retire this generation.
 Ordinary write-compressor reward 0 AgentTimeoutError, 981.078218 s,
 9 requests 214170 prompt 210700 reused 17497.4 ms, 34937 generated
 647396 ms and 19611/24000 drafts. Queue ended normally.
+
+Retired 0a3377wi under the idle measurement lock, 13 files
+180789424 bytes. Verified the executable digest above, generated
+source contents, dependency manifests and original recipe against
+the pushed build and runner. No active users or further comparison.
+Restored the previous selector and controller. Both base builds remain.
