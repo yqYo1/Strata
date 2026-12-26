@@ -27,7 +27,7 @@ def guard():
     rev = git("rev-parse", "HEAD").decode().strip()
     verify(sys.argv[1:] in ([rev], [rev, "--prefix"], [rev, "--wait-shards"], [rev, "--promotions"],
                            [rev, "--row-prefix"], [rev, "--row"], [rev, "--row-packet"], [rev, "--row-export"],
-                           [rev, "--packed-check"]),
+                           [rev, "--packed-check"], [rev, "--tag-free"]),
            "expected source revision and valid evaluation mode")
     verify(sys.flags.isolated and sys.dont_write_bytecode, "use -IB")
     paths = git("ls-files", "--", str(HERE.relative_to(REPO)), "tools/gguf_reader.py",
@@ -78,7 +78,8 @@ if __name__ == "__main__":
         print("heldout lengths", lengths, flush=True)
         verify(len(lengths)==12 and min(lengths)>=112, "heldout lengths")
     expanded = None
-    if sys.argv[-1] == "--packed-check":
+    tag_free = sys.argv[-1] == "--tag-free"
+    if tag_free or sys.argv[-1] == "--packed-check":
         from tokenizers import Tokenizer
         from row_recheck import passages, preflight, OVERLAY, READY
         preflight()
@@ -123,8 +124,8 @@ if __name__ == "__main__":
     if sys.argv[-1] == "--row-export":
         from row_export import Export
         export = Export(sys.argv[1])
-    evaluate(prefix, promoted, sys.argv[-1] in ("--row-prefix", "--row", "--row-packet", "--row-export", "--packed-check"),
-             capture, export, expanded)
+    evaluate(prefix, promoted, tag_free or sys.argv[-1] in ("--row-prefix", "--row", "--row-packet", "--row-export", "--packed-check"),
+             capture, export, expanded, tag_free=tag_free)
     for path, stamp in stamps.items():
         s = path.stat()
         verify((s.st_ino, s.st_size, s.st_mtime_ns) == stamp, path)
