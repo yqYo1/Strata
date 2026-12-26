@@ -53327,3 +53327,110 @@ exchange publications. In this generated source the diagnostic
 table readback is in apply_pending after the empty return, separate
 from res_upload itself. The helper, engine and all input hashes
 stay fixed. Stop on any failure.
+
+#### Physical replay on the three-stride overlay
+
+The rerun at `d7f05012c403ce309426b6261a8e65a0bb0eae68`
+passed at all three sizes with the pinned private executable above.
+Both workers at each size rejected the oversized public GEN.
+All 128 windows in the 1M case, 32 at 262144 and four at 32768
+passed the layer, coverage, copy mode, plan and byte checks. The
+1M case submitted 2261820899328 B for experts across all windows.
+That is the requested payload, not measured PCIe traffic. Only the
+first FILL of each sequence needed an eight-row verify read. All
+27 FILL states per size agreed by position across initial, in-process
+and independent-process runs. A fresh restore immediately re-saved
+the exact checkpoint bytes before reading more IDs. Both GEN 8 runs
+after RESTORE agreed in generated IDs, committed hashes and all 30
+GDN layer hashes, despite different draft histories. No worker,
+counter or kernel fault was reported. The temporary snapshots were
+released.
+
+Each phase below is wall / process user+system microseconds /
+voluntary / involuntary switches, in PP, refill, gap, TG order.
+Three extra PP tuples cover the first FILL of each sequence. Startup
+free memory is shown in worker order. The nine-state digest hashes
+the nine LF-terminated state lines before the ' spare ' suffix.
+The last FILL fields are GDN, PLE, tail, pooled, KV, PLE history,
+dead, full pooled and SHA256 of the per-layer GDN string. Each two
+digit GEN 8 group is width then accepted count. The fractions are
+accepted/offered, omitting the forced first row of each window.
+
+S = 32768. Startup 2769/2770 MiB free.
+Fixture SHA256 85619e3df4860d8f206ca9f1f6cce16f75b7a04c701c1617f849c10877b25aa0
+Pilot PP 32750 rows in 4 windows. 1549, 2048, 2048, 933120000, 932835584
+(retained, end, slots, capacity and need). Per window 760 runs, peak 19,
+bridge 1096230912 B, submitted 17437585408 B.
+Initial phases 22698533/22454823/1194/92186, 206794/205896/13/505,
+128/127/0/0, 77327/261987/95/50. Eight-row suffix PP in replay order
+126442/660023/58/69, 105638/614646/1/75, 141693/649885/123/82.
+Snapshot 363130196 B, seed 271. SHA256
+09f9df3ae9aac6f47031f38f8e9b3c61a30ae8da7337b542ea75fa12dc98569b
+Nine-state transcript SHA256
+ada88c50300a1d67a215278fb5af7ca45ac4249d721fb0e51c23459e8a3cbb3d
+Last row 3b07d9d89570f6d6 df472517ff4bcd4a 5b4093abb71b87eb acdfa3306f121d6e 4e1e68eb63d60496
+198,5328 648062d63539eb59 7b36e01c48b4a784, layer digest
+1a8a17d88630f91d369a7262dae103a90dcdff364261fea0717c15d04edf7323
+Continuation [320, 10977, 279, 10125, 6297, 579, 35160, 25165].
+Same 10/20/21/20/20/21 (2/5).
+66/66/0/0, 3/3/0/0, 81/81/0/0, 266273/1580306/93/170.
+Fresh 10/20/20/20/20/20/21 (1/6).
+77/76/0/0, 3/4/0/0, 81/81/0/0, 352812/2051455/98/281.
+
+S = 262144. Startup 2407/2409 MiB free.
+Fixture SHA256 615414c9cc06196b2241ece0616e72000b8d223ed396b39f6bf15f40925992dd
+Pilot PP 262126 rows in 32 windows. 1453, 2048, 2048, 1112819712, 1111788544
+(retained, end, slots, capacity and need). Per window 760 runs, peak 19,
+bridge 973273088 B, submitted 17494327296 B.
+Initial phases 218211105/215539418/3858/895715, 269615/268499/18/605,
+631/630/0/0, 56908/212228/84/40. Eight-row suffix PP in replay order
+151217/798209/55/73, 268182/1269652/17/319, 161659/794191/111/142.
+Snapshot 1979772244 B, seed 13. SHA256
+322014c1c2dfddfcd74af88dc00834e5b13eb7208a38497f6f861d65ea221ebc
+Nine-state transcript SHA256
+73d3239ceab1b9071c734b94d1a0a416c12392891b30b9d8d7c27c324f34ddfa
+Last row 7ce4443e9fa1ae69 8d8b300921cc9d3e 3970c579990043c9 4155778311256498 8eea4fba46515938
+51765,10362 648062d63539eb59 9bd1dec25294e40a, layer digest
+54f6b15e2a1eb29d9e0f459435429bb747b2bee1e3b6ea3977f6467687f48efc
+Continuation [198, 1032, 328, 1929, 697, 765, 88150, 6251].
+Same 10/21/21/20/20/10 (2/4).
+333/334/0/0, 4/3/0/0, 611/611/0/0, 471083/2078342/111/735.
+Fresh 10/20/20/20/20/20/20/10 (0/6).
+313/313/0/0, 4/4/0/0, 632/632/0/0, 519255/2550735/126/475.
+
+S = 1048576. Startup 1249/1250 MiB free.
+Fixture SHA256 2b46f18c1fd0fe915ed503fa43e6559fb98b8dce1cc22a2560c3b4b77b6d9a9e
+Pilot PP 1048558 rows in 128 windows. 1104, 2048, 2048, 1767276544, 1766099968
+(retained, end, slots, capacity and need). Per window 760 runs, peak 19,
+bridge 494964736 B, submitted 17670475776 B.
+Initial phases 1375376441/1350517747/15775/5434441, 413328/410300/1/966,
+2464/2463/0/0, 58068/233216/71/41. Eight-row suffix PP in replay order
+156233/809449/55/95, 137222/800404/2/92, 164040/804863/88/73.
+Snapshot 7522544980 B, seed 198. SHA256
+afe3e6d909bda09254f5173ab4ef81de900733248d99f95bd7bafd3bbf77c55e
+Nine-state transcript SHA256
+69c9aa9a4dbd0a681239688cd5b4729a0496b037221b38305601c1a3f10c7148
+Last row ce6ae79df556e65c fbea992bead68529 4a68adbe2b539554 a90d4a3b823230dd abaedae9d7306ce7
+102,102 648062d63539eb59 bab9dabcf06db903, layer digest
+37b1755373dcf4cc249a3cad7b0f4b8a2939722534947c1b55bce08a8ccff6f1
+Continuation [320, 19481, 3559, 424, 369, 264, 3566, 26].
+Same 10/32/32/10 (4/4).
+1628/1628/0/0, 5/6/0/0, 3108/3108/0/0, 274165/1578780/107/181.
+Fresh 10/32/43 (5/5).
+1353/1354/0/0, 4/4/0/0, 2436/2436/0/0, 250354/1423893/143/156.
+
+The number of proposals is diagnostic. RESTORE serializes target
+state but does not serialize the DFlash2 tap ring. The next test
+checks that explanation by measuring ring rows, including a true
+live continuation. A different proposal count alone is insufficient
+evidence of a numerical discrepancy in the target.
+
+This qualifies only physical capacity and the specified continuation
+paths. The worker still reserves eight IDs at its public interface.
+No clean throughput inference from the coverage runs, which include
+state observers and, during part of 1M, low-priority source research.
+Retain G25 as the independent fallback and dual-o_bcso90 for the
+public relink, HTTP tests and PP control. The private FILL build has
+no remaining consumer after pin and recovery verification. Public
+context, server behavior, Japanese quality and separate PP and TG
+measurements are still open.
