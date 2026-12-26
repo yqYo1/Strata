@@ -51612,3 +51612,133 @@ ownership and 168931304 bytes. Recover comparison from f78c3a1bfe
 and corrected checks from d9bff23d8c. Preserve 2g78elmy and
 7fztcr0e for independent accumulator trials. Idle survey resumed
 tune-mjcf.
+
+### Independent high accumulators for paired prefill projections
+
+Retain the ordered SwiGLU and full checks from d9bff23d8c.
+Folding cost 129..171 ms offset the 155..195 ms saved by
+fusion. Keep upper DPAS chains independent over K and combine
+once at the end. A 16-row paired product needs 64 accumulator
+GRFs and doubles weight requests compared to 32 rows. A
+32-row paired product needs 128 accumulator GRFs plus operands,
+so explicitly request 256, risking lower concurrency. Unmeasured
+physical traffic, occupancy and spill. Do not change Down, TG,
+transfer scheduling, resident slots or cache.
+
+Same G25 QK replay, controls and criteria as d9bff23d8c.
+Arm 0 original. Chain 1/2/3 uses 16 rows and 128 GRF.
+Chain 4/5/6 uses 32 rows and 256 GRF. In each chain compare
+separate products then paired then paired plus fused activation.
+Both products must be local to fuse. Compare row reduction alone
+and register increase alone vs original. Audit 3601245 with
+planes 8, all active FP32 and sentinel checks on 3 and 6, same
+state, padding, 78/151 and uploads, stop on error. Cold planes 7
+timing 01234566543210. Require PP wins both ways vs 0 and each
+earlier arm of the same chain. Advance lowest passing mean
+(tie lower arm) to summary 0AA0 and Japanese A00A under original
+a3c408e36c criteria. No qualification from these screens.
+
+#### Paired projection results with independent accumulators
+
+Source 416abd9e1e306219edacf51963e110a654a04e82 runner 50654367dbc9c2f91b038de9bc87a41c048ffc06
+/tmp/strata-row-bridge-_gbaaf39/strata 168244960 bytes SHA256 0fec609d760027b6b4a13b56e952db344d8cd2fa987a68618c53c0e654355796.
+All direct checks pass. Both activations pass full comparisons,
+GUFLAGS zero both windows, exp and div_ieee exact, ordinary
+division differs 977/966 of 4096 each. Same state and 128
+IDs as 65f73e122d with 78/151. 5402976/5400320 padded and
+18027282432 B per upload. Wall/user/system us as above.
+
+```
+audit 3 43329591 29080763 14067477 6 4 2 120 74 46 3291106 18656468 68600
+audit 6 44348012 30291519 13934990 5 4 2 118 75 43 3133563 18068959 83712
+audit 0 39264418 27114186 12035810 4 3 1 92 59 33 2641432 15663358 63343
+audit 1 40110435 27564363 12468263 6 4 2 118 77 41 2859545 16855696 84139
+audit 2 40567555 27688838 12837197 6 3 2 88 57 32 2866576 16877528 88166
+audit 4 40344373 27630647 12661546 5 4 2 91 59 33 2809434 16648662 61804
+audit 5 41888564 28935107 12896125 7 7 0 110 110 0 2843032 16805157 69187
+time 0 17506407 15645257 1920382 3 2 1 92 64 29 2822988 16568444 72627
+time 1 17716512 15823407 1941618 3 3 1 125 86 39 2800293 16547112 65439
+time 2 17605655 15578465 1986719 3 2 1 92 64 28 2817443 16555995 83349
+time 3 17398576 15557280 1894014 3 2 1 82 56 25 2823879 16660296 64702
+time 4 17377317 15510780 1925066 3 2 1 128 88 40 2806710 16552834 67306
+time 5 18860873 16991178 1938104 3 2 0 92 65 29 2806023 16564354 65502
+time 6 18814673 16893643 1948445 2 2 1 82 57 25 2796569 16521453 77201
+time 6 18759128 16863375 1952230 3 2 1 81 57 25 2894615 16749862 73595
+time 5 18879859 16979933 1968156 2 2 1 81 57 25 2787866 16455709 69332
+time 4 17468864 15607659 1906246 2 2 1 82 57 25 2773770 16410414 74532
+time 3 17423061 15512437 1898795 2 2 1 81 56 25 2810609 16513472 83635
+time 2 17432461 15526187 1939695 3 2 1 93 64 29 2807957 16544247 67018
+time 1 17757348 15828895 1906893 3 2 1 93 65 29 2807324 16574638 54473
+time 0 17576862 15690336 1883098 3 4 0 118 119 0 2779647 16422688 80379
+```
+
+PP ms against original 1 +210/+180, 2 +99/-144, 3 -108/-154,
+4 -129/-108, 5 +1354/+1303, 6 +1308/+1182. Pairing 2 vs 1
+-111/-325 and 5 vs 4 +1484/+1411. Fusion 3 vs 2 -207/-9,
+6 vs 5 -46/-121. Both 3 and 4 pass, means 17410.82/17423.09.
+Advance 3. HTTP same columns as grid plus TG CPU/wall and
+involuntary switches. 2075 and 2246 generated. Both reference
+hashes, finish and 1170/1917 and 1224/2002 unchanged.
+
+```
+summary 0 17539.3 33639.7 17.614606 51.221296 17.514571 200.296086 1868.319 61.683 5.9542 22610
+summary 3 17495.9 33608.6 17.583291 51.147107 17.397381 199.91482 1872.953 61.74 5.9483 23653
+summary 3 17391.3 34745.8 17.468932 52.179239 17.376909 201.925547 1884.218 59.719 5.8115 25888
+summary 0 17539.9 33668.4 17.620278 51.252794 17.572231 200.26159 1868.255 61.63 5.9481 23049
+ja 3 17371.4 35136.2 17.462225 52.556699 17.455245 209.237193 1886.376 63.923 5.9550 24703
+ja 0 17428.8 35259.3 17.51858 52.73529 17.492165 210.032113 1880.164 63.7 5.9568 24798
+ja 0 17516.8 35160.3 17.59872 52.722313 17.533496 209.300787 1870.718 63.879 5.9528 25424
+ja 3 17341 35282.8 17.430988 52.673208 17.440121 209.584524 1889.683 63.657 5.9401 25392
+```
+
+PP and TTFT pass all pairs. Mean TG summary +523.15 ms fails,
+Japanese -0.30 ms passes. No adoption. Second summary 3 has
+lower CPU/wall, cannot assign cause. Retain _gbaaf39 to repeat
+same eight HTTP runs with reversed order per task, 3003 then
+0330. Same PP, TTFT and TG gates for replication. Also report
+both series together, no dropping samples. Withhold decision
+on any TG CPU/wall below 5.7 or inconsistent results. Stop on
+first correctness or safety failure. No model qualification.
+
+Idle tune-mjcf a75178b443 reward 1 despite AgentTimeoutError,
+991.340233 s, 22 requests 266724 input 253474 reused 13250
+read in 74.4781 s, 11963 generated in 280.865 s, 5878/7841.
+
+#### Independent accumulator HTTP replication
+
+Source 416abd9e1e306219edacf51963e110a654a04e82 runner 50654367dbc9c2f91b038de9bc87a41c048ffc06
+/tmp/strata-row-bridge-_gbaaf39/strata 168244960 bytes SHA256 0fec609d760027b6b4a13b56e952db344d8cd2fa987a68618c53c0e654355796.
+Repeat plan df76d99c69. All eight same HTTP checks, text
+hashes, acceptance, placement, CPU floor and finish passed.
+Same columns as first series.
+
+```
+summary 3 17382.8 33706.2 17.463878 51.13195 17.416811 200.453695 1885.139 61.561 5.9471 23520
+summary 0 17508.2 33577.2 17.590316 51.128427 17.53762 200.121206 1871.637 61.798 5.9600 22777
+summary 0 17479.2 33650.6 17.55659 51.171714 17.487354 200.234728 1874.743 61.663 5.9504 23543
+summary 3 17331.7 33643.9 17.413124 51.019414 17.353815 199.878481 1890.697 61.675 5.9410 23842
+ja 0 17530.6 35171.4 17.610256 52.745222 17.509004 209.576989 1869.246 63.859 5.9587 24725
+ja 3 17514.7 35278.4 17.597048 52.838875 17.600727 209.473628 1870.943 63.665 5.9377 24376
+ja 3 17401.9 35126.4 17.485696 52.573471 17.315721 209.088419 1883.07 63.941 5.9525 24997
+ja 0 17507.1 35423.1 17.591152 52.974182 17.50678 210.086858 1871.755 63.405 5.9308 25075
+```
+
+PP and TTFT again win every pair. Mean TG delta summary
++61.15 ms fails and Japanese -89.75 ms passes. Across all
+16 requests, four per arm per workload, mean PP wall changes
+17516.65 to 17400.425 ms and 17495.825 to 17407.25 ms.
+TTFT -113.14 and -85.69 ms. Mean TG time +292.15 ms and
+-47.575 ms. Mean client total +175.87 and -133.69 ms.
+Keep 3 as a separately demonstrated PP gain (all eight pairs),
+not a joint adoption. CPU/wall alone does not exclude contention.
+Revisit at matched prompt handoff with identical TG graph
+warmth and six-thread scheduling data. Preserve 4 as an
+independent PP candidate. Current next larger PP cost to
+isolate on reference 0 is repeated QSA address lookup.
+Prior attention 5.98 s on older path, not a measured current
+BCS2 component cost. No physical bandwidth inference.
+
+Retired _gbaaf39 at d6365fd4db after matching original source,
+recipe, ownership and 169349825 bytes. Restore PP 3 for handoff
+work from 416abd9e1e and 50654367db. Keep 7fztcr0e and
+2g78elmy for QSA comparison. Idle survey resumed video-processing.
