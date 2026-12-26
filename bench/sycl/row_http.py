@@ -43,6 +43,7 @@ BUDGET=os.environ.get("STRATA_ROW_LONG_BUDGET")
 QK_MASK=os.environ.get("STRATA_ROW_LONG_QK")
 BCS_MODE=os.environ.get("STRATA_ROW_LONG_BCS")
 TC_MODE=os.environ.get("STRATA_ROW_LONG_TC")
+SPIN=os.environ.get("STRATA_ROW_WAIT_ARM")
 HANDOFF=os.environ.get("STRATA_ROW_BCS_HANDOFF")
 ROPE=os.environ.get("STRATA_ROW_ROPE_DIR")
 HOST_ROPE=os.environ.get("STRATA_ROW_HOST_ROPE")
@@ -85,8 +86,14 @@ def verify():
     if TC_MODE is not None or service.TC is not None:
         check(LONG and service.TC and TC_MODE in ("0","2") and BCS_MODE=="2"
               and service.QK is None, "long subchunk scope")
+    if SPIN is not None:
+        check(SPIN in ("0","1") and LONG and service.BCS and BCS_MODE=="2" and
+              QK_MASK=="5" and BUDGET=="1984" and not (ROPE or service.TAIL or
+              service.TC or TC_MODE or TAIL_TRACE or REACH or RANK or hc_capacity) and
+              (HANDOFF,DECODE) in ((None,None),("1","1")) and
+              "STRATA_POOL_SPIN_US" not in os.environ, "pool wait comparison")
     if HANDOFF is not None:
-        check(HANDOFF=="1" and service.BCS and TASK=="summary","handoff scope")
+        check(HANDOFF=="1" and service.BCS and (SPIN or TASK=="summary"),"handoff scope")
     if BCS_MODE is not None or service.BCS is not None:
         check(service.BCS and BCS_MODE in ("0","2") and QK_MASK=="5","PP overlap scope")
     if QK_MASK is not None:
@@ -97,7 +104,7 @@ def verify():
             check(service.TAIL_MODE in ("5","6") and TASK=="summary" and
                   not HANDOFF and not TAIL_TRACE and TC_MODE is None,
                   "eager reservation attribution")
-        elif DECODE is not None and not ROPE:
+        elif DECODE is not None and not ROPE and SPIN is None:
             check(TC_MODE in ("0","2") and HANDOFF=="1" and TASK=="summary",
                   "paired subchunk decode diagnostic")
     if BUDGET is not None or ((LONG or CODING) and service.BRIDGE):
@@ -218,6 +225,11 @@ def setup(tmp, key):
             child["STRATA_QWEN4_PREFILL_GDN"]=GDN
             check(not any(k in child for k in ("STRATA_GDN_REC_HEADS","STRATA_QWEN4_PREFILL_PROBE")),
                   "GDN override")
+        if SPIN:
+            check(not any(k in child for k in ("STRATA_POOL_SPIN_US","STRATA_DECODE_TIMING",
+                                               "STRATA_QWEN4_DECODE_EXCHANGE")), "pool overrides")
+            if SPIN=="1":
+                child["STRATA_POOL_SPIN_US"]="2000"
         if DECODE:
             child.update(STRATA_DECODE_TIMING="1",STRATA_QWEN4_DECODE_EXCHANGE="1")
             if REACH=="1":
@@ -305,6 +317,10 @@ def admission(proc, key, child, cfg):
     check("--prefill-borrow" in args and not set(args).intersection(
         {"--adapt-every","--adapt-swaps","--vram-elastic","--batch"}),"worker options")
     env = (base/"environ").read_bytes().split(b"\0")
+    if SPIN:
+        values=[v for v in env if v.startswith(b"STRATA_POOL_SPIN_US=")]
+        check(values==([b"STRATA_POOL_SPIN_US=2000"] if SPIN=="1" else []),"worker pool wait")
+        print("wait arm",SPIN,values,flush=True)
     for name,value in child.items():
         if name.startswith("STRATA_") and name not in ("STRATA_API_KEY","STRATA_KEEP_LEFTOVERS"):
             check(f"{name}={value}".encode() in env,name)
@@ -548,7 +564,7 @@ def run():
                               "incomplete diagnostic trace")
                         print("diagnostic IDs",",".join(map(str,ids)),flush=True)
                     if DECODE:
-                        row_long.decode_report(data,row,check,subchunk=TC_MODE is not None)
+                        row_long.decode_report(data,row,check,subchunk=TC_MODE is not None,pool=bool(SPIN))
                         if REACH=="1":
                             row_long.reach_report(data,row,check)
                         else:

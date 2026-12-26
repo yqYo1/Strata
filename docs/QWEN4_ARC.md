@@ -51946,3 +51946,32 @@ reward 0, no exception, 61 requests. Read 239581 of 10658451,
 Retired sbifogw5 after checking source, original recipe, complete
 manifest and ownership (169304685 bytes). Use 7fztcr0e and 2g78elmy
 for TG service attribution. Survey resumed winning-avg-corewars.
+
+#### Cache-on worker waiting and TG exposure
+
+Reopen the incomplete 44317 screen with cache on. Existing G25
+ExpertPool pool.cpp constructor and kernel CPU pool.hpp set 20 ms
+idle spin, overridden by STRATA_POOL_SPIN_US=2000 in arm 1.
+Arm 0 requires absence. Earlier 65K weak-workload CPU savings
+and ambiguous TG cost need checking under current 1M pressure.
+Use the unchanged 2g78elmy BCS2 build and 7fztcr0e inputs,
+same 32769 long HTTP QSA5 GDN2 W16384 TC2048 2018 slots
+settings as above, isolated fresh launches. No new engine build.
+Process-wide setting can affect verify PP suffix. Diagnostic only,
+not a phase-separated production choice.
+
+First run summary 01 then ja 10 with DECODE and HANDOFF active
+to separate host notification and host service wall, draft and
+exchange and observe six threads from first delta through 2 KiB
+and end. Require checked counter nesting, residual <=0.05 ms per
+window, snapshot overhead <1 percent per interval. Stage can
+include PLE already inside host. CPU field is elapsed service,
+not core time. Thread runtime includes spin and excludes other
+threads. Keep native process user+system and context switches.
+Then clean summary 0110 ja 1001, both observers off, original
+outputs, counters, BCS and admission gates throughout. Stop on
+fault, missing evidence or drift. No observer timing for speed.
+Only consider shorter wait for phase isolation if process TG
+CPU drops in each pair and mean TG wall does not increase on
+either workload. Check mean PP and TTFT separately. Otherwise
+use the attribution to target the largest exposed stage.
