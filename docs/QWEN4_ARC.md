@@ -52567,3 +52567,6 @@ Use row_int pinned toolchain and lock, published HEAD as sole argument to
 /usr/bin/python3 -IB bench/sycl/lut_probe/run_probe.py. Temporary executable
 for this comparison only. Implementation from owned row headers and direct
 integer algebra, advisor #62 static feasibility, no external code.
+
+68b2c48135 failed compilation before GPU use. Use the promoted int type
+for ESIMD max on mag-4. Same plan and gates.

@@ -19,7 +19,7 @@ SYCL_ESIMD_FUNCTION inline esimd::simd<int8_t,256> decode_lut(esimd::simd<uint8_
     // by 1,1,1,1,1,2,4,8. Store signed values for s8 DPAS.
     esimd::simd<int16_t,256> u=esimd::convert<int16_t>(code)-8;
     esimd::simd<int16_t,256> sign=u>>7, mag=u^sign;
-    esimd::simd<int16_t,256> power=esimd::max<int16_t>(mag-4,0);
+    esimd::simd<int16_t,256> power=esimd::max<int>(mag-4,0);
     esimd::simd<int16_t,256> delta=esimd::simd<int16_t,256>(1)<<power;
     esimd::simd<int16_t,256> value=((mag+mag+delta)^sign)-sign;
     return esimd::convert<int8_t>(value);
