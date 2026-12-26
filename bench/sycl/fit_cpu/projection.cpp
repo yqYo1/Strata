@@ -105,7 +105,7 @@ void sweep(const std::vector<Matrix>& w,const Input& x,int threads,int direction
     std::barrier gate(threads+1);
     std::vector<std::thread> workers;
     int arm=-1;
-    constexpr int loops=4;
+    constexpr int loops=24;
     for(int t=0;t<threads;t++) workers.emplace_back([&,t]{
         cpu_set_t set;
         CPU_ZERO(&set);
