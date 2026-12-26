@@ -16,8 +16,12 @@ import live_mixed as live
 from run import ROOT,LOCK,check,digest,git
 from row_pp.residency import ColdProfile
 
-REVISION=None
-PRODUCTS=None
+REVISION = "59a2ab7d72b27728ebbb419fa24171bc635625e0"
+PRODUCTS = {
+    "generate.cpp": [1029251,"537324cdbd9dbcf4bf1e8f70e553667749d5a86a2d56018012c67fb201f33ecc"],
+    "generate.o": [2415368,"efc4909c511e01403abf965d67d0f6229611cc1396d7d4144b7fcb79e847ac5c"],
+    "q4_context_gate": [167966904,"e61e8327ba5feea37413231e8c9968822768cbf3f7a3d6f933317b1118271e05"],
+}
 STRIPE=8192
 SIZES=(32768,262144,live.CONTEXT)
 

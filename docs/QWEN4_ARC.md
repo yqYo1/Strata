@@ -53299,3 +53299,10 @@ resource admissions, process and device errors. The number of proposed
 tokens may vary across RESTORE. Stop on first failed gate. Unplanned
 EOS leaves the length probe incomplete. FILL does not lift the public
 eight-token reserve or establish API or performance eligibility.
+
+The one physical helper build at `59a2ab7d72b27728ebbb419fa24171bc635625e0`
+returned 0. Source, object and executable at
+`/tmp/strata-row-extent-zx_6_aol` independently matched all three hashes
+now bound in extent.py. q4_context_gate is 167,966,904 B,
+SHA256 `e61e8327ba5feea37413231e8c9968822768cbf3f7a3d6f933317b1118271e05`.
+Only the private protocol checks above consume it.
