@@ -51641,3 +51641,13 @@ At x=0.2224951684474945, n=0, binary64 exp 1.2491897841100412
 rounds to 3f9fe573. Binary32 Horner with fused steps gives
 3f9fe573, separate steps 3f9fe574. This example favors fused
 accuracy. No claim about generated instructions. No timing.
+
+Retired 5f843it6 at cb35cdfd51 after matching original recipe,
+source, ownership and all 168821889 bytes. Test explicit product
+rounding boundaries by min with unreachable upper bounds in
+range reduction and Horner. |x|<=80 implies |x*log2(e)|<116,
+|n*ln2_lo|<0.001, |r|<0.35. Coefficients <=1 bound all partial
+products by 0.35/(1-0.35)<1. Use div_ieee as in first screen.
+Repeat same 3012 audit, compare all three arithmetic counters.
+Require zero exp and div_ieee mismatches and existing exact
+gates before clean 01233210. Same HTTP decision as original.

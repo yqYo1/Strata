@@ -87,7 +87,7 @@ def render():
 """+product[b:]
     activation = """
 using GuFloat=esimd::simd<float,16>;
-template<int variant=1>
+template<int variant=0>
 SYCL_ESIMD_FUNCTION inline GuFloat gu_activation(GuFloat g,GuFloat u) {
     using F=GuFloat;
     using I=esimd::simd<int32_t,16>;
@@ -97,18 +97,18 @@ SYCL_ESIMD_FUNCTION inline GuFloat gu_activation(GuFloat g,GuFloat u) {
     x.merge(0.f,(g>=80.f)|(g<=-110.f)|bad);
     F bias=.5f;
     bias.merge(-.5f,x<0.f);
-    I n=esimd::convert<int32_t>(x*1.4426950408889634f+bias);
+    I n=esimd::convert<int32_t>(esimd::min(x*1.4426950408889634f,F(128.f))+bias);
     F nf=esimd::convert<float>(n);
-    F r=(x-nf*0.693145751953125f)-nf*1.4286068203094172e-6f;
+    F r=(x-nf*0.693145751953125f)-esimd::min(nf*1.4286068203094172e-6f,F(1.f));
     F p=1.f/40320;
-    p=p*r+1.f/5040;
-    p=p*r+1.f/720;
-    p=p*r+1.f/120;
-    p=p*r+1.f/24;
-    p=p*r+1.f/6;
-    p=p*r+0.5f;
-    p=p*r+1.f;
-    p=p*r+1.f;
+    p=esimd::min(p*r,F(1.f))+1.f/5040;
+    p=esimd::min(p*r,F(1.f))+1.f/720;
+    p=esimd::min(p*r,F(1.f))+1.f/120;
+    p=esimd::min(p*r,F(1.f))+1.f/24;
+    p=esimd::min(p*r,F(1.f))+1.f/6;
+    p=esimd::min(p*r,F(1.f))+0.5f;
+    p=esimd::min(p*r,F(1.f))+1.f;
+    p=esimd::min(p*r,F(1.f))+1.f;
     I bits=(n+127)<<23;
     F ex=bits.template bit_cast_view<float>().read()*p;
     if constexpr(variant==2) return ex;
