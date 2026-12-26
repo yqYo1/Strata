@@ -102,6 +102,32 @@ def exchange(proc, ids, limit, stop):
     raise RuntimeError("missing request boundary")
 
 
+def exchange_pairs(log):
+    # Single adaptation writer. Other threads can log between its fprintf calls.
+    remaining = 0
+    victim = None
+    pairs = []
+    for i,line in enumerate(log.splitlines()):
+        if line.startswith(b"Q4 swaps"):
+            batch = re.fullmatch(rb"Q4 swaps (\d+)",line)
+            check(batch and not remaining, "invalid or overlapping swap batch")
+            remaining = int(batch[1])
+        elif line.startswith(b"ROWVICTIM"):
+            src = re.fullmatch(rb"ROWVICTIM (\d+)",line)
+            check(src and remaining and victim is None, "unexpected victim")
+            victim = src[1]
+        elif line.startswith(b"Q4 swap "):
+            dst = re.fullmatch(rb"Q4 swap (\d+) \d+ \d+ \d+ \d+",line)
+            check(dst and victim is not None, "unexpected swap")
+            pairs.append((victim,dst[1]))
+            victim = None
+            remaining -= 1
+        elif victim is not None:
+            print("interleaved swap diagnostic",i,line[:80],flush=True)
+    check(not remaining, "truncated swap batch")
+    return pairs
+
+
 def turn(session, label, ids, limit, resume, stop=None):
     lines, out = exchange(session.proc, ids, limit, stop)
     check(session.log.tell()<64<<20, "log limit")
@@ -111,7 +137,7 @@ def turn(session, label, ids, limit, resume, stop=None):
     owners = [(int(a),int(b)) for a,b in re.findall(rb"^ROWOWNERS (\d+) (\d+)$",log,re.M)]
     plan, = re.findall(rb"^Q4 prefill calls=.* slots=(\d+) capacity=\d+ refilled=(\d+)$",log,re.M)
     tables = re.findall(rb"^Q4 residency checked entries=(\d+) occupied=(\d+)$",log,re.M)
-    swaps = re.findall(rb"^ROWVICTIM (\d+)\nQ4 swap (\d+) \d+ \d+ \d+ \d+$",log,re.M)
+    swaps = exchange_pairs(log)
     cross = sum(src!=dst for src,dst in swaps)
     copies = log.count(b"ROWCOPY checked=19524485120\n")
     if ARENA:
