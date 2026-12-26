@@ -18,8 +18,28 @@ from observe import assets, PROFILE
 from row_pp.residency import ColdProfile
 import row_context as context
 
-REVISION = None
-PRODUCTS = None
+REVISION = "c5bf26601892834a43594bcab868b3ced659371d"
+PRODUCTS = {
+    "elementwise.dp.cpp": [56917,"bbe8ca9c853e78f0bcfc625c0c7d51ffa27584b06509037ba804af6a7e87eeae"],
+    "elementwise.dp.o": [345216,"26288282859771c29f0fb922c3719ef79932b6c06d5705811a969dd262fdbca5"],
+    "engine_device.o": [423032,"442d53dc3849020211a4804ea5c6ea172e0fad8208a216145490d3e67ad16dbc"],
+    "engine_host.o": [124744,"0a784f4a9697573da8f03e79223e92dfc05de82c9d876622b80366424c80801c"],
+    "expert_layout.cpp": [29801,"b40639278b3be7cb5bc24e157fb3d1da08f51323b8a245d74f1bc51462437370"],
+    "expert_layout.o": [90616,"c93c69ed5b4a9ba9875a1a766190b37dce40ebcb2618f0c97cd67b9dac20628f"],
+    "expert_source.cpp": [193340,"b793fabbab7e21ed8f82f01678e45e8b3a71d539afd42dc821a186b56c1f2893"],
+    "expert_source.o": [480048,"ed8e7fc7b65cd171801ed30175720aa7e85587d9313b8e0291a569ecbf3e4d64"],
+    "generate.cpp": [1029251,"537324cdbd9dbcf4bf1e8f70e553667749d5a86a2d56018012c67fb201f33ecc"],
+    "generate.o": [2409152,"aa8b5eb2576ff4b5602f5e4b3afee7d6bf31e813f78784d9eca6543587af140a"],
+    "prefill.cpp": [510369,"23387609f0a694151fc602861fb4c53c10decafeba12410015063ec126be4a1f"],
+    "prefill.o": [1427248,"b22356ad48521abff3078ef21f09293ae4330ddeb351ea23182bd624778b2d7e"],
+    "qsa_prompt_attn_esimd.dp.cpp": [47880,"8cb4f8d1ac0b070bb1c2d6dd0d6a9522dac7ed8174479b127de149fef550d0e3"],
+    "qsa_prompt_attn_esimd.dp.o": [724040,"6cadb195012e6dcc230a6a26d847abeeac81c061acc7f5be84ef451651095591"],
+    "strata": [167962520,"b68d6aacd69e02aeb5ba5a9d8e37331c42c47c311f8cc9e5608455f60ffa5fb5"],
+    "sweep.cpp": [22221,"1333c50c16891935c8e4562ce90c654d5f9737143c724eb8a63cf387e9ed1d82"],
+    "sweep.o": [782432,"f35d58d3f1de730788b0aedff091993b06724c8bcad0bee3551e2883300a56fb"],
+    "verify.cpp": [278750,"8f1bfcedeb80fb55ae671efa4b4eccb0647c6af5e6c87af513e1c5116fe2b97a"],
+    "verify.o": [949424,"c120d2ab41af3a4c165f4d45d1b2dbeccf96427701538759e6eee3849240d0ac"],
+}
 BUDGET = 1984
 CONTEXT = 1048576
 LAYER_ROWS = 4096

@@ -53031,3 +53031,92 @@ the previous expression on two vectors of -2. Expect -4,-3 on the
 first pair and -4,-4 with independent adds. Require the witness and
 scalar checks. Log the source line and first mismatching dot on an
 error. The test changes no activation, scale or storage format.
+
+#### Compact AVX2 dispatch and lane check
+
+c5bf26601892834a43594bcab868b3ced659371d (155248, '07fcae5eabe27b6579668d9934b91c127e8dc4871bd4d53622954e5d6b017c17')
+passed. Previous expression -4,-3 and explicit 32-bit lanes -4,-4.
+The scalar reference, slices, all 112 extreme patterns and canaries
+passed. Sibling pairs 0/6 through 5/11. The temporary build was
+rechecked before and after execution and released. This fixes integer
+implementation behavior without changing the codebook. The two
+paths with full-line loads remain test-only.
+
+Each row has columns, stream flag, rows per projection, arm, ten
+wall us per projection, median and median process CPU/wall. Six
+threads in parallel. Warm slices use one expert, warm full jobs use
+six and streaming uses 192. Process time includes barrier overhead.
+The tagged cost reference reads 6.24% more bytes.
+
+    80 0 1 0 0.4987 0.4035 0.5567 0.5791 0.5106 0.6083 0.6461 0.4200 0.3767 0.4791 0.5047 4.927
+    80 0 1 1 0.4832 0.4090 0.4395 0.5880 0.5812 0.5755 0.7690 0.4208 0.3724 0.5265 0.5049 4.971
+    80 0 1 2 0.4276 0.5079 0.6464 0.5420 0.4863 0.4714 0.7806 0.3669 0.5104 0.6143 0.5091 4.946
+    80 0 1 3 0.3763 0.4574 0.5990 0.5930 0.5532 0.7686 0.4572 0.3241 0.4906 0.4255 0.4740 4.588
+    80 0 1 4 0.6142 0.4469 0.5802 0.4660 0.5606 0.5300 0.5717 0.4451 0.5225 0.4412 0.5262 5.462
+    80 0 2 0 0.6476 0.8198 1.1869 0.9040 0.8700 0.6304 0.7101 0.8444 1.0819 0.7565 0.8321 5.037
+    80 0 2 1 0.7923 0.8805 0.8756 0.8137 0.8630 0.6462 0.5603 0.9067 1.1600 0.7934 0.8383 4.786
+    80 0 2 2 0.5422 0.6650 0.7408 0.8812 0.6706 0.7824 0.5636 0.7659 1.1295 0.6239 0.7057 5.381
+    80 0 2 3 0.5026 0.5319 0.5212 0.7643 0.5461 0.6571 0.6893 0.6564 0.8923 0.6839 0.6567 4.993
+    80 0 2 4 0.6982 0.9418 0.9075 1.0415 1.0249 0.7071 0.9492 0.9781 1.3539 1.0419 0.9637 5.269
+    512 0 1 0 5.2901 2.8254 3.1372 3.3926 2.7935 3.4114 3.7394 2.8923 2.9140 2.7980 3.0256 5.318
+    512 0 1 1 10.9669 2.9502 3.9453 3.4989 2.5913 2.7970 2.6778 2.5208 3.2528 3.7267 3.1015 5.496
+    512 0 1 2 4.3389 2.5119 2.5510 2.8663 3.3451 2.7094 3.2899 3.2400 2.4718 3.0370 2.9516 5.734
+    512 0 1 3 2.7998 3.2413 2.2081 2.3235 3.2163 2.9938 2.7398 2.6850 2.7468 3.2197 2.7733 5.168
+    512 0 1 4 3.8441 3.5103 3.3270 3.0813 3.8519 3.3506 4.3718 3.7536 3.9125 3.4000 3.6319 5.108
+    512 0 2 0 6.0200 4.3584 5.3548 4.9556 4.9804 5.1797 4.1784 6.3696 35.2264 5.5733 5.2672 4.996
+    512 0 2 1 5.3837 3.9112 4.8156 7.4297 5.1618 4.6726 6.0375 4.2251 5.6081 4.9614 5.0616 5.430
+    512 0 2 2 4.5121 3.7371 5.2127 5.1788 4.2030 4.3888 4.7447 8.8390 5.4760 5.1852 4.9618 5.199
+    512 0 2 3 3.3872 4.8044 4.2970 3.7862 4.4891 4.3390 3.8424 4.2203 5.0083 4.6114 4.3180 5.283
+    512 0 2 4 4.7708 5.8311 5.5522 5.9451 4.9946 5.4603 5.9883 5.4300 6.8347 6.0855 5.6917 5.210
+    512 1 1 0 13.9666 17.1686 21.2668 26.7882 17.2342 16.2471 22.6988 17.5492 15.0717 13.5288 17.2014 3.876
+    512 1 1 1 14.1120 15.6049 29.9945 18.7940 13.7062 19.0139 19.7609 23.0107 16.1220 16.5100 17.6520 4.232
+    512 1 1 2 14.8168 15.2396 17.4700 24.3410 29.7161 33.0203 14.9495 12.8775 12.4814 15.7086 15.4741 4.327
+    512 1 1 3 15.1876 14.9650 28.6216 19.1941 16.2653 19.0537 17.2033 14.5223 14.9879 19.9139 16.7343 3.949
+    512 1 1 4 15.6144 19.2021 19.2761 27.8962 19.8609 16.0651 16.5962 16.3505 16.7567 39.5644 17.9794 4.325
+    512 1 2 0 14.2980 16.5319 12.9144 13.2067 13.7938 11.6527 12.8045 11.7198 11.1412 10.7742 12.8595 5.481
+    512 1 2 1 14.9520 14.7374 12.4336 11.9793 11.6277 11.0462 12.0153 11.6044 10.9064 10.8651 11.8035 5.426
+    512 1 2 2 13.3626 14.0578 13.4079 10.7876 10.9524 10.7811 13.0802 11.5762 10.7256 10.3164 11.2643 5.501
+    512 1 2 3 14.1955 13.3281 11.6636 11.9096 11.3535 11.9326 12.3254 12.6242 11.8604 11.6150 11.9211 5.604
+    512 1 2 4 15.0486 16.2442 13.2086 13.7578 13.7990 14.2828 13.6371 13.7670 13.2140 15.2121 13.7830 5.428
+
+The full-line arm 2 improves all four full-width medians vs 0, by
+2.44/5.80% warm and 10.04/12.40% streaming at M=1/2. The combined
+arm 3 improves them by 8.34/18.02% and 2.72/7.30%. Word sums alone
+fail the M=1 test. Arm 3 improves both warm shapes vs 2 but is
+slower on both streaming shapes. The streaming M=1 group shows
+appreciably lower CPU/wall than M=2 and large wall spread across
+arms. Keep 2 and 3 eligible for an independent, longer replication
+with host scheduling and fault coverage before selecting a dispatcher.
+These measurements exclude Down, GPU and end-to-end costs.
+
+#### Physical AVX2 and B570 mixed-chain replication
+
+c5bf26601892834a43594bcab868b3ced659371d passed run_mixed.py.
+Host object SHA256 0b83c816a89b4fcaf56f21f55b241b762d5adb825d87a86d603d88137578f39d.
+Component 1577048 B SHA256 04091a4c172d745656b2e726ed80b52e5de6c8ff9d9f76c02ec8c4fffe426287.
+The compiler warns that -ffp-contract=off overrides -ffp-model=precise.
+Both products were verified and the temporary directory released.
+No kernel error matched the controller checks.
+
+All 40 parity records matched the three strides. Sixteen mapped
+records per layer (IDs 0,17,...,255), 640 total. Full chain checks
+include the common Down and SWIGLU handoff. The additional split
+cases at L0/4/5/15/16/31/32/39 covered T1..8 and two variable group
+shapes, five resident/staged splits per shape, 400 cases total. The
+64-job case reuses 16 records with eight distinct experts per token.
+Canaries, CPU slots, poisoned inputs, visit counts and reduced outputs
+passed. This supports the integer and FP execution contract on those
+cases. Graph replay, live PCIe traffic, all-expert coverage, model
+quality with native rounding and end-to-end speed are separate.
+
+#### Dual worker integrity gate
+
+The same c5bf266018 build_dual.py rebuilt all ten changed units and
+linked /tmp/strata-row-dual-o_bcso90/strata (167962520 B, SHA256
+b68d6aacd69e02aeb5ba5a9d8e37331c42c47c311f8cc9e5608455f60ffa5fb5).
+All 19 file sizes and hashes independently rechecked before binding
+in live_mixed.py. G25 base and 2g78elmy retained for comparison.
+Proceed once with steps 3 and 4 above, same limits and order,
+STRATA_ROW_DUAL=/tmp/strata-row-dual-o_bcso90. Engine inputs remain
+at c5bf266018. Require the pinned model and component inputs again
+before worker launch. Do not combine these diagnostics with timings.
