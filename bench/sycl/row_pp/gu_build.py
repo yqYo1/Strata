@@ -1,0 +1,211 @@
+"""Compare Gate/Up accumulation, paired products and inline SwiGLU."""
+import fcntl
+from pathlib import Path
+import sys
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+from row_pp import bcs_build as bcs
+from row_service import ROOT, check, git
+
+
+HEADER = ROOT/"include/strata/sycl/qwen4_row_prefill.hpp"
+
+
+def render():
+    # Generate a private specialization, leaving all other users of the
+    # reference product and the G25 binary's existing headers untouched.
+    src = HEADER.read_text()
+    start = src.index("template<bool down,bool six,int format=0>")
+    split = src.index("template<int gate=0,int down=0,int wide=0>", start)
+    product = src[start:split]
+    pack = src[src.index("template<bool down,int width,int levels,bool cache=false>"):
+               src.index("static_assert(sizeof(Token)")]
+    pack = pack.replace("void pack(", "void packed_activation(")
+    a = pack.index("                    float g=panel")
+    b = pack.index("                } else x=",a)
+    pack = pack[:a]+"                    x=panel->gate[m*k+i];\n"+pack[b:]
+    product = product.replace("int format=0>", "int format,int mode>").replace(
+        "void byte_product(", "void gu_product(").replace("tasks=down?strips:2*strips",
+        "tasks=mode>=2?strips:2*strips")
+    a = product.index("        Tile acc[reuse]")
+    b = product.index("    });\n}",a)
+    product = product[:a]+"""
+        static_assert(!down && !six && format==2 && mode>=1 && mode<=3);
+        Tile gate[reuse],up[reuse];
+#pragma unroll
+        for(int b=0;b<reuse;++b) gate[b]=up[b]=0;
+        for(int t=0;t<groups;++t) {
+            int w=strip*groups+t;
+            auto lo=esimd::block_load<uint32_t,128>(low+128*w);
+            auto hi=esimd::block_load<uint32_t,64>(high+64*w);
+            esimd::simd<uint32_t,128> ulo;
+            esimd::simd<uint32_t,64> uhi;
+            if constexpr(mode>=2) {
+                ulo=esimd::block_load<uint32_t,128>(low+2*words+128*w);
+                uhi=esimd::block_load<uint32_t,64>(high+2*words+64*w);
+            }
+#pragma unroll
+            for(int b=0;b<reuse;++b) {
+                auto a=esimd::block_load<int32_t,64>(p[b].a+64*t);
+                gate[b]=esimd::xmx::dpas<8,8,int32_t,int32_t,uint32_t,int32_t,
+                    Precision::u8,Precision::s8>(gate[b],lo,a);
+                gate[b]+=256*esimd::xmx::dpas<8,8,int32_t,int32_t,uint32_t,int32_t,
+                    Precision::s4,Precision::s8>(Tile(0),hi,a);
+                if constexpr(mode>=2) {
+                    up[b]=esimd::xmx::dpas<8,8,int32_t,int32_t,uint32_t,int32_t,
+                        Precision::u8,Precision::s8>(up[b],ulo,a);
+                    up[b]+=256*esimd::xmx::dpas<8,8,int32_t,int32_t,uint32_t,int32_t,
+                        Precision::s4,Precision::s8>(Tile(0),uhi,a);
+                }
+            }
+        }
+        auto unit=esimd::block_load<uint16_t,16>(units+strip*16);
+        auto scale=esimd::convert<float>(unit.template bit_cast_view<sycl::half>().read());
+        using F=esimd::simd<float,16>;
+        F uscale;
+        if constexpr(mode>=2) {
+            auto u=esimd::block_load<uint16_t,16>(units+Layout::gate_bytes/2+strip*16);
+            uscale=esimd::convert<float>(u.template bit_cast_view<sycl::half>().read());
+        }
+#pragma unroll
+        for(int b=0;b<reuse;++b) {
+            auto steps=esimd::block_load<float,8>(p[b].step);
+#pragma unroll
+            for(int m=0;m<8;++m) {
+                Row v=gate[b].template select<16,1>(16*m);
+                F y=(esimd::convert<float>(v)*scale)*float(steps[m]);
+                int pos=m*512+strip*16;
+                if constexpr(mode>=2) {
+                    Row uv=up[b].template select<16,1>(16*m);
+                    F u=(esimd::convert<float>(uv)*uscale)*float(steps[m]);
+                    if constexpr(mode==2) esimd::block_store<float,16>(p[b].up+pos,u);
+                    else y=gu_activation(y,u);
+                }
+                esimd::block_store<float,16>((role?p[b].up:p[b].gate)+pos,y);
+            }
+        }
+"""+product[b:]
+    activation = """
+using GuFloat=esimd::simd<float,16>;
+SYCL_ESIMD_FUNCTION inline GuFloat gu_activation(GuFloat g,GuFloat u) {
+    using F=GuFloat;
+    using I=esimd::simd<int32_t,16>;
+    auto bad=(g.template bit_cast_view<uint32_t>().read()&0x7fffffffU)>=0x7f800000U;
+    F x=-g;
+    x.merge(g*.5f,g<=-80.f);
+    x.merge(0.f,(g>=80.f)|(g<=-110.f)|bad);
+    F bias=.5f;
+    bias.merge(-.5f,x<0.f);
+    I n=esimd::convert<int32_t>(x*1.4426950408889634f+bias);
+    F nf=esimd::convert<float>(n);
+    F r=(x-nf*0.693145751953125f)-nf*1.4286068203094172e-6f;
+    F p=1.f/40320;
+    p=p*r+1.f/5040;
+    p=p*r+1.f/720;
+    p=p*r+1.f/120;
+    p=p*r+1.f/24;
+    p=p*r+1.f/6;
+    p=p*r+0.5f;
+    p=p*r+1.f;
+    p=p*r+1.f;
+    I bits=(n+127)<<23;
+    F ex=bits.template bit_cast_view<float>().read()*p;
+    F y=esimd::div_ieee(g,F(1.f+ex));
+    y.merge(g,g>=80.f);
+    y.merge((g*ex)*ex,g<=-80.f);
+    y.merge(-0.f,g<=-110.f);
+    y.merge(std::numeric_limits<float>::quiet_NaN(),bad);
+    return y*u;
+}
+"""
+    wrapper = src[split:src.index("// Build disjoint forward chains", split)]
+    wrapper = wrapper.replace("int gate=0,int down=0,int wide=0", "int mode").replace(
+        "void grouped_bytes(", "void gu_bytes(").replace(
+        "byte_product<false,false,gate>", "gu_product<false,false,2,mode>").replace(
+        "true,false,down>", "true,false,2>").replace("true,true,wide>", "true,true,1>")
+    line = next(x for x in wrapper.splitlines() if "pack<true" in x)
+    wrapper = wrapper.replace(line, "    if constexpr(mode==3) "+line.strip().replace(
+        "pack<","packed_activation<")+"\n    else "+line.strip())
+    check("x=row_swiglu" not in pack and "int j=id/tasks" in product and
+          "gu_product<false,false,2,mode>" in wrapper, "GU source")
+    product = activation+pack+product
+    text = bcs.render()
+
+    def replace(old, new):
+        nonlocal text
+        check(text.count(old)==1, old)
+        text = text.replace(old, new)
+
+    scope = "namespace row_prefill_trial {"
+    replace(scope, "namespace strata::sycl_backend::qwen4_row::prefill {\n"+
+            product+wrapper+"}\n"+scope)
+    replace("    int planes=0;", "    int planes=0, gu=0;\n    long long padded=0;")
+    before = "        if(mode==3 || planes==8)"
+    replace(before, """
+        const char* value=std::getenv("STRATA_ROW_PP_GU");
+        if(!value || *value<'0' || *value>'3' || value[1] || mode!=5 ||
+           (planes!=7 && planes!=8)) throw std::runtime_error("PP gu setting");
+        gu=*value-'0';
+"""+before)
+    replace("    s.offset+=rows;", "    s.padded+=g.padded[count];\n    s.offset+=rows;")
+    marker = "    auto flags=[&] {"
+    replace(marker, """
+    if(s.gu==3 && s.reference && !s.layer && !first) {
+        pp::Group sample;
+        sample.add(g.weight[0],8);
+        q.parallel_for(sycl::range<1>(256),[=](sycl::id<1> id) SYCL_ESIMD_KERNEL {
+            int row=id[0]/32;
+            pp::GuFloat gate=float(row), up=1.f;
+            if(row==0) gate=std::numeric_limits<float>::infinity();
+            if(row==1) gate=-std::numeric_limits<float>::infinity();
+            if(row==2) gate=std::numeric_limits<float>::quiet_NaN();
+            if(row==3) up=std::numeric_limits<float>::infinity();
+            if(row==5) gate=-110.f;
+            if(row==6) gate=-80.f;
+            if(row==7) gate=80.f;
+            pp::esimd::block_store<float,16>(panels->gate+id[0]*16,pp::gu_activation(gate,up));
+        });
+        q.parallel_for(sycl::range<1>(32),[=](sycl::id<1> i) {
+            panels[i[0]/8].invalid[i[0]%8]=i[0]==4;
+        });
+        pp::packed_activation<true,32,4>(q,sample,nullptr,dt,s.device_signs+2048,panels);
+        q.parallel_for(sycl::range<1>(32),[=](sycl::id<1> i) {
+            if(panels[i[0]/8].invalid[i[0]%8]!=int(i[0]<5))
+                sycl::atomic_ref<int,sycl::memory_order::relaxed,sycl::memory_scope::device,
+                    sycl::access::address_space::global_space>(*bad).store(1);
+        });
+    }
+"""+marker)
+    call = "pp::grouped_bytes<gate,down,wide>(q,s.layer,g,dt,s.device_signs,panels,1088,y,s.bank,"
+    replace(call, """if constexpr(gate==2) {
+            auto paired=[&]<int mode>() {
+                pp::gu_bytes<mode>(q,s.layer,g,dt,s.device_signs,panels,1088,y,s.bank,
+                                   s.scratch,pp::byte_scratch_words);
+            };
+            if(s.gu==3) paired.template operator()<3>();
+            else if(s.gu==2) paired.template operator()<2>();
+            else if(s.gu==1) paired.template operator()<1>();
+            else pp::grouped_bytes<2,2,1>(q,s.layer,g,dt,s.device_signs,panels,1088,y,s.bank,
+                                         s.scratch,pp::byte_scratch_words);
+        } else """+call)
+    replace("    int bad=0;", r'''    std::fprintf(stderr,"ROWGU %d %d %lld\n",s.gu,s.planes,s.padded);
+    int bad=0;''')
+    return text
+
+
+def inputs():
+    bcs.inputs()
+    path = Path(__file__).resolve()
+    check(git(ROOT, "show", sys.argv[1]+":"+str(path.relative_to(ROOT)))==path.read_bytes(), path)
+    check(git(ROOT, "show", sys.argv[1]+":"+str(HEADER.relative_to(ROOT)))==HEADER.read_bytes(), HEADER)
+    old = bcs.bridge.service.BCS_REV
+    check(git(ROOT, "show", old+":bench/sycl/row_pp/bcs_build.py")
+          ==Path(bcs.__file__).read_bytes(), "original BCS recipe")
+
+
+if __name__=="__main__":
+    bcs.bridge.inputs = inputs
+    bcs.bridge.render = render
+    with bcs.bridge.LOCK.open("r") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX|fcntl.LOCK_NB)
+        bcs.bridge.build()

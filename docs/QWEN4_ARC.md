@@ -51566,3 +51566,32 @@ Retired g0tbmig5 at 4b24299ac0 after source, recipe, ownership
 and product checks (168428475 bytes). Recover from fabb413670.
 Keep 2g78elmy and 7fztcr0e for Gate/Up tests. Ordinary survey
 resumed train-fasttext.
+
+### Gate and Up in a single 16-column PP product
+
+Use the owned integer row header and BCS recipe. Decision support
+gu16-56 92ccfe3111d802187f94325d87e76fde6be6243ba481f6fd3089385c22437cff
+suggested folding each high plane into the low accumulator. Use
+multiplication by 256. Even the sum of absolute contributions is
+bounded by (255+256*8)*127*2048 < INT32_MAX. One 32x16 thread
+can then hold two outputs in the original 64 accumulator GRFs.
+Test whether sharing A (one 256 B read per 4 DPAS vs two)
+helps despite extra integer arithmetic, two weight tiles and half
+the thread count. Actual spills and cache effects unknown. The
+last variant additionally eliminates one FP32 intermediate round
+trip (~20 GiB logical per window). Consumer reads fused result
+once. Invalid gate propagates through NaN, prior invalid retained.
+Panel ABI, Down, scheduling, TG, placement unchanged.
+
+Same G25 build and QK replay as fabb413670 via gu_build.py.
+Arm 0 original. 1 incremental folding. 2 folds and pairs products.
+3 adds SwiGLU and corresponding pack consumer. Pairing needs
+both accumulators live and in-register activation needs both
+products. Planes 8 audit 0123 including invalid sentinel test
+in 3. Require exact direct results, state and IDs, original
+padding, uploads and 78/151. Stop on error. Then planes 7
+cold 01233210. Compare each arm with its prerequisite and 0.
+Advance lowest mean (tie lower arm) winning both paired PP
+comparisons vs 0 and each simpler arm. HTTP summary 0AA0
+and Japanese A00A under a3c408e36c PP, TTFT and TG gates.
+These are screens only. No resource or model qualification.
