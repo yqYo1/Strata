@@ -37,6 +37,8 @@ def main():
             return target.stat().st_size, digest(target)
 
         record = identity()
+        check(record == (524616, "8e9bc0982cf911dc48bc96db60eafad30c906a7f7a9a81ef57f46614e899b7df"),
+              ("replication binary", record))
         print(sys.argv[1], record, flush=True)
         for mode, order in [(-1,"0123"), (0,"01233210"), (1,"32100123")]:
             check(identity() == record, "binary")

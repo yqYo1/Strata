@@ -52601,3 +52601,34 @@ The M1 reversal is unresolved. Keep all samples above. Repeat both orders
 with 8192 submissions per sample and 512 warm, retaining all prior checks
 and criteria, same placements, toolchain and workloads. No advancement
 on conflicting directions with the first screen without separate evidence.
+
+All numerical checks passed. Longer series (same columns) passes for
+both together only. Neither single consistently wins M1 and M2.
+Both vs baseline wall reductions M1 5.20/3.00%, M2 1.06/3.04%,
+M4 7.03/8.12%. First series failure remains.
+
+4f9d766e5e84ad76a450db09951a640ec9dfcb95 (524616, '8e9bc0982cf911dc48bc96db60eafad30c906a7f7a9a81ef57f46614e899b7df')
+
+    0 0 53.187/51.516 54.152/52.488 55.338/53.435
+    0 1 56.469/54.236 55.223/53.185 55.359/53.627
+    0 2 56.343/54.629 56.168/54.320 55.190/53.451
+    0 3 51.428/49.764 57.057/55.265 53.514/51.831
+    0 3 53.274/51.503 52.248/50.513 53.970/52.234
+    0 2 53.897/52.211 54.550/52.853 55.436/53.690
+    0 1 54.138/52.482 54.591/52.650 55.560/53.744
+    0 0 57.262/55.462 56.326/54.541 60.277/58.376
+    1 3 53.300/49.409 52.283/50.366 53.499/51.669
+    1 2 53.931/52.285 54.416/52.697 55.207/53.489
+    1 1 54.067/52.376 54.853/53.163 56.600/54.837
+    1 0 53.185/51.422 53.924/52.129 61.524/59.309
+    1 0 54.983/53.043 54.388/52.468 55.185/53.525
+    1 1 55.950/54.252 54.619/52.910 55.204/53.566
+    1 2 55.362/53.730 56.484/54.485 55.652/53.954
+    1 3 51.626/49.652 52.734/50.761 53.727/51.881
+
+#### Independent TG confirmation
+
+One repeat of both long orders at unchanged source and settings to resolve
+the initial sign reversal. Require identical build bytes to 4f9d766e5e,
+same numerical and performance gates in both new orders. A repeated pass
+permits only component follow-up. No model or mixed-layout qualification.
