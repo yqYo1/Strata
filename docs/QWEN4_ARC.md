@@ -51431,3 +51431,64 @@ ed7f25110b. Stop on first error. Require PP wins both ways
 against 0 and for the combination also against both singles.
 Only passing arms eligible for long summary 0110 and Japanese
 1001 as in a3c408e36c with the same PP, TTFT and TG gates.
+
+#### Four by two PP result
+
+Source 451548d4bea4e11433339234ad2c5cd24e95a18e, runner
+6eaa6818b287ae0009380f5dd703ad9b6bc73b5d, /tmp/strata-row-bridge-a8ud6jwt/strata
+167644664 bytes SHA256 d98cb674d48729787b91bedd90cbf77b926bac28e28768a480354a1c0fbbba53.
+Verified bijection on both task widths for 1..16 row tiles.
+All group audits match previous 65f73e122d IDs, state and GDN.
+78/151, 5402976/5400320 padded rows and identical BCS bytes.
+Same four phase CPU clocks as the sum experiment.
+
+```
+audit 0 39145079 27024098 12039067 5 3 2 81 50 30 2679816 15872730 47278
+audit 1 39144668 27127377 11868342 5 4 2 86 56 30 2683615 15857838 79154
+audit 2 39192031 27152988 11916258 6 3 2 104 68 37 2670057 15800682 76741
+audit 3 39196094 27099048 12060245 4 3 1 83 54 30 2654366 15706905 76621
+time 0 17109177 15225206 1935887 3 2 1 86 59 26 2630110 15573876 90820
+time 1 17082061 15351755 1778503 3 2 0 86 60 27 2611300 15465628 61603
+time 2 17643639 15333406 1833285 3 1 1 86 61 27 2657812 15693235 78009
+time 3 17131777 15386456 1770123 2 1 0 82 58 25 2604250 15474910 51996
+time 3 17083280 15334407 1783575 3 2 1 87 60 26 2653708 15741882 63227
+time 2 17202373 15448527 1811510 3 2 1 87 61 26 2647519 15644012 65906
+time 1 17149710 15369956 1827918 2 1 1 82 58 25 2618576 15539981 67947
+time 0 17726113 15404052 1830571 2 1 1 85 60 26 2764831 16031578 56924
+```
+
+Gate/up -27.1/-576.4 ms against reference passes. Down
++534.4/-523.7 ms fails. Combined +22.6/-642.8 against 0,
++49.7/-66.4 against gate/up and -511.8/-119.1 against Down
+fails. Last control PP wall exceeds process CPU by 491 ms,
+so large differences need confirmation. Gate/up alone advanced.
+HTTP clocks and rates as in first upload. All output hashes
+and acceptance match. Padded counts 5403648/5401600 summary
+and 5402816/5403552 Japanese, unchanged within each task.
+
+```
+summary 0 17206.5 32095.1 17.279094 49.34146 17.2122 191.250222 1904.455 64.652
+summary 1 17761.8 31939.3 17.834442 49.741384 17.186789 190.495112 1844.914 64.967
+summary 1 17780.2 31892 17.858352 49.715747 17.221606 190.234504 1843.005 65.063
+summary 0 18664.9 32046.9 18.738958 50.753453 18.448793 191.07259 1755.648 64.749
+ja 1 17218.8 33644.7 17.295798 50.906656 17.232891 200.574639 1903.094 66.756
+ja 0 17047.9 33550.4 17.133911 50.649585 17.104079 199.942329 1922.172 66.944
+ja 0 17114.1 33667.8 17.192187 50.825612 17.143484 200.632151 1914.737 66.711
+ja 1 17810.6 33686.7 17.886904 51.540097 17.643564 200.772116 1839.859 66.673
+```
+
+PP summary +555.3/-884.7 ms, Japanese +170.9/+696.5 ms,
+TTFT same signs. Mean TG -155.35/+56.6 ms respectively.
+Both PP tests fail. CPU/wall TG 5.958..5.965, PP wall minus
+process CPU 575/559 ms on both summary treatment runs.
+Cause unassigned. No speed adoption. Retire this comparison.
+Next isolate intermediate Down output traffic on original
+8x1 traversal and preserve the FP32 link order.
+
+Idle torch-pipeline-parallelism on 810d636a28 took 1861.072017 s.
+Agent and verifier each timed out at 900 s. No reward, exclude
+from scored results. 29 captured requests, 969118 prompt tokens
+including 943029 reused, 26089 read in 87.3832 s, 33905 generated
+in 625.053 s, 18710/24331 accepted. perf/q4-idle a75178b443
+checks both timeout receipts and the unscored snapshot before
+continuing. No retry or backfilled score.
