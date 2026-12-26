@@ -53434,3 +53434,11 @@ public relink, HTTP tests and PP control. The private FILL build has
 no remaining consumer after pin and recovery verification. Public
 context, server behavior, Japanese quality and separate PP and TG
 measurements are still open.
+
+After the result reached origin/feature/sycl at `27379c4919`,
+the private build passed the original recipe and input recovery,
+product hash, ownership and consumer checks. Both locked passes
+verified the same three files (171411523 B). The second removed
+/tmp/strata-row-extent-zx_6_aol and absence was verified. The
+surviving public inputs are G25 and /tmp/strata-row-dual-o_bcso90.
+No qualified production default changed.
