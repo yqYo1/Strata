@@ -51671,3 +51671,15 @@ atomic owner. Retain reference scalar, gate and up in the
 otherwise unused 2048-float Down scratch per compact row,
 only before Down writes. Flag 2 invalid, 4 Down, sentinel
 bits 3..26. No change to clean mathematical operations.
+
+#### Isolate the remaining failure to the synthetic check
+
+Source 7780997775d06a9c8793cd4f98efa0171907b31b runner 3a76efc666d517cad4fa9a3d257870caa6c07a63
+/tmp/strata-row-bridge-lsxc48ys/strata 167975040 bytes SHA256 a33e61ce878ff196795ea647ef27c1535375350fd0712029ac58924af5bd7692.
+First 16K window GUFLAGS 7880 0, 5402976 padded, 4096
+arithmetic counts 0/977/0. All real activation and Down
+comparisons passed in that window, no invalid real rows.
+Sentinel bits decode to rows 4 and 8..11. Row 4 inherited
+invalid via OR but its local inputs are valid so step need
+not vanish. Extended sample incorrectly wrote panel 0 Up
+instead of panel 1 Gate for rows 8..11. No speed evidence.
