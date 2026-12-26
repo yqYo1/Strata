@@ -54450,3 +54450,24 @@ Before each loan and after each return, reconstruct the complete
 slot vector from host_res. Require equality to the independent
 STRP order. Swap the first two keys in the captured return record
 in memory and require the comparison to reject the corrupted copy.
+
+##### Isolated admission build
+
+Build 01b5b10306e5457cb3b00c15ecb582c70d6e7cda in
+/tmp/strata-row-suffix-ttxw5obt used the verified G25 dual object
+subset, its native icpx commands and only a replacement generator.
+The host label reader passed both legal lengths, malformed and
+missing inputs, unsupported length, trailing data and repeated
+read checks. Its one-use 88280 B executable had SHA256
+5a80f01aad5cccdab912a9b4af62831812a2f8349c4ea3030a95e32e141c2a84.
+The generator, object, executable and corpus hashes are pinned
+in suffix_trial.py. The inherited Swap constructor warning traces
+to vector resize. At the default limit the call only shrinks
+the vector. These short diagnostics explicitly disable swaps.
+This build is retained for the short label and checkpoint probes.
+
+Closed the 50 reviewed research inputs through the checkpoint
+ownership group. Verified 41 indexed reports retained, nine
+redundant or out-of-budget reports retired with disposable control
+files and pinned source views (1350 files, 343125158 bytes).
+No source proposal is integrated by retaining a research entry.

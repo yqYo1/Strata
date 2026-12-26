@@ -20,8 +20,12 @@ import teacher
 from dual_unit import live, LOCK, ROOT, git, check, digest
 from placement import regular
 
-REVISION = None
-PRODUCTS = None
+REVISION = "01b5b10306e5457cb3b00c15ecb582c70d6e7cda"
+PRODUCTS = {
+    "generate.cpp": [1034706, "6713472e712aab409d91d7e10b278fabee2a0669fae704f8adc47b0f0d80bbf1"],
+    "generate.o": [2424080, "3d4f419271e2599f4f65daa5a2fc4035859d470084a9cde0a98bac48a4abb1b7"],
+    "strata": [167971184, "1ef8c19d76179a8c11c23750542b9ddf020e1beb3f381606c9511eb7fe832b33"],
+}
 WIRE = "facc7e40678cacd1020a7db8b0f27a34d9697992e270af20bc4ad02064101a4d"
 V = 248320
 STRIDE = V * 4
