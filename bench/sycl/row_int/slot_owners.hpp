@@ -50,7 +50,7 @@ public:
             const auto slot=source.slot_of(i/256,i%256);
             if(slot<0) continue;
             if(size_t(slot)>=owners.size() || owners[slot]>=0 ||
-               source.slot_room(slot)<std::size_t(bytes[i/256]))
+               source.slot_room(slot)!=std::size_t(bytes[i/256]))
                 throw std::logic_error("row startup ownership");
             owners[slot]=i;
         }
@@ -59,6 +59,12 @@ public:
     SlotOwners(const SlotOwners&)=delete;
     SlotOwners& operator=(const SlotOwners&)=delete;
     ~SlotOwners() { if(current==this) current=nullptr; }
+
+    int owner(int slot) const {
+        if(current!=this || slot<0 || size_t(slot)>=owners.size() || owners[slot]<0)
+            throw std::logic_error("missing row slot owner");
+        return owners[slot];
+    }
 
     void publish(int slot,int key) {
         if(owners.empty()) return;

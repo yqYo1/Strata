@@ -56,6 +56,28 @@ def passages(tokenizer, prior):
     return result
 
 
+def japanese_passages(tokenizer, prior, previous):
+    """Freeze the first 112 tokens per authored document, without replacements."""
+    def chunks(ids):
+        return {tuple(ids[i:i+32]) for i in range(len(ids)-31)}
+    seen = set()
+    for ids in previous:
+        seen.update(chunks(ids))
+    for text in prior:
+        seen.update(chunks(tokenizer.encode(text, add_special_tokens=False).ids))
+    texts = Path(__file__).with_name("japanese.txt").read_text().strip().split("\n---\n")
+    samples = []
+    for i, text in enumerate(texts):
+        ids = tokenizer.encode(text, add_special_tokens=False).ids[:112]
+        check(len(ids)==112 and seen.isdisjoint(chunks(ids)), ("Japanese overlap or length", i))
+        samples.append(ids)
+        seen.update(chunks(ids))
+    check(len(samples)==24, "Japanese passage count")
+    print("Japanese token digest", hashlib.sha256(np.asarray(samples, dtype="<i4").tobytes()).hexdigest(),
+          flush=True)
+    return samples
+
+
 @njit
 def unpack(lo, hi, tags, n, k, six):
     codes = np.empty((n,k), np.int16)

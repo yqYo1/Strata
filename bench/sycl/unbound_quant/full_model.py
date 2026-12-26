@@ -141,7 +141,8 @@ def inputs(weights, arms=ARMS, expanded=None):
         check(tokens.shape == (12, 112), "token counts")
     else:
         tokens = torch.tensor(expanded)
-        check(tokens.shape == (48,112), "expanded counts")
+        count = 24 if arms == ("teacher","gguf","ordered","mid_both") else 48
+        check(tokens.shape == (count,112), "expanded counts")
     ids = tokens[:, :-1]
     ref = weights.bf(LANG+"embed_tokens.weight")[ids].float()
     q = weights.read("token_embd.weight", ids.flatten().numpy()).view_as(ref)
@@ -153,7 +154,8 @@ def inputs(weights, arms=ARMS, expanded=None):
     return cal_ids, cal_state, ids, tokens[:, 1:], [(ref if arm == "teacher" else q).repeat(1, 1, 4) for arm in arms]
 
 
-def decoder(weights, cfg, idx, states, kwargs, cal_state, cal_kwargs, arms=ARMS, promotions=None):
+def decoder(weights, cfg, idx, states, kwargs, cal_state, cal_kwargs, arms=ARMS, promotions=None,
+            original=None):
     with torch.device("meta"):
         layer = hf.Qwen4MoeTextDecoderLayer(cfg, idx)
     layer.mlp.experts = experts = Routed(weights, idx, promotions)
@@ -170,6 +172,9 @@ def decoder(weights, cfg, idx, states, kwargs, cal_state, cal_kwargs, arms=ARMS,
         experts.prepare()
     else:
         promotions.load(experts)
+    if original is not None:
+        original.cal = promotions.cal.copy()
+        original.load(experts)
     if layer.ple is not None:
         layer.ple.ple_embedding.ngram_embedding = Lookup(weights)
     result, routes = [], []
@@ -183,6 +188,8 @@ def decoder(weights, cfg, idx, states, kwargs, cal_state, cal_kwargs, arms=ARMS,
             routes.append(routes[src].clone())
             continue
         experts.arm = arm
+        if original is not None:
+            experts.promotions = original if arm == "ordered" else promotions
         if arm in ("teacher", "gguf"):
             layer.load_state_dict(bf if arm == "teacher" else q, strict=True, assign=True)
         if layer.ple is not None:
@@ -227,23 +234,36 @@ def finish(weights, cfg, states, labels, arms=ARMS):
         for arm, batches in items.items():
             scores[arm].append(torch.cat(batches))
         print("window", seq, json.dumps({arm: summarize(v[-1]) for arm, v in scores.items()}), flush=True)
-    if len(labels)==48:
-        for j, domain in enumerate(("ja", "en", "py")):
-            report = {a: summarize(torch.stack(v[16*j:16*j+16])) for a, v in scores.items()}
+    if len(labels) in (24,48):
+        domains = ("narrative", "dialogue", "technical") if len(labels)==24 else ("ja", "en", "py")
+        count = len(labels)//3
+        for j, domain in enumerate(domains):
+            report = {a: summarize(torch.stack(v[count*j:count*(j+1)])) for a, v in scores.items()}
             print("domain", domain, json.dumps(report), flush=True)
+    if len(labels)==24:
+        # Pair whole documents, keeping eight samples per genre in each replicate.
+        rng = np.random.default_rng(570)
+        draws = rng.integers(0,8,(10000,3,8)) + 8*np.arange(3)[None,:,None]
+        kl = {a: torch.stack(v)[:,:,0].mean(1).numpy() for a,v in scores.items()}
+        for ref in ("gguf", "ordered"):
+            delta = kl["mid_both"] - kl[ref]
+            bounds = np.quantile(delta[draws].mean((1,2)), [.025,.975])
+            print("paired KL difference", ref, float(delta.mean()), bounds.tolist(),
+                  "lower", int((delta<0).sum()), "of", len(delta), flush=True)
     total = {a: summarize(torch.stack(v)) for a, v in scores.items()}
     print("total", json.dumps(total))
     print("gates", json.dumps({a: gates(total["gguf"], total[a]) for a in arms[2:]}))
 
 
 @torch.inference_mode()
-def evaluate(prefix=False, promoted=False, row=False, capture=None, export=None, expanded=None, tag_free=False, mixed=False, mixed_export=None, physical=False):
+def evaluate(prefix=False, promoted=False, row=False, capture=None, export=None, expanded=None, tag_free=False, mixed=False, mixed_export=None, physical=False, japanese=False):
     torch.set_num_threads(6)
     cfg = hf.Qwen4MoeTextConfig(**json.loads((ROOT/"config.json").read_text())["text_config"])
     cfg._attn_implementation = "eager"
     cfg._experts_implementation = "eager"
     check(cfg.num_hidden_layers == 40 and cfg.hidden_act == "silu", "geometry")
     w = Weights()
+    original = None
     print("size", w.size_report(), flush=True)
     if mixed_export:
         from mixed_export import MixedWriter
@@ -254,6 +274,10 @@ def evaluate(prefix=False, promoted=False, row=False, capture=None, export=None,
         check(row and expanded is not None, "physical quality scope")
         promotions = Physical(w)
         arms = ("teacher","gguf","mid_both")
+        if japanese:
+            from row_recheck import Packed
+            original = Packed(w)
+            arms = ("teacher","gguf","ordered","mid_both")
     elif tag_free:
         from tag_free import TagFree
         check(expanded is not None and row and not prefix and not export and not capture, "tag-free scope")
@@ -305,7 +329,13 @@ def evaluate(prefix=False, promoted=False, row=False, capture=None, export=None,
             states.extend([states[2].clone() for _ in arms[3:]])
             routes.extend([routes[2].clone() for _ in arms[3:]])
         else:
-            states, routes, cal_state = decoder(w, cfg, idx, states, kwargs, cal_state, cal_kwargs, arms, promotions)
+            states, routes, cal_state = decoder(w, cfg, idx, states, kwargs, cal_state, cal_kwargs,
+                                                arms, promotions, original)
+        if original is not None:
+            check(original.checked==set(PARTS), "original coverage")
+            if idx < promotions.start:
+                check(torch.equal(states[2].view(torch.int32), states[3].view(torch.int32)) and
+                      torch.equal(routes[2], routes[3]), ("Japanese unchanged prefix", idx))
         if row:
             check(promotions.checked == set(PARTS), "row coverage")
         if mixed:

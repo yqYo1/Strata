@@ -1,4 +1,5 @@
 #include "engine_host.hpp"
+#include "overlay_layout.hpp"
 #include "strata/kernels/cpu/expert_layout.hpp"
 #include "strata/kernels/cpu/pool.hpp"
 #include "../../../include/strata/sycl/qwen4_row_decode.hpp"
@@ -82,18 +83,19 @@ void configure(cpu::ExpertLayout& lay) {
     std::ifstream header(root()+"/native_experts.txt"), s(root()+"/row-signs.bin",std::ios::binary);
     if(!s.read(reinterpret_cast<char*>(rotations.data()),sizeof(rotations)) || s.peek()!=EOF)
         throw std::runtime_error("row trial signs");
-    Layout::validate(header,std::filesystem::file_size(root()+"/experts.bin"),rotations);
+    const auto& format=overlay_layout();
+    format.validate(header,std::filesystem::file_size(root()+"/experts.bin"),rotations);
     lay.gguf_off.clear();
     lay.gguf_file.clear();
-    lay.total=Layout::total_bytes;
+    lay.total=format.bytes();
     lay.max_blob=0;
     for(int l=0;l<40;++l) {
         auto& f=lay.fmt[l];
         if(f.n_embd!=2048 || f.n_ff!=512 || f.had_gu || f.had_d)
             throw std::runtime_error("row trial expert shape");
-        lay.bytes[l]=f.bytes=Layout::stride(l);
+        lay.bytes[l]=f.bytes=format.stride(l);
         if(lay.bytes[l]>lay.max_blob) lay.max_blob=lay.bytes[l];
-        lay.offset[l]=Layout::offset(l);
+        lay.offset[l]=format.offset(l);
     }
 }
 
@@ -108,23 +110,29 @@ struct Batch {
     Task tasks[64];
 };
 
-static void rows(Batch& b,Task task) noexcept {
+template<class Format>
+static void decode_rows(Batch& b,Task task) noexcept {
     auto& j=b.jobs[task.job];
     try {
         decode::Workspace w;
-        std::span<const uint8_t> blob(j.blob,Layout::stride(b.layer));
+        std::span<const uint8_t> blob(j.blob,Format::stride(b.layer));
         int i=task.first;
         for(;i+1<task.end;i+=2) {
             float x[4096], y[4096];
             for(int t=0;t<2;++t) std::memcpy(x+t*2048,j.nact[i+t],2048*sizeof(float));
             decode::Input<2> input;
             decode::prepare(input,b.layer,rotations,x,w);
-            decode::prepared_expert(blob,b.layer,rotations,input,y,w);
+            decode::prepared_expert<2,Format>(blob,b.layer,rotations,input,y,w);
             for(int t=0;t<2;++t) std::memcpy(j.out[i+t],y+t*2048,2048*sizeof(float));
         }
-        if(i<task.end) decode::expert<1>(blob,b.layer,rotations,
+        if(i<task.end) decode::expert<1,Format>(blob,b.layer,rotations,
             {static_cast<const float*>(j.nact[i]),2048},{j.out[i],2048},w);
     } catch(...) { b.failed.store(true); }
+}
+
+static void rows(Batch& b,Task task) noexcept {
+    if(overlay_layout().compact(b.layer)) decode_rows<MixedLayout>(b,task);
+    else decode_rows<Layout>(b,task);
 }
 
 static void whole(void* data,int i) noexcept {
@@ -163,12 +171,13 @@ template<int N,bool Down>
 static void columns(Columns& group,int job,int index,int t,decode::Workspace& w) {
     const int layer=group.batch.layer;
     auto& j=group.batch.jobs[job];
-    const std::span<const uint8_t> blob(j.blob,Layout::stride(layer));
+    const auto& format=overlay_layout();
+    const std::span<const uint8_t> blob(j.blob,format.stride(layer));
     const float* sign=rotations.data()+layer*(2048+512);
     int first;
     if constexpr(!Down) {
-        auto gate=slice(Layout::projection(blob,layer,0),index,group.slices,first);
-        auto up=slice(Layout::projection(blob,layer,1),index,group.slices,first);
+        auto gate=slice(format.projection(blob,layer,0),index,group.slices,first);
+        auto up=slice(format.projection(blob,layer,1),index,group.slices,first);
         for(int r=0;r<N;++r)
             decode::decode_prepare(2048,static_cast<const float*>(j.nact[t+r]),sign,
                 float(1./std::sqrt(2048.)),w.rotated,w.a+r*2048,&w.step[r]);
@@ -179,7 +188,7 @@ static void columns(Columns& group,int job,int index,int t,decode::Workspace& w)
         for(int r=0;r<N;++r)
             decode::decode_handoff(gate.n,w.gate+r*gate.n,w.up+r*gate.n,group.hidden[job][t+r]+first);
     } else {
-        auto down=slice(Layout::projection(blob,layer,2),index,group.slices,first);
+        auto down=slice(format.projection(blob,layer,2),index,group.slices,first);
         for(int r=0;r<N;++r)
             decode::decode_prepare(512,group.hidden[job][t+r],sign+2048,
                 float(1./std::sqrt(512.)),w.rotated,w.a+r*512,&w.step[r]);
