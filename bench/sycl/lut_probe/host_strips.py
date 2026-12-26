@@ -14,6 +14,7 @@ from run import ROOT, LOCK, IC, check, command, digest, env
 
 def report(out):
     lines=out.splitlines()
+    check(lines.pop(0)=="lanes -4 -3 -4 -4","lane witness")
     check(len(lines)==302 and lines[0]=="parity 192 11 112" and lines[-1]=="complete","coverage")
     check(all(line.startswith("host ") for line in lines[1:-1]),"unexpected text")
     data=[tuple(map(int,line.split()[1:])) for line in lines[1:-1]]

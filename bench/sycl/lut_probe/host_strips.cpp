@@ -10,6 +10,7 @@
 #include <fcntl.h>
 #include <pthread.h>
 #include <random>
+#include <source_location>
 #include <sys/mman.h>
 #include <thread>
 #include <unistd.h>
@@ -18,7 +19,21 @@
 using namespace strata::sycl_backend::qwen4_row;
 using namespace strata::sycl_backend::qwen4_row::decode;
 namespace {
-void require(bool ok) { if(!ok) std::abort(); }
+void require(bool ok,std::source_location loc=std::source_location::current()) {
+    if(!ok) {
+        std::fprintf(stderr,"host parity failure at %s:%u\n",loc.file_name(),loc.line());
+        std::abort();
+    }
+}
+void lane_check() {
+    // Reproduce the failed packed addition on signed low lanes.
+    const auto neg=_mm256_set1_epi16(-1),one=_mm256_set1_epi16(1);
+    V previous=_mm256_madd_epi16(neg,one)+_mm256_madd_epi16(neg,one);
+    V fixed=_mm256_add_epi32(_mm256_madd_epi16(neg,one),_mm256_madd_epi16(neg,one));
+    std::printf("lanes %d %d %d %d\n",previous[0],previous[1],fixed[0],fixed[1]);
+    std::fflush(stdout);
+    for(int i=0;i<8;i++) require(fixed[i]==-4);
+}
 constexpr int samples=192;
 struct Dataset {
     std::span<const uint8_t> file;
@@ -82,7 +97,11 @@ template<int rows> void parity(Projection p,int edge) {
         if constexpr(rows<=2) functions<rows>[arm](p,t);
         else if(!arm) project_one<rows,0>(p,t);
         else project_one<rows,1>(p,t);
-        require(!std::memcmp(exact,t.work.dot,rows*p.n*sizeof(int32_t)));
+        for(int j=0;j<rows*p.n;j++) if(exact[j]!=t.work.dot[j]) {
+            std::fprintf(stderr,"dot M=%d arm=%d edge=%d cols=%d j=%d expected=%d got=%d\n",
+                         rows,arm,edge,p.n,j,exact[j],t.work.dot[j]);
+            require(false);
+        }
         for(int j=0;j<rows*p.n;++j) require(std::isfinite(t.y[j]));
         require(!std::memcmp(expected,t.y,rows*p.n*sizeof(float)));
         for(size_t j=rows*p.n;j<std::size(t.work.dot);j++)
@@ -158,6 +177,7 @@ template<int rows> void time_shape(const Dataset& lut,const Dataset& tagged,int 
 }
 int main(int argc,char** argv) {
     require(argc==3);
+    lane_check();
     Dataset lut(argv[1],true),tagged(argv[2],false);
     for(auto p:lut.projection) {
         parity<1>(p,0);

@@ -53013,3 +53013,21 @@ loan, and recompute spans and bytes from published owners. Coverage
 failure is inconclusive about numerical correctness. The 64-bit state
 hashes and truncated GDN hashes are diagnostics in addition to the
 token and logit comparisons. They do not prove full memory equality.
+
+6e1743818436e086217b743820f8f8176361e38c stopped on the CPU parity
+screen before the parity marker. Component 155216 B SHA256
+edc74daf648a8c92de1b02712c43247313c380edc7e92b1176fd0b4128a69ddf
+returned SIGABRT. The controller released its temporary directory.
+No timings, GPU or engine trial from this revision. The original
+f26e7b2970 operator added two V vectors (eight int lanes). The new
+loop used + on two __m256i results. The pinned compiler declares
+four long long lanes in avxintrin.h line 36. A carry from a negative
+low dot can reach an adjacent column. The abort alone cannot identify
+the exact failure site.
+
+Repeat the same four-step plan once after using explicit add_epi32,
+retaining all sample counts, criteria and limits. First demonstrate
+the previous expression on two vectors of -2. Expect -4,-3 on the
+first pair and -4,-4 with independent adds. Require the witness and
+scalar checks. Log the source line and first mismatching dot on an
+error. The test changes no activation, scale or storage format.

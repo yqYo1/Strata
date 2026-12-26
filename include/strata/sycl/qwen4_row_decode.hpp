@@ -195,9 +195,14 @@ inline void compact_rows(const Projection& p, Workspace& work, float* out,
                     auto a=_mm256_maddubs_epi16(even,lhs[m]);
                     auto b=_mm256_maddubs_epi16(odd,rhs[m]);
                     if constexpr(schedule&1) {
-                        acc[h][m]+=_mm256_madd_epi16(_mm256_add_epi16(a,b),_mm256_set1_epi16(1));
-                    } else acc[h][m]+=_mm256_madd_epi16(a,_mm256_set1_epi16(1))+
-                                      _mm256_madd_epi16(b,_mm256_set1_epi16(1));
+                        auto pair=_mm256_madd_epi16(_mm256_add_epi16(a,b),_mm256_set1_epi16(1));
+                        acc[h][m]=_mm256_add_epi32(acc[h][m],pair);
+                    } else {
+                        // __m256i uses four long long lanes. Keep carries within each dot.
+                        auto x=_mm256_madd_epi16(a,_mm256_set1_epi16(1));
+                        auto y=_mm256_madd_epi16(b,_mm256_set1_epi16(1));
+                        acc[h][m]=_mm256_add_epi32(acc[h][m],_mm256_add_epi32(x,y));
+                    }
                 }
             }
         }
