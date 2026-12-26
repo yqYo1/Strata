@@ -52433,3 +52433,28 @@ en 19.84230 0.06472341 0.2170921 0.01463763 20.93369 0.8575450 0.9881757 0.07317
 py 6.808529 0.03683551 0.1271002 0.008267053 7.015623 0.9380631 0.9983108 0.04070636 0.1512559 0.009170225 6.950603 0.9284910 0.9977477 0.03769824 0.1453521 0.008651677 7.013383 0.9251126 0.9971847
 total 28.22974 0.07490298 0.2579415 0.01693408 29.17044 0.8545420 0.9906156 0.09409913 0.3273062 0.02061509 28.93236 0.8500375 0.9883634 0.08305194 0.2877021 0.01882636 28.89405 0.8494745 0.9893018
 ```
+
+#### Middle-band LUT gate and up
+
+Quality-only follow-up to a15f56ee5e. LUT has lower aggregate
+divergence than uniform, but neither passed across all layers.
+Limit LUT to 16..31 inclusive: skip the first 16 layers where
+routing differences already accumulated in the full LUT run
+and the final eight including the observed large gates at 36/37.
+This tests one fixed band, not an optimal layer selection claim.
+The 16-layer mask saves 128 MiB per changed projection, vs 640 MiB
+for both projections across all layers. Gate-only, up-only, both
+vs same-run packed row-v1 plus GGUF and BF16. Only 0..15 reuse
+the checked common packed prefix. Independent routes thereafter.
+Use the same 48 passages, six gates, lock, thread counts, environment
+and timeout as a15f56ee5e with --mixed-lut instead of --tag-free.
+Require 5328 labels, token digest 6bacb6e12357, all forty layers,
+same GGUF and row-v1 total KL, KL95, JS, top1/5 and PPL as
+f2b1daebc9 within 0.00001 absolute. Check packing of each changed
+matrix by independent scalar indexing. Track arm peaks and re-encode
+each extreme, checking integer dot and FP64 SiLU as in packed-check.
+Stop on mismatch or any integrity failure. Report individual windows,
+domains, and totals. No changes to inference dispatch. Consider only
+arms passing all six aggregate gates for B570 comparisons. Prioritize
+the passing mask with most bytes saved then lower KL. Require new
+independent quality and matched timing before any adoption.
