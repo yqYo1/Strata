@@ -52802,3 +52802,9 @@ accumulation. Require exact FP32 outputs against ordered AVX2 including
 FMA accumulation, clear error flags, untouched sentinels, no GPU faults.
 Stop on first divergence. No TG combine, live swapping or model claim.
 Owned row kernels only, coverage extended after static review #70.
+
+b0adcf3817 failed after parity 0 with the generic mixed parity
+exception. The chain calls prepare on mem.x, replacing the once-uploaded
+standalone TG fixture before layer 1, while its CPU oracle still reads
+the original inputs. Separate the chain scratch from the fixed fixture
+and add assertion line numbers. Repeat all checks and thresholds.

@@ -10,7 +10,9 @@ void cpu(const uint8_t*,int,int,const int8_t*,const float*,float*,int,bool);
 
 namespace {
 constexpr int cap=1084;
-void need(bool ok) { if(!ok) throw std::runtime_error("mixed parity"); }
+void need(bool ok,int line=__builtin_LINE()) {
+    if(!ok) throw std::runtime_error("mixed parity line "+std::to_string(line));
+}
 
 template<int mask,int M>
 void check_tg(Device& d,int l,const uint8_t* h,uint8_t* data,Scratch mem,
@@ -118,6 +120,7 @@ int main(int argc,char** argv) {
     q.memset(scratch+pp::byte_scratch_words,0x5a,64);
     auto data=d.alloc<uint8_t>(batch*Layout::stride(39));
     Scratch mem{d.alloc<Packed<k>>(8),d.alloc<Hidden>(batch*4)};
+    Scratch chain_mem{d.alloc<Packed<k>>(8),d.alloc<Hidden>(batch*4)};
     Packed<k> x[8]{};
     int ids[batch*4];
     std::mt19937 rng(5600);
@@ -149,8 +152,8 @@ int main(int argc,char** argv) {
         q.memcpy(data,h,batch*stride).wait_and_throw();
         if(MixedLayout::compact(l)) layer<3>(d,l,h,data,mem,plan,x,ids,panels,scratch);
         else layer<0>(d,l,h,data,mem,plan,x,ids,panels,scratch);
-        chain.check(d,l,h,data,mem,panels,scratch);
-        chain.check(d,l,h,data,mem,panels,scratch,true);
+        chain.check(d,l,h,data,chain_mem,panels,scratch);
+        chain.check(d,l,h,data,chain_mem,panels,scratch,true);
         uint32_t guard[32];
         q.memcpy(guard,raw,64);
         q.memcpy(guard+16,scratch+pp::byte_scratch_words,64).wait_and_throw();
