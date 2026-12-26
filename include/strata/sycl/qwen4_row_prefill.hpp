@@ -282,11 +282,12 @@ inline void grouped(sycl::queue& q,int layer,Group group,const uint16_t* input,c
 // In-order queue scratch is shared by the gate/up pair and down.
 // Two VNNI byte planes preserve each signed coefficient exactly.
 inline constexpr size_t byte_scratch_words=16*Layout::weights;
-template<bool down,bool six,int format=0>
+template<bool down,bool six,int format=0,size_t gate_span=Layout::gate_bytes>
 inline void byte_product(uint32_t* scratch,sycl::queue& q,Group group,Panel* panels,float* output) {
     // One word per four consecutive K coefficients in each byte plane.
     // Slot indices are local to the group and consumed on the same queue.
     constexpr int words=Layout::weights/4, roles=down?1:2;
+    static_assert(down || gate_span==Layout::gate_bytes);
     static_assert(format==0 || format==(six?1:2));
     if constexpr(format!=0) {
         // Consume one original u4 word per lane. Its two byte quads
@@ -295,7 +296,7 @@ inline void byte_product(uint32_t* scratch,sycl::queue& q,Group group,Panel* pan
         // Thus the signed upper byte fits in [-3,2] without rounding.
         q.parallel_for(sycl::range<1>(group.count*roles*words/2),[=](sycl::id<1> id) {
             int idx=id[0], slot=idx/(words/2), i=idx%(words/2);
-            auto base=group.weight[slot/roles]+(down?2:slot%roles)*Layout::gate_bytes;
+            auto base=group.weight[slot/roles]+(down?2:slot%roles)*gate_span;
             int w=i/64, lane=i%16, pack=i/16%4;
             auto tags=base+Layout::weights/2+(six?Layout::weights/4:0);
             int tag=tags[16*w+lane], bias=((tag&7)^4)-4;
@@ -327,7 +328,7 @@ inline void byte_product(uint32_t* scratch,sycl::queue& q,Group group,Panel* pan
     } else q.parallel_for(sycl::range<1>(group.count*roles*words),[=](sycl::id<1> id) {
         int idx=id[0], slot=idx/words, i=idx%words;
         int role=down?2:slot%roles;
-        auto base=group.weight[slot/roles]+role*Layout::gate_bytes;
+        auto base=group.weight[slot/roles]+role*gate_span;
         auto low=reinterpret_cast<const uint32_t*>(base);
         auto high=reinterpret_cast<const uint32_t*>(base+Layout::weights/2);
         auto tags=base+Layout::weights/2+(six?Layout::weights/4:0);
@@ -368,7 +369,7 @@ inline void byte_product(uint32_t* scratch,sycl::queue& q,Group group,Panel* pan
         int j=id/tasks*8*reuse, e=group.owner(j);
         int r=j-group.padded[e]+group.offset[e];
         if(r>=group.offset[e+1]) return;
-        auto base=group.weight[e]+role*Layout::gate_bytes;
+        auto base=group.weight[e]+role*gate_span;
         auto p=panels+j/8;
         auto low=scratch+2*(roles*e+(down?0:role))*words;
         auto high=low+words;

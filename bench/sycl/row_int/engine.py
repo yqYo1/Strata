@@ -132,7 +132,7 @@ def cached_prefill():
             int slot=m.host_res[i];
             if (slot<0) continue;
             if (slot>=first || seen[slot] || !row_engine::SlotOwners::matches(m.cache,slot,i) ||
-                m.cache->slot_room(slot)<size_t(i/256<5?1677312:1939456))
+                m.cache->slot_room(slot)<size_t(lay.blob_bytes(i/256)))
                 throw std::runtime_error("row slot identity or extent");
             if(mixed_audit && m.cache->slot_of(i/256,i%256)!=slot) ++changed;
             seen[slot]=true;

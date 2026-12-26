@@ -86,12 +86,13 @@ void configure(cpu::ExpertLayout& lay) {
     lay.gguf_off.clear();
     lay.gguf_file.clear();
     lay.total=Layout::total_bytes;
-    lay.max_blob=Layout::stride(39);
+    lay.max_blob=0;
     for(int l=0;l<40;++l) {
         auto& f=lay.fmt[l];
         if(f.n_embd!=2048 || f.n_ff!=512 || f.had_gu || f.had_d)
             throw std::runtime_error("row trial expert shape");
         lay.bytes[l]=f.bytes=Layout::stride(l);
+        if(lay.bytes[l]>lay.max_blob) lay.max_blob=lay.bytes[l];
         lay.offset[l]=Layout::offset(l);
     }
 }
@@ -153,7 +154,7 @@ static Projection slice(Projection p,int index,int slices,int& first) {
     p.n=16*(tiles*(index+1)/slices-start);
     p.low+=64*blocks;
     if(p.high) p.high+=32*blocks;
-    p.tags+=16*blocks;
+    if(p.tags) p.tags+=16*blocks;
     p.unit+=first;
     return p;
 }

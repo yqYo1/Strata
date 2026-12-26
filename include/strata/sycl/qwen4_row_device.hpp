@@ -190,14 +190,15 @@ SYCL_ESIMD_FUNCTION inline void tile(int first,int strip,int role,const uint8_t*
     }
 }
 
-template<bool down,bool six,bool wide,bool narrow=false>
+template<bool down,bool six,bool wide,bool narrow=false,size_t gate_span=Layout::gate_bytes>
 inline void project_device(sycl::queue& q,int batch,Plan plan,Scratch mem,float* out) {
+    static_assert(down || gate_span==Layout::gate_bytes);
     constexpr int strips=down?128:32, work=down?strips:2*strips;
     q.parallel_for(sycl::nd_range<1>(batch*8*work,8),[=](sycl::nd_item<1> it) SYCL_ESIMD_KERNEL {
         int id=it.get_global_linear_id(), e=id/work, strip=id%strips;
         if(e>=*plan.count) return;
         int role=down?2:(id%work)/strips;
-        auto base=reinterpret_cast<const uint8_t*>(plan.ptr[e])+role*Layout::gate_bytes;
+        auto base=reinterpret_cast<const uint8_t*>(plan.ptr[e])+role*gate_span;
         int i=plan.start[e], end=plan.start[e+1];
         if constexpr(wide && !narrow) {
             if(end-i==8) {
