@@ -52570,3 +52570,34 @@ integer algebra, advisor #62 static feasibility, no external code.
 
 68b2c48135 failed compilation before GPU use. Use the promoted int type
 for ESIMD max on mag-4. Same plan and gates.
+
+Both banks passed all 12 mask/width checks. No arm clears the TG gate.
+For M1, both vs baseline took 54.84 vs 57.02 then 59.14 vs 55.75 us.
+Retain the 112.49 us baseline M4 delay (only 13.20 us process CPU).
+No cause assigned. Process order, mask, M1/2/4 wall/process CPU us.
+
+92fd41aba2f31589b707bb393328f7e21f3fe13d (524616, 'b70ba787a5948d1d2036d9c665eecb07303a6d9d4bd8c709a6f3563f63e962f6')
+
+    0 0 60.854/58.551 60.436/58.557 58.335/56.336
+    0 1 59.175/46.174 54.792/47.910 55.227/51.289
+    0 2 53.926/51.420 60.478/58.703 62.434/60.242
+    0 3 54.677/52.639 52.091/50.014 53.220/50.555
+    0 3 55.005/53.244 54.739/53.088 53.250/51.162
+    0 2 61.422/59.318 63.348/61.420 62.839/61.615
+    0 1 57.464/55.393 54.680/51.521 55.844/53.801
+    0 0 53.179/51.146 53.963/51.842 112.486/13.201
+    1 3 59.464/56.201 54.233/52.395 55.325/53.705
+    1 2 61.454/57.299 61.423/59.396 58.065/56.377
+    1 1 56.973/55.354 54.648/52.689 63.031/60.906
+    1 0 55.556/52.896 59.435/56.668 57.543/55.254
+    1 0 55.950/55.641 57.213/55.523 59.195/57.410
+    1 1 54.908/53.240 54.760/53.070 55.274/52.357
+    1 2 54.098/52.363 54.394/52.719 55.185/53.426
+    1 3 58.821/56.762 58.267/53.836 57.847/51.605
+
+#### Longer TG projection replication
+
+The M1 reversal is unresolved. Keep all samples above. Repeat both orders
+with 8192 submissions per sample and 512 warm, retaining all prior checks
+and criteria, same placements, toolchain and workloads. No advancement
+on conflicting directions with the first screen without separate evidence.

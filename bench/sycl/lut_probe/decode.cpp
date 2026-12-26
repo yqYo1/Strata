@@ -173,9 +173,9 @@ void test(Device& d,const Fixture& f,const uint8_t* data,Plan plan,Scratch mem,b
         std::printf("pass %d %d\n",mask,M);
         return;
     }
-    for(int b=0;b<banks;b++) submit(b);
+    for(int b=0;b<512;b++) submit(b%banks);
     d.q.wait_and_throw();
-    constexpr int reps=512;
+    constexpr int reps=8192;
     using Clock=std::chrono::steady_clock;
     double start=cpu_us();
     auto t=Clock::now();
