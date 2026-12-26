@@ -52547,3 +52547,23 @@ en 19.84230 0.06472341 0.2170921 0.01463763 20.93369 0.8575450 0.9881757 0.06341
 py 6.808529 0.03683551 0.1271002 0.008267053 7.015623 0.9380631 0.9983108 0.03286928 0.1237956 0.007580486 7.042376 0.9358108 0.9971847 0.03325629 0.1224529 0.007690511 7.038616 0.9313063 0.9971847 0.03354021 0.1255697 0.007680883 7.012445 0.9318694 0.9977477 0.03417109 0.1315106 0.007884015 7.052163 0.9279279 0.9983108
 total 28.22974 0.07490298 0.2579415 0.01693408 29.17044 0.8545420 0.9906156 0.07491166 0.2596955 0.01694327 29.01284 0.8624249 0.9900526 0.07583840 0.2597455 0.01703732 28.94259 0.8571697 0.9906156 0.07690183 0.2651236 0.01722749 28.85405 0.8614865 0.9896772 0.07808444 0.2652896 0.01748772 28.78664 0.8567943 0.9906156
 ```
+
+#### Mixed projection TG cost screen
+
+Independent isolated harness in bench/sycl/lut_probe. Estimate whether removing
+32 KiB tags per 545 KiB projection pays for nibble expansion to signed DPAS
+operands on B570. Same seeded payload, separate physical strides, 16 jobs
+K2048 N512 per launch. No routing or graph replay. First check both outputs
+against scalar int64 plus ordered scaling on banks 0 and 7 for every mask
+and M, including sentinel overwrite. Abort on mismatch, fault or missing
+evidence. Then two processes in mask orders 01233210 and 32100123 (0 row-v1,
+1 gate, 2 up, 3 both), M=1,2,4 in order, eight warm launches then 512
+in-order submissions cycling eight banks with final wait per sample.
+Record wall and process CPU us/launch, excluding uploads. Require lower
+within-process means in both orders for M1 and M2 and at most 2% M4 loss
+vs 0. Both must also meet these comparisons against each single. This only
+advances TG component investigation. PP and whole-model gates stay independent.
+Use row_int pinned toolchain and lock, published HEAD as sole argument to
+/usr/bin/python3 -IB bench/sycl/lut_probe/run_probe.py. Temporary executable
+for this comparison only. Implementation from owned row headers and direct
+integer algebra, advisor #62 static feasibility, no external code.
