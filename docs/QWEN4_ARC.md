@@ -53717,3 +53717,154 @@ The temporary program expires after this comparison.
    workloads, B570 parity and full service checks. Stop on a
    source, safety, correctness or eligibility failure. No hardware
    throughput claim or new decode policy from this test alone.
+
+#### Six-bit AVX2 Down component results
+
+Source and temporary executable identity in bytes and SHA256
+
+    a7272ad0fa881d072a0b07b7ca0dc4b6320d63c3 (150352, 'ea802ad5a72b83fba1aa198c349dae1b20717e0e6272c437653a9de62467840d')
+    CPU sibling lists ['0,6', '1,7', '2,8', '3,9', '4,10', '5,11', '0,6']
+
+The independent reference and all row and guard checks passed.
+No observer subtraction or discarded work samples. Shape is
+rows / placement / passes. Placement 0 is the single expert
+split six ways, 1 is six whole repeated experts and 2 streams
+192 different projections. Times are wall microseconds per
+whole projection at six workers. CPU ratio uses the process
+clock, including the coordinator. thread, barrier, skew, rq and
+remainder are worker core equivalents per wall second. The last
+four are a loss decomposition using schedstat, not additional
+projection time. Positive delay in the rq column is runnable time
+off CPU. Signed remainder includes timer and tick-boundary error.
+Empty controls give median and second highest ns and minimum
+allowed timed batch ns. Wins compare the same repetition index.
+
+    shape control_median control_31 floor
+    1/0/96 18229.5 976352 5000000
+    2/0/96 16055 19196 5000000
+    1/1/16 18900.5 26429 5000000
+    2/1/16 14863 16702 5000000
+    1/2/16 14808 16191 5000000
+    2/2/16 16165.5 25938 5000000
+    2/2/48 17954 121337 5000000
+    1/2/48 20583.5 44473 5000000
+
+    shape variant median CPU thread barrier skew rq remainder wins_vs_0/1/2/3 wall_us_samples
+    1/0/96 0 6.08097 5.58461 5.57579 0.00862 0.37538 0.01663 -0.00268 0/2/1/0 6.73717,5.99922,5.90979,6.19096,6.59583,6.16272,5.97116,5.87892
+    1/0/96 1 5.88309 5.5437 5.53519 0.00957 0.34182 0.03467 -0.00328 6/0/2/1 6.51216,5.77691,5.98927,6.51452,6.48909,4.9902,5.48587,5.60191
+    1/0/96 2 5.90309 5.31086 5.29993 0.00965 0.6647 0.0122 -0.00329 7/6/0/0 6.3705,5.40267,5.43081,6.19054,5.84617,5.96002,5.48132,6.15578
+    1/0/96 3 5.29241 5.6626 5.65268 0.01 0.31976 0.01783 -0.00335 8/7/8/0 6.16118,5.22709,4.41587,5.35773,5.44245,5.51248,4.68977,5.03817
+    2/0/96 0 8.49767 5.47651 5.47032 0.00609 0.44849 0.01414 -0.00203 0/2/2/2 9.83289,7.90686,8.4896,8.28074,8.85338,8.12171,9.36848,8.50574
+    2/0/96 1 8.18856 5.42312 5.4152 0.0071 0.43848 0.03801 -0.00201 6/0/3/2 8.58085,7.92792,8.55006,7.82691,7.49648,7.97128,8.59146,8.40585
+    2/0/96 2 8.11914 5.58849 5.58163 0.00635 0.32296 0.02088 -0.00238 6/5/0/2 7.93105,7.85425,7.53074,6.79159,8.396,8.52134,8.30724,9.32916
+    2/0/96 3 7.18955 5.57294 5.56474 0.00706 0.40204 0.02556 -0.00225 6/6/6/0 6.19052,7.22818,7.60598,7.13553,7.15092,8.23245,7.13822,9.14732
+    1/1/16 0 6.78427 5.62605 5.61629 0.00893 0.30808 0.02759 -0.00323 0/3/3/2 6.57834,7.1441,6.80089,6.71113,6.98874,6.88796,6.76764,6.31433
+    1/1/16 1 6.67176 5.4741 5.46326 0.00977 0.34378 0.05568 -0.00288 5/0/3/2 6.54775,7.33617,6.41862,6.71009,6.63343,7.4722,7.10002,6.29855
+    1/1/16 2 6.19822 5.38088 5.37121 0.03395 0.45198 0.02243 -0.00364 5/5/0/5 5.99478,7.49553,6.19552,6.03986,7.00189,6.20092,6.1513,6.43999
+    1/1/16 3 6.40332 5.0307 5.0182 0.02332 0.80956 0.07503 -0.00313 6/6/3/0 6.20736,6.30716,6.38424,5.75939,6.57688,9.87836,6.42239,11.95317
+    2/1/16 0 9.79364 5.13784 5.1318 0.00934 0.74009 0.01202 -0.00201 0/0/0/0 8.74057,13.8555,9.84044,10.86495,9.76432,9.82295,9.69753,8.55559
+    2/1/16 1 9.70878 5.11598 5.10968 0.0093 0.53859 0.04909 -0.00229 8/0/0/0 8.51785,9.734,9.78836,10.032,9.7637,9.68356,8.71775,8.14593
+    2/1/16 2 9.11627 5.33657 5.32933 0.00697 0.59264 0.03296 -0.00229 8/8/0/3 8.34516,9.10486,9.12769,9.39035,9.71042,9.60414,8.32532,7.72677
+    2/1/16 3 8.88393 5.22178 5.21405 0.01063 0.65992 0.03739 -0.00256 8/8/5/0 7.88988,9.29276,9.21367,9.20174,8.93057,8.8373,7.97054,8.10578
+    1/2/16 0 23.46159 5.27087 5.26588 0.00339 0.43792 0.26865 -0.0015 0/5/4/2 23.98247,23.0426,24.6045,24.53348,22.67521,23.24637,23.23413,23.67681
+    1/2/16 1 24.139 5.30751 5.30366 0.0957 0.34682 0.20634 -0.00145 3/0/3/3 23.08802,23.31753,24.26221,24.74078,25.85578,24.69979,22.65819,24.01578
+    1/2/16 2 23.81642 5.25094 5.24766 0.0186 0.39261 0.35333 -0.00127 4/5/0/4 22.78681,24.2155,24.11931,24.73722,26.67337,23.51352,23.17131,23.14868
+    1/2/16 3 23.55304 5.48415 5.48027 0.03007 0.2563 0.20806 -0.00126 6/5/4/0 24.99595,22.99306,24.56451,24.28435,22.48806,23.10551,23.93633,23.16976
+    2/2/16 0 23.50864 5.58941 5.586 0.0027 0.23867 0.20944 -0.00105 0/6/4/6 19.62518,25.96595,23.64356,25.75221,23.31216,22.70514,23.45734,23.55995
+    2/2/16 1 23.28088 5.42262 5.41926 0.00614 0.34437 0.23236 -0.00117 2/0/4/5 20.17931,28.34882,23.67184,26.64341,22.88991,22.80048,29.38498,22.44037
+    2/2/16 2 23.67635 5.17194 5.16791 0.00829 0.48986 0.27389 -0.00136 4/4/0/4 21.98172,24.60672,24.10403,23.06559,22.55978,25.51216,25.31175,23.24866
+    2/2/16 3 24.68663 5.38805 5.38483 0.16321 0.29989 0.19788 -0.00108 2/3/4/0 26.78511,24.56343,23.9327,24.99983,24.80983,22.99098,24.86689,24.52465
+    2/2/48 0 23.12898 5.60872 5.6075 0.02207 0.20635 0.18804 -0.00048 0/4/2/4 28.32005,20.28992,19.63811,22.7856,23.82912,22.92119,24.82061,23.33677
+    2/2/48 1 22.86251 5.5452 5.54335 0.01607 0.23984 0.21486 -0.00051 4/0/3/4 23.11078,21.27728,21.91815,18.98791,22.61424,23.14293,23.471,24.36588
+    2/2/48 2 22.72377 5.50693 5.50582 0.01198 0.30339 0.19758 -0.00047 6/5/0/4 22.45979,24.08779,18.98772,19.42183,22.15363,25.27626,22.98775,23.06679
+    2/2/48 3 22.79228 5.38949 5.38819 0.01129 0.38211 0.21068 -0.00042 4/4/4/0 21.25552,22.24328,19.85674,26.47447,23.22926,23.12704,23.91662,22.45752
+    1/2/48 0 22.80832 5.45455 5.45343 0.0099 0.34663 0.21864 -0.00048 0/6/5/4 24.36584,22.96004,22.78508,21.15771,19.20504,21.04924,26.17262,22.83155
+    1/2/48 1 23.04068 5.30901 5.30769 0.01383 0.32753 0.38866 -0.00043 2/0/4/2 24.63224,23.53389,24.19594,21.37528,23.43681,21.15855,19.4221,22.64456
+    1/2/48 2 22.85153 5.06213 5.06063 0.01816 0.49272 0.39273 -0.00049 3/4/0/2 24.08284,23.77054,21.65681,22.75174,22.71067,23.41307,19.09635,22.95131
+    1/2/48 3 22.17661 5.45087 5.44939 0.01695 0.31947 0.28244 -0.00046 4/6/6/0 23.82925,23.16928,19.09591,24.19648,19.85582,21.91761,19.42173,22.43561
+
+For one hot projection split six ways, both single changes pass
+at both M. Together they reduce medians from 6.081 to 5.292 us
+and 8.498 to 7.190 us. They win 8,7,8 and 6,6,6 paired samples
+against 0,1,2 respectively. Retain the combination for testing
+the split site under streaming weights and the real pool. Separate
+counts 1, 2 and 3 before extending the result to all column slices.
+
+For whole repeated experts neither single arm passes M1. Both
+pass M2 but 3 beats 2 in only five paired observations there.
+None of the changes qualifies over both stream durations at either
+M. Keep whole jobs unchanged. At M1 the stream control medians
+correspond to 35.1 and 36.1 GB/s of useful projection weights
+(823296 bytes per call). Those are requested throughput, not
+memory-controller counters. One and two rows take about the same
+time on the stream despite their different hot costs. This is
+compatible with a weight supply limit. Per-arm median process
+usage spans 5.03 to 5.66 cores. Worker start and finish imbalance
+matters more here than outer barrier latency. Runnable queue delay
+also rises in streaming. The fixed-slice harness does not measure
+how much of this is exposed behind GPU work. No change to PP,
+clean model performance, qualification or defaults. The temporary
+standalone build was removed on exit. Keep the source until the
+split-path comparison.
+
+#### Fixed-rate LUT compensation screen
+
+Measure error compensation without changing the number of stored
+bits or either inference kernel. The two existing Japanese and
+multilingual diagnostic sets are now development sets. They cannot
+qualify a selected method on new text. This screen is conditional
+on the existing LUT representation being useful on this machine.
+A regression in both speed paths ends its adoption bid.
+
+Use quality-venv/bin/python -IB on the pinned verify_full.py
+with the source SHA, HF_HUB_OFFLINE=1, OPENBLAS_NUM_THREADS=1,
+NUMBA_NUM_THREADS=6 and OMP_NUM_THREADS=6. Serialize with the
+same measurement lock. Run --refit-check (570 s) first. Check
+against a dense FP64 matrix and exhaustive legal FP16 units and
+16-level choices, including ties and extremes. Check wire bytes,
+FP16 scales and document resampling against direct label summaries. Then --refit-ja
+(24 documents of 111 labels) and --refit-multi (48 of 111),
+14400 s per dataset. Stop on any input, mathematical, structural
+or reference failure. Evaluate and disclose all four methods even
+if the first dataset rules out advancing one of them.
+
+Use the earlier 40-layer FP32 offline contract with the same
+BF16 teacher, GGUF, Q8_0 Engram in the quantized arms, separate
+original physical and mixed physical readers and their measured
+integer handoffs. Preserve routing and hidden state independence
+from layer 16. Prove original and mixed prefix identity through
+layer 15 and record calibration digests at every layer. Apply
+changes only to the two LUT projections of experts in layers
+16 through 31. Start each from the real stored codes and FP16
+unit. Use 256 calibration activations and the same randomized
+signs, orthogonal rotation and eight shared directions. Require
+bit equality in the physical pack round trip and an objective
+that cannot increase beyond FP64 tolerance on any fitted row.
+These candidates refit only the routed experts in memory.
+
+For residual e, minimize squared error plus the weighted sum of
+squared projections onto those directions. Compare the original
+mixed codes with (a) the closest normal stored FP16 unit to the
+quadratic optimum, (b) a forward coordinate pass with the old
+unit, (c) unit, forward, unit and (d) the same sequence with
+weights proportional to the eight eigenvalues, shrunk 25 percent
+toward equal weights. Keep their sum at 64. Compare (c) with
+both (a) and (b), (d) with (c) and every method with the stored
+controls. Never compare losses of different objectives or routed
+subsets as evidence of prediction quality. Report a common J8
+on the intersection of routed projections, plus the projection count
+and digest of all fitted bytes by layer and arm.
+
+Require all six original tests versus GGUF on each pooled set
+(KL, KL95 and JS ratios <=1.05, PPL <=1.01, top-1 and top-5
+agreement losses <=1 point). For further consideration require
+no mean KL increase over the physical LUT on either set, lower
+technical Japanese KL and no new domain gate failures versus
+that control. Report all per-domain metrics and direct deltas.
+Use 10000 paired whole-document resamples, stratified by domain
+(seed 570). Report 95 percent intervals for the four pooled
+ratios and both agreement differences. These intervals describe
+uncertainty without a multiple-selection correction. No runtime
+claim and no extra tolerance for regression relative to the
+existing mixed file. Full independent quality, deterministic
+export and matched model speeds remain necessary.

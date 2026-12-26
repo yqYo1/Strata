@@ -111,6 +111,13 @@ class Physical(Mixed):
     def encode(self, routed, part, e):
         if not self.selected(routed, part):
             return super().encode(routed, part, e)
+        codes, scale = self.stored(part,e)
+        if part not in self.checked:
+            ref, units, _, _ = self.tail_reference(routed, part, e)
+            check(np.array_equal(codes,ref) and np.array_equal(scale,units), "physical refit")
+        return codes, scale, None, 4
+
+    def stored(self, part, e):
         from tag_free import restore_lut
         pos = self.base+int(e)*self.stride+int(part=="up")*self.gate
         words = self.data[pos:pos+524288].view("<u4")
@@ -118,7 +125,4 @@ class Physical(Mixed):
         check(scale.size==512 and np.isfinite(scale).all() and (scale>=2**-14).all(), "physical scale")
         book = np.array([-22,-16,-12,-9,-7,-5,-3,-1,1,3,5,7,9,12,16,22], dtype="i2")
         codes = restore_lut(words, book, 512, 2048)
-        if part not in self.checked:
-            ref, units, _, _ = self.tail_reference(routed, part, e)
-            check(np.array_equal(codes,ref) and np.array_equal(scale,units), "physical refit")
-        return codes, scale, None, 4
+        return codes, scale

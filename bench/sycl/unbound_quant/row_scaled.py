@@ -137,7 +137,8 @@ class RowScaled:
 
         # Pool only pre-routing hidden states. Each token contributes once.
         v = rotate(self.cal, self.signs[2048]).astype('d')
-        _, vectors = np.linalg.eigh(v @ v.T)
+        values, vectors = np.linalg.eigh(v @ v.T)
+        self.spectrum = values[-8:].copy()
         self.basis = np.linalg.qr(v.T @ vectors[:, -8:])[0].copy()
         check(np.max(np.abs(self.basis.T @ self.basis - np.eye(8))) < 1.e-10, 'basis')
 
