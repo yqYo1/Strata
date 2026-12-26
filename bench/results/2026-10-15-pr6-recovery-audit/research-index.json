@@ -49404,5 +49404,63 @@
       "bytes": 15807153,
       "manifest_sha256": "6a4b6686bd2cf70c047357b5b42974041b9bcb39165748dd29b208573dc6fc98"
     }
+  },
+  "q4-pv-interleave-20261227": {
+    "classification": "decision_support",
+    "stage": "native_reviewed_corrected",
+    "source_revision": "d7f05012c403ce309426b6261a8e65a0bb0eae68",
+    "native_source_commit": "3c18849d1ec6a9d737c05a691b0f339f502da6e5",
+    "worker": "Orca gpt-6-luna medium",
+    "reviewer": "native Codex gpt-6-luna max",
+    "task": "task_2b2d005a021d",
+    "dispatch": "ctx_b65da9d6a6c2",
+    "report": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research/q4-pv-interleave-20261227/report.md",
+    "report_sha256": "a6574113d1347079bc6287bfdcd10842fcf467b9d9d4e457025d30e3da784acb",
+    "source_manifest_sha256": "288c4694c1083ab48dfa12703ed27971aea252650b79a37c0d8715acee433ada",
+    "consumer": "PP QSA5 PV packing-only comparison with unchanged V weights. The 5.41 s estimate uses the earlier QSA4 stage and PP wall deltas. Direct attribution remains open. Revisit after the independent QK study.",
+    "schedulable_now": false
+  },
+  "q4-host-down-six-20261227": {
+    "classification": "decision_support",
+    "stage": "native_reviewed_corrected",
+    "source_revision": "d7f05012c403ce309426b6261a8e65a0bb0eae68",
+    "native_source_commit": "3c18849d1ec6a9d737c05a691b0f339f502da6e5",
+    "worker": "Orca gpt-6-luna medium",
+    "reviewer": "native Codex gpt-6-luna max",
+    "task": "task_7bf4c8f0c93b",
+    "dispatch": "ctx_391436d91ab2",
+    "report": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research/q4-host-down-six-20261227/report.md",
+    "report_sha256": "1313bd3903a9e6e4c51969fb8bb13b821b01234f33d7d8aae05d8c15049b8c25",
+    "source_manifest_sha256": "5492c38921bfae0139e1732d1c8d96013578f1881877747c8937902eb3e332aa",
+    "consumer": "Zen 3 M1/M2 six-bit Down projection. Two unsigned-by-signed pairs fit i16 even at -128. Splitting high and low dots doubles maddubs. Compare pair widening and upper-bit extraction independently. The prior strip test only covered Gate/Up.",
+    "schedulable_now": false
+  },
+  "q4-expert-age-20261227": {
+    "classification": "decision_support",
+    "stage": "native_reviewed_corrected",
+    "source_revision": "d7f05012c403ce309426b6261a8e65a0bb0eae68",
+    "native_source_commit": "3c18849d1ec6a9d737c05a691b0f339f502da6e5",
+    "worker": "Orca gpt-6-luna medium",
+    "reviewer": "native Codex gpt-6-luna max",
+    "task": "task_c556f33cbd98",
+    "dispatch": "ctx_5a82b1cb813e",
+    "report": "/home/yayoi/.local/state/strata-sycl/post-reboot-tuning-20261007/research/q4-expert-age-20261227/report.md",
+    "report_sha256": "be0e781f0fa635ea2eed3f25dd25cbde185a097bb6f69b376c094af36a2aa942",
+    "source_manifest_sha256": "ae54d650bece0733fce28f024fd9eaefef174943bc4974ce23556defb826f4fe",
+    "consumer": "Byte reuse distance is a separate hypothesis. Define per-layer capacity, admission and victim comparison. Require matched adaptive replay with maps, counts and fixed scheduling. Source-served bytes are logical, row_int scoring is a different dispatcher, and the tail consumer is at line 46732.",
+    "schedulable_now": false
+  },
+  "q4-research-closure-20261227": {
+    "schedulable_now": false,
+    "scope": "Local source audits under post-reboot-tuning-20261007. All ten runtime scopes ended with empty control groups. Three results above. df2-compact-top settled with a blocked proof report, no technical result. Use the separate worker-orca-status receipt for IPC, independent of the filesystem proof.",
+    "status": "Six other dispatches still show dispatched and retained terminals despite the runtime limit. No result, retry, manual settlement, or automatic release assumed. Retain the bounded inputs and controls for ownership checks. Review at the next research boundary using worker-show, task-list and terminal identity.",
+    "unresolved": [
+      "q4-restart-window-20261227 task_29a111f352f3 ctx_1ceea24e6bce",
+      "q4-host-gpu-overlap-20261227 task_449c21541bbd ctx_1645bd7b04b4",
+      "q4-wait-ownership-20261227 task_1c1363e188ab ctx_b5944ea446cc",
+      "q4-acceptance-value-20261227 task_e901ba189a8b ctx_0878b8c7f5ca",
+      "q4-sparse-bandwidth-20261227 task_1f8784e64f0a ctx_fd5f9c9b2a83",
+      "q4-gdn-proj-traffic-20261227 task_3a4406a432c5 ctx_bd83c2427bf2"
+    ]
   }
 }
