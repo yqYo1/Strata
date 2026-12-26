@@ -17,32 +17,13 @@ def inputs():
     check("AMD Ryzen 5 5600X" in Path("/proc/cpuinfo").read_text(), "CPU")
 
 
-def variant(header):
-    text = header.read_text().replace("qwen4_row::decode", "qwen4_row::folded")
-    # Bound per lane 8 * 2 * 15 * 127 = 30480. Keep six-bit fallback unchanged.
-    for a, b in [
-        ("dot[m]+=dot4(u,even)+dot4(v,odd);",
-         """if constexpr(six) dot[m]+=dot4(u,even)+dot4(v,odd);
-                    else dot[m]=_mm256_add_epi16(dot[m],_mm256_add_epi16(
-                        _mm256_maddubs_epi16(u,fill(even)),_mm256_maddubs_epi16(v,fill(odd))));"""),
-        ("int total=prepare?", """if constexpr(!six) dot[m]=_mm256_madd_epi16(dot[m],_mm256_set1_epi16(1));
-                int total=prepare?""")
-    ]:
-        check(text.count(a) == 1, a)
-        text = text.replace(a, b)
-    return text
-
-
 def main():
     inputs()
     inc = ROOT/"include/strata/sycl"
-    source = variant(inc/"qwen4_row_decode.hpp")
     environment = env()
     with tempfile.TemporaryDirectory(prefix="strata-fit-cpu-", dir="/tmp") as d:
         tmp = Path(d)
-        header = tmp/"fold.hpp"
         target = tmp/"component"
-        header.write_text(source)
         inputs()
         print(command([IC+"/bin/icpx", "-O3", "-std=c++20", "-march=znver3", "-fp-model=precise",
                        "-ffp-contract=off", "-pthread", "-I", tmp, "-I", inc,
@@ -52,11 +33,11 @@ def main():
             return {p.name: (p.stat().st_size, digest(p)) for p in tmp.iterdir()}
 
         record = identity()
-        check(set(record) == {"fold.hpp", "component"}, "products")
+        check(set(record) == {"component"}, "products")
         print(sys.argv[1], record, flush=True)
         for reverse in (0, 1):
             inputs()
-            check(header.read_text() == source and identity() == record, "binary or header")
+            check(identity() == record, "binary or header")
             log = command([target, str(reverse)], tmp, environment, 90)
             print(log, flush=True)
             lines = iter(log.splitlines())
@@ -69,7 +50,7 @@ def main():
                               and float(row[4]) > 0 and float(row[5]) >= 0, "measurement")
             check(list(lines) == ["PASS"], "end")
         inputs()
-        check(identity() == record and header.read_text() == source, "end identity")
+        check(identity() == record, "end identity")
 
 
 if __name__ == "__main__":

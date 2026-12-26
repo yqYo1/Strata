@@ -52226,3 +52226,15 @@ mean time 38-43%. Limited to this CPU unpack and integer dot,
 not a quality assessment. No full model conversion from this test.
 A lower-cost alternative should reduce metadata without the two
 32-bit phase multiplies per four weights.
+
+#### Row scale without per-group tags
+
+Same harness, target and gates as f4bd5479d7, new integer arithmetic.
+Arm 0 unchanged. Arms 1 and 2 omit 32768 bytes per gate/up matrix.
+1 linear symmetric odd levels [-15,15]. 2 AVX2 shuffle with
+symmetric integer magnitudes 1,3,5,7,9,12,16,22 for more resolution
+around zero. Both use per-token sums, no per-group gain multiplication.
+Test 1 vs 0, 2 vs 0 and report 2 vs 1 separately. As before stop on
+any scalar mismatch. A speed pass qualifies further investigation
+only. Require quality and GPU checks before production dispatch.
+Preceding FITQ and late-widening prototype retrievable at f4bd5479d7.
