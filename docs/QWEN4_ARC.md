@@ -51403,3 +51403,8 @@ Ordinary sqlite-with-gcov 810d636a28 AgentTimeoutError, reward
 1 despite timeout, 970.819602 s, 28 requests, 210905 input,
 203981 reused, 6924 read in 66.8794 s, 7006 generated in
 133.8941 s, accepted 3786/5072.
+
+Retired ov2sl3lj at 0c1ca03c20 after ownership checks and
+matching original recipe, source and three products (168155501
+bytes). Keep BCS 2g78elmy and arena 7fztcr0e for independent
+PP panel comparisons. Recover candidates from d9b3e14344.

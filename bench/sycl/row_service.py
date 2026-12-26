@@ -28,9 +28,6 @@ TC_REV = "c9225c204716d326537d8368efab8a0d4dd76d9a"
 TC_PRODUCTS = {"generate.cpp": [1022798, "7dda44e1a4bee6d0bb780fef06c7e34958e95d1bcd53a0c96f76d3a70f8cc571"], "generate.o": [2396848, "d94de7aac33b2f6230b2391f76babf1f1daa75d14ed22c7b64332f730199f374"], "prefill.cpp": [510439, "bdb48aab59e145fea0a9b9b4b7f8ddd7fc0862ce7374f1838ec88d7a17def447"], "prefill.o": [1427352, "48f3a54efde2f89b10f8846b7df1e0cd906babbbc6463a1194ed3e41ea3b7f80"], "strata": [167437664, "e8e6975b1be87e177c8ba0e333594692e4ef657819d60b5ec945888123fe8254"]}
 QK = os.environ.get("STRATA_ROW_QK_TEST")
 BCS = os.environ.get("STRATA_ROW_BCS_DIR")
-SUMLESS = os.environ.get("STRATA_ROW_SUMLESS_ARM")
-SUMLESS_REV = "d9b3e1434441df9028458c406dc5d6eae4e322eb"
-SUMLESS_PRODUCTS = {"strata":[167491920,"16ea0d333aed6597e6992c3d73d23d0685da83b63d39494b2280ea5a3287a0c7"],"sweep.cpp":[28525,"bd594388e366c5bcbfe58189886232ba33e1e5465c9f4b86ce27c8090d2c6bdc"],"sweep.o":[635056,"2c76b522b7af5a1d902ca4626d172962fd571e4f5504b6f68f1adfdffcb02390"]}
 TAIL = os.environ.get("STRATA_ROW_TAIL_DIR")
 TAIL_MODE = os.environ.get("STRATA_ROW_TG_TAIL")
 GRAPH_MEMORY = os.environ.get("STRATA_ROW_GRAPH_MEMORY")
@@ -144,11 +141,6 @@ def verify():
         check(TEACHER in ("1","prefix","pin","answers","xmx","tc512") and SHORT_BCS and ARENA=="short_dist","teacher scope")
         path=HERE/"row_pp/teacher.py"
         check(git(ROOT,"show",f"{sys.argv[1]}:{path.relative_to(ROOT)}")==path.read_bytes(),path)
-    if SUMLESS is not None:
-        check(BCS and SUMLESS_REV and SUMLESS_PRODUCTS and not (TAIL or TC) and
-              ((SUMLESS in ("audit","time") and QK=="1" and ARENA=="replay" and REPLAY_WIDTH=="16384")
-              or (SUMLESS in ("0","1","2","3") and ARENA=="long" and os.environ.get("STRATA_ROW_LONG_BCS")=="2")),
-              "PP sumless scope")
     if BCS is not None:
         check(BCS and BRIDGE and BCS_REV and BCS_PRODUCTS and
               ((SHORT_BCS and REPLAY_WIDTH=="16384" and not DENSE and not DET) or
@@ -160,16 +152,7 @@ def verify():
         path=HERE/"row_pp/bcs_build.py"
         check(git(ROOT,"show",BCS_REV+":"+str(path.relative_to(ROOT)))==path.read_bytes(),path)
         from row_pp.bcs_build import render as bcs_render
-        products=BCS_PRODUCTS
-        if SUMLESS is not None:
-            git(ROOT,"merge-base","--is-ancestor",SUMLESS_REV,sys.argv[1])
-            path=HERE/"row_pp/sumless_build.py"
-            check(git(ROOT,"show",SUMLESS_REV+":"+str(path.relative_to(ROOT)))==path.read_bytes(),path)
-            from row_pp.sumless_build import render as bcs_render
-            path=ROOT/"include/strata/sycl/qwen4_row_prefill.hpp"
-            check(git(ROOT,"show",SUMLESS_REV+":"+str(path.relative_to(ROOT)))==path.read_bytes(),path)
-            products=SUMLESS_PRODUCTS
-        check(route.manifest(Path(BCS))==products and
+        check(route.manifest(Path(BCS))==BCS_PRODUCTS and
               (Path(BCS)/"sweep.cpp").read_text()==bcs_render(),"BCS manifest")
     if TC is not None:
         check(TC and BCS and "STRATA_ROW_TC_BUILD" not in os.environ and
@@ -230,9 +213,6 @@ def verify():
 
 def options():
     args, child = context.options(route.WORK, route.CONTEXT)
-    check("STRATA_ROW_PP_SUMLESS" not in child,"unexpected PP sumless override")
-    if SUMLESS in ("0","1","2","3"):
-        child["STRATA_ROW_PP_SUMLESS"]=SUMLESS
     args[0] = (Path(TAIL or TC or BCS or BRIDGE) if BRIDGE else route.WORK) / "strata"
     if TAIL:
         child["STRATA_ROW_TG_TAIL"]=TAIL_MODE
@@ -509,7 +489,7 @@ def turn(session, label, ids, limit, resume, stop=None, bridge=False):
     if QK:
         if TC:
             tc_report(log,session)
-        qk_report(log,session.qk,bcs=getattr(session,"bcs",None),sumless=session.sumless)
+        qk_report(log,session.qk,bcs=getattr(session,"bcs",None))
     owners = [(int(a),int(b)) for a,b in re.findall(rb"^ROWOWNERS (\d+) (\d+)$",log,re.M)]
     plan, = re.findall(rb"^Q4 prefill calls=.* slots=(\d+) capacity=\d+ refilled=(\d+)$",log,re.M)
     tables = re.findall(rb"^Q4 residency checked entries=(\d+) occupied=(\d+)$",log,re.M)
@@ -736,16 +716,7 @@ def tc_report(log,session):
     session.layout=tuple(map(int,loan))+(int(traffic[0]),)
 
 
-def qk_report(log, mask, tail=16380, bcs=None, *, sent=None, sumless=SUMLESS):
-    if SUMLESS is not None:
-        entries=re.findall(rb"^ROWSUMLESS (.*)$",log,re.M)
-        print("PP sweeps",sumless,entries,flush=True)
-        check(len(entries)==2, "PP sumless windows")
-        for line,n in zip(entries,(16384,tail)):
-            mode,planes,padded=map(int,line.split())
-            check(mode==int(sumless) and planes==(8 if SUMLESS=="audit" else 7)
-                  and padded%32==0 and 8*n*40<=padded<=40*(8*n+31*(256+32)),
-                  "PP sweeps and padding")
+def qk_report(log, mask, tail=16380, bcs=None, *, sent=None):
     if BCS:
         uploads=re.findall(rb"^ROWUPLOAD (\d+) (\d+) (\d+)$",log,re.M)
         actual=[tuple(map(int,r)) for r in uploads]
@@ -770,7 +741,7 @@ def qk_time(session, ids):
     check(not any(tag in log for tag in (b"ROWPLE ",b"STATE_HASH ",b"ROWCOPY ")), "observer")
     if TC:
         tc_report(log,session)
-    qk_report(log,session.qk,bcs=getattr(session,"bcs",None),sumless=session.sumless)
+    qk_report(log,session.qk,bcs=getattr(session,"bcs",None))
     plan,=re.findall(rb"^Q4 prefill calls=.* slots=(\d+) capacity=\d+ refilled=(\d+)$",log,re.M)
     owners=re.findall(rb"^ROWOWNERS (\d+) (\d+)$",log,re.M)
     spans=re.findall(rb"^ROWPPARENA (\d+) (\d+) (\d+)$",log,re.M)
@@ -1220,8 +1191,6 @@ def run():
         if BCS:
             arms=[phase+mode+"5" for phase,modes in (("audit","012"),("time","012210"))
                   for mode in modes]
-        if SUMLESS is not None:
-            arms=[SUMLESS+m+"25" for m in ("0123" if SUMLESS=="audit" else "01233210")]
         if TC:
             arms=["audit"+a+"25" for a in "012"]+["time"+a+"25" for a in "012210"]
             layouts={}
@@ -1243,10 +1212,6 @@ def run():
             check(hashlib.sha256(",".join(map(str,out)).encode()).hexdigest()==
                   "e44d41050f9972d447ad548c4aab94026878859cee40218f742f72e70e2b139b","initial IDs")
             if arm.startswith("audit"):
-                if SUMLESS:
-                    check(b" ".join(state[0])==(
-                        b"6f122b8c1a897d4b dabdf1d8af8f8734 54ae5c1ddad0dbee "
-                        b"2b74bc8d49f2bb33 77caa0664e514017 14520,4716"),"original sumless state")
                 if expected is None:
                     expected=state
                 check(state==expected,"QK state")
@@ -1479,11 +1444,6 @@ def exercise(paths, baseline, initial, root, fingerprint=None,screen=None,bridge
             child["STRATA_ROW_PP_BCS"]=str(short_upload)
     if QK:
         check(child["STRATA_QWEN4_PREFILL_QSA"]=="4","original QSA")
-        if SUMLESS:
-            child["STRATA_ROW_PP_SUMLESS"]=screen[-3]
-            check(child.get("STRATA_ROW_PLANES")=="7","base planes")
-            if SUMLESS=="audit":
-                child["STRATA_ROW_PLANES"]="8"
         if BCS:
             check(screen[-2] in "012" and screen[-1]=="5" and
                   not any(k in child for k in ("STRATA_ROW_UPLOAD","STRATA_ROW_FIRST","STRATA_ROW_PP_BCS")),
@@ -1565,7 +1525,6 @@ def exercise(paths, baseline, initial, root, fingerprint=None,screen=None,bridge
                 check(("STRATA_QWEN4_PREFILL_GDN="+screen[-1]).encode() in env,"GDN selection")
             if QK:
                 session.qk=int(screen[-1])
-                session.sumless=child.get("STRATA_ROW_PP_SUMLESS")
                 if TC:
                     session.tc=screen[-3]
                     session.audit=screen.startswith("audit")
