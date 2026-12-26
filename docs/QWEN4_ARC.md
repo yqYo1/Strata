@@ -52059,3 +52059,60 @@ Stop on mismatch, fault or incorrect path. Compare 5/4, 6/4, 7/4
 and both interactions 7/5, 7/6. Advance only with both TG wins per
 task, lower mean client wall and PP within 1 percent per task,
 combination also beating both singles. No adoption on this screen.
+
+#### Decode subgroup scan results
+
+Build d7d049f7388e6e8edb40217588d6fc7a5badadbf runner 662889212c026957b0e940181087fcd556ef85b9.
+/tmp/strata-row-tail-0a3377wi/strata 169262896 bytes SHA256 4768ce1e8f65f0445c4598b96e80c130a582c3ddb13fdea3a72dd121005aa182.
+Static counterexample review tg-scan-60 and local qsa.hpp agree
+that valid QSA steps have positive width min(n_kv,2051). Branches
+above width have enough cells for a hit including zero tail.
+No malformed direct step support inferred. All direct replays passed
+STOP and fresh recovery gates. Initial 256 ID digest
+ed132626a0b853b14a78210545c5072b922a22210c3dd59503c070fbc5501357.
+PP T4 direct, T3 HTTP, all T1..8 TG with 10 calls per operator.
+All 16 HTTP runs matched text and acceptance, free 1227 MiB,
+2 x 18027282432 B uploaded. Columns as in pool wait result.
+
+```
+summary 4 17476 31838.2 17.550797 49.355679 17.602506 188.892493 1875.086 65.173 5.9329 22467
+summary 5 17452.3 31918.8 17.575389 49.452609 17.493265 189.161834 1877.632 65.009 5.9263 22944
+summary 6 17520.9 32055.6 17.601084 49.617382 17.537314 189.825609 1870.281 64.731 5.9218 22816
+summary 7 17530.1 31833 17.611317 49.406987 17.479371 188.423805 1869.299 65.184 5.9191 22709
+summary 7 17495.6 32008.1 17.577741 49.547936 17.441288 189.324025 1872.985 64.827 5.9149 22746
+summary 6 17469.6 31870.5 17.549428 49.38438 17.474033 188.984494 1875.773 65.107 5.9298 22983
+summary 5 17506.9 31860.8 17.58505 49.410019 17.52042 188.728632 1871.776 65.127 5.9235 22620
+summary 4 17488.5 32205.3 17.573884 49.735831 17.45747 190.75188 1873.746 64.43 5.9230 22974
+ja 7 17938.5 35859.1 18.032552 53.842401 17.972822 212.179172 1826.741 62.634 5.9170 25631
+ja 6 17921.4 35960.3 18.010202 53.929102 17.956976 212.628638 1828.484 62.458 5.9129 26842
+ja 5 17892.6 35709.1 17.995853 53.665834 17.909673 211.534854 1831.428 62.897 5.9238 25299
+ja 4 17907.3 36055.3 17.994741 54.009605 17.931668 213.19101 1829.924 62.293 5.9129 27094
+ja 4 17952.6 35798.6 18.042858 53.797404 18.244341 211.637957 1825.307 62.74 5.9119 26265
+ja 5 17907.9 35996.7 17.987077 53.95056 17.897684 212.103567 1829.863 62.395 5.8923 31720
+ja 6 17892.3 36019.1 17.979287 53.959233 17.913132 212.560977 1831.458 62.356 5.9013 27971
+ja 7 17860.2 36920.2 17.944464 54.824279 17.883595 213.637383 1834.75 60.834 5.7865 29150
+task pair TG deltas by order then mean TG/client/PP deltas ms
+summary 5/4 80.6 -344.5 -131.95 -114.44 -2.65
+summary 6/4 217.4 -334.8 -58.70 -44.87 13.00
+summary 7/4 -5.2 -197.2 -101.20 -68.29 30.60
+summary 7/5 -85.8 147.3 30.75 46.15 33.25
+summary 7/6 -222.6 137.6 -42.50 -23.42 17.60
+ja 5/4 -346.2 198.1 -74.05 -95.31 -29.70
+ja 6/4 -95.0 220.5 62.75 40.66 -23.10
+ja 7/4 -196.2 1121.6 462.70 429.84 -30.60
+ja 7/5 150.0 923.5 536.75 525.14 -0.90
+ja 7/6 -101.2 901.1 399.95 389.17 -7.50
+```
+
+5 beats 4 in mean TG and client for both tasks but fails paired
+repeatability on both. 6 fails the same gate. 7 beats 4 twice in
+summary but loses reverse ja and fails single comparisons.
+Keep the slow ja 7 with CPU/wall 5.7865. All PP means within 1%.
+No default change. Do not infer kernel time or contention from
+whole requests. Next larger target is exposed CPU expert bytes,
+including FITQ unpack costs. Retain 7fztcr0e and 2g78elmy for
+the row-v1 comparison, retire this generation.
+
+Ordinary write-compressor reward 0 AgentTimeoutError, 981.078218 s,
+9 requests 214170 prompt 210700 reused 17497.4 ms, 34937 generated
+647396 ms and 19611/24000 drafts. Queue ended normally.
