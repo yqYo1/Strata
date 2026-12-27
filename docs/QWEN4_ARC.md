@@ -59039,3 +59039,174 @@ products and their private directory, then verified the retained
 dual and capacity inputs. Retired the four isolated price sources
 from the active tree. The disjoint host/PLE rule also applies when
 interpreting older G25 timing summaries.
+
+#### Localize repeated short PP results at sparse-selection entry
+
+The original 600a9098f3 nonrepeat and the 20 later matches
+remain on record. The production fallback is unchanged. At
+index budget 2048 and block width four, the native selection
+width is min(cells,2051). Full IDs are copied in ascending order
+when cells <= width. The first score-dependent choice occurs at
+cell 2052. The earlier held-out case had 2060 cells before a
+15-row verification suffix.
+
+Use seam_build and seam_probe only as a correctness diagnostic.
+Use new fixed IDs from the checked-in generator (one ramp and one
+period-7 sequence). Each has a primer with 3,4,12 or 28 rows,
+a forced final ID, a 2048-row continuation, and a 15-row
+verify suffix preceding the four forced predictions. These are
+synthetic geometry tests. Original row-v1 overlay, full context,
+serial G25, 1024 PP subchunks on the middle segment, fixed
+placement and automatic prompt caching. Validate exact reuse.
+Never feed the old anomaly into this screen. No distribution
+ranking or adoption claim.
+
+Run four independent processes in 0110 order. Inside each,
+process both families in order of increasing prefix, then repeat
+the same sequence, 32 requests including primers per process.
+Require the repeated committed state, logits, verified prefix
+labels and windows to agree independently for each input with
+and without the diagnostic. Include all output columns. For
+each mismatch record the first differing column, count, max
+absolute difference, RMS per row and changed state digests.
+
+In 1 only, copy the last 16 rows of both subchunks on the same
+in-order PP queue into separate host storage. Compare 1062 plus 10 times (start minus 3)
+records byte for byte between measured visits to the same
+prefix. Include every layer residual, both HC mix inputs to the
+operators, QSA selected IDs and output, FFN router logits and
+the post-expert accumulator. Expand the selected-ID tail only
+to 32 rows per chunk, covering every sparse choice. Copy only
+the nonempty blocks of scores for rows requiring selection,
+before top-k and scratch reuse. Require width, ascending order
+and bounds. Independently expand each block score across its
+present cells and check all selected IDs against a stable host
+sort by descending score then ascending ID. Across QSA layers
+the last subchunk has 0,10,90,250 samples with actual sparse
+choice at the four starts. Require BCS2 publication of all 40
+layers before accepting the in-order PP transcript. Copying after an operation changes
+timing. A non-reproduction cannot establish absence of a race
+or explain the older mismatch.
+
+Check original and generated inputs and bound the diagnostic to
+4800 s, plus a 120 s outer guard. Continue the fixed sequence
+after a value difference to count its scope, then fail. Stop at
+any invalid dispatch, observer contract, nonfinite logits, memory
+fault, protocol issue or device failure. Do not report timing
+gains from this experiment.
+
+The earlier variant-specific state discrepancy is still unresolved.
+Use the unchanged 43131dc02b8d generator as input. Split the existing
+label instrumentation from its loader and use the same code for both
+paths. In this diagnostic, group the complete pages of the KV checksum
+as the original context test does, then use its partial page loop. Check
+the identical per-head CPU-mapped byte spans on every hash including
+the unused end of the last page. Keep the same production G25 attention,
+selector, KV storage and scoring as the qualified control. No score-layout
+or kernel change. Check the issued 2,048-row QSA load path and recorded
+selection independently of the interrupted score experiment. Enforce
+the recipe and input digests before linking and on each worker.
+Allow 3600 s for the build with no other concurrent measurement.
+Use STRATA_ROW_SEAM_VALIDATE=1 only to verify the complete build identity
+afterward. The executable has no inference consumer after this test.
+
+##### Sparse transition and repeated short PP results
+
+Built at b9bcf6f0c319acac7a7abbf71a3071437366f4af.
+Probe a86f98a83f7881d3cf43c2f89b92c5b3529ee6a7 finished all
+128 labeled requests in order 0110. Four independent processes,
+1261 MiB free on admission in each, 16 primer and 16 continuation
+calls per process. Each primer used width 1 and each continuation
+1,2,2,1. Identical prefixes, reuse, committed state digests, window
+records and label-conditioned FP32 score bytes at every repeat.
+These are 320 committed vocabulary rows. No timing inference.
+
+For the 32 instrumented continuations, 36,784 records comprising
+2,388,303,616 bytes including headers. No differences at the sampled
+boundaries. Checked 20,480 ID rows including 2,800 with actual
+selection. All agreed with identity or the independent CPU rank
+including the partial last block. The oracle uses GPU scores, so
+it checks selection given the scores. No kernel fault or alarm.
+Table gives family (0 ramp, 1 periodic), reused cells, records and
+bytes per visit, and prefixes of SHA256 over the first transcript,
+continuation committed state and four logit rows.
+
+    0 3 1062 74433888 f74a5f329c487bac 95e0061a6251fb03 62bbbcc3212643c2
+    0 4 1072 74457088 8b657dd3103ba28c 27016d2b7b5fff73 6eafd46f25af011c
+    0 12 1152 74641728 a219131f19707d90 cee27b3966341a17 fa15b2f3759fa769
+    0 28 1312 75005248 48bd8ff390f3a7ef 3866e70c64ff8492 83a29df21adcc0f1
+    1 3 1062 74433888 61882062b1a6b10e 0d5aba20cc1980d9 276bf300255757af
+    1 4 1072 74457088 71a43ba342fe2e73 d0b50c83b0e4e8d7 58185a2beed8882b
+    1 12 1152 74641728 d38cdd0014ab89b6 554fcc784d905f3f 3dbc0b0ac79be655
+    1 28 1312 75005248 00f718aa77d6bc28 cf7942464ab68c17 090e64d183a5b287
+
+There is a distinct diagnostic repeat difference. For offsets
+0,1,3,5 in the first 16 calls, the broader state digest changed in
+the second cycle, with the same pattern in all four processes.
+All 32 values repeat exactly across processes. The SHA256 of
+the 32 lowercase hex digests joined with LF without trailing LF is
+
+    ac88d20a864e995d36835ea3d1f1d329dd690b3837670d98265a153ef68dcf11
+
+The broader string also covers uncommitted last-page KV cells,
+the spare indexed row, the dead key and the inactive MTP field.
+Localize this difference before discarding the executable. Use one
+more uninstrumented-boundary process with the same 32 requests
+and seam_extra.py collecting each state field. Require the same
+32 broader digests, all committed identities and per-layer GDN,
+and classify as unused KV only if the sole field differing on
+the same four pairs is stale. Report the FNV-1a zero-byte control
+for exactly the uncommitted cells in each affected page. Retain
+the same dispatch, source, device and watchdog checks, 1500 s
+inner limit and 1620 s outer. Stop on mismatch or device issue.
+
+This synthetic test does not explain the earlier *committed*
+change on a different input. Keep short PP experimental. No
+score-layout kernel used. The new worker at /tmp/strata-row-seam-44449wwf
+has only the above field check remaining (173385909 bytes).
+Names, sizes and SHA256 for its five products
+
+    generate.cpp 1036624 a34d6a641d9f6be398e5643ce92a6c9e8d5b817861dea34cb6aeaee57f1d5e41
+    generate.o 2423400 cc20251fba51d981ea148954b1a34f80d4698a7150a4e278d9a86cc78faa8299
+    prefill.cpp 511237 55083191227ef05bb6ea6e8223999fee76e1e731567a9b9be58dcf754d887eb9
+    prefill.o 1438592 8277cd2f4899880059d0b6030fbc1b91340b29dd469118392a99e289531821ff
+    strata 167976056 9ed2a0f650ded4aefd3b5569ee31706e8fcd312825755130786768c2f5045366
+
+##### Identify the diagnostic-only repeat difference
+
+d3189a0d5f9fb437ede1ec19e777acbe53515d58 completed a fifth worker.
+All 32 state lines, scores, committed IDs and windows match
+the corresponding lines of each earlier process. Across the
+16 pairs within this worker, differing fields were exactly
+stale at offsets 0, 1, 3 and 5. The 30 GDN layer digests,
+all six committed fields, MTP, dead key and full pooled values
+matched across each pair. Data below give offset, live cells,
+unused cells, first and repeat stale hashes, and the independently
+computed zero-fill hash.
+
+    0    3 1 bf750a88753a9183 3de839837007b26c bf750a88753a9183
+    1 2070 2 27082c00e1c41f83 2b17d2b6affc8192 27082c00e1c41f83
+    3 2071 1 bf750a88753a9183 cce8dbf39afacba3 bf750a88753a9183
+    5 2079 1 bf750a88753a9183 69c309e576cf8006 bf750a88753a9183
+
+The observer hashes [L,round_up(L,4)) separately from [0,L).
+The four affected suffixes are beyond the previous high water
+mark on first use and covered by longer histories before repeat.
+A row occupies 5760 bytes over ten QSA layers. These hashes fit
+unused storage retaining prior writes. No changed live state
+or output was observed. A hash is not a proof about every possible
+read. This result does not clear the old short-route discrepancy.
+Leave verifier dispatch for this range unchanged. Further evidence
+would need independent natural histories with raw first divergence
+captured and quality checks before any deployment.
+
+The original revision, rendered inputs, recipe and manifest
+were rechecked with no consumer left for the seam build. Preserve
+this diagnostic in Git. Keep the independent generator validator
+for the three-row verifier experiment. G25, capacity and dual link
+inputs still supply the next PP value test. Earlier source holds
+remain unchanged.
+
+After the second locked comparison removed all five products and
+the private worker directory. Restored the earlier suffix harness
+and retired the one-off seam sources at the revisions above.
