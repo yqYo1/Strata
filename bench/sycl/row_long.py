@@ -116,7 +116,7 @@ def stream(req,check,sample=None,*,diagnostic=None):
 
 
 def measure(api,route,check,proc,key,pid,model,task,*,qk=False,handoff=False,trace=False,
-            fingerprints=None,model_id=None):
+            fingerprints=None,model_id=None,prior=()):
     data,sha,trim=fixture(task,model,None,route,check)
     check((sha,len(data))==PINS[task],"serialized prompt drift")
     req=urllib.request.Request(f"http://127.0.0.1:{api.PORT}/v1/chat/completions",data=data,
@@ -146,13 +146,16 @@ def measure(api,route,check,proc,key,pid,model,task,*,qk=False,handoff=False,tra
         result=stream(req,check)
     print("client",json.dumps(result),flush=True)
     snap=api.metrics(key)
-    row,=snap["requests"]
+    row,*previous=snap["requests"]
+    check([r["id"] for r in previous]==list(reversed(prior)) and row["id"] not in prior,
+          "request history continuity")
     fields="prompt_tokens reused prompt_read output_tokens engine_generated prompt_ms decode_ms drafts_accepted drafts_offered finish"
     print("server",{k:row[k] for k in fields.split()},flush=True)
     u=result["usage"]
-    check(list(api.cpu_seconds(proc))==[pid] and snap["totals"]["requests"]==1,"same worker")
-    check(row["prompt_tokens"]==row["prompt_read"]==u["prompt_tokens"]==32769 and
-          row["reused"]==u["prompt_tokens_details"]["cached_tokens"]==0,"cold input")
+    check(list(api.cpu_seconds(proc))==[pid] and snap["totals"]["requests"]==1+len(prior),"same worker")
+    check(row["prompt_tokens"]==u["prompt_tokens"]==row["reused"]+row["prompt_read"]==32769 and
+          row["reused"]==u["prompt_tokens_details"]["cached_tokens"] and
+          (1<=row["prompt_read"]<=64 if prior else row["reused"]==0),"prompt reuse")
     check(u["completion_tokens"]==row["output_tokens"]>=1000 and result["finish"]=="stop" and
           0<u["completion_tokens_details"]["reasoning_tokens"]<=262144,"complete generation")
     actual=(row["output_tokens"],u["completion_tokens_details"]["reasoning_tokens"],
@@ -169,7 +172,14 @@ def measure(api,route,check,proc,key,pid,model,task,*,qk=False,handoff=False,tra
                 "faef15ed79d364a05167f37976d95819dbcac211c4d61ee7e3cadb26de5ac140",
                 "c3843f634e4f6366e342ff30b65111f821c4147d2d861de7d6197881fd92308e"),
         }
-        matches=actual==expected[task]
+        reference=expected[task]
+        if prior:
+            # The last conversation can change the drafter history.
+            # Freeze observations across warmed workers independently.
+            check(fingerprints is not None and not trace and not handoff,"unbound warm pass")
+            matches=(actual[:2]+actual[4:])==(reference[:2]+reference[4:])
+        else:
+            matches=actual==reference
         if trace:
             print("diagnostic reference match",matches,flush=True)
         else:
@@ -190,7 +200,9 @@ def reconcile(data,row,check,*,reserve=8):
     clocks=re.findall(rb"^ROWPROCESS (.+)$",data,re.M)
     print("native",passes,"cpu",clocks,flush=True)
     check(len(passes)==1 and len(clocks)==5,"single pass performance screen")
-    m=re.match(rb"32769 tokens = 0 reused \+ 32769 read in (\d+) ms .*?, (\d+) generated in (\d+) ms .*?, drafts accepted (\d+) of (\d+),",passes[0])
+    check(0<=row["reused"]<32769 and row["reused"]+row["prompt_read"]==32769,"pass reuse")
+    header=f'32769 tokens = {row["reused"]} reused + {row["prompt_read"]} read in '.encode()
+    m=re.match(re.escape(header)+rb"(\d+) ms .*?, (\d+) generated in (\d+) ms .*?, drafts accepted (\d+) of (\d+),",passes[0])
     check(m,"native input")
     pp,n,tg,a,o=map(int,m.groups())
     check(abs(pp-row["prompt_ms"])<=1 and abs(tg-row["decode_ms"])<=1 and

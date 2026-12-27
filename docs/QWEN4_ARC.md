@@ -55963,3 +55963,173 @@ the original HTTP and queue plans, including order, thresholds,
 budgets and exact worker. No Harbor tasks run in this pair
 of server workloads. The later queue stage uses the checkout
 working directory as before.
+
+##### Full HTTP turn with one window or two
+
+All eight fresh workers exited 0. In execution order, arm (0 is
+two windows, 2 is one), workload, free MiB, requested expert
+bytes, native PP and TG ms, rates, client TTFT and wall seconds.
+Second line has the four sets of five CPU fields and observer ns.
+Third line has system tick Hz, engine ticks, other estimate, system
+busy and total. Per-core tuples are busy and total ticks.
+
+    0 summary 1227 36054564864 17901 35842.4 1830.5681 57.8923 18.019768 53.825553
+    17900987/13928782/3955736/455/821198 3/1/0/0/0 114/74/41/0/0 35842420/209441200/1165996/1409/28785 15991
+    100 22851 15310 38161 64918 5427/5514 4257/5492 4345/5478 4164/5477 4017/5478 4017/5472 1487/5409 1909/4946 2110/5503 2105/5396 2091/5392 2232/5361
+    0 ja 1227 36054564864 17853.9 36897.8 1835.3973 60.8708 17.944167 54.797701
+    17853940/13922801/3957846/493/823621 3/2/1/0/0 178/55/30/0/0 36897924/216998304/1237319/1603/29251 206037
+    100 23615 14855 38470 65239 5482/5550 4473/5523 4408/5513 4198/5513 4084/5513 4122/5514 1307/5448 1828/4983 1997/5411 2116/5428 2169/5427 2286/5416
+    2 ja 1227 18554550272 17207.9 37049.1 1904.2998 60.6223 17.292958 54.304438
+    17207850/10073228/7170571/372/1301333 3/1/1/0/0 113/67/47/0/0 37049066/217861824/1298928/1484/29255 13634
+    100 23642 14805 38447 64623 5420/5497 4492/5478 4341/5459 4282/5458 4131/5465 4229/5460 1345/5398 1922/4963 1928/5362 1993/5374 2017/5354 2347/5355
+    2 summary 1227 18554550272 17270 35516.6 1897.4522 58.4234 17.359408 52.830418
+    17270016/10159357/7170823/338/1322980 3/2/1/0/0 128/75/53/0/0 35516571/208079484/1074853/1226/29214 14716
+    100 22651 14657 37308 63734 5340/5416 4170/5391 4238/5378 4023/5376 3926/5385 3961/5378 1517/5327 2149/4944 1876/5283 1921/5304 2078/5291 2109/5261
+    2 summary 1227 18554550272 17305.4 35658.1 1893.5708 58.1915 17.387539 53.006253
+    17305429/10213773/7118823/338/1345109 3/1/1/0/0 154/90/64/0/0 35658067/208375939/1110409/1409/28841 17343
+    100 22685 15100 37785 64006 5353/5434 4241/5405 4088/5399 4012/5399 3934/5397 3985/5401 1528/5344 2261/4995 2091/5311 2117/5326 1991/5309 2184/5286
+    2 ja 1227 18554550272 17322.6 39077.3 1891.6906 57.4758 17.415592 56.448209
+    17322609/10012442/7311553/364/1279070 3/2/1/0/0 128/74/54/0/0 39077272/224101146/1292396/1485/38710 14456
+    100 24274 18480 42754 67082 5661/5709 4766/5680 4578/5681 4578/5670 4357/5662 4388/5660 1840/5593 2358/5179 2285/5574 2605/5569 2501/5552 2837/5553
+    0 ja 1227 36054564864 17851.8 38628.7 1835.6132 58.1433 17.941063 56.527882
+    17851828/13838513/4056318/437/810941 3/2/1/0/0 140/90/52/0/0 38628706/223167598/1317423/1585/37137 24316
+    100 24239 17750 41989 67279 5630/5711 4527/5696 4594/5685 4468/5684 4358/5685 4393/5684 1906/5616 2254/5181 2271/5587 2310/5585 2501/5588 2777/5577
+    0 summary 1227 36054564864 17804.3 37245.5 1840.5104 55.7114 17.892647 55.096750
+    17804323/13837987/4002559/439/819754 3/2/1/0/0 111/71/40/0/0 37245538/213772025/1143470/1543/35740 21230
+    100 23287 17502 40789 66085 5574/5628 4559/5600 4431/5575 4302/5584 4169/5586 4298/5587 1770/5514 2208/5068 2125/5484 2498/5505 2336/5488 2519/5466
+
+summary output 2075, drafts 1170 of 1917.
+Arm 2 minus 0 in ms for PP, TG, TTFT and total client time.
+
+    -631/-498.9 -325.8/-1587.4 -660.3599/-505.108 -995.1346/-2090.4972
+
+ja output 2246, drafts 1224 of 2002.
+Arm 2 minus 0 in ms for PP, TG, TTFT and total client time.
+
+    -646/-529.2 151.3/448.6 -651.2092/-525.4717 -493.2622/-79.673
+
+The 7c36024264 controller and corrected launch reached all
+eight complete requests with the same original fingerprints and
+draft counts. Cache enabled with two entries, no explicit cache
+hint. No reuse in these first requests. The effective limit was
+1015807 plus the 262144 / 131072 reasoning and answer controls.
+Server and native counts agree. These requests used automatic
+exchanges. Each cold width ran in its own process.
+
+All four PP comparisons including refill and all four TTFT
+comparisons improve. Keep this isolated PP component eligible.
+Each pair removed 17500014592 requested expert bytes. The savings
+of 499..646 ms are well below a separate, fully exposed upload
+of that size at the prior 6.5 GB/s observation. Do not attribute
+the difference to a measured bus speed.
+
+TG improved on both summary pairs and regressed on both Japanese
+pairs. Hold the handoff open. On Japanese the process used
+5.915 / 5.915 cores during TG in the first pair, then 5.768
+for wide vs 5.811 for control. Involuntary switches were
+29251 / 29255 and then 38710 vs 37137. The last three workers
+also saw 17502..18480 non-engine busy ticks across the whole
+request vs 14657..15310 earlier. These are host estimates,
+including activity on sibling threads. They cannot isolate
+the decode difference. Preserve all four results. Client time
+fell in all four pairs but that does not excuse slower TG.
+
+##### Prompt queue timeline
+
+Queue stage exit 0. Same worker and input. Original per-process clocks
+by PP, refill, gap, TG as above. Wide flag, observer, free MiB, then
+wall/user/system and switches. For instrumented rows each macro line
+has offset, rows, markers, 32-control ns, device span ns, host span ns.
+The next line gives ns in this order.
+
+    rest x ple norm down up inject mix_tap gd_in conv recurrence gd_out qkv stage append index scores selection attention project router shared residual routes upload_wait experts
+
+    0 0 1227 17867410/15778773/2121537/509/92682 3/2/1/0/0 95/65/31/0/0 3413319/18903054/21520/533/3693
+
+    0 1 1227 21041399/15401591/3019839/32787/138124 3/2/1/0/0 125/83/43/0/0 3005089/17574930/58766/530/2156
+    macro 0 16384 8058 1300365 9772216458 9782615278
+    25027387 280340210 78287707 29286107 191890106 240681488 120638871 365731653 794603642 130812751 397201884 280460368 178740996 2586197 26077602 60552660 206032350 45249834 2602772549 104933807 42797978 195552399 213966816 1429655366 120230053 1608105677
+    macro 16384 16380 8058 1446719 10252538125 10258717950
+    27168848 267930892 73371301 25430311 170586143 239446563 126016817 375763493 765199845 125028495 396956355 265910207 184027821 26375307 27370162 57275934 348867179 82241832 2860839999 103826720 44747499 192995934 201863800 1533936822 116627866 1612731980
+
+    2 1 1227 21404085/10061169/7982262/32218/1792174 3/2/1/0/0 113/64/49/0/0 3070010/17655092/147664/497/2172
+    macro 0 32764 15922 1378854 20158037031 20164190170
+    75893867 549377029 161491302 40500965 351987572 461987456 232443269 706916231 1477799217 228629791 758119585 516371730 352860519 1190573 47713752 115262397 580327869 130379949 5463746667 207776877 63875326 363154171 378808731 3764622082 168353020 2958447084
+
+    2 0 1227 17317990/11075159/6264542/416/1336450 3/1/1/0/0 122/74/48/0/0 3006352/17625707/89731/531/2054
+
+    2 0 1227 17184170/11064295/6214433/410/1341133 3/2/1/0/0 101/5102/0/0/0 3064542/17725731/83279/549/2459
+
+    2 1 1227 21086003/9902569/7940081/32249/1798071 2/1/1/0/0 83/48/36/0/0 3035618/17675918/92034/533/2009
+    macro 0 32764 15922 4258646 19968430052 19977290381
+    72502092 543394376 146027185 38497818 348668971 463451754 229170101 707806666 1459823013 229045416 761994501 513103687 351901979 2346977 48129896 124029695 572962548 128652024 5458965319 210533224 71164999 361442037 387459369 3601230154 181050575 2955075676
+
+    0 1 1227 20998122/15286837/3086591/32869/140404 3/2/1/0/0 133/88/45/0/0 3092749/17864405/82925/536/2018
+    macro 0 16384 8058 1163385 9713895365 9719654266
+    26224718 273155582 67582868 32789021 198301305 240341931 119282074 367770984 789379171 127787957 403940589 273274208 185460681 1874842 26290209 57007653 207585634 49317026 2606275311 106881092 45765935 193403292 200752866 1389143799 115575937 1608730680
+    macro 16384 16380 8058 1161822 10311577813 10317453129
+    27785275 281613578 74630992 27350354 163792719 232294109 125085732 375821448 780785791 134780740 388661294 264890780 176318177 28845891 24587963 55444587 344010206 82660519 2861428960 108700362 48205772 189919013 211331415 1568990780 121999689 1611641667
+
+    0 0 1227 17892553/15648495/2195602/484/91250 3/2/1/0/0 82/54/28/0/0 3634749/19549430/78216/521/5627
+
+    PP observer shifts 0 [0.17764121756182605, 0.17356765573347932]
+    PP observer shifts 2 [0.23594506592074493, 0.22705963213941116]
+
+The 7c36024264 run, PID 2401560, finished on December 27
+at 05:45:58 UTC. Each process generated the same 128 IDs
+with 78/151. All instrumented windows had complete markers,
+exact telescoping and at most 10.399 ms between host and device
+durations. The projected control cost was 2.83..10.59%.
+The mean relative PP penalty was 17.56% for the two windows
+and 23.15% for the fitted window. All four individual penalties
+exceed 3%. Reject this profile for attribution. In particular,
+the observed difference in the routes bin cannot support a
+host grouping optimization without a less intrusive check.
+The two clean controls still favor one window including refill.
+No inference change or qualification from these clocks.
+
+##### Wide PP carryover and copy replay
+
+Keep q_enu3dc through this immediate follow-up. Reuse its
+same 6dd8c7069f generator, command evidence and manifests,
+the public capacity control and 7c36024264 HTTP workers.
+Use wide_replay.py from the same private client directory
+with the sole client extension of row_long.py for the second
+turn. Check delivered replies and API history. Separate the
+two PP changes. A uses the split reference, B the fitted
+window, C the same fitted window with host USM for the 61
+checkpoint copies. Keep the same task-independent generation
+settings, per-worker default exchanges, 2018 resident slots
+at TG entry and automatic prompt cache. Preserve all three
+selections independently of the outcome of the queue timing.
+
+Use Japanese first, then summary. For each, run ABCCBA in six
+independent processes. Each server sees the same serialized
+32769-token request twice, with 2.2 s idle before each pass and
+the same stream and CPU clocks. First is cold, second requires
+identical cache boundary across all workers for that task,
+1..64 new token reads and no layer-major PP. Check full
+reasoning and answer hashes and token counts vs row_long.py
+on both passes, and existing cold acceptance counts. Require
+one repeated warm count pair per task across all arms.
+This checks the second pass separately because the drafter
+may reconstruct context from its log. Stop on failure with
+the complete observed evidence. Keep all row_long.py clock
+limits and workload checks, headers and process identity
+including worker setup. No tracing or layer hash diagnostic.
+Allow 10000 s, outer margin 120 s.
+
+Measure PP and TG ms separately by sequence position and
+their paired signs for B-A, C-B and C-A per task. Keep client
+TTFT, total wall, API and native token counts, acceptance,
+process CPU seconds, switches and pressure estimates.
+Require cold PP savings and earlier first text in both
+directions for both tasks for each proposed PP path vs its
+reference. A second cold TG loss in both Japanese directions
+with no corresponding replay loss prioritizes first use and
+the setup immediately preceding generation. A replicated warm
+loss prioritizes graph lifetime, CPU competition and placement
+history. Mixed signs stay unresolved. A positive client outcome
+alone cannot clear an earlier TG loss. Reserve adoption for
+independent evidence including length, depth and Pi. Review
+the worker for retirement immediately after these observations.
