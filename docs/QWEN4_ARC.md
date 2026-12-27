@@ -59492,3 +59492,118 @@ Hold any higher TG aggregate for phase-specific investigation.
 Pressure is descriptive, no post hoc exclusions. Passing these
 is necessary for broader mixed format, context and Harbor/Pi
 qualification, which are separate. No adoption by this screen.
+
+##### Serial PP value results and the Japanese TG hold
+
+Build 9aa443c4a67a310a811f13694fabbc2dff854513 at
+/tmp/strata-row-value-model-woco5sdc, checked by
+365369dc2f3609fbd62a8cac9f2c4c4c50ae40b1. Exit zero in all three
+controllers. No new device faults. Product, bytes and SHA256
+
+    qsa_prompt_attn_esimd.dp.cpp 51366 d6a77018c3aa9f9d37b619f95760c72b84f2a86b07abb5d248c4abc73a75dbe6
+    qsa_prompt_attn_esimd.dp.o 774984 f573e8b1a749fa357e08f3d6deceed57fd69e473d4715e607eba20bd6493a77d
+    strata 168244776 03fa6c9a953f2a6b0538c6c766f95de4c84a26ba8f3464f12813c17820c70228
+
+Both readiness tests passed parameter validation with one
+2042-row prompt tap update per process. At 4101 input, compared
+20 calls, 167772160 FP32 values. Same eight output tokens,
+14899200 bytes of scores, SHA256 542df38aac2f47dd62fd384d938e415fe736757e2366203e5bb1823cb846c7ab.
+At 32769 input compared 160 calls, 1342013440 FP32 values.
+All finite and byte-equal. Both 19524485120-byte sweep checks
+completed. The committed fields, 30-layer GDN and five placement
+hashes matched the paired control above. 128 tokens, 78/151,
+2040 routes, 192 exchanges including 180 cross-layer and 12 tables.
+Distinct from timing below.
+
+Time data. S summary then J Japanese. In each of eight serial
+servers per workload, pass 0 processed 32769 new tokens, pass 1
+reused 32765 and read 4. First pass 160 paired PP calls and
+327650 attention rows. No attention dispatch from this PP path
+in pass 1. Fixed 1984 budget, 2018 slots, automatic replacement,
+1M, cache 2. Same reasoning and answer hashes and counts over
+all 16 requests per workload. No native excess. S 2075 generated
+with 1170/1917 accepted. J 2246 with 1224/2002. Hashes
+
+    summary f615515d62155dceefcb2eee95d93155c243ddd42e209ef2d000bb28f5711b68 52a9dcff5fae98d102b8d47afc7a10f2d3f36bf816caccff77f7291718e8aa1b
+    ja faef15ed79d364a05167f37976d95819dbcac211c4d61ee7e3cadb26de5ac140 c3843f634e4f6366e342ff30b65111f821c4147d2d861de7d6197881fd92308e
+
+Server, orientation, pass, PP and TG ms, process PP and TG ms,
+TTFT and client elapsed s, PP and TG involuntary switches, other
+estimated active logical CPUs across the entire request from
+scheduler ticks (12 times non-worker busy divided by total).
+
+    S0 0 0 21008.9 44616.6 20476.80 262263.36 21.0999 65.6703 790643 30929 2.533
+    S0 0 1 327.8 43904.7 650.08 257401.46 0.3897 44.2513 2946 30648 2.774
+    S1 1 0 19782.8 40138.6 19796.31 238273.99 19.8766 59.9667 803425 26219 2.276
+    S1 1 1 231.6 35686.1 477.98 211356.31 0.2877 35.9355 2961 25766 1.995
+    S2 1 0 19650.9 41237.4 19734.36 243616.10 19.7504 60.9309 753323 28351 2.310
+    S2 1 1 291.6 41555.3 606.49 243656.55 0.3570 41.8673 2981 30852 2.788
+    S3 0 0 20161.2 42380.0 20098.73 249391.00 20.2519 62.5858 760496 29611 2.439
+    S3 0 1 232.7 36967.2 505.74 219479.49 0.2871 37.2175 2956 26047 2.085
+    S4 1 0 17584.4 39716.5 17616.25 235362.53 17.6743 57.3442 830669 27340 2.167
+    S4 1 1 264.0 35498.3 502.71 211008.65 0.3184 35.7812 2951 24700 1.923
+    S5 0 0 19181.4 39455.6 19190.12 229744.27 19.2668 58.6817 830259 30371 2.064
+    S5 0 1 253.5 36331.4 505.10 215589.62 0.3089 36.6033 2963 25542 2.011
+    S6 0 0 22228.9 41768.9 21925.55 246095.68 22.3166 64.0432 753450 29438 2.679
+    S6 0 1 240.3 38992.1 527.40 229805.32 0.2934 39.2504 2969 28405 2.376
+    S7 1 0 18290.8 41956.8 18335.71 247556.65 18.3835 60.2926 816996 28791 2.319
+    S7 1 1 239.5 38982.7 493.67 230708.23 0.2930 39.2400 2960 26793 2.267
+    J0 0 0 19612.4 42595.6 19700.85 252024.77 19.7009 62.2542 809463 30136 2.038
+    J0 0 1 215.9 39562.2 436.94 233392.29 0.2690 39.7952 2952 29355 1.954
+    J1 1 0 18142.6 42315.0 18214.21 250640.68 18.2323 60.5023 813223 28813 1.986
+    J1 1 1 216.8 39561.6 436.65 234283.40 0.2710 39.7954 2879 28738 2.018
+    J2 1 0 18043.9 43496.4 18125.56 252864.18 18.1407 61.5860 802162 31556 2.203
+    J2 1 1 219.0 39344.3 443.29 232980.33 0.2744 39.5817 2937 28651 2.048
+    J3 0 0 20339.8 43769.1 20436.95 258409.58 20.4340 64.1594 795071 30880 2.204
+    J3 0 1 230.3 40702.4 429.48 240797.03 0.2995 40.9532 2943 28613 2.037
+    J4 1 0 18754.1 43751.6 18960.56 258433.49 18.8696 62.5538 780146 30534 2.222
+    J4 1 1 233.0 40594.1 470.20 240327.09 0.2870 40.8449 2946 28771 2.062
+    J5 0 0 20504.3 43384.0 20176.64 256548.65 20.6031 63.9354 799380 30388 2.161
+    J5 0 1 247.3 40641.9 581.07 239975.04 0.3115 40.9064 2948 28816 2.152
+    J6 0 0 20177.5 43606.9 20236.97 257251.61 20.2686 63.8329 761919 30138 2.238
+    J6 0 1 232.1 40409.0 454.02 239223.13 0.2858 40.6583 2953 29158 2.186
+    J7 1 0 18777.9 47005.4 18798.04 271687.03 18.8698 65.8290 792216 35267 2.400
+    J7 1 1 292.2 41895.7 579.82 246175.51 0.3511 42.2057 2979 34575 2.694
+
+Pooled cold PP, median cold client TTFT, pooled cold and
+repeated TG in tok/s, then median repeat TTFT in seconds
+
+    S 0 1587.25 20.6759 49.340 53.139 0.3012
+    S 1 1740.51 19.0670 50.905 54.705 0.3057
+    J 0 1625.57 20.3513 51.824 55.692 0.2926
+    J 1 1778.06 18.5510 50.881 55.664 0.2807
+
+The PP gate passed on both texts, four of four matches each,
+lower totals and lower median TTFT. Cold PP mean dropped
+1817.875 and 1728.875 ms. The reduction exceeds a simple
+scaling of the previous attention interval. That interval
+came from a different machine load. No assignment of the
+entire change to GPU computation.
+
+Retain the PP change independently. Hold end-to-end adoption.
+TG aggregate rose on Japanese by 803.2 ms per cold turn and
+20.05 ms per repeat. The last cold comparison alone changed by
+3398.5 ms with process time up 14435.424 ms, involuntary
+switches up 5129 and estimated external use up about 0.16
+logical CPU. The last repeat changed by 1486.7 ms when the
+new PP kernel had no invocation in that request. This does
+not identify the cause. Do not drop these observations.
+
+##### Reverse the Japanese timing order
+
+Use value_reverse.py with the exact tested executable and
+unchanged value_time.trial, 10010110 in eight new processes,
+two turns each. Same clocks, timing and identity checks, numeric
+inputs and settings, task JA only. No new counters in either
+timed region. Compare pressure and process CPU descriptively.
+Retain all results. Compare paired delta signs, aggregate time
+and median cold TTFT in this block and across both orders.
+Keep the PP decision separate. A repeated PP win needs at least
+three of four faster, lower aggregate and lower cold median TTFT.
+Report TG on both passes. Require both pooled totals across
+orders non-increasing and no higher paired median on either
+pass before clearing TG here. Otherwise keep the hold and
+isolate lazy first-capture cost and steady-state spread with a
+separate plan. Repeat-only measurements cannot settle first-use
+costs. This does not replace the remaining three-task and
+physical-context checks. Same 10000 s alarm and 10120 s limit.
