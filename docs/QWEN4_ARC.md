@@ -56265,3 +56265,68 @@ The same check revalidated all 17 dual inputs and the 167962520 B
 capacity worker at 43131dc02b8d. Retain those for the serial
 attribution and next isolated link. The blocked older build recovery
 for qwen4-arc-0178-opt and unified-arc remains open.
+
+#### Serial TG draft projections, original G25 linked code
+
+The row-v1 short-window generation profile exposed about
+4.7 ms in draft, varying with concurrent work. Its five layers
+include 37 Q4 projection launches on the normal one-step path.
+Gate/Up and Down together read a nominal 106168320 bytes of
+153649152 bytes, 69.1%. Their respective ideal floors at the
+380 GB/s specification are 186 and 93 us without cache reuse.
+The complete projection payload would take 404 us at that rate.
+This is a scale comparison. Actual service and its fraction of
+the critical path have not been measured in isolation.
+
+Before writing a different projection kernel, use draft_projection.py
+to replay the five-layer Qwen4 shapes with the same linked G25 SYCL
+operators, the Q4_0 tiler and graph recording on one in-order queue.
+Use a standalone executable and a deterministic generated workload
+with distinct matrices, signed exact normal half scales, raw Q4 codes
+and disjoint planar inputs. Use G25 df2_quant_rows before capture
+on exact FP32 multiples, one zero block per input row and an
+extremum of magnitude 127 in every other block. Verify all codes,
+zero scales exactly and nonzero scales within 3 FP32 ULP of
+their exact quotient. Use the observed scales for the independent
+projection oracle. This is one independent process
+measuring warmed consecutive graph submissions. The projection inputs
+do not depend on the preceding projection's output in this screen.
+There is no selector top-k, attention, nonlinear work, activation
+quantization, embedding, main vocabulary head, transfer or concurrent
+commit. The 7-column selector projection is included. Hence it
+cannot establish total drafter service or token generation speed.
+PP and the model worker are unchanged. Source is original harness
+work over the retained Niko G25 library. No foreign engine source.
+
+For each context advance 2, 8 and 1, in that order, use the original
+automatic policy and test four more compiled choices. Gate/Up
+(12288 combined output rows) and Down (2048) independently use
+the default SIMD16 pair R2 (41) or SIMD16 pair R1 (40), R4 (42),
+SIMD32 R2 two warps (17) or one warp (34). Test each alternative
+on Gate/Up only, Down only and both, in order. All other calls retain
+automatic (40 at <=1024 rows and 41 above), without build or run
+override. The native variant setter selects only during capture.
+Require all 13 graphs per shape to match the entire baseline output
+bitwise, including guards and finite checks. Also check the first,
+middle and last 8-row groups in every matrix, all columns, against
+raw untiled blocks with scalar signed half-block integer sums,
+separate FP32 scale products, ordered FP32 FMA per lane, then
+XOR reduction at distances 16 down through 1. Poison and check
+before and after the timed block.
+
+Use the 13 cyclic rotations, then the exact reverse of all rows
+and positions. For each cell warm one graph, wait, then time 16
+replays together including the final wait. Require the exact order,
+all 1014 batches >=2 ms and two average timer stamps (8192 trials)
+below 1% of the shortest batch. Keep process user/system time and
+switch counts separate from monotonic raw wall. Compare per-replay
+baseline minus candidate service by matching within each rotation,
+medians and directional wins in both halves. Prioritize a choice
+for further projection work only with positive paired medians
+in both halves at all three advances. Mixed or inconclusive effects
+remain separate from a model rejection. No cross-product inference.
+Source, commands, libraries, executable and journal must pass. Stop
+on any input, correctness, launch, driver, timeout or coverage failure.
+Allow 240/600 s compile/link, 480 s run and 2400 s total. Remove
+the temporary object and executable after the checks, recording
+source, recipe, digest, sample evidence and outcome in Git.
