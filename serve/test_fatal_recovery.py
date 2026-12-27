@@ -23,6 +23,9 @@ for line in sys.stdin:
   if not state.exists():
    state.write_text('first request was attempted')
    if mode=='invalid':print('ERR prompt exceeds context',flush=True)
+   elif mode=='context':
+    print('ERR context_memory extra pages',flush=True)
+    print('DONE 0 1 0 1 error',flush=True)
    else:
     kind='verify batch' if mode=='batch' else 'verify'
     print(f'ERR {kind}: timed out at layer 18; its GPU waits were released and the GPU finished (#267)',flush=True)
@@ -107,9 +110,20 @@ class FatalRecovery(unittest.TestCase):
 
     def test_validation_error_does_not_kill_engine(self):
         e=self.engine('invalid')
-        with self.assertRaises(ValueError):list(e.generate([1],8,{},threading.Event()))
+        with self.assertRaisesRegex(ValueError, '^prompt exceeds context$'):
+            list(e.generate([1],8,{},threading.Event()))
         self.assertTrue(e.alive())
         self.assertEqual(list(e.generate([1],8,{},threading.Event())),[90])
+
+    def test_context_error_preserves_detail_and_consumes_done(self):
+        e = self.engine('context')
+        self.assertIn("context cache", e._err_message("context_memory"))
+        self.assertEqual(e._err_message(" context_memory_other "), "context_memory_other")
+        with self.assertRaisesRegex(ValueError, r"memory.*--ctx.*\(extra pages\)$"):
+            list(e.generate([1], 8, {}, threading.Event()))
+        self.assertTrue(e.alive())
+        self.assertEqual(list(e.generate([1], 8, {}, threading.Event())), [90])
+
     def test_closed_serial_engine_rejects_without_accessing_closed_pipe(self):
         e=self.engine();e.close()
         with self.assertRaises(EngineDied):list(e.generate([1],8,{},threading.Event()))

@@ -55438,3 +55438,710 @@ if needed. Remove the four QK-specific trial files from current
 sources. Their shared pp_cold.py and pp_link.py still serve the
 checkpoint trial. The two earlier build provenance holds remain
 open pending original final-link input recovery.
+
+#### Native Level Zero clock probes in a serial graph
+
+Earlier matched TG diagnostics b5402b5cb8 spent 15.00..15.10 ms
+per window waiting for the next doorbell and 12.66..12.74 ms
+in CPU service. The sparse host-clock timing at 869db7b97d failed
+its timing checks. The full instrumented path had previously added
+92 percent on a different configuration. No new attribution from
+these measurements. Before picking a GPU kernel, test the cost and
+ordering of native timestamps on the actual B570 graph backend.
+
+This is a new diagnostic using the installed DPC++ extension and
+Level Zero headers, independent of the inference math. Intel's
+[experimental native command specification](https://github.com/intel/llvm/blob/sycl/sycl/doc/extensions/experimental/sycl_ext_codeplay_enqueue_native_command.asciidoc)
+distinguishes graph integration on Level Zero from submission outside a graph.
+Use the graph-only operation, require the device graph aspect and
+a valid native handle, record in an in-order queue and check every
+driver return. Use the global frequency and valid bits per the
+[Level Zero device properties](https://oneapi-src.github.io/level-zero-spec/level-zero/1.22.20/core/api/apis/device.html).
+Use direct command-list global writes into aligned device USM
+from the queue context. Do not mix them with kernel event clocks.
+Leave driver direct submission off.
+
+Use bench/sycl/row_tg/native_stamps.py at its pushed revision
+under the existing measurement lock. Outer timeout 780 s,
+per-execution timeout 120 s. Same G25 tools and row_int/run.py
+environment, only warning-level Level Zero messages and no
+parameter validation layer. Retain the
+binary identity and the individual samples with the decision.
+The disposable probe has no consumer after this comparison.
+
+Warm the no-stamp graph 0, timestamp graph 1 and barrier-bracketed
+timestamp graph 2 once each. Measure 012210 120021 201102 in that
+order. Each sample has eight graph submissions. Repeat four ordered
+integer updates over 4096, 262144 and 2097152 overlapping uint32s,
+twelve nodes total per submission. Check final values against CPU
+in full. Poison the 13 timestamp slots and surrounding guards before
+each replay. Require correct writes, positive modular intervals
+inside the enclosing global-clock range, valid host duration,
+conservation and increasing total durations by workload size in
+**every** stamped sample. Stop on any correctness, device or
+execution error. Use CPU and host wall around execution, excluding
+the poison, global-clock queries and validation. Compare 1 and 2
+to 0 within each symmetric block. Take the average per added marker
+from the two-sided wall difference in each block. Require <8 us
+in all three blocks before a sparse model diagnostic. That would
+allow 16 marks within about 0.13 ms of the prior 35 ms window
+at this probe cost. All comparisons include queue submission and
+drain. Require a paired observer-free model control separately,
+including any readback cost. A pass here qualifies neither the
+inference kernels nor the model.
+
+##### Native recording stopped at the host
+
+The direct graph command probe at 526d6d1e74b9c2155203a7a8fd5ad09238b06bc4
+compiled to 173712 bytes with SHA256
+8523f34e9035883322cd57ed6a1aa0a6bfbc84376138e336bf23265c00120b29.
+The component reached the 120 s subprocess limit. Exit 1. No
+validated interval or replay. At 26 seconds one host thread
+was in futex_do_wait and at 51 and 107 seconds the process
+still had zero CCS cycles and zero active VRAM in fdinfo.
+Neither process remained. The private build directory was
+removed and no matching kernel fault or reset was logged.
+
+The first check for an implementation cause points to a nested
+lock. Intel's [UR adapter source](https://github.com/intel/llvm/blob/sycl/unified-runtime/source/adapters/level_zero/v2/command_buffer.cpp#L724-L760)
+holds the command list manager lock around a native callback.
+The [interop handle](https://github.com/intel/llvm/blob/sycl/sycl/source/interop_handle.cpp#L56-L70)
+queries the native handle through an entry point which locks
+the manager again. This is a source hypothesis. The installed
+runtime and exact stopping call were not identified by tracing.
+Keep this callback out of the model and out of the next probe.
+No change to driver settings or the decision on direct submission
+outside SYCL graph callbacks.
+
+##### Graph-local timestamp calibration
+
+Replace the interop callback with a one-item ESIMD rdtsc kernel
+using the installed Intel header, no native SYCL command or
+queue access inside graph nodes. Use Level Zero global readings
+only outside graph execution to check the domain, rate and
+ordering. Do not assume a common clock. The device lacks the
+oneAPI device-clock aspect. Discard this probe if compilation
+or device dispatch fails or a clock check fails.
+
+In native_stamps.py use a fresh device buffer of 2097152
+uint32 values, each command overwriting only its own range
+in place. Different commands are ordered by the same queue.
+The stamp kernel writes one aligned uint64 per cut at slots
+8 to 104 in steps of 8 within 120 words. USM is in the same
+context until both graphs retire after the last fence. No
+collective calls. Use a 30 s process with UR parameter validation
+and tracing, two stamped replays. Require a command buffer trace
+and no reported error. Only then run the separate clean process,
+120 s. Limit each transcript to 16 MiB, 780 s total including
+AOT and host checks. Keep the same data, global-clock brackets,
+guard and coverage checks. Warm 0 and 1 once each. Use blocks
+0110 1001 0110 with eight replays per sample and the same
+under-8-us/mark screen for all three blocks. Retain individual
+times with the decision. A clock with an unexplained timebase
+or replay failure cannot support model attribution.
+
+##### Clock domain check
+
+At 8176190ab67a3c45ecd499e3d3a4e29352deb27f the ESIMD marker
+compiled (179040 bytes, 43f1995e7069642c624315fed182f3ffc8ccd0c1c35e740d8a995f78a43a9694).
+The traced subset produced distinct domains. Global ticks
+28595981836433 to 28595981876408 enclosed a first ESIMD value
+of 5175445. Exit 1. No clean launch, kernel reset or fault.
+This rejects using the raw device stamp as the Level Zero clock.
+
+Check exactly one additional hypothesis, a different origin at
+the same rate. Keep the 8176190ab6 fixture, in-order USM, replay
+counts, tracing, process limits and ordering and overhead screens.
+Within each process normalize each clock at its first reading in
+the first stamped replay. Require a single constant shift that
+places every first-to-last device range inside the corresponding
+Level Zero bounds, including across replays. Reject ambiguous
+wrap, reversal or empty intersection. Verify all within-replay
+offsets and delta conservation. Report the raw intervals on
+failure and stop this clock route if the common offset fails.
+No per-replay offset or fitted GPU frequency. An independent
+model validation would still be required.
+
+##### ESIMD stamp rate rejected
+
+At d75d6368ec23ec9bd6a3a59cb2531ae99a821109 the checked component
+was 179088 bytes, SHA256
+da5eb96657cf4ee0c50ef76865f320cbcd708586bff7cb3b1e98f6338f2eca1f.
+Exit 1 during the traced check. The second replay alone disproves
+the constant offset. On the 19200000 Hz Level Zero clock it was
+enclosed in 35130..40719 ticks relative to the first global query.
+ESIMD returned 593923..826214 relative to its own first value.
+The twelve successive ESIMD differences inside that replay were
+
+    5214 9248 46238 3102 8187 45963 3081 8165 45882 3077 8186 45948
+
+These span 232291 ticks in a global bracket of 5589 ticks.
+A fixed epoch shift cannot change duration. Do not convert these
+cycles to GPU time. No clean pass, model probe, kernel fault,
+reset or retained executable. Close both graph clock probes and
+retire native_stamps from the active tree. Use existing in-order
+profiling intervals for PP. For TG prefer matched dispatch and
+work counters plus independent component timing until a qualified
+clock is available. The external Level Zero path with no call
+inside a SYCL graph callback remains independent.
+
+#### Admit one cold window by actual fit and check a full HTTP turn
+
+Proceed only after the two-sided physical checkpoint screen.
+Use wide_build.py against the public 1M worker and the same
+17 link inputs. Keep previous eligibility including first cold
+segment only, 16384 < n <= 32768, no other checkpoints, serial
+DFlash2, cache 2, period 16384. Require a 2048 subchunk, no
+active loan, an exact fit at the normal GPU loan ceiling and no
+truncation in the planner. Otherwise rerun the ordinary planner
+at the previous limit. Add a last cancellation poll between the
+sweep drain and the first callback. Neither loan changes TG's
+active slots or graph selection. This rechecks performance after
+a change to the enclosing guard and cancellation boundary. The
+extra poll costs no additional GPU submission.
+
+Use wide_trial.py on original row-v1 only. Prior physical
+context and HTTP admission evidence applies to the unchanged
+full-context paths outside this small cold segment. Keep the 1M admission policy with zero reserved positions.
+First issue a 16389-ID prefix branch as the control. Then cap
+W at 16384 while requesting the new route, checking the old
+32764-row PP layout, branch after 128 generated tokens and
+the ordinary output and state with audits. In a separate worker
+send STOP through the normal reader at the new drain poll
+after all 40 layers. Use a diagnostic handshake up to five
+seconds to ensure the reader has consumed STOP. Require no
+progress, token or published state, all 1511 slots restored,
+and a cold branch response equal to the control. In a fourth
+worker repeat an interrupt after the first token. Check the
+published checkpoint and branch from 16384. Each independent
+worker starts a fresh prompt cache.
+
+Finish smoke with two independent 32769 ID audits. The earlier
+W32764 samples increased system CPU seconds even though CPU
+time spent inside the transfer calls remains unknown. Compare
+the ordinary 61 checkpoint copies to a single host USM allocation
+with 61 copies and one host scatter into the same checkpoint.
+Keep every GPU producer and callback position fixed. Compare
+the entire 66179112-byte state against the previous 9bc2feaed296
+digest, outputs, routes, swaps, target hashes and branch results.
+Repeat the layer 16 interruption with the new storage. Check two
+more prompt shapes, each in mode 0 then 2 without host USM.
+Move the final turn marker forward four positions with ID 50018,
+exercising the inclusive 32768 cap. Separately extend the last
+turn by 4092 tokens of ID 50017 to trigger 32764 and 4096
+successive layer-major segments with a smaller second loan.
+Require exact read and copy coverage, allocation sizes and matching
+final states. All eleven workers must pass before further trials.
+
+Run the host storage test after smoke. Separate the observer
+pair 0 then 1 from the four independent untimed-by-region
+workers in order 0110. All use W32764, 128 output and the
+same cache and CPU checks. Report disjoint thread user and
+system time, involuntary switches and wall in page allocation,
+submission, drain and scatter. These include waits within calls
+and exclude other threads. Treat the rest of process CPU as
+unattributed. Keep this candidate only for a repeat if it saves
+PP including refill in both clean directions. No long TG claim.
+HTTP and queue diagnostics stay on ordinary memory regardless
+of that performance result. The time budget applies per stage.
+
+Run long server diagnostics at common width cap 32768,
+checking mode 0 dispatches 16384 then 16381 and mode 2
+dispatches 32765 once. The final 3 rows use PP verification.
+Use summary and Japanese on different fresh servers without
+a cache hint. Keep window budgets, QSA5, GDN2, BCS2, NVFP4,
+automatic exchanges and 2018 slots, 262144/131072 separate
+output limits and no added output cap. Alternate 0220, task
+orders S-J, J-S, S-J, J-S. Preserve worker phase CPU and
+wall, host pressure, client TTFT and effective budgets, draft
+counts and actual lengths. At least 1 s in each phase, with
+the existing row_long clocks and response checks including the
+full 2075 and 2246 text, reasoning and draft fingerprints.
+Use the exact same controller in all four arms.
+
+Stop on any memory or driver fault, protocol, coverage or
+input error, unexpected path or output difference. Allow
+10000 s with an additional 120 s outer margin. Prioritize
+the wide PP change if it improves PP including refill in both
+directions of both tasks. Record sign and spread separately
+for TG. A TG loss needs phase-isolated follow-up before
+adoption. No deployment decision, selection from task names
+or manual task-specific changes. Check latency to first
+progress, throughput at other lengths, deeper prefixes, mixed
+sessions, physical tail and the cache-on coding suite at the
+integration boundary. Do not infer a full-context speed from
+a shallow input.
+
+The first cold PP comparison saved far less elapsed time than
+the isolated H2D cost of the avoided 17.50 GB. Profile the
+32764-row macro work in the same binary as a separate diagnostic
+after HTTP. Use W16384 and exact-fit W32764 with queue clocks
+off/on, on/off, then reverse the four. Each of the eight
+independent native workers retains the existing 128-token check
+and CPU clocks. Use the existing in-order PP queue with profiling
+tags only, all 2048 subchunks included, and no new forced drain.
+Report complete tag counts, nanosecond totals and wall between
+queue binding and the existing sweep drain. Track unsigned
+nondecreasing intervals, exact telescoping, control overhead
+(32 extra adjacent cuts) and shifts in PP wall with the same path.
+No state/slot dumps or other detailed profiles in these runs.
+Keep the complete prior audit gates on the worker and output IDs.
+
+To attribute times require all control projections below 1%,
+absolute queue vs host differences below 20 ms per macro,
+and absolute paired mean PP shift below 1% separately at
+each width with neither individual shift above 3% absolute.
+Otherwise retain the observed distributions and flag the
+uncertainty. A profiler miss does not change a separate clean
+measurement. The route interval includes transfers to host,
+their wait, grouping and uncovered host gaps. The upload
+interval includes the host dependency on any pending BCS
+upload and other work in begin, with no claim that it measures
+all of the traffic. A direct host bandwidth figure would require
+a separate counter. Remaining time outside the tagged portion
+includes setup, callbacks, verification and refill. Record
+diagnostics separately from speed.
+
+##### Exact-fit PP worker
+
+Run wide_trial.py in stage order smoke, host, http and queue.
+Use the committed sequence and gates above with the five files
+below. Compare the smoke prefix bytes against the earlier run before
+advancing. Review retention at the last eligible stage or first fault.
+
+Source 6dd8c7069fa9525722c74ce094d88ed6529cee74. Build exit 0.
+Only /tmp/strata-row-wide-q_enu3dc for this trial.
+
+    generate.cpp 1041383 9e2d3ca5340b98abbbb3a4967473669241aba4fd701aa0102b0ab61813bba986
+    generate.o 2434880 c02dbfe56b2406bf03ea73d0508b016d8e13aa0681eee295316520e308c2bf5c
+    prefill.cpp 522522 edbc39c88557e46b95fe7a11ee9ce142174498581f9c4a7f015196ce88d4d0c7
+    prefill.o 1453896 f0c7415142b6ac1a658fabeb5793ba5430e95bfe17bd648f83e1785c0e81bf8d
+    strata 167985456 939d5ee1cecf106fab24cfb74025a350ccd1fbb4a5f7fd952d0ff97e4a1582bf
+
+##### Wide PP admission and interruption results
+
+All eleven independent smoke workers passed at 00955a5ea375027f337ab824d47ab8b43142f98a.
+The build is 6dd8c7069fa9525722c74ce094d88ed6529cee74 above.
+Original row-v1, 2018 slots. Free VRAM MiB in order, then
+STOP observations in control order, with returned slots listed
+for the two pre-publication interruptions.
+
+    1227 1227 1227 1227 1227 1227 1227 1227 1227 1227 1227
+    stopped before publication [(1511, 1511)]
+    post-publication stop 1
+    cancel 17 [(1511, 1511)]
+
+The 16389-ID branch matched the separate control including
+the six hashes and 30 GDN layers. Reads reused the following
+prefix lengths in order for fresh control, capped fallback,
+drain interruption, post-publication STOP, ordinary copy,
+host USM copy and interrupted host USM copy.
+
+    0 16384 0 16384 16384 16384 0
+    17e78cbb0a270a5d 3e0f94b31b4c2420 2210625ae7633d04 f336ab0da5718c83 0215f6403b2fd0bb 248068,198
+
+On the 32769-ID audit, the cap at 16384 forced the two
+original sweeps. With the wide window, ordinary and host USM
+gave the same 66179112 bytes, SHA256 9bc2feaed2963aa3be6a3676642f7f34856ed85ed411ef487a7cbaf63f7c5555.
+All three matched the 128-token control. In order, final state,
+layer digest, planned swaps, cross-layer swaps, residency checks
+and hashes of the same 50 windows and route/placement evidence.
+
+    control 6f122b8c1a897d4b dabdf1d8af8f8734 54ae5c1ddad0dbee 2b74bc8d49f2bb33 77caa0664e514017 14520,4716 7b331d2a4e203aa960adbe2a973361eb243bdf698b9eab10bcdaa034dd6d481e planned 192 180 checked 12
+    8ef1301730f6dc165790f6604ff08ca87eeec73cc8ee07f7c49d3d11aa2d025c
+    89f0b046d7467c9f6b2605aaf37974d9c1038d35b4aa93bd934ccb77b9e9574e
+    e2e84e3539e639f5b522650f269686a93d636e02ad25d70e5c4bfadaad83d3a0
+    edf4bef1c3382048c3ebfffe004ae12fca5900a7361d6b3162bdb200c90258ed
+    7d2c33f0d44f8d1820f6b0ffde15420695c6a5f3057c1c41727f3842ca1ec73d
+
+Exact endpoints and another loan in the same request. Each pair
+matched on token and state. Loan fields are first, end, slots,
+room and need. The 4096 rows are a separate layer-major segment.
+
+    boundary 0 False 32773 segments [b'0 32768 layer', b'32768 32772 verify'] [16384, 16384] [(894, 2018, 2018, 2137481216, 2135854080)]
+    boundary 2 False 32773 segments [b'0 32768 layer', b'32768 32772 verify'] [32768] [(507, 2018, 2018, 2876516352, 2875362304)]
+    GEN 32773 0 1 (1, 0, 0, 0, 0) state 53cfe8aa905c6d3b 94d0054e21286295 c1ee42f82144e6c5 5200513d8d9d9b5e c732b08e7b8320a7 248068,198
+    boundary 0 True 36861 segments [b'0 32764 layer', b'32764 36860 layer'] [16384, 16380, 4096] [(894, 2018, 2018, 2137481216, 2135854080), (1185, 2018, 2018, 1581750272, 1581222912)]
+    boundary 2 True 36861 segments [b'0 32764 layer', b'32764 36860 layer'] [32764, 4096] [(507, 2018, 2018, 2876516352, 2875182080), (1185, 2018, 2018, 1581750272, 1581222912)]
+    GEN 36861 0 1 (1, 0, 0, 0, 0) state de66b486c1e7930f 64ba4599f8fffacb d4120f36450fc27f a286319f0ebc5a4d fc6d0d02511650ea 248068,198
+
+These copies and readbacks are diagnostic. No throughput comparison.
+
+##### PP copy destination and CPU cost
+
+Same worker, same revision. Transport stage exited 0. Wall,
+process user and system microseconds, voluntary and involuntary
+switches by phase (PP, refill, gap, 128-output TG). Last field
+is free MiB. Each is a fresh process. Admission and output passed.
+
+    transport meter 0 17175223/11017152/6216557/436/1340902 3/1/1/0/0 93/57/37/0/0 3024306/17472973/79399/537/2320 1227
+    transport meter 1 17211088/14332952/2905272/473/71405 2/2/0/0/0 101/5040/0/0/1 3050360/17737916/114508/734/2004 1227
+    transport clean 0 17230106/10999304/6290272/392/1293580 2/1/1/0/0 81/48/33/0/0 3383898/18871626/60788/532/4215 1227
+    transport clean 1 17184297/14391866/2862871/487/81611 3/1/1/0/0 82/54/29/0/0 3229796/18254601/77713/723/2749 1227
+    transport clean 1 17216292/14391424/2884090/464/79700 2/1/1/0/0 82/54/28/0/0 3023857/17652881/74850/678/2352 1227
+    transport clean 0 17635025/11583993/6186279/409/1316818 23/6/0/0/1 104/104/0/0/0 3026253/17506894/79068/495/2433 1227
+
+First two only. Disjoint caller regions. Count, ns wall, us
+thread user, us thread system, involuntary switches, then
+the process CPU time outside these caller regions in us.
+
+    0 allocation 1 1102 0 0 0
+    0 submit 61 7509610517 1167679 3100034 632404
+    0 drain 1 10019 0 0 0
+    0 scatter 1 611 0 0 0
+    0 remainder 12965996
+    1 allocation 1 4372843 0 4285 0
+    1 submit 61 2925953 1704 1263 61
+    1 drain 1 10349 0 0 0
+    1 scatter 1 9264723 7109 2055 0
+    1 remainder 17221808
+
+Native PP plus refill us, observer pair then the 0110 comparison.
+
+    storage us meter [[17175226], [17211090]] [35864] False
+    storage us clean [[17230108, 17635048], [17184300, 17216294]] [-45808, -418754] True
+
+
+The timed calls include anything that happened inside the
+61 submitters, including any handling of earlier queue work.
+The meter pair gives 7509.611 vs 2.926 ms in those calls,
+4.268 vs 0.003 thread CPU seconds in them. System CPU time
+of the whole PP process fell from 6.217 to 2.905 seconds and
+user time rose from 11.017 to 14.333 seconds. Wall time
+outside all four observed regions in PP rose from 9.666 to
+17.195 seconds. Process CPU time not charged to the observed
+thread intervals was 12.966 and 17.222 seconds and includes
+other threads during those intervals. The involuntary-switch
+counts in PP were 1340902 and 71405. Even the portions outside
+the named caller regions changed (708498 to 71344). This
+locates a change in blocking and scheduling. It does not
+establish a pinning mechanism, a DMA duration or savings of
+seven seconds of computation. No attribution of any unclassified
+time to a particular GPU or CPU operation.
+
+In the clean trials host USM saved 45.808 and 418.754 ms
+including refill. It meets the repeated-direction follow-up
+condition. The control spread was 404.94 ms and the USM
+spread 31.99 ms. The observed system CPU reduction persists
+in both pairs, with more user CPU and essentially a full
+thread still used in PP. All four generating 128 IDs were
+short checks. Keep USM as a candidate for a separate repeat,
+without changing the HTTP or queue configuration.
+
+##### HTTP preflight and corrected launch
+
+The initial HTTP stage at 00955a5ea3 exited 1 before any
+inference worker. I launched from the checkout. verify_clients
+also checks the Harbor tasks for this comparison and rejected
+that working directory. Launch the whole HTTP schedule from
+the same user-owned private Harbor root as dual_suite.py,
+using its compose.conf and venv/bin on PATH, the absolute
+controller path and the same isolated system Python. All
+task, service, source, binary and hardware checks remain.
+No new outputs or samples from that initial attempt. Keep
+the original HTTP and queue plans, including order, thresholds,
+budgets and exact worker. No Harbor tasks run in this pair
+of server workloads. The later queue stage uses the checkout
+working directory as before.
+
+##### Full HTTP turn with one window or two
+
+All eight fresh workers exited 0. In execution order, arm (0 is
+two windows, 2 is one), workload, free MiB, requested expert
+bytes, native PP and TG ms, rates, client TTFT and wall seconds.
+Second line has the four sets of five CPU fields and observer ns.
+Third line has system tick Hz, engine ticks, other estimate, system
+busy and total. Per-core tuples are busy and total ticks.
+
+    0 summary 1227 36054564864 17901 35842.4 1830.5681 57.8923 18.019768 53.825553
+    17900987/13928782/3955736/455/821198 3/1/0/0/0 114/74/41/0/0 35842420/209441200/1165996/1409/28785 15991
+    100 22851 15310 38161 64918 5427/5514 4257/5492 4345/5478 4164/5477 4017/5478 4017/5472 1487/5409 1909/4946 2110/5503 2105/5396 2091/5392 2232/5361
+    0 ja 1227 36054564864 17853.9 36897.8 1835.3973 60.8708 17.944167 54.797701
+    17853940/13922801/3957846/493/823621 3/2/1/0/0 178/55/30/0/0 36897924/216998304/1237319/1603/29251 206037
+    100 23615 14855 38470 65239 5482/5550 4473/5523 4408/5513 4198/5513 4084/5513 4122/5514 1307/5448 1828/4983 1997/5411 2116/5428 2169/5427 2286/5416
+    2 ja 1227 18554550272 17207.9 37049.1 1904.2998 60.6223 17.292958 54.304438
+    17207850/10073228/7170571/372/1301333 3/1/1/0/0 113/67/47/0/0 37049066/217861824/1298928/1484/29255 13634
+    100 23642 14805 38447 64623 5420/5497 4492/5478 4341/5459 4282/5458 4131/5465 4229/5460 1345/5398 1922/4963 1928/5362 1993/5374 2017/5354 2347/5355
+    2 summary 1227 18554550272 17270 35516.6 1897.4522 58.4234 17.359408 52.830418
+    17270016/10159357/7170823/338/1322980 3/2/1/0/0 128/75/53/0/0 35516571/208079484/1074853/1226/29214 14716
+    100 22651 14657 37308 63734 5340/5416 4170/5391 4238/5378 4023/5376 3926/5385 3961/5378 1517/5327 2149/4944 1876/5283 1921/5304 2078/5291 2109/5261
+    2 summary 1227 18554550272 17305.4 35658.1 1893.5708 58.1915 17.387539 53.006253
+    17305429/10213773/7118823/338/1345109 3/1/1/0/0 154/90/64/0/0 35658067/208375939/1110409/1409/28841 17343
+    100 22685 15100 37785 64006 5353/5434 4241/5405 4088/5399 4012/5399 3934/5397 3985/5401 1528/5344 2261/4995 2091/5311 2117/5326 1991/5309 2184/5286
+    2 ja 1227 18554550272 17322.6 39077.3 1891.6906 57.4758 17.415592 56.448209
+    17322609/10012442/7311553/364/1279070 3/2/1/0/0 128/74/54/0/0 39077272/224101146/1292396/1485/38710 14456
+    100 24274 18480 42754 67082 5661/5709 4766/5680 4578/5681 4578/5670 4357/5662 4388/5660 1840/5593 2358/5179 2285/5574 2605/5569 2501/5552 2837/5553
+    0 ja 1227 36054564864 17851.8 38628.7 1835.6132 58.1433 17.941063 56.527882
+    17851828/13838513/4056318/437/810941 3/2/1/0/0 140/90/52/0/0 38628706/223167598/1317423/1585/37137 24316
+    100 24239 17750 41989 67279 5630/5711 4527/5696 4594/5685 4468/5684 4358/5685 4393/5684 1906/5616 2254/5181 2271/5587 2310/5585 2501/5588 2777/5577
+    0 summary 1227 36054564864 17804.3 37245.5 1840.5104 55.7114 17.892647 55.096750
+    17804323/13837987/4002559/439/819754 3/2/1/0/0 111/71/40/0/0 37245538/213772025/1143470/1543/35740 21230
+    100 23287 17502 40789 66085 5574/5628 4559/5600 4431/5575 4302/5584 4169/5586 4298/5587 1770/5514 2208/5068 2125/5484 2498/5505 2336/5488 2519/5466
+
+summary output 2075, drafts 1170 of 1917.
+Arm 2 minus 0 in ms for PP, TG, TTFT and total client time.
+
+    -631/-498.9 -325.8/-1587.4 -660.3599/-505.108 -995.1346/-2090.4972
+
+ja output 2246, drafts 1224 of 2002.
+Arm 2 minus 0 in ms for PP, TG, TTFT and total client time.
+
+    -646/-529.2 151.3/448.6 -651.2092/-525.4717 -493.2622/-79.673
+
+The 7c36024264 controller and corrected launch reached all
+eight complete requests with the same original fingerprints and
+draft counts. Cache enabled with two entries, no explicit cache
+hint. No reuse in these first requests. The effective limit was
+1015807 plus the 262144 / 131072 reasoning and answer controls.
+Server and native counts agree. These requests used automatic
+exchanges. Each cold width ran in its own process.
+
+All four PP comparisons including refill and all four TTFT
+comparisons improve. Keep this isolated PP component eligible.
+Each pair removed 17500014592 requested expert bytes. The savings
+of 499..646 ms are well below a separate, fully exposed upload
+of that size at the prior 6.5 GB/s observation. Do not attribute
+the difference to a measured bus speed.
+
+TG improved on both summary pairs and regressed on both Japanese
+pairs. Hold the handoff open. On Japanese the process used
+5.915 / 5.915 cores during TG in the first pair, then 5.768
+for wide vs 5.811 for control. Involuntary switches were
+29251 / 29255 and then 38710 vs 37137. The last three workers
+also saw 17502..18480 non-engine busy ticks across the whole
+request vs 14657..15310 earlier. These are host estimates,
+including activity on sibling threads. They cannot isolate
+the decode difference. Preserve all four results. Client time
+fell in all four pairs but that does not excuse slower TG.
+
+##### Prompt queue timeline
+
+Queue stage exit 0. Same worker and input. Original per-process clocks
+by PP, refill, gap, TG as above. Wide flag, observer, free MiB, then
+wall/user/system and switches. For instrumented rows each macro line
+has offset, rows, markers, 32-control ns, device span ns, host span ns.
+The next line gives ns in this order.
+
+    rest x ple norm down up inject mix_tap gd_in conv recurrence gd_out qkv stage append index scores selection attention project router shared residual routes upload_wait experts
+
+    0 0 1227 17867410/15778773/2121537/509/92682 3/2/1/0/0 95/65/31/0/0 3413319/18903054/21520/533/3693
+
+    0 1 1227 21041399/15401591/3019839/32787/138124 3/2/1/0/0 125/83/43/0/0 3005089/17574930/58766/530/2156
+    macro 0 16384 8058 1300365 9772216458 9782615278
+    25027387 280340210 78287707 29286107 191890106 240681488 120638871 365731653 794603642 130812751 397201884 280460368 178740996 2586197 26077602 60552660 206032350 45249834 2602772549 104933807 42797978 195552399 213966816 1429655366 120230053 1608105677
+    macro 16384 16380 8058 1446719 10252538125 10258717950
+    27168848 267930892 73371301 25430311 170586143 239446563 126016817 375763493 765199845 125028495 396956355 265910207 184027821 26375307 27370162 57275934 348867179 82241832 2860839999 103826720 44747499 192995934 201863800 1533936822 116627866 1612731980
+
+    2 1 1227 21404085/10061169/7982262/32218/1792174 3/2/1/0/0 113/64/49/0/0 3070010/17655092/147664/497/2172
+    macro 0 32764 15922 1378854 20158037031 20164190170
+    75893867 549377029 161491302 40500965 351987572 461987456 232443269 706916231 1477799217 228629791 758119585 516371730 352860519 1190573 47713752 115262397 580327869 130379949 5463746667 207776877 63875326 363154171 378808731 3764622082 168353020 2958447084
+
+    2 0 1227 17317990/11075159/6264542/416/1336450 3/1/1/0/0 122/74/48/0/0 3006352/17625707/89731/531/2054
+
+    2 0 1227 17184170/11064295/6214433/410/1341133 3/2/1/0/0 101/5102/0/0/0 3064542/17725731/83279/549/2459
+
+    2 1 1227 21086003/9902569/7940081/32249/1798071 2/1/1/0/0 83/48/36/0/0 3035618/17675918/92034/533/2009
+    macro 0 32764 15922 4258646 19968430052 19977290381
+    72502092 543394376 146027185 38497818 348668971 463451754 229170101 707806666 1459823013 229045416 761994501 513103687 351901979 2346977 48129896 124029695 572962548 128652024 5458965319 210533224 71164999 361442037 387459369 3601230154 181050575 2955075676
+
+    0 1 1227 20998122/15286837/3086591/32869/140404 3/2/1/0/0 133/88/45/0/0 3092749/17864405/82925/536/2018
+    macro 0 16384 8058 1163385 9713895365 9719654266
+    26224718 273155582 67582868 32789021 198301305 240341931 119282074 367770984 789379171 127787957 403940589 273274208 185460681 1874842 26290209 57007653 207585634 49317026 2606275311 106881092 45765935 193403292 200752866 1389143799 115575937 1608730680
+    macro 16384 16380 8058 1161822 10311577813 10317453129
+    27785275 281613578 74630992 27350354 163792719 232294109 125085732 375821448 780785791 134780740 388661294 264890780 176318177 28845891 24587963 55444587 344010206 82660519 2861428960 108700362 48205772 189919013 211331415 1568990780 121999689 1611641667
+
+    0 0 1227 17892553/15648495/2195602/484/91250 3/2/1/0/0 82/54/28/0/0 3634749/19549430/78216/521/5627
+
+    PP observer shifts 0 [0.17764121756182605, 0.17356765573347932]
+    PP observer shifts 2 [0.23594506592074493, 0.22705963213941116]
+
+The 7c36024264 run, PID 2401560, finished on December 27
+at 05:45:58 UTC. Each process generated the same 128 IDs
+with 78/151. All instrumented windows had complete markers,
+exact telescoping and at most 10.399 ms between host and device
+durations. The projected control cost was 2.83..10.59%.
+The mean relative PP penalty was 17.56% for the two windows
+and 23.15% for the fitted window. All four individual penalties
+exceed 3%. Reject this profile for attribution. In particular,
+the observed difference in the routes bin cannot support a
+host grouping optimization without a less intrusive check.
+The two clean controls still favor one window including refill.
+No inference change or qualification from these clocks.
+
+##### Wide PP carryover and copy replay
+
+Keep q_enu3dc through this immediate follow-up. Reuse its
+same 6dd8c7069f generator, command evidence and manifests,
+the public capacity control and 7c36024264 HTTP workers.
+Use wide_replay.py from the same private client directory
+with the sole client extension of row_long.py for the second
+turn. Check delivered replies and API history. Separate the
+two PP changes. A uses the split reference, B the fitted
+window, C the same fitted window with host USM for the 61
+checkpoint copies. Keep the same task-independent generation
+settings, per-worker default exchanges, 2018 resident slots
+at TG entry and automatic prompt cache. Preserve all three
+selections independently of the outcome of the queue timing.
+
+Use Japanese first, then summary. For each, run ABCCBA in six
+independent processes. Each server sees the same serialized
+32769-token request twice, with 2.2 s idle before each pass and
+the same stream and CPU clocks. First is cold, second requires
+identical cache boundary across all workers for that task,
+1..64 new token reads and no layer-major PP. Check full
+reasoning and answer hashes and token counts vs row_long.py
+on both passes, and existing cold acceptance counts. Require
+one repeated warm count pair per task across all arms.
+This checks the second pass separately because the drafter
+may reconstruct context from its log. Stop on failure with
+the complete observed evidence. Keep all row_long.py clock
+limits and workload checks, headers and process identity
+including worker setup. No tracing or layer hash diagnostic.
+Allow 10000 s, outer margin 120 s.
+
+Measure PP and TG ms separately by sequence position and
+their paired signs for B-A, C-B and C-A per task. Keep client
+TTFT, total wall, API and native token counts, acceptance,
+process CPU seconds, switches and pressure estimates.
+Require cold PP savings and earlier first text in both
+directions for both tasks for each proposed PP path vs its
+reference. A second cold TG loss in both Japanese directions
+with no corresponding replay loss prioritizes first use and
+the setup immediately preceding generation. A replicated warm
+loss prioritizes graph lifetime, CPU competition and placement
+history. Mixed signs stay unresolved. A positive client outcome
+alone cannot clear an earlier TG loss. Reserve adoption for
+independent evidence including length, depth and Pi. Review
+the worker for retirement immediately after these observations.
+
+##### Repeated HTTP turns after fitted PP and host USM
+
+One worker per adjacent cold and replay. In execution order.
+Text, arm, pass, free MiB, read, reused, generated, accepted, offered,
+prompt ms, TG ms, client TTFT and elapsed seconds. Then PP,
+refill, gap, TG in wall/user/system us and switch counts. Last
+tuple in Hz and ticks for engine, other, all busy and total.
+
+    ja A 0 1227 32769 0 2246 1224 2002 17897.9 38824.1 17.989806 56.769971
+    17897948/14000607/3997615/433/816161 2/1/1/0/0 132/84/47/0/0 38824068/223782097/1284451/1605/38340 100/24308/18184/42492/67533
+    ja A 1 1227 4 32765 2246 1224 2002 219.5 36522.6 0.277048 36.760352
+    219498/348911/114868/30/2992 3/2/0/0/0 127/117/10/0/0 36522600/209065990/1309253/1125/39652 100/21086/12141/33227/44467
+    ja B 0 1227 32769 0 2246 1224 2002 17300.1 38023.2 17.424284 55.408041
+    17300135/10209474/7130880/324/1315853 3/2/1/0/0 104/60/44/0/0 38023185/220667600/1334533/1434/33008 100/23936/16317/40253/65916
+    ja B 1 1227 4 32765 2246 1224 2002 204.5 35033.8 0.257651 35.257180
+    204505/297897/107946/21/2948 2/2/0/0/0 89/5092/0/0/1 35033837/203838438/1261843/1038/31699 100/20554/9946/30500/42633
+    ja C 0 1227 32769 0 2246 1224 2002 17590.5 38181.7 17.747695 55.876002
+    17590515/11706698/5566269/398/728922 3/1/2/0/0 110/67/43/0/0 38181657/220702372/1380906/2144/37098 100/23937/17080/41017/66552
+    ja C 1 1227 4 32765 2246 1224 2002 204.5 34650 0.251440 34.871307
+    204506/341691/97503/18/2939 3/2/1/0/0 107/99/9/0/0 34649981/203489479/1294129/926/29823 100/20525/9400/29925/42135
+    ja C 0 1227 32769 0 2246 1224 2002 17132.4 37570.8 17.260936 54.786125
+    17132448/11670716/5511134/373/725868 3/2/1/0/0 108/67/42/0/0 37570805/219541999/1233111/2192/32313 100/23798/15328/39126/65224
+    ja C 1 1227 4 32765 2246 1224 2002 253.1 34746.3 0.307238 35.018472
+    253115/309314/122640/19/2931 3/2/0/0/0 113/105/10/0/0 34746262/203945467/1301538/1046/29579 100/20571/9218/29789/42301
+    ja B 0 1227 32769 0 2246 1224 2002 17238.2 37554.2 17.327890 54.840440
+    17238170/10116602/7181263/334/1340594 2/2/1/0/0 84/48/35/0/0 37554215/218409480/1356267/1546/34688 100/23708/14637/38345/65101
+    ja B 1 1227 4 32765 2246 1224 2002 199.2 34250.9 0.251120 34.467738
+    199168/295259/103003/20/2942 4/4/1/0/0 110/100/10/0/0 34250899/202010428/1350023/990/27033 100/20379/8011/28390/41590
+    ja A 0 1227 32769 0 2246 1224 2002 17852.6 36691.9 17.938503 54.591190
+    17852614/13968048/3954802/436/833731 3/2/1/0/0 125/81/44/0/0 36691939/216233116/1370540/1670/27230 100/23557/12857/36414/64927
+    ja A 1 1227 4 32765 2246 1224 2002 210.6 34254.1 0.264754 34.483556
+    210557/300558/105959/24/2961 3/3/0/0/0 84/78/7/0/0 34254054/201540774/1205144/1078/25052 100/20317/7671/27988/41694
+    summary A 0 1227 32769 0 2075 1170 1917 17895.3 35332.5 17.982752 53.273821
+    17895309/13956326/3913303/443/827657 2/2/1/0/0 126/81/45/0/0 35332463/208135588/1210580/1518/25240 100/22724/12714/35438/64333
+    summary A 1 1227 4 32765 2075 1170 1917 200.2 33178 0.250356 33.395558
+    200190/332588/97791/33/2958 2/3/0/0/0 104/96/9/0/0 33178006/195603165/1133974/926/24454 100/19721/8025/27746/41130
+    summary B 0 1227 32769 0 2075 1170 1917 17345.8 35371.6 17.427868 52.765374
+    17345840/10200207/7197630/333/1338882 2/1/1/0/0 105/331/233/0/1 35371596/207900113/1127146/1410/26145 100/22648/13054/35702/63613
+    summary B 1 1227 4 32765 2075 1170 1917 202 32780.2 0.255806 33.000490
+    201959/326332/102339/23/2936 3/3/1/0/0 83/76/7/0/0 32780175/193400361/1138018/951/23923 100/19499/7590/27089/40639
+    summary C 0 1227 32769 0 2075 1170 1917 17184.3 35282.2 17.269264 52.511774
+    17184306/11839931/5388299/375/736765 3/3/1/0/0 113/69/44/0/0 35282167/208358811/1172970/1917/24729 100/22678/12295/34973/63077
+    summary C 1 1227 4 32765 2075 1170 1917 203.5 32727.3 0.253928 32.947384
+    203475/331992/101252/18/2948 3/2/0/0/0 104/95/9/0/0 32727267/192988853/1080138/885/25406 100/19452/7881/27333/40543
+    summary C 0 1227 32769 0 2075 1170 1917 17270.8 35227.9 17.354983 52.544209
+    17270839/11801118/5513210/400/736375 3/1/1/0/0 115/537/335/0/1 35227942/207533256/1156108/2076/24565 100/22603/12066/34669/63337
+    summary C 1 1227 4 32765 2075 1170 1917 225.1 32453.8 0.276567 32.696797
+    225107/414521/105362/25/2962 4/3/0/0/0 113/104/10/0/0 32453812/192117768/1147409/947/23255 100/19381/7482/26863/40392
+    summary B 0 1227 32769 0 2075 1170 1917 17296.6 35271.4 17.379545 52.612596
+    17296614/10101894/7224174/326/1321890 2/1/1/0/0 84/49/35/0/0 35271381/208328905/1086742/1367/24901 100/22677/12283/34960/63389
+    summary B 1 1227 4 32765 2075 1170 1917 209.2 32682.7 0.265400 32.909373
+    209179/333501/106016/22/2952 3/2/0/0/0 156/115/12/0/0 32682713/193003044/1110015/1002/23419 100/19460/7546/27006/40601
+    summary A 0 1227 32769 0 2075 1170 1917 17776 34869.9 17.862133 52.693238
+    17775961/13805022/4005567/410/834206 3/2/1/0/0 144/93/52/0/0 34869947/206114968/1216173/1369/24325 100/22516/12028/34544/63468
+    summary A 1 1227 4 32765 2075 1170 1917 211.8 32548.9 0.266516 32.779288
+    211751/319262/105758/25/2937 3/2/0/0/0 116/532/48/0/0 32548924/192136285/1198609/1056/23748 100/19378/7515/26893/40362
+
+Base to candidate. Paired differences in ms by task and pass,
+candidate minus base for PP, TG, TTFT and total.
+
+    ja AB 0 -597.8/-614.4 -800.9/862.3 -565.5221/-610.6138 -1361.9302/249.2502
+    ja AB 1 -15/-11.4 -1488.8/-3.2 -19.3967/-13.6345 -1503.1717/-15.8186
+    ja BC 0 290.4/-105.8 158.5/16.6 323.4111/-66.9534 467.9611/-54.3148
+    ja BC 1 0/53.9 -383.8/495.4 -6.2113/56.1181 -385.8735/550.7339
+    ja AC 0 -307.4/-720.2 -642.4/878.9 -242.111/-677.5672 -893.9691/194.9354
+    ja AC 1 -15/42.5 -1872.6/492.2 -25.6081/42.4836 -1889.0451/534.9153
+    summary AB 0 -549.5/-479.4 39.1/401.5 -554.8842/-482.5884 -508.447/-80.6417
+    summary AB 1 1.8/-2.6 -397.8/133.8 5.4499/-1.116 -395.0673/130.0844
+    summary BC 0 -161.5/-25.8 -89.4/-43.5 -158.6045/-24.5615 -253.6/-68.3877
+    summary BC 1 1.5/15.9 -52.9/-228.9 -1.8787/11.167 -53.1065/-212.5758
+    summary AC 0 -711/-505.2 -50.3/358 -713.4888/-507.1499 -762.047/-149.0294
+    summary AC 1 3.3/13.3 -450.7/-95.1 3.5712/10.051 -448.1739/-82.4914
+
+
+Arm, pass, pooled PP and TG tok/s, client first-text range in s,
+TG process CPU/wall range. Four-token warm reads omit PP rates.
+
+    ja A 0 1833.21 59.48 17.939..17.99 5.8..5.93
+    ja A 1 - 63.47 0.265..0.277 5.76..5.92
+    ja B 0 1897.55 59.44 17.328..17.424 5.84..5.85
+    ja B 1 - 64.83 0.251..0.258 5.85..5.94
+    ja C 0 1887.46 59.30 17.261..17.748 5.82..5.88
+    ja C 1 - 64.73 0.251..0.307 5.91..5.91
+    summary A 0 1837.28 59.11 17.862..17.983 5.93..5.95
+    summary A 1 - 63.14 0.25..0.267 5.93..5.94
+    summary B 0 1891.84 58.75 17.38..17.428 5.91..5.94
+    summary B 1 - 63.39 0.256..0.265 5.93..5.94
+    summary C 0 1902.13 58.86 17.269..17.355 5.92..5.94
+    summary C 1 - 63.67 0.254..0.277 5.93..5.96
+
+Cold minus replay TG ms, paired within worker in the order above.
+
+    2301.5 2437.8 2989.4 3303.3 3531.7 2824.5 2154.5 2321 2591.4 2588.7 2554.9 2774.1
+
+Controller 4a0026e4dbfeae006f7bbdfd61203102f5d2e454 exited 0 with
+build 6dd8c7069fa9525722c74ce094d88ed6529cee74. The twelve cold
+workers all emitted two complete turns. A used W16384 and
+refilled 1124 slots (2137481216 B). B and C used W32765 and
+refilled 1511 (2876516352 B). B/C requested 18554550272 B
+during PP versus 36054564864 in A, before refill. Replays
+reused 32765 of 32769 inputs, without another loan. All 12
+answers and thought digests per task matched the original
+row_long checks. Japanese accepted 1224/2002 and summary
+1170/1917. Replay TG was 2.15 to 3.53 s shorter throughout.
+Prior placements, graph capture and the prompt handoff all
+change between these requests. This does not isolate one.
+CPU during cold PP ran at 0.982 to 1.006 times wall. During
+TG total CPU reached 5.76 to 5.96 times wall including polling.
+Orca tab cleanup overlapped the second Japanese B worker.
+Outside CPU load also changed during this run. Keep every pair.
+
+Fitting alone passed the four cold PP and first-text comparisons.
+Its first-use TG lost 39 and 402 ms on summary, with mixed replay
+signs. Japanese cold TG signs disagree, with no loss on replay.
+No replicated warm regression. The earlier Japanese loss remains
+unresolved. Keep B as the PP candidate. Isolate first-capture and
+history costs with separate CPU and GPU observations. Leave TG
+independent. Host USM alone passed both summary PP pairs but
+failed the first Japanese direction on both PP and first text.
+C also beat A four times on cold PP and first text, which cannot
+qualify the transfer change individually. No adoption, no target
+claim. Retire q_enu3dc after the source and product checks.
+
+After 4934e4c664 the locked retirement check reproduced the
+inputs for 6dd8c7069f, matched the five-product manifest and
+removed q_enu3dc including the 167985456 B worker with SHA256
+939d5ee1cecf106fab24cfb74025a350ccd1fbb4a5f7fd952d0ff97e4a1582bf.
+The same check revalidated all 17 dual inputs and the 167962520 B
+capacity worker at 43131dc02b8d. Retain those for the serial
+attribution and next isolated link. The blocked older build recovery
+for qwen4-arc-0178-opt and unified-arc remains open.

@@ -16,14 +16,56 @@ records actual fetch and remote-ref observations, separately from integration.
 
 | Item | Recorded state |
 | --- | --- |
-| Last actual check | 2026-12-25 06:18:23 UTC / December 25 15:18:23 JST. Fetched main and verified HEAD, main and the release tag. |
-| Observed upstream | `64056e7d70b1a39ab2a69bb5bb33896e881a7bfd` |
-| Published release at that check | v0.2.42 at the observed main commit |
-| Next check at the approximate 48-hour cadence | 2026-12-27 06:18 UTC / December 27 15:18 JST |
+| Last actual check | 2026-12-27 06:12:03 UTC / December 27 15:12:03 JST. Fetched main and verified HEAD, main and the release tag. |
+| Observed upstream | `464a7bde8c67caf98a65a971fa8bc9856720941c` |
+| Published release at that check | v0.2.44 at the observed main commit |
+| Next check at the approximate 48-hour cadence | 2026-12-29 06:12 UTC / December 29 15:12 JST |
 | Current upstream Python/setup/control/server/API/CLI/Web import | Partial import from `146df3c4` plus individually tested ports, including GPU-list ordering, three server/Web fixes and offline DFlash2 pack readiness. Service and app changes remain open. |
 | Complete native function ledger and required-function port | Incomplete |
 | Unmodified, hardware-tuned upstream performance evaluation | Incomplete |
 | New inference adoption from this check | None |
+
+From v0.2.42 to v0.2.44, 48 commits changed 256 paths without
+rename detection. The 159 engine paths concern other model trees
+and the engine version. The supported `engine/sycl` stayed at
+`4e2adf155a2b`, with zero commits there. No kernel replacement.
+Keep the earlier BMG component, provenance and unmodified tuned
+evaluation items open. The other paths comprise terminal (50),
+app (18), docs (18), tools (9) and two root files.
+
+* Port the shared history option aliases (1fc7ca502) and
+  context memory error translation (e88329f1a) from the Niko
+  MIT terminal service into the fork's serve tree. Adapted
+  Chat and Anthropic handling plus explicit history choice on
+  Responses so all three entry points agree. Only the history
+  flags change. Unspecified requests keep the template default.
+  Translation follows the fatal-GPU check on the two existing
+  request paths. Test preserved history, the prompt-key change,
+  error detail and native pipe recovery before integration.
+  Keep the pinned G25 service unchanged for measured comparisons.
+  Commit 804ae57b97 passed the new tests, but an existing
+  incremental prompt test could not import its fixture. Restored
+  the Niko conversation generator from the same tag (blob
+  17b5a92eeb51) with the fork pack loader at 07015cc5ce.
+  All 60 focused tests passed using the installed IQ3_S
+  Flash-Next tokenizer and the byte fixture, Jinja 3.1.6 and
+  MarkupSafe 3.0.3. Reproduce using the pack tokenizer directory
+  as STRATA_TOKENIZER and python -m unittest with
+  serve.test_frontend, serve.test_fatal_recovery,
+  serve.test_responses.Parsing, serve.test_server.ConfigReasoningEffort
+  and serve.test_server.IncrementalPrompts. No GPU or packaging
+  qualification from this test.
+* The new parallel flag and zero floor are used only in the
+  excluded Hy4 route. Leave Qwen's launch defaults alone.
+  Carry the optional threshold into the outstanding generic
+  cache budget helper port. Model deletion needs shared inode
+  as well as normalized path checks during its control port.
+* Check shared discovery, download accounting and model removal
+  in setup, terminal and MCP, plus selector, config validation
+  and package updates in the app. Keep model-specific converters,
+  settings, availability and launcher routes for Hy4.1-Flash,
+  NemoChonk and DeepSeek outside scope. This inspection does
+  not qualify a service port or a model benchmark.
 
 Since v0.2.40, 170 commits changed 420 paths without rename
 detection, including 180 engine (21 SYCL), 149 terminal and 51 app.

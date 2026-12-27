@@ -7,6 +7,7 @@ import unittest
 import jinja2
 
 from serve.frontend import ChatTemplate, anthropic_to_messages, openai_to_messages, require_messages
+from serve.responses import template_kwargs
 from serve.server import ByteTokenizer, MockEngine, Service
 
 
@@ -34,6 +35,52 @@ class GenerationRegions(unittest.TestCase):
     def test_unclosed_region_is_rejected(self):
         with self.assertRaises(jinja2.TemplateSyntaxError):
             self.template("{% generation %}truncated")
+
+
+class HistoryOptions(unittest.TestCase):
+    names = ("preserved_thinking", "preserve_reasoning", "preserve_thinking")
+
+    def test_aliases_and_priority(self):
+        cases = [(None, None), ([], None), ("off", None), ({"other": 1}, None),
+                 (dict(zip(self.names, (0, True, True))), False),
+                 ({"preserve_reasoning": " on ", "preserve_thinking": 0}, True)]
+        for key in self.names:
+            for value in (True, 1, -1, 0.25, " YES ", "on", "1", "tRuE"):
+                cases.append(({key: value}, True))
+            for value in (False, 0, "no", "0", "false", "unknown", None):
+                cases.append(({key: value}, False))
+        for options, expected in cases:
+            with self.subTest(options=options):
+                req = {"messages": [{"role": "user", "content": "hi"}], "chat_template_kwargs": options}
+                for kwargs in (openai_to_messages(req)[2], anthropic_to_messages(req)[2],
+                               template_kwargs(req, {})):
+                    if expected is None:
+                        self.assertTrue(kwargs.keys().isdisjoint(self.names))
+                    else:
+                        for key in self.names:
+                            self.assertIs(kwargs[key], expected)
+
+    def test_history_does_not_change_the_new_turn_or_reuse_the_wrong_prompt(self):
+        template = ChatTemplate(Path(__file__).with_name("chat_template.jinja"))
+        tok = ByteTokenizer()
+        svc = Service(MockEngine(tok, "ok"), tok, template)
+        svc.effort_end = True
+        history = [{"role": "user", "content": "one"},
+                   {"role": "assistant", "content": "reply", "reasoning_content": "old trace"},
+                   {"role": "user", "content": "two"}]
+        results = []
+        for keep in (None, False, True):
+            opts = {"enable_thinking": False}
+            if keep is not None:
+                opts["preserve_reasoning"] = keep
+            messages, tools, kwargs = openai_to_messages({"messages": history, "chat_template_kwargs": opts})
+            self.assertIs(kwargs["enable_thinking"], False)
+            prompt = svc.render_prompt(messages, tools, kwargs)
+            self.assertIn("reply", prompt)
+            self.assertEqual("old trace" in prompt, keep is not False)
+            results.append(svc.encode_prompt(messages, tools, kwargs))
+        self.assertEqual(results[0], results[2])
+        self.assertNotEqual(results[0], results[1])
 
 
 class EmptyAssistantHistory(unittest.TestCase):
