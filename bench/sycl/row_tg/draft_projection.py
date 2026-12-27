@@ -32,7 +32,7 @@ FLOOR_NS = 2000000
 
 def inputs():
     admit()
-    for name in ("draft_projection.cpp", "draft_projection.py"):
+    for name in ("draft_projection.cpp", "draft_projection.py", "draft_split.hpp"):
         path = HERE / name
         check(path.read_bytes() == git(ROOT, "show", f"{sys.argv[1]}:{path.relative_to(ROOT)}"), name)
     for name, expected in SOURCES.items():
@@ -58,7 +58,7 @@ def analyze(output):
     check(tag == "timer" and n == "8192" and int(elapsed) > 0, "clocks")
     pair = 2 * int(elapsed) / 8192
     cases = [(0, 0)]
-    for v in (40, 42, 17, 34):
+    for v in (1,):
         cases.extend([(v, 0), (0, v), (v, v)])
     k = len(cases)
     saved = {cfg: [] for cfg in cases}
@@ -70,26 +70,36 @@ def analyze(output):
             "shapes",
         )
         check(next(lines) == f"equal {advance} {k}", "first parity")
-        for rev in range(2):
-            samples = {cfg: [] for cfg in cases}
-            series = range(k - 1, -1, -1) if rev else range(k)
-            for row in series:
-                for col in series:
-                    cfg = cases[(row + col) % k]
-                    word, *args = next(lines).split()
-                    prefix = tuple(map(int, args[:6]))
-                    wall, user, system, nv, ni = map(int, args[6:])
-                    check(word == "group" and prefix == (advance, rev, row, col, *cfg), "timed arm order")
-                    check(min(user, system, nv, ni) >= 0 and wall > 0, "negative clock")
-                    floor = min(floor, wall)
-                    samples[cfg].append(wall)
+        dirs = [{cfg: [] for cfg in cases} for _ in range(2)]
+        for repeat in range(4):
+            for rev, samples in enumerate(dirs):
+                series = range(k - 1, -1, -1) if rev else range(k)
+                for row in series:
+                    for col in series:
+                        cfg = cases[(row + col) % k]
+                        word, *args = next(lines).split()
+                        prefix = tuple(map(int, args[:7]))
+                        wall, user, system, nv, ni = map(int, args[7:])
+                        check(
+                            word == "group" and prefix == (advance, repeat, rev, row, col, *cfg),
+                            "timed arm order",
+                        )
+                        check(min(user, system, nv, ni) >= 0 and wall > 0, "negative clock")
+                        floor = min(floor, wall)
+                        samples[cfg].append(wall)
+        for rev, samples in enumerate(dirs):
             for cfg, v in samples.items():
                 diff = [a - b for a, b in zip(samples[0, 0], v, strict=True)]
-                check(len(diff) == k, "incomplete rows")
+                check(len(diff) == 4 * k, "incomplete rows")
                 us = REPEATS * 1000
                 delta = median(diff) / us
                 saved[cfg].append(delta)
                 print("delta", advance, rev, *cfg, median(v) / us, delta, sum(x > 0 for x in diff))
+            for cfg in [(1, 0), (0, 1)]:
+                ds = [(one - both) / us for one, both in zip(samples[cfg], samples[1, 1], strict=True)]
+                print(
+                    "combined", advance, rev, *cfg, median(ds), sum(x > 0 for x in ds), int(median(ds) > 0)
+                )
         check(next(lines) == f"recheck {advance} {k}", "final parity")
     check(next(lines, None) is None, "unexpected output")
     print("timing", floor, pair, pair / floor)
@@ -109,7 +119,7 @@ def trial():
         obj = Path(tmp) / "projection.o"
         target = Path(tmp) / "component"
         compile_line = build + ["-ffp-contract=off", "-c", HERE / "draft_projection.cpp", "-o", obj]
-        print(command(compile_line, BUILD, environment, 240))
+        print(command(compile_line, BUILD, environment, 360))
         before = digest(obj)
         check(inputs() == (build, link) and digest(obj) == before, "link inputs")
         args = link.copy()

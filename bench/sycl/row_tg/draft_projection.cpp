@@ -21,6 +21,7 @@
 #include <utility>
 #include <vector>
 
+#include "draft_split.hpp"
 namespace sx = sycl::ext::oneapi::experimental;
 namespace native = strata::kernels;
 namespace row_tg::draft_projection {
@@ -62,9 +63,37 @@ template <class T> struct Array {
 };
 
 enum class Stage { context, gate, down, other };
+static void verify_pack(const std::vector<uint8_t> &raw, const std::vector<uint8_t> &packed, int rows,
+                        int cols) {
+    if (raw.size() != packed.size())
+        throw std::logic_error("payload");
+    const size_t blocks = size_t(cols) / 32;
+    const size_t planes = raw.size() / 18;
+    const uint8_t *scales = packed.data() + planes * 16;
+    for (size_t tile = 0; tile < planes / 16; ++tile) {
+        for (size_t i = 0; i < 16; ++i) {
+            const size_t original = (16 * (tile / blocks) + i) * blocks + tile % blocks;
+            if (original >= planes || original / blocks >= size_t(rows))
+                throw std::logic_error("inverse bound");
+            const uint8_t *source = raw.data() + original * 18;
+            if (std::memcmp(source, scales + 2 * (16 * tile + i), 2))
+                throw std::logic_error("inverse half");
+            for (size_t j = 0; j < 32; ++j) {
+                size_t lane = (j / 8) * 16 + i;
+                size_t address = tile * 256 + lane * 4 + (j / 2) % 4;
+                int coded = (packed[address] >> (4 * (j % 2))) & 15;
+                int actual = coded >= 8 ? coded - 16 : coded;
+                int expected = ((source[2 + j % 16] >> (4 * (j / 16))) & 15) - 8;
+                if (actual != expected)
+                    throw std::logic_error("inverse code");
+            }
+        }
+    }
+}
 struct Matrix {
     int rows;
     Array<U8> tiled;
+    std::unique_ptr<Array<U8>> alternative;
     Array<float> out;
     std::vector<U32> target;
     static constexpr int guard = 32;
@@ -91,7 +120,7 @@ struct Matrix {
         return v[0];
     }
 
-    Matrix(sycl::queue &q, U32 seq, int r, int k, int nc, const std::vector<int8_t> &x,
+    Matrix(sycl::queue &q, U32 seq, int r, int k, int nc, bool heavy, const std::vector<int8_t> &x,
            const std::vector<float> &dx)
         : rows(r), tiled(q, size_t(k) * r / 32 * 18), out(q, size_t(r) * nc + guard * 2) {
         std::vector<U8> raw(tiled.size);
@@ -108,6 +137,13 @@ struct Matrix {
         native::df2_q4_tile(tmp.data, tiled.data, tiled.data + size_t(r) * k / 2, k, int64_t(r) * k / 32,
                             &q);
         q.wait_and_throw();
+        if (heavy) {
+            alternative = std::make_unique<Array<U8>>(q, raw.size());
+            alternative->upload(split_pack(raw, r, k));
+            std::vector<U8> back(raw.size());
+            q.memcpy(back.data(), alternative->data, raw.size()).wait_and_throw();
+            verify_pack(raw, back, r, k);
+        }
         // Exact reference for independently selected full rows in each of
         // the first, middle and final eight-row groups. All columns.
         for (int c = 0; c < nc; ++c)
@@ -181,10 +217,29 @@ struct Call {
         for (int r : shapes) {
             require(k % 512 == 0 && r % 16 == 0 && r >= 256 && nc >= 1 && nc <= 8 && mats.size() < 3,
                     "shape");
-            mats.push_back(std::make_unique<Matrix>(q, 3 * seq + mats.size(), r, k, nc, x, dx));
+            mats.push_back(std::make_unique<Matrix>(q, 3 * seq + mats.size(), r, k, nc,
+                                                    stage == Stage::gate || stage == Stage::down, x, dx));
         }
     }
     void launch(sycl::queue &q, int gate, int down) const {
+        if ((stage == Stage::gate && gate) || (stage == Stage::down && down)) {
+            require(n == 8, "eight fixed draft rows");
+            Pair pairs[2]{};
+            for (size_t i = 0; i < mats.size(); ++i) {
+                const auto &m = *mats[i];
+                require(i < 2 && m.alternative && mats.front()->rows == m.rows, "split shape");
+                pairs[i] = {m.alternative->data, m.out.data + Matrix::guard};
+            }
+            if (stage == Stage::gate && in == 2048)
+                draft_split<2048>(q, pairs[0], pairs[1], mats[0]->rows, int(mats.size()), input.data,
+                                  scale.data);
+            else if (stage == Stage::down && in == 6144)
+                draft_split<6144>(q, pairs[0], pairs[1], mats[0]->rows, int(mats.size()), input.data,
+                                  scale.data);
+            else
+                throw std::logic_error("split stage");
+            return;
+        }
         native::Df2Mat parts[3]{};
         for (int i = 0; i < int(mats.size()); ++i) {
             const Matrix &m = *mats[i];
@@ -270,7 +325,7 @@ struct Stamp {
 static void probe(sycl::queue &q, int advance) {
     Block b(q, advance);
     std::vector<Policy> cases{{0, 0}};
-    for (int v : {40, 42, 17, 34}) {
+    for (int v : {1}) {
         cases.push_back({v, 0});
         cases.push_back({0, v});
         cases.push_back({v, v});
@@ -285,27 +340,28 @@ static void probe(sycl::queue &q, int advance) {
     const int n = int(graphs.size());
     // Every variant in each position once per direction. Avoid timing the
     // first post-verify USM writes or first graph submission.
-    for (int reverse = 0; reverse < 2; ++reverse) {
-        for (int s = 0; s < n; ++s)
-            for (int p = 0; p < n; ++p) {
-                const int row = reverse ? n - 1 - s : s;
-                const int col = reverse ? n - 1 - p : p;
-                int j = (row + col) % n;
-                auto &graph = graphs[j];
-                q.ext_oneapi_graph(graph);
-                q.wait_and_throw();
-                auto start = Stamp::now();
-                for (int inner = 0; inner < 16; ++inner)
+    for (int repeat = 0; repeat < 4; ++repeat)
+        for (int reverse = 0; reverse < 2; ++reverse) {
+            for (int s = 0; s < n; ++s)
+                for (int p = 0; p < n; ++p) {
+                    const int row = reverse ? n - 1 - s : s;
+                    const int col = reverse ? n - 1 - p : p;
+                    int j = (row + col) % n;
+                    auto &graph = graphs[j];
                     q.ext_oneapi_graph(graph);
-                q.wait_and_throw();
-                auto stop = Stamp::now();
-                std::printf("group %d %d %d %d %d %d %ld %ld %ld %ld %ld\n", advance, reverse, row, col,
-                            cases[j].gate, cases[j].down, long(stop.ns - start.ns),
-                            long(stop.user - start.user), long(stop.sys - start.sys),
-                            long(stop.nv - start.nv), long(stop.ni - start.ni));
-            }
-        std::fflush(stdout);
-    }
+                    q.wait_and_throw();
+                    auto start = Stamp::now();
+                    for (int inner = 0; inner < 16; ++inner)
+                        q.ext_oneapi_graph(graph);
+                    q.wait_and_throw();
+                    auto stop = Stamp::now();
+                    std::printf("group %d %d %d %d %d %d %d %ld %ld %ld %ld %ld\n", advance, repeat,
+                                reverse, row, col, cases[j].gate, cases[j].down, long(stop.ns - start.ns),
+                                long(stop.user - start.user), long(stop.sys - start.sys),
+                                long(stop.nv - start.nv), long(stop.ni - start.ni));
+                }
+            std::fflush(stdout);
+        }
     for (auto &graph : graphs)
         check_run(b, graph, false);
     std::printf("recheck %d %zu\n", advance, graphs.size());
@@ -322,6 +378,9 @@ static int run() {
     require(q.is_in_order() && q.get_backend() == sycl::backend::ext_oneapi_level_zero &&
                 q.get_device().get_info<sycl::info::device::name>().find("B570") != std::string::npos,
             "wrong device");
+    require(q.get_device().get_info<sycl::info::device::local_mem_size>() >= 8192 &&
+                q.get_device().get_info<sycl::info::device::max_work_group_size>() >= 8,
+            "SLM or group budget");
     auto begin = Stamp::now();
     int64_t last = begin.ns;
     for (int i = 0; i < 8192; ++i) {
