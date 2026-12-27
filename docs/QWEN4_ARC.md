@@ -58936,3 +58936,219 @@ apply the same paired checks, causal Brier comparisons, prior-only
 shadow forecast, time and failure limits. Close this instrument
 on a further failure. Preserve the separate summary result above.
 Keep the original link through this comparison only.
+
+##### Marginal price and hit history decision
+
+Summary uses the completed 62764b0281 subcomparison above. Japanese
+replication c8befbd4dd762b7c7adba4e64df8d4c4adad1165 used
+the same f6e768b5f2 executable, routes and commands. No measurements
+from either prior Japanese attempt enter the new comparison.
+The first-trial full task stop remains in force.
+
+Each row starts a fresh server. P and D are prompt and generation
+wall ms, cpuP and cpuD process ms. NV is TG involuntary context
+switches. Ext estimates other logical cores over the entire client
+request. TTFT and end-to-end are seconds. All inputs read 32769,
+zero reuse. Japanese returned 2246. Acc is accepted
+over offered. Free reports initial MiB.
+
+```text
+case mode     P       D  cpuP   cpuD    NV   Ext   TTFT   wall    Acc   Free
+JA   0  20973.6 47332.5 20755 278592 32140  2.44 21.117  68.398 1224/2002 1261
+JA   1  21351.3 46595.2 21332 274407 33450  2.48 21.457  68.009 1224/2002 1261
+JA   1  21021.6 46994.1 20960 276150 32430  2.40 21.111  68.084 1224/2002 1261
+JA   0  20923.9 46339.9 20951 272786 31055  2.20 21.019  67.309 1224/2002 1261
+JA   1  20941.0 46165.0 21134 271245 32088  2.33 21.049  67.168 1224/2002 1261
+JA   0  20939.3 46346.7 20897 269729 33508  2.28 21.089  67.390 1224/2002 1261
+JA   0  21678.3 46040.8 21330 271623 30753  2.38 21.768  67.766 1224/2002 1261
+JA   1  21883.4 47421.6 22024 278924 32530  2.45 22.005  69.372 1224/2002 1261
+JA   2  21025.6 81913.4 21083 478122 44409  2.61 21.127 103.002 1105/2232 1261
+JA   3  21180.2 75635.7 21369 446186 40118  2.58 21.296  96.892 1105/1720 1261
+JA   3  22674.8 77729.1 22745 457150 41980  2.95 22.777 100.471 1105/1720 1261
+JA    2 21907.1 83481.3 21802 491851 43921  2.85 22.004 105.453 1105/2232 1261
+```
+
+All public completions and the matched pairs agreed, with
+proposal probabilities checked directly and a digest covering
+draft IDs and greedy predictions for common rows. This did not
+compare raw vocabulary logits. The natural cases repeated 1170/1917 over 906 windows and
+1224/2002 over 1023. In paired arms placement was fixed and
+the last marginal opportunity deliberately removed on both sides.
+Full and emitted EOS agreed at the final window in all four pairs,
+with a matched EOS in row 3/5 on summary and 2/5 on Japanese.
+Reducing verification saved 539 and 512 rows in the respective pairs.
+Static comparison speed is ineligible for normal service.
+
+Times in the partition table are sums. Stage is a separate tag.
+The depth columns use prior hits at each depth. Raw uses
+the current probability product. Calibrated corrects the product
+with previous hits and forecasts. Errors are means over eligible events.
+Report repeated identical counts once. The first histogram
+includes forced offers. The last forecast column is the largest
+adjacent block shift. Drops are hypothetical on automatic
+placement, with cost and foregone advance valued separately.
+
+Pair means are full minus reduced at fixed placement.
+The three CPU and resident fields are counts per window.
+A job is a distinct CPU expert invocation for one layer.
+Width 2 is an unchanged control. Pool only widths 3 through 8
+for the two following rows. Next-window deltas overlap the
+current sample and are reported separately. Bands 1 to 4 use
+the chain product cutoffs 0.40/0.48/0.56/0.65 and also exclude
+width 2. Conditional last probability is summed over reached
+prefixes. Static and automatic populations have different histories.
+
+###### Summary
+
+Observer ratio 0.985218 (0.985218 in block order).
+Warm ms per advance 21.153 21.480.
+Frequencies from 1 through 8, offers plus anchor then accepted plus anchor
+were 0/397/219/121/63/39/14/14 and 280/310/143/73/33/16/4/8.
+Only 8 eligible windows reached eight committed tokens.
+
+```text
+mode windows wait_ms callback_ms rest_ms stage_tag_ms prior_fail peak_index peak_ms outside_ms
+1 906 20726.599 15016.404 2409.151 40.226 0 890 -1.218 1.529
+1 906 20707.556 15041.482 2430.921 38.965 0 717 -1.737 1.619
+2 1033 28567.499 38043.484 2973.197 46.847 0 623 -1.744 1.780
+3 1033 26051.779 32867.028 2846.820 45.165 0 364 -0.519 1.724
+3 1033 27124.067 34591.044 2907.227 54.225 2 1005 2.287 2.116
+2 1033 29632.332 37432.175 2940.897 49.592 0 410 -0.690 1.708
+depth observed scored forced reached hit Brier(expanding 16 64 raw shrink calibrated)
+1 904 836 120 836 567 0.21888 0.22907 0.22055 0.15384 0.21987 0.15264
+2 491 427 0 346 253 0.24265 0.25638 0.24479 0.19964 0.24538 0.19222
+3 265 201 0 143 115 0.25094 0.26051 0.24789 0.19605 0.25164 0.19562
+4 138 74 0 49 39 0.25562 0.27866 0.25411 0.18722 0.26264 0.18612
+5 70 6 0 2 2 0.23561 0.28841 0.23319 0.21714 0.26100 0.16022
+6 30 0 0 0 0 -
+7 15 0 0 0 0 -
+all scored 1544 0.231453 0.243321 0.232471 0.173845 0.233272 0.170816
+blocks quantity n MAE(expanding 16 shrink) MSE(same order) max-shift
+1 advance 49 0.27658 0.39286 0.31278 0.14074 0.25112 0.16317 1.2500
+1 ms 49 7.26854 7.46914 6.57366 75.75117 88.19598 66.66161 20.2539
+1 ms_per_token 49 3.14623 2.91277 2.61091 14.34348 11.86524 10.06866 6.8475
+1 proposals 49 0.36238 0.54464 0.43172 0.22761 0.43327 0.28366 1.6250
+1 acceptance 49 0.09892 0.12518 0.10470 0.01397 0.02336 0.01557 0.3312
+2 ms 49 6.58948 6.50894 5.78739 59.04152 67.15760 49.88505 19.6079
+2 ms_per_token 49 2.90964 2.63191 2.40066 12.47428 10.59051 8.75804 6.5493
+proposed drops actual hits calibrated hits raw hits estimated loss_ms estimated cost_ms
+74 23 27.798 34.698 529.091 765.369
+59 20 21.110 26.465 468.507 555.440
+pair width n hits mean_ms median_ms verify_ms wait_ms host_ms cpu_jobs cpu_entries VRAM_hits
+1 2 477 238 0.598 0.791 0.557 0.043 0.455 0.000 0.000 0.000
+1 3 239 110 15.031 15.276 14.952 4.876 9.939 124.364 243.485 76.515
+1 4 134 59 14.536 12.721 14.279 4.476 9.707 113.351 246.134 73.866
+1 5 74 29 9.880 8.926 9.998 4.115 5.980 101.500 252.797 67.203
+1 6 40 11 12.059 10.055 12.228 2.910 8.752 89.625 255.175 64.825
+1 7 17 6 13.010 12.789 13.845 4.476 10.092 95.176 253.059 66.941
+1 8 13 7 15.606 13.052 15.433 6.958 8.435 79.923 258.231 61.769
+2 2 477 238 -1.266 -0.536 -1.121 -0.005 -1.100 0.000 0.000 0.000
+2 3 239 110 12.558 13.073 12.428 4.708 7.702 124.364 243.485 76.515
+2 4 134 59 11.227 11.999 11.056 4.636 6.377 113.351 246.134 73.866
+2 5 74 29 8.671 9.022 8.566 3.875 4.514 101.500 252.797 67.203
+2 6 40 11 9.279 12.109 9.442 3.522 5.515 89.625 255.175 64.825
+2 7 17 6 14.364 20.592 14.244 13.283 0.369 95.176 253.059 66.941
+2 8 13 7 1.798 -5.952 0.867 1.951 -1.595 79.923 258.231 61.769
+n hits mean verify wait callback other_verify commit draft jobs entries resident next_mean
+517 222 13.884 13.833 4.551 9.187 0.095 0.009 0.041 113.472 247.095 72.905 7.613
+517 222 11.192 11.058 4.691 6.258 0.108 0.049 0.088 113.472 247.095 72.905 4.831
+band auto_n reached hits last_p_sum_on_reach product_sum fixed_n hits marginal_ms1 marginal_ms2
+1 150 83 42 52.375 66.435 177 47 14.553 10.083
+2 109 62 38 42.650 56.294 116 37 12.202 9.757
+3 77 55 37 42.077 46.415 80 39 13.308 11.187
+4 134 118 93 104.969 110.329 144 99 14.735 13.712
+```
+
+###### Japanese
+
+Observer ratio 1.005998 (0.999113, 1.012979 in block order).
+Warm ms per advance 20.562 20.762 20.306 20.902.
+Frequencies from 1 through 8, offers plus anchor then accepted plus anchor
+were 0/540/215/110/66/31/15/13 and 400/310/148/52/41/22/9/8.
+Only 8 eligible windows reached eight committed tokens.
+
+```text
+mode windows wait_ms callback_ms rest_ms stage_tag_ms prior_fail peak_index peak_ms outside_ms
+1 1023 22940.852 13805.470 2632.866 48.016 1 349 3.099 1.687
+1 1023 23125.604 13748.325 2662.431 41.882 0 393 -1.792 1.734
+1 1023 22568.292 13718.526 2675.447 41.174 0 781 -1.785 1.606
+1 1023 23388.457 13894.580 2692.032 42.071 0 623 -1.776 1.650
+2 1142 31142.854 42045.829 3186.771 47.669 0 187 -1.568 1.881
+3 1142 29524.826 37318.662 3195.594 50.981 0 247 -1.728 1.996
+3 1142 30307.889 38495.234 3257.601 48.786 0 870 -1.741 1.931
+2 1142 32217.375 42345.855 3382.134 51.179 0 1010 -1.522 1.945
+depth observed scored forced reached hit Brier(expanding 16 64 raw shrink calibrated)
+1 1021 957 190 957 576 0.24036 0.25546 0.24272 0.16359 0.24416 0.15955
+2 474 410 0 333 254 0.23756 0.24483 0.23750 0.19059 0.23720 0.18690
+3 254 190 0 144 111 0.24504 0.25839 0.24759 0.19216 0.24919 0.18932
+4 136 72 0 51 48 0.22535 0.23145 0.22734 0.18783 0.22546 0.18921
+5 67 3 0 1 1 0.33681 0.27474 0.33683 0.13015 0.30305 0.13135
+6 32 0 0 0 0 -
+7 14 0 0 0 0 -
+all scored 1632 0.239715 0.252104 0.241473 0.174708 0.242283 0.171142
+blocks quantity n MAE(expanding 16 shrink) MSE(same order) max-shift
+1 advance 60 0.33394 0.46354 0.37331 0.23698 0.42324 0.27599 2.0625
+1 ms 60 6.03657 5.51901 4.90369 51.56632 48.62759 39.51761 18.9039
+1 ms_per_token 60 4.22015 3.44861 3.32453 25.52697 20.60210 17.62911 13.6048
+1 proposals 60 0.38820 0.52708 0.44124 0.24237 0.44284 0.28795 1.5000
+1 acceptance 60 0.09643 0.13942 0.10924 0.01584 0.03206 0.02045 0.4379
+2 ms 60 6.98523 5.74999 5.62663 67.12869 53.09990 45.66911 16.7291
+2 ms_per_token 60 4.46793 3.56837 3.29029 28.84596 22.44002 19.57445 14.9455
+3 ms 60 6.32235 5.83848 5.42079 60.36029 50.69087 42.13845 18.4678
+3 ms_per_token 60 4.30363 3.33557 3.26623 26.88575 19.00196 17.20820 16.8974
+4 ms 60 6.44281 5.60063 5.16104 59.11489 48.10852 40.77519 15.9285
+4 ms_per_token 60 4.48224 3.65999 3.51910 27.76318 22.11394 19.07481 12.3287
+proposed drops actual hits calibrated hits raw hits estimated loss_ms estimated cost_ms
+21 8 8.425 9.147 176.065 209.983
+2 1 0.867 0.876 22.001 20.075
+10 4 4.036 4.275 88.581 97.632
+11 6 4.710 4.778 133.265 116.498
+pair width n hits mean_ms median_ms verify_ms wait_ms host_ms cpu_jobs cpu_entries VRAM_hits
+1 2 620 269 -0.360 -1.174 -0.261 -0.607 0.306 0.000 0.000 0.000
+1 3 231 112 14.345 11.286 14.307 3.725 10.665 129.004 273.870 46.130
+1 4 119 49 13.389 11.275 13.449 4.751 8.645 111.017 273.765 46.235
+1 5 66 32 11.980 12.357 12.156 5.631 6.794 99.742 272.182 47.818
+1 6 34 17 6.898 6.977 6.911 1.987 5.249 83.059 272.971 47.029
+1 7 22 15 6.832 10.762 6.652 4.330 2.606 62.591 281.227 38.773
+1 8 17 7 13.778 18.273 14.163 6.782 7.480 68.294 279.176 40.824
+2 2 620 269 -1.438 -1.018 -1.387 -0.844 -0.603 0.000 0.000 0.000
+2 3 231 112 14.147 12.982 14.440 4.627 9.687 129.004 273.870 46.130
+2 4 119 49 12.443 12.730 12.524 4.173 8.210 111.017 273.765 46.235
+2 5 66 32 10.828 10.890 10.943 4.088 6.884 99.742 272.182 47.818
+2 6 34 17 9.349 13.751 9.466 3.545 5.509 83.059 272.971 47.029
+2 7 22 15 15.369 14.756 15.587 6.902 8.597 62.591 281.227 38.773
+2 8 17 7 13.408 10.166 12.932 5.633 6.912 68.294 279.176 40.824
+n hits mean verify wait callback other_verify commit draft jobs entries resident next_mean
+489 232 12.918 12.944 4.245 8.801 -0.101 -0.048 0.030 112.384 274.070 45.930 6.491
+489 232 12.980 13.155 4.506 8.513 0.136 -0.077 -0.097 112.384 274.070 45.930 5.903
+band auto_n reached hits last_p_sum_on_reach product_sum fixed_n hits marginal_ms1 marginal_ms2
+1 140 87 45 56.412 61.152 163 51 11.227 13.421
+2 96 56 39 39.372 49.432 107 42 16.362 11.960
+3 68 54 29 39.615 40.971 72 35 11.389 13.605
+4 146 121 105 107.337 117.344 147 104 13.034 12.927
+```
+
+The rolling 16-event forecast lost to the expanding hit average.
+Depth calibration reduced raw-product Brier loss by 1.74% on
+summary and 2.04% on Japanese. Repeated timings of identical
+tokens do not increase statistical support for that signal.
+In the lowest band automatic placement obtained only 42/150 and
+45/140 marginal hits, compared to forecast sums 66.435 and
+61.152. Fixed placement adds about 112 to 113 distinct CPU jobs
+per omitted row in the full arm. Its costs and lag cannot be
+substituted for automatic placement. The unchanged width 2
+control ranged from -1.44 to +0.60 ms, material at these margins.
+
+The drop-last diagnostic showed estimated gains of 236 and 87 ms
+on summary. Japanese ranged from -17 to +34 ms, with both signs.
+This is too uncertain for a default switch. Retain the existing
+automatic placement and keep-first behavior. The calibration
+signal remains a candidate for a future, independently evaluated
+decision that observes actual cost under the same placement.
+No causal automatic speedup or throughput milestone was measured.
+
+The standalone price link has no further execution consumer.
+Before retirement its three products, original recipe, source
+render and retained base identities were verified on the published
+history. Keep the late-KV collector for subsequent serial measurements.
+Recover the diagnostic and static clamp from these commits only.
