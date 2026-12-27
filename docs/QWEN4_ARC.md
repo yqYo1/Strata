@@ -56643,3 +56643,134 @@ on also clearing the corresponding adjacent comparison. Keep
 other lengths separate. Stop on error, allow 360 s compile,
 600 s link, 480 s run, 2400 s total. No whole-engine gain from
 this result. Retire temporary products after identity checks.
+
+##### PP GDN2 delayed output results
+
+9865f99e6033a6b7ae8368095bb94f2294fa27c1. Object SHA-256, size and executable SHA-256
+('369bc35d984b0fb7c3bf0751f19a371e040b5060f1d210085ab15ca18dfc2057', 2325856, '7406042360e16c1283fbabb8ea3d7b2355852a34e3d7d5f16d498862c6352b7b')
+All 28 shape pairs passed, 224 parity dispatches. Control sample
+and input checks passed including the connected timed endpoints.
+Timer for 8192 calls in ns, max allocation and global bytes
+5310687 10452791296 10666115072. Shortest continuous batch 10409486 ns.
+Two mean stamps cost 0.01246% of the shortest batch.
+
+T, reverse, median us per dispatch of recurrence and norm for
+0..3, then paired median us saved / wins of 4 for 01 02 03 12 23.
+
+    128 0 84.680 81.373 91.123 100.265 3.297/4 -6.489/0 -15.604/0 -9.774/0 -9.145/0
+    128 1 84.512 81.422 91.050 94.803 3.097/4 -6.582/0 -10.298/0 -9.665/0 -3.716/0
+    512 0 363.748 368.842 373.965 386.722 -5.041/1 -10.226/0 -22.781/0 -5.180/0 -12.774/0
+    512 1 363.633 369.409 373.862 387.886 -5.210/1 -10.229/1 -23.894/1 -5.000/0 -13.958/0
+    2048 0 1536.675 1556.351 1589.622 1570.386 -16.704/1 -53.610/1 -34.183/1 -33.173/0 19.850/3
+    2048 1 1531.898 1557.029 1593.742 1569.164 -23.035/0 -64.173/0 -38.070/0 -36.038/0 26.109/4
+    8192 0 7331.162 8120.171 7923.005 7742.906 7.915/2 250.018/3 -276.329/1 193.802/4 -202.703/1
+    8192 1 6247.321 6610.148 6802.370 6843.582 -316.583/1 -328.262/0 -405.017/0 -195.315/1 -23.689/2
+
+T, reverse, policy. Four 16384-token batches in rotation order,
+wall ns / process user and system us / voluntary and involuntary
+switches.
+
+    128 0 0 10840827/5628/4762/0/256 10826150/9572/746/0/256 10837360/6257/4148/0/257 10847128/9265/1153/0/256
+    128 0 1 10418263/4376/5596/0/256 10409486/8370/1607/0/257 10415808/7988/1994/0/256 10415737/6630/3353/0/256
+    128 0 2 11686006/8145/3094/0/256 11674034/8749/2450/0/256 11653476/8504/2713/1/257 11652754/7787/3437/0/256
+    128 0 3 13672392/11612/1571/0/257 13527960/7777/4866/0/256 12124391/8176/3522/0/256 12139860/8813/2894/0/256
+    128 1 0 10818726/6604/3785/0/256 10825438/6610/3790/0/256 10803146/7590/2785/0/257 10816240/5595/4794/0/256
+    128 1 1 10419354/6994/2996/0/256 10424554/7995/1994/0/256 10409766/7333/2652/0/256 10426307/8659/1335/0/256
+    128 1 2 11658014/8670/2566/0/256 11643557/8489/2728/0/256 11650720/9145/2074/0/256 11661821/7157/4081/0/256
+    128 1 3 12133158/8810/2894/0/256 12114512/9797/1888/0/256 12136363/8467/3244/0/256 12138086/7469/4242/0/256
+    512 0 0 11862267/10816/899/0/64 11635411/8454/3064/0/64 11635963/10347/1168/0/65 11643887/9364/2173/0/64
+    512 0 1 11782107/6780/4886/0/65 11842230/9823/1910/0/64 11823755/9482/2234/0/64 11778740/11653/0/0/64
+    512 0 2 11965041/9905/1949/0/64 11967586/9569/2287/0/64 11972365/5905/5957/0/65 11966163/10904/955/0/64
+    512 0 3 12380803/11521/753/0/64 12369392/8174/4087/0/64 12359954/10168/2081/0/64 12399478/10198/2095/0/64
+    512 1 0 11628878/10659/846/0/64 11643547/7677/3854/0/64 11628949/9362/2161/0/64 12640101/10190/1870/0/69
+    512 1 1 11833554/8806/2911/0/64 11797256/8786/2905/0/64 11808697/9821/1925/0/3 11833454/10492/1213/0/65
+    512 1 2 11998785/10925/966/0/64 11963679/11853/0/0/64 11963498/6881/4948/0/64 11952197/7589/4254/0/64
+    512 1 3 12402904/9513/2782/0/64 12398707/11200/1092/0/64 12421780/9520/2792/0/65 12428814/7527/4794/0/64
+    2048 0 0 12204802/8125/4065/1/16 12306023/11186/1101/1/16 12950685/10950/1975/1/16 12280775/11159/1091/1/17
+    2048 0 1 12461224/10294/2153/1/16 12413685/9259/3137/1/16 12524574/10325/2180/1/16 12440385/9266/3148/1/17
+    2048 0 2 12717035/12702/0/1/16 12729218/10461/2245/1/16 12716915/11453/1248/1/16 12715342/9807/2893/1/16
+    2048 0 3 12523962/9671/2827/1/16 12533791/7683/4831/1/16 12592381/11364/1201/0/16 12844245/10883/1938/1/16
+    2048 1 0 12250237/10152/2083/1/16 12212056/12126/69/1/16 12260136/11157/1087/1/16 12334265/10192/2110/1/16
+    2048 1 1 12448400/8635/3796/1/16 12464060/10288/2162/1/16 12430536/10227/2129/1/16 12491532/10653/1803/1/17
+    2048 1 2 12777499/10489/2272/1/16 12711565/8805/3890/1/16 12812805/7863/4923/0/16 12722376/11803/887/1/17
+    2048 1 3 12522669/10325/2181/1/16 12538519/9694/2827/1/16 12568106/11700/829/0/16 12635412/9756/2861/1/16
+    8192 0 0 21366031/18202/3162/1/5 14377087/10651/3710/0/5 14947560/10974/3976/1/5 14266179/10603/3665/1/4
+    8192 0 1 19004599/18006/1003/2/5 17287420/16161/1129/1/4 15193262/12041/3033/1/4 13988817/10996/2996/1/4
+    8192 0 2 18593566/14779/3819/2/4 17102993/15053/2040/1/5 14589026/11321/3265/1/5 13624642/12342/1287/1/4
+    8192 0 3 18748177/17414/1336/1/4 15184736/12554/2631/1/4 15245229/11137/4112/1/4 15726394/13392/2327/1/5
+    8192 1 0 12837662/10913/1925/1/4 12141433/11079/1067/1/4 13885152/12941/947/1/4 12151622/11076/1067/1/5
+    8192 1 1 13220973/11121/2101/1/5 13590328/8312/5267/1/5 13219620/8587/4639/1/4 13034642/10017/3015/1/5
+    8192 1 2 12978417/10990/1990/1/4 14082313/9045/5038/1/4 13885563/7942/5949/1/4 13323917/12175/1152/1/4
+    8192 1 3 13629251/11801/1828/1/4 13745078/10406/3348/1/4 14317555/13636/683/1/4 12980100/12753/0/1/6
+
+No current 2048-token PP candidate. Reducing 4096 group
+barriers to 2049 cost a median 16.70 and 23.04 us per call.
+Rolling inputs cost more. The next-key fusion recovered
+19.85 and 26.11 us vs rolling alone, still 34.18 and 38.07 us
+slower than control. This does not isolate the barrier cost
+from SLM pressure, code generation and register lifetimes.
+The short 128 case alone saved 3.30 and 3.10 us with the
+first change. Keep this shape separate. No adoption or
+escalation to a model timing. Temporary products removed.
+
+##### TG output projection width and weight encoding
+
+The 248320 by 2048 Unbound head scans 540344320 weight
+bytes per Q8_0 application. A verification window with a full
+seven-row DFlash2 head and a second target call may request
+twice that at fixed weights. Count once in VRAM when aliased.
+No assumption about DRAM hits or saturated bandwidth. The
+matched decode study found roughly 4.7 ms of draft service
+and over 30 ms of overall window time. Saving one 127139840
+or 254279680 byte read contributes only part of the gap.
+
+Use the pinned G25 native multi-row SoA kernel as control 0.
+Target and drafter selection, preparation, conversion, logit
+sampling and PP remain outside this component. Compare first
+with 1, the specialized static-row version of the same Q8
+layout with a complete 16-row output tile. This measures
+specialization as a unit, including predication, output stores
+and SLM readers. Compare 1 with 2 to replace just the weight
+planes and their native dot. Also compare 0 with 2. One
+16-bit scale per 32 weights. Two separate suites in order.
+Signed six bits split as u4 plus 16 times s2, then signed four
+bits directly. The six-bit option has two integer DPAS
+operations per block and a 16x shift cost. Exploit linearity
+only in int32. Even for six bits the absolute code dot
+cannot exceed 32 times 127 times 32. The control uses
+the same exact restricted codes as each plane suite.
+
+Run row_tg/head_width.py and head_width.cpp as fresh
+component sources under the same v0229 G25 SYCL compiler,
+linked engine and isolated environment as draft_projection,
+using native_mmvq compilation with contraction off. New
+test code from the fork's own row tile and G25 paths. One
+in-order B570 queue. Test all T from 2 to 8 ascending.
+T=1 has a different control and remains unchanged. Use
+synthetic activation rows with extrema, zero blocks and
+signed fractional weight scales. Poison each validation
+destination. Require every logit finite and identical across
+the three device paths before and after timing and bitwise
+agreement with scalar integer dots, separately rounded terms
+and the eight-way reduction tree for 96 channels per row.
+Check both guards, device, receipts, timer and journal.
+
+Per shape repeat three complete forward and reverse 3x3
+rotations. Warm one graph each time. Time eight further
+replays through completion with process CPU and switches.
+Require all 756 batches at least 2 ms and two mean stamps
+below 1% of the shortest. Match arms by repetition, direction
+and rotation row. Follow a change at a width only for
+positive paired median wall time saved and at least 6 of
+9 wins in both directions against its direct reference.
+The combination also needs both comparisons against 0 and 1.
+Mixed signs remain unresolved. Select by measured width
+only, never by task or token identity. Stop on first failure
+and keep the failure evidence. Time limits in seconds are
+360 compile, 600 link, 480 execution, 2400 overall. Retire
+the temporary products after verification. No model or
+quantization-quality inference from the restricted inputs.
+Weight changes still require separate full-model comparison
+against the common teacher, cache and Q4_K_M, including
+KL, KL95, JS, perplexity, top-1 and top-5, natural-language
+generation, DFlash2 hits and the context gates.
