@@ -17,8 +17,14 @@ import live_session as turns
 from row_pp.residency import ColdProfile
 from run import ROOT, LOCK, check, git
 
-REVISION = None
-PRODUCTS = None
+REVISION = "4801bd0421a9a6237a23345af2947c4f550e6182"
+PRODUCTS = {
+    "generate.cpp": [1032618, "83a1be13ce4ba93bfd03c3e009af0f99688976752cfa67db5cead3884108c727"],
+    "generate.o": [2424864, "2ab3b97dd19836f9511ec69f55113a410f0f7c607cc0011da0b174198f741e6b"],
+    "prefill.cpp": [511091, "acbcb3da4b1bc4d4777414e364daea08a7ba6b6f1bc25949bd37a6a381bd2591"],
+    "prefill.o": [1432288, "f8bd0d216ebec67bfa2886f6ba3333b1297e3d53440f4abee2a7a52f2b9a21c2"],
+    "strata": [167971920, "f7b4928cb7c4abbe9452aff11aa8eaa1d278cfb8b834368fe23aaf7415cfbf20"],
+}
 MID = 16384
 
 
