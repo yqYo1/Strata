@@ -92,8 +92,8 @@ ESIMD_INLINE v::simd<I, rows * lanes> integer_tile(const U32 *tile, v::simd<I, r
     }
 }
 
-template <int bits, int rows>
-static void project(sycl::queue &q, const U32 *weights, const U32 *acts, float *dst) {
+template <int bits, int rows, bool round_terms = true>
+static void project(sycl::queue &q, const U32 *weights, const U32 *acts, float *dst, U32 columns) {
 #pragma clang fp contract(off)
     static_assert((rows >= 2 && rows <= 8) && blocks % WG == 0 && N % lanes == 0);
     constexpr int vector_bytes = lanes * sizeof(float);
@@ -104,6 +104,8 @@ static void project(sycl::queue &q, const U32 *weights, const U32 *acts, float *
         v::slm_init<slm_bytes>();
         const int group = idx.get_group_linear_id();
         const int t = idx.get_local_linear_id();
+        v::simd<U32, lanes> channel(group * lanes, 1);
+        const auto valid = channel < columns;
         v::simd<float, lanes * rows> partial(0.f);
 #pragma unroll 1
         for (int b = t; b < blocks; b += WG) {
@@ -126,7 +128,15 @@ static void project(sycl::queue &q, const U32 *weights, const U32 *acts, float *
             for (int m = 0; m < rows; ++m) {
                 Scale w = scale * float(dx[m]);
                 Scale x = v::convert<float>(prod.template select<lanes, 1>(lanes * m).read());
-                partial.template select<lanes, 1>(lanes * m) += x * w;
+                auto acc = partial.template select<lanes, 1>(lanes * m);
+                if constexpr (round_terms) {
+                    // Match the native rounding boundary even on a full tile.
+                    Scale term = x * w;
+                    term.merge(0.f, !valid);
+                    acc += term;
+                } else {
+                    acc += x * w;
+                }
             }
         }
 #pragma unroll
@@ -221,7 +231,7 @@ struct Fixture {
             return m ? -127 : 127;
         return code(9 + m, 32 * b + j);
     }
-    float cell(U32 n, int m) const {
+    float cell(U32 n, int m, bool fused = false) const {
 #pragma clang fp contract(off)
         float p[8]{};
         for (int b = 0; b < blocks; ++b) {
@@ -229,7 +239,10 @@ struct Fixture {
             for (int j = 0; j < 32; ++j)
                 sum += act(m, b, j) * weight(n, b, j);
             float factor = expand(input_scale(m, b)) * expand(weight_scale(n, b));
-            p[b % 8] += sum * factor;
+            if (fused)
+                p[b % 8] = std::fma(float(sum), factor, p[b % 8]);
+            else
+                p[b % 8] += sum * factor;
         }
         for (int span = 4; span; span /= 2)
             for (int j = 0; j < span; ++j)
@@ -259,11 +272,11 @@ template <int rows> static Graph record(Fixture &f, int arm, float *out) {
     if (arm == 0)
         strata::kernels::b60_mtp_q8_multi_soa_probe(f.full.data, f.input.data, out, K, N, rows, &q);
     else if (arm == 1)
-        project<8, rows>(q, f.full.data, f.input.data, out);
+        project<8, rows>(q, f.full.data, f.input.data, out, N);
     else if (f.bits == 6)
-        project<6, rows>(q, f.thin.data, f.input.data, out);
+        project<6, rows>(q, f.thin.data, f.input.data, out, N);
     else
-        project<4, rows>(q, f.thin.data, f.input.data, out);
+        project<4, rows>(q, f.thin.data, f.input.data, out, N);
     graph.end_recording();
     return graph.finalize();
 }
@@ -303,6 +316,29 @@ template <int rows> static void probe(Fixture &f) {
     for (int a = 0; a < 3; ++a) {
         graphs.emplace_back(record<rows>(f, a, storage.data + guard));
         check_run(a, a == 0);
+    }
+    // Repeat the unmasked expression in isolation. FMA may occur at
+    // device compilation even when host contraction is disabled.
+    if constexpr (rows == 2) {
+        if (f.bits == 6) {
+            q.memset(storage.data, 255, storage.size * sizeof(float));
+            project<8, rows, false>(q, f.full.data, f.input.data, storage.data + guard, N);
+            std::vector<U32> raw(storage.size);
+            q.memcpy(raw.data(), storage.data, raw.size() * sizeof(U32)).wait_and_throw();
+            int differences = 0;
+            for (int m = 0; m < rows; ++m)
+                for (int offset : {0, N / 2, N - 32})
+                    for (int n = offset; n < offset + 32; ++n) {
+                        const size_t id = guard + m * N + n;
+                        const U32 fused = std::bit_cast<U32>(f.cell(n, m, true));
+                        require(raw[id] == fused, "contracted diagnostic");
+                        differences += oracle[id] != fused;
+                    }
+            for (size_t i = 0; i < guard; ++i)
+                require(raw[i] == ~0u && raw[raw.size() - i - 1] == ~0u, "diagnostic guard");
+            std::printf("contracted %d 192 %08x %08x\n", differences, oracle[guard + 3], raw[guard + 3]);
+            require(oracle[guard + 3] == 0x43fe7923u && raw[guard + 3] == 0x43fe7921u, "witness");
+        }
     }
     std::printf("equal %d %d %d %d\n", f.bits, rows, N * rows, 96 * rows);
     for (int rep = 0; rep < 3; ++rep)
