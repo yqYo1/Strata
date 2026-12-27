@@ -55837,3 +55837,129 @@ Only /tmp/strata-row-wide-q_enu3dc for this trial.
     prefill.cpp 522522 edbc39c88557e46b95fe7a11ee9ce142174498581f9c4a7f015196ce88d4d0c7
     prefill.o 1453896 f0c7415142b6ac1a658fabeb5793ba5430e95bfe17bd648f83e1785c0e81bf8d
     strata 167985456 939d5ee1cecf106fab24cfb74025a350ccd1fbb4a5f7fd952d0ff97e4a1582bf
+
+##### Wide PP admission and interruption results
+
+All eleven independent smoke workers passed at 00955a5ea375027f337ab824d47ab8b43142f98a.
+The build is 6dd8c7069fa9525722c74ce094d88ed6529cee74 above.
+Original row-v1, 2018 slots. Free VRAM MiB in order, then
+STOP observations in control order, with returned slots listed
+for the two pre-publication interruptions.
+
+    1227 1227 1227 1227 1227 1227 1227 1227 1227 1227 1227
+    stopped before publication [(1511, 1511)]
+    post-publication stop 1
+    cancel 17 [(1511, 1511)]
+
+The 16389-ID branch matched the separate control including
+the six hashes and 30 GDN layers. Reads reused the following
+prefix lengths in order for fresh control, capped fallback,
+drain interruption, post-publication STOP, ordinary copy,
+host USM copy and interrupted host USM copy.
+
+    0 16384 0 16384 16384 16384 0
+    17e78cbb0a270a5d 3e0f94b31b4c2420 2210625ae7633d04 f336ab0da5718c83 0215f6403b2fd0bb 248068,198
+
+On the 32769-ID audit, the cap at 16384 forced the two
+original sweeps. With the wide window, ordinary and host USM
+gave the same 66179112 bytes, SHA256 9bc2feaed2963aa3be6a3676642f7f34856ed85ed411ef487a7cbaf63f7c5555.
+All three matched the 128-token control. In order, final state,
+layer digest, planned swaps, cross-layer swaps, residency checks
+and hashes of the same 50 windows and route/placement evidence.
+
+    control 6f122b8c1a897d4b dabdf1d8af8f8734 54ae5c1ddad0dbee 2b74bc8d49f2bb33 77caa0664e514017 14520,4716 7b331d2a4e203aa960adbe2a973361eb243bdf698b9eab10bcdaa034dd6d481e planned 192 180 checked 12
+    8ef1301730f6dc165790f6604ff08ca87eeec73cc8ee07f7c49d3d11aa2d025c
+    89f0b046d7467c9f6b2605aaf37974d9c1038d35b4aa93bd934ccb77b9e9574e
+    e2e84e3539e639f5b522650f269686a93d636e02ad25d70e5c4bfadaad83d3a0
+    edf4bef1c3382048c3ebfffe004ae12fca5900a7361d6b3162bdb200c90258ed
+    7d2c33f0d44f8d1820f6b0ffde15420695c6a5f3057c1c41727f3842ca1ec73d
+
+Exact endpoints and another loan in the same request. Each pair
+matched on token and state. Loan fields are first, end, slots,
+room and need. The 4096 rows are a separate layer-major segment.
+
+    boundary 0 False 32773 segments [b'0 32768 layer', b'32768 32772 verify'] [16384, 16384] [(894, 2018, 2018, 2137481216, 2135854080)]
+    boundary 2 False 32773 segments [b'0 32768 layer', b'32768 32772 verify'] [32768] [(507, 2018, 2018, 2876516352, 2875362304)]
+    GEN 32773 0 1 (1, 0, 0, 0, 0) state 53cfe8aa905c6d3b 94d0054e21286295 c1ee42f82144e6c5 5200513d8d9d9b5e c732b08e7b8320a7 248068,198
+    boundary 0 True 36861 segments [b'0 32764 layer', b'32764 36860 layer'] [16384, 16380, 4096] [(894, 2018, 2018, 2137481216, 2135854080), (1185, 2018, 2018, 1581750272, 1581222912)]
+    boundary 2 True 36861 segments [b'0 32764 layer', b'32764 36860 layer'] [32764, 4096] [(507, 2018, 2018, 2876516352, 2875182080), (1185, 2018, 2018, 1581750272, 1581222912)]
+    GEN 36861 0 1 (1, 0, 0, 0, 0) state de66b486c1e7930f 64ba4599f8fffacb d4120f36450fc27f a286319f0ebc5a4d fc6d0d02511650ea 248068,198
+
+These copies and readbacks are diagnostic. No throughput comparison.
+
+##### PP copy destination and CPU cost
+
+Same worker, same revision. Transport stage exited 0. Wall,
+process user and system microseconds, voluntary and involuntary
+switches by phase (PP, refill, gap, 128-output TG). Last field
+is free MiB. Each is a fresh process. Admission and output passed.
+
+    transport meter 0 17175223/11017152/6216557/436/1340902 3/1/1/0/0 93/57/37/0/0 3024306/17472973/79399/537/2320 1227
+    transport meter 1 17211088/14332952/2905272/473/71405 2/2/0/0/0 101/5040/0/0/1 3050360/17737916/114508/734/2004 1227
+    transport clean 0 17230106/10999304/6290272/392/1293580 2/1/1/0/0 81/48/33/0/0 3383898/18871626/60788/532/4215 1227
+    transport clean 1 17184297/14391866/2862871/487/81611 3/1/1/0/0 82/54/29/0/0 3229796/18254601/77713/723/2749 1227
+    transport clean 1 17216292/14391424/2884090/464/79700 2/1/1/0/0 82/54/28/0/0 3023857/17652881/74850/678/2352 1227
+    transport clean 0 17635025/11583993/6186279/409/1316818 23/6/0/0/1 104/104/0/0/0 3026253/17506894/79068/495/2433 1227
+
+First two only. Disjoint caller regions. Count, ns wall, us
+thread user, us thread system, involuntary switches, then
+the process CPU time outside these caller regions in us.
+
+    0 allocation 1 1102 0 0 0
+    0 submit 61 7509610517 1167679 3100034 632404
+    0 drain 1 10019 0 0 0
+    0 scatter 1 611 0 0 0
+    0 remainder 12965996
+    1 allocation 1 4372843 0 4285 0
+    1 submit 61 2925953 1704 1263 61
+    1 drain 1 10349 0 0 0
+    1 scatter 1 9264723 7109 2055 0
+    1 remainder 17221808
+
+Native PP plus refill us, observer pair then the 0110 comparison.
+
+    storage us meter [[17175226], [17211090]] [35864] False
+    storage us clean [[17230108, 17635048], [17184300, 17216294]] [-45808, -418754] True
+
+
+The timed calls include anything that happened inside the
+61 submitters, including any handling of earlier queue work.
+The meter pair gives 7509.611 vs 2.926 ms in those calls,
+4.268 vs 0.003 thread CPU seconds in them. System CPU time
+of the whole PP process fell from 6.217 to 2.905 seconds and
+user time rose from 11.017 to 14.333 seconds. Wall time
+outside all four observed regions in PP rose from 9.666 to
+17.195 seconds. Process CPU time not charged to the observed
+thread intervals was 12.966 and 17.222 seconds and includes
+other threads during those intervals. The involuntary-switch
+counts in PP were 1340902 and 71405. Even the portions outside
+the named caller regions changed (708498 to 71344). This
+locates a change in blocking and scheduling. It does not
+establish a pinning mechanism, a DMA duration or savings of
+seven seconds of computation. No attribution of any unclassified
+time to a particular GPU or CPU operation.
+
+In the clean trials host USM saved 45.808 and 418.754 ms
+including refill. It meets the repeated-direction follow-up
+condition. The control spread was 404.94 ms and the USM
+spread 31.99 ms. The observed system CPU reduction persists
+in both pairs, with more user CPU and essentially a full
+thread still used in PP. All four generating 128 IDs were
+short checks. Keep USM as a candidate for a separate repeat,
+without changing the HTTP or queue configuration.
+
+##### HTTP preflight and corrected launch
+
+The initial HTTP stage at 00955a5ea3 exited 1 before any
+inference worker. I launched from the checkout. verify_clients
+also checks the Harbor tasks for this comparison and rejected
+that working directory. Launch the whole HTTP schedule from
+the same user-owned private Harbor root as dual_suite.py,
+using its compose.conf and venv/bin on PATH, the absolute
+controller path and the same isolated system Python. All
+task, service, source, binary and hardware checks remain.
+No new outputs or samples from that initial attempt. Keep
+the original HTTP and queue plans, including order, thresholds,
+budgets and exact worker. No Harbor tasks run in this pair
+of server workloads. The later queue stage uses the checkout
+working directory as before.
