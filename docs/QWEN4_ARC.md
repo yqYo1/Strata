@@ -56503,3 +56503,143 @@ VRAM, state and TG speed need their own checks. Stop on first
 failed comparison, runtime error or fault. Allow 360 s compile,
 600 s link, 480 s replay, 2400 s total. Retire the component
 after verification.
+
+##### DFlash2 XMX replay results
+
+0a1329fe7c2596756e0f9c9638a2d853c92d5253. Verified component object, size and SHA-256
+('3b359822fd233e11cb8ac8bbd9613803568a5de9771a52b1c6bc83502ec1a957', 5195072, 'f5dcc2c7a16dcd8579dbd40465063e386a542120544f58c788812e463f6b1abf')
+All 37 launches and 57 matrices passed CPU spot checks and
+full GPU output checks before and after timing for all shapes.
+The 8192 stamp sample took 5672738 ns. Shortest 16-replay
+batch 11283319 ns. Two mean stamps cost 0.01227% of that batch.
+
+Gate/Up and Down. Columns in order 2F 2R 8F 8R 1F 1R.
+First row absolute median us per replay. Others positive for
+improvement, paired median us saved / wins of 16.
+
+    0 0 890.240 884.100 883.374 874.248 859.539 868.635 baseline
+    1 0 60.209/15 56.487/14 53.167/13 38.810/12 48.193/15 53.431/13 follow
+    0 1 81.310/15 64.219/14 65.489/13 35.451/12 45.770/11 74.488/13 follow
+    1 1 154.406/16 112.220/16 94.811/16 79.731/16 106.301/16 104.640/15 follow
+
+Matched samples. Advance, reverse, Gate/Up, Down, aggregate
+process user/system us and voluntary/involuntary switches over
+the 16 batches, then individual batch wall ns by rotation in
+execution order. Times exclude one prior warm replay per batch.
+
+    2 0 0 0 185634/46060/15/276 18676393 14521518 13604945 14154719 14074128 14292458 14639881 13759275 13503193 14531387 13887667 16999349 14195235 13080169 14388138 14330690
+    2 0 1 0 179976/31588/15/267 14048870 12544351 13801494 13350436 13577253 13421951 13134210 12671470 12951246 13373851 12674655 13545083 13425187 12659677 13331962 13770747
+    2 0 0 1 175912/30780/13/266 12246200 12898898 13293510 13474269 12406632 13176710 12453820 13684786 12203299 12248143 13328756 13601559 13294031 13143578 12837532 13028661
+    2 0 1 1 155616/38044/12/264 12277760 12857900 12020195 12544310 12073605 11371084 12141893 11316261 12926149 12000639 11345877 12836640 11659106 12626425 11417461 12844435
+    2 1 0 0 187453/35692/14/261 14307988 14327674 14085900 14210765 14154699 13135392 13682671 14551035 13387967 13988497 13034092 13265437 14630474 14381856 14136495 14481564
+    2 1 1 0 172438/35379/15/266 12272039 13462798 12836450 12286967 13710714 12278571 12248685 12670287 13792729 13045804 13230611 12626976 13537879 13894559 13156181 13637507
+    2 1 0 1 178724/27744/14/290 12235910 12239577 13871627 13080038 13336049 13676619 12617318 13188692 12230771 13122968 13456485 12311412 12592160 13313708 13223117 13491902
+    2 1 1 1 158381/34145/13/261 12363030 11319918 12424375 11582141 12498284 12806493 11814478 12700475 11861496 12517750 11293598 12516277 12394188 11283319 12465553 11331660
+    8 0 0 0 198615/30747/16/262 18542410 13852621 14958471 14399630 13396383 13413835 14074378 14285505 14549612 14110767 14625093 14383970 13421861 13890232 13888869 14157203
+    8 0 1 0 179787/34885/15/268 14784694 12726684 14357620 13714611 13903677 14292438 12682771 13269193 13270426 12893116 12607940 13936178 13648838 13429786 13392255 12548718
+    8 0 0 1 178464/36271/15/263 14829949 14325080 13643107 12892095 12996881 14147616 14360867 12699623 13454612 12942529 13624461 13740931 13040313 13115033 12736041 12782539
+    8 0 1 1 166273/36071/13/267 13360947 12978597 13365144 11743815 11921049 13405560 13485951 12726884 11745629 12920287 13539742 11764514 13015176 11763493 13165839 12355105
+    8 1 0 0 176855/45831/12/264 13404168 14020166 14168104 14513223 13596389 13405540 13765247 13922943 14364673 14656072 13423544 14398047 13955784 13487475 14159999 14157333
+    8 1 1 0 180461/32607/14/268 13694724 14398437 13063156 14024784 13090207 13628069 13832573 12585498 12564118 13920318 13278280 13500599 13498455 12605856 13199663 13050492
+    8 1 0 1 174408/42147/16/263 13907464 13362309 12705794 13386454 13283270 12732745 14330019 12699302 15285306 14346630 12794511 14245339 13250839 14113771 13088223 13651933
+    8 1 1 1 171551/28704/14/259 12649488 11814789 12558847 11805251 12830188 12989067 13128248 12854363 11704621 12860845 12534001 13014475 12912062 12319668 12476413 12392675
+    1 0 0 0 182975/39538/13/269 15418265 13054119 13355396 13013413 14165700 14749167 12977084 14443662 14687231 12964981 13051334 12953320 16666182 14356839 13582012 13923243
+    1 0 1 0 171650/33532/14/261 13977085 12761159 12893097 12301734 13778411 12855636 12391974 12800863 13394810 13676199 12182600 12122808 13935296 12138858 12931629 13385192
+    1 0 0 1 173014/34640/14/264 12331400 13591741 13648106 13327613 12307805 12829267 13770807 13620825 12801695 12306584 12276648 13753575 13307957 12252832 13371426 13233276
+    1 0 1 1 150525/38365/14/266 11590237 11417872 12502292 11334596 13190176 12574367 12668694 12720862 11580007 11304669 11293227 11404487 11304258 11450754 11957667 11349764
+    1 1 0 0 185596/36302/16/266 13718409 12930878 16386306 14484429 14453100 14443462 13423714 12983466 14269235 14077924 14508785 14588816 12966685 12976053 12950294 13536436
+    1 1 1 0 170502/35207/13/257 12819828 12906732 12113741 12334426 12230130 13458300 12839856 13084626 12162011 13862800 13599665 12889279 13401102 13190726 12139089 13067585
+    1 1 0 1 174416/32355/15/263 13902936 12284993 13780996 12588524 12315600 13227285 13763934 12857429 13101809 12724319 13235941 12820590 12562915 13837352 12280174 12242052
+    1 1 1 1 159793/33432/12/274 11435024 13232805 11778971 12819728 13009996 12862188 11293989 11819848 12493625 11654316 12512541 11391633 12654217 11292286 12512310 12030525
+
+Combined vs Gate-only (1) and Down-only (2) in paired us and wins.
+
+    2 0 1 83.87459375 15
+    2 0 2 40.064750000000004 14
+    2 1 1 43.607937500000006 13
+    2 1 2 51.26890625 14
+    8 0 1 47.516875 12
+    8 0 2 50.53037500000001 14
+    8 1 1 42.5669375 15
+    8 1 2 76.01984375 14
+    1 0 1 58.01596875 15
+    1 0 2 70.24771875 15
+    1 1 1 55.74828125 11
+    1 1 2 41.611999999999995 11
+
+Both projections improved separately and together at all three
+advances and in both directions. 95/96 paired wins over automatic
+for the combined graph. Its median savings of 79.731 to 154.406 us
+amount to only 0.22 to 0.42 percent of a 37 ms weak-acceptance
+window if fully exposed. Check the in-engine draft with separate
+shape settings and preserve the payload size before timing.
+For the interaction rows, the recorded median is of differences
+already divided by 16000. Dividing the median in ns afterward
+changes some last decimal digits, for example 40.06475 vs
+40.064750000000004. Rechecking the original order matched each
+value, win count and sign exactly. No device mismatch. Temporary
+executable removed.
+
+#### PP GDN2 delayed output and lookahead
+
+The 32K Unbound run uses thirty GDN layers. For paired GDN2 the
+128-thread work-group owns 32 of a head's 128 columns. Each of
+four row groups holds 32 FP32 state values per lane. 32 value
+heads give 128 groups per dispatch, 1024 SG16 in total, with a
+serial time axis. Each step has a 32-FMA dot, four-group sum,
+state update, second dot and a second local barrier before output.
+Whether the two barriers or the dependent FMAs dominate is unknown.
+At 2048 tokens there are 4096 barriers per work-group. The proposed
+schedule uses 2049. This count is neither a stall measurement nor
+a predicted time. Use queue attribution for actual exposed cost.
+
+Only change the G25 prefill register recurrence for variant 8.
+Start at the applied Niko/fork column loader in kernels.dp.cpp
+and the current qwen4::prefill_gdn wrapper. New tests use the
+geometry, state axis, guard checks and stride shapes of our G25
+bench/sycl/q4_dflash2/gdn.inc at panel 3bdbaf001b. The new
+submission logic and schedule are local work. No TG or model
+placement changes. Four choices within one experimental binary.
+
+* 0 retains the paired register kernel and its output norm.
+* 1 shares each dot's barrier with the preceding output.
+  Two dot planes and two output planes use 2048 bytes SLM.
+  A writer reusing a plane passed an intervening work-group
+  barrier after all readers consumed it. Keep input pairs, odd
+  tail and a final output fence. This includes the cost of
+  ping-pong indexing and storage required by the schedule.
+* 2 keeps 1's layout and tests a sliding one-token lookahead.
+  The current dot and update still run in separate loops.
+* 3 uses 2's inputs and also accumulates the next dot in the
+  state update loop in its original row order. Its state operand
+  is the just updated FP32 value. The last step has no future
+  read. There is no reassociation or parallel approximate scan.
+
+Use lag.py, isolated Python with the pushed revision, locked
+G25 source, compiler and link commands and checked temporary
+unit. Time the two real kernels together in an in-order queue.
+One standalone warmed process. Verify lengths 1 2 3 7 63 64
+127 128 512 2047 2048 2049 8191 8192, native stride and 64
+extra half elements, modes 01233210 each. Require dispatch
+receipts, finite and written outputs and states, active rows,
+all eight guard pairs and padding, immutable inputs and bitwise
+agreement on FP32 recurrent state, FP32 raw and half output.
+Check the first control against independent scalar FMA recurrences
+for heads 0,15,16,31 with zero log decay at ten columns including
+group boundaries. Exact final column state and absolute raw error
+at most 1e-8 plus 3e-7 relative for the reciprocal-root operation.
+
+After parity at each native-stride 128,512,2048,8192, compare
+a continuous 16384-token workload in four cyclic rows and the
+full reverse, first warming and resetting the state each time.
+Check connected endpoints and last outputs. Report wall ns,
+process user and system us and switches. Require batches at least
+2 ms and two stamps under 1% of the minimum. Compare all against
+0 and 2 against 1, 3 against 2 by paired median and wins in
+both directions. Require positive median and at least three of
+four wins in each direction at 2048 for PP follow-up at the
+current subchunk. Attribute the extra benefit of 2 or 3 only
+on also clearing the corresponding adjacent comparison. Keep
+other lengths separate. Stop on error, allow 360 s compile,
+600 s link, 480 s run, 2400 s total. No whole-engine gain from
+this result. Retire temporary products after identity checks.
