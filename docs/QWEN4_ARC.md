@@ -59388,3 +59388,107 @@ pages separately. Overall qualification for a later model test
 requires a lower median in at least three processes and a median
 ratio below one on both shapes plus all correctness checks.
 No model speed credit from this component.
+
+##### NVFP4 value orientation component results
+
+fbf5ca4b584ff549c3b1229960c96dc4ffa11b6b passed both component gates.
+The UR check logged 20 kernel launch entry/exit mentions,
+127596 trace bytes. Both implementations met the integer LV2
+oracle on 2 x 32768 outputs per implementation, 64 guards each
+time. Maximum errors 2.50e-8 and 1.18e-7. The nonuniform
+probability cases matched every reference bit, including the
+37-row adversarial batch (151552 outputs), then 8388608 outputs
+in each of the two long batches. All 64 timed batches matched
+at the last dispatch. No new device errors. Compiler and runtime
+inputs are in value_compare.py and the pinned paired fixture.
+The private directory was removed after the final recheck.
+
+    product bytes SHA256
+    qsa_prompt_attn_esimd.dp.cpp 49542 94ce10c02b37844d193e6b0a7fb9368430f18e0ff2dc7af1c0e747f62afda6f7
+    compare.cpp 14039 1a1d23f83da498108696d5eadd85db64f2b8c6f79269288f8ff37edce93dd1ba
+    qsa_prompt_attn_esimd.dp.o 771464 7c869a9d79df89281b6f1e1154e611d1a41f5445591495157c3e7c1b293e0dda
+    compare.o 68992 01fcb1efb31bb9341123c9298cacead4748259076a1b9f632d984c96c7b05b0c
+    pv 4892304 8859fe4f7e749e587f0b3900abc04fc89721a3b69ca1626521ddc01fc330a6b9
+
+Per-dispatch median wall ms by process. Indices 0 and 1 denote
+causal and sparse, respectively. A is the original layout, B the
+32-cell layout. Max clock pair ns on the right.
+
+    proc 0A 0B 1A 1B ns
+    0 13.3613 10.9110 28.9436 23.2456 4488
+    1 13.4319 10.9334 29.0615 23.1723 3697
+    2 13.4079 10.8971 28.9453 23.3393 4578
+    3 13.3637 10.9002 28.9897 23.3698 3456
+
+Each cell below is total wall/process CPU microseconds for three
+dispatches rounded once, in order 01101001 for processes 0,3 and
+10010110 for 1,2. First two entries per row are single warmups
+01. Rows give process then shape.
+
+    0 0 15042/14559 15127/13330 40070/39742 32530/32522 32652/32645 40046/40012 32840/32832 40269/40184 40097/40057 32813/32806
+    0 1 29985/29914 23489/23476 87070/87037 69956/69775 69859/69845 86592/86271 69487/69435 86392/85872 87468/87460 69614/67569
+    1 0 13418/13314 10871/10866 33164/32970 40355/40348 40289/40278 32854/32846 40016/40007 32726/32716 32747/32739 40303/40289
+    1 1 36218/32469 23935/23912 69631/69100 87211/86434 87229/86870 69402/69392 86523/85730 69392/69261 71047/71029 87158/87111
+    2 0 13353/13348 10900/10895 32575/32559 40208/40200 40240/40232 32636/32629 40363/40344 32747/32734 32968/32957 40012/39993
+    2 1 34059/30407 24532/24520 69391/69278 87031/87023 86104/85931 70151/70138 86716/86639 70262/70253 69885/69786 86956/86933
+    3 0 15102/14675 12197/11947 39879/39838 32576/32556 32754/32464 40367/40301 32702/32580 40135/39834 40047/40028 32699/32560
+    3 1 29949/29941 23051/23046 87437/86430 70944/70432 70111/69864 87132/86933 70108/69935 86807/86764 86660/86476 69988/69980
+
+B lowered all eight medians, 18.3 to 18.7 percent for the
+first shape and 19.4 to 20.3 percent for the second. Fixed
+kernel interface, reads and queue. No inference about hardware
+saturation. Proceed to the independent full model check. No
+change to PP policy or to the TG implementation.
+
+##### Apply the value pack to serial row-v1 PP in isolation
+
+The paid cost is the PP-only NVFP4 attention path. Under the
+5.46 s attribution, a 19 percent reduction would correspond to
+about 1.0 s per cold request before overlap. Treat this as an
+estimate. No decoder code or graph, placement, cache boundary,
+LV2, KV storage, SLM, barrier, queue, precision or drafter change.
+Use the GPU component source pinned by SHA256 and substitute only
+the host mode routing and bitwise observer. The private value
+worker links that single replacement unit into the 43131dc02b8d
+capacity generation. Keep G25 and the dual objects. This link
+has one consumer through parity, service and follow-up if eligible.
+Up to 3300 s for compilation and linking. Freeze the manifest
+in value_proof before any model request.
+
+First require parameter-validated serial runs of 4101 and 32769 IDs,
+one each. As in b4961038129f, verify the original 40-layer row-v1
+control including the GDN digest, DF2 prompt update, readback,
+ownership checks, 2040 layer observations and policy fingerprint
+on the longer replay. Add a reference and a candidate on each
+paired PP attention call on the identical inputs, copying all
+16x256 outputs from the same in-order queue. Poison the destination
+between calls. Stop at any nonfinite or mismatch, missing dispatch,
+alarm, protocol, checksum or device error. Check all 20 and 160
+launch pairs including the last short subchunk. Use 2400 s plus
+120 s outer allowance for value_proof. With STRATA_ROW_VALUE_VERIFY
+set to 1 only verify source, generated inputs and link.
+
+On success, measure the full HTTP path as in the wide replay
+comparison. Use value_time.py, summary then Japanese, independent
+01101001 workers per task, two identical requests per worker with
+automatic prompt caching and one serial slot. Separate full read
+from retry. Full model context, thought/answer caps 262144/131072,
+DFlash2 automatic width and replacement, original row-v1, BCS2,
+W=16384, 2048 chunks, QSA5 and GDN2. Require first-use reads and
+second-use reuse to agree across arms along with the outputs,
+draft counts and request and process accounting. Verify two sweeps
+on the first request and no extra PP call on retry. Only the
+paired PP kernel choice differs, through a fixed per-worker test
+control. Emit one short witness per call in both arms. Use a
+10000 s per-task alarm with 120 s outer allowance. Preserve every
+sample and take PP from all read tokens and elapsed time, never
+cached prompt totals.
+
+Test the PP mechanism on the cold readings, at least three of
+four ordinal matches faster and lower aggregate time on each
+task, with lower median client TTFT. Report both cold TG and
+retry TG separately with CPU, involuntary switches and pressure.
+Hold any higher TG aggregate for phase-specific investigation.
+Pressure is descriptive, no post hoc exclusions. Passing these
+is necessary for broader mixed format, context and Harbor/Pi
+qualification, which are separate. No adoption by this screen.
