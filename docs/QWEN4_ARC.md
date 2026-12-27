@@ -58814,3 +58814,73 @@ multiple-request cases. Repeat the entire order with the pinned
 link above, same numerical and cost rules, plans and limits.
 No carry-over of this sample. Keep the link until the cost comparison
 closes and verify it against its original recipe before removal.
+
+##### Serial interval attribution stop and prospective check
+
+Controller abea63347d99fc57a7fe73e2813ed8f921e96aff, same
+f6e768b5f2 engine. Complete streaming counters reached the collector.
+The 14th request failed the compound nested verifier check at Japanese
+mode 3, window index 834. No allocation, age or power threshold
+changed. The failed test did not retain that row's individual terms.
+Do not infer its exact cause or use this attempt to select a policy.
+
+Each row starts a fresh server. P and D are prompt and generation
+wall ms, cpuP and cpuD process ms. NV is TG involuntary context
+switches. Ext estimates other logical cores over the entire client
+request. TTFT and end-to-end are seconds. All inputs read 32769,
+zero reuse. Summary returned 2075, Japanese 2246. Acc is accepted
+over offered. Free reports initial MiB. A star marks the stopped row.
+
+```text
+case mode     P       D  cpuP   cpuD    NV   Ext   TTFT   wall    Acc   Free
+SU   0  21341.3 45163.0 21381 265300 31076  2.62 21.465  66.580 1170/1917 1223
+SU   1  20854.3 44746.0 20861 262696 29671  2.46 20.952  65.664 1170/1917 1231
+SU   1  21220.7 45364.1 21428 265804 31828  2.59 21.328  66.645 1170/1917 1236
+SU   0  21519.5 44976.5 21609 264075 30400  2.50 21.612  66.546 1170/1917 1241
+SU   2  21132.2 74074.6 21186 435364 39926  2.85 21.228  95.272 1043/2137 1245
+SU   3  20773.7 66816.2 20791 393723 36818  2.61 20.872  87.657 1043/1598 1247
+SU   3  20853.7 65830.8 20818 388410 34329  2.60 20.940  86.750 1043/1598 1248
+SU   2  21730.6 73976.9 21756 435067 40408  2.84 21.863  95.808 1043/2137 1258
+JA   0  21723.1 46652.8 21752 274334 32990  2.54 21.818  68.424 1224/2002 1259
+JA   1  21167.9 46429.2 21230 273910 30997  2.43 21.266  67.663 1224/2002 1261
+JA   1  21474.6 47518.0 21549 278054 34420  2.60 21.583  69.056 1224/2002 1261
+JA   0  21060.0 46263.2 20806 272397 32203  2.37 21.146  67.371 1224/2002 1261
+JA   2  21191.0 81151.1 21286 478473 42675  2.59 21.304 102.407 1105/2232 1261
+JA   3* 20978.5 80229.3 21145 465977 45569  2.81 21.095 101.275 1105/1720 1261
+```
+
+The summary and Japanese observer/control total TG ratios were
+0.999674 and 1.011098.
+Summary paired outputs matched. The 49 and 60 natural nonoverlapping
+forecast blocks yielded acceptance MAE 0.0989/0.1252/0.1047 and
+0.0964/0.1394/0.1092 for expanding/recent/shrunk.
+These partial observations do not qualify the complete attribution.
+
+The pinned dual verify.cpp
+8f1bfcedeb80fb55ae671efa4b4eccb0647c6af5e6c87af513e1c5116fe2b97a
+charges the k=0 PLE gather to ms_host at 3131, inside ms_pool
+from the doorbell through 3135. Adding both to ms_wait double
+counts the gather. Use disjoint reach, full host callback including
+PLE and remaining verify time. Check initial staging plus PLE as a
+separate non-additive tag against verify minus reach. Require finite
+nonnegative durations and both containment inequalities within
+one nanosecond, plus unchanged outer, aggregate and event tests.
+Record the largest old excess, index and exceedance count per run.
+Keep all fields from any new failed containment check. Synthetic checks
+cover overlapping staging, invalid timers and the first eligible pair.
+
+Repeat the full 16-arm protocol from scratch on the identical
+pinned G25 specialization with this controller. The new decomposition
+changes attribution only. Keep the order, stop rules and all other gates.
+As an additional diagnostic, use prior nonterminal hits and summed
+chain probability at each depth to multiply that depth's next chain
+forecast by (hits + 16)/(expected + 16), clipped at one. Compare Brier
+sums over the same opportunities. Test a drop-last decision offline on
+natural non-high windows of width at least three. Require 32 earlier
+eligible warm non-high observations of each of this and the adjacent
+smaller width. Compare their mean total cost difference to forecast
+times prior warm non-high ms per committed token. Count would-be
+drops, actual opportunities lost and their estimated cost in the
+same windows. Keep this observational estimate separate from measured
+paired fixed-placement effects. No estimate constitutes a speed result.
+Use the same input digests, link retention point and time limits.

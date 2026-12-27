@@ -39,6 +39,33 @@ class Window:
     def total(self):
         return self.apply + self.verify + self.commit + self.draft + self.after
 
+    @property
+    def other_verify(self):
+        # G25 counts first-layer gather_batch in both ms_pool and ms_host.
+        # Partition by wait and the full doorbell callback, including PLE.
+        return self.verify - self.reach - self.host
+
+    def validate_timers(self, i, check):
+        times = (
+            self.apply,
+            self.verify,
+            self.commit,
+            self.draft,
+            self.after,
+            self.reach,
+            self.host,
+            self.stage,
+        )
+        check(
+            all(isfinite(v) and v >= 0 for v in times) and self.verify > 0, ("verifier intervals", i, times)
+        )
+        # Stage includes PLE and initial staging. It can overlap the
+        # callback but neither one can overlap the GPU-reach polling loop.
+        check(
+            min(self.other_verify, self.verify - self.reach - self.stage) >= -1e-6,
+            ("verifier containment", i, times),
+        )
+
     def key(self):
         # The paired arms override exchange and keep-first independently
         # of the recent-hit classification, so 'high' need not match.
@@ -152,16 +179,25 @@ def read(data, result, mode, check):
             and (mode == 1 or x.limit == x.pending == 0),
             ("placement", i),
         )
-        check(
-            all(
-                isfinite(v) and v >= 0
-                for v in (x.reach, x.host, x.stage, x.apply, x.verify, x.commit, x.draft, x.after)
-            )
-            and x.verify > 0
-            and x.reach + x.host + x.stage <= x.verify + 0.01,
-            ("nested verifier", i),
-        )
+        x.validate_timers(i, check)
         pos += x.advance
+    excess = [x.stage - x.other_verify for x in w]
+    peak = max(range(n), key=excess.__getitem__)
+    print(
+        "verify partition ms",
+        mode,
+        n,
+        "reach host rest",
+        *(sum(getattr(x, name) for x in w) for name in ("reach", "host", "other_verify")),
+        "overlapping stage tag",
+        sum(x.stage for x in w),
+        "prior check failures",
+        sum(d > 0.01 for d in excess),
+        "peak index excess",
+        peak,
+        excess[peak],
+        flush=True,
+    )
     check(
         sum(x.width - 1 for x in w) == result["drafts_offered"]
         and sum(x.accepted for x in w) == result["drafts_accepted"]
@@ -292,7 +328,8 @@ def histories(w, selection, check):
     for j in range(1, 8):
         outcomes = []
         seen = correct = forced = p_reached = n = past = 0
-        totals = [0.0] * 5
+        totals = [0.0] * 6
+        expected = 0.0
         for i, x in enumerate(w):
             if x.eos or x.width <= j:
                 continue
@@ -306,9 +343,13 @@ def histories(w, selection, check):
                 prior = past / seen
                 recent = sum(outcomes[-16:]) / 16
                 shrink = (prior + recent) * 0.5
-                for slot, pred in enumerate((prior, recent, sum(outcomes[-64:]) / 64, chain, shrink)):
+                adjusted = min(1.0, chain * (past + 16) / (expected + 16))
+                for slot, pred in enumerate(
+                    (prior, recent, sum(outcomes[-64:]) / 64, chain, shrink, adjusted)
+                ):
                     totals[slot] += (pred - y) ** 2
             outcomes.append(y)
+            expected += chain
             past += y
             seen += 1
         check(0 <= correct <= p_reached <= n <= seen and 0 <= forced <= n, "depth outcomes")
@@ -325,8 +366,68 @@ def histories(w, selection, check):
             p_reached,
             "hits",
             correct,
-            "brier sums expanding/16/64/chain/shrunk",
+            "brier sums expanding/16/64/chain/shrunk/calibrated",
             totals,
+            flush=True,
+        )
+
+
+def last_row_screen(w, usable, check):
+    # This scores a one-row decision without changing the real prefix.
+    # The cost contrast is observational in auto mode. It is not the
+    # treatment effect of the static paired trials.
+    count = [0] * 9
+    cost = [0.0] * 9
+    hits = [0] * 9
+    expected = [0.0] * 9
+    tokens = 0
+    selected = []
+    for i, x in enumerate(w):
+        if x.eos:
+            break
+        width = x.width
+        check(width == x.requested, "natural width required")
+        if (
+            i in usable
+            and width >= 3
+            and not x.high
+            and count[width] >= 32
+            and count[width - 1] >= 32
+            and tokens
+        ):
+            average = sum(cost) / tokens
+            marginal = cost[width] / count[width] - cost[width - 1] / count[width - 1]
+            calibrated = min(1.0, x.chain * (hits[width] + 16) / (expected[width] + 16))
+            selected.append(
+                (
+                    width,
+                    calibrated * average < marginal,
+                    x.marginal_hit(),
+                    calibrated,
+                    x.chain,
+                    average,
+                    marginal,
+                )
+            )
+        for j in range(2, width + 1):
+            hits[j] += x.accepted >= j - 1
+            expected[j] += prod(x.probabilities[: j - 1])
+        if i in usable and not x.high:
+            tokens += x.advance
+            count[width] += 1
+            cost[width] += x.total
+    for label, group in cells(selected, lambda row: (row[0], int(row[1]))):
+        # A missed opportunity costs one output at the observed average.
+        # Keep its value separate from the estimated cost of the row.
+        print(
+            "shadow width/drop",
+            label,
+            len(group),
+            sum(row[2] for row in group),
+            "expected raw missed-ms marginal-ms",
+            *(sum(row[j] for row in group) for j in (3, 4)),
+            sum(row[2] * row[5] for row in group),
+            sum(row[6] for row in group),
             flush=True,
         )
 
@@ -335,6 +436,7 @@ def calibrate(w, check):
     usable = measured(w, check)
     histories(w, usable, check)
     temporal(w, usable, check)
+    last_row_screen(w, usable, check)
     selection = [x for i, x in enumerate(w) if i in usable]
     cost = sum(x.total for x in selection) / sum(x.advance for x in selection)
     for label, sample in cells(selection, lambda x: (x.requested, band(x))):
@@ -417,7 +519,7 @@ def pair(full, short, check):
                     "after",
                     "reach",
                     "host",
-                    "stage",
+                    "other_verify",
                     "misses",
                     "entries",
                     "resident",
