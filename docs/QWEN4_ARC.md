@@ -57293,3 +57293,40 @@ No use for the sparse worker after the locked source and
 identity comparison. Preserve its clock code as the observer
 for the PP wait trial. Capacity, dual inputs and the earlier
 fallback holds remain.
+
+The locked retirement check completed for 4g_ye37q and
+reconfirmed the 17 dual inputs and capacity worker.
+
+##### PP routing wait and request CPU consumption
+
+The terminal compute_ready drain must run unconditionally
+after both successful downloads. Retain its wait and error
+handling. In the alternate arm use the in-order queue's
+ext_oneapi_empty hint with 192 us sleep intervals immediately
+before the drain. No data are consumed based on the hint.
+If a poll reaches one second, give up polling for the macro,
+complete the ordinary wait and reject the trial. No worker
+count, callback, device math, PP exchange or TG change. Test
+the existing two-window and fitted layouts separately.
+No mid-request environment changes.
+
+Run the wide_trial pause stage only, automatic cache 2 and
+original 32769 input, 128 output diagnostic. Use independent
+processes. Require the cold stored state, all 30 GDN checks,
+route tables, exchange, PP readbacks, token IDs, 78/151 draft
+acceptance and unaltered handoff against control at each layout
+in order 00 01 20 21 (window, pause). Require 40 routing
+waits per macro when enabled, actual polling, no caps, no
+extra timestamps and no markers on the controls. Then measure
+the same controls without readbacks in order 00 01 21 20
+and reverse. Record PP and refill, process CPU and switches,
+and short TG separately. A CPU saving worth pursuing requires
+at least 25 percent less PP process time in both orders with
+wall at most 1 percent longer per pair. Credit speed only
+with lower wall in both directions. Hold any TG penalty for
+separate confirmation in sustained generation. No adoption
+from the short trial. Preserve the inactive timing code for
+attribution on the same image if a change needs localization.
+Stop on structural, device, numerical or protocol failure.
+Build 3600 s, controller 10000 s, outer 10120 s. Retire the
+image when the comparison and any required localization end.

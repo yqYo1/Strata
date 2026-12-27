@@ -17,14 +17,8 @@ from dual_suite import public, row_long, LOCK, ROOT, git, check
 from pp_link import CAPACITY
 from mid_trial import cold, live, turns, ColdProfile
 
-REVISION = "d36ba52bd446aeb11329b51755493f6282d8b335"
-PRODUCTS = {
-    "generate.cpp": [1041383, "9e2d3ca5340b98abbbb3a4967473669241aba4fd701aa0102b0ab61813bba986"],
-    "generate.o": [2434880, "f1880edd205c4c2d362de76a7e3149ba098d7c0f73d0169632203f008dc48b08"],
-    "prefill.cpp": [521548, "f66d715a928847a13b5e8a9541dbae96ca113f145248e8c0f6f05c334d96f004"],
-    "prefill.o": [1455208, "827cd952687aaad5b5b0a97dd3a9a27f2419c2d36e21c4be071d2569613b2b51"],
-    "strata": [167985736, "2176cd23bb97ffc52023012ba0715a41ef5e95148d638a5eebc23caa61520fe2"],
-}
+REVISION = None
+PRODUCTS = None
 
 
 class Window:
@@ -269,6 +263,68 @@ def timeline(_, ids, overlay, *, mode, on):
     return elapsed
 
 
+def waiting(_, ids, overlay, *, mode, on, audit):
+    check(overlay == live.packed.ORIGINAL, "pause model")
+    select = Window(mode)
+    args, child = cold.arguments(CAPACITY, audit)
+    select.activate(args, child)
+    check(
+        not {"STRATA_ROW_ROUTE_PAUSE", "STRATA_ROW_WINDOW_CLOCK", "STRATA_ROW_SPANS"}.intersection(child),
+        "unexpected wait control",
+    )
+    if on:
+        child["STRATA_ROW_ROUTE_PAUSE"] = "1"
+    profile = ColdProfile(live.PROFILE)
+    print("waiting", mode, on, audit, flush=True)
+    widths = (32764,) if mode else (16384, 16380)
+    with live.worker(args, child) as (session, boot):
+        public.boot(boot, profile)
+        target, data, elapsed = cold.cold(session, cold.request(), profile, audit, widths)
+        mid.witness(data, mode)
+        if mode:
+            moved(data, 0)
+        rows = live.numbers(data, rb"^ROWROUTEPAUSE (\d+) (\d+) (\d+) (\d+) (\d+)$")
+        print("pauses", rows, flush=True)
+        check(data.count(b"ROWROUTEPAUSE ") == len(rows) == on * len(widths), "pause coverage")
+        check(b"ROWPPWINDOW " not in data and b"ROWPPCPU " not in data, "unexpected queue clocks")
+        if on:
+            check(
+                [x[0] for x in rows] == [0, 16384][: len(widths)]
+                and all(
+                    k == 40 and e == 0 and n > 0 and 0 < ns < elapsed * 1000 for _, k, e, n, ns in rows
+                ),
+                "route pause timeout or shape",
+            )
+        phases = live.numbers(data, rb"^ROWPROCESS (?:pp|refill|gap|tg) (\d+) (\d+) (\d+) (\d+) (\d+)$")
+        times = elapsed, sum(sum(z[1:3]) for z in phases[:2]), phases[3][0]
+    select.verify()
+    return target if audit else times
+
+
+def pause(run):
+    model = live.packed.ORIGINAL
+    for m in (0, 2):
+        reference = run(model, test=waiting, mode=m, on=0, audit=True)
+        check(run(model, test=waiting, mode=m, on=1, audit=True) == reference, "pause altered state")
+    order = [(0, 0), (0, 1), (2, 1), (2, 0)]
+    times = {p: [] for p in order}
+    for m, on in order + order[::-1]:
+        times[m, on].append(run(model, test=waiting, mode=m, on=on, audit=False))
+    for m in (0, 2):
+        shifts = [
+            tuple(x / y for x, y in zip(a, b, strict=True))
+            for a, b in zip(times[m, 1], times[m, 0], strict=True)
+        ]
+        print(
+            "pause ratios",
+            m,
+            shifts,
+            all(wall <= 1.01 and cpu <= 0.75 for wall, cpu, _ in shifts),
+            all(wall < 1 for wall, _, _ in shifts),
+            flush=True,
+        )
+
+
 def attribute(run):
     measurements = {(m, on): [] for m in (0, 2) for on in (0, 1)}
     seq = [(0, 0), (0, 1), (2, 1), (2, 0)]
@@ -425,9 +481,9 @@ def http(run):
 
 def main():
     stage = os.environ["STRATA_ROW_WIDE_TEST"]
-    check(REVISION and PRODUCTS and stage in ("smoke", "host", "http", "queue"), "wide stage")
+    check(REVISION and PRODUCTS and stage in ("smoke", "host", "http", "queue", "pause"), "wide stage")
     print("stage", stage, flush=True)
-    live.main(dict(smoke=smoke, host=host, http=http, queue=attribute)[stage])
+    live.main(dict(smoke=smoke, host=host, http=http, queue=attribute, pause=pause)[stage])
 
 
 if __name__ == "__main__":

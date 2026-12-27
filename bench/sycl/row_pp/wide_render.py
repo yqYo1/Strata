@@ -96,6 +96,9 @@ def timing(text):
         anchor
         + """
         std::unique_ptr<::row_pp::timeline::Window> pp_queue;
+        ::row_pp::timeline::RoutePause pause_route(row_trial && !probe && !copy_events &&
+            !kv_prefetch && m.cs==cs && L==40 && T_c==2048 && W_mw>=16380 &&
+            m.cs->is_in_order() && m.cs->get_backend()==sycl::backend::ext_oneapi_level_zero);
         const char* clock_mode=std::getenv("STRATA_ROW_WINDOW_CLOCK");
         if (clock_mode) {
             if (std::string(clock_mode)!="1" || !row_trial || probe || copy_events ||
@@ -143,7 +146,7 @@ def timing(text):
         body,
         anchor,
         """                (pp_queue ? pp_queue->thread.end(::row_pp::timeline::download) : void(),
-                 !restore.queues.compute_ready())) {""",
+                 pause_route.before_drain(*m.cs), !restore.queues.compute_ready())) {""",
     )
     insert(
         "            // The routing wait also completed all input copies on cs.",
@@ -160,7 +163,12 @@ def timing(text):
     )
     insert("        if (!restore.queues.sweep_ready()) {", "        " + host("outside"))
     anchor = "        if (row_clock) row_clock->finish();"
-    body = sub(body, anchor, anchor + "\n        if(pp_queue) pp_queue->finish(mw_pos0,W_mw);")
+    body = sub(
+        body,
+        anchor,
+        anchor
+        + "\n        if(pp_queue) pp_queue->finish(mw_pos0,W_mw);\n        pause_route.report(mw_pos0);",
+    )
     return f'#include "{CLOCK}"\n' + head + call + body
 
 

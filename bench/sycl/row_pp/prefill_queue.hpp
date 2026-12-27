@@ -3,10 +3,13 @@
 #include <chrono>
 #include <cstdint>
 #include <cstdio>
+#include <cstdlib>
 #include <memory>
 #include <stdexcept>
+#include <string_view>
 #include <sycl/ext/oneapi/experimental/profiling_tag.hpp>
 #include <sycl/sycl.hpp>
+#include <thread>
 #include <time.h>
 #include <vector>
 
@@ -57,6 +60,52 @@ struct HostClock {
     }
 };
 using Wall = std::chrono::steady_clock;
+
+// The stalled request thread owns none of the copy or compute work
+// while the route download runs. Allow other work on its CPU. Only
+// the normal compute_ready drain can certify the downloaded arrays.
+class RoutePause {
+    bool enabled = false;
+    int calls = 0;
+    int expired = 0;
+    uint64_t polls = 0;
+    uint64_t waiting = 0;
+
+  public:
+    explicit RoutePause(bool supported) {
+        const char *s = std::getenv("STRATA_ROW_ROUTE_PAUSE");
+        if (!s || std::string_view(s) == "0")
+            return;
+        if (std::string_view(s) != "1" || !supported)
+            throw std::runtime_error("route pause shape");
+        enabled = true;
+    }
+    void before_drain(sycl::queue &q) {
+        if (!enabled)
+            return;
+        ++calls;
+        if (expired)
+            return;
+        const auto start = Wall::now();
+        while (!q.ext_oneapi_empty()) {
+            // This is a hint. Give up on ambiguous status or a backend
+            // waiting for an explicit flush. The original wait follows.
+            if (Wall::now() - start >= std::chrono::seconds(1)) {
+                ++expired;
+                break;
+            }
+            ++polls;
+            std::this_thread::sleep_for(std::chrono::microseconds(192));
+        }
+        waiting += std::chrono::duration_cast<std::chrono::nanoseconds>(Wall::now() - start).count();
+    }
+    void report(int64_t offset) const {
+        if (enabled)
+            std::fprintf(stderr, "ROWROUTEPAUSE %lld %d %d %llu %llu\n", static_cast<long long>(offset),
+                         calls, expired, static_cast<unsigned long long>(polls),
+                         static_cast<unsigned long long>(waiting));
+    }
+};
 
 struct Cut {
     sycl::event event;
