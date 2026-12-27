@@ -57984,3 +57984,91 @@ then SHA256 of the full fitted payload on each layer row.
     31 B 508 510 4059.5598 4043.4762 39fd8894c8544ee9b4ca1efc472663bb3072f654bd61cf8e1475d06b553000f3
     31 C 508 508 4059.5598 4038.8171 55e56dd532ec1c3ce4a5646b87f169b6e6926c562e45be393a07dd6b53693e50
     31 D 508 510 4059.5598 4044.8266 e8f0c0041d53d0b66d7c39cae7606e5c699449b1375393926343578949fe09e5
+
+##### Isolate score-layout builds from the qualified PP endpoint
+
+The stalled mask-5 worker above is excluded. No manual reset.
+Its generated paired launch uses one group per query and KV
+head, four ESIMD work items. In the interrupted arm the Q tiles
+consume bytes [0,8192), the score range [8192,16384), four
+16-float peak rows [16384,16640), and four 32-int physical
+row arrays [16640,17152). The highest end offsets equal those
+bounds. Q publication, the peak and row publication and the
+end of PV each have an unconditional barrier. The number of
+128-cell iterations comes from the same query step for all
+four items. Fast and fallback paths do not branch around
+these barriers. The debug bypass was off. The tail gather
+uses offset zero for inactive ID lanes and masks the page
+gather. Valid IDs and a stable KV map remain producer
+requirements. This PP launch is outside graph replay, and
+the graph for the four remaining individual PP rows had
+not been reported. The failing run had no paired audit
+readback and no temporary diagnostic USM buffers.
+
+In the pinned dual prefill.cpp, QsaTrial uses m.cs, and both
+routing downloads end at compute_ready() before expert work
+for each layer. See 7005, 7158 and 8358-60. The
+[SYCL queue contract](https://github.khronos.org/SYCL_Reference/iface/queue.html)
+orders submissions within the in-order queue. The routing
+drain covers the last attention submission, including the
+final real layer 39. This limits what the last stage marker
+tells us. It cannot exclude previous corruption. No interqueue
+order is inferred from in-order alone. Sweep checks in-order
+execution, device memory and source context. The native copy
+list uses explicit immediate submission. Sweep::publish waits
+for command completion before publishing the layer. See
+/usr/include/level_zero/ze_api.h 4189-4222 on the
+[Level Zero synchronization contract](https://oneapi-src.github.io/level-zero-spec/level-zero/latest/core/api.html).
+The preceding reader barrier, host wait on its event,
+future get and five-second native list wait separate
+reuse of the same device slab. Sweep.cpp 325 and 457-468
+consume the last upload before layer 39 and never schedule
+a layer-40 copy. Host slab ownership outlives Sweep, with
+the queue drain before workspace return.
+
+The stage text prints the raw detail. Layer 40 here means
+the additional residual iteration at prefill.cpp 7713,
+7728 and 7871, after the last routing drain. Outstanding
+work can still include the final expert groups, residual,
+sweep_ready and the flag readback. The marker persists
+through the tap callback, before progress is advanced by
+the first chunk callback at generate.cpp 9227 in the
+capacity generator. For the last window it includes the
+DFlash2 update from 30722 for 2042 rows. Mode zero advances
+at most eight at a time, no verifier replay, synchronizing
+before log flush and staging reuse. The tap source survives
+the callback. No confirmed indexing or synchronization
+violation found. The truncated stderr tail lacks the prior
+completion markers. No attribution to a kernel from this
+host marker. Keep all eight new layouts off, including
+the worker with a runtime layout of zero.
+
+Only resume the original paired NVFP4 object in the validated
+capacity image. First run row_pp/paired_check.py on its exact
+dual object, detached from the model, with parameter validation
+and full UR tracing. No interqueue reuse. Exercise 1, 4, 31,
+127, 128, 129, 2048 and 2051 cells with both scattered and
+contiguous selection, permuted pages, signed E2M1, per-block
+scales, zero keys and nonzero queries. Require finite results,
+max absolute error <=0.00002 against the exact uniform mean
+on all 32768 outputs, 64 intact guards, UR kernel and copy
+evidence and no new device or runtime fault. Fixture derived
+here from the owned caller contract. Keep the identity and
+counts only. Temporary component lifetime ends on exit after
+the final build-input check. 60 s device limit, 4 MiB trace
+budget, 3000 s outer.
+
+After the component passes, paired_service.py tests the
+unchanged capacity model twice with parameter validation,
+STRATA_TRACE, DFlash2 prompt timing and readback. Fresh
+process and implicit cache 2 per input. First the existing
+4101 token case, requiring the layer and verify split, copy
+and residency checks, eight outputs, logits and one tap update
+at 2054. Only then test the two-window 32769 input with
+128 outputs and the same exact controls, including all
+30 GDN layers, plus a single tap update at 30722. No score
+layout flags or replacement code. 2400 s plus 120 s outer.
+Stop on any discrepancy, abnormal finish or new fault and
+record the last available completed stages separately.
+This can reopen the original route for independent work,
+without clearing the interrupted score experiment.
