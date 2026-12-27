@@ -55681,3 +55681,26 @@ offsets and delta conservation. Report the raw intervals on
 failure and stop this clock route if the common offset fails.
 No per-replay offset or fitted GPU frequency. An independent
 model validation would still be required.
+
+##### ESIMD stamp rate rejected
+
+At d75d6368ec23ec9bd6a3a59cb2531ae99a821109 the checked component
+was 179088 bytes, SHA256
+da5eb96657cf4ee0c50ef76865f320cbcd708586bff7cb3b1e98f6338f2eca1f.
+Exit 1 during the traced check. The second replay alone disproves
+the constant offset. On the 19200000 Hz Level Zero clock it was
+enclosed in 35130..40719 ticks relative to the first global query.
+ESIMD returned 593923..826214 relative to its own first value.
+The twelve successive ESIMD differences inside that replay were
+
+    5214 9248 46238 3102 8187 45963 3081 8165 45882 3077 8186 45948
+
+These span 232291 ticks in a global bracket of 5589 ticks.
+A fixed epoch shift cannot change duration. Do not convert these
+cycles to GPU time. No clean pass, model probe, kernel fault,
+reset or retained executable. Close both graph clock probes and
+retire native_stamps from the active tree. Use existing in-order
+profiling intervals for PP. For TG prefer matched dispatch and
+work counters plus independent component timing until a qualified
+clock is available. The external Level Zero path with no call
+inside a SYCL graph callback remains independent.
