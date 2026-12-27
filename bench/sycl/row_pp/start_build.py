@@ -15,12 +15,14 @@ from pp_link import ROOT, BASE, BUILD, check, sources, env, manifest, digest, co
 import dual_unit as unit
 import verified_generator
 import value_build
+import value_mirror
 from run import LOCK
 
 GEN = pp_link.public.build.GEN
 VERIFY = pp_link.CORE / "verify.cpp"
 FILES = value_build.FILES + tuple(
-    str(Path(p).resolve().relative_to(ROOT)) for p in (__file__, verified_generator.__file__)
+    str(Path(p).resolve().relative_to(ROOT))
+    for p in (__file__, verified_generator.__file__, value_mirror.__file__)
 )
 BEFORE_READY = r"""        if (const char* policy = std::getenv("STRATA_ROW_CAPTURE_START")) {
             if (!row_full_context || o.spec != 8 || o.spec_split ||
@@ -105,7 +107,7 @@ def validate():
             BEFORE_READY,
         ),
         VERIFY: verifier(contents[VERIFY]),
-        pp_link.QSA: value_build.render(),
+        pp_link.QSA: value_mirror.render(),
     }
 
 
@@ -131,7 +133,7 @@ def build():
         args = shlex.split(line)
         flags[path] = args[: args.index("-MD")] + ["-iquote", path.parent]
     environment = env()
-    work = Path(tempfile.mkdtemp(prefix="strata-row-start-"))
+    work = Path(tempfile.mkdtemp(prefix="strata-row-mirror-"))
     print(sys.argv[1], work, flush=True)
     link[link.index("-o") + 1] = work / "strata"
     hashes = {}

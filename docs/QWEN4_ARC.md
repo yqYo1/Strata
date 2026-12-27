@@ -59839,3 +59839,48 @@ is correct. Keep both negative results. No clean time measurements
 eligible from this run. The reference for the next compile is
 the committed generated source recipe, no use of the current
 objects after verifying their inputs and hashes.
+
+The 430cbaa152 follow-up confirmed no active use and retrieved
+the build and controller sources from the original Git commits.
+Compared all regenerated inputs and all seven products above, then
+retired the 173747620-byte /tmp/strata-row-start-153mf207.
+Keep the capacity and dual dependencies through the next check.
+
+##### Separate transfer, output reuse and arithmetic
+
+Recompile the three units with value_mirror.py adding an observer
+only to the on-device PP comparison. Verify that generate.cpp and
+verify.cpp still have the hashes above. Keep both PP kernel bodies
+unchanged. Queue order and numerical settings stay fixed.
+
+In light mode keep the original D2H pair and poison between
+launches. Record only FP32 words 0, 524287 and 524288 after
+the original comparisons. On any difference snapshot the second
+device result to mapped host memory and repeat both kernels in
+reverse order, each after poisoning. The first device result is
+no longer available in this mode. Compare the historical first words
+3ec812b6, 3f832ccd, be2c3cb2 and be94497c to other calls without assuming that
+a match alone establishes a stale read.
+
+Strong mode poisons the output before every launch, including
+the first, and adds one device array, mapped output and status
+arrays. Compare the usual D2H and a SYCL kernel which stores each
+output directly into mapped host memory. After A then B on the
+same inputs, launch B then A again. Compare all four copies on
+the host. Also compare all three later results to the first on
+device, then check each flag against the corresponding host
+bit comparison. Require finite, completely matching values and
+the edge words to agree between processes for each case. This
+changes timing and allocation. Absence of recurrence here cannot
+by itself establish a fix or distinguish transfer and compute.
+
+Two 4101-input strong trials (lazy then early), followed by
+32769 light early and lazy, then strong lazy, early, early, lazy.
+Independent launches, previous admission, request, hash, clock,
+placement, queue and early/on-demand capture checks. On a
+disagreement finish only the local comparison on the current
+immutable inputs, record counts, runs, first and last positions
+and flag failures, then stop. Stop on faults and missed controls.
+No timing or adoption. Use 10800 s alarm plus 120 s outer.
+Retire the comparison after localization and checked identity,
+subject to the result. Retain existing unopened provenance holds.
