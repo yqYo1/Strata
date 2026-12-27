@@ -55659,3 +55659,25 @@ guard and coverage checks. Warm 0 and 1 once each. Use blocks
 under-8-us/mark screen for all three blocks. Retain individual
 times with the decision. A clock with an unexplained timebase
 or replay failure cannot support model attribution.
+
+##### Clock domain check
+
+At 8176190ab67a3c45ecd499e3d3a4e29352deb27f the ESIMD marker
+compiled (179040 bytes, 43f1995e7069642c624315fed182f3ffc8ccd0c1c35e740d8a995f78a43a9694).
+The traced subset produced distinct domains. Global ticks
+28595981836433 to 28595981876408 enclosed a first ESIMD value
+of 5175445. Exit 1. No clean launch, kernel reset or fault.
+This rejects using the raw device stamp as the Level Zero clock.
+
+Check exactly one additional hypothesis, a different origin at
+the same rate. Keep the 8176190ab6 fixture, in-order USM, replay
+counts, tracing, process limits and ordering and overhead screens.
+Within each process normalize each clock at its first reading in
+the first stamped replay. Require a single constant shift that
+places every first-to-last device range inside the corresponding
+Level Zero bounds, including across replays. Reject ambiguous
+wrap, reversal or empty intersection. Verify all within-replay
+offsets and delta conservation. Report the raw intervals on
+failure and stop this clock route if the common offset fails.
+No per-replay offset or fitted GPU frequency. An independent
+model validation would still be required.

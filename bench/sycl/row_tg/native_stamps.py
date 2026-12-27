@@ -48,6 +48,8 @@ def analyze(raw, trace=False):
     schedule = [1] if trace else [0, 1] + [(i + k) % 2 for k in range(3) for i in (0, 1, 1, 0)]
     samples = [s.split() for s in raw.splitlines() if s.startswith("sample ")]
     check(len(samples) == len(schedule), "count")
+    fits = [s for s in raw.splitlines() if s.startswith("fit ")]
+    check(len(fits) == (2 if trace else 56), "fit coverage")
     means = [[], []]
     for seq, (sample, arm) in enumerate(zip(samples, schedule, strict=True), -1 if trace else -2):
         check(list(map(int, sample[1:3])) == [seq, arm], "order")
@@ -62,6 +64,7 @@ def analyze(raw, trace=False):
             check(
                 0 < small < mid < large
                 and abs(work - small - mid - large) <= 0.005
+                and abs(begin - end - work) < 0.005
                 and work <= wall * 1.01 + 5,
                 "duration and ordering",
             )
@@ -139,7 +142,7 @@ def main():
         data = execute([p, "trace"], temp, traced, 30)
         print("trace", len(data), data.count("urCommandBuffer"), flush=True)
         print(
-            *[s for s in data.splitlines() if s.startswith(("counter ", "sample ", "ticks "))],
+            *[s for s in data.splitlines() if s.startswith(("counter ", "sample ", "fit "))],
             sep="\n",
             flush=True,
         )
@@ -153,7 +156,7 @@ def main():
         seal()
         check(identity == (p.stat().st_size, digest(p)), "post-trace")
         raw = execute([p], temp, e, 120)
-        print(raw, end="", flush=True)
+        print(*[s for s in raw.splitlines() if s.startswith(("counter ", "sample "))], sep="\n", flush=True)
         check(identity == (p.stat().st_size, digest(p)), "post-run")
         seal()
         report = command(["journalctl", "-k", "--quiet", "--since", f"@{start}", "--no-pager"], temp, e, 30)

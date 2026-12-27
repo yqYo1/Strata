@@ -106,6 +106,9 @@ void probe(bool trace) {
 
     std::array<uint64_t, nodes + 1> history{};
     bool previous = false;
+    uint64_t origin = 0, base_tick = 0;
+    int64_t low = 0, high = 0;
+    bool calibrated = true;
     auto measure = [&](int seq, int mode) {
         auto &path = *paths.at(mode);
         for (int i = 0; i < n; ++i)
@@ -138,40 +141,59 @@ void probe(bool trace) {
                      "native coverage or overwrite");
             if (!mode)
                 continue;
-            const uint64_t extent = clock.ticks(start, stop);
-            uint64_t last = read[stride] & clock.mask;
-            // Check offsets from one epoch as well as adjacent gaps.
-            // Summing wrapped deltas alone can hide a 64-bit reversal.
+            const auto first = read[stride] & clock.mask;
+            const auto final = read[(nodes + 1) * stride] & clock.mask;
+            if (!previous) {
+                origin = start;
+                base_tick = first;
+            }
+            auto global_begin = clock.ticks(origin, start);
+            auto global_end = clock.ticks(origin, stop);
+            auto local_begin = clock.ticks(base_tick, first);
+            auto local_end = clock.ticks(base_tick, final);
+            std::printf("fit %d %d %llu %llu %llu %llu %llu %llu", seq, pass,
+                        (unsigned long long)clock.frequency, (unsigned long long)first,
+                        (unsigned long long)global_begin, (unsigned long long)global_end,
+                        (unsigned long long)local_begin, (unsigned long long)local_end);
+            for (int j = 1; j <= nodes; ++j)
+                std::printf(" %llu",
+                            (unsigned long long)clock.ticks(read[j * stride], read[(j + 1) * stride]));
+            std::puts("");
+            std::fflush(stdout);
+            must(global_begin < global_end && global_end < clock.mask / 2 && local_begin < local_end &&
+                     local_end < clock.mask / 2,
+                 "non-monotone replay or ambiguous wrap");
+            const auto lb = int64_t(global_begin) - int64_t(local_begin);
+            const auto ub = int64_t(global_end) - int64_t(local_end);
+            if (!previous) {
+                low = lb;
+                high = ub;
+            }
+            low = std::max(low, lb);
+            high = std::min(high, ub);
+            if (low > high)
+                calibrated = false;
+            uint64_t total = 0;
             for (int j = 0; j <= nodes; ++j) {
                 auto tick = read[(j + 1) * stride] & clock.mask;
-                auto relative = clock.ticks(start, tick);
-                if (!j && pass == 0 && trace)
-                    std::fprintf(stderr, "ticks start=%llu first=%llu stop=%llu\n",
-                                 (unsigned long long)start, (unsigned long long)tick,
-                                 (unsigned long long)stop);
-                must(relative > 0 && relative <= extent &&
-                         (!j || relative > clock.ticks(start, read[j * stride] & clock.mask)),
-                     "unordered stamp outside clock interval");
+                const auto relative = clock.ticks(first, tick);
+                must(relative <= local_end - local_begin &&
+                         (!j || relative > clock.ticks(first, read[j * stride])),
+                     "unordered stamp in replay");
                 if (previous)
                     must(history[j] != tick, "stale replay");
                 history[j] = tick;
+                if (j) {
+                    auto delta = clock.ticks(read[j * stride], tick);
+                    total += delta;
+                    costs[(j - 1) % bins] += clock.us(read[j * stride], tick);
+                }
             }
             previous = true;
-            uint64_t total = clock.ticks(start, last);
-            before += clock.us(start, last);
-            for (int j = 0; j < nodes; ++j) {
-                auto next = read[(j + 2) * stride] & clock.mask;
-                auto delta = clock.ticks(last, next);
-                must(delta > 0 && delta <= clock.ticks(start, stop), "reversed or unresolved marker");
-                total += delta;
-                double us = clock.us(last, next);
-                costs[j % bins] += us;
-                inside += us;
-                last = next;
-            }
-            total += clock.ticks(last, stop);
-            after += clock.us(last, stop);
-            must(total == clock.ticks(start, stop), "counter bounds");
+            must(total == local_end - local_begin, "counter bounds");
+            before += clock.us(start, stop);
+            inside += clock.us(first, final);
+            after += clock.us(start, stop) - clock.us(first, final);
         }
         q.memcpy(out.data(), x, n * sizeof(uint32_t)).wait_and_throw();
         for (int pass = 0; pass < count; pass++)
@@ -186,6 +208,7 @@ void probe(bool trace) {
     if (trace) {
         measure(-1, 1);
         q.wait_and_throw();
+        must(calibrated, "no common epoch");
         return;
     }
     for (int mode = 0; mode < 2; ++mode)
@@ -195,6 +218,7 @@ void probe(bool trace) {
         for (int i : {0, 1, 1, 0})
             measure(seq++, (rotate + i) % 2);
     q.wait_and_throw();
+    must(calibrated, "no common epoch");
 }
 } // namespace
 int main(int argc, char **argv) try {
