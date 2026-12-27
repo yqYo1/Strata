@@ -1888,7 +1888,7 @@ class StrataEngine:
             elif line.startswith("ERR"):
                 self._ctl_erred = True                   # #1059: the engine refused it and is idle: no DONE follows
                 self._raise_if_fatal_gpu(line)
-                raise ValueError(line[4:].strip())
+                raise ValueError(self._err_message(line[4:]))
             if line.startswith("DONE") and self._ctl_mode == "solo":
                 self._ctl_result = ("done", None)
                 return
@@ -1933,6 +1933,17 @@ class StrataEngine:
             self.last = {**self.last, "finish": f[3],
                          "decode_ms": admission_ms + float(f[4]) if admission_ms is not None else None,
                          "generated": int(f[2]) if f[2].isdigit() else None}
+
+    @staticmethod
+    def _err_message(text: str) -> str:
+        """Translate a recoverable context allocation failure for API clients."""
+        text = text.strip()
+        code, _, detail = text.partition(" ")
+        if code != "context_memory":
+            return text
+        message = ("Not enough GPU or system memory to grow the context cache for this request. "
+                   "Start a shorter conversation or lower --ctx.")
+        return f"{message} ({detail.strip()})" if detail else message
 
     def _raise_if_fatal_gpu(self, line: str) -> None:
         """#4350: the engine's ERR line "fatal GPU error: ..." means it is ending (its GPU context is gone).  The request in flight fails
@@ -2877,7 +2888,7 @@ class StrataEngine:
                     done = True
                     self._raise_if_fatal_gpu(line)
                     self._swallow_trailing_done(lines_q)  # an engine that ended the request on ERR may still print its DONE
-                    raise ValueError(line[4:].strip())
+                    raise ValueError(self._err_message(line[4:]))
         finally:
             if not done:                                  # the consumer stopped early: stop the engine, drain to DONE
                 if self.can_stop:
