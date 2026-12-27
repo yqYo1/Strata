@@ -106,7 +106,14 @@ def witnesses(_, ids, overlay, *, mode):
     with live.worker(args, child) as (session, boot):
         public.boot(boot, profile)
         size = loaded(boot, mode, True)
-        check(b"ROWDRAFTCAP " not in boot and b"ROWDRAFTNEXT " not in boot, "capture before request")
+        caps = live.numbers(boot, rb"^ROWDRAFTCAP (\d+) (\d+)$")
+        check(
+            caps == [(n, mode) for n in range(1, 9)]
+            and boot.count(b"ROWDRAFTCAP ") == 8
+            and b"ROWDRAFTNEXT " not in boot,
+            ("startup captures", caps),
+        )
+        print("draft graphs ready", caps, flush=True)
         result, data, _ = cold.cold(session, wire, profile, True, (16384, 16380))
         check(
             hashlib.sha256(result[1]).hexdigest()
@@ -115,11 +122,9 @@ def witnesses(_, ids, overlay, *, mode):
         )
         windows = result[-1][0]
         expected = [w[4] for w in windows[:-1]]
-        caps = live.numbers(data, rb"^ROWDRAFTCAP (\d+) (\d+)$")
         check(
-            len(caps) == data.count(b"ROWDRAFTCAP ")
-            and caps == [(n, mode) for n in dict.fromkeys(expected)],
-            ("capture", caps),
+            b"ROWDRAFTCAP " not in data and all((n, mode) in caps for n in expected),
+            "draft must replay its startup graph",
         )
         raw = re.findall(rb"^ROWDRAFTNEXT ([0-9 ]+)$", data, re.M)
         check(len(raw) == len(expected) == 49 and len(raw) == data.count(b"ROWDRAFTNEXT "), "draft count")

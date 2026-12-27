@@ -58233,3 +58233,25 @@ Only /tmp/strata-row-dgx-yqdya15e for this trial.
     dflash2.cpp 58166 f9c15c978051f41f2811ffe558064ec393abd68baf425a091b62579212fa9a05
     dflash2.o 372040 fb27209e7d7aaa8300925ed827a2c7abe67b7e72d4774eaf249f0cdbc598ed92
     strata 168061720 8620d4e662fd514c3e9e1ad568bea7c331241091b7e766beb087de45a26b0db4
+
+##### Eager draft capture at service start
+
+Controller 236783da1b468a6fd4f1fe0def5c2833b60d419c stopped
+on the mode zero boot check. Worker admitted 2018 slots
+with 1200 MiB free. Transfer loop 151.16082 ms, zero selected
+or proof matrices, 222647296 bytes. Observed one capture each
+in ascending order 1 through 8 (20 ms), no draft results.
+No request or timings used, process closed, no kernel fault.
+The test assumed the fallback in draft() instead of the actual
+startup call. In this worker bind_prepare_decode calls prepare,
+which loops over every length at dflash2.cpp 555 before service.
+The verifier has its own capture policy.
+
+Repeat the original four-arm diagnostic from zero, validating
+exactly eight ordered graphs at startup for the selected mode,
+no draft results before the request and no later recapture.
+Verify that every replay index matches the preceding committed
+count and has a startup graph. All remaining comparison and
+rate gates and the original time limits apply unchanged. Only
+the harness and this plan change. Recheck all build inputs
+and the exact same image at each launch.
