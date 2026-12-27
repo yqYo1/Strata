@@ -55473,3 +55473,77 @@ order. Parse the sole decimal field directly and keep the same
 16 through 40 bounds and all other criteria. Keep the five
 products for this rerun. A separate poll at the end of the final
 layer before the first callback remains outside this proof.
+
+##### PP window size with a preserved periodic checkpoint
+
+Run f7de5ca3be680ac773dfacccf6cdce787aea5d05 with the binary from
+4801bd0421a9a6237a23345af2947c4f550e6182. Exit 0. Original
+row-v1 and the full-context serial settings above. Twelve
+independent cold processes. Every branch, audit, cancellation,
+loan and clock check completed. The five routing hashes and
+the 128-token control with 78/151 draft matches are the same as
+the full-room QK comparison. The per-layer capture and ordinary
+fork at 16384, the wider capture, and its post-STOP copy all
+match the first-run digest above. The independent short suffix
+and all resumed suffixes agree. STOP observations follow.
+
+    cancel 17 [(1511, 1511)]
+    post-publication stop 1
+
+Mode 0 and 1 submit 18027282432 expert bytes twice,
+keep 894 slots and return 1124. Mode 2 submits 18554550272
+once, keeps 507 slots and returns 1511. This is a reduction
+of 17500014592 requested bytes before accounting for the extra
+refill. The respective loan capacities are 2137481216 and
+2876516352 bytes. Actual PCIe counters were not sampled.
+
+Mode followed by PP, final refill, gap and TG in wall/usermode/
+system microseconds and voluntary/involuntary switch counts.
+Then clock read cost ns and PP tokens/s on 32769 including
+refill. Placement, checkpoint dumps and copy checks on the
+first three rows add host and device overhead. The six rows
+after the break exclude those audits. The TG interval only
+checks a short handoff and is not sustained generation evidence.
+
+    0 35113669/22330536/12763379/533/116596 4/2/1/0/0 82/51/33/0/0 3056054/17894665/80996/494/2161 15378 933.226
+    1 35568398/18784223/16786193/506/1079034 5/3/3/0/0 89/50/40/0/0 3034518/17681913/73590/497/2319 16340 921.295
+    2 25961227/14425548/11577405/437/1332640 5/3/2/0/0 90/51/39/0/0 3210198/18481029/104012/541/2542 14496 1262.228
+
+    0 18158231/15809356/2044184/518/92793 2/2/1/0/0 87/4631/0/0/0 2981738/17398100/90795/535/1850 14478 1804.636
+    1 18182765/12081451/6193443/530/1102302 2/1/1/0/0 90/55/35/0/0 3000837/17586055/69745/505/2029 14698 1802.201
+    2 17249856/11136565/6159272/440/1325937 3/2/1/0/0 95/58/38/0/0 2921281/17091821/85108/515/1748 17483 1899.668
+    2 17267288/11146911/6170426/421/1323311 2/2/0/0/0 90/91/0/0/0 3003690/17647964/43132/532/2108 15057 1897.750
+    1 17949484/12004133/5960794/517/1068655 3/2/1/0/0 91/56/36/0/0 2956952/17183944/97490/509/2057 16130 1825.623
+    0 17841578/15762970/2109722/523/93375 3/2/1/0/0 97/5095/0/0/0 2930591/17100356/76879/481/2027 21932 1836.665
+
+Observed PP differences in microseconds, forward then reverse.
+
+    1-0 24534 107906
+    2-1 -932908 -682197
+    2-0 -908374 -574291
+
+The two independent cold summary rates have medians 1820.650,
+1813.912 and 1898.709 tok/s. Median elapsed seconds are
+17.999907, 18.066127 and 17.2585745. These observations use the
+thinking opener in row_int/observe.py, the 128-output diagnostic
+in pp_cold.py and original NVFP4 KV20480 serial settings. Mode 2
+passes both PP screens. Mode 1 alone adds time in each direction.
+The longer window saves only 0.57 to 0.91 seconds over 0 despite
+17.50 GB less requested traffic. The 1M policy still needs
+4.15 seconds less at this length to exceed 2500 tok/s.
+
+All six uninstrumented-kernel PP intervals consume about one
+process core. The process reports about 93k involuntary context
+switches for 0, 1.07 to 1.10 million for 1 and 1.32 to 1.33
+million for 2. System CPU rises from 2.0 to over 5.9 seconds
+when the per-layer capture is active. Isolate host storage and
+queue waits before attributing that change or drawing conclusions
+about bandwidth. Final refill is already in the PP clock here.
+
+Keep the midpoint render and controller as the reference for
+dynamic fit, a STOP after drain before publication, queue
+attribution and paired long HTTP runs. Retire the five temporary
+build products after Git recipe and binary comparison. Keep the
+capacity control and its 17 dual inputs. Deeper admission, first
+progress, long TG, agent workloads, full context on a combined
+worker and the short-PP discrepancy remain open. No route change.
