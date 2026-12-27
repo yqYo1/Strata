@@ -59805,3 +59805,37 @@ same-width bytes belong to a previous call. Classify results
 before any speed run. Retain the failed worker only for this
 unmodified replay and as a source and object reference for the
 diagnostic link.
+
+##### Same image replication of the PP stop
+
+Controller 2bf706f20729a961850919b21e11245998dc4408 exited 1.
+No new kernel journal fault. All four processes admitted 2018
+slots with 1227 MiB free. Kept 894, 1124 borrowed, first-window
+741 spans with peak 19 and 211767296 extra bytes.
+
+Early, lazy, lazy passed 160 calls each, matching baseline on
+128 IDs, 78 of 151 proposals, active state, GDN, routing,
+exchange and placement. No timings for speed. Capture and
+process diagnostic samples in that order
+
+    phases [(51094243, 24281345, 26724225, 374, 401208), (4, 3, 2, 0, 0), (84, 44, 40, 0, 0), (3465798, 20337694, 146977, 108, 2102)]
+    capture 1 317348295 [(1, 41891458, 34607040), (2, 54318274, 42041842), (3, 52361315, 34266827), (4, 50172709, 32990635), (5, 49456820, 36221624), (6, 32080283, 24020187), (7, 19370384, 15678983), (8, 17519745, 12914979), (0, 820967, 730443)]
+    phases [(51273110, 24571921, 26616806, 488, 396731), (5, 2, 2, 0, 0), (83, 45, 39, 0, 0), (3672336, 21355224, 137031, 556, 2296)]
+    capture 0 30 [(4, 21479970, 15045395), (0, 3854123, 1660421), (1, 17577336, 101012341), (5, 15453743, 87102183), (3, 13788354, 79379199), (8, 15891649, 43477363), (7, 13031699, 74378491), (2, 15853457, 86291559), (6, 25862900, 83430798)]
+    phases [(51237187, 24457158, 26710615, 509, 391776), (4, 2, 2, 0, 0), (95, 5105, 0, 0, 0), (3647810, 21011735, 137658, 551, 2363)]
+    capture 0 20 [(4, 18127177, 15589745), (0, 823572, 636204), (1, 17767068, 97542400), (5, 13986124, 80322181), (3, 21424790, 84884970), (8, 15622056, 28029884), (7, 13438111, 75141371), (2, 36699563, 87171925), (6, 18137707, 84280836)]
+
+Fourth (early) finalized widths 1..8 in 159596725 ns.
+43 calls agreed before a stop on call 44, sixth QSA layer
+(layer 23), fourth chunk at offset 6144 of the first window.
+
+    ROWVALUE_DIFF 524288 0 -0x1.587964p-3 -0x1.2892f8p-2 0x1.48e9cfp+3
+
+The same changed count and first index recurred at a different
+chunk in the same layer. Across the two long-input proof runs,
+three on-demand processes passed and one of three early processes
+passed. The failures predate any TG window. Unknown which output
+is correct. Keep both negative results. No clean time measurements
+eligible from this run. The reference for the next compile is
+the committed generated source recipe, no use of the current
+objects after verifying their inputs and hashes.
