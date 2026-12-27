@@ -59330,3 +59330,61 @@ remain unchanged.
 After the second locked comparison removed all five products and
 the private worker directory. Restored the earlier suffix harness
 and retired the one-off seam sources at the revisions above.
+
+#### Compare 32-cell packing for the paired NVFP4 PP value multiply
+
+The 32K serial G25 measurement above put 5.463 to 5.469 s in
+prompt attention with two adjacent layouts. The kernel uses one
+work-item per 64 V dimensions and 8 live heads. Across each 32-cell
+step its four V strips use the same probabilities with different
+scales. The legacy LV2 pack writes eight bytes at stride 32 per
+cell per level per strip, 256 strided groups before compiler
+optimization. Try a single register transpose of the probabilities,
+then compute the maximum and two INT8 levels for a whole 32-cell
+head at once, 64 contiguous groups. This is one V pack replacement.
+The 32-cell max and split use that same orientation. Its reduction
+is a max over finite nonnegative values. No change to the order of
+FP additions, the factorization of the scale, nearest-even, DPAS,
+or the output. Potential gains depend on the compiler's handling of
+subgroup widths, region moves and live GRFs. Byte traffic external
+to the vector registers does not decrease. The measured wall saving
+has an upper bound of the whole attention interval and may be zero.
+
+Use the exact original paired row-v1 attention source, the existing
+8-head QK, 16-KiB SLM allocation, scores, pitches, work-group shape,
+barriers, global loads and arena. No score experiment or graph.
+By construction the four local items see the same step count, and
+the new branch is compile-time uniform. Temporary register indices
+are bounded by 63 within an 8x8 block, 31 per head, 255 per DPAS
+input. The queue is in order and retains USM through all uses.
+Only the PP value pack changes. Keep decode and all production
+selectors untouched. No XeStrata inputs.
+
+Use value_compare.py with the exact compiler, dependency checks,
+source construction and capacity base of paired_check. Link one
+test executable for variants 1 and 5 of this private entrypoint,
+using the generated kernel object ahead of the archive. Record
+generated and compiled products then verify them on each launch.
+Check source provenance, driver settings and the kernel journal.
+Stop for faults, any error or dispatch discrepancy. Bounds are
+900 s per compile/link command, 120 s per child with 8 MiB trace
+and 8 KiB stdout limits, and 4080 s for the controller. The link
+has no use outside this comparison.
+
+Start with parameter validation and UR tracing. Test both paths on
+the two independent integer LV2 oracles, including guards. Compare
+all output bits against reference, reset to NaN with end guards for
+each batch, require finite nondegenerate values, and include the
+37-query repeated / unaligned / zero-scale fixture and both 2048
+shapes. A clean comparison is conditional on all checks and no
+device issue. Four new processes abba with opposite shape and arm
+order in b. Within each shape warm 01 once, then 01101001 in a
+and the complement in b. Use 3 queued dispatches plus a wait per
+sample and divide the host wall and process CPU times by 3.
+Reset/readback and checks outside. Require each batch >=10 ms
+and >=1000 times the maximum empty clock pair of 101 probes.
+Report causal 1..2048 and full 2048..2051 with 32K scattered
+pages separately. Overall qualification for a later model test
+requires a lower median in at least three processes and a median
+ratio below one on both shapes plus all correctness checks.
+No model speed credit from this component.
