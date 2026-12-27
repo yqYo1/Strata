@@ -58040,3 +58040,193 @@ Retire the one-off service controller. Resume independent TG
 tests on the capacity image with the dual link objects. Keep
 the G25 archive for both and the existing provenance holds
 for the next source review.
+
+#### Serial DFlash2 MLP load and graph experiment
+
+Follow the successful activation-preserving component at
+0a1329fe7c2596756e0f9c9638a2d853c92d5253. At 50 to 1000
+drafts the isolated gain of about 80 to 154 microseconds
+per draft predicts only 4 to 154 ms if fully exposed. The
+TG interval also includes graph creation and other services.
+A faster DPAS loop alone cannot answer the service question.
+
+Use row_tg/draft_build.py to replace just the G25 dflash2.cpp
+object in the capacity comparator. No class, configuration,
+transport, caches, checkpoints, verifier or PP kernels change.
+Preserve the original compile settings including precise math.
+Select the 0 legacy, 1 Gate and Up, 2 Down and 3 combined
+variants only at launch. The new MLP weights replace the same
+bytes when first loaded, using the existing upload scratch.
+No extra persistent copy. No conversion at TG. Only the TG
+8-row drafter block uses those projections. Check dimensions,
+tensor count (81), payload (222647296 bytes) and offsets. Bind generated source and object to
+the exact manifest and record device, build and controller.
+Use the fork's G25, own paired component and new local load
+kernel only. No external source.
+
+Stage compare. Run draft_trial.py on the original row-v1
+1M-capacity worker with Q4_0 weights and A8 inputs as in
+the paired component, fixed pack, DFlash2 seven offers before truncation,
+serial budget 3 and empty automatic prompt cache 2. Use
+the same 32769-input 128-token diagnostic in fresh processes
+in order 0,1,2,3. In addition to the two PP sweeps,
+readbacks, state, 2040 route lines, IDs, exchange history
+and acceptance checks, independently form the new tile bytes
+on host, invert the signed codes back to original K order,
+and verify every selected device projection after load.
+Require 49 draft calls, exactly one graph per distinct
+previous committed length, all seven IDs and their probability
+bits per call identical across arms, and the same pack size.
+Report the tensor transfer loop time separately, including
+proof overhead. No speed decision.
+
+Stage rates only after compare passes. Use the same capacity,
+placement and common policy for the two long HTTP workloads,
+new process and fresh implicit prompt cache 2 every time.
+Keep zero total cap, 262144 thought and 131072 answer,
+enforce existing target hashes, acceptance, width and CPU
+checks. No readback, probability or graph observers.
+Masks 0,1,3,2 starting with summary then Japanese, alternate
+task order by mask, then reverse all eight requests. Compare
+TG wall, PP wall, TTFT and process CPU separately. Require
+both independent ordering wins over control for each task
+for any width-independent follow-up, and the combined arm
+must also beat both constituents. Keep mixed signs unresolved.
+Check any PP loss separately. These runs alone cannot qualify
+a route or a new quantization. Build limit 3600 s, per stage
+13200 s plus 120 s outer. Stop on first failed guard and
+preserve diagnostics. Retire the trial when comparisons close.
+
+##### Serial draft comparison image
+
+Use STRATA_ROW_DGX and STRATA_ROW_DGX_TEST=compare, then
+rates only on success, in the pinned serial environment with
+all archive, dependency and manifest checks. Build output was
+abridged by the terminal. The header and complete final product
+list were retained and independently rehashed. Do not infer
+spill or warning counts from the compiler transcript. Keep
+this build only through the two stages.
+
+Source da8d533ebf130037921c3efd157949af8a9ce9e2. Build exit 0.
+Only /tmp/strata-row-dgx-yqdya15e for this trial.
+
+    dflash2.cpp 58166 f9c15c978051f41f2811ffe558064ec393abd68baf425a091b62579212fa9a05
+    dflash2.o 372040 fb27209e7d7aaa8300925ed827a2c7abe67b7e72d4774eaf249f0cdbc598ed92
+    strata 168061720 8620d4e662fd514c3e9e1ad568bea7c331241091b7e766beb087de45a26b0db4
+
+##### Eager draft capture at service start
+
+Controller 236783da1b468a6fd4f1fe0def5c2833b60d419c stopped
+on the mode zero boot check. Worker admitted 2018 slots
+with 1200 MiB free. Transfer loop 151.16082 ms, zero selected
+or proof matrices, 222647296 bytes. Observed one capture each
+in ascending order 1 through 8 (20 ms), no draft results.
+No request or timings used, process closed, no kernel fault.
+The test assumed the fallback in draft() instead of the actual
+startup call. In this worker bind_prepare_decode calls prepare,
+which loops over every length at dflash2.cpp 555 before service.
+The verifier has its own capture policy.
+
+Repeat the original four-arm diagnostic from zero, validating
+exactly eight ordered graphs at startup for the selected mode,
+no draft results before the request and no later recapture.
+Verify that every replay index matches the preceding committed
+count and has a startup graph. All remaining comparison and
+rate gates and the original time limits apply unchanged. Only
+the harness and this plan change. Recheck all build inputs
+and the exact same image at each launch.
+
+##### Serial TG MLP projection results
+
+Controller dce67b473a3bb126069324bef078c18c62bfcee0.
+Same da8d533ebf13 build, 8620d4e662fd514c image. Both
+stages completed. The original row-v1 1M worker kept
+2018 expert slots (1984 budget), DFlash2 Q4_0 and 222647296
+draft bytes at every setting. In mask order 0/1/2/3, free
+MiB 1202/1204/1205/1206, 0/10/5/15 selected and verified
+weight matrices. Observed upload loop ms including proof
+180.461566/439.88535/305.368013/571.368466.
+
+All eight graphs captured at startup in each proof process.
+All 49 replays matched on committed width, all 343 proposed
+IDs and FP32 probability bits. The four transcripts share SHA256
+9ca64a5d52e718f2df5d05259fc7ebe1d5736845fe532afe560d1a6a3f207282.
+Each matched the 128-token reference, 78/151 accepts, 2040
+routing records, 192 planned swaps with 180 crossing layers,
+30 GDN hashes, state, PP and exchange replay. This covers
+the tested sequence, including a new request with no prior reuse.
+
+Independent HTTP runs in order, capacity 1048576, fresh automatic
+cache 2, 32769 read, no reuse. Summary S generated 2075 including
+60 reasoning tokens, accepted 1170/1917. Japanese J generated 2246
+including 608 reasoning tokens, accepted 1224/2002. Output hashes
+match row_long. All used the public zero total limit and separate
+262144 and 131072 budgets. Two PP sweeps of 16384 and 16381 rows,
+subchunk 2048, 1124 slots borrowed, 36054564864 requested bytes.
+A mode number refers to weights in the drafter only.
+
+    case freeMiB upload_ms PP_ms TG_ms PP_tps TG_tps TTFT_s client_s PP_cpu_s TG_cpu_s TG_cores invol_TG other
+    S0 1240 156.461 17878.4 35068.3 1832.88 59.17 17.966214 52.994126 17.844072 208.614926 5.949 24212 2.350
+    J0 1240 158.008 17920.7 36704.0 1828.56 61.19 18.011738 54.674779 17.899585 218.227481 5.946 25243 2.235
+    J1 1242 152.005 17936.9 36474.4 1826.90 61.58 18.024734 54.457552 18.008389 216.720600 5.942 26191 2.234
+    S1 1245 163.635 17831.8 35430.5 1837.67 58.57 17.919818 53.308607 17.933277 208.692643 5.890 27306 2.335
+    S3 1252 161.671 17880.5 35447.8 1832.67 58.54 17.965679 53.371718 17.831396 208.764945 5.889 26760 2.414
+    J3 1257 164.606 17909.9 41241.8 1829.66 54.46 17.996193 59.198515 17.816974 223.975958 5.431 36122 2.541
+    J2 1259 157.772 17799.2 37329.7 1841.04 60.17 17.889875 55.178270 17.837517 219.766500 5.887 30759 2.352
+    S2 1260 161.229 17811.8 35504.3 1839.74 58.44 17.891990 53.362771 17.754299 208.254423 5.866 27931 2.354
+    S2 1261 166.156 17911.6 35991.1 1829.48 57.65 17.999852 53.947621 17.941201 209.717058 5.827 26376 2.385
+    J2 1261 171.933 17812.0 36430.5 1839.71 61.65 17.937217 54.326663 17.793823 216.541318 5.944 27042 2.208
+    J3 1261 165.652 17902.9 36568.3 1830.37 61.42 17.992657 54.518962 17.865561 217.118887 5.937 27341 2.275
+    S3 1261 165.041 17930.9 35216.1 1827.52 58.92 18.016501 53.193386 17.824978 208.799223 5.929 26016 2.375
+    S1 1261 170.390 17838.3 34807.1 1837.00 59.61 17.927533 52.691347 17.910196 206.619413 5.936 24996 2.331
+    J1 1261 164.867 17868.0 36353.2 1833.95 61.78 17.948854 54.266991 17.888306 216.073601 5.944 26866 2.277
+    J0 1261 166.264 17738.2 36729.4 1847.37 61.15 17.822659 54.514435 17.711341 218.275712 5.943 27672 2.241
+    S0 1261 165.228 17853.4 35154.8 1835.45 59.02 17.939133 53.051481 17.841544 208.792083 5.939 25242 2.310
+
+Process CPU seconds include waits. Other is system busy ticks
+less the engine ticks, divided by tick rate and client seconds,
+an approximate number of concurrent cores across both phases.
+The engine counter boundaries bracket the native phase.
+
+    candidate - reference TG ms, first / reverse
+    summary 1-0 362.2 -347.7
+    summary 2-0 436.0 836.3
+    summary 3-0 379.5 61.3
+    summary 3-1 17.3 409.0
+    summary 3-2 -56.5 -775.0
+    ja 1-0 -229.6 -376.2
+    ja 2-0 625.7 -298.9
+    ja 3-0 4537.8 -161.1
+    ja 3-1 4767.4 215.1
+    ja 3-2 3912.1 137.8
+
+Gate and Up shortened Japanese by 0.63% and 1.02%.
+The two summary comparisons have opposite signs. Down was
+slower twice on summary. Combined lost twice to Gate and Up
+on both texts. No arm met both orderings on both tasks.
+Retain the baseline TG implementation. No PP choice changed.
+The largest J3 loss coincided with 5.431 TG cores instead of
+5.946 and 36122 involuntary switches instead of 25243.
+The opposite ordering did not reproduce that drop. Keep the
+sample. The observations cannot isolate scheduler, device or
+kernel costs. The first two texts alone do not qualify a
+server setting. No new journal engine fault observed.
+
+The uninstrumented upload loop was a one-time startup cost.
+The isolated matrix speedup is too small to infer savings on
+the entire request from these service measurements. The next
+TG candidates are independent. Determine whether reducing
+the bytes of the 540344320-byte shared output matrix passes
+the full model quality controls. Measure the return on an
+extra verification row using actual completed windows. The
+MLP trial image has no remaining consumer after source and
+recipe verification. Preserve the paired projection arithmetic
+test for the next drafter comparison.
+
+Retired /tmp/strata-row-dgx-yqdya15e (three files,
+168491926 bytes) after f3ca8be45e, with no other users.
+Compared rendered source, recipe inputs, object and executable
+against the original pushed identities under the measurement
+lock. Rechecked the capacity worker and 17 dual inputs.
+The temporary loader, linker and controller are recoverable
+at dce67b473a. No adopter or speed qualification.
