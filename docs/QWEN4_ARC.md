@@ -58108,3 +58108,55 @@ of an independent integer nearest-even division and FP64 mean,
 all finite and all 128 guards intact. No change to any device
 code or model gate. The original two-step service test is
 eligible only after both arms pass.
+
+##### Original NVFP4 component and serial service checks
+
+Both controllers in b4961038129f5d1ee5323066ef8c42b14dcedb92
+returned zero. The component was 4600968 bytes, SHA256
+8bcd87eac891b6a4fee46f99c16f7e763424b40868272439ff87a9b7055f80cc.
+Test object af39f0057220336d98ea9ebb45bc543716785d770c32bf0a23c658bd40def8c6.
+The original paired object still matched 6cadb195012e.
+UR trace 44374 bytes, four kernel and 40 copy mentions,
+with parameter validation, finite outputs and all guards intact.
+
+    V scales   values guards   max vs mean      n   predicted max   max vs integer LV2
+    constant    32768     64   2.49954962e-08  31   0               2.49954962e-08
+    varying     32768     64   4.64916229e-05   4   4.6500093e-05   1.17797610e-07
+
+This confirms the expected PV rounding mechanism on the
+fixture. It does not explain a device reset. Keep paired_check
+as the independent integer PV regression control for the
+next PP value-path comparison. Hold all score-layout variants
+out of the active tree. Recover their source only at 0217131f78
+and the failed comparator at 44afb9a179. The pinned audit
+ended, with all three build files rechecked against Git,
+manifest and owner under lock before deletion. No live
+dependency remains on that worker.
+
+The serial worker was the unchanged 167962520-byte capacity
+image 1b9bb2cd251d41731369be09141e23f9b8622101439170d15916f29030a998bb
+with the original row-v1 and 1M capacity, DFlash2 prompt
+timer, UR validation, automatic cache 2 fresh each request.
+2018 slots. Timing with readback is diagnostic only. Numbers
+below are wall/process microseconds.
+
+    input  freeMiB kept refill   PP                  refill gap    TG                tap start rows ms
+     4101     1265 1185    833   119353324/39286726  4/4    24/25  282616/1536876        2054 2042 210.9
+    32769     1195  894   1124    35220760/35064407  7/6    89/89 3033014/17776977      30722 2042 193.1
+
+The first case passed the split 4096 + 4, slot and copy
+checks and generated 8 tokens in widths 1, 5, 6, 3 with
+0, 0, 2, 2 accepted. Raw 14899200-byte logits digest
+542df38aac2f47dd62fd384d938e415fe736757e2366203e5bb1823cb846c7ab.
+The longer case completed both readbacks, 128 fixed tokens,
+78/151 accepted, 192 swaps (180 across layers), 12 residency
+tables and the 30-layer GDN digest 7b331d2a4e20. The six
+state values and five full hashes of windows, 2040 routes,
+victims, swaps and policy match the wide admission control
+above. One tap update in each case at the expected position.
+No new device fault in the kernel journal. Both processes
+and both lock holders exited. No new model throughput claim.
+Retire the one-off service controller. Resume independent TG
+tests on the capacity image with the dual link objects. Keep
+the G25 archive for both and the existing provenance holds
+for the next source review.
