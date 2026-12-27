@@ -59665,3 +59665,78 @@ Retired the checked /tmp/strata-row-value-model-woco5sdc (169071126 B).
 Preserve dual and the public capacity worker for the verifier
 comparison. Keep value_compare as the component control for the
 next PP packing test. No change to the prior source holds.
+
+#### Isolate verification preparation from PP value packing and TG service
+
+Cold vs retry TG differs by seconds in the repeated HTTP turns.
+The first Japanese layout comparison changed even on a four-read
+retry which had no value kernel call. First-use verifier preparation
+and the host demand of cache misses are candidates, not proven
+bottlenecks. Use the existing serial 1M generator, exact tested PP
+unit and G25 verifier. One new switch solely for this comparison.
+Before READY ask the verifier to finalize its eight existing graphs
+or leave preparation on demand. The commit graph remains on demand.
+Do not run a warm inference or copy synthetic history. The order
+of user requests, cache state, weights, capture inputs and phase
+math must stay unchanged. This graph policy affects both phases.
+No claim of optimal sharing follows from the current dispatcher.
+
+Recompile only generate.cpp, verify.cpp and the PP attention
+translation unit in start_build.py. Unchanged class definitions.
+Same source and flags for the 32-cell PP code in both arms.
+No score-layout specialization. No mutation after service launch.
+Follow the pinned dual recipe, capacity generator, command and link
+order. No additional compute queues or device allocations in the
+change. Reject an unrecognized launch. Recheck all three rendered
+units, the retained inputs and the committed manifest at each
+launch. Retain the new comparison only through the serial proof,
+phase attribution and any immediate verified service checks.
+
+First run value_proof with native parameter validation and both
+value kernels on identical inputs, lazy then early in separate
+processes at 4101 then 32769 input. Require the prior request,
+state, layer, occupancy, swap, tap and bitwise value checks
+where applicable. Compare the short diagnostic logits, long
+routing and states across preparation orders. For early graph
+capture require widths 1..8 in order before READY. For lazy
+require no startup verifier capture and first width four in
+native proof, three in HTTP. Require the commit graph after
+startup and no repeated captures. Stop on admission, source,
+device, clock or numeric failure. Alarm 5400 s plus 120 outer.
+
+Diagnostic HTTP, row-v1 NVFP4 1M, W=16384, TC=2048, cache 2,
+2018 slots, DFlash2, GDN2, QSA5, BCS2, exchange on automatic,
+no PCIe expert staging. Same public caps, two passes per worker,
+32769 real input then repeat, separate history per worker. Fresh
+processes in order 01322310, bits 1=oriented PP, 2=early capture.
+Run Japanese first. Run the identical summary test if startup
+capture is a material contributor or a candidate for adoption.
+Use the same prior HTTP, pressure and accounting checks, including
+160 calls on the cold request and zero on repeat. Require unchanged
+outputs, reused counts and acceptance per task. 10000 s per task
+plus 120 outer. Retain per-worker startup (after configuration to
+admission, including local setup), graph wall and process CPU ns,
+PP, TTFT, TG, involuntary switches and system load. Collect existing
+decode totals for both requests. Capture times include graph setup
+and queue waits, not first graph execution. Report overlapping
+host/PLE and service clocks separately. Do not sum the PLE stage
+and service time. Check timed coverage against TG window counts,
+rounding and clock residuals. No subtraction of observed outliers.
+
+Compare factors separately and jointly in matched order. Attribute
+a material cold TG contribution to on-demand preparation only if
+its measured TG wall accounts for at least a quarter of the positive
+cold minus retry gap in both lazy aggregates. Compare effective
+wall including the early preparation. Only pursue early preparation
+for speed if both repeats have lower cold TG for both PP modes,
+lower aggregate also after charging startup preparation, with no
+higher aggregate retry TG, cold PP or median TTFT in either mode.
+Even that needs clean confirmation. If it fails leave startup alone.
+Keep the existing PP decision distinct. If cold vs warm host demand
+or wait changes account for more of the gap, follow their actual
+service costs. This attribution cannot clear the prior TG hold or
+replace clean timing, 1M and coding qualification.
+The serial API helper also allows an explicit verified coding
+entrypoint with these two fixed policy choices. It checks that all
+other arguments and child settings stay unchanged. No new coding
+run or adoption is implied by that interface.
