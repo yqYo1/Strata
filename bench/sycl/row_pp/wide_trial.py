@@ -17,13 +17,13 @@ from dual_suite import public, row_long, LOCK, ROOT, git, check
 from pp_link import CAPACITY
 from mid_trial import cold, live, turns, ColdProfile
 
-REVISION = "6dd8c7069fa9525722c74ce094d88ed6529cee74"
+REVISION = "a7df6c67d28dc1a4e23141eb8827de33a2212063"
 PRODUCTS = {
     "generate.cpp": [1041383, "9e2d3ca5340b98abbbb3a4967473669241aba4fd701aa0102b0ab61813bba986"],
-    "generate.o": [2434880, "c02dbfe56b2406bf03ea73d0508b016d8e13aa0681eee295316520e308c2bf5c"],
-    "prefill.cpp": [522522, "edbc39c88557e46b95fe7a11ee9ce142174498581f9c4a7f015196ce88d4d0c7"],
-    "prefill.o": [1453896, "f0c7415142b6ac1a658fabeb5793ba5430e95bfe17bd648f83e1785c0e81bf8d"],
-    "strata": [167985456, "939d5ee1cecf106fab24cfb74025a350ccd1fbb4a5f7fd952d0ff97e4a1582bf"],
+    "generate.o": [2434880, "ce1960e35708dd4e78634c2f20ac1f81ac534ec679c2b406c818e6681c121519"],
+    "prefill.cpp": [521880, "bc9476ec5874f7aeb172f7e3b142d42e7e9fb50c15f7ef10b2420f3a26f2e950"],
+    "prefill.o": [1457160, "660001637f1252738d7eb6c0b370105ee156075a46f3c0369001fa27a8df4980"],
+    "strata": [167985800, "7acae7f18c17f9db53a067cf1b7e384ae5cb0208defbc2b0c8f02fbf9bd89f1f"],
 }
 
 
@@ -171,53 +171,28 @@ def trial(_, ids, overlay, *, task, mode):
     return result
 
 
-TAGS = "rest x ple norm down up inject mix_tap gd_in conv recurrence gd_out qkv stage append index scores selection attention project router shared residual routes upload_wait experts".split()
+TAGS = "rest recurrence attention routes upload_wait experts".split()
+CPU_PARTS = "outside download wait grouping begin dispatch drain".split()
 
 
 def check_clocks(data, widths, elapsed):
     lines = re.findall(rb"^ROWPPWINDOW (.*)$", data, re.M)
+    cpu_lines = re.findall(rb"^ROWPPCPU (.*)$", data, re.M)
+    check(len(cpu_lines) == len(widths), "CPU report coverage")
     check(len(lines) == len(widths), "window clocks")
     cursor = 0
     region = {tag: 0 for tag in TAGS}
     span = 0
-    for line, width in zip(lines, widths, strict=True):
+    for line, host_line, width in zip(lines, cpu_lines, widths, strict=True):
         o, n, done, cal, duration, host, *terms = line.split()
         start, count, events, controls, total, wall = map(int, (o, n, done, cal, duration, host))
         check((start, count) == (cursor, width), "window position")
         cursor += width
         tc = (width + 2047) // 2048
         q = 10 * tc
-        h = 80 * tc
-        g = 30 * tc
-        f = 40 * tc
-        expected = [
-            81 * tc + 41,
-            41 * tc,
-            tc,
-            h,
-            h,
-            h,
-            h,
-            h,
-            g,
-            g,
-            g,
-            g,
-            q,
-            q,
-            q,
-            q,
-            8 * q,
-            8 * q,
-            q,
-            q,
-            f,
-            f,
-            f,
-            40,
-            40,
-            40,
-        ]
+        g = 30 * (tc // 8)
+        check(tc in (8, 16), "sampling period")
+        expected = [41 + g + q, g, q, 40, 40, 40]
         pairs = [tuple(map(int, gap.split(b"/"))) for gap in terms]
         check(
             len(pairs) == len(TAGS) and [k for k, _ in pairs] == expected and events == 33 + sum(expected),
@@ -248,6 +223,24 @@ def check_clocks(data, widths, elapsed):
             flush=True,
         )
         print("device intervals ns", *[d for _, d in pairs], flush=True)
+        origin, probe, *stats = host_line.split()
+        costs = [tuple(map(int, term.split(b"/"))) for term in stats]
+        check(
+            int(origin) == start
+            and int(probe) > 0
+            and [calls for calls, _, _ in costs] == [41, 40, 40, 40, 40, 40, 1]
+            and all(0 < cpu <= wall_ns + 1000000 for _, wall_ns, cpu in costs),
+            ("host coverage", host_line),
+        )
+        elapsed_host = sum(t for _, t, _ in costs)
+        print(
+            "host intervals",
+            int(origin),
+            int(probe),
+            wall - elapsed_host,
+            *(v.decode() for v in stats),
+            flush=True,
+        )
     check(not widths or span <= elapsed * 1000 + 2000000, "wall bracket")
     if widths:
         print("sweep wall ms", span / 1e6, "outside ms", elapsed / 1000 - span / 1e6, flush=True)
@@ -274,6 +267,68 @@ def timeline(_, ids, overlay, *, mode, on):
         check_clocks(data, widths if on else (), elapsed)
     select.verify()
     return elapsed
+
+
+def waiting(_, ids, overlay, *, mode, on, audit):
+    check(overlay == live.packed.ORIGINAL, "pause model")
+    select = Window(mode)
+    args, child = cold.arguments(CAPACITY, audit)
+    select.activate(args, child)
+    check(
+        not {"STRATA_ROW_ROUTE_PAUSE", "STRATA_ROW_WINDOW_CLOCK", "STRATA_ROW_SPANS"}.intersection(child),
+        "unexpected wait control",
+    )
+    if on:
+        child["STRATA_ROW_ROUTE_PAUSE"] = "1"
+    profile = ColdProfile(live.PROFILE)
+    print("waiting", mode, on, audit, flush=True)
+    widths = (32764,) if mode else (16384, 16380)
+    with live.worker(args, child) as (session, boot):
+        public.boot(boot, profile)
+        target, data, elapsed = cold.cold(session, cold.request(), profile, audit, widths)
+        mid.witness(data, mode)
+        if mode:
+            moved(data, 0)
+        rows = live.numbers(data, rb"^ROWROUTEPAUSE (\d+) (\d+) (\d+) (\d+) (\d+)$")
+        print("pauses", rows, flush=True)
+        check(data.count(b"ROWROUTEPAUSE ") == len(rows) == on * len(widths), "pause coverage")
+        check(b"ROWPPWINDOW " not in data and b"ROWPPCPU " not in data, "unexpected queue clocks")
+        if on:
+            check(
+                [x[0] for x in rows] == [0, 16384][: len(widths)]
+                and all(
+                    k == 40 and e == 0 and n > 0 and 0 < ns < elapsed * 1000 for _, k, e, n, ns in rows
+                ),
+                "route pause timeout or shape",
+            )
+        phases = live.numbers(data, rb"^ROWPROCESS (?:pp|refill|gap|tg) (\d+) (\d+) (\d+) (\d+) (\d+)$")
+        times = elapsed, sum(sum(z[1:3]) for z in phases[:2]), phases[3][0]
+    select.verify()
+    return target if audit else times
+
+
+def pause(run):
+    model = live.packed.ORIGINAL
+    for m in (0, 2):
+        reference = run(model, test=waiting, mode=m, on=0, audit=True)
+        check(run(model, test=waiting, mode=m, on=1, audit=True) == reference, "pause altered state")
+    order = [(0, 0), (0, 1), (2, 1), (2, 0)]
+    times = {p: [] for p in order}
+    for m, on in order + order[::-1]:
+        times[m, on].append(run(model, test=waiting, mode=m, on=on, audit=False))
+    for m in (0, 2):
+        shifts = [
+            tuple(x / y for x, y in zip(a, b, strict=True))
+            for a, b in zip(times[m, 1], times[m, 0], strict=True)
+        ]
+        print(
+            "pause ratios",
+            m,
+            shifts,
+            all(wall <= 1.01 and cpu <= 0.75 for wall, cpu, _ in shifts),
+            all(wall < 1 for wall, _, _ in shifts),
+            flush=True,
+        )
 
 
 def attribute(run):
@@ -432,9 +487,9 @@ def http(run):
 
 def main():
     stage = os.environ["STRATA_ROW_WIDE_TEST"]
-    check(REVISION and PRODUCTS and stage in ("smoke", "host", "http", "queue"), "wide stage")
+    check(REVISION and PRODUCTS and stage in ("smoke", "host", "http", "queue", "pause"), "wide stage")
     print("stage", stage, flush=True)
-    live.main(dict(smoke=smoke, host=host, http=http, queue=attribute)[stage])
+    live.main(dict(smoke=smoke, host=host, http=http, queue=attribute, pause=pause)[stage])
 
 
 if __name__ == "__main__":

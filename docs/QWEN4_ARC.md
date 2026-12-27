@@ -57034,3 +57034,1009 @@ tree, including its 128-only diagnostic, with the source at
 at de7dc0e955. No model route selection. G25 and the
 capacity worker still serve the next comparisons. Both
 older build recovery holds remain open.
+
+##### Low-density PP timestamps for the handoff
+
+The previous 32K control lost seconds with 15922 or 16116
+queue events. Keep the same inputs, settings and unchanged
+control. Replace that diagnostic only, using the current
+wide_build and wide_trial controllers. The 6dd8c7069f source and
+7c36024264 timings remain the original dense experiment.
+Rebuild both PP and generate as before.
+
+Keep every QSA attention interval, plus one GDN recurrence
+per eight subchunks on each GDN layer, shifted by the GDN
+ordinal. This covers all eight residues across layers, but
+the actual GDN sample is not an estimate for the full run.
+Use the same in-order profiling tags for the end of the dense
+work, beginning of the PP expert path, available weights and
+end of expert work. Record the last tail independently in
+the remaining category. Total tags including 32 controls are
+414 per short macro, 634 per fitted macro. No extra waits.
+
+Use raw monotonic and current host thread clocks, with
+seven disjoint bins in the same brackets. Include ordinary
+dense submission, intervening work and the last layer in
+outside. Record the two route downloads up to the compute
+wait separately from that wait. Split the host preparation,
+begin (including the pending layer upload), group submission
+and drain. The 4096 call control is outside the regions.
+Host work includes CPU in runtime calls. Additional threads
+including upload and PLE are covered only by process clocks.
+Keep totals separate from queue intervals. This is not a
+measurement of hardware saturation or PCIe counters.
+
+Retain the 8-process queue order, counters, minimum 512 MiB
+free, 78/151 and exact 128-ID checks, drift and all prior
+paired timing rejection criteria. Additionally require 242
+ordered host intervals per macro, CPU at most 1 ms above wall
+per bin, host probe average times 242 under 1% of the macro,
+and the host interval sum within 1 ms of the steady wall.
+Preserve failures. Do not credit speed nor extrapolate a
+sampled GDN total. Stop on first execution, input, coverage,
+device or output failure. Keep the 10000 s controller limit
+and 120 s outer margin. Review and retire after attribution.
+
+##### Sparse PP clock image
+
+Run only the queue stage of wide_trial.py with this image.
+Preserve the same validation and order as the preceding sparse
+plan. Keep capacity and the 17 dual inputs intact. Retire
+the image after the queue comparison.
+
+Source d36ba52bd446aeb11329b51755493f6282d8b335. Build exit 0.
+Only /tmp/strata-row-wide-4g_ye37q for this trial.
+
+    generate.cpp 1041383 9e2d3ca5340b98abbbb3a4967473669241aba4fd701aa0102b0ab61813bba986
+    generate.o 2434880 f1880edd205c4c2d362de76a7e3149ba098d7c0f73d0169632203f008dc48b08
+    prefill.cpp 521548 f66d715a928847a13b5e8a9541dbae96ca113f145248e8c0f6f05c334d96f004
+    prefill.o 1455208 827cd952687aaad5b5b0a97dd3a9a27f2419c2d36e21c4be071d2569613b2b51
+    strata 167985736 2176cd23bb97ffc52023012ba0715a41ef5e95148d638a5eebc23caa61520fe2
+
+##### Sparse queue and host timing
+
+Queue stage exit 0. Same worker and input. Original per-process clocks
+by PP, refill, gap, TG as above. Wide flag, observer, free MiB, then
+wall/user/system and switches. For instrumented rows each macro line
+has offset, rows, markers, 32-control ns, device span ns, host span ns.
+The next line gives ns in this order.
+
+    rest recurrence attention routes upload_wait experts
+
+    0 0 1261 17771956/15873591/1978236/404/93318 3/2/1/0/0 96/58/37/0/0 3018020/17790909/18461/543/1766
+
+    0 1 1261 17968937/15893319/1991112/2180/114285 2/1/1/0/0 91/5057/0/0/0 2843223/16805154/4439/489/1729
+    macro 0 16384 414 1182865 8253725625 8258166206
+    3782884836 49993331 2605805838 90355213 118774893 1605911514
+    host 0 2846323 58003 41/1087977314/942330531 40/3213872/3060842 40/6635418437/6559026986 40/24980808/23749827 40/90934319/89014530 40/377789750/355073449 1/37793703/35462949
+    macro 16384 16380 414 1237136 8700173281 8703764059
+    3952741051 49571659 2863193172 118279689 116732969 1599654741
+    host 16384 2395955 58128 41/1032440702/878612749 40/3429423/3105407 40/7157433808/7057619867 40/23993348/23634244 40/87890636/86924074 40/360463911/336969977 1/38054103/36547240
+
+    2 1 1261 17341925/10052824/7245701/1709/1938591 2/1/1/0/0 86/45/41/0/0 2965952/17346122/170/553/2243
+    macro 0 32764 634 4235573 16240676146 16246834442
+    7441211253 93027192 5466496662 158060620 161135627 2920744792
+    host 0 2316466 97090 41/9599175597/6764846730 40/3434459/3159906 40/5674096113/5565621353 40/37606348/37265655 40/106504060/104682408 40/760068955/720724398 1/65851820/64976830
+
+    2 0 1261 17211167/10984342/6295217/337/1349944 3/1/1/0/0 87/47/40/0/0 2949140/17190377/14678/512/2224
+
+    2 0 1261 17252401/11159130/6138652/330/1322973 3/1/1/0/0 87/48/40/0/0 3171128/18119929/22933/539/2206
+
+    2 1 1261 17372492/10164286/7177908/1708/1944526 2/2/1/0/0 88/46/42/0/0 2902941/17107816/13669/504/1780
+    macro 0 32764 634 1339166 16262313073 16265589252
+    7455659637 94131146 5463400107 167966820 159720312 2921435051
+    host 0 2373624 72785 41/9634503806/6785277672 40/3501596/3253082 40/5663251967/5548603216 40/37098288/36163949 40/103933894/102054053 40/758766944/720308722 1/64459972/63603789
+
+    0 1 1261 17962516/15844151/2069020/2037/114706 3/2/1/0/0 109/67/44/0/0 2922881/17227456/21495/500/1883
+    macro 0 16384 414 1182344 8263078906 8265738309
+    3787566199 50874530 2603510838 87395724 122242503 1611489112
+    host 0 2355270 35974 41/1075082416/935052826 40/4296904/4072196 40/6627125962/6547922966 40/25327883/24879633 40/92459937/89935555 40/408109751/386668280 1/33299482/32604565
+    macro 16384 16380 414 860729 8675513750 8680624082
+    3935145834 50386459 2863242498 113403961 115819736 1597515262
+    host 16384 2627442 34923 41/1033832461/887162989 40/3469518/3100127 40/7154205736/7055580733 40/23257848/22779701 40/87574280/86456468 40/341602018/322892881 1/36647298/34590157
+
+    0 0 1261 17805092/15922567/1930894/411/96807 3/2/1/0/0 93/4864/0/0/0 2920662/17111035/17459/497/2017
+
+    PP observer shifts 0 [0.01108375278155882, 0.00884151418456347]
+    PP observer shifts 2 [0.007597217388475075, 0.006960769061517436]
+
+Controller dd398085840546fd98ffad713908437b6ed26833 on
+the d36ba52bd4 worker. Host lines give origin, 4096-clock
+control ns, host accounting residual ns, then calls/wall ns/
+CPU ns for outside, download, wait, grouping, begin, dispatch,
+drain. Recurrence is sampled. The device rest interval includes
+the unsampled work. No summation across CPU and device clocks.
+
+The earlier observer failed. This one meets the original
+criteria narrowly. Paired mean shifts +0.99626 and +0.72790
+percent, aggregate +0.99616 and +0.72786 percent for windows
+16K and fitted. Largest single shift +1.109 percent. Maximum
+control projections 0.490 percent device and 0.00204 percent
+host. Largest per-window wall gap 6.159 ms and host residual
+97090 ns. All 128 IDs and 78/151 held. No target decision.
+
+In two-window PP the 80 route drains consumed 13.617 and
+13.603 request CPU seconds over about 13.79 and 13.78 elapsed
+seconds. The 40 fitted waits took 5.566 and 5.549 CPU seconds,
+while the outside host bucket increased to 6.765 and 6.785.
+These waits overlap prior GPU work. The roughly eight CPU
+seconds moved from the wait bucket cannot be counted as a
+similar wall saving. Test a bounded wait hint separately for
+host CPU cost. The GPU attention interval remained 5.463 to
+5.469 s across the layouts. Prioritize the independent score
+and row reuse comparison there. Fitted expert time fell by
+285 and 288 ms, the rest bucket by 294 and 267 ms, and the
+outside-macro wall cost rose by 88 and 91 ms. Requested bytes
+and wall intervals do not establish DRAM saturation.
+
+No use for the sparse worker after the locked source and
+identity comparison. Preserve its clock code as the observer
+for the PP wait trial. Capacity, dual inputs and the earlier
+fallback holds remain.
+
+The locked retirement check completed for 4g_ye37q and
+reconfirmed the 17 dual inputs and capacity worker.
+
+##### PP routing wait and request CPU consumption
+
+The terminal compute_ready drain must run unconditionally
+after both successful downloads. Retain its wait and error
+handling. In the alternate arm use the in-order queue's
+ext_oneapi_empty hint with 192 us sleep intervals immediately
+before the drain. No data are consumed based on the hint.
+If a poll reaches one second, give up polling for the macro,
+complete the ordinary wait and reject the trial. No worker
+count, callback, device math, PP exchange or TG change. Test
+the existing two-window and fitted layouts separately.
+No mid-request environment changes.
+
+Run the wide_trial pause stage only, automatic cache 2 and
+original 32769 input, 128 output diagnostic. Use independent
+processes. Require the cold stored state, all 30 GDN checks,
+route tables, exchange, PP readbacks, token IDs, 78/151 draft
+acceptance and unaltered handoff against control at each layout
+in order 00 01 20 21 (window, pause). Require 40 routing
+waits per macro when enabled, actual polling, no caps, no
+extra timestamps and no markers on the controls. Then measure
+the same controls without readbacks in order 00 01 21 20
+and reverse. Record PP and refill, process CPU and switches,
+and short TG separately. A CPU saving worth pursuing requires
+at least 25 percent less PP process time in both orders with
+wall at most 1 percent longer per pair. Credit speed only
+with lower wall in both directions. Hold any TG penalty for
+separate confirmation in sustained generation. No adoption
+from the short trial. Preserve the inactive timing code for
+attribution on the same image if a change needs localization.
+Stop on structural, device, numerical or protocol failure.
+Build 3600 s, controller 10000 s, outer 10120 s. Retire the
+image when the comparison and any required localization end.
+
+##### PP route pause worker
+
+Restrict this build to the pause stage above. Use the two
+separate controls as written. The 17 dual inputs, public
+capacity worker and G25 reference stay intact.
+
+Source a7df6c67d28dc1a4e23141eb8827de33a2212063. Build exit 0.
+Only /tmp/strata-row-wide-ng9pzz9s for this trial.
+
+    generate.cpp 1041383 9e2d3ca5340b98abbbb3a4967473669241aba4fd701aa0102b0ab61813bba986
+    generate.o 2434880 ce1960e35708dd4e78634c2f20ac1f81ac534ec679c2b406c818e6681c121519
+    prefill.cpp 521880 bc9476ec5874f7aeb172f7e3b142d42e7e9fb50c15f7ef10b2420f3a26f2e950
+    prefill.o 1457160 660001637f1252738d7eb6c0b370105ee156075a46f3c0369001fa27a8df4980
+    strata 167985800 7acae7f18c17f9db53a067cf1b7e384ae5cb0208defbc2b0c8f02fbf9bd89f1f
+
+##### PP pause result on the original row overlay
+
+Worker a7df6c67d28dc1a4e23141eb8827de33a2212063, run
+a841271f1b20bea30050f4bca6e7c3fc25dcbb2f, exit 0. No watchdog
+or device errors. All four diagnostics had the same state,
+including GDN 7b331d2a4e20, swap checks 192/180, exact routes
+8ef1301730 89f0b046d7 e2e84e3539 edf4bef1c3 7d2c33f0d4
+and the 128 IDs with acceptance 78/151. Routing drains covered
+all 40 layers per window with zero poll timeouts. The first
+audit was unusually long. Keep every diagnostic outside speed
+evidence. Clean admission 2018 slots with 1227 MiB free.
+Two-window placement kept 894 and refilled 1124, with
+18027282432 B sent per window. Fitted kept 507 and refilled
+1511, with 18554550272 B sent. Same PP and TG controls per
+layout except for the pause. See the preceding plan for order.
+
+    windows pause kind freeMiB / PP refill gap TG in us (wall user system voluntary involuntary) / sleep count and loop ns by window
+    2 0 audit 1261 / 127311797 24367684 26481518 275382 117037 / 6 3 3 0 0 / 89 44 46 0 0 / 3087366 18058527 4456 520 1979 / -
+    2 1 audit 1227 / 35031892 14441232 14218486 52613 196043 / 5 3 2 0 0 / 120 67 54 0 0 / 3035294 17797587 69775 498 2019 / 25198 6614165105 / 26875 7080335125
+    1 0 audit 1227 / 25823201 14268768 11605038 409 1365956 / 4 2 2 0 0 / 83 48 36 0 0 / 3039748 17766444 96538 517 1893 / -
+    1 1 audit 1227 / 25856983 8885506 11581545 21085 1362468 / 4 2 2 0 0 / 82 44 39 0 0 / 2956763 17167729 104322 524 1943 / 20673 5584058977
+    2 0 clean 1227 / 17832330 15892618 2028228 515 93618 / 3 2 1 0 0 / 116 79 37 0 0 / 3009629 17695603 81510 515 2020 / -
+    2 1 clean 1227 / 17964107 7948399 3599393 52423 169858 / 2 1 1 0 0 / 84 52 33 0 0 / 3020238 17592729 102635 516 1867 / 25287 6650205905 / 26681 7051439320
+    1 1 clean 1227 / 17247615 5556009 6320897 20785 1330749 / 2 1 1 0 0 / 82 46 37 0 0 / 2931028 17151041 91033 474 1997 / 20372 5616078071
+    1 0 clean 1227 / 17234062 11149426 6186051 410 1349119 / 2 2 0 0 0 / 89 54 36 0 0 / 2925706 17161748 84327 503 1848 / -
+    1 0 clean 1227 / 17270363 11094809 6203774 415 1351423 / 3 2 1 0 0 / 82 49 33 0 0 / 2980823 17550462 69121 534 1877 / -
+    1 1 clean 1227 / 17301515 5474972 6306772 20929 1315999 / 3 2 2 0 0 / 88 49 40 0 0 / 2913730 17095242 68242 507 1922 / 20521 5608288909
+    2 1 clean 1227 / 17837235 7929731 3596874 52487 171235 / 3 2 1 0 0 / 91 55 36 0 0 / 2969209 17485945 95960 516 1915 / 25400 6665424538 / 26627 7080541851
+    2 0 clean 1227 / 17767254 15704736 2072286 480 93940 / 6 4328 683 0 0 / 110 75 35 0 0 / 3007674 17551864 78268 527 1971 / -
+
+Both layouts passed the CPU screen. Process time over PP and
+refill fell 35.56 and 35.18 percent in two windows, and 31.49
+and 31.89 percent fitted. Wall rose 0.739 and 0.394 percent
+in two windows and 0.079 and 0.180 percent fitted. Neither
+passed speed. TG ratios 1.0035 and 0.9872, then 1.0018 and
+0.9775, describe short diagnostics only. The hint frees CPU
+time with substantial residual polling cost and more voluntary
+switches. Defer a service option pending a lower-overhead
+way of waiting, sustained TG and multi-request tests. No
+default change or need for further attribution on this image.
+Retire the pause image after the locked input and artifact
+comparison. Keep the capacity worker and its dependencies.
+
+#### Paired NVFP4 PP score storage and selection reuse
+
+Investigate work done four times per QSA group in prefill.
+The G25 paired NVFP4 kernel still reserves 16 scores per
+cell although only eight are consumed. The earlier INT8
+path already has an option to compact and reduce. Its
+timing does not qualify NVFP4. Reuse the owned G25 source
+in score_build.py. TG, QK products, KV format, host placement,
+selection, scores on live heads and FP32 sum order stay fixed.
+
+Screen three independent flags, plus all combinations. Each
+work-group handles one query and one KV head and iterates over
+up to 17 steps of 128 cells. At 32764 layer-major rows over
+ten layers and two KV heads, the following are upper bounds
+on requested work, with no inference about DRAM utilization.
+
+* 1 computes a masked maximum per work item during QK. Use
+  the existing barrier before the four-item reduction. Maximum
+  traversal goes from 128 rows to 32 plus four maxima per item.
+  At full pitch this reduces SLM reads for this operation from
+  at most 340 to 10.63 GiB while adding up to 2.66 GiB writes.
+* 2 stores only the eight live head scores. Score writes drop
+  from at most 85 to 42.5 GiB. Without flag 1 keep the original
+  128-row maximum order, with 32-byte row stride and four fewer
+  KiB of SLM. Change both fast and irregular PV consumers.
+* 4 carries the four physical row lists across the same barrier.
+  Each step can skip 16 reconstructions of 32 rows. Includes
+  reuse of the fallback choices, and up to 5.32 GiB writes
+  and 21.25 GiB reads in SLM. The original barrier after PV
+  fences the next reuse. No additional barrier. SLM per group
+  ranges from 12288 to 17152 B. Occupancy may change.
+
+Use score_trial.py on the frozen 32769-ID G25 public diagnostic
+as in pp_cold.py. Automatic cache 2 and placement, NVFP4,
+two PP windows and 128 output IDs. Audit 0..7 in fresh workers.
+Require the expected two windows, all 160 dispatches, matched
+state including 30 GDN checks, placement, routes, IDs and 78/151
+acceptance. After poisoning, each alternate must reproduce
+all 32764 x 10 x 16 x 256 FP32 outputs of an independent launch
+of the original kernel exactly and finitely. Timing in ascending
+then descending order without paired output or state readback.
+Compare each flag with its bit cleared at every setting of the
+other two. Require PP including refill to improve twice against
+the reference for an independent follow-up, and against each
+immediate subset twice to credit a combination. Keep inconclusive
+results. Preserve process CPU and wall times for each phase.
+Timeout 10200 s plus 120 s outer. Stop on any dispatch, identity,
+numerical, structural or device failure. No adoption without
+long generation, service and depth qualification.
+
+##### Paired PP score experiment image
+
+G25 dual-format archive and public capacity generator. Only the
+PP attention object changes. Reserve this worker exclusively for
+the paired score experiment above. Retire it after the complete
+comparison or any required failure diagnosis.
+
+Source 0217131f78af242d388099a7e3defd2fbcd9bc51. Build exit 0.
+Only /tmp/strata-row-score-djy9wuzu for this trial.
+
+    qsa_prompt_attn_esimd.dp.cpp 51862 a7e68a66ebae6b41bfa399178515e23eaeb9fc41e2bb0afa09e5323e40b77f8d
+    qsa_prompt_attn_esimd.dp.o 959608 5ea8b581f38df7616f6be23a2d0c0a5aea8739ecc56a0d4f074b26be7fa91d2b
+    strata 170303952 fa694dda2e65128242942f5fd856341cf1eba377f1f7971466ac1bce06351bac
+
+##### Paired PP score stop in reverse order
+
+Source 0217131f78af242d388099a7e3defd2fbcd9bc51 and image
+fa694dda2e65128242942f5fd856341cf1eba377f1f7971466ac1bce06351bac
+above. Controller 44afb9a1794fe739750f7466b83bee17eae45e52 exited
+1. The eight audits agreed with the preceding state, all 30
+GDN values and five route digests. Each alternate passed all
+160 paired launches, 1342013440 finite FP32 comparisons, two
+sweep readbacks, the two window lengths, 128 IDs, 78/151,
+192 planned swaps including 180 cross-layer, and 12 table
+checks. Every completed trial kept 894 of 2018 slots, refilled
+1124 and sent 18027282432 B each window. Keep diagnostics
+separate. Original row-v1, cold cache 2 and common settings.
+
+    mask audit freeMiB / PP refill gap TG in us (wall user system voluntary involuntary)
+    0 1 1227 / 35101366 22281122 12710319 551 117597 / 5 3 2 0 0 / 107 60 38 0 1 / 3063496 17842981 154637 521 1969
+    1 1 1227 / 46612821 21564022 24912552 547 446340 / 6 3 2 0 0 / 120 63 58 0 0 / 3023530 17801776 66377 502 1762
+    2 1 1227 / 45771767 21270381 24480524 549 440138 / 4 3 2 0 0 / 82 43 40 0 0 / 3065984 18024837 81644 491 1754
+    3 1 1227 / 45964588 21325276 24598373 570 438111 / 4 2 2 0 0 / 83 44 40 0 0 / 3027372 17809358 75515 512 1788
+    4 1 1227 / 46513644 21575932 24841666 550 440172 / 5 2 2 0 0 / 89 47 43 0 0 / 2949477 17356887 76112 502 1733
+    5 1 1227 / 46324978 21406360 24856001 558 444990 / 4 2 2 0 0 / 133 5100 0 0 1 / 3027274 17805410 97954 523 1758
+    6 1 1227 / 45594486 21204021 24303265 533 444263 / 6 3 2 0 0 / 126 66 61 0 0 / 2921823 17107296 92624 517 1759
+    7 1 1227 / 45332276 20989993 24258005 570 450427 / 4 3 2 0 0 / 84 43 40 0 0 / 2979766 17503957 83298 516 1699
+    0 0 1227 / 17799345 15722788 2075628 470 94653 / 3 2 1 0 0 / 121 82 39 0 0 / 2970308 17429240 97688 541 1747
+    1 0 1227 / 18772395 16771425 2055570 525 93230 / 3 2 1 0 0 / 90 62 29 0 0 / 2866669 16838238 79642 506 1865
+    2 0 1227 / 17882806 15949275 2038886 546 94289 / 3 2 1 0 0 / 103 71 33 0 0 / 2991631 17533707 89089 508 1763
+    3 0 1227 / 17791951 15847540 2054619 512 94519 / 3 1 1 0 0 / 110 75 34 0 0 / 2981563 17303996 82723 537 1926
+    4 0 1227 / 18593384 16667417 2014584 501 94334 / 3 2 1 0 0 / 121 83 38 0 0 / 2896052 17009527 99400 516 1710
+    5 0 1227 / 18614887 16598924 2051244 484 95354 / 2 1 1 0 0 / 91 63 28 0 0 / 2923246 17138593 76119 486 1642
+    6 0 1227 / 17646349 15655490 2041881 512 91644 / 2 1 0 0 0 / 82 56 27 0 0 / 2863769 16902868 58717 518 1735
+    7 0 1227 / 17552780 15579403 2002839 466 94581 / 2 1 1 0 0 / 82 56 27 0 0 / 2967645 17505281 82881 519 1701
+    7 0 1227 / 17512374 15446236 2075575 517 91084 / 3 1 0 0 0 / 124 84 41 0 0 / 2948489 17317063 100593 523 1785
+    6 0 1227 / 17597279 15587459 2036350 528 93206 / 3 2 1 0 0 / 112 5111 0 0 0 / 3023828 17659460 91430 503 1856
+
+At mask 5 on its second clean trial on 2026-12-27, the last
+progress marker was PP layer 40, chunk starting at token
+30720. Watchdog at 150 s, 0 tokens verified, 5/5 host workers
+parked, 0 in D, main runnable on CPU0. Releasing the verifier
+waits reported 0 ms. At 09:28:11 UTC xe logged a CCS engine
+reset, tile 0, GT0, mask 1, guc_id 6, state 0x289. Controller
+got EOF. Worker 3185056, controller 3069600 and wrapper
+3069466 ended, lock released and xpu-smi ps empty. No manual
+device action. Last progress and reset do not localize
+the failing instruction or establish cause and effect.
+
+Comparison failed. With 16 KiB of Q and full-width scores,
+each of 1, 4 and 5 added SLM and was slower in the first
+order. Mask 7 took 17553 and 17512 ms, but lacks its second
+matched control. No speed gate, no retry of the failing arm,
+no deployment. Audit the PP endpoint, barriers, memory
+lifetime and queue ownership against the pinned worker.
+Keep this worker only through that source check. Require
+a separately committed bounded validated check on an isolated
+path before resuming model execution. CPU quality evaluation
+does not depend on this worker.
+
+#### Fixed-rate LUT compensation results
+
+The serial cache-on screen found useful mixed PP cases. This
+satisfies the condition for the two development runs in the
+fixed-rate plan. The earlier unit checks at 2ee7e442a1 were
+repeated in both invocations. Exact evaluated inputs are
+8a37efdb9f7e76a4bc8f54675a11cc68dad0bbb4, with no
+change to the evaluator or gguf_reader.py. Used the pinned
+quality environment and verify_full.py --refit-ja then
+--refit-multi with the revision as first argument. Both
+returned zero with final identity verification. Repacked
+test SHA256 matched 6a9b5bb978fd8d7481a8f8b586cf9f12db9ed9465751d0c47e99d7a6c0ff0a51.
+Japanese token SHA256
+17e9e5b14cd4d66d3832dadc171489cce7a417f8c99fe871929e9d2ea661cc37.
+Multilingual token SHA256
+6bacb6e12357a4a105b391c51c517373309667464b1f29d4e1f215977951b9fa.
+The independent original and mixed computations agreed bitwise
+through layer 15, including routes. All 40 calibration records
+agreed between runs. Keep the matching digests and actual fit
+coverage below for future physical export checks. Model selection
+uses all labels, with domains retained. Document-level KL supports
+pairing without retaining logits or measurement logs.
+
+Only A met the predeclared refit screen. Its technical Japanese
+KL decreased from 0.133412 to 0.132400. It introduces no new
+domain misses but keeps dialogue, technical, multilingual
+Japanese and Python misses compared with GGUF. B, C and D all
+lost the pooled Japanese KL95 test. B also lost multilingual
+mean KL against L. C has the lowest calibration J8 on the common
+subset of both runs but increased mean and technical KL in
+Japanese. B and C both added the English KL failure. D reduced
+multilingual KL most, but added a Japanese technical top-1 miss.
+The intervals for A/L include one for both pooled KL ratios.
+No proof of superiority, export, service qualification or speed
+gain. Keep L as measured. Consider A only if the unchanged
+representation warrants separate export and fresh validation.
+The next head screen needs the three physical controls here.
+
+Calibration record per layer in order, SHA256 of the activation
+matrix, basis and spectrum in lut_refit.calibration_stamp.
+
+    0 f86b42db41c75a042b10e2ed88ae219b7bccaa695fb71fb415ef280b58028baa c0e053b94f3c3105c7ef89c7895f969fa726d562fb4d2e0edc37eea1ac847966 e4e5e6b520cb63372a0f0915494fdf163bf78db27510398442a013756b5cae83
+    1 60602e524c9f34506bb42aa4c78d2d37737d65a9c3b55b766e5e6cfbfca608e3 82bb45828f64c2be77f7267f913caf25858019320e64272c19432ba8e239d52e bf8323d34bbebc78ac8f3112e9f9d3e06cd88ecdafc068c6ba3a8ddd3efb2a35
+    2 8a959400042866e5224c8df754a926c110d8ed9d8386a364794573c4c9977988 f3737678a8dc55392f643d9cb2bb8031c7faa102a491ebfd4883e2fa9b6d43c4 d38de36bc1da892c22992a6467b0d12c2006447e58b13dcb5e01879f1da67772
+    3 1e266346a5bab146493eae44b06f22273f32cef508e25dcf61b65e2eff942fd2 2722f15bc552a59abc1aed578b38efe27f4dca33a215869718a3787a96984694 fc4e15771a28f5012796180e5461c90c9c14221d23e4daaadd1a0c839922b3d3
+    4 31ce22095bcc41c523f79c5e607f18774bc631259beb9593e76f09fc6450b624 89bae32d5328250860ec9c8604d93b3d3c35dd71f57ecb2a0249213ebf290a6a d0852d6c4e0898d7d0598c8577f33d31eb88d763041575af8f11d3d1e52c2fd3
+    5 527939562e7a664fbe43a924fa5d29d3d932ead26c44db8ac4f0f695799cd069 dff9863052296b4f05d9c5a17c07b8256542f75cc6c145603aac74cee8bcc463 0b2fc147011ec07153eaf93a1681c62b410dec8b41d9f5c9d6f7a01050eb6943
+    6 19aa3fd0c2a9dd52a7ff4347b905936e22ac66e7b19f644844ebeab4ecfe7033 9dff748e2733363af54bd502558bfa575d173330703b93826731984c76180d53 ba3f8b6a48976627aa4560dca7e524d7348ae2e1d79e439df30121ffbc816667
+    7 c07e70b68ee4d19781bcaa94c69c6d8c30b718e8c2794e750fd218758e14a2d9 a96e1ce91fdf286dbf909fa49608305584223ffe5e78b0e71efdd9588ce1ea98 092454adcfb5172fd58dd66e9a4ab0f1e26a387098d2503d4df166e16b5b09dc
+    8 a5d656073eea37084842fdb43db37122b0e85f1955a2a2439d62ca9d6f9562ae dcc46dea3199dc8ae1a8a65e09d65f3dc7f95e3d8de6e17270368f6a24671928 8a4c6d8f12782d501e11a52e2bba0776051ccdcb63a17a58211c9ff97bd7e23d
+    9 481585655f3fb2e3af660c35603f8cba3df07792bf92df56458da7b147a7de42 3291405c1bc4f6e4c50a34b80f4ebdaf9b81f886aeaab609cdf0b4bb6c2fc9df 110b8230f33f60e0555281480db8c098c7e81b671b5a3840dbc6b5d3799a2371
+    10 d99bc8c85558175a5f76bed40d5cf3ca160a94a70f3ba30ffd9628c15591e9f2 58e81a18844517b278ca6c4f72ab7e6938370325b8eeea66c2d5282b7ab96ac8 2d0300519a8e4c2a498dc1af30b982647a71b650bce71803f8c5859d5926a53a
+    11 65c0532ec7172a8a2e052cb8c65631a87baa848b97b0f63432b38c7088ca2227 d830e0b51b6d321a668ec877f3f8540795842f5e92e0ae9ee59d17c2b978aa5d 547ad3ea326a3ae6141b11ddb38a45f51c4b7f6e105eac89aea3b7d2d2ba9cef
+    12 3d8725083b668abf240439551b8fb1ab9138ea90a3befe078b1fb6d956f9df79 e2b28fa9bc24021d0d4a8cec9e8b0324dfcb4f5ec5ce4b98e2d90f6c0cdf022a 192c89913c444998a19279b5eff9ddd59c234bf41e33e25cfa0d7647a2c5e316
+    13 630c2841ef59c7cd1af26d9775d2b4843adfb4c47fcb931c0e71abbed8291b7d 4d3c716fb5882793934bd7bf0e686bf5a0134a6a1d08a75231b0e8e24baf6bf1 2442d1958f87b972984325a6669289222f3a0d660720793a0dfd6795dc131e8c
+    14 a19e1b6dbaf1963f206dd450fbd4908479c852a0a4721cbc267ffe5b91d3dbce 8043891db5880b7aef201c53239d2061207d149d2b03f953aa68b9b8edef92de d3be94567ad14313586e19844fc9d23d98f472654ec99609e71751ad7e9b78d6
+    15 08d6a4f3d777b44940ff1a5e4a83d74461140a100b26e499bdfa68153cdc0e16 f2cf27968b39c9b437e52df51acee46febb81272bebedae538b3a316fd222edc 79406c86ba3e679e5374b8a6aa2613a41e3640d83a3d4731d587e1766e412102
+    16 fb440ce207852f368bd14e7c18341d201ed58d629aa7264a039673bb8e2f7cec fb6a79eb41ee665e8b538ad6271ac8947f4e7c286ca46ef3a5c789f4831fd69e 338aafc15e37ff7d3f633096d5e4de53352172781f62c8104a153507ac411a89
+    17 b02cb8fc60df00c3bb923c12f496d728bc7658b2b81374bdd6d9e24ddfe7b316 9e4e1bdb5fe9dfa6e392b6b9b4cf691003eb2ea78cc27721164f875149c09b2c bbc606d852e605fe9c7fb8bcb6550b8f20f510b011b2e52f6b555bb19803d795
+    18 ecd04e9e21da565669bfc3dfc3e2ecd099b4a00a32057a5449883b780d258ce3 d8c4d29a30427e0643ee34248e73ee9b29769d97047193d549ef03a696ff6f11 cc81b41a2d449ad41af32158180678021dcce5ac27c5e29bbba36f736f61d69b
+    19 d0d15bd07ccec2adb9eb282ebd76c65222b012ead2a17987f09a2cde22f870c4 2ed1a7bd91b884f5aa190983dfd38997be5bc8df76e78d7585f0aa833c56e3e2 f7b6e0ffa5d8aecb051e5aafaf7a745821e727f2630267a0a48e61e83ffcd700
+    20 eb4d9329d7631361f356df10f298ab302d2b97dbcfef657cc90bae3335e03888 0cc6aa59cbcd69f76a0e15da8ee370eea8d7eaecdef938da3c070f6633b9cc34 621ac51d44cd1110d55df55f3bab50775d44db43dec2d879e16877b38f190341
+    21 f380461109263d9b9aa8e32fece572570c1efde20134afd8e640a5c34d41d688 4ce5166f38dceb63c36c5581060e9423fb706ecd3d7fb7f6400747baf9b4a0ac 400eeded4100748a9992dc48dc1352f83a9c0e5aa4eadc6fc906e1ca7201bb61
+    22 7cd31ff6e6d12bb258bca8475806f0fb6e30b4814c456b14cbef3ee7e0062b4b 79434cc03d97e380ce3d509101b35a0c427661b004d79a50995f97eb3549bc45 50371f31d9ae70240f7d25664625197aefd0e03e07efb0726f1e6f08ba58ac5c
+    23 c83b07260587ee2055912138621f370041969163837cd83d35f0b6ebcc1c1c89 f8125dc1bf38923605953959990d2d9fae00124dd4bf4bd679bd7d3774452ec5 46bd942dbb25f172f815499f13b737301d87fe94bb340d077b6f5ee9e4e387e6
+    24 7a003491b27bfc8da9364f9c718654c0563e9175433cf81702b6e719b92c8caf 78172dc4312ec6a75474104ac4ec06a6430ddfc7e5123eca2bd0a6d5512d97a4 805b326080d8530dd426025c7a71b8f96bd5cdf62e1ea07216e34ef5da664c67
+    25 ed6b57ca433f1bb7fe21545165960f79dc290ea0429f6442fb379cdeb821764b 88b14f20845a0c4ed213437d9da5abfc6d2c362529c905b9ec5c7d495e451652 4c0df2db90cde0e83a6715e95a665ee7a17cfdf89a894141796cec8c6a694ce1
+    26 a1f2970e246a4e707e282eec71753d1c199512db353ec019eeebd602ba4b9bd0 35b311d44eed6da477d757edf9cfa0413c504d8529ee0c5caa022de36aaf1a2f e1086f30c88a1ba9db9f6754253cfbfaa1fc4de44f9310052d9d729140de2408
+    27 8c42913a010eb16942b6c9d9246776923e5bad449ad07d9ffdd953d4fb43949b 2796b93f72f19a8dd3cc525da8600776f3bb9413579fc862d03c733405c3e9e4 722d46ae4f7a84aa46bc2a55a89038bd3a25f06d9dcf9b145bec6e5d087332df
+    28 408530b318addc88fd8fc8de5f5a8a8ee8d71193cd9b93fb37af8a15ace6a91a 6d2ea8be28fabf4b0b802eb51e4dfab25a10d4166d190dc02fafe987d5060bfc 0b29bedc28d7a14aaf919f30997175e45a313879fe19238b86d0b5661b2a3589
+    29 a07e92152b31a9623ba92353fc0e3105b4220f487b80fab4cb3412bbe18593ed 633110d5de646a689018a438649ac3c41f904f1275f6a6d3be927aa9c27db5fa e1fb2d77942411a40f3140f4a29691b8790378667b288152d511613215cd01f9
+    30 373975a9768b20817505fa64b9aeb77f3c4acf5edd86cdd0448ad1398017db89 7a8d7c6a2353f614f03a9232696eb7124927b482fcdffb795f14fa67e324eb21 ed3bc20fda73b456115302500bb936e6ec6e9cd79a59683cd057fb684b30ca38
+    31 4bd2a61059cf55e36ab57bd3e54c76ee967764b1c6445e4ced3f38208f8f001d 0b8f7379bb069b23099e8449f5687e22e27788fea227b387c22a2bcdc499241c c33666c7b3ebfee0548e7f6e44a17af6042fa994b0ab605fb75e5871fbaee776
+    32 2590df5ecd5c9cdaa67a08b6a7670a112db17321ce3a66ec1560157478867ffe d26b861a4c9b3aa255c6f8d3bace0abec021c3933bc9377b6a56be8c9e2b7475 1d82b4e4f61394c1a9382c7b9ce3c8a5c55ffc4166cf169f862b6e6aef777e50
+    33 eadb3d2afe0f2fb994cf2e5bf36696b631ea8670349b1885a6039e3dc6a09a98 edcca9fa71fcb3e250224ab7e506edbfbaca6bda8d412dd477439b247e463080 24a83fe804c555ccc3ddf4d696ed68cf75865d249a9b724a8eaa00c19d44de5c
+    34 a8a49e6bc704a5ec9a81ff2a82d983322728dcca83169a30fb2840b7c6a9e929 5fc66d90cee65c231fe0caad38338c248b5b56474ee86f1f45cbd063c46bbd0a 3196b46d2c29f9545a2348f8c5a2a69d3e0ec689f7393a8d1914a2a157c616a7
+    35 47dac364a66d8bde64a7610752d0c992ba69fb43821636fbfffa9338d7c04648 3308efcc872a6b7ad8e8e5cc487bb10d52e0c7bb9a2359a6a61ea3a5cf139b07 d85a0bcd3fb2d5255191ba10bcd583c59904452a9341fcaa34901c0bb5eacf22
+    36 8bd4af5e9d6ecb48477c3c2758c3823a23ec8800dd2d8b9bbaa4eab7c779b922 b515fe1ce6544a567c78f3ee9714ccb90b1e64a6ec89530907f0788232f0e464 3fcddf8afaf9e01c25b29c1f56f6dbfa017f9e7dac1b510a48356e89d86b38aa
+    37 629705f3fe61ec5506309b1112a0947757f57c8da39095b4dd32299444504087 0facc8eac33da98482c0ad37ba155696890c17156829c9f01b6d5cbc50423b13 8f2c4ad8e458c2d106ecc6fddf70d792cb714409b4cf10f060befd8b3d34e0fb
+    38 dd142351e48272d3348c3951bb58dbf58a652dab8bcf6fd257615058c6b9a6c9 64e859f24c2f22d3f2e4314ce52e3f6b203066513a77879dcedc9f6f753cbfb2 142e5c86043af3c514ff6db22c3f9604600e746fcfcd0bdac3b09077bb049b99
+    39 45ce6da8914469ab172526322a445fb1445f0b5db811291b2390586e7a0116b5 0c64e3bd2859c324063a525138b2e0e4364031289ce7febe9995119e5dd1dfe6 d2ac5fa06919e0b28ebb49b58d4a75898a482c8dc2ef29fe87e4671bceb2f2b0
+
+##### Japanese refit development results
+
+24 documents × 111 = 2664 labels. 8 documents per domain.
+Use G for the GGUF, O for the original row overlay, L for the
+mixed LUT, A for scale, B for forward, C for joint and D
+for spectrum. T is the BF16 teacher computed in FP32.
+Columns are mean KL, KL95, JS, PPL, top-1 and top-5 fractions.
+Failures compare with G before rounding. Signed changes for
+A to D use L in the same domain and the same column order.
+
+    all
+    T 0.000000 0.000000 0.000000 25.569035 1.000000 1.000000
+    G 0.122462 0.415410 0.026713 30.034494 0.831081 0.993243
+    O 0.125518 0.450276 0.027254 30.036571 0.839715 0.988363  kl95
+    L 0.128132 0.425768 0.027802 30.101032 0.832958 0.990616
+    A 0.127852 0.426717 0.027706 30.096120 0.832583 0.990240
+    B 0.127667 0.447050 0.027687 29.936603 0.834459 0.988363  kl95
+    C 0.129106 0.443582 0.027991 29.999722 0.832207 0.989865  kl kl95
+    D 0.127870 0.438357 0.027716 29.945070 0.831081 0.988739  kl95
+    A-L -0.000279 0.000949 -0.000096 -0.004912 -0.000375 -0.000375
+    B-L -0.000465 0.021282 -0.000115 -0.164429 0.001502 -0.002252
+    C-L 0.000974 0.017813 0.000189 -0.101309 -0.000751 -0.000751
+    D-L -0.000261 0.012588 -0.000086 -0.155962 -0.001877 -0.001877
+
+    narrative
+    T 0.000000 0.000000 0.000000 27.813200 1.000000 1.000000
+    G 0.134543 0.478316 0.028511 33.494423 0.822072 0.993243
+    O 0.128721 0.448816 0.027227 33.316621 0.842342 0.992117
+    L 0.132178 0.415468 0.028043 33.086676 0.831081 0.989865
+    A 0.129692 0.418100 0.027579 33.072381 0.835586 0.989865
+    B 0.128634 0.432972 0.027450 33.008443 0.838964 0.986486
+    C 0.129593 0.443477 0.027692 33.144862 0.834459 0.986486
+    D 0.130194 0.433748 0.027667 33.198954 0.828829 0.986486
+    A-L -0.002486 0.002632 -0.000464 -0.014296 0.004505 0.000000
+    B-L -0.003544 0.017504 -0.000593 -0.078233 0.007883 -0.003378
+    C-L -0.002585 0.028009 -0.000351 0.058185 0.003378 -0.003378
+    D-L -0.001984 0.018280 -0.000376 0.112278 -0.002252 -0.003378
+
+    dialogue
+    T 0.000000 0.000000 0.000000 29.441751 1.000000 1.000000
+    G 0.111515 0.332951 0.024789 33.981125 0.832207 0.994369
+    O 0.117102 0.405501 0.025957 34.470529 0.846847 0.985360  kl kl95 ppl
+    L 0.118805 0.359575 0.026458 34.598171 0.836712 0.992117  kl kl95 js ppl
+    A 0.121465 0.383159 0.026943 34.781282 0.829955 0.992117  kl kl95 js ppl
+    B 0.122285 0.410368 0.027163 34.095854 0.833333 0.988739  kl kl95 js
+    C 0.122814 0.389027 0.027278 34.240084 0.828829 0.990991  kl kl95 js
+    D 0.121383 0.399127 0.026910 34.184220 0.836712 0.989865  kl kl95 js
+    A-L 0.002660 0.023583 0.000485 0.183110 -0.006757 0.000000
+    B-L 0.003480 0.050792 0.000704 -0.502318 -0.003378 -0.003378
+    C-L 0.004009 0.029451 0.000819 -0.358087 -0.007883 -0.001126
+    D-L 0.002578 0.039551 0.000452 -0.413952 0.000000 -0.002252
+
+    technical
+    T 0.000000 0.000000 0.000000 20.414015 1.000000 1.000000
+    G 0.121327 0.415135 0.026839 23.804042 0.838964 0.992117
+    O 0.130732 0.481697 0.028577 23.596204 0.829955 0.987613  kl kl95 js
+    L 0.133412 0.473991 0.028904 23.825272 0.831081 0.989865  kl kl95 js
+    A 0.132400 0.466896 0.028597 23.698480 0.832207 0.988739  kl kl95 js
+    B 0.132081 0.495491 0.028447 23.838610 0.831081 0.989865  kl kl95 js
+    C 0.134909 0.494957 0.029002 23.790342 0.833333 0.992117  kl kl95 js
+    D 0.132034 0.488221 0.028569 23.660609 0.827703 0.989865  kl kl95 js top1
+    A-L -0.001012 -0.007095 -0.000307 -0.126792 0.001126 -0.001126
+    B-L -0.001331 0.021500 -0.000457 0.013338 0.000000 0.000000
+    C-L 0.001497 0.020967 0.000098 -0.034930 0.002252 0.002252
+    D-L -0.001378 0.014230 -0.000334 -0.164663 -0.003378 0.000000
+
+Paired 95% intervals for the whole set, candidate/reference.
+Order is KL, KL95, JS ratios, top-1 and top-5 differences,
+then PPL ratio.
+
+    L/G 0.98485..1.11194 0.93203..1.18021 0.98707..1.09840 -0.01051..0.01351 -0.00751..0.00188 0.98030..1.02583
+    A/G 0.97920..1.11160 0.93011..1.17291 0.98088..1.09641 -0.01201..0.01314 -0.00788..0.00150 0.98106..1.02375
+    B/G 0.97975..1.10723 0.95278..1.21223 0.98112..1.09449 -0.01126..0.01578 -0.01051..0.00038 0.97313..1.02022
+    C/G 0.98926..1.12065 0.94528..1.22003 0.99158..1.10721 -0.01314..0.01389 -0.00863..0.00150 0.97648..1.02217
+    D/G 0.98376..1.10737 0.96627..1.18468 0.98446..1.09544 -0.01426..0.01239 -0.00976..0.00038 0.97353..1.02115
+    L/O 0.98190..1.06326 0.90528..1.03150 0.98597..1.05627 -0.01614..0.00300 -0.00038..0.00526 0.98482..1.01955
+    A/O 0.97455..1.06629 0.90593..1.03056 0.97886..1.05714 -0.01764..0.00375 -0.00113..0.00488 0.98451..1.01944
+    B/O 0.97959..1.05804 0.92546..1.06142 0.98425..1.05006 -0.01502..0.00413 -0.00300..0.00263 0.97914..1.01431
+    C/O 0.98920..1.07092 0.92017..1.06557 0.99285..1.06234 -0.01877..0.00300 -0.00150..0.00450 0.98334..1.01451
+    D/O 0.98044..1.06139 0.93843..1.04878 0.98245..1.05429 -0.01877..0.00150 -0.00225..0.00338 0.98047..1.01330
+    A/L 0.98321..1.01339 0.95574..1.04168 0.98446..1.00885 -0.00563..0.00488 -0.00225..0.00150 0.99396..1.00533
+    B/L 0.98341..1.00997 0.98743..1.08303 0.98451..1.00744 -0.00488..0.00788 -0.00488..0.00038 0.98857..1.00049
+    C/L 0.99005..1.02601 0.98266..1.07749 0.99194..1.02180 -0.00863..0.00638 -0.00300..0.00150 0.98876..1.00385
+    D/L 0.98477..1.01101 0.97507..1.07009 0.98502..1.00834 -0.00788..0.00375 -0.00375..-0.00038 0.98760..1.00193
+
+Per-document KL in passage order, G O L A B C D.
+
+    0 0.146391 0.129028 0.116440 0.118236 0.112697 0.115341 0.114906
+    1 0.105384 0.131485 0.144820 0.133623 0.136619 0.142111 0.132458
+    2 0.148293 0.142461 0.156963 0.156863 0.149339 0.153431 0.155269
+    3 0.162516 0.154937 0.142903 0.138378 0.141540 0.131999 0.138834
+    4 0.146932 0.151115 0.136198 0.133624 0.137612 0.142644 0.140168
+    5 0.137058 0.093883 0.095522 0.094223 0.090331 0.089606 0.096294
+    6 0.090243 0.089267 0.090250 0.090282 0.090611 0.091061 0.088348
+    7 0.139525 0.137588 0.174329 0.172310 0.170321 0.170553 0.175275
+    8 0.097475 0.108092 0.102825 0.104774 0.111251 0.107286 0.103572
+    9 0.103304 0.102378 0.115086 0.117047 0.113744 0.117471 0.118763
+    10 0.101635 0.096312 0.112023 0.107488 0.109581 0.108493 0.110125
+    11 0.080040 0.098638 0.096441 0.097826 0.102053 0.098807 0.101706
+    12 0.145361 0.141665 0.121966 0.117648 0.124259 0.129948 0.125290
+    13 0.134346 0.135025 0.136103 0.141185 0.138349 0.136627 0.138802
+    14 0.114315 0.124829 0.144814 0.162958 0.148205 0.149024 0.146835
+    15 0.115644 0.129880 0.121184 0.122793 0.130838 0.134855 0.125972
+    16 0.136581 0.153434 0.150377 0.151021 0.143677 0.144141 0.142549
+    17 0.109800 0.114735 0.122555 0.119422 0.117235 0.122210 0.117280
+    18 0.172440 0.166851 0.182548 0.186551 0.191571 0.197800 0.186040
+    19 0.111483 0.144691 0.134706 0.132918 0.133057 0.138844 0.133374
+    20 0.099039 0.104414 0.112173 0.103677 0.107762 0.105382 0.105156
+    21 0.087173 0.072657 0.074503 0.074313 0.069550 0.071637 0.071577
+    22 0.114546 0.120391 0.117718 0.116860 0.122769 0.127695 0.125647
+    23 0.139550 0.168682 0.172716 0.174437 0.171028 0.171567 0.174647
+
+Common J8 accounting by method. Columns give intersection
+size, all fitted count, before and after J8 on the intersection,
+then SHA256 of the full fitted payload on each layer row.
+
+    total A 6910 6964 53834.57023 53798.08727
+    total B 6910 6978 53834.57023 53620.62458
+    total C 6910 6970 53834.57023 53558.98052
+    total D 6910 6974 53834.57023 53640.98866
+    16 A 480 480 3534.1101 3531.7087 1cd06e27d24fd31c0e02f410f19c3fb4b18a9e2bd3a35e1662ef61a0e6290fa3
+    16 B 480 480 3534.1101 3520.1762 3d7a19af6960345718c96a70845d4038f641160397d30b5212555231c1f46d88
+    16 C 480 480 3534.1101 3516.1360 fe4345e91f7fc135b5e9e21adc13fe5b9198fc15876ed8ceb0bc4f707e7f9bb7
+    16 D 480 480 3534.1101 3522.0717 00acc18c84dbbb9d79f0e92b75238a1048a7190ffad5e1f2b92bebbceb2035f0
+    17 A 450 450 3446.0838 3443.7494 b303db43d1179a6e126dcf7608dc179539dc3541f54a7f9fd0b15c22daf0c04e
+    17 B 450 450 3446.0838 3432.3919 5b7720b5cf244123b78f680c0c7ca994bd3d6d1f6f41c068d4facecd5394a023
+    17 C 450 450 3446.0838 3428.4664 5426d11e02ce268359f8cbdd9db1aa71c7423a67671b3c0c81d179568c45065e
+    17 D 450 450 3446.0838 3434.4363 85040dd29171e69a4f6df5eccbbc5e7a36eda6984b0133b82113a92672ec52d9
+    18 A 380 380 2971.1297 2969.1255 b081faf94ec72412deb403dc74bbd3eab354e901b81164e6b5ffc30575bdf726
+    18 B 380 380 2971.1297 2959.3875 f2bc133d182cc83f5ce2f5986d05f7b5586a5814c84a135ed26164bc53480d8e
+    18 C 380 380 2971.1297 2955.9910 fc757bb6a2848cc852383f12d0010fbf44a8a1ac28e0b8949b3093b787b08f32
+    18 D 380 380 2971.1297 2962.2490 4dcac07a74d7c3d5b3ab07358af8d7dae8d17239183021feb24289aee97aa214
+    19 A 466 466 3436.6312 3434.3130 a1b61f066c17d4e20c717c2fdeb074071115156359b9eb9db3336dd908ed642f
+    19 B 466 466 3436.6312 3422.8995 7877f18c0186bf38dc54f6fdb6d69a38bda5e20abac9add67847381a982fa6a2
+    19 C 466 468 3436.6312 3418.9489 430e0430270858adc9f5521600e7f5db011c445c83a15496e6a03712ab1d8701
+    19 D 466 466 3436.6312 3424.2087 2a6feaf2fc1b30738237406f67e559fb947993407a26d6c98468804ac8c6cbf2
+    20 A 482 484 3608.4336 3605.9929 fa7b0efe5c1d047dbb05f4ab62f7ca0a3e3e49e80250d0693f316f66ad93ee23
+    20 B 482 482 3608.4336 3594.0729 5d84900a5acb13b3b2d33a5607a72f49d48ca4002aee355c8459b014c204140f
+    20 C 482 482 3608.4336 3589.9540 9ab69a0f95e5cb9622cc88308fd506c1c3f7b0f16401d734078eaf23694d19a7
+    20 D 482 482 3608.4336 3594.5288 5ccbb30a3b8d80cbd02469e6c6fa80d43ce1a10bace2eaf942d5d201ed49db55
+    21 A 476 480 3611.0999 3608.6357 2ddfbea50601217f9d7348113b683dc83597ccdf620750bdda495f49a0aa11d1
+    21 B 476 480 3611.0999 3596.7307 064e28d0e5a0d6565f38109e30e54ef82657cd813a4016b260ee75b2d170c7cc
+    21 C 476 478 3611.0999 3592.6056 a2fece0306a61281cfd231ba2eab2608abcbd3e3b53d5407b3b2872a31ef686c
+    21 D 476 478 3611.0999 3597.1914 0875779628360654276a4fb7325c475b54861f91b4cb3681232ae221cbb88a45
+    22 A 386 394 3086.1553 3084.0684 14439a32743356c4152295dcd2a09a04f1a755646255fa1427eb08259c46a45f
+    22 B 386 392 3086.1553 3073.8409 a272c1f23c23f3c47b92bd8933b3168fd8d7e9dfa45c7b5fc98f8ed2d01ca0ad
+    22 C 386 394 3086.1553 3070.2998 d040afb8931a52d868de635b2ae9956f7bbbd2422d3bfafeb0cc491544dcea89
+    22 D 386 390 3086.1553 3075.3387 4898be81a6f0723ed89c6c50deabb446d9e4ad61f5ad8f79dad9297c63d5d153
+    23 A 428 432 3461.9838 3459.6272 21a8b29853343c05f9ee2ac26b60e5edc47a9d7c3fc39ee39715f294648e9522
+    23 B 428 432 3461.9838 3448.1164 7103dcfc345e8473d7100a1e4a8eb097c59461b72f2e2579c62279a5495181d8
+    23 C 428 430 3461.9838 3444.1284 9ea3b1e7bee84406382a6d8cb446b874878b1b4b19995c8bc66873b0bb83a371
+    23 D 428 432 3461.9838 3449.4187 debfacb8a2beaed0981c4b14c790206fb79903c6bba5f96917c468990b6b094d
+    24 A 420 428 3186.0040 3183.8686 04f38a0fc0daaf77480ff1f6a0278812736ce2438239ee5c3341a0bb3221472e
+    24 B 420 430 3186.0040 3173.4175 d1ebd44dff67747c0d1f7787690b41f06077640f43250438db0a51be46d6c306
+    24 C 420 424 3186.0040 3169.8040 20bc903ca9c10454fb4adb01fd638794d9d838148032f3f3c97f8813d8549678
+    24 D 420 424 3186.0040 3174.1867 06bb37ddbc4e87382cb14a5504328193be2631f5a8709a48d2811b69a7e91f87
+    25 A 434 438 3356.1582 3353.8836 b7098689723bb74ac0d4aac0bc75387362705d794c545e62ead77bf6e0133733
+    25 B 434 438 3356.1582 3342.8167 34607fcea3b8ffaef72a312742190ffb99971d02fc285ffb85617fa60421f768
+    25 C 434 442 3356.1582 3338.9872 cb7a4493d5fc6ddbb363978992e7f82601398abf32e51e3676b4107d923ed6ee
+    25 D 434 438 3356.1582 3343.3072 b240791b6fc3e6bc6dc7c66e17925e7a5b0e05dc3caaa9339a95ff3512cf922d
+    26 A 360 360 3030.8900 3028.8408 ae30d159a6ec2d7a7215967e6d2f9691aff255c099e4914d5f5cbc7b583f7d7e
+    26 B 360 364 3030.8900 3018.8569 909e222fdbc1e75e17d8fbc025386dffb45dc412b833642c26de4344fa1f3245
+    26 C 360 364 3030.8900 3015.3704 1e5b1eea4d60e285456e3c40386e85203ea732ee4a7fc4f937ecea8440485754
+    26 D 360 364 3030.8900 3020.4756 2655216fedecc0c1e18425066a0f72756685cb6fa2f23245acc62c80b793be8d
+    27 A 458 462 3620.2332 3617.7892 33249a5cb59f6e3a02ad5d3fa997a0c7a40b3d9f755ca8af4cdd8666df3b97ff
+    27 B 458 460 3620.2332 3605.8493 9ee195c5e8089c07a342b903f309146f6931658405ee957bf4405d1b100ed047
+    27 C 458 462 3620.2332 3601.7168 5f719672b08b12cacba36806071659ff816250af47e5b3d2529874cfb1c84350
+    27 D 458 466 3620.2332 3606.4751 a71e84582689b591615852f947d0db9296c2ec50ae4759d965c9a79ed24bca0e
+    28 A 406 406 3193.1201 3190.9431 2375ee571d8726df720b11c022daaf28187760cb9af03e91ee728812493da6a8
+    28 B 406 412 3193.1201 3180.3965 acca3fec47a5718967374692f0ba03285032bc795d4976fdcb9149b74a939279
+    28 C 406 412 3193.1201 3176.7213 2627a2e201b47e1762c612d4504804e370c1d7e9599a4c7cec3b367a2be7aeff
+    28 D 406 416 3193.1201 3181.2388 6230cc670335d2444a6896e2369f718d86d25969a5ecde778a5ca77e1ac3f955
+    29 A 410 410 3313.5262 3311.2762 07281f835bd84047e850b5d66db8bd98b21821735d2b0a317c50f5fabca82012
+    29 B 410 414 3313.5262 3300.3128 d9ac1f9af2579fe11a656aabbb058ffd2b89506feeb2811649a1890fcff28675
+    29 C 410 420 3313.5262 3296.5097 ead74f0f0687615a1d7b8a3a7f8210e8044aa87b5157da48d1122dbd0f3b8562
+    29 D 410 414 3313.5262 3301.9805 6268ae08f31c8a7ba06e153c6e81ead30cae1aed8158d4e58a7dc4222b6f9f87
+    30 A 430 442 3439.3158 3436.9655 529e8ccacfc859ae6201d324eb81132485ed508a6c9f1093c5ba8b7e67b11010
+    30 B 430 442 3439.3158 3425.6866 f6b88515e6f784fa4ec0b637d8ede5462d879bb69696dfd03d76be4c4e375c41
+    30 C 430 436 3439.3158 3421.7300 33d16d1e9f94e6ec67810573112c5be2aedb0a524adf539bc9ed53271ff746f5
+    30 D 430 442 3439.3158 3427.0272 9a13fc50d4dba42a5db6a3cb344db12ddcc58e9e3883dab384dd3d7fbf6baa82
+    31 A 444 452 3539.6952 3537.2994 b298331a4f552984d15bb24fd0f6011c6a95069e73c339b2dd7bec227686135a
+    31 B 444 456 3539.6952 3525.6724 158886650d95165f58c5f5e6c2a68dff78ce9e4dee8d41f389737b446b4d8cee
+    31 C 444 448 3539.6952 3521.6111 8065c385aaef1eb32771ca6bc4b092f9361e727c46c0606333800dd96d284223
+    31 D 444 452 3539.6952 3526.8543 d7c0cfd4d09f80b21066d37e9749b01af71640143a4e1bfac67cf9dee668d39e
+
+##### Multilingual refit development results
+
+48 documents × 111 = 5328 labels. 16 documents per domain.
+Use G for the GGUF, O for the original row overlay, L for the
+mixed LUT, A for scale, B for forward, C for joint and D
+for spectrum. T is the BF16 teacher computed in FP32.
+Columns are mean KL, KL95, JS, PPL, top-1 and top-5 fractions.
+Failures compare with G before rounding. Signed changes for
+A to D use L in the same domain and the same column order.
+
+    all
+    T 0.000000 0.000000 0.000000 28.229741 1.000000 1.000000
+    G 0.074903 0.257942 0.016934 29.170444 0.854542 0.990616
+    O 0.074912 0.259696 0.016943 29.012842 0.862425 0.990053
+    L 0.078084 0.265290 0.017488 28.786637 0.856794 0.990616
+    A 0.078012 0.265160 0.017478 28.742848 0.858671 0.989489
+    B 0.078448 0.265088 0.017526 28.847699 0.856231 0.989489
+    C 0.077904 0.266508 0.017485 28.822268 0.856231 0.989677
+    D 0.077416 0.264998 0.017378 28.869778 0.858108 0.989677
+    A-L -0.000073 -0.000130 -0.000009 -0.043789 0.001877 -0.001126
+    B-L 0.000364 -0.000202 0.000038 0.061062 -0.000563 -0.001126
+    C-L -0.000181 0.001218 -0.000003 0.035631 -0.000563 -0.000938
+    D-L -0.000669 -0.000292 -0.000110 0.083140 0.001314 -0.000938
+
+    ja
+    T 0.000000 0.000000 0.000000 166.523413 1.000000 1.000000
+    G 0.123150 0.367973 0.027898 169.011846 0.768018 0.985360
+    O 0.128448 0.387535 0.029072 166.341637 0.779842 0.980293  kl95
+    L 0.132972 0.390569 0.029709 162.280564 0.775901 0.981982  kl kl95 js
+    A 0.132565 0.400607 0.029641 161.715925 0.778716 0.979167  kl kl95 js
+    B 0.133329 0.381426 0.029664 162.905019 0.773086 0.978604  kl js
+    C 0.131302 0.372918 0.029384 162.568504 0.774212 0.979730  kl js
+    D 0.130638 0.386414 0.029218 163.061118 0.770833 0.979730  kl kl95
+    A-L -0.000407 0.010038 -0.000068 -0.564639 0.002815 -0.002815
+    B-L 0.000358 -0.009143 -0.000046 0.624455 -0.002815 -0.003378
+    C-L -0.001670 -0.017651 -0.000325 0.287940 -0.001689 -0.002252
+    D-L -0.002334 -0.004156 -0.000491 0.780554 -0.005068 -0.002252
+
+    en
+    T 0.000000 0.000000 0.000000 19.842304 1.000000 1.000000
+    G 0.064723 0.217092 0.014638 20.933685 0.857545 0.988176
+    O 0.063417 0.191674 0.014177 20.847338 0.871622 0.992680
+    L 0.067110 0.207781 0.014870 20.844139 0.866554 0.991554
+    A 0.067339 0.205895 0.014902 20.849242 0.870495 0.991554
+    B 0.068390 0.219699 0.015106 20.877350 0.866554 0.992117  kl
+    C 0.068093 0.206131 0.015137 20.916382 0.867117 0.990991  kl
+    D 0.067559 0.208907 0.015035 20.943553 0.875000 0.991554
+    A-L 0.000228 -0.001887 0.000032 0.005103 0.003941 0.000000
+    B-L 0.001280 0.011917 0.000235 0.033211 0.000000 0.000563
+    C-L 0.000982 -0.001651 0.000267 0.072243 0.000563 -0.000563
+    D-L 0.000448 0.001125 0.000165 0.099415 0.008446 0.000000
+
+    py
+    T 0.000000 0.000000 0.000000 6.808529 1.000000 1.000000
+    G 0.036836 0.127100 0.008267 7.015623 0.938063 0.998311
+    O 0.032869 0.123796 0.007580 7.042376 0.935811 0.997185
+    L 0.034171 0.131511 0.007884 7.052163 0.927928 0.998311  top1
+    A 0.034132 0.128326 0.007893 7.042816 0.926802 0.997748  top1
+    B 0.033625 0.125836 0.007809 7.058683 0.929054 0.997748
+    C 0.034317 0.125780 0.007935 7.041440 0.927365 0.998311  top1
+    D 0.034050 0.128329 0.007881 7.045787 0.928491 0.997748
+    A-L -0.000039 -0.003184 0.000009 -0.009347 -0.001126 -0.000563
+    B-L -0.000546 -0.005674 -0.000075 0.006520 0.001126 -0.000563
+    C-L 0.000146 -0.005731 0.000051 -0.010723 -0.000563 0.000000
+    D-L -0.000121 -0.003182 -0.000003 -0.006376 0.000563 -0.000563
+
+Paired 95% intervals for the whole set, candidate/reference.
+Order is KL, KL95, JS ratios, top-1 and top-5 differences,
+then PPL ratio.
+
+    L/G 0.98372..1.10949 0.95652..1.09234 0.98688..1.08273 -0.00601..0.01070 -0.00300..0.00300 0.97266..1.00139
+    A/G 0.98235..1.10943 0.95676..1.09362 0.98597..1.08199 -0.00357..0.01164 -0.00488..0.00225 0.97087..1.00017
+    B/G 0.98076..1.12296 0.96158..1.10211 0.98352..1.09066 -0.00676..0.00995 -0.00469..0.00225 0.97415..1.00443
+    C/G 0.97781..1.11135 0.95832..1.12371 0.98281..1.08768 -0.00582..0.00920 -0.00432..0.00244 0.97289..1.00376
+    D/G 0.97198..1.10575 0.93400..1.09126 0.97791..1.08009 -0.00394..0.01107 -0.00450..0.00263 0.97568..1.00410
+    L/O 1.01653..1.07044 0.96322..1.07372 1.00755..1.05860 -0.01314..0.00169 -0.00150..0.00282 0.98636..0.99826
+    A/O 1.01537..1.07010 0.96471..1.07469 1.00681..1.05844 -0.01089..0.00338 -0.00244..0.00150 0.98440..0.99731
+    B/O 1.01877..1.07711 0.96766..1.07808 1.01057..1.05907 -0.01295..0.00038 -0.00244..0.00131 0.98766..1.00117
+    C/O 1.01554..1.06636 0.97434..1.08880 1.00947..1.05524 -0.01239..0.00019 -0.00244..0.00169 0.98692..1.00034
+    D/O 1.00710..1.06163 0.95396..1.06432 1.00209..1.05011 -0.01107..0.00225 -0.00300..0.00206 0.98832..1.00193
+    A/L 0.98976..1.00803 0.97384..1.03003 0.99089..1.00769 -0.00169..0.00544 -0.00263..0.00019 0.99617..1.00076
+    B/L 0.99007..1.01971 0.96774..1.04391 0.98994..1.01484 -0.00544..0.00432 -0.00244..0.00019 0.99869..1.00557
+    C/L 0.98345..1.01247 0.96953..1.05896 0.98697..1.01316 -0.00563..0.00450 -0.00244..0.00056 0.99851..1.00399
+    D/L 0.97745..1.00555 0.95256..1.02956 0.98166..1.00577 -0.00319..0.00582 -0.00300..0.00075 0.99952..1.00603
+
+Per-document KL in passage order, G O L A B C D.
+
+    0 0.112692 0.111002 0.116940 0.118276 0.117346 0.116835 0.118034
+    1 0.109395 0.108177 0.113002 0.106707 0.110314 0.104175 0.105383
+    2 0.128329 0.126428 0.124246 0.122832 0.126971 0.119471 0.115951
+    3 0.119528 0.113175 0.114810 0.118647 0.115127 0.114087 0.114586
+    4 0.095783 0.116421 0.107115 0.107740 0.099540 0.107763 0.105018
+    5 0.118703 0.126679 0.142437 0.142598 0.137477 0.136245 0.130994
+    6 0.069418 0.063760 0.071586 0.070541 0.070254 0.070415 0.071640
+    7 0.166477 0.139546 0.158366 0.153930 0.159152 0.161123 0.164997
+    8 0.188748 0.184973 0.187159 0.193892 0.185842 0.182580 0.180685
+    9 0.126128 0.136069 0.144514 0.139627 0.146072 0.132474 0.137369
+    10 0.118422 0.163176 0.153312 0.152965 0.165511 0.167105 0.157750
+    11 0.109806 0.117312 0.114762 0.117266 0.114307 0.118450 0.117693
+    12 0.146476 0.137804 0.161252 0.166821 0.174690 0.163952 0.162900
+    13 0.122685 0.139637 0.147210 0.140376 0.149850 0.138772 0.137962
+    14 0.107953 0.136800 0.128564 0.126678 0.122063 0.123926 0.124449
+    15 0.129855 0.134215 0.142275 0.142137 0.138754 0.143460 0.144795
+    16 0.152789 0.088880 0.104074 0.103298 0.097600 0.104127 0.102052
+    17 0.058790 0.046400 0.051035 0.052205 0.053486 0.052205 0.053529
+    18 0.078756 0.064213 0.082636 0.082669 0.076915 0.076124 0.076359
+    19 0.062480 0.046916 0.047284 0.047169 0.048671 0.048263 0.049126
+    20 0.026971 0.040035 0.041585 0.038936 0.044392 0.042065 0.041562
+    21 0.068709 0.076611 0.081160 0.080249 0.082490 0.083494 0.080507
+    22 0.064607 0.056172 0.058197 0.059301 0.059102 0.063014 0.059888
+    23 0.051122 0.052307 0.053128 0.051789 0.053304 0.053940 0.053375
+    24 0.049065 0.035642 0.038497 0.041317 0.039205 0.038160 0.038255
+    25 0.040178 0.042908 0.042045 0.042493 0.042544 0.042023 0.042237
+    26 0.036632 0.030551 0.036936 0.036092 0.037347 0.036150 0.034117
+    27 0.082125 0.067972 0.066923 0.068283 0.072543 0.070442 0.068824
+    28 0.026250 0.029367 0.032840 0.032599 0.034069 0.034549 0.033905
+    29 0.109963 0.195094 0.190868 0.194357 0.202885 0.196587 0.200531
+    30 0.042506 0.042930 0.043476 0.041726 0.044502 0.043272 0.043825
+    31 0.084631 0.098680 0.103081 0.104938 0.105193 0.105064 0.102847
+    32 0.030100 0.027251 0.025683 0.024594 0.025347 0.025006 0.025281
+    33 0.027373 0.023821 0.020435 0.022315 0.023739 0.026804 0.025045
+    34 0.020308 0.020209 0.020003 0.020910 0.019380 0.019957 0.021135
+    35 0.017872 0.020944 0.019682 0.019117 0.019210 0.019645 0.019734
+    36 0.109147 0.114050 0.106260 0.106207 0.103516 0.107530 0.102444
+    37 0.091656 0.052900 0.064409 0.063541 0.059532 0.062742 0.059590
+    38 0.031067 0.030887 0.034706 0.034646 0.035953 0.035774 0.035530
+    39 0.044015 0.036941 0.040650 0.037362 0.042655 0.040976 0.042271
+    40 0.041488 0.041711 0.044085 0.043489 0.044883 0.043892 0.044832
+    41 0.023118 0.025274 0.021581 0.022592 0.021935 0.022380 0.022699
+    42 0.020889 0.014781 0.017572 0.019004 0.017919 0.019129 0.018245
+    43 0.030022 0.028444 0.029095 0.029776 0.028576 0.025891 0.029058
+    44 0.031759 0.027610 0.033397 0.032716 0.029279 0.032147 0.030305
+    45 0.020102 0.024203 0.021316 0.022222 0.022560 0.023121 0.024129
+    46 0.028589 0.016074 0.020052 0.020236 0.019548 0.019410 0.019299
+    47 0.021864 0.020807 0.027810 0.027386 0.023974 0.024661 0.025203
+
+Common J8 accounting by method. Columns give intersection
+size, all fitted count, before and after J8 on the intersection,
+then SHA256 of the full fitted payload on each layer row.
+
+    total A 8022 8038 62946.51716 62903.88211
+    total B 8022 8036 62946.51716 62696.37260
+    total C 8022 8034 62946.51716 62624.32769
+    total D 8022 8034 62946.51716 62720.83417
+    16 A 502 502 3706.8418 3704.3189 03ce14e788e960b40e26af1fe743662f129147e4d8b7633aafa40de8535f6aa8
+    16 B 502 502 3706.8418 3692.2325 e86c3fd9535488389cffd830279271dd2b4f98786df9e823f63559ff50699b2b
+    16 C 502 502 3706.8418 3687.9889 a779ca6cbc3471c253625dab56dd9e239e14949cf7807ebb0d8ec8bb4ebc895c
+    16 D 502 502 3706.8418 3694.2114 3ee69988e3c7e6245630c2b97c9e60af080c915a4e9033c53f6fa76be695cef4
+    17 A 488 488 3752.3228 3749.7791 67d7e96d354a876446f38303124119b648923a252cbf125d58ab820ec5199c89
+    17 B 488 488 3752.3228 3737.3999 5374c4f9b59a1a3e07ebbcf4dea19b4a8cbcf5e5ebf62ab4bb873e0b226bebbe
+    17 C 488 488 3752.3228 3733.1229 f7124a5243d002fe8d40ee32ee1de3cce6c7a7a019ea5bd26f599820d7a32d04
+    17 D 488 488 3752.3228 3739.6252 c1ee2c7681aee572e36c09687b70b74318abc2553d32ea78e80f50587b59a8ef
+    18 A 508 508 4024.4133 4021.7013 6277c8bfa7b44dfec578794848a8c18200e687bd9d7321babbba3f6976665704
+    18 B 508 508 4024.4133 4008.4990 7515612d739e705e9974e78e20e5ff10b7adc120126a8ee3aba6d0e451888390
+    18 C 508 508 4024.4133 4003.9062 b12cdaca228218d5539a0e48f01f11638c06bd430f81d3bdd362bcedb817cda1
+    18 D 508 508 4024.4133 4012.3780 3d91deb2087f0c3dbd8baf0e57ea5e665cff06f529bc2979f9dcfe7e5bc9f774
+    19 A 492 492 3634.0894 3631.6444 b6343d0098598abf35adbe1aa5e36b2da7432c27a22129b5a10caae770974944
+    19 B 492 494 3634.0894 3619.5673 cb6f9be08a6d0c29ce889140cc9ed4e4c42334ab474e00768f31b112e30a2f2f
+    19 C 492 494 3634.0894 3615.3953 4569a1e3dd6c038bf690b38b451385200ae5676359571a212cd3582208bf1c6a
+    19 D 492 492 3634.0894 3620.9620 b4aa443594ea7b3fb8f1ae31f140226e44e730c3846bf7f5f0237f8115dc25f1
+    20 A 494 494 3703.2331 3700.7296 af7f7f455cfb08b78cf8854532c96e9d51e3f3deb70f834fae36e49c3a9d2d33
+    20 B 494 494 3703.2331 3688.4894 d426378f30710138ac2555f03bdcf4cb430cc95441c0a5fd2627a3528fcd0b1a
+    20 C 494 496 3703.2331 3684.2643 767a6920c2eb37a44595450ccd1b7dfa601bf8dbc2c6ab701e2df5da25a2c5e3
+    20 D 494 494 3703.2331 3688.9592 159268c896a51f0b2276e205eed5233296e71248929f8a2b236c18a9f25fcf77
+    21 A 498 498 3789.6973 3787.1142 d65857f8954ba1c638fc5729e0214d6bc1734817b8ecd8fe35837c17db2db6ee
+    21 B 498 498 3789.6973 3774.6142 146c832195d39e2c088c37de5e93e81f56b9d48146158e4efb692575e438bc80
+    21 C 498 498 3789.6973 3770.2913 fd0389bfdb2826bf36fbfe10e278806c33d7f4c0cc47ef51bd7e49330500dc6a
+    21 D 498 498 3789.6973 3775.1032 279cc454ed70f91fd8760f3515acc15ff374bb8f3b9801da567c6eac85b27fbd
+    22 A 492 492 3968.4459 3965.7610 1fbeb48c38c650964c45455992c960643201f77f11837ef2a8c9672d6178c52d
+    22 B 492 494 3968.4459 3952.6141 c3b88e25a2d5836dbc151a00bd6c891efbb4ab6030b2bf2452371366042cb8b0
+    22 C 492 494 3968.4459 3948.0614 b1242e96d53b2d7013df3ba93cc330a8c91ca69ddad507454e54e4483133fe5a
+    22 D 492 492 3968.4459 3954.5438 9131cfa5ed8dd588b7db132188475418d10a9ba528107d3ecfe33c6a6d1055ed
+    23 A 506 506 4139.8436 4137.0335 f2edf78397663a7a3afc3cdb5dc010e724ef124545e24b5363bac6a6bc2c8719
+    23 B 506 506 4139.8436 4123.2738 6f75229e8e6bdf2c5f1087c5eeb64b83a3adc70fe374a1556c199f01ba252a4f
+    23 C 506 506 4139.8436 4118.5176 4e21f44506fe75c8dddb34387f020847f0aa6df4cb587f834b9ca38378cf175f
+    23 D 506 506 4139.8436 4124.8343 3fddcb70d45f39b3c1bf88cbbe086576ecfd56f68d68173ed136ee619a67624a
+    24 A 494 496 3770.4646 3767.9388 d7b23076bfe890aad9427cb52f24771eb3d965fbb49096f3042c1cd860be39f5
+    24 B 494 494 3770.4646 3755.5714 7359ebb700b3f1e71601fd0913cbfec6b652278557db2849a5ba8d6750ed9e50
+    24 C 494 496 3770.4646 3751.2939 3b98423f2de5617e899d5c2239043bf5adfe1e7cd56a18edb16f96904a0febac
+    24 D 494 494 3770.4646 3756.4810 a3ce112e1c768205b4371673789e78be3427bea150f6efddb6fd1164833ec920
+    25 A 500 504 3899.1880 3896.5428 49f44c23ebd24852bc43add22ce2781876b645e1e4ba24bf51c9fa2e79db7b06
+    25 B 500 502 3899.1880 3883.6853 c2d0dcc0a8916e26d5a15d9180af37fde09652d549f40ecdd5e409322e000992
+    25 C 500 500 3899.1880 3879.2378 dfe8142b0516a30d13312729e1e633ceb83dcb3724744347d856eb2c93331d70
+    25 D 500 504 3899.1880 3884.2610 a7978299e326c93b35d825246af6446952ba71fa5f0d56595127d902a7fb6913
+    26 A 508 510 4308.4411 4305.5266 1dcc636bd5ceea2a6707f27279e2b3acf7901599ae3cc448a775cc7916556be1
+    26 B 508 510 4308.4411 4291.3424 f277cfe8a46efda766da0033f60bec4a8f201733be01075b32f5de7cb44a8c17
+    26 C 508 508 4308.4411 4286.3792 ef7a91d12ae42ee15855d0d49fc53b418deb11684ef42afa36983fac502065bf
+    26 D 508 508 4308.4411 4293.6308 c00939f424b5cd16f01cae288f05ad62605c1e11034c05b553bd4d9bd9ef174b
+    27 A 506 510 4002.1311 3999.4225 7cfa892d8f36cfacb8597a88c1e531b901e4b4542f53493f99ba7c8da9c29516
+    27 B 506 510 4002.1311 3986.2343 f5f2e7b12b4e1f80920d884a254abbdd259aa5a7ce4ae64a5b115e905bc4e270
+    27 C 506 508 4002.1311 3981.6572 dad5931d3fda3b39156dca59206a40f38cd3b194ec30cb86b3fe5993f83c61b3
+    27 D 506 508 4002.1311 3986.9134 45bd4fe33c3b1393b8c57b4e9f7686efe3f63677662c807718e849efffb20adc
+    28 A 510 510 4024.2195 4021.4852 fbf757a5a3919849e8630dc156d534f93dce371039e037a87d371ff6a954dd3b
+    28 B 510 510 4024.2195 4008.1878 dbdd20b3164781c4ea3fe7edfb8a1e4ae55e3c7c8b46348b66e972d39f5801d7
+    28 C 510 510 4024.2195 4003.5801 ff26f0b170d7324671c16736bb4fb84d77f2e74736b4a4aa0183f43c403b63d4
+    28 D 510 512 4024.2195 4009.2699 ea1aae7e632d1e35f9c7f7cc110ce5b7fa0215f13307eb55cf592e8f47fab935
+    29 A 506 506 4081.4308 4078.6610 9e749a550ea393751953f9562fa38718b300b4ce0ffa3c0baaa34e441b0b2baf
+    29 B 506 506 4081.4308 4065.1598 e03827fb949754b34e34de37d04453871bc436e066afad7d324ce330531ecdfa
+    29 C 506 506 4081.4308 4060.4753 15000f0d26353f12aa4e8099a2fc5e31aaa676f4562736ea0505f4c2a1515001
+    29 D 506 506 4081.4308 4067.2092 10f046aea6e24154dfb9a186772978db1a4993510e62f1db3f91d43b6b196dc6
+    30 A 510 510 4082.1950 4079.4122 95e37194c6650c683ff5e3775deee5bd4d5c9dcf1e8946f1494f443a10883742
+    30 B 510 510 4082.1950 4066.0255 6d3f32876c81b513f70acffafcd7927168b9aaa74d7b1fc780c53596c8746854
+    30 C 510 512 4082.1950 4061.3392 cce5d2656e91583eb342eb66a8d0dd3ca373457670c546b5558f6838c9753fef
+    30 D 510 512 4082.1950 4067.6251 59363e5f07b4cf45f25b29d5d9b6b228a3d2a51e3ffecc5c265d14456b2df6e5
+    31 A 508 512 4059.5598 4056.8110 ced794c831fa74ed8ff7ed2d5e75bef8d0fe3bb8bb747555afbfd5fd43b54e65
+    31 B 508 510 4059.5598 4043.4762 39fd8894c8544ee9b4ca1efc472663bb3072f654bd61cf8e1475d06b553000f3
+    31 C 508 508 4059.5598 4038.8171 55e56dd532ec1c3ce4a5646b87f169b6e6926c562e45be393a07dd6b53693e50
+    31 D 508 510 4059.5598 4044.8266 e8f0c0041d53d0b66d7c39cae7606e5c699449b1375393926343578949fe09e5
+
+##### Isolate score-layout builds from the qualified PP endpoint
+
+The stalled mask-5 worker above is excluded. No manual reset.
+Its generated paired launch uses one group per query and KV
+head, four ESIMD work items. In the interrupted arm the Q tiles
+consume bytes [0,8192), the score range [8192,16384), four
+16-float peak rows [16384,16640), and four 32-int physical
+row arrays [16640,17152). The highest end offsets equal those
+bounds. Q publication, the peak and row publication and the
+end of PV each have an unconditional barrier. The number of
+128-cell iterations comes from the same query step for all
+four items. Fast and fallback paths do not branch around
+these barriers. The debug bypass was off. The tail gather
+uses offset zero for inactive ID lanes and masks the page
+gather. Valid IDs and a stable KV map remain producer
+requirements. This PP launch is outside graph replay, and
+the graph for the four remaining individual PP rows had
+not been reported. The failing run had no paired audit
+readback and no temporary diagnostic USM buffers.
+
+In the pinned dual prefill.cpp, QsaTrial uses m.cs, and both
+routing downloads end at compute_ready() before expert work
+for each layer. See 7005, 7158 and 8358-60. The
+[SYCL queue contract](https://github.khronos.org/SYCL_Reference/iface/queue.html)
+orders submissions within the in-order queue. The routing
+drain covers the last attention submission, including the
+final real layer 39. This limits what the last stage marker
+tells us. It cannot exclude previous corruption. No interqueue
+order is inferred from in-order alone. Sweep checks in-order
+execution, device memory and source context. The native copy
+list uses explicit immediate submission. Sweep::publish waits
+for command completion before publishing the layer. See
+/usr/include/level_zero/ze_api.h 4189-4222 on the
+[Level Zero synchronization contract](https://oneapi-src.github.io/level-zero-spec/level-zero/latest/core/api.html).
+The preceding reader barrier, host wait on its event,
+future get and five-second native list wait separate
+reuse of the same device slab. Sweep.cpp 325 and 457-468
+consume the last upload before layer 39 and never schedule
+a layer-40 copy. Host slab ownership outlives Sweep, with
+the queue drain before workspace return.
+
+The stage text prints the raw detail. Layer 40 here means
+the additional residual iteration at prefill.cpp 7713,
+7728 and 7871, after the last routing drain. Outstanding
+work can still include the final expert groups, residual,
+sweep_ready and the flag readback. The marker persists
+through the tap callback, before progress is advanced by
+the first chunk callback at generate.cpp 9227 in the
+capacity generator. For the last window it includes the
+DFlash2 update from 30722 for 2042 rows. Mode zero advances
+at most eight at a time, no verifier replay, synchronizing
+before log flush and staging reuse. The tap source survives
+the callback. No confirmed indexing or synchronization
+violation found. The truncated stderr tail lacks the prior
+completion markers. No attribution to a kernel from this
+host marker. Keep all eight new layouts off, including
+the worker with a runtime layout of zero.
+
+Only resume the original paired NVFP4 object in the validated
+capacity image. First run row_pp/paired_check.py on its exact
+dual object, detached from the model, with parameter validation
+and full UR tracing. No interqueue reuse. Exercise 1, 4, 31,
+127, 128, 129, 2048 and 2051 cells with both scattered and
+contiguous selection, permuted pages, signed E2M1, per-block
+scales, zero keys and nonzero queries. Require finite results,
+max absolute error <=0.00002 against the exact uniform mean
+on all 32768 outputs, 64 intact guards, UR kernel and copy
+evidence and no new device or runtime fault. Fixture derived
+here from the owned caller contract. Keep the identity and
+counts only. Temporary component lifetime ends on exit after
+the final build-input check. 60 s device limit, 4 MiB trace
+budget, 3000 s outer.
+
+After the component passes, paired_service.py tests the
+unchanged capacity model twice with parameter validation,
+STRATA_TRACE, DFlash2 prompt timing and readback. Fresh
+process and implicit cache 2 per input. First the existing
+4101 token case, requiring the layer and verify split, copy
+and residency checks, eight outputs, logits and one tap update
+at 2054. Only then test the two-window 32769 input with
+128 outputs and the same exact controls, including all
+30 GDN layers, plus a single tap update at 30722. No score
+layout flags or replacement code. 2400 s plus 120 s outer.
+Stop on any discrepancy, abnormal finish or new fault and
+record the last available completed stages separately.
+This can reopen the original route for independent work,
+without clearing the interrupted score experiment.
+
+##### Separate the LV2 contract from the uniform probability control
+
+56db517d6e4296594cc3502d74b8149a29926018 linked the original
+paired object 6cadb195012e6dcc230a6a26d847abeeac81c061acc7f5be84ef451651095591
+with test object febad71c55a080d1276a2cfb146ade41e7d4d76a749a64e8276a4e1529a410fc.
+The 4600880-byte component
+5b5677f157023113e432d6035ea3f80352d9fff1d3b960f4a6bf5c8b3db59344
+failed the stated FP64 mean criterion. Maximum discrepancy
+0.0000464916229 on 32768 finite values, 64 guards intact.
+UR captured 27464 bytes, two kernel and 20 USM copy mentions.
+Exit 1, no new journal fault. The second stage did not run.
+
+The reference omitted LV2 rounding in pv_step. For the same
+zero keys and exact powers of two, p is one before the final
+division. Each group of 32 cells uses its own peak V scale.
+The level split gives hi = RNE(x) and lo = RNE(254 (x - hi)),
+with x = 127 scale/peak. Since 254 hi is even, the combined
+integer is RNE(32258 scale/peak), including at ties. The bound
+on each error before averaging is abs(V code) peak / 64516,
+where the code is the signed half-integer E2M1 value.
+Specifically x=31.75 gives lo=-64, not -63.5. Exact enumeration
+predicts the largest change at n=4, 1.5/32258 or 0.000046500093.
+The result is consistent with rounding but the first test
+did not locate the error by row. Keep that failed result.
+
+Repeat only the original kernel under the same safety controls.
+Test the no-rounding case with constant V scales against the
+original FP64 limit. Then reproduce the mixed scales unchanged,
+requiring the original failure specifically at n=4 and the
+predicted maximum within 1e-12 in the independent reference.
+Require all 32768 values on each arm within 0.000002 absolute
+of an independent integer nearest-even division and FP64 mean,
+all finite and all 128 guards intact. No change to any device
+code or model gate. The original two-step service test is
+eligible only after both arms pass.
+
+##### Original NVFP4 component and serial service checks
+
+Both controllers in b4961038129f5d1ee5323066ef8c42b14dcedb92
+returned zero. The component was 4600968 bytes, SHA256
+8bcd87eac891b6a4fee46f99c16f7e763424b40868272439ff87a9b7055f80cc.
+Test object af39f0057220336d98ea9ebb45bc543716785d770c32bf0a23c658bd40def8c6.
+The original paired object still matched 6cadb195012e.
+UR trace 44374 bytes, four kernel and 40 copy mentions,
+with parameter validation, finite outputs and all guards intact.
+
+    V scales   values guards   max vs mean      n   predicted max   max vs integer LV2
+    constant    32768     64   2.49954962e-08  31   0               2.49954962e-08
+    varying     32768     64   4.64916229e-05   4   4.6500093e-05   1.17797610e-07
+
+This confirms the expected PV rounding mechanism on the
+fixture. It does not explain a device reset. Keep paired_check
+as the independent integer PV regression control for the
+next PP value-path comparison. Hold all score-layout variants
+out of the active tree. Recover their source only at 0217131f78
+and the failed comparator at 44afb9a179. The pinned audit
+ended, with all three build files rechecked against Git,
+manifest and owner under lock before deletion. No live
+dependency remains on that worker.
+
+The serial worker was the unchanged 167962520-byte capacity
+image 1b9bb2cd251d41731369be09141e23f9b8622101439170d15916f29030a998bb
+with the original row-v1 and 1M capacity, DFlash2 prompt
+timer, UR validation, automatic cache 2 fresh each request.
+2018 slots. Timing with readback is diagnostic only. Numbers
+below are wall/process microseconds.
+
+    input  freeMiB kept refill   PP                  refill gap    TG                tap start rows ms
+     4101     1265 1185    833   119353324/39286726  4/4    24/25  282616/1536876        2054 2042 210.9
+    32769     1195  894   1124    35220760/35064407  7/6    89/89 3033014/17776977      30722 2042 193.1
+
+The first case passed the split 4096 + 4, slot and copy
+checks and generated 8 tokens in widths 1, 5, 6, 3 with
+0, 0, 2, 2 accepted. Raw 14899200-byte logits digest
+542df38aac2f47dd62fd384d938e415fe736757e2366203e5bb1823cb846c7ab.
+The longer case completed both readbacks, 128 fixed tokens,
+78/151 accepted, 192 swaps (180 across layers), 12 residency
+tables and the 30-layer GDN digest 7b331d2a4e20. The six
+state values and five full hashes of windows, 2040 routes,
+victims, swaps and policy match the wide admission control
+above. One tap update in each case at the expected position.
+No new device fault in the kernel journal. Both processes
+and both lock holders exited. No new model throughput claim.
+Retire the one-off service controller. Resume independent TG
+tests on the capacity image with the dual link objects. Keep
+the G25 archive for both and the existing provenance holds
+for the next source review.
