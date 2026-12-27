@@ -1,52 +1,24 @@
 #pragma once
-#include <atomic>
 #include <cstdint>
 #include <level_zero/ze_api.h>
 #include <stdexcept>
+#include <sycl/ext/intel/esimd.hpp>
 #include <sycl/ext/oneapi/backend/level_zero.hpp>
 #include <sycl/ext/oneapi/experimental/graph.hpp>
 #include <sycl/sycl.hpp>
 
-// For queue recording on Level Zero only. All observed words live
-// on the same device as the recorded queue. The caller keeps them
-// and the host counters alive until graph and queue retirement.
+// Record a one-item ESIMD clock read in the same in-order graph as the
+// measured kernels. Never acquire a native handle from inside a callback.
 namespace row_tg::observer {
 constexpr auto backend = sycl::backend::ext_oneapi_level_zero;
 
-struct NativeWrites {
-    std::atomic<unsigned> complete{0}, failure{0};
+class MarkTick;
 
-    void submit(sycl::queue &queue, uint64_t *target, bool fence) {
-        if (queue.get_backend() != backend || !queue.is_in_order() || !target ||
-            (reinterpret_cast<uintptr_t>(target) & 7))
-            throw std::invalid_argument("timestamp queue or target");
-        auto *status = this;
-        queue.submit([=](sycl::handler &h) {
-            h.ext_codeplay_enqueue_native_command([=](sycl::interop_handle ih) {
-                if (ih.get_backend() != backend || !ih.ext_codeplay_has_graph()) {
-                    status->failure.store(UINT32_MAX);
-                    return;
-                }
-                auto list = ih.ext_codeplay_get_native_graph<backend>();
-                if (!list) {
-                    status->failure.store(UINT32_MAX - 1);
-                    return;
-                }
-                ze_result_t rc = ZE_RESULT_SUCCESS;
-                if (fence)
-                    rc = zeCommandListAppendBarrier(list, nullptr, 0, nullptr);
-                if (!rc)
-                    rc = zeCommandListAppendWriteGlobalTimestamp(list, target, nullptr, 0, nullptr);
-                if (!rc && fence)
-                    rc = zeCommandListAppendBarrier(list, nullptr, 0, nullptr);
-                if (rc)
-                    status->failure.store(static_cast<unsigned>(rc));
-                else
-                    status->complete.fetch_add(1);
-            });
-        });
-    }
-};
+inline void submit_clock(sycl::queue &q, uint64_t *out) {
+    if (q.get_backend() != backend || !q.is_in_order() || !out || (reinterpret_cast<uintptr_t>(out) & 7))
+        throw std::invalid_argument("timestamp queue or target");
+    q.single_task<MarkTick>([=]() SYCL_ESIMD_KERNEL { *out = sycl::ext::intel::esimd::rdtsc(); });
+}
 
 struct GlobalCounter {
     ze_device_handle_t dev;

@@ -1,4 +1,4 @@
-// Probe native Level Zero graph commands with ordered, data-dependent work.
+// Probe graph-local clock reads with ordered, data-dependent work.
 // A clock that cannot both order and resolve the regions is unusable.
 #include "native_stamps.hpp"
 #include <algorithm>
@@ -60,15 +60,17 @@ class NativePayload;
 
 struct Recorded {
     int mode;
-    NativeWrites writes;
+    int inserted = 0;
     using Exec = xp::command_graph<xp::graph_state::executable>;
     std::unique_ptr<Exec> run;
     Recorded(sycl::queue &q, int how, uint32_t *x, uint64_t *stamps) : mode(how) {
         xp::command_graph graph(q.get_context(), q.get_device());
         graph.begin_recording(q);
         for (int k = 0; k <= nodes; ++k) {
-            if (mode)
-                writes.submit(q, stamps + (k + 1) * stride, mode == 2);
+            if (mode) {
+                submit_clock(q, stamps + (k + 1) * stride);
+                ++inserted;
+            }
             if (k == nodes)
                 break;
             int size = sizes[k % bins];
@@ -79,16 +81,10 @@ struct Recorded {
         run = std::make_unique<Exec>(graph.finalize());
         check();
     }
-    void check() const {
-        if (writes.failure || writes.complete != (mode ? nodes + 1 : 0)) {
-            std::fprintf(stderr, "native append %d complete=%u failure=%u\n", mode, writes.complete.load(),
-                         writes.failure.load());
-            throw std::runtime_error("graph native append");
-        }
-    }
+    void check() const { must(inserted == (mode ? nodes + 1 : 0), "recorded stamps"); }
 };
 
-void probe() {
+void probe(bool trace) {
     sycl::queue q{sycl::gpu_selector_v,
                   [](sycl::exception_list es) {
                       for (const auto &e : es)
@@ -105,8 +101,8 @@ void probe() {
     auto words = static_cast<uint64_t *>(sample.ptr);
     std::vector<uint32_t> ref(n), out(n);
     std::array<uint64_t, slots> read{};
-    Recorded base(q, 0, x, words), plain(q, 1, x, words), braced(q, 2, x, words);
-    std::array<Recorded *, 3> paths{&base, &plain, &braced};
+    Recorded base(q, 0, x, words), plain(q, 1, x, words);
+    std::array<Recorded *, 2> paths{&base, &plain};
 
     std::array<uint64_t, nodes + 1> history{};
     bool previous = false;
@@ -117,7 +113,8 @@ void probe() {
         q.memcpy(x, ref.data(), n * sizeof(uint32_t)).wait_and_throw();
         double wall = 0, user = 0, system = 0, before = 0, inside = 0, after = 0;
         std::array<double, bins> costs{};
-        for (int pass = 0; pass < rounds; ++pass) {
+        const int count = trace ? 2 : rounds;
+        for (int pass = 0; pass < count; ++pass) {
             q.fill(words, poison, slots).wait_and_throw();
             auto boundary = Sample::now();
             auto start = clock.now();
@@ -148,6 +145,10 @@ void probe() {
             for (int j = 0; j <= nodes; ++j) {
                 auto tick = read[(j + 1) * stride] & clock.mask;
                 auto relative = clock.ticks(start, tick);
+                if (!j && pass == 0 && trace)
+                    std::fprintf(stderr, "ticks start=%llu first=%llu stop=%llu\n",
+                                 (unsigned long long)start, (unsigned long long)tick,
+                                 (unsigned long long)stop);
                 must(relative > 0 && relative <= extent &&
                          (!j || relative > clock.ticks(start, read[j * stride] & clock.mask)),
                      "unordered stamp outside clock interval");
@@ -173,7 +174,7 @@ void probe() {
             must(total == clock.ticks(start, stop), "counter bounds");
         }
         q.memcpy(out.data(), x, n * sizeof(uint32_t)).wait_and_throw();
-        for (int pass = 0; pass < rounds; pass++)
+        for (int pass = 0; pass < count; pass++)
             for (int k = 0; k < nodes; k++)
                 for (int j = 0; j < sizes[k % bins]; j++)
                     ref[j] = apply(ref[j], k);
@@ -182,19 +183,25 @@ void probe() {
                     system, before, inside, after, costs[0], costs[1], costs[2]);
         std::fflush(stdout);
     };
-    for (int mode = 0; mode < 3; ++mode)
-        measure(mode - 3, mode);
+    if (trace) {
+        measure(-1, 1);
+        q.wait_and_throw();
+        return;
+    }
+    for (int mode = 0; mode < 2; ++mode)
+        measure(mode - 2, mode);
     int seq = 0;
     for (int rotate = 0; rotate < 3; ++rotate)
-        for (int i : {0, 1, 2, 2, 1, 0})
-            measure(seq++, (rotate + i) % 3);
+        for (int i : {0, 1, 1, 0})
+            measure(seq++, (rotate + i) % 2);
     q.wait_and_throw();
 }
 } // namespace
-int main() try {
-    probe();
+int main(int argc, char **argv) try {
+    must(argc == 1 || (argc == 2 && std::string(argv[1]) == "trace"), "probe");
+    probe(argc == 2);
     return 0;
 } catch (const std::exception &e) {
-    std::fprintf(stderr, "native timestamp probe: %s\n", e.what());
+    std::fprintf(stderr, "ESIMD timestamp probe: %s\n", e.what());
     return 1;
 }

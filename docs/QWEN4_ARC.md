@@ -55609,3 +55609,53 @@ at this probe cost. All comparisons include queue submission and
 drain. Require a paired observer-free model control separately,
 including any readback cost. A pass here qualifies neither the
 inference kernels nor the model.
+
+##### Native recording stopped at the host
+
+The direct graph command probe at 526d6d1e74b9c2155203a7a8fd5ad09238b06bc4
+compiled to 173712 bytes with SHA256
+8523f34e9035883322cd57ed6a1aa0a6bfbc84376138e336bf23265c00120b29.
+The component reached the 120 s subprocess limit. Exit 1. No
+validated interval or replay. At 26 seconds one host thread
+was in futex_do_wait and at 51 and 107 seconds the process
+still had zero CCS cycles and zero active VRAM in fdinfo.
+Neither process remained. The private build directory was
+removed and no matching kernel fault or reset was logged.
+
+The first check for an implementation cause points to a nested
+lock. Intel's [UR adapter source](https://github.com/intel/llvm/blob/sycl/unified-runtime/source/adapters/level_zero/v2/command_buffer.cpp#L724-L760)
+holds the command list manager lock around a native callback.
+The [interop handle](https://github.com/intel/llvm/blob/sycl/sycl/source/interop_handle.cpp#L56-L70)
+queries the native handle through an entry point which locks
+the manager again. This is a source hypothesis. The installed
+runtime and exact stopping call were not identified by tracing.
+Keep this callback out of the model and out of the next probe.
+No change to driver settings or the decision on direct submission
+outside SYCL graph callbacks.
+
+##### Graph-local timestamp calibration
+
+Replace the interop callback with a one-item ESIMD rdtsc kernel
+using the installed Intel header, no native SYCL command or
+queue access inside graph nodes. Use Level Zero global readings
+only outside graph execution to check the domain, rate and
+ordering. Do not assume a common clock. The device lacks the
+oneAPI device-clock aspect. Discard this probe if compilation
+or device dispatch fails or a clock check fails.
+
+In native_stamps.py use a fresh device buffer of 2097152
+uint32 values, each command overwriting only its own range
+in place. Different commands are ordered by the same queue.
+The stamp kernel writes one aligned uint64 per cut at slots
+8 to 104 in steps of 8 within 120 words. USM is in the same
+context until both graphs retire after the last fence. No
+collective calls. Use a 30 s process with UR parameter validation
+and tracing, two stamped replays. Require a command buffer trace
+and no reported error. Only then run the separate clean process,
+120 s. Limit each transcript to 16 MiB, 780 s total including
+AOT and host checks. Keep the same data, global-clock brackets,
+guard and coverage checks. Warm 0 and 1 once each. Use blocks
+0110 1001 0110 with eight replays per sample and the same
+under-8-us/mark screen for all three blocks. Retain individual
+times with the decision. A clock with an unexplained timebase
+or replay failure cannot support model attribution.
