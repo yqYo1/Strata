@@ -631,9 +631,17 @@ integration and testing.
 - Create research workers through **Orca**, using its bundled `orchestration`
   and `orca-cli` guides, rather than Codex's built-in subagent tools. Repeat
   bounded, independent **gpt-6-luna** tasks throughout tuning while Main
-  continues implementation, analysis and serialized measurement. Respect
-  actual concurrency/resource limits; aim for roughly five researchers only
-  when capacity permits, otherwise fill the available slots.
+  continues implementation, analysis and serialized measurement. Protect
+  Main's continuity through the weekly Codex reset. Before each delegation
+  check remaining usage and time to reset. Reserve Main's projected usage
+  through that time using observed periods without delegation, plus headroom
+  for variability and other work. Spend only the surplus on Codex research
+  and native report reviews together. Allow for a review when dispatching
+  each investigation. Reduce both frequency and concurrency or pause new
+  delegation if the surplus is uncertain. Recheck consumption after each
+  group. Treat announced special resets as exceptions and verify actual
+  replenishment before using it. Aim for roughly five researchers only
+  when the weekly budget and actual capacity permit.
   Select medium reasoning for ordinary Luna collection and finite source audits;
   keep native report review at the required max reasoning. State a different
   research effort explicitly when the bounded question warrants it.
@@ -676,6 +684,14 @@ integration and testing.
   worker. Keep an unconfirmed completion pending; do not infer success from
   an idle prompt, forge a worker receipt or start a duplicate task. Record only
   the useful result and remaining ownership issue in the existing index.
+- Keep the long-lived **agy** advisor tab open. For every other Orca worker
+  Main creates, close its dedicated tab as soon as its assignment has finished.
+  Use Orca's automatic release when available. Omit `--keep-open` and check
+  whether the dispatch owns the terminal and schedules release.
+  Check the exact handle, dispatch outcome and pane ownership as described in
+  [artifact retention](docs/ARTIFACT_RETENTION.md#temporary-diagnostic-collection).
+  Check for leftover unused worker tabs on resume. Report review can continue
+  from the saved files after closing a tab.
 - Delegate completed report review for scope, depth, redundancy and indexing to
   a **native Codex subagent using gpt-6-luna with max reasoning**, rather than
   Orca. This is the explicit exception to Orca research dispatch. The reviewer

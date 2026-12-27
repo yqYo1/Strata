@@ -180,6 +180,19 @@ def effort_kwargs(value) -> dict:
     return {"enable_thinking": False} if level is None else {"reasoning_effort": level}
 
 
+def preserve_kwargs(options) -> dict:
+    """Pass an explicit history choice to templates under each supported spelling."""
+    aliases = ("preserved_thinking", "preserve_reasoning", "preserve_thinking")
+    if isinstance(options, dict):
+        for key in aliases:
+            if key in options:
+                value = options[key]
+                keep = (value != 0 if isinstance(value, (int, float))
+                        else str(value).strip().lower() in ("true", "1", "yes", "on"))
+                return dict.fromkeys(aliases, keep)
+    return {}
+
+
 def budget_effort(tokens) -> dict:
     """Anthropic's thinking budget (budget_tokens) -> a level: under 2K low, under 8K medium, else high."""
     try:
@@ -621,11 +634,13 @@ def openai_to_messages(req: dict) -> tuple[list[dict], list[dict] | None, dict]:
     # `false` is a level (thinking off, effort_kwargs): an `or` between the two fields dropped it
     kwargs.update(effort_kwargs(given if given is not None and given != "" else reasoning.get("effort")))
     # the vLLM / llama.cpp convention: {"chat_template_kwargs": {"enable_thinking": false, "reasoning_effort": "low"}}
-    for k, v in (req.get("chat_template_kwargs") or {}).items():
+    options = req.get("chat_template_kwargs")
+    for k, v in (options if isinstance(options, dict) else {}).items():
         if k == "enable_thinking" and not v:
             kwargs = {"enable_thinking": False}
         elif k == "reasoning_effort" and "enable_thinking" not in kwargs:
             kwargs.update(effort_kwargs(v))
+    kwargs.update(preserve_kwargs(options))
     return _env_to_user(_late_system_to_user(messages)), tools, kwargs
 
 
@@ -761,6 +776,7 @@ def anthropic_to_messages(req: dict, think_unasked: bool = True) -> tuple[list[d
         # A config's reasoning_effort still applies: Service.with_shared sets output_config before this runs.  A
         # request that gives its own reasoning_budget_tokens (#123) asks for thinking, so it thinks as before.
         kwargs["enable_thinking"] = False
+    kwargs.update(preserve_kwargs(req.get("chat_template_kwargs")))
     return _env_to_user(_late_system_to_user(messages)), tools, kwargs
 
 
