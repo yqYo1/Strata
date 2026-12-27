@@ -59758,3 +59758,50 @@ consumer was 435bb4641b, retaining its original Git history.
     strata 168244864 5ed5406dcd792101b2f1f96b93ccefea8d769d05994f2e1316f50ba5ca628859
     verify.cpp 279732 fb576c731ab2beb5d824c496a650092fe5c84aeafc6281a53ad94ce796498baa
     verify.o 951240 774a89526777f37847d966113281c6821808650c0e697a2e90533850e656d0b8
+
+##### Startup capture check stopped on a large PP difference
+
+Controller 1519161c3991b3ea59a380c546dd80e984cccfb9 on
+bc68ccf78ad811c836bc8820bd27a210eee4eda0 exited 1,
+no device fault, OOM or reset in the kernel journal. No HTTP
+timing launched. Parameter validation on, 2018 slots.
+At 4101, 1261 MiB and 1227 MiB free, both preparation orders
+passed, 20 PP checks each and the same 14899200-byte logits
+542df38aac2f47dd62fd384d938e415fe736757e2366203e5bb1823cb846c7ab.
+At 32769 the on-demand order passed all 160 comparisons with
+the previous 128 output IDs, state, GDN and placement checks.
+The early order finalized all eight widths in 237794967 ns,
+then stopped in PP at the 47th call of the first macro-window.
+46 full 2048-row comparisons had passed. This corresponds to
+the sixth QSA layer (layer 23), subchunk seven at offset 12288.
+No full-sweep or state validation for this arm. Values below
+are from the native failure, before Python reported worker EOF.
+
+    ROWVALUE_DIFF 524288 0 0x1.90256cp-2 0x1.06599ap+0 0x1.37d2baap+3
+
+Out of 8388608 FP32 columns the changed count equals 2 MiB.
+Index 0 was first, but contiguity and cause are unknown. Maximum
+difference 9.74447. Neither result has been established as correct.
+Order-dependent floating point rounding alone is not an adequate
+explanation. Do not clear this using later successful runs.
+Startup policy, PP timing adoption and any combined candidate
+remain on hold. Captures below are width, wall ns, process ns.
+Zero is the commit graph. On the long on-demand control the seven
+captures inside generation totaled 103343625 ns. This diagnostic
+does not assign the whole cold vs replay gap to preparation.
+
+    4101 capture 0 30 [(4, 19967729, 16026310), (0, 1180880, 914881), (1, 19625703, 103827773), (5, 17533132, 83007117), (6, 17735764, 54911493), (3, 19430354, 61944671)]
+    4101 capture 1 155220273 [(1, 31100339, 24965714), (2, 18858750, 15212230), (3, 18387881, 15026799), (4, 18908214, 14408550), (5, 16513372, 13721956), (6, 15273823, 12449529), (7, 18438628, 14019031), (8, 17610854, 15505794), (0, 830297, 739641)]
+    32769 capture 0 30 [(4, 17939807, 13446130), (0, 858049, 680459), (1, 16089526, 74536570), (5, 16477798, 83446848), (3, 15304675, 76993345), (8, 12339680, 24551952), (7, 13456799, 70080176), (2, 14846120, 84180698), (6, 14829027, 67867723)]
+
+First test recurrence before introducing any new probe. Same
+manifest, controller checks, independent processes, parameter
+validation and original 32769 proof, early/on-demand/on-demand/early.
+No timings for adoption. Use start_repeat.py with the previous
+alarm and all comparison requirements, including across process
+results. Stop on the first difference, error or journal event.
+Then separate repeated launches from D2H and check whether the
+same-width bytes belong to a previous call. Classify results
+before any speed run. Retain the failed worker only for this
+unmodified replay and as a source and object reference for the
+diagnostic link.
