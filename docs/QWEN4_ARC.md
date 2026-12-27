@@ -54764,3 +54764,48 @@ device errors. Finish all scheduled comparisons for observed value
 differences. One-hour limit. Failure to reproduce leaves the screen
 failed. No fitting or repeated quality screen on these documents.
 Retire the third worker after this diagnosis before the next link.
+
+##### Bounded replay of document 9
+
+a57d4db41df2aa33eea9c42f880ce188baa28549 ran suffix_replay.py on the same
+01b5b10306 binary and 202505-byte fixture. Exit 0. All four
+independent processes finished the prescribed 26 calls each,
+including eight primers. All 20 visits to document 9 produced
+variant 1. Across 104 calls all committed state digests, exact
+score bytes, forced labels and windows agreed with the first
+instance per key. Digests and windows match those of the second
+layer arm at 600a9098f3 for the same ten documents. The only
+whole-state differences were the four later cycles of document
+8 per process. Only the inactive stale field changed. No
+per-layer GDN probe changed. For document 9 the four raw argmax
+IDs and first minus second logit margins were 29342 (3.484591),
+52020 (0.384790), 5205 (1.476509), 229009 (0.756393). These are
+predictions at the forced prefixes, independent of label choice.
+
+Diagnostic microseconds excluding primers. Worker number,
+all 18 document PP wall and process CPU, TG wall and CPU, then
+the five PP wall/CPU pairs on document 9.
+
+    0 85294394 98968387 3125659 17968186 4778726 5515773 4731547 5452473 4879555 5879737 4866051 5654777 4779336 5542146
+    1 85508680 99177163 3085869 17957840 4856066 5617373 4727860 5485431 4849819 5559082 4768147 5506397 4818861 5615730
+    2 85497225 98971350 3098152 17930012 4814228 5549094 4800776 5548250 4820919 5549434 4829732 5584453 4839575 5576213
+    3 85246330 99038993 3135801 18077719 4778363 5499580 4811362 5584083 4820722 5598649 4839330 5642277 4869943 5665726
+
+The original failure stands. The missing first score array cannot
+be reconstructed from its digest. Its error magnitude and cause
+remain unknown. Identical shapes make a fixed change of reduction
+order between PP and the verifier insufficient to explain this
+repeat difference. Keep verifier fallback. Next localizer on a
+separate input should compare same-shape layer boundaries and
+selection at the transition beyond 2051 cells. Cover shorter
+positions separately. No further use of this build. Retire
+/tmp/strata-row-suffix-ttxw5obt after the locked source,
+recipe, ownership and product checks. The three products total 171429970 bytes.
+The G25 and capacity
+executables and dual link inputs still serve the placement and
+QSA comparisons. Owned files, bytes and SHA256 at
+01b5b10306e5457cb3b00c15ecb582c70d6e7cda follow.
+
+    generate.cpp 1034706 6713472e712aab409d91d7e10b278fabee2a0669fae704f8adc47b0f0d80bbf1
+    generate.o 2424080 3d4f419271e2599f4f65daa5a2fc4035859d470084a9cde0a98bac48a4abb1b7
+    strata 167971184 1ef8c19d76179a8c11c23750542b9ddf020e1beb3f381606c9511eb7fe832b33
