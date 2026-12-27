@@ -116,13 +116,21 @@ def stream(req,check,sample=None,*,diagnostic=None):
 
 
 def measure(api,route,check,proc,key,pid,model,task,*,qk=False,handoff=False,trace=False,
-            fingerprints=None,model_id=None,prior=()):
+            fingerprints=None,model_id=None,prior=(),boundary=None):
     data,sha,trim=fixture(task,model,None,route,check)
     check((sha,len(data))==PINS[task],"serialized prompt drift")
     req=urllib.request.Request(f"http://127.0.0.1:{api.PORT}/v1/chat/completions",data=data,
         headers={"Content-Type":"application/json","Authorization":"Bearer "+key})
     print("start",task,sha,trim,flush=True)
-    if handoff:
+    if boundary is not None:
+        check(not handoff and not trace, "separate resource observations")
+        boundary("start",time.monotonic())
+        def tick(name,stamp):
+            if name=="first":
+                boundary(name,stamp)
+        result=stream(req,check,tick)
+        boundary("done",time.monotonic())
+    elif handoff:
         from mixed import host_snapshot,host_report
         marks=[]
         def sample(label, stamp):

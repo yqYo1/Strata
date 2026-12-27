@@ -56774,3 +56774,66 @@ Weight changes still require separate full-model comparison
 against the common teacher, cache and Q4_K_M, including
 KL, KL95, JS, perplexity, top-1 and top-5, natural-language
 generation, DFlash2 hits and the context gates.
+
+##### Head projection first stop
+
+At de7dc0e9553338538e4d059006edb7518b1af0a0
+the temporary 104944480-byte head_width executable (SHA256
+5ec8e2faa1c4edbb4b791bf178599ed8895752ff6d24226a4a7d59a2da7b7ea9,
+source digest cbfb3afc9618d90b6e802748156d7f0551ce5e280a4191da8dcb26efffb640a8)
+failed the first suite before timing. For six-bit **input
+range** and T=2, guard-inclusive offset 35 (row 0, channel 3)
+differed between the two Q8 paths, 0x43fe7923 on control and
+0x43fe7921 on specialized Q8. No compact kernel comparison
+or throughput verdict. Investigate the native multiply and
+reduction tree with both orders and an independent reference.
+Temporary compilation products closed with the failing run.
+
+#### CPU ownership and GPU counter attribution
+
+Run the explicitly marked attribution comparison only, on the same
+original 1M-capacity worker as the serial HTTP comparison. The cold
+8192 reference consumed 0.98 and 0.99 process CPU seconds per PP wall
+second and 5.40 and 5.90 during TG. Verify the request thread and
+each of the five pool threads separately. Keep system ticks and
+process time distinct. Compare the same summary and Japanese prompts
+with adaptive 16384 PP. This does not characterize deep or cached
+passes, and no throughput decision depends on these instrumented runs.
+
+Use bench/sycl/row_monitor.py, both cold inputs in order, 0110 with
+0 unobserved, 1 observed, fresh 1M server and empty implicit cache 2,
+same CPU counters and 2.2 s pre-request idle in both arms. Controller
+3900 s, outer 4020 s. Require prior public output hashes, draft counts,
+residency and both PP sweeps. Match the xpu-smi executable and BDF,
+read-only, non-root, 80 one-second dumps. Validate order, units, count
+and cadence. Use only sample pairs with both timestamps more than
+one second inside the client intervals. Require five usable timestamps
+per interval, disclose missing fields and inconsistent EU sums.
+Report same-sample read plus write rather than adding peaks. Retain
+median, range, count, request-to-first-content and first-content-to-end
+for the two phases, and native pp and tg times separately. The clocks
+and CPU observations distinguish phase load. Client boundaries are
+not GPU kernel timestamps, so require each native interval to be
+within 1 s. Snapshot read overhead below 1 percent, no subtraction.
+
+Record exact worker affinities and last CPU at each boundary, process
+user and system ticks, per-thread schedstat run (check against thread ticks
+within 40 ms plus snapshot cost), runnable delay when enabled and
+context switches, thread IDs and start ticks. Retrieve all kernel
+CPU tick categories by logical processor including siblings. Suppress runnable
+and residual delay if scheduler statistics are off at either boundary.
+Require an independent three-tick UTC consistency check before sampling. Negative
+residuals can reflect sampling and rounding. Never assign the sum
+of worker times to a particular core without an observed fixed
+affinity and source corroboration. Unobserved threads, including
+short-lived exchange threads, remain in process totals. A pegged
+thread is compatible with device polling. These counters alone cannot
+establish bandwidth saturation, occupancy, wait causality or physical
+PCIe bytes.
+
+Accept a per-phase correlation only if the two controls agree within
+5 percent and the ratio of summed observed to control times lies in
+[0.95,1.05]. Disclose rejected observations as such. Missing permissions
+or stale values leave the affected metrics unknown. Stop on structural
+or correctness failure, and retain meaningful individual measurements
+and observer limits before cleanup.
