@@ -54202,3 +54202,703 @@ was verified against 59a2ab7d72 and retired after review.
 A speculative rejected row can legitimately leave extra index
 data, so re-save equality remains a single-step check. No new
 claim for arbitrary speculative snapshots.
+
+#### Short prompt segments at the 1M setting
+
+The first two 3-problem Pi sessions at 93d38602f3 had 4 and
+5 native PP segments of 1025 to 2048 read tokens. Those ranges
+accounted for 82.5 of 134.2 and 96.4 of 132.7 PP seconds. These
+are observations of different tool transcripts. They motivate
+a PP-only trial at this size, with a TG and checkpoint control.
+Reopen the earlier short PP dispute including the intermittent
+1408-position discrepancy. The earlier failed score still stands.
+
+Keep the validated G25 decode fallback and the 1M capacity worker
+for the pending matched PP policy and carryover check. The suffix
+trial is the bounded third generation with only a replacement
+generator and its own link. Close the short PP validation or first
+failed gate, record and verify its inputs and retire the extra
+generator, executable and temp tree before any new engine build.
+Keep no separate test executable after its reader check.
+
+Use suffix_build.py from the capacity recipe and the retained
+dual-format link inputs. The only change to inference is a short
+PP eligibility threshold for the serial row engine. Mode 0 leaves
+2048 unchanged. Mode 1 admits 1025 to 2048 into the same planner
+with the same 2048 chunk preference and the same PP configuration.
+The planner should choose two subchunks at a maximum 1024. It
+must still leave 1024 and smaller on verification and keep the
+previous route for longer segments. A separate forced-label guard
+in the diagnostic binary requires both a logit FD and a follow
+file setting. It must reject incomplete or corrupt label lists.
+Keep other engines, TG, placements and limits untouched.
+
+Pin the deterministic corpus with suffix_trial.py (pin). Lock the
+generated ID hash before running the engine. Workloads derive from
+30 distinct documents at the stated fork commit. Japanese explanations
+are original. No copied code is added to the product. The old Japanese
+assistant fixture is a separate reproduction diagnostic. Keep full
+precision tensors in private temporary files or process memory only.
+
+* Use the recorded serial worker setup, row-v1, 1M, budget 1984,
+  two automatic prompt cache entries, NVFP4 with 20480 resident
+  cells and the same DFlash2 configuration. For these short forced
+  labels only, freeze adaptive swaps at zero to prevent different
+  draft paths altering subsequent cache ownership. Check exact
+  transfer plan, slot loan and refill, reused lengths, subchunk,
+  worker flags, and per-phase wall and process CPU for each request.
+* Pilot before scoring. Four independent mode 1 workers each
+  replay the Japanese checkpoint at 1664, 1600, 1536, 1472 and 1408.
+  Compare state, full raw logits and window history at each equal
+  prefix. Run separate GEN 1 and GEN 4 workers for six shapes including
+  1, 3, 31 and 1024 tail rows, first mode 1 then 0. Require an identical
+  first score vector. Stop on any unexplained difference and locate
+  the first differing operation before advancing. The build
+  must first compile the exact label reader separately with the
+  same pinned icpx in host mode. Require replay of the legal
+  endpoints and refusal of missing, short, trailing, non-decimal,
+  reserved or out-of-range labels, including malformed boundaries.
+  Record its hash and delete the one-use executable on return.
+* Then run independent workers 1, 0, 0, 1 (labels). Each gets the same
+  30 documents with cache enabled, 20 cold and 10 live-prefix reads.
+  Inspect the actual four loaded and generated labels. Each window's
+  first accepted+1 raw rows see the intended prefix. Skip remaining
+  rejected rows. Require identical committed-state hashes, GDN layers,
+  window coverage and raw committed score vectors on same-arm repeat.
+  Stop on any nonfinite value, admission or controller failure, worker
+  fault, kernel reset, incomplete output or token/launch mismatch.
+* Score the first matched outputs with suffix_score.py and the existing
+  full 40-layer BF16-source and Q4_K_M GGUF CPU references. Include
+  Engram and all 248320 classes. Bind each native score row to its context digest,
+  sequence position, target ID and exact bytes. For each domain,
+  probe the references for future leakage at all four positions
+  using same-shape mutations. Add a trailing sentinel and a matched
+  control for row four. Check ordered coverage of all 40 layers,
+  8 GiB available RAM before each and four hours total for the CPU
+  child. All 120 observations belong to this screen. These references use FP32 calculations and
+  their own attention contract. They are diagnostic comparators.
+  Report per-domain and combined KL, KL95, JS, PPL and teacher argmax
+  top-1/top-5 agreement. Only the PPL target uses the four actual
+  continuation labels. Report 10000 paired stratified bootstrap samples
+  as intervals resampling documents, retaining the four positions
+  together, and list high-margin (>0.5 nat) top-1 reversals.
+  Require all six existing aggregate gates vs both GGUF and the
+  unchanged verifier (1.05 for KL, KL95 and JS, 1.01 for PPL,
+  -1 percentage point for each agreement). Report domain discordance
+  separately. Do not tune on this set or claim equivalence from an
+  underpowered sample. Do not promote a route from this diagnostic.
+  Advance only to a separately planned timing experiment after all
+  gates and attribution checks. Preserve final-token continuity and
+  long PP, TG, STOP, SAVE and RESTORE controls.
+
+##### Checkpoint and loan boundaries
+
+Use seam_trial.py to exercise ownership after the short PP pilot.
+Pin the compact JSON ID/adversarial branch digest first. No training
+or timing evidence. Hold the verified weights and swaps fixed as
+in the label probe. For short admission then old admission, use a
+fresh worker for each. Use a single turn checkpoint between each
+of the ordered segment pairs 1024/1025, 1025/1024, 2048/2049,
+2049/2048, 1551/1293 and 1293/1551. For each prompt, issue the
+original two segments, a same-length change immediately after the
+checkpoint, then the original prompt. Require zero initial reuse,
+then the exact checkpoint twice, with unchanged suffix geometry.
+Reconcile layer transfers for each segment from the static owners
+and both launch decisions. A smaller W with equal subchunk may
+reuse its existing loan until the end. Sum capacity and slots per
+use and refill per loan. Require identical forced raw target logits,
+accepted state and window history for original and recovered paths.
+Stop on any mismatch even if only a DF2 width changes. Resolve
+lineage separately from numerical drift. Inner 3900 s, outer 4020 s.
+STOP/recovery, a deep-position probe and adaptive exchange remain
+distinct follow-up gates. This trial cannot qualify the route alone.
+
+Require a retained checkpoint at the exact first turn and a successful
+in-memory restore at the same position on each fork. Reject a live hit,
+re-reading the prefix or an extra checkpoint. Report aggregate loan
+counts. Per-owner audit with live swaps and explicit SAVE and RESTORE
+across workers remain separate obligations.
+
+Enable expert-file readback and all slot checks in this proof only.
+Require a complete sweep byte check and an unchanged owner map per
+layer-major interval, and exact kept and refilled counts and byte
+totals per loan. A retained loan is read back on its final return.
+The independent rank model checks geometry and traffic. With no
+swaps, the direct slot checks also cover isolated bridge entries.
+Watchdog 3900 seconds. Stop on the first discrepancy.
+Before each loan and after each return, reconstruct the complete
+slot vector from host_res. Require equality to the independent
+STRP order. Swap the first two keys in the captured return record
+in memory and require the comparison to reject the corrupted copy.
+
+##### Isolated admission build
+
+Build 01b5b10306e5457cb3b00c15ecb582c70d6e7cda in
+/tmp/strata-row-suffix-ttxw5obt used the verified G25 dual object
+subset, its native icpx commands and only a replacement generator.
+The host label reader passed both legal lengths, malformed and
+missing inputs, unsupported length, trailing data and repeated
+read checks. Its one-use 88280 B executable had SHA256
+5a80f01aad5cccdab912a9b4af62831812a2f8349c4ea3030a95e32e141c2a84.
+The generator, object, executable and corpus hashes are pinned
+in suffix_trial.py. The inherited Swap constructor warning traces
+to vector resize. At the default limit the call only shrinks
+the vector. These short diagnostics explicitly disable swaps.
+This build is retained for the short label and checkpoint probes.
+
+Closed the 50 reviewed research inputs through the checkpoint
+ownership group. Verified 41 indexed reports retained, nine
+redundant or out-of-budget reports retired with disposable control
+files and pinned source views (1350 files, 343125158 bytes).
+No source proposal is integrated by retaining a research entry.
+
+#### Pilot for short cached PP
+
+The diagnostic recipe is 5b2b882b65565e67b809598c8c16c3e9a829379b. The pinned
+generator and relink at 01b5b10306e5457cb3b00c15ecb582c70d6e7cda
+passed the independent label-reader test. The serial worker at
+/tmp/strata-row-suffix-ttxw5obt used the retained
+dual object subset and the G25 dependency and compiler checks of
+the capacity trial. The only new translation unit was generate.cpp.
+The compiled input and products in bytes and SHA256 follow.
+
+    generate.cpp 1034706 6713472e712aab409d91d7e10b278fabee2a0669fae704f8adc47b0f0d80bbf1
+    generate.o 2424080 3d4f419271e2599f4f65daa5a2fc4035859d470084a9cde0a98bac48a4abb1b7
+    strata 167971184 1ef8c19d76179a8c11c23750542b9ddf020e1beb3f381606c9511eb7fe832b33
+
+The pilot controller at 8c5540d3b5b0627e239dcc7ab849fed8f43618df used
+the original row-v1 with the public 1M limit. Its input digest is
+facc7e40678cacd1020a7db8b0f27a34d9697992e270af20bc4ad02064101a4d.
+The first four workers each executed five single-label requests.
+The first used a fresh prompt and the next four each restored
+28 tokens. At each length the full first-row FP32 logits matched
+byte for byte. The committed-state and full state digests and
+window records also matched. Values below are prefix length, state
+digest prefix and raw score SHA256. This score is before token
+forcing or log-softmax, so its digest cannot be compared directly
+to the old log probability hash.
+
+    1664 99154b45ce33c0b2 6d6d67eeb1d9d50b663b49d66170faf3dae6bc7e8d4682e124be67ba2d5714c6
+    1600 a36aa90e91e028bc 00c560847ce4cbce5e1fda3694c3b8fe29b9ecf339359a463f2ca1ab69927964
+    1536 55e3861a2131f377 07d7f645d3128cd9a0ce9a0fef507daab4daddf87047e3d33f3240227fe7545a
+    1472 1933db8791581a50 ecb3be9aee971405d30c36e2a7169b88d4feaa6b4382d6bc20afddc45c82b212
+    1408 2ca217cfba380b59 cea262497ad7eb053ee8f0d6d253665a4dafdd62cca282fe1c6199b0172a0fa7
+
+Diagnostic PP wall, PP process CPU, then refill wall in us.
+Each group lists four independent workers in execution order,
+and columns follow the five prefix lengths above.
+
+    4999396 4207592 4273357 4140437 4147581
+    4698293 4227604 4130171 4166878 4129493
+    4670257 4178149 4215540 4127775 4102274
+    4720415 4191967 4179322 4176686 4195301
+
+    6254547 4158128 4154227 4089202 4096272
+    6407623 4174722 4060918 4081803 4077520
+    6235527 4122688 4157797 4079707 4046847
+    6288833 4145532 4120461 4088077 4151033
+
+    310947 313773 275014 308895 313187
+    311237 276593 310807 305418 308189
+    314263 315361 308754 316874 306399
+    310504 277621 312168 304557 303013
+
+The earlier 1408 discrepancy did not recur. These observations
+do not identify its cause or exclude a rare fault. Keep the
+old failing observation. If a mismatch recurs, localize the
+first changed layer with the route diagnostic before promotion.
+
+The next four workers passed all six shapes each. Both modes
+matched their own GEN 1 initial logit bytes against the first row
+of GEN 4. These are within-mode comparisons. The complete pilot
+had 60 requests including 16 twelve-token cache primers. Below,
+each row gives the main segment length, prompt length, reuse,
+then four pairs of PP wall and process CPU in us including
+refill. Order is short route 1 and 4 labels, then existing
+verifier 1 and 4. The short trailing segment used the verifier.
+
+    1025 1052 12 4648516 5420660 4666180 5373985 15730707 86535691 14341741 81972856
+    1027 1047 0 4651480 5626410 4660259 5802201 14383458 78852821 14250931 79397037
+    1055 1076 0 4748537 5951324 4667661 5812808 16282973 87111036 14232209 80634703
+    1293 1323 12 4665777 5628605 4769022 5694055 19132660 106433963 17885542 102093765
+    1551 1587 12 4734484 6048128 4711820 5980476 21591468 120912623 20244671 116314681
+    2048 2076 12 4837860 5618192 4800744 5555298 30772934 168043201 27889185 160858764
+
+Total wall time for the six main requests changed from 117.894200
+to 28.286654 seconds at one label, and from 108.844279 to 28.275686
+at four. Process CPU was 647.889335 to 34.293319 and 621.271806
+to 34.218823 seconds. This is a directional diagnostic.
+Swaps were off, score transfer and state checks on, and route
+order fixed, with one worker for each combination. It qualifies
+the checkpoint and label checks to proceed, with no TG claim
+or production throughput credit.
+
+##### First slot audit and controlled rerun
+
+At 8c5540d3b5b0627e239dcc7ab849fed8f43618df the controller exited
+1 on its first cold 1024 then 1025 pair in mode 1. The engine
+completed all four forced positions, kept the 1024 checkpoint
+and reported a 663-slot loan with 1,258,858,496 bytes. The rank
+negative control and upload check passed. The combined owner
+and readback predicate rejected this request. Its single-field
+parser unconditionally treated the digits of each ROWKEPT and
+ROWCOPY count as byte values. In particular 1355 decodes as
+(49,51,53,53). The failure excerpt lacks the individual readback
+counters. This run gives no readback or restore pass. Its 200,973 ms
+prompt includes diagnostic demand paging and comparisons.
+
+Repeat the complete checkpoint and loan plan from the first pair
+with the same pinned binary, inputs, order, timeout and predicates.
+Read captures via match groups irrespective of arity. Verify a
+single value, repeated values, a byte total above 32 bits, a pair
+and a changed digit before launching. Report the individual
+observed and expected values on failure. No change to the engine
+or label pilot. Stop at the first discrepancy again.
+
+##### Nested loan diagnostic
+
+The parser correction at daee89be3671ac79900ebf181470b64ff987f1cd
+passed the counter fixture and the two short admission cases in
+both directions at 1024 and 1025. The two triples used positions
+1024 and 1025 respectively. Restored vs initial logits, all-state
+and committed-state digests and window histories were identical
+per triple, and each alternate yielded different logits and state.
+Four single loans of 663 slots each covered 78,097,940,480 bytes
+of file comparisons, of which 71,176,937,472 were sent. This
+instrumented partial run gives no timing or promotion evidence.
+
+The next cold pair failed the summary predicate, exit 1. For
+2048 and 2049, two loans used 1471 slots, 2,793,957,376 bytes.
+The ordered independent ownership, kept, refill byte/count and
+full file checks passed. The controller expected 1471 in the
+Q4 prefill refilled field. The worker printed 784. In the pinned
+generator, lend returns 687 via refill_one when the next interval
+needs a different subchunk. Only the outer refill function adds
+to q4_plan.refilled, after returning the last 784. Both returns
+are covered by ROWREFILL. The in-PP relayout is inside the PP
+clock. Count the final phase too to include every return.
+
+Retry the whole same plan, same executable and input digest from
+the beginning. Keep the checks on every actual loan and the exact
+ordered byte comparisons. Additionally check the one outer refill
+trace against the last loan for these at-most-two segments. Compare
+the summary field to that scope and record the full physical count
+and internal returns separately. Stop on any discrepancy. Track
+the summary undercount when using production metrics. Use physical
+loan records for totals even when slot uses, internal returns and
+outer returns differ. Do not infer missing uploads from the summary.
+
+
+##### Segment proof with physical and outer totals
+
+At 600a9098f373c882126f777d75acb65db1f41b98, /tmp/strata-row-suffix-ttxw5obt/strata
+1ef8c19d76179a8c11c23750542b9ddf020e1beb3f381606c9511eb7fe832b33,
+the 208327-byte fixture
+a10f82c0ffe6c29758928670344b2f23fe59f9291de83e68f851bc5a6d6aca07
+completed all 36 requests. Of these, 12 created the interval
+checkpoint and 24 mounted it. Each branch changed one input ID
+after the shared prefix. Each final fork matched its own first
+request in every committed logit bit, committed-state digest, all
+window records and label provenance. Each alternate yielded
+different scores. The last column reports equality of the additional
+whole-state digest including inactive cells.
+
+Admission, left and right lengths, original logit and state digests
+and alternate logit and state digests (first twelve SHA256 digits),
+whole-state equality.
+
+    1 1024 1025 98a54be35e14 68201b03147c c00f0e97d6e2 4aeaca65da8f 1
+    1 1025 1024 cc4c146926d2 33c2148c5552 897b572e71f9 07bcc40b08df 1
+    1 2048 2049 604f81537a4c 7d3365824205 ee2da9afebfa 9aa86f2ce7a8 1
+    1 2049 2048 45bdd9c904f4 bb27e314bf73 5c4e897ea96e 9537dd78ad60 1
+    1 1551 1293 db35b4bc4b23 4ece5a9bc37a 61b520e58676 afa622dfb6c5 1
+    1 1293 1551 c03feb3d48b0 23f40c2ae443 7b494724ca54 6294b7cb10f6 1
+    0 1024 1025 bd10e5a4e07e 450623baf6b7 5b91f071b42a d873f257f91e 1
+    0 1025 1024 f1ba4b231510 57481eae437a 94a84ed9599d 920b8737f8a0 1
+    0 2048 2049 62cc8cb77898 ab51b84a562f 7a0ff693d436 25e202b3e849 1
+    0 2049 2048 a68abcc2bf01 ccfb0b4e3c7b 41b7e810648a 0b1722cb3f35 1
+    0 1551 1293 397104f273e6 c837bb42570a cd57888fb6ae 6282e164b0f9 1
+    0 1293 1551 f4c7b90f4f19 e3887faa7e68 2f93f2a36e29 0b781e91febe 1
+
+Diagnostic wall and process CPU microseconds for PP. Same arm
+and segment lengths, then cold, alternate, restored. Each cold
+request reads both segments. Each following request reads only
+the right suffix. Fixed placement, forced continuation, full-file
+readback on sweeps, no inference rate claim.
+
+    1 1024 1025 25042091 80471856 12782879 12661150 12907974 12762210
+    1 1025 1024 26616311 82546261 11551259 66966608 11730830 67833611
+    1 2048 2049 28313067 27954961 12896201 12757022 12938738 12797537
+    1 2049 2048 27707441 27466523 12917436 12825528 13080464 12949070
+    1 1551 1293 25600349 25402493 12819471 12695601 12760147 12665228
+    1 1293 1551 27439336 27239520 12893567 12739931 12846248 12721276
+    0 1024 1025 22500660 132006636 11045390 65281834 11324126 66403371
+    0 1025 1024 22397663 130871044 11231365 66242898 11526638 67022754
+    0 2048 2049 34996087 142560607 13069320 12908914 12935170 12789798
+    0 2049 2048 37696091 149208711 22773382 133912791 22714595 133342963
+    0 1551 1293 31934201 186159690 13900483 82321403 14295556 83876670
+    0 1293 1551 31522015 184351520 17021638 99990575 16915705 99760131
+
+24 sweeps, 468587642880 file bytes checked, 427598641152 expert bytes sent,
+40989001728 reused. 17054 slot uses (32388665344 bytes) across
+23 distinct loan events. 16379 physical slot returns, of which
+2140 within relayout and 14239 via outer refill. Each return
+checked all kept and lent bytes, the actual rank-ordered owner
+vector and its two-key negative control. Timing includes readbacks.
+Swaps were disabled. This clears the fixed-placement checkpoint
+prerequisite only, leaving automatic exchanges and interrupted
+requests outside this evidence.
+
+##### Failed short PP native stability screen and localization
+
+At 600a9098f373c882126f777d75acb65db1f41b98, same
+01b5b10306 suffix worker as the segment proof above, labels
+fixture 202505 bytes, SHA256
+facc7e40678cacd1020a7db8b0f27a34d9697992e270af20bc4ad02064101a4d.
+The four independent processes completed all 30 documents and
+10 primers each in layer, verifier, verifier, layer order. Each
+process read 44064 document tokens plus separate primer requests.
+Exit 1 during repeat comparison. No CPU reference packet or quality
+estimates. No advancement to timing or serving.
+
+All verifier repeats matched. Layer repeats agreed on route, labels
+and windows for all documents. The committed state and scores differed
+on zero-based document 9, serve/test_structured.py. The first
+difference was in row 0, vocabulary column 0. The other 29 repeated
+both digests. The additional whole-state digest including inactive
+cells also differed in 10 through 15, 17 and 18. The four forced IDs
+were 95942, 170920, 5205 and 97337. Window widths 1, 2, 2, 1 at
+positions 2075 to 2078, all four committed one token each. The
+following state and logit SHA256 pairs identify variants 0 and 1.
+
+    c7c03faea9a5d66fcccb5b5dacc02815291f7eb5631724f693d6baae6a1d894a
+    cb018e610103aa33e36b65d18b9d35171c6c444dbc96edb2dace0dd434df307b
+    3d5d9b2a4bc4b8be5ee5d7e730dcf17022afe7ea5796d91cbabf3c83552af2ea
+    89e5d110155d6aecd96989c95942ef5ecbea1dc788d550ed10f211acb909d5aa
+
+The earlier pilot's four-row layer result on this document with a
+different predecessor matches variant 1. Segment geometry includes
+a 12-token live prefix and 2048 new PP rows in two chunks. This
+reaches 2060 before the final 15 verifier rows. It is the only
+layer segment in this set to cross the dense QSA selection range.
+This is a lead. The digests do not identify a faulty path, bound
+the error, or support attributing it to rounding.
+
+Individual PP wall and process CPU microseconds by document.
+Index, read count, reused count, then four pairs in launch order.
+Document identity and offsets are fixed in the fixture above.
+
+    0 1039 12 4662165 5495741 13265570 77579113 13754030 79562089 4558959 5306664
+    1 1042 0 4638477 5392464 13839317 79780141 13945708 80208608 4563592 5308607
+    2 1071 0 4657340 5425354 13637428 79395089 15686681 84665633 4623286 5529340
+    3 1310 12 4660508 5558755 17198263 99785291 26060909 122252297 4642758 5578044
+    4 1421 0 4666982 5361226 19715572 112519562 19870493 113028874 4895875 5559200
+    5 1566 0 4633713 5396241 23752938 131314393 21576754 122899631 4698326 5402087
+    6 1616 12 4787639 5554018 29538849 149089483 23761446 132092306 4870057 5604879
+    7 1690 0 4740506 5708097 25569695 138416381 25598664 139678543 4796771 5683609
+    8 1822 0 4753019 5391011 23485214 136513054 26824691 147840470 4861875 5613805
+    9 2063 12 4793366 5432891 46516039 217956222 31098402 171599202 4813456 5540880
+    10 1043 0 4540096 5437436 13093370 74412420 13286347 75597109 4591566 5455585
+    11 1046 0 4525592 5575820 14041648 76710758 14290787 79211880 4591293 5475872
+    12 1075 12 4554330 5703037 16184877 82678703 13158262 75072314 4552780 5683719
+    13 1314 0 4686664 5883375 17181004 96696318 18019883 100901974 4712531 5894692
+    14 1429 0 4874892 6117161 18027964 104031127 19451991 108020868 4723608 5915020
+    15 1574 12 4736994 5982034 35913473 155841240 23796797 125194149 4760119 5950750
+    16 1624 0 4831504 6156635 25750709 132528836 21194518 121097559 4860961 6075984
+    17 1698 0 4886399 6301477 29926767 146620871 21888001 125018782 4738493 6135295
+    18 1834 12 4954100 6590495 22916142 132005721 23275849 133947816 4880794 6214918
+    19 2075 0 5061980 6899790 42665324 188407366 25465309 147093707 5031801 6618743
+    20 1043 0 4696728 5743766 24794122 103713457 13990762 79181327 4600094 5539783
+    21 1046 12 4629140 5733220 13920423 79997035 14100850 80020826 4633284 5695219
+    22 1075 0 4597808 5625982 23339560 103333793 14626677 82260179 4648399 5687159
+    23 1314 0 4648881 5784873 33056261 139217130 17487719 99440768 4759399 5902854
+    24 1429 12 4728480 5876359 26602646 121749424 18248332 105117660 4688933 5836618
+    25 1574 0 4781729 5962481 23444004 127432115 22056493 123975323 4797267 5988864
+    26 1624 0 4826444 6167396 22027302 126227622 22498999 126839176 4890121 6199170
+    27 1698 12 4934595 6431305 22920251 131338617 22902397 131540907 4827481 6182029
+    28 1834 0 4952978 6306553 24706192 142381867 26335073 146622631 5009831 6447202
+    29 2075 0 4920041 6376208 34720490 177326681 26426995 152705429 5014682 6449767
+
+Direction, verifier and layer seconds, ratio, document wins,
+verifier and layer process CPU/wall ratios.
+
+    0 711.751414 142.363090 4.9996 30 5.149 1.232
+    1 610.679819 142.638392 4.2813 30 5.588 1.223
+
+Exclude primers, include first requests and diagnostic overhead.
+The observed savings on this fixed-placement screen motivate
+finding the cause. They do not measure a clean speed gain.
+
+Use suffix_replay.py for immediate localization on this exact
+worker before retiring it. Four new processes in sequence. In each
+use the first ten documents with their original primers, then four
+more cycles of 8 and 9 including primer 9. Keep mode 1, original
+overlay, no swaps and identical instrumentation. Check each
+prefix and window, track both known variants and new outcomes.
+Record which state fields and 16-bit per-layer GDN probes change,
+changed FP32 count, first column, maximum absolute and RMS logit
+differences, argmax and margin across the full projection. Compare
+each case with its own first instance. State fingerprints localize
+symptoms only. Fail on asset, coverage, finite-value, protocol or
+device errors. Finish all scheduled comparisons for observed value
+differences. One-hour limit. Failure to reproduce leaves the screen
+failed. No fitting or repeated quality screen on these documents.
+Retire the third worker after this diagnosis before the next link.
+
+##### Bounded replay of document 9
+
+a57d4db41df2aa33eea9c42f880ce188baa28549 ran suffix_replay.py on the same
+01b5b10306 binary and 202505-byte fixture. Exit 0. All four
+independent processes finished the prescribed 26 calls each,
+including eight primers. All 20 visits to document 9 produced
+variant 1. Across 104 calls all committed state digests, exact
+score bytes, forced labels and windows agreed with the first
+instance per key. Digests and windows match those of the second
+layer arm at 600a9098f3 for the same ten documents. The only
+whole-state differences were the four later cycles of document
+8 per process. Only the inactive stale field changed. No
+per-layer GDN probe changed. For document 9 the four raw argmax
+IDs and first minus second logit margins were 29342 (3.484591),
+52020 (0.384790), 5205 (1.476509), 229009 (0.756393). These are
+predictions at the forced prefixes, independent of label choice.
+
+Diagnostic microseconds excluding primers. Worker number,
+all 18 document PP wall and process CPU, TG wall and CPU, then
+the five PP wall/CPU pairs on document 9.
+
+    0 85294394 98968387 3125659 17968186 4778726 5515773 4731547 5452473 4879555 5879737 4866051 5654777 4779336 5542146
+    1 85508680 99177163 3085869 17957840 4856066 5617373 4727860 5485431 4849819 5559082 4768147 5506397 4818861 5615730
+    2 85497225 98971350 3098152 17930012 4814228 5549094 4800776 5548250 4820919 5549434 4829732 5584453 4839575 5576213
+    3 85246330 99038993 3135801 18077719 4778363 5499580 4811362 5584083 4820722 5598649 4839330 5642277 4869943 5665726
+
+The original failure stands. The missing first score array cannot
+be reconstructed from its digest. Its error magnitude and cause
+remain unknown. Identical shapes make a fixed change of reduction
+order between PP and the verifier insufficient to explain this
+repeat difference. Keep verifier fallback. Next localizer on a
+separate input should compare same-shape layer boundaries and
+selection at the transition beyond 2051 cells. Cover shorter
+positions separately. No further use of this build. Retire
+/tmp/strata-row-suffix-ttxw5obt after the locked source,
+recipe, ownership and product checks. The three products total 171429970 bytes.
+The G25 and capacity
+executables and dual link inputs still serve the placement and
+QSA comparisons. Owned files, bytes and SHA256 at
+01b5b10306e5457cb3b00c15ecb582c70d6e7cda follow.
+
+    generate.cpp 1034706 6713472e712aab409d91d7e10b278fabee2a0669fae704f8adc47b0f0d80bbf1
+    generate.o 2424080 3d4f419271e2599f4f65daa5a2fc4035859d470084a9cde0a98bac48a4abb1b7
+    strata 167971184 1ef8c19d76179a8c11c23750542b9ddf020e1beb3f381606c9511eb7fe832b33
+
+#### How much can better TG placement buy with today's capacity?
+
+G25 counts every expert visit, including rejected rows. Earlier tests
+61b60cd613 and 477443dd04 included keeping full weight for the first
+rejection and discounting the tail. That trial failed to repeat in
+summary. Its 0.016% logical read reduction does not account for the
+spread. Retain the failed result and avoid running the same policy
+again. [AcceptMoE, commitment-weighted demand](https://arxiv.org/html/2608.02989v1)
+and [DraftExpert, dynamic truncation](https://arxiv.org/html/2607.24434v1)
+motivate a cost question. Their verifier pruning or expert-aware
+draft model cannot be assumed here. No imported code or model changes.
+
+Use demand.py, the diagnostic launch hook and existing capacity
+binary on original row-v1, cap 16384, automatic DFlash2 windows
+and swaps, no PCIe staging in the verifier. Run summary then Japanese
+with the 93d38602f3 settings and the original output and acceptance
+gates. Trace every routed entry, slot class, exchange, publication
+and actual readback. Count only TG using one trailing three-row
+verification as the PP control. Stop on any missing, inconsistent or
+extra visited route, incomplete worker or exception. Log cap 64 MiB,
+inner 2600 s, outer 2720 s. Never use these instrumented times for
+speed. Per two rows sharing an expert within a layer, count one
+logical weight scan. This includes the final odd row, and assumes
+the existing disjoint output-column splits. Compare control hit counts,
+jobs, traversals, logical byte counts and exchange totals independently.
+
+Keep all realized rows and expert IDs, including rejected rows. Epoch
+zero has fixed initial placement. A subsequent epoch starts after
+each automatic exchange opportunity and retains its placement until
+the next. Ignore final unapplied moves for savings. Each size group
+has k slots. An epoch can receive at most m insertions across groups,
+where m is the automatic cap, even if fewer were actually requested.
+Let w be the saved bytes per expert and epoch if resident, and z
+its binary residency. For nonnegative prices p per group/epoch and
+lambda per boundary, an upper bound on total saved bytes is
+
+    fixed epoch zero savings + sum(p*k) + sum(lambda*m)
+    + sum over experts max over paths
+        sum over later epochs [(w-p)*z - lambda*max(z-z_prev,0)].
+
+For a feasible path the price adjustment is nonnegative. Dropping
+the coupled constraints allows independent two-state maximization.
+Take the minimum over 96 deterministic price steps and the separate
+top-k bound ignoring movement. Verify every intermediate bound
+against exhaustive feasible schedules for 128 six-expert systems
+with zero, varied and binding caps. Require all bounds to cover
+control. Report the upper limit on reducible logical bytes and
+the remaining floor. A loose upper bound is not an attainable saving.
+Account for H2D, CPU work, host waits and GPU overlap separately
+before selecting a causal policy. This diagnostic authorizes no
+deployment or speed claim.
+
+Read the dual expert_source.cpp text protocol only. The high
+byte is kind+1 with -1 for CPU and 0 for resident entries, not
+the slot-plus-one field in the separate binary replay format.
+Reject staging, missing windows, owner mismatches, extra requests
+and publication gaps. Count only published swaps as applied.
+
+Also tabulate each distinct expert within its own TG layer and
+window by device, layer class (0..4 or 5..39), verification width
+1..8 and row multiplicity. Check all entries against 320 times
+the sum of widths. The selected resident projection with wide
+tiles and no short mask uses one weight traversal per set bit of
+the multiplicity. The host pair path uses ceil(rows/2). Report
+payload-equivalent bytes for these passes, for potential extra
+passes removed on exactly three rows, and for one-traversal
+service of all jobs. These counts include reused requests to
+cache lines, not measured RAM or VRAM bytes. Retain each triangle
+for sizing a phase-local DPAS and AVX2 experiment.
+
+To distinguish a loose theoretical bound from achievable movement
+on this trace, also check four feasible paths at the same cap from
+the same initial placement. Path 0 stays static. Path 1 forecasts
+with the last epoch's per-expert avoided traversal bytes. Path 2
+adds seven eighths of the previous score, rounding down at each
+epoch. Path 3 can see the incoming epoch's realized demand. It is
+an offline preview, never a candidate online policy. Exchange
+highest positive predicted differences within size groups, lower
+IDs first for ties, then apply the highest differences across
+groups within the shared cap. Verify every path against the tiny
+exact optima and against the live upper bound. Report host and
+host-to-device bytes separately. Even the causal forecasts here
+use a frozen exchange schedule and exclude prior PP activity.
+No claim of a globally optimal policy or a chosen smoothing factor.
+
+##### Route-conditioned host demand on row-v1
+
+Controller ed7105ad8ab5a9f1b202ee04a2609aa5584a2ef6 exited 0. The serial
+capacity worker is unchanged from 43131dc02b8df3c52ee4423d2af48984f098ec98.
+Host replay compiler output (bytes, SHA256) (125864, 'c6527c4d35d5226811b93dbf568eadd334d75a8d93d61e67f1612242e8857b19').
+The temporary component and route payload have no further consumer.
+Exhaustive tests (cases, exact upper bounds, improved on capacity)
+128 4 1. These verify the inequalities on small systems,
+not a tight bound on either live request. The arithmetic is integer.
+Full-room 32769 input, cache 2 cold at the start of each process,
+no expert PCIe staging. Adaptive shallow PP and the same three
+final PP rows verified separately in both requests. All original
+response and observer checks required. Observer times below describe
+these diagnostics only. No adoption or clean speed comparison.
+
+**summary**. Client TTFT 19.698033 s, total 61.624478 s.
+Reasoning 60 tokens. Output digests as in the fixed row_long.py reference.
+Trace SHA256 b5244cb9e6f396f8bcd88981be3a969c71f479b6c2edeb2536ed204d25df44ad.
+906 TG windows, 227 epochs. Counts at widths 1..8 are
+1, 413, 226, 127, 69, 40, 15, 15. Planned 3355, published 3355, logical
+H2D 6398085120 B. All issued moves were published.
+
+    limits [b'32769 1 1015807 262144 131072']
+    native [b'32769 tokens = 0 reused + 32769 read in 19569 ms (1674.5 tok/s), 2075 generated in 41966 ms (49.4 tok/s), drafts accepted 1170 of 1917, 2 checkpoints'] cpu [b'pp 19569313 14891903 4657772 425 832508', b'refill 3 2 2 0 0', b'gap 84 53 32 0 0', b'tg 41966205 223361164 3552768 2698 38313', b'read_ns 17093']
+    clock deltas ms 0.31599999999889405 0.20500000000174623
+
+Per device, entries, jobs, traversals, equivalent bytes requested
+for expert records, excess at exactly three rows and excess over
+one pass for all multiplicities, then both excesses in percent.
+
+    host 269396 211375 221669 419974936576 14470760448 19674566656 3.446 4.685
+    card 633964 409928 447227 853264304128 62324039680 71733954560 7.304 8.407
+
+Device (host 0, card 1), layer class (0..4 or 5..39) and job counts
+at widths 1..8. Each comma group gives multiplicities 1..width.
+
+    0 0 16 / 9801,1053 / 7678,1082,144 / 5583,1051,211,61 / 3323,661,132,23,12 / 2285,509,132,29,5,2 / 1019,251,89,34,10,3,1 / 1122,330,104,47,14,3,0,0
+    0 1 91 / 46441,8593 / 31475,7243,2105 / 23869,5919,1857,567 / 14325,3724,1072,337,105 / 9785,2410,721,237,85,27 / 4346,1200,441,239,43,14,3 / 4833,1531,563,225,93,28,8,0
+    1 0 24 / 14385,3374 / 10170,2555,522 / 5977,1867,533,112 / 3565,1485,419,135,55 / 2311,847,345,107,50,5 / 742,325,149,39,25,10,3 / 784,354,142,64,25,11,7,2
+    1 1 189 / 90187,38733 / 54179,23208,12323 / 32426,14619,7038,3979 / 18841,9391,4960,2450,1487 / 12044,5848,3210,1910,969,507 / 4422,2189,1287,774,432,214,122 / 4735,2583,1492,867,405,198,111,74
+
+All host 1302743414784 B. Observed 419974936576 B. Top-k alone
+would leave at least 10907539456 B. Including exchange
+limits leaves at least 259455820330 B. The maximum reducible
+fraction of current host payload is bounded by
+38.221 percent. Best bounds on saved bytes
+after 1,12,24,...,96 price evaluations follow.
+
+    1291835875328 1239361233888 1211151147440 1072702535000 1056053051198 1044678038079 1043853256709 1043473654672 1043287594454
+
+Shadow policy, host B, change from observed B, moves, H2D B,
+H2D change from observed B. Negative deltas reduce a term.
+
+    0 998768295936 578793359360 0 0 -6398085120
+    1 666722904064 246747967488 3616 6991577088 593491968
+    2 420241690624 266754048 3616 6922633216 524548096
+    3 632981057536 213006120960 3616 6991577088 593491968
+
+**ja**. Client TTFT 19.512150 s, total 63.088288 s.
+Reasoning 608 tokens. Output digests as in the fixed row_long.py reference.
+Trace SHA256 3e30fb7b2eea69cb7a9d0d2d0b7809f9b5a6affcc133ca681e92659421b96587.
+1023 TG windows, 256 epochs. Counts at widths 1..8 are
+1, 547, 220, 118, 70, 35, 18, 14. Planned 3465, published 3465, logical
+H2D 6601463808 B. All issued moves were published.
+
+    limits [b'32769 1 1015807 262144 131072']
+    native [b'32769 tokens = 0 reused + 32769 read in 19386 ms (1690.3 tok/s), 2246 generated in 43616 ms (51.5 tok/s), drafts accepted 1224 of 2002, 2 checkpoints'] cpu [b'pp 19385944 14819073 4606237 397 827714', b'refill 3 1 1 0 0', b'gap 96 61 36 0 0', b'tg 43615993 233295749 3701546 2737 43953', b'read_ns 18183']
+    clock deltas ms -0.052999999999883585 -0.006999999997788109
+
+Per device, entries, jobs, traversals, equivalent bytes requested
+for expert records, excess at exactly three rows and excess over
+one pass for all multiplicities, then both excesses in percent.
+
+    host 239942 195992 203207 385314269184 9257570304 13777168384 2.403 3.576
+    card 728058 452460 496773 947228768256 71494418432 85045532672 7.548 8.978
+
+Device (host 0, card 1), layer class (0..4 or 5..39) and job counts
+at widths 1..8. Each comma group gives multiplicities 1..width.
+
+    0 0 17 / 11596,1011 / 6420,736,96 / 4246,622,114,23 / 2890,506,140,36,19 / 1596,285,52,16,8,2 / 896,191,57,25,8,3,5 / 727,247,79,39,13,10,2,0
+    0 1 110 / 57556,9009 / 27063,4966,1112 / 18544,3867,1001,282 / 13830,2961,896,280,116 / 7672,1753,465,187,87,34 / 4324,967,406,182,92,42,15 / 3711,1035,428,180,52,21,11,2
+    1 0 23 / 18016,6063 / 9412,2745,1106 / 5589,1866,709,377 / 3603,1420,515,229,107 / 2061,872,353,138,72,31 / 1068,466,210,94,43,19,9 / 647,337,132,86,52,25,16,18
+    1 1 170 / 106278,62234 / 49582,22581,16575 / 29377,13648,7286,5805 / 18979,9331,4951,2829,2010 / 10191,5104,2731,1736,980,734 / 5406,2663,1462,887,617,413,290 / 3684,2018,1242,755,503,343,231,305
+
+All host 1371753521152 B. Observed 385314269184 B. Top-k alone
+would leave at least 6325180416 B. Including exchange
+limits leaves at least 231998328756 B. The maximum reducible
+fraction of current host payload is bounded by
+39.790 percent. Best bounds on saved bytes
+after 1,12,24,...,96 price evaluations follow.
+
+    1365428340736 1317126457424 1280068109016 1198457707592 1152241640892 1142323984673 1140280323933 1139924945737 1139755192396
+
+Shadow policy, host B, change from observed B, moves, H2D B,
+H2D change from observed B. Negative deltas reduce a term.
+
+    0 1162464931840 777150662656 0 0 -6601463808
+    1 683477688320 298163419136 4080 7878639616 1277175808
+    2 389041317888 3727048704 4080 7807074304 1205610496
+    3 646418489344 261104220160 4080 7879163904 1277700096
+
+**Decision.** Keep the current automatic replacement policy.
+On both streams it beats static placement and all three forecasts
+on host reads. History with 7/8 retention stays close but uses
+0.52 and 1.21 GB more H2D. Seeing a single incoming epoch does
+not make a greedy move cheap across later epochs. None qualifies
+for a model speed comparison. The 38.22 and 39.79 percent limits
+are loose bounds for the same routes and the same budgets.
+The actual improvement available from placement remains unknown.
+
+The resident 3-row opportunity is 68.79 and 69.89 MB per window,
+against 941.79 and 925.93 MB of logical traversals. For CPU it is
+15.97 and 9.05 MB per window against 463.55 and 376.65 MB. These
+are requested payloads, not physical bandwidth readings or an
+additive wall-time model. Reuse the job distributions to size a
+TG-only grouped projection test. Test width specialization and
+a single three-row projection separately. The CPU cost and
+TTFT difference between cold trials cannot be assigned to the
+forecast policies because only the baseline ran on device.
+
+The bounded document-9 replay product retirement above completed.
+The locked post-check verified both the 17 dual inputs and capacity
+worker. The G25 fallback and that worker remain for phase comparisons.
+Keep the short PP reproducer for a fresh independent first-difference
+test after the QSA comparison. Its earlier quality screen remains
+closed. The pending source recovery for qwen4-arc-0178-opt and
+unified-arc is unchanged.
