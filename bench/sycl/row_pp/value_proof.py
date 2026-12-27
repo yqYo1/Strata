@@ -81,6 +81,48 @@ def taps(data, first):
     )
 
 
+class Evidence:
+    """Read exactly one native response. Report locations before the original guards."""
+
+    def __init__(self, session, observed):
+        self.session = session
+        self.observed = observed
+
+    def read(self, *args):
+        lines, reply = self.session.read(*args)
+        self.lines = lines
+        return lines, reply
+
+    def compare(self, name, values):
+        base = self.observed.setdefault(("trace", name), values)
+        diff = next(
+            (i for i, (x, y) in enumerate(zip(base, values)) if x != y), min(len(base), len(values))
+        )
+        tag = "same" if diff == len(base) == len(values) else str(diff)
+        print("first", name, len(values), hashlib.sha256(b"\n".join(values)).hexdigest(), tag, flush=True)
+        if tag != "same":
+            print("boundary", name, base[diff : diff + 1], values[diff : diff + 1], flush=True)
+
+    def frame(self):
+        data = self.session.frame()
+        self.compare("edges", [line for line in re.findall(rb"^ROWVEDGE \d+ [01] (.*)$", data, re.M)])
+        # Stable across the weak and strong comparison modes.
+        self.compare("routes", re.findall(rb"^Q4 routes (.*)$", data, re.M))
+        self.compare("windows", re.findall(rb"^strata qwen4 decode window: (.*)$", data, re.M))
+        ids = [line.split()[1] for line in self.lines if line.startswith(b"T ")]
+        self.compare("tokens", ids)
+        gdn = re.findall(rb"^strata serve: STATE_HASH_GDN (.*)$", data, re.M)
+        if gdn:
+            self.compare("gdn", gdn[0].split())
+        print(
+            "stop",
+            hashlib.sha256(b",".join(ids)).hexdigest(),
+            [x.split()[:9] for x in self.lines if x.startswith(b"DONE ")],
+            flush=True,
+        )
+        return data
+
+
 def report(session):
     fd = session.log.fileno()
     size = os.fstat(fd).st_size
@@ -164,6 +206,11 @@ def edges(data, full, long, observed):
     value = hashlib.sha256(b"\n".join(cells)).hexdigest()
     print("edges", full, len(cells), value, flush=True)
     if long:
+        check(
+            value == "4ede45de82b5ee1d8269f7919417e5d94f1eadaa612f652c2b0d1e3f75d91db4",
+            "earlier mapped probe control",
+        )
+    if long:
         print("neighbours", cells[44:49], flush=True)
         for tag in (b"3ec812b6", b"3f832ccd", b"be2c3cb2", b"be94497c"):
             print(
@@ -204,7 +251,9 @@ def bounded(_work, ids, overlay, *, long, early, observed, full):
             try:
                 pp_link.public.boot(boot, profile)
                 if long:
-                    result, data, _ = cold.cold(session, cold.request(), profile, True, (16384, 16380))
+                    result, data, _ = cold.cold(
+                        Evidence(session, observed), cold.request(), profile, True, (16384, 16380)
+                    )
                     check(
                         hashlib.sha256(result[1]).hexdigest()
                         == "7b331d2a4e203aa960adbe2a973361eb243bdf698b9eab10bcdaa034dd6d481e",
@@ -248,10 +297,6 @@ def bounded(_work, ids, overlay, *, long, early, observed, full):
 def validate(run):
     observed = {}
     for long, early, full in (
-        (False, 0, 1),
-        (False, 1, 1),
-        (True, 1, 0),
-        (True, 0, 0),
         (True, 0, 1),
         (True, 1, 1),
         (True, 1, 1),

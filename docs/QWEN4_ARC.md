@@ -59899,3 +59899,52 @@ No changes to either device attention kernel body.
     strata 168281904 fd83d23781e241a131f488fa522d967abdb3de33af916b8feafb34966dcee72f
     verify.cpp 279732 fb576c731ab2beb5d824c496a650092fe5c84aeafc6281a53ad94ce796498baa
     verify.o 951240 a2f5466c485cfe19219538f093dcf1828de40db7cc3f0200b91141116a198072
+
+##### PP outputs agreed on the next stop, generation changed
+
+Controller 3a46a52401910ead29cdb0e69491e15052884195, exit 1.
+No reported device fault. Both strong short-input cases matched
+the CPU-visible logit digest, mapped stores and every GPU comparison
+on the 20 calls in each worker. Edge digest
+5289581a87013634286d19961336baf3459087830062216cd07b7d7bad228b42.
+
+Long early light passed 160 calls and the prior long controls.
+Edge digest 4ede45de82b5ee1d8269f7919417e5d94f1eadaa612f652c2b0d1e3f75d91db4.
+The historical first words from A reappeared at calls 44 and 47
+respectively. Neither discrepant B word reappeared as a first word
+anywhere in that process. This rules out a simple copy of the
+preceding output at offset zero for this sequence. It does not
+prove which phase or memory object changed.
+
+Long lazy light, fourth process, triggered the generation check.
+No paired PP difference or stall report. 160 comparisons completed,
+and sampled words on calls 44 and 47 matched the other layout
+within this worker. Both 19524485120-byte PP copy checks completed.
+DFlash2 tap update 2042 rows at 30722. 12 residency checks. This
+was not a strong mapped run. Native evidence
+
+    ROWPROCESS pp 51577738 24525836 27013406 501 405660
+    ROWPROCESS refill 6 3 2 0 0
+    ROWPROCESS gap 137 72 66 0 0
+    ROWPROCESS tg 3611181 20881516 125400 553 2146
+    ROWPROCESS read_ns 16870
+    strata decode timing: 49 windows, avg T 4.06, 2.61 tokens/window, 73.70 ms/window = verify 66.20 (GPU-reach wait 27.31 + per-layer host 33.93 [plan 0.11 actq 0.00 jobs 0.04 CPU 32.96] + stage 0.04) + commit/emit 0.83 + draft 6.07; per layer-window: CPU experts 12.64 (18.64 entries), VRAM hits 13.85, PCIe 0.00
+    strata serve: STATE_HASH L=32896 gdn=3e578dde77531154 ple=a98c28fad7becb9d tail=05cc79d608434fcc pooled=1a17c4308360d31b kv=d92b6ea57a2ca682 mtp=14650fb0739d0383 stale=14650fb0739d0383 dead=2fbc45175d7bb8c4 pooled_full=dd405e5e6e2e36f0 ple_prev=318,47452
+    strata serve: prompt 32769 tokens = 0 reused + 32769 read in 51578 ms (635.3 tok/s), 128 generated in 3611 ms (35.4 tok/s), drafts accepted 79 of 150, 2 checkpoints
+
+Reference 78/151 and 50 windows vs 79/150 and 49. The last IDs
+differ according to ple_prev. No complete token list or route
+divergence position survived the early assertion. The new stop
+is a whole-model failure. It did not reproduce ROWVALUE_DIFF
+and is not evidence of a PP improvement.
+
+Finish the unexecuted strong long block with the identical image,
+order lazy, early, early, lazy. Keep the original guards and require
+the successful long light edge digest above. Before checking
+generation also record ordered samples for PP attention edges,
+verifier routes, widths, tokens and GDN layer states. Print the
+first differing index (zero based) vs the first completed native
+frame. No change in engine flags, request or stop policy. Use the
+same 10800 s alarm and 120 s allowance. No timing claim. If a
+failure is isolated after identical PP outputs, investigate both
+the shared inputs and the verifier before assigning blame.
