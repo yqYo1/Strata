@@ -52,7 +52,7 @@ def verify(work):
     check(not http.service.ARENA and http.route.CONTEXT == live.CONTEXT, "legacy HTTP override")
 
 
-def serve_options(work, overlay, tmp, key, width, *, coding=False):
+def serve_options(work, overlay, tmp, key, width, *, coding=False, instrument=None):
     terminal = room_test.stage(tmp)
     intel = tmp/"engine/sycl/serve/server_intel.py"
     entry = terminal/"serve/server.py"
@@ -72,6 +72,9 @@ def serve_options(work, overlay, tmp, key, width, *, coding=False):
           and child["STRATA_QWEN4_PREFILL_REPORT"] == "1", "model policy")
     child.update(STRATA_QWEN4_LM_MAX_W=str(width), STRATA_WATCHDOG_S="150",
                  STRATA_API_KEY=key, STRATA_KEEP_LEFTOVERS="1", HOME=str(tmp))
+    if instrument is not None:
+        check(not coding, "diagnostic on coding session")
+        instrument.configure(args, child)
     cfg = api.cached_config(http.STATE/"serve.json")
     cfg.update(exe=str(args[0]), args=list(map(str, args[2:])), cwd=str(terminal),
                log=str(tmp/"worker.log"), reasoning_budget_tokens=262144,
@@ -191,7 +194,7 @@ def collect(proc, log, worker):
     return server+b"\n"+tail
 
 
-def drive(work, overlay, width, request, review, *, coding=False):
+def drive(work, overlay, width, request, review, *, coding=False, instrument=None):
     """Start a fresh worker and check the native passes after the client finishes."""
     verify(work)
     profile = ColdProfile(live.PROFILE, mixed=overlay == live.packed.MIXED)
@@ -199,7 +202,7 @@ def drive(work, overlay, width, request, review, *, coding=False):
     key = secrets.token_hex(32)
     with tempfile.TemporaryDirectory(prefix="strata-row-http-") as d, tempfile.TemporaryFile() as log:
         tmp = Path(d)
-        cmd, child, cfg = serve_options(work, overlay, tmp, key, width, coding=coding)
+        cmd, child, cfg = serve_options(work, overlay, tmp, key, width, coding=coding, instrument=instrument)
         worker = Path(cfg["log"])
         with socket.socket() as probe:
             probe.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
@@ -244,6 +247,8 @@ def drive(work, overlay, width, request, review, *, coding=False):
                     os.killpg(proc.pid, signal.SIGKILL)
                     proc.wait(30)
     verify(work)
+    if instrument is not None:
+        instrument.verify()
     return result
 
 

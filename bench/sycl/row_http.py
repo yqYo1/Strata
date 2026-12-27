@@ -307,8 +307,18 @@ def admission(proc, key, child, cfg):
                  "--prompt-cache","--kv-resident","--pcie-frac","--adapt-async","--spec","--kv",
                  "--draft","--draft-model","--draft-conf","--draft-cap","--conversation-cache-mib"):
         check(args.count(flag)==1 and args[args.index(flag)+1]==cfg["args"][cfg["args"].index(flag)+1],flag)
-    check("--prefill-borrow" in args and not set(args).intersection(
-        {"--adapt-every","--adapt-swaps","--vram-elastic","--batch"}),"worker options")
+    # Only the matched marginal-row diagnostic freezes exchange. Its
+    # server configuration and actual worker command must both say so.
+    fixed = child.get("STRATA_ROW_TG_PRICE") in ("2", "3")
+    for launch in (cfg["args"], args):
+        check("--prefill-borrow" in launch and not set(launch).intersection(
+            {"--adapt-swaps","--vram-elastic","--batch"}),"worker options")
+        check(launch.count("--adapt-every") == int(fixed) and
+              not any(arg.startswith("--adapt-every=") for arg in launch),
+              "automatic exchange policy")
+        if fixed:
+            check(launch[launch.index("--adapt-every")+1]=="0" and
+                  child.get("STRATA_ROW_KEEP_FIRST")=="1","paired interval")
     env = (base/"environ").read_bytes().split(b"\0")
     for name,value in child.items():
         if name.startswith("STRATA_") and name not in ("STRATA_API_KEY","STRATA_KEEP_LEFTOVERS"):
