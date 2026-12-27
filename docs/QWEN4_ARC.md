@@ -55547,3 +55547,14 @@ build products after Git recipe and binary comparison. Keep the
 capacity control and its 17 dual inputs. Deeper admission, first
 progress, long TG, agent workloads, full context on a combined
 worker and the short-PP discrepancy remain open. No route change.
+
+The five temporary midpoint products were retired at the result
+boundary after two locked checks of 4801bd0421, the measured
+binary, generated sources and each recorded recipe. Rechecked
+the retained G25, 17 link inputs and full-room capacity worker
+for the next PP and TG comparisons. Restore the closed QK tile
+variants from c387f42dd3 and 867e52c295 with decision 757334a379
+if needed. Remove the four QK-specific trial files from current
+sources. Their shared pp_cold.py and pp_link.py still serve the
+checkpoint trial. The two earlier build provenance holds remain
+open pending original final-link input recovery.
