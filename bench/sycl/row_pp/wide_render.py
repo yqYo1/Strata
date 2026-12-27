@@ -1,6 +1,5 @@
 """Fit a single shallow PP window when a complete periodic prefix fits too."""
 
-import re
 from pathlib import Path
 from mid_render import GEN, PREFILL, MID, render as baseline, sub
 
@@ -108,36 +107,58 @@ def timing(text):
         }""",
     )
 
-    def emit(tag):
-        return f"if (pp_queue) pp_queue->mark(::row_pp::timeline::{tag});"
+    def insert(marker, before, after=""):
+        nonlocal body
+        body = sub(body, marker, before + "\n" + marker + ("\n" + after if after else ""))
 
-    others = iter(("rest", "rest", "index", "project", "rest"))
-    rename = dict(
-        input="x", mix="mix_tap", gd_conv="conv", gd_rec="recurrence", score="scores", select="selection"
+    def host(tag):
+        return f"if (pp_queue) pp_queue->thread.end(::row_pp::timeline::{tag});"
+
+    # All conditions are CPU submit predicates. Do not change the in-order queue.
+    def tag(name, enabled=None):
+        when = f" && {enabled}" if enabled else ""
+        return f"if (pp_queue{when}) pp_queue->mark(::row_pp::timeline::{name});"
+
+    gd = "(c&7) == (gdn_index&7)"
+    insert(
+        "                    if (row_clock) row_clock->mark(RowClock::gd_conv);",
+        "                    " + tag("rest", gd),
     )
-
-    def attach(match):
-        old = match[2]
-        name = next(others) if old == "other" else rename.get(old, old)
-        return match[0] + "\n" + match[1] + emit(name)
-
-    body, matched = re.subn(
-        r"^([ ]*)if \(row_clock\) row_clock->mark\(RowClock::(\w+)\);$", attach, body, flags=re.M
+    insert(
+        "                    if (row_clock) row_clock->mark(RowClock::gd_rec);",
+        "                    " + tag("recurrence", gd),
     )
-    if matched != 23 or next(others, None) is not None:
-        raise ValueError(("window clock anchors", matched))
-
-    for anchor, name in (
-        ("                        const bool staged = st.kv_mode == 1;", "qkv"),
-        ("                        const strata::kernels::KvHostPools* host_w = &st.host;", "stage"),
-        ("                        const bool old_attn = prompt_attn_old();", "append"),
-        ("                row_prefill_trial::begin(*row_trial, int(l), m.lm.x_ffn_h);", "routes"),
-        (
-            "                for (const auto& gp : grps) {\n                    int ids[16], sizes[16];",
-            "upload_wait",
-        ),
-    ):
-        body = sub(body, anchor, " " * int(len(anchor) - len(anchor.lstrip())) + emit(name) + "\n" + anchor)
+    insert(
+        "                        const strata::kernels::QsaAttnPools pools = staged ?",
+        "                        " + tag("rest"),
+    )
+    insert(
+        "                    if (row_clock) row_clock->mark(RowClock::attention);",
+        "                    " + tag("attention"),
+    )
+    insert("            if (row_clock) row_clock->edge();", "            " + tag("rest"))
+    insert("            const int64_t rows = W_mw * K;", "            " + host("outside"))
+    anchor = "                !restore.queues.compute_ready()) {"
+    body = sub(
+        body,
+        anchor,
+        """                (pp_queue ? pp_queue->thread.end(::row_pp::timeline::download) : void(),
+                 !restore.queues.compute_ready())) {""",
+    )
+    insert(
+        "            // The routing wait also completed all input copies on cs.",
+        "            " + host("host_wait"),
+    )
+    insert(
+        "                row_prefill_trial::begin(*row_trial, int(l), m.lm.x_ffn_h);",
+        "                " + tag("routes") + "\n                " + host("grouping"),
+        "                " + host("begin_layer") + "\n                " + tag("upload_wait"),
+    )
+    insert(
+        "            if (row_clock) row_clock->mark(RowClock::experts);",
+        "            " + tag("experts") + "\n            " + host("dispatch"),
+    )
+    insert("        if (!restore.queues.sweep_ready()) {", "        " + host("outside"))
     anchor = "        if (row_clock) row_clock->finish();"
     body = sub(body, anchor, anchor + "\n        if(pp_queue) pp_queue->finish(mw_pos0,W_mw);")
     return f'#include "{CLOCK}"\n' + head + call + body

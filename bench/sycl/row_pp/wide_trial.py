@@ -17,14 +17,8 @@ from dual_suite import public, row_long, LOCK, ROOT, git, check
 from pp_link import CAPACITY
 from mid_trial import cold, live, turns, ColdProfile
 
-REVISION = "6dd8c7069fa9525722c74ce094d88ed6529cee74"
-PRODUCTS = {
-    "generate.cpp": [1041383, "9e2d3ca5340b98abbbb3a4967473669241aba4fd701aa0102b0ab61813bba986"],
-    "generate.o": [2434880, "c02dbfe56b2406bf03ea73d0508b016d8e13aa0681eee295316520e308c2bf5c"],
-    "prefill.cpp": [522522, "edbc39c88557e46b95fe7a11ee9ce142174498581f9c4a7f015196ce88d4d0c7"],
-    "prefill.o": [1453896, "f0c7415142b6ac1a658fabeb5793ba5430e95bfe17bd648f83e1785c0e81bf8d"],
-    "strata": [167985456, "939d5ee1cecf106fab24cfb74025a350ccd1fbb4a5f7fd952d0ff97e4a1582bf"],
-}
+REVISION = None
+PRODUCTS = None
 
 
 class Window:
@@ -171,53 +165,28 @@ def trial(_, ids, overlay, *, task, mode):
     return result
 
 
-TAGS = "rest x ple norm down up inject mix_tap gd_in conv recurrence gd_out qkv stage append index scores selection attention project router shared residual routes upload_wait experts".split()
+TAGS = "rest recurrence attention routes upload_wait experts".split()
+CPU_PARTS = "outside download wait grouping begin dispatch drain".split()
 
 
 def check_clocks(data, widths, elapsed):
     lines = re.findall(rb"^ROWPPWINDOW (.*)$", data, re.M)
+    cpu_lines = re.findall(rb"^ROWPPCPU (.*)$", data, re.M)
+    check(len(cpu_lines) == len(widths), "CPU report coverage")
     check(len(lines) == len(widths), "window clocks")
     cursor = 0
     region = {tag: 0 for tag in TAGS}
     span = 0
-    for line, width in zip(lines, widths, strict=True):
+    for line, host_line, width in zip(lines, cpu_lines, widths, strict=True):
         o, n, done, cal, duration, host, *terms = line.split()
         start, count, events, controls, total, wall = map(int, (o, n, done, cal, duration, host))
         check((start, count) == (cursor, width), "window position")
         cursor += width
         tc = (width + 2047) // 2048
         q = 10 * tc
-        h = 80 * tc
-        g = 30 * tc
-        f = 40 * tc
-        expected = [
-            81 * tc + 41,
-            41 * tc,
-            tc,
-            h,
-            h,
-            h,
-            h,
-            h,
-            g,
-            g,
-            g,
-            g,
-            q,
-            q,
-            q,
-            q,
-            8 * q,
-            8 * q,
-            q,
-            q,
-            f,
-            f,
-            f,
-            40,
-            40,
-            40,
-        ]
+        g = 30 * (tc // 8)
+        check(tc in (8, 16), "sampling period")
+        expected = [41 + g + q, g, q, 40, 40, 40]
         pairs = [tuple(map(int, gap.split(b"/"))) for gap in terms]
         check(
             len(pairs) == len(TAGS) and [k for k, _ in pairs] == expected and events == 33 + sum(expected),
@@ -248,6 +217,24 @@ def check_clocks(data, widths, elapsed):
             flush=True,
         )
         print("device intervals ns", *[d for _, d in pairs], flush=True)
+        origin, probe, *stats = host_line.split()
+        costs = [tuple(map(int, term.split(b"/"))) for term in stats]
+        check(
+            int(origin) == start
+            and int(probe) > 0
+            and [calls for calls, _, _ in costs] == [41, 40, 40, 40, 40, 40, 1]
+            and all(0 < cpu <= wall_ns + 1000000 for _, wall_ns, cpu in costs),
+            ("host coverage", host_line),
+        )
+        elapsed_host = sum(t for _, t, _ in costs)
+        print(
+            "host intervals",
+            int(origin),
+            int(probe),
+            wall - elapsed_host,
+            *(v.decode() for v in stats),
+            flush=True,
+        )
     check(not widths or span <= elapsed * 1000 + 2000000, "wall bracket")
     if widths:
         print("sweep wall ms", span / 1e6, "outside ms", elapsed / 1000 - span / 1e6, flush=True)

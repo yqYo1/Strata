@@ -57154,3 +57154,45 @@ tree, including its 128-only diagnostic, with the source at
 at de7dc0e955. No model route selection. G25 and the
 capacity worker still serve the next comparisons. Both
 older build recovery holds remain open.
+
+##### Low-density PP timestamps for the handoff
+
+The previous 32K control lost seconds with 15922 or 16116
+queue events. Keep the same inputs, settings and unchanged
+control. Replace that diagnostic only, using the current
+wide_build and wide_trial controllers. The 6dd8c7069f source and
+7c36024264 timings remain the original dense experiment.
+Rebuild both PP and generate as before.
+
+Keep every QSA attention interval, plus one GDN recurrence
+per eight subchunks on each GDN layer, shifted by the GDN
+ordinal. This covers all eight residues across layers, but
+the actual GDN sample is not an estimate for the full run.
+Use the same in-order profiling tags for the end of the dense
+work, beginning of the PP expert path, available weights and
+end of expert work. Record the last tail independently in
+the remaining category. Total tags including 32 controls are
+414 per short macro, 634 per fitted macro. No extra waits.
+
+Use raw monotonic and current host thread clocks, with
+seven disjoint bins in the same brackets. Include ordinary
+dense submission, intervening work and the last layer in
+outside. Record the two route downloads up to the compute
+wait separately from that wait. Split the host preparation,
+begin (including the pending layer upload), group submission
+and drain. The 4096 call control is outside the regions.
+Host work includes CPU in runtime calls. Additional threads
+including upload and PLE are covered only by process clocks.
+Keep totals separate from queue intervals. This is not a
+measurement of hardware saturation or PCIe counters.
+
+Retain the 8-process queue order, counters, minimum 512 MiB
+free, 78/151 and exact 128-ID checks, drift and all prior
+paired timing rejection criteria. Additionally require 242
+ordered host intervals per macro, CPU at most 1 ms above wall
+per bin, host probe average times 242 under 1% of the macro,
+and the host interval sum within 1 ms of the steady wall.
+Preserve failures. Do not credit speed nor extrapolate a
+sampled GDN total. Stop on first execution, input, coverage,
+device or output failure. Keep the 10000 s controller limit
+and 120 s outer margin. Review and retire after attribution.
