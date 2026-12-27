@@ -19,8 +19,12 @@ from price_build import check
 from run import ROOT, LOCK, git
 import row_long
 
-REVISION = None
-PRODUCTS = None
+REVISION = "f6e768b5f21b3cce0409be18b12418d307affd64"
+PRODUCTS = {
+    "generate.cpp": [1034247, "df0099122c236834a0cabd7d3cb41396889a9fcafe364078dc2437097f883250"],
+    "generate.o": [2418672, "f738146ba3d68a6b7e774e22b29aaa396d5106118081da96a0686c27afab3b1f"],
+    "strata": [167967096, "84c4dd3f88b0bd9fceff3f9e1961e0d7d5e2c8dfc70d6db59393c95523b4dcd6"],
+}
 
 
 class Probe:
