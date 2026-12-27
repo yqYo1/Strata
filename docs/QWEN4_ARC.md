@@ -55022,3 +55022,64 @@ Keep the short PP reproducer for a fresh independent first-difference
 test after the QSA comparison. Its earlier quality screen remains
 closed. The pending source recovery for qwen4-arc-0178-opt and
 unified-arc is unchanged.
+
+#### Independent PP QK tile replay on the public generator
+
+Maintain the selected G25 fallback and the public capacity
+comparison build. The old dual executable and generate.o have no
+further launch consumer. The newer worker retains a strict subset
+of the original link inputs. STRATA_ROW_LINK_OBJECTS=1 must match
+the original manifest exactly minus those two retired files. Keep
+every original rendered source, including generate.cpp. The public
+manifest separately authenticates the replacement generator and
+full binary. Use no fallback for an unrecognized or missing file.
+The alternate link combines this same object set in the original
+order and substitutes one PP translation unit. No verifier, CPU or
+TG kernel changes. See the matched HTTP evidence above for the
+deployment hold on this experimental path.
+
+Earlier NVFP4 service and the PP tile trial at 51904 motivate a
+QK-side test independent of the rejected V gather. Pin tiles.py
+and tiles.inc on the paired G25 LV2 source. Each work-item handles
+four eight-key tiles. The new inner loop shares both query levels
+from SLM across one, two or four tiles, leaving half and part order
+intact. Try to reduce repeated SLM access and make independent DPAS
+chains available. Contiguous four-token groups need not be adjacent
+to one another. Condition the new path on all eight groups in a
+full 32-cell range being locally contiguous. Preserve the old path
+for the remainder, physical page gaps and debug. There is no change
+to compulsory KV traffic. Register pressure may reverse any gain.
+There is no inference of memory saturation or spill from timing.
+
+1. Use bench/sycl/row_pp/qk_build.py with /usr/bin/python3 -IB,
+   committed revision, pinned launch environment and the exclusive
+   lock. Allow 2100 s. Freeze the complete manifest, compiler flags,
+   input recipes and generated sources before use. Keep this one
+   extra build only for the following comparison.
+2. Run bench/sycl/row_pp/qk_trial.py with STRATA_ROW_TILES pointing
+   to that build and the usual DUAL, CAPACITY, OBSERVER and OVERLAY
+   inputs. Limit to 7200 s. Use the original overlay in one new
+   server per sample. This isolates PP, using exactly 32769 IDs,
+   128 new tokens, 1M context, 1984 budget, cache 2, automatic exchange,
+   QSA5, GDN2, 2048 subchunks, W16384, direct upload and conf 0.4.
+   No TG speed claim from this short replay. The 512 MiB minimum
+   admission is the same as the public capacity check, with exact
+   profile occupancy and loan checks still required.
+3. Audit 0 1 2 4. Require exact paired reference results on every
+   query and head in arms 1,2,4, including the final partial chunk.
+   Require all four work-items to take the fast path and a minimum
+   20 percent coverage of possible full ranges for each lane and
+   macro window. Require identical hit counts between candidates.
+   Check the original state components including all GDN hashes,
+   IDs and acceptance, both sweeps, physical placement and swaps.
+   Stop on any failed check or service or device failure.
+4. Time 0 1 2 4 4 2 1 0 without readback or placement diagnostics,
+   retaining the same PP dispatch log and process clocks. Require
+   at least 1 s PP and TG, observer reads below 1 percent of either
+   and reconciliation within 10 ms with residuals shown separately.
+   Count refill as PP. Compare 1 vs 0 for the alternate loop, 2/4
+   vs 1 for reuse and each vs 0 to select by total service. A
+   candidate must beat control in both paired repetitions before
+   long-output comparison. Report a reuse benefit only when both
+   paired comparisons against 1 agree. Keep individual outcomes
+   including slower shapes. This cannot by itself establish adoption.
