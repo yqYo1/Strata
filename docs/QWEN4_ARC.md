@@ -58696,3 +58696,98 @@ a new plan and independent text. The existing component savings
 give no serving rate or draft acceptance result. No native T=1
 or service test on these rejected weights. No temporary model,
 projection, or compiler products remain.
+
+#### DF2 marginal verification and acceptance history
+
+Use the existing confidence cutoff of 0.4 for this diagnostic. The
+G25 window rule tests the running product, rounded in double, of
+the ordered drafter probabilities. It does not test the last
+probability alone. Derive the width again from the exact exported
+float values and distinguish a forced first offer, request start,
+terminal EOS, and a full match at the natural ceiling. Restrict to
+the observed serial runs with remaining extent at least eight.
+Do not use IDs, vocabulary, model identity, language or task labels
+as adaptation signals. A sequence digest verifies replay only.
+
+[Cascade, section 2.7](https://arxiv.org/html/2506.20675v1#S2.SS7)
+illustrates local persistence of mean progress and cost in 16-iteration
+windows at fixed K=3 on five Phi MoE extraction requests. A switch of
+phase can break that relation. [LibraSpec, sections 3.2 to 3.4](https://arxiv.org/html/2608.08721v1)
+compares marginal return to average return for parallel drafters.
+Our hardware has measurable draft overhead, asynchronous expert
+placement and possible GPU work carried across rounds. Measure whole
+windows, retain next-window shifts and do not assume perfect confidence
+calibration. [The ceiling histogram study](https://arxiv.org/html/2608.30427v1)
+motivates separating proposal truncation from fully accepted maximum
+width. It does not validate longer horizons on this drafter. No code
+or weights from the papers are used.
+
+Use the original row-v1 1M HTTP settings from 93d38602f3 with adaptive
+shallow PP, budget 1984 and the same
+32K summary and Japanese texts. These are development inputs.
+Each arm begins in a fresh server with automatic cache writes.
+Collect per-phase CPU, wall times and completion hashes via existing answer
+fingerprints. Require the ordinary response, token lengths and
+thought/answer fingerprints for every run. Recompute the live 16-window high-acceptance decision from past counts,
+check CPU job and entry totals and resident hits. Check natural acceptance
+and full timing totals. Never enable paired clamps in public service.
+
+1. Budget mode 3. Exhaustively check T=1 through 8, any matched length,
+   all EOS positions including after rejection, bonus EOS and no EOS.
+   In modes 2/3, derive the same committed count, final input and
+   next output anchor. Fail on changed predictions or probabilities
+   in the common rows in the actual execution.
+2. Summary then Japanese. For each text run 0,1,1,0 each with automatic
+   placement and common timing. 0 records normal counters, 1 adds window
+   observations. Require identical control outputs, the two observer
+   traces matching on inputs and committed paths, observer sum of
+   decode times <=1.02 times controls, nested timer coverage, outside
+   residue no more than 1 ms plus 1% and no dropped windows. If any
+   check fails, stop. Exclude the first 32 windows, the first of each
+   width and its immediate successor and terminal windows. Require 80%
+   coverage. Report nonterminal warm window time per committed row
+   separately from full response cost. Keep width, marginal success,
+   conditional success given a correct prefix and confidence-product bins.
+3. For each depth with at least 64 prior offers, compare Brier sums
+   from prior 16 offers, 64 offers, all prior offers and chain probability.
+   Also shrink the trailing-16 forecast halfway towards the
+   expanding estimate, for each depth and each block quantity.
+   Histories include previous non-EOS offers at that depth.
+   Score forced, prefix reached and hit counts on the same
+   eligible warm offers with at least 64 earlier observations.
+   The first no-offer row is checked in the actual trace.
+   Use only observed opportunities. Forecast average advances, timing,
+   proposal count and aggregate acceptance of the next nonoverlapping
+   16 windows using the previous 16 and all earlier warm windows.
+   Never join across excluded intervals. Report absolute and squared
+   errors over at least eight comparable blocks and the largest shift.
+   Treat adjacent windows and repeated deterministic outputs as correlated.
+4. On success, before moving to the next text, run 2,3,3,2 with explicit
+   static placement, keep-first on both, and the reduced advance.
+   Widths >=3 lose one commitment opportunity. Mode 2 verifies the
+   original width, 3 omits the last computation. Demand full/short
+   common-output parity including the omitted draft input in the digest,
+   unchanged response, zero applied swaps, and no unmatched windows.
+   Compare warm observations only before the first full-path EOS, excluding
+   that terminal window and all later windows. Report paired verification
+   and whole-window means, medians, candidate coverage, CPU service,
+   placement and lag. Do not add overlapping lag intervals to the totals.
+   Keep real, nonestimated ms per response token as a separate endpoint.
+   A window-level estimate is conditional on placement, earlier decisions
+   and delayed work. No threshold is adopted from this test.
+
+Retain useful sample counts and costs, all faults, and the uninstrumented
+controls. Stop on driver resets, engine errors or any failed comparison.
+Use an inner 13000 s and outer 13120 s bound. Require fresh task-independent
+validation with the three cache-on workloads for any actual policy change.
+
+Use price_build.py against G25 plus the dual and capacity
+sources with the same exact manifests as dual_http. Record
+the new generator and manifest first. Use price_trial.py with
+STRATA_ROW_PRICE_BUILD fixed to that isolated link. Include
+the existing client source, task, service and answer checks on
+every request. Keep current source, launch and inputs fixed
+and verify the image at every arm. Use no external code.
+Do not compare these attribution times to clean speed.
+No default user-visible setting changes. The prior policy,
+0.2.13 and original rejected results stay intact.
