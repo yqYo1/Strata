@@ -175,12 +175,13 @@ def audit(data, profile, width, case):
                        for p, w, u, s, v, r in phases], flush=True)
 
 
-def collect(proc, log, worker):
+def collect(proc, log, worker, *, kv_summary=False):
     # DONE can reach the client before the worker logs the prompt and
     # decode summary. Wait outside the timed requests, including pass two.
     server = os.pread(log.fileno(), log.tell(), 0)
     expected = len(re.findall(rb"^ROWGEN ", server, re.M))
     check(expected > 0, "missing native request")
+    check(not kv_summary or expected == 1, "KV counters need one fresh pass")
     end = time.monotonic() + 10
     with worker.open("rb") as stream:
         tail = bytearray()
@@ -188,13 +189,16 @@ def collect(proc, log, worker):
             check(proc.poll() is None and len(server)+worker.stat().st_size < CAP, "worker health")
             tail.extend(stream.read(CAP-len(server)-len(tail)))
             if len(re.findall(rb"^strata serve: prompt [0-9]+ tokens [^\n]+\n", tail, re.M)) >= expected:
-                break
-            check(time.monotonic() < end, "late native summary")
+                # Streaming counter readback can still be running after DONE and
+                # the prompt summary. Require a complete line on the timed probe.
+                if not kv_summary or re.search(rb"^strata serve: KV streaming: [^\n]+\n", tail, re.M):
+                    break
+            check(time.monotonic() < end, "late native summary or KV counters")
             time.sleep(0.02)
     return server+b"\n"+tail
 
 
-def drive(work, overlay, width, request, review, *, coding=False, instrument=None):
+def drive(work, overlay, width, request, review, *, coding=False, instrument=None, kv_summary=False):
     """Start a fresh worker and check the native passes after the client finishes."""
     verify(work)
     profile = ColdProfile(live.PROFILE, mixed=overlay == live.packed.MIXED)
@@ -220,7 +224,7 @@ def drive(work, overlay, width, request, review, *, coding=False, instrument=Non
             boot(worker.read_bytes(), profile)
             response = request(proc, key, pid, cfg["model_name"])
             check(proc.poll() is None and log.tell()+worker.stat().st_size < CAP, "log limit")
-            result = review(collect(proc, log, worker), profile, response)
+            result = review(collect(proc, log, worker, kv_summary=kv_summary), profile, response)
         except BaseException:
             for stream in (log, worker if worker.exists() else None):
                 if stream is None:
