@@ -58342,3 +58342,11 @@ extra verification row using actual completed windows. The
 MLP trial image has no remaining consumer after source and
 recipe verification. Preserve the paired projection arithmetic
 test for the next drafter comparison.
+
+Retired /tmp/strata-row-dgx-yqdya15e (three files,
+168491926 bytes) after f3ca8be45e, with no other users.
+Compared rendered source, recipe inputs, object and executable
+against the original pushed identities under the measurement
+lock. Rechecked the capacity worker and 17 dual inputs.
+The temporary loader, linker and controller are recoverable
+at dce67b473a. No adopter or speed qualification.
