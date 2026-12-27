@@ -55446,3 +55446,30 @@ Only /tmp/strata-row-mid-9s7gsjw_ for this trial.
     prefill.cpp 511091 acbcb3da4b1bc4d4777414e364daea08a7ba6b6f1bc25949bd37a6a381bd2591
     prefill.o 1432288 f8bd0d216ebec67bfa2886f6ba3333b1297e3d53440f4abee2a7a52f2b9a21c2
     strata 167971920 f7b4928cb7c4abbe9452aff11aa8eaa1d278cfb8b834368fe23aaf7415cfbf20
+
+##### Interrupted checkpoint comparison
+
+The first execution at 3acf8cd83a23045cd214c0ac810fafb9dd0c45e1
+exited 1 in the first STOP check. All three audited full requests
+had the same routes, target and fork as prescribed. The mode 1
+and mode 2 midpoint images agreed byte for byte, SHA256
+9bc2feaed2963aa3be6a3676642f7f34856ed85ed411ef487a7cbaf63f7c5555.
+Audited microseconds for reference only. Modes followed by PP,
+refill, gap and TG in wall/user/system order, including readbacks.
+
+    0 35334876/22465810/12780508 4/2/2 83/50/33 3041061/17648191/71926
+    1 35189677/18571206/16579466 6/3/3 97/5102/0 3111638/18136974/50080
+    2 25801537/14331915/11474551 4/3/2 82/47/35 3052103/17784696/88238
+
+Mode 2 received STOP at layer 17, refilled 1511 of 1511 and
+reported zero checkpoints, zero reads and zero generated tokens.
+The controller used a tuple-of-fields parser on a single regex
+capture. For the decimal bytes of 17 it tested 49 against the upper
+limit of 40. This forced a false negative. It did not finish
+checking the reply or the recovery. No clean times collected.
+
+Run the complete plan again with the same verified products and
+order. Parse the sole decimal field directly and keep the same
+16 through 40 bounds and all other criteria. Keep the five
+products for this rerun. A separate poll at the end of the final
+layer before the first callback remains outside this proof.

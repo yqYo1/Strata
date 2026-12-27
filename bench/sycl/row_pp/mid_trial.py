@@ -59,15 +59,17 @@ def interrupt(session, wire):
     lines, _ = session.read(b"ROWEND", "STOP")
     frame = session.frame()
     (done,) = [line.split() for line in lines if line.startswith(b"DONE ")]
-    (layer,) = live.numbers(frame, rb"^ROWMIDCANCEL (\d+)$")
+    # A single capture from bytes findall is a byte string. Iterating
+    # it would yield the character codes of the layer's decimal digits.
+    (layer,) = map(int, re.findall(rb"^ROWMIDCANCEL (\d+)$", frame, re.M))
     check(
-        16 <= layer[0] <= 40
+        16 <= layer <= 40
         and not any(s.startswith((b"T ", b"PP ")) for s in lines)
         and lines[-1].split() == done
         and done[5] == b"cancel"
         and int(done[8]) == int(done[14]) == int(done[1]) == 0
         and b"ROWMID " not in frame,
-        "cancel before the 40th layer finishes",
+        ("partial PP cancellation", layer, done, lines[-3:]),
     )
     loans = live.numbers(frame, rb"^Q4 prefill calls=1 .* slots=(\d+) capacity=\d+ refilled=(\d+)$")
     check(len(loans) == 1 and loans[0][0] == loans[0][1] > 1124, "cancel loan")
