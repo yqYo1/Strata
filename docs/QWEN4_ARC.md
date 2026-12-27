@@ -57438,3 +57438,17 @@ results. Preserve process CPU and wall times for each phase.
 Timeout 10200 s plus 120 s outer. Stop on any dispatch, identity,
 numerical, structural or device failure. No adoption without
 long generation, service and depth qualification.
+
+##### Paired PP score experiment image
+
+G25 dual-format archive and public capacity generator. Only the
+PP attention object changes. Reserve this worker exclusively for
+the paired score experiment above. Retire it after the complete
+comparison or any required failure diagnosis.
+
+Source 0217131f78af242d388099a7e3defd2fbcd9bc51. Build exit 0.
+Only /tmp/strata-row-score-djy9wuzu for this trial.
+
+    qsa_prompt_attn_esimd.dp.cpp 51862 a7e68a66ebae6b41bfa399178515e23eaeb9fc41e2bb0afa09e5323e40b77f8d
+    qsa_prompt_attn_esimd.dp.o 959608 5ea8b581f38df7616f6be23a2d0c0a5aea8739ecc56a0d4f074b26be7fa91d2b
+    strata 170303952 fa694dda2e65128242942f5fd856341cf1eba377f1f7971466ac1bce06351bac
