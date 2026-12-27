@@ -59152,3 +59152,10 @@ Before retirement its three products, original recipe, source
 render and retained base identities were verified on the published
 history. Keep the late-KV collector for subsequent serial measurements.
 Recover the diagnostic and static clamp from these commits only.
+
+After 322e569e69 was reachable, the regeneration and file manifest
+checks ran again under the lock. Removed only the three transient
+products and their private directory, then verified the retained
+dual and capacity inputs. Retired the four isolated price sources
+from the active tree. The disjoint host/PLE rule also applies when
+interpreting older G25 timing summaries.
