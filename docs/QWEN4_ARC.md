@@ -55558,3 +55558,54 @@ if needed. Remove the four QK-specific trial files from current
 sources. Their shared pp_cold.py and pp_link.py still serve the
 checkpoint trial. The two earlier build provenance holds remain
 open pending original final-link input recovery.
+
+#### Native Level Zero clock probes in a serial graph
+
+Earlier matched TG diagnostics b5402b5cb8 spent 15.00..15.10 ms
+per window waiting for the next doorbell and 12.66..12.74 ms
+in CPU service. The sparse host-clock timing at 869db7b97d failed
+its timing checks. The full instrumented path had previously added
+92 percent on a different configuration. No new attribution from
+these measurements. Before picking a GPU kernel, test the cost and
+ordering of native timestamps on the actual B570 graph backend.
+
+This is a new diagnostic using the installed DPC++ extension and
+Level Zero headers, independent of the inference math. Intel's
+[experimental native command specification](https://github.com/intel/llvm/blob/sycl/sycl/doc/extensions/experimental/sycl_ext_codeplay_enqueue_native_command.asciidoc)
+distinguishes graph integration on Level Zero from submission outside a graph.
+Use the graph-only operation, require the device graph aspect and
+a valid native handle, record in an in-order queue and check every
+driver return. Use the global frequency and valid bits per the
+[Level Zero device properties](https://oneapi-src.github.io/level-zero-spec/level-zero/1.22.20/core/api/apis/device.html).
+Use direct command-list global writes into aligned device USM
+from the queue context. Do not mix them with kernel event clocks.
+Leave driver direct submission off.
+
+Use bench/sycl/row_tg/native_stamps.py at its pushed revision
+under the existing measurement lock. Outer timeout 780 s,
+per-execution timeout 120 s. Same G25 tools and row_int/run.py
+environment, only warning-level Level Zero messages and no
+parameter validation layer. Retain the
+binary identity and the individual samples with the decision.
+The disposable probe has no consumer after this comparison.
+
+Warm the no-stamp graph 0, timestamp graph 1 and barrier-bracketed
+timestamp graph 2 once each. Measure 012210 120021 201102 in that
+order. Each sample has eight graph submissions. Repeat four ordered
+integer updates over 4096, 262144 and 2097152 overlapping uint32s,
+twelve nodes total per submission. Check final values against CPU
+in full. Poison the 13 timestamp slots and surrounding guards before
+each replay. Require correct writes, positive modular intervals
+inside the enclosing global-clock range, valid host duration,
+conservation and increasing total durations by workload size in
+**every** stamped sample. Stop on any correctness, device or
+execution error. Use CPU and host wall around execution, excluding
+the poison, global-clock queries and validation. Compare 1 and 2
+to 0 within each symmetric block. Take the average per added marker
+from the two-sided wall difference in each block. Require <8 us
+in all three blocks before a sparse model diagnostic. That would
+allow 16 marks within about 0.13 ms of the prior 35 ms window
+at this probe cost. All comparisons include queue submission and
+drain. Require a paired observer-free model control separately,
+including any readback cost. A pass here qualifies neither the
+inference kernels nor the model.
