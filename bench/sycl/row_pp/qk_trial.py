@@ -17,8 +17,18 @@ import pp_cold as cold
 from run import ROOT, LOCK, check, git
 from row_pp.residency import ColdProfile
 
-REVISION = None
-PRODUCTS = None
+REVISION = "c387f42dd3eb7cb2cb104ee0274172691dbe73b1"
+PRODUCTS = {
+    "qsa_prompt_attn_esimd.dp.cpp": [
+        56625,
+        "8d67bff7abe6e598a7a1ffbba433d48531989df81d2cfb9ff181df793d457b8b",
+    ],
+    "qsa_prompt_attn_esimd.dp.o": [
+        830984,
+        "430f002957c95886b3594dcde5724b73636d5bbdcc6a5515ac06aa5cdecd6758",
+    ],
+    "strata": [169103512, "11ee1407c3a4ff0b53975d90a0cc65f30c788b1dd708a60cb8d11a2582e5be4f"],
+}
 
 
 def arguments(work, tiles, audit):

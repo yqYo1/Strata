@@ -55083,3 +55083,16 @@ There is no inference of memory saturation or spill from timing.
    long-output comparison. Report a reuse benefit only when both
    paired comparisons against 1 agree. Keep individual outcomes
    including slower shapes. This cannot by itself establish adoption.
+
+QK trial build at c387f42dd3eb7cb2cb104ee0274172691dbe73b1.
+/tmp/strata-row-tiles-x6gque2p holds only the following
+files until the ordered comparison closes. Verified all bytes
+and hashes after link. The command is pp_link.py with qk_build.py
+and the configured G25 flags, public generator and dual objects.
+The pinning commit changes only the controller and this receipt.
+The comparison uses the matching recorded source with the existing
+paired reference selected at zero.
+
+    qsa_prompt_attn_esimd.dp.cpp 56625 8d67bff7abe6e598a7a1ffbba433d48531989df81d2cfb9ff181df793d457b8b
+    qsa_prompt_attn_esimd.dp.o 830984 430f002957c95886b3594dcde5724b73636d5bbdcc6a5515ac06aa5cdecd6758
+    strata 169103512 11ee1407c3a4ff0b53975d90a0cc65f30c788b1dd708a60cb8d11a2582e5be4f
