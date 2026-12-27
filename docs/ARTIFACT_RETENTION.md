@@ -274,6 +274,20 @@ and retire them after review. Preserve a failed collection receipt when a
 layout exceeds its envelope; a useful source report does not make that envelope
 pass retroactively.
 
+Keep the shared agy session. Close each other Orca worker tab when its work
+ends. Match the creation receipt to the worktree, terminal handle and current
+tab layout. Confirm the dispatch finished, preserve any report and check for
+follow-up work or a reassigned pane. Use Orca's default automatic release
+for managed workers without `--keep-open`. Check `autoReleaseAt` and the
+release receipt. Use `worker-release` for early release and follow its
+recovery instructions on a pending or unknown result. A separate terminal
+created by Main for isolation may be recorded as `external_terminal`.
+Close that dedicated tab with `orca terminal close --terminal <handle> --tab`
+when the worker finishes. If the tab now contains unrelated panes, close
+only the finished worker's pane.
+Verify removal in the live layout. Keep active or uncertain work open and
+check it again on resume. Review and retire the files separately.
+
 Set SYCL, Level Zero, driver, profiler and experiment variables before native
 `exec`. Keep them immutable after runtime initialization. Use the pinned
 [shared measurement environment](../tools/sycl/measurement_environment.json)
