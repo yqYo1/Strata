@@ -57388,3 +57388,53 @@ way of waiting, sustained TG and multi-request tests. No
 default change or need for further attribution on this image.
 Retire the pause image after the locked input and artifact
 comparison. Keep the capacity worker and its dependencies.
+
+#### Paired NVFP4 PP score storage and selection reuse
+
+Investigate work done four times per QSA group in prefill.
+The G25 paired NVFP4 kernel still reserves 16 scores per
+cell although only eight are consumed. The earlier INT8
+path already has an option to compact and reduce. Its
+timing does not qualify NVFP4. Reuse the owned G25 source
+in score_build.py. TG, QK products, KV format, host placement,
+selection, scores on live heads and FP32 sum order stay fixed.
+
+Screen three independent flags, plus all combinations. Each
+work-group handles one query and one KV head and iterates over
+up to 17 steps of 128 cells. At 32764 layer-major rows over
+ten layers and two KV heads, the following are upper bounds
+on requested work, with no inference about DRAM utilization.
+
+* 1 computes a masked maximum per work item during QK. Use
+  the existing barrier before the four-item reduction. Maximum
+  traversal goes from 128 rows to 32 plus four maxima per item.
+  At full pitch this reduces SLM reads for this operation from
+  at most 340 to 10.63 GiB while adding up to 2.66 GiB writes.
+* 2 stores only the eight live head scores. Score writes drop
+  from at most 85 to 42.5 GiB. Without flag 1 keep the original
+  128-row maximum order, with 32-byte row stride and four fewer
+  KiB of SLM. Change both fast and irregular PV consumers.
+* 4 carries the four physical row lists across the same barrier.
+  Each step can skip 16 reconstructions of 32 rows. Includes
+  reuse of the fallback choices, and up to 5.32 GiB writes
+  and 21.25 GiB reads in SLM. The original barrier after PV
+  fences the next reuse. No additional barrier. SLM per group
+  ranges from 12288 to 17152 B. Occupancy may change.
+
+Use score_trial.py on the frozen 32769-ID G25 public diagnostic
+as in pp_cold.py. Automatic cache 2 and placement, NVFP4,
+two PP windows and 128 output IDs. Audit 0..7 in fresh workers.
+Require the expected two windows, all 160 dispatches, matched
+state including 30 GDN checks, placement, routes, IDs and 78/151
+acceptance. After poisoning, each alternate must reproduce
+all 32764 x 10 x 16 x 256 FP32 outputs of an independent launch
+of the original kernel exactly and finitely. Timing in ascending
+then descending order without paired output or state readback.
+Compare each flag with its bit cleared at every setting of the
+other two. Require PP including refill to improve twice against
+the reference for an independent follow-up, and against each
+immediate subset twice to credit a combination. Keep inconclusive
+results. Preserve process CPU and wall times for each phase.
+Timeout 10200 s plus 120 s outer. Stop on any dispatch, identity,
+numerical, structural or device failure. No adoption without
+long generation, service and depth qualification.
