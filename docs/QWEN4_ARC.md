@@ -58160,3 +58160,59 @@ Retire the one-off service controller. Resume independent TG
 tests on the capacity image with the dual link objects. Keep
 the G25 archive for both and the existing provenance holds
 for the next source review.
+
+#### Serial DFlash2 MLP load and graph experiment
+
+Follow the successful activation-preserving component at
+0a1329fe7c2596756e0f9c9638a2d853c92d5253. At 50 to 1000
+drafts the isolated gain of about 80 to 154 microseconds
+per draft predicts only 4 to 154 ms if fully exposed. The
+TG interval also includes graph creation and other services.
+A faster DPAS loop alone cannot answer the service question.
+
+Use row_tg/draft_build.py to replace just the G25 dflash2.cpp
+object in the capacity comparator. No class, configuration,
+transport, caches, checkpoints, verifier or PP kernels change.
+Preserve the original compile settings including precise math.
+Select the 0 legacy, 1 Gate and Up, 2 Down and 3 combined
+variants only at launch. The new MLP weights replace the same
+bytes when first loaded, using the existing upload scratch.
+No extra persistent copy. No conversion at TG. Only the TG
+8-row drafter block uses those projections. Check dimensions,
+tensor count (81), payload (222647296 bytes) and offsets. Bind generated source and object to
+the exact manifest and record device, build and controller.
+Use the fork's G25, own paired component and new local load
+kernel only. No external source.
+
+Stage compare. Run draft_trial.py on the original row-v1
+1M-capacity worker with Q4_0 weights and A8 inputs as in
+the paired component, fixed pack, DFlash2 seven offers before truncation,
+serial budget 3 and empty automatic prompt cache 2. Use
+the same 32769-input 128-token diagnostic in fresh processes
+in order 0,1,2,3. In addition to the two PP sweeps,
+readbacks, state, 2040 route lines, IDs, exchange history
+and acceptance checks, independently form the new tile bytes
+on host, invert the signed codes back to original K order,
+and verify every selected device projection after load.
+Require 49 draft calls, exactly one graph per distinct
+previous committed length, all seven IDs and their probability
+bits per call identical across arms, and the same pack size.
+Report the tensor transfer loop time separately, including
+proof overhead. No speed decision.
+
+Stage rates only after compare passes. Use the same capacity,
+placement and common policy for the two long HTTP workloads,
+new process and fresh implicit prompt cache 2 every time.
+Keep zero total cap, 262144 thought and 131072 answer,
+enforce existing target hashes, acceptance, width and CPU
+checks. No readback, probability or graph observers.
+Masks 0,1,3,2 starting with summary then Japanese, alternate
+task order by mask, then reverse all eight requests. Compare
+TG wall, PP wall, TTFT and process CPU separately. Require
+both independent ordering wins over control for each task
+for any width-independent follow-up, and the combined arm
+must also beat both constituents. Keep mixed signs unresolved.
+Check any PP loss separately. These runs alone cannot qualify
+a route or a new quantization. Build limit 3600 s, per stage
+13200 s plus 120 s outer. Stop on first failed guard and
+preserve diagnostics. Retire the trial when comparisons close.
