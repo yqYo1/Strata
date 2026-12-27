@@ -57452,3 +57452,59 @@ Only /tmp/strata-row-score-djy9wuzu for this trial.
     qsa_prompt_attn_esimd.dp.cpp 51862 a7e68a66ebae6b41bfa399178515e23eaeb9fc41e2bb0afa09e5323e40b77f8d
     qsa_prompt_attn_esimd.dp.o 959608 5ea8b581f38df7616f6be23a2d0c0a5aea8739ecc56a0d4f074b26be7fa91d2b
     strata 170303952 fa694dda2e65128242942f5fd856341cf1eba377f1f7971466ac1bce06351bac
+
+##### Paired PP score stop in reverse order
+
+Source 0217131f78af242d388099a7e3defd2fbcd9bc51 and image
+fa694dda2e65128242942f5fd856341cf1eba377f1f7971466ac1bce06351bac
+above. Controller 44afb9a1794fe739750f7466b83bee17eae45e52 exited
+1. The eight audits agreed with the preceding state, all 30
+GDN values and five route digests. Each alternate passed all
+160 paired launches, 1342013440 finite FP32 comparisons, two
+sweep readbacks, the two window lengths, 128 IDs, 78/151,
+192 planned swaps including 180 cross-layer, and 12 table
+checks. Every completed trial kept 894 of 2018 slots, refilled
+1124 and sent 18027282432 B each window. Keep diagnostics
+separate. Original row-v1, cold cache 2 and common settings.
+
+    mask audit freeMiB / PP refill gap TG in us (wall user system voluntary involuntary)
+    0 1 1227 / 35101366 22281122 12710319 551 117597 / 5 3 2 0 0 / 107 60 38 0 1 / 3063496 17842981 154637 521 1969
+    1 1 1227 / 46612821 21564022 24912552 547 446340 / 6 3 2 0 0 / 120 63 58 0 0 / 3023530 17801776 66377 502 1762
+    2 1 1227 / 45771767 21270381 24480524 549 440138 / 4 3 2 0 0 / 82 43 40 0 0 / 3065984 18024837 81644 491 1754
+    3 1 1227 / 45964588 21325276 24598373 570 438111 / 4 2 2 0 0 / 83 44 40 0 0 / 3027372 17809358 75515 512 1788
+    4 1 1227 / 46513644 21575932 24841666 550 440172 / 5 2 2 0 0 / 89 47 43 0 0 / 2949477 17356887 76112 502 1733
+    5 1 1227 / 46324978 21406360 24856001 558 444990 / 4 2 2 0 0 / 133 5100 0 0 1 / 3027274 17805410 97954 523 1758
+    6 1 1227 / 45594486 21204021 24303265 533 444263 / 6 3 2 0 0 / 126 66 61 0 0 / 2921823 17107296 92624 517 1759
+    7 1 1227 / 45332276 20989993 24258005 570 450427 / 4 3 2 0 0 / 84 43 40 0 0 / 2979766 17503957 83298 516 1699
+    0 0 1227 / 17799345 15722788 2075628 470 94653 / 3 2 1 0 0 / 121 82 39 0 0 / 2970308 17429240 97688 541 1747
+    1 0 1227 / 18772395 16771425 2055570 525 93230 / 3 2 1 0 0 / 90 62 29 0 0 / 2866669 16838238 79642 506 1865
+    2 0 1227 / 17882806 15949275 2038886 546 94289 / 3 2 1 0 0 / 103 71 33 0 0 / 2991631 17533707 89089 508 1763
+    3 0 1227 / 17791951 15847540 2054619 512 94519 / 3 1 1 0 0 / 110 75 34 0 0 / 2981563 17303996 82723 537 1926
+    4 0 1227 / 18593384 16667417 2014584 501 94334 / 3 2 1 0 0 / 121 83 38 0 0 / 2896052 17009527 99400 516 1710
+    5 0 1227 / 18614887 16598924 2051244 484 95354 / 2 1 1 0 0 / 91 63 28 0 0 / 2923246 17138593 76119 486 1642
+    6 0 1227 / 17646349 15655490 2041881 512 91644 / 2 1 0 0 0 / 82 56 27 0 0 / 2863769 16902868 58717 518 1735
+    7 0 1227 / 17552780 15579403 2002839 466 94581 / 2 1 1 0 0 / 82 56 27 0 0 / 2967645 17505281 82881 519 1701
+    7 0 1227 / 17512374 15446236 2075575 517 91084 / 3 1 0 0 0 / 124 84 41 0 0 / 2948489 17317063 100593 523 1785
+    6 0 1227 / 17597279 15587459 2036350 528 93206 / 3 2 1 0 0 / 112 5111 0 0 0 / 3023828 17659460 91430 503 1856
+
+At mask 5 on its second clean trial on 2026-12-27, the last
+progress marker was PP layer 40, chunk starting at token
+30720. Watchdog at 150 s, 0 tokens verified, 5/5 host workers
+parked, 0 in D, main runnable on CPU0. Releasing the verifier
+waits reported 0 ms. At 09:28:11 UTC xe logged a CCS engine
+reset, tile 0, GT0, mask 1, guc_id 6, state 0x289. Controller
+got EOF. Worker 3185056, controller 3069600 and wrapper
+3069466 ended, lock released and xpu-smi ps empty. No manual
+device action. Last progress and reset do not localize
+the failing instruction or establish cause and effect.
+
+Comparison failed. With 16 KiB of Q and full-width scores,
+each of 1, 4 and 5 added SLM and was slower in the first
+order. Mask 7 took 17553 and 17512 ms, but lacks its second
+matched control. No speed gate, no retry of the failing arm,
+no deployment. Audit the PP endpoint, barriers, memory
+lifetime and queue ownership against the pinned worker.
+Keep this worker only through that source check. Require
+a separately committed bounded validated check on an isolated
+path before resuming model execution. CPU quality evaluation
+does not depend on this worker.
