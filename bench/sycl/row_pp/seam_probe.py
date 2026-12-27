@@ -17,8 +17,14 @@ import suffix_trial as s
 import suffix_replay as replay
 from suffix_trial import check, BYTE, live, ROOT, LOCK, git
 
-REVISION = None
-PRODUCTS = None
+REVISION = "b9bcf6f0c319acac7a7abbf71a3071437366f4af"
+PRODUCTS = {
+    "generate.cpp": [1036624, "a34d6a641d9f6be398e5643ce92a6c9e8d5b817861dea34cb6aeaee57f1d5e41"],
+    "generate.o": [2423400, "cc20251fba51d981ea148954b1a34f80d4698a7150a4e278d9a86cc78faa8299"],
+    "prefill.cpp": [511237, "55083191227ef05bb6ea6e8223999fee76e1e731567a9b9be58dcf754d887eb9"],
+    "prefill.o": [1438592, "8277cd2f4899880059d0b6030fbc1b91340b29dd469118392a99e289531821ff"],
+    "strata": [167976056, "9ed2a0f650ded4aefd3b5569ee31706e8fcd312825755130786768c2f5045366"],
+}
 
 BASES = (3, 4, 12, 28)
 KEYS = [(start, pattern) for pattern in range(2) for start in BASES]
