@@ -54894,3 +54894,131 @@ exact optima and against the live upper bound. Report host and
 host-to-device bytes separately. Even the causal forecasts here
 use a frozen exchange schedule and exclude prior PP activity.
 No claim of a globally optimal policy or a chosen smoothing factor.
+
+##### Route-conditioned host demand on row-v1
+
+Controller ed7105ad8ab5a9f1b202ee04a2609aa5584a2ef6 exited 0. The serial
+capacity worker is unchanged from 43131dc02b8df3c52ee4423d2af48984f098ec98.
+Host replay compiler output (bytes, SHA256) (125864, 'c6527c4d35d5226811b93dbf568eadd334d75a8d93d61e67f1612242e8857b19').
+The temporary component and route payload have no further consumer.
+Exhaustive tests (cases, exact upper bounds, improved on capacity)
+128 4 1. These verify the inequalities on small systems,
+not a tight bound on either live request. The arithmetic is integer.
+Full-room 32769 input, cache 2 cold at the start of each process,
+no expert PCIe staging. Adaptive shallow PP and the same three
+final PP rows verified separately in both requests. All original
+response and observer checks required. Observer times below describe
+these diagnostics only. No adoption or clean speed comparison.
+
+**summary**. Client TTFT 19.698033 s, total 61.624478 s.
+Reasoning 60 tokens. Output digests as in the fixed row_long.py reference.
+Trace SHA256 b5244cb9e6f396f8bcd88981be3a969c71f479b6c2edeb2536ed204d25df44ad.
+906 TG windows, 227 epochs. Counts at widths 1..8 are
+1, 413, 226, 127, 69, 40, 15, 15. Planned 3355, published 3355, logical
+H2D 6398085120 B. All issued moves were published.
+
+    limits [b'32769 1 1015807 262144 131072']
+    native [b'32769 tokens = 0 reused + 32769 read in 19569 ms (1674.5 tok/s), 2075 generated in 41966 ms (49.4 tok/s), drafts accepted 1170 of 1917, 2 checkpoints'] cpu [b'pp 19569313 14891903 4657772 425 832508', b'refill 3 2 2 0 0', b'gap 84 53 32 0 0', b'tg 41966205 223361164 3552768 2698 38313', b'read_ns 17093']
+    clock deltas ms 0.31599999999889405 0.20500000000174623
+
+Per device, entries, jobs, traversals, equivalent bytes requested
+for expert records, excess at exactly three rows and excess over
+one pass for all multiplicities, then both excesses in percent.
+
+    host 269396 211375 221669 419974936576 14470760448 19674566656 3.446 4.685
+    card 633964 409928 447227 853264304128 62324039680 71733954560 7.304 8.407
+
+Device (host 0, card 1), layer class (0..4 or 5..39) and job counts
+at widths 1..8. Each comma group gives multiplicities 1..width.
+
+    0 0 16 / 9801,1053 / 7678,1082,144 / 5583,1051,211,61 / 3323,661,132,23,12 / 2285,509,132,29,5,2 / 1019,251,89,34,10,3,1 / 1122,330,104,47,14,3,0,0
+    0 1 91 / 46441,8593 / 31475,7243,2105 / 23869,5919,1857,567 / 14325,3724,1072,337,105 / 9785,2410,721,237,85,27 / 4346,1200,441,239,43,14,3 / 4833,1531,563,225,93,28,8,0
+    1 0 24 / 14385,3374 / 10170,2555,522 / 5977,1867,533,112 / 3565,1485,419,135,55 / 2311,847,345,107,50,5 / 742,325,149,39,25,10,3 / 784,354,142,64,25,11,7,2
+    1 1 189 / 90187,38733 / 54179,23208,12323 / 32426,14619,7038,3979 / 18841,9391,4960,2450,1487 / 12044,5848,3210,1910,969,507 / 4422,2189,1287,774,432,214,122 / 4735,2583,1492,867,405,198,111,74
+
+All host 1302743414784 B. Observed 419974936576 B. Top-k alone
+would leave at least 10907539456 B. Including exchange
+limits leaves at least 259455820330 B. The maximum reducible
+fraction of current host payload is bounded by
+38.221 percent. Best bounds on saved bytes
+after 1,12,24,...,96 price evaluations follow.
+
+    1291835875328 1239361233888 1211151147440 1072702535000 1056053051198 1044678038079 1043853256709 1043473654672 1043287594454
+
+Shadow policy, host B, change from observed B, moves, H2D B,
+H2D change from observed B. Negative deltas reduce a term.
+
+    0 998768295936 578793359360 0 0 -6398085120
+    1 666722904064 246747967488 3616 6991577088 593491968
+    2 420241690624 266754048 3616 6922633216 524548096
+    3 632981057536 213006120960 3616 6991577088 593491968
+
+**ja**. Client TTFT 19.512150 s, total 63.088288 s.
+Reasoning 608 tokens. Output digests as in the fixed row_long.py reference.
+Trace SHA256 3e30fb7b2eea69cb7a9d0d2d0b7809f9b5a6affcc133ca681e92659421b96587.
+1023 TG windows, 256 epochs. Counts at widths 1..8 are
+1, 547, 220, 118, 70, 35, 18, 14. Planned 3465, published 3465, logical
+H2D 6601463808 B. All issued moves were published.
+
+    limits [b'32769 1 1015807 262144 131072']
+    native [b'32769 tokens = 0 reused + 32769 read in 19386 ms (1690.3 tok/s), 2246 generated in 43616 ms (51.5 tok/s), drafts accepted 1224 of 2002, 2 checkpoints'] cpu [b'pp 19385944 14819073 4606237 397 827714', b'refill 3 1 1 0 0', b'gap 96 61 36 0 0', b'tg 43615993 233295749 3701546 2737 43953', b'read_ns 18183']
+    clock deltas ms -0.052999999999883585 -0.006999999997788109
+
+Per device, entries, jobs, traversals, equivalent bytes requested
+for expert records, excess at exactly three rows and excess over
+one pass for all multiplicities, then both excesses in percent.
+
+    host 239942 195992 203207 385314269184 9257570304 13777168384 2.403 3.576
+    card 728058 452460 496773 947228768256 71494418432 85045532672 7.548 8.978
+
+Device (host 0, card 1), layer class (0..4 or 5..39) and job counts
+at widths 1..8. Each comma group gives multiplicities 1..width.
+
+    0 0 17 / 11596,1011 / 6420,736,96 / 4246,622,114,23 / 2890,506,140,36,19 / 1596,285,52,16,8,2 / 896,191,57,25,8,3,5 / 727,247,79,39,13,10,2,0
+    0 1 110 / 57556,9009 / 27063,4966,1112 / 18544,3867,1001,282 / 13830,2961,896,280,116 / 7672,1753,465,187,87,34 / 4324,967,406,182,92,42,15 / 3711,1035,428,180,52,21,11,2
+    1 0 23 / 18016,6063 / 9412,2745,1106 / 5589,1866,709,377 / 3603,1420,515,229,107 / 2061,872,353,138,72,31 / 1068,466,210,94,43,19,9 / 647,337,132,86,52,25,16,18
+    1 1 170 / 106278,62234 / 49582,22581,16575 / 29377,13648,7286,5805 / 18979,9331,4951,2829,2010 / 10191,5104,2731,1736,980,734 / 5406,2663,1462,887,617,413,290 / 3684,2018,1242,755,503,343,231,305
+
+All host 1371753521152 B. Observed 385314269184 B. Top-k alone
+would leave at least 6325180416 B. Including exchange
+limits leaves at least 231998328756 B. The maximum reducible
+fraction of current host payload is bounded by
+39.790 percent. Best bounds on saved bytes
+after 1,12,24,...,96 price evaluations follow.
+
+    1365428340736 1317126457424 1280068109016 1198457707592 1152241640892 1142323984673 1140280323933 1139924945737 1139755192396
+
+Shadow policy, host B, change from observed B, moves, H2D B,
+H2D change from observed B. Negative deltas reduce a term.
+
+    0 1162464931840 777150662656 0 0 -6601463808
+    1 683477688320 298163419136 4080 7878639616 1277175808
+    2 389041317888 3727048704 4080 7807074304 1205610496
+    3 646418489344 261104220160 4080 7879163904 1277700096
+
+**Decision.** Keep the current automatic replacement policy.
+On both streams it beats static placement and all three forecasts
+on host reads. History with 7/8 retention stays close but uses
+0.52 and 1.21 GB more H2D. Seeing a single incoming epoch does
+not make a greedy move cheap across later epochs. None qualifies
+for a model speed comparison. The 38.22 and 39.79 percent limits
+are loose bounds for the same routes and the same budgets.
+The actual improvement available from placement remains unknown.
+
+The resident 3-row opportunity is 68.79 and 69.89 MB per window,
+against 941.79 and 925.93 MB of logical traversals. For CPU it is
+15.97 and 9.05 MB per window against 463.55 and 376.65 MB. These
+are requested payloads, not physical bandwidth readings or an
+additive wall-time model. Reuse the job distributions to size a
+TG-only grouped projection test. Test width specialization and
+a single three-row projection separately. The CPU cost and
+TTFT difference between cold trials cannot be assigned to the
+forecast policies because only the baseline ran on device.
+
+The bounded document-9 replay product retirement above completed.
+The locked post-check verified both the 17 dual inputs and capacity
+worker. The G25 fallback and that worker remain for phase comparisons.
+Keep the short PP reproducer for a fresh independent first-difference
+test after the QSA comparison. Its earlier quality screen remains
+closed. The pending source recovery for qwen4-arc-0178-opt and
+unified-arc is unchanged.
