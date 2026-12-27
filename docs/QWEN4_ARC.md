@@ -58884,3 +58884,55 @@ drops, actual opportunities lost and their estimated cost in the
 same windows. Keep this observational estimate separate from measured
 paired fixed-placement effects. No estimate constitutes a speed result.
 Use the same input digests, link retention point and time limits.
+
+##### First disjoint verification results and Japanese order check
+
+At 62764b0281ee8f4be3ef59f2e42a05149c23a366 all recorded
+individual duration and containment checks passed. The old additive check
+would have failed twice during summary's second mode 3. At index 1005
+the overlapping sum exceeded verify by 2.287 ms. The original index 834
+failure remains unattributed. Native engine, controls and hashes above.
+
+Each row starts a fresh server. P and D are prompt and generation
+wall ms, cpuP and cpuD process ms. NV is TG involuntary context
+switches. Ext estimates other logical cores over the entire client
+request. TTFT and end-to-end are seconds. All inputs read 32769,
+zero reuse. Summary returned 2075, Japanese 2246. Acc is accepted
+over offered. Free reports initial MiB.
+
+```text
+case mode     P       D  cpuP   cpuD    NV   Ext   TTFT   wall    Acc   Free
+SU   0  23229.9 45778.8 23191 268010 31620  2.77 23.372  69.051 1170/1917 1261
+SU   1  21000.0 44701.0 21021 262046 31334  2.61 21.093  65.760 1170/1917 1261
+SU   1  20983.8 44869.3 21004 262911 31640  2.55 21.065  65.918 1170/1917 1261
+SU   0  21179.1 45135.4 21196 264603 30472  2.59 21.272  66.359 1170/1917 1261
+SU   2  20576.5 74680.6 20672 438145 41354  2.87 20.680  95.321 1043/2137 1261
+SU   3  22585.0 66816.2 22677 393146 37675  2.93 22.682  89.463 1043/1598 1261
+SU   3  21857.7 69714.4 21450 404903 42928  2.97 21.952  91.639 1043/1598 1261
+SU   2  21414.6 75091.7 21357 441972 39387  2.78 21.522  96.594 1043/2137 1261
+JA   0  21785.3 45635.9 21930 268913 31001  2.19 21.978  67.525 1224/2002 1261
+JA   1  21613.3 48383.7 21805 278993 34852  2.57 21.727  70.059 1224/2002 1261
+JA   1  21532.2 47469.7 21688 277833 34675  2.62 21.702  69.121 1224/2002 1261
+JA    0 21372.4 46337.3 21441 272716 30638  2.42 21.484  67.754 1224/2002 1261
+```
+
+Summary completed both comparisons with exact output and prefix
+coverage. Observer TG cost ratio 0.985218. Both fixed-placement
+pairs suppressed 539 verifications at identical commitment count.
+Japanese ended before mode 2 on observer cost. Ratio
+1.042188 exceeded 1.02. Other CPU use averaged 2.30 cores
+in controls and 2.59 in instrumented runs. Involuntary switches
+during generation averaged 30819.5 and 34763.5. These are possible
+confounders. Do not discount the failed result or attribute the extra
+time to a particular cause without evidence.
+
+Repeat Japanese alone with eight new independent servers in
+01101001 order. Require the same two percent gate on summed TG
+time of the four 1s versus four 0s, all four observed prefixes
+equal, same output, phase and containment checks throughout.
+Report each half separately as well. Reuse none of the failed
+measurements. Only after a pass run fixed placement 2332 and
+apply the same paired checks, causal Brier comparisons, prior-only
+shadow forecast, time and failure limits. Close this instrument
+on a further failure. Preserve the separate summary result above.
+Keep the original link through this comparison only.

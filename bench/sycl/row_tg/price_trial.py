@@ -124,19 +124,23 @@ def main():
             print("probe", task, mode, flush=True)
             return run(public.live.packed.ORIGINAL, test=trial, mode=mode, task=task, reference=reference)
 
-        for task in ("summary", "ja"):
-            off1, on1, on2, off2 = [sample(m) for m in (0, 1, 1, 0)]
-            check([x.key() for x in on1[1]] == [x.key() for x in on2[1]], "observer replay")
-            print("observer", task, [a[0] for a in (off1, on1, on2, off2)], flush=True)
-            check(on1[0] + on2[0] <= 1.02 * (off1[0] + off2[0]), "observer cost")
-            print(
-                "warm natural ms/token", [analysis.calibrate(x[1], check) for x in (on1, on2)], flush=True
-            )
-            full, short, short2, full2 = [sample(m) for m in (2, 3, 3, 2)]
-            check([x.key() for x in full[1]] == [x.key() for x in full2[1]], "paired replay")
-            for a, b in ((full, short), (full2, short2)):
-                print("matched", task, a[0], b[0], flush=True)
-                analysis.pair(a[1], b[1], check)
+        # Summary closed separately. Balance both observer orders on the
+        # Japanese diagnostic. Do not select a subset after observing costs.
+        task = "ja"
+        order = (0, 1, 1, 0, 1, 0, 0, 1)
+        natural = [sample(mode) for mode in order]
+        observed = [row for mode, row in zip(order, natural, strict=True) if mode]
+        control = [row for mode, row in zip(order, natural, strict=True) if not mode]
+        baseline = [x.key() for x in observed[0][1]]
+        check(all(baseline == [x.key() for x in r[1]] for r in observed[1:]), "observer replay")
+        print("observer", task, [a[0] for a in natural], flush=True)
+        check(sum(t for t, _ in observed) <= 1.02 * sum(t for t, _ in control), "observer cost")
+        print("warm natural ms/token", [analysis.calibrate(x[1], check) for x in observed], flush=True)
+        full, short, short2, full2 = [sample(m) for m in (2, 3, 3, 2)]
+        check([x.key() for x in full[1]] == [x.key() for x in full2[1]], "paired replay")
+        for a, b in ((full, short), (full2, short2)):
+            print("matched", task, a[0], b[0], flush=True)
+            analysis.pair(a[1], b[1], check)
 
     public.live.main(suite)
 
