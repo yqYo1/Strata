@@ -58791,3 +58791,26 @@ and verify the image at every arm. Use no external code.
 Do not compare these attribution times to clean speed.
 No default user-visible setting changes. The prior policy,
 0.2.13 and original rejected results stay intact.
+
+##### First marginal cost stop and controller follow-up
+
+The f6e768b5f21b3cce0409be18b12418d307affd64 link produced
+generate.cpp 1034247 bytes df0099122c236834a0cabd7d3cb41396889a9fcafe364078dc2437097f883250,
+generate.o 2418672 bytes f738146ba3d68a6b7e774e22b29aaa396d5106118081da96a0686c27afab3b1f,
+strata 167967096 bytes 84c4dd3f88b0bd9fceff3f9e1961e0d7d5e2c8dfc70d6db59393c95523b4dcd6
+in strata-row-price-vmaqw3z0. Both constexpr prefix checks compiled.
+At bc8ee36d6d38bd88c766ecad1710d6a8d7358c3c mode 0 returned
+the expected 2075 tokens including 60 thought, 1170/1917, 32769
+read and 0 reused. PP/TG wall 21547.3/44505.3 ms, process CPU
+16813/260561 ms, first response 21.6385 s, client 66.0982 s.
+Observer comparison stopped on missing KV summary in the buffer.
+No valid pair. The service logs the prompt before reading back
+device counters. The earlier collector returned at the prompt.
+
+For the fresh single-request probes, wait for a complete KV line
+after timing, still enforcing the same 10 s, byte and process limits.
+Local collector tests exercised ordinary, delayed, partial, dead and
+multiple-request cases. Repeat the entire order with the pinned
+link above, same numerical and cost rules, plans and limits.
+No carry-over of this sample. Keep the link until the cost comparison
+closes and verify it against its original recipe before removal.

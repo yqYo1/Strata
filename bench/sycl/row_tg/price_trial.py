@@ -112,7 +112,7 @@ def trial(_, ids, overlay, *, task, mode, reference):
         windows = analysis.read(data, row, mode, check)
         return row["decode_ms"], windows
 
-    return public.drive(work, overlay, 16384, request, review, instrument=probe)
+    return public.drive(work, overlay, 16384, request, review, instrument=probe, kv_summary=True)
 
 
 def main():
