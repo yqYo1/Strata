@@ -25,21 +25,21 @@ FILES = pp_link.FILES + tuple(
 )
 
 
-REVISION = "bc68ccf78ad811c836bc8820bd27a210eee4eda0"
+REVISION = "2069eebed17afb8e962e3c15effad426b5c9bdfe"
 PRODUCTS = {
     "generate.cpp": [1031946, "2c8c13fc914da9b740be35b65e7a8d3217ce2871a770a00fe688f206f72cc37b"],
-    "generate.o": [2413512, "f70fc38d5973cf4d53012351a8d91824f5ce2194ed801e33a459863fa97e828d"],
+    "generate.o": [2413512, "3788dbea823da8a1707005e4df471c923f49e6eb57179696d73e03f901ad8b18"],
     "qsa_prompt_attn_esimd.dp.cpp": [
-        51366,
-        "d6a77018c3aa9f9d37b619f95760c72b84f2a86b07abb5d248c4abc73a75dbe6",
+        56666,
+        "ed38b057e9aa31580d93c9d81cae23aab04863b4c7691cef9c5f40e917b7f5d0",
     ],
     "qsa_prompt_attn_esimd.dp.o": [
-        774960,
-        "97afa20364035f63469eeb14cb0b71afaf796da920f4469ed56cdafe84c91e5a",
+        806752,
+        "0036dc431e7dcdf05dd3e0c80fb6dbb8878c02847f563eeedaa48c490967da83",
     ],
-    "strata": [168244864, "5ed5406dcd792101b2f1f96b93ccefea8d769d05994f2e1316f50ba5ca628859"],
+    "strata": [168281904, "fd83d23781e241a131f488fa522d967abdb3de33af916b8feafb34966dcee72f"],
     "verify.cpp": [279732, "fb576c731ab2beb5d824c496a650092fe5c84aeafc6281a53ad94ce796498baa"],
-    "verify.o": [951240, "774a89526777f37847d966113281c6821808650c0e697a2e90533850e656d0b8"],
+    "verify.o": [951240, "a2f5466c485cfe19219538f093dcf1828de40db7cc3f0200b91141116a198072"],
 }
 
 
@@ -85,8 +85,18 @@ def report(session):
     fd = session.log.fileno()
     size = os.fstat(fd).st_size
     tail = os.pread(fd, min(size, 2 << 20), max(0, size - (2 << 20)))
+    for row in tail.splitlines():
+        if (
+            row.startswith(b"ROWVDIFF ")
+            or row.startswith(b"ROWVEDGE ")
+            and (b"3ec812b6" in row or b"3f832ccd" in row or b"be2c3cb2" in row or b"be94497c" in row)
+        ):
+            print(row[:200], flush=True)
     for tag in (
         b"ROWVALUE",
+        b"ROWVEDGE",
+        b"ROWVMAP",
+        b"ROWVDIFF",
         b"ROWREAD ",
         b"ROWUPLOAD ",
         b"ROWSWEEP ",
@@ -128,7 +138,41 @@ def capture_report(data, early, first):
     return start, sum(v for t, v in durations.items() if t not in (0, first)) if not early else 0
 
 
-def bounded(_work, ids, overlay, *, long, early, observed):
+def edges(data, full, long, observed):
+    lines = re.findall(rb"^ROWVEDGE (.*)$", data, re.M)
+    maps = re.findall(rb"^ROWVMAP (.*)$", data, re.M)
+    count = 160 if long else 20
+    check(
+        len(lines) == count
+        and len(maps) == count * full
+        and b"ROWVDIFF" not in data
+        and b"ROWVALUE_DIFF" not in data,
+        "all mirror launches",
+    )
+    cells = []
+    for call, line in enumerate(lines, 1):
+        which, mode, *word = line.split()
+        check(
+            int(which) == call and int(mode) == full and len(word) == 6 and word[::2] == word[1::2],
+            "D2H heads",
+        )
+        check(all(re.fullmatch(rb"[0-9a-f]{8}", x) for x in word), "edge words")
+        cells.append(b" ".join(word[::2]))
+        if full:
+            tag, ok, *mirror = maps[call - 1].split()
+            check(int(tag) == call and int(ok) == 1 and mirror == [word[0]] * 4, "ABBA device mirrors")
+    value = hashlib.sha256(b"\n".join(cells)).hexdigest()
+    print("edges", full, len(cells), value, flush=True)
+    if long:
+        print("neighbours", cells[44:49], flush=True)
+        for tag in (b"3ec812b6", b"3f832ccd", b"be2c3cb2", b"be94497c"):
+            print(
+                "prior", tag, [j + 1 for j, cell in enumerate(cells) if cell.split()[0] == tag], flush=True
+            )
+    check(value == observed.setdefault(("edges", long), value), "call edges vary across workers")
+
+
+def bounded(_work, ids, overlay, *, long, early, observed, full):
     check(overlay == live.packed.ORIGINAL and len(ids) == 4101, "regular overlay")
     guard()
     cap = work()
@@ -149,6 +193,7 @@ def bounded(_work, ids, overlay, *, long, early, observed):
     child["STRATA_ROW_CAPTURE_START"] = str(early)
     child["STRATA_DECODE_TIMING"] = "1"
     child["STRATA_ROW_PP_VALUE"] = "2"
+    child["STRATA_ROW_VALUE_MIRROR"] = str(full)
     profile = ColdProfile(live.PROFILE)
     print("validated worker", cap, long, flush=True)
     with os.fdopen(os.memfd_create("validation-scores"), "w+b") as scores:
@@ -193,6 +238,7 @@ def bounded(_work, ids, overlay, *, long, early, observed):
                 coverage(boot + data, 2, (16384, 16380) if long else (4096,))
                 taps(boot + data, first)
                 capture_report(boot + data, early, 4)
+                edges(boot + data, full, long, observed)
             except BaseException:
                 report(session)
                 raise
@@ -201,10 +247,19 @@ def bounded(_work, ids, overlay, *, long, early, observed):
 
 def validate(run):
     observed = {}
-    for long, early in ((False, 0), (False, 1), (True, 0), (True, 1)):
+    for long, early, full in (
+        (False, 0, 1),
+        (False, 1, 1),
+        (True, 1, 0),
+        (True, 0, 0),
+        (True, 0, 1),
+        (True, 1, 1),
+        (True, 1, 1),
+        (True, 0, 1),
+    ):
         t = int(time.time())
         try:
-            run(live.packed.ORIGINAL, test=bounded, long=long, early=early, observed=observed)
+            run(live.packed.ORIGINAL, test=bounded, long=long, early=early, observed=observed, full=full)
         finally:
             log = subprocess.check_output(
                 ["journalctl", "-k", "--since", f"@{t}", "--quiet", "--no-pager"], text=True, timeout=30
@@ -218,7 +273,7 @@ def validate(run):
                 ),
                 log[-900:],
             )
-        print("validated", long, early, flush=True)
+        print("validated", long, early, full, flush=True)
 
 
 if __name__ == "__main__":
@@ -229,7 +284,7 @@ if __name__ == "__main__":
     with LOCK.open("r") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
         signal.signal(signal.SIGALRM, expire)
-        signal.alarm(5400)
+        signal.alarm(10800)
         guard()
         if os.environ.get("STRATA_ROW_START_VERIFY") == "1":
             print("value identity", REVISION, PRODUCTS, flush=True)

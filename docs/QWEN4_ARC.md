@@ -59884,3 +59884,18 @@ and flag failures, then stop. Stop on faults and missed controls.
 No timing or adoption. Use 10800 s alarm plus 120 s outer.
 Retire the comparison after localization and checked identity,
 subject to the result. Retain existing unopened provenance holds.
+
+##### Mapped output comparison build
+
+2069eebed17afb8e962e3c15effad426b5c9bdfe, exit 0. Compared generated
+verify.cpp and generate.cpp against the exact input digests of
+the stopped worker. Independent objects in /tmp/strata-row-mirror-s1u1ezpt.
+No changes to either device attention kernel body.
+
+    generate.cpp 1031946 2c8c13fc914da9b740be35b65e7a8d3217ce2871a770a00fe688f206f72cc37b
+    generate.o 2413512 3788dbea823da8a1707005e4df471c923f49e6eb57179696d73e03f901ad8b18
+    qsa_prompt_attn_esimd.dp.cpp 56666 ed38b057e9aa31580d93c9d81cae23aab04863b4c7691cef9c5f40e917b7f5d0
+    qsa_prompt_attn_esimd.dp.o 806752 0036dc431e7dcdf05dd3e0c80fb6dbb8878c02847f563eeedaa48c490967da83
+    strata 168281904 fd83d23781e241a131f488fa522d967abdb3de33af916b8feafb34966dcee72f
+    verify.cpp 279732 fb576c731ab2beb5d824c496a650092fe5c84aeafc6281a53ad94ce796498baa
+    verify.o 951240 a2f5466c485cfe19219538f093dcf1828de40db7cc3f0200b91141116a198072
