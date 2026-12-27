@@ -55181,3 +55181,59 @@ Retain G25 and the full-room capacity comparison and 17 dual link
 inputs. The next consumers are the PP handoff investigation and
 independent phase comparisons. Keep the short PP localization and
 the two earlier build provenance holds open as recorded above.
+
+The locked removal of the three QK files completed. G25, all 17 dual inputs and the capacity worker remain.
+
+#### Three-row grouped expert projections for TG
+
+The d9570db907 demand bins imply roughly 69 MB/window of avoidable
+logical record revisits on the GPU at multiplicity three. Each job
+contributes one excess record for the current pair plus singleton.
+The last three of seven add 0.52/1.03 MB per window respectively. The corresponding CPU opportunity was much smaller.
+Examine the two GPU projections independently. Native repeat count
+three can save one set of loads but the extra branch and register use
+also affect experts that do not benefit. This component test will not
+establish bandwidth saturation, captured graph time or a model rate.
+
+Use bench/sycl/row_tg/three.py on the published source, one exclusive
+run under the existing v0141 lock, 1600 s wall limit, G25 tool manifest
+and row_int/run.py environment with the two UR validation variables
+removed. The first consumer is the parity test followed immediately by
+the service screen in the same process. Retain source, executable
+identity and timings, no diagnostic build. Keep G25, the capacity
+worker and its link inputs unchanged. No PP dispatch in the fixture.
+
+Test the original physical row-v1 layer 0 and 5 records (4- and 6-bit
+Down) on B570. Compare with scalar-batch AVX2 for every live output,
+including guard and unused bytes, compare each alternate against the
+baseline for Gate/Up and packed intermediates, and require finite flags
+and visit counts. Use T=1..8, with empty and full plans, all legal
+multiplicities, nonzero starts on partial plans and reverse destinations
+in the stress population. Each population has 64 batches per class and
+width. Round the sum of device jobs across
+the two fixed prompts to that batch count by class and width. Distribute
+longest jobs first to the least occupied batch, rotating distinct records
+in place of actual identities. Run this spread population (shape 0)
+and the identical groups reusing the same records across adjacent
+layers (shape 2) independently. The latter exaggerates locality
+deliberately. Use actual traces to assess popularity, cache
+miss rates and interference with CPU work.
+
+Use 0 for the active wide path, 1 for short dispatch alone (T=2,3),
+2 for repeat-three (T>=3) and 3 for their intersection at T=3. No T=1
+timing. At each width run every cyclic order then the exact reverse,
+alternating Gate/Up first and Down first. One prepass, poison outputs,
+then eight in-order sweeps per sample including submit and drain. Check
+outputs again. Retain process CPU alongside wall. Stop on first failure.
+For each width and projection separately, require a lower sum of 5 and
+35 times the respective per-layer medians in **both** directions for a
+service win vs 0 at each locality. Require a spread win to advance,
+and report any sign reversal on concentrated jobs. If both directions
+reverse, keep for an actual-route cost study only. At T=3 compare 3
+additionally to 1 and 2 individually.
+Prefer the simpler winner unless the combination also beats it twice.
+Weight potential window savings by the combined observed width counts
+and rank individually eligible changes only. A service win needs an
+independent paired captured-graph trial with actual routes, long
+generation, unchanged PP and a common internal policy before adoption.
+No winner means no such advancement from this fixture.
