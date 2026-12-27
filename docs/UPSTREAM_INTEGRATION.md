@@ -43,6 +43,18 @@ app (18), docs (18), tools (9) and two root files.
   request paths. Test preserved history, the prompt-key change,
   error detail and native pipe recovery before integration.
   Keep the pinned G25 service unchanged for measured comparisons.
+  Commit 804ae57b97 passed the new tests, but an existing
+  incremental prompt test could not import its fixture. Restored
+  the Niko conversation generator from the same tag (blob
+  17b5a92eeb51) with the fork pack loader at 07015cc5ce.
+  All 60 focused tests passed using the installed IQ3_S
+  Flash-Next tokenizer and the byte fixture, Jinja 3.1.6 and
+  MarkupSafe 3.0.3. Reproduce using the pack tokenizer directory
+  as STRATA_TOKENIZER and python -m unittest with
+  serve.test_frontend, serve.test_fatal_recovery,
+  serve.test_responses.Parsing, serve.test_server.ConfigReasoningEffort
+  and serve.test_server.IncrementalPrompts. No GPU or packaging
+  qualification from this test.
 * The new parallel flag and zero floor are used only in the
   excluded Hy4 route. Leave Qwen's launch defaults alone.
   Carry the optional threshold into the outstanding generic

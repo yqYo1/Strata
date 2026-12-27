@@ -56256,3 +56256,12 @@ failed the first Japanese direction on both PP and first text.
 C also beat A four times on cold PP and first text, which cannot
 qualify the transfer change individually. No adoption, no target
 claim. Retire q_enu3dc after the source and product checks.
+
+After 4934e4c664 the locked retirement check reproduced the
+inputs for 6dd8c7069f, matched the five-product manifest and
+removed q_enu3dc including the 167985456 B worker with SHA256
+939d5ee1cecf106fab24cfb74025a350ccd1fbb4a5f7fd952d0ff97e4a1582bf.
+The same check revalidated all 17 dual inputs and the 167962520 B
+capacity worker at 43131dc02b8d. Retain those for the serial
+attribution and next isolated link. The blocked older build recovery
+for qwen4-arc-0178-opt and unified-arc remains open.
