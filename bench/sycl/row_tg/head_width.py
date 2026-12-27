@@ -57,6 +57,9 @@ def analyze(output):
     for bits in (6, 4):
         check(next(lines) == f"weights {bits} 540344320 {248320 * 64 * (2 + 4 * bits)}", "planes")
         for rows in range(2, 9):
+            if (bits, rows) == (6, 2):
+                # The unmasked control has a different rounding boundary.
+                check(next(lines) == "contracted 47 192 43fe7923 43fe7921", "FMA witnesses")
             check(next(lines) == f"equal {bits} {rows} {248320 * rows} {96 * rows}", "coverage")
             samples = [{i: [] for i in range(3)} for _ in range(2)]
             for rep in range(3):

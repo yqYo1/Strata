@@ -56993,3 +56993,20 @@ to match explicit std::fma in that diagnostic. For the timed
 three arms the strict original equality and scalar criteria
 remain unchanged. Preserve the previous failure. Keep the
 original build, order, timer and stopping rules.
+
+##### Explicit FMA diagnostic receipt
+
+The 017672d312a2923fb8dd0d7a5bafb786adaf3686 worker
+(104990736 B, SHA256
+363ec7986f85ef042d9e6397c0ac72bef86567a4f11bff04ae7bd04f8dfb4894)
+ran to the last device witness, all 14 initial/final pairs
+and 756 batches. The controller then rejected its first
+coverage marker. I had added a contracted line to the
+worker without teaching analyze() to read it. No speed
+decision. All 192 unmasked witnesses matched explicit FMA
+and 47 differed from the separate product control, including
+the expected two patterns. Independent integer regeneration
+and Float32 rounding also gave 47. Timed code unchanged.
+Check that exact line once before coverage, rerun the entire
+previous committed order and retain all original criteria.
+Temporary products retired on failure.
