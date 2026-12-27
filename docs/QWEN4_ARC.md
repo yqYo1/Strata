@@ -58216,3 +58216,20 @@ Check any PP loss separately. These runs alone cannot qualify
 a route or a new quantization. Build limit 3600 s, per stage
 13200 s plus 120 s outer. Stop on first failed guard and
 preserve diagnostics. Retire the trial when comparisons close.
+
+##### Serial draft comparison image
+
+Use STRATA_ROW_DGX and STRATA_ROW_DGX_TEST=compare, then
+rates only on success, in the pinned serial environment with
+all archive, dependency and manifest checks. Build output was
+abridged by the terminal. The header and complete final product
+list were retained and independently rehashed. Do not infer
+spill or warning counts from the compiler transcript. Keep
+this build only through the two stages.
+
+Source da8d533ebf130037921c3efd157949af8a9ce9e2. Build exit 0.
+Only /tmp/strata-row-dgx-yqdya15e for this trial.
+
+    dflash2.cpp 58166 f9c15c978051f41f2811ffe558064ec393abd68baf425a091b62579212fa9a05
+    dflash2.o 372040 fb27209e7d7aaa8300925ed827a2c7abe67b7e72d4774eaf249f0cdbc598ed92
+    strata 168061720 8620d4e662fd514c3e9e1ad568bea7c331241091b7e766beb087de45a26b0db4

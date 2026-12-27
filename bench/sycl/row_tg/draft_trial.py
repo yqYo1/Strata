@@ -19,8 +19,12 @@ import pp_cold as cold
 import live_mixed as live
 from row_pp.residency import ColdProfile
 
-REVISION = None
-PRODUCTS = None
+REVISION = "da8d533ebf130037921c3efd157949af8a9ce9e2"
+PRODUCTS = {
+    "dflash2.cpp": [58166, "f9c15c978051f41f2811ffe558064ec393abd68baf425a091b62579212fa9a05"],
+    "dflash2.o": [372040, "fb27209e7d7aaa8300925ed827a2c7abe67b7e72d4774eaf249f0cdbc598ed92"],
+    "strata": [168061720, "8620d4e662fd514c3e9e1ad568bea7c331241091b7e766beb087de45a26b0db4"],
+}
 
 
 class Window:
