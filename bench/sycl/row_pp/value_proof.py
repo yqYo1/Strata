@@ -25,8 +25,12 @@ FILES = pp_link.FILES + tuple(
 )
 
 
-REVISION = None
-PRODUCTS = None
+REVISION = "9aa443c4a67a310a811f13694fabbc2dff854513"
+PRODUCTS = {
+    "qsa_prompt_attn_esimd.dp.cpp": [51366, "d6a77018c3aa9f9d37b619f95760c72b84f2a86b07abb5d248c4abc73a75dbe6"],
+    "qsa_prompt_attn_esimd.dp.o": [774984, "f573e8b1a749fa357e08f3d6deceed57fd69e473d4715e607eba20bd6493a77d"],
+    "strata": [168244776, "03fa6c9a953f2a6b0538c6c766f95de4c84a26ba8f3464f12813c17820c70228"],
+}
 
 
 def work():
