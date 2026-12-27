@@ -59210,3 +59210,338 @@ remain unchanged.
 After the second locked comparison removed all five products and
 the private worker directory. Restored the earlier suffix harness
 and retired the one-off seam sources at the revisions above.
+
+#### Compare 32-cell packing for the paired NVFP4 PP value multiply
+
+The 32K serial G25 measurement above put 5.463 to 5.469 s in
+prompt attention with two adjacent layouts. The kernel uses one
+work-item per 64 V dimensions and 8 live heads. Across each 32-cell
+step its four V strips use the same probabilities with different
+scales. The legacy LV2 pack writes eight bytes at stride 32 per
+cell per level per strip, 256 strided groups before compiler
+optimization. Try a single register transpose of the probabilities,
+then compute the maximum and two INT8 levels for a whole 32-cell
+head at once, 64 contiguous groups. This is one V pack replacement.
+The 32-cell max and split use that same orientation. Its reduction
+is a max over finite nonnegative values. No change to the order of
+FP additions, the factorization of the scale, nearest-even, DPAS,
+or the output. Potential gains depend on the compiler's handling of
+subgroup widths, region moves and live GRFs. Byte traffic external
+to the vector registers does not decrease. The measured wall saving
+has an upper bound of the whole attention interval and may be zero.
+
+Use the exact original paired row-v1 attention source, the existing
+8-head QK, 16-KiB SLM allocation, scores, pitches, work-group shape,
+barriers, global loads and arena. No score experiment or graph.
+By construction the four local items see the same step count, and
+the new branch is compile-time uniform. Temporary register indices
+are bounded by 63 within an 8x8 block, 31 per head, 255 per DPAS
+input. The queue is in order and retains USM through all uses.
+Only the PP value pack changes. Keep decode and all production
+selectors untouched. No XeStrata inputs.
+
+Use value_compare.py with the exact compiler, dependency checks,
+source construction and capacity base of paired_check. Link one
+test executable for variants 1 and 5 of this private entrypoint,
+using the generated kernel object ahead of the archive. Record
+generated and compiled products then verify them on each launch.
+Check source provenance, driver settings and the kernel journal.
+Stop for faults, any error or dispatch discrepancy. Bounds are
+900 s per compile/link command, 120 s per child with 8 MiB trace
+and 8 KiB stdout limits, and 4080 s for the controller. The link
+has no use outside this comparison.
+
+Start with parameter validation and UR tracing. Test both paths on
+the two independent integer LV2 oracles, including guards. Compare
+all output bits against reference, reset to NaN with end guards for
+each batch, require finite nondegenerate values, and include the
+37-query repeated / unaligned / zero-scale fixture and both 2048
+shapes. A clean comparison is conditional on all checks and no
+device issue. Four new processes abba with opposite shape and arm
+order in b. Within each shape warm 01 once, then 01101001 in a
+and the complement in b. Use 3 queued dispatches plus a wait per
+sample and divide the host wall and process CPU times by 3.
+Reset/readback and checks outside. Require each batch >=10 ms
+and >=1000 times the maximum empty clock pair of 101 probes.
+Report causal 1..2048 and full 2048..2051 with 32K scattered
+pages separately. Overall qualification for a later model test
+requires a lower median in at least three processes and a median
+ratio below one on both shapes plus all correctness checks.
+No model speed credit from this component.
+
+##### NVFP4 value orientation component results
+
+fbf5ca4b584ff549c3b1229960c96dc4ffa11b6b passed both component gates.
+The UR check logged 20 kernel launch entry/exit mentions,
+127596 trace bytes. Both implementations met the integer LV2
+oracle on 2 x 32768 outputs per implementation, 64 guards each
+time. Maximum errors 2.50e-8 and 1.18e-7. The nonuniform
+probability cases matched every reference bit, including the
+37-row adversarial batch (151552 outputs), then 8388608 outputs
+in each of the two long batches. All 64 timed batches matched
+at the last dispatch. No new device errors. Compiler and runtime
+inputs are in value_compare.py and the pinned paired fixture.
+The private directory was removed after the final recheck.
+
+    product bytes SHA256
+    qsa_prompt_attn_esimd.dp.cpp 49542 94ce10c02b37844d193e6b0a7fb9368430f18e0ff2dc7af1c0e747f62afda6f7
+    compare.cpp 14039 1a1d23f83da498108696d5eadd85db64f2b8c6f79269288f8ff37edce93dd1ba
+    qsa_prompt_attn_esimd.dp.o 771464 7c869a9d79df89281b6f1e1154e611d1a41f5445591495157c3e7c1b293e0dda
+    compare.o 68992 01fcb1efb31bb9341123c9298cacead4748259076a1b9f632d984c96c7b05b0c
+    pv 4892304 8859fe4f7e749e587f0b3900abc04fc89721a3b69ca1626521ddc01fc330a6b9
+
+Per-dispatch median wall ms by process. Indices 0 and 1 denote
+causal and sparse, respectively. A is the original layout, B the
+32-cell layout. Max clock pair ns on the right.
+
+    proc 0A 0B 1A 1B ns
+    0 13.3613 10.9110 28.9436 23.2456 4488
+    1 13.4319 10.9334 29.0615 23.1723 3697
+    2 13.4079 10.8971 28.9453 23.3393 4578
+    3 13.3637 10.9002 28.9897 23.3698 3456
+
+Each cell below is total wall/process CPU microseconds for three
+dispatches rounded once, in order 01101001 for processes 0,3 and
+10010110 for 1,2. First two entries per row are single warmups
+01. Rows give process then shape.
+
+    0 0 15042/14559 15127/13330 40070/39742 32530/32522 32652/32645 40046/40012 32840/32832 40269/40184 40097/40057 32813/32806
+    0 1 29985/29914 23489/23476 87070/87037 69956/69775 69859/69845 86592/86271 69487/69435 86392/85872 87468/87460 69614/67569
+    1 0 13418/13314 10871/10866 33164/32970 40355/40348 40289/40278 32854/32846 40016/40007 32726/32716 32747/32739 40303/40289
+    1 1 36218/32469 23935/23912 69631/69100 87211/86434 87229/86870 69402/69392 86523/85730 69392/69261 71047/71029 87158/87111
+    2 0 13353/13348 10900/10895 32575/32559 40208/40200 40240/40232 32636/32629 40363/40344 32747/32734 32968/32957 40012/39993
+    2 1 34059/30407 24532/24520 69391/69278 87031/87023 86104/85931 70151/70138 86716/86639 70262/70253 69885/69786 86956/86933
+    3 0 15102/14675 12197/11947 39879/39838 32576/32556 32754/32464 40367/40301 32702/32580 40135/39834 40047/40028 32699/32560
+    3 1 29949/29941 23051/23046 87437/86430 70944/70432 70111/69864 87132/86933 70108/69935 86807/86764 86660/86476 69988/69980
+
+B lowered all eight medians, 18.3 to 18.7 percent for the
+first shape and 19.4 to 20.3 percent for the second. Fixed
+kernel interface, reads and queue. No inference about hardware
+saturation. Proceed to the independent full model check. No
+change to PP policy or to the TG implementation.
+
+##### Apply the value pack to serial row-v1 PP in isolation
+
+The paid cost is the PP-only NVFP4 attention path. Under the
+5.46 s attribution, a 19 percent reduction would correspond to
+about 1.0 s per cold request before overlap. Treat this as an
+estimate. No decoder code or graph, placement, cache boundary,
+LV2, KV storage, SLM, barrier, queue, precision or drafter change.
+Use the GPU component source pinned by SHA256 and substitute only
+the host mode routing and bitwise observer. The private value
+worker links that single replacement unit into the 43131dc02b8d
+capacity generation. Keep G25 and the dual objects. This link
+has one consumer through parity, service and follow-up if eligible.
+Up to 3300 s for compilation and linking. Freeze the manifest
+in value_proof before any model request.
+
+First require parameter-validated serial runs of 4101 and 32769 IDs,
+one each. As in b4961038129f, verify the original 40-layer row-v1
+control including the GDN digest, DF2 prompt update, readback,
+ownership checks, 2040 layer observations and policy fingerprint
+on the longer replay. Add a reference and a candidate on each
+paired PP attention call on the identical inputs, copying all
+16x256 outputs from the same in-order queue. Poison the destination
+between calls. Stop at any nonfinite or mismatch, missing dispatch,
+alarm, protocol, checksum or device error. Check all 20 and 160
+launch pairs including the last short subchunk. Use 2400 s plus
+120 s outer allowance for value_proof. With STRATA_ROW_VALUE_VERIFY
+set to 1 only verify source, generated inputs and link.
+
+On success, measure the full HTTP path as in the wide replay
+comparison. Use value_time.py, summary then Japanese, independent
+01101001 workers per task, two identical requests per worker with
+automatic prompt caching and one serial slot. Separate full read
+from retry. Full model context, thought/answer caps 262144/131072,
+DFlash2 automatic width and replacement, original row-v1, BCS2,
+W=16384, 2048 chunks, QSA5 and GDN2. Require first-use reads and
+second-use reuse to agree across arms along with the outputs,
+draft counts and request and process accounting. Verify two sweeps
+on the first request and no extra PP call on retry. Only the
+paired PP kernel choice differs, through a fixed per-worker test
+control. Emit one short witness per call in both arms. Use a
+10000 s per-task alarm with 120 s outer allowance. Preserve every
+sample and take PP from all read tokens and elapsed time, never
+cached prompt totals.
+
+Test the PP mechanism on the cold readings, at least three of
+four ordinal matches faster and lower aggregate time on each
+task, with lower median client TTFT. Report both cold TG and
+retry TG separately with CPU, involuntary switches and pressure.
+Hold any higher TG aggregate for phase-specific investigation.
+Pressure is descriptive, no post hoc exclusions. Passing these
+is necessary for broader mixed format, context and Harbor/Pi
+qualification, which are separate. No adoption by this screen.
+
+##### Serial PP value results and the Japanese TG hold
+
+Build 9aa443c4a67a310a811f13694fabbc2dff854513 at
+/tmp/strata-row-value-model-woco5sdc, checked by
+365369dc2f3609fbd62a8cac9f2c4c4c50ae40b1. Exit zero in all three
+controllers. No new device faults. Product, bytes and SHA256
+
+    qsa_prompt_attn_esimd.dp.cpp 51366 d6a77018c3aa9f9d37b619f95760c72b84f2a86b07abb5d248c4abc73a75dbe6
+    qsa_prompt_attn_esimd.dp.o 774984 f573e8b1a749fa357e08f3d6deceed57fd69e473d4715e607eba20bd6493a77d
+    strata 168244776 03fa6c9a953f2a6b0538c6c766f95de4c84a26ba8f3464f12813c17820c70228
+
+Both readiness tests passed parameter validation with one
+2042-row prompt tap update per process. At 4101 input, compared
+20 calls, 167772160 FP32 values. Same eight output tokens,
+14899200 bytes of scores, SHA256 542df38aac2f47dd62fd384d938e415fe736757e2366203e5bb1823cb846c7ab.
+At 32769 input compared 160 calls, 1342013440 FP32 values.
+All finite and byte-equal. Both 19524485120-byte sweep checks
+completed. The committed fields, 30-layer GDN and five placement
+hashes matched the paired control above. 128 tokens, 78/151,
+2040 routes, 192 exchanges including 180 cross-layer and 12 tables.
+Distinct from timing below.
+
+Time data. S summary then J Japanese. In each of eight serial
+servers per workload, pass 0 processed 32769 new tokens, pass 1
+reused 32765 and read 4. First pass 160 paired PP calls and
+327650 attention rows. No attention dispatch from this PP path
+in pass 1. Fixed 1984 budget, 2018 slots, automatic replacement,
+1M, cache 2. Same reasoning and answer hashes and counts over
+all 16 requests per workload. No native excess. S 2075 generated
+with 1170/1917 accepted. J 2246 with 1224/2002. Hashes
+
+    summary f615515d62155dceefcb2eee95d93155c243ddd42e209ef2d000bb28f5711b68 52a9dcff5fae98d102b8d47afc7a10f2d3f36bf816caccff77f7291718e8aa1b
+    ja faef15ed79d364a05167f37976d95819dbcac211c4d61ee7e3cadb26de5ac140 c3843f634e4f6366e342ff30b65111f821c4147d2d861de7d6197881fd92308e
+
+Server, orientation, pass, PP and TG ms, process PP and TG ms,
+TTFT and client elapsed s, PP and TG involuntary switches, other
+estimated active logical CPUs across the entire request from
+scheduler ticks (12 times non-worker busy divided by total).
+
+    S0 0 0 21008.9 44616.6 20476.80 262263.36 21.0999 65.6703 790643 30929 2.533
+    S0 0 1 327.8 43904.7 650.08 257401.46 0.3897 44.2513 2946 30648 2.774
+    S1 1 0 19782.8 40138.6 19796.31 238273.99 19.8766 59.9667 803425 26219 2.276
+    S1 1 1 231.6 35686.1 477.98 211356.31 0.2877 35.9355 2961 25766 1.995
+    S2 1 0 19650.9 41237.4 19734.36 243616.10 19.7504 60.9309 753323 28351 2.310
+    S2 1 1 291.6 41555.3 606.49 243656.55 0.3570 41.8673 2981 30852 2.788
+    S3 0 0 20161.2 42380.0 20098.73 249391.00 20.2519 62.5858 760496 29611 2.439
+    S3 0 1 232.7 36967.2 505.74 219479.49 0.2871 37.2175 2956 26047 2.085
+    S4 1 0 17584.4 39716.5 17616.25 235362.53 17.6743 57.3442 830669 27340 2.167
+    S4 1 1 264.0 35498.3 502.71 211008.65 0.3184 35.7812 2951 24700 1.923
+    S5 0 0 19181.4 39455.6 19190.12 229744.27 19.2668 58.6817 830259 30371 2.064
+    S5 0 1 253.5 36331.4 505.10 215589.62 0.3089 36.6033 2963 25542 2.011
+    S6 0 0 22228.9 41768.9 21925.55 246095.68 22.3166 64.0432 753450 29438 2.679
+    S6 0 1 240.3 38992.1 527.40 229805.32 0.2934 39.2504 2969 28405 2.376
+    S7 1 0 18290.8 41956.8 18335.71 247556.65 18.3835 60.2926 816996 28791 2.319
+    S7 1 1 239.5 38982.7 493.67 230708.23 0.2930 39.2400 2960 26793 2.267
+    J0 0 0 19612.4 42595.6 19700.85 252024.77 19.7009 62.2542 809463 30136 2.038
+    J0 0 1 215.9 39562.2 436.94 233392.29 0.2690 39.7952 2952 29355 1.954
+    J1 1 0 18142.6 42315.0 18214.21 250640.68 18.2323 60.5023 813223 28813 1.986
+    J1 1 1 216.8 39561.6 436.65 234283.40 0.2710 39.7954 2879 28738 2.018
+    J2 1 0 18043.9 43496.4 18125.56 252864.18 18.1407 61.5860 802162 31556 2.203
+    J2 1 1 219.0 39344.3 443.29 232980.33 0.2744 39.5817 2937 28651 2.048
+    J3 0 0 20339.8 43769.1 20436.95 258409.58 20.4340 64.1594 795071 30880 2.204
+    J3 0 1 230.3 40702.4 429.48 240797.03 0.2995 40.9532 2943 28613 2.037
+    J4 1 0 18754.1 43751.6 18960.56 258433.49 18.8696 62.5538 780146 30534 2.222
+    J4 1 1 233.0 40594.1 470.20 240327.09 0.2870 40.8449 2946 28771 2.062
+    J5 0 0 20504.3 43384.0 20176.64 256548.65 20.6031 63.9354 799380 30388 2.161
+    J5 0 1 247.3 40641.9 581.07 239975.04 0.3115 40.9064 2948 28816 2.152
+    J6 0 0 20177.5 43606.9 20236.97 257251.61 20.2686 63.8329 761919 30138 2.238
+    J6 0 1 232.1 40409.0 454.02 239223.13 0.2858 40.6583 2953 29158 2.186
+    J7 1 0 18777.9 47005.4 18798.04 271687.03 18.8698 65.8290 792216 35267 2.400
+    J7 1 1 292.2 41895.7 579.82 246175.51 0.3511 42.2057 2979 34575 2.694
+
+Pooled cold PP, median cold client TTFT, pooled cold and
+repeated TG in tok/s, then median repeat TTFT in seconds
+
+    S 0 1587.25 20.6759 49.340 53.139 0.3012
+    S 1 1740.51 19.0670 50.905 54.705 0.3057
+    J 0 1625.57 20.3513 51.824 55.692 0.2926
+    J 1 1778.06 18.5510 50.881 55.664 0.2807
+
+The PP gate passed on both texts, four of four matches each,
+lower totals and lower median TTFT. Cold PP mean dropped
+1817.875 and 1728.875 ms. The reduction exceeds a simple
+scaling of the previous attention interval. That interval
+came from a different machine load. No assignment of the
+entire change to GPU computation.
+
+Retain the PP change independently. Hold end-to-end adoption.
+TG aggregate rose on Japanese by 803.2 ms per cold turn and
+20.05 ms per repeat. The last cold comparison alone changed by
+3398.5 ms with process time up 14435.424 ms, involuntary
+switches up 5129 and estimated external use up about 0.16
+logical CPU. The last repeat changed by 1486.7 ms when the
+new PP kernel had no invocation in that request. This does
+not identify the cause. Do not drop these observations.
+
+##### Reverse the Japanese timing order
+
+Use value_reverse.py with the exact tested executable and
+unchanged value_time.trial, 10010110 in eight new processes,
+two turns each. Same clocks, timing and identity checks, numeric
+inputs and settings, task JA only. No new counters in either
+timed region. Compare pressure and process CPU descriptively.
+Retain all results. Compare paired delta signs, aggregate time
+and median cold TTFT in this block and across both orders.
+Keep the PP decision separate. A repeated PP win needs at least
+three of four faster, lower aggregate and lower cold median TTFT.
+Report TG on both passes. Require both pooled totals across
+orders non-increasing and no higher paired median on either
+pass before clearing TG here. Otherwise keep the hold and
+isolate lazy first-capture cost and steady-state spread with a
+separate plan. Repeat-only measurements cannot settle first-use
+costs. This does not replace the remaining three-task and
+physical-context checks. Same 10000 s alarm and 10120 s limit.
+
+##### Japanese reverse order result
+
+Controller 435bb4641bf9b93bf0a7502b4d3862f9f67fe154, exit 0,
+no reported device error. Same 03fa6c9a953f executable,
+recipe and settings. R is an independent process. Same columns as
+J above. Same hashes, cache use, 2246 generated and 1224/2002
+accepted on all 16 turns with no excess. Same 160 then zero
+PP value calls. No samples removed.
+
+    R0 1 0 17905.9 42148.9 17986.66 249477.36 18.0017 60.1024 819444 29407 2.055
+    R0 1 1 218.4 39397.3 431.76 233367.63 0.2731 39.6343 2949 28403 2.025
+    R1 0 0 19588.0 42162.3 19656.17 249809.33 19.6803 61.7988 799876 29303 2.116
+    R1 0 1 223.0 38835.4 456.40 229652.73 0.2776 39.0774 2935 28996 2.077
+    R2 0 0 19642.8 42381.5 19702.94 250743.85 19.7303 62.0701 803677 29430 2.098
+    R2 0 1 367.3 39300.5 702.89 232344.44 0.4243 39.6860 2992 30651 2.051
+    R3 1 0 18322.9 42315.1 18357.93 249918.79 18.4124 60.6865 805460 32154 2.195
+    R3 1 1 226.5 39605.4 469.15 234522.93 0.2830 39.8486 2975 28799 2.034
+    R4 0 0 19748.0 42196.8 19832.19 249240.38 19.8385 61.9923 798153 30179 2.078
+    R4 0 1 217.1 39392.7 448.37 233535.70 0.2709 39.6279 2937 28798 2.029
+    R5 1 0 18545.2 43694.9 18677.68 258191.09 18.7027 62.3296 795851 31483 2.208
+    R5 1 1 245.8 42493.5 480.25 251190.78 0.3030 42.7566 2950 30488 2.309
+    R6 1 0 19103.9 43825.0 19089.86 259082.06 19.2367 63.0156 778088 31132 2.292
+    R6 1 1 229.6 40681.6 462.48 240344.67 0.2926 40.9289 2959 30268 2.418
+    R7 0 0 20115.8 42940.2 20276.46 252142.31 20.2322 63.1034 792456 31863 2.280
+    R7 0 1 216.0 39725.4 443.32 235264.45 0.2704 39.9604 2947 28330 2.045
+
+Aggregate tok/s, TTFT medians in seconds. Pooled includes
+the initial Japanese order and this reversal, never summary.
+
+    group   mode  cold_PP   TTFT   cold_TG   retry_TG   retry_TTFT
+    reverse 0     1657.21  19.7844  52.947   57.131     0.2742
+    reverse 1     1774.22  18.5576  52.237   55.396     0.2878
+    pooled  0     1641.23  20.0353  52.379   56.402     0.2817
+    pooled  1     1776.14  18.5576  51.550   55.530     0.2850
+
+PP passed the reversal, four of four faster. Pooled eight of
+eight, mean -1516.525 ms, paired median -1434.7 ms. Preserve
+the 32-cell packing as a PP candidate. No TG adoption.
+Pooled generation time was higher by 5515.9 ms cold and 5004.0
+on retry across eight pairs. Paired median changes +177.1 and
++433.4 ms, respectively. Both TG criteria failed. On retry
+external logical CPU estimate 2.067 vs 2.201, process CPU/wall
+5.915 vs 5.913. Extra waiting can consume CPU. The observations
+do not identify an external cause or prove a coupling mechanism.
+No inference change on retry itself. Investigate startup, graph
+preparation, cache evolution and CPU service before clearing this
+hold. No further consumer of the isolated value executable.
+Retain sources for phase attribution and end-to-end qualification.
+
+After publishing 94ac7d0e84 the value and reverse comparison
+consumers ended. Retrieved the original sources and recipe from
+Git and checked the generated unit, object, executable and all
+three hashes above. No active dependency, all measurements closed.
+Retired the checked /tmp/strata-row-value-model-woco5sdc (169071126 B).
+Preserve dual and the public capacity worker for the verifier
+comparison. Keep value_compare as the component control for the
+next PP packing test. No change to the prior source holds.
