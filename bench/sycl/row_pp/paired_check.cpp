@@ -46,7 +46,11 @@ static int nibble(int row, int col) {
     return (row * 7 + col * 5 + (row >> 3) + (col >> 4)) & 15;
 }
 static int scale_power(int row, int i) { return (row + i) % 4 - 2; }
-static int test() {
+static int nearest(int numerator, int denominator) {
+    const int q = numerator / denominator, r = numerator % denominator;
+    return q + int(2 * r > denominator || (2 * r == denominator && (q & 1)));
+}
+static int test(bool varying) {
     sycl::queue queue(
         sycl::gpu_selector_v,
         [](sycl::exception_list errors) {
@@ -71,7 +75,7 @@ static int test() {
         pt[page] = (37 * page + 29) % pages;
     for (int r = 0; r < rows; ++r) {
         for (int i = 0; i < 16; ++i)
-            vs[r * 16 + i] = uint8_t((7 + scale_power(r, i)) * 8);
+            vs[r * 16 + i] = uint8_t((7 + (varying ? scale_power(r, i) : 0)) * 8);
         for (int c = 0; c < 256; c += 2)
             v[r * 128 + c / 2] = int8_t(nibble(r, c) | (nibble(r, c + 1) << 4));
     }
@@ -102,28 +106,61 @@ static int test() {
         need(out[i] == -98765.f && out[out.size() - 1 - i] == -98765.f, "output guards");
     // K is zero. Every valid probability is exactly equal before normalization.
     constexpr double values[] = {0., 0.5, 1., 1.5, 2., 3., 4., 6.};
-    double worst = 0.;
+    constexpr int levels = 127 * 254;
+    double worst = 0., modeled = 0., predicted = 0.;
+    int worst_n = 0;
     for (int q = 0; q < n; ++q)
         for (int kv = 0; kv < 2; ++kv)
             for (int c = 0; c < hd; ++c) {
-                double sum = 0.;
-                for (int t = 0; t < lengths[q]; ++t) {
-                    int id = ids[q * cap + t], r = source_row(pt[id / 4], kv, id % 4);
-                    int code = nibble(r, c);
-                    sum += std::ldexp((code & 8 ? -1. : 1.) * values[code & 7], scale_power(r, c / 16));
+                double sum = 0., approx = 0.;
+                for (int first = 0; first < lengths[q]; first += 32) {
+                    const int count = std::min(32, lengths[q] - first);
+                    int scale[32], peak = 0;
+                    double val[32];
+                    for (int j = 0; j < count; j++) {
+                        int t = first + j;
+                        int id = ids[q * cap + t], r = source_row(pt[id / 4], kv, id % 4);
+                        int code = nibble(r, c);
+                        val[j] = (code & 8 ? -1. : 1.) * values[code & 7];
+                        scale[j] = varying ? 1 << (2 + scale_power(r, c / 16)) : 4;
+                        peak = std::max(peak, scale[j]);
+                        sum += val[j] * scale[j] / 4;
+                    }
+                    // LV2 nearest-even decomposes the scaled probabilities at
+                    // radix 254. An even radix preserves the final tie parity.
+                    for (int j = 0; j < count; j++) {
+                        int code = nearest(levels * scale[j], peak);
+                        approx += val[j] * peak * code;
+                    }
                 }
+                approx /= 4. * levels;
+                predicted = std::max(predicted, std::abs(approx - sum) / lengths[q]);
                 for (int h = 0; h < 8; ++h) {
                     double got = out[guard + (q * heads + kv * 8 + h) * hd + c];
                     need(std::isfinite(got), "nonfinite output");
-                    worst = std::max(worst, std::fabs(got - sum / lengths[q]));
+                    const double err = std::abs(got - sum / lengths[q]);
+                    if (err > worst) {
+                        worst = err;
+                        worst_n = lengths[q];
+                    }
+                    modeled = std::max(modeled, std::abs(got - approx / lengths[q]));
                 }
             }
-    std::printf("legacy paired %zu guards %d max %.9g\n", query.size(), 2 * guard, worst);
-    need(worst <= 2e-5, "FP64 uniform mean");
+    std::printf("legacy paired %zu guards %d varying %d mean %.9g at %d predicted %.9g LV2 %.9g\n",
+                query.size(), 2 * guard, int(varying), worst, worst_n, predicted, modeled);
+    need(modeled <= 2.e-6, "integer LV2 oracle");
+    if (!varying)
+        need(predicted == 0. && worst <= 2.e-5, "FP64 uniform mean");
+    else
+        need(worst_n == 4 && worst > 2.e-5 && std::abs(predicted - 1.5 / levels) < 1.e-12,
+             "mixed scale contrast");
     return 0;
 }
 } // namespace row_pp::checked_attention
-int main() try { return row_pp::checked_attention::test(); } catch (const std::exception &e) {
+int main() try {
+    row_pp::checked_attention::test(false);
+    return row_pp::checked_attention::test(true);
+} catch (const std::exception &e) {
     std::fprintf(stderr, "fixture: %s\n", e.what());
     return 1;
 }

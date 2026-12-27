@@ -111,11 +111,16 @@ def run():
         check(
             p.returncode == 0
             and record() == manifest
-            and re.fullmatch(r"legacy paired 32768 guards 64 max [0-9.eE+-]+", summary),
+            and re.findall(
+                r"^legacy paired 32768 guards 64 varying (\d) mean [0-9.eE+-]+ at \d+ predicted [0-9.eE+-]+ LV2 [0-9.eE+-]+$",
+                summary,
+                re.M,
+            )
+            == ["0", "1"],
             "paired component",
         )
         check(
-            "urEnqueueKernelLaunch" in trace
+            trace.count("urEnqueueKernelLaunch") >= 2
             and "urEnqueueUSMMemcpy" in trace
             and "prompt attention on the nvfp4 DPAS" in trace
             and not re.search(

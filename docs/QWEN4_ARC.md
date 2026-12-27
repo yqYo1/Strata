@@ -58072,3 +58072,39 @@ Stop on any discrepancy, abnormal finish or new fault and
 record the last available completed stages separately.
 This can reopen the original route for independent work,
 without clearing the interrupted score experiment.
+
+##### Separate the LV2 contract from the uniform probability control
+
+56db517d6e4296594cc3502d74b8149a29926018 linked the original
+paired object 6cadb195012e6dcc230a6a26d847abeeac81c061acc7f5be84ef451651095591
+with test object febad71c55a080d1276a2cfb146ade41e7d4d76a749a64e8276a4e1529a410fc.
+The 4600880-byte component
+5b5677f157023113e432d6035ea3f80352d9fff1d3b960f4a6bf5c8b3db59344
+failed the stated FP64 mean criterion. Maximum discrepancy
+0.0000464916229 on 32768 finite values, 64 guards intact.
+UR captured 27464 bytes, two kernel and 20 USM copy mentions.
+Exit 1, no new journal fault. The second stage did not run.
+
+The reference omitted LV2 rounding in pv_step. For the same
+zero keys and exact powers of two, p is one before the final
+division. Each group of 32 cells uses its own peak V scale.
+The level split gives hi = RNE(x) and lo = RNE(254 (x - hi)),
+with x = 127 scale/peak. Since 254 hi is even, the combined
+integer is RNE(32258 scale/peak), including at ties. The bound
+on each error before averaging is abs(V code) peak / 64516,
+where the code is the signed half-integer E2M1 value.
+Specifically x=31.75 gives lo=-64, not -63.5. Exact enumeration
+predicts the largest change at n=4, 1.5/32258 or 0.000046500093.
+The result is consistent with rounding but the first test
+did not locate the error by row. Keep that failed result.
+
+Repeat only the original kernel under the same safety controls.
+Test the no-rounding case with constant V scales against the
+original FP64 limit. Then reproduce the mixed scales unchanged,
+requiring the original failure specifically at n=4 and the
+predicted maximum within 1e-12 in the independent reference.
+Require all 32768 values on each arm within 0.000002 absolute
+of an independent integer nearest-even division and FP64 mean,
+all finite and all 128 guards intact. No change to any device
+code or model gate. The original two-step service test is
+eligible only after both arms pass.
