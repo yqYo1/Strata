@@ -58350,3 +58350,79 @@ against the original pushed identities under the measurement
 lock. Rechecked the capacity worker and 17 dual inputs.
 The temporary loader, linker and controller are recoverable
 at dce67b473a. No adopter or speed qualification.
+
+#### Full vocabulary TG head quality screen
+
+The signed projection component cut the median cost at every
+tested width 2 through 8 on exact subranges. Recheck on real
+weights and actual hidden rows. The MLP drafter and its tap
+path are outside this score. This is an offline quality
+experiment, with no request, no throughput or acceptance claim
+and no serialized service change.
+
+Use the original G25 compiler, object and archive checks in
+row_tg/head_width.py, appending -ffp-contract=off. Build
+head_screen.py's test from exactly that signed integer kernel
+and the new head_real.inc harness. Q8 uses the real GGUF head
+and the original native Q8_1 activations. S6 and S4 use the
+same activations. Fit the BF16 teacher's output weights alone.
+Use both signs for each block of 32 values, three starting
+units, four rounds of nearest signed levels and least squares
+with a normal FP16 unit. Keep the lowest weight SSE seen and
+encode zero blocks explicitly. No labels or evaluation states
+participate in fitting. Compare all packed codes and units to
+the inputs by independent inversion, including the split planes
+for six bits. Same row and vocabulary order. Report bytes and
+trunk bpw with Engram excluded. Keep the 8-bit Engram enabled
+in all quantized arms. No new inference format by default.
+
+Commit and verify the full Python source, Python builds and
+input manifests. Use the same isolated quality virtualenv and
+thread limits as the fixed-rate screen. The added parameter
+validation stays on for the GPU component. At each invocation
+verify the generated TU, compiler, inputs and linked component.
+Serialize with the usual lock. Run STRATA_HEAD_SCOPE=check
+before ja then multi, each in a new temporary directory under
+/tmp. Run from the repository using /usr/bin/python3 -IB,
+row_tg/head_screen.py and the published SHA. Reject insufficient
+disk/RAM, stale inputs, unexpected files, failed execution,
+new journal device faults, nonfinite outputs or bad counts.
+Check all codes, zero rows, both signs, nearest levels and a
+full-width eight-row synthetic projection before real runs.
+Outer limits 2700 s for check, 28800 s per set. First failure
+closes that attempt. No fitting decisions between datasets.
+
+Use all 24 and 48 earlier documents of 111 labels. Distinct
+40-layer FP32 eager computations for the BF16 teacher, GGUF,
+row and mixed physical overlays. Verify the first 16 layers
+between row and mixed. Compute control distributions with
+the old FP32 linear operation on the same states. Serialize the
+pre-head hidden states in document-major order. Pack eight
+independent prediction rows per projection, allowing a batch
+to cross a document boundary only after the last transformer
+layer. No K/V exchange. Require every Q8 projection logit
+to match the original G25 multi-row Q8 probe bit for bit.
+Check signed projections against scalar arithmetic on five
+sampled vocabulary entries per row, all activation codes for
+representable error and guard words every batch. Check exact
+labels and teacher losses. Compute metrics in FP64 only after
+checking the transfer size and digest. Delete each logits
+array after its compact score matrix has been verified.
+Temporary build, inputs and scores expire after final checks.
+
+Report the six prior metrics per domain and pool and the
+stratified paired 95% intervals with seed 570 and 10000 draws.
+Compare GGUF with native A8 against the offline FP32 control,
+then each narrower width against the same trunk with native
+A8 and Q8. Keep changes of activation and weight precision
+separate. Apply the six original GGUF limits (1.05 KL, KL95
+and JS, 1.01 PPL, -1 point top-1 and top-5) on both pooled
+sets against both FP32 and native A8 GGUF. Require no new
+per-domain failures versus the corresponding Q8 head with
+the same trunk and no net increase in high-margin misses on
+either pooled set relative to that trunk's Q8 head.
+Report high-margin losses separately at a teacher gap over
+0.5 nat. Check cases in both directions. These development
+sets may reject a path but cannot qualify new weights. Require
+fresh text, native T=1, independent draft and target quality
+and live generation and task scores before adoption.
