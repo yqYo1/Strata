@@ -59656,3 +59656,12 @@ No inference change on retry itself. Investigate startup, graph
 preparation, cache evolution and CPU service before clearing this
 hold. No further consumer of the isolated value executable.
 Retain sources for phase attribution and end-to-end qualification.
+
+After publishing 94ac7d0e84 the value and reverse comparison
+consumers ended. Retrieved the original sources and recipe from
+Git and checked the generated unit, object, executable and all
+three hashes above. No active dependency, all measurements closed.
+Retired the checked /tmp/strata-row-value-model-woco5sdc (169071126 B).
+Preserve dual and the public capacity worker for the verifier
+comparison. Keep value_compare as the component control for the
+next PP packing test. No change to the prior source holds.
