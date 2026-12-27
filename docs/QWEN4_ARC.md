@@ -59229,3 +59229,65 @@ the recipe and input digests before linking and on each worker.
 Allow 3600 s for the build with no other concurrent measurement.
 Use STRATA_ROW_SEAM_VALIDATE=1 only to verify the complete build identity
 afterward. The executable has no inference consumer after this test.
+
+##### Sparse transition and repeated short PP results
+
+Built at b9bcf6f0c319acac7a7abbf71a3071437366f4af.
+Probe a86f98a83f7881d3cf43c2f89b92c5b3529ee6a7 finished all
+128 labeled requests in order 0110. Four independent processes,
+1261 MiB free on admission in each, 16 primer and 16 continuation
+calls per process. Each primer used width 1 and each continuation
+1,2,2,1. Identical prefixes, reuse, committed state digests, window
+records and label-conditioned FP32 score bytes at every repeat.
+These are 320 committed vocabulary rows. No timing inference.
+
+For the 32 instrumented continuations, 36,784 records comprising
+2,388,303,616 bytes including headers. No differences at the sampled
+boundaries. Checked 20,480 ID rows including 2,800 with actual
+selection. All agreed with identity or the independent CPU rank
+including the partial last block. The oracle uses GPU scores, so
+it checks selection given the scores. No kernel fault or alarm.
+Table gives family (0 ramp, 1 periodic), reused cells, records and
+bytes per visit, and prefixes of SHA256 over the first transcript,
+continuation committed state and four logit rows.
+
+    0 3 1062 74433888 f74a5f329c487bac 95e0061a6251fb03 62bbbcc3212643c2
+    0 4 1072 74457088 8b657dd3103ba28c 27016d2b7b5fff73 6eafd46f25af011c
+    0 12 1152 74641728 a219131f19707d90 cee27b3966341a17 fa15b2f3759fa769
+    0 28 1312 75005248 48bd8ff390f3a7ef 3866e70c64ff8492 83a29df21adcc0f1
+    1 3 1062 74433888 61882062b1a6b10e 0d5aba20cc1980d9 276bf300255757af
+    1 4 1072 74457088 71a43ba342fe2e73 d0b50c83b0e4e8d7 58185a2beed8882b
+    1 12 1152 74641728 d38cdd0014ab89b6 554fcc784d905f3f 3dbc0b0ac79be655
+    1 28 1312 75005248 00f718aa77d6bc28 cf7942464ab68c17 090e64d183a5b287
+
+There is a distinct diagnostic repeat difference. For offsets
+0,1,3,5 in the first 16 calls, the broader state digest changed in
+the second cycle, with the same pattern in all four processes.
+All 32 values repeat exactly across processes. The SHA256 of
+the 32 lowercase hex digests joined with LF without trailing LF is
+
+    ac88d20a864e995d36835ea3d1f1d329dd690b3837670d98265a153ef68dcf11
+
+The broader string also covers uncommitted last-page KV cells,
+the spare indexed row, the dead key and the inactive MTP field.
+Localize this difference before discarding the executable. Use one
+more uninstrumented-boundary process with the same 32 requests
+and seam_extra.py collecting each state field. Require the same
+32 broader digests, all committed identities and per-layer GDN,
+and classify as unused KV only if the sole field differing on
+the same four pairs is stale. Report the FNV-1a zero-byte control
+for exactly the uncommitted cells in each affected page. Retain
+the same dispatch, source, device and watchdog checks, 1500 s
+inner limit and 1620 s outer. Stop on mismatch or device issue.
+
+This synthetic test does not explain the earlier *committed*
+change on a different input. Keep short PP experimental. No
+score-layout kernel used. The new worker at /tmp/strata-row-seam-44449wwf
+has only the above field check remaining (173385909 bytes).
+Names, sizes and SHA256 for its five products
+
+    generate.cpp 1036624 a34d6a641d9f6be398e5643ce92a6c9e8d5b817861dea34cb6aeaee57f1d5e41
+    generate.o 2423400 cc20251fba51d981ea148954b1a34f80d4698a7150a4e278d9a86cc78faa8299
+    prefill.cpp 511237 55083191227ef05bb6ea6e8223999fee76e1e731567a9b9be58dcf754d887eb9
+    prefill.o 1438592 8277cd2f4899880059d0b6030fbc1b91340b29dd469118392a99e289531821ff
+    strata 167976056 9ed2a0f650ded4aefd3b5569ee31706e8fcd312825755130786768c2f5045366
