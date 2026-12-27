@@ -59740,3 +59740,21 @@ The serial API helper also allows an explicit verified coding
 entrypoint with these two fixed policy choices. It checks that all
 other arguments and child settings stay unchanged. No new coding
 run or adoption is implied by that interface.
+
+##### Serial graph test worker
+
+Build bc68ccf78ad811c836bc8820bd27a210eee4eda0, exit 0.
+Private root /tmp/strata-row-start-153mf207. Output byte and SHA256
+manifest follows. The PP source matches the orientation test,
+the relocatable object is a fresh compile. No equivalence inferred
+from the source check alone. Repeat the numeric controls on this
+image. Retire the earlier reverse-order-only wrapper, whose final
+consumer was 435bb4641b, retaining its original Git history.
+
+    generate.cpp 1031946 2c8c13fc914da9b740be35b65e7a8d3217ce2871a770a00fe688f206f72cc37b
+    generate.o 2413512 f70fc38d5973cf4d53012351a8d91824f5ce2194ed801e33a459863fa97e828d
+    qsa_prompt_attn_esimd.dp.cpp 51366 d6a77018c3aa9f9d37b619f95760c72b84f2a86b07abb5d248c4abc73a75dbe6
+    qsa_prompt_attn_esimd.dp.o 774960 97afa20364035f63469eeb14cb0b71afaf796da920f4469ed56cdafe84c91e5a
+    strata 168244864 5ed5406dcd792101b2f1f96b93ccefea8d769d05994f2e1316f50ba5ca628859
+    verify.cpp 279732 fb576c731ab2beb5d824c496a650092fe5c84aeafc6281a53ad94ce796498baa
+    verify.o 951240 774a89526777f37847d966113281c6821808650c0e697a2e90533850e656d0b8

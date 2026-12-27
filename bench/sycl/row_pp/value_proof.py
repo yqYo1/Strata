@@ -12,7 +12,7 @@ import time
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
-import value_build as build
+import start_build as build
 import dual_unit as unit
 import pp_link
 import pp_cold as cold
@@ -25,16 +25,26 @@ FILES = pp_link.FILES + tuple(
 )
 
 
-REVISION = "9aa443c4a67a310a811f13694fabbc2dff854513"
+REVISION = "bc68ccf78ad811c836bc8820bd27a210eee4eda0"
 PRODUCTS = {
-    "qsa_prompt_attn_esimd.dp.cpp": [51366, "d6a77018c3aa9f9d37b619f95760c72b84f2a86b07abb5d248c4abc73a75dbe6"],
-    "qsa_prompt_attn_esimd.dp.o": [774984, "f573e8b1a749fa357e08f3d6deceed57fd69e473d4715e607eba20bd6493a77d"],
-    "strata": [168244776, "03fa6c9a953f2a6b0538c6c766f95de4c84a26ba8f3464f12813c17820c70228"],
+    "generate.cpp": [1031946, "2c8c13fc914da9b740be35b65e7a8d3217ce2871a770a00fe688f206f72cc37b"],
+    "generate.o": [2413512, "f70fc38d5973cf4d53012351a8d91824f5ce2194ed801e33a459863fa97e828d"],
+    "qsa_prompt_attn_esimd.dp.cpp": [
+        51366,
+        "d6a77018c3aa9f9d37b619f95760c72b84f2a86b07abb5d248c4abc73a75dbe6",
+    ],
+    "qsa_prompt_attn_esimd.dp.o": [
+        774960,
+        "97afa20364035f63469eeb14cb0b71afaf796da920f4469ed56cdafe84c91e5a",
+    ],
+    "strata": [168244864, "5ed5406dcd792101b2f1f96b93ccefea8d769d05994f2e1316f50ba5ca628859"],
+    "verify.cpp": [279732, "fb576c731ab2beb5d824c496a650092fe5c84aeafc6281a53ad94ce796498baa"],
+    "verify.o": [951240, "774a89526777f37847d966113281c6821808650c0e697a2e90533850e656d0b8"],
 }
 
 
 def work():
-    return Path(os.environ["STRATA_ROW_VALUE"]).resolve(strict=True)
+    return Path(os.environ["STRATA_ROW_START"]).resolve(strict=True)
 
 
 def coverage(data, mode, windows):
@@ -92,7 +102,33 @@ def report(session):
         print(tag, len(matched), matched[-1:], flush=True)
 
 
-def bounded(_work, ids, overlay, *, long):
+def capture_report(data, early, first):
+    (begin,) = re.finditer(rb"^ROWSTART ([01]) (\d+)$", data, re.M)
+    entries = list(re.finditer(rb"^ROWCAPTURE (\d+) (\d+) (\d+)$", data, re.M))
+    order = [int(m[1]) for m in entries]
+    durations = {int(m[1]): int(m[2]) for m in entries}
+    start = int(begin[2])
+    actual = [int(m[1]) for m in entries if m.start() < begin.start()]
+    widths = [int(x) for x in re.findall(rb"^strata verify: captured the (\d+)-token window ", data, re.M)]
+    check(
+        all(int(m[2]) > 0 and int(m[3]) >= 0 for m in entries)
+        and len(durations) == len(entries) == data.count(b"ROWCAPTURE ")
+        and set(order) <= set(range(9))
+        and [t for t in order if t] == widths,
+        "one observation per graph",
+    )
+    check(
+        int(begin[1]) == early
+        and start >= sum(durations[t] for t in actual)
+        and actual == (list(range(1, 9)) if early else [])
+        and (order[len(actual) :] == [0] if early else order[:2] == [first, 0]),
+        ("capture phases", order, actual),
+    )
+    print("capture", early, start, [(int(m[1]), int(m[2]), int(m[3])) for m in entries], flush=True)
+    return start, sum(v for t, v in durations.items() if t not in (0, first)) if not early else 0
+
+
+def bounded(_work, ids, overlay, *, long, early, observed):
     check(overlay == live.packed.ORIGINAL and len(ids) == 4101, "regular overlay")
     guard()
     cap = work()
@@ -110,6 +146,8 @@ def bounded(_work, ids, overlay, *, long):
         "check qualified controls",
     )
     child["STRATA_DF2_TIMING"] = "1"
+    child["STRATA_ROW_CAPTURE_START"] = str(early)
+    child["STRATA_DECODE_TIMING"] = "1"
     child["STRATA_ROW_PP_VALUE"] = "2"
     profile = ColdProfile(live.PROFILE)
     print("validated worker", cap, long, flush=True)
@@ -127,6 +165,7 @@ def bounded(_work, ids, overlay, *, long):
                         == "7b331d2a4e203aa960adbe2a973361eb243bdf698b9eab10bcdaa034dd6d481e",
                         "GDN fingerprint",
                     )
+                    check(result == observed.setdefault(long, result), "state or placement drift")
                     first = 30722
                 else:
                     cmd = "GEN 8 temperature=0 pcie_frac=0.00000000 " + ",".join(map(str, ids))
@@ -141,10 +180,19 @@ def bounded(_work, ids, overlay, *, long):
                     live.cold_pp(profile, data, 4096, False, True)
                     live.clocks(data)
                     scores.seek(0)
-                    live.decode(profile, data, lines, ids, 0, False, scores.read(48 * 248320 * 4 + 1))
+                    logits = scores.read(48 * 248320 * 4 + 1)
+                    live.decode(profile, data, lines, ids, 0, False, logits)
+                    digest = hashlib.sha256(logits).hexdigest()
+                    print("short logit digest", digest, flush=True)
+                    check(digest == observed.setdefault(long, digest), "short logit drift")
+                    check(
+                        digest == "542df38aac2f47dd62fd384d938e415fe736757e2366203e5bb1823cb846c7ab",
+                        "prior short logits",
+                    )
                     first = 2054
                 coverage(boot + data, 2, (16384, 16380) if long else (4096,))
                 taps(boot + data, first)
+                capture_report(boot + data, early, 4)
             except BaseException:
                 report(session)
                 raise
@@ -152,10 +200,11 @@ def bounded(_work, ids, overlay, *, long):
 
 
 def validate(run):
-    for long in (False, True):
+    observed = {}
+    for long, early in ((False, 0), (False, 1), (True, 0), (True, 1)):
         t = int(time.time())
         try:
-            run(live.packed.ORIGINAL, test=bounded, long=long)
+            run(live.packed.ORIGINAL, test=bounded, long=long, early=early, observed=observed)
         finally:
             log = subprocess.check_output(
                 ["journalctl", "-k", "--since", f"@{t}", "--quiet", "--no-pager"], text=True, timeout=30
@@ -169,7 +218,7 @@ def validate(run):
                 ),
                 log[-900:],
             )
-        print("validated", long, flush=True)
+        print("validated", long, early, flush=True)
 
 
 if __name__ == "__main__":
@@ -180,9 +229,9 @@ if __name__ == "__main__":
     with LOCK.open("r") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
         signal.signal(signal.SIGALRM, expire)
-        signal.alarm(2400)
+        signal.alarm(5400)
         guard()
-        if os.environ.get("STRATA_ROW_VALUE_VERIFY") == "1":
+        if os.environ.get("STRATA_ROW_START_VERIFY") == "1":
             print("value identity", REVISION, PRODUCTS, flush=True)
         else:
             live.main(validate)
