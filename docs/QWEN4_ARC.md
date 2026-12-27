@@ -54607,3 +54607,160 @@ and internal returns separately. Stop on any discrepancy. Track
 the summary undercount when using production metrics. Use physical
 loan records for totals even when slot uses, internal returns and
 outer returns differ. Do not infer missing uploads from the summary.
+
+
+##### Segment proof with physical and outer totals
+
+At 600a9098f373c882126f777d75acb65db1f41b98, /tmp/strata-row-suffix-ttxw5obt/strata
+1ef8c19d76179a8c11c23750542b9ddf020e1beb3f381606c9511eb7fe832b33,
+the 208327-byte fixture
+a10f82c0ffe6c29758928670344b2f23fe59f9291de83e68f851bc5a6d6aca07
+completed all 36 requests. Of these, 12 created the interval
+checkpoint and 24 mounted it. Each branch changed one input ID
+after the shared prefix. Each final fork matched its own first
+request in every committed logit bit, committed-state digest, all
+window records and label provenance. Each alternate yielded
+different scores. The last column reports equality of the additional
+whole-state digest including inactive cells.
+
+Admission, left and right lengths, original logit and state digests
+and alternate logit and state digests (first twelve SHA256 digits),
+whole-state equality.
+
+    1 1024 1025 98a54be35e14 68201b03147c c00f0e97d6e2 4aeaca65da8f 1
+    1 1025 1024 cc4c146926d2 33c2148c5552 897b572e71f9 07bcc40b08df 1
+    1 2048 2049 604f81537a4c 7d3365824205 ee2da9afebfa 9aa86f2ce7a8 1
+    1 2049 2048 45bdd9c904f4 bb27e314bf73 5c4e897ea96e 9537dd78ad60 1
+    1 1551 1293 db35b4bc4b23 4ece5a9bc37a 61b520e58676 afa622dfb6c5 1
+    1 1293 1551 c03feb3d48b0 23f40c2ae443 7b494724ca54 6294b7cb10f6 1
+    0 1024 1025 bd10e5a4e07e 450623baf6b7 5b91f071b42a d873f257f91e 1
+    0 1025 1024 f1ba4b231510 57481eae437a 94a84ed9599d 920b8737f8a0 1
+    0 2048 2049 62cc8cb77898 ab51b84a562f 7a0ff693d436 25e202b3e849 1
+    0 2049 2048 a68abcc2bf01 ccfb0b4e3c7b 41b7e810648a 0b1722cb3f35 1
+    0 1551 1293 397104f273e6 c837bb42570a cd57888fb6ae 6282e164b0f9 1
+    0 1293 1551 f4c7b90f4f19 e3887faa7e68 2f93f2a36e29 0b781e91febe 1
+
+Diagnostic wall and process CPU microseconds for PP. Same arm
+and segment lengths, then cold, alternate, restored. Each cold
+request reads both segments. Each following request reads only
+the right suffix. Fixed placement, forced continuation, full-file
+readback on sweeps, no inference rate claim.
+
+    1 1024 1025 25042091 80471856 12782879 12661150 12907974 12762210
+    1 1025 1024 26616311 82546261 11551259 66966608 11730830 67833611
+    1 2048 2049 28313067 27954961 12896201 12757022 12938738 12797537
+    1 2049 2048 27707441 27466523 12917436 12825528 13080464 12949070
+    1 1551 1293 25600349 25402493 12819471 12695601 12760147 12665228
+    1 1293 1551 27439336 27239520 12893567 12739931 12846248 12721276
+    0 1024 1025 22500660 132006636 11045390 65281834 11324126 66403371
+    0 1025 1024 22397663 130871044 11231365 66242898 11526638 67022754
+    0 2048 2049 34996087 142560607 13069320 12908914 12935170 12789798
+    0 2049 2048 37696091 149208711 22773382 133912791 22714595 133342963
+    0 1551 1293 31934201 186159690 13900483 82321403 14295556 83876670
+    0 1293 1551 31522015 184351520 17021638 99990575 16915705 99760131
+
+24 sweeps, 468587642880 file bytes checked, 427598641152 expert bytes sent,
+40989001728 reused. 17054 slot uses (32388665344 bytes) across
+23 distinct loan events. 16379 physical slot returns, of which
+2140 within relayout and 14239 via outer refill. Each return
+checked all kept and lent bytes, the actual rank-ordered owner
+vector and its two-key negative control. Timing includes readbacks.
+Swaps were disabled. This clears the fixed-placement checkpoint
+prerequisite only, leaving automatic exchanges and interrupted
+requests outside this evidence.
+
+##### Failed short PP native stability screen and localization
+
+At 600a9098f373c882126f777d75acb65db1f41b98, same
+01b5b10306 suffix worker as the segment proof above, labels
+fixture 202505 bytes, SHA256
+facc7e40678cacd1020a7db8b0f27a34d9697992e270af20bc4ad02064101a4d.
+The four independent processes completed all 30 documents and
+10 primers each in layer, verifier, verifier, layer order. Each
+process read 44064 document tokens plus separate primer requests.
+Exit 1 during repeat comparison. No CPU reference packet or quality
+estimates. No advancement to timing or serving.
+
+All verifier repeats matched. Layer repeats agreed on route, labels
+and windows for all documents. The committed state and scores differed
+on zero-based document 9, serve/test_structured.py. The first
+difference was in row 0, vocabulary column 0. The other 29 repeated
+both digests. The additional whole-state digest including inactive
+cells also differed in 10 through 15, 17 and 18. The four forced IDs
+were 95942, 170920, 5205 and 97337. Window widths 1, 2, 2, 1 at
+positions 2075 to 2078, all four committed one token each. The
+following state and logit SHA256 pairs identify variants 0 and 1.
+
+    c7c03faea9a5d66fcccb5b5dacc02815291f7eb5631724f693d6baae6a1d894a
+    cb018e610103aa33e36b65d18b9d35171c6c444dbc96edb2dace0dd434df307b
+    3d5d9b2a4bc4b8be5ee5d7e730dcf17022afe7ea5796d91cbabf3c83552af2ea
+    89e5d110155d6aecd96989c95942ef5ecbea1dc788d550ed10f211acb909d5aa
+
+The earlier pilot's four-row layer result on this document with a
+different predecessor matches variant 1. Segment geometry includes
+a 12-token live prefix and 2048 new PP rows in two chunks. This
+reaches 2060 before the final 15 verifier rows. It is the only
+layer segment in this set to cross the dense QSA selection range.
+This is a lead. The digests do not identify a faulty path, bound
+the error, or support attributing it to rounding.
+
+Individual PP wall and process CPU microseconds by document.
+Index, read count, reused count, then four pairs in launch order.
+Document identity and offsets are fixed in the fixture above.
+
+    0 1039 12 4662165 5495741 13265570 77579113 13754030 79562089 4558959 5306664
+    1 1042 0 4638477 5392464 13839317 79780141 13945708 80208608 4563592 5308607
+    2 1071 0 4657340 5425354 13637428 79395089 15686681 84665633 4623286 5529340
+    3 1310 12 4660508 5558755 17198263 99785291 26060909 122252297 4642758 5578044
+    4 1421 0 4666982 5361226 19715572 112519562 19870493 113028874 4895875 5559200
+    5 1566 0 4633713 5396241 23752938 131314393 21576754 122899631 4698326 5402087
+    6 1616 12 4787639 5554018 29538849 149089483 23761446 132092306 4870057 5604879
+    7 1690 0 4740506 5708097 25569695 138416381 25598664 139678543 4796771 5683609
+    8 1822 0 4753019 5391011 23485214 136513054 26824691 147840470 4861875 5613805
+    9 2063 12 4793366 5432891 46516039 217956222 31098402 171599202 4813456 5540880
+    10 1043 0 4540096 5437436 13093370 74412420 13286347 75597109 4591566 5455585
+    11 1046 0 4525592 5575820 14041648 76710758 14290787 79211880 4591293 5475872
+    12 1075 12 4554330 5703037 16184877 82678703 13158262 75072314 4552780 5683719
+    13 1314 0 4686664 5883375 17181004 96696318 18019883 100901974 4712531 5894692
+    14 1429 0 4874892 6117161 18027964 104031127 19451991 108020868 4723608 5915020
+    15 1574 12 4736994 5982034 35913473 155841240 23796797 125194149 4760119 5950750
+    16 1624 0 4831504 6156635 25750709 132528836 21194518 121097559 4860961 6075984
+    17 1698 0 4886399 6301477 29926767 146620871 21888001 125018782 4738493 6135295
+    18 1834 12 4954100 6590495 22916142 132005721 23275849 133947816 4880794 6214918
+    19 2075 0 5061980 6899790 42665324 188407366 25465309 147093707 5031801 6618743
+    20 1043 0 4696728 5743766 24794122 103713457 13990762 79181327 4600094 5539783
+    21 1046 12 4629140 5733220 13920423 79997035 14100850 80020826 4633284 5695219
+    22 1075 0 4597808 5625982 23339560 103333793 14626677 82260179 4648399 5687159
+    23 1314 0 4648881 5784873 33056261 139217130 17487719 99440768 4759399 5902854
+    24 1429 12 4728480 5876359 26602646 121749424 18248332 105117660 4688933 5836618
+    25 1574 0 4781729 5962481 23444004 127432115 22056493 123975323 4797267 5988864
+    26 1624 0 4826444 6167396 22027302 126227622 22498999 126839176 4890121 6199170
+    27 1698 12 4934595 6431305 22920251 131338617 22902397 131540907 4827481 6182029
+    28 1834 0 4952978 6306553 24706192 142381867 26335073 146622631 5009831 6447202
+    29 2075 0 4920041 6376208 34720490 177326681 26426995 152705429 5014682 6449767
+
+Direction, verifier and layer seconds, ratio, document wins,
+verifier and layer process CPU/wall ratios.
+
+    0 711.751414 142.363090 4.9996 30 5.149 1.232
+    1 610.679819 142.638392 4.2813 30 5.588 1.223
+
+Exclude primers, include first requests and diagnostic overhead.
+The observed savings on this fixed-placement screen motivate
+finding the cause. They do not measure a clean speed gain.
+
+Use suffix_replay.py for immediate localization on this exact
+worker before retiring it. Four new processes in sequence. In each
+use the first ten documents with their original primers, then four
+more cycles of 8 and 9 including primer 9. Keep mode 1, original
+overlay, no swaps and identical instrumentation. Check each
+prefix and window, track both known variants and new outcomes.
+Record which state fields and 16-bit per-layer GDN probes change,
+changed FP32 count, first column, maximum absolute and RMS logit
+differences, argmax and margin across the full projection. Compare
+each case with its own first instance. State fingerprints localize
+symptoms only. Fail on asset, coverage, finite-value, protocol or
+device errors. Finish all scheduled comparisons for observed value
+differences. One-hour limit. Failure to reproduce leaves the screen
+failed. No fitting or repeated quality screen on these documents.
+Retire the third worker after this diagnosis before the next link.
