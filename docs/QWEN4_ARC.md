@@ -59326,3 +59326,7 @@ this diagnostic in Git. Keep the independent generator validator
 for the three-row verifier experiment. G25, capacity and dual link
 inputs still supply the next PP value test. Earlier source holds
 remain unchanged.
+
+After the second locked comparison removed all five products and
+the private worker directory. Restored the earlier suffix harness
+and retired the one-off seam sources at the revisions above.
