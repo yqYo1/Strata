@@ -54809,3 +54809,88 @@ QSA comparisons. Owned files, bytes and SHA256 at
     generate.cpp 1034706 6713472e712aab409d91d7e10b278fabee2a0669fae704f8adc47b0f0d80bbf1
     generate.o 2424080 3d4f419271e2599f4f65daa5a2fc4035859d470084a9cde0a98bac48a4abb1b7
     strata 167971184 1ef8c19d76179a8c11c23750542b9ddf020e1beb3f381606c9511eb7fe832b33
+
+#### How much can better TG placement buy with today's capacity?
+
+G25 counts every expert visit, including rejected rows. Earlier tests
+61b60cd613 and 477443dd04 included keeping full weight for the first
+rejection and discounting the tail. That trial failed to repeat in
+summary. Its 0.016% logical read reduction does not account for the
+spread. Retain the failed result and avoid running the same policy
+again. [AcceptMoE, commitment-weighted demand](https://arxiv.org/html/2608.02989v1)
+and [DraftExpert, dynamic truncation](https://arxiv.org/html/2607.24434v1)
+motivate a cost question. Their verifier pruning or expert-aware
+draft model cannot be assumed here. No imported code or model changes.
+
+Use demand.py, the diagnostic launch hook and existing capacity
+binary on original row-v1, cap 16384, automatic DFlash2 windows
+and swaps, no PCIe staging in the verifier. Run summary then Japanese
+with the 93d38602f3 settings and the original output and acceptance
+gates. Trace every routed entry, slot class, exchange, publication
+and actual readback. Count only TG using one trailing three-row
+verification as the PP control. Stop on any missing, inconsistent or
+extra visited route, incomplete worker or exception. Log cap 64 MiB,
+inner 2600 s, outer 2720 s. Never use these instrumented times for
+speed. Per two rows sharing an expert within a layer, count one
+logical weight scan. This includes the final odd row, and assumes
+the existing disjoint output-column splits. Compare control hit counts,
+jobs, traversals, logical byte counts and exchange totals independently.
+
+Keep all realized rows and expert IDs, including rejected rows. Epoch
+zero has fixed initial placement. A subsequent epoch starts after
+each automatic exchange opportunity and retains its placement until
+the next. Ignore final unapplied moves for savings. Each size group
+has k slots. An epoch can receive at most m insertions across groups,
+where m is the automatic cap, even if fewer were actually requested.
+Let w be the saved bytes per expert and epoch if resident, and z
+its binary residency. For nonnegative prices p per group/epoch and
+lambda per boundary, an upper bound on total saved bytes is
+
+    fixed epoch zero savings + sum(p*k) + sum(lambda*m)
+    + sum over experts max over paths
+        sum over later epochs [(w-p)*z - lambda*max(z-z_prev,0)].
+
+For a feasible path the price adjustment is nonnegative. Dropping
+the coupled constraints allows independent two-state maximization.
+Take the minimum over 96 deterministic price steps and the separate
+top-k bound ignoring movement. Verify every intermediate bound
+against exhaustive feasible schedules for 128 six-expert systems
+with zero, varied and binding caps. Require all bounds to cover
+control. Report the upper limit on reducible logical bytes and
+the remaining floor. A loose upper bound is not an attainable saving.
+Account for H2D, CPU work, host waits and GPU overlap separately
+before selecting a causal policy. This diagnostic authorizes no
+deployment or speed claim.
+
+Read the dual expert_source.cpp text protocol only. The high
+byte is kind+1 with -1 for CPU and 0 for resident entries, not
+the slot-plus-one field in the separate binary replay format.
+Reject staging, missing windows, owner mismatches, extra requests
+and publication gaps. Count only published swaps as applied.
+
+Also tabulate each distinct expert within its own TG layer and
+window by device, layer class (0..4 or 5..39), verification width
+1..8 and row multiplicity. Check all entries against 320 times
+the sum of widths. The selected resident projection with wide
+tiles and no short mask uses one weight traversal per set bit of
+the multiplicity. The host pair path uses ceil(rows/2). Report
+payload-equivalent bytes for these passes, for potential extra
+passes removed on exactly three rows, and for one-traversal
+service of all jobs. These counts include reused requests to
+cache lines, not measured RAM or VRAM bytes. Retain each triangle
+for sizing a phase-local DPAS and AVX2 experiment.
+
+To distinguish a loose theoretical bound from achievable movement
+on this trace, also check four feasible paths at the same cap from
+the same initial placement. Path 0 stays static. Path 1 forecasts
+with the last epoch's per-expert avoided traversal bytes. Path 2
+adds seven eighths of the previous score, rounding down at each
+epoch. Path 3 can see the incoming epoch's realized demand. It is
+an offline preview, never a candidate online policy. Exchange
+highest positive predicted differences within size groups, lower
+IDs first for ties, then apply the highest differences across
+groups within the shared cap. Verify every path against the tiny
+exact optima and against the live upper bound. Report host and
+host-to-device bytes separately. Even the causal forecasts here
+use a frozen exchange schedule and exclude prior PP activity.
+No claim of a globally optimal policy or a chosen smoothing factor.
