@@ -57345,3 +57345,46 @@ Only /tmp/strata-row-wide-ng9pzz9s for this trial.
     prefill.cpp 521880 bc9476ec5874f7aeb172f7e3b142d42e7e9fb50c15f7ef10b2420f3a26f2e950
     prefill.o 1457160 660001637f1252738d7eb6c0b370105ee156075a46f3c0369001fa27a8df4980
     strata 167985800 7acae7f18c17f9db53a067cf1b7e384ae5cb0208defbc2b0c8f02fbf9bd89f1f
+
+##### PP pause result on the original row overlay
+
+Worker a7df6c67d28dc1a4e23141eb8827de33a2212063, run
+a841271f1b20bea30050f4bca6e7c3fc25dcbb2f, exit 0. No watchdog
+or device errors. All four diagnostics had the same state,
+including GDN 7b331d2a4e20, swap checks 192/180, exact routes
+8ef1301730 89f0b046d7 e2e84e3539 edf4bef1c3 7d2c33f0d4
+and the 128 IDs with acceptance 78/151. Routing drains covered
+all 40 layers per window with zero poll timeouts. The first
+audit was unusually long. Keep every diagnostic outside speed
+evidence. Clean admission 2018 slots with 1227 MiB free.
+Two-window placement kept 894 and refilled 1124, with
+18027282432 B sent per window. Fitted kept 507 and refilled
+1511, with 18554550272 B sent. Same PP and TG controls per
+layout except for the pause. See the preceding plan for order.
+
+    windows pause kind freeMiB / PP refill gap TG in us (wall user system voluntary involuntary) / sleep count and loop ns by window
+    2 0 audit 1261 / 127311797 24367684 26481518 275382 117037 / 6 3 3 0 0 / 89 44 46 0 0 / 3087366 18058527 4456 520 1979 / -
+    2 1 audit 1227 / 35031892 14441232 14218486 52613 196043 / 5 3 2 0 0 / 120 67 54 0 0 / 3035294 17797587 69775 498 2019 / 25198 6614165105 / 26875 7080335125
+    1 0 audit 1227 / 25823201 14268768 11605038 409 1365956 / 4 2 2 0 0 / 83 48 36 0 0 / 3039748 17766444 96538 517 1893 / -
+    1 1 audit 1227 / 25856983 8885506 11581545 21085 1362468 / 4 2 2 0 0 / 82 44 39 0 0 / 2956763 17167729 104322 524 1943 / 20673 5584058977
+    2 0 clean 1227 / 17832330 15892618 2028228 515 93618 / 3 2 1 0 0 / 116 79 37 0 0 / 3009629 17695603 81510 515 2020 / -
+    2 1 clean 1227 / 17964107 7948399 3599393 52423 169858 / 2 1 1 0 0 / 84 52 33 0 0 / 3020238 17592729 102635 516 1867 / 25287 6650205905 / 26681 7051439320
+    1 1 clean 1227 / 17247615 5556009 6320897 20785 1330749 / 2 1 1 0 0 / 82 46 37 0 0 / 2931028 17151041 91033 474 1997 / 20372 5616078071
+    1 0 clean 1227 / 17234062 11149426 6186051 410 1349119 / 2 2 0 0 0 / 89 54 36 0 0 / 2925706 17161748 84327 503 1848 / -
+    1 0 clean 1227 / 17270363 11094809 6203774 415 1351423 / 3 2 1 0 0 / 82 49 33 0 0 / 2980823 17550462 69121 534 1877 / -
+    1 1 clean 1227 / 17301515 5474972 6306772 20929 1315999 / 3 2 2 0 0 / 88 49 40 0 0 / 2913730 17095242 68242 507 1922 / 20521 5608288909
+    2 1 clean 1227 / 17837235 7929731 3596874 52487 171235 / 3 2 1 0 0 / 91 55 36 0 0 / 2969209 17485945 95960 516 1915 / 25400 6665424538 / 26627 7080541851
+    2 0 clean 1227 / 17767254 15704736 2072286 480 93940 / 6 4328 683 0 0 / 110 75 35 0 0 / 3007674 17551864 78268 527 1971 / -
+
+Both layouts passed the CPU screen. Process time over PP and
+refill fell 35.56 and 35.18 percent in two windows, and 31.49
+and 31.89 percent fitted. Wall rose 0.739 and 0.394 percent
+in two windows and 0.079 and 0.180 percent fitted. Neither
+passed speed. TG ratios 1.0035 and 0.9872, then 1.0018 and
+0.9775, describe short diagnostics only. The hint frees CPU
+time with substantial residual polling cost and more voluntary
+switches. Defer a service option pending a lower-overhead
+way of waiting, sustained TG and multi-request tests. No
+default change or need for further attribution on this image.
+Retire the pause image after the locked input and artifact
+comparison. Keep the capacity worker and its dependencies.
