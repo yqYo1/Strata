@@ -199,7 +199,7 @@ def step(context, ids, labels, resume, reads, *, validate=dispatch):
 
 
 @contextmanager
-def connect(work, mode, *, inspect_slots=False):
+def connect(work, mode, *, inspect_slots=False, seam_fd=None):
     args, child = live.options(work, live.packed.ORIGINAL, False, True)
     # Isolate PP numerics from placement history in this forced-label diagnostic.
     args.extend(["--adapt-every", "0"])
@@ -230,7 +230,12 @@ def connect(work, mode, *, inspect_slots=False):
             STRATA_ROW_PP_SUFFIX=str(mode),
         )
         profile = live.ColdProfile(live.PROFILE, mixed=False)
-        with live.worker(args, child, (scores.fileno(),)) as (session, boot):
+        fds = (scores.fileno(),)
+        if seam_fd is not None:
+            check(mode == 1 and seam_fd >= 3 and seam_fd not in fds, "PP capture descriptor")
+            child["STRATA_ROW_CAPTURE_SEAM_FD"] = str(seam_fd)
+            fds += (seam_fd,)
+        with live.worker(args, child, fds) as (session, boot):
             yield session, scores, follow, profile
 
 

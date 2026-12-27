@@ -59159,3 +59159,73 @@ products and their private directory, then verified the retained
 dual and capacity inputs. Retired the four isolated price sources
 from the active tree. The disjoint host/PLE rule also applies when
 interpreting older G25 timing summaries.
+
+#### Localize repeated short PP results at sparse-selection entry
+
+The original 600a9098f3 nonrepeat and the 20 later matches
+remain on record. The production fallback is unchanged. At
+index budget 2048 and block width four, the native selection
+width is min(cells,2051). Full IDs are copied in ascending order
+when cells <= width. The first score-dependent choice occurs at
+cell 2052. The earlier held-out case had 2060 cells before a
+15-row verification suffix.
+
+Use seam_build and seam_probe only as a correctness diagnostic.
+Use new fixed IDs from the checked-in generator (one ramp and one
+period-7 sequence). Each has a primer with 3,4,12 or 28 rows,
+a forced final ID, a 2048-row continuation, and a 15-row
+verify suffix preceding the four forced predictions. These are
+synthetic geometry tests. Original row-v1 overlay, full context,
+serial G25, 1024 PP subchunks on the middle segment, fixed
+placement and automatic prompt caching. Validate exact reuse.
+Never feed the old anomaly into this screen. No distribution
+ranking or adoption claim.
+
+Run four independent processes in 0110 order. Inside each,
+process both families in order of increasing prefix, then repeat
+the same sequence, 32 requests including primers per process.
+Require the repeated committed state, logits, verified prefix
+labels and windows to agree independently for each input with
+and without the diagnostic. Include all output columns. For
+each mismatch record the first differing column, count, max
+absolute difference, RMS per row and changed state digests.
+
+In 1 only, copy the last 16 rows of both subchunks on the same
+in-order PP queue into separate host storage. Compare 1062 plus 10 times (start minus 3)
+records byte for byte between measured visits to the same
+prefix. Include every layer residual, both HC mix inputs to the
+operators, QSA selected IDs and output, FFN router logits and
+the post-expert accumulator. Expand the selected-ID tail only
+to 32 rows per chunk, covering every sparse choice. Copy only
+the nonempty blocks of scores for rows requiring selection,
+before top-k and scratch reuse. Require width, ascending order
+and bounds. Independently expand each block score across its
+present cells and check all selected IDs against a stable host
+sort by descending score then ascending ID. Across QSA layers
+the last subchunk has 0,10,90,250 samples with actual sparse
+choice at the four starts. Require BCS2 publication of all 40
+layers before accepting the in-order PP transcript. Copying after an operation changes
+timing. A non-reproduction cannot establish absence of a race
+or explain the older mismatch.
+
+Check original and generated inputs and bound the diagnostic to
+4800 s, plus a 120 s outer guard. Continue the fixed sequence
+after a value difference to count its scope, then fail. Stop at
+any invalid dispatch, observer contract, nonfinite logits, memory
+fault, protocol issue or device failure. Do not report timing
+gains from this experiment.
+
+The earlier variant-specific state discrepancy is still unresolved.
+Use the unchanged 43131dc02b8d generator as input. Split the existing
+label instrumentation from its loader and use the same code for both
+paths. In this diagnostic, group the complete pages of the KV checksum
+as the original context test does, then use its partial page loop. Check
+the identical per-head CPU-mapped byte spans on every hash including
+the unused end of the last page. Keep the same production G25 attention,
+selector, KV storage and scoring as the qualified control. No score-layout
+or kernel change. Check the issued 2,048-row QSA load path and recorded
+selection independently of the interrupted score experiment. Enforce
+the recipe and input digests before linking and on each worker.
+Allow 3600 s for the build with no other concurrent measurement.
+Use STRATA_ROW_SEAM_VALIDATE=1 only to verify the complete build identity
+afterward. The executable has no inference consumer after this test.

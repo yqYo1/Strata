@@ -115,7 +115,11 @@ int main() {
 
 def render():
     unit.validate(FILES)
-    base = capacity.render()
+    return annotate(capacity.render())
+
+
+def annotate(base):
+    """Apply only the suffix dispatch and label observer to a validated generator."""
     anchor = "        auto lm_plan_for = [&](const PfPart& p, int64_t tokens,"
     check(
         base.count(anchor) == 1
