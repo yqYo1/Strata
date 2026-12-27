@@ -59291,3 +59291,38 @@ Names, sizes and SHA256 for its five products
     prefill.cpp 511237 55083191227ef05bb6ea6e8223999fee76e1e731567a9b9be58dcf754d887eb9
     prefill.o 1438592 8277cd2f4899880059d0b6030fbc1b91340b29dd469118392a99e289531821ff
     strata 167976056 9ed2a0f650ded4aefd3b5569ee31706e8fcd312825755130786768c2f5045366
+
+##### Identify the diagnostic-only repeat difference
+
+d3189a0d5f9fb437ede1ec19e777acbe53515d58 completed a fifth worker.
+All 32 state lines, scores, committed IDs and windows match
+the corresponding lines of each earlier process. Across the
+16 pairs within this worker, differing fields were exactly
+stale at offsets 0, 1, 3 and 5. The 30 GDN layer digests,
+all six committed fields, MTP, dead key and full pooled values
+matched across each pair. Data below give offset, live cells,
+unused cells, first and repeat stale hashes, and the independently
+computed zero-fill hash.
+
+    0    3 1 bf750a88753a9183 3de839837007b26c bf750a88753a9183
+    1 2070 2 27082c00e1c41f83 2b17d2b6affc8192 27082c00e1c41f83
+    3 2071 1 bf750a88753a9183 cce8dbf39afacba3 bf750a88753a9183
+    5 2079 1 bf750a88753a9183 69c309e576cf8006 bf750a88753a9183
+
+The observer hashes [L,round_up(L,4)) separately from [0,L).
+The four affected suffixes are beyond the previous high water
+mark on first use and covered by longer histories before repeat.
+A row occupies 5760 bytes over ten QSA layers. These hashes fit
+unused storage retaining prior writes. No changed live state
+or output was observed. A hash is not a proof about every possible
+read. This result does not clear the old short-route discrepancy.
+Leave verifier dispatch for this range unchanged. Further evidence
+would need independent natural histories with raw first divergence
+captured and quality checks before any deployment.
+
+The original revision, rendered inputs, recipe and manifest
+were rechecked with no consumer left for the seam build. Preserve
+this diagnostic in Git. Keep the independent generator validator
+for the three-row verifier experiment. G25, capacity and dual link
+inputs still supply the next PP value test. Earlier source holds
+remain unchanged.
