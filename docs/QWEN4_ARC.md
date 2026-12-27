@@ -59607,3 +59607,52 @@ isolate lazy first-capture cost and steady-state spread with a
 separate plan. Repeat-only measurements cannot settle first-use
 costs. This does not replace the remaining three-task and
 physical-context checks. Same 10000 s alarm and 10120 s limit.
+
+##### Japanese reverse order result
+
+Controller 435bb4641bf9b93bf0a7502b4d3862f9f67fe154, exit 0,
+no reported device error. Same 03fa6c9a953f executable,
+recipe and settings. R is an independent process. Same columns as
+J above. Same hashes, cache use, 2246 generated and 1224/2002
+accepted on all 16 turns with no excess. Same 160 then zero
+PP value calls. No samples removed.
+
+    R0 1 0 17905.9 42148.9 17986.66 249477.36 18.0017 60.1024 819444 29407 2.055
+    R0 1 1 218.4 39397.3 431.76 233367.63 0.2731 39.6343 2949 28403 2.025
+    R1 0 0 19588.0 42162.3 19656.17 249809.33 19.6803 61.7988 799876 29303 2.116
+    R1 0 1 223.0 38835.4 456.40 229652.73 0.2776 39.0774 2935 28996 2.077
+    R2 0 0 19642.8 42381.5 19702.94 250743.85 19.7303 62.0701 803677 29430 2.098
+    R2 0 1 367.3 39300.5 702.89 232344.44 0.4243 39.6860 2992 30651 2.051
+    R3 1 0 18322.9 42315.1 18357.93 249918.79 18.4124 60.6865 805460 32154 2.195
+    R3 1 1 226.5 39605.4 469.15 234522.93 0.2830 39.8486 2975 28799 2.034
+    R4 0 0 19748.0 42196.8 19832.19 249240.38 19.8385 61.9923 798153 30179 2.078
+    R4 0 1 217.1 39392.7 448.37 233535.70 0.2709 39.6279 2937 28798 2.029
+    R5 1 0 18545.2 43694.9 18677.68 258191.09 18.7027 62.3296 795851 31483 2.208
+    R5 1 1 245.8 42493.5 480.25 251190.78 0.3030 42.7566 2950 30488 2.309
+    R6 1 0 19103.9 43825.0 19089.86 259082.06 19.2367 63.0156 778088 31132 2.292
+    R6 1 1 229.6 40681.6 462.48 240344.67 0.2926 40.9289 2959 30268 2.418
+    R7 0 0 20115.8 42940.2 20276.46 252142.31 20.2322 63.1034 792456 31863 2.280
+    R7 0 1 216.0 39725.4 443.32 235264.45 0.2704 39.9604 2947 28330 2.045
+
+Aggregate tok/s, TTFT medians in seconds. Pooled includes
+the initial Japanese order and this reversal, never summary.
+
+    group   mode  cold_PP   TTFT   cold_TG   retry_TG   retry_TTFT
+    reverse 0     1657.21  19.7844  52.947   57.131     0.2742
+    reverse 1     1774.22  18.5576  52.237   55.396     0.2878
+    pooled  0     1641.23  20.0353  52.379   56.402     0.2817
+    pooled  1     1776.14  18.5576  51.550   55.530     0.2850
+
+PP passed the reversal, four of four faster. Pooled eight of
+eight, mean -1516.525 ms, paired median -1434.7 ms. Preserve
+the 32-cell packing as a PP candidate. No TG adoption.
+Pooled generation time was higher by 5515.9 ms cold and 5004.0
+on retry across eight pairs. Paired median changes +177.1 and
++433.4 ms, respectively. Both TG criteria failed. On retry
+external logical CPU estimate 2.067 vs 2.201, process CPU/wall
+5.915 vs 5.913. Extra waiting can consume CPU. The observations
+do not identify an external cause or prove a coupling mechanism.
+No inference change on retry itself. Investigate startup, graph
+preparation, cache evolution and CPU service before clearing this
+hold. No further consumer of the isolated value executable.
+Retain sources for phase attribution and end-to-end qualification.
