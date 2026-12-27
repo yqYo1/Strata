@@ -54902,3 +54902,539 @@ Keep the short PP reproducer for a fresh independent first-difference
 test after the QSA comparison. Its earlier quality screen remains
 closed. The pending source recovery for qwen4-arc-0178-opt and
 unified-arc is unchanged.
+
+#### Independent PP QK tile replay on the public generator
+
+Maintain the selected G25 fallback and the public capacity
+comparison build. The old dual executable and generate.o have no
+further launch consumer. The newer worker retains a strict subset
+of the original link inputs. STRATA_ROW_LINK_OBJECTS=1 must match
+the original manifest exactly minus those two retired files. Keep
+every original rendered source, including generate.cpp. The public
+manifest separately authenticates the replacement generator and
+full binary. Use no fallback for an unrecognized or missing file.
+The alternate link combines this same object set in the original
+order and substitutes one PP translation unit. No verifier, CPU or
+TG kernel changes. See the matched HTTP evidence above for the
+deployment hold on this experimental path.
+
+Earlier NVFP4 service and the PP tile trial at 51904 motivate a
+QK-side test independent of the rejected V gather. Pin tiles.py
+and tiles.inc on the paired G25 LV2 source. Each work-item handles
+four eight-key tiles. The new inner loop shares both query levels
+from SLM across one, two or four tiles, leaving half and part order
+intact. Try to reduce repeated SLM access and make independent DPAS
+chains available. Contiguous four-token groups need not be adjacent
+to one another. Condition the new path on all eight groups in a
+full 32-cell range being locally contiguous. Preserve the old path
+for the remainder, physical page gaps and debug. There is no change
+to compulsory KV traffic. Register pressure may reverse any gain.
+There is no inference of memory saturation or spill from timing.
+
+1. Use bench/sycl/row_pp/qk_build.py with /usr/bin/python3 -IB,
+   committed revision, pinned launch environment and the exclusive
+   lock. Allow 2100 s. Freeze the complete manifest, compiler flags,
+   input recipes and generated sources before use. Keep this one
+   extra build only for the following comparison.
+2. Run bench/sycl/row_pp/qk_trial.py with STRATA_ROW_TILES pointing
+   to that build and the usual DUAL, CAPACITY, OBSERVER and OVERLAY
+   inputs. Limit to 7200 s. Use the original overlay in one new
+   server per sample. This isolates PP, using exactly 32769 IDs,
+   128 new tokens, 1M context, 1984 budget, cache 2, automatic exchange,
+   QSA5, GDN2, 2048 subchunks, W16384, direct upload and conf 0.4.
+   No TG speed claim from this short replay. The 512 MiB minimum
+   admission is the same as the public capacity check, with exact
+   profile occupancy and loan checks still required.
+3. Audit 0 1 2 4. Require exact paired reference results on every
+   query and head in arms 1,2,4, including the final partial chunk.
+   Require all four work-items to take the fast path and a minimum
+   20 percent coverage of possible full ranges for each lane and
+   macro window. Require identical hit counts between candidates.
+   Check the original state components including all GDN hashes,
+   IDs and acceptance, both sweeps, physical placement and swaps.
+   Stop on any failed check or service or device failure.
+4. Time 0 1 2 4 4 2 1 0 without readback or placement diagnostics,
+   retaining the same PP dispatch log and process clocks. Require
+   at least 1 s PP and TG, observer reads below 1 percent of either
+   and reconciliation within 10 ms with residuals shown separately.
+   Count refill as PP. Compare 1 vs 0 for the alternate loop, 2/4
+   vs 1 for reuse and each vs 0 to select by total service. A
+   candidate must beat control in both paired repetitions before
+   long-output comparison. Report a reuse benefit only when both
+   paired comparisons against 1 agree. Keep individual outcomes
+   including slower shapes. This cannot by itself establish adoption.
+
+QK trial build at c387f42dd3eb7cb2cb104ee0274172691dbe73b1.
+/tmp/strata-row-tiles-x6gque2p holds only the following
+files until the ordered comparison closes. Verified all bytes
+and hashes after link. The command is pp_link.py with qk_build.py
+and the configured G25 flags, public generator and dual objects.
+The pinning commit changes only the controller and this receipt.
+The comparison uses the matching recorded source with the existing
+paired reference selected at zero.
+
+    qsa_prompt_attn_esimd.dp.cpp 56625 8d67bff7abe6e598a7a1ffbba433d48531989df81d2cfb9ff181df793d457b8b
+    qsa_prompt_attn_esimd.dp.o 830984 430f002957c95886b3594dcde5724b73636d5bbdcc6a5515ac06aa5cdecd6758
+    strata 169103512 11ee1407c3a4ff0b53975d90a0cc65f30c788b1dd708a60cb8d11a2582e5be4f
+#### Full-room QK tile comparison
+
+Build c387f42dd3eb7cb2cb104ee0274172691dbe73b1, trial
+867e52c29509a07218dcfad7e1031b7a5e3e7aff, both exit 0. Source, object and
+executable as above. The compiler reported 2880 spill bytes for
+variant 33 (four tiles). No analogous message for 9 or 17.
+This does not directly measure DRAM stalls. Background read-only
+research used limited CPU shares during part of this comparison.
+
+All four audits matched on the 32769 cold IDs, 128 new tokens
+and 78/151 drafts. Identical terminal components at L=32896
+(GDN, PLE, tail, pooled, KV, previous), SHA256 of the GDN layer
+line, then placement counts. The following hashes cover the five
+original placement and route sequences in pp_cold.placement order.
+
+    6f122b8c1a897d4b dabdf1d8af8f8734 54ae5c1ddad0dbee 2b74bc8d49f2bb33 77caa0664e514017 14520,4716 7b331d2a4e203aa960adbe2a973361eb243bdf698b9eab10bcdaa034dd6d481e planned 192 180 checked 12
+    8ef1301730f6dc165790f6604ff08ca87eeec73cc8ee07f7c49d3d11aa2d025c
+    89f0b046d7467c9f6b2605aaf37974d9c1038d35b4aa93bd934ccb77b9e9574e
+    e2e84e3539e639f5b522650f269686a93d636e02ad25d70e5c4bfadaad83d3a0
+    edf4bef1c3382048c3ebfffe004ae12fca5900a7361d6b3162bdb200c90258ed
+    7d2c33f0d44f8d1820f6b0ffde15420695c6a5f3057c1c41727f3842ca1ec73d
+
+Both uploads, each of 18027282432 B, 894 kept and 1124 loaned,
+agreed across the arms. Full readback in the audits. All three
+candidates passed the reference output check, including 2044
+rows in the last chunk. New path visits / possible complete
+32-key ranges per work-item in each macro window.
+
+    0 3057034/4925760 2991982/4915520 2928726/4905280 2865990/4895040
+    16384 3170748/5241600 3108532/5241600 3047504/5241600 2987122/5241600
+
+24157638 of 40608000 ranges (59.49 percent). The original
+path still handles nonconsecutive and short groups. Samples in
+execution order. Tiles, audit, startup free MiB, each of PP,
+refill, gap and TG (wall/user/system us, voluntary and involuntary
+switches), clock reads ns, PP/TG residual ms. Audit timings include
+extra validation. TG length only tests the handoff.
+
+    0 1 1261 78635735/23537710/17268943/105231/118536 4/2/2/0/0 111/63/49/0/0 2959249/17437408/62241/527/1882 19136 0.039 0.049
+    1 1 1227 45722156/21068602/24616246/517/441859 4/3/2/0/0 82/42/39/0/0 3029167/17669293/82605/501/2090 15149 -0.040 -0.033
+    2 1 1227 46105147/21255179/24723316/575/438784 6/2/2/0/0 128/67/62/0/0 3079828/17936443/88482/502/2225 15832 0.053 0.028
+    4 1 1227 47736982/21859063/25786820/562/446358 6/3/2/0/0 106/55/52/0/0 3125998/18189903/95118/514/2201 16941 -0.012 -0.002
+    0 0 1227 17967292/15878069/2105492/463/93136 2/1/0/0/0 82/55/28/0/0 3468335/18899549/50719/524/3218 18785 -0.006 0.035
+    1 0 1227 17954069/15896455/2138425/511/93900 3/2/1/0/0 83/55/27/0/0 3335698/18657597/58741/501/3563 15379 -0.028 -0.002
+    2 0 1227 17995137/15968742/2077616/507/92381 3/2/1/0/0 84/57/27/0/0 3153187/18060503/67965/526/2871 15459 0.040 -0.013
+    4 0 1227 19871170/17761490/2164874/550/89823 4/2/1/0/0 113/78/36/0/0 3879476/19578909/93381/552/3385 25078 -0.026 -0.024
+    4 0 1227 19903326/17795525/2148435/517/93461 3/2/1/0/0 89/62/29/0/0 3324988/18777661/67644/521/3137 16822 0.029 -0.012
+    2 0 1227 17984434/15922048/2115942/517/94471 2/1/1/0/0 84/57/27/0/0 2948650/17147777/121655/519/1933 12443 0.036 0.050
+    1 0 1227 17959072/15857890/2081973/475/97789 3/1/1/0/0 154/70/34/0/1 3054997/17654105/103410/521/2217 17995 -0.025 -0.003
+    0 0 1227 17898539/15819299/2157344/535/94710 2/2/1/0/0 124/84/41/0/0 3444120/18786681/45570/446/4902 15620 0.041 0.020
+
+Control-matched PP with refill. Arm, reference and both paired
+differences in us. Negative favors the arm.
+
+    1 0 -13222 60534
+    2 0 27846 85895
+    4 0 1903880 2004788
+    2 1 41068 25361
+    4 1 1917102 1944254
+    4 2 1876034 1918893
+
+PP diagnostic rates, 32769 reads divided by inclusive PP seconds,
+in measurement order.
+
+    1823.81 1825.16 1820.99 1649.07 1646.41 1822.08 1824.65 1830.82
+
+**Decision.** All three candidates pass the numerical screen.
+None passes the paired PP gate. One tile changes sign (-13.222,
++60.534 ms) within the 68.753 ms spread of control. Two tiles
+lose both comparisons against one. Four tiles lose 1.90 and
+2.00 s against control. The spill message identifies a resource
+risk. These wall clocks cannot attribute that loss solely to spills.
+Do not take these variants to a long-output trial. Keep the existing
+paired implementation. The independent per-row and PV possibilities
+and a wider checkpoint-preserving window remain separate questions.
+For the latter, protect the checkpoint, cancellation semantics,
+and verify-only short-input path before broader comparisons.
+
+The temporary QK generation has no remaining launch consumer. Retire
+only the three verified files (169991121 B) in the recorded directory,
+after locking and comparing the full build inputs with c387f42dd3.
+Retain G25 and the full-room capacity comparison and 17 dual link
+inputs. The next consumers are the PP handoff investigation and
+independent phase comparisons. Keep the short PP localization and
+the two earlier build provenance holds open as recorded above.
+
+The locked removal of the three QK files completed. G25, all 17 dual inputs and the capacity worker remain.
+
+#### Three-row grouped expert projections for TG
+
+The d9570db907 demand bins imply roughly 69 MB/window of avoidable
+logical record revisits on the GPU at multiplicity three. Each job
+contributes one excess record for the current pair plus singleton.
+The last three of seven add 0.52/1.03 MB per window respectively. The corresponding CPU opportunity was much smaller.
+Examine the two GPU projections independently. Native repeat count
+three can save one set of loads but the extra branch and register use
+also affect experts that do not benefit. This component test will not
+establish bandwidth saturation, captured graph time or a model rate.
+
+Use bench/sycl/row_tg/three.py on the published source, one exclusive
+run under the existing v0141 lock, 1600 s wall limit, G25 tool manifest
+and row_int/run.py environment with the two UR validation variables
+removed. The first consumer is the parity test followed immediately by
+the service screen in the same process. Retain source, executable
+identity and timings, no diagnostic build. Keep G25, the capacity
+worker and its link inputs unchanged. No PP dispatch in the fixture.
+
+Test the original physical row-v1 layer 0 and 5 records (4- and 6-bit
+Down) on B570. Compare with scalar-batch AVX2 for every live output,
+including guard and unused bytes, compare each alternate against the
+baseline for Gate/Up and packed intermediates, and require finite flags
+and visit counts. Use T=1..8, with empty and full plans, all legal
+multiplicities, nonzero starts on partial plans and reverse destinations
+in the stress population. Each population has 64 batches per class and
+width. Round the sum of device jobs across
+the two fixed prompts to that batch count by class and width. Distribute
+longest jobs first to the least occupied batch, rotating distinct records
+in place of actual identities. Run this spread population (shape 0)
+and the identical groups reusing the same records across adjacent
+layers (shape 2) independently. The latter exaggerates locality
+deliberately. Use actual traces to assess popularity, cache
+miss rates and interference with CPU work.
+
+Use 0 for the active wide path, 1 for short dispatch alone (T=2,3),
+2 for repeat-three (T>=3) and 3 for their intersection at T=3. No T=1
+timing. At each width run every cyclic order then the exact reverse,
+alternating Gate/Up first and Down first. One prepass, poison outputs,
+then eight in-order sweeps per sample including submit and drain. Check
+outputs again. Retain process CPU alongside wall. Stop on first failure.
+For each width and projection separately, require a lower sum of 5 and
+35 times the respective per-layer medians in **both** directions for a
+service win vs 0 at each locality. Require a spread win to advance,
+and report any sign reversal on concentrated jobs. If both directions
+reverse, keep for an actual-route cost study only. At T=3 compare 3
+additionally to 1 and 2 individually.
+Prefer the simpler winner unless the combination also beats it twice.
+Weight potential window savings by the combined observed width counts
+and rank individually eligible changes only. A service win needs an
+independent paired captured-graph trial with actual routes, long
+generation, unchanged PP and a common internal policy before adoption.
+No winner means no such advancement from this fixture.
+
+#### Repeat-three results on the private B570 projection fixture
+
+The locked run exited 0. Schedule hash and width counts, followed by
+source, AVX2 object SHA256, executable length and SHA256.
+
+    shape_sha256 d079a0efb08916a4d77ac870026cb9f130b8ce5594dfadf63eee8b21fd58c2a8 [2, 960, 446, 245, 139, 75, 33, 29]
+    d06fe1f651cd7d0b098ca5d7c271562ea6ea1cda ('ffb0c64300b4dc0a90c88da13b5acf9345257fc4531a4f6ef99c0c8c7d3dd24a', 744608, 'bdfb78f3beb2b2d3a40502e081d591c369308d9690c959538228b6794a61cb69')
+
+All 46 layer, width and plan cases passed the parity checks. Includes
+zero work, all legal repeat counts and both Down precisions. Nonzero
+starts exercise address calculations only. No PCIe staging or graph
+replay here. The 64 plans have matched multiplicity bins across both
+timed populations. Layer represents the corresponding stride class.
+
+Locality (0 rotating, 2 concentrated), layer, T and projection (0
+Gate/Up, 1 Down), then rounded wall/process CPU us per 512 launches.
+For T=2 the order is 01 10 01 10. For T=3 it is 0123 1230 2301 3012
+2103 1032 0321 3210. For T>3 it is 02 20 02 20. One 64-launch
+untimed sweep then a new output poison precedes each timed sample.
+
+    0 0 2 0 17022/15790 19039/18097 16770/15807 17024/16013 21349/20423 16740/16646 21837/21020 17023/16204
+    0 0 2 1 15374/14520 15119/14270 15077/13947 9705/8867 9679/8818 9580/8748 9564/8606 9685/8871
+    2 0 2 0 13901/12986 15062/14062 13606/13032 11203/10337 11205/10027 11073/9901 11285/10401 13729/12867
+    2 0 2 1 5624/4774 5804/4960 9371/8503 5661/4739 9884/8697 11892/10709 7527/6334 9507/8320
+    0 0 3 0 27622/26533 25655/24523 26299/25334 23779/22731 25675/24834 22294/21748 23640/22633 28005/27183 24489/23649 23690/22863 27162/26280 28558/27544 21840/21012 27331/26456 28153/28125 23804/22940 22264/21376 25657/24821 28487/27483 21860/20948 27593/26579 29982/28965 24182/21490 22241/21405 27386/26559 24092/23169 22254/21417 29508/28695 21833/20756 26685/25424 25659/24427 30091/28846
+    0 0 3 1 15912/14878 14950/13904 15088/14103 12447/11623 12433/11745 13751/11664 12521/11683 12883/12026 15536/14470 14797/13963 15400/14328 12481/11301 12706/11693 15036/14207 12505/11564 15555/14580 18115/17254 15802/14933 15089/14849 12712/11865 15295/14426 12674/11851 14916/13903 12660/11777 15395/14488 12438/11610 12707/11841 12441/11617 12476/11281 15015/14192 14885/13961 15521/14622
+    2 0 3 0 14559/13644 14018/13160 13917/13089 13505/12644 16313/14680 13854/13031 13660/11193 14565/13738 13833/12995 18865/17933 16958/16012 14037/13206 13490/12673 16883/15925 14008/13189 13851/12833 18653/17812 14044/13530 19311/18328 13505/12503 14018/13194 17128/16183 13488/12653 13829/12985 16870/15969 13470/12594 13853/13001 14004/13184 15876/15018 13847/13009 14041/13202 17529/16664
+    2 0 3 1 6129/5288 6298/5392 9949/9118 8794/7959 6342/5504 6180/5342 6152/5317 6228/5374 6248/5382 6218/5350 12942/11950 6075/5251 6285/5461 10079/9254 5955/5133 6409/5590 6473/5641 6102/5271 6392/5362 6045/5207 6104/5253 6201/5369 12793/11837 6118/5295 6208/5334 6087/5255 6211/5371 6012/5195 6049/5227 6236/5399 13503/12656 6198/5374
+    0 0 4 0 29645/28828 25901/25065 26001/25164 31070/30101 29195/28373 28634/27733 29771/28795 31207/30346
+    0 0 4 1 14110/13290 14070/13190 16673/15848 14070/13202 14071/13247 14093/13035 14075/13938 14029/13211
+    2 0 4 0 20186/19112 17636/16776 17665/16793 17681/16807 20104/19255 17690/16801 19716/18880 19859/19040
+    2 0 4 1 6300/5460 6889/5949 6269/5348 6268/5385 6198/5295 10240/9119 6547/5680 12837/11966
+    0 0 5 0 36531/35396 32827/31778 32719/31891 39741/38910 37535/36705 35691/34810 32781/31843 39263/38444
+    0 0 5 1 19476/18653 16820/16002 16843/15996 19099/18276 16945/16096 21204/20373 16868/15873 19078/18210
+    2 0 5 0 26986/25785 24468/23647 28366/27427 29591/28752 28853/28006 28713/27775 24481/23647 25069/24199
+    2 0 5 1 7439/6470 8078/7259 7256/6434 13761/13324 7718/6696 7180/6200 13404/12565 7405/6559
+    0 0 6 0 40813/39972 40255/39341 40997/39624 40559/39508 40549/40316 41420/40556 40209/39235 41813/40947
+    0 0 6 1 19366/18455 21428/20380 19659/18389 23469/22612 19365/18517 21462/20643 23857/22920 23737/22870
+    2 0 6 0 39284/38458 35202/34327 35220/34347 36280/35250 36908/35972 35026/34129 36968/36091 34359/33503
+    2 0 6 1 14615/13696 14401/13514 14347/13505 8372/7488 11076/10237 8518/7691 8373/7473 11012/9989
+    0 0 7 0 43404/42581 40486/39565 40477/39705 42337/41392 42889/41984 41859/41014 40442/39169 41208/40255
+    0 0 7 1 19512/18673 21497/20671 21523/20694 19476/18647 19681/18267 23338/22313 21830/20934 21465/20444
+    2 0 7 0 35278/34417 37216/36226 36641/35814 37210/36264 34844/34291 37086/36057 35369/34532 34984/34499
+    2 0 7 1 8726/7912 11366/10546 14476/13620 14814/14633 8704/7868 14521/13440 14339/13484 14690/13844
+    0 0 8 0 43508/42587 39423/38564 40187/39353 41885/40904 41442/40629 39651/38818 39994/39714 40788/39965
+    0 0 8 1 19134/18342 19117/18249 19151/18309 19086/18206 19085/18070 19140/18218 19121/18276 21431/20447
+    2 0 8 0 34011/33105 33178/32248 33674/32579 33165/32318 33106/32104 36415/35317 32711/31500 35572/34603
+    2 0 8 1 8517/8121 8581/7750 8520/7655 9825/8411 13710/12501 8529/8031 14575/13489 8541/7607
+    0 5 2 0 22828/21955 19465/18534 16966/15962 20464/19983 17199/16270 19240/18395 19053/18999 17182/16364
+    0 5 2 1 16913/15995 15914/15071 14477/14155 14423/13588 14438/13617 16937/16101 14334/13511 14451/13640
+    2 5 2 0 10224/9174 12414/11317 11652/10737 14746/13677 14828/13850 9527/8669 9535/8700 10208/9210
+    2 5 2 1 5918/5077 6393/5346 12016/11247 5374/4554 5975/5776 5763/4936 5727/4775 6089/5167
+    0 5 3 0 28411/27497 26587/25545 23363/22516 21199/20367 26580/25759 21632/20638 26021/25136 26865/26000 26117/25245 21182/20338 30091/29204 27889/26896 23467/22611 26877/26024 29115/28486 23613/22680 21678/20804 30437/29562 29328/28364 25732/24915 29066/27863 26871/26027 25136/24305 23843/22920 27927/26975 25818/24840 26070/24999 26604/26595 22944/22077 21611/20749 27602/26749 29639/28718
+    0 5 3 1 16389/15339 18810/17699 18619/18556 16165/15346 16341/15521 16416/15581 18344/17234 16392/15486 16359/15544 16158/15314 18893/18029 16334/15720 16162/15318 16408/15590 18560/17743 18998/18179 16361/15524 18762/17928 16400/15545 16153/15306 18812/17965 18862/18019 16158/16040 16365/15096 16430/15590 16166/15338 18554/17674 18593/17727 18583/17757 16376/15515 16333/15478 18886/17998
+    2 5 3 0 17130/16094 16932/15878 19520/18437 12856/11931 16033/15497 14016/13163 12888/12030 16752/15759 16187/15313 15227/14366 14389/13489 13681/12817 15242/14409 14397/13568 15967/15113 15972/15010 16076/15257 13668/12845 16887/16059 15329/14463 14012/13135 14397/13488 15612/14577 13770/12611 19015/16432 15392/12937 16024/15110 13707/12777 15233/14390 16164/15270 16070/15239 17372/16430
+    2 5 3 1 7324/6455 6483/6214 7320/6245 6572/5857 6508/5691 6926/6100 6619/5767 7000/6111 6994/6166 6589/5713 13569/12697 6572/5699 13694/12658 13938/12901 8908/8077 6922/6098 6958/6100 6616/5593 7031/6192 6589/5704 6533/6257 7017/6119 6613/5691 7021/6155 7061/6191 6595/5635 10814/9694 13614/12563 10563/9704 13515/12549 6521/5696 7029/6194
+    0 5 4 0 29879/29047 28321/27489 24912/24093 32249/31327 29527/28707 26644/25627 24906/24056 31304/30434
+    0 5 4 1 18580/17751 23079/22252 18610/17787 20792/19946 18578/17675 18563/17731 18590/17737 20565/20018
+    2 5 4 0 19031/18014 15990/15712 15995/15167 18461/17616 16418/15460 18183/17289 18244/17302 16241/15421
+    2 5 4 1 7690/6825 7846/7018 7813/6976 7813/6982 7818/6997 10533/9672 11173/10712 7824/6842
+    0 5 5 0 35487/34649 33083/32177 35947/34622 35131/34254 35071/34235 35730/34726 35651/34673 35274/34325
+    0 5 5 1 24732/23895 26921/25959 22380/21500 24043/23212 22482/21629 24315/23444 23949/23053 24308/23485
+    2 5 5 0 27731/26672 24687/23620 22233/21368 24573/23738 22724/21887 22329/21465 22252/21412 22787/21898
+    2 5 5 1 9441/8421 18662/17744 14895/13894 13442/12560 13080/12041 12781/11851 13061/12110 12138/11191
+    0 5 6 0 39437/38390 38866/37811 40143/39040 39297/38133 40275/39235 40304/39463 41610/40587 41331/40343
+    0 5 6 1 24902/23847 26888/25967 29000/28026 26962/26138 28208/26669 24867/23824 28961/27990 26904/26062
+    2 5 6 0 33746/32603 31418/30087 32602/31678 32313/31458 31105/30072 30162/29294 29240/28186 33361/32100
+    2 5 6 1 12990/12062 15803/14845 17827/16993 15681/14737 15296/14236 13436/12398 13440/12397 12998/11950
+    0 5 7 0 43694/42862 41772/40912 40215/39217 42802/41834 42840/41975 41032/40019 40202/39360 41766/40880
+    0 5 7 1 27842/26858 25516/24683 29524/28535 27774/26861 29858/29361 25595/24342 27458/26625 25668/25070
+    2 5 7 0 34863/34041 36110/35214 37477/36605 35840/34993 33909/32994 32880/32026 35638/34808 33288/32432
+    2 5 7 1 14820/13988 15329/14480 15292/14458 17356/16531 17128/16305 17865/16958 15448/14605 17175/16265
+    0 5 8 0 43636/42808 41723/40884 42691/41805 42606/41713 42581/41746 42042/41297 42786/41898 42964/41998
+    0 5 8 1 26580/25568 28315/27476 30143/29316 29578/28702 29318/28457 26395/25484 26374/25342 26581/25861
+    2 5 8 0 38192/37072 35953/35054 38140/37274 35528/34696 37978/37021 35866/35036 38130/37082 37770/36640
+    2 5 8 1 19166/18134 19866/19021 17454/16612 16842/16001 16844/16733 17426/16553 19898/19050 19090/18260
+
+T, projection, reference, test, both rotating reference estimates,
+then savings in each direction for rotating and concentrated, then
+rotating mean savings weighted by observed T frequency. Units are us
+per window on the fixture proxy. Derived before rounding the samples.
+
+    2 0 0 1 1645.9557 1362.5028 225.8958 -134.7104 13.4792 216.7762 22.6900
+    2 1 0 1 1193.5371 1081.9782 7.3368 -80.3344 -262.2485 19.5007 -18.1643
+    3 0 0 1 2158.0579 2242.4475 33.2563 45.5275 -12.5123 255.7747 9.1077
+    3 0 0 2 2158.0579 2242.4475 316.6216 469.1839 -16.2289 107.7904 90.8422
+    3 0 0 3 2158.0579 2242.4475 400.2852 279.3968 124.6254 158.3511 78.5739
+    3 0 1 3 2124.8016 2196.9200 367.0289 233.8693 137.1377 -97.4236 69.4662
+    3 0 2 3 1841.4363 1773.2636 83.6636 -189.7871 140.8543 50.5607 -12.2683
+    3 1 0 1 1269.6829 1355.1157 -45.2015 -69.0181 286.2411 32.1297 -13.2042
+    3 1 0 2 1269.6829 1355.1157 -77.3575 100.6728 256.1999 -129.2366 2.6953
+    3 1 0 3 1269.6829 1355.1157 41.5555 127.2818 281.2629 30.4620 19.5182
+    3 1 1 3 1314.8845 1424.1339 86.7570 196.2999 -4.9783 -1.6677 32.7225
+    3 1 2 3 1347.0404 1254.4430 118.9130 26.6090 25.0630 159.6986 16.8229
+    4 0 0 2 2419.9659 2374.1452 347.0464 327.0142 200.7355 -116.2904 42.8058
+    4 1 0 2 1483.3010 1475.1114 -91.7236 67.7022 -8.2529 -196.2983 -1.5255
+    5 0 0 2 2786.1060 2779.3577 106.6112 5.2496 202.3161 35.3423 4.0302
+    5 1 0 2 1855.4554 1775.1882 5.9952 -60.3702 -336.1955 -48.0085 -1.9591
+    6 0 0 2 3088.4448 3191.4230 -8.8310 -6.9622 94.8177 169.5083 -0.3070
+    6 1 0 2 1981.8748 2094.1752 -128.9487 33.0412 -197.6141 73.8651 -1.8645
+    7 0 0 2 3375.0577 3302.4214 177.4434 124.0375 -105.2842 -57.9919 2.5788
+    7 1 0 2 2091.3055 2098.7712 -0.0151 64.8822 41.9696 7.1516 0.5549
+    8 0 0 2 3364.6890 3325.4074 90.7453 37.1133 -11.1882 57.6935 0.9611
+    8 1 0 2 2106.1033 2108.4451 -78.8266 117.9822 -38.7856 -51.6611 0.2943
+
+The two sides of the rotating comparison favor arm 2 at T=3,4,5,7,8
+for Gate/Up. The concentrated trial reverses both sides at 7, and
+one side at 3,4 and 8. Limit 7 to a future locality study. T=3 arm 3
+does not beat 2 twice for Gate/Up. At T=3 Down, arm 3 beats control
+and the two individual arms twice on rotating work. It loses to arm 1
+by 4.98/1.67 us on concentrated work, even though it wins against
+control both times. Check the individual mechanisms in any graph test.
+No T=2 or T=6 result advances. A model test should start with T=3
+and T=4 Gate/Up and hold Down fixed. Treat smaller estimates, especially
+T=5 and T=8, as conditional. Use original samples above to check order
+effects and dispersion when making that choice. Early T=2 samples
+show substantial variability.
+
+Weighted by the two prompts, taking 2 for Gate/Up at 3,4,5,8 and
+3 for Down at 3 gives a 158.16 us/window service opportunity.
+This combines independent estimates, with no allowance for overlap,
+actual identities, plan changes, graph execution or extra dispatch.
+It is small compared with a full validation window. Keep the existing
+decode path and the private three-row projection header for that graph
+comparison. No model performance or default change. The component
+directory was removed at exit. Prior holds remain in effect.
+
+#### Preserve the periodic prompt checkpoint inside a single PP window
+
+In the first direction of the serial suite, row-v1 submitted
+about 71.70 GB at W8192 and 36.05 GB at W16384 for each 32769
+request. The latter had PP rates 1770.7 and 1820.1 tok/s. At the
+earlier isolated 6.49 GB/s rate, another 17 GB saved would be
+roughly 2.6 s less transfer service, an upper opportunity before
+overlap. More rows can reduce exposed transfer bubbles, padding,
+matrix re-expansion and launches. A larger loan takes away kept
+experts and raises refill cost. Measure PP including refill as
+well as its parts. Count logical byte requests separately from
+PCIe counters. Do not infer saturation from the change.
+
+Use mid_build.py. Keep serial DFlash2, full context with zero
+reserved tail, 2048 subchunks, cache 2 without a write hint, 16384
+periodic checkpoints, NVFP4, adaptive placement, 1984 budget,
+GDN2, QSA5 and the direct BCS2 path on original row-v1. Scope
+the trial to the first 32764 known rows of the checked 32769-ID
+summary. The four final PP rows still use verification. Mode 0
+uses the W16384 policy. Mode 1 adds per-layer state collection
+at the end of the first window, comparing to the ordinary save.
+Mode 2 uses those same captures in a single 32764-row PP window.
+Transfer GDN, PLE, QSA tails, dead indexes and block positions in
+queue order after the midpoint in each layer. Publish at the
+logical callback only after all forty layers complete. Index and
+KV data for earlier positions stay in place. Guard other policies
+including deep positions, prior checkpoints, MTP and nonserial
+execution. No inference change to TG, the drafter or weights.
+
+Run mid_trial.py, 6300 seconds plus 120 seconds outer. Start
+with independent cold prefix plus a different final assistant suffix.
+Then 0 1 2 with audits on, comparing every prompt save byte in
+1 and 2, against the normal save in 1. Check coverage of all
+66179112 bytes, accepted state and every GDN layer, 128 generated
+IDs, 50 widths, 78/151, all 2040 placement traces, slot and swap
+activity, loan and upload accounting, live prefix reuse, and the
+branch response and state against the independent fork. Separately
+send STOP during layer execution in mode 2. No partial publication,
+generation or incomplete slot recovery. Require fresh recovery equal
+to the independent prefix from position zero. Separately stop mode 2
+after receiving its first generated token. Require the published
+16K bytes to match mode 1 and restore that checkpoint on a divergent
+suffix with the same reply and target state as the independent fork.
+Do not relax prior STOP and cache gates.
+
+Only after these checks collect uninstrumented-kernel short TG
+diagnostics in 012210 order, fresh server processes, no earlier
+process contributing to the next. Keep CPU and wall clocks per
+phase and all prior output and draft checks. Report mode 1 minus
+0 and mode 2 minus 1 regardless of sign. Require lower PP including
+refill twice for 2 vs 0 and 2 vs 1 for further investigation.
+State or output drift, unintended dispatch, cancellation failure,
+missing observer data, reset or device fault stops advancement.
+A fast diagnostic leaves first-progress latency, deeper requests,
+long TG, Pi, memory and clean confirmation for independent checks.
+
+At 1M context with T_c=2048 and FP32 hidden state, the 8192-row
+size anchored in residency.py includes six guards. Deduct the
+six separately aligned row banks, then add them at the actual
+length. W=32764 needs 2875182080 bytes, including 320 bytes of
+alignment beyond linear interpolation. At W=2049 the calculation
+gives 1488830208, matching the original 600a9098f3 physical loan.
+The planner tests the still unallocated ceiling against a different
+2875184320 bytes (zero-row base + 4096 + 45136 W). Require this
+room within the final 85 percent of the actual 2018 slots as well
+as the independent byte and width witnesses at runtime.
+
+##### Midpoint PP link for the checkpoint comparison
+
+Keep G25, the capacity comparator and the 17 link inputs unchanged.
+Use the six diagnostic workers and six timing workers above, in the
+listed order. No deployable build or change to the PP and TG defaults.
+
+Source 4801bd0421a9a6237a23345af2947c4f550e6182. Build exit 0.
+Only /tmp/strata-row-mid-9s7gsjw_ for this trial.
+
+    generate.cpp 1032618 83a1be13ce4ba93bfd03c3e009af0f99688976752cfa67db5cead3884108c727
+    generate.o 2424864 2ab3b97dd19836f9511ec69f55113a410f0f7c607cc0011da0b174198f741e6b
+    prefill.cpp 511091 acbcb3da4b1bc4d4777414e364daea08a7ba6b6f1bc25949bd37a6a381bd2591
+    prefill.o 1432288 f8bd0d216ebec67bfa2886f6ba3333b1297e3d53440f4abee2a7a52f2b9a21c2
+    strata 167971920 f7b4928cb7c4abbe9452aff11aa8eaa1d278cfb8b834368fe23aaf7415cfbf20
+
+##### Interrupted checkpoint comparison
+
+The first execution at 3acf8cd83a23045cd214c0ac810fafb9dd0c45e1
+exited 1 in the first STOP check. All three audited full requests
+had the same routes, target and fork as prescribed. The mode 1
+and mode 2 midpoint images agreed byte for byte, SHA256
+9bc2feaed2963aa3be6a3676642f7f34856ed85ed411ef487a7cbaf63f7c5555.
+Audited microseconds for reference only. Modes followed by PP,
+refill, gap and TG in wall/user/system order, including readbacks.
+
+    0 35334876/22465810/12780508 4/2/2 83/50/33 3041061/17648191/71926
+    1 35189677/18571206/16579466 6/3/3 97/5102/0 3111638/18136974/50080
+    2 25801537/14331915/11474551 4/3/2 82/47/35 3052103/17784696/88238
+
+Mode 2 received STOP at layer 17, refilled 1511 of 1511 and
+reported zero checkpoints, zero reads and zero generated tokens.
+The controller used a tuple-of-fields parser on a single regex
+capture. For the decimal bytes of 17 it tested 49 against the upper
+limit of 40. This forced a false negative. It did not finish
+checking the reply or the recovery. No clean times collected.
+
+Run the complete plan again with the same verified products and
+order. Parse the sole decimal field directly and keep the same
+16 through 40 bounds and all other criteria. Keep the five
+products for this rerun. A separate poll at the end of the final
+layer before the first callback remains outside this proof.
+
+##### PP window size with a preserved periodic checkpoint
+
+Run f7de5ca3be680ac773dfacccf6cdce787aea5d05 with the binary from
+4801bd0421a9a6237a23345af2947c4f550e6182. Exit 0. Original
+row-v1 and the full-context serial settings above. Twelve
+independent cold processes. Every branch, audit, cancellation,
+loan and clock check completed. The five routing hashes and
+the 128-token control with 78/151 draft matches are the same as
+the full-room QK comparison. The per-layer capture and ordinary
+fork at 16384, the wider capture, and its post-STOP copy all
+match the first-run digest above. The independent short suffix
+and all resumed suffixes agree. STOP observations follow.
+
+    cancel 17 [(1511, 1511)]
+    post-publication stop 1
+
+Mode 0 and 1 submit 18027282432 expert bytes twice,
+keep 894 slots and return 1124. Mode 2 submits 18554550272
+once, keeps 507 slots and returns 1511. This is a reduction
+of 17500014592 requested bytes before accounting for the extra
+refill. The respective loan capacities are 2137481216 and
+2876516352 bytes. Actual PCIe counters were not sampled.
+
+Mode followed by PP, final refill, gap and TG in wall/usermode/
+system microseconds and voluntary/involuntary switch counts.
+Then clock read cost ns and PP tokens/s on 32769 including
+refill. Placement, checkpoint dumps and copy checks on the
+first three rows add host and device overhead. The six rows
+after the break exclude those audits. The TG interval only
+checks a short handoff and is not sustained generation evidence.
+
+    0 35113669/22330536/12763379/533/116596 4/2/1/0/0 82/51/33/0/0 3056054/17894665/80996/494/2161 15378 933.226
+    1 35568398/18784223/16786193/506/1079034 5/3/3/0/0 89/50/40/0/0 3034518/17681913/73590/497/2319 16340 921.295
+    2 25961227/14425548/11577405/437/1332640 5/3/2/0/0 90/51/39/0/0 3210198/18481029/104012/541/2542 14496 1262.228
+
+    0 18158231/15809356/2044184/518/92793 2/2/1/0/0 87/4631/0/0/0 2981738/17398100/90795/535/1850 14478 1804.636
+    1 18182765/12081451/6193443/530/1102302 2/1/1/0/0 90/55/35/0/0 3000837/17586055/69745/505/2029 14698 1802.201
+    2 17249856/11136565/6159272/440/1325937 3/2/1/0/0 95/58/38/0/0 2921281/17091821/85108/515/1748 17483 1899.668
+    2 17267288/11146911/6170426/421/1323311 2/2/0/0/0 90/91/0/0/0 3003690/17647964/43132/532/2108 15057 1897.750
+    1 17949484/12004133/5960794/517/1068655 3/2/1/0/0 91/56/36/0/0 2956952/17183944/97490/509/2057 16130 1825.623
+    0 17841578/15762970/2109722/523/93375 3/2/1/0/0 97/5095/0/0/0 2930591/17100356/76879/481/2027 21932 1836.665
+
+Observed PP differences in microseconds, forward then reverse.
+
+    1-0 24534 107906
+    2-1 -932908 -682197
+    2-0 -908374 -574291
+
+The two independent cold summary rates have medians 1820.650,
+1813.912 and 1898.709 tok/s. Median elapsed seconds are
+17.999907, 18.066127 and 17.2585745. These observations use the
+thinking opener in row_int/observe.py, the 128-output diagnostic
+in pp_cold.py and original NVFP4 KV20480 serial settings. Mode 2
+passes both PP screens. Mode 1 alone adds time in each direction.
+The longer window saves only 0.57 to 0.91 seconds over 0 despite
+17.50 GB less requested traffic. The 1M policy still needs
+4.15 seconds less at this length to exceed 2500 tok/s.
+
+All six uninstrumented-kernel PP intervals consume about one
+process core. The process reports about 93k involuntary context
+switches for 0, 1.07 to 1.10 million for 1 and 1.32 to 1.33
+million for 2. System CPU rises from 2.0 to over 5.9 seconds
+when the per-layer capture is active. Isolate host storage and
+queue waits before attributing that change or drawing conclusions
+about bandwidth. Final refill is already in the PP clock here.
+
+Keep the midpoint render and controller as the reference for
+dynamic fit, a STOP after drain before publication, queue
+attribution and paired long HTTP runs. Retire the five temporary
+build products after Git recipe and binary comparison. Keep the
+capacity control and its 17 dual inputs. Deeper admission, first
+progress, long TG, agent workloads, full context on a combined
+worker and the short-PP discrepancy remain open. No route change.
+
+The five temporary midpoint products were retired at the result
+boundary after two locked checks of 4801bd0421, the measured
+binary, generated sources and each recorded recipe. Rechecked
+the retained G25, 17 link inputs and full-room capacity worker
+for the next PP and TG comparisons. Restore the closed QK tile
+variants from c387f42dd3 and 867e52c295 with decision 757334a379
+if needed. Remove the four QK-specific trial files from current
+sources. Their shared pp_cold.py and pp_link.py still serve the
+checkpoint trial. The two earlier build provenance holds remain
+open pending original final-link input recovery.
