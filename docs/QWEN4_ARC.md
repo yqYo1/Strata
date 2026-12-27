@@ -55096,3 +55096,88 @@ paired reference selected at zero.
     qsa_prompt_attn_esimd.dp.cpp 56625 8d67bff7abe6e598a7a1ffbba433d48531989df81d2cfb9ff181df793d457b8b
     qsa_prompt_attn_esimd.dp.o 830984 430f002957c95886b3594dcde5724b73636d5bbdcc6a5515ac06aa5cdecd6758
     strata 169103512 11ee1407c3a4ff0b53975d90a0cc65f30c788b1dd708a60cb8d11a2582e5be4f
+#### Full-room QK tile comparison
+
+Build c387f42dd3eb7cb2cb104ee0274172691dbe73b1, trial
+867e52c29509a07218dcfad7e1031b7a5e3e7aff, both exit 0. Source, object and
+executable as above. The compiler reported 2880 spill bytes for
+variant 33 (four tiles). No analogous message for 9 or 17.
+This does not directly measure DRAM stalls. Background read-only
+research used limited CPU shares during part of this comparison.
+
+All four audits matched on the 32769 cold IDs, 128 new tokens
+and 78/151 drafts. Identical terminal components at L=32896
+(GDN, PLE, tail, pooled, KV, previous), SHA256 of the GDN layer
+line, then placement counts. The following hashes cover the five
+original placement and route sequences in pp_cold.placement order.
+
+    6f122b8c1a897d4b dabdf1d8af8f8734 54ae5c1ddad0dbee 2b74bc8d49f2bb33 77caa0664e514017 14520,4716 7b331d2a4e203aa960adbe2a973361eb243bdf698b9eab10bcdaa034dd6d481e planned 192 180 checked 12
+    8ef1301730f6dc165790f6604ff08ca87eeec73cc8ee07f7c49d3d11aa2d025c
+    89f0b046d7467c9f6b2605aaf37974d9c1038d35b4aa93bd934ccb77b9e9574e
+    e2e84e3539e639f5b522650f269686a93d636e02ad25d70e5c4bfadaad83d3a0
+    edf4bef1c3382048c3ebfffe004ae12fca5900a7361d6b3162bdb200c90258ed
+    7d2c33f0d44f8d1820f6b0ffde15420695c6a5f3057c1c41727f3842ca1ec73d
+
+Both uploads, each of 18027282432 B, 894 kept and 1124 loaned,
+agreed across the arms. Full readback in the audits. All three
+candidates passed the reference output check, including 2044
+rows in the last chunk. New path visits / possible complete
+32-key ranges per work-item in each macro window.
+
+    0 3057034/4925760 2991982/4915520 2928726/4905280 2865990/4895040
+    16384 3170748/5241600 3108532/5241600 3047504/5241600 2987122/5241600
+
+24157638 of 40608000 ranges (59.49 percent). The original
+path still handles nonconsecutive and short groups. Samples in
+execution order. Tiles, audit, startup free MiB, each of PP,
+refill, gap and TG (wall/user/system us, voluntary and involuntary
+switches), clock reads ns, PP/TG residual ms. Audit timings include
+extra validation. TG length only tests the handoff.
+
+    0 1 1261 78635735/23537710/17268943/105231/118536 4/2/2/0/0 111/63/49/0/0 2959249/17437408/62241/527/1882 19136 0.039 0.049
+    1 1 1227 45722156/21068602/24616246/517/441859 4/3/2/0/0 82/42/39/0/0 3029167/17669293/82605/501/2090 15149 -0.040 -0.033
+    2 1 1227 46105147/21255179/24723316/575/438784 6/2/2/0/0 128/67/62/0/0 3079828/17936443/88482/502/2225 15832 0.053 0.028
+    4 1 1227 47736982/21859063/25786820/562/446358 6/3/2/0/0 106/55/52/0/0 3125998/18189903/95118/514/2201 16941 -0.012 -0.002
+    0 0 1227 17967292/15878069/2105492/463/93136 2/1/0/0/0 82/55/28/0/0 3468335/18899549/50719/524/3218 18785 -0.006 0.035
+    1 0 1227 17954069/15896455/2138425/511/93900 3/2/1/0/0 83/55/27/0/0 3335698/18657597/58741/501/3563 15379 -0.028 -0.002
+    2 0 1227 17995137/15968742/2077616/507/92381 3/2/1/0/0 84/57/27/0/0 3153187/18060503/67965/526/2871 15459 0.040 -0.013
+    4 0 1227 19871170/17761490/2164874/550/89823 4/2/1/0/0 113/78/36/0/0 3879476/19578909/93381/552/3385 25078 -0.026 -0.024
+    4 0 1227 19903326/17795525/2148435/517/93461 3/2/1/0/0 89/62/29/0/0 3324988/18777661/67644/521/3137 16822 0.029 -0.012
+    2 0 1227 17984434/15922048/2115942/517/94471 2/1/1/0/0 84/57/27/0/0 2948650/17147777/121655/519/1933 12443 0.036 0.050
+    1 0 1227 17959072/15857890/2081973/475/97789 3/1/1/0/0 154/70/34/0/1 3054997/17654105/103410/521/2217 17995 -0.025 -0.003
+    0 0 1227 17898539/15819299/2157344/535/94710 2/2/1/0/0 124/84/41/0/0 3444120/18786681/45570/446/4902 15620 0.041 0.020
+
+Control-matched PP with refill. Arm, reference and both paired
+differences in us. Negative favors the arm.
+
+    1 0 -13222 60534
+    2 0 27846 85895
+    4 0 1903880 2004788
+    2 1 41068 25361
+    4 1 1917102 1944254
+    4 2 1876034 1918893
+
+PP diagnostic rates, 32769 reads divided by inclusive PP seconds,
+in measurement order.
+
+    1823.81 1825.16 1820.99 1649.07 1646.41 1822.08 1824.65 1830.82
+
+**Decision.** All three candidates pass the numerical screen.
+None passes the paired PP gate. One tile changes sign (-13.222,
++60.534 ms) within the 68.753 ms spread of control. Two tiles
+lose both comparisons against one. Four tiles lose 1.90 and
+2.00 s against control. The spill message identifies a resource
+risk. These wall clocks cannot attribute that loss solely to spills.
+Do not take these variants to a long-output trial. Keep the existing
+paired implementation. The independent per-row and PV possibilities
+and a wider checkpoint-preserving window remain separate questions.
+For the latter, protect the checkpoint, cancellation semantics,
+and verify-only short-input path before broader comparisons.
+
+The temporary QK generation has no remaining launch consumer. Retire
+only the three verified files (169991121 B) in the recorded directory,
+after locking and comparing the full build inputs with c387f42dd3.
+Retain G25 and the full-room capacity comparison and 17 dual link
+inputs. The next consumers are the PP handoff investigation and
+independent phase comparisons. Keep the short PP localization and
+the two earlier build provenance holds open as recorded above.
