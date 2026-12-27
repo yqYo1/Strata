@@ -55704,3 +55704,120 @@ profiling intervals for PP. For TG prefer matched dispatch and
 work counters plus independent component timing until a qualified
 clock is available. The external Level Zero path with no call
 inside a SYCL graph callback remains independent.
+
+#### Admit one cold window by actual fit and check a full HTTP turn
+
+Proceed only after the two-sided physical checkpoint screen.
+Use wide_build.py against the public 1M worker and the same
+17 link inputs. Keep previous eligibility including first cold
+segment only, 16384 < n <= 32768, no other checkpoints, serial
+DFlash2, cache 2, period 16384. Require a 2048 subchunk, no
+active loan, an exact fit at the normal GPU loan ceiling and no
+truncation in the planner. Otherwise rerun the ordinary planner
+at the previous limit. Add a last cancellation poll between the
+sweep drain and the first callback. Neither loan changes TG's
+active slots or graph selection. This rechecks performance after
+a change to the enclosing guard and cancellation boundary. The
+extra poll costs no additional GPU submission.
+
+Use wide_trial.py on original row-v1 only. Prior physical
+context and HTTP admission evidence applies to the unchanged
+full-context paths outside this small cold segment. Keep the 1M admission policy with zero reserved positions.
+First issue a 16389-ID prefix branch as the control. Then cap
+W at 16384 while requesting the new route, checking the old
+32764-row PP layout, branch after 128 generated tokens and
+the ordinary output and state with audits. In a separate worker
+send STOP through the normal reader at the new drain poll
+after all 40 layers. Use a diagnostic handshake up to five
+seconds to ensure the reader has consumed STOP. Require no
+progress, token or published state, all 1511 slots restored,
+and a cold branch response equal to the control. In a fourth
+worker repeat an interrupt after the first token. Check the
+published checkpoint and branch from 16384. Each independent
+worker starts a fresh prompt cache.
+
+Finish smoke with two independent 32769 ID audits. The earlier
+W32764 samples increased system CPU seconds even though CPU
+time spent inside the transfer calls remains unknown. Compare
+the ordinary 61 checkpoint copies to a single host USM allocation
+with 61 copies and one host scatter into the same checkpoint.
+Keep every GPU producer and callback position fixed. Compare
+the entire 66179112-byte state against the previous 9bc2feaed296
+digest, outputs, routes, swaps, target hashes and branch results.
+Repeat the layer 16 interruption with the new storage. Check two
+more prompt shapes, each in mode 0 then 2 without host USM.
+Move the final turn marker forward four positions with ID 50018,
+exercising the inclusive 32768 cap. Separately extend the last
+turn by 4092 tokens of ID 50017 to trigger 32764 and 4096
+successive layer-major segments with a smaller second loan.
+Require exact read and copy coverage, allocation sizes and matching
+final states. All eleven workers must pass before further trials.
+
+Run the host storage test after smoke. Separate the observer
+pair 0 then 1 from the four independent untimed-by-region
+workers in order 0110. All use W32764, 128 output and the
+same cache and CPU checks. Report disjoint thread user and
+system time, involuntary switches and wall in page allocation,
+submission, drain and scatter. These include waits within calls
+and exclude other threads. Treat the rest of process CPU as
+unattributed. Keep this candidate only for a repeat if it saves
+PP including refill in both clean directions. No long TG claim.
+HTTP and queue diagnostics stay on ordinary memory regardless
+of that performance result. The time budget applies per stage.
+
+Run long server diagnostics at common width cap 32768,
+checking mode 0 dispatches 16384 then 16381 and mode 2
+dispatches 32765 once. The final 3 rows use PP verification.
+Use summary and Japanese on different fresh servers without
+a cache hint. Keep window budgets, QSA5, GDN2, BCS2, NVFP4,
+automatic exchanges and 2018 slots, 262144/131072 separate
+output limits and no added output cap. Alternate 0220, task
+orders S-J, J-S, S-J, J-S. Preserve worker phase CPU and
+wall, host pressure, client TTFT and effective budgets, draft
+counts and actual lengths. At least 1 s in each phase, with
+the existing row_long clocks and response checks including the
+full 2075 and 2246 text, reasoning and draft fingerprints.
+Use the exact same controller in all four arms.
+
+Stop on any memory or driver fault, protocol, coverage or
+input error, unexpected path or output difference. Allow
+10000 s with an additional 120 s outer margin. Prioritize
+the wide PP change if it improves PP including refill in both
+directions of both tasks. Record sign and spread separately
+for TG. A TG loss needs phase-isolated follow-up before
+adoption. No deployment decision, selection from task names
+or manual task-specific changes. Check latency to first
+progress, throughput at other lengths, deeper prefixes, mixed
+sessions, physical tail and the cache-on coding suite at the
+integration boundary. Do not infer a full-context speed from
+a shallow input.
+
+The first cold PP comparison saved far less elapsed time than
+the isolated H2D cost of the avoided 17.50 GB. Profile the
+32764-row macro work in the same binary as a separate diagnostic
+after HTTP. Use W16384 and exact-fit W32764 with queue clocks
+off/on, on/off, then reverse the four. Each of the eight
+independent native workers retains the existing 128-token check
+and CPU clocks. Use the existing in-order PP queue with profiling
+tags only, all 2048 subchunks included, and no new forced drain.
+Report complete tag counts, nanosecond totals and wall between
+queue binding and the existing sweep drain. Track unsigned
+nondecreasing intervals, exact telescoping, control overhead
+(32 extra adjacent cuts) and shifts in PP wall with the same path.
+No state/slot dumps or other detailed profiles in these runs.
+Keep the complete prior audit gates on the worker and output IDs.
+
+To attribute times require all control projections below 1%,
+absolute queue vs host differences below 20 ms per macro,
+and absolute paired mean PP shift below 1% separately at
+each width with neither individual shift above 3% absolute.
+Otherwise retain the observed distributions and flag the
+uncertainty. A profiler miss does not change a separate clean
+measurement. The route interval includes transfers to host,
+their wait, grouping and uncovered host gaps. The upload
+interval includes the host dependency on any pending BCS
+upload and other work in begin, with no claim that it measures
+all of the traffic. A direct host bandwidth figure would require
+a separate counter. Remaining time outside the tagged portion
+includes setup, callbacks, verification and refill. Record
+diagnostics separately from speed.
