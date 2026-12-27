@@ -17,8 +17,14 @@ from dual_suite import public, row_long, LOCK, ROOT, git, check
 from pp_link import CAPACITY
 from mid_trial import cold, live, turns, ColdProfile
 
-REVISION = None
-PRODUCTS = None
+REVISION = "6dd8c7069fa9525722c74ce094d88ed6529cee74"
+PRODUCTS = {
+    "generate.cpp": [1041383, "9e2d3ca5340b98abbbb3a4967473669241aba4fd701aa0102b0ab61813bba986"],
+    "generate.o": [2434880, "c02dbfe56b2406bf03ea73d0508b016d8e13aa0681eee295316520e308c2bf5c"],
+    "prefill.cpp": [522522, "edbc39c88557e46b95fe7a11ee9ce142174498581f9c4a7f015196ce88d4d0c7"],
+    "prefill.o": [1453896, "f0c7415142b6ac1a658fabeb5793ba5430e95bfe17bd648f83e1785c0e81bf8d"],
+    "strata": [167985456, "939d5ee1cecf106fab24cfb74025a350ccd1fbb4a5f7fd952d0ff97e4a1582bf"],
+}
 
 
 class Window:
