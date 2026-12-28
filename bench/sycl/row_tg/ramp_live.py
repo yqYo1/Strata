@@ -189,7 +189,106 @@ def service(data, rows, task, mode):
         )
 
 
-def follow(policy, task, pair, book, seen):
+REFERENCES = {
+    "s": [
+        "b5244cb9e6f396f8bcd88981be3a969c71f479b6c2edeb2536ed204d25df44ad",
+        "cd539119617c4687e67c412cece2f983ad3512fed1298048c34605ca18f2a896",
+        "d8a9fe58242030f83e466fddc06dbd4fd40126d438554bcc2d8b1bf01e4e3a7d",
+    ],
+    "j": [
+        "3e30fb7b2eea69cb7a9d0d2d0b7809f9b5a6affcc133ca681e92659421b96587",
+        "52ea90f5162d3c8887899f53c4a946e7f9bfbc4ddc528cd282046b0ee40a9729",
+        "9f316f9516921f813542583c5a3e5bfb4282fb94deea59b5c41415f211d71d93",
+    ],
+}
+
+
+def retention(policy, task, pair, signature, prior):
+    first, second = pair
+    check(
+        policy.mode == 0
+        and [hashlib.sha256(p[1]).hexdigest() for p in pair] + [signature] == REFERENCES[task[0]],
+        "prior live trace and crossed predictions",
+    )
+    policy.verify()
+    program, _ = policy.host
+    p = subprocess.run(
+        [program, "retention"],
+        cwd=program.parent,
+        env=env(),
+        input=array("i", [0]).tobytes() + first[0] + first[1] + second[0] + second[1],
+        capture_output=True,
+        timeout=150,
+    )
+    policy.verify()
+    check(
+        p.returncode == 0 and not p.stderr and len(p.stdout) < 65536,
+        ("retention", p.returncode, p.stderr[-640:]),
+    )
+    lines = iter(p.stdout.splitlines())
+    for a in (0, 42):
+        for b in (0, 20, 42):
+            for early in (700, 980):
+                for steady in (960, 980, 990, 995):
+                    check(next(lines) == f"decay {a} {b} {early} {steady}".encode(), "history arm")
+                    for stop in (16, 64, 128, 256, second[2][0]):
+                        row = next(lines)
+                        tag, *fields = row.split()
+                        (
+                            first_id,
+                            gain,
+                            floor,
+                            w,
+                            h,
+                            m,
+                            j,
+                            y,
+                            host,
+                            issued,
+                            done,
+                            bus,
+                            waves,
+                            split,
+                            peak,
+                        ) = map(int, fields)
+                        check(
+                            tag == b"replay"
+                            and (first_id, gain * 10 + floor, w) == (a, b, stop)
+                            and done == issued
+                            and 0 < j <= y <= m
+                            and h > 0
+                            and 0 < waves <= j
+                            and peak <= (48 if b else 16)
+                            and 1677312 * y <= host <= 1939456 * y
+                            and 1677312 * issued <= bus <= 1939456 * issued,
+                            "retention work",
+                        )
+                        if (early, steady) == (700, 980):
+                            check(row == prior[a, b, w], "unchanged decay anchor")
+                        if w in (16, 64, second[2][0]):
+                            print(
+                                "memory",
+                                task,
+                                a,
+                                b,
+                                early,
+                                steady,
+                                w,
+                                m,
+                                j,
+                                y,
+                                host,
+                                done,
+                                bus,
+                                waves,
+                                split,
+                                peak,
+                                flush=True,
+                            )
+    check(next(lines, None) is None, "retention coverage")
+
+
+def follow(policy, task, pair, book, seen, *, test_memory):
     # The low-hit controls end two or three steps past the last tick.
     # No staging or unobserved exchange may bridge the two requests.
     first, second = pair
@@ -213,12 +312,14 @@ def follow(policy, task, pair, book, seen):
     count, _, hits, misses, jobs, passes, moves, applied, h2d = counts
     expected = [(a, b, w) for a in ORDER for b in ORDER for w in (16, 64, 128, 256, count)]
     records = []
+    prior = {}
     for line in p.stdout.splitlines():
         tag, *cols = line.split()
         a, b, c, w, h, m, j, y, host, planned, done, bus, waves, split, peak = map(int, cols)
         mode = b * 10 + c
         check(tag == b"replay" and done == planned and peak <= (48 if mode else 16), "paired replay")
         records.append((a, mode, w))
+        prior[a, mode, w] = line
         if a == mode == policy.mode and w == count:
             check(
                 (h, m, j, y, host, planned, done, bus)
@@ -248,13 +349,15 @@ def follow(policy, task, pair, book, seen):
     check(records == expected, "pair spectrum")
     signature = hashlib.sha256(p.stdout).hexdigest()
     check(seen.setdefault(("replay", task), signature) == signature, "changed crossed predictions")
+    if test_memory:
+        retention(policy, task, pair, signature, prior)
     print("settled", task, policy.mode, signature, *counts, volume, flush=True)
 
 
 OTHER = 42
 
 
-def trial(_, ids, overlay, *, mode, task, host, book, seen, repeat=False):
+def trial(_, ids, overlay, *, mode, task, host, book, seen, repeat=False, test_memory=False):
     check(overlay == public.live.packed.ORIGINAL, "row-v1")
     policy = Policy(mode, host)
 
@@ -338,7 +441,7 @@ def trial(_, ids, overlay, *, mode, task, host, book, seen, repeat=False):
 
     packet = public.drive(build.pp_link.CAPACITY, overlay, 16384, request, review, instrument=policy)
     if repeat:
-        follow(policy, task, packet, book, seen)
+        follow(policy, task, packet, book, seen, test_memory=test_memory)
     elif host:
         policy.confirm(task, packet, book)
 
@@ -348,13 +451,13 @@ def main(stage):
     print("policy check", stage, sys.argv[1], work(), flush=True)
     if stage == "verify":
         return
-    check(stage in ("audit", "time", "pair"), "stage")
+    check(stage in ("audit", "time", "pair", "retention"), "stage")
     book = recorded()
     with tempfile.TemporaryDirectory(prefix="strata-tg-live-") as tmp:
         host = None
         seq = [(t, m) for m in ORDER for t in TASKS]
         seq += list(reversed(seq))
-        if stage in ("audit", "pair"):
+        if stage in ("audit", "pair", "retention"):
             program = Path(tmp) / "component"
             args = [
                 IC + "/bin/icpx",
@@ -373,6 +476,9 @@ def main(stage):
             check(OTHER in ORDER[1:], "paired control")
             seq = [(TASKS[0], 0), (TASKS[0], OTHER), (TASKS[1], OTHER), (TASKS[1], 0)]
 
+        if stage == "retention":
+            seq = [(task, 0) for task in TASKS]
+
         def compare(run):
             seen = {}
             for task, mode in seq:
@@ -385,7 +491,8 @@ def main(stage):
                     host=host,
                     book=book,
                     seen=seen,
-                    repeat=stage == "pair",
+                    repeat=stage in ("pair", "retention"),
+                    test_memory=stage == "retention",
                 )
 
         public.live.main(compare)
@@ -403,6 +510,6 @@ if __name__ == "__main__":
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
         signal.signal(signal.SIGALRM, expired)
         stage = os.environ["STRATA_TG_STAGE"]
-        signal.alarm({"verify": 540, "audit": 8000, "time": 15300, "pair": 5400}[stage])
+        signal.alarm({"verify": 540, "audit": 8000, "time": 15300, "pair": 5400, "retention": 3600}[stage])
         main(stage)
         signal.alarm(0)

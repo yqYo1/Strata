@@ -132,7 +132,7 @@ struct Carry {
 };
 
 void simulate(const Trace &d, int weight, int extra, int floor, bool live = false, Carry *state = nullptr,
-              int parent = -1) {
+              int parent = -1, int initial = 700, int settled = 980) {
     const bool retry = parent >= 0;
     require(!retry || state, "uninitialized retry");
     const bool control = live || (!state && !weight && !extra && !floor);
@@ -203,7 +203,7 @@ void simulate(const Trace &d, int weight, int extra, int floor, bool live = fals
                 o.applied += used;
             o.peak = std::max(o.peak, used);
             for (float &x : history)
-                x *= w < 16 ? .7f : .98f;
+                x *= float(w < 16 ? initial : settled) / 1000.f;
         }
         if (w == 16 || w == 64 || w == 128 || w == 256 || w == int(d.steps.size()))
             if (!state || retry)
@@ -219,13 +219,33 @@ void simulate(const Trace &d, int weight, int extra, int floor, bool live = fals
 int main(int argc, char **argv) try {
     // With a two-digit experiment code on stdin the packet contains the
     // live decisions for that policy. Negative one is the shadow collection.
-    const bool pair = argc == 2 && !std::strcmp(argv[1], "pair");
+    const bool retention = argc == 2 && !std::strcmp(argv[1], "retention");
+    const bool pair = retention || (argc == 2 && !std::strcmp(argv[1], "pair"));
     require(argc == 1 || pair || (argc == 2 && !std::strcmp(argv[1], "live")), "launch");
     const int arm = argc == 1 ? -1 : number(0, 42);
     require(arm == -1 || arm == 0 || arm == 20 || arm == 22 || arm == 40 || arm == 42, "arm");
     const Trace d = receive(arm > 0, pair);
     if (pair) {
         const Trace repeat = receive(arm > 0);
+        if (retention) {
+            require(arm == 0, "unchanged live baseline");
+            for (int first : {0, 42}) {
+                Carry warm{};
+                simulate(d, 0, first / 10, first % 10, first == 0, &warm);
+                for (int second : {0, 20, 42}) {
+                    for (int open : {700, 980}) {
+                        for (int steady : {960, 980, 990, 995}) {
+                            std::printf("decay %d %d %d %d\n", first, second, open, steady);
+                            const bool baseline = first == 0 && second == 0 && open == 700 && steady == 980;
+                            Carry copy = warm;
+                            simulate(repeat, 0, second / 10, second % 10, baseline, &copy, first, open,
+                                     steady);
+                        }
+                    }
+                }
+            }
+            return 0;
+        }
         for (int first : {0, 20, 22, 42, 40}) {
             Carry warm{};
             simulate(d, 0, first / 10, first % 10, first == arm, &warm);

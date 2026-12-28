@@ -60774,3 +60774,39 @@ little of this difference. This does not establish causality
 for the observed time differences. 40 then 0 exactly matched
 the base counts on both requests on turn two, which falls
 short of fewer jobs. No promotion.
+
+##### Vary automatic retention on a warm TG turn
+
+Next question is whether the repeated policy improves when it
+uses the previous turn's observations for longer. The original
+request-local low-acceptance policy resets the multiplier to
+0.7 on the first three four-window snapshots. It then uses 0.98.
+The 1M case still moved 3220 and 3376 experts on repeat at 0/0.
+Do not change the worker. Use the same live image and committed
+controller with STRATA_TG_STAGE=retention once per task in order
+summary, Japanese. Replay 0/0 live then require both packet
+hashes and the 125 crossed outcomes from 1d0cfe1abe. New host
+code must match every anchored row. Stop at the first mismatch
+or runtime or driver error. Alarm 3600 s, outer 3720 s.
+
+Cross the warm opening multiplier 0.7 or 0.98 at windows
+4, 8 and 12 with 0.96, 0.98, 0.99 or 0.995 thereafter.
+The steady horizons are about 25, 50, 100 or 200 exchange
+epochs. Do this for warm 0, 20 and 42 after cold 0 and 42.
+Compare to the unchanged settings for each pairing, including
+the opening and steady effects separately and their interaction.
+Do not use these repeated queries to set any manual option.
+First-turn 42 and repeated-turn history would be separate
+treatments in a new measured worker. Neither affects PP.
+Use the repeat only to screen a response to measured prompt
+cache reuse and a settled exchange history. A different
+follow-up suffix still needs coverage.
+
+For another worker require both warm traces after 42 to beat
+0/0 in host bytes plus eight times upload bytes and CPU jobs,
+not increase rounds, and keep the same favorable direction
+after cold 0. Rank by the sum of both weighted warm volumes
+after 42, ties by fewer changed settings then smaller numeric
+parameters. Keep time and byte evidence separate. Preserve
+the earlier failed timing and proposal results. This host
+comparison is the last planned use of the e4d7baa8ac image.
