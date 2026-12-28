@@ -67,9 +67,12 @@ static void compare(sycl::queue &q, int mode, int turn) {
     pools.k_scale = reinterpret_cast<const uint16_t *>(dks.ptr);
     pools.v_scale = reinterpret_cast<const uint16_t *>(dvs.ptr);
     pools.page_table = dt.ptr;
+    Wide wk(q, dk, k.size()), wv(q, dv, v.size());
     auto run = [&](int arm) {
+        pools.k_q = wk.use(arm & 1);
+        pools.v_q = wv.use(arm & 2);
         need(qsa_prompt_attn_esimd(dq.ptr, pools, di.ptr, ds.ptr, cap, shape, result.ptr + guard, batch, &q,
-                                   5 + 8 * arm),
+                                   5 + 32 * arm),
              "paired PV dispatch");
     };
     auto sample = [&](int arm, int repeat, int index) {
@@ -93,7 +96,13 @@ static void compare(sycl::queue &q, int mode, int turn) {
             }
         }
         need(nonzero > words / 2, "degenerate");
-        if (index == -3)
+        if (turn < 0) {
+            if (arm & 1)
+                wk.proof(k);
+            if (arm & 2)
+                wv.proof(v);
+        }
+        if (index == -4)
             ref = out;
         else if (std::memcmp(out.data(), ref.data(), out.size() * sizeof(float)) != 0) {
             size_t first = out.size(), count = 0;
@@ -113,13 +122,13 @@ static void compare(sycl::queue &q, int mode, int turn) {
                     (long long)ns, (unsigned long long)(c1 - c0));
         std::fflush(stdout);
     };
-    for (int arm = 0; arm < 3; ++arm)
-        sample(arm, 1, arm - 3);
+    for (int arm = 0; arm < 4; ++arm)
+        sample(arm, 1, arm - 4);
     if (turn < 0)
         return;
-    constexpr int order[] = {0, 1, 2, 1, 2, 0, 2, 0, 1, 1, 0, 2, 0, 2, 1, 2, 1, 0};
-    for (int i = 0; i < 18; ++i)
-        sample(turn ? 2 - order[i] : order[i], 3, i);
+    constexpr int order[] = {0, 1, 3, 2, 1, 2, 0, 3, 2, 3, 1, 0, 3, 0, 2, 1};
+    for (int i = 0; i < 16; ++i)
+        sample(turn ? order[15 - i] : order[i], 3, i);
 }
 } // namespace row_pp::value_check
 
@@ -130,7 +139,7 @@ int main(int argc, char **argv) try {
     const int turn = name == "check" ? -1 : name == "a" ? 0 : name == "b" ? 1 : 2;
     need(turn < 2, "choice");
     if (turn < 0)
-        for (unsigned mode : {5u, 13u, 21u}) {
+        for (unsigned mode : {5u, 37u, 69u, 101u}) {
             test(false, mode);
             test(true, mode);
         }

@@ -1,4 +1,4 @@
-"""Bit check and clean PP comparison for the V line fetches, including VNNI loads."""
+"""Bit check and clean PP comparison for the the temporary PP expansion of NVFP4 E2M1 lanes."""
 
 import fcntl
 from pathlib import Path
@@ -13,13 +13,14 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import paired_check
 import value_unit
-import value_fetch
+import value_expand
 from dual_unit import BUILD, LOCK, ROOT, check, command, digest, env, validate
 
+WIDE = HERE / "value_expand.inc"
 APPEND = HERE / "value_compare.inc"
 FILES = paired_check.FILES + tuple(
     str(Path(p).resolve().relative_to(ROOT))
-    for p in (paired_check.__file__, __file__, value_unit.__file__, value_fetch.__file__, APPEND)
+    for p in (paired_check.__file__, __file__, value_unit.__file__, value_expand.__file__, WIDE, APPEND)
 )
 
 
@@ -31,9 +32,23 @@ def fixture():
     check(all(original.count(x) == 1 for x in (sig, arg, main)), "paired fixture contract")
     oracle = (
         original.split(main)[0]
-        .replace(sig, "static int test(bool varying, unsigned orient)")
+        .replace(sig, WIDE.read_text() + "\nstatic int test(bool varying, unsigned orient)")
+        .replace(
+            "pools.k_q = dk.ptr;",
+            """Wide wk(queue,dk,k.size()), wv(queue,dv,v.size());
+    pools.k_q=wk.use(orient & 32u);""",
+        )
+        .replace("pools.v_q = dv.ptr;", "pools.v_q=wv.use(orient & 64u);")
+        .replace(
+            "    constexpr double values[]",
+            """    if(orient&32u) wk.proof(k);
+    if(orient&64u) wv.proof(v);
+    constexpr double values[]""",
+        )
         .replace(arg, " n, &queue, orient)")
     )
+    for x in ("Wide wk(", "pools.k_q=wk.use(", "pools.v_q=wv.use(", "wk.proof(k);", "wv.proof(v);"):
+        check(oracle.count(x) == 1, "expanded oracle")
     return oracle + APPEND.read_text()
 
 
@@ -93,26 +108,26 @@ def checked_process(tmp, exe, name):
     check(len(records) == len(re.findall(r"^PV [0-9]", report, re.M)), "invalid sample row")
     if name == "check":
         check(
-            trace.count("urEnqueueKernelLaunch") >= 10
+            trace.count("urEnqueueKernelLaunch") >= 40
             and "urEnqueueUSMMemcpy" in trace
-            and re.findall(r"^legacy paired 32768 guards 64 varying (\d)", report, re.M) == list("010101")
-            and [t[:4] for t in records] == [(mode, i - 3, i, 1) for mode in (2, 0, 1) for i in range(3)],
+            and re.findall(r"^legacy paired 32768 guards 64 varying (\d)", report, re.M) == list("01010101")
+            and [t[:4] for t in records] == [(mode, i - 4, i, 1) for mode in (2, 0, 1) for i in range(4)],
             "checked dispatch",
         )
         return {}
     (cost,) = re.findall(r"^PV overhead (\d+)$", report, re.M)
     arm = int(name == "b")
-    ids = [-3, -2, -1, *range(18)]
-    launches = "012120201102021210"
+    ids = [-4, -3, -2, -1, *range(16)]
+    launches = "0132120323103021"
     if arm:
-        launches = launches.translate(str.maketrans("012", "210"))
+        launches = launches[::-1]
     check(
         "urEnqueueKernelLaunch" not in trace
         and [t[:4] for t in records]
         == [
             (shape, i, j, 1 if i < 0 else 3)
             for shape in (arm, 1 - arm)
-            for i, j in zip(ids, [0, 1, 2] + list(map(int, launches)), strict=True)
+            for i, j in zip(ids, [0, 1, 2, 3] + list(map(int, launches)), strict=True)
         ],
         "timing dispatch",
     )
@@ -130,7 +145,7 @@ def checked_process(tmp, exe, name):
             ),
             "timer",
         )
-        by_arm = [[t[6] for t in data if t[2] == j] for j in range(3)]
+        by_arm = [[t[6] for t in data if t[2] == j] for j in range(4)]
         measured[shape] = [statistics.median(s) / 3e6 for s in by_arm]
     return measured
 
@@ -140,11 +155,11 @@ def compare():
     proof = paired_check.inputs()
     flags, link, original = proof
     dev = env()
-    with tempfile.TemporaryDirectory(prefix="strata-row-value-fetch-") as tmp:
+    with tempfile.TemporaryDirectory(prefix="strata-row-wide-cells-") as tmp:
         root = Path(tmp)
         qsa = root / value_unit.PRODUCT_UNIT.name
         src = root / "compare.cpp"
-        qsa.write_text(value_fetch.render())
+        qsa.write_text(value_expand.render())
         src.write_text(fixture())
         inputs = (qsa, src)
         kernel, obj = objects = tuple(f.with_suffix(".o") for f in inputs)
@@ -155,7 +170,7 @@ def compare():
             check(
                 paired_check.inputs() == proof
                 and digest(paired_check.QSA) == original
-                and qsa.read_text() == value_fetch.render()
+                and qsa.read_text() == value_expand.render()
                 and src.read_text() == fixture(),
                 "PP inputs",
             )
@@ -195,7 +210,7 @@ def compare():
             check(identity() == products, "PP component after")
     print("PV medians", results[1:], flush=True)
     for mode in (0, 1):
-        for base, trial in ((0, 1), (0, 2), (1, 2)):
+        for base, trial in ((0, 1), (0, 2), (1, 3), (2, 3), (0, 3)):
             ratios = [r[mode][trial] / r[mode][base] for r in results[1:]]
             print(
                 "PV faster",

@@ -61459,3 +61459,135 @@ Allow multi-digit sample indices. Still require the exact full
 sequence, no omitted, repeated or extra records. Rebuild from
 the new commit and restart the same plan from the UR check.
 Keep this failed process outside the new comparison.
+
+##### PP V load and transform component results
+
+Measured revision 58b41de245ff67d476d7ca3fb7c3a435b7382dc6. Generated
+inputs, objects and transient program in order, bytes and SHA256.
+
+    qsa_prompt_attn_esimd.dp.cpp 51367 9c75af571421c03811c365235e137c495064db1bb9880c71fd0601aa6c6565de
+    compare.cpp 14118 9e7610a8e7fa4846412d90250de3adedc0f1e60a15cf8f36516a1b99d4a18605
+    qsa_prompt_attn_esimd.dp.o 840880 17b3a4fd4640335892d26c4a9db054b3a25d607f0de769d97188596fd70290e2
+    compare.o 69376 039e432afecd16d8f5824e62050f0189690b97c4e0195096edcfb0f69c1fbaf5
+    pv 5496592 de2d042df2b54dc50a683ff89335fa55787e599170408c763e45eeaee401f0a6
+
+The validated process reported the following two oracle rows
+for every variant. Last line is trace bytes and launch records.
+
+    legacy paired 32768 guards 64 varying 0 mean 2.49954962e-08 at 31 predicted 0 LV2 2.49954962e-08
+    legacy paired 32768 guards 64 varying 1 mean 4.64916229e-05 at 4 predicted 4.6500093e-05 LV2 1.1779761e-07
+    170518 30
+
+Traced stress, causal and selected launches. Shape, index,
+arm, repeat, size, nonzero outputs, wall and process CPU ns.
+
+    2 -3 0 1 151552 134256 1658931 1650624
+    2 -2 1 1 151552 134256 1659923 1654481
+    2 -1 2 1 151552 134256 1548823 1544875
+    0 -3 0 1 8388608 8388008 14067192 14056925
+    0 -2 1 1 8388608 8388008 14560960 14555953
+    0 -1 2 1 8388608 8388008 11213383 11208278
+    1 -3 0 1 8388608 8388608 24744867 24350271
+    1 -2 1 1 8388608 8388608 28262574 28257289
+    1 -1 2 1 8388608 8388608 21928058 21723143
+
+Process, timer cost ns, median ms per call for arms 0 to 2
+in numerical order, causal then selected. Process order abba.
+
+    1 4128 11.00184 14.06777 11.00292 23.40426 27.87291 21.84059
+    2 3636 10.92435 14.06037 11.03490 23.37827 27.92716 21.85596
+    3 3667 10.99259 14.08861 11.06235 23.46436 27.77189 21.80626
+    4 3877 10.95556 14.06578 11.00376 23.50891 27.90799 21.86245
+
+Shape (0 causal, 1 selected), from and to, wins of four,
+median paired time ratio and original decision.
+
+    0 0 1 0 1.28277 hold
+    0 0 2 0 1.00537 hold
+    0 1 2 4 0.78356 pass
+    1 0 1 0 1.18903 hold
+    1 0 2 4 0.93158 pass
+    1 1 2 4 0.78348 pass
+
+Individual times in the declared within-shape order. Process,
+shape, then paired wall/process CPU ns. First three pairs are
+single warm calls in arm order. Each later pair covers three
+calls with the final queue wait.
+
+    1 0 14841372 12893408 14912856 14903607 11988866 11980571 33065207 32491212 41611987 41492219 32984015 32854725 42465142 42377763 32901580 32893509 33013651 32884139 33428752 33387608 33178160 33170779 42257372 42246937 42149258 42134725 32997401 32985920 32882855 32874202 32727131 32717958 33219448 33211566 41876094 41861853 33033508 33012341 42360195 42352296 32920015 32901020
+    1 1 23650145 23645075 27618962 27613679 21905733 21901647 69801783 69788029 83310959 83299158 65211297 65202968 82463064 82455210 65183744 65176348 70031685 70022130 65534564 65482343 70393867 70385733 84129599 84121454 83599040 83591298 71129431 71120856 65680980 65667320 70009013 70001120 65508967 65492511 83638445 83622023 65665451 65643584 84082801 84051302 70549159 70533802
+    2 0 12332725 12275466 14233272 14229129 11006410 10996559 33158642 33151524 41921430 41910626 32687445 32680236 42090899 42081235 33049607 33042067 33185071 33166158 32682246 32670970 33070666 33052206 42286307 42274189 42436659 42378576 32965519 32919657 32773247 32763784 33011004 33001391 32945791 32929857 42271339 42261644 32772846 32763955 42010167 41271051 33138734 33130533
+    2 1 26565015 24280862 28927761 28919313 23243265 23176974 65896512 65578543 83858890 83850345 69214625 69206897 83964919 82302563 70433188 70421209 65834475 65758352 70370300 70356728 65619812 65611425 82222260 82214056 83854843 83832821 65415076 65329105 70518689 70510959 65515946 65491820 69641309 69632616 83000355 82990697 69899344 69889559 83708107 83669494 65273991 65266707
+    3 0 11209846 11205542 14130051 14124462 11147979 11144217 32870168 32862079 41828085 41748552 32983320 32973379 42198492 42124567 32796789 32780275 33346123 33334819 33001875 32993846 33028005 33002523 42368863 42361323 42297769 42160625 33127262 33119251 32733150 32724821 33246826 33122309 33119066 31728777 42430248 42414913 32972249 32958300 42233879 42146170 33363616 33257062
+    3 1 26468580 25902272 29072020 29044381 22711891 22703345 65426223 65405368 83026264 82870340 70312018 70303209 83211092 83034148 70364908 70211835 65859048 65747180 70443025 70356287 65161936 65137434 83786204 83771647 83037776 82590817 65411356 64940964 70421244 70377889 65612544 65515915 70218091 70028483 83420257 83182528 70435640 70125712 84024383 83572512 65006835 64991408
+    4 0 12694001 12198448 14772173 14704170 11814636 11796474 32828064 32790694 42412042 42130940 33094767 33038559 42789092 42756976 33100027 33090688 32787428 32772881 32998765 32983467 33070852 32977415 42142575 42121151 42252111 42207041 32724029 32597171 32995359 32964551 32908646 32865476 32955044 32813418 41843702 41743300 33023783 33008795 42133217 42125729 32905290 32743757
+    4 1 25417728 25166105 28051285 28037646 21797203 21792692 70150328 70081391 83105800 83091077 66086419 65878927 85005937 84652803 65373618 65168925 70990299 70763866 65323613 64972413 70587531 70503013 83954178 83940054 83595973 83572121 70966865 70848082 65483504 65235087 69206702 69062192 65737533 65628996 83475266 83446625 65691216 65673191 83851965 83827000 70465911 70457768
+
+Only arm 2 on the selected shape beat the original across
+processes (6.84% reduction). The same change lost 0.54% on
+the causal shape, including a narrow 0.00108 ms loss in a1.
+Grouping without the transform lost on both. The transform
+itself is consistently useful relative to arm 1. Collect a
+separate proof of selection by PP position before any worker
+test. No change to causal reads or TG. Logical savings at
+32K would be about 150 times 1.6 ms if all later chunks
+behave like the synthetic selection. This estimate excludes
+chunk and placement effects. No claim on the speed of a model.
+Four timed processes reported no UR layer. All output checks
+passed. The compiler issued the existing mixed-target link
+warnings. There was no device fault. No comparison product
+remains. Retain the fetch generator for interaction with the
+independent per-side expansion check on the full sparse shape.
+
+#### FP4 data as temporary signed bytes at PP attention
+
+Use the same Unbound four-cell page addressing and separate scale
+arrays as the 8-head probability packing. Every E2M1 code doubles
+to a signed integer in [-12,12], including both zeros mapping to
+zero. These are the existing DPAS operands. Keep the original
+NVFP4 scales, dot-product order and conversion math. No change to
+KV format, target selection, checkpoint, persistent memory or TG.
+No attempt to recover the sign of a zero from its integer code.
+The two old 524288-word differences and the changed generations
+remain ineligible for a speed decision.
+
+This isolates a potentially large cost at 32K where selection
+averages about 2K per query. Even a full rewrite per 2048 queries
+would expand only 8 MiB each of K and V into 16 MiB each of scratch
+for the 32K fixture. Each expanded side adds 24 MiB of logical
+traffic to prepare. Counting all selections, each then needs up
+to about 2 GiB of logical data reads per call instead of 1 GiB.
+The scale traffic is unchanged. Compare that against eliminating
+repeated unpack, register remapping and, for V, supplying DPAS
+order through a 16x4 byte 2D transform on contiguous quads.
+The cache working set may also exceed device cache. These are
+source-level counts. No physical bandwidth or speed claim.
+A future worker would need real stage room or a local fallback
+at depth. Do not allocate a 1M mirror or take TG cache capacity.
+
+Start from the checked 94ce10c02b37 PV component on the capacity
+link path, independently of the fetch-only experiment. Use the
+same three fixtures plus the two analytical constant-key cases.
+Test K alone (1), V alone (2), both (3), and neither (0).
+All allocation room is the same. Each selected side converts its
+entire physical buffer each call on the same in-order stream.
+The timer includes preparation, kernel submission and drain.
+Use 32 trailing sentinel bytes and a scalar table for the
+conversion as well as output guards, exact full array comparison
+to 0 and the existing analytical gates. Require all 256 input
+byte combinations on the large pools.
+
+Run value_compare.py on the exact revision with 4080 s outer
+timeout. First check with UR tracing and validation then a,b,b,a
+clean component processes, causal then sparse in a and the reverse
+in b. Warm all arms in numeric order. Take four timed samples of
+three calls per arm and shape in order 0132 1203 2310 3021 in a
+and reverse in b. Preserve process CPU and wall times, check every
+returned word on every sample and require the prior 10 ms and
+1000x overhead gates. For each shape assess 1/0,2/0,3/1,3/2,3/0
+separately. Require paired median ratio below 1 and lower times
+in at least three of four processes on both shapes to advance
+a change. Split results need shape-specific evidence. Stop on
+identity, runtime, journal, coverage or numerical failure.
+Close transient products after the check. This is a standalone
+consumer, no inference path selection or speed qualification.
