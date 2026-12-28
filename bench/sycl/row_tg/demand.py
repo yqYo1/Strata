@@ -34,7 +34,7 @@ def verify(work):
     git(ROOT, "merge-base", "--is-ancestor", BASE, sys.argv[1])
 
 
-def pack(data, profile, row, *, extended=False, carry=None):
+def pack(data, profile, row, *, extended=False, carry=None, retain=False):
     def nums(pattern):
         return public.live.numbers(data, pattern)
 
@@ -69,7 +69,7 @@ def pack(data, profile, row, *, extended=False, carry=None):
     check(
         nums(rb"^ROWDECAY (\d+) (\d+)\.(\d+)$")
         == [
-            (i, 0, 980000 if i >= 16 and not high else 700000)
+            (i, 0, 980000 if (retain or i >= 16) and not high else 700000)
             for i, _, _, high, _, _, limit, _ in steps
             if limit
         ],

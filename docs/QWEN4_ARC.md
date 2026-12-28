@@ -60935,3 +60935,46 @@ Changing a past placement can affect the next turn even when the
 current policy is the same. Separate that history effect from
 the opening multiplier with all four arms. Do not infer behavior
 on a partial prefix from a nearly identical repeat.
+
+##### Validate both halves of a TG handoff
+
+0f674e59b21b9d4764201a46ce7e930e6c271114 generated and linked the single controller TU.
+Inspected the source delta against the public generator. Only
+the grouped selection and server TG controls, diagnostics and
+decay changed. Hold the three products in /tmp/strata-tg-ramp-gen-lvcr3ffp.
+Tuple order is name, size and SHA256.
+
+    generate.cpp 1032645 97a3cdfee1b7129db722a97118ce901551c84186ec782f4fe4e68e17f39abb2e
+    generate.o 2416416 8e8ee4a2d403eaf8d51048ec2fc7fd149b4897c72106eea84c4a18a85b720e60
+    strata 167966736 2a866f6d2192b36ee5323a755b1cd4597e0425807f7d8e996ad15db320b86fe9
+
+Run `ramp_live.py` audit via the existing locked public 1M
+runner using STRATA_TG_LIVE for the linked directory,
+STRATA_ROW_CAPACITY for the parent and STRATA_TG_STAGE=audit.
+Pin the controllers and the C++ pair replay with this record.
+Validate the image, source chain including the exact renderer,
+client, environment and replay at the entry and exit. Reuse the
+old no-argument shadow interface. Replace the large retention
+sweep with one exact ordered two-packet replay per pair.
+Inputs are the original Unbound ordered row-v1 from the capacity
+comparison, unchanged PP W16384, T_c 2048, GDN2, QSA5, BCS2,
+host KV NVFP4, 2018 slots, DFlash2 automatic, confidence 0.4,
+capacity output budgets 262144 and 131072, cache 2, 32769 ID
+summary then Japanese. Use one new process per task and mode.
+Run 0,1,3,2 then the reverse order on Japanese, once each,
+with one repeat in the same worker. No other client. No adopted
+settings or inference quality claim.
+
+Require the original service checks, exact tokens and acceptance
+counts, PP plans, reused 0 then 32765 and read 32769 then 4,
+unchanged logical route hashes (including PP suffix), all 40
+layers per window, exact policy selection, batch sizes, opening
+and settled multipliers, owner and upload audit, ordered live
+swaps and carry across both requests. Compare initial predictions
+from e4d7baa8ac at 16,64,128,256 and full and the second request
+to a14e04aad5 projections at 16,64 and full. Reject extra groups,
+incomplete logs, device or process errors, any mismatch or
+missing observation. Report raw per-request clocks and process
+counters as diagnostics. Proceed to separately pinned clean
+timing only on complete coverage. Audit failure keeps the image
+only to localize the failure and revalidate under a new plan.

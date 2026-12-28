@@ -206,8 +206,7 @@ void simulate(const Trace &d, int weight, int extra, int floor, bool live = fals
                 x *= float(w < 16 ? initial : settled) / 1000.f;
         }
         if (w == 16 || w == 64 || w == 128 || w == 256 || w == int(d.steps.size()))
-            if (!state || retry)
-                o.emit(retry ? parent : weight, extra, floor, w);
+            o.emit(retry ? parent : weight, extra, floor, w);
     }
     if (state) {
         require(!d.steps.back().limit && o.moved == o.applied, "pending swap");
@@ -217,49 +216,18 @@ void simulate(const Trace &d, int weight, int extra, int floor, bool live = fals
 } // namespace
 
 int main(int argc, char **argv) try {
-    // With a two-digit experiment code on stdin the packet contains the
-    // live decisions for that policy. Negative one is the shadow collection.
-    const bool retention = argc == 2 && !std::strcmp(argv[1], "retention");
-    const bool pair = retention || (argc == 2 && !std::strcmp(argv[1], "pair"));
-    require(argc == 1 || pair || (argc == 2 && !std::strcmp(argv[1], "live")), "launch");
-    const int arm = argc == 1 ? -1 : number(0, 42);
-    require(arm == -1 || arm == 0 || arm == 20 || arm == 22 || arm == 40 || arm == 42, "arm");
-    const Trace d = receive(arm > 0, pair);
-    if (pair) {
-        const Trace repeat = receive(arm > 0);
-        if (retention) {
-            require(arm == 0, "unchanged live baseline");
-            for (int first : {0, 42}) {
-                Carry warm{};
-                simulate(d, 0, first / 10, first % 10, first == 0, &warm);
-                for (int second : {0, 20, 42}) {
-                    for (int open : {700, 980}) {
-                        for (int steady : {960, 980, 990, 995}) {
-                            std::printf("decay %d %d %d %d\n", first, second, open, steady);
-                            const bool baseline = first == 0 && second == 0 && open == 700 && steady == 980;
-                            Carry copy = warm;
-                            simulate(repeat, 0, second / 10, second % 10, baseline, &copy, first, open,
-                                     steady);
-                        }
-                    }
-                }
-            }
-            return 0;
-        }
-        for (int first : {0, 20, 22, 42, 40}) {
-            Carry warm{};
-            simulate(d, 0, first / 10, first % 10, first == arm, &warm);
-            for (int second : {0, 20, 22, 42, 40}) {
-                Carry copy = warm;
-                simulate(repeat, 0, second / 10, second % 10, first == arm && second == arm, &copy, first);
-            }
-        }
+    require(argc == 1 || (argc == 2 && !std::strcmp(argv[1], "handoff")), "launch");
+    if (argc == 2) {
+        const int mode = number(0, 3);
+        const int first = (mode & 1) ? 42 : 0;
+        const Trace d = receive(first != 0, true);
+        const Trace repeat = receive(false);
+        Carry warm{};
+        simulate(d, 0, first / 10, first % 10, true, &warm);
+        simulate(repeat, 0, 0, 0, true, &warm, first, (mode & 2) ? 980 : 700);
         return 0;
     }
-    if (arm >= 0) {
-        simulate(d, 0, arm / 10, arm % 10, true);
-        return 0;
-    }
+    const Trace d = receive(false);
     for (int weight : {0, 1})
         for (int extra : {0, 2, 3, 4})
             for (int floor : {0, 1, 2})
