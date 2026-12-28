@@ -62144,3 +62144,65 @@ and the completed prefix of the native marks if the client
 stream fails. Do not loosen the rejection or infer full PP
 coverage from a partial log. Client change only. Keep the
 same worker as the direct comparison until that check ends.
+
+955c5ea76820479b8a3ebb3eef6c992e6b3c13cf stopped at the first
+changed numerical observation, December 28 11:59 UTC. Worker 1
+with mode 2 completed four matching requests as above. The fifth
+read the same 32769 from zero reuse, all 160 dispatches packed
+and 13440 records present, no kernel journal fault. Output 1794
+tokens including the same 60-token thought, answer 6d0653f46ec8,
+1011/1607 accepted. All route device/host pairs still agreed,
+but the route digest changed from aa6bd4abf704 to f0d7304f3db9.
+72 host and 1449 device records changed. First window unchanged.
+
+The first changed device observation in the second window is
+layer 30 at 28672, conv f42f2d8a08603b22 to 369a17eec7caa8b5.
+That chunk's post-recurrence state, output projection, both
+FFN inputs, router, routing and shared output still match.
+Only the eight post-MoE records at 16384 through 30720 also
+differ at layer 30. All 160 device records per layer at 31
+through 39 then differ, beginning with the next residual.
+First host change at 31/16384, IDs 79a5ba6ca37fad92 to
+c805011503af7cf2 and weights 365ade0e5343364d to c87eea97e31d8942.
+The last six GDN signatures are 954d a411 91ea 70a7 1189 37a8.
+Check the inputs and temporary storage of the routed experts.
+The isolated conv observation also needs explanation. No
+claim of a specific transfer bug or equivalence with the
+earlier SSE stop. No speed evidence. Matched the five products,
+pinned revisions and regenerated inputs again after the last
+use and retired the 173039483-byte observer generation.
+
+##### Separate PP expert weight visibility from grouping and arithmetic
+
+Use slab_build.py with the same 4800 s G25 setup as bytes_build.
+Link a private sweep.cpp and the marked PP caller together,
+no public header or TG changes. Link the existing dual QSA
+with its original packed dispatch. Require choice and audit
+zero in this executable. The opaque Sweep owns the observation
+storage and all observations follow the original in-order
+compute queue. Use the same full summary, sentinels, process
+and GDN checks as 955c5ea768. Run STRATA_ROW_SLAB and
+STRATA_ROW_EDGE both 2,2,1,1 in fresh workers, 12 full cold
+reads each. Keep automatic exchange and BCS2. The first
+deviation ends the run after observing the completed pass.
+Protocol, controller or device failure also ends it. Reconcile
+the actual checks on terminal responses. No speed evidence.
+
+Both modes fingerprint all 10240 real resident and streamed
+expert records before use and after the last reader, in
+64 KiB pieces including all tails. Compute a CPU reference
+from the pinned host arena once after the first GPU sweep in
+each single-model process. Compare every piece to it. On
+difference check the specific page against the live host and
+original file separately. Record its location relative to a
+2 MiB boundary, whether transferred, and each digest. A
+match does not rule out temporary changes or collisions.
+Mode 2 also fingerprints all initialized fields of the packed
+A8 input, the sorted device token, weight and link arrays and
+every compact projection result before accumulation. Check
+group membership counts, shapes, row coverage and repeated
+digests. Retain the first failing stage, group and coverage.
+The probes themselves read memory and can change overlap.
+A subsequent unobserved qualification is mandatory for any
+remedy. This private worker is only for this diagnosis and
+a direct transfer scheduling comparison if still needed.

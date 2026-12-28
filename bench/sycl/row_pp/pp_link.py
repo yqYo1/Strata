@@ -28,7 +28,6 @@ def inputs():
 
 
 def relink(render, prefix, *, sweep_header=None, prefill_view=None):
-    check(not (sweep_header and prefill_view), "one paired producer at most")
     inputs()
     source = render()
     lines = subprocess.check_output(
@@ -70,6 +69,7 @@ def relink(render, prefix, *, sweep_header=None, prefill_view=None):
     if prefill_view:
         pp_src = work / PREFILL.name
         pp_obj = work / (PREFILL.stem + ".o")
+        check(pp_src != src and pp_obj != obj, "distinct PP units")
         pp_src.write_text(prefill_view())
         (pp_flags,) = [shlex.split(s) for s in lines if s.endswith(" -c " + str(PREFILL))]
     link[link.index("-o") + 1] = work / "strata"
