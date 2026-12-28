@@ -60034,3 +60034,117 @@ if the predeclared materiality or adoption condition warrants it.
 These intervals include observers and cannot pass a speed gate.
 Use them to locate the cold generation cost and test whether
 the discrepancy is also seen on an unpaired request.
+
+##### Japanese startup and TG service comparison
+
+837dc04ddd842bc5af6df990f0687655a1abfb8e on fd83d23781e2. Exit 0.
+All eight independent servers and 16 requests met the diagnostic
+accounting and identity checks. Every cold turn processed 32769
+tokens, including three final verified PP rows, 160 PP attention
+calls and two loans. Every same-process second turn reused
+32765, read four and had no PP attention dispatch. All generated
+2246 with 1224 of 2002 accepted in 1023 windows and no unreturned
+engine token. Original thought and answer fingerprints. Same
+occupancy, no PCIe expert loads, no device errors. Decodes only
+use normal execution, not the paired comparison.
+
+Policy d = orientation bit 1, pre-READY capture bit 2, zero for
+neither. i=0 initial, i=1 repeat. P,D wall and pCPU,dCPU process
+ms, pNV,dNV involuntary switches, other estimated logical cores
+across request, first and end client seconds. Remaining fields
+are ms/window for verification, GPU-reach wait, host service,
+CPU work within host, tagged PLE, commit/emit and draft. CPU
+experts, entries and VRAM hits per layer-window come last.
+Do not sum nested clocks.
+
+    d i P D pCPU dCPU pNV dNV other first end verify wait host CPU PLE commit draft misses entries hits
+    0 0 19705.6 42762 19701.02 252466.91 801567 29775 2.105 19.796 62.513 35.35 20.31 12.59 12.39 0.04 0.64 5.42 4.79 5.86 17.79
+    0 1 373.2 39086 669.15 231514.34 2970 28019 2.014 0.443 39.477 32.01 19.79 9.93 9.71 0.04 0.65 5.16 3.76 4.54 19.11
+    1 0 18281.2 42976.6 18276.84 253039.23 818101 31050 2.192 18.368 61.304 35.52 20.36 12.69 12.49 0.04 0.65 5.40 4.79 5.86 17.79
+    1 1 216.1 39336.4 443.79 232692.58 2950 27920 2.098 0.268 39.569 32.12 19.91 9.92 9.73 0.04 0.63 5.38 3.76 4.54 19.11
+    3 0 18512.4 42445.7 18552.07 250771.74 825308 30538 2.200 18.591 61.006 34.95 20.10 12.48 12.28 0.04 0.72 5.35 4.79 5.86 17.79
+    3 1 213.5 39210.5 440.77 232425.94 2957 28398 2.014 0.265 39.440 32.06 19.83 9.89 9.70 0.04 0.65 5.30 3.76 4.54 19.11
+    2 0 19633.2 42089.9 19677.84 249225.04 809955 29416 2.097 19.709 61.770 34.69 19.93 12.44 12.25 0.04 0.64 5.46 4.79 5.86 17.79
+    2 1 216.3 43795.9 436.14 256717.59 2878 32743 2.496 0.271 44.028 35.74 22.25 11.02 10.80 0.04 0.76 5.76 3.76 4.54 19.11
+    2 0 19796.9 42552.4 19834.58 251981.03 809465 29986 2.034 19.911 62.434 35.16 20.33 12.52 12.32 0.04 0.66 5.36 4.79 5.86 17.79
+    2 1 221.2 39979.9 447.39 237021.21 2983 28550 2.010 0.274 40.218 32.66 20.37 9.98 9.78 0.04 0.65 5.43 3.76 4.54 19.11
+    3 0 18576.7 42702.2 18644.93 252866.68 780865 29670 2.245 18.657 61.330 35.35 20.39 12.64 12.44 0.04 0.68 5.31 4.79 5.86 17.79
+    3 1 319.8 39410.6 634.83 233302.66 2950 27958 1.990 0.385 39.748 32.15 19.87 9.95 9.77 0.04 0.67 5.31 3.76 4.54 19.11
+    1 0 18303.5 42172.4 18319.32 250031.11 806674 28909 2.006 18.397 60.524 34.82 20.08 12.29 12.10 0.04 0.66 5.37 4.79 5.86 17.79
+    1 1 260 39342.6 551.46 233266.74 2997 28260 1.974 0.318 39.621 32.08 19.90 9.84 9.65 0.04 0.67 5.36 3.76 4.54 19.11
+    0 0 19722.1 42143.4 19708.35 249612.91 813911 28161 1.961 19.820 61.910 34.86 20.12 12.31 12.11 0.04 0.62 5.35 4.79 5.86 17.79
+    0 1 359.9 39978.1 662.79 236627.33 2918 27782 2.067 0.428 40.357 32.66 20.29 10.03 9.83 0.04 0.62 5.33 3.76 4.54 19.11
+
+Capture sequence includes commit as 0. Milliseconds from final
+configuration to admission, elapsed around startup preparation,
+wall and process CPU summed over captures, then just the cold TG
+captures. A row with deferred preparation captures width three
+and commit outside the isolated TG subtotal. All other
+verifier widths were seen exactly once. No second-turn capture.
+
+    d order admission prep allWall allCPU tgWall tgCPU
+    0 301647528 16036.925 0.000 143.106 548.890 123.864 532.944
+    1 301647528 17013.145 0.000 145.644 533.994 125.386 518.547
+    3 123456780 18019.358 149.798 150.557 117.539 0.000 0.000
+    2 123456780 17012.676 206.578 207.619 145.137 0.000 0.000
+    2 123456780 17012.825 253.275 254.010 175.705 0.000 0.000
+    3 123456780 17015.026 155.461 156.216 116.539 0.000 0.000
+    1 301647528 18012.682 0.000 121.318 513.667 103.163 500.054
+    0 301647528 16021.778 0.000 163.124 549.436 144.932 534.515
+
+Means per policy and cold minus retry TG. The last six columns
+partition that difference in ms using rounded per-window fields.
+Other verification includes measured capture. Outer is the remainder
+after verification, commit/emit and draft. TTFT is the median in s.
+Percent is cold TG capture divided by a positive cold/retry gap.
+
+    d P first cold retry gap capture % wait host otherV commit draft outer
+    0 19713.85 19.808 42452.70 39532.05 2920.65 134.398 4.60 179.025 2526.810 127.875 -5.115 143.220 -51.165
+    1 18292.35 18.382 42574.50 39339.50 3235.00 114.275 3.53 322.245 2670.030 148.335 5.115 15.345 73.930
+    2 19715.05 19.810 42321.15 41887.90 433.25 0.000 0.00 -1207.140 2025.540 -76.725 -56.265 -189.255 -62.905
+    3 18544.55 18.624 42573.95 39310.55 3263.40 0.000 0.00 404.085 2700.720 10.230 40.920 25.575 81.870
+
+Matched differences in ms, second minus first policy, repetitions
+in order per policy. Includes the slow fourth worker retry.
+
+    pair coldP coldD retryP retryD
+    0-1 -1424.4/-1418.6 214.6/29.0 -157.1/-99.9 250.4/-635.5
+    2-3 -1120.8/-1220.2 355.8/149.8 -2.8/98.6 -4585.4/-569.3
+    0-2 -72.4/74.8 -672.1/409.0 -156.9/-138.7 4709.9/1.8
+    1-3 231.2/273.2 -530.9/529.8 -2.6/59.8 -125.9/68.0
+    0-3 -1193.2/-1145.4 -316.3/558.8 -159.7/-40.1 124.5/-567.5
+
+Pre-READY vs deferred in the two PP arms. Last five digits require
+both cold TG wins, aggregate cold win after adding preparation,
+no increase on repeat TG, cold PP and median TTFT respectively.
+
+    PP coldD retryD checks
+    0 -672.1/409 4709.9/1.8 00000
+    1 -530.9/529.8 -125.9/68 00100
+
+**Decision.** On-demand TG graph preparation explains only 4.60
+and 3.53 percent of the positive gap by this clock. In contrast
+per-layer host service accounts for approximately 2.53 and 2.67 s.
+CPU jobs drop from 4.79 to 3.76 per layer-window. These are
+different cache histories. This comparison does not establish
+the gain of any alternative replacement policy. Early preparation
+did not repeat the cold benefit in either layout and failed both
+startup-inclusive comparisons. Policy 2 includes a retry with
+43.796 s TG and estimated 2.50 other logical cores, versus 39.980 s
+and 2.01. Both host and wait increased. The outside load measure
+does not identify a cause. No exclusions. Neither summary trigger
+met. Leave graph preparation unchanged.
+
+Orientation saved 1.12 to 1.42 s of cold PP in all four matched
+comparisons but cold TG increased by 29 to 356 ms. The timing
+observer and existing PP discrepancies prevent a clean speed
+claim. No new terminal session or qualification for this image.
+Keep the implementation isolated. Test the startup cost of
+resident expert learning via subsequent offline replay. For
+the two unexplained first-value differences, compare pageable
+32 MiB copies against independent device evidence before another
+model eligibility decision. The rare generation change remains
+open separately. Keep the paired observables for those checks.
+The seven comparison products of fd83d23781e2 have no further
+execution consumer. Review the exact 2069eebed1 sources and
+recipe, launch records, references and products before retirement.
