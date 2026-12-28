@@ -1,4 +1,4 @@
-"""Paired native HTTP replay with V expansion as the only changed operation."""
+"""Compare independent K, V and P transformations on renewed and reused native prompts."""
 
 import fcntl
 import os
@@ -239,9 +239,13 @@ def trial(_, ids, overlay, *, mode, task, seen, blocks):
 
 def main():
     Stage(0).verify()
-    # Adjacent process pairs, with each text tried in both orders twice.
-    seq = [(task, m) for task in ("summary", "ja", "ja", "summary") for m in (0, 2, 2, 0)]
-    check(len(seq) == 16 and len(set(seq)) == 4, "paired workers")
+    tasks = ("summary", "ja")
+    seq = [
+        (task, m) for i, m in enumerate(ORDER) for task in (tasks if i % 2 == 0 else tuple(reversed(tasks)))
+    ]
+    check(len(seq) == len(set(seq)) == 16, "factorial coverage in each order")
+    seq += list(reversed(seq))
+    check(len(seq) == 32 and len(set(seq)) == 16, "all paired workers")
 
     def compare(run):
         seen = {}
@@ -252,7 +256,7 @@ def main():
             started = time.monotonic()
             run(public.live.packed.ORIGINAL, test=trial, task=task, mode=m, seen=seen, blocks=blocks)
             print("complete", j, task, m, time.monotonic() - started, flush=True)
-        check(len(seen) == 4 and len(blocks.witness) == 4 and blocks.count == 64, "service evidence")
+        check(len(seen) == 4 and len(blocks.witness) == 4 and blocks.count == 128, "service evidence")
 
     public.live.main(compare)
     Stage(0).verify()
@@ -262,12 +266,12 @@ def main():
 if __name__ == "__main__":
 
     def expire(*_):
-        raise TimeoutError("PP value pair")
+        raise TimeoutError("PP factorial")
 
     os.umask(0o077)
     with LOCK.open("r") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
         signal.signal(signal.SIGALRM, expire)
-        signal.alarm(12600)
+        signal.alarm(24000)
         main()
         signal.alarm(0)

@@ -62386,3 +62386,101 @@ gates, order, clocks, limits and stops. A failure on the
 correct image is independent evidence. Keep this build
 only for those comparisons and a bounded follow-up on
 observed differences.
+
+#### Expanded V in the ordinary 1M Unbound service
+
+Rebuild `83afd0789851974e162da1c23b4804d05cfb4f62`, checks and
+measurements `67ac58f916613a628b63cc427ed82986271ae86b`. Five
+sizes and hashes in bytes_proof.py. The two generated sources
+match 919d143ff0, the objects and d5d1964862ba executable
+have their own identities. All five checked processes passed.
+Short logit digest 542df38aac2f, 20 short and 160 long
+attention calls including tails. Each of seven options matched
+the packed control on all 167772160 and 1342013440 FP32 words
+respectively. Long 7 with validation and plain 0, 7, 3 again
+matched on 2040 routing records, 50 windows, all 128 target
+IDs, 30 recurrent hashes and final state.
+
+Service completed at 16:53 UTC on December 28. The following
+16 independent starts used the same settings and 2018 slots.
+Turn 0 read 32769 new tokens and turn 1 immediately reused 32765
+and read 4. Summary generated 2075 (60 thinking), accepted
+1170/1917. Japanese 2246 (608 thinking), 1224/2002. These
+counts and both content hashes agreed in every repetition.
+No journal or API failures. All first requests used the
+two windows, 36054564864 requested upload bytes and 160
+QSA calls on the assigned path. No such calls on repeats.
+Free memory in MiB, times in ms including process CPU
+(user plus system), scheduler ticks at 100 Hz over the
+whole request. Other is approximate busy system minus engine.
+
+    id task mask turn free PP TG TTFT wall PP_CPU TG_CPU engine other
+    1 summary 0 0 1227 21045.3 43171.6 21126.7 64262.4 20348.4 252565.9 27295 16715
+    1 summary 0 1 1227 225.6 37409.7 277.8 37654.3 436.9 219994.5 22046 8524
+    2 summary 2 0 1227 20441.3 43187.8 20556.5 63676.2 20484.5 251915.6 27242 17708
+    2 summary 2 1 1227 334.2 37709.4 395.1 38061.8 669.8 220648.1 22136 8904
+    3 summary 2 0 1227 19067.4 39760.4 19154.4 58869.9 19075.6 234084.9 25318 12938
+    3 summary 2 1 1227 376.6 39472.8 453.2 39869.4 713.8 228247.0 22900 9294
+    4 summary 0 0 1227 21303.3 38959.5 21390.1 60307.5 21164.0 228949.1 25013 14976
+    4 summary 0 1 1227 235.9 39081.5 290.2 39335.5 483.9 229694.9 23020 10240
+    5 ja 0 0 1227 21166.2 43346.5 21274.8 64561.4 21380.0 254340.1 27575 16446
+    5 ja 0 1 1227 297.3 40704.8 359.1 41021.0 554.3 238836.0 23940 10015
+    6 ja 2 0 1227 19026.3 46961.2 19113.2 66035.3 19013.5 263473.4 28251 18241
+    6 ja 2 1 1227 192.1 39759.3 242.3 39968.4 376.6 233549.7 23393 9473
+    7 ja 2 0 1261 20813.9 45073 20911.4 65935.5 20846.1 263307.7 28419 17691
+    7 ja 2 1 1261 183.2 39085.8 234.7 39288.1 372.9 229980.7 23038 8333
+    8 ja 0 0 1227 20766.4 43615.4 20884.3 64425.3 20786.6 255526.5 27633 15492
+    8 ja 0 1 1227 288.4 39614.4 338.4 39921.1 489.5 232808.6 23332 9105
+    9 ja 0 0 1227 20407.5 40791.8 20492.6 61244.4 20442.2 240377.7 26085 13205
+    9 ja 0 1 1227 187.5 42462.7 239.0 42669.6 372.8 247422.0 24781 11692
+    10 ja 2 0 1227 20171.7 44622.3 20284.7 64839.6 20326.4 261436.0 28179 17346
+    10 ja 2 1 1227 184.3 38664.6 235.1 38867.3 372.6 227961.6 22834 8286
+    11 ja 2 0 1227 19424.6 41908 19505.9 61377.7 19377.9 246232.1 26565 13823
+    11 ja 2 1 1227 194.4 39455.9 243.2 39668.6 401.3 231498.4 23194 9082
+    12 ja 0 0 1227 20512.7 44097.3 20644.5 64697.4 20558.1 258096.8 27869 15624
+    12 ja 0 1 1227 201.3 43817.4 250.1 44035.7 394.6 255256.1 25568 12460
+    13 summary 0 0 1227 22086.1 45453.3 22183.9 67590.6 22070.7 263927.8 28604 21075
+    13 summary 0 1 1227 371.8 40417.1 434.6 40807.0 687.8 236847.1 23756 11057
+    14 summary 2 0 1227 20259.9 44957.1 20368.4 65260.0 20262.5 258395.3 27869 18533
+    14 summary 2 1 1227 306.9 41001 369.7 41325.6 620.2 238847.3 23949 11547
+    15 summary 2 0 1227 18817.9 40615.2 18897.6 59476.3 18749.7 237843.6 25662 13610
+    15 summary 2 1 1227 339.6 38584.8 389.8 38942.0 556.5 226610.4 22719 9479
+    16 summary 0 0 1227 20168.5 39692.4 20260.3 59906.1 20181.4 233414.0 25363 12932
+    16 summary 0 1 1227 191.1 37297.9 241.8 37506.7 418.1 219690.8 22013 8265
+
+Pooled tok/s over the four samples per cell.
+PP on cache hits reflects the four-token tail only.
+
+    task turn PP0 PP2 TG0 TG2 TTFT0_ms TTFT2_ms
+    summary 0 1549.30 1667.92 49.62 49.25 21240.2 19744.2
+    summary 1   15.62   11.79 53.82 52.94   311.1   402.0
+    ja      0 1582.04 1650.07 52.28 50.31 20824.0 19953.8
+    ja      1   16.42   21.22 53.93 57.24   296.7   238.8
+
+Mask 2 lowers mean cold PP by 1215.1 and 1793.25 ms for the
+two orders in summary, 1187.85 and 520.3 in Japanese.
+Advance the PP-only candidate, 7.66% and 4.30% higher rates.
+Pressure is material. Mean TG CPU/wall on the cold Japanese
+turn is 5.87 vs 5.79, and other busy CPU over that whole
+request is 2.38 vs 2.60. The order contrasts for cold TG
+change sign on each text. Warm TG and the four-token PP
+tail are slower on summary and faster on Japanese with 2.
+Neither K nor V expansion ran on those repeated prompts.
+This does not establish a cause or clear the separation
+and intermittent correctness holds. No service adoption.
+
+##### Repeat the full K, V and probability comparison
+
+With the same five-product worker, use the new admission
+test and the failure observer above. Repeat de21b2954f
+from the start on this build. Keep its 32-worker order,
+criteria, first-use/cache split, 24000 s alarm, timeout
+24120 s and stop conditions. Each mask must appear once
+per task in each half. For the V contrast on its own
+report consistency with the independent paired service
+result above. Check order effects and costs outside the
+changed kernel. Non-PP results must be preserved separately.
+No extra counters or reuse across workers. Hold the same
+worker through the factorial and the paired check of
+the leading PP choice against zero, or the first identified
+failure needing isolation. No change to production.
