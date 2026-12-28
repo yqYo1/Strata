@@ -24,7 +24,7 @@ def guard(work):
           "shape controller")
 
 
-def visit(context, c, arm, idx, *, primer=False):
+def visit(context, c, arm, idx, *, primer=False, inspect=None):
     ids, base = c["ids"], c["resume"]
     end = base + c["span"]
     if primer:
@@ -37,6 +37,8 @@ def visit(context, c, arm, idx, *, primer=False):
 
     def capture(frame, profile, ranges):
         s.dispatch(frame, profile, ranges, chunk=2048 if arm == 2 else 1024)
+        if inspect:
+            inspect(frame)
         clocks = [l.split() for l in re.findall(rb"^ROWPROCESS (.+)$", frame, re.M)]
         check([l[0] for l in clocks] == [b"pp", b"refill", b"gap", b"tg", b"read_ns"], "phase order")
         (state,) = re.findall(rb"^strata serve: STATE_HASH L=\d+ (.*)$", frame, re.M)

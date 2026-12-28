@@ -199,7 +199,7 @@ def step(context, ids, labels, resume, reads, *, validate=dispatch):
 
 
 @contextmanager
-def connect(work, mode, *, inspect_slots=False):
+def connect(work, mode, *, inspect_slots=False, trace=None):
     args, child = live.options(work, live.packed.ORIGINAL, False, True)
     # Isolate PP numerics from placement history in this forced-label diagnostic.
     args.extend(["--adapt-every", "0"])
@@ -229,6 +229,9 @@ def connect(work, mode, *, inspect_slots=False):
             STRATA_FOLLOW=str(follow),
             STRATA_ROW_PP_SUFFIX=str(mode),
         )
+        if trace is not None:
+            check(trace in (2, 3) and mode == 3 and not inspect_slots, "short diagnostics")
+            child.update(STRATA_ROW_EDGE="2", STRATA_ROW_SLAB=str(trace))
         profile = live.ColdProfile(live.PROFILE, mixed=False)
         with live.worker(args, child, (scores.fileno(),)) as (session, boot):
             yield session, scores, follow, profile

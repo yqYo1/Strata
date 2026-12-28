@@ -63067,3 +63067,38 @@ to a format, backend or arithmetic until separately falsified.
 Freeze process order, stop rules and executable manifest in the
 controller commit. Retire this comparison image after the checks
 and retained observations.
+
+##### Matched short-segment observation order
+
+Use short_watch.py with the pinned eefaaf09c433cf5f9d95403c30db3714f5a66a51 observer,
+one fresh process per element of 2,3,3,2,3,2,2,3. Level 2 covers
+the whole host arena and before/after expert page digests.
+Level 3 omits the weight passes. Both include all device edges,
+A8 hashes, downloads and compact group results. Keep the previous
+mode 3 admission and values for each process. Same 1M startup,
+2018 slots, serial DFlash2, cache 2 enabled, initial cold state,
+forced tokens, auto exchange off for isolation, QSA 5, GDN 2,
+planes 7, BCS 2, packed NVFP4 and no separate timing claim.
+Each process uses the first ten cases then four cycles of 5,9,0,9
+and all 16 necessary primers. Separate process startup, first
+visits, repeated visits and wall/process CPU by request.
+
+Check token consumption, reuse, window alignment, path, exact loan,
+upload, before/after page equivalence when enabled, all active
+routes and group coverage, per-layer marks, six committed hashes,
+30 GDN fingerprints, output windows and the four full forced rows.
+Compare with both the first marked occurrence per input and the
+first mode 3 score and committed-state hashes from 86ab9fb2af.
+Stop on the first new discrepancy, nonfinite value, missing sample,
+runtime fault, frozen input drift or three-hour guard. Report its
+earliest observed edge when present. If the first sample itself
+differs from history, it has no paired marks. Retain the failure
+and collect a separate matched diagnostic. With 72 visits to case 9
+a clean series under observation would still leave timing-dependent
+failure open. Never mix these observations into benchmark scores.
+
+At /tmp/strata-row-seek-wv5_t3fs, 168047792 bytes in strata,
+SHA256 b4299d017de42d892c6e733e47dade8705709e82e1bdc5d56d983dc7d8a5a8f6.
+The eight product digests and sizes are in short_watch.py.
+The label parser check passed and the generator source exactly
+reproduced fa3035cab8d3. This is a fresh linked executable.
