@@ -61818,3 +61818,51 @@ continue with phase isolation, without revoking an observed PP
 gain. Preserve the faster PP candidate for verification on the
 combined three-task Pi workload, boundary/fallback cases and
 physical context. Log the screen separately from deployment.
+
+##### Byte-stage HTTP stop on the first K-only generation
+
+The series at `de21b2954fc4f78420995ba8a6187f5c736336ef` stopped
+on worker 3 (first request only). No clean comparison. Rows show
+worker/task/turn, prompt and decode ms, TTFT and client wall s,
+prompt plus refill and TG process CPU ms and estimated other
+logical cores. Base output, acceptance, prompt and reuse counts
+are those of the plan (2075,1170/1917 and 2246,1224/2002).
+
+    1 summary 0 19837.6 40759.7 19.9257 60.6434 19858 240043 2.16
+    1 summary 1 235.8 37761.1 0.2953 38.0155 517 223240 2.10
+    2 ja 0 19474.6 42415.4 19.5613 61.9344 19524 250503 2.01
+    2 ja 1 215 39473.4 0.2681 39.7048 429 233715 1.88
+    3 ja 0 19569.8 39710.6 19.6644 59.3304 19641 234370 -
+
+The last row was a cold zero-reuse 32769 input with the K bit
+requested. It produced 2027 tokens including 569 reasoning and
+1078/1824 accepted. First discordant 16-byte ranges [80,96)
+in reasoning and [32,48) in the answer, both relative to worker
+2. New byte lengths 2249 and 5677 versus 2246 and 5892. Client
+hashes started 7a6be7794a56 and 98e73f113474. Two checkpoints,
+same startup slots and PP loan. The output stop preceded the
+complete dispatch and pressure audit on that worker. No kernel
+fault in the journal. Neither the cause nor a speed benefit can
+be inferred. The direct tests used a different prompt with a
+2044-row tail. HTTP reaches 2045 and uses a three-row suffix.
+
+##### Localize the HTTP discrepancy on that same prefix
+
+No new executable or engine changes. Keep the comparison image
+for this investigation instead of the stopped timing series.
+Use `bytes_boundary.py` with the preceding service arguments,
+alarm 6400 s under timeout 6520 s. Fresh 1M workers for Japanese
+only. First compare all seven options with the packed reference
+on the actual prompt and every word, also requiring the same
+handoff through automatic TG. Then compare 0 1 1 0 1 0 0 1
+without intra-call checks. One additional host-only observation
+in all requests, the private slot file. Check the 10240 starting
+slots, distinct logical choices per token, widths, actual
+residency, every physical slot and the prior full Japanese
+packet digest (2fb0ee93a6fb). Compare the first changed group of
+40 layers with index zero denoting the PP suffix, or locate
+the first different 16-byte thought block after an identical
+packet. Stop at any new difference after recording the
+available boundaries. Reject output or draft differences,
+protocol mismatches, incomplete observations and device faults.
+A pass with this observer alone cannot clear the timing stop.
