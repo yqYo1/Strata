@@ -61346,3 +61346,37 @@ placement, specific kernels or graph interaction in the worker.
 These are diagnostic clocks with no adoption or throughput claim.
 Use copy_pair.py with a 2880 s alarm, 3000 s outer limit.
 The transient component has no consumer after these checks.
+
+##### Isolated copy results
+
+Controller, source and recipe 77bf0fe51fd9013e93b6d958ec13ced10e12b5c5.
+B570 component 162920 bytes, SHA256
+8f301edaddbae9d91e37d81b0d502860492b32f4dadb566edc289693eb388c4c.
+Arm, calls, elements per side, wall and process CPU ns, minor
+and major faults. The first three rows used UR validation and
+tracing with eight launch and eight copy trace entries each.
+
+    0 2 16777216 144149801 140712102 33902 4
+    1 2 16777216 88185686 87344884 17517 2
+    2 2 16777216 48581666 48272842 1159 2
+    0 160 1342013440 9240608226 9202422049 2622310 2
+    1 160 1342013440 3311071313 3287067170 17539 2
+    2 160 1342013440 2974131788 2967776855 1160 2
+    0 160 1342013440 9432053449 9401129888 2622315 2
+    0 160 1342013440 9238475678 9211478250 2622314 2
+    2 160 1342013440 2889205736 2876419167 1160 2
+    1 160 1342013440 3339478517 3320025286 17537 2
+    0 160 1342013440 9129059553 9095016502 2622316 2
+
+Both sides matched the host calculation for all 1280 untraced
+pairs (21472215040 FP32 words) and six traced pairs. The mapping
+fallback was never needed. Recreating the zeroed host vectors
+cost 9.13 to 9.43 s including both transfers, initialization
+and validation. Reuse took 3.31 to 3.34 s and reused host USM
+2.89 to 2.97 s. Minor faults dropped from about 2.62 million to
+17.5 thousand and 1160. This overhead belongs to diagnostics.
+It does not explain the two 2 MiB failures with the full worker.
+Keep that hold. Prefer live GPU comparison and a retained result
+with a preallocated host witness for any further discrepancy.
+No device failure. Temporary bdb_t5g1 removed after manifest
+checks. Retire the isolated fixture at its original revision.
