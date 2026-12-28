@@ -61879,3 +61879,34 @@ value, UR and mixed observers, wrong entry, wrong directory
 and existing output. Restart from the beginning with the same
 worker hash, inputs, order, alarm and criteria. Remove the
 exception with the controller.
+
+##### Byte-stage boundary decision and independent service confirmation
+
+At `24d6b02868c7b11af01dd751b9b48f8df1b025d6`,
+the two positive and eleven negative observer cases passed.
+All nine cold Japanese processes (7 checked, then 0 1 1 0 1 0 0 1)
+matched 2246 tokens, 608 reasoning, 1224/2002, the two client
+hashes, 1023 TG windows, 2018 initial slots and all 1020160
+placement words (SHA-256
+`2fb0ee93a6fb5cc8b17bf5a79484e29ae76ad1ba522f3d4a27390b5024bff294`).
+Each had two sweeps, 160 QSA calls, 2045 rows in each last
+chunk of window two. The checked worker compared 1342054400
+finite FP32 words per candidate with zero differences, including
+K only. The eight others ran just one option and wrote their
+packet after generation. No kernel event. Neither observation
+reproduced the earlier failure. The same prompt and supported
+partial-page case agree, which argues against a deterministic
+E2M1 mapping defect. This cannot exclude intermittent faults or
+establish a rounding cause. Retire the single-use controller and
+its admission exception to this revision.
+
+To test the original observer-free generation envelope, repeat
+the complete de21b2954f order independently with identical
+gates, inputs, executable and timeouts. No slot file or extra
+timing hooks. On a client stop also read the existing worker
+record for the 160 selected masks and CPU pressure, before
+private cleanup. This neither relaxes a gate nor replaces the
+failed result. No pooling with previous partial samples. Hold
+automatic adoption pending reproduction checks. A second output
+stop ends the clean series and requires a new state diagnostic,
+not another timing repeat.

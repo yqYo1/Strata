@@ -69,6 +69,27 @@ class Stage:
             "timing baseline",
         )
         child["STRATA_ROW_PP_E2M1"] = str(self.mask)
+        self.log = Path(child["HOME"]) / "worker.log"
+
+    def failed_request(self):
+        # The normal review waits for all turns. Preserve dispatch on a
+        # client-side stop too, without observing any extra device state.
+        if not self.log.is_file() or self.log.stat().st_size > 32 << 20:
+            return
+        data = self.log.read_bytes()
+        for tag in (
+            b"Q4 prefill ",
+            b"Q4QSA ",
+            b"ROWOWNERS ",
+            b"ROWUPLOAD ",
+            b"ROWAUTO ",
+            b"STRATA fatal",
+            b"ROWPROCESS ",
+            b"strata serve: prompt ",
+        ):
+            lines = [l[:210] for l in data.splitlines() if l.startswith(tag)]
+            print("failure", tag, len(lines), lines[-2:], flush=True)
+        proof.coverage(data, self.mask, 0, (16384, 16381))
 
 
 class Blocks:
@@ -128,21 +149,30 @@ def trial(_, ids, overlay, *, mode, task, seen, blocks):
         for turn in range(2):
             time.sleep(2.2)
             begin = suite.load_counters(pid)
-            r = row_long.measure(
-                public.api,
-                public.http.route,
-                check,
-                proc,
-                key,
-                pid,
-                model,
-                task,
-                qk=True,
-                blocks=blocks,
-                fingerprints=seen,
-                model_id=(task, turn),
-                prior=[x["id"] for x in rows],
-            )
+            try:
+                r = row_long.measure(
+                    public.api,
+                    public.http.route,
+                    check,
+                    proc,
+                    key,
+                    pid,
+                    model,
+                    task,
+                    qk=True,
+                    blocks=blocks,
+                    fingerprints=seen,
+                    model_id=(task, turn),
+                    prior=[x["id"] for x in rows],
+                )
+            except Exception:
+                # Pressure through the client stop, before reading the worker log.
+                try:
+                    suite.pressure(begin, suite.load_counters(pid))
+                    policy.failed_request()
+                except Exception as err:
+                    print("incomplete failure observation", type(err).__name__, flush=True)
+                raise
             suite.pressure(begin, suite.load_counters(pid))
             rows.append(r)
         return rows
