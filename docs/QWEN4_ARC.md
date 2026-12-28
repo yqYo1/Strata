@@ -61999,3 +61999,64 @@ timing claim with these observers. If inconclusive, move to
 independent repeated prompt runs using existing PP data and
 lightweight checks without per-layer TG file writes. No new
 timing confirmation until the integrity hold is investigated.
+
+##### Five full prompt state comparisons
+
+5f9c990a88ff29ae9d763dc3ce56b1fe29a003a3 passed the two positive
+and eleven negative observer checks and completed 7 0 2 2 0
+on five independent fresh workers. Each had 32769 read, no
+reuse, two sweeps, 2075/60 generated/thinking and 1170/1917
+accepted/offered in 906 windows with both text digests matching.
+The first compared 1342054400 finite FP32 words for **each**
+candidate without a difference. All five matched 30 recurrent
+checks, 950840 route/slot words and all 36280 host layers
+(34641 with a published X). SHA-256 digests below.
+
+```text
+GDN ba19 f924 b4bf c7b9 f4a1 6aad 23b1 5cca 352f 0f31 920e e956 2414 eb85 3504 fdef ff46 9f45 7214 ba80 6b14 ed39 d7c3 7045 6351 e8f1 6c04 efc1 9c7e 4771
+IDs 885f37dcdfd0e9917ce8e96434db9c824e1bdfc951f38dd81907c83a7af627b2
+residency 9ed5d20e3216973b8d8e28e0396653142042731d35b084a26d557c4c85752242
+packet 04498f55f5006f2235c9a5f4d7ae1a7a1cfd7713b25e78422f6190c8f06756b4
+host 05722801e05dac37d2341332573bb4ec1326c60609bfa1b4f93d33007f1c5900
+```
+
+No device event. Closed the temporary observer paths and
+retired the private slot guard and one-use driver to this
+revision. No throughput decision. Full-schedule equality
+with these extra synchronizations and host reads leaves the
+uninstrumented failures unexplained.
+
+##### Renew the exact HTTP prefix in one process
+
+A short request with a different prompt clears the existing
+conversation prefixes by
+ordinary cache mismatch (generate.cpp, session_zero and
+checks.clear). Use that to repeat cold prompt ingestion
+in four servers in the order 2 0 0 2 with no slot records,
+per-layer verifier observations, E2M1 checks or other added
+timers. Keep just the existing 30 per-layer GDN checks after
+the long PP finishes. Compare all of them to the first
+5f9c990a88 summary. Read-only, no new build. The check does
+not cover the last QSA layer or the contents of the KV pages.
+
+For each worker collect the first request and 11 more full
+unaltered summary requests separated by one unrelated short
+chat (8 generated tokens at most to evict the prefix, not
+a benchmark sample). Check 1M admission, 32769 new and zero
+reused, both PP windows, all 160 calls per long request,
+same API output and independent thinking limits, both text
+hashes, all token counts and final status. Report actual
+draft counts per request, without demanding equal proposal
+histories after intervening chats. Distinct slot schedules
+or warm graphs cannot explain changes in the required
+numerical outputs. Stop on the first stage or output change
+after reconciling the pass, or immediately on protocol,
+manifest, coverage, clock or device failure. Keep changes
+suspect regardless of sign. No speed result, caching stays
+enabled and no reuse passes as a full read. Same command
+and environment as bytes_time.py using bytes_repeat.py,
+alarm 8400 s, outer timeout 8520 s. Expire the deeper
+one-shot observer and private path exception at 5f9c990a88.
+If the issue is intermittent, preserve the bounded negative
+evidence and the hold. Use a more local observer on the
+existing router readback when a recurrent difference appears.
