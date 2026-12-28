@@ -61086,3 +61086,98 @@ incremental retention requirements. Preserve any initial miss.
 The result licenses only a new test of the winning TG mechanism,
 not adoption. Short and unrelated continuations, cache and
 context safety and the single three-task session remain open.
+
+##### Reversed cold Japanese TG integrity stop
+
+98109e1adbf16b765709b14e3da315f417291d6d exited 1 in
+row_long.measure on the first request of worker 8 (zero based).
+The 16 requests in the forward traversal passed. All measures
+are ineligible for a speed decision. The complete pairs including
+the preceding Japanese mode 2 control follow. All clients below
+match the previous output, counts, cache hits and acceptances.
+
+Worker, task, diagnostic, repeat flag, free MiB, PP and TG ms,
+client TTFT and wall s, PP then TG (wall, user and system us,
+voluntary and involuntary switches), engine, estimated other
+busy and total 100 Hz ticks. Refill and gap maxima in us and
+read clock maximum in ns were 6, 130, 19497.
+
+    0 s 0 0 1261 20102.4 40350.9 20.19247 60.49864 20102366 15427569 4279692 461 803424 40350898 237598243 1569829 1772 25820 25889 12411 72737
+    0 s 0 1 1261 370 38110.8 0.42479 38.4996 370039 372350 230364 25 2954 38110795 220479684 1656101 1328 27941 22276 8466 47252
+    1 j 0 0 1261 20138.9 42180.9 20.23138 62.36515 20138864 15460019 4312894 445 818823 42180950 247547536 1769299 1888 28146 26910 12402 74328
+    1 j 0 1 1261 372.2 38985.2 0.43436 39.37555 372232 453144 215619 23 2961 38985213 229279022 1834803 1426 27011 23180 7637 47777
+    2 s 1 0 1261 19919.7 38291.2 20.00731 58.25589 19919727 15573073 4346763 425 796354 38291239 224067809 1580439 1769 25976 24560 12189 70100
+    2 s 1 1 1261 231.8 37652.7 0.28618 37.90292 231826 354638 130977 25 2944 37652717 221430092 1675680 1205 25949 22360 7591 46677
+    3 j 1 0 1261 19656.1 39959.5 19.78768 59.70143 19656072 15398455 4311024 436 804997 39959537 234463779 1587224 1928 27541 25578 11976 71155
+    3 j 1 1 1261 219 39779.5 0.27401 40.01601 218957 307833 121332 25 2949 39779491 230463782 1874259 1335 29794 23278 8251 48482
+    4 s 3 0 1261 19835.4 38508.6 19.92299 58.38841 19835405 15635628 4216770 441 791877 38508593 225183213 1569128 1705 26073 24662 12153 70293
+    4 s 3 1 1261 234 37189.7 0.29008 37.44237 233953 374758 114976 27 2944 37189721 218544293 1675824 1174 25648 22074 7958 46136
+    5 j 3 0 1261 19818.9 40203 19.93545 60.06719 19818854 15862236 4201423 455 813038 40202986 234929151 1842232 1869 28020 25686 12192 71919
+    5 j 3 1 1261 215.5 39314.7 0.26944 39.548 215460 333440 107867 26 2951 39314682 231387011 1766755 1285 26851 23362 7831 47835
+    6 s 2 0 1261 19384.9 40995.6 19.49437 60.42638 19384873 15281336 4214145 450 812167 40995606 237265711 1598500 1774 27651 25838 13029 72662
+    6 s 2 1 1261 222.2 37427.9 0.27586 37.66659 222232 337844 119867 27 2960 37427869 220240917 1618133 1297 25068 22233 8090 46344
+    7 j 2 0 1261 19763.4 42514.6 19.87126 62.3413 19763409 15397883 4331230 405 809671 42514594 249610965 1796040 1919 28986 27115 13160 74361
+    7 j 2 1 1261 223.7 39349.1 0.27705 39.59091 223669 324402 124583 25 2944 39349061 231170097 1814148 1359 26887 23346 8554 48020
+
+The next worker was an independent launch of the same mode 2,
+input SHA256 3d7119313cd9be518cc28805ce463dd61a0bbf4e661a0403cd1999deb1683008,
+temperature zero, no reuse. The two clients used the same 32769
+input IDs in count and same serialized HTTP bytes. No token-level
+comparison for the failed pair. 2018 slots, 1261 MiB free,
+32765 rows on the 16384/2048 layer path, 1124 returned,
+2137481216 B, two checkpoints. Effective maximum 1015807,
+separate 262144/131072. Stop with 2555 delivered and generated,
+500 reasoning and 1338/2265 accepted, vs 2246, 608, 1224/2002.
+TTFT 19.9827468 s, wall 68.5531786 s, PP 19867.8 and TG
+48636.5 ms. SHA256 thought then answer.
+
+    97815618238471ae4d6924e0c6a20b406e6037ac7784dcb01f7870f268d9088c
+    f2018d02aa1fb4d709c259dca9e56f1eff19bc36135b10a2723cf75e11e5bedd
+    pp 19867846 15859343 4242646 435 793855
+    refill 2 1 1 0 0
+    gap 96 57 40 0 0
+    tg 48636541 285570538 2123193 2149 33606
+    read_ns 14778
+
+The exception preceded the scheduler sample and full review of
+this worker. Launch, three hashes, exit, native counts, worker
+cleanup and kernel journal checked. No reset or device error.
+The repeat-only bit cannot enable either change on this input.
+There is no evidence of which phase first changed, or that this
+is rounding. The observed hypotheses include a stale input,
+ordering in the shared baseline or different floating point
+operands. No reference is assumed correct. Keep the exact image
+to localize against the 43131dc02b control. Preserve all screens.
+No timing continuation under this launch.
+
+##### Cold Japanese first divergence probe
+
+Use the very same d49deea49c client setup and serialized
+Japanese fixture through handoff_probe.py with the failed
+worker in mode 2 and the unchanged public capacity image (P).
+No recompilation. Run fresh servers 2 P P 2 P 2 2 P.
+One cold request each. Compare the first pair for localization
+even if the first generation differs. After the first pair stop
+on any difference. Stop immediately for device, protocol,
+allocation or manifest errors. Alarm 6400 s, outer 6520 s.
+Use the same TTFT, process and accounting checks. Measure no
+throughput. No claim about sensor-free behavior. Keep the
+current comparison generation for a less intrusive check if
+this probe cannot reproduce the symptom.
+
+Compare the 16-byte thought block digests and both complete
+output hashes with the existing client. Compare actual draft
+hits, widths and all low/high decisions. Verify the full logical
+route hash against d49deea49c. Compare each row including the
+three PP suffix rows on the host, each residency bit, and each
+layer hash of the host-visible IDs and X on CPU misses. Window
+zero is the three-row PP suffix, window one starts generation.
+Use the existing STRATA_LAYER_HASH_FILE only in a fresh temporary
+directory, limit 32 MiB, remove with the request. The existing
+doorbell omits X on wholly resident layers. The weight buffer
+is unpublished on this path and Y includes stale resident lanes.
+Neither W nor Y nor absent X is evidence. The hash observer still
+reads the full buffers and can change scheduling. No change to
+GPU kernels or graph capture. A changed route or X identifies
+a first observed boundary, not necessarily the producer at fault.
+No positive equivalence inference from a non-reproduction.
