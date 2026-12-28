@@ -22,7 +22,7 @@ EXPECTED = (
     "f615515d62155dceefcb2eee95d93155c243ddd42e209ef2d000bb28f5711b68",
     "52a9dcff5fae98d102b8d47afc7a10f2d3f36bf816caccff77f7291718e8aa1b",
 )
-ORDER = (2, 0, 0, 2)
+ORDER = (2, 2, 1, 1)
 RUNS = 12
 
 
@@ -49,6 +49,8 @@ class Policy(timing.Stage):
             "extra instrumentation",
         )
         child["STRATA_STATE_HASH_GDN"] = "1"
+        check("STRATA_ROW_EDGE" not in child and self.tap in (1, 2), "observer")
+        child["STRATA_ROW_EDGE"] = str(self.tap)
 
 
 def frames(data):
@@ -67,8 +69,90 @@ def boundary(row):
     return changed
 
 
-def try_series(_, ids, overlay, *, mode):
+HC0 = b"r0 lo0 up0 inj0 h0 bf0".split()
+HC1 = b"bo r1 lo1 up1 inj1 h1 bf1 router ids weights shared".split()
+MARK = re.compile(rb"^ROWEDGE ([a-z0-9]+) (\d+) (\d+) (\d+) ([0-9a-f]{16})(?: ([0-9a-f]{16}))?$", re.M)
+
+
+def structure(tap):
+    expected = []
+    for base, span in ((0, 16384), (16384, 16381)):
+        chunks = [(base + i, min(span - i, 2048)) for i in range(0, span, 2048)]
+        for layer in range(40):
+            expected.extend((b"host", layer, p, n) for p, n in chunks)
+    if tap == 2:
+        for base, span in ((0, 16384), (16384, 16381)):
+            chunks = [(base + i, min(span - i, 2048)) for i in range(0, span, 2048)]
+            for layer in range(40):
+                middle = [b"query", b"attn"] if layer % 4 == 3 else [b"conv", b"state"]
+                for p, n in chunks:
+                    expected.extend((s, layer, p, n) for s in HC0 + middle + HC1)
+                expected.extend((b"moe", layer, p, n) for p, n in chunks)
+    return expected
+
+
+def observe(data, tap, reference, turn):
+    expected = structure(tap)
+    fields = MARK.findall(data)
+    check(
+        len(fields) == data.count(b"ROWEDGE ") == len(expected), ("marks", tap, len(fields), len(expected))
+    )
+    seen = {}
+    for want, (tag, l, p, n, v, w) in zip(expected, fields, strict=True):
+        key = (tag, int(l), int(p), int(n))
+        check(key == want and key not in seen and (tag == b"host") == bool(w), ("shape", key, want))
+        seen[key] = (v, w)
+    bad = []
+    if tap == 2:
+        for _, l, p, n in expected[:640]:
+            rec = seen[b"host", l, p, n]
+            dev = tuple(seen[tag, l, p, n][0] for tag in (b"ids", b"weights"))
+            if rec != dev:
+                bad.append((l, p, n, rec, dev))
+    a = hashlib.sha256()
+    for tag, l, p, n in expected[:640]:
+        a.update(b"".join(seen[tag, l, p, n]))
+    print("mark check", tap, turn, len(seen), a.hexdigest(), len(bad), bad[:1], flush=True)
+    if not reference:
+        reference.update(seen)
+    changed = [k for k in expected if reference[k] != seen[k]]
+    if changed:
+        for host in (True, False):
+            diff = [k for k in changed if (k[0] == b"host") == host]
+            if not diff:
+                continue
+            key = diff[0]
+            print(
+                "different",
+                "host" if host else "device",
+                len(diff),
+                key,
+                reference[key],
+                seen[key],
+                flush=True,
+            )
+            print("first marks", diff[:10], "last", diff[-1], flush=True)
+            print(
+                "by mark",
+                {t: sum(k[0] == t for k in diff) for t in sorted(set(k[0] for k in diff))},
+                flush=True,
+            )
+            print(
+                "by layer",
+                [
+                    (l, len(z), min(z), max(z))
+                    for l in sorted(set(k[1] for k in diff))
+                    if (z := [k[2] for k in diff if k[1] == l])
+                ],
+                flush=True,
+            )
+    return not (bad or changed)
+
+
+def try_series(_, ids, overlay, *, tap):
+    mode = 0
     policy = Policy(mode)
+    policy.tap = tap
     check(overlay == public.live.packed.ORIGINAL, "original")
 
     def request(proc, key, pid, model):
@@ -98,6 +182,7 @@ def try_series(_, ids, overlay, *, mode):
         rows = []
         matches = True
         budget = 0
+        reference = {}
         for i in range(RUNS):
             if i:
                 with urllib.request.urlopen(post(small), timeout=180) as resp:
@@ -139,7 +224,9 @@ def try_series(_, ids, overlay, *, mode):
             check(budget <= size < public.CAP, "worker log")
             with policy.log.open("rb") as stream:
                 stream.seek(budget)
-                latest = frames(stream.read(size - budget))
+                delta = stream.read(size - budget)
+                latest = frames(delta)
+            same = observe(delta, tap, reference, i)
             budget = size
             check(len(latest) == 1, "one GDN boundary per full PP")
             diff = boundary(latest[-1])
@@ -155,7 +242,7 @@ def try_series(_, ids, overlay, *, mode):
                 current["drafts_offered"],
                 flush=True,
             )
-            if diff or not match:
+            if not same or diff or not match:
                 print("first change", mode, i, b" ".join(latest[-1]), fingerprint, flush=True)
                 matches = False
                 break
@@ -195,6 +282,7 @@ def try_series(_, ids, overlay, *, mode):
         check(
             len(state) == len(rows) and all(not boundary(h) for h in state[:-1]), "earlier recurrent drift"
         )
+        check(data.count(b"ROWEDGE ") == len(rows) * len(structure(tap)), "observation total")
         tags = data.split(b"ROWBYTES ")
         check(len(tags) == 160 * len(rows) + 1, "dispatch totals")
         for i, r in enumerate(rows):
@@ -225,9 +313,9 @@ def main():
     Policy(0).verify()
 
     def exercise(run):
-        for i, mode in enumerate(ORDER):
-            print("renewal worker", i, mode, flush=True)
-            run(public.live.packed.ORIGINAL, test=try_series, mode=mode)
+        for i, tap in enumerate(ORDER):
+            print("packed diagnostic worker", i, tap, flush=True)
+            run(public.live.packed.ORIGINAL, test=try_series, tap=tap)
         print("renewal complete", len(ORDER) * RUNS, flush=True)
 
     public.live.main(exercise)

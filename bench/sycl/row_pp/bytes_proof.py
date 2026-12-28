@@ -25,19 +25,19 @@ FILES = build.FILES + tuple(
 )
 
 
-REVISION = "919d143ff0098b89f71eb57ebcbe3fa86bfc375b"
+REVISION = "312d8bc67ec601fd6b60e2a4b95c123b17240612"
 PRODUCTS = {
-    "prefill.cpp": [538241, "0d584700ac7aa2398f42eb25424ba0220ba330bf91f92dff53aba6cd7d4b0187"],
-    "prefill.o": [1493608, "7053d36824ab7ed6d441359cc21cf45093a4efa7d6848bcdaf11a74a158ef0cb"],
+    "prefill.cpp": [543260, "069e7fd5ab0f8b57453acc1fc53e461339f7907448f29b279a3e458ad5e2aa08"],
+    "prefill.o": [1514720, "ba7bc08cc0fd99bdc0363d6294f562d1630c8d68829dd467a07a448d1a369e36"],
     "qsa_prompt_attn_esimd.dp.cpp": [
         52695,
         "c16bf728075f6828dc1f586f9fee3a20eae78b5f6baca970801e9c7f6b531705",
     ],
     "qsa_prompt_attn_esimd.dp.o": [
         958336,
-        "3cb159a405ebfa1e39e798552c345480da03455290d8c5aba1485a6db8990d8e",
+        "e26db0942028a4ff1aa92ca5bc571983601b0eee1d2d8b9fd7ef9954706726d3",
     ],
-    "strata": [169954112, "c962807003d02739e2f5ffe3e1f304fe0e560f0fc40a1070dcb6c015a320aa06"],
+    "strata": [169970472, "9c63016e08de0915d6e2e25790cf54eaf6eabf7ab4a6a662f358648d3536d42a"],
 }
 
 
