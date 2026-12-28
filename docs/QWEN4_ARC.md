@@ -62838,3 +62838,22 @@ SHA256 over the sorted compact JSON path, size and SHA256 tuples
 relative to the private suite directory
 `ca6ece7ed1624e10d9a91525b1d822bcabdb5ff63638c84d21d6af42fbdbbb2c`. No
 shared environment, task inputs or other jobs are in this set.
+
+##### Close this PP comparison
+
+At fb7b51c53e the five byte-stage products matched the original
+build and regenerated sources, no process held them, and all
+172996992 bytes and their private directory were removed. The
+192 isolated Harbor files above were rechecked and removed
+with their 120 directories after matching the task results.
+The shared environment and task fixtures remain for the next
+coding comparison. The two earlier source recovery holds,
+the G25 common inputs, dual link inputs and capacity fallback
+are unchanged. The next user of the dual and capacity inputs
+is the independent short PP path. Keep the measured K, V and
+probability variants for its eventual comparison with long PP.
+No changes to the shipped worker, TG or model defaults.
+Unresolved items include the intermittent active-state changes,
+the matched Japanese repeated TG slowdown, the 1M boundary
+checks for a combined worker, and the existing Niko function and
+unified runtime obligations. No promotion from these samples.
