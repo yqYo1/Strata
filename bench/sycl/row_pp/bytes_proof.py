@@ -25,8 +25,20 @@ FILES = build.FILES + tuple(
 )
 
 
-REVISION = None
-PRODUCTS = None
+REVISION = "83afd0789851974e162da1c23b4804d05cfb4f62"
+PRODUCTS = {
+    "prefill.cpp": [538241, "0d584700ac7aa2398f42eb25424ba0220ba330bf91f92dff53aba6cd7d4b0187"],
+    "prefill.o": [1493608, "c127b9e90281a884f43ff14dc2143b619750726f00033f0ad29371ae59b785e8"],
+    "qsa_prompt_attn_esimd.dp.cpp": [
+        52695,
+        "c16bf728075f6828dc1f586f9fee3a20eae78b5f6baca970801e9c7f6b531705",
+    ],
+    "qsa_prompt_attn_esimd.dp.o": [
+        958336,
+        "7673148b884e73b18f7e6cb66cbdc44fd040fdd43947b35401e87d25c1e15492",
+    ],
+    "strata": [169954112, "d5d1964862ba19b4961906f90ef28b72386f518c8bf3d31edb8570e833f5a983"],
+}
 
 
 def work():
