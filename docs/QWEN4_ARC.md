@@ -62311,3 +62311,32 @@ warm costs, process CPU and TG independent. Neither a partial
 series nor a successful one permits adoption. Retire this
 probe worker after the service checks or a bounded
 localization if needed.
+
+At `974613081a` the series stopped on worker 2 at 15:02 UTC
+December 28. Both workers admitted 2018 slots with 1261 MiB
+free. Mask 0 summary observations follow. Times in ms, CPU
+in process ms (user plus system), 2075 tokens with 60
+reasoning and 1170/1917 drafts each. Scheduler tick deltas
+are aggregate engine and estimated other CPU at 100 Hz.
+
+    read reused PP      TG      TTFT    wall    PP_CPU   TG_CPU    ticks
+    32769 0     19984.8 42919.1 20071.6 62949.5 19934.68 251465.03 27141/15784
+    4     32765 282.7   38201.4 340.6   38502.0   543.81 223999.32 22457/9452
+
+Worker 2 (mask 2) failed in the first summary SSE stream.
+Last retained entry Q4 loan 894..2018, 2137481216 bytes.
+No device or kernel incident in the journal. A missing
+process counter file prevented the exception handler from
+checking the native log. No verified cause, completed V
+sample, full PP dispatch proof for that request or timing
+comparison. Do not assign this error to V from its position.
+
+Repeat once on the same worker from the start with unchanged
+order, timeouts, workload and gates. Observe only on failure.
+Use the existing SSE callback to report bounded type, code
+and message. Independent native tail and dispatch checks
+must run even if /proc is gone. Replace the request key.
+Offline synthetic error with and without process counters
+retained both reasons, removed key and extra field, kept
+the original stream exception and rejected a partial log.
+Keep the image through that attempt.

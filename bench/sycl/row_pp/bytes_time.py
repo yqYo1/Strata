@@ -74,16 +74,31 @@ class Stage:
         child["STRATA_ROW_PP_E2M1"] = str(self.mask)
         self.log = Path(child["HOME"]) / "worker.log"
 
-    def failed_request(self):
+    @staticmethod
+    def report_error(error, key):
+        # Retain the server reason without echoing headers or text deltas.
+        fields = {
+            name: str(error[name]).replace(key, "<key>")[:1024]
+            for name in ("type", "code", "message")
+            if isinstance(error, dict) and name in error
+        }
+        print("native SSE error", fields or type(error).__name__, flush=True)
+
+    def failed_request(self, key):
         # The normal review waits for all turns. Preserve dispatch on a
         # client-side stop too, without observing any extra device state.
         if not self.log.is_file() or self.log.stat().st_size > 32 << 20:
+            print("no bounded worker evidence", flush=True)
             return
-        data = self.log.read_bytes()
+        data = self.log.read_bytes().replace(key.encode(), b"<key>")
         for tag in (
             b"Q4 prefill ",
             b"Q4QSA ",
             b"ROWOWNERS ",
+            b"ROWPPARENA ",
+            b"ROWBYTES ",
+            b"ROWSLABINVALID ",
+            b"ROWSWEEP ",
             b"ROWUPLOAD ",
             b"ROWAUTO ",
             b"STRATA fatal",
@@ -92,6 +107,14 @@ class Stage:
         ):
             lines = [l[:210] for l in data.splitlines() if l.startswith(tag)]
             print("failure", tag, len(lines), lines[-2:], flush=True)
+        for line in data.splitlines()[-48:]:
+            if re.search(
+                rb"error|failed|fatal|abort|exception|fault|invalid|terminate|what\(\)|watchdog|"
+                rb"assertion|mismatch|ze_result|device lost|overflow|not finite|nonfinite|row input",
+                line,
+                re.I,
+            ):
+                print("native error", line[:400], flush=True)
         proof.coverage(data, self.mask, 0, (16384, 16381))
 
 
@@ -164,6 +187,7 @@ def trial(_, ids, overlay, *, mode, task, seen, blocks):
                     task,
                     qk=True,
                     blocks=blocks,
+                    on_error=lambda e: policy.report_error(e, key),
                     fingerprints=seen,
                     model_id=(task, turn),
                     prior=[x["id"] for x in rows],
@@ -172,7 +196,10 @@ def trial(_, ids, overlay, *, mode, task, seen, blocks):
                 # Pressure through the client stop, before reading the worker log.
                 try:
                     suite.pressure(begin, suite.load_counters(pid))
-                    policy.failed_request()
+                except Exception as err:
+                    print("pressure unavailable", type(err).__name__, flush=True)
+                try:
+                    policy.failed_request(key)
                 except Exception as err:
                     print("incomplete failure observation", type(err).__name__, flush=True)
                 raise
