@@ -62901,3 +62901,39 @@ quality comparison. Recheck checkpoint ownership and fallback,
 especially when a long segment and a shorter one use the same
 subchunk capacity. Assess actual segment time, TG and cache
 carryover independently. Do not qualify through a short run.
+
+##### Confirm the same short segment with independent capacity and shape
+
+13c8a67447cc74ad342db17d864c86f929abd42b built the
+three products below from the same generator and passed the
+bounded reader test (88280 bytes, SHA256
+5a80f01aad5cccdab912a9b4af62831812a2f8349c4ea3030a95e32e141c2a84).
+The temporary reader has no further consumer. Keep the worker
+`/tmp/strata-row-suffix-jfbsooz9` through the comparisons.
+
+    generate.cpp 1035335 fa3035cab8d3eab64fa530c7a20ce87c9d4d2a27080373afe43c3471ec596501
+    generate.o 2423696 3397c3d2cd46d9c140f0b9548614da78444eeb52175118370b7c57e205d79ce5
+    strata 167967088 e95fb4263b46fcfd5e75474252a2364a09066912c5c48f5d0d650ff88fb06e63
+
+Use suffix_shape.py at its committed revision with the same
+outer launch checks, STRATA_ROW_SUFFIX set to the directory
+above. Exact facc7e40678c suffix fixture and a57d4db41d
+first ten cases, then four cycles of 5, 9, 0, 9 in each process.
+Exercise an ordinary Pi-sized case, both endpoints and nine
+visits to document 9. Force the same four labels after the same
+predecessors and 12-token primers as applicable. No cross-process
+shared cache. Run 1 3 2 2 3 1 in independent workers. Keep
+row-v1, 1M, NVFP4, KV20480, GDN2, QSA5, BCS2, planes 7, budget
+1984, automatic two-entry prompt cache, DF2 and no swaps for
+deterministic diagnosis. 5400 s alarm, 5520 s outer timeout.
+Journal or device issues, wrong input, coverage, nonfinite or
+protocol failures stop the series. For numerical disagreements
+preserve all scheduled results and report the first changing
+fields, number, maximum, RMS and predictions of changed rows.
+Require bitwise repeat of all active states, window decisions
+and label-conditioned FP32 logits within each option, plus
+1 vs 3. Require the larger loan and actual upload equal on
+2 vs 3. A shape change can change accumulation order. Check
+different-shape quality separately before advancing. Report
+combined prompt and refill wall and process CPU as diagnostics
+only. Do not infer resolution of a rare failure from no repeat.
