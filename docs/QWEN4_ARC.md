@@ -61591,3 +61591,138 @@ a change. Split results need shape-specific evidence. Stop on
 identity, runtime, journal, coverage or numerical failure.
 Close transient products after the check. This is a standalone
 consumer, no inference path selection or speed qualification.
+
+##### PP scratch with exact signed bytes component results
+
+Measured revision d01536e94ea49c79544d8f5513a8308cd56dcb17. Generated
+inputs, objects and transient program in order, bytes and SHA256.
+
+    qsa_prompt_attn_esimd.dp.cpp 52406 55985c60b905898d2d4670e7a5c6c66b97c1dc6e73970a6d0fe32c696914e9dd
+    compare.cpp 16436 f8ab6a7b46b03269c86dea20b23d602efb6c894c2376f0106fa03229b0637c21
+    qsa_prompt_attn_esimd.dp.o 871568 a4d723a82a2fabb00db29d9c15f8c49ac38ac8978e72a8a6e2ef0771fdb54699
+    compare.o 98856 b27e534a55c4b9696abc2a644fe95418b8ea21377bcf69e7d74e61f65f8e6be1
+    pv 5639568 bd1c6f0059fedef48be68cd19bbb860b1abf9b4621492bfdf9dea61cd1d740e2
+
+The validated process reported the following two oracle rows
+for every variant. Last line is trace bytes and launch records.
+
+    legacy paired 32768 guards 64 varying 0 mean 2.49954962e-08 at 31 predicted 0 LV2 2.49954962e-08
+    legacy paired 32768 guards 64 varying 1 mean 4.64916229e-05 at 4 predicted 4.6500093e-05 LV2 1.1779761e-07
+    278588 80
+
+Traced stress, causal and selected launches. Shape, index,
+arm, repeat, size, nonzero outputs, wall and process CPU ns.
+
+    2 -4 0 1 151552 134256 1775823 1768065
+    2 -3 1 1 151552 134256 1875441 1868994
+    2 -2 2 1 151552 134256 1766826 1759248
+    2 -1 3 1 151552 134256 1915837 1905914
+    0 -4 0 1 8388608 8388008 11028854 10992732
+    0 -3 1 1 8388608 8388008 9539140 9529901
+    0 -2 2 1 8388608 8388008 8773057 8762319
+    0 -1 3 1 8388608 8388008 7481566 7472362
+    1 -4 0 1 8388608 8388608 25983560 25969688
+    1 -3 1 1 8388608 8388608 19768247 19762025
+    1 -2 2 1 8388608 8388608 17280794 17274486
+    1 -1 3 1 8388608 8388608 14760920 14749888
+
+Process, timer cost ns, median ms per call for arms 0 to 3
+in numerical order, causal then selected. Process order abba.
+
+    1 3627 10.99637 9.44906 8.68829 7.52962 23.42030 20.12588 17.32848 14.83660
+    2 4328 10.97303 9.43749 8.65397 7.47927 23.49019 20.00695 17.38994 14.71996
+    3 3457 10.98754 9.46358 8.69916 7.45207 23.44613 20.05616 17.30992 14.82964
+    4 3366 10.95960 9.43827 8.68236 7.51838 23.36529 20.04595 17.26985 14.73470
+
+Shape (0 causal, 1 selected), from and to, wins of four,
+median paired time ratio and original decision.
+
+    0 0 1 4 0.86063 pass
+    0 0 2 4 0.79092 pass
+    0 1 3 4 0.79455 pass
+    0 2 3 4 0.86510 pass
+    0 0 3 4 0.68317 pass
+    1 0 1 4 0.85668 pass
+    1 0 2 4 0.73951 pass
+    1 1 3 4 0.73647 pass
+    1 2 3 4 0.85470 pass
+    1 0 3 4 0.63156 pass
+
+Individual times in the declared within-shape order. Process,
+shape, then paired wall/process CPU ns. First four pairs are
+single warm calls in arm order. Each later pair covers three
+calls with the final queue wait and includes preparation.
+
+    1 0 16191605 12527487 10323116 10235288 9164765 9152953 7996757 7984675 32937053 32926270 28348264 28335998 22558953 22159671 26139225 26126252 28289513 28276525 25990524 25913440 33073581 33066172 22618766 22601402 26143713 26130902 22363446 22302549 28346100 28332992 32960849 32952777 22627493 22224415 33017364 32943885 25596242 25583903 28465915 28453005
+    1 1 23498443 21593567 20365603 20301448 17351570 17339289 14734662 14365004 71014886 71006790 59969429 59722210 44141950 44124368 52096126 52077915 60854967 60832971 51855773 51842974 70280553 70259905 44467664 44443057 52260696 52231274 44601024 44581176 60337352 60315745 70159615 70142857 44551932 44524911 70241269 70226314 51874779 51859264 60417904 60294016
+    2 0 11033154 11028459 9858562 9852388 8878376 8872386 7751955 7744374 28447864 28434182 25945181 25932768 32917449 32909556 22607357 22578510 32911738 32903496 28303060 28281074 22580446 22563222 26109350 26096616 22295198 22276811 32920735 32912153 25751386 25738383 28224192 28211833 25978635 25957094 22270973 22253677 28321886 28309326 32966280 32955935
+    2 1 24693394 24132211 20820763 20746345 17730815 17719763 15016103 15003005 59797670 59779368 51815922 51663164 70513106 70504838 44133326 44101797 70428046 69989827 60059494 60040598 44165347 44142090 51867028 51852100 44557044 44534109 70753148 70742273 52474331 52454191 60163299 60142531 52472639 52459483 44154417 43999593 59982178 59903413 70398260 70390280
+    3 0 11101834 11097821 9481253 9475228 8998293 8991679 7827128 7819035 28480207 28455971 26148325 26133805 33049099 33041827 22506227 22488659 33005076 32989299 28301290 28288578 22599333 22581366 26088402 26075417 22206213 22181261 32754675 32746932 25635129 25610734 28289407 28276785 26106547 26090113 22149847 22132642 28578832 28560359 32920147 32665365
+    3 1 36273310 35622993 20797119 20607635 17655854 17644171 14988132 14883739 59939602 59875609 51583057 51436209 70354051 69915708 44637990 44376461 71700707 71692783 59512948 59500593 44352222 44334901 52019208 51995590 44250951 44232731 70322722 70307105 52029027 51985159 60633940 60621051 51840341 51827383 44625636 44580917 60397343 60379827 70231550 70222517
+    4 0 12107889 11821893 9879383 9795892 9253986 9242552 7859319 7823292 32864513 32848984 28250446 28237822 22609243 22591696 26138378 26120411 28379198 28366545 25955764 25557030 32914147 32906613 22615145 22596974 26176509 26154023 22275464 22257638 28389507 28376190 32880894 32872999 22501019 22482658 32876696 32867649 25466994 25454788 28246808 28234185
+    4 1 27716049 27720520 19834598 19828257 17470296 17464061 14677458 14669367 69645822 69630484 59430126 59407417 44134134 44116084 51897221 51871776 60485353 60443679 51721851 51664837 70309892 70294121 44274087 43978664 52113929 52085920 47489702 47416851 59790334 58123235 70023212 69439203 44133663 43671386 70168546 69744909 51688769 51386054 60487688 60164142
+
+All five paired comparisons improved on both shapes in all
+four processes. The K change alone reduced time by 13.94% and
+14.33%, V alone by 20.91% and 26.05%, and both by 31.68% and
+36.84%. No D2H discrepancy, guard error, nonfinite output or
+driver fault. Existing compiler target-pair warnings remain.
+The temporary directory and its products are gone. Keep the
+generator and signed-byte fixtures for the serial PP study.
+V bytes with a 16x4 transform replace the packed V loads of
+58b41de245. Testing both V schemes on the same side would
+require different data in the same buffer. The expanded path
+is faster on both fixtures and becomes the next candidate.
+The earlier packed V path stays recoverable as a possible
+deep-context fallback. No rollout from synthetic shapes.
+
+#### Reuse inactive layer-major PP stage space for exact K and V bytes
+
+The full sparse 2048-query comparison at d01536e94e suggests
+about 150 x 8.6 ms plus 10 x 3.5 ms across 32K if the speedup
+survives in the worker. This is an estimate against the
+probability-oriented component. That PP change itself remains on
+hold. Test each conversion with both probability orientations.
+
+Build one isolated executable via bytes_build.py with 4800 s
+outer limit. Link the checked serial 1M generator (43131dc02b)
+and unchanged dual objects, replacing the QSA prompt TU and its
+prefill caller. Generate a private trial class in the only TU
+using qwen4_qsa_trial.hpp. All shared headers and decode objects
+are unchanged. This builds on the fork's d01536e94e study,
+G25 and the installed SYCL headers. No third party source.
+Keep the existing proof inputs and fallback. Verify the two
+generated sources and products from the pinned build before
+and after each trial. Retire the worker once the model tests
+and any required attribution are complete.
+
+Only consider contiguous identity-mapped stage buffers in the
+row-v1 layer sweep, paired NVFP4, no KV prefetch and an in-order
+queue, 2044 through 2048 query rows ending at or below 32768.
+The trial excludes the checking variant and nonstaged sessions.
+The identity stage already has 262144 pages of 1024 code bytes
+for each of K and V. The live prefix occupies at most 8192
+pages. Reuse the last 16384 pages separately for the two views,
+zeroing the unused cells of a partial page. Every invocation
+reconstructs the required view after append on the same queue.
+No pointers are retained. Deeper positions, smaller suffixes
+and any incompatible path use the original selection. No KV
+or scale rewrite, new slot loan, PP to TG sharing, or change
+to persistent memory. Unmodified host KV is authoritative.
+This is test admission, not a proposed user option.
+
+Masks 0..7 switch K, V and probability orientation on bits 1,
+2 and 4. Internal variants are 1,33,65,97,5,37,69,101.
+Use an all-arm proof with a private 32 MiB GPU reference and
+1 MiB mapped summary. Compare every word in place, including
+nonfinites, with one witness per 32 words. Poison each target
+before writing, report the first pair of live device words on
+failure. Run the final arm through the real trial call to
+verify the handoff. Do not double-count selection or progress.
+Before timing require exact short logits, long output IDs,
+state, 30 GDN layers, placement, all eight paths, untouched
+TG and prompt cache. Commit the worker manifest, exact launch
+and stopping rules for that controller first. A disagreement
+stops further speed testing. The earlier worker discrepancies
+remain unresolved and require low-intrusion control evidence.
+No change to any public engine.
