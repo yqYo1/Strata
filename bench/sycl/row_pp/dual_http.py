@@ -73,8 +73,18 @@ def serve_options(work, overlay, tmp, key, width, *, coding=False, instrument=No
     child.update(STRATA_QWEN4_LM_MAX_W=str(width), STRATA_WATCHDOG_S="150",
                  STRATA_API_KEY=key, STRATA_KEEP_LEFTOVERS="1", HOME=str(tmp))
     if instrument is not None:
-        check(not coding, "diagnostic on coding session")
-        instrument.configure(args, child)
+        if coding:
+            # Permit a verified worker and the two fixed phase policies only.
+            # No timing, trace, output budget or per-task changes on Harbor.
+            original, before = tuple(args[1:]), child.copy()
+            instrument.configure_coding(args, child)
+            policies = ("STRATA_ROW_PP_VALUE", "STRATA_ROW_CAPTURE_START")
+            check(tuple(args[1:]) == original and all(
+                k not in before and child.get(k) in ("0", "1") for k in policies
+            ) and {k:v for k,v in child.items() if k not in policies} == before,
+                  "coding worker controls")
+        else:
+            instrument.configure(args, child)
     cfg = api.cached_config(http.STATE/"serve.json")
     cfg.update(exe=str(args[0]), args=list(map(str, args[2:])), cwd=str(terminal),
                log=str(tmp/"worker.log"), reasoning_budget_tokens=262144,

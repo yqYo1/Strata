@@ -59545,3 +59545,494 @@ Retired the checked /tmp/strata-row-value-model-woco5sdc (169071126 B).
 Preserve dual and the public capacity worker for the verifier
 comparison. Keep value_compare as the component control for the
 next PP packing test. No change to the prior source holds.
+
+#### Isolate verification preparation from PP value packing and TG service
+
+Cold vs retry TG differs by seconds in the repeated HTTP turns.
+The first Japanese layout comparison changed even on a four-read
+retry which had no value kernel call. First-use verifier preparation
+and the host demand of cache misses are candidates, not proven
+bottlenecks. Use the existing serial 1M generator, exact tested PP
+unit and G25 verifier. One new switch solely for this comparison.
+Before READY ask the verifier to finalize its eight existing graphs
+or leave preparation on demand. The commit graph remains on demand.
+Do not run a warm inference or copy synthetic history. The order
+of user requests, cache state, weights, capture inputs and phase
+math must stay unchanged. This graph policy affects both phases.
+No claim of optimal sharing follows from the current dispatcher.
+
+Recompile only generate.cpp, verify.cpp and the PP attention
+translation unit in start_build.py. Unchanged class definitions.
+Same source and flags for the 32-cell PP code in both arms.
+No score-layout specialization. No mutation after service launch.
+Follow the pinned dual recipe, capacity generator, command and link
+order. No additional compute queues or device allocations in the
+change. Reject an unrecognized launch. Recheck all three rendered
+units, the retained inputs and the committed manifest at each
+launch. Retain the new comparison only through the serial proof,
+phase attribution and any immediate verified service checks.
+
+First run value_proof with native parameter validation and both
+value kernels on identical inputs, lazy then early in separate
+processes at 4101 then 32769 input. Require the prior request,
+state, layer, occupancy, swap, tap and bitwise value checks
+where applicable. Compare the short diagnostic logits, long
+routing and states across preparation orders. For early graph
+capture require widths 1..8 in order before READY. For lazy
+require no startup verifier capture and first width four in
+native proof, three in HTTP. Require the commit graph after
+startup and no repeated captures. Stop on admission, source,
+device, clock or numeric failure. Alarm 5400 s plus 120 outer.
+
+Diagnostic HTTP, row-v1 NVFP4 1M, W=16384, TC=2048, cache 2,
+2018 slots, DFlash2, GDN2, QSA5, BCS2, exchange on automatic,
+no PCIe expert staging. Same public caps, two passes per worker,
+32769 real input then repeat, separate history per worker. Fresh
+processes in order 01322310, bits 1=oriented PP, 2=early capture.
+Run Japanese first. Run the identical summary test if startup
+capture is a material contributor or a candidate for adoption.
+Use the same prior HTTP, pressure and accounting checks, including
+160 calls on the cold request and zero on repeat. Require unchanged
+outputs, reused counts and acceptance per task. 10000 s per task
+plus 120 outer. Retain per-worker startup (after configuration to
+admission, including local setup), graph wall and process CPU ns,
+PP, TTFT, TG, involuntary switches and system load. Collect existing
+decode totals for both requests. Capture times include graph setup
+and queue waits, not first graph execution. Report overlapping
+host/PLE and service clocks separately. Do not sum the PLE stage
+and service time. Check timed coverage against TG window counts,
+rounding and clock residuals. No subtraction of observed outliers.
+
+Compare factors separately and jointly in matched order. Attribute
+a material cold TG contribution to on-demand preparation only if
+its measured TG wall accounts for at least a quarter of the positive
+cold minus retry gap in both lazy aggregates. Compare effective
+wall including the early preparation. Only pursue early preparation
+for speed if both repeats have lower cold TG for both PP modes,
+lower aggregate also after charging startup preparation, with no
+higher aggregate retry TG, cold PP or median TTFT in either mode.
+Even that needs clean confirmation. If it fails leave startup alone.
+Keep the existing PP decision distinct. If cold vs warm host demand
+or wait changes account for more of the gap, follow their actual
+service costs. This attribution cannot clear the prior TG hold or
+replace clean timing, 1M and coding qualification.
+The serial API helper also allows an explicit verified coding
+entrypoint with these two fixed policy choices. It checks that all
+other arguments and child settings stay unchanged. No new coding
+run or adoption is implied by that interface.
+
+##### Serial graph test worker
+
+Build bc68ccf78ad811c836bc8820bd27a210eee4eda0, exit 0.
+Private root /tmp/strata-row-start-153mf207. Output byte and SHA256
+manifest follows. The PP source matches the orientation test,
+the relocatable object is a fresh compile. No equivalence inferred
+from the source check alone. Repeat the numeric controls on this
+image. Retire the earlier reverse-order-only wrapper, whose final
+consumer was 435bb4641b, retaining its original Git history.
+
+    generate.cpp 1031946 2c8c13fc914da9b740be35b65e7a8d3217ce2871a770a00fe688f206f72cc37b
+    generate.o 2413512 f70fc38d5973cf4d53012351a8d91824f5ce2194ed801e33a459863fa97e828d
+    qsa_prompt_attn_esimd.dp.cpp 51366 d6a77018c3aa9f9d37b619f95760c72b84f2a86b07abb5d248c4abc73a75dbe6
+    qsa_prompt_attn_esimd.dp.o 774960 97afa20364035f63469eeb14cb0b71afaf796da920f4469ed56cdafe84c91e5a
+    strata 168244864 5ed5406dcd792101b2f1f96b93ccefea8d769d05994f2e1316f50ba5ca628859
+    verify.cpp 279732 fb576c731ab2beb5d824c496a650092fe5c84aeafc6281a53ad94ce796498baa
+    verify.o 951240 774a89526777f37847d966113281c6821808650c0e697a2e90533850e656d0b8
+
+##### Startup capture check stopped on a large PP difference
+
+Controller 1519161c3991b3ea59a380c546dd80e984cccfb9 on
+bc68ccf78ad811c836bc8820bd27a210eee4eda0 exited 1,
+no device fault, OOM or reset in the kernel journal. No HTTP
+timing launched. Parameter validation on, 2018 slots.
+At 4101, 1261 MiB and 1227 MiB free, both preparation orders
+passed, 20 PP checks each and the same 14899200-byte logits
+542df38aac2f47dd62fd384d938e415fe736757e2366203e5bb1823cb846c7ab.
+At 32769 the on-demand order passed all 160 comparisons with
+the previous 128 output IDs, state, GDN and placement checks.
+The early order finalized all eight widths in 237794967 ns,
+then stopped in PP at the 47th call of the first macro-window.
+46 full 2048-row comparisons had passed. This corresponds to
+the sixth QSA layer (layer 23), subchunk seven at offset 12288.
+No full-sweep or state validation for this arm. Values below
+are from the native failure, before Python reported worker EOF.
+
+    ROWVALUE_DIFF 524288 0 0x1.90256cp-2 0x1.06599ap+0 0x1.37d2baap+3
+
+Out of 8388608 FP32 columns the changed count equals 2 MiB.
+Index 0 was first, but contiguity and cause are unknown. Maximum
+difference 9.74447. Neither result has been established as correct.
+Order-dependent floating point rounding alone is not an adequate
+explanation. Do not clear this using later successful runs.
+Startup policy, PP timing adoption and any combined candidate
+remain on hold. Captures below are width, wall ns, process ns.
+Zero is the commit graph. On the long on-demand control the seven
+captures inside generation totaled 103343625 ns. This diagnostic
+does not assign the whole cold vs replay gap to preparation.
+
+    4101 capture 0 30 [(4, 19967729, 16026310), (0, 1180880, 914881), (1, 19625703, 103827773), (5, 17533132, 83007117), (6, 17735764, 54911493), (3, 19430354, 61944671)]
+    4101 capture 1 155220273 [(1, 31100339, 24965714), (2, 18858750, 15212230), (3, 18387881, 15026799), (4, 18908214, 14408550), (5, 16513372, 13721956), (6, 15273823, 12449529), (7, 18438628, 14019031), (8, 17610854, 15505794), (0, 830297, 739641)]
+    32769 capture 0 30 [(4, 17939807, 13446130), (0, 858049, 680459), (1, 16089526, 74536570), (5, 16477798, 83446848), (3, 15304675, 76993345), (8, 12339680, 24551952), (7, 13456799, 70080176), (2, 14846120, 84180698), (6, 14829027, 67867723)]
+
+First test recurrence before introducing any new probe. Same
+manifest, controller checks, independent processes, parameter
+validation and original 32769 proof, early/on-demand/on-demand/early.
+No timings for adoption. Use start_repeat.py with the previous
+alarm and all comparison requirements, including across process
+results. Stop on the first difference, error or journal event.
+Then separate repeated launches from D2H and check whether the
+same-width bytes belong to a previous call. Classify results
+before any speed run. Retain the failed worker only for this
+unmodified replay and as a source and object reference for the
+diagnostic link.
+
+##### Same image replication of the PP stop
+
+Controller 2bf706f20729a961850919b21e11245998dc4408 exited 1.
+No new kernel journal fault. All four processes admitted 2018
+slots with 1227 MiB free. Kept 894, 1124 borrowed, first-window
+741 spans with peak 19 and 211767296 extra bytes.
+
+Early, lazy, lazy passed 160 calls each, matching baseline on
+128 IDs, 78 of 151 proposals, active state, GDN, routing,
+exchange and placement. No timings for speed. Capture and
+process diagnostic samples in that order
+
+    phases [(51094243, 24281345, 26724225, 374, 401208), (4, 3, 2, 0, 0), (84, 44, 40, 0, 0), (3465798, 20337694, 146977, 108, 2102)]
+    capture 1 317348295 [(1, 41891458, 34607040), (2, 54318274, 42041842), (3, 52361315, 34266827), (4, 50172709, 32990635), (5, 49456820, 36221624), (6, 32080283, 24020187), (7, 19370384, 15678983), (8, 17519745, 12914979), (0, 820967, 730443)]
+    phases [(51273110, 24571921, 26616806, 488, 396731), (5, 2, 2, 0, 0), (83, 45, 39, 0, 0), (3672336, 21355224, 137031, 556, 2296)]
+    capture 0 30 [(4, 21479970, 15045395), (0, 3854123, 1660421), (1, 17577336, 101012341), (5, 15453743, 87102183), (3, 13788354, 79379199), (8, 15891649, 43477363), (7, 13031699, 74378491), (2, 15853457, 86291559), (6, 25862900, 83430798)]
+    phases [(51237187, 24457158, 26710615, 509, 391776), (4, 2, 2, 0, 0), (95, 5105, 0, 0, 0), (3647810, 21011735, 137658, 551, 2363)]
+    capture 0 20 [(4, 18127177, 15589745), (0, 823572, 636204), (1, 17767068, 97542400), (5, 13986124, 80322181), (3, 21424790, 84884970), (8, 15622056, 28029884), (7, 13438111, 75141371), (2, 36699563, 87171925), (6, 18137707, 84280836)]
+
+Fourth (early) finalized widths 1..8 in 159596725 ns.
+43 calls agreed before a stop on call 44, sixth QSA layer
+(layer 23), fourth chunk at offset 6144 of the first window.
+
+    ROWVALUE_DIFF 524288 0 -0x1.587964p-3 -0x1.2892f8p-2 0x1.48e9cfp+3
+
+The same changed count and first index recurred at a different
+chunk in the same layer. Across the two long-input proof runs,
+three on-demand processes passed and one of three early processes
+passed. The failures predate any TG window. Unknown which output
+is correct. Keep both negative results. No clean time measurements
+eligible from this run. The reference for the next compile is
+the committed generated source recipe, no use of the current
+objects after verifying their inputs and hashes.
+
+The 430cbaa152 follow-up confirmed no active use and retrieved
+the build and controller sources from the original Git commits.
+Compared all regenerated inputs and all seven products above, then
+retired the 173747620-byte /tmp/strata-row-start-153mf207.
+Keep the capacity and dual dependencies through the next check.
+
+##### Separate transfer, output reuse and arithmetic
+
+Recompile the three units with value_mirror.py adding an observer
+only to the on-device PP comparison. Verify that generate.cpp and
+verify.cpp still have the hashes above. Keep both PP kernel bodies
+unchanged. Queue order and numerical settings stay fixed.
+
+In light mode keep the original D2H pair and poison between
+launches. Record only FP32 words 0, 524287 and 524288 after
+the original comparisons. On any difference snapshot the second
+device result to mapped host memory and repeat both kernels in
+reverse order, each after poisoning. The first device result is
+no longer available in this mode. Compare the historical first words
+3ec812b6, 3f832ccd, be2c3cb2 and be94497c to other calls without assuming that
+a match alone establishes a stale read.
+
+Strong mode poisons the output before every launch, including
+the first, and adds one device array, mapped output and status
+arrays. Compare the usual D2H and a SYCL kernel which stores each
+output directly into mapped host memory. After A then B on the
+same inputs, launch B then A again. Compare all four copies on
+the host. Also compare all three later results to the first on
+device, then check each flag against the corresponding host
+bit comparison. Require finite, completely matching values and
+the edge words to agree between processes for each case. This
+changes timing and allocation. Absence of recurrence here cannot
+by itself establish a fix or distinguish transfer and compute.
+
+Two 4101-input strong trials (lazy then early), followed by
+32769 light early and lazy, then strong lazy, early, early, lazy.
+Independent launches, previous admission, request, hash, clock,
+placement, queue and early/on-demand capture checks. On a
+disagreement finish only the local comparison on the current
+immutable inputs, record counts, runs, first and last positions
+and flag failures, then stop. Stop on faults and missed controls.
+No timing or adoption. Use 10800 s alarm plus 120 s outer.
+Retire the comparison after localization and checked identity,
+subject to the result. Retain existing unopened provenance holds.
+
+##### Mapped output comparison build
+
+2069eebed17afb8e962e3c15effad426b5c9bdfe, exit 0. Compared generated
+verify.cpp and generate.cpp against the exact input digests of
+the stopped worker. Independent objects in /tmp/strata-row-mirror-s1u1ezpt.
+No changes to either device attention kernel body.
+
+    generate.cpp 1031946 2c8c13fc914da9b740be35b65e7a8d3217ce2871a770a00fe688f206f72cc37b
+    generate.o 2413512 3788dbea823da8a1707005e4df471c923f49e6eb57179696d73e03f901ad8b18
+    qsa_prompt_attn_esimd.dp.cpp 56666 ed38b057e9aa31580d93c9d81cae23aab04863b4c7691cef9c5f40e917b7f5d0
+    qsa_prompt_attn_esimd.dp.o 806752 0036dc431e7dcdf05dd3e0c80fb6dbb8878c02847f563eeedaa48c490967da83
+    strata 168281904 fd83d23781e241a131f488fa522d967abdb3de33af916b8feafb34966dcee72f
+    verify.cpp 279732 fb576c731ab2beb5d824c496a650092fe5c84aeafc6281a53ad94ce796498baa
+    verify.o 951240 a2f5466c485cfe19219538f093dcf1828de40db7cc3f0200b91141116a198072
+
+##### PP outputs agreed on the next stop, generation changed
+
+Controller 3a46a52401910ead29cdb0e69491e15052884195, exit 1.
+No reported device fault. Both strong short-input cases matched
+the CPU-visible logit digest, mapped stores and every GPU comparison
+on the 20 calls in each worker. Edge digest
+5289581a87013634286d19961336baf3459087830062216cd07b7d7bad228b42.
+
+Long early light passed 160 calls and the prior long controls.
+Edge digest 4ede45de82b5ee1d8269f7919417e5d94f1eadaa612f652c2b0d1e3f75d91db4.
+The historical first words from A reappeared at calls 44 and 47
+respectively. Neither discrepant B word reappeared as a first word
+anywhere in that process. This rules out a simple copy of the
+preceding output at offset zero for this sequence. It does not
+prove which phase or memory object changed.
+
+Long lazy light, fourth process, triggered the generation check.
+No paired PP difference or stall report. 160 comparisons completed,
+and sampled words on calls 44 and 47 matched the other layout
+within this worker. Both 19524485120-byte PP copy checks completed.
+DFlash2 tap update 2042 rows at 30722. 12 residency checks. This
+was not a strong mapped run. Native evidence
+
+    ROWPROCESS pp 51577738 24525836 27013406 501 405660
+    ROWPROCESS refill 6 3 2 0 0
+    ROWPROCESS gap 137 72 66 0 0
+    ROWPROCESS tg 3611181 20881516 125400 553 2146
+    ROWPROCESS read_ns 16870
+    strata decode timing: 49 windows, avg T 4.06, 2.61 tokens/window, 73.70 ms/window = verify 66.20 (GPU-reach wait 27.31 + per-layer host 33.93 [plan 0.11 actq 0.00 jobs 0.04 CPU 32.96] + stage 0.04) + commit/emit 0.83 + draft 6.07; per layer-window: CPU experts 12.64 (18.64 entries), VRAM hits 13.85, PCIe 0.00
+    strata serve: STATE_HASH L=32896 gdn=3e578dde77531154 ple=a98c28fad7becb9d tail=05cc79d608434fcc pooled=1a17c4308360d31b kv=d92b6ea57a2ca682 mtp=14650fb0739d0383 stale=14650fb0739d0383 dead=2fbc45175d7bb8c4 pooled_full=dd405e5e6e2e36f0 ple_prev=318,47452
+    strata serve: prompt 32769 tokens = 0 reused + 32769 read in 51578 ms (635.3 tok/s), 128 generated in 3611 ms (35.4 tok/s), drafts accepted 79 of 150, 2 checkpoints
+
+Reference 78/151 and 50 windows vs 79/150 and 49. The last IDs
+differ according to ple_prev. No complete token list or route
+divergence position survived the early assertion. The new stop
+is a whole-model failure. It did not reproduce ROWVALUE_DIFF
+and is not evidence of a PP improvement.
+
+Finish the unexecuted strong long block with the identical image,
+order lazy, early, early, lazy. Keep the original guards and require
+the successful long light edge digest above. Before checking
+generation also record ordered samples for PP attention edges,
+verifier routes, widths, tokens and GDN layer states. Print the
+first differing index (zero based) vs the first completed native
+frame. No change in engine flags, request or stop policy. Use the
+same 10800 s alarm and 120 s allowance. No timing claim. If a
+failure is isolated after identical PP outputs, investigate both
+the shared inputs and the verifier before assigning blame.
+
+##### Strong long-input controls and low-intrusion reproduction
+
+Controller c5bfaa0356d6d7a04171830c3bf1b8dd1d59e4cd, exit 0, same
+fd83d23781e2 image. Four complete 32769 processes, lazy / early /
+early / lazy. Each matched the earlier light edge digest and
+completed all 160 ABBA comparisons between queue copies, mapped
+stores and GPU flags. 1342013440 output elements per sweep pair
+of 16384 and 16380 input rows. All previous numerical, state and
+exchange checks passed, 78/151 accepted, 128 tokens. Historical
+first words located again at calls 44 and 47 for A only. No kernel
+faults observed. Ordered digests common to all processes (the
+tokens here are newline-separated, unlike the comma-joined control)
+
+    edges 160 dc9ff87cf6b8b0e8047f06b6b7988353f4d638569fd9686e26f3c4506b52b84d
+    routes 2040 5a8e108ecaf5f35856f04250af366d50e92188e81ef2619156f5ed2d386d5e6f
+    windows 50 d3aa8ae5165e93daa4290663034d7088bd0c7665edbc9738e3daf5a5959ec133
+    tokens 128 b1f9c2b92ef1f4970baf0033df5bcfed43a914cf1596607150f5b3efd1a6885d
+    gdn 30 661646e0968f160cf691657f13b98547502c42023caf4ff84b9ec35dc0850804
+
+Capture diagnostic wall and CPU ns, phase clocks in us, resource
+switches in counts. The strong observer changes execution and
+allocation. No performance evidence.
+
+    phases [(89194678, 62434493, 26439023, 4210, 351507), (6, 4, 2, 0, 0), (111, 74, 38, 0, 0), (3612420, 20648377, 144692, 785, 2706)]
+    capture 0 40 [(4, 18583978, 14093355), (0, 806088, 628411), (1, 17199992, 84154662), (5, 11663398, 69737825), (3, 22096971, 89310984), (8, 19684039, 15729663), (7, 16380559, 68485883), (2, 11702181, 69287127), (6, 17258553, 74741225)]
+    phases [(89744420, 62811114, 26638262, 4172, 360399), (5, 4, 2, 0, 0), (93, 62, 31, 0, 0), (3398555, 20012089, 123323, 298, 2041)]
+    capture 1 138100967 [(1, 22854521, 19928104), (2, 16682710, 13084564), (3, 16526897, 12874879), (4, 16838774, 12817059), (5, 16535533, 13170698), (6, 14948706, 11483537), (7, 17264295, 12614676), (8, 16333673, 12081312), (0, 833699, 745321)]
+    phases [(92617339, 64305430, 27912968, 4291, 334912), (4, 3, 2, 0, 0), (84, 55, 28, 0, 0), (3478647, 20149500, 97047, 356, 2524)]
+    capture 1 151516815 [(1, 28603869, 21819083), (2, 19329106, 15020565), (3, 18754774, 15357778), (4, 19336059, 14115117), (5, 16212707, 14287279), (6, 15085905, 12964760), (7, 16963311, 13192558), (8, 17100719, 13022261), (0, 867193, 777612)]
+    phases [(90052660, 63083931, 26661342, 4204, 351753), (5, 4, 2, 0, 0), (90, 60, 30, 0, 0), (3551652, 20662150, 157623, 797, 2141)]
+    capture 0 31 [(4, 17338588, 14992688), (0, 822789, 642688), (1, 16429356, 87464676), (5, 12051473, 70264522), (3, 31866425, 75019695), (8, 15700905, 22948449), (7, 13917467, 67644496), (2, 13846493, 79152144), (6, 17036680, 86655120)]
+
+No inference that the intermittent discrepancy is fixed. Next
+run light 32769 input only, up to eight fresh processes in order
+10010110 (1 early). Same committed image, no new engine
+instrumentation. Require the earlier strong-run ordered digests
+before accepting any generation, on top of existing controls.
+Ordinary pair of launches, preserve the three sampled words
+per output. Only a mismatch triggers direct mapped B read
+and fresh B and A calculation before the worker stops. Retain
+the first occurrence and stop immediately on failed comparisons
+or runtime errors. Process alarm 10800 s, outer 10920 s.
+No clean timing until localization. The next checks depend on
+which comparisons differ.
+
+##### Matched low-intrusion controls and the next diagnostic
+
+Controller 3722abe58f6ce89d95d73798d279e0653b9a54e9, exit 0. All eight
+independent long processes matched the five strong digests
+above. Each completed 160 A/B comparisons over 1342013440 FP32
+outputs, zero differences. 128 generated, 78/151, same 2040
+layer routes and final state checks each time. Sample digest
+
+    edges 0 160 4ede45de82b5ee1d8269f7919417e5d94f1eadaa612f652c2b0d1e3f75d91db4
+
+Ordered observations. Early, pre-READY ns, sum over nine captures
+in wall and process CPU ns, then PP / refill / gap / TG groups
+(wall, user, system us, voluntary, involuntary switches).
+
+    1 150140973 150937500 123882136 50232687 23751318 26168578 413 419738 5 2 2 0 0 89 48 42 0 0 3393781 20004733 93309 109 2142
+    0 40 134321705 516783278 50597087 23880597 26469266 537 411837 4 2 2 0 0 88 47 42 0 0 3564355 20754736 160488 563 2066
+    0 20 146224031 526840846 50115692 23841126 26272078 501 427395 4 2 1 0 0 84 44 40 0 0 3691134 21337284 149288 556 2236
+    1 174794105 177541164 133718907 50723579 24162960 26467694 453 420054 4 2 2 0 0 84 45 40 0 0 3352477 19597789 202981 118 2048
+    0 30 144754576 475326513 50106177 23929865 26101952 527 399139 4 3 2 0 0 84 44 39 0 0 3562589 20637329 142314 570 2089
+    1 138471264 139230290 113897567 50654497 24299454 26309372 416 410967 6 6 0 0 0 99 5100 0 0 0 3355796 19569249 112707 129 1971
+    1 152413571 153134347 122203501 51023059 24692070 26175127 412 412431 5 3 3 0 0 99 53 46 0 0 3310124 19461649 121486 118 1936
+    0 30 134514710 521457665 51497025 24914296 26540282 511 403170 5 3 2 0 0 97 52 46 0 0 3442629 20093987 119873 549 2124
+
+No relevant kernel fault in this interval. The earlier 2 MiB
+differences and the separate generation change remain unresolved.
+A successful repeat does not exclude intermittent error. Keep
+production selection and clean qualification blocked.
+
+Use the diagnostic HTTP matrix from “Isolate verification
+preparation” above on the same fd83d23781e2 image. This changes
+the observer from paired kernels, poisoning and host readback
+to the actual single PP path per worker with timing. The mirror
+is inactive. First retain the eight-worker Japanese series.
+Require the previous exact text hashes, counts and reuse on both
+turns, complete capture and phase accounting and no faults.
+Stop on the first discrepancy. Only run the corresponding summary
+if the predeclared materiality or adoption condition warrants it.
+These intervals include observers and cannot pass a speed gate.
+Use them to locate the cold generation cost and test whether
+the discrepancy is also seen on an unpaired request.
+
+##### Japanese startup and TG service comparison
+
+837dc04ddd842bc5af6df990f0687655a1abfb8e on fd83d23781e2. Exit 0.
+All eight independent servers and 16 requests met the diagnostic
+accounting and identity checks. Every cold turn processed 32769
+tokens, including three final verified PP rows, 160 PP attention
+calls and two loans. Every same-process second turn reused
+32765, read four and had no PP attention dispatch. All generated
+2246 with 1224 of 2002 accepted in 1023 windows and no unreturned
+engine token. Original thought and answer fingerprints. Same
+occupancy, no PCIe expert loads, no device errors. Decodes only
+use normal execution, not the paired comparison.
+
+Policy d = orientation bit 1, pre-READY capture bit 2, zero for
+neither. i=0 initial, i=1 repeat. P,D wall and pCPU,dCPU process
+ms, pNV,dNV involuntary switches, other estimated logical cores
+across request, first and end client seconds. Remaining fields
+are ms/window for verification, GPU-reach wait, host service,
+CPU work within host, tagged PLE, commit/emit and draft. CPU
+experts, entries and VRAM hits per layer-window come last.
+Do not sum nested clocks.
+
+    d i P D pCPU dCPU pNV dNV other first end verify wait host CPU PLE commit draft misses entries hits
+    0 0 19705.6 42762 19701.02 252466.91 801567 29775 2.105 19.796 62.513 35.35 20.31 12.59 12.39 0.04 0.64 5.42 4.79 5.86 17.79
+    0 1 373.2 39086 669.15 231514.34 2970 28019 2.014 0.443 39.477 32.01 19.79 9.93 9.71 0.04 0.65 5.16 3.76 4.54 19.11
+    1 0 18281.2 42976.6 18276.84 253039.23 818101 31050 2.192 18.368 61.304 35.52 20.36 12.69 12.49 0.04 0.65 5.40 4.79 5.86 17.79
+    1 1 216.1 39336.4 443.79 232692.58 2950 27920 2.098 0.268 39.569 32.12 19.91 9.92 9.73 0.04 0.63 5.38 3.76 4.54 19.11
+    3 0 18512.4 42445.7 18552.07 250771.74 825308 30538 2.200 18.591 61.006 34.95 20.10 12.48 12.28 0.04 0.72 5.35 4.79 5.86 17.79
+    3 1 213.5 39210.5 440.77 232425.94 2957 28398 2.014 0.265 39.440 32.06 19.83 9.89 9.70 0.04 0.65 5.30 3.76 4.54 19.11
+    2 0 19633.2 42089.9 19677.84 249225.04 809955 29416 2.097 19.709 61.770 34.69 19.93 12.44 12.25 0.04 0.64 5.46 4.79 5.86 17.79
+    2 1 216.3 43795.9 436.14 256717.59 2878 32743 2.496 0.271 44.028 35.74 22.25 11.02 10.80 0.04 0.76 5.76 3.76 4.54 19.11
+    2 0 19796.9 42552.4 19834.58 251981.03 809465 29986 2.034 19.911 62.434 35.16 20.33 12.52 12.32 0.04 0.66 5.36 4.79 5.86 17.79
+    2 1 221.2 39979.9 447.39 237021.21 2983 28550 2.010 0.274 40.218 32.66 20.37 9.98 9.78 0.04 0.65 5.43 3.76 4.54 19.11
+    3 0 18576.7 42702.2 18644.93 252866.68 780865 29670 2.245 18.657 61.330 35.35 20.39 12.64 12.44 0.04 0.68 5.31 4.79 5.86 17.79
+    3 1 319.8 39410.6 634.83 233302.66 2950 27958 1.990 0.385 39.748 32.15 19.87 9.95 9.77 0.04 0.67 5.31 3.76 4.54 19.11
+    1 0 18303.5 42172.4 18319.32 250031.11 806674 28909 2.006 18.397 60.524 34.82 20.08 12.29 12.10 0.04 0.66 5.37 4.79 5.86 17.79
+    1 1 260 39342.6 551.46 233266.74 2997 28260 1.974 0.318 39.621 32.08 19.90 9.84 9.65 0.04 0.67 5.36 3.76 4.54 19.11
+    0 0 19722.1 42143.4 19708.35 249612.91 813911 28161 1.961 19.820 61.910 34.86 20.12 12.31 12.11 0.04 0.62 5.35 4.79 5.86 17.79
+    0 1 359.9 39978.1 662.79 236627.33 2918 27782 2.067 0.428 40.357 32.66 20.29 10.03 9.83 0.04 0.62 5.33 3.76 4.54 19.11
+
+Capture sequence includes commit as 0. Milliseconds from final
+configuration to admission, elapsed around startup preparation,
+wall and process CPU summed over captures, then just the cold TG
+captures. A row with deferred preparation captures width three
+and commit outside the isolated TG subtotal. All other
+verifier widths were seen exactly once. No second-turn capture.
+
+    d order admission prep allWall allCPU tgWall tgCPU
+    0 301647528 16036.925 0.000 143.106 548.890 123.864 532.944
+    1 301647528 17013.145 0.000 145.644 533.994 125.386 518.547
+    3 123456780 18019.358 149.798 150.557 117.539 0.000 0.000
+    2 123456780 17012.676 206.578 207.619 145.137 0.000 0.000
+    2 123456780 17012.825 253.275 254.010 175.705 0.000 0.000
+    3 123456780 17015.026 155.461 156.216 116.539 0.000 0.000
+    1 301647528 18012.682 0.000 121.318 513.667 103.163 500.054
+    0 301647528 16021.778 0.000 163.124 549.436 144.932 534.515
+
+Means per policy and cold minus retry TG. The last six columns
+partition that difference in ms using rounded per-window fields.
+Other verification includes measured capture. Outer is the remainder
+after verification, commit/emit and draft. TTFT is the median in s.
+Percent is cold TG capture divided by a positive cold/retry gap.
+
+    d P first cold retry gap capture % wait host otherV commit draft outer
+    0 19713.85 19.808 42452.70 39532.05 2920.65 134.398 4.60 179.025 2526.810 127.875 -5.115 143.220 -51.165
+    1 18292.35 18.382 42574.50 39339.50 3235.00 114.275 3.53 322.245 2670.030 148.335 5.115 15.345 73.930
+    2 19715.05 19.810 42321.15 41887.90 433.25 0.000 0.00 -1207.140 2025.540 -76.725 -56.265 -189.255 -62.905
+    3 18544.55 18.624 42573.95 39310.55 3263.40 0.000 0.00 404.085 2700.720 10.230 40.920 25.575 81.870
+
+Matched differences in ms, second minus first policy, repetitions
+in order per policy. Includes the slow fourth worker retry.
+
+    pair coldP coldD retryP retryD
+    0-1 -1424.4/-1418.6 214.6/29.0 -157.1/-99.9 250.4/-635.5
+    2-3 -1120.8/-1220.2 355.8/149.8 -2.8/98.6 -4585.4/-569.3
+    0-2 -72.4/74.8 -672.1/409.0 -156.9/-138.7 4709.9/1.8
+    1-3 231.2/273.2 -530.9/529.8 -2.6/59.8 -125.9/68.0
+    0-3 -1193.2/-1145.4 -316.3/558.8 -159.7/-40.1 124.5/-567.5
+
+Pre-READY vs deferred in the two PP arms. Last five digits require
+both cold TG wins, aggregate cold win after adding preparation,
+no increase on repeat TG, cold PP and median TTFT respectively.
+
+    PP coldD retryD checks
+    0 -672.1/409 4709.9/1.8 00000
+    1 -530.9/529.8 -125.9/68 00100
+
+**Decision.** On-demand TG graph preparation explains only 4.60
+and 3.53 percent of the positive gap by this clock. In contrast
+per-layer host service accounts for approximately 2.53 and 2.67 s.
+CPU jobs drop from 4.79 to 3.76 per layer-window. These are
+different cache histories. This comparison does not establish
+the gain of any alternative replacement policy. Early preparation
+did not repeat the cold benefit in either layout and failed both
+startup-inclusive comparisons. Policy 2 includes a retry with
+43.796 s TG and estimated 2.50 other logical cores, versus 39.980 s
+and 2.01. Both host and wait increased. The outside load measure
+does not identify a cause. No exclusions. Neither summary trigger
+met. Leave graph preparation unchanged.
+
+Orientation saved 1.12 to 1.42 s of cold PP in all four matched
+comparisons but cold TG increased by 29 to 356 ms. The timing
+observer and existing PP discrepancies prevent a clean speed
+claim. No new terminal session or qualification for this image.
+Keep the implementation isolated. Test the startup cost of
+resident expert learning via subsequent offline replay. For
+the two unexplained first-value differences, compare pageable
+32 MiB copies against independent device evidence before another
+model eligibility decision. The rare generation change remains
+open separately. Keep the paired observables for those checks.
+The seven comparison products of fd83d23781e2 have no further
+execution consumer. Review the exact 2069eebed1 sources and
+recipe, launch records, references and products before retirement.
+
+After aa840081e3 the controller regenerated and compared all
+three translation units against the original revision, verified
+the manifest, launch sources, ownership and the two retained sets.
+Retired only /tmp/strata-row-mirror-s1u1ezpt (seven products,
+173821752 B). The 17 dual link inputs, 1b9bb2cd25 capacity image
+and 5c9a603db8 fallback remain for the TG replay and comparison.
+The separate opt and unified-arc source holds remain open.
