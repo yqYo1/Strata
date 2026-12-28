@@ -62757,3 +62757,84 @@ and no task score loss. Otherwise use for workload diagnosis.
 No automatic promotion. Keep this comparison build until this
 test or a bounded failure diagnosis ends. Retire per-job
 artifacts after checking trials and committing compact evidence.
+
+##### Expanded PP coding sessions
+
+`00921c2a97a9646f1c09d6b5effd61de2be565a1`, December 28,
+21:38 UTC. Same 83afd07898 binary and placement as the adjacent
+pairs above. Four fresh workers, 2018 slots and 1261 MiB free at
+each boot. Same three-task Harbor/Pi session and automatic cache
+in every worker. 84 API requests, 84 native passes. No timeout,
+interruption, fault, missing pass or second pass. Generated and
+API output token counts agree. Each task score, elapsed time and
+tool count also match the original result and trajectory files.
+
+    id mask task solved tools s API prompt reused read PPms PP/s gen TGms TG/s accepted offered acceptance% hit% engineFirstMeanS PPincRefillCPUus TGCPUus
+    1 0 cancel-async-tasks 0 5 185.023 6 21869 19917 1952 26688.8 73.14 3418 61477.1 55.60 2157 3409 63.27 91.07 4.480 152601833 355703776
+    1 0 log-summary-date-ranges 1 3 134.541 4 13236 9798 3438 52399.6 65.61 1173 21305.5 55.06 893 1148 77.79 74.03 13.137 303471470 116602841
+    1 0 regex-log 1 4 266.785 5 33403 30914 2489 38672.4 64.36 8901 156004.4 57.06 6077 8228 73.86 92.55 7.773 218739044 875608138
+    1 0 total 2 12 586.348 15 68508 60629 7879 117760.8 66.91 13492 238787.0 56.50 9127 12785 71.39 88.50 7.886 674812347 1347914755
+    2 7 cancel-async-tasks 0 8 273.374 8 23272 21442 1830 22400.1 81.70 3051 55962.9 54.52 1905 2940 64.80 92.14 2.835 128898250 326147013
+    2 7 log-summary-date-ranges 1 3 139.543 4 13155 9442 3713 62195.4 59.70 807 17401.6 46.38 588 814 72.24 71.77 15.586 354057511 92578013
+    2 7 regex-log 1 12 359.190 13 117804 110145 7659 75703.5 101.17 11961 208371.0 57.40 8404 11259 74.64 93.50 5.860 406855854 1159116400
+    2 7 total 2 23 772.107 25 154231 141029 13202 160299.0 82.36 15819 281735.5 56.15 10897 15013 72.58 91.44 6.448 889811615 1577841426
+    3 7 cancel-async-tasks 0 11 223.568 12 64277 61443 2834 35601.5 79.60 5786 105314.9 54.94 3698 5733 64.50 95.59 3.001 203701583 606798068
+    3 7 log-summary-date-ranges 1 2 105.095 3 19620 10899 8721 36160.3 241.18 800 14037.4 56.99 604 786 76.84 55.55 12.085 177906692 78920198
+    3 7 regex-log 1 7 490.139 8 89262 86248 3014 40403.1 74.60 22598 379528.7 59.54 14445 20474 70.55 96.62 5.082 235351643 2182056947
+    3 7 total 2 20 818.803 23 173159 158590 14569 112164.9 129.89 29184 498881.0 58.50 18747 26993 69.45 91.59 4.910 616959918 2867775213
+    4 0 cancel-async-tasks 1 5 192.748 6 32233 30093 2140 28364.0 75.45 5513 95262.7 57.87 3345 5167 64.74 93.36 4.766 161414404 555307413
+    4 0 log-summary-date-ranges 1 4 133.827 5 17325 13853 3472 50162.8 69.21 1567 28483.3 55.01 1049 1537 68.25 79.96 10.064 293227437 162672071
+    4 0 regex-log 1 10 499.522 10 183733 179780 3953 48656.6 81.24 22481 369874.1 60.78 15334 20911 73.33 97.85 4.899 281244734 2090338284
+    4 0 total 3 19 826.098 21 233291 223726 9565 127183.4 75.21 29561 493620.1 59.89 19728 27615 71.44 95.90 6.091 735886575 2808317768
+
+    id scheduler_engine_ticks other_busy_ticks sweeps BCS2_requested_bytes calls layer_rows eligible_layer_rows activated_layer_rows
+    1 202366 188247 0 0 0 0 0 0
+    2 246926 223718 1 17883553792 20 25800 20480 20480
+    3 348639 222660 1 17893879808 40 67260 61440 61440
+    4 354547 227060 0 0 0 0 0 0
+
+Pass totals by inclusive upper bound on native reads. CPU
+includes spinning and system time. PP includes refill. The
+scheduler samples also cover Harbor setup and execution.
+Server first-token means are not client TTFT.
+
+    upper N read PPms PP/s PP_CPU/wall gen TGms TG/s TG_CPU/wall accepted offered
+    64 34 971 13882 69.95 5.094 20144 353897 56.92 5.647 13679 19478
+    256 19 2791 34779 80.25 5.673 9647 165973 58.12 5.471 7105 9182
+    512 8 2871 35884 80.01 5.801 13779 228144 60.4 5.695 9201 12975
+    1024 4 2877 39427 72.97 5.745 3589 65277 54.98 5.704 2524 3459
+    1536 5 6263 85923 72.89 5.791 3494 56189 62.18 5.336 2781 3416
+    2048 12 20128 294609 68.32 5.787 35866 616523 58.17 5.789 22203 32456
+    4096 1 2584 6151 420.09 0.967 1111 19949 55.69 5.807 671 1004
+    8192 1 6730 6752 996.74 0.964 426 7071 60.25 5.532 335 436
+
+The two controls earned 5/6 and candidates 4/6. All three
+failures were cancel-async-tasks. First cold task inputs and
+prompt branches agree in size, but tool calls and generated
+lengths differed. No matched coding speed comparison or
+score attribution. The comparison workers processed 8192
+prompt rows on the new kernel across the two eligible
+passes (81920 query rows across ten layers), with shorter
+ends on the original QSA path. Neither control had a long
+sweep. Across all sessions 58499/82406 drafts accepted,
+92.81% input reuse. 17 passes with 1025 to 2048
+fresh tokens used 380532 of 517407 prompt ms (73.55%).
+Those passes consumed 5.79 process CPU seconds per wall second.
+This repeats the earlier short-prompt finding. Review the
+short route and the unresolved document 9 failure next.
+Preserve the cold long PP gain for further qualification.
+Keep TG distinct. Check the observed repeated Japanese
+generation cost separately from PP.
+
+No remaining test needs the five-product comparison worker
+at `/tmp/strata-row-pp-bytes-c0yzs7c0`. Check products against
+67ac58f916, re-render against 83afd07898 and the retained
+inputs before retirement. Retain only the preceding validated
+fallback and necessary dual link objects for short PP.
+After reconciliation retire the twelve private jobs
+`/tmp/strata-harbor-9c4RmEtM/jobs/row-00921c2a97a9-bytes-*`
+and matching top-level .log files. 192 files, 3063625 bytes,
+SHA256 over the sorted compact JSON path, size and SHA256 tuples
+relative to the private suite directory
+`ca6ece7ed1624e10d9a91525b1d822bcabdb5ff63638c84d21d6af42fbdbbb2c`. No
+shared environment, task inputs or other jobs are in this set.
