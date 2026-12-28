@@ -62484,3 +62484,155 @@ No extra counters or reuse across workers. Hold the same
 worker through the factorial and the paired check of
 the leading PP choice against zero, or the first identified
 failure needing isolation. No change to production.
+
+##### All eight PP paths on the same 1M service worker
+
+`768ffda5007fac1e6a742d1643ddcbd06fef13f9`, finished at
+19:13 UTC 2026-12-28, same `83afd07898` build and settings.
+All 32 starts with two requests each completed. Text and
+draft counts and both content hashes match the preceding
+67ac58f916 series on every first and second request.
+Same cache counts, prompt and upload volume, workspace,
+2018 slots, 160 assigned calls and units. No kernel fault.
+Each row below gives an individual observation.
+
+    id task mask turn free PP TG TTFT wall PP_CPU TG_CPU engine other
+    1 summary 0 0 1227 20240.9 40397.4 20326.7 60687.2 20223.0 237818.7 25806 13635
+    1 summary 0 1 1227 301.4 44043.9 367.7 44363.0 652.0 255078.5 25576 13449
+    2 ja 0 0 1227 20243.2 42007.9 20327.0 62296.8 20193.5 246523.2 26674 14117
+    2 ja 0 1 1227 223.6 42161.6 277.3 42402.8 420.9 246673.5 24712 11142
+    3 ja 1 0 1227 19744.3 45468 19855.0 65256.0 19761.3 264933.6 28472 16535
+    3 ja 1 1 1227 273.2 38273.4 334.3 38562.9 580.5 225983.6 22658 7855
+    4 summary 1 0 1227 19771.4 41217.5 19852.2 61032.8 19747.2 241656.8 26143 14088
+    4 summary 1 1 1227 194.9 38056.4 247.2 38270.2 403.8 223349.6 22377 9074
+    5 summary 3 0 1261 19806.3 40315.2 19890.8 60167.8 19831.5 237067.7 25693 14384
+    5 summary 3 1 1261 379.3 38115.8 446.0 38512.5 746.8 220049.3 22082 9139
+    6 ja 3 0 1261 20474.4 43339.1 20572.2 63858.3 20526.8 254237.7 27479 16028
+    6 ja 3 1 1261 219.2 41893.4 270.8 42131.3 505.3 245626.8 24615 10938
+    7 ja 2 0 1261 19576.6 41536.5 19663.7 61158.9 19626.6 244514.9 26417 13661
+    7 ja 2 1 1261 359.6 39661.8 410.3 40041.5 619.5 233074.6 23372 9113
+    8 summary 2 0 1261 19360.9 41428.7 19444.6 60834.5 19274.9 238285.9 25759 14292
+    8 summary 2 1 1261 235.3 37368.9 290.0 37622.3 525.2 220008.8 22058 8427
+    9 summary 6 0 1261 18430.6 41065.5 18543.6 59542.2 18590.7 240798.6 25942 14090
+    9 summary 6 1 1261 253.2 37050 312.4 37321.2 531.6 217718.1 21826 8843
+    10 ja 6 0 1261 18074.9 41960.3 18201.0 60117.1 17999.8 246736.5 26476 13935
+    10 ja 6 1 1261 336.5 39482.5 405.3 39836.6 599.1 232811.0 23343 9334
+    11 ja 7 0 1261 17739.4 41421.7 17849.2 59233.9 17833.7 244087.6 26193 13593
+    11 ja 7 1 1261 362 39966.7 413.8 40347.5 645.9 234376.1 23506 9299
+    12 summary 7 0 1261 17106.6 39723.5 17190.5 56877.7 17107.5 233605.4 25074 12498
+    12 summary 7 1 1261 235.6 40558.1 290.1 40811.6 516.9 235814.4 23636 11524
+    13 summary 5 0 1261 19768.8 45426.4 19896.2 65236.6 19850.6 262507.6 28238 20387
+    13 summary 5 1 1261 291.7 42499.8 352.8 42809.0 556.5 242195.9 24278 13184
+    14 ja 5 0 1261 19505.6 47144.3 19604.8 66696.5 19524.3 274548.9 29410 19100
+    14 ja 5 1 1261 302.2 44648.5 366.7 44967.8 670.1 259307.8 26000 13439
+    15 ja 4 0 1261 20242.9 47768.6 20380.5 68097.3 20304.5 277861.4 29819 20453
+    15 ja 4 1 1261 346.6 43774.9 409.8 44138.2 595.9 256265.1 25687 12165
+    16 summary 4 0 1261 19168.5 42458.8 19252.6 61671.3 19101.7 248374.4 26749 16446
+    16 summary 4 1 1261 264.6 40677.4 322.5 40960.9 537.5 232229.4 23278 11229
+    17 summary 4 0 1261 18576 42051 18664.1 60672.2 18654.6 243150.3 26184 14829
+    17 summary 4 1 1261 229.1 37832.8 284.7 38080.5 480.7 222256.9 22276 8890
+    18 ja 4 0 1261 19149.9 44087.3 19239.6 63283.3 19131.7 257971.4 27714 16256
+    18 ja 4 1 1261 191.1 40445.9 245.3 40658.2 376.4 230275.9 23066 9568
+    19 ja 5 0 1261 18755.9 44525 18849.9 63330.3 18459.0 259899.7 27838 17616
+    19 ja 5 1 1261 381.4 38762 441.8 39162.0 765.9 227346.5 22814 9454
+    20 summary 5 0 1261 18479.6 42608 18595.3 61131.8 18417.4 239906.9 25837 14837
+    20 summary 5 1 1261 286.7 42739.2 343.0 43044.9 591.8 227133.9 22774 12758
+    21 summary 7 0 1261 17879.1 39774.7 17996.6 57698.6 17609.1 233793.7 25143 13152
+    21 summary 7 1 1261 353.5 37051.7 423.4 37424.1 653.2 217785.2 21845 7960
+    22 ja 7 0 1261 17534.2 44010.8 17618.5 61591.4 17495.1 258055.8 27558 14702
+    22 ja 7 1 1261 244.6 40314.7 299.3 40577.1 517.6 236108.5 23664 9993
+    23 ja 6 0 1261 18514.5 41616.9 18625.1 60175.7 18229.1 244915.5 26318 13901
+    23 ja 6 1 1261 259.2 42729.2 317.2 43006.8 506.0 246487.8 24702 11765
+    24 summary 6 0 1261 19495.9 43690.8 19586.6 63230.7 19226.9 255820.0 27507 17940
+    24 summary 6 1 1261 366.3 38679 416.9 39062.9 665.3 226565.8 22726 9999
+    25 summary 2 0 1261 19126.4 39409.3 19208.5 58579.0 18810.3 231295.6 25012 13162
+    25 summary 2 1 1261 389.8 41057.4 459.7 41466.2 742.6 238777.0 23953 10875
+    26 ja 2 0 1261 19574.8 42153.6 19656.3 61773.4 19147.4 247702.2 26688 13775
+    26 ja 2 1 1261 198.6 39417.5 249.1 39633.5 386.0 232223.8 23263 8419
+    27 ja 3 0 1261 19606.7 44613.4 19687.8 64262.8 19246.8 261247.3 28052 15566
+    27 ja 3 1 1261 194.9 39153 245.9 39365.6 382.7 229629.9 23003 8462
+    28 summary 3 0 1261 19654.9 41365.2 19782.8 61103.0 19264.1 242603.9 26189 14588
+    28 summary 3 1 1261 399 37298.9 460.4 37716.4 784.0 219341.7 22016 8818
+    29 summary 1 0 1261 21731 43434.1 21825.1 65214.5 21342.9 252657.3 27403 18374
+    29 summary 1 1 1261 375.8 38080.8 440.5 38475.3 721.9 222972.4 22371 9180
+    30 ja 1 0 1261 20088.4 42800.7 20175.8 62937.3 19703.3 251629.2 27136 14342
+    30 ja 1 1 1261 272.3 38588.8 333.2 38880.8 488.7 227560.4 22808 8377
+    31 ja 0 0 1261 21015.4 47794.7 21110.1 68856.2 21075.4 273726.0 29482 19452
+    31 ja 0 1 1261 429 43046.9 519.5 43495.4 829.3 252609.5 25346 11313
+    32 summary 0 0 1261 20731.1 45703.3 20842.0 66483.9 20975.3 265461.6 28648 18870
+    32 summary 0 1 1261 254.3 42696.5 313.8 42969.7 521.7 249037.6 24957 12389
+
+Initial request rates pooled per mask over two starts.
+Last two columns are TG process CPU seconds per native TG
+second and other busy CPU seconds estimated per whole
+request second, including API and unrelated tasks.
+
+    task mask PP TG TTFT_ms TG_CPU_ratio other
+    summary 0 1599.58 48.199 20584.355 5.845 2.556
+    ja 0 1588.469 50.021 20718.57 5.793 2.56
+    summary 1 1579.138 49.024 20838.652 5.839 2.571
+    ja 1 1645.332 50.89 20015.383 5.852 2.409
+    summary 2 1702.847 51.337 19326.562 5.809 2.299
+    ja 2 1673.963 53.674 19660.017 5.881 2.232
+    summary 3 1660.821 50.808 19836.791 5.873 2.389
+    ja 3 1635.135 51.073 20129.994 5.861 2.466
+    summary 4 1736.359 49.107 18958.354 5.816 2.556
+    ja 4 1663.705 48.903 19810.05 5.833 2.794
+    summary 5 1713.483 47.141 19245.721 5.707 2.787
+    ja 5 1712.897 49.002 19227.367 5.83 2.824
+    summary 6 1728.027 48.964 19065.117 5.859 2.609
+    ja 6 1791.174 53.747 18413.049 5.883 2.314
+    summary 7 1873.28 52.202 17593.527 5.879 2.239
+    ja 7 1857.99 52.58 17733.855 5.878 2.342
+
+Initial PP savings in ms for each single bit 1 K, 2 V, 4 P
+at fixed settings of the other two, then combinations against
+zero. Each order must improve on both tasks. Tiny positive
+differences can pass this screen without demonstrating a
+robust win. See 0 to 4 in Japanese.
+
+    base test summary_forward reverse ja_forward reverse all_positive
+    0 1 469.5 -999.9 498.9 927 false
+    2 3 -445.4 -528.5 -897.8 -31.9 false
+    4 5 -600.3 96.4 737.3 394 false
+    6 7 1324 1616.8 335.5 980.3 true
+    0 2 880 1604.7 666.6 1440.6 true
+    1 3 -34.9 2076.1 -730.1 481.7 false
+    4 6 737.9 -919.9 2168 635.4 false
+    5 7 2662.2 600.5 1766.2 1221.7 true
+    0 4 1072.4 2155.1 0.3 1865.5 true
+    1 5 2.6 3251.4 238.7 1332.5 true
+    2 6 930.3 -369.5 1501.7 1060.3 false
+    3 7 2699.7 1775.8 2735 2072.5 true
+    0 3 434.6 1076.2 -231.2 1408.7 false
+    0 5 472.1 2251.5 737.6 2259.5 true
+    0 6 1810.3 1235.2 2168.3 2500.9 true
+    0 7 3134.3 2852 2503.8 3481.2 true
+
+V alone again passes. K improves consistently when V
+and P are both active, and loses in both orders for
+both texts with V alone. All three one-step transitions
+to mask 7 pass. This combination had the highest pooled
+cold PP in each text, plus 17.11% and 16.97% over 0.
+First TG, cached TG and TTFT also warrant a closer look.
+The apparent TG savings coincide with less non-worker
+CPU pressure. Warm PP with four new tokens is slower on
+summary and faster on Japanese. No kernel change to TG
+or to that four-token verifier prompt. The reverse order
+mitigates a linear time trend but not a nonlinear one.
+Neither the speed nor the numerical screen settles the
+earlier intermittent regressions.
+
+##### Confirm the three PP changes with adjacent pairs
+
+Repeat 67ac58f916, substituting only mask 7 for mask 2.
+Same controls, client, observation, coverage, cache, alarm
+and stopping rules. Use the within-series controls only.
+Retain all samples and report reversal by task and order
+against the same per-order mean rule. Check PP, TTFT, TG
+and repeated four-token PP independently. If repeated TG
+is slower, keep any PP win and isolate TG scheduling and
+handoff. A successful series permits further correctness
+and combined-coding evaluation. No single workload
+qualifies the path. Keep the same image through this check
+and the identified next step only.
