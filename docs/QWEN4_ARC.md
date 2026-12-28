@@ -60156,3 +60156,61 @@ Retired only /tmp/strata-row-mirror-s1u1ezpt (seven products,
 173821752 B). The 17 dual link inputs, 1b9bb2cd25 capacity image
 and 5c9a603db8 fallback remain for the TG replay and comparison.
 The separate opt and unified-arc source holds remain open.
+
+#### TG placement from measured swap margins on the first request
+
+The Japanese cold and reused requests at identical text have very
+different numbers of CPU expert jobs. A cold first request is
+the opportunity. Prior equal-size exchange and repayment trials at
+65K benefited summary but did not repeat on Japanese. The 1M
+placement bound rejected generic replacement by a fixed profile,
+last interval, smoothed counts and one-period lookahead. Neither
+study tested the strength of individual proposed promotions on the
+live 2018-slot automatic schedule and their cost in CPU reads
+versus extra host-to-device traffic.
+
+First test in shadow only. Source is this fork's serial row-v1
+usage, equal-size exchange, pairwise host projections and demand
+collector, independently of other engines. Use the validated
+43131dc02b8d capacity image with ramp.py and ramp.cpp. The
+ordinary summary and Japanese requests each have a new service
+with cache 2 and automatic writes, DFlash2, 1M context, total
+limit zero, 262144 thinking and 131072 answer. Same GDN2, QSA5,
+BCS2 and 16384 PP window. Require ed7105ad8a's exact cold route
+packet digests and full output checks. No worker change or PP
+candidate. Compile the temporary host replay using the committed
+precise Znver3 recipe. Require that it reproduces every control
+proposal in order, victim, pre-swap placement seen by every
+expert, totals, ending publication and bytes on both traces.
+Use the existing entry-count seed from the final three verified
+PP rows, charge no PP reads, and freeze each live route and
+acceptance. No replay claim outside these observed low-hit histories.
+
+Every four TG windows keep the same decayed counters and the same
+candidate order induced by their scores. Compare three independent
+factors and every combination on both traces. The weight is one
+per routed token (0) or one per pair of CPU rows rounded up,
+including resident counterfactual jobs (1). With the first 16
+candidates use the ordinary admission rule and optionally require
+a margin at least 0.5 or 1 times sqrt(hot + cold). Beyond rank 16
+either stop or admit through rank 48 when the difference is at
+least 1, 1.5 or 2 times that scale. These are demand heuristics.
+The visits are correlated and no statistical confidence is implied.
+No task names, token identity, oracle of remaining length or future
+routes enter the decision. Use trace prefix lengths 16, 64, 128,
+256 and full. Report CPU entries, jobs, paired passes, equivalent
+payload, wave and split counts, transfers and batch peak. Stop
+on first drift, safety failure or controller error. 2600 s plus
+120 s outer. No raw trace or temporary binary retention.
+
+Eligibility for a later live test requires lower total CPU bytes
+and lower CPU bytes plus eight times H2D bytes, with no increase
+in distinct host jobs or six-worker wave count on either full
+trace. The second weighting covers even a fully exposed transfer
+at roughly 6.5 GB/s relative to peak DDR4 at 51.2 GB/s. Report
+the individual byte deltas, early costs and the storage model.
+Do not equate requested bytes, actual DRAM volume or wall time.
+Compare each factor separately including incremental effects
+against the applicable simpler policies. Any live experiment
+requires a separate commit, explicit isolation of PP and TG,
+the existing identity, 1M and coding gates and actual timing.
