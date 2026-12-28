@@ -63036,3 +63036,34 @@ the host routes, each active GDN and attention edge and the
 shared and routed outputs. Include sorted token/weight
 and individual expert checks to distinguish a prefill change
 from a stale-state or verification change.
+
+##### Isolate document 9 in the two-chunk, larger-reservation path
+
+The completed 13c8a67447 comparison products (three files,
+171426119 bytes) were retired from /tmp/strata-row-suffix-jfbsooz9.
+Verified the original source, generated entry point, exact recipe,
+all product hashes, pushed ancestry, ownership and no remaining
+handle after 3f43854959. Keep the 43131dc02b capacity image, dual
+inputs and G25 intact. No changes to the existing provenance holds.
+
+Build one private diagnostic executable from the exact 13c8a67447
+generator render, the original dual PP caller and expert sweep,
+and the unchanged packed QSA and TG objects. Restore the owned
+boundary observers from 312d8bc67e and af93fbab97, include the GDN
+projection and gate inputs, and size them for one short window.
+No external implementation input. The queue and actual computation
+order stay fixed. The observers do change timing. This test cannot
+qualify performance or release the short path.
+
+Measure the same forced documents and primers on mode 3. Mark
+host and device route IDs and scales, pre/post use expert page
+checks against the CPU arena, active A8 token words, sort keys,
+weights and links, individual group results, residuals and GDN
+states. Also allow a cheaper observation without rereading every
+expert to expose timing sensitivity. Inspect earliest differing
+stage and layer on identical shapes. Digests can localize divergence,
+but equality is not a proof of equality of all words. No attribution
+to a format, backend or arithmetic until separately falsified.
+Freeze process order, stop rules and executable manifest in the
+controller commit. Retire this comparison image after the checks
+and retained observations.
