@@ -60782,3 +60782,412 @@ owned the generation and its replacement needs a new build. Retired
 /tmp/strata-tg-ramp-gen-nvt18hwt (171408605 B). Keep the replay,
 renderer and pair harness for the next comparison at the same input
 boundary. G25 and the two older provenance holds remain unchanged.
+
+##### TG handoff using the actual prompt reuse count
+
+A first request and its repeat have different expert demand.
+Replay a14e04aad5 predicted a warm Japanese difference of only
+19 jobs with the new history rule after cold 42. The 93.70 ms
+measured loss with unconditional 42 motivates an independent
+repeat policy. These are host expert traffic and upload hypotheses.
+Neither identifies a saturated device.
+
+Build only. Replace the retired research worker by linking
+`bench/sycl/row_tg/ramp_build.py` under the same compiler, libraries,
+G25 and 43131dc02b public generator checks as e4d7baa8ac. Inspect
+the committed renderer, regenerated source delta and three product
+hashes before a separately pinned trace. This change only affects
+the generate translation unit. No shared class or graph changes.
+Keep the capacity and dual references. The new comparison worker
+is for paired route audit, HTTP timing and, on success, agent turns.
+Retire it after those comparisons or failure. No server default change.
+
+Use four diagnostic arms with one binary. Zero preserves the public
+policy. Bit one permits the exact 42 rank margins and 48 slot cap
+only on a request with zero prefix reuse. Bit two retains 98 percent
+of observations at the first three four-window exchanges only with
+positive reuse. Both are limited to automatic low acceptance.
+Admission uses read_from after forced rereads. No prompt ID, text,
+task, request argument or model vocabulary enters the decision.
+Mode 3 combines the two. High acceptance, explicit overrides,
+the draft algorithm, PP and graph dispatch remain unchanged.
+Changing a past placement can affect the next turn even when the
+current policy is the same. Separate that history effect from
+the opening multiplier with all four arms. Do not infer behavior
+on a partial prefix from a nearly identical repeat.
+
+##### Validate both halves of a TG handoff
+
+0f674e59b21b9d4764201a46ce7e930e6c271114 generated and linked the single controller TU.
+Inspected the source delta against the public generator. Only
+the grouped selection and server TG controls, diagnostics and
+decay changed. Hold the three products in /tmp/strata-tg-ramp-gen-lvcr3ffp.
+Tuple order is name, size and SHA256.
+
+    generate.cpp 1032645 97a3cdfee1b7129db722a97118ce901551c84186ec782f4fe4e68e17f39abb2e
+    generate.o 2416416 8e8ee4a2d403eaf8d51048ec2fc7fd149b4897c72106eea84c4a18a85b720e60
+    strata 167966736 2a866f6d2192b36ee5323a755b1cd4597e0425807f7d8e996ad15db320b86fe9
+
+Run `ramp_live.py` audit via the existing locked public 1M
+runner using STRATA_TG_LIVE for the linked directory,
+STRATA_ROW_CAPACITY for the parent and STRATA_TG_STAGE=audit.
+Pin the controllers and the C++ pair replay with this record.
+Validate the image, source chain including the exact renderer,
+client, environment and replay at the entry and exit. Reuse the
+old no-argument shadow interface. Replace the large retention
+sweep with one exact ordered two-packet replay per pair.
+Inputs are the original Unbound ordered row-v1 from the capacity
+comparison, unchanged PP W16384, T_c 2048, GDN2, QSA5, BCS2,
+host KV NVFP4, 2018 slots, DFlash2 automatic, confidence 0.4,
+capacity output budgets 262144 and 131072, cache 2, 32769 ID
+summary then Japanese. Use one new process per task and mode.
+Run 0,1,3,2 then the reverse order on Japanese, once each,
+with one repeat in the same worker. No other client. No adopted
+settings or inference quality claim.
+
+Require the original service checks, exact tokens and acceptance
+counts, PP plans, reused 0 then 32765 and read 32769 then 4,
+unchanged logical route hashes (including PP suffix), all 40
+layers per window, exact policy selection, batch sizes, opening
+and settled multipliers, owner and upload audit, ordered live
+swaps and carry across both requests. Compare initial predictions
+from e4d7baa8ac at 16,64,128,256 and full and the second request
+to a14e04aad5 projections at 16,64 and full. Reject extra groups,
+incomplete logs, device or process errors, any mismatch or
+missing observation. Report raw per-request clocks and process
+counters as diagnostics. Proceed to separately pinned clean
+timing only on complete coverage. Audit failure keeps the image
+only to localize the failure and revalidate under a new plan.
+
+##### Actual handoff audit
+
+d49deea49c21a132ee58529dc6b75650bc542b82 completed with no driver errors.
+Temporary replay (113064 bytes) SHA256
+84f6d7b66c9c1821e80e3bf68f038cf775b15045edc1af20eb889b2f17a4c1eb.
+Same FP flag precedence warning. Temporary build released.
+All 52206 promotions in 15432 windows reproduced in order.
+First-request owner, carried slots, traffic and logical routes agree
+with the frozen projections. No unpublished tail. One output per
+task across all arms, matching the previous live audit including
+2075 and 2246 generated, 1170/1917 and 1224/2002 accepted.
+32769 new then 32765 reused and four new, same PP admission
+and 36054564864 B requested per initial pair of sweeps.
+
+Worker and repeat flag, hits, host entries, distinct host jobs,
+pair traversals, requested host bytes including extra passes, moves,
+requested upload bytes. SHA256 of the ten replay rows per worker
+includes the four intermediate stops on each turn.
+
+    0 0 633964 269396 211375 221669 419974936576 3355 6398085120
+    0 1 688592 214768 172274 179735 339850602496 3220 6122889216
+    1 0 671751 231609 184858 192848 364977029120 3158 6033313792
+    1 1 688492 214868 172326 179802 339979235328 3220 6123151360
+    2 0 671751 231609 184858 192848 364977029120 3158 6033313792
+    2 1 689512 213848 171598 179026 338515374080 3048 5791924224
+    3 0 633964 269396 211375 221669 419974936576 3355 6398085120
+    3 1 689550 213810 171594 179015 338494302208 3048 5791924224
+    4 0 728058 239942 195992 203207 385314269184 3465 6601463808
+    4 1 782596 185404 153635 158995 300898469888 3105 5903783936
+    5 0 765520 202480 166762 172615 326979889152 3375 6439233536
+    5 1 782366 185634 153748 159146 301183987712 3107 5907662848
+    6 0 765520 202480 166762 172615 326979889152 3375 6439233536
+    6 1 781978 186022 153815 159240 301380976640 3376 6422036480
+    7 0 728058 239942 195992 203207 385314269184 3465 6601463808
+    7 1 782115 185885 153767 159157 301224196096 3376 6422036480
+
+    0 35482f6377d5a89926a0781ce5dd24c88e363ff8665c6961546f5505a509c869
+    1 4484038978ccca3713bcdc1e6d16c91724cae84720b207c22e582ada2a63784e
+    2 9adfcd6e23188d87c16bcd7345ef325c59415a87a08f050949d1af5cc74ce9de
+    3 fa08392cd7e18926225aac49e1a2daf79f17517e75e6fa3f3e230e01cb85d6e4
+    4 9edd7f648976020ea38b7bb6457285fc66e03eb8be6e1b7c1c9af7195337d5f2
+    5 980a4192d863daf9f11e6edfd23067c8ed1510ac57178a5afa0a1d8e123aa59f
+    6 179fda2bc33238b4c66883671af08a6509298fbc49fd403c73f3d9f2e7573be3
+    7 ecbf80574bb535254f60ec48aab12c6c9a163c32d126f71ace109674a43ff87a
+
+Diagnostic clocks only. Worker, task, diagnostic, repeat flag, free MiB, PP and TG ms,
+client TTFT and wall s, PP then TG (wall, user and system us,
+voluntary and involuntary switches), engine, estimated other
+busy and total 100 Hz ticks. Refill and gap maxima in us and
+read clock maximum in ns were 4, 128, 16130.
+
+    0 s 0 0 1261 21981.2 48475.1 22.07023 70.50399 21981248 16893065 5140777 449 780621 48475150 254953980 4688606 2974 38729 28173 16434 84628
+    0 s 0 1 1261 233.6 44536.1 0.28573 44.78653 233598 376305 135364 25 2947 44536089 235086699 4497430 2212 36500 24015 9708 54889
+    1 s 1 0 1261 22144.6 45404.1 22.23222 67.59303 22144634 16977823 5117486 434 796335 45404143 240038222 4373941 2436 35116 26655 14074 81301
+    1 s 1 1 1261 240.9 44548.5 0.29835 44.80749 240918 369194 124557 26 2951 44548454 235127095 4510528 2387 35544 24018 9568 54825
+    2 s 3 0 1261 21763.9 44398.3 21.85291 66.2072 21763938 16672074 4982098 387 808895 44398342 235451235 4117800 2459 34454 26126 13461 79526
+    2 s 3 1 1261 224 43306.2 0.27727 43.54728 224032 365488 125650 26 2945 43306201 231089020 4190162 2227 34257 23581 8971 53142
+    3 s 2 0 1261 21619.1 46802.3 21.70248 68.46401 21619075 16444373 5150890 425 811128 46802338 248282846 4376958 2825 38322 27429 14032 82212
+    3 s 2 1 1261 224.3 42713.4 0.27808 42.95553 224312 340233 121022 26 2941 42713369 228342849 4139488 2209 34319 23299 8716 52514
+    4 j 2 0 1261 21374.5 49052.9 21.47015 70.47489 21374451 16215589 5107631 417 813826 49052867 258205506 4613808 3027 41522 28418 14393 83848
+    4 j 2 1 1261 363.8 44953.7 0.43386 45.33415 363796 474642 216025 25 2966 44953688 241564370 4338511 2379 36210 24663 8566 54732
+    5 j 3 0 1261 21329.8 46222.7 21.42478 67.59929 21329769 16433735 4964533 411 799528 46222715 245876908 4426745 2427 36873 27174 13267 80542
+    5 j 3 1 1261 323.4 44563.2 0.37798 44.90626 323349 341408 214124 24 2956 44563189 239930745 4377695 2300 36524 24492 8875 54223
+    6 j 1 0 1261 21375.8 47426.9 21.46371 68.84864 21375797 16247596 5191962 453 813411 47426935 250825200 4762162 2683 37724 27708 13827 82026
+    6 j 1 1 1261 227.7 46822.1 0.28334 47.06673 227702 342210 125557 27 2954 46822135 248187420 4835547 2682 37706 25355 9171 56830
+    7 j 0 0 1261 21800.8 48533.2 21.887 70.37782 21800820 16709994 5134817 382 806625 48533182 258959285 4602180 2957 39645 28545 14054 83772
+    7 j 0 1 1261 384.2 45559.6 0.44603 45.96171 384213 528918 218505 25 2966 45559575 241597669 4739534 2431 38340 24712 9315 55436
+
+##### Timing the two TG controls independently
+
+Use this new revision with the same 0f674e59b2 worker and
+d49deea49c controller. STRATA_TG_STAGE=time, 15300 s alarm and
+15420 s outer limit. Same private client environment, manifest,
+model, input, service, host controls, output and driver gates as
+the audit. No proposal, per-layer or timing observers. Require
+identical output, counts and digests with the audit, same initial
+sweeps, cache hits and budgets per request. Keep individual client
+TTFT and wall, PP and TG, process CPU and contention observations.
+Keep every valid observation, including contention. Stop on any
+integrity, delivery or driver failure.
+
+Traverse 0,1,3,2, each with summary then Japanese, then reverse
+the entire list. Each task starts a fresh server and follows its
+cold request with one identical repeat. Compare 1/0 and 3/2
+on the first request, 2/0 and 3/1 on the repeat and 3/0 on both.
+The cold 2/0 and 3/1 sides are duplicate inactive controls.
+Measure the effect of earlier promotions on repeats at fixed
+retention (1/0, 3/2). No selection by task or request parameter.
+Do not credit the retention change with an initial gain.
+
+Use the same first screen as before for cold candidates 1 and 3.
+Require lower cold TG time vs 0 in both directions for both tasks
+and no increase in pooled repeat TG time per task. A retention
+benefit also needs a pooled repeat saving in both tasks when
+added to the same cold control. Resolve the two cold options
+by preferring 1 if adding retention has no demonstrated benefit.
+Keep repeat-only 2 separate. A repeated PP, TTFT or user wall
+loss requires a separation check. A sign change between orders
+or a repeated loss on an inactive control is an uncertainty.
+In either case collect the same full comparison once more in a
+separate committed confirmation, with no discarded samples.
+On four observations require a pooled saving and at least
+three cold wins per task, and keep the same pooled repeat and
+incremental retention requirements. Preserve any initial miss.
+The result licenses only a new test of the winning TG mechanism,
+not adoption. Short and unrelated continuations, cache and
+context safety and the single three-task session remain open.
+
+##### Reversed cold Japanese TG integrity stop
+
+98109e1adbf16b765709b14e3da315f417291d6d exited 1 in
+row_long.measure on the first request of worker 8 (zero based).
+The 16 requests in the forward traversal passed. All measures
+are ineligible for a speed decision. The complete pairs including
+the preceding Japanese mode 2 control follow. All clients below
+match the previous output, counts, cache hits and acceptances.
+
+Worker, task, diagnostic, repeat flag, free MiB, PP and TG ms,
+client TTFT and wall s, PP then TG (wall, user and system us,
+voluntary and involuntary switches), engine, estimated other
+busy and total 100 Hz ticks. Refill and gap maxima in us and
+read clock maximum in ns were 6, 130, 19497.
+
+    0 s 0 0 1261 20102.4 40350.9 20.19247 60.49864 20102366 15427569 4279692 461 803424 40350898 237598243 1569829 1772 25820 25889 12411 72737
+    0 s 0 1 1261 370 38110.8 0.42479 38.4996 370039 372350 230364 25 2954 38110795 220479684 1656101 1328 27941 22276 8466 47252
+    1 j 0 0 1261 20138.9 42180.9 20.23138 62.36515 20138864 15460019 4312894 445 818823 42180950 247547536 1769299 1888 28146 26910 12402 74328
+    1 j 0 1 1261 372.2 38985.2 0.43436 39.37555 372232 453144 215619 23 2961 38985213 229279022 1834803 1426 27011 23180 7637 47777
+    2 s 1 0 1261 19919.7 38291.2 20.00731 58.25589 19919727 15573073 4346763 425 796354 38291239 224067809 1580439 1769 25976 24560 12189 70100
+    2 s 1 1 1261 231.8 37652.7 0.28618 37.90292 231826 354638 130977 25 2944 37652717 221430092 1675680 1205 25949 22360 7591 46677
+    3 j 1 0 1261 19656.1 39959.5 19.78768 59.70143 19656072 15398455 4311024 436 804997 39959537 234463779 1587224 1928 27541 25578 11976 71155
+    3 j 1 1 1261 219 39779.5 0.27401 40.01601 218957 307833 121332 25 2949 39779491 230463782 1874259 1335 29794 23278 8251 48482
+    4 s 3 0 1261 19835.4 38508.6 19.92299 58.38841 19835405 15635628 4216770 441 791877 38508593 225183213 1569128 1705 26073 24662 12153 70293
+    4 s 3 1 1261 234 37189.7 0.29008 37.44237 233953 374758 114976 27 2944 37189721 218544293 1675824 1174 25648 22074 7958 46136
+    5 j 3 0 1261 19818.9 40203 19.93545 60.06719 19818854 15862236 4201423 455 813038 40202986 234929151 1842232 1869 28020 25686 12192 71919
+    5 j 3 1 1261 215.5 39314.7 0.26944 39.548 215460 333440 107867 26 2951 39314682 231387011 1766755 1285 26851 23362 7831 47835
+    6 s 2 0 1261 19384.9 40995.6 19.49437 60.42638 19384873 15281336 4214145 450 812167 40995606 237265711 1598500 1774 27651 25838 13029 72662
+    6 s 2 1 1261 222.2 37427.9 0.27586 37.66659 222232 337844 119867 27 2960 37427869 220240917 1618133 1297 25068 22233 8090 46344
+    7 j 2 0 1261 19763.4 42514.6 19.87126 62.3413 19763409 15397883 4331230 405 809671 42514594 249610965 1796040 1919 28986 27115 13160 74361
+    7 j 2 1 1261 223.7 39349.1 0.27705 39.59091 223669 324402 124583 25 2944 39349061 231170097 1814148 1359 26887 23346 8554 48020
+
+The next worker was an independent launch of the same mode 2,
+input SHA256 3d7119313cd9be518cc28805ce463dd61a0bbf4e661a0403cd1999deb1683008,
+temperature zero, no reuse. The two clients used the same 32769
+input IDs in count and same serialized HTTP bytes. No token-level
+comparison for the failed pair. 2018 slots, 1261 MiB free,
+32765 rows on the 16384/2048 layer path, 1124 returned,
+2137481216 B, two checkpoints. Effective maximum 1015807,
+separate 262144/131072. Stop with 2555 delivered and generated,
+500 reasoning and 1338/2265 accepted, vs 2246, 608, 1224/2002.
+TTFT 19.9827468 s, wall 68.5531786 s, PP 19867.8 and TG
+48636.5 ms. SHA256 thought then answer.
+
+    97815618238471ae4d6924e0c6a20b406e6037ac7784dcb01f7870f268d9088c
+    f2018d02aa1fb4d709c259dca9e56f1eff19bc36135b10a2723cf75e11e5bedd
+    pp 19867846 15859343 4242646 435 793855
+    refill 2 1 1 0 0
+    gap 96 57 40 0 0
+    tg 48636541 285570538 2123193 2149 33606
+    read_ns 14778
+
+The exception preceded the scheduler sample and full review of
+this worker. Launch, three hashes, exit, native counts, worker
+cleanup and kernel journal checked. No reset or device error.
+The repeat-only bit cannot enable either change on this input.
+There is no evidence of which phase first changed, or that this
+is rounding. The observed hypotheses include a stale input,
+ordering in the shared baseline or different floating point
+operands. No reference is assumed correct. Keep the exact image
+to localize against the 43131dc02b control. Preserve all screens.
+No timing continuation under this launch.
+
+##### Cold Japanese first divergence probe
+
+Use the very same d49deea49c client setup and serialized
+Japanese fixture through handoff_probe.py with the failed
+worker in mode 2 and the unchanged public capacity image (P).
+No recompilation. Run fresh servers 2 P P 2 P 2 2 P.
+One cold request each. Compare the first pair for localization
+even if the first generation differs. After the first pair stop
+on any difference. Stop immediately for device, protocol,
+allocation or manifest errors. Alarm 6400 s, outer 6520 s.
+Use the same TTFT, process and accounting checks. Measure no
+throughput. No claim about sensor-free behavior. Keep the
+current comparison generation for a less intrusive check if
+this probe cannot reproduce the symptom.
+
+Compare the 16-byte thought block digests and both complete
+output hashes with the existing client. Compare actual draft
+hits, widths and all low/high decisions. Verify the full logical
+route hash against d49deea49c. Compare each row including the
+three PP suffix rows on the host, each residency bit, and each
+layer hash of the host-visible IDs and X on CPU misses. Window
+zero is the three-row PP suffix, window one starts generation.
+Use the existing STRATA_LAYER_HASH_FILE only in a fresh temporary
+directory, limit 32 MiB, remove with the request. The existing
+doorbell omits X on wholly resident layers. The weight buffer
+is unpublished on this path and Y includes stale resident lanes.
+Neither W nor Y nor absent X is evidence. The hash observer still
+reads the full buffers and can change scheduling. No change to
+GPU kernels or graph capture. A changed route or X identifies
+a first observed boundary, not necessarily the producer at fault.
+No positive equivalence inference from a non-reproduction.
+
+##### Full host boundary result
+
+dc218428a2dee97ff7da4452648c272627ff5e4e completed. All eight
+cold requests matched on 2246/608, both output digests, first
+thought blocks, drafts 1224/2002, 1023 generation windows,
+step decisions and all 40960 layer callbacks per request
+including the final three-row PP verification. X is compared
+for the 38494 layer calls reaching CPU experts. No kernel
+error or product hash difference. No stale W or Y used for
+comparison. No reproducer under these observers.
+
+Worker, mode (-1 public), PP and TG ms, TTFT and wall s,
+PP and TG process groups as before, engine, estimated other
+busy and total ticks. Below, logical route, residency mask
+and host IDs with valid X digests (SHA256).
+
+    0 2 19734.9 50301.2 19.8287 70.0829 19734923 15504580 4264254 433 803070 50301174 296366325 1850825 2044 30605 31803 13433 83639
+    1 -1 19614.1 50627.6 19.7214 70.2921 19614101 15349046 4396098 405 795300 50627559 298366471 1760293 1847 31008 31993 14401 84202
+    2 -1 19695.8 50528.8 19.8360 70.3187 19695794 15433012 4341633 429 793528 50528847 296953019 1815889 1985 32129 31858 14468 83877
+    3 2 19605.9 50332.7 19.7153 69.9843 19605861 15769528 4067975 433 808235 50332704 296235697 1820154 1943 30652 31796 13640 83128
+    4 -1 19894.7 50337.9 19.9815 70.2761 19894662 15734698 4209542 432 813971 50337870 296827196 1691328 1875 30828 31853 13405 83405
+    5 2 19608.4 50365.3 19.7217 70.0206 19608449 15317844 4474513 458 796936 50365292 296380705 1902131 1846 30965 31814 13674 83111
+    6 2 19814.2 50565.2 19.9428 70.4635 19814243 15625458 4249311 422 797275 50565247 298003377 1874975 1805 30660 31981 13523 83703
+    7 -1 20270.7 51823.9 20.3687 72.1423 20270733 16024006 4327448 457 794002 51823861 304318700 2097937 2044 33012 32681 15411 85703
+
+    d1b806cb180e69b75ce3d629fbf96b9d02be14f31316f8e737aded044776b8e6
+    fc531ac3846b761f33488bb04f79bd0c6ebe88973a342ab762e53d364a5836a4
+    e052c3a56404fb87d1b54da32ac5cf68c21263bee9478c004c73df84dc87c9b7
+
+##### Lower-overhead Japanese slot comparison
+
+Reuse both immutable images for the last check, same service,
+client, manifest, prompt, cache and error policy. Replace all
+per-layer text and buffer hashing with STRATA_ROW_ROUTE_FILE.
+Use handoff_probe.py and the same 6400/6520 s limits. Read
+the serial host-owner record written after DONE, before the
+native summary, with no direct memory inspector. The private
+observer has a fixed 2097152-word diagnostic capacity. No
+output or client limit change. Abort or incomplete coverage
+is a failure. Require original profile order for all 2018
+slots, groups of 40 layers including the PP suffix, expected
+widths, distinct IDs, within-window slot ownership, aggregate
+draft totals and exact consumed words. Match route and hit
+bytes to the heavy run. Check full slot assignments across
+new workers, including the two consecutive mode 2 processes
+closest to the stopped pair. Order 2 2 P P P P 2 2.
+Stop at the first difference after observing the first two,
+or immediately on a device, protocol or coverage issue. Keep
+the failed timing ineligible. No repeated timing on this
+generation. If no discrepancy appears, retire the comparison
+after source, ownership and identity checks. Future speed
+screens should preserve the first divergent prefix at low
+observation cost. Neither this observer nor successful matches
+can rule out a rare race or identify the changed first token.
+
+##### Reject unexpected routing observers before generation
+
+The first mode 2 worker under fc69e26f23 started and failed
+row_http.admission with audit leakage. No client request,
+route data, comparison or speed sample. The existing guard
+rejects even the planned path. No driver fault or restart.
+Worker and private directory closed. Executable and sources
+unchanged. Keep the original rejection on every general server
+and timing run. Admit exactly one initially absent runs file
+inside the probe's own private directory only for the explicit
+one-shot handoff_probe.py entry point. Require the single exact
+worker setting as well as the client setting before sending
+the only request. The writer uses exclusive creation after DONE.
+Test the admission predicate offline with wrong entry, extra
+and duplicate environment variables, wrong directory and
+already-used file. Then restart the same order from zero,
+unchanged checks and timeouts. Retire this exception with
+the one-shot controller.
+
+##### Cold Japanese routing across two images
+
+The a032d4086d controller passed the two positive and ten
+negative admission cases. Its eight independent cold requests
+finished with 32769 read, zero reuse, 2018 slots, two checkpoints,
+1023 TG windows, 2246 generated, 1224/2002 drafts accepted and
+both reference text hashes each time. No journal or protocol
+fault. All 1020160 words per packet matched, including initial
+placement, the T=3 prompt suffix and every slot on the path.
+The ordered routes and residency matched the heavier observer.
+
+Index, mode (minus one is the capacity control), PP and TG ms,
+client TTFT and total s, PP then TG (wall/user/system us and
+voluntary/involuntary switches), then worker, estimated other
+busy and total system ticks at 100 Hz for the request.
+Digests are ordered routes, hit flags and raw slot packet.
+
+    0 2 20015.4 43504.3 20.1056 63.5663 20015396 15800080 4233456 443 802971 43504287 255526642 1908632 2087 30107 27749 12889 75374
+    1 2 20243.4 43725.8 20.3614 64.0158 20243361 16022506 4403393 439 791941 43725800 255837530 1971948 2080 32156 27827 13704 75880
+    2 -1 19932.0 43054.6 20.0199 63.0347 19931992 15790025 4224267 446 791635 43054630 252610335 1789924 1845 30451 27445 13084 74816
+    3 -1 19989.4 42807.8 20.0792 62.8439 19989355 15871728 4212303 435 798885 42807788 251846908 1784683 1914 29189 27375 12789 74541
+    4 -1 19811.7 43190.1 19.8995 63.0492 19811675 15637902 4255673 430 792427 43190079 254331183 1659315 1671 28552 27592 12489 74707
+    5 -1 19918.2 43403.0 20.0352 63.3735 19918237 15761692 4384573 437 802242 43403040 255234943 1687854 1928 29060 27711 12879 75329
+    6 2 19979.1 42690.3 20.1121 62.7578 19979131 15597083 4344200 427 794751 42690323 251079007 1852758 1889 28626 27289 12855 74449
+    7 2 19943.1 43202.7 20.0346 63.1900 19943122 15750689 4314183 436 802184 43202669 253660530 1876981 1998 29919 27563 13416 74917
+
+    d1b806cb180e69b75ce3d629fbf96b9d02be14f31316f8e737aded044776b8e6
+    fc531ac3846b761f33488bb04f79bd0c6ebe88973a342ab762e53d364a5836a4
+    2fb0ee93a6fb5cc8b17bf5a79484e29ae76ad1ba522f3d4a27390b5024bff294
+
+PP 1618.75 to 1654.02 tok/s, TG 51.37 to 52.61 tok/s.
+TG process cost 5.896 to 5.927 core equivalents includes
+spinning. Other CPU activity approximately 1.98 to 2.14
+cores across each request. No inference speed decision.
+These eight requests and the previous eight diagnostics do
+not reproduce the original failure at 98109e1adb. They cannot
+explain it by floating-point order or rule out an intermittent
+implementation error. Preserve the failed comparison as failed.
+Do not enable the new policy. Record both reasoning and answer
+prefixes in memory at the client for the next independent
+controlled model screen so the first change can be bounded
+without a rerun. Heavy boundary checks remain recoverable at
+dc218428a2. Keep PP transfer diagnosis separate.
+
+Worker lvcr3ffp has no remaining comparison. Verified its
+generator and recipe against 0f674e59b2, control scripts at
+d49deea49c and subsequent observer pins, live product manifest,
+source ancestry, lock and current file ownership. Removed those
+three files (171415797 B including the 2a866f6d2192 worker).
+No raw slot data retained. Retire the handoff and ramp tools,
+the single-use route exception and related replay modes. Keep
+the initial ownership check and original reference replay.
+G25, the dual link inputs and the 43131dc02b capacity control
+still serve the PP diagnostics and next TG control. Existing
+source provenance holds are unchanged.

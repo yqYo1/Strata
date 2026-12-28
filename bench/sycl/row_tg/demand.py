@@ -34,23 +34,13 @@ def verify(work):
     git(ROOT, "merge-base", "--is-ancestor", BASE, sys.argv[1])
 
 
-def pack(data, profile, row, *, extended=False, carry=None):
+def pack(data, profile, row):
     def nums(pattern):
         return public.live.numbers(data, pattern)
 
     slots = profile.slots(1984)
     check(slots == 2018 and profile.total == 19524485120, "row-v1")
     owners = [l * 256 + e for l, e in profile.ranks[:slots]]
-    if carry:
-        check(
-            len(carry) == slots
-            and all(
-                0 <= k < N and profile.sizes[k // 256] == profile.sizes[old // 256]
-                for k, old in zip(carry, owners)
-            ),
-            "carried slot geometry",
-        )
-        owners = list(carry)
     present = set(owners)
     check(len(present) == slots, "initial owners")
     steps = nums(rb"^ROWRECENT (\d+) (\d+) (\d+) (\d+) (\d+) (\d+) (\d+) (\d+)$")
@@ -134,7 +124,7 @@ def pack(data, profile, row, *, extended=False, carry=None):
         values.extend([offers + 1, hits, limit])
         route(offers + 1, True)
         swaps = next(lengths) if limit else 0
-        check(0 <= swaps <= (48 if extended and limit else limit), "actual cap")
+        check(0 <= swaps <= limit, "actual cap")
         values.append(swaps)
         touched = set()
         for _ in range(swaps):
@@ -218,9 +208,6 @@ def pack(data, profile, row, *, extended=False, carry=None):
         w,
         flush=True,
     )
-    if carry is not None:
-        check(plan == applied and not steps[-1][6], "require a settled handoff")
-        carry[:] = owners
     return (
         values.tobytes(),
         (count, batches + 1 - int(bool(steps[-1][6])), *observed[:4], plan, applied, bytes_in),
