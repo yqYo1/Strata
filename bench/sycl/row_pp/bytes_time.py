@@ -1,0 +1,215 @@
+"""Factor the two exact E2M1 stage views and the PP probability layout on native HTTP."""
+
+import fcntl
+import os
+from pathlib import Path
+import re
+import signal
+import sys
+import time
+
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+import dual_suite as suite
+from dual_suite import public, row_long
+from run import LOCK, ROOT, check, git
+
+import bytes_proof as proof
+import pp_link
+
+
+# Two Gray cycles in reverse worker order. All selection lives
+# in this diagnostic controller. No task identity reaches inference.
+ORDER = (0, 1, 3, 2, 6, 7, 5, 4)
+
+
+class Stage:
+    def __init__(self, mask):
+        check(mask in ORDER, "PP mask")
+        self.mask = mask
+
+    def verify(self):
+        proof.guard()
+        suite.verify_clients()
+        path = Path(__file__).resolve()
+        check(
+            path.read_bytes() == git(ROOT, "show", sys.argv[1] + ":" + str(path.relative_to(ROOT))),
+            "timing controller",
+        )
+
+    def configure(self, args, child):
+        self.verify()
+        check(
+            args[0] == pp_link.CAPACITY / "strata"
+            and {k: v for k, v in child.items() if k.startswith("STRATA_ROW_PP_")}
+            == {"STRATA_ROW_PP_ARENA": "1", "STRATA_ROW_PP_BRIDGE": "1", "STRATA_ROW_PP_BCS": "2"}
+            and child["STRATA_QWEN4_LM_MAX_W"] == "16384"
+            and child["STRATA_ROW_POOL"] == "4"
+            and child["STRATA_SH_STREAM"] == "0"
+            and child["STRATA_QWEN4_PREFILL_QSA"] == "5"
+            and not set(args).intersection(("--adapt-every", "--adapt-swaps", "--adapt-decay"))
+            and args[args.index("--pcie-frac") + 1] == "0"
+            and args[args.index("--adapt-async") + 1] == "0",
+            "unchanged service",
+        )
+        args[0] = proof.work() / "strata"
+        check(
+            not any(
+                k in child
+                for k in (
+                    "STRATA_DECODE_TIMING",
+                    "STRATA_ROW_PP_E2M1_CHECK",
+                    "STRATA_STATE_HASH",
+                    "STRATA_QWEN4_DECODE_WINDOWS",
+                    "STRATA_ROW_CHECK_SLOTS",
+                    "STRATA_DF2_TIMING",
+                    "UR_ENABLE_LAYERS",
+                )
+            ),
+            "timing baseline",
+        )
+        child["STRATA_ROW_PP_E2M1"] = str(self.mask)
+
+
+class Blocks:
+    def __init__(self):
+        self.witness = {}
+        self.count = 0
+
+    def __call__(self, task, name, n, words):
+        check(n and len(words) == (n + 15) // 16, "non-empty client blocks")
+        base_n, base = self.witness.setdefault((task, name), (n, words))
+        first = next((i for i, (a, b) in enumerate(zip(base, words)) if a != b), min(len(base), len(words)))
+        same = base_n == n and first == len(base) == len(words)
+        self.count += 1
+        print("client comparison", task, name, n, base_n, "same" if same else first * 16, flush=True)
+        # Keep the ordinary whole-text and independent draft guards in measure().
+
+
+def service(data, rows, task, mode):
+    clocks = re.findall(rb"^ROWPROCESS .+$", data, re.M)
+    sections = [
+        re.findall(pattern, data, re.M)
+        for pattern in (rb"^ROWLIMIT .+$", rb"^ROWGEN .+$", rb"^strata serve: prompt .+$")
+    ]
+    check(all(len(g) == len(rows) for g in sections) and len(clocks) == 5 * len(rows), "accounting")
+    for i, r in enumerate(rows):
+        frames = [*(g[i] for g in sections), *clocks[5 * i : 5 * i + 5]]
+        row_long.reconcile(b"\n".join(frames) + b"\n", r, check, reserve=0)
+        check(
+            r["reused"] == (32765 if i else 0)
+            and r["prompt_read"] + r["reused"] == 32769
+            and r["engine_generated"] - r["output_tokens"] in (0, 1)
+            and r["drafts_offered"] >= r["drafts_accepted"] > 0,
+            "cache or counters",
+        )
+        print(
+            "rates",
+            task,
+            mode,
+            i,
+            r["prompt_read"],
+            r["reused"],
+            r["prompt_ms"],
+            r["engine_generated"],
+            r["decode_ms"],
+            r["drafts_accepted"],
+            r["drafts_offered"],
+            flush=True,
+        )
+
+
+def trial(_, ids, overlay, *, mode, task, seen, blocks):
+    check(overlay == public.live.packed.ORIGINAL, "row-v1")
+    policy = Stage(mode)
+
+    def request(proc, key, pid, model):
+        rows = []
+        for turn in range(2):
+            time.sleep(2.2)
+            begin = suite.load_counters(pid)
+            r = row_long.measure(
+                public.api,
+                public.http.route,
+                check,
+                proc,
+                key,
+                pid,
+                model,
+                task,
+                qk=True,
+                blocks=blocks,
+                fingerprints=seen,
+                model_id=(task, turn),
+                prior=[x["id"] for x in rows],
+            )
+            suite.pressure(begin, suite.load_counters(pid))
+            rows.append(r)
+        return rows
+
+    def review(data, profile, rows):
+        check(
+            not re.search(
+                rb"device lost|ZE_RESULT_ERROR|checksum mismatch|checkpoint .* skipped|"
+                rb"stall report|watchdog abort|^FATAL |^ERR ",
+                data,
+                re.I | re.M,
+            )
+            and not re.search(
+                rb"^(?:Q4 routes |strata decode timing:|ROWBYTEOK |ROWBYTEDIFF |ROWVEDGE |ROWCAPTURE )",
+                data,
+                re.M,
+            ),
+            "service status",
+        )
+        plans, sweeps = public.prefill(data, profile, 16384)
+        check(
+            len(plans) == len(rows)
+            and plans[0][:4] == (1, 32765, 16384, 2048)
+            and plans[1] == (0,) * 7
+            and [n for _, n, _, _ in sweeps] == [16384, 16381],
+            "unchanged PP",
+        )
+        proof.coverage(data, mode, 0, (16384, 16381))
+        service(data, rows, task, mode)
+
+    public.drive(pp_link.CAPACITY, overlay, 16384, request, review, instrument=policy)
+
+
+def main():
+    Stage(0).verify()
+    tasks = ("summary", "ja")
+    seq = [
+        (task, m) for i, m in enumerate(ORDER) for task in (tasks if i % 2 == 0 else tuple(reversed(tasks)))
+    ]
+    seq += list(reversed(seq))
+    check(len(seq) == 32 and len(set(seq)) == 16, "all paired workers")
+
+    def compare(run):
+        seen = {}
+        blocks = Blocks()
+        for j, (task, m) in enumerate(seq, 1):
+            check(signal.getitimer(signal.ITIMER_REAL)[0] > 1200, "incomplete order")
+            print("factor", j, task, m, flush=True)
+            started = time.monotonic()
+            run(public.live.packed.ORIGINAL, test=trial, task=task, mode=m, seen=seen, blocks=blocks)
+            print("complete", j, task, m, time.monotonic() - started, flush=True)
+        check(len(seen) == 4 and len(blocks.witness) == 4 and blocks.count == 128, "service evidence")
+
+    public.live.main(compare)
+    Stage(0).verify()
+    print("PP service series complete", flush=True)
+
+
+if __name__ == "__main__":
+
+    def expire(*_):
+        raise TimeoutError("PP factorial")
+
+    os.umask(0o077)
+    with LOCK.open("r") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        signal.signal(signal.SIGALRM, expire)
+        signal.alarm(24000)
+        main()
+        signal.alarm(0)

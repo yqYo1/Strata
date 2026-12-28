@@ -64,7 +64,7 @@ PINS={
 }
 
 
-def stream(req,check,sample=None,*,diagnostic=None):
+def stream(req,check,sample=None,*,diagnostic=None,received=None):
     # Measure client TTFT through the first non-empty text delta.
     started=time.monotonic()
     first=finish=usage=None
@@ -101,6 +101,8 @@ def stream(req,check,sample=None,*,diagnostic=None):
                                 sample("2KiB",stamp)
                             text_bytes+=len(chunk)
                         h.update(chunk)
+                        if received is not None:
+                            received[attr].extend(chunk)
                         if diagnostic is not None and attr=="reasoning_content":
                             diagnostic.extend(chunk)
                 if choice.get("finish_reason"):
@@ -116,13 +118,23 @@ def stream(req,check,sample=None,*,diagnostic=None):
 
 
 def measure(api,route,check,proc,key,pid,model,task,*,qk=False,handoff=False,trace=False,
-            fingerprints=None,model_id=None,prior=(),boundary=None):
+            fingerprints=None,model_id=None,prior=(),boundary=None,blocks=None):
     data,sha,trim=fixture(task,model,None,route,check)
     check((sha,len(data))==PINS[task],"serialized prompt drift")
     req=urllib.request.Request(f"http://127.0.0.1:{api.PORT}/v1/chat/completions",data=data,
         headers={"Content-Type":"application/json","Authorization":"Bearer "+key})
     print("start",task,sha,trim,flush=True)
-    if boundary is not None:
+    if blocks is not None:
+        check(boundary is None and not handoff and not trace,"exclusive client witness")
+        received={"reasoning_content":bytearray(),"content":bytearray()}
+        result=stream(req,check,received=received)
+        # Outside TTFT and stream timing. Keep only fixed-size fingerprints across requests.
+        for name,part in (("thought","reasoning_content"),("answer","content")):
+            buf=received.pop(part)
+            check(hashlib.sha256(buf).hexdigest()==result[name],"client witness")
+            blocks(task,name,len(buf),tuple(hashlib.sha256(buf[i:i+16]).digest() for i in range(0,len(buf),16)))
+            del buf
+    elif boundary is not None:
         check(not handoff and not trace, "separate resource observations")
         boundary("start",time.monotonic())
         def tick(name,stamp):

@@ -61754,3 +61754,67 @@ same coverage and end state, including the DF2 context update.
 Stop at any mismatch, error, incomplete run or device fault.
 This is a correctness gate. Timing and the prior intermittent
 long-generation differences remain separate questions.
+
+Admission at `922d78952435b7ad00b652a4b44dafbd510eb11b` completed on all
+five independent workers. Each used 2018 slots, free 1261 MiB
+on the short run and 1227 on all four longer runs before prompt
+processing. Twenty short calls covered 167772160 FP32 words per
+option and 160 long calls covered 1342013440 each. All seven
+variants matched the unexpanded reference bit for bit, with no
+nonfinite pairs. The short 14899200-byte raw logit hash was
+`542df38aac2f47dd62fd384d938e415fe736757e2366203e5bb1823cb846c7ab`.
+Long checked 7 and ordinary 0, 7, 3 all produced the same
+128 IDs (`e44d41050f9972d447ad548c4aab94026878859cee40218f742f72e70e2b139b`),
+50 windows, 78/151, 2040 routes, 30 GDN hashes and final state.
+Each retained 894 slots, lent 1124 and planned/published 192/180
+swaps. DF2 updated 2042 rows at positions 2054 and 30722
+respectively. No runtime or kernel fault in this series. The
+long tail was 2044 rows. This validates the checked prefixes,
+not full generations, transfer savings or performance.
+
+#### PP service screen with separate K, V and layout decisions
+
+Keep the exact five build products and recipe from the preceding
+admission. Use the same execution environment with the existing
+private Harbor client tree and no manual task presets. Run
+`/usr/bin/python3 -IB bench/sycl/row_pp/bytes_time.py HEAD_SHA`
+under timeout 24120 s and alarm 24000 s. Use the ordinary
+1M Unbound row-v1 serial HTTP path with server cache on, DF2
+and metric-driven exchange, one application of W=16384, GDN2,
+QSA5, BCS2 and budget 1984 to all workloads. Max tokens zero,
+independent thinking 262144 and answer 131072, no cache-write
+directive. Coding and physical length checks follow a credible
+screen. This screen cannot qualify adoption or a task override.
+
+Measure masks 0 1 3 2 6 7 5 4 in this order, one worker each
+for summary then Japanese on even zero-based indices and vice
+versa on odd indices. Repeat the entire 16-worker list backwards.
+Each new process serves one uncached 32769-ID request and its
+repeat with 32765 reused. No overlap. Always measure client
+TTFT and clocks, process CPU and system pressure. Compare
+first requests and repeats separately. Use 16-byte digests after
+stream timing for the earliest changed region of both outputs.
+Retain the prior whole-text and count guards and independent
+warm-generation and draft equality. Check all 160 actual
+dispatches on the two PP windows, no long PP on the repeat,
+one pass, limits, cache and clock reconciliation. No active
+comparison kernels, per-window timing or extra engine traces.
+Require the existing clock cost below 1% of each interval and
+under 10 ms drift in native millisecond timings. Any failure
+or device event stops this series. Keep completed samples and
+record the cause. Do not substitute a shorter trial.
+
+Use pooled new tokens over total native time with all
+individual samples, separately by task, turn and mask. For
+every single bit compare its off and on pair at each of the
+four fixed settings of the other bits. Compare each combination
+with zero directly. Require same-sign cold PP savings on both
+orders for both texts for a reproducible candidate. Keep
+single-bit losses separate even if interactions are positive.
+Track TTFT, repeated PP, TG, acceptance and pressure independently.
+No TG loss is accepted. Repeat unresolved regressions against
+the same control before an adoption decision. If necessary
+continue with phase isolation, without revoking an observed PP
+gain. Preserve the faster PP candidate for verification on the
+combined three-task Pi workload, boundary/fallback cases and
+physical context. Log the screen separately from deployment.
