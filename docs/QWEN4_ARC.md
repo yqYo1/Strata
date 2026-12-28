@@ -61255,3 +61255,59 @@ and duplicate environment variables, wrong directory and
 already-used file. Then restart the same order from zero,
 unchanged checks and timeouts. Retire this exception with
 the one-shot controller.
+
+##### Cold Japanese routing across two images
+
+The a032d4086d controller passed the two positive and ten
+negative admission cases. Its eight independent cold requests
+finished with 32769 read, zero reuse, 2018 slots, two checkpoints,
+1023 TG windows, 2246 generated, 1224/2002 drafts accepted and
+both reference text hashes each time. No journal or protocol
+fault. All 1020160 words per packet matched, including initial
+placement, the T=3 prompt suffix and every slot on the path.
+The ordered routes and residency matched the heavier observer.
+
+Index, mode (minus one is the capacity control), PP and TG ms,
+client TTFT and total s, PP then TG (wall/user/system us and
+voluntary/involuntary switches), then worker, estimated other
+busy and total system ticks at 100 Hz for the request.
+Digests are ordered routes, hit flags and raw slot packet.
+
+    0 2 20015.4 43504.3 20.1056 63.5663 20015396 15800080 4233456 443 802971 43504287 255526642 1908632 2087 30107 27749 12889 75374
+    1 2 20243.4 43725.8 20.3614 64.0158 20243361 16022506 4403393 439 791941 43725800 255837530 1971948 2080 32156 27827 13704 75880
+    2 -1 19932.0 43054.6 20.0199 63.0347 19931992 15790025 4224267 446 791635 43054630 252610335 1789924 1845 30451 27445 13084 74816
+    3 -1 19989.4 42807.8 20.0792 62.8439 19989355 15871728 4212303 435 798885 42807788 251846908 1784683 1914 29189 27375 12789 74541
+    4 -1 19811.7 43190.1 19.8995 63.0492 19811675 15637902 4255673 430 792427 43190079 254331183 1659315 1671 28552 27592 12489 74707
+    5 -1 19918.2 43403.0 20.0352 63.3735 19918237 15761692 4384573 437 802242 43403040 255234943 1687854 1928 29060 27711 12879 75329
+    6 2 19979.1 42690.3 20.1121 62.7578 19979131 15597083 4344200 427 794751 42690323 251079007 1852758 1889 28626 27289 12855 74449
+    7 2 19943.1 43202.7 20.0346 63.1900 19943122 15750689 4314183 436 802184 43202669 253660530 1876981 1998 29919 27563 13416 74917
+
+    d1b806cb180e69b75ce3d629fbf96b9d02be14f31316f8e737aded044776b8e6
+    fc531ac3846b761f33488bb04f79bd0c6ebe88973a342ab762e53d364a5836a4
+    2fb0ee93a6fb5cc8b17bf5a79484e29ae76ad1ba522f3d4a27390b5024bff294
+
+PP 1618.75 to 1654.02 tok/s, TG 51.37 to 52.61 tok/s.
+TG process cost 5.896 to 5.927 core equivalents includes
+spinning. Other CPU activity approximately 1.98 to 2.14
+cores across each request. No inference speed decision.
+These eight requests and the previous eight diagnostics do
+not reproduce the original failure at 98109e1adb. They cannot
+explain it by floating-point order or rule out an intermittent
+implementation error. Preserve the failed comparison as failed.
+Do not enable the new policy. Record both reasoning and answer
+prefixes in memory at the client for the next independent
+controlled model screen so the first change can be bounded
+without a rerun. Heavy boundary checks remain recoverable at
+dc218428a2. Keep PP transfer diagnosis separate.
+
+Worker lvcr3ffp has no remaining comparison. Verified its
+generator and recipe against 0f674e59b2, control scripts at
+d49deea49c and subsequent observer pins, live product manifest,
+source ancestry, lock and current file ownership. Removed those
+three files (171415797 B including the 2a866f6d2192 worker).
+No raw slot data retained. Retire the handoff and ramp tools,
+the single-use route exception and related replay modes. Keep
+the initial ownership check and original reference replay.
+G25, the dual link inputs and the 43131dc02b capacity control
+still serve the PP diagnostics and next TG control. Existing
+source provenance holds are unchanged.

@@ -285,26 +285,6 @@ def setup(tmp, key):
     return cmd, child, cfg
 
 
-def check_route_observer(child, env, entry):
-    # The serial binary writes exactly one packet with exclusive creation.
-    # No repeated request, ordinary server or throughput run may use it.
-    routes = [v for v in env if v.startswith(b"STRATA_ROW_ROUTE_FILE=")]
-    check(not any(v.startswith((b"STRATA_ROW_MIXED_AUDIT=", b"UR_ENABLE_LAYERS="))
-                  for v in env), "audit leakage")
-    value = child.get("STRATA_ROW_ROUTE_FILE")
-    if entry != HERE / "row_tg/handoff_probe.py":
-        check(not routes and value is None, "route leakage")
-        return
-    check(value and routes == [b"STRATA_ROW_ROUTE_FILE=" + os.fsencode(value)],
-          "one slot observer")
-    path = Path(value)
-    check(re.fullmatch(r"/tmp/strata-handoff-[a-z0-9_]{8}/runs", value)
-          and path.resolve() == path and not os.path.lexists(path), "unused route packet")
-    info = path.parent.stat()
-    check(info.st_uid == os.getuid() and (info.st_mode & 0o777) == 0o700
-          and not list(path.parent.iterdir()), "private packet directory")
-
-
 def admission(proc, key, child, cfg):
     deadline = time.monotonic()+420
     while True:
@@ -343,7 +323,8 @@ def admission(proc, key, child, cfg):
     for name,value in child.items():
         if name.startswith("STRATA_") and name not in ("STRATA_API_KEY","STRATA_KEEP_LEFTOVERS"):
             check(f"{name}={value}".encode() in env,name)
-    check_route_observer(child, env, Path(sys.argv[0]).resolve())
+    check(not any(v.startswith((b"STRATA_ROW_MIXED_AUDIT=", b"STRATA_ROW_ROUTE_FILE=",
+                                b"UR_ENABLE_LAYERS=")) for v in env),"audit leakage")
     return pid
 
 
