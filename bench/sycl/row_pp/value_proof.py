@@ -87,6 +87,7 @@ class Evidence:
     def __init__(self, session, observed):
         self.session = session
         self.observed = observed
+        self.digests = {}
 
     def read(self, *args):
         lines, reply = self.session.read(*args)
@@ -94,6 +95,7 @@ class Evidence:
         return lines, reply
 
     def compare(self, name, values):
+        self.digests[name] = hashlib.sha256(b"\n".join(values)).hexdigest()
         base = self.observed.setdefault(("trace", name), values)
         diff = next(
             (i for i, (x, y) in enumerate(zip(base, values)) if x != y), min(len(base), len(values))
@@ -119,6 +121,17 @@ class Evidence:
             hashlib.sha256(b",".join(ids)).hexdigest(),
             [x.split()[:9] for x in self.lines if x.startswith(b"DONE ")],
             flush=True,
+        )
+        check(
+            self.digests
+            == {
+                "edges": "dc9ff87cf6b8b0e8047f06b6b7988353f4d638569fd9686e26f3c4506b52b84d",
+                "routes": "5a8e108ecaf5f35856f04250af366d50e92188e81ef2619156f5ed2d386d5e6f",
+                "windows": "d3aa8ae5165e93daa4290663034d7088bd0c7665edbc9738e3daf5a5959ec133",
+                "tokens": "b1f9c2b92ef1f4970baf0033df5bcfed43a914cf1596607150f5b3efd1a6885d",
+                "gdn": "661646e0968f160cf691657f13b98547502c42023caf4ff84b9ec35dc0850804",
+            },
+            "mapped reference digests",
         )
         return data
 
@@ -296,12 +309,8 @@ def bounded(_work, ids, overlay, *, long, early, observed, full):
 
 def validate(run):
     observed = {}
-    for long, early, full in (
-        (True, 0, 1),
-        (True, 1, 1),
-        (True, 1, 1),
-        (True, 0, 1),
-    ):
+    for digit in "10010110":
+        long, early, full = True, int(digit), 0
         t = int(time.time())
         try:
             run(live.packed.ORIGINAL, test=bounded, long=long, early=early, observed=observed, full=full)

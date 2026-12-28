@@ -59948,3 +59948,48 @@ frame. No change in engine flags, request or stop policy. Use the
 same 10800 s alarm and 120 s allowance. No timing claim. If a
 failure is isolated after identical PP outputs, investigate both
 the shared inputs and the verifier before assigning blame.
+
+##### Strong long-input controls and low-intrusion reproduction
+
+Controller c5bfaa0356d6d7a04171830c3bf1b8dd1d59e4cd, exit 0, same
+fd83d23781e2 image. Four complete 32769 processes, lazy / early /
+early / lazy. Each matched the earlier light edge digest and
+completed all 160 ABBA comparisons between queue copies, mapped
+stores and GPU flags. 1342013440 output elements per sweep pair
+of 16384 and 16380 input rows. All previous numerical, state and
+exchange checks passed, 78/151 accepted, 128 tokens. Historical
+first words located again at calls 44 and 47 for A only. No kernel
+faults observed. Ordered digests common to all processes (the
+tokens here are newline-separated, unlike the comma-joined control)
+
+    edges 160 dc9ff87cf6b8b0e8047f06b6b7988353f4d638569fd9686e26f3c4506b52b84d
+    routes 2040 5a8e108ecaf5f35856f04250af366d50e92188e81ef2619156f5ed2d386d5e6f
+    windows 50 d3aa8ae5165e93daa4290663034d7088bd0c7665edbc9738e3daf5a5959ec133
+    tokens 128 b1f9c2b92ef1f4970baf0033df5bcfed43a914cf1596607150f5b3efd1a6885d
+    gdn 30 661646e0968f160cf691657f13b98547502c42023caf4ff84b9ec35dc0850804
+
+Capture diagnostic wall and CPU ns, phase clocks in us, resource
+switches in counts. The strong observer changes execution and
+allocation. No performance evidence.
+
+    phases [(89194678, 62434493, 26439023, 4210, 351507), (6, 4, 2, 0, 0), (111, 74, 38, 0, 0), (3612420, 20648377, 144692, 785, 2706)]
+    capture 0 40 [(4, 18583978, 14093355), (0, 806088, 628411), (1, 17199992, 84154662), (5, 11663398, 69737825), (3, 22096971, 89310984), (8, 19684039, 15729663), (7, 16380559, 68485883), (2, 11702181, 69287127), (6, 17258553, 74741225)]
+    phases [(89744420, 62811114, 26638262, 4172, 360399), (5, 4, 2, 0, 0), (93, 62, 31, 0, 0), (3398555, 20012089, 123323, 298, 2041)]
+    capture 1 138100967 [(1, 22854521, 19928104), (2, 16682710, 13084564), (3, 16526897, 12874879), (4, 16838774, 12817059), (5, 16535533, 13170698), (6, 14948706, 11483537), (7, 17264295, 12614676), (8, 16333673, 12081312), (0, 833699, 745321)]
+    phases [(92617339, 64305430, 27912968, 4291, 334912), (4, 3, 2, 0, 0), (84, 55, 28, 0, 0), (3478647, 20149500, 97047, 356, 2524)]
+    capture 1 151516815 [(1, 28603869, 21819083), (2, 19329106, 15020565), (3, 18754774, 15357778), (4, 19336059, 14115117), (5, 16212707, 14287279), (6, 15085905, 12964760), (7, 16963311, 13192558), (8, 17100719, 13022261), (0, 867193, 777612)]
+    phases [(90052660, 63083931, 26661342, 4204, 351753), (5, 4, 2, 0, 0), (90, 60, 30, 0, 0), (3551652, 20662150, 157623, 797, 2141)]
+    capture 0 31 [(4, 17338588, 14992688), (0, 822789, 642688), (1, 16429356, 87464676), (5, 12051473, 70264522), (3, 31866425, 75019695), (8, 15700905, 22948449), (7, 13917467, 67644496), (2, 13846493, 79152144), (6, 17036680, 86655120)]
+
+No inference that the intermittent discrepancy is fixed. Next
+run light 32769 input only, up to eight fresh processes in order
+10010110 (1 early). Same committed image, no new engine
+instrumentation. Require the earlier strong-run ordered digests
+before accepting any generation, on top of existing controls.
+Ordinary pair of launches, preserve the three sampled words
+per output. Only a mismatch triggers direct mapped B read
+and fresh B and A calculation before the worker stops. Retain
+the first occurrence and stop immediately on failed comparisons
+or runtime errors. Process alarm 10800 s, outer 10920 s.
+No clean timing until localization. The next checks depend on
+which comparisons differ.
