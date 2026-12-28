@@ -12,7 +12,7 @@ import time
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
-import slab_build as build
+import bytes_build as build
 import dual_unit as unit
 import pp_link
 import pp_cold as cold
@@ -25,15 +25,8 @@ FILES = build.FILES + tuple(
 )
 
 
-REVISION = "af93fbab9770244f1c1da4e0ce1c0e0a3484e388"
-PRODUCTS = {
-    "late_prefill.hpp": [8181, "0066bbff606892f86a8fe66b04ade55b527c5d73667ef0e31f7c6b9fc21e78d8"],
-    "prefill.cpp": [543394, "82d29847fd480c2b4232960babb1cdbc676ba3d72e0ad50e5bd574e80bfd927e"],
-    "prefill.o": [1515056, "a6526f7cab73639b412a482650cdf53c6fc950e88b78dcfc53d2ed89486f78b2"],
-    "strata": [168140864, "ac94fbba255da6fc9a18e32313b39de77869a4fef77df96932f062c37ebbff28"],
-    "sweep.cpp": [22641, "cf962c8949af563c5a2e68441d8f99e3ea31eeec48a5a65d30d548307e280af0"],
-    "sweep.o": [826880, "d19c7566f7eb1931d43691fde29ceedb8a78fa09c5634cff0c6c355291a85d42"],
-}
+REVISION = None
+PRODUCTS = None
 
 
 def work():
@@ -72,9 +65,31 @@ def coverage(data, mask, full, windows):
     check(checked == proof and len(checked) == data.count(b"ROWBYTEOK "), ("PP edges", checked[-2:]))
 
 
+def check_modes(path, products):
+    # Include the device TU itself. A packed-only observer has the same
+    # command line as the trial but links the original QSA object.
+    name = pp_link.QSA.name
+    expected = {"prefill.cpp", "prefill.o", name, pp_link.QSA.with_suffix(".o").name, "strata"}
+    check(set(products) == expected, "need dedicated attention and prefill units")
+    source = (path / name).read_text()
+    caller = (path / "prefill.cpp").read_text()
+    check(
+        "choice(option(\"STRATA_ROW_PP_E2M1\", '7'))" in caller
+        and "row_bytes_pass.attend(qsa_trial," in caller
+        and "output, n, variant(mask)" in caller
+        and "slab check only" not in caller
+        and all(
+            source.count(f"launch<2, 2, true, {v}>(*st, b, nb);") == 1
+            for v in (1, 33, 65, 97, 5, 37, 69, 101)
+        ),
+        "incomplete QSA byte worker",
+    )
+
+
 def guard():
     unit.validate(FILES)
     build.identity(work(), REVISION, PRODUCTS)
+    check_modes(work(), PRODUCTS)
     check((pp_link.BASE / pp_link.QSA.name).read_text() == unit.sources()[pp_link.QSA], "PP source")
 
 

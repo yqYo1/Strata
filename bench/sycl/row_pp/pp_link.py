@@ -28,6 +28,7 @@ def inputs():
 
 
 def relink(render, prefix, *, sweep_header=None, prefill_view=None):
+    check(not (sweep_header and prefill_view), "one paired producer at most")
     inputs()
     source = render()
     lines = subprocess.check_output(

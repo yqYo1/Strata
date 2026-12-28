@@ -62340,3 +62340,49 @@ Offline synthetic error with and without process counters
 retained both reasons, removed key and extra field, kept
 the original stream exception and rejected a partial log.
 Keep the image through that attempt.
+
+##### Packed-only image rejected the service experiment
+
+At `8b82789c28`, December 28 15:12 UTC, the new client
+recovered both the SSE reason and the native diagnostic
+even though the worker had exited before its process CPU
+counter could be read. Worker 1 summary, mask 0, 2018 slots,
+1261 MiB free. Same units as above. Both 2075 tokens with
+60 reasoning, 1170/1917 accepted and exact content.
+
+    read reused PP      TG      TTFT    wall    PP_CPU   TG_CPU    ticks
+    32769 0     20384.7 40199.9 20463.4 60627.2 20321.74 236289.51 25663/14546
+    4     32765 366.2   38394.0 436.0   38778.4   681.81 225842.06 22655/9459
+
+Worker 2 admitted the same placement then aborted with
+`slab check only supports packed attention`, before any
+ROWBYTES or ROWPPARENA marker. The private slab link had the
+original QSA object and its deliberate caller guard rejects
+any nonzero option even with the slab checks off. Selecting
+that build for either V comparison was an admission error.
+Neither run tested V or explains the prior output changes.
+No journal device event. The transfer diagnosis with mask
+zero remains valid. Recovered af93fbab97 inputs, 3fcadaaee1
+recipe and all six products including ac94fbba255d. Removed
+the 171057016-byte temporary build and closed five tracked
+probe-only files (37627 bytes at 8b82789c28). Recover them
+there if a new discrepancy calls for the same observation.
+Capacity and dual parent objects unchanged.
+
+Restore the independent PP caller and QSA build from
+`919d143ff0`, retaining the source/object distinction and
+reinstating the one-producer link guard. Before a launch
+require these two TUs, both objects, the executable and
+all eight expansion dispatches with the matching active
+caller. Offline source cases accepted one supported pair
+and rejected missing units, a missing variant, a missing
+selector, a missing option and the packed-only guard.
+Same environment, lock and commands as 919d143ff0 and
+922d789524. Build timeout 4800 s. Bind new products then
+repeat all five direct checks (10920 s outer). Only if
+they all pass repeat the complete paired V protocol from
+974613081a, with failure recording from 8b82789c28, same
+gates, order, clocks, limits and stops. A failure on the
+correct image is independent evidence. Keep this build
+only for those comparisons and a bounded follow-up on
+observed differences.

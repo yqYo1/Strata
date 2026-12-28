@@ -11,7 +11,6 @@ import pp_link
 import dual_unit as unit
 import value_unit
 import value_expand
-import edge_unit
 from dual_unit import LOCK, ROOT, check
 from engine import PREFILL
 
@@ -19,8 +18,7 @@ LOCALS = HERE / "stage_bytes.inc"
 HEADER = PREFILL.parent / "qwen4_qsa_trial.hpp"
 FILES = pp_link.FILES + tuple(
     str(Path(p).resolve().relative_to(ROOT))
-    for p in (__file__, unit.__file__, pp_link.__file__, value_unit.__file__, value_expand.__file__, LOCALS,
-              edge_unit.__file__, edge_unit.EDGE)
+    for p in (__file__, unit.__file__, pp_link.__file__, value_unit.__file__, value_expand.__file__, LOCALS)
 )
 
 
@@ -88,7 +86,7 @@ def caller():
         "I cap, const Shapes& s, float* output, I rows, unsigned layout=0) {",
     )
     header = once(header, "submit(attention());", "submit(layout ? layout : attention());")
-    src = once(src, '#include "qwen4_qsa_trial.hpp"', header + "\n" + LOCALS.read_text() + "\n" + edge_unit.EDGE.read_text())
+    src = once(src, '#include "qwen4_qsa_trial.hpp"', header + "\n" + LOCALS.read_text())
     start = "    qwen4::QsaTrial qsa_trial(*m.cs, s, m.cap, m.max_blocks, m.sel_batch, T_c, bool(probe));"
     src = once(src, start, start + "\n    strata::prefill::row_bytes::Pass row_bytes_pass(*m.cs);")
     src = once(
@@ -100,7 +98,7 @@ def caller():
                                 st.n_pages, ss.qsa_states[ss.qsa_primary()].n_pages,
                                 m.stage.k_q, m.stage.v_q);""",
     )
-    return edge_unit.inject(src.replace("QsaTrial", "QsaByteTrial"), once)
+    return src.replace("QsaTrial", "QsaByteTrial")
 
 
 def validate():
@@ -122,5 +120,5 @@ if __name__ == "__main__":
     with LOCK.open("r") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
         validate()
-        pp_link.relink(render, "strata-row-pp-edge-", prefill_view=caller)
+        pp_link.relink(render, "strata-row-pp-bytes-", prefill_view=caller)
         validate()
