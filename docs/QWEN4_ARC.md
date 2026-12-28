@@ -61311,3 +61311,38 @@ the initial ownership check and original reference replay.
 G25, the dual link inputs and the 43131dc02b capacity control
 still serve the PP diagnostics and next TG control. Existing
 source provenance holds are unchanged.
+
+##### Isolate the pair of host copies used in the PP diagnostics
+
+Two 524288-word differences on the 32764-row proof have not
+been localized. No tolerance for this discrepancy. The earlier
+observers compared two device results while changing the barriers
+and buffer lifetimes. Remove all attention arithmetic for one
+bounded control. Use our own in-order B570 Level Zero queue with
+the row_int tools manifest, runtime and AOT options, COPY_ENGINE
+and driver direct submission off. No re-execution of the retired
+score layout. Use independent processes and the owned GPU lock.
+
+Write exact finite FP32 bit patterns, unique across each buffer
+and changing at each call. Match the original two 16K windows
+including 2044-row tails on the last ten layers' final chunks.
+Each process compares 1342013440 words twice. The first copy
+waits before the poison, the second waits after an identical
+rewrite. Independently check both results against a host
+calculation. Arm 0 reallocates two zeroed vectors each time, as
+in the worker. Arm 1 zeros and reuses vectors, arm 2 zeros and
+reuses host USM. Hold device storage fixed through each process.
+
+First trace two calls per arm with UR validation. Then run 160
+calls per fresh process in order 01200210 without tracing.
+Abort on the first mismatch, runtime or driver error, or failed
+manifest or coverage check. On data mismatch only, print counts,
+first and exclusive end, runs, stale and poison or zero counts,
+and observe the still live second result by an independent kernel
+writing mapped USM. A discrepancy on A alone cannot identify its
+original device contents. Success only bounds a standalone
+copy failure. It would not rule out resource pressure, chunk
+placement, specific kernels or graph interaction in the worker.
+These are diagnostic clocks with no adoption or throughput claim.
+Use copy_pair.py with a 2880 s alarm, 3000 s outer limit.
+The transient component has no consumer after these checks.
