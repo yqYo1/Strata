@@ -60902,3 +60902,36 @@ owned the generation and its replacement needs a new build. Retired
 /tmp/strata-tg-ramp-gen-nvt18hwt (171408605 B). Keep the replay,
 renderer and pair harness for the next comparison at the same input
 boundary. G25 and the two older provenance holds remain unchanged.
+
+##### TG handoff using the actual prompt reuse count
+
+A first request and its repeat have different expert demand.
+Replay a14e04aad5 predicted a warm Japanese difference of only
+19 jobs with the new history rule after cold 42. The 93.70 ms
+measured loss with unconditional 42 motivates an independent
+repeat policy. These are host expert traffic and upload hypotheses.
+Neither identifies a saturated device.
+
+Build only. Replace the retired research worker by linking
+`bench/sycl/row_tg/ramp_build.py` under the same compiler, libraries,
+G25 and 43131dc02b public generator checks as e4d7baa8ac. Inspect
+the committed renderer, regenerated source delta and three product
+hashes before a separately pinned trace. This change only affects
+the generate translation unit. No shared class or graph changes.
+Keep the capacity and dual references. The new comparison worker
+is for paired route audit, HTTP timing and, on success, agent turns.
+Retire it after those comparisons or failure. No server default change.
+
+Use four diagnostic arms with one binary. Zero preserves the public
+policy. Bit one permits the exact 42 rank margins and 48 slot cap
+only on a request with zero prefix reuse. Bit two retains 98 percent
+of observations at the first three four-window exchanges only with
+positive reuse. Both are limited to automatic low acceptance.
+Admission uses read_from after forced rereads. No prompt ID, text,
+task, request argument or model vocabulary enters the decision.
+Mode 3 combines the two. High acceptance, explicit overrides,
+the draft algorithm, PP and graph dispatch remain unchanged.
+Changing a past placement can affect the next turn even when the
+current policy is the same. Separate that history effect from
+the opening multiplier with all four arms. Do not infer behavior
+on a partial prefix from a nearly identical repeat.

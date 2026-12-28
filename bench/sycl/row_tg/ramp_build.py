@@ -57,10 +57,26 @@ def render():
                     std::fprintf(stderr,"ROWRAMP %d %zu\n",ramp,swaps.size());
             } else if ((int) swaps.size() > limit) swaps.resize((size_t) limit);""",
     )
+    # read_from is final here, including any forced prefix reread.
+    key = "             const bool probe_prefix="
+    replace(
+        key,
+        r"""             const auto row_admit = row_tg::admission::choose(row_ramp, row_policy.automatic, read_from > 0);
+             if (std::getenv("STRATA_QWEN4_DECODE_ROUTES"))
+                 std::fprintf(stderr,"ROWREGIME %lld %d %d\n",(long long)read_from,
+                              row_admit.promotion, int(row_admit.retain));
+"""
+        + key,
+    )
+    replace(
+        "const float decay=row_policy.decode_decay(o.adapt_decay,fixed_decay);",
+        """const float decay = row_admit.retain && !fixed_decay && !row_policy.high &&
+                        row_policy.windows < 16 ? 0.98f : row_policy.decode_decay(o.adapt_decay,fixed_decay);""",
+    )
     replace(
         "else adapt_thr = std::thread([&, row_limit, u = std::move(usnap)] {",
         """else adapt_thr = std::thread([&, row_limit,
-                        ramp=(row_policy.automatic && !row_policy.high ? row_ramp : 0),
+                        ramp=(row_policy.automatic && !row_policy.high ? row_admit.promotion : 0),
                         u = std::move(usnap)] {""",
     )
     replace(
