@@ -61236,3 +61236,22 @@ after source, ownership and identity checks. Future speed
 screens should preserve the first divergent prefix at low
 observation cost. Neither this observer nor successful matches
 can rule out a rare race or identify the changed first token.
+
+##### Reject unexpected routing observers before generation
+
+The first mode 2 worker under fc69e26f23 started and failed
+row_http.admission with audit leakage. No client request,
+route data, comparison or speed sample. The existing guard
+rejects even the planned path. No driver fault or restart.
+Worker and private directory closed. Executable and sources
+unchanged. Keep the original rejection on every general server
+and timing run. Admit exactly one initially absent runs file
+inside the probe's own private directory only for the explicit
+one-shot handoff_probe.py entry point. Require the single exact
+worker setting as well as the client setting before sending
+the only request. The writer uses exclusive creation after DONE.
+Test the admission predicate offline with wrong entry, extra
+and duplicate environment variables, wrong directory and
+already-used file. Then restart the same order from zero,
+unchanged checks and timeouts. Retire this exception with
+the one-shot controller.
