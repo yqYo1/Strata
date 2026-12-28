@@ -632,8 +632,12 @@ integration and testing.
   and `orca-cli` guides, rather than Codex's built-in subagent tools. Repeat
   bounded, independent **gpt-6-luna** tasks throughout tuning while Main
   continues implementation, analysis and serialized measurement. Protect
-  Main's continuity through the weekly Codex reset. Before each delegation
-  check remaining usage and time to reset. Reserve Main's projected usage
+  Main's continuity through the weekly Codex reset. At every usage check
+  retrieve the actual reset date and time together with the usage, including
+  before each delegation. Check the recent same-window rate against the time
+  remaining. If consumption threatens continuity, pause new delegation and
+  reduce avoidable Main overhead, including repeated context loading and
+  short polls during long measurements. Reserve Main's projected usage
   through that time using observed periods without delegation, plus headroom
   for variability and other work. Spend only the surplus on Codex research
   and native report reviews together. Allow for a review when dispatching
