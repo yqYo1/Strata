@@ -61866,3 +61866,16 @@ packet. Stop at any new difference after recording the
 available boundaries. Reject output or draft differences,
 protocol mismatches, incomplete observations and device faults.
 A pass with this observer alone cannot clear the timing stop.
+
+The first boundary controller 3a4830df8c reached the initial
+worker and stopped in the HTTP admission check before any client
+request. The guard also rejects the intended slot file. No
+kernel incident, no generated evidence. Reinstate the single-use
+predicate from a032d4086d for the one-command
+`row_pp/bytes_boundary.py` only. All ordinary and timing
+entries must still refuse the flag. Test the explicit entry
+with an absent private output, duplicate/missing key, changed
+value, UR and mixed observers, wrong entry, wrong directory
+and existing output. Restart from the beginning with the same
+worker hash, inputs, order, alarm and criteria. Remove the
+exception with the controller.
