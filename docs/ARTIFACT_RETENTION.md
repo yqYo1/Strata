@@ -274,6 +274,12 @@ and retire them after review. Preserve a failed collection receipt when a
 layout exceeds its envelope; a useful source report does not make that envelope
 pass retroactively.
 
+For local Codex pacing, keep a bounded history outside the repository.
+Record observation time, reported weekly reset time and percentage used
+together. Use only the current uninterrupted window for projections. Keep
+credentials, account identifiers, raw service replies and transcripts out
+of this history. Missing usage or reset information leaves capacity unknown.
+
 Keep the shared agy session. Close each other Orca worker tab when its work
 ends. Match the creation receipt to the worktree, terminal handle and current
 tab layout. Confirm the dispatch finished, preserve any report and check for

@@ -61191,3 +61191,1549 @@ the initial ownership check and original reference replay.
 G25, the dual link inputs and the 43131dc02b capacity control
 still serve the PP diagnostics and next TG control. Existing
 source provenance holds are unchanged.
+
+##### Isolate the pair of host copies used in the PP diagnostics
+
+Two 524288-word differences on the 32764-row proof have not
+been localized. No tolerance for this discrepancy. The earlier
+observers compared two device results while changing the barriers
+and buffer lifetimes. Remove all attention arithmetic for one
+bounded control. Use our own in-order B570 Level Zero queue with
+the row_int tools manifest, runtime and AOT options, COPY_ENGINE
+and driver direct submission off. No re-execution of the retired
+score layout. Use independent processes and the owned GPU lock.
+
+Write exact finite FP32 bit patterns, unique across each buffer
+and changing at each call. Match the original two 16K windows
+including 2044-row tails on the last ten layers' final chunks.
+Each process compares 1342013440 words twice. The first copy
+waits before the poison, the second waits after an identical
+rewrite. Independently check both results against a host
+calculation. Arm 0 reallocates two zeroed vectors each time, as
+in the worker. Arm 1 zeros and reuses vectors, arm 2 zeros and
+reuses host USM. Hold device storage fixed through each process.
+
+First trace two calls per arm with UR validation. Then run 160
+calls per fresh process in order 01200210 without tracing.
+Abort on the first mismatch, runtime or driver error, or failed
+manifest or coverage check. On data mismatch only, print counts,
+first and exclusive end, runs, stale and poison or zero counts,
+and observe the still live second result by an independent kernel
+writing mapped USM. A discrepancy on A alone cannot identify its
+original device contents. Success only bounds a standalone
+copy failure. It would not rule out resource pressure, chunk
+placement, specific kernels or graph interaction in the worker.
+These are diagnostic clocks with no adoption or throughput claim.
+Use copy_pair.py with a 2880 s alarm, 3000 s outer limit.
+The transient component has no consumer after these checks.
+
+##### Isolated copy results
+
+Controller, source and recipe 77bf0fe51fd9013e93b6d958ec13ced10e12b5c5.
+B570 component 162920 bytes, SHA256
+8f301edaddbae9d91e37d81b0d502860492b32f4dadb566edc289693eb388c4c.
+Arm, calls, elements per side, wall and process CPU ns, minor
+and major faults. The first three rows used UR validation and
+tracing with eight launch and eight copy trace entries each.
+
+    0 2 16777216 144149801 140712102 33902 4
+    1 2 16777216 88185686 87344884 17517 2
+    2 2 16777216 48581666 48272842 1159 2
+    0 160 1342013440 9240608226 9202422049 2622310 2
+    1 160 1342013440 3311071313 3287067170 17539 2
+    2 160 1342013440 2974131788 2967776855 1160 2
+    0 160 1342013440 9432053449 9401129888 2622315 2
+    0 160 1342013440 9238475678 9211478250 2622314 2
+    2 160 1342013440 2889205736 2876419167 1160 2
+    1 160 1342013440 3339478517 3320025286 17537 2
+    0 160 1342013440 9129059553 9095016502 2622316 2
+
+Both sides matched the host calculation for all 1280 untraced
+pairs (21472215040 FP32 words) and six traced pairs. The mapping
+fallback was never needed. Recreating the zeroed host vectors
+cost 9.13 to 9.43 s including both transfers, initialization
+and validation. Reuse took 3.31 to 3.34 s and reused host USM
+2.89 to 2.97 s. Minor faults dropped from about 2.62 million to
+17.5 thousand and 1160. This overhead belongs to diagnostics.
+It does not explain the two 2 MiB failures with the full worker.
+Keep that hold. Prefer live GPU comparison and a retained result
+with a preallocated host witness for any further discrepancy.
+No device failure. Temporary bdb_t5g1 removed after manifest
+checks. Retire the isolated fixture at its original revision.
+
+#### PP V fetch granularity on contiguous four-row groups
+
+The value orientation component fbf5ca4b58 still costs about
+10.9 ms causal and 23.2 ms full per 2048-query layer. The latter
+requests approximately 2.25 GiB of raw K and V and scales when
+counting repetition across queries and both KV heads. This is
+a logical request volume, not a physical bandwidth measurement.
+The V half on complete runs loads the same four-row segment in
+four adjacent eight-byte pieces, with a separate conversion to
+DPAS order. Test coalescing the four loads independently of a
+hardware transpose. No change to K, probability packing,
+arithmetic, DPAS shapes, selection, the fallback for scattered
+rows, graph admission, persistent state or TG. No score layout
+experiment. These standalone controls cannot clear the open
+paired-worker or generation discrepancies.
+
+Build from this fork's fbf5ca4b58 PP component and the installed
+ESIMD interfaces. Keep variant 5 (arm 0). Variant 13 (1) replaces
+four 32-byte V loads with one 128-byte load in two adjacent
+16-column blocks of height four, restoring strip order through
+register selects. Variant 21 (2) requests the same two blocks
+with hardware transform, separating even and odd nibbles into
+alternate DPAS words. Compare 1/0 for fetch grouping, 2/1 for
+transformation and 2/0 for the combined path. Eight messages
+instead of 32 per 32-cell contiguous group at source level,
+not a claim about executed instructions. Same 1024 logical V
+bytes, up to 16 more simultaneously live data GRFs. t from 0
+through 3 selects bytes 32t through 32t+31 per 128-byte row.
+The fast branch requires eight contiguous quads. All complete
+32-cell groups in both primary fixtures have this property,
+including the repeated sparse selection across shuffled pages.
+Partial groups use the previous tests and fallback. Nothing
+changes the barrier sequence or arena.
+
+Run value_compare.py at the exact published revision on the
+pinned G25 recipe with the prior timeout, memory and log limits.
+One UR-traced and validated process first. Require both independent
+checks on all three variants with finite interiors, unchanged
+guards and bit identity against arm 0 on the nonuniform fixtures
+including a 37-query stress case. Any discrepancy, driver error
+or lost coverage stops the comparison. Then four fresh processes
+a,b,b,a. Causal 1..2048 then sparse 2048..2051 in a, reverse in b.
+Warm 0,1,2 once. Timed triples in six permutations 012 120 201
+102 021 210, exchange 0 and 2 in b. Require at least 10 ms and
+1000 times the maximum timing probe per triple. Keep original
+process CPU and wall times, include queue drain, check all final
+words after each sample. For each pair require at least three
+faster process medians and median ratio below one separately on
+both shapes. Treat any split as pending shape isolation. No
+model trial or default selection based on this auxiliary alone.
+Remove the temporary products after their final identity check.
+
+##### PP V sample index correction
+
+At 2c53356430 all three variants passed both constant-key
+oracles and the irregular and two 2048-row comparisons.
+No UR failure (30 kernel trace records), guard mismatch or
+kernel fault. The first clean process exited zero after 42
+samples. The parser only recognized one-digit indices.
+It counted 26 samples, missed 10 through 17 twice and stopped
+at timing dispatch. No performance eligibility. Generated QSA
+9c75af571421c03811c365235e137c495064db1bb9880c71fd0601aa6c6565de,
+comparison 9e7610a8e7fa4846412d90250de3adedc0f1e60a15cf8f36516a1b99d4a18605,
+pv 5496592 bytes 5ee7b515bdf1e3d60b8a766f6d984b40522042f5186fff76a7596765e2d2b0b0.
+The comparison directory was removed. Retain failed a records
+only to reproduce the parser check. Probe 3738 ns. Shape and
+arm order as planned. Each line gives the three warm followed
+by 18 measured times in ns.
+
+    0 wall 12656434 15274447 12005358 32744490 42234228 32840349 42077070 33003887 32894512 33306257 32851981 41839975 42618201 32870426 32933786 32995091 32970805 42294160 32908487 42288540 32609424
+    0 cpu 12219409 15252512 11993795 32737273 42195381 32772147 42031943 32988175 32825389 33297877 32819819 41680712 42478343 32667532 32924596 32969702 32868219 42259382 32897245 42249963 32527499
+    1 wall 25226485 27855559 21891322 69910147 82810992 65686259 83789445 65661393 69699351 65904772 70312385 83759418 83307988 71063119 65736214 69165965 65687031 82845818 65927013 83499549 70109903
+    1 cpu 25216449 27789148 21885728 69888067 82774782 65653222 81926886 64954288 69456895 65879628 70241070 83332491 83208257 70194974 65521445 68918375 65581939 82829214 65732732 83491129 70066093
+
+Allow multi-digit sample indices. Still require the exact full
+sequence, no omitted, repeated or extra records. Rebuild from
+the new commit and restart the same plan from the UR check.
+Keep this failed process outside the new comparison.
+
+##### PP V load and transform component results
+
+Measured revision 58b41de245ff67d476d7ca3fb7c3a435b7382dc6. Generated
+inputs, objects and transient program in order, bytes and SHA256.
+
+    qsa_prompt_attn_esimd.dp.cpp 51367 9c75af571421c03811c365235e137c495064db1bb9880c71fd0601aa6c6565de
+    compare.cpp 14118 9e7610a8e7fa4846412d90250de3adedc0f1e60a15cf8f36516a1b99d4a18605
+    qsa_prompt_attn_esimd.dp.o 840880 17b3a4fd4640335892d26c4a9db054b3a25d607f0de769d97188596fd70290e2
+    compare.o 69376 039e432afecd16d8f5824e62050f0189690b97c4e0195096edcfb0f69c1fbaf5
+    pv 5496592 de2d042df2b54dc50a683ff89335fa55787e599170408c763e45eeaee401f0a6
+
+The validated process reported the following two oracle rows
+for every variant. Last line is trace bytes and launch records.
+
+    legacy paired 32768 guards 64 varying 0 mean 2.49954962e-08 at 31 predicted 0 LV2 2.49954962e-08
+    legacy paired 32768 guards 64 varying 1 mean 4.64916229e-05 at 4 predicted 4.6500093e-05 LV2 1.1779761e-07
+    170518 30
+
+Traced stress, causal and selected launches. Shape, index,
+arm, repeat, size, nonzero outputs, wall and process CPU ns.
+
+    2 -3 0 1 151552 134256 1658931 1650624
+    2 -2 1 1 151552 134256 1659923 1654481
+    2 -1 2 1 151552 134256 1548823 1544875
+    0 -3 0 1 8388608 8388008 14067192 14056925
+    0 -2 1 1 8388608 8388008 14560960 14555953
+    0 -1 2 1 8388608 8388008 11213383 11208278
+    1 -3 0 1 8388608 8388608 24744867 24350271
+    1 -2 1 1 8388608 8388608 28262574 28257289
+    1 -1 2 1 8388608 8388608 21928058 21723143
+
+Process, timer cost ns, median ms per call for arms 0 to 2
+in numerical order, causal then selected. Process order abba.
+
+    1 4128 11.00184 14.06777 11.00292 23.40426 27.87291 21.84059
+    2 3636 10.92435 14.06037 11.03490 23.37827 27.92716 21.85596
+    3 3667 10.99259 14.08861 11.06235 23.46436 27.77189 21.80626
+    4 3877 10.95556 14.06578 11.00376 23.50891 27.90799 21.86245
+
+Shape (0 causal, 1 selected), from and to, wins of four,
+median paired time ratio and original decision.
+
+    0 0 1 0 1.28277 hold
+    0 0 2 0 1.00537 hold
+    0 1 2 4 0.78356 pass
+    1 0 1 0 1.18903 hold
+    1 0 2 4 0.93158 pass
+    1 1 2 4 0.78348 pass
+
+Individual times in the declared within-shape order. Process,
+shape, then paired wall/process CPU ns. First three pairs are
+single warm calls in arm order. Each later pair covers three
+calls with the final queue wait.
+
+    1 0 14841372 12893408 14912856 14903607 11988866 11980571 33065207 32491212 41611987 41492219 32984015 32854725 42465142 42377763 32901580 32893509 33013651 32884139 33428752 33387608 33178160 33170779 42257372 42246937 42149258 42134725 32997401 32985920 32882855 32874202 32727131 32717958 33219448 33211566 41876094 41861853 33033508 33012341 42360195 42352296 32920015 32901020
+    1 1 23650145 23645075 27618962 27613679 21905733 21901647 69801783 69788029 83310959 83299158 65211297 65202968 82463064 82455210 65183744 65176348 70031685 70022130 65534564 65482343 70393867 70385733 84129599 84121454 83599040 83591298 71129431 71120856 65680980 65667320 70009013 70001120 65508967 65492511 83638445 83622023 65665451 65643584 84082801 84051302 70549159 70533802
+    2 0 12332725 12275466 14233272 14229129 11006410 10996559 33158642 33151524 41921430 41910626 32687445 32680236 42090899 42081235 33049607 33042067 33185071 33166158 32682246 32670970 33070666 33052206 42286307 42274189 42436659 42378576 32965519 32919657 32773247 32763784 33011004 33001391 32945791 32929857 42271339 42261644 32772846 32763955 42010167 41271051 33138734 33130533
+    2 1 26565015 24280862 28927761 28919313 23243265 23176974 65896512 65578543 83858890 83850345 69214625 69206897 83964919 82302563 70433188 70421209 65834475 65758352 70370300 70356728 65619812 65611425 82222260 82214056 83854843 83832821 65415076 65329105 70518689 70510959 65515946 65491820 69641309 69632616 83000355 82990697 69899344 69889559 83708107 83669494 65273991 65266707
+    3 0 11209846 11205542 14130051 14124462 11147979 11144217 32870168 32862079 41828085 41748552 32983320 32973379 42198492 42124567 32796789 32780275 33346123 33334819 33001875 32993846 33028005 33002523 42368863 42361323 42297769 42160625 33127262 33119251 32733150 32724821 33246826 33122309 33119066 31728777 42430248 42414913 32972249 32958300 42233879 42146170 33363616 33257062
+    3 1 26468580 25902272 29072020 29044381 22711891 22703345 65426223 65405368 83026264 82870340 70312018 70303209 83211092 83034148 70364908 70211835 65859048 65747180 70443025 70356287 65161936 65137434 83786204 83771647 83037776 82590817 65411356 64940964 70421244 70377889 65612544 65515915 70218091 70028483 83420257 83182528 70435640 70125712 84024383 83572512 65006835 64991408
+    4 0 12694001 12198448 14772173 14704170 11814636 11796474 32828064 32790694 42412042 42130940 33094767 33038559 42789092 42756976 33100027 33090688 32787428 32772881 32998765 32983467 33070852 32977415 42142575 42121151 42252111 42207041 32724029 32597171 32995359 32964551 32908646 32865476 32955044 32813418 41843702 41743300 33023783 33008795 42133217 42125729 32905290 32743757
+    4 1 25417728 25166105 28051285 28037646 21797203 21792692 70150328 70081391 83105800 83091077 66086419 65878927 85005937 84652803 65373618 65168925 70990299 70763866 65323613 64972413 70587531 70503013 83954178 83940054 83595973 83572121 70966865 70848082 65483504 65235087 69206702 69062192 65737533 65628996 83475266 83446625 65691216 65673191 83851965 83827000 70465911 70457768
+
+Only arm 2 on the selected shape beat the original across
+processes (6.84% reduction). The same change lost 0.54% on
+the causal shape, including a narrow 0.00108 ms loss in a1.
+Grouping without the transform lost on both. The transform
+itself is consistently useful relative to arm 1. Collect a
+separate proof of selection by PP position before any worker
+test. No change to causal reads or TG. Logical savings at
+32K would be about 150 times 1.6 ms if all later chunks
+behave like the synthetic selection. This estimate excludes
+chunk and placement effects. No claim on the speed of a model.
+Four timed processes reported no UR layer. All output checks
+passed. The compiler issued the existing mixed-target link
+warnings. There was no device fault. No comparison product
+remains. Retain the fetch generator for interaction with the
+independent per-side expansion check on the full sparse shape.
+
+#### FP4 data as temporary signed bytes at PP attention
+
+Use the same Unbound four-cell page addressing and separate scale
+arrays as the 8-head probability packing. Every E2M1 code doubles
+to a signed integer in [-12,12], including both zeros mapping to
+zero. These are the existing DPAS operands. Keep the original
+NVFP4 scales, dot-product order and conversion math. No change to
+KV format, target selection, checkpoint, persistent memory or TG.
+No attempt to recover the sign of a zero from its integer code.
+The two old 524288-word differences and the changed generations
+remain ineligible for a speed decision.
+
+This isolates a potentially large cost at 32K where selection
+averages about 2K per query. Even a full rewrite per 2048 queries
+would expand only 8 MiB each of K and V into 16 MiB each of scratch
+for the 32K fixture. Each expanded side adds 24 MiB of logical
+traffic to prepare. Counting all selections, each then needs up
+to about 2 GiB of logical data reads per call instead of 1 GiB.
+The scale traffic is unchanged. Compare that against eliminating
+repeated unpack, register remapping and, for V, supplying DPAS
+order through a 16x4 byte 2D transform on contiguous quads.
+The cache working set may also exceed device cache. These are
+source-level counts. No physical bandwidth or speed claim.
+A future worker would need real stage room or a local fallback
+at depth. Do not allocate a 1M mirror or take TG cache capacity.
+
+Start from the checked 94ce10c02b37 PV component on the capacity
+link path, independently of the fetch-only experiment. Use the
+same three fixtures plus the two analytical constant-key cases.
+Test K alone (1), V alone (2), both (3), and neither (0).
+All allocation room is the same. Each selected side converts its
+entire physical buffer each call on the same in-order stream.
+The timer includes preparation, kernel submission and drain.
+Use 32 trailing sentinel bytes and a scalar table for the
+conversion as well as output guards, exact full array comparison
+to 0 and the existing analytical gates. Require all 256 input
+byte combinations on the large pools.
+
+Run value_compare.py on the exact revision with 4080 s outer
+timeout. First check with UR tracing and validation then a,b,b,a
+clean component processes, causal then sparse in a and the reverse
+in b. Warm all arms in numeric order. Take four timed samples of
+three calls per arm and shape in order 0132 1203 2310 3021 in a
+and reverse in b. Preserve process CPU and wall times, check every
+returned word on every sample and require the prior 10 ms and
+1000x overhead gates. For each shape assess 1/0,2/0,3/1,3/2,3/0
+separately. Require paired median ratio below 1 and lower times
+in at least three of four processes on both shapes to advance
+a change. Split results need shape-specific evidence. Stop on
+identity, runtime, journal, coverage or numerical failure.
+Close transient products after the check. This is a standalone
+consumer, no inference path selection or speed qualification.
+
+##### PP scratch with exact signed bytes component results
+
+Measured revision d01536e94ea49c79544d8f5513a8308cd56dcb17. Generated
+inputs, objects and transient program in order, bytes and SHA256.
+
+    qsa_prompt_attn_esimd.dp.cpp 52406 55985c60b905898d2d4670e7a5c6c66b97c1dc6e73970a6d0fe32c696914e9dd
+    compare.cpp 16436 f8ab6a7b46b03269c86dea20b23d602efb6c894c2376f0106fa03229b0637c21
+    qsa_prompt_attn_esimd.dp.o 871568 a4d723a82a2fabb00db29d9c15f8c49ac38ac8978e72a8a6e2ef0771fdb54699
+    compare.o 98856 b27e534a55c4b9696abc2a644fe95418b8ea21377bcf69e7d74e61f65f8e6be1
+    pv 5639568 bd1c6f0059fedef48be68cd19bbb860b1abf9b4621492bfdf9dea61cd1d740e2
+
+The validated process reported the following two oracle rows
+for every variant. Last line is trace bytes and launch records.
+
+    legacy paired 32768 guards 64 varying 0 mean 2.49954962e-08 at 31 predicted 0 LV2 2.49954962e-08
+    legacy paired 32768 guards 64 varying 1 mean 4.64916229e-05 at 4 predicted 4.6500093e-05 LV2 1.1779761e-07
+    278588 80
+
+Traced stress, causal and selected launches. Shape, index,
+arm, repeat, size, nonzero outputs, wall and process CPU ns.
+
+    2 -4 0 1 151552 134256 1775823 1768065
+    2 -3 1 1 151552 134256 1875441 1868994
+    2 -2 2 1 151552 134256 1766826 1759248
+    2 -1 3 1 151552 134256 1915837 1905914
+    0 -4 0 1 8388608 8388008 11028854 10992732
+    0 -3 1 1 8388608 8388008 9539140 9529901
+    0 -2 2 1 8388608 8388008 8773057 8762319
+    0 -1 3 1 8388608 8388008 7481566 7472362
+    1 -4 0 1 8388608 8388608 25983560 25969688
+    1 -3 1 1 8388608 8388608 19768247 19762025
+    1 -2 2 1 8388608 8388608 17280794 17274486
+    1 -1 3 1 8388608 8388608 14760920 14749888
+
+Process, timer cost ns, median ms per call for arms 0 to 3
+in numerical order, causal then selected. Process order abba.
+
+    1 3627 10.99637 9.44906 8.68829 7.52962 23.42030 20.12588 17.32848 14.83660
+    2 4328 10.97303 9.43749 8.65397 7.47927 23.49019 20.00695 17.38994 14.71996
+    3 3457 10.98754 9.46358 8.69916 7.45207 23.44613 20.05616 17.30992 14.82964
+    4 3366 10.95960 9.43827 8.68236 7.51838 23.36529 20.04595 17.26985 14.73470
+
+Shape (0 causal, 1 selected), from and to, wins of four,
+median paired time ratio and original decision.
+
+    0 0 1 4 0.86063 pass
+    0 0 2 4 0.79092 pass
+    0 1 3 4 0.79455 pass
+    0 2 3 4 0.86510 pass
+    0 0 3 4 0.68317 pass
+    1 0 1 4 0.85668 pass
+    1 0 2 4 0.73951 pass
+    1 1 3 4 0.73647 pass
+    1 2 3 4 0.85470 pass
+    1 0 3 4 0.63156 pass
+
+Individual times in the declared within-shape order. Process,
+shape, then paired wall/process CPU ns. First four pairs are
+single warm calls in arm order. Each later pair covers three
+calls with the final queue wait and includes preparation.
+
+    1 0 16191605 12527487 10323116 10235288 9164765 9152953 7996757 7984675 32937053 32926270 28348264 28335998 22558953 22159671 26139225 26126252 28289513 28276525 25990524 25913440 33073581 33066172 22618766 22601402 26143713 26130902 22363446 22302549 28346100 28332992 32960849 32952777 22627493 22224415 33017364 32943885 25596242 25583903 28465915 28453005
+    1 1 23498443 21593567 20365603 20301448 17351570 17339289 14734662 14365004 71014886 71006790 59969429 59722210 44141950 44124368 52096126 52077915 60854967 60832971 51855773 51842974 70280553 70259905 44467664 44443057 52260696 52231274 44601024 44581176 60337352 60315745 70159615 70142857 44551932 44524911 70241269 70226314 51874779 51859264 60417904 60294016
+    2 0 11033154 11028459 9858562 9852388 8878376 8872386 7751955 7744374 28447864 28434182 25945181 25932768 32917449 32909556 22607357 22578510 32911738 32903496 28303060 28281074 22580446 22563222 26109350 26096616 22295198 22276811 32920735 32912153 25751386 25738383 28224192 28211833 25978635 25957094 22270973 22253677 28321886 28309326 32966280 32955935
+    2 1 24693394 24132211 20820763 20746345 17730815 17719763 15016103 15003005 59797670 59779368 51815922 51663164 70513106 70504838 44133326 44101797 70428046 69989827 60059494 60040598 44165347 44142090 51867028 51852100 44557044 44534109 70753148 70742273 52474331 52454191 60163299 60142531 52472639 52459483 44154417 43999593 59982178 59903413 70398260 70390280
+    3 0 11101834 11097821 9481253 9475228 8998293 8991679 7827128 7819035 28480207 28455971 26148325 26133805 33049099 33041827 22506227 22488659 33005076 32989299 28301290 28288578 22599333 22581366 26088402 26075417 22206213 22181261 32754675 32746932 25635129 25610734 28289407 28276785 26106547 26090113 22149847 22132642 28578832 28560359 32920147 32665365
+    3 1 36273310 35622993 20797119 20607635 17655854 17644171 14988132 14883739 59939602 59875609 51583057 51436209 70354051 69915708 44637990 44376461 71700707 71692783 59512948 59500593 44352222 44334901 52019208 51995590 44250951 44232731 70322722 70307105 52029027 51985159 60633940 60621051 51840341 51827383 44625636 44580917 60397343 60379827 70231550 70222517
+    4 0 12107889 11821893 9879383 9795892 9253986 9242552 7859319 7823292 32864513 32848984 28250446 28237822 22609243 22591696 26138378 26120411 28379198 28366545 25955764 25557030 32914147 32906613 22615145 22596974 26176509 26154023 22275464 22257638 28389507 28376190 32880894 32872999 22501019 22482658 32876696 32867649 25466994 25454788 28246808 28234185
+    4 1 27716049 27720520 19834598 19828257 17470296 17464061 14677458 14669367 69645822 69630484 59430126 59407417 44134134 44116084 51897221 51871776 60485353 60443679 51721851 51664837 70309892 70294121 44274087 43978664 52113929 52085920 47489702 47416851 59790334 58123235 70023212 69439203 44133663 43671386 70168546 69744909 51688769 51386054 60487688 60164142
+
+All five paired comparisons improved on both shapes in all
+four processes. The K change alone reduced time by 13.94% and
+14.33%, V alone by 20.91% and 26.05%, and both by 31.68% and
+36.84%. No D2H discrepancy, guard error, nonfinite output or
+driver fault. Existing compiler target-pair warnings remain.
+The temporary directory and its products are gone. Keep the
+generator and signed-byte fixtures for the serial PP study.
+V bytes with a 16x4 transform replace the packed V loads of
+58b41de245. Testing both V schemes on the same side would
+require different data in the same buffer. The expanded path
+is faster on both fixtures and becomes the next candidate.
+The earlier packed V path stays recoverable as a possible
+deep-context fallback. No rollout from synthetic shapes.
+
+#### Reuse inactive layer-major PP stage space for exact K and V bytes
+
+The full sparse 2048-query comparison at d01536e94e suggests
+about 150 x 8.6 ms plus 10 x 3.5 ms across 32K if the speedup
+survives in the worker. This is an estimate against the
+probability-oriented component. That PP change itself remains on
+hold. Test each conversion with both probability orientations.
+
+Build one isolated executable via bytes_build.py with 4800 s
+outer limit. Link the checked serial 1M generator (43131dc02b)
+and unchanged dual objects, replacing the QSA prompt TU and its
+prefill caller. Generate a private trial class in the only TU
+using qwen4_qsa_trial.hpp. All shared headers and decode objects
+are unchanged. This builds on the fork's d01536e94e study,
+G25 and the installed SYCL headers. No third party source.
+Keep the existing proof inputs and fallback. Verify the two
+generated sources and products from the pinned build before
+and after each trial. Retire the worker once the model tests
+and any required attribution are complete.
+
+Only consider contiguous identity-mapped stage buffers in the
+row-v1 layer sweep, paired NVFP4, no KV prefetch and an in-order
+queue, 2044 through 2048 query rows ending at or below 32768.
+The trial excludes the checking variant and nonstaged sessions.
+The identity stage already has 262144 pages of 1024 code bytes
+for each of K and V. The live prefix occupies at most 8192
+pages. Reuse the last 16384 pages separately for the two views,
+zeroing the unused cells of a partial page. Every invocation
+reconstructs the required view after append on the same queue.
+No pointers are retained. Deeper positions, smaller suffixes
+and any incompatible path use the original selection. No KV
+or scale rewrite, new slot loan, PP to TG sharing, or change
+to persistent memory. Unmodified host KV is authoritative.
+This is test admission, not a proposed user option.
+
+Masks 0..7 switch K, V and probability orientation on bits 1,
+2 and 4. Internal variants are 1,33,65,97,5,37,69,101.
+Use an all-arm proof with a private 32 MiB GPU reference and
+1 MiB mapped summary. Compare every word in place, including
+nonfinites, with one witness per 32 words. Poison each target
+before writing, report the first pair of live device words on
+failure. Run the final arm through the real trial call to
+verify the handoff. Do not double-count selection or progress.
+Before timing require exact short logits, long output IDs,
+state, 30 GDN layers, placement, all eight paths, untouched
+TG and prompt cache. Commit the worker manifest, exact launch
+and stopping rules for that controller first. A disagreement
+stops further speed testing. The earlier worker discrepancies
+remain unresolved and require low-intrusion control evidence.
+No change to any public engine.
+
+#### Check PP expansion on real 1M worker requests
+
+Build `919d143ff0098b89f71eb57ebcbe3fa86bfc375b` produced
+`/tmp/strata-row-pp-bytes-n31ndwjm/strata` (169954112 bytes,
+SHA-256 `c962807003d02739e2f5ffe3e1f304fe0e560f0fc40a1070dcb6c015a320aa06`).
+The five-file manifest lives in `bench/sycl/row_pp/bytes_proof.py`.
+Keep this worker solely for this admission and the following paired
+service test if eligible. Validate the same generated sources and
+recipe at removal. The capacity generator and original row-v1 weights,
+DFlash2, TG, 1M and 1984 budget are fixed. No mixed-format claim.
+
+Run `/usr/bin/python3 -IB bench/sycl/row_pp/bytes_proof.py HEAD_SHA`
+in the build environment with STRATA_ROW_BYTES pointing to that
+directory, alarm 10800 s under timeout 10920 s. One locked series
+of five fresh workers with cache enabled, validation, clocks, trace
+and kernel journal checks. First compare the seven options with
+the packed reference on each QSA call of the 4101-ID GEN 8 and
+32769-ID GEN 128 inputs. Require all 20 and 160 calls respectively,
+including absolute positions, 2044-row tail and finite exact output
+for each word. Preserve the short verification suffix, earlier
+short raw-logit digest and long IDs, window, route, swap, state
+and individual GDN fingerprints. For the long request also run
+masks 0, 7 and 3 without the intra-call checks and require the
+same coverage and end state, including the DF2 context update.
+Stop at any mismatch, error, incomplete run or device fault.
+This is a correctness gate. Timing and the prior intermittent
+long-generation differences remain separate questions.
+
+Admission at `922d78952435b7ad00b652a4b44dafbd510eb11b` completed on all
+five independent workers. Each used 2018 slots, free 1261 MiB
+on the short run and 1227 on all four longer runs before prompt
+processing. Twenty short calls covered 167772160 FP32 words per
+option and 160 long calls covered 1342013440 each. All seven
+variants matched the unexpanded reference bit for bit, with no
+nonfinite pairs. The short 14899200-byte raw logit hash was
+`542df38aac2f47dd62fd384d938e415fe736757e2366203e5bb1823cb846c7ab`.
+Long checked 7 and ordinary 0, 7, 3 all produced the same
+128 IDs (`e44d41050f9972d447ad548c4aab94026878859cee40218f742f72e70e2b139b`),
+50 windows, 78/151, 2040 routes, 30 GDN hashes and final state.
+Each retained 894 slots, lent 1124 and planned/published 192/180
+swaps. DF2 updated 2042 rows at positions 2054 and 30722
+respectively. No runtime or kernel fault in this series. The
+long tail was 2044 rows. This validates the checked prefixes,
+not full generations, transfer savings or performance.
+
+#### PP service screen with separate K, V and layout decisions
+
+Keep the exact five build products and recipe from the preceding
+admission. Use the same execution environment with the existing
+private Harbor client tree and no manual task presets. Run
+`/usr/bin/python3 -IB bench/sycl/row_pp/bytes_time.py HEAD_SHA`
+under timeout 24120 s and alarm 24000 s. Use the ordinary
+1M Unbound row-v1 serial HTTP path with server cache on, DF2
+and metric-driven exchange, one application of W=16384, GDN2,
+QSA5, BCS2 and budget 1984 to all workloads. Max tokens zero,
+independent thinking 262144 and answer 131072, no cache-write
+directive. Coding and physical length checks follow a credible
+screen. This screen cannot qualify adoption or a task override.
+
+Measure masks 0 1 3 2 6 7 5 4 in this order, one worker each
+for summary then Japanese on even zero-based indices and vice
+versa on odd indices. Repeat the entire 16-worker list backwards.
+Each new process serves one uncached 32769-ID request and its
+repeat with 32765 reused. No overlap. Always measure client
+TTFT and clocks, process CPU and system pressure. Compare
+first requests and repeats separately. Use 16-byte digests after
+stream timing for the earliest changed region of both outputs.
+Retain the prior whole-text and count guards and independent
+warm-generation and draft equality. Check all 160 actual
+dispatches on the two PP windows, no long PP on the repeat,
+one pass, limits, cache and clock reconciliation. No active
+comparison kernels, per-window timing or extra engine traces.
+Require the existing clock cost below 1% of each interval and
+under 10 ms drift in native millisecond timings. Any failure
+or device event stops this series. Keep completed samples and
+record the cause. Do not substitute a shorter trial.
+
+Use pooled new tokens over total native time with all
+individual samples, separately by task, turn and mask. For
+every single bit compare its off and on pair at each of the
+four fixed settings of the other bits. Compare each combination
+with zero directly. Require same-sign cold PP savings on both
+orders for both texts for a reproducible candidate. Keep
+single-bit losses separate even if interactions are positive.
+Track TTFT, repeated PP, TG, acceptance and pressure independently.
+No TG loss is accepted. Repeat unresolved regressions against
+the same control before an adoption decision. If necessary
+continue with phase isolation, without revoking an observed PP
+gain. Preserve the faster PP candidate for verification on the
+combined three-task Pi workload, boundary/fallback cases and
+physical context. Log the screen separately from deployment.
+
+##### Byte-stage HTTP stop on the first K-only generation
+
+The series at `de21b2954fc4f78420995ba8a6187f5c736336ef` stopped
+on worker 3 (first request only). No clean comparison. Rows show
+worker/task/turn, prompt and decode ms, TTFT and client wall s,
+prompt plus refill and TG process CPU ms and estimated other
+logical cores. Base output, acceptance, prompt and reuse counts
+are those of the plan (2075,1170/1917 and 2246,1224/2002).
+
+    1 summary 0 19837.6 40759.7 19.9257 60.6434 19858 240043 2.16
+    1 summary 1 235.8 37761.1 0.2953 38.0155 517 223240 2.10
+    2 ja 0 19474.6 42415.4 19.5613 61.9344 19524 250503 2.01
+    2 ja 1 215 39473.4 0.2681 39.7048 429 233715 1.88
+    3 ja 0 19569.8 39710.6 19.6644 59.3304 19641 234370 -
+
+The last row was a cold zero-reuse 32769 input with the K bit
+requested. It produced 2027 tokens including 569 reasoning and
+1078/1824 accepted. First discordant 16-byte ranges [80,96)
+in reasoning and [32,48) in the answer, both relative to worker
+2. New byte lengths 2249 and 5677 versus 2246 and 5892. Client
+hashes started 7a6be7794a56 and 98e73f113474. Two checkpoints,
+same startup slots and PP loan. The output stop preceded the
+complete dispatch and pressure audit on that worker. No kernel
+fault in the journal. Neither the cause nor a speed benefit can
+be inferred. The direct tests used a different prompt with a
+2044-row tail. HTTP reaches 2045 and uses a three-row suffix.
+
+##### Localize the HTTP discrepancy on that same prefix
+
+No new executable or engine changes. Keep the comparison image
+for this investigation instead of the stopped timing series.
+Use `bytes_boundary.py` with the preceding service arguments,
+alarm 6400 s under timeout 6520 s. Fresh 1M workers for Japanese
+only. First compare all seven options with the packed reference
+on the actual prompt and every word, also requiring the same
+handoff through automatic TG. Then compare 0 1 1 0 1 0 0 1
+without intra-call checks. One additional host-only observation
+in all requests, the private slot file. Check the 10240 starting
+slots, distinct logical choices per token, widths, actual
+residency, every physical slot and the prior full Japanese
+packet digest (2fb0ee93a6fb). Compare the first changed group of
+40 layers with index zero denoting the PP suffix, or locate
+the first different 16-byte thought block after an identical
+packet. Stop at any new difference after recording the
+available boundaries. Reject output or draft differences,
+protocol mismatches, incomplete observations and device faults.
+A pass with this observer alone cannot clear the timing stop.
+
+The first boundary controller 3a4830df8c reached the initial
+worker and stopped in the HTTP admission check before any client
+request. The guard also rejects the intended slot file. No
+kernel incident, no generated evidence. Reinstate the single-use
+predicate from a032d4086d for the one-command
+`row_pp/bytes_boundary.py` only. All ordinary and timing
+entries must still refuse the flag. Test the explicit entry
+with an absent private output, duplicate/missing key, changed
+value, UR and mixed observers, wrong entry, wrong directory
+and existing output. Restart from the beginning with the same
+worker hash, inputs, order, alarm and criteria. Remove the
+exception with the controller.
+
+##### Byte-stage boundary decision and independent service confirmation
+
+At `24d6b02868c7b11af01dd751b9b48f8df1b025d6`,
+the two positive and eleven negative observer cases passed.
+All nine cold Japanese processes (7 checked, then 0 1 1 0 1 0 0 1)
+matched 2246 tokens, 608 reasoning, 1224/2002, the two client
+hashes, 1023 TG windows, 2018 initial slots and all 1020160
+placement words (SHA-256
+`2fb0ee93a6fb5cc8b17bf5a79484e29ae76ad1ba522f3d4a27390b5024bff294`).
+Each had two sweeps, 160 QSA calls, 2045 rows in each last
+chunk of window two. The checked worker compared 1342054400
+finite FP32 words per candidate with zero differences, including
+K only. The eight others ran just one option and wrote their
+packet after generation. No kernel event. Neither observation
+reproduced the earlier failure. The same prompt and supported
+partial-page case agree, which argues against a deterministic
+E2M1 mapping defect. This cannot exclude intermittent faults or
+establish a rounding cause. Retire the single-use controller and
+its admission exception to this revision.
+
+To test the original observer-free generation envelope, repeat
+the complete de21b2954f order independently with identical
+gates, inputs, executable and timeouts. No slot file or extra
+timing hooks. On a client stop also read the existing worker
+record for the 160 selected masks and CPU pressure, before
+private cleanup. This neither relaxes a gate nor replaces the
+failed result. No pooling with previous partial samples. Hold
+automatic adoption pending reproduction checks. A second output
+stop ends the clean series and requires a new state diagnostic,
+not another timing repeat.
+
+##### Second HTTP stop and state comparison
+
+Revision c1771921d5b2e1fe95054adeddb8e3df303f209b stopped at
+process 25 of 32. No speed advancement. First 24 processes
+(48 responses) matched. Full layer-major PP read 32765 plus
+the four-token suffix, repeats read four with 32765 reused.
+Cold and repeat S had 2075 generated and 1170/1917 accepted,
+J 2246 and 1224/2002. Each started with 2018 slots, 1261 MiB
+free. All used the same 1M admission, independent limits and
+automatic cache and exchange. No observed kernel fault.
+These are diagnostic partials. Do not combine with de21b2954f
+or use the arm order as a server policy.
+
+```text
+process text mask freeMiB  [PPms TGms TTFTms wallms cpuPms cpuDms otherCores clockCostNs] x cold,repeat
+1 s 0 1261 19750.6 41150.6 19842.3 60947.5 19766.4 243347.2 2.21 26931 228.6 38108.4 282.8 38354.7 475.1 225269.9 2.12 13455
+2 j 0 1261 19790.4 42878.5 19875.5 62713.8 19865.9 253800.3 2.10 14175 246.9 39763.2 301.7 40027.5 471.1 235124.0 2.00 12723
+3 j 1 1261 19990.7 43103.1 20083.1 63141.3 20056.8 254733.5 2.17 14617 223.3 39838.7 277.9 40079.1 450.6 236021.2 2.02 14669
+4 s 1 1261 20062.5 41265.6 20153.8 61372.0 20064.3 243940.9 2.18 16240 230.9 37915.0 284.4 38164.0 514.7 224471.7 2.01 13655
+5 s 3 1261 18775.1 41199.5 18863.4 60017.8 18811.5 243271.9 2.18 15809 223.1 38178.3 278.2 38419.7 479.0 225934.8 2.08 14617
+6 j 3 1261 18850.2 42990.7 18946.9 61886.1 18896.1 254065.9 2.18 22331 222.7 39930.4 276.9 40171.7 450.1 236398.4 2.01 12625
+7 j 2 1261 19184.0 42872.8 19279.0 62105.1 19197.8 253429.5 2.13 15037 314.6 39869.6 369.5 40201.5 545.8 235977.8 2.07 17133
+8 s 2 1261 18827.7 41921.9 18921.6 60798.0 18896.2 243673.1 2.20 15500 291.2 38097.4 345.4 38407.1 541.4 225397.8 2.09 14025
+9 s 6 1261 17812.1 41436.6 17926.4 59295.4 17902.6 244070.7 2.30 16682 299.2 41029.6 360.2 41348.7 559.0 242011.0 2.38 14216
+10 j 6 1261 18433.6 44857.3 18525.7 63340.5 18463.0 264966.9 2.25 19636 253.0 41767.0 310.5 42038.1 478.7 247243.0 2.16 17914
+11 j 7 1261 18575.6 44976.9 18675.1 63599.2 18662.3 265567.1 2.37 15811 233.2 41932.0 291.9 42182.6 477.6 247573.4 2.23 12904
+12 s 7 1261 18192.4 43156.3 18288.0 61395.0 18235.5 254765.0 2.24 14008 374.2 39919.5 441.2 40313.5 763.4 236011.0 2.22 15139
+13 s 5 1261 18592.9 43439.6 18691.0 62078.0 18679.9 256187.1 2.23 14878 257.3 40773.0 315.3 41048.9 521.6 237511.1 2.23 20359
+14 j 5 1261 19057.2 45105.7 19200.4 64258.9 19005.9 266464.0 2.28 17372 242.9 41691.4 305.6 41954.2 493.7 246782.1 2.23 18794
+15 j 4 1261 19125.8 44671.4 19268.8 63891.0 19193.6 264175.2 2.19 19548 246.6 41596.9 304.8 41860.7 490.3 246121.2 2.09 13886
+16 s 4 1261 19352.2 43052.0 19443.5 62448.6 19315.8 253927.1 2.32 15710 271.5 39784.0 338.7 40073.6 662.8 235404.6 2.15 12213
+17 s 4 1261 18687.9 41919.6 18775.1 60652.6 18714.7 247797.1 2.25 14495 241.4 38759.1 297.7 39018.1 493.4 229606.2 2.16 14458
+18 j 4 1261 18801.1 44462.7 18890.1 63309.1 18939.2 262681.6 2.28 14548 248.7 41699.3 305.7 41966.6 494.6 246165.0 2.26 13886
+19 j 5 1261 18777.8 44532.3 18916.0 63400.8 18844.4 263170.3 2.18 16461 262.5 41207.1 322.6 41488.5 516.1 243900.4 2.03 13064
+20 s 5 1261 18819.1 43990.9 18906.2 62852.5 18862.2 255717.2 3.25 13708 248.0 41020.9 305.9 41287.8 494.2 237482.8 3.20 11631
+21 s 7 1261 17544.3 41054.8 17629.5 58641.0 17584.4 242379.7 2.20 16301 286.3 38811.6 340.7 39115.7 527.2 224888.1 2.28 15367
+22 j 7 1261 17414.2 42713.4 17505.5 60173.2 17482.1 252613.0 2.20 13283 303.8 39178.3 371.6 39499.4 630.7 232141.9 2.04 14859
+23 j 6 1261 17779.2 42368.1 17868.5 60192.3 17787.0 250926.1 2.08 17573 216.3 39635.1 270.1 39869.4 423.1 234842.4 2.00 13005
+24 s 6 1261 17704.2 41160.5 17801.4 58908.6 17683.3 242834.9 2.25 15779 233.6 38134.1 288.2 38385.3 510.7 225297.9 2.20 12133
+
+Complete pairs only, savings in ms, order S then J
+off>on [PP forward/reverse meanTTFT meanRepeatPP meanTG meanRepeatTG] x S,J  PP-sign
+4>5 759.3/-131.2 310.7 3.8 -1229.4 -1625.4 68.6/23.3 21.2 -5.1 -251.9 198.9 no
+6>7 -380.3/159.9 -94.8 -63.9 -807.0 216.3 -142.0/365.0 106.8 -33.8 -232.5 145.9 no
+4>6 1540.1/983.7 1245.4 -9.9 1187.3 -310.3 692.2/1021.9 882.3 13.0 954.4 947.1 yes
+5>7 400.5/1274.8 839.9 -77.6 1609.7 1531.4 481.6/1363.6 967.9 -15.8 973.8 894.1 yes
+```
+
+In the paired subset the V change at fixed transposed
+probabilities helped PP on both texts and orders with either
+K choice. Adding K did not show that consistency. TG remains
+unresolved. Worker 25 (S, cold, V alone) had the same 160
+effective calls as worker 8 and the same coverage digest
+9a23e3182f37ebacab614f670b9616cf691aba715b32f35f3b34d2fdaff9648f.
+Both windows sent 18027282432 bytes, with 1124 slots lent.
+It returned 3023 generated, 126 reasoning, 1834/2766 in
+1190 windows. First changed thought region [48,64), answer
+[16,32) in bytes. Thought and answer SHA-256 were
+84d812eae985ecc0d02a9b71874a8fb16283df3611e3b5da5ebbd0090fed82b9 and
+a121511193e09895b929003e9a2dc3f1e2c984839dc977bee51f9c978d00544f.
+Clocks as above 19835.9 55316.9 19934.3 75197.1 20035.5
+326901.1 2.26 12925. The longer generation and apparent
+rate are not a win. This is the second discrepancy, on a
+different text and mask. Neither a consistent mathematical
+difference nor the original worker's correctness follows.
+
+Use the same binary for a single cold summary per worker.
+Reinstate only the private one-shot route path from
+24d6b02868 for bytes_state.py, plus the existing GDN
+fingerprints after PP and STRATA_LAYER_HASH_FILE. Run the same
+command as the service screen with bytes_state.py instead
+of bytes_time.py, 6400 s alarm and 6520 s outer. Test 7
+with all attention comparisons, then 0 2 2 0 without them.
+Require both windows, all 160 calls, existing controls and
+every expected generated response, compare all 30 recurrent
+16-bit checks (collisions possible), actual assigned slots
+and routes, then host-visible IDs and X on CPU misses from
+the three-row PP suffix through every generation window.
+Ignore W, stale Y and unpublished X as in dc218428a2. Check
+the first pair even on a response difference for localization,
+then stop on any difference. Stop immediately on coverage,
+runtime or protocol error. Keep only compact counts, hashes,
+first divergence and conclusions. Private 8 MiB route and
+32 MiB host bounds per process, files removed with it. No
+timing claim with these observers. If inconclusive, move to
+independent repeated prompt runs using existing PP data and
+lightweight checks without per-layer TG file writes. No new
+timing confirmation until the integrity hold is investigated.
+
+##### Five full prompt state comparisons
+
+5f9c990a88ff29ae9d763dc3ce56b1fe29a003a3 passed the two positive
+and eleven negative observer checks and completed 7 0 2 2 0
+on five independent fresh workers. Each had 32769 read, no
+reuse, two sweeps, 2075/60 generated/thinking and 1170/1917
+accepted/offered in 906 windows with both text digests matching.
+The first compared 1342054400 finite FP32 words for **each**
+candidate without a difference. All five matched 30 recurrent
+checks, 950840 route/slot words and all 36280 host layers
+(34641 with a published X). SHA-256 digests below.
+
+```text
+GDN ba19 f924 b4bf c7b9 f4a1 6aad 23b1 5cca 352f 0f31 920e e956 2414 eb85 3504 fdef ff46 9f45 7214 ba80 6b14 ed39 d7c3 7045 6351 e8f1 6c04 efc1 9c7e 4771
+IDs 885f37dcdfd0e9917ce8e96434db9c824e1bdfc951f38dd81907c83a7af627b2
+residency 9ed5d20e3216973b8d8e28e0396653142042731d35b084a26d557c4c85752242
+packet 04498f55f5006f2235c9a5f4d7ae1a7a1cfd7713b25e78422f6190c8f06756b4
+host 05722801e05dac37d2341332573bb4ec1326c60609bfa1b4f93d33007f1c5900
+```
+
+No device event. Closed the temporary observer paths and
+retired the private slot guard and one-use driver to this
+revision. No throughput decision. Full-schedule equality
+with these extra synchronizations and host reads leaves the
+uninstrumented failures unexplained.
+
+##### Renew the exact HTTP prefix in one process
+
+A short request with a different prompt clears the existing
+conversation prefixes by
+ordinary cache mismatch (generate.cpp, session_zero and
+checks.clear). Use that to repeat cold prompt ingestion
+in four servers in the order 2 0 0 2 with no slot records,
+per-layer verifier observations, E2M1 checks or other added
+timers. Keep just the existing 30 per-layer GDN checks after
+the long PP finishes. Compare all of them to the first
+5f9c990a88 summary. Read-only, no new build. The check does
+not cover the last QSA layer or the contents of the KV pages.
+
+For each worker collect the first request and 11 more full
+unaltered summary requests separated by one unrelated short
+chat (8 generated tokens at most to evict the prefix, not
+a benchmark sample). Check 1M admission, 32769 new and zero
+reused, both PP windows, all 160 calls per long request,
+same API output and independent thinking limits, both text
+hashes, all token counts and final status. Report actual
+draft counts per request, without demanding equal proposal
+histories after intervening chats. Distinct slot schedules
+or warm graphs cannot explain changes in the required
+numerical outputs. Stop on the first stage or output change
+after reconciling the pass, or immediately on protocol,
+manifest, coverage, clock or device failure. Keep changes
+suspect regardless of sign. No speed result, caching stays
+enabled and no reuse passes as a full read. Same command
+and environment as bytes_time.py using bytes_repeat.py,
+alarm 8400 s, outer timeout 8520 s. Expire the deeper
+one-shot observer and private path exception at 5f9c990a88.
+If the issue is intermittent, preserve the bounded negative
+evidence and the hold. Use a more local observer on the
+existing router readback when a recurrent difference appears.
+
+4ca571ad2b stopped in the second worker on December 28 at
+11:11 UTC, before repeating either arm. The mask 2 worker
+matched on the first request and eleven renewals. Mask 0
+matched the first and two renewals. All 15 had 1170/1917
+drafts. On its fourth summary mask 0 produced the same
+2075 tokens by count, including the same 60-token thought
+(hash f615515d6215), but the answer hash changed from
+52a9dcff5fae to 309ecdf7d7e9 and drafts to 1236/1955.
+All 16 long requests read 32769 fresh with 160 matching
+dispatches each. Before the verifier suffix the final
+three GDN hashes (zero-based layers 36, 37, 38) changed
+from efc1 9c7e 4771 to 26b2 9269 271d, earlier 27 equal.
+No corresponding kernel incident. The unexpanded reference
+can drift in PP. This disproves necessity of the conversion
+for this symptom and does not prove all earlier failures
+have the same cause. The GDN checksums are short and late
+and do not identify where values first changed. No speed
+comparison or adoption. Revalidated 919d143ff0 sources,
+922d789524 manifest, generated text, dependencies and all
+five files including c962807003d0, then retired the private
+directory after the last use (172996992 bytes). The
+capacity fallback and dual link inputs are unchanged.
+
+##### Locate prompt divergence at the router and on the device
+
+Reuse the same isolated two-TU bytes_build.py link recipe
+and capacity inputs. Only the private PP source gains
+diagnostic code. The expander and attention source are
+unchanged. No product ABI, TG graph or weight change.
+Run the packed baseline only. In each fresh worker start
+from the previous renewal controller with 12 full summaries,
+ordinary intervening chats, unchanged 1M settings and all
+existing checks. First use STRATA_ROW_EDGE=2 twice, then
+1 twice. Stop on the first changed observation or output,
+after reconciling the completed request. Stop immediately
+on a coverage, admission, device or protocol error.
+
+Mode 1 hashes router IDs and FP32 weights on the existing
+completed D2H host buffers at all 640 layer and chunk
+boundaries per request, adding no queue work. Mode 2 also
+records 20 ordered device marks per boundary including both
+HC branches, recurrent state or QSA, pre- and post-expert
+tensors and the device-side router outputs. The final MoE
+mark for each chunk comes after the full layer sweep.
+Check all shapes, order, D2H pairs and repeat equality.
+Integer hashes catch changes but cannot exclude collisions.
+First observations are process-local references subject to
+the known full-output and GDN expectations. Report the first
+changed window, layer, chunk and stage plus affected counts.
+Use the result to narrow a further test, not to attribute a
+device fault or certify stability from a negative screen.
+Mode 2's 20000 x 32 partial words are allocated only after
+placement and retired after the prompt. Its extra traffic
+and commands can mask a race. Both modes are diagnostic.
+Same private environment and alarm as 4ca571ad2b. Retire
+this worker once the bounded diagnosis or follow-up
+using the same probes ends.
+
+312d8bc67ec601fd6b60e2a4b95c123b17240612 generated the PP
+observer (prefill.cpp 069e7fd5ab0f, QSA c16bf728075f), 169970472
+byte worker 9c63016e08de0915d6e2e25790cf54eaf6eabf7ab4a6a662f358648d3536d42a.
+Full recipe and five products in bytes_build.py and bytes_proof.py
+at 0006266ad2370687624f40906355f2db9b44286a. First diagnostic
+stopped at 11:48 UTC. Worker one passed 12 checks including
+the final protocol audit. Worker two matched on three completed
+responses, then encountered an SSE error in its fourth long
+request before observing the fourth response. No post-process
+audit for that worker and neither host-only arm reached.
+In all 15 checked responses, 13440 marks each, all 640
+device/host pairs matched, with the same route digest
+aa6bd4abf70419ad7dd2c24e07208c7ad238aef2ec4ebee07ff7dc8e46318b78,
+GDN cf63797ae6dc, same expected 2075 tokens and drafts
+1170/1917. No kernel incident found. The failure-only log
+filter retained the GEN command but not the SSE reason.
+No numerical conclusion for the failed pass.
+
+Repeat the unchanged 2211 diagnostic once, from new workers
+with the same holds, alarms, first-failure stop and coverage.
+Preserve bounded SSE error fields with the per-run key removed
+and the completed prefix of the native marks if the client
+stream fails. Do not loosen the rejection or infer full PP
+coverage from a partial log. Client change only. Keep the
+same worker as the direct comparison until that check ends.
+
+955c5ea76820479b8a3ebb3eef6c992e6b3c13cf stopped at the first
+changed numerical observation, December 28 11:59 UTC. Worker 1
+with mode 2 completed four matching requests as above. The fifth
+read the same 32769 from zero reuse, all 160 dispatches packed
+and 13440 records present, no kernel journal fault. Output 1794
+tokens including the same 60-token thought, answer 6d0653f46ec8,
+1011/1607 accepted. All route device/host pairs still agreed,
+but the route digest changed from aa6bd4abf704 to f0d7304f3db9.
+72 host and 1449 device records changed. First window unchanged.
+
+The first changed device observation in the second window is
+layer 30 at 28672, conv f42f2d8a08603b22 to 369a17eec7caa8b5.
+That chunk's post-recurrence state, output projection, both
+FFN inputs, router, routing and shared output still match.
+Only the eight post-MoE records at 16384 through 30720 also
+differ at layer 30. All 160 device records per layer at 31
+through 39 then differ, beginning with the next residual.
+First host change at 31/16384, IDs 79a5ba6ca37fad92 to
+c805011503af7cf2 and weights 365ade0e5343364d to c87eea97e31d8942.
+The last six GDN signatures are 954d a411 91ea 70a7 1189 37a8.
+Check the inputs and temporary storage of the routed experts.
+The isolated conv observation also needs explanation. No
+claim of a specific transfer bug or equivalence with the
+earlier SSE stop. No speed evidence. Matched the five products,
+pinned revisions and regenerated inputs again after the last
+use and retired the 173039483-byte observer generation.
+
+##### Separate PP expert weight visibility from grouping and arithmetic
+
+Use slab_build.py with the same 4800 s G25 setup as bytes_build.
+Link a private sweep.cpp and the marked PP caller together,
+no public header or TG changes. Link the existing dual QSA
+with its original packed dispatch. Require choice and audit
+zero in this executable. The opaque Sweep owns the observation
+storage and all observations follow the original in-order
+compute queue. Use the same full summary, sentinels, process
+and GDN checks as 955c5ea768. Run STRATA_ROW_SLAB and
+STRATA_ROW_EDGE both 2,2,1,1 in fresh workers, 12 full cold
+reads each. Keep automatic exchange and BCS2. The first
+deviation ends the run after observing the completed pass.
+Protocol, controller or device failure also ends it. Reconcile
+the actual checks on terminal responses. No speed evidence.
+
+Both modes fingerprint all 10240 real resident and streamed
+expert records before use and after the last reader, in
+64 KiB pieces including all tails. Compute a CPU reference
+from the pinned host arena once after the first GPU sweep in
+each single-model process. Compare every piece to it. On
+difference check the specific page against the live host and
+original file separately. Record its location relative to a
+2 MiB boundary, whether transferred, and each digest. A
+match does not rule out temporary changes or collisions.
+Mode 2 also fingerprints all initialized fields of the packed
+A8 input, the sorted device token, weight and link arrays and
+every compact projection result before accumulation. Check
+group membership counts, shapes, row coverage and repeated
+digests. Retain the first failing stage, group and coverage.
+The probes themselves read memory and can change overlap.
+A subsequent unobserved qualification is mandatory for any
+remedy. This private worker is only for this diagnosis and
+a direct transfer scheduling comparison if still needed.
+
+af93fbab9770244f1c1da4e0ce1c0e0a3484e388 produced a 168140864-byte
+worker ac94fbba255da6fc9a18e32313b39de77869a4fef77df96932f062c37ebbff28.
+Source and recipe in slab_build.py with six products pinned in
+bytes_proof.py at 3fcadaaee17b68d892835415e0b2e92726c6b7f3.
+Stopped on December 28 at 12:31 UTC. Mode 2 process one passed
+all twelve summaries with 787 and 782 compact groups in order.
+All original marks, 1170/1917 drafts, GDN and outputs matched.
+Process two changed on its very first request. All 640 route
+downloads agreed with the device. Host route digest 1743aa5d69b4
+instead of aa6bd4abf704, 787 and 781 groups. All pre/post weight
+digests matched the CPU (d2a14ecdf56ef7b1) in all 26 sweeps over
+19524485120 bytes each. The final three GDN signatures changed to
+dd93 9cac 75e7. Same thought, 1821 generated, 1026/1669 accepted,
+answer 07575eab5676. No observed kernel fault. There is drift
+without prior conversation reuse or observed persistent weight
+changes. No per-mark comparison between process starts in this
+run. Do not identify the first stage from the GDN summary.
+
+Repeat the same 2211 series with the controller retaining the
+first set of per-stage and per-group marks across independent
+workers of the same observation level. Hold native caches
+separate and keep all previous checks. Also require aa6bd4abf704
+(full route digest in controller), d2a14ecdf56ef7b1 and in mode
+2 the group counts 787/782 even on the first observation.
+Test repeated cold references and changed bank, permutation,
+product, order and page inputs in the parser. Same worker and
+failure rules. No throughput test.
+
+The cross-worker repeat at `8dc0fdf25d` on the same ac94fbba255d
+worker completed on December 28 at 13:36 UTC. All four independent
+starts (2,2,1,1) passed every full request 1..12. Each start used
+2018 slots and recorded 23 PP calls, 12 loans, 24 layer sweeps,
+433034182656 requested upload bytes and 393180 attention rows.
+All 48 read 32769 with zero reuse and gave 2075 generated (60
+reasoning), 1170/1917 accepted, both fixed content hashes,
+aa6bd4abf704 routes, cf63797ae6dc GDN and the CPU weight digest
+d2a14ecdf56ef7b1 before and after use in all 96 sweeps. In level 2
+all 13440 marks and 787+782 expert groups agreed across workers
+and in level 1 all 640 host marks agreed. No journal fault.
+These observers change timing. This pass does not close the
+earlier first-use or renewed-request failures.
+
+#### PP upload isolation on the existing weight-probe worker
+
+Keep the same binary and full summary protocol, with PP byte
+mask zero, EDGE=2, no weight or product probe and no change to
+TG. Compare in-order queue copies (0) to overlapped native
+copies (2) in four independent starts 0,2,2,0, twelve full
+requests each with the same intervening short unrelated calls.
+Require arena, bridge, actual traffic, loan, cold layout, sweep,
+QSA and MoE counts as before. Require ROWUPLOAD 0 0 0 or
+2 40 sent respectively. Compare all 13440 marks against one
+shared first successful reference across policies, with the
+same independent host route, GDN and exact completion gates.
+Stop the affected policy on a numerical miss after reconciling
+the attempt, discarding a failed first reference. Stop the
+series on a protocol, source, device, time, coverage or other
+operational failure. Same 8400 s alarm and 8520 s outer bound.
+A failure with 0 makes the dedicated copy list unnecessary
+for that failure. A failure limited to 2 motivates synchronous
+native copies as a separate control. Success leaves the
+intermittent fault open. Diagnostic only, no throughput decision.
+Keep this worker through the transfer checks.
+
+At `4e7a31693f`, December 28 14:51 UTC, processes 0 2 2 0
+passed all 12 requests each. Each process had 2018 slots,
+1261 MiB free at admission, 23 plans, 12 loans, 24 sweeps,
+433034182656 requested bytes and 393180 attention rows.
+Both copies passed their distinct upload counters. Every
+full request read 32769, matched all 13440 marks, route
+aa6bd4abf704, GDN cf63797ae6dc and both fixed hashes, 2075
+tokens including 60 reasoning and 1170/1917 accepted.
+No fault. These observations distinguish neither transfer
+policy as a cause. They leave the unobserved path open.
+Do not pursue more transfer variants on this negative result.
+
+#### Paired V-only service reproduction
+
+Measure the largest individual conversion saving in the
+d01536e94e component on ac94fbba255d with all extra probes
+off. The point is to check whether even that gain survives
+the serial layer sweep and ordinary HTTP service. Compare
+mask 0 to V only (2) at fixed K, probability layout and
+BCS 2. No change to the generator or KV. Keep every
+correctness hold. Treat timings as diagnostic until the
+intermittent differences have been resolved.
+
+Use bytes_time.py, same pinned environment, 12600 s alarm,
+12720 s outer. Independent groups summary, Japanese,
+Japanese, summary. Within each 0 2 2 0, fresh process per
+entry. One cold and one immediately repeated request per
+worker as in de21b2954f. Retain that screen's observer,
+admission, traffic, cache, content, full length, draft,
+time, pressure, dispatch and device checks. Explicitly
+reject layer, GDN and slab observers. Stop at first failure,
+including a changed output in the control. No replacements.
+Four adjacent pairs per task on completion. Report each
+process, pool tokens over time separately for task, mask
+and cold versus cached request, and require faster cold PP
+in both order means on both tasks for follow-up. Keep TTFT,
+warm costs, process CPU and TG independent. Neither a partial
+series nor a successful one permits adoption. Retire this
+probe worker after the service checks or a bounded
+localization if needed.
+
+At `974613081a` the series stopped on worker 2 at 15:02 UTC
+December 28. Both workers admitted 2018 slots with 1261 MiB
+free. Mask 0 summary observations follow. Times in ms, CPU
+in process ms (user plus system), 2075 tokens with 60
+reasoning and 1170/1917 drafts each. Scheduler tick deltas
+are aggregate engine and estimated other CPU at 100 Hz.
+
+    read reused PP      TG      TTFT    wall    PP_CPU   TG_CPU    ticks
+    32769 0     19984.8 42919.1 20071.6 62949.5 19934.68 251465.03 27141/15784
+    4     32765 282.7   38201.4 340.6   38502.0   543.81 223999.32 22457/9452
+
+Worker 2 (mask 2) failed in the first summary SSE stream.
+Last retained entry Q4 loan 894..2018, 2137481216 bytes.
+No device or kernel incident in the journal. A missing
+process counter file prevented the exception handler from
+checking the native log. No verified cause, completed V
+sample, full PP dispatch proof for that request or timing
+comparison. Do not assign this error to V from its position.
+
+Repeat once on the same worker from the start with unchanged
+order, timeouts, workload and gates. Observe only on failure.
+Use the existing SSE callback to report bounded type, code
+and message. Independent native tail and dispatch checks
+must run even if /proc is gone. Replace the request key.
+Offline synthetic error with and without process counters
+retained both reasons, removed key and extra field, kept
+the original stream exception and rejected a partial log.
+Keep the image through that attempt.
+
+##### Packed-only image rejected the service experiment
+
+At `8b82789c28`, December 28 15:12 UTC, the new client
+recovered both the SSE reason and the native diagnostic
+even though the worker had exited before its process CPU
+counter could be read. Worker 1 summary, mask 0, 2018 slots,
+1261 MiB free. Same units as above. Both 2075 tokens with
+60 reasoning, 1170/1917 accepted and exact content.
+
+    read reused PP      TG      TTFT    wall    PP_CPU   TG_CPU    ticks
+    32769 0     20384.7 40199.9 20463.4 60627.2 20321.74 236289.51 25663/14546
+    4     32765 366.2   38394.0 436.0   38778.4   681.81 225842.06 22655/9459
+
+Worker 2 admitted the same placement then aborted with
+`slab check only supports packed attention`, before any
+ROWBYTES or ROWPPARENA marker. The private slab link had the
+original QSA object and its deliberate caller guard rejects
+any nonzero option even with the slab checks off. Selecting
+that build for either V comparison was an admission error.
+Neither run tested V or explains the prior output changes.
+No journal device event. The transfer diagnosis with mask
+zero remains valid. Recovered af93fbab97 inputs, 3fcadaaee1
+recipe and all six products including ac94fbba255d. Removed
+the 171057016-byte temporary build and closed five tracked
+probe-only files (37627 bytes at 8b82789c28). Recover them
+there if a new discrepancy calls for the same observation.
+Capacity and dual parent objects unchanged.
+
+Restore the independent PP caller and QSA build from
+`919d143ff0`, retaining the source/object distinction and
+reinstating the one-producer link guard. Before a launch
+require these two TUs, both objects, the executable and
+all eight expansion dispatches with the matching active
+caller. Offline source cases accepted one supported pair
+and rejected missing units, a missing variant, a missing
+selector, a missing option and the packed-only guard.
+Same environment, lock and commands as 919d143ff0 and
+922d789524. Build timeout 4800 s. Bind new products then
+repeat all five direct checks (10920 s outer). Only if
+they all pass repeat the complete paired V protocol from
+974613081a, with failure recording from 8b82789c28, same
+gates, order, clocks, limits and stops. A failure on the
+correct image is independent evidence. Keep this build
+only for those comparisons and a bounded follow-up on
+observed differences.
+
+#### Expanded V in the ordinary 1M Unbound service
+
+Rebuild `83afd0789851974e162da1c23b4804d05cfb4f62`, checks and
+measurements `67ac58f916613a628b63cc427ed82986271ae86b`. Five
+sizes and hashes in bytes_proof.py. The two generated sources
+match 919d143ff0, the objects and d5d1964862ba executable
+have their own identities. All five checked processes passed.
+Short logit digest 542df38aac2f, 20 short and 160 long
+attention calls including tails. Each of seven options matched
+the packed control on all 167772160 and 1342013440 FP32 words
+respectively. Long 7 with validation and plain 0, 7, 3 again
+matched on 2040 routing records, 50 windows, all 128 target
+IDs, 30 recurrent hashes and final state.
+
+Service completed at 16:53 UTC on December 28. The following
+16 independent starts used the same settings and 2018 slots.
+Turn 0 read 32769 new tokens and turn 1 immediately reused 32765
+and read 4. Summary generated 2075 (60 thinking), accepted
+1170/1917. Japanese 2246 (608 thinking), 1224/2002. These
+counts and both content hashes agreed in every repetition.
+No journal or API failures. All first requests used the
+two windows, 36054564864 requested upload bytes and 160
+QSA calls on the assigned path. No such calls on repeats.
+Free memory in MiB, times in ms including process CPU
+(user plus system), scheduler ticks at 100 Hz over the
+whole request. Other is approximate busy system minus engine.
+
+    id task mask turn free PP TG TTFT wall PP_CPU TG_CPU engine other
+    1 summary 0 0 1227 21045.3 43171.6 21126.7 64262.4 20348.4 252565.9 27295 16715
+    1 summary 0 1 1227 225.6 37409.7 277.8 37654.3 436.9 219994.5 22046 8524
+    2 summary 2 0 1227 20441.3 43187.8 20556.5 63676.2 20484.5 251915.6 27242 17708
+    2 summary 2 1 1227 334.2 37709.4 395.1 38061.8 669.8 220648.1 22136 8904
+    3 summary 2 0 1227 19067.4 39760.4 19154.4 58869.9 19075.6 234084.9 25318 12938
+    3 summary 2 1 1227 376.6 39472.8 453.2 39869.4 713.8 228247.0 22900 9294
+    4 summary 0 0 1227 21303.3 38959.5 21390.1 60307.5 21164.0 228949.1 25013 14976
+    4 summary 0 1 1227 235.9 39081.5 290.2 39335.5 483.9 229694.9 23020 10240
+    5 ja 0 0 1227 21166.2 43346.5 21274.8 64561.4 21380.0 254340.1 27575 16446
+    5 ja 0 1 1227 297.3 40704.8 359.1 41021.0 554.3 238836.0 23940 10015
+    6 ja 2 0 1227 19026.3 46961.2 19113.2 66035.3 19013.5 263473.4 28251 18241
+    6 ja 2 1 1227 192.1 39759.3 242.3 39968.4 376.6 233549.7 23393 9473
+    7 ja 2 0 1261 20813.9 45073 20911.4 65935.5 20846.1 263307.7 28419 17691
+    7 ja 2 1 1261 183.2 39085.8 234.7 39288.1 372.9 229980.7 23038 8333
+    8 ja 0 0 1227 20766.4 43615.4 20884.3 64425.3 20786.6 255526.5 27633 15492
+    8 ja 0 1 1227 288.4 39614.4 338.4 39921.1 489.5 232808.6 23332 9105
+    9 ja 0 0 1227 20407.5 40791.8 20492.6 61244.4 20442.2 240377.7 26085 13205
+    9 ja 0 1 1227 187.5 42462.7 239.0 42669.6 372.8 247422.0 24781 11692
+    10 ja 2 0 1227 20171.7 44622.3 20284.7 64839.6 20326.4 261436.0 28179 17346
+    10 ja 2 1 1227 184.3 38664.6 235.1 38867.3 372.6 227961.6 22834 8286
+    11 ja 2 0 1227 19424.6 41908 19505.9 61377.7 19377.9 246232.1 26565 13823
+    11 ja 2 1 1227 194.4 39455.9 243.2 39668.6 401.3 231498.4 23194 9082
+    12 ja 0 0 1227 20512.7 44097.3 20644.5 64697.4 20558.1 258096.8 27869 15624
+    12 ja 0 1 1227 201.3 43817.4 250.1 44035.7 394.6 255256.1 25568 12460
+    13 summary 0 0 1227 22086.1 45453.3 22183.9 67590.6 22070.7 263927.8 28604 21075
+    13 summary 0 1 1227 371.8 40417.1 434.6 40807.0 687.8 236847.1 23756 11057
+    14 summary 2 0 1227 20259.9 44957.1 20368.4 65260.0 20262.5 258395.3 27869 18533
+    14 summary 2 1 1227 306.9 41001 369.7 41325.6 620.2 238847.3 23949 11547
+    15 summary 2 0 1227 18817.9 40615.2 18897.6 59476.3 18749.7 237843.6 25662 13610
+    15 summary 2 1 1227 339.6 38584.8 389.8 38942.0 556.5 226610.4 22719 9479
+    16 summary 0 0 1227 20168.5 39692.4 20260.3 59906.1 20181.4 233414.0 25363 12932
+    16 summary 0 1 1227 191.1 37297.9 241.8 37506.7 418.1 219690.8 22013 8265
+
+Pooled tok/s over the four samples per cell.
+PP on cache hits reflects the four-token tail only.
+
+    task turn PP0 PP2 TG0 TG2 TTFT0_ms TTFT2_ms
+    summary 0 1549.30 1667.92 49.62 49.25 21240.2 19744.2
+    summary 1   15.62   11.79 53.82 52.94   311.1   402.0
+    ja      0 1582.04 1650.07 52.28 50.31 20824.0 19953.8
+    ja      1   16.42   21.22 53.93 57.24   296.7   238.8
+
+Mask 2 lowers mean cold PP by 1215.1 and 1793.25 ms for the
+two orders in summary, 1187.85 and 520.3 in Japanese.
+Advance the PP-only candidate, 7.66% and 4.30% higher rates.
+Pressure is material. Mean TG CPU/wall on the cold Japanese
+turn is 5.87 vs 5.79, and other busy CPU over that whole
+request is 2.38 vs 2.60. The order contrasts for cold TG
+change sign on each text. Warm TG and the four-token PP
+tail are slower on summary and faster on Japanese with 2.
+Neither K nor V expansion ran on those repeated prompts.
+This does not establish a cause or clear the separation
+and intermittent correctness holds. No service adoption.
+
+##### Repeat the full K, V and probability comparison
+
+With the same five-product worker, use the new admission
+test and the failure observer above. Repeat de21b2954f
+from the start on this build. Keep its 32-worker order,
+criteria, first-use/cache split, 24000 s alarm, timeout
+24120 s and stop conditions. Each mask must appear once
+per task in each half. For the V contrast on its own
+report consistency with the independent paired service
+result above. Check order effects and costs outside the
+changed kernel. Non-PP results must be preserved separately.
+No extra counters or reuse across workers. Hold the same
+worker through the factorial and the paired check of
+the leading PP choice against zero, or the first identified
+failure needing isolation. No change to production.
+
+##### All eight PP paths on the same 1M service worker
+
+`768ffda5007fac1e6a742d1643ddcbd06fef13f9`, finished at
+19:13 UTC 2026-12-28, same `83afd07898` build and settings.
+All 32 starts with two requests each completed. Text and
+draft counts and both content hashes match the preceding
+67ac58f916 series on every first and second request.
+Same cache counts, prompt and upload volume, workspace,
+2018 slots, 160 assigned calls and units. No kernel fault.
+Each row below gives an individual observation.
+
+    id task mask turn free PP TG TTFT wall PP_CPU TG_CPU engine other
+    1 summary 0 0 1227 20240.9 40397.4 20326.7 60687.2 20223.0 237818.7 25806 13635
+    1 summary 0 1 1227 301.4 44043.9 367.7 44363.0 652.0 255078.5 25576 13449
+    2 ja 0 0 1227 20243.2 42007.9 20327.0 62296.8 20193.5 246523.2 26674 14117
+    2 ja 0 1 1227 223.6 42161.6 277.3 42402.8 420.9 246673.5 24712 11142
+    3 ja 1 0 1227 19744.3 45468 19855.0 65256.0 19761.3 264933.6 28472 16535
+    3 ja 1 1 1227 273.2 38273.4 334.3 38562.9 580.5 225983.6 22658 7855
+    4 summary 1 0 1227 19771.4 41217.5 19852.2 61032.8 19747.2 241656.8 26143 14088
+    4 summary 1 1 1227 194.9 38056.4 247.2 38270.2 403.8 223349.6 22377 9074
+    5 summary 3 0 1261 19806.3 40315.2 19890.8 60167.8 19831.5 237067.7 25693 14384
+    5 summary 3 1 1261 379.3 38115.8 446.0 38512.5 746.8 220049.3 22082 9139
+    6 ja 3 0 1261 20474.4 43339.1 20572.2 63858.3 20526.8 254237.7 27479 16028
+    6 ja 3 1 1261 219.2 41893.4 270.8 42131.3 505.3 245626.8 24615 10938
+    7 ja 2 0 1261 19576.6 41536.5 19663.7 61158.9 19626.6 244514.9 26417 13661
+    7 ja 2 1 1261 359.6 39661.8 410.3 40041.5 619.5 233074.6 23372 9113
+    8 summary 2 0 1261 19360.9 41428.7 19444.6 60834.5 19274.9 238285.9 25759 14292
+    8 summary 2 1 1261 235.3 37368.9 290.0 37622.3 525.2 220008.8 22058 8427
+    9 summary 6 0 1261 18430.6 41065.5 18543.6 59542.2 18590.7 240798.6 25942 14090
+    9 summary 6 1 1261 253.2 37050 312.4 37321.2 531.6 217718.1 21826 8843
+    10 ja 6 0 1261 18074.9 41960.3 18201.0 60117.1 17999.8 246736.5 26476 13935
+    10 ja 6 1 1261 336.5 39482.5 405.3 39836.6 599.1 232811.0 23343 9334
+    11 ja 7 0 1261 17739.4 41421.7 17849.2 59233.9 17833.7 244087.6 26193 13593
+    11 ja 7 1 1261 362 39966.7 413.8 40347.5 645.9 234376.1 23506 9299
+    12 summary 7 0 1261 17106.6 39723.5 17190.5 56877.7 17107.5 233605.4 25074 12498
+    12 summary 7 1 1261 235.6 40558.1 290.1 40811.6 516.9 235814.4 23636 11524
+    13 summary 5 0 1261 19768.8 45426.4 19896.2 65236.6 19850.6 262507.6 28238 20387
+    13 summary 5 1 1261 291.7 42499.8 352.8 42809.0 556.5 242195.9 24278 13184
+    14 ja 5 0 1261 19505.6 47144.3 19604.8 66696.5 19524.3 274548.9 29410 19100
+    14 ja 5 1 1261 302.2 44648.5 366.7 44967.8 670.1 259307.8 26000 13439
+    15 ja 4 0 1261 20242.9 47768.6 20380.5 68097.3 20304.5 277861.4 29819 20453
+    15 ja 4 1 1261 346.6 43774.9 409.8 44138.2 595.9 256265.1 25687 12165
+    16 summary 4 0 1261 19168.5 42458.8 19252.6 61671.3 19101.7 248374.4 26749 16446
+    16 summary 4 1 1261 264.6 40677.4 322.5 40960.9 537.5 232229.4 23278 11229
+    17 summary 4 0 1261 18576 42051 18664.1 60672.2 18654.6 243150.3 26184 14829
+    17 summary 4 1 1261 229.1 37832.8 284.7 38080.5 480.7 222256.9 22276 8890
+    18 ja 4 0 1261 19149.9 44087.3 19239.6 63283.3 19131.7 257971.4 27714 16256
+    18 ja 4 1 1261 191.1 40445.9 245.3 40658.2 376.4 230275.9 23066 9568
+    19 ja 5 0 1261 18755.9 44525 18849.9 63330.3 18459.0 259899.7 27838 17616
+    19 ja 5 1 1261 381.4 38762 441.8 39162.0 765.9 227346.5 22814 9454
+    20 summary 5 0 1261 18479.6 42608 18595.3 61131.8 18417.4 239906.9 25837 14837
+    20 summary 5 1 1261 286.7 42739.2 343.0 43044.9 591.8 227133.9 22774 12758
+    21 summary 7 0 1261 17879.1 39774.7 17996.6 57698.6 17609.1 233793.7 25143 13152
+    21 summary 7 1 1261 353.5 37051.7 423.4 37424.1 653.2 217785.2 21845 7960
+    22 ja 7 0 1261 17534.2 44010.8 17618.5 61591.4 17495.1 258055.8 27558 14702
+    22 ja 7 1 1261 244.6 40314.7 299.3 40577.1 517.6 236108.5 23664 9993
+    23 ja 6 0 1261 18514.5 41616.9 18625.1 60175.7 18229.1 244915.5 26318 13901
+    23 ja 6 1 1261 259.2 42729.2 317.2 43006.8 506.0 246487.8 24702 11765
+    24 summary 6 0 1261 19495.9 43690.8 19586.6 63230.7 19226.9 255820.0 27507 17940
+    24 summary 6 1 1261 366.3 38679 416.9 39062.9 665.3 226565.8 22726 9999
+    25 summary 2 0 1261 19126.4 39409.3 19208.5 58579.0 18810.3 231295.6 25012 13162
+    25 summary 2 1 1261 389.8 41057.4 459.7 41466.2 742.6 238777.0 23953 10875
+    26 ja 2 0 1261 19574.8 42153.6 19656.3 61773.4 19147.4 247702.2 26688 13775
+    26 ja 2 1 1261 198.6 39417.5 249.1 39633.5 386.0 232223.8 23263 8419
+    27 ja 3 0 1261 19606.7 44613.4 19687.8 64262.8 19246.8 261247.3 28052 15566
+    27 ja 3 1 1261 194.9 39153 245.9 39365.6 382.7 229629.9 23003 8462
+    28 summary 3 0 1261 19654.9 41365.2 19782.8 61103.0 19264.1 242603.9 26189 14588
+    28 summary 3 1 1261 399 37298.9 460.4 37716.4 784.0 219341.7 22016 8818
+    29 summary 1 0 1261 21731 43434.1 21825.1 65214.5 21342.9 252657.3 27403 18374
+    29 summary 1 1 1261 375.8 38080.8 440.5 38475.3 721.9 222972.4 22371 9180
+    30 ja 1 0 1261 20088.4 42800.7 20175.8 62937.3 19703.3 251629.2 27136 14342
+    30 ja 1 1 1261 272.3 38588.8 333.2 38880.8 488.7 227560.4 22808 8377
+    31 ja 0 0 1261 21015.4 47794.7 21110.1 68856.2 21075.4 273726.0 29482 19452
+    31 ja 0 1 1261 429 43046.9 519.5 43495.4 829.3 252609.5 25346 11313
+    32 summary 0 0 1261 20731.1 45703.3 20842.0 66483.9 20975.3 265461.6 28648 18870
+    32 summary 0 1 1261 254.3 42696.5 313.8 42969.7 521.7 249037.6 24957 12389
+
+Initial request rates pooled per mask over two starts.
+Last two columns are TG process CPU seconds per native TG
+second and other busy CPU seconds estimated per whole
+request second, including API and unrelated tasks.
+
+    task mask PP TG TTFT_ms TG_CPU_ratio other
+    summary 0 1599.58 48.199 20584.355 5.845 2.556
+    ja 0 1588.469 50.021 20718.57 5.793 2.56
+    summary 1 1579.138 49.024 20838.652 5.839 2.571
+    ja 1 1645.332 50.89 20015.383 5.852 2.409
+    summary 2 1702.847 51.337 19326.562 5.809 2.299
+    ja 2 1673.963 53.674 19660.017 5.881 2.232
+    summary 3 1660.821 50.808 19836.791 5.873 2.389
+    ja 3 1635.135 51.073 20129.994 5.861 2.466
+    summary 4 1736.359 49.107 18958.354 5.816 2.556
+    ja 4 1663.705 48.903 19810.05 5.833 2.794
+    summary 5 1713.483 47.141 19245.721 5.707 2.787
+    ja 5 1712.897 49.002 19227.367 5.83 2.824
+    summary 6 1728.027 48.964 19065.117 5.859 2.609
+    ja 6 1791.174 53.747 18413.049 5.883 2.314
+    summary 7 1873.28 52.202 17593.527 5.879 2.239
+    ja 7 1857.99 52.58 17733.855 5.878 2.342
+
+Initial PP savings in ms for each single bit 1 K, 2 V, 4 P
+at fixed settings of the other two, then combinations against
+zero. Each order must improve on both tasks. Tiny positive
+differences can pass this screen without demonstrating a
+robust win. See 0 to 4 in Japanese.
+
+    base test summary_forward reverse ja_forward reverse all_positive
+    0 1 469.5 -999.9 498.9 927 false
+    2 3 -445.4 -528.5 -897.8 -31.9 false
+    4 5 -600.3 96.4 737.3 394 false
+    6 7 1324 1616.8 335.5 980.3 true
+    0 2 880 1604.7 666.6 1440.6 true
+    1 3 -34.9 2076.1 -730.1 481.7 false
+    4 6 737.9 -919.9 2168 635.4 false
+    5 7 2662.2 600.5 1766.2 1221.7 true
+    0 4 1072.4 2155.1 0.3 1865.5 true
+    1 5 2.6 3251.4 238.7 1332.5 true
+    2 6 930.3 -369.5 1501.7 1060.3 false
+    3 7 2699.7 1775.8 2735 2072.5 true
+    0 3 434.6 1076.2 -231.2 1408.7 false
+    0 5 472.1 2251.5 737.6 2259.5 true
+    0 6 1810.3 1235.2 2168.3 2500.9 true
+    0 7 3134.3 2852 2503.8 3481.2 true
+
+V alone again passes. K improves consistently when V
+and P are both active, and loses in both orders for
+both texts with V alone. All three one-step transitions
+to mask 7 pass. This combination had the highest pooled
+cold PP in each text, plus 17.11% and 16.97% over 0.
+First TG, cached TG and TTFT also warrant a closer look.
+The apparent TG savings coincide with less non-worker
+CPU pressure. Warm PP with four new tokens is slower on
+summary and faster on Japanese. No kernel change to TG
+or to that four-token verifier prompt. The reverse order
+mitigates a linear time trend but not a nonlinear one.
+Neither the speed nor the numerical screen settles the
+earlier intermittent regressions.
+
+##### Confirm the three PP changes with adjacent pairs
+
+Repeat 67ac58f916, substituting only mask 7 for mask 2.
+Same controls, client, observation, coverage, cache, alarm
+and stopping rules. Use the within-series controls only.
+Retain all samples and report reversal by task and order
+against the same per-order mean rule. Check PP, TTFT, TG
+and repeated four-token PP independently. If repeated TG
+is slower, keep any PP win and isolate TG scheduling and
+handoff. A successful series permits further correctness
+and combined-coding evaluation. No single workload
+qualifies the path. Keep the same image through this check
+and the identified next step only.
+
+##### Expanded K and V with transposed probabilities against packed control
+
+`f99c21b3d0b0d27d9a9ccec208efc5eedd79be0a`, finished 20:27 UTC,
+December 28, same `83afd0789851974e162da1c23b4804d05cfb4f62`
+five-product build. Same settings as the preceding paired V service.
+Unbound row-v1, 1M, 2018 slots, DFlash2, automatic exchange and
+cache. In all 16 processes, two requests each, exactly the same
+two content hashes per task, reasoning and generation counts,
+acceptances, two initial PP windows, BCS2 requested bytes and
+160 active dispatches or packed controls as in the eight-way trial.
+Summary 2075 generated with 60 reasoning, 1170/1917 accepted.
+Japanese 2246 with 608 reasoning, 1224/2002 accepted. No faults.
+32769 new, then four new with 32765 reused. Times in ms, free MiB,
+last two columns process ticks and estimated other busy ticks at
+100 Hz over the request. Individual observations follow.
+
+    id task mask turn free PP TG TTFT wall PP_CPU TG_CPU engine other
+    1 summary 0 0 1261 20044.6 40856.8 20157.0 60946.9 20254.3 240031.7 26031 14377
+    1 summary 0 1 1261 376 39863.1 435.4 40258.3 686.2 233460.9 23416 10651
+    2 summary 7 0 1261 17873.3 43390.6 17964.0 61315.2 17969.4 253088.4 27108 15802
+    2 summary 7 1 1261 357.4 36256.2 419.7 36632.3 671.5 213874.9 21457 7856
+    3 summary 7 0 1261 19332.9 40556.4 19426.6 59933.0 19370.5 237730.5 25712 15512
+    3 summary 7 1 1261 237 38502.6 302.0 38758.1 559.8 225590.1 22617 9795
+    4 summary 0 0 1261 20502.6 39814.8 20590.1 60368.4 20475.3 234445.8 25495 13921
+    4 summary 0 1 1261 372.4 37018.4 434.1 37408.5 681.2 218001.7 21871 8440
+    5 ja 0 0 1261 19289 45291.7 19382.4 64625.4 19350.1 263502.2 28288 16290
+    5 ja 0 1 1261 208.2 39640.7 274.0 39866.3 509.4 233386.9 23392 8794
+    6 ja 7 0 1261 18369.4 42155.5 18457.6 60569.3 18361.2 247086.2 26547 13907
+    6 ja 7 1 1261 192.7 39143.2 244.2 39354.5 373.9 230189.8 23061 8327
+    7 ja 7 0 1261 17693.2 43151.9 17802.4 60889.9 17423.0 252661.3 27013 13997
+    7 ja 7 1 1261 351.4 41346.6 402.8 41716.9 569.9 242807.6 24340 9671
+    8 ja 0 0 1261 20719.3 41747 20800.7 62509.7 20227.0 245788.2 26604 14519
+    8 ja 0 1 1261 363.3 40341.8 421.3 40724.8 681.9 236652.4 23739 9101
+    9 ja 0 0 1261 21106.1 41271.8 21187.8 62423.1 20675.0 243063.6 26378 14382
+    9 ja 0 1 1261 366 39729.3 435.5 40113.9 700.7 233214.3 23394 10083
+    10 ja 7 0 1261 17708.5 43382.1 17791.5 61135.9 17727.4 254129.2 27189 14826
+    10 ja 7 1 1261 368.1 44038.9 441.4 44428.0 675.2 252400.0 25310 12594
+    11 ja 7 0 1261 17735.9 42506.8 17824.3 60288.4 17761.9 249340.8 26711 13947
+    11 ja 7 1 1261 185.2 40004.6 238.1 40208.4 371.8 235441.2 23584 9108
+    12 ja 0 0 1261 19519.3 41277.2 19606.2 60845.4 19561.2 243514.4 26310 13314
+    12 ja 0 1 1261 191.3 38561.9 245.6 38771.4 387.6 227677.8 22809 7782
+    13 summary 0 0 1261 20253.9 41402.2 20336.3 61700.7 20225.6 238911.0 25917 14552
+    13 summary 0 1 1261 355.8 37053.6 406.9 37426.7 689.5 218013.8 21873 7973
+    14 summary 7 0 1261 17467.5 40088.5 17548.2 57601.0 17416.0 235506.1 25295 12940
+    14 summary 7 1 1261 356.4 37009.7 420.5 37384.7 691.8 217802.6 21852 8444
+    15 summary 7 0 1261 17288.6 39554.8 17384.7 56900.6 17286.3 232659.3 24999 13252
+    15 summary 7 1 1261 192.9 37554.1 249.2 37765.8 415.6 221344.3 22179 8786
+    16 summary 0 0 1261 21612 43941.7 21710.9 65599.2 21602.5 256359.5 27800 17541
+    16 summary 0 1 1261 260.9 40586.6 318.5 40865.7 546.4 237954.2 23852 10466
+
+    task turn mask count PPms TGms PP/s TG/s TTFTms TG_CPU/wall other_busy acceptance%
+    summary 0 0 4 20603.275 41503.875 1590.475 49.995 20698.549 5.841 2.429 61.033
+    summary 0 7 4 17990.575 40897.575 1821.454 50.737 18080.876 5.862 2.439 61.033
+    summary 1 0 4 341.275 38630.425 11.721 53.714 398.724 5.873 2.406 61.033
+    summary 1 7 4 285.925 37330.65 13.99 55.584 347.856 5.884 2.317 61.033
+    ja 0 0 4 20158.425 42396.925 1625.573 52.976 20244.259 5.872 2.336 61.139
+    ja 0 7 4 17876.75 42799.075 1833.051 52.478 17968.944 5.86 2.334 61.139
+    ja 1 0 4 282.2 39568.425 14.174 56.762 344.128 5.882 2.242 61.139
+    ja 1 7 4 274.35 41133.325 14.58 54.603 331.617 5.84 2.396 61.139
+
+Task, turn, order (0 control first, 1 candidate first), pairs
+and arithmetic mean control less candidate over adjacent pairs
+for prompt, generation, TTFT in ms and other busy CPU.
+
+    summary 0 0 2 2478.85 -610.05 2490.53 -0.053
+    summary 0 1 2 2746.55 1822.65 2744.817 0.031
+    summary 1 0 2 9 1825.4 1.08 0.186
+    summary 1 1 2 101.7 774.15 100.656 -0.018
+    ja 0 0 2 2158.6 512.95 2160.558 0.052
+    ja 0 1 2 2404.75 -1317.25 2390.072 -0.051
+    ja 1 0 2 6.7 -1906.05 11.999 -0.116
+    ja 1 1 2 9 -1223.75 13.021 -0.171
+
+First PP and TTFT passed in both orders on each text. Prompt
+time improved in all eight cold pairs. Pooled PP rate is up
+14.52% on summary and 12.76% on Japanese. Four-token prompt
+time improved in both orders on both tasks with no execution
+of the new kernel there. First TG contrasts change sign with
+order on both texts. Repeated TG consistently gained on summary
+but lost on Japanese, where average other CPU also rose from
+2.24 to 2.40 cores across the request. The latter effect is
+unresolved. No TG or general serving adoption. Advance the PP
+combination as planned. Retain the separate handoff, short PP,
+intermittent correctness and hardware qualification obligations.
+
+##### Terminal-Bench three-task PP check
+
+Finish the matched 0 and 7 comparison on the third workload.
+Use bytes_coding.py with the same f99c21b3d0 launcher, paths,
+binary and prerequisites, passing the committed controller
+revision. 45000 s process alarm, 45120 s outer timeout.
+Use the existing rootless Harbor/Pi private environment and
+three locked tasks. Within each fresh worker run
+cancel-async-tasks, log-summary-date-ranges and regex-log in
+that order on the same cache. Use four independent workers,
+masks 0 7 7 0. Every task keeps its original timeout and
+verifier. Same HTTP model, 1M context, total cap zero, reasoning
+262144, answer 131072, automatic cache 2, no task tuning.
+Use the ordinary dual_http coding configuration with the
+verified image in place of the capacity image. Check that
+only the same PP control as on the long texts is added.
+Leave the build's older two-flag coding experiment untouched.
+
+Require all session, controller, PID, entry, pass, cache, clock,
+loan, profile and journal checks. Count layer calls and reconcile
+each real or bypassed dispatch against its position, size, layer
+and policy. A successful but all-bypass session provides
+fallback evidence only. Stop on any infrastructure failure or
+missing observation. Retain complete and interrupted outcomes
+with earned rewards. A timeout is never a solve or a clean
+timing sample. The contents of tool runs may change. Report each
+task and pooled totals with time, counters, actual draft
+acceptance and trigger coverage. First engine token delay is
+a server metric. No client TTFT on this harness. Only consider
+a speed comparison if the real passes match by task, counts,
+suffix sizes and generated lengths, with both orders faster
+and no task score loss. Otherwise use for workload diagnosis.
+No automatic promotion. Keep this comparison build until this
+test or a bounded failure diagnosis ends. Retire per-job
+artifacts after checking trials and committing compact evidence.
+
+##### Expanded PP coding sessions
+
+`00921c2a97a9646f1c09d6b5effd61de2be565a1`, December 28,
+21:38 UTC. Same 83afd07898 binary and placement as the adjacent
+pairs above. Four fresh workers, 2018 slots and 1261 MiB free at
+each boot. Same three-task Harbor/Pi session and automatic cache
+in every worker. 84 API requests, 84 native passes. No timeout,
+interruption, fault, missing pass or second pass. Generated and
+API output token counts agree. Each task score, elapsed time and
+tool count also match the original result and trajectory files.
+
+    id mask task solved tools s API prompt reused read PPms PP/s gen TGms TG/s accepted offered acceptance% hit% engineFirstMeanS PPincRefillCPUus TGCPUus
+    1 0 cancel-async-tasks 0 5 185.023 6 21869 19917 1952 26688.8 73.14 3418 61477.1 55.60 2157 3409 63.27 91.07 4.480 152601833 355703776
+    1 0 log-summary-date-ranges 1 3 134.541 4 13236 9798 3438 52399.6 65.61 1173 21305.5 55.06 893 1148 77.79 74.03 13.137 303471470 116602841
+    1 0 regex-log 1 4 266.785 5 33403 30914 2489 38672.4 64.36 8901 156004.4 57.06 6077 8228 73.86 92.55 7.773 218739044 875608138
+    1 0 total 2 12 586.348 15 68508 60629 7879 117760.8 66.91 13492 238787.0 56.50 9127 12785 71.39 88.50 7.886 674812347 1347914755
+    2 7 cancel-async-tasks 0 8 273.374 8 23272 21442 1830 22400.1 81.70 3051 55962.9 54.52 1905 2940 64.80 92.14 2.835 128898250 326147013
+    2 7 log-summary-date-ranges 1 3 139.543 4 13155 9442 3713 62195.4 59.70 807 17401.6 46.38 588 814 72.24 71.77 15.586 354057511 92578013
+    2 7 regex-log 1 12 359.190 13 117804 110145 7659 75703.5 101.17 11961 208371.0 57.40 8404 11259 74.64 93.50 5.860 406855854 1159116400
+    2 7 total 2 23 772.107 25 154231 141029 13202 160299.0 82.36 15819 281735.5 56.15 10897 15013 72.58 91.44 6.448 889811615 1577841426
+    3 7 cancel-async-tasks 0 11 223.568 12 64277 61443 2834 35601.5 79.60 5786 105314.9 54.94 3698 5733 64.50 95.59 3.001 203701583 606798068
+    3 7 log-summary-date-ranges 1 2 105.095 3 19620 10899 8721 36160.3 241.18 800 14037.4 56.99 604 786 76.84 55.55 12.085 177906692 78920198
+    3 7 regex-log 1 7 490.139 8 89262 86248 3014 40403.1 74.60 22598 379528.7 59.54 14445 20474 70.55 96.62 5.082 235351643 2182056947
+    3 7 total 2 20 818.803 23 173159 158590 14569 112164.9 129.89 29184 498881.0 58.50 18747 26993 69.45 91.59 4.910 616959918 2867775213
+    4 0 cancel-async-tasks 1 5 192.748 6 32233 30093 2140 28364.0 75.45 5513 95262.7 57.87 3345 5167 64.74 93.36 4.766 161414404 555307413
+    4 0 log-summary-date-ranges 1 4 133.827 5 17325 13853 3472 50162.8 69.21 1567 28483.3 55.01 1049 1537 68.25 79.96 10.064 293227437 162672071
+    4 0 regex-log 1 10 499.522 10 183733 179780 3953 48656.6 81.24 22481 369874.1 60.78 15334 20911 73.33 97.85 4.899 281244734 2090338284
+    4 0 total 3 19 826.098 21 233291 223726 9565 127183.4 75.21 29561 493620.1 59.89 19728 27615 71.44 95.90 6.091 735886575 2808317768
+
+    id scheduler_engine_ticks other_busy_ticks sweeps BCS2_requested_bytes calls layer_rows eligible_layer_rows activated_layer_rows
+    1 202366 188247 0 0 0 0 0 0
+    2 246926 223718 1 17883553792 20 25800 20480 20480
+    3 348639 222660 1 17893879808 40 67260 61440 61440
+    4 354547 227060 0 0 0 0 0 0
+
+Pass totals by inclusive upper bound on native reads. CPU
+includes spinning and system time. PP includes refill. The
+scheduler samples also cover Harbor setup and execution.
+Server first-token means are not client TTFT.
+
+    upper N read PPms PP/s PP_CPU/wall gen TGms TG/s TG_CPU/wall accepted offered
+    64 34 971 13882 69.95 5.094 20144 353897 56.92 5.647 13679 19478
+    256 19 2791 34779 80.25 5.673 9647 165973 58.12 5.471 7105 9182
+    512 8 2871 35884 80.01 5.801 13779 228144 60.4 5.695 9201 12975
+    1024 4 2877 39427 72.97 5.745 3589 65277 54.98 5.704 2524 3459
+    1536 5 6263 85923 72.89 5.791 3494 56189 62.18 5.336 2781 3416
+    2048 12 20128 294609 68.32 5.787 35866 616523 58.17 5.789 22203 32456
+    4096 1 2584 6151 420.09 0.967 1111 19949 55.69 5.807 671 1004
+    8192 1 6730 6752 996.74 0.964 426 7071 60.25 5.532 335 436
+
+The two controls earned 5/6 and candidates 4/6. All three
+failures were cancel-async-tasks. First cold task inputs and
+prompt branches agree in size, but tool calls and generated
+lengths differed. No matched coding speed comparison or
+score attribution. The comparison workers processed 8192
+prompt rows on the new kernel across the two eligible
+passes (81920 query rows across ten layers), with shorter
+ends on the original QSA path. Neither control had a long
+sweep. Across all sessions 58499/82406 drafts accepted,
+92.81% input reuse. 17 passes with 1025 to 2048
+fresh tokens used 380532 of 517407 prompt ms (73.55%).
+Those passes consumed 5.79 process CPU seconds per wall second.
+This repeats the earlier short-prompt finding. Review the
+short route and the unresolved document 9 failure next.
+Preserve the cold long PP gain for further qualification.
+Keep TG distinct. Check the observed repeated Japanese
+generation cost separately from PP.
+
+No remaining test needs the five-product comparison worker
+at `/tmp/strata-row-pp-bytes-c0yzs7c0`. Check products against
+67ac58f916, re-render against 83afd07898 and the retained
+inputs before retirement. Retain only the preceding validated
+fallback and necessary dual link objects for short PP.
+After reconciliation retire the twelve private jobs
+`/tmp/strata-harbor-9c4RmEtM/jobs/row-00921c2a97a9-bytes-*`
+and matching top-level .log files. 192 files, 3063625 bytes,
+SHA256 over the sorted compact JSON path, size and SHA256 tuples
+relative to the private suite directory
+`ca6ece7ed1624e10d9a91525b1d822bcabdb5ff63638c84d21d6af42fbdbbb2c`. No
+shared environment, task inputs or other jobs are in this set.
+
+##### Close this PP comparison
+
+At fb7b51c53e the five byte-stage products matched the original
+build and regenerated sources, no process held them, and all
+172996992 bytes and their private directory were removed. The
+192 isolated Harbor files above were rechecked and removed
+with their 120 directories after matching the task results.
+The shared environment and task fixtures remain for the next
+coding comparison. The two earlier source recovery holds,
+the G25 common inputs, dual link inputs and capacity fallback
+are unchanged. The next user of the dual and capacity inputs
+is the independent short PP path. Keep the measured K, V and
+probability variants for its eventual comparison with long PP.
+No changes to the shipped worker, TG or model defaults.
+Unresolved items include the intermittent active-state changes,
+the matched Japanese repeated TG slowdown, the 1M boundary
+checks for a combined worker, and the existing Niko function and
+unified runtime obligations. No promotion from these samples.

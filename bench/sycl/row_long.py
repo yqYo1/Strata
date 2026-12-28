@@ -64,7 +64,7 @@ PINS={
 }
 
 
-def stream(req,check,sample=None,*,diagnostic=None):
+def stream(req,check,sample=None,*,diagnostic=None,received=None,on_error=None):
     # Measure client TTFT through the first non-empty text delta.
     started=time.monotonic()
     first=finish=usage=None
@@ -83,6 +83,8 @@ def stream(req,check,sample=None,*,diagnostic=None):
             if data==b"[DONE]":
                 break
             event=json.loads(data)
+            if on_error is not None and "error" in event:
+                on_error(event["error"])
             check("error" not in event,"server stream error")
             if event.get("usage"):
                 check(usage is None,"duplicate usage")
@@ -101,6 +103,8 @@ def stream(req,check,sample=None,*,diagnostic=None):
                                 sample("2KiB",stamp)
                             text_bytes+=len(chunk)
                         h.update(chunk)
+                        if received is not None:
+                            received[attr].extend(chunk)
                         if diagnostic is not None and attr=="reasoning_content":
                             diagnostic.extend(chunk)
                 if choice.get("finish_reason"):
@@ -116,19 +120,29 @@ def stream(req,check,sample=None,*,diagnostic=None):
 
 
 def measure(api,route,check,proc,key,pid,model,task,*,qk=False,handoff=False,trace=False,
-            fingerprints=None,model_id=None,prior=(),boundary=None):
+            fingerprints=None,model_id=None,prior=(),boundary=None,blocks=None,on_error=None):
     data,sha,trim=fixture(task,model,None,route,check)
     check((sha,len(data))==PINS[task],"serialized prompt drift")
     req=urllib.request.Request(f"http://127.0.0.1:{api.PORT}/v1/chat/completions",data=data,
         headers={"Content-Type":"application/json","Authorization":"Bearer "+key})
     print("start",task,sha,trim,flush=True)
-    if boundary is not None:
+    if blocks is not None:
+        check(boundary is None and not handoff and not trace,"exclusive client witness")
+        received={"reasoning_content":bytearray(),"content":bytearray()}
+        result=stream(req,check,received=received,on_error=on_error)
+        # Outside TTFT and stream timing. Keep only fixed-size fingerprints across requests.
+        for name,part in (("thought","reasoning_content"),("answer","content")):
+            buf=received.pop(part)
+            check(hashlib.sha256(buf).hexdigest()==result[name],"client witness")
+            blocks(task,name,len(buf),tuple(hashlib.sha256(buf[i:i+16]).digest() for i in range(0,len(buf),16)))
+            del buf
+    elif boundary is not None:
         check(not handoff and not trace, "separate resource observations")
         boundary("start",time.monotonic())
         def tick(name,stamp):
             if name=="first":
                 boundary(name,stamp)
-        result=stream(req,check,tick)
+        result=stream(req,check,tick,on_error=on_error)
         boundary("done",time.monotonic())
     elif handoff:
         from mixed import host_snapshot,host_report
@@ -136,7 +150,7 @@ def measure(api,route,check,proc,key,pid,model,task,*,qk=False,handoff=False,tra
         def sample(label, stamp):
             marks.append((label,stamp,host_snapshot(pid)))
         sample("start",time.monotonic())
-        result=stream(req,check,sample)
+        result=stream(req,check,sample,on_error=on_error)
         sample("done",time.monotonic())
         check([m[0] for m in marks]==["start","first","2KiB","done"],"missing boundary")
         for (_,start,a),(label,end,b) in zip(marks,marks[1:]):
@@ -144,14 +158,14 @@ def measure(api,route,check,proc,key,pid,model,task,*,qk=False,handoff=False,tra
             host_report(label,a,b,end-start)
     elif trace=="client":
         received=bytearray()
-        result=stream(req,check,diagnostic=received)
+        result=stream(req,check,diagnostic=received,on_error=on_error)
         check(hashlib.sha256(received).hexdigest()==result["thought"],"client digest")
         # Calculate fingerprints after the response, independent of SSE framing.
         print("diagnostic blocks",len(received),"".join(
             hashlib.sha256(received[i:i+16]).hexdigest()[:16]
             for i in range(0,len(received),16)),flush=True)
     else:
-        result=stream(req,check)
+        result=stream(req,check,on_error=on_error)
     print("client",json.dumps(result),flush=True)
     snap=api.metrics(key)
     row,*previous=snap["requests"]
