@@ -61726,3 +61726,31 @@ and stopping rules for that controller first. A disagreement
 stops further speed testing. The earlier worker discrepancies
 remain unresolved and require low-intrusion control evidence.
 No change to any public engine.
+
+#### Check PP expansion on real 1M worker requests
+
+Build `919d143ff0098b89f71eb57ebcbe3fa86bfc375b` produced
+`/tmp/strata-row-pp-bytes-n31ndwjm/strata` (169954112 bytes,
+SHA-256 `c962807003d02739e2f5ffe3e1f304fe0e560f0fc40a1070dcb6c015a320aa06`).
+The five-file manifest lives in `bench/sycl/row_pp/bytes_proof.py`.
+Keep this worker solely for this admission and the following paired
+service test if eligible. Validate the same generated sources and
+recipe at removal. The capacity generator and original row-v1 weights,
+DFlash2, TG, 1M and 1984 budget are fixed. No mixed-format claim.
+
+Run `/usr/bin/python3 -IB bench/sycl/row_pp/bytes_proof.py HEAD_SHA`
+in the build environment with STRATA_ROW_BYTES pointing to that
+directory, alarm 10800 s under timeout 10920 s. One locked series
+of five fresh workers with cache enabled, validation, clocks, trace
+and kernel journal checks. First compare the seven options with
+the packed reference on each QSA call of the 4101-ID GEN 8 and
+32769-ID GEN 128 inputs. Require all 20 and 160 calls respectively,
+including absolute positions, 2044-row tail and finite exact output
+for each word. Preserve the short verification suffix, earlier
+short raw-logit digest and long IDs, window, route, swap, state
+and individual GDN fingerprints. For the long request also run
+masks 0, 7 and 3 without the intra-call checks and require the
+same coverage and end state, including the DF2 context update.
+Stop at any mismatch, error, incomplete run or device fault.
+This is a correctness gate. Timing and the prior intermittent
+long-generation differences remain separate questions.
