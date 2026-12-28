@@ -1,4 +1,4 @@
-"""First-request and repeat timing for the original and 32-cell PP value layouts."""
+"""Isolate startup, first graph use and replay from the PP value layout."""
 
 import fcntl
 import os
@@ -19,8 +19,11 @@ import pp_link
 
 
 class Handoff:
-    def __init__(self, arm):
-        check(arm in (0, 1), "PP selection")
+    def __init__(self, arm, early, trace):
+        self.early = early
+        self.trace = trace
+        self.launch = None
+        check(arm in (0, 1) and early in (0, 1), "PP selection")
         self.arm = arm
 
     def verify(self):
@@ -49,6 +52,73 @@ class Handoff:
         )
         args[0] = proof.work() / "strata"
         child["STRATA_ROW_PP_VALUE"] = str(self.arm)
+        child["STRATA_ROW_CAPTURE_START"] = str(self.early)
+        check("STRATA_DECODE_TIMING" not in child, "timing baseline")
+        if self.trace:
+            child["STRATA_DECODE_TIMING"] = "1"
+        self.launch = time.monotonic_ns()
+
+
+def graphs(data, rows, early):
+    start, tg_ns = proof.capture_report(data, early, 3)
+    frames = re.findall(rb"^strata decode timing: (.*)$", data, re.M)
+    check(len(frames) == 2, "two decode summaries")
+    for i, frame in enumerate(frames):
+        fields = re.findall(rb"\d+(?:\.\d+)?", frame)
+        check(len(fields) == 18, ("decode summary", frame))
+        w = int(fields[0])
+        (
+            avg,
+            accepted,
+            wall,
+            verify,
+            wait,
+            pool,
+            plan,
+            actq,
+            jobs,
+            run,
+            stage,
+            commit,
+            draft,
+            misses,
+            entries,
+            hits,
+            pcie,
+        ) = map(float, fields[1:])
+        row = rows[i]
+        n = row["engine_generated"]
+        check(
+            w - (n - row["drafts_accepted"]) in (0, 1)
+            and abs(n / w - accepted) <= 0.0051
+            and abs(1 + row["drafts_offered"] / w - avg) <= 0.0051
+            and abs(wall - row["decode_ms"] / w) <= 0.0051 + 1.1 / w
+            and misses > 0
+            and entries >= misses
+            and hits > 0
+            and pcie == 0,
+            ("decode activity", frame),
+        )
+        residual = row["decode_ms"] / w - verify - commit - draft
+        # PLE can run inside a service interval. Do not add the stage figure again.
+        inner = verify - wait - pool
+        check(
+            min(residual, inner) >= -0.021 - 1.1 / w and (inner + 0.021) * w * 1e6 >= (0 if i else tg_ns),
+            ("clock coverage", frame, inner, residual),
+        )
+        print(
+            "phase",
+            i,
+            frame.decode(),
+            "capture",
+            tg_ns if not i else 0,
+            "other_verify",
+            inner,
+            "outer",
+            residual,
+            flush=True,
+        )
+    return start
 
 
 def observations(data, rows):
@@ -81,11 +151,12 @@ def observations(data, rows):
         )
 
 
-def trial(_, ids, overlay, *, task, arm, observed):
+def trial(_, ids, overlay, *, task, arm, early, observed):
     check(overlay == public.live.packed.ORIGINAL, "original layout")
-    select = Handoff(arm)
+    select = Handoff(arm, early, True)
 
     def request(proc, key, pid, model):
+        print("to_admission", time.monotonic_ns() - select.launch, flush=True)
         history = []
         rows = []
         for turn in (0, 1):
@@ -154,6 +225,7 @@ def trial(_, ids, overlay, *, task, arm, observed):
                 flush=True,
             )
         observations(data, rows)
+        graphs(data, rows, early)
         return [(r["prompt_ms"], r["decode_ms"]) for r in rows]
 
     # Revalidate both before and after this handoff. drive checks its
@@ -168,19 +240,24 @@ def main():
     def compare(run):
         task = os.environ["STRATA_ROW_VALUE_TASK"]
         check(task in ("ja", "summary"), "workload")
-        outcomes = {0: [], 1: []}
-        for digit in "01101001":
-            arm = int(digit)
+        outcomes = {i: [] for i in range(4)}
+        for digit in "01322310":
+            arm = int(digit) % 2
+            early = int(digit) // 2
+            print("policy", task, digit, flush=True)
             print("replay", task, arm, flush=True)
-            metrics = run(public.live.packed.ORIGINAL, test=trial, task=task, arm=arm, observed=observed)
-            outcomes[arm].append(metrics)
-        for turn in (0, 1):
-            for col, phase in enumerate(("PP", "TG")):
-                diff = [
-                    test[turn][col] - ref[turn][col]
-                    for ref, test in zip(outcomes[0], outcomes[1], strict=True)
-                ]
-                print("delta_ms", task, turn, phase, diff, flush=True)
+            metrics = run(
+                public.live.packed.ORIGINAL, test=trial, task=task, arm=arm, early=early, observed=observed
+            )
+            outcomes[int(digit)].append(metrics)
+        for before, after in ((0, 1), (2, 3), (0, 2), (1, 3), (0, 3)):
+            for turn in (0, 1):
+                for col, phase in enumerate(("PP", "TG")):
+                    diff = [
+                        test[turn][col] - ref[turn][col]
+                        for ref, test in zip(outcomes[before], outcomes[after], strict=True)
+                    ]
+                    print("delta_ms", task, before, after, turn, phase, diff, flush=True)
 
     public.live.main(compare)
 
