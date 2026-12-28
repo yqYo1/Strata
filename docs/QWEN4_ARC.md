@@ -61432,3 +61432,30 @@ faster process medians and median ratio below one separately on
 both shapes. Treat any split as pending shape isolation. No
 model trial or default selection based on this auxiliary alone.
 Remove the temporary products after their final identity check.
+
+##### PP V sample index correction
+
+At 2c53356430 all three variants passed both constant-key
+oracles and the irregular and two 2048-row comparisons.
+No UR failure (30 kernel trace records), guard mismatch or
+kernel fault. The first clean process exited zero after 42
+samples. The parser only recognized one-digit indices.
+It counted 26 samples, missed 10 through 17 twice and stopped
+at timing dispatch. No performance eligibility. Generated QSA
+9c75af571421c03811c365235e137c495064db1bb9880c71fd0601aa6c6565de,
+comparison 9e7610a8e7fa4846412d90250de3adedc0f1e60a15cf8f36516a1b99d4a18605,
+pv 5496592 bytes 5ee7b515bdf1e3d60b8a766f6d984b40522042f5186fff76a7596765e2d2b0b0.
+The comparison directory was removed. Retain failed a records
+only to reproduce the parser check. Probe 3738 ns. Shape and
+arm order as planned. Each line gives the three warm followed
+by 18 measured times in ns.
+
+    0 wall 12656434 15274447 12005358 32744490 42234228 32840349 42077070 33003887 32894512 33306257 32851981 41839975 42618201 32870426 32933786 32995091 32970805 42294160 32908487 42288540 32609424
+    0 cpu 12219409 15252512 11993795 32737273 42195381 32772147 42031943 32988175 32825389 33297877 32819819 41680712 42478343 32667532 32924596 32969702 32868219 42259382 32897245 42249963 32527499
+    1 wall 25226485 27855559 21891322 69910147 82810992 65686259 83789445 65661393 69699351 65904772 70312385 83759418 83307988 71063119 65736214 69165965 65687031 82845818 65927013 83499549 70109903
+    1 cpu 25216449 27789148 21885728 69888067 82774782 65653222 81926886 64954288 69456895 65879628 70241070 83332491 83208257 70194974 65521445 68918375 65581939 82829214 65732732 83491129 70066093
+
+Allow multi-digit sample indices. Still require the exact full
+sequence, no omitted, repeated or extra records. Rebuild from
+the new commit and restart the same plan from the UR check.
+Keep this failed process outside the new comparison.

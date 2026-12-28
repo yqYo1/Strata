@@ -88,8 +88,9 @@ def checked_process(tmp, exe, name):
     )
     records = [
         tuple(map(int, m))
-        for m in re.findall(r"^PV (\d) (-?\d) (\d) (\d) (\d+) (\d+) (\d+) (\d+)$", report, re.M)
+        for m in re.findall(r"^PV (\d) (-?\d+) (\d) (\d) (\d+) (\d+) (\d+) (\d+)$", report, re.M)
     ]
+    check(len(records) == len(re.findall(r"^PV [0-9]", report, re.M)), "invalid sample row")
     if name == "check":
         check(
             trace.count("urEnqueueKernelLaunch") >= 10
