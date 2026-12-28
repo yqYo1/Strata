@@ -59993,3 +59993,44 @@ the first occurrence and stop immediately on failed comparisons
 or runtime errors. Process alarm 10800 s, outer 10920 s.
 No clean timing until localization. The next checks depend on
 which comparisons differ.
+
+##### Matched low-intrusion controls and the next diagnostic
+
+Controller 3722abe58f6ce89d95d73798d279e0653b9a54e9, exit 0. All eight
+independent long processes matched the five strong digests
+above. Each completed 160 A/B comparisons over 1342013440 FP32
+outputs, zero differences. 128 generated, 78/151, same 2040
+layer routes and final state checks each time. Sample digest
+
+    edges 0 160 4ede45de82b5ee1d8269f7919417e5d94f1eadaa612f652c2b0d1e3f75d91db4
+
+Ordered observations. Early, pre-READY ns, sum over nine captures
+in wall and process CPU ns, then PP / refill / gap / TG groups
+(wall, user, system us, voluntary, involuntary switches).
+
+    1 150140973 150937500 123882136 50232687 23751318 26168578 413 419738 5 2 2 0 0 89 48 42 0 0 3393781 20004733 93309 109 2142
+    0 40 134321705 516783278 50597087 23880597 26469266 537 411837 4 2 2 0 0 88 47 42 0 0 3564355 20754736 160488 563 2066
+    0 20 146224031 526840846 50115692 23841126 26272078 501 427395 4 2 1 0 0 84 44 40 0 0 3691134 21337284 149288 556 2236
+    1 174794105 177541164 133718907 50723579 24162960 26467694 453 420054 4 2 2 0 0 84 45 40 0 0 3352477 19597789 202981 118 2048
+    0 30 144754576 475326513 50106177 23929865 26101952 527 399139 4 3 2 0 0 84 44 39 0 0 3562589 20637329 142314 570 2089
+    1 138471264 139230290 113897567 50654497 24299454 26309372 416 410967 6 6 0 0 0 99 5100 0 0 0 3355796 19569249 112707 129 1971
+    1 152413571 153134347 122203501 51023059 24692070 26175127 412 412431 5 3 3 0 0 99 53 46 0 0 3310124 19461649 121486 118 1936
+    0 30 134514710 521457665 51497025 24914296 26540282 511 403170 5 3 2 0 0 97 52 46 0 0 3442629 20093987 119873 549 2124
+
+No relevant kernel fault in this interval. The earlier 2 MiB
+differences and the separate generation change remain unresolved.
+A successful repeat does not exclude intermittent error. Keep
+production selection and clean qualification blocked.
+
+Use the diagnostic HTTP matrix from “Isolate verification
+preparation” above on the same fd83d23781e2 image. This changes
+the observer from paired kernels, poisoning and host readback
+to the actual single PP path per worker with timing. The mirror
+is inactive. First retain the eight-worker Japanese series.
+Require the previous exact text hashes, counts and reuse on both
+turns, complete capture and phase accounting and no faults.
+Stop on the first discrepancy. Only run the corresponding summary
+if the predeclared materiality or adoption condition warrants it.
+These intervals include observers and cannot pass a speed gate.
+Use them to locate the cold generation cost and test whether
+the discrepancy is also seen on an unpaired request.
