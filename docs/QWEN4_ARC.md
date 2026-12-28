@@ -62636,3 +62636,124 @@ handoff. A successful series permits further correctness
 and combined-coding evaluation. No single workload
 qualifies the path. Keep the same image through this check
 and the identified next step only.
+
+##### Expanded K and V with transposed probabilities against packed control
+
+`f99c21b3d0b0d27d9a9ccec208efc5eedd79be0a`, finished 20:27 UTC,
+December 28, same `83afd0789851974e162da1c23b4804d05cfb4f62`
+five-product build. Same settings as the preceding paired V service.
+Unbound row-v1, 1M, 2018 slots, DFlash2, automatic exchange and
+cache. In all 16 processes, two requests each, exactly the same
+two content hashes per task, reasoning and generation counts,
+acceptances, two initial PP windows, BCS2 requested bytes and
+160 active dispatches or packed controls as in the eight-way trial.
+Summary 2075 generated with 60 reasoning, 1170/1917 accepted.
+Japanese 2246 with 608 reasoning, 1224/2002 accepted. No faults.
+32769 new, then four new with 32765 reused. Times in ms, free MiB,
+last two columns process ticks and estimated other busy ticks at
+100 Hz over the request. Individual observations follow.
+
+    id task mask turn free PP TG TTFT wall PP_CPU TG_CPU engine other
+    1 summary 0 0 1261 20044.6 40856.8 20157.0 60946.9 20254.3 240031.7 26031 14377
+    1 summary 0 1 1261 376 39863.1 435.4 40258.3 686.2 233460.9 23416 10651
+    2 summary 7 0 1261 17873.3 43390.6 17964.0 61315.2 17969.4 253088.4 27108 15802
+    2 summary 7 1 1261 357.4 36256.2 419.7 36632.3 671.5 213874.9 21457 7856
+    3 summary 7 0 1261 19332.9 40556.4 19426.6 59933.0 19370.5 237730.5 25712 15512
+    3 summary 7 1 1261 237 38502.6 302.0 38758.1 559.8 225590.1 22617 9795
+    4 summary 0 0 1261 20502.6 39814.8 20590.1 60368.4 20475.3 234445.8 25495 13921
+    4 summary 0 1 1261 372.4 37018.4 434.1 37408.5 681.2 218001.7 21871 8440
+    5 ja 0 0 1261 19289 45291.7 19382.4 64625.4 19350.1 263502.2 28288 16290
+    5 ja 0 1 1261 208.2 39640.7 274.0 39866.3 509.4 233386.9 23392 8794
+    6 ja 7 0 1261 18369.4 42155.5 18457.6 60569.3 18361.2 247086.2 26547 13907
+    6 ja 7 1 1261 192.7 39143.2 244.2 39354.5 373.9 230189.8 23061 8327
+    7 ja 7 0 1261 17693.2 43151.9 17802.4 60889.9 17423.0 252661.3 27013 13997
+    7 ja 7 1 1261 351.4 41346.6 402.8 41716.9 569.9 242807.6 24340 9671
+    8 ja 0 0 1261 20719.3 41747 20800.7 62509.7 20227.0 245788.2 26604 14519
+    8 ja 0 1 1261 363.3 40341.8 421.3 40724.8 681.9 236652.4 23739 9101
+    9 ja 0 0 1261 21106.1 41271.8 21187.8 62423.1 20675.0 243063.6 26378 14382
+    9 ja 0 1 1261 366 39729.3 435.5 40113.9 700.7 233214.3 23394 10083
+    10 ja 7 0 1261 17708.5 43382.1 17791.5 61135.9 17727.4 254129.2 27189 14826
+    10 ja 7 1 1261 368.1 44038.9 441.4 44428.0 675.2 252400.0 25310 12594
+    11 ja 7 0 1261 17735.9 42506.8 17824.3 60288.4 17761.9 249340.8 26711 13947
+    11 ja 7 1 1261 185.2 40004.6 238.1 40208.4 371.8 235441.2 23584 9108
+    12 ja 0 0 1261 19519.3 41277.2 19606.2 60845.4 19561.2 243514.4 26310 13314
+    12 ja 0 1 1261 191.3 38561.9 245.6 38771.4 387.6 227677.8 22809 7782
+    13 summary 0 0 1261 20253.9 41402.2 20336.3 61700.7 20225.6 238911.0 25917 14552
+    13 summary 0 1 1261 355.8 37053.6 406.9 37426.7 689.5 218013.8 21873 7973
+    14 summary 7 0 1261 17467.5 40088.5 17548.2 57601.0 17416.0 235506.1 25295 12940
+    14 summary 7 1 1261 356.4 37009.7 420.5 37384.7 691.8 217802.6 21852 8444
+    15 summary 7 0 1261 17288.6 39554.8 17384.7 56900.6 17286.3 232659.3 24999 13252
+    15 summary 7 1 1261 192.9 37554.1 249.2 37765.8 415.6 221344.3 22179 8786
+    16 summary 0 0 1261 21612 43941.7 21710.9 65599.2 21602.5 256359.5 27800 17541
+    16 summary 0 1 1261 260.9 40586.6 318.5 40865.7 546.4 237954.2 23852 10466
+
+    task turn mask count PPms TGms PP/s TG/s TTFTms TG_CPU/wall other_busy acceptance%
+    summary 0 0 4 20603.275 41503.875 1590.475 49.995 20698.549 5.841 2.429 61.033
+    summary 0 7 4 17990.575 40897.575 1821.454 50.737 18080.876 5.862 2.439 61.033
+    summary 1 0 4 341.275 38630.425 11.721 53.714 398.724 5.873 2.406 61.033
+    summary 1 7 4 285.925 37330.65 13.99 55.584 347.856 5.884 2.317 61.033
+    ja 0 0 4 20158.425 42396.925 1625.573 52.976 20244.259 5.872 2.336 61.139
+    ja 0 7 4 17876.75 42799.075 1833.051 52.478 17968.944 5.86 2.334 61.139
+    ja 1 0 4 282.2 39568.425 14.174 56.762 344.128 5.882 2.242 61.139
+    ja 1 7 4 274.35 41133.325 14.58 54.603 331.617 5.84 2.396 61.139
+
+Task, turn, order (0 control first, 1 candidate first), pairs
+and arithmetic mean control less candidate over adjacent pairs
+for prompt, generation, TTFT in ms and other busy CPU.
+
+    summary 0 0 2 2478.85 -610.05 2490.53 -0.053
+    summary 0 1 2 2746.55 1822.65 2744.817 0.031
+    summary 1 0 2 9 1825.4 1.08 0.186
+    summary 1 1 2 101.7 774.15 100.656 -0.018
+    ja 0 0 2 2158.6 512.95 2160.558 0.052
+    ja 0 1 2 2404.75 -1317.25 2390.072 -0.051
+    ja 1 0 2 6.7 -1906.05 11.999 -0.116
+    ja 1 1 2 9 -1223.75 13.021 -0.171
+
+First PP and TTFT passed in both orders on each text. Prompt
+time improved in all eight cold pairs. Pooled PP rate is up
+14.52% on summary and 12.76% on Japanese. Four-token prompt
+time improved in both orders on both tasks with no execution
+of the new kernel there. First TG contrasts change sign with
+order on both texts. Repeated TG consistently gained on summary
+but lost on Japanese, where average other CPU also rose from
+2.24 to 2.40 cores across the request. The latter effect is
+unresolved. No TG or general serving adoption. Advance the PP
+combination as planned. Retain the separate handoff, short PP,
+intermittent correctness and hardware qualification obligations.
+
+##### Terminal-Bench three-task PP check
+
+Finish the matched 0 and 7 comparison on the third workload.
+Use bytes_coding.py with the same f99c21b3d0 launcher, paths,
+binary and prerequisites, passing the committed controller
+revision. 45000 s process alarm, 45120 s outer timeout.
+Use the existing rootless Harbor/Pi private environment and
+three locked tasks. Within each fresh worker run
+cancel-async-tasks, log-summary-date-ranges and regex-log in
+that order on the same cache. Use four independent workers,
+masks 0 7 7 0. Every task keeps its original timeout and
+verifier. Same HTTP model, 1M context, total cap zero, reasoning
+262144, answer 131072, automatic cache 2, no task tuning.
+Use the ordinary dual_http coding configuration with the
+verified image in place of the capacity image. Check that
+only the same PP control as on the long texts is added.
+Leave the build's older two-flag coding experiment untouched.
+
+Require all session, controller, PID, entry, pass, cache, clock,
+loan, profile and journal checks. Count layer calls and reconcile
+each real or bypassed dispatch against its position, size, layer
+and policy. A successful but all-bypass session provides
+fallback evidence only. Stop on any infrastructure failure or
+missing observation. Retain complete and interrupted outcomes
+with earned rewards. A timeout is never a solve or a clean
+timing sample. The contents of tool runs may change. Report each
+task and pooled totals with time, counters, actual draft
+acceptance and trigger coverage. First engine token delay is
+a server metric. No client TTFT on this harness. Only consider
+a speed comparison if the real passes match by task, counts,
+suffix sizes and generated lengths, with both orders faster
+and no task score loss. Otherwise use for workload diagnosis.
+No automatic promotion. Keep this comparison build until this
+test or a bounded failure diagnosis ends. Retire per-job
+artifacts after checking trials and committing compact evidence.
