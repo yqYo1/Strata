@@ -1,5 +1,6 @@
-"""Localize cold Japanese drift at the PP suffix and TG CPU boundaries."""
+"""Localize cold Japanese drift at the PP suffix and TG slot assignments."""
 
+from array import array
 import contextlib
 import fcntl
 import hashlib
@@ -20,8 +21,8 @@ from ramp_live import ROOT, LOCK, check, public, git, row_long
 BASE = live.build.pp_link.CAPACITY
 PIN = "98109e1adbf16b765709b14e3da315f417291d6d"
 KNOWN = "d1b806cb180e69b75ce3d629fbf96b9d02be14f31316f8e737aded044776b8e6"
-ORDER = (2, -1, -1, 2, -1, 2, 2, -1)
-MAX = 32 << 20
+ORDER = (2, 2, -1, -1, -1, -1, 2, 2)
+RESIDENT = "fc531ac3846b761f33488bb04f79bd0c6ebe88973a342ab762e53d364a5836a4"
 
 
 def verify_source():
@@ -74,11 +75,7 @@ class Probe:
             and not set(args).intersection(("--adapt-every", "--adapt-swaps", "--adapt-decay")),
             "standard automatic policy",
         )
-        child.update(
-            STRATA_ROW_CHECK_POLICY="1",
-            STRATA_QWEN4_DECODE_ROUTES="1",
-            STRATA_LAYER_HASH_FILE=str(self.path),
-        )
+        child["STRATA_ROW_ROUTE_FILE"] = str(self.path)
 
 
 def compare(tag, base, current):
@@ -94,67 +91,77 @@ def compare(tag, base, current):
     return False
 
 
-def fingerprint(data, path, row):
-    numbers = public.live.numbers
-    steps = numbers(data, rb"^ROWRECENT (\d+) (\d+) (\d+) (\d+) (\d+) (\d+) (\d+) (\d+)$")
-    count = len(steps)
+def direct(data, path, row, profile):
     check(
-        count
-        and sum(s[1] for s in steps) == row["drafts_accepted"]
-        and sum(s[2] for s in steps) == row["drafts_offered"]
-        and count + row["drafts_accepted"] - row["engine_generated"] in (0, 1)
-        and all(s[0] == i and 0 <= s[1] <= s[2] <= 7 for i, s in enumerate(steps, 1)),
-        "windows",
+        not re.search(
+            rb"^(?:Q4 routes |ROWRECENT |ROWRAMP |ROWREGIME |ROWDECAY |strata decode timing:)", data, re.M
+        ),
+        "unexpected trace",
     )
-    check(path.is_file() and not path.is_symlink() and path.stat().st_size < MAX, "host samples")
+    check(path.is_file() and not path.is_symlink() and path.stat().st_size <= 8 << 20, "host packet")
     raw = path.read_bytes()
-    host = raw.splitlines()
-    routes = re.findall(rb"^Q4 routes (\d+) (\d+)((?: [0-9a-f]{4})+)$", data, re.M)
-    check(len(host) == len(routes) == 40 * (count + 1) and raw.endswith(b"\n"), "layer observations")
+    codes = array("i")
+    codes.frombytes(raw)
+    check(codes.itemsize == 4 and sys.byteorder == "little" and len(codes) > 10240, "format")
+    initial = [-1] * 10240
+    for slot, (l, e) in enumerate(profile.ranks[:2018]):
+        initial[l * 256 + e] = slot
+    check(codes[:10240].tolist() == initial, "start placement")
+    at = 10240
+    widths = []
     logical = []
-    full = []
-    x = []
-    packed = hashlib.sha256()
+    placement = []
+    owners = []
     ids = hashlib.sha256()
-    live_x = hashlib.sha256()
-    for j, (layer, width, group) in enumerate(routes):
-        w, l = divmod(j, 40)
-        n = 3 if not w else 1 + steps[w - 1][2]
-        codes = [int(c, 16) for c in group.split()]
-        check(
-            (int(layer), int(width)) == (l, n)
-            and len(codes) == 8 * n
-            and max(codes) < 512
-            and all(len({v & 255 for v in codes[b : b + 8]}) == 8 for b in range(0, len(codes), 8)),
-            "route",
-        )
-        number, index, t, *h = host[j].split()
-        check(
-            (int(number), int(index), int(t)) == (w, l, n)
-            and len(h) == 4
-            and all(re.fullmatch(rb"[a-f0-9]{16}", s) for s in h),
-            ("host sample", j, number, index, t),
-        )
-        logical.append(bytes((l, n)) + bytes(v & 255 for v in codes))
-        full.append(bytes(v >> 8 for v in codes))
-        ids.update(logical[-1])
-        packed.update(full[-1])
-        # doorbell_publish_res skips X when every row hits. W is not
-        # published here. The y buffer can have unused resident lanes.
-        # Never compare those bytes. Keep the ID hash as a separate check.
-        x.append((h[1], h[0] if 0 in full[-1] else b"-"))
-        live_x.update(b"/".join(x[-1]) + b"\n")
+    resident = hashlib.sha256()
+    while at < len(codes):
+        slots = {}
+        experts = {}
+        for l in range(40):
+            count = codes[at] - l * 256
+            at += 1
+            check(count in range(8, 65, 8) and at + count <= len(codes), "route frame")
+            n = count // 8
+            if not l:
+                widths.append(n)
+            check(widths[-1] == n, "window stripes")
+            cells = codes[at : at + count]
+            at += count
+            picks = bytes(t & 255 for t in cells)
+            for j, v in enumerate(cells):
+                slot = (v >> 8) - 1
+                key = 256 * l + picks[j]
+                check(-1 <= slot < 2018 and experts.setdefault(key, slot) == slot, "split ownership")
+                if slot >= 0:
+                    check(slots.setdefault(slot, key) == key, "multiple owners")
+            check(all(len(set(picks[j : j + 8])) == 8 for j in range(0, count, 8)), "distinct choices")
+            logical.append(bytes((l, n)) + picks)
+            ids.update(logical[-1])
+            placement.append(bytes((v >= 256 for v in cells)))
+            resident.update(placement[-1])
+            owners.append(cells.tobytes())
+    count = len(widths) - 1
+    check(
+        widths[:2] == [3, 1]
+        and at == len(codes)
+        and sum(widths[1:]) - count == row["drafts_offered"]
+        and count - row["engine_generated"] + row["drafts_accepted"] in (0, 1),
+        "commit totals",
+    )
     print(
-        "boundary",
+        "direct",
         count,
-        len(host),
-        sum(item[1] != b"-" for item in x),
+        len(codes),
         ids.hexdigest(),
-        packed.hexdigest(),
-        live_x.hexdigest(),
+        resident.hexdigest(),
+        hashlib.sha256(raw).hexdigest(),
         flush=True,
     )
-    return ids.hexdigest() == KNOWN, {"route": logical, "residency": full, "x_ids": x, "draft": steps}
+    return ids.hexdigest() == KNOWN and resident.hexdigest() == RESIDENT, {
+        "route": logical,
+        "residency": placement,
+        "slots": owners,
+    }
 
 
 def trial(_, unused, overlay, *, mode, reference):
@@ -178,7 +185,7 @@ def trial(_, unused, overlay, *, mode, reference):
         return row, match == "True", blocks
 
     with tempfile.TemporaryDirectory(prefix="strata-handoff-") as d:
-        path = Path(d) / "layers"
+        path = Path(d) / "runs"
 
         def inspect(data, profile, response):
             row, matches, blocks = response
@@ -192,7 +199,6 @@ def trial(_, unused, overlay, *, mode, reference):
             )
             check(
                 re.findall(rb"^ROWRAMPSTART (\d+)$", data, re.M) == ([] if mode == -1 else [b"2"])
-                and re.findall(rb"^ROWREGIME (.+)$", data, re.M) == ([] if mode == -1 else [b"0 0 0"])
                 and not re.search(rb"^ROWRAMP ", data, re.M),
                 "cold policy",
             )
@@ -204,7 +210,7 @@ def trial(_, unused, overlay, *, mode, reference):
                 "macro windows",
             )
             live.service(data, [row], "ja", mode)
-            routed, parts = fingerprint(data, path, row)
+            routed, parts = direct(data, path, row, profile)
             parts["thought_blocks"] = blocks
             if reference:
                 checks = [compare(tag, reference[tag], values) for tag, values in parts.items()]
@@ -230,7 +236,7 @@ def main():
             current = run(public.live.packed.ORIGINAL, test=trial, mode=mode, reference=ref)
             ok = ok and current
             if i:
-                check(ok, "changed Japanese boundary")
+                check(ok, "changed Japanese placement")
         print("probe complete", len(ORDER), flush=True)
 
     public.live.main(exercise)

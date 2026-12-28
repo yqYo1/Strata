@@ -61181,3 +61181,58 @@ reads the full buffers and can change scheduling. No change to
 GPU kernels or graph capture. A changed route or X identifies
 a first observed boundary, not necessarily the producer at fault.
 No positive equivalence inference from a non-reproduction.
+
+##### Full host boundary result
+
+dc218428a2dee97ff7da4452648c272627ff5e4e completed. All eight
+cold requests matched on 2246/608, both output digests, first
+thought blocks, drafts 1224/2002, 1023 generation windows,
+step decisions and all 40960 layer callbacks per request
+including the final three-row PP verification. X is compared
+for the 38494 layer calls reaching CPU experts. No kernel
+error or product hash difference. No stale W or Y used for
+comparison. No reproducer under these observers.
+
+Worker, mode (-1 public), PP and TG ms, TTFT and wall s,
+PP and TG process groups as before, engine, estimated other
+busy and total ticks. Below, logical route, residency mask
+and host IDs with valid X digests (SHA256).
+
+    0 2 19734.9 50301.2 19.8287 70.0829 19734923 15504580 4264254 433 803070 50301174 296366325 1850825 2044 30605 31803 13433 83639
+    1 -1 19614.1 50627.6 19.7214 70.2921 19614101 15349046 4396098 405 795300 50627559 298366471 1760293 1847 31008 31993 14401 84202
+    2 -1 19695.8 50528.8 19.8360 70.3187 19695794 15433012 4341633 429 793528 50528847 296953019 1815889 1985 32129 31858 14468 83877
+    3 2 19605.9 50332.7 19.7153 69.9843 19605861 15769528 4067975 433 808235 50332704 296235697 1820154 1943 30652 31796 13640 83128
+    4 -1 19894.7 50337.9 19.9815 70.2761 19894662 15734698 4209542 432 813971 50337870 296827196 1691328 1875 30828 31853 13405 83405
+    5 2 19608.4 50365.3 19.7217 70.0206 19608449 15317844 4474513 458 796936 50365292 296380705 1902131 1846 30965 31814 13674 83111
+    6 2 19814.2 50565.2 19.9428 70.4635 19814243 15625458 4249311 422 797275 50565247 298003377 1874975 1805 30660 31981 13523 83703
+    7 -1 20270.7 51823.9 20.3687 72.1423 20270733 16024006 4327448 457 794002 51823861 304318700 2097937 2044 33012 32681 15411 85703
+
+    d1b806cb180e69b75ce3d629fbf96b9d02be14f31316f8e737aded044776b8e6
+    fc531ac3846b761f33488bb04f79bd0c6ebe88973a342ab762e53d364a5836a4
+    e052c3a56404fb87d1b54da32ac5cf68c21263bee9478c004c73df84dc87c9b7
+
+##### Lower-overhead Japanese slot comparison
+
+Reuse both immutable images for the last check, same service,
+client, manifest, prompt, cache and error policy. Replace all
+per-layer text and buffer hashing with STRATA_ROW_ROUTE_FILE.
+Use handoff_probe.py and the same 6400/6520 s limits. Read
+the serial host-owner record written after DONE, before the
+native summary, with no direct memory inspector. The private
+observer has a fixed 2097152-word diagnostic capacity. No
+output or client limit change. Abort or incomplete coverage
+is a failure. Require original profile order for all 2018
+slots, groups of 40 layers including the PP suffix, expected
+widths, distinct IDs, within-window slot ownership, aggregate
+draft totals and exact consumed words. Match route and hit
+bytes to the heavy run. Check full slot assignments across
+new workers, including the two consecutive mode 2 processes
+closest to the stopped pair. Order 2 2 P P P P 2 2.
+Stop at the first difference after observing the first two,
+or immediately on a device, protocol or coverage issue. Keep
+the failed timing ineligible. No repeated timing on this
+generation. If no discrepancy appears, retire the comparison
+after source, ownership and identity checks. Future speed
+screens should preserve the first divergent prefix at low
+observation cost. Neither this observer nor successful matches
+can rule out a rare race or identify the changed first token.
