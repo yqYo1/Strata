@@ -64,7 +64,7 @@ PINS={
 }
 
 
-def stream(req,check,sample=None,*,diagnostic=None,received=None):
+def stream(req,check,sample=None,*,diagnostic=None,received=None,on_error=None):
     # Measure client TTFT through the first non-empty text delta.
     started=time.monotonic()
     first=finish=usage=None
@@ -83,6 +83,8 @@ def stream(req,check,sample=None,*,diagnostic=None,received=None):
             if data==b"[DONE]":
                 break
             event=json.loads(data)
+            if on_error is not None and "error" in event:
+                on_error(event["error"])
             check("error" not in event,"server stream error")
             if event.get("usage"):
                 check(usage is None,"duplicate usage")

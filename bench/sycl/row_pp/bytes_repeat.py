@@ -149,6 +149,66 @@ def observe(data, tap, reference, turn):
     return not (bad or changed)
 
 
+def capture_error(error, key):
+    # Do not print HTTP headers or any generated content.
+    fields = {
+        k: str(error[k]).replace(key, "<key>")[:2048]
+        for k in ("type", "code", "message")
+        if isinstance(error, dict) and k in error
+    }
+    print("native SSE error", fields or type(error).__name__, flush=True)
+
+
+def partial(policy, key, budget, reference, tap, i):
+    if not policy.log.is_file() or not budget <= policy.log.stat().st_size <= public.CAP:
+        print("no bounded native evidence", flush=True)
+        return
+    with policy.log.open("rb") as stream:
+        stream.seek(budget)
+        data = stream.read(public.CAP - budget).replace(key.encode(), b"<key>")
+    wanted = structure(tap)
+    actual = MARK.findall(data)
+    diff = []
+    for j, (tag, l, p, n, v, w) in enumerate(actual):
+        point = (tag, int(l), int(p), int(n))
+        if j >= len(wanted) or point != wanted[j]:
+            print("partial sequence break", j, point, flush=True)
+            break
+        if point in reference and reference[point] != (v, w):
+            diff.append((point, reference[point], (v, w)))
+    print(
+        "partial PP",
+        i,
+        "marks",
+        len(actual),
+        "last",
+        actual[-1:],
+        "changed",
+        len(diff),
+        diff[:3],
+        flush=True,
+    )
+    for marker in (
+        b"ROWPPARENA ",
+        b"ROWBYTES ",
+        b"ROWSWEEP ",
+        b"ROWUPLOAD ",
+        b"strata prefill: GDN_HASH ",
+        b"ROWPROCESS ",
+        b"strata serve: prompt ",
+    ):
+        lines = [s[:240] for s in data.splitlines() if s.startswith(marker)]
+        print("partial status", marker, len(lines), lines[-1:], flush=True)
+    for s in data.splitlines()[-48:]:
+        if re.search(
+            rb"error|failed|fatal|abort|exception|fault|invalid|terminate|what\(\)|watchdog|"
+            rb"assertion|mismatch|ze_result|device lost|overflow|not finite|nonfinite|row input",
+            s,
+            re.I,
+        ):
+            print("native error", s[:400], flush=True)
+
+
 def try_series(_, ids, overlay, *, tap):
     mode = 0
     policy = Policy(mode)
@@ -195,7 +255,14 @@ def try_series(_, ids, overlay, *, tap):
                     and 0 < usage["completion_tokens"] <= 8,
                     "intervening turn",
                 )
-            result = row_long.stream(post(payload), check)
+            try:
+                result = row_long.stream(post(payload), check, on_error=lambda e: capture_error(e, key))
+            except Exception:
+                try:
+                    partial(policy, key, budget, reference, tap, i)
+                except Exception as exc:
+                    print("partial observer failed", type(exc).__name__, flush=True)
+                raise
             snap = public.api.metrics(key)
             current = snap["requests"][0]
             check(

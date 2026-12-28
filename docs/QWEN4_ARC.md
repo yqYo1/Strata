@@ -62118,3 +62118,29 @@ and commands can mask a race. Both modes are diagnostic.
 Same private environment and alarm as 4ca571ad2b. Retire
 this worker once the bounded diagnosis or follow-up
 using the same probes ends.
+
+312d8bc67ec601fd6b60e2a4b95c123b17240612 generated the PP
+observer (prefill.cpp 069e7fd5ab0f, QSA c16bf728075f), 169970472
+byte worker 9c63016e08de0915d6e2e25790cf54eaf6eabf7ab4a6a662f358648d3536d42a.
+Full recipe and five products in bytes_build.py and bytes_proof.py
+at 0006266ad2370687624f40906355f2db9b44286a. First diagnostic
+stopped at 11:48 UTC. Worker one passed 12 checks including
+the final protocol audit. Worker two matched on three completed
+responses, then encountered an SSE error in its fourth long
+request before observing the fourth response. No post-process
+audit for that worker and neither host-only arm reached.
+In all 15 checked responses, 13440 marks each, all 640
+device/host pairs matched, with the same route digest
+aa6bd4abf70419ad7dd2c24e07208c7ad238aef2ec4ebee07ff7dc8e46318b78,
+GDN cf63797ae6dc, same expected 2075 tokens and drafts
+1170/1917. No kernel incident found. The failure-only log
+filter retained the GEN command but not the SSE reason.
+No numerical conclusion for the failed pass.
+
+Repeat the unchanged 2211 diagnostic once, from new workers
+with the same holds, alarms, first-failure stop and coverage.
+Preserve bounded SSE error fields with the per-run key removed
+and the completed prefix of the native marks if the client
+stream fails. Do not loosen the rejection or infer full PP
+coverage from a partial log. Client change only. Keep the
+same worker as the direct comparison until that check ends.
