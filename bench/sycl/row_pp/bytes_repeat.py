@@ -51,6 +51,8 @@ class Policy(timing.Stage):
         child["STRATA_STATE_HASH_GDN"] = "1"
         check("STRATA_ROW_EDGE" not in child and self.tap in (1, 2), "observer")
         child["STRATA_ROW_EDGE"] = str(self.tap)
+        check("STRATA_ROW_SLAB" not in child and self.mask == 0, "slab mode")
+        child["STRATA_ROW_SLAB"] = str(self.tap)
 
 
 def frames(data):
@@ -149,6 +151,94 @@ def observe(data, tap, reference, turn):
     return not (bad or changed)
 
 
+def slab_report(data, tap, expected, turn):
+    def records(tag, pattern):
+        got = re.findall(b"^" + tag + b" " + pattern + b"$", data, re.M)
+        check(data.count(tag + b" ") == len(got), ("slab marker", tag, len(got)))
+        return got
+
+    d = rb"([0-9a-f]{16})"
+    rows = records(b"ROWSLAB", rb"(\d+) (\d+) (\d+) (\d+) (\d+) (\d+) " + b" ".join([d] * 3))
+    tok = records(b"ROWTOKENS", rb"(\d+) (\d+) " + d)
+    product = records(b"ROWPRODUCT", rb"(\d+) (\d+) (\d+) (\d+) " + d + b" " + d)
+    bad = re.findall(rb"^ROWSLABDIFF ([^\n]+)$", data, re.M)
+    print("slab pieces", tap, turn, rows, bad[:16], flush=True)
+    check(
+        len(rows) == 2 and len(bad) == data.count(b"ROWSLABDIFF ") and b"ROWSLABINVALID" not in data,
+        "slab sweeps",
+    )
+    first = fail = offset = 0
+    current = {}
+    for wi, (fields, n) in enumerate(zip(rows, (16384, 16381), strict=True)):
+        mode, nt, cold, ng, volume, miss = map(int, fields[:6])
+        ref, pre, post = fields[6:]
+        check(
+            (mode, nt, cold, volume) == (tap, n, int(turn == wi == 0), 19524485120)
+            and (0 < ng <= 4096 if tap == 2 else ng == 0),
+            "slab shape",
+        )
+        check(miss or ref == pre == post, "slab aggregate")
+        fail += min(miss, 16)
+        current[wi, -1, "weights"] = (ref, pre, post)
+        if tap != 2:
+            continue
+        sub = product[offset : offset + ng]
+        pos = 0
+        for l in range(40):
+            layer, size, v = tok[first]
+            check((int(layer), int(size)) == (l, n), "token bank extent")
+            current[wi, l, "bank"] = v
+            first += 1
+            count = 0
+            order = []
+            values = []
+            while pos < len(sub) and int(sub[pos][0]) == l:
+                _, start, length, experts, index, y = sub[pos]
+                start, length, experts = map(int, (start, length, experts))
+                check(
+                    start == count and 1 <= experts <= min(16, length) and length <= 8192, "group offsets"
+                )
+                order.append((start, length, experts, index))
+                values.append(y)
+                count += length
+                pos += 1
+            check(count == n * 8, ("group coverage", wi, l, count, n * 8))
+            current[wi, l, "order"] = order
+            current[wi, l, "product"] = values
+        check(pos == ng, "trailing group")
+        offset += ng
+    check(first == len(tok) and offset == len(product) and fail == len(bad), "slab totals")
+    if not expected:
+        expected.update(current)
+    check(expected.keys() == current.keys(), "missing layer")
+    changed = [k for k in expected if expected[k] != current[k]]
+    if changed:
+        for stage in ("weights", "bank", "order", "product"):
+            keys = [k for k in changed if k[-1] == stage]
+            if not keys:
+                continue
+            k = keys[0]
+            a, b = expected[k], current[k]
+            if stage in ("order", "product"):
+                mismatch = [j for j in range(min(len(a), len(b))) if a[j] != b[j]]
+                i = mismatch[0] if mismatch else min(len(a), len(b))
+                print(
+                    "group difference",
+                    k,
+                    len(keys),
+                    len(a),
+                    len(b),
+                    len(mismatch),
+                    i,
+                    a[i : i + 2],
+                    b[i : i + 2],
+                    flush=True,
+                )
+            else:
+                print("layer difference", k, len(keys), a, b, flush=True)
+    return not (bad or changed)
+
+
 def capture_error(error, key):
     # Do not print HTTP headers or any generated content.
     fields = {
@@ -190,6 +280,11 @@ def partial(policy, key, budget, reference, tap, i):
     )
     for marker in (
         b"ROWPPARENA ",
+        b"ROWSLAB ",
+        b"ROWSLABDIFF ",
+        b"ROWSLABINVALID ",
+        b"ROWTOKENS ",
+        b"ROWPRODUCT ",
         b"ROWBYTES ",
         b"ROWSWEEP ",
         b"ROWUPLOAD ",
@@ -243,6 +338,7 @@ def try_series(_, ids, overlay, *, tap):
         matches = True
         budget = 0
         reference = {}
+        groups = {}
         for i in range(RUNS):
             if i:
                 with urllib.request.urlopen(post(small), timeout=180) as resp:
@@ -294,6 +390,7 @@ def try_series(_, ids, overlay, *, tap):
                 delta = stream.read(size - budget)
                 latest = frames(delta)
             same = observe(delta, tap, reference, i)
+            slab_ok = slab_report(delta, tap, groups, i)
             budget = size
             check(len(latest) == 1, "one GDN boundary per full PP")
             diff = boundary(latest[-1])
@@ -309,7 +406,7 @@ def try_series(_, ids, overlay, *, tap):
                 current["drafts_offered"],
                 flush=True,
             )
-            if not same or diff or not match:
+            if not slab_ok or not same or diff or not match:
                 print("first change", mode, i, b" ".join(latest[-1]), fingerprint, flush=True)
                 matches = False
                 break
@@ -350,6 +447,7 @@ def try_series(_, ids, overlay, *, tap):
             len(state) == len(rows) and all(not boundary(h) for h in state[:-1]), "earlier recurrent drift"
         )
         check(data.count(b"ROWEDGE ") == len(rows) * len(structure(tap)), "observation total")
+        check(data.count(b"ROWSLAB ") == 2 * len(rows), "two slab sweeps per full prompt")
         tags = data.split(b"ROWBYTES ")
         check(len(tags) == 160 * len(rows) + 1, "dispatch totals")
         for i, r in enumerate(rows):

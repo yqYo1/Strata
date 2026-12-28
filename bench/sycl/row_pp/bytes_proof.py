@@ -12,7 +12,7 @@ import time
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
-import bytes_build as build
+import slab_build as build
 import dual_unit as unit
 import pp_link
 import pp_cold as cold
@@ -25,19 +25,14 @@ FILES = build.FILES + tuple(
 )
 
 
-REVISION = "312d8bc67ec601fd6b60e2a4b95c123b17240612"
+REVISION = "af93fbab9770244f1c1da4e0ce1c0e0a3484e388"
 PRODUCTS = {
-    "prefill.cpp": [543260, "069e7fd5ab0f8b57453acc1fc53e461339f7907448f29b279a3e458ad5e2aa08"],
-    "prefill.o": [1514720, "ba7bc08cc0fd99bdc0363d6294f562d1630c8d68829dd467a07a448d1a369e36"],
-    "qsa_prompt_attn_esimd.dp.cpp": [
-        52695,
-        "c16bf728075f6828dc1f586f9fee3a20eae78b5f6baca970801e9c7f6b531705",
-    ],
-    "qsa_prompt_attn_esimd.dp.o": [
-        958336,
-        "e26db0942028a4ff1aa92ca5bc571983601b0eee1d2d8b9fd7ef9954706726d3",
-    ],
-    "strata": [169970472, "9c63016e08de0915d6e2e25790cf54eaf6eabf7ab4a6a662f358648d3536d42a"],
+    "late_prefill.hpp": [8181, "0066bbff606892f86a8fe66b04ade55b527c5d73667ef0e31f7c6b9fc21e78d8"],
+    "prefill.cpp": [543394, "82d29847fd480c2b4232960babb1cdbc676ba3d72e0ad50e5bd574e80bfd927e"],
+    "prefill.o": [1515056, "a6526f7cab73639b412a482650cdf53c6fc950e88b78dcfc53d2ed89486f78b2"],
+    "strata": [168140864, "ac94fbba255da6fc9a18e32313b39de77869a4fef77df96932f062c37ebbff28"],
+    "sweep.cpp": [22641, "cf962c8949af563c5a2e68441d8f99e3ea31eeec48a5a65d30d548307e280af0"],
+    "sweep.o": [826880, "d19c7566f7eb1931d43691fde29ceedb8a78fa09c5634cff0c6c355291a85d42"],
 }
 
 
