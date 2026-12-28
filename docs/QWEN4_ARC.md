@@ -60978,3 +60978,111 @@ missing observation. Report raw per-request clocks and process
 counters as diagnostics. Proceed to separately pinned clean
 timing only on complete coverage. Audit failure keeps the image
 only to localize the failure and revalidate under a new plan.
+
+##### Actual handoff audit
+
+d49deea49c21a132ee58529dc6b75650bc542b82 completed with no driver errors.
+Temporary replay (113064 bytes) SHA256
+84f6d7b66c9c1821e80e3bf68f038cf775b15045edc1af20eb889b2f17a4c1eb.
+Same FP flag precedence warning. Temporary build released.
+All 52206 promotions in 15432 windows reproduced in order.
+First-request owner, carried slots, traffic and logical routes agree
+with the frozen projections. No unpublished tail. One output per
+task across all arms, matching the previous live audit including
+2075 and 2246 generated, 1170/1917 and 1224/2002 accepted.
+32769 new then 32765 reused and four new, same PP admission
+and 36054564864 B requested per initial pair of sweeps.
+
+Worker and repeat flag, hits, host entries, distinct host jobs,
+pair traversals, requested host bytes including extra passes, moves,
+requested upload bytes. SHA256 of the ten replay rows per worker
+includes the four intermediate stops on each turn.
+
+    0 0 633964 269396 211375 221669 419974936576 3355 6398085120
+    0 1 688592 214768 172274 179735 339850602496 3220 6122889216
+    1 0 671751 231609 184858 192848 364977029120 3158 6033313792
+    1 1 688492 214868 172326 179802 339979235328 3220 6123151360
+    2 0 671751 231609 184858 192848 364977029120 3158 6033313792
+    2 1 689512 213848 171598 179026 338515374080 3048 5791924224
+    3 0 633964 269396 211375 221669 419974936576 3355 6398085120
+    3 1 689550 213810 171594 179015 338494302208 3048 5791924224
+    4 0 728058 239942 195992 203207 385314269184 3465 6601463808
+    4 1 782596 185404 153635 158995 300898469888 3105 5903783936
+    5 0 765520 202480 166762 172615 326979889152 3375 6439233536
+    5 1 782366 185634 153748 159146 301183987712 3107 5907662848
+    6 0 765520 202480 166762 172615 326979889152 3375 6439233536
+    6 1 781978 186022 153815 159240 301380976640 3376 6422036480
+    7 0 728058 239942 195992 203207 385314269184 3465 6601463808
+    7 1 782115 185885 153767 159157 301224196096 3376 6422036480
+
+    0 35482f6377d5a89926a0781ce5dd24c88e363ff8665c6961546f5505a509c869
+    1 4484038978ccca3713bcdc1e6d16c91724cae84720b207c22e582ada2a63784e
+    2 9adfcd6e23188d87c16bcd7345ef325c59415a87a08f050949d1af5cc74ce9de
+    3 fa08392cd7e18926225aac49e1a2daf79f17517e75e6fa3f3e230e01cb85d6e4
+    4 9edd7f648976020ea38b7bb6457285fc66e03eb8be6e1b7c1c9af7195337d5f2
+    5 980a4192d863daf9f11e6edfd23067c8ed1510ac57178a5afa0a1d8e123aa59f
+    6 179fda2bc33238b4c66883671af08a6509298fbc49fd403c73f3d9f2e7573be3
+    7 ecbf80574bb535254f60ec48aab12c6c9a163c32d126f71ace109674a43ff87a
+
+Diagnostic clocks only. Worker, task, diagnostic, repeat flag, free MiB, PP and TG ms,
+client TTFT and wall s, PP then TG (wall, user and system us,
+voluntary and involuntary switches), engine, estimated other
+busy and total 100 Hz ticks. Refill and gap maxima in us and
+read clock maximum in ns were 4, 128, 16130.
+
+    0 s 0 0 1261 21981.2 48475.1 22.07023 70.50399 21981248 16893065 5140777 449 780621 48475150 254953980 4688606 2974 38729 28173 16434 84628
+    0 s 0 1 1261 233.6 44536.1 0.28573 44.78653 233598 376305 135364 25 2947 44536089 235086699 4497430 2212 36500 24015 9708 54889
+    1 s 1 0 1261 22144.6 45404.1 22.23222 67.59303 22144634 16977823 5117486 434 796335 45404143 240038222 4373941 2436 35116 26655 14074 81301
+    1 s 1 1 1261 240.9 44548.5 0.29835 44.80749 240918 369194 124557 26 2951 44548454 235127095 4510528 2387 35544 24018 9568 54825
+    2 s 3 0 1261 21763.9 44398.3 21.85291 66.2072 21763938 16672074 4982098 387 808895 44398342 235451235 4117800 2459 34454 26126 13461 79526
+    2 s 3 1 1261 224 43306.2 0.27727 43.54728 224032 365488 125650 26 2945 43306201 231089020 4190162 2227 34257 23581 8971 53142
+    3 s 2 0 1261 21619.1 46802.3 21.70248 68.46401 21619075 16444373 5150890 425 811128 46802338 248282846 4376958 2825 38322 27429 14032 82212
+    3 s 2 1 1261 224.3 42713.4 0.27808 42.95553 224312 340233 121022 26 2941 42713369 228342849 4139488 2209 34319 23299 8716 52514
+    4 j 2 0 1261 21374.5 49052.9 21.47015 70.47489 21374451 16215589 5107631 417 813826 49052867 258205506 4613808 3027 41522 28418 14393 83848
+    4 j 2 1 1261 363.8 44953.7 0.43386 45.33415 363796 474642 216025 25 2966 44953688 241564370 4338511 2379 36210 24663 8566 54732
+    5 j 3 0 1261 21329.8 46222.7 21.42478 67.59929 21329769 16433735 4964533 411 799528 46222715 245876908 4426745 2427 36873 27174 13267 80542
+    5 j 3 1 1261 323.4 44563.2 0.37798 44.90626 323349 341408 214124 24 2956 44563189 239930745 4377695 2300 36524 24492 8875 54223
+    6 j 1 0 1261 21375.8 47426.9 21.46371 68.84864 21375797 16247596 5191962 453 813411 47426935 250825200 4762162 2683 37724 27708 13827 82026
+    6 j 1 1 1261 227.7 46822.1 0.28334 47.06673 227702 342210 125557 27 2954 46822135 248187420 4835547 2682 37706 25355 9171 56830
+    7 j 0 0 1261 21800.8 48533.2 21.887 70.37782 21800820 16709994 5134817 382 806625 48533182 258959285 4602180 2957 39645 28545 14054 83772
+    7 j 0 1 1261 384.2 45559.6 0.44603 45.96171 384213 528918 218505 25 2966 45559575 241597669 4739534 2431 38340 24712 9315 55436
+
+##### Timing the two TG controls independently
+
+Use this new revision with the same 0f674e59b2 worker and
+d49deea49c controller. STRATA_TG_STAGE=time, 15300 s alarm and
+15420 s outer limit. Same private client environment, manifest,
+model, input, service, host controls, output and driver gates as
+the audit. No proposal, per-layer or timing observers. Require
+identical output, counts and digests with the audit, same initial
+sweeps, cache hits and budgets per request. Keep individual client
+TTFT and wall, PP and TG, process CPU and contention observations.
+Keep every valid observation, including contention. Stop on any
+integrity, delivery or driver failure.
+
+Traverse 0,1,3,2, each with summary then Japanese, then reverse
+the entire list. Each task starts a fresh server and follows its
+cold request with one identical repeat. Compare 1/0 and 3/2
+on the first request, 2/0 and 3/1 on the repeat and 3/0 on both.
+The cold 2/0 and 3/1 sides are duplicate inactive controls.
+Measure the effect of earlier promotions on repeats at fixed
+retention (1/0, 3/2). No selection by task or request parameter.
+Do not credit the retention change with an initial gain.
+
+Use the same first screen as before for cold candidates 1 and 3.
+Require lower cold TG time vs 0 in both directions for both tasks
+and no increase in pooled repeat TG time per task. A retention
+benefit also needs a pooled repeat saving in both tasks when
+added to the same cold control. Resolve the two cold options
+by preferring 1 if adding retention has no demonstrated benefit.
+Keep repeat-only 2 separate. A repeated PP, TTFT or user wall
+loss requires a separation check. A sign change between orders
+or a repeated loss on an inactive control is an uncertainty.
+In either case collect the same full comparison once more in a
+separate committed confirmation, with no discarded samples.
+On four observations require a pooled saving and at least
+three cold wins per task, and keep the same pooled repeat and
+incremental retention requirements. Preserve any initial miss.
+The result licenses only a new test of the winning TG mechanism,
+not adoption. Short and unrelated continuations, cache and
+context safety and the single three-task session remain open.
