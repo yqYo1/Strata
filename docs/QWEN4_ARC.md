@@ -60413,3 +60413,26 @@ adoption. The third coding workload, short turns, cache handoff
 and physical extent remain mandatory before use. No changes to
 the service defaults. Consumer of the new image is these checks
 and immediate confirmation for an eligible policy.
+
+##### Live TG replay manifest
+
+The generator build at `e4d7baa8ac33fc8ade951fc5f5c06c79ce505e1d`
+returned zero. The three files in `/tmp/strata-tg-ramp-gen-nvt18hwt`
+are for this comparison only. Sizes in bytes and SHA256 follow.
+
+    generate.cpp 1032189 98c5b1a3295d972a05a9f50946df3f64a6c644cdd23f7bc221f4f787b883649b
+    generate.o 2413776 a8f74bf991d162e881aa142a84406c8ab23a485237de34e39a49158414d079a2
+    strata 167962640 6a5ea9a5c1fa320cbf4c4a68a00bf69ef2ee2a19b15333dfde2ba51b8af7ff30
+
+Use `bench/sycl/row_tg/ramp_live.py` at the committed controller
+revision with STRATA_TG_LIVE set to that build root. Run
+STRATA_TG_STAGE=audit first under an 8000 s alarm and 8120 s
+outer limit. Use time only upon success with a 15300 s alarm and
+15420 s outer limit. Retain the 1M capacity service environment
+and preflight from the preceding replay. The live replay reads
+each trial's ordered packet, reconstructs the step choices and
+checks the archived cold results at 16, 64, 128, 256 and the
+last window. The existing offline invocation still requires the
+original cap. Timing omits this packet and the diagnostic output.
+The clock and transfer estimates from the audit cannot qualify
+the change for throughput.

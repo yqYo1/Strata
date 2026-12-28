@@ -1,0 +1,325 @@
+"""Live, single-setting TG admission. Keep transfer diagnostics out of timing."""
+
+from array import array
+import fcntl
+import hashlib
+import os
+from pathlib import Path
+import re
+import signal
+import subprocess
+import sys
+import tempfile
+import time
+
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+import ramp_build as build
+import ramp
+import demand
+from dual_suite import row_long, public, load_counters, pressure, verify_clients
+from run import LOCK, ROOT, check, git, digest, command, env, IC
+
+REVISION = "e4d7baa8ac33fc8ade951fc5f5c06c79ce505e1d"
+PRODUCTS = {
+    "generate.cpp": [1032189, "98c5b1a3295d972a05a9f50946df3f64a6c644cdd23f7bc221f4f787b883649b"],
+    "generate.o": [2413776, "a8f74bf991d162e881aa142a84406c8ab23a485237de34e39a49158414d079a2"],
+    "strata": [167962640, "6a5ea9a5c1fa320cbf4c4a68a00bf69ef2ee2a19b15333dfde2ba51b8af7ff30"],
+}
+ORDER = (0, 20, 22, 42, 40)
+TASKS = ("summary", "ja")
+
+
+def work():
+    return Path(os.environ["STRATA_TG_LIVE"]).resolve(strict=True)
+
+
+def validate():
+    build.identity(work(), REVISION, PRODUCTS)
+    verify_clients()
+    check(
+        ramp.SOURCE.read_bytes() == git(ROOT, "show", sys.argv[1] + ":bench/sycl/row_tg/ramp.cpp"),
+        "replay code",
+    )
+
+
+def recorded():
+    git(ROOT, "merge-base", "--is-ancestor", REVISION, sys.argv[1])
+    body = (
+        git(ROOT, "show", REVISION + ":docs/QWEN4_ARC.md")
+        .split(b"##### Live control replay and the promotion tradeoff\n")[1]
+        .split(b"##### Test the margin on the unchanged public TG path\n")[0]
+    )
+    evidence = {}
+    for line in body.splitlines():
+        if not line.startswith((b"    s 0", b"    j 0")):
+            continue
+        task, code, *values = line.split()
+        mode = int(code)
+        if mode not in ORDER:
+            continue
+        key = task.decode(), mode
+        if len(values) == 5:
+            n, *counts = map(int, values)
+        else:
+            check(len(values) == 11 and (mode == 0 or values[-1] == b"1"), "shadow eligibility")
+            n = 906 if task == b"s" else 1023
+            counts = list(map(int, values[:9]))
+        check((*key, n) not in evidence, "duplicate shadow record")
+        evidence[key + (n,)] = counts
+    check(len(evidence) == 50, "reference coverage")
+    return evidence, dict(re.findall(rb"^    seed (\w+) (\w+)$", body, re.M))
+
+
+class Policy:
+    def __init__(self, mode, host):
+        self.mode = mode
+        self.host = host
+
+    def verify(self):
+        validate()
+        if self.host:
+            p, pin = self.host
+            check((p.stat().st_size, digest(p)) == pin, "host replay program")
+
+    def configure(self, args, child):
+        self.verify()
+        check(
+            args[0] == build.pp_link.CAPACITY / "strata"
+            and self.mode in ORDER
+            and not set(args).intersection(("--adapt-every", "--adapt-swaps", "--adapt-decay"))
+            and args[args.index("--pcie-frac") + 1] == "0"
+            and args[args.index("--adapt-async") + 1] == "0"
+            and not set(child).intersection(
+                (
+                    "STRATA_TG_RAMP",
+                    "STRATA_ROW_GROUPED_SLOTS",
+                    "STRATA_ROW_POLICY",
+                    "STRATA_ROW_KEEP_FIRST",
+                    "STRATA_DECODE_TIMING",
+                    "STRATA_QWEN4_DECODE_ROUTES",
+                    "STRATA_ROW_CHECK_POLICY",
+                    "UR_ENABLE_LAYERS",
+                )
+            )
+            and child["STRATA_ROW_POOL"] == "4"
+            and child["STRATA_QWEN4_LM_MAX_W"] == "16384"
+            and child["STRATA_QWEN4_PREFILL_QSA"] == "5"
+            and child["STRATA_ROW_PP_BCS"] == "2",
+            "TG-only configuration",
+        )
+        args[0] = work() / "strata"
+        child["STRATA_TG_RAMP"] = str(self.mode)
+        if self.host:
+            demand.Bound.configure(self, args, child)
+
+    def confirm(self, task, packet, book):
+        self.verify()
+        evidence, known_seeds = book
+        seed, raw, counts, volume = packet
+        check(hashlib.sha256(seed).hexdigest().encode() == known_seeds[task.encode()], "PP seed")
+        program, _ = self.host
+        p = subprocess.run(
+            [program, "live"],
+            cwd=program.parent,
+            env=env(),
+            input=array("i", [self.mode]).tobytes() + seed + raw,
+            capture_output=True,
+            timeout=60,
+        )
+        self.verify()
+        check(
+            p.returncode == 0 and not p.stderr and len(p.stdout) < 4096,
+            ("live policy mismatch", p.returncode, p.stderr[-720:]),
+        )
+        stops = []
+        count, _, hits, misses, jobs, passes, moves, applied, h2d = counts
+        for line in p.stdout.splitlines():
+            tag, *cols = line.split()
+            a, b, c, w, h, m, j, y, host, planned, done, bus, waves, split, peak = map(int, cols)
+            check(
+                tag == b"replay" and a == 0 and 10 * b + c == self.mode and done == planned, "replay mode"
+            )
+            stops.append(w)
+            result = [host, bus, j, waves]
+            if w == count:
+                check(
+                    (h, m, j, y, host, planned, done, bus)
+                    == (hits, misses, jobs, passes, volume, moves, applied, h2d),
+                    "live totals",
+                )
+                result = [m, j, y, host, planned, bus, waves, split, peak]
+            check(
+                result == evidence[task[0], self.mode, w], ("shadow mismatch", task, self.mode, w, result)
+            )
+        check(stops == [16, 64, 128, 256, count], "stop coverage")
+        print("confirmed", task, self.mode, *counts, volume, flush=True)
+
+
+def service(data, rows, task, mode):
+    clocks = re.findall(rb"^ROWPROCESS .+$", data, re.M)
+    sections = [
+        re.findall(pattern, data, re.M)
+        for pattern in (rb"^ROWLIMIT .+$", rb"^ROWGEN .+$", rb"^strata serve: prompt .+$")
+    ]
+    check(all(len(g) == len(rows) for g in sections) and len(clocks) == 5 * len(rows), "accounting")
+    for i, r in enumerate(rows):
+        frames = [*(g[i] for g in sections), *clocks[5 * i : 5 * i + 5]]
+        row_long.reconcile(b"\n".join(frames) + b"\n", r, check, reserve=0)
+        check(
+            r["reused"] == (32765 if i else 0)
+            and r["prompt_read"] + r["reused"] == 32769
+            and r["engine_generated"] - r["output_tokens"] in (0, 1)
+            and r["drafts_offered"] >= r["drafts_accepted"] > 0,
+            "cache or counters",
+        )
+        print(
+            "rates",
+            task,
+            mode,
+            i,
+            r["prompt_read"],
+            r["reused"],
+            r["prompt_ms"],
+            r["engine_generated"],
+            r["decode_ms"],
+            r["drafts_accepted"],
+            r["drafts_offered"],
+            flush=True,
+        )
+
+
+def trial(_, ids, overlay, *, mode, task, host, book, seen):
+    check(overlay == public.live.packed.ORIGINAL, "row-v1")
+    policy = Policy(mode, host)
+
+    def request(proc, key, pid, model):
+        rows = []
+        for turn in range(1) if host else range(2):
+            time.sleep(2.2)
+            begin = load_counters(pid)
+            r = row_long.measure(
+                public.api,
+                public.http.route,
+                check,
+                proc,
+                key,
+                pid,
+                model,
+                task,
+                qk=True,
+                fingerprints=seen,
+                model_id=(task, turn),
+                prior=[x["id"] for x in rows],
+            )
+            pressure(begin, load_counters(pid))
+            rows.append(r)
+        return rows
+
+    def review(data, profile, rows):
+        check(
+            not re.search(
+                rb"device lost|ZE_RESULT_ERROR|checksum mismatch|checkpoint .* skipped|"
+                rb"stall report|watchdog abort|^FATAL |^ERR ",
+                data,
+                re.I | re.M,
+            )
+            and re.findall(rb"^ROWRAMPSTART (\d+)$", data, re.M) == [str(mode).encode()],
+            "service status",
+        )
+        plans, sweeps = public.prefill(data, profile, 16384)
+        check(
+            len(plans) == len(rows)
+            and plans[0][:4] == (1, 32765, 16384, 2048)
+            and (host or plans[1] == (0,) * 7)
+            and [n for _, n, _, _ in sweeps] == [16384, 16381],
+            "unchanged PP",
+        )
+        service(data, rows, task, mode)
+        if not host:
+            check(
+                not re.search(rb"^(?:Q4 routes |ROWRAMP |ROWRECENT |strata decode timing:)", data, re.M),
+                "observer in timing",
+            )
+            return None
+        numbers = public.live.numbers
+        grouped = numbers(data, rb"^ROWRAMP (\d+) (\d+)$")
+        sizes = list(map(int, re.findall(rb"^Q4 swaps (\d+)$", data, re.M)))
+        check(
+            grouped == ([(mode, n) for n in sizes] if mode else []) and max(sizes) == (48 if mode else 16),
+            "swap path",
+        )
+        logical = hashlib.sha256()
+        for layer, t, ids in re.findall(rb"^Q4 routes (\d+) (\d+)((?: [0-9a-f]{4})+)$", data, re.M):
+            logical.update(bytes((int(layer), int(t))))
+            logical.update(bytes(int(c, 16) & 255 for c in ids.split()))
+        sig = logical.hexdigest()
+        check(seen.setdefault(("logical", task), sig) == sig, "route ID drift")
+        packet, counts, volume = demand.pack(data, profile, rows[0], extended=bool(mode))
+        check(mode or hashlib.sha256(packet).hexdigest() == ramp.REFERENCE[task], "control packet")
+        print("logical", task, mode, sig, flush=True)
+        return ramp.prefix(data), packet, counts, volume
+
+    packet = public.drive(build.pp_link.CAPACITY, overlay, 16384, request, review, instrument=policy)
+    if host:
+        policy.confirm(task, packet, book)
+
+
+def main(stage):
+    validate()
+    print("policy check", stage, sys.argv[1], work(), flush=True)
+    if stage == "verify":
+        return
+    check(stage in ("audit", "time"), "stage")
+    book = recorded()
+    with tempfile.TemporaryDirectory(prefix="strata-tg-live-") as tmp:
+        host = None
+        seq = [(t, m) for m in ORDER for t in TASKS]
+        seq += list(reversed(seq))
+        if stage == "audit":
+            program = Path(tmp) / "component"
+            args = [
+                IC + "/bin/icpx",
+                "-O3",
+                "-std=c++20",
+                "-march=znver3",
+                "-fp-model=precise",
+                "-ffp-contract=off",
+            ]
+            print(command(args + [ramp.SOURCE, "-o", program], tmp, env(), 120))
+            host = program, (program.stat().st_size, digest(program))
+            print("host replay", host[1], flush=True)
+            seq = [(TASKS[0], m) for m in ORDER] + [(TASKS[1], m) for m in reversed(ORDER)]
+
+        def compare(run):
+            seen = {}
+            for task, mode in seq:
+                print("policy", task, mode, flush=True)
+                run(
+                    public.live.packed.ORIGINAL,
+                    test=trial,
+                    task=task,
+                    mode=mode,
+                    host=host,
+                    book=book,
+                    seen=seen,
+                )
+
+        public.live.main(compare)
+        Policy(0, host).verify()
+    print("policies complete", stage, len(seq), flush=True)
+
+
+if __name__ == "__main__":
+
+    def expired(*_):
+        raise TimeoutError("live admission")
+
+    os.umask(0o077)
+    with LOCK.open("r") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        signal.signal(signal.SIGALRM, expired)
+        stage = os.environ["STRATA_TG_STAGE"]
+        signal.alarm({"verify": 540, "audit": 8000, "time": 15300}[stage])
+        main(stage)
+        signal.alarm(0)

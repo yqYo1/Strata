@@ -5,6 +5,7 @@
 #include <bitset>
 #include <cstdint>
 #include <cstdio>
+#include <cstring>
 #include <stdexcept>
 #include <utility>
 #include <vector>
@@ -36,7 +37,7 @@ int number(int low, int high) {
 }
 int bytes(int key) { return key < 5 * experts ? 1677312 : 1939456; }
 
-Trace receive() {
+Trace receive(bool extended) {
     Trace d;
     for (int i = 0; i < keys; ++i)
         d.prior[i] = float(number(0, 3));
@@ -61,7 +62,7 @@ Trace receive() {
         s.route.resize(layers * 8 * s.width);
         for (auto &entry : s.route)
             entry = number(0, 511);
-        s.changes.resize(number(0, s.limit));
+        s.changes.resize(number(0, extended && s.limit ? 48 : s.limit));
         for (auto &[up, down] : s.changes) {
             up = number(0, keys - 1);
             down = number(0, keys - 1);
@@ -124,10 +125,10 @@ bool allow(float hot, float cold, int half_steps) {
     return !half_steps || 4.f * g * g >= float(half_steps * half_steps) * (hot + cold);
 }
 
-void simulate(const Trace &d, int weight, int extra, int floor) {
+void simulate(const Trace &d, int weight, int extra, int floor, bool live = false) {
     auto owner = d.resident;
     auto history = d.prior;
-    const bool control = !weight && !extra && !floor;
+    const bool control = live || (!weight && !extra && !floor);
     int w = 0;
     Observation o;
     for (const Step &s : d.steps) {
@@ -194,8 +195,17 @@ void simulate(const Trace &d, int weight, int extra, int floor) {
 }
 } // namespace
 
-int main() try {
-    const Trace d = receive();
+int main(int argc, char **argv) try {
+    // With a two-digit experiment code on stdin the packet contains the
+    // live decisions for that policy. Negative one is the shadow collection.
+    require(argc == 1 || (argc == 2 && !std::strcmp(argv[1], "live")), "launch");
+    const int arm = argc == 1 ? -1 : number(0, 42);
+    require(arm == -1 || arm == 0 || arm == 20 || arm == 22 || arm == 40 || arm == 42, "arm");
+    const Trace d = receive(arm > 0);
+    if (arm >= 0) {
+        simulate(d, 0, arm / 10, arm % 10, true);
+        return 0;
+    }
     for (int weight : {0, 1})
         for (int extra : {0, 2, 3, 4})
             for (int floor : {0, 1, 2})

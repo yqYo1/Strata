@@ -34,7 +34,7 @@ def verify(work):
     git(ROOT, "merge-base", "--is-ancestor", BASE, sys.argv[1])
 
 
-def pack(data, profile, row):
+def pack(data, profile, row, *, extended=False):
     def nums(pattern):
         return public.live.numbers(data, pattern)
 
@@ -123,7 +123,7 @@ def pack(data, profile, row):
         values.extend([offers + 1, hits, limit])
         route(offers + 1, True)
         swaps = next(lengths) if limit else 0
-        check(0 <= swaps <= limit, "actual cap")
+        check(0 <= swaps <= (48 if extended and limit else limit), "actual cap")
         values.append(swaps)
         touched = set()
         for _ in range(swaps):
