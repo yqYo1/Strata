@@ -61380,3 +61380,55 @@ Keep that hold. Prefer live GPU comparison and a retained result
 with a preallocated host witness for any further discrepancy.
 No device failure. Temporary bdb_t5g1 removed after manifest
 checks. Retire the isolated fixture at its original revision.
+
+#### PP V fetch granularity on contiguous four-row groups
+
+The value orientation component fbf5ca4b58 still costs about
+10.9 ms causal and 23.2 ms full per 2048-query layer. The latter
+requests approximately 2.25 GiB of raw K and V and scales when
+counting repetition across queries and both KV heads. This is
+a logical request volume, not a physical bandwidth measurement.
+The V half on complete runs loads the same four-row segment in
+four adjacent eight-byte pieces, with a separate conversion to
+DPAS order. Test coalescing the four loads independently of a
+hardware transpose. No change to K, probability packing,
+arithmetic, DPAS shapes, selection, the fallback for scattered
+rows, graph admission, persistent state or TG. No score layout
+experiment. These standalone controls cannot clear the open
+paired-worker or generation discrepancies.
+
+Build from this fork's fbf5ca4b58 PP component and the installed
+ESIMD interfaces. Keep variant 5 (arm 0). Variant 13 (1) replaces
+four 32-byte V loads with one 128-byte load in two adjacent
+16-column blocks of height four, restoring strip order through
+register selects. Variant 21 (2) requests the same two blocks
+with hardware transform, separating even and odd nibbles into
+alternate DPAS words. Compare 1/0 for fetch grouping, 2/1 for
+transformation and 2/0 for the combined path. Eight messages
+instead of 32 per 32-cell contiguous group at source level,
+not a claim about executed instructions. Same 1024 logical V
+bytes, up to 16 more simultaneously live data GRFs. t from 0
+through 3 selects bytes 32t through 32t+31 per 128-byte row.
+The fast branch requires eight contiguous quads. All complete
+32-cell groups in both primary fixtures have this property,
+including the repeated sparse selection across shuffled pages.
+Partial groups use the previous tests and fallback. Nothing
+changes the barrier sequence or arena.
+
+Run value_compare.py at the exact published revision on the
+pinned G25 recipe with the prior timeout, memory and log limits.
+One UR-traced and validated process first. Require both independent
+checks on all three variants with finite interiors, unchanged
+guards and bit identity against arm 0 on the nonuniform fixtures
+including a 37-query stress case. Any discrepancy, driver error
+or lost coverage stops the comparison. Then four fresh processes
+a,b,b,a. Causal 1..2048 then sparse 2048..2051 in a, reverse in b.
+Warm 0,1,2 once. Timed triples in six permutations 012 120 201
+102 021 210, exchange 0 and 2 in b. Require at least 10 ms and
+1000 times the maximum timing probe per triple. Keep original
+process CPU and wall times, include queue drain, check all final
+words after each sample. For each pair require at least three
+faster process medians and median ratio below one separately on
+both shapes. Treat any split as pending shape isolation. No
+model trial or default selection based on this auxiliary alone.
+Remove the temporary products after their final identity check.

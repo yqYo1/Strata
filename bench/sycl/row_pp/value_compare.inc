@@ -69,7 +69,7 @@ static void compare(sycl::queue &q, int mode, int turn) {
     pools.page_table = dt.ptr;
     auto run = [&](int arm) {
         need(qsa_prompt_attn_esimd(dq.ptr, pools, di.ptr, ds.ptr, cap, shape, result.ptr + guard, batch, &q,
-                                   arm ? 5 : 1),
+                                   5 + 8 * arm),
              "paired PV dispatch");
     };
     auto sample = [&](int arm, int repeat, int index) {
@@ -93,7 +93,7 @@ static void compare(sycl::queue &q, int mode, int turn) {
             }
         }
         need(nonzero > words / 2, "degenerate");
-        if (index == -2)
+        if (index == -3)
             ref = out;
         else if (std::memcmp(out.data(), ref.data(), out.size() * sizeof(float)) != 0) {
             size_t first = out.size(), count = 0;
@@ -113,13 +113,13 @@ static void compare(sycl::queue &q, int mode, int turn) {
                     (long long)ns, (unsigned long long)(c1 - c0));
         std::fflush(stdout);
     };
-    sample(0, 1, -2);
-    sample(1, 1, -1);
+    for (int arm = 0; arm < 3; ++arm)
+        sample(arm, 1, arm - 3);
     if (turn < 0)
         return;
-    constexpr int order[] = {0, 1, 1, 0, 1, 0, 0, 1};
-    for (int i = 0; i < 8; ++i)
-        sample(order[i] ^ turn, 3, i);
+    constexpr int order[] = {0, 1, 2, 1, 2, 0, 2, 0, 1, 1, 0, 2, 0, 2, 1, 2, 1, 0};
+    for (int i = 0; i < 18; ++i)
+        sample(turn ? 2 - order[i] : order[i], 3, i);
 }
 } // namespace row_pp::value_check
 
@@ -130,7 +130,7 @@ int main(int argc, char **argv) try {
     const int turn = name == "check" ? -1 : name == "a" ? 0 : name == "b" ? 1 : 2;
     need(turn < 2, "choice");
     if (turn < 0)
-        for (unsigned mode : {1u, 5u}) {
+        for (unsigned mode : {5u, 13u, 21u}) {
             test(false, mode);
             test(true, mode);
         }

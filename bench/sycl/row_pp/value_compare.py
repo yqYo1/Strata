@@ -1,4 +1,4 @@
-"""Bit check and clean PP comparison for the LV2 V packing orientation."""
+"""Bit check and clean PP comparison for the V line fetches, including VNNI loads."""
 
 import fcntl
 from pathlib import Path
@@ -13,12 +13,13 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import paired_check
 import value_unit
+import value_fetch
 from dual_unit import BUILD, LOCK, ROOT, check, command, digest, env, validate
 
 APPEND = HERE / "value_compare.inc"
 FILES = paired_check.FILES + tuple(
     str(Path(p).resolve().relative_to(ROOT))
-    for p in (paired_check.__file__, __file__, value_unit.__file__, APPEND)
+    for p in (paired_check.__file__, __file__, value_unit.__file__, value_fetch.__file__, APPEND)
 )
 
 
@@ -93,21 +94,24 @@ def checked_process(tmp, exe, name):
         check(
             trace.count("urEnqueueKernelLaunch") >= 10
             and "urEnqueueUSMMemcpy" in trace
-            and re.findall(r"^legacy paired 32768 guards 64 varying (\d)", report, re.M) == list("0101")
-            and [t[:4] for t in records] == [(mode, i - 2, i, 1) for mode in (2, 0, 1) for i in (0, 1)],
+            and re.findall(r"^legacy paired 32768 guards 64 varying (\d)", report, re.M) == list("010101")
+            and [t[:4] for t in records] == [(mode, i - 3, i, 1) for mode in (2, 0, 1) for i in range(3)],
             "checked dispatch",
         )
         return {}
     (cost,) = re.findall(r"^PV overhead (\d+)$", report, re.M)
     arm = int(name == "b")
-    ids = [-2, -1, *range(8)]
+    ids = [-3, -2, -1, *range(18)]
+    launches = "012120201102021210"
+    if arm:
+        launches = launches.translate(str.maketrans("012", "210"))
     check(
         "urEnqueueKernelLaunch" not in trace
         and [t[:4] for t in records]
         == [
             (shape, i, j, 1 if i < 0 else 3)
             for shape in (arm, 1 - arm)
-            for i, j in zip(ids, [0, 1] + [arm ^ int(a) for a in "01101001"], strict=True)
+            for i, j in zip(ids, [0, 1, 2] + list(map(int, launches)), strict=True)
         ],
         "timing dispatch",
     )
@@ -125,7 +129,7 @@ def checked_process(tmp, exe, name):
             ),
             "timer",
         )
-        by_arm = [[t[6] for t in data if t[2] == j] for j in (0, 1)]
+        by_arm = [[t[6] for t in data if t[2] == j] for j in range(3)]
         measured[shape] = [statistics.median(s) / 3e6 for s in by_arm]
     return measured
 
@@ -135,11 +139,11 @@ def compare():
     proof = paired_check.inputs()
     flags, link, original = proof
     dev = env()
-    with tempfile.TemporaryDirectory(prefix="strata-row-value-") as tmp:
+    with tempfile.TemporaryDirectory(prefix="strata-row-value-fetch-") as tmp:
         root = Path(tmp)
         qsa = root / value_unit.PRODUCT_UNIT.name
         src = root / "compare.cpp"
-        qsa.write_text(value_unit.render())
+        qsa.write_text(value_fetch.render())
         src.write_text(fixture())
         inputs = (qsa, src)
         kernel, obj = objects = tuple(f.with_suffix(".o") for f in inputs)
@@ -150,7 +154,7 @@ def compare():
             check(
                 paired_check.inputs() == proof
                 and digest(paired_check.QSA) == original
-                and qsa.read_text() == value_unit.render()
+                and qsa.read_text() == value_fetch.render()
                 and src.read_text() == fixture(),
                 "PP inputs",
             )
@@ -190,14 +194,17 @@ def compare():
             check(identity() == products, "PP component after")
     print("PV medians", results[1:], flush=True)
     for mode in (0, 1):
-        ratios = [r[mode][1] / r[mode][0] for r in results[1:]]
-        print(
-            "PV faster",
-            mode,
-            ratios,
-            sum(v < 1 for v in ratios) >= 3 and statistics.median(ratios) < 1,
-            flush=True,
-        )
+        for base, trial in ((0, 1), (0, 2), (1, 2)):
+            ratios = [r[mode][trial] / r[mode][base] for r in results[1:]]
+            print(
+                "PV faster",
+                mode,
+                base,
+                trial,
+                ratios,
+                sum(v < 1 for v in ratios) >= 3 and statistics.median(ratios) < 1,
+                flush=True,
+            )
 
 
 if __name__ == "__main__":
