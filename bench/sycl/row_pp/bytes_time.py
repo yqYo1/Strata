@@ -1,4 +1,4 @@
-"""Factor the two exact E2M1 stage views and the PP probability layout on native HTTP."""
+"""Paired native HTTP replay with V expansion as the only changed operation."""
 
 import fcntl
 import os
@@ -59,6 +59,9 @@ class Stage:
                 for k in (
                     "STRATA_DECODE_TIMING",
                     "STRATA_ROW_PP_E2M1_CHECK",
+                    "STRATA_ROW_EDGE",
+                    "STRATA_ROW_SLAB",
+                    "STRATA_STATE_HASH_GDN",
                     "STRATA_STATE_HASH",
                     "STRATA_QWEN4_DECODE_WINDOWS",
                     "STRATA_ROW_CHECK_SLOTS",
@@ -186,7 +189,8 @@ def trial(_, ids, overlay, *, mode, task, seen, blocks):
                 re.I | re.M,
             )
             and not re.search(
-                rb"^(?:Q4 routes |strata decode timing:|ROWBYTEOK |ROWBYTEDIFF |ROWVEDGE |ROWCAPTURE )",
+                rb"^(?:Q4 routes |strata decode timing:|ROWBYTEOK |ROWBYTEDIFF |ROWVEDGE |ROWCAPTURE |"
+                rb"ROWEDGE |ROWSLAB|ROWPRODUCT |ROWTOKENS |strata prefill: GDN_HASH )",
                 data,
                 re.M,
             ),
@@ -208,12 +212,9 @@ def trial(_, ids, overlay, *, mode, task, seen, blocks):
 
 def main():
     Stage(0).verify()
-    tasks = ("summary", "ja")
-    seq = [
-        (task, m) for i, m in enumerate(ORDER) for task in (tasks if i % 2 == 0 else tuple(reversed(tasks)))
-    ]
-    seq += list(reversed(seq))
-    check(len(seq) == 32 and len(set(seq)) == 16, "all paired workers")
+    # Adjacent process pairs, with each text tried in both orders twice.
+    seq = [(task, m) for task in ("summary", "ja", "ja", "summary") for m in (0, 2, 2, 0)]
+    check(len(seq) == 16 and len(set(seq)) == 4, "paired workers")
 
     def compare(run):
         seen = {}
@@ -224,7 +225,7 @@ def main():
             started = time.monotonic()
             run(public.live.packed.ORIGINAL, test=trial, task=task, mode=m, seen=seen, blocks=blocks)
             print("complete", j, task, m, time.monotonic() - started, flush=True)
-        check(len(seen) == 4 and len(blocks.witness) == 4 and blocks.count == 128, "service evidence")
+        check(len(seen) == 4 and len(blocks.witness) == 4 and blocks.count == 64, "service evidence")
 
     public.live.main(compare)
     Stage(0).verify()
@@ -234,12 +235,12 @@ def main():
 if __name__ == "__main__":
 
     def expire(*_):
-        raise TimeoutError("PP factorial")
+        raise TimeoutError("PP value pair")
 
     os.umask(0o077)
     with LOCK.open("r") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
         signal.signal(signal.SIGALRM, expire)
-        signal.alarm(24000)
+        signal.alarm(12600)
         main()
         signal.alarm(0)

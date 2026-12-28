@@ -62270,3 +62270,44 @@ for that failure. A failure limited to 2 motivates synchronous
 native copies as a separate control. Success leaves the
 intermittent fault open. Diagnostic only, no throughput decision.
 Keep this worker through the transfer checks.
+
+At `4e7a31693f`, December 28 14:51 UTC, processes 0 2 2 0
+passed all 12 requests each. Each process had 2018 slots,
+1261 MiB free at admission, 23 plans, 12 loans, 24 sweeps,
+433034182656 requested bytes and 393180 attention rows.
+Both copies passed their distinct upload counters. Every
+full request read 32769, matched all 13440 marks, route
+aa6bd4abf704, GDN cf63797ae6dc and both fixed hashes, 2075
+tokens including 60 reasoning and 1170/1917 accepted.
+No fault. These observations distinguish neither transfer
+policy as a cause. They leave the unobserved path open.
+Do not pursue more transfer variants on this negative result.
+
+#### Paired V-only service reproduction
+
+Measure the largest individual conversion saving in the
+d01536e94e component on ac94fbba255d with all extra probes
+off. The point is to check whether even that gain survives
+the serial layer sweep and ordinary HTTP service. Compare
+mask 0 to V only (2) at fixed K, probability layout and
+BCS 2. No change to the generator or KV. Keep every
+correctness hold. Treat timings as diagnostic until the
+intermittent differences have been resolved.
+
+Use bytes_time.py, same pinned environment, 12600 s alarm,
+12720 s outer. Independent groups summary, Japanese,
+Japanese, summary. Within each 0 2 2 0, fresh process per
+entry. One cold and one immediately repeated request per
+worker as in de21b2954f. Retain that screen's observer,
+admission, traffic, cache, content, full length, draft,
+time, pressure, dispatch and device checks. Explicitly
+reject layer, GDN and slab observers. Stop at first failure,
+including a changed output in the control. No replacements.
+Four adjacent pairs per task on completion. Report each
+process, pool tokens over time separately for task, mask
+and cold versus cached request, and require faster cold PP
+in both order means on both tasks for follow-up. Keep TTFT,
+warm costs, process CPU and TG independent. Neither a partial
+series nor a successful one permits adoption. Retire this
+probe worker after the service checks or a bounded
+localization if needed.
