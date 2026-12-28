@@ -61910,3 +61910,92 @@ failed result. No pooling with previous partial samples. Hold
 automatic adoption pending reproduction checks. A second output
 stop ends the clean series and requires a new state diagnostic,
 not another timing repeat.
+
+##### Second HTTP stop and state comparison
+
+Revision c1771921d5b2e1fe95054adeddb8e3df303f209b stopped at
+process 25 of 32. No speed advancement. First 24 processes
+(48 responses) matched. Full layer-major PP read 32765 plus
+the four-token suffix, repeats read four with 32765 reused.
+Cold and repeat S had 2075 generated and 1170/1917 accepted,
+J 2246 and 1224/2002. Each started with 2018 slots, 1261 MiB
+free. All used the same 1M admission, independent limits and
+automatic cache and exchange. No observed kernel fault.
+These are diagnostic partials. Do not combine with de21b2954f
+or use the arm order as a server policy.
+
+```text
+process text mask freeMiB  [PPms TGms TTFTms wallms cpuPms cpuDms otherCores clockCostNs] x cold,repeat
+1 s 0 1261 19750.6 41150.6 19842.3 60947.5 19766.4 243347.2 2.21 26931 228.6 38108.4 282.8 38354.7 475.1 225269.9 2.12 13455
+2 j 0 1261 19790.4 42878.5 19875.5 62713.8 19865.9 253800.3 2.10 14175 246.9 39763.2 301.7 40027.5 471.1 235124.0 2.00 12723
+3 j 1 1261 19990.7 43103.1 20083.1 63141.3 20056.8 254733.5 2.17 14617 223.3 39838.7 277.9 40079.1 450.6 236021.2 2.02 14669
+4 s 1 1261 20062.5 41265.6 20153.8 61372.0 20064.3 243940.9 2.18 16240 230.9 37915.0 284.4 38164.0 514.7 224471.7 2.01 13655
+5 s 3 1261 18775.1 41199.5 18863.4 60017.8 18811.5 243271.9 2.18 15809 223.1 38178.3 278.2 38419.7 479.0 225934.8 2.08 14617
+6 j 3 1261 18850.2 42990.7 18946.9 61886.1 18896.1 254065.9 2.18 22331 222.7 39930.4 276.9 40171.7 450.1 236398.4 2.01 12625
+7 j 2 1261 19184.0 42872.8 19279.0 62105.1 19197.8 253429.5 2.13 15037 314.6 39869.6 369.5 40201.5 545.8 235977.8 2.07 17133
+8 s 2 1261 18827.7 41921.9 18921.6 60798.0 18896.2 243673.1 2.20 15500 291.2 38097.4 345.4 38407.1 541.4 225397.8 2.09 14025
+9 s 6 1261 17812.1 41436.6 17926.4 59295.4 17902.6 244070.7 2.30 16682 299.2 41029.6 360.2 41348.7 559.0 242011.0 2.38 14216
+10 j 6 1261 18433.6 44857.3 18525.7 63340.5 18463.0 264966.9 2.25 19636 253.0 41767.0 310.5 42038.1 478.7 247243.0 2.16 17914
+11 j 7 1261 18575.6 44976.9 18675.1 63599.2 18662.3 265567.1 2.37 15811 233.2 41932.0 291.9 42182.6 477.6 247573.4 2.23 12904
+12 s 7 1261 18192.4 43156.3 18288.0 61395.0 18235.5 254765.0 2.24 14008 374.2 39919.5 441.2 40313.5 763.4 236011.0 2.22 15139
+13 s 5 1261 18592.9 43439.6 18691.0 62078.0 18679.9 256187.1 2.23 14878 257.3 40773.0 315.3 41048.9 521.6 237511.1 2.23 20359
+14 j 5 1261 19057.2 45105.7 19200.4 64258.9 19005.9 266464.0 2.28 17372 242.9 41691.4 305.6 41954.2 493.7 246782.1 2.23 18794
+15 j 4 1261 19125.8 44671.4 19268.8 63891.0 19193.6 264175.2 2.19 19548 246.6 41596.9 304.8 41860.7 490.3 246121.2 2.09 13886
+16 s 4 1261 19352.2 43052.0 19443.5 62448.6 19315.8 253927.1 2.32 15710 271.5 39784.0 338.7 40073.6 662.8 235404.6 2.15 12213
+17 s 4 1261 18687.9 41919.6 18775.1 60652.6 18714.7 247797.1 2.25 14495 241.4 38759.1 297.7 39018.1 493.4 229606.2 2.16 14458
+18 j 4 1261 18801.1 44462.7 18890.1 63309.1 18939.2 262681.6 2.28 14548 248.7 41699.3 305.7 41966.6 494.6 246165.0 2.26 13886
+19 j 5 1261 18777.8 44532.3 18916.0 63400.8 18844.4 263170.3 2.18 16461 262.5 41207.1 322.6 41488.5 516.1 243900.4 2.03 13064
+20 s 5 1261 18819.1 43990.9 18906.2 62852.5 18862.2 255717.2 3.25 13708 248.0 41020.9 305.9 41287.8 494.2 237482.8 3.20 11631
+21 s 7 1261 17544.3 41054.8 17629.5 58641.0 17584.4 242379.7 2.20 16301 286.3 38811.6 340.7 39115.7 527.2 224888.1 2.28 15367
+22 j 7 1261 17414.2 42713.4 17505.5 60173.2 17482.1 252613.0 2.20 13283 303.8 39178.3 371.6 39499.4 630.7 232141.9 2.04 14859
+23 j 6 1261 17779.2 42368.1 17868.5 60192.3 17787.0 250926.1 2.08 17573 216.3 39635.1 270.1 39869.4 423.1 234842.4 2.00 13005
+24 s 6 1261 17704.2 41160.5 17801.4 58908.6 17683.3 242834.9 2.25 15779 233.6 38134.1 288.2 38385.3 510.7 225297.9 2.20 12133
+
+Complete pairs only, savings in ms, order S then J
+off>on [PP forward/reverse meanTTFT meanRepeatPP meanTG meanRepeatTG] x S,J  PP-sign
+4>5 759.3/-131.2 310.7 3.8 -1229.4 -1625.4 68.6/23.3 21.2 -5.1 -251.9 198.9 no
+6>7 -380.3/159.9 -94.8 -63.9 -807.0 216.3 -142.0/365.0 106.8 -33.8 -232.5 145.9 no
+4>6 1540.1/983.7 1245.4 -9.9 1187.3 -310.3 692.2/1021.9 882.3 13.0 954.4 947.1 yes
+5>7 400.5/1274.8 839.9 -77.6 1609.7 1531.4 481.6/1363.6 967.9 -15.8 973.8 894.1 yes
+```
+
+In the paired subset the V change at fixed transposed
+probabilities helped PP on both texts and orders with either
+K choice. Adding K did not show that consistency. TG remains
+unresolved. Worker 25 (S, cold, V alone) had the same 160
+effective calls as worker 8 and the same coverage digest
+9a23e3182f37ebacab614f670b9616cf691aba715b32f35f3b34d2fdaff9648f.
+Both windows sent 18027282432 bytes, with 1124 slots lent.
+It returned 3023 generated, 126 reasoning, 1834/2766 in
+1190 windows. First changed thought region [48,64), answer
+[16,32) in bytes. Thought and answer SHA-256 were
+84d812eae985ecc0d02a9b71874a8fb16283df3611e3b5da5ebbd0090fed82b9 and
+a121511193e09895b929003e9a2dc3f1e2c984839dc977bee51f9c978d00544f.
+Clocks as above 19835.9 55316.9 19934.3 75197.1 20035.5
+326901.1 2.26 12925. The longer generation and apparent
+rate are not a win. This is the second discrepancy, on a
+different text and mask. Neither a consistent mathematical
+difference nor the original worker's correctness follows.
+
+Use the same binary for a single cold summary per worker.
+Reinstate only the private one-shot route path from
+24d6b02868 for bytes_state.py, plus the existing GDN
+fingerprints after PP and STRATA_LAYER_HASH_FILE. Run the same
+command as the service screen with bytes_state.py instead
+of bytes_time.py, 6400 s alarm and 6520 s outer. Test 7
+with all attention comparisons, then 0 2 2 0 without them.
+Require both windows, all 160 calls, existing controls and
+every expected generated response, compare all 30 recurrent
+16-bit checks (collisions possible), actual assigned slots
+and routes, then host-visible IDs and X on CPU misses from
+the three-row PP suffix through every generation window.
+Ignore W, stale Y and unpublished X as in dc218428a2. Check
+the first pair even on a response difference for localization,
+then stop on any difference. Stop immediately on coverage,
+runtime or protocol error. Keep only compact counts, hashes,
+first divergence and conclusions. Private 8 MiB route and
+32 MiB host bounds per process, files removed with it. No
+timing claim with these observers. If inconclusive, move to
+independent repeated prompt runs using existing PP data and
+lightweight checks without per-layer TG file writes. No new
+timing confirmation until the integrity hold is investigated.
