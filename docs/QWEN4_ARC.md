@@ -60148,3 +60148,11 @@ open separately. Keep the paired observables for those checks.
 The seven comparison products of fd83d23781e2 have no further
 execution consumer. Review the exact 2069eebed1 sources and
 recipe, launch records, references and products before retirement.
+
+After aa840081e3 the controller regenerated and compared all
+three translation units against the original revision, verified
+the manifest, launch sources, ownership and the two retained sets.
+Retired only /tmp/strata-row-mirror-s1u1ezpt (seven products,
+173821752 B). The 17 dual link inputs, 1b9bb2cd25 capacity image
+and 5c9a603db8 fallback remain for the TG replay and comparison.
+The separate opt and unified-arc source holds remain open.
