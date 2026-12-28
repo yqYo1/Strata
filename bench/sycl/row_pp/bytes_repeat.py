@@ -148,7 +148,10 @@ def observe(data, tap, reference, turn):
                 ],
                 flush=True,
             )
-    return not (bad or changed)
+    return (
+        not (bad or changed)
+        and a.hexdigest() == "aa6bd4abf70419ad7dd2c24e07208c7ad238aef2ec4ebee07ff7dc8e46318b78"
+    )
 
 
 def slab_report(data, tap, expected, turn):
@@ -236,7 +239,11 @@ def slab_report(data, tap, expected, turn):
                 )
             else:
                 print("layer difference", k, len(keys), a, b, flush=True)
-    return not (bad or changed)
+    return (
+        not (bad or changed)
+        and all(x[6] == b"d2a14ecdf56ef7b1" for x in rows)
+        and (tap == 1 or [int(x[3]) for x in rows] == [787, 782])
+    )
 
 
 def capture_error(error, key):
@@ -304,7 +311,7 @@ def partial(policy, key, budget, reference, tap, i):
             print("native error", s[:400], flush=True)
 
 
-def try_series(_, ids, overlay, *, tap):
+def try_series(_, ids, overlay, *, tap, baseline):
     mode = 0
     policy = Policy(mode)
     policy.tap = tap
@@ -337,8 +344,7 @@ def try_series(_, ids, overlay, *, tap):
         rows = []
         matches = True
         budget = 0
-        reference = {}
-        groups = {}
+        reference, groups = baseline
         for i in range(RUNS):
             if i:
                 with urllib.request.urlopen(post(small), timeout=180) as resp:
@@ -478,9 +484,11 @@ def main():
     Policy(0).verify()
 
     def exercise(run):
+        # Only the controller survives the process boundary. No native KV is shared.
+        baselines = {tap: ({}, {}) for tap in set(ORDER)}
         for i, tap in enumerate(ORDER):
             print("packed diagnostic worker", i, tap, flush=True)
-            run(public.live.packed.ORIGINAL, test=try_series, tap=tap)
+            run(public.live.packed.ORIGINAL, test=try_series, tap=tap, baseline=baselines[tap])
         print("renewal complete", len(ORDER) * RUNS, flush=True)
 
     public.live.main(exercise)

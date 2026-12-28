@@ -62206,3 +62206,31 @@ The probes themselves read memory and can change overlap.
 A subsequent unobserved qualification is mandatory for any
 remedy. This private worker is only for this diagnosis and
 a direct transfer scheduling comparison if still needed.
+
+af93fbab9770244f1c1da4e0ce1c0e0a3484e388 produced a 168140864-byte
+worker ac94fbba255da6fc9a18e32313b39de77869a4fef77df96932f062c37ebbff28.
+Source and recipe in slab_build.py with six products pinned in
+bytes_proof.py at 3fcadaaee17b68d892835415e0b2e92726c6b7f3.
+Stopped on December 28 at 12:31 UTC. Mode 2 process one passed
+all twelve summaries with 787 and 782 compact groups in order.
+All original marks, 1170/1917 drafts, GDN and outputs matched.
+Process two changed on its very first request. All 640 route
+downloads agreed with the device. Host route digest 1743aa5d69b4
+instead of aa6bd4abf704, 787 and 781 groups. All pre/post weight
+digests matched the CPU (d2a14ecdf56ef7b1) in all 26 sweeps over
+19524485120 bytes each. The final three GDN signatures changed to
+dd93 9cac 75e7. Same thought, 1821 generated, 1026/1669 accepted,
+answer 07575eab5676. No observed kernel fault. There is drift
+without prior conversation reuse or observed persistent weight
+changes. No per-mark comparison between process starts in this
+run. Do not identify the first stage from the GDN summary.
+
+Repeat the same 2211 series with the controller retaining the
+first set of per-stage and per-group marks across independent
+workers of the same observation level. Hold native caches
+separate and keep all previous checks. Also require aa6bd4abf704
+(full route digest in controller), d2a14ecdf56ef7b1 and in mode
+2 the group counts 787/782 even on the first observation.
+Test repeated cold references and changed bank, permutation,
+product, order and page inputs in the parser. Same worker and
+failure rules. No throughput test.
