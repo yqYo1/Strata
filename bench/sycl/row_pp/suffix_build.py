@@ -15,16 +15,17 @@ FILES = capacity.FILES + (str(Path(__file__).resolve().relative_to(ROOT)),)
 GEN = capacity.GEN
 DECL = """        // Plan and execute the same PP segment. Do not resize the
         // verifier, the tap ring, long-input subchunks or the TG cache.
-        const int64_t prefill_segment_floor = [&]() -> int64_t {
+        const int short_prefill = [&]() -> int {
             const char* value=std::getenv("STRATA_ROW_PP_SUFFIX");
             if (!value || std::string(value)=="0") return 0;
-            if (std::string(value)!="1" || !row_engine::active() ||
+            if (value[0]<'1' || value[0]>'3' || value[1] || !row_engine::active() ||
                 o.prefill_chunk!=2048 || !pf_borrow || multi_gpu || kvg.on ||
                 o.batch!=0 || o.ep_device>=0 || o.pipeline_windows>0 ||
                 !use_df2 || !qwen4_draft)
                 throw std::logic_error("short PP unsupported configuration");
-            return int64_t{1024};
+            return value[0]-'0';
         }();
+        const int64_t prefill_segment_floor = short_prefill ? 1024 : 0;
 """
 
 # A diagnostics-only branch. A missing, short or malformed follow file used to
@@ -113,12 +114,28 @@ int main() {
         print("label guard", sys.argv[1], record, result, flush=True)
 
 
+# Both arms still have to qualify for the existing two-chunk route.
+# Only the selected segment may request the larger workspace. Its logical
+# row count, checkpoint horizon, KV state, taps and TG layout are unchanged.
+SLOT_COUNT = "            const int64_t k = cache_slots_for(*p.cache, bytes_out);"
+SINGLE = """            if (short_prefill >= 2 && tokens > 1024 && tokens <= 2048) {
+                if (W != tokens || T_c != 1024) return false;
+                const uint64_t larger = strata::prefill::Prefill::qwen4_layer_major_bytes_needed(
+                    g, *p.ses, 2048, W, p.sp->src_present());
+                if (larger < bytes_out || larger > max_bytes) return false;
+                bytes_out = larger;
+                // Mode 3 borrows the same suffix but runs the original two chunks.
+                if (short_prefill == 2) T_c = 2048;
+            }
+"""
+
+
 def render():
     unit.validate(FILES)
     base = capacity.render()
     anchor = "        auto lm_plan_for = [&](const PfPart& p, int64_t tokens,"
     check(
-        base.count(anchor) == 1
+        base.count(anchor) == base.count(SLOT_COUNT) == 1
         and base.count("tokens <= o.prefill_chunk") == 2
         and base.count("(b0 - a0) > o.prefill_chunk") == 1,
         "segment threshold",
@@ -165,6 +182,7 @@ def render():
 """
     return (
         base.replace(anchor, DECL + anchor)
+        .replace(SLOT_COUNT, SINGLE + SLOT_COUNT)
         .replace(marker, ledger + marker)
         .replace(before, '                        trace_pp_slots(p,"lend");\n' + before)
         .replace(after, '                    trace_pp_slots(p,"return");\n' + after)

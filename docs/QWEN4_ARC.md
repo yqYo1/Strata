@@ -62857,3 +62857,47 @@ Unresolved items include the intermittent active-state changes,
 the matched Japanese repeated TG slowdown, the 1M boundary
 checks for a combined worker, and the existing Niko function and
 unified runtime obligations. No promotion from these samples.
+
+#### Unbound one-chunk prefill for medium prompt additions
+
+At 00921c2a97, 17 of 84 Pi passes concentrated 380.53 s in
+1025..2048 new tokens at 69.35 tok/s and 5.79 process CPU
+seconds per wall second. The layer-major worker covered its
+two larger calls with much less host exposure. In the earlier
+600a9098f3 diagnostic, splitting the medium segment in two
+took 142 to 143 s vs 611 to 712 s on the verifier. Those
+diagnostics included forced labels and failed a repeated active
+state and score check on document 9. They do not qualify speed.
+For context, a single 17.9 GB sweep at the previously observed
+6.49 GB/s would cost 2.76 s before overlap. Measure savings
+from less fragmented matrix work separately from the price of
+lending and replacing more of the GPU expert cache.
+
+Use the existing G25 suffix_build.py procedure, pinned dual
+objects, compiler flags and 1M capacity recipe, link object mode,
+4800 s outer limit. Recompile only the generated entry TU and
+run its isolated label reader. No class, math kernel, TG, fallback
+image or user setting change. Independent local code. Four
+experimental decisions in the same executable scoped to eligible
+serial row-v1 prefill segments. 0 keeps the verifier. 1 repeats
+the two-chunk TC1024 path. 2 uses a single chunk of actual length
+with TC2048 capacity. 3 reserves the same bytes as 2 but keeps
+TC1024 and the original working layout. Preserve the existing
+eligibility checks, admission limits and real W. No segment is
+padded in the model. At 1024 or less and above 2048 the entry is
+unchanged. The cap on a large segment is always at least 8192
+under the existing public capacity policy. The exact inputs for
+the new entry TU consist of the current suffix_build.py,
+capacity_build.py, dual_unit.py and those of the pinned dual
+worker. Retain only this private comparison in addition to
+the validated fallback and shared link inputs. Check its three
+products against the original render before retirement.
+
+First replay the exact previous failure case and separate
+the allocation change. No score or parameter fitting on the
+previous 30-document data. Keep its committed evidence intact.
+Only a reproducible new path can advance to a separate, frozen
+quality comparison. Recheck checkpoint ownership and fallback,
+especially when a long segment and a shorter one use the same
+subchunk capacity. Assess actual segment time, TG and cache
+carryover independently. Do not qualify through a short run.
