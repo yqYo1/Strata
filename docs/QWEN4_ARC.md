@@ -60494,3 +60494,178 @@ The audit allows the predeclared timing check with no change
 to the worker or controller. Use a new pinned revision with this
 result. Keep the original mask order, per-process repeats, time
 limits and phase checks. No selection by workload.
+
+##### Two-turn TG service comparison
+
+4c8d4bf928a3a75aec03ea01b1fe8f9d75f657b6 exited 0. Same image, configuration,
+output digests, drafts and delivery counts as the live audit on every
+turn. No device error. Each new worker read 32769 then reused 32765
+and read four. No layer sweeps on the repeat. The same two sweeps and
+36054564864 requested upload bytes on every initial call. All 2018
+slots were admitted. No per-route observers or host replay. The client
+clock spans output streaming. The measurements include the fixed
+process counters and realistic desktop contention. System estimates
+cannot prove which application, if any, delayed a given thread.
+
+Process, task, policy, turn (0 cold), free MiB, service PP and TG ms,
+client TTFT and wall s, process PP and TG groups (wall, user, system us,
+voluntary and involuntary switches), engine ticks, other busy estimate
+and total ticks at 100 Hz. Max refill wall and CPU us, gap wall us and
+read cost ns were 12, 5019, 137, 30919.
+
+    0 s 0 0 1261 19596.9 40882 19.70108 60.52364 19596931 15326257 4314562 433 803640 40881995 239852649 1730166 1840 26402 26126 12224 72430
+    0 s 0 1 1261 226.1 37624.2 0.28243 37.86845 226107 353747 111326 26 2963 37624224 221072630 1828407 1368 25084 22338 7539 46297
+    1 j 0 0 1261 19477.7 42333.5 19.59058 61.85697 19477655 15368585 4219280 437 801216 42333527 248647680 1703802 1850 29253 26996 12461 73504
+    1 j 0 1 1261 282.9 38922.6 0.33564 39.22229 282938 344159 165210 25 2966 38922625 228861272 1861420 1330 26938 23126 7385 47289
+    2 s 20 0 1261 19763.4 38561.7 19.84604 58.36847 19763412 15410333 4373664 426 810112 38561685 225159943 1708974 1996 27543 24668 12147 69958
+    2 s 20 1 1261 224.3 37826 0.27925 38.06769 224330 374232 116404 27 2961 37825953 221830001 1618789 1269 25827 22395 8184 46848
+    3 j 20 0 1261 19725.2 41145.5 19.84428 60.92057 19725204 15471717 4356934 445 797517 41145479 239952104 2038062 1973 29271 26185 12681 72440
+    3 j 20 1 1261 219.6 39592.3 0.27235 39.82866 219561 345437 111947 24 2971 39592257 232143683 1978137 1589 28002 23460 8200 48089
+    4 s 22 0 1261 18670.2 39223.4 18.79236 57.97776 18670183 14588776 4080662 464 805665 39223436 225241282 1796913 1844 28548 24573 12618 70098
+    4 s 22 1 1261 238 38667.4 0.30254 38.92435 237990 349322 139947 25 2958 38667394 227098542 1747619 1209 25756 22935 9100 47849
+    5 j 22 0 1261 20012.8 40981.9 20.13358 61.03973 20012796 15874712 4332941 440 811689 40981870 238921764 1996731 1909 28310 26115 12635 72851
+    5 j 22 1 1261 233 39596.6 0.28795 39.84868 233002 340002 131937 26 2950 39596638 232471616 1842269 1144 26002 23480 8417 48328
+    6 s 42 0 1261 19246.5 37867.9 19.35502 57.16227 19246517 15101917 4130861 420 803216 37867894 220688697 1675125 1737 27871 24162 12805 68915
+    6 s 42 1 1261 251.2 37751.1 0.30901 38.02299 251206 360045 118687 26 2894 37751143 221742257 1726462 1048 25778 22396 8654 46735
+    7 j 42 0 1261 19874.9 41126.3 19.96564 61.04684 19874869 15636635 4301177 439 795908 41126285 237369132 1826162 1880 29972 25916 12835 72793
+    7 j 42 1 1261 236.9 39689.6 0.29203 39.94390 236938 337655 140044 24 2958 39689601 233002202 1927838 1149 27357 23544 8459 48364
+    8 s 40 0 1261 19538.9 38653.2 19.62803 58.23979 19538877 15338551 4210576 443 809690 38653248 225796102 1562188 1946 27541 24694 12218 70170
+    8 s 40 1 1261 219.4 37800 0.27249 38.03728 219395 351556 115614 25 2959 37800052 221378052 1775117 1240 26762 22364 8346 46718
+    9 j 40 0 1261 19910.8 40704.1 20.00134 60.66150 19910808 15718499 4200277 444 782444 40704090 237016261 1842405 2062 29127 25881 13145 72330
+    9 j 40 1 1261 248.8 39220.6 0.30611 39.48884 248789 328500 132558 24 2948 39220581 230498696 1798790 1374 28163 23278 8187 47917
+    10 j 40 0 1261 20161.2 40762 20.28905 60.97484 20161153 15820942 4466993 414 819866 40762034 237682512 1891789 2125 28759 25989 12340 72708
+    10 j 40 1 1261 236.9 39869.4 0.29096 40.12435 236866 396082 128863 24 2951 39869447 230885673 1953918 1446 29225 23339 8129 48767
+    11 s 40 0 1261 19725.4 38890.7 19.81152 58.65900 19725355 15491897 4289903 430 805233 38890733 227371841 1677127 1939 27534 24885 12160 70530
+    11 s 40 1 1261 221.7 37547.3 0.27537 37.78792 221744 350668 119996 26 2955 37547287 220606036 1629307 1146 26305 22272 8039 46465
+    12 j 42 0 1261 19538 40331.8 19.65255 59.91698 19537958 15326828 4277068 419 816211 40331754 235863120 1824506 1746 27501 25731 12017 71526
+    12 j 42 1 1261 224.8 38803.1 0.27920 39.04581 224849 329272 121959 24 2957 38803115 228459585 1814002 1104 25928 23074 8083 47380
+    13 s 42 0 1261 19713.4 38420.8 19.79975 58.17719 19713381 15406926 4302840 426 808050 38420839 224526975 1765023 1670 25738 24602 12087 70036
+    13 s 42 1 1261 225 37960.9 0.27853 38.20350 225041 352248 126019 25 2962 37960941 219302810 1613544 1049 27005 22142 8107 46959
+    14 j 22 0 1261 20026 40179.7 20.16131 60.29562 20026005 15683812 4368104 424 811669 40179724 234713021 1636649 1824 27954 25641 12035 71989
+    14 j 22 1 1261 217.1 38904 0.27160 39.13863 217053 296944 125581 25 2942 38904041 229161422 1835423 1143 25709 23144 7675 47457
+    15 s 22 0 1261 19578.6 38956.3 19.66465 58.57898 19578618 15338390 4281051 469 809352 38956284 227478452 1629180 1714 26777 24875 13033 70175
+    15 s 22 1 1261 221.7 37586.5 0.27516 37.82545 221709 352610 112872 25 2961 37586486 220735014 1714107 1170 24186 22293 8258 46490
+    16 j 20 0 1261 19613.5 40764.4 19.70227 60.42394 19613532 15461220 4152363 436 800683 40764356 237913988 1801148 2203 29126 25936 12527 72155
+    16 j 20 1 1261 215.1 39634.4 0.26888 39.86789 215146 304950 124270 24 2971 39634440 229343481 1855768 1417 30387 23165 8701 48307
+    17 s 20 0 1261 19668.5 38865.9 19.77286 58.57971 19668524 15595202 4274217 393 808615 38865877 226557497 1734860 2105 27818 24819 12453 70673
+    17 s 20 1 1261 263.5 37894.9 0.33195 38.17643 263491 490266 132813 24 2941 37894857 222479419 1797468 1299 25528 22492 7960 46919
+    18 j 0 0 1261 19580.8 42478.8 19.67375 62.10631 19580802 15281777 4326767 473 816093 42478791 249625629 1711035 2009 28802 27097 12890 74017
+    18 j 0 1 1261 215.5 39382.7 0.27022 39.61736 215476 334208 106726 25 2949 39382702 231774524 1874597 1433 26961 23411 7890 47904
+    19 s 0 0 1261 19789.4 40437.4 19.87150 60.27119 19789434 15408149 4348678 443 801099 40437363 237684661 1636546 1937 26736 25910 12717 72547
+    19 s 0 1 1261 260.7 40107 0.31391 40.38554 260695 373755 129552 25 2943 40107000 230330033 1974184 1392 28511 23284 9216 49347
+
+Pooled per task, fixed token counts over summed service times. Rates
+are new PP and native TG tokens/s. The four-token PP rate is strongly
+affected by fixed setup. Time fields are means in ms. Last three
+columns are TG process CPU s, mean TG CPU cores and whole-request
+other busy core estimate. Includes spinning.
+
+    task mode turn pp_ms tg_ms TTFT wall pp tg CPU cores other
+    s 0 0 19693.15 40659.70 19786.29 60397.42 1663.98 51.03 240.45 5.91 2.06
+    s 0 1 243.40 38865.60 298.17 39127.00 16.43 53.39 227.60 5.86 2.10
+    j 0 0 19529.25 42406.15 19632.16 61981.64 1677.94 52.96 250.84 5.92 2.06
+    j 0 1 249.20 39152.65 302.93 39419.83 16.05 57.37 232.19 5.93 1.93
+    s 20 0 19715.95 38713.80 19809.45 58474.09 1662.06 53.60 227.58 5.88 2.10
+    s 20 1 243.90 37860.45 305.60 38122.06 16.40 54.81 223.86 5.91 2.07
+    j 20 0 19669.35 40954.95 19773.28 60672.25 1665.99 54.84 240.85 5.88 2.09
+    j 20 1 217.35 39613.35 270.61 39848.28 18.40 56.70 232.66 5.87 2.10
+    s 22 0 19124.40 39089.85 19228.50 58278.37 1713.47 53.08 228.07 5.83 2.19
+    s 22 1 229.85 38126.95 288.85 38374.90 17.40 54.42 225.65 5.92 2.21
+    j 22 0 20019.40 40580.80 20147.44 60667.68 1636.86 55.35 238.63 5.88 2.04
+    j 22 1 225.05 39250.30 279.77 39493.65 17.77 57.22 232.66 5.93 2.02
+    s 42 0 19479.95 38144.35 19577.39 57669.73 1682.19 54.40 224.33 5.88 2.15
+    s 42 1 238.10 37856.00 293.77 38113.25 16.80 54.81 222.19 5.87 2.15
+    j 42 0 19706.45 40729.05 19809.10 60481.91 1662.86 55.14 238.44 5.85 2.07
+    j 42 1 230.85 39246.35 285.62 39494.86 17.33 57.23 232.60 5.93 2.07
+    s 40 0 19632.15 38771.95 19719.77 58449.39 1669.15 53.52 228.20 5.89 2.08
+    s 40 1 220.55 37673.65 273.93 37912.60 18.14 55.08 222.69 5.91 2.11
+    j 40 0 20036.00 40733.05 20145.20 60818.17 1635.51 55.14 239.22 5.87 2.11
+    j 40 1 242.85 39545.00 298.54 39806.59 16.47 56.80 232.57 5.88 2.03
+
+Within each traversal compare the same task in the listed order
+of policies A minus B. Paired service deltas in ms for initial PP,
+initial TG, repeated PP and repeated TG. Then average wall deltas
+in ms, initial and repeated TG process CPU change in seconds and
+the two-direction initial and pooled repeat TG decision (1 pass).
+The last column flags increases in both directions for the given
+turn in PP, TTFT or client wall. These are holds, not causal claims.
+
+    A B task P0 D0 P1 D1 wall0 wall1 CPU0 CPU1 TG increases
+    20 0 s 166.5/-120.9 -2320.3/-1571.5 -1.8/2.8 201.8/-2212.1 -1923.33 -1004.94 -12.87 -3.74 1 -
+    20 0 j 247.5/32.7 -1188.0/-1714.4 -63.3/-0.4 669.7/251.7 -1309.39 428.45 -9.99 0.47 0 p0,ttft0,wall1
+    22 0 s -926.7/-210.8 -1658.6/-1481.1 11.9/-39.0 1043.2/-2520.5 -2119.05 -752.10 -12.38 -1.95 1 -
+    22 0 j 535.1/445.2 -1351.6/-2299.1 -49.9/1.6 674.0/-478.7 -1313.97 73.83 -12.21 0.47 0 p0,ttft0
+    42 0 s -350.4/-76.0 -3014.1/-2016.6 25.1/-35.7 126.9/-2146.1 -2727.68 -1013.75 -16.12 -5.41 1 -
+    42 0 j 397.2/-42.8 -1207.2/-2147.0 -46.0/9.3 767.0/-579.6 -1499.73 75.03 -12.40 0.42 0 -
+    40 0 s -58.0/-64.0 -2228.8/-1546.7 -6.7/-39.0 175.8/-2559.7 -1948.03 -1214.39 -12.25 -4.91 1 -
+    40 0 j 433.1/580.4 -1629.4/-1716.8 -34.1/21.4 298.0/486.7 -1163.48 386.77 -11.63 0.38 0 p0,ttft0,wall1
+    22 20 s -1093.2/-89.9 661.7/90.4 13.7/-41.8 841.4/-308.4 -195.72 252.84 0.49 1.78 0 -
+    22 20 j 287.6/412.5 -163.6/-584.7 13.4/2.0 4.3/-730.4 -4.58 -354.63 -2.22 -0.01 1 p0,p1,ttft0,ttft1
+    42 40 s -292.4/-12.0 -785.3/-469.9 31.8/3.3 -48.9/413.6 -779.66 200.65 -3.88 -0.50 0 p1,ttft1
+    42 40 j -35.9/-623.2 422.2/-430.2 -11.9/-12.1 469.0/-1066.3 -336.26 -311.74 -0.78 0.03 0 -
+    40 20 s -224.5/56.9 91.5/24.8 -4.9/-41.8 -26.0/-347.6 -24.70 -209.46 0.62 -1.17 0 -
+    40 20 j 185.6/547.7 -441.4/-2.4 29.2/21.8 -371.7/235.0 145.91 -41.68 -1.64 -0.09 1 p0,p1,ttft0,ttft1
+    42 22 s 576.3/134.8 -1355.5/-535.5 13.2/3.3 -916.3/374.4 -608.63 -261.65 -3.75 -3.46 1 p0,p1,ttft0,ttft1
+    42 22 j -137.9/-488.0 144.4/152.1 3.9/7.7 93.0/-100.9 -185.77 1.20 -0.19 -0.05 0 p1,ttft1
+
+All four alternatives cut initial TG on both tasks in both
+directions. None passed the pooled Japanese repeat gate. In
+particular 42 cut cold TG by 2515.35 ms on summary and 1677.10
+ms on Japanese, with client wall savings in both directions.
+On Japanese repeat the mean penalty was 93.70 ms with opposite
+signs by traversal. TG CPU was 0.42 s higher on average and
+other system load was about 0.14 cores higher. This cannot
+distinguish delayed scheduling from extra exchange or different
+cache survivors. Summary repeat also changed sign on reversal.
+Do not dismiss the late slow control (40107 ms) or promote
+these changes. No change to the service defaults. No full
+coding or physical qualification on a failed policy.
+
+Policy 42 had the largest summed mean client time saving over
+both tasks and turns (5166.14 ms) and was the only alternative
+with no repeated PP, TTFT or client wall loss vs 0. Use it as
+the diagnostic case. A TG-only edit is not active during initial
+PP and the observed PP losses for the other policies remain
+unresolved. No PP gain is assigned to exchange. The user target
+remains open. On these samples initial service time at 42 would
+still need to fall from 19.48 and 19.71 s below 13.11 s for PP
+and from 38.14 and 40.73 s below 13.83 and 14.98 s for TG.
+
+##### Separate the end placement from the next exchange rule
+
+Apply the same TG-only image to one instrumented cold and warm
+pair per arm, using 0 and 42. Run summary in that order,
+then Japanese in reverse. Same HTTP inputs and settings. No speed
+claim. Use STRATA_TG_STAGE=pair with ramp_live.py, 5400 s alarm
+and 5520 s outer bound. This retains the same admission, phase,
+slot publication, reference hash and output guards as the first
+audit. Require both turns to end on non-exchange windows with no
+pending owners. Check ordered placement at every step, exact
+cold prefix totals, equal logical routes, all cold and warm
+proposals, totals, layer strides and device assignments, and
+independently checked live control and selected records. Stop
+on discrepancy. The carry includes all 2018 identities and all
+FP32 usage scores after decay. Add the three freshly verified PP
+rows by individual increments. A retry restarts the DFlash2
+policy and the first three exchange ticks with decay 0.7. It
+does not discard the accumulated usage from the first turn.
+
+Replay all 25 combinations of the five cold and warm choices
+on each verified pair. Require the entire prediction table
+including prefix counts to be invariant between live recordings.
+Compare the diagonals to 0/0, the cold alternatives followed by
+0 to 0/0, and the effect of a new policy for the second turn at
+fixed starting owners. Inspect second-turn jobs, pair reads,
+estimated rounds, swaps and projected host bytes plus eight
+times requested swap bytes. An identity, coverage or driver
+failure stops the screen. For a follow-up automatic combination
+require the preceding cold gates on host demand and clean TG
+for its first arm. On the second arm require no higher weighted
+volume on either warm trace, with fewer CPU jobs and no more
+six-worker rounds than 0/0 on both. Prefer the lowest combined
+weighted volume on both tasks and both turns, ties to the
+smaller code. No live manual switch, no workload-specific
+constant. A change needs a separate prospective timing test.
+If all crossing rules lose these demand checks, investigate the
+tradeoff in the proposal order or cost before changing a kernel.
+The two traces do not establish behavior on other conversations.

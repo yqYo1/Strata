@@ -189,13 +189,78 @@ def service(data, rows, task, mode):
         )
 
 
-def trial(_, ids, overlay, *, mode, task, host, book, seen):
+def follow(policy, task, pair, book, seen):
+    # The low-hit controls end two or three steps past the last tick.
+    # No staging or unobserved exchange may bridge the two requests.
+    first, second = pair
+    policy.confirm(task, first, book)
+    check(first[0] == second[0] and first[2][:2] == second[2][:2], "identical prefix and count")
+    program, _ = policy.host
+    p = subprocess.run(
+        [program, "pair"],
+        cwd=program.parent,
+        env=env(),
+        input=array("i", [policy.mode]).tobytes() + first[0] + first[1] + second[0] + second[1],
+        capture_output=True,
+        timeout=90,
+    )
+    policy.verify()
+    check(
+        p.returncode == 0 and not p.stderr and len(p.stdout) < 32768,
+        ("live pair", p.returncode, p.stderr[-720:]),
+    )
+    counts, volume = second[2:]
+    count, _, hits, misses, jobs, passes, moves, applied, h2d = counts
+    expected = [(a, b, w) for a in ORDER for b in ORDER for w in (16, 64, 128, 256, count)]
+    records = []
+    for line in p.stdout.splitlines():
+        tag, *cols = line.split()
+        a, b, c, w, h, m, j, y, host, planned, done, bus, waves, split, peak = map(int, cols)
+        mode = b * 10 + c
+        check(tag == b"replay" and done == planned and peak <= (48 if mode else 16), "paired replay")
+        records.append((a, mode, w))
+        if a == mode == policy.mode and w == count:
+            check(
+                (h, m, j, y, host, planned, done, bus)
+                == (hits, misses, jobs, passes, volume, moves, applied, h2d),
+                "retry totals",
+            )
+        if w == count or (a in (0, OTHER) and mode in (0, OTHER)):
+            print(
+                "carried",
+                task,
+                policy.mode,
+                a,
+                mode,
+                w,
+                h,
+                m,
+                j,
+                y,
+                host,
+                done,
+                bus,
+                waves,
+                split,
+                peak,
+                flush=True,
+            )
+    check(records == expected, "pair spectrum")
+    signature = hashlib.sha256(p.stdout).hexdigest()
+    check(seen.setdefault(("replay", task), signature) == signature, "changed crossed predictions")
+    print("settled", task, policy.mode, signature, *counts, volume, flush=True)
+
+
+OTHER = 42
+
+
+def trial(_, ids, overlay, *, mode, task, host, book, seen, repeat=False):
     check(overlay == public.live.packed.ORIGINAL, "row-v1")
     policy = Policy(mode, host)
 
     def request(proc, key, pid, model):
         rows = []
-        for turn in range(1) if host else range(2):
+        for turn in range(1) if host and not repeat else range(2):
             time.sleep(2.2)
             begin = load_counters(pid)
             r = row_long.measure(
@@ -231,7 +296,7 @@ def trial(_, ids, overlay, *, mode, task, host, book, seen):
         check(
             len(plans) == len(rows)
             and plans[0][:4] == (1, 32765, 16384, 2048)
-            and (host or plans[1] == (0,) * 7)
+            and (len(rows) == 1 or plans[1] == (0,) * 7)
             and [n for _, n, _, _ in sweeps] == [16384, 16381],
             "unchanged PP",
         )
@@ -249,19 +314,32 @@ def trial(_, ids, overlay, *, mode, task, host, book, seen):
             grouped == ([(mode, n) for n in sizes] if mode else []) and max(sizes) == (48 if mode else 16),
             "swap path",
         )
-        logical = hashlib.sha256()
-        for layer, t, ids in re.findall(rb"^Q4 routes (\d+) (\d+)((?: [0-9a-f]{4})+)$", data, re.M):
-            logical.update(bytes((int(layer), int(t))))
-            logical.update(bytes(int(c, 16) & 255 for c in ids.split()))
-        sig = logical.hexdigest()
-        check(seen.setdefault(("logical", task), sig) == sig, "route ID drift")
-        packet, counts, volume = demand.pack(data, profile, rows[0], extended=bool(mode))
-        check(mode or hashlib.sha256(packet).hexdigest() == ramp.REFERENCE[task], "control packet")
-        print("logical", task, mode, sig, flush=True)
-        return ramp.prefix(data), packet, counts, volume
+        carry = [] if repeat else None
+
+        def part(turn, row, data):
+            logical = hashlib.sha256()
+            for layer, t, ids in re.findall(rb"^Q4 routes (\d+) (\d+)((?: [0-9a-f]{4})+)$", data, re.M):
+                logical.update(bytes((int(layer), int(t))))
+                logical.update(bytes(int(c, 16) & 255 for c in ids.split()))
+            sig = logical.hexdigest()
+            check(seen.setdefault(("logical", task), sig) == sig, "route ID drift")
+            packet, counts, volume = demand.pack(data, profile, row, extended=bool(mode), carry=carry)
+            check(
+                turn or mode or hashlib.sha256(packet).hexdigest() == ramp.REFERENCE[task], "control packet"
+            )
+            print("logical", task, mode, sig, flush=True)
+            return ramp.prefix(data), packet, counts, volume
+
+        if not repeat:
+            return part(0, rows[0], data)
+        boundary, second = list(re.finditer(rb"^strata serve: prompt \d+ tokens = .+$", data, re.M))
+        chunks = data[: boundary.end()], data[boundary.end() :]
+        return tuple(part(i, row, d) for i, (row, d) in enumerate(zip(rows, chunks)))
 
     packet = public.drive(build.pp_link.CAPACITY, overlay, 16384, request, review, instrument=policy)
-    if host:
+    if repeat:
+        follow(policy, task, packet, book, seen)
+    elif host:
         policy.confirm(task, packet, book)
 
 
@@ -270,13 +348,13 @@ def main(stage):
     print("policy check", stage, sys.argv[1], work(), flush=True)
     if stage == "verify":
         return
-    check(stage in ("audit", "time"), "stage")
+    check(stage in ("audit", "time", "pair"), "stage")
     book = recorded()
     with tempfile.TemporaryDirectory(prefix="strata-tg-live-") as tmp:
         host = None
         seq = [(t, m) for m in ORDER for t in TASKS]
         seq += list(reversed(seq))
-        if stage == "audit":
+        if stage in ("audit", "pair"):
             program = Path(tmp) / "component"
             args = [
                 IC + "/bin/icpx",
@@ -291,6 +369,10 @@ def main(stage):
             print("host replay", host[1], flush=True)
             seq = [(TASKS[0], m) for m in ORDER] + [(TASKS[1], m) for m in reversed(ORDER)]
 
+        if stage == "pair":
+            check(OTHER in ORDER[1:], "paired control")
+            seq = [(TASKS[0], 0), (TASKS[0], OTHER), (TASKS[1], OTHER), (TASKS[1], 0)]
+
         def compare(run):
             seen = {}
             for task, mode in seq:
@@ -303,6 +385,7 @@ def main(stage):
                     host=host,
                     book=book,
                     seen=seen,
+                    repeat=stage == "pair",
                 )
 
         public.live.main(compare)
@@ -320,6 +403,6 @@ if __name__ == "__main__":
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
         signal.signal(signal.SIGALRM, expired)
         stage = os.environ["STRATA_TG_STAGE"]
-        signal.alarm({"verify": 540, "audit": 8000, "time": 15300}[stage])
+        signal.alarm({"verify": 540, "audit": 8000, "time": 15300, "pair": 5400}[stage])
         main(stage)
         signal.alarm(0)

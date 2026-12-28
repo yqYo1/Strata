@@ -37,7 +37,7 @@ int number(int low, int high) {
 }
 int bytes(int key) { return key < 5 * experts ? 1677312 : 1939456; }
 
-Trace receive(bool extended) {
+Trace receive(bool extended, bool more = false) {
     Trace d;
     for (int i = 0; i < keys; ++i)
         d.prior[i] = float(number(0, 3));
@@ -69,7 +69,8 @@ Trace receive(bool extended) {
             require(bytes(up) == bytes(down), "reference strides");
         }
     }
-    require(std::getc(stdin) == EOF && !std::ferror(stdin), "packet end");
+    if (!more)
+        require(std::getc(stdin) == EOF && !std::ferror(stdin), "packet end");
     return d;
 }
 
@@ -125,10 +126,25 @@ bool allow(float hot, float cold, int half_steps) {
     return !half_steps || 4.f * g * g >= float(half_steps * half_steps) * (hot + cold);
 }
 
-void simulate(const Trace &d, int weight, int extra, int floor, bool live = false) {
-    auto owner = d.resident;
-    auto history = d.prior;
-    const bool control = live || (!weight && !extra && !floor);
+struct Carry {
+    Seen resident;
+    Heat history;
+};
+
+void simulate(const Trace &d, int weight, int extra, int floor, bool live = false, Carry *state = nullptr,
+              int parent = -1) {
+    const bool retry = parent >= 0;
+    require(!retry || state, "uninitialized retry");
+    const bool control = live || (!state && !weight && !extra && !floor);
+    auto owner = retry ? state->resident : d.resident;
+    auto history = retry ? state->history : d.prior;
+    if (retry) {
+        require(!control || owner == d.resident, "carried placement");
+        // The verifier counts the three new PP rows one entry at a time.
+        for (int k = 0; k < keys; ++k)
+            for (int n = 0; n < int(d.prior[k]); ++n)
+                history[k] += 1.f;
+    }
     int w = 0;
     Observation o;
     for (const Step &s : d.steps) {
@@ -190,7 +206,12 @@ void simulate(const Trace &d, int weight, int extra, int floor, bool live = fals
                 x *= w < 16 ? .7f : .98f;
         }
         if (w == 16 || w == 64 || w == 128 || w == 256 || w == int(d.steps.size()))
-            o.emit(weight, extra, floor, w);
+            if (!state || retry)
+                o.emit(retry ? parent : weight, extra, floor, w);
+    }
+    if (state) {
+        require(!d.steps.back().limit && o.moved == o.applied, "pending swap");
+        *state = {owner, history};
     }
 }
 } // namespace
@@ -198,10 +219,23 @@ void simulate(const Trace &d, int weight, int extra, int floor, bool live = fals
 int main(int argc, char **argv) try {
     // With a two-digit experiment code on stdin the packet contains the
     // live decisions for that policy. Negative one is the shadow collection.
-    require(argc == 1 || (argc == 2 && !std::strcmp(argv[1], "live")), "launch");
+    const bool pair = argc == 2 && !std::strcmp(argv[1], "pair");
+    require(argc == 1 || pair || (argc == 2 && !std::strcmp(argv[1], "live")), "launch");
     const int arm = argc == 1 ? -1 : number(0, 42);
     require(arm == -1 || arm == 0 || arm == 20 || arm == 22 || arm == 40 || arm == 42, "arm");
-    const Trace d = receive(arm > 0);
+    const Trace d = receive(arm > 0, pair);
+    if (pair) {
+        const Trace repeat = receive(arm > 0);
+        for (int first : {0, 20, 22, 42, 40}) {
+            Carry warm{};
+            simulate(d, 0, first / 10, first % 10, first == arm, &warm);
+            for (int second : {0, 20, 22, 42, 40}) {
+                Carry copy = warm;
+                simulate(repeat, 0, second / 10, second % 10, first == arm && second == arm, &copy, first);
+            }
+        }
+        return 0;
+    }
     if (arm >= 0) {
         simulate(d, 0, arm / 10, arm % 10, true);
         return 0;
