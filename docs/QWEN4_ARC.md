@@ -62060,3 +62060,61 @@ one-shot observer and private path exception at 5f9c990a88.
 If the issue is intermittent, preserve the bounded negative
 evidence and the hold. Use a more local observer on the
 existing router readback when a recurrent difference appears.
+
+4ca571ad2b stopped in the second worker on December 28 at
+11:11 UTC, before repeating either arm. The mask 2 worker
+matched on the first request and eleven renewals. Mask 0
+matched the first and two renewals. All 15 had 1170/1917
+drafts. On its fourth summary mask 0 produced the same
+2075 tokens by count, including the same 60-token thought
+(hash f615515d6215), but the answer hash changed from
+52a9dcff5fae to 309ecdf7d7e9 and drafts to 1236/1955.
+All 16 long requests read 32769 fresh with 160 matching
+dispatches each. Before the verifier suffix the final
+three GDN hashes (zero-based layers 36, 37, 38) changed
+from efc1 9c7e 4771 to 26b2 9269 271d, earlier 27 equal.
+No corresponding kernel incident. The unexpanded reference
+can drift in PP. This disproves necessity of the conversion
+for this symptom and does not prove all earlier failures
+have the same cause. The GDN checksums are short and late
+and do not identify where values first changed. No speed
+comparison or adoption. Revalidated 919d143ff0 sources,
+922d789524 manifest, generated text, dependencies and all
+five files including c962807003d0, then retired the private
+directory after the last use (172996992 bytes). The
+capacity fallback and dual link inputs are unchanged.
+
+##### Locate prompt divergence at the router and on the device
+
+Reuse the same isolated two-TU bytes_build.py link recipe
+and capacity inputs. Only the private PP source gains
+diagnostic code. The expander and attention source are
+unchanged. No product ABI, TG graph or weight change.
+Run the packed baseline only. In each fresh worker start
+from the previous renewal controller with 12 full summaries,
+ordinary intervening chats, unchanged 1M settings and all
+existing checks. First use STRATA_ROW_EDGE=2 twice, then
+1 twice. Stop on the first changed observation or output,
+after reconciling the completed request. Stop immediately
+on a coverage, admission, device or protocol error.
+
+Mode 1 hashes router IDs and FP32 weights on the existing
+completed D2H host buffers at all 640 layer and chunk
+boundaries per request, adding no queue work. Mode 2 also
+records 20 ordered device marks per boundary including both
+HC branches, recurrent state or QSA, pre- and post-expert
+tensors and the device-side router outputs. The final MoE
+mark for each chunk comes after the full layer sweep.
+Check all shapes, order, D2H pairs and repeat equality.
+Integer hashes catch changes but cannot exclude collisions.
+First observations are process-local references subject to
+the known full-output and GDN expectations. Report the first
+changed window, layer, chunk and stage plus affected counts.
+Use the result to narrow a further test, not to attribute a
+device fault or certify stability from a negative screen.
+Mode 2's 20000 x 32 partial words are allocated only after
+placement and retired after the prompt. Its extra traffic
+and commands can mask a race. Both modes are diagnostic.
+Same private environment and alarm as 4ca571ad2b. Retire
+this worker once the bounded diagnosis or follow-up
+using the same probes ends.
