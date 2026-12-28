@@ -62234,3 +62234,39 @@ separate and keep all previous checks. Also require aa6bd4abf704
 Test repeated cold references and changed bank, permutation,
 product, order and page inputs in the parser. Same worker and
 failure rules. No throughput test.
+
+The cross-worker repeat at `8dc0fdf25d` on the same ac94fbba255d
+worker completed on December 28 at 13:36 UTC. All four independent
+starts (2,2,1,1) passed every full request 1..12. Each start used
+2018 slots and recorded 23 PP calls, 12 loans, 24 layer sweeps,
+433034182656 requested upload bytes and 393180 attention rows.
+All 48 read 32769 with zero reuse and gave 2075 generated (60
+reasoning), 1170/1917 accepted, both fixed content hashes,
+aa6bd4abf704 routes, cf63797ae6dc GDN and the CPU weight digest
+d2a14ecdf56ef7b1 before and after use in all 96 sweeps. In level 2
+all 13440 marks and 787+782 expert groups agreed across workers
+and in level 1 all 640 host marks agreed. No journal fault.
+These observers change timing. This pass does not close the
+earlier first-use or renewed-request failures.
+
+#### PP upload isolation on the existing weight-probe worker
+
+Keep the same binary and full summary protocol, with PP byte
+mask zero, EDGE=2, no weight or product probe and no change to
+TG. Compare in-order queue copies (0) to overlapped native
+copies (2) in four independent starts 0,2,2,0, twelve full
+requests each with the same intervening short unrelated calls.
+Require arena, bridge, actual traffic, loan, cold layout, sweep,
+QSA and MoE counts as before. Require ROWUPLOAD 0 0 0 or
+2 40 sent respectively. Compare all 13440 marks against one
+shared first successful reference across policies, with the
+same independent host route, GDN and exact completion gates.
+Stop the affected policy on a numerical miss after reconciling
+the attempt, discarding a failed first reference. Stop the
+series on a protocol, source, device, time, coverage or other
+operational failure. Same 8400 s alarm and 8520 s outer bound.
+A failure with 0 makes the dedicated copy list unnecessary
+for that failure. A failure limited to 2 motivates synchronous
+native copies as a separate control. Success leaves the
+intermittent fault open. Diagnostic only, no throughput decision.
+Keep this worker through the transfer checks.

@@ -22,7 +22,7 @@ EXPECTED = (
     "f615515d62155dceefcb2eee95d93155c243ddd42e209ef2d000bb28f5711b68",
     "52a9dcff5fae98d102b8d47afc7a10f2d3f36bf816caccff77f7291718e8aa1b",
 )
-ORDER = (2, 2, 1, 1)
+ORDER = (0, 2, 2, 0)
 RUNS = 12
 
 
@@ -52,7 +52,8 @@ class Policy(timing.Stage):
         check("STRATA_ROW_EDGE" not in child and self.tap in (1, 2), "observer")
         child["STRATA_ROW_EDGE"] = str(self.tap)
         check("STRATA_ROW_SLAB" not in child and self.mask == 0, "slab mode")
-        child["STRATA_ROW_SLAB"] = str(self.tap)
+        check(self.transfer in ORDER and "STRATA_ROW_UPLOAD" not in child, "one transfer policy")
+        child["STRATA_ROW_PP_BCS"] = str(self.transfer)
 
 
 def frames(data):
@@ -154,96 +155,100 @@ def observe(data, tap, reference, turn):
     )
 
 
-def slab_report(data, tap, expected, turn):
-    def records(tag, pattern):
-        got = re.findall(b"^" + tag + b" " + pattern + b"$", data, re.M)
-        check(data.count(tag + b" ") == len(got), ("slab marker", tag, len(got)))
-        return got
-
-    d = rb"([0-9a-f]{16})"
-    rows = records(b"ROWSLAB", rb"(\d+) (\d+) (\d+) (\d+) (\d+) (\d+) " + b" ".join([d] * 3))
-    tok = records(b"ROWTOKENS", rb"(\d+) (\d+) " + d)
-    product = records(b"ROWPRODUCT", rb"(\d+) (\d+) (\d+) (\d+) " + d + b" " + d)
-    bad = re.findall(rb"^ROWSLABDIFF ([^\n]+)$", data, re.M)
-    print("slab pieces", tap, turn, rows, bad[:16], flush=True)
+def verify_placement(data, profile, width, transfer):
+    # Same profile and transfer checks as dual_http.prefill, covering
+    # all three native upload counters from this immutable worker.
+    live = public.live
+    # The worker publishes a physical loan on relayout and one sweep per macro window.
+    # Repeated conversation turns can have different owners, even on the same loan.
+    records = lambda pattern: live.numbers(data, pattern)
+    limits = records(rb"^Q4 loan first=(\d+) end=(\d+) slots=(\d+) bytes=(\d+) need=(\d+)$")
+    plans = records(
+        rb"^Q4 prefill calls=(\d+) begin=-?\d+ count=(\d+) route=\w+ "
+        rb"width=(\d+) chunk=(\d+) slots=(\d+) capacity=(\d+) refilled=(\d+)$"
+    )
+    bridge = records(rb"^ROWBRIDGE (\d+) (\d+)$")
+    spans = records(rb"^ROWPPARENA (\d+) (\d+) (\d+)$")
+    traffic = records(rb"^ROWSWEEP mode=5 layers=40 sent=(\d+) reused=(\d+) allocated=\d+ valid=1$")
+    qsa = records(rb"^Q4QSA mask=(\d+) check=0 rows=(\d+) select=(\d+) attn=(\d+) ")
+    print(
+        "PP routes",
+        len(plans),
+        len(limits),
+        len(traffic),
+        sum(t[0] for t in traffic),
+        "attention rows",
+        sum(q[1] for q in qsa),
+        flush=True,
+    )
     check(
-        len(rows) == 2 and len(bad) == data.count(b"ROWSLABDIFF ") and b"ROWSLABINVALID" not in data,
-        "slab sweeps",
+        len(plans) == len(re.findall(rb"^strata serve: prompt [0-9]+ tokens ", data, re.M)) > 0,
+        "plan count",
     )
-    first = fail = offset = 0
-    current = {}
-    for wi, (fields, n) in enumerate(zip(rows, (16384, 16381), strict=True)):
-        mode, nt, cold, ng, volume, miss = map(int, fields[:6])
-        ref, pre, post = fields[6:]
+    check(
+        len(traffic) == len(bridge) == len(spans) == len(qsa)
+        and bool(traffic) == bool(limits) == any(p[0] for p in plans),
+        "PP coverage",
+    )
+    expected = [(transfer, 40, s) if transfer else (0, 0, 0) for s, _ in traffic]
+    check(
+        transfer in ORDER
+        and data.count(b"ROWUPLOAD ") == len(expected)
+        and records(rb"^ROWUPLOAD (\d+) (\d+) (\d+)$") == expected
+        and records(rb"^ROWPLANES (\d+) (\d+)$") == [(7, n * 320) for _, n, _, _ in qsa],
+        "BCS and MoE",
+    )
+    check(sum(n for _, n, _, _ in qsa) == sum(p[1] for p in plans), "QSA read count")
+    for calls, count, w, chunk, lent, capacity, returned in plans:
+        if not calls:
+            check(count == lent == capacity == returned == 0, "unexpected workspace")
+        else:
+            check(
+                count > 0
+                and 0 < w <= width
+                and chunk == 2048
+                and 0 < returned <= lent
+                and (calls > 1 or returned == lent)
+                and capacity > 0,
+                "PP workspace",
+            )
+    for (on, runs, peak), (eligible, extra), (sent, kept), (mask, n, sel, attn) in zip(
+        spans, bridge, traffic, qsa
+    ):
         check(
-            (mode, nt, cold, volume) == (tap, n, int(turn == wi == 0), 19524485120)
-            and (0 < ng <= 4096 if tap == 2 else ng == 0),
-            "slab shape",
+            eligible == on == 1
+            and 0 < peak <= 19
+            and peak <= runs <= 40 * peak
+            and extra <= sent
+            and sent + kept == profile.total,
+            "PP transfer balance",
         )
-        check(miss or ref == pre == post, "slab aggregate")
-        fail += min(miss, 16)
-        current[wi, -1, "weights"] = (ref, pre, post)
-        if tap != 2:
-            continue
-        sub = product[offset : offset + ng]
-        pos = 0
-        for l in range(40):
-            layer, size, v = tok[first]
-            check((int(layer), int(size)) == (l, n), "token bank extent")
-            current[wi, l, "bank"] = v
-            first += 1
-            count = 0
-            order = []
-            values = []
-            while pos < len(sub) and int(sub[pos][0]) == l:
-                _, start, length, experts, index, y = sub[pos]
-                start, length, experts = map(int, (start, length, experts))
-                check(
-                    start == count and 1 <= experts <= min(16, length) and length <= 8192, "group offsets"
-                )
-                order.append((start, length, experts, index))
-                values.append(y)
-                count += length
-                pos += 1
-            check(count == n * 8, ("group coverage", wi, l, count, n * 8))
-            current[wi, l, "order"] = order
-            current[wi, l, "product"] = values
-        check(pos == ng, "trailing group")
-        offset += ng
-    check(first == len(tok) and offset == len(product) and fail == len(bad), "slab totals")
-    if not expected:
-        expected.update(current)
-    check(expected.keys() == current.keys(), "missing layer")
-    changed = [k for k in expected if expected[k] != current[k]]
-    if changed:
-        for stage in ("weights", "bank", "order", "product"):
-            keys = [k for k in changed if k[-1] == stage]
-            if not keys:
-                continue
-            k = keys[0]
-            a, b = expected[k], current[k]
-            if stage in ("order", "product"):
-                mismatch = [j for j in range(min(len(a), len(b))) if a[j] != b[j]]
-                i = mismatch[0] if mismatch else min(len(a), len(b))
-                print(
-                    "group difference",
-                    k,
-                    len(keys),
-                    len(a),
-                    len(b),
-                    len(mismatch),
-                    i,
-                    a[i : i + 2],
-                    b[i : i + 2],
-                    flush=True,
-                )
-            else:
-                print("layer difference", k, len(keys), a, b, flush=True)
-    return (
-        not (bad or changed)
-        and all(x[6] == b"d2a14ecdf56ef7b1" for x in rows)
-        and (tap == 1 or [int(x[3]) for x in rows] == [787, 782])
-    )
+        check(mask == 5 and 0 < n <= width and sel == attn == n * 10, "paired QSA dispatch")
+    slots = profile.slots(live.BUDGET)
+    for first, end, actual, size, need in limits:
+        check(
+            end == actual == slots
+            and 0 < first < end
+            and profile.offset[end] - profile.offset[first]
+            == size
+            >= need
+            > profile.offset[end] - profile.offset[first + 1],
+            "physical loan extent",
+        )
+    if limits and plans[0][0] == 1:
+        n = plans[0][1]
+        w = plans[0][2]
+        windows = (n + w - 1) // w
+        prediction = profile.audit(
+            live.BUDGET, limits[0], bridge[:windows], spans[:windows], traffic[:windows]
+        )
+        check(
+            [q[1] for q in qsa[:windows]] == [min(w, n - i) for i in range(0, n, w)]
+            and plans[0][4:] == (prediction["loan"], prediction["capacity"], prediction["loan"]),
+            "cold PP plan",
+        )
+        print("cold PP", plans[0], prediction, flush=True)
+    return plans, qsa
 
 
 def capture_error(error, key):
@@ -311,10 +316,12 @@ def partial(policy, key, budget, reference, tap, i):
             print("native error", s[:400], flush=True)
 
 
-def try_series(_, ids, overlay, *, tap, baseline):
+def try_series(_, ids, overlay, *, transfer, baseline):
+    tap = 2
     mode = 0
     policy = Policy(mode)
     policy.tap = tap
+    policy.transfer = transfer
     check(overlay == public.live.packed.ORIGINAL, "original")
 
     def request(proc, key, pid, model):
@@ -344,7 +351,7 @@ def try_series(_, ids, overlay, *, tap, baseline):
         rows = []
         matches = True
         budget = 0
-        reference, groups = baseline
+        reference = baseline
         for i in range(RUNS):
             if i:
                 with urllib.request.urlopen(post(small), timeout=180) as resp:
@@ -396,14 +403,14 @@ def try_series(_, ids, overlay, *, tap, baseline):
                 delta = stream.read(size - budget)
                 latest = frames(delta)
             same = observe(delta, tap, reference, i)
-            slab_ok = slab_report(delta, tap, groups, i)
+            check(b"ROWSLAB" not in delta, "unexpected weight probe")
             budget = size
             check(len(latest) == 1, "one GDN boundary per full PP")
             diff = boundary(latest[-1])
             match = fingerprint == EXPECTED
             print(
                 "renewed",
-                mode,
+                transfer,
                 i,
                 match,
                 diff,
@@ -412,8 +419,8 @@ def try_series(_, ids, overlay, *, tap, baseline):
                 current["drafts_offered"],
                 flush=True,
             )
-            if not slab_ok or not same or diff or not match:
-                print("first change", mode, i, b" ".join(latest[-1]), fingerprint, flush=True)
+            if not same or diff or not match:
+                print("first change", transfer, i, b" ".join(latest[-1]), fingerprint, flush=True)
                 matches = False
                 break
         return rows, matches
@@ -431,7 +438,7 @@ def try_series(_, ids, overlay, *, tap, baseline):
             ),
             "worker status",
         )
-        plans, sweeps = public.prefill(data, profile, 16384)
+        plans, sweeps = verify_placement(data, profile, 16384, transfer)
         check(
             len(plans) == count
             and all(p[:4] == (1, 32765, 16384, 2048) for p in plans[::2])
@@ -453,7 +460,7 @@ def try_series(_, ids, overlay, *, tap, baseline):
             len(state) == len(rows) and all(not boundary(h) for h in state[:-1]), "earlier recurrent drift"
         )
         check(data.count(b"ROWEDGE ") == len(rows) * len(structure(tap)), "observation total")
-        check(data.count(b"ROWSLAB ") == 2 * len(rows), "two slab sweeps per full prompt")
+        check(b"ROWSLAB" not in data and b"ROWPRODUCT " not in data, "slab disabled")
         tags = data.split(b"ROWBYTES ")
         check(len(tags) == 160 * len(rows) + 1, "dispatch totals")
         for i, r in enumerate(rows):
@@ -470,14 +477,15 @@ def try_series(_, ids, overlay, *, tap, baseline):
             proof.coverage(lines, mode, 0, (16384, 16381))
         print(
             "summary boundaries",
-            mode,
+            transfer,
             len(rows),
             hashlib.sha256(b" ".join(state[0])).hexdigest(),
             flush=True,
         )
-        check(matches and len(rows) == RUNS, "changed prompt state or generation")
+        check(not matches or len(rows) == RUNS, "early stop")
+        return matches, len(rows)
 
-    public.drive(timing.pp_link.CAPACITY, overlay, 16384, request, review, instrument=policy)
+    return public.drive(timing.pp_link.CAPACITY, overlay, 16384, request, review, instrument=policy)
 
 
 def main():
@@ -485,11 +493,21 @@ def main():
 
     def exercise(run):
         # Only the controller survives the process boundary. No native KV is shared.
-        baselines = {tap: ({}, {}) for tap in set(ORDER)}
-        for i, tap in enumerate(ORDER):
-            print("packed diagnostic worker", i, tap, flush=True)
-            run(public.live.packed.ORIGINAL, test=try_series, tap=tap, baseline=baselines[tap])
-        print("renewal complete", len(ORDER) * RUNS, flush=True)
+        baseline = {}
+        stopped = set()
+        for i, transfer in enumerate(ORDER):
+            if transfer in stopped:
+                continue
+            established = bool(baseline)
+            print("transfer diagnostic worker", i, transfer, flush=True)
+            ok, n = run(public.live.packed.ORIGINAL, test=try_series, transfer=transfer, baseline=baseline)
+            print("transfer outcome", i, transfer, ok, n, flush=True)
+            if not ok:
+                stopped.add(transfer)
+                if not established and n == 1:
+                    baseline.clear()
+        check(not stopped, ("changed prompt or generation", sorted(stopped)))
+        print("transfer complete", len(ORDER) * RUNS, flush=True)
 
     public.live.main(exercise)
 
