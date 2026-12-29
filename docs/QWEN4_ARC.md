@@ -66209,3 +66209,35 @@ Rebuild via mirror_build.py as before, retain this generation
 for this test and a subsequent clean screen only if eligible.
 A cancellation stress test and repeated cached-turn checks
 remain separate requirements before adoption.
+
+##### TG mirror qualification with lifetime-safe storage
+
+At b57c7e8aca3cd365f8050aeb35249ed71aafeb83 produced
+/tmp/strata-row-mirror-plirmu8t (STRATA_ROW_MIRROR)
+using mirror_build.py. Use mirror_probe.py with these sizes and SHA256.
+
+    expert_source.cpp 194470 7a677e9804206389de7a509923977502ccfc01e036892ae4c910b4ba6b62ca25
+    expert_source.o 480696 181da2f940818de99d62296d6fff42d3f8b55d0369d313df41b51bac5ec1fa56
+    generate.cpp 1032447 62f1fca37b3e3e03f6321ebdac5bc3427b2ebe2f9aa34e04b77bcab91b17e11f
+    generate.o 2433728 13e514dfa5a121477b4682fbe0b5e0ee793b5eb71a218556b63507dc7d563f36
+    late_prefill.hpp 2253 c8ae11967d11c4f3f3fc8d494483510e756669635af19fe75c08b2adc2aa3a77
+    mirror_owner.hpp 8177 493a80dcf53fa06e0479c3c8dc460db095d79003decd66bb9ab941f60a4d8b48
+    mirror_view.hpp 1919 a4e2d3a0855433fe1da54412022daa51a7934063466e045dbdb8ebc6e8fa39a5
+    strata 167976088 bf83888de40c6821c6ee86ac3303b44644672c524106b24ba3fc2445a7833043
+    sweep.cpp 22282 ddb7292ad13e8d9c2b70b819b4355903988a23924f109cb8c4b4be8eb0117c84
+    sweep.o 789536 b6db42425e3c8e7df0a0c3825974e1f8452380b78a3c9c4fc482b0501a22bd84
+
+Use the two 32769-token inputs in the TG control with 128
+generated tokens per request and modes 0 through 7 as specified in
+the prior plan. The initial substitution is an ID change
+on a synthetic second prompt, not a repeated-user speed claim.
+Reproduce all control digests in every process. Pin cache 2,
+pool 4 with CPU replay, BCS 2, per-slot audit and copy readback
+in both turns. In each phase check the GPU entry flags and CPU
+jobs including empty host batches. Require exact successful
+window and layer totals, no overlap with main owners at the
+second install of 6 and 7, and at least one incremental mirror
+job on each enabled turn. The 6900 s controller alarm runs
+inside a 7300 s outer timeout. Use the same Python invocation
+and environment roots as 9970c8532c with the new work path
+and controller revision. Judge all modes as diagnostic only.

@@ -19,24 +19,32 @@ from mirror_build import ROOT, LOCK, check, pp_link, unit
 from row_pp.residency import ColdProfile
 from pp_cold import live
 
-REVISION = "c7d4042253e242ae0ad4a54add641a05e9b2024d"
+REVISION = "b57c7e8aca3cd365f8050aeb35249ed71aafeb83"
 PRODUCTS = {
     "expert_source.cpp": [194470, "7a677e9804206389de7a509923977502ccfc01e036892ae4c910b4ba6b62ca25"],
-    "expert_source.o": [480696, "b6dfed069c76c48fbf46d00935e5d8e293baa66db6fee6b4f854f558e5cf5909"],
-    "generate.cpp": [1032421, "18de078e7ee35b3c193d3717afecef208bc93abc69e60aa500b28140087f439a"],
-    "generate.o": [2433368, "a2b759e44eacd413f2f96ff9981118a696d089637860ca354a056220a130bf2f"],
+    "expert_source.o": [480696, "181da2f940818de99d62296d6fff42d3f8b55d0369d313df41b51bac5ec1fa56"],
+    "generate.cpp": [1032447, "62f1fca37b3e3e03f6321ebdac5bc3427b2ebe2f9aa34e04b77bcab91b17e11f"],
+    "generate.o": [2433728, "13e514dfa5a121477b4682fbe0b5e0ee793b5eb71a218556b63507dc7d563f36"],
     "late_prefill.hpp": [2253, "c8ae11967d11c4f3f3fc8d494483510e756669635af19fe75c08b2adc2aa3a77"],
-    "mirror_owner.hpp": [7738, "1bfee7f6d8e940734149a1c63f0342293e0b1495f9f21caa272df85f11125d14"],
+    "mirror_owner.hpp": [8177, "493a80dcf53fa06e0479c3c8dc460db095d79003decd66bb9ab941f60a4d8b48"],
     "mirror_view.hpp": [1919, "a4e2d3a0855433fe1da54412022daa51a7934063466e045dbdb8ebc6e8fa39a5"],
-    "strata": [167976040, "cd281321186d813ce9d85cb5758eb4c6deea8bac9ce37f7d56e5e8c0a5f4dc0b"],
+    "strata": [167976088, "bf83888de40c6821c6ee86ac3303b44644672c524106b24ba3fc2445a7833043"],
     "sweep.cpp": [22282, "ddb7292ad13e8d9c2b70b819b4355903988a23924f109cb8c4b4be8eb0117c84"],
-    "sweep.o": [789536, "d41237e2a4c9dc7dfc991c22d6c2fed2a589b0a996f41f3425470483f2496420"],
+    "sweep.o": [789536, "b6db42425e3c8e7df0a0c3825974e1f8452380b78a3c9c4fc482b0501a22bd84"],
 }
 FILES = tuple(str(p.resolve().relative_to(ROOT)) for p in (Path(__file__), Path(cold.__file__),
     Path(room.__file__), Path(live_session.__file__)))
 LENGTHS = (16384, 16380)
 EXTENT = 80 * 1939456
 MARGIN = 384 << 20
+CONTROL = (
+    "612f525acf4a93a809291bb6b099658e879c36df0cb33e5bcb6a8e0ca2f7d93b",
+    "beef92c0fb43be2f9b43e0a99e15ac1fb8798f043dacd85ea48d8f17b640f751",
+    "8707c86032da95a338298fdd3ccb8f7f1e54b9091f4890b160f51513953a9349",
+    "37b7ea0322b61d7a525a4464a35deb8be9186a6964b7b2a2c94ceb2ee58eb84e",
+    "981a8d9d532b59e5f55387975d0ee8a8082c92b5d6b5fc2c8e26ae02ce898635",
+    "7adef097530089cbace5508235fd31411e155e2cbe874f90ccca598742cee638",
+)
 
 
 def work():
@@ -157,17 +165,17 @@ def routing(mode, profile, frame, initial, active, visited):
           "route", fingerprint(routes), flush=True)
     invariant = re.findall(rb"^(?:Q4 swap|ROWVICTIM|ROWPUBLISHED|ROWADJACENT|ROWAUTO|ROWOWNERS|"
                            rb"ROWUPLOAD|ROWREAD|strata qwen4 decode window:) .+$", frame, re.M)
-    rank = sorted(demand, key=lambda k: (-demand[k] * profile.sizes[k//256], k))[:80]
+    rank = sorted(demand, key=lambda k: (-demand[k] * profile.sizes[k//256], k))
     return (fingerprint(routes), fingerprint(invariant)), rank, gpu[-1], main
 
 
 def probe(_, ids, overlay, mode):
-    check(overlay == live.packed.ORIGINAL and len(ids) == 4101 and mode in range(6), "row-v1")
+    check(overlay == live.packed.ORIGINAL and len(ids) == 4101 and mode in range(8), "row-v1")
     guard()
     args, env = cold.arguments(work(), True)
     env.update(STRATA_ROW_CHECK_SLOTS="1", STRATA_ROW_POOL_CHECK="1", STRATA_ROW_TG_MIRROR=str(mode))
     check(all(key not in env for key in ("STRATA_VERIFY_STEPPED", "STRATA_SYCL_NO_GRAPH",
-              "STRATA_ROW_TG_TAIL", "STRATA_ROW_EMPTY")), "unsupported capture")
+              "STRATA_ROW_TG_TAIL", "STRATA_ROW_EMPTY", "STRATA_ROW_ROUTE_FILE")), "unsupported capture")
     check(args.count("--prompt-cache") == 1 and args[args.index("--prompt-cache")+1] == "2"
           and all(args[i+1] == "0" for i, flag in enumerate(args) if flag == "--conversation-cache-mib")
           and not any(str(a).startswith("--conversation-cache-mib=") for a in args),
@@ -204,10 +212,14 @@ def probe(_, ids, overlay, mode):
 
         b, second = live_session.generation(session, replay, 0, 128)
         storage(mode, second, [b"end"])
-        installs(mode, profile, second, rank if mode in (4, 5) else None)
-        active = set(rank if mode == 5 else static or ())
+        main = set(owners)
+        chosen = [k for k in rank if mode < 6 or k not in main][:80]
+        check(len(chosen) == 80, "second turn candidate count")
+        installs(mode, profile, second, chosen if mode >= 4 else None)
+        active = set(chosen if mode in (5, 7) else static or ())
+        check(mode < 6 or not set(chosen).intersection(main), "duplicate initial mirror entries")
         print("at turn 2", mode, "active", len(active), "already in main", len(active.intersection(owners)),
-              "ranked main overlap", len(set(rank).intersection(owners)), flush=True)
+              "ranked main overlap", len(set(rank[:80]).intersection(main)), flush=True)
         after = room.snapshot(profile, second, owners, initial)
         check(min(x[2] for x in after) >= MARGIN and
               all((x[:2], x[3:]) == (y[:2], y[3:]) and x[4] >= EXTENT
@@ -224,9 +236,10 @@ def probe(_, ids, overlay, mode):
 
 def compare(run):
     original = None
-    for mode in (0,):
+    for mode in range(8):
         result = run(live.packed.ORIGINAL, test=probe, mode=mode)
         if mode == 0:
+            check(result == CONTROL, ("independent control", result))
             original = result
         check(result == original, ("main/PP or numerical divergence", mode, result, original))
         print("mirror verified", mode, flush=True)
@@ -245,4 +258,4 @@ if __name__ == "__main__":
         live.main(compare)
         guard()
         signal.alarm(0)
-        print("control-only probe complete", flush=True)
+        print("mirror probe complete", flush=True)
