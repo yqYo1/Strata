@@ -63872,3 +63872,9 @@ below one on both shapes. Check each bit against either
 setting of its partner and the pair against 0. Keep only
 a passing path for the next measured comparison. No model
 adoption or relaxation of the service disagreement hold.
+
+At `7a4a02301b` icpx 2026.2 rejected the `select` view on
+const `m_new` during compilation. No executable or device
+sample. The temporary tree is gone. Retry from the next
+published pin with a local SIMD copy for this view only.
+All arms, guards, order and stopping rules remain unchanged.

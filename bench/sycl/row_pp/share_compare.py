@@ -89,10 +89,11 @@ def render():
         marker
         + """
                 if constexpr(share_probs) {
+                    simd<float,16> peak_copy=m_new;
                     simd<float,64> top;
 #pragma unroll
                     for(int j=0;j<8;++j)
-                        top.template select<8,1>(8*j)=m_new.template select<8,1>(0);
+                        top.template select<8,1>(8*j)=peak_copy.template select<8,1>(0);
 #pragma unroll
                     for(int b=0;b<4;++b){
                         const uint32_t off=S_OFF+1024u*t+256u*b;
