@@ -66561,3 +66561,43 @@ own optional --proof-only flag before calling the unchanged
 one-argument validator. Repeat only the additional correctness
 gate with the new revision in the same command. All expected
 results, timeout, worker manifest and stop rules unchanged.
+
+##### Last-page discontinuities passed on B570
+
+31e40c62afbba74cab8cfa89219c12f549d43bf0 exited 0. The additional
+proof-only run checked all four implementations and the stamped
+classifier against the packed input path. No performance claim.
+Source and temporary build sizes in bytes and SHA256
+
+    qsa_prompt_attn_esimd.dp.cpp 63082 9b408a9b82d8f9e279e89b9a206084b487e31a6c1b4ef2912d1cc64eeb2ca17d
+    compare.cpp 24669 bbf1f2bd38e45f1a48ec3de2aff45afea40a0770e60b9597792c9efd1d353eea
+    qsa_prompt_attn_esimd.dp.o 1362840 fe43f6005ec57099f448e25960749cfa307d8edee1bce0be0d54186b84c9e57e
+    compare.o 155960 6a0b791b3d25cd42fe1ec88faeddc9d1d3175d09de95815bce025eeb25aeb5a4
+    pv 9017008 afbd45021c3519a2b29ca9e73923928d9666917565e1aee9255a64f3d579f5ac
+
+Per-case outputs and classifier counts over both KV heads
+
+    shape words nonzero aligned shift1 shift2 shift3 other skipped
+    irregular 151552 135384 8 8 8 8 774 130
+    dense 8388608 8388008 129152 0 0 0 3968 6144
+    sparse 8388608 8388608 162304 32256 32256 32256 7168 12288
+
+The private temporary build directory was removed on exit.
+No model route changes. Carry the six PP selectors including
+packed, linear, the previous layout, the individual vector
+and realignment steps and their combination into a single
+checked worker. Count the distribution and order on native
+queries. The ascending fallback's bound of one rejected full
+tile per sparse query has not been proven for the normal
+weighted selector. The existing order comparison is optional.
+
+The room and mirror controls remain inputs to the pending
+PP drift isolation and eventual control comparison. Before a
+fresh full TG screen, use the final pending publication across
+requests, including a cancelled turn, to check demand and main
+slot owners at the next begin. New uploads on resume alone
+cannot identify an incorrect ranking. The b57c7e8aca copy of
+mirror_probe.py has the expected SHA256 prefix 6d4cb1d3 and
+differs from the later controller reviewed with the note.
+The static observations and proposed controls are not proof
+of multi-request correctness. No new TG image is retained.

@@ -51461,5 +51461,31 @@
     "schedulable_now": false,
     "decision": "Rendered generate.cpp 18de078e7ee35b3c lines 8223 and 10330 release the mirror before the verifier on early return. Extend storage lifetime. The native review's slot rejection applies to the binary route recorder, gated on route_path(), not the checked main-slot accounting. Rendered expert_source.cpp:2650 already excludes mirror hits from nmiss. Disable the binary recorder and retain ROW_CHECK_SLOTS. Count duplicates at the second generation.",
     "consumer": "q4-tg-turn-demand and q4-tg-mirror-allocation-20261230. Before adoption include cancellation and inter-turn overlap."
+  },
+  "q4-pp-sparse-cut-20261230": {
+    "classification": "decision_support",
+    "stage": "native_reviewed_corrected",
+    "source_revision": "9970c8532ca4da1508ac5a215fc8a4ded30b5cec",
+    "worker": "existing agy advisor",
+    "reviewer": "native Codex gpt-6-luna max",
+    "related": {
+      "pv-cut-135": "de1364311ad92decb3768be60b8509b06471bda854cca3d519a054a88624cf0b"
+    },
+    "schedulable_now": false,
+    "decision": "The fallback emits in sorted order with at most one irregular complete 32-cell tile per sparse query. QSA5 independent weighted selection needs measured confirmation or an effective equality check. The QSA_CHECK comparison is optional. Count rather than assume the bound on actual rows.",
+    "consumer": "PP full-tile classifier and shifted loads on G25. Read the observed order, maximum rejected full tiles and phases in audit only."
+  },
+  "q4-tg-pending-at-turn-20261230": {
+    "classification": "decision_support",
+    "stage": "native_reviewed_conditional",
+    "source_revision": "b57c7e8aca3cd365f8050aeb35249ed71aafeb83",
+    "worker": "existing agy advisor",
+    "reviewer": "native Codex gpt-6-luna max",
+    "related": {
+      "mirror-turn-136": "4276de1b8f40369fc6bd031fbcf22f36ecd7e36863886133ac755f20de4511db"
+    },
+    "schedulable_now": false,
+    "decision": "A joined final batch can still await publication until before begin in the next request. Compare the next ranking with published owners. Do not require zero resumed uploads in modes 6 or 7. The reviewer saw a later mirror_probe.py. Main recovered the original 6d4cb1d3 from the pinned Git revision. Treat probe-specific changes as unverified.",
+    "consumer": "Add a warm, warm, cancel, resume publication test before advancing a ranked TG mirror. Timing is held on PP drift."
   }
 }
