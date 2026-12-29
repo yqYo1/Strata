@@ -62737,3 +62737,403 @@ Unresolved items include the intermittent active-state changes,
 the matched Japanese repeated TG slowdown, the 1M boundary
 checks for a combined worker, and the existing Niko function and
 unified runtime obligations. No promotion from these samples.
+
+#### Unbound one-chunk prefill for medium prompt additions
+
+At 00921c2a97, 17 of 84 Pi passes concentrated 380.53 s in
+1025..2048 new tokens at 69.35 tok/s and 5.79 process CPU
+seconds per wall second. The layer-major worker covered its
+two larger calls with much less host exposure. In the earlier
+600a9098f3 diagnostic, splitting the medium segment in two
+took 142 to 143 s vs 611 to 712 s on the verifier. Those
+diagnostics included forced labels and failed a repeated active
+state and score check on document 9. They do not qualify speed.
+For context, a single 17.9 GB sweep at the previously observed
+6.49 GB/s would cost 2.76 s before overlap. Measure savings
+from less fragmented matrix work separately from the price of
+lending and replacing more of the GPU expert cache.
+
+Use the existing G25 suffix_build.py procedure, pinned dual
+objects, compiler flags and 1M capacity recipe, link object mode,
+4800 s outer limit. Recompile only the generated entry TU and
+run its isolated label reader. No class, math kernel, TG, fallback
+image or user setting change. Independent local code. Four
+experimental decisions in the same executable scoped to eligible
+serial row-v1 prefill segments. 0 keeps the verifier. 1 repeats
+the two-chunk TC1024 path. 2 uses a single chunk of actual length
+with TC2048 capacity. 3 reserves the same bytes as 2 but keeps
+TC1024 and the original working layout. Preserve the existing
+eligibility checks, admission limits and real W. No segment is
+padded in the model. At 1024 or less and above 2048 the entry is
+unchanged. The cap on a large segment is always at least 8192
+under the existing public capacity policy. The exact inputs for
+the new entry TU consist of the current suffix_build.py,
+capacity_build.py, dual_unit.py and those of the pinned dual
+worker. Retain only this private comparison in addition to
+the validated fallback and shared link inputs. Check its three
+products against the original render before retirement.
+
+First replay the exact previous failure case and separate
+the allocation change. No score or parameter fitting on the
+previous 30-document data. Keep its committed evidence intact.
+Only a reproducible new path can advance to a separate, frozen
+quality comparison. Recheck checkpoint ownership and fallback,
+especially when a long segment and a shorter one use the same
+subchunk capacity. Assess actual segment time, TG and cache
+carryover independently. Do not qualify through a short run.
+
+##### Confirm the same short segment with independent capacity and shape
+
+13c8a67447cc74ad342db17d864c86f929abd42b built the
+three products below from the same generator and passed the
+bounded reader test (88280 bytes, SHA256
+5a80f01aad5cccdab912a9b4af62831812a2f8349c4ea3030a95e32e141c2a84).
+The temporary reader has no further consumer. Keep the worker
+`/tmp/strata-row-suffix-jfbsooz9` through the comparisons.
+
+    generate.cpp 1035335 fa3035cab8d3eab64fa530c7a20ce87c9d4d2a27080373afe43c3471ec596501
+    generate.o 2423696 3397c3d2cd46d9c140f0b9548614da78444eeb52175118370b7c57e205d79ce5
+    strata 167967088 e95fb4263b46fcfd5e75474252a2364a09066912c5c48f5d0d650ff88fb06e63
+
+Use suffix_shape.py at its committed revision with the same
+outer launch checks, STRATA_ROW_SUFFIX set to the directory
+above. Exact facc7e40678c suffix fixture and a57d4db41d
+first ten cases, then four cycles of 5, 9, 0, 9 in each process.
+Exercise an ordinary Pi-sized case, both endpoints and nine
+visits to document 9. Force the same four labels after the same
+predecessors and 12-token primers as applicable. No cross-process
+shared cache. Run 1 3 2 2 3 1 in independent workers. Keep
+row-v1, 1M, NVFP4, KV20480, GDN2, QSA5, BCS2, planes 7, budget
+1984, automatic two-entry prompt cache, DF2 and no swaps for
+deterministic diagnosis. 5400 s alarm, 5520 s outer timeout.
+Journal or device issues, wrong input, coverage, nonfinite or
+protocol failures stop the series. For numerical disagreements
+preserve all scheduled results and report the first changing
+fields, number, maximum, RMS and predictions of changed rows.
+Require bitwise repeat of all active states, window decisions
+and label-conditioned FP32 logits within each option, plus
+1 vs 3. Require the larger loan and actual upload equal on
+2 vs 3. A shape change can change accumulation order. Check
+different-shape quality separately before advancing. Report
+combined prompt and refill wall and process CPU as diagnostics
+only. Do not infer resolution of a rare failure from no repeat.
+
+##### Active-state disagreement on document 9 with the larger reservation
+
+`86ab9fb2affea0e52f8173d4881f5bca5653c819` on 13c8a67447,
+finished December 28 at 22:36 UTC. Six processes and 252
+requests completed. All 96 primers, 156 segment plans and
+label checks passed. No device journal issue, clock failure or
+nonfinite logit. Final assertion failed. Retain verifier fallback.
+This is diagnostic evidence only. Do not advance to timing
+or label quality evaluation under the previous criterion.
+
+Worker, mode, total wall and process CPU microseconds for
+the 26 non-primer prompts including refill and ratio. Then
+individual samples in ten-document order and four cycles of
+5,9,0,9.
+
+    0 1 154436307 177444274 1.149
+    1 3 155020260 177163922 1.143
+    2 2 168739423 193244951 1.145
+    3 2 154067402 177417470 1.152
+    4 3 152209572 174135960 1.144
+    5 1 159575280 183918139 1.153
+
+    0 wall 5639109 5173589 5560166 5727199 5850975 5821289 5747207 6004700 5754460 5862913 5673608 5826236 5547970 5914024 5712328 6057844 5634901 6081954 6112055 6387881 5566675 5818329 5674639 5990084 7915394 7380778
+    0 cpu  5955017 5954995 6381208 6724691 6621238 6922618 6611191 7013636 6523689 6682249 6475323 6668262 6360068 7098708 6797702 7238014 6690808 6913360 6890100 7397164 6326804 6662445 6426559 6876122 8892277 8340026
+    1 wall 5674568 6291005 5930220 6010048 5737211 5723003 5887631 5807823 6197297 5850031 5785015 7124637 5218962 5923132 5882294 5890334 5693688 6436293 6093793 6104339 5755074 5886714 5729118 5872510 5613947 6901573
+    1 cpu  6517366 6905226 6980957 6959736 6431837 6491296 6769261 6839634 6941120 6642434 6618610 8026453 5909636 6959302 6968582 6720422 6746090 7241562 6909717 6925758 6400610 6728972 6467207 6709443 6428780 7923911
+    2 wall 7293151 6485536 6530004 6615869 6500281 6521455 6552917 6476806 6254290 6634636 6182823 6402944 6048495 6578579 6459642 7111856 6658730 6458486 6167087 6974595 6556729 6447652 6384263 6253862 6343499 5845236
+    2 cpu  8447298 7437152 7388634 7733617 7289403 7396285 7438166 7574878 7007795 7506214 7066700 7551262 6918580 7531489 7498787 8096594 7767021 7362586 7072801 7937068 7509883 7347528 7307621 7162631 7220711 6674247
+    3 wall 5933081 5988844 5599907 5700399 6753758 6061472 6499986 6048781 5728025 6213002 6661987 6585564 5871405 5626816 5233528 5340095 5616877 5841065 5250620 5850298 6040396 6062582 5665193 5966199 5842282 6085240
+    3 cpu  6834164 7135339 6393320 6842819 7492972 7031104 7577297 7115854 6461989 7049986 7804582 7506784 6613594 6403805 5938146 6161625 6388820 6611201 6033854 6634321 7200506 7432416 6393574 6803879 6647978 6907541
+    4 wall 4799312 5398722 5171828 5985655 6307007 5879208 5990090 5353523 5846379 6431207 5898372 5783657 5409584 5936062 5470325 5946532 5335807 5958494 5906700 5999121 6054957 5925828 6302321 6329137 6257018 6532726
+    4 cpu  5552821 6210353 6000150 7074918 7106747 6771208 6750548 6402505 6538087 7228543 7035794 6607254 6174187 6745677 6246186 6776982 6116253 6960547 6659416 6806671 6777262 6690018 7148144 7112562 7318681 7324446
+    5 wall 6262542 6324084 6210718 6348707 6019887 6107405 5902853 6080734 6188447 6388841 5876570 6297653 5690059 6045553 6464811 6531213 6068230 5934799 6105128 6455076 5589729 6168944 5970512 6365641 6008161 6168983
+    5 cpu  7134365 7092054 6987103 7684446 6882417 7176767 7075516 7146545 6938288 7158709 6672340 7122659 6476799 6767047 7519734 7632244 6876523 7158602 7140319 7297924 6201609 7431359 6763684 7223993 7026076 7331017
+
+Document, first slot, loan bytes, required bytes and requested
+BCS2 uploads, first for 1 then for 2 and 3. Every window was
+one 40-layer sweep. Same end and slot count 2018, automatic
+cache kept enabled. 2 and 3 agreed on all allocations and
+transfers. At the same reservation, 2 was slower in both
+orders. No one-chunk speed claim.
+
+    0 1355 1258858496 1258000128 17794234368 1258 1443840000 1442610944 17839732736
+    1 1355 1258858496 1258090240 17794234368 1258 1443840000 1442701056 17839732736
+    2 1354 1260797952 1259353600 17796173824 1257 1445779456 1443964416 17841672192
+    3 1349 1270233088 1270096128 17796173824 1252 1455214592 1454706944 17843349504
+    4 1346 1276051456 1275241472 17798113280 1249 1460770816 1459852288 17843349504
+    5 1343 1281869824 1281741056 17798113280 1246 1466589184 1466351872 17845288960
+    6 1341 1285748736 1283952640 17798113280 1244 1470205952 1468563456 17848905728
+    7 1340 1287688192 1287248128 17798113280 1243 1472145408 1471858944 17848905728
+    8 1337 1293506560 1293340928 17801992192 1240 1477963776 1477951744 17848905728
+    9 1331 1304619008 1304173568 17805608960 1234 1489338368 1488784384 17852522496
+
+The first 1 and 3 observations had identical committed states,
+windows and exact logits on all ten documents. Mode 2 differed
+from 3 on all ten. Its two processes agreed on all repeats.
+For document 9 both mode 1 processes and 17 of 18 mode 3 visits
+produced the second known 3d5d9b2a4bc4 / 89e5d110155d pair.
+Mode 2 produced d541e188da98 / 505f4d2fe6e6 on all 18 visits.
+Worker 4, entry 15, the fourth mode 3 visit to document 9 in
+that worker, produced another result.
+
+    state ff9dd075aa7e815e015520611e9181c8d2693aebf558cf2568435ffc20d2ea89
+    scores 0de4250879cf779b5ed5043211717ab097b10732ecc481cee5c608364d8be257
+
+Same 12 reused tokens, 2048 layer rows, same 15 verifier
+prompt rows and windows 1,2,2,1 committing one per window.
+Changed GDN, tail, pooled and KV. Per-layer GDN 16-bit
+fingerprints first disagree at layer 5 and change in all
+later GDN layers. The compressed probes cannot rule out
+earlier changes. The exact same primer and subsequent
+repeats matched. Zero-based label row, changed FP32 words,
+maximum absolute and RMS difference, previous top ID and
+margin, then new ID and margin.
+
+    0 248320 2.0995752811431885 0.36709133437989055 29342 3.484590530395508 29342 3.2713794708251953
+    1 248320 2.3752965927124023 0.4093167889370189 52020 0.38479042053222656 155439 0.7660999298095703
+    2 248320 2.3426716327667236 0.49420905992664926 5205 1.4765090942382812 5205 1.4097089767456055
+    3 248320 1.9534931182861328 0.31881838166177695 229009 0.7563934326171875 229009 0.5119085311889648
+
+The previous discrepancies at 600a9098f3 and in the long
+HTTP runs remain unresolved. A different shape can change
+a reduction tree. It does not account for this change on
+an identical shape inside one process. Neither prior nor
+changed scores are treated as ground truth.
+
+Close the current comparison with no adoption. Keep the
+capacity executable and dual inputs as validated references.
+Remove the three 13c8a67447 products at
+`/tmp/strata-row-suffix-jfbsooz9` (171426119
+bytes) after checking the original render, pinned inputs,
+product hashes and no remaining process consumer. Next link a
+fresh same-shape observer for document 9. Keep the original
+overlay and the exact 13c8a67447 generator source. Check
+the host routes, each active GDN and attention edge and the
+shared and routed outputs. Include sorted token/weight
+and individual expert checks to distinguish a prefill change
+from a stale-state or verification change.
+
+##### Isolate document 9 in the two-chunk, larger-reservation path
+
+The completed 13c8a67447 comparison products (three files,
+171426119 bytes) were retired from /tmp/strata-row-suffix-jfbsooz9.
+Verified the original source, generated entry point, exact recipe,
+all product hashes, pushed ancestry, ownership and no remaining
+handle after 3f43854959. Keep the 43131dc02b capacity image, dual
+inputs and G25 intact. No changes to the existing provenance holds.
+
+Build one private diagnostic executable from the exact 13c8a67447
+generator render, the original dual PP caller and expert sweep,
+and the unchanged packed QSA and TG objects. Restore the owned
+boundary observers from 312d8bc67e and af93fbab97, include the GDN
+projection and gate inputs, and size them for one short window.
+No external implementation input. The queue and actual computation
+order stay fixed. The observers do change timing. This test cannot
+qualify performance or release the short path.
+
+Measure the same forced documents and primers on mode 3. Mark
+host and device route IDs and scales, pre/post use expert page
+checks against the CPU arena, active A8 token words, sort keys,
+weights and links, individual group results, residuals and GDN
+states. Also allow a cheaper observation without rereading every
+expert to expose timing sensitivity. Inspect earliest differing
+stage and layer on identical shapes. Digests can localize divergence,
+but equality is not a proof of equality of all words. No attribution
+to a format, backend or arithmetic until separately falsified.
+Freeze process order, stop rules and executable manifest in the
+controller commit. Retire this comparison image after the checks
+and retained observations.
+
+##### Matched short-segment observation order
+
+Use short_watch.py with the pinned eefaaf09c433cf5f9d95403c30db3714f5a66a51 observer,
+one fresh process per element of 2,3,3,2,3,2,2,3. Level 2 covers
+the whole host arena and before/after expert page digests.
+Level 3 omits the weight passes. Both include all device edges,
+A8 hashes, downloads and compact group results. Keep the previous
+mode 3 admission and values for each process. Same 1M startup,
+2018 slots, serial DFlash2, cache 2 enabled, initial cold state,
+forced tokens, auto exchange off for isolation, QSA 5, GDN 2,
+planes 7, BCS 2, packed NVFP4 and no separate timing claim.
+Each process uses the first ten cases then four cycles of 5,9,0,9
+and all 16 necessary primers. Separate process startup, first
+visits, repeated visits and wall/process CPU by request.
+
+Check token consumption, reuse, window alignment, path, exact loan,
+upload, before/after page equivalence when enabled, all active
+routes and group coverage, per-layer marks, six committed hashes,
+30 GDN fingerprints, output windows and the four full forced rows.
+Compare with both the first marked occurrence per input and the
+first mode 3 score and committed-state hashes from 86ab9fb2af.
+Stop on the first new discrepancy, nonfinite value, missing sample,
+runtime fault, frozen input drift or three-hour guard. Report its
+earliest observed edge when present. If the first sample itself
+differs from history, it has no paired marks. Retain the failure
+and collect a separate matched diagnostic. With 72 visits to case 9
+a clean series under observation would still leave timing-dependent
+failure open. Never mix these observations into benchmark scores.
+
+At /tmp/strata-row-seek-wv5_t3fs, 168047792 bytes in strata,
+SHA256 b4299d017de42d892c6e733e47dade8705709e82e1bdc5d56d983dc7d8a5a8f6.
+The eight product digests and sizes are in short_watch.py.
+The label parser check passed and the generator source exactly
+reproduced fa3035cab8d3. This is a fresh linked executable.
+
+##### Matched observations on the larger reservation
+
+0c4c9855e975c5b233b0a79ec8a2b5b1c1f9b33d, December 29
+00:03 UTC, exit 0. All 336 requests (208 visits, 128 primers)
+completed with 1261 MiB free reported on each start. All 72
+visits to case 9 retained 3d5d9b2a4bc4 / 89e5d110155d. All
+16640 active route downloads matched their device ID and weight
+marks. The 123352 compact groups, shared outputs, per-layer
+states and all other marks repeated on each input and across
+workers. The 104 sweeps with both weight probes agreed with
+the CPU reference d2a14ecdf56ef7b1. No kernel event or nonfinite
+score. This is a negative reproduction under observation.
+3f43854959 and the earlier failures still stand. Do not adopt.
+
+Input, compared marks (excluding host duplicates), compact groups
+and SHA256 of the ordered observation dictionary per input. Same
+for every repeat. Then worker, level, visits, total PP wall and
+process CPU microseconds including refill, primers. Timing for
+instrumentation context only.
+
+    0 3068 564 7d68ac754047e2a3d171ad9581ed40ff8ee6e183d442b138632d138de6711181
+    1 3082 571 439903430cd6646bd82ca953cda5e0596b41b8ed6a59964f227989141be4fc11
+    2 3086 573 4cc068c449455452ec5830bcc46bbd2bdb88b40aa1dab7045ed499511ea7d438
+    3 3118 589 655ac8c1e80801db9012f903c2032d6a4b7debf824aa5d8eb5ccc16a881b6c01
+    4 3106 583 a4f9c2fce6d7c651fdce4a009ad131f18c0bf87cadc195e5622a0c8d5b787e45
+    5 3128 594 36f9c54b841fc5e3176d4831bfd306501f8bd87618eadd9983c32748ee036a9c
+    6 3120 590 4a46ad6aa1580fbcbe3ca3c50ee6669f3a643180f555ab8bf86fb315d807f50b
+    7 3128 594 fdc3da04752bf30ed17158f97844cdc144ecbdfbae9e4d6b560386588aa8710a
+    8 3146 603 dd395afdda25e47bcaa3ba812ddb2d863a47187eb6e1447e231eee89c7123d44
+    9 3168 614 14fbd2569f5a60312a72fe8eefd98ae8990f0ca65683e241d1420bd05fd2fb76
+
+    0 2 26 167829821 190039842 16
+    1 3 26 156201995 178478950 16
+    2 3 26 155080991 177634173 16
+    3 2 26 164397700 186112260 16
+    4 3 26 158368409 181797842 16
+    5 2 26 161676883 184324310 16
+    6 2 26 166860315 189519437 16
+    7 3 26 162564778 185391693 16
+
+Retain the exact eefaaf09c4 eight-product worker through the
+immediate same-image host-only comparison below. The earlier
+capacity and dual dependencies remain unchanged.
+
+##### Transfer isolation with no extra device work
+
+The two deep levels add about 2000 activation observations, plus
+a pair of probes per routed group and optional page traffic. The
+unexplained single-request divergence on document 9 remains open.
+On the same eefaaf09c4 executable leave the edge object at level
+1 (CPU hashes over the router download only). No new GPU marks,
+weight probes, check copies or injected waits. Keep the actual
+TC1024 arithmetic, 1M serial configuration, pinned forced wire,
+cold first visit, 26 labeled visits with 16 separate primers and
+all validation from 0c4c9855e9 that applies to this observer.
+
+Try all reservation / transfer pairs in the order (3,2), (1,0),
+(1,2), (3,0) then reversed, one new process per pair. Reservation
+3 borrows enough room for TC2048 while 1 borrows only the actual
+TC1024 requirement. Transfer 2 uses the explicit copy engine and
+asynchronous next-layer submission. Transfer 0 copies the same
+miss list from the host arena on the in-order compute queue. The
+two dimensions are independent. Check every upload or the exact
+0/0/0 direct-upload counter, real sweep bytes, arena, bridge,
+loan, layer and verifier ranges. Require 80 host route marks per
+non-primer. Hold the six committed states, 30 GDN marks, forced
+rows and verification schedules fixed. Compare scores and states
+to the previous mode 3 first hashes as well as the first matched
+visit and compare host IDs and weights across all four cells.
+Stop a discrepant cell and omit its second process. Keep other
+cells independent and stop everything on a protocol, hardware,
+nonfinite, source or timing fault. No new reference from a
+discrepant sample. Three-hour guard. Preserve PP and process CPU
+times for attribution. No timing promotion, no score claim.
+
+A miss in 0 rules out an exclusive need for the dedicated copy
+engine for that instance. A miss in 2 alone does not prove that
+path caused the problem. If neither fails, further identical
+replays have limited value. Move to an independent quality or
+kernel test, keeping the production short path unchanged until
+the correctness hold is resolved.
+
+##### Host routes matched across reservation and upload changes
+
+23d7b4e4d91a1604682ee746a8e58795437b0270 finished December 29
+01:12 UTC, exit 0. Eight fresh starts, 1261 MiB free on each.
+All 128 primers and 208 active segments passed the checks above.
+No extra GPU marks. All 16640 host route pairs matched across
+repeats of each input. Document 9 held the second known state
+and logits through all 72 visits, route SHA256
+580c2743eecd4f4e275996af78c1296b56e7cba15014c166aef7b172f53d3020.
+No observed device issue. Workers and visits share one machine
+and document set. Zero failures in this test provides neither
+an independent population estimate nor a root cause.
+
+Worker, reservation, upload, non-primer count, PP wall and
+process CPU us over the same 26 inputs including refill, then
+primer count. Last two columns are the first PP and the entry
+15 PP wall us. The latter was the fourth visit to case 9 in
+the earlier failure. Diagnostic instrumentation includes GDN
+fingerprinting. Do not compare these to clean rates.
+
+    0 3 2 26 152929251 175695831 16 6335042 5889919
+    1 1 0 26 165309134 189477147 16 6368608 6371230
+    2 1 2 26 155654368 178584861 16 5877707 5939853
+    3 3 0 26 166276427 189936812 16 6497421 7090634
+    4 3 0 26 170173915 194317094 16 7582807 6239040
+    5 1 2 26 153855491 177152103 16 5704074 5798848
+    6 1 0 26 171117474 195043328 16 5967595 7882207
+    7 3 2 26 153831415 177018308 16 5665928 6192703
+
+Case 9 reservations 1 and 3 retained 1331 and 1234 slots
+respectively out of 2018, borrowing 1304619008 and 1489338368
+bytes and requesting 17805608960 and 17852522496 bytes per
+sweep. Upload 0 reported 0/0/0 on the direct counter as expected.
+Wall seconds saved by overlap at fixed reservation, followed by
+the effect of increasing reservation at fixed upload. Rows give
+reference and trial worker, percent reduction and seconds saved.
+
+    1 2 5.84 9.655
+    6 5 10.088 17.262
+    3 0 8.027 13.347
+    4 7 9.603 16.342
+    1 3 -0.585 -0.967
+    6 4 0.551 0.944
+    2 0 1.751 2.725
+    5 7 0.016 0.024
+
+The overlap direction repeats in all four matched pairs.
+Borrowing more gives inconsistent or very small changes.
+Keep the existing overlap path. Do not change production
+admission. No speed or model qualification. Earlier active
+disagreements at 600a9098f3 and 86ab9fb2af remain unresolved.
+The next useful probe is a shadow replay inside the same
+process before scratch reuse, with compact product inputs
+and outputs preserved on the first mismatch. Repeating this
+same end-to-end check is insufficient.
+
+Close both observation protocols. Confirm the exact eefaaf09c4
+source, render, objects, recipe, executable, users and eight
+files (174330148 bytes) before retiring /tmp/strata-row-seek-wv5_t3fs.
+Keep the fallback and G25 dual inputs for the next PP comparison.
+Remove the single-chunk trial and private trace hooks from the
+active tree. Their exact code and result revisions remain on
+feature/sycl.
+
+The eight products above were retired December 29 at 01:14 UTC
+after the recovered render, controller, manifest, pushed revisions,
+ownership, idle lock and last-user checks. Both extra worker paths
+are absent. The temporary modes, probes and drivers are retired
+with the comparison. The pre-existing shared recipe and the
+older two-chunk harness are restored to 3dcf3d2979. No user setting,
+inference default, model weight or persistent session format
+changes. All active-state holds remain in force.
