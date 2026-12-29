@@ -65572,3 +65572,28 @@ and decision rules. Give the diagnostic HTTP records a distinct
 label and exclude both from the 28 paired clean processes.
 Require cached argv 2 and enough remaining alarm time for
 one full HTTP deadline before starting another process.
+
+##### Guarded PP replay under the seven-level plan
+
+Build 6bc8a0770f0e899b1e7bb458514ad288cb06513f produced
+/tmp/strata-row-steps-qht15bqe (STRATA_ROW_STEPS) using
+the same isolated cooperative_build.py recipe. Rechecked all
+file sizes and hashes on disk. Retain only through direct proof
+and the conditional HTTP pair series. The admission test now
+checks the 256-byte guard on each side of V. The host checks
+each row's tile bound. The generated attention source and
+dispatch set are unchanged.
+
+    prefill.cpp 542791 7e867c7451fa807ddc9bc96b7a9d0a74a83915c425a2d96031ee6b8a7dd2dab1
+    prefill.o 1537496 6bb2dea667e8e06aaafbf4e9fd8bf6030fa005fafb68835e3aa0de16da51c591
+    qsa_prompt_attn_esimd.dp.cpp 59002 23f7413cf3206fba5636d029dbbe9bb4c68185bc18d56117a3488cdf99446f9b
+    qsa_prompt_attn_esimd.dp.o 1246248 40104195f570e143bd073cf4e3ad5fa0d13edc6313e32d883bfd405cae886cb7
+    strata 171548632 df86472c1a94d9bc461de451176c3c18ba4d32d890788d566d8f9db1bab23615
+
+Run cooperative_proof and then, only if successful, cooperative_time
+with the same input checks and private HTTP directory as before.
+Require two audit_rates rows before factor 1 and exactly 56 rates
+rows within the 28 fresh workers, no audit entries between them.
+Repeat the cache argument check at policy entry. Keep at least
+1950 seconds left before starting a new timed worker. Same
+10800/25200 second stop rules, no timing credit for either audit.

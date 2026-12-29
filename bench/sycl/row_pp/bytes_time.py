@@ -141,7 +141,7 @@ class Blocks:
         # Keep the ordinary whole-text and independent draft guards in measure().
 
 
-def service(data, rows, task, mode):
+def service(data, rows, task, mode, *, audit=False):
     clocks = re.findall(rb"^ROWPROCESS .+$", data, re.M)
     sections = [
         re.findall(pattern, data, re.M)
@@ -159,7 +159,7 @@ def service(data, rows, task, mode):
             "cache or counters",
         )
         print(
-            "rates",
+            "audit_rates" if audit else "rates",
             task,
             mode,
             i,
@@ -240,7 +240,7 @@ def trial(_, ids, overlay, *, mode, task, seen, blocks, stage=Stage):
             "unchanged PP",
         )
         proof.coverage(data, mode, int(policy.audit), (16384, 16381), steps=policy.protocol is not proof)
-        service(data, rows, task, mode)
+        service(data, rows, task, mode, audit=policy.audit)
 
     public.drive(pp_link.CAPACITY, overlay, 16384, request, review, instrument=policy)
 

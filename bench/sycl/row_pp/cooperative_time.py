@@ -19,6 +19,11 @@ class Stage(linear.Stage):
     option = probe.OPTION
     levels = (0, 1, 2, 3, 4, 5, 6)
 
+    def configure(self, args, child):
+        check(args.count("--prompt-cache") == 1 and args[args.index("--prompt-cache") + 1] == "2",
+              "automatic prompt cache")
+        super().configure(args, child)
+
     def verify(self):
         path = Path(__file__).resolve()
         check(path.read_bytes() == git(ROOT, "show", sys.argv[1] + ":" + str(path.relative_to(ROOT))),
@@ -62,7 +67,7 @@ def main():
         blocks = linear.Blocks()
         for k, (task, order) in enumerate(sequence, 1):
             for level in order:
-                check(signal.getitimer(signal.ITIMER_REAL)[0] > 1400, "remaining PP series budget")
+                check(signal.getitimer(signal.ITIMER_REAL)[0] > 1950, "remaining PP series budget")
                 print("factor", k, task, level, flush=True)
                 t = time.monotonic()
                 run(public.live.packed.ORIGINAL, test=linear.trial, task=task, mode=level, seen=seen,

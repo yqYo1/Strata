@@ -29,15 +29,15 @@ FILES = tuple(
     str(p.resolve().relative_to(ROOT)) for p in (Path(__file__), Path(base.__file__), Path(base.cold.__file__))
 )
 
-REVISION = "332bceb079363b29e0476d5932af4850bc92b3dc"
+REVISION = "6bc8a0770f0e899b1e7bb458514ad288cb06513f"
 PRODUCTS = {
     "prefill.cpp": [
-        542595,
-        "419c1248e4a3dbaa8ad519ff23522e1ffb506af09f9a8466d8cfc3c8bf16653d"
+        542791,
+        "7e867c7451fa807ddc9bc96b7a9d0a74a83915c425a2d96031ee6b8a7dd2dab1"
     ],
     "prefill.o": [
         1537496,
-        "879691b3533754c618b2a4e569f9bd3c89039de131cdc049801df783efc069a8"
+        "6bb2dea667e8e06aaafbf4e9fd8bf6030fa005fafb68835e3aa0de16da51c591"
     ],
     "qsa_prompt_attn_esimd.dp.cpp": [
         59002,
@@ -45,11 +45,11 @@ PRODUCTS = {
     ],
     "qsa_prompt_attn_esimd.dp.o": [
         1246248,
-        "b883414d5baeb7c10be2bb2fbcbff21b0a03c5e80bb4affd4c10f2a141e90f88"
+        "40104195f570e143bd073cf4e3ad5fa0d13edc6313e32d883bfd405cae886cb7"
     ],
     "strata": [
         171548632,
-        "361d6ede30265ac53b34963568eaf6ea56570d04c8fd89a83a64fadc372cb787"
+        "df86472c1a94d9bc461de451176c3c18ba4d32d890788d566d8f9db1bab23615"
     ]
 }
 
@@ -71,6 +71,9 @@ def guard():
         all(len(re.findall(rf"launch<2,\s*2,\s*true,\s*{v}>\(\*st,\s*b,\s*nb\);", src)) == 1
             for v in build.VARIANTS)
         and f'choice(option("{OPTION}", \'6\'))' in caller
+        and caller.count("Prefix::pitch &&") == 2
+        and "static_assert(pitch == 268435712);" in caller
+        and "Prefix::pitch && cap == 2051 &&" in caller
         and "for (unsigned i = 1; i < choice; ++i)" in caller
         and "output, n, variant(mask)" in caller
         and "pools.v_q = mask == 1 ? view<0>(q, value) : view<2>(q, value);" in caller
