@@ -29,8 +29,7 @@ def guard():
                            [rev, "--row-prefix"], [rev, "--row"], [rev, "--row-packet"], [rev, "--row-export"],
                            [rev, "--packed-check"], [rev, "--tag-free"], [rev, "--mixed-lut"], [rev, "--mixed-export"],
                            [rev, "--physical"], [rev, "--japanese"], [rev, "--refit-check"],
-                           [rev, "--refit-ja"], [rev, "--refit-multi"], [rev, "--head-check"],
-                           [rev, "--head-ja"], [rev, "--head-multi"]),
+                           [rev, "--refit-ja"], [rev, "--refit-multi"]),
            "expected source revision and valid evaluation mode")
     verify(sys.flags.isolated and sys.dont_write_bytecode, "use -IB")
     paths = git("ls-files", "--", str(HERE.relative_to(REPO)), "tools/gguf_reader.py",
@@ -55,15 +54,6 @@ if __name__ == "__main__":
     guard()
     sys.path[:0] = [str(HERE), str(REPO/"tools")]
     refit = sys.argv[-1] in ("--refit-ja","--refit-multi")
-    headed = sys.argv[-1] in ("--head-ja", "--head-multi")
-    if headed or sys.argv[-1] == "--head-check":
-        import head_fit
-        head_fit.reference()
-        if not headed:
-            if os.environ.get('STRATA_HEAD_DATA'):
-                head_fit.synthetic()
-            guard()
-            sys.exit(0)
     if refit or sys.argv[-1]=="--refit-check":
         import lut_refit
         lut_refit.reference_checks()
@@ -98,8 +88,8 @@ if __name__ == "__main__":
         verify(len(lengths)==12 and min(lengths)>=112, "heldout lengths")
     expanded = None
     tag_free = sys.argv[-1] in ("--tag-free", "--mixed-lut")
-    japanese = sys.argv[-1] in ("--japanese","--refit-ja","--head-ja")
-    physical = japanese or refit or headed or sys.argv[-1]=="--physical"
+    japanese = sys.argv[-1] in ("--japanese","--refit-ja")
+    physical = japanese or refit or sys.argv[-1]=="--physical"
     if tag_free or physical or sys.argv[-1] in ("--packed-check", "--mixed-export"):
         from tokenizers import Tokenizer
         from row_recheck import passages, preflight, OVERLAY, READY
@@ -163,7 +153,7 @@ if __name__ == "__main__":
     writer = evaluate(prefix, promoted, physical or tag_free or sys.argv[-1] in ("--row-prefix", "--row", "--row-packet", "--row-export", "--packed-check"),
              capture, export, expanded, tag_free=tag_free, mixed=sys.argv[-1] == "--mixed-lut",
              mixed_export=sys.argv[1] if sys.argv[-1]=="--mixed-export" else None,
-             physical=physical, japanese=japanese, refit=refit, headed=headed)
+             physical=physical, japanese=japanese, refit=refit)
     for path, stamp in stamps.items():
         s = path.stat()
         verify((s.st_ino, s.st_size, s.st_mtime_ns) == stamp, path)

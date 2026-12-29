@@ -63137,3 +63137,695 @@ with the comparison. The pre-existing shared recipe and the
 older two-chunk harness are restored to 3dcf3d2979. No user setting,
 inference default, model weight or persistent session format
 changes. All active-state holds remain in force.
+
+#### Four-cell PP staging for the XMX operands
+
+In the previous component comparison, moving doubled E2M1
+expansion out of attention lowered PP time on two physical
+32K-pool shapes. Linear expanded K and V still need a 2D
+load for every four-row stripe, V in VNNI order. The 32K
+pool contains only 32 MiB of expanded codes per QSA layer
+while tiled attention logically reads the same pages many
+times. Test changing **once-per-pool store order** so each
+four-cell K stripe (4x32) or V group (16x4) is one contiguous
+operand. This trades less regular preparation writes for
+simpler reads. Logical payload and DPAS count do not change.
+The hypothesis is instruction/service cost or cache-line
+reuse. Saturation remains unconfirmed. No change to model KV,
+persistent scales, TG, weight placement or math. Independently
+written for the current private PP lane, with the same Niko
+base and compiler/inputs as value_compare. No external source.
+
+Use `/usr/bin/python3 -IB bench/sycl/row_pp/page_compare.py HEAD_SHA`
+on the private G25 component environment with the same immutable
+capacity parent and link set, deadline 4080 s, existing lock,
+single temporary executable destroyed on exit. The reference is
+the preceding linear signed K **and** V with transposed P.
+Leave the packed persistent baseline unchanged. Change K only, V only and both.
+Explicitly require two KV heads and pages of four. Consecutive
+four rows of one head must start at a stripe boundary. For
+arbitrary order load per-row stripes and select the requested
+element within each V column. Verify every signed byte against
+a separate logical-to-physical index and nibble oracle including
+both signed zeros. Preserve scale indexing and all guards. Poison active rows again before each checked
+large pool run. Include no poison command in the timed runs.
+
+Run traced parameter validation first, with both scalar checks
+for all four arms plus the 37-query irregular case, 2048 causal
+queries and 2048 sparse queries of lengths 2048..2051, 8192
+remapped pages. Require checked output finite and bit identical
+to the linear reference, nondegenerate and guarded. Then four
+fresh untraced processes A B B A with order 0132120323103021
+or its reverse after the four single-arm warmups, A starting
+causal and B starting sparse. Keep all samples, including
+conversion, queue drain and process CPU, three calls per sample.
+Use the unchanged clock guard (at least 10 ms and 1000 times
+the worst empty observation) and stop on error, mismatch,
+missing evidence or kernel fault. For each shape compare each
+bit at each fixed setting of its partner and 3 against 0. A
+win needs lower medians on at least three of four processes
+and median paired ratio below one, separately on both shapes.
+Only a passing standalone or combination can be considered
+for a further model test after the service correctness hold.
+No inference adoption or speed claim from the component.
+
+#### Four-cell value stripes on Arc B570
+
+At a5df82b2b0745d25f32bcdeb4bb86d73afc263a0 traced validation and
+four independent clean runs exited zero. The traced check
+recorded 120 launches. All four variants passed the byte,
+guard and finite output checks. Identical output words per
+variant were 151552 for the irregular 37-query case and
+8388608 per 2048-query case. Nonzero counts in that order
+were 134256, 8388008 causal and 8388608 sparse. No traced
+times enter the comparison. The temporary build is gone.
+
+```text
+product bytes sha256
+qsa_prompt_attn_esimd.dp.cpp 54752 c8cb7d8e418e60ab88e33a5141e759f46b6d35e8e18a6be70d53a210e4257ca5
+compare.cpp 17697 0775afdc0f7087a73868134165b225d36d8dacaa7d2b34c82440cfdc52ee57cd
+qsa_prompt_attn_esimd.dp.o 972016 e3b69841632574a3da5939ed6e7fdcf46cddc00ab785d9712c85fbd3171ad464
+compare.o 137472 0d494375aabf62023fd3d528121a2bde383a69f5afedb507d8aa3c1c6cdd4fe0
+pv 6357256 ce7555cc0049d3cfef496db9cc46501d1010e5be4fe7003b1c43d8450a2c0670
+```
+
+The baseline uses linear expanded K and V and transposed P.
+Bit 1 changes K, bit 2 changes V. Shape 0 is causal and
+shape 1 sparse. Each time in ms is the median of the four
+process medians per call, including preparation and drain.
+Both ratio columns pair within a process before reduction.
+
+```text
+shape from to ref_ms trial_ms geomean median faster decision
+0 0 1 7.422356 7.442242 1.006522234 1.005932214 1 lose
+0 0 2 7.422356 7.280979 0.985426047 0.984133894 4 win
+0 1 3 7.442242 7.329379 0.982903947 0.984224058 4 win
+0 2 3 7.280979 7.329379 1.003946140 1.005900372 1 lose
+0 0 3 7.422356 7.329379 0.989314676 0.990318226 4 win
+1 0 1 14.744711 15.347822 1.041899747 1.040880478 0 lose
+1 0 2 14.744711 14.403707 0.976932898 0.976413086 4 win
+1 1 3 15.347822 14.864289 0.967838266 0.969055818 4 win
+1 2 3 14.403707 14.864289 1.032200315 1.032820210 0 lose
+1 0 3 14.744711 14.864289 1.008390445 1.008537968 0 lose
+```
+
+V alone passes both shapes in all four processes. The paired
+median reduction is 1.59% causal and 2.36% sparse. K loses at
+both V settings. The joint change also loses to the reference
+on sparse queries. Take only V to the next PP component
+comparison. This measures staging plus attention only. It
+does not isolate cache behavior, establish a model gain or
+change the current numerical hold on service adoption.
+
+Clean processes 1..4 ran A B B A. Worst clock overheads in ns
+were 3496, 3437, 5561, 3427. In each row the first four wall/process-CPU
+ns pairs are single calls in 0123 order. The rest are
+three-call totals in 0132120323103021 order for A, reversed
+for B. All timed totals passed both length checks.
+
+```text
+process shape wall_ns/cpu_ns
+1 0 17607074/12214727 8184010/8147614 7568071/7518729 8681037/8120330 22340557/22316437 22231472/22191640 21961414/21937724 21713516/21594411 22194472/22176842 21855333/21757356 22232994/22200039 21990347/21965307 21822862/21805515 21960381/21942514 22301733/22283405 22307044/22288774 22037546/22014569 22742764/22720765 21824936/21801189 22337802/22319583
+1 1 14789569/14781819 15352298/15345028 14486287/14468318 14818934/14808708 44307550/44289139 45840387/45773317 44670835/44353999 43197971/43167119 46075369/46043596 43181520/43163310 44179610/43974768 44506495/44445803 42957478/42310718 44339110/44315849 45877607/45662970 44214545/43816748 45466462/45428059 44213233/44191193 43058288/43038606 47025769/47003782
+2 1 22038127/20150197 16397636/15681600 15016415/14620253 15451415/15195407 47000980/46650258 42963759/42842358 44377812/44355952 44424359/44378484 44050996/43752559 45886301/45863700 44592426/44574915 43079166/43043796 45705301/45458709 44350170/44280512 43313076/42960577 46574347/46547463 43202799/43123724 44601713/44542245 46004404/45921568 44158589/44029318
+2 0 7502788/7502548 7491085/7440011 7331665/7323784 7445309/7437657 22324415/22306258 21825987/21598055 22294790/22272323 22426718/22405195 22208988/22138814 22357959/22140766 22005645/21903919 21801642/21406176 21995146/21983391 22165697/22147399 21850373/21822668 22224056/22061768 21837078/21814081 21943528/21924280 22234777/22216928 22211683/22183444
+3 1 23771630/17085845 16060090/15740351 15271716/14779994 15774803/15054531 46787698/46766124 43283109/43223003 44238057/44213934 44484441/44455061 44138339/44120329 45808173/45790382 44727268/44709949 43254014/43236096 44640504/44622866 44310684/44292935 43526988/43470627 45930313/45912621 43279412/43261963 44682374/44653782 46290572/46265022 44477839/44441605
+3 0 7749050/7739263 8512749/8501938 7940933/7930734 7390134/7382934 22405689/22387620 21867554/21845150 22236560/22214365 21978584/21929680 22123186/22104939 22481311/22356602 21941504/21909403 21837808/21819913 21909503/21891279 22122295/22100179 21859870/21622161 22224708/22202464 21848810/21786322 23042909/23020148 22342029/22196312 23179175/23156417
+4 0 14705379/13698249 7741356/7710840 8075295/7620861 7918429/7737413 22875072/22848336 23375534/23340805 22050298/22022443 22688981/21565817 22963879/22906316 22725560/22696823 22564456/22535728 22457896/22435770 21984936/21966880 22768400/22747088 22650679/22620588 22121233/22090473 22006015/21987398 22292504/22266673 21889606/21867272 22280412/22262878
+4 1 14776943/14769335 15465860/15450634 14457602/14448180 14830865/14822375 44143338/44108068 45947044/45882254 44478118/44455622 42999314/42851455 45914723/45720702 43194080/43163171 44483948/44439289 44705536/44687919 43441536/43422987 44397456/44370550 45984985/45930003 44228147/44203767 44653318/44635128 44078565/44060407 43416459/43395216 46131081/45718647
+```
+
+#### Output projection conditioning on independent hidden rows
+
+The T=7 signed projection screen saved a paired median
+0.381..0.402 ms per call at six bits. The smaller projection
+also saves 127139840 bytes if shared by the target and
+drafter. GGUF with six-bit block least squares missed the
+previous multilingual high-margin guard. Address this specific
+failure without adding metadata, branches, a new decoder or
+PP work. This is the planned input covariance study, not
+another serving rate. It uses independently authored math,
+the owned signed kernel and the matched G25 Q8 comparator.
+
+On just the original four calibration prefixes of 64 tokens,
+collect the BF16 teacher's unquantized last mixer output in
+FP32 after all 40 layers. Keep the same evaluation labels and
+states independent from this fitting set. For each of 64
+32-dimensional blocks compute uncentered second moments in
+FP64, normalize trace to 32 and mix 75% with 25% identity.
+This approximates logit error by blocks while limiting
+overfit to directions represented by the 256 rows. Start at
+the exact same SSE codes and scale. Minimize e'He for
+e = w - dq using one reverse and one forward coordinate
+sweep, refitting signed normal binary16 d on its exact grid
+after each sweep. Retain ties, keep all codes in [-32,31],
+check all 15892480 objectives for non-increase (relative
+1e-11 plus 1e-20) and require lower total. This changes the
+offline solver only. No evaluation-document feedback.
+
+Compare the exact same three trunks using native Q8, SSE6
+and fitted cov6 instead of the already rejected 4-bit arm.
+Use the same 73489a2f14 projection harness, new head_cov.py,
+matching callers, manifests and G25 environment. Run
+`STRATA_HEAD_SCOPE=<scope> /usr/bin/python3 -IB bench/sycl/row_tg/head_screen.py HEAD_SHA`
+with the existing lock, check (2700 s), ja then multi
+(28800 s each), no intervening fitting changes. Check
+halfway rounding, exhaustive independent integer searches
+and adjacent scales on a 64-block reference, synthetic
+eight-row full signed launches on distinguishable inputs,
+packed permutations, guards, all Q8 logits versus production
+and scalar projections. Stop the attempt on errors or a
+driver fault. Delete private payloads and generated binaries
+at completion. Keep original source, hashes and useful scores.
+
+Reapply the previous full-vocabulary gates to both sets.
+Keep both GGUF controls (native A8 and FP32 linear), the
+domain checks against the corresponding native Q8 trunk,
+the high-margin loss count versus corrections at a teacher
+gap above 0.5 nat, six metrics and paired document intervals.
+Report cov6 versus SSE6 separately. To advance require all
+prior conditions, no net high-margin losses on either set
+and lower pooled KL than SSE6 on at least one with no
+increase on the other. Each trunk stands alone. The same
+24 + 48 documents remain development sets. No adoption
+without independent text, T=1 and native generator, drafter,
+full-service and context checks. No temporary weight format
+will be used to time an ineligible model.
+
+##### Local covariance head results
+
+c3d13b6a9272ee156f4511275c30b527818880b7 completed check,
+ja and multi in order on 2026-12-29. The three builds on this
+B570 used the same generated projection source, SHA256
+2b3744600673bf671ade0c320028cef5f381f0a4a48d0dbdeacd0f16f62148e7.
+Each temporary 104392136-byte component had SHA256
+c775239327edd4f3704ee18b6c9947c1fb4f5a4a8f98c1b09e92b3b0c8f70b73.
+The 88280-byte objects were individually checked in each run.
+Their hashes in order were
+
+```text
+df94bf586870a520b9cc9f5961d68a3da2bc456d1122699cae5b3d2efbdadf4b
+ef36b39b9102271447ccb128d58fd86613f633a03fe22be3980def242abe54e4
+c66176923e44ad2f5df77c8946ac69213cf8d582cfb0607f824e9c1a100820ff
+```
+
+The independent small problem matched codes, scales and
+objectives (0.0010789955 to 0.0007283063). Synthetic Q8 agreed
+with the original B570 implementation on all 1986560 logits,
+120 scalar comparisons and 64 guards passed. On each real
+trunk 661524480 and 1323048960 Q8 outputs agreed, with
+39960 and 79920 scalar checks and 21312 and 42624 guards.
+Calibration, moments and all three projections were byte
+identical across the two independently fitted sets. The
+calibration FP64 input, local moment matrices and 413204480-byte
+cov6 payload had the following hashes.
+
+```text
+d527a6f534de8714c9a12093ba328bb20f81749b561eae41ddeebfedc4e68de0
+55fe4319e974f2d2c725698cb4ca99c3fc6cdcc7cb6e0633d124a2f0ca4d5314
+0395fc9478df09598924c58a9506b4cfc3b07ee93dbad557ed1c6e3e9dab2338
+```
+
+The summed objective fell from 73.5304815691 to 59.5651325719
+on 15892480 blocks. Unweighted MSE increased from 1.45946e-7 to
+1.69653e-7. Use G for Unbound Q4_K_M, R for row-v1, M for
+mixed middle layers, 8 and 6 for the earlier native A8 controls
+and c for cov6. Each c payload has the same trunk bytes and
+bpw as its 6 counterpart (5.159462, 5.134656, 5.073365 with
+Engram excluded). All 480 printed control metrics for T, G,
+R, M and their 8 and 6 projections across the two pools and
+six domains matched the previous physical head tables to
+the recorded precision. See those tables for controls. These
+are eager 40-layer evaluations with actual GPU projections
+and the same short development documents.
+
+n counts teacher gaps over 0.5 nat. Misses refer to the
+same trunk's native Q8. Loss and gain count paired reversals
+against it. F and A give failed limits versus G and G8.
+k q j p 1 5 are the metrics in table order. Within a domain
+a preceding equals sign marks a limit already missed by
+the same trunk with Q8. Pooled limits always apply.
+
+```text
+arm KL KL95 JS PPL top1 top5 n misses loss gain F A
+japanese all
+Gc 0.1227828 0.4182644 0.0268063 30.03400 0.8284535 0.9921171 1988 144 3 8 - -
+Rc 0.1260745 0.4415966 0.0273694 30.04203 0.8359610 0.9879880 1988 134 7 4 q q
+Mc 0.1284507 0.4340994 0.0278691 30.11298 0.8299550 0.9909910 1988 138 6 5 - -
+japanese narrative
+Gc 0.1351812 0.4771888 0.0286691 33.58666 0.8243243 0.9909910 659 51 1 7 - -
+Rc 0.1294702 0.4393175 0.0273963 33.40574 0.8400901 0.9909910 659 45 1 2 - -
+Mc 0.1322925 0.4226250 0.0280749 33.19007 0.8277027 0.9909910 659 44 3 3 - -
+japanese dialogue
+Gc 0.1115478 0.3260914 0.0248025 33.90715 0.8265766 0.9943694 637 40 0 0 - -
+Rc 0.1174142 0.3933225 0.0260240 34.40229 0.8457207 0.9853604 637 32 3 1 =k=q=p =k=q=p
+Mc 0.1190742 0.3620281 0.0265232 34.54762 0.8378378 0.9909910 637 37 0 2 =k=q=j=p =k=q=j=p
+japanese technical
+Gc 0.1216196 0.4141193 0.0269473 23.78929 0.8344595 0.9909910 692 53 2 1 - -
+Rc 0.1313392 0.4805703 0.0286880 23.59280 0.8220721 0.9876126 692 57 3 1 =k=q=j=1 =k=q=j=1
+Mc 0.1339853 0.4732831 0.0290093 23.81414 0.8243243 0.9909910 692 57 3 0 =k=q=j1 =k=q=j1
+multi all
+Gc 0.0757145 0.2620476 0.0171439 29.12230 0.8539790 0.9909910 3860 189 11 12 - -
+Rc 0.0759415 0.2663007 0.0171912 28.98610 0.8581081 0.9879880 3860 161 10 11 - -
+Mc 0.0791070 0.2636306 0.0177352 28.77740 0.8537913 0.9896772 3860 165 10 10 k k
+multi ja
+Gc 0.1241438 0.3736257 0.0281698 168.42309 0.7573198 0.9842342 1119 118 8 4 1 -
+Rc 0.1300700 0.3918717 0.0294640 165.97790 0.7697072 0.9735360 1119 104 5 5 kqj5 kqj5
+Mc 0.1343897 0.3916776 0.0300606 161.86384 0.7674550 0.9814189 1119 107 3 5 =k=q=j =k=q=j
+multi en
+Gc 0.0656181 0.2208841 0.0148603 20.90657 0.8659910 0.9909910 1257 46 1 6 - -
+Rc 0.0644235 0.1905056 0.0144223 20.84586 0.8710586 0.9932432 1257 34 2 3 - -
+Mc 0.0681772 0.2115497 0.0151262 20.86418 0.8665541 0.9898649 1257 32 4 3 k k
+multi py
+Gc 0.0373817 0.1294743 0.0084016 7.01444 0.9386261 0.9977477 1484 25 2 2 - -
+Rc 0.0333311 0.1238938 0.0076874 7.03881 0.9335586 0.9971847 1484 23 3 3 - -
+Mc 0.0347541 0.1328865 0.0080188 7.05673 0.9273649 0.9977477 1484 26 3 2 1 1
+```
+
+Paired stratified document intervals (95%, 10000 draws,
+seed 570). KL, KL95 and JS ratios, top-1 and top-5 changes
+in fractions, PPL ratio. First arm relative to second.
+
+```text
+japanese
+Gc G8 0.998023..1.004425 0.968421..1.028920 0.998669..1.004907 -0.006006..0.002252 -0.002252..0.000000 0.997459..1.001615
+Gc G 0.999374..1.005881 0.969639..1.040338 1.000454..1.006517 -0.007132..0.001502 -0.002252..0.000000 0.997681..1.002122
+Gc G6 0.995624..1.001546 0.968582..1.023114 0.995774..1.001764 -0.003754..0.004505 -0.000751..0.001502 0.998314..1.000937
+Rc R8 0.999247..1.004817 0.965849..1.025991 0.999346..1.005150 -0.008258..0.001877 -0.001126..0.001126 0.997778..1.001497
+Rc G 0.980978..1.078716 0.977815..1.189053 0.980332..1.067516 -0.007508..0.016901 -0.010511..-0.000375 0.977373..1.023732
+Rc R6 0.995429..1.000492 0.959940..1.019138 0.995334..0.999885 -0.002252..0.003754 -0.001126..0.002252 0.998384..1.001300
+Rc G8 0.979492..1.076938 0.971841..1.186754 0.978096..1.065691 -0.007508..0.018393 -0.010511..-0.000375 0.976753..1.023498
+Mc M8 0.999567..1.003863 0.978493..1.033208 0.999613..1.003904 -0.008258..-0.000751 -0.002628..0.000751 0.997851..1.001634
+Mc G 0.987047..1.114736 0.937509..1.187936 0.989160..1.101447 -0.013138..0.010511 -0.006757..0.001877 0.981120..1.025856
+Mc M6 0.995191..1.000434 0.980212..1.029459 0.995297..0.999911 -0.004880..0.001502 -0.002252..0.000000 0.998265..1.001259
+Mc G8 0.985951..1.112465 0.933710..1.189686 0.987530..1.099477 -0.012763..0.011261 -0.006757..0.001877 0.980592..1.025409
+multi
+Gc G8 1.005949..1.011718 0.979059..1.032593 1.007692..1.013207 -0.003566..0.003941 -0.001314..0.001877 0.997281..0.999801
+Gc G 1.007629..1.014204 0.974458..1.033846 1.009221..1.015606 -0.004129..0.003191 -0.001314..0.002065 0.997019..0.999674
+Gc G6 0.995198..0.998868 0.974406..1.018941 0.995084..0.998616 -0.002065..0.005818 -0.000188..0.003191 1.000159..1.002429
+Rc R8 1.008421..1.014411 0.989899..1.039252 1.009143..1.015210 -0.007883..0.001314 -0.004317..-0.000563 0.997482..1.000012
+Rc G 0.944285..1.091341 0.931830..1.112823 0.957696..1.078412 -0.005255..0.012200 -0.006381..0.001126 0.979593..1.008101
+Rc R6 0.995114..1.000701 0.977215..1.020312 0.995070..1.000373 -0.005443..0.002628 -0.000938..0.000563 1.000289..1.002533
+Rc G8 0.942313..1.089204 0.929346..1.116824 0.955670..1.076469 -0.004692..0.013138 -0.006569..0.000751 0.979822..1.008280
+Mc M8 1.006944..1.013005 0.984825..1.023638 1.008042..1.014241 -0.006944..-0.000188 -0.002440..0.000751 0.997404..0.999909
+Mc G 0.996356..1.124236 0.955016..1.092884 1.000611..1.098023 -0.009572..0.008071 -0.003754..0.001689 0.972333..1.001091
+Mc M6 0.994913..1.000288 0.965457..1.010986 0.994939..1.000310 -0.004692..0.003941 0.000375..0.003191 1.000238..1.002495
+Mc G8 0.994100..1.121844 0.953589..1.094441 0.998738..1.095655 -0.009009..0.009009 -0.003754..0.001502 0.972560..1.001188
+```
+
+Every c arm reduced pooled KL versus 6 on both sets. Gc
+corrected 12 high-margin multilingual errors while adding
+11, reversing the G6 net loss. But multilingual Japanese
+top-1 was 1345/1776 against G at 1364 and G8 at 1362.
+The G limit requires at least 1347. Rc still missed Japanese
+pooled KL95, Mc missed multilingual KL and both increased
+Japanese high-margin errors. No arm advances. All sets
+were development evidence. No new speed figure or model
+adoption. Private builds and data removed after validation.
+
+The local objective drops every interaction between groups
+of 32. Retain this matched comparator to isolate the cross-
+group terms with the same scale grid, two visits and same
+calibration data. Close the head series after that comparison
+unless it qualifies an arm. The partial PP consistency hold
+and independent model qualification remain open.
+
+#### Score storage and maximum reduction with the prepared V layout
+
+The four-cell V arm still costs 14.40 ms per 2048 sparse
+queries with pool conversion. Its LV2 score buffer holds 128
+cells by 16 FP32 columns, although G=8. The four threads each
+read all 8192 bytes for a maximum then load the 4096 active
+bytes for P. Test two changes independently and together.
+Bit 1 stores eight scores per cell, using the same scan order.
+Bit 2 records the 32-cell maximum of each thread, adds 256 B
+after scores, and loads four such maxima per thread across
+the existing barrier. The full scan reads 32768 B per group
+per step, compact 16384 B, either local-maximum path 1024 B.
+These are logical SLM reads for maxima alone. Neither physical
+VRAM traffic nor a bandwidth bottleneck follows from this.
+The earlier INT8 trial lost with maxima alone. Re-evaluate
+this on the distinct expanded NVFP4 kernel before experimenting
+with sharing P. The existing 357 arm, K scale and V operations,
+FP32 addition order, masks, and all decode code stay fixed.
+Authored against this fork's page_compare and original QK
+staging from the INT8 trial on the pinned G25 Niko source.
+
+Use /usr/bin/python3 -IB bench/sycl/row_pp/score_compare.py
+with published SHA, same G25 and private environments, inputs,
+recipe, existing measurement lock, deadline 4080 s and lifetime
+as the four-cell staging comparison. Specializations 357,
+869, 1381 and 1893 with identical KV. Enforce the same traced
+validation (scalar, irregular 37, both large shapes, byte
+oracle, poison, finite FP32 equality, guards) then four fresh
+clean processes A B B A. Keep single warmups followed by
+three-call samples in 0132120323103021 and its reverse.
+Include preparation and drain, record process CPU. Require
+the same timers and all source, status, count and fault
+checks, stop at the first failure. For each bit with either
+setting of the other and both versus 0, require three or four
+wins and median paired ratio below one separately on causal
+and sparse inputs to advance. No end-to-end inference claim.
+Retain the V recipe as the prerequisite for a separate
+comparison of sharing probabilities between threads.
+
+##### Expanded score storage and maxima on Arc B570
+
+7fbfae18fc14894caa91f80283f1e4b2d5e701e9 passed the traced check
+(120 launches) and four independent clean processes on B570.
+All four arms matched the scalar checks and guard words.
+The irregular, causal and sparse cases again agreed on all
+151552, 8388608 and 8388608 FP32 words, respectively. Nonzero
+counts were 134256, 8388008 and 8388608. No image retained.
+
+```text
+product bytes sha256
+qsa_prompt_attn_esimd.dp.cpp 55770 15d325d8bc6a2fae436d0815cefbd4bc881b76d7d79986eade5f86c06d490fd5
+compare.cpp 17679 6968f89ffa5c84a9a200ec43877e18785e83ecad3de709c7cf5716fd544d3539
+qsa_prompt_attn_esimd.dp.o 1103784 340dad0a057990398e838d4e5808592fbdfde6d61b4f8f22c6536c39e56ed59c
+compare.o 137560 09f24dc324346ab78d4820b2adef2527ab36bf4d73c3b6e1aeae2314b4295491
+pv 7030352 89ce1a0ed3e0893f1195f60af47f08ce92f03bd7f9b01fffc95160b9c9f822a7
+```
+
+Start with expanded linear K and four-cell V. Bit 1 compacts
+scores. Bit 2 computes four partial maxima per super-step.
+Shape 0 is causal, 1 sparse. Each ms entry is the median of
+the four fresh process medians per call with preparation and
+drain. Ratios are paired within each process before reduction.
+
+```text
+shape from to ref_ms trial_ms geomean median faster decision
+0 0 1 7.284175 7.214611 0.990080252 0.990450018 4 win
+0 0 2 7.284175 9.807198 1.346595741 1.346481080 0 lose
+0 1 3 7.214611 7.150739 0.991628246 0.991457360 4 win
+0 2 3 9.807198 7.150739 0.729091526 0.729182882 4 win
+0 0 3 7.284175 7.150739 0.981791544 0.981681338 4 win
+1 0 1 14.362425 14.288794 0.995718029 0.995723413 4 win
+1 0 2 14.362425 19.155188 1.332086999 1.330483263 0 lose
+1 1 3 14.288794 14.127600 0.989184877 0.988678544 4 win
+1 2 3 19.155188 14.127600 0.739403070 0.740269792 4 win
+1 0 3 14.362425 14.127600 0.984949216 0.984216728 4 win
+```
+
+Changing only the maximum reduction raised SLM use from
+16384 to 16640 B per group and made both shapes over 33%
+slower. This is consistent with an allocation threshold but
+does not prove one. Compaction alone won both shapes. With
+compaction, partial maxima further reduced both times. The
+pair used 12544 B and reduced paired medians by 1.83% and
+1.58%. Only use the maxima change together with compaction.
+Keep arm 3 for the shared probability comparison. This is
+component evidence. Model timing and service agreement are
+still open.
+
+Processes 1..4 had worst clock overheads in ns of 3858, 6772, 4458, 3687.
+All sample totals passed both timer guards. First four pairs
+per row are 0123 single warmups. Next 16 pairs are three-call
+totals in 0132120323103021 order on 1 and 4, reversed on 2
+and 3. The traced check is excluded.
+
+```text
+process shape wall_ns/cpu_ns
+1 0 8338016/7729736 7375522/7339532 9907377/9819116 7313016/7263329 21841593/21668707 21670462/21646206 21314355/21290837 29384740/29348459 21753458/21514359 29465382/29352749 21863554/21791331 21502578/21438618 29411971/29369088 21434341/21339178 21606683/20787893 21844810/21827567 21487429/21456431 21872691/21845181 29427440/27994534 21548324/21523275
+1 1 14433780/14423765 14318314/14309380 19237874/19223160 14675964/14650841 43793814/43771544 43807080/43721469 42453592/42391398 57266584/57136376 42940595/42916549 57256635/57231143 43012400/42862615 42330562/42306289 57222161/56793425 42479071/42435894 42825932/42678890 43151391/43092525 42317278/42237459 42927071/42904123 57257197/57213045 42858583/42832337
+2 1 15431535/14879403 15942624/15460736 19111105/19056438 14154812/14061003 42681752/42663673 56836703/56801359 42802107/42652160 42346324/42195097 43633717/43605369 43535382/43509049 42187466/41925384 58058896/57927235 42400725/42338199 43240250/43217593 58460007/58437083 42787159/42732601 57289523/57223642 42484803/42406377 42710947/42658281 42945055/42850131
+2 0 7317010/7306802 7249083/7090815 9882471/9866194 7255485/7246356 21617916/21329773 29469608/29174423 21774880/21744844 21655176/21606684 21830134/21731154 21687236/21629675 21280704/21172245 29434853/29381533 21500265/21477278 21955990/21900204 29412111/29191928 21718204/21662838 29383707/29299891 21505846/21488369 21558004/21540297 21849540/21832217
+3 1 20378511/16349201 14552742/14456756 19184962/18894151 14263398/14214611 42837715/42819140 57706880/57689377 43329818/43296188 42844258/42826246 43367519/43350011 43317936/43228764 42743959/42709325 57679959/57645112 42872180/42853629 43406311/43162929 57623966/57425551 43560311/43537373 57842855/57821357 42817758/42794988 43328466/43306829 43293571/43270422
+3 0 7913857/7904265 8416820/8406238 10273594/10263722 7614905/7604301 22019490/22000250 30042361/30019192 22875555/22851945 21433470/21404511 21886030/21868025 21619790/21511632 21337079/21319984 29389767/29371776 21509282/21487188 21784529/21761715 29448938/29411340 21678400/21656436 29389065/29371955 21453628/21431333 21503071/20238769 21815708/21792140
+4 0 8377603/7635760 7354063/7323222 9939745/9896910 7402222/7189801 21792109/21773887 21689567/21636628 21429498/21342897 29446585/29393426 21549263/21530831 29411619/29227673 21859055/21840430 21372451/21155145 29429213/28886860 21416464/21361500 21530509/21353948 21890404/21812279 21397559/20857862 21863013/21694068 29514633/29229638 21648079/21503550
+4 1 14722982/14711966 14437687/14391795 20176527/20078649 14194470/13437411 44295114/44229145 42797783/42575602 42326869/42107904 57225451/56947982 42777885/42680481 57190566/56927193 42974174/42940922 42370151/42344261 57266017/57200777 42408152/42334082 42911227/42815868 43063993/42961831 42329714/42267777 42901538/42884446 57209692/57105348 42868566/42715979
+```
+
+#### Full-row compensation for the same six-bit projection
+
+The local six-bit fit improved mean KL but failed the
+multilingual Japanese top-1 limit for G. Keep the same 256
+independent teacher inputs, normalization per 32 channels,
+damping, initial SSE fit, signed FP16 grids, reverse and
+forward passes, and GPU kernels. Test only adding the
+cross-block terms, in a new offline fit. Define A with
+2048 rows and 256 columns. Each group is the transposed
+calibration block scaled by sqrt(0.75 times 32 divided by
+the block's squared Frobenius norm). Verify that every
+diagonal block of A A' + 0.25 I matches the earlier fit.
+Carry the complete row residual A'e through each code
+change and each group scale update. These operations are
+independently authored for the existing B570 head. No new
+metadata or serving compute. The same 127139840 B saving
+and previous T=7 timing motivate this final test.
+
+Use the previous local head screen, G25 environment and
+timeouts, including the same /usr/bin/python3 -IB controller
+bench/sycl/row_tg/head_screen.py and published SHA, scopes
+check, ja, multi in order. One lock holder, no competing
+jobs, no intervening fit changes, no retained binaries or
+payloads. Stop on first error. Compare Q8 and cov6 to
+whole6 with the identical 24 and 48 documents and three
+trunks. Enforce the recorded Q8 and cov6 payload digests.
+Add independent dense 64-channel comparisons using all 64
+integer choices at each coordinate and the adjacent FP16
+scales, a full 2048-channel objective check and monotonic
+loss in each of two sweeps per vocabulary row (relative
+1e-11 plus 1e-20, total must improve). Retain previous
+numerical, layout and coverage checks.
+
+Require lower mean KL against cov6 on at least one set and
+no increase on the other, both pooled six-metric gates
+versus both original GGUF controls, no new domain failures
+versus the same trunk with Q8 and no net high-margin loss
+against that native Q8 in either set. Report the same
+paired intervals and both directions of high-margin changes.
+No gate tuning based on these results. Retire the private
+head harness if no candidate advances. A passing candidate
+would still require independent text and the other native
+generation and deployment checks from the earlier plan.
+
+##### Cross-block projection results
+
+e20254f8d5d55d965ff32d2f18383ca78d077913 ran the three scopes
+in order. Generated C++ SHA256
+7cfc93ea57ed9b4d330eb54fbd4b189e2d6df61f459989cfbda23811ed2ae009.
+The 104392136-byte components all had SHA256
+9f6a8fb966ff8b2df737f5ae4585669b08f8e441ffbbf182f17c83bb7e63efc7.
+Individual 87984-byte object identities in order were
+
+```text
+89f964d4dccdf94c2b7faa68b0267dbd25042481a67ad852e13eabefebc81c63
+22d36c1bcbab1f59eede088eafbf1b57954d1019879ad20b5d0d809baa8c1124
+2d7f8c5f0deb70bf328d7110bcaf553c5732d52273f90f7d93c1a05de904f6f4
+```
+
+The dense reference and 2048-channel checks passed. Synthetic
+full-row objective 0.00854958 to 0.00427737 to 0.00404118.
+Q8, scalar and guard counts all repeated the local screen,
+including the 1986560 synthetic comparisons. On each set the
+same 15892480 groups gave the same output weights. SHA256 of
+the scaled input matrix and the 413204480-byte result
+
+```text
+ea7e11c15912a00731efd8b0fad56b9d93632c5a85e451c8cb1cca41bb2630c0
+e4410846a1b922ff92c065e9caa5ddd2f32c94023df2eb49b4071662ec1d8f6d
+```
+
+Objective at initialization and after each pass 73.51367764,
+37.80658364 and 35.05135607. Raw MSE 2.29027525e-7. The
+objective includes cross terms and is not directly comparable
+with the block-local sum. All 80 control rows across the two
+pools and six domains matched the prior screen at full printed
+precision, including cov6. Same naming, gates and sample
+definitions, with w for whole6. Each w uses the same bytes
+and bpw as the corresponding c.
+
+```text
+arm KL KL95 JS PPL top1 top5 n misses loss gain F A
+japanese all
+Gw 0.1237552 0.4239742 0.0270040 30.08600 0.8265766 0.9913664 1988 144 9 8 - -
+Rw 0.1272848 0.4569360 0.0276301 30.09500 0.8355856 0.9879880 1988 134 9 7 q q
+Mw 0.1296628 0.4389278 0.0281261 30.16672 0.8307057 0.9917417 1988 138 7 5 kqj kj
+japanese narrative
+Gw 0.1361473 0.4799709 0.0288967 33.52582 0.8231982 0.9898649 659 51 3 6 - -
+Rw 0.1303846 0.4530493 0.0275836 33.36559 0.8445946 0.9909910 659 45 1 3 - -
+Mw 0.1335336 0.4265456 0.0283523 33.16428 0.8265766 0.9921171 659 44 3 1 - -
+japanese dialogue
+Gw 0.1123416 0.3357738 0.0249633 33.99409 0.8231982 0.9932432 637 40 2 1 - -
+Rw 0.1183843 0.4061980 0.0262274 34.48547 0.8389640 0.9876126 637 32 6 1 =k=qj=p =k=qj=p
+Mw 0.1199115 0.3651490 0.0266807 34.62179 0.8378378 0.9921171 637 37 1 3 =k=q=j=p =k=q=j=p
+japanese technical
+Gw 0.1227766 0.4151802 0.0271521 23.89520 0.8333333 0.9909910 692 53 4 1 - -
+Rw 0.1330854 0.4849870 0.0290793 23.68906 0.8231982 0.9853604 692 57 2 3 =k=q=j=1 =k=q=j=1
+Mw 0.1355433 0.4797575 0.0293454 23.90916 0.8277027 0.9909910 692 57 3 1 =k=q=j1 =k=q=j1
+multi all
+Gw 0.0759819 0.2609802 0.0172037 29.09510 0.8536036 0.9904279 3860 189 14 13 - -
+Rw 0.0760617 0.2649240 0.0172342 28.95156 0.8612988 0.9887387 3860 161 7 13 - -
+Mw 0.0793738 0.2681406 0.0178035 28.74820 0.8554805 0.9876126 3860 165 12 13 kj k
+multi ja
+Gw 0.1247611 0.3645516 0.0283156 167.85662 0.7640766 0.9842342 1119 118 11 10 - -
+Rw 0.1303981 0.3961497 0.0295567 165.39498 0.7798423 0.9774775 1119 104 4 10 kqj kqj
+Mw 0.1349422 0.3909424 0.0301792 161.34730 0.7680180 0.9774775 1119 107 7 7 =k=q=j =k=q=j
+multi en
+Gw 0.0657833 0.2196190 0.0148841 20.91629 0.8592342 0.9887387 1257 46 1 3 - -
+Rw 0.0643210 0.1921996 0.0144194 20.84216 0.8716216 0.9915541 1257 34 2 1 - -
+Mw 0.0682615 0.2069531 0.0151687 20.86562 0.8716216 0.9876126 1257 32 2 3 k k
+multi py
+Gw 0.0374014 0.1264688 0.0084114 7.01514 0.9375000 0.9983108 1484 25 2 0 - -
+Rw 0.0334660 0.1275145 0.0077263 7.03965 0.9324324 0.9971847 1484 23 1 2 - -
+Mw 0.0349175 0.1345443 0.0080627 7.05731 0.9268018 0.9977477 1484 26 3 3 q1 q1
+```
+
+Paired document intervals in the same order as before
+(KL, KL95 and JS ratios, top-1 and top-5 deltas, PPL ratio).
+
+```text
+japanese
+Gw G8 1.006403..1.011793 0.972045..1.037990 1.006629..1.011775 -0.010135..0.002252 -0.003378..-0.000751 0.998889..1.003602
+Gw G 1.007716..1.013479 0.978800..1.043760 1.008162..1.013735 -0.010520..0.001502 -0.003378..-0.000751 0.999132..1.004176
+Gw Gc 1.004231..1.011734 0.976613..1.046265 1.003914..1.010888 -0.007508..0.003378 -0.002252..0.000751 0.999551..1.003950
+Rw R8 1.007685..1.015392 0.981233..1.044379 1.007922..1.015445 -0.008634..0.001126 -0.001502..0.001126 0.999043..1.003646
+Rw G 0.990164..1.089393 0.995781..1.218253 0.989422..1.077673 -0.008258..0.017267 -0.010511..-0.000375 0.978848..1.025752
+Rw Rc 1.006539..1.012557 0.993092..1.056558 1.006537..1.012474 -0.003378..0.002628 -0.001877..0.001502 0.999665..1.003897
+Rw G8 0.988763..1.087604 0.993333..1.219880 0.987254..1.076092 -0.008258..0.018393 -0.010511..-0.000375 0.978272..1.025470
+Mw M8 1.007841..1.014496 0.988303..1.041200 1.007643..1.014326 -0.007132..-0.000375 -0.001502..0.001502 0.999167..1.003762
+Mw G 0.996749..1.125030 0.947435..1.197104 0.998733..1.111208 -0.012763..0.010886 -0.006006..0.002628 0.983175..1.027072
+Mw Mc 1.006312..1.012516 0.981991..1.036852 1.006038..1.012393 -0.001877..0.003754 -0.000751..0.002252 0.999715..1.003925
+Mw G8 0.995336..1.122946 0.940707..1.198230 0.997204..1.109126 -0.012012..0.011637 -0.006006..0.002628 0.982693..1.026733
+multi
+Gw G8 1.009440..1.015344 0.982956..1.030518 1.011266..1.016807 -0.004505..0.003941 -0.001689..0.000938 0.995944..0.999328
+Gw G 1.011189..1.017871 0.978115..1.033818 1.012835..1.019285 -0.004880..0.003003 -0.001689..0.001314 0.995669..0.999225
+Gw Gc 1.000327..1.006598 0.982758..1.023080 1.000533..1.006372 -0.004880..0.004129 -0.002252..0.000751 0.997474..1.000556
+Rw R8 1.009818..1.016407 0.994779..1.036304 1.011591..1.017886 -0.003191..0.003378 -0.003191..0.000000 0.995878..0.999318
+Rw G 0.947563..1.091160 0.936977..1.109663 0.961044..1.080464 -0.001502..0.015015 -0.005631..0.001502 0.978053..1.007311
+Rw Rc 0.998200..1.005055 0.980429..1.021572 0.999741..1.005308 -0.002065..0.008821 -0.000375..0.002065 0.997170..1.000363
+Rw G8 0.945469..1.088911 0.935446..1.111759 0.959185..1.078156 -0.000563..0.015578 -0.005631..0.001126 0.978337..1.007481
+Mw M8 1.010174..1.017017 0.992476..1.044185 1.012008..1.018438 -0.006006..0.002440 -0.005255..-0.000938 0.995985..0.999363
+Mw G 1.001294..1.125528 0.968591..1.118358 1.005750..1.101047 -0.007320..0.009572 -0.006381..0.000188 0.971062..1.000339
+Mw Mc 1.000012..1.006899 0.993247..1.038744 1.000788..1.007009 -0.002252..0.006194 -0.003566..-0.000751 0.997388..1.000479
+Mw G8 0.999039..1.123051 0.965121..1.116234 1.003742..1.099183 -0.006757..0.010511 -0.006381..-0.000188 0.971282..1.000508
+```
+
+Full-row fitting increased mean KL against c for every trunk
+on both development sets. In Japanese all three w arms also
+increased net high-margin misses over Q8. Even though Gw
+passed the pooled thresholds on both sets and cleared the
+earlier multilingual Japanese-domain limit, it failed both
+the KL comparison and high-margin guard. The large drop in
+the calibration loss did not generalize. No inference change
+or live speed trial. Retire these private head modes and
+fixtures at their original revisions. Keep the independent
+whole-trunk and expert tools. All temporary images and data
+are gone. The next comparison targets PP row and probability
+reuse. Return to TG verification service cost with the
+existing Q8 head.
+
+#### Share cell numbers and probabilities inside a PP work-group
+
+On the preceding B570 comparison the packed-score local-max
+pair won both shapes. It still repeats the ID to physical-row
+translation once per thread for each of 128 V cells after
+the same rows were already obtained for K. And the same
+128 x 8 exponentials are computed four times even though only
+V stripes and their scales differ by thread. Test each reuse
+independently on arm 1893. Bit 1 stores row numbers in 512 B
+after the peaks before the existing barrier. Bit 2 replaces
+each thread's 32 compact score rows with its probabilities and
+adds one barrier before PV. No other thread reads those scores
+because the maximum is computed from a separate array. Retain
+the existing barrier after PV. Keep the per-head sum order,
+all scale multiplies and conversions. There are no new global
+allocations. This tests whether fewer dependent gathers and
+exponentials offset SLM traffic and synchronization. No claim
+of DRAM or arithmetic saturation. Authored on the same G25
+source. No changes to decode, the server or model files.
+
+Use the preceding score trial with bench/sycl/row_pp/share_compare.py,
+published SHA and the same /usr/bin/python3 -IB, committed
+inputs, G25 recipe, lock and temporary build lifetime. Limit
+4080 s. Bits map to 1893, 3941, 5989, 8037. Repeat scalar,
+byte and traced end-result checks on all arms, irregular
+37-query, causal and sparse shapes, poisoned FP32 and guard
+words. Then clean independent A B B A processes with four
+single warmups per shape, 0132120323103021 three-call
+samples and reverse, including preparation, drain and
+process CPU. Same 10 ms and 1000x timer guards. Stop on
+missing evidence, error or device fault. Require at least
+three of four lower arm medians and paired median ratio
+below one on both shapes. Check each bit against either
+setting of its partner and the pair against 0. Keep only
+a passing path for the next measured comparison. No model
+adoption or relaxation of the service disagreement hold.
+
+At `7a4a02301b` icpx 2026.2 rejected the `select` view on
+const `m_new` during compilation. No executable or device
+sample. The temporary tree is gone. Retry from the next
+published pin with a local SIMD copy for this view only.
+All arms, guards, order and stopping rules remain unchanged.
+
+##### Cooperative PP rows and probabilities on Arc B570
+
+c84dc1238ae94a712b0ecca05ab398ac63026ab4 passed the traced check
+(120 launches) and four independent clean processes on B570.
+All four arms matched the scalar checks and guard words.
+The irregular, causal and sparse cases again agreed on all
+151552, 8388608 and 8388608 FP32 words, respectively. Nonzero
+counts were 134256, 8388008 and 8388608. No image retained.
+
+```text
+product bytes sha256
+qsa_prompt_attn_esimd.dp.cpp 57564 2a50fd362e16c4a05dc7d317dcff2248537e9992753ab7235db8c61fda9082c7
+compare.cpp 17683 cff1e7d068e947bb9ae547dc7bd69b5650474bbacc27b873c196ce2b32ab6540
+qsa_prompt_attn_esimd.dp.o 1195848 b461630c5866229fc5ab30d899d36bff0eda947fcdeb10de756492eae09dc763
+compare.o 137560 859731c38796ffeb9bbc8b4e9b85e0026f898bdae581ba8910364fb3844f9880
+pv 7662480 128b0c67b705177015f90862cc5c7f0d36c4afedb1f0a2f078cbd242a3afa893
+```
+
+Arm 0 uses linear expanded K, four-cell V stripes, transposed
+P, compact scores and local maxima. Arm 1 shares the physical
+row indices across K and V. Arm 2 shares the exponentials
+across V stripes. Arm 3 shares both.
+Shape 0 is causal, 1 sparse. Each ms entry is the median of
+the four fresh process medians per call with preparation and
+drain. Ratios are paired within each process before reduction.
+
+```text
+shape from to ref_ms trial_ms geomean median faster decision
+0 0 1 7.146056 6.873108 0.962613811 0.955734401 4 win
+0 0 2 7.146056 6.653770 0.935631231 0.928579901 4 win
+0 1 3 6.873108 6.652186 0.968111017 0.968256849 4 win
+0 2 3 6.653770 6.652186 0.996030279 0.999481922 2 lose
+0 0 3 7.146056 6.652186 0.931917036 0.930888791 4 win
+1 0 1 14.140908 13.274685 0.936636115 0.938453871 4 win
+1 0 2 14.140908 13.186697 0.931707069 0.933919870 4 win
+1 1 3 13.274685 13.078159 0.985773398 0.984696937 4 win
+1 2 3 13.186697 13.078159 0.990988473 0.992571218 4 win
+1 0 3 14.140908 13.078159 0.923310966 0.924001193 4 win
+```
+
+Each single change and the pair won 4/4 on both shapes versus
+0. With row sharing already enabled, adding probability reuse
+also won 4/4 on both. With probability reuse already enabled,
+adding row sharing won only 2/4 for causal (0.99948 median)
+and 4/4 for sparse (0.99257). Hence use probability reuse
+alone for the next whole-model comparison. This saves one
+exponential evaluation per cell and head on each of three
+redundant threads, at a cost of an SLM store and another
+barrier. It removes no global KV bytes. Keep the four-arm
+generator for the integrated comparison against the previous
+linear K/V transposed P path. This does not establish a
+model gain or resolve intermittent service differences.
+
+Processes 1..4 had worst clock overheads in ns of 5410, 4208, 7013, 4368.
+All sample totals passed both timer guards. First four pairs
+per row are 0123 single warmups. Next 16 pairs are three-call
+totals in 0132120323103021 order on 1 and 4, reversed on 2
+and 3. The traced check is excluded.
+
+```text
+process shape wall_ns/cpu_ns
+1 0 8731564/8350916 7278371/7239825 7209351/7198165 7200445/7022486 22025540/21993028 21254995/21201039 19794919/19772822 20012897/19989751 21564726/21541719 20940136/20814741 21954026/21710334 19984054/19962066 19906309/19889012 19884587/19594298 20387119/20354808 21484616/21465016 19953717/19936092 21257170/21239671 19929763/19912426 20416294/20397748
+1 1 14149228/14154748 13303935/13296205 13388552/13381414 13081207/13073665 42456812/42439631 39736253/39718382 39330132/39312168 39548852/39530658 39626608/39608707 39903928/39885978 42267247/42249651 39211481/39192804 39462411/39443044 39353316/39334821 39667725/39647639 42304306/42286682 39267686/39248940 42190624/42172907 39670240/39652257 39803921/39780506
+2 1 20365868/19136407 13349102/13303097 13168162/13125412 13182088/13144128 39767970/39733811 39546043/39345110 42352967/42335463 39257662/39239031 42359269/42251115 39916007/39814333 39230101/39118341 39412854/39389513 39109726/39083809 43314470/43287755 39475050/39450008 39758973/39739573 39861284/39770611 39240882/39223632 40377884/40074974 43687661/43665123
+2 0 7633073/7621472 6901101/6891811 6726864/6718393 7042566/7026033 20338067/20320513 19843799/19825744 21401150/21378703 19969375/19930550 21514212/21275198 20377060/20354957 19996105/19978069 19961932/19944567 19893804/19819600 21317654/21309694 19968103/19947573 20413979/20394652 19940642/19776540 20004121/19975505 20398070/20369726 21495046/21471780
+3 1 22871936/16732818 14687111/13622607 13211364/13170037 14192034/13418533 39929606/39825495 39461177/38872350 42411932/42295159 39265199/39242386 42325731/42296780 39826834/39808370 39166754/39148653 39740291/39707422 39201730/39184058 42449614/42229173 39429658/39160173 39771730/39716069 39560093/39520691 39281950/39249741 39866056/39817310 42405481/41789267
+3 0 7179418/7169584 6870248/6655955 6667398/6660115 6651518/6536263 20437179/20108634 20295203/20272555 21331687/20926643 19940227/19878603 21448116/21430461 21406428/21279527 20709771/20686964 20719499/20674699 20856596/20834060 22441149/22418910 20996950/20972621 20951514/20829258 20679734/20657021 19847273/19823811 21508559/21486725 21384186/21364427
+4 0 12614503/11531697 7296423/7042682 6651653/5914935 6715473/6674811 21495311/21321176 20480987/20462433 20080264/19343719 19911608/19878470 20436203/20429869 19787897/19732929 21318999/21295827 19795450/19426415 20021695/19998495 19921437/19653098 20369799/20349359 21385355/21363357 19939310/19920962 21471115/21450427 19814085/19796128 20251005/20211589
+4 1 14892019/14883589 14060988/14051835 14147190/14136694 14364117/14353373 42422806/42375309 39865456/37062990 39192854/39175018 39617712/39526611 39772703/39392759 39632810/39587155 42389584/42224365 39117202/38783753 39828668/39766041 39134746/39035120 39837975/39451599 42463983/42202253 39340511/39312127 42450679/42134986 39823748/39789496 39774265/39756414
+```
