@@ -16,10 +16,10 @@ records actual fetch and remote-ref observations, separately from integration.
 
 | Item | Recorded state |
 | --- | --- |
-| Last actual check | 2026-12-27 06:12:03 UTC / December 27 15:12:03 JST. Fetched main and verified HEAD, main and the release tag. |
+| Last actual check | 2026-12-29 06:13:51 UTC / December 29 15:13:51 JST. Fetched main and verified HEAD, main, the release and its peeled tag. No new commits. |
 | Observed upstream | `464a7bde8c67caf98a65a971fa8bc9856720941c` |
 | Published release at that check | v0.2.44 at the observed main commit |
-| Next check at the approximate 48-hour cadence | 2026-12-29 06:12 UTC / December 29 15:12 JST |
+| Next check at the approximate 48-hour cadence | 2026-12-31 06:13 UTC / December 31 15:13 JST |
 | Current upstream Python/setup/control/server/API/CLI/Web import | Partial import from `146df3c4` plus individually tested ports, including GPU-list ordering, three server/Web fixes and offline DFlash2 pack readiness. Service and app changes remain open. |
 | Complete native function ledger and required-function port | Incomplete |
 | Unmodified, hardware-tuned upstream performance evaluation | Incomplete |

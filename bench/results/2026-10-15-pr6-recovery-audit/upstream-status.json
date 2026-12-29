@@ -1,22 +1,22 @@
 {
   "schema": "strata-upstream-status-v3",
-  "queried_utc": "2026-12-27T06:12:03+00:00",
+  "queried_utc": "2026-12-29T06:13:51+00:00",
   "sole_upstream": "Niko1221/Strata",
   "skill": ".claude/skills/strata-upstream-sync/SKILL.md",
   "previous_observation": {
-    "queried_utc": "2026-12-25T06:18:23+00:00",
-    "observed_sha": "64056e7d70b1a39ab2a69bb5bb33896e881a7bfd",
-    "status_commit": "38c1e3b59bc85ec97f09729af84526f311387bbd"
+    "queried_utc": "2026-12-27T06:12:03+00:00",
+    "observed_sha": "464a7bde8c67caf98a65a971fa8bc9856720941c",
+    "status_commit": "804ae57b97754047acdba68c07914324d1004350"
   },
   "observed_sha": "464a7bde8c67caf98a65a971fa8bc9856720941c",
-  "changed_since_previous_observation": true,
+  "changed_since_previous_observation": false,
   "source_fetched": true,
-  "fetch_command": "git fetch --no-tags origin main:refs/remotes/origin/main refs/tags/v0.2.43:refs/tags/v0.2.43 refs/tags/v0.2.44:refs/tags/v0.2.44",
+  "fetch_command": "git fetch --no-tags origin main:refs/remotes/origin/main refs/tags/v0.2.44:refs/tags/v0.2.44",
   "remote_check": {
     "command": "git ls-remote --symref origin HEAD refs/heads/main 'refs/tags/v0.2.44*'",
     "observed_sha": "464a7bde8c67caf98a65a971fa8bc9856720941c",
     "matches_fetched_origin_main": true,
-    "checked_utc": "2026-12-27T06:12:03+00:00",
+    "checked_utc": "2026-12-29T06:13:51+00:00",
     "tag": "v0.2.44",
     "tag_object": "4e98756a51a61b88bac9acf56c0c78f8ae643e24",
     "peeled_tag_commit": "464a7bde8c67caf98a65a971fa8bc9856720941c",
@@ -209,7 +209,7 @@
   "current_engine_source_commit": "59411e1de2edcf76739205b54ca2cfd7a6681339",
   "current_engine_sha256": "1b56f94c7434cc332ada4092bf6bb69b677bde1df10c049867e7c0884462c5d2",
   "current_engine_changed_by_check": false,
-  "next_check_utc": "2026-12-29T06:12:03+00:00",
+  "next_check_utc": "2026-12-31T06:13:51+00:00",
   "pending": "Review the shared request history, context memory errors, download and client changes in the 48 commits / 256 paths since v0.2.42. Review 170 commits and 420 paths since v0.2.40, especially borrowed slot tracking, BMG projections, packed experts and Wave-2 provenance, SSE, tool arguments, package selection and app timeouts. Review 121 commits and 1209 paths from 69332f62 to v0.2.40. Check provenance before SYCL evaluation, Qwen4 vision controls, local GGUF offers, trained context, Web and settings. Review 671 commits and 424 paths since v0.2.34 including service tiers, prompt cache keys and cancellation. Preserve open v0.2.34 GDN and service reviews. Review 316 commits and 375 paths from a88dd186 to 4f07a6b1 including the control and launcher changes. Check grouped expert layout eligibility before any trial. Review 170 commits and 310 paths since 7db50583, including follow-up cache replay, model downloads, explicit draft taps and settings. Keep the five SYCL changes separate from the pinned 0178 evaluation. Review 156 commits and 482 paths since v0.2.29, including terminal setup, CLI, web, settings and Qwen4 packaging. Benchmark unmodified SYCL and assess Q4S prefill and decode independently. Reconcile pending non-inference and per-component review through v0.2.29, preserving earlier incomplete results. The separate Qwen4 bring-up does not change or qualify the Flash-Next engine.",
   "legacy_upstream_clone_root": "Preserved the existing main checkout at 99f3dbd0b. Only remote-tracking refs were advanced.",
   "function_review": {
@@ -11445,7 +11445,7 @@
       }
     }
   },
-  "recurring_check_scope": "The broad tag fetch advanced main but rejected 39 legacy tag collisions. Preserved all existing tags. The explicit main and two release tag fetch succeeded. Remote HEAD, main and peeled v0.2.44 agree. The supported engine/sycl tree stayed at 4e2adf155a2bd57c99f6f8d9d0a5f4960ddfa3d2. Other model trees are outside scope. No change to the measured builds.",
+  "recurring_check_scope": "The explicit main and v0.2.44 fetch succeeded. HEAD, main, latest published release and peeled tag agree at 464a7bde8c67caf98a65a971fa8bc9856720941c. No new commits or paths since the previous check. Supported engine/sycl still at 4e2adf155a2bd57c99f6f8d9d0a5f4960ddfa3d2. Earlier intervals and integration holds are unchanged. No engine rebuild or change to measured inputs.",
   "v0229_review": {
     "start": "209be8e612f987e3f1ccb76f74e2dd16368106eb",
     "target": "3f72fa282604d2405e00a73c928c5076bc0c0df0",
