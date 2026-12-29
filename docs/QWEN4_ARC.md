@@ -66397,3 +66397,78 @@ in 75be6d673db8. Require owner equal to the current uid, mode
 Invoke Python -IB on the absolute mirror_time.py path with
 this new revision. Keep all controller code, workload files,
 engine products, timers and acceptance criteria unchanged.
+
+##### TG storage comparison halted on an allocation-only mismatch
+
+The corrected HTTP run e0ed5ece13d55ea3f0ccf4ffafe58dbe74707ce6
+exited 1 at the first differing client result. The same worker image
+served 14 complete pairs (summary block 1, Japanese block 2 through
+mode 2) and the cold half of worker 15. The match requirement failed.
+Do not select a mode, compare partial means or count any of this as
+a passing speed screen. For each pair the first request read 32769
+new tokens, the second read four and reused 32765. Cache 2.
+The first table gives generated / accepted / offered and leading
+16 hex digits of client thought and answer SHA256, suffix 0 cold
+and 1 warm. In the second table free is launch MiB, minimum is
+the smaller of two PP free byte observations, factor is seconds,
+request times including process CPU are ms. Engine and estimated
+other host activity are 100 Hz ticks, with 2 suffix for warm.
+
+    task generated accepted offered thought answer
+    summary0 2075 1170 1917 f615515d62155dce 52a9dcff5fae98d1
+    summary1 2075 1170 1917 f615515d62155dce 52a9dcff5fae98d1
+    ja0 2246 1224 2002 faef15ed79d364a0 c3843f634e4f6366
+    ja1 2246 1224 2002 faef15ed79d364a0 c3843f634e4f6366
+
+    id block mode free minimum_free_B weight_B install_us factor_s pp tg TTFT wall CPUpp CPUtg engine other pp2 tg2 TTFT2 wall2 CPUpp2 CPUtg2 engine2 other2
+    1 1 0 1261 610459648 0 0 229.749 19752.2 41706.6 19849.135 61510.459 19205.943 241325.161 26059 16239 337.5 39219.4 407.816 39575.034 690.346 223635.45 22434 9039
+    2 1 1 1227 421400576 0 0 234.998 19821.7 50756.5 19911.518 70623.492 19474.664 249584.955 26909 21326 230.8 42435.3 286.07 42684.473 476.837 231215.819 23172 10193
+    3 1 2 1261 456282112 152010752 33121 235.501 19829.9 42202.6 19921.428 62076.376 19739.869 239910.55 25967 14450 224.4 44158.5 279.403 44402.774 467.329 226397.757 22689 12488
+    4 1 3 1261 456290304 0 0 257.417 19674 50357.1 19770.191 70075.469 19614.13 258873.067 27851 18860 219.5 42528.3 274.264 42764.779 466.372 231661.737 23214 11024
+    5 1 4 1261 456298496 147030016 31946 261.795 19917.1 44760.2 20012.891 64720.997 19770.948 245513.475 26531 17902 219.4 43211.6 304.571 43448.375 459.184 222987.865 22347 12436
+    6 1 5 1261 456286208 147030016 32223 280.369 20084.6 48469.6 20198.111 68623.802 19876.096 253348.856 27324 18891 261.6 39815.8 352.044 40097.664 536.659 226946.062 22750 9525
+    7 1 6 1261 456286208 147292160 27741 267.981 20076.2 42533.9 20228.642 62716.162 19688.394 244709.478 26442 15039 258.8 42000.7 357.681 42277.549 557.913 226479.347 22706 11518
+    8 1 7 1261 456310784 147292160 56884 238.947 19972.1 43024.8 20062.695 63041.199 19724.7 244448.407 26420 14859 392.8 38977.9 518.955 39388.424 783.133 219952.256 22075 9471
+    9 2 7 1261 456302592 149651456 28147 240.139 19863.6 45928.4 20043.06 65897.977 19863.237 254832.454 27473 15179 215 40625.1 298.574 40858.435 446.829 235060.908 23552 8827
+    10 2 6 1261 456306688 149651456 32370 233.956 19702.1 45644.6 19803.253 65393.703 19780.633 253873.791 27368 15340 217 40062.2 303.578 40297.035 447.598 234073.659 23454 8284
+    11 2 5 1261 456302592 149389312 32331 230.57 19837.8 43159.5 19931.22 63048.21 19821.595 251948.182 27179 13640 233.8 39570.5 321.22 39822.665 497.6 232624.779 23316 8140
+    12 2 4 1261 456298496 149389312 29519 237.804 19508.2 42281.6 19621.823 61837.283 19677.262 250042.126 26974 12540 304.3 39819 393.043 40145.428 526.86 235049.154 23559 8680
+    13 2 3 1261 456310784 0 0 235.267 20025 43340.2 20162.086 63456.33 19910.71 253462.428 27339 13334 343.6 42316.3 398.949 42680.692 655.951 236529.071 23724 9882
+    14 2 2 1261 456306688 152010752 32820 228.952 19372.7 42091.4 19489.29 61510.52 19552.567 248761.799 26834 12325 351.8 39300.3 411.741 39670.859 660.204 232455.579 23313 7993
+
+Worker 15 (Japanese 1, 1261 MiB, no upload or mirror compute)
+returned stop at 1868 tokens including 624 thinking, 996/1689
+accepted across 873 windows versus 2246 and 1224/2002. The
+first differing 16-byte blocks begin at 384 thought and 64
+answer bytes. Client SHA256 in the same order
+
+    bb0cbf999efbf1772dfd87993cae371d12e7ef5081389069b3fbe29b89c53d7a
+    50ebfa8278b566ba6b516e50bbb5af542d6711f560819a22df3576cf725f42d4
+
+It read 32769 new tokens, W 16384/16381, TC 2048, 1124 lent
+and restored, 18027282432 requested bytes per window on BCS2,
+458203136/456298496 B sampled free. PP/TG 19615.5/36062.7 ms,
+process 19673.983/213382.970 ms, TTFT/wall 19.713745/55.725340 s,
+engine/other estimate/total host ticks 23307/11220/66554.
+No corresponding kernel fault found. The exited worker released
+the lock. A different generation length is a symptom. Neither a
+floating point explanation nor a memory fault is established.
+
+##### Japanese phase boundary diagnostic
+
+Retain the exact mirror worker for mirror_boundary.py. Same
+private workload directory, launch checks, 1M, cache 2, budgets,
+draft and automatic placement. Use the earlier owned Japanese
+host trace at dc218428a2 and the present mirror controller. Fixed
+order 1 0 0 1 0 1 1 0, one cold Japanese HTTP request per fresh
+process. Mode 1 reserves and clears 155156480 bytes at startup.
+Neither mode uses a mirror for computation. No timing claim.
+Compare the 30 low-16 GDN tags at macro PP exit, then all layer
+routes, ownership, published ID hashes and only valid X hashes
+for the three-token PP tail and TG, window widths, client blocks
+and the independent prior reference. Tags alone cannot establish
+equality of the full state. Stop after the first differing pair
+or subsequent mismatch, immediately on a fault, missing coverage,
+bad counters, manifest errors or timeout (6400/6520 s).
+No reproduction under hashing does not clear the failed screen.
+Review the extra image for retirement after localization.
