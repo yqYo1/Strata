@@ -66601,3 +66601,52 @@ mirror_probe.py has the expected SHA256 prefix 6d4cb1d3 and
 differs from the later controller reviewed with the note.
 The static observations and proposed controls are not proof
 of multi-request correctness. No new TG image is retained.
+
+##### Shifted-page PP service worker and independent host observations
+
+Next consumer of the dual objects and capacity fallback is
+shift_build.py. The component result for the vector predicate
+and shifted loads (8143661cbb, additional proof 31e40c62af)
+cleared synthetic correctness and matched timing. These are
+owned changes. On scattered full tiles the previous path often
+fell back to narrower loads. Measure the real eligible fraction
+rather than assuming that selection order or DRAM throughput.
+Earlier work on the initial linear expansion reduced PP wall
+time in both 32K workloads. The later layout did not win both.
+
+Use pp_link and the same immutable compiler, G25 recipe, object
+subset, links and environment as the prior service worker.
+Recompile both PP units, qsa_prompt_attn_esimd and prefill.
+The checked generated component source includes all required
+specializations. No changes to verifier, TG control, slots,
+draft, expert sweeps, cache, KV format or public settings.
+STRATA_ROW_PP_SHIFT 0/1/2/3/4/5 selects packed, linear,
+14181, vector only, shifted loads only and combined. The
+diagnostic checks the full-tile selection separately before
+each dispatch, including any nonascending rows, actual partial
+and rejected tiles. Require unchanged caller bounds, layout
+and lifetime, independent poisoning, all output words, normal
+completion and no detector or controller failures. No lower
+bound claim on free memory from a single sample.
+
+For the Japanese control divergence include a separate
+STRATA_ROW_PP_HOST_TRACE=1 switch. Observe only data already
+downloaded to the CPU and host KV after the final existing
+queue drain. Summarize expert IDs, routing weight bits and
+four valid KV planes per 128 positions across both windows.
+No new GPU operations. Exclude the last three uninitialized
+cells per KV head, including on the second head whose valid
+row follows a three-row gap. Limit this observer to the
+32765-row cold macro pass, NVFP4, 4-cell pages, W16K and TC2K.
+Its overhead can perturb timing. No indexer, stage scratch or
+per-expert products are covered by these hashes. Do not enable
+it for the attention proof or any throughput run.
+
+Build only under the existing measurement lock. Run
+shift_build.py with this commit using the capacity and dual
+inputs, outer 5200 s. Stop on drift, compilation, link or
+manifest failure. Keep the resulting extra image through
+the proof and Japanese diagnostic, then service comparison
+if eligible. Retire after the last applicable gate. Keep the
+original fallback throughout. Freeze each controller separately
+before launch. No fallback or default selection change.
