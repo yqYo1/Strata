@@ -66004,3 +66004,35 @@ lookup. Stop on any fault, identity or consistency failure.
 No speed qualification from traced runs. Commit a separate
 matched clean plan before testing service throughput. Retain
 the build only for this diagnostic and its immediate follow-up.
+
+##### Check the TG mirror control without allocating any additional slots
+
+At c7d4042253e242ae0ad4a54add641a05e9b2024d produced
+/tmp/strata-row-mirror-1p_oxjad (STRATA_ROW_MIRROR)
+under the committed plan using mirror_build.py.
+Verify the following exact inputs and products before mirror_probe.py.
+
+    expert_source.cpp 194470 7a677e9804206389de7a509923977502ccfc01e036892ae4c910b4ba6b62ca25
+    expert_source.o 480696 b6dfed069c76c48fbf46d00935e5d8e293baa66db6fee6b4f854f558e5cf5909
+    generate.cpp 1032421 18de078e7ee35b3c193d3717afecef208bc93abc69e60aa500b28140087f439a
+    generate.o 2433368 a2b759e44eacd413f2f96ff9981118a696d089637860ca354a056220a130bf2f
+    late_prefill.hpp 2253 c8ae11967d11c4f3f3fc8d494483510e756669635af19fe75c08b2adc2aa3a77
+    mirror_owner.hpp 7738 1bfee7f6d8e940734149a1c63f0342293e0b1495f9f21caa272df85f11125d14
+    mirror_view.hpp 1919 a4e2d3a0855433fe1da54412022daa51a7934063466e045dbdb8ebc6e8fa39a5
+    strata 167976040 cd281321186d813ce9d85cb5758eb4c6deea8bac9ce37f7d56e5e8c0a5f4dc0b
+    sweep.cpp 22282 ddb7292ad13e8d9c2b70b819b4355903988a23924f109cb8c4b4be8eb0117c84
+    sweep.o 789536 d41237e2a4c9dc7dfc991c22d6c2fed2a589b0a996f41f3425470483f2496420
+
+Use only mode 0 as a preflight for the two requests and the
+accounting checks in this revision. Both request 128 tokens.
+The second uses 50017 as the first ID and the same remaining
+32768 IDs. Enable the independent CPU replay, compare the
+per-layer CPU plans including the suffix, and require complete
+GPU call counts, exchange tables and 384 MiB room. No bank
+allocation or evaluation of claimed improvements. The lifetime
+of the bank in this revision ends before the verifier. On early
+return while verifier work is outstanding the main queue wait
+alone cannot guarantee that no expert reads remain. Correct
+ownership before exercising any positive mode. Rebuild and
+repeat 0 with all other modes under the frozen order. Retire
+this first build after the control-only run.
