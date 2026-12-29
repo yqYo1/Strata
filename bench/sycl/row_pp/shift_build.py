@@ -9,13 +9,14 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import bytes_build as linear
 import shift_compare
+import verified_generator
 from bytes_build import LOCK, PREFILL, ROOT, check, once, pp_link, unit
 from page_compare import LANES
 
 COVERAGE = HERE / "pv_shape.inc"
 TRACE = HERE / "pp_host_trace.inc"
 FILES = tuple(dict.fromkeys(
-    (*linear.FILES, *shift_compare.FILES, *(str(p.relative_to(ROOT)) for p in (Path(__file__).resolve(), COVERAGE, TRACE)))
+    (*linear.FILES, *shift_compare.FILES, *(str(p.relative_to(ROOT)) for p in (Path(__file__).resolve(), COVERAGE, TRACE, Path(verified_generator.__file__).resolve())))
 ))
 # Diagnostic choices in increasing dependency order. Values are the
 # specializations from the component comparisons, never decode settings.
@@ -135,7 +136,24 @@ def caller():
     edit(host, "            host_trace.take(l, mw_pos0, W_mw, m.lm.ids_host, m.lm.w_host);\n" + host)
     done = '        err = "prefill (qwen4 layer-major): queue drain failed";\n        return false;\n    }'
     edit(done, done + "\n    host_trace.report(ss);")
+    check(
+        sha256(src.encode()).hexdigest()
+        == "e9605d8c7ce81cba32ae8419c058a696f28aa5731d6e166cc9f7a09e848b4133",
+        "unchanged PP caller",
+    )
     return src
+
+
+def entry():
+    # The 32K diagnostic formerly did one queue round trip per KV head
+    # and plane. Hash full pages in batches, checking against host rows.
+    src = (pp_link.CAPACITY / "generate.cpp").read_text()
+    check(
+        sha256(src.encode()).hexdigest()
+        == "ea6daa83d5ace1a08407fe1158cf777ca94d1aeae24277d951d31303bfddd11e",
+        "capacity entry",
+    )
+    return verified_generator.contiguous_state(src)
 
 
 def validate():
@@ -148,7 +166,8 @@ def identity(work, revision, products):
     check(work != pp_link.CAPACITY, "separate PP worker")
     unit.identity(work, revision, products, FILES)
     check(
-        (work / pp_link.QSA.name).read_text() == render() and (work / PREFILL.name).read_text() == caller(),
+        (work / pp_link.QSA.name).read_text() == render() and (work / PREFILL.name).read_text() == caller()
+        and (work / "generate.cpp").read_text() == entry(),
         "PP device and host inputs",
     )
 
@@ -157,5 +176,5 @@ if __name__ == "__main__":
     with LOCK.open("r") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
         validate()
-        pp_link.relink(render, "strata-row-shift-", prefill_view=caller)
+        pp_link.relink(render, "strata-row-shift-", prefill_view=caller, entry_render=entry)
         validate()

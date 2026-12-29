@@ -66683,3 +66683,63 @@ coverage, resource or guard error. No timing inference or
 attempt to advance a failed candidate. Use the build's frozen
 dependencies and environment with STRATA_ROW_SHIFT set as
 above, shift_proof.py and 10800/11200 s timeouts.
+
+##### Unbound shifted-page proof stopped during readback
+
+Worker ea04099cb131be1e14fcfeeb30c1f4019955f8b7, controller 6ece9464c60eed94742b9f9675b323b972ae2ee2.
+Closed as incomplete. A cache-2 cold 4101-ID audit returned
+eight tokens and logit SHA-256
+542df38aac2f47dd62fd384d938e415fe736757e2366203e5bb1823cb846c7ab.
+Wall/process us by PP, refill, gap, TG were 69413627/33377328,
+4/5, 21/21 and 429915/2118962. The 32769-ID audit compared
+1342013440 output words across 160 calls (fourth coverage field
+713021440). Across 20304000 full tiles there were 12078819 aligned,
+2666123 / 2661629 / 2667090 shifted by 1 / 2 / 3 cells,
+230339 irregular and zero unordered. At most one irregular full
+tile per row. Thus shifted loads address a real PP workload.
+
+The long audit and independent 0, 1 and 2 controls all matched
+128 tokens, 50 TG windows, 2040 routes, 30 GDN tags and final
+target state. Free MiB at admission 1261 short,
+1227/1227/1227/1261 long, then 1261 for incomplete mode 3.
+2018 slots, 894 kept and 1124 refilled at 32K, 18027282432 B
+submitted per macro window. Keep the diagnostic readings only.
+Each group below gives wall, user, system us and voluntary and
+involuntary switches in PP, refill, gap and TG order.
+
+```
+first routes 2040 5a8e108ecaf5f35856f04250af366d50e92188e81ef2619156f5ed2d386d5e6f same
+first windows 50 d3aa8ae5165e93daa4290663034d7088bd0c7665edbc9738e3daf5a5959ec133 same
+first tokens 128 b1f9c2b92ef1f4970baf0033df5bcfed43a914cf1596607150f5b3efd1a6885d same
+first gdn 30 661646e0968f160cf691657f13b98547502c42023caf4ff84b9ec35dc0850804 same
+route digest 0 8ef1301730f6dc165790f6604ff08ca87eeec73cc8ee07f7c49d3d11aa2d025c
+route digest 1 89f0b046d7467c9f6b2605aaf37974d9c1038d35b4aa93bd934ccb77b9e9574e
+route digest 2 e2e84e3539e639f5b522650f269686a93d636e02ad25d70e5c4bfadaad83d3a0
+route digest 3 edf4bef1c3382048c3ebfffe004ae12fca5900a7361d6b3162bdb200c90258ed
+route digest 4 7d2c33f0d44f8d1820f6b0ffde15420695c6a5f3057c1c41727f3842ca1ec73d
+5 check  52459164 37400566 14937499 570 130029 4 3 2 0 0 94 62 32 0 0 3646180 20853086 147587 548 2209
+0  37969139 24337303 13807631 474 119819 6 4 2 0 0 129 5130 0 0 0 3495233 20328524 138995 549 1833
+1  35689891 21472782 14089319 495 120476 4 2 2 0 0 85 51 34 0 0 3576026 20771938 153324 529 1992
+2  35591581 21235895 14328519 455 115532 5 3 2 0 0 83 49 35 0 0 3590920 20902206 144390 558 2074
+```
+
+Mode 3 completed its PP dispatches and both copy checks. The
+150 s watchdog intervened after the GDN tags, before the final
+STATE_HASH line. Last step at 32895, width one, 40/40 flags,
+7/7 pool, 0 ms GPU release, no reported Xe fault. The exact
+stall origin remains unresolved. No successful state comparison
+for this point, no later points, no speed decision. Recovered
+the five worker products from Git and matched all 175983686 B
+before retiring /tmp/strata-row-shift-fcopyfex. The capacity worker and dual
+link inputs remain needed.
+
+At L=32896 the original NVFP4 diagnostic loops over 8224 pages,
+four planes, two heads and ten QSA layers, up to 657920 tiny
+copy/wait pairs. Reuse the owned contiguous-page diagnostic
+from verified_generator and its independent host head check.
+Pin both unchanged PP sources. No change to decode, KV contents,
+or the watchdog. Rebuild the entry and the two PP units with
+the same recipe. Repeat the entire preceding eight-point proof
+in order, with identical stop rules and no sample pooling.
+Keep the new worker only for this proof, Japanese PP diagnosis
+and, conditional on the checks, matched HTTP comparison.
