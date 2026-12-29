@@ -24,7 +24,7 @@ def guard(work):
           "shape controller")
 
 
-def visit(context, c, arm, idx, *, primer=False, inspect=None):
+def visit(context, c, arm, idx, *, primer=False, inspect=None, upload=2):
     ids, base = c["ids"], c["resume"]
     end = base + c["span"]
     if primer:
@@ -36,7 +36,7 @@ def visit(context, c, arm, idx, *, primer=False, inspect=None):
     observed = {}
 
     def capture(frame, profile, ranges):
-        s.dispatch(frame, profile, ranges, chunk=2048 if arm == 2 else 1024)
+        s.dispatch(frame, profile, ranges, chunk=2048 if arm == 2 else 1024, upload=upload)
         if inspect:
             inspect(frame)
         clocks = [l.split() for l in re.findall(rb"^ROWPROCESS (.+)$", frame, re.M)]
@@ -51,8 +51,8 @@ def visit(context, c, arm, idx, *, primer=False, inspect=None):
             n = c["span"]
             check(layers == [(5, n, 10*n, 10*n)], "attention shape")
             (loan,) = live.numbers(frame, rb"^Q4 loan first=(\d+) end=(\d+) slots=(\d+) bytes=(\d+) need=(\d+)$")
-            (upload,) = live.numbers(frame, rb"^ROWUPLOAD (\d+) (\d+) (\d+)$")
-            observed["plan"] = (*loan, *upload)
+            (reported_upload,) = live.numbers(frame, rb"^ROWUPLOAD (\d+) (\d+) (\d+)$")
+            observed["plan"] = (*loan, *reported_upload)
             observed["timing"] = tuple(sum(sum(map(int, row[i:j])) for row in clocks[:2])
                                        for i, j in ((1, 2), (2, 4)))
 

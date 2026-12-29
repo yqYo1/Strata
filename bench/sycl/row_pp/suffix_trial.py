@@ -63,7 +63,7 @@ def verify(work):
         build.render()
 
 
-def dispatch(frame, profile, reads, *, chunk=1024):
+def dispatch(frame, profile, reads, *, chunk=1024, upload=2):
     actual = [
         (int(a), int(b), r.decode()) for a, b, r in re.findall(rb"^ROWREAD (\d+) (\d+) (\w+)$", frame, re.M)
     ]
@@ -93,8 +93,9 @@ def dispatch(frame, profile, reads, *, chunk=1024):
         find(rb"^ROWPPARENA (\d+) (\d+) (\d+)$"),
         traffic,
     )
+    expect = (upload, 40, plan["sent"]) if upload else (0, 0, 0)
     check(
-        find(rb"^ROWUPLOAD (\d+) (\d+) (\d+)$") == [(2, 40, plan["sent"])]
+        upload in (0, 2) and find(rb"^ROWUPLOAD (\d+) (\d+) (\d+)$") == [expect]
         and find(rb"^ROWPLANES (\d+) (\d+)$") == [(7, n * 8 * 40)],
         "direct transfer and coverage",
     )
@@ -199,7 +200,7 @@ def step(context, ids, labels, resume, reads, *, validate=dispatch):
 
 
 @contextmanager
-def connect(work, mode, *, inspect_slots=False, trace=None):
+def connect(work, mode, *, inspect_slots=False, trace=None, upload=2):
     args, child = live.options(work, live.packed.ORIGINAL, False, True)
     # Isolate PP numerics from placement history in this forced-label diagnostic.
     args.extend(["--adapt-every", "0"])
@@ -229,8 +230,12 @@ def connect(work, mode, *, inspect_slots=False, trace=None):
             STRATA_FOLLOW=str(follow),
             STRATA_ROW_PP_SUFFIX=str(mode),
         )
-        if trace is not None:
-            check(trace in (2, 3) and mode == 3 and not inspect_slots, "short diagnostics")
+        if trace == 1:
+            check(upload in (0, 2) and mode in (1, 3) and not inspect_slots, "short host route check")
+            check(child["STRATA_ROW_PP_BCS"] == "2" and "STRATA_ROW_SLAB" not in child, "initial copies")
+            child.update(STRATA_ROW_EDGE="1", STRATA_ROW_PP_BCS=str(upload))
+        elif trace is not None:
+            check(trace in (2, 3) and mode == 3 and not inspect_slots and upload == 2, "short diagnostics")
             child.update(STRATA_ROW_EDGE="2", STRATA_ROW_SLAB=str(trace))
         profile = live.ColdProfile(live.PROFILE, mixed=False)
         with live.worker(args, child, (scores.fileno(),)) as (session, boot):

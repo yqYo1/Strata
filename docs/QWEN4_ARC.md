@@ -63102,3 +63102,85 @@ SHA256 b4299d017de42d892c6e733e47dade8705709e82e1bdc5d56d983dc7d8a5a8f6.
 The eight product digests and sizes are in short_watch.py.
 The label parser check passed and the generator source exactly
 reproduced fa3035cab8d3. This is a fresh linked executable.
+
+##### Matched observations on the larger reservation
+
+0c4c9855e975c5b233b0a79ec8a2b5b1c1f9b33d, December 29
+00:03 UTC, exit 0. All 336 requests (208 visits, 128 primers)
+completed with 1261 MiB free reported on each start. All 72
+visits to case 9 retained 3d5d9b2a4bc4 / 89e5d110155d. All
+16640 active route downloads matched their device ID and weight
+marks. The 123352 compact groups, shared outputs, per-layer
+states and all other marks repeated on each input and across
+workers. The 104 sweeps with both weight probes agreed with
+the CPU reference d2a14ecdf56ef7b1. No kernel event or nonfinite
+score. This is a negative reproduction under observation.
+3f43854959 and the earlier failures still stand. Do not adopt.
+
+Input, compared marks (excluding host duplicates), compact groups
+and SHA256 of the ordered observation dictionary per input. Same
+for every repeat. Then worker, level, visits, total PP wall and
+process CPU microseconds including refill, primers. Timing for
+instrumentation context only.
+
+    0 3068 564 7d68ac754047e2a3d171ad9581ed40ff8ee6e183d442b138632d138de6711181
+    1 3082 571 439903430cd6646bd82ca953cda5e0596b41b8ed6a59964f227989141be4fc11
+    2 3086 573 4cc068c449455452ec5830bcc46bbd2bdb88b40aa1dab7045ed499511ea7d438
+    3 3118 589 655ac8c1e80801db9012f903c2032d6a4b7debf824aa5d8eb5ccc16a881b6c01
+    4 3106 583 a4f9c2fce6d7c651fdce4a009ad131f18c0bf87cadc195e5622a0c8d5b787e45
+    5 3128 594 36f9c54b841fc5e3176d4831bfd306501f8bd87618eadd9983c32748ee036a9c
+    6 3120 590 4a46ad6aa1580fbcbe3ca3c50ee6669f3a643180f555ab8bf86fb315d807f50b
+    7 3128 594 fdc3da04752bf30ed17158f97844cdc144ecbdfbae9e4d6b560386588aa8710a
+    8 3146 603 dd395afdda25e47bcaa3ba812ddb2d863a47187eb6e1447e231eee89c7123d44
+    9 3168 614 14fbd2569f5a60312a72fe8eefd98ae8990f0ca65683e241d1420bd05fd2fb76
+
+    0 2 26 167829821 190039842 16
+    1 3 26 156201995 178478950 16
+    2 3 26 155080991 177634173 16
+    3 2 26 164397700 186112260 16
+    4 3 26 158368409 181797842 16
+    5 2 26 161676883 184324310 16
+    6 2 26 166860315 189519437 16
+    7 3 26 162564778 185391693 16
+
+Retain the exact eefaaf09c4 eight-product worker through the
+immediate same-image host-only comparison below. The earlier
+capacity and dual dependencies remain unchanged.
+
+##### Transfer isolation with no extra device work
+
+The two deep levels add about 2000 activation observations, plus
+a pair of probes per routed group and optional page traffic. The
+unexplained single-request divergence on document 9 remains open.
+On the same eefaaf09c4 executable leave the edge object at level
+1 (CPU hashes over the router download only). No new GPU marks,
+weight probes, check copies or injected waits. Keep the actual
+TC1024 arithmetic, 1M serial configuration, pinned forced wire,
+cold first visit, 26 labeled visits with 16 separate primers and
+all validation from 0c4c9855e9 that applies to this observer.
+
+Try all reservation / transfer pairs in the order (3,2), (1,0),
+(1,2), (3,0) then reversed, one new process per pair. Reservation
+3 borrows enough room for TC2048 while 1 borrows only the actual
+TC1024 requirement. Transfer 2 uses the explicit copy engine and
+asynchronous next-layer submission. Transfer 0 copies the same
+miss list from the host arena on the in-order compute queue. The
+two dimensions are independent. Check every upload or the exact
+0/0/0 direct-upload counter, real sweep bytes, arena, bridge,
+loan, layer and verifier ranges. Require 80 host route marks per
+non-primer. Hold the six committed states, 30 GDN marks, forced
+rows and verification schedules fixed. Compare scores and states
+to the previous mode 3 first hashes as well as the first matched
+visit and compare host IDs and weights across all four cells.
+Stop a discrepant cell and omit its second process. Keep other
+cells independent and stop everything on a protocol, hardware,
+nonfinite, source or timing fault. No new reference from a
+discrepant sample. Three-hour guard. Preserve PP and process CPU
+times for attribution. No timing promotion, no score claim.
+
+A miss in 0 rules out an exclusive need for the dedicated copy
+engine for that instance. A miss in 2 alone does not prove that
+path caused the problem. If neither fails, further identical
+replays have limited value. Move to an independent quality or
+kernel test, keeping the production short path unchanged until
+the correctness hold is resolved.
