@@ -63431,3 +63431,141 @@ increase on the other. Each trunk stands alone. The same
 without independent text, T=1 and native generator, drafter,
 full-service and context checks. No temporary weight format
 will be used to time an ineligible model.
+
+##### Local covariance head results
+
+c3d13b6a9272ee156f4511275c30b527818880b7 completed check,
+ja and multi in order on 2026-12-29. The three builds on this
+B570 used the same generated projection source, SHA256
+2b3744600673bf671ade0c320028cef5f381f0a4a48d0dbdeacd0f16f62148e7.
+Each temporary 104392136-byte component had SHA256
+c775239327edd4f3704ee18b6c9947c1fb4f5a4a8f98c1b09e92b3b0c8f70b73.
+The 88280-byte objects were individually checked in each run.
+Their hashes in order were
+
+```text
+df94bf586870a520b9cc9f5961d68a3da2bc456d1122699cae5b3d2efbdadf4b
+ef36b39b9102271447ccb128d58fd86613f633a03fe22be3980def242abe54e4
+c66176923e44ad2f5df77c8946ac69213cf8d582cfb0607f824e9c1a100820ff
+```
+
+The independent small problem matched codes, scales and
+objectives (0.0010789955 to 0.0007283063). Synthetic Q8 agreed
+with the original B570 implementation on all 1986560 logits,
+120 scalar comparisons and 64 guards passed. On each real
+trunk 661524480 and 1323048960 Q8 outputs agreed, with
+39960 and 79920 scalar checks and 21312 and 42624 guards.
+Calibration, moments and all three projections were byte
+identical across the two independently fitted sets. The
+calibration FP64 input, local moment matrices and 413204480-byte
+cov6 payload had the following hashes.
+
+```text
+d527a6f534de8714c9a12093ba328bb20f81749b561eae41ddeebfedc4e68de0
+55fe4319e974f2d2c725698cb4ca99c3fc6cdcc7cb6e0633d124a2f0ca4d5314
+0395fc9478df09598924c58a9506b4cfc3b07ee93dbad557ed1c6e3e9dab2338
+```
+
+The summed objective fell from 73.5304815691 to 59.5651325719
+on 15892480 blocks. Unweighted MSE increased from 1.45946e-7 to
+1.69653e-7. Use G for Unbound Q4_K_M, R for row-v1, M for
+mixed middle layers, 8 and 6 for the earlier native A8 controls
+and c for cov6. Each c payload has the same trunk bytes and
+bpw as its 6 counterpart (5.159462, 5.134656, 5.073365 with
+Engram excluded). All 480 printed control metrics for T, G,
+R, M and their 8 and 6 projections across the two pools and
+six domains matched the previous physical head tables to
+the recorded precision. See those tables for controls. These
+are eager 40-layer evaluations with actual GPU projections
+and the same short development documents.
+
+n counts teacher gaps over 0.5 nat. Misses refer to the
+same trunk's native Q8. Loss and gain count paired reversals
+against it. F and A give failed limits versus G and G8.
+k q j p 1 5 are the metrics in table order. Within a domain
+a preceding equals sign marks a limit already missed by
+the same trunk with Q8. Pooled limits always apply.
+
+```text
+arm KL KL95 JS PPL top1 top5 n misses loss gain F A
+japanese all
+Gc 0.1227828 0.4182644 0.0268063 30.03400 0.8284535 0.9921171 1988 144 3 8 - -
+Rc 0.1260745 0.4415966 0.0273694 30.04203 0.8359610 0.9879880 1988 134 7 4 q q
+Mc 0.1284507 0.4340994 0.0278691 30.11298 0.8299550 0.9909910 1988 138 6 5 - -
+japanese narrative
+Gc 0.1351812 0.4771888 0.0286691 33.58666 0.8243243 0.9909910 659 51 1 7 - -
+Rc 0.1294702 0.4393175 0.0273963 33.40574 0.8400901 0.9909910 659 45 1 2 - -
+Mc 0.1322925 0.4226250 0.0280749 33.19007 0.8277027 0.9909910 659 44 3 3 - -
+japanese dialogue
+Gc 0.1115478 0.3260914 0.0248025 33.90715 0.8265766 0.9943694 637 40 0 0 - -
+Rc 0.1174142 0.3933225 0.0260240 34.40229 0.8457207 0.9853604 637 32 3 1 =k=q=p =k=q=p
+Mc 0.1190742 0.3620281 0.0265232 34.54762 0.8378378 0.9909910 637 37 0 2 =k=q=j=p =k=q=j=p
+japanese technical
+Gc 0.1216196 0.4141193 0.0269473 23.78929 0.8344595 0.9909910 692 53 2 1 - -
+Rc 0.1313392 0.4805703 0.0286880 23.59280 0.8220721 0.9876126 692 57 3 1 =k=q=j=1 =k=q=j=1
+Mc 0.1339853 0.4732831 0.0290093 23.81414 0.8243243 0.9909910 692 57 3 0 =k=q=j1 =k=q=j1
+multi all
+Gc 0.0757145 0.2620476 0.0171439 29.12230 0.8539790 0.9909910 3860 189 11 12 - -
+Rc 0.0759415 0.2663007 0.0171912 28.98610 0.8581081 0.9879880 3860 161 10 11 - -
+Mc 0.0791070 0.2636306 0.0177352 28.77740 0.8537913 0.9896772 3860 165 10 10 k k
+multi ja
+Gc 0.1241438 0.3736257 0.0281698 168.42309 0.7573198 0.9842342 1119 118 8 4 1 -
+Rc 0.1300700 0.3918717 0.0294640 165.97790 0.7697072 0.9735360 1119 104 5 5 kqj5 kqj5
+Mc 0.1343897 0.3916776 0.0300606 161.86384 0.7674550 0.9814189 1119 107 3 5 =k=q=j =k=q=j
+multi en
+Gc 0.0656181 0.2208841 0.0148603 20.90657 0.8659910 0.9909910 1257 46 1 6 - -
+Rc 0.0644235 0.1905056 0.0144223 20.84586 0.8710586 0.9932432 1257 34 2 3 - -
+Mc 0.0681772 0.2115497 0.0151262 20.86418 0.8665541 0.9898649 1257 32 4 3 k k
+multi py
+Gc 0.0373817 0.1294743 0.0084016 7.01444 0.9386261 0.9977477 1484 25 2 2 - -
+Rc 0.0333311 0.1238938 0.0076874 7.03881 0.9335586 0.9971847 1484 23 3 3 - -
+Mc 0.0347541 0.1328865 0.0080188 7.05673 0.9273649 0.9977477 1484 26 3 2 1 1
+```
+
+Paired stratified document intervals (95%, 10000 draws,
+seed 570). KL, KL95 and JS ratios, top-1 and top-5 changes
+in fractions, PPL ratio. First arm relative to second.
+
+```text
+japanese
+Gc G8 0.998023..1.004425 0.968421..1.028920 0.998669..1.004907 -0.006006..0.002252 -0.002252..0.000000 0.997459..1.001615
+Gc G 0.999374..1.005881 0.969639..1.040338 1.000454..1.006517 -0.007132..0.001502 -0.002252..0.000000 0.997681..1.002122
+Gc G6 0.995624..1.001546 0.968582..1.023114 0.995774..1.001764 -0.003754..0.004505 -0.000751..0.001502 0.998314..1.000937
+Rc R8 0.999247..1.004817 0.965849..1.025991 0.999346..1.005150 -0.008258..0.001877 -0.001126..0.001126 0.997778..1.001497
+Rc G 0.980978..1.078716 0.977815..1.189053 0.980332..1.067516 -0.007508..0.016901 -0.010511..-0.000375 0.977373..1.023732
+Rc R6 0.995429..1.000492 0.959940..1.019138 0.995334..0.999885 -0.002252..0.003754 -0.001126..0.002252 0.998384..1.001300
+Rc G8 0.979492..1.076938 0.971841..1.186754 0.978096..1.065691 -0.007508..0.018393 -0.010511..-0.000375 0.976753..1.023498
+Mc M8 0.999567..1.003863 0.978493..1.033208 0.999613..1.003904 -0.008258..-0.000751 -0.002628..0.000751 0.997851..1.001634
+Mc G 0.987047..1.114736 0.937509..1.187936 0.989160..1.101447 -0.013138..0.010511 -0.006757..0.001877 0.981120..1.025856
+Mc M6 0.995191..1.000434 0.980212..1.029459 0.995297..0.999911 -0.004880..0.001502 -0.002252..0.000000 0.998265..1.001259
+Mc G8 0.985951..1.112465 0.933710..1.189686 0.987530..1.099477 -0.012763..0.011261 -0.006757..0.001877 0.980592..1.025409
+multi
+Gc G8 1.005949..1.011718 0.979059..1.032593 1.007692..1.013207 -0.003566..0.003941 -0.001314..0.001877 0.997281..0.999801
+Gc G 1.007629..1.014204 0.974458..1.033846 1.009221..1.015606 -0.004129..0.003191 -0.001314..0.002065 0.997019..0.999674
+Gc G6 0.995198..0.998868 0.974406..1.018941 0.995084..0.998616 -0.002065..0.005818 -0.000188..0.003191 1.000159..1.002429
+Rc R8 1.008421..1.014411 0.989899..1.039252 1.009143..1.015210 -0.007883..0.001314 -0.004317..-0.000563 0.997482..1.000012
+Rc G 0.944285..1.091341 0.931830..1.112823 0.957696..1.078412 -0.005255..0.012200 -0.006381..0.001126 0.979593..1.008101
+Rc R6 0.995114..1.000701 0.977215..1.020312 0.995070..1.000373 -0.005443..0.002628 -0.000938..0.000563 1.000289..1.002533
+Rc G8 0.942313..1.089204 0.929346..1.116824 0.955670..1.076469 -0.004692..0.013138 -0.006569..0.000751 0.979822..1.008280
+Mc M8 1.006944..1.013005 0.984825..1.023638 1.008042..1.014241 -0.006944..-0.000188 -0.002440..0.000751 0.997404..0.999909
+Mc G 0.996356..1.124236 0.955016..1.092884 1.000611..1.098023 -0.009572..0.008071 -0.003754..0.001689 0.972333..1.001091
+Mc M6 0.994913..1.000288 0.965457..1.010986 0.994939..1.000310 -0.004692..0.003941 0.000375..0.003191 1.000238..1.002495
+Mc G8 0.994100..1.121844 0.953589..1.094441 0.998738..1.095655 -0.009009..0.009009 -0.003754..0.001502 0.972560..1.001188
+```
+
+Every c arm reduced pooled KL versus 6 on both sets. Gc
+corrected 12 high-margin multilingual errors while adding
+11, reversing the G6 net loss. But multilingual Japanese
+top-1 was 1345/1776 against G at 1364 and G8 at 1362.
+The G limit requires at least 1347. Rc still missed Japanese
+pooled KL95, Mc missed multilingual KL and both increased
+Japanese high-margin errors. No arm advances. All sets
+were development evidence. No new speed figure or model
+adoption. Private builds and data removed after validation.
+
+The local objective drops every interaction between groups
+of 32. Retain this matched comparator to isolate the cross-
+group terms with the same scale grid, two visits and same
+calibration data. Close the head series after that comparison
+unless it qualifies an arm. The partial PP consistency hold
+and independent model qualification remain open.
