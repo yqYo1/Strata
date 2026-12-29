@@ -65310,3 +65310,103 @@ traffic rows directly against that immutable prior result
 before launch. Correct the Japanese control row. Repeat the
 complete predeclared pair in the same order, invocation,
 directory and gates from fresh processes. No merging samples.
+
+##### 128 TG slots are most useful on a repeated prompt after observing a full turn
+
+Diagnostic 16a411862842f948c05e3cb7fbae1e1d71f59d7c exited 0.
+Both servers admitted 2018 main slots with 1261 MiB free at boot.
+The four request packets reproduce both historical mode-0 pairs.
+Each process read 32769 and then 4 after reusing 32765, with two
+checkpoints and W16384 then 16381 on the cold path. The last
+three PP rows were excluded. Per request, summary generated 2075
+with 1170/1917 draft acceptance in 906 windows. Japanese generated
+2246 with 1224/2002 in 1023 windows. All proposals published.
+These are traced service intervals, including route recording and
+slot checks. They do not estimate clean speed. Printed PP includes
+refill. CPU equivalents are process CPU divided by phase wall.
+Other ticks are a whole-request system estimate at 100 Hz.
+
+    text turn pp_us pp_cpu_us tg_us tg_cpu_us TTFT_s wall_s other_ticks pp_cores tg_cores
+    summary 0 22028056 22012943 47632016 255062480 22.118 69.706 16491 1.00 5.35
+    summary 1 385226 783822 44714093 235989253 0.447 45.117 10586 2.03 5.28
+    ja 0 21472399 21440337 49281969 265530744 21.563 70.799 16208 1.00 5.39
+    ja 1 230601 482941 45979866 246630450 0.284 46.227 10083 2.09 5.36
+
+Each record below is the incremental logical traffic relative to
+the unmodified main placement. No credit when an ID already hit.
+All warmed selections persist from their selection point. The
+first-turn-only rankings have no active entries during turn 0.
+The two hindsight choices bound removed host bytes for their
+respective constraints. They do not bound latency or net savings.
+
+    work selector turn size uploaded_B rows jobs pairs host_B gpu_B dup_jobs dup_rows empty split fewer_waves
+    summary static 0 128 243793920 5016 3906 4112 7777648640 7707461632 7201 10813 66 279 625
+    summary static 1 128 0 3351 2662 2788 5288189952 5248247808 8445 12478 73 281 416
+    summary prefix 0 128 246939648 1056 802 844 1624580096 1612943360 38001 59881 14 77 105
+    summary prefix 1 128 0 991 727 772 1483628544 1471991808 41826 65406 24 84 98
+    summary recent 0 128 247201792 3112 2329 2474 4768854016 4720367616 29791 47516 40 216 355
+    summary recent 1 128 0 1498 1147 1211 2334001152 2306848768 33585 52752 39 151 184
+    summary turn 1 128 236978176 10881 9284 9501 17429313536 17371183104 3485 4221 161 889 1504
+    summary last 1 128 245104640 8592 6592 6886 13138300928 13040437248 2000 2700 173 800 1005
+    summary fixed-oracle 0 128 234618880 13134 11424 11630 21192200192 21154093056 769 855 145 836 1844
+    summary fixed-oracle 1 128 0 11848 10332 10510 19145052160 19108884480 1861 2141 187 937 1640
+    summary turn-oracle 0 128 236978176 13677 11549 11852 21817532416 21744148480 1220 1425 143 873 1884
+    summary turn-oracle 1 128 123232256 12273 10878 11014 19912036352 19883102208 1165 1286 203 1000 1738
+    ja static 0 128 243793920 3892 3132 3265 6182115328 6126028800 5809 8478 73 282 486
+    ja static 1 128 0 2628 2146 2225 4229568512 4203464704 6795 9742 94 266 317
+    ja prefix 0 128 247988224 712 582 603 1166870528 1157435392 40710 66314 10 33 96
+    ja prefix 1 128 0 403 286 314 602173440 588597248 45002 72485 14 22 54
+    ja recent 0 128 245104640 2014 1677 1713 3255179264 3249360896 30415 45799 23 146 303
+    ja recent 1 128 0 784 623 646 1226149888 1218392064 34664 51460 34 77 91
+    ja turn 1 128 241434624 8478 7397 7534 14125060096 14064832512 4117 4759 345 985 1133
+    ja last 1 128 246939648 6086 4400 4790 9215021056 9026160640 1775 2479 163 509 646
+    ja fixed-oracle 0 128 239337472 10896 9807 9911 18454390784 18416912384 704 795 344 1169 1533
+    ja fixed-oracle 1 128 0 9739 8754 8846 16458600448 16423061504 1757 1952 423 1205 1372
+    ja turn-oracle 0 128 241434624 11489 10013 10206 19170971648 19097692160 1501 1748 276 1041 1544
+    ja turn-oracle 1 128 166057984 10159 9092 9210 17125240832 17069678592 768 866 421 1196 1452
+
+After the H-8U-G/4 charge, in decimal GB by first and second
+turn. The final two rows are unattainable hindsight controls.
+
+    selector summary ja
+    static 3.90/3.98 2.70/3.18
+    prefix -0.75/1.12 -1.11/0.46
+    recent 1.61/1.76 0.48/0.92
+    turn -/11.19 -/8.68
+    last -/7.92 -/4.98
+    fixed-oracle 14.03/14.37 11.94/12.35
+    turn-oracle 14.49/13.96 12.47/11.53
+
+With double the GPU penalty, H-8U-G/2 in GB.
+
+    selector summary0 summary1 ja0 ja1
+    static 1.974 2.664 1.169 2.128
+    prefix -1.157 0.748 -1.396 0.308
+    recent 0.431 1.181 -0.330 0.617
+    turn - 6.848 - 5.161
+    last - 4.657 - 2.726
+    fixed-oracle 8.738 9.591 7.331 8.247
+    turn-oracle 9.050 8.985 7.691 7.262
+
+All active arms reduced the idealized six-way wave count.
+Static, recent, turn and last pass both required byte screens
+on each active turn of both workloads. Prefix fails the GPU
+penalty test on both first turns. Recent also has a negative
+Japanese first-turn sensitivity. For further admission tests
+favor static for first use and turn for later use as separate
+arms. A whole-turn ranking avoids 5.13% and 4.69% of host
+payload on these repeats, against per-turn hindsight ceilings
+5.86% and 5.69%. Storing the 128 entries alone requires
+236978176 and 241434624 bytes there. Both see thousands of
+duplicate jobs already served by the main cache.
+
+No evidence yet of generalization to a new coding turn or a
+speedup. The wide non-narrow projection dispatch has exactly
+the modeled 8/4/2/1 decomposition. Device cache reuse, per-row
+work, the extra column-split barrier, overlap and the slowest
+host worker still matter. Preserve slot_price.py and demand.py
+for matching the selected IDs and main route in a live admission
+probe. First check a second long PP sweep after verification
+graphs are populated. Reserve no extra VRAM by default. Keep
+the existing capacity image, dual link subset and shared Harbor
+client root for the next PP service comparison.

@@ -51309,5 +51309,17 @@
     },
     "schedulable_now": false,
     "decision": "GDN state fingerprints at PP exit cover 30 layers at 16 bits per layer. Comparing late tokens or router selections cannot exclude upstream drift or packed product faults. Route-only checks add host work before the BCS2 handoff. Keep independent state and score checks. Separate conditional workspace finding. If a future PP stage uses a shorter allocation the 240 MiB offset plus 16 MiB expansion per side requires all 262144 pages. Pin the smaller arena separately and use actual allocated pages and pitch, not KV context capacity, when testing both in one process. Neither candidate currently combines those changes."
+  },
+  "q4-tg-slot-marginal-20261229": {
+    "classification": "decision_support",
+    "stage": "native_reviewed_corrected",
+    "source_revision": "28ec1c0f352388b8255dc31d4fac1783ee5aebad",
+    "worker": "existing agy advisor",
+    "reviewer": "native Codex gpt-6-luna max",
+    "related": {
+      "slot-marginal-124": "71a249fac6ed8436eb3f5b3123d2a1cc7d115cff09bacb2df30a5e457cfe46de"
+    },
+    "schedulable_now": false,
+    "decision": "The wide 8/4/2/1 path justifies the logical charge, while a repeated decode_tile load only creates a cache opportunity. Extra staged calls are conditional. Oracle bounds hold for host bytes and exclude GPU service and launch costs. The completed route trace at 16a4118628 scopes the repeated-turn headroom test. Check host and device overlap per layer before converting arithmetic to speed."
   }
 }
