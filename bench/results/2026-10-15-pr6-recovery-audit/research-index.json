@@ -51296,5 +51296,18 @@
       "pv-delta-115": "4e5401ea8240d37d5efb47576fa052eb2f1d8d640c0a26c820e164271433b1af"
     },
     "decision": "Conditional layout estimate only. Per side use 1 KiB packed and 2 KiB expanded per page. A movable offset allows 87381 pages, but the 240 MiB fixed offset currently admits 8192. A 4P-byte list does not index arbitrary logical pages. Charge a dense 4Nlogical-byte map or sparse keys, indices and validity. Both scale planes together hold 128P entries. Neither 32K conversion timing nor 1M coverage measures remapping."
+  },
+  "q4-short-observation-20261229": {
+    "classification": "decision_support",
+    "stage": "native_reviewed_corrected",
+    "source_revision": "fe5c277542f5a156cffaa54291485b17073da0c6",
+    "worker": "existing agy advisor",
+    "reviewer": "native Codex gpt-6-luna max",
+    "related": {
+      "pp-signature-122": "e567142211d6d97d53e09b5ee0b4be9c532e92e065e8eeb6ef7f48686385e327",
+      "pv-stage-123": "a6c93beb01b4fe784f1ec5d75d5b01039fb029a67dd148b0402f0b9109f0a9eb"
+    },
+    "schedulable_now": false,
+    "decision": "GDN state fingerprints at PP exit cover 30 layers at 16 bits per layer. Comparing late tokens or router selections cannot exclude upstream drift or packed product faults. Route-only checks add host work before the BCS2 handoff. Keep independent state and score checks. Separate conditional workspace finding. If a future PP stage uses a shorter allocation the 240 MiB offset plus 16 MiB expansion per side requires all 262144 pages. Pin the smaller arena separately and use actual allocated pages and pitch, not KV context capacity, when testing both in one process. Neither candidate currently combines those changes."
   }
 }

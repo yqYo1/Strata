@@ -65147,3 +65147,122 @@ digests, retired the private source, report and control copies
 for q4-tg-extra-slot-price-20261229 (29 files, 9397373 bytes)
 and q4-pp-page-remap-20261229 (31 files, 8623553 bytes).
 The research index retains their corrections and scope limits.
+
+##### Short PP disagreed before suffix verification
+
+On fe5c277542f5a156cffaa54291485b17073da0c6 the localization job
+exited 0. The same worker image and fixture produced the normal
+accepted-state and aligned logit digests on all 108 requests.
+All four processes had the historical six-entry digest
+a92f3e5270ef3f4260820043de71b044db16f68d3ae39de89fa0de07b25428a0.
+The repeated order gives 32 ordinary PP segments each for cases
+0 and 1 and four each for cases 5 and 9, plus 36 primers.
+Each case had the same slots, loan, required bytes, copy route,
+sent bytes, group counts and padding as in the earlier audit.
+Each worker agreed in all eight visits to case 1. Both replay
+workers matched without a fault. These were diagnostics only.
+
+    ids reused accepted_sha256 aligned_scores_sha256
+    12 0 c74631e4c782d0a20c1d97199bfebbdf3cdaa11857e60d08fdba4a1623a4fe08 c36b922f329d411ac7f6157b4b9e1017843edc7e82ff50541afcf4d1d9f26ebb
+    1052 12 91c816469f9dbbf6337e87b1c3a5c9bdb5ea62ade4d27c975a0afdd52293f57a 2225946bc69c5941599b64226c1a78ad44ce5c8f99f9675eb6d349f7cb3e1693
+    1043 0 ac051a3b452afb14f8af3bbd4a8b9d88184f61c5b6f7f27483664068f645b46c 42e33e41c9476d3011e6a5089df95eb596240ffe08f8ade887afeeb05161e049
+    1567 0 e3d51eb2f4f7df936c6f112743b724d2c9e6c77779d0401285beb77b012cd3e6 5d22d3cdd496b916022722993d14a51a29c4a77fe525f001ae420f1b2760f4aa
+    2076 12 3d5d9b2a4bc4b8be5ee5d7e730dcf17022afe7ea5796d91cbabf3c83552af2ea 89e5d110155d6aecd96989c95942ef5ecbea1dc788d550ed10f211acb909d5aa
+
+The 12-ID primers are identical. Case 0 has two whole diagnostic
+digests as the prior conversation changes, dfca596081d2 and
+06defdb553b0. That wider string includes mtp, stale, dead
+and pooled_full. The output does not localize the changing
+field. Both the six accepted fields with per-layer GDN tags
+and every aligned score agree. Case 1 had one full digest.
+
+Against the original timing failure in case 1 the first differing
+16-bit layer signature was already present on PP exit. Before
+the verified suffix and after generation the same 20 layers
+differed. The leading ten GDN signatures agreed in each check.
+All 32 comparisons gave that pattern. Normal GDN words follow
+in order, omitting layers 3 mod 4.
+
+    pp a0d7 d4ac 85c6 2398 9feb ea9e 389d 81bb 58f5 fafd 7b95 d6ae 72a3 765f bb30 3a9b 8753 fb5c 3279 9884 b6c3 9420 0c5e 5005 83ef 8157 14f9 76fc 698c 6f0a
+    accepted a1f4 19d0 f242 ece4 1f9e f133 c931 ebf1 c61f f418 afda 3dcf 47cc 0be8 7236 b0da 8be8 34f0 42f4 d79d 52de fc36 6043 45aa 5e53 dc7b c4e4 4d57 7e4f 2bf0
+    changed 13 14 16 17 18 20 21 22 24 25 26 28 29 30 32 33 34 36 37 38
+
+Keep the timing stop. Suffix verification alone cannot explain
+the difference. The transition between observed layers 12
+and 13 includes layer 12 MoE and layer 13 input and recurrence.
+Truncated tags may collide and omit QSA and expert outputs.
+Both ordinary and replay controls failed to reproduce the
+event. Replay changes buffer initialization and queue timing.
+An independent route hash over existing host ID and probability
+copies would test selection in a future probe, with host overhead
+before dispatch. It cannot certify packed products. Keep this
+short route out of service pending independent state and score
+evidence. The following decode trial uses the existing capacity
+image with ordinary PP.
+
+After the last run the original 4d036c569ca6 recipe, source
+and all six products matched the manifest again. Retired
+172175467 bytes from /tmp/strata-row-packed-m1mrgl7x after
+checking ownership and open files. Keep the product generator
+and capture helper as inputs for the separate PP allocation
+control. Recover this one-off origin comparison from fe5c277542.
+A future smaller stage must report its true page capacity.
+The 240 MiB offset in the long attention experiment requires
+a full 256 MiB array including expansion space. Keep the two
+experiments in separate images.
+
+##### Net demand for 128 independent decode slots
+
+Use the same current capacity image and route accounting as
+demand.py. Run slot_price.py at the exact pushed revision with
+the original dual link inputs and capacity paths, Python -IB,
+unchanged model and build checks. Use 2650/2850 s process limits.
+No additional binary. No inference or cache changes. Reproduce
+the original row-v1 1M session twice per server under ordinary
+adaptive exchange and DFlash2, 262144/131072 thought/answer,
+cache 2. First summary, then Japanese in a new process. Require
+32769 actual prompt tokens, 0 then 32765 reused, original W16K
+BCS2 PP sweeps and one verified prefix of width three per request.
+Check answer, reasoning and draft totals and every layer of the
+published placement and route record. Carry the exact settled
+main ownership into the second turn. Stop on any unmatched
+route digest or accounting against the controls from
+a14e04aad5844340a32e687a96524c8e06a9d7ec. The first three
+verified PP rows are excluded from both TG costs. No timing
+comparison with trace output enabled.
+
+For each CPU-only job with m rows, price the two-row AVX2
+passes at ceil(m/2) records. Price an additional GPU job at
+popcount(m) records for the ordinary 1/2/4/8 grouping. Use
+the exact layer stride. A main-cache duplicate earns no credit.
+Existing promotions and swaps still cost their original amount.
+Count affected jobs, rows, transitions into column splitting,
+empty calls and the change in the sum of ceil(jobs/6) as a
+unit-work approximation. No physical bandwidth, hidden work,
+kernel occupancy or elapsed time follows from these counts.
+Use synthetic duplicate and wave boundaries before serving.
+
+Compare the next 128 static ranks to sets frozen after 64 TG
+windows or after the first turn only. Rank by observed CPU
+payload, or test recency separately by rounding down the
+previous score times 7/8 at each window. Use expert ID to break
+ties. Start credit only after observation. Report two hindsight
+bounds, one fixed set for both turns and one best set per turn,
+charging only newly loaded IDs. Neither uses future data for a
+deployable decision. For model sizes with the larger stride,
+128 entries alone need up to 236.75 MiB. Test actual second-PP
+headroom and PP independence before any live cache evaluation.
+
+Screen for positive payload savings on each workload both at
+H-8U and H-8U-G/4, with no increase in unit waves, where H is
+removed host bytes, U uploaded bytes and G added GPU payload.
+Require positive totals on each active turn, including initial
+load, for a deployable policy to reach memory admission tests.
+Report H-8U-G/2 as a sensitivity. The factor eight approximates
+DDR4-3200 peak divided by measured 6.49 GB/s transfer. The
+second model assumes four times host throughput on device,
+the sensitivity two times. Neither includes scheduling or extra
+GPU ALU. Keep a failed screen even if hindsight is attractive.
+No server speed or adoption claim from replay. Keep just the
+verified per-turn aggregates and decision, then retire the
+one-off diagnostic if no named comparison requires it.
