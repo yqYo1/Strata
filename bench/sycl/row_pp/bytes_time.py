@@ -82,6 +82,9 @@ class Stage:
             child[self.option + "_CHECK"] = "1"
         self.log = Path(child["HOME"]) / "worker.log"
 
+    def evidence(self, data):
+        proof.coverage(data, self.mask, int(self.audit), (16384, 16381), steps=self.protocol is not proof)
+
     @staticmethod
     def report_error(error, key):
         # Retain the server reason without echoing headers or text deltas.
@@ -123,7 +126,7 @@ class Stage:
                 re.I,
             ):
                 print("native error", line[:400], flush=True)
-        proof.coverage(data, self.mask, int(self.audit), (16384, 16381), steps=self.protocol is not proof)
+        self.evidence(data)
 
 
 class Blocks:
@@ -239,7 +242,7 @@ def trial(_, ids, overlay, *, mode, task, seen, blocks, stage=Stage):
             and [n for _, n, _, _ in sweeps] == [16384, 16381],
             "unchanged PP",
         )
-        proof.coverage(data, mode, int(policy.audit), (16384, 16381), steps=policy.protocol is not proof)
+        policy.evidence(data)
         service(data, rows, task, mode, audit=policy.audit)
 
     public.drive(pp_link.CAPACITY, overlay, 16384, request, review, instrument=policy)

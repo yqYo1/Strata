@@ -66241,3 +66241,145 @@ job on each enabled turn. The 6900 s controller alarm runs
 inside a 7300 s outer timeout. Use the same Python invocation
 and environment roots as 9970c8532c with the new work path
 and controller revision. Judge all modes as diagnostic only.
+
+##### Two 32K prompts with independent TG storage
+
+mirror_probe.py 90bced01944dab5c1507a9359d4ed88f43093c25
+exited 0 with the ten products of b57c7e8aca3cd365f8050aeb35249ed71aafeb83.
+All eight processes reproduced the six independent control
+digests recorded above. These include the full and partial
+pages after changing the diagnostic hash schedule. All used
+the same 2018-slot main cache. At the two PP handoffs, 894
+slots remained owned and 1124 were refilled, with 81 changed
+kept owners at the second loan. In both requests only TG
+could consume the supplementary bank. The verifier handled
+50 then 67 windows of 40 layers each. Main publication counts
+were 192 and 256. Results with CPU replay and copy verification
+cannot measure service speed.
+
+```
+mode request cpu_jobs extra_jobs extra_rows avoided_passes logical_bytes duplicate_jobs demand_passes free_w0_B free_w1_B
+0 1 25131 0 0 0 0 0 0 574955520 608837632
+0 2 19476 0 0 0 0 0 0 579346432 578232320
+1 1 25131 0 0 0 0 0 0 455589888 453685248
+1 2 19476 0 0 0 0 0 0 424194048 423079936
+2 1 24736 395 615 454 863997952 70 0 420478976 454361088
+2 2 19157 319 390 323 611764224 253 0 424869888 423755776
+3 1 25131 0 0 0 0 0 28103 420990976 454873088
+3 2 19476 0 0 0 0 0 20199 425381888 424267776
+4 1 25131 0 0 0 0 0 28103 421003264 454885376
+4 2 19476 0 0 0 0 0 20199 425394176 424280064
+5 1 25131 0 0 0 0 0 28103 421150720 455041024
+5 2 19333 143 195 149 288978944 2224 20199 425553920 424439808
+6 1 25131 0 0 0 0 0 28103 421154816 455036928
+6 2 19476 0 0 0 0 0 20199 425553920 424439808
+7 1 25131 0 0 0 0 0 28103 456982528 455061504
+7 2 18976 500 709 532 1028120576 1240 20199 425582592 424472576
+```
+
+Minimum observed free memory at the four PP drains per worker
+was 420478976 B, 17.00 MiB above the planned floor.
+This says nothing about an unobserved allocation peak. Each
+active install had 80 new entries. Overlap counts the active
+entries already in main at the second install boundary. The
+upload-only controls do not activate their entries. The last four
+columns below are second-request diagnostics in microseconds,
+including the reader and device checks. Upload time for mode 2
+was at boot and for modes 4 through 7 inside the second TG.
+
+```
+mode overlap uploaded_B install_us pp_wall pp_process tg_wall tg_process
+0 0 0 0 39837321 39714668 4639165 25220482
+1 0 0 0 39699474 39667229 4398873 24272426
+2 4 152010752 87462 39697020 39594270 4432936 24372835
+3 0 0 0 40031842 40174108 4454632 24518273
+4 0 154894336 85995 40186193 40045489 4648653 25097146
+5 52 154894336 126336 40085416 40062826 4909372 26174342
+6 0 153845760 87165 39892594 39814995 4760924 25376068
+7 0 153845760 129751 40208197 40050982 4815050 25471433
+```
+
+First-request wall and process CPU in microseconds, for
+diagnosis under the same checks as the second request.
+
+```
+mode pp_wall pp_process tg_wall tg_process
+0 40167569 39910559 5524918 29943568
+1 40354714 40167029 5151129 28615917
+2 39950492 39913625 5021806 27936180
+3 39859424 39825249 5064690 28172187
+4 39891302 39897841 5539382 29893871
+5 40292209 40215428 5218022 28542160
+6 40078931 40281918 5094210 28235088
+7 40434140 40095692 6314994 32625582
+```
+
+Upload and lookup pairs selected identical IDs. Repr SHA256
+of each ordered list follows.
+
+```
+2 e5e9ee320d1f24db13fe84517e10155eb960bab52733a42a1538ca5312c9e23b
+4 b16fc51aa0f674c88de062515cf489f46b681cccf09d911cca934f3d48be3b12
+6 46886625483ab057607d888f665f162fd528a754a868859489b148b0fd1bdcdc
+```
+
+In mode 5, 52 of 80 entries overlapped main at the start
+of the second generation. Filtering them before selection
+changed the avoided second-request jobs from 143 to
+500 (0.734% to 2.567% of the control CPU jobs).
+A main promotion after that instant can still supersede the
+extra store. Counts of avoided passes times record sizes are
+logical demand, not DRAM or PCIe counter readings. Changes
+to GPU work and host-device overlap can reverse the net gain.
+The job, placement and admission gates permit a service screen.
+Neither this synthetic second prompt nor these two turns check
+cancellation or a final pending exchange at the turn boundary.
+
+##### TG mirror service screen on Unbound
+
+After the traced checks above passed, test service. Reuse the committed
+mirror image, mode numbers and PP admission floor. Invoke
+mirror_time.py with the same roots, Python, lock and environment as
+mirror_probe.py, passing this controller revision and 28400 s
+outer timeout for its 28000 s alarm. The HTTP adapter, fresh
+32769-token prompts, full-generation checks and client timing
+come from dual_http, dual_suite, bytes_time and row_long.
+The shared controller gains only a hook to check the selected
+worker's evidence after the requests. No kernel is changed.
+Use the 1M worker, 2018 primary slots, cache two, automatic
+exchange, DFlash2 at 0.4 and NVFP4. Keep the API total cap zero,
+thought budget 262144 and answer budget 131072.
+
+Start 32 independent servers, one per factor. Summary in 0..7,
+Japanese explanation in 7..0 then 0..7, summary in 7..0.
+For each factor serve one uncached request and repeat it with
+32765 tokens reused and four read. Use the same settings across
+tasks. Inspect 0 vs 1 for capacity alone, 1 vs 2 for profile
+lookup, 1 vs 3 for demand tracking, 3 vs 4 for ranking and
+upload cost, 4 vs 5 for lookup, 4 vs 6 for filtering before
+upload, 6 vs 7 for lookup after filtering and 5 vs 7 for the
+combined effect. Check all against 0. No reporting-only timer,
+CPU replay, copy audit, route tracing or device telemetry
+inside the TG work. Retain the two common workspace samples
+on existing PP drains and the single real upload summary when
+applicable. Count the previous-turn ranking and upload inside
+warm TG. Mode 2 pays at boot. Include each server's setup in
+factor wall only. This experiment measures TG under the same
+observed PP in both arms. No PP acceleration claim.
+
+Stop on any failed guard, health error, failed margin, lost
+coverage, different output or draft counts in matched repeats.
+Preserve incomplete factors. Collect actual PP and TG milliseconds,
+TTFT, process CPU, acceptance, external host load indicators and
+cache reuse. Keep repetitions and both request states separate.
+Primary test for mode 5 or 7 is warm decode time against its
+upload-only control and 0. Mode 2 must beat 1 and 0 across
+both request states. Require at least three wins in four paired
+process comparisons against both references and a lower mean
+per workload for each required state. Treat increased cold cost
+or PP time separately, including setup and overlap, and check
+total time. Unresolved phase losses block adoption. Any promising
+signal needs dedicated repetitions, cache churn and STOP controls,
+the combined three-task Harbor/Pi session and physical depth
+qualification. This order screens mechanism and cannot promote a
+configuration or determine the throughput target.
