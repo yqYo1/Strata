@@ -65516,3 +65516,27 @@ separate coding and handoff comparison, physical context,
 model quality and shared-path gates before adoption. Review
 all five build products and reject or retire unused arms at
 the comparison boundary.
+
+##### PP attention worker for the seven-way service comparison
+
+Source 332bceb079363b29e0476d5932af4850bc92b3dc. Build completed
+under the preceding isolated link recipe. Hold /tmp/strata-row-steps-v81eqfmy
+only for the direct and HTTP gates described above. Set
+STRATA_ROW_STEPS to that directory for cooperative_proof.py
+and cooperative_time.py. Products are size in bytes and SHA256.
+
+    prefill.cpp 542595 419c1248e4a3dbaa8ad519ff23522e1ffb506af09f9a8466d8cfc3c8bf16653d
+    prefill.o 1537496 879691b3533754c618b2a4e569f9bd3c89039de131cdc049801df783efc069a8
+    qsa_prompt_attn_esimd.dp.cpp 59002 23f7413cf3206fba5636d029dbbe9bb4c68185bc18d56117a3488cdf99446f9b
+    qsa_prompt_attn_esimd.dp.o 1246248 b883414d5baeb7c10be2bb2fbcbff21b0a03c5e80bb4affd4c10f2a141e90f88
+    strata 171548632 361d6ede30265ac53b34963568eaf6ea56570d04c8fd89a83a64fadc372cb787
+
+The original QSA worker and these levels use the same selection
+IDs. The coverage check verifies widths, bounds, identity
+mapping, the dense prefix and the opportunity for both regular
+and irregular loads. It does not test the ranking function or
+prove unique selection. A sparse query has width 2051 and at
+most 64 eligible full tiles. At position 2048 the first two
+queries have widths 2049 and 2050. At position zero, 16 rows
+end exactly at 128-cell boundaries. Require the corresponding
+per-chunk totals and identical outputs throughout.

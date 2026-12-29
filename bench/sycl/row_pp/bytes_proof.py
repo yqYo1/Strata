@@ -45,7 +45,39 @@ def work():
     return Path(os.environ["STRATA_ROW_BYTES"]).resolve(strict=True)
 
 
-def coverage(data, mask, full, windows):
+def shape_proof(data, expected, enabled):
+    shapes = live.numbers(data, rb"^ROWPVSHAPE (\d+) (\d+) (\d+) (\d+) (\d+) (\d+) (\d+) (\d+)$")
+    check(
+        len(shapes) == data.count(b"ROWPVSHAPE ") == (len(expected) if enabled else 0),
+        "PP tile coverage",
+    )
+    totals = {}
+    for request, entry in zip(expected if enabled else (), shapes, strict=True):
+        layer, pos, rows, lo, hi, fast, slow, tail = entry
+        check((layer, pos, rows) == request[-3:], ("tile extent", entry))
+        first, last = min(pos + 1, 2051), min(pos + rows, 2051)
+        check((lo, hi) == (first, last), ("selection width", entry))
+        widths = range(pos + 1, min(2051, pos + rows) + 1)
+        dense = len(widths)
+        sparse = rows - dense
+        all_tiles = 68 * sparse + sum(((w + 127) // 128) * 4 for w in widths)
+        dense_fast = sum(w // 32 for w in widths)
+        with_padding = sparse + sum(w % 128 != 0 for w in widths)
+        check(
+            fast + slow == all_tiles
+            and dense_fast <= fast <= dense_fast + sparse * 64
+            and tail == with_padding,
+            ("eligible four-cell loads", entry),
+        )
+        bucket = totals.setdefault((pos, rows), [0, 0, 0, 0])
+        for j, number in enumerate((1, fast, slow, tail)):
+            bucket[j] += number
+    for (pos, rows), (layers, fast, slow, tail) in totals.items():
+        check(layers == 10 and slow > 0 and fast > 0, ("tile mix", pos, rows, fast, slow))
+        print("PV tiles", pos, rows, layers, fast, slow, tail, flush=True)
+
+
+def coverage(data, mask, full, windows, *, steps=False):
     tags = live.numbers(data, rb"^ROWBYTES (\d+) (\d+) (\d+) (\d+) (\d+) (\d+)$")
     checked = live.numbers(data, rb"^ROWBYTEOK (\d+) (\d+) (\d+) (\d+)$")
     want = []
@@ -59,6 +91,7 @@ def coverage(data, mask, full, windows):
                 if full:
                     proof.append((layer, pos + i, n * 4096, ((pos + i + n + 3) // 4) * 1024))
         pos += rows
+    shape_proof(data, want, steps and full)
     print(
         "byte coverage",
         mask,
@@ -193,10 +226,11 @@ def report(session):
         print(tag, len(matched), matched[-3:], flush=True)
 
 
-def bounded(_work, ids, overlay, *, long, mask, observed, full):
+def bounded(_work, ids, overlay, *, long, mask, observed, full, protocol=None):
     check(overlay == live.packed.ORIGINAL and len(ids) == 4101, "regular overlay")
-    guard()
-    cap = work()
+    validate_worker = guard if protocol is None else protocol.guard
+    validate_worker()
+    cap = (work if protocol is None else protocol.work)()
     args, child = cold.arguments(cap, True)
     check(
         child["UR_ENABLE_LAYERS"] == "UR_LAYER_PARAMETER_VALIDATION"
@@ -212,8 +246,10 @@ def bounded(_work, ids, overlay, *, long, mask, observed, full):
     )
     child["STRATA_DF2_TIMING"] = "1"
     child["STRATA_DECODE_TIMING"] = "1"
-    child["STRATA_ROW_PP_E2M1"] = str(mask)
-    child["STRATA_ROW_PP_E2M1_CHECK"] = str(full)
+    option = "STRATA_ROW_PP_E2M1" if protocol is None else protocol.OPTION
+    check(option not in child and option + "_CHECK" not in child, "PP override")
+    child[option] = str(mask)
+    child[option + "_CHECK"] = str(full)
     profile = ColdProfile(live.PROFILE)
     print("validated worker", cap, long, flush=True)
     with os.fdopen(os.memfd_create("validation-scores"), "w+b") as scores:
@@ -257,20 +293,22 @@ def bounded(_work, ids, overlay, *, long, mask, observed, full):
                         "prior short logits",
                     )
                     first = 2054
-                coverage(boot + data, mask, full, (16384, 16380) if long else (4096,))
+                coverage(boot + data, mask, full, (16384, 16380) if long else (4096,), steps=protocol is not None)
                 taps(boot + data, first)
             except BaseException:
                 report(session)
                 raise
-    guard()
+    validate_worker()
 
 
-def validate(run):
+def validate(run, *, protocol=None):
     observed = {}
-    for long, mask, full in ((False, 7, 1), (True, 7, 1), (True, 0, 0), (True, 7, 0), (True, 3, 0)):
+    order = ((False, 7, 1), (True, 7, 1), (True, 0, 0), (True, 7, 0), (True, 3, 0))
+    for long, mask, full in (order if protocol is None else protocol.ORDER):
         t = int(time.time())
         try:
-            run(live.packed.ORIGINAL, test=bounded, long=long, mask=mask, observed=observed, full=full)
+            run(live.packed.ORIGINAL, test=bounded, long=long, mask=mask, observed=observed, full=full,
+                protocol=protocol)
         finally:
             log = subprocess.check_output(
                 ["journalctl", "-k", "--since", f"@{t}", "--quiet", "--no-pager"], text=True, timeout=30
