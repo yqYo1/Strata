@@ -66650,3 +66650,36 @@ the proof and Japanese diagnostic, then service comparison
 if eligible. Retire after the last applicable gate. Keep the
 original fallback throughout. Freeze each controller separately
 before launch. No fallback or default selection change.
+
+##### Unbound layered PP selector proof
+
+At ea04099cb131be1e14fcfeeb30c1f4019955f8b7 built
+/tmp/strata-row-shift-fcopyfex (STRATA_ROW_SHIFT)
+using shift_build.py. Validate all inputs and these exact products
+before launching shift_proof.py. Sizes in bytes, SHA256.
+
+    prefill.cpp 549724 e9605d8c7ce81cba32ae8419c058a696f28aa5731d6e166cc9f7a09e848b4133
+    prefill.o 1549160 09ab45131d59de85779f9982ecdc2056258e26412ee34c2d153da35e95ecd63c
+    qsa_prompt_attn_esimd.dp.cpp 63082 9b408a9b82d8f9e279e89b9a206084b487e31a6c1b4ef2912d1cc64eeb2ca17d
+    qsa_prompt_attn_esimd.dp.o 1362816 cb384a971d4937793865ec87377331538aad8ce64bd31bd2573ff868758ebc1b
+    strata 172458904 981c7af8cda370302ed0274c4bdcf2915d72c524f8eb7c31afc10e5cc1534e08
+
+The single-worker diagnostic does not measure speed. Keep 1M,
+DFlash2, the physical original overlay, original placement and
+the cache enabled throughout. Independent server per point.
+First verify the 4096 + 4 tail fixture with selector 5 checking
+all six choices against the packed path, prior full logit digest
+and GPU and CPU audit. Then the prior 32764 + 4 tail input,
+W 16384 + 16380, GEN 128, fully checked 5 followed by separate
+0, 1, 2, 3, 4, 5 with no PP byte comparison. Preserve the
+per-layer GDN, state, routing, token, window, dispatch and
+placement tests from bytes_proof. Require every eligible row
+with normal shapes. Check total full tiles against actual step
+widths on every call and count phase, irregular and unordered
+results in the full probes. Require nonzero shifted full tiles
+at 32K and no host observer output. No claim of eligibility
+for other lengths. Abort at the first mismatch, device failure,
+coverage, resource or guard error. No timing inference or
+attempt to advance a failed candidate. Use the build's frozen
+dependencies and environment with STRATA_ROW_SHIFT set as
+above, shift_proof.py and 10800/11200 s timeouts.
