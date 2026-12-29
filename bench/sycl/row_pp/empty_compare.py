@@ -165,6 +165,19 @@ def fixture():
     edit("1893u, 3941u, 5989u, 8037u", "1u, 101u, 5989u, 14181u")
     edit("pools.k_q=wk.use((orient>>7)&1);", "pools.k_q=orient==1 ? dk.ptr : wk.use((orient>>7)&1);")
     edit("pools.v_q=wv.use((orient>>7)&2);", "pools.v_q=orient==1 ? dv.ptr : wv.use((orient>>7)&2);")
+    # The earlier four-cell fixture always expands both operands.
+    # Raw mode instead reads and verifies the original packed buffers.
+    edit(
+        "wk.proof(k,(orient>>7)&1);",
+        """if(orient!=1) wk.proof(k,(orient>>7)&1);
+    else {
+        std::vector<int8_t> k_raw(k.size()), v_raw(v.size());
+        queue.memcpy(k_raw.data(),dk.ptr,k.size()).wait_and_throw();
+        queue.memcpy(v_raw.data(),dv.ptr,v.size()).wait_and_throw();
+        need(k_raw==k && v_raw==v,"packed operands");
+    }""",
+    )
+    edit("wv.proof(v,(orient>>7)&2);", "if(orient!=1) wv.proof(v,(orient>>7)&2);")
     edit("2048 + i % 4", "2051")
     marker = "    Buffer<int32_t> dt(q, pages_map), di(q, ids), ds(q, sizes);"
     edit(marker, STRESS + marker)

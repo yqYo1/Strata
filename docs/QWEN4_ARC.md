@@ -64347,3 +64347,29 @@ process medians with median ratio below one. Keep only winning
 shapes eligible for a later PP-only comparison. No adopted
 model path, quality, or decode inference. Temporary products
 live through the last identity check and are removed on exit.
+
+##### Packed PP control rejected its unused expansion
+
+d2261255cca0d39accf415d9cff84589105810b8 failed at the
+first scalar fixture with "physical lane" after 2 UR kernel
+trace entries (30007 trace bytes). No timing process ran.
+The new raw arm bypasses expansion, but page_compare.fixture
+unconditionally checks both expanded arrays in test(). It
+therefore checked the untouched poison against expanded K
+codes. The dynamic compare() portion already skips those
+checks for the packed arm. All five temporary products were
+retired by the controller.
+
+```text
+qsa_prompt_attn_esimd.dp.cpp 58891 36411f9db467733c3cee8816eda2af4d3c5e0a04ab0d7ed9c669120ca00f6766
+compare.cpp 20252 4588f929a067d7779b960b8492c2f0ef96ac74e6984166c82c043b462ed68cb0
+qsa_prompt_attn_esimd.dp.o 1240360 cf5539407f8b22db4fd0dd1147ff7239a5644af2a64f160a07c689537fda3d9e
+compare.o 144192 712eaf1cd4d487a9305be46c15d756401a5362d57dc3c9f44075eacd3cf1eda1
+pv 8100944 1573ec1bb85f8a34616751a31d6a5b41d0101cc8eb381007311278702df4c0e4
+```
+
+Repeat the complete empty_compare.py plan from a new commit.
+For scalar fixture variant 1 copy both packed inputs back
+and require byte equality. All other scalar arms keep the
+physical expansion checks. No kernel, time, parity or
+advancement criterion changes.
