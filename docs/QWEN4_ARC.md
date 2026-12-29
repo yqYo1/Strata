@@ -64036,3 +64036,74 @@ activations or external report logs. The accumulator input
 fingerprint includes previous groups on repeated touches.
 The observer checks sums at their last update, so cannot
 exclude a later overwrite of an already completed token.
+
+##### First internal mismatch with the same final state
+
+Controller cc089cffe37ab9e0a3df8d29c461a8a4e23d9e55 failed its
+numerical gate. The primer and the separate sentinel detected
+exactly the intended three comparison-only bit changes. Process
+0, mode 3, completed 15 normal layer-major inputs and 8 primers.
+The fourth document 9 at index 15 was the first failure.
+Worker 2411133 left the lock and the controller exited 1.
+W=2048, Tc=1024, loan [1234,2018) in the previous identical
+plan, BCS2 sent 17852522496 B across all 40 layers. Layer 39
+claimed this one witness in compact and within-group row order,
+with token, expert, comparison key, actual, replay and 8 samples
+
+```text
+39 64 64 519 1 8192 380f055d 37170649 3e80c018 0000372d 3f06ca05 401ebf89 380f055d 37170649 400fd0f0 3f834d2b
+```
+
+The Down A8 scales disagree and the first FP32 Down
+outputs differ substantially. Comparator key order tests
+the scale ahead of gate and up, so this does not identify
+the cause or even the correct side. More than one error
+can exist per layer. Recomputed the committed state digest
+3d5d9b2a4bc4b8be5ee5d7e730dcf17022afe7ea5796d91cbabf3c83552af2ea
+from the failed worker tail at length 2079. It matches the
+successful document 9, 12 reused and 2064 read, four
+forced labels and 0/2 accepted. The assertion ran before
+logit comparison. This could be an early token in the
+final layer whose FFN output never reaches the saved state.
+The prior change starting at GDN 5 remains unexplained.
+No GPU fault observed in the kernel journal. No validation
+of the speed path. After matching all original build inputs
+from Git, regeneration, unused-file and hash checks under
+the lock, removed all six spent replay files listed above
+(172391026 bytes) and their directory. Keep the separate
+dual link inputs and validated capacity image.
+
+##### CPU and two GPU PP product replays
+
+Use the same short controller, weight source, real kernels,
+window, observers and compiler flags. Only the Sweep
+observer changes. Main-authored diagnostic from this
+fork's layout and handoff. Preserve one discrepancy per
+layer and a second fixed control for layer 39, expert 1,
+token 519 if present. On the same in-order queue copy both
+panels, original token bank row, raw x and products, and
+the full device weight record for the first implicated
+layer and the control. Compare the files independently
+after all layers. Check raw x against a before-bank copy,
+and every final accumulator value against the shadow.
+Recompute signed integer products from packed nibbles
+and tags, FWHT and scales on the CPU, both end to end
+and from each path's intermediate operands. Preserve
+-ffp-contract=off and the common activation definition.
+The last 1536 input columns in the panel survive the
+Down overwrite. The earlier capture of x can change
+timing. Late weight equality cannot exclude transient
+stale reads and shared upstream errors remain possible.
+
+Require the same three XORs on an isolated document 9,
+clean captured operands and products underneath them,
+and the earlier row coordinates, weight bits and x[0] on
+the fixed document 9 control. Require zero changed inputs,
+invalids, byte errors, stage mismatches, label differences
+and repeat state or logit differences. Test the same
+26 cases plus primers per process, modes 3 1 1 3 twice.
+Stop after recording the first discrepancy and its output
+comparison, a missing sample, identity error, hang or
+device fault. No GPU speed claims. Keep only compact counts
+and values for the next discriminating test. Retire this
+diagnostic image after that decision and source recovery.

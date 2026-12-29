@@ -8,7 +8,7 @@ struct ProductReplay {
     struct Layer {
         int rows, leaders, visits, groups;
         uint32_t input, shared, product, result;
-        int first, row, tok, expert;
+        int first, row, tok, expert, changed, wrong;
         Issue issue;
         uint32_t sample[8];
     };
@@ -21,6 +21,244 @@ struct ProductReplay {
     pp::Panel* panels=nullptr;
     float *out=nullptr, *shadow=nullptr;
     bool negative=false;
+
+    // One full witness per affected layer and one preselected clean control.
+    // Down reuses the first quarter of the GU A8 panel. The remaining
+    // 1536 columns still contain the exact words consumed by GU.
+    struct Side {
+        int32_t a[512],sum[64];
+        float gate[512],up[512],step,y[width];
+        int invalid;
+    };
+    struct Evidence {
+        int present,row,token,expert;
+        uint32_t weight;
+        uint16_t x[width];
+        pp::Token token_a;
+        Side side[2];
+    };
+    Evidence* details=nullptr;
+    int* saved=nullptr;
+    uint8_t* image=nullptr;
+
+    // Same queue, after the comparator, before any later use of the slab.
+    // Only the first implicated layer and the control need a whole record.
+    template<class S>
+    void save(S& s,int first,int rows,pp::Group group,const float* y) {
+        int probe=-1;
+        if(s.layer==39) {
+            for(int i=0;i<rows;++i) {
+                auto& z=host[first+i];
+                if(z.expert==1 && z.token==519) probe=i;
+            }
+        }
+        int l=s.layer;
+        auto a=meta;
+        auto real=s.panels;
+        auto ref=panels;
+        auto x=input;
+        auto bank=s.bank;
+        auto other=out;
+        auto rec=layers+l;
+        auto dest=details;
+        auto saved_layer=saved;
+        auto copy=image;
+        s.q.parallel_for(sycl::nd_range<1>((probe<0?1:2)*256,256),[=](sycl::nd_item<1> it) {
+            int fixed=it.get_group_linear_id(), lane=it.get_local_linear_id();
+            int r=fixed?probe:rec->first-1-first;
+            if(r<0 || r>=rows) return;
+            auto z=a[r];
+            auto& d=dest[fixed?40:l];
+            auto& b=bank[z.token];
+            if(!lane) {
+                d.present=1;
+                d.row=first+r;
+                d.token=z.token;
+                d.expert=z.expert;
+                d.weight=word(z.weight);
+                d.token_a.step=b.step;
+                d.token_a.invalid=b.invalid;
+            }
+            for(int i=lane;i<width;i+=256) d.x[i]=x[z.token*width+i];
+            for(int i=lane;i<512;i+=256) d.token_a.a[i]=b.a[i];
+            if(lane<64) d.token_a.sum[lane]=b.sum[lane];
+            int m=z.padded%8;
+            for(int i=0;i<2;++i) {
+                auto& t=d.side[i];
+                auto& p=(i?ref:real)[z.padded/8];
+                if(!lane) {
+                    t.step=p.step[m];
+                    t.invalid=p.invalid[m];
+                }
+                for(int j=lane;j<512;j+=256) {
+                    t.a[j]=p.a[(j/8*8+m)*8+j%8];
+                    t.gate[j]=p.gate[512*m+j];
+                    t.up[j]=p.up[512*m+j];
+                }
+                if(lane<64) t.sum[lane]=p.sum[lane*8+m];
+                for(int j=lane;j<width;j+=256) t.y[j]=(i?other:y)[r*width+j];
+            }
+            // No reader races the marker. Only lane zero of WG 0 writes
+            // it and the group broadcasts its decision to the copy lanes.
+            int take=fixed;
+            if(!lane && !fixed && *saved_layer==0) {
+                *saved_layer=l+1;
+                take=1;
+            }
+            if(sycl::group_broadcast(it.get_group(),take,0)) {
+                const auto* src=reinterpret_cast<const uint32_t*>(group.weight[group.owner(z.padded)]);
+                auto* dst=reinterpret_cast<uint32_t*>(copy+fixed*Layout::stride(39));
+                for(size_t j=lane;j<Layout::stride(l)/4;j+=256) dst[j]=src[j];
+            }
+        });
+    }
+
+    // Scalar CPU oracle. Use the independent read-only file mapping and
+    // signs. Recompute each stage from its actual operands as well as
+    // comparing both complete paths, so inherited differences stay visible.
+    template<int k>
+    static void pack(float (&v)[k],const float* signs,pp::Token& t) {
+        for(int j=0;j<k;++j) {
+            if(!std::isfinite(v[j])) throw std::runtime_error("CPU nonfinite input");
+            v[j]*=signs[j];
+        }
+        for(int gap=1;gap<k;gap*=2)
+            for(int base=0;base<k;base+=2*gap)
+                for(int j=base;j<base+gap;++j) {
+                    float lo=v[j], hi=v[j+gap];
+                    v[j]=lo+hi;
+                    v[j+gap]=lo-hi;
+                }
+        const float norm=float(1./std::sqrt(double(k)));
+        float peak=0.f;
+        for(auto& x:v) {
+            x*=norm;
+            peak=std::max(peak,std::fabs(x));
+        }
+        float delta=peak?std::max(peak/127.f,1.e-30f):0.f;
+        t.step=delta*0x1p-12f;
+        for(int j=0;j<k;j+=4) {
+            uint32_t w=0;
+            for(int r=0;r<4;++r) {
+                int a=delta?std::clamp(int(std::nearbyint(v[j+r]/delta)),-127,127):0;
+                t.sum[j/32]+=a;
+                w|=(uint32_t(a)&255)<<(8*r);
+            }
+            t.a[j/4]=std::bit_cast<int32_t>(w);
+        }
+    }
+
+    static float fp16(uint16_t v) { return float(sycl::bit_cast<sycl::half>(v)); }
+    static void dot(const Projection& w,const int32_t* x,float step,float* result) {
+        for(int j=0;j<w.n;++j) {
+            int32_t sum=0;
+            const int lane=j%16;
+            for(int block=0;block<w.k/32;++block) {
+                int t=(j/16)*(w.k/32)+block;
+                int tag=w.tags[16*t+lane], bias=((tag&7)^4)-4;
+                int z=0;
+                for(int r=0;r<32;++r) {
+                    int v=(w.low[64*t+16*(r/8)+lane]>>(4*(r%8)))&15;
+                    if(w.bits==6) {
+                        int hi=(w.high[32*t+16*(r/16)+lane]>>(2*(r%16)))&3;
+                        v+=16*((hi^2)-2);
+                    }
+                    int a=(uint32_t(x[8*block+r/4])>>(8*(r%4)))&255;
+                    z+=(a>=128?a-256:a)*(2*v+(w.bits==6?1-4*bias:-15-bias));
+                }
+                sum+=z*(tag>>3);
+            }
+            result[j]=(float(sum)*fp16(w.unit[j]))*step;
+        }
+    }
+
+    template<class T> static int differs(const T* a,const T* b,int n) {
+        int count=0;
+        for(int i=0;i<n;++i) count+=std::memcmp(a+i,b+i,sizeof(T))!=0;
+        return count;
+    }
+    static unsigned fingerprint(const float* values,int n) {
+        uint32_t h=2166136261u;
+        for(int i=0;i<n;++i) h=mix(h,word(values[i]));
+        return h;
+    }
+
+    template<class S>
+    static void diagnose(S& s,int slot,const Evidence& d,int owner,const uint8_t* image) {
+        const int l=std::min(slot,39);
+        const auto w=Layout::expert({s.map,Layout::total_bytes},l,d.expert);
+        int bad_bytes=-1;
+        if(slot==40 || l+1==owner) {
+            std::vector<uint8_t> bytes(w.size());
+            s.q.memcpy(bytes.data(),image+(slot==40?Layout::stride(39):0),w.size()).wait_and_throw();
+            bad_bytes=differs(bytes.data(),w.data(),int(w.size()));
+        }
+        const float* signs=s.signs.data()+l*2560;
+        pp::Token a{};
+        float raw[width], g[512], u[512];
+        for(int i=0;i<width;++i) raw[i]=fp16(d.x[i]);
+        pack(raw,signs,a);
+        dot(Layout::projection(w,l,0),a.a,a.step,g);
+        dot(Layout::projection(w,l,1),a.a,a.step,u);
+        auto& b=d.token_a;
+        std::fprintf(stderr,"ROWORACLE %d %d %d %d %d %d %d %d %d %08x %04x %08x %08x %08x %08x %08x %08x\n",
+            slot,d.row,d.token,d.expert,bad_bytes,b.invalid,differs(a.a,b.a,512),
+            differs(a.sum,b.sum,64),word(a.step)!=word(b.step),d.weight,unsigned(d.x[0]),
+            fingerprint(raw,width),word(a.step),word(g[0]),word(u[0]),
+            fingerprint(g,512),fingerprint(u,512));
+        auto down=Layout::projection(w,l,2);
+        auto hidden=[&](const float* gate,const float* up) {
+            pp::Token t{};
+            float v[512];
+            for(int j=0;j<512;++j) {
+                if(!std::isfinite(gate[j]) || !std::isfinite(up[j]))
+                    throw std::runtime_error("CPU nonfinite projection");
+                v[j]=row_swiglu(gate[j],up[j]);
+            }
+            pack(v,signs+width,t);
+            return t;
+        };
+        auto t=hidden(g,u);
+        float y[width];
+        dot(down,t.a,t.step,y);
+        for(int i=0;i<2;++i) {
+            auto& v=d.side[i];
+            auto local=hidden(v.gate,v.up);
+            float projection[width];
+            dot(down,v.a,v.step,projection);
+            std::fprintf(stderr,"ROWSTAGE %d %d %d %d %d %d %d %d %d %d %d %d %d %08x %08x %08x %08x %08x %08x %08x %08x %08x %08x\n",
+                slot,i,v.invalid,differs(a.a+128,v.a+128,384),differs(a.sum+16,v.sum+16,48),
+                differs(g,v.gate,512),differs(u,v.up,512),differs(local.a,v.a,128),
+                differs(local.sum,v.sum,16),word(local.step)!=word(v.step),
+                differs(projection,v.y,width),differs(y,v.y,width),differs(t.a,v.a,128),
+                word(v.gate[0]),word(v.up[0]),word(local.step),word(v.step),word(t.step),
+                word(projection[0]),word(v.y[0]),word(y[0]),
+                fingerprint(v.gate,512),fingerprint(v.up,512));
+        }
+    }
+
+    uint16_t* initial=nullptr;
+
+    template<class S>
+    void snapshot(S& s,const uint16_t* x) {
+        input=x;
+        s.q.memcpy(initial,x,s.n*width*sizeof(uint16_t));
+    }
+
+    template<class S>
+    void boundary(S& s,const float* acc) {
+        const float* ref=shadow;
+        auto x=input;
+        auto prev=initial;
+        auto rec=layers+s.layer;
+        s.q.parallel_for(sycl::range<1>(s.n*width),[=](sycl::id<1> id) {
+            using A=sycl::atomic_ref<int,sycl::memory_order::relaxed,
+                sycl::memory_scope::device,sycl::access::address_space::global_space>;
+            const int j=id[0];
+            if(prev[j]!=x[j]) A(rec->changed).fetch_add(1);
+            if(word(acc[j])!=word(ref[j])) A(rec->wrong).fetch_add(1);
+        });
+    }
 
     template<class S> void init(S& s) {
         if(s.n<=1024 || s.n>2048 || s.mode!=5 || s.planes!=7 || s.format.mixed ||
@@ -42,6 +280,12 @@ struct ProductReplay {
         tokens=s.template allocate<int>(limit);
         meta=s.template allocate<Route>(limit);
         layers=s.template allocate<Layer>(40);
+        details=s.template allocate<Evidence>(41);
+        saved=s.template allocate<int>(1);
+        image=s.template allocate<uint8_t>(2*Layout::stride(39));
+        initial=s.template allocate<uint16_t>(s.n*width);
+        s.q.memset(details,0,41*sizeof(Evidence));
+        s.q.memset(saved,0,sizeof(int));
         s.q.memset(layers,0,40*sizeof(Layer));
     }
 
@@ -193,6 +437,8 @@ struct ProductReplay {
                 if(!r) Count(rec->groups).fetch_add(1);
             }
         });
+        save(s,first,rows,group,y);
+        if(s.offset==s.hits) boundary(s,acc);
     }
 
     template<class S> void report(S& s) {
@@ -209,5 +455,38 @@ struct ProductReplay {
                 std::fprintf(stderr,"\n");
             }
         }
+        int first=0, owner=-1;
+        s.q.memcpy(&owner,saved,sizeof(owner)).wait_and_throw();
+        std::vector<Evidence> all(41);
+        s.q.memcpy(all.data(),details,all.size()*sizeof(Evidence)).wait_and_throw();
+        for(int i=0;i<=40;++i) {
+            const auto& d=all[i];
+            if(i<40) {
+                const auto& t=v[i];
+                if(t.changed || t.wrong)
+                    std::fprintf(stderr,"ROWBOUNDARY %d %d %d\n",i,t.changed,t.wrong);
+                if(t.first && !first) first=i+1;
+                if(bool(t.first)!=bool(d.present) || (t.first &&
+                    (d.row!=t.first-1 || d.token!=t.tok || d.expert!=t.expert ||
+                     d.weight!=t.sample[0] || d.x[t.issue.where%width]!=t.sample[1])))
+                    throw std::runtime_error("dropped PP product evidence");
+            }
+            if(d.present) {
+                if(d.present!=1 || d.token<0 || d.token>=s.n || d.row<0 || d.row>=s.hits ||
+                   (i==40 && (d.token!=519 || d.expert!=1)))
+                    throw std::runtime_error("misidentified PP product evidence");
+                diagnose(s,i,d,owner,image);
+                auto ptr=s.cache[std::min(i,39)].records[d.expert];
+                auto addr=reinterpret_cast<uintptr_t>(ptr),base=reinterpret_cast<uintptr_t>(s.weights);
+                int slab=-1;
+                const size_t stride=Layout::stride(std::min(i,39));
+                if(addr>=base && addr-base<256*stride) {
+                    if((addr-base)%stride) throw std::runtime_error("unaligned PP record");
+                    slab=int((addr-base)/stride);
+                }
+                std::fprintf(stderr,"ROWSOURCE %d %d\n",i,slab);
+            }
+        }
+        if(first!=owner) throw std::runtime_error("missing first weight sample");
     }
 };

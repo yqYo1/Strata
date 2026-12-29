@@ -79,11 +79,11 @@ def render():
     src = once(
         src, "struct Sweep {", '#include "late_prefill.hpp"\nstruct Sweep {\n    ProductReplay replay;'
     )
-    src = once(src, "owned.reserve(9);", "owned.reserve(16);")
+    src = once(src, "owned.reserve(9);", "owned.reserve(20);")
     at = "        if(mode==3 || planes==8)"
     src = once(src, at, "        replay.init(*this);\n" + at)
     at = "    s.layer=layer;"
-    src = once(src, at, at + "\n    s.replay.input=x;")
+    src = once(src, at, at + "\n    s.replay.snapshot(s,x);")
     at = "    pp::accumulate<4>(q,rows,s.links,dw,y,acc);"
     src = once(
         src,
@@ -121,5 +121,5 @@ if __name__ == "__main__":
         generator()
         render()
         entry.label_reader_check()
-        pp_link.relink(render, "strata-row-replay-", sweep_header=HEADER.read_text, entry_render=generator)
+        pp_link.relink(render, "strata-row-oracle-", sweep_header=HEADER.read_text, entry_render=generator)
         validate()
