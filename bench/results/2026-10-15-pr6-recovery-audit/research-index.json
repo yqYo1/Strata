@@ -51253,7 +51253,48 @@
     "schedulable_now": false,
     "related": {
       "scratch-112": "ca74f06f5a1d5c67c81d7fabb0ed7572c8a5a05273fbb64fdf440714d4e5c07f",
-      "direct-113": "d04b78679b74fa34ae0be0d3ed980972dd1088a18263960190e6693bd4ecf71e"
+      "direct-113": "d04b78679b74fa34ae0be0d3ed980972dd1088a18263960190e6693bd4ecf71e",
+      "packed-114": "dbd6b0ae81cd8c8b6cb21e8161b56e51c5aa8ab0785ffe9c8770e03f6e2d914a",
+      "pp-pipeline-116": "49d3e30975118b9bea3fb2e639172355b4de889a7e4857a3d8a0397a06fde650",
+      "suffix-pi-118": "d41ccc57fdae9f6362a3dd8f3cde73d2441b3ef1fca427d9d9c766c686ad7fc7",
+      "suffix-gate-119": "a876e3ad8b913c9b66428f61a8dd1dceffe79cf5cf95f290f021e085de6e56d7",
+      "packed-reserve-120": "c5eb5a8f7a89d49bb2d9d717ba75c6b2de2d3ba3ed29dcdfc89f3912f01aaa84",
+      "short-stage-121": "7354d2413646ed128138ae80c4c2f575820abb424cb432594a872a72517b2790"
     }
+  },
+  "q4-tg-extra-slot-price-20261229": {
+    "classification": "decision_support",
+    "stage": "native_reviewed_corrected",
+    "source_revision": "085538c18b8f21fc28344f47ef77465d2390e68b",
+    "native_source_commit": "c5bf26601892834a43594bcab868b3ced659371d",
+    "worker": "Orca gpt-6-luna medium",
+    "reviewer": "native Codex gpt-6-luna max",
+    "task": "task_27718a3450e1",
+    "dispatch": "ctx_597f9cb8f373",
+    "report_sha256": "837ca3b5141ddd53cd684b9af9b30f751c34b37bdbc4dd5211dd08d4fea90079",
+    "source_manifest_sha256": "bb00a87072bad317994d912a4665dbce538d0d2510ec0180929e7568f2288983",
+    "consumer": "QWEN4_ARC.md. Extends q4-demand-bound-20261227 and q4-exchange-wire-20261227. Price 128 immutable extra expert IDs using CPU-only pair passes per exact ID on the unchanged 2018-slot replay. Zero benefit on main-resident duplicates, no upload savings on unchanged promotions. The sum of the largest 128 weights across both turns bounds a fixed set only. A reloadable bound requires per-turn selection and separate reload charges. 1261 MiB startup free is about 1.23 GiB. Check marginal traces and actual shared PP headroom before any service claim. Use warm owners, verify three PP rows independently and check active XMX grouping in engine_device.cpp and qwen4_row_device.hpp for device-side estimates.",
+    "schedulable_now": false,
+    "related": {
+      "tg-traffic-117": "6e3d19078289c4f9605719515ea3babbbe6dfdbcbcf619de2df11db66f9a8890"
+    }
+  },
+  "q4-pp-page-remap-20261229": {
+    "classification": "decision_support",
+    "stage": "native_reviewed_corrected",
+    "source_revision": "22ef747692a74f7be4892a5724f494a151837b1b",
+    "native_source_commit": "3c18849d1ec6a9d737c05a691b0f339f502da6e5",
+    "worker": "Orca gpt-6-luna medium",
+    "reviewer": "native Codex gpt-6-luna max",
+    "task": "task_5eac8f6fcd08",
+    "dispatch": "ctx_411e8e964100",
+    "report_sha256": "cfb982efa5a79024b54609a050cc7ba315d9e9a012deb66abf9360895db9a0b7",
+    "source_manifest_sha256": "2dd8fd3edb87ca3485b00456c13e5fb98bb2402d104613380b8b65cb1ebe6de3",
+    "consumer": "PP page compaction after selected-page coverage and end-to-end cost evidence. Related to q4-pp-plane-lifetime.",
+    "schedulable_now": false,
+    "related": {
+      "pv-delta-115": "4e5401ea8240d37d5efb47576fa052eb2f1d8d640c0a26c820e164271433b1af"
+    },
+    "decision": "Conditional layout estimate only. Per side use 1 KiB packed and 2 KiB expanded per page. A movable offset allows 87381 pages, but the 240 MiB fixed offset currently admits 8192. A 4P-byte list does not index arbitrary logical pages. Charge a dense 4Nlogical-byte map or sparse keys, indices and validity. Both scale planes together hold 128P entries. Neither 32K conversion timing nor 1M coverage measures remapping."
   }
 }

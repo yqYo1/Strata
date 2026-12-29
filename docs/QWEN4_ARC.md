@@ -65008,3 +65008,142 @@ sweep.o 774032 ac7bfed5631bbbe1af2c855a417b7b4f0f65d6ce3b8debb759a1d60fe98b9df5
 The controller revision adds only the admission record.
 The replay generator matches. The header adds the first-layer check. No
 placement or native change between check and time.
+
+##### Short PP replay passed and ordinary execution stopped on changed work and scores
+
+Build 4d036c569ca65526ad402ebf4a5c7eedf0eb1868 and controller
+22ef747692a74f7be4892a5724f494a151837b1b. On Arc B570 the first
+phase exited 0. Across 70 ordinary segments, 32,450,880
+routed rows at 40 layers, every replay, PP schedule, accepted
+state, aligned raw logit vector and window sequence matched.
+The separate bit flips in the shadow at layers 0, 5 and 39
+were detected as intended on the extra negative case. Across
+the eight workers, there were 71 scalar samples of four-bit
+Down and 15 of the layer 39 token 519, expert 1 witness.
+The latter occurs in both 0 and 9 with different expert-local
+indices. Case 9 Gate and Up remained 3e4abae0 and bd78855e.
+The 14-entry ordered accepted-state and logit digest matched
+e1d9556a0a9350091a585b277689d0744c74612638e7894a561a4f6607302c9f.
+
+The first table is the agreed replay work by case. Slots are
+half open. Sent bytes are requested H2D. Resumed cases 0, 3,
+6 and 9 use a 12-ID primer.
+
+    id W groups rows padded first end slots loan_B need_B BCS layers sent_B
+    0 1025 564 328000 505824 1258 2018 2018 1443840000 1442610944 2 40 17839732736
+    1 1027 571 328640 506464 1258 2018 2018 1443840000 1442701056 2 40 17839732736
+    2 1055 573 337600 513088 1257 2018 2018 1445779456 1443964416 2 40 17841672192
+    3 1293 589 413760 587232 1252 2018 2018 1455214592 1454706944 2 40 17843349504
+    4 1407 583 450240 623456 1249 2018 2018 1460770816 1459852288 2 40 17843349504
+    5 1551 594 496320 670624 1246 2018 2018 1466589184 1466351872 2 40 17845288960
+    6 1600 590 512000 685184 1244 2018 2018 1470205952 1468563456 2 40 17848905728
+    7 1673 594 535360 708192 1243 2018 2018 1472145408 1471858944 2 40 17848905728
+    8 1808 603 578560 750336 1240 2018 2018 1477963776 1477951744 2 40 17848905728
+    9 2048 614 655360 827872 1234 2018 2018 1489338368 1488784384 2 40 17852522496
+
+The timing phase with the same binary and diagnostic replay
+disabled exited 1. All 21 prior schedules matched. Workers
+0..4 completed only the forward pass. The next worker stopped
+on the second PP segment. No arm cleared the paired gate.
+Below are all forward PP and refill times in microseconds,
+including the failed last request. The initial layer-major
+segment in each worker followed a primer. Actual refill can
+run inside PP. The worker process supplies user and system CPU.
+
+    arm seq case PP user sys refill user sys
+    0 0 0 5964589 5545774 1252740 5 3 3
+    0 1 1 5693896 5273146 1290402 5 5 0
+    0 2 5 6023368 5530677 1294972 5 3 2
+    0 3 9 5880918 5513450 1156594 5 5 0
+    1 0 0 5549526 5210573 1216464 6 5 0
+    1 1 1 5526946 5244324 1204437 5 5 0
+    1 2 5 5957274 5424734 1333094 5 2 2
+    1 3 9 5779684 5501085 1163731 7 6 0
+    2 0 0 5785365 5813703 1163022 5 5 0
+    2 1 1 5586270 5173190 1220380 4 3 2
+    2 2 5 5665571 5189623 1282595 4 4 0
+    2 3 9 6455062 6061988 1231398 5 3 2
+    3 0 0 5441022 5076718 1190460 6 2 3
+    3 1 1 5425927 5188342 1125810 8 3 3
+    3 2 5 5569482 5110353 1232685 5 5 0
+    3 3 9 5859905 5759615 1169295 6 6 0
+    4 0 0 5499779 5135725 1143475 4 2 3
+    4 1 1 5471161 5127595 1182077 5 2 2
+    4 2 5 5552608 5147286 1191653 5 3 2
+    4 3 9 5643301 5337032 1148687 5 5 0
+    5 0 0 5571772 5463159 1171060 6 6 0
+    5 1 1 5386295 5177187 1084922 6 3 3
+
+Worker 5, case 1, 1043 IDs, no reuse. PP ran 1027 rows then
+15 verified rows with the final input entering TG. The loan
+and refill reported 760 slots and 1443840000 bytes. The first
+failed assertion was equality of the work and transfer tuple.
+The failing record was not printed before that assertion and
+its beginning fell outside the retained diagnostic tail. The
+field that changed is unknown. QSA5 covered 10270 queries.
+The forced labels 151171 159481 19054 35505 were unchanged.
+The four windows at 1042..1045 used widths 1 3 2 1 with no
+accepted drafts. But both the committed state and raw scores
+were different. These are SHA-256 in that order for the
+earlier seven audit and five timing workers, then worker 5.
+
+    ac051a3b452afb14f8af3bbd4a8b9d88184f61c5b6f7f27483664068f645b46c
+    42e33e41c9476d3011e6a5089df95eb596240ffe08f8ade887afeeb05161e049
+    e4783e01af9f95bd5ca4c3a04254922312996e22d006effe64abe0402415997e
+    b48178af3054dcfeb0a8239e65792b4540e9a11f0ac526f1ab699713582a431d
+
+No kernel reset or reported device fault. The layer-major
+segment lasted 4742.2 ms and synchronous refill 383.3 ms.
+The GDN signatures before the verified suffix and after
+generation remain available. Each 16-bit tag is a locator
+with potential collisions. Both projections used
+the direct path from audit arm 5. There is no byte-product read
+in that dispatch. The previous Down plane substitution
+cannot explain every observed failure. This does not rule
+out another reused buffer or prove which component was wrong.
+No quality or serving progression for the stopped comparison.
+
+##### Localize the 1027-row disagreement on the unchanged B570 image
+
+Keep /tmp/strata-row-packed-m1mrgl7x for this next
+diagnostic only. Use packed_origin.py under the previous
+isolated Python invocation and replay paths without the phase
+variable. Revalidate all source and product pins including
+the original compiler recipe before use. No rebuild. Review
+the six products for retirement on exit.
+
+Run four separate workers, 5 then 0 without replay, 0 then
+5 with it. Keep the previous prompt cache, labels, transfer
+configuration and state checks. Each starts with exactly
+0,1,5,9 and follows with seven repetitions of 0,1, preserving
+each real primer. Compare PP-only GDN fingerprints and later
+GDN fingerprints against the failed sample on all 32 visits
+to case 1. Record all accepted-state and score digests, full
+plan and PP shape before comparisons. Record changed rows and
+replay differences as outcomes and continue this bounded
+diagnostic only. Stop on malformed inputs, bad alignment,
+missing coverage, device faults, nonfinite values or any other
+protocol or safety failure. Time limits 6000/6200 seconds.
+A negative replay cannot clear the earlier timing stop.
+
+The independent review of the score path confirmed that the
+caller checks segment dispatch before scoring. A packet in
+isolation lacks those checks. Domain gates are diagnostics.
+Only aggregate thresholds entered the original decision.
+An independent short workspace candidate remains conditional
+on integrity. A 32768-cell cap would shrink one 1M NVFP4
+stage by 558 MiB. It needs both planner and actual allocation
+bounds and an end-position check before any prefetch. Keep
+the other KV formats on their own path. Omit the separate
+64 MiB plane scratch only when both projections bypass it.
+The replay sweep owns 19 allocations including the host stage,
+18 with no plane workspace. Neither count proves admission.
+The Pi timing groups in the original plan represent requests.
+A request can contain multiple PP segments. Do not assign
+their whole time to eligible layer-major segments.
+
+After checking source ownership, closed tabs and both review
+digests, retired the private source, report and control copies
+for q4-tg-extra-slot-price-20261229 (29 files, 9397373 bytes)
+and q4-pp-page-remap-20261229 (31 files, 8623553 bytes).
+The research index retains their corrections and scope limits.
