@@ -353,6 +353,108 @@ struct ProductReplay {
         }
     };
 
+    static constexpr size_t plane_bytes=Layout::weights;
+    std::vector<uint8_t> previous;
+    pp::Group target{};
+    template<class S>
+    void preserve(S& s,int first,const pp::Group& g) {
+        if(s.layer!=39 || first) return;
+        if(!previous.empty() || g.count<2 || g.count>16 ||
+           g.offset[1]>64 || g.offset[2]<=64 || g.weight[1]!=s.record(1))
+            throw std::runtime_error("GU slot");
+        previous.resize(4*plane_bytes);
+        target=g;
+        // Slots 2 and 3 are still the final Down slots at this point.
+        // No host access to this vector until the sweep has drained.
+        s.q.memcpy(previous.data(),s.scratch+plane_bytes,previous.size());
+    }
+
+    // At finish() the real last layer has completed. Reuse observer memory,
+    // the last A8 bank and scratch with the original first group geometry.
+    // None of these postflight outputs feed the prompt or the verifier.
+    template<class S>
+    void device(S& s,const Evidence& d,const float (&clean)[2][512],
+                const float (&alt)[2][512]) {
+        auto g=target;
+        int n=g.offset[g.count], panel_count=g.padded[g.count]/8;
+        auto row=host.at(64);
+        if(s.layer!=39 || s.offset!=s.hits || !s.q.is_in_order() || s.reference ||
+           !previous.size() || n>limit || n<=64 || panel_count>1088 ||
+           g.owner(row.padded)!=1 || row.expert!=1 || row.token!=519 ||
+           g.weight[1]!=s.record(1) || g.padded[1]+64-g.offset[1]!=row.padded)
+            throw std::runtime_error("group reconstruction");
+        auto get=[&](int l,int e,int p) {
+            return Layout::projection(Layout::expert({s.map,Layout::total_bytes},l,e),l,p);
+        };
+        std::vector<uint8_t> fresh(4*plane_bytes), view(4*plane_bytes);
+        for(int p=0;p<2;++p) {
+            const Image now(get(39,1,p)), before(get(38,244+p,2));
+            const auto* old=previous.data()+2*p*plane_bytes;
+            if(std::memcmp(old,before.lo.data(),plane_bytes) ||
+               std::memcmp(old+plane_bytes,before.hi.data(),plane_bytes))
+                throw std::runtime_error("prior Down bytes");
+            auto* at=fresh.data()+2*p*plane_bytes;
+            std::memcpy(at,now.lo.data(),plane_bytes);
+            std::memcpy(at+plane_bytes,now.hi.data(),plane_bytes/2);
+        }
+        std::fprintf(stderr,"ROWPRIOR %d %d %d %d %d %d %zu\n",g.count,n,panel_count,
+                     g.offset[1],g.offset[2],row.padded,previous.size());
+        auto& q=s.q;
+        auto signs=s.device_signs+39*2560+width;
+        std::vector<int> index(n);
+        for(int i=0;i<n;++i) index[i]=host.at(i).token;
+        q.memcpy(tokens,index.data(),n*sizeof(int)).wait_and_throw();
+        for(int mask:{0,1,2,3,0}) {
+            // Re-expand even for mask=3. Copy old slots at the explicit
+            // boundary only; a fresh control follows the joint replacement.
+            std::fill(view.begin(),view.end(),0x5a);
+            pp::Panel record;
+            float y[width], cpu[width], v[512];
+            try {
+                q.memset(panels,0xff,panel_count*sizeof(pp::Panel));
+                q.memset(out,0xff,n*width*sizeof(float));
+                q.memset(s.scratch,0x7f,4*g.count*plane_bytes);
+                pp::gather<128>(q,g,tokens,s.bank,panels);
+                pp::replay_inject<false,false,2>(s.scratch,q,g,panels,out,previous.data(),mask);
+                // This capture is after the consumer, not evidence of which
+                // values the unmodified launch read during a rare failure.
+                q.memcpy(view.data(),s.scratch+plane_bytes,view.size());
+                pp::pack<true,32,4>(q,g,nullptr,tokens,signs,panels);
+                pp::byte_product<true,true,1>(s.scratch,q,g,panels,out);
+                q.memcpy(&record,panels+row.padded/8,sizeof(record));
+                q.memcpy(y,out+64*width,sizeof(y)).wait_and_throw();
+            } catch(...) {
+                q.wait();
+                throw;
+            }
+            for(int p=0;p<2;++p) {
+                auto* ref=(mask&(1<<p))?previous.data():fresh.data();
+                size_t i=2*p*plane_bytes;
+                if(std::memcmp(view.data()+i,ref+i,plane_bytes+plane_bytes/2))
+                    throw std::runtime_error("injection bytes");
+            }
+            int m=row.padded%8;
+            const float* gate=(mask&1)?alt[0]:clean[0];
+            const float* up=(mask&2)?alt[1]:clean[1];
+            if(record.invalid[m] || differs(record.gate+m*512,gate,512) ||
+               differs(record.up+m*512,up,512)) throw std::runtime_error("injected GU");
+            for(int i=0;i<512;++i) v[i]=row_swiglu(gate[i],up[i]);
+            pp::Token a{};
+            pack(v,s.signs.data()+39*2560+width,a);
+            for(int i=0;i<128;++i)
+                if(a.a[i]!=record.a[(i/8*8+m)*8+i%8]) throw std::runtime_error("injected A8");
+            for(int i=0;i<16;++i)
+                if(a.sum[i]!=record.sum[8*i+m]) throw std::runtime_error("injected sums");
+            dot(get(39,1,2),a.a,a.step,cpu);
+            if(word(a.step)!=word(record.step[m]) || differs(y,cpu,width) ||
+               (!mask && differs(y,d.side[0].y,width)))
+                throw std::runtime_error("injected Down");
+            std::fprintf(stderr,"ROWDEVICE %d %08x %08x %08x %08x %08x\n",mask,
+                word(record.gate[m*512]),word(record.up[m*512]),word(record.step[m]),
+                word(y[0]),fingerprint(y,width));
+        }
+    }
+
     template<class S>
     void reconstruct(S& s,const Evidence& d) {
         if(current_slot!=1 || prior_group[2]!=244 || prior_group[3]!=245)
@@ -413,6 +515,7 @@ struct ProductReplay {
             }
         }
         std::fprintf(stderr,"ROWPREFIXES 1089 %d %d %d\n",step_hits,output_hits,joint);
+        device(s,d,clean,alt);
     }
 
     template<class S>

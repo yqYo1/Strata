@@ -64693,3 +64693,92 @@ matches as obtained. Only a single joint match may advance
 to deterministic synthetic reproduction. Stop and record
 any failure. No timing or model adoption inference. Retire
 this private diagnostic image after source and product checks.
+
+##### Only the two full substitutions reproduce the downstream words
+
+Controller a49e5d35acf56e3a6b9278715c8900684584a155 exited 0.
+Two workers admitted with 1261 MiB free. As in 0fde71f3f0
+the negative comparator signalled precisely the three planted
+changes, then a clean worker found none. Both had the same
+first-column search, placement, allocation, states and logit
+hashes as above. Diagnostic wall/process us 6705318/7549577
+and 7440391/8636968. No kernel reset or hang logged.
+Each worker produced the following identical results:
+
+```
+ROWIMAGE 0 512 3e4abae0 3f06ca05 4df33022 637db368
+ROWIMAGE 1 512 bd78855e 401ebf89 3d5fdf31 f4068882
+ROWCHAIN 0 0 37170649 3f834d2b b7bb46e4
+ROWCHAIN 0 32 380119a0 c0280a0f 44081aea
+ROWCHAIN 32 0 379a83b9 bdf5b8be 44a0b5d5
+ROWCHAIN 32 32 380f055d 400fd0f0 d25b3736
+ROWPREFIXES 1089 1 1 1
+```
+
+IMAGE is role, number of changed columns, first two words
+(clean and reconstructed), then whole-projection fingerprints.
+CHAIN is Gate and Up strip counts, step, Y[0] and whole-Y
+fingerprint. PREFIXES gives cases, step matches, Y matches
+and simultaneous matches with both GU replacements nonempty.
+In these two reruns, all 1024 new clean GU computations
+equalled their scalar controls. Only the 32/32 case also
+fit the original two downstream words. The search thus
+provides a concrete explanation for a large finite change
+beyond floating-point reassociation.
+
+Static decision support scratch-112 (ca74f06f5a1d5c67c81d7fabb0ed7572c8a5a05273fbb64fdf440714d4e5c07f)
+reviewed the addressing. Its row_int/sweep.cpp 7087f906
+is not the loaded Sweep. Main checked the actual dual
+base 1333c50c and generated 92e42e5b against their full
+pinned hashes. The former adds the separate transfer list
+and the latter inserts replay around the accumulation.
+The actual route calls grouped_bytes<2,2,1> on the same
+scratch. The independent packed CPU and GPU comparisons
+do not write this scratch. The matching words are dependent
+and the model was fit to an earlier witness. No statistical
+confidence or claim that every byte was stale follows.
+Neither missing writes nor an unobserved device ordering
+or visibility problem has been eliminated.
+
+The two-process consumer ended. Original build and controller
+inputs, six files and 172652086 B were checked again against
+Git, recipes and the live-process table under the exclusive
+lock. Retired /tmp/strata-row-oracle-f3tk16ld for the GPU follow-up.
+
+##### Device falsifier for the scratch-slot explanation
+
+Capture the entire preceding two 2 MiB Down slots on the
+in-order compute queue before the first Gate/Up group at
+layer 39. Check all 4194304 bytes against the physical
+layout used in reconstruction. Do not change inference
+products, staged weights, verifier or placement. After
+normal processing of the final layer finishes, reuse the
+observer's panels and output. Keep the first group's
+original geometry, input bank, signs, layout and actual
+device records. At the boundary between expansion and
+DPAS insert only the requested slot copies into a private
+instantiation generated from byte_product at the pinned
+source SHA. The consumer and Down are unchanged.
+
+Compare in order fresh, Gate slot only, Up slot only,
+both and fresh again. Restore all four planes by normal
+expansion for every control, after poisoning scratch,
+panels and output. Only the lower 1 MiB and upper 512 KiB
+of each GU slot are read. Require those bytes to match
+the intended fixture after consumption, all 1024 observed
+GU values to match the scalar calculation, the Down A8
+values, sums and step to agree and all 2048 Y values to
+match the independent dot. For the two fresh controls
+also require every Y bit of the normal GPU path. Require
+exactly the four historical output words for the joint
+substitution alone. These edits are confined to the PP
+diagnostic translation unit. The extra readback can mask
+races. A successful intervention establishes sufficiency
+in this replay only. It does not observe the original
+event, qualify timing or establish why it happened.
+
+Use the preceding 3600 s committed replay_build.py
+procedure, environment and object set, including
+STRATA_ROW_LINK_OBJECTS=1. Keep the validated worker
+unchanged. Stop on any failed integrity or comparison
+check, device error or timeout.
