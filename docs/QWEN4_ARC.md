@@ -64134,3 +64134,116 @@ no second weight copy for later errors. ROWSOURCE -1 denotes
 a retained slot. ROWSTAGE 0 is production, 1 the direct
 reference. Record both CPU-to-path and local handoff checks
 before judging the terminal logit and state evidence.
+
+##### PP products and raw operands under independent scalar checks
+
+On 2026-12-29, 3128097b677929b30d68386ad84442478d695e73
+ran the b32a6091ca observer above on the B570. Worker -1
+detected exactly the three injected low-bit differences. The
+captured operands and projections themselves matched. For
+the injections only layer 0 retained the full first-witness
+weight sample. All three changed comparator results follow.
+
+    layer row local token expert location actual compared
+    0 16383 778 1990 255 14847 be8faf68 be8faf69
+    5 16383 525 2033 255 20479 bcb9b797 bcb9b796
+    39 15765 0 796 248 20735 3e9ee089 3e9ee088
+
+Then 8 independent workers completed all 208 active checks
+and 128 primers, 14 distinct input keys and 20 allocation
+plans. No reported intermediate disagreement, changed PP
+input, accumulator discrepancy, invalid value, unexpected
+forced label, or replay state or logit difference. The 112
+normal fixed-coordinate samples include 72 at the document
+9 row and 40 at another row. Scalar calculations used the
+captured FP16 activation and the mapped record. Device bytes
+at the control matched the mapped source on late inspection.
+
+Diagnostic worker, reservation, initial free MiB, primers,
+active cases, fixed samples, synthetic reports, sum of active
+PP wall and process CPU us, then first PP wall and fourth
+document 9 PP wall and process CPU us. These include heavy
+observation and cannot establish throughput.
+
+    worker mode free pre cases controls faults wall cpu first case15 cpu15
+    -1 3 1236 1 1 1 3 6557002 7334334 6557002
+    0 3 1238 16 26 14 0 166038042 188483490 6057740 6609965 7399439
+    1 1 1245 16 26 14 0 170698150 192971059 6027504 7089038 7903408
+    2 1 1250 16 26 14 0 164416156 187108457 6467939 6963196 7726813
+    3 3 1252 16 26 14 0 165481681 186778718 6209657 6679732 7477137
+    4 3 1255 16 26 14 0 165991674 187721862 6056352 6542662 7357171
+    5 1 1256 16 26 14 0 160836182 181876573 6872996 6478509 7264879
+    6 1 1258 16 26 14 0 169350723 192282734 7413168 6620104 7364974
+    7 3 1259 16 26 14 0 164923377 186124075 6076937 6699244 7468302
+
+Document 9 (initial synthetic run and all 72 ordinary visits)
+used state 3d5d9b2a4bc4b8be5ee5d7e730dcf17022afe7ea5796d91cbabf3c83552af2ea
+and logit digest 89e5d110155d6aecd96989c95942ef5ecbea1dc788d550ed10f211acb909d5aa.
+The two reservations had the following layouts. The next
+four lines record the scalar check, cached-bank product,
+independent GPU recomputation and physical upload slot.
+
+    allocation 3 9 1234 2018 2018 1489338368 1488784384 2 40 17852522496
+    allocation 1 9 1331 2018 2018 1304619008 1304173568 2 40 17805608960
+    ROWORACLE 40 64 519 1 0 0 0 0 0 3e80c018 372d 29ad9f35 36d62a54 3e4abae0 bd78855e 4df33022 3d5fdf31
+    ROWSTAGE 40 0 0 0 0 0 0 0 0 0 0 0 0 3e4abae0 bd78855e 37170649 37170649 37170649 3f834d2b 3f834d2b 3f834d2b 4df33022 3d5fdf31
+    ROWSTAGE 40 1 0 0 0 0 0 0 0 0 0 0 0 3e4abae0 bd78855e 37170649 37170649 37170649 3f834d2b 3f834d2b 3f834d2b 4df33022 3d5fdf31
+    ROWSOURCE 40 1
+
+The scalar GU step was 36d62a54. Both new paths matched the
+older replay for the Down step and first output. This does
+not validate either side of the earlier failing observation.
+The original vector, GU step, individual integer sums and
+device weight contents at the time of that failure remain
+unknown. The probes also change launch timing. The short
+segment and service consistency hold remains open. Next
+check necessary arithmetic conditions, without tuning a
+threshold to the new controls or promoting the PP route.
+
+Publication between the copy queue and compute queue is an
+open hypothesis. See the [Level Zero synchronization guide](https://oneapi-src.github.io/level-zero-spec/level-zero/1.22.20/core/PROG.html#barriers)
+and [event API](https://oneapi-src.github.io/level-zero-spec/level-zero/1.22.20/core/api/apis/event.html).
+A host signal scope alone would not demonstrate invalidation
+by the consuming queue. No event or queue change is selected.
+
+Recovered the exact rendered inputs and recipes from pushed
+Git, compared worktree, measured revisions, generated inputs,
+product sizes and digests and checked no live consumers under
+the measurement lock. Removed the six files and directory at
+/tmp/strata-row-oracle-biqbngdi (172574232 bytes). The 30
+temporary research files (8370097 bytes) for task_4fe3c168a0a4
+were retired after review and its worker tab closed. Retain
+the capacity worker, dual link subset and G25 for the next
+independent PP comparison and service diagnostics.
+
+##### Integer feasibility of the saved PP discrepancy
+
+Treat the earlier disagreement as an unresolved implementation
+failure. Test the first Gate, Up and Down output words from
+cc089cffe3 against the mapped layer 39 expert 1 column units.
+The later CPU/GPU control at 3128097b67 has the same row index,
+weight and first FP16 input as the earlier record. Its raw
+2048-column input and GU step were unavailable at the earlier
+failure. For Gate and Up use the later GU step 36d62a54 as a
+hypothesis only. For Down use the actual step saved in each run.
+
+Run projection_bounds.py once with /usr/bin/python3 -IB under
+the ordinary source and tool pins, lock, row-v1 manifest and
+complete payload digest. No GPU inference, no timing claim.
+Use the original and new observations recorded here. Check the
+profile and recompute the two most recent users of physical
+upload slot 1 from the unadapted plan, including any short
+bridges. As a specificity control, count the same tests on all
+256 experts per layer in layers 38 and 39. Keep only the eight
+match-mask totals and the two slot records. Use the exact
+signed tag decoding and sum-of-magnitudes bound for A8, then
+binary searches over all multiples of the column gcd. Both
+products and int32 conversion round separately to FP32.
+The test must admit all three later control words under their
+actual scales. Stop on missed controls, unexpected profile,
+inputs, or any exception. A missing integer excludes that scale
+pair and arithmetic for that output. A possible value identifies
+neither an actual inner product nor a particular input or fault.
+Compare against static review #108 without assuming a one-integer
+rounding interval. Retire this one-off check to Git once the
+result informs the next guarded instrument or candidate.

@@ -51218,5 +51218,24 @@
     "source_manifest_sha256": "f1cf63bd07f84bfdd0d13356e967c65e0a5cc8b7950e305d6580f2a375c796f3",
     "consumer": "Unpublished sketches only. Deny stdin on launch, bind the loader source and inherited run helpers, match route/fixture and check child activation and failure before adoption or validation speed claims.",
     "schedulable_now": false
+  },
+  "q4-pp-row-disagreement-20261229": {
+    "classification": "decision_support",
+    "stage": "native_reviewed_corrected",
+    "source_revision": "cc089cffe37ab9e0a3df8d29c461a8a4e23d9e55",
+    "native_source_commit": "aebd223a37b47ab949beebb8362af0f35f50eaed",
+    "worker": "Orca gpt-6-luna medium",
+    "reviewer": "native Codex gpt-6-luna max",
+    "task": "task_4fe3c168a0a4",
+    "dispatch": "ctx_26360ea857b2",
+    "report_sha256": "87e29b1d4a8fc1d06381ad614c3740081fc9be1f9aff6bb994d22e67daeab06a",
+    "source_manifest_sha256": "f3d1163b0e69f5c3d32fc6c9e18284390d9d076afcdc08f302791e7c80eb0cce",
+    "consumer": "docs/QWEN4_ARC.md at cc089cffe3 discrepancy and b32a6091ca scalar review. The Down step wins over Gate and Up, and a head accumulator may mask a non-head error. #103 examined the base Sweep (1333c50c), not the replay (e0acd00a). For deterministic evidence, choose stage and row with coefficient then publish in a separate ordered pass (#105). The later normal control cannot prove which earlier input was correct. Inverse rounding can only exclude combinations of scales and integer ranges. Include all three rounding points (#108). No identified causal transfer failure. See q4-l0-memory and q4-usm-signal. A host-signal event does not demonstrate compute-side invalidation (#110). Drain in-use commands and destroy events before their pool. No proposal to mutate the shared queue.",
+    "schedulable_now": false,
+    "related": {
+      "pp-oracle-105": "fe146deee4d768a5b7c63a52d9b09ae7ed9d8049363c7c21eec71829fa487baf",
+      "pp-signature-108": "0f7d53c7775e761e4b5c1c7a444bde2b0bc1780a824344ff94ef1943d07ce579",
+      "publish-110": "d85e37c7daba286e9d5dc1b42522fb48ad2fcd6ce8668c06c0e2847b987c5edb"
+    }
   }
 }
