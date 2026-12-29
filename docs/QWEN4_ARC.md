@@ -65410,3 +65410,109 @@ probe. First check a second long PP sweep after verification
 graphs are populated. Reserve no extra VRAM by default. Keep
 the existing capacity image, dual link subset and shared Harbor
 client root for the next PP service comparison.
+
+##### Move the PP attention steps into the serial Unbound worker
+
+Test whether the B570 component gains survive the real page
+selection, scratch writes, layer transfers and two HTTP turns.
+At 32769 input, moving from the packed service to linear K/V
+and transposed P improved cold PP on both texts at f99c21b3d0.
+The remaining work includes indirect value loads, score storage,
+reductions, repeated exponentials and the partial tile at 2048.
+These local operations can matter even with the same VRAM
+traffic. No claim about saturation. On 2048 sparse rows,
+sharing probabilities took 13.187 vs 14.141 ms per component
+call, including preparation. Across 150 similar calls the
+difference would be about 143 ms if fully exposed. A 0.9%
+sparse component gain from the skip is smaller still. Keep
+all individual comparisons, including ones hidden by variability.
+
+Use the exact 058272909d generated attention file
+23f7413cf3206fba5636d029dbbe9bb4c68185bc18d56117a3488cdf99446f9b.
+Select increasing mode numbers in the PP wrapper only.
+
+| Mode | Launch | Increment and eligibility |
+| --- | --- | --- |
+| 0 | 1 | Actual packed QSA5 entry |
+| 1 | 101 | Expanded K/V, transposed P, paired service f99c21b3d0 |
+| 2 | 357 | Four-cell V, independent strip comparison |
+| 3 | 869 | Compact scores, 7fbfae18fc |
+| 4 | 1893 | Partial maxima on compact scores, 7fbfae18fc |
+| 5 | 5989 | Shared probabilities, c84dc1238a |
+| 6 | 14181 | Skip empty V work with signed-zero correction, 058272909d |
+
+Skip the failed standalone partial maxima layout and the extra
+row-sharing step on top of probability sharing. Each increment
+uses the same prerequisite in the two arms. Compare consecutive
+levels and full combinations against modes 1 and 0. For each
+unit report the adjacent result even if the full sequence wins.
+The caller, proof helper and record generation are original work
+based on the fork's signed-byte experiment. G25 native and dual
+link inputs, recorded compiler and flags as in the earlier
+83afd07898 service build, cooperative_build.py replacing
+bytes_build.py with the same isolated Python -IB invocation.
+Same 1M row-v1, NVFP4 KV, DFlash2, 2018 slots, W16K under
+the existing shallow policy, TC2048, BCS2, GDN2, QSA5 and
+automatic exchange. The exact scratch shape, identity table,
+no prefetch, end position at most 32768 and 2044..2048 rows
+per chunk still bound expansion. Keep normal fallback elsewhere.
+Never change decode, persistent KV, placement, loan or masks
+during a request. Preserve the validated public generator and
+dual object inputs and one temporary executable only for this
+comparison. Record the complete manifest and producing commit
+before a run. Use the repository working directory for build
+and direct proof. Use the checked user-owned 0700 directory
+/tmp/strata-harbor-9c4RmEtM and absolute controller path for
+HTTP as in d80fe656a8, after the repository preflight. No
+smaller stage is included. Require the full 262144-page NVFP4
+scratch on both sides before dispatch. Check the byte distances
+between the K codes, V codes and first scale in the packed loan.
+Leave separately allocated staging on its ordinary path.
+
+**Correctness.** Run cooperative_proof.py, 10800 s with an
+additional 200 s outer guard. Audit all active steps through 6
+against variant 1, poisoning outputs and expansion space before
+every use. Compare FP32 words after each step. Require actual
+dispatch on every planned layer, including both sides of the
+resident KV boundary, and a finite output. Independently count
+eligible four-cell 32-row tile loads and remaining tiles from
+the selected IDs, widths and identity map per query, before
+multiplying by head count. Both must occur on every chunk
+shape. This measures eligibility, not issued instructions.
+Check a 4096+4 prefix and 16384+16380+4 including historical
+logit/GDN digests, state, owners, DFlash2 taps, routed PP counts
+and matching decode behavior. Then seven fresh 32769 workers
+0 through 6 with no intra-call oracle, otherwise the same
+state controls. No timing credit.
+
+**HTTP eligibility and screen.** Only after that pass run
+cooperative_time.py, 25200 s plus 300 s outer. Start with one
+instrumented summary worker (6 with all oracle checks) requiring
+16384+16381 with a final 2045-row chunk, followed by the cached
+request. Stop on any fault, missing or changed output, coverage,
+resource or protocol check. If intact run four independent
+blocks, every mode in a new process. Each worker serves 32769
+new then four new with 32765 reused, no other requests. Cache
+2, automatically populated, 262144/131072 reasoning and answer,
+no fixed user output cap. Require row_long original reasoning,
+answer, acceptance, limits, clocks and same-turn comparisons.
+Use summary 0123456, Japanese 4523061, Japanese 1603254,
+summary 6543210. No correctness probes in speed runs. Preserve
+prompt and generation ms, process CPU, load estimate, TTFT,
+wall times, free memory, limits, read/reuse and acceptance.
+
+For each contrast compare within block. For provisional PP
+advancement require at least 3/4 lower cold prompt times and
+lower aggregate cold PP and TTFT on each task. Evaluate the
+same contrasts for warm prompt and cold/warm generation
+independently. Record order sensitivity and unresolved
+regressions, especially repeat Japanese TG. The selected
+combination for confirmation must also pass against both
+0 and 1. This screen cannot decide adoption. A fast combination
+with ambiguous units needs separate verification and ablation.
+No removal of slow samples or retries after seeing results.
+Keep the other phase on its own implementation. Require a
+separate coding and handoff comparison, physical context,
+model quality and shared-path gates before adoption. Review
+all five build products and reject or retire unused arms at
+the comparison boundary.
