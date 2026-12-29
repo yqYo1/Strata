@@ -63569,3 +63569,42 @@ group terms with the same scale grid, two visits and same
 calibration data. Close the head series after that comparison
 unless it qualifies an arm. The partial PP consistency hold
 and independent model qualification remain open.
+
+#### Score storage and maximum reduction with the prepared V layout
+
+The four-cell V arm still costs 14.40 ms per 2048 sparse
+queries with pool conversion. Its LV2 score buffer holds 128
+cells by 16 FP32 columns, although G=8. The four threads each
+read all 8192 bytes for a maximum then load the 4096 active
+bytes for P. Test two changes independently and together.
+Bit 1 stores eight scores per cell, using the same scan order.
+Bit 2 records the 32-cell maximum of each thread, adds 256 B
+after scores, and loads four such maxima per thread across
+the existing barrier. The full scan reads 32768 B per group
+per step, compact 16384 B, either local-maximum path 1024 B.
+These are logical SLM reads for maxima alone. Neither physical
+VRAM traffic nor a bandwidth bottleneck follows from this.
+The earlier INT8 trial lost with maxima alone. Re-evaluate
+this on the distinct expanded NVFP4 kernel before experimenting
+with sharing P. The existing 357 arm, K scale and V operations,
+FP32 addition order, masks, and all decode code stay fixed.
+Authored against this fork's page_compare and original QK
+staging from the INT8 trial on the pinned G25 Niko source.
+
+Use /usr/bin/python3 -IB bench/sycl/row_pp/score_compare.py
+with published SHA, same G25 and private environments, inputs,
+recipe, existing measurement lock, deadline 4080 s and lifetime
+as the four-cell staging comparison. Specializations 357,
+869, 1381 and 1893 with identical KV. Enforce the same traced
+validation (scalar, irregular 37, both large shapes, byte
+oracle, poison, finite FP32 equality, guards) then four fresh
+clean processes A B B A. Keep single warmups followed by
+three-call samples in 0132120323103021 and its reverse.
+Include preparation and drain, record process CPU. Require
+the same timers and all source, status, count and fault
+checks, stop at the first failure. For each bit with either
+setting of the other and both versus 0, require three or four
+wins and median paired ratio below one separately on causal
+and sparse inputs to advance. No end-to-end inference claim.
+Retain the V recipe as the prerequisite for a separate
+comparison of sharing probabilities between threads.
