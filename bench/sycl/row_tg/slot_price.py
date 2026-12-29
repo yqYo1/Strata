@@ -16,7 +16,9 @@ import demand
 from demand import public, row_long, suite, ROOT, LOCK, check, git
 
 # The unchanged 2018 main slots, including every published promotion.
-# a14e04aad5844340a32e687a96524c8e06a9d7ec mode 0, both requests.
+# Mode 0 on both requests. The second request retains the ordinary
+# main usage history. It is not the trial with a different early decay.
+HISTORY = "98109e1adbf16b765709b14e3da315f417291d6d"
 PACKETS = {
     "summary": (
         "b5244cb9e6f396f8bcd88981be3a969c71f479b6c2edeb2536ed204d25df44ad",
@@ -34,7 +36,7 @@ REFERENCE = {
     ),
     "ja": (
         (728058, 239942, 195992, 203207, 385314269184, 3465, 6601463808),
-        (782596, 185404, 153635, 158995, 300898469888, 3105, 5903783936),
+        (782115, 185885, 153767, 159157, 301224196096, 3376, 6422036480),
     ),
 }
 
@@ -113,6 +115,23 @@ def price(windows, sizes, extra):
             split += count > 3 and 0 < left <= 3
             waves += (count + 5) // 6 - (left + 5) // 6
     return rows, jobs, passes, host, device, duplicates, duplicate_rows, empty, split, waves
+
+
+def verify_history():
+    # Check the original ordered pair and six independent counters from
+    # the full warm continuation, excluding the alternative retention projection.
+    git(ROOT, "merge-base", "--is-ancestor", HISTORY, sys.argv[1])
+    lines = git(ROOT, "show", HISTORY + ":docs/QWEN4_ARC.md").decode().splitlines()
+    for task, windows in (("summary", 906), ("ja", 1023)):
+        prefix = "    " + task[0] + " 0 "
+        pairs = [l.split() for l in lines if l.startswith(prefix + "1261 " + PACKETS[task][0] + " ")]
+        check(len(pairs) == 1 and tuple(pairs[0][3:5]) == PACKETS[task], "original route pair")
+        rows = [l.split() for l in lines if l.startswith(prefix + f"0 {windows} ") and len(l.split()) == 14]
+        check(
+            len(rows) == 1 and tuple(map(int, rows[0][4:10])) == REFERENCE[task][1][1:]
+            and rows[0][-1] == "0",
+            "original warm continuation",
+        )
 
 
 def self_check():
@@ -270,6 +289,7 @@ def trial(_, ids, overlay, *, task, probe):
 def main():
     probe = Probe(Path(os.environ["STRATA_ROW_CAPACITY"]).resolve(strict=True))
     probe.verify()
+    verify_history()
     self_check()
 
     def series(exercise):

@@ -65280,3 +65280,33 @@ from the worktree, require the existing user-owned 0700
 /tmp/strata-harbor-9c4RmEtM, change into that directory,
 then invoke the script by absolute path at the new revision.
 No change in permissions, settings, budget or decision.
+
+##### Resolve the Japanese second-turn control mismatch
+
+d80fe656a8628c4c55fbead72e241aa70e813ff3 exited 1 after
+collecting both requests on both texts. All four placement
+packets matched their pinned SHA256 values. The last separate
+traffic check failed. Japanese turn 1 had 782115 main hits,
+185885 misses, 153767 host jobs, 159157 scans, 301224196096
+requested bytes and 3376 swaps for 6422036480 bytes. The
+table in slot_price.py used worker 4 from the crossover for
+that one row, with 3105 swaps. Japanese ran in reverse order
+there, so worker 7 was the unchanged control. Both controls
+have the same first turn. The earlier two-turn 0/0 continuation
+in 98109e1adbf16b765709b14e3da315f417291d6d independently
+specifies those six traffic counters for the true warm control.
+The historical 0/0 review also matches the Japanese packet
+52ea90f5162d3c8887899f53c4a946e7f9bfbc4ddc528cd282046b0ee40a9729.
+
+The failed run read 32769 then 4 on each task with 0 then
+32765 reused. Summary generated 2075 per request with 1170/1917
+accepted, Japanese 2246 with 1224/2002. No speed credit.
+Summary alone had an apparent H-8U-G/4 gain of 11190692352
+bytes on its second request for the policy chosen after the
+first turn. No selection or advancement from the partial run.
+
+Keep all four original packet pins and validate both warm
+traffic rows directly against that immutable prior result
+before launch. Correct the Japanese control row. Repeat the
+complete predeclared pair in the same order, invocation,
+directory and gates from fresh processes. No merging samples.
