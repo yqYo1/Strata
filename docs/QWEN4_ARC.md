@@ -65843,3 +65843,50 @@ Verify the following exact inputs and products before reserve_probe.py.
     strata 167966616 9594a80696c3ad4b7e509ad91247933650dcd5585e1bdaee72af8fa46daad995
     sweep.cpp 22282 ddb7292ad13e8d9c2b70b819b4355903988a23924f109cb8c4b4be8eb0117c84
     sweep.o 789536 939914ba318f75dc4ce59ca2e49494a94d6f43eb1940650df1f60f1063224a6c
+
+##### Four PP samples with the original Unbound weights
+
+The 7e6e01f114 check finished with status zero and all four
+samples on e27b63ac4a. The summary request covered widths
+1 through 8 with no extra prompts. It matched the original
+128 IDs, acceptance 78/151, six state fields and 30 GDN tags
+(7b331d2a4e20). Published 192 swaps in 12 batches, 180 across
+layers and 192 successor checks. The new root used all
+32769 inputs again. The route split was 32764 layer, four
+verify, one TG in each case. Of the 894 slots kept from
+2018, 81 changed by the next long prompt. Both loans reused
+the same geometry, need 2135854080 B and 1124 slots
+(2137481216 B). Checks reconstructed the actual published
+owners. Rows per sweep, main transfer runs, extra bytes for
+gaps, submitted bytes, Sweep device bytes, free device bytes,
+RSS KiB and resident xe KiB in call order follow.
+
+    16384 741 211767296 18027282432 658657284 613326848 33687680 9575880
+    16380 741 211767296 18027282432 658647812 611368960 33754080 9577792
+    16384 737 217323520 18032838656 658657284 581554176 33695960 9606908
+    16380 737 217323520 18032838656 658647812 580395008 33760340 9608040
+
+The driver reported 10666115072 B each for total memory
+and maximum allocation. One xe client (217516) reported
+total equal to resident throughout. Its increases of 31028
+and 30248 KiB exactly match free memory falling by 31772672
+and 30973952 B at the corresponding windows. Other usage
+including any unreported reservation was 241296 KiB by
+subtraction at each point. The process had 1261 MiB free at
+boot. Later it reached 553.508 MiB free at the sampled points.
+The width trace establishes coverage. It does not count graph
+objects or isolate the memory of any single graph. The last
+GEN 1 leaves later draft and adaptation allocations untested.
+
+After 384 MiB reserve, at most 91 slots of 1939456 B fit the
+sampled minimum. A 128-slot image would leave 316.758 MiB.
+Screen 80 next (155156480 B, leaving 405.539 MiB under this
+arithmetic) with actual allocation, persistent reuse through
+another long PP and multiwindow TG. Check graph controls
+and device free memory again. No timing or route promotion.
+
+Revalidated all four artifacts against the original e27b63ac4a
+source, recipe and dependencies and the 7e6e01f114 controls in
+pushed history. Under the same ownership lock, verified no live
+consumer and retired all 168780687 B and the now empty directory.
+Keep the reserve source for that real allocation test only.

@@ -51407,5 +51407,20 @@
     "decision": "In short PP arm 5, gather and packing zero inactive fields, reuse stays in 32-row extents, sum and step are refreshed and Down suppresses inactive stores. Static bounds do not settle the observed PP state difference. Any capture needs bounded deterministic coverage, actual tags, weights, scales, incoming accumulator and link order. The 16-bit layer tags identify no individual rows.",
     "consumer": "Keep the stopped short PP timing result pending. See q4-short-observation-20261229, q4-pp-row-disagreement-20261229 and q4-pp-plane-lifetime-20261229.",
     "cleanup": "Dedicated Orca tab closed. Reviewed digest retained. Verified and retired 28 files (8459200 bytes) under this task's report, control and source view after its scope exited."
+  },
+  "q4-tg-historical-contract-20261230": {
+    "classification": "decision_support",
+    "stage": "native_reviewed_corrected",
+    "source_revision": "75be6d673db85137735bfec61d04a466a259005c",
+    "worker": "Orca gpt-6-luna medium",
+    "reviewer": "native Codex gpt-6-luna max",
+    "task": "task_6f5b44d6d266",
+    "dispatch": "ctx_eb69cbb032bf",
+    "report_sha256": "b2a8a538c40afb55f04f7cf8989421ad90a0d0548bdd9fc516c8a6d687791239",
+    "source_manifest_sha256": "1e2670606de7c3ed2fd3ac71936cb86bac23ef91808237b0ae3e6082879f13dc",
+    "schedulable_now": false,
+    "decision": "At this revision QWEN4_ARC lines 47869–47878 and 59518–59566 carry the summary generation timings. Lines 62349–62351 and 65317–65326 support counts or placement only. Static CPU and GPU row shapes conditionally agree. The scope omitted qwen4_row_layout.hpp and cannot establish identical grouping, launch flags, or binary provenance. No attribution from matching token counts.",
+    "consumer": "Unbound TG history. Recover prior and current service builds and settings before an interleaved cold comparison at 1M and 2018 slots. Verify the same grouping, placements, widths and actual per-layer routes including CPU jobs.",
+    "cleanup": "Orca task completed and dedicated tab closed. Retired 59 verified files (8555475 bytes) in the named report, control and source view after the reviewed findings were reduced to this decision."
   }
 }
