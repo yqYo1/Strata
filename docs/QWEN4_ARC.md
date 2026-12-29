@@ -65778,3 +65778,56 @@ Keep the PV shape check for the shifted row comparison.
 The validated capacity fallback, dual link inputs and panel
 remain for the next graph and HTTP checks. The earlier
 provenance and model qualification holds remain in force.
+
+##### Sample PP workspace headroom after exercising every verification width
+
+Unbound 1M, original row-v1, 2018 main expert slots. Using
+the previous turn's main-miss history for 128 independent TG
+slots saved a modeled 5.13% and 4.69% of repeated-turn host
+weight passes (16a4118628). The room at startup alone does
+not tell whether this allocation could remain across a later
+long PP. The temporary Sweep and persistent graphs overlap.
+Measure that constraint before proposing a TG mirror. No
+placement change or speed inference in this test.
+
+Use the unchanged dual link inputs, production QSA and verified
+capacity fallback of the earlier slot screen. Build a single
+temporary probe with reserve_build.py and pp_link.py using
+the unchanged G25 compiler recipe, isolated Python -IB, original
+overlay, OBSERVER=DUAL, LINK_OBJECTS=1, CAPACITY and existing
+measurement lock. The new internal host function observes the
+same queue, after the existing PP drain and before releasing
+the Sweep object. It queries reported free and total VRAM and
+the maximum single allocation. Read RSS and available xe
+client KiB counters separately to avoid adding duplicate
+descriptors. Report unavailable per-client counters as unknown.
+No new device allocation, profiling queue or change in graph
+contents. Pin the generated inputs and products before use.
+
+One diagnostic process, prompt cache 2 and exchange automatic.
+First send the fixed 32769 summary replay with 128-token limit.
+Check its generation, 78/151 acceptance, state, 30-layer GDN
+signature, two 16K sweeps, main ownership and all 192 published
+slots in 12 batches. Require 180 cross-layer changes and an
+adjacent readback where a successor exists. Walk the 40-layer
+trace for all widths actually visited. For each missing width
+m in ascending order, send m+1 tokens with a distinct first ID
+and request one output. Require verification widths m and 1.
+Then send 32769 with a different first ID and one output.
+Require another cold PP, verified suffix and final width 1.
+For the second PP replay published owners and recompute the
+kept prefix, bridge, loan, refill and direct transfer amounts.
+Do not use the cold profile as the final residency map.
+
+Require four full observation sets with identical configured
+geometry and corresponding workspace allocations. At most
+2700 seconds in the controller. Stop on identity, protocol,
+capacity, device, validation or accounting failure. Subtract
+384 MiB of operating margin from the lowest of the four free
+samples. Divide by the largest expert stride and clamp to
+[0,128] for a provisional limit only. The margin is a screening
+choice. No minimum over the device timeline or allocation
+success follows. A future candidate needs actual admission,
+physical context and repeat PP/TG validation with retained
+main placement. Check and retire this one-off observer image
+after the probe. Retain no permanent telemetry in the engine.
