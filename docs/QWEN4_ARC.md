@@ -66383,3 +66383,17 @@ signal needs dedicated repetitions, cache churn and STOP controls,
 the combined three-task Harbor/Pi session and physical depth
 qualification. This order screens mechanism and cannot promote a
 configuration or determine the throughput target.
+
+##### TG timing workload root
+
+82931cb5229457722437eb459f7e13c1afdb43f5 exited 1 at the
+initial verify_clients check for the private Harbor directory.
+I started the controller in the repository. terminal_idle.HOME
+uses the working directory. No worker, prompt or timing sample
+started. Preserve the guard and repeat the entire order above.
+After checking the repo, enter /tmp/strata-harbor-9c4RmEtM as
+in 75be6d673db8. Require owner equal to the current uid, mode
+0700, tb/terminal-bench and the executable venv/bin/harbor.
+Invoke Python -IB on the absolute mirror_time.py path with
+this new revision. Keep all controller code, workload files,
+engine products, timers and acceptance criteria unchanged.
