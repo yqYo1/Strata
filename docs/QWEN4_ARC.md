@@ -65890,3 +65890,57 @@ source, recipe and dependencies and the 7e6e01f114 controls in
 pushed history. Under the same ownership lock, verified no live
 consumer and retired all 168780687 B and the now empty directory.
 Keep the reserve source for that real allocation test only.
+
+##### Unbound PP loads after a partially selected QSA block
+
+In the packed, expanded and four-cell PP checks on B570, only
+50.0 to 56.5 percent of the ID tiles were eligible for aligned
+access in the fifteen later chunks. The normal fallback extracts
+one signed byte from each of 32 loads of a 16-channel word vector.
+A partial interior block can shift all following lanes until
+the end of the row. For each eligible shifted 32-cell tile,
+try nine 64-byte loads, with a register shift between neighboring
+pages. This trades load issues and extractions for predicate work,
+registers and two shifts per output word. Do not multiply the
+load issue count by a DRAM time. Both forms can hit the same
+cache lines. The bottleneck and savings at model scale are open.
+
+Original PP component only. Use shift_compare.py under the same
+isolated Python -IB invocation as empty_compare.py, STRATA_ROW_DUAL,
+OBSERVER and CAPACITY paths unchanged, link subset enabled,
+4300 s outer. Use the exact 23f7413cf320 generated source as
+the unmodified input, the same DPC++ and G25 build and temporary
+file discipline as 058272909d. Execute through value_compare.
+Keep probability sharing and skip behavior unchanged. No worker,
+TG, cache, state or speculative decoding edits.
+
+Use four arms with identical inputs, expansion and timed work.
+0 is 14181. 1 replaces the aligned test by a vector comparison.
+2 keeps the original test and adds the shifted path on a failed
+test, only on a full tile at lane 1, 2 or 3 with in-page adjacency.
+3 classifies both in a single vector test. Compare 1 and 2 to 0,
+3 to 1, 2 and 0. No reliance on a particular threshold, tie
+or logical-to-physical map. Unaligned discontinuities fall back.
+
+Start with dispatch, UR validation and trace. Require every FP32
+word, guards, prepared bytes, raw packed result, skip counts and
+the previous signed-zero stress controls. The combined classifier
+also records all four admitted classes per query and KV head.
+Require exact agreement with the scalar test by page identity.
+Exercise repeated cells and broken in-page adjacency despite
+correct low bits. Time the dense ramp and a sparse 2051-cell
+fixture with a varying interior cut, remainder 0 to 3, scattered
+physical pages and complementary tail. Require all four eligible
+classes and a fallback in sparse. These are synthetic cell lists.
+
+Run four clean independent processes in a,b,b,a order with
+the existing reversed shape order and 16 balanced samples per
+shape, three launches each. Keep the four initial calls separate.
+Stop on any trace, device, identity, byte, timing or shape failure.
+For each contrast require lower median call time in at least
+three processes and median ratio below one on each claimed
+shape. Retain each comparison and order sensitivity. A sparse
+win alone can justify a separately gated sparse experiment.
+No service promotion on a component result or an unqualified
+prerequisite. Review and retire the temporary driver, kernel,
+objects and executable at exit.
