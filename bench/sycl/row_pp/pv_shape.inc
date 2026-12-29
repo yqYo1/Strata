@@ -4,7 +4,9 @@
     // One count per query, before the packed and candidate submissions.
     void coverage(const int32_t *steps, const int32_t *ids, int64_t cap,
                   const int32_t *table, int64_t layer, int64_t pos, int64_t rows) {
-        if (!steps || !ids || !table || cap < 2051 || std::getenv("STRATA_ESIMD_DBG"))
+        const auto *debug = std::getenv("STRATA_ESIMD_DBG");
+        if (!counts || !steps || !ids || !table || cap != 2051 || rows < 2044 || rows > 2048 ||
+            (debug && std::strcmp(debug, "0") != 0))
             throw std::runtime_error("invalid PP coverage arguments");
         auto *words = counts;
         std::fill_n(words, rows, 0u);
@@ -37,7 +39,7 @@
         for (int i = 0; i < rows; ++i) {
             int n = counts[i] & 4095, fast = counts[i] >> 12;
             int chunks = (n + 127) / 128 * 4;
-            if (!n || n > 2051 || fast > chunks)
+            if (!n || n > 2051 || fast > n / 32)
                 throw std::runtime_error("invalid identity-mapped PP selection");
             full += fast;
             parts += chunks;

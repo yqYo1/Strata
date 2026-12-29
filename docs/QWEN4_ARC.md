@@ -65540,3 +65540,35 @@ most 64 eligible full tiles. At position 2048 the first two
 queries have widths 2049 and 2050. At position zero, 16 rows
 end exactly at 128-cell boundaries. Require the corresponding
 per-chunk totals and identical outputs throughout.
+
+##### Scratch admission stopped the first worker
+
+At a14ca7e16eb69a5205dac1b14126b1d44461302d (build above),
+the first 4101-ID request, 4096 layer rows and 4 verify rows
+planned, terminated with "PP scratch audit outside envelope"
+before any ROWBYTES output. Worker EOF, controller exit 1. No
+HTTP run, no attention or throughput credit and no new GPU
+fault in the matching kernel journal. Startup 1261 MiB free,
+2018 slots, 833 lent, 1185 kept. The exact NVFP4 allocation
+test was wrong. Alloc::take adds a 256-byte guard to each
+256 MiB payload before aligning up to 256 bytes. The exact
+code pointer delta and the V-to-first-scale delta must both be
+268435712, not 268435456. The guard bytes are never data.
+The precondition therefore failed even on valid full staging.
+The worker and controller exited and released the device lock.
+After recovering 332bceb079's exact recipe and all inputs,
+regenerating both sources, checking all five hashes, live
+descriptors, mappings and dependencies, retired the five files
+(174933973 bytes) and the steps-v81eqfmy directory. The public
+worker and dual objects stay for the replacement.
+
+Retry only after linking a fresh comparison under the same
+cooperative_build.py recipe with the corrected exact guard
+pitch. Require the effective selection stride of 2051, an
+allocated audit buffer and at most floor(width/32) full eligible
+tiles per query. No kernel or loading change. Preserve the
+preceding direct proof, HTTP proof, order, repetitions, guards
+and decision rules. Give the diagnostic HTTP records a distinct
+label and exclude both from the 28 paired clean processes.
+Require cached argv 2 and enough remaining alarm time for
+one full HTTP deadline before starting another process.

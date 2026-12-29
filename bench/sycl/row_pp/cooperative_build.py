@@ -56,16 +56,24 @@ def caller():
     )
     edit("struct Prefix {", LANES.read_text() + "\nstruct Prefix {")
     # Context capacity alone cannot establish the allocation span.
-    # take_stage uses three adjacent regions inside one loan for NVFP4.
+    # Alloc::take includes a full guard even on an aligned payload.
+    # Check the guard in both distances. Keep it outside Prefix::view.
+    check("((uint64_t) n * sizeof(T) + 256 + 255) & ~255ull" in src, "arena padding")
+    edit(
+        "    static constexpr size_t capacity = 262144;",
+        """    static constexpr size_t capacity = 262144;
+    static constexpr size_t pitch = capacity * per_page + 256;
+    static_assert(pitch == 268435712);""",
+    )
     edit("row_trial && staged && !kv_prefetch && pools.page_table==m.ident_table &&",
          "row_trial && staged && !kv_prefetch && !stage_own() && pools.page_table==m.ident_table &&")
     edit(
         "pages == int64_t(Prefix::capacity) && total == pages && s.n_head == 16 &&",
         """pages == int64_t(Prefix::capacity) && total == pages && s.n_head == 16 &&
                    reinterpret_cast<uintptr_t>(v) == reinterpret_cast<uintptr_t>(k) +
-                       Prefix::capacity * Prefix::per_page &&
+                       Prefix::pitch &&
                    reinterpret_cast<uintptr_t>(pools.k_scale) == reinterpret_cast<uintptr_t>(v) +
-                       Prefix::capacity * Prefix::per_page &&""",
+                       Prefix::pitch && cap == 2051 &&""",
     )
     view = "    const int8_t *view(sycl::queue &q, int8_t *p) const {"
     edit(view, "    template<unsigned Layout>\n" + view)
