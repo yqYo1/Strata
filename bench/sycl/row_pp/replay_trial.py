@@ -103,7 +103,7 @@ def inspect(frame, n, negative):
     return evidence
 
 
-def visit(context, c, idx, *, primer=False, negative=False):
+def visit(context, c, idx, *, primer=False, negative=False, trace=True, hook=None):
     ids, base = c["ids"], c["resume"]
     end = base + c["span"]
     if primer:
@@ -116,11 +116,21 @@ def visit(context, c, idx, *, primer=False, negative=False):
 
     def capture(frame, profile, ranges):
         n = 0 if primer else c["span"]
-        observed["errors"], observed["control"] = oracle(frame, idx, n, negative)
-        observed["replay"] = inspect(frame, n, negative)
+        if trace:
+            observed["errors"], observed["control"] = oracle(frame, idx, n, negative)
+            observed["replay"] = inspect(frame, n, negative)
+        else:
+            check(
+                not negative
+                and not re.search(rb"^ROW(REPLAY|BOUNDARY|FAULT|ORACLE|STAGE|SOURCE) ", frame, re.M),
+                "unexpected replay",
+            )
+            observed.update(errors=[], control=(), replay=[])
         s.dispatch(frame, profile, ranges)
         clocks = [l.split() for l in re.findall(rb"^ROWPROCESS (.+)$", frame, re.M)]
         check([l[0] for l in clocks] == [b"pp", b"refill", b"gap", b"tg", b"read_ns"], "phase order")
+        if hook:
+            hook(frame, clocks, observed["replay"])
         (state,) = re.findall(rb"^strata serve: STATE_HASH L=\d+ (.*)$", frame, re.M)
         (gdn,) = re.findall(rb"^strata serve: STATE_HASH_GDN (.*)$", frame, re.M)
         fields = dict(pair.split("=", 1) for pair in state.decode().split())

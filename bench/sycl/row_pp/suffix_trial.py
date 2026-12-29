@@ -199,9 +199,18 @@ def step(context, ids, labels, resume, reads, *, validate=dispatch):
 
 
 @contextmanager
-def connect(work, mode, *, inspect_slots=False, replay_sentinel=False):
+def connect(work, mode, *, inspect_slots=False, replay_sentinel=False, packed=None):
     args, child = live.options(work, live.packed.ORIGINAL, False, True)
     check("STRATA_ROW_REPLAY_SENTINEL" not in child, "unexpected sentinel mode")
+    for var in ("STRATA_ROW_PP_PACKED", "STRATA_ROW_PP_PACKED_CHECK"):
+        check(var not in child, "inherited " + var)
+    if packed is not None:
+        arm, audit = packed
+        check(
+            mode == 3 and arm in range(7) and type(audit) is bool and (audit or not replay_sentinel),
+            "packed PP settings",
+        )
+        child.update(STRATA_ROW_PP_PACKED=str(arm), STRATA_ROW_PP_PACKED_CHECK=str(int(audit)))
     if replay_sentinel:
         child["STRATA_ROW_REPLAY_SENTINEL"] = "1"
     # Isolate PP numerics from placement history in this forced-label diagnostic.

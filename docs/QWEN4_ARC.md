@@ -64892,3 +64892,71 @@ change here to decode, automatic settings or the active
 server. In parallel the clean QSA gains on the long PP
 component are eligible for the matched model comparison
 with explicit control of the final empty-tile step.
+
+##### Short PP direct packed products on B570
+
+Predeclare one isolated original row-v1 comparison after the
+scratch witness. The 17 medium segments in the Pi study consumed
+380.53 of 517.407 s of PP. With sparse rows, the byte-plane
+path first writes up to 5 MiB of expanded operands per later
+expert, then reads them for matrix products. A direct product
+skips this intermediate but repeats XVE corrections per K step.
+This is a hypothesis about work, not measured DRAM traffic.
+Test the already owned row prefill XMX products against the
+current expansion on identical expert groups. No source imported
+from the review. The intermittent fault remains open.
+
+Use the same pinned G25, capacity and dual objects, compiler,
+effective flags, label-reader, replay base and 13c8a67447 segment
+generator as b32a6091ca. Run packed_build.py and then pin its
+complete manifest and revision only in packed_trial.py. One
+additional executable lives through this comparison, reviewed
+for retirement when it ends. No class change across objects.
+Use the earlier isolated Python -IB row invocation, BASE as
+OBSERVER and DUAL, CAPACITY, LINK_OBJECTS=1, the original
+overlay and the new work path as STRATA_ROW_REPLAY. Only
+STRATA_ROW_PACKED_PHASE=check or time selects the comparison.
+Keep 1M, cache 2, TC1024, suffix 3, planes 7, QSA5, GDN2,
+BCS2, frozen placement, adapters and the entire 64 MiB scratch
+reservation fixed. A different reservation needs its own trial.
+
+| Arm | Gate/Up | Down 0..4 | Down 5..39 |
+| --- | --- | --- | --- |
+| 0 | byte | byte | byte |
+| 1 | direct 2 | byte | byte |
+| 2 | byte | direct 4 | direct 2 |
+| 3 | direct 2 | direct 4 | direct 2 |
+| 4 | direct 4 | direct 4 | direct 2 |
+| 5 | direct 2 | direct 4 | direct 4 |
+| 6 | direct 4 | direct 4 | direct 4 |
+
+Only the product selection differs. Reuse counts denote panels
+of eight rows. Check the two projection changes against 0 alone
+and together, then 4 and 5 against 3 and 6 against 3/4/5.
+First run the three known shadow corruptions on 0, case 9.
+Then 0..6, separate processes, each cases 0..9 of the pinned
+suffix fixture. Require 40 layers, exact visits and counts for
+each projection, RAW replay, reference product and whole result
+checks, no non-injected discrepancy, identical state, window
+alignment and logits against 0 and the historical replay digest.
+This tests reuse changes against both direct and expanded math
+and does not independently validate their shared arithmetic.
+
+Only after success run 0..6 then 6..0 in fresh workers with
+all replay hooks off. Cases 0,1,5,9 forward, 9,5,1,0 reverse,
+one segment each, preserving the original primer for resumed
+cases. Keep state, label, route and timing checks. Match
+the historical subset, workload, transfer, loan and padded
+counts, timer floor 1 s per PP, integer microsecond clock,
+no comparator inside speed runs. Retain individual wall,
+user and system times for PP and refill. Separate first
+layer-major and subsequent costs. The primary screen uses
+paired PP plus refill total by direction and all eight
+segments by position. Advance a contrast for confirmation
+only if both totals fall and at least six of eight pairs
+improve. Show conflicting units even if the complete arm
+wins. No extra repeats or removal of slow runs. Any
+unexpected numerical or integrity failure closes the run.
+Use finite alarms 8100/12400 s with external 8300/12600 s.
+No automatic dispatch decision or TG, long PP or quality
+claim from this forced-label diagnostic.
