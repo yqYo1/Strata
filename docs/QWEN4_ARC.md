@@ -63248,3 +63248,12 @@ Keep the fallback and G25 dual inputs for the next PP comparison.
 Remove the single-chunk trial and private trace hooks from the
 active tree. Their exact code and result revisions remain on
 feature/sycl.
+
+The eight products above were retired December 29 at 01:14 UTC
+after the recovered render, controller, manifest, pushed revisions,
+ownership, idle lock and last-user checks. Both extra worker paths
+are absent. The temporary modes, probes and drivers are retired
+with the comparison. The pre-existing shared recipe and the
+older two-chunk harness are restored to 3dcf3d2979. No user setting,
+inference default, model weight or persistent session format
+changes. All active-state holds remain in force.
