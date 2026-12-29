@@ -214,7 +214,7 @@ def decoder(weights, cfg, idx, states, kwargs, cal_state, cal_kwargs, arms=ARMS,
     return result, routes, cal_state
 
 
-def finish(weights, cfg, states, labels, arms=ARMS, *, headed=False):
+def finish(weights, cfg, states, labels, arms=ARMS):
     prefix = LANG+"hyper_connection_mixer."
     with torch.device("meta"):
         mixer = hf.Qwen4MoeTextGatedResidual(cfg, use_combine=False)
@@ -235,17 +235,12 @@ def finish(weights, cfg, states, labels, arms=ARMS, *, headed=False):
         other[rows] = weights.read("output.weight", rows)
     weights.audit("lm_head", head, other)
     check(len(head) == 248320 and weights.used == weights.tensors.keys(), weights.tensors.keys()-weights.used)
-    if headed:
-        import head_fit
-        buffer = head_fit.begin(weights, head, hidden, labels, arms)
     scores = {a: [] for a in arms}
     for seq in range(len(labels)):
         items = {a: [] for a in arms}
         for j in range(0, labels.size(1), 16):
             sl = slice(j, j+16)
             teacher = F.linear(hidden[0][seq, sl], head)
-            if headed:
-                buffer[seq, sl] = teacher.numpy()
             for i, arm in enumerate(arms):
                 logits = F.linear(hidden[i][seq, sl], other) if i else teacher
                 items[arm].append(measures(teacher, logits, labels[seq, sl]))
@@ -271,8 +266,6 @@ def finish(weights, cfg, states, labels, arms=ARMS, *, headed=False):
     total = {a: summarize(torch.stack(v)) for a, v in scores.items()}
     print("total", json.dumps(total))
     print("gates", json.dumps({a: gates(total["gguf"], total[a]) for a in arms[2:]}))
-    if headed:
-        head_fit.seal(buffer, torch.stack([torch.stack(scores[a]) for a in arms]).numpy())
     if "spectrum" in arms:
         from lut_refit import ARMS as REFITS, paired
         check(len(labels) in (24,48) and arms[4:]==REFITS,"refit score coverage")
@@ -280,7 +273,7 @@ def finish(weights, cfg, states, labels, arms=ARMS, *, headed=False):
 
 
 @torch.inference_mode()
-def evaluate(prefix=False, promoted=False, row=False, capture=None, export=None, expanded=None, tag_free=False, mixed=False, mixed_export=None, physical=False, japanese=False, refit=False, headed=False):
+def evaluate(prefix=False, promoted=False, row=False, capture=None, export=None, expanded=None, tag_free=False, mixed=False, mixed_export=None, physical=False, japanese=False, refit=False):
     torch.set_num_threads(6)
     cfg = hf.Qwen4MoeTextConfig(**json.loads((ROOT/"config.json").read_text())["text_config"])
     cfg._attn_implementation = "eager"
@@ -289,10 +282,9 @@ def evaluate(prefix=False, promoted=False, row=False, capture=None, export=None,
     w = Weights()
     original = None
     variants = None
-    check(not (refit and headed), "one evaluation per run")
-    check(not (refit or headed) or (physical and not (mixed or tag_free or mixed_export or prefix or
+    check(not refit or (physical and not (mixed or tag_free or mixed_export or prefix or
           promoted or capture or export) and expanded is not None and
-          len(expanded)==(24 if japanese else 48)), "physical weights required")
+          len(expanded)==(24 if japanese else 48)), "refit requires physical weights")
     print("size", w.size_report(), flush=True)
     if mixed_export:
         from mixed_export import MixedWriter
@@ -303,7 +295,7 @@ def evaluate(prefix=False, promoted=False, row=False, capture=None, export=None,
         check(row and expanded is not None, "physical quality scope")
         promotions = Physical(w)
         arms = ("teacher","gguf","mid_both")
-        if japanese or refit or headed:
+        if japanese or refit:
             from row_recheck import Packed
             original = Packed(w)
             arms = ("teacher","gguf","ordered","mid_both")
@@ -394,4 +386,4 @@ def evaluate(prefix=False, promoted=False, row=False, capture=None, export=None,
         overlap = [float((routes[0][..., None] == r[..., None, :]).any(-1).float().mean()) for r in routes[1:]]
         print("layer", idx, "top8 overlap", *overlap, flush=True)
     if not prefix and capture is None:
-        finish(w, cfg, states, labels, arms, headed=headed)
+        finish(w, cfg, states, labels, arms)

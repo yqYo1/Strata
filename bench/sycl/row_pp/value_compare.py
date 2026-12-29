@@ -1,4 +1,4 @@
-"""Bit check and clean PP comparison for the the temporary PP expansion of NVFP4 E2M1 lanes."""
+"""Bit check and clean PP comparison for the temporary PP expansion of NVFP4 E2M1 lanes."""
 
 import fcntl
 from pathlib import Path
@@ -150,8 +150,8 @@ def checked_process(tmp, exe, name):
     return measured
 
 
-def compare():
-    validate(FILES)
+def compare(paths=FILES, kernel_source=value_expand.render, driver_source=fixture):
+    validate(paths)
     proof = paired_check.inputs()
     flags, link, original = proof
     dev = env()
@@ -159,19 +159,19 @@ def compare():
         root = Path(tmp)
         qsa = root / value_unit.PRODUCT_UNIT.name
         src = root / "compare.cpp"
-        qsa.write_text(value_expand.render())
-        src.write_text(fixture())
+        qsa.write_text(kernel_source())
+        src.write_text(driver_source())
         inputs = (qsa, src)
         kernel, obj = objects = tuple(f.with_suffix(".o") for f in inputs)
         exe = root / "pv"
 
         def source_check():
-            validate(FILES)
+            validate(paths)
             check(
                 paired_check.inputs() == proof
                 and digest(paired_check.QSA) == original
-                and qsa.read_text() == value_expand.render()
-                and src.read_text() == fixture(),
+                and qsa.read_text() == kernel_source()
+                and src.read_text() == driver_source(),
                 "PP inputs",
             )
 
