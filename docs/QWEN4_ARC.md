@@ -66551,3 +66551,13 @@ lock and component checks, shift_compare.py --proof-only after
 the committed revision argument, 4300 s outer timeout. Stop on
 any mismatch or device error. No model comparison until the
 additional proof passes. No kernel or TG change in this unit.
+
+##### Consume the local proof option before revision validation
+
+e0ebef23c83053da9708d7d51b9cdb830579120f exited 1 at the
+shared run.guard revision check. No build, GPU run or timing.
+The shift_compare controller now validates and consumes its
+own optional --proof-only flag before calling the unchanged
+one-argument validator. Repeat only the additional correctness
+gate with the new revision in the same command. All expected
+results, timeout, worker manifest and stop rules unchanged.

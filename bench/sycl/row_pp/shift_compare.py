@@ -203,4 +203,7 @@ if __name__ == "__main__":
     with LOCK.open("r") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
         check(len(sys.argv) == 2 or sys.argv[2:] == ["--proof-only"], "shift proof option")
-        compare(FILES, render, fixture, audit_only=len(sys.argv) == 3)
+        audit_only = len(sys.argv) == 3
+        if audit_only:
+            sys.argv.pop()  # The shared validator accepts exactly the revision.
+        compare(FILES, render, fixture, audit_only=audit_only)
