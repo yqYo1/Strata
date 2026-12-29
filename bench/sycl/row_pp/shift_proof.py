@@ -28,13 +28,15 @@ FILES = tuple(
     str(p.resolve().relative_to(ROOT)) for p in (Path(__file__), Path(base.__file__), Path(base.cold.__file__))
 )
 
-REVISION = "ea04099cb131be1e14fcfeeb30c1f4019955f8b7"
+REVISION = "bf5b23bb3d71e96811262d54a8187c93a4738d53"
 PRODUCTS = {
+    "generate.cpp": [1033057, "d72f21cb978aca8bc66ac889d0d3d865b62dd7ddb2a779947186b32c8b0f6627"],
+    "generate.o": [2413416, "5606ee80f502aa9ac7094fb983e6e8a3c75806f4188dea22ed88a9ef67d41871"],
     "prefill.cpp": [549724, "e9605d8c7ce81cba32ae8419c058a696f28aa5731d6e166cc9f7a09e848b4133"],
-    "prefill.o": [1549160, "09ab45131d59de85779f9982ecdc2056258e26412ee34c2d153da35e95ecd63c"],
+    "prefill.o": [1549160, "c88365a62655eb913758487dbddcd6cc2ae8160bb2b0066a466a490dbba52e58"],
     "qsa_prompt_attn_esimd.dp.cpp": [63082, "9b408a9b82d8f9e279e89b9a206084b487e31a6c1b4ef2912d1cc64eeb2ca17d"],
-    "qsa_prompt_attn_esimd.dp.o": [1362816, "cb384a971d4937793865ec87377331538aad8ce64bd31bd2573ff868758ebc1b"],
-    "strata": [172458904, "981c7af8cda370302ed0274c4bdcf2915d72c524f8eb7c31afc10e5cc1534e08"],
+    "qsa_prompt_attn_esimd.dp.o": [1362816, "7e2c41f38ef6f90a4506c9ec646cc9111227abc7dad4e6f83e7a71c01ff1a26a"],
+    "strata": [172458872, "14de1fd6fcc0d4ff05238cae7818c691515eee43fc4deed3e189e69e96ae3ebb"],
 }
 
 
