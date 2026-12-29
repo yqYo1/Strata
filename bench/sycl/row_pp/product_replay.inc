@@ -239,6 +239,178 @@ struct ProductReplay {
 
     uint16_t* initial=nullptr;
 
+    // Host-side falsification for the earlier row 64 report. Only the two
+    // last input banks are retained. Neither copy feeds an inference kernel.
+    std::vector<pp::Token> captured[2];
+    int prior_group[16]{}, prior_count=0, current_slot=-1;
+    template<class S>
+    void capture(S& s,int first,int rows,const pp::Group& group,const int* ids) {
+        if(s.n!=2048 || s.hits!=16384 || group.count<1 || group.count>16)
+            throw std::runtime_error("alias geometry");
+        if(s.layer==38 && first+rows==s.hits) {
+            prior_count=group.count;
+            std::copy_n(ids,prior_count,prior_group);
+        }
+        if(s.layer==39 && !first) {
+            for(int i=0;i<group.count;++i)
+                if(group.offset[i]<=64 && group.offset[i+1]>64 && ids[i]==1) current_slot=i;
+        }
+    }
+
+    // Count candidate intervals with the required first column projection.
+    // Keep separate one-projection counts to show the number of collisions.
+    struct Hits {
+        uint64_t tests=0, g=0, u=0, both=0;
+        int source=-1, start=-1, stop=-1;
+        void test(int gate,int up,int src,int lo,int hi) {
+            ++tests;
+            g+=gate==92776;
+            u+=up==459793;
+            if(gate!=92776 || up!=459793) return;
+            if(++both==1) {
+                source=src;
+                start=lo;
+                stop=hi;
+            }
+        }
+        void print(int category) const {
+            std::fprintf(stderr,"ROWSCAN %d %llu %llu %llu %llu %d %d %d\n",category,
+                (unsigned long long)tests,(unsigned long long)g,(unsigned long long)u,
+                (unsigned long long)both,source,start,stop);
+        }
+    };
+    struct Change {
+        // Maximum magnitude < 2 * 2048 * 127 * 2048 for a complete
+        // replacement even when interpreting old high bytes as s4.
+        int part[2][65]{};
+        void examine(Hits& out,int src) {
+            for(int p=0;p<2;++p)
+                for(int i=1;i<=64;++i) part[p][i]+=part[p][i-1];
+            for(int i=0;i<64;++i)
+                for(int j=i+1;j<=64;++j)
+                    out.test(34885+part[0][j]-part[0][i],-11247+part[1][j]-part[1][i],src,i,j);
+        }
+    };
+    static int a8(const pp::Token& a,int i) {
+        int v=(uint32_t(a.a[i/4])>>(8*(i%4)))&255;
+        return v<128?v:v-256;
+    }
+    static int raw(const Projection& w,int output,int k) {
+        const int b=(output/16)*(w.k/32)+k/32, lane=output%16;
+        int v=(w.low[64*b+16*(k/8%4)+lane]>>(4*(k%8)))&15;
+        if(w.bits==6) {
+            int hi=(w.high[32*b+16*(k/16%2)+lane]>>(2*(k%16)))&3;
+            v+=16*((hi^2)-2);
+        }
+        return v;
+    }
+    static int coefficient(int tag,int code,bool down=false) {
+        int bias=((tag&7)^4)-4;
+        return (tag>>3)*(2*code+(down?1-4*bias:-15-bias));
+    }
+
+    template<class S>
+    void search(S& s,const Evidence& d) {
+        if(!d.present || d.row!=64 || d.token!=519 || d.expert!=1 ||
+           word(d.token_a.step)!=0x36d62a54u || current_slot<0 || 2*current_slot+1>=prior_count)
+            throw std::runtime_error("fixed row search");
+        const auto& a=d.token_a;
+        auto weights=[&](int l,int e,int role) {
+            return Layout::projection(Layout::expert({s.map,Layout::total_bytes},l,e),l,role);
+        };
+        for(int l:{38,39})
+            if(s.cache[l].records[1]!=s.weights+Layout::stride(l) ||
+               captured[l-38].size()!=width) throw std::runtime_error("slab identity");
+        const auto& copy=captured[1][519];
+        if(differs(a.a,copy.a,512) || differs(a.sum,copy.sum,64) ||
+           word(a.step)!=word(copy.step) || a.invalid || copy.invalid)
+            throw std::runtime_error("fixed token bank");
+        int coeff[2][width], lows[2]{},highs[2]{};
+        for(int p=0;p<2;++p) {
+            const auto w=weights(39,1,p);
+            if(w.k!=width || w.n!=512 || w.bits!=4) throw std::runtime_error("GU projection");
+            for(int i=0;i<width;++i) {
+                int c=coefficient(w.tags[16*(i/32)],raw(w,0,i));
+                coeff[p][i]=c;
+                lows[p]+=a8(a,i)*(c&255);
+                highs[p]+=a8(a,i)*((c-(c&255))/256);
+            }
+            int acc=lows[p]+256*highs[p];
+            if(acc!=(p?-11247:34885) ||
+               word((float(acc)*fp16(w.unit[0]))*a.step)!=(p?0xbd78855eu:0x3e4abae0u) ||
+               word((float(p?459793:92776)*fp16(w.unit[0]))*a.step)!=(p?0x401ebf89u:0x3f06ca05u))
+                throw std::runtime_error("projection control");
+        }
+        std::fprintf(stderr,"ROWPLANEPART %d %d %d %d %d %d %d\n",current_slot,
+                     prior_group[2*current_slot],prior_group[2*current_slot+1],
+                     lows[0],highs[0],lows[1],highs[1]);
+
+        // Plant the target at two distinct block indices. Only one
+        // interval (17..41) can include both without the outside
+        // cancellation terms.
+        Change sentinel;
+        sentinel.part[0][18]=57891; sentinel.part[0][17]=-57891;
+        sentinel.part[1][41]=471040; sentinel.part[1][42]=-471040;
+        Hits known;
+        sentinel.examine(known,519);
+        if(known.tests!=2080 || known.both!=1 || known.source!=519 ||
+           known.start!=17 || known.stop!=41) throw std::runtime_error("interval detector");
+        Hits hits[12];
+        for(int l:{38,39}) for(int t=0;t<width;++t) {
+            const auto& b=captured[l-38][t];
+            if(b.invalid || !std::isfinite(b.step)) throw std::runtime_error("invalid bank");
+            Change x;
+            for(int i=0;i<width;++i) {
+                int delta=a8(b,i)-a8(a,i);
+                for(int p=0;p<2;++p) x.part[p][1+i/32]+=delta*coeff[p][i];
+            }
+            int src=l*width+t;
+            x.examine(hits[0],src);
+            hits[1].test(34885+x.part[0][64],-11247+x.part[1][64],src,0,64);
+        }
+        // Unit and step stay fixed. Model a span of whole K=32 blocks at
+        // once in both projections. The planes use unsigned low bytes and
+        // signed upper nibbles in separate 1 MiB halves of each 2 MiB slot.
+        for(int l:{38,39}) for(int e=0;e<256;++e) {
+            Change changes[5];
+            for(int p=0;p<2;++p) {
+                const auto orig=weights(39,1,p), other=weights(l,e,p);
+                for(int i=0;i<width;++i) {
+                    int at=16*(i/32), v=raw(other,0,i);
+                    int c=coeff[p][i], alt=coefficient(other.tags[at],v);
+                    int diff=alt-c, low=(alt&255)-(c&255);
+                    int deltas[5]={diff,low,diff-low,coefficient(orig.tags[at],v)-c,
+                                   coefficient(other.tags[at],raw(orig,0,i))-c};
+                    for(int j=0;j<5;++j) changes[j].part[p][1+i/32]+=a8(a,i)*deltas[j];
+                }
+            }
+            for(int j=0;j<5;++j) changes[j].examine(hits[2+j],l*256+e);
+        }
+        // The preceding expansion is a Down product (s8 upper plane).
+        // In a stale half of that slot the old byte and old nibble select
+        // different K coordinates. Check zeroed planes separately.
+        Change prev[5];
+        for(int p=0;p<2;++p) {
+            const auto down=weights(38,prior_group[2*current_slot+p],2);
+            if(down.k!=512 || down.n!=width || down.bits!=6) throw std::runtime_error("Down geometry");
+            auto at=[&](int tile,int k) {
+                return coefficient(down.tags[16*tile],raw(down,16*(tile/16),32*(tile%16)+k),true);
+            };
+            for(int i=0;i<width;++i) {
+                const int t=i/32,r=i%32;
+                int lower=at(t,r)&255;
+                int hb=at(t/2,16*(t%2)+r/2);
+                int nibble=(uint32_t(hb)>>(8+4*(r%2)))&15;
+                int upper=256*((nibble^8)-8);
+                int c=coeff[p][i], cl=c&255, ch=c-cl;
+                int deltas[5]={lower+upper-c,lower-cl,upper-ch,-cl,-ch};
+                for(int j=0;j<5;++j) prev[j].part[p][1+t]+=a8(a,i)*deltas[j];
+            }
+        }
+        for(int j=0;j<5;++j) prev[j].examine(hits[7+j],current_slot);
+        for(int j=0;j<12;++j) hits[j].print(j);
+    }
+
     template<class S>
     void snapshot(S& s,const uint16_t* x) {
         input=x;
@@ -247,6 +419,12 @@ struct ProductReplay {
 
     template<class S>
     void boundary(S& s,const float* acc) {
+        if(s.layer>=38) {
+            auto& b=captured[s.layer-38];
+            if(!b.empty()) throw std::runtime_error("duplicate bank");
+            b.resize(s.n);
+            s.q.memcpy(b.data(),s.bank,s.n*sizeof(pp::Token));
+        }
         const float* ref=shadow;
         auto x=input;
         auto prev=initial;
@@ -296,6 +474,7 @@ struct ProductReplay {
                 const int* tok,const float* w,const float* acc) {
         if(!input || group.padded[group.count]>1088*8 || s.upload_mode!=2)
             throw std::runtime_error("replay layout");
+        capture(s,first,rows,group,ids);
         auto a=host.data()+first;
         auto idx=order.data()+first;
         std::fill(cursor.begin(),cursor.end(),0);
@@ -488,5 +667,6 @@ struct ProductReplay {
             }
         }
         if(first!=owner) throw std::runtime_error("missing first weight sample");
+        search(s,all[40]);
     }
 };

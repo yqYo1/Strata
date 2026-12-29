@@ -64429,3 +64429,126 @@ implementation error. No counter evidence from this run.
 Preserve the counter flag as a separate local before the
 normalization and check source order. Repeat the full
 frozen comparison, including the marker audit.
+
+##### Both last-iteration screens passed on B570
+
+The independent committed rerun at 058272909da913c4f7c3373de8f6ba8a757224fe
+returned 0. No kernel fault, reset or hang was logged.
+Generated sizes and SHA-256 of the retired fixture follow.
+
+```
+qsa_prompt_attn_esimd.dp.cpp 59002 23f7413cf3206fba5636d029dbbe9bb4c68185bc18d56117a3488cdf99446f9b
+compare.cpp 21281 b9460a9adb58de08b3282b16162d5d85c357b7ace427b77981688dc5a115ffe7
+qsa_prompt_attn_esimd.dp.o 1246280 688b6763b9e70b805a7dd58fe72e56e1af37c6c92cb7415a5a0da24cf2d5c67d
+compare.o 147136 fcb81c6a0e55252e636997d3404a238f2c13f39f2939fb8e29e92392017b6b0b
+pv 8107168 7f2aae5e7551af2deb01e0a572aaefe67a871dc52a158d429d8168ebae4aaab3
+```
+
+All 151552 / 8388608 / 8388608 output words for irregular,
+causal and sparse respectively matched the packed control,
+including the counted launch and guards. Measured skips
+per query-head population were 126/74, 6144/4096 and
+12288/4096 (counts, not fractions of all tiles). For widths
+128, 129 and 2048 the final sentinel words were c0c00000,
+00000000 and c0c00000 on both heads. The 129 diagnostic saw
+80000000 at the rescale boundary on each. This confirms
+the signed zero case with the actual compiler settings.
+
+Per-shape medians across four process medians in ms/call
+include expansion. Rows 0 causal, 1 sparse. Columns are
+packed, linear, shared and skip. Ratios below give the
+individual paired skip/control, their median and wins.
+
+```
+0 13.369511 7.425803 6.644274 6.500110
+1 27.488231 13.878740 12.923528 12.775477
+
+shape control skip A B B A median wins
+0 0 3 0.487933 0.510982 0.483171 0.484455 0.486194 4
+0 1 3 0.874403 0.899031 0.873447 0.877236 0.875819 4
+0 2 3 0.979092 1.013930 0.973684 0.983669 0.981381 3
+1 0 3 0.466477 0.464046 0.464997 0.466452 0.465724 4
+1 1 3 0.917194 0.920679 0.919387 0.924830 0.920033 4
+1 2 3 0.991398 0.995537 0.986481 0.990618 0.991008 4
+```
+
+Skip versus shared won 3/4 causal (median paired reduction
+1.862%) and 4/4 sparse (0.899%). The first B process was
+0.09345 ms slower on causal. Advance this last step as a
+separate candidate in both shapes. This does not establish
+a server speedup or a bandwidth limit. Results for decode
+and production defaults remain unchanged.
+
+Process, shape, wall/process CPU in ns. First four columns
+are one call per arm in order 0123, then batches of three
+in the preregistered sequence for A and its reverse for B.
+Timer costs in ns were 6512, 3627, 3226, 4499.
+The checked process is excluded from timings.
+
+```
+1 0 16280996/14455416 8616801/7976438 8549735/7017225 7023689/7005184 39960999/39947925 22234057/22207221 19434250/19416024 19964289/19945681 22176439/22158872 19873047/19853987 40137863/40129536 19773370/19750632 19849773/19826054 19447846/19424701 22334526/22316203 39737408/39472311 19475378/19453705 39810655/39622512 19881353/19860871 22280004/22040516
+1 1 27742650/27581529 14259947/14251721 13298946/13052125 12506263/12477885 80509937/78366580 42146909/41900444 38317391/38286670 38659806/38641508 41996806/41965106 39140924/39116470 82453860/82366535 38794421/38776130 38635551/38617571 38337038/38246071 42098267/42079965 83637491/83516306 38823255/38584860 82895122/82797211 39433405/39230082 41953735/41926273
+2 1 28282086/27975507 14297397/14220540 13283015/13234208 13004700/12959681 41471193/41453294 38174761/38156758 81138978/81115211 38199648/38181943 82488061/82471361 41647466/41625108 38802884/38780458 38187755/38159581 38325985/38303219 82421404/82406200 39449513/39431704 41196926/41178687 38680954/38656717 37435127/37416073 41684094/41665774 82995587/82437868
+2 0 13897244/13913213 7814288/7806702 6717781/6709636 6514137/6505894 22374891/22351232 19852126/19803040 39695026/39571776 19545729/19527100 39972038/39862782 22345947/22328359 20264944/20242295 20885003/20862281 20791096/20768906 40847478/40805228 20210813/18878563 23094057/23070525 20042114/20016451 20548709/20528985 23022491/22989702 39900904/39883221
+3 1 28200500/27748039 14190205/14066321 14602041/14101568 12933476/12803105 42513266/42492970 39167710/39112973 82413856/82272447 38946092/38913039 83488172/83468808 41112966/41013037 38314682/38296178 38647198/38627759 38386308/38353827 81045969/81019360 39104922/39086842 41716193/41698385 38624706/38606743 38309653/38290779 41710022/41691844 82535455/82513108
+3 0 13400947/13396522 7467454/7459599 6753247/6745764 6573770/6565898 22206002/22188474 19938768/19914229 40234591/40227178 19467631/19449073 39749686/39511152 22288989/22257465 19492909/19475245 20038126/20016380 19430651/19413215 40326604/40317318 20117946/20099127 22275663/22175302 19936053/19908390 19457221/19438675 22339283/22314001 40691722/40682465
+4 0 14654910/14373951 10390973/9547234 7182957/7133145 7939824/7167458 40480011/40465088 22596987/22571826 19546288/19528224 19863155/19824330 22162850/22144735 19862064/19837515 40266950/40257506 19530178/19508105 19917979/19900574 19855862/19838115 22190612/22172708 39952356/39944358 19461598/19444105 40393688/40385395 19808051/19789986 22354371/22332187
+4 1 27805364/27815326 13769111/13754687 13695872/13685727 12553879/12545573 81909442/81900156 41216379/41198556 38297598/38274257 38642618/38520729 41614780/41590925 38638982/38566617 82319265/82292734 38307137/38283714 39134565/39105921 37864973/37831446 41094590/41061939 82406488/82385630 38330460/38307669 81257703/81239004 38687593/38668919 43017614/42995334
+```
+
+##### Search competing operand spans for the first Gate and Up columns
+
+Use only the fixed document 9, a 2048-token layer-major
+segment at TC1024 after its primer. Keep reservation 3,
+the same pinned 1M cache configuration, G25 objects, 2018
+slots, row-v1, plane 7 and BCS2. Keep the 13c8a67447 entry
+source and identical scalar checks. No performance inference.
+
+Extend only the PP observer in product_replay.inc. At the last
+group in layers 38 and 39 copy the token-major A8 bank into
+a layer-specific vector on the original in-order queue before
+reuse. Consume both on the CPU after the existing final wait.
+First require the same raw A8 control, both unit/step pairs
+and both reconstructed Gate and Up integers for the control.
+Also require that the earlier integers produce the historical
+output bits and a synthetic unique interval is located exactly.
+
+Hold both output units, the GU step and the two first-column
+locations fixed. For any one alternative, substitute a common
+half-open interval of K blocks in both products. Enumerate all
+2080 nonempty intervals of 64 blocks (32 activations each).
+Record all one-column and simultaneous matches including the
+first joint coordinates. The search families are
+
+* 0 every one of the 4096 recorded activation rows and
+  1 the whole-row subset, using the target step in both.
+* 2..6 the 512 expert records at layers 38 and 39, swapping
+  coefficients, low bytes, upper nibbles, codes alone or
+  tags alone respectively. The unit remains that of the
+  correct expert. Tag-only and code-only distinguish parts
+  of an original host-to-device upload from the expanded
+  bytes consumed in GPU scratch.
+* 7..9 the previous layer's last Down expansion at these
+  same two scratch offsets, both planes, lower only or
+  upper only. Each 32-value GU block consumes a 512-byte
+  low tile and a 256-byte high tile. The latter reinterprets
+  half of one earlier signed-byte tile as signed nibbles.
+  The earlier Down strip advances after 16 tiles. Require
+  both previous slots to have actually been written.
+* 10..11 zero the low or upper plane, respectively.
+
+A double match is a lead for all-column replay and never
+establishes a race. A negative result excludes just those
+synchronized, block-aligned intervals for the captured
+vectors. It cannot exclude different offsets in each
+projection, interleaved failures, stale fragments of a
+single block, an earlier different input or another step.
+
+Build by the previous replay_build.py procedure with a
+fresh committed source, /usr/bin/python3 -IB, controlled
+environment, lock and 3600 s build limit. Record the
+generated source and all product identities before use.
+Stop on any failed guard, unexplained output, missing
+checks, timeout, or device issue. Retain only the compact
+counts and coordinates needed for the next decision.
+Do not persist any raw bank.
