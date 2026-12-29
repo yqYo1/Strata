@@ -64004,3 +64004,35 @@ on repeats. Distinguish the loan comparison from repeat checks.
 Stop on a mismatch after saving compact evidence, incomplete
 coverage, failed identity, kernel fault or timeout. A failure
 does not authorize throughput promotion.
+
+##### PP product replay build and frozen order
+
+Native revision aebd223a37b47ab949beebb8362af0f35f50eaed.
+The label reader guard passed. The short entrypoint source
+is identical to the prior failed experiment. Temporary
+directory /tmp/strata-row-replay-s91t1r7e. Products
+
+```text
+generate.cpp 1035335 fa3035cab8d3eab64fa530c7a20ce87c9d4d2a27080373afe43c3471ec596501
+generate.o 2423696 754e91e77b7afc32d8709cbed05279718c3b4f01c8126d6abe6dca1f8226d13c
+late_prefill.hpp 9805 1de686d1e9082f3c52c41637f323d276d0e8770d5a804cdcabae66b9f297c1f9
+strata 168066880 7371b83b3f4a7dd7cbbb7f41264463d29b1452532ebb690ad2b8d42c2c52a284
+sweep.cpp 22454 e0acd00a89f08bbf719d7084989de426b573c2a2545670106067407bfe5be43d
+sweep.o 832856 303fbb84fcc3f1022a6a5109bc40a23e9355cb621981fed7c1c60c07c535ac5d
+```
+
+Use replay_trial.py at the next pushed controller revision
+with the same build inputs, STRATA_ROW_REPLAY set to this
+directory, the existing 202505-byte suffix fixture and
+its SHA check. One separate sentinel process on the larger
+loan with its primer and document 9. Then eight workers as
+above, documents 0..9 then [5,9,0,9] four times each.
+The sentinel changes only the reference word presented
+to the comparator. It must match normal logits, fingerprints
+and states too. Require the same complete order of layer
+visits, rows and token counts. SIGALRM at 10800 seconds,
+outer timeout 10980. Timings are diagnostic. Keep no raw
+activations or external report logs. The accumulator input
+fingerprint includes previous groups on repeated touches.
+The observer checks sums at their last update, so cannot
+exclude a later overwrite of an already completed token.
