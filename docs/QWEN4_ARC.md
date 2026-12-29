@@ -63257,3 +63257,54 @@ with the comparison. The pre-existing shared recipe and the
 older two-chunk harness are restored to 3dcf3d2979. No user setting,
 inference default, model weight or persistent session format
 changes. All active-state holds remain in force.
+
+#### Four-cell PP staging for the XMX operands
+
+In the previous component comparison, moving doubled E2M1
+expansion out of attention lowered PP time on two physical
+32K-pool shapes. Linear expanded K and V still need a 2D
+load for every four-row stripe, V in VNNI order. The 32K
+pool contains only 32 MiB of expanded codes per QSA layer
+while tiled attention logically reads the same pages many
+times. Test changing **once-per-pool store order** so each
+four-cell K stripe (4x32) or V group (16x4) is one contiguous
+operand. This trades less regular preparation writes for
+simpler reads. Logical payload and DPAS count do not change.
+The hypothesis is instruction/service cost or cache-line
+reuse. Saturation remains unconfirmed. No change to model KV,
+persistent scales, TG, weight placement or math. Independently
+written for the current private PP lane, with the same Niko
+base and compiler/inputs as value_compare. No external source.
+
+Use `/usr/bin/python3 -IB bench/sycl/row_pp/page_compare.py HEAD_SHA`
+on the private G25 component environment with the same immutable
+capacity parent and link set, deadline 4080 s, existing lock,
+single temporary executable destroyed on exit. The reference is
+the preceding linear signed K **and** V with transposed P.
+Leave the packed persistent baseline unchanged. Change K only, V only and both.
+Explicitly require two KV heads and pages of four. Consecutive
+four rows of one head must start at a stripe boundary. For
+arbitrary order load per-row stripes and select the requested
+element within each V column. Verify every signed byte against
+a separate logical-to-physical index and nibble oracle including
+both signed zeros. Preserve scale indexing and all guards. Poison active rows again before each checked
+large pool run. Include no poison command in the timed runs.
+
+Run traced parameter validation first, with both scalar checks
+for all four arms plus the 37-query irregular case, 2048 causal
+queries and 2048 sparse queries of lengths 2048..2051, 8192
+remapped pages. Require checked output finite and bit identical
+to the linear reference, nondegenerate and guarded. Then four
+fresh untraced processes A B B A with order 0132120323103021
+or its reverse after the four single-arm warmups, A starting
+causal and B starting sparse. Keep all samples, including
+conversion, queue drain and process CPU, three calls per sample.
+Use the unchanged clock guard (at least 10 ms and 1000 times
+the worst empty observation) and stop on error, mismatch,
+missing evidence or kernel fault. For each shape compare each
+bit at each fixed setting of its partner and 3 against 0. A
+win needs lower medians on at least three of four processes
+and median paired ratio below one, separately on both shapes.
+Only a passing standalone or combination can be considered
+for a further model test after the service correctness hold.
+No inference adoption or speed claim from the component.
