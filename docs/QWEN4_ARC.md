@@ -64107,3 +64107,30 @@ comparison, a missing sample, identity error, hang or
 device fault. No GPU speed claims. Keep only compact counts
 and values for the next discriminating test. Retire this
 diagnostic image after that decision and source recovery.
+
+##### Scalar diagnostic image and controller
+
+Build b32a6091caf360226fc61b9533e829d2c8ca4fe1 passed the guarded
+label-reader check. Verify the exact regeneration and six
+files under /tmp/strata-row-oracle-biqbngdi before each run.
+
+```text
+generate.cpp 1035335 fa3035cab8d3eab64fa530c7a20ce87c9d4d2a27080373afe43c3471ec596501
+generate.o 2423696 50db5b7b1dbf3031d969b8a60bc20df309035b027c6c7c29d316df4fb099c0f7
+late_prefill.hpp 21685 bca7c9f056961be196746ec0282d043492137db220e2c2ef815c4fc627dd28b0
+strata 168163040 979c6ead245eebf44f2643ead44cd328e95e19c1826a9dc5420a7bc34c21e6b3
+sweep.cpp 22460 92e42e5b96e9c535753f072020651ef7be942e37156afcd5aa40d67432efe1e1
+sweep.o 908016 44b0bb3d7bc545b121da19f892086c60b48c9f562d41a70b93f7a62784ca2d44
+```
+
+Use replay_trial.py from the pushed controller revision,
+STRATA_ROW_REPLAY set to that directory. Keep the same
+202505-byte suffix fixture and frozen hashes. Same trials,
+10800 s alarm and 10980 s outer deadline. For the isolated
+document 9 also require suffix_replay.KNOWN[1]. Additional
+observer slots 0..39 name the first racing witness by layer.
+Slot 40 is the fixed control. ROWORACLE byte errors -1 means
+no second weight copy for later errors. ROWSOURCE -1 denotes
+a retained slot. ROWSTAGE 0 is production, 1 the direct
+reference. Record both CPU-to-path and local handoff checks
+before judging the terminal logit and state evidence.

@@ -16,14 +16,14 @@ from suffix_trial import check, live
 
 import replay_build as build
 
-REVISION = "aebd223a37b47ab949beebb8362af0f35f50eaed"
+REVISION = "b32a6091caf360226fc61b9533e829d2c8ca4fe1"
 PRODUCTS = {
     "generate.cpp": [1035335, "fa3035cab8d3eab64fa530c7a20ce87c9d4d2a27080373afe43c3471ec596501"],
-    "generate.o": [2423696, "754e91e77b7afc32d8709cbed05279718c3b4f01c8126d6abe6dca1f8226d13c"],
-    "late_prefill.hpp": [9805, "1de686d1e9082f3c52c41637f323d276d0e8770d5a804cdcabae66b9f297c1f9"],
-    "strata": [168066880, "7371b83b3f4a7dd7cbbb7f41264463d29b1452532ebb690ad2b8d42c2c52a284"],
-    "sweep.cpp": [22454, "e0acd00a89f08bbf719d7084989de426b573c2a2545670106067407bfe5be43d"],
-    "sweep.o": [832856, "303fbb84fcc3f1022a6a5109bc40a23e9355cb621981fed7c1c60c07c535ac5d"],
+    "generate.o": [2423696, "50db5b7b1dbf3031d969b8a60bc20df309035b027c6c7c29d316df4fb099c0f7"],
+    "late_prefill.hpp": [21685, "bca7c9f056961be196746ec0282d043492137db220e2c2ef815c4fc627dd28b0"],
+    "strata": [168163040, "979c6ead245eebf44f2643ead44cd328e95e19c1826a9dc5420a7bc34c21e6b3"],
+    "sweep.cpp": [22460, "92e42e5b96e9c535753f072020651ef7be942e37156afcd5aa40d67432efe1e1"],
+    "sweep.o": [908016, "44b0bb3d7bc545b121da19f892086c60b48c9f562d41a70b93f7a62784ca2d44"],
 }
 ORDER = (3, 1, 1, 3) * 2
 CASES = (*range(10), *([5, 9, 0, 9] * 4))
@@ -38,11 +38,68 @@ def guard(work):
     build.identity(work, REVISION, PRODUCTS)
 
 
+def oracle(frame, idx, n, negative):
+    def records(key):
+        return [r.split() for r in re.findall(rb"^ROW" + key + rb" (.+)$", frame, re.M)]
+
+    faults, changed = records(b"FAULT"), records(b"BOUNDARY")
+    witnesses, stages, sources = records(b"ORACLE"), records(b"STAGE"), records(b"SOURCE")
+    if any((faults, changed, witnesses, stages, sources)):
+        for line in frame.splitlines():
+            if line.startswith((b"ROWFAULT ", b"ROWBOUNDARY ", b"ROWORACLE ", b"ROWSTAGE ", b"ROWSOURCE ")):
+                print(line.decode(), flush=True)
+    failures = []
+    if changed:
+        failures.append("input or final accumulation")
+    expected = [int(f[0]) for f in faults]
+    if (idx == 9 and n) or any(v[0] == b"40" for v in witnesses):
+        expected.append(40)
+    check(n or not expected, "probe on primer")
+    check([int(v[0]) for v in witnesses] == expected, "CPU witness coverage")
+    check([int(v[0]) for v in sources] == expected, "weight location coverage")
+    check(
+        [(int(v[0]), int(v[1])) for v in stages] == [(slot, j) for slot in expected for j in (0, 1)],
+        "missing GPU stage evidence",
+    )
+    control = ()
+    for i, (w, loc) in enumerate(zip(witnesses, sources, strict=True)):
+        check(
+            len(w) == 17
+            and len(loc) == 2
+            and -1 <= int(loc[1]) < 256
+            and all(re.fullmatch(rb"[0-9a-f]{8}", h) for h in w[9:10] + w[11:])
+            and re.fullmatch(rb"[0-9a-f]{4}", w[10]),
+            "oracle format",
+        )
+        slot, row, token, expert, diff = map(int, w[:5])
+        check(0 <= row < n * 8 and 0 <= token < n and 0 <= expert < 256, "sample range")
+        if slot == 40:
+            check((token, expert) == (519, 1), "fixed control")
+            if idx == 9 and (row, w[9], w[10]) != (64, b"3e80c018", b"372d"):
+                failures.append("reference changed")
+            control = tuple(w[1:])
+        else:
+            f = faults[i]
+            check(w[1:4] == [f[1], f[3], f[4]] and f[8] == w[9], "witness metadata")
+        if diff != (0 if slot == 40 or not i else -1) or any(map(int, w[5:9])):
+            failures.append(("weight or token bank", slot))
+        for v in stages[2 * i : 2 * i + 2]:
+            check(len(v) == 23 and all(re.fullmatch(rb"[0-9a-f]{8}", h) for h in v[13:]), "stages")
+            if (
+                any(map(int, v[2:13]))
+                or w[13:17] != v[13:15] + v[21:23]
+                or len(set(v[15:18])) != 1
+                or len(set(v[18:21])) != 1
+            ):
+                failures.append(("stage differences", slot, int(v[1])))
+    if faults and not negative:
+        failures.append("live replay discrepancy")
+    return failures, control
+
+
 def inspect(frame, n, negative):
     stats = [l.split() for l in re.findall(rb"^ROWREPLAY (.*)$", frame, re.M)]
     faults = [l.split() for l in re.findall(rb"^ROWFAULT (.*)$", frame, re.M)]
-    if faults:
-        print("witness", faults, flush=True)
     check(len(stats) == (40 if n else 0), "layer count")
     evidence = []
     for i, line in enumerate(stats):
@@ -53,6 +110,8 @@ def inspect(frame, n, negative):
         )
         check(len(line) == 9 and all(re.fullmatch(rb"[a-f0-9]{8}", v) for v in line[5:]), "fingerprint")
         evidence.append((leaders, groups, *line[5:]))
+    if not negative:
+        return evidence
     should = [(0, 7 * 2048 + 511), (5, 9 * 2048 + 2047), (39, 10 * 2048 + 255)] if n and negative else []
     check([(int(k[0]), int(k[5])) for k in faults] == should, "replay disagreement or missing sentinel")
     for k in faults:
@@ -82,7 +141,9 @@ def visit(context, c, idx, *, primer=False, negative=False):
     observed = {}
 
     def capture(frame, profile, ranges):
-        observed["replay"] = inspect(frame, 0 if primer else c["span"], negative)
+        n = 0 if primer else c["span"]
+        observed["errors"], observed["control"] = oracle(frame, idx, n, negative)
+        observed["replay"] = inspect(frame, n, negative)
         s.dispatch(frame, profile, ranges)
         clocks = [l.split() for l in re.findall(rb"^ROWPROCESS (.+)$", frame, re.M)]
         check([l[0] for l in clocks] == [b"pp", b"refill", b"gap", b"tg", b"read_ns"], "phase order")
@@ -93,7 +154,6 @@ def visit(context, c, idx, *, primer=False, negative=False):
         observed["fields"] = fields
         if not primer:
             layers = live.numbers(frame, rb"^Q4QSA mask=(\d+) check=0 rows=(\d+) select=(\d+) attn=(\d+) ")
-            n = c["span"]
             check(layers == [(5, n, 10 * n, 10 * n)], "attention shape")
             (loan,) = live.numbers(
                 frame, rb"^Q4 loan first=(\d+) end=(\d+) slots=(\d+) bytes=(\d+) need=(\d+)$"
@@ -113,14 +173,19 @@ def visit(context, c, idx, *, primer=False, negative=False):
     if not primer and idx == replay.TARGET and (state, score) in replay.KNOWN:
         variant = replay.KNOWN.index((state, score))
     print("observed", idx, int(primer), variant, *observed.get("timing", ()), flush=True)
-    return (raw, state, windows, keys, observed["fields"], observed["replay"]), observed.get("plan")
+    if negative and not primer:
+        check((state, score) == replay.KNOWN[1], "reference document label outputs")
+    if observed["errors"]:
+        print("fault state", state, score, windows, observed["errors"], flush=True)
+    record = (raw, state, windows, keys, observed["fields"], observed["replay"], observed["control"])
+    return record, observed.get("plan"), observed["errors"]
 
 
 def compare(ref, current, label):
-    a, committed, wins, keys, fields, before = ref
-    raw, state, windows, actual, meta, after = current
+    a, committed, wins, keys, fields, before, left = ref
+    raw, state, windows, actual, meta, after, right = current
     check(fields.keys() == meta.keys() and [k[:3] for k in keys] == [k[:3] for k in actual], "alignment")
-    same = (committed == state, wins == windows, a == raw, before == after)
+    same = (committed == state, wins == windows, a == raw, before == after, left == right)
     if not all(same):
         names = [k for k in fields if meta[k] != fields[k]]
         print("difference", label, same, names, flush=True)
@@ -153,7 +218,7 @@ def run(_, unused, overlay, *, work, docs, worker, anchors, plans):
             c = docs[idx]
             for prime in [True, False] if c["resume"] else [False]:
                 print("entry", worker, seq, idx, int(prime), flush=True)
-                current, plan = visit(context, c, idx, primer=prime, negative=negative)
+                current, plan, faults = visit(context, c, idx, primer=prime, negative=negative)
                 if plan:
                     key = (arm, idx)
                     if key not in plans:
@@ -163,7 +228,8 @@ def run(_, unused, overlay, *, work, docs, worker, anchors, plans):
                 if key not in anchors:
                     print("first", worker, key, current[1], s.BYTE(current[0]), flush=True)
                 ref = anchors.setdefault(key, current)
-                check(compare(ref, current, (worker, seq, key)), "repeat or cross-loan discrepancy")
+                matches = compare(ref, current, (worker, seq, key))
+                check(matches and not faults, ("PP repeat or oracle discrepancy", faults))
     guard(work)
     print("finished", worker, flush=True)
 
