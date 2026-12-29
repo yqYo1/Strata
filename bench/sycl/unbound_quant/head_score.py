@@ -81,7 +81,7 @@ def run():
         for b in PROJECTIONS:
             name = f"{a}_{b}"
             data[name] = torch.stack(sums[b]).reshape(n, 111, 5)
-            total = trunk_bytes[a] - N * B * 34 + N * B * (4 * (6 if b == "cov6" else b) + 2)
+            total = trunk_bytes[a] - N * B * 34 + N * B * (4 * (8 if b == 8 else 6) + 2)
             print("payload", name, N * K, total, 8 * total / 35037607040, flush=True)
         valid = torch.cat(sharp).reshape(n, 111)
         old = data[a + "_8"][:, :, 2].bool()
@@ -90,7 +90,7 @@ def run():
         ]:
             focus = valid[block]
             diff = {}
-            for w in (6, "cov6"):
+            for w in ("cov6", "whole6"):
                 new = data[f"{a}_{w}"][:, :, 2].bool()[block]
                 diff[w] = [
                     int(((old[block] & ~new) & focus).sum()),
@@ -136,8 +136,8 @@ def run():
         for b in PROJECTIONS:
             arm = f"{trunk}_{b}"
             paired = [trunk] if b == 8 else [trunk + "_8", "gguf"]
-            if b == "cov6":
-                paired.append(trunk + "_6")
+            if b == "whole6":
+                paired.append(trunk + "_cov6")
             for base in dict.fromkeys([*paired, "gguf_8"]):
                 if base == arm:
                     continue

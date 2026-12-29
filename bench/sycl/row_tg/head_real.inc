@@ -59,7 +59,7 @@ static int run(const char *name, int count) {
     for (int r = 0; r < 3; r++) {
         int bits = (r == 0 ? 8 : 6);
         host[r].resize(tiles * words(bits));
-        read_exact(r==2 ? "cov6" : std::to_string(bits).c_str(), host[r]);
+        read_exact(r == 0 ? "8" : r == 1 ? "cov6" : "whole6", host[r]);
         device[r] = std::make_unique<Array<U32>>(q, host[r].size());
         device[r]->upload(host[r]);
     }

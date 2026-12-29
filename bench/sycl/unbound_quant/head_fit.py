@@ -12,7 +12,7 @@ N, K = 248320, 2048
 B = K // 32
 TRUNKS = ("gguf", "ordered", "mid_both")
 WIDTHS = (8, 6, 4)
-PROJECTIONS = (8, 6, "cov6")
+PROJECTIONS = (8, "cov6", "whole6")
 
 
 def fit(flat, bits):
@@ -96,8 +96,10 @@ def pack(q, d, bits):
 
 def reference():
     import head_cov
+    import head_whole
 
     head_cov.selfcheck(fit)
+    head_whole.selfcheck(fit)
     x = np.zeros((16 * B, 32), np.float32)
     x[:] = (np.arange(32, dtype=np.float32) - 16) * 2**-10
     x[0] = 0
@@ -130,6 +132,7 @@ def reference():
 
 def prepare(path, weights, head, hidden, labels, arms, calibration):
     import head_cov
+    import head_whole
 
     check(
         arms == ("teacher", *TRUNKS)
@@ -145,13 +148,15 @@ def prepare(path, weights, head, hidden, labels, arms, calibration):
         arr.contiguous().numpy().astype("<f4", copy=False).tofile(path / name)
     labels.cpu().numpy().astype("<i8").tofile(path / "labels")
     h = head_cov.gram(calibration)
-    costs = np.zeros(2, np.float64)
+    a = head_whole.factors(calibration, h)
+    costs = np.zeros(3, np.float64)
     cov_sse = 0.0
     chunks = 0
     for width in (8, 6):
         sse = 0.0
-        second = (path / "cov6").open("xb") if width == 6 else nullcontext()
-        with (path / str(width)).open("xb") as stream, second as fitted:
+        target = path / ("8" if width == 8 else "cov6")
+        second = (path / "whole6").open("xb") if width == 6 else nullcontext()
+        with target.open("xb") as stream, second as fitted:
             for start in range(0, N, 2048):
                 sl = slice(start, start + 2048)
                 w = head[sl].numpy().reshape(-1, 32)
@@ -168,7 +173,8 @@ def prepare(path, weights, head, hidden, labels, arms, calibration):
                     )
                 else:
                     q, d = fit(w, width)
-                    qc, dc, loss = head_cov.refit(w, q, d, h)
+                    qc, dc, loss = head_whole.refit(w, q, d, a)
+                    q, d, _ = head_cov.refit(w, q, d, h)
                     costs += loss
                     chunks += len(dc)
                     diff = w.astype(np.float64) - dc.astype(np.float64)[:, None] * qc
@@ -177,15 +183,14 @@ def prepare(path, weights, head, hidden, labels, arms, calibration):
                 delta = w.astype(np.float64) - d.astype(np.float64)[:, None] * q
                 sse += np.einsum("ij,ij", delta, delta)
                 pack(q, d, width).tofile(stream)
-        target = path / str(width)
         check(target.stat().st_size == N * B * (4 * width + 2), "projection extent")
-        print("real head", width, target.stat().st_size, "MSE", sse / (N * K), flush=True)
+        print("real head", target.name, target.stat().st_size, "MSE", sse / (N * K), flush=True)
     check(
-        chunks == N * B and costs[1] < costs[0] and (path / "cov6").stat().st_size == N * B * 26,
-        "cov6 coverage",
+        chunks == N * B and costs[2] < costs[0] and (path / "whole6").stat().st_size == N * B * 26,
+        "whole6 coverage",
     )
     print(
-        "real head cov6",
+        "real head whole6",
         N * B * 26,
         "MSE",
         cov_sse / (N * K),
@@ -233,7 +238,7 @@ def synthetic():
         "private synthetic folder",
     )
     for name in PROJECTIONS:
-        b = 6 if name == "cov6" else name
+        b = 8 if name == 8 else 6
         # Cycle all signed codes in every word lane, with both unit signs.
         edge = 1 << (b - 1)
         i = np.arange(16 * B * 32).reshape(16 * B, 32)
@@ -241,7 +246,7 @@ def synthetic():
         d = (np.where(i[:, 0] % 96 == 32, -1.0, 1.0) * (1 + np.arange(16 * B) % 53) / 2048).astype(
             np.float16
         )
-        if name == "cov6":
+        if name == "whole6":
             q = q[:, ::-1].copy()
             d = -d
         z = pack(q, d, b).tobytes()

@@ -63675,3 +63675,47 @@ process shape wall_ns/cpu_ns
 4 0 8377603/7635760 7354063/7323222 9939745/9896910 7402222/7189801 21792109/21773887 21689567/21636628 21429498/21342897 29446585/29393426 21549263/21530831 29411619/29227673 21859055/21840430 21372451/21155145 29429213/28886860 21416464/21361500 21530509/21353948 21890404/21812279 21397559/20857862 21863013/21694068 29514633/29229638 21648079/21503550
 4 1 14722982/14711966 14437687/14391795 20176527/20078649 14194470/13437411 44295114/44229145 42797783/42575602 42326869/42107904 57225451/56947982 42777885/42680481 57190566/56927193 42974174/42940922 42370151/42344261 57266017/57200777 42408152/42334082 42911227/42815868 43063993/42961831 42329714/42267777 42901538/42884446 57209692/57105348 42868566/42715979
 ```
+
+#### Full-row compensation for the same six-bit projection
+
+The local six-bit fit improved mean KL but failed the
+multilingual Japanese top-1 limit for G. Keep the same 256
+independent teacher inputs, normalization per 32 channels,
+damping, initial SSE fit, signed FP16 grids, reverse and
+forward passes, and GPU kernels. Test only adding the
+cross-block terms, in a new offline fit. Define A with
+2048 rows and 256 columns. Each group is the transposed
+calibration block scaled by sqrt(0.75 times 32 divided by
+the block's squared Frobenius norm). Verify that every
+diagonal block of A A' + 0.25 I matches the earlier fit.
+Carry the complete row residual A'e through each code
+change and each group scale update. These operations are
+independently authored for the existing B570 head. No new
+metadata or serving compute. The same 127139840 B saving
+and previous T=7 timing motivate this final test.
+
+Use the previous local head screen, G25 environment and
+timeouts, including the same /usr/bin/python3 -IB controller
+bench/sycl/row_tg/head_screen.py and published SHA, scopes
+check, ja, multi in order. One lock holder, no competing
+jobs, no intervening fit changes, no retained binaries or
+payloads. Stop on first error. Compare Q8 and cov6 to
+whole6 with the identical 24 and 48 documents and three
+trunks. Enforce the recorded Q8 and cov6 payload digests.
+Add independent dense 64-channel comparisons using all 64
+integer choices at each coordinate and the adjacent FP16
+scales, a full 2048-channel objective check and monotonic
+loss in each of two sweeps per vocabulary row (relative
+1e-11 plus 1e-20, total must improve). Retain previous
+numerical, layout and coverage checks.
+
+Require lower mean KL against cov6 on at least one set and
+no increase on the other, both pooled six-metric gates
+versus both original GGUF controls, no new domain failures
+versus the same trunk with Q8 and no net high-margin loss
+against that native Q8 in either set. Report the same
+paired intervals and both directions of high-margin changes.
+No gate tuning based on these results. Retire the private
+head harness if no candidate advances. A passing candidate
+would still require independent text and the other native
+generation and deployment checks from the earlier plan.

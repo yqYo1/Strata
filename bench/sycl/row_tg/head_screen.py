@@ -109,8 +109,9 @@ def measure(scope, work, folder):
 
     log = quality("verify_full.py", limit=540 if test else 14400)
     check(log.count("head refit checked ") == 1, "independent covariance reference")
+    check(log.count("whole row checked ") == 1, "independent whole row reference")
     if not test:
-        check(log.count("real head cov6 ") == 1 and log.count("blocks 15892480") == 1, "real refit")
+        check(log.count("real head whole6 ") == 1 and log.count("blocks 15892480") == 1, "real refit")
         check(
             log.strip().endswith("quality complete")
             and len(re.findall(r"^layer [0-9]+ top8 overlap ", log, re.M)) == 40
@@ -119,7 +120,7 @@ def measure(scope, work, folder):
         )
     names = ("synthetic",) if test else TRUNKS
     required = {str(b): 248320 * 64 * (4 * b + 2) for b in (8, 6)}
-    required["cov6"] = required["6"]
+    required["cov6"] = required["whole6"] = required.pop("6")
     required.update({n: count * 2048 * 4 for n in names})
     expected = re.findall(r"^data (\S+) (\d+) ([0-9a-f]{64})$", log, re.M)
     if not test:
@@ -131,6 +132,13 @@ def measure(scope, work, folder):
         len(expected) == len(required) and {n: int(s) for n, s, h in expected} == required, "payload list"
     )
     manifest = {n: (int(s), h) for n, s, h in expected}
+    if not test:
+        check(
+            manifest["8"][1] == "66f0f7a77a6e6710e65e3e5674fadf54138c8ddac5706f55d82b49b6f1cea178"
+            and manifest["cov6"][1] == "0395fc9478df09598924c58a9506b4cfc3b07ee93dbad557ed1c6e3e9dab2338"
+            and manifest["whole6"] != manifest["cov6"],
+            "matched controls",
+        )
 
     def verify_data():
         check(
