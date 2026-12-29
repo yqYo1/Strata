@@ -28,6 +28,8 @@ def oracle(frame, idx, n, negative):
     expected = [int(f[0]) for f in faults]
     if (idx == 9 and n) or any(v[0] == b"40" for v in witnesses):
         expected.append(40)
+    if n:
+        expected.append(41)
     check(n or not expected, "probe on primer")
     check([int(v[0]) for v in witnesses] == expected, "CPU witness coverage")
     check([int(v[0]) for v in sources] == expected, "weight location coverage")
@@ -51,11 +53,14 @@ def oracle(frame, idx, n, negative):
             check((token, expert) == (519, 1), "fixed control")
             if idx == 9 and (row, w[9], w[10]) != (64, b"3e80c018", b"372d"):
                 failures.append("reference changed")
-            control = tuple(w[1:])
+            control += (tuple(w),)
+        elif slot == 41:
+            check(row == 0, "four-bit control")
+            control += (tuple(w),)
         else:
             f = faults[i]
             check(w[1:4] == [f[1], f[3], f[4]] and f[8] == w[9], "witness metadata")
-        if diff != (0 if slot == 40 or not i else -1) or any(map(int, w[5:9])):
+        if diff != (0 if slot >= 40 or not i else -1) or any(map(int, w[5:9])):
             failures.append(("weight or token bank", slot))
         for v in stages[2 * i : 2 * i + 2]:
             check(len(v) == 23 and all(re.fullmatch(rb"[0-9a-f]{8}", h) for h in v[13:]), "stages")

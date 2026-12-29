@@ -64960,3 +64960,30 @@ unexpected numerical or integrity failure closes the run.
 Use finite alarms 8100/12400 s with external 8300/12600 s.
 No automatic dispatch decision or TG, long PP or quality
 claim from this forced-label diagnostic.
+
+##### Packed trial admission correction
+
+085538c18b8f21fc28344f47ef77465d2390e68b compiled and linked
+the 167895072 B worker (SHA-256
+2f030a86447909fce4a262ef7d9756c9104438096f0ac86aca37d91f4ad97572).
+Do not run it. Static review found my upload-mode assertion
+preceded bind_cache. The launch uses STRATA_ROW_PP_BCS=2,
+so Sweep::init would see the default zero. No model or
+timing credit. After recovery of that exact recipe and all
+six products, retire /tmp/strata-row-packed-fcofvl28. The
+source remains in Git. Preserve both reusable fallbacks.
+
+Rebuild under the same plan and settings after moving the
+check to begin for each layer, after the host spans and
+copy list have been validated. Require the actual arena
+pointer as well. For the audit only, poison every live
+panel and output slot before computing. Check the first
+routed row in layer 0 on CPU against the mapped file and
+the actual device bytes in addition to the six-bit
+control. In particular both direct arms can share code
+with replay. Layer 0 uses four-bit Down. Any invalid flag,
+wrong step or sample, dropped witness or state, coverage or
+timing failure stops the affected comparison. The same
+predeclared order, exact historical digest, 1 s floor,
+selection thresholds and retirement point apply. No
+adoption or attribution to hardware from these changes.

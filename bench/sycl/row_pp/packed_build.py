@@ -45,6 +45,10 @@ PROJECT = r"""
     if(!dt || !s.device_signs || !panels || !y || !s.bank || !s.scratch ||
        padded<rows || padded%32 || padded>1088*8)
         throw std::runtime_error("packed PP group");
+    if(s.audit) {
+        q.memset(panels,255,size_t(padded/8)*sizeof(pp::Panel));
+        q.memset(y,255,size_t(rows)*2048*sizeof(float));
+    }
     ++s.groups;
     s.rows_seen+=rows;
     s.padded_rows+=padded;
@@ -86,8 +90,14 @@ def render():
     )
     src = once(src, "    ProductReplay replay;", "    ProductReplay replay;\n" + FIELDS)
     src = once(src, "        replay.init(*this);", "        short_prefill_init();")
-    at = "        if(profile && check_copy)"
-    src = once(src, at, '        if(upload_mode!=2) throw std::runtime_error("packed PP upload");\n' + at)
+    # The arena copy list is created only once all host spans have
+    # been validated in bind_cache. Check the actual route at use.
+    at = "    s.layer=layer;"
+    src = once(
+        src, at,
+        '    if(s.upload_mode!=2 || !s.direct || s.cache.size()!=40 || !s.cache[layer].host)\n'
+        '        throw std::runtime_error("packed PP upload");\n' + at,
+    )
     for call in ("snapshot", "before", "after"):
         at = f"    s.replay.{call}("
         src = once(src, at, f"    if(s.audit) s.replay.{call}(")

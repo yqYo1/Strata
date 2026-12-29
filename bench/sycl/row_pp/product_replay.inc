@@ -3,6 +3,12 @@
 // protects the host arrays until every copy on the in-order queue has retired.
 struct ProductReplay {
     static constexpr int width=2048, limit=8192;
+    // Slots 0..39 identify faults. The two additional samples use
+    // different Down formats and do not require a detected fault.
+    static constexpr int late=40, early=41, records=42;
+    static int source_layer(int slot) {
+        return slot==early?0:slot==late?39:slot;
+    }
     struct Route { int token, expert, padded, start, count; float weight; };
     struct Issue { uint32_t where, actual, replay; };
     struct Layer {
@@ -45,7 +51,7 @@ struct ProductReplay {
     // Only the first implicated layer and the control need a whole record.
     template<class S>
     void save(S& s,int first,int rows,pp::Group group,const float* y) {
-        int probe=-1;
+        int probe=(s.layer==0 && first==0)?0:-1;
         if(s.layer==39) {
             for(int i=0;i<rows;++i) {
                 auto& z=host[first+i];
@@ -68,7 +74,7 @@ struct ProductReplay {
             int r=fixed?probe:rec->first-1-first;
             if(r<0 || r>=rows) return;
             auto z=a[r];
-            auto& d=dest[fixed?40:l];
+            auto& d=dest[fixed?(l==0?early:late):l];
             auto& b=bank[z.token];
             if(!lane) {
                 d.present=1;
@@ -107,7 +113,7 @@ struct ProductReplay {
             }
             if(sycl::group_broadcast(it.get_group(),take,0)) {
                 const auto* src=reinterpret_cast<const uint32_t*>(group.weight[group.owner(z.padded)]);
-                auto* dst=reinterpret_cast<uint32_t*>(copy+fixed*Layout::stride(39));
+                auto* dst=reinterpret_cast<uint32_t*>(copy+(fixed?(l==0?2:1):0)*Layout::stride(39));
                 for(size_t j=lane;j<Layout::stride(l)/4;j+=256) dst[j]=src[j];
             }
         });
@@ -185,12 +191,13 @@ struct ProductReplay {
 
     template<class S>
     static void diagnose(S& s,int slot,const Evidence& d,int owner,const uint8_t* image) {
-        const int l=std::min(slot,39);
+        const int l=source_layer(slot);
         const auto w=Layout::expert({s.map,Layout::total_bytes},l,d.expert);
         int bad_bytes=-1;
-        if(slot==40 || l+1==owner) {
+        if(slot>=late || l+1==owner) {
             std::vector<uint8_t> bytes(w.size());
-            s.q.memcpy(bytes.data(),image+(slot==40?Layout::stride(39):0),w.size()).wait_and_throw();
+            size_t at=(slot==early?2:slot==late?1:0)*Layout::stride(39);
+            s.q.memcpy(bytes.data(),image+at,w.size()).wait_and_throw();
             bad_bytes=differs(bytes.data(),w.data(),int(w.size()));
         }
         const float* signs=s.signs.data()+l*2560;
@@ -280,11 +287,11 @@ struct ProductReplay {
         tokens=s.template allocate<int>(limit);
         meta=s.template allocate<Route>(limit);
         layers=s.template allocate<Layer>(40);
-        details=s.template allocate<Evidence>(41);
+        details=s.template allocate<Evidence>(records);
         saved=s.template allocate<int>(1);
-        image=s.template allocate<uint8_t>(2*Layout::stride(39));
+        image=s.template allocate<uint8_t>(3*Layout::stride(39));
         initial=s.template allocate<uint16_t>(s.n*width);
-        s.q.memset(details,0,41*sizeof(Evidence));
+        s.q.memset(details,0,records*sizeof(Evidence));
         s.q.memset(saved,0,sizeof(int));
         s.q.memset(layers,0,40*sizeof(Layer));
     }
@@ -457,9 +464,9 @@ struct ProductReplay {
         }
         int first=0, owner=-1;
         s.q.memcpy(&owner,saved,sizeof(owner)).wait_and_throw();
-        std::vector<Evidence> all(41);
+        std::vector<Evidence> all(records);
         s.q.memcpy(all.data(),details,all.size()*sizeof(Evidence)).wait_and_throw();
-        for(int i=0;i<=40;++i) {
+        for(int i=0;i<records;++i) {
             const auto& d=all[i];
             if(i<40) {
                 const auto& t=v[i];
@@ -471,15 +478,17 @@ struct ProductReplay {
                      d.weight!=t.sample[0] || d.x[t.issue.where%width]!=t.sample[1])))
                     throw std::runtime_error("dropped PP product evidence");
             }
+            if(i==early && (!d.present || d.row!=0))
+                throw std::runtime_error("missing PP four-bit sample");
             if(d.present) {
                 if(d.present!=1 || d.token<0 || d.token>=s.n || d.row<0 || d.row>=s.hits ||
-                   (i==40 && (d.token!=519 || d.expert!=1)))
+                   (i==late && (d.token!=519 || d.expert!=1)))
                     throw std::runtime_error("misidentified PP product evidence");
                 diagnose(s,i,d,owner,image);
-                auto ptr=s.cache[std::min(i,39)].records[d.expert];
+                auto ptr=s.cache[source_layer(i)].records[d.expert];
                 auto addr=reinterpret_cast<uintptr_t>(ptr),base=reinterpret_cast<uintptr_t>(s.weights);
                 int slab=-1;
-                const size_t stride=Layout::stride(std::min(i,39));
+                const size_t stride=Layout::stride(source_layer(i));
                 if(addr>=base && addr-base<256*stride) {
                     if((addr-base)%stride) throw std::runtime_error("unaligned PP record");
                     slab=int((addr-base)/stride);
