@@ -63184,3 +63184,67 @@ path caused the problem. If neither fails, further identical
 replays have limited value. Move to an independent quality or
 kernel test, keeping the production short path unchanged until
 the correctness hold is resolved.
+
+##### Host routes matched across reservation and upload changes
+
+23d7b4e4d91a1604682ee746a8e58795437b0270 finished December 29
+01:12 UTC, exit 0. Eight fresh starts, 1261 MiB free on each.
+All 128 primers and 208 active segments passed the checks above.
+No extra GPU marks. All 16640 host route pairs matched across
+repeats of each input. Document 9 held the second known state
+and logits through all 72 visits, route SHA256
+580c2743eecd4f4e275996af78c1296b56e7cba15014c166aef7b172f53d3020.
+No observed device issue. Workers and visits share one machine
+and document set. Zero failures in this test provides neither
+an independent population estimate nor a root cause.
+
+Worker, reservation, upload, non-primer count, PP wall and
+process CPU us over the same 26 inputs including refill, then
+primer count. Last two columns are the first PP and the entry
+15 PP wall us. The latter was the fourth visit to case 9 in
+the earlier failure. Diagnostic instrumentation includes GDN
+fingerprinting. Do not compare these to clean rates.
+
+    0 3 2 26 152929251 175695831 16 6335042 5889919
+    1 1 0 26 165309134 189477147 16 6368608 6371230
+    2 1 2 26 155654368 178584861 16 5877707 5939853
+    3 3 0 26 166276427 189936812 16 6497421 7090634
+    4 3 0 26 170173915 194317094 16 7582807 6239040
+    5 1 2 26 153855491 177152103 16 5704074 5798848
+    6 1 0 26 171117474 195043328 16 5967595 7882207
+    7 3 2 26 153831415 177018308 16 5665928 6192703
+
+Case 9 reservations 1 and 3 retained 1331 and 1234 slots
+respectively out of 2018, borrowing 1304619008 and 1489338368
+bytes and requesting 17805608960 and 17852522496 bytes per
+sweep. Upload 0 reported 0/0/0 on the direct counter as expected.
+Wall seconds saved by overlap at fixed reservation, followed by
+the effect of increasing reservation at fixed upload. Rows give
+reference and trial worker, percent reduction and seconds saved.
+
+    1 2 5.84 9.655
+    6 5 10.088 17.262
+    3 0 8.027 13.347
+    4 7 9.603 16.342
+    1 3 -0.585 -0.967
+    6 4 0.551 0.944
+    2 0 1.751 2.725
+    5 7 0.016 0.024
+
+The overlap direction repeats in all four matched pairs.
+Borrowing more gives inconsistent or very small changes.
+Keep the existing overlap path. Do not change production
+admission. No speed or model qualification. Earlier active
+disagreements at 600a9098f3 and 86ab9fb2af remain unresolved.
+The next useful probe is a shadow replay inside the same
+process before scratch reuse, with compact product inputs
+and outputs preserved on the first mismatch. Repeating this
+same end-to-end check is insufficient.
+
+Close both observation protocols. Confirm the exact eefaaf09c4
+source, render, objects, recipe, executable, users and eight
+files (174330148 bytes) before retiring /tmp/strata-row-seek-wv5_t3fs.
+Keep the fallback and G25 dual inputs for the next PP comparison.
+Remove the single-chunk trial and private trace hooks from the
+active tree. Their exact code and result revisions remain on
+feature/sycl.
