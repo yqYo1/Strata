@@ -64586,3 +64586,83 @@ Any missing or inconsistent result stops this experiment.
 Do not use these checks for speed or promote short PP.
 Retire the image after review unless a concrete joint match
 requires the all-column follow-up.
+
+##### Only the previous Down scratch matched both products
+
+0fde71f3f0d26adcefbd7c326022c9e9ef3a249d returned 0 in both
+independent cases on B570. Admission 1261 MiB free for
+each worker. Primer then 2048-token segment on reservation
+3, first retained 1234 of 2018, 1489338368 lent for
+1488784384 required, BCS2, 40 layers, 17852522496 requested
+bytes. The first comparator reported exactly the three
+injected witnesses. The second had none. All scalar controls,
+both final states, forced ids, layer boundary checks and logits
+agreed. Active wall/process us 6574622/7677651 and
+6515604/7344392 are diagnostics. No kernel error in journal.
+
+```
+active 3d5d9b2a4bc4b8be5ee5d7e730dcf17022afe7ea5796d91cbabf3c83552af2ea
+scores 89e5d110155d6aecd96989c95942ef5ecbea1dc788d550ed10f211acb909d5aa
+ROWPLANEPART 1 244 245 -139963 683 -109295 383
+ROWSCAN 0 8519680 16 0 0 -1 -1 -1
+ROWSCAN 1 4096 0 0 0 -1 -1 -1
+ROWSCAN 2 1064960 1 0 0 -1 -1 -1
+ROWSCAN 3 1064960 7 0 0 -1 -1 -1
+ROWSCAN 4 1064960 0 33 0 -1 -1 -1
+ROWSCAN 5 1064960 0 1 0 -1 -1 -1
+ROWSCAN 6 1064960 1 0 0 -1 -1 -1
+ROWSCAN 7 2080 1 1 1 1 0 64
+ROWSCAN 8 2080 0 0 0 -1 -1 -1
+ROWSCAN 9 2080 0 0 0 -1 -1 -1
+ROWSCAN 10 2080 0 0 0 -1 -1 -1
+ROWSCAN 11 2080 0 0 0 -1 -1 -1
+```
+
+Both workers gave the table above. PLANEPART gives the
+GU expert ordinal, previous Down experts and low / signed
+upper dot products in Gate then Up order. SCAN gives
+family, comparisons, Gate matches, Up matches, joint,
+first source and half-open K block range. Family 1 is
+a subset of family 0. Only family 7 had a joint hit. This
+uses both physical scratch planes from Down slots 2 and 3
+(experts 244 and 245 of layer 38) across all 64 blocks.
+The current GU unit and A8 step give exactly 3f06ca05 and
+401ebf89. This is strong evidence to test the expansion
+and consumption of that scratch, separate from the
+original H2D hypothesis. It does not prove a particular
+queue, cache or hardware cause. Keep the correctness hold.
+
+The old image cannot reveal the other columns. No raw
+activations retained. Retirement of /tmp/strata-row-oracle-oc4gtogd
+first stopped before deletion on a process exiting during
+the /proc ownership check. A fresh locked check accounted
+for disappearing processes, verified the original inputs
+and all six sizes and hashes (172616381 B), found no live
+users and retired that directory. Keep the validated
+capacity executable and its dual object prerequisites.
+
+##### Reconstruct the downstream evidence with stale byte planes
+
+Use the same pinned controls, source of the observer and
+build procedure as 154bb0cf94, extending only the PP
+host analysis after completion. At the observed expert
+and activation, materialize the prior two Down images and
+the current GU images as physical byte arrays. Independently
+read every column as Gate or Up (low u8, upper s4) and
+require bit equality on all 1024 clean values to the
+unexpanded scalar dot. Require both stale integer matches
+in the first column. Keep the actual GU scales. Use clean
+and stale contributions in the first 0..32 strips of 16
+columns in each projection independently (1089 pairs).
+Run each through the actual scalar SwiGLU, signs, FWHT,
+A8 rounding, step conversion and current Down dot. Check
+both endpoints against the clean control. Compare the two
+previously unused observations, step 380f055d and Y[0]
+400fd0f0, separately and jointly. Print the four corners
+and all individual step or Y matches with full Y fingerprints.
+A joint explanation needs both GU prefixes nonempty as well
+as both exact downstream bits. It can explain the existing
+record, not establish that any unobserved column matched.
+It cannot establish the cause or frequency of a stale read.
+No GPU behavior change or timing claim. Same independent
+negative and positive trials and stop conditions as before.

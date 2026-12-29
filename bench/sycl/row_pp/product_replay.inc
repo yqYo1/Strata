@@ -309,6 +309,112 @@ struct ProductReplay {
         return (tag>>3)*(2*code+(down?1-4*bias:-15-bias));
     }
 
+    // Recover the exact physical byte planes of a preceding Down expansion.
+    // This is independent of the arithmetic interval search. Materialize the
+    // bytes at their VNNI addresses, then read them as a later Gate/Up would.
+    struct Image {
+        static constexpr int n=width*512;
+        std::vector<uint8_t> lo,hi;
+        Image(const Projection& w):lo(n),hi(n) {
+            if(w.k*w.n!=n || (w.k==512?w.bits!=6:w.bits!=4))
+                throw std::runtime_error("strip geometry");
+            const int groups=w.k/32;
+            for(int b=0;b<n/512;++b) for(int lane=0;lane<16;++lane) {
+                const int tag=w.tags[16*b+lane];
+                int gain=tag/8, bias=tag%8;
+                if(bias>=4) bias-=8;
+                for(int k=0;k<32;++k) {
+                    uint32_t v=w.low[b*64+(k/8)*16+lane];
+                    int q=(v>>(4*(k%8)))&15;
+                    if(w.bits==6) {
+                        uint32_t h=w.high[b*32+(k/16)*16+lane];
+                        q+=16*((h>>(2*(k%16)))&3);
+                        if(q>=32) q-=64;
+                    }
+                    int c=gain*(w.bits==6?2*q+1-4*bias:2*q-15-bias);
+                    int low=b*512+(k/4)*64+lane*4+k%4;
+                    lo[low]=uint8_t(c);
+                    int upper=(c-int(lo[low]))/256;
+                    if(groups==16) hi[low]=uint8_t(upper);
+                    else {
+                        if(upper< -8 || upper>7) throw std::runtime_error("high nibble");
+                        int high=b*256+(k/8)*64+lane*4+(k%8)/2;
+                        hi[high]|=uint8_t((upper&15)<<(4*(k%2)));
+                    }
+                }
+            }
+        }
+        int read(int output,int k) const {
+            int block=output/16*64+k/32, lane=output%16;
+            int low=block*512+(k%32)/4*64+4*lane+k%4;
+            int high=block*256+(k%32)/8*64+4*lane+(k%8)/2;
+            int v=(hi[high]>>(4*(k%2)))&15;
+            return lo[low]+256*(v<8?v:v-16);
+        }
+    };
+
+    template<class S>
+    void reconstruct(S& s,const Evidence& d) {
+        if(current_slot!=1 || prior_group[2]!=244 || prior_group[3]!=245)
+            throw std::runtime_error("unexpected Down users");
+        auto get=[&](int l,int e,int p) {
+            return Layout::projection(Layout::expert({s.map,Layout::total_bytes},l,e),l,p);
+        };
+        const auto& a=d.token_a;
+        float clean[2][512], alt[2][512];
+        for(int p=0;p<2;++p) {
+            const auto w=get(39,1,p);
+            const Image expected(w), old(get(38,244+p,2));
+            dot(w,a.a,a.step,clean[p]);
+            for(int j=0;j<512;++j) {
+                int32_t fresh=0, stale=0;
+                for(int i=0;i<width;++i) {
+                    int x=a8(a,i);
+                    fresh+=x*expected.read(j,i);
+                    stale+=x*old.read(j,i);
+                }
+                float unit=fp16(w.unit[j]);
+                if(word((float(fresh)*unit)*a.step)!=word(clean[p][j]) ||
+                   (!j && stale!=(p?459793:92776)))
+                    throw std::runtime_error("strip control");
+                alt[p][j]=(float(stale)*unit)*a.step;
+            }
+            std::fprintf(stderr,"ROWIMAGE %d %d %08x %08x %08x %08x\n",p,
+                         differs(clean[p],alt[p],512),word(clean[p][0]),word(alt[p][0]),
+                         fingerprint(clean[p],512),fingerprint(alt[p],512));
+        }
+        auto w=get(39,1,2);
+        const float* signs=s.signs.data()+39*2560+width;
+        int step_hits=0, output_hits=0, joint=0;
+        for(int g=0;g<=32;++g) for(int u=0;u<=32;++u) {
+            float v[512];
+            for(int j=0;j<512;++j)
+                v[j]=row_swiglu((j<16*g?alt:clean)[0][j],(j<16*u?alt:clean)[1][j]);
+            pp::Token t{};
+            pack(v,signs,t);
+            // Only column 0 of Y was ever observed in the historical run.
+            Projection first=w;
+            first.n=1;
+            float y;
+            dot(first,t.a,t.step,&y);
+            if(!std::isfinite(y) || !std::isfinite(t.step) ||
+               (!g && !u && (word(t.step)!=0x37170649u || word(y)!=0x3f834d2bu)))
+                throw std::runtime_error("Down control");
+            const bool dt=word(t.step)==0x380f055du, dy=word(y)==0x400fd0f0u;
+            step_hits+=dt;
+            output_hits+=dy;
+            joint+=g && u && dt && dy;
+            if((!(g%32) && !(u%32)) || dt || dy) {
+                float full[width];
+                dot(w,t.a,t.step,full);
+                if(word(full[0])!=word(y)) throw std::runtime_error("Down prefix");
+                std::fprintf(stderr,"ROWCHAIN %d %d %08x %08x %08x\n",g,u,word(t.step),word(y),
+                             fingerprint(full,width));
+            }
+        }
+        std::fprintf(stderr,"ROWPREFIXES 1089 %d %d %d\n",step_hits,output_hits,joint);
+    }
+
     template<class S>
     void search(S& s,const Evidence& d) {
         if(!d.present || d.row!=64 || d.token!=519 || d.expert!=1 ||
@@ -668,5 +774,6 @@ struct ProductReplay {
         }
         if(first!=owner) throw std::runtime_error("missing first weight sample");
         search(s,all[40]);
+        reconstruct(s,all[40]);
     }
 };
