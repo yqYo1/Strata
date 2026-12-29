@@ -64782,3 +64782,32 @@ procedure, environment and object set, including
 STRATA_ROW_LINK_OBJECTS=1. Keep the validated worker
 unchanged. Stop on any failed integrity or comparison
 check, device error or timeout.
+
+##### Actual-byte GPU replay inputs
+
+Built 82f6552b2b87ee30d6f68fdf3715eae4339338ea under the same G25
+environment and lock. Retain /tmp/strata-row-oracle-c3pl70f9
+through this comparison only. Sizes and SHA-256 are:
+
+```
+generate.cpp 1035335 fa3035cab8d3eab64fa530c7a20ce87c9d4d2a27080373afe43c3471ec596501
+generate.o 2423696 e849d8a491f14a6dcf118617c62b3db6d76592388757c77ad55273d58abf308a
+late_prefill.hpp 40462 24f6918596c5329c028b64bdf5ad1ab4b86e4b92894f7d780e31703b379a0336
+strata 168268400 12a2149aaead14e2bb5c60d8cf9b4a63aa5b25b83043f97662df75c0ded0eedb
+sweep.cpp 29097 7af9f3bb06e59e14d6bb5f7260a745f2f82db46263ff018fde25100aee674a45
+sweep.o 1000392 821782b0f5d6b00786b32c9b0963f5bed1ae6a020da323a1206a86c66a013edc
+```
+
+Use the procedure at a49e5d35ac with this STRATA_ROW_REPLAY
+directory and this controller commit. The historical
+observations, slots, clean projection signatures and full
+placement stay fixed. Require all earlier CPU and GPU
+checks again. In both independent workers require the two
+previous slots (4194304 B), the same geometry for expert
+1 and ordered mask 0,1,2,3,0. The four unique GU, step,
+Y and fingerprint tuples must match the recorded CPU
+results above. Normal prompt results must remain unchanged.
+An unexplained difference, incomplete coverage, missing
+identity, hang or device issue stops the experiment.
+This is a sufficiency test only. Retire the image when
+the controlled replay is recorded.

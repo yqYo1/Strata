@@ -16,7 +16,7 @@ from suffix_trial import check, live
 
 import replay_build as build
 
-REVISION = "dfa9338f43b0ab716a32eed456b3d4a3af7204f9"
+REVISION = "82f6552b2b87ee30d6f68fdf3715eae4339338ea"
 PRODUCTS = {
     "generate.cpp": [
         1035335,
@@ -24,23 +24,23 @@ PRODUCTS = {
     ],
     "generate.o": [
         2423696,
-        "3cf13f043029ddf693a91e96b6ecb46a32ebb3f7383592b9991f80341cd0bf3a"
+        "e849d8a491f14a6dcf118617c62b3db6d76592388757c77ad55273d58abf308a"
     ],
     "late_prefill.hpp": [
-        34971,
-        "c7af116520ec069621049c87f359cff6fd098197739ed921adfbccd2c8191d8d"
+        40462,
+        "24f6918596c5329c028b64bdf5ad1ab4b86e4b92894f7d780e31703b379a0336"
     ],
     "strata": [
-        168192064,
-        "a9e8d465f6ce5243a15cc6cf83e44244fd83072f28bd5c0e1267f750793bb6a5"
+        168268400,
+        "12a2149aaead14e2bb5c60d8cf9b4a63aa5b25b83043f97662df75c0ded0eedb"
     ],
     "sweep.cpp": [
-        22460,
-        "92e42e5b96e9c535753f072020651ef7be942e37156afcd5aa40d67432efe1e1"
+        29097,
+        "7af9f3bb06e59e14d6bb5f7260a745f2f82db46263ff018fde25100aee674a45"
     ],
     "sweep.o": [
-        943560,
-        "e4b94b40fff19cc57601331ba828b7e9d3e11fa15b74e66a2f567894ca311470"
+        1000392,
+        "821782b0f5d6b00786b32c9b0963f5bed1ae6a020da323a1206a86c66a013edc"
     ]
 }
 ORDER = (3,)
@@ -66,7 +66,7 @@ def oracle(frame, idx, n, negative):
         for line in frame.splitlines():
             if line.startswith((b"ROWFAULT ", b"ROWBOUNDARY ", b"ROWORACLE ", b"ROWSTAGE ", b"ROWSOURCE ")):
                 print(line.decode(), flush=True)
-    signature = [(k, records(k)) for k in (b"PLANEPART", b"SCAN", b"IMAGE", b"CHAIN", b"PREFIXES")]
+    signature = [(k, records(k)) for k in (b"PLANEPART", b"SCAN", b"IMAGE", b"CHAIN", b"PREFIXES", b"PRIOR", b"DEVICE")]
     for key, items in signature:
         for fields in items:
             print("ROW" + key.decode(), b" ".join(fields).decode(), flush=True)
@@ -115,6 +115,22 @@ def oracle(frame, idx, n, negative):
         check(corners <= samples.keys() and samples[0, 0] == (b"37170649", b"3f834d2b"), "clean Down")
         (counts,) = signature[4][1]
         check(tuple(map(int, counts)) == (1089, steps, outputs, joint), "strip census")
+        (prior,) = signature[5][1]
+        groups, rows, panels, start, end, padded, size = map(int, prior)
+        check(groups == 16 and 64 < rows <= 8192 and 0 <= start <= 64 < end <= rows
+              and panels * 8 >= rows and 0 <= padded < panels * 8 and 0 < panels <= 1088
+              and size == 4194304, "captured Down slots")
+        check((steps, outputs, joint) == (1, 1, 1), "unique corner")
+        # Compare device words against the prior process, not just the
+        # concurrently reconstructed CPU fixture.
+        corners = (
+            (b"3e4abae0", b"bd78855e", b"37170649", b"3f834d2b", b"b7bb46e4"),
+            (b"3f06ca05", b"bd78855e", b"379a83b9", b"bdf5b8be", b"44a0b5d5"),
+            (b"3e4abae0", b"401ebf89", b"380119a0", b"c0280a0f", b"44081aea"),
+            (b"3f06ca05", b"401ebf89", b"380f055d", b"400fd0f0", b"d25b3736"),
+        )
+        for mask, (level, *words) in zip((0, 1, 2, 3, 0), signature[6][1], strict=True):
+            check(int(level) == mask and tuple(words) == corners[mask], "device intervention")
         print("downstream matches", steps, outputs, joint, flush=True)
     failures = []
     if changed:
