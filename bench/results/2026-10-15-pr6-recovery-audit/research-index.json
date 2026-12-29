@@ -51237,5 +51237,23 @@
       "pp-signature-108": "0f7d53c7775e761e4b5c1c7a444bde2b0bc1780a824344ff94ef1943d07ce579",
       "publish-110": "d85e37c7daba286e9d5dc1b42522fb48ad2fcd6ce8668c06c0e2847b987c5edb"
     }
+  },
+  "q4-pp-plane-lifetime-20261229": {
+    "classification": "decision_support",
+    "stage": "native_reviewed_corrected",
+    "source_revision": "a49e5d35acf56e3a6b9278715c8900684584a155",
+    "native_source_commit": "dfa9338f43b0ab716a32eed456b3d4a3af7204f9",
+    "worker": "Orca gpt-6-luna medium",
+    "reviewer": "native Codex gpt-6-luna max",
+    "task": "task_cab84f3e5933",
+    "dispatch": "ctx_1f10c8f78333",
+    "report_sha256": "89b1c2288b559a5724e64f324f832551f7e67a8464fd90faab0d836b5bb82382",
+    "source_manifest_sha256": "5168b39cd415aa1d2fac6dfc252beeb59080e322837978635e86ac4d67efacbd",
+    "consumer": "QWEN4_ARC.md, PP plane substitution in 82f6552b2b. Link q4-pp-row-disagreement-20261229. Prior Down slots 2,3 alias GU role slots 2,3 of expert ordinal 1. No observed application race. Group counts based on capacity alone are lower bounds, not byte or command maxima. The GPU postflight can test sufficiency only. Independent controls for short direct GU, Down, both and their occupancy are required.",
+    "schedulable_now": false,
+    "related": {
+      "scratch-112": "ca74f06f5a1d5c67c81d7fabb0ed7572c8a5a05273fbb64fdf440714d4e5c07f",
+      "direct-113": "d04b78679b74fa34ae0be0d3ed980972dd1088a18263960190e6693bd4ecf71e"
+    }
   }
 }

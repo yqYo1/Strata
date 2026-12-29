@@ -13,8 +13,7 @@ import pp_link
 from dual_unit import LOCK, ROOT, check
 
 HEADER = HERE / "product_replay.inc"
-KERNEL = ROOT / "include/strata/sycl/qwen4_row_prefill.hpp"
-FILES = tuple(dict.fromkeys(pp_link.FILES + entry.FILES + (str(KERNEL.relative_to(ROOT)),))) + tuple(
+FILES = tuple(dict.fromkeys(pp_link.FILES + entry.FILES)) + tuple(
     str(p.resolve().relative_to(ROOT))
     for p in (Path(__file__), HEADER, HERE / "bridge.inc", HERE / "spans.hpp")
 )
@@ -70,28 +69,6 @@ def generator():
     return src
 
 
-def injected():
-    # Duplicate just the pinned PP function in the observer's private TU.
-    # Production and the archived direct-packed comparator keep their paths.
-    text = KERNEL.read_text()
-    check(sha256(text.encode()).hexdigest() ==
-          "41ad1fc93e898a748b38de8eb742a6ea89a9bcb427ef73a870648cd04276b86a", "GU source")
-    start = text.index("template<bool down,bool six,int format=0,")
-    end = text.index("\n}\n", text.index("inline void byte_product", start)) + 3
-    fragment = once(text[start:end], "void byte_product(", "void replay_inject(")
-    fragment = once(fragment, "Panel* panels,float* output) {",
-                    "Panel* panels,float* output,const uint8_t* bytes,int mask) {")
-    anchor = "    constexpr int reuse=4;"
-    fragment = once(fragment, anchor, """    static_assert(!down && !six && format==2);
-    for(int p=0;p<2;++p)
-        if(mask&(1<<p))
-            q.memcpy(scratch+2*words*(2+p),bytes+2*p*Layout::weights,2*Layout::weights);
-""" + anchor)
-    check(fragment.count("q.parallel_for(") == 3 and fragment.count("SYCL_ESIMD_KERNEL") == 1,
-          "diagnostic insertion")
-    return "namespace strata::sycl_backend::qwen4_row::prefill {\n" + fragment + "}\n"
-
-
 def render():
     src = (unit.BASE / "sweep.cpp").read_text()
     check(
@@ -107,10 +84,6 @@ def render():
     src = once(src, at, "        replay.init(*this);\n" + at)
     at = "    s.layer=layer;"
     src = once(src, at, at + "\n    s.replay.snapshot(s,x);")
-    at = "namespace row_prefill_trial {"
-    src = once(src, at, injected() + at)
-    at = "    auto panels=s.panels;"
-    src = once(src, at, "    s.replay.preserve(s,first,g);\n" + at)
     at = "    pp::accumulate<4>(q,rows,s.links,dw,y,acc);"
     src = once(
         src,

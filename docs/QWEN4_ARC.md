@@ -64811,3 +64811,84 @@ An unexplained difference, incomplete coverage, missing
 identity, hang or device issue stops the experiment.
 This is a sufficiency test only. Retire the image when
 the controlled replay is recorded.
+
+##### A deliberate copy of the prior Down slots reproduces the witness on B570
+
+The original row appeared once without injection. Here
+a9658e5272e4cb8037e9b5a31261199700bdb31e returned 0 for a
+controlled replay after normal processing. Two separate
+workers each had 1261 MiB free at admission. The unchanged
+2048-token segment read 17852522496 B of logical expert
+uploads each time. Only the first worker reported the three
+expected comparator sentinels. The normal state, logits,
+allocation and scalar checks were unchanged in both runs.
+Wall/process us 6579789/7366002 and 6547335/7426692 include
+diagnostics. No kernel reset, device loss or hang logged.
+
+```
+ROWPRIOR 16 1480 220 22 194 74 4194304
+ROWDEVICE 0 3e4abae0 bd78855e 37170649 3f834d2b b7bb46e4
+ROWDEVICE 1 3f06ca05 bd78855e 379a83b9 bdf5b8be 44a0b5d5
+ROWDEVICE 2 3e4abae0 401ebf89 380119a0 c0280a0f 44081aea
+ROWDEVICE 3 3f06ca05 401ebf89 380f055d 400fd0f0 d25b3736
+ROWDEVICE 0 3e4abae0 bd78855e 37170649 3f834d2b b7bb46e4
+```
+
+Both workers produced the same table. For the first group
+(16 experts, 1480 rows, 220 panels), compact row 64 is row
+74 after padding in expert ordinal 1 (unpadded range
+[22,194)). The actual previous two Down slots matched the
+host reconstruction in all 4194304 bytes. The device rows
+give the mask, Gate[0], Up[0], Down step, Y[0] and whole-Y
+fingerprint. All ten postflight probes matched the CPU in
+all 512 Gate, 512 Up, 512 Down input, 16 sum and 2048
+output values and the step. Both fresh controls matched the
+live product. Only inserting both prior slots after expansion
+reproduced the four historical FP32 words exactly.
+
+This intervention demonstrates sufficiency. It is strong
+evidence against treating the old event as benign rounding.
+It does not establish whether an expansion was missed, a
+read was early, cached bytes were stale, or another cause
+gave equivalent operands. We have no capture of the failed
+consumer's input lines. The uninstrumented path, the 1M
+long route and other slot types remain separate questions.
+No short route promotion and no exoneration of an earlier
+implementation from the absence of final-state drift.
+
+The separate oracle image /tmp/strata-row-oracle-c3pl70f9
+was deleted after the last two-process check. All six
+files (172797382 bytes) were compared with original source,
+rendered inputs, recipe, sizes and hashes under lock with no
+active users. Keep the versioned reconstruction and device
+intervention recoverable at 82f6552b2b and a9658e5272.
+Remove the finished interval, injection, reconstruction and
+inverse-rounding experiments from the active tree. Preserve
+the b32a6091ca scalar comparator and the matching label and
+segment generator for the next short PP packed-vs-expanded
+test. The next clean speed control uses no comparator.
+
+##### Review and separation decision
+
+Orca decision support q4-pp-plane-lifetime-20261229 used
+the exact dual base and the pinned diagnostic sources.
+It found no application-level scratch overlap that bypasses
+the in-order queue. Capacity yields lower bounds on group
+counts, so the proposed upper traffic and launch totals
+are not valid. No measured intervention cost follows.
+The dedicated non-agy tab was closed and its absence
+checked. Retain the compact reviewed digest and manifest
+hash in the research index. No proposed source imported.
+
+The reviewed direct-113 alternative works on the original
+row-v1 layout. For later layers 1939456 B is 1.8496 MiB,
+not 1.82. Removing the extra scratch could reduce logical
+traffic for sparse short groups, but scales and corrections
+then recur in every K step. The existing direct oracle
+does not test all reuse factors. Compare Gate/Up and Down
+separately then together, keep the 64 MiB reservation
+fixed initially, and change allocation separately. No
+change here to decode, automatic settings or the active
+server. In parallel the clean QSA gains on the long PP
+component are eligible for the matched model comparison
+with explicit control of the final empty-tile step.
