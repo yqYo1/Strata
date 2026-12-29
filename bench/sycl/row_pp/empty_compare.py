@@ -30,12 +30,14 @@ def render():
     # marker area. No arguments or storage change on any timed path.
     edit(
         "const unsigned share=qwen4_prefill>>11;",
-        """const bool skip=qwen4_prefill==14181 || qwen4_prefill==30565;
+        """// Preserve both requests before value_rows normalizes the shape flag to 1.
+    const bool count_empty=qwen4_prefill==30565;
+    const bool skip=qwen4_prefill==14181 || count_empty;
     const unsigned share=skip ? 2 : qwen4_prefill>>11;""",
     )
     edit(
         "if (share==3) launch<2,2,true,8037>",
-        """if (qwen4_prefill==30565) launch<2,2,true,30565>(*st,b,nb);
+        """if (count_empty) launch<2,2,true,30565>(*st,b,nb);
         else if (skip) launch<2,2,true,14181>(*st,b,nb);
         else if (share==3) launch<2,2,true,8037>""",
     )
@@ -84,6 +86,11 @@ def render():
                 }
             }
 """ + marker,
+    )
+    check(
+        src.index("const bool count_empty=") < src.index("if (value_rows) qwen4_prefill = 1;")
+        < src.index("if (count_empty) launch"),
+        "preserve counter dispatch before shape validation",
     )
     return src
 

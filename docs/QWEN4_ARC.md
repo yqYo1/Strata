@@ -64400,3 +64400,32 @@ the failing condition on stdout and record raw bits for
 the first lane of both KV heads on the three special rows.
 Check zero signs via memcpy to uint32_t. Preserve output
 comparison by memcmp, expected counts, order and gates.
+
+##### Counted dispatch was normalized before launch
+
+f7f221d7ff8f330c5dd60b1d729204deb2b8535f reached
+the same stop (66 UR launch trace entries, 251402 trace bytes).
+The eight scalar cases and all four irregular arrays passed.
+The counted output also matched, but its first record failed
+"PP empty trace". All six printed records retained the NaN
+poison 7fc00000. Output words for the 128, 129 and 2048
+probes were c0c00000, 00000000 and c0c00000 on both heads.
+No timings. The temporary directory is gone.
+
+```text
+qsa_prompt_attn_esimd.dp.cpp 58891 36411f9db467733c3cee8816eda2af4d3c5e0a04ab0d7ed9c669120ca00f6766
+compare.cpp 21281 b9460a9adb58de08b3282b16162d5d85c357b7ace427b77981688dc5a115ffe7
+qsa_prompt_attn_esimd.dp.o 1240360 64de640b7709f6cc1703fef8e4e53320c06f5847862e2b6a2bc8a6e1e19b39aa
+compare.o 147136 c7902d2315593d188f22e9c150702e0b0d61825e4dd7468ed50522f7fd770220
+pv 8100944 61ba6397c5ec933bdf9a2340917fb34dd56509e3294adbeb01a4d6eba2529347
+```
+
+The exact source reproduced both generated hashes. The
+value_rows shape validation rewrites qwen4_prefill to 1.
+Testing qwen4_prefill==30565 afterwards was unreachable.
+The earlier skip flag survived, so both 14181 and the
+counter request dispatched 14181. This is a fixture
+implementation error. No counter evidence from this run.
+Preserve the counter flag as a separate local before the
+normalization and check source order. Repeat the full
+frozen comparison, including the marker audit.
