@@ -14,8 +14,33 @@ import packed_build as build
 import replay_trial as base
 from replay_trial import s, check, live, replay
 
-REVISION = None
-PRODUCTS = None
+REVISION = "4d036c569ca65526ad402ebf4a5c7eedf0eb1868"
+PRODUCTS = {
+    "generate.cpp": [
+        1035335,
+        "fa3035cab8d3eab64fa530c7a20ce87c9d4d2a27080373afe43c3471ec596501"
+    ],
+    "generate.o": [
+        2423696,
+        "7f7d51cd81ced13cbef3b62120c037a31295cf12161600096877bb81bebf395c"
+    ],
+    "late_prefill.hpp": [
+        22222,
+        "e6483e79cdb485fa2f19e050d557376644302873060ee2c2f78501c727b98d03"
+    ],
+    "strata": [
+        167895072,
+        "cafdbcee10c0c49d1dea9de8a1e796dbd2e8cf73ef502c22d4e13918d4dd6263"
+    ],
+    "sweep.cpp": [
+        25110,
+        "af2523f8de794531ef8596ac47b224147fa2c9a88f3e6746a4a2951ab9a2b677"
+    ],
+    "sweep.o": [
+        774032,
+        "ac7bfed5631bbbe1af2c855a417b7b4f0f65d6ce3b8debb759a1d60fe98b9df5"
+    ]
+}
 PAIRS = ((0, 0), (2, 0), (0, 2), (2, 2), (4, 2), (2, 4), (4, 4))
 SHORT = (0, 1, 5, 9)
 # Per-request committed state and four aligned logit rows (one for a primer)

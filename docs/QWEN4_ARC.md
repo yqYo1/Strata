@@ -64987,3 +64987,24 @@ timing failure stops the affected comparison. The same
 predeclared order, exact historical digest, 1 s floor,
 selection thresholds and retirement point apply. No
 adoption or attribution to hardware from these changes.
+
+##### Packed short PP worker
+
+Use the plan from 4d036c569ca65526ad402ebf4a5c7eedf0eb1868.
+Keep /tmp/strata-row-packed-m1mrgl7x
+as STRATA_ROW_REPLAY only through the two planned passes,
+subject to the audit gate. Native inputs, generated helper
+and object sizes in bytes with SHA-256 are
+
+```
+generate.cpp 1035335 fa3035cab8d3eab64fa530c7a20ce87c9d4d2a27080373afe43c3471ec596501
+generate.o 2423696 7f7d51cd81ced13cbef3b62120c037a31295cf12161600096877bb81bebf395c
+late_prefill.hpp 22222 e6483e79cdb485fa2f19e050d557376644302873060ee2c2f78501c727b98d03
+strata 167895072 cafdbcee10c0c49d1dea9de8a1e796dbd2e8cf73ef502c22d4e13918d4dd6263
+sweep.cpp 25110 af2523f8de794531ef8596ac47b224147fa2c9a88f3e6746a4a2951ab9a2b677
+sweep.o 774032 ac7bfed5631bbbe1af2c855a417b7b4f0f65d6ce3b8debb759a1d60fe98b9df5
+```
+
+The controller revision adds only the admission record.
+The replay generator matches. The header adds the first-layer check. No
+placement or native change between check and time.
