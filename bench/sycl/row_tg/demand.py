@@ -34,13 +34,25 @@ def verify(work):
     git(ROOT, "merge-base", "--is-ancestor", BASE, sys.argv[1])
 
 
-def pack(data, profile, row):
+def pack(data, profile, row, *, carry=None, trace=None):
     def nums(pattern):
         return public.live.numbers(data, pattern)
 
     slots = profile.slots(1984)
     check(slots == 2018 and profile.total == 19524485120, "row-v1")
     owners = [l * 256 + e for l, e in profile.ranks[:slots]]
+    # A second HTTP request can start with the first request's settled
+    # placement. A proposal alone cannot be used to seed the next turn.
+    if carry:
+        check(
+            len(carry) == slots
+            and all(
+                0 <= k < N and profile.sizes[k // 256] == profile.sizes[old // 256]
+                for k, old in zip(carry, owners, strict=True)
+            ),
+            "carried slot geometry",
+        )
+        owners = list(carry)
     present = set(owners)
     check(len(present) == slots, "initial owners")
     steps = nums(rb"^ROWRECENT (\d+) (\d+) (\d+) (\d+) (\d+) (\d+) (\d+) (\d+)$")
@@ -79,6 +91,7 @@ def pack(data, profile, row):
     jobs = Counter()
 
     def route(width, emit):
+        layers = []
         for l in range(40):
             layer, seen, payload = next(stream)
             cells = [int(c, 16) for c in payload.split()]
@@ -89,6 +102,8 @@ def pack(data, profile, row):
                 check(c >> 8 == int((l * 256 + (c & 255)) in present), "device assignment")
             if emit:
                 values.extend(cells)
+                if trace is not None:
+                    layers.append(tuple((l * 256 + (c & 255), n, bool(c >> 8)) for c, n in Counter(cells).items()))
                 for code, n in Counter(cells).items():
                     check(1 <= n <= width, "group multiplicity")
                     jobs[(code >> 8, int(l >= 5), width, n)] += 1
@@ -99,6 +114,9 @@ def pack(data, profile, row):
                 observed[2] += len(cpu)
                 observed[3] += reads
                 observed[4] += reads * profile.sizes[l]
+
+        if emit and trace is not None:
+            trace.append(layers)
 
     route(3, False)
     lengths = iter(map(int, re.findall(rb"^Q4 swaps (\d+)$", data, re.M)))
@@ -208,6 +226,9 @@ def pack(data, profile, row):
         w,
         flush=True,
     )
+    if carry is not None:
+        check(plan == applied and not steps[-1][6], "require a settled handoff")
+        carry[:] = owners
     return (
         values.tobytes(),
         (count, batches + 1 - int(bool(steps[-1][6])), *observed[:4], plan, applied, bytes_in),
