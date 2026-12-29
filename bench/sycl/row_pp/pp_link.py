@@ -27,8 +27,9 @@ def inputs():
     check(os.environ["STRATA_ROW_DUAL"] == os.environ["STRATA_ROW_OBSERVER"], "unexpected observer base")
 
 
-def relink(render, prefix, *, sweep_header=None, prefill_view=None):
+def relink(render, prefix, *, sweep_header=None, prefill_view=None, entry_render=None):
     check(not (sweep_header and prefill_view), "one paired producer at most")
+    check(not entry_render or sweep_header, "replay needs its own sweep")
     inputs()
     source = render()
     lines = subprocess.check_output(
@@ -75,6 +76,11 @@ def relink(render, prefix, *, sweep_header=None, prefill_view=None):
         (pp_flags,) = [shlex.split(s) for s in lines if s.endswith(" -c " + str(PREFILL))]
     link[link.index("-o") + 1] = work / "strata"
     gen = CAPACITY / "generate.o"
+    if entry_render:
+        gen_src = work / public.build.GEN.name
+        gen_src.write_text(entry_render())
+        gen = work / "generate.o"
+        (gen_flags,) = [shlex.split(s) for s in lines if s.endswith(" -c " + str(public.build.GEN))]
     objects = [BASE / name for name in ("engine_host.o", "engine_device.o", "sweep.o")]
     if sweep_header:
         objects[2] = obj
@@ -101,8 +107,22 @@ def relink(render, prefix, *, sweep_header=None, prefill_view=None):
             "PP compile source",
         )
         check(not prefill_view or pp_src.read_text() == prefill_view(), "PP caller source")
+        check(not entry_render or gen_src.read_text() == entry_render(), "short trace generator")
 
     check_source()
+    if entry_render:
+        print(
+            command(
+                gen_flags[: gen_flags.index("-MD")]
+                + ["-iquote", public.build.GEN.parent, "-o", gen, "-c", gen_src],
+                BUILD,
+                environment,
+                900,
+            ),
+            flush=True,
+        )
+        gen_sha = digest(gen)
+        check_source()
     if prefill_view:
         print(
             command(
@@ -124,6 +144,7 @@ def relink(render, prefix, *, sweep_header=None, prefill_view=None):
     def verify():
         inputs()
         check_source()
+        check(not entry_render or digest(gen) == gen_sha, "short generator object")
         check(obj.is_file() and digest(obj) == sha, "PP inputs")
         check(not prefill_view or digest(pp_obj) == pp_sha, "PP caller object")
 

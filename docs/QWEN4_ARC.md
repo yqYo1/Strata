@@ -63949,3 +63949,58 @@ process shape wall_ns/cpu_ns
 4 0 12614503/11531697 7296423/7042682 6651653/5914935 6715473/6674811 21495311/21321176 20480987/20462433 20080264/19343719 19911608/19878470 20436203/20429869 19787897/19732929 21318999/21295827 19795450/19426415 20021695/19998495 19921437/19653098 20369799/20349359 21385355/21363357 19939310/19920962 21471115/21450427 19814085/19796128 20251005/20211589
 4 1 14892019/14883589 14060988/14051835 14147190/14136694 14364117/14353373 42422806/42375309 39865456/37062990 39192854/39175018 39617712/39526611 39772703/39392759 39632810/39587155 42389584/42224365 39117202/38783753 39828668/39766041 39134746/39035120 39837975/39451599 42463983/42202253 39340511/39312127 42450679/42134986 39823748/39789496 39774265/39756414
 ```
+
+#### Immediate PP expert replay before reusing product buffers
+
+The earlier fixed-shape second result on document 9 was large
+enough to reverse a nontrivial label margin. A material loss in
+the 1025..2048 route would block the opportunity seen on 17 Pi
+passes (380.53 s). Prior end-state and slab probes did not catch
+the first failed calculation. Check the actual in-flight expert
+products. This is a bounded diagnosis, with no speed or adoption
+claim and no effect on normal launches or TG.
+
+Private PP observer from this fork on the original G25 row-v1
+sweep, reusing our own 13c8a67447 generator (exact render) and
+the generator link step from eefaaf09c4. No external code.
+Rebuild sweep.cpp including its private Sweep definition only
+used by that TU, and generate.cpp. The other callers use the
+unchanged opaque declaration. Retain the original public capacity
+worker and the identical 16 dual inputs for the next comparison.
+Run /usr/bin/python3 -IB bench/sycl/row_pp/replay_build.py at
+the published revision with STRATA_ROW_LINK_OBJECTS=1, the
+previous observer, dual, overlay and capacity paths, lock and
+G25/2026.2 inputs. Build deadline 3600 s. Record exact objects
+and image before running. Retire the extra worker and its hooks
+after this diagnostic following identity and ownership checks.
+
+Use T_c 1024 and BCS2. Preserve the production bank, DPAS byte
+planes 7, chain, output and queue. Duplicate the initial shared
+sum once per layer. Run direct packed DPAS from raw FP16 input,
+recomputing the activation pack per expert, on separate poisoned
+scratch. Rebuild stable per-token runs by counting sort. Apply
+one scalar FP32 FMA chain per touched token and dimension.
+Compare all live gate and up outputs, packed down inputs and
+steps, down projection and every updated sum bit for bit, plus
+token and weight. No wait between groups. Put the last reader
+before the next slab publication. Keep only the first racing
+witness in each failing layer and bounded fingerprints across
+requests. The fingerprints can collide. This cannot independently
+test shared weights, raw input producer, route generation or
+the common SwiGLU and FWHT math. A non-reproduction leaves
+those and timing-sensitive causes open.
+
+Pin the fixture and controller with the image before inference.
+Replay the previous schedule of 26 reads plus 16 primers in
+each process. Open with one separate sentinel session on
+document 9, requiring exactly the three diagnostic XORs on
+layers 0, 5 and 39 at the specified gate, projection and sum
+positions. Do not change the live inputs or output. Then run
+loan controls 3 1 1 3 twice. Same 1M and cache 2, frozen
+placement, forced labels and six committed state components as
+the earlier observer. Require all counts, identical active state,
+logits, draft windows and per-layer input/product fingerprints
+on repeats. Distinguish the loan comparison from repeat checks.
+Stop on a mismatch after saving compact evidence, incomplete
+coverage, failed identity, kernel fault or timeout. A failure
+does not authorize throughput promotion.
