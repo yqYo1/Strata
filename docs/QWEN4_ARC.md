@@ -65831,3 +65831,15 @@ success follows. A future candidate needs actual admission,
 physical context and repeat PP/TG validation with retained
 main placement. Check and retire this one-off observer image
 after the probe. Retain no permanent telemetry in the engine.
+
+##### PP headroom probe under one resident set of TG graphs
+
+At e27b63ac4a79fcf3577a0c98bb3901d20e69f982 produced
+/tmp/strata-row-room-o6_fnzbt (STRATA_ROW_ROOM)
+under the committed plan using reserve_build.py.
+Verify the following exact inputs and products before reserve_probe.py.
+
+    late_prefill.hpp 2253 c8ae11967d11c4f3f3fc8d494483510e756669635af19fe75c08b2adc2aa3a77
+    strata 167966616 9594a80696c3ad4b7e509ad91247933650dcd5585e1bdaee72af8fa46daad995
+    sweep.cpp 22282 ddb7292ad13e8d9c2b70b819b4355903988a23924f109cb8c4b4be8eb0117c84
+    sweep.o 789536 939914ba318f75dc4ce59ca2e49494a94d6f43eb1940650df1f60f1063224a6c
