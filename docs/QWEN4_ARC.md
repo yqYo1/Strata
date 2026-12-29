@@ -64247,3 +64247,103 @@ neither an actual inner product nor a particular input or fault.
 Compare against static review #108 without assuming a one-integer
 rounding interval. Retire this one-off check to Git once the
 result informs the next guarded instrument or candidate.
+
+##### PP integer intervals and the previous occupant
+
+The CPU-only check at 4d62caf0778084c5210bcda51701a792f809a744
+recovered layer 38 expert 1 and layer 39 expert 1 in slot 1
+and passed all three positive controls. An empty interval
+means the target was impossible even before constraining
+individual activations. Each nonempty interval below contains
+exactly one integer. Triples are first Gate, Up and Down.
+Rows with counts list masks 0..7 with bits 1, 2 and 4 in
+that same projection order.
+
+```text
+slab 1 38 1 bb3dbe0c301adf48a3865aee88372320e5faedbbafd073a031af526a44c0c077
+previous 0 3f06ca05 36d62a54 0x1.1b00000000000p+0 29939234 1 ()
+previous 1 401ebf89 36d62a54 0x1.2200000000000p+0 27730196 1 ()
+previous 2 400fd0f0 380f055d 0x1.81c0000000000p-3 34964116 1 ()
+counts 38 226 5 9 1 13 1 1 0
+slab 1 39 1 afcfd2fd68b9eedb259e83582322452fb85f8b53a3faf0c30572cac3c0e27b5b
+previous 0 3f06ca05 36d62a54 0x1.c740000000000p-1 28283916 1 (92776, 92776, 1)
+control 0 3e4abae0 36d62a54 (34885, 34885, 1)
+previous 1 401ebf89 36d62a54 0x1.b0c0000000000p-1 29800550 1 (459793, 459793, 1)
+control 1 bd78855e 36d62a54 (-11247, -11247, 1)
+previous 2 400fd0f0 380f055d 0x1.7700000000000p-3 31005780 1 (359904, 359904, 1)
+control 2 3f834d2b 37170649 (622344, 622344, 1)
+counts 39 232 3 5 0 15 0 0 1
+```
+
+Under the paired original Down step and output bits, the
+layer 38 slot unit cannot produce the saved Down value. In
+the 512 records only the intended layer 39 expert admitted
+the triple, conditional on reusing the later GU activation
+step. In particular this weighs against wholesale reuse of
+the previous slot. It cannot exclude wrong bytes in a part
+of the record, reuse of an expanded scratch plane, or an
+input alias. The two GU dot differences are 57891 and
+471040. Only the latter is divisible by 256 (1840 times).
+Thus changing just the signed upper plane for both would
+not explain the conditional Gate value.
+
+Next use actual captured token operands in a separate
+short PP diagnosis of this same location. Retain the scalar
+harness and projection check through that comparison. The
+following PP attention component uses no short PP placement
+or weights from the failed path. Its result cannot clear the
+model consistency hold.
+
+#### Shorten the last P.V iteration on the B570 PP path
+
+The shared-probability component 5989 reduced median causal
+service from 7.146 to 6.654 ms and sparse service from about
+14.14 to 13.19 ms per 2048-query call. The end of a width-2051
+selection still processes four 32-cell value tiles after the
+first 2048 keys. Three are empty. Their slow path includes row
+selection, scale and value loads, splitting probabilities and
+two levels of integer products. Skip those iterations after
+all threads have published scores and probabilities. Leave
+normalization, QK, barriers and the partial tile unchanged.
+Count opportunities, without claiming a memory or XMX ceiling.
+This removes 3/68 tile visits per sparse query and KV head
+and 3072/69632 over widths 1 to 2048. A width of exactly 2048
+saves none. The remaining branch and register pressure may
+offset the benefit.
+
+Use bench/sycl/row_pp/empty_compare.py at its committed SHA,
+the same pinned G25 and lock, /usr/bin/python3 -IB and 4080 s
+limit as share_compare. Independent fork implementation on
+G25. Decision support #107 and #109 was corrected in review.
+An empty product still adds positive zero after rescaling.
+At a later 128-cell boundary, rescaling a negative partial
+by zero may yield negative zero. Canonicalize the accumulator
+by adding zero once on the skipped suffix. Do not skip QK or
+change the partially occupied cell block.
+
+The four arms in order are packed variant 1, linear expansion
+101, shared probabilities 5989 and 5989 with only this skip
+(14181). Compare 2 to 3 for the decision. The first two arms
+are arithmetic and timing controls. Keep all expansion, launch
+and drain costs. Use the existing scalar and guard checks, UR
+validation and exact full-array comparisons against arm 0 for
+37 irregular rows, causal 1..2048 and all 2051 sparse rows.
+In the checked process only, repeat the new kernel as 30565
+with per-query markers from lane t=0 on both KV heads. Require
+all markers, exactly 6144 and 12288 skips on the large shapes,
+and exact outputs. Check widths 128, 129 and 2048 explicitly
+among irregular rows. Require negative output for the 128
+prefix and, on the corresponding 129 case, negative zero
+immediately after rescaling and positive zero on output.
+
+Then use independent clean A B B A processes, with opposite
+shape order, single warmups then 0132120323103021 and its
+reverse, three calls each. Include CPU time. Require at least
+10 ms and 1000 timer costs per batch, all samples finite,
+all guards intact and output identical. Stop on any unexpected
+result, lost evidence, timeout or device error. Screen each
+shape independently for improvement in three of four paired
+process medians with median ratio below one. Keep only winning
+shapes eligible for a later PP-only comparison. No adopted
+model path, quality, or decode inference. Temporary products
+live through the last identity check and are removed on exit.
