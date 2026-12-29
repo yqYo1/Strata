@@ -276,7 +276,11 @@ pass retroactively.
 
 For local Codex pacing, keep a bounded history outside the repository.
 Record observation time, reported weekly reset time and percentage used
-together. Use only the current uninterrupted window for projections. Keep
+together. Estimate the hourly pace and exhaustion time from observations
+about three hours apart in the current uninterrupted window. Report the
+actual interval. When recent samples are insufficient, defer the estimate
+and extra delegation. Never count a possible early reset as replenishment
+before it is observed. Keep
 credentials, account identifiers, raw service replies and transcripts out
 of this history. Missing usage or reset information leaves capacity unknown.
 

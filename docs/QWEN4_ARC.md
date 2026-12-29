@@ -63829,3 +63829,946 @@ process shape wall_ns/cpu_ns
 4 0 12614503/11531697 7296423/7042682 6651653/5914935 6715473/6674811 21495311/21321176 20480987/20462433 20080264/19343719 19911608/19878470 20436203/20429869 19787897/19732929 21318999/21295827 19795450/19426415 20021695/19998495 19921437/19653098 20369799/20349359 21385355/21363357 19939310/19920962 21471115/21450427 19814085/19796128 20251005/20211589
 4 1 14892019/14883589 14060988/14051835 14147190/14136694 14364117/14353373 42422806/42375309 39865456/37062990 39192854/39175018 39617712/39526611 39772703/39392759 39632810/39587155 42389584/42224365 39117202/38783753 39828668/39766041 39134746/39035120 39837975/39451599 42463983/42202253 39340511/39312127 42450679/42134986 39823748/39789496 39774265/39756414
 ```
+
+#### Immediate PP expert replay before reusing product buffers
+
+The earlier fixed-shape second result on document 9 was large
+enough to reverse a nontrivial label margin. A material loss in
+the 1025..2048 route would block the opportunity seen on 17 Pi
+passes (380.53 s). Prior end-state and slab probes did not catch
+the first failed calculation. Check the actual in-flight expert
+products. This is a bounded diagnosis, with no speed or adoption
+claim and no effect on normal launches or TG.
+
+Private PP observer from this fork on the original G25 row-v1
+sweep, reusing our own 13c8a67447 generator (exact render) and
+the generator link step from eefaaf09c4. No external code.
+Rebuild sweep.cpp including its private Sweep definition only
+used by that TU, and generate.cpp. The other callers use the
+unchanged opaque declaration. Retain the original public capacity
+worker and the identical 16 dual inputs for the next comparison.
+Run /usr/bin/python3 -IB bench/sycl/row_pp/replay_build.py at
+the published revision with STRATA_ROW_LINK_OBJECTS=1, the
+previous observer, dual, overlay and capacity paths, lock and
+G25/2026.2 inputs. Build deadline 3600 s. Record exact objects
+and image before running. Retire the extra worker and its hooks
+after this diagnostic following identity and ownership checks.
+
+Use T_c 1024 and BCS2. Preserve the production bank, DPAS byte
+planes 7, chain, output and queue. Duplicate the initial shared
+sum once per layer. Run direct packed DPAS from raw FP16 input,
+recomputing the activation pack per expert, on separate poisoned
+scratch. Rebuild stable per-token runs by counting sort. Apply
+one scalar FP32 FMA chain per touched token and dimension.
+Compare all live gate and up outputs, packed down inputs and
+steps, down projection and every updated sum bit for bit, plus
+token and weight. No wait between groups. Put the last reader
+before the next slab publication. Keep only the first racing
+witness in each failing layer and bounded fingerprints across
+requests. The fingerprints can collide. This cannot independently
+test shared weights, raw input producer, route generation or
+the common SwiGLU and FWHT math. A non-reproduction leaves
+those and timing-sensitive causes open.
+
+Pin the fixture and controller with the image before inference.
+Replay the previous schedule of 26 reads plus 16 primers in
+each process. Open with one separate sentinel session on
+document 9, requiring exactly the three diagnostic XORs on
+layers 0, 5 and 39 at the specified gate, projection and sum
+positions. Do not change the live inputs or output. Then run
+loan controls 3 1 1 3 twice. Same 1M and cache 2, frozen
+placement, forced labels and six committed state components as
+the earlier observer. Require all counts, identical active state,
+logits, draft windows and per-layer input/product fingerprints
+on repeats. Distinguish the loan comparison from repeat checks.
+Stop on a mismatch after saving compact evidence, incomplete
+coverage, failed identity, kernel fault or timeout. A failure
+does not authorize throughput promotion.
+
+##### PP product replay build and frozen order
+
+Native revision aebd223a37b47ab949beebb8362af0f35f50eaed.
+The label reader guard passed. The short entrypoint source
+is identical to the prior failed experiment. Temporary
+directory /tmp/strata-row-replay-s91t1r7e. Products
+
+```text
+generate.cpp 1035335 fa3035cab8d3eab64fa530c7a20ce87c9d4d2a27080373afe43c3471ec596501
+generate.o 2423696 754e91e77b7afc32d8709cbed05279718c3b4f01c8126d6abe6dca1f8226d13c
+late_prefill.hpp 9805 1de686d1e9082f3c52c41637f323d276d0e8770d5a804cdcabae66b9f297c1f9
+strata 168066880 7371b83b3f4a7dd7cbbb7f41264463d29b1452532ebb690ad2b8d42c2c52a284
+sweep.cpp 22454 e0acd00a89f08bbf719d7084989de426b573c2a2545670106067407bfe5be43d
+sweep.o 832856 303fbb84fcc3f1022a6a5109bc40a23e9355cb621981fed7c1c60c07c535ac5d
+```
+
+Use replay_trial.py at the next pushed controller revision
+with the same build inputs, STRATA_ROW_REPLAY set to this
+directory, the existing 202505-byte suffix fixture and
+its SHA check. One separate sentinel process on the larger
+loan with its primer and document 9. Then eight workers as
+above, documents 0..9 then [5,9,0,9] four times each.
+The sentinel changes only the reference word presented
+to the comparator. It must match normal logits, fingerprints
+and states too. Require the same complete order of layer
+visits, rows and token counts. SIGALRM at 10800 seconds,
+outer timeout 10980. Timings are diagnostic. Keep no raw
+activations or external report logs. The accumulator input
+fingerprint includes previous groups on repeated touches.
+The observer checks sums at their last update, so cannot
+exclude a later overwrite of an already completed token.
+
+##### First internal mismatch with the same final state
+
+Controller cc089cffe37ab9e0a3df8d29c461a8a4e23d9e55 failed its
+numerical gate. The primer and the separate sentinel detected
+exactly the intended three comparison-only bit changes. Process
+0, mode 3, completed 15 normal layer-major inputs and 8 primers.
+The fourth document 9 at index 15 was the first failure.
+Worker 2411133 left the lock and the controller exited 1.
+W=2048, Tc=1024, loan [1234,2018) in the previous identical
+plan, BCS2 sent 17852522496 B across all 40 layers. Layer 39
+claimed this one witness in compact and within-group row order,
+with token, expert, comparison key, actual, replay and 8 samples
+
+```text
+39 64 64 519 1 8192 380f055d 37170649 3e80c018 0000372d 3f06ca05 401ebf89 380f055d 37170649 400fd0f0 3f834d2b
+```
+
+The Down A8 scales disagree and the first FP32 Down
+outputs differ substantially. Comparator key order tests
+the scale ahead of gate and up, so this does not identify
+the cause or even the correct side. More than one error
+can exist per layer. Recomputed the committed state digest
+3d5d9b2a4bc4b8be5ee5d7e730dcf17022afe7ea5796d91cbabf3c83552af2ea
+from the failed worker tail at length 2079. It matches the
+successful document 9, 12 reused and 2064 read, four
+forced labels and 0/2 accepted. The assertion ran before
+logit comparison. This could be an early token in the
+final layer whose FFN output never reaches the saved state.
+The prior change starting at GDN 5 remains unexplained.
+No GPU fault observed in the kernel journal. No validation
+of the speed path. After matching all original build inputs
+from Git, regeneration, unused-file and hash checks under
+the lock, removed all six spent replay files listed above
+(172391026 bytes) and their directory. Keep the separate
+dual link inputs and validated capacity image.
+
+##### CPU and two GPU PP product replays
+
+Use the same short controller, weight source, real kernels,
+window, observers and compiler flags. Only the Sweep
+observer changes. Main-authored diagnostic from this
+fork's layout and handoff. Preserve one discrepancy per
+layer and a second fixed control for layer 39, expert 1,
+token 519 if present. On the same in-order queue copy both
+panels, original token bank row, raw x and products, and
+the full device weight record for the first implicated
+layer and the control. Compare the files independently
+after all layers. Check raw x against a before-bank copy,
+and every final accumulator value against the shadow.
+Recompute signed integer products from packed nibbles
+and tags, FWHT and scales on the CPU, both end to end
+and from each path's intermediate operands. Preserve
+-ffp-contract=off and the common activation definition.
+The last 1536 input columns in the panel survive the
+Down overwrite. The earlier capture of x can change
+timing. Late weight equality cannot exclude transient
+stale reads and shared upstream errors remain possible.
+
+Require the same three XORs on an isolated document 9,
+clean captured operands and products underneath them,
+and the earlier row coordinates, weight bits and x[0] on
+the fixed document 9 control. Require zero changed inputs,
+invalids, byte errors, stage mismatches, label differences
+and repeat state or logit differences. Test the same
+26 cases plus primers per process, modes 3 1 1 3 twice.
+Stop after recording the first discrepancy and its output
+comparison, a missing sample, identity error, hang or
+device fault. No GPU speed claims. Keep only compact counts
+and values for the next discriminating test. Retire this
+diagnostic image after that decision and source recovery.
+
+##### Scalar diagnostic image and controller
+
+Build b32a6091caf360226fc61b9533e829d2c8ca4fe1 passed the guarded
+label-reader check. Verify the exact regeneration and six
+files under /tmp/strata-row-oracle-biqbngdi before each run.
+
+```text
+generate.cpp 1035335 fa3035cab8d3eab64fa530c7a20ce87c9d4d2a27080373afe43c3471ec596501
+generate.o 2423696 50db5b7b1dbf3031d969b8a60bc20df309035b027c6c7c29d316df4fb099c0f7
+late_prefill.hpp 21685 bca7c9f056961be196746ec0282d043492137db220e2c2ef815c4fc627dd28b0
+strata 168163040 979c6ead245eebf44f2643ead44cd328e95e19c1826a9dc5420a7bc34c21e6b3
+sweep.cpp 22460 92e42e5b96e9c535753f072020651ef7be942e37156afcd5aa40d67432efe1e1
+sweep.o 908016 44b0bb3d7bc545b121da19f892086c60b48c9f562d41a70b93f7a62784ca2d44
+```
+
+Use replay_trial.py from the pushed controller revision,
+STRATA_ROW_REPLAY set to that directory. Keep the same
+202505-byte suffix fixture and frozen hashes. Same trials,
+10800 s alarm and 10980 s outer deadline. For the isolated
+document 9 also require suffix_replay.KNOWN[1]. Additional
+observer slots 0..39 name the first racing witness by layer.
+Slot 40 is the fixed control. ROWORACLE byte errors -1 means
+no second weight copy for later errors. ROWSOURCE -1 denotes
+a retained slot. ROWSTAGE 0 is production, 1 the direct
+reference. Record both CPU-to-path and local handoff checks
+before judging the terminal logit and state evidence.
+
+##### PP products and raw operands under independent scalar checks
+
+On 2026-12-29, 3128097b677929b30d68386ad84442478d695e73
+ran the b32a6091ca observer above on the B570. Worker -1
+detected exactly the three injected low-bit differences. The
+captured operands and projections themselves matched. For
+the injections only layer 0 retained the full first-witness
+weight sample. All three changed comparator results follow.
+
+    layer row local token expert location actual compared
+    0 16383 778 1990 255 14847 be8faf68 be8faf69
+    5 16383 525 2033 255 20479 bcb9b797 bcb9b796
+    39 15765 0 796 248 20735 3e9ee089 3e9ee088
+
+Then 8 independent workers completed all 208 active checks
+and 128 primers, 14 distinct input keys and 20 allocation
+plans. No reported intermediate disagreement, changed PP
+input, accumulator discrepancy, invalid value, unexpected
+forced label, or replay state or logit difference. The 112
+normal fixed-coordinate samples include 72 at the document
+9 row and 40 at another row. Scalar calculations used the
+captured FP16 activation and the mapped record. Device bytes
+at the control matched the mapped source on late inspection.
+
+Diagnostic worker, reservation, initial free MiB, primers,
+active cases, fixed samples, synthetic reports, sum of active
+PP wall and process CPU us, then first PP wall and fourth
+document 9 PP wall and process CPU us. These include heavy
+observation and cannot establish throughput.
+
+    worker mode free pre cases controls faults wall cpu first case15 cpu15
+    -1 3 1236 1 1 1 3 6557002 7334334 6557002
+    0 3 1238 16 26 14 0 166038042 188483490 6057740 6609965 7399439
+    1 1 1245 16 26 14 0 170698150 192971059 6027504 7089038 7903408
+    2 1 1250 16 26 14 0 164416156 187108457 6467939 6963196 7726813
+    3 3 1252 16 26 14 0 165481681 186778718 6209657 6679732 7477137
+    4 3 1255 16 26 14 0 165991674 187721862 6056352 6542662 7357171
+    5 1 1256 16 26 14 0 160836182 181876573 6872996 6478509 7264879
+    6 1 1258 16 26 14 0 169350723 192282734 7413168 6620104 7364974
+    7 3 1259 16 26 14 0 164923377 186124075 6076937 6699244 7468302
+
+Document 9 (initial synthetic run and all 72 ordinary visits)
+used state 3d5d9b2a4bc4b8be5ee5d7e730dcf17022afe7ea5796d91cbabf3c83552af2ea
+and logit digest 89e5d110155d6aecd96989c95942ef5ecbea1dc788d550ed10f211acb909d5aa.
+The two reservations had the following layouts. The next
+four lines record the scalar check, cached-bank product,
+independent GPU recomputation and physical upload slot.
+
+    allocation 3 9 1234 2018 2018 1489338368 1488784384 2 40 17852522496
+    allocation 1 9 1331 2018 2018 1304619008 1304173568 2 40 17805608960
+    ROWORACLE 40 64 519 1 0 0 0 0 0 3e80c018 372d 29ad9f35 36d62a54 3e4abae0 bd78855e 4df33022 3d5fdf31
+    ROWSTAGE 40 0 0 0 0 0 0 0 0 0 0 0 0 3e4abae0 bd78855e 37170649 37170649 37170649 3f834d2b 3f834d2b 3f834d2b 4df33022 3d5fdf31
+    ROWSTAGE 40 1 0 0 0 0 0 0 0 0 0 0 0 3e4abae0 bd78855e 37170649 37170649 37170649 3f834d2b 3f834d2b 3f834d2b 4df33022 3d5fdf31
+    ROWSOURCE 40 1
+
+The scalar GU step was 36d62a54. Both new paths matched the
+older replay for the Down step and first output. This does
+not validate either side of the earlier failing observation.
+The original vector, GU step, individual integer sums and
+device weight contents at the time of that failure remain
+unknown. The probes also change launch timing. The short
+segment and service consistency hold remains open. Next
+check necessary arithmetic conditions, without tuning a
+threshold to the new controls or promoting the PP route.
+
+Publication between the copy queue and compute queue is an
+open hypothesis. See the [Level Zero synchronization guide](https://oneapi-src.github.io/level-zero-spec/level-zero/1.22.20/core/PROG.html#barriers)
+and [event API](https://oneapi-src.github.io/level-zero-spec/level-zero/1.22.20/core/api/apis/event.html).
+A host signal scope alone would not demonstrate invalidation
+by the consuming queue. No event or queue change is selected.
+
+Recovered the exact rendered inputs and recipes from pushed
+Git, compared worktree, measured revisions, generated inputs,
+product sizes and digests and checked no live consumers under
+the measurement lock. Removed the six files and directory at
+/tmp/strata-row-oracle-biqbngdi (172574232 bytes). The 30
+temporary research files (8370097 bytes) for task_4fe3c168a0a4
+were retired after review and its worker tab closed. Retain
+the capacity worker, dual link subset and G25 for the next
+independent PP comparison and service diagnostics.
+
+##### Integer feasibility of the saved PP discrepancy
+
+Treat the earlier disagreement as an unresolved implementation
+failure. Test the first Gate, Up and Down output words from
+cc089cffe3 against the mapped layer 39 expert 1 column units.
+The later CPU/GPU control at 3128097b67 has the same row index,
+weight and first FP16 input as the earlier record. Its raw
+2048-column input and GU step were unavailable at the earlier
+failure. For Gate and Up use the later GU step 36d62a54 as a
+hypothesis only. For Down use the actual step saved in each run.
+
+Run projection_bounds.py once with /usr/bin/python3 -IB under
+the ordinary source and tool pins, lock, row-v1 manifest and
+complete payload digest. No GPU inference, no timing claim.
+Use the original and new observations recorded here. Check the
+profile and recompute the two most recent users of physical
+upload slot 1 from the unadapted plan, including any short
+bridges. As a specificity control, count the same tests on all
+256 experts per layer in layers 38 and 39. Keep only the eight
+match-mask totals and the two slot records. Use the exact
+signed tag decoding and sum-of-magnitudes bound for A8, then
+binary searches over all multiples of the column gcd. Both
+products and int32 conversion round separately to FP32.
+The test must admit all three later control words under their
+actual scales. Stop on missed controls, unexpected profile,
+inputs, or any exception. A missing integer excludes that scale
+pair and arithmetic for that output. A possible value identifies
+neither an actual inner product nor a particular input or fault.
+Compare against static review #108 without assuming a one-integer
+rounding interval. Retire this one-off check to Git once the
+result informs the next guarded instrument or candidate.
+
+##### PP integer intervals and the previous occupant
+
+The CPU-only check at 4d62caf0778084c5210bcda51701a792f809a744
+recovered layer 38 expert 1 and layer 39 expert 1 in slot 1
+and passed all three positive controls. An empty interval
+means the target was impossible even before constraining
+individual activations. Each nonempty interval below contains
+exactly one integer. Triples are first Gate, Up and Down.
+Rows with counts list masks 0..7 with bits 1, 2 and 4 in
+that same projection order.
+
+```text
+slab 1 38 1 bb3dbe0c301adf48a3865aee88372320e5faedbbafd073a031af526a44c0c077
+previous 0 3f06ca05 36d62a54 0x1.1b00000000000p+0 29939234 1 ()
+previous 1 401ebf89 36d62a54 0x1.2200000000000p+0 27730196 1 ()
+previous 2 400fd0f0 380f055d 0x1.81c0000000000p-3 34964116 1 ()
+counts 38 226 5 9 1 13 1 1 0
+slab 1 39 1 afcfd2fd68b9eedb259e83582322452fb85f8b53a3faf0c30572cac3c0e27b5b
+previous 0 3f06ca05 36d62a54 0x1.c740000000000p-1 28283916 1 (92776, 92776, 1)
+control 0 3e4abae0 36d62a54 (34885, 34885, 1)
+previous 1 401ebf89 36d62a54 0x1.b0c0000000000p-1 29800550 1 (459793, 459793, 1)
+control 1 bd78855e 36d62a54 (-11247, -11247, 1)
+previous 2 400fd0f0 380f055d 0x1.7700000000000p-3 31005780 1 (359904, 359904, 1)
+control 2 3f834d2b 37170649 (622344, 622344, 1)
+counts 39 232 3 5 0 15 0 0 1
+```
+
+Under the paired original Down step and output bits, the
+layer 38 slot unit cannot produce the saved Down value. In
+the 512 records only the intended layer 39 expert admitted
+the triple, conditional on reusing the later GU activation
+step. In particular this weighs against wholesale reuse of
+the previous slot. It cannot exclude wrong bytes in a part
+of the record, reuse of an expanded scratch plane, or an
+input alias. The two GU dot differences are 57891 and
+471040. Only the latter is divisible by 256 (1840 times).
+Thus changing just the signed upper plane for both would
+not explain the conditional Gate value.
+
+Next use actual captured token operands in a separate
+short PP diagnosis of this same location. Retain the scalar
+harness and projection check through that comparison. The
+following PP attention component uses no short PP placement
+or weights from the failed path. Its result cannot clear the
+model consistency hold.
+
+#### Shorten the last P.V iteration on the B570 PP path
+
+The shared-probability component 5989 reduced median causal
+service from 7.146 to 6.654 ms and sparse service from about
+14.14 to 13.19 ms per 2048-query call. The end of a width-2051
+selection still processes four 32-cell value tiles after the
+first 2048 keys. Three are empty. Their slow path includes row
+selection, scale and value loads, splitting probabilities and
+two levels of integer products. Skip those iterations after
+all threads have published scores and probabilities. Leave
+normalization, QK, barriers and the partial tile unchanged.
+Count opportunities, without claiming a memory or XMX ceiling.
+This removes 3/68 tile visits per sparse query and KV head
+and 3072/69632 over widths 1 to 2048. A width of exactly 2048
+saves none. The remaining branch and register pressure may
+offset the benefit.
+
+Use bench/sycl/row_pp/empty_compare.py at its committed SHA,
+the same pinned G25 and lock, /usr/bin/python3 -IB and 4080 s
+limit as share_compare. Independent fork implementation on
+G25. Decision support #107 and #109 was corrected in review.
+An empty product still adds positive zero after rescaling.
+At a later 128-cell boundary, rescaling a negative partial
+by zero may yield negative zero. Canonicalize the accumulator
+by adding zero once on the skipped suffix. Do not skip QK or
+change the partially occupied cell block.
+
+The four arms in order are packed variant 1, linear expansion
+101, shared probabilities 5989 and 5989 with only this skip
+(14181). Compare 2 to 3 for the decision. The first two arms
+are arithmetic and timing controls. Keep all expansion, launch
+and drain costs. Use the existing scalar and guard checks, UR
+validation and exact full-array comparisons against arm 0 for
+37 irregular rows, causal 1..2048 and all 2051 sparse rows.
+In the checked process only, repeat the new kernel as 30565
+with per-query markers from lane t=0 on both KV heads. Require
+all markers, exactly 6144 and 12288 skips on the large shapes,
+and exact outputs. Check widths 128, 129 and 2048 explicitly
+among irregular rows. Require negative output for the 128
+prefix and, on the corresponding 129 case, negative zero
+immediately after rescaling and positive zero on output.
+
+Then use independent clean A B B A processes, with opposite
+shape order, single warmups then 0132120323103021 and its
+reverse, three calls each. Include CPU time. Require at least
+10 ms and 1000 timer costs per batch, all samples finite,
+all guards intact and output identical. Stop on any unexpected
+result, lost evidence, timeout or device error. Screen each
+shape independently for improvement in three of four paired
+process medians with median ratio below one. Keep only winning
+shapes eligible for a later PP-only comparison. No adopted
+model path, quality, or decode inference. Temporary products
+live through the last identity check and are removed on exit.
+
+##### Packed PP control rejected its unused expansion
+
+d2261255cca0d39accf415d9cff84589105810b8 failed at the
+first scalar fixture with "physical lane" after 2 UR kernel
+trace entries (30007 trace bytes). No timing process ran.
+The new raw arm bypasses expansion, but page_compare.fixture
+unconditionally checks both expanded arrays in test(). It
+therefore checked the untouched poison against expanded K
+codes. The dynamic compare() portion already skips those
+checks for the packed arm. All five temporary products were
+retired by the controller.
+
+```text
+qsa_prompt_attn_esimd.dp.cpp 58891 36411f9db467733c3cee8816eda2af4d3c5e0a04ab0d7ed9c669120ca00f6766
+compare.cpp 20252 4588f929a067d7779b960b8492c2f0ef96ac74e6984166c82c043b462ed68cb0
+qsa_prompt_attn_esimd.dp.o 1240360 cf5539407f8b22db4fd0dd1147ff7239a5644af2a64f160a07c689537fda3d9e
+compare.o 144192 712eaf1cd4d487a9305be46c15d756401a5362d57dc3c9f44075eacd3cf1eda1
+pv 8100944 1573ec1bb85f8a34616751a31d6a5b41d0101cc8eb381007311278702df4c0e4
+```
+
+Repeat the complete empty_compare.py plan from a new commit.
+For scalar fixture variant 1 copy both packed inputs back
+and require byte equality. All other scalar arms keep the
+physical expansion checks. No kernel, time, parity or
+advancement criterion changes.
+
+##### Counter fixture stop after the irregular bit check
+
+133317efdbe02dfa68d7622536eb733b3dd84215 passed all
+eight scalar cases and all four irregular arms before
+exiting 1 in the counted check. UR reported 66 launch
+trace entries, 251427 trace bytes. No speed evidence.
+Each arm wrote the same 151552 FP32 values (131672
+nonzero) and matched guards. Exit text was outside the
+controller's 1200-byte stderr tail. The counted arm and
+the two remaining shapes have no passing result.
+The controller removed the five temporary products.
+
+```text
+qsa_prompt_attn_esimd.dp.cpp 58891 36411f9db467733c3cee8816eda2af4d3c5e0a04ab0d7ed9c669120ca00f6766
+compare.cpp 20551 b2ba22226055199613cd35f5c44fae52d85c1981220242d3bf5fc3ace2ac5c61
+qsa_prompt_attn_esimd.dp.o 1240360 addc88c135a70d3b165d4a6dc95d02f5bb167bb637f45caf7fc4576966821bb4
+compare.o 146096 87811ecd762993bcbfc230119706f219682d12e8e73d844ca179e5eb33dfd499
+pv 8100944 f165294597ad6b97c0bc3c11ee6a8789fdc865037d9ead442f501bcb1150ccac
+```
+
+Restart the full comparison at a new revision. Keep the
+same GPU source and signed-zero requirements. Report
+the failing condition on stdout and record raw bits for
+the first lane of both KV heads on the three special rows.
+Check zero signs via memcpy to uint32_t. Preserve output
+comparison by memcmp, expected counts, order and gates.
+
+##### Counted dispatch was normalized before launch
+
+f7f221d7ff8f330c5dd60b1d729204deb2b8535f reached
+the same stop (66 UR launch trace entries, 251402 trace bytes).
+The eight scalar cases and all four irregular arrays passed.
+The counted output also matched, but its first record failed
+"PP empty trace". All six printed records retained the NaN
+poison 7fc00000. Output words for the 128, 129 and 2048
+probes were c0c00000, 00000000 and c0c00000 on both heads.
+No timings. The temporary directory is gone.
+
+```text
+qsa_prompt_attn_esimd.dp.cpp 58891 36411f9db467733c3cee8816eda2af4d3c5e0a04ab0d7ed9c669120ca00f6766
+compare.cpp 21281 b9460a9adb58de08b3282b16162d5d85c357b7ace427b77981688dc5a115ffe7
+qsa_prompt_attn_esimd.dp.o 1240360 64de640b7709f6cc1703fef8e4e53320c06f5847862e2b6a2bc8a6e1e19b39aa
+compare.o 147136 c7902d2315593d188f22e9c150702e0b0d61825e4dd7468ed50522f7fd770220
+pv 8100944 61ba6397c5ec933bdf9a2340917fb34dd56509e3294adbeb01a4d6eba2529347
+```
+
+The exact source reproduced both generated hashes. The
+value_rows shape validation rewrites qwen4_prefill to 1.
+Testing qwen4_prefill==30565 afterwards was unreachable.
+The earlier skip flag survived, so both 14181 and the
+counter request dispatched 14181. This is a fixture
+implementation error. No counter evidence from this run.
+Preserve the counter flag as a separate local before the
+normalization and check source order. Repeat the full
+frozen comparison, including the marker audit.
+
+##### Both last-iteration screens passed on B570
+
+The independent committed rerun at 058272909da913c4f7c3373de8f6ba8a757224fe
+returned 0. No kernel fault, reset or hang was logged.
+Generated sizes and SHA-256 of the retired fixture follow.
+
+```
+qsa_prompt_attn_esimd.dp.cpp 59002 23f7413cf3206fba5636d029dbbe9bb4c68185bc18d56117a3488cdf99446f9b
+compare.cpp 21281 b9460a9adb58de08b3282b16162d5d85c357b7ace427b77981688dc5a115ffe7
+qsa_prompt_attn_esimd.dp.o 1246280 688b6763b9e70b805a7dd58fe72e56e1af37c6c92cb7415a5a0da24cf2d5c67d
+compare.o 147136 fcb81c6a0e55252e636997d3404a238f2c13f39f2939fb8e29e92392017b6b0b
+pv 8107168 7f2aae5e7551af2deb01e0a572aaefe67a871dc52a158d429d8168ebae4aaab3
+```
+
+All 151552 / 8388608 / 8388608 output words for irregular,
+causal and sparse respectively matched the packed control,
+including the counted launch and guards. Measured skips
+per query-head population were 126/74, 6144/4096 and
+12288/4096 (counts, not fractions of all tiles). For widths
+128, 129 and 2048 the final sentinel words were c0c00000,
+00000000 and c0c00000 on both heads. The 129 diagnostic saw
+80000000 at the rescale boundary on each. This confirms
+the signed zero case with the actual compiler settings.
+
+Per-shape medians across four process medians in ms/call
+include expansion. Rows 0 causal, 1 sparse. Columns are
+packed, linear, shared and skip. Ratios below give the
+individual paired skip/control, their median and wins.
+
+```
+0 13.369511 7.425803 6.644274 6.500110
+1 27.488231 13.878740 12.923528 12.775477
+
+shape control skip A B B A median wins
+0 0 3 0.487933 0.510982 0.483171 0.484455 0.486194 4
+0 1 3 0.874403 0.899031 0.873447 0.877236 0.875819 4
+0 2 3 0.979092 1.013930 0.973684 0.983669 0.981381 3
+1 0 3 0.466477 0.464046 0.464997 0.466452 0.465724 4
+1 1 3 0.917194 0.920679 0.919387 0.924830 0.920033 4
+1 2 3 0.991398 0.995537 0.986481 0.990618 0.991008 4
+```
+
+Skip versus shared won 3/4 causal (median paired reduction
+1.862%) and 4/4 sparse (0.899%). The first B process was
+0.09345 ms slower on causal. Advance this last step as a
+separate candidate in both shapes. This does not establish
+a server speedup or a bandwidth limit. Results for decode
+and production defaults remain unchanged.
+
+Process, shape, wall/process CPU in ns. First four columns
+are one call per arm in order 0123, then batches of three
+in the preregistered sequence for A and its reverse for B.
+Timer costs in ns were 6512, 3627, 3226, 4499.
+The checked process is excluded from timings.
+
+```
+1 0 16280996/14455416 8616801/7976438 8549735/7017225 7023689/7005184 39960999/39947925 22234057/22207221 19434250/19416024 19964289/19945681 22176439/22158872 19873047/19853987 40137863/40129536 19773370/19750632 19849773/19826054 19447846/19424701 22334526/22316203 39737408/39472311 19475378/19453705 39810655/39622512 19881353/19860871 22280004/22040516
+1 1 27742650/27581529 14259947/14251721 13298946/13052125 12506263/12477885 80509937/78366580 42146909/41900444 38317391/38286670 38659806/38641508 41996806/41965106 39140924/39116470 82453860/82366535 38794421/38776130 38635551/38617571 38337038/38246071 42098267/42079965 83637491/83516306 38823255/38584860 82895122/82797211 39433405/39230082 41953735/41926273
+2 1 28282086/27975507 14297397/14220540 13283015/13234208 13004700/12959681 41471193/41453294 38174761/38156758 81138978/81115211 38199648/38181943 82488061/82471361 41647466/41625108 38802884/38780458 38187755/38159581 38325985/38303219 82421404/82406200 39449513/39431704 41196926/41178687 38680954/38656717 37435127/37416073 41684094/41665774 82995587/82437868
+2 0 13897244/13913213 7814288/7806702 6717781/6709636 6514137/6505894 22374891/22351232 19852126/19803040 39695026/39571776 19545729/19527100 39972038/39862782 22345947/22328359 20264944/20242295 20885003/20862281 20791096/20768906 40847478/40805228 20210813/18878563 23094057/23070525 20042114/20016451 20548709/20528985 23022491/22989702 39900904/39883221
+3 1 28200500/27748039 14190205/14066321 14602041/14101568 12933476/12803105 42513266/42492970 39167710/39112973 82413856/82272447 38946092/38913039 83488172/83468808 41112966/41013037 38314682/38296178 38647198/38627759 38386308/38353827 81045969/81019360 39104922/39086842 41716193/41698385 38624706/38606743 38309653/38290779 41710022/41691844 82535455/82513108
+3 0 13400947/13396522 7467454/7459599 6753247/6745764 6573770/6565898 22206002/22188474 19938768/19914229 40234591/40227178 19467631/19449073 39749686/39511152 22288989/22257465 19492909/19475245 20038126/20016380 19430651/19413215 40326604/40317318 20117946/20099127 22275663/22175302 19936053/19908390 19457221/19438675 22339283/22314001 40691722/40682465
+4 0 14654910/14373951 10390973/9547234 7182957/7133145 7939824/7167458 40480011/40465088 22596987/22571826 19546288/19528224 19863155/19824330 22162850/22144735 19862064/19837515 40266950/40257506 19530178/19508105 19917979/19900574 19855862/19838115 22190612/22172708 39952356/39944358 19461598/19444105 40393688/40385395 19808051/19789986 22354371/22332187
+4 1 27805364/27815326 13769111/13754687 13695872/13685727 12553879/12545573 81909442/81900156 41216379/41198556 38297598/38274257 38642618/38520729 41614780/41590925 38638982/38566617 82319265/82292734 38307137/38283714 39134565/39105921 37864973/37831446 41094590/41061939 82406488/82385630 38330460/38307669 81257703/81239004 38687593/38668919 43017614/42995334
+```
+
+##### Search competing operand spans for the first Gate and Up columns
+
+Use only the fixed document 9, a 2048-token layer-major
+segment at TC1024 after its primer. Keep reservation 3,
+the same pinned 1M cache configuration, G25 objects, 2018
+slots, row-v1, plane 7 and BCS2. Keep the 13c8a67447 entry
+source and identical scalar checks. No performance inference.
+
+Extend only the PP observer in product_replay.inc. At the last
+group in layers 38 and 39 copy the token-major A8 bank into
+a layer-specific vector on the original in-order queue before
+reuse. Consume both on the CPU after the existing final wait.
+First require the same raw A8 control, both unit/step pairs
+and both reconstructed Gate and Up integers for the control.
+Also require that the earlier integers produce the historical
+output bits and a synthetic unique interval is located exactly.
+
+Hold both output units, the GU step and the two first-column
+locations fixed. For any one alternative, substitute a common
+half-open interval of K blocks in both products. Enumerate all
+2080 nonempty intervals of 64 blocks (32 activations each).
+Record all one-column and simultaneous matches including the
+first joint coordinates. The search families are
+
+* 0 every one of the 4096 recorded activation rows and
+  1 the whole-row subset, using the target step in both.
+* 2..6 the 512 expert records at layers 38 and 39, swapping
+  coefficients, low bytes, upper nibbles, codes alone or
+  tags alone respectively. The unit remains that of the
+  correct expert. Tag-only and code-only distinguish parts
+  of an original host-to-device upload from the expanded
+  bytes consumed in GPU scratch.
+* 7..9 the previous layer's last Down expansion at these
+  same two scratch offsets, both planes, lower only or
+  upper only. Each 32-value GU block consumes a 512-byte
+  low tile and a 256-byte high tile. The latter reinterprets
+  half of one earlier signed-byte tile as signed nibbles.
+  The earlier Down strip advances after 16 tiles. Require
+  both previous slots to have actually been written.
+* 10..11 zero the low or upper plane, respectively.
+
+A double match is a lead for all-column replay and never
+establishes a race. A negative result excludes just those
+synchronized, block-aligned intervals for the captured
+vectors. It cannot exclude different offsets in each
+projection, interleaved failures, stale fragments of a
+single block, an earlier different input or another step.
+
+Build by the previous replay_build.py procedure with a
+fresh committed source, /usr/bin/python3 -IB, controlled
+environment, lock and 3600 s build limit. Record the
+generated source and all product identities before use.
+Stop on any failed guard, unexplained output, missing
+checks, timeout, or device issue. Retain only the compact
+counts and coordinates needed for the next decision.
+Do not persist any raw bank.
+
+##### Two-process competing operand control
+
+Replay source 154bb0cf94b37f7d45779085d8a9d1a9a6947a36.
+Generated files and retained replay products in /tmp/strata-row-oracle-oc4gtogd
+with their sizes and SHA-256:
+
+```
+generate.cpp 1035335 fa3035cab8d3eab64fa530c7a20ce87c9d4d2a27080373afe43c3471ec596501
+generate.o 2423696 c916ee153c90732bfe930cf3c04d1bfd7fc713976f9810c2af24d7471cabdf0b
+late_prefill.hpp 30090 272b7c9180ed11b072a3749cb60be811a3d3b13dd00a06710f17e250be10f0ad
+strata 168179424 d481498ef8efe73ac04b742d8a09b9ee652433d82835f5c00b9ccafb8c81657e
+sweep.cpp 22460 92e42e5b96e9c535753f072020651ef7be942e37156afcd5aa40d67432efe1e1
+sweep.o 925376 f48f23dfc827b4953d016bbae5b8e2de754168cca33ac29a02c8617a23d31550
+```
+
+Use the pinned G25 build, observer/dual o_bcso90, capacity
+v_oqf1bn, row-mmap-bondn7mq and STRATA_ROW_LINK_OBJECTS=1
+as in the preceding build. Pass this directory as
+STRATA_ROW_REPLAY to /usr/bin/python3 -IB
+bench/sycl/row_pp/replay_trial.py and the controller commit.
+Use the exclusive lock, 3600 s alarm and 3780 s outer limit.
+Run two independent cached workers in order, each only the
+primer and document 9. First require the three comparator-only
+faults (Gate 0, Y 5, accumulator 39) and their unmodified
+scalar controls. Then require a clean process, unchanged
+placement, forced tokens, raw logits, complete states, all
+40 layer boundaries and identical search counts and control
+signature across both. Require the exact enumerated totals
+including the three stale-plane and two zero-plane searches.
+Any missing or inconsistent result stops this experiment.
+Do not use these checks for speed or promote short PP.
+Retire the image after review unless a concrete joint match
+requires the all-column follow-up.
+
+##### Only the previous Down scratch matched both products
+
+0fde71f3f0d26adcefbd7c326022c9e9ef3a249d returned 0 in both
+independent cases on B570. Admission 1261 MiB free for
+each worker. Primer then 2048-token segment on reservation
+3, first retained 1234 of 2018, 1489338368 lent for
+1488784384 required, BCS2, 40 layers, 17852522496 requested
+bytes. The first comparator reported exactly the three
+injected witnesses. The second had none. All scalar controls,
+both final states, forced ids, layer boundary checks and logits
+agreed. Active wall/process us 6574622/7677651 and
+6515604/7344392 are diagnostics. No kernel error in journal.
+
+```
+active 3d5d9b2a4bc4b8be5ee5d7e730dcf17022afe7ea5796d91cbabf3c83552af2ea
+scores 89e5d110155d6aecd96989c95942ef5ecbea1dc788d550ed10f211acb909d5aa
+ROWPLANEPART 1 244 245 -139963 683 -109295 383
+ROWSCAN 0 8519680 16 0 0 -1 -1 -1
+ROWSCAN 1 4096 0 0 0 -1 -1 -1
+ROWSCAN 2 1064960 1 0 0 -1 -1 -1
+ROWSCAN 3 1064960 7 0 0 -1 -1 -1
+ROWSCAN 4 1064960 0 33 0 -1 -1 -1
+ROWSCAN 5 1064960 0 1 0 -1 -1 -1
+ROWSCAN 6 1064960 1 0 0 -1 -1 -1
+ROWSCAN 7 2080 1 1 1 1 0 64
+ROWSCAN 8 2080 0 0 0 -1 -1 -1
+ROWSCAN 9 2080 0 0 0 -1 -1 -1
+ROWSCAN 10 2080 0 0 0 -1 -1 -1
+ROWSCAN 11 2080 0 0 0 -1 -1 -1
+```
+
+Both workers gave the table above. PLANEPART gives the
+GU expert ordinal, previous Down experts and low / signed
+upper dot products in Gate then Up order. SCAN gives
+family, comparisons, Gate matches, Up matches, joint,
+first source and half-open K block range. Family 1 is
+a subset of family 0. Only family 7 had a joint hit. This
+uses both physical scratch planes from Down slots 2 and 3
+(experts 244 and 245 of layer 38) across all 64 blocks.
+The current GU unit and A8 step give exactly 3f06ca05 and
+401ebf89. This is strong evidence to test the expansion
+and consumption of that scratch, separate from the
+original H2D hypothesis. It does not prove a particular
+queue, cache or hardware cause. Keep the correctness hold.
+
+The old image cannot reveal the other columns. No raw
+activations retained. Retirement of /tmp/strata-row-oracle-oc4gtogd
+first stopped before deletion on a process exiting during
+the /proc ownership check. A fresh locked check accounted
+for disappearing processes, verified the original inputs
+and all six sizes and hashes (172616381 B), found no live
+users and retired that directory. Keep the validated
+capacity executable and its dual object prerequisites.
+
+##### Reconstruct the downstream evidence with stale byte planes
+
+Use the same pinned controls, source of the observer and
+build procedure as 154bb0cf94, extending only the PP
+host analysis after completion. At the observed expert
+and activation, materialize the prior two Down images and
+the current GU images as physical byte arrays. Independently
+read every column as Gate or Up (low u8, upper s4) and
+require bit equality on all 1024 clean values to the
+unexpanded scalar dot. Require both stale integer matches
+in the first column. Keep the actual GU scales. Use clean
+and stale contributions in the first 0..32 strips of 16
+columns in each projection independently (1089 pairs).
+Run each through the actual scalar SwiGLU, signs, FWHT,
+A8 rounding, step conversion and current Down dot. Check
+both endpoints against the clean control. Compare the two
+previously unused observations, step 380f055d and Y[0]
+400fd0f0, separately and jointly. Print the four corners
+and all individual step or Y matches with full Y fingerprints.
+A joint explanation needs both GU prefixes nonempty as well
+as both exact downstream bits. It can explain the existing
+record, not establish that any unobserved column matched.
+It cannot establish the cause or frequency of a stale read.
+No GPU behavior change or timing claim. Same independent
+negative and positive trials and stop conditions as before.
+
+##### Full-strip comparison inputs
+
+Built dfa9338f43b0ab716a32eed456b3d4a3af7204f9 under the same G25
+environment and lock. Retain /tmp/strata-row-oracle-f3tk16ld
+through this comparison only. Sizes and SHA-256 are:
+
+```
+generate.cpp 1035335 fa3035cab8d3eab64fa530c7a20ce87c9d4d2a27080373afe43c3471ec596501
+generate.o 2423696 3cf13f043029ddf693a91e96b6ecb46a32ebb3f7383592b9991f80341cd0bf3a
+late_prefill.hpp 34971 c7af116520ec069621049c87f359cff6fd098197739ed921adfbccd2c8191d8d
+strata 168192064 a9e8d465f6ce5243a15cc6cf83e44244fd83072f28bd5c0e1267f750793bb6a5
+sweep.cpp 22460 92e42e5b96e9c535753f072020651ef7be942e37156afcd5aa40d67432efe1e1
+sweep.o 943560 e4b94b40fff19cc57601331ba828b7e9d3e11fa15b74e66a2f567894ca311470
+```
+
+Use the procedure at 0fde71f3f0 with this STRATA_ROW_REPLAY
+directory and this controller commit. The historical
+observations, slots, clean projection signatures and full
+placement stay fixed. Require complete prior search coverage
+and the single original 7/0..64 match, both IMAGE controls,
+all four CHAIN corners, full census and matching results
+in the two workers. Report zero, one or multiple downstream
+matches as obtained. Only a single joint match may advance
+to deterministic synthetic reproduction. Stop and record
+any failure. No timing or model adoption inference. Retire
+this private diagnostic image after source and product checks.
+
+##### Only the two full substitutions reproduce the downstream words
+
+Controller a49e5d35acf56e3a6b9278715c8900684584a155 exited 0.
+Two workers admitted with 1261 MiB free. As in 0fde71f3f0
+the negative comparator signalled precisely the three planted
+changes, then a clean worker found none. Both had the same
+first-column search, placement, allocation, states and logit
+hashes as above. Diagnostic wall/process us 6705318/7549577
+and 7440391/8636968. No kernel reset or hang logged.
+Each worker produced the following identical results:
+
+```
+ROWIMAGE 0 512 3e4abae0 3f06ca05 4df33022 637db368
+ROWIMAGE 1 512 bd78855e 401ebf89 3d5fdf31 f4068882
+ROWCHAIN 0 0 37170649 3f834d2b b7bb46e4
+ROWCHAIN 0 32 380119a0 c0280a0f 44081aea
+ROWCHAIN 32 0 379a83b9 bdf5b8be 44a0b5d5
+ROWCHAIN 32 32 380f055d 400fd0f0 d25b3736
+ROWPREFIXES 1089 1 1 1
+```
+
+IMAGE is role, number of changed columns, first two words
+(clean and reconstructed), then whole-projection fingerprints.
+CHAIN is Gate and Up strip counts, step, Y[0] and whole-Y
+fingerprint. PREFIXES gives cases, step matches, Y matches
+and simultaneous matches with both GU replacements nonempty.
+In these two reruns, all 1024 new clean GU computations
+equalled their scalar controls. Only the 32/32 case also
+fit the original two downstream words. The search thus
+provides a concrete explanation for a large finite change
+beyond floating-point reassociation.
+
+Static decision support scratch-112 (ca74f06f5a1d5c67c81d7fabb0ed7572c8a5a05273fbb64fdf440714d4e5c07f)
+reviewed the addressing. Its row_int/sweep.cpp 7087f906
+is not the loaded Sweep. Main checked the actual dual
+base 1333c50c and generated 92e42e5b against their full
+pinned hashes. The former adds the separate transfer list
+and the latter inserts replay around the accumulation.
+The actual route calls grouped_bytes<2,2,1> on the same
+scratch. The independent packed CPU and GPU comparisons
+do not write this scratch. The matching words are dependent
+and the model was fit to an earlier witness. No statistical
+confidence or claim that every byte was stale follows.
+Neither missing writes nor an unobserved device ordering
+or visibility problem has been eliminated.
+
+The two-process consumer ended. Original build and controller
+inputs, six files and 172652086 B were checked again against
+Git, recipes and the live-process table under the exclusive
+lock. Retired /tmp/strata-row-oracle-f3tk16ld for the GPU follow-up.
+
+##### Device falsifier for the scratch-slot explanation
+
+Capture the entire preceding two 2 MiB Down slots on the
+in-order compute queue before the first Gate/Up group at
+layer 39. Check all 4194304 bytes against the physical
+layout used in reconstruction. Do not change inference
+products, staged weights, verifier or placement. After
+normal processing of the final layer finishes, reuse the
+observer's panels and output. Keep the first group's
+original geometry, input bank, signs, layout and actual
+device records. At the boundary between expansion and
+DPAS insert only the requested slot copies into a private
+instantiation generated from byte_product at the pinned
+source SHA. The consumer and Down are unchanged.
+
+Compare in order fresh, Gate slot only, Up slot only,
+both and fresh again. Restore all four planes by normal
+expansion for every control, after poisoning scratch,
+panels and output. Only the lower 1 MiB and upper 512 KiB
+of each GU slot are read. Require those bytes to match
+the intended fixture after consumption, all 1024 observed
+GU values to match the scalar calculation, the Down A8
+values, sums and step to agree and all 2048 Y values to
+match the independent dot. For the two fresh controls
+also require every Y bit of the normal GPU path. Require
+exactly the four historical output words for the joint
+substitution alone. These edits are confined to the PP
+diagnostic translation unit. The extra readback can mask
+races. A successful intervention establishes sufficiency
+in this replay only. It does not observe the original
+event, qualify timing or establish why it happened.
+
+Use the preceding 3600 s committed replay_build.py
+procedure, environment and object set, including
+STRATA_ROW_LINK_OBJECTS=1. Keep the validated worker
+unchanged. Stop on any failed integrity or comparison
+check, device error or timeout.
+
+##### Actual-byte GPU replay inputs
+
+Built 82f6552b2b87ee30d6f68fdf3715eae4339338ea under the same G25
+environment and lock. Retain /tmp/strata-row-oracle-c3pl70f9
+through this comparison only. Sizes and SHA-256 are:
+
+```
+generate.cpp 1035335 fa3035cab8d3eab64fa530c7a20ce87c9d4d2a27080373afe43c3471ec596501
+generate.o 2423696 e849d8a491f14a6dcf118617c62b3db6d76592388757c77ad55273d58abf308a
+late_prefill.hpp 40462 24f6918596c5329c028b64bdf5ad1ab4b86e4b92894f7d780e31703b379a0336
+strata 168268400 12a2149aaead14e2bb5c60d8cf9b4a63aa5b25b83043f97662df75c0ded0eedb
+sweep.cpp 29097 7af9f3bb06e59e14d6bb5f7260a745f2f82db46263ff018fde25100aee674a45
+sweep.o 1000392 821782b0f5d6b00786b32c9b0963f5bed1ae6a020da323a1206a86c66a013edc
+```
+
+Use the procedure at a49e5d35ac with this STRATA_ROW_REPLAY
+directory and this controller commit. The historical
+observations, slots, clean projection signatures and full
+placement stay fixed. Require all earlier CPU and GPU
+checks again. In both independent workers require the two
+previous slots (4194304 B), the same geometry for expert
+1 and ordered mask 0,1,2,3,0. The four unique GU, step,
+Y and fingerprint tuples must match the recorded CPU
+results above. Normal prompt results must remain unchanged.
+An unexplained difference, incomplete coverage, missing
+identity, hang or device issue stops the experiment.
+This is a sufficiency test only. Retire the image when
+the controlled replay is recorded.
+
+##### A deliberate copy of the prior Down slots reproduces the witness on B570
+
+The original row appeared once without injection. Here
+a9658e5272e4cb8037e9b5a31261199700bdb31e returned 0 for a
+controlled replay after normal processing. Two separate
+workers each had 1261 MiB free at admission. The unchanged
+2048-token segment read 17852522496 B of logical expert
+uploads each time. Only the first worker reported the three
+expected comparator sentinels. The normal state, logits,
+allocation and scalar checks were unchanged in both runs.
+Wall/process us 6579789/7366002 and 6547335/7426692 include
+diagnostics. No kernel reset, device loss or hang logged.
+
+```
+ROWPRIOR 16 1480 220 22 194 74 4194304
+ROWDEVICE 0 3e4abae0 bd78855e 37170649 3f834d2b b7bb46e4
+ROWDEVICE 1 3f06ca05 bd78855e 379a83b9 bdf5b8be 44a0b5d5
+ROWDEVICE 2 3e4abae0 401ebf89 380119a0 c0280a0f 44081aea
+ROWDEVICE 3 3f06ca05 401ebf89 380f055d 400fd0f0 d25b3736
+ROWDEVICE 0 3e4abae0 bd78855e 37170649 3f834d2b b7bb46e4
+```
+
+Both workers produced the same table. For the first group
+(16 experts, 1480 rows, 220 panels), compact row 64 is row
+74 after padding in expert ordinal 1 (unpadded range
+[22,194)). The actual previous two Down slots matched the
+host reconstruction in all 4194304 bytes. The device rows
+give the mask, Gate[0], Up[0], Down step, Y[0] and whole-Y
+fingerprint. All ten postflight probes matched the CPU in
+all 512 Gate, 512 Up, 512 Down input, 16 sum and 2048
+output values and the step. Both fresh controls matched the
+live product. Only inserting both prior slots after expansion
+reproduced the four historical FP32 words exactly.
+
+This intervention demonstrates sufficiency. It is strong
+evidence against treating the old event as benign rounding.
+It does not establish whether an expansion was missed, a
+read was early, cached bytes were stale, or another cause
+gave equivalent operands. We have no capture of the failed
+consumer's input lines. The uninstrumented path, the 1M
+long route and other slot types remain separate questions.
+No short route promotion and no exoneration of an earlier
+implementation from the absence of final-state drift.
+
+The separate oracle image /tmp/strata-row-oracle-c3pl70f9
+was deleted after the last two-process check. All six
+files (172797382 bytes) were compared with original source,
+rendered inputs, recipe, sizes and hashes under lock with no
+active users. Keep the versioned reconstruction and device
+intervention recoverable at 82f6552b2b and a9658e5272.
+Remove the finished interval, injection, reconstruction and
+inverse-rounding experiments from the active tree. Preserve
+the b32a6091ca scalar comparator and the matching label and
+segment generator for the next short PP packed-vs-expanded
+test. The next clean speed control uses no comparator.
+
+##### Review and separation decision
+
+Orca decision support q4-pp-plane-lifetime-20261229 used
+the exact dual base and the pinned diagnostic sources.
+It found no application-level scratch overlap that bypasses
+the in-order queue. Capacity yields lower bounds on group
+counts, so the proposed upper traffic and launch totals
+are not valid. No measured intervention cost follows.
+The dedicated non-agy tab was closed and its absence
+checked. Retain the compact reviewed digest and manifest
+hash in the research index. No proposed source imported.
+
+The reviewed direct-113 alternative works on the original
+row-v1 layout. For later layers 1939456 B is 1.8496 MiB,
+not 1.82. Removing the extra scratch could reduce logical
+traffic for sparse short groups, but scales and corrections
+then recur in every K step. The existing direct oracle
+does not test all reuse factors. Compare Gate/Up and Down
+separately then together, keep the 64 MiB reservation
+fixed initially, and change allocation separately. No
+change here to decode, automatic settings or the active
+server. In parallel the clean QSA gains on the long PP
+component are eligible for the matched model comparison
+with explicit control of the final empty-tile step.
