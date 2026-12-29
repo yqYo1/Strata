@@ -66832,3 +66832,88 @@ eligibility on a difference. Host data alone cannot prove
 device staging, indexer values or the origin of an earlier
 FFN difference. These runs include substantial observer work
 and are never speed samples.
+
+##### Two-window observations in eight fresh Japanese requests
+
+Source 5b8765ef8d342d79b1b465321eb8e34a9d94152a and the same
+bf5b23bb3d worker. All eight exited normally and the controller
+returned 0. All read 32769 with no reuse, computed 32765
+layer-major tokens, generated 2246 and accepted 1224 of
+2002. Identical thought and answer digests
+faef15ed79d364a0 and c3843f634e4f6366.
+All seven paired comparisons matched on all six series and
+the existing client, route and layer checks. The previous
+normal boundary also matches.
+
+    boundary 1023 40960 38494 d1b806cb180e69b7 fc531ac3846b761f e052c3a56404fb87
+    PP GDN 8633 8805 2c15 e96e 7cfd 06af 5955 0ed3 8519 f41c c655 0f12 d896 245b 20fc e84f 4172 9241 2968 b136 6ee9 9923 1323 106a d8d5 0f15 947c 61ae 2bfb 8b80
+    series ids 10240 f32682ee09cd35c0
+    series weights 10240 da34a8b5143c35ec
+    series k 2560 501661959852898d
+    series ks 2560 ef82800610293b59
+    series v 2560 30840d84c9d30cc1
+    series vs 2560 80d55fb149e2ddff
+
+Observed only. Time in ms, native process CPU in microseconds,
+involuntary switches by phase and request engine and estimated
+other busy ticks at 100 Hz. This instrumented series includes
+per-layer verification and host pressure. No speed claim.
+
+    id pp tg TTFT client ppCPU tgCPU ppInv tgInv engine other
+    0 33470.1 79205.2 33607.8 112729.6 32752242 414530808 476988 200818 44732 38573
+    1 33735.2 85973.0 33875.8 119759.7 33093071 409958498 488969 90777 44310 42974
+    2 40394.9 85795.1 40544.5 126241.6 40577848 395929186 474703 95275 43655 43540
+    3 36041.8 80168.8 36211.3 116264.5 34906634 392190676 479588 143991 42714 44413
+    4 38146.6 79934.5 38299.9 118146.2 37925149 413357898 471323 69713 45132 38765
+    5 34257.5 82436.1 34405.9 116751.7 33435821 390345111 482569 100418 42380 43558
+    6 38867.8 74117.7 39008.8 113040.4 38825367 416021749 472570 55851 45489 33569
+    7 40056.8 73740.1 40273.0 113915.3 40334182 416020541 485485 50186 45639 32360
+
+The earlier divergence did not recur. This cannot clear it
+or distinguish a scratch failure from other intermittent
+causes. The routing samples precede each layer's expert
+product. Valid host KV does not certify the GPU staging or
+indexer. Hold adoption pending separate checks.
+
+##### Cold and cached HTTP comparison of individual PP attention steps
+
+Keep /tmp/strata-row-shift-hh_ajx1u from bf5b23bb3d71e96811262d54a8187c93a4738d53
+only for this comparison. Use shift_time.py and the service
+environment from host_probe.py with 25200/25600 s deadlines.
+Pin and verify the same seven products before launch. No host
+trace or TG mirror. Use the original Unbound row-v1, unchanged
+1M capacity, 2018 slots, GDN 2, QSA 5, NVFP4, W=16384,
+T_c=2048, BCS 2, DFlash2, automatic draft window and expert
+exchange, zero PCIe fraction, the same thinking and answer
+budgets 262144/131072 and cache 2 for all runs. These PP
+choices are internal experiments. There is no task-specific
+serving option. Keep both weight placement and TG unchanged.
+
+First check the summary HTTP final chunk of 2045 at mode 5
+with poisoning, all six variants and the actual page pattern.
+Exclude the two audit responses from all timing. Only after
+success, start each sample in a fresh process, read 32769
+tokens cold and repeat in the same server, reusing 32765.
+The blocks and orders are summary 012345, Japanese 452301,
+Japanese 103254 and summary 543210. Require all 24 workers
+and 48 timed turns with matching output blocks, cache,
+draft and engine counters, user-visible responses, all 160
+PP dispatches, placement and completion checks. Record
+process CPU time, host pressure, TTFT, PP and TG separately.
+Keep first-use and warm measurements apart. Stop on a
+mismatch, service error, invalid identity, resource or time
+limit. Preserve partial diagnostics, never select from them.
+
+0 is packed, 1 linear K/V, 2 the transposed layout from
+14181. Compare 1 vs 0 and 2 vs 1. Starting from 2, isolate
+the vector predicate (3) and shifted value loads (4) against
+2 separately, then both (5) against 2, 3 and 4. Compare
+the resulting paths to 1 and 0 as well. A cold PP performance
+candidate must lower mean PP time and mean TTFT in each task
+and win at least three of four paired PP times. Report
+decreases too. Verify warm PP and both cold and warm TG for
+regressions before any adoption. A suspected phase loss needs
+a separate comparison with completely fixed handoff. These
+are diagnostic task pairs, not a three-workload qualification.
+Intermittent numerical and full-context holds survive a
+successful run. No per-task configuration or shipping change.
