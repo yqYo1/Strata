@@ -57,9 +57,9 @@ static int run(const char *name, int count) {
     std::array<std::vector<U32>, 3> host;
     std::array<std::unique_ptr<Array<U32>>, 3> device;
     for (int r = 0; r < 3; r++) {
-        int bits = 8 - 2 * r;
+        int bits = (r == 0 ? 8 : 6);
         host[r].resize(tiles * words(bits));
-        read_exact(std::to_string(bits).c_str(), host[r]);
+        read_exact(r==2 ? "cov6" : std::to_string(bits).c_str(), host[r]);
         device[r] = std::make_unique<Array<U32>>(q, host[r].size());
         device[r]->upload(host[r]);
     }
@@ -81,7 +81,7 @@ static int run(const char *name, int count) {
         b60_mtp_q8_multi_soa_probe(device[0]->data, block.data, p, K, N, 8, &q);
         project<8, 8>(q, device[0]->data, block.data, p + cells, N);
         project<6, 8>(q, device[1]->data, block.data, p + 2 * cells, N);
-        project<4, 8>(q, device[2]->data, block.data, p + 3 * cells, N);
+        project<6, 8>(q, device[2]->data, block.data, p + 3 * cells, N);
         q.memcpy(qa.data(), block.data, block.size * sizeof(U32));
         q.memcpy(actual.data(), output.data, output.size * sizeof(float));
         q.wait_and_throw();
@@ -107,11 +107,11 @@ static int run(const char *name, int count) {
             }
             for (int r = 0; r < 3; r++) {
                 for (U32 n : {0u, 15u, 16u, U32(N - 1), noise(row + m) % N}) {
-                    float expected = cell(host[r].data(), 8 - 2 * r, qa.data(), n, m);
+                    float expected = cell(host[r].data(), (r == 0 ? 8 : 6), qa.data(), n, m);
                     float got = ref[(1 + r) * cells + m * N + n];
                     if (std::bit_cast<U32>(expected) != std::bit_cast<U32>(got)) {
                         std::fprintf(stderr, "different cell %s row %d col %u bits %d want %a got %a\n",
-                                     name, row + m, n, 8 - 2 * r, expected, got);
+                                     name, row + m, n, (r == 0 ? 8 : 6), expected, got);
                         throw std::runtime_error("signed projection");
                     }
                     ++checks;

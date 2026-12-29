@@ -63374,3 +63374,60 @@ process shape wall_ns/cpu_ns
 4 0 14705379/13698249 7741356/7710840 8075295/7620861 7918429/7737413 22875072/22848336 23375534/23340805 22050298/22022443 22688981/21565817 22963879/22906316 22725560/22696823 22564456/22535728 22457896/22435770 21984936/21966880 22768400/22747088 22650679/22620588 22121233/22090473 22006015/21987398 22292504/22266673 21889606/21867272 22280412/22262878
 4 1 14776943/14769335 15465860/15450634 14457602/14448180 14830865/14822375 44143338/44108068 45947044/45882254 44478118/44455622 42999314/42851455 45914723/45720702 43194080/43163171 44483948/44439289 44705536/44687919 43441536/43422987 44397456/44370550 45984985/45930003 44228147/44203767 44653318/44635128 44078565/44060407 43416459/43395216 46131081/45718647
 ```
+
+#### Output projection conditioning on independent hidden rows
+
+The T=7 signed projection screen saved a paired median
+0.381..0.402 ms per call at six bits. The smaller projection
+also saves 127139840 bytes if shared by the target and
+drafter. GGUF with six-bit block least squares missed the
+previous multilingual high-margin guard. Address this specific
+failure without adding metadata, branches, a new decoder or
+PP work. This is the planned input covariance study, not
+another serving rate. It uses independently authored math,
+the owned signed kernel and the matched G25 Q8 comparator.
+
+On just the original four calibration prefixes of 64 tokens,
+collect the BF16 teacher's unquantized last mixer output in
+FP32 after all 40 layers. Keep the same evaluation labels and
+states independent from this fitting set. For each of 64
+32-dimensional blocks compute uncentered second moments in
+FP64, normalize trace to 32 and mix 75% with 25% identity.
+This approximates logit error by blocks while limiting
+overfit to directions represented by the 256 rows. Start at
+the exact same SSE codes and scale. Minimize e'He for
+e = w - dq using one reverse and one forward coordinate
+sweep, refitting signed normal binary16 d on its exact grid
+after each sweep. Retain ties, keep all codes in [-32,31],
+check all 15892480 objectives for non-increase (relative
+1e-11 plus 1e-20) and require lower total. This changes the
+offline solver only. No evaluation-document feedback.
+
+Compare the exact same three trunks using native Q8, SSE6
+and fitted cov6 instead of the already rejected 4-bit arm.
+Use the same 73489a2f14 projection harness, new head_cov.py,
+matching callers, manifests and G25 environment. Run
+`STRATA_HEAD_SCOPE=<scope> /usr/bin/python3 -IB bench/sycl/row_tg/head_screen.py HEAD_SHA`
+with the existing lock, check (2700 s), ja then multi
+(28800 s each), no intervening fitting changes. Check
+halfway rounding, exhaustive independent integer searches
+and adjacent scales on a 64-block reference, synthetic
+eight-row full signed launches on distinguishable inputs,
+packed permutations, guards, all Q8 logits versus production
+and scalar projections. Stop the attempt on errors or a
+driver fault. Delete private payloads and generated binaries
+at completion. Keep original source, hashes and useful scores.
+
+Reapply the previous full-vocabulary gates to both sets.
+Keep both GGUF controls (native A8 and FP32 linear), the
+domain checks against the corresponding native Q8 trunk,
+the high-margin loss count versus corrections at a teacher
+gap above 0.5 nat, six metrics and paired document intervals.
+Report cov6 versus SSE6 separately. To advance require all
+prior conditions, no net high-margin losses on either set
+and lower pooled KL than SSE6 on at least one with no
+increase on the other. Each trunk stands alone. The same
+24 + 48 documents remain development sets. No adoption
+without independent text, T=1 and native generator, drafter,
+full-service and context checks. No temporary weight format
+will be used to time an ineligible model.

@@ -1,5 +1,6 @@
 """Real Unbound output weights for the independent signed DPAS head screen."""
 
+from contextlib import nullcontext
 from hashlib import sha256
 from pathlib import Path
 import os
@@ -11,6 +12,7 @@ N, K = 248320, 2048
 B = K // 32
 TRUNKS = ("gguf", "ordered", "mid_both")
 WIDTHS = (8, 6, 4)
+PROJECTIONS = (8, 6, "cov6")
 
 
 def fit(flat, bits):
@@ -93,6 +95,9 @@ def pack(q, d, bits):
 
 
 def reference():
+    import head_cov
+
+    head_cov.selfcheck(fit)
     x = np.zeros((16 * B, 32), np.float32)
     x[:] = (np.arange(32, dtype=np.float32) - 16) * 2**-10
     x[0] = 0
@@ -123,7 +128,9 @@ def reference():
         print("head unit checks", bits, flush=True)
 
 
-def prepare(path, weights, head, hidden, labels, arms):
+def prepare(path, weights, head, hidden, labels, arms, calibration):
+    import head_cov
+
     check(
         arms == ("teacher", *TRUNKS)
         and labels.shape in ((24, 111), (48, 111))
@@ -137,9 +144,14 @@ def prepare(path, weights, head, hidden, labels, arms):
         check(tuple(arr.shape) == (*labels.shape, K) and torch.isfinite(arr).all(), "head hidden")
         arr.contiguous().numpy().astype("<f4", copy=False).tofile(path / name)
     labels.cpu().numpy().astype("<i8").tofile(path / "labels")
-    for width in WIDTHS:
+    h = head_cov.gram(calibration)
+    costs = np.zeros(2, np.float64)
+    cov_sse = 0.0
+    chunks = 0
+    for width in (8, 6):
         sse = 0.0
-        with (path / str(width)).open("xb") as stream:
+        second = (path / "cov6").open("xb") if width == 6 else nullcontext()
+        with (path / str(width)).open("xb") as stream, second as fitted:
             for start in range(0, N, 2048):
                 sl = slice(start, start + 2048)
                 w = head[sl].numpy().reshape(-1, 32)
@@ -156,15 +168,36 @@ def prepare(path, weights, head, hidden, labels, arms):
                     )
                 else:
                     q, d = fit(w, width)
+                    qc, dc, loss = head_cov.refit(w, q, d, h)
+                    costs += loss
+                    chunks += len(dc)
+                    diff = w.astype(np.float64) - dc.astype(np.float64)[:, None] * qc
+                    cov_sse += np.einsum("ij,ij", diff, diff)
+                    pack(qc, dc, 6).tofile(fitted)
                 delta = w.astype(np.float64) - d.astype(np.float64)[:, None] * q
                 sse += np.einsum("ij,ij", delta, delta)
                 pack(q, d, width).tofile(stream)
         target = path / str(width)
         check(target.stat().st_size == N * B * (4 * width + 2), "projection extent")
         print("real head", width, target.stat().st_size, "MSE", sse / (N * K), flush=True)
+    check(
+        chunks == N * B and costs[1] < costs[0] and (path / "cov6").stat().st_size == N * B * 26,
+        "cov6 coverage",
+    )
+    print(
+        "real head cov6",
+        N * B * 26,
+        "MSE",
+        cov_sse / (N * K),
+        "costs",
+        *costs,
+        "blocks",
+        chunks,
+        flush=True,
+    )
 
 
-def begin(weights, head, hidden, labels, arms):
+def begin(weights, head, hidden, labels, arms, calibration):
     folder = Path(os.environ["STRATA_HEAD_DATA"]).resolve(strict=True)
     check(
         folder.parent == Path("/tmp")
@@ -173,7 +206,7 @@ def begin(weights, head, hidden, labels, arms):
         and not folder.stat().st_mode & 0o077,
         "private head folder",
     )
-    prepare(folder, weights, head, hidden, labels, arms)
+    prepare(folder, weights, head, hidden, labels, arms, calibration)
     return np.memmap(folder / "teacher", mode="w+", dtype="<f4", shape=(*labels.shape, N))
 
 
@@ -199,7 +232,8 @@ def synthetic():
         and not any(folder.iterdir()),
         "private synthetic folder",
     )
-    for b in WIDTHS:
+    for name in PROJECTIONS:
+        b = 6 if name == "cov6" else name
         # Cycle all signed codes in every word lane, with both unit signs.
         edge = 1 << (b - 1)
         i = np.arange(16 * B * 32).reshape(16 * B, 32)
@@ -207,8 +241,11 @@ def synthetic():
         d = (np.where(i[:, 0] % 96 == 32, -1.0, 1.0) * (1 + np.arange(16 * B) % 53) / 2048).astype(
             np.float16
         )
+        if name == "cov6":
+            q = q[:, ::-1].copy()
+            d = -d
         z = pack(q, d, b).tobytes()
-        with (folder / str(b)).open("xb") as stream:
+        with (folder / str(name)).open("xb") as stream:
             for _ in range(N // 16 // 10):
                 stream.write(z * 10)
     f = np.arange(8 * K).reshape(8, K)

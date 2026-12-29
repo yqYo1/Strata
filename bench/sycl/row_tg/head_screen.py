@@ -108,7 +108,9 @@ def measure(scope, work, folder):
         return result
 
     log = quality("verify_full.py", limit=540 if test else 14400)
+    check(log.count("head refit checked ") == 1, "independent covariance reference")
     if not test:
+        check(log.count("real head cov6 ") == 1 and log.count("blocks 15892480") == 1, "real refit")
         check(
             log.strip().endswith("quality complete")
             and len(re.findall(r"^layer [0-9]+ top8 overlap ", log, re.M)) == 40
@@ -116,7 +118,8 @@ def measure(scope, work, folder):
             "all layers",
         )
     names = ("synthetic",) if test else TRUNKS
-    required = {str(b): 248320 * 64 * (4 * b + 2) for b in (8, 6, 4)}
+    required = {str(b): 248320 * 64 * (4 * b + 2) for b in (8, 6)}
+    required["cov6"] = required["6"]
     required.update({n: count * 2048 * 4 for n in names})
     expected = re.findall(r"^data (\S+) (\d+) ([0-9a-f]{64})$", log, re.M)
     if not test:

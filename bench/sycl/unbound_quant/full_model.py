@@ -214,7 +214,7 @@ def decoder(weights, cfg, idx, states, kwargs, cal_state, cal_kwargs, arms=ARMS,
     return result, routes, cal_state
 
 
-def finish(weights, cfg, states, labels, arms=ARMS, *, headed=False):
+def finish(weights, cfg, states, labels, arms=ARMS, *, headed=False, calibration=None):
     prefix = LANG+"hyper_connection_mixer."
     with torch.device("meta"):
         mixer = hf.Qwen4MoeTextGatedResidual(cfg, use_combine=False)
@@ -237,7 +237,11 @@ def finish(weights, cfg, states, labels, arms=ARMS, *, headed=False):
     check(len(head) == 248320 and weights.used == weights.tensors.keys(), weights.tensors.keys()-weights.used)
     if headed:
         import head_fit
-        buffer = head_fit.begin(weights, head, hidden, labels, arms)
+        check(calibration is not None and calibration.shape[:2]==(4,64),"independent head calibration")
+        mixer.load_state_dict(bf, assign=True)
+        observed=mixer(calibration)
+        check(observed.shape==(4,64,2048) and torch.isfinite(observed).all(),"calibration post-mixer")
+        buffer = head_fit.begin(weights, head, hidden, labels, arms, observed.numpy())
     scores = {a: [] for a in arms}
     for seq in range(len(labels)):
         items = {a: [] for a in arms}
@@ -394,4 +398,4 @@ def evaluate(prefix=False, promoted=False, row=False, capture=None, export=None,
         overlap = [float((routes[0][..., None] == r[..., None, :]).any(-1).float().mean()) for r in routes[1:]]
         print("layer", idx, "top8 overlap", *overlap, flush=True)
     if not prefix and capture is None:
-        finish(w, cfg, states, labels, arms, headed=headed)
+        finish(w, cfg, states, labels, arms, headed=headed, calibration=cal_state if headed else None)

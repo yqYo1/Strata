@@ -15,7 +15,7 @@ def run():
     guard()
     import numpy as np
     import torch
-    from head_fit import TRUNKS, WIDTHS, N, K, B
+    from head_fit import TRUNKS, PROJECTIONS, N, K, B
     from full_weights import check
     from distributions import measures, summarize, gates
     from lut_refit import bootstrap_stats
@@ -54,13 +54,13 @@ def run():
         if choice == "aggregate":
             compact = np.load(path / (a + ".npy"), allow_pickle=False)
             check(compact.shape == (3, n, 111, 5) and compact.dtype == np.float64, "measurement extent")
-            for b, s in zip(WIDTHS, compact, strict=True):
+            for b, s in zip(PROJECTIONS, compact, strict=True):
                 data[f"{a}_{b}"] = torch.from_numpy(s)
             continue
         if choice != a:
             continue
         y = readonly("out", (count // 8, 3, 8, N))
-        sums = {b: [] for b in WIDTHS}
+        sums = {b: [] for b in PROJECTIONS}
         sharp = []
         for i in range(count // 8):
             ref = torch.from_numpy(teacher[i].copy())
@@ -74,14 +74,14 @@ def run():
                     ),
                     ("teacher row alignment", i),
                 )
-            for j, b in enumerate(WIDTHS):
+            for j, b in enumerate(PROJECTIONS):
                 pred = torch.from_numpy(y[i, j].copy())
                 sums[b].append(measures(ref, pred, labels[i]))
         del y
-        for b in WIDTHS:
+        for b in PROJECTIONS:
             name = f"{a}_{b}"
             data[name] = torch.stack(sums[b]).reshape(n, 111, 5)
-            total = trunk_bytes[a] - N * B * 34 + N * B * (4 * b + 2)
+            total = trunk_bytes[a] - N * B * 34 + N * B * (4 * (6 if b == "cov6" else b) + 2)
             print("payload", name, N * K, total, 8 * total / 35037607040, flush=True)
         valid = torch.cat(sharp).reshape(n, 111)
         old = data[a + "_8"][:, :, 2].bool()
@@ -90,7 +90,7 @@ def run():
         ]:
             focus = valid[block]
             diff = {}
-            for w in (6, 4):
+            for w in (6, "cov6"):
                 new = data[f"{a}_{w}"][:, :, 2].bool()[block]
                 diff[w] = [
                     int(((old[block] & ~new) & focus).sum()),
@@ -106,14 +106,16 @@ def run():
                 flush=True,
             )
         with (path / (choice + ".npy")).open("xb") as stream:
-            np.save(stream, torch.stack([data[f"{a}_{b}"] for b in WIDTHS]).numpy(), allow_pickle=False)
+            np.save(
+                stream, torch.stack([data[f"{a}_{b}"] for b in PROJECTIONS]).numpy(), allow_pickle=False
+            )
         guard()
         print("scored trunk", choice, count, flush=True)
         return
     check(choice == "aggregate" and len(data) == 13, "quality arms")
     for i in range(n):
         print("real document", i, json.dumps({a: summarize(v[i]) for a, v in data.items()}), flush=True)
-    arms = [f"{a}_{b}" for a in TRUNKS for b in WIDTHS]
+    arms = [f"{a}_{b}" for a in TRUNKS for b in PROJECTIONS]
     for name, block in [("all", slice(None))] + [
         (d, slice(i * size, (i + 1) * size)) for i, d in enumerate(domains)
     ]:
@@ -131,9 +133,11 @@ def run():
     draws = (draws + size * np.arange(3)[None, :, None]).reshape(len(draws), n)
     summaries = {a: bootstrap_stats(v.numpy(), draws) for a, v in data.items() if a != "teacher"}
     for trunk in TRUNKS:
-        for b in WIDTHS:
+        for b in PROJECTIONS:
             arm = f"{trunk}_{b}"
             paired = [trunk] if b == 8 else [trunk + "_8", "gguf"]
+            if b == "cov6":
+                paired.append(trunk + "_6")
             for base in dict.fromkeys([*paired, "gguf_8"]):
                 if base == arm:
                     continue
