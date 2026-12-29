@@ -65658,3 +65658,826 @@ Keep the PV shape check for the shifted row comparison.
 The validated capacity fallback, dual link inputs and panel
 remain for the next graph and HTTP checks. The earlier
 provenance and model qualification holds remain in force.
+
+##### Sample PP workspace headroom after exercising every verification width
+
+Unbound 1M, original row-v1, 2018 main expert slots. Using
+the previous turn's main-miss history for 128 independent TG
+slots saved a modeled 5.13% and 4.69% of repeated-turn host
+weight passes (16a4118628). The room at startup alone does
+not tell whether this allocation could remain across a later
+long PP. The temporary Sweep and persistent graphs overlap.
+Measure that constraint before proposing a TG mirror. No
+placement change or speed inference in this test.
+
+Use the unchanged dual link inputs, production QSA and verified
+capacity fallback of the earlier slot screen. Build a single
+temporary probe with reserve_build.py and pp_link.py using
+the unchanged G25 compiler recipe, isolated Python -IB, original
+overlay, OBSERVER=DUAL, LINK_OBJECTS=1, CAPACITY and existing
+measurement lock. The new internal host function observes the
+same queue, after the existing PP drain and before releasing
+the Sweep object. It queries reported free and total VRAM and
+the maximum single allocation. Read RSS and available xe
+client KiB counters separately to avoid adding duplicate
+descriptors. Report unavailable per-client counters as unknown.
+No new device allocation, profiling queue or change in graph
+contents. Pin the generated inputs and products before use.
+
+One diagnostic process, prompt cache 2 and exchange automatic.
+First send the fixed 32769 summary replay with 128-token limit.
+Check its generation, 78/151 acceptance, state, 30-layer GDN
+signature, two 16K sweeps, main ownership and all 192 published
+slots in 12 batches. Require 180 cross-layer changes and an
+adjacent readback where a successor exists. Walk the 40-layer
+trace for all widths actually visited. For each missing width
+m in ascending order, send m+1 tokens with a distinct first ID
+and request one output. Require verification widths m and 1.
+Then send 32769 with a different first ID and one output.
+Require another cold PP, verified suffix and final width 1.
+For the second PP replay published owners and recompute the
+kept prefix, bridge, loan, refill and direct transfer amounts.
+Do not use the cold profile as the final residency map.
+
+Require four full observation sets with identical configured
+geometry and corresponding workspace allocations. At most
+2700 seconds in the controller. Stop on identity, protocol,
+capacity, device, validation or accounting failure. Subtract
+384 MiB of operating margin from the lowest of the four free
+samples. Divide by the largest expert stride and clamp to
+[0,128] for a provisional limit only. The margin is a screening
+choice. No minimum over the device timeline or allocation
+success follows. A future candidate needs actual admission,
+physical context and repeat PP/TG validation with retained
+main placement. Check and retire this one-off observer image
+after the probe. Retain no permanent telemetry in the engine.
+
+##### PP headroom probe under one resident set of TG graphs
+
+At e27b63ac4a79fcf3577a0c98bb3901d20e69f982 produced
+/tmp/strata-row-room-o6_fnzbt (STRATA_ROW_ROOM)
+under the committed plan using reserve_build.py.
+Verify the following exact inputs and products before reserve_probe.py.
+
+    late_prefill.hpp 2253 c8ae11967d11c4f3f3fc8d494483510e756669635af19fe75c08b2adc2aa3a77
+    strata 167966616 9594a80696c3ad4b7e509ad91247933650dcd5585e1bdaee72af8fa46daad995
+    sweep.cpp 22282 ddb7292ad13e8d9c2b70b819b4355903988a23924f109cb8c4b4be8eb0117c84
+    sweep.o 789536 939914ba318f75dc4ce59ca2e49494a94d6f43eb1940650df1f60f1063224a6c
+
+##### Four PP samples with the original Unbound weights
+
+The 7e6e01f114 check finished with status zero and all four
+samples on e27b63ac4a. The summary request covered widths
+1 through 8 with no extra prompts. It matched the original
+128 IDs, acceptance 78/151, six state fields and 30 GDN tags
+(7b331d2a4e20). Published 192 swaps in 12 batches, 180 across
+layers and 192 successor checks. The new root used all
+32769 inputs again. The route split was 32764 layer, four
+verify, one TG in each case. Of the 894 slots kept from
+2018, 81 changed by the next long prompt. Both loans reused
+the same geometry, need 2135854080 B and 1124 slots
+(2137481216 B). Checks reconstructed the actual published
+owners. Rows per sweep, main transfer runs, extra bytes for
+gaps, submitted bytes, Sweep device bytes, free device bytes,
+RSS KiB and resident xe KiB in call order follow.
+
+    16384 741 211767296 18027282432 658657284 613326848 33687680 9575880
+    16380 741 211767296 18027282432 658647812 611368960 33754080 9577792
+    16384 737 217323520 18032838656 658657284 581554176 33695960 9606908
+    16380 737 217323520 18032838656 658647812 580395008 33760340 9608040
+
+The driver reported 10666115072 B each for total memory
+and maximum allocation. One xe client (217516) reported
+total equal to resident throughout. Its increases of 31028
+and 30248 KiB exactly match free memory falling by 31772672
+and 30973952 B at the corresponding windows. Other usage
+including any unreported reservation was 241296 KiB by
+subtraction at each point. The process had 1261 MiB free at
+boot. Later it reached 553.508 MiB free at the sampled points.
+The width trace establishes coverage. It does not count graph
+objects or isolate the memory of any single graph. The last
+GEN 1 leaves later draft and adaptation allocations untested.
+
+After 384 MiB reserve, at most 91 slots of 1939456 B fit the
+sampled minimum. A 128-slot image would leave 316.758 MiB.
+Screen 80 next (155156480 B, leaving 405.539 MiB under this
+arithmetic) with actual allocation, persistent reuse through
+another long PP and multiwindow TG. Check graph controls
+and device free memory again. No timing or route promotion.
+
+Revalidated all four artifacts against the original e27b63ac4a
+source, recipe and dependencies and the 7e6e01f114 controls in
+pushed history. Under the same ownership lock, verified no live
+consumer and retired all 168780687 B and the now empty directory.
+Keep the reserve source for that real allocation test only.
+
+##### Unbound PP loads after a partially selected QSA block
+
+In the packed, expanded and four-cell PP checks on B570, only
+50.0 to 56.5 percent of the ID tiles were eligible for aligned
+access in the fifteen later chunks. The normal fallback extracts
+one signed byte from each of 32 loads of a 16-channel word vector.
+A partial interior block can shift all following lanes until
+the end of the row. For each eligible shifted 32-cell tile,
+try nine 64-byte loads, with a register shift between neighboring
+pages. This trades load issues and extractions for predicate work,
+registers and two shifts per output word. Do not multiply the
+load issue count by a DRAM time. Both forms can hit the same
+cache lines. The bottleneck and savings at model scale are open.
+
+Original PP component only. Use shift_compare.py under the same
+isolated Python -IB invocation as empty_compare.py, STRATA_ROW_DUAL,
+OBSERVER and CAPACITY paths unchanged, link subset enabled,
+4300 s outer. Use the exact 23f7413cf320 generated source as
+the unmodified input, the same DPC++ and G25 build and temporary
+file discipline as 058272909d. Execute through value_compare.
+Keep probability sharing and skip behavior unchanged. No worker,
+TG, cache, state or speculative decoding edits.
+
+Use four arms with identical inputs, expansion and timed work.
+0 is 14181. 1 replaces the aligned test by a vector comparison.
+2 keeps the original test and adds the shifted path on a failed
+test, only on a full tile at lane 1, 2 or 3 with in-page adjacency.
+3 classifies both in a single vector test. Compare 1 and 2 to 0,
+3 to 1, 2 and 0. No reliance on a particular threshold, tie
+or logical-to-physical map. Unaligned discontinuities fall back.
+
+Start with dispatch, UR validation and trace. Require every FP32
+word, guards, prepared bytes, raw packed result, skip counts and
+the previous signed-zero stress controls. The combined classifier
+also records all four admitted classes per query and KV head.
+Require exact agreement with the scalar test by page identity.
+Exercise repeated cells and broken in-page adjacency despite
+correct low bits. Time the dense ramp and a sparse 2051-cell
+fixture with a varying interior cut, remainder 0 to 3, scattered
+physical pages and complementary tail. Require all four eligible
+classes and a fallback in sparse. These are synthetic cell lists.
+
+Run four clean independent processes in a,b,b,a order with
+the existing reversed shape order and 16 balanced samples per
+shape, three launches each. Keep the four initial calls separate.
+Stop on any trace, device, identity, byte, timing or shape failure.
+For each contrast require lower median call time in at least
+three processes and median ratio below one on each claimed
+shape. Retain each comparison and order sensitivity. A sparse
+win alone can justify a separately gated sparse experiment.
+No service promotion on a component result or an unqualified
+prerequisite. Review and retire the temporary driver, kernel,
+objects and executable at exit.
+
+##### Independent 80-slot TG mirror on Unbound
+
+Select the capacity worker and the observed 580395008 B at the
+second W=16K sweep. Allocate and touch 80 independent device
+slots (155156480 B) without moving any PP storage. The remaining
+425238528 B would exceed 384 MiB by only 21.54 MiB. Reject
+if a measured sweep has less than 384 MiB free, any allocation
+exceeds max_single or fails, or the second PP does not use all
+2018 main slots with the expected owners. This is a measured
+admission test at the chosen lengths. It cannot bound all device
+activity or other applications.
+
+The objective is to reduce TG host expert work and the resulting
+synchronous wait. A pair of rows can use one CPU pass, and the
+M4 and M6 records have different sizes. Track the number of
+passes over main misses in a completed generation, including
+duplicates served from this mirror. Weight passes by the stride
+on the next request, breaking ties by ascending global expert ID.
+Count demand only in the serial TG verifier. Rank all 10240 keys
+with observed misses without changing the main admission policy.
+Never skip an adaptation, freeze a main slot, or change its
+usage history. The main cache wins duplicates. Mirror entries
+are immutable during a generation. Retain overlap with the last
+selection, reload from the arena on the same queue, and verify
+before publication. No speculative state, vocabulary or task
+input to the ranker. Counted pass bytes are an upper proxy for
+host traffic. L3 reuse, job overlap, GPU time including verifier
+hits and the new uploads must be evaluated separately.
+
+This is an independent B570 and Zen 3 diagnostic. Use the pinned
+dual and capacity roots and Python -IB environment of reserve_build,
+substituting mirror_build.py, 4800 s outer limit. Rebuild the
+generator, host routing and observed PP sweep, preserving
+reserve_build's observation and linking unchanged device images.
+All host edits are local to the two source instances consuming
+the new headers. Use new files only in the dedicated worker.
+Check all inputs and product identities before any run. Preserve
+the validated capacity fallback and original dual link objects.
+
+First run modes 0 through 5 in order in separate workers with
+the same 1M context, NVFP4, DFlash2 at 0.4, automatic grouped
+adaptation, in-order serial generation and prompt cache 2.
+0 is the control, 1 allocates storage, 2 uses ranks 2018 to
+2097, 3 counts completed demand, 4 adds next-request ranking
+and uploads without lookup, 5 adds those lookups. Contrast 1
+to 0, 2 and 3 to 1, 4 to 3, 5 to 4 and all to 0. Run the
+original 32769 prompt and GEN 128, then another long PP from
+a different first ID (50017) and multiwindow generation in the
+same worker after all widths were called. Keep slot verification,
+readback, per-window routes and state hashes in this diagnostic.
+Require the same input and output IDs, widths, GDN and state,
+committed main exchanges and PP ownership as control. Independently
+reconstruct mirror IDs, upload bytes, hits, CPU groups and pass
+counts from routes and require exact accounting, including no
+PP hits. Require at least one active mirror hit to judge the
+lookup. Stop on any fault, identity or consistency failure.
+No speed qualification from traced runs. Commit a separate
+matched clean plan before testing service throughput. Retain
+the build only for this diagnostic and its immediate follow-up.
+
+##### Check the TG mirror control without allocating any additional slots
+
+At c7d4042253e242ae0ad4a54add641a05e9b2024d produced
+/tmp/strata-row-mirror-1p_oxjad (STRATA_ROW_MIRROR)
+under the committed plan using mirror_build.py.
+Verify the following exact inputs and products before mirror_probe.py.
+
+    expert_source.cpp 194470 7a677e9804206389de7a509923977502ccfc01e036892ae4c910b4ba6b62ca25
+    expert_source.o 480696 b6dfed069c76c48fbf46d00935e5d8e293baa66db6fee6b4f854f558e5cf5909
+    generate.cpp 1032421 18de078e7ee35b3c193d3717afecef208bc93abc69e60aa500b28140087f439a
+    generate.o 2433368 a2b759e44eacd413f2f96ff9981118a696d089637860ca354a056220a130bf2f
+    late_prefill.hpp 2253 c8ae11967d11c4f3f3fc8d494483510e756669635af19fe75c08b2adc2aa3a77
+    mirror_owner.hpp 7738 1bfee7f6d8e940734149a1c63f0342293e0b1495f9f21caa272df85f11125d14
+    mirror_view.hpp 1919 a4e2d3a0855433fe1da54412022daa51a7934063466e045dbdb8ebc6e8fa39a5
+    strata 167976040 cd281321186d813ce9d85cb5758eb4c6deea8bac9ce37f7d56e5e8c0a5f4dc0b
+    sweep.cpp 22282 ddb7292ad13e8d9c2b70b819b4355903988a23924f109cb8c4b4be8eb0117c84
+    sweep.o 789536 d41237e2a4c9dc7dfc991c22d6c2fed2a589b0a996f41f3425470483f2496420
+
+Use only mode 0 as a preflight for the two requests and the
+accounting checks in this revision. Both request 128 tokens.
+The second uses 50017 as the first ID and the same remaining
+32768 IDs. Enable the independent CPU replay, compare the
+per-layer CPU plans including the suffix, and require complete
+GPU call counts, exchange tables and 384 MiB room. No bank
+allocation or evaluation of claimed improvements. The lifetime
+of the bank in this revision ends before the verifier. On early
+return while verifier work is outstanding the main queue wait
+alone cannot guarantee that no expert reads remain. Correct
+ownership before exercising any positive mode. Rebuild and
+repeat 0 with all other modes under the frozen order. Retire
+this first build after the control-only run.
+
+##### PP four-cell classification and shifted loads on B570
+
+At 8143661cbba61e9b7ec711893505881f7eeaf948, shift_compare.py
+exited 0 under the committed plan. TemporaryDirectory removed
+the isolated products at exit. No other consumer of those files.
+The driver and kernel remain reconstruction inputs for the
+actual coverage test. Inputs and product sizes and SHA256
+
+```
+qsa_prompt_attn_esimd.dp.cpp 63082 9b408a9b82d8f9e279e89b9a206084b487e31a6c1b4ef2912d1cc64eeb2ca17d
+compare.cpp 24561 7f239c08fccb01fc3ff0810db9ad60a4548348c6da0b49ea14b44eadbb416537
+qsa_prompt_attn_esimd.dp.o 1362840 d68e65ff0fd96668deb67dbfa9b3b59da28725858ac67a00fb0c5c0901171c25
+compare.o 155328 3dae655b4fb53cdd5289fed0d3e7b4f977524f85bc57837a8287780a2d825d76
+pv 9017008 db7a3e14a8fce53535fd403869f1d7de3d756d1c8104dab38e5895819f07feaa
+```
+
+Trace and validation passed. Irregular 37, causal 2048 and
+sparse 2048 queries matched the packed result on all 151552,
+8388608 and 8388608 FP32 words respectively. Both heads agreed
+in all three signed-zero tests. The negative-zero intermediate
+for width 129 became positive zero on both paths. The counted
+combined classifier matched independent scalar page tests.
+
+```
+shape   aligned shift1 shift2 shift3 fallback skips
+stress        6      6      6      6      902   138
+causal   129152      0      0      0     3968  6144
+sparse   162304  32256  32256  32256     7168 12288
+```
+
+Process medians aggregated by median in ms per call including
+expansion. Shape 0 causal and 1 sparse. Columns are unchanged
+14181, vector test, realignment and combined. Ratios use the
+original paired process medians.
+
+```
+0 6.497087 6.609115 6.684199 5.853295
+1 18.142497 17.417259 16.386095 13.639824
+
+shape base trial A B B A median wins
+0 0 1 1.019200 1.017234 1.014751 1.020217 1.018217 0
+0 0 2 1.029908 1.026826 1.031758 1.028891 1.029400 0
+0 1 3 0.883930 0.885404 0.888059 0.884257 0.884830 4
+0 2 3 0.874739 0.877133 0.873421 0.876802 0.875771 4
+0 0 3 0.900901 0.900663 0.901159 0.902135 0.901030 4
+1 0 1 0.958646 0.960889 0.961516 0.959746 0.960318 4
+1 0 2 0.901132 0.905288 0.906113 0.900991 0.903210 4
+1 1 3 0.782683 0.784016 0.784268 0.781654 0.783350 4
+1 2 3 0.832637 0.832168 0.832221 0.832627 0.832424 4
+1 0 3 0.750316 0.753352 0.754086 0.750189 0.751834 4
+
+shape base trial ms_base ms_trial geometric_mean_of_process_ratios
+0 0 3 6.497087 5.853295 0.901214077
+1 0 3 18.142497 13.639824 0.751983737
+```
+
+Both single changes pass only sparse. The combination passed
+both shapes against all three controls. Relative to 14181
+the combined median paired reductions were 9.897 percent
+causal and 24.817 percent sparse. In the causal case no
+shifted full tile was admitted, so the effect cannot be
+credited solely to fewer loads. Code generation and branch
+costs remain possible. In the sparse case the shift mix is
+synthetic. Check the 31-cell cut for shift 2, production
+nkv=2 and page shift 2, the 2049 to 2051 boundary and live
+shift frequencies before crediting a service win. No TG or
+model adoption. Prior PP service and handoff gates remain.
+
+Raw wall/process CPU ns per independent process and shape.
+One initial call per arm 0123. Subsequent samples each contain
+three calls, in order 0132120323103021 for A and
+1203013230212310 for B. Timing controls in ns were
+3497, 3877, 3086, 3947. Trace samples excluded.
+
+```
+1 0 7621045/7099880 7505948/6864949 7399437/6906357 6548144/5943887 19471396/19445178 19721057/19632701 17567390/17541988 20029347/20009079 19863685/19831245 20019719/20002647 19414669/19365245 17499121/17287351 20063862/19975064 17505253/17487807 19812789/19789888 19400382/19383080 17527234/17502954 19582336/19514808 19931743/19914138 19819872/19802239
+1 1 22291157/22255593 17488591/17480923 16405060/16397044 13727456/13719721 54491099/54436553 52215322/51918276 40793748/40769529 49113079/48965652 52223958/52197118 49087490/48964279 54523840/54501101 40932861/40891309 49154065/48972975 40867938/36676510 52244136/52014553 54483533/53813309 40897504/40398540 54473075/54394752 49008511/48990830 52307575/52289143
+2 1 26994134/26250813 17633432/17598463 17072737/16830119 13730862/13426370 52435952/52341282 49197774/49102038 54357752/54265437 40911456/40862425 54672716/54654760 52319273/52287988 40969986/40947615 49148090/49130392 41014421/40992707 54372911/54342395 49282793/49257450 52158791/52137307 49234794/49216013 40942465/40922918 52136378/52117068 54355799/54336724
+2 0 6561118/6552823 6628595/6620790 6770933/6762206 5850459/5840231 19876958/19858184 19995171/19977079 19554271/19529437 17642680/17624403 19470723/19108904 19839327/19795788 17570724/17461549 20012734/19802460 17559183/17540125 19533782/19488459 20061907/18974084 19794303/19776812 20038092/20020751 17553111/17535316 19837393/19814491 19454171/19434996
+3 1 19209470/18680677 17782001/17677827 16698741/16406002 13781426/13694741 52371957/52342703 49265638/49247012 54289099/54262313 40905291/40879577 54315558/54282769 52461089/52437730 41111951/41094742 49316483/49258933 41424079/41101491 54498343/54473941 49214050/49148225 52180658/51995640 49381286/49045682 40930119/40906317 52237845/52153557 54481199/54070060
+3 0 7044508/6978663 6745595/6726929 6864609/6856813 5923085/5914702 19826532/19793824 20079659/20072918 19427339/19404482 17659690/17628551 19428622/19407056 19708699/19682805 17546537/17528321 20018122/19993258 17563098/17513283 19531916/19512083 20118180/19856902 19681739/19663930 20136626/20108626 17509046/17424457 19858732/19822045 19549240/19530688
+4 0 7946997/7570136 7148333/7111022 8709112/7234123 5882750/5845151 19465399/19458953 19860254/19495553 17504617/17487306 20143548/20113443 19855034/19837084 20088183/20066435 19411028/19221938 17603393/17514317 20021297/19988139 17608613/17583816 20503806/20480635 19742743/19708956 17660901/17633672 19566481/19530958 20071381/20046791 19960743/19795808
+4 1 18363435/18348996 17463710/17454675 16500326/16430519 13592059/13580529 54342515/54324238 52281885/52263255 40910579/40806629 49026694/48902655 52247160/51531105 49138014/49079397 54458815/54361117 40871526/40730071 49064735/48280273 40778921/40559945 52775364/52493489 54454387/52182500 40833994/40808933 54469464/54234057 49065096/49044640 52235377/52185677
+```
+
+##### TG main placement and demand control
+
+At 9970c8532ca4da1508ac5a215fc8a4ded30b5cec mirror_probe.py
+exited 0 on build c7d4042253e242ae0ad4a54add641a05e9b2024d.
+No additional bank was allocated. Both uncached 32769-token
+reads used the same process and prompt cache 2. Each completed
+128 output IDs. Second input repr SHA256
+3367c79488772ced111cbbb63deacdfa9b906f19dbd71cb9715d0c8b0698afa6.
+The first exercised every width 1 to 8 and 12 exchange batches
+including 180 cross-layer promotions. On the second request,
+81 of 894 kept owners had changed. The 1124 other main slots
+were loaned and restored both times. All 40 layers per window,
+PP routing on the four-token remainder, CPU replays, submitted
+plans and published main owner checks passed.
+
+```
+request windows CPU_jobs swaps PP_sent_per_window PP_free_bytes_1 PP_free_bytes_2
+1 50 25131 192 18027282432 575836160 609751040
+2 67 19476 256 18032838656 580263936 579166208
+wall/process microseconds PP refill gap TG
+1 40016883/40020381 4/4 84/84 5168533/28470789
+2 39792443/39722564 6/6 127/127 4449291/24481084
+```
+
+The refill counter excludes work already charged to PP.
+These are diagnostics with readback, tracing and CPU replay.
+The minimum sampled free memory before any new bank was
+575836160 B. The common maximum allocation was 10666115072 B.
+Each 80-slot projection from the first generation overlapped
+the second request's initial main placement by 52 slots in
+this pair. This is an observation at one boundary only.
+
+Use these six invariants as the independent reference, in
+the controller's order (first state, first routing, second
+IDs and state, second routing, first and last main owners).
+
+```
+612f525acf4a93a809291bb6b099658e879c36df0cb33e5bcb6a8e0ca2f7d93b
+beef92c0fb43be2f9b43e0a99e15ac1fb8798f043dacd85ea48d8f17b640f751
+8707c86032da95a338298fdd3ccb8f7f1e54b9091f4890b160f51513953a9349
+37b7ea0322b61d7a525a4464a35deb8be9186a6964b7b2a2c94ceb2ee58eb84e
+981a8d9d532b59e5f55387975d0ee8a8082c92b5d6b5fc2c8e26ae02ce898635
+7adef097530089cbace5508235fd31411e155e2cbe874f90ccca598742cee638
+```
+
+Before retiring the first build I recovered both revisions
+from pushed Git, checked build and controller inputs and
+all ten products totaling 172940723 B, and checked no live
+owners. Removed only /tmp/strata-row-mirror-1p_oxjad.
+No results for modes above 0 on this generation.
+
+##### TG mirror lifetime, first positive eligibility and two more controls
+
+Repeat the 80-slot plan in order 0, 1, 2, 3, 4, 5 and add
+6 and 7 only after those comparisons. The observed overlap
+was 52 of the first 80 choices. For 6 and 7, before truncating
+the same rank at 80, omit all main residents at the moment of
+installation. Main exchange and use of duplicates after a
+promotion remain unchanged. Compare 6 to 4 for upload selection
+and 7 to 6 and 5 to separate lookup and ranking effects. Measure
+the logical work recovered separately from time. Reconstruct all
+choices from the main table, require 80 entries at the second
+turn and report initial duplication. Positive arms must hit.
+Clean trials require fewer CPU jobs, unchanged output and
+main placement, and measured room across the two PP requests.
+
+Construct the owner before the serial verifier, leaving open()
+at the original location. Verifier destruction drains its own
+queue before the owner releases storage. Reject the separate
+binary route recorder since it assumes a main owner for every
+GPU row. Keep the checked plan, route text, main checks, CPU
+replay and byte readback. Reuse only the existing whole-page
+diagnostic hash branch in the pinned generator. For a pool
+with page size four, full pages consist of their two heads in
+the same address order already submitted to FNV. The hash
+routine continues sequentially in 64 KiB pieces with unchanged
+partial pages. At L=32896 this avoids 657920 small hash calls
+over 10 layers and four arrays with two heads, replacing them
+by the same contiguous input. This is outside PP and TG time.
+Require all six mode 0 control digests from the unmodified
+hash schedule before any allocation. Isolate the existing
+physical-context command guard. No other changes to generation,
+PP or device code. All checks are per the preflight settings.
+Rebuild via mirror_build.py as before, retain this generation
+for this test and a subsequent clean screen only if eligible.
+A cancellation stress test and repeated cached-turn checks
+remain separate requirements before adoption.
+
+##### TG mirror qualification with lifetime-safe storage
+
+At b57c7e8aca3cd365f8050aeb35249ed71aafeb83 produced
+/tmp/strata-row-mirror-plirmu8t (STRATA_ROW_MIRROR)
+using mirror_build.py. Use mirror_probe.py with these sizes and SHA256.
+
+    expert_source.cpp 194470 7a677e9804206389de7a509923977502ccfc01e036892ae4c910b4ba6b62ca25
+    expert_source.o 480696 181da2f940818de99d62296d6fff42d3f8b55d0369d313df41b51bac5ec1fa56
+    generate.cpp 1032447 62f1fca37b3e3e03f6321ebdac5bc3427b2ebe2f9aa34e04b77bcab91b17e11f
+    generate.o 2433728 13e514dfa5a121477b4682fbe0b5e0ee793b5eb71a218556b63507dc7d563f36
+    late_prefill.hpp 2253 c8ae11967d11c4f3f3fc8d494483510e756669635af19fe75c08b2adc2aa3a77
+    mirror_owner.hpp 8177 493a80dcf53fa06e0479c3c8dc460db095d79003decd66bb9ab941f60a4d8b48
+    mirror_view.hpp 1919 a4e2d3a0855433fe1da54412022daa51a7934063466e045dbdb8ebc6e8fa39a5
+    strata 167976088 bf83888de40c6821c6ee86ac3303b44644672c524106b24ba3fc2445a7833043
+    sweep.cpp 22282 ddb7292ad13e8d9c2b70b819b4355903988a23924f109cb8c4b4be8eb0117c84
+    sweep.o 789536 b6db42425e3c8e7df0a0c3825974e1f8452380b78a3c9c4fc482b0501a22bd84
+
+Use the two 32769-token inputs in the TG control with 128
+generated tokens per request and modes 0 through 7 as specified in
+the prior plan. The initial substitution is an ID change
+on a synthetic second prompt, not a repeated-user speed claim.
+Reproduce all control digests in every process. Pin cache 2,
+pool 4 with CPU replay, BCS 2, per-slot audit and copy readback
+in both turns. In each phase check the GPU entry flags and CPU
+jobs including empty host batches. Require exact successful
+window and layer totals, no overlap with main owners at the
+second install of 6 and 7, and at least one incremental mirror
+job on each enabled turn. The 6900 s controller alarm runs
+inside a 7300 s outer timeout. Use the same Python invocation
+and environment roots as 9970c8532c with the new work path
+and controller revision. Judge all modes as diagnostic only.
+
+##### Two 32K prompts with independent TG storage
+
+mirror_probe.py 90bced01944dab5c1507a9359d4ed88f43093c25
+exited 0 with the ten products of b57c7e8aca3cd365f8050aeb35249ed71aafeb83.
+All eight processes reproduced the six independent control
+digests recorded above. These include the full and partial
+pages after changing the diagnostic hash schedule. All used
+the same 2018-slot main cache. At the two PP handoffs, 894
+slots remained owned and 1124 were refilled, with 81 changed
+kept owners at the second loan. In both requests only TG
+could consume the supplementary bank. The verifier handled
+50 then 67 windows of 40 layers each. Main publication counts
+were 192 and 256. Results with CPU replay and copy verification
+cannot measure service speed.
+
+```
+mode request cpu_jobs extra_jobs extra_rows avoided_passes logical_bytes duplicate_jobs demand_passes free_w0_B free_w1_B
+0 1 25131 0 0 0 0 0 0 574955520 608837632
+0 2 19476 0 0 0 0 0 0 579346432 578232320
+1 1 25131 0 0 0 0 0 0 455589888 453685248
+1 2 19476 0 0 0 0 0 0 424194048 423079936
+2 1 24736 395 615 454 863997952 70 0 420478976 454361088
+2 2 19157 319 390 323 611764224 253 0 424869888 423755776
+3 1 25131 0 0 0 0 0 28103 420990976 454873088
+3 2 19476 0 0 0 0 0 20199 425381888 424267776
+4 1 25131 0 0 0 0 0 28103 421003264 454885376
+4 2 19476 0 0 0 0 0 20199 425394176 424280064
+5 1 25131 0 0 0 0 0 28103 421150720 455041024
+5 2 19333 143 195 149 288978944 2224 20199 425553920 424439808
+6 1 25131 0 0 0 0 0 28103 421154816 455036928
+6 2 19476 0 0 0 0 0 20199 425553920 424439808
+7 1 25131 0 0 0 0 0 28103 456982528 455061504
+7 2 18976 500 709 532 1028120576 1240 20199 425582592 424472576
+```
+
+Minimum observed free memory at the four PP drains per worker
+was 420478976 B, 17.00 MiB above the planned floor.
+This says nothing about an unobserved allocation peak. Each
+active install had 80 new entries. Overlap counts the active
+entries already in main at the second install boundary. The
+upload-only controls do not activate their entries. The last four
+columns below are second-request diagnostics in microseconds,
+including the reader and device checks. Upload time for mode 2
+was at boot and for modes 4 through 7 inside the second TG.
+
+```
+mode overlap uploaded_B install_us pp_wall pp_process tg_wall tg_process
+0 0 0 0 39837321 39714668 4639165 25220482
+1 0 0 0 39699474 39667229 4398873 24272426
+2 4 152010752 87462 39697020 39594270 4432936 24372835
+3 0 0 0 40031842 40174108 4454632 24518273
+4 0 154894336 85995 40186193 40045489 4648653 25097146
+5 52 154894336 126336 40085416 40062826 4909372 26174342
+6 0 153845760 87165 39892594 39814995 4760924 25376068
+7 0 153845760 129751 40208197 40050982 4815050 25471433
+```
+
+First-request wall and process CPU in microseconds, for
+diagnosis under the same checks as the second request.
+
+```
+mode pp_wall pp_process tg_wall tg_process
+0 40167569 39910559 5524918 29943568
+1 40354714 40167029 5151129 28615917
+2 39950492 39913625 5021806 27936180
+3 39859424 39825249 5064690 28172187
+4 39891302 39897841 5539382 29893871
+5 40292209 40215428 5218022 28542160
+6 40078931 40281918 5094210 28235088
+7 40434140 40095692 6314994 32625582
+```
+
+Upload and lookup pairs selected identical IDs. Repr SHA256
+of each ordered list follows.
+
+```
+2 e5e9ee320d1f24db13fe84517e10155eb960bab52733a42a1538ca5312c9e23b
+4 b16fc51aa0f674c88de062515cf489f46b681cccf09d911cca934f3d48be3b12
+6 46886625483ab057607d888f665f162fd528a754a868859489b148b0fd1bdcdc
+```
+
+In mode 5, 52 of 80 entries overlapped main at the start
+of the second generation. Filtering them before selection
+changed the avoided second-request jobs from 143 to
+500 (0.734% to 2.567% of the control CPU jobs).
+A main promotion after that instant can still supersede the
+extra store. Counts of avoided passes times record sizes are
+logical demand, not DRAM or PCIe counter readings. Changes
+to GPU work and host-device overlap can reverse the net gain.
+The job, placement and admission gates permit a service screen.
+Neither this synthetic second prompt nor these two turns check
+cancellation or a final pending exchange at the turn boundary.
+
+##### TG mirror service screen on Unbound
+
+After the traced checks above passed, test service. Reuse the committed
+mirror image, mode numbers and PP admission floor. Invoke
+mirror_time.py with the same roots, Python, lock and environment as
+mirror_probe.py, passing this controller revision and 28400 s
+outer timeout for its 28000 s alarm. The HTTP adapter, fresh
+32769-token prompts, full-generation checks and client timing
+come from dual_http, dual_suite, bytes_time and row_long.
+The shared controller gains only a hook to check the selected
+worker's evidence after the requests. No kernel is changed.
+Use the 1M worker, 2018 primary slots, cache two, automatic
+exchange, DFlash2 at 0.4 and NVFP4. Keep the API total cap zero,
+thought budget 262144 and answer budget 131072.
+
+Start 32 independent servers, one per factor. Summary in 0..7,
+Japanese explanation in 7..0 then 0..7, summary in 7..0.
+For each factor serve one uncached request and repeat it with
+32765 tokens reused and four read. Use the same settings across
+tasks. Inspect 0 vs 1 for capacity alone, 1 vs 2 for profile
+lookup, 1 vs 3 for demand tracking, 3 vs 4 for ranking and
+upload cost, 4 vs 5 for lookup, 4 vs 6 for filtering before
+upload, 6 vs 7 for lookup after filtering and 5 vs 7 for the
+combined effect. Check all against 0. No reporting-only timer,
+CPU replay, copy audit, route tracing or device telemetry
+inside the TG work. Retain the two common workspace samples
+on existing PP drains and the single real upload summary when
+applicable. Count the previous-turn ranking and upload inside
+warm TG. Mode 2 pays at boot. Include each server's setup in
+factor wall only. This experiment measures TG under the same
+observed PP in both arms. No PP acceleration claim.
+
+Stop on any failed guard, health error, failed margin, lost
+coverage, different output or draft counts in matched repeats.
+Preserve incomplete factors. Collect actual PP and TG milliseconds,
+TTFT, process CPU, acceptance, external host load indicators and
+cache reuse. Keep repetitions and both request states separate.
+Primary test for mode 5 or 7 is warm decode time against its
+upload-only control and 0. Mode 2 must beat 1 and 0 across
+both request states. Require at least three wins in four paired
+process comparisons against both references and a lower mean
+per workload for each required state. Treat increased cold cost
+or PP time separately, including setup and overlap, and check
+total time. Unresolved phase losses block adoption. Any promising
+signal needs dedicated repetitions, cache churn and STOP controls,
+the combined three-task Harbor/Pi session and physical depth
+qualification. This order screens mechanism and cannot promote a
+configuration or determine the throughput target.
+
+##### TG timing workload root
+
+82931cb5229457722437eb459f7e13c1afdb43f5 exited 1 at the
+initial verify_clients check for the private Harbor directory.
+I started the controller in the repository. terminal_idle.HOME
+uses the working directory. No worker, prompt or timing sample
+started. Preserve the guard and repeat the entire order above.
+After checking the repo, enter /tmp/strata-harbor-9c4RmEtM as
+in 75be6d673db8. Require owner equal to the current uid, mode
+0700, tb/terminal-bench and the executable venv/bin/harbor.
+Invoke Python -IB on the absolute mirror_time.py path with
+this new revision. Keep all controller code, workload files,
+engine products, timers and acceptance criteria unchanged.
+
+##### TG storage comparison halted on an allocation-only mismatch
+
+The corrected HTTP run e0ed5ece13d55ea3f0ccf4ffafe58dbe74707ce6
+exited 1 at the first differing client result. The same worker image
+served 14 complete pairs (summary block 1, Japanese block 2 through
+mode 2) and the cold half of worker 15. The match requirement failed.
+Do not select a mode, compare partial means or count any of this as
+a passing speed screen. For each pair the first request read 32769
+new tokens, the second read four and reused 32765. Cache 2.
+The first table gives generated / accepted / offered and leading
+16 hex digits of client thought and answer SHA256, suffix 0 cold
+and 1 warm. In the second table free is launch MiB, minimum is
+the smaller of two PP free byte observations, factor is seconds,
+request times including process CPU are ms. Engine and estimated
+other host activity are 100 Hz ticks, with 2 suffix for warm.
+
+    task generated accepted offered thought answer
+    summary0 2075 1170 1917 f615515d62155dce 52a9dcff5fae98d1
+    summary1 2075 1170 1917 f615515d62155dce 52a9dcff5fae98d1
+    ja0 2246 1224 2002 faef15ed79d364a0 c3843f634e4f6366
+    ja1 2246 1224 2002 faef15ed79d364a0 c3843f634e4f6366
+
+    id block mode free minimum_free_B weight_B install_us factor_s pp tg TTFT wall CPUpp CPUtg engine other pp2 tg2 TTFT2 wall2 CPUpp2 CPUtg2 engine2 other2
+    1 1 0 1261 610459648 0 0 229.749 19752.2 41706.6 19849.135 61510.459 19205.943 241325.161 26059 16239 337.5 39219.4 407.816 39575.034 690.346 223635.45 22434 9039
+    2 1 1 1227 421400576 0 0 234.998 19821.7 50756.5 19911.518 70623.492 19474.664 249584.955 26909 21326 230.8 42435.3 286.07 42684.473 476.837 231215.819 23172 10193
+    3 1 2 1261 456282112 152010752 33121 235.501 19829.9 42202.6 19921.428 62076.376 19739.869 239910.55 25967 14450 224.4 44158.5 279.403 44402.774 467.329 226397.757 22689 12488
+    4 1 3 1261 456290304 0 0 257.417 19674 50357.1 19770.191 70075.469 19614.13 258873.067 27851 18860 219.5 42528.3 274.264 42764.779 466.372 231661.737 23214 11024
+    5 1 4 1261 456298496 147030016 31946 261.795 19917.1 44760.2 20012.891 64720.997 19770.948 245513.475 26531 17902 219.4 43211.6 304.571 43448.375 459.184 222987.865 22347 12436
+    6 1 5 1261 456286208 147030016 32223 280.369 20084.6 48469.6 20198.111 68623.802 19876.096 253348.856 27324 18891 261.6 39815.8 352.044 40097.664 536.659 226946.062 22750 9525
+    7 1 6 1261 456286208 147292160 27741 267.981 20076.2 42533.9 20228.642 62716.162 19688.394 244709.478 26442 15039 258.8 42000.7 357.681 42277.549 557.913 226479.347 22706 11518
+    8 1 7 1261 456310784 147292160 56884 238.947 19972.1 43024.8 20062.695 63041.199 19724.7 244448.407 26420 14859 392.8 38977.9 518.955 39388.424 783.133 219952.256 22075 9471
+    9 2 7 1261 456302592 149651456 28147 240.139 19863.6 45928.4 20043.06 65897.977 19863.237 254832.454 27473 15179 215 40625.1 298.574 40858.435 446.829 235060.908 23552 8827
+    10 2 6 1261 456306688 149651456 32370 233.956 19702.1 45644.6 19803.253 65393.703 19780.633 253873.791 27368 15340 217 40062.2 303.578 40297.035 447.598 234073.659 23454 8284
+    11 2 5 1261 456302592 149389312 32331 230.57 19837.8 43159.5 19931.22 63048.21 19821.595 251948.182 27179 13640 233.8 39570.5 321.22 39822.665 497.6 232624.779 23316 8140
+    12 2 4 1261 456298496 149389312 29519 237.804 19508.2 42281.6 19621.823 61837.283 19677.262 250042.126 26974 12540 304.3 39819 393.043 40145.428 526.86 235049.154 23559 8680
+    13 2 3 1261 456310784 0 0 235.267 20025 43340.2 20162.086 63456.33 19910.71 253462.428 27339 13334 343.6 42316.3 398.949 42680.692 655.951 236529.071 23724 9882
+    14 2 2 1261 456306688 152010752 32820 228.952 19372.7 42091.4 19489.29 61510.52 19552.567 248761.799 26834 12325 351.8 39300.3 411.741 39670.859 660.204 232455.579 23313 7993
+
+Worker 15 (Japanese 1, 1261 MiB, no upload or mirror compute)
+returned stop at 1868 tokens including 624 thinking, 996/1689
+accepted across 873 windows versus 2246 and 1224/2002. The
+first differing 16-byte blocks begin at 384 thought and 64
+answer bytes. Client SHA256 in the same order
+
+    bb0cbf999efbf1772dfd87993cae371d12e7ef5081389069b3fbe29b89c53d7a
+    50ebfa8278b566ba6b516e50bbb5af542d6711f560819a22df3576cf725f42d4
+
+It read 32769 new tokens, W 16384/16381, TC 2048, 1124 lent
+and restored, 18027282432 requested bytes per window on BCS2,
+458203136/456298496 B sampled free. PP/TG 19615.5/36062.7 ms,
+process 19673.983/213382.970 ms, TTFT/wall 19.713745/55.725340 s,
+engine/other estimate/total host ticks 23307/11220/66554.
+No corresponding kernel fault found. The exited worker released
+the lock. A different generation length is a symptom. Neither a
+floating point explanation nor a memory fault is established.
+
+##### Japanese phase boundary diagnostic
+
+Retain the exact mirror worker for mirror_boundary.py. Same
+private workload directory, launch checks, 1M, cache 2, budgets,
+draft and automatic placement. Use the earlier owned Japanese
+host trace at dc218428a2 and the present mirror controller. Fixed
+order 1 0 0 1 0 1 1 0, one cold Japanese HTTP request per fresh
+process. Mode 1 reserves and clears 155156480 bytes at startup.
+Neither mode uses a mirror for computation. No timing claim.
+Compare the 30 low-16 GDN tags at macro PP exit, then all layer
+routes, ownership, published ID hashes and only valid X hashes
+for the three-token PP tail and TG, window widths, client blocks
+and the independent prior reference. Tags alone cannot establish
+equality of the full state. Stop after the first differing pair
+or subsequent mismatch, immediately on a fault, missing coverage,
+bad counters, manifest errors or timeout (6400/6520 s).
+No reproduction under hashing does not clear the failed screen.
+Review the extra image for retirement after localization.
+
+##### Drift reproduced in PP without a mirror
+
+5424a6afaf921d4589c0e085496d9fe578f3516c stopped as specified
+at cold process 2 (exit 1). No kernel journal fault. All used
+32769 new IDs, 0 reused, PP W=16384+16381 with 2018 primary slots
+and no mirror traffic. Timers include hashing, no speed inference.
+Free bytes at the two PP observations 458199040/456294400 in mode
+1, 613396480/611491840 for both mode 0 runs. Times for PP and TG
+in ms, client in seconds, host ticks at 100 Hz.
+
+    id mode pp generated thinking tg accepted offered windows layers valid_X TTFT wall process other_est system_busy system_total
+    0 1 19857.4 2246 608 50376.7 1224 2002 1023 40960 38494 19.948575 70.278698 31890 13396 45286 83862
+    1 0 19733.1 2246 608 50568.1 1224 2002 1023 40960 38494 19.870561 70.391332 31987 13805 45792 83976
+    2 0 19587.9 1935 478 44490.8 1016 1756 919 36800 34458 19.705884 64.122199 28367 12591 40958 76457
+
+First two matched dc218428a2 in all observed fields. Third had
+the same mode, command and input as the second. First 24 GDN
+tags agree at macro PP exit, the last six differ starting at
+physical layer 32. Low 16 bits per state in layer order
+
+    8633 8805 2c15 e96e 7cfd 06af 5955 0ed3 8519 f41c c655 0f12 d896 245b 20fc e84f 4172 9241 2968 b136 6ee9 9923 1323 106a d8d5 0f15 947c 61ae 2bfb 8b80
+    8633 8805 2c15 e96e 7cfd 06af 5955 0ed3 8519 f41c c655 0f12 d896 245b 20fc e84f 4172 9241 2968 b136 6ee9 9923 1323 106a 41ec bb7d 188a e0c3 6488 6c21
+
+First observed route, residency and published X difference is
+in PP suffix window 0, layer 31 (QSA), before the first TG
+window. Each route row below starts with layer and width, then
+24 expert IDs. Published X hashes d7800393424ab1c9 / 2ba644a8027f6bc4.
+
+    1f038af6b86e5ad24a4b30b8a813d73bd35a5a3c95b84bc0d2f6
+    1f038af6b86e5a4ad28230b8a813d73bd35a5a3c95b84bc0f62c
+
+Whole-stream route, residency, valid host boundary, client
+thought and answer SHA256 on process 2, in order
+
+    3cbe9728f8fe4cfbaf8d14b198ccbdd8227f1d239b751878211c45512b358de7
+    15a857cf67ab4eec7c0dbff25adfb82127458921aac4d6d1d1069e44da70338f
+    b24d7572a4825e6e18d0230899bc78995306bfb163f88b08c5e66f079694b962
+    08d31b051f138e4d4908d433e6f89861c2712075fbffc4e0f04c764d7f2b7be6
+    cfe1e0b020d31e25964c6acf2faeb061a396d2bc6d3b5f887120501f012272e3
+
+Widths first differ at TG window index 7. Thought block 21
+begins at byte 336. Thus the TG allocation and transfer are
+not necessary for drift. This localizes a new instance to PP
+without identifying the producer. It does not establish the
+cause of the distinct 1868-token timing outlier. A GDN tag
+does not cover QSA, every PP row or that layer's FFN. A
+different KV or a changed earlier position is still possible.
+Compare already downloaded per-layer route and weight data
+for both macro windows and distinguish prior KV from current
+projection changes before attributing this to rounding. Hold
+all TG results. No default change.
+
+Under the exclusive lock after exit, checked Git ancestry,
+the original b57c7e8aca build files against disk and latest
+consumer, controller guards and actual artifact hashes. No
+process references or pending consumers remained. Retired all
+10 manifest files (172941596 B) in /tmp/strata-row-mirror-plirmu8t
+and that directory. Keep capacity and the dual link inputs for
+PP, including localization and the shifted attention proof.
+
+##### Check one more discontinuity before the PP service screen
+
+The synthetic proof at 8143661cbba61e9b7ec711893505881f7eeaf948
+missed a discontinuity in the last physical page for phase 2.
+Extend only the irregular fixture and support a proof-only run.
+Preserve the previous twelve cases. In the same 37-row fixture
+add rows 15 through 18. Split at 31 for phases 0, 2 and 3, and
+at 30 for phase 1. Each jump preserves the low two bits and
+skips one page inside a required contiguous run. Require the
+first tile to reject and the following one to take its expected
+class. Keep the original dense, sparse 2051, output bit checks
+versus packed, accounting, guard and dispatch checks. This is
+an additional correctness gate, no timing repeats or promotion.
+Use the same compiler, dependencies, environment, exclusive
+lock and component checks, shift_compare.py --proof-only after
+the committed revision argument, 4300 s outer timeout. Stop on
+any mismatch or device error. No model comparison until the
+additional proof passes. No kernel or TG change in this unit.
+
+##### Consume the local proof option before revision validation
+
+e0ebef23c83053da9708d7d51b9cdb830579120f exited 1 at the
+shared run.guard revision check. No build, GPU run or timing.
+The shift_compare controller now validates and consumes its
+own optional --proof-only flag before calling the unchanged
+one-argument validator. Repeat only the additional correctness
+gate with the new revision in the same command. All expected
+results, timeout, worker manifest and stop rules unchanged.
+
+##### Last-page discontinuities passed on B570
+
+31e40c62afbba74cab8cfa89219c12f549d43bf0 exited 0. The additional
+proof-only run checked all four implementations and the stamped
+classifier against the packed input path. No performance claim.
+Source and temporary build sizes in bytes and SHA256
+
+    qsa_prompt_attn_esimd.dp.cpp 63082 9b408a9b82d8f9e279e89b9a206084b487e31a6c1b4ef2912d1cc64eeb2ca17d
+    compare.cpp 24669 bbf1f2bd38e45f1a48ec3de2aff45afea40a0770e60b9597792c9efd1d353eea
+    qsa_prompt_attn_esimd.dp.o 1362840 fe43f6005ec57099f448e25960749cfa307d8edee1bce0be0d54186b84c9e57e
+    compare.o 155960 6a0b791b3d25cd42fe1ec88faeddc9d1d3175d09de95815bce025eeb25aeb5a4
+    pv 9017008 afbd45021c3519a2b29ca9e73923928d9666917565e1aee9255a64f3d579f5ac
+
+Per-case outputs and classifier counts over both KV heads
+
+    shape words nonzero aligned shift1 shift2 shift3 other skipped
+    irregular 151552 135384 8 8 8 8 774 130
+    dense 8388608 8388008 129152 0 0 0 3968 6144
+    sparse 8388608 8388608 162304 32256 32256 32256 7168 12288
+
+The private temporary build directory was removed on exit.
+No model route changes. Carry the six PP selectors including
+packed, linear, the previous layout, the individual vector
+and realignment steps and their combination into a single
+checked worker. Count the distribution and order on native
+queries. The ascending fallback's bound of one rejected full
+tile per sparse query has not been proven for the normal
+weighted selector. The existing order comparison is optional.
+
+The room and mirror controls remain inputs to the pending
+PP drift isolation and eventual control comparison. Before a
+fresh full TG screen, use the final pending publication across
+requests, including a cancelled turn, to check demand and main
+slot owners at the next begin. New uploads on resume alone
+cannot identify an incorrect ranking. The b57c7e8aca copy of
+mirror_probe.py has the expected SHA256 prefix 6d4cb1d3 and
+differs from the later controller reviewed with the note.
+The static observations and proposed controls are not proof
+of multi-request correctness. No new TG image is retained.

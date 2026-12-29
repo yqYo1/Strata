@@ -150,7 +150,7 @@ def checked_process(tmp, exe, name):
     return measured
 
 
-def compare(paths=FILES, kernel_source=value_expand.render, driver_source=fixture):
+def compare(paths=FILES, kernel_source=value_expand.render, driver_source=fixture, *, audit_only=False):
     validate(paths)
     proof = paired_check.inputs()
     flags, link, original = proof
@@ -204,10 +204,13 @@ def compare(paths=FILES, kernel_source=value_expand.render, driver_source=fixtur
         products = identity()
         print("PV component", sys.argv[1], products, flush=True)
         results = []
-        for name in ("check", "a", "b", "b", "a"):
+        for name in (("check",) if audit_only else ("check", "a", "b", "b", "a")):
             check(identity() == products, "PP component before")
             results.append(checked_process(tmp, exe, name))
             check(identity() == products, "PP component after")
+    if audit_only:
+        print("PV component audit complete", flush=True)
+        return
     print("PV medians", results[1:], flush=True)
     for mode in (0, 1):
         for base, trial in ((0, 1), (0, 2), (1, 3), (2, 3), (0, 3)):

@@ -51407,5 +51407,85 @@
     "decision": "In short PP arm 5, gather and packing zero inactive fields, reuse stays in 32-row extents, sum and step are refreshed and Down suppresses inactive stores. Static bounds do not settle the observed PP state difference. Any capture needs bounded deterministic coverage, actual tags, weights, scales, incoming accumulator and link order. The 16-bit layer tags identify no individual rows.",
     "consumer": "Keep the stopped short PP timing result pending. See q4-short-observation-20261229, q4-pp-row-disagreement-20261229 and q4-pp-plane-lifetime-20261229.",
     "cleanup": "Dedicated Orca tab closed. Reviewed digest retained. Verified and retired 28 files (8459200 bytes) under this task's report, control and source view after its scope exited."
+  },
+  "q4-tg-historical-contract-20261230": {
+    "classification": "decision_support",
+    "stage": "native_reviewed_corrected",
+    "source_revision": "75be6d673db85137735bfec61d04a466a259005c",
+    "worker": "Orca gpt-6-luna medium",
+    "reviewer": "native Codex gpt-6-luna max",
+    "task": "task_6f5b44d6d266",
+    "dispatch": "ctx_eb69cbb032bf",
+    "report_sha256": "b2a8a538c40afb55f04f7cf8989421ad90a0d0548bdd9fc516c8a6d687791239",
+    "source_manifest_sha256": "1e2670606de7c3ed2fd3ac71936cb86bac23ef91808237b0ae3e6082879f13dc",
+    "schedulable_now": false,
+    "decision": "At this revision QWEN4_ARC lines 47869–47878 and 59518–59566 carry the summary generation timings. Lines 62349–62351 and 65317–65326 support counts or placement only. Static CPU and GPU row shapes conditionally agree. The scope omitted qwen4_row_layout.hpp and cannot establish identical grouping, launch flags, or binary provenance. No attribution from matching token counts.",
+    "consumer": "Unbound TG history. Recover prior and current service builds and settings before an interleaved cold comparison at 1M and 2018 slots. Verify the same grouping, placements, widths and actual per-layer routes including CPU jobs.",
+    "cleanup": "Orca task completed and dedicated tab closed. Retired 59 verified files (8555475 bytes) in the named report, control and source view after the reviewed findings were reduced to this decision."
+  },
+  "q4-tg-mirror-allocation-20261230": {
+    "classification": "decision_support",
+    "stage": "native_reviewed_corrected",
+    "source_revision": "7e6e01f114d5067124c80b6e7a1c58f9349ce23e",
+    "worker": "existing agy advisor",
+    "reviewer": "native Codex gpt-6-luna max",
+    "related": {
+      "room-bound-132": "fc452873a9870f3657ccaee74b7c564018f8d7ade372e342c88ea7eb61814f9f"
+    },
+    "schedulable_now": false,
+    "decision": "Width traces establish calls only. Check retention in verify.cpp and exclude eager/stepped execution. A final GEN 1 skips drafting but cannot alone exclude an exchange. Verify actual publications with slot checks. Compare max_single to each allocation and capture post-graph memory with multiwindow generation. Free device memory is a sampled device total.",
+    "consumer": "Unbound independent TG allocation and second long PP replay. See q4-tg-graph-headroom-20261229. Earlier local notes 101 and 102 concern graph coverage and capacity."
+  },
+  "q4-pp-shifted-tiles-classification-20261230": {
+    "classification": "decision_support",
+    "stage": "native_reviewed_corrected",
+    "source_revision": "8143661cbba61e9b7ec711893505881f7eeaf948",
+    "worker": "existing agy advisor",
+    "reviewer": "native Codex gpt-6-luna max",
+    "related": {
+      "shift-proof-133": "00a53f275a93c0310408309901b510d16236c1538236fbda6cbfc24d3450227e"
+    },
+    "schedulable_now": false,
+    "decision": "Proof counts apply to the combined classifier. The proposed remainder-31 excess is not established. Alignment of the partial tile in that example forces an unaligned first tile. Pin nkv=2 and pshift=2. Verify shift=2 cut=31, boundary dispatch and actual shifted full tiles before service timing.",
+    "consumer": "q4-pp-steps and q4-pp-shifted-tiles. Check actual counts on Unbound before changing dispatch."
+  },
+  "q4-tg-mirror-publication-20261230": {
+    "classification": "decision_support",
+    "stage": "native_reviewed_corrected",
+    "source_revision": "c7d4042253e242ae0ad4a54add641a05e9b2024d",
+    "worker": "existing agy advisor",
+    "reviewer": "native Codex gpt-6-luna max",
+    "related": {
+      "mirror-view-134": "1a172eb57af1d5e66a3197d510f31a2614d3f6b06ca1daa7b65f58d3831766fd"
+    },
+    "schedulable_now": false,
+    "decision": "Rendered generate.cpp 18de078e7ee35b3c lines 8223 and 10330 release the mirror before the verifier on early return. Extend storage lifetime. The native review's slot rejection applies to the binary route recorder, gated on route_path(), not the checked main-slot accounting. Rendered expert_source.cpp:2650 already excludes mirror hits from nmiss. Disable the binary recorder and retain ROW_CHECK_SLOTS. Count duplicates at the second generation.",
+    "consumer": "q4-tg-turn-demand and q4-tg-mirror-allocation-20261230. Before adoption include cancellation and inter-turn overlap."
+  },
+  "q4-pp-sparse-cut-20261230": {
+    "classification": "decision_support",
+    "stage": "native_reviewed_corrected",
+    "source_revision": "9970c8532ca4da1508ac5a215fc8a4ded30b5cec",
+    "worker": "existing agy advisor",
+    "reviewer": "native Codex gpt-6-luna max",
+    "related": {
+      "pv-cut-135": "de1364311ad92decb3768be60b8509b06471bda854cca3d519a054a88624cf0b"
+    },
+    "schedulable_now": false,
+    "decision": "The fallback emits in sorted order with at most one irregular complete 32-cell tile per sparse query. QSA5 independent weighted selection needs measured confirmation or an effective equality check. The QSA_CHECK comparison is optional. Count rather than assume the bound on actual rows.",
+    "consumer": "PP full-tile classifier and shifted loads on G25. Read the observed order, maximum rejected full tiles and phases in audit only."
+  },
+  "q4-tg-pending-at-turn-20261230": {
+    "classification": "decision_support",
+    "stage": "native_reviewed_conditional",
+    "source_revision": "b57c7e8aca3cd365f8050aeb35249ed71aafeb83",
+    "worker": "existing agy advisor",
+    "reviewer": "native Codex gpt-6-luna max",
+    "related": {
+      "mirror-turn-136": "4276de1b8f40369fc6bd031fbcf22f36ecd7e36863886133ac755f20de4511db"
+    },
+    "schedulable_now": false,
+    "decision": "A joined final batch can still await publication until before begin in the next request. Compare the next ranking with published owners. Do not require zero resumed uploads in modes 6 or 7. The reviewer saw a later mirror_probe.py. Main recovered the original 6d4cb1d3 from the pinned Git revision. Treat probe-specific changes as unverified.",
+    "consumer": "Add a warm, warm, cancel, resume publication test before advancing a ranked TG mirror. Timing is held on PP drift."
   }
 }
