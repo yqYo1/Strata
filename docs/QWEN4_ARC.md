@@ -66472,3 +66472,82 @@ or subsequent mismatch, immediately on a fault, missing coverage,
 bad counters, manifest errors or timeout (6400/6520 s).
 No reproduction under hashing does not clear the failed screen.
 Review the extra image for retirement after localization.
+
+##### Drift reproduced in PP without a mirror
+
+5424a6afaf921d4589c0e085496d9fe578f3516c stopped as specified
+at cold process 2 (exit 1). No kernel journal fault. All used
+32769 new IDs, 0 reused, PP W=16384+16381 with 2018 primary slots
+and no mirror traffic. Timers include hashing, no speed inference.
+Free bytes at the two PP observations 458199040/456294400 in mode
+1, 613396480/611491840 for both mode 0 runs. Times for PP and TG
+in ms, client in seconds, host ticks at 100 Hz.
+
+    id mode pp generated thinking tg accepted offered windows layers valid_X TTFT wall process other_est system_busy system_total
+    0 1 19857.4 2246 608 50376.7 1224 2002 1023 40960 38494 19.948575 70.278698 31890 13396 45286 83862
+    1 0 19733.1 2246 608 50568.1 1224 2002 1023 40960 38494 19.870561 70.391332 31987 13805 45792 83976
+    2 0 19587.9 1935 478 44490.8 1016 1756 919 36800 34458 19.705884 64.122199 28367 12591 40958 76457
+
+First two matched dc218428a2 in all observed fields. Third had
+the same mode, command and input as the second. First 24 GDN
+tags agree at macro PP exit, the last six differ starting at
+physical layer 32. Low 16 bits per state in layer order
+
+    8633 8805 2c15 e96e 7cfd 06af 5955 0ed3 8519 f41c c655 0f12 d896 245b 20fc e84f 4172 9241 2968 b136 6ee9 9923 1323 106a d8d5 0f15 947c 61ae 2bfb 8b80
+    8633 8805 2c15 e96e 7cfd 06af 5955 0ed3 8519 f41c c655 0f12 d896 245b 20fc e84f 4172 9241 2968 b136 6ee9 9923 1323 106a 41ec bb7d 188a e0c3 6488 6c21
+
+First observed route, residency and published X difference is
+in PP suffix window 0, layer 31 (QSA), before the first TG
+window. Each route row below starts with layer and width, then
+24 expert IDs. Published X hashes d7800393424ab1c9 / 2ba644a8027f6bc4.
+
+    1f038af6b86e5ad24a4b30b8a813d73bd35a5a3c95b84bc0d2f6
+    1f038af6b86e5a4ad28230b8a813d73bd35a5a3c95b84bc0f62c
+
+Whole-stream route, residency, valid host boundary, client
+thought and answer SHA256 on process 2, in order
+
+    3cbe9728f8fe4cfbaf8d14b198ccbdd8227f1d239b751878211c45512b358de7
+    15a857cf67ab4eec7c0dbff25adfb82127458921aac4d6d1d1069e44da70338f
+    b24d7572a4825e6e18d0230899bc78995306bfb163f88b08c5e66f079694b962
+    08d31b051f138e4d4908d433e6f89861c2712075fbffc4e0f04c764d7f2b7be6
+    cfe1e0b020d31e25964c6acf2faeb061a396d2bc6d3b5f887120501f012272e3
+
+Widths first differ at TG window index 7. Thought block 21
+begins at byte 336. Thus the TG allocation and transfer are
+not necessary for drift. This localizes a new instance to PP
+without identifying the producer. It does not establish the
+cause of the distinct 1868-token timing outlier. A GDN tag
+does not cover QSA, every PP row or that layer's FFN. A
+different KV or a changed earlier position is still possible.
+Compare already downloaded per-layer route and weight data
+for both macro windows and distinguish prior KV from current
+projection changes before attributing this to rounding. Hold
+all TG results. No default change.
+
+Under the exclusive lock after exit, checked Git ancestry,
+the original b57c7e8aca build files against disk and latest
+consumer, controller guards and actual artifact hashes. No
+process references or pending consumers remained. Retired all
+10 manifest files (172941596 B) in /tmp/strata-row-mirror-plirmu8t
+and that directory. Keep capacity and the dual link inputs for
+PP, including localization and the shifted attention proof.
+
+##### Check one more discontinuity before the PP service screen
+
+The synthetic proof at 8143661cbba61e9b7ec711893505881f7eeaf948
+missed a discontinuity in the last physical page for phase 2.
+Extend only the irregular fixture and support a proof-only run.
+Preserve the previous twelve cases. In the same 37-row fixture
+add rows 15 through 18. Split at 31 for phases 0, 2 and 3, and
+at 30 for phase 1. Each jump preserves the low two bits and
+skips one page inside a required contiguous run. Require the
+first tile to reject and the following one to take its expected
+class. Keep the original dense, sparse 2051, output bit checks
+versus packed, accounting, guard and dispatch checks. This is
+an additional correctness gate, no timing repeats or promotion.
+Use the same compiler, dependencies, environment, exclusive
+lock and component checks, shift_compare.py --proof-only after
+the committed revision argument, 4300 s outer timeout. Stop on
+any mismatch or device error. No model comparison until the
+additional proof passes. No kernel or TG change in this unit.

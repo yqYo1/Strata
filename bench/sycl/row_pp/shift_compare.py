@@ -152,7 +152,7 @@ CHECK = r"""        pools.k_q=dk.ptr;
                     }
                     ++want[ok ? shift : 4];
                 }
-                if(mode==2 && i>=3 && i<15)
+                if(mode==2 && i>=3 && i<19)
                     need(want[4]==1 && want[(i-3)&3]==1,"broken page control");
                 const float *observed=stamp.data()+guard+words+4*(i*kv_heads+h);
                 for(int c=0;c<4;++c)
@@ -178,9 +178,10 @@ def fixture():
                 cell = j < 2048 ? ((j / 4) * 15 + (i % 13)) * 4 + j % 4 : 32764 + j % 4;""", SPARSE)
     # Step across a page *inside* a group while preserving every expected
     # low two bits. All first tiles must be rejected, all seconds admitted.
-    edit("        for(int which=0;which<2;++which)", """        for(int i=3;i<15;++i) {
+    edit("        for(int which=0;which<2;++which)", """        for(int i=3;i<19;++i) {
             int shift=(i-3)&3;
-            int cut=1+14*((i-3)/4);
+            // Include cuts in the last page after rotating by two or three.
+            int cut=i>=15 ? (shift==1 ? 30 : 31) : 1+14*((i-3)/4);
             if (!((shift+cut)&3)) ++cut;
             sizes[i*kStepCount+kStepWidth]=64;
             std::fill_n(ids.begin()+i*cap,cap,-1);
@@ -201,4 +202,5 @@ def fixture():
 if __name__ == "__main__":
     with LOCK.open("r") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
-        compare(FILES, render, fixture)
+        check(len(sys.argv) == 2 or sys.argv[2:] == ["--proof-only"], "shift proof option")
+        compare(FILES, render, fixture, audit_only=len(sys.argv) == 3)
