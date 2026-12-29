@@ -63835,3 +63835,40 @@ whole-trunk and expert tools. All temporary images and data
 are gone. The next comparison targets PP row and probability
 reuse. Return to TG verification service cost with the
 existing Q8 head.
+
+#### Share cell numbers and probabilities inside a PP work-group
+
+On the preceding B570 comparison the packed-score local-max
+pair won both shapes. It still repeats the ID to physical-row
+translation once per thread for each of 128 V cells after
+the same rows were already obtained for K. And the same
+128 x 8 exponentials are computed four times even though only
+V stripes and their scales differ by thread. Test each reuse
+independently on arm 1893. Bit 1 stores row numbers in 512 B
+after the peaks before the existing barrier. Bit 2 replaces
+each thread's 32 compact score rows with its probabilities and
+adds one barrier before PV. No other thread reads those scores
+because the maximum is computed from a separate array. Retain
+the existing barrier after PV. Keep the per-head sum order,
+all scale multiplies and conversions. There are no new global
+allocations. This tests whether fewer dependent gathers and
+exponentials offset SLM traffic and synchronization. No claim
+of DRAM or arithmetic saturation. Authored on the same G25
+source. No changes to decode, the server or model files.
+
+Use the preceding score trial with bench/sycl/row_pp/share_compare.py,
+published SHA and the same /usr/bin/python3 -IB, committed
+inputs, G25 recipe, lock and temporary build lifetime. Limit
+4080 s. Bits map to 1893, 3941, 5989, 8037. Repeat scalar,
+byte and traced end-result checks on all arms, irregular
+37-query, causal and sparse shapes, poisoned FP32 and guard
+words. Then clean independent A B B A processes with four
+single warmups per shape, 0132120323103021 three-call
+samples and reverse, including preparation, drain and
+process CPU. Same 10 ms and 1000x timer guards. Stop on
+missing evidence, error or device fault. Require at least
+three of four lower arm medians and paired median ratio
+below one on both shapes. Check each bit against either
+setting of its partner and the pair against 0. Keep only
+a passing path for the next measured comparison. No model
+adoption or relaxation of the service disagreement hold.
