@@ -65944,3 +65944,63 @@ win alone can justify a separately gated sparse experiment.
 No service promotion on a component result or an unqualified
 prerequisite. Review and retire the temporary driver, kernel,
 objects and executable at exit.
+
+##### Independent 80-slot TG mirror on Unbound
+
+Select the capacity worker and the observed 580395008 B at the
+second W=16K sweep. Allocate and touch 80 independent device
+slots (155156480 B) without moving any PP storage. The remaining
+425238528 B would exceed 384 MiB by only 21.54 MiB. Reject
+if a measured sweep has less than 384 MiB free, any allocation
+exceeds max_single or fails, or the second PP does not use all
+2018 main slots with the expected owners. This is a measured
+admission test at the chosen lengths. It cannot bound all device
+activity or other applications.
+
+The objective is to reduce TG host expert work and the resulting
+synchronous wait. A pair of rows can use one CPU pass, and the
+M4 and M6 records have different sizes. Track the number of
+passes over main misses in a completed generation, including
+duplicates served from this mirror. Weight passes by the stride
+on the next request, breaking ties by ascending global expert ID.
+Count demand only in the serial TG verifier. Rank all 10240 keys
+with observed misses without changing the main admission policy.
+Never skip an adaptation, freeze a main slot, or change its
+usage history. The main cache wins duplicates. Mirror entries
+are immutable during a generation. Retain overlap with the last
+selection, reload from the arena on the same queue, and verify
+before publication. No speculative state, vocabulary or task
+input to the ranker. Counted pass bytes are an upper proxy for
+host traffic. L3 reuse, job overlap, GPU time including verifier
+hits and the new uploads must be evaluated separately.
+
+This is an independent B570 and Zen 3 diagnostic. Use the pinned
+dual and capacity roots and Python -IB environment of reserve_build,
+substituting mirror_build.py, 4800 s outer limit. Rebuild the
+generator, host routing and observed PP sweep, preserving
+reserve_build's observation and linking unchanged device images.
+All host edits are local to the two source instances consuming
+the new headers. Use new files only in the dedicated worker.
+Check all inputs and product identities before any run. Preserve
+the validated capacity fallback and original dual link objects.
+
+First run modes 0 through 5 in order in separate workers with
+the same 1M context, NVFP4, DFlash2 at 0.4, automatic grouped
+adaptation, in-order serial generation and prompt cache 2.
+0 is the control, 1 allocates storage, 2 uses ranks 2018 to
+2097, 3 counts completed demand, 4 adds next-request ranking
+and uploads without lookup, 5 adds those lookups. Contrast 1
+to 0, 2 and 3 to 1, 4 to 3, 5 to 4 and all to 0. Run the
+original 32769 prompt and GEN 128, then another long PP from
+a different first ID (50017) and multiwindow generation in the
+same worker after all widths were called. Keep slot verification,
+readback, per-window routes and state hashes in this diagnostic.
+Require the same input and output IDs, widths, GDN and state,
+committed main exchanges and PP ownership as control. Independently
+reconstruct mirror IDs, upload bytes, hits, CPU groups and pass
+counts from routes and require exact accounting, including no
+PP hits. Require at least one active mirror hit to judge the
+lookup. Stop on any fault, identity or consistency failure.
+No speed qualification from traced runs. Commit a separate
+matched clean plan before testing service throughput. Retain
+the build only for this diagnostic and its immediate follow-up.
