@@ -122,6 +122,23 @@ AUDIT = r"""    if(turn<0) {
         need(qsa_prompt_attn_esimd(dq.ptr,pools,di.ptr,ds.ptr,cap,shape,marks.ptr+guard,batch,&q,30565),
              "PP empty counters");
         q.memcpy(stamp.data(),marks.ptr,stamp.size()*sizeof(float)).wait_and_throw();
+        auto bits=[](float v) {
+            uint32_t w;
+            std::memcpy(&w,&v,sizeof(w));
+            return w;
+        };
+        if(mode==2) {
+            for(int i=0;i<3;++i) for(int h=0;h<2;++h) {
+                const float *v=stamp.data()+words+guard+4*(i*kv_heads+h);
+                const size_t loc=guard+(size_t(i)*heads+8*h)*hd;
+                std::printf("zero %d %d %a %a %a %08x %08x %08x\n",i,h,
+                            double(v[0]),double(v[1]),double(v[2]),bits(v[3]),bits(ref[loc]),bits(stamp[loc]));
+            }
+        }
+        for(size_t j=0;j<words+guard;++j) if(bits(stamp[j])!=bits(ref[j])) {
+            std::printf("counted mismatch %zu %08x %08x\n",j,bits(stamp[j]),bits(ref[j]));
+            break;
+        }
         need(!std::memcmp(stamp.data(),ref.data(),(words+guard)*sizeof(float)) &&
              !std::memcmp(stamp.data()+stamp.size()-guard,ref.data()+words+guard,guard*sizeof(float)),
              "PP counted result");
@@ -133,7 +150,7 @@ AUDIT = r"""    if(turn<0) {
                 const float *v=stamp.data()+words+guard+4*(i*kv_heads+h);
                 need(v[0]==i && v[1]==h && v[2]==expected,"PP empty trace");
                 if(mode==2 && i==1)
-                    need(v[3]==0.f && std::signbit(v[3]),"PP signed zero before second partial");
+                    need(bits(v[3])==0x80000000u,"PP signed zero before second partial");
                 skips+=expected;
             }
         }
@@ -141,7 +158,7 @@ AUDIT = r"""    if(turn<0) {
             for(int j=0;j<heads*hd;++j) {
                 need(ref[guard+j]<0.f,"PP first partial");
                 float z=ref[guard+heads*hd+j];
-                need(z==0.f && !std::signbit(z),"PP rescaled zero");
+                need(bits(z)==0u,"PP rescaled zero");
             }
         } else need(skips==(mode?12288:6144),"PP full shape skips");
         std::printf("skipped %d %d %d\n",mode,traces,skips);
@@ -162,6 +179,7 @@ def fixture():
 
     # Packed, linear, prepared four-cell V with shared P, and the same
     # prepared layout with the empty-tail shortcut. Include both expansions.
+    edit('std::fprintf(stderr, "PV error:', 'std::fprintf(stdout, "PV error:')
     edit("1893u, 3941u, 5989u, 8037u", "1u, 101u, 5989u, 14181u")
     edit("pools.k_q=wk.use((orient>>7)&1);", "pools.k_q=orient==1 ? dk.ptr : wk.use((orient>>7)&1);")
     edit("pools.v_q=wv.use((orient>>7)&2);", "pools.v_q=orient==1 ? dv.ptr : wv.use((orient>>7)&2);")

@@ -64373,3 +64373,30 @@ For scalar fixture variant 1 copy both packed inputs back
 and require byte equality. All other scalar arms keep the
 physical expansion checks. No kernel, time, parity or
 advancement criterion changes.
+
+##### Counter fixture stop after the irregular bit check
+
+133317efdbe02dfa68d7622536eb733b3dd84215 passed all
+eight scalar cases and all four irregular arms before
+exiting 1 in the counted check. UR reported 66 launch
+trace entries, 251427 trace bytes. No speed evidence.
+Each arm wrote the same 151552 FP32 values (131672
+nonzero) and matched guards. Exit text was outside the
+controller's 1200-byte stderr tail. The counted arm and
+the two remaining shapes have no passing result.
+The controller removed the five temporary products.
+
+```text
+qsa_prompt_attn_esimd.dp.cpp 58891 36411f9db467733c3cee8816eda2af4d3c5e0a04ab0d7ed9c669120ca00f6766
+compare.cpp 20551 b2ba22226055199613cd35f5c44fae52d85c1981220242d3bf5fc3ace2ac5c61
+qsa_prompt_attn_esimd.dp.o 1240360 addc88c135a70d3b165d4a6dc95d02f5bb167bb637f45caf7fc4576966821bb4
+compare.o 146096 87811ecd762993bcbfc230119706f219682d12e8e73d844ca179e5eb33dfd499
+pv 8100944 f165294597ad6b97c0bc3c11ee6a8789fdc865037d9ead442f501bcb1150ccac
+```
+
+Restart the full comparison at a new revision. Keep the
+same GPU source and signed-zero requirements. Report
+the failing condition on stdout and record raw bits for
+the first lane of both KV heads on the three special rows.
+Check zero signs via memcpy to uint32_t. Preserve output
+comparison by memcmp, expected counts, order and gates.
