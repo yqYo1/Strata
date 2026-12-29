@@ -64552,3 +64552,37 @@ Stop on any failed guard, unexplained output, missing
 checks, timeout, or device issue. Retain only the compact
 counts and coordinates needed for the next decision.
 Do not persist any raw bank.
+
+##### Two-process competing operand control
+
+Replay source 154bb0cf94b37f7d45779085d8a9d1a9a6947a36.
+Generated files and retained replay products in /tmp/strata-row-oracle-oc4gtogd
+with their sizes and SHA-256:
+
+```
+generate.cpp 1035335 fa3035cab8d3eab64fa530c7a20ce87c9d4d2a27080373afe43c3471ec596501
+generate.o 2423696 c916ee153c90732bfe930cf3c04d1bfd7fc713976f9810c2af24d7471cabdf0b
+late_prefill.hpp 30090 272b7c9180ed11b072a3749cb60be811a3d3b13dd00a06710f17e250be10f0ad
+strata 168179424 d481498ef8efe73ac04b742d8a09b9ee652433d82835f5c00b9ccafb8c81657e
+sweep.cpp 22460 92e42e5b96e9c535753f072020651ef7be942e37156afcd5aa40d67432efe1e1
+sweep.o 925376 f48f23dfc827b4953d016bbae5b8e2de754168cca33ac29a02c8617a23d31550
+```
+
+Use the pinned G25 build, observer/dual o_bcso90, capacity
+v_oqf1bn, row-mmap-bondn7mq and STRATA_ROW_LINK_OBJECTS=1
+as in the preceding build. Pass this directory as
+STRATA_ROW_REPLAY to /usr/bin/python3 -IB
+bench/sycl/row_pp/replay_trial.py and the controller commit.
+Use the exclusive lock, 3600 s alarm and 3780 s outer limit.
+Run two independent cached workers in order, each only the
+primer and document 9. First require the three comparator-only
+faults (Gate 0, Y 5, accumulator 39) and their unmodified
+scalar controls. Then require a clean process, unchanged
+placement, forced tokens, raw logits, complete states, all
+40 layer boundaries and identical search counts and control
+signature across both. Require the exact enumerated totals
+including the three stale-plane and two zero-plane searches.
+Any missing or inconsistent result stops this experiment.
+Do not use these checks for speed or promote short PP.
+Retire the image after review unless a concrete joint match
+requires the all-column follow-up.

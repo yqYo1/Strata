@@ -1,4 +1,4 @@
-"""Check immediate PP product replay and then the committed short-segment outputs."""
+"""Check competing operands for the historical layer 39 discrepancy."""
 
 import fcntl
 import math
@@ -16,17 +16,35 @@ from suffix_trial import check, live
 
 import replay_build as build
 
-REVISION = "b32a6091caf360226fc61b9533e829d2c8ca4fe1"
+REVISION = "154bb0cf94b37f7d45779085d8a9d1a9a6947a36"
 PRODUCTS = {
-    "generate.cpp": [1035335, "fa3035cab8d3eab64fa530c7a20ce87c9d4d2a27080373afe43c3471ec596501"],
-    "generate.o": [2423696, "50db5b7b1dbf3031d969b8a60bc20df309035b027c6c7c29d316df4fb099c0f7"],
-    "late_prefill.hpp": [21685, "bca7c9f056961be196746ec0282d043492137db220e2c2ef815c4fc627dd28b0"],
-    "strata": [168163040, "979c6ead245eebf44f2643ead44cd328e95e19c1826a9dc5420a7bc34c21e6b3"],
-    "sweep.cpp": [22460, "92e42e5b96e9c535753f072020651ef7be942e37156afcd5aa40d67432efe1e1"],
-    "sweep.o": [908016, "44b0bb3d7bc545b121da19f892086c60b48c9f562d41a70b93f7a62784ca2d44"],
+    "generate.cpp": [
+        1035335,
+        "fa3035cab8d3eab64fa530c7a20ce87c9d4d2a27080373afe43c3471ec596501"
+    ],
+    "generate.o": [
+        2423696,
+        "c916ee153c90732bfe930cf3c04d1bfd7fc713976f9810c2af24d7471cabdf0b"
+    ],
+    "late_prefill.hpp": [
+        30090,
+        "272b7c9180ed11b072a3749cb60be811a3d3b13dd00a06710f17e250be10f0ad"
+    ],
+    "strata": [
+        168179424,
+        "d481498ef8efe73ac04b742d8a09b9ee652433d82835f5c00b9ccafb8c81657e"
+    ],
+    "sweep.cpp": [
+        22460,
+        "92e42e5b96e9c535753f072020651ef7be942e37156afcd5aa40d67432efe1e1"
+    ],
+    "sweep.o": [
+        925376,
+        "f48f23dfc827b4953d016bbae5b8e2de754168cca33ac29a02c8617a23d31550"
+    ]
 }
-ORDER = (3, 1, 1, 3) * 2
-CASES = (*range(10), *([5, 9, 0, 9] * 4))
+ORDER = (3,)
+CASES = (9,)
 
 
 def guard(work):
@@ -48,6 +66,27 @@ def oracle(frame, idx, n, negative):
         for line in frame.splitlines():
             if line.startswith((b"ROWFAULT ", b"ROWBOUNDARY ", b"ROWORACLE ", b"ROWSTAGE ", b"ROWSOURCE ")):
                 print(line.decode(), flush=True)
+    signature = [(b"PLANEPART", records(b"PLANEPART")), (b"SCAN", records(b"SCAN"))]
+    for key, items in signature:
+        for fields in items:
+            print("ROW" + key.decode(), b" ".join(fields).decode(), flush=True)
+    if not n:
+        check(all(not a for _, a in signature), "no search on primer")
+    else:
+        check(idx == 9 and n == 2048, "fixed diagnostic")
+        (plane,) = signature[0][1]
+        slot, gate, up, gl, gh, ul, uh = map(int, plane)
+        check(0 <= slot < 8 and 0 <= gate < up < 256, "previous users")
+        check((gl + 256 * gh, ul + 256 * uh) == (34885, -11247), "control dots")
+        scans = signature[1][1]
+        budget = [4096 * 2080, 4096] + [512 * 2080] * 5 + [2080] * 5
+        for j, (row, count) in enumerate(zip(scans, budget, strict=True)):
+            kind, total, g, u, matches, source, lo, hi = map(int, row)
+            check(kind == j and total == count and 0 <= matches <= min(g, u) <= max(g, u) <= total, "coverage")
+            if matches:
+                check(0 <= lo < hi <= 64 and source >= 0, "first interval")
+            else:
+                check((source, lo, hi) == (-1, -1, -1), "no interval")
     failures = []
     if changed:
         failures.append("input or final accumulation")
@@ -77,7 +116,7 @@ def oracle(frame, idx, n, negative):
             check((token, expert) == (519, 1), "fixed control")
             if idx == 9 and (row, w[9], w[10]) != (64, b"3e80c018", b"372d"):
                 failures.append("reference changed")
-            control = tuple(w[1:])
+            control = (tuple(w[1:]), signature)
         else:
             f = faults[i]
             check(w[1:4] == [f[1], f[3], f[4]] and f[8] == w[9], "witness metadata")
@@ -173,7 +212,7 @@ def visit(context, c, idx, *, primer=False, negative=False):
     if not primer and idx == replay.TARGET and (state, score) in replay.KNOWN:
         variant = replay.KNOWN.index((state, score))
     print("observed", idx, int(primer), variant, *observed.get("timing", ()), flush=True)
-    if negative and not primer:
+    if not primer:
         check((state, score) == replay.KNOWN[1], "reference document label outputs")
     if observed["errors"]:
         print("fault state", state, score, windows, observed["errors"], flush=True)
@@ -239,7 +278,7 @@ def main():
     guard(work)
     docs = replay.fixture()
     check(
-        len(CASES) == 26 and CASES.count(9) == 9 and sum(bool(docs[i]["resume"]) for i in CASES) == 16,
+        CASES == (9,) and ORDER == (3,) and docs[9]["resume"] and docs[9]["span"] == 2048,
         "coverage",
     )
 
@@ -249,10 +288,8 @@ def main():
             exercise(
                 live.packed.ORIGINAL, test=run, work=work, docs=docs, worker=k, anchors=anchors, plans=plans
             )
-        check(len(anchors) == 14 and len(plans) == 20, "all shapes")
-        for i in range(10):
-            small, large = plans[1, i], plans[3, i]
-            check(large[0] < small[0] and large[1:3] == small[1:3] and large[4] > small[4], "distinct loan")
+        check(set(anchors) == {(9, True), (9, False)}, "primer and active key")
+        check(plans == {(3, 9): (1234, 2018, 2018, 1489338368, 1488784384, 2, 40, 17852522496)}, "placement")
         print("exact replay", len(CASES) * len(ORDER), len(anchors), flush=True)
 
     live.main(series)
@@ -268,6 +305,6 @@ if __name__ == "__main__":
     with s.LOCK.open("r") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
         signal.signal(signal.SIGALRM, timeout)
-        signal.alarm(10800)
+        signal.alarm(3600)
         main()
         signal.alarm(0)
