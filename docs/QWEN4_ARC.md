@@ -65290,3 +65290,371 @@ probe. First check a second long PP sweep after verification
 graphs are populated. Reserve no extra VRAM by default. Keep
 the existing capacity image, dual link subset and shared Harbor
 client root for the next PP service comparison.
+
+##### Move the PP attention steps into the serial Unbound worker
+
+Test whether the B570 component gains survive the real page
+selection, scratch writes, layer transfers and two HTTP turns.
+At 32769 input, moving from the packed service to linear K/V
+and transposed P improved cold PP on both texts at f99c21b3d0.
+The remaining work includes indirect value loads, score storage,
+reductions, repeated exponentials and the partial tile at 2048.
+These local operations can matter even with the same VRAM
+traffic. No claim about saturation. On 2048 sparse rows,
+sharing probabilities took 13.187 vs 14.141 ms per component
+call, including preparation. Across 150 similar calls the
+difference would be about 143 ms if fully exposed. A 0.9%
+sparse component gain from the skip is smaller still. Keep
+all individual comparisons, including ones hidden by variability.
+
+Use the exact 058272909d generated attention file
+23f7413cf3206fba5636d029dbbe9bb4c68185bc18d56117a3488cdf99446f9b.
+Select increasing mode numbers in the PP wrapper only.
+
+| Mode | Launch | Increment and eligibility |
+| --- | --- | --- |
+| 0 | 1 | Actual packed QSA5 entry |
+| 1 | 101 | Expanded K/V, transposed P, paired service f99c21b3d0 |
+| 2 | 357 | Four-cell V, independent strip comparison |
+| 3 | 869 | Compact scores, 7fbfae18fc |
+| 4 | 1893 | Partial maxima on compact scores, 7fbfae18fc |
+| 5 | 5989 | Shared probabilities, c84dc1238a |
+| 6 | 14181 | Skip empty V work with signed-zero correction, 058272909d |
+
+Skip the failed standalone partial maxima layout and the extra
+row-sharing step on top of probability sharing. Each increment
+uses the same prerequisite in the two arms. Compare consecutive
+levels and full combinations against modes 1 and 0. For each
+unit report the adjacent result even if the full sequence wins.
+The caller, proof helper and record generation are original work
+based on the fork's signed-byte experiment. G25 native and dual
+link inputs, recorded compiler and flags as in the earlier
+83afd07898 service build, cooperative_build.py replacing
+bytes_build.py with the same isolated Python -IB invocation.
+Same 1M row-v1, NVFP4 KV, DFlash2, 2018 slots, W16K under
+the existing shallow policy, TC2048, BCS2, GDN2, QSA5 and
+automatic exchange. The exact scratch shape, identity table,
+no prefetch, end position at most 32768 and 2044..2048 rows
+per chunk still bound expansion. Keep normal fallback elsewhere.
+Never change decode, persistent KV, placement, loan or masks
+during a request. Preserve the validated public generator and
+dual object inputs and one temporary executable only for this
+comparison. Record the complete manifest and producing commit
+before a run. Use the repository working directory for build
+and direct proof. Use the checked user-owned 0700 directory
+/tmp/strata-harbor-9c4RmEtM and absolute controller path for
+HTTP as in d80fe656a8, after the repository preflight. No
+smaller stage is included. Require the full 262144-page NVFP4
+scratch on both sides before dispatch. Check the byte distances
+between the K codes, V codes and first scale in the packed loan.
+Leave separately allocated staging on its ordinary path.
+
+**Correctness.** Run cooperative_proof.py, 10800 s with an
+additional 200 s outer guard. Audit all active steps through 6
+against variant 1, poisoning outputs and expansion space before
+every use. Compare FP32 words after each step. Require actual
+dispatch on every planned layer, including both sides of the
+resident KV boundary, and a finite output. Independently count
+eligible four-cell 32-row tile loads and remaining tiles from
+the selected IDs, widths and identity map per query, before
+multiplying by head count. Both must occur on every chunk
+shape. This measures eligibility, not issued instructions.
+Check a 4096+4 prefix and 16384+16380+4 including historical
+logit/GDN digests, state, owners, DFlash2 taps, routed PP counts
+and matching decode behavior. Then seven fresh 32769 workers
+0 through 6 with no intra-call oracle, otherwise the same
+state controls. No timing credit.
+
+**HTTP eligibility and screen.** Only after that pass run
+cooperative_time.py, 25200 s plus 300 s outer. Start with one
+instrumented summary worker (6 with all oracle checks) requiring
+16384+16381 with a final 2045-row chunk, followed by the cached
+request. Stop on any fault, missing or changed output, coverage,
+resource or protocol check. If intact run four independent
+blocks, every mode in a new process. Each worker serves 32769
+new then four new with 32765 reused, no other requests. Cache
+2, automatically populated, 262144/131072 reasoning and answer,
+no fixed user output cap. Require row_long original reasoning,
+answer, acceptance, limits, clocks and same-turn comparisons.
+Use summary 0123456, Japanese 4523061, Japanese 1603254,
+summary 6543210. No correctness probes in speed runs. Preserve
+prompt and generation ms, process CPU, load estimate, TTFT,
+wall times, free memory, limits, read/reuse and acceptance.
+
+For each contrast compare within block. For provisional PP
+advancement require at least 3/4 lower cold prompt times and
+lower aggregate cold PP and TTFT on each task. Evaluate the
+same contrasts for warm prompt and cold/warm generation
+independently. Record order sensitivity and unresolved
+regressions, especially repeat Japanese TG. The selected
+combination for confirmation must also pass against both
+0 and 1. This screen cannot decide adoption. A fast combination
+with ambiguous units needs separate verification and ablation.
+No removal of slow samples or retries after seeing results.
+Keep the other phase on its own implementation. Require a
+separate coding and handoff comparison, physical context,
+model quality and shared-path gates before adoption. Review
+all five build products and reject or retire unused arms at
+the comparison boundary.
+
+##### PP attention worker for the seven-way service comparison
+
+Source 332bceb079363b29e0476d5932af4850bc92b3dc. Build completed
+under the preceding isolated link recipe. Hold /tmp/strata-row-steps-v81eqfmy
+only for the direct and HTTP gates described above. Set
+STRATA_ROW_STEPS to that directory for cooperative_proof.py
+and cooperative_time.py. Products are size in bytes and SHA256.
+
+    prefill.cpp 542595 419c1248e4a3dbaa8ad519ff23522e1ffb506af09f9a8466d8cfc3c8bf16653d
+    prefill.o 1537496 879691b3533754c618b2a4e569f9bd3c89039de131cdc049801df783efc069a8
+    qsa_prompt_attn_esimd.dp.cpp 59002 23f7413cf3206fba5636d029dbbe9bb4c68185bc18d56117a3488cdf99446f9b
+    qsa_prompt_attn_esimd.dp.o 1246248 b883414d5baeb7c10be2bb2fbcbff21b0a03c5e80bb4affd4c10f2a141e90f88
+    strata 171548632 361d6ede30265ac53b34963568eaf6ea56570d04c8fd89a83a64fadc372cb787
+
+The original QSA worker and these levels use the same selection
+IDs. The coverage check verifies widths, bounds, identity
+mapping, the dense prefix and the opportunity for both regular
+and irregular loads. It does not test the ranking function or
+prove unique selection. A sparse query has width 2051 and at
+most 64 eligible full tiles. At position 2048 the first two
+queries have widths 2049 and 2050. At position zero, 16 rows
+end exactly at 128-cell boundaries. Require the corresponding
+per-chunk totals and identical outputs throughout.
+
+##### Scratch admission stopped the first worker
+
+At a14ca7e16eb69a5205dac1b14126b1d44461302d (build above),
+the first 4101-ID request, 4096 layer rows and 4 verify rows
+planned, terminated with "PP scratch audit outside envelope"
+before any ROWBYTES output. Worker EOF, controller exit 1. No
+HTTP run, no attention or throughput credit and no new GPU
+fault in the matching kernel journal. Startup 1261 MiB free,
+2018 slots, 833 lent, 1185 kept. The exact NVFP4 allocation
+test was wrong. Alloc::take adds a 256-byte guard to each
+256 MiB payload before aligning up to 256 bytes. The exact
+code pointer delta and the V-to-first-scale delta must both be
+268435712, not 268435456. The guard bytes are never data.
+The precondition therefore failed even on valid full staging.
+The worker and controller exited and released the device lock.
+After recovering 332bceb079's exact recipe and all inputs,
+regenerating both sources, checking all five hashes, live
+descriptors, mappings and dependencies, retired the five files
+(174933973 bytes) and the steps-v81eqfmy directory. The public
+worker and dual objects stay for the replacement.
+
+Retry only after linking a fresh comparison under the same
+cooperative_build.py recipe with the corrected exact guard
+pitch. Require the effective selection stride of 2051, an
+allocated audit buffer and at most floor(width/32) full eligible
+tiles per query. No kernel or loading change. Preserve the
+preceding direct proof, HTTP proof, order, repetitions, guards
+and decision rules. Give the diagnostic HTTP records a distinct
+label and exclude both from the 28 paired clean processes.
+Require cached argv 2 and enough remaining alarm time for
+one full HTTP deadline before starting another process.
+
+##### Guarded PP replay under the seven-level plan
+
+Build 6bc8a0770f0e899b1e7bb458514ad288cb06513f produced
+/tmp/strata-row-steps-qht15bqe (STRATA_ROW_STEPS) using
+the same isolated cooperative_build.py recipe. Rechecked all
+file sizes and hashes on disk. Retain only through direct proof
+and the conditional HTTP pair series. The admission test now
+checks the 256-byte guard on each side of V. The host checks
+each row's tile bound. The generated attention source and
+dispatch set are unchanged.
+
+    prefill.cpp 542791 7e867c7451fa807ddc9bc96b7a9d0a74a83915c425a2d96031ee6b8a7dd2dab1
+    prefill.o 1537496 6bb2dea667e8e06aaafbf4e9fd8bf6030fa005fafb68835e3aa0de16da51c591
+    qsa_prompt_attn_esimd.dp.cpp 59002 23f7413cf3206fba5636d029dbbe9bb4c68185bc18d56117a3488cdf99446f9b
+    qsa_prompt_attn_esimd.dp.o 1246248 40104195f570e143bd073cf4e3ad5fa0d13edc6313e32d883bfd405cae886cb7
+    strata 171548632 df86472c1a94d9bc461de451176c3c18ba4d32d890788d566d8f9db1bab23615
+
+Run cooperative_proof and then, only if successful, cooperative_time
+with the same input checks and private HTTP directory as before.
+Require two audit_rates rows before factor 1 and exactly 56 rates
+rows within the 28 fresh workers, no audit entries between them.
+Repeat the cache argument check at policy entry. Keep at least
+1950 seconds left before starting a new timed worker. Same
+10800/25200 second stop rules, no timing credit for either audit.
+
+##### PP attention validation with actual sparse rows on B570
+
+The two controllers at 75be6d673db85137735bfec61d04a466a259005c and
+the five products at 6bc8a0770f0e899b1e7bb458514ad288cb06513f both passed
+their run checks. The direct series completed all nine workers.
+Admission MiB in order were 1261, 1227, 1261, 1227, 1227, 1261, 1227, 1261, 1261.
+
+First, 4096 then 32764 PP rows in mode 6 with in-call
+comparison for each step. The largest compared tensors contain
+1,342,013,440 FP32 output words over 160 calls. Then seven
+independent direct runs without the in-call comparisons matched
+the 128 generated tokens (e44d41050f99), 78/151 acceptance,
+the six committed state fields and 30 GDN signatures (7b331d2a4e20).
+The eight long runs had identical route evidence and 192 planned
+swaps, 180 across layers. No timing credit.
+
+The HTTP mode 6 check also compared all 160 attention calls,
+including the last 2045-row block and 1,342,054,400 FP32 words
+total. Both HTTP audit responses returned 2075 tokens and
+1170/1917, with 32765 reused on the repeat. Excluded both.
+The initial 2048 dense rows over ten layers had 645760
+aligned and 50560 other ID tiles in both checks. The following
+rows cover the next fifteen chunks. These are tile tests on
+selected IDs before multiplying by KV heads. They characterize
+access opportunities only. Actual loads, transactions, GRF
+spills and limiting bandwidth remain unmeasured.
+
+    protocol rows aligned other rows_with_tail aligned_pct low_pct high_pct
+    direct 30716 11433059 9453821 307160 54.738 50.009 56.534
+    http 30717 11454033 9433527 307170 54.837 50.302 56.518
+
+##### Seven PP modes in matched HTTP service
+
+Same 1M Unbound row-v1, DFlash2, cache 2, NVFP4, automatic
+exchange and 2018 slots throughout. All 28 workers had 32769
+input, two checkpoints, room for 1015807 new tokens, 262144
+reasoning and 131072 answer. Each independent worker read
+32769 then 4 with 32765 reused. Every cold pair of sweeps
+reported 36054564864 upload bytes, 32765 layer-major rows
+(W16384 then 16381, TC2048, 1124 borrowed), 327650 QSA rows
+and 160 calls. Timing includes scratch generation. The repeat
+was outside the expanded attention region. Response and
+acceptance controls are per request position. Digest prefixes
+identify thought and answer. All 56 requests finished by stop.
+
+    task_turn generated API_output reasoning accepted offered thought answer
+    summary0 2075 2075 60 1170 1917 f615515d62155dce 52a9dcff5fae98d1
+    summary1 2075 2075 60 1170 1917 f615515d62155dce 52a9dcff5fae98d1
+    ja0 2246 2246 608 1224 2002 faef15ed79d364a0 c3843f634e4f6366
+    ja1 2246 2246 608 1224 2002 faef15ed79d364a0 c3843f634e4f6366
+
+Blocks 1 and 4 are summary, 2 and 3 Japanese. Each row is one
+process in launch order. Initial free memory in MiB, then both
+requests in order. Times are ms with process CPU user plus
+system. Prompt includes refill. Client TTFT ends at the first
+nonempty thought or content. The last two columns of each set
+are engine and other estimated busy ticks at 100 Hz across
+the whole request. Shared machines and polling affect them.
+
+    id block mode free pp tg TTFT wall CPUpp CPUtg engine other pp2 tg2 TTFT2 wall2 CPUpp2 CPUtg2 engine2 other2
+    1 1 0 1227 19928.1 40800 20046.81 60777.39 20042.988 240096.745 26018 14932 224.3 37887.9 279.03 38130.26 473.375 223198.709 22369 9435
+    2 1 1 1261 17433 41498 17522.57 58975.14 17497.044 242911.844 26043 15594 232 38086.5 287.69 38336.47 485.818 223760.394 22426 9246
+    3 1 2 1261 17369.7 40653.2 17465.57 58068.59 17380.808 239267.926 25668 14253 403.9 37928.6 470.05 38350.39 777.523 223633.976 22443 8975
+    4 1 3 1261 17491.7 42101.6 17581.08 59637.27 17503.755 244330.516 26188 16459 232.8 38263.7 287.15 38515.14 481.384 223452.889 22396 10694
+    5 1 4 1261 17719.4 41135.1 17813.18 58902.84 17292.224 240988.030 25831 15235 222.9 37858.9 279.93 38099.78 467.964 223030.703 22352 9781
+    6 1 5 1261 17276.2 41306.1 17382.30 58643.80 17096.335 241265.731 25838 15409 239.2 38639.2 296.45 38896.82 501.572 226652.965 22718 10114
+    7 1 6 1261 17255.8 41160.8 17340.77 58460.70 17173.080 240979.061 25818 14359 223.5 37809.6 277.95 38051.55 471.429 222740.564 22324 8934
+    8 2 4 1261 17301.2 42629.1 17402.28 59982.54 17483.730 251157.901 26866 14204 220.8 39432.5 277.13 39672.44 417.914 232094.900 23253 8613
+    9 2 5 1261 17382 54749.2 17486.37 72186.89 17275.509 264933.602 28223 23862 229 43160.6 286.63 43409.94 452.591 238586.191 23906 11669
+    10 2 2 1261 17415.5 44767.8 17558.31 62263.99 17485.677 254577.302 27208 16243 224 41027 279.79 41270.02 437.572 234103.290 23456 10457
+    11 2 3 1261 17317.5 51708.8 17436.96 69077.07 17402.704 254549.702 27199 24681 265.9 41648.8 318.72 41934.62 530.863 232198.754 23275 11336
+    12 2 0 1261 20306.7 52676.7 20445.52 73028.82 19817.601 261639.854 28147 22515 311.8 48663.7 378.24 49001.31 514.614 229865.944 23040 18343
+    13 2 6 1261 17367.8 42573.1 17456.19 59987.06 17200.947 250145.650 26737 14012 308.4 39269.5 372.64 39596.13 632.658 231932.158 23259 8562
+    14 2 1 1261 17373.8 54247.6 17459.23 71669.39 17073.570 257371.141 27447 22967 381.2 41614.4 453.28 42015.88 761.656 233669.324 23446 10420
+    15 3 1 1261 17142.5 42330.7 17229.95 59519.05 17168.990 249371.193 26656 13167 221.6 39291.9 278.25 39533.07 455.645 231944.788 23243 8516
+    16 3 6 1261 17175.9 42104.8 17268.55 59328.26 17244.879 248789.534 26606 13405 221.2 39486.8 276.82 39725.12 453.090 232457.478 23294 9315
+    17 3 0 1261 19682.4 43661.2 19776.49 63391.44 19746.315 252409.488 27217 20579 228.4 40401.2 285.23 40648.53 458.066 233725.447 23420 12632
+    18 3 3 1261 17409 42223 17499.01 59676.98 17345.942 248830.822 26620 13714 230.2 40137.4 284.53 40386.74 472.168 233060.202 23356 9678
+    19 3 2 1261 17432.4 43546.3 17520.39 61024.36 17377.408 252522.866 26993 15065 227.2 41716.6 284.31 41962.83 441.644 239927.685 24039 10116
+    20 3 5 1261 17175.2 42763.1 17269.76 59987.39 17234.743 250404.920 26766 14517 240.4 40989.9 304.99 41249.67 530.361 236721.423 23728 10268
+    21 3 4 1261 17427.6 55570.9 17519.43 73046.48 17183.007 271045.761 28824 24688 235.2 48628 294.54 48880.47 469.025 230152.004 23065 16970
+    22 4 6 1261 16985.3 41710 17079.68 58746.65 17011.662 240722.229 25776 14164 242.2 38753.2 297.88 39014.16 496.696 224675.800 22519 9060
+    23 4 5 1261 16802.8 42565.4 16894.77 59413.92 16809.611 241381.157 25822 16659 262.8 42313 322.85 42593.13 516.190 231945.929 23248 13191
+    24 4 4 1261 16325.1 45835.5 16423.94 62214.41 16186.157 237296.108 25353 17300 241.5 40658.2 295.96 40917.39 518.250 211536.217 21207 11836
+    25 4 3 1261 16238.2 39743.3 16331.01 56031.74 16212.640 229452.266 24569 13123 263.5 37720.3 318.98 38001.91 503.163 213260.677 21378 9288
+    26 4 2 1261 16716.3 46739 16806.72 63502.71 16488.133 241395.802 25790 19432 222.1 39628.1 277.79 39868.17 465.759 223417.149 22390 10421
+    27 4 1 1261 17122.2 41601.1 17233.01 58768.46 17168.717 242160.255 25935 14515 365.6 40256 421.13 40641.09 644.356 224612.331 22528 10333
+    28 4 0 1261 19619.2 40564.9 19707.15 60227.14 19648.581 239202.175 25889 13801 230.9 37660.1 283.27 37907.11 474.293 222683.467 22318 8498
+
+Per mode over two processes. Rates divide total tokens by
+total time. PP range and TG range use individual requests.
+Seconds for means. TG cores divide process CPU by TG wall.
+A four-token warm rate would measure mostly overhead.
+
+    task mode PP min max pp_s TTFT_s TG min max cores warm_pp_s warm_TTFT_s warm_TG warm_min warm_max warm_cores
+    summary 0 1657.205 1644.361 1670.252 19.773650 19.876978 51.005 50.858 51.153 5.891 0.227600 0.281147 54.932 54.767 55.098 5.902
+    summary 1 1896.618 1879.711 1913.831 17.277600 17.377791 49.940 49.878 50.002 5.837 0.298800 0.354408 52.973 51.545 54.481 5.723
+    summary 2 1922.725 1886.561 1960.302 17.043000 17.136147 47.487 44.395 51.041 5.500 0.313000 0.373920 53.509 52.362 54.708 5.764
+    summary 3 1943.024 1873.403 2018.019 16.864950 16.956045 50.706 49.286 52.210 5.789 0.248150 0.303063 54.617 54.229 55.010 5.747
+    summary 4 1925.069 1849.329 2007.277 17.022250 17.118559 47.717 45.271 50.444 5.499 0.232200 0.287942 52.855 51.035 54.809 5.535
+    summary 5 1923.120 1896.771 1950.211 17.039500 17.138536 49.480 48.749 50.235 5.755 0.251000 0.309652 51.265 49.039 53.702 5.665
+    summary 6 1914.016 1899.014 1929.256 17.120550 17.210225 50.078 49.748 50.412 5.813 0.232850 0.287911 54.204 53.544 54.880 5.844
+    ja 0 1638.897 1613.704 1664.888 19.994550 20.111004 46.628 42.637 51.442 5.336 0.270100 0.331733 50.435 46.153 55.592 5.205
+    ja 1 1898.755 1886.116 1911.565 17.258150 17.344592 46.511 41.403 53.058 5.247 0.301400 0.365767 55.521 53.972 57.162 5.755
+    ja 2 1880.687 1879.776 1881.600 17.423950 17.539350 50.864 50.170 51.577 5.742 0.225600 0.282052 54.288 53.839 54.744 5.729
+    ja 3 1887.262 1882.302 1892.248 17.363250 17.467987 47.822 43.436 53.194 5.359 0.248050 0.301626 54.924 53.927 55.958 5.689
+    ja 4 1887.137 1880.293 1894.030 17.364400 17.460857 45.743 40.417 52.687 5.318 0.228000 0.285835 51.010 46.187 56.958 5.249
+    ja 5 1896.508 1885.226 1907.925 17.278600 17.378067 46.066 41.023 52.522 5.285 0.234700 0.295812 53.381 52.038 54.794 5.648
+    ja 6 1897.249 1886.767 1907.848 17.271850 17.362371 53.048 52.756 53.343 5.892 0.264800 0.324729 57.037 56.880 57.195 5.897
+
+Each contrast gives cold PP wins and mean deltas in ms
+(trial minus reference) by workload. Each pair is summary
+then Japanese. The screen needs 3/4 PP wins plus lower mean
+cold PP and TTFT in each workload. Other columns show the
+corresponding independent observations. A cold PP pass alone
+leaves decode and repeat behavior open.
+
+    trial ref screen pp_wins pp_s pp_j ttft_s ttft_j warm_pp_s warm_pp_j warm_ttft_s warm_ttft_j tg_s tg_j warm_tg_s warm_tg_j
+    1 0 yes 4 -2496.05 -2736.40 -2499.19 -2766.41 71.20 31.30 73.26 34.03 867.10 120.20 1397.25 -4079.30
+    2 1 no 2 -234.60 165.80 -241.64 194.76 14.20 -75.80 19.51 -83.71 2146.55 -4132.10 -392.90 918.65
+    2 0 yes 4 -2730.65 -2570.60 -2740.83 -2571.65 85.40 -44.50 92.77 -49.68 3013.65 -4011.90 1004.35 -3160.65
+    3 2 yes 3 -178.05 -60.70 -180.10 -71.36 -64.85 22.45 -70.86 19.57 -2773.65 2808.85 -786.35 -478.70
+    3 0 yes 4 -2908.70 -2631.30 -2920.93 -2643.02 20.55 -22.05 21.92 -30.11 240.00 -1203.05 218.00 -3639.35
+    3 1 no 2 -412.65 105.10 -421.75 123.40 -50.65 -53.35 -51.34 -64.14 -627.10 -1323.25 -1179.25 439.95
+    4 3 no 1 157.30 1.15 162.51 -7.13 -15.95 -20.05 -15.12 -15.79 2562.85 2134.10 1266.55 3137.15
+    4 0 yes 4 -2751.40 -2630.15 -2758.42 -2650.15 4.60 -42.10 6.80 -45.90 2802.85 931.05 1484.55 -502.20
+    4 1 no 2 -255.35 106.25 -259.23 116.27 -66.60 -73.40 -66.47 -79.93 1935.75 810.85 87.30 3577.10
+    5 4 no 2 17.25 -85.80 19.98 -82.79 18.80 6.70 21.71 9.98 -1549.55 -343.85 1217.55 -1955.00
+    5 0 yes 4 -2734.15 -2715.95 -2738.44 -2732.94 23.40 -35.40 28.51 -35.92 1253.30 587.20 2702.10 -2457.20
+    5 1 no 2 -238.10 20.45 -239.26 33.48 -47.80 -66.70 -44.76 -69.95 386.20 467.00 1304.85 1622.10
+    6 5 no 2 81.05 -6.75 71.69 -15.70 -18.15 30.10 -21.74 28.92 -500.35 -6417.20 -2194.70 -2697.10
+    6 0 yes 4 -2653.10 -2722.70 -2666.75 -2748.63 5.25 -5.30 6.76 -7.00 752.95 -5830.00 507.40 -5154.30
+    6 1 no 3 -157.05 13.70 -167.57 17.78 -65.95 -36.60 -66.50 -41.04 -114.15 -5950.20 -889.85 -1075.00
+
+##### Decision and remaining checks for the PP attention series
+
+Advance the linear K/V and transposed P combination (1) only
+as the PP reference for independent confirmation. All six
+alternatives beat packed mode 0 on the cold PP and TTFT
+criterion. Among adjacent changes only 1 vs 0 and 3 vs 2 passed.
+The compact score change (3 vs 2) shifted cold prompt by about
++122, -98, -23 and -478 ms in order, which leaves order and load
+sensitivity. No combination 2 through 6 passed against 1. Even
+mode 6, with three cold wins against 1, added 13.70 ms to the
+Japanese mean. Do not promote the extra steps from the isolated
+kernel results. They remain controls for an independent
+misaligned load test. About 45% of later ID tiles missed
+the aligned classification, a potential source of extra load
+instructions. Hardware bandwidth, cache transactions and
+instruction bottlenecks remain to be measured.
+
+With mode 1, first response improved by 2.499 s on summary
+and 2.766 s on Japanese. Total cold client wall fell in all
+four pairs. Both warm prompt means rose, by 71.20 and
+31.30 ms. Summary cold generation added 698.0 and 1036.2 ms.
+The Japanese mode 1 generations took 54.248 and 42.331 s cold,
+at about 4.74 and 5.89 CPU cores, with 22967 vs 13167 estimated
+other busy ticks during the requests. The packed control
+also varied (52.677 and 43.661 s). This is consistent with
+changing system load. It does not isolate its effect, GPU
+residual state, frequency or worker scheduling. All samples
+count. Keep the packed default. Match both phases and identify
+any handoff effects before changing the service. Recover
+the historical generation contract and sample actual free VRAM
+under all graph widths before spending memory on TG.
+Still open are a paired coding test with the same service
+settings, full physical context, quality, separation and
+adoption. Neither target was achieved here.
+
+Both jobs completed with status zero. With the GPU lock held,
+retrieved the exact build inputs and recipe at 6bc8a0770f and
+checked them against the final generation and the 75be6d673d
+comparison controls. Rechecked link dependencies, all hashes
+and live ownership. Removed the five listed temporary products
+(174934169 bytes) and their root. The three cooperative
+controllers (12198 bytes at 75be6d673d) ended with this series.
+Keep the PV shape check for the shifted row comparison.
+The validated capacity fallback, dual link inputs and panel
+remain for the next graph and HTTP checks. The earlier
+provenance and model qualification holds remain in force.

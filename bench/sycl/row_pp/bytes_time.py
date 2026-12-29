@@ -24,12 +24,17 @@ ORDER = (0, 1, 3, 2, 6, 7, 5, 4)
 
 
 class Stage:
+    protocol = proof
+    option = "STRATA_ROW_PP_E2M1"
+    levels = ORDER
+    audit = False
+
     def __init__(self, mask):
-        check(mask in ORDER, "PP mask")
+        check(mask in self.levels, "PP mask")
         self.mask = mask
 
     def verify(self):
-        proof.guard()
+        self.protocol.guard()
         suite.verify_clients()
         path = Path(__file__).resolve()
         check(
@@ -52,7 +57,7 @@ class Stage:
             and args[args.index("--adapt-async") + 1] == "0",
             "unchanged service",
         )
-        args[0] = proof.work() / "strata"
+        args[0] = self.protocol.work() / "strata"
         check(
             not any(
                 k in child
@@ -71,7 +76,10 @@ class Stage:
             ),
             "timing baseline",
         )
-        child["STRATA_ROW_PP_E2M1"] = str(self.mask)
+        check(self.option + "_CHECK" not in child and self.option not in child, "PP override")
+        child[self.option] = str(self.mask)
+        if self.audit:
+            child[self.option + "_CHECK"] = "1"
         self.log = Path(child["HOME"]) / "worker.log"
 
     @staticmethod
@@ -115,7 +123,7 @@ class Stage:
                 re.I,
             ):
                 print("native error", line[:400], flush=True)
-        proof.coverage(data, self.mask, 0, (16384, 16381))
+        proof.coverage(data, self.mask, int(self.audit), (16384, 16381), steps=self.protocol is not proof)
 
 
 class Blocks:
@@ -133,7 +141,7 @@ class Blocks:
         # Keep the ordinary whole-text and independent draft guards in measure().
 
 
-def service(data, rows, task, mode):
+def service(data, rows, task, mode, *, audit=False):
     clocks = re.findall(rb"^ROWPROCESS .+$", data, re.M)
     sections = [
         re.findall(pattern, data, re.M)
@@ -151,7 +159,7 @@ def service(data, rows, task, mode):
             "cache or counters",
         )
         print(
-            "rates",
+            "audit_rates" if audit else "rates",
             task,
             mode,
             i,
@@ -166,9 +174,9 @@ def service(data, rows, task, mode):
         )
 
 
-def trial(_, ids, overlay, *, mode, task, seen, blocks):
+def trial(_, ids, overlay, *, mode, task, seen, blocks, stage=Stage):
     check(overlay == public.live.packed.ORIGINAL, "row-v1")
-    policy = Stage(mode)
+    policy = stage(mode)
 
     def request(proc, key, pid, model):
         rows = []
@@ -216,7 +224,7 @@ def trial(_, ids, overlay, *, mode, task, seen, blocks):
                 re.I | re.M,
             )
             and not re.search(
-                rb"^(?:Q4 routes |strata decode timing:|ROWBYTEOK |ROWBYTEDIFF |ROWVEDGE |ROWCAPTURE |"
+                rb"^(?:Q4 routes |strata decode timing:|ROWBYTEDIFF |ROWVEDGE |ROWCAPTURE |"
                 rb"ROWEDGE |ROWSLAB|ROWPRODUCT |ROWTOKENS |strata prefill: GDN_HASH )",
                 data,
                 re.M,
@@ -231,8 +239,8 @@ def trial(_, ids, overlay, *, mode, task, seen, blocks):
             and [n for _, n, _, _ in sweeps] == [16384, 16381],
             "unchanged PP",
         )
-        proof.coverage(data, mode, 0, (16384, 16381))
-        service(data, rows, task, mode)
+        proof.coverage(data, mode, int(policy.audit), (16384, 16381), steps=policy.protocol is not proof)
+        service(data, rows, task, mode, audit=policy.audit)
 
     public.drive(pp_link.CAPACITY, overlay, 16384, request, review, instrument=policy)
 
