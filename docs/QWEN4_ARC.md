@@ -64666,3 +64666,30 @@ record, not establish that any unobserved column matched.
 It cannot establish the cause or frequency of a stale read.
 No GPU behavior change or timing claim. Same independent
 negative and positive trials and stop conditions as before.
+
+##### Full-strip comparison inputs
+
+Built dfa9338f43b0ab716a32eed456b3d4a3af7204f9 under the same G25
+environment and lock. Retain /tmp/strata-row-oracle-f3tk16ld
+through this comparison only. Sizes and SHA-256 are:
+
+```
+generate.cpp 1035335 fa3035cab8d3eab64fa530c7a20ce87c9d4d2a27080373afe43c3471ec596501
+generate.o 2423696 3cf13f043029ddf693a91e96b6ecb46a32ebb3f7383592b9991f80341cd0bf3a
+late_prefill.hpp 34971 c7af116520ec069621049c87f359cff6fd098197739ed921adfbccd2c8191d8d
+strata 168192064 a9e8d465f6ce5243a15cc6cf83e44244fd83072f28bd5c0e1267f750793bb6a5
+sweep.cpp 22460 92e42e5b96e9c535753f072020651ef7be942e37156afcd5aa40d67432efe1e1
+sweep.o 943560 e4b94b40fff19cc57601331ba828b7e9d3e11fa15b74e66a2f567894ca311470
+```
+
+Use the procedure at 0fde71f3f0 with this STRATA_ROW_REPLAY
+directory and this controller commit. The historical
+observations, slots, clean projection signatures and full
+placement stay fixed. Require complete prior search coverage
+and the single original 7/0..64 match, both IMAGE controls,
+all four CHAIN corners, full census and matching results
+in the two workers. Report zero, one or multiple downstream
+matches as obtained. Only a single joint match may advance
+to deterministic synthetic reproduction. Stop and record
+any failure. No timing or model adoption inference. Retire
+this private diagnostic image after source and product checks.

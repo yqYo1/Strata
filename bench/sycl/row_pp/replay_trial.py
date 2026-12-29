@@ -16,7 +16,7 @@ from suffix_trial import check, live
 
 import replay_build as build
 
-REVISION = "154bb0cf94b37f7d45779085d8a9d1a9a6947a36"
+REVISION = "dfa9338f43b0ab716a32eed456b3d4a3af7204f9"
 PRODUCTS = {
     "generate.cpp": [
         1035335,
@@ -24,23 +24,23 @@ PRODUCTS = {
     ],
     "generate.o": [
         2423696,
-        "c916ee153c90732bfe930cf3c04d1bfd7fc713976f9810c2af24d7471cabdf0b"
+        "3cf13f043029ddf693a91e96b6ecb46a32ebb3f7383592b9991f80341cd0bf3a"
     ],
     "late_prefill.hpp": [
-        30090,
-        "272b7c9180ed11b072a3749cb60be811a3d3b13dd00a06710f17e250be10f0ad"
+        34971,
+        "c7af116520ec069621049c87f359cff6fd098197739ed921adfbccd2c8191d8d"
     ],
     "strata": [
-        168179424,
-        "d481498ef8efe73ac04b742d8a09b9ee652433d82835f5c00b9ccafb8c81657e"
+        168192064,
+        "a9e8d465f6ce5243a15cc6cf83e44244fd83072f28bd5c0e1267f750793bb6a5"
     ],
     "sweep.cpp": [
         22460,
         "92e42e5b96e9c535753f072020651ef7be942e37156afcd5aa40d67432efe1e1"
     ],
     "sweep.o": [
-        925376,
-        "f48f23dfc827b4953d016bbae5b8e2de754168cca33ac29a02c8617a23d31550"
+        943560,
+        "e4b94b40fff19cc57601331ba828b7e9d3e11fa15b74e66a2f567894ca311470"
     ]
 }
 ORDER = (3,)
@@ -66,7 +66,7 @@ def oracle(frame, idx, n, negative):
         for line in frame.splitlines():
             if line.startswith((b"ROWFAULT ", b"ROWBOUNDARY ", b"ROWORACLE ", b"ROWSTAGE ", b"ROWSOURCE ")):
                 print(line.decode(), flush=True)
-    signature = [(b"PLANEPART", records(b"PLANEPART")), (b"SCAN", records(b"SCAN"))]
+    signature = [(k, records(k)) for k in (b"PLANEPART", b"SCAN", b"IMAGE", b"CHAIN", b"PREFIXES")]
     for key, items in signature:
         for fields in items:
             print("ROW" + key.decode(), b" ".join(fields).decode(), flush=True)
@@ -87,6 +87,35 @@ def oracle(frame, idx, n, negative):
                 check(0 <= lo < hi <= 64 and source >= 0, "first interval")
             else:
                 check((source, lo, hi) == (-1, -1, -1), "no interval")
+        check((slot, gate, up) == (1, 244, 245), "fixed physical slots")
+        check(tuple(map(int, scans[7])) == (7, 2080, 1, 1, 1, 1, 0, 64), "previous Down match")
+        check(sum(int(row[4]) for row in scans) == 1, "alternative joint match")
+        for j, (image, control) in enumerate(zip(signature[2][1], (
+            (b"3e4abae0", b"3f06ca05", b"4df33022"),
+            (b"bd78855e", b"401ebf89", b"3d5fdf31"),
+        ), strict=True)):
+            role, changed_columns, fresh, prior, digest, stale_digest = image
+            check(int(role) == j and 0 < int(changed_columns) <= 512, "GU rows")
+            check((fresh, prior, digest) == control and re.fullmatch(rb"[\da-f]{8}", stale_digest), "GU bits")
+        steps = outputs = joint = 0
+        samples = {}
+        corners = {(0, 0), (32, 0), (0, 32), (32, 32)}
+        for g, u, step, y, fingerprint in signature[3][1]:
+            pair = (int(g), int(u))
+            check(pair not in samples and all(0 <= i <= 32 for i in pair), "duplicate strip pair")
+            for token in (step, y, fingerprint):
+                check(re.fullmatch(rb"[\da-f]{8}", token), "chain word")
+            has_step = step == b"380f055d"
+            has_y = y == b"400fd0f0"
+            check(has_step or has_y or pair in corners, "unplanned strip pair")
+            steps += has_step
+            outputs += has_y
+            joint += int(all(pair) and has_step and has_y)
+            samples[pair] = step, y
+        check(corners <= samples.keys() and samples[0, 0] == (b"37170649", b"3f834d2b"), "clean Down")
+        (counts,) = signature[4][1]
+        check(tuple(map(int, counts)) == (1089, steps, outputs, joint), "strip census")
+        print("downstream matches", steps, outputs, joint, flush=True)
     failures = []
     if changed:
         failures.append("input or final accumulation")
