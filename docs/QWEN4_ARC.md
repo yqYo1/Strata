@@ -65266,3 +65266,17 @@ GPU ALU. Keep a failed screen even if hindsight is attractive.
 No server speed or adoption claim from replay. Keep just the
 verified per-turn aggregates and decision, then retire the
 one-off diagnostic if no named comparison requires it.
+
+##### Private workload root for the slot price diagnostic
+
+28ec1c0f352388b8255dc31d4fac1783ee5aebad stopped in the
+preflight with private Harbor directory. The shared client
+integrity check resolves its root from the working directory.
+No inference worker, trace, synthetic test or sample began.
+Keep the same controller and all guards, including the hashes
+of the three coding fixtures even though this diagnostic
+serves only the two long texts. Run the repository checks
+from the worktree, require the existing user-owned 0700
+/tmp/strata-harbor-9c4RmEtM, change into that directory,
+then invoke the script by absolute path at the new revision.
+No change in permissions, settings, budget or decision.
