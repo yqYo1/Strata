@@ -51321,5 +51321,91 @@
     },
     "schedulable_now": false,
     "decision": "The wide 8/4/2/1 path justifies the logical charge, while a repeated decode_tile load only creates a cache opportunity. Extra staged calls are conditional. Oracle bounds hold for host bytes and exclude GPU service and launch costs. The completed route trace at 16a4118628 scopes the repeated-turn headroom test. Check host and device overlap per layer before converting arithmetic to speed."
+  },
+  "q4-pp-steps-20261229": {
+    "classification": "decision_support",
+    "stage": "native_reviewed_corrected",
+    "source_revision": "332bceb079363b29e0476d5932af4850bc92b3dc",
+    "http_revision": "a14ca7e16eb69a5205dac1b14126b1d44461302d",
+    "worker": "existing agy advisor",
+    "reviewer": "native Codex gpt-6-luna max",
+    "related": {
+      "pv-proof-125": "e81ff4d74d8e30c113cc3f7226dd9f545755af9b105897b6623283171689339c",
+      "pp-http-126": "94be3b01bd6f1722e4149c09e8659ac6d1d06710f8bb79be04375372b65bdfeb"
+    },
+    "schedulable_now": false,
+    "decision": "The dense block includes 2032 rows with tails and position 2048 starts at width 2049. Bound each sparse row by 64 aligned tiles. The attention equivalence test does not independently establish selector semantics. Keep the two audit requests out of the 56 paired requests. Cache 2 was already set by the launcher. Repeat its check locally. The alarm is handled. The warm text is matched between arms within the series.",
+    "consumer": "Unbound PP admission, coverage and service comparison in QWEN4_ARC. Related to q4-qsa-suffix-proof-20261227 and q4-gather-budget-20261227."
+  },
+  "q4-pp-shifted-tiles-20261229": {
+    "classification": "decision_support",
+    "stage": "native_reviewed_corrected",
+    "source_revision": "75be6d673db85137735bfec61d04a466a259005c",
+    "worker": "Orca gpt-6-luna medium",
+    "reviewer": "native Codex gpt-6-luna max",
+    "task": "task_d4342d68eb8f",
+    "dispatch": "ctx_3bf9e02c4f40",
+    "report_sha256": "1445ae74dba9dfb476962be1a932c7de1ae25704141deb79fde962e4e6beb7f6",
+    "source_manifest_sha256": "1c04cacf4b3a433221565231d7834bce140af8589537f3e19ecc345487cdcc77",
+    "schedulable_now": false,
+    "decision": "If an interior selected block contributes r of its first cells, each subsequent complete 32-cell tile starts at lane (-r) mod 4, even across discontiguous pages. For 496 whole blocks then 3 cells, the next tile at 2016 starts at lane 1. Check mapped rows individually before realigning. This is a potential load reduction only.",
+    "consumer": "Unbound PP V loads on sparse tiles. Compare against the identical empty-tile and probability path. Related to q4-pp-page-remap-20261229 and q4-pp-steps-20261229.",
+    "cleanup": "Dedicated Orca tab closed. Reviewed digest retained. Verified and retired 26 files (8636338 bytes) under this task's report, control and source view after its scope exited."
+  },
+  "q4-tg-graph-headroom-20261229": {
+    "classification": "decision_support",
+    "stage": "native_reviewed_corrected",
+    "source_revision": "75be6d673db85137735bfec61d04a466a259005c",
+    "worker": "existing agy advisor",
+    "reviewer": "native Codex gpt-6-luna max",
+    "related": {
+      "reserve-reloan-127": "9a83be70050cb8838fa9a58cdbe230ec5d241144e5eac07b06a305f2dbb46e2f"
+    },
+    "schedulable_now": false,
+    "decision": "Replay the 192 published main-cache replacements in order for the second long PP allocation. Recompute kept slots, spans, bridges and payload. A kept prefix may have zero changes. Count adjacent readbacks only where slot+1 is below 2018 in each publication batch. Re-enable slot checks for this diagnostic.",
+    "consumer": "Unbound TG reserve feasibility after all verifier widths. Related to q4-tg-slot-marginal-20261229 and q4-full-slots-seam-20261227."
+  },
+  "q4-tg-turn-demand-20261229": {
+    "classification": "decision_support",
+    "stage": "native_reviewed_corrected",
+    "source_revision": "75be6d673db85137735bfec61d04a466a259005c",
+    "worker": "existing agy advisor",
+    "reviewer": "native Codex gpt-6-luna max",
+    "related": {
+      "turn-rank-128": "8905adcbfbff1a6a8ff51e1e7762bd5013729378724abe3905dd7169ab3e2c17",
+      "hit-bounds-130": "5e79476bb1f9409b2c6946dad48690485ee6ddddfd0520595b60962375390953",
+      "hit-device-131": "5c94dc0f5133294b99a8029741fa075b16a32ff00c86726fa68e58a872d49b47"
+    },
+    "schedulable_now": false,
+    "decision": "Rank TG-only complete requests after wait_commit. Exclude fill and both cancellation signals. Use per-expert ceil(m/2) per verified window times exact byte stride and stable ID ties. Retain extra GPU hits that remain main misses. Exclude transfers and remote routes. Main checked engine_host.cpp separately. Its optional route file rejects slot < 0 with kind 0, so keep this file disabled in the mirror diagnostic and validate by independent mapping. A mirror hit counted as a miss breaks CHECK_SLOTS. CPU checks see only nonempty callbacks. The host count bound alone cannot qualify device scratch or masked combines. Device bounds need valid starts, counts and unique destinations. ROW_REPORT=1 rejects an entirely empty first GPU window via cumulative status[1]. A later empty window after a nonempty one passes. Require an isolated plan check before changing validation.",
+    "consumer": "Shadow against slot_price.py before live refresh. See q4-tg-slot-marginal-20261229."
+  },
+  "q4-tg-host-exposure-20261229": {
+    "classification": "decision_support",
+    "stage": "native_reviewed_corrected",
+    "source_revision": "75be6d673db85137735bfec61d04a466a259005c",
+    "worker": "existing agy advisor",
+    "reviewer": "native Codex gpt-6-luna max",
+    "related": {
+      "host-exposure-129": "db39ec99f7a488df87152192b9c769f2447b19bac85d2391968d2bdafed750fe"
+    },
+    "schedulable_now": false,
+    "decision": "A host poll observes the device notification with lag. A faster host can increase its next wait and leave the window duration unchanged. Under otherwise fixed work, compare matched injections at one layer before release to bracket hidden time. A fully absorbed delay is only a lower bound. No existing reach.hpp connection was established in these pinned inputs. Closing the time identity cannot exclude spill into later layers.",
+    "consumer": "Evaluate exposed latency only on matched main placement and independent route evidence. See q4-tg-slot-marginal-20261229."
+  },
+  "q4-pp-direct-inactive-20261230": {
+    "classification": "decision_support",
+    "stage": "native_reviewed_corrected",
+    "source_revision": "75be6d673db85137735bfec61d04a466a259005c",
+    "worker": "Orca gpt-6-luna medium",
+    "reviewer": "native Codex gpt-6-luna max",
+    "task": "task_4857e84a630c",
+    "dispatch": "ctx_492f3b6bbc37",
+    "report_sha256": "28819b101ce265112e9668273a0a2451d5d7df4475c6bb756080ba839c6b9033",
+    "source_manifest_sha256": "d57780334ec75a7642c65698033ae3316dd4ab293e1ac78f97bece2d5fac7baa",
+    "schedulable_now": false,
+    "decision": "In short PP arm 5, gather and packing zero inactive fields, reuse stays in 32-row extents, sum and step are refreshed and Down suppresses inactive stores. Static bounds do not settle the observed PP state difference. Any capture needs bounded deterministic coverage, actual tags, weights, scales, incoming accumulator and link order. The 16-bit layer tags identify no individual rows.",
+    "consumer": "Keep the stopped short PP timing result pending. See q4-short-observation-20261229, q4-pp-row-disagreement-20261229 and q4-pp-plane-lifetime-20261229.",
+    "cleanup": "Dedicated Orca tab closed. Reviewed digest retained. Verified and retired 28 files (8459200 bytes) under this task's report, control and source view after its scope exited."
   }
 }
