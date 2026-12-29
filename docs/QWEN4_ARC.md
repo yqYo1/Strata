@@ -66172,3 +66172,40 @@ from pushed Git, checked build and controller inputs and
 all ten products totaling 172940723 B, and checked no live
 owners. Removed only /tmp/strata-row-mirror-1p_oxjad.
 No results for modes above 0 on this generation.
+
+##### TG mirror lifetime, first positive eligibility and two more controls
+
+Repeat the 80-slot plan in order 0, 1, 2, 3, 4, 5 and add
+6 and 7 only after those comparisons. The observed overlap
+was 52 of the first 80 choices. For 6 and 7, before truncating
+the same rank at 80, omit all main residents at the moment of
+installation. Main exchange and use of duplicates after a
+promotion remain unchanged. Compare 6 to 4 for upload selection
+and 7 to 6 and 5 to separate lookup and ranking effects. Measure
+the logical work recovered separately from time. Reconstruct all
+choices from the main table, require 80 entries at the second
+turn and report initial duplication. Positive arms must hit.
+Clean trials require fewer CPU jobs, unchanged output and
+main placement, and measured room across the two PP requests.
+
+Construct the owner before the serial verifier, leaving open()
+at the original location. Verifier destruction drains its own
+queue before the owner releases storage. Reject the separate
+binary route recorder since it assumes a main owner for every
+GPU row. Keep the checked plan, route text, main checks, CPU
+replay and byte readback. Reuse only the existing whole-page
+diagnostic hash branch in the pinned generator. For a pool
+with page size four, full pages consist of their two heads in
+the same address order already submitted to FNV. The hash
+routine continues sequentially in 64 KiB pieces with unchanged
+partial pages. At L=32896 this avoids 657920 small hash calls
+over 10 layers and four arrays with two heads, replacing them
+by the same contiguous input. This is outside PP and TG time.
+Require all six mode 0 control digests from the unmodified
+hash schedule before any allocation. Isolate the existing
+physical-context command guard. No other changes to generation,
+PP or device code. All checks are per the preflight settings.
+Rebuild via mirror_build.py as before, retain this generation
+for this test and a subsequent clean screen only if eligible.
+A cancellation stress test and repeated cached-turn checks
+remain separate requirements before adoption.

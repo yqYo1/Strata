@@ -7,6 +7,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <exception>
 #include <new>
 #include <numeric>
 #include <vector>
@@ -16,6 +17,7 @@ namespace row_tg {
 // Diagnostic modes are fixed for the lifetime of the worker.
 // 0 control, 1 storage only, 2 profile, 3 demand only,
 // 4 demand and uploads with no hits, 5 demand with hits.
+// 6 and 7 repeat 4 and 5, omitting current main owners before ranking.
 class Mirror {
     static constexpr int count = 80, stride = 1939456, keys = MirrorView::keys;
     static constexpr std::size_t extent = count * stride;
@@ -97,16 +99,21 @@ class Mirror {
 public:
     explicit Mirror(sycl::queue &q) : queue(q), audit(std::getenv("STRATA_ROW_CHECK_SLOTS") != nullptr) {
         auto *m = std::getenv("STRATA_ROW_TG_MIRROR");
-        if (!m || m[0] < '0' || m[0] > '5' || m[1])
+        if (!m || m[0] < '0' || m[0] > '7' || m[1])
             throw std::logic_error("select TG mirror trial");
         mode = m[0] - '0';
         owner.fill(-1);
     }
     Mirror(const Mirror&) = delete;
-    ~Mirror() {
+    ~Mirror() noexcept {
         if (bank) {
-            queue.wait();
-            sycl::free(bank, queue);
+            try {
+                queue.wait_and_throw();
+                sycl::free(bank, queue);
+            } catch (...) {
+                std::fprintf(stderr, "FATAL TG mirror release\n");
+                std::terminate();
+            }
         }
     }
 
@@ -140,8 +147,8 @@ public:
     }
 
     template<class Source>
-    MirrorView *begin(Source &src) {
-        if (begun || MirrorView::current) throw std::logic_error("overlapping TG mirror");
+    MirrorView *begin(Source &src, const int32_t *main_slots) {
+        if (!main_slots || begun || MirrorView::current) throw std::logic_error("overlapping TG mirror");
         begun = true;
         view = {};
         view.audit = audit;
@@ -151,7 +158,10 @@ public:
             if (mode >= 4 && have_demand) {
                 std::vector<int> chosen;
                 chosen.reserve(keys);
-                for (int key = 0; key < keys; ++key) if (last[key]) chosen.push_back(key);
+                for (int key = 0; key < keys; ++key) {
+                    if (last[key] && (mode < 6 || main_slots[key] < 0))
+                        chosen.push_back(key);
+                }
                 auto score = [&](int key) { return std::uint64_t(last[key]) * bytes(key); };
                 auto limit = std::min<std::size_t>(count, chosen.size());
                 std::partial_sort(chosen.begin(), chosen.begin() + limit, chosen.end(),
@@ -160,7 +170,7 @@ public:
                 install(src, chosen);
             }
         }
-        if (mode == 2 || (mode == 5 && have_demand)) view.records = &active;
+        if (mode == 2 || ((mode == 5 || mode == 7) && have_demand)) view.records = &active;
         return mode >= 2 || audit ? &view : nullptr;
     }
 

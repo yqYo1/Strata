@@ -74,15 +74,26 @@ def entry():
           "ea6daa83d5ace1a08407fe1158cf777ca94d1aeae24277d951d31303bfddd11e", "1M entry")
     marker = "#include <sycl/sycl.hpp>"
     src = edit(src, marker, marker + '\n#include "mirror_owner.hpp"')
+    # Include only the existing contiguous-page hash path of the physical
+    # extent probe, without changing any other context or request logic.
+    hash_start = "                    // Whole pages cover the same contiguous byte sequence"
+    guard = "#if defined(STRATA_Q4_CONTEXT_GATE)\n" + hash_start
+    src = edit(src, guard, hash_start)
+    hash_end = "#endif\n                    for (int64_t pg = c0 / ps; pg * ps < c1; ++pg)"
+    src = edit(src, hash_end, hash_end.split("\n", 1)[1])
+    # The verifier owns its own queue. It must drain its outstanding
+    # expert reads before the independent bank can be released.
+    declaration = "        strata::core::Verifier ver;\n        strata::core::VerifyHits vh;\n        int32_t* usage_dev_srv"
+    src = edit(src, declaration, "        row_tg::Mirror tg_mirror(*main_stream);\n" + declaration)
     marker = "        const int64_t input_output_limit = o.max_context - (row_full_context ? 0 : 8);"
     src = edit(src, marker, marker + """
         if (!row_full_context || srcp != &arena_src || o.adapt_async || o.spec_split ||
             !d_res || xcache.slots() != 2018 || host_res.size() != 40*256 ||
             o.max_context != 1048576 || drive.d.pcie_num || sycl_mirror_adapt() ||
             std::getenv("STRATA_VERIFY_STEPPED") || std::getenv("STRATA_VERIFY_EAGER") ||
-            std::getenv("STRATA_SYCL_NO_GRAPH") || std::getenv("STRATA_ROW_TG_TAIL"))
+            std::getenv("STRATA_SYCL_NO_GRAPH") || std::getenv("STRATA_ROW_ROUTE_FILE") ||
+            std::getenv("STRATA_ROW_TG_TAIL"))
             throw std::logic_error("unsupported TG mirror worker");
-        row_tg::Mirror tg_mirror(*main_stream);
         tg_mirror.open(arena_src, strata::kernels::cpu::expert_layout(), profile);""")
     marker = "            const Clock::time_point d0 = Clock::now();"
     src = edit(src, marker, marker + """
@@ -92,7 +103,7 @@ def entry():
 #endif
             if (!row_policy.automatic || drive.d.pcie_num || piped)
                 throw std::logic_error("unsupported TG mirror request");
-            auto *tg_view = mirror_turn ? tg_mirror.begin(arena_src) : nullptr;""")
+            auto *tg_view = mirror_turn ? tg_mirror.begin(arena_src, host_res.data()) : nullptr;""")
     marker = "                if (!ver.run(T, window.data(), p, win_pool_fn, win_pool_user, outv.data(), err) || drive.d.failed) {"
     limit = "                if (row_logits_fd) {"
     check(src.count(marker) == 1, "serial TG")
