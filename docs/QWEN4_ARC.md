@@ -66778,3 +66778,57 @@ coverage, resource or guard error. No timing inference or
 attempt to advance a failed candidate. Use the build's frozen
 dependencies and environment with STRATA_ROW_SHIFT set as
 above, shift_proof.py and 10800/11200 s timeouts.
+
+##### Six Unbound PP paths agree on the bounded fixtures
+
+355d174529d3c4d84bd3a2c5e3df55a80e77400c completed all eight independent
+processes in order. Admission 1261 MiB free each time.
+4101 IDs yielded the same eight tokens and prior full logit
+digest. Short diagnostic wall/process us, PP 37533418/37676025,
+refill 6/6, gap 30/30, TG 519019/2295762. The two checked runs
+covered respectively 167772160 and 1342013440 output words.
+The preceding long tile counts, per-window upload, slots and
+all four first-* and five route digests repeated exactly in
+their corresponding probes. Long 128-ID SHA-256
+e44d41050f9972d447ad548c4aab94026878859cee40218f742f72e70e2b139b,
+78/151 accepted in all seven. Common control and individual
+measurements, same column groups as the interrupted proof:
+
+```
+control 6f122b8c1a897d4b dabdf1d8af8f8734 54ae5c1ddad0dbee 2b74bc8d49f2bb33 77caa0664e514017 14520,4716 7b331d2a4e203aa960adbe2a973361eb243bdf698b9eab10bcdaa034dd6d481e planned 192 180 checked 12
+5 check  83483344 54722632 27600915 527 126025 4 3 2 0 0 84 52 32 0 0 5768781 29731224 156521 616 4800
+0  68489243 42277655 25779255 461 107541 5 2 2 0 0 85 52 35 0 0 5563527 29748170 222793 618 3904
+1  63203714 36754689 24907973 459 97431 4 3 2 0 0 85 50 35 0 0 6750860 29373329 192107 654 8190
+2  64903892 32684550 30349458 406 112550 6 3 3 0 0 125 69 57 0 0 8492362 31119900 813909 744 19363
+3  63018525 37118114 24662208 458 114209 5 3 2 1 0 1072 1650 1132 4 5 6462573 32753008 224540 705 9654
+4  65804433 37010731 27793170 484 121891 7 4 3 0 0 107 62 45 0 0 8427207 32586399 1836374 691 17178
+5  61128347 34332563 24813429 467 101106 6 4 2 0 0 96 3083 0 0 0 6934723 31498201 232980 658 12061
+```
+
+Host head traversal and contiguous primary KV byte hashes
+agreed in this layout. Both lengths, 4108 and 32896, end at
+page boundaries. No partial-end or MTP conclusion. No
+watchdog or journal gate failed. Finishing with fewer waits
+does not isolate the original stall. No timing credit, model
+qualification or resolution of the intermittent drift.
+
+##### Compare Japanese PP windows before a timing decision
+
+Reuse /tmp/strata-row-shift-hh_ajx1u and its exact manifest.
+STRATA_ROW_SHIFT points there. Use host_probe.py under the
+PP service recipe with private client root and 7200/7420 s
+limits. Eight fresh packed-path mode 0 servers at most.
+Keep row-v1, 2018 slots, unchanged service settings and
+cache 2. One cold Japanese request per server, no TG mirror.
+Check prior reference and layer, route and client block
+comparisons. Independently compare six host observations to
+the first server. Require both windows, all 32765 valid PP
+positions in consecutive 128-row ranges, 40 layers of ID and
+weight routing and both heads in all 10 layers of K, V and
+their scales. Exclude the three unused cells. Report changed
+layers and earliest affected ranges. End on first structural
+or safety failure or first divergent pair. Hold timing
+eligibility on a difference. Host data alone cannot prove
+device staging, indexer values or the origin of an earlier
+FFN difference. These runs include substantial observer work
+and are never speed samples.
