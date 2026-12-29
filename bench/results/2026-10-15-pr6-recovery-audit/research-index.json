@@ -51422,5 +51422,44 @@
     "decision": "At this revision QWEN4_ARC lines 47869–47878 and 59518–59566 carry the summary generation timings. Lines 62349–62351 and 65317–65326 support counts or placement only. Static CPU and GPU row shapes conditionally agree. The scope omitted qwen4_row_layout.hpp and cannot establish identical grouping, launch flags, or binary provenance. No attribution from matching token counts.",
     "consumer": "Unbound TG history. Recover prior and current service builds and settings before an interleaved cold comparison at 1M and 2018 slots. Verify the same grouping, placements, widths and actual per-layer routes including CPU jobs.",
     "cleanup": "Orca task completed and dedicated tab closed. Retired 59 verified files (8555475 bytes) in the named report, control and source view after the reviewed findings were reduced to this decision."
+  },
+  "q4-tg-mirror-allocation-20261230": {
+    "classification": "decision_support",
+    "stage": "native_reviewed_corrected",
+    "source_revision": "7e6e01f114d5067124c80b6e7a1c58f9349ce23e",
+    "worker": "existing agy advisor",
+    "reviewer": "native Codex gpt-6-luna max",
+    "related": {
+      "room-bound-132": "fc452873a9870f3657ccaee74b7c564018f8d7ade372e342c88ea7eb61814f9f"
+    },
+    "schedulable_now": false,
+    "decision": "Width traces establish calls only. Check retention in verify.cpp and exclude eager/stepped execution. A final GEN 1 skips drafting but cannot alone exclude an exchange. Verify actual publications with slot checks. Compare max_single to each allocation and capture post-graph memory with multiwindow generation. Free device memory is a sampled device total.",
+    "consumer": "Unbound independent TG allocation and second long PP replay. See q4-tg-graph-headroom-20261229. Earlier local notes 101 and 102 concern graph coverage and capacity."
+  },
+  "q4-pp-shifted-tiles-classification-20261230": {
+    "classification": "decision_support",
+    "stage": "native_reviewed_corrected",
+    "source_revision": "8143661cbba61e9b7ec711893505881f7eeaf948",
+    "worker": "existing agy advisor",
+    "reviewer": "native Codex gpt-6-luna max",
+    "related": {
+      "shift-proof-133": "00a53f275a93c0310408309901b510d16236c1538236fbda6cbfc24d3450227e"
+    },
+    "schedulable_now": false,
+    "decision": "Proof counts apply to the combined classifier. The proposed remainder-31 excess is not established. Alignment of the partial tile in that example forces an unaligned first tile. Pin nkv=2 and pshift=2. Verify shift=2 cut=31, boundary dispatch and actual shifted full tiles before service timing.",
+    "consumer": "q4-pp-steps and q4-pp-shifted-tiles. Check actual counts on Unbound before changing dispatch."
+  },
+  "q4-tg-mirror-publication-20261230": {
+    "classification": "decision_support",
+    "stage": "native_reviewed_corrected",
+    "source_revision": "c7d4042253e242ae0ad4a54add641a05e9b2024d",
+    "worker": "existing agy advisor",
+    "reviewer": "native Codex gpt-6-luna max",
+    "related": {
+      "mirror-view-134": "1a172eb57af1d5e66a3197d510f31a2614d3f6b06ca1daa7b65f58d3831766fd"
+    },
+    "schedulable_now": false,
+    "decision": "Rendered generate.cpp 18de078e7ee35b3c lines 8223 and 10330 release the mirror before the verifier on early return. Extend storage lifetime. The native review's slot rejection applies to the binary route recorder, gated on route_path(), not the checked main-slot accounting. Rendered expert_source.cpp:2650 already excludes mirror hits from nmiss. Disable the binary recorder and retain ROW_CHECK_SLOTS. Count duplicates at the second generation.",
+    "consumer": "q4-tg-turn-demand and q4-tg-mirror-allocation-20261230. Before adoption include cancellation and inter-turn overlap."
   }
 }
