@@ -68531,3 +68531,44 @@ including incomplete recovery. This is a check of the
 current transfer budget and normal device operation,
 not an adoption test for new inference code. Reclaim
 both standalone fixtures after the check.
+
+##### Normal USM completed, BCS medians around 5 GB/s
+
+`9d46e058531870e2c6422f82307cb6edc3ee9b0c`, 142408 B,
+`7b5bc8fda917f8dfa7fdf484b7fd4ba19ffccf238819e8016374a946fa9e94fd`. The small traced and full
+validation processes passed 6/6 each, the clean processes
+24/24 each. Empty timer maxima 21/21/21/30 ns. No new
+kernel error or reset. Process 2/3, arm, sequential triples
+of submit us / elapsed ms / process user us / system us /
+voluntary / involuntary switches and requested GB/s from
+the median. Omit the 012345 warmups. 471859200 bytes each.
+
+    2 0 33.813/94.0862/83083/10971/0/4 32.471/89.6726/71595/17949/0/5 37.932/93.9163/76840/16981/0/3 5.0243
+    2 1 27.371/92.9599/71073/21004/0/19 19.416/94.411/75363/19039/0/2 25.468/93.0273/78988/13998/0/9 5.0723
+    2 2 51.597/151.536/125032/25002/0/24 42.42/151.591/129612/21964/0/2 28.153/147.078/120054/25778/0/24 3.1138
+    2 3 75.412/83.8086/66525/16242/0/12 66.225/83.6348/78676/4959/0/1 80.001/83.8033/71691/10189/0/16 5.6306
+    2 4 18.886/2.96181/1967/994/0/1 20.388/2.9897/1992/996/0/1 50.294/3.13128/3130/0/0/1 157.8283
+    2 5 201838/201.838/201718/123/0/0 244981/244.981/244949/9/0/5 203075/203.075/202209/144/0/16 2.3236
+    3 0 21.05/89.7007/71744/17956/0/1 40.867/145.228/131199/14027/0/1 74.43/182.858/168676/13965/0/7 3.2491
+    3 1 32.481/90.1565/49274/19203/0/50 45.195/181.919/165862/15983/0/6 25.138/94.4206/76478/17942/0/1 4.9974
+    3 2 34.095/147.677/122615/25055/0/2 47.75/146.369/125357/20924/0/13 29.255/143.23/120192/23020/0/3 3.2238
+    3 3 83.758/84.0153/80040/3955/0/2 91.703/83.6374/77425/5933/0/10 69.671/83.648/76616/6959/0/5 5.6410
+    3 4 42.75/3.13737/3136/0/0/1 27.952/2.92426/2904/19/0/1 26.63/2.91003/2909/0/0/1 161.3602
+    3 5 203577/203.577/203293/55/0/1 203100/203.1/202673/98/0/8 202787/202.787/202783/0/0/1 2.3233
+
+The explicit BCS (1) is much faster than its earlier
+1.18/1.17 GB/s. Both medians fall short of 5.832.
+One BCS sample fell to 2.59 GB/s. SYCL H2D (0) also
+varied in the second process. D2H (3) remained near 5.64.
+Neither the copy kernel (2) nor a CPU copy between these
+host USM buffers (5) matched both BCS medians. The latter
+does not measure CPU expert weight reads from the arena.
+VRAM copies (4) and D2H cannot stand in for host reads.
+There is no controlled cause for the change since the
+earlier observation. At 5 GB/s, 18.55 GB of fitted PP
+expert uploads occupy about 3.71 s before overlap plus
+about 0.58 s for 2.88 GB refill. This estimate cannot
+explain the full 14.8–15.1 s PP by transfer time alone.
+Keep the current BCS strategy. Continue the PP compute
+comparison on the unshared worker, checking actual
+placement and refill. No runtime code changes.
