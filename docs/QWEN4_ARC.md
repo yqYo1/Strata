@@ -67157,3 +67157,15 @@ median below 90% of the former 6.48 GB/s in both processes
 calls for transfer isolation before interpreting new PP times.
 Otherwise separate overlap and contention inside the worker.
 Retire the binary and temporary fixture after this comparison.
+
+b627c48bd296126ac5129175850360f2948b714d selected the pre-fix
+version. Small validated trace passed. Full validation exited
+zero but its controller rejected all realistic latencies before
+printing. It compared drain us against 10000, the original
+unit error. No valid full or clean measurements. Matched G21
+product 125880 B 5048d2a0d973241b5ec65ab37327e76cf9d6c0af62a12e268b719114bdf4533b
+and recipe at retirement under lock and removed the failed
+trial's binary. Rebuild using the owned 704bb41710 fix
+(only the controller changes, print before check and bound
+10000 ms). Same command, order, independent samples, thresholds,
+error stops and retirement as above.

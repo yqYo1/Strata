@@ -13,10 +13,10 @@ def validate(log,mode,order):
     check(not re.search("validation.*error|device lost|ZE_RESULT_ERROR",log,re.I),"validation")
     check(mode or "urEnqueueUSMMemcpy" in log,"trace")
     rows=re.findall(r"^span ([01]) ([012]) ([.\d]+) ([.\d]+)$",log,re.M)
+    print(mode,len(log),rows,flush=True)
     check(re.findall("^PASS$",log,re.M)==["PASS"] and
           [(int(q),arm) for q,arm,_,_ in rows]==[(q,a) for q in (0,1) for a in "012"+order]
-          and all(0<float(issue)<=1000*float(wall)<10000 for _,_,issue,wall in rows),"span samples")
-    print(mode,len(log),rows,flush=True)
+          and all(0<float(issue)/1000<=float(wall)<10000 for _,_,issue,wall in rows),"span samples")
 
 
 if __name__=="__main__":
