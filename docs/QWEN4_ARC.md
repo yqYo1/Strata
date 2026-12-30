@@ -67245,3 +67245,325 @@ transport route qualifies. Preserve the timestamped cold and warm
 model observations above and the unresolved Japanese numerical
 exception. Next isolate PP workspace ownership independently of
 transfer speed. No changes to TG scheduling or storage.
+
+##### Separate PP gate/up and down byte planes on the same compute stream
+
+The token 519 failure in the earlier 2048-token PP test
+matched previous down data at the next gate/up. Neither the
+cause nor its relation to Japanese long-prompt drift is
+established. The active SYCL PP product expands gate/up
+and down into the same 64 MiB scratch. Down needs at most
+32 MiB. A 16-expert group needs up to 96 MiB if both use
+the existing pitches. Dense projection scratch (64 MiB) and
+its unused SYCL workspace (32 MiB) are quiescent after the
+layer's routing download until the next layer, on the same
+in-order queue. Compare a second address alone, backing the
+first address with existing PP storage alone, and both. The
+latter factor removes a 64 MiB allocation. Address changes
+do not guarantee a gain or a fix.
+
+Main wrote the PP experiment from this fork's G25 Unbound
+row-v1 implementation, with static review of bank sizes,
+guards and dispatch by agy and native Codex. No external
+implementation or change to TG. Use bank_build.py and
+pp_link.py on the same dual objects and capacity generator
+as the shifted PP experiment, including its checked serial
+primary KV traversal. Use the original QSA kernel. Rebuild
+the paired PP caller, row sweep and generator. No public
+class definition change. All other objects, compiler options,
+dependencies, G25 environment and launch checks follow the
+previous proof build. Verify the dual object set through
+the capacity worker and verify all local files on each
+call. Use the same nonblocking lock with 5200 s shell
+timeout. Record the exact products before the first
+diagnostic. The sole consumer is the blocked numerical
+comparison below and any justified localization of a failure.
+
+##### Audit independent PP byte products before timing
+
+At 0e922dbd1f3b1f7465a7636f2d8372bfaa3f87fb built
+/tmp/strata-row-banks-uqxx8v0r (STRATA_ROW_BANKS)
+using bank_build.py. Validate all inputs and these exact products
+before launching bank_proof.py. Sizes in bytes, SHA256.
+
+    generate.cpp 1033057 d72f21cb978aca8bc66ac889d0d3d865b62dd7ddb2a779947186b32c8b0f6627
+    generate.o 2413416 d2c25822cd2336c378b8b2941d2239900331a649b6bdf0f6bbccc605ec570b1a
+    late_prefill.hpp 7743 a2f39d7a73fec27ea0c82d442500ff0bed0146d59984979cb408d6c2bcfb141f
+    prefill.cpp 511286 affc90141f1920e61eb5c79428e4fb873a633a15e9172fae008334c8498c5b62
+    prefill.o 1428088 56a775b5f3169293710d6ffbb9f81e041e74b70b9ba2a126b4ca53f227771948
+    strata 168258272 153beba1f9e159e0b5db99f9293a5372b8c3bffc6abb3ed216a651d09a479aeb
+    sweep.cpp 23128 0e16a7460cc8610ad1dff0ec9055391f762fceb08b996c04d8ef8594aa133a77
+    sweep.o 957728 5f6a572d03f79d321ffe8f65c22543026c61bab091d6d4ad5975b4c4bd2489bb
+Use bank_proof.py with STRATA_ROW_BANKS pointing to the
+recorded worker, a 10800 s alarm and 11200 s outer timeout.
+Use the PP proof environment, no timing claims. Match
+Unbound row-v1, cache 2, 1M capacity, 2018 slots, NVFP4,
+GDN 2, QSA 5, TC 2048, BCS 2, DFlash2, automatic swapping
+and unchanged TG. Bit 0 separates the down buffer. Bit 1
+uses PP projection scratch in place of a distinct 64 MiB
+allocation. Off means the original address choice.
+
+Use independent starts for masks 0, 1, 2, 3 on the 4101
+fixture (4096 layer-major plus 4 verify, GEN 8). Check
+direct against generic and compact byte planes, both full
+intermediate expansions against packed input bytes, holes,
+tail, 256-byte guards and the other bank, changing poison
+between passes. Match the prior full logit digest. Then
+run 0, 1, 3, 2 on the 32769 fixture with GEN 128, ordinary
+compressed planes 7 and no poison. Require group-size
+coverage, actual charged allocations, PP upload, prior
+tokens, taps, routing, draft, placement and recurrent state
+as in the shifted PP proof. Fail closed on any mismatch,
+resource or safety error. Keep negative and partial samples
+ineligible. Success permits a separate repetition or service
+test only. It cannot exclude rare errors or resolve an
+earlier drift by itself.
+
+##### PP product storage audit on the B570
+
+463d4cfb294cc3266c302b059cf713d008666b17 returned 0. All eight
+independent starts admitted 2018 slots, 1261 MiB reported
+free. All four 4101 runs produced the same 14899200 logit
+bytes with the expected SHA256
+542df38aac2f47dd62fd384d938e415fe736757e2366203e5bb1823cb846c7ab.
+All four 32769 runs produced 128 identical tokens, 78/151
+drafts, 50 verification windows, the old target and GDN
+digests, matching routes, 192 planned exchanges including
+180 across layers and 12 residency tables per process.
+No errors reported by the controller. Diagnostic samples
+only. Brackets precede each process's bank records. Short
+tuples give phase wall and combined process CPU us. Long
+give PP, refill, gap and TG with wall/user/system us and
+voluntary/involuntary switches. Bank columns are choice,
+plane check, rows, groups, large groups, peak expert count,
+dedicated scratch and total requested B.
+
+    [pp/139048756/64683602/refill/6/7/gap/26/26/tg/540072/2305715]
+    banks 0 8 4096 630 600 16 67108864 696668424
+    [pp/41442794/41476692/refill/5/4/gap/28/5023/tg/533528/2314294]
+    banks 1 8 4096 630 600 16 67108864 696668424
+    [pp/41622253/41846661/refill/8/6/gap/39/39/tg/553291/2350966]
+    banks 2 8 4096 630 600 16 0 629559304
+    [pp/41496106/41572171/refill/7/7/gap/34/34/tg/475580/2192411]
+    banks 3 8 4096 630 600 16 0 629559304
+    [70656940/44286034/26210291/465/123346/6/4/2/0/0/91/56/35/0/0/5444489/29555995/218869/606/3821]
+    banks 0 7 16384 788 483 16 67108864 658657284
+    banks 0 7 16380 779 489 16 67108864 658647812
+    [71284441/44958977/26168442/396/122645/7/3/2/0/0/94/60/36/0/0/5372738/29062366/244988/610/3146]
+    banks 1 7 16384 788 483 16 67108864 658657284
+    banks 1 7 16380 779 489 16 67108864 658647812
+    [80368601/45171202/27590149/20134/125811/4/3/2/0/0/85/52/33/0/0/5445977/29649095/180409/604/2704]
+    banks 3 7 16384 788 483 16 0 591548420
+    banks 3 7 16380 779 489 16 0 591538948
+    [71661371/44871907/26013535/632/125371/6/4/2/0/0/90/56/34/0/0/5370709/29148483/161923/612/2833]
+    banks 2 7 16384 788 483 16 0 591548420
+    banks 2 7 16380 779 489 16 0 591538948
+
+All four options used the same groups in each window.
+For 16384 rows the two borrowed cases release 67108864
+charged bytes. The extra 256 B removed only under the
+expanded audit is a guard. No claim of a corresponding
+increase in free device memory or a cure for rare numerical
+drift. No new default. Proceed to the independent HTTP test.
+
+##### Separate use of borrowed workspace from address separation on HTTP
+
+Permit the following timing only after all eight bank checks.
+Keep /tmp/strata-row-banks-uqxx8v0r for this comparison. Run
+bank_time.py on this exact worker with the private HTTP clients
+and previous verified service source and arguments. Use the
+same lock as bank_proof.py. Allow 21600 s inside and 22000 s
+outside. Require over 4200 s left before starting another
+independent process.
+
+The storage question is whether the 64 MiB release is real
+under the HTTP plan and whether isolating the projections
+costs time. Pointer selection does not itself reduce H2D.
+Use summary 0132, Japanese 3201, Japanese 1023, summary 2310.
+Each digit starts one process with cache 2, empty at first.
+Replay the same request once after 2.2 s. Require read counts
+32769 then 4, 32765 reused only on replay, W16384, then W16381,
+same native and API accounting and reasoning/answer blocks
+as before. Check actual product coverage and bytes. Use the
+prior 1M, NVFP4 and DFlash2 policy and output budgets 262144
+and 131072. Check every workload and turn's verification
+fingerprint and compare PP including refill, TTFT, TG and
+wall separately. Record worker CPU clocks, switch counts
+and concurrent system activity. Require process read cost
+below one percent of both PP and TG, clock differences
+under 10 ms and all safety checks. Stop at the first failure.
+
+Within each task and block measure 1 vs 0 and 3 vs 2 for
+Down isolation, 2 vs 0 and 3 vs 1 for borrowed storage and
+3 vs 0 for both. Count a speed direction only on two paired
+wins for that task and turn, with mean and spread. Report
+opposite signs and any repeated regression as unresolved,
+including TTFT, TG and warm PP. A verified 64 MiB reduction
+may inform a separate capacity experiment. Keep the PP and
+TG implementations independent. A clean run cannot establish
+that a rare defect is fixed, nor qualify mixed workloads or
+the performance targets. Retire the image after verification
+or first failure, with a concrete hold only for localization.
+
+##### B570 product buffer comparison
+
+bank_time.py at f28bcd42f515948dbc67cd51ce528a577ac88208
+used the previously checked 0e922dbd1f3b1f7465a7636f2d8372bfaa3f87fb worker,
+168258272 bytes, SHA256
+153beba1f9e159e0b5db99f9293a5372b8c3bffc6abb3ed216a651d09a479aeb.
+All four blocks passed the committed execution checks.
+
+Completed 32 requests. Per task and turn the invariant fields
+are read, reused, generated, accepted and offered. TTFT includes
+reasoning. The throughput denominator uses worker time.
+The following are client reasoning and answer SHA256 values.
+
+    summary 0 32769 0 2075 1170 1917
+    summary 1 4 32765 2075 1170 1917
+    ja 0 32769 0 2246 1224 2002
+    ja 1 4 32765 2246 1224 2002
+    summary f615515d62155dceefcb2eee95d93155c243ddd42e209ef2d000bb28f5711b68 52a9dcff5fae98d102b8d47afc7a10f2d3f36bf816caccff77f7291718e8aa1b
+    ja faef15ed79d364a05167f37976d95819dbcac211c4d61ee7e3cadb26de5ac140 c3843f634e4f6366e342ff30b65111f821c4147d2d861de7d6197881fd92308e
+
+Individual rows are block, task, option, turn (0 fresh),
+boot free MiB, PP and TG ms, TTFT and wall seconds. Each
+continuation records PP, refill, gap and TG as elapsed,
+process user, system us and voluntary and involuntary
+switches, then read ns and scheduler ticks (Hz, process,
+remaining busy estimate, system busy, total). Max PP and
+TG reconciliation error 0.0500 and 0.0510 ms. Max read
+cost 0.00362 percent.
+
+    1 summary 0 0 1261 40678.4 61234.6 40.804158 101.958942
+    40678444/31883327/8525763/436/475804 3/2/1/0/0 92/58/29/0/0 61234588/340604732/3151002/3126/36731 27111 100/38420/28826/67246/121242
+    1 summary 0 1 1261 646.8 57037.3 0.717388 57.702328
+    646782/640256/423501/28/2971 3/3/0/0/0 90/83/7/0/0 57037313/317075772/3538921/2859/33082 13035 100/32170/14909/47079/69996
+    1 summary 1 0 1261 40115 61469.3 40.253273 101.633250
+    40115021/31619769/8411749/449/481725 3/2/1/0/0 85/58/27/0/0 61469345/340342219/3305010/3272/36347 12924 100/38371/29237/67608/120895
+    1 summary 1 1 1261 660 57698.9 0.737731 58.379510
+    659997/686400/402217/30/3002 3/2/0/0/0 121/112/10/0/0 57698873/319441144/3338624/2871/33195 20529 100/32390/15405/47795/71046
+    1 summary 3 0 1261 39680.5 61682.8 39.831777 101.408056
+    39680548/31597396/8099469/446/500889 2/1/0/0/0 86/59/28/0/0 61682836/341894307/3273118/3248/36129 14247 100/38490/27869/66359/120560
+    1 summary 3 1 1261 547.5 56970 0.624066 57.539631
+    547487/596759/377785/33/2980 3/2/0/0/0 87/81/7/0/0 56969968/316359188/3274961/2783/33442 13866 100/32064/15225/47289/69847
+    1 summary 2 0 1261 39539.2 62032.3 39.672388 101.616534
+    39539232/31245382/8346948/413/487355 3/3/1/0/0 104/69/35/0/0 62032342/342197286/3337319/3181/36689 19457 100/38516/28734/67250/120624
+    1 summary 2 1 1261 639.3 56830.9 0.718547 57.489679
+    639253/674266/408381/31/2964 3/2/0/0/0 99/91/8/0/0 56830858/315089917/3391997/2737/34027 14127 100/31961/15297/47258/69978
+    2 ja 3 0 1261 40771.1 64350.2 40.954424 105.212825
+    40771094/32185275/8625401/430/473216 4/3/1/0/0 100/66/34/0/0 64350186/357847641/3593489/3404/38361 16511 100/40227/28045/68272/124119
+    2 ja 3 1 1261 668 60189.3 0.739361 60.875213
+    667996/674570/423746/33/3019 3/2/0/0/0 223/176/16/0/2 60189310/332917332/3870933/3206/35458 12944 100/33792/15404/49196/73000
+    2 ja 2 0 1261 40171.5 64403.2 40.338231 104.653943
+    40171506/31813661/8386120/447/480164 3/2/1/0/0 86/56/30/0/0 64403178/353803519/3653163/3498/39992 17123 100/39768/28874/68642/123871
+    2 ja 2 1 1261 660 59938.8 0.729895 60.617410
+    659970/660886/416271/30/3008 2/2/0/0/0 86/79/7/0/0 59938763/331916490/3746154/3051/35606 14008 100/33676/15475/49151/72901
+    2 ja 0 0 1261 40784.5 64163.3 40.931614 104.996589
+    40784536/32443788/8430660/477/489016 3/2/1/0/0 119/79/40/0/0 64163344/355893552/3807498/3484/38744 14948 100/40059/27669/67728/123917
+    2 ja 0 1 1261 624.1 60317.5 0.702159 60.960704
+    624137/578597/408561/36/2980 4/4/0/0/0 98/90/8/0/0 60317467/332829915/3750073/3063/36639 17383 100/33760/15660/49420/73199
+    2 ja 1 0 1261 39493.1 64234.2 39.644130 103.780472
+    39493058/31745393/7810931/449/510689 4/2/1/0/0 94/62/33/0/0 64234181/356130536/3519178/3553/38698 15588 100/39926/28607/68533/122866
+    2 ja 1 1 1261 697.9 59972.8 0.780761 60.690341
+    697925/661461/426482/28/3033 3/3/0/0/0 110/101/10/0/0 59972825/329435308/4029433/2891/37708 12973 100/33457/15926/49383/72863
+    3 ja 1 0 1261 40449.5 63884.3 40.595818 104.384813
+    40449542/31990758/8282232/438/488777 3/2/1/0/0 171/110/61/0/0 63884318/355566224/3577278/3419/37165 17193 100/39944/28519/68463/123341
+    3 ja 1 1 1261 662.3 59501.8 0.735207 60.182675
+    662306/622907/434167/30/3002 2/2/0/0/0 84/544/51/0/0 59501822/330283367/3833493/2978/35229 14528 100/33522/15550/49072/72243
+    3 ja 0 0 1261 40310.5 64201.8 40.432685 104.562997
+    40310492/32151146/8242161/433/484159 3/2/1/0/0 86/54/32/0/0 64201784/355675423/3645747/3729/37745 13274 100/39974/28538/68512/123620
+    3 ja 0 1 1261 619.1 59674.4 0.705503 60.313274
+    619082/520163/419895/38/2987 2/2/0/0/0 116/106/10/0/0 59674426/331865495/3658510/2938/35516 18215 100/33647/15484/49131/72429
+    3 ja 2 0 1261 40605 64380.7 40.754446 105.032424
+    40604958/32477839/8299631/421/486512 2/2/1/0/0 86/54/32/0/0 64380662/357499400/3532324/3537/38003 21499 100/40183/28130/68313/124098
+    3 ja 2 1 1261 636.5 59762.5 0.716843 60.418564
+    636526/597016/374717/28/2994 5/5/0/0/0 99/89/9/0/0 59762483/331362923/3720921/2992/36124 18834 100/33608/15668/49276/72617
+    3 ja 3 0 1261 39751 64116.9 39.950748 103.967956
+    39751035/31706197/8178609/404/479727 3/2/1/0/0 124/79/45/0/0 64116936/355705788/3495873/3532/37418 18075 100/39910/27997/67907/122829
+    3 ja 3 1 1261 615 60059.2 0.692849 60.693161
+    614959/583463/408532/39/3007 4/3/0/0/0 98/90/9/0/0 60059250/332609821/3830811/3084/36299 22291 100/33746/15623/49369/72836
+    4 summary 2 0 1261 40715.8 62252.4 40.855739 103.015068
+    40715769/32287398/8418943/419/466961 2/2/1/0/0 88/55/33/0/0 62252427/344103548/3104222/3249/35554 16100 100/38793/28422/67215/122340
+    4 summary 2 1 1261 671.2 56752.9 0.746725 57.443765
+    671237/691222/422891/35/2984 3/3/0/0/0 96/87/9/0/0 56752951/315419977/3328529/2726/33949 14004 100/31988/15923/47911/69761
+    4 summary 3 0 1261 40446.9 61604.9 40.594502 102.097982
+    40446870/32136957/8342138/419/487800 3/1/1/0/0 96/60/36/0/0 61604949/342126356/2917317/3192/35976 17363 100/38555/27739/66294/121179
+    4 summary 3 1 1261 638.2 56941.8 0.712794 57.598179
+    638244/672270/397405/39/2999 3/3/0/0/0 83/75/8/0/0 56941811/315730646/3441719/2900/32766 11654 100/32027/15103/47130/69889
+    4 summary 1 0 1261 40730.7 61701.3 40.865158 102.478620
+    40730662/32367218/8450269/445/484006 3/1/1/0/0 222/5245/0/0/0 61701325/341731112/3217622/3277/35315 18444 100/38580/27716/66296/121924
+    4 summary 1 1 1261 658.3 57022 0.728132 57.698715
+    658327/713355/392904/33/3030 3/3/0/0/0 83/76/8/0/0 57021979/316258680/3370186/2794/33405 14668 100/32076/15347/47423/70297
+    4 summary 0 0 1261 40370.5 61583.5 40.502921 102.004323
+    40370536/31920517/8393632/417/479545 3/2/1/0/0 95/61/35/0/0 61583480/341385499/3157979/3335/36688 21791 100/38492/28292/66784/121211
+    4 summary 0 1 1261 679.1 57119.9 0.750467 57.817821
+    679066/710795/414820/52/2975 4/3/1/0/0 97/88/9/0/0 57119861/316468792/3452223/2974/33343 14849 100/32109/15152/47261/70095
+
+Task, turn and option with mean PP ms, PP tok/s, mean TG ms,
+TG tok/s, TTFT and wall seconds, TG process CPU / wall and
+other estimated busy cores. Warm PP is just four new IDs.
+
+    summary 0 0 40524.45 808.6229 61409.05 33.7898 40.6535 101.9816 5.6042 2.8004
+    summary 0 1 40422.85 810.6554 61585.3 33.6931 40.5592 102.0559 5.5906 2.7906
+    summary 0 2 40127.5 816.622 62142.35 33.3911 40.2641 102.3158 5.5738 2.7934
+    summary 0 3 40063.7 817.9225 61643.85 33.6611 40.2131 101.753 5.5984 2.7326
+    summary 1 0 662.95 6.0336 57078.6 36.3534 0.7339 57.7601 5.611 2.6022
+    summary 1 1 659.15 6.0684 57360.45 36.1748 0.7329 58.0391 5.5998 2.6493
+    summary 1 2 655.25 6.1045 56791.9 36.5369 0.7326 57.4667 5.6102 2.7164
+    summary 1 3 592.85 6.7471 56955.9 36.4317 0.6684 57.5689 5.6079 2.6341
+    ja 0 0 40547.5 808.1633 64182.55 34.9939 40.6821 104.7798 5.6014 2.6822
+    ja 0 1 39971.3 819.8132 64059.25 35.0613 40.12 104.0826 5.6104 2.7443
+    ja 0 2 40388.25 811.3498 64391.95 34.8801 40.5463 104.8432 5.579 2.7186
+    ja 0 3 40261.05 813.9132 64233.55 34.9662 40.4526 104.5904 5.6095 2.6792
+    ja 1 0 621.6 6.435 59995.95 37.4359 0.7038 60.637 5.6014 2.5681
+    ja 1 1 680.1 5.8815 59737.3 37.5979 0.758 60.4365 5.5878 2.604
+    ja 1 2 648.25 6.1705 59850.65 37.5267 0.7234 60.518 5.6035 2.5731
+    ja 1 3 641.5 6.2354 60124.25 37.356 0.7161 60.7842 5.5986 2.5523
+
+Task, turn, candidate and control. Paired differences in ms
+(first block / second / mean) for PP, TTFT, TG and wall.
+
+    summary 0 1 0 -563.4/360.2/-101.6 -550.885/362.236/-94.325 234.7/117.8/176.25 -325.692/474.297/74.303
+    summary 0 3 2 141.3/-268.9/-63.8 159.388/-261.237/-50.925 -349.5/-647.5/-498.5 -208.479/-917.086/-562.783
+    summary 0 2 0 -1139.2/345.3/-396.95 -1131.769/352.818/-389.476 797.7/668.9/733.3 -342.408/1010.745/334.168
+    summary 0 3 1 -434.5/-283.8/-359.15 -421.496/-270.655/-346.075 213.5/-96.4/58.55 -225.194/-380.638/-302.916
+    summary 0 3 0 -997.9/76.4/-460.75 -972.381/91.581/-440.4 448.2/21.4/234.8 -550.886/93.659/-228.613
+    summary 1 1 0 13.2/-20.8/-3.8 20.343/-22.335/-0.996 661.6/-97.9/281.85 677.182/-119.105/279.038
+    summary 1 3 2 -91.8/-33/-62.4 -94.481/-33.931/-64.206 139.1/188.9/164 49.952/154.415/102.183
+    summary 1 2 0 -7.5/-7.9/-7.7 1.159/-3.742/-1.292 -206.4/-367/-286.7 -212.649/-374.056/-293.352
+    summary 1 3 1 -112.5/-20.1/-66.3 -113.664/-15.338/-64.501 -728.9/-80.2/-404.55 -839.879/-100.536/-470.207
+    summary 1 3 0 -99.3/-40.9/-70.1 -93.322/-37.673/-65.498 -67.3/-178.1/-122.7 -162.697/-219.641/-191.169
+    ja 0 1 0 -1291.4/139/-576.2 -1287.484/163.133/-562.175 70.9/-317.5/-123.3 -1216.117/-178.184/-697.15
+    ja 0 3 2 599.6/-854/-127.2 616.193/-803.697/-93.752 -53/-263.8/-158.4 558.882/-1064.468/-252.793
+    ja 0 2 0 -613/294.5/-159.25 -593.383/321.761/-135.811 239.9/178.9/209.4 -342.646/469.428/63.391
+    ja 0 3 1 1278/-698.5/289.75 1310.294/-645.07/332.612 116/232.6/174.3 1432.353/-416.857/507.748
+    ja 0 3 0 -13.4/-559.5/-286.45 22.81/-481.936/-229.563 186.9/-84.9/51 216.236/-595.04/-189.402
+    ja 1 1 0 73.8/43.2/58.5 78.603/29.704/54.153 -344.7/-172.6/-258.65 -270.363/-130.599/-200.481
+    ja 1 3 2 8/-21.5/-6.75 9.466/-23.994/-7.264 250.5/296.7/273.6 257.803/274.598/266.201
+    ja 1 2 0 35.9/17.4/26.65 27.736/11.34/19.538 -378.7/88.1/-145.3 -343.293/105.29/-119.001
+    ja 1 3 1 -29.9/-47.3/-38.6 -41.4/-42.358/-41.879 216.5/557.4/386.95 184.873/510.486/347.679
+    ja 1 3 0 43.9/-4.1/19.9 37.202/-12.654/12.274 -128.2/384.8/128.3 -85.49/379.887/147.198
+
+The group totals and large group counts were 787/480 and
+782/491 on summary and 782/485 and 774/506 on Japanese. The
+two PP allocations were 658657284 and 658650180 bytes in
+0/1, 591548420 and 591541316 in 2/3. Thus the 64 MiB cut
+held under HTTP. The nearly zero separate refill counters
+mean these workers returned the loan inside PP.
+
+Separating Down alone had no repeated cold PP direction on
+either task. Borrowing alone raised cold TG time twice on
+both tasks. Borrowing with Down separated improved summary
+PP and TTFT twice vs 1 but raised both Japanese TG times on
+both turns. The full 3 vs 0 improved Japanese cold PP twice,
+but TTFT split. Summary cold TG rose twice. Warm summary PP,
+TG, TTFT and wall all improved in 3 vs 0, a comparison that
+does not run either new sweep on that turn. Its cause remains
+open. No mechanism qualifies as a general speed win here.
+Do not couple TG to the PP choice or infer a fix for rare
+output drift from this bounded sample. Save the verified
+size reduction for a capacity experiment, without changing
+the selected service. The next comparison reduces requested
+H2D volume under the measured upload constraint. Retire the
+banks image after preserving the checks and revalidating the
+recipe. Keep its source for the independent dense trial.
