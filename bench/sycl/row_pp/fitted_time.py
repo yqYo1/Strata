@@ -59,7 +59,7 @@ def check_tail(run):
     check(len(seen) == len(blocks.witness) == 2 and blocks.count == 4, "tail coverage")
 
 
-def compare(run):
+def compare(run, *, repeat=False):
     blocks = Replies()
     seen = {}
 
@@ -70,8 +70,21 @@ def compare(run):
         ("ja", (0, 8, 9, 1, 5, 13)),
         ("summary", (13, 5, 1, 9, 8, 0)),
     )
+    levels = Stage.levels
+    if repeat:
+        levels = (0, 5, 13)
+        sequence = (
+            ("summary", (0, 5, 13)),
+            ("ja", (5, 13, 0)),
+            ("ja", (13, 5, 0)),
+            ("summary", (0, 13, 5)),
+            ("summary", (5, 13, 0)),
+            ("ja", (0, 5, 13)),
+            ("ja", (0, 13, 5)),
+            ("summary", (13, 5, 0)),
+        )
     for k, (task, order) in enumerate(sequence, 1):
-        check(sorted(order) == list(Stage.levels), "incomplete block")
+        check(sorted(order) == list(levels), "incomplete block")
         for level in order:
             check(signal.getitimer(signal.ITIMER_REAL)[0] > 4200, "remaining PP series budget")
             print("factor", k, task, level, flush=True)
@@ -86,15 +99,20 @@ if __name__ == "__main__":
     def expire(*_):
         raise TimeoutError("Fitted PP comparison")
 
+    repeat = sys.argv[2:] == ["--handoff"]
+    if repeat:
+        sys.argv.pop()
     os.umask(0o077)
     with LOCK.open("r") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
         signal.signal(signal.SIGALRM, expire)
         signal.alarm(25200)
-        Audit(13).verify()
-        public.live.main(check_tail)
+        if not repeat:
+            Audit(13).verify()
+            public.live.main(check_tail)
         Stage(0).verify()
-        public.live.main(compare)
+        print("handoff check", int(repeat), flush=True)
+        public.live.main(lambda run: compare(run, repeat=repeat))
         Stage(13).verify()
         signal.alarm(0)
         print("Fitted PP series complete", flush=True)

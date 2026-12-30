@@ -68135,3 +68135,48 @@ Main. Keep this version as a PP development candidate only.
 Hold the exact worker for the immediate paired follow-up
 on cold and warm handoff before removal. Task validation,
 coding and physical full-context checks still apply.
+
+##### Repeat handoff on the same PP image
+
+Prior 13 vs 0 TTFT wins on first use left two slower
+cached TG observations on summary. The fitted path and
+the shifted attention kernels do not run on those warm
+turns. Check whether the measured difference repeats
+with shorter gaps between controls, interleaving 0, 5
+and 13 on the same executable as the last comparison.
+The 13 vs 5 pair isolates fitting and 5 vs 0 isolates
+attention at the split width. This is additional evidence.
+Preserve all prior results, including regressions.
+
+Run fitted_time.py with the new published revision followed
+by --handoff, the identical lock, limits, monitored clients
+and unchanged original worker at /tmp/strata-row-fitted-3gsft6nh.
+The independent 2045-tail audit on this binary already
+passed. Do not repeat it in the clean run. Fixed order by
+block with one fresh process per number and one warm
+repeat per process, cache 2 and 32765 reused only on
+replay. Hold all engine and request settings as above
+including automatic exchange policy and thinking.
+
+    summary 0 5 13
+    ja 5 13 0
+    ja 13 5 0
+    summary 0 13 5
+    summary 5 13 0
+    ja 0 5 13
+    ja 0 13 5
+    summary 13 5 0
+
+Require all earlier correctness, time and protocol guards
+and the same thought/answer signatures. Stop at the first
+error. Retain every individual timing. Analyze per task
+and per turn. Require all four paired PP and client TTFT
+wins for repeatable first-use improvement. Report a TG
+direction only on four paired changes in the same direction.
+Require both cold and warm mean TG time no higher before
+calling TG preserved in this follow-up. Otherwise carry
+it forward as open. Mixed signs do not establish equivalence.
+Compare process CPU and switches with slower observations,
+without removing observations on the basis of CPU load.
+Keep the target and the model qualification separate.
+Retire this image after the comparison.
