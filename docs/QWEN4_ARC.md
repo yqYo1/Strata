@@ -67169,3 +67169,58 @@ trial's binary. Rebuild using the owned 704bb41710 fix
 (only the controller changes, print before check and bound
 10000 ms). Same command, order, independent samples, thresholds,
 error stops and retirement as above.
+
+##### Host USM transfer check, two directions and local controls
+
+871d7b7c5e4c71d9c2c25e2e36c8435e8a99a1b7 produced the same size and digest
+as the retired 125880-byte fixture. Short trace, full validation,
+both clean processes and journal checks passed. Three issue us
+and drain ms pairs followed by medians and requested GB/s.
+Queue 0 uses SYCL, queue 1 uses BCS.
+
+    process queue spans issue/drain issue/drain issue/drain issue drain GB/s
+    2 0 1 40.527/379.726 51.517/382.753 51.928/377.346 51.517 379.726 1.2426
+    2 0 14 645.027/345.398 650.717/404.82 669.031/388.288 650.717 388.288 1.2152
+    2 0 32 1669.49/384.817 1546.5/390.575 1558.59/393.098 1558.59 390.575 1.2081
+    2 1 1 50.845/404.838 51.216/382.88 22.322/380.017 50.845 382.88 1.2324
+    2 1 14 136.107/397.564 254.781/387.117 292.952/383.74 254.781 387.117 1.2189
+    2 1 32 258.437/395.424 1232.06/377.33 603.067/382.812 603.067 382.812 1.2326
+    3 0 1 24.456/365.915 36.008/395.078 25.408/395.261 25.408 395.078 1.1943
+    3 0 14 806.05/394.39 644.526/366.909 194.397/410.7 644.526 394.39 1.1964
+    3 0 32 342.586/379.818 1495/374.465 1245.06/380.88 1245.06 379.818 1.2423
+    3 1 1 38.563/380.172 39.475/388.183 53.15/382.159 39.475 382.159 1.2347
+    3 1 14 280.98/388.718 258.117/393.235 172.094/395.282 258.117 393.235 1.1999
+    3 1 32 353.216/380.26 216.588/380.361 550.458/404.358 353.216 380.361 1.2406
+
+The BCS contiguous and 14-span rates in both processes are far
+below 5.832 GB/s. Even at 1.235 GB/s the existing 36.05 GB
+would take about 29.2 s, and perfect overlap would bound PP
+near 1123 tok/s. This is a conditional transfer bound, not a
+physical peak. Both queue paths slowed. Reducing issue time
+alone cannot recover the missing bandwidth. Checked the original
+inputs, product, live ownership and lock and removed this
+fixture binary. The Intel device still binds to xe on
+0000:05:00.0, card1, renderD128, xpu-smi device 0. The relevant
+read-only host checks found no new device reset during these
+tests, no thermal health warning in the two queried temperature
+rows and no AER count on 03:00.0. Scheduler delay remains
+unavailable. No reset or system changes.
+
+Keep the same driver, compilation, queue, lock and component
+launch recipe. Replace the fixture from the same owned code
+with six isolated contiguous paths. Use pinned H2D by SYCL
+(0), explicit BCS (1) or a GPU copy kernel (2), then pinned
+D2H (3), D2D (4) and host memcpy (5). Track process CPU and
+switch deltas too. Short trace with parameter validation, one
+full validation, then two fresh clean processes. Exclude
+012345 warmup per process. Collect 012345234501450123 then
+its exact reverse, with 471859200 payload bytes per path,
+full readback and guard validation outside timing. Stop on
+failed checks. Compare each median start-through-drain rate,
+not a sum of the queues. For a host read replacement require
+both kernel medians above both BCS medians and above 5.832 GB/s
+before considering direct use. A D2H-only advantage calls for
+investigating read direction and placement, not substituting a
+write for a read. Local rates are one-way payload, not measured
+RAM/VRAM traffic. No claims for model speed. Retire this
+component after reading the evidence.

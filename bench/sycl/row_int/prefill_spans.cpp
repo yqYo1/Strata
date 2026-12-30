@@ -1,4 +1,4 @@
-// Independent prefill copy scheduling fixture. No inference dispatch.
+// Independent prefill memory direction fixture. No inference dispatch.
 #include "strata/sycl/native_copy_list.hpp"
 #include <chrono>
 #include <cstring>
@@ -7,10 +7,14 @@
 namespace native = strata::sycl_backend::native_copy;
 using Clock = std::chrono::steady_clock;
 static void require(bool ok) {
-    if (!ok) throw std::runtime_error("prefill spans invariant");
+    if (!ok) throw std::runtime_error("copy direction invariant");
 }
 
-#include <vector>
+#include <sys/resource.h>
+
+static int64_t micros(const timeval& t) {
+    return t.tv_sec*1000000LL + t.tv_usec;
+}
 int main(int argc,char** argv) try {
     require(argc==2 && std::strlen(argv[1])==1);
     const int mode=argv[1][0]-'0';
@@ -22,52 +26,66 @@ int main(int argc,char** argv) try {
     require(q.get_device().get_info<sycl::info::device::name>().find("B570")!=std::string::npos);
     auto desc=native::copy_config(q,1);
     desc.flags|=ZE_COMMAND_QUEUE_FLAG_EXPLICIT_ONLY;
-    auto src=sycl::aligned_alloc_host<uint32_t>(64,n+31*stride,q);
+    require(n%1024==0);
+    auto src=sycl::aligned_alloc_host<uint32_t>(64,n,q);
+    auto back=sycl::aligned_alloc_host<uint32_t>(64,n+2*edge,q);
+    auto resident=sycl::aligned_alloc_device<uint32_t>(64,n,q);
     auto dst=sycl::aligned_alloc_device<uint32_t>(64,n+2*edge,q);
-    require(src && dst);
+    require(src && back && resident && dst);
     {
         native::NativeCopyList copy(sycl::get_native<native::backend>(q.get_context()),
             sycl::get_native<native::backend>(q.get_device()),desc);
         copy.validate_endpoints(q,dst+edge,src);
-        std::vector<uint32_t> back(n+2*edge);
-        for(size_t i=0;i<n+31*stride;++i) src[i]=uint32_t(i)*2654435761u;
-        for(int direct:{0,1}) {
-            std::string order="012";
-            if(mode>=2) order+=mode==2?"012120201":"102021210";
-            for(char arm:order) {
-                const size_t spans=arm=='0'?1:arm=='1'?14:32;
-                q.memset(dst,0xa5,back.size()*4).wait_and_throw();
-                auto start=Clock::now();
-                try {
-                    for(size_t i=0;i<spans;++i) {
-                        const size_t a=(240*i/spans)*stride,b=(240*(i+1)/spans)*stride;
-                        auto from=src+a+i*stride;
-                        if(direct) copy.append(dst+edge+a,from,(b-a)*4);
-                        else q.memcpy(dst+edge+a,from,(b-a)*4);
-                    }
-                    auto issued=Clock::now();
-                    if(direct) copy.wait();
-                    else q.wait_and_throw();
-                    auto done=Clock::now();
-                    std::cout<<"span "<<direct<<" "<<arm<<" "
-                             <<std::chrono::duration<double,std::micro>(issued-start).count()<<" "
-                             <<std::chrono::duration<double,std::micro>(done-start).count()/1000<<std::endl;
-                    q.memcpy(back.data(),dst,back.size()*4).wait_and_throw();
-                } catch(...) {
-                    strata::sycl_backend::checked_cleanup([&] { q.wait_and_throw(); copy.wait(); },
-                        [] {}, "prefill span drain");
-                    throw;
+        for(size_t i=0;i<n;++i) src[i]=uint32_t(i)*2654435761u;
+        const size_t bytes=4*n, total=4*(n+2*edge);
+        q.memcpy(resident,src,bytes).wait_and_throw();
+        const std::string order="012345"+std::string(mode<2?"":mode==2?"012345234501450123":"321054105432543210");
+        for(char arm:order) {
+            const int a=arm-'0';
+            const bool gpu_output=a<=2 || a==4;
+            std::memset(back,0xa5,total);
+            if(gpu_output) q.memset(dst,0xa5,total).wait_and_throw();
+            rusage before{},after{};
+            require(getrusage(RUSAGE_SELF,&before)==0);
+            const auto start=Clock::now();
+            try {
+                if(a==0) q.memcpy(dst+edge,src,bytes);
+                if(a==1) copy.append(dst+edge,src,bytes);
+                if(a==2) {
+                    q.parallel_for(sycl::nd_range<1>(n/4,256),[=](sycl::nd_item<1> item) {
+                        const size_t off=4*item.get_global_linear_id();
+                        #pragma unroll
+                        for(int j=0;j<4;++j) dst[edge+off+j]=src[off+j];
+                    });
                 }
-                for(size_t i=0;i<edge;++i)
-                    require(back[i]==0xa5a5a5a5u && back[n+edge+i]==0xa5a5a5a5u);
-                for(size_t j=0;j<240;++j) {
-                    const size_t base=(j+((j+1)*spans-1)/240)*stride;
-                    for(size_t k=0;k<stride;++k)
-                        require(back[edge+j*stride+k]==uint32_t(base+k)*2654435761u);
-                }
+                if(a==3) q.memcpy(back+edge,resident,bytes);
+                if(a==4) q.memcpy(dst+edge,resident,bytes);
+                if(a==5) std::memcpy(back+edge,src,bytes);
+                const auto issued=Clock::now();
+                if(a==1) copy.wait();
+                else if(a!=5) q.wait_and_throw();
+                const auto done=Clock::now();
+                require(getrusage(RUSAGE_SELF,&after)==0);
+                std::cout<<"path "<<a<<" "<<bytes<<" "
+                         <<std::chrono::duration<double,std::micro>(issued-start).count()<<" "
+                         <<std::chrono::duration<double,std::micro>(done-start).count()/1000<<" "
+                         <<micros(after.ru_utime)-micros(before.ru_utime)<<" "
+                         <<micros(after.ru_stime)-micros(before.ru_stime)<<" "
+                         <<after.ru_nvcsw-before.ru_nvcsw<<" "<<after.ru_nivcsw-before.ru_nivcsw<<std::endl;
+                if(gpu_output) q.memcpy(back,dst,total).wait_and_throw();
+            } catch(...) {
+                strata::sycl_backend::checked_cleanup([&] { q.wait_and_throw(); copy.wait(); },
+                    [] {}, "prefill direction drain");
+                throw;
             }
+            for(size_t i=0;i<edge;++i)
+                require(back[i]==0xa5a5a5a5u && back[n+edge+i]==0xa5a5a5a5u);
+            for(size_t i=0;i<n;++i)
+                require(back[edge+i]==uint32_t(i)*2654435761u);
         }
     }
+    sycl::free(resident,q);
+    sycl::free(back,q);
     sycl::free(dst,q);
     sycl::free(src,q);
     std::cout<<"PASS"<<std::endl;
