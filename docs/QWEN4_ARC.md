@@ -68718,3 +68718,39 @@ and total ticks and aggregate pressure for each request to
 contextualize the process clocks. These include trace work.
 Failure or non-reproduction leaves this intermittent issue
 open. A successful check cannot rescue the KV screen.
+
+##### Four independent paired traces matched under sustained slow service
+
+64cfab2c9d54a77104b5ce3556af0fe3ccaf1815 exited 0. No fresh Xe
+kernel event. Free 1261 MiB and 2018 occupied slots in all
+four. First-use NVFP4 summary at 1M, 32769 new input tokens
+and output e44d41050f99 (128 tokens), 78/151. Each matched
+the five audited trace signatures from 98ea4aec6c, including
+the four-row PP suffix and all 50 TG windows. Macro PP exit
+GDN tags in layer order
+
+    2759 75a2 ddbb 5a83 456a 3ade 8c29 dcdf b91b 3985 1a0b eec7 c331 11f8 c0ae 72d3 c321 69c8 ae48 8ecd 68f7 7a2d 5fe9 0389 c2ba 4b00 2673 66e4 9ccc e73c
+
+    process PP refill gap TG totalTicks busyTicks CPU_some IO_some RAM_some
+    0 35004171/35347051 10/10 125/125 6539269/32211872 48863 28864 7291515 665561 27297
+    1 34912019/34905128 5/5 85/86 6266699/32977462 48494 26668 6705078 703314 17262
+    2 35045968/34900544 6/6 143/144 6756445/33879477 49177 28591 7081377 650547 15530
+    3 33663503/33642269 9/7 144/145 6527764/33706607 47200 25524 6969463 1248231 35803
+
+Time pairs are wall/process CPU in us. Ticks cover the host
+at 100 Hz, excluding idle and I/O wait from busy. Last three
+fields are /proc/pressure system-wide some totals in us over
+the request. TG process occupancy ranged from 4.93 to 5.26
+cores. The extra time persisted with no change in the
+observed decisions. Slow service alone is insufficient to
+reproduce row 9. These diagnostics did not observe its
+failure again. This neither proves bitwise stability nor
+identifies its cause. Route tracing and a PP hash can change
+timing. No KV speed or quality claim.
+
+For the next discrepancy retain the digest and counts
+independently, compare macro PP tags then the first changed
+route, and use PP group replay if the upstream boundary
+differs. Continue PP development on the faster previously
+measured fitted path. Keep transfer/kernel pressure distinct
+from any changes in numerical decisions.
