@@ -42,8 +42,8 @@ DRAIN = """        if (::row_engine::prefill_mid::active && should_stop) {
 """
 
 
-def render():
-    inputs = baseline()
+def render(*, prompt_view=None):
+    inputs = baseline(prompt_view=prompt_view)
     gen, prompt = inputs[GEN], inputs[PREFILL]
     start = gen.index("                    const bool wide = can_capture(begin,tokens)")
     end = gen.index("\n                        if (const auto* limit=", start)
@@ -79,6 +79,10 @@ def render():
         "                    midpoint.end(ok);",
         "                    midpoint.end(ok);\n                    wide_ready=false;",
     )
+    if prompt_view is not None:
+        # The fitted-window comparison keeps the original checkpoint
+        # copies. No observer, pinned host alternative or extra thread.
+        return {GEN: gen, PREFILL: "#include <chrono>\n#include <thread>\n" + prompt}
     gen, prompt = transfer(gen, prompt)
     return {GEN: gen, PREFILL: timing("#include <chrono>\n#include <thread>\n" + prompt)}
 

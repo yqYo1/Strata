@@ -18,7 +18,7 @@ def sub(s, old, new):
     return s.replace(old, new)
 
 
-def render():
+def render(*, prompt_view=None):
     pp.inputs()
     include = f'#include "{MID}"'
     gen = public.build.render()
@@ -87,6 +87,8 @@ def render():
 
     prompt = sources()[PREFILL]
     check((BASE / PREFILL.name).read_text() == prompt, "original PP generator")
+    if prompt_view is not None:
+        prompt = prompt_view()
     prompt = sub(prompt, '#include "strata/sycl_queue.hpp"', '#include "strata/sycl_queue.hpp"\n' + include)
     call = "bool Prefill::run_qwen4_layer_major("
     head, body = prompt.split(call)

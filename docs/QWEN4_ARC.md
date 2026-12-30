@@ -67687,3 +67687,41 @@ the selected service. The next comparison reduces requested
 H2D volume under the measured upload constraint. Retire the
 banks image after preserving the checks and revalidating the
 recipe. Keep its source for the independent dense trial.
+
+##### Combine one fitted PP window and independent QSA selection
+
+The banks image was retired after checking all eight
+products against the preserved build and checking for users.
+The measured BCS upload rate has fallen from about 6.49 to
+1.2 GB/s and CPU and GPU copies of the same span do not fix it.
+Two PP windows each request 18,027,282,432 B before refill.
+The previously owned fitted path at 6dd8c7069f reduced the
+number of uploads at the former rate but left a cold TG
+question. Test whether the extra refill is still cheaper than
+the second sweep at the current rate. Assess the QSA
+choices both ways since a shorter compute pass can leave
+more of that copy exposed. Neither conclusion generalizes
+across machine states by itself.
+
+Author fitted_build.py here. Compose the existing G25 PP
+midpoint and width selection with the shifted QSA caller and
+device code. The optional Python source view keeps the older
+renderers available without changing their default output.
+Keep the faster diagnostic state readback in all arms.
+No deployment change, no bank, mirror or policy experiment.
+Source is the same owned SYCL work and Niko base as above.
+The static advisor #152 identified the 2044/2045 tail
+coverage requirement. No advisor source imported.
+
+Use the existing pp_link recipe and dual unit validation
+on feature/sycl, pinning the compiler, tools, input objects
+and manifests it checks. Build under the measurement lock
+using fitted_build.py at its full commit, 5200 s outer limit.
+Rebuild prefill, generate and QSA, without changes to shared
+types used elsewhere. Keep the eight products only for the
+fitted proof and, if it passes, paired timing. Verify generated
+sources and product identity separately before each use.
+Keep the previous capacity reference and its link inputs.
+The next decision is exact layer and midpoint verification on
+the B570. Do not promote the combined path from a successful
+build or a component result.
