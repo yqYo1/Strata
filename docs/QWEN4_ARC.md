@@ -68442,3 +68442,55 @@ in both processes for a subsequent PP overlap probe.
 Stop on unavailable export or failed mapping. No model
 inference or default changes. Retire the fixture when the
 decision closes unless a follow-up still depends on it.
+
+##### The export path failed in its first timing process
+
+`85cec8285f3bfab13b3ec1d8ce21ff632102e299`, 164912 B,
+`9e78e8816798c90501c645342bfeabe588ed3168859f51b52ec75bbad21cbdad`.
+Export mask 3. The 64 KiB traced and 448 MiB validated processes
+each completed one 0123 sequence with first-reader and full
+guarded readback checks. Maximum empty clock pair cost 21 ns
+each. Individual diagnostic samples below give phase, arm,
+nonce, bytes, elapsed us, process user and system us, voluntary
+and involuntary switches, and client resident VRAM bytes.
+
+    0 0 1 65536 87.164 33 49 1 1 37789696
+    0 1 2 65536 31.279 13 20 0 0 37789696
+    0 2 3 65536 29.305 31 0 0 0 37789696
+    0 3 4 65536 12.945 14 0 0 0 37789696
+    1 0 1 469762048 90036 71838 17917 0 4 960618496
+    1 1 2 469762048 90045.6 74641 15248 0 6 960618496
+    1 2 3 469762048 158348 108222 50095 0 3 960618496
+    1 3 4 469762048 97902.9 97795 0 0 5 960618496
+
+Phase 2 launched 08:16:27 UTC on December 30. Child 2873131
+stopped making observable progress. At elapsed 92 to 173 s
+the process consumed roughly a core. Its output counter was
+flat at 314 bytes from the first /proc/io sample. BCS cycles
+stayed at 17606691 while CCS cycles advanced from 1866715294
+to 3286700796. These counters identify queued work, not the
+failed instruction. No phase 2 receipt or arm identification
+survived the 180 s timeout. The kernel logged one xe GT0 CCS
+engine reset at 08:19:27.637530 UTC, coincident with timeout.
+The controller rejected the driver event, exited 1, and never
+launched phase 3. Parent 2871994, child and lock are gone.
+xpu-smi ps showed no remaining processes. No manual reset,
+rebind or changes to device settings. Neither mapping method
+is eligible for model use. The validation times do not count
+as speed evidence.
+
+Reviewed the failed probe before retirement. Payload and
+guards fit both allocations. Host stores are full-line aligned
+in the streaming case. The context outlives the export, which
+is unmapped before release on normal retirement. Each operation
+has an explicit wait before switching producers. The in-order
+compute queue reads the payload before its check result and
+before independent BCS readback. No barrier, collective, graph
+or scratch reuse. The exported alias, repeated transitions
+between CPU and GPU, and a potential fan-in of failing lanes
+to one atomic remain unresolved. A reset during process
+termination cannot by itself distinguish these. Exclude the
+whole probe, including its atomic reader, from further runs.
+Check plain USM on its own before touching the model again.
+The Git source, timings, counters and fault above suffice for
+that decision. No binary consumer remains.
