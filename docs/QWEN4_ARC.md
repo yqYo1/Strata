@@ -69747,3 +69747,78 @@ substitutions help in both orders. Otherwise prioritize
 the graph and synchronization. Preserve other load and
 pool sleep as confounders. No speed claim or adoption
 from this method. No persistent record of activations.
+
+##### Measured cost of host service on the critical path
+
+Controller e374d3804ef3a6af89b8f1d8398122a10a09c509 and build e167d1b0804dce0e1784e4e462a50e9027544720,
+exit 0, driver journal clean. All twelve independent cold
+HTTP processes agreed on prompt read 32769, reused 0,
+2075 output including 60 reasoning, stop, both response
+hashes and 1170/1917 drafts. The fitted PP sweep handled
+32765 tokens. Each TG had 906 windows and 34601 nonempty
+CPU calls, 211375 jobs and 269396 rows. Even/odd partitions
+of calls/jobs/rows were 17307/105463/134327 and
+17294/105912/135069. Sealed 4418094400 B SHA256
+7967a80fe4bb98d615394cb4aa0125b78f01ffbc8fe56473c77a9cc24fe9d4bd
+unchanged, all rows verified by mode 2 and every input
+checked in 3 through 6. No recording persisted.
+
+Order, mode, initial free MiB, API PP and TG ms, client
+TTFT and elapsed s, PP/refill/gap/TG process tuples
+(wall/user/system us and voluntary/involuntary switches),
+100 Hz request engine, estimated other busy and system
+ticks including idle.
+
+    0 1 1261 13448.7 33938.1 13.526113 47.429295 13448687/7713553/5684147/327/1379671 2/1/2/0/0 102/3825/0/0/0 33938090/200801554/488696/1296/26763 21470 9940 57429
+    1 2 1261 13346.7 33391.5 13.424720 46.781916 13346749/7655942/5672296/335/1382766 3/2/2/0/0 97/44/53/0/0 33391473/197940426/406659/1333/26149 21170 9474 56651
+    2 0 1261 13557 32789.3 13.636443 46.391151 13556965/7644065/5727359/328/1363189 3/2/2/0/0 95/43/52/0/0 32789274/194635694/413919/1215/25853 20845 8235 56041
+    3 3 1261 13357.9 33053.7 13.441614 46.455096 13357882/7648205/5706527/352/1373805 4/3/0/0/0 95/96/0/0/0 33053736/196025918/535990/1316/26017 20994 8888 56292
+    4 4 1261 13322.6 29126.4 13.399020 42.492079 13322609/7578971/5729992/342/1387399 2/1/2/0/0 91/4094/0/0/0 29126394/172451464/730606/1346/24321 18651 7429 51538
+    5 5 1261 13386.4 28918.8 13.462333 42.347734 13386423/7581664/5803521/339/1387914 3/1/2/0/0 86/41/45/0/0 28918841/171686976/565648/1306/24768 18566 7233 51532
+    6 6 1261 13437.8 24690.4 13.512999 38.171511 13437754/7761993/5664555/319/1378868 3/1/2/0/0 95/46/50/0/0 24690372/23974436/692617/1214/14774 3810 6703 46417
+    7 6 1261 13347.6 24543.2 13.429675 37.939584 13347644/7565791/5775905/299/1384090 3/1/1/0/0 95/44/51/0/0 24543249/23904287/663562/1270/14087 3791 5819 46043
+    8 5 1261 13326.6 28982.7 13.405580 42.354448 13326562/7722789/5603286/257/1380455 2/1/1/0/0 84/41/45/0/0 28982720/172101744/498113/1274/22766 18596 7672 51430
+    9 4 1261 13379.6 28895.9 13.456578 42.321132 13379582/7545286/5800254/334/1375212 3/2/1/0/0 85/40/45/0/0 28895912/171436872/591087/1475/24687 18540 7506 51454
+    10 3 1261 13384.6 32948.4 13.479690 46.391993 13384574/7754589/5641851/345/1352202 3/2/2/0/0 138/66/72/0/0 32948360/195496506/526271/1300/25679 20945 8387 56220
+    11 0 1261 13343.8 33264.8 13.423699 46.652746 13343804/7624703/5734766/339/1376455 3/2/2/0/0 97/47/50/0/0 33264769/196617332/664246/1375/26396 21066 9794 56407
+
+Order, mode, ms/window total, verify, reach wait, host,
+CPU expert service within host, stage, verify remainder,
+commit, draft, apply+join, rounding residual, exchanges,
+requested KV MiB, process CPU/wall during TG. Verify
+includes the wait and host terms. KV is logical demand.
+
+    0 1 37.46 32.19 15.09 15.01 14.79 0.04 2.05 0.4 4.7 0.16086 0.00841 3355 731.1 5.931
+    1 2 36.86 31.61 15.01 14.56 14.35 0.04 2 0.38 4.7 0.16491 0.00105 3355 731.1 5.940
+    2 0 36.19 30.98 14.94 14 13.79 0.04 2 0.38 4.68 0.15152 -0.00024 3355 731.1 5.949
+    3 3 36.48 31.27 14.96 14.26 14.06 0.04 2.01 0.38 4.64 0.18967 0.00344 3355 731.1 5.947
+    4 4 32.15 26.93 17.28 7.55 7.34 0.04 2.06 0.38 4.67 0.16394 0.00440 3355 731.0 5.946
+    5 5 31.92 26.7 17.24 7.35 7.16 0.04 2.07 0.37 4.67 0.17222 0.00699 3355 731.1 5.956
+    6 6 27.25 22.04 19.46 0.43 0.26 0.04 2.11 0.35 4.71 0.14440 0.00770 3355 731.1 0.999
+    7 6 27.09 21.91 19.37 0.41 0.25 0.04 2.09 0.34 4.66 0.17949 0.00014 3355 731.1 1.001
+    8 5 31.99 26.77 17.17 7.49 7.29 0.04 2.07 0.37 4.69 0.15149 0.00825 3355 731.0 5.955
+    9 4 31.89 26.68 17.16 7.43 7.24 0.04 2.05 0.37 4.65 0.18766 0.00627 3355 731.1 5.953
+    10 3 36.37 31.14 14.97 14.12 13.91 0.04 2.01 0.38 4.7 0.14767 -0.00078 3355 731.1 5.949
+    11 0 36.72 31.47 15.03 14.38 14.16 0.04 2.02 0.38 4.7 0.16075 0.00537 3355 731.0 5.931
+
+Both control pairs agree within 5%, mode 3 summed TG
+0.999213 times mode 0. Relative to 3 in the same half,
+4 saved 4.335/4.473 ms per window and 5 saved 4.564/4.377.
+Together they predict 8.899/8.850 versus 9.231/9.277
+measured with 6. CPU service fell by 13.80/13.66, reach
+wait grew by 4.50/4.40. Elapsed savings were 65.65/66.69%
+of mode 3 service. Both partial interventions helped both
+ways. This meets the host opportunity criterion. Record
+substitution also changes RAM demand and worker activity
+(about one active process core versus six). External load,
+copy costs and changing overlap preclude interpreting the
+fraction as an invariant per-job coefficient.
+
+At this acceptance even mode 6 took 27.25/27.09 ms per
+window against 15.27 ms for 150 tok/s. CPU misses and
+GPU-side work both require reductions or more accepted
+tokens per window. Prioritize reducing CPU misses with
+independent placement, check equivalent output and actual
+end-to-end time including transfers. This diagnostic
+cannot generate new answers. No throughput qualification,
+model adoption or reason to retain its executable.
