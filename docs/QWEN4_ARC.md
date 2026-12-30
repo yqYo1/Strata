@@ -69265,3 +69265,56 @@ The newly applicable squash-only rule on that branch also blocks
 the normal reverse merge after a default snapshot. Verify file
 equality at publication and revisit ancestry at the next boundary
 without rewriting measured commits or overriding protection.
+
+##### Try a smaller last batch of CPU work in TG
+
+The original 1M route census on summary counted 211375 CPU
+expert jobs but 221669 AVX2 passes in 906 windows. The
+requested weight span of about 420 GB includes repeated
+reads that can hit L3. At the 34 GB/s observed on the 65K
+workload the corresponding service would be 12.35 s. This
+is a scale estimate only. Japanese CPU service averaged
+12.39 ms per window and fell to 9.71 on repeat in the earlier
+startup comparison. The actual constraint here is how quickly
+the last CPU result gets to the verifier. Faster CPU work can
+expose an equal GPU wait. Recheck total generation separately.
+High GPU busy alone does not identify either limit.
+
+Use the fitted 32765 or 32764 PP window, its 16384 checkpoint
+and QSA shift 5 as fixed prerequisites, without GDN expansion
+reuse. Keep the normal verifier PP suffix, including its original
+pool 4 dispatch. One serial TG window installs a thread-local
+job policy only while the verifier is active. No change to
+placement, draft, GPU kernels, rounding or the PP pool policy.
+This is an independently authored experiment using our row-v1
+code and the pinned Niko G25 ExpertPool. No external implementation.
+Rebuild engine_host.cpp with its original Zen 3 AVX2 flags.
+Generate and build the serial caller as well. No existing class,
+shared header or other translation unit definition changes.
+
+Use 0 as control. Bit 1 schedules successive pairs from a
+multi-row expert separately when more than three jobs are
+present. This revisits the 65K pair result without changing
+small groups. Bit 2 divides the final one to three tasks of
+an incomplete batch after a multiple of six into exactly
+six disjoint column ranges. Schedule gate/up behind the
+full jobs in the same queue, then down after a single
+extra boundary. The previous flat trial divided all four
+or five jobs and failed replication. This one leaves that
+case intact for the unsplit arm. At 7 and 8 tasks it keeps
+the first six whole. The intended benefit is to reduce the
+last worker's uncovered latency. Duplicate transforms, RAM
+contention and the extra barrier can defeat this design.
+The joint arm applies the remainder rule after pairing.
+
+Build tg_pool_build.py at the merged commit with python3
+-IB, the same locked G25 panel, overlay, dual and capacity
+roots as 6fcbb66406, STRATA_ROW_LINK_OBJECTS=1 and the
+same runtime preflight. Limit the build to 5200 seconds.
+Pin products and the controller before an independent cold
+audit of 0, 1, 2, 3. Check every AVX2 result against the
+whole-job replay, real per-layer route counts, exact output,
+placement, handoff and unchanged prefix. Stop on mismatch
+or health failure. Require nonzero work on each bit before
+separate service timing. Review the temporary wave worker
+on a stop or when the comparison closes.

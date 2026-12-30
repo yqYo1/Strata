@@ -27,7 +27,7 @@ def inputs():
     check(os.environ["STRATA_ROW_DUAL"] == os.environ["STRATA_ROW_OBSERVER"], "unexpected observer base")
 
 
-def relink(render, prefix, *, sweep_header=None, prefill_view=None, entry_render=None):
+def relink(render, prefix, *, sweep_header=None, prefill_view=None, entry_render=None, host_render=None):
     check(not (sweep_header and prefill_view) or entry_render, "pair the sweep and its PP entry")
     check(not entry_render or sweep_header or prefill_view, "entry requires a paired PP source")
     inputs()
@@ -82,6 +82,15 @@ def relink(render, prefix, *, sweep_header=None, prefill_view=None, entry_render
         gen = work / "generate.o"
         (gen_flags,) = [shlex.split(s) for s in lines if s.endswith(" -c " + str(public.build.GEN))]
     objects = [BASE / name for name in ("engine_host.o", "engine_device.o", "sweep.o")]
+    if host_render:
+        from engine import CPU
+
+        check(entry_render and prefill_view, "explicit TG boundary")
+        (flags_cpu,) = [shlex.split(s) for s in lines if s.endswith(" -c " + str(CPU / "pool.cpp"))]
+        host_src = work / "engine_host.cpp"
+        host_src.write_text(host_render())
+        host_obj = host_src.with_suffix(".o")
+        objects[0] = host_obj
     if sweep_header:
         objects[2] = obj
     for path in sources():
@@ -108,8 +117,19 @@ def relink(render, prefix, *, sweep_header=None, prefill_view=None, entry_render
         )
         check(not prefill_view or pp_src.read_text() == prefill_view(), "PP caller source")
         check(not entry_render or gen_src.read_text() == entry_render(), "short trace generator")
+        check(not host_render or host_src.read_text() == host_render(), "TG dispatch source")
 
     check_source()
+    if host_render:
+        cpu = flags_cpu[:flags_cpu.index("-MD")]
+        # Reuse the private row_host AVX2 flags in engine.py.
+        argv = [cpu[0], *(s for s in cpu if s.startswith(("-I", "-D"))),
+                "-O3", "-std=c++20", "-march=znver3", "-fp-model=precise",
+                "-ffp-contract=off", "-pthread", "-iquote", ROOT / "bench/sycl/row_int",
+                "-o", host_obj, "-c", host_src]
+        print(command(argv, BUILD, environment, 900), flush=True)
+        host_sha = digest(host_obj)
+        check_source()
     if entry_render:
         print(
             command(
@@ -144,6 +164,7 @@ def relink(render, prefix, *, sweep_header=None, prefill_view=None, entry_render
     def verify():
         inputs()
         check_source()
+        check(not host_render or digest(host_obj) == host_sha, "TG dispatch object")
         check(not entry_render or digest(gen) == gen_sha, "short generator object")
         check(obj.is_file() and digest(obj) == sha, "PP inputs")
         check(not prefill_view or digest(pp_obj) == pp_sha, "PP caller object")
