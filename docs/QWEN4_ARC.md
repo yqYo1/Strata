@@ -70233,3 +70233,47 @@ the six failed inputs/products from
 /tmp/strata-row-victims-eyxmctc9. Retry with an explicit
 cmath include in draft_rank.hpp. No kernel or comparison
 change. Keep the two independent component receipts.
+
+##### Worker-level parity before any victim or rank timing
+
+Build 0b00833102 in /tmp/strata-row-victims-j8kckdgk
+is 172570496 bytes with SHA-256
+ede332bb89f107a80f56142b3eb02a58809e1fe1f450ae0ae8926f0bebfca96a. The controller
+pins all ten generated inputs and compiled units plus this
+executable, re-derives every source and checks the retained
+dual/capacity inputs. No new production default. Two signed-size warnings in the
+victim extent check compare unsigned blob lengths with
+positive constants 1677312 or 1939456, both exactly
+representable. Type-align in any subsequent source revision.
+
+Use the 93701f0641 private Harbor directory, -IB, locked
+row_pp/victim_proof.py at its own revision with the new
+directory as STRATA_ROW_VICTIM_WORKER. 11000 s alarm,
+11300 s outer timeout. Six independent cold workers in
+order summary 0 4 8 7 then Japanese 0 7, each with one
+cached repeat. Code is first-stage bit 1, final-stage bit 2,
+victim bit 4 or forced early release 8. Use fitted PP
+mode 2/shift 5 throughout. Standard row-v1 production
+settings, 1M NVFP4, 20480 resident, cache 2, no extra
+output cap, thought 262144 and final 131072. Keep primary
+exchange automatic and single-card serial graph execution.
+No change in token-dependent heuristics.
+
+Require full-vocabulary rank graph dispatch for both
+controls and changes, exact client thought, answer and
+draft counts on cold and warm requests, one 32765 PP
+window followed by 32765 prompt reuse. Verify main
+publication order and extents against mode 0 with adjacent
+and device table checks. All local copies must match the
+original independent host blobs. Require exact jobs,
+entries, passes, avoided logical bytes and copy payload
+from the prior packet replay. Mode 8 must read some
+victims but fewer than normal, clear below the 256th
+active window and continue the same response. Require
+zero copies and zero use when off. Include release time.
+Stop on any discrepancy, coverage, build or device error.
+All logged times here include verification traffic.
+No rate decision. Only after these checks proceed to a
+separate, predeclared comparison without slot readbacks
+for each stage, the combined rank path, FIFO and their
+interaction. Retain this worker for that decision.
