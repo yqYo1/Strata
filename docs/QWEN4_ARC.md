@@ -69701,3 +69701,49 @@ evidence, timing order and checks before model execution.
 Keep this one extra image through those controls only.
 Original code written here using this fork's G25
 integration and row-v1 implementation.
+
+##### Matched service intervention on Unbound
+
+Build e167d1b0804dce0e1784e4e462a50e9027544720 passed, exit 0.
+Directory /tmp/strata-row-exposure-t9gy7c3o, nine files,
+strata 172477240 B, SHA256
+14f300549d4c0c83e181503f820bea6dec22256b6222b943644fc6e116041dde.
+All identities in tg_exposure_proof.py. Keep until
+the following diagnostic closes. No adoption build.
+
+Run that controller with its merged SHA, STRATA_ROW_EXPOSURE
+set to that directory. Use 5d1702f495's private Harbor
+working directory and service launch with the same capacity
+and dual roots and without STRATA_ROW_WAVE. Lock, controller
+alarm 16200 s, outer timeout 16500 s. Each entry is one
+summary from a fresh HTTP worker. Enable automatic prompt
+caching, thinking, same 1M, 262144/131072, no total cap,
+DFlash2, automatic exchanges, original row-v1, one fitted
+32765-row sweep, 2018 slots, no PCIe expert staging.
+Require the original 32769 input, 2075 output, 1170/1917
+accepted, checkpoint, job, phase and reply checks. Keep
+native TG clocks enabled in all workers. No extra xpu-smi
+since 549b3ed93d measured the same diagnostic counters
+with both phase overhead checks. Do not combine samples.
+
+Order 1 2 then 0 3 4 5 6 6 5 4 3 0. 1 records once,
+2 checks each new computation. These two are for integrity.
+Seal against writes before 2 and check the digest then
+and after the last process. 0 uses the standard CPU pool
+and counts jobs. 3 also checks every recorded input. 4 and
+5 add the complementary substitutions. 6 replaces every
+host result after the same checks. Fail closed on any
+input, output, work, partition, journal, timer coverage,
+identity or service discrepancy. Require both pairs of
+controls (0 and 3) to agree within 5% per mode and total
+TG for 3 within 5% of 0. Apply to attribution only.
+Record both TG time changes from 3 to each replacement,
+including CPU service freed and wait exposed. Compare
+the sum for 4 and 5 with 6, retaining each result even
+if they disagree. Consider CPU service a substantial
+opportunity if both 6 runs remove at least half the
+measured CPU service from elapsed TG and both partial
+substitutions help in both orders. Otherwise prioritize
+the graph and synchronization. Preserve other load and
+pool sleep as confounders. No speed claim or adoption
+from this method. No persistent record of activations.
