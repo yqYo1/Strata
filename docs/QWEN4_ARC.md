@@ -69994,3 +69994,62 @@ losses and actual TG separately. Keep lease_price and its
 ordered packet source until the native implementation is
 checked. No implementation or throughput win follows
 from the replay alone.
+
+##### Reduce serial TG draft top-16 workgroup synchronization
+
+The matched CPU substitution left 27.09..27.25 ms per
+window, including 4.66..4.71 ms for DFlash2. The head projects
+seven rows of 248320 logits at maximum width eight, even
+when few proposals survive. In the G25 Niko SYCL source
+each of the 64 blocks and its subsequent merge stage issue
+33 workgroup synchronizations and rescan their local arrays
+16 times. The earlier draft projection fixture omitted this
+call. Its absolute share, execution ceilings and opportunity
+remain unmeasured. At 139 GB/s the 6952960 B input alone
+would take about 50 us if read from DRAM once. This is
+a comparison point, not the traffic or the bottleneck.
+
+Test one change at each stage. Keep the first 16 by value
+then source ID within each SG32, then merge these lists
+in one subgroup after one workgroup barrier. Any discarded
+item already trails 16 in its own subgroup. The reductions
+operate on monotone integer keys. Equal signed zeros share
+one key, preserve the lower original ID and reload its
+actual FP32 bits. The optional map applies only after
+selection. Keep all 16 outputs and both intermediate arrays.
+No vocabulary-based cutoff, approximation or TG width change.
+Main wrote the selection code. The fixture uses the pinned
+Niko MIT G25 source for the two original kernel submissions
+and retains its license in the transient generated include.
+Use the actual linked implementation separately to check the
+comparison. No PP launch, model weights or server decisions.
+
+Run row_tg/draft_rank.py with the published revision and
+/usr/bin/python3 -IB, 3600 s external timeout and the
+draft_projection compile, environment, link and admission
+checks. Use its existing library on Level Zero and B570.
+Capture in-order graphs at seven rows. Compare the linked
+control (-1), two original submissions (0), subgroup first
+(1), subgroup final (2) and both (3). Poison scratch and
+outputs with guards on both ends. Compare every intermediate
+and final word including ID and value against independent CPU
+partial sorts. Include empty blocks, irregular n=131, 248320,
+maximum n=262144, permutation, NaN, infinities, signed zeros,
+ties, all winners on one lane and late winners. Fail on any
+mismatch, driver fault, identity or protocol violation.
+
+For timing use eight distinct 7 by 248320 matrices per graph,
+shared output storage, 16 graph replays between monotonic raw
+clock samples after a full priming graph, with process CPU
+and context switches. Check the last matrix before and after.
+Two forward and reverse 5 by 5 Latin squares, 10 measurements
+per direction per mode, matched by pass and square row.
+At least 1 ms per batch, timer pair below 1%. Check both
+directions independently. Require the original wrapper within
+5% of linked median in each. For advancement require lower
+median and at least 7/10 matched wins in both directions over
+0 and -1. A combination also needs this result over both
+singles. Keep smaller wins as component evidence only. No
+extrapolation to end-to-end speed. The controller removes
+its temporary component on exit. Keep a winning source only
+for its second independent run and serial graph integration.
