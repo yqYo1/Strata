@@ -67739,3 +67739,63 @@ the committed source. Match both sycl_queue and kprof in
 the PP caller. Validate the composed pair before creating
 another build directory. Repeat the same build plan with
 this source correction. No model or timing evidence.
+
+##### Check QSA on fitted PP and reuse its exact periodic state
+
+At af8991ffc755784af26a8cf8c56a9d8b5d700683 built
+/tmp/strata-row-fitted-3gsft6nh (STRATA_ROW_FITTED)
+using fitted_build.py. Validate all inputs and these exact products
+before launching fitted_proof.py. Sizes in bytes, SHA256.
+
+    generate.cpp 1035632 725cddfb95d92f220e186fcc1a9d08e820154cc337345627f3aee6dd31ac551a
+    generate.o 2427232 583032e9967536d9f4db5530befd66eadf9806d85ee381804367838418c29592
+    prefill.cpp 551241 858ee332d4e014fc5fda3d1f6cb6528ba8d3239b6f1b251663d950988ffa146d
+    prefill.o 1555328 b4836ae3f85b5a20d49d31586c986b511f78bd654a340bcbf48b4f88f7250d49
+    qsa_prompt_attn_esimd.dp.cpp 63082 9b408a9b82d8f9e279e89b9a206084b487e31a6c1b4ef2912d1cc64eeb2ca17d
+    qsa_prompt_attn_esimd.dp.o 1362816 49ebf14ac936617db8b0cd4af649d8c40e6c018e94b7ff0c5b084e9c3c1a2253
+    strata 172472608 deee0c1b33c01d4f0485b26b47141504c67c94f0b98185aebc79352726dfbb1c
+
+There are seven retained products in this recipe, correcting
+the pre-build count. Sweep was not recompiled. The failed
+render directory above was removed after the source and
+usage checks.
+
+Use the existing live_mixed and pp_cold guards. Run
+fitted_proof.py at the controller commit with the shared lock,
+14400 s internal timeout, 14800 s outside, over 1600 s left
+to start another process. Use the same original row-v1 model,
+Unbound with DFlash2, native 1M, NVFP4 streamed KV with
+20480 resident, prompt cache 2 every 16384, no manual
+exchange settings, zero PCIe expert fraction and adapt-async
+off. Cache starts empty in each independent process.
+
+Freeze the following sequence. Numbers give the width
+policy and the attention option. Mode 0 is the original
+16K window schedule. Mode 1 also captures the prefix using
+the new midpoint logic in the narrow schedule. Mode 2 may
+fit the whole segment. A 16K configured limit must restore
+the original narrow behavior. Kernel 0 is packed, 1 is the
+first PP byte layout, 5 the shifted path.
+
+    fresh fork 0 0
+    narrow capture 1 0
+    fitted with every attention check 2 5
+    limited 2 5
+    fitted production dispatch 2 0, 2 1, 2 5
+    STOP after layer signal, after drain, after token 2 5
+
+Require 32764 PP rows plus 4 verify rows at 32769 input on
+the full path. Compare the 128 generated IDs, 78/151 draft
+counts, state, all GDN digests, routing, swap and reported
+residency evidence. Require physical upload, allocation and
+checkpoint accounting, actual PP and QSA coverage. Compare
+all six attention variants on the same 2048 and 2044 row
+chunks in the diagnostic. Require each completed captured
+prefix to be 66179112 bytes, equal to the prior witness
+9bc2feaed2963aa3be6a3676642f7f34856ed85ed411ef487a7cbaf63f7c5555.
+For every process compare the 16384-prefix fork against the
+fresh fork, requiring reuse exactly when published, including
+cancellation before and after publication. This covers the
+checkpoint through ordinary generation, not file RESTORE.
+Stop on first failure. There is no speed credit from this
+run. The HTTP 2045-tail check must precede full timing.
