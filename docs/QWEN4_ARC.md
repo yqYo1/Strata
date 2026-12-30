@@ -66917,3 +66917,41 @@ a separate comparison with completely fixed handoff. These
 are diagnostic task pairs, not a three-workload qualification.
 Intermittent numerical and full-context holds survive a
 successful run. No per-task configuration or shipping change.
+
+##### Cold control under system pressure
+
+The matched HTTP series ran much more slowly than the earlier
+cold request. For example the combined summary arm reported
+33.785 s PP with 26.010 s user, 7.614 s system CPU time and
+496922 involuntary context switches. The next question is
+whether the device is busy throughout those long requests and
+whether the engine threads wait for a CPU. This is attribution
+only. Keep the shifted worker /tmp/strata-row-shift-hh_ajx1u for this last
+independent question. Use its packed mode 0, default policies,
+cache 2, original experts and 1M settings, fresh 32769-token
+summary only. No assumption about the cause of the slowdown.
+
+Run shift_monitor.py once using the preceding launch environment
+and worker seals, with 7460 seconds outer and 7200 inner. First
+check the sampler clock, then compare independent processes with
+observation off/on/on/off. Keep the client quiet for 2.2 seconds
+before every request. In the observed arms sample xpu-smi
+without privilege for 192 one-second ticks. Keep only interior
+samples with the preceding tick also inside the interval after
+dropping one second at either boundary. Require five or more,
+consistent columns, clock and duration checks, stable process
+and thread identities, host reads under 1% and the same model
+and request checks as the packed control. Report unavailable
+counters as unknown. Stop on any evidence or engine failure.
+
+Report first nonempty client output and the rest of the stream
+as two intervals. The former includes final refill, handoff and
+first generation. Compare with engine PP/refill/gap/TG from
+ROWPROCESS. Require interval discrepancies below 1 s. Compare
+process faults, CPU time, scheduling and system pressure. Kernel
+PSI is in microseconds and covers the entire host. VM page
+counts do not identify engine I/O. Per phase require max/min
+unobserved time <= 1.05 and observed/unobserved mean in
+[0.95,1.05] for representative attribution. Otherwise keep
+only diagnostic observations. Do not rank kernels with them.
+Retire the shifted worker after these checks and evidence review.

@@ -116,7 +116,7 @@ def clock_probe():
     print("sample lag seconds", (rows[0][0] - start) / NS, (end - rows[-1][0]) / NS, flush=True)
 
 
-def start_device(observed):
+def start_device(observed, count=COUNT):
     identity()
     (device,) = json.loads(subprocess.check_output([SMI, "discovery", "-j"], timeout=20))["device_list"]
     check(
@@ -140,7 +140,7 @@ def start_device(observed):
             "--interval",
             "1",
             "--number",
-            str(COUNT),
+            str(count),
         ],
         env={"PATH": "/usr/bin:/bin", "LANG": "C", "TZ": "UTC"},
         stdout=output,
@@ -150,7 +150,7 @@ def start_device(observed):
     return proc, start, delta, output
 
 
-def sample_host(pid):
+def sample_host(pid, *, pressure=False):
     # A schedstat CPU total cannot by itself locate a thread on CPU 0.
     # Sample affinity and last processor separately. Keep a process total to
     # include transient threads that can disappear between observations.
@@ -183,13 +183,34 @@ def sample_host(pid):
             machine[int(label[3:])] = tuple(map(int, items[:8]))
     path = Path("/proc/sys/kernel/sched_schedstats")
     enabled = path.exists() and path.read_text().strip() == "1"
-    return faults, threads, time.monotonic_ns() - start, places, used, machine, enabled
+    # System pressure is clocked independently of the process counters.
+    # These cumulative microseconds describe system-wide stalls.
+    # The six process threads have separate scheduler counters.
+    extra = {}
+    if pressure:
+        for resource in ("cpu", "io", "memory"):
+            for line in Path("/proc/pressure", resource).read_text().splitlines():
+                name, *_, total = line.split()
+                if name == "some" or (name == "full" and resource != "cpu"):
+                    check(total.startswith("total="), "pressure units")
+                    extra[resource + "_" + name] = int(total.split("=")[1])
+        for line in Path("/proc/vmstat").read_text().splitlines():
+            label, value = line.split()
+            if label in ("pswpin", "pswpout", "pgmajfault"):
+                extra[label] = int(value)
+        check(len(extra) == 8, "pressure snapshot")
+    base = (faults, threads, time.monotonic_ns() - start, places, used, machine, enabled)
+    return (*base, extra) if pressure else base
 
 
 def cpu_report(label, a, b, seconds):
     faults = [y - x for x, y in zip(a[0], b[0], strict=True)]
     check(min(faults) >= 0 and a[2] + b[2] < seconds * 1e7, "process faults or read cost")
     print("host", label, *faults, a[2], b[2], flush=True)
+    if len(a) == 8 or len(b) == 8:
+        check(len(a) == len(b), "pressure observer")
+        check(a[7].keys() == b[7].keys() and all(b[7][k] >= v for k, v in a[7].items()), "stall counters")
+        print("stalls", label, {k: b[7][k] - v for k, v in a[7].items()}, flush=True)
     sched = a[6] and b[6]
     hz = os.sysconf("SC_CLK_TCK")
     check(
@@ -267,9 +288,10 @@ def cpu_report(label, a, b, seconds):
         print("system ticks", label, hz, cpu, sibling, *dt, flush=True)
 
 
-def finish(device, marks):
+def finish(device, marks, count=COUNT):
     proc, start, delta, output = device
-    _, err = proc.communicate(timeout=max(1, 130 - (time.monotonic_ns() - start) / NS))
+    limit = count + 50 if count == COUNT else 2 * count + 30
+    _, err = proc.communicate(timeout=max(1, limit - (time.monotonic_ns() - start) / NS))
     end = time.monotonic_ns()
     identity()
     check(
@@ -279,13 +301,16 @@ def finish(device, marks):
     output.seek(0)
     text = output.read(262145)
     check(len(text) <= 262144, "sample growth")
-    labels, values = parse(text, start, end, delta, COUNT)
+    labels, values = parse(text, start, end, delta, count)
     print("metrics", labels, round((end - start) / NS, 3), flush=True)
     # Windows are derived from the observed client first nonempty delta.
     # Exclude the boundary seconds and require the previous tick in range.
     for (name, a, s), (phase, b, t) in zip(marks, marks[1:]):
         sec = (b - a) / NS
-        cpu_report("pp" if phase == "first" else "tg", s, t, sec)
+        label = "pp" if phase == "first" else "tg"
+        if len(s) == 8:
+            label = "client_until_first" if phase == "first" else "client_after_first"
+        cpu_report(label, s, t, sec)
         selected = [v for (prev, _), (now, v) in zip(values, values[1:]) if a + NS < prev < now < b - NS]
         check(len(selected) >= 5 and values[0][0] < a and values[-1][0] >= b - NS, "phase coverage")
         for j, field in enumerate(FIELDS):
@@ -314,16 +339,16 @@ def verify():
         check(path.read_bytes() == git(ROOT, "show", sys.argv[1] + ":" + str(path.relative_to(ROOT))), path)
 
 
-def trial(_, ids, overlay, *, task, observed, work):
+def trial(_, ids, overlay, *, task, observed, work, instrument=None, count=COUNT):
     verify()
 
     def request(proc, key, pid, model):
-        before = suite.load_counters(pid)
-        device = start_device(observed)
+        before = suite.load_counters(pid) if instrument is None else None
+        device = start_device(observed, count)
         marks = []
 
         def sample(label, stamp):
-            marks.append((label, round(stamp * NS), sample_host(pid)))
+            marks.append((label, round(stamp * NS), sample_host(pid, pressure=instrument is not None)))
 
         try:
             # Match time to first request. Keep the sampler idle margin on
@@ -331,6 +356,8 @@ def trial(_, ids, overlay, *, task, observed, work):
             time.sleep(2.2)
             if observed:
                 check(device[0].poll() is None, "sampler startup")
+            if instrument is not None:
+                before = suite.load_counters(pid)
             row = row_long.measure(
                 public.api,
                 public.http.route,
@@ -342,19 +369,27 @@ def trial(_, ids, overlay, *, task, observed, work):
                 task,
                 qk=True,
                 boundary=sample if observed else None,
+                on_error=None if instrument is None else lambda e: instrument.report_error(e, key),
             )
             if observed:
                 check([mark[0] for mark in marks] == ["start", "first", "done"], "client observations")
-                pp, tg = [(b[1] - a[1]) / 1e6 for a, b in zip(marks, marks[1:])]
-                print("observed ms", pp, tg, flush=True)
+                lead, rest = [(b[1] - a[1]) / 1e6 for a, b in zip(marks, marks[1:])]
+                print("observed ms", lead, rest, flush=True)
                 check(
-                    abs(row["prompt_ms"] - pp) < 1000 and abs(row["decode_ms"] - tg) < 1000,
+                    abs(row["prompt_ms"] - lead) < 1000 and abs(row["decode_ms"] - rest) < 1000,
                     "transition uncertainty",
                 )
             suite.pressure(before, suite.load_counters(pid))
             if observed:
-                finish(device, marks)
+                finish(device, marks, count)
             return row
+        except Exception:
+            if instrument is not None:
+                try:
+                    instrument.failed_request(key)
+                except Exception as err:
+                    print("request evidence unavailable", type(err).__name__, flush=True)
+            raise
         finally:
             if device:
                 sampler, _, _, output = device
@@ -386,10 +421,12 @@ def trial(_, ids, overlay, *, task, observed, work):
             "single CPU receipt",
         )
         print("engine", [v.split(None, 1)[1] for v in native], flush=True)
+        if instrument is not None:
+            instrument.evidence(data)
         row_long.reconcile(data, row, check, reserve=0)
         return row["prompt_ms"], row["decode_ms"]
 
-    stats = public.drive(work, overlay, 16384, request, review)
+    stats = public.drive(work, overlay, 16384, request, review, instrument=instrument)
     verify()
     return stats
 
