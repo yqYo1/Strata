@@ -69244,3 +69244,24 @@ consistent with a scheduling or wait effect but insufficient
 to assign an external cause. Retain the pressure observer for
 the next TG experiment. Retire the GDN image after comparing
 the original source, recipe, generated files and products.
+
+##### Close the GDN diagnostic
+
+Confirmed 6fcbb66406 build and 9d8ef7baa5 runtime inputs
+from the retained branch, including the generated sources,
+recipe and final executable against the pinned products.
+After the independent HTTP comparison and monitor ended,
+checked users under the measurement lock and retired rsqe399y
+(seven files, 179486770 B). Removed its unused renderer, PP
+projection extension and one-off checks. Keep v_oqf1bn for
+the sealed 1M service and o_bcso90 for its link inputs and
+the next serial TG test. The two permitted PP shapes in
+row_monitor let that test use the fitted worker and compare
+with the original two windows. The observed launch gap is
+too variable to infer a stable handoff cost from two controls.
+
+Keep the original measurement revisions reachable on feature/sycl.
+The newly applicable squash-only rule on that branch also blocks
+the normal reverse merge after a default snapshot. Verify file
+equality at publication and revisit ancestry at the next boundary
+without rewriting measured commits or overriding protection.
