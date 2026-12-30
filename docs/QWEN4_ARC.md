@@ -68695,3 +68695,26 @@ plain for PP plus final refill. The paired comparison
 is incomplete. No speed or accuracy promotion. Keep the
 same worker to isolate the first visible change in the
 two-window control. No model format or runtime policy change.
+
+##### Localize the paired-control change before any speed interpretation
+
+Use the same serial capacity binary, source and command as
+98ea4aec6c with the new --trace-control diagnostic. Four
+independent paired NVFP4 processes from cold, 32769 to 128,
+same 16K windows and auto policy. Stop at first mismatch
+or failed guard. Deadline and launcher as for kv_control.py
+above. No throughput gate. No storage change. Keep copy,
+full-state, SYCL tools and slot audits off. Add only macro
+PP exit GDN tags, the existing route and policy trace, and
+worker decode window records. Check each trace against the
+archived successful audit in the same format plus the first
+diagnostic process. Write the target digest before checking
+draft counts. Compare all 30 PP low-16 GDN tags, the suffix
+4-row route and each TG window, swaps, placements and IDs.
+A tag difference at exit establishes PP involvement, while
+matching tags cannot eliminate QSA, MoE or a collision.
+No counter records arithmetic accuracy. Collect host busy
+and total ticks and aggregate pressure for each request to
+contextualize the process clocks. These include trace work.
+Failure or non-reproduction leaves this intermittent issue
+open. A successful check cannot rescue the KV screen.

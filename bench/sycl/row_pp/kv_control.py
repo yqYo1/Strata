@@ -2,6 +2,7 @@
 
 from contextlib import ExitStack
 import fcntl
+import hashlib
 import os
 from pathlib import Path
 import re
@@ -25,7 +26,63 @@ def guard():
         check(path.read_bytes() == git(ROOT, "show", sys.argv[1] + ":" + str(path.relative_to(ROOT))), path)
 
 
-def launch(_work, ids, overlay, *, variant, audit, reference=None):
+TRACE = (
+    "8ef1301730f6dc165790f6604ff08ca87eeec73cc8ee07f7c49d3d11aa2d025c",
+    "89f0b046d7467c9f6b2605aaf37974d9c1038d35b4aa93bd934ccb77b9e9574e",
+    "e2e84e3539e639f5b522650f269686a93d636e02ad25d70e5c4bfadaad83d3a0",
+    "edf4bef1c3382048c3ebfffe004ae12fca5900a7361d6b3162bdb200c90258ed",
+    "7d2c33f0d44f8d1820f6b0ffde15420695c6a5f3057c1c41727f3842ca1ec73d",
+)
+
+
+def host():
+    raw = list(map(int, Path("/proc/stat").read_text().splitlines()[0].split()[1:9]))
+    psi = [int(re.search(r"total=(\d+)", Path("/proc/pressure", k).read_text())[1])
+           for k in ("cpu", "io", "memory")]
+    return [sum(raw), sum(raw) - raw[3] - raw[4], *psi]
+
+
+def first(before, after):
+    return next((i for i, (a, b) in enumerate(zip(before, after)) if a != b),
+                None if len(before) == len(after) else min(len(before), len(after)))
+
+
+class Observe:
+    def __init__(self):
+        self.initial = None
+
+    def __call__(self, data, counts, ids, digest):
+        print("repeat IDs", digest, "draft", counts, flush=True)
+        (gdn,) = re.findall(rb"^strata prefill: GDN_HASH (.*)$", data, re.M)
+        tags = gdn.split()
+        check(len(tags) == 30 and all(re.fullmatch(rb"[a-f0-9]{4}", t) for t in tags), "PP GDN tags")
+        print("repeat PP", gdn.decode(), flush=True)
+        trace = cold.placement(data, expected=counts)
+        fields = (tags, ids, *trace[:-1])
+        if self.initial is None:
+            self.initial = fields
+        delta = [first(a, b) for a, b in zip(self.initial, fields, strict=True)]
+        print("first change GDN index/ID/window/route/victim/swap", delta, flush=True)
+        if delta[3] is not None:
+            i = delta[3]
+            print("route block and layer", divmod(i, 40),
+                  "before/after", self.initial[3][i:i+1], fields[3][i:i+1], flush=True)
+        match = tuple(hashlib.sha256(repr(t).encode()).hexdigest() for t in trace)
+        print("windows/routes/victims/swaps/policy vs audited NVFP4",
+              [x == y for x, y in zip(match, TRACE, strict=True)], flush=True)
+        check(match == TRACE and delta == [None]*6 and counts == (78, 151)
+              and digest == cold.BASE_IDS, "reference mismatch")
+
+
+def repeat(run):
+    compare = Observe()
+    for index in range(4):
+        check(signal.getitimer(signal.ITIMER_REAL)[0] > 720, "repeat budget")
+        print("repeat process", index, "ticks/s", os.sysconf("SC_CLK_TCK"), flush=True)
+        run(live.packed.ORIGINAL, test=launch, variant="paired", audit=False, observe=compare)
+
+
+def launch(_work, ids, overlay, *, variant, audit, reference=None, observe=None):
     guard()
     check(overlay == live.packed.ORIGINAL and len(ids) == 4101, "input assets")
     kv, qsa = {"paired": ("nvfp4", 5), "plain": ("nvfp4", 4), "byte": ("int8", 4)}[variant]
@@ -45,6 +102,10 @@ def launch(_work, ids, overlay, *, variant, audit, reference=None):
                                            "STRATA_KV_STAGE_OWN")), "attention controls")
     args[args.index("--kv")+1] = kv
     child["STRATA_QWEN4_PREFILL_QSA"] = str(qsa)
+    if observe is not None:
+        check(not audit and variant == "paired", "tracing scope")
+        child.update(STRATA_STATE_HASH_GDN="1", STRATA_TRACE="1",
+                     STRATA_QWEN4_DECODE_WINDOWS="1", STRATA_QWEN4_DECODE_ROUTES="1")
     profile = ColdProfile(live.PROFILE)
     print("KV arm", variant, kv, qsa, int(audit), flush=True)
     with ExitStack() as retained:
@@ -54,8 +115,13 @@ def launch(_work, ids, overlay, *, variant, audit, reference=None):
             check(abs(float(gib) - (5.625 if kv == "nvfp4" else 10.3125)) <= 0.0051, "pinned KV size")
             print("KV GiB", float(gib), flush=True)
             witness = []
-            state, data, elapsed = cold.cold(session, cold.request(), profile, audit, (16384, 16380),
-                                             kv=kv, qsa=qsa, witness=witness)
+            begin = host()
+            try:
+                state, data, elapsed = cold.cold(session, cold.request(), profile, audit, (16384, 16380),
+                                                 kv=kv, qsa=qsa, witness=witness, observe=observe)
+            finally:
+                print("host total/busy ticks + CPU/IO/RAM stall us",
+                      [y-x for x, y in zip(begin, host(), strict=True)], flush=True)
             check(data.count(b"strata: prompt attention on the " + kv.encode() + b" DPAS (ESIMD)\n") == 1,
                   "ESIMD route entry")
             # The engine reports counters on stderr when it shuts down.
@@ -75,6 +141,9 @@ def launch(_work, ids, overlay, *, variant, audit, reference=None):
     pp, refill, gap, tg = (phase[0] for phase in clocks)
     check(pp + refill == elapsed, "PP clock sum")
     print("KV breakdown", variant, pp, refill, gap, tg, layout["loan"], 2 * layout["sent"], flush=True)
+    if observe is not None:
+        check(state is None and kv == "nvfp4", "tracing worker")
+        return
     if audit:
         return generation, state
     check(generation == reference and state is None, "timed generation")
@@ -110,8 +179,12 @@ if __name__ == "__main__":
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
         signal.signal(signal.SIGALRM, expired)
         signal.alarm(12600)
+        check(sys.argv[2:] in ([], ["--trace-control"]), "arguments")
+        trace = len(sys.argv) == 3
+        if trace:
+            sys.argv.pop()
         guard()
-        live.main(series)
+        live.main(repeat if trace else series)
         guard()
         signal.alarm(0)
         print("KV comparison complete", flush=True)

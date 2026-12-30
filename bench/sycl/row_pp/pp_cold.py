@@ -185,7 +185,7 @@ def account(profile, frame, lengths, *, planes=7, kv="nvfp4", qsa=5):
     return layout
 
 
-def cold(session, wire, profile, audit, lengths, *, planes=7, kv="nvfp4", qsa=5, witness=None):
+def cold(session, wire, profile, audit, lengths, *, planes=7, kv="nvfp4", qsa=5, witness=None, observe=None):
     lines, _ = session.read(b"ROWEND", wire)
     frame = session.frame()
     layout = account(profile, frame, lengths, planes=planes, kv=kv, qsa=qsa)
@@ -202,8 +202,11 @@ def cold(session, wire, profile, audit, lengths, *, planes=7, kv="nvfp4", qsa=5,
     counts = tuple(map(int, done[6:8]))
     target = hashlib.sha256(b",".join(ids)).hexdigest()
     check(0 <= counts[0] <= counts[1] and counts[1] > 0, "proposal accounting")
+    if observe is not None:
+        observe(frame, counts, tuple(map(int, ids)), target)
     if kv == "nvfp4":
-        check(counts == (78, 151) and target == BASE_IDS, "target IDs")
+        check(target == BASE_IDS, ("target IDs", target, counts))
+        check(counts == (78, 151), ("draft counts", counts))
     else:
         print("KV target", target, *counts, flush=True)
 
