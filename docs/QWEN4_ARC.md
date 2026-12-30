@@ -68494,3 +68494,40 @@ whole probe, including its atomic reader, from further runs.
 Check plain USM on its own before touching the model again.
 The Git source, timings, counters and fault above suffice for
 that decision. No binary consumer remains.
+
+##### Recheck the unshared transfer directions
+
+The failed export executable was retired under the lock
+after matching 59 inputs to the original Git revision,
+checking dependencies and hash and finding no consumers.
+Keep its source in Git. Compare today's six rates to the
+same ordinary USM case in `9bb73e6560351d13410ccf2a88dc95e8ab1cc217`.
+Main restored that direction fixture as h2d_control.cpp
+with a timer-pair check. Use the matching validator in the
+previous isolated component harness. G21 builds and its
+immutable runtime settings are unchanged. No exports,
+DMA-BUF access, competing atomic stores, graph or barrier.
+All allocations remain live through ordered completion.
+The copy kernel owns four consecutive words per item,
+the sizes are multiples of 1024 words, payload starts
+at word 16 and the allocation has 16 words after it.
+Validate both guards and the complete payload out of band.
+The in-order compute queue and explicit BCS drains never
+race on these buffers.
+
+From the committed revision use h2d_control.py under
+isolated /usr/bin/python3 -IB and the shared lock, 1200 s
+outside, 300 s build and 120 s per process. Stop on any
+failure or new driver event. Require a 60 KiB traced
+parameter-validated device test and a 450 MiB validated
+test before the two clean processes. Each runs warmup
+012345, then 012345234501450123 and its exact reverse in
+the respective processes. Require 1 ms per clean interval
+and worst empty clock pair below one percent across 64.
+Compare payload GB/s from median elapsed per direction.
+Classify BCS as near its previous high rate only when
+both medians exceed 5.832 GB/s. Report intermediate rates,
+including incomplete recovery. This is a check of the
+current transfer budget and normal device operation,
+not an adoption test for new inference code. Reclaim
+both standalone fixtures after the check.
