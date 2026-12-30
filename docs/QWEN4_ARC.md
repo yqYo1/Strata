@@ -68635,3 +68635,63 @@ A high-acceptance arm must still match its computed exchange
 policy. An INT8 change in the first differing token index
 is a diagnostic, not a whole-model quality finding. Use the
 same module bindings and checks in the previous cold PP proof.
+
+##### KV storage and QK comparison stopped at the last NVFP4 control
+
+98ea4aec6ce53a639fd4f29aacfcd62721290ddd on the sealed capacity worker
+(1b9bb2cd251d41731369be09141e23f9b8622101439170d15916f29030a998bb)
+exited 1. Kernel journal from 08:23 UTC through shutdown had
+no new Xe reset or fault. No live worker remained. Removed
+the temporary review input for #151 after checking its hash,
+the pushed controller and the end of its consumer.
+
+Independent cold processes, caches enabled. All admitted
+2018/2018 slots. Rows 0..3 are audits with full readback
+and rows 4..9 the proposed speed order. Times in us as
+wall/process CPU. Refill in ROWPROCESS is the final wait,
+most of the refill is already in PP.
+
+    i condition freeMiB pp refill gap tg
+    0 paired 1261 149603743/67446003 5/5 104/104 3423783/19766943
+    1 plain 1261 53094492/40562918 4/4 83/83 3265500/19113516
+    2 byte 1158 34142975/33957488 4/5 82/83 3185241/18657775
+    3 byte 1160 33906901/33806646 5/5 89/89 3258215/19113040
+    4 paired 1227 19526708/19510496 3/3 100/99 3437468/19972585
+    5 plain 1227 20147851/20181257 2/2 97/98 3611357/20838028
+    6 byte 1159 32660756/32776573 3/3 128/129 6027603/30775076
+    7 byte 1159 32404889/32406025 3/2 133/109 6344981/31021776
+    8 plain 1261 33441456/33350825 7/6 129/5143 6620512/32886175
+    9 paired 1261 34323140/34060347 3/2 98/99 6260443/30815653
+
+Audit NVFP4 modes 5 and 4 matched each other and the expected
+128-ID signature, state, GDN layers, 78/151, routes and
+192 swaps including 180 cross-layer. The two INT8 audits
+matched one another, 73/128, 208 planned, 196 cross-layer.
+The first INT8 token difference vs NVFP4 was zero-based
+index 5. SHA256 for INT8 output IDs, final GDN layer tags
+and the route record respectively
+
+    2add09ecba51b64df45a5083519e28a8ad94463e2d4035c4f995245f74d0d832
+    4c0325dfc3664495255aebd7b399f3774a81cccc1c07dc2a4c0978431ad85300
+    ef1bd1d10b3fa8b148933f456a9bd0d85759e341b6e9a126cb4c1b20d9a6dfd5
+
+NVFP4 and INT8 respectively reserved 5.63 and 10.31 GiB of
+pinned RAM. Loan 1124/1388, two PP windows requested
+36054564864/36680429568 expert bytes. The streaming counter
+reported 96.70% hits for 1052660 KV block references and
+76.4 MiB requested on NVFP4, vs 96.46% for 960220 and
+136.9 MiB on INT8. Those counts include the four verification
+rows. The two formats have different TG trajectories.
+
+Row 9 produced 128 tokens with 79/142 accepted and 49
+windows. The combined expectation failed on counts alone.
+The controller did not emit the output hash before this
+check, so a changed target sequence is unknown. The
+non-audit intervals already show plain NVFP4 slowing from
+20.15 to 33.44 s, with TG process occupancy dropping from
+5.77 to 4.97 cores. Neither an external CPU delay nor an
+engine fault is established. Byte lost then won against
+plain for PP plus final refill. The paired comparison
+is incomplete. No speed or accuracy promotion. Keep the
+same worker to isolate the first visible change in the
+two-window control. No model format or runtime policy change.
