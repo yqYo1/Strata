@@ -69343,3 +69343,85 @@ state, unchanged draft and placement, nonzero splits by each
 enabled mechanism and no TG dispatch in the PP suffix. This
 is an instrumented screen. Stop on guard or health failure.
 Only then consider a new plan for independent HTTP trials.
+
+##### Exact CPU replay and a matched TG service comparison
+
+6621e27844de98826c72ccb33feb32d32aa849c8 exited 0
+in the four independent cold audits. No new Xe fault seen.
+All 37502 CPU output rows per run matched independent whole
+jobs, including 530 rows in the PP suffix. The 32764-row
+sweep sent 18554550272 B with 521 runs, peak 19, 1511 slots
+lent and restored of 2018. Checkpoint bytes at 16384 and
+all six final hashes, 30 GDN tags, 128 output tokens, 78/151
+accepted, windows, routes, victims, exchanges (192 planned
+including 180 across layers), 12 residency checks and
+automatic policy matched. Route digest
+89f0b046d7467c9f6b2605aaf37974d9c1038d35b4aa93bd934ccb77b9e9574e.
+
+50 TG windows, 2000 nonempty layer calls, 25131 jobs,
+36972 rows, all masks. Layer counts by 1..12, 13+ jobs
+3 19 25 64 83 109 140 162 153 146 133 107 856.
+Changed calls and added tasks from pair splitting. Last
+three columns count calls with 1, 2, 3 tasks divided among
+six workers. The plans match independent CPU multiplicities
+and none included the initial 40 PP layers.
+
+    mask pairs_calls extra_tasks last1 last2 last3
+    0 0 0 0 0 0
+    1 994 2970 0 0 0
+    2 0 0 345 324 309
+    3 994 2970 336 317 296
+
+Free MiB then wall, user and system us, voluntary and
+involuntary switches for PP, refill, gap, TG in order.
+
+    0 1261 124333248 13429819 31799214 265954 1457735 5 2 3 0 1 126 49 77 0 0 3996987 23512593 0 488 2900
+    1 1227 21198340 11724300 9609164 433 1416147 5 3 3 0 0 91 53 38 0 0 3839635 22506556 86400 530 2427
+    2 1227 20933147 11338802 9672308 411 1422634 5 3 2 0 0 91 4452 0 0 1 3726764 21988067 155436 506 2039
+    3 1227 21011750 11375202 9620623 457 1410993 5 2 2 0 0 84 49 36 0 0 3743010 22072664 97994 507 2089
+
+The first PP took 124.33 s with 265954 voluntary switches
+vs 20.93..21.20 s and 411..457 in the next processes.
+It still passed copy checks. The source of the delay was
+not measured. None of these audited times count for speed.
+
+Run tg_pool_time.py on the merged revision with the same
+worker, settings, lock and roots as the audit. Use the
+private Harbor working directory, command and clients of
+84de8115f1. No switches first, alarm 28800 s and outer
+timeout 29200 s. Independent HTTP servers in this order
+
+    summary 0132  ja 3201  ja 1023  summary 2310
+    summary 1023  ja 2310  ja 0132  summary 3201
+
+Each server reads 32769 then four with 32765 reused. Keep
+the single 32765 fitted PP window, shift 5, GDN 2, BCS 2,
+TC 2048, 1M, cache two, NVFP4 resident 20480, automatic
+exchange and DFlash2 0.4. No total cap, thought 262144,
+answer 131072. Same request settings, no task hint to
+the scheduler. Per-request integer counts but no per-layer
+reports, decode timing, CPU replays or GPU telemetry in this
+series. Retain TTFT, native times, CPU time and external
+busy estimates. Stop on any identity, health, coverage,
+output, draft, cache, job or accounting discrepancy.
+Pair each block separately by task and request state. For
+1 and 2 against 0 require faster mean TG and 3 of 4 wins
+on each task and state. For 3 compare with both singles
+and 0 using the same rule. Check mean client time, PP
+including repeat, and TTFT separately. No adoption with an
+unresolved phase loss. Pressure can trigger a new comparison,
+never an exclusion. The coding suite, cancellation and
+physical context checks remain separate admission gates.
+
+After a complete series use --monitor (9600 s, 9900 s outer)
+for separate summary baseline pressure checks with TG
+timings and exchange counters. The CPU dispatch has changed,
+so verify overhead independently. Order 0110
+with both device and native interval collection only at 1.
+Use the existing 256 one-second readings, three host points,
+clock validation, single request KV counter drain and
+row_long summary interval checks. Accept correlation only
+by phase with controls within 5% of each other and observed
+sum within 5% of control sum, as in 84de8115f1. No speed
+claim from either diagnostic. Retain 6fn2hdyj until the
+comparisons end or a stop requires a review.
