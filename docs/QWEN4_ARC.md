@@ -68883,3 +68883,72 @@ Rank eligible masks by mean time with smaller mask breaking ties.
 A split or failed comparison grants no eligibility. This is a
 mechanism screen. It cannot qualify TG, production speed, deep
 context or the three-workload server.
+
+##### B570 fitted PP weight retention screen
+
+The two controllers at 9d8ef7baa5bc51b49b69312cd6a22f97f74c72fb used
+6fcbb66406. Both exited 0. No new driver fault or unclosed
+worker. All 16 independent-process validation cases passed.
+The 16384+1 tail at 0 and 7 reported 250 calls with zero
+reuse on its last token. In the preceding window mask 7
+saved 1750 expansions. All 10 ordinary or instrumented
+32769-ID checks matched the baseline target and route trace,
+including 78/151, 192 swaps, 180 across layers and the
+30-layer final signature 7b331d2a4e20. Capped fallback
+reported 1750 reuses in each window. All ten committed
+midpoints including TG cancellation matched 9bc2feaed296
+over all 66179112 bytes. Early layer exit at 17 and drain
+cancellation each returned 1511 slots before a cold branch.
+The TG interruption after publication resumed the branch.
+
+Next 16 processes were the mechanism screen, PP 32764 in
+one sweep plus four verification rows and the final input.
+One 1511-slot loan (507 kept) and 18554550272 requested
+expert bytes per process. PP us, TG us and their process CPU
+times and involuntary switches. Refill is the final wait.
+Host total/busy ticks at 100 Hz and CPU, IO and memory
+some pressure in us measured over one request. No row removed.
+
+    i mask freeMiB PP cpuP involP refill gap TG cpuT involT ticks busy cpuPSI ioPSI ramPSI
+    0 0 1261 23332703 23437377 771911 2 250 6212942 32630771 6531 34804 18625 5212792 375807 10951
+    1 1 1261 23264471 23440879 723828 3 92 7062998 34367502 7831 35793 20944 5882242 519579 4609
+    2 3 1261 23995848 24085406 707216 3 140 6500528 33676347 7483 35999 20131 5600467 412485 22250
+    3 2 1261 23983032 23793582 732521 2 90 6918332 33544150 7799 36359 21834 6069804 355868 21839
+    4 6 1261 23732442 23915088 776434 4 153 6337789 33091284 5867 35335 17849 5223746 1196553 23920
+    5 7 1261 23897670 24112362 706186 2 101 7261274 35012683 8408 36702 22032 6056789 441629 47783
+    6 5 1261 23033962 23195530 712056 2 87 7096962 35371597 8611 35580 21482 5809792 480170 7260
+    7 4 1261 23969260 24075238 734779 3 86 6932596 34981556 7808 36360 21543 5879438 490169 66904
+    8 4 1261 24142024 24483275 766894 4 119 6176946 32925492 5275 35475 17143 5380661 1068699 390243
+    9 5 1261 23602694 23754026 730826 4 127 6501245 33837912 6964 35470 18440 5428070 365897 137908
+    10 7 1261 22482370 22607317 773263 6 772 6214001 33183683 6015 33875 17869 5045802 426293 39191
+    11 6 1261 23584421 23761362 780341 4 121 6487783 34030297 7148 35371 18564 5476847 703356 42116
+    12 2 1261 23359340 23798739 773607 2 110 6024006 32090871 5790 34475 18035 5178360 413326 28997
+    13 3 1261 23058772 23099431 749919 5 114 6289770 32679748 6885 34475 18544 5181838 348602 14607
+    14 1 1261 23032219 23282212 744284 3 85 6347858 33069495 6646 34586 19144 5109986 735083 82823
+    15 0 1261 23997789 24086975 756281 2 98 6736145 33484943 8133 36166 21459 5872234 429469 11091
+
+Observed reuses per single bit were 1350, 600, 1800 of
+4000 total calls. Mask 7 saved 42152755200 logical bytes
+of FP16 writes. Median conditional time deltas in us for
+1/2/4 were -419947.5, -105131, 23029. PP plus refill
+against zero in the forward and reverse blocks
+
+    mask forward reverse mean decision
+    1 -68231 -965569 -516900 advance
+    2 650329 -638449 5940 hold
+    3 663146 -939014 -137934 hold
+    4 636558 144237 390397.5 hold
+    5 -298741 -395093 -346917 hold
+    6 399741 -413366 -6812.5 hold
+    7 564967 -1515415 -475224 hold
+
+GDN alone reached both gates. Mask 5 improved vs zero
+but the shared bit lost 570476 us vs GDN in reverse order
+and missed its conditional median gate. Two opposite
+orders do not prove production gains or absolute ceilings.
+Only compare 0 and 1 in HTTP. Absolute PP is considerably
+slower than in the earlier fitted trials. The swing exceeds
+these conditional effects. Short TG cannot establish which
+factor is responsible. Check pressure, GPU and CPU windows
+before assigning an external cause. The lower-throughput
+control also qualifies for a measurement of its own costs.
