@@ -67799,3 +67799,103 @@ cancellation before and after publication. This covers the
 checkpoint through ordinary generation, not file RESTORE.
 Stop on first failure. There is no speed credit from this
 run. The HTTP 2045-tail check must precede full timing.
+
+##### The fitted PP candidate and its isolated controls passed on B570
+
+fitted_proof.py at 17563841f58ebd40e64281de3d1fc13306ed55e2
+used the seven products recorded above. All ten startup checks
+saw 2018 slots and 1261 MiB free. The narrow windows each
+requested 18027282432 bytes, first 894, loan 1124 slots and
+2137481216 bytes, 741 spans, peak 19, bridge 211767296.
+Fitting requested 18554550272 bytes once, first 507, loan
+1511 slots and 2876516352 bytes, 521 spans, peak 19, no
+bridging. These are requested transfers, not bus readings.
+
+All six full generations passed including the 16K cap
+fallback. Summary ID and all route, GDN, checked placement
+and state guards passed, with 192 planned changes, 180
+between layers and 12 tables. Common state fields and GDN
+digest from the controller are below. All ten forks matched.
+All six midpoint dumps matched the pinned 66179112 bytes.
+Interrupts stopped at layer 17, after drain and after the
+first generated ID. Both unpublished cases refilled all
+1511 slots. The tile audit observed zero unordered rows,
+with at most one broken full tile per row. Counts below are
+aligned, offsets 1/2/3, broken, unordered and worst per row.
+
+    control 6f122b8c1a897d4b dabdf1d8af8f8734 54ae5c1ddad0dbee 2b74bc8d49f2bb33 77caa0664e514017 14520,4716 7b331d2a4e203aa960adbe2a973361eb243bdf698b9eab10bcdaa034dd6d481e planned 192 180 checked 12
+    fork 17e78cbb0a270a5d 3e0f94b31b4c2420 2210625ae7633d04 f336ab0da5718c83 0215f6403b2fd0bb 248068,198
+    PP full tiles 12078819 2666123 2661629 2667090 230339 0 worst 1
+
+Action, width mode, QSA choice, fork reuse, then optional
+full-request PP, refill, gap and TG phase samples in groups
+of five (elapsed, process user and system us, voluntary
+and involuntary switches). Continuations give fork phase
+elapsed and total process us. Diagnostics only.
+
+    fresh 0 0 0 -
+    pp/130810067/62959714/refill/6/5/gap/47/48/tg/90887/405663
+    ordinary 1 0 16384 70647156/42450840/28155271/447/686074/4/3/1/0/0/83/50/34/0/0/5347351/29242158/206835/589/2760
+    pp/155159/582389/refill/5/5/gap/52/52/tg/40718/244052
+    all 2 5 16384 60207615/40945490/19353066/367/492350/5/3/2/0/0/83/53/30/0/0/5207100/28586314/171932/636/2878
+    pp/159252/584584/refill/5/6/gap/56/57/tg/43062/255707
+    limited 2 5 16384 67631850/41446505/26082668/475/120073/4/3/2/0/0/84/51/33/0/0/5369455/29364661/192131/642/2984
+    pp/159255/560183/refill/5/5/gap/61/4048/tg/36496/210487
+    ordinary 2 0 16384 43938547/25756583/18302252/338/756145/7/4/2/0/0/144/85/60/0/0/5278368/28861740/207848/606/2719
+    pp/154930/521831/refill/6/6/gap/72/71/tg/39238/233074
+    ordinary 2 1 16384 41491114/23901950/17773695/343/753531/4/3/2/0/0/86/51/35/0/0/5276501/28617721/221384/594/2709
+    pp/155290/553713/refill/5/5/gap/50/50/tg/41618/245887
+    ordinary 2 5 16384 41051414/23711623/17373017/345/754223/7/4/3/0/0/143/84/60/0/0/5240607/28784678/162511/623/2703
+    pp/148643/515296/refill/13/5012/gap/64/65/tg/41285/241719
+    layer_stop 2 5 0 -
+    pp/35593097/35839449/refill/4/5/gap/44/44/tg/89979/333696
+    drain_stop 2 5 0 -
+    pp/35692464/35922969/refill/5/5/gap/52/52/tg/92985/429385
+    decode_stop 2 5 16384 -
+    pp/145807/605485/refill/8/8/gap/77/77/tg/47605/287281
+
+Continue with this exact image at /tmp/strata-row-fitted-3gsft6nh.
+
+##### Paired TTFT, PP and TG with the fitted window
+
+Use fitted_time.py with the identical executable, a clean
+private cache and the established two-request HTTP service
+at native 1M. Require all ten checks from fitted_proof.py
+before timing. Also require the separate public-route
+summary audit with the 2045-row tail, all six attention
+paths and a real published 16K midpoint. Exclude it from
+all timing sets. Stop on first mismatch, protocol or device
+error. Allow 25200 s and 25600 s outside, with 4200 s
+remaining before starting another timing worker.
+
+Let 0/1/5 select the packed, aligned, or shifted attention
+paths. Add 8 to enable the fitted window. Keep the same 32768
+window limit and checkpoint interval in all arms. Both
+requests must read the planned segments. Fitting is an
+automatic PP decision on admissible cold segments. Use
+summary 0 8 9 1 5 13, Japanese 13 5 1 9 8 0, Japanese
+0 8 9 1 5 13, summary 13 5 1 9 8 0, each number a new
+process. Each starts cold with cache 2, repeats the same
+request once with a 2.2 s wait and discards the cache.
+Hold TG unchanged at the automatic policy. Use 262144
+reasoning and 131072 answer tokens with no smaller cap.
+Check 32769 then 4 read and 0 then 32765 reused. Require
+identical per-turn reasoning and answer blocks, native
+draft and output guards and no diagnostic leak. Use PP
+including refill, TTFT, TG and wall with phase CPU time,
+context switches and system activity. Keep the same below
+1% read cost and 10 ms reconciliation limits.
+
+Compare 8 vs 0, 9 vs 1 and 13 vs 5 for fit. Compare 1 vs 0
+and 9 vs 8 for the first attention layout. Compare 5 vs 1
+and 13 vs 9 for the previously separated value realignment
+steps together. Also measure 5 vs 0 and 13 vs 8 and the
+full 13 vs 0 combination. Require agreement of both
+paired differences per workload and turn to assign a
+speed direction. Record means and spreads, including any
+TG loss and cached-turn change. A PP win still requires
+independent TG preservation, mixed workloads, context and
+numeric qualification. If a full combination fails, keep
+the individual control outcomes. Retire the extra image
+after the first failure or the completed comparison unless
+a specific immediate follow-up requires it.
