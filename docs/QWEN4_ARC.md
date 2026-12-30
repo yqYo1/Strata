@@ -68387,3 +68387,58 @@ No TG kernel or default policy change. The checked image
 can be retired after revalidating its seven products.
 The next independent measurement tests upload direction,
 including whether BCS performance has recovered.
+
+##### Test CPU writes to a private PP upload allocation
+
+The fitted worker's seven products were checked against
+their source and recipe under the lock. No active users
+remained. Retired 179467939 bytes after preserving the
+results. The earlier measurements on this machine showed ~1.2 GB/s
+for a BCS read from pinned memory against 5.6 GB/s for
+returning data. Reusing source spans did not recover bandwidth.
+The fitted window near 32K requests 18.55 GB plus a 2.88 GB
+refill. At 2500 tok/s that alone needs roughly 1.64 GB/s
+for 32769 inputs. Higher transfer rate is necessary here
+but cannot establish a model win unless compute and refill
+are accounted for. The reference PP has recovered some throughput since then.
+Measure the current BCS control afresh and compare CPU writes
+to VRAM, without changing settings or mapping device nodes.
+
+Main wrote map_upload.cpp and map_upload.py from the existing
+native_copy_list interface and the owned row_int transfer
+checks, using the [Level Zero memory API](https://oneapi-src.github.io/level-zero-spec/level-zero/1.18.31/core/PROG.html)
+and [Linux DMA-BUF synchronization rules](https://docs.kernel.org/driver-api/dma-buf.html).
+The installed ze_api.h defines ownership of the returned fd.
+No operating system implementation source used as a template.
+Restrict mappings to a dedicated export created by this
+process. Check DMA-BUF support, use a write-only mapping,
+bracket all CPU copies with DMA_BUF_IOCTL_SYNC and fence NT
+stores. Leave the fd to the driver. Never overlap writes with
+GPU access to this allocation. Confirm the first subsequent
+compute reader sees every word, then verify D2H readback and
+two untouched 64 KiB guard regions. Change inputs on each pass.
+Use the direct BCS control on standard USM (0), the same BCS
+on the exported target (1), memcpy into its CPU mapping (2)
+and AVX2 streaming stores (3). Count CPU synchronization and
+fence within wall time. Report process CPU and both switch
+counts and the process VRAM indication where available.
+This counter alone cannot prove physical placement of any
+one allocation. A CPU copy occupies a worker during the write.
+
+Run the guarded map_upload.py from the exact published
+revision with isolated /usr/bin/python3 -IB, shared lock
+and 1500 s outside. Use the recorded G21 toolchain and
+row_int environment, 300 s for compilation, 180 s per phase.
+Require the 64 KiB traced and 448 MiB validated checks before
+two new processes with tracing and validation off. Each starts
+with 0123 warmup. Clean forward order 0123123023013012,
+second the exact reverse. Require clean payload intervals
+of at least 5 ms and worst of 64 empty timer pairs below
+one percent of the shortest sample. Compare requested GB/s from
+median elapsed per method and retain the individual
+samples. Stop on error, identity mismatch or driver fault.
+Either CPU method must beat both BCS medians and 1.65 GB/s
+in both processes for a subsequent PP overlap probe.
+Stop on unavailable export or failed mapping. No model
+inference or default changes. Retire the fixture when the
+decision closes unless a follow-up still depends on it.
