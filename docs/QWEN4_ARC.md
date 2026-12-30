@@ -67365,3 +67365,36 @@ transport route qualifies. Preserve the timestamped cold and warm
 model observations above and the unresolved Japanese numerical
 exception. Next isolate PP workspace ownership independently of
 transfer speed. No changes to TG scheduling or storage.
+
+##### Separate PP gate/up and down byte planes on the same compute stream
+
+The token 519 failure in the earlier 2048-token PP test
+matched previous down data at the next gate/up. Neither the
+cause nor its relation to Japanese long-prompt drift is
+established. The active SYCL PP product expands gate/up
+and down into the same 64 MiB scratch. Down needs at most
+32 MiB. A 16-expert group needs up to 96 MiB if both use
+the existing pitches. Dense projection scratch (64 MiB) and
+its unused SYCL workspace (32 MiB) are quiescent after the
+layer's routing download until the next layer, on the same
+in-order queue. Compare a second address alone, backing the
+first address with existing PP storage alone, and both. The
+latter factor removes a 64 MiB allocation. Address changes
+do not guarantee a gain or a fix.
+
+Main wrote the PP experiment from this fork's G25 Unbound
+row-v1 implementation, with static review of bank sizes,
+guards and dispatch by agy and native Codex. No external
+implementation or change to TG. Use bank_build.py and
+pp_link.py on the same dual objects and capacity generator
+as the shifted PP experiment, including its checked serial
+primary KV traversal. Use the original QSA kernel. Rebuild
+the paired PP caller, row sweep and generator. No public
+class definition change. All other objects, compiler options,
+dependencies, G25 environment and launch checks follow the
+previous proof build. Verify the dual object set through
+the capacity worker and verify all local files on each
+call. Use the same nonblocking lock with 5200 s shell
+timeout. Record the exact products before the first
+diagnostic. The sole consumer is the blocked numerical
+comparison below and any justified localization of a failure.
