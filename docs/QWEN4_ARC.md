@@ -67567,3 +67567,703 @@ the selected service. The next comparison reduces requested
 H2D volume under the measured upload constraint. Retire the
 banks image after preserving the checks and revalidating the
 recipe. Keep its source for the independent dense trial.
+
+##### Combine one fitted PP window and independent QSA selection
+
+The banks image was retired after checking all eight
+products against the preserved build and checking for users.
+The measured BCS upload rate has fallen from about 6.49 to
+1.2 GB/s and CPU and GPU copies of the same span do not fix it.
+Two PP windows each request 18,027,282,432 B before refill.
+The previously owned fitted path at 6dd8c7069f reduced the
+number of uploads at the former rate but left a cold TG
+question. Test whether the extra refill is still cheaper than
+the second sweep at the current rate. Assess the QSA
+choices both ways since a shorter compute pass can leave
+more of that copy exposed. Neither conclusion generalizes
+across machine states by itself.
+
+Author fitted_build.py here. Compose the existing G25 PP
+midpoint and width selection with the shifted QSA caller and
+device code. The optional Python source view keeps the older
+renderers available without changing their default output.
+Keep the faster diagnostic state readback in all arms.
+No deployment change, no bank, mirror or policy experiment.
+Source is the same owned SYCL work and Niko base as above.
+The static advisor #152 identified the 2044/2045 tail
+coverage requirement. No advisor source imported.
+
+Use the existing pp_link recipe and dual unit validation
+on feature/sycl, pinning the compiler, tools, input objects
+and manifests it checks. Build under the measurement lock
+using fitted_build.py at its full commit, 5200 s outer limit.
+Rebuild prefill, generate and QSA, without changes to shared
+types used elsewhere. Keep the eight products only for the
+fitted proof and, if it passes, paired timing. Verify generated
+sources and product identity separately before each use.
+Keep the previous capacity reference and its link inputs.
+The next decision is exact layer and midpoint verification on
+the B570. Do not promote the combined path from a successful
+build or a component result.
+
+##### Restrict the PP source anchor to the original caller
+
+At eb362778a15ac1b0731811cc855d0a8d43d4e62b the expanded QSA
+header also included sycl_queue. The uniqueness guard stopped
+before starting a compiler. The only generated source in
+/tmp/strata-row-fitted-1dlxl424 matched shift.render(),
+63082 B with SHA256
+9b408a9b82d8f9e279e89b9a206084b487e31a6c1b4ef2912d1cc64eeb2ca17d.
+Retire this output after checking for users and rechecking
+the committed source. Match both sycl_queue and kprof in
+the PP caller. Validate the composed pair before creating
+another build directory. Repeat the same build plan with
+this source correction. No model or timing evidence.
+
+##### Check QSA on fitted PP and reuse its exact periodic state
+
+At af8991ffc755784af26a8cf8c56a9d8b5d700683 built
+/tmp/strata-row-fitted-3gsft6nh (STRATA_ROW_FITTED)
+using fitted_build.py. Validate all inputs and these exact products
+before launching fitted_proof.py. Sizes in bytes, SHA256.
+
+    generate.cpp 1035632 725cddfb95d92f220e186fcc1a9d08e820154cc337345627f3aee6dd31ac551a
+    generate.o 2427232 583032e9967536d9f4db5530befd66eadf9806d85ee381804367838418c29592
+    prefill.cpp 551241 858ee332d4e014fc5fda3d1f6cb6528ba8d3239b6f1b251663d950988ffa146d
+    prefill.o 1555328 b4836ae3f85b5a20d49d31586c986b511f78bd654a340bcbf48b4f88f7250d49
+    qsa_prompt_attn_esimd.dp.cpp 63082 9b408a9b82d8f9e279e89b9a206084b487e31a6c1b4ef2912d1cc64eeb2ca17d
+    qsa_prompt_attn_esimd.dp.o 1362816 49ebf14ac936617db8b0cd4af649d8c40e6c018e94b7ff0c5b084e9c3c1a2253
+    strata 172472608 deee0c1b33c01d4f0485b26b47141504c67c94f0b98185aebc79352726dfbb1c
+
+There are seven retained products in this recipe, correcting
+the pre-build count. Sweep was not recompiled. The failed
+render directory above was removed after the source and
+usage checks.
+
+Use the existing live_mixed and pp_cold guards. Run
+fitted_proof.py at the controller commit with the shared lock,
+14400 s internal timeout, 14800 s outside, over 1600 s left
+to start another process. Use the same original row-v1 model,
+Unbound with DFlash2, native 1M, NVFP4 streamed KV with
+20480 resident, prompt cache 2 every 16384, no manual
+exchange settings, zero PCIe expert fraction and adapt-async
+off. Cache starts empty in each independent process.
+
+Freeze the following sequence. Numbers give the width
+policy and the attention option. Mode 0 is the original
+16K window schedule. Mode 1 also captures the prefix using
+the new midpoint logic in the narrow schedule. Mode 2 may
+fit the whole segment. A 16K configured limit must restore
+the original narrow behavior. Kernel 0 is packed, 1 is the
+first PP byte layout, 5 the shifted path.
+
+    fresh fork 0 0
+    narrow capture 1 0
+    fitted with every attention check 2 5
+    limited 2 5
+    fitted production dispatch 2 0, 2 1, 2 5
+    STOP after layer signal, after drain, after token 2 5
+
+Require 32764 PP rows plus 4 verify rows at 32769 input on
+the full path. Compare the 128 generated IDs, 78/151 draft
+counts, state, all GDN digests, routing, swap and reported
+residency evidence. Require physical upload, allocation and
+checkpoint accounting, actual PP and QSA coverage. Compare
+all six attention variants on the same 2048 and 2044 row
+chunks in the diagnostic. Require each completed captured
+prefix to be 66179112 bytes, equal to the prior witness
+9bc2feaed2963aa3be6a3676642f7f34856ed85ed411ef487a7cbaf63f7c5555.
+For every process compare the 16384-prefix fork against the
+fresh fork, requiring reuse exactly when published, including
+cancellation before and after publication. This covers the
+checkpoint through ordinary generation, not file RESTORE.
+Stop on first failure. There is no speed credit from this
+run. The HTTP 2045-tail check must precede full timing.
+
+##### The fitted PP candidate and its isolated controls passed on B570
+
+fitted_proof.py at 17563841f58ebd40e64281de3d1fc13306ed55e2
+used the seven products recorded above. All ten startup checks
+saw 2018 slots and 1261 MiB free. The narrow windows each
+requested 18027282432 bytes, first 894, loan 1124 slots and
+2137481216 bytes, 741 spans, peak 19, bridge 211767296.
+Fitting requested 18554550272 bytes once, first 507, loan
+1511 slots and 2876516352 bytes, 521 spans, peak 19, no
+bridging. These are requested transfers, not bus readings.
+
+All six full generations passed including the 16K cap
+fallback. Summary ID and all route, GDN, checked placement
+and state guards passed, with 192 planned changes, 180
+between layers and 12 tables. Common state fields and GDN
+digest from the controller are below. All ten forks matched.
+All six midpoint dumps matched the pinned 66179112 bytes.
+Interrupts stopped at layer 17, after drain and after the
+first generated ID. Both unpublished cases refilled all
+1511 slots. The tile audit observed zero unordered rows,
+with at most one broken full tile per row. Counts below are
+aligned, offsets 1/2/3, broken, unordered and worst per row.
+
+    control 6f122b8c1a897d4b dabdf1d8af8f8734 54ae5c1ddad0dbee 2b74bc8d49f2bb33 77caa0664e514017 14520,4716 7b331d2a4e203aa960adbe2a973361eb243bdf698b9eab10bcdaa034dd6d481e planned 192 180 checked 12
+    fork 17e78cbb0a270a5d 3e0f94b31b4c2420 2210625ae7633d04 f336ab0da5718c83 0215f6403b2fd0bb 248068,198
+    PP full tiles 12078819 2666123 2661629 2667090 230339 0 worst 1
+
+Action, width mode, QSA choice, fork reuse, then optional
+full-request PP, refill, gap and TG phase samples in groups
+of five (elapsed, process user and system us, voluntary
+and involuntary switches). Continuations give fork phase
+elapsed and total process us. Diagnostics only.
+
+    fresh 0 0 0 -
+    pp/130810067/62959714/refill/6/5/gap/47/48/tg/90887/405663
+    ordinary 1 0 16384 70647156/42450840/28155271/447/686074/4/3/1/0/0/83/50/34/0/0/5347351/29242158/206835/589/2760
+    pp/155159/582389/refill/5/5/gap/52/52/tg/40718/244052
+    all 2 5 16384 60207615/40945490/19353066/367/492350/5/3/2/0/0/83/53/30/0/0/5207100/28586314/171932/636/2878
+    pp/159252/584584/refill/5/6/gap/56/57/tg/43062/255707
+    limited 2 5 16384 67631850/41446505/26082668/475/120073/4/3/2/0/0/84/51/33/0/0/5369455/29364661/192131/642/2984
+    pp/159255/560183/refill/5/5/gap/61/4048/tg/36496/210487
+    ordinary 2 0 16384 43938547/25756583/18302252/338/756145/7/4/2/0/0/144/85/60/0/0/5278368/28861740/207848/606/2719
+    pp/154930/521831/refill/6/6/gap/72/71/tg/39238/233074
+    ordinary 2 1 16384 41491114/23901950/17773695/343/753531/4/3/2/0/0/86/51/35/0/0/5276501/28617721/221384/594/2709
+    pp/155290/553713/refill/5/5/gap/50/50/tg/41618/245887
+    ordinary 2 5 16384 41051414/23711623/17373017/345/754223/7/4/3/0/0/143/84/60/0/0/5240607/28784678/162511/623/2703
+    pp/148643/515296/refill/13/5012/gap/64/65/tg/41285/241719
+    layer_stop 2 5 0 -
+    pp/35593097/35839449/refill/4/5/gap/44/44/tg/89979/333696
+    drain_stop 2 5 0 -
+    pp/35692464/35922969/refill/5/5/gap/52/52/tg/92985/429385
+    decode_stop 2 5 16384 -
+    pp/145807/605485/refill/8/8/gap/77/77/tg/47605/287281
+
+Continue with this exact image at /tmp/strata-row-fitted-3gsft6nh.
+
+##### Paired TTFT, PP and TG with the fitted window
+
+Use fitted_time.py with the identical executable, a clean
+private cache and the established two-request HTTP service
+at native 1M. Require all ten checks from fitted_proof.py
+before timing. Also require the separate public-route
+summary audit with the 2045-row tail, all six attention
+paths and a real published 16K midpoint. Exclude it from
+all timing sets. Stop on first mismatch, protocol or device
+error. Allow 25200 s and 25600 s outside, with 4200 s
+remaining before starting another timing worker.
+
+Let 0/1/5 select the packed, aligned, or shifted attention
+paths. Add 8 to enable the fitted window. Keep the same 32768
+window limit and checkpoint interval in all arms. Both
+requests must read the planned segments. Fitting is an
+automatic PP decision on admissible cold segments. Use
+summary 0 8 9 1 5 13, Japanese 13 5 1 9 8 0, Japanese
+0 8 9 1 5 13, summary 13 5 1 9 8 0, each number a new
+process. Each starts cold with cache 2, repeats the same
+request once with a 2.2 s wait and discards the cache.
+Hold TG unchanged at the automatic policy. Use 262144
+reasoning and 131072 answer tokens with no smaller cap.
+Check 32769 then 4 read and 0 then 32765 reused. Require
+identical per-turn reasoning and answer blocks, native
+draft and output guards and no diagnostic leak. Use PP
+including refill, TTFT, TG and wall with phase CPU time,
+context switches and system activity. Keep the same below
+1% read cost and 10 ms reconciliation limits.
+
+Compare 8 vs 0, 9 vs 1 and 13 vs 5 for fit. Compare 1 vs 0
+and 9 vs 8 for the first attention layout. Compare 5 vs 1
+and 13 vs 9 for the previously separated value realignment
+steps together. Also measure 5 vs 0 and 13 vs 8 and the
+full 13 vs 0 combination. Require agreement of both
+paired differences per workload and turn to assign a
+speed direction. Record means and spreads, including any
+TG loss and cached-turn change. A PP win still requires
+independent TG preservation, mixed workloads, context and
+numeric qualification. If a full combination fails, keep
+the individual control outcomes. Retire the extra image
+after the first failure or the completed comparison unless
+a specific immediate follow-up requires it.
+
+##### Unbound HTTP fitted window with shifted attention
+
+The worker from af8991ffc755784af26a8cf8c56a9d8b5d700683
+ran fitted_time.py at 5411df67cbaa39582bf5b795d61f518068cbf7cf.
+The executable was 172472608 deee0c1b33c01d4f0485b26b47141504c67c94f0b98185aebc79352726dfbb1c.
+All scheduled workers passed the execution checks. The
+separate fitted summary audit read 32769 then 4 IDs,
+generated 2075 on each with 1170/1917, and matched the
+client blocks. It checked 2045-row tails across all ten
+attention layers and returned these full tile counts.
+
+    PP full tiles 12099793 2659369 2658102 2657037 230339 0 worst 1
+
+Omit both audit requests from the timed series. On the
+cold turns the actual plan was either 16384 + 16381 or
+32765 PP rows, then the short remainder. The two cases
+requested 36054564864 and 18554550272 bytes and borrowed
+1124 and 1511 slots. The latter returns an additional
+739035136 bytes. Refill is inside PP on this service.
+
+Completed 48 requests. Per task and turn the invariant fields
+are read, reused, generated, accepted and offered. TTFT includes
+reasoning. The throughput denominator uses worker time.
+The following are client reasoning and answer SHA256 values.
+
+    summary 0 32769 0 2075 1170 1917
+    summary 1 4 32765 2075 1170 1917
+    ja 0 32769 0 2246 1224 2002
+    ja 1 4 32765 2246 1224 2002
+    summary f615515d62155dceefcb2eee95d93155c243ddd42e209ef2d000bb28f5711b68 52a9dcff5fae98d102b8d47afc7a10f2d3f36bf816caccff77f7291718e8aa1b
+    ja faef15ed79d364a05167f37976d95819dbcac211c4d61ee7e3cadb26de5ac140 c3843f634e4f6366e342ff30b65111f821c4147d2d861de7d6197881fd92308e
+
+Individual rows are block, task, option, turn (0 fresh),
+boot free MiB, PP and TG ms, TTFT and wall seconds. Each
+continuation records PP, refill, gap and TG as elapsed,
+process user, system us and voluntary and involuntary
+switches, then read ns and scheduler ticks (Hz, process,
+remaining busy estimate, system busy, total). Max PP and
+TG reconciliation error 0.0510 and 0.0510 ms. Max read
+cost 0.00715 percent.
+
+    1 summary 0 0 1227 20450.3 41891.8 20.559787 62.387065
+    20450293/16078477/4523145/421/794017 2/1/1/0/0 85/55/32/0/0 41891831/244601763/1820782/2053/27467 13405 100/26705/14197/40902/74970
+    1 summary 0 1 1227 262.5 38835.2 0.318438 39.116515
+    262542/488819/128242/24/2975 3/3/0/0/0 98/1632/146/0/2 38835176/224406141/1733486/1370/27951 15651 100/22676/9009/31685/47973
+    1 summary 8 0 1227 18573.6 42042.3 18.671586 60.668250
+    18573588/11360969/7233343/335/1210450 2/1/1/0/0 86/51/35/0/0 42042295/244574426/1836826/1918/29160 13736 100/26502/16042/42544/73017
+    1 summary 8 1 1227 307.7 38316.3 0.362043 38.642246
+    307675/375547/182918/23/2929 3/2/0/0/0 84/77/8/0/0 38316326/223828111/1721664/1178/26853 11432 100/22612/9991/32603/47341
+    1 summary 9 0 1261 16561.9 40949.5 16.651754 57.553940
+    16561881/9985353/6555083/313/1225144 3/2/1/0/0 134/77/57/0/0 40949510/238946195/1849427/1714/27926 16691 100/25736/13912/39648/69367
+    1 summary 9 1 1261 379.8 38101.5 0.449637 38.499677
+    379771/503943/221820/22/2972 4/2/1/0/0 100/92/9/0/0 38101487/222391398/1751529/1409/26630 14938 100/22488/8882/31370/47382
+    1 summary 1 0 1261 17758.4 40762.2 17.870533 58.566401
+    17758427/13764977/4198600/456/771019 2/1/1/0/0 86/55/32/0/0 40762168/238573134/1689099/1666/27701 20006 100/25824/13670/39494/70456
+    1 summary 1 1 1261 264 38222.7 0.316842 38.503746
+    263977/406136/124928/26/2955 3/2/0/0/0 84/78/6/0/0 38222698/224101904/1819273/1308/26059 14208 100/22647/8523/31170/47142
+    1 summary 5 0 1261 16558.3 41473.7 16.654539 58.081515
+    16558287/12339598/4163177/405/781982 3/3/2/0/0 100/60/39/0/0 41473668/242574612/1942014/1896/27380 14457 100/26104/13197/39301/70050
+    1 summary 5 1 1261 374.4 38536.8 0.431697 38.929804
+    374372/527605/219383/25/3008 2/2/0/0/0 94/86/8/0/0 38536794/225510551/1721519/1330/26138 13865 100/22801/8900/31701/47895
+    1 summary 13 0 1261 15036.1 43227 15.126431 58.307987
+    15036083/9367328/5712400/335/1283899 4/2/1/0/0 98/56/42/0/0 43227014/252964864/2045376/2078/28245 18174 100/27012/13206/40218/70223
+    1 summary 13 1 1261 357.4 40444.8 0.419190 40.823032
+    357386/439094/202309/23/2951 4/4/0/0/0 104/94/9/0/0 40444764/236433661/1887441/1490/27361 20479 100/23898/9452/33350/49998
+    2 ja 13 0 1261 15359 42835.4 15.450669 58.243861
+    15358966/9482053/5945532/326/1194859 2/1/1/0/0 106/5108/0/0/0 42835356/251456225/1997712/1942/29131 13024 100/26892/13155/40047/69449
+    2 ja 13 1 1261 294.9 40092.5 0.350050 40.407086
+    294908/338593/179945/21/2957 3/3/0/0/0 97/89/8/0/0 40092527/235091248/1936188/1322/28573 13565 100/23757/8862/32619/48826
+    2 ja 5 0 1261 16727.2 42698 16.818212 59.470174
+    16727182/12674926/4074861/425/793100 2/1/1/0/0 106/5105/0/0/0 42698019/250698533/1957074/1830/28420 14307 100/26942/12272/39214/70828
+    2 ja 5 1 1261 227.7 39707.7 0.281254 39.953551
+    227734/370401/106622/24/2944 3/3/0/0/0 102/94/8/0/0 39707737/233154636/1986011/1481/27766 14547 100/23563/8342/31905/48388
+    2 ja 1 0 1261 17336.3 43100.4 17.450360 60.499034
+    17336299/13199354/4131985/473/783448 4/2/1/0/0 103/63/41/0/0 43100395/252404847/1900854/2035/29170 24586 100/27167/12603/39770/72134
+    2 ja 1 1 1261 228.5 39638.1 0.283763 39.884347
+    228489/337938/126498/24/2967 2/2/0/0/0 125/116/10/0/0 39638121/232320246/1925500/1420/28256 12683 100/23473/8699/32172/48296
+    2 ja 9 0 1261 15973.9 42626.1 16.110377 58.693420
+    15973937/9844819/6246649/328/1212204 2/2/1/0/0 104/59/45/0/0 42626121/250378570/1897082/1961/28640 16822 100/26838/12124/38962/69929
+    2 ja 9 1 1261 217.4 39559.9 0.271850 39.795721
+    217403/325523/118621/22/2956 4/3/0/0/0 102/93/9/0/0 39559866/232374113/1978949/1229/27403 15529 100/23483/7995/31478/47961
+    2 ja 8 0 1261 18512.4 42950.3 18.605780 61.507750
+    18512442/11335391/7198786/346/1239603 2/1/1/0/0 109/63/48/0/0 42950311/251393696/1837998/2031/28783 13425 100/27180/12949/40129/73304
+    2 ja 8 1 1261 229.5 39734.9 0.283746 39.982118
+    229491/351706/113699/22/2959 4/4/1/0/0 100/90/9/0/0 39734885/233228479/1952365/1302/27076 15039 100/23567/8213/31780/48347
+    2 ja 0 0 1261 19618.5 42899.3 19.709065 62.564089
+    19618505/15273753/4359155/444/808468 4/2/1/0/0 106/66/41/0/0 42899351/251813593/1983302/1931/29520 17262 100/27344/12691/40035/74530
+    2 ja 0 1 1261 216.8 39592.4 0.272225 39.826724
+    216810/318286/120332/27/2944 4/3/0/0/0 100/92/8/0/0 39592368/232832067/1845858/1454/27435 15048 100/23514/8059/31573/48186
+    3 ja 0 0 1261 19769.2 43302.7 19.863186 63.122129
+    19769197/15433262/4332501/451/792088 2/1/1/0/0 85/54/32/0/0 43302656/249321075/1948344/2243/31500 18816 100/27105/13278/40383/75123
+    3 ja 0 1 1261 219.2 39962.7 0.274317 40.200588
+    219232/357929/109404/25/2966 2/2/0/0/0 83/77/6/0/0 39962699/234378072/1933298/1242/29467 13275 100/23680/8487/32167/48477
+    3 ja 8 0 1261 18822.8 42662.6 18.915261 61.529564
+    18822816/11724946/7156849/273/1235654 4/2/2/0/0 127/73/54/0/0 42662564/250838212/1831472/1833/29860 17262 100/27157/13384/40541/73265
+    3 ja 8 1 1261 216.2 39464.5 0.271513 39.698554
+    216190/320498/112218/21/2965 4/3/0/0/0 100/91/9/0/0 39464454/231669134/1748583/1275/28745 14859 100/23389/8654/32043/47977
+    3 ja 9 0 1261 15733 42359 15.821334 58.136596
+    15732958/9643411/6182352/345/1220345 2/1/0/0/0 84/47/38/0/0 42359041/248204671/2211343/1940/29903 13344 100/26627/12306/38933/69567
+    3 ja 9 1 1261 254.5 40059 0.317434 40.330954
+    254483/415450/127208/23/2972 2/2/0/0/0 83/76/8/0/0 40059049/234840531/1933100/1475/28517 11922 100/23737/8534/32271/48677
+    3 ja 1 0 1261 17218.2 42849.6 17.329505 60.113017
+    17218206/13260360/4113218/414/787239 3/1/1/0/0 86/51/36/0/0 42849566/251036186/1960319/2047/28598 17241 100/27039/12384/39423/71558
+    3 ja 1 1 1261 213.8 39165.1 0.267466 39.398608
+    213772/321594/113567/26/2935 3/3/0/0/0 99/91/9/0/0 39165148/230153525/1840557/1196/28384 15279 100/23245/7936/31181/47616
+    3 ja 5 0 1261 16771.3 42436.5 16.860456 59.250404
+    16771259/12584835/4167917/431/771610 3/1/1/0/0 129/75/55/0/0 42436481/249051744/1795575/1973/29215 15299 100/26761/12135/38896/70536
+    3 ja 5 1 1261 215.2 39527.7 0.270975 39.761094
+    215186/308570/115090/24/2954 2/3/0/0/0 103/5103/0/0/1 39527656/232628462/1864581/1246/27024 12583 100/23495/7961/31456/48118
+    3 ja 13 0 1261 15023 42811.1 15.159088 57.929673
+    15023043/9183026/5899685/340/1259334 3/3/2/0/0 90/48/41/0/0 42811127/251187518/1779700/1788/29395 17714 100/26808/12441/39249/68999
+    3 ja 13 1 1261 321.5 39689 0.389382 40.028763
+    321458/467310/178998/20/2988 3/3/1/0/0 103/94/10/0/0 39689050/233327832/1976250/1323/28670 15018 100/23597/8148/31745/48288
+    4 summary 13 0 1261 14953 41208.1 15.039898 56.205437
+    14953042/9090140/5887936/333/1226895 2/1/1/0/0 84/44/40/0/0 41208098/240983807/1919536/1915/27615 15599 100/25790/12283/38073/67524
+    4 summary 13 1 1261 224.1 38191.8 0.284948 38.434426
+    224126/359013/119270/23/2952 2/2/0/0/0 84/76/9/0/0 38191789/223967112/1660874/1582/25924 14678 100/22613/8242/30855/47088
+    4 summary 5 0 1261 16798.1 41597.5 16.913619 58.438925
+    16798088/12770205/4163684/448/774961 2/1/1/0/0 93/5096/0/0/0 41597516/239470910/1591812/2051/29435 14597 100/25801/12922/38723/70373
+    4 summary 5 1 1261 375.4 41002.3 0.439319 41.396988
+    375448/550169/211719/26/2988 3/3/1/0/0 98/88/9/0/0 41002273/239360218/1981559/1502/28567 21641 100/24214/10280/34494/50582
+    4 summary 1 0 1261 17718.8 43281.6 17.835052 61.047781
+    17718792/13509857/4205064/387/769275 2/1/1/0/0 98/5104/0/0/0 43281621/253076299/1743296/1952/28147 20649 100/27256/14568/41824/73195
+    4 summary 1 1 1261 244 39797.9 0.309387 40.061216
+    244005/367844/131580/26/2946 2/2/1/0/0 96/782/84/0/1 39797859/232228827/1812806/1389/27920 11312 100/23457/9920/33377/49209
+    4 summary 9 0 1261 16303.2 43919.2 16.405846 60.266493
+    16303158/10288673/6183015/330/1252328 2/1/1/0/0 85/45/41/0/0 43919241/255736157/1906462/1857/30381 14437 100/27413/15320/42733/72406
+    4 summary 9 1 1261 266.8 40860.1 0.328768 41.146180
+    266819/392346/147514/21/2948 4/3/0/0/0 97/831/96/0/0 40860127/238314797/1879999/1418/28602 16943 100/24076/10759/34835/50347
+    4 summary 8 0 1261 19183.2 44989.7 19.273981 64.219060
+    19183155/11851038/7339720/336/1201733 6/2/2/0/0 162/5163/0/0/0 44989711/262144992/1758130/2078/30376 20750 100/28312/16513/44825/77446
+    4 summary 8 1 1261 402.1 41696.9 0.477417 42.119319
+    402059/577097/204268/24/2998 3/3/0/0/0 99/89/11/0/0 41696937/243165104/2138171/1668/28257 14859 100/24610/10606/35216/51412
+    4 summary 0 0 1261 19696.5 41315.6 19.788076 61.063265
+    19696515/15428635/4262514/430/792901 3/2/1/0/0 97/56/42/0/0 41315613/241714767/1674375/2052/27213 17673 100/26310/13832/40142/73621
+    4 summary 0 1 1261 226.1 37739.8 0.279454 37.983387
+    226095/344479/126156/24/2959 2/2/0/0/0 83/75/8/0/0 37739822/221848572/1689223/1249/26066 11872 100/22402/8610/31012/46618
+
+Task, turn and option with mean PP ms, PP tok/s, mean TG ms,
+TG tok/s, TTFT and wall seconds, TG process CPU / wall and
+other estimated busy cores. Warm PP is just four new IDs.
+
+    summary 0 0 20073.4 1632.4589 41603.7 49.8754 20.1739 61.7252 5.8867 2.2704
+    summary 0 1 17738.6 1847.3273 42021.9 49.379 17.8528 59.8071 5.8909 2.3602
+    summary 0 13 14994.55 2185.394 42217.55 49.1502 15.0832 57.2567 5.8969 2.2251
+    summary 0 5 16678.2 1964.7804 41535.6 49.9571 16.7841 58.2602 5.8454 2.2417
+    summary 0 8 18878.4 1735.7933 43516 47.6836 18.9728 62.4437 5.8634 2.6078
+    summary 0 9 16432.55 1994.1519 42434.35 48.8991 16.5288 58.9102 5.8733 2.4796
+    summary 1 0 244.3 16.3733 38287.5 54.1952 0.2989 38.55 5.8731 2.2849
+    summary 1 1 254 15.748 39010.3 53.1911 0.3131 39.2825 5.8957 2.3449
+    summary 1 13 290.75 13.7575 39318.3 52.7744 0.3521 39.6287 5.9001 2.2299
+    summary 1 5 374.9 10.6695 39769.55 52.1756 0.4355 40.1634 5.8913 2.3847
+    summary 1 8 354.9 11.2708 40006.6 51.8664 0.4197 40.3808 5.8848 2.5518
+    summary 1 9 323.3 12.3724 39480.8 52.5572 0.3892 39.8229 5.8806 2.4609
+    ja 0 0 19693.85 1663.9205 43101 52.1102 19.7861 62.8431 5.8594 2.066
+    ja 0 1 17277.25 1896.656 42975 52.2629 17.3899 60.306 5.9023 2.0716
+    ja 0 13 15191 2157.1325 42823.25 52.4481 15.3049 58.0868 5.9129 2.2031
+    ja 0 5 16749.25 1956.4458 42567.25 52.7636 16.8393 59.3603 5.9142 2.0558
+    ja 0 8 18667.6 1755.3944 42806.45 52.4687 18.7605 61.5187 5.9092 2.1402
+    ja 0 9 15853.45 2066.9949 42492.55 52.8563 15.9659 58.415 5.915 2.0912
+    ja 1 0 218 18.3486 39777.55 56.464 0.2733 40.0137 5.9203 2.0673
+    ja 1 1 221.15 18.0873 39401.6 57.0028 0.2756 39.6415 5.9165 2.0977
+    ja 1 13 308.2 12.9786 39890.75 56.3038 0.3697 40.2179 5.9204 2.1144
+    ja 1 5 221.45 18.0628 39617.7 56.6918 0.2761 39.8573 5.9271 2.0451
+    ja 1 8 222.85 17.9493 39599.7 56.7176 0.2776 39.8403 5.9167 2.117
+    ja 1 9 235.95 16.9527 39809.45 56.4188 0.2946 40.0633 5.9173 2.0625
+
+Task, turn, candidate and control. Paired differences in ms
+(first block / second / mean) for PP, TTFT, TG and wall.
+
+    summary 0 8 0 -1876.7/-513.3/-1195 -1888.201/-514.095/-1201.148 150.5/3674.1/1912.3 -1718.815/3155.796/718.49
+    summary 0 9 1 -1196.5/-1415.6/-1306.05 -1218.779/-1429.206/-1323.992 187.3/637.6/412.45 -1012.461/-781.288/-896.875
+    summary 0 13 5 -1522.2/-1845.1/-1683.65 -1528.108/-1873.721/-1700.914 1753.3/-389.4/681.95 226.472/-2233.488/-1003.508
+    summary 0 1 0 -2691.9/-1977.7/-2334.8 -2689.254/-1953.024/-2321.139 -1129.6/1966/418.2 -3820.664/-15.484/-1918.074
+    summary 0 9 8 -2011.7/-2880/-2445.85 -2019.832/-2868.135/-2443.984 -1092.8/-1070.5/-1081.65 -3114.31/-3952.567/-3533.439
+    summary 0 5 1 -1200.1/-920.7/-1060.4 -1215.994/-921.433/-1068.713 711.5/-1684.1/-486.3 -484.886/-2608.857/-1546.871
+    summary 0 13 9 -1525.8/-1350.2/-1438 -1525.322/-1365.948/-1445.635 2277.5/-2711.1/-216.8 754.047/-4061.056/-1653.505
+    summary 0 5 0 -3892/-2898.4/-3395.2 -3905.248/-2874.457/-3389.852 -418.1/281.9/-68.1 -4305.55/-2624.34/-3464.945
+    summary 0 13 8 -3537.5/-4230.2/-3883.85 -3545.155/-4234.083/-3889.619 1184.7/-3781.6/-1298.45 -2360.263/-8013.624/-5186.943
+    summary 0 13 0 -5414.2/-4743.5/-5078.85 -5433.355/-4748.178/-5090.766 1335.2/-107.5/613.85 -4079.078/-4857.828/-4468.453
+    summary 1 8 0 45.2/176/110.6 43.605/197.963/120.784 -518.9/3957.1/1719.1 -474.268/4135.933/1830.832
+    summary 1 9 1 115.8/22.8/69.3 132.794/19.382/76.088 -121.2/1062.2/470.5 -4.069/1084.964/540.447
+    summary 1 13 5 -17/-151.3/-84.15 -12.508/-154.371/-83.44 1908/-2810.5/-451.25 1893.228/-2962.562/-534.667
+    summary 1 1 0 1.5/17.9/9.7 -1.596/29.932/14.168 -612.5/2058.1/722.8 -612.768/2077.83/732.531
+    summary 1 9 8 72.1/-135.3/-31.6 87.593/-148.649/-30.528 -214.8/-836.8/-525.8 -142.569/-973.14/-557.855
+    summary 1 5 1 110.4/131.4/120.9 114.855/129.932/122.393 314.1/1204.4/759.25 426.057/1335.771/880.914
+    summary 1 13 9 -22.4/-42.7/-32.55 -30.447/-43.82/-37.133 2343.3/-2668.3/-162.5 2323.354/-2711.754/-194.2
+    summary 1 5 0 111.9/149.3/130.6 113.259/159.865/136.562 -298.4/3262.5/1482.05 -186.711/3413.601/1613.445
+    summary 1 13 8 49.7/-178/-64.15 57.146/-192.469/-67.661 2128.5/-3505.1/-688.3 2180.785/-3684.894/-752.054
+    summary 1 13 0 94.9/-2/46.45 100.751/5.494/53.123 1609.6/452/1030.8 1706.517/451.039/1078.778
+    ja 0 8 0 -1106.1/-946.4/-1026.25 -1103.286/-947.925/-1025.606 51/-640.1/-294.55 -1056.339/-1592.565/-1324.452
+    ja 0 9 1 -1362.4/-1485.2/-1423.8 -1339.983/-1508.171/-1424.077 -474.3/-490.6/-482.45 -1805.614/-1976.421/-1891.017
+    ja 0 13 5 -1368.2/-1748.3/-1558.25 -1367.543/-1701.369/-1534.456 137.4/374.6/256 -1226.312/-1320.731/-1273.521
+    ja 0 1 0 -2282.2/-2551/-2416.6 -2258.706/-2533.681/-2396.194 201.1/-453.1/-126 -2065.055/-3009.112/-2537.083
+    ja 0 9 8 -2538.5/-3089.8/-2814.15 -2495.403/-3093.927/-2794.665 -324.2/-303.6/-313.9 -2814.33/-3392.967/-3103.649
+    ja 0 5 1 -609.1/-446.9/-528 -632.148/-469.048/-550.598 -402.4/-413.1/-407.75 -1028.86/-862.613/-945.736
+    ja 0 13 9 -614.9/-710/-662.45 -659.708/-662.246/-660.977 209.3/452.1/330.7 -449.558/-206.923/-328.24
+    ja 0 5 0 -2891.3/-2997.9/-2944.6 -2890.853/-3002.729/-2946.791 -201.3/-866.2/-533.75 -3093.915/-3871.725/-3482.82
+    ja 0 13 8 -3153.4/-3799.8/-3476.6 -3155.111/-3756.173/-3455.642 -114.9/148.5/16.8 -3263.888/-3599.891/-3431.89
+    ja 0 13 0 -4259.5/-4746.2/-4502.85 -4258.397/-4704.098/-4481.247 -63.9/-491.6/-277.75 -4320.227/-5192.456/-4756.342
+    ja 1 8 0 12.7/-3/4.85 11.521/-2.804/4.359 142.5/-498.2/-177.85 155.394/-502.033/-173.32
+    ja 1 9 1 -11.1/40.7/14.8 -11.913/49.968/19.028 -78.2/893.9/407.85 -88.626/932.347/421.861
+    ja 1 13 5 67.2/106.3/86.75 68.796/118.407/93.602 384.8/161.3/273.05 453.535/267.668/360.601
+    ja 1 1 0 11.7/-5.4/3.15 11.538/-6.851/2.344 45.7/-797.6/-375.95 57.623/-801.98/-372.178
+    ja 1 9 8 -12.1/38.3/13.1 -11.896/45.921/17.012 -175/594.5/209.75 -186.397/632.4/223.001
+    ja 1 5 1 -0.8/1.4/0.3 -2.509/3.509/0.5 69.6/362.6/216.1 69.204/362.487/215.846
+    ja 1 13 9 77.5/67/72.25 78.199/71.948/75.073 532.6/-370/81.3 611.365/-302.192/154.587
+    ja 1 5 0 10.9/-4/3.45 9.029/-3.342/2.843 115.3/-435/-159.85 126.828/-439.494/-156.333
+    ja 1 13 8 65.4/105.3/85.35 66.304/117.869/92.087 357.6/224.5/291.05 424.968/330.208/377.588
+    ja 1 13 0 78.1/102.3/90.2 77.825/115.065/96.445 500.1/-273.7/113.2 580.362/-171.825/204.268
+
+All 40 paired cold PP differences and their TTFT
+differences favored the tested change. Option 13 vs 0
+cut mean cold TTFT by 5.091 s on summary and 4.481 s
+on Japanese and cut cold wall twice on each task. Its
+PP rates reached 2185.394 and 2157.133 tok/s. These are
+short of 2500. Cold TG directions were split on summary,
+favorable twice on Japanese. The cached summary instead
+took 1.610 and 0.452 s longer in TG, with both TTFTs
+also up. Japanese cached TTFT rose twice with mixed TG.
+Option 13 vs 5 raised both Japanese TG times on both
+turns. That comparison isolates fitting with attention
+held fixed. The warm PP requests do not run a sweep.
+The active TG kernels and policy are shared across arms.
+No causal conclusion about these changes from two pairs.
+
+The reference now handles 36.05 GB of logical uploads
+within about 20 s plus overlapping GPU work, incompatible
+with the earlier 1.2 GB/s ceiling under the same byte
+accounting. Do not credit this change in machine state
+to inference optimization. No system or driver change by
+Main. Keep this version as a PP development candidate only.
+Hold the exact worker for the immediate paired follow-up
+on cold and warm handoff before removal. Task validation,
+coding and physical full-context checks still apply.
+
+##### Repeat handoff on the same PP image
+
+Prior 13 vs 0 TTFT wins on first use left two slower
+cached TG observations on summary. The fitted path and
+the shifted attention kernels do not run on those warm
+turns. Check whether the measured difference repeats
+with shorter gaps between controls, interleaving 0, 5
+and 13 on the same executable as the last comparison.
+The 13 vs 5 pair isolates fitting and 5 vs 0 isolates
+attention at the split width. This is additional evidence.
+Preserve all prior results, including regressions.
+
+Run fitted_time.py with the new published revision followed
+by --handoff, the identical lock, limits, monitored clients
+and unchanged original worker at /tmp/strata-row-fitted-3gsft6nh.
+The independent 2045-tail audit on this binary already
+passed. Do not repeat it in the clean run. Fixed order by
+block with one fresh process per number and one warm
+repeat per process, cache 2 and 32765 reused only on
+replay. Hold all engine and request settings as above
+including automatic exchange policy and thinking.
+
+    summary 0 5 13
+    ja 5 13 0
+    ja 13 5 0
+    summary 0 13 5
+    summary 5 13 0
+    ja 0 5 13
+    ja 0 13 5
+    summary 13 5 0
+
+Require all earlier correctness, time and protocol guards
+and the same thought/answer signatures. Stop at the first
+error. Retain every individual timing. Analyze per task
+and per turn. Require all four paired PP and client TTFT
+wins for repeatable first-use improvement. Report a TG
+direction only on four paired changes in the same direction.
+Require both cold and warm mean TG time no higher before
+calling TG preserved in this follow-up. Otherwise carry
+it forward as open. Mixed signs do not establish equivalence.
+Compare process CPU and switches with slower observations,
+without removing observations on the basis of CPU load.
+Keep the target and the model qualification separate.
+Retire this image after the comparison.
+
+##### Unbound fitted PP handoff repeat
+
+The same af8991ffc755784af26a8cf8c56a9d8b5d700683 binary
+deee0c1b33c01d4f0485b26b47141504c67c94f0b98185aebc79352726dfbb1c
+ran fitted_time.py --handoff at
+fcf716838aa49198ebe2b4fad9fcef866bce66b6. All 24 processes
+finished in order. All output signatures and counts
+matched the first comparison.
+
+Completed 48 requests. Per task and turn the invariant fields
+are read, reused, generated, accepted and offered. TTFT includes
+reasoning. The throughput denominator uses worker time.
+The following are client reasoning and answer SHA256 values.
+
+    summary 0 32769 0 2075 1170 1917
+    summary 1 4 32765 2075 1170 1917
+    ja 0 32769 0 2246 1224 2002
+    ja 1 4 32765 2246 1224 2002
+    summary f615515d62155dceefcb2eee95d93155c243ddd42e209ef2d000bb28f5711b68 52a9dcff5fae98d102b8d47afc7a10f2d3f36bf816caccff77f7291718e8aa1b
+    ja faef15ed79d364a05167f37976d95819dbcac211c4d61ee7e3cadb26de5ac140 c3843f634e4f6366e342ff30b65111f821c4147d2d861de7d6197881fd92308e
+
+Individual rows are block, task, option, turn (0 fresh),
+boot free MiB, PP and TG ms, TTFT and wall seconds. Each
+continuation records PP, refill, gap and TG as elapsed,
+process user, system us and voluntary and involuntary
+switches, then read ns and scheduler ticks (Hz, process,
+remaining busy estimate, system busy, total). Max PP and
+TG reconciliation error 0.0520 and 0.0520 ms. Max read
+cost 0.00954 percent.
+
+    1 summary 0 0 1261 20482.3 41216 20.574920 61.743821
+    20482284/16010685/4449057/422/772229 3/2/2/0/0 99/57/42/0/0 41215962/241091163/1846842/1986/27525 15739 100/26342/13518/39860/74283
+    1 summary 0 1 1261 234.3 37889.1 0.288604 38.141736
+    234307/345172/133803/24/2932 3/3/0/0/0 133/120/14/0/0 37889076/222316090/1707961/1269/25778 17332 100/22453/8243/30696/46929
+    1 summary 5 0 1261 16319.6 40768.3 16.418271 57.131216
+    16319593/12366117/3979355/400/780544 2/2/1/0/0 84/45/39/0/0 40768280/238912317/1452026/1752/27996 15210 100/25675/12636/38311/68457
+    1 summary 5 1 1261 234.3 37848.6 0.288694 38.101007
+    234349/356571/124647/25/2960 3/2/0/0/0 108/97/12/0/0 37848592/222232257/1759036/1413/25833 12615 100/22449/8198/30647/46793
+    1 summary 13 0 1261 15397.5 41763.9 15.483802 57.205130
+    15397464/9231682/6208108/302/1214403 4/3/0/0/0 99/99/0/0/0 41763884/245143750/1625761/1885/27933 17623 100/26223/12808/39031/68941
+    1 summary 13 1 1261 234.6 38078 0.289565 38.331209
+    234579/376101/130337/23/2951 2/3/0/0/0 126/112/14/0/0 38077967/222964058/1703659/1492/27359 13867 100/22519/8388/30907/47069
+    2 ja 5 0 1261 17276.9 43228.9 17.363169 60.549947
+    17276909/13042978/4220226/425/775107 2/2/1/0/0 84/45/39/0/0 43228906/253472856/1760810/1985/29009 13616 100/27253/12970/40223/72085
+    2 ja 5 1 1261 277.4 39706.7 0.334118 40.005326
+    277374/328134/170560/24/2939 4/2/0/0/0 104/4624/0/0/4 39706686/233217573/1852411/1461/27290 15018 100/23559/8087/31646/48337
+    2 ja 13 0 1261 14897.3 42980.4 14.992842 57.925549
+    14897304/9091360/5854816/336/1257229 3/2/0/0/0 103/103/0/0/0 42980431/252147126/1766738/2052/29433 15488 100/26888/12190/39078/69037
+    2 ja 13 1 1261 349.1 40477.5 0.403499 40.845086
+    349116/411629/219593/24/2950 2/2/0/0/0 83/74/9/0/0 40477539/237011932/2038309/1543/28752 14417 100/23971/8572/32543/49344
+    2 ja 0 0 1261 20141.6 43625.3 20.267589 63.812635
+    20141638/15913359/4376164/444/795116 3/1/2/0/0 128/72/57/0/0 43625305/255297854/1838227/2006/30051 15339 100/27749/14410/42159/75924
+    2 ja 0 1 1261 225.9 40267.7 0.283327 40.513002
+    225894/345035/114161/24/2936 3/2/1/0/0 99/248/28/0/0 40267675/235551055/1965250/1449/27925 15318 100/23800/8849/32649/49048
+    3 ja 13 0 1261 15637.8 42694.4 15.736722 58.380584
+    15637792/9596753/5916936/287/1244118 2/1/2/0/0 86/44/42/0/0 42694356/250826357/1702625/1979/29126 13366 100/26807/12367/39174/69731
+    3 ja 13 1 1261 225.3 40224.7 0.278404 40.467761
+    225295/330465/119959/22/2954 3/2/0/0/0 98/88/11/0/0 40224730/236205744/1922397/1492/27498 12291 100/23861/8427/32288/48914
+    3 ja 5 0 1261 17605.8 45927.1 17.709034 63.583570
+    17605843/13594806/4191162/455/756968 2/1/1/0/0 85/47/39/0/0 45927133/268728568/1996175/2010/31310 20829 100/28854/15100/43954/75577
+    3 ja 5 1 1261 265.6 43264.5 0.331917 43.550936
+    265625/360572/145508/26/2953 9/4958/0/0/0 83/84/0/0/0 43264486/252845460/2226802/1607/30524 15088 100/25562/9974/35536/52666
+    3 ja 0 0 1261 21001 51735.3 21.098092 72.785157
+    21000972/16389699/4617156/428/765904 2/1/0/0/0 85/48/38/0/0 51735263/279441139/2026829/2537/50052 15810 100/30250/18737/48987/86264
+    3 ja 0 1 1261 269.7 53133.5 0.383463 53.422906
+    269577/485078/118437/29/3027 126/7/1/0/1 87/79/8/0/0 53133529/278499543/2415522/1889/134597 15610 100/28154/16343/44497/63792
+    4 summary 0 0 1261 17434.9 53156.5 17.592019 70.635918
+    17434939/13543515/3866200/460/831525 3/2/1/0/0 87/46/41/0/0 53156545/245293422/1482313/2625/59139 17955 100/26421/23056/49477/84663
+    4 summary 0 1 1261 360.2 61798.6 0.495123 62.179714
+    360156/499342/190712/24/3125 3/2/0/0/0 100/231/29/0/1 61798633/256924613/2328963/2267/79005 14277 100/25996/32285/58281/75976
+    4 summary 13 0 1261 14146.6 43699.4 14.247351 57.909347
+    14146640/7926202/6176942/288/1282603 3/2/0/0/0 100/142/0/0/1 43699423/233599613/1222789/1565/130271 20678 100/24898/19262/44160/69556
+    4 summary 13 1 1261 466.9 46173.8 0.551227 46.660324
+    466918/667123/215868/27/3283 3/2/0/0/0 116/4112/0/0/0 46173809/236421743/1955231/1558/124375 15712 100/23929/14129/38058/56252
+    4 summary 5 0 1261 16722.3 52263.2 16.917744 69.031451
+    16722261/11930631/4023709/399/747651 2/1/1/0/0 86/47/40/0/0 52263215/266673293/1421552/2144/86910 13977 100/28407/18985/47392/82209
+    4 summary 5 1 1261 433.1 39014.2 0.491899 39.466275
+    433082/471187/246692/26/3071 3/3/0/0/0 101/228/24/0/0 39014175/217234617/1561682/1421/43102 14637 100/21954/9542/31496/48171
+    5 summary 5 0 1261 16858.9 39838.7 16.945476 56.740433
+    16858894/12379551/4096281/421/805625 2/2/0/0/0 96/96/0/0/0 39838702/233179765/1438121/1816/29811 13435 100/25112/11990/37102/67831
+    5 summary 5 1 1261 222.2 36547.5 0.274152 36.788180
+    222167/337153/117716/26/2952 2/2/0/0/0 127/113/14/0/0 36547458/214704964/1644836/1342/26619 14977 100/21682/7045/28727/44819
+    5 summary 13 0 1261 14780.6 38999.6 14.867386 53.826070
+    14780616/9117854/5737945/340/1305986 2/1/1/0/0 85/276/270/0/1 38999611/229313463/1287517/1705/28539 12812 100/24548/11176/35724/64845
+    5 summary 13 1 1261 212.7 36267.8 0.264163 36.501202
+    212657/338525/107194/23/2968 4/2/0/0/0 97/86/11/0/0 36267761/213060529/1497760/1152/27272 13456 100/21504/7426/28930/44857
+    5 summary 0 0 1261 19059.2 39307.7 19.194860 58.460739
+    19059216/14914298/4119765/434/805172 3/2/1/0/0 102/57/45/0/0 39307749/230012282/1716021/1823/29194 14707 100/25078/11226/36304/69943
+    5 summary 0 1 1261 216.5 36835.6 0.266161 37.069232
+    216531/342934/119265/25/2979 4/2/0/0/0 100/90/11/0/0 36835608/215382748/1548458/1174/27982 14035 100/21742/7424/29166/45431
+    6 ja 0 0 1261 19489.8 40989.7 19.583548 60.528677
+    19489838/15354673/4201761/415/817830 4/1/1/0/0 107/61/47/0/0 40989689/240278815/1809886/2028/29471 18093 100/26166/11665/37831/71897
+    6 ja 0 1 1261 336.9 37998 0.391657 38.354092
+    336884/314815/225129/24/2963 3/2/1/0/0 124/111/13/0/0 37997983/222872576/1715391/1320/29921 14587 100/22515/7261/29776/46373
+    6 ja 5 0 1261 16019.7 41105.1 16.112298 57.167149
+    16019740/12104196/3930554/415/803840 2/1/1/0/0 99/55/45/0/0 41105136/240717423/1669825/1834/31356 13314 100/25845/11002/36847/67880
+    6 ja 5 1 1261 205.5 38335.5 0.256071 38.559032
+    205543/311348/112592/24/2954 2/2/0/0/0 86/77/9/0/0 38335479/224708320/1854086/1459/29863 12114 100/22701/7437/30138/46405
+    6 ja 13 0 1261 15237.6 40790.3 15.327633 56.080795
+    15237565/9275837/6035119/332/1263496 3/1/1/0/0 134/68/66/0/0 40790352/239658667/1559468/1807/28814 17853 100/25655/10987/36642/66615
+    6 ja 13 1 1261 215.6 38231.1 0.270175 38.464665
+    215601/294240/125998/22/2948 3/3/0/0/0 101/90/11/0/0 38231127/223997109/1739585/1354/31811 14328 100/22617/7722/30339/46421
+    7 ja 0 0 1261 19603.7 40759.8 19.743962 60.460080
+    19603704/15390494/4106817/413/799011 2/1/1/0/0 100/56/45/0/0 40759792/239470594/1559979/1779/31900 16611 100/26055/11413/37468/71864
+    7 ja 0 1 1261 199.6 38022.3 0.253801 38.241727
+    199633/288762/109604/26/2945 3/2/1/0/0 101/91/10/0/0 38022348/223383915/1997197/1380/28292 16063 100/22582/7135/29717/46125
+    7 ja 13 0 1261 14672 41150.8 14.794644 55.869037
+    14672031/9089906/5762317/317/1257514 3/3/0/0/0 115/115/0/0/0 41150782/241392136/1638671/1821/29776 14897 100/25790/10482/36272/66509
+    7 ja 13 1 1261 205.7 38629 0.262166 38.853041
+    205680/318318/107353/19/2951 3/3/0/0/0 101/90/11/0/0 38628994/226613990/1838102/1233/28811 19616 100/22889/7484/30373/46903
+    7 ja 5 0 1261 16311.6 40828.9 16.401309 57.187676
+    16311635/12248198/4066454/381/790653 9/4324/403/0/0 95/49/41/0/0 40828950/239993980/1525272/1788/29330 26520 100/25786/11272/37058/67976
+    7 ja 5 1 1261 233.8 38470.8 0.285599 38.722817
+    233818/318322/116189/25/2933 4/3/0/0/0 98/88/11/0/0 38470777/226068473/1841336/1361/28895 14926 100/22836/7585/30421/46742
+    8 summary 13 0 1261 14978.3 39323.6 15.100073 54.347415
+    14978253/9310683/5871411/334/1257835 3/1/1/0/0 125/64/61/0/0 39323620/230378778/1473870/1773/28978 14177 100/24705/11020/35725/65228
+    8 summary 13 1 1261 212.2 36456.7 0.268790 36.689534
+    212162/269588/111321/23/2949 2/2/1/0/0 83/75/9/0/0 36456727/214187207/1621356/1314/26885 13014 100/21622/7599/29221/44951
+    8 summary 5 0 1261 15920.7 39399.8 16.029232 55.365770
+    15920746/12207300/3934754/446/817284 3/1/1/0/0 102/55/47/0/0 39399777/231009711/1598259/1824/27242 15650 100/24880/11302/36182/66515
+    8 summary 5 1 1261 245.4 36720.6 0.297375 36.982722
+    245440/336776/137094/26/2935 4/4/0/0/0 101/90/11/0/0 36720649/215429192/1744416/1261/26487 15079 100/21766/7442/29208/45357
+    8 summary 0 0 1261 19610.7 39836.6 19.702142 59.494704
+    19610694/15071566/4275941/402/805852 3/1/1/0/0 116/66/52/0/0 39836621/231614142/1579799/1943/31559 16251 100/25256/12603/37859/71337
+    8 summary 0 1 1261 236.1 36370.1 0.292465 36.627926
+    236089/340976/116458/24/2950 3/3/0/0/0 101/90/11/0/0 36370150/213851373/1658545/1197/26883 13056 100/21601/7197/28798/44863
+
+Task, turn and option with mean PP ms, PP tok/s, mean TG ms,
+TG tok/s, TTFT and wall seconds, TG process CPU / wall and
+other estimated busy cores. Warm PP is just four new IDs.
+
+    summary 0 0 19146.775 1711.4632 43379.2 47.834 19.266 62.5838 5.5714 2.373
+    summary 0 13 14825.75 2210.276 40946.625 50.6757 14.9247 55.822 5.7728 2.4173
+    summary 0 5 16455.375 1991.3858 43067.5 48.1802 16.5777 59.5672 5.7046 2.2791
+    summary 1 0 261.775 15.2803 43223.35 48.0065 0.3356 43.5047 5.4806 2.8302
+    summary 1 13 281.6 14.2045 39244.075 52.8742 0.3434 39.5456 5.7246 2.3305
+    summary 1 5 283.75 14.0969 37532.725 55.2851 0.338 37.8345 5.84 2.1242
+    ja 0 0 20059.025 1633.6288 44277.525 50.7255 20.1733 64.3966 5.7886 2.1618
+    ja 0 13 15111.175 2168.5276 41903.975 53.5987 15.213 57.064 5.9105 2.0145
+    ja 0 5 16803.5 1950.1294 42772.5 52.5104 16.8965 59.6221 5.9028 2.1031
+    ja 1 0 258.025 15.5024 42355.375 53.0275 0.3281 42.6329 5.7559 2.2506
+    ja 1 13 248.925 16.0691 39390.575 57.0187 0.3036 39.6576 5.9111 2.0287
+    ja 1 5 245.575 16.2883 39944.375 56.2282 0.3019 40.2095 5.9125 2.0498
+
+Task, turn, candidate and control. Paired differences in ms
+(four matched blocks in order / mean) for PP, TTFT, TG and wall.
+
+    summary 0 13 0 -5084.8/-3288.3/-4278.6/-4632.4/-4321.025 -5091.118/-3344.668/-4327.474/-4602.069/-4341.332 547.9/-9457.1/-308.1/-513/-2432.575 -4538.691/-12726.572/-4634.67/-5147.289/-6761.805
+    summary 0 13 5 -922.1/-2575.7/-2078.3/-942.4/-1629.625 -934.469/-2670.393/-2078.09/-929.159/-1653.028 995.6/-8563.8/-839.1/-76.2/-2120.875 73.915/-11122.104/-2914.364/-1018.355/-3745.227
+    summary 0 5 0 -4162.7/-712.6/-2200.3/-3690/-2691.4 -4156.649/-674.275/-2249.384/-3672.91/-2688.305 -447.7/-893.3/531/-436.8/-311.7 -4612.605/-1604.467/-1720.306/-4128.935/-3016.578
+    summary 1 13 0 0.3/106.7/-3.8/-23.9/19.825 0.96/56.104/-1.998/-23.675/7.848 188.9/-15624.8/-567.8/86.6/-3979.275 189.473/-15519.39/-568.029/61.608/-3959.084
+    summary 1 13 5 0.3/33.8/-9.5/-33.2/-2.15 0.87/59.327/-9.988/-28.586/5.406 229.4/7159.6/-279.7/-263.9/1711.35 230.201/7194.049/-286.978/-293.187/1711.021
+    summary 1 5 0 0/72.9/5.7/9.3/21.975 0.09/-3.224/7.991/4.91/2.442 -40.5/-22784.4/-288.1/350.5/-5690.625 -40.729/-22713.439/-281.051/354.796/-5670.106
+    ja 0 13 0 -5244.3/-5363.2/-4252.2/-4931.7/-4947.85 -5274.747/-5361.371/-4255.915/-4949.317/-4960.337 -644.9/-9040.9/-199.4/391/-2373.55 -5887.086/-14404.573/-4447.882/-4591.043/-7332.646
+    ja 0 13 5 -2379.6/-1968/-782.1/-1639.6/-1692.325 -2370.327/-1972.313/-784.664/-1606.664/-1683.492 -248.5/-3232.7/-314.8/321.9/-868.525 -2624.398/-5202.986/-1086.354/-1318.639/-2558.094
+    ja 0 5 0 -2864.7/-3395.2/-3470.1/-3292.1/-3255.525 -2904.42/-3389.058/-3471.25/-3342.653/-3276.845 -396.4/-5808.2/115.4/69.1/-1505.025 -3262.687/-9201.587/-3361.528/-3272.404/-4774.551
+    ja 1 13 0 123.2/-44.4/-121.3/6.1/-9.1 120.172/-105.06/-121.483/8.365/-24.502 209.8/-12908.8/233.1/606.7/-2964.8 332.084/-12955.145/110.573/611.314/-2975.293
+    ja 1 13 5 71.7/-40.3/10.1/-28.1/3.35 69.381/-53.513/14.104/-23.432/1.635 770.8/-3039.8/-104.4/158.2/-553.8 839.761/-3083.176/-94.367/130.224/-551.889
+    ja 1 5 0 51.5/-4.1/-131.4/34.2/-12.45 50.791/-51.546/-135.587/31.798/-26.136 -561/-9869/337.5/448.5/-2411 -507.676/-9871.969/204.94/481.09/-2423.404
+
+Below each task, turn, candidate and control is followed
+by four pairs (number faster, mean delta ms) for PP, TTFT,
+TG and wall. Last five fields are mean differences in TG
+process ms, CPU/wall, voluntary and involuntary switches,
+and concurrent busy estimate in cores for the request.
+
+    summary 0 13 0 4 -4321.03 4 -4341.33 3 -2432.57 4 -6761.81 -2647.6 0.2014 -362.3 17076 0.0443
+    summary 0 13 5 4 -1629.63 4 -1653.03 3 -2120.88 3 -3745.23 -7909.9 0.0682 -152 10940.5 0.1382
+    summary 0 5 0 4 -2691.4 4 -2688.3 3 -311.7 4 -3016.58 5262.3 0.1332 -210.3 6135.5 -0.0939
+    summary 1 13 0 2 19.82 2 7.85 2 -3979.27 2 -3959.08 -5576.8 0.244 -97.8 11560.8 -0.4998
+    summary 1 13 5 2 -2.15 2 5.41 2 1711.35 2 1711.02 4275.1 -0.1154 19.8 20962.5 0.2063
+    summary 1 5 0 0 21.98 1 2.44 3 -5690.63 3 -5670.11 -9851.9 0.3594 -117.5 -9401.8 -0.7061
+    ja 0 13 0 4 -4947.85 4 -4960.34 3 -2373.55 4 -7332.65 -7757.9 0.1219 -172.8 -6081.3 -0.1473
+    ja 0 13 5 4 -1692.33 4 -1683.49 3 -868.52 4 -2558.09 -4793.3 0.0077 10.5 -964 -0.0886
+    ja 0 5 0 4 -3255.52 4 -3276.85 2 -1505.03 4 -4774.55 -2964.6 0.1142 -183.3 -5117.3 -0.0587
+    ja 1 13 0 2 -9.1 2 -24.5 1 -2964.8 1 -2975.29 -9258.3 0.1552 -104 -25965.8 -0.2219
+    ja 1 13 5 2 3.35 2 1.63 2 -553.8 2 -551.89 -3311.8 -0.0014 -66.5 75 -0.0211
+    ja 1 5 0 2 -12.45 2 -26.14 2 -2411 2 -2423.4 -5946.5 0.1566 -37.5 -26040.8 -0.2008
+
+The first PP and client TTFT both improved in all four
+pairs for each change and task. The combination vs 0
+averaged 2210.276 vs 1711.463 tok/s on summary and
+2168.528 vs 1633.629 on Japanese. At 32769 input IDs
+the 2500 target requires less than 13.108 s. Means of
+14.826 and 15.111 s still need about 1.72 and 2.00 s.
+No TG comparison has four wins or four losses. Option
+13 vs 0 met the two-mean TG condition in this repeat,
+but Japanese replay was slower in three of four pairs.
+Option 13 vs 5 missed the summary replay TG mean check
+(+1711.35 ms). The separate warm effect remains open.
+
+Do not discard the contiguous load excursions. In block 3
+the Japanese control TG took 51.735 and 53.134 s with
+process CPU/wall 5.441 and 5.287. The block 4 summary
+control took 53.157 and 61.799 s with 4.642 and 4.195.
+On its replay the other busy estimate reached 5.192 cores.
+The two other options also saw low ratios or more
+involuntary switches in that block. A correlation cannot
+by itself explain whether the remaining delay reflects
+CPU contention, an internal wait or a PP carryover.
+All paired differences above include those observations.
+Keep the PP choices for the next development comparison.
+No TG kernel or default policy change. The checked image
+can be retired after revalidating its seven products.
+The next independent measurement tests upload direction,
+including whether BCS performance has recovered.

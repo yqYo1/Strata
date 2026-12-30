@@ -28,6 +28,7 @@ class Stage:
     option = "STRATA_ROW_PP_E2M1"
     levels = ORDER
     audit = False
+    pp_lengths = (16384, 16381)
 
     def __init__(self, mask):
         check(mask in self.levels, "PP mask")
@@ -234,12 +235,13 @@ def trial(_, ids, overlay, *, mode, task, seen, blocks, stage=Stage):
             ),
             "service status",
         )
-        plans, sweeps = public.prefill(data, profile, 16384)
+        lengths = policy.pp_lengths
+        plans, sweeps = public.prefill(data, profile, lengths[0])
         check(
             len(plans) == len(rows)
-            and plans[0][:4] == (1, 32765, 16384, 2048)
+            and plans[0][:4] == (1, 32765, lengths[0], 2048)
             and plans[1] == (0,) * 7
-            and [n for _, n, _, _ in sweeps] == [16384, 16381],
+            and tuple(n for _, n, _, _ in sweeps) == lengths,
             "unchanged PP",
         )
         policy.evidence(data)
