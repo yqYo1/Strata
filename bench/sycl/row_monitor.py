@@ -426,9 +426,12 @@ def trial(_, ids, overlay, *, task, observed, work, instrument=None, count=COUNT
         if instrument is not None:
             instrument.evidence(data)
         row_long.reconcile(data, row, check, reserve=0)
+        if getattr(instrument, "decode", None) is not None:
+            instrument.decode(data, row)
         return row["prompt_ms"], row["decode_ms"]
 
-    stats = public.drive(work, overlay, 16384, request, review, instrument=instrument)
+    stats = public.drive(work, overlay, 16384, request, review, instrument=instrument,
+                         kv_summary=getattr(instrument, "decode", None) is not None)
     verify()
     return stats
 
