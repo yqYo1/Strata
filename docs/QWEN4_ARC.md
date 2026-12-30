@@ -69095,3 +69095,30 @@ The same control ran first requests at both 24.05 s and
 candidate, or assert a throughput improvement. The result
 warrants a new matched round to distinguish the PP effect
 and a persistent handoff cost from a one-time load transition.
+
+##### Repeat under the same PP and handoff criteria
+
+Do not revise the failed comparison at 8cd35ce821. A drop of
+over 40 seconds in cold TG between the two Japanese workers
+of pair 2 and the same-direction difference in other busy
+time across all four second turns motivate a new independent
+comparison. No workload, client, worker, kernel or instrumentation
+changes. Run dense_time.py with no switches first, then the
+independent --monitor control. Use the exact task orders and
+all limits, checks and gates specified above. Keep every
+sample. The second comparison needs its own 3/4 and mean
+improvements in both PP and TTFT on each task. Compare repeated
+and cold TG, plus repeated PP, and preserve the slower path's
+isolation issue if it recurs. Do not average away a failure
+between series. Report estimated busy CPU time outside Strata
+per second of each client request as a confounder, never a
+correction to measured time. In the separate monitor attempt
+retain the same strict 256-sample requirement and overhead gate.
+A clock rejection must remain a failed observation.
+
+Repository transition during 8cd35ce821. The remote reported
+a pull-request rule exception after accepting the result-only
+push 0ffa5f715b. Preserve that evidence. For subsequent work
+submit the unmeasured changes for review first. Pin the actual
+merged feature/sycl SHA before any build or run. Keep existing
+measured ancestors on the protected primary. No change to rules.
