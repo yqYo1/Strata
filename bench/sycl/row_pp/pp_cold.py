@@ -171,7 +171,7 @@ def account(profile, frame, lengths, *, planes=7):
     return layout
 
 
-def cold(session, wire, profile, audit, lengths, *, planes=7):
+def cold(session, wire, profile, audit, lengths, *, planes=7, witness=None):
     lines, _ = session.read(b"ROWEND", wire)
     frame = session.frame()
     layout = account(profile, frame, lengths, planes=planes)
@@ -182,10 +182,13 @@ def cold(session, wire, profile, audit, lengths, *, planes=7):
         and int(done[1]) == len(ids) == 128
         and int(done[2]) == int(done[14]) == 32769
         and int(done[8]) == 0
-        and done[5:8] == [b"length", b"78", b"151"],
+        and done[5] == b"length",
         "generation",
     )
-    check(hashlib.sha256(b",".join(ids)).hexdigest() == BASE_IDS, "target IDs")
+    counts = tuple(map(int, done[6:8]))
+    target = hashlib.sha256(b",".join(ids)).hexdigest()
+    check(target == BASE_IDS, ("target IDs", target, counts))
+    check(counts == (78, 151), ("draft counts", counts, target))
 
     check(
         not re.search(
@@ -251,4 +254,6 @@ def cold(session, wire, profile, audit, lengths, *, planes=7):
             "unexpected observer",
         )
     print("cold", layout, clocks, flush=True)
+    if witness is not None:
+        witness.append(((target, *counts, tuple(map(int, ids))), clocks, layout))
     return state, frame, clocks[0][0] + clocks[1][0]

@@ -68267,3 +68267,378 @@ No TG kernel or default policy change. The checked image
 can be retired after revalidating its seven products.
 The next independent measurement tests upload direction,
 including whether BCS performance has recovered.
+
+##### Test CPU writes to a private PP upload allocation
+
+The fitted worker's seven products were checked against
+their source and recipe under the lock. No active users
+remained. Retired 179467939 bytes after preserving the
+results. The earlier measurements on this machine showed ~1.2 GB/s
+for a BCS read from pinned memory against 5.6 GB/s for
+returning data. Reusing source spans did not recover bandwidth.
+The fitted window near 32K requests 18.55 GB plus a 2.88 GB
+refill. At 2500 tok/s that alone needs roughly 1.64 GB/s
+for 32769 inputs. Higher transfer rate is necessary here
+but cannot establish a model win unless compute and refill
+are accounted for. The reference PP has recovered some throughput since then.
+Measure the current BCS control afresh and compare CPU writes
+to VRAM, without changing settings or mapping device nodes.
+
+Main wrote map_upload.cpp and map_upload.py from the existing
+native_copy_list interface and the owned row_int transfer
+checks, using the [Level Zero memory API](https://oneapi-src.github.io/level-zero-spec/level-zero/1.18.31/core/PROG.html)
+and [Linux DMA-BUF synchronization rules](https://docs.kernel.org/driver-api/dma-buf.html).
+The installed ze_api.h defines ownership of the returned fd.
+No operating system implementation source used as a template.
+Restrict mappings to a dedicated export created by this
+process. Check DMA-BUF support, use a write-only mapping,
+bracket all CPU copies with DMA_BUF_IOCTL_SYNC and fence NT
+stores. Leave the fd to the driver. Never overlap writes with
+GPU access to this allocation. Confirm the first subsequent
+compute reader sees every word, then verify D2H readback and
+two untouched 64 KiB guard regions. Change inputs on each pass.
+Use the direct BCS control on standard USM (0), the same BCS
+on the exported target (1), memcpy into its CPU mapping (2)
+and AVX2 streaming stores (3). Count CPU synchronization and
+fence within wall time. Report process CPU and both switch
+counts and the process VRAM indication where available.
+This counter alone cannot prove physical placement of any
+one allocation. A CPU copy occupies a worker during the write.
+
+Run the guarded map_upload.py from the exact published
+revision with isolated /usr/bin/python3 -IB, shared lock
+and 1500 s outside. Use the recorded G21 toolchain and
+row_int environment, 300 s for compilation, 180 s per phase.
+Require the 64 KiB traced and 448 MiB validated checks before
+two new processes with tracing and validation off. Each starts
+with 0123 warmup. Clean forward order 0123123023013012,
+second the exact reverse. Require clean payload intervals
+of at least 5 ms and worst of 64 empty timer pairs below
+one percent of the shortest sample. Compare requested GB/s from
+median elapsed per method and retain the individual
+samples. Stop on error, identity mismatch or driver fault.
+Either CPU method must beat both BCS medians and 1.65 GB/s
+in both processes for a subsequent PP overlap probe.
+Stop on unavailable export or failed mapping. No model
+inference or default changes. Retire the fixture when the
+decision closes unless a follow-up still depends on it.
+
+##### The export path failed in its first timing process
+
+`85cec8285f3bfab13b3ec1d8ce21ff632102e299`, 164912 B,
+`9e78e8816798c90501c645342bfeabe588ed3168859f51b52ec75bbad21cbdad`.
+Export mask 3. The 64 KiB traced and 448 MiB validated processes
+each completed one 0123 sequence with first-reader and full
+guarded readback checks. Maximum empty clock pair cost 21 ns
+each. Individual diagnostic samples below give phase, arm,
+nonce, bytes, elapsed us, process user and system us, voluntary
+and involuntary switches, and client resident VRAM bytes.
+
+    0 0 1 65536 87.164 33 49 1 1 37789696
+    0 1 2 65536 31.279 13 20 0 0 37789696
+    0 2 3 65536 29.305 31 0 0 0 37789696
+    0 3 4 65536 12.945 14 0 0 0 37789696
+    1 0 1 469762048 90036 71838 17917 0 4 960618496
+    1 1 2 469762048 90045.6 74641 15248 0 6 960618496
+    1 2 3 469762048 158348 108222 50095 0 3 960618496
+    1 3 4 469762048 97902.9 97795 0 0 5 960618496
+
+Phase 2 launched 08:16:27 UTC on December 30. Child 2873131
+stopped making observable progress. At elapsed 92 to 173 s
+the process consumed roughly a core. Its output counter was
+flat at 314 bytes from the first /proc/io sample. BCS cycles
+stayed at 17606691 while CCS cycles advanced from 1866715294
+to 3286700796. These counters identify queued work, not the
+failed instruction. No phase 2 receipt or arm identification
+survived the 180 s timeout. The kernel logged one xe GT0 CCS
+engine reset at 08:19:27.637530 UTC, coincident with timeout.
+The controller rejected the driver event, exited 1, and never
+launched phase 3. Parent 2871994, child and lock are gone.
+xpu-smi ps showed no remaining processes. No manual reset,
+rebind or changes to device settings. Neither mapping method
+is eligible for model use. The validation times do not count
+as speed evidence.
+
+Reviewed the failed probe before retirement. Payload and
+guards fit both allocations. Host stores are full-line aligned
+in the streaming case. The context outlives the export, which
+is unmapped before release on normal retirement. Each operation
+has an explicit wait before switching producers. The in-order
+compute queue reads the payload before its check result and
+before independent BCS readback. No barrier, collective, graph
+or scratch reuse. The exported alias, repeated transitions
+between CPU and GPU, and a potential fan-in of failing lanes
+to one atomic remain unresolved. A reset during process
+termination cannot by itself distinguish these. Exclude the
+whole probe, including its atomic reader, from further runs.
+Check plain USM on its own before touching the model again.
+The Git source, timings, counters and fault above suffice for
+that decision. No binary consumer remains.
+
+##### Recheck the unshared transfer directions
+
+The failed export executable was retired under the lock
+after matching 59 inputs to the original Git revision,
+checking dependencies and hash and finding no consumers.
+Keep its source in Git. Compare today's six rates to the
+same ordinary USM case in `9bb73e6560351d13410ccf2a88dc95e8ab1cc217`.
+Main restored that direction fixture as h2d_control.cpp
+with a timer-pair check. Use the matching validator in the
+previous isolated component harness. G21 builds and its
+immutable runtime settings are unchanged. No exports,
+DMA-BUF access, competing atomic stores, graph or barrier.
+All allocations remain live through ordered completion.
+The copy kernel owns four consecutive words per item,
+the sizes are multiples of 1024 words, payload starts
+at word 16 and the allocation has 16 words after it.
+Validate both guards and the complete payload out of band.
+The in-order compute queue and explicit BCS drains never
+race on these buffers.
+
+From the committed revision use h2d_control.py under
+isolated /usr/bin/python3 -IB and the shared lock, 1200 s
+outside, 300 s build and 120 s per process. Stop on any
+failure or new driver event. Require a 60 KiB traced
+parameter-validated device test and a 450 MiB validated
+test before the two clean processes. Each runs warmup
+012345, then 012345234501450123 and its exact reverse in
+the respective processes. Require 1 ms per clean interval
+and worst empty clock pair below one percent across 64.
+Compare payload GB/s from median elapsed per direction.
+Classify BCS as near its previous high rate only when
+both medians exceed 5.832 GB/s. Report intermediate rates,
+including incomplete recovery. This is a check of the
+current transfer budget and normal device operation,
+not an adoption test for new inference code. Reclaim
+both standalone fixtures after the check.
+
+##### Normal USM completed, BCS medians around 5 GB/s
+
+`9d46e058531870e2c6422f82307cb6edc3ee9b0c`, 142408 B,
+`7b5bc8fda917f8dfa7fdf484b7fd4ba19ffccf238819e8016374a946fa9e94fd`. The small traced and full
+validation processes passed 6/6 each, the clean processes
+24/24 each. Empty timer maxima 21/21/21/30 ns. No new
+kernel error or reset. Process 2/3, arm, sequential triples
+of submit us / elapsed ms / process user us / system us /
+voluntary / involuntary switches and requested GB/s from
+the median. Omit the 012345 warmups. 471859200 bytes each.
+
+    2 0 33.813/94.0862/83083/10971/0/4 32.471/89.6726/71595/17949/0/5 37.932/93.9163/76840/16981/0/3 5.0243
+    2 1 27.371/92.9599/71073/21004/0/19 19.416/94.411/75363/19039/0/2 25.468/93.0273/78988/13998/0/9 5.0723
+    2 2 51.597/151.536/125032/25002/0/24 42.42/151.591/129612/21964/0/2 28.153/147.078/120054/25778/0/24 3.1138
+    2 3 75.412/83.8086/66525/16242/0/12 66.225/83.6348/78676/4959/0/1 80.001/83.8033/71691/10189/0/16 5.6306
+    2 4 18.886/2.96181/1967/994/0/1 20.388/2.9897/1992/996/0/1 50.294/3.13128/3130/0/0/1 157.8283
+    2 5 201838/201.838/201718/123/0/0 244981/244.981/244949/9/0/5 203075/203.075/202209/144/0/16 2.3236
+    3 0 21.05/89.7007/71744/17956/0/1 40.867/145.228/131199/14027/0/1 74.43/182.858/168676/13965/0/7 3.2491
+    3 1 32.481/90.1565/49274/19203/0/50 45.195/181.919/165862/15983/0/6 25.138/94.4206/76478/17942/0/1 4.9974
+    3 2 34.095/147.677/122615/25055/0/2 47.75/146.369/125357/20924/0/13 29.255/143.23/120192/23020/0/3 3.2238
+    3 3 83.758/84.0153/80040/3955/0/2 91.703/83.6374/77425/5933/0/10 69.671/83.648/76616/6959/0/5 5.6410
+    3 4 42.75/3.13737/3136/0/0/1 27.952/2.92426/2904/19/0/1 26.63/2.91003/2909/0/0/1 161.3602
+    3 5 203577/203.577/203293/55/0/1 203100/203.1/202673/98/0/8 202787/202.787/202783/0/0/1 2.3233
+
+The explicit BCS (1) is much faster than its earlier
+1.18/1.17 GB/s. Both medians fall short of 5.832.
+One BCS sample fell to 2.59 GB/s. SYCL H2D (0) also
+varied in the second process. D2H (3) remained near 5.64.
+Neither the copy kernel (2) nor a CPU copy between these
+host USM buffers (5) matched both BCS medians. The latter
+does not measure CPU expert weight reads from the arena.
+VRAM copies (4) and D2H cannot stand in for host reads.
+There is no controlled cause for the change since the
+earlier observation. At 5 GB/s, 18.55 GB of fitted PP
+expert uploads occupy about 3.71 s before overlap plus
+about 0.58 s for 2.88 GB refill. This estimate cannot
+explain the full 14.8–15.1 s PP by transfer time alone.
+Keep the current BCS strategy. Continue the PP compute
+comparison on the unshared worker, checking actual
+placement and refill. No runtime code changes.
+
+Checked the final component, 59 original source inputs,
+recipe and dependencies against Git under the lock and
+verified process closure and no consumers. Retired 142408 B
+and the four standalone source files from active use. Keep
+the two original commits and their results as the references
+for any material change in host upload behaviour.
+
+##### Isolate cache precision under the 1M allocation
+
+G25 paired QK changed the PP kernel on NVFP4. Earlier
+65K INT8 results also changed context, windowing and resident
+capacity. Compare the three legal arms here on one executable.
+Main authored the controller using this fork's cold control
+and public serial capacity worker. The paired algorithm
+requires NVFP4. Compare plain vs paired on NVFP4 for its
+contribution, then byte vs plain with the same mask 4 weighted
+selection for the KV choice. Mask 4 counts zero trial attention
+rows. Require the matching ESIMD announcement as evidence of
+entry to the ordinary dispatch. It is not a per-tile count.
+
+Use kv_control.py at its commit under the owned lock with
+the sealed capacity worker, original row experts, 1M,
+cache 2, DFlash2 0.4, automatic exchanges, 2018 slots,
+two W16K windows and 20480 resident KV cells. Allow 12600 s
+inside and 12800 s outside. The pinned slab grows 5.625 to
+10.3125 GiB. Per-layer GPU streaming workspace should grow
+by exactly 480 MiB. Count the resulting extra PP uploads and
+refill in the comparison. Do not count NVFP4's slot budget as
+an INT8 traffic measurement or equate logical KV demand to
+bus bytes.
+
+In independent processes audit the 32769-ID summary prefix
+with 128 generated tokens. Order paired, plain, byte, byte.
+Enforce the old NVFP4 IDs, counts and state and match the
+two audit witnesses for each KV format including routes,
+window schedule and swaps. INT8 may legitimately differ from
+NVFP4, so record its own output hash and draft counts. Stop
+on any source, resource, worker, cache, repeatability or
+coverage failure. A shorter answer ends the comparison without
+establishing an implementation error.
+
+Only then time paired, plain, byte, byte, plain, paired with
+the same independent-process controls and auditor kernels off.
+Require output and counts per format, balanced process CPU
+clocks and admission. Advance a PP comparison only on lower
+PP plus refill in both pairs and on average. A byte win against
+plain alone cannot displace faster paired NVFP4. Report short
+TG separately. This 128-token check cannot qualify quality,
+TG, 1M physical use or an automatic policy. A new cache format
+needs whole-model quality and cache-restore comparisons as
+well as the actual three workloads.
+Check the explicit audit marker on both paths. A request's
+stdout ROWEND may precede the KV report on stderr. Keep
+the anonymous descriptor through QUIT and validate coverage
+once over both portions. The final report measures requested
+KV bytes since reset including the four-token verification
+tail and TG. It excludes PP staging, writeback and transport
+overhead. Print pp, refill, gap, tg, loan and sent counts.
+A high-acceptance arm must still match its computed exchange
+policy. An INT8 change in the first differing token index
+is a diagnostic, not a whole-model quality finding. Use the
+same module bindings and checks in the previous cold PP proof.
+
+##### KV storage and QK comparison stopped at the last NVFP4 control
+
+98ea4aec6ce53a639fd4f29aacfcd62721290ddd on the sealed capacity worker
+(1b9bb2cd251d41731369be09141e23f9b8622101439170d15916f29030a998bb)
+exited 1. Kernel journal from 08:23 UTC through shutdown had
+no new Xe reset or fault. No live worker remained. Removed
+the temporary review input for #151 after checking its hash,
+the pushed controller and the end of its consumer.
+
+Independent cold processes, caches enabled. All admitted
+2018/2018 slots. Rows 0..3 are audits with full readback
+and rows 4..9 the proposed speed order. Times in us as
+wall/process CPU. Refill in ROWPROCESS is the final wait,
+most of the refill is already in PP.
+
+    i condition freeMiB pp refill gap tg
+    0 paired 1261 149603743/67446003 5/5 104/104 3423783/19766943
+    1 plain 1261 53094492/40562918 4/4 83/83 3265500/19113516
+    2 byte 1158 34142975/33957488 4/5 82/83 3185241/18657775
+    3 byte 1160 33906901/33806646 5/5 89/89 3258215/19113040
+    4 paired 1227 19526708/19510496 3/3 100/99 3437468/19972585
+    5 plain 1227 20147851/20181257 2/2 97/98 3611357/20838028
+    6 byte 1159 32660756/32776573 3/3 128/129 6027603/30775076
+    7 byte 1159 32404889/32406025 3/2 133/109 6344981/31021776
+    8 plain 1261 33441456/33350825 7/6 129/5143 6620512/32886175
+    9 paired 1261 34323140/34060347 3/2 98/99 6260443/30815653
+
+Audit NVFP4 modes 5 and 4 matched each other and the expected
+128-ID signature, state, GDN layers, 78/151, routes and
+192 swaps including 180 cross-layer. The two INT8 audits
+matched one another, 73/128, 208 planned, 196 cross-layer.
+The first INT8 token difference vs NVFP4 was zero-based
+index 5. SHA256 for INT8 output IDs, final GDN layer tags
+and the route record respectively
+
+    2add09ecba51b64df45a5083519e28a8ad94463e2d4035c4f995245f74d0d832
+    4c0325dfc3664495255aebd7b399f3774a81cccc1c07dc2a4c0978431ad85300
+    ef1bd1d10b3fa8b148933f456a9bd0d85759e341b6e9a126cb4c1b20d9a6dfd5
+
+NVFP4 and INT8 respectively reserved 5.63 and 10.31 GiB of
+pinned RAM. Loan 1124/1388, two PP windows requested
+36054564864/36680429568 expert bytes. The streaming counter
+reported 96.70% hits for 1052660 KV block references and
+76.4 MiB requested on NVFP4, vs 96.46% for 960220 and
+136.9 MiB on INT8. Those counts include the four verification
+rows. The two formats have different TG trajectories.
+
+Row 9 produced 128 tokens with 79/142 accepted and 49
+windows. The combined expectation failed on counts alone.
+The controller did not emit the output hash before this
+check, so a changed target sequence is unknown. The
+non-audit intervals already show plain NVFP4 slowing from
+20.15 to 33.44 s, with TG process occupancy dropping from
+5.77 to 4.97 cores. Neither an external CPU delay nor an
+engine fault is established. Byte lost then won against
+plain for PP plus final refill. The paired comparison
+is incomplete. No speed or accuracy promotion. Keep the
+same worker to isolate the first visible change in the
+two-window control. No model format or runtime policy change.
+
+##### Localize the paired-control change before any speed interpretation
+
+Use the same serial capacity binary, source and command as
+98ea4aec6c with the new --trace-control diagnostic. Four
+independent paired NVFP4 processes from cold, 32769 to 128,
+same 16K windows and auto policy. Stop at first mismatch
+or failed guard. Deadline and launcher as for kv_control.py
+above. No throughput gate. No storage change. Keep copy,
+full-state, SYCL tools and slot audits off. Add only macro
+PP exit GDN tags, the existing route and policy trace, and
+worker decode window records. Check each trace against the
+archived successful audit in the same format plus the first
+diagnostic process. Write the target digest before checking
+draft counts. Compare all 30 PP low-16 GDN tags, the suffix
+4-row route and each TG window, swaps, placements and IDs.
+A tag difference at exit establishes PP involvement, while
+matching tags cannot eliminate QSA, MoE or a collision.
+No counter records arithmetic accuracy. Collect host busy
+and total ticks and aggregate pressure for each request to
+contextualize the process clocks. These include trace work.
+Failure or non-reproduction leaves this intermittent issue
+open. A successful check cannot rescue the KV screen.
+
+##### Four independent paired traces matched under sustained slow service
+
+64cfab2c9d54a77104b5ce3556af0fe3ccaf1815 exited 0. No fresh Xe
+kernel event. Free 1261 MiB and 2018 occupied slots in all
+four. First-use NVFP4 summary at 1M, 32769 new input tokens
+and output e44d41050f99 (128 tokens), 78/151. Each matched
+the five audited trace signatures from 98ea4aec6c, including
+the four-row PP suffix and all 50 TG windows. Macro PP exit
+GDN tags in layer order
+
+    2759 75a2 ddbb 5a83 456a 3ade 8c29 dcdf b91b 3985 1a0b eec7 c331 11f8 c0ae 72d3 c321 69c8 ae48 8ecd 68f7 7a2d 5fe9 0389 c2ba 4b00 2673 66e4 9ccc e73c
+
+    process PP refill gap TG totalTicks busyTicks CPU_some IO_some RAM_some
+    0 35004171/35347051 10/10 125/125 6539269/32211872 48863 28864 7291515 665561 27297
+    1 34912019/34905128 5/5 85/86 6266699/32977462 48494 26668 6705078 703314 17262
+    2 35045968/34900544 6/6 143/144 6756445/33879477 49177 28591 7081377 650547 15530
+    3 33663503/33642269 9/7 144/145 6527764/33706607 47200 25524 6969463 1248231 35803
+
+Time pairs are wall/process CPU in us. Ticks cover the host
+at 100 Hz, excluding idle and I/O wait from busy. Last three
+fields are /proc/pressure system-wide some totals in us over
+the request. TG process occupancy ranged from 4.93 to 5.26
+cores. The extra time persisted with no change in the
+observed decisions. Slow service alone is insufficient to
+reproduce row 9. These diagnostics did not observe its
+failure again. This neither proves bitwise stability nor
+identifies its cause. Route tracing and a PP hash can change
+timing. No KV speed or quality claim.
+
+For the next discrepancy retain the digest and counts
+independently, compare macro PP tags then the first changed
+route, and use PP group replay if the upstream boundary
+differs. Continue PP development on the faster previously
+measured fitted path. Keep transfer/kernel pressure distinct
+from any changes in numerical decisions.
+
+The separate KV and repeat drivers have no remaining
+consumer. After checking both archived revisions, active
+users and the absence of new artifacts, retire them from
+the active bench. Keep the separate token and acceptance
+diagnostics, and the per-phase receipt needed by the next
+dense PP comparison. Capacity and the dual link objects
+remain the reference and the imminent relink inputs.
