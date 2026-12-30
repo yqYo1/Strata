@@ -68754,3 +68754,11 @@ route, and use PP group replay if the upstream boundary
 differs. Continue PP development on the faster previously
 measured fitted path. Keep transfer/kernel pressure distinct
 from any changes in numerical decisions.
+
+The separate KV and repeat drivers have no remaining
+consumer. After checking both archived revisions, active
+users and the absence of new artifacts, retire them from
+the active bench. Keep the separate token and acceptance
+diagnostics, and the per-phase receipt needed by the next
+dense PP comparison. Capacity and the dual link objects
+remain the reference and the imminent relink inputs.
