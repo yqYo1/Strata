@@ -66955,3 +66955,182 @@ unobserved time <= 1.05 and observed/unobserved mean in
 [0.95,1.05] for representative attribution. Otherwise keep
 only diagnostic observations. Do not rank kernels with them.
 Retire the shifted worker after these checks and evidence review.
+
+##### Results for individual PP alignment changes
+
+22d268b4922e875de83568aa31d36bc11abbd4d9, 24 independent workers
+and 48 timed responses after the two excluded audit responses.
+All completed and matched the cache and output checks, with
+1261 MiB free at each admission. Same build bf5b23bb3d71e96811262d54a8187c93a4738d53
+and launch as specified above. Cache 2, summary and Japanese,
+32769 prompt tokens including 32765 reused on the second call.
+Print the first 16 digest digits. Each process reopens the
+unchanged model. There is no new coding qualification.
+
+    task generated accepted offered thought answer
+    summary0 2075 1170 1917 f615515d62155dce 52a9dcff5fae98d1
+    summary1 2075 1170 1917 f615515d62155dce 52a9dcff5fae98d1
+    ja0 2246 1224 2002 faef15ed79d364a0 c3843f634e4f6366
+    ja1 2246 1224 2002 faef15ed79d364a0 c3843f634e4f6366
+
+Blocks 1 and 4 are summary, blocks 2 and 3 Japanese. Include each
+process in launch order. Initial free memory in MiB. Factor wall in
+seconds includes verification, loading and worker shutdown. Native
+PP and TG, client TTFT to first content or thought, client wall and
+process CPU user plus system are ms. Prompt includes refill. Engine
+and other estimated busy ticks at 100 Hz cover the whole request.
+First request then cached request on each row.
+
+    id block mode free factor_s pp tg TTFT wall CPUpp CPUtg engine other pp2 tg2 TTFT2 wall2 CPUpp2 CPUtg2 engine2 other2
+    1 1 0 1261 304.362 38626 61631.8 38765.483 100303.487 38513.299 336401.483 37495 35161 588.3 56999 673.189 57612.345 979.111 318742.901 31975 15649
+    2 1 1 1261 323.391 37588.3 61874.4 37722.321 99509.466 37741.801 343385.34 38116 28667 649.8 57332.2 735.705 58004.688 1038.396 321113.811 32217 15296
+    3 1 2 1261 324.403 37791.7 65062.9 37927.707 102903.424 37992.238 346234.477 38426 30081 514.6 58079.5 586.073 58612.642 924.795 321061.248 32205 16693
+    4 1 3 1261 300.222 37845.6 61350.7 37994.401 99242.602 38011.862 344062.372 38211 27245 561.7 57116.2 639.88 57696.955 984.893 319760.344 32078 15305
+    5 1 4 1261 388.492 36672 72764.9 36802.863 109485.618 36449.653 352914.552 38940 35661 598.3 63260.8 673.044 63878.645 1142.589 318868.13 32004 20832
+    6 1 5 1261 295.047 33785 66187.6 33931.283 100021.381 33623.359 330748.027 36440 33884 670.3 57353.2 744.781 58042.267 1062.257 318771.176 31989 16047
+    7 2 4 1261 321.247 33214.8 74814.2 33390.253 108077.178 33008.511 359897.5 39295 37458 625.8 64620 699.302 65265.349 974.109 331204.057 33220 20705
+    8 2 5 1261 329.435 37156.5 63755.3 37310.026 100962.468 37173.645 355806.274 39302 28678 658 59485.1 732.166 60163.67 1065.125 331337.632 33245 16733
+    9 2 2 1261 318.908 37713.3 65176.7 37867.149 102939.774 37826.164 359740.178 39762 28772 653.3 59909.8 727.832 60583.273 1054.028 335300.29 33640 15625
+    10 2 3 1261 327.074 38151 65555.5 38298.601 103755.983 38274.164 363576.809 40189 28619 630.9 59690.7 703.14 60338.728 1028.418 334352.092 33543 15976
+    11 2 0 1261 350.147 40103.5 65261.6 40238.608 105412.316 40233.537 361300.532 40156 28586 656.3 59584.6 733.323 60259.363 1001.642 332959.849 33399 15724
+    12 2 1 1261 319.276 38374 64819.2 38507.989 103242.743 38444.659 361783.41 40026 27551 655.3 59796.3 737.132 60470.745 1067.57 334286.445 33537 16067
+    13 3 1 1261 308.133 38701.9 64487.8 38844.649 103239.209 38584.182 357987.662 39661 28232 651 60338.3 725.616 61010.116 1102.638 336539.008 33767 15602
+    14 3 0 1261 309.775 39856 64244.5 39994.964 104146.865 39893.603 359770.508 39968 27837 656.7 60180.3 728.125 60856.266 1042.175 335336.629 33640 16029
+    15 3 3 1261 311.547 37079.2 65079.1 37214.032 102206.41 37193.16 359763.353 39698 30480 643.5 61531.5 722.98 62194.473 1050.42 334681.721 33575 18499
+    16 3 2 1261 311.522 38258.8 62723.7 38461.722 101082.143 38320.11 349554.883 38793 28011 658.3 59768.6 734.619 60445.989 1046.582 335548.921 33662 15646
+    17 3 5 1261 317.357 37624.8 64392.9 37781.422 102067.385 37694.069 359710.381 39745 28796 664.5 59940.1 736.773 60624.281 1065.829 335452.255 33654 16280
+    18 3 4 1261 325.056 37566.5 64303.7 37708.734 101917.909 37573.989 359834.824 39745 27710 646.4 60105.1 722.651 60770.793 1032.145 335655.367 33671 15636
+    19 4 5 1261 330.929 37374.1 62003 37510.766 99426.091 37365.098 345611.386 38301 27421 662.9 56827 747.599 57510.011 1073.693 318148.009 31923 16005
+    20 4 4 1261 305.653 37646.6 62082.6 37795.152 99778.188 37812.258 345793.915 38366 27508 620.7 57426.1 695.923 58065.337 1000.15 320805.661 32183 15231
+    21 4 3 1261 311.24 38326.1 61658.8 38452.141 100028.556 38420.382 345414.462 38387 27613 650.4 56956.3 732.268 57628.875 1097.9 319449.666 32058 15325
+    22 4 2 1261 307.146 38429.4 61600.3 38566.539 100076.707 38480.919 345363.956 38387 27293 659.4 57136.5 734.668 57815.607 1040.185 320140.842 32120 15174
+    23 4 1 1261 317.058 38030.5 61232.5 38171.818 99312.326 38166.754 343234.487 38144 27122 642.5 57086.8 715.318 57747.145 1010.627 320328.553 32138 15373
+    24 4 0 1261 308.5 40296 61845.6 40440.426 102189.089 40368.142 345626.312 38601 27738 680.5 57179.4 752.093 57878.79 1090.711 319491.106 32061 15258
+
+Pooled rates by token count, sample ranges, mean client first output
+in seconds, mean TG process CPU divided by TG wall, and mean four-token
+read time in ms.
+
+    task mode PP min max TTFT TG min max cores pp2_ms TTFT2 TG2 min max cores2
+    summary 0 830.415 813.207 848.366 39.603 33.609 33.551 33.668 5.523 634.4 0.713 36.347 36.289 36.404 5.59
+    summary 1 866.689 861.651 871.787 37.947 33.711 33.536 33.887 5.578 646.15 0.726 36.27 36.193 36.348 5.606
+    summary 2 859.841 852.707 867.095 38.247 32.764 31.892 33.685 5.464 587 0.66 36.019 35.727 36.317 5.566
+    summary 3 860.398 855.005 865.86 38.223 33.737 33.653 33.822 5.605 606.05 0.686 36.38 36.329 36.431 5.604
+    summary 4 881.852 870.437 893.57 37.299 30.776 28.516 33.423 5.21 609.5 0.684 34.386 32.801 36.133 5.313
+    summary 5 921.007 876.784 969.927 35.721 32.374 31.35 33.466 5.286 666.6 0.746 36.346 36.179 36.514 5.578
+    ja 0 819.64 817.111 822.185 40.117 34.686 34.415 34.96 5.568 656.5 0.731 37.507 37.321 37.694 5.58
+    ja 1 850.305 846.703 853.938 38.676 34.739 34.65 34.828 5.566 653.15 0.731 37.391 37.223 37.561 5.584
+    ja 2 862.659 856.509 868.898 38.164 35.121 34.46 35.808 5.546 655.8 0.731 37.534 37.49 37.578 5.605
+    ja 3 871.166 858.929 883.757 37.756 34.386 34.261 34.512 5.537 637.2 0.713 37.056 36.502 37.627 5.52
+    ja 4 925.923 872.293 986.578 35.549 32.289 30.021 34.928 5.203 636.1 0.711 36.015 34.757 37.368 5.355
+    ja 5 876.396 870.942 881.918 37.546 35.053 34.88 35.228 5.583 661.25 0.734 37.614 37.471 37.757 5.583
+
+Paired wins in four process comparisons, then mean milliseconds
+for candidate minus reference. The columns in each pair are
+summary and Japanese, respectively.
+
+    mode ref pp_wins tg_wins tg2_wins pp_s pp_j ttft_s ttft_j pp2_s pp2_j tg_s tg_j tg2_s tg2_j wall_s wall_j wall2_s wall2_j
+    1 0 4 2 1 -1651.6 -1441.8 -1655.88 -1440.47 11.75 -3.35 -185.25 -99.55 120.3 184.85 -1835.39 -1538.61 130.35 182.62
+    2 1 2 1 1 301.15 -551.9 300.05 -511.88 -59.15 2.65 1778.15 -703.3 398.5 -228.1 2079.17 -1230.02 338.21 -225.8
+    3 2 2 1 3 -24.7 -370.95 -23.85 -408.12 19.05 -18.6 -1826.85 1367.1 -571.75 771.9 -1854.49 970.24 -551.21 751.97
+    4 2 4 0 0 -951.25 -2595.4 -948.12 -2614.94 22.5 -19.7 4092.15 5608.75 2735.45 2523.35 3141.84 2986.59 2757.87 2503.44
+    5 3 3 2 3 -2506.3 -224.45 -2502.25 -210.59 60.55 24.05 2590.55 -1243.2 53.85 -898.5 88.16 -1466.27 113.22 -872.63
+    5 4 2 3 4 -1579.75 2000 -1577.98 1996.23 57.1 25.15 -3328.45 -5484.85 -3253.35 -2649.95 -4908.17 -3482.62 -3195.85 -2624.1
+    5 2 4 1 3 -2531 -595.4 -2526.1 -618.71 79.6 5.45 763.7 123.9 -517.9 -126.6 -1766.33 -496.03 -437.99 -120.66
+    5 1 4 2 3 -2229.85 -1147.3 -2226.05 -1130.59 20.45 8.1 2541.85 -579.4 -119.4 -354.7 312.84 -1726.05 -99.78 -346.46
+    5 0 4 1 3 -3881.45 -2589.1 -3881.93 -2571.06 32.2 4.75 2356.6 -678.95 0.9 -169.85 -1522.55 -3264.66 30.57 -163.84
+    2 0 4 3 2 -1350.45 -1993.7 -1355.83 -1952.35 -47.4 -0.7 1592.9 -802.85 518.8 -43.25 243.78 -2768.63 468.56 -43.18
+    3 1 2 1 3 276.45 -922.85 276.2 -920 -40.1 -15.95 -48.7 663.8 -173.25 543.8 224.68 -259.78 -213 526.17
+    3 0 4 2 1 -1375.15 -2364.65 -1379.68 -2360.47 -28.35 -19.3 -233.95 564.25 -52.95 728.65 -1610.71 -1798.39 -82.65 708.79
+    4 1 4 1 1 -650.1 -3147.3 -648.06 -3126.82 -36.65 -17.05 5870.3 4905.45 3133.95 2295.25 5221.01 1756.57 3096.07 2277.64
+    4 0 4 0 1 -2301.7 -4589.1 -2303.95 -4567.29 -24.9 -20.4 5685.05 4805.9 3254.25 2480.1 3385.62 217.95 3226.42 2460.26
+
+The cold PP plus TTFT test passed for 1 vs 0. Transposition
+alone failed against 1, and the vector predicate alone failed
+against 2. Shifted loads alone won all four cold comparisons
+against 2 but lost every cold and warm TG comparison. Both
+changes together passed the cold screen against 2, 3, 1 and 0,
+but lost against 4 in Japanese. Against packed, combined saved
+3.881 and 2.589 s of PP and 3.882 and 2.571 s to first output.
+Mean summary TG was 2.357 s longer, and cached PP 32.2 and
+4.75 ms longer. Keep the PP shifts as separate candidates.
+No selection for TG and no promotion. A fixed-handoff replay
+and comparable operating conditions are needed to attribute
+a TG effect. These are slower than the earlier cold references,
+well below 2500/150. Do not splice the fast samples from
+different tasks together.
+
+PP consumed 0.994 to 1.005 cores, including 7.61 to 8.78 s
+of system time with 463578 to 496922 involuntary process
+context switches per cold request. TG used 4.81 to 5.61 cores.
+Other busy ticks divided by client wall indicate about 2.56
+to 3.51 logical cores across whole requests. This neither
+locates the bottleneck nor proves those tasks caused the loss.
+A single sysfs snapshot at 2026-12-29 22:13:29 UTC during a
+worker reported 02:02.0 and 03:00.0 at x4 16 GT/s but 04:01.0
+and 05:00.0 at x1 2.5 GT/s even as their maxima. The latter
+cannot explain two completed 18027282432-byte H2D sweeps in
+under 41 s. Do not infer sustained bandwidth or link degradation
+from those readings. The same instant's reported graphics
+clock was 2750 MHz with no throttle indication.
+
+##### Packed control attribution
+
+7c5a2a26103194de0e9ef40c8dd595a49b382a2a completed as planned.
+No differences in answers or adoption, 1170/1917 drafts in
+each process. Unobserved max/min was 1.0313 PP and 1.0001 TG.
+Ratios were 0.99876 PP and 0.99171 TG with observation. Both
+pass. Times below in us except client seconds, CPU columns
+are process user, system, voluntary and involuntary switches.
+PP includes 2 to 4 us refill wall, its CPU columns exclude it.
+
+    id observe PP user sys vol invol TG user sys vol invol TTFT wall
+    0 0 39457128 30922083 8467617 448 491415 61676845 340721502 3272271 3382 36876 39.558 101.182
+    1 1 39843741 32187229 7737852 444 509106 61362386 340078049 3121294 3324 36037 39.982 101.256
+    2 1 40206557 32188537 7952985 436 494213 60962274 335766887 2977089 3038 36400 40.340 101.216
+    3 0 40692848 32270864 8450289 416 481309 61670376 342360067 3328228 3157 35528 40.841 102.410
+
+Interior one-second medians from xpu-smi. Utilization by engine,
+bandwidth fraction and EU metrics are percentages. RX and
+memory read plus write (sum per tick) are in reported kB/s.
+No throttle indication. 9500 MHz memory. 2750 MHz median
+graphics, TG stayed at 2750. EU triplet sums passed, though
+the median components need not sum to 100.
+
+    id interval ticks GPU compute copy BW RX memory active stall idle W
+    1 lead 37 78.32 65.50 75.39 16.55 1097476 61417247 15 27 53 90.54
+    2 lead 37 79.80 66.35 74.61 16.58 1047416 61525196 17 35 53 89.18
+    1 rest 58 96.425 96.425 0 19.93 170220.5 73953963 5 34.5 58.5 72.825
+    2 rest 58 96.61 96.61 0 20.125 171710 74675775 6 34 60 73.125
+
+Client intervals to first text and after. Times in seconds.
+Other CPU includes transient threads outside the request and
+five workers. PSI some is system-wide. Major faults are for
+the process. Host reads took <=2.75 ms per endpoint.
+
+    id interval wall process request six other CPU_PSI IO_PSI memory_PSI faults
+    1 lead 39.9842 40.29 25.367 26.122 14.168 5.891 .555 .1055 0
+    2 lead 40.3421 40.55 25.599 26.312 14.238 5.700 1.225 .0173 1
+    1 rest 61.2743 342.83 59.475 342.007 .823 4.180 .706 .0087 0
+    2 rest 60.8754 338.34 58.812 337.577 .763 4.603 .582 .0002 0
+
+Each pool worker used 54.54 to 56.75 CPU seconds after
+first text. That includes polling. Scheduler delay counters
+were disabled so run-queue versus sleep remains unknown.
+The graphics busy percentage does not show compute saturation.
+With two 18.03 GB expert loads, the slow PP RX and high
+copy-engine utilization warrant an independent transfer test.
+The x1 reading does not describe the achieved throughput at
+the GPU. Root 00:01.2 and 01:00.0 also reported x4 16 GT/s at
+00:35:00 UTC after completion. No system setting change.
+
+The locked retirement check reproduced the shifted source
+and build recipe and verified all seven products at both
+retained revisions. Removed the 179430127 bytes from the
+named temporary directory after checking live dependencies.
+Rebuild from the retained sources for any later replay.
+Keep the dual objects and capacity worker as the input for
+the PP bank test.
+The reviewed pressure draft was removed after the committed
+observer replaced it. Static decision entries 137 to 150
+are in the existing research index.

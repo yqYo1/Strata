@@ -51487,5 +51487,187 @@
     "schedulable_now": false,
     "decision": "A joined final batch can still await publication until before begin in the next request. Compare the next ranking with published owners. Do not require zero resumed uploads in modes 6 or 7. The reviewer saw a later mirror_probe.py. Main recovered the original 6d4cb1d3 from the pinned Git revision. Treat probe-specific changes as unverified.",
     "consumer": "Add a warm, warm, cancel, resume publication test before advancing a ranked TG mirror. Timing is held on PP drift."
+  },
+  "q4-pp-gdn-tail-20261230": {
+    "classification": "decision_support",
+    "stage": "native_reviewed_corrected",
+    "source_revision": "5424a6afaf921d4589c0e085496d9fe578f3516c",
+    "worker": "existing agy advisor",
+    "reviewer": "native Codex gpt-6-luna max",
+    "related": {
+      "pp-edge-137": "f4f1ee7b34d5ccf0a0855445fd4595be8e89ad8a1d5e6cb61574a945b245477e"
+    },
+    "schedulable_now": false,
+    "decision": "A GDN tag and X at layer 30 precede the layer 30 expert results. Differences there can reach layer 31 QSA. Neither cause nor stage memory is isolated. Hash only valid W rows (16384 and 16381), excluding three inactive lanes, and only valid KV cells. The last GDN tag dump is after both windows.",
+    "consumer": "Interpret Japanese PP observations together with the active rows. If needed compare the inputs and outputs to layer 30 MoE in an isolated replay."
+  },
+  "q4-pp-host-valid-20261230": {
+    "classification": "decision_support",
+    "stage": "native_reviewed_corrected",
+    "source_revision": "6ece9464c60eed94742b9f9675b323b972ae2ee2",
+    "worker": "existing agy advisor",
+    "reviewer": "native Codex gpt-6-luna max",
+    "related": {
+      "pp-valid-138": "470ff70f779729fae67e3ceb6853f344df2f6ed5ac50aa4af45a749975b334ed"
+    },
+    "schedulable_now": false,
+    "decision": "Valid cell coverage ends at 32764 including both heads. The host observer reads 80 MiB route data plus 180 MiB KV and emits 12800 lines, so do not use it for timing. No stage or indexer coverage.",
+    "consumer": "Japanese PP diagnosis only. Do not infer layer 31 alone from a KV difference."
+  },
+  "q4-pp-byte-ranges-20261230": {
+    "classification": "decision_support",
+    "stage": "native_reviewed_corrected",
+    "source_revision": "6ece9464c60eed94742b9f9675b323b972ae2ee2",
+    "worker": "existing agy advisor",
+    "reviewer": "native Codex gpt-6-luna max",
+    "related": {
+      "planes-bank-139": "cb1cee422b7bacf5a609c710cf919dfc38876fe08ddfb406a4efc11c0a841a39"
+    },
+    "schedulable_now": false,
+    "decision": "Tightly packed GU and Down require 4.5C MiB below layer 5 and 5C MiB from layer 5. For C=16 reverse allocation overlaps GU from offset 32 MiB, including the second role of expert 10. In-order aliasing is legal. The arithmetic is insufficient to attribute the fault or show actual group sizes.",
+    "consumer": "Test address sensitivity with unchanged group counts and measure actual groups. Hold all attribution until directly observed."
+  },
+  "q4-pp-gemm-loan-20261230": {
+    "classification": "decision_support",
+    "stage": "native_reviewed_corrected",
+    "source_revision": "bf5b23bb3d71e96811262d54a8187c93a4738d53",
+    "worker": "existing agy advisor",
+    "reviewer": "native Codex gpt-6-luna max",
+    "related": {
+      "gemm-bank-140": "e58384c80d2726d53e19a06984ee9b9e68175f6f8822282d7aa1c1443af50759"
+    },
+    "schedulable_now": false,
+    "decision": "Reviewed against the pinned G25 gemm.dp.cpp. The SYCL external stream supplies the native GEMM scratch; the other workspace has no active SYCL use. The original wrapper requires 64 MiB. Use an independently bounded 32 MiB Down entry and exclude compact LUTs.",
+    "consumer": "Isolate Down and GU addresses in a PP-only comparison. Prove actual relayout, order and outputs before drawing lifetime conclusions."
+  },
+  "q4-pp-primary-kv-hash-20261230": {
+    "classification": "decision_support",
+    "stage": "native_reviewed_corrected",
+    "source_revision": "355d174529d3c4d84bd3a2c5e3df55a80e77400c",
+    "worker": "existing agy advisor",
+    "reviewer": "native Codex gpt-6-luna max",
+    "related": {
+      "hash-order-141": "ed6a02e3f0ad080ead9f2e4629e7394373c5a723befae0d5af37f7d20c44a291"
+    },
+    "schedulable_now": false,
+    "decision": "On the 10 QSA layers only, calls are 80(P+2r) versus 20 ceil(P/64) + 20 ceil(P/512) + 160r, P whole pages and r nonempty tail. Byte order is equivalent for the identity layout. Device and host results compare via FNV64. No claim for optional MTP, arbitrary mappings or other formats.",
+    "consumer": "Check L=4101 for a nonempty partial page. This is outside the aligned state check at L=4108 and L=32896."
+  },
+  "q4-pp-product-canaries-20261230": {
+    "classification": "decision_support",
+    "stage": "native_reviewed_corrected",
+    "source_revision": "355d174529d3c4d84bd3a2c5e3df55a80e77400c",
+    "worker": "existing agy advisor",
+    "reviewer": "native Codex gpt-6-luna max",
+    "related": {
+      "banks-proof-142": "73ab3d0fde1e815ecaa96f60ecba918efd2d9fd26f6c591f65ebabc32e9e56c9"
+    },
+    "schedulable_now": false,
+    "decision": "Noncompact only. The two diagnostic formats read the same scratch. High bytes must be signed -3..2 on four-bit and -10..9 on six-bit weights. Format 2 packs the former as nibbles. Use pass-dependent poison, including unused slot tails. A sentinel may coincide with a legal low byte. Pin Alloc::take before claiming guard adjacency.",
+    "consumer": "Check the separate Down allocation with disjoint GU and Down canaries, direct output comparison and independent full state. No evidence yet for the split."
+  },
+  "q4-pp-layer-dequant-20261230": {
+    "classification": "decision_support",
+    "stage": "native_reviewed_corrected",
+    "source_revision": "355d174529d3c4d84bd3a2c5e3df55a80e77400c",
+    "worker": "existing agy advisor",
+    "reviewer": "native Codex gpt-6-luna max",
+    "related": {
+      "layer-dequant-143": "03e1133c734b96ab549677b4d34745492702d79824e1cb38220f00bbf936f8ca"
+    },
+    "schedulable_now": false,
+    "decision": "QSA uses 58 MiB and GDN 38+C/256 MiB. At C=6144/8192 the 7 repeated chunks could avoid 1750 calls and 17080/18760 MiB writes per 16K window, excluding PLE. Check actual shapes, storage reuse and ldx before any trial. Split the banks around the 256 B gap.",
+    "consumer": "Only on an eligible PP queue. Keep the PLE slot distinct, preserve physical leading dimensions, and restore the original bindings on all paths."
+  },
+  "q4-pp-bank-proposal-20261230": {
+    "classification": "decision_support",
+    "stage": "native_reviewed_corrected",
+    "source_revision": "355d174529d3c4d84bd3a2c5e3df55a80e77400c",
+    "worker": "existing agy advisor",
+    "reviewer": "native Codex gpt-6-luna max",
+    "related": {
+      "banks-draft-144": "e14d9cd875715b2eeb3546592246f99107acd089c4cefdd593afef467288bf3c"
+    },
+    "schedulable_now": false,
+    "decision": "The integer plane addresses and sizes in the original proposal match the pinned formats. Check the prefix before rebind. Distinguish payload from guards, inspect the full borrowed span, and isolate compact paths. Confirm actual layout and link sizes.",
+    "consumer": "Revise Main's proposal before building. Reverse the poison between Gate/Up and Down, check inactive space, and charge all guard and diagnostic bytes in the allocation test."
+  },
+  "q4-pp-verification-traffic-20261230": {
+    "classification": "decision_support",
+    "stage": "native_reviewed_corrected",
+    "source_revision": "5b8765ef8d342d79b1b465321eb8e34a9d94152a",
+    "worker": "existing agy advisor",
+    "reviewer": "native Codex gpt-6-luna max",
+    "related": {
+      "audit-reads-145": "fcb633603c65e73386f7f44fc64af429d867f297f4239a202967dda94b4f4dd6"
+    },
+    "schedulable_now": false,
+    "decision": "Boundary paths repeat tool and model admission checks. Post-worker instrumentation is conditional and the ten pins do not establish a byte total. File metadata reuse would not guarantee the same fresh SHA.",
+    "consumer": "Use one independently verified dependency path per boundary on the next PP build. Do not memoize digests across calls, launches or workers. Check the full call chain before attributing time."
+  },
+  "q4-pp-dense-projection-slots-20261230": {
+    "classification": "decision_support",
+    "stage": "native_reviewed_corrected",
+    "source_revision": "5b8765ef8d342d79b1b465321eb8e34a9d94152a",
+    "worker": "existing agy advisor",
+    "reviewer": "native Codex gpt-6-luna max",
+    "related": {
+      "dequant-slots-146": "be7308ca80934d036ffbdd0b05fea03e64d1b147af85f57f10dbfd60a9cebbd7"
+    },
+    "schedulable_now": false,
+    "decision": "Upper scratch and the otherwise unused SYCL workspace cover QKV or Q plus secondary projections without rebinding. DQ storage covers the shared expert. Any unselected expansion over 32 MiB threatens the upper half. Index alone cannot pin runtime PLE storage.",
+    "consumer": "Check shape and queue restrictions, preserve PLE and fallback scratch, audit exact output parity and measure each family independently. Avoided dequantizations do not establish bandwidth or a speedup."
+  },
+  "q4-pp-int8-kv-admission-20261230": {
+    "classification": "decision_support",
+    "stage": "native_reviewed_corrected",
+    "source_revision": "5b8765ef8d342d79b1b465321eb8e34a9d94152a",
+    "worker": "existing agy advisor",
+    "reviewer": "native Codex gpt-6-luna max",
+    "related": {
+      "kv8-extent-147": "45833206acace59c342c215697b490440d244fc7c3f7eeaac3c0ae5df26e856c"
+    },
+    "schedulable_now": false,
+    "decision": "INT8 with QSA 4 is eligible for a separate 32K screen at 1M capacity. ESIMD gathers take byte offsets, matching the 8 B per row. Main verified DPC++ 2026.2 esimd/memory.hpp f88218c06286 and G25 qwen4_qsa_trial.hpp cd551132ee16 for QSA 5 decline handling.",
+    "consumer": "Verify VRAM admission of the 1056 MiB per-layer stage and host room for 10.3125 GiB KV, including bypass of default capacity estimates. Use no stage_own or ROW_PV. Later verify physical context and multiple metrics. Requested traffic is distinct from actual bus traffic."
+  },
+  "q4-pp-kv8-dispatch-checks-20261230": {
+    "classification": "decision_support",
+    "stage": "native_reviewed_corrected",
+    "source_revision": "5b8765ef8d342d79b1b465321eb8e34a9d94152a",
+    "worker": "existing agy advisor",
+    "reviewer": "native Codex gpt-6-luna max",
+    "related": {
+      "kv8-admission-148": "ed6e18b42e965cecea9c358bb7374f1b9b3f942594751fd5f57c5108d62fff77"
+    },
+    "schedulable_now": false,
+    "decision": "Hard-coded mask=5, 10*n trial attention, NVFP4 state, loan and swap assertions are not transferable. The 16K exact loan estimate plus 480 MiB is 2639170560 B. Main checked external G25 QT cd551132ee16. Mask 4 counts zero trial calls, then takes the ordinary path. That counter alone cannot identify an ESIMD launch.",
+    "consumer": "Use independent admission and positive dispatch witnesses. Separate score and selection from the KV and output comparison. Verify allocation before claiming fit."
+  },
+  "q4-pp-pressure-coverage-20261230": {
+    "classification": "decision_support",
+    "stage": "native_reviewed_corrected",
+    "source_revision": "22d268b4922e875de83568aa31d36bc11abbd4d9",
+    "worker": "existing agy advisor",
+    "reviewer": "native Codex gpt-6-luna max",
+    "related": {
+      "pp-pressure-149": "f0e69fb038feea8e82689416e227ff6c9e8e85e285fe167f55d446ed71f834b3"
+    },
+    "schedulable_now": false,
+    "decision": "Bound xpu-smi duration, keep exact completion, separate client lead including handoff from ROWPROCESS PP and mark PSI as system-wide. Exclude sampler startup from machine-load window. Early termination would lose exact-count evidence.",
+    "consumer": "Cold pressure control after shifted HTTP comparison."
+  },
+  "q4-pp-projection-counts-20261230": {
+    "classification": "decision_support",
+    "stage": "native_reviewed_corrected",
+    "source_revision": "22d268b4922e875de83568aa31d36bc11abbd4d9",
+    "worker": "existing agy advisor",
+    "reviewer": "native Codex gpt-6-luna max",
+    "related": {
+      "dense-guards-150": "bc57a633ce8f436bd6dc16e962bdeeb3e18dc45ffb6817bc8d7259827d08af69"
+    },
+    "schedulable_now": false,
+    "decision": "Check effective PP selection and actual expanded, reused and ordinary calls per projection. No claim of stream safety from mask counts. ABI and workspace guard ranges require independent verification against the pinned G25 tree.",
+    "consumer": "Projection reuse proof before timing."
   }
 }
